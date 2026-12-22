@@ -102,7 +102,7 @@ class IsMaximal (I : HomogeneousIdeal 𝒜) : Prop where
 
 /-- Definitional characterization of `PaperLib.HomogeneousIdeal.IsMaximal` via `IsCoatom`. -/
 theorem isMaximal_def {I : HomogeneousIdeal 𝒜} : IsMaximal I ↔ IsCoatom I :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolded characterization of `PaperLib.HomogeneousIdeal.IsMaximal`: `I ≠ ⊤` and every
 strictly larger homogeneous ideal equals `⊤`. -/
@@ -159,7 +159,7 @@ theorem isCompactElement_top : IsCompactElement (⊤ : HomogeneousIdeal 𝒜) :=
   obtain ⟨⟨I, hIs⟩, h1I⟩ := (Submodule.mem_iSup_of_directed _ hdir').mp h1
   exact ⟨I, hIs,
     top_le_iff.mpr
-      ((_root_.HomogeneousIdeal.eq_top_iff I).mpr ((I.toIdeal.eq_top_iff_one).mpr h1I))⟩
+      (_root_.HomogeneousIdeal.toIdeal_eq_top.mp ((I.toIdeal.eq_top_iff_one).mpr h1I))⟩
 
 /-- The complete lattice `HomogeneousIdeal 𝒜` of homogeneous left ideals is coatomic. -/
 scoped instance instIsCoatomic : IsCoatomic (HomogeneousIdeal 𝒜) :=
@@ -252,14 +252,15 @@ satisfies `PaperLib.Ideal.IsMaximalHomogeneous 𝒜`. -/
 theorem isMaximal_iff_isMaximalHomogeneous (I : HomogeneousIdeal 𝒜) :
     IsMaximal I ↔ Ideal.IsMaximalHomogeneous 𝒜 I.toIdeal := by
   rw [isMaximal_iff, Ideal.isMaximalHomogeneous_iff]
-  refine ⟨fun ⟨hne, hmax⟩ ↦ ⟨(_root_.HomogeneousIdeal.eq_top_iff I).not.mp hne, I.isHomogeneous,
-      fun J hJ hlt ↦ ?_⟩,
-    fun ⟨hne, _, hmax⟩ ↦ ⟨(_root_.HomogeneousIdeal.eq_top_iff I).not.mpr hne, fun J hlt ↦ ?_⟩⟩
+  refine ⟨fun ⟨hne, hmax⟩ ↦ ⟨(_root_.HomogeneousIdeal.toIdeal_eq_top (I := I)).not.mpr hne,
+      I.isHomogeneous, fun J hJ hlt ↦ ?_⟩,
+    fun ⟨hne, _, hmax⟩ ↦ ⟨(_root_.HomogeneousIdeal.toIdeal_eq_top (I := I)).not.mp hne,
+      fun J hlt ↦ ?_⟩⟩
   · have hlt' : I < ⟨J, hJ⟩ := lt_of_le_of_ne hlt.le fun h ↦ hlt.ne (congr_arg _ h)
-    exact (_root_.HomogeneousIdeal.eq_top_iff ⟨J, hJ⟩).mp (hmax ⟨J, hJ⟩ hlt')
+    exact (_root_.HomogeneousIdeal.toIdeal_eq_top (I := ⟨J, hJ⟩)).mpr (hmax ⟨J, hJ⟩ hlt')
   · have hlt' : I.toIdeal < J.toIdeal :=
       lt_of_le_of_ne hlt.le fun h ↦ hlt.ne (_root_.HomogeneousIdeal.ext h)
-    exact (_root_.HomogeneousIdeal.eq_top_iff J).mpr (hmax J.toIdeal J.isHomogeneous hlt')
+    exact _root_.HomogeneousIdeal.toIdeal_eq_top.mp (hmax J.toIdeal J.isHomogeneous hlt')
 
 end Semiring
 end HomogeneousIdeal
@@ -282,7 +283,7 @@ theorem IsMaximal.isMaximalHomogeneous {I : Ideal A} [hmax : I.IsMaximal]
 theorem IsHomogeneous.exists_le_isMaximalHomogeneous {I : Ideal A} (hhom : I.IsHomogeneous 𝒜)
     (hne : I ≠ ⊤) : ∃ M : Ideal A, IsMaximalHomogeneous 𝒜 M ∧ I ≤ M := by
   obtain ⟨M, hM, hIM⟩ := HomogeneousIdeal.exists_le_maximal ⟨I, hhom⟩
-    ((_root_.HomogeneousIdeal.eq_top_iff ⟨I, hhom⟩).not.mpr hne)
+    ((_root_.HomogeneousIdeal.toIdeal_eq_top (I := ⟨I, hhom⟩)).not.mp hne)
   exact ⟨M.toIdeal, (HomogeneousIdeal.isMaximal_iff_isMaximalHomogeneous M).mp hM, hIM⟩
 
 end ImplicitGrading
@@ -307,22 +308,22 @@ satisfying `PaperLib.Ideal.IsMaximalHomogeneous 𝒜`. -/
 @[expose]
 def maximalEquiv (𝒜 : ι → σ) [GradedRing 𝒜] :
     {I : HomogeneousIdeal 𝒜 // IsMaximal I} ≃ {I : Ideal A // Ideal.IsMaximalHomogeneous 𝒜 I} where
-  toFun I := ⟨I.1.toIdeal, (isMaximal_iff_isMaximalHomogeneous I.1).mp I.2⟩
-  invFun I := ⟨⟨I.1, I.2.isHomogeneous⟩,
-    (isMaximal_iff_isMaximalHomogeneous ⟨I.1, I.2.isHomogeneous⟩).mpr I.2⟩
-  left_inv I := Subtype.ext (_root_.HomogeneousIdeal.ext (rfl : I.1.toIdeal = I.1.toIdeal))
-  right_inv I := Subtype.ext (rfl : I.1 = I.1)
+  toFun I := ⟨I.val.toIdeal, (isMaximal_iff_isMaximalHomogeneous I.val).mp I.property⟩
+  invFun I := ⟨⟨I.val, I.property.isHomogeneous⟩,
+    (isMaximal_iff_isMaximalHomogeneous ⟨I.val, I.property.isHomogeneous⟩).mpr I.property⟩
+  left_inv I := Subtype.ext (_root_.HomogeneousIdeal.ext (rfl : I.val.toIdeal = I.val.toIdeal))
+  right_inv I := Subtype.ext (rfl : I.val = I.val)
 
 /-- Definitional unfolding of `PaperLib.HomogeneousIdeal.maximalEquiv`. -/
 theorem maximalEquiv_def (𝒜 : ι → σ) [GradedRing 𝒜] :
     maximalEquiv 𝒜 =
       { toFun := fun I ↦
-          ⟨I.1.toIdeal, (isMaximal_iff_isMaximalHomogeneous I.1).mp I.2⟩
-        invFun := fun I ↦ ⟨⟨I.1, I.2.isHomogeneous⟩,
-          (isMaximal_iff_isMaximalHomogeneous ⟨I.1, I.2.isHomogeneous⟩).mpr I.2⟩
+          ⟨I.val.toIdeal, (isMaximal_iff_isMaximalHomogeneous I.val).mp I.property⟩
+        invFun := fun I ↦ ⟨⟨I.val, I.property.isHomogeneous⟩,
+          (isMaximal_iff_isMaximalHomogeneous ⟨I.val, I.property.isHomogeneous⟩).mpr I.property⟩
         left_inv := fun I ↦
-          Subtype.ext (_root_.HomogeneousIdeal.ext (rfl : I.1.toIdeal = I.1.toIdeal))
-        right_inv := fun I ↦ Subtype.ext (rfl : I.1 = I.1) } := rfl
+          Subtype.ext (_root_.HomogeneousIdeal.ext (rfl : I.val.toIdeal = I.val.toIdeal))
+        right_inv := fun I ↦ Subtype.ext (rfl : I.val = I.val) } := rfl
 
 section MaximalEquivSimp
 variable {𝒜 : ι → σ} [GradedRing 𝒜]
@@ -332,13 +333,13 @@ variable {𝒜 : ι → σ} [GradedRing 𝒜]
 theorem coe_maximalEquiv_apply
     (I : {I : HomogeneousIdeal 𝒜 // IsMaximal I}) :
     ((maximalEquiv 𝒜 I : {I : Ideal A // Ideal.IsMaximalHomogeneous 𝒜 I}) : Ideal A) =
-      I.1.toIdeal := rfl
+      I.val.toIdeal := rfl
 
 /-- Underlying ideal of `(PaperLib.HomogeneousIdeal.maximalEquiv 𝒜).symm I` is `I.1`. -/
 @[simp, grind =]
 theorem toIdeal_maximalEquiv_symm_apply
     (I : {I : Ideal A // Ideal.IsMaximalHomogeneous 𝒜 I}) :
-    ((maximalEquiv 𝒜).symm I : HomogeneousIdeal 𝒜).toIdeal = I.1 := rfl
+    ((maximalEquiv 𝒜).symm I : HomogeneousIdeal 𝒜).toIdeal = I.val := rfl
 
 end MaximalEquivSimp
 
@@ -364,7 +365,7 @@ class IsLocal (𝒜 : ι → σ) [GradedRing 𝒜] : Prop where
 `HomogeneousIdeal 𝒜`. -/
 theorem isLocal_iff_existsUnique_isMaximal (𝒜 : ι → σ) [GradedRing 𝒜] :
     GradedRing.IsLocal 𝒜 ↔ ∃! I : HomogeneousIdeal 𝒜, HomogeneousIdeal.IsMaximal I :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.existsUnique_isMaximal, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `PaperLib.GradedRing.IsLocal` via unique existence of an unbundled maximal
 homogeneous ideal. -/
@@ -387,7 +388,7 @@ theorem IsLocal.nontrivial (𝒜 : ι → σ) [GradedRing 𝒜] [hloc : GradedRi
     Nontrivial A := by
   obtain ⟨M, hM, -⟩ := hloc.existsUnique_isMaximal
   refine nontrivial_of_ne (0 : A) 1 fun h01 ↦ hM.ne_top ?_
-  rw [_root_.HomogeneousIdeal.eq_top_iff, _root_.Ideal.eq_top_iff_one, ← h01]
+  rw [← _root_.HomogeneousIdeal.toIdeal_eq_top, _root_.Ideal.eq_top_iff_one, ← h01]
   exact M.toIdeal.zero_mem
 
 /-- The unique maximal homogeneous ideal of a graded-local semiring. -/
@@ -421,7 +422,7 @@ theorem maximalHomogeneousIdeal_ne_top (𝒜 : ι → σ) [GradedRing 𝒜] [Gra
 /-- In a graded-local semiring, `(maximalHomogeneousIdeal 𝒜).toIdeal` is proper (`≠ ⊤`). -/
 theorem toIdeal_maximalHomogeneousIdeal_ne_top (𝒜 : ι → σ) [GradedRing 𝒜]
     [GradedRing.IsLocal 𝒜] : (maximalHomogeneousIdeal 𝒜).toIdeal ≠ ⊤ :=
-  (_root_.HomogeneousIdeal.eq_top_iff (maximalHomogeneousIdeal 𝒜)).not.mp
+  (_root_.HomogeneousIdeal.toIdeal_eq_top (I := maximalHomogeneousIdeal 𝒜)).not.mpr
     (maximalHomogeneousIdeal_ne_top 𝒜)
 
 variable {𝒜 : ι → σ} [GradedRing 𝒜]
@@ -452,7 +453,7 @@ theorem le_maximalHomogeneousIdeal [GradedRing.IsLocal 𝒜] {I : HomogeneousIde
 theorem le_toIdeal_maximalHomogeneousIdeal [GradedRing.IsLocal 𝒜] {I : Ideal A}
     (hhom : I.IsHomogeneous 𝒜) (hne : I ≠ ⊤) : I ≤ (maximalHomogeneousIdeal 𝒜).toIdeal :=
   le_maximalHomogeneousIdeal (I := ⟨I, hhom⟩)
-    ((_root_.HomogeneousIdeal.eq_top_iff ⟨I, hhom⟩).not.mpr hne)
+    ((_root_.HomogeneousIdeal.toIdeal_eq_top (I := ⟨I, hhom⟩)).not.mp hne)
 
 /-- If a proper homogeneous ideal `M` contains every proper homogeneous ideal, then `𝒜` is
 graded-local. -/
@@ -472,9 +473,10 @@ theorem isLocal_of_isLocalRing_of_isHomogeneous {A : Type*} [CommSemiring A] [Is
     [SetLike σ A] [AddSubmonoidClass σ A] (𝒜 : ι → σ) [GradedRing 𝒜]
     (hhom : (IsLocalRing.maximalIdeal A).IsHomogeneous 𝒜) : GradedRing.IsLocal 𝒜 :=
   IsLocal.of_isGreatest_proper (M := ⟨IsLocalRing.maximalIdeal A, hhom⟩)
-    ((_root_.HomogeneousIdeal.eq_top_iff ⟨IsLocalRing.maximalIdeal A, hhom⟩).not.mpr
+    ((_root_.HomogeneousIdeal.toIdeal_eq_top (I := ⟨IsLocalRing.maximalIdeal A, hhom⟩)).not.mp
       (IsLocalRing.maximalIdeal.isMaximal A).ne_top)
-    fun I hI ↦ IsLocalRing.le_maximalIdeal ((_root_.HomogeneousIdeal.eq_top_iff I).not.mp hI)
+    fun I hI ↦ IsLocalRing.le_maximalIdeal
+      ((_root_.HomogeneousIdeal.toIdeal_eq_top (I := I)).not.mpr hI)
 
 /-- When the maximal ideal of a commutative local semiring `A` is `𝒜`-homogeneous, the unique
 maximal homogeneous ideal coincides with `IsLocalRing.maximalIdeal A`. -/
@@ -796,7 +798,7 @@ theorem mem_liftEvenIdeal_iff_of_evenOddIdeal_le {𝒜 : ZMod 2 → Submodule R 
             have hcoe : ((d + evenProj 𝒜 c * evenProj 𝒜 u : ↥(𝒜 0)) : A) =
                 (d : A) + (proj 𝒜 0 c * proj 𝒜 0 u) := rfl
             have hmem : proj 𝒜 0 c * proj 𝒜 0 u ∈ 𝒜 0 :=
-              (evenProj 𝒜 c * evenProj 𝒜 u).2
+              (evenProj 𝒜 c * evenProj 𝒜 u).property
             rw [hcoe, coe_evenProj_apply, coe_evenProj_apply, map_sub,
               proj_of_mem_same 𝒜 hmem]
             exact sub_add_cancel (proj 𝒜 0 (c * u)) _
@@ -806,8 +808,9 @@ theorem mem_liftEvenIdeal_iff_of_evenOddIdeal_le {𝒜 : ZMod 2 → Submodule R 
       refine sup_le ?_ ?_
       · refine _root_.Ideal.span_le.mpr ?_
         rintro y ⟨a, ha, rfl⟩
-        change evenProj 𝒜 (a : A) ∈ m
-        rwa [evenProj_coe]
+        change evenProj 𝒜 ((⟨(a : A), a.property⟩ : ↥(𝒜 0)) : A) ∈ m
+        rw [evenProj_coe]
+        exact ha
       · intro z hz
         change evenProj 𝒜 z ∈ m
         exact hm (mem_evenOddIdeal_iff.mpr (proj_zero_mem_bodyIdeal hz))
@@ -844,14 +847,14 @@ even subring `↥(𝒜 0)` containing `evenOddIdeal 𝒜`. -/
 def idealAboveBodyOrderIso (𝒜 : ZMod 2 → Submodule R A) [GradedAlgebra 𝒜]
     [IsSuperCommutative 𝒜] :
     {I : Ideal A // bodyIdeal 𝒜 ≤ I} ≃o {m : Ideal ↥(𝒜 0) // evenOddIdeal 𝒜 ≤ m} where
-  toFun I := ⟨idealEvenPart 𝒜 I.1, idealEvenPart_bodyIdeal 𝒜 ▸ idealEvenPart_mono 𝒜 I.2⟩
-  invFun m := ⟨liftEvenIdeal 𝒜 m.1, bodyIdeal_le_liftEvenIdeal 𝒜 m.1⟩
-  left_inv I := Subtype.ext (liftEvenIdeal_idealEvenPart I.2)
-  right_inv m := Subtype.ext (idealEvenPart_liftEvenIdeal m.2)
+  toFun I := ⟨idealEvenPart 𝒜 I.val, idealEvenPart_bodyIdeal 𝒜 ▸ idealEvenPart_mono 𝒜 I.property⟩
+  invFun m := ⟨liftEvenIdeal 𝒜 m.val, bodyIdeal_le_liftEvenIdeal 𝒜 m.val⟩
+  left_inv I := Subtype.ext (liftEvenIdeal_idealEvenPart I.property)
+  right_inv m := Subtype.ext (idealEvenPart_liftEvenIdeal m.property)
   map_rel_iff' {I J} :=
     ⟨fun h ↦ by
-      change I.1 ≤ J.1
-      rw [← liftEvenIdeal_idealEvenPart I.2, ← liftEvenIdeal_idealEvenPart J.2]
+      change I.val ≤ J.val
+      rw [← liftEvenIdeal_idealEvenPart I.property, ← liftEvenIdeal_idealEvenPart J.property]
       exact liftEvenIdeal_mono 𝒜 h,
      fun h ↦ idealEvenPart_mono 𝒜 h⟩
 
@@ -860,14 +863,14 @@ theorem idealAboveBodyOrderIso_def (𝒜 : ZMod 2 → Submodule R A) [GradedAlge
     [IsSuperCommutative 𝒜] :
     idealAboveBodyOrderIso 𝒜 =
       { toFun := fun I ↦
-          ⟨idealEvenPart 𝒜 I.1, idealEvenPart_bodyIdeal 𝒜 ▸ idealEvenPart_mono 𝒜 I.2⟩
-        invFun := fun m ↦ ⟨liftEvenIdeal 𝒜 m.1, bodyIdeal_le_liftEvenIdeal 𝒜 m.1⟩
-        left_inv := fun I ↦ Subtype.ext (liftEvenIdeal_idealEvenPart I.2)
-        right_inv := fun m ↦ Subtype.ext (idealEvenPart_liftEvenIdeal m.2)
+          ⟨idealEvenPart 𝒜 I.val, idealEvenPart_bodyIdeal 𝒜 ▸ idealEvenPart_mono 𝒜 I.property⟩
+        invFun := fun m ↦ ⟨liftEvenIdeal 𝒜 m.val, bodyIdeal_le_liftEvenIdeal 𝒜 m.val⟩
+        left_inv := fun I ↦ Subtype.ext (liftEvenIdeal_idealEvenPart I.property)
+        right_inv := fun m ↦ Subtype.ext (idealEvenPart_liftEvenIdeal m.property)
         map_rel_iff' := fun {I J} ↦
           ⟨fun h ↦ by
-            change I.1 ≤ J.1
-            rw [← liftEvenIdeal_idealEvenPart I.2, ← liftEvenIdeal_idealEvenPart J.2]
+            change I.val ≤ J.val
+            rw [← liftEvenIdeal_idealEvenPart I.property, ← liftEvenIdeal_idealEvenPart J.property]
             exact liftEvenIdeal_mono 𝒜 h,
            fun h ↦ idealEvenPart_mono 𝒜 h⟩ } := rfl
 
@@ -875,13 +878,13 @@ theorem idealAboveBodyOrderIso_def (𝒜 : ZMod 2 → Submodule R A) [GradedAlge
 @[simp, grind =]
 theorem coe_idealAboveBodyOrderIso_apply (𝒜 : ZMod 2 → Submodule R A) [GradedAlgebra 𝒜]
     [IsSuperCommutative 𝒜] (I : {I : Ideal A // bodyIdeal 𝒜 ≤ I}) :
-    (idealAboveBodyOrderIso 𝒜 I : Ideal ↥(𝒜 0)) = idealEvenPart 𝒜 I.1 := rfl
+    (idealAboveBodyOrderIso 𝒜 I : Ideal ↥(𝒜 0)) = idealEvenPart 𝒜 I.val := rfl
 
 /-- The inverse map of `idealAboveBodyOrderIso 𝒜` lifts an ideal from `↥(𝒜 0)`. -/
 @[simp, grind =]
 theorem coe_idealAboveBodyOrderIso_symm_apply (𝒜 : ZMod 2 → Submodule R A) [GradedAlgebra 𝒜]
     [IsSuperCommutative 𝒜] (m : {m : Ideal ↥(𝒜 0) // evenOddIdeal 𝒜 ≤ m}) :
-    ((idealAboveBodyOrderIso 𝒜).symm m : Ideal A) = liftEvenIdeal 𝒜 m.1 := rfl
+    ((idealAboveBodyOrderIso 𝒜).symm m : Ideal A) = liftEvenIdeal 𝒜 m.val := rfl
 
 /-- Canonical order isomorphism between ideals of `A` containing `bodyIdeal 𝒜` and ideals of the
 commutative reduced body quotient `A ⧸ bodyIdeal 𝒜`. -/
@@ -889,16 +892,16 @@ commutative reduced body quotient `A ⧸ bodyIdeal 𝒜`. -/
 def idealAboveBodyEquivBodyQuotient (𝒜 : ZMod 2 → Submodule R A) [DirectSum.Decomposition 𝒜]
     [IsSuperCommutative 𝒜] :
     {I : Ideal A // bodyIdeal 𝒜 ≤ I} ≃o Ideal (A ⧸ bodyIdeal 𝒜) where
-  toFun I := I.1.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜))
+  toFun I := I.val.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜))
   invFun J := ⟨J.comap (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)),
     fun x hx ↦ _root_.Ideal.mem_comap.mpr
       ((_root_.Ideal.Quotient.eq_zero_iff_mem.mpr hx).symm ▸ J.zero_mem)⟩
   left_inv I := Subtype.ext <| _root_.Ideal.ext fun x ↦ by
-    rw [_root_.Ideal.mem_comap, _root_.Ideal.mem_quotient_iff_mem I.2]
+    rw [_root_.Ideal.mem_comap, _root_.Ideal.mem_quotient_iff_mem I.property]
   right_inv J := _root_.Ideal.map_comap_of_surjective (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜))
     _root_.Ideal.Quotient.mk_surjective J
   map_rel_iff' {I₁ I₂} :=
-    ⟨fun h x hx ↦ (_root_.Ideal.mem_quotient_iff_mem I₂.2).mp
+    ⟨fun h x hx ↦ (_root_.Ideal.mem_quotient_iff_mem I₂.property).mp
       (h (_root_.Ideal.mem_map_of_mem (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)) hx)),
      fun h ↦ _root_.Ideal.map_mono h⟩
 
@@ -906,16 +909,16 @@ def idealAboveBodyEquivBodyQuotient (𝒜 : ZMod 2 → Submodule R A) [DirectSum
 theorem idealAboveBodyEquivBodyQuotient_def (𝒜 : ZMod 2 → Submodule R A)
     [DirectSum.Decomposition 𝒜] [IsSuperCommutative 𝒜] :
     idealAboveBodyEquivBodyQuotient 𝒜 =
-      { toFun := fun I ↦ I.1.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜))
+      { toFun := fun I ↦ I.val.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜))
         invFun := fun J ↦ ⟨J.comap (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)),
           fun x hx ↦ _root_.Ideal.mem_comap.mpr
             ((_root_.Ideal.Quotient.eq_zero_iff_mem.mpr hx).symm ▸ J.zero_mem)⟩
         left_inv := fun I ↦ Subtype.ext <| _root_.Ideal.ext fun x ↦ by
-          rw [_root_.Ideal.mem_comap, _root_.Ideal.mem_quotient_iff_mem I.2]
+          rw [_root_.Ideal.mem_comap, _root_.Ideal.mem_quotient_iff_mem I.property]
         right_inv := fun J ↦ _root_.Ideal.map_comap_of_surjective
           (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)) _root_.Ideal.Quotient.mk_surjective J
         map_rel_iff' := fun {I₁ I₂} ↦
-          ⟨fun h x hx ↦ (_root_.Ideal.mem_quotient_iff_mem I₂.2).mp
+          ⟨fun h x hx ↦ (_root_.Ideal.mem_quotient_iff_mem I₂.property).mp
             (h (_root_.Ideal.mem_map_of_mem (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)) hx)),
            fun h ↦ _root_.Ideal.map_mono h⟩ } := rfl
 
@@ -924,7 +927,7 @@ quotient. -/
 @[simp, grind =]
 theorem idealAboveBodyEquivBodyQuotient_apply (𝒜 : ZMod 2 → Submodule R A)
     [DirectSum.Decomposition 𝒜] [IsSuperCommutative 𝒜] (I : {I : Ideal A // bodyIdeal 𝒜 ≤ I}) :
-    idealAboveBodyEquivBodyQuotient 𝒜 I = I.1.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)) := rfl
+    idealAboveBodyEquivBodyQuotient 𝒜 I = I.val.map (_root_.Ideal.Quotient.mk (bodyIdeal 𝒜)) := rfl
 
 /-- The inverse map of `idealAboveBodyEquivBodyQuotient 𝒜` pulls an ideal back along the body
 quotient map. -/

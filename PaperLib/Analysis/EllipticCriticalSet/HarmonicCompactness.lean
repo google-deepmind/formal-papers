@@ -438,14 +438,14 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
       volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 4))
     {q : Fin (d - 1) → EuclideanSpace ℝ (Fin d)} {Λ : Fin (d - 1) → ℝ}
     (hq : ∀ i, q i ∈ closedBall 0 1) {γ : ℝ} (hγ : 0 < γ)
-    (hsep : ∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-      γ ≤ ‖(q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) -
-        ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩)‖)
+    (hsep : ∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+      γ ≤ ‖(q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) -
+        ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩)‖)
     (hEuler : ∀ i, ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 4,
       ⟪y - q i, ∇ h y⟫_ℝ = Λ i * (h y - h (q i)))
     {u : Fin (d - (d - 2)) → EuclideanSpace ℝ (Fin d)} (hu : Orthonormal ℝ u)
     (hu_orth : ∀ j : Fin (d - 2),
-      normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0)
+      normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0)
     {m : ℕ} (hm2 : 2 ≤ m)
     (hE0 : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin d)) (11 / 2),
       ⟪y - q ⟨0, by omega⟩, ∇ h y⟫_ℝ = (m : ℝ) * (h y - h (q ⟨0, by omega⟩)))
@@ -550,7 +550,7 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
     exact hA.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const
       (convex_ball (0 : E) (11 / 2)).isPreconnected
       (closedBall_subset_ball (by norm_num) (hq ⟨0, by omega⟩)) hev
-  let w_vec : Fin (d - 2) → E := fun j ↦ q ⟨j.1 + 1, by omega⟩ - q₀
+  let w_vec : Fin (d - 2) → E := fun j ↦ q ⟨j.val + 1, by omega⟩ - q₀
   have hli : LinearIndependent ℝ w_vec := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -563,10 +563,10 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
       by_contra hck
       exact not_le_of_gt hk
         (Finset.le_max' S k (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hck⟩))
-    let c' : Fin j_max.1 → ℝ := fun l ↦ -(c ⟨l.1, lt_trans l.2 j_max.2⟩ / c j_max)
+    let c' : Fin j_max.val → ℝ := fun l ↦ -(c ⟨l.val, lt_trans l.isLt j_max.isLt⟩ / c j_max)
     have hcomb : w_vec j_max -
-        ∑ l : Fin j_max.1, c' l • w_vec ⟨l.1, lt_trans l.2 j_max.2⟩ = 0 := by
-      let T : Finset (Fin (d - 2)) := Finset.univ.filter fun k ↦ k.1 < j_max.1
+        ∑ l : Fin j_max.val, c' l • w_vec ⟨l.val, lt_trans l.isLt j_max.isLt⟩ = 0 := by
+      let T : Finset (Fin (d - 2)) := Finset.univ.filter fun k ↦ k.val < j_max.val
       have h1 : ∑ k : Fin (d - 2), c k • w_vec k =
           c j_max • w_vec j_max + ∑ k ∈ T, c k • w_vec k := by
         symm
@@ -581,13 +581,13 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
               (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩))
         rw [hzero_gt k hgt, zero_smul]
       have h2 : ∑ k ∈ T, c k • w_vec k =
-          ∑ l : Fin j_max.1,
-            c ⟨l.1, lt_trans l.2 j_max.2⟩ • w_vec ⟨l.1, lt_trans l.2 j_max.2⟩ :=
+          ∑ l : Fin j_max.val,
+            c ⟨l.val, lt_trans l.isLt j_max.isLt⟩ • w_vec ⟨l.val, lt_trans l.isLt j_max.isLt⟩ :=
         (Finset.sum_bij
-          (fun (l : Fin j_max.1) _ ↦ (⟨l.1, lt_trans l.2 j_max.2⟩ : Fin (d - 2)))
-          (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.2⟩)
+          (fun (l : Fin j_max.val) _ ↦ (⟨l.val, lt_trans l.isLt j_max.isLt⟩ : Fin (d - 2)))
+          (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.isLt⟩)
           (fun l₁ _ l₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-          (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+          (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)).symm
       rw [h1, h2] at hc
       have hsc := congrArg ((c j_max)⁻¹ • ·) hc
@@ -598,8 +598,8 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       dsimp only [c']; rw [neg_smul, neg_neg, div_eq_inv_mul]
     have hge := hsep j_max c'
-    have hzero_v : q ⟨j_max.1 + 1, by omega⟩ - q ⟨0, by omega⟩ -
-        ∑ l : Fin j_max.1, c' l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := hcomb
+    have hzero_v : q ⟨j_max.val + 1, by omega⟩ - q ⟨0, by omega⟩ -
+        ∑ l : Fin j_max.val, c' l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := hcomb
     rw [hzero_v, norm_zero] at hge
     linarith only [hγ, hge]
   let W : Submodule ℝ E := Submodule.span ℝ (Set.range w_vec)
@@ -632,7 +632,7 @@ private lemma harmonic_multi_center_trans_inv {d : ℕ} (hd : 2 ≤ d)
     (inner_zero_left _) (fun a b _ _ ha hb ↦ by rw [inner_add_left, ha, hb, add_zero])
     (fun r a _ ha ↦ by rw [real_inner_smul_left, ha, mul_zero]) hv_mem
   rintro _ ⟨j, rfl⟩
-  exact hdir0 ⟨j.1 + 1, by omega⟩ y hy
+  exact hdir0 ⟨j.val + 1, by omega⟩ y hy
 
 private lemma polar_decomp_two_frame {d : ℕ} (hd : 2 ≤ d)
     {u : Fin (d - (d - 2)) → EuclideanSpace ℝ (Fin d)} (hu : Orthonormal ℝ u)
@@ -652,7 +652,7 @@ private lemma polar_decomp_two_frame {d : ℕ} (hd : 2 ≤ d)
     have hpair :
         ({⟨0, by omega⟩, ⟨1, by omega⟩} : Finset (Fin (d - (d - 2)))) = Finset.univ := by
       ext a; simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_univ, iff_true]
-      rcases (show a.1 = 0 ∨ a.1 = 1 by omega) with ha | ha
+      rcases (show a.val = 0 ∨ a.val = 1 by omega) with ha | ha
       · exact Or.inl (Fin.ext ha)
       · exact Or.inr (Fin.ext ha)
     rw [← hpair, Finset.sum_pair (fun h ↦ by have hv := congrArg Fin.val h; norm_num at hv)]
@@ -739,18 +739,18 @@ private lemma harmonic_two_plane_laplacian_eq_zero {d : ℕ} (hd : 2 ≤ d)
       fderiv ℝ (fderiv ℝ h) z (u ⟨0, by omega⟩) (u ⟨0, by omega⟩) +
       fderiv ℝ (fderiv ℝ h) z (u ⟨1, by omega⟩) (u ⟨1, by omega⟩) = 0 := by
   let E := EuclideanSpace ℝ (Fin d)
-  let s_idx : Set (Fin d) := {i | i.1 < 2}
-  let v_ext : Fin d → E := fun i ↦ if hi : i.1 < 2 then u ⟨i.1, by omega⟩ else 0
+  let s_idx : Set (Fin d) := {i | i.val < 2}
+  let v_ext : Fin d → E := fun i ↦ if hi : i.val < 2 then u ⟨i.val, by omega⟩ else 0
   have hv_ext_orth : Orthonormal ℝ (s_idx.domRestrict v_ext) := by
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ hne ↦ ?_⟩
-    · have hi' : i.1 < 2 := hi
+    · have hi' : i.val < 2 := hi
       change ‖v_ext i‖ = 1
-      simp only [v_ext, hi', ↓reduceDIte]; exact hu.1 ⟨i.1, by omega⟩
-    · have hi₁' : i₁.1 < 2 := hi₁; have hi₂' : i₂.1 < 2 := hi₂
+      simp only [v_ext, hi', ↓reduceDIte]; exact hu.1 ⟨i.val, by omega⟩
+    · have hi₁' : i₁.val < 2 := hi₁; have hi₂' : i₂.val < 2 := hi₂
       change ⟪v_ext i₁, v_ext i₂⟫_ℝ = 0
       simp only [v_ext, hi₁', hi₂', ↓reduceDIte]
       have hne' :
-          (⟨i₁.1, by omega⟩ : Fin (d - (d - 2))) ≠ ⟨i₂.1, by omega⟩ := fun h ↦ by
+          (⟨i₁.val, by omega⟩ : Fin (d - (d - 2))) ≠ ⟨i₂.val, by omega⟩ := fun h ↦ by
         have hv := congrArg Fin.val h; exact hne (Subtype.ext (Fin.ext hv))
       exact hu.2 hne'
   obtain ⟨b, hb⟩ := hv_ext_orth.exists_orthonormalBasis_extension_of_card_eq
@@ -774,14 +774,14 @@ private lemma harmonic_two_plane_laplacian_eq_zero {d : ℕ} (hd : 2 ≤ d)
     rw [map_zero, zero_add]
   have hΔ1 : ∑ i : Fin d, fderiv ℝ (fderiv ℝ h) z (b i) (b i) = 0 := by
     rw [← hΔ0]; exact Finset.sum_congr rfl fun i _ ↦ (hfd_eq (b i)).symm
-  have hge2 : ∀ i : Fin d, ¬ i.1 < 2 →
+  have hge2 : ∀ i : Fin d, ¬ i.val < 2 →
       fderiv ℝ (fderiv ℝ h) z (b i) (b i) = 0 := fun i hi ↦ by
     have hnp0 : normalProjCLM u (b i) = 0 := by
       rw [normalProjCLM_apply]
       refine Finset.sum_eq_zero fun a _ ↦ ?_
-      have ha : a.1 < 2 := by omega
-      have heq_a : u a = b ⟨a.1, by omega⟩ := by
-        have h1 := hb ⟨a.1, by omega⟩ (by change a.1 < 2; omega)
+      have ha : a.val < 2 := by omega
+      have heq_a : u a = b ⟨a.val, by omega⟩ := by
+        have h1 := hb ⟨a.val, by omega⟩ (by change a.val < 2; omega)
         simp only [v_ext, ha, ↓reduceDIte] at h1; exact h1.symm
       have hbi : ⟪u a, b i⟫_ℝ = 0 := by
         rw [heq_a]
@@ -808,7 +808,7 @@ private lemma harmonic_two_plane_laplacian_eq_zero {d : ℕ} (hd : 2 ≤ d)
       rw [Finset.sum_pair (fun h ↦ by have hv := congrArg Fin.val h; norm_num at hv), hb0, hb1]
     rw [← hpair]
     refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ hge2 i fun hlt ↦ hi ?_).symm
-    rcases (show i.1 = 0 ∨ i.1 = 1 by omega) with h0' | h1'
+    rcases (show i.val = 0 ∨ i.val = 1 by omega) with h0' | h1'
     · exact Finset.mem_insert.mpr (Or.inl (Fin.ext h0'))
     · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr (Fin.ext h1')))
   linarith only [hΔ1, hsum2]
@@ -1041,15 +1041,15 @@ theorem exists_harmonic_offPlane_grad_pos_and_freq_close
           K * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 6) →
         ∀ (q : Fin (d - 1) → EuclideanSpace ℝ (Fin d)) (Λ : Fin (d - 1) → ℝ),
           (∀ i, q i ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) 1) →
-          (∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-            γ ≤ ‖(q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) -
-              ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩)‖) →
+          (∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+            γ ≤ ‖(q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) -
+              ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩)‖) →
           (∀ i, ∫ y in ball (0 : EuclideanSpace ℝ (Fin d)) 4,
             (⟪y - q i, ∇ h y⟫_ℝ - Λ i * (h y - h (q i))) ^ 2 ≤ δ) →
           ∃ u : Fin (d - (d - 2)) → EuclideanSpace ℝ (Fin d),
             Orthonormal ℝ u ∧
             (∀ j : Fin (d - 2),
-              normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0) ∧
+              normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0) ∧
             (∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) 2,
               ε ≤ ‖normalProjCLM u (y - q ⟨0, by omega⟩)‖ → η ≤ ‖∇ h y‖) ∧
             (∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) 1,
@@ -1067,14 +1067,14 @@ theorem exists_harmonic_offPlane_grad_pos_and_freq_close
       ∫ y in ball (0 : E) 4, (h y) ^ 2 = volume.real (ball (0 : E) 4) ∧
       ∫ y in ball (0 : E) 6, (h y) ^ 2 ≤ K * volume.real (ball (0 : E) 6) ∧
       (∀ i, q i ∈ closedBall (0 : E) 1) ∧
-      (∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-        γ ≤ ‖(q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) -
-          ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩)‖) ∧
+      (∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+        γ ≤ ‖(q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) -
+          ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩)‖) ∧
       (∀ i, ∫ y in ball (0 : E) 4,
         (⟪y - q i, ∇ h y⟫_ℝ - Λ i * (h y - h (q i))) ^ 2 ≤ 1 / ((m : ℝ) + 1)) ∧
       Orthonormal ℝ u ∧
       (∀ j : Fin (d - 2),
-        normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0) ∧
+        normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0) ∧
       ((∃ y ∈ closedBall (0 : E) 2,
           ε ≤ ‖normalProjCLM u (y - q ⟨0, by omega⟩)‖ ∧
           ‖∇ h y‖ < 1 / ((m : ℝ) + 1)) ∨
@@ -1153,16 +1153,16 @@ theorem exists_harmonic_offPlane_grad_pos_and_freq_close
   obtain ⟨hh0, hh4⟩ := harmonic_limit_zero_and_L2_ball4 (fun m ↦ hh_m (ψ m)) hh_harm hunif_h
     (fun m ↦ h0_m (ψ m)) (fun m ↦ h4_m (ψ m))
   have hq_cb : ∀ i, q i ∈ closedBall (0 : E) 1 := fun i ↦ hq_mem i (Set.mem_univ i)
-  have hsep_lim : ∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-      γ ≤ ‖(q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) -
-        ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩)‖ := by
+  have hsep_lim : ∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+      γ ≤ ‖(q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) -
+        ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩)‖ := by
     intro j c
     have htend : Tendsto (fun m ↦
-        ‖(q_m (ψ m) ⟨j.1 + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩) -
-          ∑ l : Fin j.1, c l •
-            (q_m (ψ m) ⟨l.1 + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩)‖)
-        atTop (𝓝 ‖(q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) -
-          ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q ⟨0, by omega⟩)‖) := by
+        ‖(q_m (ψ m) ⟨j.val + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩) -
+          ∑ l : Fin j.val, c l •
+            (q_m (ψ m) ⟨l.val + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩)‖)
+        atTop (𝓝 ‖(q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) -
+          ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q ⟨0, by omega⟩)‖) := by
       refine (Tendsto.sub ?_ ?_).norm
       · exact ((continuous_apply _ |>.tendsto _).comp hq_lim).sub
           ((continuous_apply _ |>.tendsto _).comp hq_lim)
@@ -1171,10 +1171,10 @@ theorem exists_harmonic_offPlane_grad_pos_and_freq_close
             ((continuous_apply _ |>.tendsto _).comp hq_lim)).const_smul (c l)
     exact ge_of_tendsto htend (Eventually.of_forall fun m ↦ hsep_m (ψ m) j c)
   have huo_lim : ∀ j : Fin (d - 2),
-      normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := fun j ↦ by
+      normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := fun j ↦ by
     have htend : Tendsto (fun m ↦ normalProjCLM (u_m (ψ m))
-        (q_m (ψ m) ⟨j.1 + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩))
-        atTop (𝓝 (normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩))) := by
+        (q_m (ψ m) ⟨j.val + 1, by omega⟩ - q_m (ψ m) ⟨0, by omega⟩))
+        atTop (𝓝 (normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩))) := by
       simp_rw [normalProjCLM_apply]
       exact tendsto_sum_finset Finset.univ fun a _ ↦
         (((continuous_apply a |>.tendsto _).comp hu_lim).inner

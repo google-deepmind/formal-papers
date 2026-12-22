@@ -41,6 +41,11 @@ periodic-orbit expansion on a connected compact rayless metric multigraph
 - `MetricGraph.summable_norm_orbitMultWeight_mul_exp`
 - `MetricGraph.summable_orbitMultWeight_mul_exp`
 - `MetricGraph.tendsto_integral_real_orbitExpSeries`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -309,8 +314,8 @@ private lemma tendsto_cutoffMultFinset (G : MetricGraph V BEdge Empty) :
 private lemma cutoff_sum_eq_sum_cutoffMultFinset (G : MetricGraph V BEdge Empty) (R : ℝ)
     (ψ : 𝓢(ℝ, ℂ)) :
     (∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-      ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k) =
+      ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k) =
       ∑ α ∈ G.cutoffMultFinset R,
         (G.orbitMultWeight α : ℂ) *
           ∫ k : ℝ, (Real.cos (k * G.orbitMultLen α) : ℂ) * ψ k := by
@@ -318,9 +323,9 @@ private lemma cutoff_sum_eq_sum_cutoffMultFinset (G : MetricGraph V BEdge Empty)
     @Fintype.ofFinite _ (G.finite_periodicOrbit_length_le R)
   rw [tsum_fintype]
   have hmaps : ∀ p ∈ (Finset.univ : Finset { p : G.PeriodicOrbit // G.orbitLength p ≤ R }),
-      p.1.edgeMult ∈ G.cutoffMultFinset R := fun p _ ↦ by
-    rw [mem_cutoffMultFinset_iff, ← G.orbitLength_eq_orbitMultLen p.1]
-    exact p.2
+      p.val.edgeMult ∈ G.cutoffMultFinset R := fun p _ ↦ by
+    rw [mem_cutoffMultFinset_iff, ← G.orbitLength_eq_orbitMultLen p.val]
+    exact p.property
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]
   refine Finset.sum_congr rfl fun α hα ↦ ?_
   have hα_len : G.orbitMultLen α ≤ R := mem_cutoffMultFinset_iff.mp hα
@@ -329,29 +334,29 @@ private lemma cutoff_sum_eq_sum_cutoffMultFinset (G : MetricGraph V BEdge Empty)
   let eFib :
       { p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } //
         p ∈ Finset.univ.filter (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦
-          p.1.edgeMult = α) } ≃
+          p.val.edgeMult = α) } ≃
         { p : G.PeriodicOrbit // p.edgeMult = α } :=
-    { toFun := fun p ↦ ⟨p.1.1, (Finset.mem_filter.mp p.2).2⟩
+    { toFun := fun p ↦ ⟨p.val.val, (Finset.mem_filter.mp p.property).2⟩
       invFun := fun p ↦
-        ⟨⟨p.1, by rw [G.orbitLength_eq_orbitMultLen p.1, p.2]; exact hα_len⟩, by
-          simp [p.2]⟩
+        ⟨⟨p.val, by rw [G.orbitLength_eq_orbitMultLen p.val, p.property]; exact hα_len⟩, by
+          simp [p.property]⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Finset.sum_coe_sort]
   have hcomp :
       (∑ p : { p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } //
           p ∈ Finset.univ.filter (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦
-            p.1.edgeMult = α) },
-        ((G.primLength p.1.1 * G.scatteringWeight p.1.1 : ℝ) : ℂ) *
-          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1.1) : ℂ) * ψ k) =
+            p.val.edgeMult = α) },
+        ((G.primLength p.val.val * G.scatteringWeight p.val.val : ℝ) : ℂ) *
+          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val.val) : ℂ) * ψ k) =
       ∑ p : { p : G.PeriodicOrbit // p.edgeMult = α },
-        ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
+        ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
           ∫ k : ℝ, (Real.cos (k * G.orbitMultLen α) : ℂ) * ψ k := by
     refine (Equiv.sum_comp eFib (fun p : { p : G.PeriodicOrbit // p.edgeMult = α } ↦
-      ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k)).trans ?_
+      ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k)).trans ?_
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [G.orbitLength_eq_orbitMultLen p.1, p.2]
+    rw [G.orbitLength_eq_orbitMultLen p.val, p.property]
   rw [hcomp, ← Finset.sum_mul, G.orbitMultWeight_def]
   push_cast
   convert rfl
@@ -363,8 +368,8 @@ theorem tendsto_sum_orbitMultWeight_cutoff [Nonempty BEdge]
     Tendsto
       (fun R : ℝ ↦
         ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k)
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k)
       atTop
       (𝓝 (∑' α : BEdge → ℕ,
         (G.orbitMultWeight α : ℂ) *
@@ -407,7 +412,7 @@ private lemma exp_neg_mul_orbitMultLen_eq_prod {G : MetricGraph V BEdge Empty}
     Real.exp (-t * G.orbitMultLen α) = ∏ e : BEdge, (Real.exp (-t * G.edgeLen e)) ^ α e := by
   rw [G.orbitMultLen_def, Finset.mul_sum, Real.exp_sum]
   refine Finset.prod_congr rfl fun e _ ↦ ?_
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   ring
 

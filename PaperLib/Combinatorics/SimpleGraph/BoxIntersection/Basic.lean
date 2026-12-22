@@ -91,6 +91,8 @@ boundary sharpness for $d = 0$ and infinite vertex sets under standard Lean axio
   Graphs*, Canadian Journal of Mathematics (1964), doi:10.4153/cjm-1964-055-5.
 * M. B. Cozzens and F. S. Roberts, *Computing the boxicity of a graph by covering its complement
   by cointerval graphs*, Discrete Applied Mathematics (1983), doi:10.1016/0166-218x(83)90077-x.
+* Clément Dallard, Vadim Lozin, Martin Milanič, Kenny Štorgel, Viktor Zamaraev, *Functionality
+  of box intersection graphs*, arXiv:2301.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

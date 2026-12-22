@@ -62,11 +62,11 @@ lemma sameBranchPath_of_contractVertex {G : SimpleGraph V} [Finite V]
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
     {a b : {t : V // t ≠ w}} (h : (contractEdgeSubtype G v w).SameBranchPath a b) :
-    G.SameBranchPath a.1 b.1 := by
+    G.SameBranchPath a.val b.val := by
   classical
   obtain ⟨p, hp, hint⟩ := h
   have hlift : ∀ {x y : {t : V // t ≠ w}} (q : (contractEdgeSubtype G v w).Walk x y),
-      ∃ r : G.Walk x.1 y.1, ∀ z ∈ r.support, z = w ∨ ∃ t ∈ q.support, t.1 = z := by
+      ∃ r : G.Walk x.val y.val, ∀ z ∈ r.support, z = w ∨ ∃ t ∈ q.support, t.val = z := by
     intro x y q
     induction q with
     | nil =>
@@ -99,7 +99,7 @@ lemma sameBranchPath_of_contractVertex {G : SimpleGraph V} [Finite V]
             · exact Or.inl rfl
             · exact Or.inr ⟨t, List.mem_cons_of_mem _ ht, rfl⟩
   obtain ⟨r, hr⟩ := hlift p
-  refine ⟨r.toPath.1, r.toPath.2, fun z hz hza hzb ↦ ?_⟩
+  refine ⟨r.toPath.val, r.toPath.property, fun z hz hza hzb ↦ ?_⟩
   have hzr : z ∈ r.support := Walk.support_toPath_subset_support r hz
   rcases hr z hzr with rfl | ⟨t, ht, rfl⟩
   · exact ⟨u, v, hu, hv, huv_ne, hdeg⟩
@@ -156,19 +156,19 @@ lemma isVertexConnected_two_induce_compl_of_encard_le_one {G : SimpleGraph V} [F
           rw [hTcoe, hScoe, Nat.cast_add]
         _ < (3 : ℕ∞) := by
           exact_mod_cast (show T.toFinset.card + S.toFinset.card < 3 by omega)
-    have hxU : x.1.1 ∉ U := by
+    have hxU : x.val.val ∉ U := by
       rintro (hxS | ⟨t, ht, htx⟩)
-      · exact x.1.2 hxS
-      · exact x.2 (Subtype.ext htx ▸ ht)
-    have hyU : y.1.1 ∉ U := by
+      · exact x.val.property hxS
+      · exact x.property (Subtype.ext htx ▸ ht)
+    have hyU : y.val.val ∉ U := by
       rintro (hyS | ⟨t, ht, hty⟩)
-      · exact y.1.2 hyS
-      · exact y.2 (Subtype.ext hty ▸ ht)
+      · exact y.val.property hyS
+      · exact y.property (Subtype.ext hty ▸ ht)
     have hpre := ((isVertexConnected_iff (G := G) (k := 3)).mp h3).2 hU_lt
     let f : (Uᶜ : Set V) → (Tᶜ : Set (Sᶜ : Set V)) := fun w ↦
-      ⟨⟨w.1, fun h ↦ w.2 (Or.inl h)⟩, fun h ↦ w.2 (Or.inr ⟨_, h, rfl⟩)⟩
+      ⟨⟨w.val, fun h ↦ w.property (Or.inl h)⟩, fun h ↦ w.property (Or.inr ⟨_, h, rfl⟩)⟩
     exact reachable_map_of_step f (fun hadj ↦ Adj.reachable hadj)
-      (hpre ⟨x.1.1, hxU⟩ ⟨y.1.1, hyU⟩)
+      (hpre ⟨x.val.val, hxU⟩ ⟨y.val.val, hyU⟩)
 
 /-- Deleting any two edges from a finite 3-vertex-connected graph leaves it connected. -/
 lemma connected_deleteTwoEdges_of_isVertexConnected_three {G : SimpleGraph V} [Finite V]
@@ -188,7 +188,7 @@ lemma connected_deleteTwoEdges_of_isVertexConnected_three {G : SimpleGraph V} [F
             (by rw [Set.encard_singleton])
         have hdel := connected_deleteEdge_of_isVertexConnected_two h2p
           ⟨a, Ne.symm hpa⟩ ⟨b, Ne.symm hpb⟩
-        exact reachable_map_of_step (fun r : ({p}ᶜ : Set V) ↦ r.1) (fun {r₁ r₂} hadj ↦ by
+        exact reachable_map_of_step (fun r : ({p}ᶜ : Set V) ↦ r.val) (fun {r₁ r₂} hadj ↦ by
           rw [deleteEdges_adj] at hadj
           refine Adj.reachable (deleteEdges_adj.mpr ⟨hadj.1, fun hmem ↦ ?_⟩)
           rw [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
@@ -200,11 +200,11 @@ lemma connected_deleteTwoEdges_of_isVertexConnected_three {G : SimpleGraph V} [F
             · exact Or.inr ⟨Subtype.ext h1a, Subtype.ext h1b⟩
           · rcases Sym2.eq_iff.mp h2 with ⟨hc, hd⟩ | ⟨hd, hc⟩
             · rcases hpcd with rfl | rfl
-              · exact r₁.2 hc
-              · exact r₂.2 hd
+              · exact r₁.property hc
+              · exact r₂.property hd
             · rcases hpcd with rfl | rfl
-              · exact r₂.2 hc
-              · exact r₁.2 hd)
+              · exact r₂.property hc
+              · exact r₁.property hd)
           (hdel ⟨a, Ne.symm hpa⟩ ⟨b, Ne.symm hpb⟩)
       · have h2 := isVertexConnected_two_of_three h3
         have hdel := connected_deleteEdge_of_isVertexConnected_two h2 a b
@@ -268,7 +268,7 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
     omega
   · by_cases haS : a ∈ S
     · -- S' = S \ {a} has card ≤ 1; H'.induce S'ᶜ is 2-connected, delete edge u'-v'
-      let S' : Finset {t : W // t ≠ a} := Finset.univ.filter fun x ↦ x.1 ∈ S
+      let S' : Finset {t : W // t ≠ a} := Finset.univ.filter fun x ↦ x.val ∈ S
       have hS'_card : S'.card ≤ 1 := by
         have hsub : insert a (S'.image Subtype.val) ⊆ S := by
           intro x hx
@@ -277,7 +277,7 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
           · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx'
             exact (Finset.mem_filter.mp hy).2
         have hnot : a ∉ S'.image Subtype.val := by
-          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.2 hy
+          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.property hy
         have hc := Finset.card_le_card hsub
         rw [Finset.card_insert_of_notMem hnot,
           Finset.card_image_of_injective _ Subtype.val_injective] at hc
@@ -287,23 +287,23 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
           (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hS'_card)
       let liftV : ((S' : Set {t : W // t ≠ a})ᶜ : Set _) →
           ((S : Set W)ᶜ : Set W) := fun p ↦
-        ⟨p.1.1, fun h ↦ p.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+        ⟨p.val.val, fun h ↦ p.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
       have hconn_del : ∀ (p q : ((S' : Set {t : W // t ≠ a})ᶜ : Set _)),
           (H₁.induce ((S : Set W)ᶜ)).Reachable (liftV p) (liftV q) := by
         intro p q
         have hstep : ∀ (r₁ r₂ : ((S' : Set {t : W // t ≠ a})ᶜ : Set _)),
-            H'.Adj r₁.1 r₂.1 → ¬ (r₁.1.1 = u ∧ r₂.1.1 = v) →
-            ¬ (r₁.1.1 = v ∧ r₂.1.1 = u) → H₁.Adj r₁.1.1 r₂.1.1 := by
+            H'.Adj r₁.val r₂.val → ¬ (r₁.val.val = u ∧ r₂.val.val = v) →
+            ¬ (r₁.val.val = v ∧ r₂.val.val = u) → H₁.Adj r₁.val.val r₂.val.val := by
           intro r₁ r₂ hadj h1 h2
           rw [paAddEdge_adj_iff hba.symm]
           left
           rw [contractVertex_adj_iff] at hadj
           rcases hadj.2 with hG | ⟨hr1v, har2⟩ | ⟨hr2v, hr1a⟩
           · exact hG
-          · rcases hdeg r₂.1.1 har2 with hr2u | hr2v'
+          · rcases hdeg r₂.val.val har2 with hr2u | hr2v'
             · exact (h2 ⟨hr1v, hr2u⟩).elim
             · exact (hadj.1 (Subtype.ext (hr1v.trans hr2v'.symm))).elim
-          · rcases hdeg r₁.1.1 hr1a.symm with hr1u | hr1v'
+          · rcases hdeg r₁.val.val hr1a.symm with hr1u | hr1v'
             · exact (h1 ⟨hr1u, hr2v⟩).elim
             · exact (hadj.1 (Subtype.ext (hr1v'.trans hr2v.symm))).elim
         by_cases huv_in : (⟨u, hu.ne.symm⟩ : {t : W // t ≠ a}) ∉ S' ∧
@@ -312,37 +312,37 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
             ⟨⟨u, hu.ne.symm⟩, huv_in.1⟩ ⟨⟨v, hv.ne.symm⟩, huv_in.2⟩
           exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
             rw [deleteEdges_adj] at hadj
-            have hne1 : ¬ (r₁.1.1 = u ∧ r₂.1.1 = v) := by
+            have hne1 : ¬ (r₁.val.val = u ∧ r₂.val.val = v) := by
               rintro ⟨h1, h2⟩; apply hadj.2
               rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inl ⟨Subtype.ext (Subtype.ext h1), Subtype.ext (Subtype.ext h2)⟩
-            have hne2 : ¬ (r₁.1.1 = v ∧ r₂.1.1 = u) := by
+            have hne2 : ¬ (r₁.val.val = v ∧ r₂.val.val = u) := by
               rintro ⟨h1, h2⟩; apply hadj.2
               rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inr ⟨Subtype.ext (Subtype.ext h1), Subtype.ext (Subtype.ext h2)⟩
             exact Adj.reachable (hstep r₁ r₂ hadj.1 hne1 hne2)) (hdel p q)
         · exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
-            have hne1 : ¬ (r₁.1.1 = u ∧ r₂.1.1 = v) := by
+            have hne1 : ¬ (r₁.val.val = u ∧ r₂.val.val = v) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = ⟨u, hu.ne.symm⟩ := Subtype.ext h1
-              have hr2 : r₂.1 = ⟨v, hv.ne.symm⟩ := Subtype.ext h2
-              exact huv_in ⟨fun hm ↦ r₁.2 (hr1 ▸ hm), fun hm ↦ r₂.2 (hr2 ▸ hm)⟩
-            have hne2 : ¬ (r₁.1.1 = v ∧ r₂.1.1 = u) := by
+              have hr1 : r₁.val = ⟨u, hu.ne.symm⟩ := Subtype.ext h1
+              have hr2 : r₂.val = ⟨v, hv.ne.symm⟩ := Subtype.ext h2
+              exact huv_in ⟨fun hm ↦ r₁.property (hr1 ▸ hm), fun hm ↦ r₂.property (hr2 ▸ hm)⟩
+            have hne2 : ¬ (r₁.val.val = v ∧ r₂.val.val = u) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = ⟨v, hv.ne.symm⟩ := Subtype.ext h1
-              have hr2 : r₂.1 = ⟨u, hu.ne.symm⟩ := Subtype.ext h2
-              exact huv_in ⟨fun hm ↦ r₂.2 (hr2 ▸ hm), fun hm ↦ r₁.2 (hr1 ▸ hm)⟩
+              have hr1 : r₁.val = ⟨v, hv.ne.symm⟩ := Subtype.ext h1
+              have hr2 : r₂.val = ⟨u, hu.ne.symm⟩ := Subtype.ext h2
+              exact huv_in ⟨fun hm ↦ r₂.property (hr2 ▸ hm), fun hm ↦ r₁.property (hr1 ▸ hm)⟩
             exact Adj.reachable (hstep r₁ r₂ hadj hne1 hne2)) ((h2'.connected (by decide)) p q)
       have hne_c : Nonempty ((S : Set W)ᶜ : Set W) := by
         obtain ⟨x⟩ := (h2'.connected (by decide)).nonempty
         exact ⟨liftV x⟩
       refine { preconnected := fun x y ↦ ?_, nonempty := hne_c }
-      have hxa : x.1 ≠ a := fun h ↦ x.2 (h ▸ haS)
-      have hya : y.1 ≠ a := fun h ↦ y.2 (h ▸ haS)
-      exact hconn_del ⟨⟨x.1, hxa⟩, fun h ↦ x.2 (Finset.mem_filter.mp h).2⟩
-        ⟨⟨y.1, hya⟩, fun h ↦ y.2 (Finset.mem_filter.mp h).2⟩
+      have hxa : x.val ≠ a := fun h ↦ x.property (h ▸ haS)
+      have hya : y.val ≠ a := fun h ↦ y.property (h ▸ haS)
+      exact hconn_del ⟨⟨x.val, hxa⟩, fun h ↦ x.property (Finset.mem_filter.mp h).2⟩
+        ⟨⟨y.val, hya⟩, fun h ↦ y.property (Finset.mem_filter.mp h).2⟩
     · -- a ∉ S: S' = S has card ≤ 2, so H'.induce S'ᶜ is connected, lift via u - a - v!
-      let S' : Finset {t : W // t ≠ a} := Finset.univ.filter fun x ↦ x.1 ∈ S
+      let S' : Finset {t : W // t ≠ a} := Finset.univ.filter fun x ↦ x.val ∈ S
       have hS'_card : S'.card ≤ 2 := by
         have hsub : S'.image Subtype.val ⊆ S := fun x hx ↦ by
           obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
@@ -353,19 +353,19 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
       have hconn' := ((isVertexConnected_three_iff_card H').mp h3').2 S' hS'_card
       let liftV : ((S' : Set {t : W // t ≠ a})ᶜ : Set _) →
           ((S : Set W)ᶜ : Set W) := fun p ↦
-        ⟨p.1.1, fun h ↦ p.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
-      have hlift : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.1 ≠ a → y.1 ≠ a →
+        ⟨p.val.val, fun h ↦ p.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+      have hlift : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.val ≠ a → y.val ≠ a →
           (H₁.induce (S : Set W)ᶜ).Reachable x y := by
         intro x y hxa hya
         exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
-          change H'.Adj r₁.1 r₂.1 at hadj
+          change H'.Adj r₁.val r₂.val at hadj
           rw [contractVertex_adj_iff] at hadj
           rcases hadj.2 with hG | ⟨hr1v, har2⟩ | ⟨hr2v, hr1a⟩
           · exact Adj.reachable ((paAddEdge_adj_iff hba.symm).mpr (Or.inl hG))
           · exact (Adj.reachable (G := H₁.induce (S : Set W)ᶜ)
               (u := liftV r₁) (v := ⟨a, haS⟩)
               ((paAddEdge_adj_iff hba.symm).mpr
-                (Or.inl (show H.Adj r₁.1.1 a from hr1v.symm ▸ hv.symm)))).trans
+                (Or.inl (show H.Adj r₁.val.val a from hr1v.symm ▸ hv.symm)))).trans
               (Adj.reachable (G := H₁.induce (S : Set W)ᶜ)
                 (u := ⟨a, haS⟩) (v := liftV r₂)
                 ((paAddEdge_adj_iff hba.symm).mpr (Or.inl har2)))
@@ -375,9 +375,9 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
               (Adj.reachable (G := H₁.induce (S : Set W)ᶜ)
                 (u := ⟨a, haS⟩) (v := liftV r₂)
                 ((paAddEdge_adj_iff hba.symm).mpr
-                  (Or.inl (show H.Adj a r₂.1.1 from hr2v.symm ▸ hv)))))
-          (hconn' ⟨⟨x.1, hxa⟩, fun h ↦ x.2 (Finset.mem_filter.mp h).2⟩
-            ⟨⟨y.1, hya⟩, fun h ↦ y.2 (Finset.mem_filter.mp h).2⟩)
+                  (Or.inl (show H.Adj a r₂.val.val from hr2v.symm ▸ hv)))))
+          (hconn' ⟨⟨x.val, hxa⟩, fun h ↦ x.property (Finset.mem_filter.mp h).2⟩
+            ⟨⟨y.val, hya⟩, fun h ↦ y.property (Finset.mem_filter.mp h).2⟩)
       -- a has 3 distinct neighbors u, v, b in H₁, while S.card ≤ 2, so one is outside S!
       have hex_nb : ∃ z : W, z ≠ a ∧ z ∉ S ∧ H₁.Adj a z := by
         have hsub : ¬ (({u, v, b} : Finset W) ⊆ S) := by
@@ -398,7 +398,7 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
       have hreach_a : (H₁.induce (S : Set W)ᶜ).Reachable ⟨a, haS⟩ ⟨z, hzS⟩ :=
         Adj.reachable (G := H₁.induce (S : Set W)ᶜ) (u := ⟨a, haS⟩) (v := ⟨z, hzS⟩) haz
       refine { preconnected := fun x y ↦ ?_, nonempty := ⟨⟨a, haS⟩⟩ }
-      by_cases hxa : x.1 = a <;> by_cases hya : y.1 = a
+      by_cases hxa : x.val = a <;> by_cases hya : y.val = a
       · have : x = y := Subtype.ext (hxa.trans hya.symm); rw [this]
       · have hx : x = ⟨a, haS⟩ := Subtype.ext hxa
         rw [hx]; exact hreach_a.trans (hlift ⟨z, hzS⟩ y hza hya)
@@ -431,24 +431,24 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
   let W'' := {t : {s : W // s ≠ a} // t ≠ ⟨b, hba⟩}
   let H'' := Ha.contractEdgeSubtype ⟨v₂, hv₂a⟩ ⟨b, hba⟩
   have hH''_step : ∀ (p q : W''), H''.Adj p q →
-      H.Adj p.1.1 q.1.1 ∨
-        (p.1.1 = u₁ ∧ q.1.1 = v₁) ∨ (p.1.1 = v₁ ∧ q.1.1 = u₁) ∨
-        (p.1.1 = u₂ ∧ q.1.1 = v₂) ∨ (p.1.1 = v₂ ∧ q.1.1 = u₂) := by
+      H.Adj p.val.val q.val.val ∨
+        (p.val.val = u₁ ∧ q.val.val = v₁) ∨ (p.val.val = v₁ ∧ q.val.val = u₁) ∨
+        (p.val.val = u₂ ∧ q.val.val = v₂) ∨ (p.val.val = v₂ ∧ q.val.val = u₂) := by
     intro p q hpq
     rw [contractVertex_adj_iff] at hpq
     rcases hpq.2 with hHa | ⟨hpv2, hbq⟩ | ⟨hqv2, hpb⟩
     · rw [contractVertex_adj_iff] at hHa
       rcases hHa.2 with hG | ⟨hpv1, haq⟩ | ⟨hqv1, hpa⟩
       · exact Or.inl hG
-      · rcases hdeg₁ q.1.1 haq with hqu1 | hqv1
+      · rcases hdeg₁ q.val.val haq with hqu1 | hqv1
         · exact Or.inr (Or.inr (Or.inl ⟨hpv1, hqu1⟩))
         · exact (hHa.1 (Subtype.ext (hpv1.trans hqv1.symm))).elim
-      · rcases hdeg₁ p.1.1 hpa.symm with hpu1 | hpv1
+      · rcases hdeg₁ p.val.val hpa.symm with hpu1 | hpv1
         · exact Or.inr (Or.inl ⟨hpu1, hqv1⟩)
         · exact (hHa.1 (Subtype.ext (hpv1.trans hqv1.symm))).elim
     · rw [contractVertex_adj_iff] at hbq
       rcases hbq.2 with hG | ⟨hbv1, _⟩ | ⟨_, hba'⟩
-      · rcases hdeg₂ q.1.1 hG with hqu2 | hqv2
+      · rcases hdeg₂ q.val.val hG with hqu2 | hqv2
         · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨congrArg Subtype.val hpv2, hqu2⟩)))
         · exact (hpq.1 (Subtype.ext (Subtype.ext
             ((congrArg Subtype.val hpv2).trans hqv2.symm)))).elim
@@ -456,7 +456,7 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
       · exact (hba_nadj hba'.symm).elim
     · rw [contractVertex_adj_iff] at hpb
       rcases hpb.2 with hG | ⟨_, hab'⟩ | ⟨hbv1, _⟩
-      · rcases hdeg₂ p.1.1 hG.symm with hpu2 | hpv2
+      · rcases hdeg₂ p.val.val hG.symm with hpu2 | hpv2
         · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hpu2, congrArg Subtype.val hqv2⟩)))
         · exact (hpq.1 (Subtype.ext (Subtype.ext
             (hpv2.trans (congrArg Subtype.val hqv2).symm)))).elim
@@ -485,22 +485,22 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
       let v2'' := mkV v₂ hv₂a hv₂.ne.symm
       have hdel := connected_deleteTwoEdges_of_isVertexConnected_three h3'' u1'' v1'' u2'' v2''
       let liftSab : W'' → ((S : Set W)ᶜ : Set W) := fun r ↦
-        ⟨r.1.1, by
+        ⟨r.val.val, by
           rw [hSab, Set.mem_compl_iff, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
           rintro (h | h)
-          · exact r.1.2 h
-          · exact r.2 (Subtype.ext h)⟩
+          · exact r.val.property h
+          · exact r.property (Subtype.ext h)⟩
       have hne_c : Nonempty ((S : Set W)ᶜ : Set W) := by
         obtain ⟨x⟩ := hdel.nonempty
         exact ⟨liftSab x⟩
       refine { preconnected := fun x y ↦ ?_, nonempty := hne_c }
-      have hxa : x.1 ≠ a := fun h ↦ x.2 (h ▸ haS)
-      have hxb : x.1 ≠ b := fun h ↦ x.2 (h ▸ hbS)
-      have hya : y.1 ≠ a := fun h ↦ y.2 (h ▸ haS)
-      have hyb : y.1 ≠ b := fun h ↦ y.2 (h ▸ hbS)
+      have hxa : x.val ≠ a := fun h ↦ x.property (h ▸ haS)
+      have hxb : x.val ≠ b := fun h ↦ x.property (h ▸ hbS)
+      have hya : y.val ≠ a := fun h ↦ y.property (h ▸ haS)
+      have hyb : y.val ≠ b := fun h ↦ y.property (h ▸ hbS)
       exact reachable_map_of_step liftSab (fun {r₁ r₂} hadj ↦ by
         rw [deleteEdges_adj] at hadj
-        have hadjG : H.Adj r₁.1.1 r₂.1.1 := by
+        have hadjG : H.Adj r₁.val.val r₂.val.val := by
           rcases hH''_step r₁ r₂ hadj.1 with
             hG | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact hG
@@ -513,18 +513,18 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
           · exfalso; apply hadj.2; right; rw [Set.mem_singleton_iff, Sym2.eq_iff]
             exact Or.inr ⟨Subtype.ext (Subtype.ext h1), Subtype.ext (Subtype.ext h2)⟩
         exact Adj.reachable ((paAddEdge_adj_iff hab).mpr (Or.inl hadjG)))
-        (hdel (mkV x.1 hxa hxb) (mkV y.1 hya hyb))
-    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.1.1 ∈ S
+        (hdel (mkV x.val hxa hxb) (mkV y.val hya hyb))
+    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.val.val ∈ S
       have hS''_card : S''.card ≤ 1 := by
-        have hsub : insert a (S''.image (fun x ↦ x.1.1)) ⊆ S := by
+        have hsub : insert a (S''.image (fun x ↦ x.val.val)) ⊆ S := by
           intro x hx
           rcases Finset.mem_insert.mp hx with rfl | hx'
           · exact haS
           · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx'
             exact (Finset.mem_filter.mp hy).2
-        have hnot : a ∉ S''.image (fun x ↦ x.1.1) := by
-          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.1.2 hy
-        have hinj : Function.Injective (fun x : W'' ↦ x.1.1) :=
+        have hnot : a ∉ S''.image (fun x ↦ x.val.val) := by
+          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.val.property hy
+        have hinj : Function.Injective (fun x : W'' ↦ x.val.val) :=
           fun _ _ h ↦ Subtype.ext (Subtype.ext h)
         have hc := Finset.card_le_card hsub
         rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ hinj] at hc
@@ -533,62 +533,62 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
         isVertexConnected_two_induce_compl_of_encard_le_one h3''
           (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hS''_card)
       let liftV : ((S'' : Set W'')ᶜ : Set W'') → ((S : Set W)ᶜ : Set W) := fun r ↦
-        ⟨r.1.1.1, fun h ↦ r.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
-      have hstep_lift : ∀ (r₁ r₂ : ((S'' : Set W'')ᶜ : Set W'')), H''.Adj r₁.1 r₂.1 →
-          ¬ (r₁.1.1.1 = u₁ ∧ r₂.1.1.1 = v₁) →
-          ¬ (r₁.1.1.1 = v₁ ∧ r₂.1.1.1 = u₁) →
+        ⟨r.val.val.val, fun h ↦ r.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+      have hstep_lift : ∀ (r₁ r₂ : ((S'' : Set W'')ᶜ : Set W'')), H''.Adj r₁.val r₂.val →
+          ¬ (r₁.val.val.val = u₁ ∧ r₂.val.val.val = v₁) →
+          ¬ (r₁.val.val.val = v₁ ∧ r₂.val.val.val = u₁) →
           (H₁.induce (S : Set W)ᶜ).Reachable (liftV r₁) (liftV r₂) := by
         intro r₁ r₂ hadj hne1 hne2
-        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.1 q.1 →
+        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.val q.val →
             (H₁.induce (S : Set W)ᶜ).Reachable p q := fun hadj ↦
           Adj.reachable ((paAddEdge_adj_iff hab).mpr (Or.inl hadj))
-        rcases hH''_step r₁.1 r₂.1 hadj with hG | h1 | h2 | ⟨h1, h2⟩ | ⟨h1, h2⟩
+        rcases hH''_step r₁.val r₂.val hadj with hG | h1 | h2 | ⟨h1, h2⟩ | ⟨h1, h2⟩
         · exact mkR hG
         · exact (hne1 h1).elim
         · exact (hne2 h2).elim
         · exact (mkR (p := liftV r₁) (q := ⟨b, hbS⟩)
-              (by change H.Adj r₁.1.1.1 b; rw [h1]; exact hu₂.symm)).trans
+              (by change H.Adj r₁.val.val.val b; rw [h1]; exact hu₂.symm)).trans
             (mkR (p := ⟨b, hbS⟩) (q := liftV r₂)
-              (by change H.Adj b r₂.1.1.1; rw [h2]; exact hv₂))
+              (by change H.Adj b r₂.val.val.val; rw [h2]; exact hv₂))
         · exact (mkR (p := liftV r₁) (q := ⟨b, hbS⟩)
-              (by change H.Adj r₁.1.1.1 b; rw [h1]; exact hv₂.symm)).trans
+              (by change H.Adj r₁.val.val.val b; rw [h1]; exact hv₂.symm)).trans
             (mkR (p := ⟨b, hbS⟩) (q := liftV r₂)
-              (by change H.Adj b r₂.1.1.1; rw [h2]; exact hu₂))
-      have hconn_rest : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.1 ≠ b → y.1 ≠ b →
+              (by change H.Adj b r₂.val.val.val; rw [h2]; exact hu₂))
+      have hconn_rest : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.val ≠ b → y.val ≠ b →
           (H₁.induce (S : Set W)ᶜ).Reachable x y := by
         intro x y hxb hyb
-        have hxa : x.1 ≠ a := fun h ↦ x.2 (h ▸ haS)
-        have hya : y.1 ≠ a := fun h ↦ y.2 (h ▸ haS)
+        have hxa : x.val ≠ a := fun h ↦ x.property (h ▸ haS)
+        have hya : y.val ≠ a := fun h ↦ y.property (h ▸ haS)
         let px : ((S'' : Set W'')ᶜ : Set W'') :=
-          ⟨mkV x.1 hxa hxb, fun h ↦ x.2 (Finset.mem_filter.mp h).2⟩
+          ⟨mkV x.val hxa hxb, fun h ↦ x.property (Finset.mem_filter.mp h).2⟩
         let py : ((S'' : Set W'')ᶜ : Set W'') :=
-          ⟨mkV y.1 hya hyb, fun h ↦ y.2 (Finset.mem_filter.mp h).2⟩
+          ⟨mkV y.val hya hyb, fun h ↦ y.property (Finset.mem_filter.mp h).2⟩
         by_cases huv1 :
             mkV u₁ hu₁.ne.symm hu₁b ∉ S'' ∧ mkV v₁ hv₁.ne.symm hv₁b ∉ S''
         · have hdel := connected_deleteEdge_of_isVertexConnected_two h2''
             ⟨mkV u₁ hu₁.ne.symm hu₁b, huv1.1⟩ ⟨mkV v₁ hv₁.ne.symm hv₁b, huv1.2⟩
           exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
             rw [deleteEdges_adj] at hadj
-            have hne1 : ¬ (r₁.1.1.1 = u₁ ∧ r₂.1.1.1 = v₁) := by
+            have hne1 : ¬ (r₁.val.val.val = u₁ ∧ r₂.val.val.val = v₁) := by
               rintro ⟨h1, h2⟩; apply hadj.2; rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inl ⟨Subtype.ext (Subtype.ext (Subtype.ext h1)),
                 Subtype.ext (Subtype.ext (Subtype.ext h2))⟩
-            have hne2 : ¬ (r₁.1.1.1 = v₁ ∧ r₂.1.1.1 = u₁) := by
+            have hne2 : ¬ (r₁.val.val.val = v₁ ∧ r₂.val.val.val = u₁) := by
               rintro ⟨h1, h2⟩; apply hadj.2; rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inr ⟨Subtype.ext (Subtype.ext (Subtype.ext h1)),
                 Subtype.ext (Subtype.ext (Subtype.ext h2))⟩
             exact hstep_lift r₁ r₂ hadj.1 hne1 hne2) (hdel px py)
         · exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
-            have hne1 : ¬ (r₁.1.1.1 = u₁ ∧ r₂.1.1.1 = v₁) := by
+            have hne1 : ¬ (r₁.val.val.val = u₁ ∧ r₂.val.val.val = v₁) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = mkV u₁ hu₁.ne.symm hu₁b := Subtype.ext (Subtype.ext h1)
-              have hr2 : r₂.1 = mkV v₁ hv₁.ne.symm hv₁b := Subtype.ext (Subtype.ext h2)
-              exact huv1 ⟨fun hm ↦ r₁.2 (hr1 ▸ hm), fun hm ↦ r₂.2 (hr2 ▸ hm)⟩
-            have hne2 : ¬ (r₁.1.1.1 = v₁ ∧ r₂.1.1.1 = u₁) := by
+              have hr1 : r₁.val = mkV u₁ hu₁.ne.symm hu₁b := Subtype.ext (Subtype.ext h1)
+              have hr2 : r₂.val = mkV v₁ hv₁.ne.symm hv₁b := Subtype.ext (Subtype.ext h2)
+              exact huv1 ⟨fun hm ↦ r₁.property (hr1 ▸ hm), fun hm ↦ r₂.property (hr2 ▸ hm)⟩
+            have hne2 : ¬ (r₁.val.val.val = v₁ ∧ r₂.val.val.val = u₁) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = mkV v₁ hv₁.ne.symm hv₁b := Subtype.ext (Subtype.ext h1)
-              have hr2 : r₂.1 = mkV u₁ hu₁.ne.symm hu₁b := Subtype.ext (Subtype.ext h2)
-              exact huv1 ⟨fun hm ↦ r₂.2 (hr2 ▸ hm), fun hm ↦ r₁.2 (hr1 ▸ hm)⟩
+              have hr1 : r₁.val = mkV v₁ hv₁.ne.symm hv₁b := Subtype.ext (Subtype.ext h1)
+              have hr2 : r₂.val = mkV u₁ hu₁.ne.symm hu₁b := Subtype.ext (Subtype.ext h2)
+              exact huv1 ⟨fun hm ↦ r₂.property (hr2 ▸ hm), fun hm ↦ r₁.property (hr1 ▸ hm)⟩
             exact hstep_lift r₁ r₂ hadj hne1 hne2) ((h2''.connected (by decide)) px py)
       have hex_nb : ∃ z : W, z ≠ b ∧ z ∉ S ∧ H₁.Adj b z := by
         have hsub : ¬ (({u₂, v₂, a} : Finset W) ⊆ S) := by
@@ -609,24 +609,24 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
       have hreach_b : (H₁.induce (S : Set W)ᶜ).Reachable ⟨b, hbS⟩ ⟨z, hzS⟩ :=
         Adj.reachable (G := H₁.induce (S : Set W)ᶜ) (u := ⟨b, hbS⟩) (v := ⟨z, hzS⟩) hbz
       refine { preconnected := fun x y ↦ ?_, nonempty := ⟨⟨b, hbS⟩⟩ }
-      by_cases hxb : x.1 = b <;> by_cases hyb : y.1 = b
+      by_cases hxb : x.val = b <;> by_cases hyb : y.val = b
       · have : x = y := Subtype.ext (hxb.trans hyb.symm); rw [this]
       · have hx : x = ⟨b, hbS⟩ := Subtype.ext hxb
         rw [hx]; exact hreach_b.trans (hconn_rest ⟨z, hzS⟩ y hzb hyb)
       · have hy : y = ⟨b, hbS⟩ := Subtype.ext hyb
         rw [hy]; exact (hconn_rest x ⟨z, hzS⟩ hxb hzb).trans hreach_b.symm
       · exact hconn_rest x y hxb hyb
-    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.1.1 ∈ S
+    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.val.val ∈ S
       have hS''_card : S''.card ≤ 1 := by
-        have hsub : insert b (S''.image (fun x ↦ x.1.1)) ⊆ S := by
+        have hsub : insert b (S''.image (fun x ↦ x.val.val)) ⊆ S := by
           intro x hx
           rcases Finset.mem_insert.mp hx with rfl | hx'
           · exact hbS
           · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx'
             exact (Finset.mem_filter.mp hy).2
-        have hnot : b ∉ S''.image (fun x ↦ x.1.1) := by
-          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.2 (Subtype.ext hy)
-        have hinj : Function.Injective (fun x : W'' ↦ x.1.1) :=
+        have hnot : b ∉ S''.image (fun x ↦ x.val.val) := by
+          intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.property (Subtype.ext hy)
+        have hinj : Function.Injective (fun x : W'' ↦ x.val.val) :=
           fun _ _ h ↦ Subtype.ext (Subtype.ext h)
         have hc := Finset.card_le_card hsub
         rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ hinj] at hc
@@ -635,62 +635,62 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
         isVertexConnected_two_induce_compl_of_encard_le_one h3''
           (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hS''_card)
       let liftV : ((S'' : Set W'')ᶜ : Set W'') → ((S : Set W)ᶜ : Set W) := fun r ↦
-        ⟨r.1.1.1, fun h ↦ r.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
-      have hstep_lift : ∀ (r₁ r₂ : ((S'' : Set W'')ᶜ : Set W'')), H''.Adj r₁.1 r₂.1 →
-          ¬ (r₁.1.1.1 = u₂ ∧ r₂.1.1.1 = v₂) →
-          ¬ (r₁.1.1.1 = v₂ ∧ r₂.1.1.1 = u₂) →
+        ⟨r.val.val.val, fun h ↦ r.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+      have hstep_lift : ∀ (r₁ r₂ : ((S'' : Set W'')ᶜ : Set W'')), H''.Adj r₁.val r₂.val →
+          ¬ (r₁.val.val.val = u₂ ∧ r₂.val.val.val = v₂) →
+          ¬ (r₁.val.val.val = v₂ ∧ r₂.val.val.val = u₂) →
           (H₁.induce (S : Set W)ᶜ).Reachable (liftV r₁) (liftV r₂) := by
         intro r₁ r₂ hadj hne1 hne2
-        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.1 q.1 →
+        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.val q.val →
             (H₁.induce (S : Set W)ᶜ).Reachable p q := fun hadj ↦
           Adj.reachable ((paAddEdge_adj_iff hab).mpr (Or.inl hadj))
-        rcases hH''_step r₁.1 r₂.1 hadj with hG | ⟨h1, h2⟩ | ⟨h1, h2⟩ | h1 | h2
+        rcases hH''_step r₁.val r₂.val hadj with hG | ⟨h1, h2⟩ | ⟨h1, h2⟩ | h1 | h2
         · exact mkR hG
         · exact (mkR (p := liftV r₁) (q := ⟨a, haS⟩)
-              (by change H.Adj r₁.1.1.1 a; rw [h1]; exact hu₁.symm)).trans
+              (by change H.Adj r₁.val.val.val a; rw [h1]; exact hu₁.symm)).trans
             (mkR (p := ⟨a, haS⟩) (q := liftV r₂)
-              (by change H.Adj a r₂.1.1.1; rw [h2]; exact hv₁))
+              (by change H.Adj a r₂.val.val.val; rw [h2]; exact hv₁))
         · exact (mkR (p := liftV r₁) (q := ⟨a, haS⟩)
-              (by change H.Adj r₁.1.1.1 a; rw [h1]; exact hv₁.symm)).trans
+              (by change H.Adj r₁.val.val.val a; rw [h1]; exact hv₁.symm)).trans
             (mkR (p := ⟨a, haS⟩) (q := liftV r₂)
-              (by change H.Adj a r₂.1.1.1; rw [h2]; exact hu₁))
+              (by change H.Adj a r₂.val.val.val; rw [h2]; exact hu₁))
         · exact (hne1 h1).elim
         · exact (hne2 h2).elim
-      have hconn_rest : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.1 ≠ a → y.1 ≠ a →
+      have hconn_rest : ∀ (x y : ((S : Set W)ᶜ : Set W)), x.val ≠ a → y.val ≠ a →
           (H₁.induce (S : Set W)ᶜ).Reachable x y := by
         intro x y hxa hya
-        have hxb : x.1 ≠ b := fun h ↦ x.2 (h ▸ hbS)
-        have hyb : y.1 ≠ b := fun h ↦ y.2 (h ▸ hbS)
+        have hxb : x.val ≠ b := fun h ↦ x.property (h ▸ hbS)
+        have hyb : y.val ≠ b := fun h ↦ y.property (h ▸ hbS)
         let px : ((S'' : Set W'')ᶜ : Set W'') :=
-          ⟨mkV x.1 hxa hxb, fun h ↦ x.2 (Finset.mem_filter.mp h).2⟩
+          ⟨mkV x.val hxa hxb, fun h ↦ x.property (Finset.mem_filter.mp h).2⟩
         let py : ((S'' : Set W'')ᶜ : Set W'') :=
-          ⟨mkV y.1 hya hyb, fun h ↦ y.2 (Finset.mem_filter.mp h).2⟩
+          ⟨mkV y.val hya hyb, fun h ↦ y.property (Finset.mem_filter.mp h).2⟩
         by_cases huv2 :
             mkV u₂ hu₂a hu₂.ne.symm ∉ S'' ∧ mkV v₂ hv₂a hv₂.ne.symm ∉ S''
         · have hdel := connected_deleteEdge_of_isVertexConnected_two h2''
             ⟨mkV u₂ hu₂a hu₂.ne.symm, huv2.1⟩ ⟨mkV v₂ hv₂a hv₂.ne.symm, huv2.2⟩
           exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
             rw [deleteEdges_adj] at hadj
-            have hne1 : ¬ (r₁.1.1.1 = u₂ ∧ r₂.1.1.1 = v₂) := by
+            have hne1 : ¬ (r₁.val.val.val = u₂ ∧ r₂.val.val.val = v₂) := by
               rintro ⟨h1, h2⟩; apply hadj.2; rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inl ⟨Subtype.ext (Subtype.ext (Subtype.ext h1)),
                 Subtype.ext (Subtype.ext (Subtype.ext h2))⟩
-            have hne2 : ¬ (r₁.1.1.1 = v₂ ∧ r₂.1.1.1 = u₂) := by
+            have hne2 : ¬ (r₁.val.val.val = v₂ ∧ r₂.val.val.val = u₂) := by
               rintro ⟨h1, h2⟩; apply hadj.2; rw [Set.mem_singleton_iff, Sym2.eq_iff]
               exact Or.inr ⟨Subtype.ext (Subtype.ext (Subtype.ext h1)),
                 Subtype.ext (Subtype.ext (Subtype.ext h2))⟩
             exact hstep_lift r₁ r₂ hadj.1 hne1 hne2) (hdel px py)
         · exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
-            have hne1 : ¬ (r₁.1.1.1 = u₂ ∧ r₂.1.1.1 = v₂) := by
+            have hne1 : ¬ (r₁.val.val.val = u₂ ∧ r₂.val.val.val = v₂) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = mkV u₂ hu₂a hu₂.ne.symm := Subtype.ext (Subtype.ext h1)
-              have hr2 : r₂.1 = mkV v₂ hv₂a hv₂.ne.symm := Subtype.ext (Subtype.ext h2)
-              exact huv2 ⟨fun hm ↦ r₁.2 (hr1 ▸ hm), fun hm ↦ r₂.2 (hr2 ▸ hm)⟩
-            have hne2 : ¬ (r₁.1.1.1 = v₂ ∧ r₂.1.1.1 = u₂) := by
+              have hr1 : r₁.val = mkV u₂ hu₂a hu₂.ne.symm := Subtype.ext (Subtype.ext h1)
+              have hr2 : r₂.val = mkV v₂ hv₂a hv₂.ne.symm := Subtype.ext (Subtype.ext h2)
+              exact huv2 ⟨fun hm ↦ r₁.property (hr1 ▸ hm), fun hm ↦ r₂.property (hr2 ▸ hm)⟩
+            have hne2 : ¬ (r₁.val.val.val = v₂ ∧ r₂.val.val.val = u₂) := by
               rintro ⟨h1, h2⟩
-              have hr1 : r₁.1 = mkV v₂ hv₂a hv₂.ne.symm := Subtype.ext (Subtype.ext h1)
-              have hr2 : r₂.1 = mkV u₂ hu₂a hu₂.ne.symm := Subtype.ext (Subtype.ext h2)
-              exact huv2 ⟨fun hm ↦ r₂.2 (hr2 ▸ hm), fun hm ↦ r₁.2 (hr1 ▸ hm)⟩
+              have hr1 : r₁.val = mkV v₂ hv₂a hv₂.ne.symm := Subtype.ext (Subtype.ext h1)
+              have hr2 : r₂.val = mkV u₂ hu₂a hu₂.ne.symm := Subtype.ext (Subtype.ext h2)
+              exact huv2 ⟨fun hm ↦ r₂.property (hr2 ▸ hm), fun hm ↦ r₁.property (hr1 ▸ hm)⟩
             exact hstep_lift r₁ r₂ hadj hne1 hne2) ((h2''.connected (by decide)) px py)
       have hex_nb : ∃ z : W, z ≠ a ∧ z ∉ S ∧ H₁.Adj a z := by
         have hsub : ¬ (({u₁, v₁, b} : Finset W) ⊆ S) := by
@@ -711,55 +711,55 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
       have hreach_a : (H₁.induce (S : Set W)ᶜ).Reachable ⟨a, haS⟩ ⟨z, hzS⟩ :=
         Adj.reachable (G := H₁.induce (S : Set W)ᶜ) (u := ⟨a, haS⟩) (v := ⟨z, hzS⟩) haz
       refine { preconnected := fun x y ↦ ?_, nonempty := ⟨⟨a, haS⟩⟩ }
-      by_cases hxa : x.1 = a <;> by_cases hya : y.1 = a
+      by_cases hxa : x.val = a <;> by_cases hya : y.val = a
       · have : x = y := Subtype.ext (hxa.trans hya.symm); rw [this]
       · have hx : x = ⟨a, haS⟩ := Subtype.ext hxa
         rw [hx]; exact hreach_a.trans (hconn_rest ⟨z, hzS⟩ y hza hya)
       · have hy : y = ⟨a, haS⟩ := Subtype.ext hya
         rw [hy]; exact (hconn_rest x ⟨z, hzS⟩ hxa hza).trans hreach_a.symm
       · exact hconn_rest x y hxa hya
-    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.1.1 ∈ S
+    · let S'' : Finset W'' := Finset.univ.filter fun x ↦ x.val.val ∈ S
       have hS''_card : S''.card ≤ 2 := by
-        have hsub : S''.image (fun x ↦ x.1.1) ⊆ S := fun x hx ↦ by
+        have hsub : S''.image (fun x ↦ x.val.val) ⊆ S := fun x hx ↦ by
           obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
           exact (Finset.mem_filter.mp hy).2
-        have hinj : Function.Injective (fun x : W'' ↦ x.1.1) :=
+        have hinj : Function.Injective (fun x : W'' ↦ x.val.val) :=
           fun _ _ h ↦ Subtype.ext (Subtype.ext h)
         have hc := Finset.card_le_card hsub
         rw [Finset.card_image_of_injective _ hinj] at hc
         omega
       have hconn'' := ((isVertexConnected_three_iff_card H'').mp h3'').2 S'' hS''_card
       let liftV : ((S'' : Set W'')ᶜ : Set W'') → ((S : Set W)ᶜ : Set W) := fun r ↦
-        ⟨r.1.1.1, fun h ↦ r.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+        ⟨r.val.val.val, fun h ↦ r.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
       have hlift : ∀ (x y : ((S : Set W)ᶜ : Set W)),
-          x.1 ≠ a → x.1 ≠ b → y.1 ≠ a → y.1 ≠ b →
+          x.val ≠ a → x.val ≠ b → y.val ≠ a → y.val ≠ b →
           (H₁.induce (S : Set W)ᶜ).Reachable x y := by
         intro x y hxa hxb hya hyb
-        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.1 q.1 →
+        have mkR : ∀ {p q : ((S : Set W)ᶜ : Set W)}, H.Adj p.val q.val →
             (H₁.induce (S : Set W)ᶜ).Reachable p q := fun hadj ↦
           Adj.reachable ((paAddEdge_adj_iff hab).mpr (Or.inl hadj))
         exact reachable_map_of_step liftV (fun {r₁ r₂} hadj ↦ by
-          rcases hH''_step r₁.1 r₂.1 hadj with
+          rcases hH''_step r₁.val r₂.val hadj with
             hG | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact mkR hG
           · exact (mkR (p := liftV r₁) (q := ⟨a, haS⟩)
-                (by change H.Adj r₁.1.1.1 a; rw [h1]; exact hu₁.symm)).trans
+                (by change H.Adj r₁.val.val.val a; rw [h1]; exact hu₁.symm)).trans
               (mkR (p := ⟨a, haS⟩) (q := liftV r₂)
-                (by change H.Adj a r₂.1.1.1; rw [h2]; exact hv₁))
+                (by change H.Adj a r₂.val.val.val; rw [h2]; exact hv₁))
           · exact (mkR (p := liftV r₁) (q := ⟨a, haS⟩)
-                (by change H.Adj r₁.1.1.1 a; rw [h1]; exact hv₁.symm)).trans
+                (by change H.Adj r₁.val.val.val a; rw [h1]; exact hv₁.symm)).trans
               (mkR (p := ⟨a, haS⟩) (q := liftV r₂)
-                (by change H.Adj a r₂.1.1.1; rw [h2]; exact hu₁))
+                (by change H.Adj a r₂.val.val.val; rw [h2]; exact hu₁))
           · exact (mkR (p := liftV r₁) (q := ⟨b, hbS⟩)
-                (by change H.Adj r₁.1.1.1 b; rw [h1]; exact hu₂.symm)).trans
+                (by change H.Adj r₁.val.val.val b; rw [h1]; exact hu₂.symm)).trans
               (mkR (p := ⟨b, hbS⟩) (q := liftV r₂)
-                (by change H.Adj b r₂.1.1.1; rw [h2]; exact hv₂))
+                (by change H.Adj b r₂.val.val.val; rw [h2]; exact hv₂))
           · exact (mkR (p := liftV r₁) (q := ⟨b, hbS⟩)
-                (by change H.Adj r₁.1.1.1 b; rw [h1]; exact hv₂.symm)).trans
+                (by change H.Adj r₁.val.val.val b; rw [h1]; exact hv₂.symm)).trans
               (mkR (p := ⟨b, hbS⟩) (q := liftV r₂)
-                (by change H.Adj b r₂.1.1.1; rw [h2]; exact hu₂)))
-          (hconn'' ⟨mkV x.1 hxa hxb, fun h ↦ x.2 (Finset.mem_filter.mp h).2⟩
-            ⟨mkV y.1 hya hyb, fun h ↦ y.2 (Finset.mem_filter.mp h).2⟩)
+                (by change H.Adj b r₂.val.val.val; rw [h2]; exact hu₂)))
+          (hconn'' ⟨mkV x.val hxa hxb, fun h ↦ x.property (Finset.mem_filter.mp h).2⟩
+            ⟨mkV y.val hya hyb, fun h ↦ y.property (Finset.mem_filter.mp h).2⟩)
       have hreach_ab : (H₁.induce (S : Set W)ᶜ).Reachable ⟨a, haS⟩ ⟨b, hbS⟩ :=
         Adj.reachable (G := H₁.induce (S : Set W)ᶜ) (u := ⟨a, haS⟩) (v := ⟨b, hbS⟩)
           ((paAddEdge_adj_iff hab).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
@@ -815,9 +815,9 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
       have hto_z : ∀ x : ((S : Set W)ᶜ : Set W),
           (H₁.induce (S : Set W)ᶜ).Reachable x ⟨z, hzS⟩ := by
         intro x
-        by_cases hxa : x.1 = a
+        by_cases hxa : x.val = a
         · have : x = ⟨a, haS⟩ := Subtype.ext hxa; rw [this]; exact hreach_az
-        · by_cases hxb : x.1 = b
+        · by_cases hxb : x.val = b
           · have : x = ⟨b, hbS⟩ := Subtype.ext hxb
             rw [this]; exact hreach_ab.symm.trans hreach_az
           · exact hlift x ⟨z, hzS⟩ hxa hxb hza hzb
@@ -883,7 +883,7 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
               rw [contractVertex_degree_eq hu hv huv_ne huv_nadj hdeg y] at hy'
               exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy'⟩
           have hw_not : w ∉ S'.image Subtype.val := by
-            intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.2 hy
+            intro h; obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h; exact y.property hy
           have hc := Finset.card_le_card hsub_s
           rw [Finset.card_insert_of_notMem hw_not,
             Finset.card_image_of_injective _ Subtype.val_injective] at hc
@@ -959,7 +959,7 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             intro x hx
             rw [contractVertex_adj_iff] at hx
             rcases hx.2 with hG | ⟨hbv1, _⟩ | ⟨_, hba'⟩
-            · rcases hdeg₂ x.1 hG with rfl | rfl
+            · rcases hdeg₂ x.val hG with rfl | rfl
               · exact Or.inl rfl
               · exact Or.inr rfl
             · have hbv1' : b = v₁ := hbv1
@@ -982,8 +982,8 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             apply hsub2.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
             rw [hasDegTwo_contractVertex_iff hbu₂' hbv₂' huv₂'_ne huv₂'_nadj hdeg₂' x,
-              hasDegTwo_contractVertex_iff hu₁ hv₁ huv₁_ne huv₁_nadj hdeg₁ x.1] at hx
-            exact hno_other x.1.1 x.1.2 (fun h' ↦ x.2 (Subtype.ext h')) hx
+              hasDegTwo_contractVertex_iff hu₁ hv₁ huv₁_ne huv₁_nadj hdeg₁ x.val] at hx
+            exact hno_other x.val.val x.val.property (fun h' ↦ x.property (Subtype.ext h')) hx
           exact .base (isVertexConnected_three_of_subdiv_two_addEdge hab
             hu₁ hv₁ huv₁_ne huv₁_nadj hdeg₁ hu₂ hv₂ huv₂_ne huv₂_nadj hdeg₂
             hba_nadj hpair_ne h3'')
@@ -996,9 +996,9 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             apply hsub'.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
             rw [hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg x] at hx
-            by_cases hxb : x.1 = b
+            by_cases hxb : x.val = b
             · exact hb2 (hxb ▸ hx)
-            · exact hno_other x.1 x.2 hxb hx
+            · exact hno_other x.val x.property hxb hx
           exact .base (isVertexConnected_three_of_subdiv_one_addEdge hu hv huv_ne huv_nadj hdeg
             hab.symm (fun h' ↦ hba_nadj (h' ▸ hu)) (fun h' ↦ hba_nadj (h' ▸ hv)) h3')
         · -- Subcase 2b (b has deg 2, a does not)
@@ -1010,9 +1010,9 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             apply hsub'.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
             rw [hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg x] at hx
-            by_cases hxa : x.1 = a
+            by_cases hxa : x.val = a
             · exact ha2 (hxa ▸ hx)
-            · exact hno_other x.1 hxa x.2 hx
+            · exact hno_other x.val hxa x.property hx
           have hswap : paAddEdge G a b = paAddEdge G b a := by
             ext x y; rw [paAddEdge_adj_iff hab, paAddEdge_adj_iff hab.symm]; tauto
           rw [hswap]
@@ -1041,10 +1041,10 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
 def subdivEdgeOneGraph [DecidableEq V] {W : Finset V} (H : SimpleGraph W) (a b : W)
     (w : V) (hw : w ∉ W) : SimpleGraph (insert w W : Finset V) where
   Adj x y :=
-    (∃ (hx : x.1 ∈ W) (hy : y.1 ∈ W), H.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ ∧
-      ¬ (x.1 = a.1 ∧ y.1 = b.1) ∧ ¬ (x.1 = b.1 ∧ y.1 = a.1)) ∨
-    (x.1 = w ∧ (y.1 = a.1 ∨ y.1 = b.1)) ∨
-    (y.1 = w ∧ (x.1 = a.1 ∨ x.1 = b.1))
+    (∃ (hx : x.val ∈ W) (hy : y.val ∈ W), H.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ ∧
+      ¬ (x.val = a.val ∧ y.val = b.val) ∧ ¬ (x.val = b.val ∧ y.val = a.val)) ∨
+    (x.val = w ∧ (y.val = a.val ∨ y.val = b.val)) ∨
+    (y.val = w ∧ (x.val = a.val ∨ x.val = b.val))
   symm := ⟨fun x y h ↦ by
     rcases h with ⟨hx, hy, hadj, h1, h2⟩ | ⟨hx, hy⟩ | ⟨hy, hx⟩
     · exact Or.inl ⟨hy, hx, hadj.symm, fun hc ↦ h2 ⟨hc.2, hc.1⟩,
@@ -1053,20 +1053,20 @@ def subdivEdgeOneGraph [DecidableEq V] {W : Finset V} (H : SimpleGraph W) (a b :
     · exact Or.inr (Or.inl ⟨hy, hx⟩)⟩
   loopless := ⟨fun x h ↦ by
     rcases h with ⟨hx, _, hadj, _, _⟩ | ⟨hx, ha | hb⟩ | ⟨hx, ha | hb⟩
-    · exact H.loopless.irrefl ⟨x.1, hx⟩ hadj
-    · exact hw (hx ▸ ha.symm ▸ a.2)
-    · exact hw (hx ▸ hb.symm ▸ b.2)
-    · exact hw (hx ▸ ha.symm ▸ a.2)
-    · exact hw (hx ▸ hb.symm ▸ b.2)⟩
+    · exact H.loopless.irrefl ⟨x.val, hx⟩ hadj
+    · exact hw (hx ▸ ha.symm ▸ a.property)
+    · exact hw (hx ▸ hb.symm ▸ b.property)
+    · exact hw (hx ▸ ha.symm ▸ a.property)
+    · exact hw (hx ▸ hb.symm ▸ b.property)⟩
 
 @[simp]
 lemma subdivEdgeOneGraph_adj_iff [DecidableEq V] {W : Finset V} (H : SimpleGraph W) (a b : W)
     (w : V) (hw : w ∉ W) (x y : (insert w W : Finset V)) :
     (subdivEdgeOneGraph H a b w hw).Adj x y ↔
-      (∃ (hx : x.1 ∈ W) (hy : y.1 ∈ W), H.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ ∧
-        ¬ (x.1 = a.1 ∧ y.1 = b.1) ∧ ¬ (x.1 = b.1 ∧ y.1 = a.1)) ∨
-      (x.1 = w ∧ (y.1 = a.1 ∨ y.1 = b.1)) ∨
-      (y.1 = w ∧ (x.1 = a.1 ∨ x.1 = b.1)) := Iff.rfl
+      (∃ (hx : x.val ∈ W) (hy : y.val ∈ W), H.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ ∧
+        ¬ (x.val = a.val ∧ y.val = b.val) ∧ ¬ (x.val = b.val ∧ y.val = a.val)) ∨
+      (x.val = w ∧ (y.val = a.val ∨ y.val = b.val)) ∨
+      (y.val = w ∧ (x.val = a.val ∨ x.val = b.val)) := Iff.rfl
 
 /-- Subdividing any existing edge of an `IsSubdivThreeConn` graph by a fresh vertex preserves
 `IsSubdivThreeConn`. -/
@@ -1075,8 +1075,8 @@ theorem IsSubdivThreeConn.subdivEdgeOne [DecidableEq V] {W : Finset V} {H : Simp
     IsSubdivThreeConn (subdivEdgeOneGraph H a b w hw) := by
   let H' := subdivEdgeOneGraph H a b w hw
   let w' : (insert w W : Finset V) := ⟨w, Finset.mem_insert_self w W⟩
-  let a' : (insert w W : Finset V) := ⟨a.1, Finset.mem_insert_of_mem a.2⟩
-  let b' : (insert w W : Finset V) := ⟨b.1, Finset.mem_insert_of_mem b.2⟩
+  let a' : (insert w W : Finset V) := ⟨a.val, Finset.mem_insert_of_mem a.property⟩
+  let b' : (insert w W : Finset V) := ⟨b.val, Finset.mem_insert_of_mem b.property⟩
   have hua : H'.Adj w' a' := Or.inr (Or.inl ⟨rfl, Or.inl rfl⟩)
   have hub : H'.Adj w' b' := Or.inr (Or.inl ⟨rfl, Or.inr rfl⟩)
   have hab_ne : a' ≠ b' := fun h' ↦
@@ -1084,23 +1084,23 @@ theorem IsSubdivThreeConn.subdivEdgeOne [DecidableEq V] {W : Finset V} {H : Simp
   have hab_nadj : ¬ H'.Adj a' b' := by
     rintro (⟨_, _, _, h1, _⟩ | ⟨haw, _⟩ | ⟨hbw, _⟩)
     · exact h1 ⟨rfl, rfl⟩
-    · exact hw (haw ▸ a.2)
-    · exact hw (hbw ▸ b.2)
+    · exact hw (haw ▸ a.property)
+    · exact hw (hbw ▸ b.property)
   have hdeg : ∀ x : (insert w W : Finset V), H'.Adj w' x → x = a' ∨ x = b' := by
     intro x hx
     rcases hx with ⟨hxw, _, _, _, _⟩ | ⟨_, hxa | hxb⟩ | ⟨_, hwa | hwb⟩
     · exact (hw hxw).elim
     · exact Or.inl (Subtype.ext hxa)
     · exact Or.inr (Subtype.ext hxb)
-    · exact (hw ((show w = a.1 from hwa) ▸ a.2)).elim
-    · exact (hw ((show w = b.1 from hwb) ▸ b.2)).elim
+    · exact (hw ((show w = a.val from hwa) ▸ a.property)).elim
+    · exact (hw ((show w = b.val from hwb) ▸ b.property)).elim
   let e : H ≃g H'.contractEdgeSubtype b' w' :=
     { toEquiv :=
-        { toFun := fun x ↦ ⟨⟨x.1, Finset.mem_insert_of_mem x.2⟩,
-            fun h' ↦ hw ((by rw [Subtype.ext_iff] at h'; exact h' : x.1 = w) ▸ x.2)⟩
-          invFun := fun x ↦ ⟨x.1.1, by
-            rcases Finset.mem_insert.mp x.1.2 with h1 | h1
-            · exact (x.2 (Subtype.ext h1)).elim
+        { toFun := fun x ↦ ⟨⟨x.val, Finset.mem_insert_of_mem x.property⟩,
+            fun h' ↦ hw ((by rw [Subtype.ext_iff] at h'; exact h' : x.val = w) ▸ x.property)⟩
+          invFun := fun x ↦ ⟨x.val.val, by
+            rcases Finset.mem_insert.mp x.val.property with h1 | h1
+            · exact (x.property (Subtype.ext h1)).elim
             · exact h1⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
@@ -1111,29 +1111,29 @@ theorem IsSubdivThreeConn.subdivEdgeOne [DecidableEq V] {W : Finset V} {H : Simp
         · rintro ⟨hne, h1 | ⟨hxb, hwy⟩ | ⟨hyb, hxw⟩⟩
           · rcases h1 with ⟨hx, hy, hadj, _, _⟩ | ⟨hxw, _⟩ | ⟨hyw, _⟩
             · exact hadj
-            · exact (hw (hxw ▸ x.2)).elim
-            · exact (hw (hyw ▸ y.2)).elim
-          · have hxb' : x.1 = b.1 := by rw [Subtype.ext_iff] at hxb; exact hxb
-            rcases hdeg ⟨y.1, Finset.mem_insert_of_mem y.2⟩ hwy with hya | hyb
+            · exact (hw (hxw ▸ x.property)).elim
+            · exact (hw (hyw ▸ y.property)).elim
+          · have hxb' : x.val = b.val := by rw [Subtype.ext_iff] at hxb; exact hxb
+            rcases hdeg ⟨y.val, Finset.mem_insert_of_mem y.property⟩ hwy with hya | hyb
             · have hy' : y = a := Subtype.ext (by rw [Subtype.ext_iff] at hya; exact hya)
               exact (Subtype.ext hxb' : x = b).symm ▸ hy'.symm ▸ hab.symm
-            · have hyb' : y.1 = b.1 := by rw [Subtype.ext_iff] at hyb; exact hyb
+            · have hyb' : y.val = b.val := by rw [Subtype.ext_iff] at hyb; exact hyb
               exact (hne (Subtype.ext (Subtype.ext (hxb'.trans hyb'.symm)))).elim
-          · have hyb' : y.1 = b.1 := by rw [Subtype.ext_iff] at hyb; exact hyb
-            rcases hdeg ⟨x.1, Finset.mem_insert_of_mem x.2⟩ hxw.symm with hxa | hxb
+          · have hyb' : y.val = b.val := by rw [Subtype.ext_iff] at hyb; exact hyb
+            rcases hdeg ⟨x.val, Finset.mem_insert_of_mem x.property⟩ hxw.symm with hxa | hxb
             · have hx' : x = a := Subtype.ext (by rw [Subtype.ext_iff] at hxa; exact hxa)
               exact hx'.symm ▸ (Subtype.ext hyb' : y = b).symm ▸ hab
-            · have hxb' : x.1 = b.1 := by rw [Subtype.ext_iff] at hxb; exact hxb
+            · have hxb' : x.val = b.val := by rw [Subtype.ext_iff] at hxb; exact hxb
               exact (hne (Subtype.ext (Subtype.ext (hxb'.trans hyb'.symm)))).elim
         · intro hxy
-          refine ⟨fun h' ↦ hxy.ne (Subtype.ext (congrArg (fun t ↦ t.1.1) h')), ?_⟩
+          refine ⟨fun h' ↦ hxy.ne (Subtype.ext (congrArg (fun t ↦ t.val.val) h')), ?_⟩
           by_cases h1 : x = a ∧ y = b
           · rcases h1 with ⟨rfl, rfl⟩
             exact Or.inr (Or.inr ⟨rfl, Or.inr (Or.inr ⟨rfl, Or.inl rfl⟩)⟩)
           · by_cases h2 : x = b ∧ y = a
             · rcases h2 with ⟨rfl, rfl⟩
               exact Or.inr (Or.inl ⟨rfl, Or.inr (Or.inl ⟨rfl, Or.inl rfl⟩)⟩)
-            · exact Or.inl (Or.inl ⟨x.2, y.2, hxy,
+            · exact Or.inl (Or.inl ⟨x.property, y.property, hxy,
                 fun hc ↦ h1 ⟨Subtype.ext hc.1, Subtype.ext hc.2⟩,
                 fun hc ↦ h2 ⟨Subtype.ext hc.1, Subtype.ext hc.2⟩⟩) }
   exact .subdiv hua hub hab_ne hab_nadj hdeg (h.iso e)
@@ -1142,9 +1142,9 @@ theorem IsSubdivThreeConn.subdivEdgeOne [DecidableEq V] {W : Finset V} {H : Simp
 def addVertexThreeGraph [DecidableEq V] {W : Finset V} (H : SimpleGraph W)
     (u₀ u₁ u₂ : W) (x : V) (hx : x ∉ W) : SimpleGraph (insert x W : Finset V) where
   Adj p q :=
-    (∃ (hp : p.1 ∈ W) (hq : q.1 ∈ W), H.Adj ⟨p.1, hp⟩ ⟨q.1, hq⟩) ∨
-    (p.1 = x ∧ (q.1 = u₀.1 ∨ q.1 = u₁.1 ∨ q.1 = u₂.1)) ∨
-    (q.1 = x ∧ (p.1 = u₀.1 ∨ p.1 = u₁.1 ∨ p.1 = u₂.1))
+    (∃ (hp : p.val ∈ W) (hq : q.val ∈ W), H.Adj ⟨p.val, hp⟩ ⟨q.val, hq⟩) ∨
+    (p.val = x ∧ (q.val = u₀.val ∨ q.val = u₁.val ∨ q.val = u₂.val)) ∨
+    (q.val = x ∧ (p.val = u₀.val ∨ p.val = u₁.val ∨ p.val = u₂.val))
   symm := ⟨fun p q h ↦ by
     rcases h with ⟨hp, hq, hadj⟩ | ⟨hp, hq⟩ | ⟨hq, hp⟩
     · exact Or.inl ⟨hq, hp, hadj.symm⟩
@@ -1152,21 +1152,21 @@ def addVertexThreeGraph [DecidableEq V] {W : Finset V} (H : SimpleGraph W)
     · exact Or.inr (Or.inl ⟨hq, hp⟩)⟩
   loopless := ⟨fun p h ↦ by
     rcases h with ⟨hp, _, hadj⟩ | ⟨hp, h0 | h1 | h2⟩ | ⟨hp, h0 | h1 | h2⟩
-    · exact H.loopless.irrefl ⟨p.1, hp⟩ hadj
-    · exact hx (hp ▸ h0.symm ▸ u₀.2)
-    · exact hx (hp ▸ h1.symm ▸ u₁.2)
-    · exact hx (hp ▸ h2.symm ▸ u₂.2)
-    · exact hx (hp ▸ h0.symm ▸ u₀.2)
-    · exact hx (hp ▸ h1.symm ▸ u₁.2)
-    · exact hx (hp ▸ h2.symm ▸ u₂.2)⟩
+    · exact H.loopless.irrefl ⟨p.val, hp⟩ hadj
+    · exact hx (hp ▸ h0.symm ▸ u₀.property)
+    · exact hx (hp ▸ h1.symm ▸ u₁.property)
+    · exact hx (hp ▸ h2.symm ▸ u₂.property)
+    · exact hx (hp ▸ h0.symm ▸ u₀.property)
+    · exact hx (hp ▸ h1.symm ▸ u₁.property)
+    · exact hx (hp ▸ h2.symm ▸ u₂.property)⟩
 
 @[simp]
 lemma addVertexThreeGraph_adj_iff [DecidableEq V] {W : Finset V} (H : SimpleGraph W)
     (u₀ u₁ u₂ : W) (x : V) (hx : x ∉ W) (p q : (insert x W : Finset V)) :
     (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj p q ↔
-      (∃ (hp : p.1 ∈ W) (hq : q.1 ∈ W), H.Adj ⟨p.1, hp⟩ ⟨q.1, hq⟩) ∨
-      (p.1 = x ∧ (q.1 = u₀.1 ∨ q.1 = u₁.1 ∨ q.1 = u₂.1)) ∨
-      (q.1 = x ∧ (p.1 = u₀.1 ∨ p.1 = u₁.1 ∨ p.1 = u₂.1)) := Iff.rfl
+      (∃ (hp : p.val ∈ W) (hq : q.val ∈ W), H.Adj ⟨p.val, hp⟩ ⟨q.val, hq⟩) ∨
+      (p.val = x ∧ (q.val = u₀.val ∨ q.val = u₁.val ∨ q.val = u₂.val)) ∨
+      (q.val = x ∧ (p.val = u₀.val ∨ p.val = u₁.val ∨ p.val = u₂.val)) := Iff.rfl
 
 /-- Attaching a fresh vertex `x` adjacent to three pairwise distinct branch vertices (vertices not
 of degree 2) of an `IsSubdivThreeConn` graph preserves `IsSubdivThreeConn`. -/
@@ -1223,8 +1223,8 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
             omega
           have hconn' := ((isVertexConnected_three_iff_card G).mp h3).2 S' (by omega)
           let liftOpt : ((S' : Set U)ᶜ : Set U) → ((S : Set (Option U))ᶜ : Set (Option U)) :=
-            fun r ↦ ⟨some r.1, fun hm ↦
-              r.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)⟩
+            fun r ↦ ⟨some r.val, fun hm ↦
+              r.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)⟩
           have hne : Nonempty ((S : Set (Option U))ᶜ : Set (Option U)) := by
             obtain ⟨y⟩ := hconn'.nonempty
             exact ⟨liftOpt y⟩
@@ -1252,8 +1252,8 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
             omega
           have hconn' := ((isVertexConnected_three_iff_card G).mp h3).2 S' hS'_card
           let liftOpt : ((S' : Set U)ᶜ : Set U) → ((S : Set (Option U))ᶜ : Set (Option U)) :=
-            fun r ↦ ⟨some r.1, fun hm ↦
-              r.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)⟩
+            fun r ↦ ⟨some r.val, fun hm ↦
+              r.property (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)⟩
           have hlift : ∀ (y₁ y₂ : U) (h1 : some y₁ ∉ S) (h2 : some y₂ ∉ S),
               ((addOpt G a₀ a₁ a₂).induce (S : Set (Option U))ᶜ).Reachable
                 ⟨some y₁, h1⟩ ⟨some y₂, h2⟩ := by
@@ -1309,7 +1309,7 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
         { toEquiv :=
             { toFun := fun p ↦ match p with
                 | none => ⟨none, by simp⟩
-                | some x => ⟨some x.1, fun h' ↦ x.2 (Option.some.inj h')⟩
+                | some x => ⟨some x.val, fun h' ↦ x.property (Option.some.inj h')⟩
               invFun := fun p ↦ match p with
                 | ⟨none, _⟩ => none
                 | ⟨some x, hx⟩ => some ⟨x, fun h' ↦ hx (congrArg some h')⟩
@@ -1376,12 +1376,12 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
                 constructor
                 · rintro ⟨hne, h1 | ⟨h2, h3⟩ | ⟨h2, h3⟩⟩
                   · exact ⟨fun h' ↦ hne (Subtype.ext
-                        (congrArg (fun t : {s // s ≠ w} ↦ some t.1) h')), Or.inl h1⟩
+                        (congrArg (fun t : {s // s ≠ w} ↦ some t.val) h')), Or.inl h1⟩
                   · exact ⟨fun h' ↦ hne (Subtype.ext
-                        (congrArg (fun t : {s // s ≠ w} ↦ some t.1) h')),
+                        (congrArg (fun t : {s // s ≠ w} ↦ some t.val) h')),
                       Or.inr (Or.inl ⟨Option.some.inj h2, h3⟩)⟩
                   · exact ⟨fun h' ↦ hne (Subtype.ext
-                        (congrArg (fun t : {s // s ≠ w} ↦ some t.1) h')),
+                        (congrArg (fun t : {s // s ≠ w} ↦ some t.val) h')),
                       Or.inr (Or.inr ⟨Option.some.inj h2, h3⟩)⟩
                 · rintro ⟨hne, h1 | ⟨h2, h3⟩ | ⟨h2, h3⟩⟩
                   · exact ⟨fun h' ↦ hne (Subtype.ext
@@ -1408,16 +1408,16 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
     { toEquiv :=
         { toFun := fun p ↦ match p with
             | none => ⟨x, Finset.mem_insert_self x W⟩
-            | some y => ⟨y.1, Finset.mem_insert_of_mem y.2⟩
-          invFun := fun p ↦ if hp : p.1 ∈ W then some ⟨p.1, hp⟩ else none
+            | some y => ⟨y.val, Finset.mem_insert_of_mem y.property⟩
+          invFun := fun p ↦ if hp : p.val ∈ W then some ⟨p.val, hp⟩ else none
           left_inv := fun p ↦ by
             cases p with
             | none => simp [hx]
-            | some y => simp [y.2]
+            | some y => simp [y.property]
           right_inv := fun p ↦ by
-            by_cases hp : p.1 ∈ W
+            by_cases hp : p.val ∈ W
             · simp [hp]
-            · have hpx : p.1 = x := (Finset.mem_insert.mp p.2).resolve_right hp
+            · have hpx : p.val = x := (Finset.mem_insert.mp p.property).resolve_right hp
               simp only [hp, dite_false]
               exact Subtype.ext hpx.symm }
       map_rel_iff' := by
@@ -1430,14 +1430,14 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
             simp only [addVertexThreeGraph_adj_iff, iff_false]
             rintro (⟨hxW, _, _⟩ | ⟨_, h0 | h1 | h2⟩ | ⟨_, h0 | h1 | h2⟩)
             · exact hx hxW
-            · exact hx (h0 ▸ u₀.2)
-            · exact hx (h1 ▸ u₁.2)
-            · exact hx (h2 ▸ u₂.2)
-            · exact hx (h0 ▸ u₀.2)
-            · exact hx (h1 ▸ u₁.2)
-            · exact hx (h2 ▸ u₂.2)
+            · exact hx (h0 ▸ u₀.property)
+            · exact hx (h1 ▸ u₁.property)
+            · exact hx (h2 ▸ u₂.property)
+            · exact hx (h0 ▸ u₀.property)
+            · exact hx (h1 ▸ u₁.property)
+            · exact hx (h2 ▸ u₂.property)
           | some z =>
-            change (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj ⟨x, _⟩ ⟨z.1, _⟩ ↔
+            change (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj ⟨x, _⟩ ⟨z.val, _⟩ ↔
               z = u₀ ∨ z = u₁ ∨ z = u₂
             rw [addVertexThreeGraph_adj_iff]
             constructor
@@ -1446,7 +1446,7 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
               · exact Or.inl (Subtype.ext h0)
               · exact Or.inr (Or.inl (Subtype.ext h1))
               · exact Or.inr (Or.inr (Subtype.ext h2))
-              · exact (hx (hzx ▸ z.2)).elim
+              · exact (hx (hzx ▸ z.property)).elim
             · rintro (rfl | rfl | rfl)
               · exact Or.inr (Or.inl ⟨rfl, Or.inl rfl⟩)
               · exact Or.inr (Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩)
@@ -1454,13 +1454,13 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
         | some y =>
           cases q with
           | none =>
-            change (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj ⟨y.1, _⟩ ⟨x, _⟩ ↔
+            change (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj ⟨y.val, _⟩ ⟨x, _⟩ ↔
               y = u₀ ∨ y = u₁ ∨ y = u₂
             rw [addVertexThreeGraph_adj_iff]
             constructor
             · rintro (⟨_, hxW, _⟩ | ⟨hyx, _⟩ | ⟨_, h0 | h1 | h2⟩)
               · exact (hx hxW).elim
-              · exact (hx (hyx ▸ y.2)).elim
+              · exact (hx (hyx ▸ y.property)).elim
               · exact Or.inl (Subtype.ext h0)
               · exact Or.inr (Or.inl (Subtype.ext h1))
               · exact Or.inr (Or.inr (Subtype.ext h2))
@@ -1470,15 +1470,15 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
               · exact Or.inr (Or.inr ⟨rfl, Or.inr (Or.inr rfl)⟩)
           | some z =>
             change (addVertexThreeGraph H u₀ u₁ u₂ x hx).Adj
-              ⟨y.1, _⟩ ⟨z.1, _⟩ ↔ H.Adj y z
+              ⟨y.val, _⟩ ⟨z.val, _⟩ ↔ H.Adj y z
             rw [addVertexThreeGraph_adj_iff]
             constructor
             · rintro (⟨_, _, hadj⟩ | ⟨hyx, _⟩ | ⟨hzx, _⟩)
               · exact hadj
-              · exact (hx (hyx ▸ y.2)).elim
-              · exact (hx (hzx ▸ z.2)).elim
+              · exact (hx (hyx ▸ y.property)).elim
+              · exact (hx (hzx ▸ z.property)).elim
             · intro hyz
-              exact Or.inl ⟨y.2, z.2, hyz⟩ }
+              exact Or.inl ⟨y.property, z.property, hyz⟩ }
   exact (hopt h h01 h02 h12 hb₀ hb₁ hb₂).iso eFin
 
 end SubdivOperations

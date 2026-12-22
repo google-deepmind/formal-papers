@@ -783,10 +783,7 @@ lemma HallGroup.wordBall_coord_bound [DecidableEq G] (S : Finset G) :
                     intro heq; subst heq
                     obtain ⟨_, _, ⟨i₀, hi₀⟩, _⟩ := M.polyMul_lower_tri l₀ _ hmon
                     simp at hi₀
-                  dsimp only [Q] at hne
-                  rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_sub, h0,
-                    MvPolynomial.coeff_X, MvPolynomial.coeff_X] at hne
-                  simp [hne_l.symm, hne_r.symm] at hne
+                  simp [Q, h0, MvPolynomial.coeff_X, hne_l, hne_r] at hne
                 have hwdeg : monoWeight (Sum.elim M.sys.wt M.sys.wt) mon ≤ M.sys.wt l₀ :=
                   M.polyMul_wdeg l₀ mon hmon_Q_in
                 have hsum_left_le : (∑ u ∈ mon.support,

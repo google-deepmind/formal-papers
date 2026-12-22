@@ -62,6 +62,12 @@ space, and complete-intersection and regularity properties of triangular ideals.
 - `MonomialOrder.triangularSeq_witness_finTwo_rat`,
   `MonomialOrder.not_isTriangularSeq_witness_finTwo_rat`: concrete positive and negative
   `[Nontrivial]` witnesses in `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* Mike Cummings, Sergio Da Silva, Megumi Harada, Jenna Rajchgot, *Gröbner geometry for regular
+  nilpotent Hessenberg Schubert cells*, arXiv:2305.19335 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -371,17 +377,17 @@ theorem support_tailPoly_subset (h : m.IsTriangularSeq f v) (i : Fin r) :
     rw [tailPoly_def, MvPolynomial.C_mul_X_eq_monomial] at hα
     have hcoeff : (monomial (Finsupp.single (v i) 1) (m.leadingCoeff (f i)) - f i).coeff α ≠ 0 :=
       (mem_support_iff).1 hα
-    rw [coeff_sub, coeff_monomial] at hcoeff
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial] at hcoeff
     by_cases hsingle : α = Finsupp.single (v i) 1
     · subst hsingle
       have hl : (f i).coeff (Finsupp.single (v i) 1) = m.leadingCoeff (f i) := by
         rw [leadingCoeff, h.degree_eq i]
       simp [hl] at hcoeff
-    · simp only [Ne.symm hsingle, ↓reduceIte, zero_sub, neg_ne_zero] at hcoeff
+    · simp only [hsingle, ↓reduceIte, zero_sub, neg_ne_zero] at hcoeff
       exact mem_support_iff.2 hcoeff
   · intro hmem
-    rw [tailPoly_def, MvPolynomial.C_mul_X_eq_monomial, mem_support_iff, coeff_sub,
-      coeff_monomial] at hmem
+    rw [tailPoly_def, MvPolynomial.C_mul_X_eq_monomial, mem_support_iff,
+      AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial] at hmem
     simp only [↓reduceIte] at hmem
     have hl : (f i).coeff (Finsupp.single (v i) 1) = m.leadingCoeff (f i) := by
       rw [leadingCoeff, h.degree_eq i]
@@ -522,7 +528,7 @@ noncomputable def elimStep (h : m.IsTriangularSeq f v) :
       exact if ht : t < r then
         let i : Fin r := ⟨r - 1 - t, by omega⟩
         Function.update (h.elimStep t) (v i)
-          (C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 *
+          (C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val *
             aeval (h.elimStep t) (h.tailPoly i))
       else h.elimStep t
 
@@ -561,7 +567,7 @@ private lemma elimStep_eq_of_le (h : m.IsTriangularSeq f v) {t₁ t₂ : ℕ} (h
       · let j : Fin r := ⟨r - 1 - t₂, by omega⟩
         have hne : v i ≠ v j := fun heq ↦ by
           have hij := Fin.val_eq_of_eq (h.injective heq)
-          have hi_val : (i : ℕ) < r := i.2
+          have hi_val : (i : ℕ) < r := i.isLt
           dsimp only [j] at hij
           omega
         rw [Function.update_of_ne hne, ih ht₁₂]
@@ -587,10 +593,10 @@ theorem eliminationPoly_of_notMem (h : m.IsTriangularSeq f v) {s : σ} (hs : s �
 /-- Recursive equation for `h.eliminationPoly` at each pivot variable `v i`. -/
 theorem eliminationPoly_pivot (h : m.IsTriangularSeq f v) (i : Fin r) :
     h.eliminationPoly (v i) =
-      C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 *
+      C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val *
         aeval h.eliminationPoly (h.tailPoly i) := by
   classical
-  have hi_lt : (i : ℕ) < r := i.2
+  have hi_lt : (i : ℕ) < r := i.isLt
   let t : ℕ := r - 1 - (i : ℕ)
   have ht_lt : t < r := by omega
   have hi_eq : (⟨r - 1 - t, by omega⟩ : Fin r) = i := by
@@ -598,14 +604,14 @@ theorem eliminationPoly_pivot (h : m.IsTriangularSeq f v) (i : Fin r) :
   have hstep_r : h.eliminationPoly (v i) = h.elimStep (t + 1) (v i) :=
     elimStep_eq_of_le h (Nat.succ_le_of_lt ht_lt) (by dsimp [t]; omega)
   have hstep_succ : h.elimStep (t + 1) (v i) =
-      C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 * aeval (h.elimStep t) (h.tailPoly i) := by
+      C ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val * aeval (h.elimStep t) (h.tailPoly i) := by
     rw [elimStep]
     simp [ht_lt, hi_eq]
   have hcongr : aeval (h.elimStep t) (h.tailPoly i) =
       aeval h.eliminationPoly (h.tailPoly i) := by
     refine aeval_eq_of_eqOn_vars (h.tailPoly i) fun s hs ↦ ?_
     rcases h.vars_tailPoly_subset i hs with ⟨j, hij, rfl⟩ | hs_not
-    · have hj_lt : (j : ℕ) < r := j.2
+    · have hj_lt : (j : ℕ) < r := j.isLt
       have hij' : (i : ℕ) < (j : ℕ) := hij
       exact (elimStep_eq_of_le h (Nat.le_of_lt ht_lt) (by dsimp [t]; omega)).symm
     · rw [elimStep_of_notMem h t hs_not, h.eliminationPoly_of_notMem hs_not]
@@ -616,8 +622,8 @@ theorem aeval_eliminationPoly_apply (h : m.IsTriangularSeq f v) (i : Fin r) :
     aeval h.eliminationPoly (f i) = 0 := by
   rw [h.eq_C_mul_X_sub i, map_sub, map_mul, aeval_C, aeval_X, h.eliminationPoly_pivot i,
     ← mul_assoc, algebraMap_eq, ← C_mul]
-  have hu : m.leadingCoeff (f i) * ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 = 1 := by
-    change ((h.isUnit_leadingCoeff i).unit : R) * ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 = 1
+  have hu : m.leadingCoeff (f i) * ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val = 1 := by
+    change ((h.isUnit_leadingCoeff i).unit : R) * ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val = 1
     rw [Units.mul_inv]
   rw [hu, C_1, one_mul, sub_self]
 
@@ -625,7 +631,7 @@ theorem aeval_eliminationPoly_apply (h : m.IsTriangularSeq f v) (i : Fin r) :
 theorem aeval_eliminationPoly_eq_zero_of_mem (h : m.IsTriangularSeq f v)
     {p : MvPolynomial σ R} (hp : p ∈ Ideal.span (Set.range f)) :
     aeval h.eliminationPoly p = 0 := by
-  have hle : Ideal.span (Set.range f) ≤ RingHom.ker (aeval h.eliminationPoly) := by
+  have hle : Ideal.span (Set.range f) ≤ RingHom.ker (aeval h.eliminationPoly).toRingHom := by
     refine Ideal.span_le.2 ?_
     rintro _ ⟨i, rfl⟩
     exact h.aeval_eliminationPoly_apply i
@@ -667,7 +673,7 @@ private lemma mk_rename_eliminationPoly (h : m.IsTriangularSeq f v) :
           simp only [Ideal.Quotient.mkₐ_eq_mk]
           rcases h.vars_tailPoly_subset i hs with ⟨j, hij, rfl⟩ | hs_not
           · let t' : ℕ := r - 1 - (j : ℕ)
-            have hj_lt : (j : ℕ) < r := j.2
+            have hj_lt : (j : ℕ) < r := j.isLt
             have hij' : (i : ℕ) < (j : ℕ) := hij
             have ht' : t' < t := by dsimp [t', i] at *; omega
             have hj_eq : (⟨r - 1 - t', by omega⟩ : Fin r) = j := by
@@ -687,14 +693,15 @@ private lemma mk_rename_eliminationPoly (h : m.IsTriangularSeq f v) :
         rw [hfi, map_sub] at hsub
         exact (sub_eq_zero.1 hsub.symm).symm
       rw [hqi, ← map_mul, ← mul_assoc, ← C_mul]
-      have hu : ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 * m.leadingCoeff (f i) = 1 := by
-        change ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).1 * ((h.isUnit_leadingCoeff i).unit : R) = 1
+      have hu : ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val * m.leadingCoeff (f i) = 1 := by
+        change ((h.isUnit_leadingCoeff i).unit⁻¹ : Rˣ).val *
+            ((h.isUnit_leadingCoeff i).unit : R) = 1
         rw [Units.inv_mul]
       rw [hu, C_1, one_mul]
   intro s
   by_cases hs : s ∈ Set.range v
   · obtain ⟨i, rfl⟩ := hs
-    have hi_lt : (i : ℕ) < r := i.2
+    have hi_lt : (i : ℕ) < r := i.isLt
     let t : ℕ := r - 1 - (i : ℕ)
     have ht : t < r := by omega
     have hi_eq : (⟨r - 1 - t, by omega⟩ : Fin r) = i := by ext; dsimp [t]; omega
@@ -720,7 +727,7 @@ noncomputable def quotientEquivMvPolynomial (h : m.IsTriangularSeq f v) :
         (rename Subtype.val (X t))
       rw [AlgHom.comp_apply] at hcomp
       rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply, hcomp, rename_X, aeval_X,
-        h.eliminationPoly_of_notMem t.2])
+        h.eliminationPoly_of_notMem t.property])
     (by
       apply Ideal.Quotient.algHom_ext R
       apply MvPolynomial.algHom_ext
@@ -770,7 +777,7 @@ theorem eval_eliminationPoly_mem_evalZeroLocus (h : m.IsTriangularSeq f v)
 recovered as `eval (fun t ↦ a t.1) (h.eliminationPoly s)`. -/
 theorem eval_eliminationPoly_comp_val (h : m.IsTriangularSeq f v)
     {a : σ → R} (ha : a ∈ MvPolynomial.evalZeroLocus (Ideal.span (Set.range f))) (s : σ) :
-    eval (fun t : {s : σ // s ∉ Set.range v} ↦ a t.1) (h.eliminationPoly s) = a s := by
+    eval (fun t : {s : σ // s ∉ Set.range v} ↦ a t.val) (h.eliminationPoly s) = a s := by
   have hmk := h.mk_rename_eliminationPoly s
   have hdiff : rename Subtype.val (h.eliminationPoly s) - X s ∈ Ideal.span (Set.range f) :=
     Ideal.Quotient.eq.1 hmk
@@ -784,24 +791,24 @@ polynomial maps `b ↦ (s ↦ eval b (h.eliminationPoly s))`. -/
 noncomputable def evalZeroLocusEquiv (h : m.IsTriangularSeq f v) :
     MvPolynomial.evalZeroLocus (Ideal.span (Set.range f)) ≃
       ({s : σ // s ∉ Set.range v} → R) where
-  toFun a t := a.1 t.1
+  toFun a t := a.val t.val
   invFun b := ⟨fun s ↦ eval b (h.eliminationPoly s), h.eval_eliminationPoly_mem_evalZeroLocus b⟩
-  left_inv a := Subtype.ext (funext fun s ↦ h.eval_eliminationPoly_comp_val a.2 s)
+  left_inv a := Subtype.ext (funext fun s ↦ h.eval_eliminationPoly_comp_val a.property s)
   right_inv b := funext fun t ↦ by
-    change eval b (h.eliminationPoly t.1) = b t
-    rw [h.eliminationPoly_of_notMem t.2, eval_X]
+    change eval b (h.eliminationPoly t.val) = b t
+    rw [h.eliminationPoly_of_notMem t.property, eval_X]
 
 @[simp]
 theorem evalZeroLocusEquiv_apply (h : m.IsTriangularSeq f v)
     (a : MvPolynomial.evalZeroLocus (Ideal.span (Set.range f)))
     (t : {s : σ // s ∉ Set.range v}) :
-    h.evalZeroLocusEquiv a t = a.1 t.1 :=
+    h.evalZeroLocusEquiv a t = a.val t.val :=
   rfl
 
 @[simp]
 theorem evalZeroLocusEquiv_symm_apply (h : m.IsTriangularSeq f v)
     (b : {s : σ // s ∉ Set.range v} → R) (s : σ) :
-    (h.evalZeroLocusEquiv.symm b).1 s = eval b (h.eliminationPoly s) :=
+    (h.evalZeroLocusEquiv.symm b).val s = eval b (h.eliminationPoly s) :=
   rfl
 
 /-- Part (3c): whenever `R` carries a topological ring structure, coordinate projection
@@ -812,7 +819,7 @@ noncomputable def evalZeroLocusHomeomorph [TopologicalSpace R] [IsTopologicalRin
     MvPolynomial.evalZeroLocus (Ideal.span (Set.range f)) ≃ₜ
       ({s : σ // s ∉ Set.range v} → R) where
   toEquiv := h.evalZeroLocusEquiv
-  continuous_toFun := continuous_pi fun t ↦ (continuous_apply t.1).comp continuous_subtype_val
+  continuous_toFun := continuous_pi fun t ↦ (continuous_apply t.val).comp continuous_subtypeVal
   continuous_invFun := Continuous.subtype_mk
     (continuous_pi fun s ↦ MvPolynomial.continuous_eval (h.eliminationPoly s)) _
 
@@ -937,19 +944,20 @@ noncomputable def zeroLocusZariskiHomeomorph (h : m.IsTriangularSeq f v) :
   let _ : TopologicalSpace (σ → K) := AlgebraicGeometry.affineZariskiTopology K σ
   let _ : TopologicalSpace ({s : σ // s ∉ Set.range v} → K) :=
     AlgebraicGeometry.affineZariskiTopology K {s : σ // s ∉ Set.range v}
-  { toFun := fun a t ↦ a.1 t.1
+  { toFun := fun a t ↦ a.val t.val
     invFun := fun b ↦
       ⟨fun s ↦ eval b (h.eliminationPoly s),
         (MvPolynomial.evalZeroLocus_eq_zeroLocus (K := K) (Ideal.span (Set.range f))).symm ▸
           h.eval_eliminationPoly_mem_evalZeroLocus b⟩
     left_inv := fun a ↦ Subtype.ext (funext fun s ↦ h.eval_eliminationPoly_comp_val
-      ((MvPolynomial.evalZeroLocus_eq_zeroLocus (K := K) (Ideal.span (Set.range f))).symm ▸ a.2) s)
+      ((MvPolynomial.evalZeroLocus_eq_zeroLocus (K :=
+          K) (Ideal.span (Set.range f))).symm ▸ a.property) s)
     right_inv := fun b ↦ funext fun t ↦ by
-      change eval b (h.eliminationPoly t.1) = b t
-      rw [h.eliminationPoly_of_notMem t.2, eval_X]
+      change eval b (h.eliminationPoly t.val) = b t
+      rw [h.eliminationPoly_of_notMem t.property, eval_X]
     continuous_toFun :=
       (MvPolynomial.continuous_affineZariski_comp (K := K) Subtype.val).comp
-        continuous_subtype_val
+        continuous_subtypeVal
     continuous_invFun :=
       Continuous.subtype_mk
         (MvPolynomial.continuous_affineZariski_eval (K := K) h.eliminationPoly) _ }
@@ -958,7 +966,7 @@ theorem zeroLocusZariskiHomeomorph_apply (h : m.IsTriangularSeq f v)
     (a : MvPolynomial.zeroLocus K (Ideal.span (Set.range f)))
     (t : {s : σ // s ∉ Set.range v}) :
     @DFunLike.coe _ _ (fun _ ↦ {s : σ // s ∉ Set.range v} → K) _
-      h.zeroLocusZariskiHomeomorph a t = a.1 t.1 :=
+      h.zeroLocusZariskiHomeomorph a t = a.val t.val :=
   rfl
 
 theorem zeroLocusZariskiHomeomorph_symm_apply (h : m.IsTriangularSeq f v)
@@ -966,7 +974,7 @@ theorem zeroLocusZariskiHomeomorph_symm_apply (h : m.IsTriangularSeq f v)
     ((@Homeomorph.symm _ _
       (@instTopologicalSpaceSubtype _ _ (AlgebraicGeometry.affineZariskiTopology K σ))
       (AlgebraicGeometry.affineZariskiTopology K {s : σ // s ∉ Set.range v})
-      h.zeroLocusZariskiHomeomorph) b).1 s = eval b (h.eliminationPoly s) :=
+      h.zeroLocusZariskiHomeomorph) b).val s = eval b (h.eliminationPoly s) :=
   rfl
 
 /-- Part (4a): over a field `K`, the ideal generated by an `m`-triangular sequence is prime
@@ -1153,7 +1161,7 @@ theorem triangularSeq_witness_finTwo_rat :
   have hne : (X 0 + X 1 ^ 2 : MvPolynomial (Fin 2) ℚ) ≠ 0 := by
     intro h0
     have hc := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (Finsupp.single 0 1)) h0
-    have hne_exp : (Finsupp.single 1 2 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
+    have hne_exp : (Finsupp.single 0 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 2 := by
       intro heq
       have := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 0) heq
       simp at this

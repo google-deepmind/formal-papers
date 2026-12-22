@@ -59,6 +59,12 @@ all `T(t)|_{ker(P)}` with exponentially decaying inverses `T(-t)`.
   `TauCeti.Semigroups.expShift_one_id_complex_hasExponentialDichotomy`,
   `TauCeti.Semigroups.StronglyContinuousSemigroup.not_id_hasExponentialDichotomy`,
   `TauCeti.Semigroups.exists_and_exists_not_hasExponentialDichotomy` — concrete witnesses.
+
+## References
+
+* Xuan-Quang Bui, Nguyen Duc Huy, Vu Trong Luong, Nguyen Van Minh, *A generation theorem for the
+  perturbation of strongly continuous semigroups by unbounded operators*, arXiv:2405.06812
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,10 +159,10 @@ theorem IsUniformlyExponentiallyStable.hasExponentialDichotomy
             (by simpa only [S.realOperator_coe] using hb.bound (t : ℝ) t.coe_nonneg)
             (norm_nonneg x)
   · refine ⟨ContinuousLinearEquiv.refl ℂ _, fun x ↦ ?_, fun x ↦ ?_⟩
-    · have hx0 : (x : X) = 0 := x.2
+    · have hx0 : (x : X) = 0 := x.property
       change (x : X) = S t (x : X)
       rw [hx0, ContinuousLinearMap.map_zero]
-    · have hx0 : x = 0 := Subtype.ext x.2
+    · have hx0 : x = 0 := Subtype.ext x.property
       rw [hx0, ContinuousLinearEquiv.map_zero, norm_zero, mul_zero]
 
 /-- Transporting a complex-linear `C₀`-semigroup along a complex continuous linear equivalence
@@ -204,7 +210,7 @@ theorem HasExponentialDichotomy.similar {Y : Type*} [NormedAddCommGroup Y] [Norm
     have hcw := DFunLike.congr_fun (hcomm t) (e.symm w)
     simp only [mul_apply_eq_comp, S.complexLinearOperator_apply] at hcw
     exact congrArg e hcw
-  · obtain ⟨w, hw⟩ := y.2
+  · obtain ⟨w, hw⟩ := y.property
     have hmem : e.symm (y : Y) ∈ LinearMap.range P.toLinearMap := by
       refine ⟨e.symm w, ?_⟩
       have hw' : e (P (e.symm w)) = (y : Y) := hw
@@ -233,10 +239,10 @@ theorem HasExponentialDichotomy.similar {Y : Type*} [NormedAddCommGroup Y] [Norm
     have hker_to : ∀ x : LinearMap.ker P.toLinearMap,
         e (x : X) ∈ LinearMap.ker Q.toLinearMap := fun x ↦ by
       change e (P (e.symm (e (x : X)))) = 0
-      rw [e.symm_apply_apply, show P (x : X) = 0 from x.2, e.map_zero]
+      rw [e.symm_apply_apply, show P (x : X) = 0 from x.property, e.map_zero]
     have hker_from : ∀ y : LinearMap.ker Q.toLinearMap,
         e.symm (y : Y) ∈ LinearMap.ker P.toLinearMap := fun y ↦ by
-      have hy : e (P (e.symm (y : Y))) = 0 := y.2
+      have hy : e (P (e.symm (y : Y))) = 0 := y.property
       exact e.injective (hy.trans e.map_zero.symm)
     let fTo : LinearMap.ker P.toLinearMap →L[ℂ] LinearMap.ker Q.toLinearMap :=
       ((e : X →L[ℂ] Y).comp (LinearMap.ker P.toLinearMap).subtypeL).codRestrict
@@ -245,9 +251,9 @@ theorem HasExponentialDichotomy.similar {Y : Type*} [NormedAddCommGroup Y] [Norm
       ((e.symm : Y →L[ℂ] X).comp (LinearMap.ker Q.toLinearMap).subtypeL).codRestrict
         (LinearMap.ker P.toLinearMap) hker_from
     let eK : LinearMap.ker P.toLinearMap ≃L[ℂ] LinearMap.ker Q.toLinearMap :=
-      ContinuousLinearEquiv.equivOfInverse fTo fFrom
-        (fun x ↦ Subtype.ext (e.symm_apply_apply (x : X)))
-        (fun y ↦ Subtype.ext (e.apply_symm_apply (y : Y)))
+      ContinuousLinearEquiv.ofContinuousLinearMap fTo fFrom
+        (ContinuousLinearMap.ext fun y ↦ Subtype.ext (e.apply_symm_apply (y : Y)))
+        (ContinuousLinearMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply (x : X)))
     let ft : LinearMap.ker Q.toLinearMap ≃L[ℂ] LinearMap.ker Q.toLinearMap :=
       eK.symm.trans (et.trans eK)
     refine ⟨ft, fun y ↦ ?_, fun y ↦ ?_⟩
@@ -368,7 +374,7 @@ theorem isUniformlyExponentiallyStable_iff_gelfandRadius_lt_one
       calc ‖S.realOperator (n : ℝ)‖
           ≤ M * Real.exp (-ε * (n : ℝ)) := hb.bound (n : ℝ) (Nat.cast_nonneg n)
         _ = M * (Real.exp (-ε)) ^ n := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             ring_nf
     exact hle.trans_lt (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hε))
   · intro hlt
@@ -419,7 +425,7 @@ private def restrictComplexSubmodule (S : StronglyContinuousSemigroup X) (hS : S
     (((S.complexLinearOperator hS t).comp W.subtypeL).codRestrict W
       (fun w ↦ by
         simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-          S.complexLinearOperator_apply] using hW t (w : X) w.2)).restrictScalars ℝ
+          S.complexLinearOperator_apply] using hW t (w : X) w.property)).restrictScalars ℝ
   map_zero' := by ext w; simp
   map_add' s t := by ext w; simp
   continuousAt_zero' w :=
@@ -469,14 +475,14 @@ private theorem isUnit_of_isUnit_range_ker {B P : X →L[ℂ] X} (hP : IsIdempot
     (hBM : ∀ x ∈ LinearMap.range P.toLinearMap, B x ∈ LinearMap.range P.toLinearMap)
     (hBK : ∀ x ∈ LinearMap.ker P.toLinearMap, B x ∈ LinearMap.ker P.toLinearMap)
     (huM : IsUnit ((B.comp (LinearMap.range P.toLinearMap).subtypeL).codRestrict
-      (LinearMap.range P.toLinearMap) fun x ↦ hBM (x : X) x.2))
+      (LinearMap.range P.toLinearMap) fun x ↦ hBM (x : X) x.property))
     (huK : IsUnit ((B.comp (LinearMap.ker P.toLinearMap).subtypeL).codRestrict
-      (LinearMap.ker P.toLinearMap) fun x ↦ hBK (x : X) x.2)) :
+      (LinearMap.ker P.toLinearMap) fun x ↦ hBK (x : X) x.property)) :
     IsUnit B := by
   let M := LinearMap.range P.toLinearMap
   let K := LinearMap.ker P.toLinearMap
-  let B_M : M →L[ℂ] M := (B.comp M.subtypeL).codRestrict M fun x ↦ hBM (x : X) x.2
-  let B_K : K →L[ℂ] K := (B.comp K.subtypeL).codRestrict K fun x ↦ hBK (x : X) x.2
+  let B_M : M →L[ℂ] M := (B.comp M.subtypeL).codRestrict M fun x ↦ hBM (x : X) x.property
+  let B_K : K →L[ℂ] K := (B.comp K.subtypeL).codRestrict K fun x ↦ hBK (x : X) x.property
   let R_M : M →L[ℂ] M := ((huM.unit⁻¹ : (M →L[ℂ] M)ˣ) : M →L[ℂ] M)
   let R_K : K →L[ℂ] K := ((huK.unit⁻¹ : (K →L[ℂ] K)ˣ) : K →L[ℂ] K)
   let P_M : X →L[ℂ] M := P.codRestrict M fun x ↦ ⟨x, rfl⟩
@@ -543,7 +549,7 @@ private theorem codRestrict_algebraMap_sub_eq {S : StronglyContinuousSemigroup X
     (hS : S.IsComplexLinear) (W : Submodule ℂ X) (hW : ∀ t : ℝ≥0, ∀ x ∈ W, S t x ∈ W) (z : ℂ)
     (hBW : ∀ x ∈ W, (algebraMap ℂ (X →L[ℂ] X) z - S.complexLinearOperator hS 1) x ∈ W) :
     (((algebraMap ℂ (X →L[ℂ] X) z - S.complexLinearOperator hS 1).comp W.subtypeL).codRestrict W
-      fun x ↦ hBW (x : X) x.2) =
+      fun x ↦ hBW (x : X) x.property) =
       algebraMap ℂ (W →L[ℂ] W) z -
         (restrictComplexSubmodule S hS W hW).complexLinearOperator
           (restrictComplexSubmodule_isComplexLinear S hS W hW) 1 := by
@@ -629,7 +635,7 @@ private theorem disjoint_spectrum_unitCircle_of_hasExponentialDichotomy [Complet
     rw [hUn_eq]
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     calc ‖en.symm x‖ ≤ N₀ * Real.exp (-α * (n : ℝ)) * ‖x‖ := hen_inv x
-      _ = N₀ * (Real.exp (-α)) ^ n * ‖x‖ := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = N₀ * (Real.exp (-α)) ^ n * ‖x‖ := by rw [← Real.exp_natCast_mul]; ring_nf
   have hrU : spectralRadius ℂ U₁ < 1 := by
     rw [spectrum.spectralRadius_eq_gelfandRadius, ← ENNReal.ofReal_one,
       ENNReal.ofReal_lt_ofReal_iff zero_lt_one]
@@ -639,9 +645,10 @@ private theorem disjoint_spectrum_unitCircle_of_hasExponentialDichotomy [Complet
   intro z hz hz_spec
   have hz_norm : ‖z‖ = 1 := mem_sphere_zero_iff_norm.mp hz
   have hz_ne : z ≠ 0 := norm_ne_zero_iff.mp (hz_norm.symm ▸ one_ne_zero)
-  have hz_nnnorm : (‖z‖₊ : ℝ≥0∞) = 1 := by exact_mod_cast Subtype.ext hz_norm
+  have hz_nnnorm : (‖z‖₊ : ℝ≥0∞) = 1 := by
+    rw [ENNReal.coe_eq_one, ← NNReal.coe_eq_one, coe_nnNorm, hz_norm]
   have hz_inv_nnnorm : (‖z⁻¹‖₊ : ℝ≥0∞) = 1 := by
-    exact_mod_cast Subtype.ext (by rw [norm_inv, hz_norm, inv_one] : ‖z⁻¹‖ = 1)
+    rw [ENNReal.coe_eq_one, ← NNReal.coe_eq_one, coe_nnNorm, norm_inv, hz_norm, inv_one]
   have huM : IsUnit (algebraMap ℂ (M →L[ℂ] M) z - T_M 1) :=
     spectrum.mem_resolventSet_of_spectralRadius_lt (hrM.trans_eq hz_nnnorm.symm)
   have huU : IsUnit (algebraMap ℂ (K →L[ℂ] K) z⁻¹ - U₁) :=
@@ -686,7 +693,7 @@ private theorem isSpectralCycle_unitCircle {B : X →L[ℂ] X}
   isIn_resolventSet := by
     rw [TauCeti.Contour.Cycle.isIn_iff, TauCeti.Contour.Cycle.trace_circleCycle, abs_one]
     intro z hz
-    rw [ContinuousLinearMap.mem_resolventSet_toPMap_top_iff]
+    rw [ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff]
     exact not_not.mp (Set.disjoint_right.mp hdisj hz)
   subset_spectrum := by
     rw [ContinuousLinearMap.spectrum_toPMap_top]
@@ -698,7 +705,7 @@ private theorem isSpectralCycle_unitCircle {B : X →L[ℂ] X}
       refine ⟨fun ⟨hz, hlt⟩ ↦ ⟨hz, hlt.le⟩, fun ⟨hz, hle⟩ ↦ ⟨hz, hle.lt_of_ne fun heq1 ↦ ?_⟩⟩
       exact Set.disjoint_left.mp hdisj hz (mem_sphere_zero_iff_norm.mpr heq1)
     rw [heq]
-    exact (spectrum.isCompact B).inter_right Metric.isClosed_closedBall
+    exact (spectrum.isCompact ℂ B).inter_right Metric.isClosed_closedBall
   isClosed_sdiff := by
     rw [ContinuousLinearMap.spectrum_toPMap_top]
     have heq : spectrum ℂ B \ (spectrum ℂ B ∩ Metric.ball 0 1) =
@@ -707,7 +714,7 @@ private theorem isSpectralCycle_unitCircle {B : X →L[ℂ] X}
       simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_compl_iff]
       tauto
     rw [heq]
-    exact (spectrum.isClosed B).inter Metric.isOpen_ball.isClosed_compl
+    exact (spectrum.isClosed ℂ B).inter Metric.isOpen_ball.isClosed_compl
   windingNumber_eq_one s hs :=
     TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt hs.2
   windingNumber_eq_zero s hs := by
@@ -721,7 +728,7 @@ private theorem isSpectralCycle_unitCircle {B : X →L[ℂ] X}
 /-- Any continuous linear operator `D` commuting with `B` commutes with the Riesz projection of
 `B.toLinearMap.toPMap ⊤` along a cycle in its resolvent set. -/
 private theorem commute_rieszProjection_toPMap_top {B D : X →L[ℂ] X} {C : TauCeti.Contour.Cycle}
-    (hC : C.IsIn (B.toLinearMap.toPMap ⊤).resolventSet) (hDB : Commute D B) :
+    (hC : C.IsIn (B.toLinearMap.toPMap ⊤).continuousResolventSet) (hDB : Commute D B) :
     D * (B.toLinearMap.toPMap ⊤).rieszProjection C =
       (B.toLinearMap.toPMap ⊤).rieszProjection C * D := by
   let A : X →ₗ.[ℂ] X := B.toLinearMap.toPMap ⊤
@@ -743,9 +750,9 @@ private theorem commute_rieszProjection_toPMap_top {B D : X →L[ℂ] X} {C : Ta
   congr 1
   refine TauCeti.Contour.Cycle.integral_congr fun s hs ↦ ?_
   rw [one_smul]
-  have hsA : s ∈ A.resolventSet := TauCeti.Contour.Cycle.isIn_iff.mp hC hs
+  have hsA : s ∈ A.continuousResolventSet := TauCeti.Contour.Cycle.isIn_iff.mp hC hs
   have hsB : s ∈ _root_.resolventSet ℂ B :=
-    (ContinuousLinearMap.mem_resolventSet_toPMap_top_iff B s).mp hsA
+    (ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff B s).mp hsA
   have hres : A.resolvent s = ((hsB.unit⁻¹ : (X →L[ℂ] X)ˣ) : X →L[ℂ] X) := by
     rw [ContinuousLinearMap.resolvent_toPMap_top B hsB, spectrum.resolvent_eq hsB,
       ← Ring.inverse_unit hsB.unit]
@@ -761,7 +768,7 @@ private theorem spectralRadius_lt_one_of_forall_norm_lt_one {Y : Type*}
     (hU : ∀ z ∈ spectrum ℂ U, ‖z‖ < 1) :
     spectralRadius ℂ U < 1 := by
   rcases subsingleton_or_nontrivial Y with hsub | hnontriv
-  · rw [spectrum.SpectralRadius.of_subsingleton]
+  · rw [spectralRadius_of_subsingleton]
     exact zero_lt_one
   · have : Nontrivial (Y →L[ℂ] Y) := by
       obtain ⟨y, hy⟩ := exists_ne (0 : Y)
@@ -853,14 +860,14 @@ private theorem exists_equiv_decay_of_spectrum_gt_one {Y : Type*}
     rw [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.one_def]
     dsimp only [Wt]
     rw [hcomm_s_V.eq, mul_assoc, hTK_st, hV_TK1_pow]
-  let et : Y ≃L[ℂ] Y := ContinuousLinearEquiv.equivOfInverse' (T_K t) Wt hright_t hleft_t
+  let et : Y ≃L[ℂ] Y := ContinuousLinearEquiv.ofContinuousLinearMap (T_K t) Wt hright_t hleft_t
   refine ⟨et, fun x ↦ S_K.complexLinearOperator_apply hS_K t x, fun x ↦ ?_⟩
   have hTKs_norm : ‖T_K s‖ ≤ K₀ := by
     rw [S_K.norm_complexLinearOperator hS_K s, ← S_K.realOperator_coe s]
     exact hb_K.norm_le_mul_exp_max_zero_mul_of_le s.coe_nonneg hs_le_one
   have hVn_norm : ‖V ^ n‖ ≤ K₁ * Real.exp (-α₂ * (t : ℝ)) := by
     calc ‖V ^ n‖ ≤ K₁ * ρ ^ n := hV_pow n
-      _ = K₁ * Real.exp (-α₂ * (n : ℝ)) := by rw [← hexp_α₂, ← Real.exp_nat_mul]; ring_nf
+      _ = K₁ * Real.exp (-α₂ * (n : ℝ)) := by rw [← hexp_α₂, ← Real.exp_natCast_mul]; ring_nf
       _ ≤ K₁ * Real.exp (-α₂ * (t : ℝ)) :=
           mul_le_mul_of_nonneg_left
             (Real.exp_le_exp.mpr
@@ -1220,7 +1227,7 @@ theorem exists_nontrivial_projection_saddleSemigroup :
   refine ⟨P, hP_idem, hP_ne_zero, hP_ne_one, fun t ↦ ?_, fun t x ↦ ?_, fun t ↦ ?_⟩
   · refine ContinuousLinearMap.ext fun p ↦ ?_
     simp [mul_apply_eq_comp, hP_apply]
-  · obtain ⟨w, hw⟩ := x.2
+  · obtain ⟨w, hw⟩ := x.property
     have hx2 : (x : ℂ × ℂ).2 = 0 := by
       have hw' : P w = (x : ℂ × ℂ) := hw
       simpa [hP_apply] using (congrArg Prod.snd hw').symm
@@ -1233,7 +1240,7 @@ theorem exists_nontrivial_projection_saddleSemigroup :
     let et : LinearMap.ker P.toLinearMap ≃L[ℂ] LinearMap.ker P.toLinearMap :=
       ut • ContinuousLinearEquiv.refl ℂ (LinearMap.ker P.toLinearMap)
     refine ⟨et, fun x ↦ ?_, fun x ↦ ?_⟩
-    · have hx1 : (x : ℂ × ℂ).1 = 0 := congrArg Prod.fst x.2
+    · have hx1 : (x : ℂ × ℂ).1 = 0 := congrArg Prod.fst x.property
       change (ut : ℂ) • (x : ℂ × ℂ) = saddleSemigroup t (x : ℂ × ℂ)
       rw [saddleSemigroup_apply_apply]
       ext

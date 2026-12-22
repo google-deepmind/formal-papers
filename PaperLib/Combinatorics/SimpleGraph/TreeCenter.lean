@@ -34,6 +34,12 @@ exact transmission identities for total eccentricity:
 - `SimpleGraph.IsTree.toNat_eccent_eq_of_center_eq_pair`
 - `SimpleGraph.IsTree.totalEccentricity_eq_transmission_center`
 - `SimpleGraph.IsTree.two_mul_totalEccentricity_eq_transmission_center`
+
+## References
+
+* Hamid Darabi, Yaser Alizadeh, Sandi Klavžar, Kinkar Chandra Das, *On the Relation Between
+  Wiener Index and Eccentricity of a Graph*, arXiv:2103.02307 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

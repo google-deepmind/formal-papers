@@ -59,6 +59,11 @@ Discrete Math. 2025), and Cygan et al. (*Parameterized Algorithms*, Springer 201
   `SimpleGraph.InducedMatchingTreewidthBicliqueNumPolyConjecture`,
   `SimpleGraph.inducedMatchingTreewidthPolyBicliqueConjecture_iff_bicliqueNumPoly`,
   `SimpleGraph.InducedMatchingTreewidthPolyChiBoundedConjecture`.
+
+## References
+
+* Noga Alon, Martin Milanič, Paweł Rzążewski, *Induced matching treewidth and tree-independence
+  number, revisited*, arXiv:2511.03864 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ theorem isTreeDecompositionOfIndepLe_iff_indepNum [Finite V] {G : SimpleGraph V}
   · obtain ⟨S₀, hS₀⟩ := (G.induce (X t)).exists_isNIndepSet_indepNum
     let S : Finset V := S₀.map (Function.Embedding.subtype _)
     have hSsub : (S : Set V) ⊆ X t := fun _ hu ↦ by
-      obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp hu; exact x.2
+      obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp hu; exact x.property
     have hSind : G.IsIndepSet (S : Set V) := fun _ hu _ hv hne hadj ↦ by
       obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hu
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hv
@@ -478,17 +483,17 @@ private lemma exists_finset_indepSet_of_isBagTouchingInducedMatching {G : Simple
     {B : Set V} {M : Finset (Sym2 V)} (hM : G.IsBagTouchingInducedMatching B (M : Set (Sym2 V))) :
     ∃ S : Finset V, #S = #M ∧ (S : Set V) ⊆ B ∧ G.IsIndepSet (S : Set V) := by
   classical
-  choose φ hφ_edge hφ_bag using fun e : {e // e ∈ M} ↦ hM.2 e.1 e.2
+  choose φ hφ_edge hφ_bag using fun e : {e // e ∈ M} ↦ hM.2 e.val e.property
   have hφ_inj : Function.Injective φ := fun e₁ e₂ heq ↦ by
     by_contra hne
-    exact hM.1.not_mem_of_ne e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr hne) (hφ_edge e₁)
+    exact hM.1.not_mem_of_ne e₁.property e₂.property (Subtype.coe_ne_coe.mpr hne) (hφ_edge e₁)
       (heq ▸ hφ_edge e₂)
   let S : Finset V := Finset.univ.map ⟨φ, hφ_inj⟩
   refine ⟨S, by simp [S], fun _ hv ↦ ?_, fun _ hu _ hv hne hadj ↦ ?_⟩
   · obtain ⟨e, -, rfl⟩ := Finset.mem_map.mp hv; exact hφ_bag e
   · obtain ⟨e₁, -, rfl⟩ := Finset.mem_map.mp hu
     obtain ⟨e₂, -, rfl⟩ := Finset.mem_map.mp hv
-    exact hM.1.not_adj e₁.2 e₂.2 (fun h ↦ hne (congrArg φ (Subtype.ext h)))
+    exact hM.1.not_adj e₁.property e₂.property (fun h ↦ hne (congrArg φ (Subtype.ext h)))
       (hφ_edge e₁) (hφ_edge e₂) hadj
 
 private lemma card_le_indepNum_induce_of_isBagTouchingInducedMatching [Finite V]
@@ -794,13 +799,13 @@ theorem isInducedSubgraphFree_disjointUnion_top_fin_two_iff {G : SimpleGraph V} 
       exact not_disjointUnion_adj_of_ne _ hij (f.map_adj_iff.mp hadj)
   · classical
     let eqv : Fin t ≃ {e // e ∈ M} := (Fintype.equivFinOfCardEq (by simp [hcard])).symm
-    have hex (i : Fin t) : ∃ p : V × V, (eqv i).1 = s(p.1, p.2) ∧ G.Adj p.1 p.2 := by
+    have hex (i : Fin t) : ∃ p : V × V, (eqv i).val = s(p.1, p.2) ∧ G.Adj p.1 p.2 := by
       obtain ⟨e, he⟩ := eqv i
       have hedge : e ∈ G.edgeSet := hM.1 e he
       induction e using Sym2.ind with | _ u v => exact ⟨(u, v), rfl, hedge⟩
     choose p hp_eq hp_adj using hex
     let g : (Σ _ : Fin t, Fin 2) → V := fun ⟨i, a⟩ ↦ if a = 0 then (p i).1 else (p i).2
-    have hg_mem (i : Fin t) (a : Fin 2) : g ⟨i, a⟩ ∈ (eqv i).1 := by
+    have hg_mem (i : Fin t) (a : Fin 2) : g ⟨i, a⟩ ∈ (eqv i).val := by
       rw [hp_eq i]; fin_cases a <;> simp [g]
     have hg_inj : Function.Injective g := by
       rintro ⟨i, a⟩ ⟨j, b⟩ heq
@@ -812,8 +817,9 @@ theorem isInducedSubgraphFree_disjointUnion_top_fin_two_iff {G : SimpleGraph V} 
         · exact ((hp_adj i).ne (by simpa [g] using heq.symm)).elim
         · rfl
       · exfalso
-        have hne_e : (eqv i).1 ≠ (eqv j).1 := Subtype.coe_ne_coe.mpr (eqv.injective.ne hij)
-        exact hM.not_mem_of_ne (eqv i).2 (eqv j).2 hne_e (hg_mem i a) (heq ▸ hg_mem j b)
+        have hne_e : (eqv i).val ≠ (eqv j).val := Subtype.coe_ne_coe.mpr (eqv.injective.ne hij)
+        exact hM.not_mem_of_ne (eqv i).property (eqv j).property hne_e (hg_mem i a)
+            (heq ▸ hg_mem j b)
     refine ⟨{ toFun := g, inj' := hg_inj, map_rel_iff' := ?_ }⟩
     rintro ⟨i, a⟩ ⟨j, b⟩
     by_cases hij : i = j
@@ -824,8 +830,9 @@ theorem isInducedSubgraphFree_disjointUnion_top_fin_two_iff {G : SimpleGraph V} 
       · simp [g, (hp_adj i).symm]
       · simp [g]
     · have hne_sig : (⟨i, a⟩ : Σ _ : Fin t, Fin 2).1 ≠ (⟨j, b⟩ : Σ _ : Fin t, Fin 2).1 := hij
-      have hne_e : (eqv i).1 ≠ (eqv j).1 := Subtype.coe_ne_coe.mpr (eqv.injective.ne hij)
-      exact iff_of_false (hM.not_adj (eqv i).2 (eqv j).2 hne_e (hg_mem i a) (hg_mem j b))
+      have hne_e : (eqv i).val ≠ (eqv j).val := Subtype.coe_ne_coe.mpr (eqv.injective.ne hij)
+      exact iff_of_false (hM.not_adj (eqv i).property (eqv j).property hne_e (hg_mem i a)
+          (hg_mem j b))
         (not_disjointUnion_adj_of_ne _ hne_sig)
 
 /-- Every finite `(t K₂)`-free graph (`1 ≤ t`) has induced matching treewidth `< t`. -/
@@ -878,13 +885,13 @@ private lemma connected_induce_image_supp {G : SimpleGraph V} {S : Set V}
     (G.induce (Subtype.val '' C.supp)).Connected := by
   classical
   obtain ⟨x₀, hx₀⟩ := C.nonempty_supp
-  refine (connected_iff _).mpr ⟨?_, ⟨⟨x₀.1, x₀, hx₀, rfl⟩⟩⟩
+  refine (connected_iff _).mpr ⟨?_, ⟨⟨x₀.val, x₀, hx₀, rfl⟩⟩⟩
   rintro ⟨_, x₁, hx₁, rfl⟩ ⟨_, x₂, hx₂, rfl⟩
   have hreach : (G.induce Sᶜ).Reachable x₁ x₂ := by
     rw [ConnectedComponent.mem_supp_iff] at hx₁ hx₂
     exact ConnectedComponent.eq.mp (hx₁.trans hx₂.symm)
   obtain ⟨p⟩ := hreach
-  have hp_mem : ∀ z ∈ p.support, z.1 ∈ Subtype.val '' C.supp := fun z hz ↦ by
+  have hp_mem : ∀ z ∈ p.support, z.val ∈ Subtype.val '' C.supp := fun z hz ↦ by
     refine ⟨z, ?_, rfl⟩
     rw [ConnectedComponent.mem_supp_iff, ← hx₁, ConnectedComponent.eq]
     exact (p.takeUntil z hz).reachable.symm
@@ -907,11 +914,11 @@ theorem IsTreeDecomposition.exists_bag_isHalfBalancedSeparator [Finite V] [Finit
   let U : I → Set V := fun t ↦ Subtype.val '' (C t).supp
   have hU_card (t : I) : Nat.card V < 2 * (U t).ncard := by
     simpa [U, Set.ncard_image_of_injective _ Subtype.coe_injective] using hC t
-  have hbranch (t : I) : ∃ y : T.neighborSet t, bagFiber X (U t) ⊆ T.bridgeReachSet y.1 t := by
+  have hbranch (t : I) : ∃ y : T.neighborSet t, bagFiber X (U t) ⊆ T.bridgeReachSet y.val t := by
     have hF_conn : (T.induce (bagFiber X (U t))).Connected :=
       hTD.connected_bagFiber (connected_induce_image_supp (C t))
     have hsub : bagFiber X (U t) ⊆ ({t}ᶜ : Set I) := by
-      rintro s ⟨v, hvX, ⟨x, -, rfl⟩⟩ rfl; exact x.2 hvX
+      rintro s ⟨v, hvX, ⟨x, -, rfl⟩⟩ rfl; exact x.property hvX
     obtain ⟨⟨s₀, hs₀⟩⟩ := hF_conn.nonempty
     let K := (T.induce ({t}ᶜ : Set I)).connectedComponentMk ⟨s₀, hsub hs₀⟩
     let eqv := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hTD.isTree t
@@ -923,16 +930,16 @@ theorem IsTreeDecomposition.exists_bag_isHalfBalancedSeparator [Finite V] [Finit
     rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
     obtain ⟨p⟩ := hF_conn ⟨s, hs⟩ ⟨s₀, hs₀⟩
     let ι : T.induce (bagFiber X (U t)) →g T.induce ({t}ᶜ : Set I) :=
-      ⟨fun z ↦ ⟨z.1, hsub z.2⟩, fun h ↦ h⟩
+      ⟨fun z ↦ ⟨z.val, hsub z.property⟩, fun h ↦ h⟩
     exact ⟨p.map ι⟩
   choose y hy using hbranch
-  let f : I → T.edgeFinset := fun t ↦ ⟨s(t, (y t).1), mem_edgeFinset.mpr (y t).2⟩
+  let f : I → T.edgeFinset := fun t ↦ ⟨s(t, (y t).val), mem_edgeFinset.mpr (y t).property⟩
   have hlt : Fintype.card T.edgeFinset < Fintype.card I := by
     have hcard := hTD.isTree.card_edgeFinset; rw [Fintype.card_coe]; omega
   obtain ⟨t₁, t₂, hne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hlt
   rcases Sym2.eq_iff.mp (congrArg Subtype.val hfeq) with ⟨rfl, -⟩ | ⟨ht₁_eq, hyt₁_eq⟩
   · exact hne rfl
-  · have hbr : T.IsBridge s(t₁, t₂) := hTD.isTree.isBridge_of_adj (hyt₁_eq ▸ (y t₁).2)
+  · have hbr : T.IsBridge s(t₁, t₂) := hTD.isTree.isBridge_of_adj (hyt₁_eq ▸ (y t₁).property)
     have hdisj_U : Disjoint (U t₁) (U t₂) := Set.disjoint_left.mpr fun v hv₁ hv₂ ↦ by
       obtain ⟨s, hvs⟩ := hTD.exists_mem_of_vertex v
       exact Set.disjoint_left.mp hbr.disjoint_bridgeReachSet

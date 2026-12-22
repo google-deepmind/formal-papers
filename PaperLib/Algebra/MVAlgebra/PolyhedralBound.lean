@@ -165,7 +165,7 @@ private lemma exists_freeMV_evalCube_eq_sharp_aux {n : ℕ} :
         simp [g'1]
       rw [IntAffineForm.sharp_apply, IntAffineForm.sharp_apply, hg1eval]
       have hstep := sharp_add_unit_eq (g'.evalReal (fun i ↦ (x i : ℝ))) (x i₀ : ℝ)
-        (x i₀).2.1 (x i₀).2.2
+        (x i₀).property.1 (x i₀).property.2
       rw [← hgeval] at hstep
       change 1 - min _ 1 = _
       rw [← hstep]
@@ -210,7 +210,7 @@ private lemma exists_freeMV_evalCube_eq_sharp_aux {n : ℕ} :
       rw [IntAffineForm.sharp_apply, IntAffineForm.sharp_apply, hh1eval,
         IntAffineForm.sharp_apply, hheval]
       exact (sharp_add_unit_eq (h'.evalReal (fun i ↦ (x i : ℝ))) (x i₀ : ℝ)
-        (x i₀).2.1 (x i₀).2.2).symm
+        (x i₀).property.1 (x i₀).property.2).symm
 
 /-- Every unit-interval truncation `h.sharp` of an integer affine linear form `h : IntAffineForm n`
 is realized as the evaluation `f.evalCube` of an element `f : MVAlgebra.FreeMVAlgebra (Fin n)`. -/
@@ -797,7 +797,7 @@ private lemma coe_mvNSMul_unitInterval (m : ℕ) (a : unitInterval) :
   | succ m ih =>
     rw [MVAlgebra.mvNSMul_succ, coe_mvAdd_icc, ih, Nat.cast_succ, add_mul, one_mul]
     change min (min ((m : ℝ) * (a : ℝ)) 1 + (a : ℝ)) 1 = min ((m : ℝ) * (a : ℝ) + (a : ℝ)) 1
-    have ha : (0 : ℝ) ≤ (a : ℝ) := a.2.1
+    have ha : (0 : ℝ) ≤ (a : ℝ) := a.property.1
     rcases le_total ((m : ℝ) * (a : ℝ)) 1 with hle | hle
     · rw [min_eq_left hle]
     · rw [min_eq_right hle, min_eq_right (by linarith : (1 : ℝ) ≤ 1 + (a : ℝ)),
@@ -849,12 +849,12 @@ theorem exists_mvLe_mvNSMul_of_zeroLocus_subset {n : ℕ} {f g : FreeMVAlgebra (
     rw [hfeq_cell x (hP_sub_F hx), hgeq_cell x (hP_sub_G hx)]
     exact hm x hx
   choose mCell hmCell using hcell
-  let M : ℕ := (cellsF ×ˢ cellsG).attach.sup fun p ↦ mCell p.1 p.2
+  let M : ℕ := (cellsF ×ˢ cellsG).attach.sup fun p ↦ mCell p.val p.property
   refine ⟨M, mvLe_iff_evalCube_le.mpr fun x ↦ ?_⟩
   rw [evalCube_mvNSMul, Subtype.mk_le_mk, coe_mvNSMul_unitInterval, le_min_iff]
-  refine ⟨?_, (evalCube g x).2.2⟩
+  refine ⟨?_, (evalCube g x).property.2⟩
   let xr : Fin n → ℝ := fun i ↦ (x i : ℝ)
-  have hxr_cube : xr ∈ unitCube n := fun i ↦ (x i).2
+  have hxr_cube : xr ∈ unitCube n := fun i ↦ (x i).property
   have hxrF : xr ∈ ⋃ S ∈ cellsF, PolyhedronOfForms S := hcovF.symm ▸ hxr_cube
   have hxrG : xr ∈ ⋃ S ∈ cellsG, PolyhedronOfForms S := hcovG.symm ▸ hxr_cube
   rcases Set.mem_iUnion₂.mp hxrF with ⟨Sf, hSf, hxSf⟩
@@ -865,7 +865,8 @@ theorem exists_mvLe_mvNSMul_of_zeroLocus_subset {n : ℕ} {f g : FreeMVAlgebra (
   have hle_local : τg xr ≤ (mCell (Sf, Sg) hp_mem : ℝ) * τf xr :=
     hmCell (Sf, Sg) hp_mem xr hxr_inter
   have hm_le_M : (mCell (Sf, Sg) hp_mem : ℝ) ≤ (M : ℝ) := by
-    exact_mod_cast (Finset.le_sup (f := fun p : {p // p ∈ cellsF ×ˢ cellsG} ↦ mCell p.1 p.2)
+    exact_mod_cast (Finset.le_sup (f :=
+        fun p : {p // p ∈ cellsF ×ˢ cellsG} ↦ mCell p.val p.property)
       (Finset.mem_attach _ ⟨(Sf, Sg), hp_mem⟩))
   rw [hgeq x, hfeq x]
   exact hle_local.trans (mul_le_mul_of_nonneg_right hm_le_M (hτf.2.1 xr hxr_cube).1)

@@ -27,6 +27,11 @@ bound for octadic frequency blocks of trigonometric polynomials:
    for octadic blocks inside a hyperbolic shell (`norm_octadicBlock_eval_le_eLpNorm`).
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,17 +62,19 @@ private lemma memLp_of_continuous {X E : Type*} [TopologicalSpace X] [CompactSpa
 whenever `|k| ≥ 2 * (N + 1)`. -/
 theorem fourierCoeff_unitVPKernel_eq_zero {N : ℕ} {k : ℤ}
     (hk : 2 * ((N : ℝ) + 1) ≤ |(k : ℝ)|) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k = 0 := by
-  have hfc : fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k =
-      2 * fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (2 * (N + 1)) t : ℂ)) k -
-      fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (N + 1) t : ℂ)) k := by
-    simp only [fourierCoeff, unitVPKernel_def, Complex.ofReal_sub, Complex.ofReal_mul,
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k = 0 := by
+  have hfc : AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k =
+      2 * AddCircle.fourierCoeff
+          (fun t : UnitAddCircle ↦ (unitFejerKernel (2 * (N + 1)) t : ℂ)) k -
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (N + 1) t : ℂ)) k := by
+    simp only [AddCircle.fourierCoeff, unitVPKernel_def, Complex.ofReal_sub, Complex.ofReal_mul,
       Complex.ofReal_ofNat, smul_sub]
     rw [integral_sub (cont_int (by fun_prop)) (cont_int (by fun_prop))]
     congr 1
     rw [show (fun t : UnitAddCircle ↦
-        fourier (-k) t • ((2 : ℂ) * (unitFejerKernel (2 * (N + 1)) t : ℂ))) =
-        fun t ↦ (2 : ℂ) * (fourier (-k) t • (unitFejerKernel (2 * (N + 1)) t : ℂ)) from
+        AddCircle.fourier (-k) t • ((2 : ℂ) * (unitFejerKernel (2 * (N + 1)) t : ℂ))) =
+        fun t ↦ (2 : ℂ) *
+          (AddCircle.fourier (-k) t • (unitFejerKernel (2 * (N + 1)) t : ℂ)) from
       funext fun t ↦ by simp [smul_eq_mul]; ring, integral_const_mul]
   rw [hfc, fourierCoeff_unitFejerKernel (by omega), fourierCoeff_unitFejerKernel (by omega)]
   have hNp : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -117,10 +124,10 @@ theorem integral_abs_bandpassVPKernel1D_le (a : ℕ) :
       integral_abs_unitVPKernel_le (2 * 8 ^ a - 1)]
 
 private lemma fourierCoeff_bandpassVPKernel1D_eq_sub (a : ℕ) (k : ℤ) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k =
-      fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel (8 ^ (a + 1) - 1) t : ℂ)) k -
-      fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel (2 * 8 ^ a - 1) t : ℂ)) k := by
-  simp only [fourierCoeff, bandpassVPKernel1D_def, Complex.ofReal_sub, smul_sub]
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k =
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel (8 ^ (a + 1) - 1) t : ℂ)) k -
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel (2 * 8 ^ a - 1) t : ℂ)) k := by
+  simp only [AddCircle.fourierCoeff, bandpassVPKernel1D_def, Complex.ofReal_sub, smul_sub]
   exact integral_sub (cont_int (by fun_prop)) (cont_int (by fun_prop))
 
 private lemma natCast_pow8_sub_one_add_one (a : ℕ) :
@@ -136,7 +143,7 @@ private lemma natCast_two_mul_pow8_sub_one_add_one (a : ℕ) :
 /-- The 1D octadic bandpass kernel reproduces all frequencies in `[4 * 8^a, 8^(a + 1))`. -/
 theorem fourierCoeff_bandpassVPKernel1D_eq_one {a : ℕ} {k : ℤ}
     (hk1 : (4 : ℤ) * 8 ^ a ≤ k) (hk2 : k < 8 ^ (a + 1)) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k = 1 := by
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k = 1 := by
   rw [fourierCoeff_bandpassVPKernel1D_eq_sub]
   have hk_nonneg : (0 : ℝ) ≤ (k : ℝ) := by
     have : (0 : ℤ) ≤ k := le_trans (by positivity) hk1
@@ -155,7 +162,7 @@ theorem fourierCoeff_bandpassVPKernel1D_eq_one {a : ℕ} {k : ℤ}
 octadic band `[4 * 8^b, 8^(b + 1))` with `b ≠ a`. -/
 theorem fourierCoeff_bandpassVPKernel1D_eq_zero_of_ne {a b : ℕ} (hab : b ≠ a) {k : ℤ}
     (hk1 : (4 : ℤ) * 8 ^ b ≤ k) (hk2 : k < 8 ^ (b + 1)) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k = 0 := by
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D a t : ℂ)) k = 0 := by
   rw [fourierCoeff_bandpassVPKernel1D_eq_sub]
   have hk_nonneg : (0 : ℝ) ≤ (k : ℝ) := by
     have : (0 : ℤ) ≤ k := le_trans (by positivity) hk1
@@ -440,7 +447,8 @@ theorem torusConvolution_trigPoly_bandpassVPKernel {d : ℕ} (r : Fin d → ℕ)
         (∑ k ∈ S, c k * mFourier k (x - y)) * (bandpassVPKernel r y : ℂ)) =
       ∑ k ∈ S, c k *
         (∏ i : Fin d,
-          fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r i) t : ℂ)) (k i)) *
+          AddCircle.fourierCoeff
+            (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r i) t : ℂ)) (k i)) *
         mFourier k x := by
   simp_rw [Finset.sum_mul]
   rw [integral_finsetSum _ fun _ _ ↦ cont_int (by fun_prop)]
@@ -448,30 +456,34 @@ theorem torusConvolution_trigPoly_bandpassVPKernel {d : ℕ} (r : Fin d → ℕ)
   rw [show (fun y : UnitAddTorus (Fin d) ↦
         c k * mFourier k (x - y) * (bandpassVPKernel r y : ℂ)) =
       fun y ↦ c k * ∏ i : Fin d,
-        (fourier (k i) (x i - y i) * (bandpassVPKernel1D (r i) (y i) : ℂ)) from
+        (AddCircle.fourier (k i) (x i - y i) * (bandpassVPKernel1D (r i) (y i) : ℂ)) from
     funext fun y ↦ by
       rw [bandpassVPKernel_def, Complex.ofReal_prod, mul_assoc]
       congr 1
-      change (∏ i : Fin d, fourier (k i) (x i - y i)) *
+      change (∏ i : Fin d, AddCircle.fourier (k i) (x i - y i)) *
           (∏ i : Fin d, (bandpassVPKernel1D (r i) (y i) : ℂ)) = _
       rw [← Finset.prod_mul_distrib],
     integral_const_mul, mul_assoc]
   congr 1
   change (∫ y : Fin d → UnitAddCircle,
-      ∏ i : Fin d, (fourier (k i) (x i - y i) * (bandpassVPKernel1D (r i) (y i) : ℂ))) = _
+      ∏ i : Fin d,
+        (AddCircle.fourier (k i) (x i - y i) * (bandpassVPKernel1D (r i) (y i) : ℂ))) = _
   rw [MeasureTheory.integral_fintype_prod_volume_eq_prod
     (f := fun (i : Fin d) (t : UnitAddCircle) ↦
-      fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ))]
+      AddCircle.fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ))]
   have h1d (i : Fin d) :
-      (∫ t : UnitAddCircle, fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ)) =
-        fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r i) t : ℂ)) (k i) *
-          fourier (k i) (x i) := by
+      (∫ t : UnitAddCircle,
+          AddCircle.fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ)) =
+        AddCircle.fourierCoeff
+            (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r i) t : ℂ)) (k i) *
+          AddCircle.fourier (k i) (x i) := by
     rw [show (fun t : UnitAddCircle ↦
-          fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ)) =
-        fun t ↦ fourier (k i) (x i) *
-          (fourier (-(k i)) t • (bandpassVPKernel1D (r i) t : ℂ)) from funext fun t ↦ by
-        rw [fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg, AddCircle.toCircle_add,
-          ← neg_zsmul, Circle.coe_mul, ← fourier_apply, ← fourier_apply, smul_eq_mul]
+          AddCircle.fourier (k i) (x i - t) * (bandpassVPKernel1D (r i) t : ℂ)) =
+        fun t ↦ AddCircle.fourier (k i) (x i) *
+          (AddCircle.fourier (-(k i)) t • (bandpassVPKernel1D (r i) t : ℂ)) from funext fun t ↦ by
+        rw [AddCircle.fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg, AddCircle.toCircle_add,
+          ← neg_zsmul, Circle.coe_mul, ← AddCircle.fourier_apply, ← AddCircle.fourier_apply,
+          smul_eq_mul]
         ring,
       integral_const_mul, mul_comm,
       show (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle by
@@ -519,7 +531,8 @@ theorem norm_octadicBlock_eval_le_eLpNorm {d : ℕ} {q : ℝ} (hq : 1 ≤ q) (R 
     refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans
       (Finset.sum_subset hsub_S fun k hkS hknot ↦ ?_)
     · have hprod : (∏ i : Fin d,
-          fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r₀ i) t : ℂ)) (k i)) = 1 :=
+          AddCircle.fourierCoeff
+            (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r₀ i) t : ℂ)) (k i)) = 1 :=
         Finset.prod_eq_one fun i _ ↦ by
           have hki := Finset.mem_Ico.1 ((Fintype.mem_piFinset.1 hk) i)
           exact fourierCoeff_bandpassVPKernel1D_eq_one hki.1 hki.2
@@ -530,7 +543,8 @@ theorem norm_octadicBlock_eval_le_eLpNorm {d : ℕ} {q : ℝ} (hq : 1 ≤ q) (R 
       obtain ⟨i, hi⟩ : ∃ i : Fin d, r i ≠ r₀ i := Function.ne_iff.1 hne
       have hki := Finset.mem_Ico.1 ((Fintype.mem_piFinset.1 hkr) i)
       have hzero :
-          fourierCoeff (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r₀ i) t : ℂ)) (k i) = 0 :=
+          AddCircle.fourierCoeff
+            (fun t : UnitAddCircle ↦ (bandpassVPKernel1D (r₀ i) t : ℂ)) (k i) = 0 :=
         fourierCoeff_bandpassVPKernel1D_eq_zero_of_ne hi hki.1 hki.2
       rw [Finset.prod_eq_zero (Finset.mem_univ i) hzero, mul_zero, zero_mul]
   let m : Fin d → ℕ := fun i ↦ 3 * r₀ i + 2

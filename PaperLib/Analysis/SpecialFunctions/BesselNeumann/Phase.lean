@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import PaperLib.Analysis.SpecialFunctions.BesselInterlacing
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-!
@@ -25,6 +26,12 @@ upper bound `Real.besselJDerivNatZero 0 k < (k + 9 / 5) * π`.
   `Real.hasDerivAt_besselPhase`.
 * `Real.besselPhase_integral`, `Real.sum_besselPhase_ge`.
 * `Real.besselJDerivNatZero_zero_lt`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

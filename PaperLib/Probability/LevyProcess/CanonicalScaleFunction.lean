@@ -69,7 +69,7 @@ private lemma bdd_image_Icc_of_cadlag {f : ℝ → ℝ} (hf : IsCadlag (fun s : 
   have hbdd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun s : ℝ≥0 ↦ f (s : ℝ)) '' Icc 0 ⟨t, ht⟩ = f '' Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
   exact ⟨hbdd.bddAbove, hbdd.bddBelow⟩
 
@@ -497,13 +497,13 @@ section TimeReversalAndUpperExit
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {L : ℝ → Ω → ℝ} {ψ : ℝ → ℝ}
 
 private lemma fin_sum_sub_telescope' {N : ℕ} (a : Fin (N + 1) → ℝ) (k : Fin (N + 1)) :
-    (∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1),
+    (∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val),
       (a i.succ - a i.castSucc)) = a k - a 0 := by
   induction k using Fin.inductionOn with
   | zero => simp
   | succ k ih =>
-    have hfilt : Finset.univ.filter (fun i : Fin N ↦ i.1 < k.succ.1) =
-        insert k (Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1)) := by
+    have hfilt : Finset.univ.filter (fun i : Fin N ↦ i.val < k.succ.val) =
+        insert k (Finset.univ.filter (fun i : Fin N ↦ i.val < k.val)) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.val_succ, Fin.ext_iff]; omega
     simp only [Fin.val_castSucc] at ih
@@ -512,12 +512,12 @@ private lemma fin_sum_sub_telescope' {N : ℕ} (a : Fin (N + 1) → ℝ) (k : Fi
 private lemma tendsto_dyadicSup_of_cadlag {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ)))
     {t : ℝ} (ht : 0 < t) :
     Tendsto (fun m : ℕ ↦ Finset.univ.sup' Finset.univ_nonempty
-        fun k : Fin (2 ^ m + 1) ↦ f ((k.1 : ℝ) / (2 ^ m : ℝ) * t)) atTop
+        fun k : Fin (2 ^ m + 1) ↦ f ((k.val : ℝ) / (2 ^ m : ℝ) * t)) atTop
       (𝓝 (sSup (f '' Icc 0 t))) := by
-  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 ^ m : ℝ) * t
+  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 ^ m : ℝ) * t
   have hg_mem (m : ℕ) (k : Fin (2 ^ m + 1)) : g m k ∈ Icc 0 t := by
     refine ⟨by positivity, ?_⟩
-    have h1 : (k.1 : ℝ) ≤ (2 ^ m : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.2
+    have h1 : (k.val : ℝ) ≤ (2 ^ m : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
     have h2 : (0 : ℝ) < (2 ^ m : ℝ) := by positivity
     dsimp [g]; rw [div_mul_eq_mul_div, div_le_iff₀ h2]; nlinarith
   have hle (m : ℕ) : Finset.univ.sup' Finset.univ_nonempty (fun k ↦ f (g m k)) ≤
@@ -578,14 +578,14 @@ private lemma integral_timeReversal_joint (h : IsLevyProcess P L) {t : ℝ} (ht 
   rcases eq_or_lt_of_le ht with rfl | hpos
   · exact integral_congr_ae (ae_of_all _ fun ω ↦ by simp [h.zero_apply ω])
   obtain ⟨Cf, hCf⟩ := hfb; obtain ⟨Cg, hCg⟩ := hgb
-  let grid (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 ^ m : ℝ) * t
+  let grid (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 ^ m : ℝ) * t
   let M_m (m : ℕ) (ω : Ω) : ℝ := Finset.univ.sup' Finset.univ_nonempty fun k ↦ L (grid m k) ω
   let I_m (m : ℕ) (ω : Ω) : ℝ := -Finset.univ.sup' Finset.univ_nonempty fun k ↦ -L (grid m k) ω
   have hstep (m : ℕ) :
       ∫ ω, f (L t ω - I_m m ω) * g (I_m m ω) ∂P = ∫ ω, f (M_m m ω) * g (L t ω - M_m m ω) ∂P := by
     let N := 2 ^ m; let τ : Fin (N + 1) → ℝ≥0 := fun k ↦ ⟨grid m k, by positivity⟩
     have hτ : Monotone τ := fun i j hij ↦ by
-      change grid m i ≤ grid m j; have : (i.1 : ℝ) ≤ j.1 := by exact_mod_cast hij
+      change grid m i ≤ grid m j; have : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij
       dsimp only [grid]; gcongr
     let Δ (ω : Ω) (i : Fin N) : ℝ := L (grid m i.succ) ω - L (grid m i.castSucc) ω
     have hind := h.hasIndepIncrements N τ hτ
@@ -598,7 +598,7 @@ private lemma integral_timeReversal_joint (h : IsLevyProcess P L) {t : ℝ} (ht 
       ((hind.precomp Fin.rev_injective).hasLaw_pi fun i ↦ hlaw (Fin.rev i)).identDistrib
         (hind.hasLaw_pi hlaw)
     let S (v : Fin N → ℝ) (k : Fin (N + 1)) : ℝ :=
-      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1), v i
+      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val), v i
     let Φ (v : Fin N → ℝ) : ℝ :=
       let Mv := Finset.univ.sup' Finset.univ_nonempty (S v)
       f Mv * g (S v ⟨N, Nat.lt_succ_self N⟩ - Mv)

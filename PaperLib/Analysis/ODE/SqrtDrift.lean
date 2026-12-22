@@ -65,6 +65,11 @@ satisfies one-sided square-root growth bounds `c * Real.sqrt x ≤ V x t ≤ C *
 * `ODE.eq_zero_of_local_linear_growth_drift`, `ODE.eq_zero_of_lipschitz_zero_drift`,
   `ODE.eq_zero_of_caratheodory_lipschitz_zero_drift`,
   `ODE.exists_nonautonomous_sqrt_drift_witness`.
+
+## References
+
+* Lucas Dahinden, Liang Jin, *On the causal discontinuity of Morse spacetimes*, arXiv:2402.16571
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,8 +179,8 @@ private lemma exists_approx_sqrt_drift_sol {V : ℝ → ℝ → ℝ} (T : ℝ) {
   let R : ℝ := (1 + (C / 2) * M) ^ 2
   have hR_nonneg : 0 ≤ R := sq_nonneg _
   let clamp : ℝ → ℝ := fun x ↦ (projIcc 0 R hR_nonneg x : ℝ)
-  have hclamp_cont : Continuous clamp := continuous_subtype_val.comp continuous_projIcc
-  have hclamp_mem (x : ℝ) : clamp x ∈ Icc 0 R := (projIcc 0 R hR_nonneg x).2
+  have hclamp_cont : Continuous clamp := continuous_subtypeVal.comp continuous_projIcc
+  have hclamp_mem (x : ℝ) : clamp x ∈ Icc 0 R := (projIcc 0 R hR_nonneg x).property
   let f : ℝ → ℝ → ℝ := fun t x ↦ V (clamp x) t
   let L : ℝ := C * Real.sqrt R
   have hL_nn : 0 ≤ L := mul_nonneg hC_pos.le (Real.sqrt_nonneg R)
@@ -285,64 +290,65 @@ private lemma exists_subseq_tendstoUniformly_Icc {a b R : ℝ} (L : ℝ≥0)
     (hu_mem : ∀ n, ∀ t ∈ Icc a b, u n t ∈ Icc (0 : ℝ) R)
     (hu_lip : ∀ n, LipschitzOnWith L (u n) (Icc a b)) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ g : C(Icc a b, ℝ),
-      TendstoUniformly (fun k (t : Icc a b) ↦ u (ψ k) t.1) g atTop := by
+      TendstoUniformly (fun k (t : Icc a b) ↦ u (ψ k) t.val) g atTop := by
   let _ : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
-  let F : ℕ → C(Icc a b, ℝ) := fun n ↦ ⟨fun t ↦ u n t.1, (hu_cont n).comp continuous_subtype_val⟩
+  let F : ℕ → C(Icc a b, ℝ) := fun n ↦ ⟨fun t ↦ u n t.val, (hu_cont n).comp continuous_subtypeVal⟩
   have hF_lip : ∀ n, LipschitzWith L (F n) := fun n ↦
-    LipschitzWith.of_dist_le_mul fun t₁ t₂ ↦ (hu_lip n).dist_le_mul t₁.1 t₁.2 t₂.1 t₂.2
+    LipschitzWith.of_dist_le_mul fun t₁ t₂ ↦
+        (hu_lip n).dist_le_mul t₁.val t₁.property t₂.val t₂.property
   have hF_equi : Equicontinuous fun n ↦ ⇑(F n) :=
     (LipschitzWith.uniformEquicontinuous (fun n ↦ ⇑(F n)) L hF_lip).equicontinuous
   obtain ⟨g, -, ψ, hψ, hlim⟩ :=
     (ArzelaAscoli.isCompact_closure_range_of_equicontinuous hF_equi fun t ↦
-      ⟨Icc 0 R, isCompact_Icc, fun n ↦ hu_mem n t.1 t.2⟩).tendsto_subseq
+      ⟨Icc 0 R, isCompact_Icc, fun n ↦ hu_mem n t.val t.property⟩).tendsto_subseq
       (fun n ↦ subset_closure (mem_range_self n))
   exact ⟨ψ, hψ, g, ContinuousMap.tendsto_iff_tendstoUniformly.1 hlim⟩
 
 private lemma exists_diag_subseq_tendstoUniformly {T : ℝ} {u : ℕ → ℝ → ℝ}
     (hstep : ∀ M : ℕ, ∀ α : ℕ → ℕ, StrictMono α →
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ g : C(Icc T (T + ((M : ℝ) + 1)), ℝ),
-        TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (α (ψ k)) t.1) g atTop) :
+        TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (α (ψ k)) t.val) g atTop) :
     ∃ d : ℕ → ℕ, StrictMono d ∧ ∀ M : ℕ, ∃ g : C(Icc T (T + ((M : ℝ) + 1)), ℝ),
-      TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (d k) t.1) g atTop := by
+      TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (d k) t.val) g atTop := by
   classical
   let next (M : ℕ) (α : {f : ℕ → ℕ // StrictMono f}) : {f : ℕ → ℕ // StrictMono f} :=
-    let h := hstep M α.1 α.2
-    ⟨α.1 ∘ Classical.choose h, α.2.comp (Classical.choose_spec h).1⟩
+    let h := hstep M α.val α.property
+    ⟨α.val ∘ Classical.choose h, α.property.comp (Classical.choose_spec h).1⟩
   let seq : ℕ → {f : ℕ → ℕ // StrictMono f} := Nat.rec ⟨id, strictMono_id⟩ next
-  have hseq_sub : ∀ M n, ∃ β : ℕ → ℕ, StrictMono β ∧ (seq (M + n)).1 = (seq M).1 ∘ β := by
+  have hseq_sub : ∀ M n, ∃ β : ℕ → ℕ, StrictMono β ∧ (seq (M + n)).val = (seq M).val ∘ β := by
     intro M n
     induction n with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ n ih =>
       obtain ⟨β, hβ, heq⟩ := ih
-      let ψ := Classical.choose (hstep (M + n) (seq (M + n)).1 (seq (M + n)).2)
-      have hψ := (Classical.choose_spec (hstep (M + n) (seq (M + n)).1 (seq (M + n)).2)).1
-      have hnext : (seq (M + (n + 1))).1 = (seq (M + n)).1 ∘ ψ := rfl
+      let ψ := Classical.choose (hstep (M + n) (seq (M + n)).val (seq (M + n)).property)
+      have hψ := (Classical.choose_spec (hstep (M + n) (seq (M + n)).val (seq (M + n)).property)).1
+      have hnext : (seq (M + (n + 1))).val = (seq (M + n)).val ∘ ψ := rfl
       rw [hnext, heq, Function.comp_assoc]
       exact ⟨β ∘ ψ, hβ.comp hψ, rfl⟩
-  let d : ℕ → ℕ := fun k ↦ (seq (k + 1)).1 k
+  let d : ℕ → ℕ := fun k ↦ (seq (k + 1)).val k
   have hd_mono : StrictMono d := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
-    let ψ := Classical.choose (hstep (k + 1) (seq (k + 1)).1 (seq (k + 1)).2)
-    have hψ := (Classical.choose_spec (hstep (k + 1) (seq (k + 1)).1 (seq (k + 1)).2)).1
-    exact (seq (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k) (hψ.id_le (k + 1)))
+    let ψ := Classical.choose (hstep (k + 1) (seq (k + 1)).val (seq (k + 1)).property)
+    have hψ := (Classical.choose_spec (hstep (k + 1) (seq (k + 1)).val (seq (k + 1)).property)).1
+    exact (seq (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k) (hψ.id_le (k + 1)))
   refine ⟨d, hd_mono, fun M ↦ ?_⟩
-  obtain ⟨g, hg⟩ := (Classical.choose_spec (hstep M (seq M).1 (seq M).2)).2
+  obtain ⟨g, hg⟩ := (Classical.choose_spec (hstep M (seq M).val (seq M).property)).2
   refine ⟨g, ?_⟩
-  have htail : TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (d (M + k)) t.1) g
+  have htail : TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (d (M + k)) t.val) g
       atTop := by
-    have hsub_seq : ∀ k, ∃ m, k + M ≤ m ∧ d (M + k) = (seq (M + 1)).1 m := by
+    have hsub_seq : ∀ k, ∃ m, k + M ≤ m ∧ d (M + k) = (seq (M + 1)).val m := by
       intro k
       obtain ⟨β, hβ, heq⟩ := hseq_sub (M + 1) k
-      have heq' : d (M + k) = (seq (M + 1)).1 (β (M + k)) := by
-        change (seq (M + k + 1)).1 (M + k) = _; rw [show M + k + 1 = M + 1 + k by omega, heq]; rfl
+      have heq' : d (M + k) = (seq (M + 1)).val (β (M + k)) := by
+        change (seq (M + k + 1)).val (M + k) = _; rw [show M + k + 1 = M + 1 + k by omega, heq]; rfl
       have hle : M + k ≤ β (M + k) := hβ.id_le (M + k)
       exact ⟨β (M + k), by omega, heq'⟩
     choose σ hσ_ge hσ_eq using hsub_seq
     have hσ_top : Tendsto σ atTop atTop :=
       tendsto_atTop_mono (fun k ↦ le_trans (Nat.le_add_right k M) (hσ_ge k)) tendsto_id
-    have hseqM : (seq (M + 1)).1 =
-        (seq M).1 ∘ Classical.choose (hstep M (seq M).1 (seq M).2) := rfl
+    have hseqM : (seq (M + 1)).val =
+        (seq M).val ∘ Classical.choose (hstep M (seq M).val (seq M).property) := rfl
     rw [Metric.tendstoUniformly_iff] at hg ⊢
     intro ε hε
     filter_upwards [hσ_top.eventually (hg ε hε)] with k hk t
@@ -425,7 +431,7 @@ private lemma approx_subseq_step {V : ℝ → ℝ → ℝ} {T c C : ℝ} (hc : 0
       HasDerivWithinAt (u n) (V (u n t) t) (Icc T (T + ((n : ℝ) + 1))) t)
     (M : ℕ) {α : ℕ → ℕ} (hα : StrictMono α) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ g : C(Icc T (T + ((M : ℝ) + 1)), ℝ),
-      TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (α (ψ k)) t.1) g atTop := by
+      TendstoUniformly (fun k (t : Icc T (T + ((M : ℝ) + 1))) ↦ u (α (ψ k)) t.val) g atTop := by
   have hC_pos : 0 < C := hc.trans_le hC
   let b : ℝ := T + ((M : ℝ) + 1)
   let R : ℝ := (1 + (C / 2) * ((M : ℝ) + 1)) ^ 2
@@ -729,14 +735,14 @@ theorem exists_drift_sol_on_Icc_of_sqrt_bound
           X t ≤ (1 / 4 : ℝ) * C ^ 2 * (t - T) ^ 2) := by
   have hT_le : T ≤ T + δ := by linarith
   let τ : ℝ → ℝ := fun t ↦ (projIcc T (T + δ) hT_le t : ℝ)
-  have hτ_mem (t : ℝ) : τ t ∈ Icc T (T + δ) := (projIcc T (T + δ) hT_le t).2
+  have hτ_mem (t : ℝ) : τ t ∈ Icc T (T + δ) := (projIcc T (T + δ) hT_le t).property
   let Vext : ℝ → ℝ → ℝ := fun x t ↦ V (min x R) (τ t) + c * (Real.sqrt (max x R) - Real.sqrt R)
   have hVext_cont : ContinuousOn (uncurry Vext) (Ici 0 ×ˢ univ) := by
     have hmaps : MapsTo (fun p : ℝ × ℝ ↦ (min p.1 R, τ p.2))
         (Ici 0 ×ˢ univ) (Icc 0 R ×ˢ Icc T (T + δ)) := by
       rintro ⟨x, t⟩ ⟨hx, -⟩; exact ⟨⟨le_min hx hR.le, min_le_right x R⟩, hτ_mem t⟩
     have h1 := hV_cont.comp ((continuous_fst.min continuous_const).prodMk
-      ((continuous_subtype_val.comp continuous_projIcc).comp continuous_snd)).continuousOn hmaps
+      ((continuous_subtypeVal.comp continuous_projIcc).comp continuous_snd)).continuousOn hmaps
     have h2 : Continuous (fun p : ℝ × ℝ ↦ c * (Real.sqrt (max p.1 R) - Real.sqrt R)) :=
       continuous_const.mul
         ((Real.continuous_sqrt.comp (continuous_fst.max continuous_const)).sub continuous_const)

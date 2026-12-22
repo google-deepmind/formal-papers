@@ -68,6 +68,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer-Verlag, Berlin, 1999, `doi:10.1007/978-3-662-03983-0`, ISBN 3-540-65399-6.
 * J.-P. Serre, *Corps locaux*, 2nd ed., Publications de l'Université de Nancago **VIII**, Hermann,
   Paris, 1968.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -126,7 +129,7 @@ instance instNontriviallyNormedField (p : ℕ) [Fact p.Prime] :
 instance instIsUltrametricDist (p : ℕ) [Fact p.Prime] :
     IsUltrametricDist (PadicCyclotomic p) where
   dist_triangle_max x y z :=
-    IsUltrametricDist.dist_triangle_max x.1 y.1 z.1
+    IsUltrametricDist.dist_triangle_max x.val y.val z.val
 
 /-- `PadicCyclotomic p` is complete, being a closed subfield of `ℂ_[p]`. -/
 instance instCompleteSpace (p : ℕ) [Fact p.Prime] : CompleteSpace (PadicCyclotomic p) := by
@@ -139,7 +142,8 @@ instance instCompleteSpace (p : ℕ) [Fact p.Prime] : CompleteSpace (PadicCyclot
 instance instCharZero (p : ℕ) [Fact p.Prime] : CharZero (PadicCyclotomic p) :=
   ⟨fun a b hab ↦ Nat.cast_injective (R := ℚ_[p]) <|
     (algebraMap ℚ_[p] ℂ_[p]).injective <| by
-      have h1 : (a : PadicCyclotomic p).1 = (b : PadicCyclotomic p).1 := congrArg Subtype.val hab
+      have h1 : (a : PadicCyclotomic p).val = (b : PadicCyclotomic p).val :=
+          congrArg Subtype.val hab
       have h2 : (a : ℂ_[p]) = (b : ℂ_[p]) := h1
       simpa using h2⟩
 
@@ -148,7 +152,7 @@ section ToComplex
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Coercion to `ℂ_[p]`. -/
-@[expose] def toComplex (x : PadicCyclotomic p) : ℂ_[p] := x.1
+@[expose] def toComplex (x : PadicCyclotomic p) : ℂ_[p] := x.val
 
 /-- `toComplex` preserves norms. -/
 @[simp]
@@ -178,7 +182,7 @@ variable {p : ℕ} [Fact p.Prime]
 /-- Isometric embedding of `PadicCyclotomicAlg p` into its completion `PadicCyclotomic p`. -/
 @[expose] def ofAlg (x : PadicCyclotomicAlg p) : PadicCyclotomic p :=
   ⟨algebraMap (PadicAlgCl p) ℂ_[p] (x : PadicAlgCl p),
-    (padicCyclotomicRawSubfield p).le_topologicalClosure ⟨(x : PadicAlgCl p), x.2, rfl⟩⟩
+    (padicCyclotomicRawSubfield p).le_topologicalClosure ⟨(x : PadicAlgCl p), x.property, rfl⟩⟩
 
 end OfAlgDef
 
@@ -241,7 +245,7 @@ theorem norm_ofAlg (x : PadicCyclotomicAlg p) : ‖ofAlg x‖ = ‖(x : PadicAlg
 /-- `ofAlg` has dense image in `PadicCyclotomic p`. -/
 theorem exists_ofAlg_norm_sub_lt (y : PadicCyclotomic p) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : PadicCyclotomicAlg p, ‖y - ofAlg x‖ < ε := by
-  have hy : toComplex y ∈ closure (padicCyclotomicRawSubfield p : Set ℂ_[p]) := y.2
+  have hy : toComplex y ∈ closure (padicCyclotomicRawSubfield p : Set ℂ_[p]) := y.property
   rw [Metric.mem_closure_iff] at hy
   obtain ⟨u, hu, hdist⟩ := hy ε hε
   rcases hu with ⟨z, hz, rfl⟩
@@ -454,7 +458,7 @@ instance instIsPerfectoidField (p : ℕ) [Fact p.Prime] :
     intro xPB
     let xK : PadicCyclotomic p := xPB
     have hx_le1 : ‖xK‖ ≤ 1 :=
-      isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp xPB.2)
+      isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp xPB.property)
     obtain ⟨x₀, hx₀_dist⟩ := exists_ofAlg_norm_sub_lt xK (inv_pos.mpr hp_pos)
     have hx₀_le1 : ‖(x₀ : PadicAlgCl p)‖ ≤ 1 := by
       rw [← norm_ofAlg]
@@ -533,7 +537,7 @@ private lemma integral_residue_of_mem_closure (p : ℕ) [Fact p.Prime] {m : ℕ}
   have h1 : ‖ofAlg ⟨u', hu_alg⟩‖ ≤ 1 := by
     have hcoe : (uOK : PadicCyclotomic p) = ofAlg ⟨u', hu_alg⟩ := huOK_eq
     rw [← hcoe]
-    exact mem_valuationSubring_iff.mp uOK.2
+    exact mem_valuationSubring_iff.mp uOK.property
   refine ⟨hu_alg, h1, ?_⟩
   have hsub : (⟨ofAlg ⟨u', hu_alg⟩, mem_valuationSubring_iff.mpr h1⟩ : OK) = uOK :=
     Subtype.ext huOK_eq.symm
@@ -556,7 +560,7 @@ instance isAlgebraic_residueField (p : ℕ) [Fact p.Prime] :
     have hsub : ofAlg x₀ = xK - (xK - ofAlg x₀) := by ring
     rw [hsub]
     exact (norm_sub_le_max _ _).trans
-      (max_le (mem_valuationSubring_iff.mp xOK.2) hx₀_lt1.le)
+      (max_le (mem_valuationSubring_iff.mp xOK.property) hx₀_lt1.le)
   obtain ⟨m, k, ζm, ζp, hm, hpm, hζm, hζp, hx₀_mem⟩ :=
     exists_tower_of_mem_padicCyclotomicAlg x₀
   obtain ⟨-, htower_approx⟩ := full_cyclotomic_tower_step hm hpm k hζm hζp
@@ -608,7 +612,7 @@ private theorem exists_isPrimitiveRoot_residueField {p : ℕ} [Fact p.Prime] {N 
   refine ⟨((uBar : κˣ) : κ), ?_⟩
   rw [IsPrimitiveRoot.iff_def]
   refine ⟨by
-    have h1 := (mem_rootsOfUnity' N (uBar : κˣ)).mp uBar.2
+    have h1 := (mem_rootsOfUnity' N (uBar : κˣ)).mp uBar.property
     exact_mod_cast h1, fun l hl ↦ ?_⟩
   have huBar_l : uBar ^ l = 1 := by
     ext

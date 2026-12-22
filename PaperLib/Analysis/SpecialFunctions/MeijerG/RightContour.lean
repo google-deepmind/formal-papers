@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Right-Contour Residue Expansion of the Meijer $G$-Function $G^{4,1}_{4,4}$
@@ -22,11 +23,11 @@ Shifting the vertical contour $\mathrm{Re}(u) = c$ rightward through $\sigma_N =
 across the simple poles $u = n + 1$ ($n \in \mathbb{N}$) of $\Gamma(1 - u)$ yields the partial-sum
 residue identity. On $\sigma_N + i t$, Euler's reflection formula on $\Gamma(1 - u)$ combines with
 quantitative Stirling estimates on $\mathrm{Re}(s) \ge 1$ (via
-`TauCeti.abs_log_norm_Gamma_sub_stirling_le`) so that the $(\cosh \pi t)^{-1}$ reflection factor
-dominates $e^{t \arg w}$ uniformly up to $2$, while all $e^{\sigma_N}$ and
-$\|\sigma_N + i t\|^{\sigma_N}$ factors cancel between the four numerator and four denominator
-Gamma factors, giving a uniform $N$-independent integrable majorant $C (1 + |t|)^{E_0}$
-($E_0 < -1$) times $\|w\|^{-\sigma_N} \to 0$.
+`TauCeti.norm_stirlingRemainder_lt_of_re_nonneg` and `TauCeti.stirlingRemainder_re`) so that the
+$(\cosh \pi t)^{-1}$ reflection factor dominates $e^{t \arg w}$ uniformly up to $2$, while all
+$e^{\sigma_N}$ and $\|\sigma_N + i t\|^{\sigma_N}$ factors cancel between the four numerator and
+four denominator Gamma factors, giving a uniform $N$-independent integrable majorant
+$C (1 + |t|)^{E_0}$ ($E_0 < -1$) times $\|w\|^{-\sigma_N} \to 0$.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
@@ -40,6 +41,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * `Complex.not_integrable_meijerGKernel_four_one_of_sum_eq_neg_one`: boundary-exponent sharpness
   showing non-integrability of the Mellin-inversion integrand at `c = 1 / 2` and `w = -2` when
   $\sum_{j=0}^3 \beta_j - \sum_{i=1}^3 \alpha_i = -1$.
+
+## References
+
+* K. A. Penson, K. Górska, A. Horzela, G. H. E. Duchamp, *Hausdorff moment problem for
+  combinatorial numbers of Brown and Tutte: exact solution*, arXiv:2209.06574 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,19 +59,6 @@ open scoped Topology Interval
 namespace Complex
 
 /-! ### 1. Right-half-plane Stirling, reflection, and branch-cut helpers -/
-
-private lemma abs_arg_le_pi_div_two_of_re_pos {s : ℂ} (hs : 0 < s.re) :
-    |s.arg| ≤ Real.pi / 2 := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
-  have hcos : 0 < Real.cos s.arg := by
-    rw [Complex.cos_arg hs0]
-    exact div_pos hs (norm_pos_iff.mpr hs0)
-  by_contra hnot
-  push Not at hnot
-  have hneg : Real.cos |s.arg| < 0 :=
-    Real.cos_neg_of_pi_div_two_lt_of_lt hnot (by linarith [Complex.abs_arg_le_pi s])
-  rw [Real.cos_abs] at hneg
-  linarith
 
 private lemma abs_im_mul_arg_sub_of_re_pos {x₁ x₂ t : ℝ} (hx₁ : 0 < x₁) (hx₂ : 0 < x₂) :
     |t * ((x₁ : ℂ) + (t : ℂ) * I).arg - t * ((x₂ : ℂ) + (t : ℂ) * I).arg| ≤ |x₁ - x₂| := by
@@ -112,12 +106,14 @@ private lemma norm_Gamma_of_one_le_re_bounds {s : ℂ} (hs1 : 1 ≤ s.re) :
   have hs_pos : 0 < s.re := by linarith
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs_pos
   have hnorm1 : 1 ≤ ‖s‖ := hs1.trans ((le_abs_self s.re).trans (Complex.abs_re_le_norm s))
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by linarith [abs_arg_le_pi_div_two_of_re_pos hs_pos]) hs0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖s‖ ≤ 2 := div_le_self zero_le_two hnorm1
-  have ⟨hlo, hhi⟩ := abs_le.mp hst
+  have hst : |Real.log ‖Complex.Gamma s‖ - ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re +
+      Real.log (2 * Real.pi) / 2)| < 1 / (6 * ‖s‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hs_pos))]
+    exact (Complex.abs_re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hs_pos.le hs0)
+  have herr : 1 / (6 * ‖s‖) ≤ 2 :=
+    div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
+  have ⟨hlo, hhi⟩ := abs_le.mp hst.le
   have hgn_pos : 0 < ‖Complex.Gamma s‖ := norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos hs_pos)
   have hsqrt : Real.exp (Real.log (2 * Real.pi) / 2) = Real.sqrt (2 * Real.pi) := by
     rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi), mul_comm,
@@ -396,7 +392,7 @@ private lemma norm_meijerGKernel_four_one_prod_div_le (α β : Fin 4 → ℝ) (h
         have hsqrt_ne : Real.sqrt (2 * Real.pi) ≠ 0 := by positivity
         rw [mul_div_mul_comm, ← Real.exp_sub, mul_pow, mul_pow,
           mul_div_mul_right _ _ (pow_ne_zero 4 hsqrt_ne),
-          ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_sub]
+          ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_sub]
         congr 2; push_cast; ring
     _ ≤ Real.exp 16 * Real.exp (48 * M + E₀ * Real.log ‖s₀‖) :=
         mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp_diff) (Real.exp_pos _).le
@@ -736,7 +732,7 @@ private lemma meijerGKernel_four_one_partial_sum (α β : Fin 4 → ℝ) (hα0 :
   have hexp_pow : Complex.exp (-p n * Complex.log w) = w ^ (-((n + 1 : ℕ) : ℤ)) := by
     have hcast : (Int.cast (-((n + 1 : ℕ) : ℤ)) : ℂ) = -p n := by
       dsimp only [p]; push_cast; rfl
-    rw [← hcast, Complex.exp_int_mul, Complex.exp_log hw]
+    rw [← hcast, exp_intCast_mul, Complex.exp_log hw]
   rw [hexp_pow, mul_comm]
 
 /-! ### 4. Right-contour tail vanishing and residue summability -/
@@ -1131,7 +1127,7 @@ theorem not_integrable_meijerGKernel_four_one_of_sum_eq_neg_one
           = ∏ j : Fin 4, (l j * t ^ (β j + 1 / 2 - 1 / 2) * Real.exp (-Real.pi * t / 2)) := by
             rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib,
               ← Real.rpow_sum_of_pos ht_pos, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-              ← Real.exp_nat_mul]
+              ← Real.exp_natCast_mul]
             push_cast; ring
         _ ≤ ∏ j : Fin 4, ‖Complex.Gamma ((β j : ℂ) + u₀)‖ :=
             Finset.prod_le_prod₀ (fun j _ ↦
@@ -1164,7 +1160,7 @@ theorem not_integrable_meijerGKernel_four_one_of_sum_eq_neg_one
               ((u' i)⁻¹ * t ^ (-(α i + 1 / 2 - 1 / 2)) * Real.exp (Real.pi * t / 2)) := by
             rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib,
               ← Real.rpow_sum_of_pos ht_pos, Finset.prod_const,
-              show ({1, 2, 3} : Finset (Fin 4)).card = 3 by decide, ← Real.exp_nat_mul]
+              show ({1, 2, 3} : Finset (Fin 4)).card = 3 by decide, ← Real.exp_natCast_mul]
             push_cast; ring
         _ ≤ ∏ i ∈ ({1, 2, 3} : Finset (Fin 4)), (‖Complex.Gamma ((α i : ℂ) + u₀)‖)⁻¹ :=
             Finset.prod_le_prod₀ (fun i _ ↦

@@ -62,6 +62,11 @@ explicit `2 × 2` matrix witnesses on `C(Bool, ℂ)`.
   `OperatorSpace.norm_le_two_of_starAlgHom`, `OperatorSpace.ecbNorm_le_two_of_starAlgHom`,
   `OperatorSpace.exists_cor_conjecture_satisfiable_witness`,
   `OperatorSpace.exists_cor_homomorphism_norm_gt_two_when_lambda_unbounded`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,8 +392,17 @@ theorem isometry_toEuclideanCLMHom (n : ℕ) :
 isometry into `EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)`. -/
 theorem isCompleteLinearIsometry_toEuclideanCLMHom (n : ℕ) :
     (ContinuousLinearMap.mk (toEuclideanCLMHom n).toLinearMap
-      (isometry_toEuclideanCLMHom n).continuous).IsCompleteLinearIsometry ℂ :=
-  (toEuclideanCLMHom n).toNonUnitalStarAlgHom.isCompleteLinearIsometry_representation
+      (isometry_toEuclideanCLMHom n).continuous).IsCompleteLinearIsometry ℂ := by
+  have heq : ContinuousLinearMap.mk (toEuclideanCLMHom n).toLinearMap
+        (isometry_toEuclideanCLMHom n).continuous =
+      (toEuclideanCLMHom n).toNonUnitalStarAlgHom.toContinuousLinearMap := by
+    ext1 M
+    change (toEuclideanCLMHom n) M =
+      (toEuclideanCLMHom n).toNonUnitalStarAlgHom.toContinuousLinearMap M
+    rw [NonUnitalStarAlgHom.coe_toContinuousLinearMap]
+    rfl
+  rw [heq]
+  exact (toEuclideanCLMHom n).toNonUnitalStarAlgHom.isCompleteLinearIsometry_representation
     (injective_toEuclideanCLMHom n)
 
 end CStarMatrix
@@ -509,7 +523,7 @@ theorem carrierUniformEquiv_def (A : BanachFunctionAlgebra X) (hA : A.IsUniformA
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Unapplied function equality for `BanachFunctionAlgebra.carrierUniformAlgEquiv`. -/
 theorem carrierUniformAlgEquiv_def (A : BanachFunctionAlgebra X) (hA : A.IsUniformAlgebra) :
@@ -668,10 +682,8 @@ section BaseCases
 theorem norm_le_two_of_starAlgHom {X : Type u} [TopologicalSpace X] [CompactSpace X]
     {n : ℕ} (θ : C(X, ℂ) →⋆ₐ[ℂ] CStarMatrix (Fin n) (Fin n) ℂ) :
     ‖θ.toNonUnitalStarAlgHom.toContinuousLinearMap‖ ≤ 2 := by
-  have h1 : ‖θ.toNonUnitalStarAlgHom.toContinuousLinearMap‖ ≤ 1 := by
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
-    rw [one_mul]
-    exact NonUnitalStarAlgHom.norm_apply_le θ.toNonUnitalStarAlgHom f
+  have h1 : ‖θ.toNonUnitalStarAlgHom.toContinuousLinearMap‖ ≤ 1 :=
+    NonUnitalStarAlgHom.norm_toContinuousLinearMap_le θ.toNonUnitalStarAlgHom
   linarith
 
 /-- Base case (`⋆`-homomorphisms on `C(X, ℂ)`, CB norm): every unital `⋆`-algebra homomorphism
@@ -788,6 +800,9 @@ theorem ecbNorm_le_two_of_scalar_algHom {X : Type u} [TopologicalSpace X] [Compa
     (scalarMatrixStarHom n).toNonUnitalStarAlgHom.toContinuousLinearMap
   have hcomp : ContinuousLinearMap.mk θ.toLinearMap hθ = ιCLM.comp ψCLM := by
     ext1 f
+    change θ f = ιCLM (ψCLM f)
+    dsimp only [ιCLM, ψCLM]
+    rw [NonUnitalStarAlgHom.coe_toContinuousLinearMap]
     exact hfact f
   have hψ_le : ψCLM.ecbNorm ≤ 1 := by
     rw [ContinuousLinearMap.ecbNorm_to_self]
@@ -1025,8 +1040,10 @@ theorem exists_cor_conjecture_satisfiable_witness :
     change OperatorSpace.matrixNorm ℂ m n (F.map θCLM) ≤
       (A.uniformOperatorSpace hA).matrixNorm m n F
     have hmap : F.map θCLM = (F.map (A.toContinuousMapLI hA)).map
-        boolDiagStarHom.toNonUnitalStarAlgHom.toContinuousLinearMap := by
-      ext i j; rfl
+        boolDiagStarHom.toNonUnitalStarAlgHom.toContinuousLinearMap :=
+      Matrix.ext fun i j ↦ by
+        simp only [Matrix.map_apply, NonUnitalStarAlgHom.coe_toContinuousLinearMap]
+        rfl
     rw [hmap]
     exact (ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le _).mp
       boolDiagStarHom.toNonUnitalStarAlgHom.isCompleteContraction_toContinuousLinearMap

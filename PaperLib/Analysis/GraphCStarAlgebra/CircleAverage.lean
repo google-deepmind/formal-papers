@@ -51,6 +51,11 @@ $n$-winding circle action on $C(\mathbb{T}, \mathbb{C})$ as a concrete benchmark
   `TauCeti.CStarAction.eq_trivial_of_complex`: $n$-winding circle action on
   $C(\mathbb{T}, \mathbb{C})$ witnessing eigenmode vanishing for $n \ne 0$ and identity averaging
   for $n = 0$, alongside automatic triviality of $C^*$-actions on $\mathbb{C}$.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

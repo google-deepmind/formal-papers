@@ -6,10 +6,13 @@ public import Mathlib.RingTheory.Binomial
 
 import PaperLib.NumberTheory.LSeries.LerchZeta
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 
 /-!
 # Complex-Shift Hurwitz Zeta Function and Bilateral Shifted Integer Series
@@ -42,7 +45,7 @@ non-positive integers via Bernoulli polynomials, and bilateral shifted integer s
   at $s = 1$, termwise logarithmic $s$-derivative on $\mathrm{Re}(s) > 1$, bridge to
   `HurwitzZeta.hurwitzZeta` on $(0, 1]$, specialization at $a = 1$, and shift identity.
 - `HurwitzZeta.complexHurwitzZeta_neg_nat`, `HurwitzZeta.complexHurwitzZeta_zero_left`,
-  `HurwitzZeta.hurwitzZeta_neg_nat_of_mem_Ioc`, `HurwitzZeta.hurwitzZeta_zero_of_mem_Ioc`,
+  `HurwitzZeta.hurwitzZeta_zero_of_mem_Ioc`,
   `HurwitzZeta.complexHurwitzZeta_neg_nat_one_sub`,
   `HurwitzZeta.complexHurwitzZeta_intCast_one_sub`: exact Bernoulli-polynomial evaluations and
   reflection symmetry at non-positive integers for all $a \in \mathbb{C}$ (and on $(0, 1]$ for
@@ -52,6 +55,11 @@ non-positive integers via Bernoulli polynomials, and bilateral shifted integer s
   `HurwitzZeta.summable_int_add_zpow_neg_mul_log`,
   `HurwitzZeta.tsum_int_add_zpow_neg_mul_log_eq_neg_deriv`: bilateral shifted integer power and
   logarithmic series.
+
+## References
+
+* Kim Klinger-Logan, Ksenia Fedosova, *Shifted convolution sums motivated by string theory*,
+  arXiv:2307.03144 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,7 +367,7 @@ private lemma hurwitzRemTerm_eq_mul {n : ℕ} (hn : 0 < n) (M : ℕ) (s a : ℂ)
   have hadd : (n : ℂ) + a = ((n : ℝ) : ℂ) * (1 + a / (n : ℂ)) := by
     rw [Complex.ofReal_natCast, mul_add, mul_one, mul_div_cancel₀ _ hn_ne]
   have hcpow : ((n : ℂ) + a) ^ (-s) = (n : ℂ) ^ (-s) * (1 + a / (n : ℂ)) ^ (-s) := by
-    rw [hadd, TauCeti.ofReal_mul_cpow hn_pos.le, Complex.ofReal_natCast]
+    rw [hadd, Complex.ofReal_mul_cpow hn_pos.le, Complex.ofReal_natCast]
   rw [hurwitzRemTerm, hcpow, mul_sub, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1027,10 +1035,10 @@ theorem complexHurwitzZeta_neg_nat (k : ℕ) (a : ℂ) :
     field_simp [hk_ne, hkj_ne]
     linear_combination -((bernoulli' (k - j + 1) : ℂ) * a ^ j) * hchoose_C
   rw [hsum_k, Nat.sub_self (n := k), Nat.choose_self k, Nat.cast_one, one_mul, Nat.cast_zero,
-    neg_zero, riemannZeta_zero, show k + 1 - k = 1 by omega, _root_.bernoulli_one, Rat.cast_div,
-    Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat, Nat.choose_succ_self_right, Nat.cast_add,
-    Nat.cast_one, Nat.sub_self (n := k + 1), _root_.bernoulli_zero, Nat.choose_self (k + 1),
-    Nat.cast_one, Rat.cast_one, one_mul, one_mul]
+    neg_zero, riemannZeta_zero, show k + 1 - k = 1 by omega, _root_.bernoulli_one, Rat.cast_neg,
+    Rat.cast_inv, Rat.cast_ofNat, Nat.choose_succ_self_right, Nat.cast_add, Nat.cast_one,
+    Nat.sub_self (n := k + 1), _root_.bernoulli_zero, Nat.choose_self (k + 1), Nat.cast_one,
+    Rat.cast_one, one_mul, one_mul]
   field_simp [hk_ne]
   ring
 
@@ -1062,18 +1070,6 @@ theorem complexHurwitzZeta_neg_nat_add_one (k : ℕ) (a : ℂ) :
   have hk_ne : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
   field_simp [hk_ne]
   ring
-
-/-- **Values of Mathlib's `HurwitzZeta.hurwitzZeta` at all non-positive integers (including
-$k = 0$) on $(0, 1]$**: for every $k \in \mathbb{N}$ and $x \in (0, 1]$,
-`hurwitzZeta x (-k) = -1 / (k + 1) * B_{k+1}(x)`. -/
-theorem hurwitzZeta_neg_nat_of_mem_Ioc (k : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    HurwitzZeta.hurwitzZeta (x : UnitAddCircle) (-(k : ℂ)) =
-      -1 / ((k : ℂ) + 1) * ((Polynomial.bernoulli (k + 1)).map (algebraMap ℚ ℂ)).eval (x : ℂ) := by
-  have hs_ne : -(k : ℂ) ≠ 1 := fun h ↦ by
-    have hre : (-(k : ℂ)).re = (1 : ℂ).re := congr_arg Complex.re h
-    simp only [neg_re, natCast_re, one_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-  rw [← complexHurwitzZeta_ofReal_eq_hurwitzZeta hx hs_ne, complexHurwitzZeta_neg_nat]
 
 /-- **Value of Mathlib's `HurwitzZeta.hurwitzZeta` at $s = 0$ on $(0, 1]$**:
 `hurwitzZeta x 0 = 1 / 2 - x`. -/
@@ -1118,7 +1114,7 @@ private lemma zpow_neg_natCast_eq_cpow (z : ℂ) (k : ℕ) :
 
 private lemma exp_pi_mul_I_mul_natCast (k : ℕ) :
     Complex.exp ((π : ℂ) * I * (k : ℂ)) = (-1 : ℂ) ^ k := by
-  rw [mul_comm ((π : ℂ) * I) (k : ℂ), Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+  rw [mul_comm ((π : ℂ) * I) (k : ℂ), Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
 
 private lemma hasSum_int_add_zpow_neg_aux (k : ℕ) (hk : 1 < (k : ℂ).re) (a : ℂ) :
     HasSum (fun m : ℤ ↦ ((m : ℂ) + a) ^ (-(k : ℤ)))
@@ -1174,7 +1170,7 @@ theorem tsum_int_add_cpow_neg_eq_complexHurwitzZeta {s : ℂ} (hs : 1 < s.re)
     have hsub : (((-((n : ℤ) + 1) : ℤ) : ℝ) + a) = -((n : ℝ) + (1 - a)) := by push_cast; ring
     rw [hsub, show ((-((n : ℝ) + (1 - a)) : ℝ) : ℂ) =
         (((n : ℝ) + (1 - a) : ℝ) : ℂ) * (-1 : ℂ) by push_cast; ring,
-      TauCeti.ofReal_mul_cpow hpos.le, cpow_def_of_ne_zero (by norm_num : (-1 : ℂ) ≠ 0),
+      Complex.ofReal_mul_cpow hpos.le, cpow_def_of_ne_zero (by norm_num : (-1 : ℂ) ≠ 0),
       Complex.log_neg_one, show (π : ℂ) * I * -s = -(π : ℂ) * I * s by ring, mul_comm]
     congr 2; push_cast; rfl
   exact (HasSum.of_nat_of_neg_add_one h1 h2).tsum_eq

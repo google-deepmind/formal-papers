@@ -14,6 +14,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Full
 public import TauCeti.Analysis.CStarAlgebra.Quotient
+public import Mathlib.Algebra.Star.ULift
 
 /-!
 # Simple, Purely Infinite, Kirchberg, Jiang--Su Stable, and UCT Bootstrap $C^*$-Algebras
@@ -34,7 +35,7 @@ $\mathbb{R}$-crossed products, finite-dimensional membership, and concrete non-s
 non-nuclear cone counterexamples.
 
 ## Main declarations
-- `ULift.instStar`, `ULift.instStarRing`, `ULift.instStarModule`, `ULift.instCStarRing`,
+- `ULift.instCStarRing`,
   `ULift.instNonUnitalCStarAlgebra`, `ULift.instCStarAlgebra`, `ULift.starAlgEquiv`
 - `CStarAlgebra.IsSimpleCStarAlgebra`, `StarAlgEquiv.isSimpleCStarAlgebra_iff`,
   `CStarAlgebra.isSimpleCStarAlgebra_complex`, `CStarAlgebra.isSimpleCStarAlgebra_cstarMatrix`,
@@ -89,26 +90,6 @@ open scoped CStarAlgebra ComplexOrder ENNReal Matrix Topology
 /-! ### Universe-Lifted $C^*$-Algebra Instances on `ULift` -/
 namespace ULift
 section CStarInstances
-/-- Involution on `ULift A` lifted from `A`. -/
-instance instStar {A : Type*} [Star A] : Star (ULift A) where star x := .up (star x.down)
-
-/-- The star involution on `ULift A` commutes with `ULift.down`. -/
-@[simp] theorem down_star {A : Type*} [Star A] (x : ULift A) : (star x).down = star x.down := rfl
-
-/-- `ULift.up` commutes with the star involution. -/
-@[simp] theorem up_star {A : Type*} [Star A] (a : A) : up (star a) = star (up a) := rfl
-
-/-- Star-ring structure on `ULift A`. -/
-instance instStarRing {A : Type*} [NonUnitalNonAssocSemiring A] [StarRing A] :
-    StarRing (ULift A) where
-  star_involutive x := ULift.ext (star_star x.down)
-  star_mul x y := ULift.ext (star_mul x.down y.down)
-  star_add x y := ULift.ext (star_add x.down y.down)
-
-/-- Star-module structure on `ULift A`. -/
-instance instStarModule {R A : Type*} [Star R] [Star A] [SMul R A] [StarModule R A] :
-    StarModule R (ULift A) where
-  star_smul r x := ULift.ext (star_smul r x.down)
 
 /-- $C^*$-ring structure on `ULift A`. -/
 instance instCStarRing {A : Type*} [NonUnitalNormedRing A] [StarRing A] [CStarRing A] :
@@ -609,20 +590,20 @@ private lemma leftEmbed_sub (p q : ℕ) (X Y : CStarMatrix (Fin p) (Fin p) ℂ) 
 
 private def dimDropEval (p q : ℕ) (t : unitInterval) :
     DimDropAlgebra p q →⋆ₐ[ℂ] CStarMatrix (Fin p) (Fin p) (CStarMatrix (Fin q) (Fin q) ℂ) :=
-  { toFun := fun f ↦ f.1 t, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
+  { toFun := fun f ↦ f.val t, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 private def leftDimDropElem (p q : ℕ) (X : CStarMatrix (Fin p) (Fin p) ℂ) :
     DimDropAlgebra p q :=
   ⟨⟨fun t ↦ (((1 - (t : ℝ)) : ℝ) : ℂ) • leftEmbed p q X,
-    (Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).smul
+    (Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).smul
       continuous_const⟩,
     ⟨fun i j ↦ ⟨X i j, by simp [leftEmbed]⟩, 0, by simp⟩⟩
 
 private def rightDimDropElem (p q : ℕ) (Y : CStarMatrix (Fin q) (Fin q) ℂ) :
     DimDropAlgebra p q :=
   ⟨⟨fun t ↦ ((t : ℝ) : ℂ) • scalarMatrixStarAlgHom p q Y,
-    (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const⟩,
+    (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const⟩,
     ⟨fun _ _ ↦ ⟨0, by
         change (((0 : unitInterval) : ℝ) : ℂ) • (scalarMatrixStarAlgHom p q Y _ _) = _; simp⟩,
      Y, by
@@ -638,7 +619,7 @@ private lemma dimDropDen_pos (t : unitInterval) : 0 < dimDropDen t := by
 private def weightDimDropElem (p q : ℕ) : DimDropAlgebra p q :=
   let w : unitInterval → ℂ := fun t ↦ Complex.ofReal (dimDropDen t)⁻¹
   have hden_cont : Continuous dimDropDen :=
-    ((continuous_const.sub continuous_subtype_val).pow 3).add (continuous_subtype_val.pow 3)
+    ((continuous_const.sub continuous_subtypeVal).pow 3).add (continuous_subtypeVal.pow 3)
   have hw_cont : Continuous w :=
     Complex.continuous_ofReal.comp (hden_cont.inv₀ fun t ↦ (dimDropDen_pos t).ne')
   ⟨⟨fun t ↦ w t • (1 : CStarMatrix (Fin p) (Fin p) (CStarMatrix (Fin q) (Fin q) ℂ)),
@@ -845,7 +826,6 @@ theorem hasSemisplitQuotient_of_starAlgHom_section (σ : (A ⧸ I) →⋆ₙₐ[
   exact ⟨CompletelyPositiveMap.ofNonUnitalStarAlgHom σ,
     CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom σ, hσ⟩
 end Semisplit
-
 
 /-- The Rosenberg--Schochet bootstrap / UCT class $\mathcal{N}$: the smallest class of separable
 **nuclear** non-unital $C^*$-algebras containing $\mathbb{C}$ and closed under $*$-isomorphisms,
@@ -1064,7 +1044,6 @@ theorem InBootstrapClass.of_semisplit_ambient_ideal.{u} {A : Type u} [NonUnitalC
     (hA : InBootstrapClass A) (hI : InBootstrapClass I) : InBootstrapClass (A ⧸ I) :=
   .of_extension_ambient_ideal I hQ_nuc hA hI
 
-
 /-- The bootstrap class $\mathcal{N}$ is closed under compact stabilization
 $A \mapsto A \otimes \mathcal{K}$. -/
 theorem InBootstrapClass.compactStabilization.{u} {A : Type u} [NonUnitalCStarAlgebra A]
@@ -1109,7 +1088,6 @@ theorem InBootstrapClass.of_stablyIso.{u} {A B : Type u} [NonUnitalCStarAlgebra 
     (hA : InBootstrapClass A) : InBootstrapClass B :=
   of_compactStabilization (.of_equiv e (compactStabilization hA))
 
-
 /-- The bootstrap class $\mathcal{N}$ is closed under finite matrix amplifications
 $A \mapsto \mathrm{M}_n(A)$ ($n > 0$). -/
 theorem InBootstrapClass.of_matrix.{u} {A : Type u} [NonUnitalCStarAlgebra A]
@@ -1138,7 +1116,7 @@ theorem inBootstrapClass_of_subsingleton.{u} {A : Type u} [NonUnitalCStarAlgebra
   let eQ : ULift.{u} ℂ ≃⋆ₐ[ℂ] (ULift.{u} ℂ) ⧸ I :=
     StarAlgEquiv.ofBijective (TwoSidedIdeal.Quotient.mkStarAlgHom I) hbij
   have _ : Subsingleton I := ⟨fun x y ↦ Subtype.ext <| by
-    have hx := x.2; have hy := y.2
+    have hx := x.property; have hy := y.property
     rw [TwoSidedIdeal.mem_bot] at hx hy; exact hx.trans hy.symm⟩
   let eIA : I ≃⋆ₐ[ℂ] A :=
     { toFun := fun _ ↦ 0, invFun := fun _ ↦ 0,
@@ -1171,7 +1149,7 @@ theorem inBootstrapClass_prod.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
   let I : TwoSidedIdeal (A × B) := TwoSidedIdeal.ker π
   have hI_closed : IsClosed (I : Set (A × B)) := NonUnitalStarAlgHom.isClosed_ker π
   let eI : A ≃⋆ₐ[ℂ] I :=
-    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.1.1, left_inv := fun _ ↦ rfl,
+    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.val.1, left_inv := fun _ ↦ rfl,
       right_inv := fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl h.symm),
       map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (mul_zero 0).symm),
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm),

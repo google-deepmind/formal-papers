@@ -47,6 +47,11 @@ combined with $31$-adic and $127$-adic binomial valuation comparisons.
   \mathbb{N} \times \mathbb{Z}$ to $2^n - 127 = x^2$.
 - `Nat.two_pow_sub_127_eq_sq_iff`: complete classification of natural-number solutions
   $(n, x) \in \mathbb{N}^2$ to $2^n = x^2 + 127$.
+
+## References
+
+* Xuda Ye, *Classification of the Orbits of Three Quadratic Collatz-type Maps*, arXiv:2610.10660
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,11 +452,11 @@ private lemma omega31Mod_pow_155 : (mod311Hom omega31) ^ 155 = 1 := by
   rw [← binPowMod311_eq_pow (mod311Hom omega31) (by decide)]; decide
 
 private lemma omega31Mod_im_grid :
-    ∀ (b : Fin 4) (c : Fin 40), 40 * b.1 + c.1 < 155 →
-      ((binPowMod311 (mod311Hom omega31) (40 * b.1 + c.1)).im = 1 ∨
-        (binPowMod311 (mod311Hom omega31) (40 * b.1 + c.1)).im = -1) →
-      (40 * b.1 + c.1 = 1 ∨ 40 * b.1 + c.1 = 2) ∧
-        (binPowMod311 (mod311Hom omega31) (40 * b.1 + c.1)).im = 1 := by decide
+    ∀ (b : Fin 4) (c : Fin 40), 40 * b.val + c.val < 155 →
+      ((binPowMod311 (mod311Hom omega31) (40 * b.val + c.val)).im = 1 ∨
+        (binPowMod311 (mod311Hom omega31) (40 * b.val + c.val)).im = -1) →
+      (40 * b.val + c.val = 1 ∨ 40 * b.val + c.val = 2) ∧
+        (binPowMod311 (mod311Hom omega31) (40 * b.val + c.val)).im = 1 := by decide
 
 private lemma omega31Mod_im_cases {r : ℕ} (hr : r < 155)
     (hhit : (binPowMod311 (mod311Hom omega31) r).im = 1 ∨
@@ -719,7 +724,7 @@ private lemma omega127Mod37_pow_36 : (mod37Hom omega127) ^ 36 = 1 := by
   rw [← heq]; decide
 
 private lemma omega127Mod37_im_ne_neg_one :
-    ∀ r : Fin 36, (binPowStep (mod37Hom omega127) 1 8 r.1).im ≠ -1 := by decide
+    ∀ r : Fin 36, (binPowStep (mod37Hom omega127) 1 8 r.val).im ≠ -1 := by decide
 
 private abbrev Ring127Mod113 := QuadraticAlgebra (ZMod 113) (-32) 1
 
@@ -736,8 +741,8 @@ private lemma omega127Mod113_pow_112 : (mod113Hom omega127) ^ 112 = 1 := by
   rw [← heq]; decide
 
 private lemma omega127Mod113_im_eq_one_cases :
-    ∀ r : Fin 112, (binPowStep (mod113Hom omega127) 1 8 r.1).im = 1 →
-      r.1 = 1 ∨ r.1 = 2 ∨ r.1 = 30 := by decide
+    ∀ r : Fin 112, (binPowStep (mod113Hom omega127) 1 8 r.val).im = 1 →
+      r.val = 1 ∨ r.val = 2 ∨ r.val = 30 := by decide
 
 private lemma odd_ge_nine_127_impossible {n x : ℕ} (hn_odd : Odd n) (hn9 : 9 ≤ n)
     (heq : 2 ^ n = x ^ 2 + 127) : False := by

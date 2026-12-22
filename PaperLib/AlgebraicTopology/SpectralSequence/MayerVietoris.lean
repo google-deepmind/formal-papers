@@ -59,6 +59,11 @@ together with surjectivity, non-surjectivity, cokernel, kernel, and `H_2`-vanish
   `AlgebraicTopology.cech_H2_eq_zero_of_rowZero_H2_zero`,
   `AlgebraicTopology.cech_H2_eq_zero`: Čech–Mayer–Vietoris five-term exact sequence and
   corollaries.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,9 +112,9 @@ private lemma singularHomology_map_eq_homologyMap {Y Z : TopCat.{v}} (f : Y ⟶ 
 `singularHomologyFunctor` and `(cechRowComplex U R q).X p`. -/
 private def cechRowSummandι (p q : ℕ) (s : {s : Finset ι // #s = p + 1}) :
     ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (s.1.inf U)) ⟶
+        ((Opens.toTopCat X).obj (s.val.inf U)) ⟶
       (cechRowComplex U R q).X p :=
-  eqToHom (singularHomology_obj_eq R ((Opens.toTopCat X).obj (s.1.inf U)) q) ≫
+  eqToHom (singularHomology_obj_eq R ((Opens.toTopCat X).obj (s.val.inf U)) q) ≫
     HomologicalComplex.homologyMap (cechDoubleComplexι U (ModuleCat.of R R) s) q ≫
     eqToHom (HomologicalComplex₂.rowHomologyComplex_X
       (cechDoubleComplex U (ModuleCat.of R R)) q p).symm
@@ -121,7 +126,7 @@ private def isColimitCechRowCofan (p q : ℕ) :
     (isColimitCofanMkObjOfIsColimit
       (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (down ℕ) q)
       (fun s : {s : Finset ι // #s = p + 1} ↦
-        (cechSingularChains U (ModuleCat.of R R)).obj (op s.1)) _
+        (cechSingularChains U (ModuleCat.of R R)).obj (op s.val)) _
       (isColimitCechDoubleComplexCofan U (ModuleCat.of R R) p))
     (Cocone.ext (eqToIso (HomologicalComplex₂.rowHomologyComplex_X
       (cechDoubleComplex U (ModuleCat.of R R)) q p).symm) fun j ↦ by
@@ -133,26 +138,31 @@ private def isColimitCechRowCofan (p q : ℕ) :
 
 private lemma cechRowSummandι_comp_d (p q : ℕ) (s : {s : Finset ι // #s = p + 1 + 1}) :
     cechRowSummandι U R (p + 1) q s ≫ (cechRowComplex U R q).d (p + 1) p =
-      ∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+      ∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
         (((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).map
-            ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.1.erase_subset i.1)))) ≫
+            ((Opens.toTopCat X).map
+              (homOfLE (Finset.inf_mono (f := U) (s.val.erase_subset i.val)))) ≫
           cechRowSummandι U R p q
-            ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) := by
+            ⟨s.val.erase i,
+              by rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩) := by
   simp only [cechRowSummandι, cechRowComplex, HomologicalComplex₂.rowHomologyComplex_d,
     Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [← HomologicalComplex.homologyMap_comp_assoc, ι_cechDoubleComplex_d]
   have hmap :
       HomologicalComplex.homologyMap
-          (∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
-            (cechSingularChains U (ModuleCat.of R R)).map (homOfLE (s.1.erase_subset i.1)).op ≫
+          (∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
+            (cechSingularChains U (ModuleCat.of R R)).map (homOfLE (s.val.erase_subset i.val)).op ≫
               cechDoubleComplexι U (ModuleCat.of R R)
-                ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) q =
-        ∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+                ⟨s.val.erase i, by
+                  rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩) q =
+        ∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
           (HomologicalComplex.homologyMap
               ((cechSingularChains U (ModuleCat.of R R)).map
-                (homOfLE (s.1.erase_subset i.1)).op) q ≫
+                (homOfLE (s.val.erase_subset i.val)).op) q ≫
             HomologicalComplex.homologyMap (cechDoubleComplexι U (ModuleCat.of R R)
-              ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) q) := by
+              ⟨s.val.erase i, by
+                rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩)
+              q) := by
     change (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (down ℕ) q).map _ = _
     rw [Functor.map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -161,15 +171,16 @@ private lemma cechRowSummandι_comp_d (p q : ℕ) (s : {s : Finset ι // #s = p 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc, ← Category.assoc (eqToHom _),
     ← singularHomology_map_eq_homologyMap R
-      ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.1.erase_subset i.1)))) q,
+      ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.val.erase_subset i.val)))) q,
     Category.assoc]
 
 /-! #### Nerve identification of `E¹_{•, 0}` and `E²_{p, 0}` -/
 
 private lemma card_filter_lt_vertexEmbedding {K : AbstractSimplicialComplex ι} {n : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell K n) (j : Fin (n + 1)) :
-    (c.1.1.filter (· < c.vertexEmbedding j)).card = (j : ℕ) := by
-  have himg : c.1.1.filter (· < c.vertexEmbedding j) = (Finset.Iio j).image c.vertexEmbedding := by
+    (c.val.val.filter (· < c.vertexEmbedding j)).card = (j : ℕ) := by
+  have himg :
+      c.val.val.filter (· < c.vertexEmbedding j) = (Finset.Iio j).image c.vertexEmbedding := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_Iio]
     exact ⟨fun ⟨hk, hlt⟩ ↦
@@ -181,15 +192,15 @@ private lemma card_filter_lt_vertexEmbedding {K : AbstractSimplicialComplex ι} 
 private def cechRowZeroSummandToNerve (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty) (p : ℕ)
     (s : {s : Finset ι // #s = p + 1}) :
     ((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (s.1.inf U)) ⟶
+        ((Opens.toTopCat X).obj (s.val.inf U)) ⟶
       ModuleCat.of R (OrderedSimplicialChain (AbstractSimplicialComplex.openCoverNerve U hU) R p) :=
   by
     classical
-    exact if hne : ((s.1.inf U : Opens X) : Set X).Nonempty then
-      ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+    exact if hne : ((s.val.inf U : Opens X) : Set X).Nonempty then
+      ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
         ModuleCat.ofHom (Finsupp.lsingle (R := R)
-          (⟨⟨s.1, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
-            ⟨Finset.card_pos.mp (by rw [s.2]; omega), hne⟩⟩, s.2⟩ :
+          (⟨⟨s.val, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
+            ⟨Finset.card_pos.mp (by rw [s.property]; omega), hne⟩⟩, s.property⟩ :
             AbstractSimplicialComplex.RealizationCell
               (AbstractSimplicialComplex.openCoverNerve U hU) p) :
           R →ₗ[R] OrderedSimplicialChain (AbstractSimplicialComplex.openCoverNerve U hU) R p)
@@ -198,12 +209,12 @@ private def cechRowZeroSummandToNerve (hU : ∀ i, ((U i : Opens X) : Set X).Non
 omit [LinearOrder ι] in
 private lemma cechRowZeroSummandToNerve_of_nonempty
     (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty) (p : ℕ)
-    (s : {s : Finset ι // #s = p + 1}) (hne : ((s.1.inf U : Opens X) : Set X).Nonempty) :
+    (s : {s : Finset ι // #s = p + 1}) (hne : ((s.val.inf U : Opens X) : Set X).Nonempty) :
     cechRowZeroSummandToNerve U R hU p s =
-      ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+      ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
         ModuleCat.ofHom (Finsupp.lsingle (R := R)
-          (⟨⟨s.1, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
-            ⟨Finset.card_pos.mp (by rw [s.2]; omega), hne⟩⟩, s.2⟩ :
+          (⟨⟨s.val, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
+            ⟨Finset.card_pos.mp (by rw [s.property]; omega), hne⟩⟩, s.property⟩ :
             AbstractSimplicialComplex.RealizationCell
               (AbstractSimplicialComplex.openCoverNerve U hU) p) :
           R →ₗ[R] OrderedSimplicialChain (AbstractSimplicialComplex.openCoverNerve U hU) R p) := by
@@ -213,15 +224,16 @@ private lemma cechRowZeroSummandToNerve_of_nonempty
 private def cechRowZeroCellPt (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty) {p : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
       (AbstractSimplicialComplex.openCoverNerve U hU) p) :
-    (Opens.toTopCat X).obj (c.1.1.inf U) :=
-  let hne := ((AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mp c.1.2).2
+    (Opens.toTopCat X).obj (c.val.val.inf U) :=
+  let hne :=
+    ((AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mp c.val.property).2
   ⟨hne.some, hne.some_mem⟩
 
 private def cechRowZeroNerveInv (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty) (p : ℕ) :
     ModuleCat.of R (OrderedSimplicialChain (AbstractSimplicialComplex.openCoverNerve U hU) R p) ⟶
       (cechRowComplex U R 0).X p :=
   ModuleCat.ofHom (Finsupp.linearCombination R fun c ↦
-    cechRowSummandι U R p 0 ⟨c.1.1, c.2⟩
+    cechRowSummandι U R p 0 ⟨c.val.val, c.property⟩
       (singularHomology₀Section (ModuleCat.of R R) (cechRowZeroCellPt U hU c) (1 : R)))
 
 /-- **Nerve identification of `E¹_{•, 0}`.** If every member `U i` is nonempty and every nonempty
@@ -249,14 +261,14 @@ def cechRowZeroComplexIsoNerveChains
         change cechRowSummandι U R p 0 s ≫ _ ≫ _ = cechRowSummandι U R p 0 s ≫ 𝟙 _
         rw [Category.comp_id, ← Category.assoc, hfac, Category.assoc, eqToHom_trans_assoc,
           eqToHom_refl, Category.id_comp]
-        by_cases hne : ((s.1.inf U : Opens X) : Set X).Nonempty
-        · have : PathConnectedSpace ((Opens.toTopCat X).obj (s.1.inf U)) :=
-            hconn s.1 (Finset.card_pos.mp (by rw [s.2]; omega)) hne
+        by_cases hne : ((s.val.inf U : Opens X) : Set X).Nonempty
+        · have : PathConnectedSpace ((Opens.toTopCat X).obj (s.val.inf U)) :=
+            hconn s.val (Finset.card_pos.mp (by rw [s.property]; omega)) hne
           rw [cechRowZeroSummandToNerve_of_nonempty U R hU p s hne, Category.assoc]
           let cs : AbstractSimplicialComplex.RealizationCell
               (AbstractSimplicialComplex.openCoverNerve U hU) p :=
-            ⟨⟨s.1, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
-              ⟨Finset.card_pos.mp (by rw [s.2]; omega), hne⟩⟩, s.2⟩
+            ⟨⟨s.val, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
+              ⟨Finset.card_pos.mp (by rw [s.property]; omega), hne⟩⟩, s.property⟩
           have hlin : ModuleCat.ofHom (Finsupp.lsingle (R := R) cs :
                 R →ₗ[R] OrderedSimplicialChain
                   (AbstractSimplicialComplex.openCoverNerve U hU) R p) ≫
@@ -268,8 +280,8 @@ def cechRowZeroComplexIsoNerveChains
               ModuleCat.hom_ofHom, Finsupp.lsingle_apply, Finsupp.linearCombination_single,
               one_smul]; rfl
           rw [hlin, ← Category.assoc, singularHomology₀ε_singularHomology₀Section, Category.id_comp]
-        · have : IsEmpty ((Opens.toTopCat X).obj (s.1.inf U)) := ⟨fun x ↦ hne ⟨x.1, x.2⟩⟩
-          exact (isZero_singularHomologyFunctor_zero_of_isEmpty (ModuleCat.of R R) _).eq_of_src _ _
+        · have : IsEmpty ((Opens.toTopCat X).obj (s.val.inf U)) := ⟨fun x ↦ hne ⟨x.val, x.property⟩⟩
+          exact (TauCeti.isZero_singularHomology_of_isEmpty (ModuleCat.of R R) _ 0).eq_of_src _ _
       inv_hom_id := by
         rw [Category.assoc, ← cancel_epi (eqToHom (orderedSimplicialChainComplex_X R p).symm),
           eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.comp_id,
@@ -282,20 +294,22 @@ def cechRowZeroComplexIsoNerveChains
           ModuleCat.hom_id, LinearMap.id_apply]
         have hfac := Cofan.IsColimit.fac (isColimitCechRowCofan U R p 0)
           (fun t ↦ cechRowZeroSummandToNerve U R hU p t ≫
-            eqToHom (orderedSimplicialChainComplex_X R p).symm) ⟨c.1.1, c.2⟩
+            eqToHom (orderedSimplicialChainComplex_X R p).symm) ⟨c.val.val, c.property⟩
         rw [cofan_mk_inj] at hfac
-        have hne := ((AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mp c.1.2).2
-        have hfac' : cechRowSummandι U R p 0 ⟨c.1.1, c.2⟩ ≫
+        have hne :=
+          ((AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mp c.val.property).2
+        have hfac' : cechRowSummandι U R p 0 ⟨c.val.val, c.property⟩ ≫
             (Cofan.IsColimit.desc (isColimitCechRowCofan U R p 0)
               (fun t ↦ cechRowZeroSummandToNerve U R hU p t ≫
                 eqToHom (orderedSimplicialChainComplex_X R p).symm) ≫
               eqToHom (orderedSimplicialChainComplex_X R p)) =
-            cechRowZeroSummandToNerve U R hU p ⟨c.1.1, c.2⟩ := by
+            cechRowZeroSummandToNerve U R hU p ⟨c.val.val, c.property⟩ := by
           rw [← Category.assoc, hfac, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
         have hx := ConcreteCategory.congr_hom hfac'
           (singularHomology₀Section (ModuleCat.of R R) (cechRowZeroCellPt U hU c) (1 : R))
         refine hx.trans ?_
-        rw [cechRowZeroSummandToNerve_of_nonempty U R hU p ⟨c.1.1, c.2⟩ hne, ModuleCat.comp_apply]
+        rw [cechRowZeroSummandToNerve_of_nonempty U R hU p ⟨c.val.val, c.property⟩ hne,
+          ModuleCat.comp_apply]
         have hε := ConcreteCategory.congr_hom
           (singularHomology₀Section_singularHomology₀ε (ModuleCat.of R R)
             (cechRowZeroCellPt U hU c)) (1 : R)
@@ -305,11 +319,11 @@ def cechRowZeroComplexIsoNerveChains
     rintro _ p rfl
     refine Cofan.IsColimit.hom_ext (isColimitCechRowCofan U R (p + 1) 0) _ _ fun s ↦ ?_
     rw [← cancel_mono (eqToHom (orderedSimplicialChainComplex_X R p)), cofan_mk_inj]
-    by_cases hne : ((s.1.inf U : Opens X) : Set X).Nonempty
+    by_cases hne : ((s.val.inf U : Opens X) : Set X).Nonempty
     · let c : AbstractSimplicialComplex.RealizationCell
           (AbstractSimplicialComplex.openCoverNerve U hU) (p + 1) :=
-        ⟨⟨s.1, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
-          ⟨Finset.card_pos.mp (by rw [s.2]; omega), hne⟩⟩, s.2⟩
+        ⟨⟨s.val, (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
+          ⟨Finset.card_pos.mp (by rw [s.property]; omega), hne⟩⟩, s.property⟩
       have hfacL := Cofan.IsColimit.fac (isColimitCechRowCofan U R (p + 1) 0)
         (fun t ↦ cechRowZeroSummandToNerve U R hU (p + 1) t ≫
           eqToHom (orderedSimplicialChainComplex_X R (p + 1)).symm) s
@@ -317,7 +331,7 @@ def cechRowZeroComplexIsoNerveChains
       have hL : (cechRowSummandι U R (p + 1) 0 s ≫ (eX (p + 1)).hom ≫
             (orderedSimplicialChainComplex (AbstractSimplicialComplex.openCoverNerve U hU) R).d
               (p + 1) p) ≫ eqToHom (orderedSimplicialChainComplex_X R p) =
-          ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+          ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             ModuleCat.ofHom (Finsupp.lsingle (R := R) c :
               R →ₗ[R] OrderedSimplicialChain
                 (AbstractSimplicialComplex.openCoverNerve U hU) R (p + 1)) ≫
@@ -331,14 +345,15 @@ def cechRowZeroComplexIsoNerveChains
       have hR : (cechRowSummandι U R (p + 1) 0 s ≫
           (cechRowComplex U R 0).d (p + 1) p ≫ (eX p).hom) ≫
             eqToHom (orderedSimplicialChainComplex_X R p) =
-          ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
-            ∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+          ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+            ∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
               ModuleCat.ofHom (Finsupp.lsingle (R := R)
-                (⟨⟨s.1.erase i,
+                (⟨⟨s.val.erase i,
                   (AbstractSimplicialComplex.mem_openCoverNerve (U := U) (hU := hU)).mpr
-                    ⟨Finset.card_pos.mp (by rw [Finset.card_erase_of_mem i.2, s.2]; omega),
-                      hne.mono (Finset.inf_mono (f := U) (s.1.erase_subset i.1))⟩⟩,
-                  by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩ :
+                    ⟨Finset.card_pos.mp
+                      (by rw [Finset.card_erase_of_mem i.property, s.property]; omega),
+                      hne.mono (Finset.inf_mono (f := U) (s.val.erase_subset i.val))⟩⟩,
+                  by rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩ :
                   AbstractSimplicialComplex.RealizationCell
                     (AbstractSimplicialComplex.openCoverNerve U hU) p) :
                 R →ₗ[R] OrderedSimplicialChain
@@ -349,13 +364,14 @@ def cechRowZeroComplexIsoNerveChains
         rw [Preadditive.zsmul_comp, Preadditive.zsmul_comp, Preadditive.comp_zsmul]
         congr 1
         let si : {t : Finset ι // #t = p + 1} :=
-          ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩
+          ⟨s.val.erase i,
+            by rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩
         have hfacR := Cofan.IsColimit.fac (isColimitCechRowCofan U R p 0)
           (fun t ↦ cechRowZeroSummandToNerve U R hU p t ≫
             eqToHom (orderedSimplicialChainComplex_X R p).symm) si
         rw [cofan_mk_inj] at hfacR
-        have hnei : ((si.1.inf U : Opens X) : Set X).Nonempty :=
-          hne.mono (Finset.inf_mono (f := U) (s.1.erase_subset i.1))
+        have hnei : ((si.val.inf U : Opens X) : Set X).Nonempty :=
+          hne.mono (Finset.inf_mono (f := U) (s.val.erase_subset i.val))
         dsimp only [eX]
         rw [Category.assoc, Category.assoc, ← Category.assoc (cechRowSummandι U R p 0 si),
           hfacR, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
@@ -367,7 +383,7 @@ def cechRowZeroComplexIsoNerveChains
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         Finsupp.lsingle_apply, ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul,
         LinearMap.smul_apply, OrderedSimplicialChain.boundary_single]
-      let e : Fin (p + 2) ≃ s.1 :=
+      let e : Fin (p + 2) ≃ s.val :=
         Equiv.ofBijective (fun j ↦ ⟨c.vertexEmbedding j, c.vertexEmbedding_mem j⟩)
           ⟨fun a b hab ↦ c.vertexEmbedding.injective (congrArg Subtype.val hab),
            fun ⟨k, hk⟩ ↦
@@ -376,14 +392,14 @@ def cechRowZeroComplexIsoNerveChains
       symm
       rw [← Equiv.sum_comp e]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hcard : #{k ∈ s.1 | k < (e j).1} = (j : ℕ) := card_filter_lt_vertexEmbedding c j
+      have hcard : #{k ∈ s.val | k < (e j).val} = (j : ℕ) := card_filter_lt_vertexEmbedding c j
       rw [hcard, ← Int.cast_smul_eq_zsmul R, Int.cast_pow, Int.cast_neg, Int.cast_one]
       congr 1
       change Finsupp.single _ (1 : R) = Finsupp.single _ (1 : R)
       congr 1
       exact AbstractSimplicialComplex.RealizationCell.ext (c.face_val j).symm
-    · have : IsEmpty ((Opens.toTopCat X).obj (s.1.inf U)) := ⟨fun x ↦ hne ⟨x.1, x.2⟩⟩
-      exact (isZero_singularHomologyFunctor_zero_of_isEmpty (ModuleCat.of R R) _).eq_of_src _ _)
+    · have : IsEmpty ((Opens.toTopCat X).obj (s.val.inf U)) := ⟨fun x ↦ hne ⟨x.val, x.property⟩⟩
+      exact (TauCeti.isZero_singularHomology_of_isEmpty (ModuleCat.of R R) _ 0).eq_of_src _ _)
 
 /-- **Nerve identification of `E²_{p, 0}`.** If every member `U i` is nonempty and every nonempty
 finite intersection is path-connected, then `(cechRowComplex U R 0).homology p` is canonically
@@ -487,58 +503,59 @@ private lemma lof_reindexCofanIsoDirectSum_inv {α β : Type v} [DecidableEq β]
   exact hgen (e.symm (e a)) (e.symm_apply_apply a) _
 
 private def singletonFinsetEquiv : {s : Finset ι // #s = 0 + 1} ≃ ι where
-  toFun s := (Finset.card_eq_one.mp s.2).choose
+  toFun s := (Finset.card_eq_one.mp s.property).choose
   invFun i := ⟨{i}, Finset.card_singleton i⟩
-  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.2).choose_spec.symm
+  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.property).choose_spec.symm
   right_inv i := Finset.singleton_injective
     (Finset.card_eq_one.mp (Finset.card_singleton i)).choose_spec.symm
 
 private def pairFinsetEquiv : {s : Finset ι // #s = 1 + 1} ≃ {p : ι × ι // p.1 < p.2} where
   toFun s :=
-    let hne : s.1.Nonempty := Finset.card_pos.mp (by rw [s.2]; omega)
-    ⟨(s.1.min' hne, s.1.max' hne), lt_of_le_of_ne (Finset.min'_le s.1 _ (s.1.max'_mem hne))
+    let hne : s.val.Nonempty := Finset.card_pos.mp (by rw [s.property]; omega)
+    ⟨(s.val.min' hne, s.val.max' hne), lt_of_le_of_ne (Finset.min'_le s.val _ (s.val.max'_mem hne))
       fun heq ↦ by
-        have hcard := Finset.card_le_card (s := s.1) (t := {s.1.min' hne}) fun x hx ↦ by
+        have hcard := Finset.card_le_card (s := s.val) (t := {s.val.min' hne}) fun x hx ↦ by
           rw [Finset.mem_singleton]
-          exact le_antisymm ((s.1.le_max' x hx).trans heq.symm.le) (s.1.min'_le x hx)
-        rw [s.2, Finset.card_singleton] at hcard; omega⟩
-  invFun p := ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩
+          exact le_antisymm ((s.val.le_max' x hx).trans heq.symm.le) (s.val.min'_le x hx)
+        rw [s.property, Finset.card_singleton] at hcard; omega⟩
+  invFun p := ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩
   left_inv s := by
     apply Subtype.ext
-    have hne : s.1.Nonempty := Finset.card_pos.mp (by rw [s.2]; omega)
-    have hlt : s.1.min' hne < s.1.max' hne :=
-      lt_of_le_of_ne (Finset.min'_le s.1 _ (s.1.max'_mem hne)) fun heq ↦ by
-        have hcard := Finset.card_le_card (s := s.1) (t := {s.1.min' hne}) fun x hx ↦ by
+    have hne : s.val.Nonempty := Finset.card_pos.mp (by rw [s.property]; omega)
+    have hlt : s.val.min' hne < s.val.max' hne :=
+      lt_of_le_of_ne (Finset.min'_le s.val _ (s.val.max'_mem hne)) fun heq ↦ by
+        have hcard := Finset.card_le_card (s := s.val) (t := {s.val.min' hne}) fun x hx ↦ by
           rw [Finset.mem_singleton]
-          exact le_antisymm ((s.1.le_max' x hx).trans heq.symm.le) (s.1.min'_le x hx)
-        rw [s.2, Finset.card_singleton] at hcard; omega
-    refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) (by rw [Finset.card_pair hlt.ne, s.2])
+          exact le_antisymm ((s.val.le_max' x hx).trans heq.symm.le) (s.val.min'_le x hx)
+        rw [s.property, Finset.card_singleton] at hcard; omega
+    refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_)
+      (by rw [Finset.card_pair hlt.ne, s.property])
     rcases Finset.mem_insert.mp hx with rfl | hx
-    · exact s.1.min'_mem hne
-    · rw [Finset.mem_singleton.mp hx]; exact s.1.max'_mem hne
+    · exact s.val.min'_mem hne
+    · rw [Finset.mem_singleton.mp hx]; exact s.val.max'_mem hne
   right_inv p := by
     apply Subtype.ext; apply Prod.ext
     · exact le_antisymm (Finset.min'_le _ _ (Finset.mem_insert_self _ _))
         (Finset.le_min' _ (Finset.insert_nonempty _ _) _ fun x hx ↦ by
           rcases Finset.mem_insert.mp hx with rfl | hx
           · exact le_rfl
-          · rw [Finset.mem_singleton.mp hx]; exact p.2.le)
+          · rw [Finset.mem_singleton.mp hx]; exact p.property.le)
     · exact le_antisymm
         (Finset.max'_le _ (Finset.insert_nonempty _ _) _ fun x hx ↦ by
           rcases Finset.mem_insert.mp hx with rfl | hx
-          · exact p.2.le
+          · exact p.property.le
           · rw [Finset.mem_singleton.mp hx])
         (Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
 
 omit [LinearOrder ι] in
 private lemma singletonFinset_inf_eq (s : {s : Finset ι // #s = 0 + 1}) :
-    s.1.inf U = U (singletonFinsetEquiv s) := by
-  have hs : s.1 = {singletonFinsetEquiv s} := (Finset.card_eq_one.mp s.2).choose_spec
+    s.val.inf U = U (singletonFinsetEquiv s) := by
+  have hs : s.val = {singletonFinsetEquiv s} := (Finset.card_eq_one.mp s.property).choose_spec
   rw [hs, Finset.inf_singleton]
 
 private lemma pairFinset_inf_eq (s : {s : Finset ι // #s = 1 + 1}) :
-    s.1.inf U = U (pairFinsetEquiv s).1.1 ⊓ U (pairFinsetEquiv s).1.2 := by
-  have hs : s.1 = {(pairFinsetEquiv s).1.1, (pairFinsetEquiv s).1.2} :=
+    s.val.inf U = U (pairFinsetEquiv s).val.1 ⊓ U (pairFinsetEquiv s).val.2 := by
+  have hs : s.val = {(pairFinsetEquiv s).val.1, (pairFinsetEquiv s).val.2} :=
     (congrArg Subtype.val (pairFinsetEquiv.left_inv s)).symm
   rw [hs, Finset.inf_insert, Finset.inf_singleton]
 
@@ -601,7 +618,7 @@ def cechE10qIsoDirectSum (q : ℕ) :
   reindexCofanIsoDirectSum R
     (F := fun s : {s : Finset ι // #s = 0 + 1} ↦
       ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (s.1.inf U)))
+        ((Opens.toTopCat X).obj (s.val.inf U)))
     (G := fun i : ι ↦
       ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
         ((Opens.toTopCat X).obj (U i)))
@@ -625,14 +642,14 @@ def cechE11qIsoDirectSum (q : ℕ) :
     (cechRowComplex U R q).X 1 ≅
       ModuleCat.of R (⨁ p : {p : ι × ι // p.1 < p.2},
         ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2))) :=
+          ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2))) :=
   reindexCofanIsoDirectSum R
     (F := fun s : {s : Finset ι // #s = 1 + 1} ↦
       ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (s.1.inf U)))
+        ((Opens.toTopCat X).obj (s.val.inf U)))
     (G := fun p : {p : ι × ι // p.1 < p.2} ↦
       ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2)))
+        ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2)))
     (isColimitCechRowCofan U R 1 q)
     pairFinsetEquiv
     fun s ↦ congrArg (fun V ↦
@@ -644,7 +661,7 @@ abbrev cechE111IsoDirectSum :
     (cechRowComplex U R 1).X 1 ≅
       ModuleCat.of R (⨁ p : {p : ι × ι // p.1 < p.2},
         ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2))) :=
+          ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2))) :=
   cechE11qIsoDirectSum U R 1
 
 /-- The explicit pairwise-intersection differential
@@ -652,22 +669,22 @@ abbrev cechE111IsoDirectSum :
 def cechPairDiff :
     ModuleCat.of R (⨁ p : {p : ι × ι // p.1 < p.2},
         ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2))) ⟶
+          ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2))) ⟶
       ModuleCat.of R (⨁ i : ι,
         ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
           ((Opens.toTopCat X).obj (U i))) :=
   ModuleCat.ofHom <| DirectSum.toModule R {p : ι × ι // p.1 < p.2} _ fun p ↦
-    (DirectSum.lof R ι _ p.1.2).comp (cechPairHInclusionRight U R 1 p.1.1 p.1.2).hom -
-      (DirectSum.lof R ι _ p.1.1).comp (cechPairHInclusionLeft U R 1 p.1.1 p.1.2).hom
+    (DirectSum.lof R ι _ p.val.2).comp (cechPairHInclusionRight U R 1 p.val.1 p.val.2).hom -
+      (DirectSum.lof R ι _ p.val.1).comp (cechPairHInclusionLeft U R 1 p.val.1 p.val.2).hom
 
 /-- Evaluation of `cechPairDiff` on a summand `(i < j)`. -/
 @[simp]
 theorem cechPairDiff_lof (p : {p : ι × ι // p.1 < p.2})
     (x : ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
-      ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2))) :
+      ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2))) :
     cechPairDiff U R (DirectSum.lof R {p : ι × ι // p.1 < p.2} _ p x) =
-      DirectSum.lof R ι _ p.1.2 (cechPairHInclusionRight U R 1 p.1.1 p.1.2 x) -
-        DirectSum.lof R ι _ p.1.1 (cechPairHInclusionLeft U R 1 p.1.1 p.1.2 x) := by
+      DirectSum.lof R ι _ p.val.2 (cechPairHInclusionRight U R 1 p.val.1 p.val.2 x) -
+        DirectSum.lof R ι _ p.val.1 (cechPairHInclusionLeft U R 1 p.val.1 p.val.2 x) := by
   simp [cechPairDiff]
 
 /-- The sum of inclusion-induced maps `⨁ i, H_1(U i; R) ⟶ H_1(X; R)`. -/
@@ -708,7 +725,7 @@ private lemma lof_cechE101IsoDirectSum_inv (i : ι) :
         cechRowSummandι U R 0 1 ⟨{i}, Finset.card_singleton i⟩ := by
     unfold cechE101IsoDirectSum cechE10qIsoDirectSum
     exact lof_reindexCofanIsoDirectSum_inv R (F := fun s : {s : Finset ι // #s = 0 + 1} ↦
-        H1 (s.1.inf U)) (G := fun j ↦ H1 (U j)) (isColimitCechRowCofan U R 0 1)
+        H1 (s.val.inf U)) (G := fun j ↦ H1 (U j)) (isColimitCechRowCofan U R 0 1)
       singletonFinsetEquiv (fun s ↦ congrArg H1 (singletonFinset_inf_eq U s))
       ⟨{i}, Finset.card_singleton i⟩
   have hgen : ∀ (j : ι) (hj : j = i) (hV : (({i} : Finset ι).inf U : Opens X) = U j),
@@ -728,34 +745,35 @@ private lemma lof_cechE111IsoDirectSum_inv (p : {p : ι × ι // p.1 < p.2}) :
         ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
           ((Opens.toTopCat X).obj V))
         (by rw [Finset.inf_insert, Finset.inf_singleton] :
-          ({p.1.1, p.1.2} : Finset ι).inf U = U p.1.1 ⊓ U p.1.2).symm) ≫
-      cechRowSummandι U R 1 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩ := by
+          ({p.val.1, p.val.2} : Finset ι).inf U = U p.val.1 ⊓ U p.val.2).symm) ≫
+      cechRowSummandι U R 1 1 ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩ := by
   let H1 : Opens X → ModuleCat.{v} R := fun V ↦
     ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
       ((Opens.toTopCat X).obj V)
-  let G : {p : ι × ι // p.1 < p.2} → ModuleCat.{v} R := fun q ↦ H1 (U q.1.1 ⊓ U q.1.2)
+  let G : {p : ι × ι // p.1 < p.2} → ModuleCat.{v} R := fun q ↦ H1 (U q.val.1 ⊓ U q.val.2)
   have h :
       ModuleCat.ofHom (DirectSum.lof R {p : ι × ι // p.1 < p.2} (fun q ↦ G q)
-          (pairFinsetEquiv ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩)) ≫
+          (pairFinsetEquiv ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩)) ≫
           (cechE111IsoDirectSum U R).inv =
         eqToHom (congrArg H1
-          (pairFinset_inf_eq U ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩)).symm ≫
-        cechRowSummandι U R 1 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩ := by
+          (pairFinset_inf_eq U ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩)).symm ≫
+        cechRowSummandι U R 1 1 ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩ := by
     unfold cechE111IsoDirectSum cechE11qIsoDirectSum
     exact lof_reindexCofanIsoDirectSum_inv R (F := fun s : {s : Finset ι // #s = 1 + 1} ↦
-        H1 (s.1.inf U)) (G := G) (isColimitCechRowCofan U R 1 1) pairFinsetEquiv
-      (fun s ↦ congrArg H1 (pairFinset_inf_eq U s)) ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩
+        H1 (s.val.inf U)) (G := G) (isColimitCechRowCofan U R 1 1) pairFinsetEquiv
+      (fun s ↦ congrArg H1 (pairFinset_inf_eq U s))
+        ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩
   have hgen : ∀ (q : {p : ι × ι // p.1 < p.2}) (hq : q = p)
-      (hV : (({p.1.1, p.1.2} : Finset ι).inf U : Opens X) = U q.1.1 ⊓ U q.1.2),
+      (hV : (({p.val.1, p.val.2} : Finset ι).inf U : Opens X) = U q.val.1 ⊓ U q.val.2),
       ModuleCat.ofHom (DirectSum.lof R {p : ι × ι // p.1 < p.2} (fun r ↦ G r) q) ≫
           (cechE111IsoDirectSum U R).inv =
         eqToHom (congrArg H1 hV.symm) ≫
-        cechRowSummandι U R 1 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩ →
+        cechRowSummandι U R 1 1 ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩ →
       ModuleCat.ofHom (DirectSum.lof R {p : ι × ι // p.1 < p.2} (fun r ↦ G r) p) ≫
           (cechE111IsoDirectSum U R).inv =
         eqToHom (congrArg H1 (by rw [Finset.inf_insert, Finset.inf_singleton] :
-            ({p.1.1, p.1.2} : Finset ι).inf U = U p.1.1 ⊓ U p.1.2).symm) ≫
-        cechRowSummandι U R 1 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩ := by
+            ({p.val.1, p.val.2} : Finset ι).inf U = U p.val.1 ⊓ U p.val.2).symm) ≫
+        cechRowSummandι U R 1 1 ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩ := by
     rintro q rfl hV h0; exact h0
   exact hgen _ (pairFinsetEquiv.right_inv p)
     (by rw [pairFinsetEquiv.right_inv p, Finset.inf_insert, Finset.inf_singleton]) h
@@ -778,71 +796,73 @@ theorem cechE111IsoDirectSum_inv_comp_d_comp_cechE101IsoDirectSum_hom :
         ModuleCat.ofHom (DirectSum.lof R {p : ι × ι // p.1 < p.2} _ p) ≫ cechPairDiff U R := by
     rw [← Category.assoc, lof_cechE111IsoDirectSum_inv U R p, Category.assoc]
     have hcomp_d :
-        cechRowSummandι U R 1 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩ ≫
+        cechRowSummandι U R 1 1 ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩ ≫
             (cechRowComplex U R 1).d 1 0 =
           ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
               ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
                 (Finset.singleton_subset_iff.2
-                  (Finset.mem_insert_of_mem (Finset.mem_singleton_self p.1.2)))))) ≫
-            cechRowSummandι U R 0 1 ⟨{p.1.2}, Finset.card_singleton p.1.2⟩ -
+                  (Finset.mem_insert_of_mem (Finset.mem_singleton_self p.val.2)))))) ≫
+            cechRowSummandι U R 0 1 ⟨{p.val.2}, Finset.card_singleton p.val.2⟩ -
           ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
               ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
                 (Finset.singleton_subset_iff.2
-                  (Finset.mem_insert_self p.1.1 {p.1.2}))))) ≫
-            cechRowSummandι U R 0 1 ⟨{p.1.1}, Finset.card_singleton p.1.1⟩ := by
-      have hpair := cechRowSummandι_comp_d U R 0 1 ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩
+                  (Finset.mem_insert_self p.val.1 {p.val.2}))))) ≫
+            cechRowSummandι U R 0 1 ⟨{p.val.1}, Finset.card_singleton p.val.1⟩ := by
+      have hpair := cechRowSummandι_comp_d U R 0 1
+        ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩
       rw [hpair]
-      have hpair_set : ({p.1.1, p.1.2} : Finset ι) =
-          insert p.1.1 ({p.1.2} : Finset ι) := rfl
+      have hpair_set : ({p.val.1, p.val.2} : Finset ι) =
+          insert p.val.1 ({p.val.2} : Finset ι) := rfl
       have hsum :
-          ∑ i : ({p.1.1, p.1.2} : Finset ι),
-              ((-1 : ℤ) ^ #{j ∈ ({p.1.1, p.1.2} : Finset ι) | j < i.1}) •
+          ∑ i : ({p.val.1, p.val.2} : Finset ι),
+              ((-1 : ℤ) ^ #{j ∈ ({p.val.1, p.val.2} : Finset ι) | j < i.val}) •
                 (((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
                     ((Opens.toTopCat X).map
-                      (homOfLE (Finset.inf_mono (f := U) (Finset.erase_subset i.1 _)))) ≫
+                      (homOfLE (Finset.inf_mono (f := U) (Finset.erase_subset i.val _)))) ≫
                   cechRowSummandι U R 0 1
-                    ⟨({p.1.1, p.1.2} : Finset ι).erase i,
-                      by rw [Finset.card_erase_of_mem i.2, Finset.card_pair p.2.ne]⟩) =
+                    ⟨({p.val.1, p.val.2} : Finset ι).erase i, by
+                      rw [Finset.card_erase_of_mem i.property, Finset.card_pair p.property.ne]⟩) =
             ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
                   (Finset.singleton_subset_iff.2
-                    (Finset.mem_insert_of_mem (Finset.mem_singleton_self p.1.2)))))) ≫
-              cechRowSummandι U R 0 1 ⟨{p.1.2}, Finset.card_singleton p.1.2⟩ -
+                    (Finset.mem_insert_of_mem (Finset.mem_singleton_self p.val.2)))))) ≫
+              cechRowSummandι U R 0 1 ⟨{p.val.2}, Finset.card_singleton p.val.2⟩ -
             ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
                   (Finset.singleton_subset_iff.2
-                    (Finset.mem_insert_self p.1.1 {p.1.2}))))) ≫
-              cechRowSummandι U R 0 1 ⟨{p.1.1}, Finset.card_singleton p.1.1⟩ := by
-        let i1 : ({p.1.1, p.1.2} : Finset ι) := ⟨p.1.1, Finset.mem_insert_self _ _⟩
-        let i2 : ({p.1.1, p.1.2} : Finset ι) :=
-          ⟨p.1.2, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
-        have huniv : (Finset.univ : Finset ({p.1.1, p.1.2} : Finset ι)) = {i1, i2} := by
+                    (Finset.mem_insert_self p.val.1 {p.val.2}))))) ≫
+              cechRowSummandι U R 0 1 ⟨{p.val.1}, Finset.card_singleton p.val.1⟩ := by
+        let i1 : ({p.val.1, p.val.2} : Finset ι) := ⟨p.val.1, Finset.mem_insert_self _ _⟩
+        let i2 : ({p.val.1, p.val.2} : Finset ι) :=
+          ⟨p.val.2, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
+        have huniv : (Finset.univ : Finset ({p.val.1, p.val.2} : Finset ι)) = {i1, i2} := by
           ext ⟨x, hx⟩
           simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq,
             true_iff, i1, i2]
           simpa using hx
-        have hne : i1 ≠ i2 := fun h ↦ p.2.ne (congrArg Subtype.val h)
+        have hne : i1 ≠ i2 := fun h ↦ p.property.ne (congrArg Subtype.val h)
         rw [huniv, Finset.sum_pair hne]
-        have hc1 : #{j ∈ ({p.1.1, p.1.2} : Finset ι) | j < p.1.1} = 0 := by
+        have hc1 : #{j ∈ ({p.val.1, p.val.2} : Finset ι) | j < p.val.1} = 0 := by
           rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
           intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-          rcases hj with rfl | rfl <;> [exact lt_irrefl _; exact not_lt.mpr p.2.le]
-        have hc2 : #{j ∈ ({p.1.1, p.1.2} : Finset ι) | j < p.1.2} = 1 := by
-          have : {j ∈ ({p.1.1, p.1.2} : Finset ι) | j < p.1.2} = {p.1.1} := by
+          rcases hj with rfl | rfl <;> [exact lt_irrefl _; exact not_lt.mpr p.property.le]
+        have hc2 : #{j ∈ ({p.val.1, p.val.2} : Finset ι) | j < p.val.2} = 1 := by
+          have : {j ∈ ({p.val.1, p.val.2} : Finset ι) | j < p.val.2} = {p.val.1} := by
             ext j; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
             exact ⟨fun ⟨h, hlt⟩ ↦ h.elim id (fun heq ↦ (lt_irrefl _ (heq ▸ hlt)).elim),
-              fun h ↦ ⟨Or.inl h, h ▸ p.2⟩⟩
+              fun h ↦ ⟨Or.inl h, h ▸ p.property⟩⟩
           rw [this, Finset.card_singleton]
-        have he1 : ({p.1.1, p.1.2} : Finset ι).erase p.1.1 = {p.1.2} := by
+        have he1 : ({p.val.1, p.val.2} : Finset ι).erase p.val.1 = {p.val.2} := by
           ext j; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
           exact ⟨fun ⟨h1, h2⟩ ↦ h2.elim (fun h ↦ (h1 h).elim) id,
-            fun h ↦ ⟨h ▸ p.2.ne', Or.inr h⟩⟩
-        have he2 : ({p.1.1, p.1.2} : Finset ι).erase p.1.2 = {p.1.1} := by
+            fun h ↦ ⟨h ▸ p.property.ne', Or.inr h⟩⟩
+        have he2 : ({p.val.1, p.val.2} : Finset ι).erase p.val.2 = {p.val.1} := by
           ext j; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
           exact ⟨fun ⟨h1, h2⟩ ↦ h2.elim id (fun h ↦ (h1 h).elim),
-            fun h ↦ ⟨h ▸ p.2.ne, Or.inl h⟩⟩
+            fun h ↦ ⟨h ▸ p.property.ne, Or.inl h⟩⟩
         have hterm : ∀ (t t' : {s : Finset ι // #s = 0 + 1}) (ht : t = t')
-            (hsub : t.1 ⊆ ({p.1.1, p.1.2} : Finset ι)) (hsub' : t'.1 ⊆ ({p.1.1, p.1.2} : Finset ι)),
+            (hsub : t.val ⊆ ({p.val.1, p.val.2} : Finset ι))
+            (hsub' : t'.val ⊆ ({p.val.1, p.val.2} : Finset ι)),
             ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) hsub))) ≫
               cechRowSummandι U R 0 1 t =
@@ -850,16 +870,17 @@ theorem cechE111IsoDirectSum_inv_comp_d_comp_cechE101IsoDirectSum_hom :
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) hsub'))) ≫
               cechRowSummandι U R 0 1 t' := by rintro t _ rfl _ _; rfl
         have ht1 := hterm
-          ⟨({p.1.1, p.1.2} : Finset ι).erase p.1.1,
-            by rw [Finset.card_erase_of_mem (Finset.mem_insert_self _ _), Finset.card_pair p.2.ne]⟩
-          ⟨{p.1.2}, Finset.card_singleton p.1.2⟩ (Subtype.ext he1)
+          ⟨({p.val.1, p.val.2} : Finset ι).erase p.val.1, by
+            rw [Finset.card_erase_of_mem (Finset.mem_insert_self _ _),
+              Finset.card_pair p.property.ne]⟩
+          ⟨{p.val.2}, Finset.card_singleton p.val.2⟩ (Subtype.ext he1)
           (Finset.erase_subset _ _)
           (Finset.singleton_subset_iff.2 (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
         have ht2 := hterm
-          ⟨({p.1.1, p.1.2} : Finset ι).erase p.1.2, by
+          ⟨({p.val.1, p.val.2} : Finset ι).erase p.val.2, by
             rw [Finset.card_erase_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)),
-              Finset.card_pair p.2.ne]⟩
-          ⟨{p.1.1}, Finset.card_singleton p.1.1⟩ (Subtype.ext he2)
+              Finset.card_pair p.property.ne]⟩
+          ⟨{p.val.1}, Finset.card_singleton p.val.1⟩ (Subtype.ext he2)
           (Finset.erase_subset _ _)
           (Finset.singleton_subset_iff.2 (Finset.mem_insert_self _ _))
         dsimp only [i1, i2]
@@ -881,26 +902,26 @@ theorem cechE111IsoDirectSum_inv_comp_d_comp_cechE101IsoDirectSum_hom :
         hinv.symm
       rw [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp] at hmul
       exact hmul
-    have hnat (i : ι) (hle1 : ({p.1.1, p.1.2} : Finset ι).inf U ≤ ({i} : Finset ι).inf U)
-        (hle : U p.1.1 ⊓ U p.1.2 ≤ U i) :
+    have hnat (i : ι) (hle1 : ({p.val.1, p.val.2} : Finset ι).inf U ≤ ({i} : Finset ι).inf U)
+        (hle : U p.val.1 ⊓ U p.val.2 ≤ U i) :
         eqToHom (congrArg H1 (by rw [Finset.inf_insert, Finset.inf_singleton] :
-            ({p.1.1, p.1.2} : Finset ι).inf U = U p.1.1 ⊓ U p.1.2).symm) ≫
+            ({p.val.1, p.val.2} : Finset ι).inf U = U p.val.1 ⊓ U p.val.2).symm) ≫
           ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
             ((Opens.toTopCat X).map (homOfLE hle1)) ≫
           eqToHom (congrArg H1 (Finset.inf_singleton (b := i) (f := U))) =
         ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
           ((Opens.toTopCat X).map (homOfLE hle)) := by
-      have hgen : ∀ (A B : Opens X) (hA : A = U p.1.1 ⊓ U p.1.2) (hB : B = U i) (hAB : A ≤ B),
+      have hgen : ∀ (A B : Opens X) (hA : A = U p.val.1 ⊓ U p.val.2) (hB : B = U i) (hAB : A ≤ B),
           eqToHom (congrArg H1 hA.symm) ≫
           ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
             ((Opens.toTopCat X).map (homOfLE hAB)) ≫ eqToHom (congrArg H1 hB) =
           ((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
             ((Opens.toTopCat X).map (homOfLE hle)) := by rintro A B rfl rfl hAB; simp
       exact hgen _ _ (by rw [Finset.inf_insert, Finset.inf_singleton]) Finset.inf_singleton _
-    have hterm_nat (i : ι) (hle1 : ({p.1.1, p.1.2} : Finset ι).inf U ≤ ({i} : Finset ι).inf U)
-        (hle : U p.1.1 ⊓ U p.1.2 ≤ U i) :
+    have hterm_nat (i : ι) (hle1 : ({p.val.1, p.val.2} : Finset ι).inf U ≤ ({i} : Finset ι).inf U)
+        (hle : U p.val.1 ⊓ U p.val.2 ≤ U i) :
         eqToHom (congrArg H1 (by rw [Finset.inf_insert, Finset.inf_singleton] :
-            ({p.1.1, p.1.2} : Finset ι).inf U = U p.1.1 ⊓ U p.1.2).symm) ≫
+            ({p.val.1, p.val.2} : Finset ι).inf U = U p.val.1 ⊓ U p.val.2).symm) ≫
           (((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).map
               ((Opens.toTopCat X).map (homOfLE hle1)) ≫
             cechRowSummandι U R 0 1 ⟨{i}, Finset.card_singleton i⟩) ≫
@@ -915,8 +936,8 @@ theorem cechE111IsoDirectSum_inv_comp_d_comp_cechE101IsoDirectSum_hom :
       refine (congrArg (eqToHom _ ≫ ·) (Category.assoc _ _ _).symm).trans ?_
       refine (Category.assoc _ _ _).symm.trans ?_
       exact congrArg (· ≫ _) (hnat i hle1 hle)
-    refine (congrArg₂ HSub.hSub (hterm_nat p.1.2 _ inf_le_right)
-      (hterm_nat p.1.1 _ inf_le_left)).trans ?_
+    refine (congrArg₂ HSub.hSub (hterm_nat p.val.2 _ inf_le_right)
+      (hterm_nat p.val.1 _ inf_le_left)).trans ?_
     apply ModuleCat.hom_ext; apply LinearMap.ext fun y ↦ ?_
     simp [cechPairDiff, cechPairHInclusionLeft, cechPairHInclusionRight]
     rfl
@@ -1048,8 +1069,8 @@ theorem cech_H2_eq_zero_of_rowZero_H2_zero
   have h11 : IsZero (((cechDoubleComplex U (ModuleCat.of R R)).X 1).homology 1) := by
     have : ∀ p : {p : ι × ι // p.1 < p.2}, Subsingleton
         (((singularHomologyFunctor (ModuleCat.{v} R) 1).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (U p.1.1 ⊓ U p.1.2))) :=
-      fun p ↦ (ModuleCat.isZero_iff_subsingleton).mp (hU11 p.1.1 p.1.2 p.2)
+          ((Opens.toTopCat X).obj (U p.val.1 ⊓ U p.val.2))) :=
+      fun p ↦ (ModuleCat.isZero_iff_subsingleton).mp (hU11 p.val.1 p.val.2 p.property)
     exact ((ModuleCat.isZero_iff_subsingleton).mpr inferInstance).of_iso
       (eqToIso (HomologicalComplex₂.rowHomologyComplex_X
         (cechDoubleComplex U (ModuleCat.of R R)) 1 1).symm ≪≫ cechE11qIsoDirectSum U R 1)

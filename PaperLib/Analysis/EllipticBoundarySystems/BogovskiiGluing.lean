@@ -241,7 +241,8 @@ private lemma exists_finite_starShaped_cover (hd : 0 < d)
         (x : EuclideanSpace ℝ (Fin d)) ∈ W ∧
         IsStarShapedWrtBall ((W : Set (EuclideanSpace ℝ (Fin d))) ∩ Ω) c ρ := by
     intro x
-    obtain ⟨e, φ, a, b, hx0, hchart⟩ := (Set.isLipschitzDomainAtWith_iff _ L x.1).mp (hAt x.1 x.2)
+    obtain ⟨e, φ, a, b, hx0, hchart⟩ :=
+        (Set.isLipschitzDomainAtWith_iff _ L x.val).mp (hAt x.val x.property)
     exact exists_starShaped_nhds_lipschitzChart hx0 hchart
   choose Wb cb ρb hWb_mem hWb_star using hbdry_ex
   have hKbdry : IsCompact (frontier (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
@@ -266,7 +267,7 @@ private lemma exists_finite_starShaped_cover (hd : 0 < d)
     exact hy.2 (ht₁ hyfr)
   have hint_ex : ∀ y : K, ∃ r : ℝ, 0 < r ∧
       ball (y : EuclideanSpace ℝ (Fin d)) r ⊆ (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
-    fun y ↦ Metric.isOpen_iff.mp Ω.isOpen y.1 (hK_sub y.2)
+    fun y ↦ Metric.isOpen_iff.mp Ω.isOpen y.val (hK_sub y.property)
   choose ri hri_pos hri_sub using hint_ex
   obtain ⟨t₂, ht₂⟩ := hK_cpt.elim_finite_subcover
     (fun y : K ↦ ball (y : EuclideanSpace ℝ (Fin d)) (ri y))
@@ -274,8 +275,8 @@ private lemma exists_finite_starShaped_cover (hd : 0 < d)
   let e₁ : Fin t₁.card ≃ t₁ := t₁.equivFin.symm
   let e₂ : Fin t₂.card ≃ t₂ := t₂.equivFin.symm
   let W : Fin (t₁.card + t₂.card) → Opens (EuclideanSpace ℝ (Fin d)) :=
-    Fin.addCases (fun i ↦ Wb (e₁ i).1)
-      (fun j ↦ ⟨ball (e₂ j).1.1 (ri (e₂ j).1), isOpen_ball⟩)
+    Fin.addCases (fun i ↦ Wb (e₁ i).val)
+      (fun j ↦ ⟨ball (e₂ j).val.val (ri (e₂ j).val), isOpen_ball⟩)
   have hcover : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ⊆
       ⋃ k, (W k : Set (EuclideanSpace ℝ (Fin d))) := by
     intro y hy
@@ -293,14 +294,14 @@ private lemma exists_finite_starShaped_cover (hd : 0 < d)
   refine ⟨t₁.card + t₂.card, W, hN, hcover, fun k ↦ ?_⟩
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
   · simp only [W, Fin.addCases_left]
-    exact ⟨cb (e₁ i).1, ρb (e₁ i).1, hWb_star (e₁ i).1⟩
+    exact ⟨cb (e₁ i).val, ρb (e₁ i).val, hWb_star (e₁ i).val⟩
   · simp only [W, Fin.addCases_right]
-    have hinter : (ball (e₂ j).1.1 (ri (e₂ j).1) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d)))) =
-        ball (e₂ j).1.1 (ri (e₂ j).1) := inter_eq_left.mpr (hri_sub (e₂ j).1)
+    have hinter : (ball (e₂ j).val.val (ri (e₂ j).val) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d)))) =
+        ball (e₂ j).val.val (ri (e₂ j).val) := inter_eq_left.mpr (hri_sub (e₂ j).val)
     change ∃ c r, IsStarShapedWrtBall
-      (ball (e₂ j).1.1 (ri (e₂ j).1) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d)))) c r
+      (ball (e₂ j).val.val (ri (e₂ j).val) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d)))) c r
     rw [hinter]
-    exact ⟨(e₂ j).1.1, ri (e₂ j).1 / 2, isStarShapedWrtBall_ball _ (hri_pos (e₂ j).1)⟩
+    exact ⟨(e₂ j).val.val, ri (e₂ j).val / 2, isStarShapedWrtBall_ball _ (hri_pos (e₂ j).val)⟩
 
 end StarShapedCover
 
@@ -1068,19 +1069,19 @@ private lemma sobolevDivH10L_gluedB {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (F
   have hg0 : intL2L Ω hbdd.measure_lt_top
       (g : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) = 0 := by
     rw [intL2L_apply]
-    exact (mem_l2ZeroMeanSubmodule_iff_of_measure_lt_top hbdd.measure_lt_top g.1).mp g.2
+    exact (mem_l2ZeroMeanSubmodule_iff_of_measure_lt_top hbdd.measure_lt_top g.val).mp g.property
   simp only [gluedB, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     FunLike.coe_sum, Finset.sum_apply, map_sum]
   have hterm : ∀ j : Fin N,
       sobolevDivH10L (extVecH10 (inf_le_right : W j ⊓ Ω ≤ Ω)
-          (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.1))) =
+          (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.val))) =
         extendByZeroLpₗᵢ ℝ volume (W j ⊓ Ω).isOpen.measurableSet.nullMeasurableSet
           (SetLike.coe_subset_coe.mpr inf_le_right)
-          (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.1) := fun j ↦ by
+          (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.val) := fun j ↦ by
     rw [sobolevDivH10L_extVecH10 (inf_le_right : W j ⊓ Ω ≤ Ω),
       hB0_div j _ (gluedPieceL2_zeroMean hbdd hρ_smooth hρ_supp hρ_sum hfinU hψ_int hg0 j)]
   simp_rw [hterm]
-  exact sum_extendByZero_gluedPieceL2 hbdd hρ_smooth hρ_supp hρ_sum hfinU hψ_sum g.1
+  exact sum_extendByZero_gluedPieceL2 hbdd hρ_smooth hρ_supp hρ_sum hfinU hψ_sum g.val
 
 private lemma gluedBk_apply_coord {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     {W : Fin N → Opens (EuclideanSpace ℝ (Fin d))}
@@ -1125,10 +1126,10 @@ private lemma gluedB_apply_coord {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin 
     (g : l2ZeroMeanSubmodule Ω) (i : Fin d) :
     (gluedB hρ_smooth hρ_supp hfinU ψ B0 g i : W1p volume Ω 2) =
       ∑ j : Fin N, (W1p0.extendByZeroL (inf_le_right : W j ⊓ Ω ≤ Ω)
-        (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.1) i) : W1p volume Ω 2) := by
+        (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.val) i) : W1p volume Ω 2) := by
   have h1 : gluedB hρ_smooth hρ_supp hfinU ψ B0 g i =
       ∑ j : Fin N, W1p0.extendByZeroL (inf_le_right : W j ⊓ Ω ≤ Ω)
-        (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.1) i) := by
+        (B0 j (gluedPieceL2 hρ_smooth hρ_supp hfinU ψ j g.val) i) := by
     simp only [gluedB, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
       FunLike.coe_sum, Finset.sum_apply]
     rw [piLp_finset_sum_apply]

@@ -45,7 +45,7 @@ private lemma partialIsometry_of_star_mul_eq {M : VonNeumannAlgebra H} {p v : M}
     (v : H →L[ℂ] H).IsPartialIsometry := by
   rw [ContinuousLinearMap.isPartialIsometry_iff_isStarProjection_adjoint_comp_self,
     ← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def]
-  change IsStarProjection (star v * v : M).1
+  change IsStarProjection (star v * v : M).val
   rw [hv]
   exact isStarProjection_coe hp
 
@@ -101,17 +101,17 @@ noncomputable def columnIsometry {M : VonNeumannAlgebra H} (e v : ℕ → M)
   ((v n : H →L[ℂ] H).toLinearMap.comp
       (cornerSubspace (e 0 : H →L[ℂ] H)).subtype).isometryOfInner
     fun x y ↦ by
-      change ⟪(v n : H →L[ℂ] H) x.1, (v n : H →L[ℂ] H) y.1⟫_ℂ = ⟪x.1, y.1⟫_ℂ
+      change ⟪(v n : H →L[ℂ] H) x.val, (v n : H →L[ℂ] H) y.val⟫_ℂ = ⟪x.val, y.val⟫_ℂ
       rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
         ← mul_apply_eq_comp]
-      have hvn : (star (v n) * v n : M).1 = (e 0 : H →L[ℂ] H) :=
+      have hvn : (star (v n) * v n : M).val = (e 0 : H →L[ℂ] H) :=
         congrArg Subtype.val (hv_init n)
-      change ⟪x.1, (star (v n) * v n : M).1 y.1⟫_ℂ = ⟪x.1, y.1⟫_ℂ
-      rw [hvn, mem_cornerSubspace_iff.mp y.2]
+      change ⟪x.val, (star (v n) * v n : M).val y.val⟫_ℂ = ⟪x.val, y.val⟫_ℂ
+      rw [hvn, mem_cornerSubspace_iff.mp y.property]
 
 @[simp, grind =] theorem columnIsometry_apply {M : VonNeumannAlgebra H} (e v : ℕ → M)
     (hv_init : ∀ n, star (v n) * v n = e 0) (n : ℕ) (x : cornerSubspace (e 0 : H →L[ℂ] H)) :
-    columnIsometry e v hv_init n x = (v n : H →L[ℂ] H) x.1 := rfl
+    columnIsometry e v hv_init n x = (v n : H →L[ℂ] H) x.val := rfl
 
 /-- The family of column isometries `columnIsometry e v hv_init` decomposes `H` as a Hilbert
 sum of countably many copies of `cornerSubspace (e 0 : H →L[ℂ] H)`. -/
@@ -127,21 +127,21 @@ theorem isHilbertSum_columnIsometry {M : VonNeumannAlgebra H} (e v : ℕ → M)
   · simp only [columnIsometry_apply]
     rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
       ← mul_apply_eq_comp]
-    have h0 : (star (v m) * v n : M).1 = 0 :=
+    have h0 : (star (v m) * v n : M).val = 0 :=
       congrArg Subtype.val (star_mul_eq_zero_of_ne he_proj he_orth hv_init hv_fin hmn)
-    change ⟪x.1, (star (v m) * v n : M).1 y.1⟫_ℂ = 0
+    change ⟪x.val, (star (v m) * v n : M).val y.val⟫_ℂ = 0
     rw [h0, zero_apply, inner_zero_right]
   · let S : Submodule ℂ H :=
       ⨆ n : ℕ, LinearMap.range (columnIsometry e v hv_init n).toLinearMap
     change x ∈ S.topologicalClosure
     have hterm (n : ℕ) : (e n : H →L[ℂ] H) x ∈ S := by
       refine Submodule.mem_iSup_of_mem n ?_
-      have hmem : (star (v n) : M).1 x ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
+      have hmem : (star (v n) : M).val x ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
         rw [mem_cornerSubspace_iff]
         have h := congrArg Subtype.val (init_mul_star_eq (he_proj 0) (hv_init n))
         exact DFunLike.congr_fun h x
-      refine ⟨⟨(star (v n) : M).1 x, hmem⟩, ?_⟩
-      change (v n : H →L[ℂ] H) ((star (v n) : M).1 x) = (e n : H →L[ℂ] H) x
+      refine ⟨⟨(star (v n) : M).val x, hmem⟩, ?_⟩
+      change (v n : H →L[ℂ] H) ((star (v n) : M).val x) = (e n : H →L[ℂ] H) x
       exact DFunLike.congr_fun (congrArg Subtype.val (hv_fin n)) x
     have hfin (s : Finset ℕ) : ∑ n ∈ s, (e n : H →L[ℂ] H) x ∈ S :=
       S.sum_mem fun n _ ↦ hterm n
@@ -168,7 +168,7 @@ noncomputable def columnSystemUnitary (M : VonNeumannAlgebra H) (e v : ℕ → M
     (hv_fin : ∀ n, v n * star (v n) = e n)
     (n : ℕ) (y : cornerSubspace (e 0 : H →L[ℂ] H)) :
     (columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin).symm (lp.single 2 n y) =
-      (v n : H →L[ℂ] H) y.1 :=
+      (v n : H →L[ℂ] H) y.val :=
   (isHilbertSum_columnIsometry e v he_proj he_orth he_sum hv_init
     hv_fin).linearIsometryEquiv_symm_apply_single (i := n) y
 
@@ -181,7 +181,7 @@ theorem columnSystemUnitary_symm_lpIncl (M : VonNeumannAlgebra H) (e v : ℕ →
     (hv_fin : ∀ n, v n * star (v n) = e n)
     (n : ℕ) (y : cornerSubspace (e 0 : H →L[ℂ] H)) :
     (columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin).symm (lpIncl n y) =
-      (v n : H →L[ℂ] H) y.1 := by
+      (v n : H →L[ℂ] H) y.val := by
   rw [lpIncl_apply, columnSystemUnitary_symm_single]
 
 /-- Series expansion for the inverse spatial unitary `columnSystemUnitary.symm` on an arbitrary
@@ -193,7 +193,7 @@ theorem hasSum_columnSystemUnitary_symm (M : VonNeumannAlgebra H) (e v : ℕ →
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n)
     (ξ : Hlp (cornerSubspace (e 0 : H →L[ℂ] H))) :
-    HasSum (fun n ↦ (v n : H →L[ℂ] H) (ξ n).1)
+    HasSum (fun n ↦ (v n : H →L[ℂ] H) (ξ n).val)
       ((columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin).symm ξ) := by
   let U := columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin
   have hcont : Continuous U.symm := U.symm.continuous
@@ -210,24 +210,24 @@ theorem hasSum_columnSystemUnitary_symm (M : VonNeumannAlgebra H) (e v : ℕ →
     (hv_fin : ∀ n, v n * star (v n) = e n)
     (x : H) (n : ℕ) :
     ((columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin x n :
-      cornerSubspace (e 0 : H →L[ℂ] H)) : H) = (star (v n) : M).1 x := by
+      cornerSubspace (e 0 : H →L[ℂ] H)) : H) = (star (v n) : M).val x := by
   let U := columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin
-  have hmem : (star (v n) : M).1 x ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
+  have hmem : (star (v n) : M).val x ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
     rw [mem_cornerSubspace_iff]
     exact DFunLike.congr_fun (congrArg Subtype.val (init_mul_star_eq (he_proj 0) (hv_init n))) x
-  have hEq : U x n = ⟨(star (v n) : M).1 x, hmem⟩ := by
+  have hEq : U x n = ⟨(star (v n) : M).val x, hmem⟩ := by
     refine ext_inner_right ℂ fun y ↦ ?_
     calc
       ⟪U x n, y⟫_ℂ = ⟪U x, lpIncl n y⟫_ℂ := (inner_lpIncl_right n y (U x)).symm
       _ = ⟪U.symm (U x), U.symm (lpIncl n y)⟫_ℂ :=
           (U.symm.inner_map_map (U x) (lpIncl n y)).symm
-      _ = ⟪x, (v n : H →L[ℂ] H) y.1⟫_ℂ := by
+      _ = ⟪x, (v n : H →L[ℂ] H) y.val⟫_ℂ := by
         rw [U.symm_apply_apply, columnSystemUnitary_symm_lpIncl]
-      _ = ⟪(star (v n) : M).1 x, y.1⟫_ℂ := by
-        change ⟪x, (v n : H →L[ℂ] H) y.1⟫_ℂ =
-          ⟪(star (v n : H →L[ℂ] H)) x, y.1⟫_ℂ
+      _ = ⟪(star (v n) : M).val x, y.val⟫_ℂ := by
+        change ⟪x, (v n : H →L[ℂ] H) y.val⟫_ℂ =
+          ⟪(star (v n : H →L[ℂ] H)) x, y.val⟫_ℂ
         rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-      _ = ⟪(⟨(star (v n) : M).1 x, hmem⟩ :
+      _ = ⟪(⟨(star (v n) : M).val x, hmem⟩ :
           cornerSubspace (e 0 : H →L[ℂ] H)), y⟫_ℂ := rfl
   exact congrArg Subtype.val hEq
 
@@ -240,18 +240,18 @@ private lemma lpEntry_conjStarAlgEquiv_columnSystem (M : VonNeumannAlgebra H) (e
     (T : H →L[ℂ] H) (i j : ℕ) :
     lpEntry ((columnSystemUnitary M e v he_proj he_orth he_sum hv_init
         hv_fin).conjStarAlgEquiv T) i j =
-      compressOp (e 0 : H →L[ℂ] H) ((star (v i) : M).1 * T * (v j : H →L[ℂ] H)) := by
+      compressOp (e 0 : H →L[ℂ] H) ((star (v i) : M).val * T * (v j : H →L[ℂ] H)) := by
   ext y
   rw [lpEntry_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
     columnSystemUnitary_symm_lpIncl, columnSystemUnitary_apply_val, compressOp_apply]
-  have hmem : ((star (v i) : M).1 * T * (v j : H →L[ℂ] H)) y.1 ∈
+  have hmem : ((star (v i) : M).val * T * (v j : H →L[ℂ] H)) y.val ∈
       cornerSubspace (e 0 : H →L[ℂ] H) := by
     rw [mem_cornerSubspace_iff]
     have h := congrArg Subtype.val (init_mul_star_eq (he_proj 0) (hv_init i))
-    exact DFunLike.congr_fun h (T ((v j : H →L[ℂ] H) y.1))
+    exact DFunLike.congr_fun h (T ((v j : H →L[ℂ] H) y.val))
   exact (congrArg Subtype.val
     (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-      (⟨((star (v i) : M).1 * T * (v j : H →L[ℂ] H)) y.1, hmem⟩ :
+      (⟨((star (v i) : M).val * T * (v j : H →L[ℂ] H)) y.val, hmem⟩ :
         cornerSubspace (e 0 : H →L[ℂ] H)))).symm
 
 /-- Conjugation by `columnSystemUnitary` maps every operator in `M` into
@@ -265,12 +265,13 @@ theorem conjStarAlgEquiv_columnSystemUnitary_mem_lpMatrixVNA
     (hv_fin : ∀ n, v n * star (v n) = e n)
     {T : H →L[ℂ] H} (hT : T ∈ M) :
     (columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin).conjStarAlgEquiv T ∈
-      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2 (isStarProjection_coe (he_proj 0))) := by
+      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property (isStarProjection_coe
+          (he_proj 0))) := by
   rw [mem_lpMatrixVNA_iff]
   intro i j
   rw [lpEntry_conjStarAlgEquiv_columnSystem]
-  exact compressOp_mem_cornerVonNeumannAlgebra (e 0).2 (isStarProjection_coe (he_proj 0))
-    (mul_mem (mul_mem (star (v i)).2 hT) (v j).2)
+  exact compressOp_mem_cornerVonNeumannAlgebra (e 0).property (isStarProjection_coe (he_proj 0))
+    (mul_mem (mul_mem (star (v i)).property hT) (v j).property)
 
 private lemma conjStarAlgEquiv_commutant_eq_ampliation (M : VonNeumannAlgebra H) (e v : ℕ → M)
     (he_proj : ∀ n, IsStarProjection (e n))
@@ -283,17 +284,17 @@ private lemma conjStarAlgEquiv_commutant_eq_ampliation (M : VonNeumannAlgebra H)
       lp.ampliation ℕ 2 (compressOp (e 0 : H →L[ℂ] H) B) := by
   refine ext_lpEntry fun i j ↦ ?_
   rw [lpEntry_conjStarAlgEquiv_columnSystem, lpEntry_ampliation]
-  have hcomm : (star (v i) : M).1 * B = B * (star (v i) : M).1 :=
-    mem_commutant_iff.mp hB (star (v i) : M).1 (star (v i)).2
+  have hcomm : (star (v i) : M).val * B = B * (star (v i) : M).val :=
+    mem_commutant_iff.mp hB (star (v i) : M).val (star (v i)).property
   rw [hcomm, mul_assoc]
   by_cases hij : i = j
   · subst hij
-    have hvv : (star (v i) : M).1 * (v i : H →L[ℂ] H) = (e 0 : H →L[ℂ] H) :=
+    have hvv : (star (v i) : M).val * (v i : H →L[ℂ] H) = (e 0 : H →L[ℂ] H) :=
       congrArg Subtype.val (hv_init i)
     rw [ite_eq_left rfl, hvv]
     ext y
-    simp only [compressOp_apply, mul_apply_eq_comp, mem_cornerSubspace_iff.mp y.2]
-  · have hvv : (star (v i) : M).1 * (v j : H →L[ℂ] H) = 0 :=
+    simp only [compressOp_apply, mul_apply_eq_comp, mem_cornerSubspace_iff.mp y.property]
+  · have hvv : (star (v i) : M).val * (v j : H →L[ℂ] H) = 0 :=
       congrArg Subtype.val (star_mul_eq_zero_of_ne he_proj he_orth hv_init hv_fin hij)
     rw [ite_eq_right hij, hvv, mul_zero]
     ext y
@@ -307,8 +308,8 @@ private lemma compressOp_mem_commutant_corner {M : VonNeumannAlgebra H} {p : H �
   ext x
   refine Eq.trans (congrArg Subtype.val
     (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-      (A ((cornerSubspace p).orthogonalProjectionOnto (B x.1)))).symm) ?_
-  change ((cornerSubspace p).orthogonalProjectionOnto ((liftCornerOp p A * B) x.1) : H) = _
+      (A ((cornerSubspace p).orthogonalProjectionOnto (B x.val)))).symm) ?_
+  change ((cornerSubspace p).orthogonalProjectionOnto ((liftCornerOp p A * B) x.val) : H) = _
   rw [mem_commutant_iff.mp hB (liftCornerOp p A) hA]
   exact congrArg (fun y ↦ ((cornerSubspace p).orthogonalProjectionOnto (B (A y : H)) : H))
     (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x)
@@ -324,7 +325,7 @@ theorem conjStarAlgEquiv_columnSystemUnitary_symm_mem
     (hv_fin : ∀ n, v n * star (v n) = e n)
     {S : Hlp (cornerSubspace (e 0 : H →L[ℂ] H)) →L[ℂ]
       Hlp (cornerSubspace (e 0 : H →L[ℂ] H))}
-    (hS : S ∈ lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2
+    (hS : S ∈ lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property
       (isStarProjection_coe (he_proj 0)))) :
     (columnSystemUnitary M e v he_proj he_orth he_sum hv_init hv_fin).conjStarAlgEquiv.symm S ∈
       M := by
@@ -334,11 +335,11 @@ theorem conjStarAlgEquiv_columnSystemUnitary_symm_mem
   rw [mem_commutant_iff]
   intro B hB
   have hdiag_mem : U.conjStarAlgEquiv B ∈
-      (lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2
+      (lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property
         (isStarProjection_coe (he_proj 0)))).commutant := by
     rw [commutant_lpMatrixVNA, mem_diagLpVNA_iff]
     exact ⟨compressOp (e 0 : H →L[ℂ] H) B,
-      compressOp_mem_commutant_corner (e 0).2 (isStarProjection_coe (he_proj 0)) hB,
+      compressOp_mem_commutant_corner (e 0).property (isStarProjection_coe (he_proj 0)) hB,
       conjStarAlgEquiv_commutant_eq_ampliation M e v he_proj he_orth he_sum hv_init hv_fin hB⟩
   have hcomm := mem_commutant_iff.mp hdiag_mem S hS
   have hback := congrArg U.conjStarAlgEquiv.symm hcomm
@@ -354,21 +355,22 @@ noncomputable def columnSystemStarAlgEquiv (M : VonNeumannAlgebra H) (e v : ℕ 
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n) :
     M ≃⋆ₐ[ℂ]
-      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2 (isStarProjection_coe (he_proj 0))) where
+      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property (isStarProjection_coe
+          (he_proj 0))) where
   toFun T := ⟨(columnSystemUnitary M e v he_proj he_orth he_sum hv_init
-      hv_fin).conjStarAlgEquiv T.1,
+      hv_fin).conjStarAlgEquiv T.val,
     conjStarAlgEquiv_columnSystemUnitary_mem_lpMatrixVNA
-      M e v he_proj he_orth he_sum hv_init hv_fin T.2⟩
+      M e v he_proj he_orth he_sum hv_init hv_fin T.property⟩
   invFun S := ⟨(columnSystemUnitary M e v he_proj he_orth he_sum hv_init
-      hv_fin).conjStarAlgEquiv.symm S.1,
+      hv_fin).conjStarAlgEquiv.symm S.val,
     conjStarAlgEquiv_columnSystemUnitary_symm_mem
-      M e v he_proj he_orth he_sum hv_init hv_fin S.2⟩
-  left_inv T := Subtype.ext (StarAlgEquiv.symm_apply_apply _ T.1)
-  right_inv S := Subtype.ext (StarAlgEquiv.apply_symm_apply _ S.1)
-  map_mul' S T := Subtype.ext (map_mul _ S.1 T.1)
-  map_add' S T := Subtype.ext (map_add _ S.1 T.1)
-  map_smul' c T := Subtype.ext (map_smul _ c T.1)
-  map_star' T := Subtype.ext (map_star _ T.1)
+      M e v he_proj he_orth he_sum hv_init hv_fin S.property⟩
+  left_inv T := Subtype.ext (StarAlgEquiv.symm_apply_apply _ T.val)
+  right_inv S := Subtype.ext (StarAlgEquiv.apply_symm_apply _ S.val)
+  map_mul' S T := Subtype.ext (map_mul _ S.val T.val)
+  map_add' S T := Subtype.ext (map_add _ S.val T.val)
+  map_smul' c T := Subtype.ext (map_smul _ c T.val)
+  map_star' T := Subtype.ext (map_star _ T.val)
 
 /-- Pointwise evaluation of `columnSystemStarAlgEquiv` as unitary conjugation.
 (Left untagged so `@[simp] lpEntry_columnSystemStarAlgEquiv_apply` remains in `simp` normal
@@ -383,7 +385,7 @@ theorem columnSystemStarAlgEquiv_apply (M : VonNeumannAlgebra H) (e v : ℕ → 
       Hlp (cornerSubspace (e 0 : H →L[ℂ] H)) →L[ℂ]
         Hlp (cornerSubspace (e 0 : H →L[ℂ] H))) =
       (columnSystemUnitary M e v he_proj he_orth he_sum hv_init
-        hv_fin).conjStarAlgEquiv T.1 := rfl
+        hv_fin).conjStarAlgEquiv T.val := rfl
 
 /-- Pointwise evaluation of `columnSystemStarAlgEquiv.symm` as inverse unitary conjugation. -/
 @[simp] theorem columnSystemStarAlgEquiv_symm_apply (M : VonNeumannAlgebra H) (e v : ℕ → M)
@@ -392,11 +394,12 @@ theorem columnSystemStarAlgEquiv_apply (M : VonNeumannAlgebra H) (e v : ℕ → 
     (he_sum : ∀ x : H, HasSum (fun n ↦ (e n : H →L[ℂ] H) x) x)
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n)
-    (S : lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2 (isStarProjection_coe (he_proj 0)))) :
+    (S : lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property (isStarProjection_coe
+        (he_proj 0)))) :
     ((columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin).symm S :
       H →L[ℂ] H) =
       (columnSystemUnitary M e v he_proj he_orth he_sum hv_init
-        hv_fin).conjStarAlgEquiv.symm S.1 := rfl
+        hv_fin).conjStarAlgEquiv.symm S.val := rfl
 
 /-- Matrix entries of `columnSystemStarAlgEquiv M e v ... T` are the corner compressions
 `compressOp (e 0) ((star (v i)).1 * T.1 * (v j).1)`. -/
@@ -407,9 +410,9 @@ theorem columnSystemStarAlgEquiv_apply (M : VonNeumannAlgebra H) (e v : ℕ → 
     (he_sum : ∀ x : H, HasSum (fun n ↦ (e n : H →L[ℂ] H) x) x)
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n) (T : M) (i j : ℕ) :
-    lpEntry (columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin T).1 i j =
-      compressOp (e 0 : H →L[ℂ] H) ((star (v i) : M).1 * T.1 * (v j : H →L[ℂ] H)) :=
-  lpEntry_conjStarAlgEquiv_columnSystem M e v he_proj he_orth he_sum hv_init hv_fin T.1 i j
+    lpEntry (columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin T).val i j =
+      compressOp (e 0 : H →L[ℂ] H) ((star (v i) : M).val * T.val * (v j : H →L[ℂ] H)) :=
+  lpEntry_conjStarAlgEquiv_columnSystem M e v he_proj he_orth he_sum hv_init hv_fin T.val i j
 
 /-- When `v 0 = e 0`, the `(0, 0)` matrix entry of `columnSystemStarAlgEquiv M e v ... T` is
 precisely the corner compression `compressOp (e 0) T.1`. -/
@@ -420,26 +423,26 @@ theorem lpEntry_columnSystemStarAlgEquiv_zero_zero (M : VonNeumannAlgebra H) (e 
     (hv0 : v 0 = e 0)
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n) (T : M) :
-    lpEntry (columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin T).1 0 0 =
-      compressOp (e 0 : H →L[ℂ] H) T.1 := by
+    lpEntry (columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin T).val 0 0 =
+      compressOp (e 0 : H →L[ℂ] H) T.val := by
   rw [lpEntry_columnSystemStarAlgEquiv_apply, hv0, (he_proj 0).isSelfAdjoint.star_eq]
   ext y
-  have hT : ((e 0 : H →L[ℂ] H) * T.1 * (e 0 : H →L[ℂ] H)) y.1 =
-      (e 0 : H →L[ℂ] H) (T.1 y.1) := by
-    simp only [mul_apply_eq_comp, mem_cornerSubspace_iff.mp y.2]
+  have hT : ((e 0 : H →L[ℂ] H) * T.val * (e 0 : H →L[ℂ] H)) y.val =
+      (e 0 : H →L[ℂ] H) (T.val y.val) := by
+    simp only [mul_apply_eq_comp, mem_cornerSubspace_iff.mp y.property]
   simp only [compressOp_apply, hT]
   have hproj := starProjection_cornerSubspace_eq (isStarProjection_coe (he_proj 0))
   have hval : ((cornerSubspace (e 0 : H →L[ℂ] H)).orthogonalProjectionOnto
-      ((e 0 : H →L[ℂ] H) (T.1 y.1)) : H) = (e 0 : H →L[ℂ] H) (T.1 y.1) := by
-    have hmem : (e 0 : H →L[ℂ] H) (T.1 y.1) ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
+      ((e 0 : H →L[ℂ] H) (T.val y.val)) : H) = (e 0 : H →L[ℂ] H) (T.val y.val) := by
+    have hmem : (e 0 : H →L[ℂ] H) (T.val y.val) ∈ cornerSubspace (e 0 : H →L[ℂ] H) := by
       rw [mem_cornerSubspace_iff]
-      exact DFunLike.congr_fun (isStarProjection_coe (he_proj 0)).isIdempotentElem.eq (T.1 y.1)
+      exact DFunLike.congr_fun (isStarProjection_coe (he_proj 0)).isIdempotentElem.eq (T.val y.val)
     exact congrArg Subtype.val
       (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-        (⟨(e 0 : H →L[ℂ] H) (T.1 y.1), hmem⟩ : cornerSubspace (e 0 : H →L[ℂ] H)))
+        (⟨(e 0 : H →L[ℂ] H) (T.val y.val), hmem⟩ : cornerSubspace (e 0 : H →L[ℂ] H)))
   rw [hval]
-  change (e 0 : H →L[ℂ] H) (T.1 y.1) =
-    (cornerSubspace (e 0 : H →L[ℂ] H)).starProjection (T.1 y.1)
+  change (e 0 : H →L[ℂ] H) (T.val y.val) =
+    (cornerSubspace (e 0 : H →L[ℂ] H)).starProjection (T.val y.val)
   rw [hproj]
 
 /-- Any concrete von Neumann algebra admitting a countable orthogonal family of projections
@@ -452,7 +455,7 @@ theorem starAlgEquiv_lpMatrixVNA_corner (M : VonNeumannAlgebra H) (e v : ℕ →
     (hv_init : ∀ n, star (v n) * v n = e 0)
     (hv_fin : ∀ n, v n * star (v n) = e n) :
     Nonempty (M ≃⋆ₐ[ℂ]
-      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).2 (isStarProjection_coe (he_proj 0)))) :=
+      lpMatrixVNA (cornerVonNeumannAlgebra M (e 0).property (isStarProjection_coe (he_proj 0)))) :=
   ⟨columnSystemStarAlgEquiv M e v he_proj he_orth he_sum hv_init hv_fin⟩
 
 end SpatialDecomposition
@@ -470,7 +473,7 @@ theorem starAlgEquiv_lpMatrixVNA_corner_top_hlp :
       ⟨Subtype.ext (by simp [e, lpMatrixUnit_mul]), Subtype.ext (by simp [e])⟩
     Nonempty ((⊤ : VonNeumannAlgebra (Hlp ℂ)) ≃⋆ₐ[ℂ]
       lpMatrixVNA (cornerVonNeumannAlgebra (⊤ : VonNeumannAlgebra (Hlp ℂ))
-        (e 0).2 (isStarProjection_coe (he_proj 0)))) := by
+        (e 0).property (isStarProjection_coe (he_proj 0)))) := by
   let e : ℕ → (⊤ : VonNeumannAlgebra (Hlp ℂ)) :=
     fun n ↦ ⟨lpMatrixUnit n n, VonNeumannAlgebra.mem_top⟩
   let v : ℕ → (⊤ : VonNeumannAlgebra (Hlp ℂ)) :=

@@ -58,6 +58,11 @@ programming over arbitrary linearly ordered fields `F` and over `ℤ`/`ℝ`:
   `Optimization.CanonicalLP.isTotallyUnimodular_digraph_incMatrix`.
 - `Optimization.CanonicalLP.hoffman_kruskal_integral_vertices`,
   `Optimization.CanonicalLP.hoffman_kruskal_integral_lp_min`.
+
+## References
+
+* Hartosh Singh Bal, *Perfecting the Line Graph*, arXiv:2507.23231 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ lemma isBasicFeasibleSol_def (A : Matrix m n F) (b : m → F) (x : n → F) :
 @[simp, grind =] lemma isBasicFeasibleSol_iff {A : Matrix m n F} {b : m → F} {x : n → F} :
     IsBasicFeasibleSol A b x ↔
       (A *ᵥ x = b ∧ ∀ j, 0 ≤ x j) ∧
-        LinearIndependent F (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1) := by
+        LinearIndependent F (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val) := by
   rw [isBasicFeasibleSol_def, PaperLib.LinearProgramming.isBasicFeasible_iff,
     LinearProgramming.isPrimalFeasible_iff]
 
@@ -213,7 +218,7 @@ theorem IsBasicFeasibleSol.mem_standardPolyhedron {A : Matrix m n F} {b : m → 
 are linearly independent over `F`. -/
 theorem IsBasicFeasibleSol.linearIndependent {A : Matrix m n F} {b : m → F} {x : n → F}
     (hx : IsBasicFeasibleSol A b x) :
-    LinearIndependent F (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1) :=
+    LinearIndependent F (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val) :=
   (isBasicFeasibleSol_iff.mp hx).2
 
 end BasicFeasibleSolutions
@@ -290,19 +295,9 @@ end ExtremePointEquivalence
 section TotalUnimodularity
 
 /-- An integer matrix `A : Matrix m n ℤ` is *totally unimodular* if every square submatrix of `A`
-has determinant in `{-1, 0, 1}`. -/
-def IsTotallyUnimodular {m n : Type*} (A : Matrix m n ℤ) : Prop :=
-  ∀ (k : ℕ) (f : Fin k → m) (g : Fin k → n), (A.submatrix f g).det ∈ ({-1, 0, 1} : Set ℤ)
-
-lemma isTotallyUnimodular_def {m n : Type*} (A : Matrix m n ℤ) :
-    IsTotallyUnimodular A =
-      ∀ (k : ℕ) (f : Fin k → m) (g : Fin k → n), (A.submatrix f g).det ∈ ({-1, 0, 1} : Set ℤ) := by
-  rfl
-
-@[simp, grind =] lemma isTotallyUnimodular_iff {m n : Type*} {A : Matrix m n ℤ} :
-    IsTotallyUnimodular A ↔
-      ∀ (k : ℕ) (f : Fin k → m) (g : Fin k → n), (A.submatrix f g).det ∈ ({-1, 0, 1} : Set ℤ) :=
-  .rfl
+has determinant in `{-1, 0, 1}` (defined directly via Mathlib's `Matrix.IsTotallyUnimodular`). -/
+@[expose] def IsTotallyUnimodular {m n : Type*} (A : Matrix m n ℤ) : Prop :=
+  A.IsTotallyUnimodular
 
 private lemma mem_signRange_int_iff (z : ℤ) :
     z ∈ Set.range (SignType.cast : SignType → ℤ) ↔ z ∈ ({-1, 0, 1} : Set ℤ) := by
@@ -314,108 +309,111 @@ private lemma mem_signRange_int_iff (z : ℤ) :
     · exact ⟨.zero, rfl⟩
     · exact ⟨.pos, rfl⟩
 
+@[simp, grind =] lemma isTotallyUnimodular_iff {m n : Type*} {A : Matrix m n ℤ} :
+    IsTotallyUnimodular A ↔
+      ∀ (k : ℕ) (f : Fin k → m) (g : Fin k → n), (A.submatrix f g).det ∈ ({-1, 0, 1} : Set ℤ) := by
+  change A.IsTotallyUnimodular ↔ _
+  rw [Matrix.isTotallyUnimodular_iff]
+  exact forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ mem_signRange_int_iff _
+
+lemma isTotallyUnimodular_def {m n : Type*} (A : Matrix m n ℤ) :
+    IsTotallyUnimodular A =
+      ∀ (k : ℕ) (f : Fin k → m) (g : Fin k → n), (A.submatrix f g).det ∈ ({-1, 0, 1} : Set ℤ) :=
+  propext isTotallyUnimodular_iff
+
 /-- Exact equivalence between `Optimization.CanonicalLP.IsTotallyUnimodular` and Mathlib's
 `Matrix.IsTotallyUnimodular` over `ℤ`. -/
 theorem isTotallyUnimodular_iff_matrix {m n : Type*} (A : Matrix m n ℤ) :
-    IsTotallyUnimodular A ↔ A.IsTotallyUnimodular := by
-  rw [isTotallyUnimodular_iff, Matrix.isTotallyUnimodular_iff]
-  refine forall_congr' fun k ↦ forall_congr' fun f ↦ forall_congr' fun g ↦ ?_
-  exact (mem_signRange_int_iff _).symm
+    IsTotallyUnimodular A ↔ A.IsTotallyUnimodular := .rfl
 
 /-- Every entry of a totally unimodular integer matrix lies in `{-1, 0, 1}`. -/
 theorem IsTotallyUnimodular.entry_mem {m n : Type*} {A : Matrix m n ℤ}
     (hA : IsTotallyUnimodular A) (i : m) (j : n) :
     A i j ∈ ({-1, 0, 1} : Set ℤ) :=
-  (mem_signRange_int_iff _).mp ((isTotallyUnimodular_iff_matrix A).mp hA |>.apply i j)
+  (mem_signRange_int_iff _).mp (Matrix.IsTotallyUnimodular.apply hA i j)
 
 /-- Any submatrix of a totally unimodular integer matrix is totally unimodular. -/
 theorem IsTotallyUnimodular.submatrix {m m' n n' : Type*} {A : Matrix m n ℤ}
     (hA : IsTotallyUnimodular A) (f : m' → m) (g : n' → n) :
     IsTotallyUnimodular (A.submatrix f g) :=
-  (isTotallyUnimodular_iff_matrix _).mpr (((isTotallyUnimodular_iff_matrix A).mp hA).submatrix f g)
+  Matrix.IsTotallyUnimodular.submatrix f g hA
 
 /-- Closure of total unimodularity under matrix transposition. -/
 theorem IsTotallyUnimodular.transpose {m n : Type*} {A : Matrix m n ℤ}
     (hA : IsTotallyUnimodular A) : IsTotallyUnimodular Aᵀ :=
-  (isTotallyUnimodular_iff_matrix _).mpr ((isTotallyUnimodular_iff_matrix A).mp hA).transpose
+  Matrix.IsTotallyUnimodular.transpose hA
 
 /-- Transposition preserves total unimodularity. -/
 theorem isTotallyUnimodular_transpose_iff {m n : Type*} (A : Matrix m n ℤ) :
-    IsTotallyUnimodular Aᵀ ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.transpose_isTotallyUnimodular_iff]
+    IsTotallyUnimodular Aᵀ ↔ IsTotallyUnimodular A :=
+  Matrix.transpose_isTotallyUnimodular_iff A
 
 /-- Closure of total unimodularity under matrix negation. -/
 theorem IsTotallyUnimodular.neg {m n : Type*} {A : Matrix m n ℤ}
     (hA : IsTotallyUnimodular A) : IsTotallyUnimodular (-A) :=
-  (isTotallyUnimodular_iff_matrix _).mpr ((isTotallyUnimodular_iff_matrix A).mp hA).neg
+  Matrix.IsTotallyUnimodular.neg hA
 
 /-- Negation preserves total unimodularity. -/
 theorem isTotallyUnimodular_neg_iff {m n : Type*} (A : Matrix m n ℤ) :
-    IsTotallyUnimodular (-A) ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.neg_isTotallyUnimodular_iff]
+    IsTotallyUnimodular (-A) ↔ IsTotallyUnimodular A :=
+  Matrix.neg_isTotallyUnimodular_iff A
 
 /-- Closure of total unimodularity under row and column reindexing (in particular permutations). -/
 theorem IsTotallyUnimodular.reindex {m m' n n' : Type*} {A : Matrix m n ℤ}
     (hA : IsTotallyUnimodular A) (em : m ≃ m') (en : n ≃ n') :
     IsTotallyUnimodular (A.reindex em en) :=
-  (isTotallyUnimodular_iff_matrix _).mpr (((isTotallyUnimodular_iff_matrix A).mp hA).reindex em en)
+  Matrix.IsTotallyUnimodular.reindex em en hA
 
 /-- Row and column reindexing (permutations) preserve total unimodularity. -/
 theorem isTotallyUnimodular_reindex_iff {m m' n n' : Type*} (A : Matrix m n ℤ)
     (em : m ≃ m') (en : n ≃ n') :
-    IsTotallyUnimodular (A.reindex em en) ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.reindex_isTotallyUnimodular]
+    IsTotallyUnimodular (A.reindex em en) ↔ IsTotallyUnimodular A :=
+  Matrix.reindex_isTotallyUnimodular A em en
 
 /-- The zero integer matrix is totally unimodular. -/
 theorem isTotallyUnimodular_zero {m n : Type*} :
     IsTotallyUnimodular (0 : Matrix m n ℤ) :=
-  (isTotallyUnimodular_iff_matrix _).mpr Matrix.zero_isTotallyUnimodular
+  Matrix.zero_isTotallyUnimodular
 
 /-- The identity integer matrix is totally unimodular. -/
 theorem isTotallyUnimodular_one {n : Type*} [DecidableEq n] :
     IsTotallyUnimodular (1 : Matrix n n ℤ) :=
-  (isTotallyUnimodular_iff_matrix _).mpr Matrix.one_isTotallyUnimodular
+  Matrix.one_isTotallyUnimodular
 
 /-- Appending an identity block below `A` preserves total unimodularity. -/
 theorem isTotallyUnimodular_fromRows_one_iff {m n : Type*} [DecidableEq n] (A : Matrix m n ℤ) :
-    IsTotallyUnimodular (Matrix.fromRows A (1 : Matrix n n ℤ)) ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.fromRows_one_isTotallyUnimodular_iff]
+    IsTotallyUnimodular (Matrix.fromRows A (1 : Matrix n n ℤ)) ↔ IsTotallyUnimodular A :=
+  Matrix.fromRows_one_isTotallyUnimodular_iff A
 
 /-- Appending an identity block to the right of `A` preserves total unimodularity. -/
 theorem isTotallyUnimodular_fromCols_one_iff {m n : Type*} [DecidableEq m] (A : Matrix m n ℤ) :
-    IsTotallyUnimodular (Matrix.fromCols A (1 : Matrix m m ℤ)) ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.fromCols_one_isTotallyUnimodular_iff]
+    IsTotallyUnimodular (Matrix.fromCols A (1 : Matrix m m ℤ)) ↔ IsTotallyUnimodular A :=
+  Matrix.fromCols_one_isTotallyUnimodular_iff A
 
 /-- Appending a negated identity block `-I` below `A` preserves total unimodularity. -/
 theorem isTotallyUnimodular_fromRows_neg_one_iff {m n : Type*} [DecidableEq n]
     (A : Matrix m n ℤ) :
-    IsTotallyUnimodular (Matrix.fromRows A (-(1 : Matrix n n ℤ))) ↔ IsTotallyUnimodular A := by
-  rw [isTotallyUnimodular_iff_matrix, isTotallyUnimodular_iff_matrix,
-    Matrix.fromRows_neg_one_isTotallyUnimodular_iff]
+    IsTotallyUnimodular (Matrix.fromRows A (-(1 : Matrix n n ℤ))) ↔ IsTotallyUnimodular A :=
+  Matrix.fromRows_neg_one_isTotallyUnimodular_iff A
 
 /-- The vertex–edge incidence matrix of every bipartite simple graph is totally unimodular. -/
 theorem isTotallyUnimodular_bipartite_incMatrix {V : Type*} {G : SimpleGraph V}
     [DecidableEq V] [DecidableRel G.Adj] (hG : G.IsBipartite) :
     IsTotallyUnimodular (G.incMatrix ℤ) :=
-  (isTotallyUnimodular_iff_matrix _).mpr (hG.isTotallyUnimodular_incMatrix ℤ)
+  hG.isTotallyUnimodular_incMatrix ℤ
 
 /-- The integer vertex–edge incidence matrix of a simple graph is totally unimodular if and only
 if the graph is bipartite. -/
 theorem isTotallyUnimodular_incMatrix_iff_isBipartite {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] [DecidableRel G.Adj] :
-    IsTotallyUnimodular (G.incMatrix ℤ) ↔ G.IsBipartite := by
-  rw [isTotallyUnimodular_iff_matrix, SimpleGraph.isTotallyUnimodular_incMatrix_int_iff]
+    IsTotallyUnimodular (G.incMatrix ℤ) ↔ G.IsBipartite :=
+  SimpleGraph.isTotallyUnimodular_incMatrix_int_iff G
 
 /-- The oriented vertex–arc incidence matrix of every directed graph is totally unimodular. -/
 theorem isTotallyUnimodular_digraph_incMatrix {V : Type*} (D : Digraph V)
     [DecidableEq V] [DecidableRel D.Adj] :
     IsTotallyUnimodular (D.incMatrix ℤ) :=
-  (isTotallyUnimodular_iff_matrix _).mpr (D.isTotallyUnimodular_incMatrix ℤ)
+  D.isTotallyUnimodular_incMatrix ℤ
 
 end TotalUnimodularity
 
@@ -447,10 +445,11 @@ private lemma isTotallyUnimodular_of_integral_extremePoints {m n : Type*} [Finit
         intPoints n) :
     IsTotallyUnimodular A := by
   classical
+  rw [isTotallyUnimodular_iff_matrix, Matrix.isTotallyUnimodular_iff]
   intro k f g
   let B : Matrix (Fin k) (Fin k) ℤ := A.submatrix f g
   by_cases hdet : B.det = 0
-  · simp [B, hdet]
+  · exact ⟨.zero, by simp [B, hdet]⟩
   have hf : Function.Injective f := by
     intro p₁ p₂ hfp
     by_contra hne
@@ -599,8 +598,8 @@ private lemma isTotallyUnimodular_of_integral_extremePoints {m n : Type*} [Finit
   have hdet_mul : B.det * C.det = 1 := by
     rw [← Matrix.det_mul, hBC, Matrix.det_one]
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hdet_mul with h1 | hm1
-  · simp [B, h1]
-  · simp [B, hm1]
+  · exact ⟨.pos, by simp [B, h1]⟩
+  · exact ⟨.neg, by simp [B, hm1]⟩
 
 /-- **Hoffman–Kruskal theorem**: an integer matrix `A : Matrix m n ℤ` (`[Finite m] [Fintype n]`)
 is totally unimodular if and only if for every integer right-hand side `b : m → ℤ`, every extreme
@@ -617,7 +616,7 @@ theorem hoffman_kruskal_integral_vertices {m n : Type*} [Finite m] [Fintype n]
     classical
     rw [nonnegHalfspacePolyhedron_intCast_eq_fromRows]
     have hTU : (Matrix.fromRows A (-(1 : Matrix n n ℤ))).IsTotallyUnimodular :=
-      ((isTotallyUnimodular_iff_matrix A).mp hA).fromRows_neg_one
+      Matrix.IsTotallyUnimodular.fromRows_neg_one hA
     exact hTU.extremePoints_halfspacePolyhedron_subset_intPoints (Sum.elim b 0)
   · exact isTotallyUnimodular_of_integral_extremePoints
 
@@ -656,7 +655,7 @@ section Witnesses
 /-- Concrete separation witness for `IsBasicFeasibleSol` over any linearly ordered field `F`: for
 `x₀ + x₁ = 2, x₁ + x₂ = 1, x ≥ 0`, `(1, 1, 0)` is a basic feasible solution (extreme point),
 whereas `(3/2, 1/2, 1/2)` is feasible but not a basic feasible solution. -/
-theorem exists_bfs_and_non_bfs_witness {F : Type*} [Field F] [LinearOrder F]
+private theorem exists_bfs_and_non_bfs_witness {F : Type*} [Field F] [LinearOrder F]
     [IsStrictOrderedRing F] :
     ∃ (xBfs xInt : Fin 3 → F),
       IsBasicFeasibleSol (sampleStandardLP F).A (sampleStandardLP F).b xBfs ∧
@@ -739,7 +738,7 @@ theorem not_isTotallyUnimodular_triangleCycleMatrix :
     ¬ IsTotallyUnimodular triangleCycleMatrix := by
   intro hTU
   have hdet : (triangleCycleMatrix.submatrix id id).det ∈ ({-1, 0, 1} : Set ℤ) :=
-    hTU 3 id id
+    isTotallyUnimodular_iff.mp hTU 3 id id
   rw [Matrix.submatrix_id_id] at hdet
   have hval : triangleCycleMatrix.det = 2 := by
     rw [Matrix.det_fin_three]
@@ -809,7 +808,6 @@ theorem exists_nontrivial_tu_and_non_tu_separation :
   let A : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j ↦
     match i, j with | 0, 0 => 1 | 0, 1 => 1 | 1, 0 => 0 | 1, 1 => 1
   have hA : IsTotallyUnimodular A := by
-    rw [isTotallyUnimodular_iff_matrix]
     have hrows : ∀ i : Fin 2, Matrix.IsIntervalRow (A i) := fun i ↦ by
       fin_cases i
       · refine ⟨Set.univ, Set.ordConnected_univ, fun j ↦ Or.inl ⟨trivial, by fin_cases j <;> rfl⟩⟩

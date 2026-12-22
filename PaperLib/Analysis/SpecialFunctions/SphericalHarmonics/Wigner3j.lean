@@ -27,6 +27,11 @@ and highest-weight corner uniqueness theorem.
   `SphericalHarmonic.wigner3j_swap12`, `SphericalHarmonic.wigner3j_swap23`,
   `SphericalHarmonic.wigner3j_swap13`, `SphericalHarmonic.wigner3j_neg`,
   `SphericalHarmonic.wigner3j_zero_of_odd`.
+
+## References
+
+* Henrik Garde, Markus Hirvensalo, *Linearised Calderón problem: Reconstruction of unbounded
+  perturbations in 3D*, arXiv:2403.16588 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -434,7 +439,8 @@ private lemma coeff_schwingerPoly_eq {ℓ₁ ℓ₂ ℓ₃ : ℕ} (hΔ : IsTrian
   simp_rw [Finset.sum_mul, Finset.mul_sum, MvPolynomial.monomial_mul_monomial,
     MvPolynomial.coeff_sum]
   have hcm (m n : SchwingerVar →₀ ℕ) (a : ℝ) : (MvPolynomial.monomial m a).coeff n =
-      if m = n then a else 0 := by classical exact MvPolynomial.coeff_monomial n m a
+      if m = n then a else 0 := by
+    classical exact (MvPolynomial.coeff_monomial n m a).trans (if_congr eq_comm rfl rfl)
   simp_rw [hcm, schwinger_exp_eq, schwingerMon_inj]
   have hinner (t : ℕ) (ht : t ∈ Finset.range (k₃ + 1)) :
       ∑ r ∈ Finset.range (k₁ + 1), ∑ s ∈ Finset.range (k₂ + 1),

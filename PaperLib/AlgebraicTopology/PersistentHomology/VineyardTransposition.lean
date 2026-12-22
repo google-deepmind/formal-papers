@@ -15,11 +15,11 @@ theorem and its bounded pair-change corollaries over `ZMod 2`, building on
 `PaperLib.AlgebraicTopology.PersistentHomology.VineyardUpdate`.
 
 Given an `n × n` strictly upper-triangular square-zero differential matrix `D` over `ZMod 2` with
-an $RU$ decomposition `D = R * U` and vanishing adjacent entry `D k ⟨k.1 + 1, hk⟩ = 0`, we derive
+an $RU$ decomposition `D = R * U` and vanishing adjacent entry `D k ⟨k.val + 1, hk⟩ = 0`, we derive
 explicit four-case `colLow` formulas for `Matrix.vineyardUpdateR R U k hk`, prove that
 `(Matrix.vineyardUpdateR R U k hk, Matrix.vineyardUpdateU R U k hk)` is a valid $RU$ decomposition
-of `P * D * P`, show that all `(birth, death)` pairs disjoint from `{k, ⟨k.1 + 1, hk⟩}` are
-preserved with at most two active pairs touching `{k, ⟨k.1 + 1, hk⟩}`, and construct explicit
+of `P * D * P`, show that all `(birth, death)` pairs disjoint from `{k, ⟨k.val + 1, hk⟩}` are
+preserved with at most two active pairs touching `{k, ⟨k.val + 1, hk⟩}`, and construct explicit
 `Fin 3` and `Fin 4` witnesses exercising the nontrivial swap branches.
 
 ## Main results
@@ -42,6 +42,8 @@ preserved with at most two active pairs touching `{k, ⟨k.1 + 1, hk⟩}`, and c
   pp. 119–126, doi:10.1145/1137856.1137877.
 * H. Edelsbrunner and J. L. Harer, *Computational Topology: An Introduction*, American
   Mathematical Society, Providence, RI, 2010, Ch. VII.
+* Abigail Hickok, *Computing Persistence Diagram Bundles*, arXiv:2210.06424 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -65,11 +67,11 @@ private lemma zmod_two_ne_one_iff {x : ZMod 2} : x ≠ 1 ↔ x = 0 := by revert 
 private lemma zmod_two_eq_of_add_eq_zero {a b : ZMod 2} (h : a + b = 0) : a = b := by
   revert a b h; decide
 
-private lemma adj_ne {n : ℕ} (k : Fin n) (hk : k.1 + 1 < n) : k ≠ ⟨k.1 + 1, hk⟩ :=
-  fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self k.1) (congrArg Fin.val h)
+private lemma adj_ne {n : ℕ} (k : Fin n) (hk : k.val + 1 < n) : k ≠ ⟨k.val + 1, hk⟩ :=
+  fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self k.val) (congrArg Fin.val h)
 
-private lemma adj_lt {n : ℕ} (k : Fin n) (hk : k.1 + 1 < n) : k < ⟨k.1 + 1, hk⟩ :=
-  Fin.lt_def.mpr (Nat.lt_succ_self k.1)
+private lemma adj_lt {n : ℕ} (k : Fin n) (hk : k.val + 1 < n) : k < ⟨k.val + 1, hk⟩ :=
+  Fin.lt_def.mpr (Nat.lt_succ_self k.val)
 
 private lemma eq_min_or_eq_max {α : Type*} [LinearOrder α] {c l m : α} (h : c = l ∨ c = m) :
     c = min l m ∨ c = max l m := by
@@ -80,12 +82,12 @@ private lemma eq_min_or_eq_max {α : Type*} [LinearOrder α] {c l m : α} (h : c
   · exact Or.inl (min_eq_right hle).symm
 
 private lemma conj_col_adj_left {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n}
-    (hkk' : R k ⟨k.1 + 1, hk⟩ = 0) (hk'k' : R ⟨k.1 + 1, hk⟩ ⟨k.1 + 1, hk⟩ = 0) (r : Fin n) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩) r k = R r ⟨k.1 + 1, hk⟩ := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_left]
+    {k : Fin n} {hk : k.val + 1 < n}
+    (hkk' : R k ⟨k.val + 1, hk⟩ = 0) (hk'k' : R ⟨k.val + 1, hk⟩ ⟨k.val + 1, hk⟩ = 0) (r : Fin n) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)) r k = R r ⟨k.val + 1, hk⟩ := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_left]
   by_cases hrk : r = k
   · subst r; rw [Equiv.swap_apply_left, hk'k', hkk']
   · by_cases hrk' : r = k'
@@ -93,12 +95,12 @@ private lemma conj_col_adj_left {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
     · rw [Equiv.swap_apply_of_ne_of_ne hrk hrk']
 
 private lemma conj_col_adj_right {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n}
-    (hkk : R k k = 0) (hk'k : R ⟨k.1 + 1, hk⟩ k = 0) (r : Fin n) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩) r ⟨k.1 + 1, hk⟩ = R r k := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_right]
+    {k : Fin n} {hk : k.val + 1 < n}
+    (hkk : R k k = 0) (hk'k : R ⟨k.val + 1, hk⟩ k = 0) (r : Fin n) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)) r ⟨k.val + 1, hk⟩ = R r k := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_right]
   by_cases hrk : r = k
   · subst r; rw [Equiv.swap_apply_left, hk'k, hkk]
   · by_cases hrk' : r = k'
@@ -106,11 +108,11 @@ private lemma conj_col_adj_right {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
     · rw [Equiv.swap_apply_of_ne_of_ne hrk hrk']
 
 private lemma colLow_conj_of_ne_adj {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k c : Fin n} {hk : k.1 + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.1 + 1, hk⟩)
-    (hlowk : R.colLow c ≠ some k) (hlowk' : R.colLow c ≠ some ⟨k.1 + 1, hk⟩) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩).colLow c = R.colLow c := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+    {k c : Fin n} {hk : k.val + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.val + 1, hk⟩)
+    (hlowk : R.colLow c ≠ some k) (hlowk' : R.colLow c ≠ some ⟨k.val + 1, hk⟩) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)).colLow c = R.colLow c := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   cases hlow : R.colLow c with
   | none =>
     exact colLow_eq_none_iff.mpr fun r ↦ by
@@ -122,7 +124,7 @@ private lemma colLow_conj_of_ne_adj {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 
     refine colLow_eq_some_iff.mpr ⟨?_, fun r hr ↦ ?_⟩
     · simpa [Equiv.swap_apply_of_ne_of_ne hck hck',
         Equiv.swap_apply_of_ne_of_ne hr₀k hr₀k'] using hne0
-    · simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_of_ne_of_ne hck hck']
+    · simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_of_ne_of_ne hck hck']
       have h : r₀ < Equiv.swap k k' r := by
         by_cases hrk : r = k
         · subst r; rw [Equiv.swap_apply_left]; exact lt_trans hr (adj_lt k hk)
@@ -134,36 +136,36 @@ private lemma colLow_conj_of_ne_adj {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 
       exact hgt _ h
 
 private lemma colLow_conj_of_eq_some_left {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k c : Fin n} {hk : k.1 + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.1 + 1, hk⟩)
+    {k c : Fin n} {hk : k.val + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.val + 1, hk⟩)
     (hlow : R.colLow c = some k) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩).colLow c = some ⟨k.1 + 1, hk⟩ := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)).colLow c = some ⟨k.val + 1, hk⟩ := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   obtain ⟨hne0, hgt⟩ := colLow_eq_some_iff.mp hlow
   refine colLow_eq_some_iff.mpr ⟨by simpa [Equiv.swap_apply_of_ne_of_ne hck hck'] using hne0,
     fun r hr ↦ ?_⟩
-  simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_of_ne_of_ne hck hck',
+  simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_of_ne_of_ne hck hck',
     Equiv.swap_apply_of_ne_of_ne (ne_of_gt (lt_trans (adj_lt k hk) hr)) (ne_of_gt hr)]
   exact hgt r (lt_trans (adj_lt k hk) hr)
 
 private lemma colLow_conj_of_eq_some_right {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k c : Fin n} {hk : k.1 + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.1 + 1, hk⟩)
-    (hlow : R.colLow c = some ⟨k.1 + 1, hk⟩) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩).colLow c =
-      if R k c = 1 then some ⟨k.1 + 1, hk⟩ else some k := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+    {k c : Fin n} {hk : k.val + 1 < n} (hck : c ≠ k) (hck' : c ≠ ⟨k.val + 1, hk⟩)
+    (hlow : R.colLow c = some ⟨k.val + 1, hk⟩) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)).colLow c =
+      if R k c = 1 then some ⟨k.val + 1, hk⟩ else some k := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   obtain ⟨hne0, hgt⟩ := colLow_eq_some_iff.mp hlow
   split_ifs with hRkc
   · refine colLow_eq_some_iff.mpr ⟨by simp [Equiv.swap_apply_of_ne_of_ne hck hck', hRkc],
       fun r hr ↦ ?_⟩
-    simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_of_ne_of_ne hck hck',
+    simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_of_ne_of_ne hck hck',
       Equiv.swap_apply_of_ne_of_ne (ne_of_gt (lt_trans (adj_lt k hk) hr)) (ne_of_gt hr)]
     exact hgt r hr
   · have hRkc0 : R k c = 0 := zmod_two_ne_one_iff.mp hRkc
     refine colLow_eq_some_iff.mpr ⟨by simpa [Equiv.swap_apply_of_ne_of_ne hck hck'] using hne0,
       fun r hr ↦ ?_⟩
-    simp only [conj_swapPermMatrix_apply, Equiv.swap_apply_of_ne_of_ne hck hck']
+    simp only [conj_permMatrix_swap_apply, Equiv.swap_apply_of_ne_of_ne hck hck']
     by_cases hrk' : r = k'
     · subst r; simpa using hRkc0
     · rw [Equiv.swap_apply_of_ne_of_ne (ne_of_gt hr) hrk']
@@ -177,31 +179,31 @@ private lemma colLow_mul_one_add_single_of_ne {n : ℕ}
   exact congrArg vecLow (funext fun r ↦ mul_one_add_single_apply_of_ne _ _ _ _ _ _ hcq)
 
 /-- **Positive--positive case `colLow` characterization.** When `R.colLow k = none` and
-`R.colLow ⟨k.1 + 1, hk⟩ = none`, `vineyardUpdateR R U k hk` keeps columns `k` and
-`⟨k.1 + 1, hk⟩` zero, assigns `(some ⟨k.1 + 1, hk⟩, some k)` to `(min l m, max l m)` when both
-pivot columns `l, m` exist with `R k m = 1`, maps `l ↦ some ⟨k.1 + 1, hk⟩` and
-`m ↦ if R k m = 1 then some ⟨k.1 + 1, hk⟩ else some k` otherwise, and fixes all other columns. -/
+`R.colLow ⟨k.val + 1, hk⟩ = none`, `vineyardUpdateR R U k hk` keeps columns `k` and
+`⟨k.val + 1, hk⟩` zero, assigns `(some ⟨k.val + 1, hk⟩, some k)` to `(min l m, max l m)` when both
+pivot columns `l, m` exist with `R k m = 1`, maps `l ↦ some ⟨k.val + 1, hk⟩` and
+`m ↦ if R k m = 1 then some ⟨k.val + 1, hk⟩ else some k` otherwise, and fixes all other columns. -/
 theorem colLow_vineyardUpdateR_pos_pos {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    {k : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
     (hRU : D.IsRUDecomposition R U) (hk0 : R.colLow k = none)
-    (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
+    (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
     ((vineyardUpdateR R U k hk).colLow k = none ∧
-      (vineyardUpdateR R U k hk).colLow ⟨k.1 + 1, hk⟩ = none) ∧
-    (∀ l m : Fin n, R.colLow l = some k → R.colLow m = some ⟨k.1 + 1, hk⟩ → R k m = 1 →
-      (vineyardUpdateR R U k hk).colLow (min l m) = some ⟨k.1 + 1, hk⟩ ∧
+      (vineyardUpdateR R U k hk).colLow ⟨k.val + 1, hk⟩ = none) ∧
+    (∀ l m : Fin n, R.colLow l = some k → R.colLow m = some ⟨k.val + 1, hk⟩ → R k m = 1 →
+      (vineyardUpdateR R U k hk).colLow (min l m) = some ⟨k.val + 1, hk⟩ ∧
       (vineyardUpdateR R U k hk).colLow (max l m) = some k) ∧
-    ((¬ ∃ l m : Fin n, R.colLow l = some k ∧ R.colLow m = some ⟨k.1 + 1, hk⟩ ∧ R k m = 1) →
+    ((¬ ∃ l m : Fin n, R.colLow l = some k ∧ R.colLow m = some ⟨k.val + 1, hk⟩ ∧ R k m = 1) →
       (∀ l : Fin n, R.colLow l = some k →
-        (vineyardUpdateR R U k hk).colLow l = some ⟨k.1 + 1, hk⟩) ∧
-      (∀ m : Fin n, R.colLow m = some ⟨k.1 + 1, hk⟩ →
+        (vineyardUpdateR R U k hk).colLow l = some ⟨k.val + 1, hk⟩) ∧
+      (∀ m : Fin n, R.colLow m = some ⟨k.val + 1, hk⟩ →
         (vineyardUpdateR R U k hk).colLow m =
-          if R k m = 1 then some ⟨k.1 + 1, hk⟩ else some k)) ∧
-    (∀ c : Fin n, c ≠ k → c ≠ ⟨k.1 + 1, hk⟩ → R.colLow c ≠ some k →
-      R.colLow c ≠ some ⟨k.1 + 1, hk⟩ →
+          if R k m = 1 then some ⟨k.val + 1, hk⟩ else some k)) ∧
+    (∀ c : Fin n, c ≠ k → c ≠ ⟨k.val + 1, hk⟩ → R.colLow c ≠ some k →
+      R.colLow c ≠ some ⟨k.val + 1, hk⟩ →
       (vineyardUpdateR R U k hk).colLow c = R.colLow c) := by
   rw [vineyardUpdateR_of_none_none hk0 hk1]; dsimp only
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  set P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  set P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   have hR_red := hRU.isLowReduced
   have hRk0 : ∀ r, R r k = 0 := colLow_eq_none_iff.mp hk0
   have hRk'0 : ∀ r, R r k' = 0 := colLow_eq_none_iff.mp hk1
@@ -320,24 +322,24 @@ theorem colLow_vineyardUpdateR_pos_pos {n : ℕ} {D R U : Matrix (Fin n) (Fin n)
         · exact colLow_conj_of_ne_adj hck hck' hlowk hlowk'
 
 /-- **Negative--negative case `colLow` characterization.** When `R.colLow k = some i₀` and
-`R.colLow ⟨k.1 + 1, hk⟩ = some i₁`, both `i₀` and `i₁` are strictly less than `k`, columns `k`
-and `⟨k.1 + 1, hk⟩` have `colLow` equal to `(some i₀, some i₁)` if `U k ⟨k.1 + 1, hk⟩ = 1` and
-`i₁ < i₀` and `(some i₁, some i₀)` otherwise, and every column `c ∉ {k, ⟨k.1 + 1, hk⟩}` preserves
+`R.colLow ⟨k.val + 1, hk⟩ = some i₁`, both `i₀` and `i₁` are strictly less than `k`, columns `k`
+and `⟨k.val + 1, hk⟩` have `colLow` equal to `(some i₀, some i₁)` if `U k ⟨k.val + 1, hk⟩ = 1` and
+`i₁ < i₀` and `(some i₁, some i₀)` otherwise, and every column `c ∉ {k, ⟨k.val + 1, hk⟩}` preserves
 `colLow`. -/
 theorem colLow_vineyardUpdateR_neg_neg {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₀ i₁ : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
-    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
+    {k i₀ i₁ : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
     (i₀ < k ∧ i₁ < k ∧ i₀ ≠ i₁) ∧
     (vineyardUpdateR R U k hk).colLow k =
-      (if U k ⟨k.1 + 1, hk⟩ = 1 ∧ i₁ < i₀ then some i₀ else some i₁) ∧
-    (vineyardUpdateR R U k hk).colLow ⟨k.1 + 1, hk⟩ =
-      (if U k ⟨k.1 + 1, hk⟩ = 1 ∧ i₁ < i₀ then some i₁ else some i₀) ∧
-    (∀ c : Fin n, c ≠ k → c ≠ ⟨k.1 + 1, hk⟩ →
+      (if U k ⟨k.val + 1, hk⟩ = 1 ∧ i₁ < i₀ then some i₀ else some i₁) ∧
+    (vineyardUpdateR R U k hk).colLow ⟨k.val + 1, hk⟩ =
+      (if U k ⟨k.val + 1, hk⟩ = 1 ∧ i₁ < i₀ then some i₁ else some i₀) ∧
+    (∀ c : Fin n, c ≠ k → c ≠ ⟨k.val + 1, hk⟩ →
       (vineyardUpdateR R U k hk).colLow c = R.colLow c) := by
   rw [vineyardUpdateR_of_some_some hk0 hk1]; dsimp only
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  set P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  set P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   set L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   set T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   obtain ⟨hRkk, hRkk', hRk'k, hRk'k'⟩ := hRU.adj_block_eq_zero hD_strict hD_adj
@@ -389,20 +391,20 @@ theorem colLow_vineyardUpdateR_neg_neg {n : ℕ} {D R U : Matrix (Fin n) (Fin n)
     exact ⟨hP_colk, hP_colk', fun c hck hck' ↦ colLow_conj_of_ne_adj hck hck' (hno_k c) (hno_k' c)⟩
 
 /-- **Positive--negative case `colLow` characterization.** When `R.colLow k = none` and
-`R.colLow ⟨k.1 + 1, hk⟩ = some i₁`, one has `i₁ < k`, `R'.colLow k = some i₁`,
-`R'.colLow ⟨k.1 + 1, hk⟩ = none`, every `l` with `R.colLow l = some k` maps to
-`some ⟨k.1 + 1, hk⟩`, and all other columns preserve `colLow`. -/
+`R.colLow ⟨k.val + 1, hk⟩ = some i₁`, one has `i₁ < k`, `R'.colLow k = some i₁`,
+`R'.colLow ⟨k.val + 1, hk⟩ = none`, every `l` with `R.colLow l = some k` maps to
+`some ⟨k.val + 1, hk⟩`, and all other columns preserve `colLow`. -/
 theorem colLow_vineyardUpdateR_pos_neg {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₁ : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
-    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
-    let k' : Fin n := ⟨k.1 + 1, hk⟩
+    {k i₁ : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
+    let k' : Fin n := ⟨k.val + 1, hk⟩
     let R' := vineyardUpdateR R U k hk
     i₁ < k ∧ R'.colLow k = some i₁ ∧ R'.colLow k' = none ∧
     (∀ l : Fin n, R.colLow l = some k → R'.colLow l = some k') ∧
     (∀ c : Fin n, c ≠ k → c ≠ k' → R.colLow c ≠ some k → R'.colLow c = R.colLow c) := by
   dsimp only; rw [vineyardUpdateR_of_none_some hk0 hk1]
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   obtain ⟨hRkk, hRkk', hRk'k, hRk'k'⟩ := hRU.adj_block_eq_zero hD_strict hD_adj
   have hi₁_lt : i₁ < k := Fin.lt_def.mpr
     (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (hRU.colLow_lt hD_strict hk1))
@@ -418,16 +420,16 @@ theorem colLow_vineyardUpdateR_pos_neg {n : ℕ} {D R U : Matrix (Fin n) (Fin n)
   · exact colLow_conj_of_ne_adj hck hck' hlowk (hno_k' c)
 
 /-- **Negative--positive case `colLow` characterization.** When `R.colLow k = some i₀` and
-`R.colLow ⟨k.1 + 1, hk⟩ = none`, one has `i₀ < k`, every `m` with
-`R.colLow m = some ⟨k.1 + 1, hk⟩` satisfies `R k m = U k ⟨k.1 + 1, hk⟩` with updated `colLow`
-equal to `some ⟨k.1 + 1, hk⟩` if `U k ⟨k.1 + 1, hk⟩ = 1` and `some k` otherwise, columns `k` and
-`⟨k.1 + 1, hk⟩` exchange `(some i₀, none)` vs `(none, some i₀)` according to `U k ⟨k.1 + 1, hk⟩`,
-and all other columns preserve `colLow`. -/
+`R.colLow ⟨k.val + 1, hk⟩ = none`, one has `i₀ < k`, every `m` with
+`R.colLow m = some ⟨k.val + 1, hk⟩` satisfies `R k m = U k ⟨k.val + 1, hk⟩` with updated `colLow`
+equal to `some ⟨k.val + 1, hk⟩` if `U k ⟨k.val + 1, hk⟩ = 1` and `some k` otherwise, columns `k`
+and `⟨k.val + 1, hk⟩` exchange `(some i₀, none)` vs `(none, some i₀)` according to
+`U k ⟨k.val + 1, hk⟩`, and all other columns preserve `colLow`. -/
 theorem colLow_vineyardUpdateR_neg_pos {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₀ : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    {k i₀ : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
     (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U)
-    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
-    let k' : Fin n := ⟨k.1 + 1, hk⟩
+    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
+    let k' : Fin n := ⟨k.val + 1, hk⟩
     let R' := vineyardUpdateR R U k hk
     i₀ < k ∧
     R'.colLow k = (if U k k' = 1 then some i₀ else none) ∧
@@ -436,16 +438,15 @@ theorem colLow_vineyardUpdateR_neg_pos {n : ℕ} {D R U : Matrix (Fin n) (Fin n)
       R k m = U k k' ∧ R'.colLow m = if U k k' = 1 then some k' else some k) ∧
     (∀ c : Fin n, c ≠ k → c ≠ k' → R.colLow c ≠ some k' → R'.colLow c = R.colLow c) := by
   dsimp only; rw [vineyardUpdateR_of_some_none hk0 hk1]; dsimp only
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  set P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  set P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   set L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   set T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   have hR_strict : R.IsStrictlyUpperTriangular := hRU.isStrictlyUpperTriangular_left hD_strict
   have hU_uni : U.IsUpperUnitriangular := (isRUDecomposition_zmodTwo_iff.mp hRU).2.1
   have hi₀_lt : i₀ < k := hRU.colLow_lt hD_strict hk0
-  have hRkk : R k k = 0 := hR_strict.diag_eq_zero k
-  have hRk'k : R k' k = 0 :=
-    isStrictlyUpperTriangular_iff_le.mp hR_strict (Fin.le_def.mpr (Nat.le_succ k.1))
+  have hRkk : R k k = 0 := hR_strict le_rfl
+  have hRk'k : R k' k = 0 := hR_strict (Fin.le_def.mpr (Nat.le_succ k.val))
   have hRk'0 : ∀ r, R r k' = 0 := colLow_eq_none_iff.mp hk1
   have hP_colk_zero : ∀ r, (P * R * P) r k = 0 := fun r ↦ by
     rw [conj_col_adj_left (hRk'0 k) (hRk'0 k'), hRk'0]
@@ -532,16 +533,16 @@ private lemma isLowReduced_of_active_set {n : ℕ}
       ((hout_eq j₁ hj₁).symm.trans h₁) ((hout_eq j₂ hj₂).symm.trans h₂)
 
 private lemma isLowReduced_vineyardUpdateR_pos_pos {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hRU : D.IsRUDecomposition R U)
-    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
+    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
     (vineyardUpdateR R U k hk).IsLowReduced := by
   have hR_red := hRU.isLowReduced
   have hR_inj := isLowReduced_iff.mp hR_red
-  have hkk' : k ≠ ⟨k.1 + 1, hk⟩ := adj_ne k hk
+  have hkk' : k ≠ ⟨k.val + 1, hk⟩ := adj_ne k hk
   obtain ⟨⟨hR'k, hR'k'⟩, hswap, hnoswap, hout⟩ :=
     colLow_vineyardUpdateR_pos_pos hD_strict hRU hk0 hk1
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   let S : Finset (Fin n) := Finset.univ.filter fun c ↦
     c = k ∨ c = k' ∨ R.colLow c = some k ∨ R.colLow c = some k'
   refine isLowReduced_of_active_set hR_red S {k, k'} ?_ ?_ ?_ ?_
@@ -606,16 +607,16 @@ private lemma isLowReduced_vineyardUpdateR_pos_pos {n : ℕ}
     exact ⟨fun h ↦ hj.2.2.1 (h ▸ hr₀), fun h ↦ hj.2.2.2 (h ▸ hr₀)⟩
 
 private lemma isLowReduced_vineyardUpdateR_pos_neg {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₁ : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₁ : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hD_sq : D * D = 0)
-    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
+    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hk0 : R.colLow k = none) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
     (vineyardUpdateR R U k hk).IsLowReduced := by
   have hR_red := hRU.isLowReduced
   have hR_inj := isLowReduced_iff.mp hR_red
   obtain ⟨hi₁_lt, hR'k, hR'k', hl_map, hout⟩ :=
     colLow_vineyardUpdateR_pos_neg hD_strict hD_sq hRU hD_adj hk0 hk1
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   have hi₁_nk' : i₁ ≠ k' := ne_of_lt (lt_trans hi₁_lt (adj_lt k hk))
   have hno_k' : ∀ c : Fin n, R.colLow c ≠ some k' := fun c hc ↦ by
     have hnone := hRU.colLow_eq_none_of_colLow_eq_some hD_sq hc; rw [hk1] at hnone; cases hnone
@@ -649,16 +650,16 @@ private lemma isLowReduced_vineyardUpdateR_pos_neg {n : ℕ}
       fun h ↦ hno_k' j (h ▸ hr₀)⟩
 
 private lemma isLowReduced_vineyardUpdateR_neg_pos {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₀ : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₀ : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hD_sq : D * D = 0)
     (hRU : D.IsRUDecomposition R U)
-    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
+    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
     (vineyardUpdateR R U k hk).IsLowReduced := by
   have hR_red := hRU.isLowReduced
   have hR_inj := isLowReduced_iff.mp hR_red
   obtain ⟨hi₀_lt, hR'k, hR'k', hm_map, hout⟩ :=
     colLow_vineyardUpdateR_neg_pos hD_strict hD_sq hRU hk0 hk1
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   have hi₀_nk : i₀ ≠ k := ne_of_lt hi₀_lt
   have hi₀_nk' : i₀ ≠ k' := ne_of_lt (lt_trans hi₀_lt (adj_lt k hk))
   have hno_k : ∀ c : Fin n, R.colLow c ≠ some k := fun c hc ↦ by
@@ -720,16 +721,16 @@ private lemma isLowReduced_vineyardUpdateR_neg_pos {n : ℕ}
       fun h ↦ hj.2.2 (h ▸ hr₀)⟩
 
 private lemma isLowReduced_vineyardUpdateR_neg_neg {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₀ i₁ : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i₀ i₁ : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hD_sq : D * D = 0)
-    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
+    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hk0 : R.colLow k = some i₀) (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
     (vineyardUpdateR R U k hk).IsLowReduced := by
   have hR_red := hRU.isLowReduced
   have hR_inj := isLowReduced_iff.mp hR_red
   obtain ⟨⟨_, _, hi₀_ne_i₁⟩, hR'k, hR'k', hout⟩ :=
     colLow_vineyardUpdateR_neg_neg hD_strict hD_sq hRU hD_adj hk0 hk1
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   refine isLowReduced_of_active_set hR_red {k, k'} {i₀, i₁} ?_ ?_ ?_ ?_
   · intro j₁ hj₁ j₂ hj₂ r₀ h₁ h₂
     rcases Finset.mem_insert.mp hj₁ with rfl | hj₁' <;>
@@ -757,33 +758,33 @@ private lemma isLowReduced_vineyardUpdateR_neg_neg {n : ℕ}
     exact ⟨fun h ↦ hj.1 (hR_inj (h ▸ hr₀) hk0), fun h ↦ hj.2 (hR_inj (h ▸ hr₀) hk1)⟩
 
 /-- Under the adjacent-transposition hypotheses (`D` strictly upper-triangular, `D * D = 0`,
-`D.IsRUDecomposition R U`, and `D k ⟨k.1 + 1, hk⟩ = 0`), `vineyardUpdateR R U k hk` is
+`D.IsRUDecomposition R U`, and `D k ⟨k.val + 1, hk⟩ = 0`), `vineyardUpdateR R U k hk` is
 column-reduced. -/
 theorem isLowReduced_vineyardUpdateR {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
-    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
+    {k : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
     (vineyardUpdateR R U k hk).IsLowReduced := by
   cases hk0 : R.colLow k with
   | none =>
-    cases hk1 : R.colLow ⟨k.1 + 1, hk⟩ with
+    cases hk1 : R.colLow ⟨k.val + 1, hk⟩ with
     | none => exact isLowReduced_vineyardUpdateR_pos_pos hD_strict hRU hk0 hk1
     | some _ => exact isLowReduced_vineyardUpdateR_pos_neg hD_strict hD_sq hRU hD_adj hk0 hk1
   | some _ =>
-    cases hk1 : R.colLow ⟨k.1 + 1, hk⟩ with
+    cases hk1 : R.colLow ⟨k.val + 1, hk⟩ with
     | none => exact isLowReduced_vineyardUpdateR_neg_pos hD_strict hD_sq hRU hk0 hk1
     | some _ => exact isLowReduced_vineyardUpdateR_neg_neg hD_strict hD_sq hRU hD_adj hk0 hk1
 
 /-- **Cohen-Steiner--Edelsbrunner--Morozov Vineyard Transposition Update Theorem.** Given an
 `n × n` strictly upper-triangular square-zero matrix `D` over `ZMod 2` with an $RU$ decomposition
-`D.IsRUDecomposition R U` and a vanishing adjacent entry `D k ⟨k.1 + 1, hk⟩ = 0`, the pair
+`D.IsRUDecomposition R U` and a vanishing adjacent entry `D k ⟨k.val + 1, hk⟩ = 0`, the pair
 `(vineyardUpdateR R U k hk, vineyardUpdateU R U k hk)` is an $RU$ decomposition of the conjugated
 differential matrix `P * D * P` with unit upper-triangular right factor. -/
 theorem isRUDecomposition_vineyardUpdate {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
-    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
+    {k : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
     (vineyardUpdateU R U k hk).IsUpperUnitriangular ∧
-      (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * D *
-        swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩).IsRUDecomposition
+      ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * D *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)).IsRUDecomposition
         (vineyardUpdateR R U k hk) (vineyardUpdateU R U k hk) := by
   have hU'_uni : (vineyardUpdateU R U k hk).IsUpperUnitriangular :=
     (isRUDecomposition_zmodTwo_iff.mp hRU).2.1.vineyardUpdateU R k hk
@@ -797,41 +798,41 @@ end VineyardMain
 
 section BoundedChangeAndExamples
 
-/-- **Bounded-change column corollary.** Outside `{k, ⟨k.1 + 1, hk⟩}` and the columns whose
-`R.colLow` lies in `{some k, some ⟨k.1 + 1, hk⟩}`, `vineyardUpdateR R U k hk` leaves `colLow`
+/-- **Bounded-change column corollary.** Outside `{k, ⟨k.val + 1, hk⟩}` and the columns whose
+`R.colLow` lies in `{some k, some ⟨k.val + 1, hk⟩}`, `vineyardUpdateR R U k hk` leaves `colLow`
 unchanged. -/
 theorem colLow_vineyardUpdateR_of_ne {n : ℕ} {D R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k c : Fin n} {hk : k.1 + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
-    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hck : c ≠ k) (hck' : c ≠ ⟨k.1 + 1, hk⟩) (hlowk : R.colLow c ≠ some k)
-    (hlowk' : R.colLow c ≠ some ⟨k.1 + 1, hk⟩) :
+    {k c : Fin n} {hk : k.val + 1 < n} (hD_strict : D.IsStrictlyUpperTriangular)
+    (hD_sq : D * D = 0) (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hck : c ≠ k) (hck' : c ≠ ⟨k.val + 1, hk⟩) (hlowk : R.colLow c ≠ some k)
+    (hlowk' : R.colLow c ≠ some ⟨k.val + 1, hk⟩) :
     (vineyardUpdateR R U k hk).colLow c = R.colLow c := by
   cases hk0 : R.colLow k with
   | none =>
-    cases hk1 : R.colLow ⟨k.1 + 1, hk⟩ with
+    cases hk1 : R.colLow ⟨k.val + 1, hk⟩ with
     | none =>
       exact (colLow_vineyardUpdateR_pos_pos hD_strict hRU hk0 hk1).2.2.2 c hck hck' hlowk hlowk'
     | some _ =>
       exact (colLow_vineyardUpdateR_pos_neg hD_strict hD_sq hRU hD_adj hk0 hk1).2.2.2.2 c hck
         hck' hlowk
   | some _ =>
-    cases hk1 : R.colLow ⟨k.1 + 1, hk⟩ with
+    cases hk1 : R.colLow ⟨k.val + 1, hk⟩ with
     | none =>
       exact (colLow_vineyardUpdateR_neg_pos hD_strict hD_sq hRU hk0 hk1).2.2.2.2 c hck hck' hlowk'
     | some _ =>
       exact (colLow_vineyardUpdateR_neg_neg hD_strict hD_sq hRU hD_adj hk0 hk1).2.2.2 c hck hck'
 
 /-- **Preservation of disjoint `(birth, death)` pairs.** For all indices `i, j` outside
-`{k, ⟨k.1 + 1, hk⟩}`, `(vineyardUpdateR R U k hk).colLow j = some i` holds if and only if
+`{k, ⟨k.val + 1, hk⟩}`, `(vineyardUpdateR R U k hk).colLow j = some i` holds if and only if
 `R.colLow j = some i`. -/
 theorem colLow_vineyardUpdateR_eq_some_iff_of_ne {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i j : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k i j : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hD_sq : D * D = 0)
-    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0)
-    (hik : i ≠ k) (hik' : i ≠ ⟨k.1 + 1, hk⟩) (hjk : j ≠ k) (hjk' : j ≠ ⟨k.1 + 1, hk⟩) :
+    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0)
+    (hik : i ≠ k) (hik' : i ≠ ⟨k.val + 1, hk⟩) (hjk : j ≠ k) (hjk' : j ≠ ⟨k.val + 1, hk⟩) :
     (vineyardUpdateR R U k hk).colLow j = some i ↔ R.colLow j = some i := by
   have hR_inj := isLowReduced_iff.mp hRU.isLowReduced
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   by_cases hlow : R.colLow j = some k ∨ R.colLow j = some k'
   · have hrhs : R.colLow j ≠ some i :=
       hlow.elim (fun hj h ↦ hik (Option.some.inj (hj.symm.trans h)).symm)
@@ -927,16 +928,17 @@ theorem IsRUDecomposition.card_adj_pairs_le_two {n : ℕ} {F : Type*} [Field F]
   exact le_trans (Finset.card_le_card hsub)
     (le_trans (Finset.card_union_le Sx Sy) (Nat.add_le_add (hsingle x) (hsingle y)))
 
-/-- At most two `(birth, death)` pairs in `vineyardUpdateR R U k hk` touch `{k, ⟨k.1 + 1, hk⟩}`. -/
+/-- At most two `(birth, death)` pairs in `vineyardUpdateR R U k hk` touch
+`{k, ⟨k.val + 1, hk⟩}`. -/
 theorem card_adj_pairs_vineyardUpdateR_le_two {n : ℕ}
-    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k : Fin n} {hk : k.1 + 1 < n}
+    {D R U : Matrix (Fin n) (Fin n) (ZMod 2)} {k : Fin n} {hk : k.val + 1 < n}
     (hD_strict : D.IsStrictlyUpperTriangular) (hD_sq : D * D = 0)
-    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
+    (hRU : D.IsRUDecomposition R U) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
     (Finset.univ.filter fun p : Fin n × Fin n ↦
       (vineyardUpdateR R U k hk).colLow p.2 = some p.1 ∧
-        (p.1 = k ∨ p.1 = ⟨k.1 + 1, hk⟩ ∨ p.2 = k ∨ p.2 = ⟨k.1 + 1, hk⟩)).card ≤ 2 :=
+        (p.1 = k ∨ p.1 = ⟨k.val + 1, hk⟩ ∨ p.2 = k ∨ p.2 = ⟨k.val + 1, hk⟩)).card ≤ 2 :=
   (isRUDecomposition_vineyardUpdate hD_strict hD_sq hRU hD_adj).2.card_adj_pairs_le_two
-    (conj_swapPermMatrix_mul_self_eq_zero hD_sq k ⟨k.1 + 1, hk⟩) k ⟨k.1 + 1, hk⟩
+    (conj_permMatrix_swap_mul_self_eq_zero hD_sq k ⟨k.val + 1, hk⟩) k ⟨k.val + 1, hk⟩
 
 private lemma isLowReduced_of_injOn_colLow {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
     (f : Fin n → Option (Fin n)) (hf : ∀ j, R.colLow j = f j)
@@ -948,17 +950,16 @@ private lemma isLowReduced_of_injOn_colLow {n : ℕ} {R : Matrix (Fin n) (Fin n)
 `D = single 0 2 1 + single 1 2 1` is strictly upper-triangular and square-zero with `D 0 1 = 0`,
 and `vineyardUpdateR D 1 0 _` preserves `colLow 2 = some 1`. -/
 theorem exists_vineyardUpdate_fin_three :
-    ∃ (D : Matrix (Fin 3) (Fin 3) (ZMod 2)) (hk : (0 : Fin 3).1 + 1 < 3),
+    ∃ (D : Matrix (Fin 3) (Fin 3) (ZMod 2)) (hk : (0 : Fin 3).val + 1 < 3),
       D.IsStrictlyUpperTriangular ∧ D * D = 0 ∧ D 0 ⟨0 + 1, hk⟩ = 0 ∧
       D.IsRUDecomposition D 1 ∧
       (vineyardUpdateR D 1 0 hk).colLow 0 = none ∧
       (vineyardUpdateR D 1 0 hk).colLow 1 = none ∧
       (vineyardUpdateR D 1 0 hk).colLow 2 = some 1 := by
   let D : Matrix (Fin 3) (Fin 3) (ZMod 2) := Matrix.single 0 2 1 + Matrix.single 1 2 1
-  have hk : (0 : Fin 3).1 + 1 < 3 := by decide
-  have hD_strict : D.IsStrictlyUpperTriangular :=
-    isStrictlyUpperTriangular_iff_le.mpr fun i j h ↦ by
-      fin_cases i <;> fin_cases j <;> simp_all [D]
+  have hk : (0 : Fin 3).val + 1 < 3 := by decide
+  have hD_strict : D.IsStrictlyUpperTriangular := fun i j h ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all [D]
   have hD_sq : D * D = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [D, Matrix.mul_apply, Fin.sum_univ_three]
   have hD_adj : D 0 ⟨0 + 1, hk⟩ = 0 := by simp [D]
@@ -986,8 +987,8 @@ strictly upper-triangular square-zero matrix `D` (`D 0 1 = 0`) whose conjugated 
 `(vineyardUpdateR D 1 0 _, vineyardUpdateU D 1 0 _)` applies the elementary column/row addition
 `1 + single 2 3 1` to restore column-reducedness with swapped death partners. -/
 theorem exists_vineyardUpdate_pos_pos_swap_fin_four :
-    ∃ (D : Matrix (Fin 4) (Fin 4) (ZMod 2)) (hk : (0 : Fin 4).1 + 1 < 4),
-      let P := swapPermMatrix (ZMod 2) 0 ⟨0 + 1, hk⟩
+    ∃ (D : Matrix (Fin 4) (Fin 4) (ZMod 2)) (hk : (0 : Fin 4).val + 1 < 4),
+      let P := (Equiv.swap (0 : Fin 4) ⟨0 + 1, hk⟩).permMatrix (ZMod 2)
       D.IsStrictlyUpperTriangular ∧ D * D = 0 ∧ D 0 ⟨0 + 1, hk⟩ = 0 ∧
       D.IsRUDecomposition D 1 ∧
       ¬ (P * D * P).IsLowReduced ∧
@@ -996,11 +997,10 @@ theorem exists_vineyardUpdate_pos_pos_swap_fin_four :
       (vineyardUpdateR D 1 0 hk).colLow 3 = some 0 := by
   let D : Matrix (Fin 4) (Fin 4) (ZMod 2) :=
     Matrix.single 0 2 1 + Matrix.single 0 3 1 + Matrix.single 1 2 1
-  have hk : (0 : Fin 4).1 + 1 < 4 := by decide
-  let P := swapPermMatrix (ZMod 2) 0 ⟨0 + 1, hk⟩
-  have hD_strict : D.IsStrictlyUpperTriangular :=
-    isStrictlyUpperTriangular_iff_le.mpr fun i j h ↦ by
-      fin_cases i <;> fin_cases j <;> simp_all [D]
+  have hk : (0 : Fin 4).val + 1 < 4 := by decide
+  let P := (Equiv.swap (0 : Fin 4) ⟨0 + 1, hk⟩).permMatrix (ZMod 2)
+  have hD_strict : D.IsStrictlyUpperTriangular := fun i j h ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all [D]
   have hD_sq : D * D = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [D, Matrix.mul_apply, Fin.sum_univ_four]
   have hD_adj : D 0 ⟨0 + 1, hk⟩ = 0 := by simp [D]
@@ -1028,8 +1028,8 @@ theorem exists_vineyardUpdate_pos_pos_swap_fin_four :
   have hp1 : D.pivotCol 1 = some 2 := hD_red.pivotCol_eq_some_iff.mpr hlow2
   have hU'_eq : vineyardUpdateU D 1 0 hk = 1 + Matrix.single 2 3 1 := by
     rw [vineyardUpdateU_def]; dsimp only
-    have hk'1 : (⟨(0 : Fin 4).1 + 1, hk⟩ : Fin 4) = 1 := rfl
-    simp only [hk'1, hlow0, hlow1, hp0, hp1, Matrix.mul_one, swapPermMatrix_mul_self]
+    have hk'1 : (⟨(0 : Fin 4).val + 1, hk⟩ : Fin 4) = 1 := rfl
+    simp only [hk'1, hlow0, hlow1, hp0, hp1, Matrix.mul_one, permMatrix_swap_mul_self]
     simp only [hD02]
     have hcond : (1 : Fin 4) < 3 ∧ (1 : Fin 4) < 2 := by decide
     simp [hcond]
@@ -1043,7 +1043,7 @@ of a strictly upper-triangular square-zero matrix `D` with `D 2 3 = 0`, `U 2 3 =
 `R.colLow 3 = some 0 < some 1 = R.colLow 2`, exercising the two-step `(P * R * P) * L * T` branch
 and swapping birth partners to `colLow 2 = some 1` and `colLow 3 = some 0`. -/
 theorem exists_vineyardUpdate_neg_neg_swap_fin_four :
-    ∃ (D R U : Matrix (Fin 4) (Fin 4) (ZMod 2)) (hk : (2 : Fin 4).1 + 1 < 4),
+    ∃ (D R U : Matrix (Fin 4) (Fin 4) (ZMod 2)) (hk : (2 : Fin 4).val + 1 < 4),
       D.IsStrictlyUpperTriangular ∧ D * D = 0 ∧ D 2 ⟨2 + 1, hk⟩ = 0 ∧
       D.IsRUDecomposition R U ∧ U 2 ⟨2 + 1, hk⟩ = 1 ∧
       R.colLow 2 = some 1 ∧ R.colLow 3 = some 0 ∧
@@ -1052,10 +1052,9 @@ theorem exists_vineyardUpdate_neg_neg_swap_fin_four :
   let R : Matrix (Fin 4) (Fin 4) (ZMod 2) := Matrix.single 1 2 1 + Matrix.single 0 3 1
   let U : Matrix (Fin 4) (Fin 4) (ZMod 2) := 1 + Matrix.single 2 3 1
   let D : Matrix (Fin 4) (Fin 4) (ZMod 2) := R * U
-  have hk : (2 : Fin 4).1 + 1 < 4 := by decide
-  have hD_strict : D.IsStrictlyUpperTriangular :=
-    isStrictlyUpperTriangular_iff_le.mpr fun i j h ↦ by
-      fin_cases i <;> fin_cases j <;> simp_all [D, R, U, Matrix.mul_apply, Fin.sum_univ_four]
+  have hk : (2 : Fin 4).val + 1 < 4 := by decide
+  have hD_strict : D.IsStrictlyUpperTriangular := fun i j h ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all [D, R, U, Matrix.mul_apply, Fin.sum_univ_four]
   have hD_sq : D * D = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [D, R, U, Matrix.mul_apply, Fin.sum_univ_four]
@@ -1076,7 +1075,7 @@ theorem exists_vineyardUpdate_neg_neg_swap_fin_four :
   obtain ⟨-, hR'2, hR'3, -⟩ :=
     colLow_vineyardUpdateR_neg_neg hD_strict hD_sq hRU hD_adj hlow2 hlow3
   have h01 : (0 : Fin 4) < 1 := by decide
-  have hU23' : U 2 ⟨(2 : Fin 4).1 + 1, hk⟩ = 1 := hU23
+  have hU23' : U 2 ⟨(2 : Fin 4).val + 1, hk⟩ = 1 := hU23
   simp only [hU23', h01, and_self, ↓reduceIte] at hR'2 hR'3
   exact ⟨D, R, U, hk, hD_strict, hD_sq, hD_adj, hRU, hU23, hlow2, hlow3, hR'2, hR'3⟩
 

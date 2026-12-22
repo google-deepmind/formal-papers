@@ -41,6 +41,11 @@ $\mathrm{sdepth}(\mathfrak{m}) = \mathrm{sdepth}_1(\mathfrak{m}) = \mathrm{hdept
   `MvPolynomial.hilbertSerreNumerator_coordVarIdeal_univ`,
   `MvPolynomial.zHilbertDepth_coordVarIdeal_univ_fin_three_rat`: maximal-ideal and $\mathbb{Q}$
   witnesses.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -60,28 +65,26 @@ theorem coarsenMultigradedPiece_submoduleMultigradedPiece {K σ M : Type*} [Comm
     [DecidableEq (σ →₀ ℤ)] [AddCommGroup M] [Module K M] [Module (MvPolynomial σ K) M]
     [IsScalarTower K (MvPolynomial σ K) M] {ℳ : (σ →₀ ℤ) → Submodule K M}
     [DirectSum.Decomposition ℳ] {U : Submodule (MvPolynomial σ K) M} (hU : U.IsHomogeneous ℳ) :
-    coarsenMultigradedPiece (submoduleMultigradedPiece ℳ U) =
-      submoduleZGradedPiece (coarsenMultigradedPiece ℳ) U := by
+    TauCeti.coarsenGrading (submoduleMultigradedPiece ℳ U) totalIntDegree =
+      submoduleZGradedPiece (TauCeti.coarsenGrading ℳ totalIntDegree) U := by
   classical
   funext d
-  refine le_antisymm (iSup₂_le fun a ha u hu ↦ ha ▸ le_coarsenMultigradedPiece ℳ a hu)
+  refine le_antisymm
+    (TauCeti.coarsenGrading_le_iff.mpr fun a ha u hu ↦
+      ha ▸ TauCeti.mem_coarsenGrading_of_mem totalIntDegree hu)
     fun u hu ↦ ?_
   have hproj_zero : ∀ a : σ →₀ ℤ, totalIntDegree a ≠ d →
       (DirectSum.decompose ℳ (u : M) a : M) = 0 := fun a had ↦ by
-    rw [mem_submoduleZGradedPiece_iff, coarsenMultigradedPiece_apply, iSup_subtype'] at hu
-    change multigradeProj ℳ a (u : M) = 0
-    exact Submodule.iSup_induction (fun b : {b : σ →₀ ℤ // totalIntDegree b = d} ↦ ℳ b.1)
-      (motive := fun z ↦ multigradeProj ℳ a z = 0) hu
-      (fun ⟨b, hb⟩ _ hz ↦ multigradeProj_of_mem_ne ℳ hz fun hba ↦ had (hba ▸ hb))
-      (map_zero (multigradeProj ℳ a)) (fun _ _ h₁ h₂ ↦ by rw [map_add, h₁, h₂, add_zero])
+    rw [mem_submoduleZGradedPiece_iff, TauCeti.mem_coarsenGrading_iff] at hu
+    exact hu a had
   have hu_sum : u = ∑ a ∈ (DirectSum.decompose ℳ (u : M)).support,
-      (⟨(DirectSum.decompose ℳ (u : M) a : M), hU a u.2⟩ : U) := by
+      (⟨(DirectSum.decompose ℳ (u : M) a : M), hU a u.property⟩ : U) := by
     ext; rw [Submodule.coe_sum]; exact (DirectSum.sum_support_decompose ℳ (u : M)).symm
   rw [hu_sum]; refine Submodule.sum_mem _ fun a _ ↦ ?_
   by_cases had : totalIntDegree a = d
-  · exact had ▸ le_coarsenMultigradedPiece (submoduleMultigradedPiece ℳ U) a
-      (DirectSum.decompose ℳ (u : M) a).2
-  · have h0 : (⟨(DirectSum.decompose ℳ (u : M) a : M), hU a u.2⟩ : U) = 0 :=
+  · exact had ▸ TauCeti.mem_coarsenGrading_of_mem (ℳ := submoduleMultigradedPiece ℳ U)
+      totalIntDegree (DirectSum.decompose ℳ (u : M) a).property
+  · have h0 : (⟨(DirectSum.decompose ℳ (u : M) a : M), hU a u.property⟩ : U) = 0 :=
       Subtype.ext (hproj_zero a had)
     rw [h0]; exact Submodule.zero_mem _
 
@@ -123,17 +126,18 @@ private lemma zCoordRetract_stanleyEval_bridge {K σ M : Type*} [CommRing K]
 
 /-- Coarsening inequality $\mathrm{sdepth}(M) \le \mathrm{sdepth}_1(M)$ over a field `K`,
 embedding every coordinate Stanley decomposition `(m, Z)` of `(M, ℳ)` as a $\mathbb{Z}$-graded
-Stanley decomposition of `(M, coarsenMultigradedPiece ℳ)`. -/
+Stanley decomposition of `(M, TauCeti.coarsenGrading ℳ totalIntDegree)`. -/
 theorem stanleyDepth_le_zStanleyDepth_coarsen {K σ M : Type*} [Field K]
     [AddCommGroup M] [Module K M] [Module (MvPolynomial σ K) M]
     [IsScalarTower K (MvPolynomial σ K) M] (ℳ : (σ →₀ ℤ) → Submodule K M) :
-    stanleyDepth ℳ ≤ zStanleyDepth σ (coarsenMultigradedPiece ℳ) := by
+    stanleyDepth ℳ ≤ zStanleyDepth σ (TauCeti.coarsenGrading ℳ totalIntDegree) := by
   refine sSup_le ?_; rintro _ ⟨r, m, Z, hSD, rfl⟩
   let ρ : Fin r → GradedAlgRetract (zGradedPiece K σ) := fun i ↦
     coordGradedAlgRetract K (zGradedPiece K σ) monomial_coeff_mem_zGradedPiece (Z i)
-  have hZD : IsZStanleyDecomposition (coarsenMultigradedPiece ℳ) ρ m := by
+  have hZD : IsZStanleyDecomposition (TauCeti.coarsenGrading ℳ totalIntDegree) ρ m := by
     refine ⟨fun i ↦ ⟨?_, (zCoordRetract_stanleyEval_bridge (m i) (Z i)).1.mpr (hSD.1 i).2⟩, ?_⟩
-    · obtain ⟨a, ha⟩ := (hSD.1 i).1; exact ⟨totalIntDegree a, le_coarsenMultigradedPiece ℳ a ha⟩
+    · obtain ⟨a, ha⟩ := (hSD.1 i).1
+      exact ⟨totalIntDegree a, TauCeti.mem_coarsenGrading_of_mem totalIntDegree ha⟩
     · convert hSD.2 using 1; funext i; exact (zCoordRetract_stanleyEval_bridge (m i) (Z i)).2
   have hdepth : decompStanleyDepth Z = decompHilbertDepth ρ := by
     rw [decompHilbertDepth_eq_iInf, decompStanleyDepth_def]
@@ -467,8 +471,8 @@ private lemma lmap_decompose_symm_mem {K M N : Type*} [Field K] [AddCommGroup M]
   let y : ↥(𝒩 d) := φ d ⟨x, hx⟩
   have hsymm : (DirectSum.decomposeLinearEquiv 𝒩).symm (DirectSum.of (fun c ↦ ↥(𝒩 c)) d y) =
       (y : N) := (DirectSum.decomposeLinearEquiv 𝒩).injective <| by
-    rw [LinearEquiv.apply_symm_apply]; exact (DirectSum.decompose_of_mem 𝒩 y.2).symm
-  rw [hdec, DirectSum.lmap_of, hsymm]; exact y.2
+    rw [LinearEquiv.apply_symm_apply]; exact (DirectSum.decompose_of_mem 𝒩 y.property).symm
+  rw [hdec, DirectSum.lmap_of, hsymm]; exact y.property
 
 private lemma exists_graded_linearEquiv_of_finrank_eq {K M N : Type*} [Field K]
     [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
@@ -621,8 +625,8 @@ private lemma le_zHilbertDepth_and_le_zModuleDim_of_powerSeries_nonneg [Nontrivi
   let _ : ∀ c : ℤ, Module.Finite K (ℳ c) := moduleFinite_zGradedPiece σ ℳ
   have hfin_W : ∀ c : ℤ, Module.Finite K (𝒲 c) := fun c ↦ by
     let ePi : 𝒲 c ≃ₗ[K] ∀ i : Fin r, shiftZGradedPiece (ρ i).piece (s i) c :=
-      { toFun := fun y i ↦ ⟨y.1 i, mem_piZGradedPiece_iff.mp y.2 i⟩
-        invFun := fun y ↦ ⟨fun i ↦ (y i).1, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).2⟩
+      { toFun := fun y i ↦ ⟨y.val i, mem_piZGradedPiece_iff.mp y.property i⟩
+        invFun := fun y ↦ ⟨fun i ↦ (y i).val, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     exact Module.Finite.equiv ePi.symm
@@ -776,8 +780,8 @@ private lemma coeff_one_one_sub_X_pow (e : ℕ) :
   rw [zModuleDim_self, mul_comm, zHilbertPowerSeries_zGradedPiece_mul, Polynomial.coe_one]
 
 private lemma coarsen_coordVarIdeal_univ_eq (K σ : Type*) [CommRing K] :
-    coarsenMultigradedPiece (submoduleMultigradedPiece (multigradedPiece K σ)
-      (coordVarIdeal K (Set.univ : Set σ))) =
+    TauCeti.coarsenGrading (submoduleMultigradedPiece (multigradedPiece K σ)
+      (coordVarIdeal K (Set.univ : Set σ))) totalIntDegree =
       submoduleZGradedPiece (zGradedPiece K σ) (coordVarIdeal K (Set.univ : Set σ)) := by
   classical
   rw [coarsenMultigradedPiece_submoduleMultigradedPiece

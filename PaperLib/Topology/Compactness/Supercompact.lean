@@ -90,6 +90,11 @@ Specifically, we prove:
   `TopologicalSpace.not_supercompactSpace_sixPointNonSupercompact`,
   `TopologicalSpace.exists_nontrivial_compact_t0_not_supercompact`: subbasis rigidity and the
   Verbeek--van Mill six-point counterexample.
+
+## References
+
+* Lourival Lima, Jorge Vielma, *Goldbach and Alexandroff Shake Hands*, arXiv:2610.25573 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,7 +365,7 @@ theorem isBinaryOpenSubbasis_setOf_isOpen_of_exists_mem_all_nonempty_isClosed {X
   have hU₀open : IsOpen U₀ := hUS hU₀U
   have hU₀compl : U₀ᶜ = ∅ := by
     by_contra hne
-    exact hp U₀ᶜ hU₀open.isClosed_compl (nonempty_iff_ne_empty.mpr hne) hpU₀
+    exact hp U₀ᶜ hU₀open.isClosed_compl (ne_empty_iff_nonempty.mp hne) hpU₀
   have hU₀univ : U₀ = Set.univ := compl_empty_iff.mp hU₀compl
   exact ⟨{U₀}, by simpa using hU₀U, by simp, by simp [hU₀univ]⟩
 
@@ -418,11 +423,11 @@ theorem isBinaryClosedSubbasis_orderIntervals {X : Type u} [LinearOrder X] [t : 
     refine ⟨hgen, fun C hCG _ hlink ↦ ?_⟩
     rw [sInter_eq_iInter]
     refine CompactSpace.iInter_nonempty (fun i : C ↦ ?_) fun s ↦ ?_
-    · rcases hCG i.2 with ⟨a, hEq | hEq⟩ <;> rw [hEq]
+    · rcases hCG i.property with ⟨a, hEq | hEq⟩ <;> rw [hEq]
       exacts [isClosed_Iic, isClosed_Ici]
     · have htag : ∀ i : C, ∃ q : X ⊕ X,
           (i : Set X) = Sum.elim Iic Ici q := fun i ↦ by
-        rcases hCG i.2 with ⟨a, hEq | hEq⟩
+        rcases hCG i.property with ⟨a, hEq | hEq⟩
         · exact ⟨Sum.inl a, hEq⟩
         · exact ⟨Sum.inr a, hEq⟩
       choose tag htag_eq using htag
@@ -472,7 +477,7 @@ theorem isBinaryClosedSubbasis_orderIntervals {X : Type u} [LinearOrder X] [t : 
             | inr b =>
               have hb : R.max' hRne = b := by simpa [hq] using hj₀
               simp [hb]
-          obtain ⟨z, hzi₀, hzj₀⟩ := hlink i₀.1 i₀.2 j₀.1 j₀.2
+          obtain ⟨z, hzi₀, hzj₀⟩ := hlink i₀.val i₀.property j₀.val j₀.property
           rw [hi₀_eq] at hzi₀
           rw [hj₀_eq] at hzj₀
           have hba : R.max' hRne ≤ L.min' hLne := le_trans hzj₀ hzi₀
@@ -886,7 +891,7 @@ theorem supercompactSpace_of_isClopen {X : Type u} [TopologicalSpace X] {s : Set
     have hR : Sum.inr ⁻¹' (e ⁻¹' u) = ((↑) ⁻¹' u : Set (sᶜ : Set X)) := rfl
     rw [hL, hR]
     refine ⟨fun ⟨hu1, hu2⟩ ↦ ?_, fun hu ↦
-      ⟨hu.preimage continuous_subtype_val, hu.preimage continuous_subtype_val⟩⟩
+      ⟨hu.preimage continuous_subtypeVal, hu.preimage continuous_subtypeVal⟩⟩
     have ho1 : IsOpen (((↑) : s → X) '' ((↑) ⁻¹' u)) := hu1.trans hs.isOpen
     have ho2 : IsOpen (((↑) : (sᶜ : Set X) → X) '' ((↑) ⁻¹' u)) := hu2.trans hs.compl.isOpen
     rw [Subtype.image_preimage_coe] at ho1 ho2

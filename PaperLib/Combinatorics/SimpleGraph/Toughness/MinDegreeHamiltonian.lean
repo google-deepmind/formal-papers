@@ -49,6 +49,11 @@ degree `SimpleGraph.minDegree` in sufficient conditions for Hamiltonicity:
   `SimpleGraph.mul_minDegree_add_one_le_card_of_isTough_of_not_isHamiltonian`,
   `SimpleGraph.isHamiltonian_of_isTough_nat_of_card_lt_mul_minDegree_add_one`: contrapositive
   degree/order bounds and natural-number toughness specialization.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,8 +102,8 @@ theorem isTough_one_of_isTough_of_div_sub_one_lt_minDegree
     obtain ⟨u, huK⟩ := K.exists_rep
     let KC : Finset V := (fib K).map ⟨Subtype.val, Subtype.val_injective⟩
     have hKC_card : KC.card = (fib K).card := card_map _
-    have hu_mem : u.1 ∈ KC := mem_map.mpr ⟨u, mem_filter.mpr ⟨mem_univ u, huK⟩, rfl⟩
-    have hsub : G.neighborFinset u.1 ⊆ (KC.erase u.1) ∪ S.toFinset := fun w hw ↦ by
+    have hu_mem : u.val ∈ KC := mem_map.mpr ⟨u, mem_filter.mpr ⟨mem_univ u, huK⟩, rfl⟩
+    have hsub : G.neighborFinset u.val ⊆ (KC.erase u.val) ∪ S.toFinset := fun w hw ↦ by
       rw [mem_neighborFinset] at hw
       by_cases hwS : w ∈ S
       · exact mem_union_right _ (Set.mem_toFinset.mpr hwS)
@@ -106,11 +111,11 @@ theorem isTough_one_of_isTough_of_div_sub_one_lt_minDegree
         exact mem_filter.mpr ⟨mem_univ _,
           (ConnectedComponent.connectedComponentMk_eq_of_adj
             (show (G.induce Sᶜ).Adj ⟨w, hwS⟩ u from hw.symm)).trans huK⟩
-    have hdeg_le : G.degree u.1 ≤ (KC.erase u.1).card + S.toFinset.card :=
+    have hdeg_le : G.degree u.val ≤ (KC.erase u.val).card + S.toFinset.card :=
       (card_le_card hsub).trans (card_union_le _ _)
-    have herase : (KC.erase u.1).card + 1 = (fib K).card :=
+    have herase : (KC.erase u.val).card + 1 = (fib K).card :=
       (card_erase_add_one hu_mem).trans hKC_card
-    have hmin : G.minDegree ≤ G.degree u.1 := G.minDegree_le_degree u.1
+    have hmin : G.minDegree ≤ G.degree u.val := G.minDegree_le_degree u.val
     have hS_card : S.toFinset.card = s := by
       simpa [s, Set.coe_toFinset] using (Set.ncard_coe_finset S.toFinset).symm
     rw [hS_card] at hdeg_le
@@ -247,7 +252,7 @@ theorem isHamiltonian_of_isTough_of_div_sub_one_lt_minDegree_of_card_le_four
     obtain ⟨p⟩ := hpre ⟨v, hv_compl⟩ ⟨w, hw_compl⟩
     cases p with
     | nil => exact hw_ne rfl
-    | @cons _ z _ hadj _ => exact z.2 hadj
+    | @cons _ z _ hadj _ => exact z.property hadj
   omega
 
 end BaseCases

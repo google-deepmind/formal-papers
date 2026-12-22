@@ -28,6 +28,11 @@ needed for the unconditional proof of Sono's multidimensional sieve asymptotic:
 3. **Smooth simplex profile regularity and deleted-coordinate cube bridges**:
    `exists_bound_and_lipschitz_of_contDiff_simplexRk`, `contDiff_supp_eq_zero_of_sum_ge_one`,
    `sonoIntegralI_eq_unitCube`, `equivFinPred`, and `integral_unitCubeHat_eq_unitCube`.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

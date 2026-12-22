@@ -32,6 +32,11 @@ for measurable `[0, 1]`-valued functions, defines the piecewise constant empiric
   `ProbabilityTheory.tendsto_empiricalPermuton_of_tendsto_eLpNorm_empiricalStepFun`:
   empirical step function, its `[0, 1]` bounds and measurability, `1 / n` Wasserstein-1
   approximation of empirical permutons, and induced weak convergence corollary.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,18 +185,18 @@ theorem tfae_tendsto_graphMeasure_eLpNorm {ι : Type*} {F : Filter ι}
       let φ₁ : (ℝ × ℝ) →ᵇ ℝ := BoundedContinuousFunction.ofNormedAddCommGroup
         (fun p ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one p.2 : ℝ) ^ 2) (by fun_prop) 1 fun p ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-          exact pow_le_one₀ (Set.projIcc 0 1 zero_le_one p.2).2.1
-            (Set.projIcc 0 1 zero_le_one p.2).2.2
+          exact pow_le_one₀ (Set.projIcc 0 1 zero_le_one p.2).property.1
+            (Set.projIcc 0 1 zero_le_one p.2).property.2
       let φ₂ : (ℝ × ℝ) →ᵇ ℝ := BoundedContinuousFunction.ofNormedAddCommGroup
         (fun p ↦ g p.1 * (Set.projIcc (0 : ℝ) 1 zero_le_one p.2 : ℝ))
         ((g.continuous.comp continuous_fst).mul
-          (continuous_subtype_val.comp (continuous_projIcc.comp continuous_snd)))
+          (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd)))
         ‖g‖ fun p ↦ by
           rw [Real.norm_eq_abs, abs_mul]
           refine (mul_le_mul (g.norm_coe_le_norm p.1) ?_ (abs_nonneg _) (norm_nonneg g)).trans_eq
             (mul_one _)
-          rw [abs_of_nonneg (Set.projIcc 0 1 zero_le_one p.2).2.1]
-          exact (Set.projIcc 0 1 zero_le_one p.2).2.2
+          rw [abs_of_nonneg (Set.projIcc 0 1 zero_le_one p.2).property.1]
+          exact (Set.projIcc 0 1 zero_le_one p.2).property.2
       have hlim1 := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hweak) φ₁
       have hlim2 := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hweak) φ₂
       simp only [Measure.coe_toProbabilityMeasure] at hlim1 hlim2
@@ -367,13 +372,13 @@ theorem empiricalStepFun_eq_on_Ioc {n : ℕ} [NeZero n] (σ : Equiv.Perm (Fin n)
     {x : ℝ} (hx : x ∈ Set.Ioc ((i : ℝ) / n) (((i : ℝ) + 1) / n)) :
     empiricalStepFun σ x = ((σ i : ℕ) + 1 : ℝ) / n := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (NeZero.pos n)
-  have hx0 : 0 < x := (div_nonneg (Nat.cast_nonneg i.1) hn_pos.le).trans_lt hx.1
+  have hx0 : 0 < x := (div_nonneg (Nat.cast_nonneg i.val) hn_pos.le).trans_lt hx.1
   have hx1 : x ≤ 1 := by
     refine hx.2.trans ?_
     rw [div_le_one hn_pos]
     exact_mod_cast Nat.succ_le_of_lt i.isLt
-  have hceil : ⌈(n : ℝ) * x⌉₊ = i.1 + 1 := by
-    rw [Nat.ceil_eq_iff (Nat.succ_ne_zero i.1)]
+  have hceil : ⌈(n : ℝ) * x⌉₊ = i.val + 1 := by
+    rw [Nat.ceil_eq_iff (Nat.succ_ne_zero i.val)]
     refine ⟨?_, ?_⟩
     · have hlt : (i : ℝ) < (n : ℝ) * x := (div_lt_iff₀' hn_pos).mp hx.1
       push_cast
@@ -408,7 +413,7 @@ theorem empiricalStepFun_eq_sum_indicator {n : ℕ} [NeZero n] (σ : Equiv.Perm 
     have hkpos : 0 < k := Nat.ceil_pos.mpr (mul_pos hn_pos hx.1)
     have hkle : k ≤ n := Nat.ceil_le.mpr (by nlinarith [hx.2])
     let i₀ : Fin n := ⟨k - 1, by omega⟩
-    have hi₀_val : i₀.1 + 1 = k := by dsimp [i₀]; omega
+    have hi₀_val : i₀.val + 1 = k := by dsimp [i₀]; omega
     have hmem : x ∈ Set.Ioc ((i₀ : ℝ) / n) (((i₀ : ℝ) + 1) / n) := by
       refine ⟨?_, ?_⟩
       · rw [div_lt_iff₀' hn_pos]
@@ -434,7 +439,7 @@ theorem empiricalStepFun_eq_sum_indicator {n : ℕ} [NeZero n] (σ : Equiv.Perm 
     split_ifs
     symm
     refine Finset.sum_eq_zero fun i _ ↦ Set.indicator_of_notMem (fun hi ↦ hx ?_) _
-    have hx0 : 0 < x := (div_nonneg (Nat.cast_nonneg i.1) hn_pos.le).trans_lt hi.1
+    have hx0 : 0 < x := (div_nonneg (Nat.cast_nonneg i.val) hn_pos.le).trans_lt hi.1
     have hx1 : x ≤ 1 :=
       hi.2.trans ((div_le_one hn_pos).mpr (by exact_mod_cast Nat.succ_le_of_lt i.isLt))
     exact ⟨hx0, hx1⟩
@@ -458,7 +463,7 @@ private lemma unitUniformMeasure_eq_sum_Ioc (n : ℕ) [NeZero n] :
     simp only [mem_iUnion, mem_Ioc]
     constructor
     · rintro ⟨i, h1, h2⟩
-      exact ⟨(div_nonneg (Nat.cast_nonneg i.1) hn_pos.le).trans_lt h1,
+      exact ⟨(div_nonneg (Nat.cast_nonneg i.val) hn_pos.le).trans_lt h1,
         h2.trans ((div_le_one hn_pos).mpr (by exact_mod_cast Nat.succ_le_of_lt i.isLt))⟩
     · rintro ⟨hx0, hx1⟩
       let k : ℕ := ⌈(n : ℝ) * x⌉₊

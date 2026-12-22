@@ -3,7 +3,6 @@ module
 public import PaperLib.Geometry.Complex.Automorphism
 public import PaperLib.Geometry.MetricLieGroup.Milnor
 public import PaperLib.Geometry.PseudoRiemannian.CurvatureInheritance
-public import PaperLib.Geometry.PseudoRiemannian.WeylTensor
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Subalgebra
 
@@ -32,6 +31,12 @@ provides canonical Bianchi type III and abelian Lie-subalgebra classification eq
 - `PseudoRiemannian.isLieAbelian_lieSpan_three_of_bracket_eq_zero`: abelianness `IsLieAbelian` of
   any Lie subalgebra `LieSubalgebra.lieSpan ℝ L {e₀, e₁, e₃}` spanned by three mutually commuting
   generators.
+
+## References
+
+* Konstantin Osetrin, Altair Filippov, Evgeny Osetrin, *Exact models of pure radiation in R^2
+  gravity for spatially homogeneous Shapovalov spacetimes type II*, arXiv:2012.08470 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,8 @@ theorem IsKillingField.mlieBracket
   have mdMetric {A B : Π y : M, TangentSpace I y}
       (hA : CMDiff ∞ (T% A)) (hB : CMDiff ∞ (T% B)) (x : M) :
       MDiffAt (fun y ↦ g y (A y) (B y)) x :=
-    g.mdifferentiableAt_apply (hA.mdifferentiable (by simp) x) (hB.mdifferentiable (by simp) x)
+    g.mdifferentiableAt_apply (by simp) (hA.mdifferentiable (by simp) x)
+      (hB.mdifferentiable (by simp) x)
   have hKV_mvf : ∀ {A B : Π y : M, TangentSpace I y},
       CMDiff ∞ (T% A) → CMDiff ∞ (T% B) → ∀ y : M,
         mvfderiv I (fun z ↦ g z (A z) (B z)) y (V y) =
@@ -475,7 +481,7 @@ theorem lieSubalgebra_lieSpan_three_eq_submodule_span
 private theorem basis_repr_comb3 {S : Type*} [AddCommGroup S] [Module ℝ S]
     (b : Module.Basis (Fin 3) ℝ S) (c₀ c₁ c₂ : ℝ) (i : Fin 3) :
     b.repr (c₀ • b 0 + c₁ • b 1 + c₂ • b 2) i = ![c₀, c₁, c₂] i := by
-  simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+  simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply]
   fin_cases i <;> simp
 
@@ -520,7 +526,7 @@ def bianchiIIISubalgebraEquivAffineLineProdReal
     rwa [hcomp]
   have hv_span : ⊤ ≤ Submodule.span ℝ (Set.range ![v₁, v₂, v₃]) := by
     intro u _
-    have hu : (u : L) ∈ S.toSubmodule := u.2
+    have hu : (u : L) ∈ S.toSubmodule := u.property
     rw [lieSubalgebra_lieSpan_three_eq_submodule_span e₁ e₂ e₃ c h12 h13 h23] at hu
     have hrange : ((S.incl : S →ₗ[ℝ] L) '' Set.range ![v₁, v₂, v₃]) =
         ({e₁, e₂, e₃} : Set L) := by
@@ -579,6 +585,44 @@ def bianchiIIISubalgebraEquivAffineLineProdReal
       dsimp only
       rw [hbr]
       fin_cases i <;> simp; ring }
+
+/-- Explicit coordinate formula for the inverse of
+`bianchiIIISubalgebraEquivAffineLineProdReal`. -/
+theorem bianchiIIISubalgebraEquivAffineLineProdReal_apply_symm
+    {L : Type*} [LieRing L] [LieAlgebra ℝ L]
+    (e₁ e₂ e₃ : L) (c : ℝ)
+    (hlin : LinearIndependent ℝ ![e₁, e₂, e₃])
+    (h12 : ⁅e₁, e₂⁆ = e₁) (h13 : ⁅e₁, e₃⁆ = c • e₁) (h23 : ⁅e₂, e₃⁆ = 0)
+    (w : LieAlgebra.AffineLineProdReal) :
+    ((bianchiIIISubalgebraEquivAffineLineProdReal e₁ e₂ e₃ c hlin h12 h13 h23).symm w : L) =
+      (w.toEuclidean 1) • e₁ + (-(w.toEuclidean 0 + c * w.toEuclidean 2)) • e₂ +
+        (w.toEuclidean 2) • e₃ := by
+  dsimp [bianchiIIISubalgebraEquivAffineLineProdReal]
+  simp [Module.Basis.mk_apply]
+
+/-- Explicit coordinate formula for `bianchiIIISubalgebraEquivAffineLineProdReal` on any linear
+combination `x₁ • e₁ + x₂ • e₂ + x₃ • e₃`. -/
+theorem bianchiIIISubalgebraEquivAffineLineProdReal_apply
+    {L : Type*} [LieRing L] [LieAlgebra ℝ L]
+    (e₁ e₂ e₃ : L) (c : ℝ)
+    (hlin : LinearIndependent ℝ ![e₁, e₂, e₃])
+    (h12 : ⁅e₁, e₂⁆ = e₁) (h13 : ⁅e₁, e₃⁆ = c • e₁) (h23 : ⁅e₂, e₃⁆ = 0)
+    (u : LieSubalgebra.lieSpan ℝ L ({e₁, e₂, e₃} : Set L)) (x₁ x₂ x₃ : ℝ)
+    (hu : (u : L) = x₁ • e₁ + x₂ • e₂ + x₃ • e₃) :
+    bianchiIIISubalgebraEquivAffineLineProdReal e₁ e₂ e₃ c hlin h12 h13 h23 u =
+      LieAlgebra.AffineLineProdReal.ofEuclidean
+        (WithLp.toLp 2 ![-x₂ - c * x₃, x₁, x₃]) := by
+  let e := bianchiIIISubalgebraEquivAffineLineProdReal e₁ e₂ e₃ c hlin h12 h13 h23
+  let w := LieAlgebra.AffineLineProdReal.ofEuclidean
+    (WithLp.toLp 2 ![-x₂ - c * x₃, x₁, x₃])
+  change e u = w
+  rw [← e.apply_symm_apply w]
+  congr 1
+  refine Subtype.ext ?_
+  rw [hu, bianchiIIISubalgebraEquivAffineLineProdReal_apply_symm]
+  simp only [w, affineLineProdReal_ofEuclidean_toEuclidean, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val]
+  module
 
 /-- Any Lie subalgebra `LieSubalgebra.lieSpan ℝ L {e₀, e₁, e₃}` spanned by three mutually
 commuting generators `e₀, e₁, e₃` is abelian (`IsLieAbelian`). -/

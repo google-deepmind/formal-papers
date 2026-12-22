@@ -106,11 +106,11 @@ theorem isBoundedFiniteSchwartz_image_finiteAdelicFourier
   let J : (FractionalIdeal (𝓞 K)⁰ K)ˣ := traceDualIdeal K I
   have hlc_all : ∀ x : s, ∃ U : (FractionalIdeal (𝓞 K)⁰ K)ˣ,
       ∀ a ∈ finiteIdealHat K U,
-        finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.1 * a) = 1 := fun x ↦ by
-    have hopen : IsOpen {a : 𝔸ᶠ[K] | finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.1 * a) = 1} :=
+        finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.val * a) = 1 := fun x ↦ by
+    have hopen : IsOpen {a : 𝔸ᶠ[K] | finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.val * a) = 1} :=
       (isLocallyConstant_finiteAddChar K).comp_continuous
         (continuous_const.mul continuous_id) |>.isOpen_fiber 1
-    have hnhds : {a : 𝔸ᶠ[K] | finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.1 * a) = 1} ∈ 𝓝 (0 : 𝔸ᶠ[K]) :=
+    have hnhds : {a : 𝔸ᶠ[K] | finiteAddChar K (algebraMap K 𝔸ᶠ[K] x.val * a) = 1} ∈ 𝓝 (0 : 𝔸ᶠ[K]) :=
       hopen.mem_nhds (by simp)
     obtain ⟨U, -, hU⟩ := exists_finiteIdealHat_subset_of_mem_nhds_zero (K := K) hnhds
     exact ⟨U, fun a ha ↦ hU ha⟩
@@ -220,8 +220,8 @@ theorem isBoundedFiniteSchwartz_image_finiteAdelicFourier
     let t₁ : Finset 𝔸ᶠ[K] := t₀.filter fun y ↦
       (((y + ·) '' (finiteIdealHat K L : Set 𝔸ᶠ[K])) ∩
         (finiteIdealHat K J : Set 𝔸ᶠ[K])).Nonempty
-    choose qf hqfJ hqf_eq using fun y : t₁ ↦ hrep y.1 (Finset.mem_filter.mp y.2).1
-      (Finset.mem_filter.mp y.2).2
+    choose qf hqfJ hqf_eq using fun y : t₁ ↦ hrep y.val (Finset.mem_filter.mp y.property).1
+      (Finset.mem_filter.mp y.property).2
     let cosetOf : K → Set 𝔸ᶠ[K] := fun q ↦
       (algebraMap K 𝔸ᶠ[K] q + ·) '' (finiteIdealHat K L : Set 𝔸ᶠ[K])
     let imgCosets : Finset (Set 𝔸ᶠ[K]) := Finset.univ.image fun y : t₁ ↦ cosetOf (qf y)
@@ -231,36 +231,39 @@ theorem isBoundedFiniteSchwartz_image_finiteAdelicFourier
       obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hS
       exact ⟨qf y, hqfJ y, rfl⟩
     choose rep hrepJ hrep_eq using hpick
-    let t : Finset K := imgCosets.attach.image fun S ↦ rep S.1 S.2
+    let t : Finset K := imgCosets.attach.image fun S ↦ rep S.val S.property
     refine ⟨t, ?_, ?_, ?_⟩
     · intro q hq
       obtain ⟨S, -, rfl⟩ := Finset.mem_image.mp hq
-      exact hrepJ S.1 S.2
+      exact hrepJ S.val S.property
     · intro q₁ hq₁ q₂ hq₂ hne
       obtain ⟨S₁, -, rfl⟩ := Finset.mem_image.mp hq₁
       obtain ⟨S₂, -, rfl⟩ := Finset.mem_image.mp hq₂
-      have hSne : S₁.1 ≠ S₂.1 := fun hS ↦ hne (by
+      have hSne : S₁.val ≠ S₂.val := fun hS ↦ hne (by
         have hsub : S₁ = S₂ := Subtype.ext hS
         rw [hsub])
       rw [Set.disjoint_left]
       rintro w ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, hEq⟩
       apply hSne
-      rw [← hrep_eq S₁.1 S₁.2, ← hrep_eq S₂.1 S₂.2]
+      rw [← hrep_eq S₁.val S₁.property, ← hrep_eq S₂.val S₂.property]
       ext z
       simp only [cosetOf, Set.mem_image, SetLike.mem_coe]
-      have hdiff : algebraMap K 𝔸ᶠ[K] (rep S₁.1 S₁.2) - algebraMap K 𝔸ᶠ[K] (rep S₂.1 S₂.2) ∈
+      have hdiff : algebraMap K 𝔸ᶠ[K] (rep S₁.val S₁.property) -
+          algebraMap K 𝔸ᶠ[K] (rep S₂.val S₂.property) ∈
           finiteIdealHat K L := by
-        have : algebraMap K 𝔸ᶠ[K] (rep S₁.1 S₁.2) -
-            algebraMap K 𝔸ᶠ[K] (rep S₂.1 S₂.2) = u₂ - u₁ := by
+        have : algebraMap K 𝔸ᶠ[K] (rep S₁.val S₁.property) -
+            algebraMap K 𝔸ᶠ[K] (rep S₂.val S₂.property) = u₂ - u₁ := by
           linear_combination -hEq
         rw [this]
         exact sub_mem hu₂ hu₁
       constructor
       · rintro ⟨v, hvL, rfl⟩
-        exact ⟨(algebraMap K 𝔸ᶠ[K] (rep S₁.1 S₁.2) - algebraMap K 𝔸ᶠ[K] (rep S₂.1 S₂.2)) + v,
+        exact ⟨(algebraMap K 𝔸ᶠ[K] (rep S₁.val S₁.property) -
+            algebraMap K 𝔸ᶠ[K] (rep S₂.val S₂.property)) + v,
           add_mem hdiff hvL, by abel⟩
       · rintro ⟨v, hvL, rfl⟩
-        exact ⟨v - (algebraMap K 𝔸ᶠ[K] (rep S₁.1 S₁.2) - algebraMap K 𝔸ᶠ[K] (rep S₂.1 S₂.2)),
+        exact ⟨v - (algebraMap K 𝔸ᶠ[K] (rep S₁.val S₁.property) -
+            algebraMap K 𝔸ᶠ[K] (rep S₂.val S₂.property)),
           sub_mem hvL hdiff, by abel⟩
     · apply Set.Subset.antisymm
       · intro w hwJ
@@ -280,14 +283,14 @@ theorem isBoundedFiniteSchwartz_image_finiteAdelicFourier
       · refine Set.iUnion₂_subset fun q hq ↦ ?_
         obtain ⟨S, -, rfl⟩ := Finset.mem_image.mp hq
         rintro w ⟨v, hvL, rfl⟩
-        exact add_mem (hrepJ S.1 S.2) (finiteIdealHat_mono hLJ hvL)
+        exact add_mem (hrepJ S.val S.property) (finiteIdealHat_mono hLJ hvL)
   obtain ⟨t, htJ, htDisj, htCov⟩ := hcov
   set volI : ℝ :=
     (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)⁻¹ *
       (Real.sqrt ((discr K).natAbs : ℝ))⁻¹
   have hvolI_nonneg : 0 ≤ volI := by
     have hI : (0 : ℝ) ≤ FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
-      exact_mod_cast FractionalIdeal.absNorm_nonneg I.1
+      exact_mod_cast FractionalIdeal.absNorm_nonneg I.val
     positivity
   refine ⟨L, t, (s.card : ℝ) * M * volI, by positivity, ?_⟩
   rintro _ ⟨f, hfB, rfl⟩
@@ -440,7 +443,7 @@ theorem exists_uniform_bound_adelicTheta_sub_boundary_convexBalancedHull
     ∃ C ≥ 0, ∀ f ∈ convexHull ℝ (balancedHull ℂ (adelicPureTensorSet K B_inf B_fin)),
       ∀ c : IdeleClassGroup (𝓞 K) K, ((ideleClassNorm c : ℝ≥0) : ℝ) ≤ 1 →
         ‖adelicTheta K f c -
-          ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).1 0 - f.1 0)‖ ≤
+          ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).val 0 - f.val 0)‖ ≤
         C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (N : ℤ) := by
   obtain ⟨C, hC, hF⟩ := exists_uniform_bound_adelicTheta_largeNorm_convexBalancedHull K
     (isBoundedArchSchwartz_image_archTraceFourier K hB_inf)
@@ -493,7 +496,7 @@ theorem exists_uniform_bound_adelicTheta_sub_boundary_convexBalancedHull
     exact one_le_inv₀ hpos |>.mpr hc1
   have hrr := adelicRiemannRoch K f c
   have hdiff : adelicTheta K f c -
-      ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).1 0 - f.1 0) =
+      ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).val 0 - f.val 0) =
       (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * adelicTheta K (adelicFourier K f) c⁻¹ := by
     linear_combination hrr
   rw [hdiff, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hpos]

@@ -52,6 +52,11 @@ compactness base case, and homeomorphism invariance.
   `Topology.isStarRothbergerSpace_iff_of_homeomorph`,
   `Topology.isStronglyStarRothbergerSpace_iff_of_homeomorph`: unconditional covering hierarchy,
   compactness base case, and homeomorphism invariance.
+
+## References
+
+* Javier Casas de la Rosa, *Relationships between some selection principles and star selection
+  principles*, arXiv:2109.11588 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,7 +521,7 @@ theorem IsMengerSpace.isStronglyStarMengerSpace {X : Type*} [TopologicalSpace X]
   rw [isStronglyStarMengerSpace_iff, hasStronglyStarFinSelection_iff, hasStronglyStarSelection_iff]
   intro 𝒰 h𝒰; obtain ⟨𝒱, h𝒱, hcov⟩ := h 𝒰 h𝒰
   let 𝒱' : ∀ n, Set (Set X) := fun n ↦ {V ∈ 𝒱 n | V.Nonempty}
-  let K : ℕ → Set X := fun n ↦ Set.range fun V : 𝒱' n ↦ (Set.mem_ofPred_eq.mp V.2).2.some
+  let K : ℕ → Set X := fun n ↦ Set.range fun V : 𝒱' n ↦ (Set.mem_ofPred_eq.mp V.property).2.some
   have hK_fin : ∀ n, (K n).Finite := fun n ↦ by
     have : Finite (𝒱' n) := ((h𝒱 n).2.subset (Set.sep_subset _ _)).to_subtype
     exact Set.finite_range _
@@ -527,7 +532,8 @@ theorem IsMengerSpace.isStronglyStarMengerSpace {X : Type*} [TopologicalSpace X]
     obtain ⟨n, hV⟩ := Set.mem_iUnion.mp hV_un
     let v : 𝒱' n := ⟨V, Set.mem_ofPred_eq.mpr ⟨hV, ⟨y, hyV⟩⟩⟩
     have hne : (V ∩ K n).Nonempty :=
-      ⟨(Set.mem_ofPred_eq.mp v.2).2.some, (Set.mem_ofPred_eq.mp v.2).2.some_mem, v, rfl⟩
+      ⟨(Set.mem_ofPred_eq.mp v.property).2.some,
+          (Set.mem_ofPred_eq.mp v.property).2.some_mem, v, rfl⟩
     exact Set.mem_sUnion.mpr ⟨setStar (K n) (𝒰 n), ⟨n, rfl⟩,
       subset_setStar_of_inter_nonempty ((h𝒱 n).1 hV) hne hyV⟩
 
@@ -539,7 +545,7 @@ theorem IsStronglyStarMengerSpace.isStarMengerSpace {X : Type*} [TopologicalSpac
   rw [isStarMengerSpace_iff, hasStarFinSelection_iff]
   intro 𝒰 h𝒰; obtain ⟨K, hK, hcov⟩ := h 𝒰 h𝒰
   choose pick hpick_mem hpick_in using fun (n : ℕ) (x : K n) ↦
-    Set.mem_sUnion.mp ((mem_openCovers_iff.mp (h𝒰 n)).2.symm ▸ Set.mem_univ x.1)
+    Set.mem_sUnion.mp ((mem_openCovers_iff.mp (h𝒰 n)).2.symm ▸ Set.mem_univ x.val)
   let 𝒱 : ℕ → Set (Set X) := fun n ↦ Set.range (pick n)
   have h𝒱 : ∀ n, 𝒱 n ⊆ 𝒰 n ∧ (𝒱 n).Finite := fun n ↦ by
     have : Finite (K n) := (hK n).to_subtype

@@ -43,6 +43,11 @@ This module develops the algebra of single-site and multi-qubit Pauli string ope
 * `QuantumInformation.pauliStringOp_succ_apply`, `QuantumInformation.pauliStringOp_fin_one`,
   `QuantumInformation.pauliStringOp_fin_two`,
   `QuantumInformation.commute_pauliStringOp_witness_fin_two`.
+
+## References
+
+* Chaofeng Guan, Ruihu Li, Jingjie Lv, Zhi Ma, *Symplectic Self-Orthogonal Quasi-Cyclic Codes*,
+  arXiv:2212.14225 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

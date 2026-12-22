@@ -6,6 +6,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Cantor-Weighted Smooth Series and Nowhere-Dense Critical Images
@@ -40,6 +41,11 @@ separate sequences uniquely, and whose $\{0, 1\}$-coded image is nowhere dense i
 * `ODE.isNowhereDense_of_subset_binary_tsum`
 * `ODE.exists_cantorWeighted_smooth_tsum`
 * `ODE.gradient_tsum_of_fderiv_tsum`, `ODE.orbitalDeriv_tsum_of_fderiv_tsum`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +212,7 @@ theorem isNowhereDense_of_subset_binary_tsum {w : ℕ → ℝ} (hw_pos : ∀ k, 
   let R_N : ℝ := (3 / 2 : ℝ) * (1 / 3 : ℝ) ^ N * w 0
   have hw_nonneg : ∀ k, 0 ≤ w k := fun k ↦ (hw_pos k).le
   have hRN_nonneg : 0 ≤ R_N := mul_nonneg (by positivity) (hw_nonneg 0)
-  let leftEnd : (Fin N → Bool) → ℝ := fun σ ↦ ∑ i : Fin N, w i.1 * if σ i then (1 : ℝ) else 0
+  let leftEnd : (Fin N → Bool) → ℝ := fun σ ↦ ∑ i : Fin N, w i.val * if σ i then (1 : ℝ) else 0
   let J : (Fin N → Bool) → Set ℝ := fun σ ↦ Icc (leftEnd σ) (leftEnd σ + R_N)
   let C : Set ℝ := ⋃ σ ∈ (Finset.univ : Finset (Fin N → Bool)), J σ
   have hC_closed : IsClosed C := isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc
@@ -215,9 +221,9 @@ theorem isNowhereDense_of_subset_binary_tsum {w : ℕ → ℝ} (hw_pos : ∀ k, 
     intro y hyS
     obtain ⟨c, hc, rfl⟩ := hS y hyS
     classical
-    let σ : Fin N → Bool := fun i ↦ decide (c i.1 = 1)
-    have hσ_eq : ∀ i : Fin N, (if σ i then (1 : ℝ) else 0) = c i.1 := fun i ↦ by
-      rcases hc i.1 with h0 | h1
+    let σ : Fin N → Bool := fun i ↦ decide (c i.val = 1)
+    have hσ_eq : ∀ i : Fin N, (if σ i then (1 : ℝ) else 0) = c i.val := fun i ↦ by
+      rcases hc i.val with h0 | h1
       · simp [σ, h0]
       · simp [σ, h1]
     have hc_abs : ∀ k, |c k| ≤ 1 := fun k ↦ by rcases hc k with h | h <;> simp [h]
@@ -347,8 +353,8 @@ theorem exists_cantorWeighted_smooth_tsum
   have hg_cd : ∀ j k, ContDiff ℝ (⊤ : ℕ∞) (g j k) := fun j k ↦ by
     have hsmul : (fun x ↦ θ j x • β k x) = g j k := funext fun x ↦ smul_eq_mul _ _
     rw [← hsmul]
-    exact contDiff_smul_of_tsupport_subset hU (hθ_cd j)
-      ((hθ_tsupp j).trans (hK_props (j + 1)).2.1) (hβ_cd k)
+    exact (hβ_cd k).contDiff_smul_of_tsupport_subset hU (hθ_cd j).contDiffOn
+      ((hθ_tsupp j).trans (hK_props (j + 1)).2.1)
   have hg_zero_outside : ∀ j k m, ∀ x ∉ K (j + 1), iteratedFDeriv ℝ m (g j k) x = 0 := by
     intro j k m x hx
     have h_ev : g j k =ᶠ[𝓝 x] (0 : E → ℝ) := by

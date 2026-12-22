@@ -20,6 +20,11 @@ algebras.
 - `AxialAlgebra.IsFrobeniusForm`, `AxialAlgebra.frobeniusRadical`,
   `AxialAlgebra.frobeniusRadical_mul_mem_left`, `AxialAlgebra.frobenius_orthogonal_eigenspace`,
   `AxialAlgebra.frobenius_miyamoto`, `AxialAlgebra.frobenius_axis_apply`
+
+## References
+
+* Daniel J. F. Fox, Vladimir G. Tkachev, *On the Peirce spectral rigidity of decorated incidence
+  algebras*, arXiv:2609.25353 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,12 +407,12 @@ theorem sub_axisProj_smul_mem {F : FusionLaw K} {a : A} (ha : IsPrimitiveAxis F 
     x - axisProj ha x • a ∈ eigenspaceSum K a (F.carrier \ {1}) := by
   obtain ⟨u, v, huv, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_range_toSpanSingleton_axis ha) x
-  obtain ⟨r, hr⟩ := LinearMap.mem_range.mp u.2
+  obtain ⟨r, hr⟩ := LinearMap.mem_range.mp u.property
   have hx : x = r • a + v := by rw [← huv, ← hr, LinearMap.toSpanSingleton_apply]
   have h1 : axisProj ha x = r := by
     rw [hx, map_add, map_smul, axisProj_self, smul_eq_mul, mul_one,
-      axisProj_eq_zero_of_mem_eigenspaceSum ha v.2, add_zero]
-  rw [h1, hx, add_sub_cancel_left]; exact v.2
+      axisProj_eq_zero_of_mem_eigenspaceSum ha v.property, add_zero]
+  rw [h1, hx, add_sub_cancel_left]; exact v.property
 
 /-- Pointwise characterization of `axisProj ha x`: if $x - r a \in \bigoplus_{\mu \in S \setminus
 \{1\}} A_\mu(a)$, then $\varphi_a(x) = r$. -/
@@ -498,8 +503,9 @@ private lemma miyamotoEnd_involutive {G : GradedFusionLaw K} {a : A}
     (ha : IsPrimitiveAxis G.toFusionLaw a) : Function.Involutive (miyamotoEnd ha) := fun x ↦ by
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_posSubspace_negSubspace ha) x
-  rw [map_add, miyamotoEnd_apply_pos ha u.2, miyamotoEnd_apply_neg ha v.2,
-    map_add, map_neg, miyamotoEnd_apply_pos ha u.2, miyamotoEnd_apply_neg ha v.2, neg_neg]
+  rw [map_add, miyamotoEnd_apply_pos ha u.property, miyamotoEnd_apply_neg ha v.property,
+    map_add, map_neg, miyamotoEnd_apply_pos ha u.property, miyamotoEnd_apply_neg ha v.property,
+      neg_neg]
 
 /-- The Miyamoto involution $\tau_a : A \simeq_K A$ associated to a primitive axis `a` of a
 $\mathbb{Z}/2\mathbb{Z}$-graded fusion law `G`, acting as $+1$ on $A_+(a)$ and $-1$ on $A_-(a)$. -/
@@ -541,13 +547,18 @@ $\tau_a(x y) = \tau_a(x) \tau_a(y)$. -/
     (isCompl_posSubspace_negSubspace ha) x
   obtain ⟨v₁, v₂, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_posSubspace_negSubspace ha) y
-  simp only [add_mul, mul_add, map_add, miyamoto_apply_of_mem_posSubspace ha u₁.2,
-    miyamoto_apply_of_mem_negSubspace ha u₂.2, miyamoto_apply_of_mem_posSubspace ha v₁.2,
-    miyamoto_apply_of_mem_negSubspace ha v₂.2,
-    miyamoto_apply_of_mem_posSubspace ha (mul_mem_posSubspace_of_pos_pos ha u₁.2 v₁.2),
-    miyamoto_apply_of_mem_posSubspace ha (mul_mem_posSubspace_of_neg_neg ha u₂.2 v₂.2),
-    miyamoto_apply_of_mem_negSubspace ha (mul_mem_negSubspace_of_pos_neg ha u₁.2 v₂.2),
-    miyamoto_apply_of_mem_negSubspace ha (mul_mem_negSubspace_of_neg_pos ha u₂.2 v₁.2),
+  simp only [add_mul, mul_add, map_add, miyamoto_apply_of_mem_posSubspace ha u₁.property,
+    miyamoto_apply_of_mem_negSubspace ha u₂.property,
+      miyamoto_apply_of_mem_posSubspace ha v₁.property,
+    miyamoto_apply_of_mem_negSubspace ha v₂.property,
+    miyamoto_apply_of_mem_posSubspace ha
+      (mul_mem_posSubspace_of_pos_pos ha u₁.property v₁.property),
+    miyamoto_apply_of_mem_posSubspace ha
+      (mul_mem_posSubspace_of_neg_neg ha u₂.property v₂.property),
+    miyamoto_apply_of_mem_negSubspace ha
+      (mul_mem_negSubspace_of_pos_neg ha u₁.property v₂.property),
+    miyamoto_apply_of_mem_negSubspace ha
+      (mul_mem_negSubspace_of_neg_pos ha u₂.property v₁.property),
     neg_mul, mul_neg]
   abel
 
@@ -595,9 +606,10 @@ theorem miyamoto_conj_equiv {G : GradedFusionLaw K} {a b : A}
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_posSubspace_negSubspace ha) x
   rw [e.map_add, (miyamoto hb).map_add, (miyamoto ha).map_add,
-    miyamoto_apply_of_mem_posSubspace hb (hmap u.2),
-    miyamoto_apply_of_mem_negSubspace hb (hmap v.2),
-    miyamoto_apply_of_mem_posSubspace ha u.2, miyamoto_apply_of_mem_negSubspace ha v.2,
+    miyamoto_apply_of_mem_posSubspace hb (hmap u.property),
+    miyamoto_apply_of_mem_negSubspace hb (hmap v.property),
+    miyamoto_apply_of_mem_posSubspace ha u.property,
+      miyamoto_apply_of_mem_negSubspace ha v.property,
     e.map_add, map_neg e]
 end PrimitiveAxes
 section FrobeniusForms
@@ -680,11 +692,13 @@ theorem frobenius_miyamoto {B : LinearMap.BilinForm K A}
     (isCompl_posSubspace_negSubspace ha) x
   obtain ⟨v₁, v₂, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_posSubspace_negSubspace ha) y
-  simp only [map_add, miyamoto_apply_of_mem_posSubspace ha u₁.2,
-    miyamoto_apply_of_mem_negSubspace ha u₂.2, miyamoto_apply_of_mem_posSubspace ha v₁.2,
-    miyamoto_apply_of_mem_negSubspace ha v₂.2, LinearMap.add_apply, map_neg, LinearMap.neg_apply,
-    frobenius_orthogonal_eigenspaceSum hB G.disjoint_pos_neg u₁.2 v₂.2,
-    frobenius_orthogonal_eigenspaceSum hB G.disjoint_pos_neg.symm u₂.2 v₁.2, neg_zero]
+  simp only [map_add, miyamoto_apply_of_mem_posSubspace ha u₁.property,
+    miyamoto_apply_of_mem_negSubspace ha u₂.property,
+      miyamoto_apply_of_mem_posSubspace ha v₁.property,
+    miyamoto_apply_of_mem_negSubspace ha v₂.property, LinearMap.add_apply, map_neg,
+      LinearMap.neg_apply,
+    frobenius_orthogonal_eigenspaceSum hB G.disjoint_pos_neg u₁.property v₂.property,
+    frobenius_orthogonal_eigenspaceSum hB G.disjoint_pos_neg.symm u₂.property v₁.property, neg_zero]
   ring
 
 /-- Projection pairing formula $(a, x) = \varphi_a(x) (a, a)$ for any Frobenius form `B` and

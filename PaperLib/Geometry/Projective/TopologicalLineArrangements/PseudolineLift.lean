@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - A. Björner, M. Las Vergnas, B. Sturmfels, N. White, G. M. Ziegler, *Oriented Matroids*, 2nd ed.,
   Encyclopedia of Mathematics and Its Applications, vol. 46, Cambridge University Press, 1999,
   Chapter 6, ISBN 978-0-521-77750-6.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +88,7 @@ private lemma neg_ne_self_sphere2 (x : Sphere2) : -x ≠ x := by
     exact eq_neg_iff_add_eq_zero.mp hval.symm
   have hx0 : (x : EuclideanSpace ℝ (Fin 3)) = 0 :=
     (smul_eq_zero.mp h2).resolve_left two_ne_zero
-  have hnorm : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hnorm : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   rw [hx0, norm_zero] at hnorm
   exact zero_ne_one hnorm
 
@@ -172,20 +174,20 @@ $q \in S^2$. -/
 noncomputable def sphere2StereoEmb
     (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     ℂ → Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-  fun z ↦ ((sphere2StereoHomeomorph q).symm z).1
+  fun z ↦ ((sphere2StereoHomeomorph q).symm z).val
 
 /-- Definitional unfolding of `PaperLib.LineArrangement.sphere2StereoEmb`. -/
 lemma sphere2StereoEmb_def (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    sphere2StereoEmb q = fun z ↦ ((sphere2StereoHomeomorph q).symm z).1 := by rfl
+    sphere2StereoEmb q = fun z ↦ ((sphere2StereoHomeomorph q).symm z).val := by rfl
 
 /-- Evaluation formula for `PaperLib.LineArrangement.sphere2StereoEmb`. -/
 lemma sphere2StereoEmb_apply (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (z : ℂ) :
-    sphere2StereoEmb q z = ((sphere2StereoHomeomorph q).symm z).1 := by rfl
+    sphere2StereoEmb q z = ((sphere2StereoHomeomorph q).symm z).val := by rfl
 
 /-- The inverse stereographic embedding `sphere2StereoEmb q` is continuous. -/
 theorem continuous_sphere2StereoEmb (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     Continuous (sphere2StereoEmb q) :=
-  continuous_subtype_val.comp (sphere2StereoHomeomorph q).symm.continuous
+  continuous_subtypeVal.comp (sphere2StereoHomeomorph q).symm.continuous
 
 /-- The inverse stereographic embedding `sphere2StereoEmb q` is injective. -/
 theorem injective_sphere2StereoEmb (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
@@ -195,27 +197,27 @@ theorem injective_sphere2StereoEmb (q : Metric.sphere (0 : EuclideanSpace ℝ (F
 /-- The inverse stereographic embedding `sphere2StereoEmb q` is an open map. -/
 theorem isOpenMap_sphere2StereoEmb (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     IsOpenMap (sphere2StereoEmb q) :=
-  isOpen_compl_singleton.isOpenMap_subtype_val.comp (sphere2StereoHomeomorph q).symm.isOpenMap
+  isOpen_compl_singleton.isOpenMap_subtypeVal.comp (sphere2StereoHomeomorph q).symm.isOpenMap
 
 /-- The range of `sphere2StereoEmb q` is the punctured sphere $S^2 \setminus \{q\}$. -/
 theorem range_sphere2StereoEmb (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     Set.range (sphere2StereoEmb q) =
       ({q}ᶜ : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) := by
   ext x
-  exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ ((sphere2StereoHomeomorph q).symm z).2,
+  exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ ((sphere2StereoHomeomorph q).symm z).property,
     fun hx ↦ ⟨sphere2StereoHomeomorph q ⟨x, hx⟩, by simp [sphere2StereoEmb]⟩⟩
 
 /-- No point in the image of `sphere2StereoEmb q` equals the puncture point `q`. -/
 theorem sphere2StereoEmb_ne (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (z : ℂ) :
     sphere2StereoEmb q z ≠ q :=
-  ((sphere2StereoHomeomorph q).symm z).2
+  ((sphere2StereoHomeomorph q).symm z).property
 
 /-- Left inverse relation between `sphere2StereoEmb q` and `sphere2StereoHomeomorph q`. -/
 @[simp]
 theorem sphere2StereoEmb_sphere2StereoHomeomorph
     (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     (x : ({q}ᶜ : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))) :
-    sphere2StereoEmb q (sphere2StereoHomeomorph q x) = x.1 := by
+    sphere2StereoEmb q (sphere2StereoHomeomorph q x) = x.val := by
   simp [sphere2StereoEmb]
 
 /-- Right inverse relation between `sphere2StereoHomeomorph q` and `sphere2StereoEmb q`. -/
@@ -247,7 +249,7 @@ private lemma stereoEmb_ne (q : Sphere2) (z : ℂ) : stereoEmb q z ≠ q :=
   sphere2StereoEmb_ne q z
 
 private lemma stereoEmb_stereoEquiv (q : Sphere2) (x : ({q}ᶜ : Set Sphere2)) :
-    stereoEmb q (sphere2StereoHomeomorph q x) = x.1 :=
+    stereoEmb q (sphere2StereoHomeomorph q x) = x.val :=
   sphere2StereoEmb_sphere2StereoHomeomorph q x
 
 private lemma stereoEquiv_stereoEmb (q : Sphere2) (z : ℂ) :
@@ -276,17 +278,18 @@ private lemma isJordanCurve_preimage_stereoEmb {q : Sphere2} {S : Set Sphere2}
     TauCeti.IsJordanCurve (stereoEmb q ⁻¹' S) := by
   obtain ⟨e⟩ := he
   rw [TauCeti.isJordanCurve_iff]
-  let f : Circle → ℂ := fun z ↦ stereoEquiv q ⟨(e z).1, fun h ↦ hq (h ▸ (e z).2)⟩
+  let f : Circle → ℂ := fun z ↦ stereoEquiv q ⟨(e z).val, fun h ↦ hq (h ▸ (e z).property)⟩
   have hf_cont : Continuous f :=
     (stereoEquiv q).continuous.comp <|
-      (continuous_subtype_val.comp e.continuous).subtype_mk _
+      (continuous_subtypeVal.comp e.continuous).subtype_mk _
   have hf_inj : Function.Injective f := fun z₁ z₂ h ↦ by
     have h1 := (stereoEquiv q).injective h
-    exact e.injective (Subtype.ext (congrArg (fun x : ({q}ᶜ : Set Sphere2) ↦ x.1) h1))
+    exact e.injective (Subtype.ext (congrArg (fun x : ({q}ᶜ : Set Sphere2) ↦ x.val) h1))
   have hf_range : Set.range f = stereoEmb q ⁻¹' S := by
     ext w
     refine ⟨fun ⟨z, hz⟩ ↦ ?_, fun hw ↦ ⟨e.symm ⟨stereoEmb q w, hw⟩, ?_⟩⟩
-    · rw [← hz]; change stereoEmb q (stereoEquiv q _) ∈ S; rw [stereoEmb_stereoEquiv]; exact (e z).2
+    · rw [← hz]; change stereoEmb q (stereoEquiv q _) ∈ S; rw [stereoEmb_stereoEquiv]; exact
+        (e z).property
     · simp [f]
   let g : Circle → ↥(stereoEmb q ⁻¹' S) := fun z ↦ ⟨f z, hf_range ▸ mem_range_self z⟩
   have hg_bij : Function.Bijective g :=
@@ -304,8 +307,8 @@ section SinglePseudolineLift
 private noncomputable def pseudolineLoop {L : Set (TauCeti.RealProjectiveSpace 2)}
     (e : Circle ≃ₜ ↥L) : C(I, TauCeti.RealProjectiveSpace 2) :=
   ⟨fun t ↦ (e (Circle.exp (2 * Real.pi * (t : ℝ))) : TauCeti.RealProjectiveSpace 2),
-    continuous_subtype_val.comp <| e.continuous.comp <|
-      Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)⟩
+    continuous_subtypeVal.comp <| e.continuous.comp <|
+      Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)⟩
 
 private noncomputable def pseudolineLoopLift {L : Set (TauCeti.RealProjectiveSpace 2)}
     (e : Circle ≃ₜ ↥L) {x₀ : Sphere2} (hx₀ : rp2Mk x₀ = (e 1 : TauCeti.RealProjectiveSpace 2)) :
@@ -346,8 +349,8 @@ private lemma liftPath_range_props {L : Set (TauCeti.RealProjectiveSpace 2)}
     have heq : Circle.exp (2 * Real.pi * (s : ℝ)) = Circle.exp (2 * Real.pi * (t : ℝ)) :=
       e.injective (Subtype.ext hmk)
     have h2pi := (Circle.exp_injOn_Ico (a := 0) (b := 2 * Real.pi) (by linarith [Real.pi_pos]))
-      ⟨by nlinarith [s.2.1, Real.pi_pos], by nlinarith [hs, Real.pi_pos]⟩
-      ⟨by nlinarith [t.2.1, Real.pi_pos], by nlinarith [ht, Real.pi_pos]⟩ heq
+      ⟨by nlinarith [s.property.1, Real.pi_pos], by nlinarith [hs, Real.pi_pos]⟩
+      ⟨by nlinarith [t.property.1, Real.pi_pos], by nlinarith [ht, Real.pi_pos]⟩ heq
     exact Subtype.ext (mul_left_cancel₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero) h2pi)
   have hanti : ∀ {s t : I}, (s : ℝ) < 1 → (t : ℝ) < 1 → γLift s ≠ -γLift t :=
     fun {s t} hs ht hst ↦ by
@@ -375,10 +378,10 @@ private lemma liftPath_range_props {L : Set (TauCeti.RealProjectiveSpace 2)}
       · exact Or.inl ⟨t, rfl⟩
       · exact Or.inr ⟨γLift t, ⟨t, rfl⟩, rfl⟩
     · rcases hx with ⟨t, rfl⟩ | ⟨_, ⟨t, rfl⟩, rfl⟩
-      · change rp2Mk (γLift t) ∈ L; rw [hlifts t]; exact (e _).2
+      · change rp2Mk (γLift t) ∈ L; rw [hlifts t]; exact (e _).property
       · change TauCeti.RealProjectiveSpace.mk 2 (-γLift t) ∈ L
         rw [TauCeti.RealProjectiveSpace.mk_neg]
-        change rp2Mk (γLift t) ∈ L; rw [hlifts t]; exact (e _).2
+        change rp2Mk (γLift t) ∈ L; rw [hlifts t]; exact (e _).property
   exact ⟨hlifts, h0, h1, fun hs ht hst ↦ hexp_eq hs ht (congrArg rp2Mk hst), hanti, hpre⟩
 
 private lemma circle_homeomorph_range_of_closed_lift {γLift : C(I, Sphere2)}
@@ -416,9 +419,9 @@ private lemma circle_homeomorph_range_of_closed_lift {γLift : C(I, Sphere2)}
     · subst ht
       by_cases ht : (t : ℝ) < 1
       · refine ⟨((t : ℝ) : AddCircle (1 : ℝ)), ?_⟩
-        dsimp only [G]; rw [AddCircle.liftIco_zero_coe_apply ⟨t.2.1, ht⟩]
-        dsimp only [g]; congr 1; exact Set.projIcc_of_mem zero_le_one t.2
-      · have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht))
+        dsimp only [G]; rw [AddCircle.liftIco_zero_coe_apply ⟨t.property.1, ht⟩]
+        dsimp only [g]; congr 1; exact Set.projIcc_of_mem zero_le_one t.property
+      · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht))
         refine ⟨((0 : ℝ) : AddCircle (1 : ℝ)), ?_⟩
         dsimp only [G]; rw [AddCircle.liftIco_zero_coe_apply ⟨le_rfl, zero_lt_one⟩]
         dsimp only [g]
@@ -450,12 +453,12 @@ private lemma liftPath_one_eq_neg {L : Set (TauCeti.RealProjectiveSpace 2)}
       have hzlt : ((0 : I) : ℝ) < 1 := by norm_num
       by_cases hs : (s : ℝ) < 1 <;> by_cases ht : (t : ℝ) < 1
       · exact hanti hs ht hst'
-      · have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht))
+      · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht))
         rw [ht1, h1, ← h0] at hst'; exact hanti hs hzlt hst'
-      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.2.2 (not_lt.mp hs))
+      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
         rw [hs1, h1, ← h0] at hst'; exact hanti hzlt ht hst'
-      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.2.2 (not_lt.mp hs))
-        have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht))
+      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
+        have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht))
         rw [hs1, ht1, h1, ← h0] at hst'; exact neg_ne_self_sphere2 (γLift 0) hst'.symm
     obtain ⟨eC₁⟩ := circle_homeomorph_range_of_closed_lift (h0.trans h1.symm) hinj
     let q : Sphere2 := -x₀
@@ -487,8 +490,8 @@ private lemma liftPath_one_eq_neg {L : Set (TauCeti.RealProjectiveSpace 2)}
       let eNegC₁ : Circle ≃ₜ ↥(Neg.neg '' C₁) := eC₁.trans (negHomeomorphSphere2.image C₁)
       let w₀ : Circle := eNegC₁.symm ⟨q, hq_mem⟩
       let fK : ({w₀}ᶜ : Set Circle) → ℂ := fun z ↦
-        stereoEquiv q ⟨(eNegC₁ z.1).1, fun h ↦ z.2
-          (eNegC₁.injective ((Subtype.ext h : eNegC₁ z.1 = ⟨q, hq_mem⟩).trans
+        stereoEquiv q ⟨(eNegC₁ z.val).val, fun h ↦ z.property
+          (eNegC₁.injective ((Subtype.ext h : eNegC₁ z.val = ⟨q, hq_mem⟩).trans
             (eNegC₁.apply_symm_apply _).symm))⟩
       have hK_eq : K = Set.range fK := by
         ext z
@@ -499,15 +502,15 @@ private lemma liftPath_one_eq_neg {L : Set (TauCeti.RealProjectiveSpace 2)}
                 (eNegC₁.apply_symm_apply _))))
           exact ⟨⟨eNegC₁.symm ⟨stereoEmb q z, hz⟩, hne⟩, by simp [fK]⟩
         · rw [← hw]; change stereoEmb q (stereoEquiv q _) ∈ Neg.neg '' C₁
-          rw [stereoEmb_stereoEquiv]; exact (eNegC₁ w.1).2
+          rw [stereoEmb_stereoEquiv]; exact (eNegC₁ w.val).property
       have hK_preconn : IsPreconnected K := by
         rw [hK_eq, ← Set.image_univ]
         have _ : ConnectedSpace ({w₀}ᶜ : Set Circle) :=
           isConnected_iff_connectedSpace.mp (Circle.isPathConnected_compl_singleton w₀).isConnected
         have hfK_cont : Continuous fK :=
           (stereoEquiv q).continuous.comp <|
-            (continuous_subtype_val.comp
-              (eNegC₁.continuous.comp continuous_subtype_val)).subtype_mk _
+            (continuous_subtypeVal.comp
+              (eNegC₁.continuous.comp continuous_subtypeVal)).subtype_mk _
         exact (isConnected_univ.image fK hfK_cont.continuousOn).isPreconnected
       rcases hJ₁.subset_jordanInside_or_jordanOutside hK_preconn
           (hdisj_C₁.symm.preimage (stereoEmb q)) with hKin | hKout
@@ -524,14 +527,15 @@ private lemma liftPath_one_eq_neg {L : Set (TauCeti.RealProjectiveSpace 2)}
         have hq_cl : q ∈ closure ((Neg.neg '' C₁) \ {q}) := by
           have hmem : (⟨q, hq_mem⟩ : ↥(Neg.neg '' C₁)) = eNegC₁ w₀ :=
             (eNegC₁.apply_symm_apply ⟨q, hq_mem⟩).symm
-          have hsub_im : (fun w : Circle ↦ (eNegC₁ w).1) '' ({w₀}ᶜ : Set Circle) ⊆
+          have hsub_im : (fun w : Circle ↦ (eNegC₁ w).val) '' ({w₀}ᶜ : Set Circle) ⊆
               (Neg.neg '' C₁) \ {q} := by
             rintro _ ⟨w, hw, rfl⟩
-            exact ⟨(eNegC₁ w).2,
+            exact ⟨(eNegC₁ w).property,
               fun h ↦ hw (eNegC₁.injective (Subtype.ext (h.trans (congrArg Subtype.val hmem))))⟩
           have h1' := image_closure_subset_closure_image
-            (continuous_subtype_val.comp eNegC₁.continuous) ⟨w₀, hw₀_cl, rfl⟩
-          change (eNegC₁ w₀).1 ∈ closure ((fun w : Circle ↦ (eNegC₁ w).1) '' ({w₀}ᶜ : Set Circle))
+            (continuous_subtypeVal.comp eNegC₁.continuous) ⟨w₀, hw₀_cl, rfl⟩
+          change (eNegC₁ w₀).val ∈ closure ((fun w : Circle ↦ (eNegC₁ w).val) ''
+              ({w₀}ᶜ : Set Circle))
             at h1'
           rw [← hmem] at h1'
           exact closure_mono hsub_im h1'
@@ -727,10 +731,10 @@ theorem exists_antipodal_homeomorph_circle_preimage_of_isPseudoline
       · by_cases ht : (t : ℝ) < 1
         · refine ⟨((t : ℝ) : AddCircle (2 : ℝ)), ?_⟩
           dsimp only [H]
-          rw [AddCircle.liftIco_zero_coe_apply ⟨t.2.1, by linarith⟩]
+          rw [AddCircle.liftIco_zero_coe_apply ⟨t.property.1, by linarith⟩]
           simp only [h, ht.le, ↓reduceIte]; congr 1
-          exact Set.projIcc_of_mem zero_le_one t.2
-        · have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht))
+          exact Set.projIcc_of_mem zero_le_one t.property
+        · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht))
           refine ⟨((1 : ℝ) : AddCircle (2 : ℝ)), ?_⟩
           dsimp only [H]
           rw [AddCircle.liftIco_zero_coe_apply ⟨zero_le_one, by norm_num⟩]
@@ -738,16 +742,16 @@ theorem exists_antipodal_homeomorph_circle_preimage_of_isPseudoline
       · by_cases ht : (t : ℝ) < 1
         · refine ⟨(((t : ℝ) + 1 : ℝ) : AddCircle (2 : ℝ)), ?_⟩
           dsimp only [H]
-          rw [AddCircle.liftIco_zero_coe_apply ⟨by linarith [t.2.1], by linarith⟩]
+          rw [AddCircle.liftIco_zero_coe_apply ⟨by linarith [t.property.1], by linarith⟩]
           by_cases ht0 : (t : ℝ) = 0
           · have ht0' : t = 0 := Subtype.ext ht0
             rw [ht0', show ((0 : I) : ℝ) + 1 = 1 by norm_num]
             simp only [h, le_refl, ↓reduceIte, hp1, h1, h0]
-          · have htpos : (0 : ℝ) < t := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
+          · have htpos : (0 : ℝ) < t := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
             simp only [h, show ¬ ((t : ℝ) + 1 ≤ 1) by linarith, ↓reduceIte, add_sub_cancel_right]
             congr 2
-            exact Set.projIcc_of_mem zero_le_one t.2
-        · have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht))
+            exact Set.projIcc_of_mem zero_le_one t.property
+        · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht))
           refine ⟨((0 : ℝ) : AddCircle (2 : ℝ)), ?_⟩
           dsimp only [H]
           rw [AddCircle.liftIco_zero_coe_apply ⟨le_rfl, by norm_num⟩]

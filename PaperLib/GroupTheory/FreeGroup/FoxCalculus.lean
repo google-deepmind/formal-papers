@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import Mathlib.GroupTheory.FreeGroup.Reduce
 

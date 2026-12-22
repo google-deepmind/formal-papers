@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
+import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 
 /-!
 # Borel–Harish-Chandra Lattice Theorem for $\mathrm{SL}_n(\mathbb{Z})$ and $\mathrm{PGL}_n$
@@ -154,16 +155,16 @@ private lemma det_mulLeftLin {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) :
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hconj : e.toLinearMap.comp ((mulLeftLin B).comp e.symm.toLinearMap) =
-      LinearMap.pi fun j : Fin n ↦ (Matrix.toLin' B).comp (LinearMap.proj j) := by
+      LinearMap.pi fun j : Fin n ↦ (Matrix.mulVecLin B).comp (LinearMap.proj j) := by
     ext A j i
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearMap.pi_apply,
-      LinearMap.proj_apply, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, mulLeftLin,
-      LinearMap.coe_mk, AddHom.coe_mk, Matrix.mul_apply, Matrix.of_apply, e,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      LinearMap.pi_apply, LinearMap.proj_apply, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
+      mulLeftLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mul_apply, Matrix.of_apply, e,
       LinearEquiv.coe_symm_mk]
   have hdet := LinearMap.det_conj (mulLeftLin B) e
   rw [hconj, LinearMap.det_pi] at hdet
   rw [← hdet]
-  simp [LinearMap.det_toLin']
+  simp
 
 private def posDetSet (n : ℕ) : Set (Fin n → Fin n → ℝ) :=
   {A | 0 < (Matrix.of A).det}
@@ -260,21 +261,21 @@ private lemma mem_posRealSubgroup_iff (u : ℝˣ) :
     u ∈ posRealSubgroup ↔ (0 : ℝ) < (u : ℝ) :=
   Iff.rfl
 
-private lemma posRealSubgroup_pos (u : posRealSubgroup) : (0 : ℝ) < (u.1 : ℝ) :=
-  (mem_posRealSubgroup_iff u.1).mp u.2
+private lemma posRealSubgroup_pos (u : posRealSubgroup) : (0 : ℝ) < (u.val : ℝ) :=
+  (mem_posRealSubgroup_iff u.val).mp u.property
 
 private lemma isInducing_posRealVal :
-    IsInducing (fun u : posRealSubgroup ↦ (u.1 : ℝ)) := by
-  let f : posRealSubgroup → ℝ := fun u ↦ (u.1 : ℝ)
-  have hf_cont : Continuous f := Units.continuous_val.comp continuous_subtype_val
+    IsInducing (fun u : posRealSubgroup ↦ (u.val : ℝ)) := by
+  let f : posRealSubgroup → ℝ := fun u ↦ (u.val : ℝ)
+  have hf_cont : Continuous f := Units.continuous_val.comp continuous_subtypeVal
   let invR : ℝ → ℝ × ℝᵐᵒᵖ := fun x ↦ (x, MulOpposite.op x⁻¹)
-  have hcomp : (fun u : posRealSubgroup ↦ Units.embedProduct ℝ u.1) = invR ∘ f := by
+  have hcomp : (fun u : posRealSubgroup ↦ Units.embedProduct ℝ u.val) = invR ∘ f := by
     funext u
     apply Prod.ext
     · rfl
     · apply MulOpposite.unop_injective
-      exact Units.val_inv_eq_inv_val u.1
-  have hEmb_ind : IsInducing (fun u : posRealSubgroup ↦ Units.embedProduct ℝ u.1) :=
+      exact Units.val_inv_eq_inv_val u.val
+  have hEmb_ind : IsInducing (fun u : posRealSubgroup ↦ Units.embedProduct ℝ u.val) :=
     Units.isInducing_embedProduct.comp IsInducing.subtypeVal
   have hinv_cont : ContinuousOn invR (Set.range f) := by
     refine ContinuousOn.prodMk continuousOn_id (MulOpposite.continuous_op.comp_continuousOn ?_)
@@ -285,7 +286,7 @@ private lemma isInducing_posRealVal :
   intro u
   refine le_antisymm hf_cont.continuousAt.tendsto.le_comap ?_
   have h1 : nhds u = comap (invR ∘ f) (nhds (invR (f u))) := by
-    have hpt : Units.embedProduct ℝ u.1 = invR (f u) := congrFun hcomp u
+    have hpt : Units.embedProduct ℝ u.val = invR (f u) := congrFun hcomp u
     rw [← hcomp, ← hpt]
     exact hEmb_ind.nhds_eq_comap u
   rw [h1, ← Filter.comap_comap]
@@ -300,7 +301,7 @@ private lemma borelSpace_posRealSubgroup : BorelSpace posRealSubgroup := by
   refine ⟨?_⟩
   change (inferInstance : MeasurableSpace posRealSubgroup) = borel posRealSubgroup
   have hms : (inferInstance : MeasurableSpace posRealSubgroup) =
-      MeasurableSpace.comap (fun u : posRealSubgroup ↦ (u.1 : ℝ)) inferInstance := by
+      MeasurableSpace.comap (fun u : posRealSubgroup ↦ (u.val : ℝ)) inferInstance := by
     change MeasurableSpace.comap Subtype.val (MeasurableSpace.comap Units.val inferInstance) = _
     rw [MeasurableSpace.comap_comp]
     rfl
@@ -317,7 +318,7 @@ private lemma locallyCompactSpace_posRealSubgroup : LocallyCompactSpace posRealS
   exact hopen.locallyCompactSpace
 
 private def coneMap (n : ℕ) (p : posRealSubgroup × SL(n, ℝ)) : Fin n → Fin n → ℝ :=
-  fun i j ↦ (p.1.1 : ℝ) * p.2.1 i j
+  fun i j ↦ (p.1.val : ℝ) * p.2.val i j
 
 private lemma coneMap_mul {n : ℕ} (p q : posRealSubgroup × SL(n, ℝ)) :
     coneMap n (p * q) = mulLeftLin (Matrix.of (coneMap n p)) (coneMap n q) := by
@@ -330,8 +331,8 @@ private lemma coneMap_mul {n : ℕ} (p q : posRealSubgroup × SL(n, ℝ)) :
 private lemma coneMap_mem_posDetSet {n : ℕ} (p : posRealSubgroup × SL(n, ℝ)) :
     coneMap n p ∈ posDetSet n := by
   change 0 < (Matrix.of (coneMap n p)).det
-  have hmat : Matrix.of (coneMap n p) = (p.1.1 : ℝ) • p.2.1 := by ext i j; rfl
-  rw [hmat, Matrix.det_smul, Fintype.card_fin, p.2.2, mul_one]
+  have hmat : Matrix.of (coneMap n p) = (p.1.val : ℝ) • p.2.val := by ext i j; rfl
+  rw [hmat, Matrix.det_smul, Fintype.card_fin, p.2.property, mul_one]
   exact pow_pos (posRealSubgroup_pos p.1) n
 
 private lemma isOpenEmbedding_coneMap {n : ℕ} (hn : 1 ≤ n) :
@@ -340,39 +341,39 @@ private lemma isOpenEmbedding_coneMap {n : ℕ} (hn : 1 ≤ n) :
   let toSub : posRealSubgroup × SL(n, ℝ) → posDetSet n := fun p ↦
     ⟨coneMap n p, coneMap_mem_posDetSet p⟩
   let invSub : posDetSet n → posRealSubgroup × SL(n, ℝ) := fun A ↦
-    let t : ℝ := (Matrix.of A.1).det ^ (n : ℝ)⁻¹
-    have ht_pos : 0 < t := Real.rpow_pos_of_pos A.2 _
-    have ht_pow : t ^ n = (Matrix.of A.1).det := by
-      rw [← Real.rpow_natCast t n, ← Real.rpow_mul A.2.le, inv_mul_cancel₀ hn_pos.ne',
+    let t : ℝ := (Matrix.of A.val).det ^ (n : ℝ)⁻¹
+    have ht_pos : 0 < t := Real.rpow_pos_of_pos A.property _
+    have ht_pow : t ^ n = (Matrix.of A.val).det := by
+      rw [← Real.rpow_natCast t n, ← Real.rpow_mul A.property.le, inv_mul_cancel₀ hn_pos.ne',
         Real.rpow_one]
     (⟨Units.mk0 t ht_pos.ne', (mem_posRealSubgroup_iff _).mpr (by simpa using ht_pos)⟩,
-     ⟨t⁻¹ • Matrix.of A.1, by
-       rw [Matrix.det_smul, Fintype.card_fin, inv_pow, ht_pow, inv_mul_cancel₀ A.2.ne']⟩)
-  have hsl_val_cont : Continuous (fun g : SL(n, ℝ) ↦ g.1) :=
+     ⟨t⁻¹ • Matrix.of A.val, by
+       rw [Matrix.det_smul, Fintype.card_fin, inv_pow, ht_pow, inv_mul_cancel₀ A.property.ne']⟩)
+  have hsl_val_cont : Continuous (fun g : SL(n, ℝ) ↦ g.val) :=
     Matrix.SpecialLinearGroup.isClosedEmbedding_val.continuous
   have hto_cont : Continuous toSub := Continuous.subtype_mk
     (continuous_pi fun i ↦ continuous_pi fun j ↦
-      ((Units.continuous_val.comp continuous_subtype_val).comp continuous_fst).mul
+      ((Units.continuous_val.comp continuous_subtypeVal).comp continuous_fst).mul
         (((continuous_apply j).comp ((continuous_apply i).comp hsl_val_cont)).comp
           continuous_snd)) _
-  have ht_cont : Continuous (fun A : posDetSet n ↦ (Matrix.of A.1).det ^ (n : ℝ)⁻¹) :=
-    ((continuous_det_of n).comp continuous_subtype_val).rpow_const fun A ↦ Or.inl A.2.ne'
+  have ht_cont : Continuous (fun A : posDetSet n ↦ (Matrix.of A.val).det ^ (n : ℝ)⁻¹) :=
+    ((continuous_det_of n).comp continuous_subtypeVal).rpow_const fun A ↦ Or.inl A.property.ne'
   have hinv_cont : Continuous invSub := by
     refine Continuous.prodMk ?_ ?_
     · rw [isInducing_posRealVal.continuous_iff]
       exact ht_cont
     · refine Continuous.subtype_mk ?_ _
       refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-      have h1 : Continuous (fun A : posDetSet n ↦ ((Matrix.of A.1).det ^ (n : ℝ)⁻¹)⁻¹) :=
-        ht_cont.inv₀ fun A ↦ (Real.rpow_pos_of_pos A.2 _).ne'
-      exact h1.mul ((continuous_apply_apply i j).comp continuous_subtype_val)
+      have h1 : Continuous (fun A : posDetSet n ↦ ((Matrix.of A.val).det ^ (n : ℝ)⁻¹)⁻¹) :=
+        ht_cont.inv₀ fun A ↦ (Real.rpow_pos_of_pos A.property _).ne'
+      exact h1.mul ((continuous_apply_apply i j).comp continuous_subtypeVal)
   have hleft : LeftInverse invSub toSub := fun ⟨u, g⟩ ↦ by
-    have hu_pos : 0 < (u.1 : ℝ) := posRealSubgroup_pos u
-    have hdet : (Matrix.of (coneMap n (u, g))).det = (u.1 : ℝ) ^ n := by
-      have hmat : Matrix.of (coneMap n (u, g)) = (u.1 : ℝ) • g.1 := by ext i j; rfl
-      rw [hmat, Matrix.det_smul, Fintype.card_fin, g.2, mul_one]
-    have ht : (Matrix.of (coneMap n (u, g))).det ^ (n : ℝ)⁻¹ = (u.1 : ℝ) := by
-      rw [hdet, ← Real.rpow_natCast (u.1 : ℝ) n, ← Real.rpow_mul hu_pos.le,
+    have hu_pos : 0 < (u.val : ℝ) := posRealSubgroup_pos u
+    have hdet : (Matrix.of (coneMap n (u, g))).det = (u.val : ℝ) ^ n := by
+      have hmat : Matrix.of (coneMap n (u, g)) = (u.val : ℝ) • g.val := by ext i j; rfl
+      rw [hmat, Matrix.det_smul, Fintype.card_fin, g.property, mul_one]
+    have ht : (Matrix.of (coneMap n (u, g))).det ^ (n : ℝ)⁻¹ = (u.val : ℝ) := by
+      rw [hdet, ← Real.rpow_natCast (u.val : ℝ) n, ← Real.rpow_mul hu_pos.le,
         mul_inv_cancel₀ hn_pos.ne', Real.rpow_one]
     apply Prod.ext
     · exact Subtype.ext (Units.ext (by simpa [invSub, toSub] using ht))
@@ -381,7 +382,7 @@ private lemma isOpenEmbedding_coneMap {n : ℕ} (hn : 1 ≤ n) :
         inv_mul_cancel_left₀ hu_pos.ne']
   have hright : RightInverse invSub toSub := fun A ↦ by
     apply Subtype.ext; funext i j
-    have ht_pos : 0 < (Matrix.of A.1).det ^ (n : ℝ)⁻¹ := Real.rpow_pos_of_pos A.2 _
+    have ht_pos : 0 < (Matrix.of A.val).det ^ (n : ℝ)⁻¹ := Real.rpow_pos_of_pos A.property _
     simp only [toSub, invSub, coneMap, Units.val_mk0, Matrix.smul_apply, Matrix.of_apply,
       smul_eq_mul, mul_inv_cancel_left₀ ht_pos.ne']
   let e : (posRealSubgroup × SL(n, ℝ)) ≃ₜ posDetSet n :=
@@ -534,20 +535,20 @@ private lemma exists_haar_sl_siegel_ne_top {n : ℕ} (hn : 1 ≤ n) :
   have hc_pos : 0 < Measure.haarScalarFactor μH μProd :=
     Measure.haarScalarFactor_pos_of_isHaarMeasure μH μProd
   let J : Set posRealSubgroup :=
-    {u : posRealSubgroup | (1 / 2 : ℝ) < (u.1 : ℝ) ∧ (u.1 : ℝ) < 1}
+    {u : posRealSubgroup | (1 / 2 : ℝ) < (u.val : ℝ) ∧ (u.val : ℝ) < 1}
   have hJ_open : IsOpen J :=
-    (isOpen_lt continuous_const (Units.continuous_val.comp continuous_subtype_val)).inter
-      (isOpen_lt (Units.continuous_val.comp continuous_subtype_val) continuous_const)
+    (isOpen_lt continuous_const (Units.continuous_val.comp continuous_subtypeVal)).inter
+      (isOpen_lt (Units.continuous_val.comp continuous_subtypeVal) continuous_const)
   have hJ_ne : J.Nonempty :=
     ⟨⟨Units.mk0 (3 / 4 : ℝ) (by norm_num),
       (mem_posRealSubgroup_iff _).mpr (by norm_num)⟩, by norm_num, by norm_num⟩
   have hJ_pos : 0 < μR J := hJ_open.measure_pos μR hJ_ne
   let annulus : Set (Fin n → Fin n → ℝ) :=
     {A : Fin n → Fin n → ℝ |
-      ∃ t ∈ Icc ((1 : ℝ) / 2) 1, ∃ g ∈ siegelLeftSet n, Matrix.of A = t • g.1}
+      ∃ t ∈ Icc ((1 : ℝ) / 2) 1, ∃ g ∈ siegelLeftSet n, Matrix.of A = t • g.val}
   have himg_sub : coneMap n '' (J ×ˢ siegelLeftSet n) ⊆ annulus := by
     rintro A ⟨⟨u, g⟩, ⟨hu, hg⟩, rfl⟩
-    exact ⟨(u.1 : ℝ), ⟨hu.1.le, hu.2.le⟩, g, hg, by ext i j; rfl⟩
+    exact ⟨(u.val : ℝ), ⟨hu.1.le, hu.2.le⟩, g, hg, by ext i j; rfl⟩
   have hS_meas : MeasurableSet (siegelLeftSet n) := (isOpen_siegelLeftSet n).measurableSet
   have hμH_fin_JS : μH (J ×ˢ siegelLeftSet n) < ⊤ := by
     rw [hμH_apply (hJ_open.measurableSet.prod hS_meas), glPosHaar,
@@ -556,12 +557,12 @@ private lemma exists_haar_sl_siegel_ne_top {n : ℕ} (hn : 1 ≤ n) :
         ENNReal.ofReal (((Matrix.of A).det ^ n)⁻¹) ≤ ENNReal.ofReal ((2 : ℝ) ^ (n * n)) := by
       rintro A ⟨⟨u, g⟩, ⟨hu, _⟩, rfl⟩
       refine ENNReal.ofReal_le_ofReal ?_
-      have hmat : Matrix.of (coneMap n (u, g)) = (u.1 : ℝ) • g.1 := by ext i j; rfl
-      rw [hmat, Matrix.det_smul, Fintype.card_fin, g.2, mul_one, ← pow_mul]
-      have hhalf_le : ((1 / 2 : ℝ) ^ (n * n)) ≤ (u.1 : ℝ) ^ (n * n) :=
+      have hmat : Matrix.of (coneMap n (u, g)) = (u.val : ℝ) • g.val := by ext i j; rfl
+      rw [hmat, Matrix.det_smul, Fintype.card_fin, g.property, mul_one, ← pow_mul]
+      have hhalf_le : ((1 / 2 : ℝ) ^ (n * n)) ≤ (u.val : ℝ) ^ (n * n) :=
         pow_le_pow_left₀ (by norm_num) hu.1.le _
       have hhalf_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ (n * n) := pow_pos (by norm_num) _
-      calc ((u.1 : ℝ) ^ (n * n))⁻¹ ≤ ((1 / 2 : ℝ) ^ (n * n))⁻¹ :=
+      calc ((u.val : ℝ) ^ (n * n))⁻¹ ≤ ((1 / 2 : ℝ) ^ (n * n))⁻¹ :=
             inv_anti₀ hhalf_pos hhalf_le
         _ = (2 : ℝ) ^ (n * n) := by rw [one_div, inv_pow, inv_inv]
     calc ∫⁻ A in coneMap n '' (J ×ˢ siegelLeftSet n),
@@ -652,7 +653,7 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
     · simp only [sgn, hd', ↓reduceIte, one_pow, one_mul, abs_of_pos hd']
       exact inv_mul_cancel₀ hd
   let φ : GL (Fin n) ℝ →* SL(n, ℝ) :=
-    { toFun := fun A ↦ ⟨scl A.det.val • A.1, by
+    { toFun := fun A ↦ ⟨scl A.det.val • A.val, by
         rw [Matrix.det_smul, Fintype.card_fin]
         simpa [Matrix.GeneralLinearGroup.val_det_apply] using hscl_pow A.det.ne_zero⟩
       map_one' := by
@@ -661,14 +662,14 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
         simp [scl, sgn]
       map_mul' := fun A B ↦ by
         apply Subtype.ext
-        change scl (A * B).det.val • (A.1 * B.1) =
-          (scl A.det.val • A.1) * (scl B.det.val • B.1)
+        change scl (A * B).det.val • (A.val * B.val) =
+          (scl A.det.val • A.val) * (scl B.det.val • B.val)
         rw [map_mul, Units.val_mul, hscl_mul A.det.ne_zero B.det.ne_zero,
           Matrix.smul_mul, Matrix.mul_smul, smul_smul] }
   have hφ_scalar : φ.comp (Matrix.GeneralLinearGroup.scalar (Fin n)) = 1 := by
     ext u i j
     change (scl (Matrix.GeneralLinearGroup.scalar (Fin n) u).det.val •
-      (Matrix.GeneralLinearGroup.scalar (Fin n) u).1) i j =
+      (Matrix.GeneralLinearGroup.scalar (Fin n) u).val) i j =
       (1 : Matrix (Fin n) (Fin n) ℝ) i j
     have hdet_u : (Matrix.GeneralLinearGroup.scalar (Fin n) u).det.val = (u : ℝ) ^ n := by
       simp
@@ -714,7 +715,7 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
       |>.continuous_iff.mpr hφ_cont
   have hleft : LeftInverse ψ Matrix.SpecialLinearGroup.toPGL := fun g ↦ by
     apply Subtype.ext
-    change scl (Matrix.SpecialLinearGroup.toGL g).det.val • g.1 = g.1
+    change scl (Matrix.SpecialLinearGroup.toGL g).det.val • g.val = g.val
     simp [scl, sgn]
   have hright : RightInverse ψ Matrix.SpecialLinearGroup.toPGL := fun x ↦ by
     induction x using Matrix.ProjGenLinGroup.induction_on with | mk A =>
@@ -728,9 +729,9 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
       exact zero_ne_one h1
     refine ⟨(Units.mk0 (scl A.det.val) hscl_ne)⁻¹, Units.ext ?_⟩
     ext i j
-    change ((scl A.det.val • A.1) *
-      (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.mk0 (scl A.det.val) hscl_ne)⁻¹).1) i j =
-      A.1 i j
+    change ((scl A.det.val • A.val) *
+      (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.mk0 (scl A.det.val) hscl_ne)⁻¹).val) i j =
+      A.val i j
     rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Units.val_inv_eq_inv_val,
       Units.val_mk0, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul,
       mul_comm (scl A.det.val), mul_assoc, mul_inv_cancel₀ hscl_ne, mul_one]
@@ -749,7 +750,7 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
       induction q using Matrix.ProjGenLinGroup.induction_on with | mk γ =>
       have hdet_unit : γ.det = 1 ∨ γ.det = -1 := Int.units_eq_one_or γ.det
       rcases hdet_unit with h1 | hm1
-      · let γSL : SL(n, ℤ) := ⟨γ.1, by
+      · let γSL : SL(n, ℤ) := ⟨γ.val, by
           simpa [Matrix.GeneralLinearGroup.val_det_apply] using congrArg Units.val h1⟩
         have heq : Matrix.ProjGenLinGroup.map (Int.castRingHom ℝ) (Matrix.ProjGenLinGroup.mk γ) =
             e (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γSL) := by
@@ -758,9 +759,9 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
           exact Units.ext (by ext i j; rfl)
         rw [heq, e.symm_apply_apply]
         exact (mem_specialLinearIntSubgroup_iff _).mpr ⟨γSL, rfl⟩
-      · let γSL : SL(n, ℤ) := ⟨-γ.1, by
+      · let γSL : SL(n, ℤ) := ⟨-γ.val, by
           rw [Matrix.det_neg, Fintype.card_fin, hodd.neg_one_pow]
-          have hdet_m1 : γ.1.det = -1 := by
+          have hdet_m1 : γ.val.det = -1 := by
             simpa [Matrix.GeneralLinearGroup.val_det_apply] using congrArg Units.val hm1
           rw [hdet_m1]; norm_num⟩
         have heq : Matrix.ProjGenLinGroup.map (Int.castRingHom ℝ) (Matrix.ProjGenLinGroup.mk γ) =
@@ -772,7 +773,7 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
           ext i j
           simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
             Units.val_neg, Units.val_one, Matrix.mul_diagonal, mul_neg, mul_one]
-          change -((γ.1 i j : ℤ) : ℝ) = ((-γ.1 i j : ℤ) : ℝ)
+          change -((γ.val i j : ℤ) : ℝ) = ((-γ.val i j : ℤ) : ℝ)
           simp
         rw [heq, e.symm_apply_apply]
         exact (mem_specialLinearIntSubgroup_iff _).mpr ⟨γSL, rfl⟩
@@ -789,9 +790,9 @@ private lemma borelHarishChandra_pglIntLattice_odd {n : ℕ} (hn : 1 ≤ n) (hod
     have : DiscreteTopology (specialLinearIntSubgroup n) :=
       discreteTopology_specialLinearIntSubgroup n
     let f : pglIntSubgroup n → specialLinearIntSubgroup n :=
-      fun γ ↦ ⟨e.symm γ.1, (himg_int γ.1).mp γ.2⟩
+      fun γ ↦ ⟨e.symm γ.val, (himg_int γ.val).mp γ.property⟩
     have hf_cont : Continuous f :=
-      Continuous.subtype_mk (e.symm.continuous.comp continuous_subtype_val) _
+      Continuous.subtype_mk (e.symm.continuous.comp continuous_subtypeVal) _
     have hf_inj : Injective f := fun a b h ↦
       Subtype.ext (e.symm.injective (congrArg Subtype.val h))
     exact DiscreteTopology.of_continuous_injective hf_cont hf_inj
@@ -838,7 +839,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       from Units.ext (by
         ext i j
         change (-1 : Matrix (Fin n) (Fin n) ℝ) i j =
-          (Matrix.GeneralLinearGroup.scalar (Fin n) (-1)).1 i j
+          (Matrix.GeneralLinearGroup.scalar (Fin n) (-1)).val i j
         simp only [Matrix.neg_apply, Matrix.one_apply, Matrix.GeneralLinearGroup.coe_scalar,
           Matrix.scalar_apply, Units.val_neg, Units.val_one, Matrix.diagonal_apply]
         by_cases hij : i = j <;> simp [hij])]
@@ -849,7 +850,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       rcases Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp hgh with ⟨u, hu⟩
       have hdet := congrArg (fun M : GL (Fin n) ℝ ↦ M.det.val) hu
       simp only [map_mul, Units.val_mul, Matrix.GeneralLinearGroup.val_det_apply,
-        Matrix.SpecialLinearGroup.coe_GL_coe_matrix, g.2, h.2, one_mul,
+        Matrix.SpecialLinearGroup.coe_GL_coe_matrix, g.property, h.property, one_mul,
         Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.det_diagonal,
         Finset.prod_const, Finset.card_fin] at hdet
       have habs : |(u : ℝ)| = 1 := by
@@ -872,7 +873,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
         ext i j
         have hij := congrArg (fun M : Matrix (Fin n) (Fin n) ℝ ↦ M i j) hmat
         simp only [Matrix.mul_diagonal, mul_neg, mul_one] at hij
-        change g.1 i j = ((-1 : Matrix (Fin n) (Fin n) ℝ) * h.1) i j
+        change g.val i j = ((-1 : Matrix (Fin n) (Fin n) ℝ) * h.val) i j
         rw [neg_mul, one_mul, Matrix.neg_apply, ← hij, neg_neg]
     · rintro (rfl | rfl)
       · rfl
@@ -908,7 +909,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
     rw [Matrix.ProjGenLinGroup.map_mk]
     apply congrArg Matrix.ProjGenLinGroup.mk
     apply Units.ext; ext i j'
-    change ((DZ.1 i j' : ℤ) : ℝ) = DR.1 i j'
+    change ((DZ.val i j' : ℤ) : ℝ) = DR.val i j'
     simp only [DZ, DR, coe_glDiagHom_apply, Matrix.diagonal_apply]
     by_cases hij : i = j'
     · subst hij
@@ -924,7 +925,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       change (Matrix.ProjGenLinGroup.signDet
         (Matrix.ProjGenLinGroup.mk (Matrix.SpecialLinearGroup.toGL g)) : SignType) = SignType.pos
       rw [Matrix.ProjGenLinGroup.val_signDet_mk]
-      have hdet : (Matrix.SpecialLinearGroup.toGL g).det.val = 1 := g.2
+      have hdet : (Matrix.SpecialLinearGroup.toGL g).det.val = 1 := g.property
       rw [hdet]; exact sign_pos zero_lt_one
   have hsign_jπ : ∀ g : SL(n, ℝ),
       (Matrix.ProjGenLinGroup.signDet (j * π g) : SignType) = SignType.neg := fun g ↦ by
@@ -937,7 +938,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
     have ht_pow : t ^ n = A.det.val⁻¹ := by
       rw [← Real.rpow_natCast t n, ← Real.rpow_mul hA.le, neg_mul,
         inv_mul_cancel₀ hn_pos.ne', Real.rpow_neg_one]
-    let g : SL(n, ℝ) := ⟨t • A.1, by
+    let g : SL(n, ℝ) := ⟨t • A.val, by
       rw [Matrix.det_smul, Fintype.card_fin, ht_pow]
       simpa [Matrix.GeneralLinearGroup.val_det_apply] using inv_mul_cancel₀ hA.ne'⟩
     refine ⟨g, ?_⟩
@@ -946,8 +947,8 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
     rw [Matrix.ProjGenLinGroup.mk_eq_mk_iff]
     refine ⟨(Units.mk0 t ht_pos.ne')⁻¹, Units.ext ?_⟩
     ext i k
-    change ((t • A.1) *
-      (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.mk0 t ht_pos.ne')⁻¹).1) i k = A.1 i k
+    change ((t • A.val) *
+      (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.mk0 t ht_pos.ne')⁻¹).val) i k = A.val i k
     rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Units.val_inv_eq_inv_val,
       Units.val_mk0, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul, mul_comm t,
       mul_assoc, mul_inv_cancel₀ ht_pos.ne', mul_one]
@@ -974,29 +975,29 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       (continuous_det_matrix n).comp Units.continuous_val
     have hposGL_open : IsOpen posGL := isOpen_lt continuous_const hdet_cont
     let q : posGL → SL(n, ℝ) := fun A ↦
-      ⟨(A.1.det.val ^ (-(n : ℝ)⁻¹)) • A.1.1, by
+      ⟨(A.val.det.val ^ (-(n : ℝ)⁻¹)) • A.val.val, by
         rw [Matrix.det_smul, Fintype.card_fin, ← Real.rpow_natCast _ n,
-          ← Real.rpow_mul A.2.le, neg_mul, inv_mul_cancel₀ hn_pos.ne', Real.rpow_neg_one]
-        simpa [Matrix.GeneralLinearGroup.val_det_apply] using inv_mul_cancel₀ A.2.ne'⟩
+          ← Real.rpow_mul A.property.le, neg_mul, inv_mul_cancel₀ hn_pos.ne', Real.rpow_neg_one]
+        simpa [Matrix.GeneralLinearGroup.val_det_apply] using inv_mul_cancel₀ A.property.ne'⟩
     have hq_cont : Continuous q := by
       refine Continuous.subtype_mk ?_ _
-      have ht_cont : Continuous (fun A : posGL ↦ A.1.det.val ^ (-(n : ℝ)⁻¹)) :=
-        (hdet_cont.comp continuous_subtype_val).rpow_const fun A ↦ Or.inl A.2.ne'
+      have ht_cont : Continuous (fun A : posGL ↦ A.val.det.val ^ (-(n : ℝ)⁻¹)) :=
+        (hdet_cont.comp continuous_subtypeVal).rpow_const fun A ↦ Or.inl A.property.ne'
       exact continuous_matrix fun i k ↦
-        ht_cont.mul ((Units.continuous_val.comp continuous_subtype_val).matrix_elem i k)
-    have hπ_q : ∀ A : posGL, π (q A) = Matrix.ProjGenLinGroup.mk A.1 := fun A ↦ by
-      have ht_pos : 0 < A.1.det.val ^ (-(n : ℝ)⁻¹) := Real.rpow_pos_of_pos A.2 _
+        ht_cont.mul ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem i k)
+    have hπ_q : ∀ A : posGL, π (q A) = Matrix.ProjGenLinGroup.mk A.val := fun A ↦ by
+      have ht_pos : 0 < A.val.det.val ^ (-(n : ℝ)⁻¹) := Real.rpow_pos_of_pos A.property _
       change Matrix.ProjGenLinGroup.mk (Matrix.SpecialLinearGroup.toGL (q A)) =
-        Matrix.ProjGenLinGroup.mk A.1
+        Matrix.ProjGenLinGroup.mk A.val
       rw [Matrix.ProjGenLinGroup.mk_eq_mk_iff]
-      refine ⟨(Units.mk0 (A.1.det.val ^ (-(n : ℝ)⁻¹)) ht_pos.ne')⁻¹, Units.ext ?_⟩
+      refine ⟨(Units.mk0 (A.val.det.val ^ (-(n : ℝ)⁻¹)) ht_pos.ne')⁻¹, Units.ext ?_⟩
       ext i k
-      change (((A.1.det.val ^ (-(n : ℝ)⁻¹)) • A.1.1) *
+      change (((A.val.det.val ^ (-(n : ℝ)⁻¹)) • A.val.val) *
         (Matrix.GeneralLinearGroup.scalar (Fin n)
-          (Units.mk0 (A.1.det.val ^ (-(n : ℝ)⁻¹)) ht_pos.ne')⁻¹).1) i k = A.1.1 i k
+          (Units.mk0 (A.val.det.val ^ (-(n : ℝ)⁻¹)) ht_pos.ne')⁻¹).val) i k = A.val.val i k
       rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Units.val_inv_eq_inv_val,
         Units.val_mk0, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul,
-        mul_comm (A.1.det.val ^ (-(n : ℝ)⁻¹)), mul_assoc,
+        mul_comm (A.val.det.val ^ (-(n : ℝ)⁻¹)), mul_assoc,
         mul_inv_cancel₀ ht_pos.ne', mul_one]
     have hpre_eq : (Matrix.ProjGenLinGroup.mk : GL (Fin n) ℝ → PGL(n, ℝ)) ⁻¹' (π '' U) =
         Subtype.val '' (q ⁻¹' (U ∪ (negI * ·) ⁻¹' U)) := by
@@ -1008,7 +1009,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
           rcases Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp hπg with ⟨u, hu⟩
           have hdet := congrArg (fun M : GL (Fin n) ℝ ↦ M.det.val) hu
           simp only [map_mul, Units.val_mul, Matrix.GeneralLinearGroup.val_det_apply,
-            Matrix.SpecialLinearGroup.coe_GL_coe_matrix, g.2, one_mul,
+            Matrix.SpecialLinearGroup.coe_GL_coe_matrix, g.property, one_mul,
             Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.det_diagonal,
             Finset.prod_const, Finset.card_fin] at hdet
           rw [Matrix.GeneralLinearGroup.val_det_apply, ← hdet]
@@ -1082,7 +1083,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       exact this
     have hneg_ne : negI ≠ 1 := by
       intro h
-      have h00 := congrArg (fun g : SL(n, ℝ) ↦ g.1 ⟨0, by omega⟩ ⟨0, by omega⟩) h
+      have h00 := congrArg (fun g : SL(n, ℝ) ↦ g.val ⟨0, by omega⟩ ⟨0, by omega⟩) h
       simp [negI] at h00
       linarith
     let U : Set SL(n, ℝ) := V ∩ {negI}ᶜ
@@ -1106,13 +1107,13 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
             rw [Matrix.ProjGenLinGroup.map_mk, Matrix.ProjGenLinGroup.val_signDet_mk,
               hsign_π u] at hsign
             have hdetR : (Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) M).det.val = -1 := by
-              have hdetM : M.1.det = -1 := by
+              have hdetM : M.val.det = -1 := by
                 simpa [Matrix.GeneralLinearGroup.val_det_apply] using congrArg Units.val hm1
-              change ((Int.castRingHom ℝ).mapMatrix M.1).det = -1
+              change ((Int.castRingHom ℝ).mapMatrix M.val).det = -1
               rw [← RingHom.map_det, hdetM, map_neg, map_one]
             rw [hdetR] at hsign
             exact absurd (sign_neg (by norm_num : (-1 : ℝ) < 0) ▸ hsign) (by decide)
-        let MSL : SL(n, ℤ) := ⟨M.1, by
+        let MSL : SL(n, ℤ) := ⟨M.val, by
           simpa [Matrix.GeneralLinearGroup.val_det_apply] using congrArg Units.val hM_det_pos⟩
         let gM : SL(n, ℝ) := Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) MSL
         have hgM_mem : gM ∈ specialLinearIntSubgroup n :=
@@ -1146,7 +1147,7 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
     intro γ
     have h1_open' : IsOpen ({(1 : pglIntSubgroup n)} : Set (pglIntSubgroup n)) := by
       rw [← hW_inter]
-      exact hW_open.preimage continuous_subtype_val
+      exact hW_open.preimage continuous_subtypeVal
     have himg : (γ * ·) '' ({(1 : pglIntSubgroup n)} : Set (pglIntSubgroup n)) = {γ} := by
       simp
     rw [← himg]
@@ -1169,9 +1170,9 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
     have hπ_meas : Measurable π := hπ_cont.measurable
     have hjπ_meas : Measurable (fun g : SL(n, ℝ) ↦ j * π g) :=
       (continuous_const_mul j).measurable.comp hπ_meas
-    let h' : SL(n, ℝ) := ⟨DR.1 * h.1 * DR.1, by
-      rw [Matrix.det_mul, Matrix.det_mul, h.2, mul_one]
-      have hDR1 : DR.1.det = -1 := by
+    let h' : SL(n, ℝ) := ⟨DR.val * h.val * DR.val, by
+      rw [Matrix.det_mul, Matrix.det_mul, h.property, mul_one]
+      have hDR1 : DR.val.det = -1 := by
         simpa [Matrix.GeneralLinearGroup.val_det_apply] using hDR_det
       rw [hDR1]; norm_num⟩
     have hπ_h' : π h' = j * π h * j := by
@@ -1251,10 +1252,10 @@ private lemma borelHarishChandra_pglIntLattice_even {n : ℕ} (hn : 1 ≤ n) (he
       · rintro ⟨h, hh, hgh⟩
         rcases (hπ_eq_iff g h).mp hgh.symm with rfl | rfl
         · exact hh
-        · have hneg_eq : negI * h = ⟨-h.1, by
-              rw [Matrix.det_neg, Fintype.card_fin, heven.neg_one_pow, one_mul, h.2]⟩ := by
+        · have hneg_eq : negI * h = ⟨-h.val, by
+              rw [Matrix.det_neg, Fintype.card_fin, heven.neg_one_pow, one_mul, h.property]⟩ := by
             apply Subtype.ext
-            change (-1 : Matrix (Fin n) (Fin n) ℝ) * h.1 = -h.1
+            change (-1 : Matrix (Fin n) (Fin n) ℝ) * h.val = -h.val
             simp
           rw [hneg_eq]
           exact (neg_mem_siegelLeftSet_iff heven h).mpr hh

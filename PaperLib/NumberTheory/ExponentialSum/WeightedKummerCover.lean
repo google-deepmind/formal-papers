@@ -1,21 +1,25 @@
 module
 
-public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ArtinSchreierEuler
 public import PaperLib.NumberTheory.ExponentialSum.WeightedLSeries
+public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 
-import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveRiemannHypothesis
-import PaperLib.NumberTheory.ExponentialSum.PerelmuterSum
+import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveZetaEuler
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 
 /-!
 # Weighted Kummer Function-Field Covers and Local Fibre Trace Decomposition
@@ -34,10 +38,17 @@ closure when $\gcd(d, \gcd_{a \in A} e(a)) = 1$.
   `ZMod.norm_weightedKummerRamRoot_eq_one`: unit-circle ramification eigenvalues at $P_{a_0}$ for
   $a_0 \in A$.
 - `ZMod.kummer_weighted_finite_place_trace_sum`: finite-place trace-sum identity decomposing the
-  additive trace sum on $K$ into `trivWeight`, `weightedMixedWeight` over nontrivial powers of
-  $\chi$, and the unit-circle ramification powers.
+  additive trace sum on $K$ into `TauCeti.Polynomial.lSeriesPowerSum` of the additive
+  next-coefficient weight and `weightedMixedWeight` over nontrivial powers of $\chi$, plus the
+  unit-circle ramification powers.
 - `ZMod.isIntegrallyClosedIn_of_weighted_kummer`: exact constant-field closure
   `IsIntegrallyClosedIn (ZMod p) K` under $\gcd(d, \gcd_{a \in A} e(a)) = 1$.
+
+## References
+
+* Zhixiong Chen, Ana I. Gómez, Domingo Gómez-Pérez, Andrew Tirkel, *Correlation, Linear
+  Complexity, Maximum order Complexity on Families of binary Sequences*, arXiv:2107.11840 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,6 +388,19 @@ private lemma ord_adicOfIrreducible_X_sub_C_prod_pow (A : Finset (ZMod p)) (e : 
   rw [map_pow, Place.ord_pow, map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C,
     Place.ord_adicOfIrreducible_X_sub_C_self a₀, mul_one]
 
+private noncomputable def placeTraceEval {K : Type*} [Field K] [Algebra (ZMod p) K]
+    (P : Place (ZMod p) K) (x : K) : ZMod p :=
+  let _ := Classical.propDecidable
+  if hx : x ∈ P.integers then
+    Algebra.trace (ZMod p) P.ResidueField (IsLocalRing.residue P.integers ⟨x, hx⟩)
+  else 0
+
+private lemma placeTraceEval_of_mem_integers {K : Type*} [Field K] [Algebra (ZMod p) K]
+    {P : Place (ZMod p) K} {x : K} (hx : x ∈ P.integers) :
+    placeTraceEval P x =
+      Algebra.trace (ZMod p) P.ResidueField (IsLocalRing.residue P.integers ⟨x, hx⟩) := by
+  simp only [placeTraceEval, hx, ↓reduceDIte]
+
 private lemma placeTraceEval_adicOfIrreducible {q : (ZMod p)[X]} (hq : Irreducible q)
     (hqm : q.Monic) (c : ZMod p) :
     placeTraceEval (Place.adicOfIrreducible hq) (RatFunc.C c * RatFunc.X) = c * (-q.nextCoeff) := by
@@ -529,7 +553,8 @@ private lemma exists_equiv_restrict_eq_X_pow_sub_C {K : Type*} [Field K] [Algebr
       (eBij : Sfac ≃ {Q : Place (ZMod p) K // Q.restrict (ZMod p) (RatFunc (ZMod p)) = P}),
       Sfac = (UniqueFactorizationMonoid.normalizedFactors
         (X ^ g - C (IsLocalRing.residue P.integers ⟨u₀, hu₀_mem⟩) : P.ResidueField[X])).toFinset ∧
-      (∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eBij γ).1 = γ.1.natDegree) ∧
+      (∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eBij γ).val =
+          γ.val.natDegree) ∧
       (∀ Q : Place (ZMod p) K, Q.restrict (ZMod p) (RatFunc (ZMod p)) = P →
         Place.ramificationIdx (RatFunc (ZMod p)) Q = 1) := by
   classical
@@ -558,15 +583,15 @@ private lemma exists_equiv_restrict_eq_X_pow_sub_C {K : Type*} [Field K] [Algebr
   obtain ⟨eBij, heBij⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := ZMod p)
     (k' := ZMod p) hF P hz_gen hφ_min (ι := Sfac) (γ := Subtype.val)
     (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-      (Multiset.mem_toFinset.mp i.2)).2.1)
+      (Multiset.mem_toFinset.mp i.property)).2.1)
     (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-      (Multiset.mem_toFinset.mp i.2)).1) Subtype.val_injective hprod_fac
+      (Multiset.mem_toFinset.mp i.property)).1) Subtype.val_injective hprod_fac
   exact ⟨Sfac, eBij, rfl, heBij, fun Q hQ ↦
     Place.ramificationIdx_eq_one_of_prod_eq_map_residue (k := ZMod p) (k' := ZMod p)
       hF P hz_gen hφ_min (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-        (Multiset.mem_toFinset.mp i.2)).2.1)
+        (Multiset.mem_toFinset.mp i.property)).2.1)
       (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-        (Multiset.mem_toFinset.mp i.2)).1) Subtype.val_injective hprod_fac hQ⟩
+        (Multiset.mem_toFinset.mp i.property)).1) Subtype.val_injective hprod_fac hQ⟩
 
 private lemma fibre_sum_of_equiv_factors {K : Type*} [Field K] [Algebra (ZMod p) K]
     [Algebra (RatFunc (ZMod p)) K] [IsScalarTower (ZMod p) (RatFunc (ZMod p)) K]
@@ -576,7 +601,8 @@ private lemma fibre_sum_of_equiv_factors {K : Type*} [Field K] [Algebra (ZMod p)
     (hP_tr : placeTraceEval P (RatFunc.C c * RatFunc.X) = c_tr)
     {n : ℕ} (hdvdP : dP ∣ n) (Sfac : Finset (P.ResidueField[X]))
     (eK : Sfac ≃ {Q : Place (ZMod p) K // Q.restrict (ZMod p) (RatFunc (ZMod p)) = P})
-    (heK : ∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eK γ).1 = γ.1.natDegree) :
+    (heK : ∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eK γ).val =
+        γ.val.natDegree) :
     let F := RatFunc (ZMod p)
     (∑ Q ∈ (Place.finite_setOf_restrict_eq (ZMod p) F (k' := ZMod p) (F' := K) P).toFinset,
       if Q.degree ∣ n then
@@ -614,11 +640,11 @@ private lemma fibre_sum_of_equiv_factors {K : Type*} [Field K] [Algebra (ZMod p)
           rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul]]; ring
     · simp [hdiv, mt hdvd_iff.mp hdiv]
   rw [sum_congr rfl hterm, ← mul_sum]; congr 1
-  exact (Finset.sum_bij (fun γ hγ ↦ (eK ⟨γ, hγ⟩).1)
-    (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eK ⟨γ, hγ⟩).2)
+  exact (Finset.sum_bij (fun γ hγ ↦ (eK ⟨γ, hγ⟩).val)
+    (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eK ⟨γ, hγ⟩).property)
     (fun _ _ _ _ h ↦ congrArg Subtype.val (eK.injective (Subtype.ext h)))
-    (fun Q hQ ↦ ⟨(eK.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-      (eK.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+    (fun Q hQ ↦ ⟨(eK.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+      (eK.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
     fun γ hγ ↦ by rw [heK ⟨γ, hγ⟩]).symm
 
 private lemma kummer_unramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finset (ZMod p)}
@@ -633,7 +659,8 @@ private lemma kummer_unramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finse
       if Q.degree ∣ n then
         (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
           placeTraceEval Q (algebraMap F K (RatFunc.C c * RatFunc.X))) : ℂ) else 0) =
-    (if q.natDegree ∣ n then (q.natDegree : ℂ) * (trivWeight c q) ^ (n / q.natDegree) else 0) +
+    (if q.natDegree ∣ n then
+      (q.natDegree : ℂ) * (stdAddChar (c * -q.nextCoeff) : ℂ) ^ (n / q.natDegree) else 0) +
       ∑ j ∈ Ico 1 (orderOf χ),
         if q.natDegree ∣ n then
           (q.natDegree : ℂ) * (weightedMixedWeight (χ ^ j) A e c q) ^ (n / q.natDegree) else 0 := by
@@ -675,7 +702,7 @@ private lemma kummer_unramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finse
       hcov.minpoly_eq hu_mem hc₀_ne hdL
     rw [fibre_sum_of_equiv_factors P hq_pos hP_deg c (c * -q.nextCoeff) hx_mem hP_tr hqn Sfac
         eBij heBij, hSfac,
-      sum_natDegree_factors_X_pow_sub_C χ hc₀_ne hk_pos, trivWeight_def, mul_add, mul_one, mul_sum]
+      sum_natDegree_factors_X_pow_sub_C χ hc₀_ne hk_pos, mul_add, mul_one, mul_sum]
     congr 1; refine sum_congr rfl fun j _ ↦ ?_
     rw [weightedMixedWeight_def,
       ← norm_residue_prod_pow_X_sub_C_adicOfIrreducible hqi hqm A e hu_mem, mul_pow]; ring
@@ -715,7 +742,8 @@ private lemma exists_kummer_ramified_equiv {M K : Type*} [Field M] [Field K]
       (eK : Sfac ≃ {Q : Place (ZMod p) K // Q.restrict (ZMod p) (RatFunc (ZMod p)) = P}),
       Sfac = (UniqueFactorizationMonoid.normalizedFactors
         (X ^ g - C (IsLocalRing.residue P.integers ⟨u₀, hu₀_mem⟩) : P.ResidueField[X])).toFinset ∧
-      (∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eK γ).1 = γ.1.natDegree) := by
+      (∀ γ : Sfac, Place.relativeDegree (ZMod p) (RatFunc (ZMod p)) (eK γ).val =
+          γ.val.natDegree) := by
   classical
   set ϖ : RatFunc (ZMod p) := RatFunc.X - RatFunc.C a₀
   have hϖ_ne : ϖ ≠ 0 := RatFunc.X_sub_C_ne_zero a₀
@@ -745,8 +773,8 @@ private lemma exists_kummer_ramified_equiv {M K : Type*} [Field M] [Field K]
       hd₁_pos.ne' ?_
     rw [hQM, hR_wM]; exact_mod_cast hcop
   have hlift : ∀ R : {R : Place (ZMod p) M // R.restrict (ZMod p) (RatFunc (ZMod p)) = P},
-      ∃ Q : Place (ZMod p) K, Q.restrict (ZMod p) M = R.1 := fun R ↦
-    Place.restrict_surjective_of_finiteDimensional (k' := ZMod p) (F' := K) hM hK R.1
+      ∃ Q : Place (ZMod p) K, Q.restrict (ZMod p) M = R.val := fun R ↦
+    Place.restrict_surjective_of_finiteDimensional (k' := ZMod p) (F' := K) hM hK R.val
   let eK : Sfac ≃ {Q : Place (ZMod p) K // Q.restrict (ZMod p) (RatFunc (ZMod p)) = P} :=
     { toFun := fun γ ↦ ⟨(hlift (eM γ)).choose, by
         calc (hlift (eM γ)).choose.restrict (ZMod p) (RatFunc (ZMod p))
@@ -754,36 +782,36 @@ private lemma exists_kummer_ramified_equiv {M K : Type*} [Field M] [Field K]
                 (RatFunc (ZMod p)) :=
               (Place.restrict_restrict (k₀ := ZMod p) (F₀ := RatFunc (ZMod p)) (k₁ := ZMod p)
                 (F₁ := M) _).symm
-          _ = (eM γ).1.restrict (ZMod p) (RatFunc (ZMod p)) := by
+          _ = (eM γ).val.restrict (ZMod p) (RatFunc (ZMod p)) := by
               rw [(hlift (eM γ)).choose_spec]
-          _ = P := (eM γ).2⟩
-      invFun := fun Q ↦ eM.symm ⟨Q.1.restrict (ZMod p) M, by
-        calc (Q.1.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p))
-            = Q.1.restrict (ZMod p) (RatFunc (ZMod p)) :=
+          _ = P := (eM γ).property⟩
+      invFun := fun Q ↦ eM.symm ⟨Q.val.restrict (ZMod p) M, by
+        calc (Q.val.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p))
+            = Q.val.restrict (ZMod p) (RatFunc (ZMod p)) :=
               Place.restrict_restrict (k₀ := ZMod p) (F₀ := RatFunc (ZMod p)) (k₁ := ZMod p)
-                (F₁ := M) Q.1
-          _ = P := Q.2⟩
+                (F₁ := M) Q.val
+          _ = P := Q.property⟩
       left_inv := fun γ ↦ by
         simp only [Subtype.coe_eta, (hlift (eM γ)).choose_spec, Equiv.symm_apply_apply]
       right_inv := fun Q ↦ by
         ext1; dsimp only
-        have hRF : (Q.1.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p)) = P := by
-          calc (Q.1.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p))
-              = Q.1.restrict (ZMod p) (RatFunc (ZMod p)) :=
+        have hRF : (Q.val.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p)) = P := by
+          calc (Q.val.restrict (ZMod p) M).restrict (ZMod p) (RatFunc (ZMod p))
+              = Q.val.restrict (ZMod p) (RatFunc (ZMod p)) :=
                 Place.restrict_restrict (k₀ := ZMod p) (F₀ := RatFunc (ZMod p)) (k₁ := ZMod p)
-                  (F₁ := M) Q.1
-            _ = P := Q.2
-        have hQ1 : (hlift (eM (eM.symm ⟨Q.1.restrict (ZMod p) M, hRF⟩))).choose.restrict
-            (ZMod p) M = Q.1.restrict (ZMod p) M := by
-          rw [eM.apply_symm_apply]; exact (hlift ⟨Q.1.restrict (ZMod p) M, hRF⟩).choose_spec
+                  (F₁ := M) Q.val
+            _ = P := Q.property
+        have hQ1 : (hlift (eM (eM.symm ⟨Q.val.restrict (ZMod p) M, hRF⟩))).choose.restrict
+            (ZMod p) M = Q.val.restrict (ZMod p) M := by
+          rw [eM.apply_symm_apply]; exact (hlift ⟨Q.val.restrict (ZMod p) M, hRF⟩).choose_spec
         exact Place.eq_of_isTotallyRamified (ZMod p) M (htr_over hRF rfl) hQ1 }
   refine ⟨Sfac, eK, hSfac, fun γ ↦ ?_⟩
-  have hQM : (eK γ).1.restrict (ZMod p) M = (eM γ).1 := (hlift (eM γ)).choose_spec
+  have hQM : (eK γ).val.restrict (ZMod p) M = (eM γ).val := (hlift (eM γ)).choose_spec
   have hrelMK := Place.relativeDegree_eq_one_of_isTotallyRamified (ZMod p) M
-    (htr_over (eM γ).2 hQM)
+    (htr_over (eM γ).property hQM)
   let _ : Algebra.IsIntegral M K := Algebra.IsIntegral.trans M
   have hmul := Place.relativeDegree_restrict_mul (k₀ := ZMod p) (k₁ := ZMod p)
-    (F₀ := RatFunc (ZMod p)) (F₁ := M) (eK γ).1
+    (F₀ := RatFunc (ZMod p)) (F₁ := M) (eK γ).val
   rw [hmul, hrelMK, one_mul, hQM, heM γ]
 
 private lemma kummer_ramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finset (ZMod p)}
@@ -797,7 +825,7 @@ private lemma kummer_ramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finset 
       if Q.degree ∣ n then
         (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
           placeTraceEval Q (algebraMap F K (RatFunc.C c * RatFunc.X))) : ℂ) else 0) =
-    (trivWeight c (X - C a₀)) ^ n +
+    (stdAddChar (c * a₀) : ℂ) ^ n +
       ∑ r ∈ Ico 1 (Nat.gcd (orderOf χ) (e a₀)), (weightedKummerRamRoot χ A e c a₀ r) ^ n := by
   classical intro F P
   set d := orderOf χ; have hd_pos := orderOf_mulChar_pos χ
@@ -945,12 +973,7 @@ private lemma kummer_ramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finset 
       (UniqueFactorizationMonoid.normalizedFactors
         (X ^ orderOf ψ - C c₀ : P.ResidueField[X])).toFinset by rw [hψ_ord],
     sum_natDegree_factors_X_pow_sub_C ψ hc₀_ne hn, hψ_ord, mul_add, mul_one, mul_sum]
-  have htriv : trivWeight c (X - C a₀) = stdAddChar (c * a₀) := by
-    rw [trivWeight_def]
-    have hnext : (X - C a₀ : (ZMod p)[X]).nextCoeff = -a₀ := by
-      rw [nextCoeff_of_natDegree_pos (by simp), natDegree_X_sub_C]; simp
-    rw [hnext, neg_neg]
-  rw [htriv]; congr 1; refine sum_congr rfl fun r _ ↦ ?_
+  congr 1; refine sum_congr rfl fun r _ ↦ ?_
   have hnorm_c₀ : Algebra.norm (ZMod p) c₀ = ∏ a ∈ A.erase a₀, (a₀ - a) ^ (e a) := by
     rw [norm_residue_prod_pow_X_sub_C_adicOfIrreducible (irreducible_X_sub_C a₀)
       (monic_X_sub_C a₀) (A.erase a₀) e hu₀_mem, natDegree_X_sub_C, mul_one,
@@ -960,8 +983,9 @@ private lemma kummer_ramified_fibre_sum {χ : MulChar (ZMod p) ℂ} {A : Finset 
   rw [weightedKummerRamRoot, hnorm_c₀, mul_pow, mul_comm]
 
 /-- Finite-place trace-sum decomposition on a weighted Kummer cover $K / \mathbb{F}_p(X)$ into
-`trivWeight`, `weightedMixedWeight` over $1 \le j < \mathrm{ord}(\chi)$, and the unit-circle
-ramification powers `weightedKummerRamRoot`. -/
+`TauCeti.Polynomial.lSeriesPowerSum` of the additive next-coefficient weight and
+`weightedMixedWeight` over $1 \le j < \mathrm{ord}(\chi)$, plus the unit-circle ramification powers
+`weightedKummerRamRoot`. -/
 theorem kummer_weighted_finite_place_trace_sum
     {χ : MulChar (ZMod p) ℂ} {A : Finset (ZMod p)} {e : ZMod p → ℕ} (he_pos : ∀ a ∈ A, 1 ≤ e a)
     {K : Type*} [Field K] [Algebra (ZMod p) K] [Algebra (RatFunc (ZMod p)) K]
@@ -975,17 +999,26 @@ theorem kummer_weighted_finite_place_trace_sum
     (∑ Q ∈ Finset.filter (· ∉ Sinf) (Place.finite_setOf_degree_le hK n).toFinset,
       if Q.degree ∣ n then
         (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
-          placeTraceEval Q (algebraMap F K (RatFunc.C c * RatFunc.X))) : ℂ) else 0) =
-    monicTraceSum (trivWeight c) n +
-      (∑ j ∈ Ico 1 (orderOf χ), monicTraceSum (weightedMixedWeight (χ ^ j) A e c) n) +
+          (let _ := Classical.propDecidable
+          if hx : algebraMap F K (RatFunc.C c * RatFunc.X) ∈ Q.integers then
+            Algebra.trace (ZMod p) Q.ResidueField (IsLocalRing.residue Q.integers ⟨_, hx⟩)
+          else 0)) : ℂ) else 0) =
+    TauCeti.Polynomial.lSeriesPowerSum
+        (fun q : (ZMod p)[X] ↦ (stdAddChar (c * -q.nextCoeff) : ℂ)) n +
+      (∑ j ∈ Ico 1 (orderOf χ),
+        TauCeti.Polynomial.lSeriesPowerSum (weightedMixedWeight (χ ^ j) A e c) n) +
       ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd (orderOf χ) (e a₀)),
         (weightedKummerRamRoot χ A e c a₀ r) ^ n := by
   classical intro F hK Sinf
+  change (∑ Q ∈ Finset.filter (· ∉ Sinf) (Place.finite_setOf_degree_le hK n).toFinset,
+      if Q.degree ∣ n then
+        (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
+          placeTraceEval Q (algebraMap F K (RatFunc.C c * RatFunc.X))) : ℂ) else 0) = _
   set T_K : Finset (Place (ZMod p) K) :=
     Finset.filter (· ∉ Sinf) (Place.finite_setOf_degree_le hK n).toFinset
   let toPoly : Place (ZMod p) K → (ZMod p)[X] := fun Q ↦
     match (Place.ratFuncEquivMonicIrreducible (ZMod p)).symm (Q.restrict (ZMod p) F) with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ Q : Place (ZMod p) K, Q ∉ Sinf →
       ∃ (q : (ZMod p)[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly Q = q ∧ Q.restrict (ZMod p) F = Place.adicOfIrreducible hqi := fun Q hQ ↦ by
@@ -999,15 +1032,17 @@ theorem kummer_weighted_finite_place_trace_sum
     · have := congrArg (Place.ratFuncEquivMonicIrreducible (ZMod p)) hopt
       rw [Equiv.apply_symm_apply, Place.ratFuncEquivMonicIrreducible_some] at this
       exact ⟨q, hqm, hqi, by simp [toPoly, hopt], this⟩
-  rw [← sum_fiberwise_of_maps_to (t := (monicIrredsLe n : Finset (ZMod p)[X])) (g := toPoly)
+  obtain ⟨S, hS_mi, hS_le⟩ :=
+    TauCeti.Polynomial.exists_finset_monic_irreducible_mem_of_natDegree_le (ZMod p) n
+  rw [← sum_fiberwise_of_maps_to (t := S) (g := toPoly)
     (fun Q hQ ↦ by
       obtain ⟨hQdeg, hQnot⟩ := mem_filter.mp hQ
-      obtain ⟨q, hqm, hqi, hto, hQr⟩ := htoPoly Q hQnot; rw [hto, mem_monicIrredsLe]
+      obtain ⟨q, hqm, hqi, hto, hQr⟩ := htoPoly Q hQnot; rw [hto]
       have hle : q.natDegree ≤ Q.degree := by
         rw [← Place.degree_adicOfIrreducible hqi, ← hQr,
           Place.degree_eq_degree_restrict_mul_relativeDegree (ZMod p) F Q]
         exact Nat.le_mul_of_pos_right _ (Place.one_le_relativeDegree (ZMod p) F Q)
-      exact ⟨hqm, hqi, hle.trans ((Set.Finite.mem_toFinset _).mp hQdeg)⟩)]
+      exact hS_le q hqm hqi (hle.trans ((Set.Finite.mem_toFinset _).mp hQdeg)))]
   have hfib_match : ∀ q (hqm : q.Monic) (hqi : Irreducible q),
       (∑ Q ∈ T_K.filter (fun Q ↦ toPoly Q = q), if Q.degree ∣ n then
           (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
@@ -1033,17 +1068,18 @@ theorem kummer_weighted_finite_place_trace_sum
         simp only [toPoly, hQr,
           Place.ratFuncEquivMonicIrreducible_symm_adicOfIrreducible (ZMod p) ⟨q, hqm, hqi⟩]
       · simp [hdvd]
-  have hmatch : ∀ q ∈ (monicIrredsLe n : Finset (ZMod p)[X]),
+  have hmatch : ∀ q ∈ S,
       (∑ Q ∈ T_K.filter (fun Q ↦ toPoly Q = q), if Q.degree ∣ n then
           (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
             placeTraceEval Q (algebraMap F K (RatFunc.C c * RatFunc.X))) : ℂ) else 0) =
-      (if q.natDegree ∣ n then (q.natDegree : ℂ) * (trivWeight c q) ^ (n / q.natDegree) else 0) +
+      (if q.natDegree ∣ n then
+        (q.natDegree : ℂ) * (stdAddChar (c * -q.nextCoeff) : ℂ) ^ (n / q.natDegree) else 0) +
         (∑ j ∈ Ico 1 (orderOf χ), if q.natDegree ∣ n then
           (q.natDegree : ℂ) * (weightedMixedWeight (χ ^ j) A e c q) ^ (n / q.natDegree) else 0) +
         (∑ a₀ ∈ A, if q = X - C a₀ then
           ∑ r ∈ Ico 1 (Nat.gcd (orderOf χ) (e a₀)),
             (weightedKummerRamRoot χ A e c a₀ r) ^ n else 0) := by
-    intro q hq; obtain ⟨hqm, hqi, _⟩ := mem_monicIrredsLe.mp hq
+    intro q hq; obtain ⟨hqm, hqi⟩ := hS_mi q hq
     rw [hfib_match q hqm hqi]
     by_cases hqd : q ∣ ∏ a ∈ A, (X - C a)
     · obtain ⟨a₀, ha₀, hqa₀⟩ := prime_dvd_finset_prod hqi.prime A _ hqd
@@ -1055,6 +1091,8 @@ theorem kummer_weighted_finite_place_trace_sum
         rw [natDegree_X_sub_C]; exact one_dvd n
       have h1_div : n / (X - C a₀ : (ZMod p)[X]).natDegree = n := by
         rw [natDegree_X_sub_C, Nat.div_one]
+      have hnext : (X - C a₀ : (ZMod p)[X]).nextCoeff = -a₀ := by
+        rw [nextCoeff_of_natDegree_pos (by simp), natDegree_X_sub_C]; simp
       have hmix0 : ∑ j ∈ Ico 1 (orderOf χ),
           (if (X - C a₀ : (ZMod p)[X]).natDegree ∣ n then
             ((X - C a₀ : (ZMod p)[X]).natDegree : ℂ) *
@@ -1077,7 +1115,7 @@ theorem kummer_weighted_finite_place_trace_sum
           simp only [eval_sub, eval_X, eval_C, sub_self, sub_eq_zero] at hev
           exact hne hev) (fun h ↦ absurd ha₀ h), ite_eq_left rfl]
       rw [ite_eq_left h1_dvd, hmix0, add_zero, h1_div, hram_single, natDegree_X_sub_C,
-        Nat.cast_one, one_mul]
+        Nat.cast_one, one_mul, hnext, neg_neg]
     · have hram0 : (∑ a₀ ∈ A, if q = X - C a₀ then
           ∑ r ∈ Ico 1 (Nat.gcd (orderOf χ) (e a₀)),
             (weightedKummerRamRoot χ A e c a₀ r) ^ n else 0) = 0 :=
@@ -1085,14 +1123,19 @@ theorem kummer_weighted_finite_place_trace_sum
           rw [ite_eq_right]; intro h; subst h
           exact hqd (dvd_prod_of_mem (fun a ↦ X - C a) ha₀)
       rw [kummer_unramified_fibre_sum hcov c hn hqm hqi hqd, hram0, add_zero]
+  have hpow_sum : ∀ lam : (ZMod p)[X] → ℂ,
+      (∑ q ∈ S, if q.natDegree ∣ n then (q.natDegree : ℂ) * lam q ^ (n / q.natDegree) else 0) =
+        TauCeti.Polynomial.lSeriesPowerSum lam n := fun lam ↦ by
+    rw [← TauCeti.Polynomial.sum_ite_eq_lSeriesPowerSum lam hS_mi hS_le]
+    exact sum_congr rfl fun q _ ↦ by simp [hn.ne']
   rw [sum_congr rfl hmatch, sum_add_distrib, sum_add_distrib]
-  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl ?_) ?_
-  · rw [sum_comm]; simp only [monicTraceSum_def]
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (hpow_sum _) ?_) ?_
+  · rw [sum_comm]; exact sum_congr rfl fun j _ ↦ hpow_sum _
   · rw [sum_comm]
     refine sum_congr rfl fun a₀ ha₀ ↦ ?_
-    have hmem : (X - C a₀ : (ZMod p)[X]) ∈ monicIrredsLe n :=
-      mem_monicIrredsLe.mpr ⟨monic_X_sub_C a₀, irreducible_X_sub_C a₀,
-        by rw [natDegree_X_sub_C]; exact hn⟩
+    have hmem : (X - C a₀ : (ZMod p)[X]) ∈ S :=
+      hS_le (X - C a₀) (monic_X_sub_C a₀) (irreducible_X_sub_C a₀)
+        (by rw [natDegree_X_sub_C]; exact hn)
     rw [sum_eq_single (X - C a₀) (fun q _ hne ↦ by rw [ite_eq_right hne])
       (fun h ↦ absurd hmem h), ite_eq_left rfl]
 

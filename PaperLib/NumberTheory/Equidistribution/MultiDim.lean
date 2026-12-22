@@ -1158,7 +1158,7 @@ private lemma tendsto_cesaro_span_mFourier_of_forall {k : ℕ} {s : ℕ → Fin 
   | mem g hg =>
     rcases hg with ⟨h, rfl⟩; rw [TauCeti.UnitAddTorus.integral_mFourier]
     by_cases hh : h = 0
-    · subst hh; simp only [↓reduceIte, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply,
+    · subst hh; simp only [↓reduceIte, UnitAddTorus.mFourier_zero, one_apply,
         Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_one]
       refine tendsto_const_nhds.congr' (by
         filter_upwards [Filter.eventually_gt_atTop 0] with N hN
@@ -1166,14 +1166,14 @@ private lemma tendsto_cesaro_span_mFourier_of_forall {k : ℕ} {s : ℕ → Fin 
     · simp only [hh, ↓reduceIte]; exact hmf h hh
   | zero => simp
   | add f g _ _ ihf ihg =>
-    simp only [ContinuousMap.add_apply, Finset.sum_add_distrib, mul_add,
+    simp only [add_apply, Finset.sum_add_distrib, mul_add,
       MeasureTheory.integral_add (hint_fn f) (hint_fn g)]; exact ihf.add ihg
   | smul c f _ ihf =>
     have h_int : (∫ y : UnitAddTorus (Fin k), (c • f) y) = c * ∫ y, f y := by
-      simpa only [ContinuousMap.smul_apply, smul_eq_mul] using
+      simpa only [smul_apply, smul_eq_mul] using
         MeasureTheory.integral_const_mul c (fun y : UnitAddTorus (Fin k) ↦ f y)
     rw [h_int]; refine (ihf.const_mul c).congr fun N ↦ ?_
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
+    simp only [smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
 
 /-- **Multidimensional Weyl character criterion**: a sequence $s : \mathbb{N} \to \mathbb{R}^k$ is
 equidistributed modulo $1$ if and only if for every nonzero integer frequency vector
@@ -1221,13 +1221,13 @@ theorem isEquidistributedModOneMulti_iff_forall_mFourier {k : ℕ} (s : ℕ → 
     have he1 : (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, (F - P) (UnitAddTorus.torusMk (s n)) =
         (N : ℂ)⁻¹ * (∑ n ∈ Finset.Icc 1 N, F (UnitAddTorus.torusMk (s n))) -
         (N : ℂ)⁻¹ * (∑ n ∈ Finset.Icc 1 N, P (UnitAddTorus.torusMk (s n))) := by
-      simp only [ContinuousMap.sub_apply, Finset.sum_sub_distrib, mul_sub]
+      simp only [sub_apply, Finset.sum_sub_distrib, mul_sub]
     have hint_f (G : C(UnitAddTorus (Fin k), ℂ)) :
         MeasureTheory.Integrable (fun y : UnitAddTorus (Fin k) ↦ G y) MeasureTheory.volume :=
       G.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
     have he2 : ∫ y : UnitAddTorus (Fin k), (F - P) y =
         (∫ y : UnitAddTorus (Fin k), F y) - ∫ y : UnitAddTorus (Fin k), P y := by
-      simpa only [ContinuousMap.sub_apply] using MeasureTheory.integral_sub (hint_f F) (hint_f P)
+      simpa only [sub_apply] using MeasureTheory.integral_sub (hint_f F) (hint_f P)
     rw [dist_eq_norm, show (N : ℂ)⁻¹ * (∑ n ∈ Finset.Icc 1 N, F (UnitAddTorus.torusMk (s n))) -
         ∫ y, F y = ((N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, (F - P) (UnitAddTorus.torusMk (s n))) +
         ((N : ℂ)⁻¹ * (∑ n ∈ Finset.Icc 1 N, P (UnitAddTorus.torusMk (s n))) - ∫ y, P y) -

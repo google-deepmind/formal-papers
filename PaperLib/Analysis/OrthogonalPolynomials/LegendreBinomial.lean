@@ -47,6 +47,12 @@ Legendre polynomials `PaperLib.Polynomial.legendre n ∈ ℚ[X]`, building on
   `PaperLib.Polynomial.coeff_two_pow_mul_legendre_even_odd`,
   `PaperLib.Polynomial.coeff_two_pow_mul_legendre_odd_odd`,
   `PaperLib.Polynomial.coeff_two_pow_mul_legendre_odd_even`.
+
+## References
+
+* Max A. Alekseyev, Tewodros Amdeberhan, Jeffrey Shallit, Ingrid Vukusic, *On the $p$-adic
+  valuations of values of Legendre polynomials*, arXiv:2505.08935 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

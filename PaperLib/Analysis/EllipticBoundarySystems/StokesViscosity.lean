@@ -55,11 +55,10 @@ theorem rotCompL_sobolevH1VecValueL {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (α : Option (Fin (d - 1))) (v : SobolevH1Vec Ω) :
     rotCompL g α (sobolevH1VecValueL v) = W1p.value (rotCompL g α v) := by
   have hval : sobolevH1VecValueL v =
-      WithLp.toLp 2 fun i => W1p.valueL (mu := volume) (Omega := Ω) (p := 2) (v i) :=
-    PiLp.ext fun i => by simp only [sobolevH1VecValueL_apply, W1p.valueL_apply]
+      WithLp.toLp 2 fun i => W1p.value (mu := volume) (Omega := Ω) (p := 2) (v i) :=
+    PiLp.ext fun i => sobolevH1VecValueL_apply v i
   exact (congrArg (rotCompL g α) hval).trans
-    ((rotCompL_piLpMap g (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) α v).symm.trans
-      (W1p.valueL_apply _))
+    (rotCompL_piLpMap g (W1p.value (mu := volume) (Omega := Ω) (p := 2)) α v).symm
 
 theorem rotCompL_sobolevHkVecCastLEL_one {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (g : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))

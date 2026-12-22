@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Gram.PosSemidef
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.PositiveDefinite.SemigroupGroup.Basic
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -53,6 +53,12 @@ This file develops the analytic closure theory for positive-semidefinite scalar 
   `TauCeti.IsPositiveDefiniteSub.compoundPoisson`, `TauCeti.posSemidef_druryArvesonKernel`,
   `TauCeti.not_posSemidef_real_cos_mul`: exponential, hyperbolic, compound-Poisson, resolvent,
   Drury--Arveson, and sharpness results.
+
+## References
+
+* Ioana Rădulescu, Alexandra Băicoianu, Adela Mihai, *Conformal Transformation of Kernels: A
+  Geometric Perspective on Text Classification*, arXiv:2406.00499 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -774,32 +780,28 @@ variable (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [In
 `Metric.ball (0 : E) 1`. -/
 theorem posSemidef_druryArvesonKernel :
     Matrix.PosSemidef (druryArvesonKernel 𝕜 (E := E)) := by
-  refine posSemidef_of_support_posSemidef (druryArvesonKernel 𝕜 (E := E)) ?_ fun w ↦ ?_
-  · ext x y
-    simp only [Matrix.conjTranspose_apply, Matrix.of_apply, druryArvesonKernel, RCLike.star_def,
-      map_inv₀, map_sub, map_one, inner_conj_symm]
-  · let s := w.support
-    let G : s → s → 𝕜 := fun i j ↦ ⟪(i.1 : E), (j.1 : E)⟫_𝕜
-    have hG : Matrix.PosSemidef G :=
-      posSemidef_gram 𝕜 (fun i : s ↦ (i.1 : E))
-    let r : ℝ := if hs : s.Nonempty then s.sup' hs (fun x ↦ ‖(x : E)‖ ^ 2) else 0
-    have hr : r < 1 := by
-      dsimp [r]
-      split_ifs with hs
-      · rw [Finset.sup'_lt_iff]
-        intro x _
-        have hx : ‖(x : E)‖ < 1 := mem_ball_zero_iff.mp x.property
-        nlinarith [norm_nonneg (x : E)]
-      · exact zero_lt_one
-    have hdiag (i : s) : RCLike.re (G i i) ≤ r := by
-      have hs : s.Nonempty := ⟨i.1, i.2⟩
-      have hre : RCLike.re (G i i) = ‖(i.1 : E)‖ ^ 2 := by
-        simp [G, inner_self_eq_norm_sq_to_K]
-      rw [hre]
-      dsimp [r]
-      rw [dite_eq_left_of_eq_true (eq_true hs)]
-      exact Finset.le_sup' (fun x : Metric.ball (0 : E) 1 ↦ ‖(x : E)‖ ^ 2) i.2
-    exact hG.inv_one_sub hr hdiag
+  refine Matrix.posSemidef_iff_submatrix_finset.mpr fun s ↦ ?_
+  let G : s → s → 𝕜 := fun i j ↦ ⟪(i.val : E), (j.val : E)⟫_𝕜
+  have hG : Matrix.PosSemidef G :=
+    Matrix.posSemidef_gram 𝕜 (fun i : s ↦ (i.val : E))
+  let r : ℝ := if hs : s.Nonempty then s.sup' hs (fun x ↦ ‖(x : E)‖ ^ 2) else 0
+  have hr : r < 1 := by
+    dsimp [r]
+    split_ifs with hs
+    · rw [Finset.sup'_lt_iff]
+      intro x _
+      have hx : ‖(x : E)‖ < 1 := mem_ball_zero_iff.mp x.property
+      nlinarith [norm_nonneg (x : E)]
+    · exact zero_lt_one
+  have hdiag (i : s) : RCLike.re (G i i) ≤ r := by
+    have hs : s.Nonempty := ⟨i.val, i.property⟩
+    have hre : RCLike.re (G i i) = ‖(i.val : E)‖ ^ 2 := by
+      simp [G, inner_self_eq_norm_sq_to_K]
+    rw [hre]
+    dsimp [r]
+    rw [dite_eq_left_of_eq_true (eq_true hs)]
+    exact Finset.le_sup' (fun x : Metric.ball (0 : E) 1 ↦ ‖(x : E)‖ ^ 2) i.property
+  exact hG.inv_one_sub hr hdiag
 
 end DruryArvesonPosSemidef
 
@@ -812,7 +814,15 @@ semidefinite. -/
 theorem posSemidef_real_exp_mul :
     Matrix.PosSemidef fun x y : ℝ ↦ Real.exp (x * y) := by
   have h1 : Matrix.PosSemidef fun x y : ℝ ↦ x * y := by
-    simpa using posSemidef_rankOne (id : ℝ → ℝ)
+    refine TauCeti.posSemidef_iff_finite_sum.{0, 0, 0}.mpr
+      ⟨fun a b ↦ by simp [mul_comm], fun v c ↦ ?_⟩
+    have hsq : ∑ i, ∑ j, star (c i) * (v i * v j) * c j = (∑ i, c i * v i) ^ 2 := by
+      rw [sq, Finset.sum_mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      simp only [star_trivial]
+      ring
+    rw [hsq]
+    exact sq_nonneg _
   exact h1.real_exp
 
 /-- For `x, y ∈ Set.Ioo (-1 : ℝ) 1`, the denominator `1 - x * y` of the one-dimensional Szegő

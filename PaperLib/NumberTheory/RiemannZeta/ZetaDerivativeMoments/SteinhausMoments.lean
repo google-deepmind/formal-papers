@@ -44,6 +44,8 @@ All results in this module are proved unconditionally under standard Lean axioms
 
 * S. Kirila (2020), "An upper bound for discrete moments of the derivative of the Riemann
   zeta-function", *Mathematika* 66(2), 475–497, Section 5.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +255,7 @@ theorem integral_prod_disjoint_coords {ι : Type*} (I : Finset ι)
     · exact continuous_apply (⟨k, hk⟩ : Fin r)
     · exact continuous_const
   let G : ι → (Fin r → Circle) → ℝ := fun i z ↦ F i (ext z)
-  let S_fin : ι → Finset (Fin r) := fun i ↦ Finset.univ.filter fun j ↦ j.1 ∈ S i
+  let S_fin : ι → Finset (Fin r) := fun i ↦ Finset.univ.filter fun j ↦ j.val ∈ S i
   have hfactor : ∀ i ∈ I, ∀ x : ℕ → Circle,
       F i x = G i (SteinhausMultiplicative.truncTorus r x) := fun i hi x ↦ by
     refine hF_dep i hi x (ext (SteinhausMultiplicative.truncTorus r x)) fun k hk ↦ ?_
@@ -291,17 +293,17 @@ theorem integral_prod_disjoint_coords {ι : Type*} (I : Finset ι)
 /-! ## Section 3: Nonnegative Moments & Truncated-Exponential Domination -/
 
 private lemma continuous_circle_re : Continuous fun w : Circle ↦ (w : ℂ).re :=
-  Complex.continuous_re.comp continuous_subtype_val
+  Complex.continuous_re.comp continuous_subtypeVal
 
 private lemma continuous_circle_sq_re : Continuous fun w : Circle ↦ ((w : ℂ) ^ 2).re :=
-  Complex.continuous_re.comp ((continuous_subtype_val.pow 2))
+  Complex.continuous_re.comp ((continuous_subtypeVal.pow 2))
 
 private lemma continuous_circle_coe_zpow (k : ℤ) : Continuous fun w : Circle ↦ (w : ℂ) ^ k := by
   have h : (fun w : Circle ↦ (w : ℂ) ^ k) =
       (fun w : Circle ↦ (w : ℂ)) ∘ fun w : Circle ↦ w ^ k :=
     funext fun w ↦ (Circle.coe_zpow w k).symm
   rw [h]
-  exact continuous_subtype_val.comp (continuous_zpow k)
+  exact continuous_subtypeVal.comp (continuous_zpow k)
 
 private lemma star_circle_sq (w : Circle) : star ((w : ℂ) ^ 2) = (w : ℂ) ^ (-2 : ℤ) := by
   have hinv1 : star (w : ℂ) = (w : ℂ) ^ (-1 : ℤ) := by
@@ -1017,7 +1019,7 @@ private lemma factorial_le_exp_mul_pow_sm {n : ℕ} (hn : 1 ≤ n) :
             Real.exp (1 / (x + 1)) * x := by field_simp [hx1_pos.ne']
         linarith
       have hpow := pow_le_pow_left₀ (Real.exp_nonneg _) h2 (k + 2)
-      rwa [← Real.exp_nat_mul, show ((k + 2 : ℕ) : ℝ) * (1 / (x + 1)) = 1 by
+      rwa [← Real.exp_natCast_mul, show ((k + 2 : ℕ) : ℝ) * (1 / (x + 1)) = 1 by
         have hx_eq : ((k + 2 : ℕ) : ℝ) = x + 1 := by dsimp only [x]; push_cast; ring
         rw [hx_eq, mul_one_div_cancel hx1_pos.ne']] at hpow
     have hstep_pow : x * (x / Real.exp 1) ^ (k + 1) ≤ ((x + 1) / Real.exp 1) ^ (k + 2) := by
@@ -1080,7 +1082,7 @@ theorem integral_prime_sum_even_pow_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Pri
   have hlam_2s : lam ^ (2 * s) = (4 * (s : ℝ) / V) ^ s := by
     rw [pow_mul, hlam_sq]
   have hexp_s : Real.exp (s : ℝ) = (Real.exp 1) ^ s := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
   calc ∫ x : ℕ → Circle, (X x) ^ (2 * s) ∂TauCeti.haarProb (ℕ → Circle)
       ≤ (((2 * s).factorial : ℝ) / lam ^ (2 * s)) * Real.exp (s : ℝ) :=
         hstep1.trans (mul_le_mul_of_nonneg_left hexp_le (by positivity))
@@ -1400,7 +1402,7 @@ theorem exists_integral_exp_prime_and_sq_sum_le {u : ℝ} (hu : 0 ≤ u) :
                 nlinarith
             _ = Real.exp (2 * u) := by rw [integral_const, probReal_univ, one_smul]
       _ = (Real.exp (2 * u)) ^ (P.filter (· ≤ P₀)).card := Finset.prod_const _
-      _ = Real.exp (((P.filter (· ≤ P₀)).card : ℝ) * (2 * u)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((P.filter (· ≤ P₀)).card : ℝ) * (2 * u)) := (Real.exp_natCast_mul _ _).symm
       _ ≤ Real.exp (2 * u * (P₀ : ℝ)) := Real.exp_le_exp.mpr (by nlinarith)
   have hbig_bd : ∏ p ∈ P.filter (fun p ↦ ¬ p ≤ P₀), ∫ w : Circle,
         Real.exp (u * (a p * (w : ℂ).re + b p * ((w : ℂ) ^ 2).re)) ∂TauCeti.haarProb Circle ≤

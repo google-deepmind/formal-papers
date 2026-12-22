@@ -41,6 +41,12 @@ locally pseudocompact spaces (`TopologicalSpace.IsLocallyPseudocompact`), the re
   `Real.isBoundedSubset_Ioo_zero_one`, `Real.not_isPseudocompact_Ioo_zero_one`.
 - `ContinuousMap.isIdeal_vanishingCompact_iff_isPseudocompact`,
   `ContinuousMap.exists_ideal_eq_vanishingSubring_compact_iff_isPseudocompact`.
+
+## References
+
+* Sagarmoy Bag, Sudip Kumar Acharyya, Dhananjoy Mandal, *$z^\circ$-ideals in intermediate rings
+  of ordered field valued continuous functions*, arXiv:1712.08312 (2017) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -190,7 +196,7 @@ theorem IsBoundedSubset.union {A B : Set X} (hA : IsBoundedSubset A) (hB : IsBou
 /-- Every pseudocompact subspace of $X$ is a bounded subset of $X$. -/
 theorem IsBoundedSubset.of_isPseudocompact {S : Set X} (hS : IsPseudocompact S) :
     IsBoundedSubset S := fun f ↦ by
-  let ι : C(S, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let ι : C(S, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hrange : Set.range (f.comp ι) = f '' S := by ext r; simp [ι]
   rw [← hrange]; exact hS.isBounded_range (f.comp ι)
 
@@ -464,10 +470,10 @@ private lemma exists_bump_of_isOpen {X : Type*} [TopologicalSpace X] [Completely
     ∃ h : C(X, ℝ), h x = c ∧ (∀ y, 0 ≤ h y ∧ h y ≤ c) ∧ ∀ y, y ∉ U → h y = 0 := by
   obtain ⟨φ, hφc, hφx, hφ_compl⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
   refine ⟨⟨fun y ↦ c * (1 - (φ y : ℝ)),
-    continuous_const.mul (continuous_const.sub (continuous_subtype_val.comp hφc))⟩,
+    continuous_const.mul (continuous_const.sub (continuous_subtypeVal.comp hφc))⟩,
     by change c * (1 - (φ x : ℝ)) = c; rw [hφx]; simp,
-    fun y ↦ ⟨mul_nonneg hc (sub_nonneg.mpr (φ y).2.2),
-      mul_le_of_le_one_right hc (sub_le_self 1 (φ y).2.1)⟩,
+    fun y ↦ ⟨mul_nonneg hc (sub_nonneg.mpr (φ y).property.2),
+      mul_le_of_le_one_right hc (sub_le_self 1 (φ y).property.1)⟩,
     fun y hy ↦ by
       have h1 : (φ y : ℝ) = 1 := congrArg Subtype.val (hφ_compl hy)
       change c * (1 - (φ y : ℝ)) = 0; rw [h1, sub_self, mul_zero]⟩
@@ -497,21 +503,21 @@ private lemma exists_pairwise_disjoint_isOpen_of_infinite {X : Type*} [Topologic
   classical
   let State : Type _ := {V : Set X // IsOpen V ∧ V.Infinite}
   let step (st : State) :
-      {p : Set X × Set X // IsOpen p.1 ∧ p.1.Nonempty ∧ p.1 ⊆ st.1 ∧ IsOpen p.2 ∧
-        p.2.Infinite ∧ p.2 ⊆ st.1 ∧ Disjoint p.1 p.2} :=
-    let h := exists_split_open_of_infinite st.2.1 st.2.2
+      {p : Set X × Set X // IsOpen p.1 ∧ p.1.Nonempty ∧ p.1 ⊆ st.val ∧ IsOpen p.2 ∧
+        p.2.Infinite ∧ p.2 ⊆ st.val ∧ Disjoint p.1 p.2} :=
+    let h := exists_split_open_of_infinite st.property.1 st.property.2
     ⟨(Classical.choose h, Classical.choose (Classical.choose_spec h)),
       Classical.choose_spec (Classical.choose_spec h)⟩
   let recState : ℕ → State :=
     Nat.rec ⟨Set.univ, isOpen_univ, Set.infinite_univ⟩ fun _ st ↦
-      ⟨(step st).1.2, (step st).2.2.2.2.1, (step st).2.2.2.2.2.1⟩
-  let U : ℕ → Set X := fun n ↦ (step (recState n)).1.1
-  have hrec_anti : Antitone (fun n ↦ (recState n).1) :=
-    antitone_nat_of_succ_le fun n ↦ (step (recState n)).2.2.2.2.2.2.1
-  refine ⟨U, fun n ↦ (step (recState n)).2.1, fun n ↦ (step (recState n)).2.2.1, ?_⟩
+      ⟨(step st).val.2, (step st).property.2.2.2.1, (step st).property.2.2.2.2.1⟩
+  let U : ℕ → Set X := fun n ↦ (step (recState n)).val.1
+  have hrec_anti : Antitone (fun n ↦ (recState n).val) :=
+    antitone_nat_of_succ_le fun n ↦ (step (recState n)).property.2.2.2.2.2.1
+  refine ⟨U, fun n ↦ (step (recState n)).property.1, fun n ↦ (step (recState n)).property.2.1, ?_⟩
   have hlt : ∀ {m n : ℕ}, m < n → Disjoint (U m) (U n) := fun {m n} hmn ↦
-    (step (recState m)).2.2.2.2.2.2.2.mono_right
-      ((step (recState n)).2.2.2.1.trans (hrec_anti (Nat.succ_le_of_lt hmn)))
+    (step (recState m)).property.2.2.2.2.2.2.mono_right
+      ((step (recState n)).property.2.2.1.trans (hrec_anti (Nat.succ_le_of_lt hmn)))
   exact fun m n hmn ↦ (lt_or_gt_of_ne hmn).elim hlt fun h ↦ (hlt h).symm
 
 private def vanishingOnIdeal {X S : Type*} [TopologicalSpace X] [SetLike S C(X, ℝ)]
@@ -599,7 +605,7 @@ private lemma finite_twoSidedIdeal_of_top_of_finite {X S : Type*} [TopologicalSp
     (hA : ∀ f : C(X, ℝ), f ∈ A) : Finite (TwoSidedIdeal A) := by
   have : DiscreteTopology X := Finite.instDiscreteTopology
   let e₁ : A ≃+* C(X, ℝ) :=
-    ⟨⟨fun g ↦ g.1, fun f ↦ ⟨f, hA f⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+    ⟨⟨fun g ↦ g.val, fun f ↦ ⟨f, hA f⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
   let e₂ : C(X, ℝ) ≃+* (X → ℝ) :=
     ⟨⟨fun f ↦ f, fun f ↦ ⟨f, continuous_of_discreteTopology⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
       fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
@@ -683,7 +689,7 @@ variable (X) in
 private def supportIdealTopOrderIso :
     TwoSidedIdeal (supportIdeal (⊤ : ClosedSetIdeal X)) ≃o Ideal C(X, ℝ) :=
   (twoSidedIdealOrderIsoOfRingEquiv
-    ⟨⟨fun g ↦ g.1, fun f ↦ ⟨f, supportIdeal_top (X := X) ▸ Submodule.mem_top⟩,
+    ⟨⟨fun g ↦ g.val, fun f ↦ ⟨f, supportIdeal_top (X := X) ▸ Submodule.mem_top⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩).trans TwoSidedIdeal.orderIsoIdeal
 
 /-- For a Tychonoff ($T_{3\frac{1}{2}}$) space $X$, the ring $C(X, \mathbb{R})$ is Noetherian if
@@ -863,19 +869,20 @@ theorem isBoundedSubset_tsupport_iff_isPseudocompact [CompletelyRegularSpace X] 
     fun R ↦ by
       obtain ⟨y, hy⟩ := hg_unbdd R
       obtain ⟨O, hOo, hOeq⟩ := isOpen_induced_iff.mp (isOpen_lt continuous_const g.continuous)
-      obtain ⟨x, hxO, hxf⟩ := mem_closure_iff.mp y.2 O hOo
+      obtain ⟨x, hxO, hxf⟩ := mem_closure_iff.mp y.property O hOo
         (show y ∈ (Subtype.val ⁻¹' O : Set S) by rw [hOeq]; exact hy)
       refine ⟨x, hxf, ?_⟩
       change (⟨x, subset_closure hxf⟩ : S) ∈ {z : S | R < g z}; rw [← hOeq]; exact hxO
   let step (r : ℝ) : {x : X // ∃ hx : x ∈ f.zeroSetᶜ, r + 2 < g ⟨x, subset_closure hx⟩} :=
     let h := hex_cozero (r + 2); ⟨Classical.choose h, Classical.choose_spec h⟩
   let seq : ℕ → {x : X // x ∈ f.zeroSetᶜ} :=
-    Nat.rec ⟨(step 0).1, (step 0).2.1⟩ fun _ prev ↦
-      ⟨(step (g ⟨prev.1, subset_closure prev.2⟩)).1, (step (g ⟨prev.1, subset_closure prev.2⟩)).2.1⟩
-  let x : ℕ → X := fun n ↦ (seq n).1
-  have hx_supp : ∀ n, x n ∈ f.zeroSetᶜ := fun n ↦ (seq n).2
+    Nat.rec ⟨(step 0).val, (step 0).property.1⟩ fun _ prev ↦
+      ⟨(step (g ⟨prev.val, subset_closure prev.property⟩)).val, (step
+          (g ⟨prev.val, subset_closure prev.property⟩)).property.1⟩
+  let x : ℕ → X := fun n ↦ (seq n).val
+  have hx_supp : ∀ n, x n ∈ f.zeroSetᶜ := fun n ↦ (seq n).property
   obtain ⟨hWS_open, hWS_disj, hWS_lf⟩ := pairwise_disjoint_and_locallyFinite_abs_sub_lt_half g
-    (gap_of_step fun n ↦ (step (g ⟨(seq n).1, subset_closure (seq n).2⟩)).2.2)
+    (gap_of_step fun n ↦ (step (g ⟨(seq n).val, subset_closure (seq n).property⟩)).property.2)
   choose O hOo hOeq using fun n ↦ isOpen_induced_iff.mp (hWS_open n)
   let U : ℕ → Set X := fun n ↦ f.zeroSetᶜ ∩ O n
   have hUo : ∀ n, IsOpen (U n) := fun n ↦ f.isClosed_zeroSet.isOpen_compl.inter (hOo n)
@@ -953,13 +960,13 @@ theorem isIdeal_vanishingCompact_iff_isPseudocompact [CompletelyRegularSpace X]
     let step (n : ℕ) (r : ℝ) : {x : X // max (r + 2) (((n : ℝ) + 1) ^ 2) < u x} :=
       let h := hu_unbdd (max (r + 2) (((n : ℝ) + 1) ^ 2))
       ⟨Classical.choose h, Classical.choose_spec h⟩
-    let x : ℕ → X := Nat.rec (step 0 0).1 fun n prev ↦ (step (n + 1) (u prev)).1
+    let x : ℕ → X := Nat.rec (step 0 0).val fun n prev ↦ (step (n + 1) (u prev)).val
     have hx_sq : ∀ n : ℕ, ((n : ℝ) + 1) ^ 2 < u (x n) := fun n ↦ by
       cases n with
-      | zero => exact lt_of_le_of_lt (le_max_right _ _) (step 0 0).2
-      | succ n => exact lt_of_le_of_lt (le_max_right _ _) (step (n + 1) (u (x n))).2
+      | zero => exact lt_of_le_of_lt (le_max_right _ _) (step 0 0).property
+      | succ n => exact lt_of_le_of_lt (le_max_right _ _) (step (n + 1) (u (x n))).property
     obtain ⟨hWo, hW_disj, hW_lf⟩ := pairwise_disjoint_and_locallyFinite_abs_sub_lt_half u
-      (gap_of_step fun n ↦ lt_of_le_of_lt (le_max_left _ _) (step (n + 1) (u (x n))).2)
+      (gap_of_step fun n ↦ lt_of_le_of_lt (le_max_left _ _) (step (n + 1) (u (x n))).property)
     choose K hKnhds hKW hKc using fun n ↦
       LocallyCompactSpace.local_compact_nhds (x n) _ ((hWo n).mem_nhds (by simp))
     let U : ℕ → Set X := fun n ↦ interior (K n)
@@ -1076,7 +1083,7 @@ demonstrating that Mandelker's equivalence fails for general bounded subsets. -/
 theorem Real.not_isPseudocompact_Ioo_zero_one : ¬ IsPseudocompact (Set.Ioo (0 : ℝ) 1) := by
   intro hpc
   let g : C(Set.Ioo (0 : ℝ) 1, ℝ) :=
-    ⟨fun y ↦ (y.1)⁻¹, continuous_subtype_val.inv₀ fun y ↦ y.2.1.ne'⟩
+    ⟨fun y ↦ (y.val)⁻¹, continuous_subtypeVal.inv₀ fun y ↦ y.property.1.ne'⟩
   obtain ⟨R, hR⟩ := Metric.isBounded_iff_subset_closedBall (c := (0 : ℝ)).mp (hpc.isBounded_range g)
   let M : ℝ := max R 1 + 1
   have hM_pos : 0 < M := by positivity

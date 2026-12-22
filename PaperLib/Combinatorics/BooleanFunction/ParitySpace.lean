@@ -4,13 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Degree
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
+public import Mathlib.Algebra.BigOperators.Expect
+public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Algebra.Ring.BooleanRing
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finset.Density
+public import Mathlib.Data.Finset.SymmDiff
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Span.Defs
 
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegree.Addition
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.AddChar
+import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Nat.Prime.Basic
@@ -19,20 +31,35 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # Parity-Vector Spaces and Dual `𝔽₂`-Linear Transformations on the Boolean Cube
 
-This module develops the `𝔽₂`-linear algebra of parity characters on finite Boolean cubes
-`ι → Bool`, identifying subsets `S : Finset ι` with indicator vectors `parityVec S : ι → ZMod 2`,
+This module develops the foundational Boolean-cube Walsh–Fourier analysis, multilinear polynomial
+degree, and `𝔽₂`-linear algebra of parity characters on finite Boolean cubes `ι → Bool`:
+identifying subsets `S : Finset ι` with indicator vectors `parityVec S : ι → ZMod 2`,
 defining parity spans `paritySpan` and parity dimensions `parityDim`, and constructing dual
 (transpose) `𝔽₂`-linear transformations together with their action on Walsh–Fourier coefficients and
 `𝔽₂`-polynomial degree.
 
 ## Main definitions
 
+* `PaperLib.BooleanFunction.BitString`, `PaperLib.BooleanFunction.fstBits`,
+  `PaperLib.BooleanFunction.sndBits`: fixed-length bit strings and half-word projections.
+* `PaperLib.BooleanFunction.bitVal`, `PaperLib.BooleanFunction.signVal`,
+  `PaperLib.BooleanFunction.parityOn`: `0`/`1` ring embeddings, `±1` real sign embeddings, and
+  subset parity on Boolean cubes.
+* `PaperLib.BooleanFunction.chi`, `PaperLib.BooleanFunction.fourierCoeff`: Walsh characters and
+  Walsh–Fourier coefficients on finite Boolean cubes.
+* `PaperLib.BooleanFunction.monomial`, `PaperLib.BooleanFunction.lowDegree`,
+  `PaperLib.BooleanFunction.totalDegree`: multilinear monomials, low-degree function subspaces, and
+  algebraic total degree over a commutative ring.
 * `PaperLib.BooleanFunction.parityVec`, `PaperLib.BooleanFunction.parityVecEquiv`: identification of
   `Finset ι` with `ι → ZMod 2` sending symmetric difference to addition.
 * `PaperLib.BooleanFunction.boolToZModVal`, `PaperLib.BooleanFunction.zmodToBoolVal`,
@@ -47,6 +74,16 @@ defining parity spans `paritySpan` and parity dimensions `parityDim`, and constr
 
 ## Main results
 
+* `PaperLib.BooleanFunction.sum_fourierCoeff_mul_chi`,
+  `PaperLib.BooleanFunction.expect_mul_eq_sum_fourierCoeff_mul`,
+  `PaperLib.BooleanFunction.expect_sq_eq_sum_fourierCoeff_sq`: Walsh–Fourier inversion, Plancherel,
+  and Parseval identities.
+* `PaperLib.BooleanFunction.one_le_dens_mul_card_fourierCoeff_ne_zero`: the uncertainty principle on
+  the Boolean cube.
+* `PaperLib.BooleanFunction.abs_fourierCoeff_signVal_dotProduct_fstBits_sndBits`: flat Fourier
+  spectrum of the mod-2 inner product function.
+* `PaperLib.BooleanFunction.totalDegree_le_iff_mem_lowDegree`: characterization of algebraic total
+  degree via low-degree subspaces.
 * `PaperLib.BooleanFunction.fourierCoeff_comp_applyF2Linear`: Walsh–Fourier pullback formula along
   an arbitrary `𝔽₂`-linear map.
 * `PaperLib.BooleanFunction.mem_lowDegree_comp_applyF2Linear`: pullback along an `𝔽₂`-linear map
@@ -60,16 +97,642 @@ defining parity spans `paritySpan` and parity dimensions `parityDim`, and constr
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014,
   ISBN 978-1-107-03832-5.
+* Sourav Chakraborty, Nikhil S. Mande, Rajat Mittal, Tulasimohan Molli, Manaswi Paraashar, et
+  al., *Tight Chang's-lemma-type bounds for Boolean functions*, arXiv:2012.02335 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
 
 variable {ι κ : Type*}
+
+/-! ### Bit strings, `0`/`1` and `±1` embeddings, and parity -/
+
+/-- A string of `n` bits, indexed by its coordinates. -/
+abbrev BitString (n : ℕ) : Type := Fin n → Bool
+
+/-- The first `a` bits of an `(a + b)`-bit word. -/
+@[expose]
+def fstBits {a b : ℕ} (x : BitString (a + b)) : BitString a :=
+  ((Fin.appendEquiv a b).symm x).1
+
+/-- The last `b` bits of an `(a + b)`-bit word. -/
+@[expose]
+def sndBits {a b : ℕ} (x : BitString (a + b)) : BitString b :=
+  ((Fin.appendEquiv a b).symm x).2
+
+@[simp] private theorem fstBits_append {a b : ℕ} (u : BitString a) (v : BitString b) :
+    fstBits (Fin.append u v) = u :=
+  funext fun i ↦ Fin.append_left u v i
+
+@[simp] private theorem sndBits_append {a b : ℕ} (u : BitString a) (v : BitString b) :
+    sndBits (Fin.append u v) = v :=
+  funext fun i ↦ Fin.append_right u v i
+
+/-- A bit read as `0` or `1` in a commutative ring `R`. -/
+@[expose]
+def bitVal (R : Type*) [CommRing R] (b : Bool) : R :=
+  if b then 1 else 0
+
+/-- The bit `true` reads as `1`. -/
+@[simp] theorem bitVal_true {R : Type*} [CommRing R] : bitVal R true = 1 := rfl
+
+/-- The bit `false` reads as `0`. -/
+@[simp] theorem bitVal_false {R : Type*} [CommRing R] : bitVal R false = 0 := rfl
+
+/-- A bit read as a real sign: `false ↦ 1` and `true ↦ -1`. -/
+@[expose]
+def signVal (b : Bool) : ℝ :=
+  if b then -1 else 1
+
+/-- The bit `false` reads as the sign `1`. -/
+@[simp] theorem signVal_false : signVal false = 1 := rfl
+
+/-- The bit `true` reads as the sign `-1`. -/
+@[simp] theorem signVal_true : signVal true = -1 := rfl
+
+/-- Negating a bit negates its sign. -/
+@[simp] theorem signVal_not (b : Bool) : signVal (!b) = -signVal b := by
+  cases b <;> simp
+
+/-- A sign squares to one. -/
+theorem signVal_mul_self (b : Bool) : signVal b * signVal b = 1 := by
+  cases b <;> simp
+
+/-- A sign has absolute value one. -/
+@[simp] theorem abs_signVal (b : Bool) : |signVal b| = 1 := by
+  cases b <;> simp
+
+/-- The sign of an exclusive or is the product of the signs. -/
+@[simp] theorem signVal_xor (a b : Bool) : signVal (a ^^ b) = signVal a * signVal b := by
+  cases a <;> cases b <;> simp
+
+private theorem signVal_eq_neg_one_pow (b : Bool) : signVal b = (-1) ^ b.toNat := by
+  cases b <;> simp
+
+private theorem neg_one_pow_toNat_xor {R : Type*} [CommRing R] (a b : Bool) :
+    (-1 : R) ^ (a ^^ b).toNat = (-1) ^ a.toNat * (-1) ^ b.toNat := by
+  cases a <;> cases b <;> simp
+
+/-- The real sign of a bit is `1 - 2 * bitVal ℝ b`. -/
+theorem signVal_eq_one_sub_two_mul_bitVal (b : Bool) : signVal b = 1 - 2 * bitVal ℝ b := by
+  cases b <;> norm_num
+
+private theorem signVal_sum {α : Type*} (s : Finset α) (f : α → Bool) :
+    signVal (∑ i ∈ s, f i) = ∏ i ∈ s, signVal (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [Bool.zero_eq_false]
+  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, Bool.add_eq_xor, signVal_xor, ih]
+
+/-- The parity of the bits of `x` in `s`: whether an odd number of them are true. -/
+@[expose]
+def parityOn (s : Finset ι) (x : ι → Bool) : Bool :=
+  decide (#{i ∈ s | x i = true} % 2 = 1)
+
+private theorem natCast_bool (k : ℕ) : (k : Bool) = decide (k % 2 = 1) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.cast_succ, ih, Bool.add_eq_xor]
+    rcases Nat.mod_two_eq_zero_or_one k with h | h <;>
+      simp [h, Nat.succ_mod_two_eq_one_iff, Bool.one_eq_true]
+
+/-- The parity on `s` is the sum of the bits in the Boolean ring `Bool`. -/
+theorem parityOn_eq_sum (s : Finset ι) (x : ι → Bool) : parityOn s x = ∑ i ∈ s, x i := by
+  have h (b : Bool) : b = if b = true then 1 else 0 := by cases b <;> rfl
+  rw [sum_congr rfl fun i _ ↦ h (x i), sum_boole, natCast_bool]
+  rfl
+
+/-- The parity on the empty set is `false`. -/
+@[simp] theorem parityOn_empty (x : ι → Bool) : parityOn ∅ x = false := by
+  rw [parityOn_eq_sum, sum_empty]; rfl
+
+/-- The parity on a singleton `{i}` is the bit `x i`. -/
+@[simp] theorem parityOn_singleton (i : ι) (x : ι → Bool) : parityOn {i} x = x i := by
+  rw [parityOn_eq_sum, sum_singleton]
+
+/-- Adding a new position `i ∉ s` exclusive-ors `x i` into the parity. -/
+theorem parityOn_insert [DecidableEq ι] {s : Finset ι} {i : ι} (hi : i ∉ s) (x : ι → Bool) :
+    parityOn (insert i s) x = (x i ^^ parityOn s x) := by
+  simp only [parityOn_eq_sum]
+  exact sum_insert hi
+
+/-- The parity on a symmetric difference is the exclusive or of the parities. -/
+theorem parityOn_symmDiff [DecidableEq ι] (s t : Finset ι) (x : ι → Bool) :
+    parityOn (symmDiff s t) x = (parityOn s x ^^ parityOn t x) := by
+  have hsdiff := sum_sdiff (f := x) (inter_subset_union : s ∩ t ⊆ s ∪ t)
+  have hunion := sum_union_inter (s₁ := s) (s₂ := t) (f := x)
+  rw [symmDiff_eq_sup_sdiff_inf, parityOn_eq_sum, parityOn_eq_sum, parityOn_eq_sum,
+    ← Bool.add_eq_xor, ← hunion, ← hsdiff, add_assoc, BooleanRing.add_self, add_zero]
+
+/-- Parities are additive under coordinatewise exclusive or. -/
+theorem parityOn_add (S : Finset ι) (x y : ι → Bool) :
+    parityOn S (x + y) = (parityOn S x ^^ parityOn S y) := by
+  simp only [parityOn_eq_sum]
+  exact sum_add_distrib
+
+/-! ### Walsh characters and Fourier analysis on the Boolean cube -/
+
+/-- The Walsh character of a set `S` of coordinates with values in a commutative ring `R`:
+`χ_S(x) = ∏ i ∈ S, (-1) ^ (x i).toNat`. -/
+@[expose]
+def chi (R : Type*) [CommRing R] (S : Finset ι) (x : ι → Bool) : R :=
+  ∏ i ∈ S, (-1) ^ (x i).toNat
+
+/-- The character of the empty set is the constant `1`. -/
+@[simp] theorem chi_empty {R : Type*} [CommRing R] (x : ι → Bool) : chi R ∅ x = 1 :=
+  prod_empty
+
+private def chiChar (R : Type*) [CommRing R] (S : Finset ι) : AddChar (ι → Bool) R where
+  toFun := chi R S
+  map_zero_eq_one' := prod_eq_one fun _ _ ↦ by simp [Bool.zero_eq_false]
+  map_add_eq_mul' x y := by
+    simp only [chi, Pi.add_apply, Bool.add_eq_xor, neg_one_pow_toNat_xor, prod_mul_distrib]
+
+/-- Characters are multiplicative in the Boolean input. -/
+theorem chi_add {R : Type*} [CommRing R] (S : Finset ι) (x y : ι → Bool) :
+    chi R S (x + y) = chi R S x * chi R S y :=
+  (chiChar R S).map_add_eq_mul x y
+
+/-- Every character evaluates to `1` at the all-`false` string. -/
+@[simp] theorem chi_zero {R : Type*} [CommRing R] (S : Finset ι) : chi R S 0 = 1 :=
+  (chiChar R S).map_zero_eq_one
+
+/-- Every character squares to `1`. -/
+theorem chi_mul_self {R : Type*} [CommRing R] (S : Finset ι) (x : ι → Bool) :
+    chi R S x * chi R S x = 1 := by
+  rw [chi, ← prod_mul_distrib]
+  exact prod_eq_one fun i _ ↦ by cases x i <;> simp
+
+/-- Characters multiply via symmetric difference of index sets. -/
+theorem chi_mul_chi {R : Type*} [CommRing R] [DecidableEq ι] (S T : Finset ι) (x : ι → Bool) :
+    chi R S x * chi R T x = chi R (symmDiff S T) x := by
+  have h {A U : Finset ι} (hAU : A ⊆ U) :
+      chi R A x = ∏ i ∈ U, if i ∈ A then (-1) ^ (x i).toNat else 1 := by
+    rw [prod_ite_mem, inter_eq_right.2 hAU, chi]
+  rw [h subset_union_left, h subset_union_right, h (symmDiff_le_sup (α := Finset ι)),
+    ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> simp [hS, hT, mem_symmDiff, ← pow_add]
+
+/-- The real character of `S` is the real sign of the parity of the bits in `S`. -/
+theorem chi_eq_signVal_parityOn (S : Finset ι) (x : ι → Bool) :
+    chi ℝ S x = signVal (parityOn S x) := by
+  classical
+  rw [signVal_eq_neg_one_pow]
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert i S hi ih =>
+    rw [chi, prod_insert hi, ← chi, ih, parityOn_insert hi, neg_one_pow_toNat_xor]
+
+/-- A real character has absolute value `1`. -/
+@[simp] theorem abs_chi (T : Finset ι) (x : ι → Bool) : |chi ℝ T x| = 1 := by
+  rw [chi_eq_signVal_parityOn, abs_signVal]
+
+/-- A linear combination of real characters is bounded by the `ℓ₁` norm of its weights. -/
+theorem abs_sum_mul_chi_le (s : Finset (Finset ι)) (c : Finset ι → ℝ) (x : ι → Bool) :
+    |∑ S ∈ s, c S * chi ℝ S x| ≤ ∑ S ∈ s, |c S| :=
+  (abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul, abs_chi, mul_one])
+
+private theorem chiChar_eq_zero_iff {S : Finset ι} : chiChar ℝ S = 0 ↔ S = ∅ := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact AddChar.ext _ _ chi_empty⟩
+  by_contra hS
+  obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.1 hS
+  have h' := DFunLike.congr_fun h (Function.update (0 : ι → Bool) i true)
+  change chi ℝ S (Function.update (0 : ι → Bool) i true) = 1 at h'
+  have hval : chi ℝ S (Function.update (0 : ι → Bool) i true) = -1 := by
+    rw [chi, ← mul_prod_erase S _ hi, Function.update_self]
+    have hrest : ∏ j ∈ S.erase i, (-1 : ℝ) ^ (Function.update (0 : ι → Bool) i true j).toNat = 1 :=
+      prod_eq_one fun j hj ↦ by
+        rw [Function.update_of_ne (ne_of_mem_erase hj)]; simp [Bool.zero_eq_false]
+    rw [hrest]; norm_num
+  linarith
+
+private theorem sum_chi_mul_chi [Fintype ι] (x y : ι → Bool) :
+    ∑ S, chi ℝ S x * chi ℝ S y = if x = y then 2 ^ Fintype.card ι else 0 := by
+  classical
+  have h (i : ι) :
+      1 + (-1 : ℝ) ^ (x i).toNat * (-1) ^ (y i).toNat = if x i = y i then 2 else 0 := by
+    cases x i <;> cases y i <;> norm_num
+  have hpow : ∑ S ∈ (univ : Finset ι).powerset, chi ℝ S x * chi ℝ S y =
+      if ∀ i ∈ (univ : Finset ι), x i = y i then 2 ^ Fintype.card ι else 0 := by
+    simp only [chi, ← prod_mul_distrib]
+    rw [← prod_one_add, prod_congr rfl fun i _ ↦ h i, prod_ite_zero, prod_const, card_univ]
+    convert rfl
+  rw [← powerset_univ, hpow]
+  simp only [mem_univ, forall_const, ← funext_iff]
+
+private theorem coe_chiChar (R : Type*) [CommRing R] (S : Finset ι) :
+    ⇑(chiChar R S) = chi R S :=
+  rfl
+
+/-- The characters of nonempty sets sum to zero. -/
+theorem sum_chi [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    ∑ x, chi ℝ S x = if S = ∅ then 2 ^ Fintype.card ι else 0 := by
+  rw [← coe_chiChar, AddChar.sum_eq_ite]
+  simp [chiChar_eq_zero_iff]
+
+/-- The characters of nonempty sets have expectation zero. -/
+theorem expect_chi [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    𝔼 x, chi ℝ S x = if S = ∅ then 1 else 0 := by
+  rw [← coe_chiChar, AddChar.expect_eq_ite]
+  simp [chiChar_eq_zero_iff]
+
+/-- Walsh characters are orthonormal under uniform expectation. -/
+theorem expect_chi_mul_chi [Fintype ι] [DecidableEq ι] (S T : Finset ι) :
+    𝔼 x, chi ℝ S x * chi ℝ T x = if S = T then 1 else 0 := by
+  simp only [chi_mul_chi, expect_chi, ← bot_eq_empty, symmDiff_eq_bot]
+
+/-- The Walsh–Fourier coefficient `f̂(S) = 𝔼 x, f x * χ_S(x)` of `f : (ι → Bool) → ℝ`. -/
+@[expose]
+noncomputable def fourierCoeff [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ)
+    (S : Finset ι) : ℝ :=
+  𝔼 x, f x * chi ℝ S x
+
+/-- Normalized sum formula for `fourierCoeff f S`. -/
+theorem fourierCoeff_eq_sum [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff f S = (∑ x, f x * chi ℝ S x) / 2 ^ Fintype.card ι := by
+  simp [fourierCoeff, expect_eq_sum_div_card]
+
+/-- Fourier coefficients are additive. -/
+theorem fourierCoeff_add [Fintype ι] [DecidableEq ι] (f g : (ι → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff (fun x ↦ f x + g x) S = fourierCoeff f S + fourierCoeff g S := by
+  simp only [fourierCoeff, add_mul, expect_add_distrib]
+
+/-- Fourier coefficients commute with subtraction. -/
+theorem fourierCoeff_sub [Fintype ι] [DecidableEq ι] (f g : (ι → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff (fun x ↦ f x - g x) S = fourierCoeff f S - fourierCoeff g S := by
+  simp only [fourierCoeff, sub_mul, expect_sub_distrib]
+
+/-- Fourier coefficients commute with scalar multiplication. -/
+theorem fourierCoeff_const_mul [Fintype ι] [DecidableEq ι] (c : ℝ) (f : (ι → Bool) → ℝ)
+    (S : Finset ι) :
+    fourierCoeff (fun x ↦ c * f x) S = c * fourierCoeff f S := by
+  simp only [fourierCoeff, mul_assoc, mul_expect]
+
+/-- Fourier coefficients commute with finite linear combinations. -/
+theorem fourierCoeff_sum_mul [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α]
+    (c : α → ℝ) (f : α → (ι → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff (fun x ↦ ∑ i, c i * f i x) S = ∑ i, c i * fourierCoeff (f i) S := by
+  simp only [fourierCoeff, sum_mul, mul_assoc]
+  rw [expect_sum_comm]
+  simp only [← mul_expect]
+
+/-- Multiplying by a character shifts Fourier coefficients by symmetric difference. -/
+theorem fourierCoeff_chi_mul [Fintype ι] [DecidableEq ι] (T : Finset ι) (f : (ι → Bool) → ℝ)
+    (S : Finset ι) :
+    fourierCoeff (fun x ↦ chi ℝ T x * f x) S = fourierCoeff f (symmDiff T S) := by
+  simp only [fourierCoeff, ← chi_mul_chi, mul_comm (chi ℝ T _), mul_assoc]
+
+/-- Fourier coefficients of a translate `x ↦ g (x + y)`. -/
+theorem fourierCoeff_comp_add [Fintype ι] [DecidableEq ι] (g : (ι → Bool) → ℝ) (y : ι → Bool)
+    (S : Finset ι) :
+    fourierCoeff (fun x ↦ g (x + y)) S = chi ℝ S y * fourierCoeff g S := by
+  rw [fourierCoeff, fourierCoeff, mul_expect]
+  refine Fintype.expect_equiv (Equiv.addRight y) _ _ fun x ↦ ?_
+  rw [Equiv.coe_addRight, chi_add]
+  linear_combination (-(g (x + y) * chi ℝ S x)) * chi_mul_self (R := ℝ) S y
+
+/-- Fourier coefficients of a constant function. -/
+theorem fourierCoeff_const [Fintype ι] [DecidableEq ι] (c : ℝ) (S : Finset ι) :
+    fourierCoeff (fun _ ↦ c) S = if S = ∅ then c else 0 := by
+  simp only [fourierCoeff, ← mul_expect, expect_chi, mul_ite, mul_one, mul_zero]
+
+/-- Fourier coefficients of the point indicator `x ↦ if x = a then 1 else 0`. -/
+theorem fourierCoeff_ite_eq [Fintype ι] [DecidableEq ι] (a : ι → Bool) (S : Finset ι) :
+    fourierCoeff (fun x ↦ if x = a then (1 : ℝ) else 0) S = chi ℝ S a / 2 ^ Fintype.card ι := by
+  rw [fourierCoeff_eq_sum]
+  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
+
+/-- Fourier coefficients of the signed point indicator `x ↦ signVal (decide (x = a))`. -/
+theorem fourierCoeff_signVal_decide_eq [Fintype ι] [DecidableEq ι] (a : ι → Bool) (S : Finset ι) :
+    fourierCoeff (fun x ↦ signVal (decide (x = a))) S =
+      (if S = ∅ then 1 else 0) - 2 * (chi ℝ S a / 2 ^ Fintype.card ι) := by
+  have h : (fun x ↦ signVal (decide (x = a))) =
+      fun x ↦ (1 : ℝ) - 2 * (if x = a then 1 else 0) := by
+    funext x; by_cases hx : x = a <;> norm_num [hx]
+  rw [h, fourierCoeff_sub, fourierCoeff_const_mul, fourierCoeff_const, fourierCoeff_ite_eq]
+
+/-- Orthonormality of Walsh characters expressed via `fourierCoeff`. -/
+@[simp] theorem fourierCoeff_chi [Fintype ι] [DecidableEq ι] (S T : Finset ι) :
+    fourierCoeff (chi ℝ S) T = if S = T then 1 else 0 :=
+  expect_chi_mul_chi S T
+
+/-- Fourier coefficients of a signed parity character. -/
+theorem fourierCoeff_signVal_parityOn [Fintype ι] [DecidableEq ι] (S U : Finset ι) :
+    fourierCoeff (fun x ↦ signVal (parityOn S x)) U = if U = S then 1 else 0 := by
+  have h : (fun x ↦ signVal (parityOn S x)) = chi ℝ S :=
+    funext fun x ↦ (chi_eq_signVal_parityOn S x).symm
+  rw [h, fourierCoeff_chi]
+  exact if_congr eq_comm rfl rfl
+
+/-- Relabelling coordinates relabels Fourier coefficients. -/
+theorem fourierCoeff_comp_arrowCongr [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    (e : ι ≃ κ) (g : (κ → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff (fun y : ι → Bool ↦ g fun j ↦ y (e.symm j)) S =
+      fourierCoeff g (S.map e.toEmbedding) := by
+  refine Fintype.expect_equiv (e.arrowCongr (Equiv.refl Bool)) _ _ fun x ↦
+    congrArg (_ * ·) ?_
+  simp [chi]
+
+/-- The empty Fourier coefficient is the uniform expectation. -/
+@[simp] theorem fourierCoeff_empty [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ) :
+    fourierCoeff f ∅ = 𝔼 x, f x := by
+  simp [fourierCoeff]
+
+/-- Every Fourier coefficient is bounded by the `L¹` expectation `𝔼 |f|`. -/
+theorem abs_fourierCoeff_le_expect_abs [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ)
+    (S : Finset ι) :
+    |fourierCoeff f S| ≤ 𝔼 x, |f x| :=
+  (abs_expect_le _ _).trans_eq (by simp only [abs_mul, abs_chi, mul_one])
+
+/-- **Walsh–Fourier inversion**: every real function equals its Fourier expansion. -/
+theorem sum_fourierCoeff_mul_chi [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ) (x : ι → Bool) :
+    ∑ S, fourierCoeff f S * chi ℝ S x = f x := by
+  simp only [fourierCoeff_eq_sum, div_mul_eq_mul_div, sum_mul, ← sum_div]
+  rw [sum_comm]
+  simp only [mul_assoc, ← mul_sum, sum_chi_mul_chi, mul_ite, mul_zero, sum_ite_eq', mem_univ,
+    ite_true]
+  field_simp
+
+/-- **Plancherel's identity**: `𝔼 x, f x * g x = ∑ S, f̂(S) * ĝ(S)`. -/
+theorem expect_mul_eq_sum_fourierCoeff_mul [Fintype ι] [DecidableEq ι] (f g : (ι → Bool) → ℝ) :
+    𝔼 x, f x * g x = ∑ S, fourierCoeff f S * fourierCoeff g S := by
+  have h (x : ι → Bool) : f x * g x = ∑ S, fourierCoeff g S * (f x * chi ℝ S x) := by
+    conv_lhs => rw [← sum_fourierCoeff_mul_chi g x]
+    rw [mul_sum]
+    exact sum_congr rfl fun S _ ↦ mul_left_comm _ _ _
+  simp only [h]
+  rw [expect_sum_comm]
+  refine sum_congr rfl fun S _ ↦ ?_
+  rw [← mul_expect, mul_comm]
+  rfl
+
+/-- **Parseval's identity**: `𝔼 x, f x ^ 2 = ∑ S, f̂(S) ^ 2`. -/
+theorem expect_sq_eq_sum_fourierCoeff_sq [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ) :
+    𝔼 x, f x ^ 2 = ∑ S, fourierCoeff f S ^ 2 := by
+  simpa only [sq] using expect_mul_eq_sum_fourierCoeff_mul f f
+
+/-- Every Boolean function read as signs has spectral norm at least `1`. -/
+theorem one_le_sum_abs_fourierCoeff_signVal [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → Bool) :
+    1 ≤ ∑ S, |fourierCoeff (fun x ↦ signVal (f x)) S| := by
+  have hparseval : ∑ S, fourierCoeff (fun x ↦ signVal (f x)) S ^ 2 = 1 := by
+    rw [← expect_sq_eq_sum_fourierCoeff_sq]
+    simp only [sq, signVal_mul_self]
+    exact expect_const univ_nonempty 1
+  rw [← hparseval]
+  refine sum_le_sum fun S _ ↦ ?_
+  rw [← sq_abs, sq]
+  have hle : |fourierCoeff (fun x ↦ signVal (f x)) S| ≤ 1 :=
+    (abs_fourierCoeff_le_expect_abs _ S).trans_eq (by simp [expect_const univ_nonempty])
+  exact mul_le_of_le_one_left (abs_nonneg _) hle
+
+/-- On a nonempty set `S`, the `0`/`1`-valued Fourier coefficient is `-1/2` times the `±1`-valued
+Fourier coefficient. -/
+theorem fourierCoeff_bitVal_of_nonempty [Fintype ι] [DecidableEq ι] (F : (ι → Bool) → Bool)
+    {S : Finset ι} (hS : S.Nonempty) :
+    fourierCoeff (fun x ↦ bitVal ℝ (F x)) S = -fourierCoeff (fun x ↦ signVal (F x)) S / 2 := by
+  have h : (fun x ↦ bitVal ℝ (F x)) = fun x ↦ (1 / 2 : ℝ) - 1 / 2 * signVal (F x) := by
+    funext x; rw [signVal_eq_one_sub_two_mul_bitVal]; ring
+  rw [h, fourierCoeff_sub (fun _ ↦ (1 / 2 : ℝ)) fun x ↦ 1 / 2 * signVal (F x),
+    fourierCoeff_const, fourierCoeff_const_mul]
+  simp only [hS.ne_empty, ↓reduceIte]
+  ring
+
+/-- **Uncertainty principle** on the Boolean cube: any nonzero real function satisfies
+`1 ≤ dens {x | f x ≠ 0} * #{S | f̂(S) ≠ 0}`. -/
+theorem one_le_dens_mul_card_fourierCoeff_ne_zero [Fintype ι] [DecidableEq ι]
+    {f : (ι → Bool) → ℝ} (hf : f ≠ 0) :
+    1 ≤ (dens {x | f x ≠ 0} : ℝ) * #{S : Finset ι | fourierCoeff f S ≠ 0} := by
+  set G := ({x | f x ≠ 0} : Finset (ι → Bool))
+  set F := ({S | fourierCoeff f S ≠ 0} : Finset (Finset ι))
+  obtain ⟨x₀, -, hx₀⟩ := univ.exists_max_image (fun x ↦ |f x|) univ_nonempty
+  set M := |f x₀|
+  have hM : 0 < M := by
+    obtain ⟨y, hy⟩ := Function.ne_iff.1 hf
+    exact (abs_pos.2 hy).trans_le (hx₀ y (mem_univ y))
+  have hcoeff (S : Finset ι) : |fourierCoeff f S| ≤ dens G * M := by
+    calc |fourierCoeff f S| ≤ 𝔼 x, |f x| := abs_fourierCoeff_le_expect_abs f S
+      _ = (∑ x ∈ G, |f x|) / Fintype.card (ι → Bool) := by
+          rw [Fintype.expect_eq_sum_div_card, sum_filter_of_ne fun x _ h ↦ abs_ne_zero.1 h]
+      _ ≤ (∑ _x ∈ G, M) / Fintype.card (ι → Bool) := by
+          gcongr with x
+          exact hx₀ x (mem_univ x)
+      _ = dens G * M := by rw [sum_const, nsmul_eq_mul, nnratCast_dens, div_mul_eq_mul_div]
+  have hinv : 1 * M ≤ (dens G * #F) * M := by
+    calc 1 * M = |∑ S ∈ F, fourierCoeff f S * chi ℝ S x₀| := by
+          rw [one_mul, sum_filter_of_ne fun S _ h ↦ left_ne_zero_of_mul h,
+            sum_fourierCoeff_mul_chi]
+      _ ≤ ∑ S ∈ F, |fourierCoeff f S| := abs_sum_mul_chi_le F _ x₀
+      _ ≤ ∑ _S ∈ F, dens G * M := sum_le_sum fun S _ ↦ hcoeff S
+      _ = (dens G * #F) * M := by rw [sum_const, nsmul_eq_mul]; ring
+  exact le_of_mul_le_mul_right hinv hM
+
+private theorem expect_prod_bool_pi [Fintype ι] [DecidableEq ι] (g : ι → Bool → ℝ) :
+    (𝔼 x : ι → Bool, ∏ i, g i (x i)) = ∏ i, 𝔼 b : Bool, g i b := by
+  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fun, Fintype.card_bool, Nat.cast_pow,
+    Nat.cast_ofNat]
+  have hprod : (∏ i : ι, 𝔼 b : Bool, g i b) =
+      (∏ i : ι, ∑ b : Bool, g i b) / (2 : ℝ) ^ Fintype.card ι := by
+    simp only [Fintype.expect_eq_sum_div_card, Fintype.card_bool, Nat.cast_ofNat,
+      prod_div_distrib, prod_const, card_univ]
+  rw [hprod, Fintype.prod_sum]
+
+/-- All Fourier coefficients of the sign of the `n`-pair inner product have magnitude `2⁻ⁿ`. -/
+theorem abs_fourierCoeff_signVal_dotProduct_fstBits_sndBits {n : ℕ} (S : Finset (Fin (n + n))) :
+    |fourierCoeff (fun z : BitString (n + n) ↦ signVal (fstBits z ⬝ᵥ sndBits z)) S| =
+      1 / (2 : ℝ) ^ n := by
+  let a : BitString n := fun i ↦ decide (Fin.castAdd n i ∈ S)
+  let b : BitString n := fun i ↦ decide (Fin.natAdd n i ∈ S)
+  have hchi (x y : BitString n) :
+      chi ℝ S (Fin.append x y) = signVal (a ⬝ᵥ x) * signVal (b ⬝ᵥ y) := by
+    have hdot : (fun j : Fin (n + n) ↦ decide (j ∈ S)) ⬝ᵥ Fin.append x y =
+        parityOn S (Fin.append x y) := by
+      rw [parityOn_eq_sum, dotProduct]
+      have hterm (j : Fin (n + n)) : decide (j ∈ S) * Fin.append x y j =
+          if j ∈ S then Fin.append x y j else 0 := by
+        by_cases hj : j ∈ S <;> simp [hj, Bool.mul_eq_and, Bool.zero_eq_false]
+      simp_rw [hterm, sum_ite_mem, univ_inter]
+    rw [chi_eq_signVal_parityOn, ← hdot, dotProduct, Fin.sum_univ_add]
+    simp only [Fin.append_left, Fin.append_right, Bool.add_eq_xor, signVal_xor, dotProduct, a, b]
+  have hfc : fourierCoeff (fun z : BitString (n + n) ↦ signVal (fstBits z ⬝ᵥ sndBits z)) S =
+      signVal (a ⬝ᵥ b) / (2 : ℝ) ^ n := by
+    rw [fourierCoeff]
+    have happ : (𝔼 z : BitString (n + n), signVal (fstBits z ⬝ᵥ sndBits z) * chi ℝ S z) =
+        𝔼 x : BitString n, 𝔼 y : BitString n,
+          signVal (x ⬝ᵥ y) * (signVal (a ⬝ᵥ x) * signVal (b ⬝ᵥ y)) := by
+      have hsum : (∑ z : BitString (n + n), signVal (fstBits z ⬝ᵥ sndBits z) * chi ℝ S z) =
+          ∑ x : BitString n, ∑ y : BitString n,
+            signVal (x ⬝ᵥ y) * (signVal (a ⬝ᵥ x) * signVal (b ⬝ᵥ y)) := by
+        rw [← Fintype.sum_prod_type (f := fun p : BitString n × BitString n ↦
+          signVal (p.1 ⬝ᵥ p.2) * (signVal (a ⬝ᵥ p.1) * signVal (b ⬝ᵥ p.2)))]
+        exact (Fintype.sum_equiv (Fin.appendEquiv n n) _ _ fun p ↦ by
+          change _ = signVal (fstBits (Fin.append p.1 p.2) ⬝ᵥ sndBits (Fin.append p.1 p.2)) *
+            chi ℝ S (Fin.append p.1 p.2)
+          rw [fstBits_append, sndBits_append, hchi]).symm
+      rw [Fintype.expect_eq_sum_div_card, hsum]
+      simp only [Fintype.expect_eq_sum_div_card, sum_div, div_div, Fintype.card_fun,
+        Fintype.card_bool, Fintype.card_fin, pow_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    rw [happ]
+    have hinner (x : BitString n) :
+        (𝔼 y : BitString n, signVal (x ⬝ᵥ y) * (signVal (a ⬝ᵥ x) * signVal (b ⬝ᵥ y))) =
+          ∏ i : Fin n, 𝔼 v : Bool,
+            signVal (x i * v) * (signVal (a i * x i) * signVal (b i * v)) := by
+      rw [← expect_prod_bool_pi]
+      refine Finset.expect_congr rfl fun y _ ↦ ?_
+      simp only [dotProduct, signVal_sum, ← prod_mul_distrib]
+    simp_rw [hinner]
+    rw [expect_prod_bool_pi (fun i u ↦
+      𝔼 v : Bool, signVal (u * v) * (signVal (a i * u) * signVal (b i * v)))]
+    have hcoord (i : Fin n) :
+        (𝔼 u : Bool, 𝔼 v : Bool,
+          signVal (u * v) * (signVal (a i * u) * signVal (b i * v))) =
+          signVal (a i * b i) / 2 := by
+      simp only [expect_eq_sum_div_card, card_univ, Fintype.sum_bool, Fintype.card_bool,
+        Nat.cast_ofNat]
+      cases a i <;> cases b i <;> norm_num [Bool.mul_eq_and]
+    simp only [hcoord, prod_div_distrib, prod_const, card_univ, Fintype.card_fin, dotProduct,
+      signVal_sum]
+  rw [hfc, abs_div, abs_signVal, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ n)]
+
+/-! ### Multilinear monomials, low-degree spaces, and algebraic total degree -/
+
+/-- The multilinear monomial of a set `S` of coordinates, read in a commutative ring `R`. -/
+@[expose]
+def monomial (R : Type*) [CommRing R] (S : Finset ι) (x : ι → Bool) : R :=
+  ∏ i ∈ S, bitVal R (x i)
+
+/-- The `R`-submodule of functions `(ι → Bool) → R` of multilinear degree at most `D`. -/
+@[expose]
+def lowDegree (R : Type*) [CommRing R] (ι : Type*) (D : ℕ) : Submodule R ((ι → Bool) → R) :=
+  Submodule.span R (monomial R '' {S | #S ≤ D})
+
+/-- Evaluation of a multilinear monomial: `1` when all bits in `S` are `true`, `0` otherwise. -/
+theorem monomial_apply {R : Type*} [CommRing R] (S : Finset ι) (x : ι → Bool) :
+    monomial R S x = if ∀ i ∈ S, x i = true then 1 else 0 := by
+  unfold monomial bitVal
+  rw [prod_boole]
+
+/-- The product of two monomials is the monomial of their union. -/
+theorem monomial_mul {R : Type*} [CommRing R] [DecidableEq ι] (S T : Finset ι) :
+    monomial R S * monomial R T = monomial R (S ∪ T) := by
+  funext x
+  simp only [Pi.mul_apply, monomial_apply, mem_union, or_imp, forall_and]
+  split_ifs <;> simp_all
+
+/-- The empty monomial is the constant function `1`. -/
+@[simp] theorem monomial_empty {R : Type*} [CommRing R] : monomial R (∅ : Finset ι) = 1 :=
+  funext fun _ ↦ by simp [monomial]
+
+/-- The singleton monomial `{i}` is the coordinate function `x ↦ bitVal R (x i)`. -/
+theorem monomial_singleton {R : Type*} [CommRing R] (i : ι) :
+    monomial R {i} = fun x ↦ bitVal R (x i) :=
+  funext fun _ ↦ by simp [monomial]
+
+/-- Every monomial of at most `D` coordinates lies in `lowDegree R ι D`. -/
+theorem monomial_mem_lowDegree {R : Type*} [CommRing R] {S : Finset ι} {D : ℕ} (hS : #S ≤ D) :
+    monomial R S ∈ lowDegree R ι D :=
+  Submodule.subset_span ⟨S, hS, rfl⟩
+
+/-- Monotonicity of `lowDegree R ι D` in the degree bound `D`. -/
+theorem lowDegree_mono {R : Type*} [CommRing R] {D E : ℕ} (hDE : D ≤ E) :
+    lowDegree R ι D ≤ lowDegree R ι E :=
+  Submodule.span_mono (Set.image_mono fun _ hS ↦ le_trans hS hDE)
+
+/-- The constant function `1` lies in `lowDegree R ι D`. -/
+theorem one_mem_lowDegree {R : Type*} [CommRing R] (D : ℕ) :
+    (1 : (ι → Bool) → R) ∈ lowDegree R ι D :=
+  monomial_empty (R := R) (ι := ι) ▸ monomial_mem_lowDegree (Nat.zero_le D)
+
+/-- Every coordinate bit `x ↦ bitVal R (x i)` lies in `lowDegree R ι 1`. -/
+theorem bitVal_mem_lowDegree {R : Type*} [CommRing R] (i : ι) :
+    (fun x : ι → Bool ↦ bitVal R (x i)) ∈ lowDegree R ι 1 :=
+  monomial_singleton (R := R) i ▸ monomial_mem_lowDegree (by simp)
+
+/-- Degrees add under multiplication. -/
+theorem mul_mem_lowDegree {R : Type*} [CommRing R] {a b : ℕ} {f g : (ι → Bool) → R}
+    (hf : f ∈ lowDegree R ι a) (hg : g ∈ lowDegree R ι b) : f * g ∈ lowDegree R ι (a + b) := by
+  classical
+  have hle : lowDegree R ι a * lowDegree R ι b ≤ lowDegree R ι (a + b) := by
+    rw [lowDegree, lowDegree, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨S, hS, rfl⟩, _, ⟨T, hT, rfl⟩, rfl⟩
+    change monomial R S * monomial R T ∈ lowDegree R ι (a + b)
+    rw [monomial_mul]
+    exact monomial_mem_lowDegree ((card_union_le S T).trans (Nat.add_le_add hS hT))
+  exact hle (Submodule.mul_mem_mul hf hg)
+
+/-- A finite product of functions of degree at most `a` has degree at most `#s * a`. -/
+theorem prod_mem_lowDegree {R : Type*} [CommRing R] {α : Type*} (s : Finset α) {a : ℕ}
+    {f : α → (ι → Bool) → R} (hf : ∀ i ∈ s, f i ∈ lowDegree R ι a) :
+    ∏ i ∈ s, f i ∈ lowDegree R ι (#s * a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using one_mem_lowDegree (R := R) (ι := ι) 0
+  | insert i s hi ih =>
+    rw [prod_insert hi, card_insert_of_notMem hi, Nat.succ_mul, Nat.add_comm]
+    exact mul_mem_lowDegree (hf i (mem_insert_self i s))
+      (ih fun j hj ↦ hf j (mem_insert_of_mem hj))
+
+/-- A finite sum of functions of degree at most `a` has degree at most `a`. -/
+theorem sum_mem_lowDegree {R : Type*} [CommRing R] {α : Type*} (s : Finset α) {a : ℕ}
+    {f : α → (ι → Bool) → R} (hf : ∀ i ∈ s, f i ∈ lowDegree R ι a) :
+    ∑ i ∈ s, f i ∈ lowDegree R ι a :=
+  Submodule.sum_mem _ hf
+
+/-- Every function on a finite Boolean cube has degree at most the number of coordinates. -/
+theorem mem_lowDegree_self {R : Type*} [CommRing R] [Fintype ι] (f : (ι → Bool) → R) :
+    f ∈ lowDegree R ι (Fintype.card ι) := by
+  classical
+  have hδ (a : ι → Bool) : (fun x : ι → Bool ↦ ∏ i, if a i then bitVal R (x i)
+      else 1 - bitVal R (x i)) ∈ lowDegree R ι (Fintype.card ι) := by
+    simpa [card_univ, Finset.prod_fn] using prod_mem_lowDegree (R := R) (ι := ι) (a := 1) univ
+      (f := fun i x ↦ if a i then bitVal R (x i) else 1 - bitVal R (x i)) fun i _ ↦ by
+        split_ifs
+        · exact bitVal_mem_lowDegree i
+        · exact Submodule.sub_mem _ (one_mem_lowDegree 1) (bitVal_mem_lowDegree i)
+  have hf : f = ∑ a, f a • fun x : ι → Bool ↦ ∏ i, if a i then bitVal R (x i)
+      else 1 - bitVal R (x i) := by
+    funext x
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single x]
+    · rw [Finset.prod_eq_one fun i _ ↦ by cases x i <;> simp [bitVal], mul_one]
+    · intro a _ hax
+      obtain ⟨i, hi⟩ := Function.ne_iff.1 hax
+      rw [Finset.prod_eq_zero (mem_univ i)
+        (by cases ha : a i <;> cases hx : x i <;> simp_all [bitVal]), mul_zero]
+    · simp
+  rw [hf]
+  exact Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (hδ a)
+
+/-- The algebraic total degree of a function `f : (ι → Bool) → R` on the Boolean cube. -/
+@[expose]
+noncomputable def totalDegree {R : Type*} [CommRing R] (f : (ι → Bool) → R) : ℕ :=
+  sInf {D | f ∈ lowDegree R ι D}
+
+/-- Membership in `lowDegree R ι D` bounds `totalDegree f` above by `D`. -/
+theorem totalDegree_le_of_mem_lowDegree {R : Type*} [CommRing R] {f : (ι → Bool) → R} {D : ℕ}
+    (h : f ∈ lowDegree R ι D) : totalDegree f ≤ D :=
+  Nat.sInf_le h
+
+/-- Over finitely many coordinates, `f` lies in `lowDegree R ι (totalDegree f)`. -/
+theorem mem_lowDegree_totalDegree {R : Type*} [CommRing R] [Finite ι] (f : (ι → Bool) → R) :
+    f ∈ lowDegree R ι (totalDegree f) :=
+  have := Fintype.ofFinite ι
+  Nat.sInf_mem (s := {D | f ∈ lowDegree R ι D}) ⟨_, mem_lowDegree_self f⟩
+
+/-- Over finitely many coordinates, `totalDegree f ≤ D` iff `f ∈ lowDegree R ι D`. -/
+theorem totalDegree_le_iff_mem_lowDegree {R : Type*} [CommRing R] [Finite ι]
+    {f : (ι → Bool) → R} {D : ℕ} : totalDegree f ≤ D ↔ f ∈ lowDegree R ι D :=
+  ⟨fun h ↦ lowDegree_mono h (mem_lowDegree_totalDegree f), totalDegree_le_of_mem_lowDegree⟩
+
+/-! ### Parity-vector spaces and `𝔽₂`-linear transformations -/
 
 /-- Every element of `ZMod 2` is either `0` or `1`. -/
 theorem ZMod2_eq_zero_or_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
@@ -248,7 +911,7 @@ theorem zmodToBoolVal_add (a b : ZMod 2) :
   rcases ZMod2_eq_zero_or_one a with rfl | rfl <;>
     rcases ZMod2_eq_zero_or_one b with rfl | rfl <;> decide
 
-/-- `boolToZModVal` agrees with `Cslib.BitString.bitVal (ZMod 2)`. -/
+/-- `boolToZModVal` agrees with `bitVal (ZMod 2)`. -/
 theorem boolToZModVal_eq_bitVal (b : Bool) : boolToZModVal b = bitVal (ZMod 2) b := by
   cases b <;> simp [bitVal]
 
@@ -673,7 +1336,8 @@ theorem card_le_two_pow_parityDim [Finite ι] [DecidableEq ι] (𝒮 : Finset (F
   cases nonempty_fintype ι
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   let W := paritySpan (𝒮 : Set (Finset ι))
-  have hinj : Function.Injective (fun S : 𝒮 ↦ (⟨parityVec S.1, mem_paritySpan_of_mem S.2⟩ : W)) :=
+  have hinj : Function.Injective (fun S : 𝒮 ↦ (⟨parityVec S.val,
+    mem_paritySpan_of_mem S.property⟩ : W)) :=
     fun a b h ↦ Subtype.ext (parityVec_injective (congr_arg Subtype.val h))
   have hcard : Fintype.card 𝒮 ≤ Fintype.card W := Fintype.card_le_of_injective _ hinj
   let b := Module.Basis.ofVectorSpace (ZMod 2) W
@@ -691,7 +1355,7 @@ theorem exists_basis_subset_of_parityDim [DecidableEq ι]
       ℬ ⊆ 𝒮 ∧
       #ℬ = parityDim 𝒮 ∧
       paritySpan (ℬ : Set (Finset ι)) = paritySpan (𝒮 : Set (Finset ι)) ∧
-      LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1) := by
+      LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val) := by
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨I, hI_sub, hI_span, hI_li⟩ :=
@@ -708,14 +1372,14 @@ theorem exists_basis_subset_of_parityDim [DecidableEq ι]
       exact ⟨S, mem_filter.2 ⟨hS, hv⟩, rfl⟩
   have hspan : paritySpan (ℬ : Set (Finset ι)) = paritySpan (𝒮 : Set (Finset ι)) := by
     simp only [paritySpan, hℬ_img, hI_span]
-  have hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1) := by
-    let φ : ℬ → I := fun S ↦ ⟨parityVec S.1, (mem_filter.1 S.2).2⟩
+  have hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val) := by
+    let φ : ℬ → I := fun S ↦ ⟨parityVec S.val, (mem_filter.1 S.property).2⟩
     have hinj : Function.Injective φ :=
       fun a b h ↦ Subtype.ext (parityVec_injective (congr_arg Subtype.val h))
     exact hI_li.comp φ hinj
   have hcard : #ℬ = parityDim 𝒮 := by
     have hfr := Module.finrank_eq_card_basis (Module.Basis.span hli)
-    have hrange : Set.range (fun S : ℬ ↦ parityVec S.1) = parityVec '' (ℬ : Set (Finset ι)) := by
+    have hrange : Set.range (fun S : ℬ ↦ parityVec S.val) = parityVec '' (ℬ : Set (Finset ι)) := by
       ext v; simp
     rw [hrange, Fintype.card_coe] at hfr
     change #ℬ = Module.finrank (ZMod 2) (paritySpan (𝒮 : Set (Finset ι)))
@@ -734,11 +1398,11 @@ theorem parityDim_le_card [DecidableEq ι] (𝒮 : Finset (Finset ι)) :
 theorem parityDim_eq_card_of_basis [DecidableEq ι]
     {𝒮 ℬ : Finset (Finset ι)}
     (hspan : paritySpan (ℬ : Set (Finset ι)) = paritySpan (𝒮 : Set (Finset ι)))
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     parityDim 𝒮 = #ℬ := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hfr := Module.finrank_eq_card_basis (Module.Basis.span hli)
-  have hrange : Set.range (fun S : ℬ ↦ parityVec S.1) = parityVec '' (ℬ : Set (Finset ι)) := by
+  have hrange : Set.range (fun S : ℬ ↦ parityVec S.val) = parityVec '' (ℬ : Set (Finset ι)) := by
     ext v; simp
   rw [hrange, Fintype.card_coe] at hfr
   change Module.finrank (ZMod 2) (paritySpan (𝒮 : Set (Finset ι))) = #ℬ
@@ -747,7 +1411,7 @@ theorem parityDim_eq_card_of_basis [DecidableEq ι]
 
 /-- A linearly independent family of parities cannot contain `∅`. -/
 theorem empty_notMem_of_linearIndependent [DecidableEq ι] {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∅ ∉ ℬ := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   intro h0
@@ -759,20 +1423,20 @@ theorem empty_notMem_of_linearIndependent [DecidableEq ι] {ℬ : Finset (Finset
 `paritySpan ℬ`. -/
 theorem exists_linearEquiv_extending_finset [Finite ι] [DecidableEq ι]
     {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∃ (B : (ι → ZMod 2) ≃ₗ[ZMod 2] (ι → ZMod 2)) (emb : ℬ ↪ ι),
-      (∀ S : ℬ, B (parityVec {emb S}) = parityVec S.1) ∧
+      (∀ S : ℬ, B (parityVec {emb S}) = parityVec S.val) ∧
       (∀ i : ι, i ∉ Set.range emb → B (parityVec {i}) ∉ paritySpan (ℬ : Set (Finset ι))) := by
   classical
   cases nonempty_fintype ι
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   let s : Set (ι → ZMod 2) := parityVec '' (ℬ : Set (Finset ι))
   let e : ℬ ≃ s := Equiv.ofBijective
-    (fun S : ℬ ↦ (⟨parityVec S.1, ⟨S.1, S.2, rfl⟩⟩ : s))
+    (fun S : ℬ ↦ (⟨parityVec S.val, ⟨S.val, S.property, rfl⟩⟩ : s))
     ⟨fun a b h ↦ Subtype.ext (parityVec_injective (congr_arg Subtype.val h)),
      fun ⟨_, S, hS, hv⟩ ↦ ⟨⟨S, hS⟩, Subtype.ext hv⟩⟩
   have hs_li : LinearIndepOn (ZMod 2) id s := by
-    change LinearIndependent (ZMod 2) (fun x : s ↦ x.1)
+    change LinearIndependent (ZMod 2) (fun x : s ↦ x.val)
     refine (linearIndependent_equiv e).1 ?_
     exact hli
   let bExt := Module.Basis.extend hs_li
@@ -786,12 +1450,12 @@ theorem exists_linearEquiv_extending_finset [Finite ι] [DecidableEq ι]
   let B : (ι → ZMod 2) ≃ₗ[ZMod 2] (ι → ZMod 2) := stdBasis.equiv bReindex (Equiv.refl ι)
   have hsub : s ⊆ hs_li.extend (Set.subset_univ s) := hs_li.subset_extend (Set.subset_univ s)
   let emb : ℬ ↪ ι :=
-    { toFun := fun S ↦ idxEquiv ⟨parityVec S.1, hsub ⟨S.1, S.2, rfl⟩⟩
+    { toFun := fun S ↦ idxEquiv ⟨parityVec S.val, hsub ⟨S.val, S.property, rfl⟩⟩
       inj' := fun _ _ h ↦
         Subtype.ext (parityVec_injective (congr_arg Subtype.val (idxEquiv.injective h))) }
   refine ⟨B, emb, ?_, ?_⟩
   · intro S
-    have hemb : emb S = idxEquiv ⟨parityVec S.1, hsub ⟨S.1, S.2, rfl⟩⟩ := rfl
+    have hemb : emb S = idxEquiv ⟨parityVec S.val, hsub ⟨S.val, S.property, rfl⟩⟩ := rfl
     rw [parityVec_singleton]
     have hstd : Pi.single (emb S) (1 : ZMod 2) = stdBasis (emb S) := by simp [stdBasis]
     rw [hstd]
@@ -800,11 +1464,11 @@ theorem exists_linearEquiv_extending_finset [Finite ι] [DecidableEq ι]
     have hstd : parityVec ({i} : Finset ι) = stdBasis i := by
       rw [parityVec_singleton]; simp [stdBasis]
     let j0 : hs_li.extend (Set.subset_univ s) := idxEquiv.symm i
-    have hBi : B (parityVec {i}) = j0.1 := by
+    have hBi : B (parityVec {i}) = j0.val := by
       rw [hstd]
       simp [B, bReindex, bExt, j0]
     rw [hBi] at hmem
-    have hnotins : j0.1 ∉ s := by
+    have hnotins : j0.val ∉ s := by
       rintro ⟨S, hS, heq⟩
       apply hi
       refine ⟨⟨S, hS⟩, ?_⟩
@@ -821,12 +1485,12 @@ theorem exists_linearEquiv_extending_finset [Finite ι] [DecidableEq ι]
       refine ⟨⟨parityVec S, hsub ⟨S, hS, rfl⟩⟩, ⟨Set.mem_univ _, ?_⟩, by simp [bExt]⟩
       intro heq
       apply hnotins
-      have hv : j0.1 = parityVec S := congr_arg Subtype.val (Set.mem_singleton_iff.1 heq).symm
+      have hv : j0.val = parityVec S := congr_arg Subtype.val (Set.mem_singleton_iff.1 heq).symm
       rw [hv]
       exact ⟨S, hS, rfl⟩
     have hj0_not := (linearIndependent_iff_notMem_span.1 bExt.linearIndependent) j0
     apply hj0_not
-    have hb0 : bExt j0 = j0.1 := by simp [bExt]
+    have hb0 : bExt j0 = j0.val := by simp [bExt]
     rw [hb0]
     exact hspan_sub hmem
 

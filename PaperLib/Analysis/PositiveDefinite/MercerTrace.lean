@@ -65,6 +65,11 @@ to trace-class operator theory on `Lp ℝ 2 μ` (building on
   `MeasureTheory.mercer_const_one_witness_Icc_zero_one`,
   `MeasureTheory.not_posSemidef_const_neg_one_Icc_zero_one`,
   `MeasureTheory.not_isOpenPosMeasure_comap_subtype_Icc_self`.
+
+## References
+
+* Jennifer Zvonek, Andrew Horning, Alex Townsend, *ContHutch++: Stochastic trace estimation for
+  implicit integral operators*, arXiv:2311.07035 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -465,20 +470,20 @@ private theorem sum_eigenvalue_le_integral_diag [μ.IsOpenPosMeasure] {K : C(X �
   set K_Lp : Lp ℝ 2 (μ.prod μ) := K.toLp 2 (μ.prod μ) ℝ
   set T_K : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ := hilbertSchmidtIntegralCLM K_Lp
   let φ (i : {i : ι // 0 < nu i}) : C(X, ℝ) :=
-    ⟨fun x ↦ (nu i.1)⁻¹ * ∫ y, K (x, y) * (e i.1) y ∂μ,
-      continuous_const.mul (continuous_integral_kernel_mul K (e i.1))⟩
-  have hφ_toLp (i : {i : ι // 0 < nu i}) : (φ i).toLp 2 μ ℝ = e i.1 := by
-    have h1 : (φ i).toLp 2 μ ℝ = (nu i.1)⁻¹ • T_K (e i.1) := by
+    ⟨fun x ↦ (nu i.val)⁻¹ * ∫ y, K (x, y) * (e i.val) y ∂μ,
+      continuous_const.mul (continuous_integral_kernel_mul K (e i.val))⟩
+  have hφ_toLp (i : {i : ι // 0 < nu i}) : (φ i).toLp 2 μ ℝ = e i.val := by
+    have h1 : (φ i).toLp 2 μ ℝ = (nu i.val)⁻¹ • T_K (e i.val) := by
       refine Lp.ext ?_
       filter_upwards [(φ i).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ),
-        Lp.coeFn_smul (nu i.1)⁻¹ (T_K (e i.1)), coeFn_hilbertSchmidtIntegralCLM K_Lp (e i.1),
+        Lp.coeFn_smul (nu i.val)⁻¹ (T_K (e i.val)), coeFn_hilbertSchmidtIntegralCLM K_Lp (e i.val),
         Measure.ae_ae_of_ae_prod (K.coeFn_toLp (p := 2) (μ := μ.prod μ) (𝕜 := ℝ))]
         with x hφx hsmul hTKx hKx
       rw [hφx, hsmul, Pi.smul_apply, hTKx, smul_eq_mul]; dsimp only [φ, ContinuousMap.coe_mk]
       congr 1; refine integral_congr_ae ?_; filter_upwards [hKx] with y hy; rw [hy]
-    rw [h1, hTe i.1, smul_smul, inv_mul_cancel₀ i.2.ne', one_smul]
+    rw [h1, hTe i.val, smul_smul, inv_mul_cancel₀ i.property.ne', one_smul]
   have hφ_sq_int (i : {i : ι // 0 < nu i}) : ∫ x, (φ i x) ^ 2 ∂μ = 1 := by
-    have he_norm : ‖(φ i).toLp 2 μ ℝ‖ ^ 2 = 1 := by rw [hφ_toLp i, e.orthonormal.1 i.1, one_pow]
+    have he_norm : ‖(φ i).toLp 2 μ ℝ‖ ^ 2 = 1 := by rw [hφ_toLp i, e.orthonormal.1 i.val, one_pow]
     rw [← real_inner_self_eq_norm_sq, L2.inner_def] at he_norm
     rw [← he_norm]; refine integral_congr_ae ?_
     filter_upwards [(φ i).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ)] with x hx
@@ -487,7 +492,7 @@ private theorem sum_eigenvalue_le_integral_diag [μ.IsOpenPosMeasure] {K : C(X �
     continuousMap_integrable
       ⟨fun x ↦ K (x, x), K.continuous.comp (continuous_id.prodMk continuous_id)⟩
   let f : Finset {i : ι // 0 < nu i} := g.subtype fun i ↦ 0 < nu i
-  have hsum_eq : ∑ i ∈ g, nu i = ∑ j ∈ f, nu j.1 := by
+  have hsum_eq : ∑ i ∈ g, nu i = ∑ j ∈ f, nu j.val := by
     rw [Finset.sum_subtype_eq_sum_filter]; symm
     refine Finset.sum_subset (Finset.filter_subset _ g) fun i hig hnot ↦ ?_
     simp only [Finset.mem_filter, hig, true_and, not_lt] at hnot
@@ -496,14 +501,14 @@ private theorem sum_eigenvalue_le_integral_diag [μ.IsOpenPosMeasure] {K : C(X �
   let P_i (i : {i : ι // 0 < nu i}) : C(X × X, ℝ) :=
     ⟨fun p ↦ φ i p.1 * φ i p.2,
       ((φ i).continuous.comp continuous_fst).mul ((φ i).continuous.comp continuous_snd)⟩
-  let R_f : C(X × X, ℝ) := K - ∑ i ∈ f, nu i.1 • P_i i
+  let R_f : C(X × X, ℝ) := K - ∑ i ∈ f, nu i.val • P_i i
   have hRf_symm (x y : X) : R_f (x, y) = R_f (y, x) := by
-    simp only [R_f, ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, P_i, ContinuousMap.coe_mk, hK_symm x y]
+    simp only [R_f, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, P_i, ContinuousMap.coe_mk, hK_symm x y]
     congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hTR_apply (u : Lp ℝ 2 μ) :
       hilbertSchmidtIntegralCLM (R_f.toLp 2 (μ.prod μ) ℝ) u =
-        T_K u - ∑ i ∈ f, (nu i.1 * ⟪e i.1, u⟫_ℝ) • e i.1 := by
+        T_K u - ∑ i ∈ f, (nu i.val * ⟪e i.val, u⟫_ℝ) • e i.val := by
     simp only [R_f, map_sub, map_sum, map_smul, sub_apply, sum_apply, smul_apply]
     congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hilbertSchmidtIntegralCLM_rankOne_continuousMap, hφ_toLp i, smul_smul]
@@ -511,17 +516,17 @@ private theorem sum_eigenvalue_le_integral_diag [μ.IsOpenPosMeasure] {K : C(X �
     rw [ContinuousLinearMap.isPositive_iff']
     refine ⟨isSelfAdjoint_hilbertSchmidtIntegralCLM_toLp_of_symm hRf_symm, fun u ↦ ?_⟩
     rw [real_inner_comm, hTR_apply]
-    let u_proj : Lp ℝ 2 μ := ∑ i ∈ f, ⟪e i.1, u⟫_ℝ • e i.1
+    let u_proj : Lp ℝ 2 μ := ∑ i ∈ f, ⟪e i.val, u⟫_ℝ • e i.val
     let u_rem : Lp ℝ 2 μ := u - u_proj
-    have hu_rem_orth (i : {i : ι // 0 < nu i}) (hi : i ∈ f) : ⟪e i.1, u_rem⟫_ℝ = 0 := by
+    have hu_rem_orth (i : {i : ι // 0 < nu i}) (hi : i ∈ f) : ⟪e i.val, u_rem⟫_ℝ = 0 := by
       simp only [u_rem, u_proj, inner_sub_right, inner_sum, inner_smul_right]
       have hterm (j : {i : ι // 0 < nu i}) :
-          ⟪e j.1, u⟫_ℝ * ⟪e i.1, e j.1⟫_ℝ = if j = i then ⟪e i.1, u⟫_ℝ else 0 := by
+          ⟪e j.val, u⟫_ℝ * ⟪e i.val, e j.val⟫_ℝ = if j = i then ⟪e i.val, u⟫_ℝ else 0 := by
         by_cases hji : j = i
         · subst hji; simp [e.orthonormal.1]
         · simp [hji, e.orthonormal.inner_eq_zero fun h ↦ hji (Subtype.ext h.symm)]
       simp_rw [hterm, Finset.sum_ite_eq' f i]; simp [hi]
-    have hTK_proj : T_K u_proj = ∑ i ∈ f, (nu i.1 * ⟪e i.1, u⟫_ℝ) • e i.1 := by
+    have hTK_proj : T_K u_proj = ∑ i ∈ f, (nu i.val * ⟪e i.val, u⟫_ℝ) • e i.val := by
       simp only [u_proj, map_sum, map_smul, hTe, smul_smul, mul_comm]
     have hproj_orth_TK : ⟪u_proj, T_K u_rem⟫_ℝ = 0 := by
       refine (hTK_pos.isSymmetric u_proj u_rem).symm.trans ?_
@@ -536,13 +541,13 @@ private theorem sum_eigenvalue_le_integral_diag [μ.IsOpenPosMeasure] {K : C(X �
       hRf_symm hTR_pos 1 ![x]).dotProduct_mulVec_nonneg ![1]
   have hRf_int : 0 ≤ ∫ x, R_f (x, x) ∂μ := integral_nonneg hRf_diag_nn
   have hterm_int_mem (i : {i : ι // 0 < nu i}) :
-      Integrable (fun x : X ↦ nu i.1 * (φ i x) ^ 2) μ :=
+      Integrable (fun x : X ↦ nu i.val * (φ i x) ^ 2) μ :=
     continuousMap_integrable ⟨_, ((φ i).continuous.pow 2).const_mul _⟩
   have hRf_eval : (fun x : X ↦ R_f (x, x)) =
-      fun x ↦ K (x, x) - ∑ i ∈ f, nu i.1 * (φ i x) ^ 2 := by ext x; simp [R_f, P_i, sq]
+      fun x ↦ K (x, x) - ∑ i ∈ f, nu i.val * (φ i x) ^ 2 := by ext x; simp [R_f, P_i, sq]
   rw [hRf_eval, integral_sub hdiag_int (integrable_finsetSum f fun i _ ↦ hterm_int_mem i),
     integral_finsetSum f fun i _ ↦ hterm_int_mem i] at hRf_int
-  have hterm_int : ∑ i ∈ f, (∫ x, nu i.1 * (φ i x) ^ 2 ∂μ) = ∑ i ∈ f, nu i.1 :=
+  have hterm_int : ∑ i ∈ f, (∫ x, nu i.val * (φ i x) ^ 2 ∂μ) = ∑ i ∈ f, nu i.val :=
     Finset.sum_congr rfl fun i _ ↦ by rw [integral_const_mul, hφ_sq_int i, mul_one]
   linarith
 
@@ -862,23 +867,23 @@ section IccSpecialization
 finite. -/
 instance instIsFiniteMeasureComapSubtypeIcc (a b : ℝ) :
     IsFiniteMeasure (Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume) :=
-  ⟨by rw [comap_subtype_coe_apply measurableSet_Icc, Subtype.coe_image_univ]
+  ⟨by rw [comap_subtypeVal_apply measurableSet_Icc, Subtype.coe_image_univ]
       exact isCompact_Icc.measure_lt_top⟩
 
 /-- For `a ≤ b`, `(Measure.comap Subtype.val volume).real Set.univ = b - a` on `Set.Icc a b`. -/
 theorem measureReal_comap_subtype_Icc_univ {a b : ℝ} (hab : a ≤ b) :
     (Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume).real Set.univ = b - a := by
-  rw [measureReal_def, comap_subtype_coe_apply measurableSet_Icc, Subtype.coe_image_univ,
+  rw [measureReal_def, comap_subtypeVal_apply measurableSet_Icc, Subtype.coe_image_univ,
     Real.volume_Icc, ENNReal.toReal_ofReal (sub_nonneg.2 hab)]
 
 /-- For `a < b`, the canonical Lebesgue subtype measure on `Set.Icc a b` is open-positive. -/
 theorem isOpenPosMeasure_comap_subtype_Icc {a b : ℝ} (hab : a < b) :
     (Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume).IsOpenPosMeasure := by
   refine ⟨fun U hU ⟨x₀, hx₀⟩ ↦ ?_⟩
-  rw [comap_subtype_coe_apply measurableSet_Icc]
+  rw [comap_subtypeVal_apply measurableSet_Icc]
   obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.1 hU
   have hne : (V ∩ Set.Ioo a b).Nonempty :=
-    mem_closure_iff.1 ((closure_Ioo hab.ne).symm ▸ x₀.2) V hV_open hx₀
+    mem_closure_iff.1 ((closure_Ioo hab.ne).symm ▸ x₀.property) V hV_open hx₀
   refine (((hV_open.inter isOpen_Ioo).measure_pos volume hne).trans_le (measure_mono ?_)).ne'
   rintro y ⟨hyV, hyIoo⟩; exact ⟨⟨y, Set.Ioo_subset_Icc_self hyIoo⟩, hyV, rfl⟩
 
@@ -1079,7 +1084,7 @@ theorem not_isOpenPosMeasure_comap_subtype_Icc_self (a : ℝ) :
     ¬ (Measure.comap (Subtype.val : Set.Icc a a → ℝ) volume).IsOpenPosMeasure := fun h ↦ by
   have hpos : 0 < (Measure.comap (Subtype.val : Set.Icc a a → ℝ) volume) Set.univ :=
     @IsOpen.measure_pos _ _ _ _ h Set.univ isOpen_univ ⟨⟨a, le_rfl, le_rfl⟩, trivial⟩
-  rw [comap_subtype_coe_apply measurableSet_Icc, Subtype.coe_image_univ, Real.volume_Icc,
+  rw [comap_subtypeVal_apply measurableSet_Icc, Subtype.coe_image_univ, Real.volume_Icc,
     sub_self, ENNReal.ofReal_zero] at hpos
   exact lt_irrefl 0 hpos
 

@@ -24,6 +24,12 @@ stationarity under `HasMPECMFCQ`:
 2. **Sharpness witness on `EuclideanSpace ℝ (Fin 2)`**: a smooth MPEC satisfying
    `HasRelaxedMPECMFCQ` (but not `HasMPECMFCQ`) whose exact Scholtes KKT sequence converges to a
    feasible point that is not even weakly stationary.
+
+## References
+
+* Yaru Qian, Qingna Li, Alain Zemkoho, *Global relaxation-based LP-Newton method for multiple
+  hyperparameter selection in support vector classification with feature selection*,
+  arXiv:2312.10848 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -39,9 +45,9 @@ section ScholtesConvergence
 
 private lemma mpec_sum_split_set {α M : Type*} [Fintype α] [AddCommMonoid M] (S : Set α)
     [DecidablePred (· ∈ S)] [DecidablePred (· ∈ Sᶜ)] (f : α → M) :
-    ∑ x : α, f x = (∑ x : S, f x.1) + ∑ x : ↥(Sᶜ), f x.1 := by
+    ∑ x : α, f x = (∑ x : S, f x.val) + ∑ x : ↥(Sᶜ), f x.val := by
   rw [← Fintype.sum_equiv (Equiv.Set.sumCompl S)
-    (Sum.elim (fun x : S ↦ f x.1) (fun x : ↥(Sᶜ) ↦ f x.1)) f
+    (Sum.elim (fun x : S ↦ f x.val) (fun x : ↥(Sᶜ) ↦ f x.val)) f
     (fun z ↦ by rcases z with x | x <;> rfl), Fintype.sum_sum_type]
   congr 1
 
@@ -215,26 +221,26 @@ private lemma mpec_norm_sum_smul_sub_le {κ F : Type*} [Fintype κ] [NormedAddCo
 private lemma mpec_wrong_side_sum_norm_le {ιComp F : Type*} [Fintype ιComp]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {S₁ S₂ T : Set ιComp}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)]
-    (e : S₁ ≃ S₂) (he : ∀ x, (e x).1 = x.1) (hsub : S₂ ⊆ T)
+    (e : S₁ ≃ S₂) (he : ∀ x, (e x).val = x.val) (hsub : S₂ ⊆ T)
     {w₁ w₂ : ιComp → ℝ} {D : ιComp → F} {a b : S₂ → ℝ} {S c : ℝ}
-    (hb_nn : ∀ i, 0 ≤ b i) (hS_le : ∀ i : T, |w₂ i.1| ≤ S)
-    (hw_le : ∀ i : S₂, |w₁ i.1| ≤ a i + b i * |w₂ i.1|)
-    (ha_sum : ∑ i : S₂, a i * ‖D i.1‖ ≤ 1)
-    (hb_sum : ∑ i : S₂, b i * ‖D i.1‖ ≤ c / 8) (hS_nn : 0 ≤ S) :
-    ‖∑ i : S₁, w₁ i.1 • D i.1‖ ≤ 1 + (c / 8) * S := by
-  calc ‖∑ i : S₁, w₁ i.1 • D i.1‖ ≤ ∑ i : S₁, ‖w₁ i.1 • D i.1‖ := norm_sum_le _ _
-    _ = ∑ i : S₂, |w₁ i.1| * ‖D i.1‖ := by
-        rw [← Fintype.sum_equiv e (fun x ↦ ‖w₁ x.1 • D x.1‖)
-          (fun y ↦ |w₁ y.1| * ‖D y.1‖) (fun x ↦ by rw [he x, norm_smul, Real.norm_eq_abs])]
-    _ ≤ ∑ i : S₂, (a i + b i * |w₂ i.1|) * ‖D i.1‖ :=
+    (hb_nn : ∀ i, 0 ≤ b i) (hS_le : ∀ i : T, |w₂ i.val| ≤ S)
+    (hw_le : ∀ i : S₂, |w₁ i.val| ≤ a i + b i * |w₂ i.val|)
+    (ha_sum : ∑ i : S₂, a i * ‖D i.val‖ ≤ 1)
+    (hb_sum : ∑ i : S₂, b i * ‖D i.val‖ ≤ c / 8) (hS_nn : 0 ≤ S) :
+    ‖∑ i : S₁, w₁ i.val • D i.val‖ ≤ 1 + (c / 8) * S := by
+  calc ‖∑ i : S₁, w₁ i.val • D i.val‖ ≤ ∑ i : S₁, ‖w₁ i.val • D i.val‖ := norm_sum_le _ _
+    _ = ∑ i : S₂, |w₁ i.val| * ‖D i.val‖ := by
+        rw [← Fintype.sum_equiv e (fun x ↦ ‖w₁ x.val • D x.val‖)
+          (fun y ↦ |w₁ y.val| * ‖D y.val‖) (fun x ↦ by rw [he x, norm_smul, Real.norm_eq_abs])]
+    _ ≤ ∑ i : S₂, (a i + b i * |w₂ i.val|) * ‖D i.val‖ :=
         Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hw_le i) (norm_nonneg _)
-    _ ≤ ∑ i : S₂, (a i * ‖D i.1‖ + (b i * ‖D i.1‖) * S) :=
+    _ ≤ ∑ i : S₂, (a i * ‖D i.val‖ + (b i * ‖D i.val‖) * S) :=
         Finset.sum_le_sum fun i _ ↦ by
-          have hm := mul_le_mul_of_nonneg_left (hS_le ⟨i.1, hsub i.2⟩)
-            (mul_nonneg (hb_nn i) (norm_nonneg (D i.1)))
-          linarith [show (a i + b i * |w₂ i.1|) * ‖D i.1‖ =
-            a i * ‖D i.1‖ + (b i * ‖D i.1‖) * |w₂ i.1| from by ring]
-    _ = (∑ i : S₂, a i * ‖D i.1‖) + (∑ i : S₂, b i * ‖D i.1‖) * S := by
+          have hm := mul_le_mul_of_nonneg_left (hS_le ⟨i.val, hsub i.property⟩)
+            (mul_nonneg (hb_nn i) (norm_nonneg (D i.val)))
+          linarith [show (a i + b i * |w₂ i.val|) * ‖D i.val‖ =
+            a i * ‖D i.val‖ + (b i * ‖D i.val‖) * |w₂ i.val| from by ring]
+    _ = (∑ i : S₂, a i * ‖D i.val‖) + (∑ i : S₂, b i * ‖D i.val‖) * S := by
         rw [Finset.sum_add_distrib, Finset.sum_mul]
     _ ≤ 1 + (c / 8) * S := add_le_add ha_sum (mul_le_mul_of_nonneg_right hb_sum hS_nn)
 
@@ -276,10 +282,10 @@ private lemma mpec_scholtes_S_bound {E ιIneq ιComp : Type*} [NormedAddCommGrou
     {aH bH : P.iHSet vStar → ℕ → ℝ} {aG bG : P.iGSet vStar → ℕ → ℝ}
     (haH_lim : ∀ i, Tendsto (aH i) atTop (𝓝 0)) (hbH_lim : ∀ i, Tendsto (bH i) atTop (𝓝 0))
     (hbH_nn : ∀ i k, 0 ≤ bH i k)
-    (hγ_le : ∀ i, ∀ᶠ k in atTop, |γ k i.1| ≤ aH i k + bH i k * |ν k i.1|)
+    (hγ_le : ∀ i, ∀ᶠ k in atTop, |γ k i.val| ≤ aH i k + bH i k * |ν k i.val|)
     (haG_lim : ∀ i, Tendsto (aG i) atTop (𝓝 0)) (hbG_lim : ∀ i, Tendsto (bG i) atTop (𝓝 0))
     (hbG_nn : ∀ i k, 0 ≤ bG i k)
-    (hν_le : ∀ i, ∀ᶠ k in atTop, |ν k i.1| ≤ aG i k + bG i k * |γ k i.1|) :
+    (hν_le : ∀ i, ∀ᶠ k in atTop, |ν k i.val| ≤ aG i k + bG i k * |γ k i.val|) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ k in atTop, (∀ j ∈ P.igSet vStar, lamG k j ≤ M) ∧
       (∀ i ∈ P.iGSet vStar ∪ P.iGHSet vStar, |γ k i| ≤ M) ∧
       (∀ i ∈ P.iHSet vStar ∪ P.iGHSet vStar, |ν k i| ≤ M) := by
@@ -288,9 +294,10 @@ private lemma mpec_scholtes_S_bound {E ιIneq ιComp : Type*} [NormedAddCommGrou
   let S_G : Set ιComp := P.iGSet vStar ∪ P.iGHSet vStar
   let S_H : Set ιComp := P.iHSet vStar ∪ P.iGHSet vStar
   obtain ⟨c, hc_pos, hc_bound⟩ := exists_pos_mul_le_norm_of_positiveLinearIndependent hMFCQ
-  let S : ℕ → ℝ := fun k ↦ (∑ j : S_g, lamG k j.1) + (∑ i : S_G, |γ k i.1|) + ∑ i : S_H, |ν k i.1|
+  let S : ℕ → ℝ :=
+      fun k ↦ (∑ j : S_g, lamG k j.val) + (∑ i : S_G, |γ k i.val|) + ∑ i : S_H, |ν k i.val|
   have hS_nn : ∀ k, 0 ≤ S k := fun k ↦ add_nonneg
-    (add_nonneg (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.1)
+    (add_nonneg (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.val)
       (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
   have hmemH : ∀ i : ιComp, i ∈ S_Gᶜ ↔ i ∈ P.iHSet vStar := fun i ↦
     ⟨fun hi ↦ (hvStar.mem_iGSet_or_iHSet_or_iGHSet i).elim (fun hG ↦ absurd (Or.inl hG) hi)
@@ -307,124 +314,134 @@ private lemma mpec_scholtes_S_bound {E ιIneq ιComp : Type*} [NormedAddCommGrou
         · linarith [hG.2, hH.2]
         · linarith [hG.2, hGH.2]⟩
   have hout_g : ∀ᶠ k in atTop,
-      ∑ j : ↥(S_gᶜ), lamG k j.1 * ‖fderiv ℝ (P.ineqCon j.1) (v k)‖ ≤ 1 := by
+      ∑ j : ↥(S_gᶜ), lamG k j.val * ‖fderiv ℝ (P.ineqCon j.val) (v k)‖ ≤ 1 := by
     have hterm : ∀ j : ↥(S_gᶜ),
-        Tendsto (fun k ↦ lamG k j.1 * ‖fderiv ℝ (P.ineqCon j.1) (v k)‖) atTop (𝓝 0) :=
+        Tendsto (fun k ↦ lamG k j.val * ‖fderiv ℝ (P.ineqCon j.val) (v k)‖) atTop (𝓝 0) :=
       fun j ↦ by
-      have hlim : Tendsto (fun k ↦ ε k * ‖fderiv ℝ (P.ineqCon j.1) (v k)‖) atTop (𝓝 0) := by
-        simpa using hε_lim.mul (((hg_deriv j.1).tendsto.comp hv_lim).norm)
-      exact squeeze_zero' (Eventually.of_forall fun k ↦ mul_nonneg (hlamG_nn k j.1) (norm_nonneg _))
-        ((hlamG_out j.1 j.2).mono fun k hk ↦ mul_le_mul_of_nonneg_right hk (norm_nonneg _)) hlim
+      have hlim : Tendsto (fun k ↦ ε k * ‖fderiv ℝ (P.ineqCon j.val) (v k)‖) atTop (𝓝 0) := by
+        simpa using hε_lim.mul (((hg_deriv j.val).tendsto.comp hv_lim).norm)
+      exact squeeze_zero' (Eventually.of_forall fun k ↦ mul_nonneg (hlamG_nn k j.val)
+          (norm_nonneg _))
+        ((hlamG_out j.val j.property).mono fun k hk ↦ mul_le_mul_of_nonneg_right hk
+            (norm_nonneg _)) hlim
     have ht : Tendsto (fun k ↦ ∑ j : ↥(S_gᶜ),
-        lamG k j.1 * ‖fderiv ℝ (P.ineqCon j.1) (v k)‖) atTop (𝓝 0) := by
+        lamG k j.val * ‖fderiv ℝ (P.ineqCon j.val) (v k)‖) atTop (𝓝 0) := by
       simpa using tendsto_finsetSum Finset.univ fun j _ ↦ hterm j
     exact ht.eventually (Iic_mem_nhds zero_lt_one)
   let M : ℝ := (‖fderiv ℝ P.obj vStar‖ + 5) / (c / 2)
   refine ⟨M, div_nonneg (by positivity) (half_pos hc_pos).le, ?_⟩
   filter_upwards [mpec_deriv_diff_eventually (by positivity : 0 < c / 4) hv_lim
-      (fun j : S_g ↦ hg_deriv j.1),
-    mpec_deriv_diff_eventually (by positivity : 0 < c / 4) hv_lim (fun i : S_G ↦ hG_deriv i.1),
-    mpec_deriv_diff_eventually (by positivity : 0 < c / 4) hv_lim (fun i : S_H ↦ hH_deriv i.1),
+      (fun j : S_g ↦ hg_deriv j.val),
+    mpec_deriv_diff_eventually (by positivity : 0 < c / 4) hv_lim (fun i : S_G ↦ hG_deriv i.val),
+    mpec_deriv_diff_eventually (by positivity : 0 < c / 4) hv_lim (fun i : S_H ↦ hH_deriv i.val),
     hout_g,
-    mpec_sum_mul_norm_eventually zero_lt_one hv_lim haH_lim (fun i : P.iHSet vStar ↦ hG_deriv i.1),
+    mpec_sum_mul_norm_eventually zero_lt_one hv_lim haH_lim
+        (fun i : P.iHSet vStar ↦ hG_deriv i.val),
     mpec_sum_mul_norm_eventually (by positivity : 0 < c / 8) hv_lim hbH_lim
-      (fun i : P.iHSet vStar ↦ hG_deriv i.1),
-    mpec_sum_mul_norm_eventually zero_lt_one hv_lim haG_lim (fun i : P.iGSet vStar ↦ hH_deriv i.1),
+      (fun i : P.iHSet vStar ↦ hG_deriv i.val),
+    mpec_sum_mul_norm_eventually zero_lt_one hv_lim haG_lim
+        (fun i : P.iGSet vStar ↦ hH_deriv i.val),
     mpec_sum_mul_norm_eventually (by positivity : 0 < c / 8) hv_lim hbG_lim
-      (fun i : P.iGSet vStar ↦ hH_deriv i.1),
+      (fun i : P.iGSet vStar ↦ hH_deriv i.val),
     (hf_deriv.tendsto.comp hv_lim).norm.eventually (Iic_mem_nhds (lt_add_one _)),
     hε_lim.eventually (Iic_mem_nhds zero_lt_one),
     Filter.eventually_all.2 hγ_le, Filter.eventually_all.2 hν_le] with
     k hDg hDG hDH hg_out haH hbH haG hbG hf_b hε_b hγb hνb
-  let sumStar := (∑ j : S_g, lamG k j.1 • fderiv ℝ (P.ineqCon j.1) vStar) +
-    (∑ i : S_G, γ k i.1 • fderiv ℝ (P.compG i.1) vStar) +
-    (∑ i : S_H, ν k i.1 • fderiv ℝ (P.compH i.1) vStar)
+  let sumStar := (∑ j : S_g, lamG k j.val • fderiv ℝ (P.ineqCon j.val) vStar) +
+    (∑ i : S_G, γ k i.val • fderiv ℝ (P.compG i.val) vStar) +
+    (∑ i : S_H, ν k i.val • fderiv ℝ (P.compH i.val) vStar)
   let sumV := (∑ j, lamG k j • fderiv ℝ (P.ineqCon j) (v k)) +
     (∑ i, γ k i • fderiv ℝ (P.compG i) (v k)) + (∑ i, ν k i • fderiv ℝ (P.compH i) (v k))
   have hcS : c * S k ≤ ‖sumStar‖ := by
     simpa [S, sumStar, Fintype.sum_sum_type, add_assoc] using hc_bound
-      (fun j : S_g ↦ lamG k j.1)
-      (Sum.elim (fun i : S_G ↦ γ k i.1) (fun i : S_H ↦ ν k i.1))
-      (fun j ↦ hlamG_nn k j.1)
+      (fun j : S_g ↦ lamG k j.val)
+      (Sum.elim (fun i : S_G ↦ γ k i.val) (fun i : S_H ↦ ν k i.val))
+      (fun j ↦ hlamG_nn k j.val)
   have hdiff_eq : sumStar - sumV =
-      ((∑ j : S_g, lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k))) +
-        (∑ i : S_G, γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k))) +
-        (∑ i : S_H, ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k)))) -
-      ((∑ j : ↥(S_gᶜ), lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k)) +
-        (∑ i : ↥(S_Gᶜ), γ k i.1 • fderiv ℝ (P.compG i.1) (v k)) +
-        (∑ i : ↥(S_Hᶜ), ν k i.1 • fderiv ℝ (P.compH i.1) (v k))) := by
+      ((∑ j : S_g, lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar -
+          fderiv ℝ (P.ineqCon j.val) (v k))) +
+        (∑ i : S_G, γ k i.val • (fderiv ℝ (P.compG i.val) vStar - fderiv ℝ (P.compG i.val) (v k))) +
+        (∑ i : S_H, ν k i.val • (fderiv ℝ (P.compH i.val) vStar -
+            fderiv ℝ (P.compH i.val) (v k)))) -
+      ((∑ j : ↥(S_gᶜ), lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k)) +
+        (∑ i : ↥(S_Gᶜ), γ k i.val • fderiv ℝ (P.compG i.val) (v k)) +
+        (∑ i : ↥(S_Hᶜ), ν k i.val • fderiv ℝ (P.compH i.val) (v k))) := by
     have hg_sp : ∑ j, lamG k j • fderiv ℝ (P.ineqCon j) (v k) =
-        (∑ j : S_g, lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k)) +
-          ∑ j : ↥(S_gᶜ), lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k) := by
+        (∑ j : S_g, lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k)) +
+          ∑ j : ↥(S_gᶜ), lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k) := by
       convert mpec_sum_split_set S_g (fun j ↦ lamG k j • fderiv ℝ (P.ineqCon j) (v k))
     have hG_sp : ∑ i, γ k i • fderiv ℝ (P.compG i) (v k) =
-        (∑ i : S_G, γ k i.1 • fderiv ℝ (P.compG i.1) (v k)) +
-          ∑ i : ↥(S_Gᶜ), γ k i.1 • fderiv ℝ (P.compG i.1) (v k) := by
+        (∑ i : S_G, γ k i.val • fderiv ℝ (P.compG i.val) (v k)) +
+          ∑ i : ↥(S_Gᶜ), γ k i.val • fderiv ℝ (P.compG i.val) (v k) := by
       convert mpec_sum_split_set S_G (fun i ↦ γ k i • fderiv ℝ (P.compG i) (v k))
     have hH_sp : ∑ i, ν k i • fderiv ℝ (P.compH i) (v k) =
-        (∑ i : S_H, ν k i.1 • fderiv ℝ (P.compH i.1) (v k)) +
-          ∑ i : ↥(S_Hᶜ), ν k i.1 • fderiv ℝ (P.compH i.1) (v k) := by
+        (∑ i : S_H, ν k i.val • fderiv ℝ (P.compH i.val) (v k)) +
+          ∑ i : ↥(S_Hᶜ), ν k i.val • fderiv ℝ (P.compH i.val) (v k) := by
       convert mpec_sum_split_set S_H (fun i ↦ ν k i • fderiv ℝ (P.compH i) (v k))
-    have hg_sub : (∑ j : S_g, lamG k j.1 • fderiv ℝ (P.ineqCon j.1) vStar) -
-        (∑ j : S_g, lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k)) =
+    have hg_sub : (∑ j : S_g, lamG k j.val • fderiv ℝ (P.ineqCon j.val) vStar) -
+        (∑ j : S_g, lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k)) =
         ∑ j : S_g,
-          lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k)) := by
+          lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar - fderiv ℝ (P.ineqCon j.val) (v k)) := by
       simp only [smul_sub, Finset.sum_sub_distrib]
-    have hG_sub : (∑ i : S_G, γ k i.1 • fderiv ℝ (P.compG i.1) vStar) -
-        (∑ i : S_G, γ k i.1 • fderiv ℝ (P.compG i.1) (v k)) =
-        ∑ i : S_G, γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k)) := by
+    have hG_sub : (∑ i : S_G, γ k i.val • fderiv ℝ (P.compG i.val) vStar) -
+        (∑ i : S_G, γ k i.val • fderiv ℝ (P.compG i.val) (v k)) =
+        ∑ i : S_G, γ k i.val • (fderiv ℝ (P.compG i.val) vStar -
+            fderiv ℝ (P.compG i.val) (v k)) := by
       simp only [smul_sub, Finset.sum_sub_distrib]
-    have hH_sub : (∑ i : S_H, ν k i.1 • fderiv ℝ (P.compH i.1) vStar) -
-        (∑ i : S_H, ν k i.1 • fderiv ℝ (P.compH i.1) (v k)) =
-        ∑ i : S_H, ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k)) := by
+    have hH_sub : (∑ i : S_H, ν k i.val • fderiv ℝ (P.compH i.val) vStar) -
+        (∑ i : S_H, ν k i.val • fderiv ℝ (P.compH i.val) (v k)) =
+        ∑ i : S_H, ν k i.val • (fderiv ℝ (P.compH i.val) vStar -
+            fderiv ℝ (P.compH i.val) (v k)) := by
       simp only [smul_sub, Finset.sum_sub_distrib]
     dsimp only [sumStar, sumV]
     rw [hg_sp, hG_sp, hH_sp, ← hg_sub, ← hG_sub, ← hH_sub]; abel
   have hdiff1 : ‖(∑ j : S_g,
-        lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k))) +
-      (∑ i : S_G, γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k))) +
-      (∑ i : S_H, ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k)))‖ ≤
+        lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar - fderiv ℝ (P.ineqCon j.val) (v k))) +
+      (∑ i : S_G, γ k i.val • (fderiv ℝ (P.compG i.val) vStar - fderiv ℝ (P.compG i.val) (v k))) +
+      (∑ i : S_H, ν k i.val • (fderiv ℝ (P.compH i.val) vStar - fderiv ℝ (P.compH i.val) (v k)))‖ ≤
       (c / 4) * S k := by
-    have n1 := mpec_norm_sum_smul_sub_le (w := fun j : S_g ↦ lamG k j.1) hDg
-    have n2 := mpec_norm_sum_smul_sub_le (w := fun i : S_G ↦ γ k i.1) hDG
-    have n3 := mpec_norm_sum_smul_sub_le (w := fun i : S_H ↦ ν k i.1) hDH
-    have habs : ∑ j : S_g, |lamG k j.1| = ∑ j : S_g, lamG k j.1 :=
-      Finset.sum_congr rfl fun j _ ↦ abs_of_nonneg (hlamG_nn k j.1)
+    have n1 := mpec_norm_sum_smul_sub_le (w := fun j : S_g ↦ lamG k j.val) hDg
+    have n2 := mpec_norm_sum_smul_sub_le (w := fun i : S_G ↦ γ k i.val) hDG
+    have n3 := mpec_norm_sum_smul_sub_le (w := fun i : S_H ↦ ν k i.val) hDH
+    have habs : ∑ j : S_g, |lamG k j.val| = ∑ j : S_g, lamG k j.val :=
+      Finset.sum_congr rfl fun j _ ↦ abs_of_nonneg (hlamG_nn k j.val)
     rw [habs] at n1
     have hadd :
         ‖(∑ j : S_g,
-              lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k))) +
+              lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar -
+                  fderiv ℝ (P.ineqCon j.val) (v k))) +
             (∑ i : S_G,
-              γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k))) +
+              γ k i.val • (fderiv ℝ (P.compG i.val) vStar - fderiv ℝ (P.compG i.val) (v k))) +
             (∑ i : S_H,
-              ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k)))‖ ≤
+              ν k i.val • (fderiv ℝ (P.compH i.val) vStar - fderiv ℝ (P.compH i.val) (v k)))‖ ≤
           ‖∑ j : S_g,
-              lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k))‖ +
+              lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar -
+                  fderiv ℝ (P.ineqCon j.val) (v k))‖ +
             ‖∑ i : S_G,
-              γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k))‖ +
+              γ k i.val • (fderiv ℝ (P.compG i.val) vStar - fderiv ℝ (P.compG i.val) (v k))‖ +
             ‖∑ i : S_H,
-              ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k))‖ :=
+              ν k i.val • (fderiv ℝ (P.compH i.val) vStar - fderiv ℝ (P.compH i.val) (v k))‖ :=
       (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-    have hS_eq : (c / 4) * S k = (c / 4) * (∑ j : S_g, lamG k j.1) +
-        (c / 4) * (∑ i : S_G, |γ k i.1|) + (c / 4) * (∑ i : S_H, |ν k i.1|) := by
+    have hS_eq : (c / 4) * S k = (c / 4) * (∑ j : S_g, lamG k j.val) +
+        (c / 4) * (∑ i : S_G, |γ k i.val|) + (c / 4) * (∑ i : S_H, |ν k i.val|) := by
       dsimp only [S]; ring
     linarith
-  have hdiff2_g : ‖∑ j : ↥(S_gᶜ), lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k)‖ ≤ 1 :=
+  have hdiff2_g : ‖∑ j : ↥(S_gᶜ), lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k)‖ ≤ 1 :=
     (norm_sum_le _ _).trans (by simpa [norm_smul, Real.norm_of_nonneg (hlamG_nn k _)] using hg_out)
-  have hlam_S : ∀ j : S_g, lamG k j.1 ≤ S k := fun j ↦
-    (Finset.single_le_sum (f := fun x : S_g ↦ lamG k x.1)
-      (fun x _ ↦ hlamG_nn k x.1) (Finset.mem_univ j)).trans
+  have hlam_S : ∀ j : S_g, lamG k j.val ≤ S k := fun j ↦
+    (Finset.single_le_sum (f := fun x : S_g ↦ lamG k x.val)
+      (fun x _ ↦ hlamG_nn k x.val) (Finset.mem_univ j)).trans
       ((le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans
         (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)))
-  have hγ_S : ∀ i : S_G, |γ k i.1| ≤ S k := fun i ↦
-    (Finset.single_le_sum (f := fun x : S_G ↦ |γ k x.1|)
+  have hγ_S : ∀ i : S_G, |γ k i.val| ≤ S k := fun i ↦
+    (Finset.single_le_sum (f := fun x : S_G ↦ |γ k x.val|)
       (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)).trans
-      ((le_add_of_nonneg_left (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.1)).trans
+      ((le_add_of_nonneg_left (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.val)).trans
         (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)))
-  have hν_S : ∀ i : S_H, |ν k i.1| ≤ S k := fun i ↦
-    (Finset.single_le_sum (f := fun x : S_H ↦ |ν k x.1|)
+  have hν_S : ∀ i : S_H, |ν k i.val| ≤ S k := fun i ↦
+    (Finset.single_le_sum (f := fun x : S_H ↦ |ν k x.val|)
       (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)).trans
-      (le_add_of_nonneg_left (add_nonneg (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.1)
+      (le_add_of_nonneg_left (add_nonneg (Finset.sum_nonneg fun j _ ↦ hlamG_nn k j.val)
         (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)))
   have hdiff2_H := mpec_wrong_side_sum_norm_le
     (D := fun i ↦ fderiv ℝ (P.compG i) (v k)) (w₁ := γ k) (w₂ := ν k)
@@ -444,16 +461,17 @@ private lemma mpec_scholtes_S_bound {E ιIneq ιComp : Type*} [NormedAddCommGrou
     rw [hdiff_eq]
     have htri1 :
         ‖(∑ j : S_g,
-              lamG k j.1 • (fderiv ℝ (P.ineqCon j.1) vStar - fderiv ℝ (P.ineqCon j.1) (v k))) +
+              lamG k j.val • (fderiv ℝ (P.ineqCon j.val) vStar -
+                  fderiv ℝ (P.ineqCon j.val) (v k))) +
             (∑ i : S_G,
-              γ k i.1 • (fderiv ℝ (P.compG i.1) vStar - fderiv ℝ (P.compG i.1) (v k))) +
+              γ k i.val • (fderiv ℝ (P.compG i.val) vStar - fderiv ℝ (P.compG i.val) (v k))) +
             (∑ i : S_H,
-              ν k i.1 • (fderiv ℝ (P.compH i.1) vStar - fderiv ℝ (P.compH i.1) (v k)))‖ ≤
+              ν k i.val • (fderiv ℝ (P.compH i.val) vStar - fderiv ℝ (P.compH i.val) (v k)))‖ ≤
           (c / 4) * S k := hdiff1
     have htri2 :
-        ‖(∑ j : ↥(S_gᶜ), lamG k j.1 • fderiv ℝ (P.ineqCon j.1) (v k)) +
-            (∑ i : ↥(S_Gᶜ), γ k i.1 • fderiv ℝ (P.compG i.1) (v k)) +
-            (∑ i : ↥(S_Hᶜ), ν k i.1 • fderiv ℝ (P.compH i.1) (v k))‖ ≤
+        ‖(∑ j : ↥(S_gᶜ), lamG k j.val • fderiv ℝ (P.ineqCon j.val) (v k)) +
+            (∑ i : ↥(S_Gᶜ), γ k i.val • fderiv ℝ (P.compG i.val) (v k)) +
+            (∑ i : ↥(S_Hᶜ), ν k i.val • fderiv ℝ (P.compH i.val) (v k))‖ ≤
           1 + (1 + (c / 8) * S k) + (1 + (c / 8) * S k) :=
       (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
         (add_le_add hdiff2_g hdiff2_H)) hdiff2_G)
@@ -553,24 +571,24 @@ theorem isCStationary_of_scholtes_inexact_of_continuousAt_of_hasMPECMFCQ
       ((hg_cont j).tendsto.comp hv_sub) hε'_lim (fun k ↦ (hg_kkt (ξ k) j).2.2)
   have hγ_out : ∀ i : P.iHSet vStar, ∃ a b : ℕ → ℝ, Tendsto a atTop (𝓝 0) ∧
       Tendsto b atTop (𝓝 0) ∧ (∀ k, 0 ≤ b k) ∧
-      ∀ᶠ k in atTop, |γ k i.1| ≤ a k + b k * |ν k i.1| := fun i ↦
-    mpec_scholtes_wrong_side_bound i.2.1 ((hG_cont i.1).tendsto.comp hv_sub)
-      (i.2.2 ▸ (hH_cont i.1).tendsto.comp hv_sub)
+      ∀ᶠ k in atTop, |γ k i.val| ≤ a k + b k * |ν k i.val| := fun i ↦
+    mpec_scholtes_wrong_side_bound i.property.1 ((hG_cont i.val).tendsto.comp hv_sub)
+      (i.property.2 ▸ (hH_cont i.val).tendsto.comp hv_sub)
       (fun k ↦ hτ_pos (ξ k)) hτ'_lim hε'_sq hε'_lim hε'_nn
-      (fun k ↦ (hG_kkt (ξ k) i.1).1) (fun k ↦ (hGH_kkt (ξ k) i.1).1)
-      (fun k ↦ (hH_kkt (ξ k) i.1).2.1) (fun k ↦ (hG_kkt (ξ k) i.1).2.2)
-      (fun k ↦ (hH_kkt (ξ k) i.1).2.2) (fun k ↦ (hGH_kkt (ξ k) i.1).2.2)
-      (fun k ↦ hu_eq (ξ k) i.1)
+      (fun k ↦ (hG_kkt (ξ k) i.val).1) (fun k ↦ (hGH_kkt (ξ k) i.val).1)
+      (fun k ↦ (hH_kkt (ξ k) i.val).2.1) (fun k ↦ (hG_kkt (ξ k) i.val).2.2)
+      (fun k ↦ (hH_kkt (ξ k) i.val).2.2) (fun k ↦ (hGH_kkt (ξ k) i.val).2.2)
+      (fun k ↦ hu_eq (ξ k) i.val)
   have hν_out : ∀ i : P.iGSet vStar, ∃ a b : ℕ → ℝ, Tendsto a atTop (𝓝 0) ∧
       Tendsto b atTop (𝓝 0) ∧ (∀ k, 0 ≤ b k) ∧
-      ∀ᶠ k in atTop, |ν k i.1| ≤ a k + b k * |γ k i.1| := fun i ↦
-    mpec_scholtes_wrong_side_bound i.2.2 ((hH_cont i.1).tendsto.comp hv_sub)
-      (i.2.1 ▸ (hG_cont i.1).tendsto.comp hv_sub)
+      ∀ᶠ k in atTop, |ν k i.val| ≤ a k + b k * |γ k i.val| := fun i ↦
+    mpec_scholtes_wrong_side_bound i.property.2 ((hH_cont i.val).tendsto.comp hv_sub)
+      (i.property.1 ▸ (hG_cont i.val).tendsto.comp hv_sub)
       (fun k ↦ hτ_pos (ξ k)) hτ'_lim hε'_sq hε'_lim hε'_nn
-      (fun k ↦ (hH_kkt (ξ k) i.1).1) (fun k ↦ (hGH_kkt (ξ k) i.1).1)
-      (fun k ↦ (hG_kkt (ξ k) i.1).2.1) (fun k ↦ (hH_kkt (ξ k) i.1).2.2)
-      (fun k ↦ (hG_kkt (ξ k) i.1).2.2) (fun k ↦ (hGH_kkt (ξ k) i.1).2.2)
-      (fun k ↦ by simpa [mul_comm] using hu_eq (ξ k) i.1)
+      (fun k ↦ (hH_kkt (ξ k) i.val).1) (fun k ↦ (hGH_kkt (ξ k) i.val).1)
+      (fun k ↦ (hG_kkt (ξ k) i.val).2.1) (fun k ↦ (hH_kkt (ξ k) i.val).2.2)
+      (fun k ↦ (hG_kkt (ξ k) i.val).2.2) (fun k ↦ (hGH_kkt (ξ k) i.val).2.2)
+      (fun k ↦ by simpa [mul_comm] using hu_eq (ξ k) i.val)
   choose aH bH haH_lim hbH_lim hbH_nn hγ_le using hγ_out
   choose aG bG haG_lim hbG_lim hbG_nn hν_le using hν_out
   obtain ⟨M, hM_nn, hS_ev⟩ := mpec_scholtes_S_bound P hvStar hMFCQ hf_deriv hg_deriv hG_deriv
@@ -899,16 +917,16 @@ theorem exists_hasRelaxedMPECMFCQ_scholtes_kkt_tendsto_not_isWStationary_fin2 :
     simp only [hb0, Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, zero_apply] at hev
     have hdH0 : fderiv ℝ (P.compH 0) 0 = proj2 0 := by simpa using hdGH 0
     have hall : ∀ x, 0 ≤ a x ∧ a x = 0 := fun x ↦ ⟨ha x, by
-      have hterm : ∀ y, (a y • Sum.elim (fun j : P.igSet 0 ↦ fderiv ℝ (P.ineqCon j.1) 0)
-          (Sum.elim (fun i : P.iGHSet 0 ↦ fderiv ℝ (P.compG i.1) 0)
-            (fun i : P.iGHSet 0 ↦ fderiv ℝ (P.compH i.1) 0)) y)
+      have hterm : ∀ y, (a y • Sum.elim (fun j : P.igSet 0 ↦ fderiv ℝ (P.ineqCon j.val) 0)
+          (Sum.elim (fun i : P.iGHSet 0 ↦ fderiv ℝ (P.compG i.val) 0)
+            (fun i : P.iGHSet 0 ↦ fderiv ℝ (P.compH i.val) 0)) y)
           (WithLp.toLp 2 ![1, 0]) = a y := fun y ↦ by
         rcases y with j | (i | i)
-        · have hj : j.1 = 0 := Fin.eq_zero j.1
+        · have hj : j.val = 0 := Fin.eq_zero j.val
           simp [hj, hdg]
-        · have hi' : i.1 = 0 := Fin.eq_zero i.1
+        · have hi' : i.val = 0 := Fin.eq_zero i.val
           simp [hi', hdGH 0]
-        · have hi' : i.1 = 0 := Fin.eq_zero i.1
+        · have hi' : i.val = 0 := Fin.eq_zero i.val
           simp [hi', hdH0]
       simp only [sum_apply, hterm] at hev
       exact (Finset.sum_eq_zero_iff_of_nonneg (fun y _ ↦ ha y)).1 hev x (Finset.mem_univ x)⟩

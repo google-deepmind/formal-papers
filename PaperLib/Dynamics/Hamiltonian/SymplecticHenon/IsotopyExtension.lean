@@ -5,8 +5,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Dynamics.Flow.TimeDependent
+import TauCeti.Dynamics.Flow.Variational
+import TauCeti.Geometry.Symplectic.Duality
 import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -40,6 +43,12 @@ isotopy extension realizing `Φ` on any compact subset `Ω` as `ψ₁ ∘ DΦ(0)
   `Dynamics.exists_compactSupport_hamiltonianFlow_comp_symplecticGroup_eq_on_compact`: global
   compactly supported smooth Hamiltonian isotopy extension for injective `C^∞` symplectic embeddings
   `ℝ^{2k} → ℝ^{2n}` on compact subsets `Ω ⊆ ℝ^{2k}`, with the `k = n` specialization.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -59,7 +68,7 @@ private lemma contDiff_intervalIntegral_zero_one {P F : Type*}
     ContDiff ℝ m (fun p : P ↦ ∫ s in (0 : ℝ)..1, G (p, s)) := by
   rw [← contDiffOn_univ]
   refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I))
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hG.contDiffOn
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hG.contDiffOn
     fun _ _ _ ↦ Set.mem_univ _).congr fun p _ ↦ ?_
   rw [TauCeti.intervalIntegral_eq_integral_unitInterval]; simp only [one_smul]
 
@@ -447,17 +456,6 @@ end AlexanderPrimitiveProps
 
 section TubularCharts
 
-private lemma hasCompactSupport_finset_sum {ι α E : Type*} [TopologicalSpace E] [AddCommMonoid α]
-    (s : Finset ι) {f : ι → E → α} (hf : ∀ i ∈ s, HasCompactSupport (f i)) :
-    HasCompactSupport (fun x ↦ ∑ i ∈ s, f i x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact HasCompactSupport.zero
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 /-- Smooth compactly supported cutoff partition of unity equal to `1` on an open neighborhood of a
 compact set `Γ` covered by compact sets `L i ⊆ W i`. -/
 private lemma exists_contDiff_cutoff_partition_of_compact
@@ -605,7 +603,7 @@ private lemma exists_tubular_normal_chart {Φ : PhaseSpace k → PhaseSpace n}
       simp only [Prod.mk_zero_zero, map_zero, zero_add, Prod.mk_eq_zero, true_and] at hker
       have hν_coe : (δν : PhaseSpace n) = 0 := neg_eq_zero.mp <|
         Submodule.disjoint_def.mp hCompl.disjoint _
-          ⟨δz, by rw [eq_neg_iff_add_eq_zero]; exact hker⟩ (N.neg_mem δν.2)
+          ⟨δz, by rw [eq_neg_iff_add_eq_zero]; exact hker⟩ (N.neg_mem δν.property)
       rw [hν_coe, add_zero] at hker
       have hsymp_p₀ := isSymplecticMap_alexanderSymplecticRescaling hΦ₁ hΦ_symp p₀.1
       have hδz : δz = 0 := injective_fderiv_of_isSymplecticMapAt
@@ -777,7 +775,10 @@ private lemma exists_compactSupport_hamiltonian_along_rescaling {Φ : PhaseSpace
   let H : ℝ → PhaseSpace n → ℝ := fun t w ↦ ∑ p ∈ S, H_piece p (t, w)
   have hH_unc : Function.uncurry H = fun y ↦ ∑ p ∈ S, H_piece p y := by funext ⟨t, w⟩; rfl
   refine ⟨H, hH_unc ▸ ContDiff.sum fun p _ ↦ hH_piece_smooth p,
-    hH_unc ▸ hasCompactSupport_finset_sum S fun p _ ↦ (hθ_props p).2.1.smul_right,
+    by
+      have hH_sum : Function.uncurry H = ∑ p ∈ S, H_piece p := by
+        funext ⟨t, w⟩; simp [H, Finset.sum_apply]
+      exact hH_sum ▸ HasCompactSupport.finset_sum fun p _ ↦ (hθ_props p).2.1.smul_right,
     fun t ht z hz u ↦ ?_⟩
   have htz_K₀ : (t, z) ∈ K₀ := hK_sub ⟨ht, hz⟩
   have hFtz_V₀ : alexanderTubeMap Φ (t, z) ∈ V₀ := hΓ_V₀ ⟨(t, z), ⟨ht, hz⟩, rfl⟩
@@ -836,6 +837,41 @@ section IsotopyExtension
 
 variable {k n : ℕ}
 
+private lemma apply_fderiv_timeDependentFlow_hamiltonianVectorField
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    (ω₀ : TauCeti.SymplecticForm V) {H : ℝ → V → ℝ} {K : ℝ≥0}
+    (hv : LipschitzWith K
+      (TauCeti.timeDependentSuspension (fun t y ↦ ω₀.hamiltonianVectorField (H t) y)))
+    (hV : ContDiff ℝ 1 (fun p : ℝ × V ↦ ω₀.hamiltonianVectorField (H p.1) p.2))
+    (hH2 : ∀ t, ContDiff ℝ 2 (H t)) (s t : ℝ) (z u v : V) :
+    ω₀ (fderiv ℝ (TauCeti.timeDependentFlow
+          (fun r y ↦ ω₀.hamiltonianVectorField (H r) y) hv s t) z u)
+      (fderiv ℝ (TauCeti.timeDependentFlow
+          (fun r y ↦ ω₀.hamiltonianVectorField (H r) y) hv s t) z v) =
+      ω₀ u v := by
+  let X := fun r y ↦ ω₀.hamiltonianVectorField (H r) y
+  let g : ℝ → ℝ := fun r ↦
+    ω₀ (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z u)
+      (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z v)
+  have hg_deriv : ∀ r : ℝ, HasDerivAt g 0 r := fun r ↦ by
+    have hD := TauCeti.hasDerivAt_fderiv_timeDependentFlow hv hV s r z
+    have hu : HasDerivAt (fun τ ↦ fderiv ℝ (TauCeti.timeDependentFlow X hv s τ) z u)
+        (fderiv ℝ (X r) (TauCeti.timeDependentFlow X hv s r z)
+          (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z u)) r :=
+      (hD.clm_apply (hasDerivAt_const r u)).congr_deriv (by simp [X])
+    have hv' : HasDerivAt (fun τ ↦ fderiv ℝ (TauCeti.timeDependentFlow X hv s τ) z v)
+        (fderiv ℝ (X r) (TauCeti.timeDependentFlow X hv s r z)
+          (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z v)) r :=
+      (hD.clm_apply (hasDerivAt_const r v)).congr_deriv (by simp [X])
+    exact (ω₀.hasDerivAt_apply_comp hu hv').congr_deriv
+      (ω₀.apply_fderiv_hamiltonianVectorField_add (hH2 r).contDiffAt _ _)
+  have hconst : g t = g s :=
+    is_const_of_deriv_eq_zero (fun r ↦ (hg_deriv r).differentiableAt) (fun r ↦ (hg_deriv r).deriv)
+      t s
+  have hself : TauCeti.timeDependentFlow X hv s s = id :=
+    funext (TauCeti.timeDependentFlow_self X hv s)
+  simpa [g, hself] using hconst
+
 /-- **Global compact-support Hamiltonian isotopy extension of symplectic embeddings**: for any
 injective `C^∞` symplectic map
 `Φ : EuclideanSpace ℝ (Fin k ⊕ Fin k) → EuclideanSpace ℝ (Fin n ⊕ Fin n)` and any compact subset
@@ -878,48 +914,41 @@ theorem exists_compactSupport_hamiltonianFlow_comp_linear_eq_on_compact
       have hz_mem := hB_H ⟨(t, z), hmem, rfl⟩
       rw [mem_closedBall_zero_iff] at hz_mem
       linarith [le_max_right 1 (B_H + 1)]
-  let V_H : ℝ × EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n) :=
-    fun p ↦ ω₀.hamiltonianVectorField (H p.1) p.2
-  have hVH_smooth : ContDiff ℝ ∞ V_H :=
-    ω₀.contDiff_hamiltonianVectorField_uncurry (n := ∞) (by simpa using hH_smooth)
-  have hVH_cpt : HasCompactSupport V_H := by
-    refine HasCompactSupport.of_support_subset_isCompact hH_cpt.isCompact fun p hp ↦ ?_
-    by_contra hnot
-    have hev_slice : H p.1 =ᶠ[𝓝 p.2] 0 := (continuous_const.prodMk
-      continuous_id).continuousAt.eventually (notMem_tsupport_iff_eventuallyEq.mp hnot)
-    refine hp ?_
-    change ω₀.hamiltonianVectorField (H p.1) p.2 = 0
-    rw [ω₀.hamiltonianVectorField_congr_of_eventuallyEq hev_slice]
-    exact congrFun (ω₀.hamiltonianVectorField_const 0) p.2
+  let X_H : ℝ → PhaseSpace n → PhaseSpace n := fun t z ↦ ω₀.hamiltonianVectorField (H t) z
+  let V_H : ℝ × PhaseSpace n → PhaseSpace n := fun p ↦ X_H p.1 p.2
+  have hVH_eq : V_H = fun p ↦ ω₀.toBilinForm.toContinuousBilinearMap.inverse
+      ((fderiv ℝ (Function.uncurry H) p).comp (ContinuousLinearMap.inr ℝ ℝ _)) := by
+    funext ⟨t, x⟩
+    rw [show V_H (t, x) = ω₀.hamiltonianVectorField (H t) x from rfl,
+      ω₀.hamiltonianVectorField_def]
+    exact congrArg _
+      ((fderiv_timeSlice (hH_smooth.differentiable (by simp) (t, x))).trans
+        (spatialFDeriv_def _ _ _))
+  have hVH_smooth : ContDiff ℝ ∞ V_H := by
+    rw [hVH_eq]
+    exact ω₀.toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
+      ((hH_smooth.fderiv_right (m := ∞) (by simp)).clm_comp contDiff_const)
+  have hVH_cpt : HasCompactSupport V_H :=
+    HasCompactSupport.of_support_subset_isCompact hH_cpt.isCompact fun ⟨t, x⟩ hp ↦
+      by_contra fun hnot ↦ hp (ω₀.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry hnot)
   obtain ⟨K, hK⟩ := (hVH_smooth.of_le (by simp) :
     ContDiff ℝ 1 V_H).lipschitzWith_of_hasCompactSupport hVH_cpt one_ne_zero
-  have hLip : LipschitzWith K (ω₀.timeDependentHamiltonianSuspension H) := by
-    have hprod := (LipschitzWith.const (1 : ℝ)).prodMk hK
-    rw [max_eq_right (zero_le : (0 : ℝ≥0) ≤ K)] at hprod
-    convert hprod using 1; funext ⟨t, w⟩; simp [V_H]
-  let ψ : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n) :=
-    fun t z ↦ ω₀.timeDependentHamiltonianFlow H hLip 0 t z
-  have hψ_zero : ∀ z, ψ 0 z = z := fun z ↦ ω₀.timeDependentHamiltonianFlow_self H hLip 0 z
+  have hLip : LipschitzWith K (TauCeti.timeDependentSuspension X_H) :=
+    TauCeti.lipschitzWith_timeDependentSuspension hK
+  let ψ : ℝ → PhaseSpace n → PhaseSpace n := fun t z ↦ TauCeti.timeDependentFlow X_H hLip 0 t z
+  have hψ_zero : ∀ z, ψ 0 z = z := fun z ↦ TauCeti.timeDependentFlow_self X_H hLip 0 z
   have hψ_deriv : ∀ t z, HasDerivAt (fun s ↦ ψ s z) (ω₀.hamiltonianVectorField (H t) (ψ t z)) t :=
-    fun t z ↦ ω₀.hasDerivAt_timeDependentHamiltonianFlow H hLip 0 t z
-  have hψ_smooth : ∀ t, ContDiff ℝ ∞ (ψ t) := fun t ↦ contDiff_iff_forall_nat_le.mpr fun m _ ↦ by
-    have hm1 := TauCeti.contDiff_timeDependentFlow
-      (ω₀.timeDependentHamiltonianSuspension_eq H ▸ hLip) m (hVH_smooth.of_le (by simp))
-    have hslice := contDiff_uncurry_slice
-      (f := fun st z ↦ TauCeti.timeDependentFlow (fun u y ↦ ω₀.hamiltonianVectorField (H u) y)
-        (ω₀.timeDependentHamiltonianSuspension_eq H ▸ hLip) st.1 st.2 z) hm1 (0, t)
-    have heq : ψ t = fun z ↦ TauCeti.timeDependentFlow
-        (fun u y ↦ ω₀.hamiltonianVectorField (H u) y)
-        (ω₀.timeDependentHamiltonianSuspension_eq H ▸ hLip) 0 t z := funext fun z ↦
-      congrFun (congrFun (congrFun (ω₀.timeDependentHamiltonianFlow_eq H hLip) 0) t) z
-    rw [heq]; exact hslice.of_le (by norm_cast; omega)
+    fun t z ↦ TauCeti.hasDerivAt_timeDependentFlow X_H hLip 0 t z
+  have hψ_smooth : ∀ t, ContDiff ℝ ∞ (ψ t) := fun t ↦
+    TauCeti.contDiff_timeDependentFlow_apply hLip (r := ⊤) hVH_smooth 0 t
   have hψ_symp : ∀ t, IsSymplecticMap (ψ t) := fun t ↦
     (isSymplecticMap_iff_forall_canonicalSymplecticForm_fderiv
       ((hψ_smooth t).differentiable (by simp))).mpr fun z u v ↦
-        ω₀.apply_fderiv_timeDependentHamiltonianFlow hLip (hH_smooth.of_le (by simp)) 0 t z u v
+        apply_fderiv_timeDependentFlow_hamiltonianVectorField ω₀ hLip (hVH_smooth.of_le (by simp))
+          (fun r ↦ (contDiff_uncurry_slice hH_smooth r).of_le (by simp)) 0 t z u v
   refine ⟨R_H, H, ψ, lt_of_lt_of_le one_pos (le_max_left _ _), hH_smooth, hH_cpt, hH_vanish,
     hψ_zero, hψ_deriv,
-    fun t ↦ ⟨hψ_symp t, ω₀.bijective_timeDependentHamiltonianFlow H hLip 0 t, hψ_smooth t⟩,
+    fun t ↦ ⟨hψ_symp t, TauCeti.bijective_timeDependentFlow X_H hLip 0 t, hψ_smooth t⟩,
     fun z hzΩ ↦ ?_⟩
   have hΦ₀_curve := contDiff_uncurry_left (contDiff_alexanderSymplecticRescaling hΦ_smooth) z
   have hΦ₀_ode : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ alexanderSymplecticRescaling Φ s z)
@@ -927,8 +956,8 @@ theorem exists_compactSupport_hamiltonianFlow_comp_linear_eq_on_compact
     have hvel := (ω₀.eq_hamiltonianVectorField_iff (H t) (alexanderSymplecticRescaling Φ t z) _).mpr
       fun u ↦ (hH_tube t ht z (hΩ_sub hzΩ) u).symm
     rw [← hvel]; exact (hΦ₀_curve.differentiable (by simp) t).hasDerivAt
-  have hv_lip : ∀ t : ℝ, LipschitzWith K (fun y ↦ ω₀.hamiltonianVectorField (H t) y) := fun t ↦ by
-    have h1 := hK.comp (LipschitzWith.prodMk_left t); rw [mul_one] at h1; exact h1
+  have hv_lip : ∀ t : ℝ, LipschitzWith K (X_H t) :=
+    TauCeti.lipschitzWith_of_lipschitzWith_timeDependentSuspension X_H hLip
   have hdist := dist_le_of_trajectories_ODE hv_lip
     (fun t _ ↦ (hψ_deriv t (alexanderSymplecticRescaling Φ 0 z)).continuousAt.continuousWithinAt)
     (fun t _ ↦ (hψ_deriv t (alexanderSymplecticRescaling Φ 0 z)).hasDerivWithinAt)

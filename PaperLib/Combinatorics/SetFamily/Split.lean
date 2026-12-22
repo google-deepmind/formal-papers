@@ -27,6 +27,11 @@ definitionally equal. It develops constructors (`Split.ofSubset`, `Split.ofPair`
   `Finset.Split.ofSubset_insert_ne_ofSubset`: restriction onto `Y ⊆ X` and single-element
   extension fibers.
 * `Finset.Split.transport`, `Finset.Split.mapEquiv`: transport along `↥X ≃ ↥Y`.
+
+## References
+
+* Pei Wu, Stefan Grünewald, *On the maximum size of 2-weakly compatible split systems*,
+  arXiv:2608.23275 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset Function
@@ -336,23 +341,23 @@ theorem avoiding_eq_iff {r : α} (hr : r ∈ X) {s : Split X} {A : Finset α}
 /-- For a root `r ∈ X`, splits of `X` correspond bijectively to subsets of `X.erase r`. -/
 def avoidingEquiv {r : α} (hr : r ∈ X) : Split X ≃ (X.erase r).powerset where
   toFun s := ⟨s.avoiding r, mem_powerset.mpr (avoiding_subset_erase hr)⟩
-  invFun A := ofSubset X A.1 (mem_powerset.mp A.2 |>.trans (erase_subset r X))
+  invFun A := ofSubset X A.val (mem_powerset.mp A.property |>.trans (erase_subset r X))
   left_inv s := ofSubset_avoiding hr
   right_inv A := by
     ext x
-    have hAsub : A.1 ⊆ X.erase r := mem_powerset.mp A.2
-    have hAX : A.1 ⊆ X := hAsub.trans (erase_subset r X)
-    have hrA : r ∉ A.1 := fun h ↦ (mem_erase.mp (hAsub h)).1 rfl
+    have hAsub : A.val ⊆ X.erase r := mem_powerset.mp A.property
+    have hAX : A.val ⊆ X := hAsub.trans (erase_subset r X)
+    have hrA : r ∉ A.val := fun h ↦ (mem_erase.mp (hAsub h)).1 rfl
     simp [avoiding_ofSubset_of_notMem hAX hr hrA]
 
 @[simp]
 theorem avoidingEquiv_apply {r : α} (hr : r ∈ X) (s : Split X) :
-    (avoidingEquiv hr s).1 = s.avoiding r := by rfl
+    (avoidingEquiv hr s).val = s.avoiding r := by rfl
 
 @[simp]
 theorem avoidingEquiv_symm_apply {r : α} (hr : r ∈ X) (A : (X.erase r).powerset) :
     (avoidingEquiv hr).symm A =
-      ofSubset X A.1 ((mem_powerset.mp A.2).trans (erase_subset r X)) := by rfl
+      ofSubset X A.val ((mem_powerset.mp A.property).trans (erase_subset r X)) := by rfl
 
 /-- The empty ambient set admits a unique split (`∅ | ∅`). -/
 instance instSubsingletonSplitEmpty : Subsingleton (Split (∅ : Finset α)) where
@@ -553,46 +558,46 @@ theorem ofSubset_insert_ne_ofSubset {x : α} (hx : x ∈ X) (hne : (X.erase x).N
 private lemma transport_isSplit {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β}
     (e : ↥X ≃ ↥Y) (s : Split X) :
     ∃ B ⊆ Y,
-      (s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1)) =
+      (s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val)) =
         s(B, Y \ B) := by
   rcases s.isSplit with ⟨A, _, hs⟩
-  refine ⟨(X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1), ?_, ?_⟩
+  refine ⟨(X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val), ?_, ?_⟩
   · intro y hy
     rcases mem_image.mp hy with ⟨x, _, rfl⟩
-    exact (e x).2
+    exact (e x).property
   · rw [hs, Sym2.map_mk]
     congr 1
     ext y
     simp only [mem_sdiff, mem_image, mem_filter, mem_attach, true_and, Subtype.exists]
     constructor
     · rintro ⟨a, haX, has, rfl⟩
-      refine ⟨(e ⟨a, haX⟩).2, ?_⟩
+      refine ⟨(e ⟨a, haX⟩).property, ?_⟩
       rintro ⟨b, hbX, hbA, hbe⟩
       have hba : (⟨b, hbX⟩ : ↥X) = ⟨a, haX⟩ := e.injective (Subtype.ext hbe)
       exact has.2 (by rw [← Subtype.mk.inj hba]; exact hbA)
     · rintro ⟨hyY, hny⟩
       let x : ↥X := e.symm ⟨y, hyY⟩
-      refine ⟨x.1, x.2, ⟨x.2, fun hxA ↦ hny ⟨x.1, x.2, hxA, by simp [x]⟩⟩,
+      refine ⟨x.val, x.property, ⟨x.property, fun hxA ↦ hny ⟨x.val, x.property, hxA, by simp [x]⟩⟩,
         by simp [x]⟩
 
 /-- Transport a split along a bijection between subtypes `↥X ≃ ↥Y`. -/
 def transport {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β}
     (e : ↥X ≃ ↥Y) (s : Split X) : Split Y where
-  parts := s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1)
+  parts := s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val)
   isSplit := transport_isSplit e s
 
 @[simp]
 theorem parts_transport {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β}
     (e : ↥X ≃ ↥Y) (s : Split X) :
     (s.transport e).parts =
-      s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1) := by
+      s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val) := by
   rfl
 
 /-- Definitional unfolding of `Split.transport`. -/
 lemma transport_def {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β}
     (e : ↥X ≃ ↥Y) (s : Split X) :
     s.transport e =
-      ⟨s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1),
+      ⟨s.parts.map fun A ↦ (X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val),
         (parts_transport e s).symm ▸ (s.transport e).isSplit⟩ := by
   exact Split.ext rfl
 
@@ -600,8 +605,8 @@ lemma transport_def {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β
 theorem transport_ofSubset {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset β}
     (e : ↥X ≃ ↥Y) {A : Finset α} (hA : A ⊆ X) :
     (ofSubset X A hA).transport e =
-      ofSubset Y ((X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1))
-        (fun y hy ↦ by rcases mem_image.mp hy with ⟨x, _, rfl⟩; exact (e x).2) := by
+      ofSubset Y ((X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val))
+        (fun y hy ↦ by rcases mem_image.mp hy with ⟨x, _, rfl⟩; exact (e x).property) := by
   apply Split.ext
   simp only [parts_transport, parts_ofSubset, Sym2.map_mk]
   rw [Sym2.eq_iff]
@@ -610,13 +615,13 @@ theorem transport_ofSubset {X : Finset α} {β : Type*} [DecidableEq β] {Y : Fi
   simp only [mem_sdiff, mem_image, mem_filter, mem_attach, true_and, Subtype.exists]
   constructor
   · rintro ⟨a, haX, has, rfl⟩
-    refine ⟨(e ⟨a, haX⟩).2, ?_⟩
+    refine ⟨(e ⟨a, haX⟩).property, ?_⟩
     rintro ⟨b, hbX, hbA, hbe⟩
     have hba : (⟨b, hbX⟩ : ↥X) = ⟨a, haX⟩ := e.injective (Subtype.ext hbe)
     exact has.2 (by rw [← Subtype.mk.inj hba]; exact hbA)
   · rintro ⟨hyY, hny⟩
     let x : ↥X := e.symm ⟨y, hyY⟩
-    refine ⟨x.1, x.2, ⟨x.2, fun hxA ↦ hny ⟨x.1, x.2, hxA, by simp [x]⟩⟩,
+    refine ⟨x.val, x.property, ⟨x.property, fun hxA ↦ hny ⟨x.val, x.property, hxA, by simp [x]⟩⟩,
       by simp [x]⟩
 
 /-- Transport a split along `e.symm` after `e` recovers the original split. -/
@@ -632,12 +637,12 @@ theorem transport_symm_transport {X : Finset α} {β : Type*} [DecidableEq β] {
   simp only [mem_image, mem_filter, mem_attach, true_and, Subtype.exists]
   constructor
   · rintro ⟨y, hyY, ⟨a, haX, haA, hya⟩, rfl⟩
-    have hay : (e.symm ⟨y, hyY⟩).1 = a := by
+    have hay : (e.symm ⟨y, hyY⟩).val = a := by
       have : (⟨y, hyY⟩ : ↥Y) = e ⟨a, haX⟩ := Subtype.ext hya.symm
       rw [this, Equiv.symm_apply_apply]
     rw [hay]; exact haA
   · intro hxA
-    refine ⟨(e ⟨x, hA hxA⟩).1, (e ⟨x, hA hxA⟩).2, ⟨x, hA hxA, hxA, rfl⟩, ?_⟩
+    refine ⟨(e ⟨x, hA hxA⟩).val, (e ⟨x, hA hxA⟩).property, ⟨x, hA hxA, hxA, rfl⟩, ?_⟩
     simp
 
 /-- Transporting a split along a bijection `↥X ≃ ↥Y` preserves its size. -/
@@ -648,13 +653,13 @@ theorem size_transport {X : Finset α} {β : Type*} [DecidableEq β] {Y : Finset
   rcases s.isSplit with ⟨A, hA, hs⟩
   have hs' : s = ofSubset X A hA := Split.ext hs
   rw [hs', transport_ofSubset, size_ofSubset, size_ofSubset]
-  have hinj : Injective (fun x : ↥X ↦ (e x).1) :=
+  have hinj : Injective (fun x : ↥X ↦ (e x).val) :=
     fun x₁ x₂ h ↦ e.injective (Subtype.ext h)
-  have hsub : ((X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1)) ⊆ Y :=
-    fun y hy ↦ by rcases mem_image.mp hy with ⟨x, _, rfl⟩; exact (e x).2
-  have hcardA : #((X.attach.filter (fun x ↦ x.1 ∈ A)).image (fun x ↦ (e x).1)) = #A := by
+  have hsub : ((X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val)) ⊆ Y :=
+    fun y hy ↦ by rcases mem_image.mp hy with ⟨x, _, rfl⟩; exact (e x).property
+  have hcardA : #((X.attach.filter (fun x ↦ x.val ∈ A)).image (fun x ↦ (e x).val)) = #A := by
     rw [card_image_of_injective _ hinj]
-    refine card_bij (fun x _ ↦ x.1) (fun x hx ↦ (mem_filter.mp hx).2)
+    refine card_bij (fun x _ ↦ x.val) (fun x hx ↦ (mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun a ha ↦ ⟨⟨a, hA ha⟩, by simp [ha], rfl⟩)
   have hcardY : #Y = #X := by
     simpa [Fintype.card_coe] using (Fintype.card_congr e).symm

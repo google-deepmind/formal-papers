@@ -53,6 +53,11 @@ $\tilde{f}(y) = \log(f(\exp(y)))$ over finite index types `ι`:
   `Optimization.Posynomial.logLinearization_le_log_eval_coordExp`,
   `Optimization.Posynomial.logLinearization_le_zero_of_log_eval_le_zero`.
 - `Optimization.exists_posynomial_linearization_overshoot_fin2`.
+
+## References
+
+* Cody Karcher, Robert Haimes, *A Method of Sequential Log-Convex Programming for Engineering
+  Design*, arXiv:2201.08436 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

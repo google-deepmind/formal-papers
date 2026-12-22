@@ -60,6 +60,12 @@ coefficient decay and exponential spectral convergence for $2\pi$-periodic real-
   `NumericalAnalysis.exists_sup_trigonometricInterpolant_exp_bound`,
   `NumericalAnalysis.exists_l2_trigonometricInterpolant_exp_bound`: exponential Fourier decay and
   exponential uniform and $L^2$ spectral convergence for $2\pi$-periodic real-analytic functions.
+
+## References
+
+* Xinyi Wei, Yangshuai Wang, Kai Jiang, Lei Zhang, *Amplitude Expansion Phase Field Crystal
+  (APFC) Modeling based Efficient Dislocation Simulations using Fourier Pseudospectral Method*,
+  arXiv:2410.22720 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,22 +206,22 @@ theorem eq_freqMod_and_eq_freqQuot {d N : ℕ} (hN : 0 < N) {k q m : Fin d → �
 
 private def exteriorCosetEquiv {d N : ℕ} (hN : 0 < N) :
     ↥(freqBox d N) × {q : Fin d → ℤ // q ≠ 0} ≃ {m : Fin d → ℤ // m ∉ freqBox d N} where
-  toFun p := ⟨p.1.1 + (N : ℤ) • p.2.1, fun hm ↦ by
-    have h1 := eq_freqMod_and_eq_freqQuot hN p.1.2
-      (rfl : p.1.1 + (N : ℤ) • p.2.1 = p.1.1 + (N : ℤ) • p.2.1)
+  toFun p := ⟨p.1.val + (N : ℤ) • p.2.val, fun hm ↦ by
+    have h1 := eq_freqMod_and_eq_freqQuot hN p.1.property
+      (rfl : p.1.val + (N : ℤ) • p.2.val = p.1.val + (N : ℤ) • p.2.val)
     have h2 := eq_freqMod_and_eq_freqQuot hN hm
-      (show (p.1.1 + (N : ℤ) • p.2.1) + (N : ℤ) • (0 : Fin d → ℤ) = p.1.1 + (N : ℤ) • p.2.1
+      (show (p.1.val + (N : ℤ) • p.2.val) + (N : ℤ) • (0 : Fin d → ℤ) = p.1.val + (N : ℤ) • p.2.val
         by simp)
-    exact p.2.2 (h1.2.trans h2.2.symm)⟩
-  invFun m := ⟨⟨freqMod N m.1, freqMod_mem_freqBox hN m.1⟩, ⟨freqQuot N m.1, fun hq0 ↦ by
-    have hm_eq := freqMod_add_nsmul_freqQuot N m.1
+    exact p.2.property (h1.2.trans h2.2.symm)⟩
+  invFun m := ⟨⟨freqMod N m.val, freqMod_mem_freqBox hN m.val⟩, ⟨freqQuot N m.val, fun hq0 ↦ by
+    have hm_eq := freqMod_add_nsmul_freqQuot N m.val
     rw [hq0, smul_zero, add_zero] at hm_eq
-    exact m.2 (hm_eq ▸ freqMod_mem_freqBox hN m.1)⟩⟩
+    exact m.property (hm_eq ▸ freqMod_mem_freqBox hN m.val)⟩⟩
   left_inv p := by
-    obtain ⟨hk, hq⟩ := eq_freqMod_and_eq_freqQuot hN p.1.2
-      (rfl : p.1.1 + (N : ℤ) • p.2.1 = p.1.1 + (N : ℤ) • p.2.1)
+    obtain ⟨hk, hq⟩ := eq_freqMod_and_eq_freqQuot hN p.1.property
+      (rfl : p.1.val + (N : ℤ) • p.2.val = p.1.val + (N : ℤ) • p.2.val)
     exact Prod.ext (Subtype.ext hk.symm) (Subtype.ext hq.symm)
-  right_inv m := Subtype.ext (freqMod_add_nsmul_freqQuot N m.1)
+  right_inv m := Subtype.ext (freqMod_add_nsmul_freqQuot N m.val)
 
 /-! ### 2. Fundamental Torus Box, $2\pi$-Periodicity, Grid, Plane Waves & Discrete Inner Product -/
 
@@ -411,7 +417,7 @@ private lemma sum_fin_exp_two_pi_I_div {N : ℕ} (hN : 0 < N) (m : ℤ) :
     simp [hζ1]
   · rw [Fin.sum_univ_eq_sum_range (fun j ↦ ζ ^ j)]
     have hζN : ζ ^ N = 1 := by
-      dsimp [ζ]; rw [← Complex.exp_nat_mul]
+      dsimp [ζ]; rw [← Complex.exp_natCast_mul]
       have harg : (N : ℂ) * (Complex.I * (2 * (Real.pi : ℂ) * (m : ℂ) / (N : ℂ))) =
           (m : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by field_simp [hNC]
       rw [harg, Complex.exp_int_mul_two_pi_mul_I]
@@ -444,7 +450,7 @@ theorem discreteTorusInner_planeWave {d N : ℕ} (hN : 0 < N) (k l : Fin d → �
           (Complex.I * (2 * Real.pi * ((k i - l i : ℤ) : ℝ) / (N : ℝ)))) ^ (p i : ℕ) := by
     intro p
     rw [← planeWave_sub, planeWave]
-    simp_rw [← Complex.exp_nat_mul, ← Complex.exp_sum]
+    simp_rw [← Complex.exp_natCast_mul, ← Complex.exp_sum]
     congr 1; simp only [torusGridPoint_apply, Pi.sub_apply]; push_cast; rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   simp_rw [hfactor]
@@ -550,7 +556,7 @@ theorem trigonometricInterpolant_torusGridPoint {d N : ℕ} (hN : 0 < N)
               (2 * Real.pi * (m : ℝ) / (N : ℝ)))) =
             Complex.exp (Complex.I * ((-half : ℝ) * (2 * Real.pi * (m : ℝ) / (N : ℝ)))) *
               (Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (N : ℝ)))) ^ (j : ℕ) := by
-        intro j; rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+        intro j; rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
       rw [Finset.sum_congr rfl fun j _ ↦ hexp_split j]
       rw [← Finset.mul_sum]
       change _ * (∑ j : Fin N, (Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (N : ℝ)))) ^
@@ -888,85 +894,89 @@ theorem norm_trigonometricInterpolant_sub_le_two_tsum {d N : ℕ} (hN : 0 < N)
     (hu_sum : Summable (fun m : Fin d → ℤ ↦ ‖torusFourierCoeff u m‖))
     (x : EuclideanSpace ℝ (Fin d)) :
     ‖trigonometricInterpolant N u x - u x‖ ≤
-      2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ := by
+      2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ := by
   have hsum_wx : Summable (fun m : Fin d → ℤ ↦ torusFourierCoeff u m * planeWave m x) :=
     Summable.of_norm (by simpa [norm_planeWave] using hu_sum)
   have hu_split : u x =
       (∑ k ∈ freqBox d N, torusFourierCoeff u k * planeWave k x) +
-        ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.1 * planeWave m.1 x := by
+        ∑' m : {m : Fin d →
+            ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.val * planeWave m.val x := by
     rw [← (hasSum_torusFourierCoeff_planeWave hu_per hu_cont hu_sum x).tsum_eq]
     exact (hsum_wx.sum_add_tsum_compl (s := freqBox d N)).symm
   have hdiff : trigonometricInterpolant N u x - u x =
       (∑ k ∈ freqBox d N, (discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x) -
-        ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.1 * planeWave m.1 x := by
+        ∑' m : {m : Fin d →
+            ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.val * planeWave m.val x := by
     rw [trigonometricInterpolant, hu_split]; simp only [sub_mul, Finset.sum_sub_distrib]; abel
   have htail_sum : Summable (fun m : {m : Fin d → ℤ // m ∉ freqBox d N} ↦
-      ‖torusFourierCoeff u m.1‖) := hu_sum.subtype _
+      ‖torusFourierCoeff u m.val‖) := hu_sum.subtype _
   have htail_le : ‖∑' m : {m : Fin d → ℤ // m ∉ freqBox d N},
-        torusFourierCoeff u m.1 * planeWave m.1 x‖ ≤
-      ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ :=
+        torusFourierCoeff u m.val * planeWave m.val x‖ ≤
+      ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ :=
     (norm_tsum_le_tsum_norm (by simpa [norm_planeWave] using htail_sum)).trans_eq
       (by simp [norm_planeWave])
   have halias_le : ‖∑ k ∈ freqBox d N,
         (discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x‖ ≤
-      ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ := by
+      ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ := by
     have hNZ : (N : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
     have hk_bound : ∀ k : ↥(freqBox d N),
-        ‖discreteFourierCoeff N u k.1 - torusFourierCoeff u k.1‖ ≤
-          ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.1 + (N : ℤ) • q.1)‖ := by
+        ‖discreteFourierCoeff N u k.val - torusFourierCoeff u k.val‖ ≤
+          ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.val + (N : ℤ) • q.val)‖ := by
       intro k
-      have hinj_k : Function.Injective (fun q : Fin d → ℤ ↦ k.1 + (N : ℤ) • q) :=
+      have hinj_k : Function.Injective (fun q : Fin d → ℤ ↦ k.val + (N : ℤ) • q) :=
         fun q₁ q₂ hq ↦ funext fun i ↦ by
-          have hi : k.1 i + (N : ℤ) * q₁ i = k.1 i + (N : ℤ) * q₂ i := by
+          have hi : k.val i + (N : ℤ) * q₁ i = k.val i + (N : ℤ) * q₂ i := by
             simpa [Pi.add_apply, Pi.smul_apply, zsmul_eq_mul] using congr_fun hq i
           exact mul_left_cancel₀ hNZ (by linarith)
-      have hsum_q_norm : Summable (fun q : Fin d → ℤ ↦ ‖torusFourierCoeff u (k.1 + (N : ℤ) • q)‖) :=
+      have hsum_q_norm : Summable (fun q : Fin d →
+          ℤ ↦ ‖torusFourierCoeff u (k.val + (N : ℤ) • q)‖) :=
         hu_sum.comp_injective hinj_k
-      have hsum_q : Summable (fun q : Fin d → ℤ ↦ torusFourierCoeff u (k.1 + (N : ℤ) • q)) :=
+      have hsum_q : Summable (fun q : Fin d → ℤ ↦ torusFourierCoeff u (k.val + (N : ℤ) • q)) :=
         hsum_q_norm.of_norm
       have hsplit_q := hsum_q.sum_add_tsum_compl (s := ({0} : Finset (Fin d → ℤ)))
       simp only [Finset.sum_singleton, smul_zero, add_zero] at hsplit_q
       let eqv0 : {q : Fin d → ℤ // q ∉ ({0} : Finset (Fin d → ℤ))} ≃ {q : Fin d → ℤ // q ≠ 0} :=
         Equiv.subtypeEquivRight fun q ↦ Finset.mem_singleton.not
-      have hsub_eq : discreteFourierCoeff N u k.1 - torusFourierCoeff u k.1 =
-          ∑' q : {q : Fin d → ℤ // q ≠ 0}, torusFourierCoeff u (k.1 + (N : ℤ) • q.1) := by
-        rw [discreteFourierCoeff_eq_tsum_torusFourierCoeff hN hu_per hu_cont hu_sum k.1,
+      have hsub_eq : discreteFourierCoeff N u k.val - torusFourierCoeff u k.val =
+          ∑' q : {q : Fin d → ℤ // q ≠ 0}, torusFourierCoeff u (k.val + (N : ℤ) • q.val) := by
+        rw [discreteFourierCoeff_eq_tsum_torusFourierCoeff hN hu_per hu_cont hu_sum k.val,
           ← hsplit_q, add_sub_cancel_left]
-        exact eqv0.tsum_eq (fun q ↦ torusFourierCoeff u (k.1 + (N : ℤ) • q.1))
+        exact eqv0.tsum_eq (fun q ↦ torusFourierCoeff u (k.val + (N : ℤ) • q.val))
       rw [hsub_eq]
       exact norm_tsum_le_tsum_norm (hsum_q_norm.subtype _)
     have hprod_sum : Summable (fun p : ↥(freqBox d N) × {q : Fin d → ℤ // q ≠ 0} ↦
-        ‖torusFourierCoeff u (p.1.1 + (N : ℤ) • p.2.1)‖) :=
+        ‖torusFourierCoeff u (p.1.val + (N : ℤ) • p.2.val)‖) :=
       (exteriorCosetEquiv hN).summable_iff.mpr htail_sum
     have hprod_eq : ∑' p : ↥(freqBox d N) × {q : Fin d → ℤ // q ≠ 0},
-          ‖torusFourierCoeff u (p.1.1 + (N : ℤ) • p.2.1)‖ =
+          ‖torusFourierCoeff u (p.1.val + (N : ℤ) • p.2.val)‖ =
         ∑ k : ↥(freqBox d N),
-          ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.1 + (N : ℤ) • q.1)‖ := by
+          ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.val + (N : ℤ) • q.val)‖ := by
       rw [hprod_sum.tsum_prod' fun k ↦ hprod_sum.comp_injective (Prod.mk_right_injective k),
         tsum_fintype]
     calc ‖∑ k ∈ freqBox d N, (discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x‖
         ≤ ∑ k ∈ freqBox d N,
             ‖(discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x‖ :=
           norm_sum_le _ _
-      _ = ∑ k : ↥(freqBox d N), ‖discreteFourierCoeff N u k.1 - torusFourierCoeff u k.1‖ := by
+      _ = ∑ k : ↥(freqBox d N), ‖discreteFourierCoeff N u k.val - torusFourierCoeff u k.val‖ := by
           rw [← Finset.sum_attach]
           exact Finset.sum_congr rfl fun k _ ↦ by rw [norm_mul, norm_planeWave, mul_one]
       _ ≤ ∑ k : ↥(freqBox d N),
-            ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.1 + (N : ℤ) • q.1)‖ :=
+            ∑' q : {q : Fin d → ℤ // q ≠ 0}, ‖torusFourierCoeff u (k.val + (N : ℤ) • q.val)‖ :=
           Finset.sum_le_sum fun k _ ↦ hk_bound k
-      _ = ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ := by
+      _ = ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ := by
           rw [← hprod_eq]
-          exact (exteriorCosetEquiv hN).tsum_eq (fun m ↦ ‖torusFourierCoeff u m.1‖)
+          exact (exteriorCosetEquiv hN).tsum_eq (fun m ↦ ‖torusFourierCoeff u m.val‖)
   rw [hdiff]
   calc ‖(∑ k ∈ freqBox d N, (discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x) -
-          ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.1 * planeWave m.1 x‖
+          ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.val * planeWave m.val x‖
       ≤ ‖∑ k ∈ freqBox d N, (discreteFourierCoeff N u k - torusFourierCoeff u k) * planeWave k x‖ +
-          ‖∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.1 * planeWave m.1 x‖ :=
+          ‖∑' m : {m : Fin d →
+              ℤ // m ∉ freqBox d N}, torusFourierCoeff u m.val * planeWave m.val x‖ :=
         norm_sub_le _ _
-    _ ≤ (∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖) +
-          ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ :=
+    _ ≤ (∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖) +
+          ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ :=
         add_le_add halias_le htail_le
-    _ = 2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ := by ring
+    _ = 2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ := by ring
 
 private lemma sqrt_setIntegral_norm_sq_le {d : ℕ} {g : EuclideanSpace ℝ (Fin d) → ℂ}
     (hg : Continuous g) {B : ℝ} (hB : 0 ≤ B) (hpt : ∀ x ∈ torusBox d, ‖g x‖ ≤ B) :
@@ -998,7 +1008,7 @@ theorem l2Error_trigonometricInterpolant_le_two_tsum {d N : ℕ} (hN : 0 < N)
     (hu_sum : Summable (fun m : Fin d → ℤ ↦ ‖torusFourierCoeff u m‖)) :
     Real.sqrt (∫ x in torusBox d, ‖trigonometricInterpolant N u x - u x‖ ^ 2) ≤
       2 * (2 * Real.pi) ^ ((d : ℝ) / 2) *
-        ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ := by
+        ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ := by
   have hp_cont := @continuous_planeWave d
   have hinterp_cont : Continuous (trigonometricInterpolant N u) := by
     unfold trigonometricInterpolant; fun_prop
@@ -1041,7 +1051,7 @@ private lemma summable_exp_neg_l1Norm {d : ℕ} {α : ℝ} (hα : 0 < α) :
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have habs : |(m i : ℝ)| = ((m i).natAbs : ℝ) := by
     rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-  rw [habs, ← Real.exp_nat_mul]; congr 1; ring
+  rw [habs, ← Real.exp_natCast_mul]; congr 1; ring
 
 /-- **Exponential Fourier decay** for $2\pi$-periodic real-analytic functions on
 `EuclideanSpace ℝ (Fin d)`. -/
@@ -1169,7 +1179,7 @@ theorem exists_torusFourierCoeff_exp_decay_of_analytic {d : ℕ}
             have : 0 ≤ A * (k : ℝ) / ‖m‖ := by positivity
             gcongr
         _ ≤ M₀ * (Real.exp (-(1 / 2 : ℝ))) ^ k := by gcongr
-        _ = M₀ * Real.exp (-(k : ℝ) / 2) := by rw [← Real.exp_nat_mul]; congr 2; ring
+        _ = M₀ * Real.exp (-(k : ℝ) / 2) := by rw [← Real.exp_natCast_mul]; congr 2; ring
         _ ≤ M₀ * Real.exp (1 / 2 - ‖m‖ / (4 * A)) := by gcongr
   have hl1_le : ∑ i : Fin d, |(m i : ℝ)| ≤ d' * ‖m‖ := by
     calc ∑ i : Fin d, |(m i : ℝ)|
@@ -1220,29 +1230,29 @@ theorem exists_sup_trigonometricInterpolant_exp_bound {d : ℕ}
     have hg0 : g 0 = 1 := by simp [g]
     linarith
   refine ⟨2 * M * S, by positivity, σ / 4, by positivity, fun N hN x ↦ ?_⟩
-  have htail : ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ ≤
+  have htail : ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ ≤
       M * S * Real.exp (-(σ / 4) * (N : ℝ)) := by
     have hterm : ∀ m : {m : Fin d → ℤ // m ∉ freqBox d N},
-        ‖torusFourierCoeff u m.1‖ ≤ (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.1 := fun m ↦ by
-      have hl1 := l1Norm_ge_half_of_not_mem_freqBox m.2
-      calc ‖torusFourierCoeff u m.1‖
-          ≤ M * Real.exp (-σ * ∑ i : Fin d, |(m.1 i : ℝ)|) := hdecay m.1
-        _ ≤ M * Real.exp (-(σ / 4) * (N : ℝ) + -(σ / 2) * ∑ i : Fin d, |(m.1 i : ℝ)|) := by
+        ‖torusFourierCoeff u m.val‖ ≤ (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.val := fun m ↦ by
+      have hl1 := l1Norm_ge_half_of_not_mem_freqBox m.property
+      calc ‖torusFourierCoeff u m.val‖
+          ≤ M * Real.exp (-σ * ∑ i : Fin d, |(m.val i : ℝ)|) := hdecay m.val
+        _ ≤ M * Real.exp (-(σ / 4) * (N : ℝ) + -(σ / 2) * ∑ i : Fin d, |(m.val i : ℝ)|) := by
             gcongr; nlinarith
-        _ = (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.1 := by
+        _ = (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.val := by
             rw [Real.exp_add]; dsimp [g]; ring
-    have hg_sub_le : (∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, g m.1) ≤ S :=
+    have hg_sub_le : (∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, g m.val) ≤ S :=
       tsum_comp_le_tsum_of_inj hg_sum (fun _ ↦ (Real.exp_pos _).le) Subtype.val_injective
-    calc ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖
+    calc ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖
         ≤ ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N},
-            (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.1 :=
+            (M * Real.exp (-(σ / 4) * (N : ℝ))) * g m.val :=
           (hu_sum.subtype _).tsum_le_tsum hterm ((hg_sum.subtype _).mul_left _)
       _ = (M * Real.exp (-(σ / 4) * (N : ℝ))) *
-            ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, g m.1 := tsum_mul_left
+            ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, g m.val := tsum_mul_left
       _ ≤ (M * Real.exp (-(σ / 4) * (N : ℝ))) * S := by gcongr
       _ = M * S * Real.exp (-(σ / 4) * (N : ℝ)) := by ring
   calc ‖trigonometricInterpolant N u x - u x‖
-      ≤ 2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.1‖ :=
+      ≤ 2 * ∑' m : {m : Fin d → ℤ // m ∉ freqBox d N}, ‖torusFourierCoeff u m.val‖ :=
         norm_trigonometricInterpolant_sub_le_two_tsum hN hu_per hu_cont hu_sum x
     _ ≤ 2 * (M * S * Real.exp (-(σ / 4) * (N : ℝ))) := by gcongr
     _ = 2 * M * S * Real.exp (-(σ / 4) * (N : ℝ)) := by ring

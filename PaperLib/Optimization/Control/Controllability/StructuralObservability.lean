@@ -38,6 +38,13 @@ standard Lean axioms:
 - **Sink-SCC necessity and concrete witness**: `Matrix.not_isObservable_of_sink_scc_unsensed`,
   `Matrix.not_isStructurallyObservable_of_sink_scc_unsensed`, and
   `Matrix.not_isStructurallyObservable_unsensed_sink_fin_two`.
+
+## References
+
+* Mohammadreza Doostmohammadian, Themistoklis Charalambous, Miadreza Shafie-khah, Nader Meskin,
+  Usman A. Khan, *Simultaneous Distributed Estimation and Attack Detection/Isolation in Social
+  Networks: Structural Observability, Kronecker-Product Network, and Chi-Square Detector*,
+  arXiv:2105.10639 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

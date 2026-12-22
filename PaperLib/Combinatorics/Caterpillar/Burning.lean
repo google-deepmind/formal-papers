@@ -43,6 +43,12 @@ under standard Lean axioms:
 - `SimpleGraph.isWellBurnable_starGraph`
 - `SimpleGraph.isWellBurnable_doubleStar`
 - `SimpleGraph.not_burningNumber_sq_le_card_pathGraph_two`
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ private lemma sum_range_two_mul_add_one (m : ℕ) :
 
 private lemma dist_val_le_induce {W : Type*} {T : SimpleGraph W} {S : Set W}
     (hS : (T.induce S).Connected) (u v : S) :
-    T.dist u.1 v.1 ≤ (T.induce S).dist u v := by
+    T.dist u.val v.val ≤ (T.induce S).dist u v := by
   obtain ⟨q, -, hq_len⟩ := hS.exists_path_of_dist u v
   rw [← hq_len]
   exact (dist_le (q.map (Embedding.induce S).toHom)).trans_eq (q.length_map _)
@@ -103,7 +109,7 @@ private lemma peel_bridgeCut_cover {W : Type u} [Fintype W] {T : SimpleGraph W}
     (Finset.add_sum_erase R (fun x ↦ 2 * x + 1) ht_mem).symm
   have hcard_Sc : Fintype.card (Sᶜ : Set W) ≤ ∑ x ∈ R', (2 * x + 1) := by omega
   obtain ⟨c', hc'⟩ := ih hSc_cat hR'_card hR'_ne hcard_Sc
-  refine ⟨fun x ↦ if x = t then center else (c' x).1, fun z ↦ ?_⟩
+  refine ⟨fun x ↦ if x = t then center else (c' x).val, fun z ↦ ?_⟩
   by_cases hz : z ∈ S
   · exact ⟨t, ht_mem, by simp [hcov_S z hz]⟩
   · obtain ⟨x, hxR', hdist⟩ := hc' ⟨z, hz⟩
@@ -119,18 +125,18 @@ section SpineCoverHelpers
 
 private noncomputable def spineVert {W : Type*} {T : SimpleGraph W} {m : ℕ}
     (e : T.induce T.leafSetᶜ ≃g pathGraph m) (hm : 0 < m) (i : ℕ) : W :=
-  if hi : i < m then (e.symm ⟨i, hi⟩).1 else (e.symm ⟨0, hm⟩).1
+  if hi : i < m then (e.symm ⟨i, hi⟩).val else (e.symm ⟨0, hm⟩).val
 
 private lemma spineVert_eq {W : Type*} {T : SimpleGraph W} {m : ℕ}
     (e : T.induce T.leafSetᶜ ≃g pathGraph m) (hm : 0 < m) {i : ℕ} (hi : i < m) :
-    spineVert e hm i = (e.symm ⟨i, hi⟩).1 := by
+    spineVert e hm i = (e.symm ⟨i, hi⟩).val := by
   simp [spineVert, hi]
 
 private lemma spineVert_mem_compl {W : Type*} {T : SimpleGraph W} {m : ℕ}
     (e : T.induce T.leafSetᶜ ≃g pathGraph m) (hm : 0 < m) {i : ℕ} (hi : i < m) :
     spineVert e hm i ∈ T.leafSetᶜ := by
   rw [spineVert_eq e hm hi]
-  exact (e.symm ⟨i, hi⟩).2
+  exact (e.symm ⟨i, hi⟩).property
 
 private lemma spineVert_not_isLeaf {W : Type*} {T : SimpleGraph W} {m : ℕ}
     (e : T.induce T.leafSetᶜ ≃g pathGraph m) (hm : 0 < m) {i : ℕ} (hi : i < m) :
@@ -423,7 +429,7 @@ private lemma cat_exists_dist_cover_card_ge_three {W : Type u} [Fintype W]
             omega
         exact peel_bridgeCut_cover hT hcard2 hcard hcut hr₁_mem hcov_S hsize ih
       · have hL_ne : (T.leafNeighbors (spineVert e hm (2 * r₁ - 1))).Nonempty :=
-          Set.nonempty_iff_ne_empty.mpr h4b
+          Set.ne_empty_iff_nonempty.mp h4b
         have hL1 : 1 ≤ (T.leafNeighbors (spineVert e hm (2 * r₁ - 1))).ncard :=
           (Set.ncard_pos (Set.toFinite _)).mpr hL_ne
         have ht_lt : (2 * r₂ - 2) + 1 < m := by omega

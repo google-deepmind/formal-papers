@@ -59,6 +59,11 @@ extreme-point integrality theorem for set-partitioning and set-packing equality 
   `Matrix.not_isTotallyBalanced_oddCycleSumMatrix`,
   `Matrix.half_mem_extremePoints_oddCycleSetPartitionPolyhedron`,
   `Matrix.exists_nontrivial_totallyBalanced_separation`: `Fin 3` witnesses and separation.
+
+## References
+
+* Joni Driessen, Joost de Kruijff, Joachim Arts, Geert-Jan van Houtum, *Optimal Design of Lines
+  Replaceable Units*, arXiv:2308.03388 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -458,9 +463,9 @@ private lemma exists_strictMono_perm_of_injective {k m : ℕ} {f : Fin k → Fin
   let S : Finset (Fin m) := Finset.univ.image f
   have hcard : S.card = k := (Finset.card_image_of_injective _ hf).trans (Fintype.card_fin k)
   let iso := S.orderIsoOfFin hcard
-  let f' : Fin k → Fin m := fun i ↦ (iso i).1
+  let f' : Fin k → Fin m := fun i ↦ (iso i).val
   have hf'_mono : StrictMono f' := fun _ _ h ↦ iso.strictMono h
-  have hmem : ∀ i : Fin k, f' i ∈ S := fun i ↦ (iso i).2
+  have hmem : ∀ i : Fin k, f' i ∈ S := fun i ↦ (iso i).property
   choose σ hσ using fun i ↦ Finset.mem_image.mp (hmem i)
   have hσ_eq : ∀ i, f' i = f (σ i) := fun i ↦ (hσ i).2.symm
   have hσ_inj : Function.Injective σ := fun i₁ i₂ h ↦
@@ -685,24 +690,25 @@ private lemma holeEntryBool_symm (k₀ a b : ℕ) :
   tauto
 
 private lemma holeEntryBool_row_sum (k₀ : ℕ) (hk₀ : 2 ≤ k₀) (i : Fin (k₀ + 1)) :
-    ∑ j : Fin (k₀ + 1), (if holeEntryBool k₀ i.1 j.1 then (1 : ℤ) else 0) = 2 := by
-  have hi_le : i.1 ≤ k₀ := Nat.lt_succ_iff.mp i.isLt
-  let n₁ : ℕ := if i.1 = 0 then 0 else i.1 - 1
-  let n₂ : ℕ := if i.1 = k₀ then k₀ else i.1 + 1
+    ∑ j : Fin (k₀ + 1), (if holeEntryBool k₀ i.val j.val then (1 : ℤ) else 0) = 2 := by
+  have hi_le : i.val ≤ k₀ := Nat.lt_succ_iff.mp i.isLt
+  let n₁ : ℕ := if i.val = 0 then 0 else i.val - 1
+  let n₂ : ℕ := if i.val = k₀ then k₀ else i.val + 1
   let p₁ : Fin (k₀ + 1) := ⟨n₁, by dsimp only [n₁]; split_ifs <;> omega⟩
   let p₂ : Fin (k₀ + 1) := ⟨n₂, by dsimp only [n₂]; split_ifs <;> omega⟩
   have hne : p₁ ≠ p₂ := fun h ↦ by
     have hv : n₁ = n₂ := congrArg Fin.val h
     dsimp only [n₁, n₂] at hv; split_ifs at hv <;> omega
-  have hiff : ∀ j : Fin (k₀ + 1), holeEntryBool k₀ i.1 j.1 = true ↔ j = p₁ ∨ j = p₂ := fun j ↦ by
+  have hiff : ∀ j : Fin (k₀ + 1), holeEntryBool k₀ i.val j.val = true ↔ j = p₁ ∨ j = p₂ :=
+      fun j ↦ by
     rw [holeEntryBool_eq_true_iff]; simp only [Fin.ext_iff, p₁, p₂, n₁, n₂]; split_ifs <;> omega
   have hs := Finset.sum_sdiff (s₁ := ({p₁, p₂} : Finset (Fin (k₀ + 1)))) (Finset.subset_univ _)
-    (f := fun j : Fin (k₀ + 1) ↦ if holeEntryBool k₀ i.1 j.1 then (1 : ℤ) else 0)
+    (f := fun j : Fin (k₀ + 1) ↦ if holeEntryBool k₀ i.val j.val then (1 : ℤ) else 0)
   have hpair : ∑ j ∈ ({p₁, p₂} : Finset (Fin (k₀ + 1))),
-      (if holeEntryBool k₀ i.1 j.1 then (1 : ℤ) else 0) = 2 := by
+      (if holeEntryBool k₀ i.val j.val then (1 : ℤ) else 0) = 2 := by
     rw [Finset.sum_pair hne, (hiff p₁).mpr (Or.inl rfl), (hiff p₂).mpr (Or.inr rfl)]; norm_num
   have hrest : ∑ j ∈ Finset.univ \ ({p₁, p₂} : Finset (Fin (k₀ + 1))),
-      (if holeEntryBool k₀ i.1 j.1 then (1 : ℤ) else 0) = 0 :=
+      (if holeEntryBool k₀ i.val j.val then (1 : ℤ) else 0) = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by
       simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hj
       rw [Bool.eq_false_iff.mpr (mt (hiff j).mp (not_or.mpr hj.2))]; rfl
@@ -822,7 +828,7 @@ theorem IsTotallyBalanced.isGammaFree_of_isDoublyLexical {p q : ℕ}
       · exact (ih hab' (Nat.le_of_succ_le hbk)).trans hs
       · exact hs
   let R : Matrix (Fin (k₀ + 1)) (Fin (k₀ + 1)) ℤ :=
-    M.submatrix (fun i ↦ r i.1) (fun j ↦ c j.1)
+    M.submatrix (fun i ↦ r i.val) (fun j ↦ c j.val)
   have hcol_gap : ∀ {s b : ℕ}, s + 2 ≤ b → b ≤ k₀ → M (r s) (c b) = 0 := by
     intro s b hsb hb
     have h_ind : ∀ d, s + 2 + d ≤ b → M (r s) (c b) = M (r (s + d)) (c b) := by
@@ -856,52 +862,52 @@ theorem IsTotallyBalanced.isGammaFree_of_isDoublyLexical {p q : ℕ}
     rw [show a - 2 + 2 = a by omega] at hbot
     exact hlink.trans hbot
   have hR_val : ∀ a b : Fin (k₀ + 1),
-      R a b = if holeEntryBool k₀ a.1 b.1 then 1 else 0 := by
+      R a b = if holeEntryBool k₀ a.val b.val then 1 else 0 := by
     intro a b
     dsimp only [R, submatrix_apply]
-    have ha_le : a.1 ≤ k₀ := Nat.lt_succ_iff.mp a.isLt
-    have hb_le : b.1 ≤ k₀ := Nat.lt_succ_iff.mp b.isLt
-    rcases lt_trichotomy a.1 b.1 with hab | hab | hba
-    · by_cases hb_eq : b.1 = a.1 + 1
-      · by_cases ha0 : a.1 = 0
-        · have hb1 : b.1 = 1 := by omega
-          have hp : holeEntryBool k₀ a.1 b.1 = true :=
+    have ha_le : a.val ≤ k₀ := Nat.lt_succ_iff.mp a.isLt
+    have hb_le : b.val ≤ k₀ := Nat.lt_succ_iff.mp b.isLt
+    rcases lt_trichotomy a.val b.val with hab | hab | hba
+    · by_cases hb_eq : b.val = a.val + 1
+      · by_cases ha0 : a.val = 0
+        · have hb1 : b.val = 1 := by omega
+          have hp : holeEntryBool k₀ a.val b.val = true :=
             holeEntryBool_eq_true_iff.mpr (Or.inr (Or.inl ⟨ha0, hb1⟩))
           rw [hp, ha0, hb1]; exact h01
-        · have hp : holeEntryBool k₀ a.1 b.1 = true :=
+        · have hp : holeEntryBool k₀ a.val b.val = true :=
             holeEntryBool_eq_true_iff.mpr
               (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, hb_eq⟩)))))
           rw [hp]
-          have h1 := (hchain (a.1 - 1) (by omega)).2.2.2.1
-          simpa [show a.1 - 1 + 1 = a.1 by omega, show a.1 - 1 + 2 = b.1 by omega] using h1
-      · have hnp : holeEntryBool k₀ a.1 b.1 = false := by
+          have h1 := (hchain (a.val - 1) (by omega)).2.2.2.1
+          simpa [show a.val - 1 + 1 = a.val by omega, show a.val - 1 + 2 = b.val by omega] using h1
+      · have hnp : holeEntryBool k₀ a.val b.val = false := by
           rw [holeEntryBool_eq_false_iff]; omega
         rw [hnp]; exact hcol_gap (by omega) hb_le
     · rw [hab]
-      rcases eq_or_lt_of_le (Nat.zero_le b.1) with hb0 | hbpos
-      · have hp : holeEntryBool k₀ b.1 b.1 = true :=
+      rcases eq_or_lt_of_le (Nat.zero_le b.val) with hb0 | hbpos
+      · have hp : holeEntryBool k₀ b.val b.val = true :=
           holeEntryBool_eq_true_iff.mpr (Or.inl ⟨hb0.symm, hb0.symm⟩)
         rw [hp, ← hb0]; exact h00
       · rcases eq_or_lt_of_le hb_le with hbk | hblt
-        · have hp : holeEntryBool k₀ b.1 b.1 = true :=
+        · have hp : holeEntryBool k₀ b.val b.val = true :=
             holeEntryBool_eq_true_iff.mpr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hbk, hbk⟩))))
           rw [hp, hbk]; exact hk₀_one
-        · have hnp : holeEntryBool k₀ b.1 b.1 = false := by
+        · have hnp : holeEntryBool k₀ b.val b.val = false := by
             rw [holeEntryBool_eq_false_iff]; omega
-          rw [hnp]; exact hk₀_zeros b.1 hbpos (by omega)
-    · by_cases ha_eq : a.1 = b.1 + 1
-      · by_cases hb0 : b.1 = 0
-        · have ha1 : a.1 = 1 := by omega
-          have hp : holeEntryBool k₀ a.1 b.1 = true :=
+          rw [hnp]; exact hk₀_zeros b.val hbpos (by omega)
+    · by_cases ha_eq : a.val = b.val + 1
+      · by_cases hb0 : b.val = 0
+        · have ha1 : a.val = 1 := by omega
+          have hp : holeEntryBool k₀ a.val b.val = true :=
             holeEntryBool_eq_true_iff.mpr (Or.inr (Or.inr (Or.inl ⟨ha1, hb0⟩)))
           rw [hp, ha1, hb0]; exact h10
-        · have hp : holeEntryBool k₀ a.1 b.1 = true :=
+        · have hp : holeEntryBool k₀ a.val b.val = true :=
             holeEntryBool_eq_true_iff.mpr
               (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, ha_eq⟩)))))
           rw [hp]
-          have h1 := (hchain (b.1 - 1) (by omega)).2.2.2.2.2.2.1
-          simpa [show b.1 - 1 + 1 = b.1 by omega, show b.1 - 1 + 2 = a.1 by omega] using h1
-      · have hnp : holeEntryBool k₀ a.1 b.1 = false := by
+          have h1 := (hchain (b.val - 1) (by omega)).2.2.2.2.2.2.1
+          simpa [show b.val - 1 + 1 = b.val by omega, show b.val - 1 + 2 = a.val by omega] using h1
+      · have hnp : holeEntryBool k₀ a.val b.val = false := by
           rw [holeEntryBool_eq_false_iff]; omega
         rw [hnp]; exact hrow_gap (by omega) ha_le
   have hrow_sum (i : Fin (k₀ + 1)) : ∑ j : Fin (k₀ + 1), R i j = 2 := by
@@ -921,17 +927,17 @@ theorem IsTotallyBalanced.isGammaFree_of_isDoublyLexical {p q : ℕ}
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hxy | hyx
     · exact hchk hxy (Nat.lt_succ_iff.mp b.isLt) fun t ↦ congrFun heq t
     · exact hchk hyx (Nat.lt_succ_iff.mp a.isLt) fun t ↦ (congrFun heq t).symm
-  have hr_inj : Function.Injective (fun i : Fin (k₀ + 1) ↦ r i.1) := fun a b hab ↦ by
-    rcases lt_trichotomy a.1 b.1 with h | h | h
+  have hr_inj : Function.Injective (fun i : Fin (k₀ + 1) ↦ r i.val) := fun a b hab ↦ by
+    rcases lt_trichotomy a.val b.val with h | h | h
     · exact False.elim ((hr_strict h (Nat.lt_succ_iff.mp b.isLt)).ne hab)
     · exact Fin.ext h
     · exact False.elim ((hr_strict h (Nat.lt_succ_iff.mp a.isLt)).ne' hab)
-  have hc_inj : Function.Injective (fun j : Fin (k₀ + 1) ↦ c j.1) := fun a b hab ↦ by
-    rcases lt_trichotomy a.1 b.1 with h | h | h
+  have hc_inj : Function.Injective (fun j : Fin (k₀ + 1) ↦ c j.val) := fun a b hab ↦ by
+    rcases lt_trichotomy a.val b.val with h | h | h
     · exact False.elim ((hc_strict h (Nat.lt_succ_iff.mp b.isLt)).ne hab)
     · exact Fin.ext h
     · exact False.elim ((hc_strict h (Nat.lt_succ_iff.mp a.isLt)).ne' hab)
-  exact htb.2 (k₀ + 1) (by omega) (fun i ↦ r i.1) (fun j ↦ c j.1) hr_inj hc_inj
+  exact htb.2 (k₀ + 1) (by omega) (fun i ↦ r i.val) (fun j ↦ c j.val) hr_inj hc_inj
     hcol_dist hrow_sum hcol_sum
 
 /-- **Lubiw's characterization theorem**: a matrix `M : Matrix (Fin p) (Fin q) ℤ` is totally
@@ -1134,7 +1140,7 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
     have hw_mul (i : m) : (A_ℝ *ᵥ wExt) i = 0 := by
       have hwi := congrFun hw i
       have hsum_eq :
-          ∑ j : n, A_ℝ i j * wExt j = ∑ j : S, A_ℝ i j.1 * w j := by
+          ∑ j : n, A_ℝ i j * wExt j = ∑ j : S, A_ℝ i j.val * w j := by
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j ↦ 0 < x j)]
         have hz :
             ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ 0 < x j), A_ℝ i j * wExt j = 0 :=
@@ -1144,11 +1150,11 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
             rw [hwz, mul_zero]
         rw [hz, add_zero]
         symm
-        refine Finset.sum_bij (fun s _ ↦ s.1)
-          (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2⟩)
+        refine Finset.sum_bij (fun s _ ↦ s.val)
+          (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun j hj ↦ ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
-          (fun s _ ↦ by simp [wExt, s.2])
+          (fun s _ ↦ by simp [wExt, s.property])
       change ∑ j : n, A_ℝ i j * wExt j = 0
       rw [hsum_eq]
       simpa [Matrix.mulVec, dotProduct, Matrix.submatrix_apply] using hwi
@@ -1195,7 +1201,7 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
   let eκ : Fin k ≃ κ := (Fintype.equivFinOfCardEq hcard.symm).symm
   let eS : Fin k ≃ S := (Fintype.equivFin S).symm
   let f : Fin k → m := fun i ↦ a (eκ i)
-  let g : Fin k → n := fun j ↦ (eS j).1
+  let g : Fin k → n := fun j ↦ (eS j).val
   let B : Matrix (Fin k) (Fin k) ℤ := A.submatrix f g
   have hB_tb : B.IsTotallyBalanced := hA.submatrix f g
   obtain ⟨σ, τ, hM_gf⟩ := (isTotallyBalanced_iff_exists_perm_isGammaFree B).mp hB_tb
@@ -1213,7 +1219,7 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
     have hcomb : ∑ i : Fin k, u i • b_κ (eκ i) = 0 := by
       ext s
       let j : Fin k := eS.symm s
-      have hsj : (eS j).1 = s.1 := congrArg Subtype.val (eS.apply_symm_apply s)
+      have hsj : (eS j).val = s.val := congrArg Subtype.val (eS.apply_symm_apply s)
       have huj := congrFun hu0 j
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.map_apply, B,
         Matrix.submatrix_apply, f, g, hsj] at huj
@@ -1231,7 +1237,7 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
     have habs : |M.det| = |B.det| := by simp [M]
     rw [h0, abs_zero] at habs
     exact abs_eq_zero.mp habs.symm
-  have hxM_pos : ∀ j, 0 < xM j := fun j ↦ (eS (τ j)).2
+  have hxM_pos : ∀ j, 0 < xM j := fun j ↦ (eS (τ j)).property
   have hMxM : (M.map (Int.cast : ℤ → ℝ)) *ᵥ xM = 1 := by
     ext i
     have hrow := congrFun hx_eq (f (σ i))
@@ -1239,7 +1245,7 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
       Pi.one_apply] at hrow ⊢
     rw [← hrow]
     have hsum_split :
-        ∑ j : n, (A (f (σ i)) j : ℝ) * x j = ∑ j : S, (A (f (σ i)) j.1 : ℝ) * x j.1 := by
+        ∑ j : n, (A (f (σ i)) j : ℝ) * x j = ∑ j : S, (A (f (σ i)) j.val : ℝ) * x j.val := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j ↦ 0 < x j)]
       have hzero_part :
           ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ 0 < x j), (A (f (σ i)) j : ℝ) * x j = 0 :=
@@ -1248,13 +1254,13 @@ theorem IsTotallyBalanced.extremePoints_setPartitionPolyhedron_subset_zeroOne
           rw [hxj, mul_zero]
       rw [hzero_part, add_zero]
       symm
-      refine Finset.sum_bij (fun s _ ↦ s.1)
-        (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2⟩)
+      refine Finset.sum_bij (fun s _ ↦ s.val)
+        (fun s _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun j hj ↦ ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hsum_split]
-    exact Equiv.sum_comp (τ.trans eS) (fun s : S ↦ (A (f (σ i)) s.1 : ℝ) * x s.1)
+    exact Equiv.sum_comp (τ.trans eS) (fun s : S ↦ (A (f (σ i)) s.val : ℝ) * x s.val)
   have hxM_one : xM = 1 := eq_one_of_isGammaFree_mulVec_eq_one hM_gf hM_det hxM_pos hMxM
   intro j
   by_cases hj : 0 < x j

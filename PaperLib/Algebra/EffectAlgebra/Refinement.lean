@@ -49,6 +49,11 @@ witnesses under standard Lean axioms:
   `Order.HorizontalSumEA.of_oadd?`, `Order.DiamondM2EA`,
   `Order.not_hasRieszDecomposition_horizontalSumEA`,
   `Order.not_hasRieszDecomposition_diamondM2EA`.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -547,6 +552,7 @@ theorem of_injective (i : ι) : Function.Injective (of (E := E) i) := by
     exact fun x y _ ↦ Subsingleton.elim x y
 
 /-- Partial addition of two interior elements in `HorizontalSumEA ι E`. -/
+@[expose]
 protected noncomputable def oaddAuxMid (i j : ι) (x : E i) (y : E j) :
     Option (HorizontalSumEA ι E) :=
   @dite _ (i = j) (Classical.propDecidable _)
@@ -915,6 +921,103 @@ theorem of_oadd? (i : ι) [Nontrivial (E i)] (x y : E i) :
           · rfl
         · rw [of_mid hx0 hx1, of_mid hy0 hy1]
           exact oaddAux_mid_same hx0 hx1 hy0 hy1
+
+/-- Every horizontal sum `HorizontalSumEA ι E` is nontrivial (`zero ≠ one`). -/
+instance instNontrivial : Nontrivial (HorizontalSumEA ι E) :=
+  ⟨⟨0, 1, fun h ↦ by cases h⟩⟩
+
+/-- Nonzero elements from distinct summands of `HorizontalSumEA ι E` are never orthogonal. -/
+theorem oadd?_of_ne {i j : ι} (hij : i ≠ j) {x : E i} {y : E j} (hx0 : x ≠ 0) (hy0 : y ≠ 0) :
+    oadd? (of i x) (of j y) = none := by
+  let _ : Nontrivial (E i) := ⟨⟨x, 0, hx0⟩⟩
+  let _ : Nontrivial (E j) := ⟨⟨y, 0, hy0⟩⟩
+  by_cases hx1 : x = 1
+  · subst hx1
+    rw [of_one i]
+    exact oaddAux_one_of y hy0
+  · by_cases hy1 : y = 1
+    · subst hy1
+      rw [of_one j]
+      exact oaddAux_of_one x hx0
+    · rw [of_mid hx0 hx1, of_mid hy0 hy1]
+      exact oaddAux_mid_ne hij hx0 hx1 hy0 hy1
+
+/-- Proper interior elements from distinct summands of `HorizontalSumEA ι E` are incomparable. -/
+theorem not_of_le_of_ne {i j : ι} (hij : i ≠ j) {x : E i} {y : E j}
+    (hx0 : x ≠ 0) (hx1 : x ≠ 1) (hy0 : y ≠ 0) (hy1 : y ≠ 1) :
+    ¬ (of i x ≤ of j y) := by
+  rw [of_mid hx0 hx1, of_mid hy0 hy1, le_def]
+  rintro ⟨w, hw⟩
+  cases w with
+  | zero =>
+    have hmid : mid i x hx0 hx1 = mid j y hy0 hy1 := Option.some.inj hw
+    cases hmid
+    exact hij rfl
+  | one => cases hw
+  | mid k z hz0 hz1 =>
+    by_cases hik : i = k
+    · subst hik
+      change HorizontalSumEA.oaddAux (mid i x hx0 hx1) (mid i z hz0 hz1) =
+        some (mid j y hy0 hy1) at hw
+      rw [oaddAux_mid_same hx0 hx1 hz0 hz1, Option.map_eq_some_iff] at hw
+      rcases hw with ⟨s, _, hs⟩
+      by_cases hs0 : s = 0
+      · subst hs0; rw [of_zero_ctor] at hs; cases hs
+      · let _ : Nontrivial (E i) := ⟨⟨s, 0, hs0⟩⟩
+        by_cases hs1 : s = 1
+        · subst hs1; rw [of_one_ctor] at hs; cases hs
+        · rw [of_mid hs0 hs1] at hs; cases hs; exact hij rfl
+    · change HorizontalSumEA.oaddAux (mid i x hx0 hx1) (mid k z hz0 hz1) =
+        some (mid j y hy0 hy1) at hw
+      rw [oaddAux_mid_ne hik hx0 hx1 hz0 hz1] at hw
+      cases hw
+
+/-- Each canonical embedding `HorizontalSumEA.of i` preserves and reflects the natural order. -/
+@[simp]
+theorem of_le_iff (i : ι) {x y : E i} : of i x ≤ of i y ↔ x ≤ y := by
+  by_cases hnt : Nontrivial (E i)
+  · refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rcases le_def.mp h with ⟨c, hc⟩
+      cases c with
+      | zero =>
+        rw [zero_eq_zero, oadd?_zero] at hc
+        exact le_of_eq (of_injective i (Option.some.inj hc))
+      | one =>
+        rw [one_eq_one] at hc
+        have hx0 : of i x = 0 := (ortho_one_iff (of i x)).mp (by simp [hc])
+        have hx : x = 0 := of_injective i (hx0.trans (of_zero i).symm)
+        subst hx
+        exact zero_le y
+      | mid j z hz0 hz1 =>
+        by_cases hij : i = j
+        · subst hij
+          rw [← of_mid hz0 hz1, of_oadd? i, Option.map_eq_some_iff] at hc
+          rcases hc with ⟨w, hw, hwy⟩
+          exact le_def.mpr ⟨z, (of_injective i hwy) ▸ hw⟩
+        · exfalso
+          by_cases hx0 : x = 0
+          · subst hx0
+            rw [of_zero, zero_oadd?] at hc
+            have hmid := Option.some.inj hc
+            by_cases hy0 : y = 0
+            · subst hy0; rw [of_zero_ctor] at hmid; cases hmid
+            · by_cases hy1 : y = 1
+              · subst hy1; rw [of_one_ctor] at hmid; cases hmid
+              · rw [of_mid hy0 hy1] at hmid; cases hmid; exact hij rfl
+          · by_cases hx1 : x = 1
+            · subst hx1
+              rw [of_one] at hc
+              cases hc
+            · rw [of_mid hx0 hx1] at hc
+              change HorizontalSumEA.oaddAux (mid i x hx0 hx1) (mid j z hz0 hz1) =
+                some (of i y) at hc
+              rw [oaddAux_mid_ne hij hx0 hx1 hz0 hz1] at hc
+              cases hc
+    · obtain ⟨c, hc⟩ := le_def.mp h
+      exact le_def.mpr ⟨of i c, by rw [of_oadd? i, hc, Option.map_some]⟩
+  · have : Subsingleton (E i) := not_nontrivial_iff_subsingleton.mp hnt
+    rw [Subsingleton.elim x y]
+    exact iff_of_true le_rfl le_rfl
 
 end Operations
 

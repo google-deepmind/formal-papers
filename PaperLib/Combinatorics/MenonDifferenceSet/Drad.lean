@@ -49,6 +49,11 @@ nontrivial normal subgroup `H` such that `D` and `D⁻¹` are disjoint and parti
   `Finset.isDradDifferenceSet_dradZModFourProdDiffSet`,
   `Group.isDradGroup_multiplicative_zmod_four_prod`: concrete `(4, 1, 0)` and `(16, 6, 2)` DRAD
   witnesses in `Multiplicative (ZMod 4)` and `Multiplicative (ZMod 4 × ZMod 4)`.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,8 +301,8 @@ private lemma card_sdiff_union_inv_eq (hD : D.IsDradDifferenceSet v k l H) :
   classical
   let S := (univ : Finset G) \ (D ∪ D⁻¹)
   have hequiv : {g : G // g ∈ S} ≃ H :=
-    { toFun := fun x ↦ ⟨x.1, (hD.mem_sdiff_union_inv_iff x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨y.1, (hD.mem_sdiff_union_inv_iff y.1).mpr y.2⟩
+    { toFun := fun x ↦ ⟨x.val, (hD.mem_sdiff_union_inv_iff x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨y.val, (hD.mem_sdiff_union_inv_iff y.val).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_eq_fintype_card, ← Fintype.card_congr hequiv, Fintype.card_coe]
@@ -754,8 +759,8 @@ theorem IsDradDifferenceSet.sum_char_sq_eq {K : Type*} [CommRing K] [IsDomain K]
     (∑ d ∈ D, (χ d : K)) ^ 2 = -(((Nat.card H / 2 : ℕ) : K) ^ 2) := by
   let Hfin : Finset G := (univ : Finset G) \ (D ∪ D⁻¹)
   let hequivH : {g : G // g ∈ Hfin} ≃ H :=
-    { toFun := fun x ↦ ⟨x.1, (hD.mem_sdiff_union_inv_iff x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨y.1, (hD.mem_sdiff_union_inv_iff y.1).mpr y.2⟩
+    { toFun := fun x ↦ ⟨x.val, (hD.mem_sdiff_union_inv_iff x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨y.val, (hD.mem_sdiff_union_inv_iff y.val).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsumHfin : ∑ g ∈ Hfin, (χ g : K) = 0 := by
@@ -831,8 +836,8 @@ theorem not_isDradDifferenceSet_of_subfield_complex (K : Subfield ℂ) (hI : Com
       have h1 : (r : ℂ) * (r : ℂ) = -1 := by exact_mod_cast hr.symm
       rw [sq, h1, Complex.I_sq]
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hrC with heq | heq
-    · exact hI (heq ▸ r.2)
-    · exact hI (neg_neg Complex.I ▸ K.neg_mem (heq ▸ r.2))
+    · exact hI (heq ▸ r.property)
+    · exact hI (neg_neg Complex.I ▸ K.neg_mem (heq ▸ r.property))
   have hχK : ∃ g : G, χK g ≠ 1 := by
     rcases hχ with ⟨g, hg⟩
     exact ⟨g, fun h1 ↦ hg (Units.ext (congrArg Subtype.val (congrArg Units.val h1)))⟩
@@ -993,13 +998,13 @@ private lemma inv_ext_coset_bijective {G : Type*} [Group G] [Finite G]
       have hmul : ((n₂⁻¹ * n₁ : N) : G) = z := by
         change (n₂ : G)⁻¹ * (n₁ : G) = z
         rw [heq, inv_mul_cancel_left]
-      exact hmul ▸ (n₂⁻¹ * n₁).2
+      exact hmul ▸ (n₂⁻¹ * n₁).property
     · refine (hzN ?_).elim
       dsimp [fG] at heq
       have hmul : ((n₁⁻¹ * n₂ : N) : G) = z := by
         change (n₁ : G)⁻¹ * (n₂ : G) = z
         rw [← heq, inv_mul_cancel_left]
-      exact hmul ▸ (n₁⁻¹ * n₂).2
+      exact hmul ▸ (n₁⁻¹ * n₂).property
     · exact congrArg Sum.inr (Subtype.ext (mul_right_cancel heq))
   have hfG_card : Fintype.card (N ⊕ N) = Fintype.card G := by
     have hlag := Subgroup.index_mul_card N
@@ -1013,7 +1018,7 @@ private lemma inv_ext_mul_z_inv {G : Type*} [Group G] {N : Subgroup G}
     ((n : G) * z)⁻¹ = ((⟨z ^ 2, hz2N⟩ * n : N) : G) * z := by
   let s₀ : N := ⟨z ^ 2, hz2N⟩
   apply inv_eq_of_mul_eq_one_right
-  have hconj_sn : z * (z ^ 2 * (n : G)) * z⁻¹ = (z ^ 2 * (n : G))⁻¹ := hconj _ (s₀ * n).2
+  have hconj_sn : z * (z ^ 2 * (n : G)) * z⁻¹ = (z ^ 2 * (n : G))⁻¹ := hconj _ (s₀ * n).property
   have hcomm_sn : z ^ 2 * (n : G) = (n : G) * z ^ 2 := congrArg Subtype.val (hN_comm s₀ n)
   have hcomm_sni : z ^ 2 * (n : G)⁻¹ = (n : G)⁻¹ * z ^ 2 := congrArg Subtype.val (hN_comm s₀ n⁻¹)
   have hz2_inv : (z ^ 2)⁻¹ = z ^ 2 := inv_eq_of_mul_eq_one_right (by simpa [sq] using hz4)
@@ -1035,7 +1040,7 @@ private lemma exists_char_cyclotomic_sq_of_inv_ext {G : Type*} [Group G] [Fintyp
     (hN_comm : ∀ x y : N, x * y = y * x) {z : G} (hz2N : z ^ 2 ∈ N) (hz4 : (z ^ 2) ^ 2 = 1)
     {H : Subgroup G} (hcardH : Nat.card H = 2 * p) (hH_le_N : H ≤ N) :
     ∃ ψ : N →* (CyclotomicField (p ^ 2) ℚ)ˣ,
-      ψ ⟨z ^ 2, hz2N⟩ = 1 ∧ ∃ y₀ : H, ψ ⟨y₀.1, hH_le_N y₀.2⟩ ≠ 1 := by
+      ψ ⟨z ^ 2, hz2N⟩ = 1 ∧ ∃ y₀ : H, ψ ⟨y₀.val, hH_le_N y₀.property⟩ ≠ 1 := by
   classical
   have := hN_norm
   have hcardN : Nat.card N = 2 * p ^ 2 := by
@@ -1066,7 +1071,7 @@ private lemma exists_char_cyclotomic_sq_of_inv_ext {G : Type*} [Group G] [Fintyp
     change (u ^ 2) ^ (p ^ 2) = 1
     rw [← pow_mul, ← hcardN]
     exact orderOf_dvd_iff_pow_eq_one.mp (orderOf_dvd_natCard u)
-  let x₀ : N := ⟨y₀.1, hx₀N⟩
+  let x₀ : N := ⟨y₀.val, hx₀N⟩
   have hx₀_ord : orderOf x₀ = p :=
     (Subgroup.orderOf_coe x₀).symm.trans ((Subgroup.orderOf_coe y₀).trans hy₀_ord)
   have hx₀_sq_ne : sqHom x₀ ≠ 1 := fun hsq1 ↦ by
@@ -1137,11 +1142,11 @@ private lemma mulDiffCount_inv_ext_add {G : Type*} [Group G] [Finite G] [Decidab
            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.1.2⟩⟩, Subtype.ext hp.2⟩, rfl⟩
       · exfalso
         have hmem : (n₁ : G)⁻¹ * ((n₁ : G) * ((n₂ : G) * z)⁻¹) * (n₂ : G) ∈ N :=
-          N.mul_mem (N.mul_mem (N.inv_mem n₁.2) (hp.2.symm ▸ u.2)) n₂.2
+          N.mul_mem (N.mul_mem (N.inv_mem n₁.property) (hp.2.symm ▸ u.property)) n₂.property
         exact hzN (N.inv_mem_iff.mp (by convert hmem using 1; group))
       · exfalso
         have hmem : (n₁ : G)⁻¹ * ((n₁ : G) * z * (n₂ : G)⁻¹) * (n₂ : G) ∈ N :=
-          N.mul_mem (N.mul_mem (N.inv_mem n₁.2) (hp.2.symm ▸ u.2)) n₂.2
+          N.mul_mem (N.mul_mem (N.inv_mem n₁.property) (hp.2.symm ▸ u.property)) n₂.property
         exact hzN (by convert hmem using 1; group)
       · refine Or.inr ⟨(n₁, n₂), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.1.1⟩,
@@ -1176,12 +1181,12 @@ theorem not_isDradDifferenceSet_of_abelian_index_two_inv_ext {G : Type*} [Group 
   have hnz_sq : ∀ n : N, ((n : G) * z) ^ 2 = z ^ 2 := fun n ↦ by
     calc
       ((n : G) * z) ^ 2 = (n : G) * (z * (n : G) * z⁻¹) * z ^ 2 := by rw [sq, sq]; group
-      _ = (n : G) * (n : G)⁻¹ * z ^ 2 := by rw [hconj n.1 n.2]
+      _ = (n : G) * (n : G)⁻¹ * z ^ 2 := by rw [hconj n.val n.property]
       _ = z ^ 2 := by rw [mul_inv_cancel, one_mul]
   have hH_le_N : H ≤ N := by
     intro g hgH
     rcases eG.surjective g with ⟨n | n, rfl⟩
-    · exact n.2
+    · exact n.property
     · exfalso
       have hsq_ne : (⟨(n : G) * z, hgH⟩ : H) ^ 2 ≠ 1 := fun h1 ↦
         hz2_ne (hnz_sq n ▸ congrArg Subtype.val h1)
@@ -1197,12 +1202,12 @@ theorem not_isDradDifferenceSet_of_abelian_index_two_inv_ext {G : Type*} [Group 
   let s₀ : N := ⟨z ^ 2, hz2N⟩
   have hs₀_sq : s₀ ^ 2 = 1 := Subtype.ext hz4
   have hsum_ψ_N : ∑ n : N, (ψ n : CyclotomicField (p ^ 2) ℚ) = 0 :=
-    sum_univ_char_eq_zero (χ := ψ) ⟨⟨y₀.1, hH_le_N y₀.2⟩, hy₀_ne⟩
+    sum_univ_char_eq_zero (χ := ψ) ⟨⟨y₀.val, hH_le_N y₀.property⟩, hy₀_ne⟩
   let A : Finset N := univ.filter fun n : N ↦ (n : G) ∈ D
   let B : Finset N := univ.filter fun n : N ↦ (n : G) * z ∈ D
   have hB_sdiff : ∀ n : N, n ∈ (univ : Finset N) \ B ↔ s₀ * n ∈ B := fun n ↦ by
     have hnz_notH : (n : G) * z ∉ H := fun hmem ↦
-      hzN (by simpa using N.mul_mem n⁻¹.2 (hH_le_N hmem))
+      hzN (by simpa using N.mul_mem n⁻¹.property (hH_le_N hmem))
     have hinv_eq := inv_ext_mul_z_inv hN_comm hz2N hz4 hconj n
     simp only [B, mem_sdiff, mem_univ, true_and, mem_filter]
     change ¬(n : G) * z ∈ D ↔ (((⟨z ^ 2, hz2N⟩ * n : N) : G) * z) ∈ D
@@ -1225,14 +1230,14 @@ theorem not_isDradDifferenceSet_of_abelian_index_two_inv_ext {G : Type*} [Group 
   let HN : Finset N := univ.filter fun n : N ↦ (n : G) ∈ H
   have hsum_HN : ∑ n ∈ HN, (ψ n : CyclotomicField (p ^ 2) ℚ) = 0 := by
     let χH : H →* (CyclotomicField (p ^ 2) ℚ)ˣ :=
-      { toFun := fun y ↦ ψ ⟨y.1, hH_le_N y.2⟩
+      { toFun := fun y ↦ ψ ⟨y.val, hH_le_N y.property⟩
         map_one' := map_one ψ
-        map_mul' := fun u w ↦ map_mul ψ ⟨u.1, hH_le_N u.2⟩ ⟨w.1, hH_le_N w.2⟩ }
+        map_mul' := fun u w ↦ map_mul ψ ⟨u.val, hH_le_N u.property⟩ ⟨w.val, hH_le_N w.property⟩ }
     have hsumH : ∑ y : H, (χH y : CyclotomicField (p ^ 2) ℚ) = 0 :=
       sum_univ_char_eq_zero (χ := χH) ⟨y₀, hy₀_ne⟩
     let heqH : {n : N // n ∈ HN} ≃ H :=
-      { toFun := fun u ↦ ⟨u.1.1, (mem_filter.mp u.2).2⟩
-        invFun := fun y ↦ ⟨⟨y.1, hH_le_N y.2⟩, mem_filter.mpr ⟨mem_univ _, y.2⟩⟩
+      { toFun := fun u ↦ ⟨u.val.val, (mem_filter.mp u.property).2⟩
+        invFun := fun y ↦ ⟨⟨y.val, hH_le_N y.property⟩, mem_filter.mpr ⟨mem_univ _, y.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← Finset.sum_coe_sort HN, ← hsumH]
@@ -1278,7 +1283,7 @@ theorem not_isDradDifferenceSet_of_abelian_index_two_inv_ext {G : Type*} [Group 
         (mulDiffCount D D (u : G) : CyclotomicField (p ^ 2) ℚ) *
           (ψ u : CyclotomicField (p ^ 2) ℚ) =
         (l : CyclotomicField (p ^ 2) ℚ) * (-1) := by
-      rw [← sum_erase_one_char (χ := ψ) ⟨⟨y₀.1, hH_le_N y₀.2⟩, hy₀_ne⟩, Finset.mul_sum]
+      rw [← sum_erase_one_char (χ := ψ) ⟨⟨y₀.val, hH_le_N y₀.property⟩, hy₀_ne⟩, Finset.mul_sum]
       refine Finset.sum_congr rfl fun u hu ↦ ?_
       rw [(isMulDifferenceSet_iff.mp hD.isMulDifferenceSet).2.2 (u : G)
         (fun h1 ↦ (mem_erase.mp hu).1 (Subtype.ext h1))]

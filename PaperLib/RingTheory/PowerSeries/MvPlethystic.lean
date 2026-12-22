@@ -19,7 +19,9 @@ import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.HahnSeries.EmbDomain
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Adams Operations and Multivariate Plethystic Transforms
@@ -48,6 +50,11 @@ plethystic divisor transforms, Möbius transforms, exponentials, and logarithms 
   (2016), no. 4, 1993--2026, Section 3, Lemma 3.3.
 - T. Bozec, O. Schiffmann, and E. Vasserot, *On the number of points of nilpotent quiver
   varieties over finite fields*, Ann. Sci. Éc. Norm. Supér. **53** (2020), no. 6, 1501--1544.
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,7 +276,7 @@ private lemma divNat_ne_zero_of_dvd_gcd {d : σ →₀ ℕ} (hd : d ≠ 0) {j : 
     Nat.div_pos (Nat.le_of_dvd hdi_pos (dvd_apply_of_dvd_gcd hj i)) hj_pos
   intro h0
   have hci := DFunLike.congr_fun h0 i
-  simp only [divNat_apply, Finsupp.coe_zero, Pi.zero_apply] at hci
+  simp only [divNat_apply, FunLike.coe_zero, Pi.zero_apply] at hci
   omega
 
 private lemma dvd_gcd_iff_forall (d : σ →₀ ℕ) (c : ℕ) :

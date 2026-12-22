@@ -118,7 +118,8 @@ theorem toIcoTwoPi_def (ξ : AddCircle (2 * Real.pi)) : toIcoTwoPi ξ =
 
 /-- Every representative `toIcoTwoPi ξ` lies in $[0, 2\pi)$. -/
 theorem toIcoTwoPi_mem_Ico (ξ : AddCircle (2 * Real.pi)) : toIcoTwoPi ξ ∈ Ico 0 (2 * Real.pi) := by
-  dsimp only [toIcoTwoPi]; simpa only [zero_add] using (AddCircle.equivIco (2 * Real.pi) 0 ξ).2
+  dsimp only [toIcoTwoPi]
+  simpa only [zero_add] using (AddCircle.equivIco (2 * Real.pi) 0 ξ).property
 theorem toIcoTwoPi_nonneg (ξ : AddCircle (2 * Real.pi)) : 0 ≤ toIcoTwoPi ξ :=
   (toIcoTwoPi_mem_Ico ξ).1
 theorem toIcoTwoPi_lt_two_pi (ξ : AddCircle (2 * Real.pi)) : toIcoTwoPi ξ < 2 * Real.pi :=
@@ -146,12 +147,12 @@ theorem toIcoTwoPi_neg_of_ne_zero {ξ : AddCircle (2 * Real.pi)} (hξ : ξ ≠ 0
 /-- `toIcoTwoPi` is continuous at every nonzero wavenumber. -/
 theorem continuousAt_toIcoTwoPi {ξ : AddCircle (2 * Real.pi)} (hξ : ξ ≠ 0) :
     ContinuousAt toIcoTwoPi ξ :=
-  continuous_subtype_val.continuousAt.comp
+  continuous_subtypeVal.continuousAt.comp
     (AddCircle.continuousAt_equivIco (2 * Real.pi) 0 (by simpa using hξ))
 
 /-- `toIcoTwoPi` is Borel measurable on `AddCircle (2 * Real.pi)`. -/
 theorem measurable_toIcoTwoPi : Measurable toIcoTwoPi :=
-  measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * Real.pi) 0).measurable
+  measurable_subtypeVal.comp (AddCircle.measurableEquivIco (2 * Real.pi) 0).measurable
 
 end BrillouinTorus
 

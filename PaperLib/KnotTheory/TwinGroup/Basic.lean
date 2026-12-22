@@ -49,6 +49,12 @@ elements of order $3$.
   canonical map $T_n \to VT_n$, the underlying-permutation and forgetful homomorphisms to $S_n$,
   the pure virtual twin subgroup $PVT_n$, and the Coxeter section $S_n \to VT_n$ splitting both
   projections.
+
+## References
+
+* Vaibhav Keshari, Taher I. Mayassi, Madeti Prabhakar, Mohamad N. Nasser, *Presentations and
+  Representations of the Multi-Virtual Twin Group and Associated Subgroups*, arXiv:2605.13090
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -665,11 +671,11 @@ private theorem geometricRepresentation_intToFinsupp (n : ℕ) (g : TwinGroup n)
         Finset.sum_ite_eq' Finset.univ i (fun _ ↦ (v i : ℝ))]
       simp
     ext k
-    rw [CoxeterMatrix.geometricReflection_apply, Finsupp.sub_apply, Finsupp.smul_apply,
+    rw [CoxeterMatrix.geometricReflection_apply, sub_apply, smul_apply,
       smul_eq_mul, Finsupp.single_apply, intToFinsupp_apply, intToFinsupp_apply, hform]
     change (v k : ℝ) - 2 * ((v i : ℝ) - Finset.univ.sum (fun j : Fin (n - 1) ↦
         if (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i then (v j : ℝ) else 0)) *
-        (if i = k then 1 else 0) =
+        (if k = i then 1 else 0) =
       (intReflectionFun n i v k : ℝ)
     simp only [intReflectionFun]
     by_cases hk : k = i
@@ -677,7 +683,7 @@ private theorem geometricRepresentation_intToFinsupp (n : ℕ) (g : TwinGroup n)
       simp only [↓reduceIte, mul_one, Int.cast_add, Int.cast_neg, Int.cast_mul, Int.cast_ofNat,
         Int.cast_sum, apply_ite Int.cast, Int.cast_zero]
       ring
-    · simp [hk, Ne.symm hk]
+    · simp [hk]
   | one =>
     ext k
     simp

@@ -35,6 +35,11 @@ species space `σ → ℝ` (E-graphs):
    `deficiency_add_linkageClassCount_add_stoichiometricDim`, and `deficiency_eq_zero_iff`.
 4. **Non-degenerate witnesses**: `euclideanReactionNetworkDeficiencyZeroWitness` and
    `euclideanReactionNetworkWeaklyReversibleConsistentWitness`.
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,10 +85,10 @@ theorem reactionVec_apply (e : (σ → ℝ) × (σ → ℝ)) (i : σ) :
 
 /-- The underlying finite directed graph of `G` on the vertex subtype `G.V`. -/
 @[expose] def toDigraph : Digraph G.V where
-  Adj u v := (u.1, v.1) ∈ G.E
+  Adj u v := (u.val, v.val) ∈ G.E
 
 @[simp, grind =]
-theorem toDigraph_adj_iff (u v : G.V) : G.toDigraph.Adj u v ↔ (u.1, v.1) ∈ G.E := Iff.rfl
+theorem toDigraph_adj_iff (u v : G.V) : G.toDigraph.Adj u v ↔ (u.val, v.val) ∈ G.E := Iff.rfl
 
 /-- `G.toDigraph` is loopless. -/
 theorem toDigraph_isLoopless : G.toDigraph.IsLoopless := fun _ h ↦ G.no_self_loop _ h rfl
@@ -116,7 +121,7 @@ theorem isTerminalSCC_iff (SC : G.SCC) :
       ⟨e.1, hu⟩ ∈ SC.carrier → ⟨e.2, hv⟩ ∈ SC.carrier := by
   rw [isTerminalSCC_def, Digraph.SCC.isSink_iff_forall_adj]
   exact ⟨fun h e he hu hv h1 ↦ h ⟨e.1, hu⟩ h1 ⟨e.2, hv⟩ he,
-    fun h u hu v huv ↦ h (u.1, v.1) huv u.2 v.2 hu⟩
+    fun h u hu v huv ↦ h (u.val, v.val) huv u.property v.property hu⟩
 
 /-- A linkage class `L` is strongly connected if every reaction in `L` has a directed return
 path. -/
@@ -155,20 +160,20 @@ theorem isWeaklyReversible_iff_forall_isTerminalSCC :
 /-- `G` is consistent if there exist positive scalars `λ_e > 0` for `e ∈ E` such that
 `∑_{e ∈ E} λ_e (e.2 - e.1) = 0`. -/
 @[expose] def IsConsistent : Prop :=
-  ∃ lam : G.E → ℝ, (∀ e : G.E, 0 < lam e) ∧ ∑ e : G.E, lam e • reactionVec e.1 = 0
+  ∃ lam : G.E → ℝ, (∀ e : G.E, 0 < lam e) ∧ ∑ e : G.E, lam e • reactionVec e.val = 0
 
 theorem isConsistent_def :
     G.IsConsistent ↔
-      ∃ lam : G.E → ℝ, (∀ e : G.E, 0 < lam e) ∧ ∑ e : G.E, lam e • reactionVec e.1 = 0 :=
+      ∃ lam : G.E → ℝ, (∀ e : G.E, 0 < lam e) ∧ ∑ e : G.E, lam e • reactionVec e.val = 0 :=
   Iff.rfl
 
 private lemma exists_edgeList_of_reflTransGen {u v : G.V} (h : ReflTransGen G.toDigraph.Adj u v) :
-    ∃ L : List G.E, (L.map fun x : G.E ↦ reactionVec x.1).sum = v.1 - u.1 := by
+    ∃ L : List G.E, (L.map fun x : G.E ↦ reactionVec x.val).sum = v.val - u.val := by
   induction h with
   | refl => exact ⟨[], by simp⟩
   | @tail w z _ hwz ih =>
     obtain ⟨L, hL⟩ := ih
-    refine ⟨⟨(w.1, z.1), hwz⟩ :: L, ?_⟩
+    refine ⟨⟨(w.val, z.val), hwz⟩ :: L, ?_⟩
     simp only [List.map_cons, List.sum_cons, hL]; rw [reactionVec]; abel
 
 private lemma sum_count_smul_eq_map_sum {α : Type*} [Fintype α] [BEq α] [LawfulBEq α]
@@ -190,9 +195,10 @@ theorem IsWeaklyReversible.isConsistent {σ : Type*} (G : EuclideanReactionNetwo
   classical
   have hadj := G.isWeaklyReversible_iff_forall_adj.mp hwr
   have hex : ∀ e : G.E, ∃ L : List G.E,
-      (L.map fun x : G.E ↦ reactionVec x.1).sum = e.1.1 - e.1.2 := fun e ↦
+      (L.map fun x : G.E ↦ reactionVec x.val).sum = e.val.1 - e.val.2 := fun e ↦
     G.exists_edgeList_of_reflTransGen
-      (hadj ⟨e.1.1, G.source_mem e.1 e.2⟩ ⟨e.1.2, G.target_mem e.1 e.2⟩ e.2)
+      (hadj ⟨e.val.1, G.source_mem e.val e.property⟩ ⟨e.val.2, G.target_mem e.val e.property⟩
+          e.property)
   choose L hL using hex
   let lam : G.E → ℝ := fun e' ↦
     ∑ e : G.E, ((if e = e' then (1 : ℝ) else 0) + ((L e).count e' : ℝ))
@@ -205,16 +211,16 @@ theorem IsWeaklyReversible.isConsistent {σ : Type*} (G : EuclideanReactionNetwo
       Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _]
   · simp only [lam, Finset.sum_smul, add_smul, Finset.sum_add_distrib]
     rw [Finset.sum_comm,
-      Finset.sum_comm (f := fun e' e : G.E ↦ ((L e).count e' : ℝ) • reactionVec e'.1),
+      Finset.sum_comm (f := fun e' e : G.E ↦ ((L e).count e' : ℝ) • reactionVec e'.val),
       ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun e _ ↦ ?_
-    have hfirst : (∑ e' : G.E, (if e = e' then (1 : ℝ) else 0) • reactionVec e'.1) =
-        reactionVec e.1 := by
+    have hfirst : (∑ e' : G.E, (if e = e' then (1 : ℝ) else 0) • reactionVec e'.val) =
+        reactionVec e.val := by
       rw [Finset.sum_eq_single e (fun e' _ hee' ↦ by simp [Ne.symm hee'])
         (fun h ↦ absurd (Finset.mem_univ e) h)]; simp
-    have hsecond : (∑ e' : G.E, ((L e).count e' : ℝ) • reactionVec e'.1) =
-        ((L e).map fun x : G.E ↦ reactionVec x.1).sum :=
-      sum_count_smul_eq_map_sum (fun x : G.E ↦ reactionVec x.1) (L e)
+    have hsecond : (∑ e' : G.E, ((L e).count e' : ℝ) • reactionVec e'.val) =
+        ((L e).map fun x : G.E ↦ reactionVec x.val).sum :=
+      sum_count_smul_eq_map_sum (fun x : G.E ↦ reactionVec x.val) (L e)
     rw [hfirst, hsecond, hL e, reactionVec]; abel
 
 end GraphProperties
@@ -247,14 +253,15 @@ theorem complexPower_one [Fintype σ] (y : σ → ℝ) :
 
 /-- Mass-action drift vector field `f_{G, k}(x) = ∑_{e ∈ E} k_e x^{e.1} (e.2 - e.1)` on `σ → ℝ`. -/
 @[expose] noncomputable def massActionDrift [Fintype σ] (k : G.E → ℝ) (x : σ → ℝ) : σ → ℝ :=
-  ∑ e : G.E, (k e * complexPower x e.1.1) • reactionVec e.1
+  ∑ e : G.E, (k e * complexPower x e.val.1) • reactionVec e.val
 
 theorem massActionDrift_def [Fintype σ] (k : G.E → ℝ) (x : σ → ℝ) :
-    G.massActionDrift k x = ∑ e : G.E, (k e * complexPower x e.1.1) • reactionVec e.1 := rfl
+    G.massActionDrift k x = ∑ e : G.E, (k e * complexPower x e.val.1) • reactionVec e.val := rfl
 
 @[simp, grind =]
 theorem massActionDrift_apply [Fintype σ] (k : G.E → ℝ) (x : σ → ℝ) (i : σ) :
-    G.massActionDrift k x i = ∑ e : G.E, k e * complexPower x e.1.1 * (e.1.2 i - e.1.1 i) := by
+    G.massActionDrift k x i =
+        ∑ e : G.E, k e * complexPower x e.val.1 * (e.val.2 i - e.val.1 i) := by
   simp only [massActionDrift, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, reactionVec_apply]
 
 /-- Every complex vector `y ∈ G.V` has non-negative integer coordinates `V ⊂ ℕ^σ`. -/
@@ -264,9 +271,9 @@ theorem massActionDrift_apply [Fintype σ] (k : G.E → ℝ) (x : σ → ℝ) (i
 /-- Canonical bridge into `ODE.MassActionNetwork` when `G.HasNatComplexes` holds. -/
 noncomputable def toMassActionNetwork (hnat : G.HasNatComplexes) (k : G.E → ℝ) :
     ODE.MassActionNetwork σ G.V G.E ℝ where
-  complexMatrix := Matrix.of fun i u ↦ (hnat u.1 u.2 i).choose
-  sourceComplex e := ⟨e.1.1, G.source_mem e.1 e.2⟩
-  targetComplex e := ⟨e.1.2, G.target_mem e.1 e.2⟩
+  complexMatrix := Matrix.of fun i u ↦ (hnat u.val u.property i).choose
+  sourceComplex e := ⟨e.val.1, G.source_mem e.val e.property⟩
+  targetComplex e := ⟨e.val.2, G.target_mem e.val e.property⟩
   rate := k
 
 /-- For `G.HasNatComplexes`, `G.massActionDrift k x` agrees identically with
@@ -278,31 +285,31 @@ theorem toMassActionNetwork_massActionDrift_eq [Fintype σ] (hnat : G.HasNatComp
   rw [ODE.MassActionNetwork.massActionDrift_apply, massActionDrift_apply]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   have hmon : (G.toMassActionNetwork hnat k).complexMonomial x
-      ((G.toMassActionNetwork hnat k).sourceComplex e) = complexPower x e.1.1 := by
+      ((G.toMassActionNetwork hnat k).sourceComplex e) = complexPower x e.val.1 := by
     rw [ODE.MassActionNetwork.complexMonomial_def, complexPower_def]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hm : e.1.1 j = ((hnat e.1.1 (G.source_mem e.1 e.2) j).choose : ℝ) :=
-      (hnat e.1.1 (G.source_mem e.1 e.2) j).choose_spec
+    have hm : e.val.1 j = ((hnat e.val.1 (G.source_mem e.val e.property) j).choose : ℝ) :=
+      (hnat e.val.1 (G.source_mem e.val e.property) j).choose_spec
     simp only [toMassActionNetwork, Matrix.of_apply]
     conv_rhs => rw [hm, Real.rpow_natCast]
   have hstoich : (G.toMassActionNetwork hnat k).stoichiometricMatrixRing ℝ i e =
-      e.1.2 i - e.1.1 i := by
+      e.val.2 i - e.val.1 i := by
     rw [ODE.MassActionNetwork.stoichiometricMatrixRing_apply]
     simp only [toMassActionNetwork, Matrix.of_apply]
-    rw [← (hnat e.1.2 (G.target_mem e.1 e.2) i).choose_spec,
-      ← (hnat e.1.1 (G.source_mem e.1 e.2) i).choose_spec]
+    rw [← (hnat e.val.2 (G.target_mem e.val e.property) i).choose_spec,
+      ← (hnat e.val.1 (G.source_mem e.val e.property) i).choose_spec]
   rw [hstoich, ODE.MassActionNetwork.massActionFlux_def, hmon]
   simp only [toMassActionNetwork]; ring
 
 /-- The stoichiometric subspace `𝒮_G = span {y' - y : y → y' ∈ E} ⊆ ℝ^σ`. -/
 @[expose] def stoichiometricSubspace : Submodule ℝ (σ → ℝ) :=
-  Submodule.span ℝ (Set.range fun e : G.E ↦ reactionVec e.1)
+  Submodule.span ℝ (Set.range fun e : G.E ↦ reactionVec e.val)
 
 theorem stoichiometricSubspace_def :
-    G.stoichiometricSubspace = Submodule.span ℝ (Set.range fun e : G.E ↦ reactionVec e.1) := rfl
+    G.stoichiometricSubspace = Submodule.span ℝ (Set.range fun e : G.E ↦ reactionVec e.val) := rfl
 
 theorem reactionVec_mem_stoichiometricSubspace (e : G.E) :
-    reactionVec e.1 ∈ G.stoichiometricSubspace := Submodule.subset_span ⟨e, rfl⟩
+    reactionVec e.val ∈ G.stoichiometricSubspace := Submodule.subset_span ⟨e, rfl⟩
 
 theorem massActionDrift_mem_stoichiometricSubspace [Fintype σ] (k : G.E → ℝ) (x : σ → ℝ) :
     G.massActionDrift k x ∈ G.stoichiometricSubspace := by
@@ -311,14 +318,14 @@ theorem massActionDrift_mem_stoichiometricSubspace [Fintype σ] (k : G.E → ℝ
     Submodule.smul_mem _ _ (G.reactionVec_mem_stoichiometricSubspace e)
 
 private noncomputable def natComplexOf (hnat : G.HasNatComplexes) (u : G.V) : σ → ℕ :=
-  fun i ↦ (hnat u.1 u.2 i).choose
+  fun i ↦ (hnat u.val u.property i).choose
 
 private lemma natComplexOf_injective (hnat : G.HasNatComplexes) :
     Function.Injective (G.natComplexOf hnat) := by
   intro u v huv
   apply Subtype.ext; ext i
-  have h3 : (hnat u.1 u.2 i).choose = (hnat v.1 v.2 i).choose := congrFun huv i
-  rw [(hnat u.1 u.2 i).choose_spec, (hnat v.1 v.2 i).choose_spec, h3]
+  have h3 : (hnat u.val u.property i).choose = (hnat v.val v.property i).choose := congrFun huv i
+  rw [(hnat u.val u.property i).choose_spec, (hnat v.val v.property i).choose_spec, h3]
 
 /-- Canonical bridge into `Dynamics.ReactionNetwork σ` when `G.HasNatComplexes` and `G.V.Nonempty`
 hold. -/
@@ -328,8 +335,8 @@ noncomputable def toReactionNetwork (hnat : G.HasNatComplexes) (hne : G.V.Nonemp
   exact
     { complexes := G.V.attach.image (G.natComplexOf hnat)
       reactions := G.E.attach.image fun e ↦
-        (G.natComplexOf hnat ⟨e.1.1, G.source_mem e.1 e.2⟩,
-         G.natComplexOf hnat ⟨e.1.2, G.target_mem e.1 e.2⟩)
+        (G.natComplexOf hnat ⟨e.val.1, G.source_mem e.val e.property⟩,
+         G.natComplexOf hnat ⟨e.val.2, G.target_mem e.val e.property⟩)
       complexes_nonempty := by
         obtain ⟨y, hy⟩ := hne
         exact ⟨G.natComplexOf hnat ⟨y, hy⟩,
@@ -344,21 +351,21 @@ noncomputable def toReactionNetwork (hnat : G.HasNatComplexes) (hne : G.V.Nonemp
         rintro z _ hmem
         simp only [Finset.mem_image, Finset.mem_attach, true_and] at hmem
         obtain ⟨e, heq⟩ := hmem
-        have h12 : G.natComplexOf hnat ⟨e.1.1, G.source_mem e.1 e.2⟩ =
-            G.natComplexOf hnat ⟨e.1.2, G.target_mem e.1 e.2⟩ :=
+        have h12 : G.natComplexOf hnat ⟨e.val.1, G.source_mem e.val e.property⟩ =
+            G.natComplexOf hnat ⟨e.val.2, G.target_mem e.val e.property⟩ :=
           (Prod.mk.inj heq).1.trans (Prod.mk.inj heq).2.symm
-        exact G.no_self_loop e.1 e.2 (Subtype.mk.inj (G.natComplexOf_injective hnat h12))
+        exact G.no_self_loop e.val e.property (Subtype.mk.inj (G.natComplexOf_injective hnat h12))
       no_isolated := by
         intro z hz
         simp only [Finset.mem_image, Finset.mem_attach, true_and] at hz
         obtain ⟨u, rfl⟩ := hz
-        obtain ⟨e, he, hinc⟩ := G.no_isolated u.1 u.2
+        obtain ⟨e, he, hinc⟩ := G.no_isolated u.val u.property
         let e' : G.E := ⟨e, he⟩
         let r := (G.natComplexOf hnat ⟨e.1, G.source_mem e he⟩,
           G.natComplexOf hnat ⟨e.2, G.target_mem e he⟩)
         have hr : r ∈ G.E.attach.image fun x : G.E ↦
-            (G.natComplexOf hnat ⟨x.1.1, G.source_mem x.1 x.2⟩,
-             G.natComplexOf hnat ⟨x.1.2, G.target_mem x.1 x.2⟩) :=
+            (G.natComplexOf hnat ⟨x.val.1, G.source_mem x.val x.property⟩,
+             G.natComplexOf hnat ⟨x.val.2, G.target_mem x.val x.property⟩) :=
           Finset.mem_image_of_mem _ (Finset.mem_attach _ e')
         rcases hinc with hsrc | htgt
         · have hu_eq : (⟨e.1, G.source_mem e he⟩ : G.V) = u := Subtype.ext hsrc
@@ -386,13 +393,13 @@ theorem toReactionNetwork_stoichSubspace (hnat : G.HasNatComplexes) (hne : G.V.N
   · rintro ⟨_, ⟨e, rfl⟩, rfl⟩
     refine ⟨e, funext fun i ↦ ?_⟩
     simp only [Dynamics.ReactionNetwork.reactionVector_apply, natComplexOf, reactionVec_apply]
-    rw [← (hnat e.1.2 (G.target_mem e.1 e.2) i).choose_spec,
-      ← (hnat e.1.1 (G.source_mem e.1 e.2) i).choose_spec]
+    rw [← (hnat e.val.2 (G.target_mem e.val e.property) i).choose_spec,
+      ← (hnat e.val.1 (G.source_mem e.val e.property) i).choose_spec]
   · rintro ⟨e, rfl⟩
     refine ⟨_, ⟨e, rfl⟩, funext fun i ↦ ?_⟩
     simp only [Dynamics.ReactionNetwork.reactionVector_apply, natComplexOf, reactionVec_apply]
-    rw [← (hnat e.1.2 (G.target_mem e.1 e.2) i).choose_spec,
-      ← (hnat e.1.1 (G.source_mem e.1 e.2) i).choose_spec]
+    rw [← (hnat e.val.2 (G.target_mem e.val e.property) i).choose_spec,
+      ← (hnat e.val.1 (G.source_mem e.val e.property) i).choose_spec]
 
 /-- The stoichiometric compatibility class `𝒮_{x₀} = (x₀ + 𝒮_G) ∩ ℝ_{>0}^σ`. -/
 @[expose] def stoichiometricCompatibilityClass (x₀ : σ → ℝ) : Set (σ → ℝ) :=
@@ -420,8 +427,8 @@ theorem mem_stoichiometricCompatibilityClass_self {x₀ : σ → ℝ} (hx₀ : �
   let _ := Classical.decEq (σ → ℝ)
   (∀ i, 0 < x i) ∧
     ∀ y₀ ∈ G.V,
-      (∑ e : G.E, if e.1.1 = y₀ then k e * complexPower x y₀ else 0) =
-        ∑ e : G.E, if e.1.2 = y₀ then k e * complexPower x e.1.1 else 0
+      (∑ e : G.E, if e.val.1 = y₀ then k e * complexPower x y₀ else 0) =
+        ∑ e : G.E, if e.val.2 = y₀ then k e * complexPower x e.val.1 else 0
 
 /-- Every complex-balanced steady state is a positive steady state. -/
 theorem IsComplexBalancedEquilibrium.isPosEquilibrium [Fintype σ] {k : G.E → ℝ} {x : σ → ℝ}
@@ -429,13 +436,13 @@ theorem IsComplexBalancedEquilibrium.isPosEquilibrium [Fintype σ] {k : G.E → 
   let _ := Classical.decEq (σ → ℝ)
   refine ⟨hcb.1, funext fun i ↦ ?_⟩
   rw [massActionDrift_apply]
-  have hsplit : (∑ e : G.E, k e * complexPower x e.1.1 * (e.1.2 i - e.1.1 i)) =
-      (∑ e : G.E, k e * complexPower x e.1.1 * e.1.2 i) -
-        ∑ e : G.E, k e * complexPower x e.1.1 * e.1.1 i := by
+  have hsplit : (∑ e : G.E, k e * complexPower x e.val.1 * (e.val.2 i - e.val.1 i)) =
+      (∑ e : G.E, k e * complexPower x e.val.1 * e.val.2 i) -
+        ∑ e : G.E, k e * complexPower x e.val.1 * e.val.1 i := by
     rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun e _ ↦ by ring
   have hgroup (p : G.E → σ → ℝ) (hp : ∀ e : G.E, p e ∈ G.V) :
-      (∑ e : G.E, k e * complexPower x e.1.1 * p e i) =
-        ∑ y₀ ∈ G.V, (∑ e : G.E, if p e = y₀ then k e * complexPower x e.1.1 else 0) * y₀ i := by
+      (∑ e : G.E, k e * complexPower x e.val.1 * p e i) =
+        ∑ y₀ ∈ G.V, (∑ e : G.E, if p e = y₀ then k e * complexPower x e.val.1 else 0) * y₀ i := by
     simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [Finset.sum_eq_single (p e)]
@@ -443,11 +450,11 @@ theorem IsComplexBalancedEquilibrium.isPosEquilibrium [Fintype σ] {k : G.E → 
     · intro y₀ _ hy₀; simp [hy₀.symm]
     · intro hmem; exact absurd (hp e) hmem
   rw [hsplit, Pi.zero_apply, sub_eq_zero,
-    hgroup (fun e ↦ e.1.2) (fun e ↦ G.target_mem e.1 e.2),
-    hgroup (fun e ↦ e.1.1) (fun e ↦ G.source_mem e.1 e.2)]
+    hgroup (fun e ↦ e.val.2) (fun e ↦ G.target_mem e.val e.property),
+    hgroup (fun e ↦ e.val.1) (fun e ↦ G.source_mem e.val e.property)]
   refine Finset.sum_congr rfl fun y₀ hy₀ ↦ congrArg (· * y₀ i) ?_
-  have hsrc : (∑ e : G.E, if e.1.1 = y₀ then k e * complexPower x e.1.1 else 0) =
-      ∑ e : G.E, if e.1.1 = y₀ then k e * complexPower x y₀ else 0 :=
+  have hsrc : (∑ e : G.E, if e.val.1 = y₀ then k e * complexPower x e.val.1 else 0) =
+      ∑ e : G.E, if e.val.1 = y₀ then k e * complexPower x y₀ else 0 :=
     Finset.sum_congr rfl fun e _ ↦ by split_ifs with h <;> simp [h]
   rw [hsrc, hcb.2 y₀ hy₀]
 
@@ -476,20 +483,20 @@ theorem deficiency_def :
 /-- Stoichiometric subspace associated with a linkage class `L` of `G`. -/
 @[expose] def linkageStoichiometricSubspace (L : G.LinkageClass) : Submodule ℝ (σ → ℝ) :=
   Submodule.span ℝ {v : σ → ℝ | ∃ e : G.E,
-    (⟨e.1.1, G.source_mem e.1 e.2⟩ : G.V) ∈ L.carrier ∧
-      (⟨e.1.2, G.target_mem e.1 e.2⟩ : G.V) ∈ L.carrier ∧
-      reactionVec e.1 = v}
+    (⟨e.val.1, G.source_mem e.val e.property⟩ : G.V) ∈ L.carrier ∧
+      (⟨e.val.2, G.target_mem e.val e.property⟩ : G.V) ∈ L.carrier ∧
+      reactionVec e.val = v}
 
 theorem linkageStoichiometricSubspace_def (L : G.LinkageClass) :
     G.linkageStoichiometricSubspace L =
       Submodule.span ℝ {v : σ → ℝ | ∃ e : G.E,
-        (⟨e.1.1, G.source_mem e.1 e.2⟩ : G.V) ∈ L.carrier ∧
-          (⟨e.1.2, G.target_mem e.1 e.2⟩ : G.V) ∈ L.carrier ∧
-          reactionVec e.1 = v} := rfl
+        (⟨e.val.1, G.source_mem e.val e.property⟩ : G.V) ∈ L.carrier ∧
+          (⟨e.val.2, G.target_mem e.val e.property⟩ : G.V) ∈ L.carrier ∧
+          reactionVec e.val = v} := rfl
 
 private theorem finite_linkageStoichiometricSubspace (L : G.LinkageClass) :
     Module.Finite ℝ (G.linkageStoichiometricSubspace L) :=
-  FiniteDimensional.span_of_finite ℝ ((Set.finite_range fun e : G.E ↦ reactionVec e.1).subset
+  FiniteDimensional.span_of_finite ℝ ((Set.finite_range fun e : G.E ↦ reactionVec e.val).subset
     (by rintro _ ⟨e, _, _, rfl⟩; exact ⟨e, rfl⟩))
 
 theorem linkageStoichiometricSubspace_le (L : G.LinkageClass) :
@@ -504,10 +511,10 @@ theorem iSup_linkageStoichiometricSubspace_eq :
   refine le_antisymm (iSup_le G.linkageStoichiometricSubspace_le) ?_
   rw [stoichiometricSubspace, Submodule.span_le]
   rintro _ ⟨e, rfl⟩
-  let L := G.toLinkageClass ⟨e.1.1, G.source_mem e.1 e.2⟩
-  have h1 : (⟨e.1.1, G.source_mem e.1 e.2⟩ : G.V) ∈ L.carrier := rfl
+  let L := G.toLinkageClass ⟨e.val.1, G.source_mem e.val e.property⟩
+  have h1 : (⟨e.val.1, G.source_mem e.val e.property⟩ : G.V) ∈ L.carrier := rfl
   exact le_iSup G.linkageStoichiometricSubspace L
-    (Submodule.subset_span ⟨e, h1, Digraph.WCC.mem_carrier_of_adj_left h1 e.2, rfl⟩)
+    (Submodule.subset_span ⟨e, h1, Digraph.WCC.mem_carrier_of_adj_left h1 e.property, rfl⟩)
 
 /-- Within a linkage class `L`, `linkageStoichiometricSubspace L` equals
 `vectorSpan ℝ (Subtype.val '' L.carrier)`. -/
@@ -522,18 +529,18 @@ theorem linkageStoichiometricSubspace_eq_vectorSpan (L : G.LinkageClass) :
     rintro _ ⟨_, ⟨u, hu, rfl⟩, _, ⟨w, hw, rfl⟩, rfl⟩
     obtain ⟨p⟩ := Digraph.toWCC_eq_iff_reachable.mp (hw.trans hu.symm)
     have hp : ∀ {a b : G.V}, G.toDigraph.toSimpleGraphInclusive.Walk a b →
-        a ∈ L.carrier → b.1 -ᵥ a.1 ∈ G.linkageStoichiometricSubspace L := by
+        a ∈ L.carrier → b.val -ᵥ a.val ∈ G.linkageStoichiometricSubspace L := by
       intro a b q; induction q with
       | nil => intro _; simp
       | @cons a x b hax _ ih =>
         intro ha
         have hx : x ∈ L.carrier :=
           (Digraph.toWCC_eq_iff_reachable.mpr hax.reachable.symm).trans ha
-        have hstep : x.1 -ᵥ a.1 ∈ G.linkageStoichiometricSubspace L := by
+        have hstep : x.val -ᵥ a.val ∈ G.linkageStoichiometricSubspace L := by
           rcases hax with ⟨_, hadj | hadj⟩
-          · exact Submodule.subset_span ⟨⟨(a.1, x.1), hadj⟩, ha, hx, rfl⟩
-          · have hmem : reactionVec (x.1, a.1) ∈ G.linkageStoichiometricSubspace L :=
-              Submodule.subset_span ⟨⟨(x.1, a.1), hadj⟩, hx, ha, rfl⟩
+          · exact Submodule.subset_span ⟨⟨(a.val, x.val), hadj⟩, ha, hx, rfl⟩
+          · have hmem : reactionVec (x.val, a.val) ∈ G.linkageStoichiometricSubspace L :=
+              Submodule.subset_span ⟨⟨(x.val, a.val), hadj⟩, hx, ha, rfl⟩
             simpa [reactionVec, vsub_eq_sub, neg_sub] using
               Submodule.neg_mem (G.linkageStoichiometricSubspace L) hmem
         simpa [vsub_eq_sub, sub_add_sub_cancel] using Submodule.add_mem _ (ih hx) hstep
@@ -541,14 +548,14 @@ theorem linkageStoichiometricSubspace_eq_vectorSpan (L : G.LinkageClass) :
 
 /-- The vertices within a linkage class `L` are affinely independent. -/
 @[expose] def IsAffinelyIndependentLinkageClass (L : G.LinkageClass) : Prop :=
-  AffineIndependent ℝ (fun u : L.carrier ↦ u.1.1)
+  AffineIndependent ℝ (fun u : L.carrier ↦ u.val.val)
 
 theorem isAffinelyIndependentLinkageClass_def (L : G.LinkageClass) :
-    G.IsAffinelyIndependentLinkageClass L ↔ AffineIndependent ℝ (fun u : L.carrier ↦ u.1.1) :=
+    G.IsAffinelyIndependentLinkageClass L ↔ AffineIndependent ℝ (fun u : L.carrier ↦ u.val.val) :=
   Iff.rfl
 
 private lemma linkageClass_range_eq (L : G.LinkageClass) [Fintype G.V] :
-    (Set.range fun u : L.finset ↦ u.1.1) = Subtype.val '' L.carrier := by
+    (Set.range fun u : L.finset ↦ u.val.val) = Subtype.val '' L.carrier := by
   ext x
   simp only [Set.mem_range, Subtype.exists, Digraph.WCC.mem_finset, Set.mem_image,
     Digraph.WCC.mem_carrier, exists_prop]
@@ -560,7 +567,7 @@ theorem finrank_linkageStoichiometricSubspace_le (L : G.LinkageClass) :
   rw [G.linkageStoichiometricSubspace_eq_vectorSpan L, ← G.linkageClass_range_eq L]
   have hpos : 0 < L.finset.card := L.card_finset_pos
   have hcard : Fintype.card L.finset = (L.finset.card - 1) + 1 := by rw [Fintype.card_coe]; omega
-  exact finrank_vectorSpan_range_le ℝ (fun u : L.finset ↦ u.1.1) hcard
+  exact finrank_vectorSpan_range_le ℝ (fun u : L.finset ↦ u.val.val) hcard
 
 /-- `finrank (linkageStoichiometricSubspace L) = L.finset.card - 1` iff the vertices in `L` are
 affinely independent. -/
@@ -569,13 +576,15 @@ theorem finrank_linkageStoichiometricSubspace_eq_iff (L : G.LinkageClass) :
       G.IsAffinelyIndependentLinkageClass L := by
   classical
   let emb1 : L.carrier ↪ L.finset :=
-    ⟨fun u ↦ ⟨u.1, Digraph.WCC.mem_finset.mpr u.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun u ↦ ⟨u.val, Digraph.WCC.mem_finset.mpr u.property⟩, fun _ _ h ↦ Subtype.ext
+        (Subtype.mk.inj h)⟩
   let emb2 : L.finset ↪ L.carrier :=
-    ⟨fun u ↦ ⟨u.1, Digraph.WCC.mem_finset.mp u.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun u ↦ ⟨u.val, Digraph.WCC.mem_finset.mp u.property⟩, fun _ _ h ↦ Subtype.ext
+        (Subtype.mk.inj h)⟩
   have hpos : 0 < L.finset.card := L.card_finset_pos
   have hcard : Fintype.card L.finset = (L.finset.card - 1) + 1 := by rw [Fintype.card_coe]; omega
   rw [G.linkageStoichiometricSubspace_eq_vectorSpan L, ← G.linkageClass_range_eq L,
-    ← affineIndependent_iff_finrank_vectorSpan_eq ℝ (fun u : L.finset ↦ u.1.1) hcard,
+    ← affineIndependent_iff_finrank_vectorSpan_eq ℝ (fun u : L.finset ↦ u.val.val) hcard,
     IsAffinelyIndependentLinkageClass]
   exact ⟨fun h ↦ h.comp_embedding emb1, fun h ↦ h.comp_embedding emb2⟩
 
@@ -818,7 +827,7 @@ theorem euclideanReactionNetworkDeficiencyZeroWitness_deficiency :
       obtain ⟨u, rfl⟩ := G.toDigraph.toWCC_surjective W₁
       obtain ⟨v, rfl⟩ := G.toDigraph.toWCC_surjective W₂
       have hall : ∀ w : G.V, G.toDigraph.toWCC w = G.toDigraph.toWCC v₀ := by
-        intro w; rcases Finset.mem_insert.mp w.2 with hw | hw
+        intro w; rcases Finset.mem_insert.mp w.property with hw | hw
         · exact congrArg _ (Subtype.ext hw)
         · rw [Finset.mem_singleton] at hw
           exact (Subtype.ext hw : w = v₁) ▸ (Digraph.toWCC_eq_of_adj hadj01).symm
@@ -890,7 +899,7 @@ theorem euclideanReactionNetworkWeaklyReversibleConsistentWitness_props :
   have hwr : G.IsWeaklyReversible := by
     rw [EuclideanReactionNetwork.isWeaklyReversible_iff_forall_adj]
     intro u v huv
-    change (u.1, v.1) ∈ G.E at huv
+    change (u.val, v.val) ∈ G.E at huv
     simp only [G, euclideanReactionNetworkWeaklyReversibleConsistentWitness, Finset.mem_insert,
       Finset.mem_singleton] at huv
     let x₀ : G.V :=

@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.Real.Sqrt
+public import PaperLib.Statistics.Classification.ConfusionMatrix.Basic
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Positivity
@@ -9,11 +9,13 @@ import Mathlib.Tactic.Positivity
 # Binary Confusion Matrices, Classification Accuracy, and Matthews Correlation Coefficient
 
 Finite-sample binary confusion-matrix counts, classification accuracy, and Matthews correlation
-coefficient (Yule's $\phi$-coefficient) over arbitrary finite index types `[Fintype ι]`:
+coefficient (Yule's $\phi$-coefficient) over arbitrary finite index types `[Fintype ι]`, factored
+through the canonical `ProbabilityTheory.ConfusionMatrix` and
+`ProbabilityTheory.confusionMatrixOfClassifier` API:
 
 1. **Binary confusion-matrix counts** (`ProbabilityTheory.truePosCount`,
    `ProbabilityTheory.trueNegCount`, `ProbabilityTheory.falsePosCount`,
-   `ProbabilityTheory.falseNegCount`): counts of `(obs i, pred i)` pairs on `ι → Bool`,
+   `ProbabilityTheory.falseNegCount`): projections of `confusionMatrixOfClassifier obs pred`,
    four-way sample partition, marginal and agreement decompositions, swap duality, label-negation
    symmetries, and bijection invariance.
 2. **Classification accuracy** (`ProbabilityTheory.accuracyCounts`,
@@ -52,9 +54,15 @@ coefficient (Yule's $\phi$-coefficient) over arbitrary finite index types `[Fint
   `ProbabilityTheory.matthewsCorr_neg_right`, `ProbabilityTheory.matthewsCorr_neg_left`,
   `ProbabilityTheory.matthewsCorr_comp_equiv`, `ProbabilityTheory.matthewsDenomSq_pos_iff`,
   `ProbabilityTheory.matthewsCorr_eq_one_iff`, `ProbabilityTheory.matthewsCorr_eq_neg_one_iff`.
+
+## References
+
+* Jan Pablo Burgard, Maria Eduarda Pinheiro, Martin Schmidt, *Mixed-Integer Linear Optimization
+  for Cardinality-Constrained Random Forests*, arXiv:2405.09832 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace ProbabilityTheory
 
@@ -66,8 +74,8 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Number of true positives (`obs i = true` and `pred i = true`) for binary labelings
 `obs, pred : ι → Bool`. -/
-def truePosCount (obs pred : ι → Bool) : ℕ :=
-  (Finset.univ.filter fun i ↦ obs i = true ∧ pred i = true).card
+@[expose] def truePosCount (obs pred : ι → Bool) : ℕ :=
+  (confusionMatrixOfClassifier obs pred).tp
 
 /-- Unfolding formula for `truePosCount`. -/
 theorem truePosCount_def (obs pred : ι → Bool) :
@@ -76,8 +84,8 @@ theorem truePosCount_def (obs pred : ι → Bool) :
 
 /-- Number of true negatives (`obs i = false` and `pred i = false`) for binary labelings
 `obs, pred : ι → Bool`. -/
-def trueNegCount (obs pred : ι → Bool) : ℕ :=
-  (Finset.univ.filter fun i ↦ obs i = false ∧ pred i = false).card
+@[expose] def trueNegCount (obs pred : ι → Bool) : ℕ :=
+  (confusionMatrixOfClassifier obs pred).tn
 
 /-- Unfolding formula for `trueNegCount`. -/
 theorem trueNegCount_def (obs pred : ι → Bool) :
@@ -86,8 +94,8 @@ theorem trueNegCount_def (obs pred : ι → Bool) :
 
 /-- Number of false positives (`obs i = false` and `pred i = true`) for binary labelings
 `obs, pred : ι → Bool`. -/
-def falsePosCount (obs pred : ι → Bool) : ℕ :=
-  (Finset.univ.filter fun i ↦ obs i = false ∧ pred i = true).card
+@[expose] def falsePosCount (obs pred : ι → Bool) : ℕ :=
+  (confusionMatrixOfClassifier obs pred).fp
 
 /-- Unfolding formula for `falsePosCount`. -/
 theorem falsePosCount_def (obs pred : ι → Bool) :
@@ -96,121 +104,111 @@ theorem falsePosCount_def (obs pred : ι → Bool) :
 
 /-- Number of false negatives (`obs i = true` and `pred i = false`) for binary labelings
 `obs, pred : ι → Bool`. -/
-def falseNegCount (obs pred : ι → Bool) : ℕ :=
-  (Finset.univ.filter fun i ↦ obs i = true ∧ pred i = false).card
+@[expose] def falseNegCount (obs pred : ι → Bool) : ℕ :=
+  (confusionMatrixOfClassifier obs pred).fn
 
 /-- Unfolding formula for `falseNegCount`. -/
 theorem falseNegCount_def (obs pred : ι → Bool) :
     falseNegCount obs pred = (Finset.univ.filter fun i ↦ obs i = true ∧ pred i = false).card :=
   rfl
 
-private lemma card_filter_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
-    (p : ι → Prop) [DecidablePred p] :
-    (Finset.univ.filter fun i' ↦ p (e i')).card = (Finset.univ.filter p).card := by
-  refine Finset.card_bij (fun i' _ ↦ e i') ?_ (fun _ _ _ _ h ↦ e.injective h) ?_
-  · intro i' hi'
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using hi'
-  · intro i hi
-    refine ⟨e.symm i, ?_, e.apply_symm_apply i⟩
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.apply_symm_apply] using hi
-
 @[simp, grind =]
 theorem truePosCount_self (obs : ι → Bool) :
     truePosCount obs obs = (Finset.univ.filter fun i ↦ obs i = true).card := by
-  simp [truePosCount_def]
+  simp [truePosCount, confusionMatrixOfClassifier_self]
 
 @[simp, grind =]
 theorem trueNegCount_self (obs : ι → Bool) :
     trueNegCount obs obs = (Finset.univ.filter fun i ↦ obs i = false).card := by
-  simp [trueNegCount_def]
+  simp [trueNegCount, confusionMatrixOfClassifier_self]
 
 @[simp, grind =]
 theorem falsePosCount_self (obs : ι → Bool) : falsePosCount obs obs = 0 := by
-  simp [falsePosCount_def]
+  simp [falsePosCount, confusionMatrixOfClassifier_self]
 
 @[simp, grind =]
 theorem falseNegCount_self (obs : ι → Bool) : falseNegCount obs obs = 0 := by
-  simp [falseNegCount_def]
+  simp [falseNegCount, confusionMatrixOfClassifier_self]
 
 @[simp, grind =]
 theorem truePosCount_of_isEmpty [IsEmpty ι] (obs pred : ι → Bool) :
     truePosCount obs pred = 0 := by
-  simp [truePosCount_def]
+  simp [truePosCount, confusionMatrixOfClassifier_of_isEmpty]
 
 @[simp, grind =]
 theorem trueNegCount_of_isEmpty [IsEmpty ι] (obs pred : ι → Bool) :
     trueNegCount obs pred = 0 := by
-  simp [trueNegCount_def]
+  simp [trueNegCount, confusionMatrixOfClassifier_of_isEmpty]
 
 @[simp, grind =]
 theorem falsePosCount_of_isEmpty [IsEmpty ι] (obs pred : ι → Bool) :
     falsePosCount obs pred = 0 := by
-  simp [falsePosCount_def]
+  simp [falsePosCount, confusionMatrixOfClassifier_of_isEmpty]
 
 @[simp, grind =]
 theorem falseNegCount_of_isEmpty [IsEmpty ι] (obs pred : ι → Bool) :
     falseNegCount obs pred = 0 := by
-  simp [falseNegCount_def]
+  simp [falseNegCount, confusionMatrixOfClassifier_of_isEmpty]
 
 /-- Swapping `obs` and `pred` leaves `truePosCount` unchanged. -/
 theorem truePosCount_swap (obs pred : ι → Bool) :
     truePosCount pred obs = truePosCount obs pred := by
-  simp only [truePosCount_def, and_comm]
+  rw [truePosCount, confusionMatrixOfClassifier_swap]; rfl
 
 /-- Swapping `obs` and `pred` leaves `trueNegCount` unchanged. -/
 theorem trueNegCount_swap (obs pred : ι → Bool) :
     trueNegCount pred obs = trueNegCount obs pred := by
-  simp only [trueNegCount_def, and_comm]
+  rw [trueNegCount, confusionMatrixOfClassifier_swap]; rfl
 
 /-- Swapping `obs` and `pred` turns `falsePosCount` into `falseNegCount`. -/
 theorem falsePosCount_swap (obs pred : ι → Bool) :
     falsePosCount pred obs = falseNegCount obs pred := by
-  simp only [falsePosCount_def, falseNegCount_def, and_comm]
+  rw [falsePosCount, falseNegCount, confusionMatrixOfClassifier_swap]
 
 /-- Swapping `obs` and `pred` turns `falseNegCount` into `falsePosCount`. -/
 theorem falseNegCount_swap (obs pred : ι → Bool) :
     falseNegCount pred obs = falsePosCount obs pred := by
-  simp only [falseNegCount_def, falsePosCount_def, and_comm]
+  rw [falseNegCount, falsePosCount, confusionMatrixOfClassifier_swap]
 
 @[simp]
 theorem truePosCount_neg_right (obs pred : ι → Bool) :
     truePosCount obs (fun i ↦ !pred i) = falseNegCount obs pred := by
-  simp [truePosCount_def, falseNegCount_def]
+  simp [truePosCount, falseNegCount, confusionMatrixOfClassifier_neg_right]
 
 @[simp]
 theorem trueNegCount_neg_right (obs pred : ι → Bool) :
     trueNegCount obs (fun i ↦ !pred i) = falsePosCount obs pred := by
-  simp [trueNegCount_def, falsePosCount_def]
+  simp [trueNegCount, falsePosCount, confusionMatrixOfClassifier_neg_right]
 
 @[simp]
 theorem falsePosCount_neg_right (obs pred : ι → Bool) :
     falsePosCount obs (fun i ↦ !pred i) = trueNegCount obs pred := by
-  simp [falsePosCount_def, trueNegCount_def]
+  simp [falsePosCount, trueNegCount, confusionMatrixOfClassifier_neg_right]
 
 @[simp]
 theorem falseNegCount_neg_right (obs pred : ι → Bool) :
     falseNegCount obs (fun i ↦ !pred i) = truePosCount obs pred := by
-  simp [falseNegCount_def, truePosCount_def]
+  simp [falseNegCount, truePosCount, confusionMatrixOfClassifier_neg_right]
 
 @[simp]
 theorem truePosCount_neg_left (obs pred : ι → Bool) :
     truePosCount (fun i ↦ !obs i) pred = falsePosCount obs pred := by
-  simp [truePosCount_def, falsePosCount_def]
+  simp [truePosCount, falsePosCount, confusionMatrixOfClassifier_neg_left]
 
 @[simp]
 theorem trueNegCount_neg_left (obs pred : ι → Bool) :
     trueNegCount (fun i ↦ !obs i) pred = falseNegCount obs pred := by
-  simp [trueNegCount_def, falseNegCount_def]
+  simp [trueNegCount, falseNegCount, confusionMatrixOfClassifier_neg_left]
 
 @[simp]
 theorem falsePosCount_neg_left (obs pred : ι → Bool) :
     falsePosCount (fun i ↦ !obs i) pred = truePosCount obs pred := by
-  simp [falsePosCount_def, truePosCount_def]
+  simp [falsePosCount, truePosCount, confusionMatrixOfClassifier_neg_left]
 
 @[simp]
 theorem falseNegCount_neg_left (obs pred : ι → Bool) :
     falseNegCount (fun i ↦ !obs i) pred = trueNegCount obs pred := by
-  simp [falseNegCount_def, trueNegCount_def]
+  simp [falseNegCount, trueNegCount, confusionMatrixOfClassifier_neg_left]
 
 /-- Simultaneously negating `obs` and `pred` turns `truePosCount` into `trueNegCount`. -/
 theorem truePosCount_neg_both (obs pred : ι → Bool) :
@@ -235,66 +233,60 @@ theorem falseNegCount_neg_both (obs pred : ι → Bool) :
 /-- Reindexing by an equivalence preserves `truePosCount`. -/
 theorem truePosCount_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     (obs pred : ι → Bool) :
-    truePosCount (obs ∘ e) (pred ∘ e) = truePosCount obs pred :=
-  card_filter_comp_equiv e (fun i ↦ obs i = true ∧ pred i = true)
+    truePosCount (obs ∘ e) (pred ∘ e) = truePosCount obs pred := by
+  simp [truePosCount, confusionMatrixOfClassifier_comp_equiv]
 
 /-- Reindexing by an equivalence preserves `trueNegCount`. -/
 theorem trueNegCount_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     (obs pred : ι → Bool) :
-    trueNegCount (obs ∘ e) (pred ∘ e) = trueNegCount obs pred :=
-  card_filter_comp_equiv e (fun i ↦ obs i = false ∧ pred i = false)
+    trueNegCount (obs ∘ e) (pred ∘ e) = trueNegCount obs pred := by
+  simp [trueNegCount, confusionMatrixOfClassifier_comp_equiv]
 
 /-- Reindexing by an equivalence preserves `falsePosCount`. -/
 theorem falsePosCount_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     (obs pred : ι → Bool) :
-    falsePosCount (obs ∘ e) (pred ∘ e) = falsePosCount obs pred :=
-  card_filter_comp_equiv e (fun i ↦ obs i = false ∧ pred i = true)
+    falsePosCount (obs ∘ e) (pred ∘ e) = falsePosCount obs pred := by
+  simp [falsePosCount, confusionMatrixOfClassifier_comp_equiv]
 
 /-- Reindexing by an equivalence preserves `falseNegCount`. -/
 theorem falseNegCount_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     (obs pred : ι → Bool) :
-    falseNegCount (obs ∘ e) (pred ∘ e) = falseNegCount obs pred :=
-  card_filter_comp_equiv e (fun i ↦ obs i = true ∧ pred i = false)
+    falseNegCount (obs ∘ e) (pred ∘ e) = falseNegCount obs pred := by
+  simp [falseNegCount, confusionMatrixOfClassifier_comp_equiv]
 
 /-- Sum of true positives and false negatives equals the number of positive observations. -/
 theorem truePosCount_add_falseNegCount (obs pred : ι → Bool) :
     truePosCount obs pred + falseNegCount obs pred =
-      (Finset.univ.filter fun i ↦ obs i = true).card := by
-  rw [truePosCount_def, falseNegCount_def, Finset.card_filter, Finset.card_filter,
-    Finset.card_filter, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  cases obs i <;> cases pred i <;> simp
+      (Finset.univ.filter fun i ↦ obs i = true).card :=
+  posTotal_confusionMatrixOfClassifier obs pred
 
 /-- Sum of true negatives and false positives equals the number of negative observations. -/
 theorem trueNegCount_add_falsePosCount (obs pred : ι → Bool) :
     trueNegCount obs pred + falsePosCount obs pred =
       (Finset.univ.filter fun i ↦ obs i = false).card := by
-  rw [trueNegCount_def, falsePosCount_def, Finset.card_filter, Finset.card_filter,
-    Finset.card_filter, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  cases obs i <;> cases pred i <;> simp
+  simpa only [trueNegCount, falsePosCount, ConfusionMatrix.negTotal_def, add_comm] using
+    negTotal_confusionMatrixOfClassifier obs pred
 
 /-- Sum of true positives and false positives equals the number of positive predictions. -/
 theorem truePosCount_add_falsePosCount (obs pred : ι → Bool) :
     truePosCount obs pred + falsePosCount obs pred =
-      (Finset.univ.filter fun i ↦ pred i = true).card := by
-  simpa only [truePosCount_swap, falsePosCount_swap] using truePosCount_add_falseNegCount pred obs
+      (Finset.univ.filter fun i ↦ pred i = true).card :=
+  predPosTotal_confusionMatrixOfClassifier obs pred
 
 /-- Sum of true negatives and false negatives equals the number of negative predictions. -/
 theorem trueNegCount_add_falseNegCount (obs pred : ι → Bool) :
     trueNegCount obs pred + falseNegCount obs pred =
       (Finset.univ.filter fun i ↦ pred i = false).card := by
-  simpa only [trueNegCount_swap, falseNegCount_swap] using trueNegCount_add_falsePosCount pred obs
+  simpa only [trueNegCount, falseNegCount, ConfusionMatrix.predNegTotal_def, add_comm] using
+    predNegTotal_confusionMatrixOfClassifier obs pred
 
 /-- Sum of true positives and true negatives equals the number of exact agreements
 `pred i = obs i`. -/
 theorem truePosCount_add_trueNegCount (obs pred : ι → Bool) :
     truePosCount obs pred + trueNegCount obs pred =
       (Finset.univ.filter fun i ↦ pred i = obs i).card := by
-  rw [truePosCount_def, trueNegCount_def, Finset.card_filter, Finset.card_filter,
-    Finset.card_filter, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  cases obs i <;> cases pred i <;> simp
+  simpa only [truePosCount, trueNegCount, eq_comm] using
+    tp_add_tn_confusionMatrixOfClassifier obs pred
 
 /-- Sum of false positives and false negatives equals the number of disagreements
 `pred i = !obs i`. -/
@@ -307,17 +299,10 @@ theorem falsePosCount_add_falseNegCount (obs pred : ι → Bool) :
 theorem truePosCount_add_trueNegCount_add_falsePosCount_add_falseNegCount (obs pred : ι → Bool) :
     truePosCount obs pred + trueNegCount obs pred + falsePosCount obs pred +
       falseNegCount obs pred = Fintype.card ι := by
-  have hrearr :
-      truePosCount obs pred + trueNegCount obs pred + falsePosCount obs pred +
-          falseNegCount obs pred =
-        (truePosCount obs pred + falseNegCount obs pred) +
-          (trueNegCount obs pred + falsePosCount obs pred) := by
-    omega
-  rw [hrearr, truePosCount_add_falseNegCount, trueNegCount_add_falsePosCount,
-    Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib, ← Finset.card_univ]
-  rw [Finset.card_eq_sum_ones]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  cases obs i <;> simp
+  have htot := total_confusionMatrixOfClassifier obs pred
+  rw [ConfusionMatrix.total_def] at htot
+  rw [truePosCount, trueNegCount, falsePosCount, falseNegCount]
+  omega
 
 end ConfusionCounts
 
@@ -327,7 +312,7 @@ section Accuracy
 
 /-- Contingency-table classification accuracy `(tp + tn) / (tp + tn + fp + fn)`, evaluating to
 `0` when the total count vanishes by totalized division. -/
-noncomputable def accuracyCounts (tp tn fp fn : ℝ) : ℝ :=
+@[expose] noncomputable def accuracyCounts (tp tn fp fn : ℝ) : ℝ :=
   (tp + tn) / (tp + tn + fp + fn)
 
 /-- Function-level unfolding formula for `accuracyCounts`. -/
@@ -392,142 +377,83 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Finite-sample classification accuracy of binary predictions `pred` against observations `obs`:
 the proportion `(TP + TN) / (TP + TN + FP + FN)`. -/
-noncomputable def accuracy (obs pred : ι → Bool) : ℝ :=
-  accuracyCounts (truePosCount obs pred) (trueNegCount obs pred)
-    (falsePosCount obs pred) (falseNegCount obs pred)
+@[expose] noncomputable def accuracy (obs pred : ι → Bool) : ℝ :=
+  (confusionMatrixOfClassifier obs pred).accuracy
 
 /-- Unfolding formula for `accuracy`. -/
 theorem accuracy_def (obs pred : ι → Bool) :
     accuracy obs pred =
       accuracyCounts (truePosCount obs pred) (trueNegCount obs pred)
-        (falsePosCount obs pred) (falseNegCount obs pred) :=
-  rfl
+        (falsePosCount obs pred) (falseNegCount obs pred) := by
+  rw [accuracy, ConfusionMatrix.accuracy_def, accuracyCounts_apply, ConfusionMatrix.total_def,
+    truePosCount, trueNegCount, falsePosCount, falseNegCount]
+  push_cast
+  ring
 
 /-- Finite-sample classification accuracy equals the empirical agreement rate
 `#{i | pred i = obs i} / Fintype.card ι`. -/
 theorem accuracy_eq_card_filter_div (obs pred : ι → Bool) :
     accuracy obs pred =
       ((Finset.univ.filter fun i ↦ pred i = obs i).card : ℝ) / (Fintype.card ι : ℝ) := by
-  rw [accuracy_def, accuracyCounts_apply]
-  have hnum : (truePosCount obs pred : ℝ) + (trueNegCount obs pred : ℝ) =
-      ((Finset.univ.filter fun i ↦ pred i = obs i).card : ℝ) := by
-    exact_mod_cast truePosCount_add_trueNegCount obs pred
-  have hden : (truePosCount obs pred : ℝ) + (trueNegCount obs pred : ℝ) +
-      (falsePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ) = (Fintype.card ι : ℝ) := by
-    exact_mod_cast truePosCount_add_trueNegCount_add_falsePosCount_add_falseNegCount obs pred
-  rw [hden, hnum]
+  rw [accuracy, accuracy_confusionMatrixOfClassifier_eq, classificationAccuracy_apply,
+    Finset.card_univ]
+  have hflt : (Finset.univ.filter fun i ↦ pred i = obs i) =
+      Finset.univ.filter fun i ↦ obs i = pred i := by
+    ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, eq_comm]
+  rw [hflt]
 
 /-- `accuracy` is nonnegative. -/
 theorem accuracy_nonneg (obs pred : ι → Bool) : 0 ≤ accuracy obs pred :=
-  accuracyCounts_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  ConfusionMatrix.accuracy_nonneg _
 
 /-- `accuracy` is bounded above by `1`. -/
 theorem accuracy_le_one (obs pred : ι → Bool) : accuracy obs pred ≤ 1 :=
-  accuracyCounts_le_one (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  ConfusionMatrix.accuracy_le_one _
 
 /-- `accuracy` takes values in `[0, 1]`. -/
 theorem accuracy_mem_Icc (obs pred : ι → Bool) : accuracy obs pred ∈ Set.Icc 0 1 :=
-  ⟨accuracy_nonneg obs pred, accuracy_le_one obs pred⟩
+  ConfusionMatrix.accuracy_mem_Icc _
 
 /-- Classification accuracy is symmetric between observed and predicted labels. -/
-theorem accuracy_symm (obs pred : ι → Bool) : accuracy pred obs = accuracy obs pred := by
-  rw [accuracy_def, accuracy_def, accuracyCounts_apply, accuracyCounts_apply,
-    truePosCount_swap obs pred, trueNegCount_swap obs pred, falsePosCount_swap obs pred,
-    falseNegCount_swap obs pred]
-  ring
+theorem accuracy_symm (obs pred : ι → Bool) : accuracy pred obs = accuracy obs pred :=
+  accuracy_confusionMatrixOfClassifier_symm obs pred
 
 /-- On a nonempty sample, any classifier agrees with itself with accuracy `1`. -/
-theorem accuracy_self [Nonempty ι] (obs : ι → Bool) : accuracy obs obs = 1 := by
-  rw [accuracy_def, accuracyCounts_apply, falsePosCount_self, falseNegCount_self,
-    Nat.cast_zero, add_zero, add_zero]
-  have hden : (0 : ℝ) < (truePosCount obs obs : ℝ) + (trueNegCount obs obs : ℝ) := by
-    have hsum : truePosCount obs obs + trueNegCount obs obs = Fintype.card ι := by
-      have h := truePosCount_add_trueNegCount_add_falsePosCount_add_falseNegCount obs obs
-      rw [falsePosCount_self, falseNegCount_self, add_zero, add_zero] at h
-      exact h
-    have hpos : 0 < Fintype.card ι := Fintype.card_pos
-    exact_mod_cast hsum ▸ hpos
-  exact div_self hden.ne'
+theorem accuracy_self [Nonempty ι] (obs : ι → Bool) : accuracy obs obs = 1 :=
+  accuracy_confusionMatrixOfClassifier_self obs
 
 /-- On a nonempty sample, negating the predicted labels complements accuracy:
 `accuracy obs (fun i ↦ !pred i) = 1 - accuracy obs pred`. -/
 theorem accuracy_neg_right [Nonempty ι] (obs pred : ι → Bool) :
-    accuracy obs (fun i ↦ !pred i) = 1 - accuracy obs pred := by
-  rw [accuracy_def, accuracy_def, accuracyCounts_apply, accuracyCounts_apply,
-    truePosCount_neg_right, trueNegCount_neg_right, falsePosCount_neg_right,
-    falseNegCount_neg_right]
-  have hden1 : (truePosCount obs pred : ℝ) + (trueNegCount obs pred : ℝ) +
-      (falsePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ) = (Fintype.card ι : ℝ) := by
-    exact_mod_cast truePosCount_add_trueNegCount_add_falsePosCount_add_falseNegCount obs pred
-  have hden2 : (falseNegCount obs pred : ℝ) + (falsePosCount obs pred : ℝ) +
-      (trueNegCount obs pred : ℝ) + (truePosCount obs pred : ℝ) = (Fintype.card ι : ℝ) := by
-    linarith
-  have hpos : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  rw [hden1, hden2]
-  field_simp [hpos]
-  linarith
+    accuracy obs (fun i ↦ !pred i) = 1 - accuracy obs pred :=
+  accuracy_confusionMatrixOfClassifier_neg_right obs pred
 
 /-- On a nonempty sample, negating the observed labels complements accuracy:
 `accuracy (fun i ↦ !obs i) pred = 1 - accuracy obs pred`. -/
 theorem accuracy_neg_left [Nonempty ι] (obs pred : ι → Bool) :
-    accuracy (fun i ↦ !obs i) pred = 1 - accuracy obs pred := by
-  rw [accuracy_symm, accuracy_neg_right, accuracy_symm]
+    accuracy (fun i ↦ !obs i) pred = 1 - accuracy obs pred :=
+  accuracy_confusionMatrixOfClassifier_neg_left obs pred
 
 /-- Simultaneously negating both `obs` and `pred` leaves `accuracy` invariant. -/
 theorem accuracy_neg_both (obs pred : ι → Bool) :
-    accuracy (fun i ↦ !obs i) (fun i ↦ !pred i) = accuracy obs pred := by
-  simp only [accuracy_def, accuracyCounts_apply, truePosCount_neg_both, trueNegCount_neg_both,
-    falsePosCount_neg_both, falseNegCount_neg_both]
-  ring
+    accuracy (fun i ↦ !obs i) (fun i ↦ !pred i) = accuracy obs pred :=
+  accuracy_confusionMatrixOfClassifier_neg_both obs pred
 
 /-- Reindexing by an equivalence leaves `accuracy` invariant. -/
 theorem accuracy_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι) (obs pred : ι → Bool) :
-    accuracy (obs ∘ e) (pred ∘ e) = accuracy obs pred := by
-  simp only [accuracy_def, truePosCount_comp_equiv, trueNegCount_comp_equiv,
-    falsePosCount_comp_equiv, falseNegCount_comp_equiv]
+    accuracy (obs ∘ e) (pred ∘ e) = accuracy obs pred :=
+  accuracy_confusionMatrixOfClassifier_comp_equiv e obs pred
 
 /-- On a nonempty sample, `accuracy obs pred = 1` if and only if `pred = obs`. -/
 theorem accuracy_eq_one_iff [Nonempty ι] (obs pred : ι → Bool) :
-    accuracy obs pred = 1 ↔ pred = obs := by
-  have htot : (0 : ℝ) < (truePosCount obs pred : ℝ) + (trueNegCount obs pred : ℝ) +
-      (falsePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ) := by
-    have hsum : truePosCount obs pred + trueNegCount obs pred + falsePosCount obs pred +
-        falseNegCount obs pred = Fintype.card ι :=
-      truePosCount_add_trueNegCount_add_falsePosCount_add_falseNegCount obs pred
-    exact_mod_cast hsum ▸ Fintype.card_pos
-  rw [accuracy_def, accuracyCounts_eq_one_iff (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) (Nat.cast_nonneg _) htot]
-  simp only [Nat.cast_eq_zero, falsePosCount_def, falseNegCount_def, Finset.card_eq_zero,
-    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
-  constructor
-  · rintro ⟨hfp, hfn⟩
-    ext i
-    cases ho : obs i <;> cases hp : pred i
-    · rfl
-    · exact False.elim (hfp ho hp)
-    · exact False.elim (hfn ho hp)
-    · rfl
-  · rintro rfl
-    exact ⟨fun i ho hp ↦ by rw [ho] at hp; exact Bool.noConfusion hp,
-      fun i ho hp ↦ by rw [ho] at hp; exact Bool.noConfusion hp⟩
+    accuracy obs pred = 1 ↔ pred = obs :=
+  accuracy_confusionMatrixOfClassifier_eq_one_iff obs pred
 
 /-- On a nonempty sample, `accuracy obs pred = 0` if and only if `pred i = !obs i` for every
 `i`. -/
 theorem accuracy_eq_zero_iff [Nonempty ι] (obs pred : ι → Bool) :
-    accuracy obs pred = 0 ↔ ∀ i, pred i = !obs i := by
-  have hcomp := accuracy_neg_right obs pred
-  have heq : accuracy obs pred = 0 ↔ accuracy obs (fun i ↦ !pred i) = 1 := by
-    constructor <;> intro h <;> linarith
-  rw [heq, accuracy_eq_one_iff]
-  constructor
-  · intro h i
-    have hi := congrFun h i
-    cases ho : obs i <;> cases hp : pred i <;> simp_all
-  · intro h
-    ext i
-    simp [h i]
+    accuracy obs pred = 0 ↔ ∀ i, pred i = !obs i :=
+  accuracy_confusionMatrixOfClassifier_eq_zero_iff obs pred
 
 end Accuracy
 
@@ -537,7 +463,7 @@ section MatthewsCorrelation
 
 /-- Squared denominator `(tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)` in the Matthews
 correlation coefficient formula. -/
-noncomputable def matthewsDenomSq (tp tn fp fn : ℝ) : ℝ :=
+@[expose] noncomputable def matthewsDenomSq (tp tn fp fn : ℝ) : ℝ :=
   (tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)
 
 /-- Function-level unfolding formula for `matthewsDenomSq`. -/
@@ -561,7 +487,7 @@ theorem matthewsDenomSq_nonneg {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤
 /-- Contingency-table Matthews correlation coefficient (Yule's $\phi$-coefficient):
 `(tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn)`, evaluating to `0` when the
 denominator vanishes. -/
-noncomputable def matthewsCorrCounts (tp tn fp fn : ℝ) : ℝ :=
+@[expose] noncomputable def matthewsCorrCounts (tp tn fp fn : ℝ) : ℝ :=
   (tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn)
 
 /-- Function-level unfolding formula for `matthewsCorrCounts`. -/
@@ -677,80 +603,53 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Finite-sample Matthews correlation coefficient (Yule's $\phi$-coefficient) of binary
 predictions `pred` against observations `obs`. -/
-noncomputable def matthewsCorr (obs pred : ι → Bool) : ℝ :=
-  matthewsCorrCounts (truePosCount obs pred) (trueNegCount obs pred)
-    (falsePosCount obs pred) (falseNegCount obs pred)
+@[expose] noncomputable def matthewsCorr (obs pred : ι → Bool) : ℝ :=
+  (confusionMatrixOfClassifier obs pred).matthewsCorr
 
 /-- Unfolding formula for `matthewsCorr`. -/
 theorem matthewsCorr_def (obs pred : ι → Bool) :
     matthewsCorr obs pred =
       matthewsCorrCounts (truePosCount obs pred) (trueNegCount obs pred)
-        (falsePosCount obs pred) (falseNegCount obs pred) :=
-  rfl
+        (falsePosCount obs pred) (falseNegCount obs pred) := by
+  rw [matthewsCorr, ConfusionMatrix.matthewsCorr_def, ConfusionMatrix.matthewsDenomSq_def,
+    ConfusionMatrix.posTotal_def, ConfusionMatrix.negTotal_def,
+    ConfusionMatrix.predPosTotal_def, ConfusionMatrix.predNegTotal_def,
+    matthewsCorrCounts_apply, matthewsDenomSq_apply,
+    truePosCount, trueNegCount, falsePosCount, falseNegCount]
+  push_cast
+  ring_nf
 
 /-- `matthewsCorr` takes values in `[-1, 1]`. -/
 theorem matthewsCorr_mem_Icc (obs pred : ι → Bool) :
     matthewsCorr obs pred ∈ Set.Icc (-1 : ℝ) 1 :=
-  matthewsCorrCounts_mem_Icc (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  ConfusionMatrix.matthewsCorr_mem_Icc _
 
 /-- Matthews correlation coefficient is symmetric between observed and predicted labels. -/
 theorem matthewsCorr_symm (obs pred : ι → Bool) :
-    matthewsCorr pred obs = matthewsCorr obs pred := by
-  rw [matthewsCorr_def, matthewsCorr_def, matthewsCorrCounts_apply, matthewsCorrCounts_apply,
-    matthewsDenomSq_apply, matthewsDenomSq_apply, truePosCount_swap obs pred,
-    trueNegCount_swap obs pred, falsePosCount_swap obs pred, falseNegCount_swap obs pred]
-  have hD :
-      ((truePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) *
-          ((truePosCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) =
-        ((truePosCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) *
-          ((truePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) := by
-    ring
-  rw [hD]
-  ring
+    matthewsCorr pred obs = matthewsCorr obs pred :=
+  matthewsCorr_confusionMatrixOfClassifier_symm obs pred
 
 /-- Simultaneously flipping both observed and predicted class labels leaves `matthewsCorr`
 invariant. -/
 theorem matthewsCorr_neg_both (obs pred : ι → Bool) :
-    matthewsCorr (fun i ↦ !obs i) (fun i ↦ !pred i) = matthewsCorr obs pred := by
-  simp only [matthewsCorr_def, matthewsCorrCounts_apply, matthewsDenomSq_apply,
-    truePosCount_neg_both, trueNegCount_neg_both, falsePosCount_neg_both, falseNegCount_neg_both]
-  ring_nf
+    matthewsCorr (fun i ↦ !obs i) (fun i ↦ !pred i) = matthewsCorr obs pred :=
+  matthewsCorr_confusionMatrixOfClassifier_neg_both obs pred
 
 /-- Negating the predicted labels negates `matthewsCorr`. -/
 theorem matthewsCorr_neg_right (obs pred : ι → Bool) :
-    matthewsCorr obs (fun i ↦ !pred i) = -matthewsCorr obs pred := by
-  simp only [matthewsCorr_def, matthewsCorrCounts_apply, matthewsDenomSq_apply,
-    truePosCount_neg_right, trueNegCount_neg_right, falsePosCount_neg_right,
-    falseNegCount_neg_right]
-  have hD :
-      ((falseNegCount obs pred : ℝ) + (trueNegCount obs pred : ℝ)) *
-          ((falseNegCount obs pred : ℝ) + (truePosCount obs pred : ℝ)) *
-          ((falsePosCount obs pred : ℝ) + (trueNegCount obs pred : ℝ)) *
-          ((falsePosCount obs pred : ℝ) + (truePosCount obs pred : ℝ)) =
-        ((truePosCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) *
-          ((truePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falsePosCount obs pred : ℝ)) *
-          ((trueNegCount obs pred : ℝ) + (falseNegCount obs pred : ℝ)) := by
-    ring
-  rw [hD]
-  ring
+    matthewsCorr obs (fun i ↦ !pred i) = -matthewsCorr obs pred :=
+  matthewsCorr_confusionMatrixOfClassifier_neg_right obs pred
 
 /-- Negating the observed labels negates `matthewsCorr`. -/
 theorem matthewsCorr_neg_left (obs pred : ι → Bool) :
-    matthewsCorr (fun i ↦ !obs i) pred = -matthewsCorr obs pred := by
-  rw [matthewsCorr_symm, matthewsCorr_neg_right, matthewsCorr_symm]
+    matthewsCorr (fun i ↦ !obs i) pred = -matthewsCorr obs pred :=
+  matthewsCorr_confusionMatrixOfClassifier_neg_left obs pred
 
 /-- Reindexing by an equivalence leaves `matthewsCorr` invariant. -/
 theorem matthewsCorr_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     (obs pred : ι → Bool) :
-    matthewsCorr (obs ∘ e) (pred ∘ e) = matthewsCorr obs pred := by
-  simp only [matthewsCorr_def, truePosCount_comp_equiv, trueNegCount_comp_equiv,
-    falsePosCount_comp_equiv, falseNegCount_comp_equiv]
+    matthewsCorr (obs ∘ e) (pred ∘ e) = matthewsCorr obs pred :=
+  matthewsCorr_confusionMatrixOfClassifier_comp_equiv e obs pred
 
 /-- Characterization of non-degenerate contingency denominators: `0 < matthewsDenomSq` on
 `(obs, pred)` if and only if both `obs` and `pred` attain both `true` and `false`. -/
@@ -759,101 +658,34 @@ theorem matthewsDenomSq_pos_iff (obs pred : ι → Bool) :
         (falsePosCount obs pred) (falseNegCount obs pred) ↔
       (∃ i, obs i = true) ∧ (∃ i, obs i = false) ∧
         (∃ i, pred i = true) ∧ (∃ i, pred i = false) := by
-  have h1 : (truePosCount obs pred : ℝ) + (falsePosCount obs pred : ℝ) =
-      ((Finset.univ.filter fun i ↦ pred i = true).card : ℝ) := by
-    exact_mod_cast truePosCount_add_falsePosCount obs pred
-  have h2 : (truePosCount obs pred : ℝ) + (falseNegCount obs pred : ℝ) =
-      ((Finset.univ.filter fun i ↦ obs i = true).card : ℝ) := by
-    exact_mod_cast truePosCount_add_falseNegCount obs pred
-  have h3 : (trueNegCount obs pred : ℝ) + (falsePosCount obs pred : ℝ) =
-      ((Finset.univ.filter fun i ↦ obs i = false).card : ℝ) := by
-    exact_mod_cast trueNegCount_add_falsePosCount obs pred
-  have h4 : (trueNegCount obs pred : ℝ) + (falseNegCount obs pred : ℝ) =
-      ((Finset.univ.filter fun i ↦ pred i = false).card : ℝ) := by
-    exact_mod_cast trueNegCount_add_falseNegCount obs pred
-  rw [matthewsDenomSq_apply, h1, h2, h3, h4]
-  have hpos_iff : ∀ p : ι → Bool, ∀ b : Bool,
-      (0 : ℝ) < ((Finset.univ.filter fun i ↦ p i = b).card : ℝ) ↔ ∃ i, p i = b := by
-    intro p b
-    rw [Nat.cast_pos, Finset.card_pos]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩,
-      fun ⟨i, hi⟩ ↦ ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩⟩
-  constructor
-  · intro hD
-    have hpT : 0 < ((Finset.univ.filter fun i ↦ pred i = true).card : ℝ) := by
-      by_contra hle
-      have h0 : ((Finset.univ.filter fun i ↦ pred i = true).card : ℝ) = 0 :=
-        le_antisymm (not_lt.mp hle) (Nat.cast_nonneg _)
-      simp [h0] at hD
-    have hoT : 0 < ((Finset.univ.filter fun i ↦ obs i = true).card : ℝ) := by
-      by_contra hle
-      have h0 : ((Finset.univ.filter fun i ↦ obs i = true).card : ℝ) = 0 :=
-        le_antisymm (not_lt.mp hle) (Nat.cast_nonneg _)
-      simp [h0] at hD
-    have hoF : 0 < ((Finset.univ.filter fun i ↦ obs i = false).card : ℝ) := by
-      by_contra hle
-      have h0 : ((Finset.univ.filter fun i ↦ obs i = false).card : ℝ) = 0 :=
-        le_antisymm (not_lt.mp hle) (Nat.cast_nonneg _)
-      simp [h0] at hD
-    have hpF : 0 < ((Finset.univ.filter fun i ↦ pred i = false).card : ℝ) := by
-      by_contra hle
-      have h0 : ((Finset.univ.filter fun i ↦ pred i = false).card : ℝ) = 0 :=
-        le_antisymm (not_lt.mp hle) (Nat.cast_nonneg _)
-      simp [h0] at hD
-    exact ⟨(hpos_iff obs true).mp hoT, (hpos_iff obs false).mp hoF,
-      (hpos_iff pred true).mp hpT, (hpos_iff pred false).mp hpF⟩
-  · rintro ⟨hoT, hoF, hpT, hpF⟩
-    exact mul_pos (mul_pos (mul_pos ((hpos_iff pred true).mpr hpT)
-      ((hpos_iff obs true).mpr hoT)) ((hpos_iff obs false).mpr hoF))
-      ((hpos_iff pred false).mpr hpF)
+  have heq :
+      matthewsDenomSq (truePosCount obs pred) (trueNegCount obs pred)
+          (falsePosCount obs pred) (falseNegCount obs pred) =
+        ((confusionMatrixOfClassifier obs pred).matthewsDenomSq : ℝ) := by
+    rw [matthewsDenomSq_apply, ConfusionMatrix.matthewsDenomSq_def,
+      ConfusionMatrix.posTotal_def, ConfusionMatrix.negTotal_def,
+      ConfusionMatrix.predPosTotal_def, ConfusionMatrix.predNegTotal_def,
+      truePosCount, trueNegCount, falsePosCount, falseNegCount]
+    push_cast
+    ring
+  rw [heq, Nat.cast_pos]
+  exact matthewsDenomSq_confusionMatrixOfClassifier_pos_iff obs pred
 
 /-- For non-constant observed and predicted labelings, `matthewsCorr obs pred = 1` if and only if
 `pred = obs`. -/
 theorem matthewsCorr_eq_one_iff (obs pred : ι → Bool)
     (hobsT : ∃ i, obs i = true) (hobsF : ∃ i, obs i = false)
     (hpredT : ∃ i, pred i = true) (hpredF : ∃ i, pred i = false) :
-    matthewsCorr obs pred = 1 ↔ pred = obs := by
-  have hD : 0 < matthewsDenomSq (truePosCount obs pred) (trueNegCount obs pred)
-      (falsePosCount obs pred) (falseNegCount obs pred) :=
-    (matthewsDenomSq_pos_iff obs pred).mpr ⟨hobsT, hobsF, hpredT, hpredF⟩
-  rw [matthewsCorr_def, matthewsCorrCounts_eq_one_iff (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) (Nat.cast_nonneg _) hD]
-  simp only [Nat.cast_eq_zero, falsePosCount_def, falseNegCount_def, Finset.card_eq_zero,
-    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
-  constructor
-  · rintro ⟨hfp, hfn⟩
-    ext i
-    cases ho : obs i <;> cases hp : pred i
-    · rfl
-    · exact False.elim (hfp ho hp)
-    · exact False.elim (hfn ho hp)
-    · rfl
-  · rintro rfl
-    exact ⟨fun i ho hp ↦ by rw [ho] at hp; exact Bool.noConfusion hp,
-      fun i ho hp ↦ by rw [ho] at hp; exact Bool.noConfusion hp⟩
+    matthewsCorr obs pred = 1 ↔ pred = obs :=
+  matthewsCorr_confusionMatrixOfClassifier_eq_one_iff obs pred hobsT hobsF hpredT hpredF
 
 /-- For non-constant observed and predicted labelings, `matthewsCorr obs pred = -1` if and only if
 `pred i = !obs i` for every `i`. -/
 theorem matthewsCorr_eq_neg_one_iff (obs pred : ι → Bool)
     (hobsT : ∃ i, obs i = true) (hobsF : ∃ i, obs i = false)
     (hpredT : ∃ i, pred i = true) (hpredF : ∃ i, pred i = false) :
-    matthewsCorr obs pred = -1 ↔ ∀ i, pred i = !obs i := by
-  have hneg : matthewsCorr obs pred = -1 ↔ matthewsCorr obs (fun i ↦ !pred i) = 1 := by
-    rw [matthewsCorr_neg_right]; constructor <;> intro h <;> linarith
-  have hpredT' : ∃ i, (!pred i) = true := by
-    obtain ⟨i, hi⟩ := hpredF
-    exact ⟨i, by simp [hi]⟩
-  have hpredF' : ∃ i, (!pred i) = false := by
-    obtain ⟨i, hi⟩ := hpredT
-    exact ⟨i, by simp [hi]⟩
-  rw [hneg, matthewsCorr_eq_one_iff obs (fun i ↦ !pred i) hobsT hobsF hpredT' hpredF']
-  constructor
-  · intro h i
-    have hi := congrFun h i
-    cases ho : obs i <;> cases hp : pred i <;> simp_all
-  · intro h
-    ext i
-    simp [h i]
+    matthewsCorr obs pred = -1 ↔ ∀ i, pred i = !obs i :=
+  matthewsCorr_confusionMatrixOfClassifier_eq_neg_one_iff obs pred hobsT hobsF hpredT hpredF
 
 end MatthewsCorrelation
 

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
+public import PaperLib.NumberTheory.DiophantineApproximation.Metric.Inhomogeneous
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.Real.Irrational
@@ -16,13 +17,13 @@ import TauCeti.NumberTheory.DiophantineApproximation.Kronecker
 This module develops the one-dimensional inhomogeneous $\Psi$-approximable set
 $\mathcal{W}_{\mathrm{inhom}}(\gamma, \Psi) \subseteq \mathbb{R}$ consisting of real numbers
 $\alpha$ for which $\|n\alpha - \gamma\| < \Psi(n)$ holds for infinitely many $n \ge 1$, together
-with the canonical Layer 3 `Prop` formulation of the weak inhomogeneous Duffin–Schaeffer
-conjecture (`TauCeti.WeakInhomogeneousDuffinSchaeffer`) and unconditional results proved under
-standard Lean axioms:
+with the canonical `Prop` formulation of the weak inhomogeneous Duffin–Schaeffer conjecture
+(`TauCeti.WeakInhomogeneousDuffinSchaeffer`) and unconditional results proved under standard Lean
+axioms:
 
 - **Inhomogeneous resonant sets and $\limsup$ set** (`TauCeti.inhomResonantSet`,
-  `TauCeti.inhomApproximableSet`): membership characterizations, shift/translation symmetries, and
-  monotonicity.
+  `TauCeti.inhomApproximableSet`): membership characterizations, shift/translation symmetries,
+  monotonicity, and equivalence with `DiophantineApproximation.inhomApproximableSet 1 1`.
 - **Canonical open-conjecture predicate** (`TauCeti.WeakInhomogeneousDuffinSchaefferAt`,
   `TauCeti.WeakInhomogeneousDuffinSchaeffer`): if $\Psi(n) \ge 0$ for all $n \ge 1$ and
   $\sum_{n=1}^\infty \frac{\varphi(n)}{n}\Psi(n) = \infty$, then $\alpha \in
@@ -41,8 +42,9 @@ standard Lean axioms:
 
 ## Main declarations
 
-- `TauCeti.inhomResonantSet`, `TauCeti.inhomApproximableSet`: level-$n$ inhomogeneous resonant set
-  and $\limsup$ approximable set on $\mathbb{R}$.
+- `TauCeti.inhomResonantSet`, `TauCeti.inhomApproximableSet`,
+  `TauCeti.mem_diophantineInhomApproximableSet_one_one_iff`: level-$n$ inhomogeneous resonant set,
+  $\limsup$ approximable set on $\mathbb{R}$, and $1 \times 1$ unit-cube bridge.
 - `TauCeti.WeakInhomogeneousDuffinSchaefferAt`, `TauCeti.WeakInhomogeneousDuffinSchaeffer`:
   canonical `Prop` predicates for the weak inhomogeneous Duffin–Schaeffer conjecture.
 - `TauCeti.volume_inhomResonantSet_inter_Ico_le`,
@@ -52,9 +54,14 @@ standard Lean axioms:
   `TauCeti.inhomApproximableSet_eq_univ_of_half_lt_frequently`: unconditional positive results.
 - `TauCeti.inhomApproximableSet_neg_one_eq_empty`, `TauCeti.not_summable_totient_mul_const_div`,
   `TauCeti.zero_notMem_inhomApproximableSet_half`: hypothesis-sharpness counterexamples.
+
+## References
+
+* Sam Chow, Owen Jones, *A note on the $p$-adic inhomogeneous Littlewood conjecture*,
+  arXiv:2610.15809 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory Measure Metric Set
 open scoped ENNReal Topology
@@ -68,7 +75,7 @@ section Definitions
 /-- The level-`n` inhomogeneous resonant set $\mathcal{A}_{\mathrm{inhom}}(\gamma, \Psi, n)
 \subseteq \mathbb{R}$ consisting of real numbers $\alpha$ satisfying
 $\|n\alpha - \gamma\| < \Psi(n)$ (empty at $n = 0$). -/
-def inhomResonantSet (γ : ℝ) (Ψ : ℕ → ℝ) (n : ℕ) : Set ℝ :=
+@[expose] def inhomResonantSet (γ : ℝ) (Ψ : ℕ → ℝ) (n : ℕ) : Set ℝ :=
   {α : ℝ | 1 ≤ n ∧ Real.distInt ((n : ℝ) * α - γ) < Ψ n}
 
 /-- Explicit set-builder formula for `TauCeti.inhomResonantSet`. -/
@@ -124,7 +131,7 @@ theorem inhomResonantSet_add_intCast_shift (γ : ℝ) (m : ℤ) (Ψ : ℕ → �
 /-- The one-dimensional inhomogeneous $\Psi$-approximable set
 $\mathcal{W}_{\mathrm{inhom}}(\gamma, \Psi) \subseteq \mathbb{R}$, defined as the limit superior
 $\limsup_{n \to \infty} \mathcal{A}_{\mathrm{inhom}}(\gamma, \Psi, n)$. -/
-def inhomApproximableSet (γ : ℝ) (Ψ : ℕ → ℝ) : Set ℝ :=
+@[expose] def inhomApproximableSet (γ : ℝ) (Ψ : ℕ → ℝ) : Set ℝ :=
   Filter.limsup (inhomResonantSet γ Ψ) Filter.atTop
 
 /-- Explicit `Filter.limsup` formula for `TauCeti.inhomApproximableSet`. -/
@@ -180,6 +187,90 @@ theorem inhomApproximableSet_mono {γ : ℝ} {Ψ₁ Ψ₂ : ℕ → ℝ}
     inhomApproximableSet γ Ψ₁ ⊆ inhomApproximableSet γ Ψ₂ :=
   inhomApproximableSet_mono_eventually (Eventually.of_forall hΨ)
 
+/-- Bridge relating the canonical $1 \times 1$ metric linear-form approximable set
+`DiophantineApproximation.inhomApproximableSet 1 1` on $[0, 1)$ with `TauCeti.inhomApproximableSet`
+at $\pm \gamma$. -/
+theorem mem_diophantineInhomApproximableSet_one_one_iff {γ : ℝ} {ψ : ℕ → ℝ}
+    {x : Fin 1 × Fin 1 → ℝ} :
+    x ∈ DiophantineApproximation.inhomApproximableSet 1 1 (fun _ ↦ γ) ψ ↔
+      x (0, 0) ∈ Set.Ico 0 1 ∧
+        (x (0, 0) ∈ inhomApproximableSet γ ψ ∨ x (0, 0) ∈ inhomApproximableSet (-γ) ψ) := by
+  have hx_cube : x ∈ DiophantineApproximation.unitCube (Fin 1 × Fin 1) ↔
+      x (0, 0) ∈ Set.Ico 0 1 := by
+    simp only [DiophantineApproximation.mem_unitCube, Prod.forall, Fin.forall_fin_one, Set.mem_Ico]
+  have hlevel : ∀ (n : ℕ) (hn : 1 ≤ n) (hx : x (0, 0) ∈ Set.Ico 0 1),
+      (∃ q ∈ Int.shellFinset (Fin 1) n,
+        x ∈ DiophantineApproximation.inhomLinearFormSet 1 1 (fun _ ↦ γ) q (ψ (Int.supNorm q))) ↔
+      (x (0, 0) ∈ inhomResonantSet γ ψ n ∨ x (0, 0) ∈ inhomResonantSet (-γ) ψ n) := by
+    intro n hn hx
+    have hpos : ∀ q : Fin 1 → ℤ, q = (fun _ ↦ (n : ℤ)) → Int.supNorm q = n := fun q hq ↦ by
+      rw [hq, Int.supNorm_fin_one]; simp
+    have hneg : ∀ q : Fin 1 → ℤ, q = (fun _ ↦ -(n : ℤ)) → Int.supNorm q = n := fun q hq ↦ by
+      rw [hq, Int.supNorm_fin_one]; simp
+    have hdist : ∀ (c : ℝ),
+        Real.distInt ((n : ℝ) * x (0, 0) - c) < ψ n ↔
+          ∃ p : ℤ, |(n : ℝ) * x (0, 0) - (p : ℝ) - c| < ψ n := fun c ↦ by
+      refine ⟨fun h ↦ ⟨round ((n : ℝ) * x (0, 0) - c), by
+          rw [Real.distInt_def] at h; simpa [sub_right_comm] using h⟩,
+        fun ⟨p, hp⟩ ↦ (Real.distInt_le_abs_sub_int _ p).trans_lt (by
+          simpa [sub_right_comm] using hp)⟩
+    constructor
+    · rintro ⟨q, hq_sh, -, p, hp⟩
+      have hsup : (q 0).natAbs = n := by
+        simpa [Int.supNorm_fin_one] using Int.mem_shellFinset.mp hq_sh
+      rcases Int.natAbs_eq (q 0) with hq0 | hq0
+      · have hq_eq : q = fun _ ↦ (n : ℤ) := funext fun i ↦ by rw [Fin.eq_zero i, hq0, hsup]
+        left; refine ⟨hn, (hdist γ).mpr ⟨p 0, ?_⟩⟩
+        have h0 := hp 0
+        rw [hpos q hq_eq] at h0
+        simpa [hq_eq, DiophantineApproximation.realLinearForm_apply] using h0
+      · have hq_eq : q = fun _ ↦ -(n : ℤ) := funext fun i ↦ by
+          rw [Fin.eq_zero i]; linarith [show (q 0) = -(n : ℤ) by omega]
+        right; refine ⟨hn, (hdist (-γ)).mpr ⟨-p 0, ?_⟩⟩
+        have h0 := hp 0
+        rw [hneg q hq_eq] at h0
+        simp only [hq_eq, DiophantineApproximation.realLinearForm_apply, Finset.univ_unique,
+          Fin.default_eq_zero, Finset.sum_singleton, Int.cast_neg, Int.cast_natCast] at h0
+        have hsub : (n : ℝ) * x (0, 0) - ((-p 0 : ℤ) : ℝ) - -γ =
+            -(-(n : ℝ) * x (0, 0) - (p 0 : ℝ) - γ) := by push_cast; ring
+        rwa [hsub, abs_neg]
+    · rintro (hres | hres)
+      · obtain ⟨p0, hp0⟩ := (hdist γ).mp (mem_inhomResonantSet.mp hres).2
+        refine ⟨fun _ ↦ (n : ℤ), Int.mem_shellFinset.mpr (hpos _ rfl), hx_cube.mpr hx,
+          fun _ ↦ p0, fun j ↦ ?_⟩
+        fin_cases j
+        simpa [DiophantineApproximation.realLinearForm_apply, hpos _ rfl] using hp0
+      · obtain ⟨p0, hp0⟩ := (hdist (-γ)).mp (mem_inhomResonantSet.mp hres).2
+        refine ⟨fun _ ↦ -(n : ℤ), Int.mem_shellFinset.mpr (hneg _ rfl), hx_cube.mpr hx,
+          fun _ ↦ -p0, fun j ↦ ?_⟩
+        obtain rfl : j = 0 := Fin.eq_zero j
+        simp only [DiophantineApproximation.realLinearForm_apply, Finset.univ_unique,
+          Fin.default_eq_zero, Finset.sum_singleton, Int.cast_neg, Int.cast_natCast, hneg _ rfl]
+        rwa [show -(n : ℝ) * x (0, 0) - -((p0 : ℤ) : ℝ) - γ =
+          -((n : ℝ) * x (0, 0) - (p0 : ℝ) - -γ) by ring, abs_neg]
+  rw [DiophantineApproximation.inhomApproximableSet_eq_shellLimsup,
+    ProbabilityTheory.mem_shellLimsup]
+  constructor
+  · intro h
+    obtain ⟨_, _, _, _, hx_in, _⟩ := h 0
+    have hx : x (0, 0) ∈ Set.Ico 0 1 := hx_cube.mp hx_in
+    refine ⟨hx, ?_⟩
+    have hfreq : ∃ᶠ n : ℕ in Filter.atTop,
+        x (0, 0) ∈ inhomResonantSet γ ψ n ∨ x (0, 0) ∈ inhomResonantSet (-γ) ψ n := by
+      rw [Filter.frequently_atTop]; intro Q
+      obtain ⟨n, hn, q, hq, hmem⟩ := h Q
+      exact ⟨n, le_trans (Nat.le_add_right Q 1) hn,
+        (hlevel n (le_trans (Nat.le_add_left 1 Q) hn) hx).mp ⟨q, hq, hmem⟩⟩
+    simpa only [inhomApproximableSet_def, mem_limsup_iff_frequently_mem,
+      frequently_or_distrib] using hfreq
+  · rintro ⟨hx, hmem⟩ Q
+    have hfreq : ∃ᶠ n : ℕ in Filter.atTop,
+        x (0, 0) ∈ inhomResonantSet γ ψ n ∨ x (0, 0) ∈ inhomResonantSet (-γ) ψ n := by
+      simpa only [inhomApproximableSet_def, mem_limsup_iff_frequently_mem,
+        frequently_or_distrib] using hmem
+    obtain ⟨n, hn, hn_mem⟩ := (Filter.frequently_atTop.mp hfreq) (Q + 1)
+    exact ⟨n, hn, (hlevel n (le_trans (Nat.le_add_left 1 Q) hn) hx).mpr hn_mem⟩
+
 end Definitions
 
 /-! ### Canonical Weak Inhomogeneous Duffin–Schaeffer Predicates -/
@@ -190,7 +281,7 @@ section Conjecture
 $\Psi(n) \ge 0$ for all $n \ge 1$ and $\sum_{n=1}^\infty \frac{\varphi(n)}{n} \Psi(n) = \infty$,
 then for Lebesgue almost every $\alpha \in \mathbb{R}$ there exist infinitely many $n \ge 1$ with
 $\|n\alpha - \gamma\| < \Psi(n)$. -/
-def WeakInhomogeneousDuffinSchaefferAt (γ : ℝ) (Ψ : ℕ → ℝ) : Prop :=
+@[expose] def WeakInhomogeneousDuffinSchaefferAt (γ : ℝ) (Ψ : ℕ → ℝ) : Prop :=
   (∀ n, 1 ≤ n → 0 ≤ Ψ n) →
     ¬ Summable (fun n : ℕ ↦ (Nat.totient n : ℝ) * Ψ n / (n : ℝ)) →
     ∀ᵐ α : ℝ, α ∈ inhomApproximableSet γ Ψ
@@ -215,7 +306,7 @@ theorem weakInhomogeneousDuffinSchaefferAt_iff (γ : ℝ) (Ψ : ℕ → ℝ) :
 every $\gamma \in \mathbb{R}$ and every $\Psi : \mathbb{N} \to [0, \infty)$ satisfying
 $\sum_{n=1}^\infty \frac{\varphi(n)}{n}\Psi(n) = \infty$, almost every $\alpha \in \mathbb{R}$
 satisfies $\|n\alpha - \gamma\| < \Psi(n)$ for infinitely many $n \ge 1$. -/
-def WeakInhomogeneousDuffinSchaeffer : Prop :=
+@[expose] def WeakInhomogeneousDuffinSchaeffer : Prop :=
   ∀ (γ : ℝ) (Ψ : ℕ → ℝ), WeakInhomogeneousDuffinSchaefferAt γ Ψ
 
 /-- Definitional unfolding of `TauCeti.WeakInhomogeneousDuffinSchaeffer`. -/
@@ -263,93 +354,36 @@ private lemma univ_eq_iUnion_Ico_translates :
   · simp only [Int.cast_neg]; linarith [Int.floor_le x]
   · simp only [Int.cast_neg]; linarith [Int.lt_floor_add_one x]
 
-private lemma volume_distInt_sub_lt_inter_Ico_le (γ r : ℝ) :
-    volume ({y : ℝ | Real.distInt (y - γ) < r} ∩ Ico 0 1) ≤ ENNReal.ofReal (2 * r) := by
-  let I : ℤ → Set ℝ := fun k ↦ Ico (-(k : ℝ)) (1 - (k : ℝ))
-  let B : Set ℝ := Metric.ball γ r
-  have hsub : {y : ℝ | Real.distInt (y - γ) < r} ∩ Ico 0 1 ⊆
-      ⋃ k : ℤ, (fun y : ℝ ↦ y - (k : ℝ)) ⁻¹' (B ∩ I k) := by
-    rintro y ⟨hy_dist, hy_ico⟩
-    let k : ℤ := round (y - γ)
-    refine mem_iUnion.mpr ⟨k, ?_, ?_⟩
-    · change (y - (k : ℝ)) ∈ Metric.ball γ r
-      rw [Metric.mem_ball, Real.dist_eq]
-      rw [mem_ofPred_eq, Real.distInt_def] at hy_dist
-      simpa [k, sub_right_comm] using hy_dist
-    · simp only [I, mem_Ico]
-      exact ⟨by linarith [hy_ico.1], by linarith [hy_ico.2]⟩
-  have hdisj : Pairwise (fun k₁ k₂ : ℤ ↦ Disjoint (B ∩ I k₁) (B ∩ I k₂)) := by
-    intro k₁ k₂ hne
-    rw [Set.disjoint_iff]
-    rintro y ⟨⟨_, hy1⟩, ⟨_, hy2⟩⟩
-    rw [Set.mem_Ico] at hy1 hy2
-    rcases lt_or_gt_of_ne hne with h | h
-    · have : (k₁ : ℝ) + 1 ≤ (k₂ : ℝ) := by exact_mod_cast h
-      linarith [hy1.2, hy2.1]
-    · have : (k₂ : ℝ) + 1 ≤ (k₁ : ℝ) := by exact_mod_cast h
-      linarith [hy1.1, hy2.2]
-  have hmeas : ∀ k : ℤ, MeasurableSet (B ∩ I k) := fun _ ↦
-    measurableSet_ball.inter measurableSet_Ico
-  calc volume ({y : ℝ | Real.distInt (y - γ) < r} ∩ Ico 0 1)
-      ≤ volume (⋃ k : ℤ, (fun y : ℝ ↦ y - (k : ℝ)) ⁻¹' (B ∩ I k)) := measure_mono hsub
-    _ ≤ ∑' k : ℤ, volume ((fun y : ℝ ↦ y - (k : ℝ)) ⁻¹' (B ∩ I k)) := measure_iUnion_le _
-    _ = ∑' k : ℤ, volume (B ∩ I k) := by
-        congr 1; funext k
-        simpa [sub_eq_add_neg] using measure_preimage_add_right volume (-(k : ℝ)) (B ∩ I k)
-    _ = volume (⋃ k : ℤ, (B ∩ I k)) := (measure_iUnion hdisj hmeas).symm
-    _ ≤ volume B := measure_mono (iUnion_subset fun _ ↦ inter_subset_left)
-    _ = ENNReal.ofReal (2 * r) := by rw [Real.volume_ball]
-
 /-- Measure bound on $[0, 1)$ for the level-`n` inhomogeneous resonant set (`n ≥ 1`):
 `volume (inhomResonantSet γ Ψ n ∩ Ico 0 1) ≤ ENNReal.ofReal (2 * Ψ n)`. -/
 theorem volume_inhomResonantSet_inter_Ico_le (γ : ℝ) (Ψ : ℕ → ℝ) {n : ℕ} (hn : 1 ≤ n) :
     volume (inhomResonantSet γ Ψ n ∩ Ico 0 1) ≤ ENNReal.ofReal (2 * Ψ n) := by
-  let S : Set ℝ := {y : ℝ | Real.distInt (y - γ) < Ψ n} ∩ Ico 0 1
-  have hnR : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hsub : inhomResonantSet γ Ψ n ∩ Ico 0 1 ⊆
-      ⋃ k ∈ Finset.range n, (fun x : ℝ ↦ (n : ℝ) * x - (k : ℝ)) ⁻¹' S := by
+  let q : Fin 1 → ℤ := fun _ ↦ (n : ℤ)
+  have hq : q ≠ 0 := fun h ↦ by have := congrFun h 0; simp [q] at this; omega
+  let S : Set (Fin 1 × Fin 1 → ℝ) :=
+    DiophantineApproximation.inhomLinearFormSet 1 1 (fun _ ↦ γ) q (Ψ n)
+  let c : ℝ → (Fin 1 × Fin 1 → ℝ) := fun α _ ↦ α
+  let _ : Unique (Fin 1 × Fin 1) :=
+    ⟨⟨(0, 0)⟩, fun p ↦ Prod.ext (Fin.eq_zero p.1) (Fin.eq_zero p.2)⟩
+  have hc_mp : MeasurePreserving c (volume : Measure ℝ) (volume : Measure (Fin 1 × Fin 1 → ℝ)) :=
+    (volume_preserving_funUnique (Fin 1 × Fin 1) ℝ).symm
+  have hsub : inhomResonantSet γ Ψ n ∩ Ico 0 1 ⊆ c ⁻¹' S := by
     rintro α ⟨hres, hico⟩
+    refine ⟨DiophantineApproximation.mem_unitCube.mpr fun _ ↦ hico,
+      fun _ ↦ round ((n : ℝ) * α - γ), fun j ↦ ?_⟩
+    fin_cases j
     have hdist := (mem_inhomResonantSet.mp hres).2
-    let j : ℤ := ⌊(n : ℝ) * α⌋
-    have hj_nn : 0 ≤ j := Int.floor_nonneg.mpr (mul_nonneg hnR.le hico.1)
-    have hj_lt : j < n := Int.floor_lt.mpr (by
-      exact_mod_cast (mul_lt_of_lt_one_right hnR hico.2))
-    let k : ℕ := j.toNat
-    have hk_eq : (k : ℤ) = j := Int.toNat_of_nonneg hj_nn
-    have hk_mem : k ∈ Finset.range n := Finset.mem_range.mpr (by omega)
-    refine mem_iUnion₂.mpr ⟨k, hk_mem, mem_preimage.mpr ⟨?_, ?_, ?_⟩⟩
-    · have hsub_eq : ((n : ℝ) * α - (k : ℝ)) - γ = ((n : ℝ) * α - γ) - ((k : ℤ) : ℝ) := by
-        push_cast; ring
-      rwa [mem_ofPred_eq, hsub_eq, Real.distInt_sub_intCast]
-    · simp only [sub_nonneg]
-      have : (k : ℝ) = (j : ℝ) := by exact_mod_cast hk_eq
-      rw [this]
-      exact Int.floor_le _
-    · simp only [sub_lt_iff_lt_add']
-      have : (k : ℝ) = (j : ℝ) := by exact_mod_cast hk_eq
-      rw [this]
-      exact Int.lt_floor_add_one _
-  have hpiece : ∀ k : ℕ,
-      volume ((fun x : ℝ ↦ (n : ℝ) * x - (k : ℝ)) ⁻¹' S) =
-        ENNReal.ofReal ((n : ℝ)⁻¹) * volume S := fun k ↦ by
-    have hcomp : (fun x : ℝ ↦ (n : ℝ) * x - (k : ℝ)) ⁻¹' S =
-        ((n : ℝ) • ·) ⁻¹' ((fun u : ℝ ↦ u - (k : ℝ)) ⁻¹' S) := by
-      ext x; simp [smul_eq_mul]
-    rw [hcomp, Measure.addHaar_preimage_smul volume hnR.ne', Module.finrank_self, pow_one,
-      abs_of_pos (inv_pos.mpr hnR)]
-    congr 1
-    simp [sub_eq_add_neg]
+    rw [Real.distInt_def] at hdist
+    simpa [c, q, DiophantineApproximation.realLinearForm_apply, sub_right_comm] using hdist
   calc volume (inhomResonantSet γ Ψ n ∩ Ico 0 1)
-      ≤ volume (⋃ k ∈ Finset.range n, (fun x : ℝ ↦ (n : ℝ) * x - (k : ℝ)) ⁻¹' S) :=
-        measure_mono hsub
-    _ ≤ ∑ k ∈ Finset.range n, volume ((fun x : ℝ ↦ (n : ℝ) * x - (k : ℝ)) ⁻¹' S) :=
-        measure_biUnion_finset_le _ _
-    _ = (n : ℝ≥0∞) * (ENNReal.ofReal ((n : ℝ)⁻¹) * volume S) := by
-        simp [hpiece, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    _ = volume S := by
-        rw [← mul_assoc, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul hnR.le,
-          mul_inv_cancel₀ hnR.ne', ENNReal.ofReal_one, one_mul]
-    _ ≤ ENNReal.ofReal (2 * Ψ n) := volume_distInt_sub_lt_inter_Ico_le γ (Ψ n)
+      ≤ volume (c ⁻¹' S) := measure_mono hsub
+    _ = volume S :=
+        hc_mp.measure_preimage
+          (DiophantineApproximation.measurableSet_inhomLinearFormSet 1 1 _ q _).nullMeasurableSet
+    _ = ENNReal.ofReal (min 1 (2 * Ψ n)) := by
+        simpa [S] using DiophantineApproximation.volume_inhomLinearFormSet_eq_pow_min
+          (n := 1) (m := 1) (fun _ ↦ γ) hq (Ψ n)
+    _ ≤ ENNReal.ofReal (2 * Ψ n) := ENNReal.ofReal_le_ofReal (min_le_right _ _)
 
 /-- **Convergent inhomogeneous Khintchine/Borel–Cantelli theorem** (under standard Lean axioms):
 if $\Psi : \mathbb{N} \to \mathbb{R}$ satisfies $\Psi(n) \ge 0$ for all $n \ge 1$ and

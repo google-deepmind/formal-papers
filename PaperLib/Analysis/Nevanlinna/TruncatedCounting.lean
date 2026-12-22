@@ -33,6 +33,11 @@ counting functions built directly on Mathlib's `Function.locallyFinsuppWithin.lo
 
 Standard Nevanlinna truncated and restricted counting functions (Hayman, *Meromorphic Functions*,
 Oxford, 1964; Lahiri–Dewan, *Kodai Math. J.* 26 (2003), 95–100; Lahiri–Sarkar, *JIPAM* 5 (2004));
+
+## References
+
+* Goutam Haldar, *Value distribution and uniqueness for q-difference of meromorphic functions
+  Sharing Two Sets*, arXiv:2103.03630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

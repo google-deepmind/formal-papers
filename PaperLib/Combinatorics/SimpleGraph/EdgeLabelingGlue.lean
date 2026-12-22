@@ -52,6 +52,8 @@ bounded edge-weightings `SimpleGraph.EdgeLabeling.IsKWeighting` under standard L
   2007, doi:10.1007/978-1-84628-970-5.
 - G. Chartrand and P. Zhang, *Chromatic Graph Theory*, CRC Press, 2008,
   doi:10.1201/9780429438868.
+* Ralph Keusch, *A solution to the 1-2-3 conjecture*, arXiv:2303.02611 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +182,7 @@ theorem inducedWeight_add_eq_of_mem_of_eq_on_compl [AddCommMonoid M] [Finite G.e
     (heq : ∀ e ≠ e₀, ω' e = ω e) :
     G.inducedWeight ω' v + ω e₀ = G.inducedWeight ω v + ω' e₀ := by
   classical
-  let S := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+  let S := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
   have hmem : e₀ ∈ S := by
     simp only [S, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, G.edge_mem_incidenceSet_iff, hv]
   have hsum : ∀ f : G.EdgeLabeling M,
@@ -266,9 +268,9 @@ theorem inducedWeight_sup_pullback [AddCommMonoid M] {G₁ G₂ : SimpleGraph V}
       G₁.inducedWeight (ω.pullback (Hom.ofLE (hsup ▸ le_sup_left))) v +
         G₂.inducedWeight (ω.pullback (Hom.ofLE (hsup ▸ le_sup_right))) v := by
   classical
-  let S := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
-  let S₁ := (Set.toFinite {e : G₁.edgeSet | e.1 ∈ G₁.incidenceSet v}).toFinset
-  let S₂ := (Set.toFinite {e : G₂.edgeSet | e.1 ∈ G₂.incidenceSet v}).toFinset
+  let S := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
+  let S₁ := (Set.toFinite {e : G₁.edgeSet | e.val ∈ G₁.incidenceSet v}).toFinset
+  let S₂ := (Set.toFinite {e : G₂.edgeSet | e.val ∈ G₂.incidenceSet v}).toFinset
   let ι₁ : G₁.edgeSet → G.edgeSet := (Hom.ofLE (hsup ▸ le_sup_left)).mapEdgeSet
   let ι₂ : G₂.edgeSet → G.edgeSet := (Hom.ofLE (hsup ▸ le_sup_right)).mapEdgeSet
   have hι₁ : Function.Injective ι₁ := Hom.mapEdgeSet.injective _ Function.injective_id
@@ -280,11 +282,11 @@ theorem inducedWeight_sup_pullback [AddCommMonoid M] {G₁ G₂ : SimpleGraph V}
       G₂.edge_mem_incidenceSet_iff]
     constructor
     · intro hv
-      have he : e.1 ∈ (G₁ ⊔ G₂).edgeSet := hsup ▸ e.2
+      have he : e.val ∈ (G₁ ⊔ G₂).edgeSet := hsup ▸ e.property
       rw [edgeSet_sup] at he
       rcases he with h1 | h2
-      · exact Or.inl ⟨⟨e.1, h1⟩, hv, Subtype.ext (congrFun Sym2.map_id' e.1)⟩
-      · exact Or.inr ⟨⟨e.1, h2⟩, hv, Subtype.ext (congrFun Sym2.map_id' e.1)⟩
+      · exact Or.inl ⟨⟨e.val, h1⟩, hv, Subtype.ext (congrFun Sym2.map_id' e.val)⟩
+      · exact Or.inr ⟨⟨e.val, h2⟩, hv, Subtype.ext (congrFun Sym2.map_id' e.val)⟩
     · rintro (⟨e₁, hv, rfl⟩ | ⟨e₂, hv, rfl⟩) <;> simpa [ι₁, ι₂] using hv
   have hdisj_img : Disjoint (S₁.image ι₁) (S₂.image ι₂) := by
     rw [Finset.disjoint_left]
@@ -293,7 +295,7 @@ theorem inducedWeight_sup_pullback [AddCommMonoid M] {G₁ G₂ : SimpleGraph V}
     rcases Finset.mem_image.mp he2 with ⟨e₂, _, heq⟩
     have hval : (e₁ : Sym2 V) = e₂ := by
       simpa [ι₁, ι₂] using (congrArg Subtype.val heq).symm
-    exact Set.disjoint_left.mp hdisj e₁.2 (hval ▸ e₂.2)
+    exact Set.disjoint_left.mp hdisj e₁.property (hval ▸ e₂.property)
   rw [inducedWeight_def, inducedWeight_def, inducedWeight_def]
   let f : G.edgeSet → M := ω
   change ∑ e ∈ S, f e = ∑ e ∈ S₁, f (ι₁ e) + ∑ e ∈ S₂, f (ι₂ e)
@@ -310,17 +312,17 @@ private noncomputable def edgeSetSupEquiv {G G₁ G₂ : SimpleGraph V}
       rintro (e₁ | e₂) (e₁' | e₂') h
       · exact congrArg Sum.inl (Hom.mapEdgeSet.injective _ Function.injective_id h)
       · have hval : (e₁ : Sym2 V) = e₂' := by simpa using congrArg Subtype.val h
-        exact False.elim (Set.disjoint_left.mp hdisj e₁.2 (hval ▸ e₂'.2))
+        exact False.elim (Set.disjoint_left.mp hdisj e₁.property (hval ▸ e₂'.property))
       · have hval : (e₂ : Sym2 V) = e₁' := by simpa using congrArg Subtype.val h
-        exact False.elim (Set.disjoint_left.mp hdisj e₁'.2 (hval ▸ e₂.2))
+        exact False.elim (Set.disjoint_left.mp hdisj e₁'.property (hval ▸ e₂.property))
       · exact congrArg Sum.inr (Hom.mapEdgeSet.injective _ Function.injective_id h),
      by
       intro e
-      have he : e.1 ∈ (G₁ ⊔ G₂).edgeSet := hsup ▸ e.2
+      have he : e.val ∈ (G₁ ⊔ G₂).edgeSet := hsup ▸ e.property
       rw [edgeSet_sup] at he
       rcases he with h1 | h2
-      · exact ⟨Sum.inl ⟨e.1, h1⟩, Subtype.ext (congrFun Sym2.map_id' e.1)⟩
-      · exact ⟨Sum.inr ⟨e.1, h2⟩, Subtype.ext (congrFun Sym2.map_id' e.1)⟩⟩
+      · exact ⟨Sum.inl ⟨e.val, h1⟩, Subtype.ext (congrFun Sym2.map_id' e.val)⟩
+      · exact ⟨Sum.inr ⟨e.val, h2⟩, Subtype.ext (congrFun Sym2.map_id' e.val)⟩⟩
 
 namespace EdgeLabeling
 
@@ -412,14 +414,14 @@ private lemma mem_of_mem_edgeSet_spanningCoe {s : Set V} {H : SimpleGraph s} {e 
     rw [map_adj] at hxy
     obtain ⟨x', y', _, hx', hy'⟩ := hxy
     rcases Sym2.mem_iff.mp ha with rfl | rfl
-    · exact hx' ▸ x'.2
-    · exact hy' ▸ y'.2
+    · exact hx' ▸ x'.property
+    · exact hy' ▸ y'.property
 
 /-- Lift an edge labeling on `H : SimpleGraph s` (in particular, `G.induce s`) to the spanning
 graph `H.spanningCoe : SimpleGraph V`. -/
 noncomputable def EdgeLabeling.liftSpanningCoe {s : Set V} {H : SimpleGraph s}
     (ω : H.EdgeLabeling K) : H.spanningCoe.EdgeLabeling K := fun e ↦
-  ω ⟨Sym2.pmap Subtype.mk e.1 (mem_of_mem_edgeSet_spanningCoe e.2), by
+  ω ⟨Sym2.pmap Subtype.mk e.val (mem_of_mem_edgeSet_spanningCoe e.property), by
     rcases e with ⟨e, he⟩
     induction e using Sym2.ind with
     | _ x y =>
@@ -483,14 +485,15 @@ theorem inducedWeight_liftSpanningCoe_of_mem [AddCommMonoid M] {s : Set V} {H : 
   refine (Finset.sum_bij (fun e _ ↦ (Embedding.spanningCoe H).mapEdgeSet e)
     (fun e he ↦ by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he ⊢
-      exact ⟨((Embedding.spanningCoe H).mapEdgeSet e).2,
+      exact ⟨((Embedding.spanningCoe H).mapEdgeSet e).property,
         Sym2.mem_map.mpr ⟨⟨v, hv⟩, he.2, rfl⟩⟩)
     (fun _ _ _ _ h ↦ (Embedding.spanningCoe H).mapEdgeSet.injective h)
     (fun e he ↦ by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-      have hvw : H.spanningCoe.Adj v w := H.spanningCoe.mem_edgeSet.mp (hw ▸ e.2)
-      have hw_mem : w ∈ s := mem_of_mem_edgeSet_spanningCoe e.2 w (hw ▸ Sym2.mem_mk_right v w)
+      have hvw : H.spanningCoe.Adj v w := H.spanningCoe.mem_edgeSet.mp (hw ▸ e.property)
+      have hw_mem : w ∈ s :=
+          mem_of_mem_edgeSet_spanningCoe e.property w (hw ▸ Sym2.mem_mk_right v w)
       have hvw' : H.Adj ⟨v, hv⟩ ⟨w, hw_mem⟩ := by
         rwa [← Embedding.map_adj_iff (Embedding.spanningCoe H)]
       refine ⟨⟨s(⟨v, hv⟩, ⟨w, hw_mem⟩), H.mem_edgeSet.mpr hvw'⟩, ?_, Subtype.ext (by simp [hw])⟩
@@ -505,7 +508,7 @@ theorem inducedWeight_liftSpanningCoe_of_notMem [AddCommMonoid M] {s : Set V} {H
   refine inducedWeight_eq_zero_of_forall_not_adj _ fun w hvw ↦ hv ?_
   rw [map_adj] at hvw
   obtain ⟨u', _, _, hu', _⟩ := hvw
-  exact hu' ▸ u'.2
+  exact hu' ▸ u'.property
 
 /-- If `R` is an independent set of `G` and `B = Rᶜ`, then `G` decomposes as the edge-disjoint
 union of `(G.induce B).spanningCoe` and `G.between R B`. -/
@@ -538,9 +541,9 @@ theorem disjoint_edgeSet_spanningCoe_induce_between (G : SimpleGraph V) (R : Set
     obtain ⟨u', v', _, hu', hv'⟩ := h1
     rcases h2.2 with ⟨huR, _⟩ | ⟨_, hvR⟩
     · have h' : (u' : V) = u := hu'
-      exact u'.2 (h' ▸ huR)
+      exact u'.property (h' ▸ huR)
     · have h' : (v' : V) = v := hv'
-      exact v'.2 (h' ▸ hvR)
+      exact v'.property (h' ▸ hvR)
 
 end UpdateAndGluing
 
@@ -607,7 +610,7 @@ theorem exists_isVertexColoring_glue_top_fin3 :
     rw [Set.mem_singleton_iff] at hu hv
     exact absurd (hu.trans hv.symm) huv
   let ω₁ : (G.induce Rᶜ).EdgeLabeling ℕ := fun _ ↦ 2
-  let ω₂ : (G.between R Rᶜ).EdgeLabeling ℕ := fun e ↦ if e.1 = s(0, 1) then 1 else 3
+  let ω₂ : (G.between R Rᶜ).EdgeLabeling ℕ := fun e ↦ if e.val = s(0, 1) then 1 else 3
   refine ⟨hR, ω₁, ω₂, ?_⟩
   let hsup := eq_spanningCoe_induce_sup_between hR
   let hdisj := disjoint_edgeSet_spanningCoe_induce_between G R

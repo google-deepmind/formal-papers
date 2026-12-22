@@ -179,7 +179,7 @@ theorem range_relatorQuotToAbelianization_eq_ker_abelianizationMap
         rw [map_mul, map_inv, Additive.ofMul.injective hy, inv_mul_cancel]⟩
     have hmem := (map_inf_commutator_le_of_le_comap (R₂ := ⊤) p (fun _ _ ↦ Subgroup.mem_top _)
       _ hx).2
-    rw [map_mul, map_inv, MonoidHom.mem_ker.1 r.2, mul_one] at hmem
+    rw [map_mul, map_inv, MonoidHom.mem_ker.1 r.property, mul_one] at hmem
     simpa using (commutator G).inv_mem hmem
   · have hmap : commutator G ≤ (commutator F).map p := by
       rw [commutator_def, Subgroup.commutator_le]; intro u _ v _
@@ -262,17 +262,20 @@ def relatorQuotMap {F₁ F₂ G₁ G₂ : Type*} [Group F₁] [Group F₂] [Grou
       Additive (p₂.ker ⧸ ⁅(⊤ : Subgroup F₂), p₂.ker⁆.subgroupOf p₂.ker) :=
   (QuotientGroup.lift (⁅(⊤ : Subgroup F₁), p₁.ker⁆.subgroupOf p₁.ker)
     ((QuotientGroup.mk' (⁅(⊤ : Subgroup F₂), p₂.ker⁆.subgroupOf p₂.ker)).comp
-      ((ψt.domRestrict p₁.ker).codRestrict p₂.ker fun r ↦ ker_le_comap_of_comp_eq hcomm r.2))
+      ((ψt.domRestrict p₁.ker).codRestrict p₂.ker
+        fun r ↦ ker_le_comap_of_comp_eq hcomm r.property))
     fun r hr ↦ (QuotientGroup.eq_one_iff _).2
-      (map_mutualCommutator_le_of_le_comap ψt (ker_le_comap_of_comp_eq hcomm) r.1 hr)).toAdditive
+      (map_mutualCommutator_le_of_le_comap ψt (ker_le_comap_of_comp_eq hcomm)
+        r.val hr)).toAdditive
 
 @[simp, grind =] theorem relatorQuotMap_mk {F₁ F₂ G₁ G₂ : Type*}
     [Group F₁] [Group F₂] [Group G₁] [Group G₂]
     {p₁ : F₁ →* G₁} {p₂ : F₂ →* G₂} {ψ : G₁ →* G₂}
     (ψt : F₁ →* F₂) (hcomm : p₂.comp ψt = ψ.comp p₁) (r : p₁.ker) :
     relatorQuotMap ψt hcomm (Additive.ofMul (QuotientGroup.mk r)) =
-      Additive.ofMul (QuotientGroup.mk ⟨ψt r.1,
-        (DFunLike.congr_fun hcomm r.1).trans ((congrArg ψ r.2).trans (map_one ψ))⟩) := (rfl)
+      Additive.ofMul (QuotientGroup.mk ⟨ψt r.val,
+        (DFunLike.congr_fun hcomm r.val).trans
+          ((congrArg ψ r.property).trans (map_one ψ))⟩) := (rfl)
 
 private lemma presentationH2IsoPoly_inv_naturality {k F₁ F₂ G₁ G₂ : Type} [CommRing k]
     [Group F₁] [Group F₂] [Group G₁] [Group G₂]

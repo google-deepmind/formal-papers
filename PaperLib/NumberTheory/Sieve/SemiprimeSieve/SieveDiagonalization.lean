@@ -15,6 +15,11 @@ multidimensional Selberg sieve under standard Lean axioms:
   form diagonalization with explicit error $C_1 M^2 (B_0 - 1)^{-1} S_W(R)^k$.
 - `PaperLib.SemiprimeSieve.abs_selbergS2BilinForm_sub_diag_le`: two-sided signed bilinear $S_2$
   diagonalization with explicit error $C_2 M_1 M_2 (B_0 - 1)^{-1} S_W(R)^{d+2}$.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

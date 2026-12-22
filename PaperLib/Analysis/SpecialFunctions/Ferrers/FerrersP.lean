@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.Ferrers.CutHypergeometric
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -51,6 +52,8 @@ Gaussian hypergeometric function (`PaperLib.Complex.regularizedGaussHGFunCut`).
   *NIST Handbook of Mathematical Functions*, Cambridge University Press, 2010, §14.3, §15.4.
 * F. W. J. Olver and J. M. Smith, "Associated Legendre functions on the cut",
   *J. Comput. Phys.* 51 (1983), no. 3, 502–518.
+* Hans Volkmer, *Fourier series representation of Ferrers function P*, arXiv:2109.00156 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -881,7 +884,7 @@ private lemma regularizedGaussHGFunCut_neg_one_of_re_pos {a b : ℂ}
       congr 1; push_cast; ring
     have h1u_prod :
         ((1 - r : ℝ) : ℂ) ^ (b - 1) * ((1 + r : ℝ) : ℂ) ^ (b - 1) = (1 - (u : ℂ)) ^ (b - 1) := by
-      rw [← mul_cpow_ofReal_nonneg h1r_pos.le h1pr_pos.le, ← ofReal_mul,
+      rw [← ofReal_mul_cpow h1r_pos.le, ← ofReal_mul,
         show (1 - r) * (1 + r) = 1 - u by linear_combination -hr_sq, ofReal_sub, ofReal_one]
     have hu_prod :
         (u : ℂ) ^ ((a - 2 * b) / 2) * (((u ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) =

@@ -57,6 +57,11 @@ theorem for Hamiltonicity in the Erdős–Rényi random graph `G(V, p)`:
   `SimpleGraph.tendsto_binomialRandom_isHamiltonian_sup_of_expander`
 * `SimpleGraph.tendsto_binomialRandom_isHamiltonian_of_log`,
   `SimpleGraph.exists_nontrivial_posa_sprinkling_witness`
+
+## References
+
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,15 +80,15 @@ section MultiRoundUnion
 /-- Independent union probability `p + q - p * q` on `unitInterval`. -/
 def unitIntervalSup (p q : unitInterval) : unitInterval :=
   ⟨(p : ℝ) + (q : ℝ) - (p : ℝ) * (q : ℝ),
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩
 
 /-- Defining formula for `unitIntervalSup`. -/
 lemma unitIntervalSup_def (p q : unitInterval) :
     unitIntervalSup p q =
       ⟨(p : ℝ) + (q : ℝ) - (p : ℝ) * (q : ℝ),
-        by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-        by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩ :=
+        by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+        by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩ :=
   rfl
 
 /-- Real coercion of `unitIntervalSup p q`. -/
@@ -223,15 +228,15 @@ theorem binomialRandom_map_finset_sup {V : Type*} [Finite V] (m : ℕ) (q : unit
     (Measure.pi fun _ : Fin m ↦ G(V, q)).map
         (fun ω : Fin m → SimpleGraph V ↦ Finset.univ.sup ω) =
       G(V, ⟨1 - (1 - (q : ℝ)) ^ m,
-        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.2.2) (sub_le_self 1 q.2.1)),
-        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.2.2) m)⟩) := by
+        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.property.2) (sub_le_self 1 q.property.1)),
+        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.property.2) m)⟩) := by
   classical
   cases nonempty_fintype V
   induction m with
   | zero =>
     have h1 : (⟨1 - (1 - (q : ℝ)) ^ 0,
-        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.2.2) (sub_le_self 1 q.2.1)),
-        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.2.2) 0)⟩ : unitInterval) = 0 := by
+        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.property.2) (sub_le_self 1 q.property.1)),
+        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.property.2) 0)⟩ : unitInterval) = 0 := by
       ext
       simp
     rw [h1, binomialRandom_zero]
@@ -262,11 +267,11 @@ theorem binomialRandom_map_finset_sup {V : Type*} [Finite V] (m : ℕ) (q : unit
       rfl
     have hsup_eq : unitIntervalSup q
         ⟨1 - (1 - (q : ℝ)) ^ m,
-          sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.2.2) (sub_le_self 1 q.2.1)),
-          sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.2.2) m)⟩ =
+          sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.property.2) (sub_le_self 1 q.property.1)),
+          sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.property.2) m)⟩ =
         ⟨1 - (1 - (q : ℝ)) ^ (m + 1),
-          sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.2.2) (sub_le_self 1 q.2.1)),
-          sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.2.2) (m + 1))⟩ := by
+          sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.property.2) (sub_le_self 1 q.property.1)),
+          sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.property.2) (m + 1))⟩ := by
       ext
       simp only [coe_unitIntervalSup]
       ring
@@ -409,7 +414,7 @@ private lemma binomialRandom_forall_notMem_boosterFinset_le {V : Type*} [Fintype
   rw [heq, binomialRandom_disjoint q (hedge ▸ H.boosterFinset.finite_toSet), hedge,
     Set.ncard_coe_finset]
   have hle1 : (unitInterval.toNNReal (σ q) : ℝ≥0∞) ≤ 1 :=
-    ENNReal.coe_le_one_iff.mpr (by change (σ q : ℝ) ≤ 1; exact (σ q).2.2)
+    ENNReal.coe_le_one_iff.mpr (by change (σ q : ℝ) ≤ 1; exact (σ q).property.2)
   exact pow_le_pow_of_le_one bot_le hle1 hM
 
 private lemma measure_biInter_badRound_le {V : Type*} [Fintype V] [DecidableEq V]
@@ -582,12 +587,12 @@ theorem binomialRandom_real_sup_not_isHamiltonian_le {V : Type*} [Fintype V] [De
         exact not_not.mpr htop)]
     simp only [ENNReal.toReal_zero]
     positivity
-  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.2.2 hp1
+  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.property.2 hp1
     have h1p_pos : 0 < 1 - (p : ℝ) := sub_pos.mpr hp_lt
     have h2n_pos : (0 : ℝ) < (2 * n : ℕ) := by positivity
     let q : unitInterval :=
       ⟨1 - (1 - (p : ℝ)) ^ (((2 * n : ℕ) : ℝ)⁻¹),
-        sub_nonneg.mpr (Real.rpow_le_one h1p_pos.le (sub_le_self 1 p.2.1) (by positivity)),
+        sub_nonneg.mpr (Real.rpow_le_one h1p_pos.le (sub_le_self 1 p.property.1) (by positivity)),
         sub_le_self 1 (Real.rpow_nonneg h1p_pos.le _)⟩
     have h1q_pos : 0 < 1 - (q : ℝ) := by
       have hq_eq : 1 - (q : ℝ) = (1 - (p : ℝ)) ^ (((2 * n : ℕ) : ℝ)⁻¹) := by
@@ -602,13 +607,13 @@ theorem binomialRandom_real_sup_not_isHamiltonian_le {V : Type*} [Fintype V] [De
       rw [hq_eq, ← Real.rpow_natCast, ← Real.rpow_mul h1p_pos.le,
         inv_mul_cancel₀ h2n_pos.ne', Real.rpow_one]
     have hp_eq_sup : p = ⟨1 - (1 - (q : ℝ)) ^ (2 * n),
-        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.2.2) (sub_le_self 1 q.2.1)),
-        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.2.2) (2 * n))⟩ := by
+        sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr q.property.2) (sub_le_self 1 q.property.1)),
+        sub_le_self 1 (pow_nonneg (sub_nonneg.mpr q.property.2) (2 * n))⟩ := by
       ext
       simp only
       linarith
     have hq_ge : (p : ℝ) / (2 * (n : ℝ)) ≤ (q : ℝ) := by
-      have hbern := one_add_mul_le_pow (by linarith [q.2.2] : -2 ≤ -(q : ℝ)) (2 * n)
+      have hbern := one_add_mul_le_pow (by linarith [q.property.2] : -2 ≤ -(q : ℝ)) (2 * n)
       have h1q : 1 + -(q : ℝ) = 1 - (q : ℝ) := by ring
       rw [h1q, hp_pow] at hbern
       have hmul : (p : ℝ) ≤ (2 * (n : ℝ)) * (q : ℝ) := by
@@ -724,11 +729,11 @@ theorem binomialRandom_real_sup_not_isHamiltonian_le {V : Type*} [Fintype V] [De
       have h1q_pow : (1 - (q : ℝ)) ^ M ≤ Real.exp (-(M : ℝ) * (q : ℝ)) := by
         calc (1 - (q : ℝ)) ^ M
           _ ≤ (Real.exp (-(q : ℝ))) ^ M := pow_le_pow_left₀ h1q_pos.le h1q_exp M
-          _ = Real.exp ((M : ℕ) * (-(q : ℝ))) := (Real.exp_nat_mul (-(q : ℝ)) M).symm
+          _ = Real.exp ((M : ℕ) * (-(q : ℝ))) := (exp_natCast_mul M (-(q : ℝ))).symm
           _ = Real.exp (-(M : ℝ) * (q : ℝ)) := by ring_nf
       have hM_ge := card_sq_div_thirtyTwo_le_booster_bound n
       have harg1 : -(M : ℝ) * (q : ℝ) ≤ -((n : ℝ) ^ 2 / 32) * (q : ℝ) :=
-        mul_le_mul_of_nonneg_right (neg_le_neg hM_ge) q.2.1
+        mul_le_mul_of_nonneg_right (neg_le_neg hM_ge) q.property.1
       have harg2 : -((n : ℝ) ^ 2 / 32) * (q : ℝ) ≤
           -((n : ℝ) ^ 2 / 32) * ((p : ℝ) / (2 * (n : ℝ))) :=
         mul_le_mul_of_nonpos_left hq_ge (by linarith [sq_nonneg (n : ℝ)])
@@ -768,7 +773,7 @@ theorem tendsto_binomialRandom_isHamiltonian_sup_of_expander
   have hcard_top : Tendsto (fun n ↦ Fintype.card (V n)) atTop atTop := by
     rw [← tendsto_natCast_atTop_iff (R := ℝ)]
     refine tendsto_atTop_mono (fun n ↦ ?_) hp
-    simpa using mul_le_of_le_one_left (Nat.cast_nonneg _) (p n).2.2
+    simpa using mul_le_of_le_one_left (Nat.cast_nonneg _) (p n).property.2
   have hpow_zero : Tendsto (fun n ↦ (1 / 2 : ℝ) ^ Fintype.card (V n)) atTop (nhds 0) :=
     (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp hcard_top
   have hnot_zero : Tendsto
@@ -976,12 +981,12 @@ theorem tendsto_binomialRandom_isHamiltonian_of_log
             _ < (2 : ℝ) ^ 9 := by norm_num
             _ < (Real.exp 1) ^ 9 := pow_lt_pow_left₀ hexp1 (by norm_num) (by decide : 9 ≠ 0)
             _ = Real.exp 9 := by
-                rw [← Real.exp_nat_mul]
+                rw [← exp_natCast_mul]
                 norm_num
             _ = Real.exp ((4 : ℕ) * (9 / 4 : ℝ)) := by
                 congr 1
                 norm_num
-            _ = (Real.exp (9 / 4 : ℝ)) ^ 4 := Real.exp_nat_mul (9 / 4 : ℝ) 4
+            _ = (Real.exp (9 / 4 : ℝ)) ^ 4 := exp_natCast_mul 4 (9 / 4 : ℝ)
         have h4lt : (4 : ℝ) < Real.exp (9 / 4 : ℝ) :=
           lt_of_pow_lt_pow_left₀ 4 (Real.exp_pos _).le hpow
         rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _)]
@@ -1292,7 +1297,7 @@ theorem tendsto_binomialRandom_isHamiltonian_of_log
       have hprod_nn : 0 ≤ ((L n + (7 / 4 : ℝ) * LL n) / (n : ℝ)) *
           (((1 / 4 : ℝ) * LL n) / (n : ℝ)) := by
         rw [← hp1n, ← hp2n]
-        exact mul_nonneg (p₁ n).2.1 (p₂ n).2.1
+        exact mul_nonneg (p₁ n).property.1 (p₂ n).property.1
       have hadd : (L n + (7 / 4 : ℝ) * LL n) / (n : ℝ) + ((1 / 4 : ℝ) * LL n) / (n : ℝ) =
           (Real.log (n : ℝ) + 2 * Real.log (Real.log (n : ℝ))) / (n : ℝ) := by
         dsimp [L, LL]
@@ -1466,7 +1471,7 @@ theorem exists_nontrivial_posa_sprinkling_witness :
       have hexp45 : (2.7182818283 : ℝ) ^ 45 < (Real.exp 1) ^ 45 :=
         pow_lt_pow_left₀ Real.exp_one_gt_d9 (by norm_num) (by decide : 45 ≠ 0)
       have heq : (Real.exp 1) ^ 45 = (Real.exp (45 / 32 : ℝ)) ^ 32 := by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; norm_num
+        rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1; norm_num
       linarith [show (4 : ℝ) ^ 32 < (2.7182818283 : ℝ) ^ 45 by norm_num]
     have hbase : 4 * Real.exp (-(45 / 32 : ℝ)) < 1 := by
       rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _)]

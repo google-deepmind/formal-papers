@@ -243,9 +243,9 @@ private theorem exists_pushChartFun_atlasHolder0_bound [FiniteDimensional ℂ E]
         refine ⟨ρ / 4, L, by positivity,
           fun y hy ↦ (hρ_sub (ball_subset_ball (by linarith) hy)).1,
           hlip.mono (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))⟩
-      choose δ L hδ_pos hδ_src hδ_lip using fun x : S_b ↦ hloc x.1 x.2
+      choose δ L hδ_pos hδ_src hδ_lip using fun x : S_b ↦ hloc x.val x.property
       obtain ⟨s, hs⟩ := hSb_comp.elim_finite_subcover
-        (fun x : S_b ↦ ball x.1 (δ x)) (fun _ ↦ isOpen_ball)
+        (fun x : S_b ↦ ball x.val (δ x)) (fun _ ↦ isOpen_ball)
         (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hδ_pos ⟨x, hx⟩)⟩)
       have hs_ne : s.Nonempty := by
         by_contra h
@@ -273,12 +273,12 @@ private theorem exists_pushChartFun_atlasHolder0_bound [FiniteDimensional ℂ E]
           simp only [Set.mem_iUnion, exists_prop] at hx_cov
           obtain ⟨xc, hxc_mem, hx_ball⟩ := hx_cov
           have hδ_le : δmin ≤ δ xc := Finset.inf'_le (fun z ↦ δ z) hxc_mem
-          have hx2 : x ∈ ball xc.1 (2 * δ xc) :=
+          have hx2 : x ∈ ball xc.val (2 * δ xc) :=
             ball_subset_ball (by linarith [hδ_pos xc]) hx_ball
-          have hy2 : y ∈ ball xc.1 (2 * δ xc) := by
+          have hy2 : y ∈ ball xc.val (2 * δ xc) := by
             rw [Metric.mem_ball] at hx_ball ⊢
-            calc dist y xc.1 ≤ dist y x + dist x xc.1 := dist_triangle _ _ _
-              _ = dist x y + dist x xc.1 := by rw [dist_comm]
+            calc dist y xc.val ≤ dist y x + dist x xc.val := dist_triangle _ _ _
+              _ = dist x y + dist x xc.val := by rw [dist_comm]
               _ < δmin + δ xc := add_lt_add hxy hx_ball
               _ ≤ 2 * δ xc := by linarith
           have hsrc_x := hδ_src xc x hx2
@@ -310,11 +310,11 @@ private theorem exists_pushChartFun_atlasHolder0_bound [FiniteDimensional ℂ E]
             simp only [Set.mem_iUnion, exists_prop] at hy_cov
             obtain ⟨xc, hxc_mem, hy_ball⟩ := hy_cov
             have hδ_le : δmin ≤ δ xc := Finset.inf'_le (fun z ↦ δ z) hxc_mem
-            have hy2 : y ∈ ball xc.1 (2 * δ xc) :=
+            have hy2 : y ∈ ball xc.val (2 * δ xc) :=
               ball_subset_ball (by linarith [hδ_pos xc]) hy_ball
-            have hx2 : x ∈ ball xc.1 (2 * δ xc) := by
+            have hx2 : x ∈ ball xc.val (2 * δ xc) := by
               rw [Metric.mem_ball] at hy_ball ⊢
-              calc dist x xc.1 ≤ dist x y + dist y xc.1 := dist_triangle _ _ _
+              calc dist x xc.val ≤ dist x y + dist y xc.val := dist_triangle _ _ _
                 _ < δmin + δ xc := add_lt_add hxy hy_ball
                 _ ≤ 2 * δ xc := by linarith
             have hsrc_x := hδ_src xc x hx2
@@ -385,12 +385,12 @@ private theorem exists_pushChartFun_atlasHolder0_bound [FiniteDimensional ℂ E]
     split_ifs
     · exact hM _
     · simpa using hMa0
-  have hnorm := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (ofSmooth0 A hα1 ψ).1 b) hMa0
+  have hnorm := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (ofSmooth0 A hα1 ψ).val b) hMa0
     (fun x ↦ by
       rw [ofSmooth0_apply, Real.norm_eq_abs]; exact hψ_bd _)
     (holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ by
       rw [ofSmooth0_apply, ofSmooth0_apply]
-      exact (holderOnWith_iff_dist_le.mp (hC_b b hg hsupp hM hH)) x.1 x.2 y.1 y.2)
+      exact (holderOnWith_iff_dist_le.mp (hC_b b hg hsupp hM hH)) x.val x.property y.val y.property)
   have hCb_le : (C_b b : ℝ) ≤ ∑ c : Fin A.N, (C_b c : ℝ) :=
     Finset.single_le_sum (fun _ _ ↦ NNReal.coe_nonneg _) (Finset.mem_univ b)
   dsimp only [B]
@@ -481,9 +481,9 @@ theorem exists_smooth_approx_atlasHolder0 [FiniteDimensional ℂ E] [IsManifold 
       intro x hx
       by_contra hnot
       exact hx (hga_zero hnot)
-    let prodH : HolderSpace α (chartBall A a) ℝ := (ofSmooth0 A hα1 (χ a)).1 a * f.1 a
-    have hprod_eq (x : chartBall A a) : g_a x.1 = prodH x := by
-      simp only [g_a, x.2, ↓reduceIte, prodH, HolderSpace.mul_apply, ofSmooth0_apply,
+    let prodH : HolderSpace α (chartBall A a) ℝ := (ofSmooth0 A hα1 (χ a)).val a * f.val a
+    have hprod_eq (x : chartBall A a) : g_a x.val = prodH x := by
+      simp only [g_a, x.property, ↓reduceIte, prodH, HolderSpace.mul_apply, ofSmooth0_apply,
         evalM0_chartMap]
     let M_a : ℝ := ‖prodH‖
     have hMa0 : 0 ≤ M_a := norm_nonneg _
@@ -597,7 +597,8 @@ theorem exists_smooth_approx_atlasHolder0 [FiniteDimensional ℂ E] [IsManifold 
       simpa only [hInt, Real.toNNReal_one, one_mul] using h1
     have h_bd (k : ℕ) (x : EuclideanSpace ℝ (Fin (2 * n))) : |h_a k x| ≤ M_a := by
       rw [← Real.norm_eq_abs]
-      exact (ρ k).norm_normed_convolution_le (fun z ↦ by rw [Real.norm_eq_abs]; exact hga_bd z) x
+      exact (ρ k).norm_normed_convolution_le
+        (ae_of_all _ fun z ↦ by rw [Real.norm_eq_abs]; exact hga_bd z) x
     have h_tend : TendstoUniformly h_a g_a atTop :=
       ContDiffBump.tendstoUniformly_normed_convolution
         (ContDiffBump.tendsto_rOut_shrinking hδ_conv) (hga_hol.uniformContinuous hα)
@@ -649,8 +650,8 @@ theorem exists_smooth_approx_atlasHolder0 [FiniteDimensional ℂ E] [IsManifold 
       have hy' : y ∈ chartBall A b :=
         ball_subset_closedBall (ball_subset_ball (by linarith [A.hr b]) hy)
       rw [evalM0_chartMap _ b ⟨y, hy'⟩]
-      have h1 : (∑ a : Fin A.N, ofSmooth0 A hα1 (ψSeq a k)).1 b ⟨y, hy'⟩ =
-          ∑ a : Fin A.N, (ofSmooth0 A hα1 (ψSeq a k)).1 b ⟨y, hy'⟩ := by
+      have h1 : (∑ a : Fin A.N, ofSmooth0 A hα1 (ψSeq a k)).val b ⟨y, hy'⟩ =
+          ∑ a : Fin A.N, (ofSmooth0 A hα1 (ψSeq a k)).val b ⟨y, hy'⟩ := by
         let ev : AtlasHolder0 A α →L[ℝ] ℝ :=
           (HolderSpace.evalCLM ⟨y, hy'⟩).comp
             ((ContinuousLinearMap.proj (R := ℝ) b).comp (atlasHolder0Submodule A α).subtypeL)
@@ -691,27 +692,27 @@ private theorem segment_integral_of_tendstoUniformlyOn {V₀ Y : Type*}
     (hg_cont : ∀ k, ContinuousOn (gSeq k) (closedBall 0 R))
     (hg_bd : ∀ k, ∀ z ∈ closedBall (0 : V₀) R, ‖gSeq k z‖ ≤ M)
     (hseg : ∀ k (x y : closedBall (0 : V₀) R),
-      fSeq k y.1 - fSeq k x.1 = ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).1 (y.1 - x.1))
+      fSeq k y.val - fSeq k x.val = ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).val (y.val - x.val))
     (x y : closedBall (0 : V₀) R) :
-    f₀ y.1 - f₀ x.1 = ∫ t in (0 : ℝ)..1, g₀ (segPt x y t).1 (y.1 - x.1) := by
-  have hL : Tendsto (fun k ↦ fSeq k y.1 - fSeq k x.1) atTop (𝓝 (f₀ y.1 - f₀ x.1)) :=
-    (hf.tendsto_at y.2).sub (hf.tendsto_at x.2)
-  have hR : Tendsto (fun k ↦ ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).1 (y.1 - x.1))
-      atTop (𝓝 (∫ t in (0 : ℝ)..1, g₀ (segPt x y t).1 (y.1 - x.1))) := by
+    f₀ y.val - f₀ x.val = ∫ t in (0 : ℝ)..1, g₀ (segPt x y t).val (y.val - x.val) := by
+  have hL : Tendsto (fun k ↦ fSeq k y.val - fSeq k x.val) atTop (𝓝 (f₀ y.val - f₀ x.val)) :=
+    (hf.tendsto_at y.property).sub (hf.tendsto_at x.property)
+  have hR : Tendsto (fun k ↦ ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).val (y.val - x.val))
+      atTop (𝓝 (∫ t in (0 : ℝ)..1, g₀ (segPt x y t).val (y.val - x.val))) := by
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-      (fun _ ↦ M * ‖y.1 - x.1‖) ?_ ?_ intervalIntegrable_const ?_
+      (fun _ ↦ M * ‖y.val - x.val‖) ?_ ?_ intervalIntegrable_const ?_
     · exact Filter.Eventually.of_forall fun k ↦
-        ((ContinuousLinearMap.apply ℝ Y (y.1 - x.1)).continuous.comp
-          ((hg_cont k).comp_continuous (continuous_subtype_val.comp (continuous_segPt x y))
-            fun t ↦ (segPt x y t).2)).aestronglyMeasurable
+        ((ContinuousLinearMap.apply ℝ Y (y.val - x.val)).continuous.comp
+          ((hg_cont k).comp_continuous (continuous_subtypeVal.comp (continuous_segPt x y))
+            fun t ↦ (segPt x y t).property)).aestronglyMeasurable
     · exact Filter.Eventually.of_forall fun k ↦ ae_of_all _ fun t _ ↦
         (ContinuousLinearMap.le_opNorm _ _).trans
-          (mul_le_mul_of_nonneg_right (hg_bd k _ (segPt x y t).2) (norm_nonneg _))
+          (mul_le_mul_of_nonneg_right (hg_bd k _ (segPt x y t).property) (norm_nonneg _))
     · exact ae_of_all _ fun t _ ↦
-        ((ContinuousLinearMap.apply ℝ Y (y.1 - x.1)).continuous.tendsto _).comp
-          (hg.tendsto_at (segPt x y t).2)
-  have hEq : (fun k ↦ fSeq k y.1 - fSeq k x.1) =
-      fun k ↦ ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).1 (y.1 - x.1) :=
+        ((ContinuousLinearMap.apply ℝ Y (y.val - x.val)).continuous.tendsto _).comp
+          (hg.tendsto_at (segPt x y t).property)
+  have hEq : (fun k ↦ fSeq k y.val - fSeq k x.val) =
+      fun k ↦ ∫ t in (0 : ℝ)..1, gSeq k (segPt x y t).val (y.val - x.val) :=
     funext fun k ↦ hseg k x y
   rw [hEq] at hL
   exact tendsto_nhds_unique hL hR
@@ -726,9 +727,9 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
     (hw_bd : ∀ k : ℕ, ‖ofSmooth2 A hα_le (uSeq k)‖ ≤ M_bd) :
     ∃ (ι : ℕ → ℕ) (u_lim : AtlasHolder2 A α), StrictMono ι ∧
       ∀ (a : Fin A.N) (x : chartBall A a),
-        Tendsto (fun k ↦ uSeq (ι k) (chartMap A a x.1)) atTop (𝓝 ((u_lim.1 a).1 x)) ∧
-        Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ (fun y ↦ uSeq (ι k) (chartMap A a y))) x.1) atTop
-          (𝓝 ((u_lim.1 a).2.2 x)) := by
+        Tendsto (fun k ↦ uSeq (ι k) (chartMap A a x.val)) atTop (𝓝 ((u_lim.val a).1 x)) ∧
+        Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ (fun y ↦ uSeq (ι k) (chartMap A a y))) x.val) atTop
+          (𝓝 ((u_lim.val a).2.2 x)) := by
   let H_bd : ℝ≥0 := M_bd.toNNReal
   let uChart : ℕ → Fin A.N → EuclideanSpace ℝ (Fin (2 * n)) → ℝ :=
     fun k a x ↦ uSeq k (chartMap A a x)
@@ -736,10 +737,10 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
       uChart k a = evalM2 (ofSmooth2 A hα_le (uSeq k)) ∘ chartMap A a := by
     funext x; simp [uChart]
   have hjet_bd (k : ℕ) (a : Fin A.N) :
-      ‖((ofSmooth2 A hα_le (uSeq k)).1 a).1‖ ≤ M_bd ∧
-      ‖((ofSmooth2 A hα_le (uSeq k)).1 a).2.1‖ ≤ M_bd ∧
-      ‖((ofSmooth2 A hα_le (uSeq k)).1 a).2.2‖ ≤ M_bd := by
-    have hpi : ‖(ofSmooth2 A hα_le (uSeq k)).1 a‖ ≤ M_bd :=
+      ‖((ofSmooth2 A hα_le (uSeq k)).val a).1‖ ≤ M_bd ∧
+      ‖((ofSmooth2 A hα_le (uSeq k)).val a).2.1‖ ≤ M_bd ∧
+      ‖((ofSmooth2 A hα_le (uSeq k)).val a).2.2‖ ≤ M_bd := by
+    have hpi : ‖(ofSmooth2 A hα_le (uSeq k)).val a‖ ≤ M_bd :=
       (norm_le_pi_norm _ a).trans ((Submodule.norm_coe _).le.trans (hw_bd k))
     exact ⟨(_root_.norm_fst_le _).trans hpi,
       (_root_.norm_fst_le _).trans ((_root_.norm_snd_le _).trans hpi),
@@ -748,12 +749,12 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
     rw [holderOnWith_iff_dist_le]
     intro x hx y hy
     have h1 :=
-      ((ofSmooth2 A hα_le (uSeq k)).1 a).1.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
-    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).1 a).1‖ ≤ (H_bd : ℝ) := by
+      ((ofSmooth2 A hα_le (uSeq k)).val a).1.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
+    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).val a).1‖ ≤ (H_bd : ℝ) := by
       rw [Real.coe_toNNReal _ hM_bd0]; exact (hjet_bd k a).1
-    have h3 : uChart k a x = ((ofSmooth2 A hα_le (uSeq k)).1 a).1 ⟨x, hx⟩ :=
+    have h3 : uChart k a x = ((ofSmooth2 A hα_le (uSeq k)).val a).1 ⟨x, hx⟩ :=
       (ofSmooth2_apply_fst A hα_le (uSeq k) a ⟨x, hx⟩).symm
-    have h4 : uChart k a y = ((ofSmooth2 A hα_le (uSeq k)).1 a).1 ⟨y, hy⟩ :=
+    have h4 : uChart k a y = ((ofSmooth2 A hα_le (uSeq k)).val a).1 ⟨y, hy⟩ :=
       (ofSmooth2_apply_fst A hα_le (uSeq k) a ⟨y, hy⟩).symm
     rw [h3, h4]
     exact (by simpa [Subtype.dist_eq] using h1 : dist _ _ ≤ _).trans (by gcongr)
@@ -762,8 +763,8 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
     rw [holderOnWith_iff_dist_le]
     intro x hx y hy
     have h1 :=
-      ((ofSmooth2 A hα_le (uSeq k)).1 a).2.1.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
-    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).1 a).2.1‖ ≤ (H_bd : ℝ) := by
+      ((ofSmooth2 A hα_le (uSeq k)).val a).2.1.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
+    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).val a).2.1‖ ≤ (H_bd : ℝ) := by
       rw [Real.coe_toNNReal _ hM_bd0]; exact (hjet_bd k a).2.1
     rw [huChart_eq k a, ← (deriv_and_hess_eq_on_chartBall _ a ⟨x, hx⟩).1,
       ← (deriv_and_hess_eq_on_chartBall _ a ⟨y, hy⟩).1]
@@ -773,8 +774,8 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
     rw [holderOnWith_iff_dist_le]
     intro x hx y hy
     have h1 :=
-      ((ofSmooth2 A hα_le (uSeq k)).1 a).2.2.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
-    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).1 a).2.2‖ ≤ (H_bd : ℝ) := by
+      ((ofSmooth2 A hα_le (uSeq k)).val a).2.2.holderWith_nnnorm.dist_le ⟨x, hx⟩ ⟨y, hy⟩
+    have h2 : ‖((ofSmooth2 A hα_le (uSeq k)).val a).2.2‖ ≤ (H_bd : ℝ) := by
       rw [Real.coe_toNNReal _ hM_bd0]; exact (hjet_bd k a).2.2
     rw [huChart_eq k a, ← (deriv_and_hess_eq_on_chartBall _ a ⟨x, hx⟩).2,
       ← (deriv_and_hess_eq_on_chartBall _ a ⟨y, hy⟩).2]
@@ -789,12 +790,12 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
       refine ⟨?_, ?_, ?_⟩
       · dsimp only [Function.comp_apply]
         rw [← Real.norm_eq_abs, evalM2_chartMap _ a ⟨x, hx⟩]
-        exact (((ofSmooth2 A hα_le (uSeq k)).1 a).1.norm_apply_le _).trans (hjet_bd k a).1
+        exact (((ofSmooth2 A hα_le (uSeq k)).val a).1.norm_apply_le _).trans (hjet_bd k a).1
       · rw [← (deriv_and_hess_eq_on_chartBall _ a ⟨x, hx⟩).1]
-        exact (((ofSmooth2 A hα_le (uSeq k)).1 a).2.1.norm_apply_le _).trans (hjet_bd k a).2.1
+        exact (((ofSmooth2 A hα_le (uSeq k)).val a).2.1.norm_apply_le _).trans (hjet_bd k a).2.1
       · rw [← norm_iteratedFDeriv_fderiv (n := 1), norm_iteratedFDeriv_one,
           ← (deriv_and_hess_eq_on_chartBall _ a ⟨x, hx⟩).2]
-        exact (((ofSmooth2 A hα_le (uSeq k)).1 a).2.2.norm_apply_le _).trans (hjet_bd k a).2.2)
+        exact (((ofSmooth2 A hα_le (uSeq k)).val a).2.2.norm_apply_le _).trans (hjet_bd k a).2.2)
     (fun k a ↦ (TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two _).mp (hhol2_k k a))
   have hu₀_hol (a : Fin A.N) : HolderOnWith H_bd α (u₀ a) (chartBall A a) :=
     holderOnWith_of_tendsto_pointwise (fun k ↦ hhol0_k (ι k) a)
@@ -817,9 +818,9 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
     refine ⟨?_, ?_, ?_⟩
     · intro a₁ a₂ x₁ x₂ hov
       simp only [holderSpaceOfHolderOnWith_apply]
-      have h1 := (hlim a₁).1.tendsto_at x₁.2
-      have h2 := (hlim a₂).1.tendsto_at x₂.2
-      have heq : (fun k ↦ uChart (ι k) a₁ x₁.1) = fun k ↦ uChart (ι k) a₂ x₂.1 :=
+      have h1 := (hlim a₁).1.tendsto_at x₁.property
+      have h2 := (hlim a₂).1.tendsto_at x₂.property
+      have heq : (fun k ↦ uChart (ι k) a₁ x₁.val) = fun k ↦ uChart (ι k) a₂ x₂.val :=
         funext fun k ↦ by simp only [uChart, hov]
       rw [heq] at h1
       exact tendsto_nhds_unique h1 h2
@@ -833,11 +834,11 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
           fun z _ ↦ by rw [huChart_eq (ι k) a])
         (fun k z hz ↦ by
           rw [huChart_eq (ι k) a, ← (deriv_and_hess_eq_on_chartBall _ a ⟨z, hz⟩).1]
-          exact (((ofSmooth2 A hα_le (uSeq (ι k))).1 a).2.1.norm_apply_le _).trans
+          exact (((ofSmooth2 A hα_le (uSeq (ι k))).val a).2.1.norm_apply_le _).trans
             (hjet_bd (ι k) a).2.1)
         (fun k p q ↦ by
           have hseg := ((mem_atlasHolder2Submodule_iff A α _).mp
-            (ofSmooth2 A hα_le (uSeq (ι k))).2).2.1 a p q
+            (ofSmooth2 A hα_le (uSeq (ι k))).property).2.1 a p q
           rw [segmentIntegralCLM_apply] at hseg
           rw [huChart_eq (ι k) a]
           simp only [Function.comp_apply, evalM2_chartMap _ a p, evalM2_chartMap _ a q]
@@ -856,11 +857,11 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
             fun z _ ↦ by rw [huChart_eq (ι k) a])
         (fun k z hz ↦ by
           rw [huChart_eq (ι k) a, ← (deriv_and_hess_eq_on_chartBall _ a ⟨z, hz⟩).2]
-          exact (((ofSmooth2 A hα_le (uSeq (ι k))).1 a).2.2.norm_apply_le _).trans
+          exact (((ofSmooth2 A hα_le (uSeq (ι k))).val a).2.2.norm_apply_le _).trans
             (hjet_bd (ι k) a).2.2)
         (fun k p q ↦ by
           have hseg := ((mem_atlasHolder2Submodule_iff A α _).mp
-            (ofSmooth2 A hα_le (uSeq (ι k))).2).2.2 a p q
+            (ofSmooth2 A hα_le (uSeq (ι k))).property).2.2 a p q
           rw [segmentIntegralCLM_apply] at hseg
           rw [huChart_eq (ι k) a, ← (deriv_and_hess_eq_on_chartBall _ a p).1,
             ← (deriv_and_hess_eq_on_chartBall _ a q).1, hseg]
@@ -869,8 +870,8 @@ private theorem exists_limit_atlasHolder2_of_smooth_seq [FiniteDimensional ℂ E
         x y
   refine ⟨ι, ⟨_, hu_lim_mem⟩, hι, fun a x ↦ ?_⟩
   refine ⟨?_, ?_⟩
-  · simpa only [holderSpaceOfHolderOnWith_apply] using (hlim a).1.tendsto_at x.2
-  · simpa only [holderSpaceOfHolderOnWith_apply] using (hlim a).2.2.1.tendsto_at x.2
+  · simpa only [holderSpaceOfHolderOnWith_apply] using (hlim a).1.tendsto_at x.property
+  · simpa only [holderSpaceOfHolderOnWith_apply] using (hlim a).2.2.1.tendsto_at x.property
 
 /-- **Surjectivity of `linearizedMAOp`** onto `AtlasHolder0 A α` for `0 < α < 1`, `lam > 0`,
 `n ≥ 1`, whenever `A.b` is the canonical basis `Module.finBasisOfFinrankEq ℂ E hn`. -/
@@ -909,11 +910,11 @@ theorem surjective_linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ
   have hy' : y ∈ chartBall A a :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a]) hy)
   change evalM0 (linearizedMAOp A hσ hφ hα hα_le lam u_lim)
-      (chartMap A a (⟨y, hy'⟩ : chartBall A a).1) =
-    evalM0 f (chartMap A a (⟨y, hy'⟩ : chartBall A a).1)
+      (chartMap A a (⟨y, hy'⟩ : chartBall A a).val) =
+    evalM0 f (chartMap A a (⟨y, hy'⟩ : chartBall A a).val)
   rw [evalM0_chartMap _ a ⟨y, hy'⟩, linearizedMAOp_apply, linearizedChartCLM_eval]
   have hlevi_eq (w : AtlasHolder2 A α) (r p : Fin n) :
-      leviEntryCLM A α a r p w ⟨y, hy'⟩ = leviEntryMap r p ((w.1 a).2.2 ⟨y, hy'⟩) := by
+      leviEntryCLM A α a r p w ⟨y, hy'⟩ = leviEntryMap r p ((w.val a).2.2 ⟨y, hy'⟩) := by
     rw [leviEntryCLM_apply, ← leviEntryMap_fderiv_fderiv
       ((contDiffOn_bigBall_evalM2 w a).contDiffAt
         (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a hy'))),
@@ -927,8 +928,8 @@ theorem surjective_linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ
       lam * uSeq (ι k) (chartMap A a y)) atTop
       (𝓝 ((∑ p : Fin n, ∑ r : Fin n,
         (chartMetricInvHolder A hσ hφ hα hα_le a p r ⟨y, hy'⟩ *
-          ((2 : ℝ) • leviEntryMap r p ((u_lim.1 a).2.2 ⟨y, hy'⟩))).re) -
-      lam * (u_lim.1 a).1 ⟨y, hy'⟩)) := by
+          ((2 : ℝ) • leviEntryMap r p ((u_lim.val a).2.2 ⟨y, hy'⟩))).re) -
+      lam * (u_lim.val a).1 ⟨y, hy'⟩)) := by
     refine (tendsto_finset_sum_aux Finset.univ fun p _ ↦
       tendsto_finset_sum_aux Finset.univ fun r _ ↦ ?_).sub
         (tendsto_const_nhds.mul (hlim a ⟨y, hy'⟩).1)
@@ -991,14 +992,14 @@ def linearizedMAEquiv [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
   let e : AtlasHolder2 A α ≃ₗ[ℝ] AtlasHolder0 A α :=
     LinearEquiv.ofBijective L.toLinearMap
       (bijective_linearizedMAOp hn hn1 A hb hσ hφ hα hα1 hlam)
-  ContinuousLinearEquiv.equivOfInverse L
+  ContinuousLinearEquiv.ofContinuousLinearMap L
     (LinearMap.mkContinuous e.symm.toLinearMap hSch.choose fun f ↦ by
       have h1 : L (e.symm f) = f := e.apply_symm_apply f
       have h2 := hSch.choose_spec.2 (e.symm f)
       rw [h1] at h2
       exact h2)
-    (fun u ↦ e.symm_apply_apply u)
-    (fun f ↦ e.apply_symm_apply f)
+    (ContinuousLinearMap.ext fun f ↦ e.apply_symm_apply f)
+    (ContinuousLinearMap.ext fun u ↦ e.symm_apply_apply u)
 
 @[simp]
 theorem linearizedMAEquiv_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -1012,7 +1013,7 @@ theorem linearizedMAEquiv_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, 
     linearizedMAEquiv hn hn1 A hb hσ hφ hα hα1 hlam u =
       linearizedMAOp A hσ hφ hα hα1.le lam u := by
   dsimp only [linearizedMAEquiv]
-  exact ContinuousLinearEquiv.equivOfInverse_apply _ _ _ _ u
+  exact congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _) u
 
 end EquivSection
 

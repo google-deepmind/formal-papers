@@ -412,21 +412,21 @@ theorem ampliation_mem_diagLpVNA {N : VonNeumannAlgebra K} {a : K →L[ℂ] K} (
 
 /-- Canonical `⋆`-isomorphism $N \simeq⋆ₐ[ℂ] N \otimes 1_{\ell^2(\mathbb{N})}$. -/
 noncomputable def diagLpVNAEquiv (N : VonNeumannAlgebra K) : N ≃⋆ₐ[ℂ] diagLpVNA N where
-  toFun a := ⟨lp.ampliation ℕ 2 a.1, ampliation_mem_diagLpVNA a.2⟩
-  invFun T := ⟨lpEntry T.1 0 0, by
-    obtain ⟨a, ha, hEq⟩ := T.2; simpa [hEq, lpEntry_ampliation] using ha⟩
+  toFun a := ⟨lp.ampliation ℕ 2 a.val, ampliation_mem_diagLpVNA a.property⟩
+  invFun T := ⟨lpEntry T.val 0 0, by
+    obtain ⟨a, ha, hEq⟩ := T.property; simpa [hEq, lpEntry_ampliation] using ha⟩
   left_inv a := Subtype.ext <| by simp [lpEntry_ampliation]
-  right_inv T := Subtype.ext <| by obtain ⟨a, _, hEq⟩ := T.2; simp [hEq, lpEntry_ampliation]
-  map_mul' a b := Subtype.ext (lp.ampliation_mul a.1 b.1)
-  map_add' a b := Subtype.ext (map_add (lp.ampliation ℕ 2) a.1 b.1)
-  map_smul' c a := Subtype.ext (map_smul (lp.ampliation ℕ 2) c a.1)
-  map_star' a := Subtype.ext (lp.star_ampliation a.1).symm
+  right_inv T := Subtype.ext <| by obtain ⟨a, _, hEq⟩ := T.property; simp [hEq, lpEntry_ampliation]
+  map_mul' a b := Subtype.ext (lp.ampliation_mul a.val b.val)
+  map_add' a b := Subtype.ext (map_add (lp.ampliation ℕ 2) a.val b.val)
+  map_smul' c a := Subtype.ext (map_smul (lp.ampliation ℕ 2) c a.val)
+  map_star' a := Subtype.ext (lp.star_ampliation a.val).symm
 
 @[simp] theorem diagLpVNAEquiv_apply (N : VonNeumannAlgebra K) (a : N) :
-    (diagLpVNAEquiv N a : Hlp K →L[ℂ] Hlp K) = lp.ampliation ℕ 2 a.1 := rfl
+    (diagLpVNAEquiv N a : Hlp K →L[ℂ] Hlp K) = lp.ampliation ℕ 2 a.val := rfl
 
 @[simp] theorem diagLpVNAEquiv_symm_apply (N : VonNeumannAlgebra K) (T : diagLpVNA N) :
-    ((diagLpVNAEquiv N).symm T : K →L[ℂ] K) = lpEntry T.1 0 0 := rfl
+    ((diagLpVNAEquiv N).symm T : K →L[ℂ] K) = lpEntry T.val 0 0 := rfl
 
 /-- Non-vacuity and non-tautology witness on the nontrivial Hilbert space $\mathbb{C}^2$:
 `lpMatrixVNA ⊥` contains `1` while excluding the diagonal lift of the coordinate-$0$

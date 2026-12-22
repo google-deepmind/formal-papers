@@ -70,6 +70,12 @@ Stewart (1996):
   `Matrix.choleskyOffDiagPerturbFinTwo`, `Matrix.choleskyPerturbation_sharp_constant_fin_two`,
   `Matrix.choleskyThresholdBreakdownFinTwo`,
   `Matrix.choleskyPerturbation_breakdown_at_one_fin_two`.
+
+## References
+
+* Vladimir Druskin, Shari Moskow, Mikhail Zaslavsky, *Data generated internal solutions for the
+  plasma wave equation: error bounds and numerical experiments in two dimensions*,
+  arXiv:2608.04989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -704,16 +710,16 @@ theorem PosDef.frobenius_norm_minimalCholesky_sub_le_linear_of_l2CondNumber [Non
 positive definite matrices `A, B : TauCeti.PosDefMatrix p`. -/
 theorem frobenius_norm_tauCeti_cholesky_sub_le {p : ℕ} (A B : TauCeti.PosDefMatrix p)
     (hpert : ‖toEuclideanCLM (n := Fin p) (𝕜 := ℝ)
-        (A.1 : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ *
-      ‖(A.1 : Matrix (Fin p) (Fin p) ℝ) - (B.1 : Matrix (Fin p) (Fin p) ℝ)‖ < 1) :
+        (A.val : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ *
+      ‖(A.val : Matrix (Fin p) (Fin p) ℝ) - (B.val : Matrix (Fin p) (Fin p) ℝ)‖ < 1) :
     let ε' := ‖toEuclideanCLM (n := Fin p) (𝕜 := ℝ)
-        (A.1 : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ *
-      ‖(A.1 : Matrix (Fin p) (Fin p) ℝ) - (B.1 : Matrix (Fin p) (Fin p) ℝ)‖
-    ‖(TauCeti.cholesky A).1 - (TauCeti.cholesky B).1‖ ≤
+        (A.val : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ *
+      ‖(A.val : Matrix (Fin p) (Fin p) ℝ) - (B.val : Matrix (Fin p) (Fin p) ℝ)‖
+    ‖(TauCeti.cholesky A).val - (TauCeti.cholesky B).val‖ ≤
       ((1 / Real.sqrt 2) * Real.sqrt (1 + ε') / (1 - ε')) *
-        ‖toEuclideanCLM (n := Fin p) (𝕜 := ℝ) (TauCeti.cholesky A).1‖ * ε' := by
+        ‖toEuclideanCLM (n := Fin p) (𝕜 := ℝ) (TauCeti.cholesky A).val‖ * ε' := by
   intro ε'
-  have hbound := A.2.frobenius_norm_minimalCholesky_sub_le_of_posDef B.2 hpert
+  have hbound := A.property.frobenius_norm_minimalCholesky_sub_le_of_posDef B.property hpert
   rwa [PosSemidef.minimalCholesky_eq_tauCeti_cholesky A,
     PosSemidef.minimalCholesky_eq_tauCeti_cholesky B] at hbound
 

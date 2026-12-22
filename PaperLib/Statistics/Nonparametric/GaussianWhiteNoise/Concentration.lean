@@ -59,6 +59,11 @@ harmonic series rate bounds for Gaussian white noise and sequence models under s
   `Real.le_tsum_rpow_div_one_add_mul_rpow`, `Real.tsum_weighted_rpow_div_le`,
   `Real.le_tsum_weighted_rpow_div`: polynomial series bounds and harmonic shrinkage rate
   equivalences.
+
+## References
+
+* Akira Horiguchi, Li Ma, Botond T. Szabó, *Sampling depth trade-off in function estimation
+  under a two-level design*, arXiv:2310.02968 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -443,7 +443,7 @@ private lemma summable_exp_neg_tail {a τ : ℝ} (M : ℕ) (ha : 0 < a) (hτ : 0
   let q : ℝ := Real.exp (-(a * τ))
   have heq : (fun k : ℕ ↦ Real.exp (-(a * ((M : ℝ) + 1 + (k : ℝ)) * τ))) =
       fun k : ℕ ↦ Real.exp (-(a * ((M : ℝ) + 1) * τ)) * q ^ k := by
-    ext k; dsimp [q]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    ext k; dsimp [q]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [heq]
   exact (summable_geometric_of_lt_one (Real.exp_pos _).le
     (Real.exp_lt_one_iff.mpr (by nlinarith))).mul_left _
@@ -456,7 +456,7 @@ private lemma geometric_tail_tsum_eq {a τ : ℝ} (M : ℕ) (ha : 0 < a) (hτ : 
   have hq_lt : q < 1 := Real.exp_lt_one_iff.mpr (by nlinarith)
   have heq : (fun k : ℕ ↦ Real.exp (-(a * ((M : ℝ) + 1 + (k : ℝ)) * τ))) =
       fun k : ℕ ↦ Real.exp (-(a * ((M : ℝ) + 1) * τ)) * q ^ k := by
-    ext k; dsimp [q]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    ext k; dsimp [q]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [heq, tsum_mul_left, tsum_geometric_of_lt_one hq_pos.le hq_lt]
   have hq_inv : q = (Real.exp (a * τ))⁻¹ := Real.exp_neg _
   have hexp_pos : 0 < Real.exp (a * τ) := Real.exp_pos _
@@ -501,22 +501,22 @@ private lemma tsum_int_split_Icc {g : ℤ → ℝ} (hg : Summable g) (M₁ M₂ 
         · ext; dsimp; omega
         · have hgt : (M₂ : ℤ) < j := hj (not_lt.mp h)
           ext; dsimp; omega }
-  let F : ℕ ⊕ ℕ → ℝ := fun s ↦ g (e s).1
-  have hg_compl : Summable fun x : {j : ℤ // j ∉ S} ↦ g x.1 :=
+  let F : ℕ ⊕ ℕ → ℝ := fun s ↦ g (e s).val
+  have hg_compl : Summable fun x : {j : ℤ // j ∉ S} ↦ g x.val :=
     hg.comp_injective Subtype.coe_injective
   have hg_sum : Summable F := (e.summable_iff).mpr hg_compl
-  have htsum_compl : (∑' x : {j : ℤ // j ∉ S}, g x.1) =
+  have htsum_compl : (∑' x : {j : ℤ // j ∉ S}, g x.val) =
       (∑' k : ℕ, g (-(M₁ : ℤ) - 1 - (k : ℤ))) +
         (∑' k : ℕ, g ((M₂ : ℤ) + 1 + (k : ℤ))) := by
-    rw [← e.tsum_eq (fun x : {j : ℤ // j ∉ S} ↦ g x.1)]
+    rw [← e.tsum_eq (fun x : {j : ℤ // j ∉ S} ↦ g x.val)]
     exact Summable.tsum_sum (hg_sum.comp_injective Sum.inl_injective)
       (hg_sum.comp_injective Sum.inr_injective)
-  change (∑ x ∈ S, g x) + (∑' x : {j : ℤ // j ∉ S}, g x.1) = ∑' x : ℤ, g x at hcompl
+  change (∑ x ∈ S, g x) + (∑' x : {j : ℤ // j ∉ S}, g x.val) = ∑' x : ℤ, g x at hcompl
   rw [← hcompl, htsum_compl]
   ring
 
-/-- **Uniform exponential error bound for Stenger rational approximation** (`\label{thm:clustered}`,
-`\label{eq:E:stengerbound}`): for $0 < \beta < 1$, $0 < d < \pi$, $n \ge 1$ satisfying
+/-- **Uniform exponential error bound for Stenger rational approximation** (
+ ): for $0 < \beta < 1$, $0 < d < \pi$, $n \ge 1$ satisfying
 $\sqrt{2\pi d\beta(1-\beta)n} \ge \ln 2$, and every $x \in [0, 1]$,
 $$\lvert x^\beta - r(x) \rvert \le C_{\beta,d}\,e^{-\sqrt{2\pi d\beta(1-\beta)n}}.$$ -/
 theorem abs_rpow_sub_stengerRational_le {β d : ℝ} {n : ℕ} (hβ0 : 0 < β) (hβ1 : β < 1)
@@ -666,7 +666,7 @@ theorem abs_rpow_sub_stengerRational_le {β d : ℝ} {n : ℕ} (hβ0 : 0 < β) (
     _ = stengerConst β d * Real.exp (-Real.sqrt (2 * Real.pi * d * β * (1 - β) * (n : ℝ))) := by
           rw [stengerConst]; ring
 
-/-- **Rational type and pole characterization** (`\label{thm:clustered}`): for $0 < \beta < 1$,
+/-- **Rational type and pole characterization**: for $0 < \beta < 1$,
 $0 < d < \pi$, and $n \ge 1$, `stengerRational β d n` equals $P(x) / Q(x)$ on $[0, \infty)$ for
 real polynomials $P, Q$ of degree at most $m = M_1 + M_2 + 1 \le n + 3$, with $Q(x) > 0$ on
 $[0, \infty)$ and roots $-e^{j\tau}$ for $-M_1 \le j \le M_2$. -/

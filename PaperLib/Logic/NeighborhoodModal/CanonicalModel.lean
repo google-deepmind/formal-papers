@@ -43,6 +43,13 @@ $(\mathbf{T} \otimes \mathbf{T} \otimes \mathbf{T}) + (\mathrm{mix})$.
   `MultiModal.exists_finite_countermodel_trimodalD_mix`, `MultiModal.mem_trimodalD_mix_iff_*`,
   `MultiModal.exists_finite_countermodel_trimodalT_mix`, `MultiModal.mem_trimodalT_mix_iff_*`:
   finite model property.
+
+## References
+
+* Rajab Aghamov, Andrey Kudinov, Maik Thanh Nguyen, Jakob Piribauer (2026), On Modal Logics of
+  Full Products of Neighborhood Frames, arXiv:2606.31852 (CC-BY-4.0) — originating paper
+  introducing the (mix) interaction axiom, (sub)/(mix) equivalence over S4^3, mix-augmented
+  filtrations, and FMP for trimodal K/D/T + (mix)
 -/
 
 @[expose] public section
@@ -296,55 +303,55 @@ namespace MaxConsistent
 
 variable {Λ : Set (Formula I P)}
 /-- Extensionality for maximal $\Lambda$-consistent sets by underlying formula set. -/
-@[ext] theorem ext {Γ Δ : MaxConsistent Λ} (h : Γ.1 = Δ.1) : Γ = Δ := Subtype.ext h
+@[ext] theorem ext {Γ Δ : MaxConsistent Λ} (h : Γ.val = Δ.val) : Γ = Δ := Subtype.ext h
 /-- A bundled `MaxConsistent Λ` element satisfies `IsMaxConsistent Λ`. -/
-theorem isMaxConsistent (Γ : MaxConsistent Λ) : IsMaxConsistent Λ Γ.1 := Γ.2
+theorem isMaxConsistent (Γ : MaxConsistent Λ) : IsMaxConsistent Λ Γ.val := Γ.property
 /-- Every maximal $\Lambda$-consistent set is $\Lambda$-consistent. -/
-theorem consistent (Γ : MaxConsistent Λ) : Consistent Λ Γ.1 := Γ.2.1
+theorem consistent (Γ : MaxConsistent Λ) : Consistent Λ Γ.val := Γ.property.1
 /-- Every $\Lambda$-consistent superset of a maximal $\Lambda$-consistent set equals it. -/
 theorem maximal (Γ : MaxConsistent Λ) {Δ : Set (Formula I P)} (hcon : Consistent Λ Δ)
-    (hsub : Γ.1 ⊆ Δ) : Δ = Γ.1 := Γ.2.2 Δ hcon hsub
+    (hsub : Γ.val ⊆ Δ) : Δ = Γ.val := Γ.property.2 Δ hcon hsub
 
 /-- If inserting $\varphi$ preserves $\Lambda$-consistency, then $\varphi \in \Gamma$. -/
 theorem mem_of_consistent_insert (Γ : MaxConsistent Λ) {φ : Formula I P}
-    (hcon : Consistent Λ (insert φ Γ.1)) : φ ∈ Γ.1 := by
-  have heq : insert φ Γ.1 = Γ.1 := Γ.maximal hcon (Set.subset_insert φ Γ.1)
-  rw [← heq]; exact Set.mem_insert φ Γ.1
+    (hcon : Consistent Λ (insert φ Γ.val)) : φ ∈ Γ.val := by
+  have heq : insert φ Γ.val = Γ.val := Γ.maximal hcon (Set.subset_insert φ Γ.val)
+  rw [← heq]; exact Set.mem_insert φ Γ.val
 
 /-- Every maximal $\Lambda$-consistent set is closed under $\Lambda$-derivability. -/
 theorem mem_of_derives (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) {φ : Formula I P}
-    (hd : Derives Λ Γ.1 φ) : φ ∈ Γ.1 :=
+    (hd : Derives Λ Γ.val φ) : φ ∈ Γ.val :=
   Γ.mem_of_consistent_insert (hΛ.consistent_insert_of_derives Γ.consistent hd)
 
 /-- Every theorem of a normal logic $\Lambda$ belongs to every maximal $\Lambda$-consistent set. -/
-theorem subset_of_isNormalLogic (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) : Λ ⊆ Γ.1 :=
-  fun _ hφ ↦ Γ.mem_of_derives hΛ (hΛ.derives_of_mem_logic Γ.1 hφ)
+theorem subset_of_isNormalLogic (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) : Λ ⊆ Γ.val :=
+  fun _ hφ ↦ Γ.mem_of_derives hΛ (hΛ.derives_of_mem_logic Γ.val hφ)
 
 /-- $\bot$ never belongs to any maximal $\Lambda$-consistent set. -/
-theorem bot_notMem (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) : Formula.bot ∉ Γ.1 := fun h ↦
-  (hΛ.consistent_iff_not_derives_bot Γ.1).mp Γ.consistent (hΛ.derives_of_mem h)
+theorem bot_notMem (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) : Formula.bot ∉ Γ.val := fun h ↦
+  (hΛ.consistent_iff_not_derives_bot Γ.val).mp Γ.consistent (hΛ.derives_of_mem h)
 
 /-- Every maximal $\Lambda$-consistent set is closed under modus ponens. -/
 theorem mp (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) {φ ψ : Formula I P}
-    (hφ : φ ∈ Γ.1) (himp : φ.imp ψ ∈ Γ.1) : ψ ∈ Γ.1 :=
+    (hφ : φ ∈ Γ.val) (himp : φ.imp ψ ∈ Γ.val) : ψ ∈ Γ.val :=
   Γ.mem_of_derives hΛ (hΛ.derives_mp (hΛ.derives_of_mem hφ) (hΛ.derives_of_mem himp))
 
 /-- Negation completeness: $\neg \varphi \in \Gamma \iff \varphi \notin \Gamma$. -/
 theorem neg_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (φ : Formula I P) :
-    φ.neg ∈ Γ.1 ↔ φ ∉ Γ.1 := by
+    φ.neg ∈ Γ.val ↔ φ ∉ Γ.val := by
   refine ⟨fun hn hφ ↦ ?_, fun hφ ↦ ?_⟩
   · have hbot := hΛ.derives_mp (hΛ.derives_of_mem hn) (hΛ.derives_mp (hΛ.derives_of_mem hφ)
-      (hΛ.derives_of_mem_logic Γ.1 (mem_imp_neg_imp_bot hΛ φ)))
-    exact (hΛ.consistent_iff_not_derives_bot Γ.1).mp Γ.consistent hbot
-  · have hinc : ¬ Consistent Λ (insert φ Γ.1) := fun hcon ↦ hφ (Γ.mem_of_consistent_insert hcon)
+      (hΛ.derives_of_mem_logic Γ.val (mem_imp_neg_imp_bot hΛ φ)))
+    exact (hΛ.consistent_iff_not_derives_bot Γ.val).mp Γ.consistent hbot
+  · have hinc : ¬ Consistent Λ (insert φ Γ.val) := fun hcon ↦ hφ (Γ.mem_of_consistent_insert hcon)
     exact Γ.mem_of_derives hΛ (hΛ.not_consistent_insert_iff_derives_neg.mp hinc)
 
 /-- Implication clause: $(\varphi \to \psi) \in \Gamma \iff (\varphi \in \Gamma \implies \psi \in
 \Gamma)$. -/
 theorem imp_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (φ ψ : Formula I P) :
-    φ.imp ψ ∈ Γ.1 ↔ (φ ∈ Γ.1 → ψ ∈ Γ.1) := by
+    φ.imp ψ ∈ Γ.val ↔ (φ ∈ Γ.val → ψ ∈ Γ.val) := by
   refine ⟨fun himp hφ ↦ Γ.mp hΛ hφ himp, fun h ↦ ?_⟩
-  by_cases hφ : φ ∈ Γ.1
+  by_cases hφ : φ ∈ Γ.val
   · exact Γ.mp hΛ (h hφ) (Γ.subset_of_isNormalLogic hΛ (hΛ.taut _ fun v ↦ by
       simp only [Formula.propEval_imp]; exact fun b _ ↦ b))
   · exact Γ.mp hΛ ((Γ.neg_mem_iff hΛ φ).mpr hφ) (Γ.subset_of_isNormalLogic hΛ (hΛ.taut _ fun v ↦
@@ -353,7 +360,7 @@ theorem imp_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (φ ψ : Fo
 /-- Conjunction clause: $(\varphi \land \psi) \in \Gamma \iff (\varphi \in \Gamma \land \psi \in
 \Gamma)$. -/
 theorem and_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (φ ψ : Formula I P) :
-    φ.and ψ ∈ Γ.1 ↔ φ ∈ Γ.1 ∧ ψ ∈ Γ.1 := by
+    φ.and ψ ∈ Γ.val ↔ φ ∈ Γ.val ∧ ψ ∈ Γ.val := by
   refine ⟨fun h ↦ ⟨Γ.mp hΛ h (Γ.subset_of_isNormalLogic hΛ (mem_and_imp_left hΛ φ ψ)),
     Γ.mp hΛ h (Γ.subset_of_isNormalLogic hΛ (mem_and_imp_right hΛ φ ψ))⟩,
     fun ⟨hφ, hψ⟩ ↦ Γ.mp hΛ hψ (Γ.mp hΛ hφ (Γ.subset_of_isNormalLogic hΛ (hΛ.taut _ fun v ↦ by
@@ -361,7 +368,7 @@ theorem and_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (φ ψ : Fo
 
 /-- List conjunction membership in a maximal consistent set. -/
 theorem conjList_mem_iff (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (l : List (Formula I P)) :
-    Formula.conjList l ∈ Γ.1 ↔ ∀ φ ∈ l, φ ∈ Γ.1 := by
+    Formula.conjList l ∈ Γ.val ↔ ∀ φ ∈ l, φ ∈ Γ.val := by
   induction l with
   | nil =>
     simp only [Formula.conjList_nil, List.not_mem_nil, false_implies, implies_true, iff_true]
@@ -393,7 +400,7 @@ private lemma chain_list_subset_mem {α : Type*} {c : Set (Set α)}
 /-- Lindenbaum's extension lemma: every $\Lambda$-consistent set $\Gamma_0$ is contained in a
 maximal $\Lambda$-consistent set $\Gamma \in W^\Lambda$. -/
 theorem lindenbaum {Λ Γ₀ : Set (Formula I P)} (hcon : Consistent Λ Γ₀) :
-    ∃ Γ : MaxConsistent Λ, Γ₀ ⊆ Γ.1 := by
+    ∃ Γ : MaxConsistent Λ, Γ₀ ⊆ Γ.val := by
   let S : Set (Set (Formula I P)) := {Δ | Γ₀ ⊆ Δ ∧ Consistent Λ Δ}
   obtain ⟨Γ, hΓ₀, hmax⟩ := zorn_subset_nonempty S (fun c hcS hchain hne ↦ by
     refine ⟨⋃₀ c, ⟨?_, ?_⟩, fun s hs ↦ Set.subset_sUnion_of_mem hs⟩
@@ -415,26 +422,26 @@ lemma boxPreimage_def (i : I) (Γ : Set (Formula I P)) :
 /-- Canonical Kripke accessibility relation $R_i^\Lambda$ on $W^\Lambda$. -/
 def canonicalRel (Λ : Set (Formula I P)) : I → SetRel (MaxConsistent Λ) (MaxConsistent Λ) :=
   fun i ↦ {p : MaxConsistent Λ × MaxConsistent Λ |
-    ∀ φ : Formula I P, Formula.box i φ ∈ p.1.1 → φ ∈ p.2.1}
+    ∀ φ : Formula I P, Formula.box i φ ∈ p.1.val → φ ∈ p.2.val}
 lemma canonicalRel_def (Λ : Set (Formula I P)) :
     canonicalRel Λ = fun i ↦ {p : MaxConsistent Λ × MaxConsistent Λ |
-      ∀ φ : Formula I P, Formula.box i φ ∈ p.1.1 → φ ∈ p.2.1} := rfl
+      ∀ φ : Formula I P, Formula.box i φ ∈ p.1.val → φ ∈ p.2.val} := rfl
 @[simp, grind =] theorem mem_canonicalRel_iff {Λ : Set (Formula I P)} {i : I}
     {Γ Δ : MaxConsistent Λ} :
-    (Γ, Δ) ∈ canonicalRel Λ i ↔ ∀ φ : Formula I P, Formula.box i φ ∈ Γ.1 → φ ∈ Δ.1 := Iff.rfl
+    (Γ, Δ) ∈ canonicalRel Λ i ↔ ∀ φ : Formula I P, Formula.box i φ ∈ Γ.val → φ ∈ Δ.val := Iff.rfl
 /-- Canonical accessibility `(Γ, Δ) ∈ canonicalRel Λ i` holds iff `boxPreimage i Γ.1 ⊆ Δ.1`. -/
 theorem mem_canonicalRel_iff_boxPreimage_subset {Λ : Set (Formula I P)} {i : I}
-    {Γ Δ : MaxConsistent Λ} : (Γ, Δ) ∈ canonicalRel Λ i ↔ boxPreimage i Γ.1 ⊆ Δ.1 := Iff.rfl
+    {Γ Δ : MaxConsistent Λ} : (Γ, Δ) ∈ canonicalRel Λ i ↔ boxPreimage i Γ.val ⊆ Δ.val := Iff.rfl
 
 /-- Canonical atomic valuation $V^\Lambda(p) := \{\Gamma \in W^\Lambda \mid p \in \Gamma\}$. -/
 def canonicalVal (Λ : Set (Formula I P)) : P → Set (MaxConsistent Λ) :=
-  fun p ↦ {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.1}
+  fun p ↦ {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.val}
 lemma canonicalVal_def (Λ : Set (Formula I P)) :
-    canonicalVal Λ = fun p ↦ {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.1} := rfl
+    canonicalVal Λ = fun p ↦ {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.val} := rfl
 lemma canonicalVal_apply (Λ : Set (Formula I P)) (p : P) :
-    canonicalVal Λ p = {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.1} := rfl
+    canonicalVal Λ p = {Γ : MaxConsistent Λ | Formula.var p ∈ Γ.val} := rfl
 @[simp, grind =] theorem mem_canonicalVal_iff {Λ : Set (Formula I P)} {p : P}
-    {Γ : MaxConsistent Λ} : Γ ∈ canonicalVal Λ p ↔ Formula.var p ∈ Γ.1 := Iff.rfl
+    {Γ : MaxConsistent Λ} : Γ ∈ canonicalVal Λ p ↔ Formula.var p ∈ Γ.val := Iff.rfl
 
 /-- The canonical Kripke frame $F^\Lambda = (W^\Lambda, (R_i^\Lambda)_{i \in I})$ for a
 $\Lambda$-consistent theory. -/
@@ -452,10 +459,10 @@ lemma canonicalKripkeFrame_world (Λ : Set (Formula I P)) (hcon : Consistent Λ 
 R_i^\Lambda \implies \varphi \in \Delta$. -/
 theorem existence_lemma {Λ : Set (Formula I P)} (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ)
     (i : I) (φ : Formula I P) :
-    Formula.box i φ ∈ Γ.1 ↔ ∀ Δ : MaxConsistent Λ, (Γ, Δ) ∈ canonicalRel Λ i → φ ∈ Δ.1 := by
+    Formula.box i φ ∈ Γ.val ↔ ∀ Δ : MaxConsistent Λ, (Γ, Δ) ∈ canonicalRel Λ i → φ ∈ Δ.val := by
   refine ⟨fun hbox Δ hrel ↦ hrel φ hbox, fun hall ↦ ?_⟩
   by_contra hnot
-  have hcon : Consistent Λ (insert φ.neg (boxPreimage i Γ.1)) := by
+  have hcon : Consistent Λ (insert φ.neg (boxPreimage i Γ.val)) := by
     by_contra hinc
     obtain ⟨l, hl, himp⟩ := hΛ.not_consistent_insert_iff_derives_neg.mp hinc
     have himp' : (Formula.conjList l).imp φ ∈ Λ := hΛ.mp himp (hΛ.taut _ fun v ↦ by
@@ -473,7 +480,7 @@ theorem existence_lemma {Λ : Set (Formula I P)} (hΛ : IsNormalLogic Λ) (Γ : 
 (\Gamma, \Delta) ∈ R_i^\Lambda \land \varphi \in \Delta$. -/
 theorem dia_mem_iff_exists_canonicalRel_mem {Λ : Set (Formula I P)} (hΛ : IsNormalLogic Λ)
     (Γ : MaxConsistent Λ) (i : I) (φ : Formula I P) :
-    Formula.dia i φ ∈ Γ.1 ↔ ∃ Δ : MaxConsistent Λ, (Γ, Δ) ∈ canonicalRel Λ i ∧ φ ∈ Δ.1 := by
+    Formula.dia i φ ∈ Γ.val ↔ ∃ Δ : MaxConsistent Λ, (Γ, Δ) ∈ canonicalRel Λ i ∧ φ ∈ Δ.val := by
   rw [Formula.dia_def, Γ.neg_mem_iff hΛ, existence_lemma hΛ]; push Not
   exact ⟨fun ⟨Δ, hrel, hn⟩ ↦ ⟨Δ, hrel, Classical.byContradiction fun h ↦
       hn ((Δ.neg_mem_iff hΛ φ).mpr h)⟩,
@@ -481,7 +488,7 @@ theorem dia_mem_iff_exists_canonicalRel_mem {Λ : Set (Formula I P)} (hΛ : IsNo
 
 /-- Truth Lemma: $\mathcal{M}^\Lambda, \Gamma \models \varphi \iff \varphi \in \Gamma$. -/
 theorem truth_lemma {Λ : Set (Formula I P)} (hΛ : IsNormalLogic Λ) (φ : Formula I P)
-    (Γ : MaxConsistent Λ) : φ.KripkeSatisfies (canonicalRel Λ) (canonicalVal Λ) Γ ↔ φ ∈ Γ.1 := by
+    (Γ : MaxConsistent Λ) : φ.KripkeSatisfies (canonicalRel Λ) (canonicalVal Λ) Γ ↔ φ ∈ Γ.val := by
   induction φ generalizing Γ with
   | bot => simp only [Formula.kripkeSatisfies_bot, false_iff]; exact Γ.bot_notMem hΛ
   | var p => simp only [Formula.kripkeSatisfies_var, mem_canonicalVal_iff]
@@ -728,12 +735,12 @@ theorem IsFiltration.satisfies_iff {R : I → SetRel W W} {V : P → Set W}
 /-- Truth-assignment map $W_\Gamma \to \mathcal{P}(\Gamma)$ for the finite cardinality bound. -/
 def filtrationTruthAssignment (R : I → SetRel W W) (V : P → Set W) (Γ : Set (Formula I P)) :
     FiltrationQuotient R V Γ → Set Γ :=
-  Quotient.lift (fun w ↦ {φ : Γ | φ.1.KripkeSatisfies R V w}) fun _ _ h ↦ by
-    ext φ; exact h φ.1 φ.2
+  Quotient.lift (fun w ↦ {φ : Γ | φ.val.KripkeSatisfies R V w}) fun _ _ h ↦ by
+    ext φ; exact h φ.val φ.property
 @[simp, grind =] theorem filtrationTruthAssignment_proj (R : I → SetRel W W) (V : P → Set W)
     (Γ : Set (Formula I P)) (w : W) :
     filtrationTruthAssignment R V Γ (filtrationProj R V Γ w) =
-      {φ : Γ | φ.1.KripkeSatisfies R V w} := rfl
+      {φ : Γ | φ.val.KripkeSatisfies R V w} := rfl
 
 /-- `filtrationTruthAssignment` is injective on $W_\Gamma$. -/
 theorem filtrationTruthAssignment_injective (R : I → SetRel W W) (V : P → Set W)
@@ -1399,7 +1406,7 @@ theorem exists_nontrivial_maxConsistent_canonicalFrame :
       Formula.kripkeSatisfies_var]; exact Set.notMem_empty () :
     Consistent (logicUniD : Set (Formula Unit ℕ)) {(Formula.var 0).neg})
   refine ⟨hcon0, ⟨⟨Γ₁, Γ₂, fun heq ↦ ?_⟩⟩⟩
-  have hmem2 : (Formula.var 0).neg ∈ Γ₂.1 := h2 (Set.mem_singleton _)
+  have hmem2 : (Formula.var 0).neg ∈ Γ₂.val := h2 (Set.mem_singleton _)
   rw [← heq] at hmem2
   exact (Γ₁.neg_mem_iff isNormalLogic_logicUniD (.var 0)).mp hmem2 (h1 (Set.mem_singleton _))
 

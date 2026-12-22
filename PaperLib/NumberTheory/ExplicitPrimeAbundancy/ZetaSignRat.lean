@@ -526,7 +526,7 @@ private lemma rat_per_k_base {tNum A m n lk isk : ℕ}
       have h27 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       calc k ≤ (27 / 10 : ℝ) ^ 5 := by linarith [show (128 : ℝ) ≤ (27 / 10) ^ 5 by norm_num]
         _ ≤ (Real.exp 1) ^ 5 := pow_le_pow_left₀ (by norm_num) h27 5
-        _ = Real.exp 5 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 5 := by rw [← Real.exp_natCast_mul]; norm_num
     calc Real.log k ≤ Real.log (Real.exp 5) := Real.log_le_log hk_pos hk_e5
       _ = 5 := Real.log_exp 5
   have hlk_le : lk ≤ 6 * signSL := by

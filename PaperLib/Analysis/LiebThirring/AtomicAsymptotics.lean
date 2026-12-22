@@ -28,7 +28,7 @@ unconditional proof of Lieb's variational principle
 
 * **Unified Fefferman–Seco–Bach third-order enclosure**
   (`PaperLib.LiebThirring.feffermanSeco_atomic_thirdOrder_bounds`,
-  `\label{thm:lt-aa-fefferman-seco-bounds}`, the sole live external megatheorem in this cluster):
+ the sole live external megatheorem in this cluster):
   for every fixed spin multiplicity $q \ge 1$, letting
   $$E_{\mathrm{FS}}(q, Z) = \left(\frac{q}{2}\right)^{2/3} e_{\mathrm{TF}} Z^{7/3} +
     \frac{q}{4} Z^2 - \frac{9 + q}{11} \left(\frac{q}{2}\right)^{1/3} c_{\mathrm{S}} Z^{5/3},$$
@@ -48,12 +48,12 @@ from which we prove as `@[megatheorem_corollary]` theorems:
    $E_{\mathrm{HF}}(q, Z)$ (`PaperLib.LiebThirring.atomicGroundStateEnergy_asymptotics_of_pos`,
    `PaperLib.LiebThirring.hartreeFockGroundStateEnergy_asymptotics_of_pos`).
 2. **Fefferman–Seco (1990, 1994)** (`LiebThirring.feffermanSeco_atomicGroundState_asymptotics`,
-   `\label{thm:lt-aa-fefferman-seco}`, specializing to spin-$1/2$ neutral atoms $q = 2$).
+ specializing to spin-$1/2$ neutral atoms $q = 2$).
 3. **Bach (1993)** (`LiebThirring.bach_atomicGroundState_sub_hartreeFock_isLittleO`,
-   `\label{thm:lt-aa-bach}`, establishing $E_{\mathrm{Q}}(q, Z) - E_{\mathrm{HF}}(q, Z) =
+ establishing $E_{\mathrm{Q}}(q, Z) - E_{\mathrm{HF}}(q, Z) =
    o(Z^{5/3})$ for every $q \ge 1$).
 4. **Siedentop (2009, 2014)** (`LiebThirring.siedentop_muller_sub_hartreeFock_isLittleO`,
-   `\label{thm:lt-aa-siedentop}`, proved unconditionally under standard Lean axioms via
+ proved unconditionally under standard Lean axioms via
    `PaperLib.Variational.muller_sub_hartreeFock_isLittleO`) and the resulting Müller and sandwiched
    functional asymptotics.
 
@@ -111,6 +111,8 @@ Pauli bound $\gamma \le 1$ is dropped.
   *Many-Electron Approaches in Physics, Chemistry and Mathematics* (V. Bach and L. Delle Site,
   eds.), Springer (2014), pp. 207–217, Theorem 1, DOI: 10.1007/978-3-319-06379-9_11,
   ISBN 978-3-319-06378-2.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -465,11 +467,11 @@ theorem atomicGroundStateEnergy_zero_spin (Z : ℕ) : atomicGroundStateEnergy 0 
     have hsub_lp : Subsingleton (ManyBodySpace Z 0) := ⟨fun f g ↦ Lp.ext (ae_of_all _ fun p ↦
       False.elim (hempty.false p))⟩
     have hsub : Subsingleton (AntisymmetricSpace Z 0) := ⟨fun x y ↦
-      Subtype.ext (Subsingleton.elim x.1 y.1)⟩
+      Subtype.ext (Subsingleton.elim x.val y.val)⟩
     have hspec : (atomicHamiltonian Z 0 (Z : ℝ)).spectrum = ∅ := by
       ext z
       simp only [LinearPMap.mem_spectrum_iff, Set.mem_empty_iff_false, iff_false, not_not]
-      refine LinearPMap.IsResolventAt.mem_resolventSet (R := (0 : _ →L[ℂ] _))
+      refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := (0 : _ →L[ℂ] _))
         (LinearPMap.isResolventAt_iff_forall_mem_graph.mpr ⟨fun y ↦ ?_, fun p _ ↦ ?_⟩)
       · have hy0 : y = 0 := Subsingleton.elim y 0
         rw [hy0, zero_apply, smul_zero, sub_zero]

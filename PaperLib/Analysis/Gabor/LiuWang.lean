@@ -64,6 +64,11 @@ zero-dimensional base case, conditional consequences, and concrete positive/nega
   `Gabor.liuWangConjectureAt_zero`, `Gabor.satisfiesLiuWangConditions_indicator_unitCubeIco`,
   `Gabor.not_satisfiesLiuWangConditions_zero`,
   `Gabor.not_satisfiesLiuWangConditions_indicator_unitCubeIco_two_smul`.
+
+## References
+
+* Alberto Debernardi Pinos, Nir Lev, *Gabor orthonormal bases, tiling and periodicity*,
+  arXiv:2109.02240 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,13 +169,13 @@ theorem isTilingPair_iff_ae_unique {Ω T : Set (EuclideanSpace ℝ (Fin d))} :
       measure_mono_null (t := {x | ¬ ∃! t, t ∈ T ∧ x ∈ t +ᵥ Ω})
         (fun x ⟨_, hnot⟩ ⟨t, ⟨ht, hxt⟩, _⟩ ↦ hnot (Set.mem_iUnion₂.mpr ⟨t, ht, hxt⟩)) hbad
     have hpa : Pairwise (AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d))) on
-        fun t : T ↦ t.1 +ᵥ Ω) :=
-      fun t₁ t₂ hne ↦ hdisj t₁.1 t₁.2 t₂.1 t₂.2 fun hv ↦ hne (Subtype.ext hv)
+        fun t : T ↦ t.val +ᵥ Ω) :=
+      fun t₁ t₂ hne ↦ hdisj t₁.val t₁.property t₂.val t₂.property fun hv ↦ hne (Subtype.ext hv)
     have : Countable T := Set.countable_univ_iff.mp <| by
-      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.1 +ᵥ Ω)} by
+      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.val +ᵥ Ω)} by
         ext t; simp [measure_vadd, hpos]]
       exact Measure.countable_meas_pos_of_disjoint_iUnion₀
-        (fun t : T ↦ (hmeas.const_vadd t.1).nullMeasurableSet) hpa
+        (fun t : T ↦ (hmeas.const_vadd t.val).nullMeasurableSet) hpa
     exact ⟨Set.to_countable T, hdisj, hcov⟩
 
 private lemma vadd_ae_eq_vadd {Ω Ω' : Set (EuclideanSpace ℝ (Fin d))}
@@ -274,7 +279,7 @@ theorem isTilingPair_of_isAddFundamentalDomain
       fun t₁ ht₁ t₂ ht₂ hne ↦ hfund.aedisjoint (show (⟨t₁, ht₁⟩ : G) ≠ ⟨t₂, ht₂⟩ from
         fun heq ↦ hne (congrArg Subtype.val heq)), ?_⟩
   refine measure_mono_null ?_ (mem_ae_iff.mp hfund.ae_covers)
-  rintro x ⟨_, hnot⟩ ⟨g, hgx⟩; apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).2, ?_⟩
+  rintro x ⟨_, hnot⟩ ⟨g, hgx⟩; apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).property, ?_⟩
   change (g : EuclideanSpace ℝ (Fin d)) + x ∈ Ω at hgx
   simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add] using hgx
 
@@ -485,14 +490,14 @@ theorem IsLebesgueSpectralPair.neg_spectrum {Ω Λ : Set (EuclideanSpace ℝ (Fi
   have hQ := (isSpectralPair_iff_spectralSum_eq_one μ Λ).mp h.isSpectralPair (-ξ)
   rw [spectralSum_def] at hQ ⊢
   let e : (-Λ : Set (EuclideanSpace ℝ (Fin d))) ≃ Λ :=
-    { toFun := fun l ↦ ⟨-l.1, Set.mem_neg.mp l.2⟩
-      invFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
+    { toFun := fun l ↦ ⟨-l.val, Set.mem_neg.mp l.property⟩
+      invFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
       left_inv := fun _ ↦ by ext; simp
       right_inv := fun _ ↦ by ext; simp }
   rw [← hQ, ← e.tsum_eq]
   refine tsum_congr fun l ↦ ?_
-  change ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 = ‖fourierMeasure μ (-ξ + (-l.1))‖ ^ 2
-  rw [show -ξ + (-l.1) = -(ξ + l.1) by abel, fourierMeasure_neg, norm_star]
+  change ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 = ‖fourierMeasure μ (-ξ + (-l.val))‖ ^ 2
+  rw [show -ξ + (-l.val) = -(ξ + l.val) by abel, fourierMeasure_neg, norm_star]
 
 /-- `(Ω, -Λ)` is a Lebesgue spectral pair if and only if `(Ω, Λ)` is. -/
 @[simp] theorem isLebesgueSpectralPair_neg_spectrum_iff {Ω Λ : Set (EuclideanSpace ℝ (Fin d))} :
@@ -573,7 +578,7 @@ theorem not_isLebesgueSpectralPair_unitCubeIco_two_smul (d : ℕ) [NeZero d] :
   have hQ := ((isSpectralPair_iff_spectralSum_eq_one _ _).mp h.isSpectralPair) ξ₀
   have hzero : ∀ l : ((2 : ℝ) • Set.range (zLatticeVec (d := d)) : Set (EuclideanSpace ℝ (Fin d))),
       fourierMeasure ((volume (unitCubeIco d))⁻¹ • volume.restrict (unitCubeIco d))
-        (ξ₀ + l.1) = 0 := by
+        (ξ₀ + l.val) = 0 := by
     rintro ⟨_, _, ⟨k, rfl⟩, rfl⟩
     rw [volume_unitCubeIco, inv_one, one_smul, unitCubeIco_def,
       fourierMeasure_restrict_pi_Ico (fun _ : Fin d ↦ (0 : ℝ)) (fun _ ↦ 1)
@@ -695,7 +700,7 @@ theorem isLebesgueSpectralPair_finOne_iff {Ω Λ : Set ℝ} :
       MeasurableSet Ω ∧ 0 < volume Ω ∧ volume Ω < ⊤ ∧ Λ.Countable ∧
         ∀ ξ : ℝ,
           (∑' l : Λ, ‖((volume Ω)⁻¹.toReal : ℂ) *
-            ∫ x in Ω, Complex.exp (-(2 * Real.pi * Complex.I) * ((ξ + l.1 : ℝ) * x : ℂ))‖ ^ 2) =
+            ∫ x in Ω, Complex.exp (-(2 * Real.pi * Complex.I) * ((ξ + l.val : ℝ) * x : ℂ))‖ ^ 2) =
             1 := by
   have hmeas_iff : MeasurableSet (Gabor.realEquivEuclideanFinOne '' Ω) ↔ MeasurableSet Ω :=
     ⟨fun h ↦ by
@@ -734,13 +739,13 @@ theorem isLebesgueSpectralPair_finOne_iff {Ω Λ : Set ℝ} :
           ((volume Ω)⁻¹ • volume.restrict (Gabor.realEquivEuclideanFinOne '' Ω))
           (Gabor.realEquivEuclideanFinOne '' Λ) (Gabor.realEquivEuclideanFinOne ξ) =
         ∑' l : Λ, ‖((volume Ω)⁻¹.toReal : ℂ) *
-          ∫ x in Ω, Complex.exp (-(2 * Real.pi * Complex.I) * ((ξ + l.1 : ℝ) * x : ℂ))‖ ^ 2 :=
+          ∫ x in Ω, Complex.exp (-(2 * Real.pi * Complex.I) * ((ξ + l.val : ℝ) * x : ℂ))‖ ^ 2 :=
     fun ξ ↦ by
       rw [spectralSum_def, ← e.tsum_eq]
       refine tsum_congr fun l ↦ ?_
       change ‖fourierMeasure _ (Gabor.realEquivEuclideanFinOne ξ +
-          Gabor.realEquivEuclideanFinOne l.1)‖ ^ 2 = _
-      rw [← map_add, hfour (ξ + l.1)]
+          Gabor.realEquivEuclideanFinOne l.val)‖ ^ 2 = _
+      rw [← map_add, hfour (ξ + l.val)]
       push_cast; rfl
   constructor
   · intro hQ
@@ -995,11 +1000,11 @@ private lemma orthonormal_gaborSetSystemLp_of_liuWang
         fun heq ↦ hs (neg_inj.mp (congrArg Subtype.val heq))
       have hne_pair : (⟨⟨t₁, ht₁⟩, ⟨s₁, hs₁⟩⟩ : ↥T × ↥S) ≠
           ⟨⟨t₁, ht₂⟩, ⟨s₂, hs₂⟩⟩ :=
-        fun heq ↦ hs (congrArg (fun p : ↥T × ↥S ↦ p.2.1) heq)
+        fun heq ↦ hs (congrArg (fun p : ↥T × ↥S ↦ p.2.val) heq)
       simp [hne_neg, hne_pair]
   · have hne_pair : (⟨⟨t₁, ht₁⟩, ⟨s₁, hs₁⟩⟩ : ↥T × ↥S) ≠
         ⟨⟨t₂, ht₂⟩, ⟨s₂, hs₂⟩⟩ :=
-      fun heq ↦ ht (congrArg (fun p : ↥T × ↥S ↦ p.1.1) heq)
+      fun heq ↦ ht (congrArg (fun p : ↥T × ↥S ↦ p.1.val) heq)
     simp only [hne_pair, ↓reduceIte]
     have hinter0 : volume ((t₁ +ᵥ Ω) ∩ (t₂ +ᵥ Ω)) = 0 :=
       htile.measure_inter_eq_zero ht₁ ht₂ ht
@@ -1025,7 +1030,7 @@ private lemma inner_expCharLp_weighted_shift_eq_zero
     (hhfun_mem_μ : MemLp (fun u ↦ (star (g u) /
       (((Real.sqrt (volume Ω).toReal)⁻¹ : ℝ) : ℂ)) * f (t + u)) 2
       ((volume Ω)⁻¹ • volume.restrict Ω)) :
-    ∀ s' : ↥(-S), ⟪expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) s'.1,
+    ∀ s' : ↥(-S), ⟪expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) s'.val,
       hhfun_mem_μ.toLp _⟫_ℂ = 0 := by
   classical
   let μ : Measure (EuclideanSpace ℝ (Fin d)) := (volume Ω)⁻¹ • volume.restrict Ω
@@ -1130,11 +1135,11 @@ private lemma ae_zero_on_vadd_of_orthogonal_gaborSetSystemLp
     ((memLp_indicator_iff_restrict hmeas.nullMeasurableSet).mp hhfun_mem_vol).smul_measure
       (by simp [hpos.ne'])
   let hLp : Lp ℂ 2 μ := hhfun_mem_μ.toLp hfun
-  have horth_spec : ∀ s' : ↥(-S), ⟪expCharLp μ s'.1, hLp⟫_ℂ = 0 :=
+  have horth_spec : ∀ s' : ↥(-S), ⟪expCharLp μ s'.val, hLp⟫_ℂ = 0 :=
     inner_expCharLp_weighted_shift_eq_zero hg_lp hmeas hpos hfin
       (ae_norm_sq_and_zero_out_of_liuWang hpos hfin hnorm).2 t hinner0 hhfun_mem_μ
   have hhLp_orth : hLp ∈ (Submodule.span ℂ
-      (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.1)).orthogonal := by
+      (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.val)).orthogonal := by
     rw [Submodule.mem_orthogonal]; intro v hv
     refine Submodule.span_induction ?_ (by simp)
       (fun _ _ _ _ h1 h2 ↦ by rw [inner_add_left, h1, h2, add_zero])
@@ -1142,10 +1147,10 @@ private lemma ae_zero_on_vadd_of_orthogonal_gaborSetSystemLp
     rintro _ ⟨s', rfl⟩; exact horth_spec s'
   have hhLp_zero : hLp = 0 := by
     have hdense : (Submodule.span ℂ
-        (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.1)).topologicalClosure = ⊤ := by
+        (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.val)).topologicalClosure = ⊤ := by
       simpa only [μ] using hspec_neg.isSpectralPair.2.2.2
     have hbot : (Submodule.span ℂ
-        (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.1)).orthogonal = ⊥ :=
+        (Set.range fun s' : ↥(-S) ↦ expCharLp μ s'.val)).orthogonal = ⊥ :=
       Submodule.topologicalClosure_eq_top_iff.mp hdense
     rw [hbot, Submodule.mem_bot] at hhLp_orth
     exact hhLp_orth

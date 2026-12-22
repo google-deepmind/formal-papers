@@ -35,6 +35,11 @@ computes exact distances between unit steps $\varepsilon_r$ to prove that $r \ma
   `ProbabilityTheory.DistanceDistributionFun.isClosedEmbedding_step`,
   `ProbabilityTheory.DistanceDistributionFun.isEmbedding_step`: exact distances between unit steps
   $\varepsilon_r$ and closed topological embedding $[0, \infty] \hookrightarrow (\Delta^+, d_L)$.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,7 +322,7 @@ theorem tendsto_dist_iff_forall_continuousAt {ι : Type*} {F : ι → DistanceDi
     rw [tendsto_subtype_rng, Metric.tendsto_nhds]
     intro ε hε
     have hcont_r : ∀ᶠ y in 𝓝 (x : ℝ≥0∞), |(f y : ℝ) - (f (x : ℝ≥0∞) : ℝ)| < ε / 2 :=
-      (Metric.continuousAt_iff'.mp (continuous_subtype_val.continuousAt.comp hcont))
+      (Metric.continuousAt_iff'.mp (continuous_subtypeVal.continuousAt.comp hcont))
         (ε / 2) (half_pos hε)
     obtain ⟨d, hd_pos, hd_mem⟩ :=
       (ENNReal.hasBasis_nhds_of_ne_top ENNReal.coe_ne_top).mem_iff.mp hcont_r
@@ -381,7 +386,7 @@ theorem tendsto_dist_iff_forall_continuousAt {ι : Type*} {F : ι → DistanceDi
         |(F i (ENNReal.ofReal (t k)) : ℝ) - (f (ENNReal.ofReal (t k)) : ℝ)| < h := by
       rw [Filter.eventually_all_finset]
       intro k _
-      exact Metric.tendsto_nhds.mp ((continuous_subtype_val.tendsto _).comp
+      exact Metric.tendsto_nhds.mp ((continuous_subtypeVal.tendsto _).comp
         (hpt _ (ENNReal.ofReal_pos.mpr (ht_pos k)) ENNReal.ofReal_lt_top
           (continuousAt_ofReal_of_comp (ht_pos k) (ht_cont k)))) h hh0
     filter_upwards [hev] with i hi
@@ -435,7 +440,7 @@ theorem dist_constInterior (p q : I) :
     · have hd_pos : 0 < dist p q := dist_pos.mpr hpq
       have hd_le1 : dist p q ≤ 1 := by
         rw [hd_eq, abs_le]
-        exact ⟨by linarith [p.2.1, q.2.2], by linarith [p.2.2, q.2.1]⟩
+        exact ⟨by linarith [p.property.1, q.property.2], by linarith [p.property.2, q.property.1]⟩
       refine sibleyDist_le_of_forall hd_pos hd_le1 fun x _ ↦ ?_
       have hshift_pos : 0 < (x : ℝ≥0∞) + ENNReal.ofReal (dist p q) :=
         lt_of_lt_of_le (ENNReal.ofReal_pos.mpr hd_pos) le_add_self
@@ -446,7 +451,7 @@ theorem dist_constInterior (p q : I) :
       by_cases hx0 : x = 0
       · subst hx0
         simp only [ENNReal.coe_zero, map_zero, Set.Icc.coe_zero]
-        exact ⟨by linarith [q.2.1], by linarith [p.2.1]⟩
+        exact ⟨by linarith [q.property.1], by linarith [p.property.1]⟩
       · have hx_pos : (0 : ℝ≥0∞) < (x : ℝ≥0∞) := by exact_mod_cast pos_iff_ne_zero.mpr hx0
         rw [constInterior_apply_of_pos_of_lt_top p hx_pos ENNReal.coe_lt_top,
           constInterior_apply_of_pos_of_lt_top q hx_pos ENNReal.coe_lt_top]

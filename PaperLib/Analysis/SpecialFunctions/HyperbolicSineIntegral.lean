@@ -53,6 +53,11 @@ hyperbolic sine integral $\mathrm{Shi}(x) = \int_0^x \mathrm{sinhc}(t)\,dt$.
 * `Real.hyperbolicSineIntegral_one_bounds`, `Real.sinhc_one_gt_one`,
   `Real.hyperbolicSineIntegral_one_gt_one`: rational enclosure $1 + 1/18 < \mathrm{Shi}(1) <
   1 + 1/18 + 1/500$ and non-vacuity witnesses at $x = 1$.
+
+## References
+
+* Kwara Nantomah, *Some Analytical Properties of the Hyperbolic Sine Integral*, arXiv:2305.03379
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -495,9 +500,9 @@ private lemma iteratedDeriv_succ_hyperbolicSineIntegral (n : ℕ) (x : ℝ) :
           fun p ↦ (p.1 : ℝ) ^ k * iteratedDeriv k cosh (p.2 * (p.1 : ℝ)) :=
         funext fun p ↦ iteratedDeriv_cosh_mul_const k p.1 p.2
       rw [heq]
-      exact (((continuous_subtype_val.comp continuous_fst).pow k).mul
+      exact (((continuous_subtypeVal.comp continuous_fst).pow k).mul
         ((contDiff_cosh.continuous_iteratedDeriv k le_top).comp
-          (continuous_snd.mul (continuous_subtype_val.comp continuous_fst)))).continuousOn)
+          (continuous_snd.mul (continuous_subtypeVal.comp continuous_fst)))).continuousOn)
     n (mem_univ x)]
   exact intervalIntegral.integral_congr fun t _ ↦ iteratedDeriv_cosh_mul_const n t x
 

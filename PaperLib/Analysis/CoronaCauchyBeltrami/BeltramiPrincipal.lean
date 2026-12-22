@@ -54,16 +54,17 @@ private theorem exists_linearMap_beurlingL2 :
       zero_mem' := MemLp.zero
       smul_mem' := fun c _ hs ↦ hs.const_smul c }
   let T₀ : S →ₗ[ℂ] (ℂ →ₘ[volume] ℂ) :=
-    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.2.toLp s) : ℂ →ₘ[volume] ℂ)
+    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.property.toLp s) : ℂ →ₘ[volume] ℂ)
       map_add' := fun a b ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((a + b).2.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
-            TauCeti.beurlingL2 ℂ (a.2.toLp a) + TauCeti.beurlingL2 ℂ (b.2.toLp b) := by
+        have h : TauCeti.beurlingL2 ℂ ((a + b).property.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
+            TauCeti.beurlingL2 ℂ (a.property.toLp a) +
+                TauCeti.beurlingL2 ℂ (b.property.toLp b) := by
           rw [← map_add, ← MemLp.toLp_add]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h
       map_smul' := fun c a ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((c • a).2.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
-            c • TauCeti.beurlingL2 ℂ (a.2.toLp a) := by
+        have h : TauCeti.beurlingL2 ℂ ((c • a).property.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
+            c • TauCeti.beurlingL2 ℂ (a.property.toLp a) := by
           rw [← map_smul, ← MemLp.toLp_const_smul]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h }
@@ -113,9 +114,6 @@ theorem exists_const_norm_beurlingLp_le :
       ← ENNReal.ofReal_add (mul_nonneg (by linarith [hθ.2]) (by positivity))
         (mul_nonneg hθ.1.le (by positivity)), hreal]
   let Cθ : ℝ≥0 := M₁ ^ θ
-  have hCθ_ne_zero : Cθ ≠ 0 := by
-    dsimp [Cθ]
-    exact (NNReal.rpow_pos hM₁_pos).ne'
   obtain ⟨U, hU⟩ := exists_linearMap_beurlingL2
   have hsimple : ∀ (s : SimpleFunc ℂ ℂ) (hs : MemLp s 2 volume),
       eLpNorm (TauCeti.beurlingL2 ℂ (hs.toLp s)) (p : ℝ≥0∞) volume ≤
@@ -147,17 +145,9 @@ theorem exists_const_norm_beurlingLp_le :
     exact hkey
   have hall : ∀ u : Lp ℂ 2 (volume : Measure ℂ),
       eLpNorm (TauCeti.beurlingL2 ℂ u) (p : ℝ≥0∞) volume ≤
-        (Cθ : ℝ≥0∞) * eLpNorm u (p : ℝ≥0∞) volume := by
-    intro u
-    by_cases hup : MemLp u (p : ℝ≥0∞) volume
-    · exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-        (TauCeti.beurlingL2 ℂ) (one_le_coe_of_two_lt hp2) ENNReal.coe_ne_top
-        hsimple u hup
-    · have htop : eLpNorm u (p : ℝ≥0∞) volume = ⊤ := by
-        by_contra hne
-        exact hup (lt_top_iff_ne_top.mpr hne)
-      rw [htop, ENNReal.mul_top (by exact_mod_cast hCθ_ne_zero)]
-      exact le_top
+        (Cθ : ℝ≥0∞) * eLpNorm u (p : ℝ≥0∞) volume :=
+    (TauCeti.beurlingL2 ℂ).continuous.eLpNorm_apply_le_of_forall_simpleFunc
+      ENNReal.ofNat_ne_top hsimple
   have hnorm := TauCeti.norm_beurlingLp_le (F := ℂ) (p := (p : ℝ≥0∞))
     (one_lt_coe_of_two_lt hp2) ENNReal.coe_ne_top hall
   simpa [Cθ, θ] using hnorm
@@ -198,21 +188,10 @@ theorem memLp_mulBeltrami {k : ℝ} {μ : ℂ → ℂ} {p : ℝ≥0∞}
     (hk : 0 ≤ k) (hμm : AEStronglyMeasurable μ volume)
     (hμk : ∀ᵐ z : ℂ ∂volume, ‖μ z‖ ≤ k) (g : Lp ℂ p volume) :
     MemLp (fun z ↦ μ z * g z) p volume := by
-  have hm : AEStronglyMeasurable (fun z ↦ μ z * g z) volume :=
-    hμm.mul (Lp.aestronglyMeasurable g)
-  have hle : eLpNorm (fun z ↦ μ z * g z) p volume ≤
-      ENNReal.ofReal k * eLpNorm g p volume := by
-    calc eLpNorm (fun z ↦ μ z * g z) p volume
-        ≤ eLpNorm (k • (fun z ↦ ‖g z‖)) p volume := by
-          refine eLpNorm_mono_ae hm ?_
-          filter_upwards [hμk] with z hzk
-          rw [norm_mul, Pi.smul_apply, smul_eq_mul,
-            Real.norm_of_nonneg (mul_nonneg hk (norm_nonneg _))]
-          exact mul_le_mul_of_nonneg_right hzk (norm_nonneg _)
-      _ = ENNReal.ofReal k * eLpNorm g p volume := by
-          rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal hk,
-            eLpNorm_norm (f := g) (Lp.aestronglyMeasurable g)]
-  exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.memLp g).eLpNorm_lt_top)
+  refine ((Lp.memLp g).norm.const_smul k).of_le (hμm.mul (Lp.aestronglyMeasurable g)) ?_
+  filter_upwards [hμk] with z hzk
+  rw [norm_mul, Pi.smul_apply, smul_eq_mul, Real.norm_of_nonneg (mul_nonneg hk (norm_nonneg _))]
+  exact mul_le_mul_of_nonneg_right hzk (norm_nonneg _)
 
 /-- Bounded multiplication operator `g ↦ μ * g` on `Lp ℂ p volume` for a.e. bounded `μ`. -/
 noncomputable def mulBeltramiCLM {k : ℝ} {μ : ℂ → ℂ} {p : ℝ≥0∞} [Fact (1 ≤ p)]

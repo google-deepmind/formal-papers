@@ -52,6 +52,11 @@ this module develops:
   `Matrix.PosSemidef.fromBlocks_hadamard_rev`, `Matrix.PosSemidef.fromBlocks_abs_of_polar`,
   `Matrix.IsHermitian.fromBlocks_posSemidef_of_neg_le_and_le`.
 - `Matrix.exists_nilpotent_polar_fin_two`, `Matrix.exists_nontrivial_isSymmetry_fin_two`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *Diagonal and off-diagonal blocks of positive definite
+  partitioned matrices*, arXiv:2307.02034 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem IsSymmetry.neg {V : Matrix n n R} (hV : V.IsSymmetry) : (-V).IsSymmetry 
 theorem IsSymmetry.fromBlocks [Fintype m] [DecidableEq m] {V₁ : Matrix n n R}
     {V₂ : Matrix m m R} (hV₁ : V₁.IsSymmetry) (hV₂ : V₂.IsSymmetry) :
     (Matrix.fromBlocks V₁ 0 0 V₂).IsSymmetry := by
-  refine ⟨?_, fromBlocks_zero_zero_mem_unitaryGroup_iff.mpr ⟨hV₁.2, hV₂.2⟩⟩
+  refine ⟨?_, fromBlocks_zero_zero_mem_unitary_iff.mpr ⟨hV₁.2, hV₂.2⟩⟩
   simp only [IsHermitian, fromBlocks_conjTranspose, conjTranspose_zero,
     hV₁.conjTranspose_eq, hV₂.conjTranspose_eq]
 
@@ -215,7 +220,7 @@ theorem exists_unitary_polar_package (A : Matrix n n 𝕜) :
             CFC.sqrt (CFC.abs Aᴴ) * (U : Matrix n n 𝕜) * CFC.sqrt (CFC.abs A) = A := by
   obtain ⟨Ulin, hUlin⟩ :=
     A.toEuclideanLin.exists_linearIsometryEquiv_comp_operatorAbs_eq rfl
-  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective (ι := n) (𝕜 := 𝕜) Ulin
+  obtain ⟨U, hU⟩ := (UnitaryGroup.toLinearIsometryEquiv (ι := n) (𝕜 := 𝕜)).surjective Ulin
   have hUA : (U : Matrix n n 𝕜) * CFC.abs A = A := by
     apply Matrix.toEuclideanLin.injective
     have hcoe : (Ulin : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) =
@@ -231,7 +236,7 @@ theorem exists_unitary_polar_package (A : Matrix n n 𝕜) :
     rw [toEuclideanLin_abs_eq_operatorAbs, ← hcoe]
     exact hUlin
   have hUU' : (U : Matrix n n 𝕜)ᴴ * U = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hconj : CFC.abs Aᴴ = (U : Matrix n n 𝕜) * CFC.abs A * (U : Matrix n n 𝕜)ᴴ := by
     have hpsd : ((U : Matrix n n 𝕜) * CFC.abs A * (U : Matrix n n 𝕜)ᴴ).PosSemidef :=
       (posSemidef_abs A).mul_mul_conjTranspose_same (U : Matrix n n 𝕜)
@@ -262,21 +267,21 @@ with `U ∈ unitaryGroup n 𝕜`. -/
 theorem exists_unitary_mul_abs_eq (A : Matrix n n 𝕜) :
     ∃ U ∈ unitaryGroup n 𝕜, U * CFC.abs A = A := by
   obtain ⟨U, hUA, -⟩ := exists_unitary_polar_package A
-  exact ⟨U, U.2, hUA⟩
+  exact ⟨U, U.property, hUA⟩
 
 /-- **Right unitary polar decomposition**: every square matrix `A` factors as `A = CFC.abs Aᴴ * U`
 with `U ∈ unitaryGroup n 𝕜`. -/
 theorem exists_abs_mul_unitary_eq (A : Matrix n n 𝕜) :
     ∃ U ∈ unitaryGroup n 𝕜, CFC.abs Aᴴ * U = A := by
   obtain ⟨U, _, hAU, -⟩ := exists_unitary_polar_package A
-  exact ⟨U, U.2, hAU⟩
+  exact ⟨U, U.property, hAU⟩
 
 /-- **Symmetric square-root polar factorization**: every square matrix `A` factors as
 `CFC.sqrt (CFC.abs Aᴴ) * U * CFC.sqrt (CFC.abs A) = A` with `U ∈ unitaryGroup n 𝕜`. -/
 theorem exists_sqrt_abs_mul_unitary_mul_sqrt_abs_eq (A : Matrix n n 𝕜) :
     ∃ U ∈ unitaryGroup n 𝕜, CFC.sqrt (CFC.abs Aᴴ) * U * CFC.sqrt (CFC.abs A) = A := by
   obtain ⟨U, _, _, _, hsqrt⟩ := exists_unitary_polar_package A
-  exact ⟨U, U.2, hsqrt⟩
+  exact ⟨U, U.property, hsqrt⟩
 
 /-- **Hermitian symmetry polar decomposition**: every Hermitian matrix `H` satisfies `H = V * |H|`
 (and `|H| * V = H`) for a symmetry matrix `V` commuting with `|H|`. -/
@@ -327,7 +332,7 @@ theorem posSemidef_fromBlocks_abs_conjTranspose_abs (Z : Matrix n n 𝕜) :
       (nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg (CFC.abs Z))).isHermitian
     simp only [Y, conjTranspose_mul, conjTranspose_conjTranspose, hsqrtH.eq]
   have hUU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have h11 : X * Xᴴ = CFC.abs Zᴴ := by
     simp only [X, hX.eq, CFC.sqrt_mul_sqrt_self _ (posSemidef_abs Zᴴ).nonneg]
   have h12 : X * Yᴴ = Z := by

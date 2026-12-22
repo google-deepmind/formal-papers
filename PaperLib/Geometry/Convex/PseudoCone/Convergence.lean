@@ -21,6 +21,11 @@ establishes the Blaschke Selection Theorem for $C$-pseudo-cones, building on
     `Convex.tendstoPseudoCone_congr_dir`, `Convex.tendstoPseudoCone_unique`.
 - **Blaschke selection for $C$-pseudo-cones**:
   - `Convex.pseudoCone_blaschke_selection`.
+
+## References
+
+* Rolf Schneider, *A weighted Minkowski theorem for pseudo-cones*, arXiv:2310.19562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

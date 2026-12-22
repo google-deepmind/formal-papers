@@ -462,7 +462,7 @@ theorem isSemianalyticOn_Icc {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestrictedAna
   have hcl : closure (Icc a b) ⊆ U := by
     rw [isClosed_Icc.closure_eq]
     exact fun x hx ↦ hf x hx
-  exact (hfU.isSemianalyticOn hUo TauCeti.isSemianalytic_Icc hcl).congr
+  exact (hfU.isSemianalyticOn hUo (TauCeti.isSemianalytic_Icc a b) hcl).congr
     (eqOn_restrictIcc a b f).symm
 
 /-- Every restricted real-analytic function `g` on `[a, b]` is a global semianalytic map on `ℝ`
@@ -474,7 +474,7 @@ theorem isSemianalyticMap {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestrictedAnalyt
   exact TauCeti.IsSemianalyticOn.glue (f := g) (g := 0) (t := Icc a b)
     ((univ_inter (Icc a b)).symm ▸ hon)
     (TauCeti.IsSemianalyticOn.const
-      (TauCeti.isSemianalytic_univ.sdiff TauCeti.isSemianalytic_Icc) 0)
+      (TauCeti.isSemianalytic_univ.sdiff (TauCeti.isSemianalytic_Icc a b)) 0)
     (fun _ _ ↦ rfl)
     (fun _ ⟨_, hx⟩ ↦ hg.apply_eq_zero_of_notMem hx)
 
@@ -486,14 +486,14 @@ theorem isSemianalytic_preimage {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestricted
   have hpull_Icc : TauCeti.IsSemianalytic (Icc a b ∩ f ⁻¹' T) := by
     refine TauCeti.isSemianalytic_iff.2 fun x ↦ ?_
     by_cases hx : x ∈ Icc a b
-    · exact (TauCeti.isSemianalytic_Icc.semianalyticAt x).inter
+    · exact ((TauCeti.isSemianalytic_Icc a b).semianalyticAt x).inter
         ((hT.semianalyticAt (f x)).preimage (hf x hx))
     · refine TauCeti.semianalyticAt_empty.congr ?_
       filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hx] with z hz
       simp only [mem_empty_iff_false, mem_inter_iff, false_iff, not_and]
       exact fun hzIcc _ ↦ hz hzIcc
   have hpull_compl : TauCeti.IsSemianalytic ((Icc a b)ᶜ ∩ (fun _ : ℝ ↦ (0 : ℝ)) ⁻¹' T) :=
-    TauCeti.isSemianalytic_Icc.compl.inter (hT.preimage analyticOnNhd_const)
+    (TauCeti.isSemianalytic_Icc a b).compl.inter (hT.preimage analyticOnNhd_const)
   have heq : restrictIcc a b f ⁻¹' T =
       (Icc a b ∩ f ⁻¹' T) ∪ ((Icc a b)ᶜ ∩ (fun _ : ℝ ↦ (0 : ℝ)) ⁻¹' T) := by
     ext x
@@ -504,13 +504,13 @@ theorem isSemianalytic_preimage {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestricted
 globally semianalytic. -/
 theorem isSemianalytic_setOf_eq {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestrictedAnalyticIcc a b g)
     (y : ℝ) : TauCeti.IsSemianalytic {x : ℝ | g x = y} :=
-  hg.isSemianalytic_preimage TauCeti.isSemianalytic_singleton_real
+  hg.isSemianalytic_preimage (TauCeti.isSemianalytic_singleton y)
 
 /-- Every strict superlevel set `{x : ℝ | y < g x}` of a restricted real-analytic function `g` on
 `[a, b]` is globally semianalytic. -/
 theorem isSemianalytic_setOf_gt {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestrictedAnalyticIcc a b g)
     (y : ℝ) : TauCeti.IsSemianalytic {x : ℝ | y < g x} :=
-  hg.isSemianalytic_preimage TauCeti.isSemianalytic_Ioi
+  hg.isSemianalytic_preimage (TauCeti.isSemianalytic_Ioi y)
 
 /-- Every closed sublevel set `{x : ℝ | g x ≤ y}` of a restricted real-analytic function `g` on
 `[a, b]` is globally semianalytic. -/
@@ -522,7 +522,7 @@ theorem isSemianalytic_setOf_le {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestricted
 function `g` on `[a, b]` is globally semianalytic. -/
 theorem isSemianalytic_preimage_Icc {a b : ℝ} {g : ℝ → ℝ} (hg : IsRestrictedAnalyticIcc a b g)
     (c d : ℝ) : TauCeti.IsSemianalytic (g ⁻¹' Icc c d) :=
-  hg.isSemianalytic_preimage TauCeti.isSemianalytic_Icc
+  hg.isSemianalytic_preimage (TauCeti.isSemianalytic_Icc c d)
 
 end IsRestrictedAnalyticIcc
 
@@ -543,9 +543,9 @@ theorem OrdConnected.finite_frontier_real {C : Set ℝ} (hC : C.OrdConnected) :
   by_contra hinf
   obtain ⟨s, hs, hcard⟩ := (Set.Infinite.exists_subset_card_eq hinf 3)
   let e : Fin 3 ≃o s := s.orderIsoOfFin hcard
-  have hx : (e 0 : ℝ) ∈ frontier C := hs (e 0).2
-  have hy : (e 1 : ℝ) ∈ frontier C := hs (e 1).2
-  have hz : (e 2 : ℝ) ∈ frontier C := hs (e 2).2
+  have hx : (e 0 : ℝ) ∈ frontier C := hs (e 0).property
+  have hy : (e 1 : ℝ) ∈ frontier C := hs (e 1).property
+  have hz : (e 2 : ℝ) ∈ frontier C := hs (e 2).property
   obtain ⟨u, huI, huC⟩ := mem_closure_iff.1 hx.1 (Iio (e 1 : ℝ)) isOpen_Iio
     (e.strictMono (by decide : (0 : Fin 3) < 1))
   obtain ⟨v, hvI, hvC⟩ := mem_closure_iff.1 hz.1 (Ioi (e 1 : ℝ)) isOpen_Ioi
@@ -661,9 +661,12 @@ theorem TauCeti.IsSemianalytic.isFiniteUnionOfPointsAndIntervals_iff_isBounded_f
 rays. -/
 theorem Bornology.IsBounded.isFiniteUnionOfPointsAndIntervals_of_isSemianalytic
     {S : Set ℝ} (hb : Bornology.IsBounded S) (hS : TauCeti.IsSemianalytic S) :
-    S.IsFiniteUnionOfPointsAndIntervals :=
-  Set.isFiniteUnionOfPointsAndIntervals_iff_finite_connectedComponentIn.2
-    (hb.finite_image_connectedComponentIn_of_isSemianalytic hS)
+    S.IsFiniteUnionOfPointsAndIntervals := by
+  refine Set.isFiniteUnionOfPointsAndIntervals_iff_finite_connectedComponentIn.2 ?_
+  have hK : IsCompact (closure S) :=
+    Metric.isCompact_of_isClosed_isBounded isClosed_closure hb.closure
+  have hfin := hK.finite_image_connectedComponentIn_inter_real fun x _ ↦ hS.semianalyticAt x
+  simpa only [inter_eq_left.2 subset_closure] using hfin
 
 /-- Every semianalytic subset `S ⊆ ℝ` whose complement `Sᶜ` is bounded is a finite union of points
 and open intervals or rays. -/
@@ -696,7 +699,7 @@ finite union of points and open intervals or rays in `ℝ`. -/
 theorem isFiniteUnionOfPointsAndIntervals_setOf_eq {a b : ℝ} {g : ℝ → ℝ}
     (hg : Real.IsRestrictedAnalyticIcc a b g) (y : ℝ) :
     {x : ℝ | g x = y}.IsFiniteUnionOfPointsAndIntervals :=
-  hg.isFiniteUnionOfPointsAndIntervals_preimage TauCeti.isSemianalytic_singleton_real
+  hg.isFiniteUnionOfPointsAndIntervals_preimage (TauCeti.isSemianalytic_singleton y)
 
 /-- Every closed sublevel set `{x : ℝ | g x ≤ y}` of a restricted real-analytic function `g` on
 `[a, b]` is a finite union of points and open intervals or rays in `ℝ`. -/
@@ -710,14 +713,14 @@ theorem isFiniteUnionOfPointsAndIntervals_setOf_le {a b : ℝ} {g : ℝ → ℝ}
 theorem isFiniteUnionOfPointsAndIntervals_setOf_gt {a b : ℝ} {g : ℝ → ℝ}
     (hg : Real.IsRestrictedAnalyticIcc a b g) (y : ℝ) :
     {x : ℝ | y < g x}.IsFiniteUnionOfPointsAndIntervals :=
-  hg.isFiniteUnionOfPointsAndIntervals_preimage TauCeti.isSemianalytic_Ioi
+  hg.isFiniteUnionOfPointsAndIntervals_preimage (TauCeti.isSemianalytic_Ioi y)
 
 /-- The preimage `g ⁻¹' Set.Icc c d` of any closed interval under a restricted real-analytic
 function `g` on `[a, b]` is a finite union of points and open intervals or rays in `ℝ`. -/
 theorem isFiniteUnionOfPointsAndIntervals_preimage_Icc {a b : ℝ} {g : ℝ → ℝ}
     (hg : Real.IsRestrictedAnalyticIcc a b g) (c d : ℝ) :
     (g ⁻¹' Icc c d).IsFiniteUnionOfPointsAndIntervals :=
-  hg.isFiniteUnionOfPointsAndIntervals_preimage TauCeti.isSemianalytic_Icc
+  hg.isFiniteUnionOfPointsAndIntervals_preimage (TauCeti.isSemianalytic_Icc c d)
 
 end Real.IsRestrictedAnalyticIcc
 

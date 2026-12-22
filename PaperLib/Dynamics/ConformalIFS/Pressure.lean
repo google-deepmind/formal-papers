@@ -69,12 +69,12 @@ Using `ℝ≥0∞` over the exact length-$n$ word subtype avoids totalized `ℝ`
 divergent series evaluate to `⊤`. -/
 noncomputable def cifsPressureSum
     (S : ι → E → E) (V : Set E) (n : ℕ) (t : ℝ) : ℝ≥0∞ :=
-  ∑' w : {w : Word ι // w.length = n}, ENNReal.ofReal (derivSupNorm S V w.1 ^ t)
+  ∑' w : {w : Word ι // w.length = n}, ENNReal.ofReal (derivSupNorm S V w.val ^ t)
 
 /-- Definitional unfolding of `Dynamics.cifsPressureSum`. -/
 lemma cifsPressureSum_def (S : ι → E → E) (V : Set E) (n : ℕ) (t : ℝ) :
     cifsPressureSum S V n t =
-      ∑' w : {w : Word ι // w.length = n}, ENNReal.ofReal (derivSupNorm S V w.1 ^ t) := rfl
+      ∑' w : {w : Word ι // w.length = n}, ENNReal.ofReal (derivSupNorm S V w.val ^ t) := rfl
 
 private lemma ennreal_tsum_mul_tsum {α β : Type*}
     (f : α → ℝ≥0∞) (g : β → ℝ≥0∞) :
@@ -86,11 +86,11 @@ private lemma ennreal_tsum_mul_tsum {α β : Type*}
 private def wordLengthZeroEquiv (ι : Type*) : {w : Word ι // w.length = 0} ≃ Unit where
   toFun _ := ()
   invFun _ := ⟨[], rfl⟩
-  left_inv w := Subtype.ext (List.length_eq_zero_iff.mp w.2).symm
+  left_inv w := Subtype.ext (List.length_eq_zero_iff.mp w.property).symm
   right_inv _ := rfl
 
 private def wordLengthOneEquiv (ι : Type*) : {w : Word ι // w.length = 1} ≃ ι where
-  toFun w := w.1.head (by intro h; have hw := w.2; simp [h] at hw)
+  toFun w := w.val.head (by intro h; have hw := w.property; simp [h] at hw)
   invFun i := ⟨[i], rfl⟩
   left_inv w := by rcases w with ⟨l, hl⟩; match l, hl with | [a], _ => rfl
   right_inv _ := rfl
@@ -98,23 +98,23 @@ private def wordLengthOneEquiv (ι : Type*) : {w : Word ι // w.length = 1} ≃ 
 private def wordLengthAddEquiv (ι : Type*) (m n : ℕ) :
     {w : Word ι // w.length = m + n} ≃
       {u : Word ι // u.length = m} × {v : Word ι // v.length = n} where
-  toFun w := (⟨w.1.take m, by simp [w.2]⟩, ⟨w.1.drop m, by simp [w.2]⟩)
-  invFun p := ⟨p.1.1 ++ p.2.1, by simp [p.1.2, p.2.2]⟩
-  left_inv w := Subtype.ext (List.take_append_drop m w.1)
-  right_inv p := by ext <;> simp [p.1.2]
+  toFun w := (⟨w.val.take m, by simp [w.property]⟩, ⟨w.val.drop m, by simp [w.property]⟩)
+  invFun p := ⟨p.1.val ++ p.2.val, by simp [p.1.property, p.2.property]⟩
+  left_inv w := Subtype.ext (List.take_append_drop m w.val)
+  right_inv p := by ext <;> simp [p.1.property]
 
 private def wordLengthSuccEquiv (ι : Type*) (n : ℕ) :
     {w : Word ι // w.length = n + 1} ≃ ι × {u : Word ι // u.length = n} where
-  toFun w := (w.1.head (by intro h; have hw := w.2; simp [h] at hw),
-    ⟨w.1.tail, by simp [List.length_tail, w.2]⟩)
-  invFun p := ⟨p.1 :: p.2.1, by simp [p.2.2]⟩
+  toFun w := (w.val.head (by intro h; have hw := w.property; simp [h] at hw),
+    ⟨w.val.tail, by simp [List.length_tail, w.property]⟩)
+  invFun p := ⟨p.1 :: p.2.val, by simp [p.2.property]⟩
   left_inv w := by rcases w with ⟨l, hl⟩; cases l with | nil => simp at hl | cons _ _ => rfl
   right_inv _ := by ext <;> rfl
 
 private def wordSigmaEquiv (ι : Type*) :
     Word ι ≃ Σ n : ℕ, {w : Word ι // w.length = n} where
   toFun w := ⟨w.length, ⟨w, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv p := by rcases p with ⟨n, ⟨w, rfl⟩⟩; rfl
 
@@ -123,7 +123,7 @@ private def wordSigmaEquiv (ι : Type*) :
 theorem cifsPressureSum_zero [Nontrivial E] (S : ι → E → E) {V : Set E} (hV : V.Nonempty)
     (t : ℝ) : cifsPressureSum S V 0 t = 1 := by
   rw [cifsPressureSum_def, ← (wordLengthZeroEquiv ι).symm.tsum_eq
-    (fun w : {w : Word ι // w.length = 0} ↦ ENNReal.ofReal (derivSupNorm S V w.1 ^ t))]
+    (fun w : {w : Word ι // w.length = 0} ↦ ENNReal.ofReal (derivSupNorm S V w.val ^ t))]
   simp [wordLengthZeroEquiv, derivSupNorm_nil S hV]
 
 /-- At level `1`, `cifsPressureSum S V 1 t` equals
@@ -131,14 +131,14 @@ theorem cifsPressureSum_zero [Nontrivial E] (S : ι → E → E) {V : Set E} (hV
 theorem cifsPressureSum_one (S : ι → E → E) (V : Set E) (t : ℝ) :
     cifsPressureSum S V 1 t = ∑' i : ι, ENNReal.ofReal (derivSupNorm S V [i] ^ t) := by
   rw [cifsPressureSum_def, ← (wordLengthOneEquiv ι).symm.tsum_eq
-    (fun w : {w : Word ι // w.length = 1} ↦ ENNReal.ofReal (derivSupNorm S V w.1 ^ t))]; rfl
+    (fun w : {w : Word ι // w.length = 1} ↦ ENNReal.ofReal (derivSupNorm S V w.val ^ t))]; rfl
 
 private lemma cifsPressureSum_split (S : ι → E → E) (V : Set E) (m n : ℕ) (t : ℝ) :
     cifsPressureSum S V (m + n) t =
       ∑' p : {u : Word ι // u.length = m} × {v : Word ι // v.length = n},
-        ENNReal.ofReal (derivSupNorm S V (p.1.1 ++ p.2.1) ^ t) := by
+        ENNReal.ofReal (derivSupNorm S V (p.1.val ++ p.2.val) ^ t) := by
   rw [cifsPressureSum_def, ← (wordLengthAddEquiv ι m n).symm.tsum_eq
-    (fun w : {w : Word ι // w.length = m + n} ↦ ENNReal.ofReal (derivSupNorm S V w.1 ^ t))]; rfl
+    (fun w : {w : Word ι // w.length = m + n} ↦ ENNReal.ofReal (derivSupNorm S V w.val ^ t))]; rfl
 
 end PressureSum
 
@@ -158,7 +158,7 @@ theorem IsConformalIFS.cifsPressureSum_antitone_in_t [Nontrivial E] (h : IsConfo
     (n : ℕ) {t₁ t₂ : ℝ} (ht : t₁ ≤ t₂) :
     cifsPressureSum S V n t₂ ≤ cifsPressureSum S V n t₁ :=
   tsum_le_tsum fun w ↦ ENNReal.ofReal_le_ofReal
-    (Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.1) (derivSupNorm_le_one h w.1) ht)
+    (Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.val) (derivSupNorm_le_one h w.val) ht)
 
 private lemma ofReal_bdp_mul_eq {K u v t : ℝ} (hK : 0 < K) (hu : 0 ≤ u) (hv : 0 ≤ v) :
     ENNReal.ofReal (K ^ (-t)) * (ENNReal.ofReal (u ^ t) * ENNReal.ofReal (v ^ t)) =
@@ -175,10 +175,10 @@ theorem IsConformalIFS.cifsPressureSum_add_le (h : IsConformalIFS S X V) (m n : 
     cifsPressureSum S V (m + n) t ≤ cifsPressureSum S V m t * cifsPressureSum S V n t := by
   rw [cifsPressureSum_split, cifsPressureSum_def, cifsPressureSum_def, ennreal_tsum_mul_tsum]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ ?_
-  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg (derivSupNorm_nonneg S V u.1) t),
-    ← Real.mul_rpow (derivSupNorm_nonneg S V u.1) (derivSupNorm_nonneg S V v.1)]
+  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg (derivSupNorm_nonneg S V u.val) t),
+    ← Real.mul_rpow (derivSupNorm_nonneg S V u.val) (derivSupNorm_nonneg S V v.val)]
   exact ENNReal.ofReal_le_ofReal
-    (Real.rpow_le_rpow (derivSupNorm_nonneg S V _) (h.derivSupNorm_append_le u.1 v.1) ht)
+    (Real.rpow_le_rpow (derivSupNorm_nonneg S V _) (h.derivSupNorm_append_le u.val v.val) ht)
 
 /-- BDP supermultiplicativity of `cifsPressureSum` for `t ≥ 0`:
 `ENNReal.ofReal (K ^ (-t)) * (cifsPressureSum S V m t * cifsPressureSum S V n t) ≤
@@ -192,21 +192,21 @@ theorem IsConformalIFS.le_cifsPressureSum_add (h : IsConformalIFS S X V) {K : �
   rw [cifsPressureSum_def, cifsPressureSum_def, ennreal_tsum_mul_tsum, ← ENNReal.tsum_mul_left,
     cifsPressureSum_split]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ ?_
-  rw [ofReal_bdp_mul_eq hK (derivSupNorm_nonneg S V u.1) (derivSupNorm_nonneg S V v.1)]
-  have hnn : 0 ≤ K⁻¹ * derivSupNorm S V u.1 * derivSupNorm S V v.1 := by
-    have := derivSupNorm_nonneg S V u.1; have := derivSupNorm_nonneg S V v.1; positivity
+  rw [ofReal_bdp_mul_eq hK (derivSupNorm_nonneg S V u.val) (derivSupNorm_nonneg S V v.val)]
+  have hnn : 0 ≤ K⁻¹ * derivSupNorm S V u.val * derivSupNorm S V v.val := by
+    have := derivSupNorm_nonneg S V u.val; have := derivSupNorm_nonneg S V v.val; positivity
   exact ENNReal.ofReal_le_ofReal
-    (Real.rpow_le_rpow hnn (h.le_derivSupNorm_append hK hbdp u.1 v.1) ht)
+    (Real.rpow_le_rpow hnn (h.le_derivSupNorm_append hK hbdp u.val v.val) ht)
 
 private lemma cifsPressureSum_mul_le_add_of_neg [Nontrivial E] (h : IsConformalIFS S X V)
     (m n : ℕ) {t : ℝ} (ht : t < 0) :
     cifsPressureSum S V m t * cifsPressureSum S V n t ≤ cifsPressureSum S V (m + n) t := by
   rw [cifsPressureSum_def, cifsPressureSum_def, ennreal_tsum_mul_tsum, cifsPressureSum_split]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ ?_
-  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg (derivSupNorm_nonneg S V u.1) t),
-    ← Real.mul_rpow (derivSupNorm_nonneg S V u.1) (derivSupNorm_nonneg S V v.1)]
+  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg (derivSupNorm_nonneg S V u.val) t),
+    ← Real.mul_rpow (derivSupNorm_nonneg S V u.val) (derivSupNorm_nonneg S V v.val)]
   exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos
-    (h.derivSupNorm_pos (u.1 ++ v.1)) (h.derivSupNorm_append_le u.1 v.1) ht.le)
+    (h.derivSupNorm_pos (u.val ++ v.val)) (h.derivSupNorm_append_le u.val v.val) ht.le)
 
 private lemma cifsPressureSum_add_le_of_neg [Nontrivial E] (h : IsConformalIFS S X V)
     {K : ℝ} (hK : 0 < K)
@@ -218,10 +218,11 @@ private lemma cifsPressureSum_add_le_of_neg [Nontrivial E] (h : IsConformalIFS S
   rw [cifsPressureSum_split, cifsPressureSum_def, cifsPressureSum_def, ennreal_tsum_mul_tsum,
     ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ ?_
-  rw [ofReal_bdp_mul_eq hK (derivSupNorm_nonneg S V u.1) (derivSupNorm_nonneg S V v.1)]
-  have hpos := mul_pos (mul_pos (inv_pos.mpr hK) (h.derivSupNorm_pos u.1)) (h.derivSupNorm_pos v.1)
+  rw [ofReal_bdp_mul_eq hK (derivSupNorm_nonneg S V u.val) (derivSupNorm_nonneg S V v.val)]
+  have hpos := mul_pos (mul_pos (inv_pos.mpr hK) (h.derivSupNorm_pos u.val))
+      (h.derivSupNorm_pos v.val)
   exact ENNReal.ofReal_le_ofReal
-    (Real.rpow_le_rpow_of_nonpos hpos (h.le_derivSupNorm_append hK hbdp u.1 v.1) ht.le)
+    (Real.rpow_le_rpow_of_nonpos hpos (h.le_derivSupNorm_append hK hbdp u.val v.val) ht.le)
 
 /-- For a CIFS on a nontrivial space, `cifsPressureSum S V n t` is strictly positive for all
 `n : ℕ` and `t : ℝ`. -/
@@ -229,9 +230,9 @@ theorem IsConformalIFS.cifsPressureSum_pos [Nontrivial E] (h : IsConformalIFS S 
     (n : ℕ) (t : ℝ) : 0 < cifsPressureSum S V n t := by
   obtain ⟨i₀⟩ := h.nonempty_index
   let w₀ : {w : Word ι // w.length = n} := ⟨List.replicate n i₀, List.length_replicate⟩
-  exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (h.derivSupNorm_pos w₀.1) t)).trans_le
+  exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (h.derivSupNorm_pos w₀.val) t)).trans_le
     (le_tsum (fun w : {w : Word ι // w.length = n} ↦
-      ENNReal.ofReal (derivSupNorm S V w.1 ^ t)) w₀)
+      ENNReal.ofReal (derivSupNorm S V w.val ^ t)) w₀)
 
 /-- `⊤`-propagation for `cifsPressureSum`: if `cifsPressureSum S V 1 t = ⊤`, then
 `cifsPressureSum S V n t = ⊤` for all `n ≥ 1`. -/
@@ -502,16 +503,16 @@ theorem IsConformalIFS.cifsPressure_le_add_mul_log [Nontrivial E] (h : IsConform
       refine tsum_le_tsum fun w ↦ ?_
       rw [← ENNReal.ofReal_mul (pow_nonneg (Real.rpow_nonneg hξ.le _) n)]
       refine ENNReal.ofReal_le_ofReal ?_
-      have hdw := (h.derivSupNorm_le_pow hξ.le hξ_bound w.1).trans_eq (by rw [w.2])
-      have hrpow : derivSupNorm S V w.1 ^ (t₂ - t₁) ≤ (ξ ^ (t₂ - t₁)) ^ n :=
-        (Real.rpow_le_rpow (derivSupNorm_nonneg S V w.1) hdw (sub_nonneg.mpr ht)).trans_eq (by
+      have hdw := (h.derivSupNorm_le_pow hξ.le hξ_bound w.val).trans_eq (by rw [w.property])
+      have hrpow : derivSupNorm S V w.val ^ (t₂ - t₁) ≤ (ξ ^ (t₂ - t₁)) ^ n :=
+        (Real.rpow_le_rpow (derivSupNorm_nonneg S V w.val) hdw (sub_nonneg.mpr ht)).trans_eq (by
           rw [← Real.rpow_natCast ξ n, ← Real.rpow_mul hξ.le, mul_comm, Real.rpow_mul hξ.le,
             Real.rpow_natCast])
-      calc derivSupNorm S V w.1 ^ t₂
-          = derivSupNorm S V w.1 ^ (t₂ - t₁) * derivSupNorm S V w.1 ^ t₁ := by
-            rw [← Real.rpow_add (h.derivSupNorm_pos w.1), sub_add_cancel]
-        _ ≤ (ξ ^ (t₂ - t₁)) ^ n * derivSupNorm S V w.1 ^ t₁ :=
-            mul_le_mul_of_nonneg_right hrpow (Real.rpow_nonneg (derivSupNorm_nonneg S V w.1) t₁)
+      calc derivSupNorm S V w.val ^ t₂
+          = derivSupNorm S V w.val ^ (t₂ - t₁) * derivSupNorm S V w.val ^ t₁ := by
+            rw [← Real.rpow_add (h.derivSupNorm_pos w.val), sub_add_cancel]
+        _ ≤ (ξ ^ (t₂ - t₁)) ^ n * derivSupNorm S V w.val ^ t₁ :=
+            mul_le_mul_of_nonneg_right hrpow (Real.rpow_nonneg (derivSupNorm_nonneg S V w.val) t₁)
     have hlim_rhs : Tendsto (fun n : ℕ ↦
         (if cifsPressureSum S V n t₁ = ⊤ then (⊤ : EReal)
         else if cifsPressureSum S V n t₁ = 0 then (⊥ : EReal)
@@ -597,7 +598,7 @@ private lemma exists_r_lt_one_cifsPressureSum_le [Nontrivial E] (h : IsConformal
     calc (cifsPressureSum S V n t).toReal
         = Real.exp (Real.log (cifsPressureSum S V n t).toReal) := (Real.exp_log hpos_tr).symm
       _ ≤ Real.exp ((n : ℝ) * (L / 2)) := Real.exp_le_exp.mpr (by linarith)
-      _ = r ^ n := by dsimp [r]; rw [← Real.exp_nat_mul]
+      _ = r ^ n := by dsimp [r]; rw [← Real.exp_natCast_mul]
   exact (ENNReal.ofReal_toReal (h.cifsPressureSum_lt_top_of_one_lt_top h1lt n).ne).symm.trans_le
     (ENNReal.ofReal_le_ofReal hexp)
 
@@ -638,10 +639,10 @@ theorem IsConformalIFS.cifsPressure_lt_zero_iff_summable_word [Nontrivial E]
     have hge1 : ∀ n : ℕ, (1 : ℝ≥0∞) ≤ cifsPressureSum S V n t := fun n ↦ by
       let w₀ : {w : Word ι // w.length = n} := ⟨List.replicate n i₀, List.length_replicate⟩
       exact (ENNReal.ofReal_one ▸ ENNReal.ofReal_le_ofReal
-        (Real.one_le_rpow_of_pos_of_le_one_of_nonpos (h.derivSupNorm_pos w₀.1)
-          (derivSupNorm_le_one h w₀.1) ht)).trans
+        (Real.one_le_rpow_of_pos_of_le_one_of_nonpos (h.derivSupNorm_pos w₀.val)
+          (derivSupNorm_le_one h w₀.val) ht)).trans
         (le_tsum (fun w : {w : Word ι // w.length = n} ↦
-          ENNReal.ofReal (derivSupNorm S V w.1 ^ t)) w₀)
+          ENNReal.ofReal (derivSupNorm S V w.val ^ t)) w₀)
     exact hsum.ne (eq_top_iff.mpr ((ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ)
       one_ne_zero).symm.trans_le (tsum_le_tsum hge1)))
   · have hge1 :
@@ -684,8 +685,8 @@ private lemma derivSupNorm_eq_wordProd_of_similarity [Nontrivial E] (h : IsConfo
       rw [h.norm_fderiv_wordMap_append [i] u hx, wordMap_singleton,
         hsim i _ (h.wordMap_mapsTo_V u hx), ih x hx, wordProd_cons]
   have _ : Nonempty V := h.nonempty_V.to_subtype; rw [derivSupNorm_def]
-  simp_rw [show ∀ x : V, ‖fderiv ℝ (wordMap S w) x.1‖ = wordProd c w from
-    fun x ↦ h_pt x.1 x.2]
+  simp_rw [show ∀ x : V, ‖fderiv ℝ (wordMap S w) x.val‖ = wordProd c w from
+    fun x ↦ h_pt x.val x.property]
   exact ciSup_const
 
 private lemma cifsPressureSum_eq_pow_of_similarity [Nontrivial E] (h : IsConformalIFS S X V)
@@ -698,18 +699,18 @@ private lemma cifsPressureSum_eq_pow_of_similarity [Nontrivial E] (h : IsConform
   | zero => rw [cifsPressureSum_zero S h.nonempty_V, pow_zero]
   | succ n ih =>
     rw [cifsPressureSum_def, ← (wordLengthSuccEquiv ι n).symm.tsum_eq
-      (fun w : {w : Word ι // w.length = n + 1} ↦ ENNReal.ofReal (derivSupNorm S V w.1 ^ t))]
+      (fun w : {w : Word ι // w.length = n + 1} ↦ ENNReal.ofReal (derivSupNorm S V w.val ^ t))]
     have heq : (fun p : ι × {u : Word ι // u.length = n} ↦
-          ENNReal.ofReal (derivSupNorm S V ((wordLengthSuccEquiv ι n).symm p).1 ^ t)) =
+          ENNReal.ofReal (derivSupNorm S V ((wordLengthSuccEquiv ι n).symm p).val ^ t)) =
         fun p : ι × {u : Word ι // u.length = n} ↦
-          ENNReal.ofReal (c p.1 ^ t) * ENNReal.ofReal (derivSupNorm S V p.2.1 ^ t) := by
+          ENNReal.ofReal (c p.1 ^ t) * ENNReal.ofReal (derivSupNorm S V p.2.val ^ t) := by
       ext ⟨i, u⟩; dsimp [wordLengthSuccEquiv]
-      rw [derivSupNorm_eq_wordProd_of_similarity h hsim (i :: u.1),
-        derivSupNorm_eq_wordProd_of_similarity h hsim u.1, wordProd_cons,
-        Real.mul_rpow (hc_nn i) (wordProd_nonneg hc_nn u.1),
+      rw [derivSupNorm_eq_wordProd_of_similarity h hsim (i :: u.val),
+        derivSupNorm_eq_wordProd_of_similarity h hsim u.val, wordProd_cons,
+        Real.mul_rpow (hc_nn i) (wordProd_nonneg hc_nn u.val),
         ENNReal.ofReal_mul (Real.rpow_nonneg (hc_nn i) t)]
     rw [heq, ← ennreal_tsum_mul_tsum (fun i ↦ ENNReal.ofReal (c i ^ t))
-      (fun u : {u : Word ι // u.length = n} ↦ ENNReal.ofReal (derivSupNorm S V u.1 ^ t)),
+      (fun u : {u : Word ι // u.length = n} ↦ ENNReal.ofReal (derivSupNorm S V u.val ^ t)),
       ← cifsPressureSum_def, ih, pow_succ']
 
 /-- Exact topological pressure formula for a similarity CIFS (`‖fderiv ℝ (S i) x‖ = c i`

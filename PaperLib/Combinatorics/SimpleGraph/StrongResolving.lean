@@ -89,6 +89,11 @@ pairwise non-disjoint proper subset families, and concrete `[Nontrivial]` witnes
 * `Finset.card_le_two_pow_sub_one_of_pairwise_not_disjoint`,
   `Finset.card_le_two_pow_sub_one_of_pairwise_not_disjoint_of_empty_notMem`,
   `Finset.card_le_two_pow_sub_one_of_intersecting`, `Finset.card_filter_mem_ne_univ`.
+
+## References
+
+* E. Dodongeh, A. Moussavi, R. Nikandish, *Strong resolving graph of the intersection graph in
+  commutative rings*, arXiv:2309.13284 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -255,14 +260,14 @@ public theorem Iso.mem_strongResolvingVertex_iff {G : SimpleGraph V} {H : Simple
 in which two vertices are adjacent if and only if they are mutually maximally distant in `G`. -/
 @[expose] public def strongResolvingVertexGraph (G : SimpleGraph V) :
     SimpleGraph G.strongResolvingVertex where
-  Adj u v := G.MutuallyMaximallyDistant u.1 v.1
+  Adj u v := G.MutuallyMaximallyDistant u.val v.val
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
 /-- Definitional expansion of `SimpleGraph.strongResolvingVertexGraph`. -/
 public theorem strongResolvingVertexGraph_def (G : SimpleGraph V) :
     G.strongResolvingVertexGraph =
-      { Adj := fun u v ↦ G.MutuallyMaximallyDistant u.1 v.1
+      { Adj := fun u v ↦ G.MutuallyMaximallyDistant u.val v.val
         symm := ⟨fun _ _ h ↦ h.symm⟩
         loopless := ⟨fun _ h ↦ h.ne rfl⟩ } := rfl
 
@@ -270,28 +275,28 @@ public theorem strongResolvingVertexGraph_def (G : SimpleGraph V) :
 @[simp, grind =]
 public theorem strongResolvingVertexGraph_adj (G : SimpleGraph V)
     (u v : G.strongResolvingVertex) :
-    G.strongResolvingVertexGraph.Adj u v ↔ G.MutuallyMaximallyDistant u.1 v.1 := Iff.rfl
+    G.strongResolvingVertexGraph.Adj u v ↔ G.MutuallyMaximallyDistant u.val v.val := Iff.rfl
 
 /-- Graph isomorphism between strong resolving graphs induced by `f : G ≃g H`. -/
 @[expose] public def Iso.strongResolvingVertexGraphCongr {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G ≃g H) : G.strongResolvingVertexGraph ≃g H.strongResolvingVertexGraph where
-  toFun u := ⟨f u.1, (f.mem_strongResolvingVertex_iff u.1).mpr u.2⟩
-  invFun v := ⟨f.symm v.1, (f.symm.mem_strongResolvingVertex_iff v.1).mpr v.2⟩
-  left_inv u := Subtype.ext (f.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (f.apply_symm_apply v.1)
+  toFun u := ⟨f u.val, (f.mem_strongResolvingVertex_iff u.val).mpr u.property⟩
+  invFun v := ⟨f.symm v.val, (f.symm.mem_strongResolvingVertex_iff v.val).mpr v.property⟩
+  left_inv u := Subtype.ext (f.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (f.apply_symm_apply v.val)
   map_rel_iff' := by simp
 
 /-- Forward evaluation of `SimpleGraph.Iso.strongResolvingVertexGraphCongr`. -/
 @[simp]
 public theorem Iso.strongResolvingVertexGraphCongr_apply {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G ≃g H) (u : G.strongResolvingVertex) :
-    (f.strongResolvingVertexGraphCongr u : W) = f u.1 := rfl
+    (f.strongResolvingVertexGraphCongr u : W) = f u.val := rfl
 
 /-- Inverse evaluation of `SimpleGraph.Iso.strongResolvingVertexGraphCongr`. -/
 @[simp]
 public theorem Iso.strongResolvingVertexGraphCongr_symm_apply {G : SimpleGraph V}
     {H : SimpleGraph W} (f : G ≃g H) (v : H.strongResolvingVertex) :
-    (f.strongResolvingVertexGraphCongr.symm v : V) = f.symm v.1 := rfl
+    (f.strongResolvingVertexGraphCongr.symm v : V) = f.symm v.val := rfl
 
 end StrongResolvingGraph
 
@@ -550,10 +555,10 @@ public theorem strongMetricDimENat_lt_top_iff_exists_finset (G : SimpleGraph V) 
   refine ⟨fun hlt ↦ ?_, fun ⟨W, hW⟩ ↦ ?_⟩
   · have : Nonempty {W : Set V // G.IsStrongResolvingSet W} :=
       nonempty_subtype.mpr ⟨Set.univ, G.isStrongResolvingSet_univ⟩
-    obtain ⟨W, hW⟩ := @ENat.exists_eq_iInf _ this (·.1.encard)
-    have hW_enc : W.1.encard = G.strongMetricDimENat := hW ▸ iInf_subtype
-    have hfin : W.1.Finite := Set.encard_lt_top_iff.mp (hW_enc.trans_lt hlt)
-    exact ⟨hfin.toFinset, by simpa using W.2⟩
+    obtain ⟨W, hW⟩ := @ENat.exists_eq_iInf _ this (·.val.encard)
+    have hW_enc : W.val.encard = G.strongMetricDimENat := hW ▸ iInf_subtype
+    have hfin : W.val.Finite := Set.encard_lt_top_iff.mp (hW_enc.trans_lt hlt)
+    exact ⟨hfin.toFinset, by simpa using W.property⟩
   · exact (strongMetricDimENat_le_of_isStrongResolvingSet hW).trans_lt (by simp)
 
 /-- On any subsingleton vertex type, `G.strongMetricDimENat = 0`. -/
@@ -977,9 +982,9 @@ public theorem card_filter_mem_ne_univ [Fintype α] [DecidableEq α] (a : α) :
     intro t
     refine ⟨fun h ↦ Finset.eq_univ_of_forall fun x ↦ ?_,
       fun h ↦ Finset.eq_univ_of_forall fun y ↦ ?_⟩
-    · have hx : x.1 ∈ f t := h.symm ▸ Finset.mem_univ x.1
+    · have hx : x.val ∈ f t := h.symm ▸ Finset.mem_univ x.val
       rcases Finset.mem_insert.mp hx with hxa | hxm
-      · exact (x.2 hxa).elim
+      · exact (x.property hxa).elim
       · simpa using hxm
     · by_cases hy : y = a
       · exact hy ▸ Finset.mem_insert_self a _

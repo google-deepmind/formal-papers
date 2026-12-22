@@ -62,6 +62,11 @@ partition and Moreau decomposition of `PolyhedralPartition`:
   `ProperCone.polyhedralIntrinsicVolume_nonnegOrthant_fin2_zero`,
   `ProperCone.polyhedralIntrinsicVolume_nonnegOrthant_fin2_one`,
   `ProperCone.polyhedralIntrinsicVolume_nonnegOrthant_fin2_two`.
+
+## References
+
+* Houshan Fu, Suijie Wang, *Log-Concavity of Conic Intrinsic Volumes*, arXiv:2607.17278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +146,7 @@ theorem map_norm_sq_restrict_stdGaussian (W : Type*) [NormedAddCommGroup W]
       rw [ae_iff]; simpa using h0
     let S : Set (Metric.sphere (0 : W) 1) := ((↑) : Metric.sphere (0 : W) 1 → W) ⁻¹' C
     let Φ : W → Metric.sphere (0 : W) 1 × ℝ := fun x ↦ (TauCeti.sphereDirection e x, ‖x‖)
-    have hS : MeasurableSet S := hC_meas.preimage continuous_subtype_val.measurable
+    have hS : MeasurableSet S := hC_meas.preimage continuous_subtypeVal.measurable
     have hΦ : Measurable Φ := (TauCeti.measurable_sphereDirection e).prodMk measurable_norm
     have hC_ae : C =ᵐ[γ] Φ ⁻¹' (S ×ˢ Set.univ) := by
       change ∀ᵐ x ∂γ, x ∈ C ↔ x ∈ Φ ⁻¹' (S ×ˢ Set.univ)
@@ -1207,7 +1212,7 @@ private lemma mem_relint_nonnegOrthantFin2_ray_iff
         0 < (w : EuclideanSpace ℝ (Fin 2)).ofLp (1 - j)).le,
         by have hw2 : (w : EuclideanSpace ℝ (Fin 2)) ∈ LinearMap.ker
              (PiLp.proj (p := 2) (𝕜 := ℝ) (fun _ : Fin 2 ↦ ℝ) j).toLinearMap := by
-             rw [← hspan]; exact w.2
+             rw [← hspan]; exact w.property
            simpa [LinearMap.mem_ker, PiLp.proj_apply] using hw2⟩,
       isOpen_Ioi.preimage ((PiLp.continuous_apply 2 _ (1 - j)).comp
         F.spanSubmodule.subtypeL.continuous), hp0⟩⟩

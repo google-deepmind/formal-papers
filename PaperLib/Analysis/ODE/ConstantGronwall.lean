@@ -65,6 +65,11 @@ witnesses for Mathlib's `gronwallBound`:
   `ODE.exp_mul_add_lt_gronwallBound_of_neg`,
   `ODE.exists_decaying_ode_violating_naive_exp_gronwall`: nontrivial exact saturation and strict
   violation of the naive `exp (K * x) * (δ + ε * x)` bound for `K < 0`.
+
+## References
+
+* Nathan Gaby, Xiaojing Ye, Haomin Zhou, *Neural Control of Parametric Solutions for
+  High-dimensional Evolution PDEs*, arXiv:2302.00045 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

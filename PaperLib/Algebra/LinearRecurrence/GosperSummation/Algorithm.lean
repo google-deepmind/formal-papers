@@ -70,6 +70,8 @@ explicit positive, negative, and characteristic-sharpness witnesses.
   `doi:10.1007/978-3-7091-0445-3`.
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139856065`.
+* Hossein Teimoori Faal, *On Gosper-Karaji algebraic Identities*, arXiv:2212.10979 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,13 +97,14 @@ open _root_.RatFunc
 `q(X + 1) * f(X) - r(X) * f(X - 1) = p(X)` in `K(X)`. -/
 @[expose] def IsGosperEquationSolution (p q r : K[X]) (f : K⟮X⟯) : Prop :=
   algebraMap K[X] K⟮X⟯ (q.comp (Polynomial.X + 1)) * f -
-    algebraMap K[X] K⟮X⟯ r * (RatFunc.translationAut (-1 : K) f) = algebraMap K[X] K⟮X⟯ p
+    algebraMap K[X] K⟮X⟯ r * (TauCeti.RatFunc.translationAut (-1 : K) f) =
+      algebraMap K[X] K⟮X⟯ p
 
 /-- Definitional formula for `PaperLib.RatFunc.IsGosperEquationSolution`. -/
 theorem isGosperEquationSolution_def (p q r : K[X]) (f : K⟮X⟯) :
     IsGosperEquationSolution p q r f =
       (algebraMap K[X] K⟮X⟯ (q.comp (Polynomial.X + 1)) * f -
-        algebraMap K[X] K⟮X⟯ r * (RatFunc.translationAut (-1 : K) f) =
+        algebraMap K[X] K⟮X⟯ r * (TauCeti.RatFunc.translationAut (-1 : K) f) =
           algebraMap K[X] K⟮X⟯ p) :=
   rfl
 
@@ -110,7 +113,7 @@ theorem isGosperEquationSolution_def (p q r : K[X]) (f : K⟮X⟯) :
 theorem isGosperEquationSolution_iff (p q r : K[X]) (f : K⟮X⟯) :
     IsGosperEquationSolution p q r f ↔
       algebraMap K[X] K⟮X⟯ (q.comp (Polynomial.X + 1)) * f -
-        algebraMap K[X] K⟮X⟯ r * (RatFunc.translationAut (-1 : K) f) =
+        algebraMap K[X] K⟮X⟯ r * (TauCeti.RatFunc.translationAut (-1 : K) f) =
           algebraMap K[X] K⟮X⟯ p :=
   Iff.rfl
 
@@ -245,7 +248,7 @@ theorem isPolynomial_of_gosperEquation {K : Type*} [Field K] [CharZero K] {p q r
       exact hb₀_not_shift
     have hv_prev_ne : v.comp (Polynomial.X - 1) ≠ 0 := by
       simpa [sub_eq_add_neg, Polynomial.C_1] using comp_X_add_C_ne_zero hv_ne (-1 : K)
-    have hf_tr : RatFunc.translationAut (-1 : K) f =
+    have hf_tr : TauCeti.RatFunc.translationAut (-1 : K) f =
         algebraMap K[X] K⟮X⟯ (u.comp (Polynomial.X - 1)) /
           algebraMap K[X] K⟮X⟯ (v.comp (Polynomial.X - 1)) := by
       conv_lhs => rw [← f.num_div_denom]
@@ -331,10 +334,10 @@ private lemma comp_X_add_one_ne_zero {g : K[X]} (hg : g ≠ 0) :
     hneq
 
 private lemma q_ne_zero_of_decomp {z : K⟮X⟯} (hz : z ≠ 0) {p q r : K[X]}
-    (hdecomp : RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r) :
+    (hdecomp : RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r) :
     q ≠ 0 := by
-  have htrz : RatFunc.translationAut (-1 : K) z ≠ 0 :=
-    ((RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hz
+  have htrz : TauCeti.RatFunc.translationAut (-1 : K) z ≠ 0 :=
+    ((TauCeti.RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hz
   exact hdecomp.ne_zero_iff_q_ne_zero.mp htrz
 
 end FieldHelpers
@@ -381,7 +384,7 @@ polynomial solution `fPoly` of the Gosper equation, the sequence
 at all `n ≥ k₀ + 1` where `p(n)`, `p(n - 1)`, and `q(n)` are nonzero. -/
 theorem antidifference_eq_of_gosperPoly {t : ℕ → K} {k₀ : ℕ} {z : K⟮X⟯}
     (ht : HasRationalRatioFrom t k₀ z) {p q r fPoly : K[X]}
-    (hdecomp : RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r)
+    (hdecomp : RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r)
     (hsol : Polynomial.IsGosperPolySolution p q r fPoly) :
     let s : ℕ → K := fun n ↦ (q.eval ((n : K) + 1) * fPoly.eval (n : K) / p.eval (n : K)) * t n
     IsHypergeometric s ∧
@@ -405,7 +408,7 @@ theorem antidifference_eq_of_gosperPoly {t : ℕ → K} {k₀ : ℕ} {z : K⟮X�
     have hm : k₀ ≤ n - 1 := by omega
     have ht_prev_ne : t (n - 1) ≠ 0 := ht.ne_zero_of_le hm
     have hden_ne : z.denom.eval ((n - 1 : ℕ) : K) ≠ 0 := ht.denom_eval_ne_zero hm
-    have htr_z : RatFunc.translationAut (-1 : K) z =
+    have htr_z : TauCeti.RatFunc.translationAut (-1 : K) z =
         algebraMap K[X] K⟮X⟯ (z.num.comp (Polynomial.X - 1)) /
           algebraMap K[X] K⟮X⟯ (z.denom.comp (Polynomial.X - 1)) := by
       conv_lhs => rw [← z.num_div_denom]
@@ -480,7 +483,7 @@ Gosper decomposition of `z(X - 1)` has a polynomial solution, then `t` has a hyp
 antidifference. -/
 theorem exists_hypergeometric_antidifference_of_gosperPoly {t : ℕ → K} {k₀ : ℕ} {z : K⟮X⟯}
     (ht : HasRationalRatioFrom t k₀ z) {p q r fPoly : K[X]}
-    (hdecomp : RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r)
+    (hdecomp : RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r)
     (hsol : Polynomial.IsGosperPolySolution p q r fPoly) :
     ∃ s : ℕ → K, IsHypergeometric s ∧ ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s n - s (n - 1) = t n := by
   obtain ⟨hs, hdiff⟩ := antidifference_eq_of_gosperPoly ht hdecomp hsol
@@ -500,7 +503,7 @@ decomposition `(p, q, r)` of `z(X - 1)` has a polynomial solution `fPoly`. -/
 theorem exists_gosperPoly_of_hypergeometric_antidifference {t s : ℕ → K} {k₀ : ℕ} {z : K⟮X⟯}
     (ht : HasRationalRatioFrom t k₀ z) (hs : IsHypergeometric s)
     (hdiff : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s n - s (n - 1) = t n) {p q r : K[X]}
-    (hdecomp : RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r) :
+    (hdecomp : RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r) :
     ∃ fPoly : K[X], Polynomial.IsGosperPolySolution p q r fPoly := by
   obtain ⟨k₁, w, hw⟩ := hs
   obtain ⟨N, hN⟩ := hdiff
@@ -513,31 +516,33 @@ theorem exists_gosperPoly_of_hypergeometric_antidifference {t s : ℕ → K} {k�
   have ht_diff_ratio : HasRationalRatioFrom (fun n ↦ s n - s (n - 1)) (max k₀ N) z :=
     (ht.mono (le_max_left k₀ N)).congr_from fun n hn ↦
       (hN n ((le_max_right k₀ N).trans hn)).symm
-  let wPrev : K⟮X⟯ := RatFunc.translationAut (-1 : K) w
+  let wPrev : K⟮X⟯ := TauCeti.RatFunc.translationAut (-1 : K) w
   have hz_eq : z = wPrev * (w - 1) / (wPrev - 1) := ht_diff_ratio.unique hdiff_ratio
   have hz_ne : z ≠ 0 := ht.ratio_ne_zero
   have hwPrev_sub_ne : wPrev - 1 ≠ 0 := by
     intro h0
     apply hz_ne
     rw [hz_eq, h0, div_zero]
-  let wPrev₂ : K⟮X⟯ := RatFunc.translationAut (-1 : K) wPrev
+  let wPrev₂ : K⟮X⟯ := TauCeti.RatFunc.translationAut (-1 : K) wPrev
   have hwPrev₂_ne : wPrev₂ ≠ 0 := by
     have hw_ne : w ≠ 0 := hw.ratio_ne_zero
     have hwPrev_ne : wPrev ≠ 0 :=
-      ((RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hw_ne
-    exact ((RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hwPrev_ne
+      ((TauCeti.RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hw_ne
+    exact ((TauCeti.RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hwPrev_ne
   have hwPrev₂_sub_ne : wPrev₂ - 1 ≠ 0 := by
-    have htr : wPrev₂ - 1 = RatFunc.translationAut (-1 : K) (wPrev - 1) := by
+    have htr : wPrev₂ - 1 = TauCeti.RatFunc.translationAut (-1 : K) (wPrev - 1) := by
       simp [wPrev₂]
     rw [htr]
-    exact ((RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hwPrev_sub_ne
-  have htrz_eq : RatFunc.translationAut (-1 : K) z = wPrev₂ * (wPrev - 1) / (wPrev₂ - 1) := by
+    exact
+      ((TauCeti.RatFunc.translationAut (-1 : K)).injective.ne_iff' (map_zero _)).mpr hwPrev_sub_ne
+  have htrz_eq :
+      TauCeti.RatFunc.translationAut (-1 : K) z = wPrev₂ * (wPrev - 1) / (wPrev₂ - 1) := by
     conv_lhs => rw [hz_eq]
     simp [wPrev, wPrev₂]
   let g : K⟮X⟯ := wPrev / (wPrev - 1)
-  have hg_eq : g - (RatFunc.translationAut (-1 : K) z)⁻¹ *
-      RatFunc.translationAut (-1 : K) g = 1 := by
-    have htrg : RatFunc.translationAut (-1 : K) g = wPrev₂ / (wPrev₂ - 1) := by
+  have hg_eq : g - (TauCeti.RatFunc.translationAut (-1 : K) z)⁻¹ *
+      TauCeti.RatFunc.translationAut (-1 : K) g = 1 := by
+    have htrg : TauCeti.RatFunc.translationAut (-1 : K) g = wPrev₂ / (wPrev₂ - 1) := by
       simp [g, wPrev₂]
     rw [htrz_eq, htrg]
     dsimp only [g]
@@ -550,15 +555,15 @@ theorem exists_gosperPoly_of_hypergeometric_antidifference {t s : ℕ → K} {k�
   let f : K⟮X⟯ := (algebraMap K[X] K⟮X⟯ p / algebraMap K[X] K⟮X⟯ (q.comp (Polynomial.X + 1))) * g
   have hf_sol : RatFunc.IsGosperEquationSolution p q r f := by
     rw [RatFunc.isGosperEquationSolution_iff]
-    have htr_f : RatFunc.translationAut (-1 : K) f =
+    have htr_f : TauCeti.RatFunc.translationAut (-1 : K) f =
         (algebraMap K[X] K⟮X⟯ (p.comp (Polynomial.X - 1)) / algebraMap K[X] K⟮X⟯ q) *
-          RatFunc.translationAut (-1 : K) g := by
+          TauCeti.RatFunc.translationAut (-1 : K) g := by
       have hq_back : (q.comp (Polynomial.X + 1)).comp (Polynomial.X + (-1 : K[X])) = q := by
         simp [Polynomial.comp_assoc]
       have hp_back : p.comp (Polynomial.X + (-1 : K[X])) = p.comp (Polynomial.X - 1) := by
         rw [sub_eq_add_neg]
       simp [f, map_mul, map_div₀, RatFunc.translationAut_algebraMap, hq_back, hp_back]
-    have htr_z_inv : (RatFunc.translationAut (-1 : K) z)⁻¹ =
+    have htr_z_inv : (TauCeti.RatFunc.translationAut (-1 : K) z)⁻¹ =
         algebraMap K[X] K⟮X⟯ (p.comp (Polynomial.X - 1) * r) /
           algebraMap K[X] K⟮X⟯ (p * q) := by
       rw [hdecomp.eq_div, inv_div]
@@ -566,10 +571,10 @@ theorem exists_gosperPoly_of_hypergeometric_antidifference {t s : ℕ → K} {k�
     calc algebraMap K[X] K⟮X⟯ (q.comp (Polynomial.X + 1)) * f -
           algebraMap K[X] K⟮X⟯ r *
             ((algebraMap K[X] K⟮X⟯ (p.comp (Polynomial.X - 1)) / algebraMap K[X] K⟮X⟯ q) *
-              RatFunc.translationAut (-1 : K) g)
+              TauCeti.RatFunc.translationAut (-1 : K) g)
         = algebraMap K[X] K⟮X⟯ p *
-            (g - (RatFunc.translationAut (-1 : K) z)⁻¹ *
-              RatFunc.translationAut (-1 : K) g) := by
+            (g - (TauCeti.RatFunc.translationAut (-1 : K) z)⁻¹ *
+              TauCeti.RatFunc.translationAut (-1 : K) g) := by
             rw [htr_z_inv, map_mul, map_mul]
             dsimp only [f]
             field_simp [hq_shift_rf, hq_rf, hp_rf]
@@ -584,10 +589,10 @@ theorem exists_gosperPoly_of_isHypergeometric {t s : ℕ → K} {k₀ : ℕ} {z 
     (ht : HasRationalRatioFrom t k₀ z) (hs : IsHypergeometric s)
     (hdiff : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s n - s (n - 1) = t n) :
     ∃ p q r fPoly : K[X],
-      RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r ∧
+      RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r ∧
         Polynomial.IsGosperPolySolution p q r fPoly := by
   obtain ⟨p, q, r, hdecomp⟩ :=
-    RatFunc.exists_gosperDecomposition (RatFunc.translationAut (-1 : K) z)
+    RatFunc.exists_gosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z)
   obtain ⟨fPoly, hfPoly⟩ := exists_gosperPoly_of_hypergeometric_antidifference ht hs hdiff hdecomp
   exact ⟨p, q, r, fPoly, hdecomp, hfPoly⟩
 
@@ -596,7 +601,7 @@ and a Gosper decomposition `(p, q, r)` of `z(X - 1)`, `t` admits a hypergeometri
 and only if the associated polynomial Gosper equation has a polynomial solution. -/
 theorem exists_hypergeometric_antidifference_iff_exists_gosperPoly
     {t : ℕ → K} {k₀ : ℕ} {z : K⟮X⟯} (ht : HasRationalRatioFrom t k₀ z) {p q r : K[X]}
-    (hdecomp : RatFunc.IsGosperDecomposition (RatFunc.translationAut (-1 : K) z) p q r) :
+    (hdecomp : RatFunc.IsGosperDecomposition (TauCeti.RatFunc.translationAut (-1 : K) z) p q r) :
     (∃ s : ℕ → K, IsHypergeometric s ∧ ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s n - s (n - 1) = t n) ↔
       ∃ fPoly : K[X], Polynomial.IsGosperPolySolution p q r fPoly :=
   ⟨fun ⟨_, hs, hdiff⟩ ↦ exists_gosperPoly_of_hypergeometric_antidifference ht hs hdiff hdecomp,
@@ -655,14 +660,14 @@ theorem not_exists_hypergeometric_antidifference_inv_nat {K : Type*} [Field K] [
       simp only [t, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one,
         Nat.cast_add, Nat.cast_one]
       rw [mul_inv_cancel₀ hn1, mul_inv_cancel₀ hn0]
-  have htr : RatFunc.translationAut (-1 : K) ((RatFunc.X : K⟮X⟯) / (RatFunc.X + 1)) =
+  have htr : TauCeti.RatFunc.translationAut (-1 : K) ((RatFunc.X : K⟮X⟯) / (RatFunc.X + 1)) =
       (RatFunc.X - 1) / RatFunc.X := by
-    rw [map_div₀, map_add, map_one, RatFunc.translationAut_X]
+    rw [map_div₀, map_add, map_one, TauCeti.RatFunc.translationAut_X]
     have hnum : RatFunc.X + RatFunc.C (-1 : K) = RatFunc.X - 1 := by
       rw [map_neg, map_one, sub_eq_add_neg]
     rw [hnum, sub_add_cancel]
   have hdecomp : RatFunc.IsGosperDecomposition
-      (RatFunc.translationAut (-1 : K) ((RatFunc.X : K⟮X⟯) / (RatFunc.X + 1)))
+      (TauCeti.RatFunc.translationAut (-1 : K) ((RatFunc.X : K⟮X⟯) / (RatFunc.X + 1)))
       1 (Polynomial.X - 1) Polynomial.X := by
     rw [htr]
     exact RatFunc.isGosperDecomposition_X_sub_one_div_X
@@ -703,11 +708,11 @@ theorem not_isPolynomial_gosperEquation_zmod_two :
       rw [← map_ofNat (algebraMap (ZMod 2) (ZMod 2)⟮X⟯) 2]
       have h2 : (2 : ZMod 2) = 0 := by decide
       rw [h2, map_zero]
-    have hf_tr : RatFunc.translationAut (-1 : ZMod 2) f = f := by
+    have hf_tr : TauCeti.RatFunc.translationAut (-1 : ZMod 2) f = f := by
       have hm1 : (-1 : ZMod 2) = 1 := by decide
-      have htrX : RatFunc.translationAut (-1 : ZMod 2) X = X + 1 := by
-        rw [RatFunc.translationAut_X, hm1, map_one]
-      have hden : RatFunc.translationAut (-1 : ZMod 2) (X ^ 2 - X) = X ^ 2 - X := by
+      have htrX : TauCeti.RatFunc.translationAut (-1 : ZMod 2) X = X + 1 := by
+        rw [TauCeti.RatFunc.translationAut_X, hm1, map_one]
+      have hden : TauCeti.RatFunc.translationAut (-1 : ZMod 2) (X ^ 2 - X) = X ^ 2 - X := by
         rw [map_sub, map_pow, htrX]
         linear_combination X * hchar
       dsimp only [f]

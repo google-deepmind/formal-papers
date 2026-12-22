@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Extend
 import PaperLib.Analysis.NormedSpace.WeakTopology
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.Bases.Basic
 
 /-!
@@ -47,6 +48,8 @@ Lean axioms and without assuming completeness of the ambient normed space:
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Springer, 2016, §1.5.
+* Tomasz Kania, Jerzy Kąkol, *Pointwise function spaces over compacta are not weak Banach
+  spaces*, arXiv:2608.17549 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +86,7 @@ theorem mazur_subspace_extension {X : Type*} [NormedAddCommGroup X] [NormedSpace
     obtain ⟨T, hT_sub, hT_fin, hT_cover⟩ :=
       Metric.finite_approx_of_totallyBounded hcompact.totallyBounded η hη_pos
     let F_sub : Finset M := hT_fin.toFinset
-    have hF_dual : ∀ z : F_sub, ∃ φ : StrongDual ℝ X, ‖φ‖ = 1 ∧ φ (z.1 : X) = 1 := by
+    have hF_dual : ∀ z : F_sub, ∃ φ : StrongDual ℝ X, ‖φ‖ = 1 ∧ φ (z.val : X) = 1 := by
       intro ⟨z, hz⟩
       have hz_sphere : z ∈ Metric.sphere (0 : M) 1 :=
         hT_sub (hT_fin.mem_toFinset.mp hz)
@@ -240,10 +243,10 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
     ⟨(mazur_subspace_extension hinf (Submodule.span ℝ (Set.range f)) (hε_pos n)).choose,
       (mazur_subspace_extension hinf (Submodule.span ℝ (Set.range f)) (hε_pos n)).choose_spec⟩
   let prefixFin : ∀ n : ℕ, Fin n → X :=
-    Nat.rec Fin.elim0 fun n f ↦ Fin.snoc f (nextChoice n f).1
-  let b : ℕ → X := fun n ↦ (nextChoice n (prefixFin n)).1
-  have hb_norm (n : ℕ) : ‖b n‖ = 1 := (nextChoice n (prefixFin n)).2.1
-  have hprefix_eq : ∀ (n : ℕ) (i : Fin n), prefixFin n i = b i.1 := by
+    Nat.rec Fin.elim0 fun n f ↦ Fin.snoc f (nextChoice n f).val
+  let b : ℕ → X := fun n ↦ (nextChoice n (prefixFin n)).val
+  have hb_norm (n : ℕ) : ‖b n‖ = 1 := (nextChoice n (prefixFin n)).property.1
+  have hprefix_eq : ∀ (n : ℕ) (i : Fin n), prefixFin n i = b i.val := by
     intro n
     induction n with
     | zero => intro i; exact Fin.elim0 i
@@ -260,7 +263,7 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
       refine Submodule.subset_span ⟨⟨i, Finset.mem_range.mp hi⟩, ?_⟩
       exact hprefix_eq n ⟨i, Finset.mem_range.mp hi⟩
     rw [Finset.sum_range_succ]
-    exact (nextChoice n (prefixFin n)).2.2 _ hmem (c n)
+    exact (nextChoice n (prefixFin n)).property.2 _ hmem (c n)
   have hprod_bound (c : ℕ → ℝ) {m N : ℕ} (hmN : m ≤ N) :
       ‖∑ i ∈ Finset.range m, c i • b i‖ ≤
         (∏ j ∈ Finset.Ico m N, (1 + ε j)) * ‖∑ i ∈ Finset.range N, c i • b i‖ := by
@@ -298,7 +301,7 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
     rw [DenseRange]
     intro x
     have hx_cl : (x : X) ∈ closure (Submodule.span ℝ (Set.range b) : Set X) := by
-      have hx_mem : (x : X) ∈ (Submodule.span ℝ (Set.range b)).topologicalClosure := x.2
+      have hx_mem : (x : X) ∈ (Submodule.span ℝ (Set.range b)).topologicalClosure := x.property
       simpa only [← SetLike.mem_coe, Submodule.topologicalClosure_coe] using hx_mem
     have himg : (Subtype.val '' Set.range e) = (Submodule.span ℝ (Set.range b) : Set X) := by
       rw [← Finsupp.range_linearCombination, ← LinearMap.coe_range]
@@ -311,19 +314,19 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
         exact ⟨e c, ⟨c, rfl⟩, by simp [e, Finsupp.linearCombination_apply, Finsupp.sum, bS]⟩
     rw [Topology.IsEmbedding.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage, himg]
     exact hx_cl
-  let V (n : ℕ) : Submodule ℝ S := Submodule.span ℝ (Set.range fun i : Fin n ↦ bS i.1)
+  let V (n : ℕ) : Submodule ℝ S := Submodule.span ℝ (Set.range fun i : Fin n ↦ bS i.val)
   let proj₀ (n : ℕ) : (ℕ →₀ ℝ) →ₗ[ℝ] V n :=
     { toFun := fun c ↦
         ⟨∑ i ∈ Finset.range n, c i • bS i, Submodule.sum_mem _ fun i hi ↦
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, Finset.mem_range.mp hi⟩, rfl⟩)⟩
       map_add' := fun c d ↦ by
         ext1
-        simp only [Submodule.coe_add, Finsupp.coe_add,
+        simp only [Submodule.coe_add, FunLike.coe_add,
           Pi.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := fun r c ↦ by
         ext1
         simp only [RingHom.id_apply, SetLike.val_smul,
-          Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul] }
+          FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul] }
   have hproj₀_bound (n : ℕ) (c : ℕ →₀ ℝ) : ‖proj₀ n c‖ ≤ Real.exp 1 * ‖e c‖ := by
     let N : ℕ := max n (c.support.sup (· + 1))
     have hsupp_sub : c.support ⊆ Finset.range N := fun i hi ↦ by
@@ -382,15 +385,15 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
   have hP_range (n : ℕ) : (P n).toLinearMap.range = V n := by
     refine le_antisymm ?_ ?_
     · rintro z ⟨w, rfl⟩
-      exact (extProj n w).2
+      exact (extProj n w).property
     · rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
-      refine ⟨bS i.1, ?_⟩
-      change P n (bS i.1) = bS i.1
-      rw [hP_basis, ite_eq_left_iff.mpr fun h ↦ absurd i.2 h]
+      refine ⟨bS i.val, ?_⟩
+      change P n (bS i.val) = bS i.val
+      rw [hP_basis, ite_eq_left_iff.mpr fun h ↦ absurd i.isLt h]
   have hP_finrank (n : ℕ) : Module.finrank ℝ (P n).toLinearMap.range = n := by
     rw [hP_range]
-    have hli : LinearIndependent ℝ (fun i : Fin n ↦ bS i.1) :=
+    have hli : LinearIndependent ℝ (fun i : Fin n ↦ bS i.val) :=
       hbS_li.comp Fin.val Fin.val_injective
     simpa [V] using finrank_span_eq_card hli
   have hP_comp (n m : ℕ) (z : S) : P n (P m z) = P (min n m) z := by
@@ -399,15 +402,15 @@ theorem exists_normalized_isBasicSequence {X : Type*} [NormedAddCommGroup X] [No
     rintro w ⟨c, rfl⟩
     let c' : ℕ →₀ ℝ := ∑ j ∈ Finset.range m, Finsupp.single j (c j)
     have hc'_apply (i : ℕ) : c' i = if i < m then c i else 0 := by
-      simp only [c', Finset.sum_apply', Finsupp.single_apply]
+      simp only [c', sum_apply, Finsupp.single_apply]
       split_ifs with him
       · rw [Finset.sum_eq_single i]
         · simp
-        · intro j _ hji; simp [hji]
+        · intro j _ hji; simp [hji.symm]
         · intro hi; exact absurd (Finset.mem_range.mpr him) hi
       · exact Finset.sum_eq_zero fun j hj ↦ by
           have hji : j ≠ i := fun h ↦ him (h ▸ Finset.mem_range.mp hj)
-          simp [hji]
+          simp [hji.symm]
     have hec' : e c' = P m (e c) := by
       rw [hP_eval]
       simp [c', e, map_sum, Finsupp.linearCombination_single]
@@ -514,7 +517,7 @@ theorem IsBasicSequence.exists_coord_eq_of_hasSum {Y : Type*} [NormedAddCommGrou
     rw [HasSum, Topology.IsEmbedding.subtypeVal.tendsto_nhds_iff]
     refine hx.congr fun s ↦ ?_
     simp [hsb]
-  exact ⟨sb, hxmem, hsb, fun i ↦ sb.coord_eq_of_hasSum hxS i⟩
+  exact ⟨sb, hxmem, hsb, fun i ↦ sb.coord_eq_of_hasSum hxS i (by simp)⟩
 
 /-- If a series `∑ i, a i • b i` along a basic sequence `b` sums to `0` along any nontrivial
 summation filter `L'` below `atTop`, then every coefficient `a i` vanishes. -/
@@ -536,7 +539,7 @@ section Examples
 /-- The real Hilbert sequence space `ℓ²(ℕ; ℝ)` admits a normalized basic sequence. -/
 theorem exists_normalized_isBasicSequence_lp_two_nat :
     ∃ b : ℕ → lp (fun _ : ℕ ↦ ℝ) 2, (∀ n, ‖b n‖ = 1) ∧ IsBasicSequence b :=
-  exists_normalized_isBasicSequence _root_.NormedSpace.not_finiteDimensional_lp_two_nat
+  exists_normalized_isBasicSequence lp.not_finite
 
 /-- A finite-dimensional real normed space admits no basic sequence. -/
 theorem not_exists_isBasicSequence_of_finiteDimensional {X : Type*} [NormedAddCommGroup X]

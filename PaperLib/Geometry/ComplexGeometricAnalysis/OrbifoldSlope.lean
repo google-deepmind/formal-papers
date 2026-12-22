@@ -66,16 +66,16 @@ private lemma eq_linear_of_isHomogeneous_one {R : Type*} [CommRing R]
       MvPolynomial.C (P.coeff (Finsupp.single 1 1)) * MvPolynomial.X 1 +
       MvPolynomial.C (P.coeff (Finsupp.single 2 1)) * MvPolynomial.X 2 := by
   ext e
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul,
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul,
     MvPolynomial.coeff_X]
-  by_cases h0 : Finsupp.single (0 : Fin 3) 1 = e
+  by_cases h0 : e = Finsupp.single (0 : Fin 3) 1
   · subst h0
-    simp [single_fin3_ne (by decide : (1 : Fin 3) ≠ 0),
-      single_fin3_ne (by decide : (2 : Fin 3) ≠ 0)]
-  · by_cases h1 : Finsupp.single (1 : Fin 3) 1 = e
+    simp [single_fin3_ne (by decide : (0 : Fin 3) ≠ 1),
+      single_fin3_ne (by decide : (0 : Fin 3) ≠ 2)]
+  · by_cases h1 : e = Finsupp.single (1 : Fin 3) 1
     · subst h1
-      simp [h0, single_fin3_ne (by decide : (2 : Fin 3) ≠ 1)]
-    · by_cases h2 : Finsupp.single (2 : Fin 3) 1 = e
+      simp [h0, single_fin3_ne (by decide : (1 : Fin 3) ≠ 2)]
+    · by_cases h2 : e = Finsupp.single (2 : Fin 3) 1
       · subst h2; simp [h0, h1]
       · simp only [h0, h1, h2, ↓reduceIte, mul_zero, add_zero]
         by_contra hne
@@ -155,16 +155,16 @@ private lemma symSubst_coeff_single_one {a : Fin 3 → ℂ} (F : LinearFrame a)
         MvPolynomial.C (MvPolynomial.C (F.B r 1)) * MvPolynomial.X 1 +
         MvPolynomial.C (MvPolynomial.C (F.B r 2)) * MvPolynomial.X 2) : SymPoly)).coeff
         (Finsupp.single s 1) = MvPolynomial.C (F.B r s) * p := fun p r ↦ by
-    simp only [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    simp only [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_add, add_apply,
       MvPolynomial.coeff_X]
     fin_cases s
-    · simp [single_fin3_ne (by decide : (1 : Fin 3) ≠ 0),
-        single_fin3_ne (by decide : (2 : Fin 3) ≠ 0), mul_comm]
     · simp [single_fin3_ne (by decide : (0 : Fin 3) ≠ 1),
-        single_fin3_ne (by decide : (2 : Fin 3) ≠ 1), mul_comm]
-    · simp [single_fin3_ne (by decide : (0 : Fin 3) ≠ 2),
+        single_fin3_ne (by decide : (0 : Fin 3) ≠ 2), mul_comm]
+    · simp [single_fin3_ne (by decide : (1 : Fin 3) ≠ 0),
         single_fin3_ne (by decide : (1 : Fin 3) ≠ 2), mul_comm]
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hc]
+    · simp [single_fin3_ne (by decide : (2 : Fin 3) ≠ 0),
+        single_fin3_ne (by decide : (2 : Fin 3) ≠ 1), mul_comm]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, hc]
 
 private lemma elim_k_one {d D : ℕ} (A : LineArrangementForms d)
     (hbal : ∀ p ∈ A.pts, 3 * A.mult p ≤ 2 * d) {P : SymPoly}
@@ -178,8 +178,8 @@ private lemma elim_k_one {d D : ℕ} (A : LineArrangementForms d)
     eq_linear_of_isHomogeneous_one hbi.1
   have hE0 : MvPolynomial.X 0 * c 0 + MvPolynomial.X 1 * c 1 + MvPolynomial.X 2 * c 2 = 0 := by
     have h0 := congrArg (fun R : SymPoly ↦ R.coeff 0) hE
-    rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul,
+    rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_zero, zero_apply] at h0
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul,
       MvPolynomial.coeff_pderiv] at h0
     simpa [c] using h0
   have hprim : ∀ i : Fin d,
@@ -297,25 +297,25 @@ private lemma elim_k_one {d D : ℕ} (A : LineArrangementForms d)
       eq_C_of_isHomogeneous_zero (hD0 ▸ hbi.2 (Finsupp.single r 1))
     have hc_zero : ∀ r : Fin 3, c r = 0 := fun r ↦ by
       have h1 := congrArg (fun p : Poly3 ↦ p.coeff (Finsupp.single r 1)) hE0
-      rw [hC_eq 0, hC_eq 1, hC_eq 2, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+      rw [hC_eq 0, hC_eq 1, hC_eq 2, AddMonoidAlgebra.coeff_zero, zero_apply,
         mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
         mul_comm (MvPolynomial.X 2)] at h1
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul,
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul,
         MvPolynomial.coeff_X] at h1
       fin_cases r
       · simp only [Fin.zero_eta, ↓reduceIte, mul_one,
-          single_fin3_ne (by decide : (1 : Fin 3) ≠ 0),
-          single_fin3_ne (by decide : (2 : Fin 3) ≠ 0), mul_zero, add_zero] at h1
+          single_fin3_ne (by decide : (0 : Fin 3) ≠ 1),
+          single_fin3_ne (by decide : (0 : Fin 3) ≠ 2), mul_zero, add_zero] at h1
         change c 0 = 0
         rw [hC_eq 0, h1, map_zero]
       · simp only [Fin.mk_one, ↓reduceIte, mul_one,
-          single_fin3_ne (by decide : (0 : Fin 3) ≠ 1),
-          single_fin3_ne (by decide : (2 : Fin 3) ≠ 1), mul_zero, zero_add, add_zero] at h1
+          single_fin3_ne (by decide : (1 : Fin 3) ≠ 0),
+          single_fin3_ne (by decide : (1 : Fin 3) ≠ 2), mul_zero, zero_add, add_zero] at h1
         change c 1 = 0
         rw [hC_eq 1, h1, map_zero]
       · simp only [Fin.reduceFinMk, ↓reduceIte, mul_one,
-          single_fin3_ne (by decide : (0 : Fin 3) ≠ 2),
-          single_fin3_ne (by decide : (1 : Fin 3) ≠ 2), mul_zero, zero_add] at h1
+          single_fin3_ne (by decide : (2 : Fin 3) ≠ 0),
+          single_fin3_ne (by decide : (2 : Fin 3) ≠ 1), mul_zero, zero_add] at h1
         change c 2 = 0
         rw [hC_eq 2, h1, map_zero]
     apply hP0
@@ -421,7 +421,7 @@ private lemma bin_euler_identity {R : Type*} [CommRing R] {m : ℕ} {Q : BinPoly
       MvPolynomial.X 0 * MvPolynomial.pderiv 0 Q +
       MvPolynomial.X 1 * MvPolynomial.pderiv 1 Q := by
   ext e
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X_mul',
+  rw [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_X_mul',
     MvPolynomial.coeff_X_mul',
     show ((m : ℕ) : BinPoly R) = MvPolynomial.C ((m : ℕ) : R) by rw [map_natCast],
     MvPolynomial.coeff_C_mul]
@@ -435,7 +435,7 @@ private lemma bin_euler_identity {R : Type*} [CommRing R] {m : ℕ} {Q : BinPoly
         Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hmem))
       have hadd : e - Finsupp.single (0 : Fin 2) 1 + Finsupp.single (0 : Fin 2) 1 = e := by
         ext j; fin_cases j
-        · simp only [Fin.zero_eta, Finsupp.add_apply, Finsupp.tsub_apply,
+        · simp only [Fin.zero_eta, add_apply, Finsupp.tsub_apply,
             Finsupp.single_eq_same]
           omega
         · simp
@@ -458,7 +458,7 @@ private lemma bin_euler_identity {R : Type*} [CommRing R] {m : ℕ} {Q : BinPoly
       have hadd : e - Finsupp.single (1 : Fin 2) 1 + Finsupp.single (1 : Fin 2) 1 = e := by
         ext j; fin_cases j
         · simp
-        · simp only [Fin.mk_one, Finsupp.add_apply, Finsupp.tsub_apply,
+        · simp only [Fin.mk_one, add_apply, Finsupp.tsub_apply,
             Finsupp.single_eq_same]
           omega
       have he1 : ((e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1 : R) + 1 = (e 1 : R) := by
@@ -486,10 +486,10 @@ private lemma pderiv_bin_isHomogeneous {R : Type*} [CommRing R] {m : ℕ} {Q : B
   have hd := hQ hne
   rw [fin2_deg_eq_sum] at hd ⊢
   fin_cases j
-  · simp only [Fin.zero_eta, Finsupp.add_apply, Finsupp.single_eq_same,
+  · simp only [Fin.zero_eta, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), add_zero] at hd
     omega
-  · simp only [Fin.mk_one, Finsupp.add_apply, Finsupp.single_eq_same,
+  · simp only [Fin.mk_one, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero] at hd
     omega
 
@@ -524,10 +524,10 @@ private lemma binLift_isHomogeneous (v : Fin 3 → Poly3) {r : ℕ} {B : BinPoly
   rw [binPoly_as_binMonom_sum hB, map_sum]
   refine MvPolynomial.IsHomogeneous.sum Finset.univ _ _ fun i _ ↦ ?_
   rw [map_mul, hC, map_mul, map_pow, map_pow]
-  have hp0 := hX0.pow i.1
-  have hp1 := hX1.pow (r - i.1)
-  have hprod : (binLift v (MvPolynomial.X 0) ^ i.1 *
-      binLift v (MvPolynomial.X 1) ^ (r - i.1)).IsHomogeneous r := by
+  have hp0 := hX0.pow i.val
+  have hp1 := hX1.pow (r - i.val)
+  have hprod : (binLift v (MvPolynomial.X 0) ^ i.val *
+      binLift v (MvPolynomial.X 1) ^ (r - i.val)).IsHomogeneous r := by
     have := hp0.mul hp1
     rwa [one_mul, one_mul, Nat.add_sub_of_le (by omega)] at this
   simpa using (MvPolynomial.isHomogeneous_C (Fin 3) _).mul hprod
@@ -552,7 +552,7 @@ private lemma exists_vecMul_eq_zero_of_det_eq_zero {ι : Type*} [Fintype ι] [De
   choose num den hnd using hfrac
   let Dcom : Poly3 := ∏ y : ι, (den y : Poly3)
   have hDcom_ne : Dcom ≠ 0 := Finset.prod_ne_zero_iff.mpr fun y _ ↦
-    nonZeroDivisors.ne_zero (den y).2
+    nonZeroDivisors.ne_zero (den y).property
   let w : ι → Poly3 := fun x ↦ num x * ∏ y ∈ Finset.univ.erase x, (den y : Poly3)
   have hφw : ∀ x : ι, φ (w x) = φ Dcom * wK x := fun x ↦ by
     have hsplit : Dcom = (den x : Poly3) * ∏ y ∈ Finset.univ.erase x, (den y : Poly3) :=
@@ -595,16 +595,16 @@ private lemma det_sylvMat_binRestrict_ne_zero {n : ℕ} {P : SymPoly}
   intro hdet0
   obtain ⟨w, hw0, hw_mul⟩ := exists_vecMul_eq_zero_of_det_eq_zero hdet0
   let U : BinPoly Poly3 := ∑ r : Fin (n + 1),
-    MvPolynomial.C (w (Sum.inl r)) * (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1))
+    MvPolynomial.C (w (Sum.inl r)) * (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val))
   let V : BinPoly Poly3 := ∑ r : Fin (n + 1),
-    MvPolynomial.C (w (Sum.inr r)) * (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1))
+    MvPolynomial.C (w (Sum.inr r)) * (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val))
   have hmon_hom : ∀ (c : Poly3) (r : Fin (n + 1)),
-      (MvPolynomial.C c * (MvPolynomial.X (0 : Fin 2) ^ r.1 *
-        MvPolynomial.X 1 ^ (n - r.1))).IsHomogeneous n := fun c r ↦ by
-    have h0 := (MvPolynomial.isHomogeneous_X Poly3 (0 : Fin 2)).pow r.1
-    have h1 := (MvPolynomial.isHomogeneous_X Poly3 (1 : Fin 2)).pow (n - r.1)
-    have h01 : ((MvPolynomial.X (0 : Fin 2) ^ r.1 *
-        MvPolynomial.X 1 ^ (n - r.1) : BinPoly Poly3)).IsHomogeneous n := by
+      (MvPolynomial.C c * (MvPolynomial.X (0 : Fin 2) ^ r.val *
+        MvPolynomial.X 1 ^ (n - r.val))).IsHomogeneous n := fun c r ↦ by
+    have h0 := (MvPolynomial.isHomogeneous_X Poly3 (0 : Fin 2)).pow r.val
+    have h1 := (MvPolynomial.isHomogeneous_X Poly3 (1 : Fin 2)).pow (n - r.val)
+    have h01 : ((MvPolynomial.X (0 : Fin 2) ^ r.val *
+        MvPolynomial.X 1 ^ (n - r.val) : BinPoly Poly3)).IsHomogeneous n := by
       have := h0.mul h1; rwa [one_mul, one_mul, Nat.add_sub_of_le (by omega)] at this
     simpa using (MvPolynomial.isHomogeneous_C (Fin 2) c).mul h01
   have hU_hom : U.IsHomogeneous n :=
@@ -613,11 +613,11 @@ private lemma det_sylvMat_binRestrict_ne_zero {n : ℕ} {P : SymPoly}
     MvPolynomial.IsHomogeneous.sum Finset.univ _ _ fun r _ ↦ hmon_hom _ r
   have hmon_coeff : ∀ (f : Fin (n + 1) → Poly3) (r₀ : Fin (n + 1)),
       (∑ r : Fin (n + 1), MvPolynomial.C (f r) *
-        (MvPolynomial.X (0 : Fin 2) ^ r.1 * MvPolynomial.X 1 ^ (n - r.1))).coeff
+        (MvPolynomial.X (0 : Fin 2) ^ r.val * MvPolynomial.X 1 ^ (n - r.val))).coeff
         (binMonom n r₀) = f r₀ := fun f r₀ ↦ by
     rw [MvPolynomial.coeff_sum, Finset.sum_eq_single r₀]
     · have hmon : MvPolynomial.C (f r₀) *
-          (MvPolynomial.X (0 : Fin 2) ^ r₀.1 * MvPolynomial.X 1 ^ (n - r₀.1)) =
+          (MvPolynomial.X (0 : Fin 2) ^ r₀.val * MvPolynomial.X 1 ^ (n - r₀.val)) =
           MvPolynomial.monomial (binMonom n r₀) (f r₀) := by
         rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_two, binMonom_zero, binMonom_one]
@@ -625,11 +625,11 @@ private lemma det_sylvMat_binRestrict_ne_zero {n : ℕ} {P : SymPoly}
       simp only [↓reduceIte]
     · intro r _ hne
       have hmon : MvPolynomial.C (f r) *
-          (MvPolynomial.X (0 : Fin 2) ^ r.1 * MvPolynomial.X 1 ^ (n - r.1)) =
+          (MvPolynomial.X (0 : Fin 2) ^ r.val * MvPolynomial.X 1 ^ (n - r.val)) =
           MvPolynomial.monomial (binMonom n r) (f r) := by
         rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_two, binMonom_zero, binMonom_one]
-      have hne_m : binMonom n r ≠ binMonom n r₀ := fun h ↦ hne (binMonom_injective n h)
+      have hne_m : binMonom n r₀ ≠ binMonom n r := fun h ↦ hne (binMonom_injective n h.symm)
       rw [hmon, MvPolynomial.coeff_monomial]
       simp only [hne_m, ↓reduceIte]
     · intro hm; exact (hm (Finset.mem_univ _)).elim
@@ -640,13 +640,13 @@ private lemma det_sylvMat_binRestrict_ne_zero {n : ℕ} {P : SymPoly}
       left; intro hU0
       have hc := congrArg (fun B : BinPoly Poly3 ↦ B.coeff (binMonom n r)) hU0
       rw [hmon_coeff (fun r ↦ w (Sum.inl r)) r, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
+        zero_apply] at hc
       exact hx hc
     | inr r =>
       right; intro hV0
       have hc := congrArg (fun B : BinPoly Poly3 ↦ B.coeff (binMonom n r)) hV0
       rw [hmon_coeff (fun r ↦ w (Sum.inr r)) r, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
+        zero_apply] at hc
       exact hx hc
   have hsyz_hom : (U * MvPolynomial.pderiv 0 Q +
       V * MvPolynomial.pderiv 1 Q).IsHomogeneous (2 * n + 1) := by
@@ -664,17 +664,17 @@ private lemma det_sylvMat_binRestrict_ne_zero {n : ℕ} {P : SymPoly}
       rw [← hc_eq]
       have hU_mul : U * MvPolynomial.pderiv 0 Q = ∑ r : Fin (n + 1),
           MvPolynomial.C (w (Sum.inl r)) *
-            (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+            (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
               MvPolynomial.pderiv 0 Q) := by
         dsimp only [U]; rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
       have hV_mul : V * MvPolynomial.pderiv 1 Q = ∑ r : Fin (n + 1),
           MvPolynomial.C (w (Sum.inr r)) *
-            (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+            (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
               MvPolynomial.pderiv 1 Q) := by
         dsimp only [V]; rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hU_mul, hV_mul, MvPolynomial.coeff_sum,
+      rw [AddMonoidAlgebra.coeff_add, add_apply, hU_mul, hV_mul, MvPolynomial.coeff_sum,
         MvPolynomial.coeff_sum]
       have hwm := congrFun hw_mul col
       rw [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, Pi.zero_apply] at hwm

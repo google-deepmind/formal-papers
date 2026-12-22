@@ -26,6 +26,11 @@ $L^\infty \to L^\infty$ boundedness of the Vilenkin--Fejér means `fejerMean`.
   uniform $L^1(G_m)$ bounds for `K_{M_A}` and all `K_n`.
 - `Vilenkin.norm_fejerMean_le_of_ae_bound`, `Vilenkin.norm_fejerMean_le_of_bound`: uniform
   $L^\infty \to L^\infty$ boundedness of `Vilenkin.fejerMean`.
+
+## References
+
+* George Tephnadze, *On The maximal operators of Vilenkin-Fejér means*, arXiv:1410.6416 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -581,15 +586,15 @@ private theorem norm_fejerMeanKernel_radix_updateFinset_le {m : ℕ → ℕ} (hm
     have hS : S.Nonempty := by
       obtain ⟨i, hi⟩ := hw0; exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
     set t : Finset.range A := S.min' hS
-    have htA : t.1 < A := Finset.mem_range.mp t.2
+    have htA : t.val < A := Finset.mem_range.mp t.property
     have hyt : y t ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-    have hz_t : z t.1 = y t := by simp [z, Function.updateFinset, t.2]
-    have hmem_t : z ∈ zeroCylinder m t.1 := mem_zeroCylinder_iff.2 fun k hkt ↦ by
+    have hz_t : z t.val = y t := by simp [z, Function.updateFinset, t.property]
+    have hmem_t : z ∈ zeroCylinder m t.val := mem_zeroCylinder_iff.2 fun k hkt ↦ by
       have hk_mem : k ∈ Finset.range A := Finset.mem_range.2 (hkt.trans htA)
       have hk0 : y ⟨k, hk_mem⟩ = 0 := by
         simpa [S] using fun hkS ↦ (Finset.min'_le S ⟨k, hk_mem⟩ hkS).not_gt hkt
       simp [z, Function.updateFinset, hk_mem, hk0]
-    have hnt : z t.1 ≠ 0 := by rwa [hz_t]
+    have hnt : z t.val ≠ 0 := by rwa [hz_t]
     by_cases huniq : ∀ i : Finset.range A, i ≠ t → y i = 0
     · have hle := norm_fejerMeanKernel_radix_le_div_four_of_notMem hm htA hmem_t hnt
       have hite' : (if y t ≠ 0 ∧ ∀ i : Finset.range A, i ≠ t → y i = 0 then
@@ -602,14 +607,14 @@ private theorem norm_fejerMeanKernel_radix_updateFinset_le {m : ℕ → ℕ} (hm
               (m s * radix m s : ℝ) / 4 else 0)
             (fun _ _ ↦ by split_ifs <;> positivity) (Finset.mem_univ t)
     · push Not at huniq; obtain ⟨j, hjt, hyj⟩ := huniq
-      have htj : t.1 < j.1 := lt_of_le_of_ne
+      have htj : t.val < j.val := lt_of_le_of_ne
         (Finset.min'_le S j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hyj⟩))
         (Subtype.coe_ne_coe.mpr hjt.symm)
-      have hnot : z - (z t.1).val • basisElem m t.1 ∉ zeroCylinder m A := fun hmemA ↦ by
-        have hj0 := mem_zeroCylinder_iff.1 hmemA j.1 (Finset.mem_range.mp j.2)
+      have hnot : z - (z t.val).val • basisElem m t.val ∉ zeroCylinder m A := fun hmemA ↦ by
+        have hj0 := mem_zeroCylinder_iff.1 hmemA j.val (Finset.mem_range.mp j.property)
         rw [Pi.sub_apply, Pi.smul_apply, basisElem_apply_of_ne m htj.ne', smul_zero,
           sub_zero] at hj0
-        have hzj : z j.1 = y j := by simp [z, Function.updateFinset, j.2]
+        have hzj : z j.val = y j := by simp [z, Function.updateFinset, j.property]
         exact hyj (hzj ▸ hj0)
       rw [fejerMeanKernel_radix_of_notMem_sub hm htA hmem_t hnt hnot, norm_zero]
       exact Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
@@ -654,10 +659,10 @@ theorem integral_norm_fejerMeanKernel_radix_le {m : ℕ → ℕ} (hm : ∀ k, 2 
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
     have hcardR : ((Finset.univ.filter (fun y : ∀ k : Finset.range A, ZMod (m k) ↦
         y t ≠ 0 ∧ ∀ i : Finset.range A, i ≠ t → y i = 0)).card : ℝ) ≤ (M : ℝ) :=
-      (Nat.cast_le.mpr hcard).trans (Nat.cast_le.mpr (hM t.1))
-    have hmt : (m t.1 : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr (hM t.1)
-    calc _ ≤ (M : ℝ) * ((M : ℝ) * (radix m t.1 : ℝ) / 4) := by gcongr
-      _ = (M : ℝ) ^ 2 * (radix m t.1 : ℝ) / 4 := by ring
+      (Nat.cast_le.mpr hcard).trans (Nat.cast_le.mpr (hM t.val))
+    have hmt : (m t.val : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr (hM t.val)
+    calc _ ≤ (M : ℝ) * ((M : ℝ) * (radix m t.val : ℝ) / 4) := by gcongr
+      _ = (M : ℝ) ^ 2 * (radix m t.val : ℝ) / 4 := by ring
   have hsum2 : ∑ t : Finset.range A, ∑ y : ∀ k : Finset.range A, ZMod (m k),
         (if y t ≠ 0 ∧ ∀ i : Finset.range A, i ≠ t → y i = 0 then
           (m t * radix m t : ℝ) / 4 else 0) ≤

@@ -8,7 +8,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.InnerProductSpace.ShapeOperator
 
 /-!
@@ -85,6 +85,11 @@ Leobacher and Steinicke 2021, *Ann. Global Anal. Geom.* 60, Theorems 2 and C; Aa
   `Metric.contDiffOn_nearestPointProj_affineSubspace`,
   `Metric.isEmbeddedSubmanifold_sphere`,
   `Metric.contDiffOn_nearestPointProj_sphere`.
+
+## References
+
+* Jialin Liu, Lisang Ding, Stanley Osher, Wotao Yin, *Expressive Power of Implicit Models: Rich
+  Equilibria and Test-Time Scaling*, arXiv:2510.03638 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -971,18 +976,18 @@ private theorem inner_fderiv_nearestPointProj_bounds_of_mem_tangent
     have h2 : 1 + r / τ = (τ + r) / τ := by field_simp [hτ.ne']
     constructor <;> nlinarith
   let P_T : T →ₗ[ℝ] T :=
-    { toFun := fun x ↦ ⟨fderiv ℝ (nearestPointProj M) y x.1,
-        fderiv_nearestPointProj_mem_submanifoldTangentSubspace hM hClosed hNe hτ hReach hy x.1⟩
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add _ x₁.1 x₂.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.1) }
+    { toFun := fun x ↦ ⟨fderiv ℝ (nearestPointProj M) y x.val,
+        fderiv_nearestPointProj_mem_submanifoldTangentSubspace hM hClosed hNe hτ hReach hy x.val⟩
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add _ x₁.val x₂.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.val) }
   have hPT_sym : P_T.IsSymmetric := fun (x₁ x₂ : T) ↦
-    isSymmetric_fderiv_nearestPointProj hM hClosed hNe hτ hReach hy x₁.1 x₂.1
+    isSymmetric_fderiv_nearestPointProj hM hClosed hNe hτ hReach hy x₁.val x₂.val
   let d := Module.finrank ℝ T
   let b_T : OrthonormalBasis (Fin d) ℝ T := hPT_sym.eigenvectorBasis rfl
   let lam : Fin d → ℝ := hPT_sym.eigenvalues rfl
   have hlam_bounds : ∀ i : Fin d, τ / (τ + r) ≤ lam i ∧ lam i ≤ τ / (τ - r) := fun i ↦ by
     let e_i : V := (b_T i : V)
-    have hei_T : e_i ∈ T := (b_T i).2
+    have hei_T : e_i ∈ T := (b_T i).property
     have hei_norm : ‖e_i‖ = 1 :=
       (Submodule.norm_coe (b_T i)).trans (b_T.orthonormal.1 i)
     have hei_apply : fderiv ℝ (nearestPointProj M) y e_i = lam i • e_i :=
@@ -1282,23 +1287,24 @@ theorem isEmbeddedSubmanifold_affineSubspace (r : ℕ∞ω) (A : AffineSubspace 
         have hsub : p₀ + (q.1 : V) + (q.2 : V) - p₀ = (q.1 : V) + (q.2 : V) := by abel
         apply Prod.ext
         · dsimp only
-          rw [hsub, map_add, Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr q.2.2, add_zero]
+          rw [hsub, map_add, Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr q.2.property,
+              add_zero]
           exact Subtype.ext (by
             rw [Submodule.coe_orthogonalProjectionOnto_apply,
-              Submodule.starProjection_eq_self_iff.mpr q.1.2])
+              Submodule.starProjection_eq_self_iff.mpr q.1.property])
         · dsimp only
           rw [hsub, map_add]
           have hq1_orth : (q.1 : V) ∈ Kᗮᗮ := by
-            rw [Submodule.orthogonal_orthogonal]; exact q.1.2
+            rw [Submodule.orthogonal_orthogonal]; exact q.1.property
           rw [Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr hq1_orth, zero_add]
           exact Subtype.ext (by
             rw [Submodule.coe_orthogonalProjectionOnto_apply,
-              Submodule.starProjection_eq_self_iff.mpr q.2.2])
+              Submodule.starProjection_eq_self_iff.mpr q.2.property])
       continuous_toFun :=
         (K.orthogonalProjectionOnto.continuous.comp (continuous_id.sub continuous_const)).prodMk
           (Kᗮ.orthogonalProjectionOnto.continuous.comp (continuous_id.sub continuous_const))
       continuous_invFun :=
-        (continuous_const.add continuous_subtype_val.fst').add continuous_subtype_val.snd' }
+        (continuous_const.add continuous_subtypeVal.fst').add continuous_subtypeVal.snd' }
   have hφ_cd : ContDiff ℝ r φ :=
     (K.orthogonalProjectionOnto.contDiff.comp (contDiff_id.sub contDiff_const)).prodMk
       (Kᗮ.orthogonalProjectionOnto.contDiff.comp (contDiff_id.sub contDiff_const))

@@ -72,6 +72,8 @@ module are formalized unconditionally under standard Lean axioms.
   **65** (1958), 506--514, `doi:10.1080/00029890.1958.11991949`.
 - J. Cui and P. Danchev, *Some new characterizations of periodic rings*, J. Algebra Appl. **19**
   (2020), 2050235.
+* Jian Cui, Peter Danchev, Yuedi Zeng, *Some New Results on Pseudo n-Strong Drazin Inverses in
+  Rings*, arXiv:2312.02347 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,7 +295,7 @@ theorem CommRing.isStronglyPiRegular_matrix {R : Type*} [CommRing R] [IsStrongly
       CommRing.isStronglyPiRegular_of_isIntegral (R := R) (S := S)
     let aS : S := ⟨A, Algebra.subset_adjoin rfl⟩
     obtain ⟨k, hk, B, hAB, hpow⟩ := hS.exists_commute_pow_eq_mul_pow_succ aS
-    refine ⟨k, hk, B.1, congrArg Subtype.val hAB.eq, ?_⟩
+    refine ⟨k, hk, B.val, congrArg Subtype.val hAB.eq, ?_⟩
     simpa [aS] using congrArg Subtype.val hpow
 
 end StronglyPiRegularBridges
@@ -425,7 +427,7 @@ theorem Ring.isPeriodicRing_of_forall_exists_pow_eq_pow_succ_mul_aeval {R : Type
             _ = powU (k - (j + 1)) := by
               obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k - (j + 1) ≠ 0)
               rw [ht]
-  have hrel : powU (d + 1) = ∑ j : Fin (d + 1), g.coeff (d - j.1) • powU j.1 := by
+  have hrel : powU (d + 1) = ∑ j : Fin (d + 1), g.coeff (d - j.val) • powU j.val := by
     have hlhs : u ^ (m + 1 + d) * v ^ m = powU (d + 1) := by
       rw [huv_sub (m + 1 + d) m (by omega) (by omega), Nat.add_assoc, Nat.add_sub_cancel_left,
         Nat.add_comm]
@@ -452,38 +454,38 @@ theorem Ring.isPeriodicRing_of_forall_exists_pow_eq_pow_succ_mul_aeval {R : Type
       rw [h1, h2]
     rw [← hlhs, hv, hsum, hreflect, ← Fin.sum_univ_eq_sum_range]
   -- Step 4: every `powU k` lies in the finite image of `Fin (d + 1) → Fin N`.
-  let evalVec : (Fin (d + 1) → Fin N) → R := fun r ↦ ∑ j : Fin (d + 1), (r j : ℕ) • powU j.1
+  let evalVec : (Fin (d + 1) → Fin N) → R := fun r ↦ ∑ j : Fin (d + 1), (r j : ℕ) • powU j.val
   have hreduce : ∀ w : Fin (d + 1) → ℤ, ∃ r : Fin (d + 1) → Fin N,
-      (∑ j : Fin (d + 1), w j • powU j.1) = evalVec r := fun w ↦ by
+      (∑ j : Fin (d + 1), w j • powU j.val) = evalVec r := fun w ↦ by
     refine ⟨fun j ↦ ⟨(w j % (N : ℤ)).toNat, ?_⟩, ?_⟩
     · have hlt := Int.emod_lt_of_pos (w j) (Int.natCast_pos.mpr hNpos)
       have hnn := Int.emod_nonneg (w j) (Int.natCast_ne_zero.mpr (Nat.ne_of_gt hNpos))
       exact Int.ofNat_lt.mp (by rwa [Int.toNat_of_nonneg hnn])
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      exact zsmul_eq_mod_nsmul hNpos hN0 (w j) (powU j.1)
+      exact zsmul_eq_mod_nsmul hNpos hN0 (w j) (powU j.val)
   have hpowU_mem : ∀ k : ℕ, ∃ r : Fin (d + 1) → Fin N, powU k = evalVec r := by
     intro k
     induction k with
     | zero =>
-      obtain ⟨r, hr⟩ := hreduce (fun j ↦ if j.1 = 0 then (1 : ℤ) else 0)
+      obtain ⟨r, hr⟩ := hreduce (fun j ↦ if j.val = 0 then (1 : ℤ) else 0)
       refine ⟨r, ?_⟩
       rw [← hr, Finset.sum_eq_single (0 : Fin (d + 1))]
       · simp
       · intro j _ hj0
-        have : j.1 ≠ 0 := fun h0 ↦ hj0 (Fin.ext h0)
+        have : j.val ≠ 0 := fun h0 ↦ hj0 (Fin.ext h0)
         simp [this]
       · simp
     | succ k ih =>
       obtain ⟨r, hr⟩ := ih
       have hstep : powU (k + 1) =
-          (∑ i : Fin d, ((r i.castSucc : ℕ) : ℤ) • powU (i.1 + 1)) +
+          (∑ i : Fin d, ((r i.castSucc : ℕ) : ℤ) • powU (i.val + 1)) +
             ((r (Fin.last d) : ℕ) : ℤ) • powU (d + 1) := by
         rw [← hu_mul_powU k, hr]
         simp only [evalVec, Fin.sum_univ_castSucc, mul_add, Finset.mul_sum, mul_smul_comm,
           hu_mul_powU, natCast_zsmul, Fin.val_castSucc, Fin.val_last]
       let w : Fin (d + 1) → ℤ := fun j ↦
-        (if hj : j.1 = 0 then 0 else ((r ⟨j.1 - 1, by omega⟩ : ℕ) : ℤ)) +
-          ((r (Fin.last d) : ℕ) : ℤ) * g.coeff (d - j.1)
+        (if hj : j.val = 0 then 0 else ((r ⟨j.val - 1, by omega⟩ : ℕ) : ℤ)) +
+          ((r (Fin.last d) : ℕ) : ℤ) * g.coeff (d - j.val)
       obtain ⟨r', hr'⟩ := hreduce w
       refine ⟨r', ?_⟩
       rw [← hr', hstep, hrel, Finset.smul_sum]

@@ -72,6 +72,11 @@ This module develops three foundational group-theoretic and group-ring construct
   `CommGroup.twoUniqueProds_of_isMulTorsionFree`, `MonoidAlgebra.isDomain_of_isMulTorsionFree`:
   two-unique-products property for torsion-free commutative groups and domain property for their
   group rings.
+
+## References
+
+* Anton A. Klyachko, Mikhail A. Mikheenko, Vitaly A. Roman'kov, *Equations over solvable
+  groups*, arXiv:2303.13240 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,9 +698,9 @@ theorem twoUniqueProds_of_hasUniqueRoots {M : Type*} [CancelCommMonoid M] [HasUn
       exact hAB
     obtain ⟨p₁, hp₁, p₂, hp₂, hne, hu₁, hu₂⟩ := TwoUniqueProds.uniqueMul_of_one_lt_card hAB'
     rw [Finset.mem_product] at hp₁ hp₂
-    refine ⟨(p₁.1.1, p₁.2.1), Finset.mem_product.mpr ⟨(Finset.mem_subtype.mp hp₁.1),
+    refine ⟨(p₁.1.val, p₁.2.val), Finset.mem_product.mpr ⟨(Finset.mem_subtype.mp hp₁.1),
       (Finset.mem_subtype.mp hp₁.2)⟩,
-      (p₂.1.1, p₂.2.1), Finset.mem_product.mpr ⟨(Finset.mem_subtype.mp hp₂.1),
+      (p₂.1.val, p₂.2.val), Finset.mem_product.mpr ⟨(Finset.mem_subtype.mp hp₂.1),
       (Finset.mem_subtype.mp hp₂.2)⟩, ?_, ?_, ?_⟩
     · intro heq
       apply hne
@@ -765,7 +770,8 @@ theorem exists_nonSplit_kaloujnineKrasner_zmod_four :
       change Multiplicative.ofAdd (cast42 (2 : ZMod 4)) = Multiplicative.ofAdd (0 : ZMod 2)
       congr 1
     · intro h
-      have h' : (2 : ZMod 4) = (0 : ZMod 4) := congrArg (fun u : π.ker ↦ Multiplicative.toAdd u.1) h
+      have h' : (2 : ZMod 4) = (0 : ZMod 4) :=
+        congrArg (fun u : π.ker ↦ Multiplicative.toAdd u.val) h
       revert h'
       decide
   · intro s hs

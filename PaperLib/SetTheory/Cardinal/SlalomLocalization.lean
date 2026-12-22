@@ -60,6 +60,8 @@ properties strictly under standard Lean axioms (`propext`, `Classical.choice`, `
   1995, Chapter 2.
 - Andreas Blass, *Combinatorial cardinal characteristics of the continuum*, in *Handbook of Set
   Theory*, Springer, 2010, pp. 395--489.
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +265,7 @@ theorem localizationNumber_le_of_tendsto_atTop {g h : ℕ → ℕ}
     have h2 : a (blk n + 1) ≤ a M := ha_mono.monotone (Nat.succ_le_of_lt hlt)
     omega
   let code : (ℕ → ℕ) → ℕ → ℕ := fun f m ↦
-    Encodable.encode (List.ofFn fun i : Fin (a (m + 1) - a m) ↦ f (a m + i.1))
+    Encodable.encode (List.ofFn fun i : Fin (a (m + 1) - a m) ↦ f (a m + i.val))
   by_contra! hlt
   obtain ⟨ℱ, hnot, hcard⟩ := exists_not_isSlalomLocalized_card_eq_localizationNumber h
   have hcode_lt : #(code '' ℱ) < localizationNumber g :=

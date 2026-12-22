@@ -511,10 +511,10 @@ private lemma tendsto_tsum_nat_add_zero {a : ℕ → ℝ≥0∞} (ha : ∑' n, a
     fun N ↦
       let e : ℕ ≃ {n : ℕ // n ∉ Finset.range N} :=
         { toFun := fun k ↦ ⟨k + N, by simp⟩
-          invFun := fun b ↦ b.1 - N
+          invFun := fun b ↦ b.val - N
           left_inv := fun k ↦ Nat.add_sub_cancel k N
-          right_inv := fun b ↦ Subtype.ext (Nat.sub_add_cancel (by simpa using b.2)) }
-      e.tsum_eq (fun b ↦ a b.1)
+          right_inv := fun b ↦ Subtype.ext (Nat.sub_add_cancel (by simpa using b.property)) }
+      e.tsum_eq (fun b ↦ a b.val)
   simp_rw [heq]
   exact (ENNReal.tendsto_tsum_compl_atTop_zero ha).comp
     (tendsto_atTop_atTop.mpr fun s ↦ ⟨s.sup id + 1, fun N hN n hn ↦
@@ -536,8 +536,8 @@ theorem gaugeHausdorffMeasure_limsup_eq_zero_of_tsum_ne_top {X ι : Type*} [EMet
   let S : Set X := Filter.limsup (fun n ↦ ⋃ i ∈ I n, U n i) Filter.atTop
   let a : ℕ → ℝ≥0∞ := fun n ↦ ∑ i ∈ I n, ENNReal.ofReal (f (r n i))
   let ιN : ℕ → Type _ := fun N ↦ Σ k : ℕ, {i : ι // i ∈ I (k + N)}
-  let cov : ∀ N : ℕ, ιN N → Set X := fun N p ↦ U (p.1 + N) p.2.1
-  let rad : ℕ → ℝ≥0∞ := fun N ↦ ⨆ p : ιN N, ENNReal.ofReal (r (p.1 + N) p.2.1)
+  let cov : ∀ N : ℕ, ιN N → Set X := fun N p ↦ U (p.1 + N) p.2.val
+  let rad : ℕ → ℝ≥0∞ := fun N ↦ ⨆ p : ιN N, ENNReal.ofReal (r (p.1 + N) p.2.val)
   have htail : Filter.Tendsto (fun N : ℕ ↦ ∑' k : ℕ, a (k + N)) atTop (𝓝 0) :=
     tendsto_tsum_nat_add_zero hsum
   have hrad_tend : Filter.Tendsto rad atTop (𝓝 0) := by
@@ -548,13 +548,13 @@ theorem gaugeHausdorffMeasure_limsup_eq_zero_of_tsum_ne_top {X ι : Type*} [EMet
       with N hN
     refine (iSup_le fun p ↦ ?_).trans hε_lt.le
     by_contra hnot
-    have hlt_r : ε < r (p.1 + N) p.2.1 :=
+    have hlt_r : ε < r (p.1 + N) p.2.val :=
       lt_of_not_ge fun hle ↦ hnot (ENNReal.ofReal_le_ofReal hle)
-    have hfp : ENNReal.ofReal (f ε) ≤ ENNReal.ofReal (f (r (p.1 + N) p.2.1)) :=
-      ENNReal.ofReal_le_ofReal (hf_mono hε_pos (hr_pos _ _ p.2.2) hlt_r.le)
-    have hle_a : ENNReal.ofReal (f (r (p.1 + N) p.2.1)) ≤ a (p.1 + N) :=
+    have hfp : ENNReal.ofReal (f ε) ≤ ENNReal.ofReal (f (r (p.1 + N) p.2.val)) :=
+      ENNReal.ofReal_le_ofReal (hf_mono hε_pos (hr_pos _ _ p.2.property) hlt_r.le)
+    have hle_a : ENNReal.ofReal (f (r (p.1 + N) p.2.val)) ≤ a (p.1 + N) :=
       Finset.single_le_sum (f := fun i ↦ ENNReal.ofReal (f (r (p.1 + N) i)))
-        (fun _ _ ↦ zero_le) p.2.2
+        (fun _ _ ↦ zero_le) p.2.property
     exact ((hfp.trans hle_a).trans (le_tsum (fun k : ℕ ↦ a (k + N)) p.1)).not_gt hN
   have hcov : ∀ N : ℕ, S ⊆ ⋃ p : ιN N, cov N p := fun N x hx ↦ by
     dsimp only [S] at hx; rw [Filter.limsup_eq_iInf_iSup_of_nat] at hx
@@ -563,16 +563,16 @@ theorem gaugeHausdorffMeasure_limsup_eq_zero_of_tsum_ne_top {X ι : Type*} [EMet
     refine mem_iUnion.mpr ⟨⟨n - N, ⟨i, by rwa [Nat.sub_add_cancel hn]⟩⟩, ?_⟩
     simpa [cov, Nat.sub_add_cancel hn] using hxi
   have hle_mk := Measure.mkMetric_le_liminf_tsum (X := X) S rad hrad_tend cov
-    (Eventually.of_forall fun N p ↦ (hdiam _ _ p.2.2).trans
-      (le_iSup (fun q : ιN N ↦ ENNReal.ofReal (r (q.1 + N) q.2.1)) p))
+    (Eventually.of_forall fun N p ↦ (hdiam _ _ p.2.property).trans
+      (le_iSup (fun q : ιN N ↦ ENNReal.ofReal (r (q.1 + N) q.2.val)) p))
     (Eventually.of_forall hcov) (gaugeWeight f)
   have hsum_le : ∀ N : ℕ, ∑' p : ιN N, gaugeWeight f (Metric.ediam (cov N p)) ≤
       ∑' k : ℕ, a (k + N) := fun N ↦ by
     calc ∑' p : ιN N, gaugeWeight f (Metric.ediam (cov N p))
-        ≤ ∑' p : ιN N, ENNReal.ofReal (f (r (p.1 + N) p.2.1)) := tsum_le_tsum fun p ↦
-          (gaugeWeight_mono hf_mono (hdiam _ _ p.2.2)).trans_eq
-            (gaugeWeight_ofReal_pos f (hr_pos _ _ p.2.2))
-      _ = ∑' k : ℕ, ∑' i : {i : ι // i ∈ I (k + N)}, ENNReal.ofReal (f (r (k + N) i.1)) :=
+        ≤ ∑' p : ιN N, ENNReal.ofReal (f (r (p.1 + N) p.2.val)) := tsum_le_tsum fun p ↦
+          (gaugeWeight_mono hf_mono (hdiam _ _ p.2.property)).trans_eq
+            (gaugeWeight_ofReal_pos f (hr_pos _ _ p.2.property))
+      _ = ∑' k : ℕ, ∑' i : {i : ι // i ∈ I (k + N)}, ENNReal.ofReal (f (r (k + N) i.val)) :=
           tsum_sigma' _
       _ = ∑' k : ℕ, a (k + N) := by
           congr 1; funext k

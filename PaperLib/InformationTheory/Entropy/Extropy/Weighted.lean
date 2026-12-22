@@ -63,6 +63,8 @@ past extropies**, **dynamic survival extropy**, and the **hazard rate** on the r
   DOI `10.1007/978-0-387-34675-5`.
 - V. I. Bogachev, *Measure Theory. Vol. I, II*, Springer-Verlag, Berlin, 2007,
   DOI `10.1007/978-3-540-34514-5`, ISBN `978-3-540-34513-8`.
+* Narayanaswamy Balakrishnan, Francesco Buono, Maria Longobardi, *On Weighted Extropies*,
+  arXiv:2008.07826 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -405,7 +407,7 @@ theorem weightedExtropy_expMeasure {r : ℝ} (hr : 0 < r) :
     rw [exponentialPDFReal, gammaPDFReal]
     by_cases hx : 0 ≤ x
     · rw [Set.indicator_of_mem hx, ite_eq_left hx, rpow_one, Gamma_one, div_one, sub_self,
-        rpow_zero, mul_one, mul_pow, ← Real.exp_nat_mul]
+        rpow_zero, mul_one, mul_pow, ← exp_natCast_mul]
       have hexp : Real.exp (↑(2 : ℕ) * -(r * x)) = Real.exp (-(2 * r) * x) := by
         congr 1; push_cast; ring
       rw [hexp]

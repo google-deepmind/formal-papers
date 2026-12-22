@@ -52,6 +52,12 @@ $\|K(z)\| \le C_K \|z\|^{-(\alpha + 1)}$ ($z \ne 0$) with $0 < \alpha$ and $\alp
   `KineticTransport.norm_integral_singular_kernel_three_witness`,
   `KineticTransport.not_integrableOn_ball_norm_neg_rpow_of_two_le`,
   `KineticTransport.not_integrable_singular_kernel_mul_indicator_of_two_le`
+
+## References
+
+* Younghun Hong, Stephen Pankavich, *The non-relativistic limit of scattering states for the
+  Vlasov equation with short-range interaction potentials*, arXiv:2509.08072 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

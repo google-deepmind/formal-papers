@@ -4,7 +4,9 @@ public import PaperLib.InformationTheory.KullbackLeibler.DivergenceBounds
 
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Scaled Hellinger Metric and Three-Measure Relative-Entropy Decomposition
@@ -41,6 +43,12 @@ term.
 * `InformationTheory.exists_finThree_klDiv_triangle_remainder_ne_zero`: concrete witness on `Fin 3`
   with `Measure.count` demonstrating both a nonzero three-measure relative-entropy remainder and
   strict slack in the scaled Hellinger triangle inequality.
+
+## References
+
+* Terrence Alsup, Luca Venturi, Benjamin Peherstorfer, *Multilevel Stein variational gradient
+  descent with applications to Bayesian inverse problems*, arXiv:2104.01945 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,21 +341,21 @@ theorem toReal_klDiv_withDensity_eq_add_integral {ξ : Measure α} [SigmaFinite 
   have hllr_ρ₁ : llr ρ₁ ρ₂ =ᵐ[ρ₁] fun x ↦ Real.log (p₁ x / p₂ x) := hρ₁ξ.ae_le hllr_ξ
   have hint012_ρ₀ : Integrable (llr ρ₁ ρ₂) ρ₀ := by
     rw [integrable_congr hllr_ρ₀, hρ₀,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff hp₀.aemeasurable hp₀_nn]
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp₀.aemeasurable hp₀_nn]
     simpa only [smul_eq_mul] using hint012
   have hint12_ξ : Integrable (fun x ↦ p₁ x * Real.log (p₁ x / p₂ x)) ξ := by
     have h1 : Integrable (fun x ↦ Real.log (p₁ x / p₂ x)) ρ₁ :=
       (integrable_congr hllr_ρ₁).1 hint12
-    rw [hρ₁, TauCeti.Probability.integrable_withDensity_ofReal_iff hp₁.aemeasurable
+    rw [hρ₁, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp₁.aemeasurable
       (hp₁_pos.mono fun _ h ↦ h.le)] at h1
     simpa only [smul_eq_mul] using h1
   have hint_eq₀ : ∫ x, llr ρ₁ ρ₂ x ∂ρ₀ = ∫ x, p₀ x * Real.log (p₁ x / p₂ x) ∂ξ := by
     rw [integral_congr_ae hllr_ρ₀, hρ₀,
-      TauCeti.Probability.integral_withDensity_ofReal hp₀.aemeasurable hp₀_nn]
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hp₀.aemeasurable hp₀_nn]
     simp only [smul_eq_mul]
   have hint_eq₁ : ∫ x, llr ρ₁ ρ₂ x ∂ρ₁ = ∫ x, p₁ x * Real.log (p₁ x / p₂ x) ∂ξ := by
     rw [integral_congr_ae hllr_ρ₁, hρ₁,
-      TauCeti.Probability.integral_withDensity_ofReal hp₁.aemeasurable
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hp₁.aemeasurable
         (hp₁_pos.mono fun _ h ↦ h.le)]
     simp only [smul_eq_mul]
   have hmass : ρ₀ univ = ρ₁ univ := by simp

@@ -30,6 +30,11 @@ digraphs, and orbital (Schurian) association schemes with permutation rank bound
   `Digraph.IsVertexTransitive.wlRank_le_permRank`,
   `Digraph.IsVertexTransitive.exists_isAssociationScheme_card_eq_wlRank`.
 * Concrete `[Nontrivial]` positive, negative, strict-generality, and orbital witnesses.
+
+## References
+
+* Takuya Ikuta, Akihiro Munemasa, *Complex Hadamard matrices attached to even orthogonal schemes
+  of class 4*, arXiv:1612.00926 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -324,28 +329,28 @@ lemma basisAdj_mem (W : CoherentAlgebra X) (c : Quotient W.pairSetoid) : W.basis
   choose f hfW hfne using hsep
   let L : List {d // d ∈ Finset.univ.erase c} := (Finset.univ.erase c).attach.toList
   let fac : {d // d ∈ Finset.univ.erase c} → Matrix X X ℂ := fun d ↦
-    (f d.1 d.2 c.out.1 c.out.2 - f d.1 d.2 d.1.out.1 d.1.out.2)⁻¹ •
-      (f d.1 d.2 - f d.1 d.2 d.1.out.1 d.1.out.2 • allOnes X ℂ)
+    (f d.val d.property c.out.1 c.out.2 - f d.val d.property d.val.out.1 d.val.out.2)⁻¹ •
+      (f d.val d.property - f d.val d.property d.val.out.1 d.val.out.2 • allOnes X ℂ)
   have hfold_mem : (L.map fac).foldr Matrix.hadamard (allOnes X ℂ) ∈ W :=
     hadamard_list_mem W _ fun M hM ↦ by
       obtain ⟨d, _, rfl⟩ := List.mem_map.mp hM
-      exact W.smul_mem _ (W.sub_mem (hfW d.1 d.2) (W.smul_mem _ W.allOnes_mem))
+      exact W.smul_mem _ (W.sub_mem (hfW d.val d.property) (W.smul_mem _ W.allOnes_mem))
   have hfold_eq : (L.map fac).foldr Matrix.hadamard (allOnes X ℂ) = W.basisAdj c := by
     ext x y; rw [hadamard_list_apply, List.map_map, basisAdj_def]
     by_cases hxy : Quotient.mk W.pairSetoid (x, y) = c
     · rw [relAdjMatrix_apply_of_mem (show (x, y) ∈ _ from hxy)]
       refine List.prod_eq_one fun z hz ↦ ?_
       obtain ⟨d, _, rfl⟩ := List.mem_map.mp hz
-      have hev := Quotient.exact (hxy.trans (Quotient.out_eq c).symm) _ (hfW d.1 d.2)
+      have hev := Quotient.exact (hxy.trans (Quotient.out_eq c).symm) _ (hfW d.val d.property)
       simp only [Function.comp_apply, fac, Matrix.smul_apply, Matrix.sub_apply, allOnes_apply,
         smul_eq_mul, mul_one, hev]
-      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hfne d.1 d.2))
+      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hfne d.val d.property))
     · rw [relAdjMatrix_apply_of_notMem (show (x, y) ∉ _ from hxy)]
       let d₀ : {d // d ∈ Finset.univ.erase c} :=
         ⟨Quotient.mk W.pairSetoid (x, y), Finset.mem_erase.mpr ⟨hxy, Finset.mem_univ _⟩⟩
       refine List.prod_eq_zero (List.mem_map.mpr
         ⟨d₀, Finset.mem_toList.mpr (Finset.mem_attach _ _), ?_⟩)
-      simp [fac, Quotient.exact (Quotient.out_eq d₀.1).symm _ (hfW d₀.1 d₀.2)]
+      simp [fac, Quotient.exact (Quotient.out_eq d₀.val).symm _ (hfW d₀.val d₀.property)]
   exact hfold_eq ▸ hfold_mem
 
 /-- The canonical $\{0, 1\}$-basis matrices `W.basisAdj` span `W.toSubmodule`. -/
@@ -916,7 +921,7 @@ theorem exists_directedThreeCycle_wlRank_le_permRank :
        map_rel_iff' := fun {a b} ↦ by
          change (b + (v - u)) - (a + (v - u)) = 1 ↔ b - a = 1; ring_nf }, by simp⟩
   have _ : MulAction.IsPretransitive (D.Iso D) (ZMod 3) := hvt.isPretransitive_iso
-  have hstab : ∀ φ : MulAction.stabilizer (D.Iso D) (0 : ZMod 3), ∀ x : ZMod 3, φ.1 x = x := by
+  have hstab : ∀ φ : MulAction.stabilizer (D.Iso D) (0 : ZMod 3), ∀ x : ZMod 3, φ.val x = x := by
     intro ⟨φ, hφ0⟩ x
     have h0 : φ 0 = 0 := hφ0
     have h1 : φ 1 = 1 := by
@@ -934,7 +939,7 @@ theorem exists_directedThreeCycle_wlRank_le_permRank :
     have e : MulAction.orbitRel.Quotient (MulAction.stabilizer (D.Iso D) (0 : ZMod 3)) (ZMod 3) ≃
         ZMod 3 :=
       { toFun := Quotient.lift id fun x y ⟨g, hg⟩ ↦ by
-          change g.1 y = x at hg; rw [hstab g y] at hg; exact hg.symm
+          change g.val y = x at hg; rw [hstab g y] at hg; exact hg.symm
         invFun := Quotient.mk _, left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl,
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr e, Nat.card_eq_fintype_card, ZMod.card]

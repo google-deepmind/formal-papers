@@ -39,6 +39,8 @@ All results in this module rely only on standard Lean axioms (`propext`, `Classi
 
 * A. Miasnikov, E. Ventura, and P. Weil, *Algebraic extensions in free groups*, Geometric Group
   Theory, Trends in Mathematics, Birkhäuser, 2007, Section 3.4.
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +118,7 @@ private lemma exists_nonTree_edge_of_loopOfHom_ne_one {G : Type u} [Group G] [Is
     ∃ (k : Fin w.length)
       (e : ↥((wideSubquiverEquivSetTotal (wideSubquiverSymmetrify T))ᶜ :
         Set (Total (IsFreeGroupoid.Generators (ActionCategory G A))))),
-      e.1.left.back = prefixProd w k • c := by
+      e.val.left.back = prefixProd w k • c := by
   induction w generalizing c y with
   | nil =>
     exfalso
@@ -148,7 +150,7 @@ private lemma exists_nonTree_edge_of_loopOfHom_ne_one {G : Type u} [Group G] [Is
       by_cases hstep : IsFreeGroup.loopOfHom T step = 1
       · rw [hstep, mul_one] at hne'
         obtain ⟨k, e, he⟩ := ih c' y hy' hne'
-        refine ⟨⟨k.1 + 1, Nat.succ_lt_succ k.2⟩, e, ?_⟩
+        refine ⟨⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩, e, ?_⟩
         simpa only [prefixProd, c', mul_smul] using he
       · have hnotmem : eGen ∉ wideSubquiverEquivSetTotal (wideSubquiverSymmetrify T) := by
           intro hmem
@@ -176,7 +178,7 @@ private lemma exists_nonTree_edge_of_loopOfHom_ne_one {G : Type u} [Group G] [Is
       by_cases hstep : IsFreeGroup.loopOfHom T step = 1
       · rw [hstep, mul_one] at hne'
         obtain ⟨k, e, he⟩ := ih c' y hy' hne'
-        refine ⟨⟨k.1 + 1, Nat.succ_lt_succ k.2⟩, e, ?_⟩
+        refine ⟨⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩, e, ?_⟩
         simpa only [prefixProd, c', mul_smul] using he
       · have hnotmem : eGen ∉ wideSubquiverEquivSetTotal (wideSubquiverSymmetrify T) := by
           intro hmem
@@ -220,7 +222,7 @@ theorem finiteIndex_of_fg_of_normal {G : Type u} [Group G] [IsFreeGroup G]
   obtain ⟨w, hw⟩ := exists_wordProd_eq h
   have hFix : ∀ c : G ⧸ H, wordProd w • c = c := by
     intro c
-    induction c using Quotient.inductionOn' with
+    induction c using Quotient.inductionOn with
     | h x =>
       change ((wordProd w * x : G) : G ⧸ H) = (x : G ⧸ H)
       rw [hw, QuotientGroup.eq]
@@ -228,12 +230,12 @@ theorem finiteIndex_of_fg_of_normal {G : Type u} [Group G] [IsFreeGroup G]
         simpa only [mul_assoc] using hN.conj_mem' h⁻¹ (H.inv_mem hhH) x
       simpa only [mul_inv_rev, mul_assoc] using hx
   have hMap : ∀ c : G ⧸ H,
-      ∃ p : Fin w.length × ↥(Sᶜ), p.2.1.left.back = prefixProd w p.1 • c := by
+      ∃ p : Fin w.length × ↥(Sᶜ), p.2.val.left.back = prefixProd w p.1 • c := by
     intro c
     have hmc_ne : (⟨wordProd w, hFix c⟩ : objEquiv G (G ⧸ H) c ⟶ objEquiv G (G ⧸ H) c) ≠
         𝟙 (objEquiv G (G ⧸ H) c) := by
       intro hEq
-      have hval : wordProd w = 1 := congrArg (fun f ↦ f.1) hEq
+      have hval : wordProd w = 1 := congrArg (fun f ↦ f.hom) hEq
       exact hh1 (hw.symm.trans hval)
     have hloop : IsFreeGroup.loopOfHom T
         (⟨wordProd w, hFix c⟩ : objEquiv G (G ⧸ H) c ⟶ objEquiv G (G ⧸ H) c) ≠ 1 :=
@@ -624,7 +626,7 @@ theorem bijective_coprod_algebraicClosure_sup [Group.FG G] {A₁ A₂ H₁ H₂ 
   have hSplit := Monoid.CoprodI.bijective_splitSingle hSub true
   have hsup1 : (⨆ b : Bool, H b) = H₁ ⊔ H₂ := by rw [iSup_bool_eq]; simp [H]
   have hRest : (⨆ j : {j : Bool // j ≠ true},
-      (Subgroup.algebraicClosure (H j.1)).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k))) =
+      (Subgroup.algebraicClosure (H j.val)).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k))) =
       (Subgroup.algebraicClosure H₂).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k)) := by
     refine le_antisymm ?_ ?_
     · refine iSup_le fun ⟨b, hb⟩ ↦ ?_
@@ -632,7 +634,7 @@ theorem bijective_coprod_algebraicClosure_sup [Group.FG G] {A₁ A₂ H₁ H₂ 
       · simp [H]
       · exact (hb rfl).elim
     · have hle := le_iSup (fun j : {j : Bool // j ≠ true} ↦
-        (Subgroup.algebraicClosure (H j.1)).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k)))
+        (Subgroup.algebraicClosure (H j.val)).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k)))
         ⟨false, by decide⟩
       simpa only [H, Bool.false_eq_true, ↓reduceIte] using hle
   have h1 : (Subgroup.algebraicClosure (H true)).subgroupOf (Subgroup.algebraicClosure (⨆ k, H k)) =

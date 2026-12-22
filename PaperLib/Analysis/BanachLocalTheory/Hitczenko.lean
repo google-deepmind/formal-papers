@@ -42,6 +42,11 @@ between the Rademacher `p`-th moment `rademacherMomentKhintchine p a` and Peetre
   `TauCeti.not_exists_const_norm_toLp_one_le_mul_rademacherMoment_two`,
   `TauCeti.rademacherMoment_zero_zero`, `TauCeti.not_rademacherMoment_le_hitczenko_at_zero`:
   active `Fin 4 → ℝ` non-vacuity witnesses and sharpness counterexamples.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,7 +188,7 @@ private lemma exp_div_three_le_one_add_div_two {x : ℝ} (hx0 : 0 ≤ x) (hx1 : 
     Real.exp (x / 3) ≤ 1 + x / 2 := by
   have hexp_third : Real.exp (1 / 3) ≤ 3 / 2 := by
     have h3 : Real.exp (1 / 3) ^ 3 < (3 / 2 : ℝ) ^ 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       exact Real.exp_one_lt_three.trans (by norm_num)
     exact (pow_lt_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num : 3 ≠ 0)).1 h3 |>.le
@@ -363,15 +368,16 @@ private lemma head_sum_le_two_mul_rademacherMoment {m : ℕ} {p : ℝ} (hp : 1 �
       fun _ _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
   have hs_card : s.card ≤ k := by
     have hinj :
-        Function.Injective (fun x : s ↦ (⟨(x.1 : ℕ), (Finset.mem_filter.1 x.2).2⟩ : Fin k)) :=
+        Function.Injective (fun x : s ↦ (⟨(x.val : ℕ),
+            (Finset.mem_filter.1 x.property).2⟩ : Fin k)) :=
       fun x y h ↦ Subtype.ext (Fin.ext (Fin.mk.inj h))
     simpa [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
   have hcard_le : Fintype.card (Fin m → ℤˣ) ≤ 2 ^ s.card * E.card := by
     let g : (s → ℤˣ) × E → (Fin m → ℤˣ) :=
-      fun ⟨η, ε⟩ i ↦ if hi : i ∈ s then η ⟨i, hi⟩ else ε.1 i
+      fun ⟨η, ε⟩ i ↦ if hi : i ∈ s then η ⟨i, hi⟩ else ε.val i
     have hsurj : Function.Surjective g := by
       intro ω
-      refine ⟨(fun x ↦ ω x.1, ⟨fun i ↦ if i ∈ s then 1 else ω i,
+      refine ⟨(fun x ↦ ω x.val, ⟨fun i ↦ if i ∈ s then 1 else ω i,
         Finset.mem_filter.2 ⟨mem_univ _, fun i hi ↦ ite_eq_left_iff.2 fun h ↦ absurd hi h⟩⟩), ?_⟩
       ext i
       dsimp [g]
@@ -522,7 +528,7 @@ private lemma exp_tail_mgf_bounds {m : ℕ} {p σ : ℝ} (hp : 0 < p) (hσ_pos :
       _ = 𝔼 ε : Fin m → ℤˣ, Real.exp (t * S ε) :=
           (expect_exp_mul_sum_units_eq_prod_cosh t b).symm
   · have hsq_exp (ε : Fin m → ℤˣ) : Real.exp (t * S ε) ^ 2 = Real.exp ((2 * t) * S ε) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have hsum_eq : ∑ i : Fin m, (2 * t * b i) ^ 2 / 2 = 2 * p := by
       calc ∑ i : Fin m, (2 * t * b i) ^ 2 / 2
           = (2 * t ^ 2) * ∑ i : Fin m, b i ^ 2 := by
@@ -552,7 +558,7 @@ private lemma exp_tail_paleyZygmund_lower {m : ℕ} {p σ : ℝ} (hp5 : 5 < p) (
     (Real.exp_pos (p / 3)) hmgf_lo hmgf_hi
   have hprob_eq : (1 / 4 : ℝ) * (Real.exp (p / 3) ^ 2 / Real.exp (2 * p)) =
       (1 / 4 : ℝ) * Real.exp (-4 * p / 3) := by
-    congr 1; rw [← Real.exp_nat_mul, ← Real.exp_sub]; congr 1; push_cast; ring
+    congr 1; rw [← Real.exp_natCast_mul, ← Real.exp_sub]; congr 1; push_cast; ring
   rw [hprob_eq] at hpz
   have hlog2 : Real.log 2 < p / 6 := by have h := Real.log_two_lt_d9; linarith
   have hevent (ε : Fin m → ℤˣ) (hε : Real.exp (p / 3) / 2 ≤ Real.exp (t * S ε)) :
@@ -664,7 +670,7 @@ private lemma sqrt_p_mul_tail_l2_le_of_five_lt {m : ℕ} {p : ℝ} (hp5 : 5 < p)
         ext j
         simp only [sHead, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Fin.castLEEmb_apply]
-        exact ⟨fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩, fun ⟨r, hr⟩ ↦ hr ▸ r.2⟩
+        exact ⟨fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩, fun ⟨r, hr⟩ ↦ hr ▸ r.isLt⟩
       rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     have ha_tail_le (i : Fin m) : aTail i ≤ 2 * rademacherMomentKhintchine p a / k := by
       dsimp [aTail]

@@ -236,7 +236,7 @@ def mk {n : ℕ} (t : OrderedTree ℕ) (ht : t.IsPlaneOrientedRecursiveTree n) :
 
 /-- Underlying ordered tree of a `PlaneOrientedRecursiveTree n`. -/
 def val {n : ℕ} (T : PlaneOrientedRecursiveTree n) : OrderedTree ℕ :=
-  T.1
+  Subtype.val T
 
 @[simp, grind =]
 theorem val_mk {n : ℕ} (t : OrderedTree ℕ) (ht : t.IsPlaneOrientedRecursiveTree n) :
@@ -257,36 +257,36 @@ instance instDecidableEq (n : ℕ) : DecidableEq (PlaneOrientedRecursiveTree n) 
 `OrderedTree.IsPlaneOrientedRecursiveTree n`. -/
 theorem isPORT {n : ℕ} (T : PlaneOrientedRecursiveTree n) :
     T.val.IsPlaneOrientedRecursiveTree n :=
-  T.2
+  Subtype.property T
 
 /-- The underlying ordered tree of a PORT is heap-ordered. -/
 theorem isHeapOrdered {n : ℕ} (T : PlaneOrientedRecursiveTree n) : T.val.IsHeapOrdered :=
-  T.2.isHeapOrdered
+  T.isPORT.isHeapOrdered
 
 /-- The underlying ordered tree of a PORT on `n` vertices has `nodeCount = n`. -/
 @[simp, grind =]
 theorem nodeCount_eq {n : ℕ} (T : PlaneOrientedRecursiveTree n) : T.val.nodeCount = n :=
-  T.2.nodeCount_eq
+  T.isPORT.nodeCount_eq
 
 /-- The root label of any PORT is `1`. -/
 @[simp, grind =]
 theorem label_eq_one {n : ℕ} (T : PlaneOrientedRecursiveTree n) : T.val.label = 1 :=
-  T.2.label_eq_one
+  T.isPORT.label_eq_one
 
 /-- The underlying ordered tree of a PORT on `n` vertices has `slotCount = 2 * n - 1`. -/
 @[simp, grind =]
 theorem slotCount_eq {n : ℕ} (T : PlaneOrientedRecursiveTree n) :
     T.val.slotCount = 2 * n - 1 :=
-  T.2.slotCount_eq
+  T.isPORT.slotCount_eq
 
 /-- There is no PORT on `0` vertices. -/
 instance instIsEmptyZero : IsEmpty (PlaneOrientedRecursiveTree 0) :=
-  ⟨fun T ↦ OrderedTree.not_isPlaneOrientedRecursiveTree_zero T.val T.2⟩
+  ⟨fun T ↦ OrderedTree.not_isPlaneOrientedRecursiveTree_zero T.val T.isPORT⟩
 
 /-- There is a unique PORT on `1` vertex, namely `.node 1 []`. -/
 instance instUniqueOne : Unique (PlaneOrientedRecursiveTree 1) where
   default := mk (.node 1 []) (by decide)
-  uniq T := ext ((OrderedTree.isPlaneOrientedRecursiveTree_one_iff T.val).mp T.2)
+  uniq T := ext ((OrderedTree.isPlaneOrientedRecursiveTree_one_iff T.val).mp T.isPORT)
 
 /-- The underlying tree of the unique PORT on `1` vertex is `.node 1 []`. -/
 @[simp, grind =]
@@ -296,7 +296,7 @@ theorem val_default_one : (default : PlaneOrientedRecursiveTree 1).val = .node 1
 /-- There is a unique PORT on `2` vertices, namely `.node 1 [.node 2 []]`. -/
 instance instUniqueTwo : Unique (PlaneOrientedRecursiveTree 2) where
   default := mk (.node 1 [.node 2 []]) (by decide)
-  uniq T := ext ((OrderedTree.isPlaneOrientedRecursiveTree_two_iff T.val).mp T.2)
+  uniq T := ext ((OrderedTree.isPlaneOrientedRecursiveTree_two_iff T.val).mp T.isPORT)
 
 /-- The underlying tree of the unique PORT on `2` vertices is `.node 1 [.node 2 []]`. -/
 @[simp, grind =]
@@ -316,12 +316,12 @@ instance instNontrivialThree : Nontrivial (PlaneOrientedRecursiveTree 3) :=
 on `n + 1` vertices, producing a PORT on `n + 2` vertices. -/
 def insertLeaf {n : ℕ} (T : PlaneOrientedRecursiveTree (n + 1))
     (pos : Finset.Icc 1 (2 * n + 1)) : PlaneOrientedRecursiveTree (n + 2) :=
-  mk (T.val.insertAtSlot pos.1 (n + 2)) (T.2.insertAtSlot pos.1)
+  mk (T.val.insertAtSlot pos.val (n + 2)) (T.isPORT.insertAtSlot pos.val)
 
 @[simp, grind =]
 theorem val_insertLeaf {n : ℕ} (T : PlaneOrientedRecursiveTree (n + 1))
     (pos : Finset.Icc 1 (2 * n + 1)) :
-    (T.insertLeaf pos).val = T.val.insertAtSlot pos.1 (n + 2) :=
+    (T.insertLeaf pos).val = T.val.insertAtSlot pos.val (n + 2) :=
   rfl
 
 /-- Computably locate and remove the unique maximal leaf `n + 2` from a PORT on `n + 2` vertices,
@@ -343,20 +343,20 @@ def removeMaxLeaf {n : ℕ} (T : PlaneOrientedRecursiveTree (n + 2)) :
 theorem removeMaxLeaf_insertLeaf {n : ℕ} (T : PlaneOrientedRecursiveTree (n + 1))
     (pos : Finset.Icc 1 (2 * n + 1)) :
     (T.insertLeaf pos).removeMaxLeaf = (T, pos) := by
-  have h1 : 1 ≤ pos.1 := (Finset.mem_Icc.mp pos.2).1
-  have h2 : pos.1 ≤ T.val.slotCount := by
+  have h1 : 1 ≤ pos.val := (Finset.mem_Icc.mp pos.property).1
+  have h2 : pos.val ≤ T.val.slotCount := by
     rw [T.slotCount_eq]
-    have hle := (Finset.mem_Icc.mp pos.2).2
+    have hle := (Finset.mem_Icc.mp pos.property).2
     omega
   have hx : n + 2 ∉ T.val.preOrderLabels := fun hmem ↦ by
     have hle := (T.isPORT.mem_preOrderLabels_iff.mp hmem).2
     omega
-  have hrem : (T.insertLeaf pos).val.findAndRemoveLeaf (n + 2) = some (T.val, pos.1) :=
+  have hrem : (T.insertLeaf pos).val.findAndRemoveLeaf (n + 2) = some (T.val, pos.val) :=
     OrderedTree.findAndRemoveLeaf_insertAtSlot h1 h2 hx
   have hsome : ((T.insertLeaf pos).val.findAndRemoveLeaf (n + 2)).isSome := by
     rw [hrem]
     rfl
-  have hget : ((T.insertLeaf pos).val.findAndRemoveLeaf (n + 2)).get hsome = (T.val, pos.1) :=
+  have hget : ((T.insertLeaf pos).val.findAndRemoveLeaf (n + 2)).get hsome = (T.val, pos.val) :=
     Option.some.inj (by rw [Option.some_get, hrem])
   refine Prod.ext (ext ?_) (Subtype.ext ?_)
   · exact congrArg Prod.fst hget

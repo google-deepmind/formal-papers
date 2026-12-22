@@ -59,6 +59,8 @@ affine invariance laws, all proved unconditionally under standard Lean axioms (`
   doi:10.1016/s0019-9958(70)90214-7.
 * T. P. Berger and P. Charpin, *The automorphism group of Generalized Reed-Muller codes* (1993),
   Discrete Mathematics **117**, doi:10.1016/0012-365x(93)90321-j.
+* Yueying Lou, Youle Xu, Qichun Wang, *The Maximum Nonlinearity of 8-variable Balanced Boolean
+  Functions is 116*, arXiv:2610.17897 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -98,7 +100,7 @@ private lemma prod_X_eq_monomial_finset {σ : Type*} (S : Finset σ) :
 
 private lemma sum_single_apply {σ : Type*} [DecidableEq σ] (S : Finset σ) (i : σ) :
     (∑ j ∈ S, Finsupp.single j (1 : ℕ)) i = if i ∈ S then 1 else 0 := by
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   simp [Finsupp.single_apply]
 
 private lemma isMultilinearPoly_monomial_finset {σ : Type*} (S : Finset σ) (c : ZMod 2) :

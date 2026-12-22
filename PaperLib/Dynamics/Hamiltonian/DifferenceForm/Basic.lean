@@ -92,6 +92,8 @@ the discrete Poincaré lemma `d(dα) = 0` for 1-forms, the elementary 4-cell coc
   Quad-Graphs. The Consistency Approach*, Comm. Math. Phys. (2003), doi:10.1007/s00220-002-0762-8.
 - J. Hietarinta, N. Joshi, and F. W. Nijhoff, *Discrete Systems and Integrability*,
   Cambridge University Press (2016), doi:10.1017/cbo9781107337411.
+* F. W. Nijhoff, D. J. Zhang, *On the Lagrangian multiform structure of the extended lattice
+  Boussinesq system*, arXiv:2312.12684 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -892,7 +894,7 @@ theorem cubeBoxAction_exact_eq_zero [AddCommGroup α]
 `(Lqr, Lrp, Lpq)` corresponding to the `(1, 2)`, `(2, 0)`, and `(0, 1)` coordinate planes. -/
 @[expose] def gridTwoForm3D [AddCommGroup α] (Lqr Lrp Lpq : ℤ → ℤ → ℤ → α) : DiscreteTwoForm 3 α :=
   DiscreteTwoForm.ofAntisymmetrize fun i j x ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 1, 2 => Lqr (x 0) (x 1) (x 2)
     | 2, 0 => Lrp (x 0) (x 1) (x 2)
     | 0, 1 => Lpq (x 0) (x 1) (x 2)
@@ -914,7 +916,7 @@ section Witnesses
 
 /-- Sample non-constant discrete 1-form on `ℤ^3` with non-zero exterior derivative. -/
 @[expose] def sampleOneForm3 : DiscreteOneForm 3 ℤ where
-  coeff i x := match i.1 with | 0 => x 1 | 1 => 2 * x 0 | _ => x 0 * x 1
+  coeff i x := match i.val with | 0 => x 1 | 1 => 2 * x 0 | _ => x 0 * x 1
 
 theorem sampleOneForm3_exteriorDeriv_ne_zero :
     (oneFormExteriorDeriv sampleOneForm3).coeff 0 1 ![0, 0, 0] ≠ 0 := by decide
@@ -932,7 +934,7 @@ theorem sampleTwoForm3_cubeExteriorDeriv_eq_one :
 
 /-- Sample discrete 2-form on `ℤ^4` constructed via `DiscreteTwoForm.ofAntisymmetrize`. -/
 @[expose] def sampleTwoForm4 : DiscreteTwoForm 4 ℤ :=
-  DiscreteTwoForm.ofAntisymmetrize fun i j x ↦ (i.1 : ℤ) * x j
+  DiscreteTwoForm.ofAntisymmetrize fun i j x ↦ (i.val : ℤ) * x j
 
 theorem sampleTwoForm4_fourCell_cocycle (x y z w : ℤ) :
     fwdDiff 0 (cubeExteriorDeriv sampleTwoForm4 1 2 3) ![x, y, z, w] -

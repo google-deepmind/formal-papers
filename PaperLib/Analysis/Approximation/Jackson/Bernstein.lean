@@ -54,16 +54,16 @@ variable {T : ℝ} [hT : Fact (0 < T)]
 /-- The **analytic trigonometric derivative** `P ↦ P'` on `trigPolySubspace T N`. -/
 def trigPolyDeriv (N : ℕ) : trigPolySubspace T N →ₗ[ℂ] trigPolySubspace T N :=
   (trigPolyBasis (T := T) N).constr ℂ fun k ↦
-    ((2 * (Real.pi : ℂ) * Complex.I * k.1 / T) : ℂ) • trigPolyBasis (T := T) N k
+    ((2 * (Real.pi : ℂ) * Complex.I * k.val / T) : ℂ) • trigPolyBasis (T := T) N k
 
 /-- Definitional equation for `AddCircle.trigPolyDeriv`. -/
 theorem trigPolyDeriv_def (N : ℕ) :
     trigPolyDeriv (T := T) N = (trigPolyBasis (T := T) N).constr ℂ fun k ↦
-      ((2 * (Real.pi : ℂ) * Complex.I * k.1 / T) : ℂ) • trigPolyBasis (T := T) N k := by rfl
+      ((2 * (Real.pi : ℂ) * Complex.I * k.val / T) : ℂ) • trigPolyBasis (T := T) N k := by rfl
 
 @[simp, grind =] theorem trigPolyDeriv_basis (N : ℕ) (k : Finset.Icc (-(N : ℤ)) N) :
     trigPolyDeriv (T := T) N (trigPolyBasis (T := T) N k) =
-      ((2 * (Real.pi : ℂ) * Complex.I * k.1 / T) : ℂ) • trigPolyBasis (T := T) N k :=
+      ((2 * (Real.pi : ℂ) * Complex.I * k.val / T) : ℂ) • trigPolyBasis (T := T) N k :=
   Module.Basis.constr_basis (trigPolyBasis (T := T) N) ℂ _ k
 
 /-- Action of `trigPolyDeriv N` on `fourier k` (`|k| ≤ N`). -/
@@ -80,11 +80,11 @@ theorem hasDerivAt_coe_trigPoly {N : ℕ} (P : trigPolySubspace T N) (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ (P : C(AddCircle T, ℂ)) (t : AddCircle T))
       ((trigPolyDeriv (T := T) N P : C(AddCircle T, ℂ)) (x : AddCircle T)) x := by
   rw [← (trigPolyBasis (T := T) N).sum_repr P, map_sum]
-  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-    ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     coe_trigPolyBasis, map_smul, trigPolyDeriv_basis]
   exact HasDerivAt.fun_sum fun k _ ↦ by
-    simpa only [mul_assoc] using (hasDerivAt_fourier T k.1 x).const_mul _
+    simpa only [mul_assoc] using (hasDerivAt_fourier T k.val x).const_mul _
 
 /-- Pointwise `deriv` formula for `t ↦ P (t : AddCircle T)` (`P ∈ trigPolySubspace T N`). -/
 theorem deriv_coe_trigPoly {N : ℕ} (P : trigPolySubspace T N) (x : ℝ) :
@@ -95,7 +95,7 @@ theorem deriv_coe_trigPoly {N : ℕ} (P : trigPolySubspace T N) (x : ℝ) :
 @[simp, grind =] theorem trigPolyDeriv_zero : trigPolyDeriv (T := T) 0 = 0 := by
   ext ⟨P, hP⟩ x; have hb : ∀ k : Finset.Icc (-((0 : ℕ) : ℤ)) (0 : ℕ),
       trigPolyDeriv (T := T) 0 (trigPolyBasis (T := T) 0 k) = 0 := fun k ↦ by
-    rw [trigPolyDeriv_basis, show k.1 = 0 by have := Finset.mem_Icc.mp k.2; omega]; simp
+    rw [trigPolyDeriv_basis, show k.val = 0 by have := Finset.mem_Icc.mp k.property; omega]; simp
   conv_lhs => rw [← (trigPolyBasis (T := T) 0).sum_repr ⟨P, hP⟩, map_sum]
   simp [map_smul, hb]
 
@@ -106,15 +106,16 @@ private lemma exists_trigPoly_antideriv {N : ℕ} {Q₀ : C(AddCircle T, ℂ)}
   have hT_ne : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.out.ne'
   set b := trigPolyBasis (T := T) N; set c := b.repr ⟨Q₀, hQ₀⟩
   set d : Finset.Icc (-(N : ℤ)) N → ℂ := fun k ↦
-    if k.1 = 0 then 0 else c k * (T : ℂ) / (2 * Real.pi * Complex.I * k.1)
+    if k.val = 0 then 0 else c k * (T : ℂ) / (2 * Real.pi * Complex.I * k.val)
   let R : trigPolySubspace T N := ∑ k : Finset.Icc (-(N : ℤ)) N, d k • b k
-  refine ⟨R, R.2, fun x ↦ ?_⟩; have hDR : trigPolyDeriv (T := T) N R = ⟨Q₀, hQ₀⟩ := by
+  refine ⟨R, R.property, fun x ↦ ?_⟩; have hDR : trigPolyDeriv (T := T) N R = ⟨Q₀, hQ₀⟩ := by
     rw [show R = ∑ k : Finset.Icc (-(N : ℤ)) N, d k • b k from rfl, map_sum, ← b.sum_repr ⟨Q₀, hQ₀⟩]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_smul, trigPolyDeriv_basis, smul_smul]; congr 1
-    change d k * (2 * (Real.pi : ℂ) * Complex.I * k.1 / T) = c k; by_cases hk0 : k.1 = 0
+    change d k * (2 * (Real.pi : ℂ) * Complex.I * k.val / T) = c k; by_cases hk0 : k.val = 0
     · have hc0 : c k = 0 := by
-        rw [show c k = fourierCoeff Q₀ k.1 from trigPolyBasis_repr_apply N ⟨Q₀, hQ₀⟩ k, hk0, hmean]
+        rw [show c k =
+            fourierCoeff Q₀ k.val from trigPolyBasis_repr_apply N ⟨Q₀, hQ₀⟩ k, hk0, hmean]
       simp [d, hk0, hc0]
     · simp only [d, hk0, ↓reduceIte]
       field_simp [hT_ne, Complex.ofReal_ne_zero.mpr Real.pi_ne_zero, Int.cast_ne_zero.mpr hk0,
@@ -133,7 +134,7 @@ private lemma lipschitzWith_of_periodic_hasDerivAt_le {G G' : ℝ → ℂ}
   change dist (g x) (g ybar) ≤ (M : ℝ) * dist x ybar; set z := equivIoc T (-(T / 2)) (x - ybar)
   have hz_coe : ((z : ℝ) : AddCircle T) = x - ybar := coe_equivIoc (p := T) (a := -(T / 2))
   have hz_abs : |(z : ℝ)| ≤ |T| / 2 := by
-    rw [abs_of_pos hT.out, abs_le]; exact ⟨by linarith [z.2.1], by linarith [z.2.2]⟩
+    rw [abs_of_pos hT.out, abs_le]; exact ⟨by linarith [z.property.1], by linarith [z.property.2]⟩
   rw [show dist x ybar = |(z : ℝ)| by
         rw [dist_eq_norm, ← hz_coe, (norm_coe_eq_abs_iff (p := T) hT.out.ne').mpr hz_abs],
       show x = ((y₀ + (z : ℝ) : ℝ) : AddCircle T) by
@@ -157,7 +158,7 @@ theorem bestTrigError_liftPeriodic_le_deriv (N : ℕ) {F : ℝ → ℂ}
       pow_one, zero_mul] at h1 h2; exact h1.trans h2
   have hfc_sub (u v : C(AddCircle T, ℂ)) :
       fourierCoeff (⇑(u - v)) 0 = fourierCoeff u 0 - fourierCoeff v 0 := by
-    have hadd := congr_fun (fourierCoeff.add
+    have hadd := congr_fun (fourierCoeff_add
       ((u - v).continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
       (v.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))) 0
     rw [show ⇑(u - v) + ⇑v = (⇑u : AddCircle T → ℂ) by ext x; simp, Pi.add_apply] at hadd
@@ -173,7 +174,7 @@ theorem bestTrigError_liftPeriodic_le_deriv (N : ℕ) {F : ℝ → ℂ}
     Submodule.sub_mem _ hQ_mem (Submodule.smul_mem _ _ (fourier_mem_trigPolySubspace (by simp)))
   have hQ₀_mean : fourierCoeff Q₀ 0 = 0 := by
     rw [hfc_sub]; change fourierCoeff Q 0 - fourierCoeff (fourierCoeff Q 0 • ⇑(fourier 0)) 0 = 0
-    rw [fourierCoeff.const_smul, fourierCoeff_fourier, Pi.single_eq_same, smul_eq_mul, mul_one,
+    rw [fourierCoeff_const_smul, fourierCoeff_fourier, Pi.single_eq_same, smul_eq_mul, mul_one,
       sub_self]
   have hQ₀_err : ‖f' - Q₀‖ ≤ 2 * bestTrigError N f' := by
     rw [show f' - Q₀ = (f' - Q) + fourierCoeff Q 0 • fourier (T := T) 0 by ext x; simp [Q₀]; ring]
@@ -236,7 +237,7 @@ private lemma fourier_rieszNode_eq {N : ℕ} (hN : 1 ≤ N) (r : ℤ) (m : ℕ) 
         (Complex.exp (Complex.I * (Real.pi * (r : ℝ) / (N : ℝ)))) ^ m := by
   have hT_ne : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.out.ne'
   have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)
-  rw [fourier_coe_apply, rieszNode_def, ← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [fourier_coe_apply, rieszNode_def, ← Complex.exp_natCast_mul, ← Complex.exp_add]
   congr 1; push_cast; field_simp [hT_ne, hN_ne]; ring
 
 private lemma sum_fourier_rieszNode {N : ℕ} (hN : 1 ≤ N) (r : ℤ) :
@@ -264,7 +265,7 @@ private lemma sum_fourier_rieszNode {N : ℕ} (hN : 1 ≤ N) (r : ℤ) :
   · simp only [ite_eq_right_iff.mpr fun h ↦ absurd h hdvd]
     rw [geom_sum_eq fun h ↦ hdvd (hexp_iff.mp h)]
     have hpow : ζ ^ (2 * N) = 1 := by
-      dsimp only [ζ]; rw [← Complex.exp_nat_mul,
+      dsimp only [ζ]; rw [← Complex.exp_natCast_mul,
         show ((2 * N : ℕ) : ℂ) * (Complex.I * (Real.pi * (r : ℝ) / (N : ℝ))) =
           (r : ℂ) * (2 * Real.pi * Complex.I) by push_cast; field_simp [hN_cne]]
       exact Complex.exp_int_mul_two_pi_mul_I r
@@ -435,20 +436,21 @@ theorem trigPolyDeriv_apply_eq_sum_rieszWeight {N : ℕ} (hN : 1 ≤ N)
       (2 * (Real.pi : ℂ) / T) * ∑ m ∈ Finset.range (2 * N),
         (rieszWeight N m : ℂ) * (P : C(AddCircle T, ℂ)) (x + (rieszNode T N m : AddCircle T)) := by
   rw [← (trigPolyBasis (T := T) N).sum_repr P, map_sum]
-  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-    ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     coe_trigPolyBasis, map_smul, trigPolyDeriv_basis, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hshift : ∀ m ∈ Finset.range (2 * N),
       (2 * (Real.pi : ℂ) / T) * ((rieszWeight N m : ℂ) *
         ((trigPolyBasis (T := T) N).repr P k *
-          fourier (T := T) k.1 (x + (rieszNode T N m : AddCircle T)))) =
-        (2 * (Real.pi : ℂ) / T) * ((trigPolyBasis (T := T) N).repr P k * fourier (T := T) k.1 x) *
-          ((rieszWeight N m : ℂ) * fourier (T := T) k.1 (rieszNode T N m : AddCircle T)) := by
+          fourier (T := T) k.val (x + (rieszNode T N m : AddCircle T)))) =
+        (2 * (Real.pi : ℂ) / T) * ((trigPolyBasis (T := T) N).repr P k * fourier (T := T) k.val x) *
+          ((rieszWeight N m : ℂ) * fourier (T := T) k.val (rieszNode T N m : AddCircle T)) := by
     intro m _; rw [← TauCeti.fourierAddChar_apply, AddChar.map_add_eq_mul,
       TauCeti.fourierAddChar_apply, TauCeti.fourierAddChar_apply]; ring
-  rw [Finset.sum_congr rfl hshift, ← Finset.mul_sum, sum_rieszWeight_mul_fourier hN k.2]; ring
+  rw [Finset.sum_congr rfl hshift, ← Finset.mul_sum, sum_rieszWeight_mul_fourier hN k.property];
+      ring
 
 /-- **Riesz's Discrete Interpolation Formula** (real-line `deriv` form, `1 ≤ N`). -/
 theorem deriv_coe_eq_sum_rieszWeight {N : ℕ} (hN : 1 ≤ N) {P : C(AddCircle T, ℂ)}
@@ -517,7 +519,7 @@ theorem norm_trigPolyDeriv_trigCosine (N : ℕ) :
       C(AddCircle T, ℂ)) (x₀ : AddCircle T) = -((2 * Real.pi * (N : ℝ) / T : ℝ) : ℂ) := by
     rw [hsub, map_smul, map_add, Submodule.coe_smul_of_tower, Submodule.coe_add,
       coe_trigPolyDeriv_fourier (by simp), coe_trigPolyDeriv_fourier (by simp)]
-    simp only [ContinuousMap.smul_apply, ContinuousMap.add_apply, smul_eq_mul]
+    simp only [smul_apply, add_apply, smul_eq_mul]
     obtain ⟨heN, hemN⟩ := fourier_N_rieszNode (T := T) hN 0; rw [heN, hemN]
     simp only [pow_zero, mul_one, Int.cast_neg, Int.cast_natCast]
     push_cast; linear_combination (2 * (Real.pi : ℂ) * (N : ℂ) / (T : ℂ)) * Complex.I_sq

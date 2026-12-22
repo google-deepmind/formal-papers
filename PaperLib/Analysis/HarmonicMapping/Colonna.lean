@@ -42,6 +42,11 @@ mapping the unit disc conformally onto `Metric.ball (0 : ℂ) r`.
   `Complex.norm_deriv_scaledDiskAut`, `Complex.norm_deriv_scaledDiskAut_zero`,
   `Complex.one_sub_norm_sq_mul_norm_deriv_scaledDiskAut`: scaled disc automorphisms of
   `Metric.ball (0 : ℂ) r` with bijectivity, analyticity, and Poincaré distortion identities.
+
+## References
+
+* Vasudevarao Allu, Rohit Kumar, *Bloch and Landau Type Theorems for Harmonic Mappings with
+  Inhomogeneous Analytic Dilatation*, arXiv:2608.07171 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

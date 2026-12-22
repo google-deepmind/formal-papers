@@ -23,7 +23,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Fourier.Wirtinger
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 
 /-!
 # Periodic Vertical Mean–Oscillation Decomposition and Wirtinger–Poincaré Inequality
@@ -899,7 +899,7 @@ private lemma liftIco_coe_eq_of_periodic {T : ℝ} [Fact (0 < T)] {B : Type*} {g
     (QuotientAddGroup.eq_iff_sub_mem).mp hcoe
   obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp hsub
   have ht : t = (x : ℝ) - k • T := by linarith
-  rw [← hcoe, AddCircle.liftIco_coe_apply x.2, ht, hg.sub_zsmul_eq]
+  rw [← hcoe, AddCircle.liftIco_coe_apply x.property, ht, hg.sub_zsmul_eq]
 
 /-- Canonical zero-mean periodic antiderivative $\widetilde{\widetilde{Z}}$ of
 $f : \mathrm{AddCircle}\; T \to E$, obtained by lifting `rawVertPrimitive T f` via
@@ -1069,8 +1069,8 @@ theorem firstPeriodicCosineMode_apply (T : ℝ) (e₀ : E) (z : AddCircle T) :
 theorem firstPeriodicCosineMode_coe (T : ℝ) (e₀ : E) (t : ℝ) :
     firstPeriodicCosineMode T e₀ (t : AddCircle T) = Real.cos (2 * Real.pi * t / T) • e₀ := by
   rw [firstPeriodicCosineMode_apply]
-  have h := fourier_coe_apply (T := T) (n := (1 : ℤ)) (x := t)
-  rw [fourier_one] at h
+  have h := AddCircle.fourier_coe_apply (T := T) (n := (1 : ℤ)) (x := t)
+  rw [AddCircle.fourier_one] at h
   rw [show (AddCircle.toCircle (t : AddCircle T) : ℂ) =
       Complex.exp (((2 * Real.pi * t / T : ℝ) : ℂ) * Complex.I) by
     rw [h]; congr 1; push_cast; ring, Complex.exp_ofReal_mul_I_re]
@@ -1092,8 +1092,8 @@ theorem firstPeriodicSineMode_apply (T : ℝ) (e₀ : E) (z : AddCircle T) :
 theorem firstPeriodicSineMode_coe (T : ℝ) (e₀ : E) (t : ℝ) :
     firstPeriodicSineMode T e₀ (t : AddCircle T) = Real.sin (2 * Real.pi * t / T) • e₀ := by
   rw [firstPeriodicSineMode_apply]
-  have h := fourier_coe_apply (T := T) (n := (1 : ℤ)) (x := t)
-  rw [fourier_one] at h
+  have h := AddCircle.fourier_coe_apply (T := T) (n := (1 : ℤ)) (x := t)
+  rw [AddCircle.fourier_one] at h
   rw [show (AddCircle.toCircle (t : AddCircle T) : ℂ) =
       Complex.exp (((2 * Real.pi * t / T : ℝ) : ℂ) * Complex.I) by
     rw [h]; congr 1; push_cast; ring, Complex.exp_ofReal_mul_I_im]

@@ -45,6 +45,11 @@ circular tilings enumerated by total tile count `tiles : ι → ℕ`.
   `Finpartition.circularTilingByCount_eq_sum_first`,
   `Finpartition.circularTilingByCount_recurrence`: tile-count-indexed circular metatile tilings
   and their linear recurrence over `ℤ`.
+
+## References
+
+* Michael A. Allen, Kenneth Edwards, *Tiling circular $n$-boards with squares and (1,1)-fences*,
+  arXiv:2610.39599 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -238,12 +238,10 @@ private lemma eq_of_forall_subset_preimage_dynamicalRefinement {X : Type*}
       exact h1.trans h2.symm
   | n + 1, D₁, D₂, hD₁, hD₂, hall => by
       rw [Finpartition.dynamicalRefinement_succ] at hD₁ hD₂
-      obtain ⟨hD₁_ne, A₁, C₁, ⟨hA₁, _, hC₁⟩, rfl⟩ := by
+      obtain ⟨hne₁, A₁, C₁, ⟨hA₁, _, hC₁⟩, rfl⟩ := by
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using hD₁
-      obtain ⟨hD₂_ne, A₂, C₂, ⟨hA₂, _, hC₂⟩, rfl⟩ := by
+      obtain ⟨hne₂, A₂, C₂, ⟨hA₂, _, hC₂⟩, rfl⟩ := by
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using hD₂
-      have hne₁ : (A₁ ∩ f ⁻¹' C₁).Nonempty := Set.nonempty_iff_ne_empty.mpr hD₁_ne
-      have hne₂ : (A₂ ∩ f ⁻¹' C₂).Nonempty := Set.nonempty_iff_ne_empty.mpr hD₂_ne
       have hA_eq : A₁ = A₂ := by
         obtain ⟨B, hB, h1B, h2B⟩ := hall 0 (Nat.zero_lt_succ n)
         obtain ⟨x₁, hx₁A, hx₁C⟩ := hne₁
@@ -481,9 +479,9 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
   have hPQ : dynamicalPartitionEntropy f ν P ≤ dynamicalPartitionEntropy f ν Q + ε' :=
     (hν.dynamicalPartitionEntropy_le_add hQ_meas hP).trans (add_le_add le_rfl hcond)
   -- Open cover `U A = B₀ ∪ K A` where each `U A` meets at most 2 parts of `Q`.
-  let U : P.parts → Set X := fun A ↦ B₀ ∪ K A.1
+  let U : P.parts → Set X := fun A ↦ B₀ ∪ K A.val
   have hU_open : ∀ A : P.parts, IsOpen (U A) := fun A ↦ by
-    have hcompl : (U A)ᶜ = ⋃ A' ∈ P.parts.erase A.1, K A' := by
+    have hcompl : (U A)ᶜ = ⋃ A' ∈ P.parts.erase A.val, K A' := by
       ext x
       simp only [U, B₀, Set.mem_compl_iff, Set.mem_union, not_or, not_not, Set.mem_iUnion,
         Finset.mem_erase]
@@ -492,10 +490,10 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
         exact ⟨A', ⟨fun h ↦ hxnot (h ▸ hxA'), hA'⟩, hxA'⟩
       · rintro ⟨A', ⟨hne, hA'⟩, hxA'⟩
         refine ⟨⟨A', hA', hxA'⟩, fun hxA ↦ ?_⟩
-        exact Set.disjoint_left.mp (P.disjoint hA' A.2 hne) (hK_sub A' hA' hxA')
-          (hK_sub A.1 A.2 hxA)
+        exact Set.disjoint_left.mp (P.disjoint hA' A.property hne) (hK_sub A' hA' hxA')
+          (hK_sub A.val A.property hxA)
     rw [← isClosed_compl_iff, hcompl]
-    exact ((P.parts.erase A.1).isCompact_biUnion
+    exact ((P.parts.erase A.val).isCompact_biUnion
       fun A' hA' ↦ hK_comp A' (Finset.mem_of_mem_erase hA')).isClosed
   have hU_cov : (Set.univ : Set X) ⊆ ⋃ A : P.parts, U A := by
     intro x _
@@ -505,17 +503,17 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
     · simp only [B₀, Set.mem_compl_iff, not_not, Set.mem_iUnion] at hx
       obtain ⟨A, hA, hxK⟩ := hx
       exact Set.mem_iUnion.mpr ⟨⟨A, hA⟩, Or.inr hxK⟩
-  have hU_two : ∀ A : P.parts, ∀ B ∈ Q.parts, (B ∩ U A).Nonempty → B = B₀ ∨ B = K A.1 := by
+  have hU_two : ∀ A : P.parts, ∀ B ∈ Q.parts, (B ∩ U A).Nonempty → B = B₀ ∨ B = K A.val := by
     intro A B hB ⟨x, hxB, hxU⟩
     rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase hB) with rfl | hBimg
     · exact Or.inl rfl
     · obtain ⟨A', hA', rfl⟩ := Finset.mem_image.mp hBimg
       rcases hxU with hxB₀ | hxKA
       · exact False.elim (hxB₀ (Set.mem_iUnion₂.mpr ⟨A', hA', hxB⟩))
-      · have hAeq : A' = A.1 := by
+      · have hAeq : A' = A.val := by
           by_contra hne
-          exact Set.disjoint_left.mp (P.disjoint hA' A.2 hne)
-            (hK_sub A' hA' hxB) (hK_sub A.1 A.2 hxKA)
+          exact Set.disjoint_left.mp (P.disjoint hA' A.property hne)
+            (hK_sub A' hA' hxB) (hK_sub A.val A.property hxKA)
         exact Or.inr (congrArg K hAeq)
   -- Lebesgue number `δ₁` of `U` and uniform continuity scale `δ₂` of `Φ`.
   obtain ⟨δ₁, hδ₁, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ hU_open hU_cov
@@ -545,7 +543,7 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
     have hex_xD : ∀ D : Set X, ∃ x : X, D ∈ sD →
         x ∈ D ∧ ∀ z ∈ D, birkhoffSum f Φ n z ≤ birkhoffSum f Φ n x + ε' := fun D ↦ by
       by_cases hD : D ∈ sD
-      · have hDne : D.Nonempty := Set.nonempty_iff_ne_empty.mpr
+      · have hDne : D.Nonempty := Set.ne_empty_iff_nonempty.mp
           ((Q.dynamicalRefinement f n).ne_bot hD)
         have hbdd : BddAbove (birkhoffSum f Φ n '' D) := by
           refine ⟨(n : ℝ) * MΦ, ?_⟩
@@ -612,16 +610,16 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
       fun D hD ↦ ((hex_yD D).choose_spec hD).2
     -- Every `y ∈ s` has fiber cardinality `≤ 2 ^ n` in `sD`.
     have hfiber_card : ∀ y ∈ s, (sD.filter fun D ↦ yD D = y).card ≤ 2 ^ n := fun y _ ↦ by
-      have hex_Ak : ∀ k : Fin n, ∃ A : P.parts, Metric.ball (f^[k.1] y) δ₁ ⊆ U A := fun k ↦
-        hleb (f^[k.1] y) (Set.mem_univ _)
+      have hex_Ak : ∀ k : Fin n, ∃ A : P.parts, Metric.ball (f^[k.val] y) δ₁ ⊆ U A := fun k ↦
+        hleb (f^[k.val] y) (Set.mem_univ _)
       let Ak : Fin n → P.parts := fun k ↦ (hex_Ak k).choose
-      have hAk_sub : ∀ k : Fin n, Metric.ball (f^[k.1] y) δ₁ ⊆ U (Ak k) :=
+      have hAk_sub : ∀ k : Fin n, Metric.ball (f^[k.val] y) δ₁ ⊆ U (Ak k) :=
         fun k ↦ (hex_Ak k).choose_spec
       -- Map each `D` in the fiber to `Fin n → Bool` via `B_k = B₀` vs `B_k = K (Ak k)`.
       have hex_Bk : ∀ D : Set X, ∀ k : Fin n, ∃ B : Set X,
-          D ∈ sD → B ∈ Q.parts ∧ D ⊆ (f^[k.1]) ⁻¹' B := fun D k ↦ by
+          D ∈ sD → B ∈ Q.parts ∧ D ⊆ (f^[k.val]) ⁻¹' B := fun D k ↦ by
         by_cases hD : D ∈ sD
-        · obtain ⟨B, hB, hDB⟩ := exists_subset_preimage_of_mem_dynamicalRefinement k.2 hD
+        · obtain ⟨B, hB, hDB⟩ := exists_subset_preimage_of_mem_dynamicalRefinement k.isLt hD
           exact ⟨B, fun _ ↦ ⟨hB, hDB⟩⟩
         · exact ⟨∅, fun h ↦ False.elim (hD h)⟩
       let Bk : Set X → Fin n → Set X := fun D k ↦ (hex_Bk D k).choose
@@ -638,12 +636,12 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
         have hB₁_sub : D₁ ⊆ (f^[k]) ⁻¹' (Bk D₁ kf) := ((hex_Bk D₁ kf).choose_spec hD₁).2
         have hB₂_mem : Bk D₂ kf ∈ Q.parts := ((hex_Bk D₂ kf).choose_spec hD₂).1
         have hB₂_sub : D₂ ⊆ (f^[k]) ⁻¹' (Bk D₂ kf) := ((hex_Bk D₂ kf).choose_spec hD₂).2
-        have hB₁_or : Bk D₁ kf = B₀ ∨ Bk D₁ kf = K (Ak kf).1 := by
+        have hB₁_or : Bk D₁ kf = B₀ ∨ Bk D₁ kf = K (Ak kf).val := by
           refine hU_two (Ak kf) (Bk D₁ kf) hB₁_mem ⟨f^[k] (xD D₁), hB₁_sub (hxD_mem D₁ hD₁), ?_⟩
           refine hAk_sub kf ?_
           rw [Metric.mem_ball]
           exact (hy₁ ▸ hyD_dist D₁ hD₁ k hk).trans_le (min_le_left _ _)
-        have hB₂_or : Bk D₂ kf = B₀ ∨ Bk D₂ kf = K (Ak kf).1 := by
+        have hB₂_or : Bk D₂ kf = B₀ ∨ Bk D₂ kf = K (Ak kf).val := by
           refine hU_two (Ak kf) (Bk D₂ kf) hB₂_mem ⟨f^[k] (xD D₂), hB₂_sub (hxD_mem D₂ hD₂), ?_⟩
           refine hAk_sub kf ?_
           rw [Metric.mem_ball]
@@ -699,7 +697,7 @@ private lemma dynamicalPartitionEntropy_add_integral_le_log_two_add {X : Type*}
             gcongr; exact hfiber_card y hy
         _ = (2 * Real.exp ε') ^ n * Real.exp (birkhoffSum f Φ n y) := by
             push_cast
-            rw [mul_pow, ← Real.exp_nat_mul, mul_assoc]
+            rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc]
     have hexp_bound : Real.exp (partitionEntropy ν (Q.dynamicalRefinement f n) +
         (n : ℝ) * ∫ x, Φ x ∂ν - ε') ≤
         (2 * Real.exp ε') ^ n * ∑ y ∈ s, Real.exp (birkhoffSum f Φ n y) := by

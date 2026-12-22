@@ -27,6 +27,11 @@ All declarations in this module are proved under standard Lean axioms.
   `QCalculus.pqExpBig_ne_zero`, `QCalculus.pqExpBig_neg_eq_inv_pqExpLittle`), derivatives at $0$,
   scaled/iterated $(p, q)$-differentiation (`QCalculus.pqDeriv_pqExpLittle_comp_mul`,
   `QCalculus.pqDeriv_iter_pqExpLittle`), and $(1 / 2, 1 / 4)$ evaluations.
+
+## References
+
+* Lahcen Oussi, *$(p, q)$-analogues of the generalized Touchard polynomials and Stirling
+  numbers*, arXiv:2106.12935 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

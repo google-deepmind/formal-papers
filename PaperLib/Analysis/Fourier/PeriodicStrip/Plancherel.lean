@@ -66,6 +66,11 @@ $L^1 \cap L^2$ functions, and an explicit first-harmonic Gaussian witness.
   `MeasureTheory.integral_norm_sq_stripGaussianFirstHarmonic`,
   `MeasureTheory.norm_sq_toLp_stripGaussianFirstHarmonic`: explicit first-harmonic Gaussian witness
   with exact forward transform and $L^2$ norm squared $2\pi\sqrt{\pi}$.
+
+## References
+
+* Xueke Pu, Wenli Zhou, Dongfen Bian, *Linear stability analysis of the Couette flow for the 2D
+  Euler-Poisson system*, arXiv:2401.17102 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -80,8 +85,8 @@ private theorem twoPiPosFact : Fact (0 < 2 * Real.pi) :=
   ⟨Real.two_pi_pos⟩
 
 private theorem norm_addCircle_fourier (k : ℤ) (x : AddCircle (2 * Real.pi)) :
-    ‖_root_.fourier k x‖ = 1 := by
-  rw [_root_.fourier_apply]
+    ‖AddCircle.fourier k x‖ = 1 := by
+  rw [AddCircle.fourier_apply]
   exact Circle.norm_coe _
 
 private theorem norm_cexp_mul_I (y ξ : ℝ) :
@@ -200,35 +205,36 @@ private theorem coeFn_lpCastMeasure {α : Type*} {m : MeasurableSpace α}
 /-- Isometric embedding of the $k$-th harmonic mode
 `Lp ℂ 2 (volume : Measure ℝ) →ₗᵢ[ℂ] Lp ℂ 2 stripHaar` sending `g ↦ (x, y) ↦ fourier k x * g y`. -/
 def stripModeEmbed (k : ℤ) : Lp ℂ 2 (volume : Measure ℝ) →ₗᵢ[ℂ] Lp ℂ 2 stripHaar where
-  toFun g := lpCastHaarEquiv (Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g)
+  toFun g := lpCastHaarEquiv (Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g)
   map_add' g₁ g₂ := by rw [Lp.prodMul_add_right, lpCastHaarEquiv.map_add]
   map_smul' c g := by rw [Lp.prodMul_smul_right, lpCastHaarEquiv.map_smul]; rfl
   norm_map' g := by
     let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
-    change ‖lpCastHaarEquiv (Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g)‖ =
+    change ‖lpCastHaarEquiv (Lp.prodMul (@AddCircle.fourierLp
+        (2 * Real.pi) twoPiPosFact 2 _ k) g)‖ =
       ‖g‖
     rw [lpCastHaarEquiv.norm_map, Lp.norm_prodMul,
-      (_root_.orthonormal_fourier (T := 2 * Real.pi)).1 k, one_mul]
+      (AddCircle.orthonormal_fourier (T := 2 * Real.pi)).1 k, one_mul]
 
 /-- Almost-everywhere representative of `stripModeEmbed k g`. -/
 theorem coeFn_stripModeEmbed (k : ℤ) (g : Lp ℂ 2 (volume : Measure ℝ)) :
     (⇑(stripModeEmbed k g) : PeriodicStrip → ℂ) =ᵐ[stripHaar]
-      fun p : PeriodicStrip ↦ _root_.fourier k p.1 * g p.2 := by
+      fun p : PeriodicStrip ↦ AddCircle.fourier k p.1 * g p.2 := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
   have hf_prod : (fun p : PeriodicStrip ↦
-        (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) p.1) =ᵐ[stripHaar]
-      fun p : PeriodicStrip ↦ _root_.fourier k p.1 := by
+        (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) p.1) =ᵐ[stripHaar]
+      fun p : PeriodicStrip ↦ AddCircle.fourier k p.1 := by
     rw [stripHaar_def]
     exact Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
-      (_root_.coeFn_fourierLp (T := 2 * Real.pi) 2 k)
-  have hmul : (⇑(Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g) :
+      (AddCircle.coeFn_fourierLp (T := 2 * Real.pi) 2 k)
+  have hmul : (⇑(Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g) :
         PeriodicStrip → ℂ) =ᵐ[stripHaar]
       fun p : PeriodicStrip ↦
-        (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) p.1 * g p.2 := by
+        (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) p.1 * g p.2 := by
     rw [← stripHaar_eq_prod]
-    exact Lp.coeFn_prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g
+    exact Lp.coeFn_prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g
   have hcast : (⇑(stripModeEmbed k g) : PeriodicStrip → ℂ) =ᵐ[stripHaar]
-      ⇑(Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g) :=
+      ⇑(Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) g) :=
     coeFn_lpCastMeasure stripHaar_eq_prod _
   filter_upwards [hcast, hmul, hf_prod] with p hp1 hp2 hp3
   rw [hp1, hp2, hp3]
@@ -239,10 +245,10 @@ theorem inner_stripModeEmbed_of_ne {j k : ℤ} (hjk : j ≠ k)
     (g h : Lp ℂ 2 (volume : Measure ℝ)) :
     ⟪stripModeEmbed j g, stripModeEmbed k h⟫_ℂ = 0 := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
-  change ⟪lpCastHaarEquiv (Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ j) g),
-    lpCastHaarEquiv (Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) h)⟫_ℂ = 0
+  change ⟪lpCastHaarEquiv (Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ j) g),
+    lpCastHaarEquiv (Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k) h)⟫_ℂ = 0
   rw [lpCastHaarEquiv.inner_map_map, Lp.inner_prodMul,
-    (_root_.orthonormal_fourier (T := 2 * Real.pi)).2 hjk, zero_mul]
+    (AddCircle.orthonormal_fourier (T := 2 * Real.pi)).2 hjk, zero_mul]
 
 /-- The family `stripModeEmbed` is an `OrthogonalFamily` in `Lp ℂ 2 stripHaar`. -/
 theorem orthogonalFamily_stripModeEmbed :
@@ -257,7 +263,7 @@ theorem orthogonal_iSup_range_stripModeEmbed_eq_bot :
   rw [Submodule.mem_orthogonal] at hu
   let b₁ : HilbertBasis ℤ ℂ
       (Lp ℂ 2 (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact)) :=
-    _root_.fourierBasis
+    AddCircle.fourierBasis
   obtain ⟨ι₂, b₂, _⟩ := exists_hilbertBasis ℂ (Lp ℂ 2 (volume : Measure ℝ))
   let S : Submodule ℂ (Lp ℂ 2 ((@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact).prod
       (volume : Measure ℝ))) :=
@@ -274,10 +280,10 @@ theorem orthogonal_iSup_range_stripModeEmbed_eq_bot :
       have hzero : ⟪stripModeEmbed ij.1 (b₂ ij.2), u⟫_ℂ = 0 := hu _ hmem
       have hcast : stripModeEmbed ij.1 (b₂ ij.2) =
           lpCastHaarEquiv (Lp.prodMul (b₁ ij.1) (b₂ ij.2)) := by
-        change lpCastHaarEquiv (Lp.prodMul (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _
+        change lpCastHaarEquiv (Lp.prodMul (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _
             ij.1) (b₂ ij.2)) = _
         congr 2
-        exact (_root_.coe_fourierBasis (T := 2 * Real.pi) ▸ rfl)
+        exact (AddCircle.coe_fourierBasis (T := 2 * Real.pi) ▸ rfl)
       rw [hcast, ← lpCastHaarEquiv.symm.inner_map_map, lpCastHaarEquiv.symm_apply_apply] at hzero
       exact hzero
     | zero => simp
@@ -318,12 +324,13 @@ private def lpMapRight {H₁ H₂ : Type*}
   toFun w := ⟨fun k ↦ e (w k), by
     change Memℓp (fun k ↦ e (w k)) 2
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    simpa [e.norm_map] using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.2⟩
+    simpa [e.norm_map] using (memℓp_gen_iff (by norm_num : (0 : ℝ) <
+        (2 : ℝ≥0∞).toReal)).mp w.memℓp⟩
   invFun w := ⟨fun k ↦ e.symm (w k), by
     change Memℓp (fun k ↦ e.symm (w k)) 2
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
     simpa [e.symm.norm_map] using
-      (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.2⟩
+      (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.memℓp⟩
   left_inv w := by ext k; exact e.symm_apply_apply (w k)
   right_inv w := by ext k; exact e.apply_symm_apply (w k)
   map_add' w₁ w₂ := by ext k; exact e.map_add (w₁ k) (w₂ k)
@@ -335,10 +342,10 @@ private def lpMapRight {H₁ H₂ : Type*}
         change Memℓp (fun k ↦ e (w k)) 2
         rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
         simpa [e.norm_map] using
-          (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.2⟩ :
+          (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.memℓp⟩ :
         lp (fun _ : ℤ ↦ H₂) 2)
     have h2 := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) w
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, e.norm_map] at h1 h2
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, lp.coe_mk, e.norm_map] at h1 h2
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), h1, h2]
 
 private theorem memLp_lpToStripFreqLp (w : lp (fun _ : ℤ ↦ Lp ℂ 2 (volume : Measure ℝ)) 2) :
@@ -347,7 +354,7 @@ private theorem memLp_lpToStripFreqLp (w : lp (fun _ : ℤ ↦ Lp ℂ 2 (volume 
   refine ⟨fun k ↦ Lp.memLp (w k), ?_⟩
   have hsum : Summable (fun k : ℤ ↦ ‖w k‖ ^ 2) := by
     simpa [ENNReal.toReal_ofNat] using
-      (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.2
+      (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp w.memℓp
   exact hsum.congr fun k ↦ norm_sq_lp_two_eq_integral volume (w k)
 
 private theorem memℓp_stripFreqLpToLp (u : Lp ℂ 2 stripFreqMeasure) :
@@ -474,16 +481,16 @@ private theorem memLp_sqrt_mul_stripCircleCoeff {f : PeriodicStrip → ℂ}
     Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt Real.two_pi_pos.le]
   gcongr
   have hinner_eq : stripCircleCoeff (fun x ↦ f (x, y)) k =
-      ⟪@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k,
+      ⟪@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k,
         hy.toLp (fun x ↦ f (x, y))⟫_ℂ := by
     rw [stripCircleCoeff_def, L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [_root_.coeFn_fourierLp (T := 2 * Real.pi) 2 k, hy.coeFn_toLp] with x hx1 hx2
-    rw [hx1, hx2, RCLike.inner_apply', ← _root_.fourier_neg, mul_comm]
+    filter_upwards [AddCircle.coeFn_fourierLp (T := 2 * Real.pi) 2 k, hy.coeFn_toLp] with x hx1 hx2
+    rw [hx1, hx2, RCLike.inner_apply', ← AddCircle.fourier_neg, mul_comm]
   rw [hinner_eq]
-  have hcs := norm_inner_le_norm (𝕜 := ℂ) (@_root_.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k)
+  have hcs := norm_inner_le_norm (𝕜 := ℂ) (@AddCircle.fourierLp (2 * Real.pi) twoPiPosFact 2 _ k)
     (hy.toLp (fun x ↦ f (x, y)))
-  rw [(_root_.orthonormal_fourier (T := 2 * Real.pi)).1 k, one_mul] at hcs
+  rw [(AddCircle.orthonormal_fourier (T := 2 * Real.pi)).1 k, one_mul] at hcs
   refine (pow_le_pow_left₀ (norm_nonneg _) hcs 2).trans_eq ?_
   rw [norm_sq_lp_two_eq_integral (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact)
     (hy.toLp (fun x ↦ f (x, y)))]
@@ -517,26 +524,26 @@ private theorem stripHaarToLpEquiv_stripVolumeToHaarEquiv_toLp {f : PeriodicStri
     L2.inner_def]
   have hae_eq : (fun p : PeriodicStrip ↦ ⟪stripModeEmbed k φ p, v p⟫_ℂ) =ᵐ[stripHaar]
       fun p : PeriodicStrip ↦
-        conj (_root_.fourier k p.1 * φ p.2) * ((Real.sqrt (2 * Real.pi) : ℂ) * f p) := by
+        conj (AddCircle.fourier k p.1 * φ p.2) * ((Real.sqrt (2 * Real.pi) : ℂ) * f p) := by
     filter_upwards [coeFn_stripModeEmbed k φ, coeFn_stripVolumeToHaarEquiv_toLp hf₂] with
       p hp1 hp2
     rw [hp1, hp2, RCLike.inner_apply']
   have hintegrand_int : Integrable (fun p : PeriodicStrip ↦
-      conj (_root_.fourier k p.1 * φ p.2) * ((Real.sqrt (2 * Real.pi) : ℂ) * f p)) stripHaar :=
+      conj (AddCircle.fourier k p.1 * φ p.2) * ((Real.sqrt (2 * Real.pi) : ℂ) * f p)) stripHaar :=
     (L2.integrable_inner (stripModeEmbed k φ) v).congr hae_eq
   rw [integral_congr_ae hae_eq, integral_stripHaar_prod_symm hintegrand_int]
   have hinner : ∀ y : ℝ,
       (∫ x : AddCircle (2 * Real.pi),
-          conj (_root_.fourier k x * φ y) * ((Real.sqrt (2 * Real.pi) : ℂ) * f (x, y))
+          conj (AddCircle.fourier k x * φ y) * ((Real.sqrt (2 * Real.pi) : ℂ) * f (x, y))
           ∂(@AddCircle.haarAddCircle (2 * Real.pi) ⟨Real.two_pi_pos⟩)) =
         ⟪φ y, c y⟫_ℂ := by
     intro y
     have hrew : (fun x : AddCircle (2 * Real.pi) ↦
-          conj (_root_.fourier k x * φ y) * ((Real.sqrt (2 * Real.pi) : ℂ) * f (x, y))) =
+          conj (AddCircle.fourier k x * φ y) * ((Real.sqrt (2 * Real.pi) : ℂ) * f (x, y))) =
         fun x ↦ (conj (φ y) * (Real.sqrt (2 * Real.pi) : ℂ)) *
-          (_root_.fourier (-k) x * f (x, y)) := by
+          (AddCircle.fourier (-k) x * f (x, y)) := by
       ext x
-      rw [map_mul, ← _root_.fourier_neg]
+      rw [map_mul, ← AddCircle.fourier_neg]
       ring
     rw [hrew, integral_const_mul, ← stripCircleCoeff_def, RCLike.inner_apply']
     dsimp only [c]
@@ -585,7 +592,7 @@ theorem Integrable.coeFn_stripPlancherelEquiv_toLp {f : PeriodicStrip → ℂ}
 private theorem summable_bochnerFourierInv_term {g : PeriodicStripFreq → ℂ}
     (hg_sum : Summable (fun k : ℤ ↦ ∫ ξ : ℝ, ‖g (k, ξ)‖)) (p : PeriodicStrip) :
     Summable (fun k : ℤ ↦
-      _root_.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2) := by
+      AddCircle.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2) := by
   refine Summable.of_norm_bounded (hg_sum.mul_left ((2 * Real.pi) ^ (-(1 : ℝ) / 2))) fun k ↦ ?_
   rw [norm_mul, norm_addCircle_fourier, one_mul, bochnerFourierInv_def, Module.finrank_self ℝ,
     Nat.cast_one, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg Real.two_pi_pos.le _)]
@@ -618,7 +625,7 @@ theorem Integrable.coeFn_stripPlancherelEquiv_symm_toLp {g : PeriodicStripFreq �
         ∑ n ∈ Finset.range N, (stripModeEmbed (e n) (w₁ (e n))) p :=
     ae_all_iff.mpr fun N ↦ Lp.coeFn_fun_finsetSum (Finset.range N) _
   have hmode_ae : ∀ᵐ p : PeriodicStrip ∂stripHaar, ∀ k : ℤ,
-      (stripModeEmbed k (w₁ k)) p = _root_.fourier k p.1 * (w₁ k) p.2 :=
+      (stripModeEmbed k (w₁ k)) p = AddCircle.fourier k p.1 * (w₁ k) p.2 :=
     ae_all_iff.mpr fun k ↦ coeFn_stripModeEmbed k (w₁ k)
   have hboch_ae : ∀ᵐ p : PeriodicStrip ∂stripHaar, ∀ k : ℤ,
       (w₁ k) p.2 = bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2 := by
@@ -636,17 +643,17 @@ theorem Integrable.coeFn_stripPlancherelEquiv_symm_toLp {g : PeriodicStripFreq �
     exact Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hw1_k
   have hz_ae : (⇑z : PeriodicStrip → ℂ) =ᵐ[stripHaar]
       fun p : PeriodicStrip ↦
-        ∑' k : ℤ, _root_.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2 := by
+        ∑' k : ℤ, AddCircle.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2 := by
     filter_upwards [hns_ae, hpart_ae, hmode_ae, hboch_ae] with p hp_lim hp_sum hp_mode hp_boch
     have hpt_tend : Tendsto (fun i : ℕ ↦ ∑ n ∈ Finset.range (ns i),
-          _root_.fourier (e n) p.1 * bochnerFourierInv (fun ξ ↦ g (e n, ξ)) p.2)
-        atTop (𝓝 (∑' k : ℤ, _root_.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2)) :=
+          AddCircle.fourier (e n) p.1 * bochnerFourierInv (fun ξ ↦ g (e n, ξ)) p.2)
+        atTop (𝓝 (∑' k : ℤ, AddCircle.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2)) :=
       (e.hasSum_iff.mpr (summable_bochnerFourierInv_term hg_slice.2 p).hasSum).tendsto_sum_nat.comp
         hns.tendsto_atTop
     have hlim_eq : (fun i : ℕ ↦
         (⇑(∑ n ∈ Finset.range (ns i), stripModeEmbed (e n) (w₁ (e n))) : PeriodicStrip → ℂ) p) =
         fun i : ℕ ↦ ∑ n ∈ Finset.range (ns i),
-          _root_.fourier (e n) p.1 * bochnerFourierInv (fun ξ ↦ g (e n, ξ)) p.2 := by
+          AddCircle.fourier (e n) p.1 * bochnerFourierInv (fun ξ ↦ g (e n, ξ)) p.2 := by
       ext i
       rw [hp_sum (ns i)]
       exact Finset.sum_congr rfl fun n _ ↦ by rw [hp_mode (e n), hp_boch (e n)]
@@ -655,21 +662,22 @@ theorem Integrable.coeFn_stripPlancherelEquiv_symm_toLp {g : PeriodicStripFreq �
   rw [hsymm_eq]
   have hz_vol : (⇑z : PeriodicStrip → ℂ) =ᵐ[stripVolume]
       fun p : PeriodicStrip ↦
-        ∑' k : ℤ, _root_.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2 := by
+        ∑' k : ℤ, AddCircle.fourier k p.1 * bochnerFourierInv (fun ξ ↦ g (k, ξ)) p.2 := by
     rw [Filter.EventuallyEq, ae_stripVolume_eq_stripHaar]
     exact hz_ae
   filter_upwards [coeFn_stripVolumeToHaarEquiv_symm z, hz_vol] with p hp1 hp2
   rw [hp1, hp2, stripFourierInv_def]
   have hker_int : Integrable (fun q : PeriodicStripFreq ↦
-      _root_.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) • g q)
+      AddCircle.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) • g q)
       stripFreqMeasure := by
     have hmeas : AEStronglyMeasurable (fun q : PeriodicStripFreq ↦
-        _root_.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I)) stripFreqMeasure := by
+        AddCircle.fourier q.1 p.1 * Complex.exp
+            ((p.2 * q.2 : ℂ) * Complex.I)) stripFreqMeasure := by
       rw [stripFreqMeasure_eq_sum, aestronglyMeasurable_sum_measure_iff]
       intro k
       rw [(measurableEmbedding_prodMk_left k).aestronglyMeasurable_map_iff]
       exact (by fun_prop : Continuous fun ξ : ℝ ↦
-        _root_.fourier k p.1 * Complex.exp ((p.2 * ξ : ℂ) * Complex.I)).aestronglyMeasurable
+        AddCircle.fourier k p.1 * Complex.exp ((p.2 * ξ : ℂ) * Complex.I)).aestronglyMeasurable
     have hbdd := hg.bdd_mul (c := 1) hmeas (.of_forall fun q ↦ by
       rw [norm_mul, norm_addCircle_fourier, norm_cexp_mul_I, one_mul])
     refine hbdd.congr (.of_forall fun q ↦ ?_)
@@ -683,9 +691,9 @@ theorem Integrable.coeFn_stripPlancherelEquiv_symm_toLp {g : PeriodicStripFreq �
     rw [← Complex.ofReal_inv, ← Complex.ofReal_mul, Real.sqrt_eq_rpow,
       ← Real.rpow_neg Real.two_pi_pos.le, ← Real.rpow_add Real.two_pi_pos,
       show -(1 / 2 : ℝ) + -(1 : ℝ) / 2 = -1 by norm_num, Real.rpow_neg_one, Complex.ofReal_inv]
-  have hint_k : (∫ ξ : ℝ, _root_.fourier k p.1 * Complex.exp ((p.2 * ξ : ℂ) * Complex.I) •
+  have hint_k : (∫ ξ : ℝ, AddCircle.fourier k p.1 * Complex.exp ((p.2 * ξ : ℂ) * Complex.I) •
         g (k, ξ)) =
-      _root_.fourier k p.1 *
+      AddCircle.fourier k p.1 *
         ∫ ξ : ℝ, Complex.exp ((⟪ξ, p.2⟫_ℝ : ℂ) * Complex.I) • g (k, ξ) := by
     rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
@@ -694,14 +702,15 @@ theorem Integrable.coeFn_stripPlancherelEquiv_symm_toLp {g : PeriodicStripFreq �
     congr 2
     push_cast
     ring
+  dsimp only
   rw [hint_k, Algebra.smul_def, Complex.coe_algebraMap]
   calc
-    ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * (_root_.fourier k p.1 *
+    ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * (AddCircle.fourier k p.1 *
         ((((2 * Real.pi) ^ (-(1 : ℝ) / 2 : ℝ) : ℝ) : ℂ) *
           ∫ ξ : ℝ, Complex.exp ((⟪ξ, p.2⟫_ℝ : ℂ) * Complex.I) • g (k, ξ))) =
       (((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) *
           (((2 * Real.pi) ^ (-(1 : ℝ) / 2 : ℝ) : ℝ) : ℂ)) *
-        (_root_.fourier k p.1 *
+        (AddCircle.fourier k p.1 *
           ∫ ξ : ℝ, Complex.exp ((⟪ξ, p.2⟫_ℝ : ℂ) * Complex.I) • g (k, ξ)) := by ring
     _ = _ := by rw [hcoeff]
 
@@ -720,9 +729,9 @@ theorem Integrable.eLpNorm_stripFourier_two_eq {f : PeriodicStrip → ℂ}
 belongs to `L²(stripFreqMeasure)`. -/
 theorem Integrable.memLp_stripFourier_two {f : PeriodicStrip → ℂ}
     (hf : Integrable f stripVolume) (hf₂ : MemLp f 2 stripVolume) :
-    MemLp (fun q : PeriodicStripFreq ↦ stripFourier f q.1 q.2) 2 stripFreqMeasure := by
-  rw [memLp_iff, hf.eLpNorm_stripFourier_two_eq hf₂]
-  exact hf₂.eLpNorm_lt_top
+    MemLp (fun q : PeriodicStripFreq ↦ stripFourier f q.1 q.2) 2 stripFreqMeasure :=
+  (Lp.memLp (stripPlancherelEquiv (hf₂.toLp f))).ae_eq
+    (hf.coeFn_stripPlancherelEquiv_toLp hf₂)
 
 /-- **Strip Plancherel Integral Identity** on `L¹(stripVolume) ∩ L²(stripVolume)`:
 `∫ q, ‖stripFourier f q.1 q.2‖ ^ 2 ∂stripFreqMeasure = ∫ p, ‖f p‖ ^ 2 ∂stripVolume`. -/
@@ -846,22 +855,22 @@ section Witness
 `stripGaussianFirstHarmonic (x, y) = fourier 1 x * exp (-y^2 / 2)`. -/
 @[expose]
 def stripGaussianFirstHarmonic (p : PeriodicStrip) : ℂ :=
-  _root_.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2)
+  AddCircle.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2)
 
 /-- Definitional unfolding of `stripGaussianFirstHarmonic`. -/
 theorem stripGaussianFirstHarmonic_def (p : PeriodicStrip) :
-    stripGaussianFirstHarmonic p = _root_.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2) :=
+    stripGaussianFirstHarmonic p = AddCircle.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2) :=
   rfl
 
 /-- Evaluation formula for `stripGaussianFirstHarmonic`. -/
 @[simp, grind =]
 theorem stripGaussianFirstHarmonic_apply (p : PeriodicStrip) :
-    stripGaussianFirstHarmonic p = _root_.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2) :=
+    stripGaussianFirstHarmonic p = AddCircle.fourier 1 p.1 * Complex.exp (-(p.2 ^ 2) / 2) :=
   rfl
 
 /-- `stripGaussianFirstHarmonic` is continuous on `PeriodicStrip`. -/
 theorem continuous_stripGaussianFirstHarmonic : Continuous stripGaussianFirstHarmonic :=
-  ((_root_.fourier 1).continuous.comp continuous_fst).mul (by fun_prop)
+  ((AddCircle.fourier 1).continuous.comp continuous_fst).mul (by fun_prop)
 
 private theorem cexp_neg_sq_div_two (y : ℝ) :
     Complex.exp (-((y : ℂ) ^ 2) / 2) = (Real.exp (-(y ^ 2) / 2) : ℂ) := by
@@ -875,9 +884,9 @@ theorem integrable_stripGaussianFirstHarmonic :
     Integrable stripGaussianFirstHarmonic stripVolume := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
   rw [integrable_stripVolume_iff_haar, stripHaar_def]
-  have h1 : Integrable (_root_.fourier (T := 2 * Real.pi) 1)
+  have h1 : Integrable (AddCircle.fourier (T := 2 * Real.pi) 1)
       (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact) :=
-    (_root_.fourier 1).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+    (AddCircle.fourier 1).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have h2 : Integrable (fun y : ℝ ↦ Complex.exp (-(y ^ 2) / 2)) volume := by
     refine (integrable_exp_neg_mul_sq (b := (1 / 2 : ℝ)) (by norm_num)).ofReal.congr
       (.of_forall fun y ↦ ?_)
@@ -892,16 +901,17 @@ theorem memLp_stripGaussianFirstHarmonic :
     MemLp stripGaussianFirstHarmonic 2 stripVolume := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
   rw [memLp_stripVolume_iff_haar, stripHaar_def]
-  have h1 : MemLp (_root_.fourier (T := 2 * Real.pi) 1) 2
+  have h1 : MemLp (AddCircle.fourier (T := 2 * Real.pi) 1) 2
       (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact) :=
-    ContinuousMap.memLp (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact) ℂ (_root_.fourier 1)
+    ContinuousMap.memLp (@AddCircle.haarAddCircle (2 * Real.pi) twoPiPosFact) ℂ
+        (AddCircle.fourier 1)
   have h2 : MemLp (fun y : ℝ ↦ Complex.exp (-(y ^ 2) / 2)) 2 volume := by
     rw [memLp_two_iff_integrable_sq_norm
       (by fun_prop : Continuous fun y : ℝ ↦ Complex.exp (-(y ^ 2) / 2)).aestronglyMeasurable]
     refine (integrable_exp_neg_mul_sq zero_lt_one).congr (.of_forall fun y ↦ ?_)
     dsimp only
     rw [cexp_neg_sq_div_two, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-      ← Real.exp_nat_mul]
+      ← exp_natCast_mul]
     congr 1
     ring
   exact h1.mul_prod h2
@@ -917,7 +927,7 @@ theorem stripFourier_stripGaussianFirstHarmonic (k : ℤ) (ξ : ℝ) :
       fun y : ℝ ↦ (if k = 1 then (1 : ℂ) else 0) * Complex.exp (-(y ^ 2) / 2) := by
     ext y
     have hmul : (fun x : AddCircle (2 * Real.pi) ↦ stripGaussianFirstHarmonic (x, y)) =
-        fun x ↦ Complex.exp (-(y ^ 2) / 2) * _root_.fourier 1 x := by
+        fun x ↦ Complex.exp (-(y ^ 2) / 2) * AddCircle.fourier 1 x := by
       ext x
       dsimp only [stripGaussianFirstHarmonic]
       ring
@@ -957,7 +967,7 @@ theorem integral_norm_sq_stripGaussianFirstHarmonic :
     refine integral_congr_ae (.of_forall fun y ↦ ?_)
     dsimp only [stripGaussianFirstHarmonic]
     rw [norm_mul, norm_addCircle_fourier, one_mul, cexp_neg_sq_div_two, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul]
+      Real.norm_of_nonneg (Real.exp_nonneg _), ← exp_natCast_mul]
     congr 1
     ring
   simp_rw [hinner]

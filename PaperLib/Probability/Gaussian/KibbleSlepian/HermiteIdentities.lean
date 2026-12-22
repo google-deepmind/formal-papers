@@ -21,7 +21,7 @@ Algebraic, umbral, complex, and bilinear series identities for `Polynomial.hermi
    fields.
 2. Feldheim linearization for `hermite n * hermite m` in `ℤ[X]` and under `aeval`.
 3. Hermite multiplication theorem (`He_n(σ X)`) and Taylor shift (`He_n(a + X)`).
-4. Umbral addition via `ProbabilityTheory.scaledHermite` and reciprocal-root correlation identity.
+4. Umbral addition via `TauCeti.hermiteHeat` and reciprocal-root correlation identity.
 5. Complex imaginary convolution
    $\sum_{s=0}^n \binom{n}{s}\mathrm{He}_s(z)\, i^{n-s}\mathrm{He}_{n-s}(iz) = \delta_{n,0}$.
 6. Carlitz bilinear shift kernel `PaperLib.Real.carlitzHermiteQ` on $|\rho| < 1$, shifted Mehler
@@ -63,6 +63,10 @@ All declarations are proved using only standard Lean axioms.
 * D. Slepian, *On the Symmetrized Kronecker Power of a Matrix and Extensions of Mehler's Formula
   for Hermite Polynomials*, SIAM J. Math. Anal. 3 (1972), 606–616, DOI: 10.1137/0503060.
 * V. I. Bogachev, *Measure Theory*, Springer (2007), DOI: 10.1007/978-3-540-34514-5.
+* Paweł J. Szabłowski, *The conditional expectation of the product of the first $n-1$ Hermite
+  polynomials in a multivariate normal distribution with respect to the $n$-th variable. A fresh
+  perspective on the Kibble-Slepian formula*, arXiv:2606.22526 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -93,13 +97,13 @@ private lemma X_mul_hermite (m : ℕ) :
     X * hermite m = hermite (m + 1) + C (m : ℤ) * hermite (m - 1) := by
   cases m with
   | zero => simp
-  | succ r => rw [hermite_add_two r, nsmul_eq_mul, ← C_eq_natCast]; push_cast; ring
+  | succ r => rw [hermite_add_two r, Nat.add_sub_cancel, C_eq_natCast]; push_cast; ring
 
 private lemma aeval_hermite_succ_eq {R : Type*} [Ring R] (n : ℕ) (x : R) :
     aeval x (hermite (n + 1)) =
       x * aeval x (hermite n) - (n : R) * aeval x (hermite (n - 1)) := by
   cases n with | zero => simp | succ m =>
-    rw [hermite_add_two m, map_sub, map_mul, aeval_X, map_nsmul, nsmul_eq_mul]; simp
+    rw [Nat.add_sub_cancel, Nat.cast_succ]; exact aeval_hermite_add_two x m
 
 private lemma aeval_zero_hermite {R : Type*} [Ring R] (k : ℕ) :
     aeval (0 : R) (hermite k) = if Even k then (-1 : R) ^ (k / 2) * ((k - 1)‼ : R) else 0 := by
@@ -324,7 +328,7 @@ theorem hermite_mul_hermite (n m : ℕ) :
       push_cast; simp only [Nat.sub_zero, map_one, one_mul, mul_one]
       rw [show k + 1 + 1 = 1 + (k + 1) by omega, add_comm]
   | more n ih1 ih2 =>
-    rw [hermite_add_two, sub_mul, mul_assoc, ih2 m, nsmul_eq_mul, ← C_eq_natCast, mul_assoc,
+    rw [hermite_add_two, sub_mul, mul_assoc, ih2 m, ← Nat.cast_succ, ← C_eq_natCast, mul_assoc,
       ih1 m]
     let c : ℕ → ℕ → ℕ → ℤ := fun a b j ↦ (a.choose j * b.choose j * j ! : ℤ)
     let N : ℕ := min (n + 2) m + 1
@@ -588,15 +592,13 @@ theorem umbral_hermite (n : ℕ) (a b y z : ℝ) :
       symm; refine Finset.sum_eq_zero fun k hk ↦ ?_
       rw [Finset.mem_range] at hk; rcases eq_or_ne k 0 with rfl | hk0 <;> simp [*]
   · have hpos : 0 < a ^ 2 + b ^ 2 := by rcases not_and_or.mp hab with ha | hb <;> positivity
-    have hadd := ProbabilityTheory.scaledHermite_add n (a ^ 2) (b ^ 2) (a * y) (b * z)
-    rw [ProbabilityTheory.scaledHermite_of_pos n hpos (a * y + b * z)] at hadd
+    have hadd := TauCeti.eval_hermiteHeat_add_add n (b ^ 2) (a ^ 2) (b * z) (a * y)
+    rw [add_comm (b ^ 2) (a ^ 2), add_comm (b * z) (a * y),
+      ProbabilityTheory.eval_hermiteHeat_of_pos n hpos (a * y + b * z)] at hadd
     refine hadd.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
-    have hL : ProbabilityTheory.scaledHermite k (a ^ 2) (a * y) = a ^ k * aeval y (hermite k) := by
-      simpa using ProbabilityTheory.scaledHermite_scale k a 1 y
-    have hR : ProbabilityTheory.scaledHermite (n - k) (b ^ 2) (b * z) =
-        b ^ (n - k) * aeval z (hermite (n - k)) := by
-      simpa using ProbabilityTheory.scaledHermite_scale (n - k) b 1 z
-    rw [hL, hR]; ring
+    rw [TauCeti.eval_hermiteHeat_sq_mul k a y,
+      TauCeti.eval_hermiteHeat_sq_mul (n - k) b z]
+    ring
 
 /-- **Reciprocal-root correlation identity**: for $|\rho| < 1$,
 $\frac{\mathrm{He}_n((x - \rho y)/\sqrt{1 - \rho^2})}{(1 - \rho^2)^{n/2}} =
@@ -673,7 +675,7 @@ theorem sum_choose_hermite_mul_I_pow (n : ℕ) (z : ℂ) :
         refine Finset.sum_congr rfl fun s hs ↦ ?_; rw [Finset.mem_range] at hs
         rw [mul_assoc, derivative_C_mul, derivative_mul, derivative_map, derivative_hermite,
           derivative_comp, derivative_map, derivative_hermite, derivative_C_mul, derivative_X,
-          mul_one, nsmul_eq_mul, nsmul_eq_mul, Polynomial.map_mul, Polynomial.map_mul,
+          mul_one, Polynomial.map_mul, Polynomial.map_mul,
           Polynomial.map_natCast, Polynomial.map_natCast, mul_comp, natCast_comp,
           ← C_eq_natCast, mul_add, show m + 1 - s - 1 = m - s by omega]
         simp only [← C_eq_natCast, map_mul]; congr 1 <;> ring
@@ -1157,8 +1159,8 @@ theorem carlitzHermiteQ_eq_sum_coeff (m k : ℕ) {ρ : ℝ} (hρ : |ρ| < 1) (x 
   rw [carlitzHermiteQ_def]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   congr 1
-  have hsc := ProbabilityTheory.scaledHermite_of_pos (m + s) hd (x - ρ * y)
-  rw [ProbabilityTheory.scaledHermite_def] at hsc
+  have hsc := ProbabilityTheory.eval_hermiteHeat_of_pos (m + s) hd (x - ρ * y)
+  rw [ProbabilityTheory.eval_hermiteHeat_eq_sum] at hsc
   rw [hsc]
   have hhalf : (1 - ρ ^ 2) ^ (((m + s : ℕ) : ℝ) / 2) * (1 - ρ ^ 2) ^ (((m + s : ℕ) : ℝ) / 2) =
       (1 - ρ ^ 2) ^ (m + s) := by

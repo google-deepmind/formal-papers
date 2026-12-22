@@ -56,6 +56,11 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
     `Goldbach.sum_Icc_moebius_div_totient_cube_mul_sum_stdExp`: identification of the major-arc
     reduced-residue exponential sum with Ramanujan's sum $c_q(N)$ and of the complex singular
     series sum with `Goldbach.ternarySingularSeriesPartial N Q`.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

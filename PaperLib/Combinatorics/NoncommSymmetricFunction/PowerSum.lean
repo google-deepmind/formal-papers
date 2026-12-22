@@ -30,6 +30,11 @@ This module develops the forgetful algebra homomorphism from `NSym R` to
 - `NSym.natCast_mul_HBasis_singleton_eq_sum`, `NSym.PsiGen_eq_natCast_mul_HBasis_sub`,
   `NSym.forgetToSym_PsiGen`, `NSym.forgetToSym_PsiBasis`,
   `NSym.forgetToMvPoly_PsiGen`, `NSym.forgetToMvPoly_PsiBasis`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,13 +166,13 @@ section PsiGenerators
 
 /-- The hook composition $(1^i, n - i) \vDash n$ for $n \in \mathbb{N}_+$ and $i < n$. -/
 def hookComp (n : ℕ+) (i : Fin (n : ℕ)) : List ℕ+ :=
-  List.replicate i.1 (1 : ℕ+) ++ [Nat.toPNat ((n : ℕ) - i.1) (Nat.sub_pos_of_lt i.isLt)]
+  List.replicate i.val (1 : ℕ+) ++ [Nat.toPNat ((n : ℕ) - i.val) (Nat.sub_pos_of_lt i.isLt)]
 
 /-- Definitional expansion of `NSym.hookComp`. -/
 theorem hookComp_def (n : ℕ+) (i : Fin (n : ℕ)) :
     hookComp n i =
-      List.replicate i.1 (1 : ℕ+) ++
-        [Nat.toPNat ((n : ℕ) - i.1) (Nat.sub_pos_of_lt i.isLt)] := (rfl)
+      List.replicate i.val (1 : ℕ+) ++
+        [Nat.toPNat ((n : ℕ) - i.val) (Nat.sub_pos_of_lt i.isLt)] := (rfl)
 
 @[simp, grind =] theorem hookComp_zero (n : ℕ+) :
     hookComp n 0 = [n] := by
@@ -178,12 +183,12 @@ theorem hookComp_def (n : ℕ+) (i : Fin (n : ℕ)) :
   exact congrArg (· :: []) (PNat.eq (by simp [Nat.toPNat]))
 
 @[simp, grind =] theorem length_hookComp (n : ℕ+) (i : Fin (n : ℕ)) :
-    (hookComp n i).length = i.1 + 1 := by
+    (hookComp n i).length = i.val + 1 := by
   rw [hookComp_def, List.length_append, List.length_replicate, List.length_singleton]
 
 @[simp, grind =] theorem compWeight_hookComp (n : ℕ+) (i : Fin (n : ℕ)) :
     compWeight (hookComp n i) = n := by
-  have hi : i.1 < (n : ℕ) := i.isLt
+  have hi : i.val < (n : ℕ) := i.isLt
   rw [hookComp_def, compWeight_append, compWeight_singleton, Nat.toPNat, PNat.mk_coe,
     compWeight_def, List.map_replicate, PNat.one_coe, List.sum_replicate, smul_eq_mul, mul_one]
   omega
@@ -273,10 +278,10 @@ theorem PsiBasis_cons (a : ℕ+) (α : List ℕ+) :
 
 private noncomputable def newtonTailSum (n : ℕ+) (i : ℕ) : NSym R :=
   if hi : 0 < i ∧ i < (n : ℕ) then
-    ∑ j : Fin ((n : ℕ) - i), ((-1 : R) ^ j.1) •
+    ∑ j : Fin ((n : ℕ) - i), ((-1 : R) ^ j.val) •
       RBasis (Nat.toPNat i hi.1 ::
         hookComp (Nat.toPNat ((n : ℕ) - i) (Nat.sub_pos_of_lt hi.2))
-          ⟨j.1, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩)
+          ⟨j.val, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩)
   else 0
 
 private lemma newtonTailSum_zero (n : ℕ+) : (newtonTailSum (R := R) n 0 : NSym R) = 0 := by
@@ -287,14 +292,14 @@ private lemma newtonTailSum_self (n : ℕ+) : (newtonTailSum (R := R) n n : NSym
 
 private lemma sum_fin_succ_nat {M : Type*} [AddCommMonoid M] :
     ∀ (m : ℕ) (hm : 0 < m) (f : Fin m → M),
-      (∑ i : Fin m, f i) = f ⟨0, hm⟩ + ∑ j : Fin (m - 1), f ⟨j.1 + 1, by omega⟩
+      (∑ i : Fin m, f i) = f ⟨0, hm⟩ + ∑ j : Fin (m - 1), f ⟨j.val + 1, by omega⟩
   | 0, hm, _ => absurd rfl hm.ne'
   | _ + 1, _, f => Fin.sum_univ_succ f
 
 private lemma sum_fin_succ_pnat {M : Type*} [AddCommMonoid M] (n : ℕ+)
     (f : Fin (n : ℕ) → M) :
     (∑ i : Fin (n : ℕ), f i) =
-      f ⟨0, n.pos⟩ + ∑ j : Fin ((n : ℕ) - 1), f ⟨j.1 + 1, by omega⟩ :=
+      f ⟨0, n.pos⟩ + ∑ j : Fin ((n : ℕ) - 1), f ⟨j.val + 1, by omega⟩ :=
   sum_fin_succ_nat (n : ℕ) n.pos f
 
 private lemma one_mul_PsiGen_eq (n : ℕ+) :
@@ -310,18 +315,18 @@ private lemma one_mul_PsiGen_eq (n : ℕ+) :
     have htail1 : (newtonTailSum (R := R) n 1 : NSym R) = 0 := by
       simp [newtonTailSum, hn_eq]
     rw [htail1, sub_zero]
-    have hzero : (∑ j : Fin ((n : ℕ) - 1), ((-1 : R) ^ (j.1 + 1)) •
-        (RBasis (hookComp n ⟨j.1 + 1, by omega⟩) : NSym R)) = 0 :=
+    have hzero : (∑ j : Fin ((n : ℕ) - 1), ((-1 : R) ^ (j.val + 1)) •
+        (RBasis (hookComp n ⟨j.val + 1, by omega⟩) : NSym R)) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
         have hj := j.isLt
         omega
     rw [hzero, add_zero]
   · have hpos : (0 : ℕ) < 1 ∧ 1 < (n : ℕ) := ⟨Nat.one_pos, hn1⟩
     have htail1 : (newtonTailSum (R := R) n 1 : NSym R) =
-        ∑ j : Fin ((n : ℕ) - 1), ((-1 : R) ^ j.1) •
+        ∑ j : Fin ((n : ℕ) - 1), ((-1 : R) ^ j.val) •
           RBasis ((1 : ℕ+) ::
             hookComp (Nat.toPNat ((n : ℕ) - 1) (Nat.sub_pos_of_lt hn1))
-              ⟨j.1, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := by
+              ⟨j.val, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := by
       rw [newtonTailSum, dite_eq_left hpos]
       rfl
     rw [htail1, sub_eq_add_neg, ← Finset.sum_neg_distrib]
@@ -339,13 +344,13 @@ private lemma HBasis_singleton_mul_PsiGen_eq (n : ℕ+) {i : ℕ} (hi0 : 0 < i) 
   change (HBasis [a] : NSym R) * PsiGen b = _
   rw [← RBasis_singleton a, PsiGen_def, Finset.mul_sum]
   have hterm : ∀ j : Fin (b : ℕ),
-      (RBasis [a] : NSym R) * (((-1 : R) ^ j.1) • RBasis (hookComp b j)) =
-        ((-1 : R) ^ j.1) • RBasis (a :: hookComp b j) +
-          ((-1 : R) ^ j.1) • RBasis (nearConcat [a] (hookComp b j)) := fun j ↦ by
+      (RBasis [a] : NSym R) * (((-1 : R) ^ j.val) • RBasis (hookComp b j)) =
+        ((-1 : R) ^ j.val) • RBasis (a :: hookComp b j) +
+          ((-1 : R) ^ j.val) • RBasis (nearConcat [a] (hookComp b j)) := fun j ↦ by
     rw [Algebra.mul_smul_comm, RBasis_mul (List.cons_ne_nil a []) (hookComp_ne_nil b j),
       smul_add, List.singleton_append]
   simp_rw [hterm, Finset.sum_add_distrib]
-  have hleft : (∑ j : Fin (b : ℕ), ((-1 : R) ^ j.1) • (RBasis (a :: hookComp b j) : NSym R)) =
+  have hleft : (∑ j : Fin (b : ℕ), ((-1 : R) ^ j.val) • (RBasis (a :: hookComp b j) : NSym R)) =
       newtonTailSum n i := by
     rw [newtonTailSum, dite_eq_left ⟨hi0, hin⟩]
     rfl
@@ -358,33 +363,33 @@ private lemma HBasis_singleton_mul_PsiGen_eq (n : ℕ+) {i : ℕ} (hi0 : 0 < i) 
   · have htail_next : (newtonTailSum (R := R) n (i + 1) : NSym R) = 0 := by
       have hnot : ¬ (0 < i + 1 ∧ i + 1 < (n : ℕ)) := by omega
       rw [newtonTailSum, dite_eq_right hnot]
-    have hzero : (∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ (j.1 + 1)) •
-        (RBasis (nearConcat [a] (hookComp b ⟨j.1 + 1, by omega⟩)) : NSym R)) = 0 :=
+    have hzero : (∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ (j.val + 1)) •
+        (RBasis (nearConcat [a] (hookComp b ⟨j.val + 1, by omega⟩)) : NSym R)) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
         have hj := j.isLt
         omega
     rw [htail_next, hzero, add_zero, sub_zero, add_comm]
   · have htail_next : (newtonTailSum (R := R) n (i + 1) : NSym R) =
-        ∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ j.1) •
+        ∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ j.val) •
           RBasis ((a + 1) ::
             hookComp (Nat.toPNat ((b : ℕ) - 1) (by omega))
-              ⟨j.1, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := by
+              ⟨j.val, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := by
       rw [newtonTailSum, dite_eq_left ⟨Nat.succ_pos i, hn_lt⟩]
       have hcongr : ∀ m : ℕ, (hm : m = (b : ℕ) - 1) →
-          (∑ j : Fin m, ((-1 : R) ^ j.1) •
+          (∑ j : Fin m, ((-1 : R) ^ j.val) •
             (RBasis (Nat.toPNat (i + 1) (Nat.succ_pos i) ::
               hookComp (Nat.toPNat m (hm ▸ by omega))
-                ⟨j.1, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) : NSym R)) =
-          ∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ j.1) •
+                ⟨j.val, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) : NSym R)) =
+          ∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ j.val) •
             RBasis ((a + 1) ::
               hookComp (Nat.toPNat ((b : ℕ) - 1) (by omega))
-                ⟨j.1, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := fun m hm ↦ by
+                ⟨j.val, by rw [Nat.toPNat, PNat.mk_coe]; exact j.isLt⟩) := fun m hm ↦ by
         subst hm
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         congr 2
       exact hcongr ((n : ℕ) - (i + 1)) (by omega)
-    have hsum_neg : (∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ (j.1 + 1)) •
-        (RBasis (nearConcat [a] (hookComp b ⟨j.1 + 1, by omega⟩)) : NSym R)) =
+    have hsum_neg : (∑ j : Fin ((b : ℕ) - 1), ((-1 : R) ^ (j.val + 1)) •
+        (RBasis (nearConcat [a] (hookComp b ⟨j.val + 1, by omega⟩)) : NSym R)) =
         - newtonTailSum n (i + 1) := by
       rw [htail_next, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -397,29 +402,29 @@ $n \in \mathbb{N}_+$,
 $$n H_n = \sum_{i = 0}^{n - 1} H_i \Psi_{n - i}.$$ -/
 theorem natCast_mul_HBasis_singleton_eq_sum (n : ℕ+) :
     ((n : ℕ) : R) • (HBasis [n] : NSym R) =
-      ∑ i : Fin (n : ℕ), HGen (i.1 : ℤ) *
-        PsiGen (Nat.toPNat ((n : ℕ) - i.1) (Nat.sub_pos_of_lt i.isLt)) := by
+      ∑ i : Fin (n : ℕ), HGen (i.val : ℤ) *
+        PsiGen (Nat.toPNat ((n : ℕ) - i.val) (Nat.sub_pos_of_lt i.isLt)) := by
   have hterm : ∀ i : Fin (n : ℕ),
-      (HGen (i.1 : ℤ) : NSym R) *
-          PsiGen (Nat.toPNat ((n : ℕ) - i.1) (Nat.sub_pos_of_lt i.isLt)) =
-        RBasis [n] + newtonTailSum n i.1 - newtonTailSum n (i.1 + 1) := fun i ↦ by
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hi_pos
-    · have hn_eq : Nat.toPNat ((n : ℕ) - i.1) (Nat.sub_pos_of_lt i.isLt) = n :=
+      (HGen (i.val : ℤ) : NSym R) *
+          PsiGen (Nat.toPNat ((n : ℕ) - i.val) (Nat.sub_pos_of_lt i.isLt)) =
+        RBasis [n] + newtonTailSum n i.val - newtonTailSum n (i.val + 1) := fun i ↦ by
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hi_pos
+    · have hn_eq : Nat.toPNat ((n : ℕ) - i.val) (Nat.sub_pos_of_lt i.isLt) = n :=
         PNat.eq (by simp [Nat.toPNat, hi0])
       rw [hn_eq, hi0, Nat.cast_zero, HGen_zero]
       exact one_mul_PsiGen_eq n
-    · have hi_pnat : (HGen (i.1 : ℤ) : NSym R) = HBasis [Nat.toPNat i.1 hi_pos] :=
-        HGen_pnat (Nat.toPNat i.1 hi_pos)
+    · have hi_pnat : (HGen (i.val : ℤ) : NSym R) = HBasis [Nat.toPNat i.val hi_pos] :=
+        HGen_pnat (Nat.toPNat i.val hi_pos)
       rw [hi_pnat]
       exact HBasis_singleton_mul_PsiGen_eq n hi_pos i.isLt
   simp_rw [hterm]
-  have hsplit : (∑ i : Fin (n : ℕ), ((RBasis [n] : NSym R) + newtonTailSum n i.1 -
-      newtonTailSum n (i.1 + 1))) =
+  have hsplit : (∑ i : Fin (n : ℕ), ((RBasis [n] : NSym R) + newtonTailSum n i.val -
+      newtonTailSum n (i.val + 1))) =
       (∑ _i : Fin (n : ℕ), (RBasis [n] : NSym R)) +
-        ∑ i : Fin (n : ℕ), (newtonTailSum (R := R) n i.1 - newtonTailSum n (i.1 + 1)) := by
+        ∑ i : Fin (n : ℕ), (newtonTailSum (R := R) n i.val - newtonTailSum n (i.val + 1)) := by
     simp only [add_sub_assoc]
     exact Finset.sum_add_distrib
-  have htel : (∑ i : Fin (n : ℕ), (newtonTailSum (R := R) n i.1 - newtonTailSum n (i.1 + 1))) =
+  have htel : (∑ i : Fin (n : ℕ), (newtonTailSum (R := R) n i.val - newtonTailSum n (i.val + 1))) =
       newtonTailSum n 0 - newtonTailSum n (n : ℕ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ (newtonTailSum (R := R) n k - newtonTailSum n (k + 1)))]
     exact Finset.sum_range_sub' (fun k ↦ (newtonTailSum (R := R) n k : NSym R)) (n : ℕ)
@@ -431,21 +436,21 @@ $$\Psi_n = n H_n - \sum_{i = 0}^{n - 2} H_{i + 1} \Psi_{n - 1 - i}.$$ -/
 theorem PsiGen_eq_natCast_mul_HBasis_sub (n : ℕ+) :
     (PsiGen n : NSym R) =
       ((n : ℕ) : R) • (HBasis [n] : NSym R) -
-        ∑ i : Fin ((n : ℕ) - 1), HBasis [Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)] *
-          PsiGen (Nat.toPNat ((n : ℕ) - (i.1 + 1)) (by omega)) := by
+        ∑ i : Fin ((n : ℕ) - 1), HBasis [Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)] *
+          PsiGen (Nat.toPNat ((n : ℕ) - (i.val + 1)) (by omega)) := by
   have h := natCast_mul_HBasis_singleton_eq_sum (R := R) n
   rw [sum_fin_succ_pnat n] at h
   dsimp only at h
   have h0 : Nat.toPNat ((n : ℕ) - 0) (Nat.sub_pos_of_lt n.pos) = n := PNat.eq rfl
   rw [Nat.cast_zero, HGen_zero, one_mul, h0] at h
-  have htail : (∑ j : Fin ((n : ℕ) - 1), (HGen ((j.1 + 1 : ℕ) : ℤ) : NSym R) *
-        PsiGen (Nat.toPNat ((n : ℕ) - (j.1 + 1)) (by omega))) =
-      ∑ i : Fin ((n : ℕ) - 1), HBasis [Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)] *
-        PsiGen (Nat.toPNat ((n : ℕ) - (i.1 + 1)) (by omega)) := by
+  have htail : (∑ j : Fin ((n : ℕ) - 1), (HGen ((j.val + 1 : ℕ) : ℤ) : NSym R) *
+        PsiGen (Nat.toPNat ((n : ℕ) - (j.val + 1)) (by omega))) =
+      ∑ i : Fin ((n : ℕ) - 1), HBasis [Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)] *
+        PsiGen (Nat.toPNat ((n : ℕ) - (i.val + 1)) (by omega)) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hgen : (HGen ((i.1 + 1 : ℕ) : ℤ) : NSym R) =
-        HBasis [Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)] :=
-      HGen_pnat (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1))
+    have hgen : (HGen ((i.val + 1 : ℕ) : ℤ) : NSym R) =
+        HBasis [Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)] :=
+      HGen_pnat (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val))
     rw [hgen]
   rw [htail] at h
   exact eq_sub_of_add_eq h.symm
@@ -469,7 +474,7 @@ private lemma sum_fin_congr_eq {M : Type*} [AddCommMonoid M] {a b : ℕ} (hab : 
     (hfg : ∀ (i : ℕ) (ha : i < a) (hb : i < b), f ⟨i, ha⟩ = g ⟨i, hb⟩) :
     (∑ x : Fin a, f x) = ∑ y : Fin b, g y := by
   subst hab
-  exact Finset.sum_congr rfl fun x _ ↦ hfg x.1 x.isLt x.isLt
+  exact Finset.sum_congr rfl fun x _ ↦ hfg x.val x.isLt x.isLt
 
 /-- Over any commutative ring $R$, the forgetful homomorphism maps $\Psi_n$ to the power sum
 $p_n \in \Lambda_R$. -/
@@ -507,19 +512,19 @@ $p_n \in \Lambda_R$. -/
 $p_{\mathrm{sort}(\alpha)} \in \Lambda_R$. -/
 @[simp, grind =] theorem forgetToSym_PsiBasis (α : List ℕ+) :
     forgetToSym R (PsiBasis α : NSym R) =
-      DirectSum.of _ (compWeight α) (stablePsumPartBases R (partitionOfComp α)) := by
+      DirectSum.of _ (compWeight α) (stablePsumPart R (partitionOfComp α)) := by
   induction α with
   | nil =>
     refine SymmetricFunction.ext_specialization fun d ↦ ?_
     rw [PsiBasis_nil, map_one, map_one, SymmetricFunction.specialization_of,
-      coe_stableSymmetricProj_stablePsumPart_bases]
+      coe_stableSymmetricProj_stablePsumPart]
     simp [MvPolynomial.psumPart]
   | cons a α ih =>
     rw [PsiBasis_cons, map_mul, forgetToSym_PsiGen, ih]
     refine SymmetricFunction.ext_specialization fun d ↦ ?_
     rw [map_mul, SymmetricFunction.specialization_of, SymmetricFunction.specialization_of,
       SymmetricFunction.specialization_of, coe_stableSymmetricProj_stablePsum,
-      coe_stableSymmetricProj_stablePsumPart_bases, coe_stableSymmetricProj_stablePsumPart_bases]
+      coe_stableSymmetricProj_stablePsumPart, coe_stableSymmetricProj_stablePsumPart]
     simp [MvPolynomial.psumPart, partitionOfComp_parts]
 
 /-- In finitely many variables `σ`, `forgetToMvPoly σ (PsiGen n) = MvPolynomial.psum σ R n`. -/

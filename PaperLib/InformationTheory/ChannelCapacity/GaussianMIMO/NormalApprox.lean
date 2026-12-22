@@ -65,6 +65,8 @@ non-asymptotic channel coding and Gaussian MIMO dispersion analysis.
   regime*, IEEE Trans. Inf. Theory **56** (2010), no. 5, 2307–2359.
 - J. P. Mills, *Table of the ratio: area to bounding ordinate, for any portion of normal curve*,
   Biometrika **18** (1926), no. 3/4, 395–400.
+* Wenchi Cheng, Jingqing Wang, Zhuohui Yao, Wei Zhang, *Fundamental for Delay and Reliability
+  Guarantees for Emergency UAV*, arXiv:2604.18595 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

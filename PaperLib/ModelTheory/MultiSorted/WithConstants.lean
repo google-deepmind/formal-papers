@@ -153,18 +153,19 @@ lemma LHom.isExpansionOn_withConstants {L : MSLanguage.{u, v, w} S} {M : S → T
 instance instMSStructureSetConstants {L : MSLanguage.{u, v, w} S} {M : S → Type w₁}
     [L.MSStructure M] (A : ∀ s, Set (M s)) :
     L[[fun s ↦ ↥(A s)]].MSStructure M :=
-  MSStructure.withConstants (L := L) (fun _ a ↦ a.1)
+  MSStructure.withConstants (L := L) (fun _ a ↦ a.val)
 
 /-- Canonical `IsExpansionOn` instance for `L →ᴸ L[[fun s ↦ ↥(A s)]]`. -/
 instance instIsExpansionOnSetConstants {L : MSLanguage.{u, v, w} S} {M : S → Type w₁}
     [L.MSStructure M] (A : ∀ s, Set (M s)) :
     (L.lhomWithConstants (fun s ↦ ↥(A s))).IsExpansionOn M :=
-  LHom.isExpansionOn_withConstants (L := L) (fun _ (a : ↥(A _)) ↦ a.1)
+  LHom.isExpansionOn_withConstants (L := L) (fun _ (a : ↥(A _)) ↦ a.val)
 
 /-- Expansion compatibility along constant inclusion maps induced by `A ≤ B`. -/
 instance instIsExpansionOnMapSetConstants {L : MSLanguage.{u, v, w} S} {M : S → Type w₁}
     [L.MSStructure M] {A B : ∀ s, Set (M s)} (h : A ≤ B) :
-    (LHom.mapConstants L (fun s (a : ↥(A s)) ↦ (⟨a.1, h s a.2⟩ : ↥(B s)))).IsExpansionOn M where
+    (LHom.mapConstants L (fun s (a : ↥(A s)) ↦
+        (⟨a.val, h s a.property⟩ : ↥(B s)))).IsExpansionOn M where
   map_onFunction {n σ _} sym x :=
     match n, σ, sym, x with
     | _, _, Sum.inl _, _ => rfl

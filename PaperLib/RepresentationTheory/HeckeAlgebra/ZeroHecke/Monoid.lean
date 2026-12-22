@@ -56,6 +56,8 @@ multiplication `cs.demazureMul`.
   **35** (1990), 389–436, doi:10.1007/bf00147354.
 * A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Graduate Texts in Mathematics
   **231**, Springer, 2005, doi:10.1007/3-540-27596-7.
+* Jan Dymara, *Old recurrence formulae for growth series of Coxeter groups*, arXiv:2012.10808
+  (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -660,7 +662,7 @@ theorem demazureParabolic_def (J : Set B) :
     x ∈ demazureParabolic cs J ↔ x.toGroup ∈ cs.parabolic J := Iff.rfl
 
 private lemma parabolicSystem_isLeftDescent_iff (J : Set B) (x : cs.parabolic J) (i : J) :
-    (cs.parabolicSystem J).IsLeftDescent x i ↔ cs.IsLeftDescent x.1 i.1 := by
+    (cs.parabolicSystem J).IsLeftDescent x i ↔ cs.IsLeftDescent x.val i.val := by
   rw [(cs.parabolicSystem J).isLeftDescent_iff, cs.isLeftDescent_iff, cs.parabolicSystem_length,
     cs.parabolicSystem_length, Subgroup.coe_mul, cs.parabolicSystem_simple]
 
@@ -671,11 +673,11 @@ private lemma parabolicSystem_demazureProd_coe (J : Set B) (ω : List J) :
   | nil => simp
   | cons i ω ih =>
     by_cases h : (cs.parabolicSystem J).IsLeftDescent ((cs.parabolicSystem J).demazureProd ω) i
-    · have h' : cs.IsLeftDescent (cs.demazureProd (ω.map Subtype.val)) i.1 :=
+    · have h' : cs.IsLeftDescent (cs.demazureProd (ω.map Subtype.val)) i.val :=
         ih ▸ (parabolicSystem_isLeftDescent_iff cs J _ i).mp h
       rw [(cs.parabolicSystem J).demazureProd_cons_of_isLeftDescent h, List.map_cons,
         cs.demazureProd_cons_of_isLeftDescent h', ih]
-    · have h' : ¬ cs.IsLeftDescent (cs.demazureProd (ω.map Subtype.val)) i.1 :=
+    · have h' : ¬ cs.IsLeftDescent (cs.demazureProd (ω.map Subtype.val)) i.val :=
         ih ▸ mt (parabolicSystem_isLeftDescent_iff cs J _ i).mpr h
       rw [(cs.parabolicSystem J).demazureProd_cons_of_not_isLeftDescent h, Subgroup.coe_mul,
         cs.parabolicSystem_simple, List.map_cons, cs.demazureProd_cons_of_not_isLeftDescent h', ih]
@@ -683,7 +685,7 @@ private lemma parabolicSystem_demazureProd_coe (J : Set B) (ω : List J) :
 /-- Intrinsic Demazure multiplication on `cs.parabolicSystem J` agrees with `cs.demazureMul`. -/
 @[simp, grind =] theorem parabolicSystem_demazureMul (J : Set B) (x y : cs.parabolic J) :
     (((cs.parabolicSystem J).demazureMul x y : cs.parabolic J) : W) =
-      cs.demazureMul x.1 y.1 := by
+      cs.demazureMul x.val y.val := by
   obtain ⟨ω₁, h₁, rfl⟩ := (cs.parabolicSystem J).exists_isReduced x
   obtain ⟨ω₂, h₂, rfl⟩ := (cs.parabolicSystem J).exists_isReduced y
   rw [(demazureMul_wordProd_of_isReduced (cs.parabolicSystem J)) h₁ h₂,
@@ -695,8 +697,8 @@ private lemma parabolicSystem_demazureProd_coe (J : Set B) (ω : List J) :
 `cs.demazureParabolic J`. -/
 noncomputable def parabolicSystemDemazureEquiv (J : Set B) :
     (DemazureMonoid (cs.parabolicSystem J)) ≃* demazureParabolic cs J where
-  toFun x := ⟨DemazureMonoid.ofGroup x.toGroup.1, x.toGroup.2⟩
-  invFun y := DemazureMonoid.ofGroup ⟨y.1.toGroup, y.2⟩
+  toFun x := ⟨DemazureMonoid.ofGroup x.toGroup.val, x.toGroup.property⟩
+  invFun y := DemazureMonoid.ofGroup ⟨y.val.toGroup, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := Subtype.ext <| DemazureMonoid.ext <| parabolicSystem_demazureMul cs J _ _
@@ -704,7 +706,7 @@ noncomputable def parabolicSystemDemazureEquiv (J : Set B) :
 /-- `cs.parabolicSystemDemazureEquiv J` preserves the underlying element of `W`. -/
 @[simp, grind =] theorem parabolicSystemDemazureEquiv_apply_toGroup (J : Set B)
     (x : (DemazureMonoid (cs.parabolicSystem J))) :
-    (parabolicSystemDemazureEquiv cs J x : DemazureMonoid cs).toGroup = x.toGroup.1 := (rfl)
+    (parabolicSystemDemazureEquiv cs J x : DemazureMonoid cs).toGroup = x.toGroup.val := (rfl)
 end Parabolic
 end CoxeterSystem
 
@@ -747,12 +749,12 @@ noncomputable def parabolicDemazureEquiv {M : CoxeterMatrix B} (cs : CoxeterSyst
 @[simp, grind =] theorem coe_parabolicDemazureEquiv_apply {M : CoxeterMatrix B}
     (cs : CoxeterSystem M W) (J : Set B) (x : parabolic M J) :
     (parabolicDemazureEquiv cs J x : CoxeterSystem.DemazureMonoid cs) =
-      demazureMonoidEquiv cs x.1 := (rfl)
+      demazureMonoidEquiv cs x.val := (rfl)
 
 /-- The inverse of `parabolicDemazureEquiv cs J` sends `y` to `ofCoxeter cs y.1.toGroup`. -/
 @[simp, grind =] theorem coe_parabolicDemazureEquiv_symm_apply {M : CoxeterMatrix B}
     (cs : CoxeterSystem M W) (J : Set B) (y : CoxeterSystem.demazureParabolic cs J) :
-    ((parabolicDemazureEquiv cs J).symm y : ZeroHeckeMonoid M) = ofCoxeter cs y.1.toGroup := by
+    ((parabolicDemazureEquiv cs J).symm y : ZeroHeckeMonoid M) = ofCoxeter cs y.val.toGroup := by
   apply (demazureMonoidEquiv cs).injective
   rw [demazureMonoidEquiv_ofCoxeter, CoxeterSystem.DemazureMonoid.ofGroup_toGroup]
   exact congrArg Subtype.val ((parabolicDemazureEquiv cs J).apply_symm_apply y)
@@ -770,7 +772,7 @@ noncomputable def parabolicEquiv (J : Set B) :
 @[simp, grind =] theorem coe_parabolicEquiv_gen {M : CoxeterMatrix B} (J : Set B) (i : J) :
     (parabolicEquiv M J
       (gen (M.comap (f := (Subtype.val : J → B)) Subtype.val_injective) i) :
-      ZeroHeckeMonoid M) = gen M i.1 := by
+      ZeroHeckeMonoid M) = gen M i.val := by
   simp only [parabolicEquiv, MulEquiv.trans_apply, demazureMonoidEquiv_gen,
     coe_parabolicDemazureEquiv_symm_apply,
     CoxeterSystem.parabolicSystemDemazureEquiv_apply_toGroup,

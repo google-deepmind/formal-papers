@@ -365,7 +365,7 @@ private theorem exists_localized_rectified_field
     rw [hR0, sub_zero] at hfst
     rw [hznorm] at hmvt
     exact (hfst.trans hmvt).trans (mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _))
-  obtain ⟨ρ_cut, ρ_cut', hρ_smooth, hρ_Icc, hρ_one, hρ_zero, hρ_fderiv, hρ_norm⟩ :=
+  obtain ⟨ρ_cut, ρ_cut', hρ_smooth, hρ_Icc, hρ_one, hρ_zero, hρ_fderiv, hρ_norm, _, _⟩ :=
     hcut_all 0 r_cut hr_cut_pos
   have hρ_tsupp : tsupport ρ_cut ⊆ closedBall (0 : Ef × Es × ℝ) (2 * r_cut) :=
     closure_minimal (fun z hz ↦ by

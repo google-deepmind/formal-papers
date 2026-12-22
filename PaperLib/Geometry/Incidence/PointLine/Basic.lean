@@ -82,6 +82,11 @@ and in finite vector spaces over finite division rings:
   `AffineSubspace.primeFieldLinearRadialProjConjecture_iff`,
   `AffineSubspace.card_filter_radialProjFinset_lt_eq_zero_of_le_one`,
   `AffineSubspace.primeFieldLinearRadialProjConjectureAt_lt_of_card_le_sq`.
+
+## References
+
+* Ben Lund, Thang Pham, Vu Thi Huong Thu, *Radial projection theorems in finite spaces*,
+  arXiv:2205.07431 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

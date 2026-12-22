@@ -1,9 +1,9 @@
 module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.Parareal
+public import PaperLib.NumericalAnalysis.TimeIntegration.Parareal.Recurrence
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
-import PaperLib.NumericalAnalysis.TimeIntegration.Parareal.Recurrence
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -31,7 +31,11 @@ and `pararealIter` from `PaperLib.NumericalAnalysis.TimeIntegration.Parareal`:
 
 ## Main declarations
 
-- `NumericalAnalysis.Parareal.norm_pararealIter_sub_binomial_le`,
+- `NumericalAnalysis.Parareal.le_parareal_exp_of_step_le`,
+  `NumericalAnalysis.Parareal.norm_pararealIter_sub_homog_on_le`,
+  `NumericalAnalysis.Parareal.norm_pararealIter_sub_binomial_of_general_init_le`,
+  `NumericalAnalysis.Parareal.norm_pararealIter_sub_shifted_binomial_of_init_le`,
+  `NumericalAnalysis.Parareal.norm_pararealIter_sub_binomial_le`,
   `NumericalAnalysis.Parareal.norm_pararealIter_sub_le`,
   `NumericalAnalysis.Parareal.norm_pararealIter_sub_exactFine_le`,
   `NumericalAnalysis.Parareal.norm_pararealIter_sub_binomial_of_init_le`,
@@ -51,9 +55,14 @@ and `pararealIter` from `PaperLib.NumericalAnalysis.TimeIntegration.Parareal`:
   `NumericalAnalysis.Parareal.multilevel_sum_product_le`,
   `NumericalAnalysis.Parareal.multilevelParareal_norm_sub_uniform_le`,
   `NumericalAnalysis.Parareal.multilevelParareal_norm_sub_uniform_geom_le`.
+
+## References
+
+* Juliane Rosemeier, Terry Haut, Beth Wingate, *Multi-level Parareal algorithm with Averaging
+  for Oscillatory Problems*, arXiv:2211.17239 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis.Parareal
 
@@ -75,12 +84,56 @@ private lemma choose_mul_pow_le {n k : ℕ} {h : ℝ} (hh : 0 ≤ h) :
 private lemma one_add_pow_le_exp {x : ℝ} (hx : 0 ≤ 1 + x) (m : ℕ) :
     (1 + x) ^ m ≤ Real.exp ((m : ℝ) * x) := by
   have h1 : 1 + x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
-  exact (pow_le_pow_left₀ hx h1 m).trans_eq (by rw [← Real.exp_nat_mul])
+  exact (pow_le_pow_left₀ hx h1 m).trans_eq (by rw [← Real.exp_natCast_mul])
 
-variable {E : Type*} [NormedAddCommGroup E]
+/-- Exponential horizon Parareal error recurrence bound for any `(k, n)`-indexed recurrence with
+`e k 0 = 0`, step coefficients `1 + C₁ * ΔT` and `C₂ * ΔT ^ (p + 1)`, forcing `C₃ * ΔT * η`,
+`0 < ΔT ≤ T`, `(N : ℝ) * ΔT = T`, `n ≤ N`, and `n ≤ k`. -/
+theorem le_parareal_exp_of_step_le {e : ℕ → ℕ → ℝ} {C₁ C₂ C₃ ΔT T η : ℝ} {p N k n : ℕ}
+    (he0 : ∀ m, e m 0 = 0)
+    (hstep : ∀ m j,
+      e (m + 1) (j + 1) ≤
+        (1 + C₁ * ΔT) * e (m + 1) j + C₂ * ΔT ^ (p + 1) * e m j + C₃ * ΔT * η)
+    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hC₃ : 0 ≤ C₃) (hη : 0 ≤ η)
+    (hΔT : 0 < ΔT) (hΔT_le : ΔT ≤ T) (hNT : (N : ℝ) * ΔT = T)
+    (hnN : n ≤ N) (hnk : n ≤ k) :
+    e k n ≤ T * Real.exp ((C₁ + C₂ * T ^ p) * T) * C₃ * η := by
+  have hT_pos : 0 < T := lt_of_lt_of_le hΔT hΔT_le
+  have hC₁ΔT : 0 ≤ C₁ * ΔT := mul_nonneg hC₁ hΔT.le
+  have hα : 0 ≤ 1 + C₁ * ΔT := by positivity
+  have hβ : 0 ≤ C₂ * ΔT ^ (p + 1) := by positivity
+  have hγ : 0 ≤ C₃ * ΔT * η := by positivity
+  have hαβ : 1 ≤ (1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1) := by linarith [hC₁ΔT, hβ]
+  have hbase := le_pararealRecurrence_subdiag_add_pow he0 hstep hα hβ hγ hαβ hnk
+  have hn_ΔT : (n : ℝ) * ΔT ≤ T :=
+    (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hnN) hΔT.le).trans_eq hNT
+  have hpow_T : ΔT ^ p ≤ T ^ p := pow_le_pow_left₀ hΔT.le hΔT_le p
+  have hrate_le : C₁ * ΔT + C₂ * ΔT ^ (p + 1) ≤ (C₁ + C₂ * T ^ p) * ΔT := by
+    rw [pow_succ]; nlinarith [mul_le_mul_of_nonneg_left hpow_T hC₂]
+  have hpow_exp : ((1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1)) ^ (n - 1) ≤
+      Real.exp ((C₁ + C₂ * T ^ p) * T) := by
+    have h1_exp : (1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1) ≤ Real.exp ((C₁ + C₂ * T ^ p) * ΔT) := by
+      linarith [Real.add_one_le_exp ((C₁ + C₂ * T ^ p) * ΔT)]
+    refine (pow_le_pow_left₀ (by positivity) h1_exp (n - 1)).trans ?_
+    rw [← Real.exp_natCast_mul]
+    refine Real.exp_le_exp.mpr ?_
+    have hn1_le : ((n - 1 : ℕ) : ℝ) * ΔT ≤ T :=
+      (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.sub_le n 1)) hΔT.le).trans hn_ΔT
+    have hC_nn : 0 ≤ C₁ + C₂ * T ^ p := by positivity
+    calc ((n - 1 : ℕ) : ℝ) * ((C₁ + C₂ * T ^ p) * ΔT)
+        = (C₁ + C₂ * T ^ p) * (((n - 1 : ℕ) : ℝ) * ΔT) := by ring
+      _ ≤ (C₁ + C₂ * T ^ p) * T := mul_le_mul_of_nonneg_left hn1_le hC_nn
+  calc e k n
+      ≤ (n : ℝ) * ((1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1)) ^ (n - 1) * (C₃ * ΔT * η) := hbase
+    _ = ((n : ℝ) * ΔT) * ((1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1)) ^ (n - 1) * C₃ * η := by ring
+    _ ≤ T * Real.exp ((C₁ + C₂ * T ^ p) * T) * C₃ * η := by
+        have hprod : ((n : ℝ) * ΔT) * ((1 + C₁ * ΔT) + C₂ * ΔT ^ (p + 1)) ^ (n - 1) ≤
+            T * Real.exp ((C₁ + C₂ * T ^ p) * T) :=
+          mul_le_mul hn_ΔT hpow_exp (by positivity) hT_pos.le
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hprod hC₃) hη
 
-private lemma pararealIter_step_recurrence (G F exactStep : ℕ → E → E) (u₀ : E) (yInit : ℕ → E)
-    {n : ℕ} {α β δ : ℝ}
+private lemma pararealIter_step_recurrence {E : Type*} [SeminormedAddCommGroup E]
+    (G F exactStep : ℕ → E → E) (u₀ : E) (yInit : ℕ → E) {n : ℕ} {α β δ : ℝ}
     (hG_lip : ∀ m < n, ∀ x y : E, ‖G m x - G m y‖ ≤ β * ‖x - y‖)
     (hdiff_lip : ∀ m < n, ∀ x y : E,
       ‖(exactStep m x - G m x) - (exactStep m y - G m y)‖ ≤ α * ‖x - y‖)
@@ -111,6 +164,133 @@ private lemma pararealIter_step_recurrence (G F exactStep : ℕ → E → E) (u�
     hdiff_lip m hm (pararealIter G F u₀ yInit j m) (uEx m),
     hfine m hm (pararealIter G F u₀ yInit j m)]
 
+/-- Unified domain-restricted homogeneous two-level Parareal convergence theorem on an arbitrary
+seminormed commutative additive group `E`, bounding the error by `pararealHomog A B γ k n`. -/
+theorem norm_pararealIter_sub_homog_on_le {E : Type*} [SeminormedAddCommGroup E]
+    (G F : ℕ → E → E) (u₀ : E) (K N : ℕ) (S : Set E) {A B γ : ℝ}
+    (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hTraj : ∀ m < N, seqTraj F u₀ m ∈ S)
+    (hIter : ∀ j ≤ K, ∀ m < N, pararealIter G F u₀ (seqTraj G u₀) j m ∈ S)
+    (hG_lip : ∀ m < N, ∀ x ∈ S, ∀ y ∈ S, ‖G m x - G m y‖ ≤ B * ‖x - y‖)
+    (hdiff_lip : ∀ m < N, ∀ x ∈ S, ∀ y ∈ S,
+      ‖(F m x - G m x) - (F m y - G m y)‖ ≤ A * ‖x - y‖)
+    (hloc : ∀ m < N, ‖F m (seqTraj F u₀ m) - G m (seqTraj F u₀ m)‖ ≤ γ)
+    {k n : ℕ} (hk : k ≤ K) (hn : n ≤ N) :
+    ‖pararealIter G F u₀ (seqTraj G u₀) k n - seqTraj F u₀ n‖ ≤
+      pararealHomog A B γ k n := by
+  let uEx : ℕ → E := seqTraj F u₀
+  let err : ℕ → ℕ → ℝ := fun j m ↦ ‖pararealIter G F u₀ (seqTraj G u₀) j m - uEx m‖
+  have h0 : ∀ j ≤ K, err j 0 ≤ 0 := fun j _ ↦ by
+    dsimp only [err, uEx]
+    rw [pararealIter_seqTraj_zero_right, seqTraj_zero, sub_self, norm_zero]
+  have hinit : ∀ m < N, err 0 (m + 1) ≤ B * err 0 m + γ := fun m hm ↦ by
+    have hsplit : pararealIter G F u₀ (seqTraj G u₀) 0 (m + 1) - uEx (m + 1) =
+        (G m (pararealIter G F u₀ (seqTraj G u₀) 0 m) - G m (uEx m)) -
+          (F m (uEx m) - G m (uEx m)) := by
+      simp only [pararealIter_zero, seqTraj_succ, uEx]; abel
+    have hnorm : err 0 (m + 1) ≤
+        ‖G m (pararealIter G F u₀ (seqTraj G u₀) 0 m) - G m (uEx m)‖ +
+          ‖F m (uEx m) - G m (uEx m)‖ := by
+      dsimp only [err]; rw [hsplit]; exact norm_sub_le _ _
+    linarith [hG_lip m hm _ (hIter 0 (Nat.zero_le K) m hm) _ (hTraj m hm), hloc m hm]
+  have hstep : ∀ j < K, ∀ m < N,
+      err (j + 1) (m + 1) ≤ B * err (j + 1) m + A * err j m + 0 := by
+    intro j hj m hm
+    have hsplit : pararealIter G F u₀ (seqTraj G u₀) (j + 1) (m + 1) - uEx (m + 1) =
+        (G m (pararealIter G F u₀ (seqTraj G u₀) (j + 1) m) - G m (uEx m)) +
+          ((F m (pararealIter G F u₀ (seqTraj G u₀) j m) -
+              G m (pararealIter G F u₀ (seqTraj G u₀) j m)) -
+            (F m (uEx m) - G m (uEx m))) := by
+      simp only [pararealIter_succ, pararealStep_succ, seqTraj_succ, uEx]; abel
+    have hnorm : err (j + 1) (m + 1) ≤
+        ‖G m (pararealIter G F u₀ (seqTraj G u₀) (j + 1) m) - G m (uEx m)‖ +
+          ‖(F m (pararealIter G F u₀ (seqTraj G u₀) j m) -
+              G m (pararealIter G F u₀ (seqTraj G u₀) j m)) -
+            (F m (uEx m) - G m (uEx m))‖ := by
+      dsimp only [err]; rw [hsplit]; exact norm_add_le _ _
+    linarith [hG_lip m hm _ (hIter (j + 1) hj m hm) _ (hTraj m hm),
+      hdiff_lip m hm _ (hIter j hj.le m hm) _ (hTraj m hm)]
+  exact (le_pararealRecurrence_of_le_of_lt hA hB h0 hinit hstep hk hn).trans_eq
+    (pararealRecurrence_zero_delta A B γ n k)
+
+/-- General-initialization two-level binomial Parareal error bound on an arbitrary seminormed
+commutative additive group `E`, supporting arbitrary `yInit : ℕ → E`, `0 ≤ β`, and non-exact
+fine solver error `c`. -/
+theorem norm_pararealIter_sub_binomial_of_general_init_le {E : Type*} [SeminormedAddCommGroup E]
+    (G F exactStep : ℕ → E → E) (u₀ : E) (yInit : ℕ → E) (n k : ℕ)
+    {α β γ₀ c : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hγ₀ : 0 ≤ γ₀) (hc : 0 ≤ c)
+    (hG_lip : ∀ m < n, ∀ x y : E, ‖G m x - G m y‖ ≤ β * ‖x - y‖)
+    (hdiff_lip : ∀ m < n, ∀ x y : E,
+      ‖(exactStep m x - G m x) - (exactStep m y - G m y)‖ ≤ α * ‖x - y‖)
+    (hinit : ∀ m ≤ n, ‖yInit m - seqTraj exactStep u₀ m‖ ≤ γ₀ * (max 1 β) ^ m)
+    (hfine : ∀ m < n, ∀ x : E, ‖F m x - exactStep m x‖ ≤ c) :
+    ‖pararealIter G F u₀ yInit k n - seqTraj exactStep u₀ n‖ ≤
+      (n.choose k : ℝ) * γ₀ * α ^ k * (max 1 β) ^ (n - k) +
+        (n : ℝ) * c * (max 1 β) ^ (n - 1) * (1 + α) ^ (n - 1) := by
+  let uEx : ℕ → E := seqTraj exactStep u₀
+  let e : ℕ → ℕ → ℝ := fun m j ↦ ‖pararealIter G F u₀ yInit j m - uEx m‖
+  have h0 : ∀ j, e 0 (j + 1) ≤ 0 := fun j ↦ by
+    simp [e, uEx, pararealIter_succ, pararealStep_zero, seqTraj_zero]
+  have hestep := pararealIter_step_recurrence G F exactStep u₀ yInit hG_lip hdiff_lip hfine
+  exact le_parareal_binomial_of_general_init hα hβ hγ₀ hc h0 (fun m hm ↦ hinit m hm)
+    hestep le_rfl k
+
+/-- Shifted two-level binomial Parareal error bound from `1 ≤ m ≤ N` initial error bound `γ₀`:
+when `yInit 0 = u₀` and `‖yInit (m + 1) - seqTraj F u₀ (m + 1)‖ ≤ γ₀` for `m < N`, every `n < N`
+satisfies `‖pararealIter G F u₀ yInit k (n + 1) - seqTraj F u₀ (n + 1)‖ ≤
+(n.choose k) * γ₀ * α ^ k * (max 1 β) ^ (n - k)`. -/
+theorem norm_pararealIter_sub_shifted_binomial_of_init_le {E : Type*} [SeminormedAddCommGroup E]
+    (G F : ℕ → E → E) (u₀ : E) (yInit : ℕ → E) {N : ℕ} {α β γ₀ : ℝ}
+    (hy₀ : yInit 0 = u₀) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hγ₀ : 0 ≤ γ₀)
+    (hG_lip : ∀ m < N, ∀ x y : E, ‖G m x - G m y‖ ≤ β * ‖x - y‖)
+    (hdiff_lip : ∀ m < N, ∀ x y : E,
+      ‖(F m x - G m x) - (F m y - G m y)‖ ≤ α * ‖x - y‖)
+    (hinit : ∀ m < N, ‖yInit (m + 1) - seqTraj F u₀ (m + 1)‖ ≤ γ₀)
+    {n : ℕ} (hn : n < N) (k : ℕ) :
+    ‖pararealIter G F u₀ yInit k (n + 1) - seqTraj F u₀ (n + 1)‖ ≤
+      (n.choose k : ℝ) * γ₀ * α ^ k * (max 1 β) ^ (n - k) := by
+  let uEx : ℕ → E := seqTraj F u₀
+  let e : ℕ → ℕ → ℝ := fun m j ↦
+    if m < N then ‖pararealIter G F u₀ yInit j (m + 1) - uEx (m + 1)‖ else 0
+  have h0 : ∀ j, e 0 (j + 1) ≤ 0 := fun j ↦ by
+    dsimp only [e]
+    split_ifs with hN
+    · rw [pararealIter_eq_seqTraj_of_le G F u₀ hy₀ (Nat.succ_le_succ (Nat.zero_le j)),
+        sub_self, norm_zero]
+    · exact le_rfl
+  have hk0 : ∀ m ≤ N - 1, e m 0 ≤ γ₀ * (max 1 β) ^ m := fun m hm ↦ by
+    dsimp only [e]
+    split_ifs with hmN
+    · exact (hinit m hmN).trans (le_mul_of_one_le_right hγ₀ (one_le_pow₀ (le_max_left 1 β)))
+    · positivity
+  have hstep : ∀ m < N - 1, ∀ j, e (m + 1) (j + 1) ≤ α * e m j + β * e m (j + 1) + 0 := by
+    intro m hm j
+    have hm1 : m + 1 < N := by omega
+    have hm0 : m < N := Nat.lt_of_succ_lt hm1
+    dsimp only [e]
+    rw [ite_eq_left hm1, ite_eq_left hm0, ite_eq_left hm0]
+    exact pararealIter_step_recurrence G F F u₀ yInit hG_lip hdiff_lip (δ := 0)
+      (fun _ _ _ ↦ by simp) (m + 1) hm1 j
+  have hres := le_parareal_binomial_of_general_init hα hβ hγ₀ le_rfl h0 hk0 hstep
+    (n := n) (k := k) (Nat.le_pred_of_lt hn)
+  dsimp only [e] at hres
+  rw [ite_eq_left hn, mul_zero, zero_mul, zero_mul, add_zero] at hres
+  exact hres
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+private lemma pararealIter_step_recurrence_normed (G F exactStep : ℕ → E → E) (u₀ : E)
+    (yInit : ℕ → E) {n : ℕ} {α β δ : ℝ}
+    (hG_lip : ∀ m < n, ∀ x y : E, ‖G m x - G m y‖ ≤ β * ‖x - y‖)
+    (hdiff_lip : ∀ m < n, ∀ x y : E,
+      ‖(exactStep m x - G m x) - (exactStep m y - G m y)‖ ≤ α * ‖x - y‖)
+    (hfine : ∀ m < n, ∀ x : E, ‖F m x - exactStep m x‖ ≤ δ) :
+    ∀ m < n, ∀ j,
+      ‖pararealIter G F u₀ yInit (j + 1) (m + 1) - seqTraj exactStep u₀ (m + 1)‖ ≤
+        α * ‖pararealIter G F u₀ yInit j m - seqTraj exactStep u₀ m‖ +
+          β * ‖pararealIter G F u₀ yInit (j + 1) m - seqTraj exactStep u₀ m‖ + δ :=
+  pararealIter_step_recurrence G F exactStep u₀ yInit hG_lip hdiff_lip hfine
+
 /-- General two-level Parareal binomial error bound with non-exact fine solver `F` (uniform
 fine-to-exact error `c` and exact propagator `exactStep`), for arbitrary `n, k : ℕ`. -/
 theorem norm_pararealIter_sub_binomial_le (G F exactStep : ℕ → E → E) (u₀ : E) (p n k : ℕ)
@@ -133,8 +313,7 @@ theorem norm_pararealIter_sub_binomial_le (G F exactStep : ℕ → E → E) (u�
   have hα : 0 ≤ C₁ * ΔT₁ ^ (p + 1) := by positivity
   have hβ : 1 ≤ 1 + C₂ * ΔT₁ := le_add_of_nonneg_right (by positivity)
   have hγ : 0 ≤ C₃ * ΔT₁ ^ (p + 1) := by positivity
-  have he0 : ∀ j, e 0 j ≤ 0 := fun j ↦ by
-    cases j <;> simp [e, uEx, pararealIter_zero, pararealIter_succ, pararealStep_zero]
+  have he0 : ∀ j, e 0 j ≤ 0 := fun j ↦ by simp [e, uEx]
   have hek0 : ∀ m < n, e (m + 1) 0 ≤ C₃ * ΔT₁ ^ (p + 1) + (1 + C₂ * ΔT₁) * e m 0 := by
     intro m hm
     have hsplit : pararealIter G F u₀ (seqTraj G u₀) 0 (m + 1) - uEx (m + 1) =
@@ -242,15 +421,13 @@ theorem norm_pararealIter_sub_binomial_of_init_le (G F exactStep : ℕ → E →
     ‖pararealIter G F u₀ yInit k n - seqTraj exactStep u₀ n‖ ≤
       (n.choose k : ℝ) * γ₀ * α ^ k * (1 + C₂ * ΔT₁) ^ (n - k) +
         (n : ℝ) * c * (1 + C₂ * ΔT₁) ^ (n - 1) * (1 + α) ^ (n - 1) := by
-  let uEx : ℕ → E := seqTraj exactStep u₀
-  let e : ℕ → ℕ → ℝ := fun m j ↦ ‖pararealIter G F u₀ yInit j m - uEx m‖
-  have he0 : ∀ j, e 0 j ≤ 0 := fun j ↦ by
-    cases j with
-    | zero => simp [e, uEx, pararealIter_zero, seqTraj_zero, hy₀]
-    | succ j => simp [e, uEx, pararealIter_succ, pararealStep_zero, seqTraj_zero]
-  have hestep := pararealIter_step_recurrence G F exactStep u₀ yInit hG_lip hdiff_lip hfine
-  exact le_parareal_binomial_of_zero_bound hα (le_add_of_nonneg_right (by positivity)) hγ₀ hc
-    he0 (fun m hm ↦ hinit m hm) hestep le_rfl k
+  have hmax : max 1 (1 + C₂ * ΔT₁) = 1 + C₂ * ΔT₁ := max_eq_right (le_add_of_nonneg_right
+    (mul_nonneg hC₂ hΔT))
+  have _ := hy₀
+  have hres := norm_pararealIter_sub_binomial_of_general_init_le G F exactStep u₀ yInit n k
+    hα (by positivity) hγ₀ hc hG_lip hdiff_lip (fun m hm ↦ (hinit m hm).trans_eq (by rw [hmax]))
+    hfine
+  simpa only [hmax] using hres
 
 /-- Exponential two-level Parareal bound on fixed horizon `n * ΔT₁ ≤ T` (`0 < ΔT₁`) from an
 initial rollout error bound `γ₀ * (1 + C₂ * ΔT₁) ^ m` and step defect `α`, yielding the
@@ -321,7 +498,7 @@ section MultilevelAlg
 /-- Exact multi-level rollout matching the hierarchical offset indexing of `multilevelParareal`:
 level `0` rolls out `E₀` via `seqTraj` from `offset` for `n` steps, and level `l + 1` rolls out
 `n` coarse blocks of `N` level-`l` steps starting at `(offset + m) * N`. -/
-def exactMultilevelRollout {E : Type*} (E₀ : ℕ → E → E) (N : ℕ) : (l : ℕ) → ℕ → E → ℕ → E
+@[expose] def exactMultilevelRollout {E : Type*} (E₀ : ℕ → E → E) (N : ℕ) : (l : ℕ) → ℕ → E → ℕ → E
   | 0, offset, u₀, n => seqTraj (fun m ↦ E₀ (offset + m)) u₀ n
   | l + 1, offset, u₀, n =>
     seqTraj (fun m x ↦ exactMultilevelRollout E₀ N l ((offset + m) * N) x N) u₀ n
@@ -371,7 +548,7 @@ variable {E : Type*} [AddCommGroup E]
 and level `l + 1` runs `iters (l + 1)` iterations of `pararealIter` using coarse propagator
 `fun m ↦ G (l + 1) (offset + m)` and fine propagator
 `fun m x ↦ multilevelParareal G F₀ N iters l ((offset + m) * N) x N`. -/
-def multilevelParareal (G : ℕ → ℕ → E → E) (F₀ : ℕ → E → E) (N : ℕ) (iters : ℕ → ℕ) :
+@[expose] def multilevelParareal (G : ℕ → ℕ → E → E) (F₀ : ℕ → E → E) (N : ℕ) (iters : ℕ → ℕ) :
     (l : ℕ) → ℕ → E → ℕ → E
   | 0, offset, u₀, n => seqTraj (fun m ↦ F₀ (offset + m)) u₀ n
   | l + 1, offset, u₀, n =>
@@ -407,11 +584,7 @@ lemma multilevelParareal_def (G : ℕ → ℕ → E → E) (F₀ : ℕ → E →
     multilevelParareal G F₀ N iters l offset u₀ 0 = u₀ := by
   cases l with
   | zero => rfl
-  | succ l =>
-    rw [multilevelParareal_succ]
-    cases iters (l + 1) with
-    | zero => simp [pararealIter_zero]
-    | succ k => simp [pararealIter_succ, pararealStep_zero]
+  | succ l => rw [multilevelParareal_succ, pararealIter_seqTraj_zero_right]
 
 /-- Exact finite-step termination of `multilevelParareal` when `F₀ = E₀` and `N ≤ iters j` on
 every active level `1 ≤ j ≤ l`. -/
@@ -480,7 +653,7 @@ section MultilevelError
 
 /-- Single-level binomial Parareal homogeneous error term at step `ΔT`, order `p`, block size
 `N`, and iteration count `k`. -/
-def levelBinomErrorTerm (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) : ℝ :=
+@[expose] def levelBinomErrorTerm (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) : ℝ :=
   (N.choose (k + 1) : ℝ) * (C₃ * ΔT ^ (p + 1)) * (C₁ * ΔT ^ (p + 1)) ^ k *
     (1 + C₂ * ΔT) ^ (N - k - 1)
 
@@ -496,7 +669,7 @@ lemma levelBinomErrorTerm_apply (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) :
 
 /-- Single-level binomial fine-solver error amplification factor
 `N * (1 + C₂ * ΔT) ^ (N - 1) * (1 + α₀) ^ (N - 1)`. -/
-def levelBinomAmpFactor (C₂ ΔT α₀ : ℝ) (N : ℕ) : ℝ :=
+@[expose] def levelBinomAmpFactor (C₂ ΔT α₀ : ℝ) (N : ℕ) : ℝ :=
   (N : ℝ) * (1 + C₂ * ΔT) ^ (N - 1) * (1 + α₀) ^ (N - 1)
 
 lemma levelBinomAmpFactor_def (C₂ ΔT α₀ : ℝ) (N : ℕ) :
@@ -509,7 +682,7 @@ lemma levelBinomAmpFactor_apply (C₂ ΔT α₀ : ℝ) (N : ℕ) :
 
 /-- Single-level Parareal exponential homogeneous error term at coarse step `ΔT`, order `p`,
 block size `N`, and iteration count `k`. -/
-noncomputable def levelErrorTerm (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) : ℝ :=
+@[expose] noncomputable def levelErrorTerm (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) : ℝ :=
   C₃ * C₁ ^ k * (ΔT ^ p * ((N : ℝ) * ΔT)) ^ (k + 1) / ((k + 1).factorial : ℝ) *
     Real.exp (C₂ * ((N - k - 1 : ℕ) : ℝ) * ΔT)
 
@@ -525,7 +698,7 @@ lemma levelErrorTerm_apply (C₁ C₂ C₃ ΔT : ℝ) (p N k : ℕ) :
 
 /-- Single-level Parareal exponential fine-solver error amplification factor at coarse step `ΔT`,
 order `p`, and block size `N`. -/
-noncomputable def levelAmpFactor (C₁ C₂ ΔT : ℝ) (p N : ℕ) : ℝ :=
+@[expose] noncomputable def levelAmpFactor (C₁ C₂ ΔT : ℝ) (p N : ℕ) : ℝ :=
   (N : ℝ) * Real.exp (C₂ * ((N - 1 : ℕ) : ℝ) * ΔT) *
     Real.exp (((N - 1 : ℕ) : ℝ) * (C₁ * ΔT ^ (p + 1)))
 

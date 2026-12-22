@@ -117,14 +117,14 @@ private lemma graphIncVec_eq_zero_of_not_inc {G : Graph α β} {e : β} {v : α}
 
 private lemma const_on_path_step {G : Graph α β} [Finite E(G)]
     {z : G.cycleMatroid.E → ZMod 2} (hz : z ∈ G.cycleMatroid.binaryCycleSpace)
-    {Esub : Set β} (hsupp : ∀ e : G.cycleMatroid.E, e.1 ∉ Esub → z e = 0)
+    {Esub : Set β} (hsupp : ∀ e : G.cycleMatroid.E, e.val ∉ Esub → z e = 0)
     {a b c : α} {f : β} (hf : G.IsLink f a b) (q : G.Walk b c)
     (hp : (Graph.Walk.cons f hf q).IsPath)
     (hint : ∀ w ∈ (Graph.Walk.cons f hf q).support, w ≠ a → w ≠ c →
       ∀ e ∈ Esub, G.Inc e w → e ∈ (Graph.Walk.cons f hf q).edges)
-    (hq_const : ∀ e₁ e₂ : G.cycleMatroid.E, e₁.1 ∈ q.edges → e₂.1 ∈ q.edges → z e₁ = z e₂) :
+    (hq_const : ∀ e₁ e₂ : G.cycleMatroid.E, e₁.val ∈ q.edges → e₂.val ∈ q.edges → z e₁ = z e₂) :
     ∀ e₁ e₂ : G.cycleMatroid.E,
-      e₁.1 ∈ (Graph.Walk.cons f hf q).edges → e₂.1 ∈ (Graph.Walk.cons f hf q).edges →
+      e₁.val ∈ (Graph.Walk.cons f hf q).edges → e₂.val ∈ (Graph.Walk.cons f hf q).edges →
       z e₁ = z e₂ := by
   classical
   let _ : Fintype G.cycleMatroid.E := Fintype.ofFinite _
@@ -150,11 +150,11 @@ private lemma const_on_path_step {G : Graph α β} [Finite E(G)]
       hf_not (by rw [Graph.Walk.edges_cons, List.mem_cons]; exact Or.inl (Subtype.mk.inj h))
     have hdeg_b := hdeg b
     have hterm_zero : ∀ e : G.cycleMatroid.E,
-        e ≠ ⟨f, hfM⟩ → e ≠ ⟨f', hf'M⟩ → z e * graphIncVec G e.1 b = 0 := fun e he1 he2 ↦ by
-      by_cases heSub : e.1 ∈ Esub
-      · by_cases hinc : G.Inc e.1 b
+        e ≠ ⟨f, hfM⟩ → e ≠ ⟨f', hf'M⟩ → z e * graphIncVec G e.val b = 0 := fun e he1 he2 ↦ by
+      by_cases heSub : e.val ∈ Esub
+      · by_cases hinc : G.Inc e.val b
         · have hbp : b ∈ (Graph.Walk.cons f hf (Graph.Walk.cons f' hf' q')).support := by simp
-          have hep := hint b hbp hab.symm hbc e.1 heSub hinc
+          have hep := hint b hbp hab.symm hbc e.val heSub hinc
           simp only [Graph.Walk.edges_cons, List.mem_cons] at hep
           rcases hep with hEq | hEq | hq'
           · exact (he1 (Subtype.ext hEq)).elim
@@ -162,7 +162,7 @@ private lemma const_on_path_step {G : Graph α β} [Finite E(G)]
           · exact (hb_not (walk_mem_support_of_inc_of_mem_edges q' hq' hinc)).elim
         · rw [graphIncVec_eq_zero_of_not_inc hinc, mul_zero]
       · rw [hsupp e heSub, zero_mul]
-    have hsum2 : (∑ e : G.cycleMatroid.E, z e * graphIncVec G e.1 b) =
+    have hsum2 : (∑ e : G.cycleMatroid.E, z e * graphIncVec G e.val b) =
         z ⟨f, hfM⟩ * graphIncVec G f b + z ⟨f', hf'M⟩ * graphIncVec G f' b := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨f, hfM⟩)]
       congr 1
@@ -186,11 +186,11 @@ private lemma const_on_path_step {G : Graph α β} [Finite E(G)]
 
 private lemma const_on_path_of_degree_zero {G : Graph α β} [Finite E(G)]
     {z : G.cycleMatroid.E → ZMod 2} (hz : z ∈ G.cycleMatroid.binaryCycleSpace)
-    {Esub : Set β} (hsupp : ∀ e : G.cycleMatroid.E, e.1 ∉ Esub → z e = 0)
+    {Esub : Set β} (hsupp : ∀ e : G.cycleMatroid.E, e.val ∉ Esub → z e = 0)
     {x y : α} (p : G.Walk x y) (hp : p.IsPath)
     (hp_sub : ∀ e ∈ p.edges, e ∈ Esub)
     (hint : ∀ w ∈ p.support, w ≠ x → w ≠ y → ∀ e ∈ Esub, G.Inc e w → e ∈ p.edges) :
-    ∀ e₁ e₂ : G.cycleMatroid.E, e₁.1 ∈ p.edges → e₂.1 ∈ p.edges → z e₁ = z e₂ := by
+    ∀ e₁ e₂ : G.cycleMatroid.E, e₁.val ∈ p.edges → e₂.val ∈ p.edges → z e₁ = z e₂ := by
   induction p with
   | nil => intro _ _ h1; simp at h1
   | @cons a b c f hf q ih =>
@@ -588,11 +588,11 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         exact ⟨⟨hEsub_sub hkSub, fun h ↦ h.2 hkSub⟩, fun h ↦ h.2 ⟨k, rfl⟩⟩
   let ePrism : (signedCoext triangularPrism sig').E ≃ N.E :=
     Equiv.ofBijective
-      (fun x ↦ ⟨match hx1 : x.1 with
+      (fun x ↦ ⟨match hx1 : x.val with
           | none => none
           | some e => some (rep (Classical.choose (prismSymEdge_surj (by
               have hx : some e ∈ signedCoextGround triangularPrism :=
-                hx1 ▸ (signedCoext_ground triangularPrism sig') ▸ x.2
+                hx1 ▸ (signedCoext_ground triangularPrism sig') ▸ x.property
               rw [signedCoextGround_def] at hx
               simpa using hx)))), by
         rcases x with ⟨x, hx⟩
@@ -659,17 +659,18 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
   have hgenP : ∀ (P : Matroid (Option (Sym2 (Fin 6)))) (hP : P = signedCoext triangularPrism sig')
       (hE : P.E = signedCoextGround triangularPrism) (u : P.E → ZMod 2),
       u ∈ P.binaryCycleSpace ↔
-        (fun y : signedCoextGround triangularPrism ↦ u ⟨y.1, hE.symm ▸ y.2⟩) ∈
+        (fun y : signedCoextGround triangularPrism ↦ u ⟨y.val, hE.symm ▸ y.property⟩) ∈
           signedCoextSpace triangularPrism sig' := by
     rintro _ rfl _ u; rw [signedCoext_binaryCycleSpace]; rfl
   have hgenM : ∀ (P : Matroid (Option β)) (hP : P = signedCoext G sig)
       (hE : P.E = signedCoextGround G) (u : P.E → ZMod 2),
       u ∈ P.binaryCycleSpace ↔
-        (fun y : signedCoextGround G ↦ u ⟨y.1, hE.symm ▸ y.2⟩) ∈ signedCoextSpace G sig := by
+        (fun y : signedCoextGround G ↦ u ⟨y.val, hE.symm ▸ y.property⟩) ∈
+          signedCoextSpace G sig := by
     rintro _ rfl _ u; rw [signedCoext_binaryCycleSpace]; rfl
   have hN_iff : (fun y : N.E ↦ w (ePrism.symm y)) ∈ N.binaryCycleSpace ↔
       ∃ z ∈ signedCoextSpace G sig,
-        (∀ e : G.cycleMatroid.E, e.1 ∉ Esub → z ⟨some e.1, mem_signedCoextGround_some e⟩ = 0) ∧
+        (∀ e : G.cycleMatroid.E, e.val ∉ Esub → z ⟨some e.val, mem_signedCoextGround_some e⟩ = 0) ∧
         z ⟨none, mem_insert _ _⟩ = w ⟨none, by rw [signedCoext_ground]; exact mem_insert _ _⟩ ∧
         ∀ k : Fin 9, z ⟨some (rep k), by
             rw [signedCoextGround_def]
@@ -681,10 +682,10 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
       rw [mem_delete_binaryCycleSpace_iff (signedCoext_isBinary G sig) D,
         hgenM M rfl (signedCoext_ground G sig)] at hu
       let z : signedCoextGround G → ZMod 2 := fun e ↦
-        if h : e.1 ∈ (M ＼ D).E then u ⟨e.1, h⟩ else 0
+        if h : e.val ∈ (M ＼ D).E then u ⟨e.val, h⟩ else 0
       refine ⟨z, hu, fun e heNot ↦ ?_, ?_, fun k ↦ ?_⟩
-      · have hnot : some e.1 ∉ (M ＼ D).E := fun h ↦
-          h.2 ⟨e.1, ⟨by rw [← Graph.cycleMatroid_ground]; exact e.2, heNot⟩, rfl⟩
+      · have hnot : some e.val ∉ (M ＼ D).E := fun h ↦
+          h.2 ⟨e.val, ⟨by rw [← Graph.cycleMatroid_ground]; exact e.property, heNot⟩, rfl⟩
         simp only [z, hnot, ↓reduceDIte]
       · have hnm : none ∈ N.E := by rw [hNE]; exact mem_insert _ _
         have h1 := hueq ⟨none, hnm⟩
@@ -701,12 +702,12 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         have hdm : some (rep k) ∈ (M ＼ D).E := (hmem_N k).1
         simpa only [z, hdm, ↓reduceDIte] using h1
     · rintro ⟨z, hz, hz0, hzn, hzk⟩
-      let u : (M ＼ D).E → ZMod 2 := fun x ↦ z ⟨x.1, (signedCoext_ground G sig) ▸ x.2.1⟩
+      let u : (M ＼ D).E → ZMod 2 := fun x ↦ z ⟨x.val, (signedCoext_ground G sig) ▸ x.property.1⟩
       have hu : u ∈ (M ＼ D).binaryCycleSpace := by
         rw [mem_delete_binaryCycleSpace_iff (signedCoext_isBinary G sig) D,
           hgenM M rfl (signedCoext_ground G sig)]
         have hEq : (fun y : signedCoextGround G ↦
-            if h : y.1 ∈ (M ＼ D).E then u ⟨y.1, h⟩ else 0) = z := by
+            if h : y.val ∈ (M ＼ D).E then u ⟨y.val, h⟩ else 0) = z := by
           ext ⟨y, hy⟩
           by_cases hm : y ∈ (M ＼ D).E
           · simp only [u, hm, ↓reduceDIte]
@@ -730,11 +731,11 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
       · have heP : e ∈ E(triangularPrism) := by
           rw [signedCoext_ground, signedCoextGround_def] at hx; simpa using hx
         obtain ⟨k, rfl⟩ := prismSymEdge_surj heP
-        have hEq_e : (ePrism ⟨some (prismSymEdge k), hx⟩).1 = some (rep k) :=
+        have hEq_e : (ePrism ⟨some (prismSymEdge k), hx⟩).val = some (rep k) :=
           congr_arg Subtype.val (hePrism_some k)
-        change z ⟨(ePrism ⟨some (prismSymEdge k), hx⟩).1, _⟩ = _
-        have hsub : (⟨(ePrism ⟨some (prismSymEdge k), hx⟩).1,
-            (signedCoext_ground G sig) ▸ (ePrism ⟨some (prismSymEdge k), hx⟩).2.1.1⟩ :
+        change z ⟨(ePrism ⟨some (prismSymEdge k), hx⟩).val, _⟩ = _
+        have hsub : (⟨(ePrism ⟨some (prismSymEdge k), hx⟩).val,
+            (signedCoext_ground G sig) ▸ (ePrism ⟨some (prismSymEdge k), hx⟩).property.1.1⟩ :
             signedCoextGround G) =
             ⟨some (rep k), by
               rw [signedCoextGround_def]
@@ -784,7 +785,7 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         hmem ((hsig'_iff k).mpr (hcard_eq.symm ▸ ho))
       simp only [hmem, hnot, ↓reduceIte, zero_mul]
   have hsum_G_split : ∀ (f : G.cycleMatroid.E → ZMod 2),
-      (∀ e : G.cycleMatroid.E, e.1 ∉ Esub → f e = 0) →
+      (∀ e : G.cycleMatroid.E, e.val ∉ Esub → f e = 0) →
       (∑ e : G.cycleMatroid.E, f e) =
         ∑ k : Fin 9, ∑ e ∈ (W k).edges.toFinset,
           if h : e ∈ G.cycleMatroid.E then f ⟨e, h⟩ else 0 := fun f hf0 ↦ by
@@ -795,7 +796,7 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
       intro e hk hl
       exact hW_edisj hkl (List.mem_toFinset.mp hk) (List.mem_toFinset.mp hl)
     have hbiUnion : (Finset.univ.biUnion fun k : Fin 9 ↦ (W k).edges.toFinset) =
-        (Finset.univ.filter (fun e : G.cycleMatroid.E ↦ e.1 ∈ Esub)).image Subtype.val := by
+        (Finset.univ.filter (fun e : G.cycleMatroid.E ↦ e.val ∈ Esub)).image Subtype.val := by
       ext e
       simp only [Finset.mem_biUnion, Finset.mem_univ, List.mem_toFinset, true_and,
         Finset.mem_image, Finset.mem_filter, Subtype.exists]
@@ -808,18 +809,19 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         exact mem_iUnion.mp heSub
     rw [← Finset.sum_biUnion (fun k _ l _ hkl ↦ hdisjF hkl), hbiUnion,
       Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : G.cycleMatroid.E ↦ e.1 ∈ Esub)]
-    have hzero : ∑ e ∈ Finset.univ.filter (fun e : G.cycleMatroid.E ↦ ¬ e.1 ∈ Esub), f e = 0 :=
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+        (fun e : G.cycleMatroid.E ↦ e.val ∈ Esub)]
+    have hzero : ∑ e ∈ Finset.univ.filter (fun e : G.cycleMatroid.E ↦ ¬ e.val ∈ Esub), f e = 0 :=
       Finset.sum_eq_zero fun e he ↦ hf0 e (Finset.mem_filter.mp he).2
     rw [hzero, add_zero]
-    exact Finset.sum_congr rfl fun e _ ↦ by simp only [e.2, ↓reduceDIte]
+    exact Finset.sum_congr rfl fun e _ ↦ by simp only [e.property, ↓reduceDIte]
   rw [hgenP (signedCoext triangularPrism sig') rfl (signedCoext_ground triangularPrism sig'),
     hN_iff, mem_signedCoextSpace_iff, mem_cycleMatroid_binaryCycleSpace_iff triangularPrism]
   constructor
   · rintro ⟨hPdeg, hPnone⟩
     let wK : Fin 9 → ZMod 2 := fun k ↦ w ⟨some (prismSymEdge k), hmem_P k⟩
     let z : signedCoextGround G → ZMod 2 := fun x ↦
-      match x.1 with
+      match x.val with
       | none => w ⟨none, by rw [signedCoext_ground]; exact mem_insert _ _⟩
       | some e => if h : ∃ k : Fin 9, e ∈ (W k).edges then wK (Classical.choose h) else 0
     have hz_on_k : ∀ (k : Fin 9) (e : β) (he : e ∈ (W k).edges)
@@ -830,9 +832,9 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         by_contra hne
         exact hW_edisj hne (Classical.choose_spec hex) he
       rw [hkl]
-    have hz_off : ∀ e : G.cycleMatroid.E, e.1 ∉ Esub →
-        z ⟨some e.1, mem_signedCoextGround_some e⟩ = 0 := fun e heNot ↦ by
-      have hnot : ¬ ∃ k : Fin 9, e.1 ∈ (W k).edges := fun ⟨k, hk⟩ ↦
+    have hz_off : ∀ e : G.cycleMatroid.E, e.val ∉ Esub →
+        z ⟨some e.val, mem_signedCoextGround_some e⟩ = 0 := fun e heNot ↦ by
+      have hnot : ¬ ∃ k : Fin 9, e.val ∈ (W k).edges := fun ⟨k, hk⟩ ↦
         heNot (mem_iUnion.mpr ⟨k, hk⟩)
       simp only [z, hnot, ↓reduceDIte]
     refine ⟨z, (mem_signedCoextSpace_iff G sig).mpr
@@ -884,8 +886,8 @@ private lemma prism_subdivision_minor {G : Graph α β} [Finite E(G)] (sig : Set
         exact mem_insert_of_mem _ ⟨_, hEsub_sub (mem_iUnion.mpr ⟨k, hrep_mem k⟩), rfl⟩)
   · rintro ⟨z, hz, hz0, hzn, hzk⟩
     obtain ⟨hz_cyc, hz_none⟩ := (mem_signedCoextSpace_iff G sig).mp hz
-    have hconst : ∀ (k : Fin 9) (e : G.cycleMatroid.E), e.1 ∈ (W k).edges →
-        z ⟨some e.1, mem_signedCoextGround_some e⟩ = w ⟨some (prismSymEdge k), hmem_P k⟩ := by
+    have hconst : ∀ (k : Fin 9) (e : G.cycleMatroid.E), e.val ∈ (W k).edges →
+        z ⟨some e.val, mem_signedCoextGround_some e⟩ = w ⟨some (prismSymEdge k), hmem_P k⟩ := by
       intro k e heW
       have hrepM : rep k ∈ G.cycleMatroid.E := by
         rw [Graph.cycleMatroid_ground]; exact walk_mem_edgeSet_of_mem_edges (W k) (hrep_mem k)

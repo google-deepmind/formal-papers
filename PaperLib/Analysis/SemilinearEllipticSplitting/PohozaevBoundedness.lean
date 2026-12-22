@@ -82,7 +82,8 @@ private lemma memLp_of_le_of_le {α : Type*} [MeasurableSpace α] {μ : Measure 
   have hne : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq).ne'
   have hne1 : ENNReal.ofReal q₁ ≠ 0 := (ENNReal.ofReal_pos.mpr hq₁).ne'
   have hne2 : ENNReal.ofReal q₂ ≠ 0 := (ENNReal.ofReal_pos.mpr hq₂).ne'
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hne ENNReal.ofReal_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero hne,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hne ENNReal.ofReal_ne_top
     hf1.aestronglyMeasurable, ENNReal.toReal_ofReal hq.le]
   have h1_lt : (∫⁻ x, ‖f x‖ₑ ^ q₁ ∂μ) < ∞ := by
     have hlt := hf1.eLpNorm_lt_top
@@ -221,7 +222,8 @@ private lemma exists_ae_abs_value_le_of_uniform_ball_bound {N : ℕ} [Nonempty (
   refine ⟨D * (‖W1p.value (v : H¹(⊤Ω[N]))‖ + B.toReal), by positivity, ?_⟩
   refine ae_of_forall_ae_restrict_ball (r := (1 : ℝ) / 2) (by positivity) fun x₀ ↦ ?_
   have hf_mem : MemLp f r (volume.restrict (ball x₀ 1)) :=
-    (hbound x₀).trans_lt hB.lt_top
+    (memLp_iff_eLpNorm_of_pos (by exact_mod_cast zero_lt_one.trans hr)).2
+      ((hbound x₀).trans_lt hB.lt_top)
   have hball := hloc (Omega := ⊤Ω[N]) (a := fun _ ↦ 1) (f := f) (u := (v : H¹(⊤Ω[N])))
     (x₀ := x₀) (R := 1) (PDE.uniformlyEllipticOn_const_one_one _)
     aestronglyMeasurable_const hf_mem (energyFormH1_eq_setIntegral_rhs hsol)
@@ -790,7 +792,8 @@ private lemma boost_memLp_step {N : ℕ} (hN : 3 ≤ N) {p lam : ℝ}
           (ENNReal.rpow_lt_top_of_nonneg hpstar_pos.le ENNReal.ofReal_ne_top)
           (ENNReal.rpow_lt_top_of_nonneg hpstar_pos.le ENNReal.ofReal_ne_top)
   have hβp_pos : 0 < β * pstar := mul_pos hβ_pos hpstar_pos
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hβp_pos).ne'
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hβp_pos),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hβp_pos).ne'
     ENNReal.ofReal_ne_top hv2.aestronglyMeasurable, ENNReal.toReal_ofReal hβp_pos.le]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt_top.ne
 
@@ -866,7 +869,8 @@ private lemma exists_ae_abs_value_le_dimGe3 {m : ℕ} {p lam : ℝ}
     have hpow_mem : MemLp
         (fun x ↦ |W1p.value (v : H¹(⊤Ω[m + 3])) x| ^ (p - 2) * W1p.value (v : H¹(⊤Ω[m + 3])) x)
         (r : ℝ≥0∞) volume := by
-      rw [memLp_iff, eLpNorm_abs_rpow_mul_eq hv2.aestronglyMeasurable hp2
+      rw [memLp_iff_eLpNorm_of_pos (by exact_mod_cast zero_lt_one.trans hr_gt1),
+        eLpNorm_abs_rpow_mul_eq hv2.aestronglyMeasurable hp2
         (lt_trans zero_lt_one hr_gt1)]
       exact ENNReal.rpow_lt_top_of_nonneg (by linarith) hvrp.eLpNorm_lt_top.ne
     exact hpow_mem.sub (hvr.const_mul lam)

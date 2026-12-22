@@ -73,6 +73,8 @@ unconditionally under standard Lean axioms.
 * M. Elhamdadi and S. Nelson, *Quandles: An Introduction to the Algebra of Knots*, Student
   Mathematical Library **74**, American Mathematical Society, Providence, RI (2015),
   `doi:10.1090/stml/074`.
+* Mohamad Maassarani, *Quandles with isomorphic representation categories*, arXiv:2610.17769
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

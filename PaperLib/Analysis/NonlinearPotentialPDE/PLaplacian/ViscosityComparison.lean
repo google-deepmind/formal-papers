@@ -41,6 +41,12 @@ Lean axioms.
   and its Dirichlet uniqueness on balls.
 * `Viscosity.not_pLaplace_comparison_without_frontier_le`: sharpness witness showing that boundary
   ordering on $\partial\Omega$ cannot be omitted.
+
+## References
+
+* Félix del Teso, Julio D. Rossi, *Game theoretical asymptotic mean value properties for
+  non-homogeneous p-Laplace problems*, arXiv:2412.19410 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -893,10 +899,8 @@ private lemma exists_pos_w1p_diff_stampacchia_le [Nontrivial E]
     hU₁_ineq hV₁'_ineq ↦ ?_⟩
   set W : W1p volume U pE := U₁ + V₁'
   have hW_grad : ⇑(W1p.gradient W) =ᵐ[volume.restrict U]
-      ⇑(W1p.gradient U₁) + ⇑(W1p.gradient V₁') := by
-    rw [show W = U₁ + V₁' from rfl]
-    simpa only [← W1p.gradientL_apply, map_add] using
-      Lp.coeFn_add (W1p.gradient U₁) (W1p.gradient V₁')
+      ⇑(W1p.gradient U₁) + ⇑(W1p.gradient V₁') :=
+    W1p.gradient_add_ae U₁ V₁'
   set k₀ : ℝ := θ / 2; have hk₀_nn : 0 ≤ k₀ := by positivity
   have hW₀_mem : W1p.posPartAbove hp_top hk₀_nn W ∈ w1p0Submodule volume U pE := by
     refine W1p.mem_w1p0Submodule_of_continuousOn_closure hp_top hU_bdd
@@ -1258,10 +1262,7 @@ theorem pLaplace_comparison [Nontrivial E] {p : ℝ} (hp : 2 < p) {Ω : Set E} (
           exact hmod_f z₁ hz₁ z₂ hz₂ hz) rfl
     have hW_val : W1p.value (U₁ + V₁') =ᵐ[volume.restrict U]
         fun x ↦ supConvOn K u ε x - infConvOn K v ε x := by
-      filter_upwards [show ⇑(W1p.value (U₁ + V₁')) =ᵐ[volume.restrict U]
-          ⇑(W1p.value U₁) + ⇑(W1p.value V₁') by
-        simpa only [← W1p.valueL_apply, map_add] using
-          Lp.coeFn_add (W1p.value U₁) (W1p.value V₁'), hU₁_val, hV₁'_val] with x h1 h2 h3
+      filter_upwards [W1p.value_add_ae U₁ V₁', hU₁_val, hV₁'_val] with x h1 h2 h3
       rw [h1, Pi.add_apply, h2, h3, infConvOn_def]; ring
     have hw_le := hstamp (hf.mono (hUΩ.trans subset_closure))
       ((continuous_supConvOn hK_ne hbdd.closure hε_pos (fun z hz ↦ (abs_le.mp (hMu z hz)).2)).sub

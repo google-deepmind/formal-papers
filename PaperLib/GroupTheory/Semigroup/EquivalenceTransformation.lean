@@ -129,11 +129,11 @@ lemma equivPreserving_def (E : Setoid X) :
     α ∈ equivPreserving E ↔ ∀ ⦃x y : X⦄, E x y → E (α.unop x) (α.unop y) := Iff.rfl
 
 /-- Evaluation of an equivalence-preserving transformation $\alpha \in T_E(X)$ at $x \in X$. -/
-def equivPreservingFun {E : Setoid X} (α : equivPreserving E) (x : X) : X := α.1.unop x
+def equivPreservingFun {E : Setoid X} (α : equivPreserving E) (x : X) : X := α.val.unop x
 
 /-- Definitional unfolding of `Semigroup.equivPreservingFun`. -/
 lemma equivPreservingFun_def {E : Setoid X} (α : equivPreserving E) (x : X) :
-    equivPreservingFun α x = α.1.unop x := rfl
+    equivPreservingFun α x = α.val.unop x := rfl
 
 /-- Evaluation of the identity transformation in $T_E(X)$. -/
 @[simp, grind =] theorem equivPreservingFun_one {E : Setoid X} (x : X) :
@@ -151,7 +151,7 @@ theorem equivPreserving_ext {E : Setoid X} {α β : equivPreserving E}
 
 /-- Every transformation in $T_E(X)$ preserves the equivalence relation $E$. -/
 theorem equivPreservingFun_rel {E : Setoid X} (α : equivPreserving E) {x y : X} (h : E x y) :
-    E (equivPreservingFun α x) (equivPreservingFun α y) := α.2 h
+    E (equivPreservingFun α x) (equivPreservingFun α y) := α.property h
 
 /-- Constructs an element of $T_E(X)$ from a function $f : X \to X$ preserving $E$. -/
 def mkEquivPreserving (E : Setoid X) (f : X → X) (hf : ∀ ⦃x y : X⦄, E x y → E (f x) (f y)) :
@@ -465,7 +465,7 @@ theorem isVonNeumannRegularElem_equivPreserving_iff {E : Setoid X} {α : equivPr
         exact hreg {z : X | E z a} (E.mem_classes a)
     choose B hB_mem hB_sub using hq
     have hB_nonempty : ∀ q : Quotient E, (B q).Nonempty := fun q ↦
-      Set.nonempty_iff_ne_empty.mpr fun hempty ↦ Setoid.empty_notMem_classes (hempty ▸ hB_mem q)
+      Set.ne_empty_iff_nonempty.mp fun hempty ↦ Setoid.empty_notMem_classes (hempty ▸ hB_mem q)
     choose d hd using hB_nonempty
     let f : X → X := fun y ↦
       if hy : y ∈ Set.range (equivPreservingFun α) then
@@ -554,53 +554,53 @@ variable {X : Type*}
 private lemma quotMap_right_inv_of_isInnerInverse {E : Setoid X}
     {α β : doubleEquivPreserving E} (hβ : IsInnerInverse α β) :
     ∀ q : Quotient E,
-      equivPreservingQuotMap α.1 (equivPreservingQuotMap β.1 q) = q := by
-  have hα_inj : Function.Injective (equivPreservingQuotMap α.1) :=
-    mem_doubleEquivPreserving_iff_quotMap_injective.mp α.2
-  have hβ_inj : Function.Injective (equivPreservingQuotMap β.1) :=
-    mem_doubleEquivPreserving_iff_quotMap_injective.mp β.2
+      equivPreservingQuotMap α.val (equivPreservingQuotMap β.val q) = q := by
+  have hα_inj : Function.Injective (equivPreservingQuotMap α.val) :=
+    mem_doubleEquivPreserving_iff_quotMap_injective.mp α.property
+  have hβ_inj : Function.Injective (equivPreservingQuotMap β.val) :=
+    mem_doubleEquivPreserving_iff_quotMap_injective.mp β.property
   have hcomp : ∀ q : Quotient E,
-      equivPreservingQuotMap α.1 (equivPreservingQuotMap β.1 (equivPreservingQuotMap α.1 q)) =
-        equivPreservingQuotMap α.1 q := fun q ↦ by
-    have heq : α.1 * β.1 * α.1 = α.1 := congrArg Subtype.val hβ.eq
+      equivPreservingQuotMap α.val (equivPreservingQuotMap β.val (equivPreservingQuotMap α.val q)) =
+        equivPreservingQuotMap α.val q := fun q ↦ by
+    have heq : α.val * β.val * α.val = α.val := congrArg Subtype.val hβ.eq
     simpa only [equivPreservingQuotMap_mul] using
       congrArg (fun γ ↦ equivPreservingQuotMap γ q) heq
   have hleft : ∀ q : Quotient E,
-      equivPreservingQuotMap β.1 (equivPreservingQuotMap α.1 q) = q := fun q ↦ hα_inj (hcomp q)
-  exact fun q ↦ hβ_inj (hleft (equivPreservingQuotMap β.1 q))
+      equivPreservingQuotMap β.val (equivPreservingQuotMap α.val q) = q := fun q ↦ hα_inj (hcomp q)
+  exact fun q ↦ hβ_inj (hleft (equivPreservingQuotMap β.val q))
 
 private lemma bijective_quotMap_of_isInnerInverse {E : Setoid X}
     {α β : doubleEquivPreserving E} (hβ : IsInnerInverse α β) :
-    Function.Bijective (equivPreservingQuotMap α.1) ∧
-      Function.Bijective (equivPreservingQuotMap β.1) := by
-  have hα_inj : Function.Injective (equivPreservingQuotMap α.1) :=
-    mem_doubleEquivPreserving_iff_quotMap_injective.mp α.2
-  have hβ_inj : Function.Injective (equivPreservingQuotMap β.1) :=
-    mem_doubleEquivPreserving_iff_quotMap_injective.mp β.2
+    Function.Bijective (equivPreservingQuotMap α.val) ∧
+      Function.Bijective (equivPreservingQuotMap β.val) := by
+  have hα_inj : Function.Injective (equivPreservingQuotMap α.val) :=
+    mem_doubleEquivPreserving_iff_quotMap_injective.mp α.property
+  have hβ_inj : Function.Injective (equivPreservingQuotMap β.val) :=
+    mem_doubleEquivPreserving_iff_quotMap_injective.mp β.property
   have hright := quotMap_right_inv_of_isInnerInverse hβ
   have hleft : ∀ q : Quotient E,
-      equivPreservingQuotMap β.1 (equivPreservingQuotMap α.1 q) = q :=
+      equivPreservingQuotMap β.val (equivPreservingQuotMap α.val q) = q :=
     fun q ↦ hα_inj (by rw [hright])
-  exact ⟨⟨hα_inj, fun q ↦ ⟨equivPreservingQuotMap β.1 q, hright q⟩⟩,
-    ⟨hβ_inj, fun q ↦ ⟨equivPreservingQuotMap α.1 q, hleft q⟩⟩⟩
+  exact ⟨⟨hα_inj, fun q ↦ ⟨equivPreservingQuotMap β.val q, hright q⟩⟩,
+    ⟨hβ_inj, fun q ↦ ⟨equivPreservingQuotMap α.val q, hleft q⟩⟩⟩
 
 /-- **Regular elements of $T_{E^*}(X)$ (quotient-bijection form)**: an element
 $\alpha \in T_{E^*}(X)$ is von Neumann regular in $T_{E^*}(X)$ iff its induced quotient map on
 $X / E$ is bijective. -/
 theorem isVonNeumannRegularElem_doubleEquivPreserving_iff_bijective_quotMap {E : Setoid X}
     {α : doubleEquivPreserving E} :
-    IsVonNeumannRegularElem α ↔ Function.Bijective (equivPreservingQuotMap α.1) := by
+    IsVonNeumannRegularElem α ↔ Function.Bijective (equivPreservingQuotMap α.val) := by
   classical
   refine ⟨fun ⟨β, hβ⟩ ↦ (bijective_quotMap_of_isInnerInverse hβ).1, fun hbij ↦ ?_⟩
-  let eQ : Quotient E ≃ Quotient E := Equiv.ofBijective (equivPreservingQuotMap α.1) hbij
+  let eQ : Quotient E ≃ Quotient E := Equiv.ofBijective (equivPreservingQuotMap α.val) hbij
   let f : X → X := fun y ↦
-    if hy : y ∈ Set.range (equivPreservingFun α.1) then Classical.choose hy
+    if hy : y ∈ Set.range (equivPreservingFun α.val) then Classical.choose hy
     else Quotient.out (eQ.symm (Quotient.mk E y))
   have hf_quot : ∀ y : X, Quotient.mk E (f y) = eQ.symm (Quotient.mk E y) := fun y ↦ by
-    by_cases hy : y ∈ Set.range (equivPreservingFun α.1)
-    · have hspec : equivPreservingFun α.1 (Classical.choose hy) = y := Classical.choose_spec hy
+    by_cases hy : y ∈ Set.range (equivPreservingFun α.val)
+    · have hspec : equivPreservingFun α.val (Classical.choose hy) = y := Classical.choose_spec hy
       apply eQ.injective
-      change equivPreservingQuotMap α.1 (Quotient.mk E (f y)) = eQ (eQ.symm (Quotient.mk E y))
+      change equivPreservingQuotMap α.val (Quotient.mk E (f y)) = eQ (eQ.symm (Quotient.mk E y))
       simp only [f, hy, ↓reduceDIte, equivPreservingQuotMap_mk, hspec, Equiv.apply_symm_apply]
     · simp only [f, hy, ↓reduceDIte, Quotient.out_eq]
   have hf_double : ∀ ⦃x y : X⦄, E x y ↔ E (f x) (f y) := fun x y ↦ by
@@ -611,7 +611,7 @@ theorem isVonNeumannRegularElem_doubleEquivPreserving_iff_bijective_quotMap {E :
   let β₀ : equivPreserving E := mkEquivPreserving E f (fun _ _ h ↦ hf_double.mp h)
   let β : doubleEquivPreserving E := ⟨β₀, hf_double⟩
   refine ⟨β, Subtype.ext (equivPreserving_ext fun x ↦ ?_)⟩
-  have hy : equivPreservingFun α.1 x ∈ Set.range (equivPreservingFun α.1) := ⟨x, rfl⟩
+  have hy : equivPreservingFun α.val x ∈ Set.range (equivPreservingFun α.val) := ⟨x, rfl⟩
   simpa only [Submonoid.coe_mul, equivPreservingFun_mul, β, β₀,
     equivPreservingFun_mkEquivPreserving, f, hy, ↓reduceDIte] using Classical.choose_spec hy
 
@@ -621,11 +621,11 @@ $\mathrm{range}(\alpha)$. -/
 theorem isVonNeumannRegularElem_doubleEquivPreserving_iff {E : Setoid X}
     {α : doubleEquivPreserving E} :
     IsVonNeumannRegularElem α ↔
-      ∀ A ∈ E.classes, (A ∩ Set.range (equivPreservingFun α.1)).Nonempty := by
+      ∀ A ∈ E.classes, (A ∩ Set.range (equivPreservingFun α.val)).Nonempty := by
   rw [isVonNeumannRegularElem_doubleEquivPreserving_iff_bijective_quotMap,
     ← surjective_equivPreservingQuotMap_iff]
   exact ⟨And.right, fun hsurj ↦
-    ⟨mem_doubleEquivPreserving_iff_quotMap_injective.mp α.2, hsurj⟩⟩
+    ⟨mem_doubleEquivPreserving_iff_quotMap_injective.mp α.property, hsurj⟩⟩
 
 /-- **Regular elements of $T_{E^*}(X)$ (preimage-class form)**: an element
 $\alpha \in T_{E^*}(X)$ is von Neumann regular in $T_{E^*}(X)$ iff the preimage of every
@@ -633,20 +633,20 @@ $E$-class under $\alpha$ is an $E$-class. -/
 theorem isVonNeumannRegularElem_doubleEquivPreserving_iff_preimage_mem_classes {E : Setoid X}
     {α : doubleEquivPreserving E} :
     IsVonNeumannRegularElem α ↔
-      ∀ A ∈ E.classes, equivPreservingFun α.1 ⁻¹' A ∈ E.classes := by
+      ∀ A ∈ E.classes, equivPreservingFun α.val ⁻¹' A ∈ E.classes := by
   refine ⟨fun hreg A hA ↦ ?_, fun hpre ↦ ?_⟩
   · obtain ⟨y, hyA, b, rfl⟩ := isVonNeumannRegularElem_doubleEquivPreserving_iff.mp hreg A hA
     rcases hA with ⟨a, rfl⟩
-    have heq : equivPreservingFun α.1 ⁻¹' {z : X | E z a} = {x : X | E x b} := by
+    have heq : equivPreservingFun α.val ⁻¹' {z : X | E z a} = {x : X | E x b} := by
       ext x; simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-      exact ⟨fun hx ↦ (mem_doubleEquivPreserving_iff.mp α.2).mpr (E.trans' hx (E.symm' hyA)),
-        fun hxb ↦ E.trans' (equivPreservingFun_rel α.1 hxb) hyA⟩
+      exact ⟨fun hx ↦ (mem_doubleEquivPreserving_iff.mp α.property).mpr (E.trans' hx (E.symm' hyA)),
+        fun hxb ↦ E.trans' (equivPreservingFun_rel α.val hxb) hyA⟩
     rw [heq]; exact E.mem_classes b
   · rw [isVonNeumannRegularElem_doubleEquivPreserving_iff]
     intro A hA
-    obtain ⟨x, hx⟩ := (Set.nonempty_iff_ne_empty (s := equivPreservingFun α.1 ⁻¹' A)).mpr
+    obtain ⟨x, hx⟩ := (Set.ne_empty_iff_nonempty (s := equivPreservingFun α.val ⁻¹' A)).mp
       fun hempty ↦ Setoid.empty_notMem_classes (hempty ▸ hpre A hA)
-    exact ⟨equivPreservingFun α.1 x, hx, x, rfl⟩
+    exact ⟨equivPreservingFun α.val x, hx, x, rfl⟩
 
 /-- **Deng–Zeng–Xu regularity theorem**: $T_{E^*}(X)$ is a regular semigroup iff the quotient
 $X / E$ is finite. -/
@@ -686,14 +686,14 @@ theorem isRegular_doubleEquivPreserving_iff_finite_quotient {E : Setoid X} :
         _ ↔ E (f x) (f y) := Quotient.eq (r := E)
     let α : doubleEquivPreserving E :=
       ⟨mkEquivPreserving E f (fun _ _ h ↦ hf_double.mp h), hf_double⟩
-    have hqeq : equivPreservingQuotMap α.1 = φ :=
+    have hqeq : equivPreservingQuotMap α.val = φ :=
       funext fun q ↦ Quotient.inductionOn q fun x ↦ hf_quot x
-    have hbij : Function.Bijective (equivPreservingQuotMap α.1) :=
+    have hbij : Function.Bijective (equivPreservingQuotMap α.val) :=
       isVonNeumannRegularElem_doubleEquivPreserving_iff_bijective_quotMap.mp (hreg α)
     exact hφ_notsurj (hqeq ▸ hbij.2)
   · rw [isVonNeumannRegularElem_doubleEquivPreserving_iff_bijective_quotMap]
     exact Finite.injective_iff_bijective.mp
-      (mem_doubleEquivPreserving_iff_quotMap_injective.mp α.2)
+      (mem_doubleEquivPreserving_iff_quotMap_injective.mp α.property)
 
 /-- The regular part $\mathrm{Reg}(T_{E^*}(X))$ as a submonoid of $T_E(X)$, consisting of all
 $\alpha \in T_E(X)$ for which the preimage of every $E$-class is an $E$-class. -/
@@ -750,13 +750,13 @@ $\mathrm{Reg}(T_{E^*}(X))$ is itself a regular semigroup. -/
 theorem isRegular_regDoubleEquivPreserving (E : Setoid X) :
     IsRegular (regDoubleEquivPreserving E) := by
   intro α
-  obtain ⟨hmem, β, hβ⟩ := mem_regDoubleEquivPreserving_iff_mem_double_and_regular.mp α.2
-  have hβ_bij : Function.Bijective (equivPreservingQuotMap β.1) :=
+  obtain ⟨hmem, β, hβ⟩ := mem_regDoubleEquivPreserving_iff_mem_double_and_regular.mp α.property
+  have hβ_bij : Function.Bijective (equivPreservingQuotMap β.val) :=
     (bijective_quotMap_of_isInnerInverse hβ).2
-  have hβ_reg : β.1 ∈ regDoubleEquivPreserving E :=
-    mem_regDoubleEquivPreserving_iff_bijective_quotMap.mpr ⟨β.2, hβ_bij⟩
-  have hval : α.1 * β.1 * α.1 = α.1 := congrArg Subtype.val hβ.eq
-  exact ⟨⟨β.1, hβ_reg⟩, Subtype.ext hval⟩
+  have hβ_reg : β.val ∈ regDoubleEquivPreserving E :=
+    mem_regDoubleEquivPreserving_iff_bijective_quotMap.mpr ⟨β.property, hβ_bij⟩
+  have hval : α.val * β.val * α.val = α.val := congrArg Subtype.val hβ.eq
+  exact ⟨⟨β.val, hβ_reg⟩, Subtype.ext hval⟩
 
 /-- Every unit of $T_E(X)$ belongs to $\mathrm{Reg}(T_{E^*}(X))$. -/
 theorem isUnit_mem_regDoubleEquivPreserving {E : Setoid X} {α : equivPreserving E}
@@ -815,13 +815,15 @@ theorem fin4TwoBlockSetoid_ne_top : fin4TwoBlockSetoid ≠ ⊤ := by
 theorem isUniform_fin4TwoBlockSetoid : fin4TwoBlockSetoid.IsUniform := by
   have hequiv : ∀ a : Fin 4, Nonempty ({x : Fin 4 | fin4TwoBlockSetoid x a} ≃ Fin 2) := fun a ↦ by
     by_cases ha : a.val / 2 = 0
-    · exact ⟨⟨fun x ↦ ⟨x.1.val, by
-          have hx : x.1.val / 2 = 0 := (fin4TwoBlockSetoid_rel_iff.mp x.2).trans ha; omega⟩,
+    · exact ⟨⟨fun x ↦ ⟨x.val.val, by
+          have hx : x.val.val / 2 = 0 :=
+            (fin4TwoBlockSetoid_rel_iff.mp x.property).trans ha; omega⟩,
         fun k ↦ ⟨⟨k.val, by omega⟩, by change k.val / 2 = a.val / 2; omega⟩,
         fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩⟩
     · have ha1 : a.val / 2 = 1 := by omega
-      exact ⟨⟨fun x ↦ ⟨x.1.val - 2, by
-          have hx : x.1.val / 2 = 1 := (fin4TwoBlockSetoid_rel_iff.mp x.2).trans ha1; omega⟩,
+      exact ⟨⟨fun x ↦ ⟨x.val.val - 2, by
+          have hx : x.val.val / 2 = 1 :=
+            (fin4TwoBlockSetoid_rel_iff.mp x.property).trans ha1; omega⟩,
         fun k ↦ ⟨⟨k.val + 2, by omega⟩, by change (k.val + 2) / 2 = a.val / 2; omega⟩,
         fun ⟨⟨v, _⟩, hx⟩ ↦ Subtype.ext (Fin.ext (by
           have hv1 : v / 2 = 1 := (fin4TwoBlockSetoid_rel_iff.mp hx).trans ha1
@@ -896,7 +898,7 @@ lemma natSuccDoubleEquivPreserving_def :
 
 /-- Pointwise evaluation of `Semigroup.natSuccDoubleEquivPreserving`. -/
 @[simp, grind =] theorem equivPreservingFun_natSuccDoubleEquivPreserving (n : ℕ) :
-    equivPreservingFun natSuccDoubleEquivPreserving.1 n = n + 1 := rfl
+    equivPreservingFun natSuccDoubleEquivPreserving.val n = n + 1 := rfl
 
 /-- The successor map `Nat.succ` is not von Neumann regular in $T_{\bot^*}(\mathbb{N})$. -/
 theorem not_isVonNeumannRegularElem_natSuccDoubleEquivPreserving :
@@ -930,7 +932,7 @@ theorem not_isUniform_fin3NonUniformSetoid : ¬ fin3NonUniformSetoid.IsUniform :
   intro hunif
   obtain ⟨e⟩ := hunif (fin3NonUniformSetoid.mem_classes (0 : Fin 3))
     (fin3NonUniformSetoid.mem_classes (2 : Fin 3))
-  have h2_uniq : ∀ u : {x : Fin 3 | fin3NonUniformSetoid x 2}, u.1 = 2 := by
+  have h2_uniq : ∀ u : {x : Fin 3 | fin3NonUniformSetoid x 2}, u.val = 2 := by
     rintro ⟨⟨v, hv⟩, hx⟩
     have hv2 : v / 2 = 1 := fin3NonUniformSetoid_rel_iff.mp hx
     exact Fin.ext (by change v = 2; omega)

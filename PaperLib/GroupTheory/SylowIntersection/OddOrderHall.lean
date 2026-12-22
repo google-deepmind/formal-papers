@@ -88,7 +88,7 @@ private lemma isMulCommutative_sup_of_commute {G : Type*} [Group G] {A B : Subgr
       fun x hx y hy ↦ congrArg Subtype.val (mul_comm' (⟨y, hy⟩ : B) ⟨x, hx⟩)
   have hsup_cent : A ⊔ B ≤ Subgroup.centralizer ((A ⊔ B : Subgroup G) : Set G) :=
     sup_le (fun x hx _ hy ↦ (ha_cent hy x hx).symm) fun x hx _ hy ↦ (hb_cent hy x hx).symm
-  exact ⟨⟨fun u v ↦ Subtype.ext (hsup_cent v.2 u.1 u.2)⟩⟩
+  exact ⟨⟨fun u v ↦ Subtype.ext (hsup_cent v.property u.val u.property)⟩⟩
 
 private lemma isMulCommutative_biSup_of_normal_disjoint {G ι : Type*} [Group G] (s : Finset ι)
     (N : ι → Subgroup G) (hnorm : ∀ i ∈ s, (N i).Normal)
@@ -160,7 +160,7 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
       let Lbar := L.map q
       have : Group.IsNilpotent Lbar :=
         Group.nilpotent_of_surjective
-          ((q.comp L.subtype).codRestrict Lbar fun x ↦ ⟨x.1, x.2, rfl⟩)
+          ((q.comp L.subtype).codRestrict Lbar fun x ↦ ⟨x.val, x.property, rfl⟩)
           fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
       obtain ⟨xbar, hxbar⟩ := ih (Nat.card (K ⧸ O)) hlt (K ⧸ O) rfl
         (Odd.of_dvd_nat hoddK hdvd) (hL.map_quotient O)
@@ -208,7 +208,7 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
         let Lbar := L.map q
         have : Group.IsNilpotent Lbar :=
           Group.nilpotent_of_surjective
-            ((q.comp L.subtype).codRestrict Lbar fun x ↦ ⟨x.1, x.2, rfl⟩)
+            ((q.comp L.subtype).codRestrict Lbar fun x ↦ ⟨x.val, x.property, rfl⟩)
             fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
         have hLbar : Lbar.IsHallPiSubgroup π := hL.map_quotient Φ
         have hObar_bot : Subgroup.piCore π (K ⧸ Φ) = ⊥ := by
@@ -280,9 +280,9 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
             (Subgroup.isPGroup_pCore q K).frattini_eq_bot_iff.mp hfrat_q
           exact ⟨hq, hq2, hcop_Lq, hcomm_q,
             fun x hx ↦ congrArg Subtype.val (hexp_q ⟨x, hx⟩)⟩
-        have hex_vq : ∀ q : S, ∃ v ∈ Subgroup.pCore q.1 K,
+        have hex_vq : ∀ q : S, ∃ v ∈ Subgroup.pCore q.val K,
             L ⊓ Subgroup.centralizer {v} =
-              L ⊓ Subgroup.centralizer (Subgroup.pCore q.1 K : Set K) :=
+              L ⊓ Subgroup.centralizer (Subgroup.pCore q.val K : Set K) :=
           fun ⟨q, hqS⟩ ↦ by
             obtain ⟨hq, hq2, hcop_Lq, hcomm_q, hexp_q⟩ := hpCore_elem hqS
             exact Subgroup.exists_inf_centralizer_singleton_eq_inf_centralizer_of_odd_isNilpotent
@@ -301,10 +301,10 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
           exact hF_eq ▸ hcomm_sup
         let _ : CommGroup ↥F := { Subgroup.toGroup F with mul_comm := mul_comm' }
         let vqF : S → ↥F := fun q ↦ ⟨(hex_vq q).choose, by
-          have : Fact q.1.Prime := ⟨(hpCore_elem q.2).1⟩
+          have : Fact q.val.Prime := ⟨(hpCore_elem q.property).1⟩
           exact Subgroup.pCore_le_fittingSubgroup (hex_vq q).choose_spec.1⟩
         let vF : ↥F := ∏ q : S, vqF q
-        let v : K := vF.1
+        let v : K := vF.val
         have hL_cent_v : L ⊓ Subgroup.centralizer {v} = ⊥ := by
           rw [eq_bot_iff]
           rintro g ⟨hgL, hgCv⟩
@@ -320,39 +320,39 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
               have h1 := Finset.mul_prod_erase Finset.univ zq (Finset.mem_univ q₀)
               rw [hprod_zq] at h1
               exact inv_eq_of_mul_eq_one_right h1
-            have hzq_mem : ∀ q : S, (zq q : K) ∈ Subgroup.pCore q.1 K := fun q ↦ by
-              change (g * (vqF q : K) * g⁻¹) * (vqF q : K)⁻¹ ∈ Subgroup.pCore q.1 K
-              exact (Subgroup.pCore q.1 K).mul_mem
-                ((Subgroup.instNormalPCore q.1).conj_mem _ (hex_vq q).choose_spec.1 g)
-                ((Subgroup.pCore q.1 K).inv_mem (hex_vq q).choose_spec.1)
-            have hlhs_p : (((zq q₀)⁻¹ : ↥F) : K) ∈ Subgroup.pCore q₀.1 K :=
-              (Subgroup.pCore q₀.1 K).inv_mem (hzq_mem q₀)
-            have hrhs_pc : (((zq q₀)⁻¹ : ↥F) : K) ∈ Subgroup.piCore ({q₀.1}ᶜ : Set ℕ) K := by
+            have hzq_mem : ∀ q : S, (zq q : K) ∈ Subgroup.pCore q.val K := fun q ↦ by
+              change (g * (vqF q : K) * g⁻¹) * (vqF q : K)⁻¹ ∈ Subgroup.pCore q.val K
+              exact (Subgroup.pCore q.val K).mul_mem
+                ((Subgroup.instNormalPCore q.val).conj_mem _ (hex_vq q).choose_spec.1 g)
+                ((Subgroup.pCore q.val K).inv_mem (hex_vq q).choose_spec.1)
+            have hlhs_p : (((zq q₀)⁻¹ : ↥F) : K) ∈ Subgroup.pCore q₀.val K :=
+              (Subgroup.pCore q₀.val K).inv_mem (hzq_mem q₀)
+            have hrhs_pc : (((zq q₀)⁻¹ : ↥F) : K) ∈ Subgroup.piCore ({q₀.val}ᶜ : Set ℕ) K := by
               have hmem_prod : ∀ s : Finset S, q₀ ∉ s →
-                  ((∏ q ∈ s, zq q : ↥F) : K) ∈ Subgroup.piCore ({q₀.1}ᶜ : Set ℕ) K := by
+                  ((∏ q ∈ s, zq q : ↥F) : K) ∈ Subgroup.piCore ({q₀.val}ᶜ : Set ℕ) K := by
                 intro s
                 induction s using Finset.induction_on with
                 | empty => intro _; simp
                 | insert q s hqs ih =>
                   intro hq₀_not
                   rw [Finset.prod_insert hqs, Subgroup.coe_mul]
-                  have hne_q : q.1 ≠ q₀.1 :=
+                  have hne_q : q.val ≠ q₀.val :=
                     Subtype.coe_ne_coe.mpr fun h ↦ hq₀_not (h ▸ Finset.mem_insert_self q s)
-                  have : Fact q.1.Prime := ⟨(hpCore_elem q.2).1⟩
-                  have hq_pc : (zq q : K) ∈ Subgroup.piCore ({q₀.1}ᶜ : Set ℕ) K :=
+                  have : Fact q.val.Prime := ⟨(hpCore_elem q.property).1⟩
+                  have hq_pc : (zq q : K) ∈ Subgroup.piCore ({q₀.val}ᶜ : Set ℕ) K :=
                     Subgroup.le_piCore_of_isPiGroup
-                      ((isPiGroup_singleton_iff_isPGroup.mpr (Subgroup.isPGroup_pCore q.1 K)).mono
+                      ((isPiGroup_singleton_iff_isPGroup.mpr (Subgroup.isPGroup_pCore q.val K)).mono
                         (Set.singleton_subset_iff.mpr hne_q)) (hzq_mem q)
-                  exact (Subgroup.piCore ({q₀.1}ᶜ : Set ℕ) K).mul_mem hq_pc
+                  exact (Subgroup.piCore ({q₀.val}ᶜ : Set ℕ) K).mul_mem hq_pc
                     (ih fun h ↦ hq₀_not (Finset.mem_insert_of_mem h))
               have hval_eq : (((zq q₀)⁻¹ : ↥F) : K) =
                   ((∏ q ∈ Finset.univ.erase q₀, zq q : ↥F) : K) := congrArg Subtype.val hinv_eq
               rw [hval_eq]
               exact hmem_prod (Finset.univ.erase q₀) (Finset.notMem_erase q₀ Finset.univ)
-            have : Fact q₀.1.Prime := ⟨(hpCore_elem q₀.2).1⟩
+            have : Fact q₀.val.Prime := ⟨(hpCore_elem q₀.property).1⟩
             have hdisj_q₀ := IsPiGroup.disjoint_of_disjoint disjoint_compl_right
-              (isPiGroup_singleton_iff_isPGroup.mpr (Subgroup.isPGroup_pCore q₀.1 K))
-              (Subgroup.isPiGroup_piCore ({q₀.1}ᶜ : Set ℕ) K)
+              (isPiGroup_singleton_iff_isPGroup.mpr (Subgroup.isPGroup_pCore q₀.val K))
+              (Subgroup.isPiGroup_piCore ({q₀.val}ᶜ : Set ℕ) K)
             have h1_K : (((zq q₀)⁻¹ : ↥F) : K) = 1 :=
               Subgroup.mem_bot.mp (disjoint_iff.mp hdisj_q₀ ▸ ⟨hlhs_p, hrhs_pc⟩)
             exact inv_eq_one.mp (Subtype.ext h1_K)
@@ -373,7 +373,8 @@ theorem Subgroup.IsHallPiSubgroup.exists_conj_inf_eq_piCore_of_isSolvable_odd
           have hgF : g ∈ F := Subgroup.centralizer_fittingSubgroup_le_of_isSolvable hg_cent_F
           exact hFL_bot ▸ ⟨hgF, hgL⟩
         refine ⟨v, ?_⟩
-        rw [Subgroup.inf_conj_eq_inf_centralizer_of_normal_disjoint hFL_bot vF.2, hL_cent_v, hO_ne]
+        rw [Subgroup.inf_conj_eq_inf_centralizer_of_normal_disjoint hFL_bot vF.property, hL_cent_v,
+            hO_ne]
 
 /-- `IsHallSubgroup` specialization of Bialostocki's theorem in finite solvable groups of odd
 order: for any nilpotent Hall subgroup $H \le G$, there exists $x \in G$ with
@@ -436,7 +437,7 @@ theorem Subgroup.mem_fittingComplCentralizer_iff {p : ℕ} {G : Type*} [Group G]
         x ∈ Subgroup.piCore ({p}ᶜ : Set ℕ) (Subgroup.fittingSubgroup G) →
           (x : G) * g = g * (x : G) := by
   rw [Subgroup.fittingComplCentralizer_def, Subgroup.mem_centralizer_iff]
-  exact ⟨fun hg x hx ↦ hg x.1 ⟨x, hx, rfl⟩, fun hg _ ⟨x, hx, hx_eq⟩ ↦ hx_eq ▸ hg x hx⟩
+  exact ⟨fun hg x hx ↦ hg x.val ⟨x, hx, rfl⟩, fun hg _ ⟨x, hx, hx_eq⟩ ↦ hx_eq ▸ hg x hx⟩
 
 /-- Group isomorphisms transport `Subgroup.fittingComplCentralizer`. -/
 @[simp, grind =]
@@ -448,7 +449,7 @@ theorem MulEquiv.map_fittingComplCentralizer {G G' : Type*} [Group G] [Group G']
   let F' := Subgroup.fittingSubgroup G'
   let eF : F ≃* F' :=
     (e.subgroupMap F).trans (MulEquiv.subgroupCongr (e.map_fittingSubgroup))
-  have heF_coe : ∀ x : F, (eF x : G') = e x.1 := fun _ ↦ rfl
+  have heF_coe : ∀ x : F, (eF x : G') = e x.val := fun _ ↦ rfl
   have hpi : ∀ x : F,
       x ∈ Subgroup.piCore ({p}ᶜ : Set ℕ) F ↔ eF x ∈ Subgroup.piCore ({p}ᶜ : Set ℕ) F' := fun x ↦ by
     rw [← eF.map_piCore ({p}ᶜ : Set ℕ)]
@@ -458,7 +459,7 @@ theorem MulEquiv.map_fittingComplCentralizer {G G' : Type*} [Group G] [Group G']
   constructor
   · rintro ⟨g, hg, rfl⟩ x' hx'
     obtain ⟨x, rfl⟩ := eF.surjective x'
-    change e x.1 * e g = e g * e x.1
+    change e x.val * e g = e g * e x.val
     rw [← map_mul, hg x ((hpi x).mpr hx'), map_mul]
   · intro hy
     refine ⟨e.symm y, fun x hx ↦ ?_, e.apply_symm_apply y⟩
@@ -617,17 +618,17 @@ theorem Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne {p q : ℕ}
     have : Group.IsNilpotent Z := CommGroup.isNilpotent
     let eZ := Subgroup.piCoreProdComplMulEquiv ({p} : Set ℕ) Z
     let pair := eZ.symm ⟨f_Z, hf_Z⟩
-    let zp : G := ((pair.1.1 : Z) : F)
-    let zp' : G := ((pair.2.1 : Z) : F)
+    let zp : G := ((pair.1.val : Z) : F)
+    let zp' : G := ((pair.2.val : Z) : F)
     have hz_eq : z = zp * zp' := by
       have hZ_eq : eZ pair = ⟨f_Z, hf_Z⟩ := eZ.apply_symm_apply ⟨f_Z, hf_Z⟩
       have hF_eq : ((eZ pair : Z) : F) = f_Z := congrArg Subtype.val hZ_eq
       have hG_eq : (((eZ pair : Z) : F) : G) = z := (congrArg Subtype.val hF_eq).trans hfz
       exact hG_eq.symm
     have hzp_Tp : zp ∈ T_p := by
-      have hpi_Z : IsPiGroup ({p} : Set ℕ) (Subgroup.zpowers pair.1.1) :=
-        (Subgroup.isPiGroup_piCore ({p} : Set ℕ) Z).to_le (Subgroup.zpowers_le.mpr pair.1.2)
-      have hpi_F : (pair.1.1 : F) ∈ Subgroup.piCore ({p} : Set ℕ) F :=
+      have hpi_Z : IsPiGroup ({p} : Set ℕ) (Subgroup.zpowers pair.1.val) :=
+        (Subgroup.isPiGroup_piCore ({p} : Set ℕ) Z).to_le (Subgroup.zpowers_le.mpr pair.1.property)
+      have hpi_F : (pair.1.val : F) ∈ Subgroup.piCore ({p} : Set ℕ) F :=
         Subgroup.mem_piCore_iff_isPiGroup_zpowers_of_isNilpotent.mpr
           (isPiGroup_zpowers_map Z.subtype hpi_Z)
       have : ((Subgroup.piCore ({p} : Set ℕ) F).map F.subtype).Normal :=
@@ -636,18 +637,18 @@ theorem Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne {p q : ℕ}
         Subgroup.le_pCore_of_normal_of_isPGroup
           (isPiGroup_singleton_iff_isPGroup.mp
             ((Subgroup.isPiGroup_piCore ({p} : Set ℕ) F).map F.subtype))
-      exact hOp_le_Tp (hle_Op ⟨(pair.1.1 : F), hpi_F, rfl⟩)
-    have hzp'_pi : (pair.2.1 : F) ∈ Subgroup.piCore ({p}ᶜ : Set ℕ) F := by
-      have hpi_Z : IsPiGroup ({p}ᶜ : Set ℕ) (Subgroup.zpowers pair.2.1) :=
-        (Subgroup.isPiGroup_piCore ({p}ᶜ : Set ℕ) Z).to_le (Subgroup.zpowers_le.mpr pair.2.2)
+      exact hOp_le_Tp (hle_Op ⟨(pair.1.val : F), hpi_F, rfl⟩)
+    have hzp'_pi : (pair.2.val : F) ∈ Subgroup.piCore ({p}ᶜ : Set ℕ) F := by
+      have hpi_Z : IsPiGroup ({p}ᶜ : Set ℕ) (Subgroup.zpowers pair.2.val) :=
+        (Subgroup.isPiGroup_piCore ({p}ᶜ : Set ℕ) Z).to_le (Subgroup.zpowers_le.mpr pair.2.property)
       exact Subgroup.mem_piCore_iff_isPiGroup_zpowers_of_isNilpotent.mpr
         (isPiGroup_zpowers_map Z.subtype hpi_Z)
     have hcomm_r_zp' : Commute r zp' :=
       (commute_iff_eq r zp').mpr
-        (Subgroup.mem_fittingComplCentralizer_iff.mp hr_Cp (pair.2.1 : F) hzp'_pi).symm
+        (Subgroup.mem_fittingComplCentralizer_iff.mp hr_Cp (pair.2.val : F) hzp'_pi).symm
     have hcomm_zp_zp' : Commute zp zp' :=
       (commute_iff_eq zp zp').mpr
-        (congrArg (fun u : Z ↦ ((u : F) : G)) (mul_comm pair.1.1 pair.2.1))
+        (congrArg (fun u : Z ↦ ((u : F) : G)) (mul_comm pair.1.val pair.2.val))
     have hcomm_rzp_zp' : Commute (r * zp) zp' := hcomm_r_zp'.mul_left hcomm_zp_zp'
     have hrzp_Tp : r * zp ∈ T_p := T_p.mul_mem hr hzp_Tp
     obtain ⟨a, ha⟩ := hTp_p ⟨r, hr⟩
@@ -674,10 +675,10 @@ theorem Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne {p q : ℕ}
       have hr₀_eq_p : r₀ = p :=
         (Nat.prime_dvd_prime_iff_eq hr₀ hp).mp
           (hr₀.dvd_of_dvd_pow (hr₀_dvd_ord.trans (orderOf_dvd_of_pow_eq_one hzp'_pow)))
-      have hord_F : orderOf (pair.2.1 : F) = orderOf zp' :=
-        (orderOf_injective F.subtype F.subtype_injective (pair.2.1 : F)).symm
+      have hord_F : orderOf (pair.2.val : F) = orderOf zp' :=
+        (orderOf_injective F.subtype F.subtype_injective (pair.2.val : F)).symm
       have hr₀_mem : r₀ ∈ ({p}ᶜ : Set ℕ) :=
-        ((Subgroup.isPiGroup_piCore ({p}ᶜ : Set ℕ) F) ⟨(pair.2.1 : F), hzp'_pi⟩).2 r₀ hr₀
+        ((Subgroup.isPiGroup_piCore ({p}ᶜ : Set ℕ) F) ⟨(pair.2.val : F), hzp'_pi⟩).2 r₀ hr₀
           (by rwa [Subgroup.orderOf_mk, hord_F])
       exact hr₀_mem hr₀_eq_p
     have hcr : c * r * c⁻¹ = r * zp := by
@@ -766,39 +767,40 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
     (S_p : ∀ p ∈ (Nat.card G).primeFactors, Sylow p (Subgroup.fittingComplCentralizer p G)) :
     Subgroup.fittingSubgroup G ≤
         (⨆ p : {p // p ∈ (Nat.card G).primeFactors},
-          (S_p p.1 p.2 : Subgroup (Subgroup.fittingComplCentralizer p.1 G)).map
-            (Subgroup.fittingComplCentralizer p.1 G).subtype) ∧
+          (S_p p.val p.property : Subgroup (Subgroup.fittingComplCentralizer p.val G)).map
+            (Subgroup.fittingComplCentralizer p.val G).subtype) ∧
       (⨆ p : {p // p ∈ (Nat.card G).primeFactors},
-        (S_p p.1 p.2 : Subgroup (Subgroup.fittingComplCentralizer p.1 G)).map
-          (Subgroup.fittingComplCentralizer p.1 G).subtype).IsMaximalNilpotent ∧
+        (S_p p.val p.property : Subgroup (Subgroup.fittingComplCentralizer p.val G)).map
+          (Subgroup.fittingComplCentralizer p.val G).subtype).IsMaximalNilpotent ∧
       ∀ p : {p // p ∈ (Nat.card G).primeFactors},
-        (Subgroup.pCore p.1
+        (Subgroup.pCore p.val
           ↥(⨆ q : {q // q ∈ (Nat.card G).primeFactors},
-            (S_p q.1 q.2 : Subgroup (Subgroup.fittingComplCentralizer q.1 G)).map
-              (Subgroup.fittingComplCentralizer q.1 G).subtype)).map
+            (S_p q.val q.property : Subgroup (Subgroup.fittingComplCentralizer q.val G)).map
+              (Subgroup.fittingComplCentralizer q.val G).subtype)).map
           (⨆ q : {q // q ∈ (Nat.card G).primeFactors},
-            (S_p q.1 q.2 : Subgroup (Subgroup.fittingComplCentralizer q.1 G)).map
-              (Subgroup.fittingComplCentralizer q.1 G).subtype).subtype =
-        (S_p p.1 p.2 : Subgroup (Subgroup.fittingComplCentralizer p.1 G)).map
-          (Subgroup.fittingComplCentralizer p.1 G).subtype := by
+            (S_p q.val q.property : Subgroup (Subgroup.fittingComplCentralizer q.val G)).map
+              (Subgroup.fittingComplCentralizer q.val G).subtype).subtype =
+        (S_p p.val p.property : Subgroup (Subgroup.fittingComplCentralizer p.val G)).map
+          (Subgroup.fittingComplCentralizer p.val G).subtype := by
   classical
   let primes := (Nat.card G).primeFactors
   let T : primes → Subgroup G :=
-    fun p ↦ (S_p p.1 p.2 : Subgroup (Subgroup.fittingComplCentralizer p.1 G)).map
-      (Subgroup.fittingComplCentralizer p.1 G).subtype
+    fun p ↦ (S_p p.val p.property : Subgroup (Subgroup.fittingComplCentralizer p.val G)).map
+      (Subgroup.fittingComplCentralizer p.val G).subtype
   let S : Subgroup G := ⨆ p : primes, T p
   have hS_norm_T : ∀ p : primes, S ≤ Subgroup.normalizer (T p : Set G) := fun p ↦ by
     refine iSup_le fun q ↦ ?_
     by_cases hpq : p = q
     · subst hpq; exact Subgroup.le_normalizer
-    · have hp_pr : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-      have hpq_val : p.1 ≠ q.1 := Subtype.coe_ne_coe.mpr hpq
+    · have hp_pr : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+      have hpq_val : p.val ≠ q.val := Subtype.coe_ne_coe.mpr hpq
       exact (Subgroup.map_subtype_le _).trans
-        (Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne hp_pr hpq_val (S_p p.1 p.2))
+        (Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne hp_pr hpq_val
+            (S_p p.val p.property))
   have hT_sub_norm : ∀ p : primes, ((T p).subgroupOf S).Normal := fun p ↦ by
     refine ⟨fun x hx y ↦ ?_⟩
     rw [Subgroup.mem_subgroupOf] at hx ⊢
-    exact (Subgroup.mem_normalizer_iff.mp (hS_norm_T p y.2) x.1).mp hx
+    exact (Subgroup.mem_normalizer_iff.mp (hS_norm_T p y.property) x.val).mp hx
   have hS_nil : Group.IsNilpotent S := by
     have hsup_top : (⨆ p ∈ (Finset.univ : Finset primes), (T p).subgroupOf S) = ⊤ := by
       rw [eq_top_iff]
@@ -806,8 +808,9 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
         rw [Subgroup.map_iSup]
         simp only [Finset.mem_univ, iSup_pos, Subgroup.map_subgroupOf_eq_of_le (le_iSup T _), S]
       intro x _
-      have hx_map : x.1 ∈ (⨆ p ∈ (Finset.univ : Finset primes), (T p).subgroupOf S).map S.subtype :=
-        hmap.symm ▸ x.2
+      have hx_map : x.val ∈ (⨆ p ∈ (Finset.univ : Finset primes),
+          (T p).subgroupOf S).map S.subtype :=
+        hmap.symm ▸ x.property
       obtain ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp hx_map
       have hy_eq : y = x := Subtype.ext hyx
       exact hy_eq ▸ hy
@@ -816,8 +819,8 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
       Subgroup.isNilpotent_biSup_of_normal Finset.univ (fun p ↦ (T p).subgroupOf S)
         (fun p _ ↦ hT_sub_norm p)
         (fun p _ ↦ by
-          have : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
-          exact ((S_p p.1 p.2).isPGroup.map _ |>.of_equiv
+          have : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
+          exact ((S_p p.val p.property).isPGroup.map _ |>.of_equiv
             (Subgroup.subgroupOfEquivOfLe (le_iSup T p)).symm).isNilpotent)
     exact (Group.isNilpotent_congr
       ((MulEquiv.subgroupCongr hsup_top).trans Subgroup.topEquiv)).mp hnil_biSup
@@ -832,18 +835,18 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
       rw [Subgroup.pCore_eq_iInf_sylow]
       exact iInf_le _ (S_p p hp_mem)
     exact hOp_le.trans (le_iSup T ⟨p, hp_mem⟩)
-  have hpCore_S : ∀ p : primes, (Subgroup.pCore p.1 S).map S.subtype = T p := fun p ↦ by
-    have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-    have : Fact p.1.Prime := ⟨hp⟩
+  have hpCore_S : ∀ p : primes, (Subgroup.pCore p.val S).map S.subtype = T p := fun p ↦ by
+    have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+    have : Fact p.val.Prime := ⟨hp⟩
     have := hT_sub_norm p
-    have hTp_le_pCore : (T p).subgroupOf S ≤ Subgroup.pCore p.1 S :=
+    have hTp_le_pCore : (T p).subgroupOf S ≤ Subgroup.pCore p.val S :=
       Subgroup.le_pCore_of_normal_of_isPGroup
-        (((S_p p.1 p.2).isPGroup.map _).of_equiv
+        (((S_p p.val p.property).isPGroup.map _).of_equiv
           (Subgroup.subgroupOfEquivOfLe (le_iSup T p)).symm)
     let Rem : Subgroup S := ⨆ q ∈ (Finset.univ.erase p : Finset primes), (T q).subgroupOf S
-    have hRem_pi : IsPiGroup ({p.1}ᶜ : Set ℕ) Rem := by
+    have hRem_pi : IsPiGroup ({p.val}ᶜ : Set ℕ) Rem := by
       have aux : ∀ s : Finset primes, p ∉ s →
-          IsPiGroup ({p.1}ᶜ : Set ℕ) ↥(⨆ q ∈ s, (T q).subgroupOf S) := by
+          IsPiGroup ({p.val}ᶜ : Set ℕ) ↥(⨆ q ∈ s, (T q).subgroupOf S) := by
         intro s
         induction s using Finset.induction_on with
         | empty =>
@@ -852,14 +855,14 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
           exact IsPiGroup.of_bot _ S
         | insert q s hqs ih =>
           intro hps
-          have hqp : q.1 ≠ p.1 :=
+          have hqp : q.val ≠ p.val :=
             Subtype.coe_ne_coe.mpr fun h ↦ hps (h ▸ Finset.mem_insert_self q s)
-          have hq_pr : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-          have : Fact q.1.Prime := ⟨hq_pr⟩
+          have hq_pr : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+          have : Fact q.val.Prime := ⟨hq_pr⟩
           have := hT_sub_norm q
-          have hTq_pi : IsPiGroup ({p.1}ᶜ : Set ℕ) ↥((T q).subgroupOf S) :=
+          have hTq_pi : IsPiGroup ({p.val}ᶜ : Set ℕ) ↥((T q).subgroupOf S) :=
             (isPiGroup_singleton_iff_isPGroup.mpr
-              (((S_p q.1 q.2).isPGroup.map _).of_equiv
+              (((S_p q.val q.property).isPGroup.map _).of_equiv
                 (Subgroup.subgroupOfEquivOfLe (le_iSup T q)).symm)).mono
               (Set.singleton_subset_iff.mpr hqp)
           rw [Finset.iSup_insert]
@@ -879,15 +882,15 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
           rw [iSup_pos (Finset.mem_erase.mpr ⟨hqp, Finset.mem_univ q⟩),
             Subgroup.map_subgroupOf_eq_of_le (le_iSup T q)]
       intro x _
-      have hx_map : x.1 ∈ ((T p).subgroupOf S ⊔ Rem).map S.subtype := hmap.symm ▸ x.2
+      have hx_map : x.val ∈ ((T p).subgroupOf S ⊔ Rem).map S.subtype := hmap.symm ▸ x.property
       obtain ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp hx_map
       have hy_eq : y = x := Subtype.ext hyx
       exact hy_eq ▸ hy
-    have hpCore_le : Subgroup.pCore p.1 S ≤ (T p).subgroupOf S := by
-      have hHall : ((T p).subgroupOf S).IsHallPiSubgroup {p.1} := by
+    have hpCore_le : Subgroup.pCore p.val S ≤ (T p).subgroupOf S := by
+      have hHall : ((T p).subgroupOf S).IsHallPiSubgroup {p.val} := by
         rw [Subgroup.isHallPiSubgroup_iff_of_finite]
         refine ⟨isPiGroup_singleton_iff_isPGroup.mpr
-          (((S_p p.1 p.2).isPGroup.map _).of_equiv
+          (((S_p p.val p.property).isPGroup.map _).of_equiv
             (Subgroup.subgroupOfEquivOfLe (le_iSup T p)).symm),
           fun r hr hrp hdvd ↦ ?_⟩
         rw [Set.mem_singleton_iff.mp hrp] at hdvd
@@ -898,7 +901,7 @@ theorem Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer
           rw [hsup_S, Subgroup.relIndex_top_right] at h1
           rw [h1]
           exact Subgroup.relIndex_dvd_card _ Rem
-        exact (isPiGroup_iff_prime_dvd_card.mp hRem_pi p.1 hp (hdvd.trans hrel_dvd)) rfl
+        exact (isPiGroup_iff_prime_dvd_card.mp hRem_pi p.val hp (hdvd.trans hrel_dvd)) rfl
       rw [← piCore_singleton_eq_pCore hp]
       exact (Subgroup.isHallPiSubgroup_iff_eq_piCore_of_isNilpotent.mp hHall).symm.le
     rw [le_antisymm hpCore_le hTp_le_pCore, Subgroup.map_subgroupOf_eq_of_le (le_iSup T p)]
@@ -955,29 +958,29 @@ theorem Subgroup.isMaximalNilpotent_and_fittingSubgroup_le_iff {K : Subgroup G} 
     (Subgroup.fittingSubgroup G ≤ K ∧ K.IsMaximalNilpotent) ↔
       ∃ S_p : ∀ p ∈ (Nat.card G).primeFactors, Sylow p (Subgroup.fittingComplCentralizer p G),
         K = ⨆ p : {p // p ∈ (Nat.card G).primeFactors},
-          (S_p p.1 p.2 : Subgroup (Subgroup.fittingComplCentralizer p.1 G)).map
-            (Subgroup.fittingComplCentralizer p.1 G).subtype := by
+          (S_p p.val p.property : Subgroup (Subgroup.fittingComplCentralizer p.val G)).map
+            (Subgroup.fittingComplCentralizer p.val G).subtype := by
   constructor
   · rintro ⟨hFK, hK⟩
     have : Group.IsNilpotent K := hK.1
     let primes := (Nat.card G).primeFactors
-    have hex : ∀ p : primes, ∃ P : Sylow p.1 (Subgroup.fittingComplCentralizer p.1 G),
-        ((Subgroup.pCore p.1 K).map K.subtype).subgroupOf
-          (Subgroup.fittingComplCentralizer p.1 G) ≤ P := fun p ↦ by
-      have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-      have : Fact p.1.Prime := ⟨hp⟩
+    have hex : ∀ p : primes, ∃ P : Sylow p.val (Subgroup.fittingComplCentralizer p.val G),
+        ((Subgroup.pCore p.val K).map K.subtype).subgroupOf
+          (Subgroup.fittingComplCentralizer p.val G) ≤ P := fun p ↦ by
+      have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+      have : Fact p.val.Prime := ⟨hp⟩
       have hle_Cp := map_pCore_le_fittingComplCentralizer_of_fitting_le hFK hp
-      have hp_sub : IsPGroup p.1
-          ↥(((Subgroup.pCore p.1 K).map K.subtype).subgroupOf
-            (Subgroup.fittingComplCentralizer p.1 G)) :=
-        ((Subgroup.isPGroup_pCore p.1 K).map K.subtype).of_equiv
+      have hp_sub : IsPGroup p.val
+          ↥(((Subgroup.pCore p.val K).map K.subtype).subgroupOf
+            (Subgroup.fittingComplCentralizer p.val G)) :=
+        ((Subgroup.isPGroup_pCore p.val K).map K.subtype).of_equiv
           (Subgroup.subgroupOfEquivOfLe hle_Cp).symm
       exact hp_sub.exists_le_sylow
     let S_p : ∀ p ∈ primes, Sylow p (Subgroup.fittingComplCentralizer p G) :=
       fun p hp ↦ (hex ⟨p, hp⟩).choose
     obtain ⟨_, hS_max, _⟩ := Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer S_p
-    let S := ⨆ p : primes, (S_p p.1 p.2 : Subgroup _).map
-      (Subgroup.fittingComplCentralizer p.1 G).subtype
+    let S := ⨆ p : primes, (S_p p.val p.property : Subgroup _).map
+      (Subgroup.fittingComplCentralizer p.val G).subtype
     have hK_le_S : K ≤ S := by
       have hK_eq : K = ⨆ p ∈ (Nat.card K).primeFactors, (Subgroup.pCore p K).map K.subtype := by
         calc K = (⊤ : Subgroup K).map K.subtype := by rw [Subgroup.map_top, Subgroup.range_subtype]
@@ -994,8 +997,8 @@ theorem Subgroup.isMaximalNilpotent_and_fittingSubgroup_le_iff {K : Subgroup G} 
       have hm := Subgroup.map_mono (f := (Subgroup.fittingComplCentralizer p G).subtype)
         (hex ⟨p, hp_G⟩).choose_spec
       rw [Subgroup.map_subgroupOf_eq_of_le hle_Cp] at hm
-      exact hm.trans (le_iSup (fun q : primes ↦ (S_p q.1 q.2 : Subgroup _).map
-        (Subgroup.fittingComplCentralizer q.1 G).subtype) ⟨p, hp_G⟩)
+      exact hm.trans (le_iSup (fun q : primes ↦ (S_p q.val q.property : Subgroup _).map
+        (Subgroup.fittingComplCentralizer q.val G).subtype) ⟨p, hp_G⟩)
     exact ⟨S_p, (hK.2 S hS_max.1 hK_le_S).symm⟩
   · rintro ⟨S_p, rfl⟩
     obtain ⟨hF, hmax, _⟩ := Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer S_p
@@ -1004,20 +1007,20 @@ theorem Subgroup.isMaximalNilpotent_and_fittingSubgroup_le_iff {K : Subgroup G} 
 private lemma exists_simultaneous_conj_sylow_fittingComplCentralizer
     (P Q : ∀ p ∈ (Nat.card G).primeFactors, Sylow p (Subgroup.fittingComplCentralizer p G)) :
     ∃ x : G, ∀ p : {p // p ∈ (Nat.card G).primeFactors},
-      MulAut.conj x • ((P p.1 p.2 : Subgroup _).map
-        (Subgroup.fittingComplCentralizer p.1 G).subtype) =
-      (Q p.1 p.2 : Subgroup _).map (Subgroup.fittingComplCentralizer p.1 G).subtype := by
+      MulAut.conj x • ((P p.val p.property : Subgroup _).map
+        (Subgroup.fittingComplCentralizer p.val G).subtype) =
+      (Q p.val p.property : Subgroup _).map (Subgroup.fittingComplCentralizer p.val G).subtype := by
   classical
   let primes := (Nat.card G).primeFactors
-  let T₁ : primes → Subgroup G := fun p ↦ (P p.1 p.2 : Subgroup _).map
-    (Subgroup.fittingComplCentralizer p.1 G).subtype
-  let T₂ : primes → Subgroup G := fun p ↦ (Q p.1 p.2 : Subgroup _).map
-    (Subgroup.fittingComplCentralizer p.1 G).subtype
+  let T₁ : primes → Subgroup G := fun p ↦ (P p.val p.property : Subgroup _).map
+    (Subgroup.fittingComplCentralizer p.val G).subtype
+  let T₂ : primes → Subgroup G := fun p ↦ (Q p.val p.property : Subgroup _).map
+    (Subgroup.fittingComplCentralizer p.val G).subtype
   have conj_eq_of_norm : ∀ {A : Subgroup G} {g : G},
       g ∈ Subgroup.normalizer (A : Set G) → MulAut.conj g • A = A :=
     fun hg ↦ Subgroup.mem_normalizer_iff_map_conj_eq.mp hg
   suffices step : ∀ s : Finset primes,
-      ∃ x ∈ (⨆ p ∈ s, Subgroup.fittingComplCentralizer p.1 G),
+      ∃ x ∈ (⨆ p ∈ s, Subgroup.fittingComplCentralizer p.val G),
         ∀ p ∈ s, MulAut.conj x • T₁ p = T₂ p by
     obtain ⟨x, -, hx⟩ := step Finset.univ
     exact ⟨x, fun p ↦ hx p (Finset.mem_univ p)⟩
@@ -1027,34 +1030,36 @@ private lemma exists_simultaneous_conj_sylow_fittingComplCentralizer
     exact ⟨1, Subgroup.one_mem _, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
   | insert q s hqs ih =>
     obtain ⟨x₀, hx₀_mem, hx₀_eq⟩ := ih
-    have hle_norm : (⨆ p ∈ s, Subgroup.fittingComplCentralizer p.1 G) ≤
+    have hle_norm : (⨆ p ∈ s, Subgroup.fittingComplCentralizer p.val G) ≤
         Subgroup.normalizer (T₁ q : Set G) :=
       iSup₂_le fun p hps ↦ Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne
-        (Nat.prime_of_mem_primeFactors q.2)
-        (Subtype.coe_ne_coe.mpr fun h ↦ hqs (h ▸ hps)) (P q.1 q.2)
+        (Nat.prime_of_mem_primeFactors q.property)
+        (Subtype.coe_ne_coe.mpr fun h ↦ hqs (h ▸ hps)) (P q.val q.property)
     have hx₀_norm_q : x₀ ∈ Subgroup.normalizer (T₁ q : Set G) := hle_norm hx₀_mem
-    have hq_pr : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-    have : Fact q.1.Prime := ⟨hq_pr⟩
-    let C_q := Subgroup.fittingComplCentralizer q.1 G
-    obtain ⟨c, hc⟩ := MulAction.exists_smul_eq C_q (P q.1 q.2) (Q q.1 q.2)
+    have hq_pr : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+    have : Fact q.val.Prime := ⟨hq_pr⟩
+    let C_q := Subgroup.fittingComplCentralizer q.val G
+    obtain ⟨c, hc⟩ := MulAction.exists_smul_eq C_q (P q.val q.property) (Q q.val q.property)
     have hc_conj : MulAut.conj (c : G) • T₁ q = T₂ q := by
-      have hT₂ : T₂ q = ((c • P q.1 q.2 : Sylow q.1 C_q) : Subgroup C_q).map C_q.subtype :=
-        congrArg (fun R : Sylow q.1 C_q ↦ (R : Subgroup C_q).map C_q.subtype) hc.symm
+      have hT₂ : T₂ q =
+          ((c • P q.val q.property : Sylow q.val C_q) : Subgroup C_q).map C_q.subtype :=
+        congrArg (fun R : Sylow q.val C_q ↦ (R : Subgroup C_q).map C_q.subtype) hc.symm
       rw [hT₂, Sylow.coe_subgroup_smul]
-      change ((P q.1 q.2 : Subgroup C_q).map C_q.subtype).map (MulAut.conj (c : G)).toMonoidHom =
-        ((P q.1 q.2 : Subgroup C_q).map (MulAut.conj c).toMonoidHom).map C_q.subtype
+      change ((P q.val q.property : Subgroup C_q).map C_q.subtype).map (MulAut.conj
+          (c : G)).toMonoidHom =
+        ((P q.val q.property : Subgroup C_q).map (MulAut.conj c).toMonoidHom).map C_q.subtype
       rw [Subgroup.map_map, Subgroup.map_map]
       exact congrArg (Subgroup.map · _) (by ext y; simp [MulAut.conj_apply])
     refine ⟨(c : G) * x₀, ?_, fun r hr ↦ ?_⟩
     · rw [Finset.iSup_insert]
-      exact Subgroup.mul_mem_sup c.2 hx₀_mem
+      exact Subgroup.mul_mem_sup c.property hx₀_mem
     · rw [map_mul, mul_smul]
       rcases Finset.mem_insert.mp hr with rfl | hrs
       · rw [conj_eq_of_norm hx₀_norm_q, hc_conj]
       · rw [hx₀_eq r hrs]
-        have hrq : r.1 ≠ q.1 := Subtype.coe_ne_coe.mpr fun h ↦ hqs (h ▸ hrs)
+        have hrq : r.val ≠ q.val := Subtype.coe_ne_coe.mpr fun h ↦ hqs (h ▸ hrs)
         exact conj_eq_of_norm (Subgroup.fittingComplCentralizer_le_normalizer_sylow_of_ne
-          (Nat.prime_of_mem_primeFactors r.2) hrq (Q r.1 r.2) c.2)
+          (Nat.prime_of_mem_primeFactors r.property) hrq (Q r.val r.property) c.property)
 
 /-- **Mann's injector conjugacy theorem**: in a finite solvable group $G$, any two maximal nilpotent
 subgroups containing $F(G)$ are conjugate in $G$. -/
@@ -1082,20 +1087,20 @@ theorem Subgroup.exists_conj_inf_eq_fittingSubgroup_of_isSolvable_odd
   obtain ⟨P, rfl⟩ := Subgroup.isMaximalNilpotent_and_fittingSubgroup_le_iff.mp ⟨hFS, hS_max⟩
   obtain ⟨_, _, hpCore_S⟩ := Subgroup.isMaximalNilpotent_biSup_sylow_fittingComplCentralizer P
   let primes := (Nat.card G).primeFactors
-  let S := ⨆ p : primes, (P p.1 p.2 : Subgroup _).map
-    (Subgroup.fittingComplCentralizer p.1 G).subtype
-  have hex_Q : ∀ p : primes, ∃ Q_p : Sylow p.1 (Subgroup.fittingComplCentralizer p.1 G),
-      ((P p.1 p.2 : Subgroup _).map (Subgroup.fittingComplCentralizer p.1 G).subtype) ⊓
-        ((Q_p : Subgroup _).map (Subgroup.fittingComplCentralizer p.1 G).subtype) =
-      Subgroup.pCore p.1 G := fun p ↦ by
-    have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-    let C_p := Subgroup.fittingComplCentralizer p.1 G
+  let S := ⨆ p : primes, (P p.val p.property : Subgroup _).map
+    (Subgroup.fittingComplCentralizer p.val G).subtype
+  have hex_Q : ∀ p : primes, ∃ Q_p : Sylow p.val (Subgroup.fittingComplCentralizer p.val G),
+      ((P p.val p.property : Subgroup _).map (Subgroup.fittingComplCentralizer p.val G).subtype) ⊓
+        ((Q_p : Subgroup _).map (Subgroup.fittingComplCentralizer p.val G).subtype) =
+      Subgroup.pCore p.val G := fun p ↦ by
+    have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+    let C_p := Subgroup.fittingComplCentralizer p.val G
     have hodd_Cp : Odd (Nat.card C_p) := Odd.of_dvd_nat hodd C_p.card_subgroup_dvd_card
-    have hcore_Cp : Group.HasSylowCoreIntersectionAt p.1 C_p :=
+    have hcore_Cp : Group.HasSylowCoreIntersectionAt p.val C_p :=
       Group.hasSylowCoreIntersectionAt_of_isSolvable_odd hodd_Cp hp
     obtain ⟨y, hy⟩ :=
-      (Group.hasSylowCoreIntersectionAt_iff_forall_sylow hp).mp hcore_Cp (P p.1 p.2)
-    refine ⟨y • P p.1 p.2, ?_⟩
+      (Group.hasSylowCoreIntersectionAt_iff_forall_sylow hp).mp hcore_Cp (P p.val p.property)
+    refine ⟨y • P p.val p.property, ?_⟩
     rw [← Subgroup.map_inf _ _ C_p.subtype C_p.subtype_injective, hy,
       Subgroup.map_pCore_fittingComplCentralizer_eq hp]
   let Q : ∀ p ∈ primes, Sylow p (Subgroup.fittingComplCentralizer p G) :=

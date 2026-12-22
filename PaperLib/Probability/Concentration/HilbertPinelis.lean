@@ -1,12 +1,13 @@
 module
 
 public import PaperLib.Probability.Concentration.Bennett
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Probability.Independence.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -30,6 +31,9 @@ averages of mutually independent bounded random vectors in separable real Hilber
    `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_sum`,
    `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_cosh_pow`,
    `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_sq`,
+   `ProbabilityTheory.iIndepFun.integral_cosh_norm_sum_le_of_norm_le`,
+   `ProbabilityTheory.iIndepFun.measureReal_norm_sum_ge_le_of_norm_le`,
+   `ProbabilityTheory.iIndepFun.measureReal_norm_sum_gt_le_of_norm_le`,
    `ProbabilityTheory.iIndepFun.measureReal_norm_sum_ge_le_hoeffding`, and
    `ProbabilityTheory.iIndepFun.measureReal_norm_average_ge_le_hoeffding`.
 3. **Hilbert-space Bennett & Smale–Zhou confidence bounds**: combining the cumulant-sum `cosh`
@@ -40,9 +44,6 @@ averages of mutually independent bounded random vectors in separable real Hilber
    `ProbabilityTheory.iIndepFun.measureReal_norm_sum_gt_le_bennett`,
    `ProbabilityTheory.iIndepFun.measureReal_norm_average_sub_mean_gt_le_bennett`, and
    `ProbabilityTheory.iIndepFun.one_sub_le_measureReal_norm_average_sub_mean_le_bennett`.
-4. **Non-vacuity witness**: an explicit Rademacher-scaled orthonormal basis family on
-   `EuclideanSpace ℝ (Fin 2)` witnessing all hypotheses and nontrivial Hoeffding and Bennett
-   bounds (`ProbabilityTheory.exists_nontrivial_hilbertPinelis_witness`).
 
 ## Main declarations
 
@@ -50,10 +51,12 @@ averages of mutually independent bounded random vectors in separable real Hilber
   `ProbabilityTheory.cosh_mul_norm_add_le_cosh_mul`,
   `ProbabilityTheory.integral_cosh_mul_norm_add_le`,
   `ProbabilityTheory.integral_cosh_mul_norm_add_le_cosh_mul`.
-- `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le`,
-  `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_sum`,
+- `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_sum`,
   `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_cosh_pow`,
   `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_sq`,
+  `ProbabilityTheory.iIndepFun.integral_cosh_norm_sum_le_of_norm_le`,
+  `ProbabilityTheory.iIndepFun.measureReal_norm_sum_ge_le_of_norm_le`,
+  `ProbabilityTheory.iIndepFun.measureReal_norm_sum_gt_le_of_norm_le`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_sum_ge_le_hoeffding`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_average_ge_le_hoeffding`.
 - `ProbabilityTheory.iIndepFun.integral_cosh_mul_norm_sum_le_exp_bennettPhi`,
@@ -61,7 +64,12 @@ averages of mutually independent bounded random vectors in separable real Hilber
   `ProbabilityTheory.iIndepFun.measureReal_norm_sum_gt_le_bennett`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_average_sub_mean_gt_le_bennett`,
   `ProbabilityTheory.iIndepFun.one_sub_le_measureReal_norm_average_sub_mean_le_bennett`.
-- `ProbabilityTheory.exists_nontrivial_hilbertPinelis_witness`.
+
+## References
+
+* Mattes Mollenhauer, Nicole Mücke, Dimitri Meunier, Arthur Gretton, *Regularized least squares
+  learning with heavy-tailed noise is minimax optimal*, arXiv:2505.14214 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -506,17 +514,47 @@ section IndependentSumAndHoeffding
 
 variable {Ω ι E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-private lemma ae_norm_sum_le [NormedAddCommGroup E] {X : ι → Ω → E} {s : Finset ι}
-    {L : ℝ} (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ L) :
-    ∀ᵐ ω ∂P, ‖∑ i ∈ s, X i ω‖ ≤ (#s : ℝ) * L := by
+private lemma ae_norm_sum_le_sum [NormedAddCommGroup E] {X : ι → Ω → E} {s : Finset ι}
+    {d : ι → ℝ} (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ d i) :
+    ∀ᵐ ω ∂P, ‖∑ i ∈ s, X i ω‖ ≤ ∑ i ∈ s, d i := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a t ha ih =>
     filter_upwards [h_bound a (mem_insert_self a t),
       ih fun i hi ↦ h_bound i (mem_insert_of_mem hi)] with ω h1 h2
-    rw [Finset.sum_insert ha, Finset.card_insert_of_notMem ha, Nat.cast_add, Nat.cast_one]
-    linarith [norm_add_le (X a ω) (∑ i ∈ t, X i ω)]
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (norm_add_le _ _).trans (add_le_add h1 h2)
+
+private lemma measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh [IsProbabilityMeasure P]
+    [NormedAddCommGroup E] {X : ι → Ω → E} {s : Finset ι}
+    (h_meas : ∀ i ∈ s, AEStronglyMeasurable (X i) P)
+    {d : ι → ℝ} (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ d i) (ε : ℝ) {h : ℝ} (hh : 0 ≤ h) :
+    P.real {ω | ε ≤ ‖∑ i ∈ s, X i ω‖} ≤
+      2 * Real.exp (-h * ε) * ∫ ω, Real.cosh (h * ‖∑ i ∈ s, X i ω‖) ∂P := by
+  let S : Ω → E := fun ω ↦ ∑ i ∈ s, X i ω
+  have hS_meas : AEStronglyMeasurable S P :=
+    (Finset.aestronglyMeasurable_sum s h_meas).congr
+      (Eventually.of_forall fun ω ↦ Finset.sum_apply ω s X)
+  have h_cosh_int : Integrable (fun ω ↦ Real.cosh (h * ‖S ω‖)) P := by
+    simpa [S] using integrable_cosh_mul_norm_add hS_meas (ae_norm_sum_le_sum h_bound) 0 h
+  have h_exp_le_two_cosh (ω : Ω) : Real.exp (h * ‖S ω‖) ≤ 2 * Real.cosh (h * ‖S ω‖) := by
+    rw [Real.cosh_eq]; linarith [Real.exp_pos (-(h * ‖S ω‖))]
+  have h_exp_int : Integrable (fun ω ↦ Real.exp (h * ‖S ω‖)) P :=
+    (h_cosh_int.const_mul 2).mono'
+      ((Real.continuous_exp.comp (continuous_const.mul continuous_norm)).comp_aestronglyMeasurable
+        hS_meas)
+      (Eventually.of_forall fun ω ↦ by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact h_exp_le_two_cosh ω)
+  have h_mgf : mgf (fun ω ↦ ‖S ω‖) P h ≤ 2 * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P := by
+    rw [mgf, ← integral_const_mul]
+    exact integral_mono h_exp_int (h_cosh_int.const_mul 2) h_exp_le_two_cosh
+  calc
+    P.real {ω | ε ≤ ‖S ω‖} ≤ Real.exp (-h * ε) * mgf (fun ω ↦ ‖S ω‖) P h :=
+      measure_ge_le_exp_mul_mgf ε hh h_exp_int
+    _ ≤ Real.exp (-h * ε) * (2 * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P) :=
+      mul_le_mul_of_nonneg_left h_mgf (Real.exp_pos _).le
+    _ = 2 * Real.exp (-h * ε) * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P := by ring
 
 variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
@@ -544,8 +582,9 @@ private lemma integral_add_eq_double_integral [IsFiniteMeasure P]
     _ = ∫ ω₁, (∫ ω₂, H (V ω₁ + U ω₂) ∂P) ∂P := by simp_rw [h_inner_eq]
 
 private lemma integral_cosh_mul_norm_sum_le_prod_of_step {X : ι → Ω → E}
-    (h_indep : iIndepFun X P) (h_meas : ∀ i, AEMeasurable (X i) P) {s : Finset ι} {L h : ℝ}
-    (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ L) {B : ι → ℝ} (hB : ∀ i ∈ s, 0 ≤ B i)
+    (h_indep : iIndepFun X P) (h_meas : ∀ i, AEMeasurable (X i) P) {s : Finset ι}
+    {d : ι → ℝ} {h : ℝ} (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ d i)
+    {B : ι → ℝ} (hB : ∀ i ∈ s, 0 ≤ B i)
     (h_step : ∀ i ∈ s, ∀ x : E,
       ∫ ω, Real.cosh (h * ‖x + X i ω‖) ∂P ≤ Real.cosh (h * ‖x‖) * B i) :
     ∫ ω, Real.cosh (h * ‖∑ i ∈ s, X i ω‖) ∂P ≤ ∏ i ∈ s, B i := by
@@ -558,10 +597,10 @@ private lemma integral_cosh_mul_norm_sum_le_prod_of_step {X : ι → Ω → E}
     let V : Ω → E := ∑ i ∈ t, X i
     have hV_eq (ω : Ω) : V ω = ∑ i ∈ t, X i ω := Finset.sum_apply ω t X
     have hV_meas : AEMeasurable V P := t.aemeasurable_sum fun i _ ↦ h_meas i
-    have hV_bound : ∀ᵐ ω ∂P, ‖V ω‖ ≤ (#t : ℝ) * L := by
-      simpa [hV_eq] using ae_norm_sum_le h_bound_t
+    have hV_bound : ∀ᵐ ω ∂P, ‖V ω‖ ≤ ∑ i ∈ t, d i := by
+      simpa [hV_eq] using ae_norm_sum_le_sum h_bound_t
     have hVU : IndepFun V (X a) P := h_indep.indepFun_finsetSum_of_notMem₀ h_meas ha
-    have hsum_bound : ∀ᵐ ω ∂P, ‖V ω + X a ω‖ ≤ (#t : ℝ) * L + L := by
+    have hsum_bound : ∀ᵐ ω ∂P, ‖V ω + X a ω‖ ≤ (∑ i ∈ t, d i) + d a := by
       filter_upwards [hV_bound, h_bound a (mem_insert_self a t)] with ω h1 h2
       linarith [norm_add_le (V ω) (X a ω)]
     have h_int_sum : Integrable (fun ω ↦ Real.cosh (h * ‖V ω + X a ω‖)) P := by
@@ -587,35 +626,6 @@ private lemma integral_cosh_mul_norm_sum_le_prod_of_step {X : ι → Ω → E}
           (ih h_bound_t (fun i hi ↦ hB i (mem_insert_of_mem hi))
             (fun i hi ↦ h_step i (mem_insert_of_mem hi)))
           (hB a (mem_insert_self a t))
-
-private lemma measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh [IsProbabilityMeasure P]
-    {X : ι → Ω → E} (h_meas : ∀ i, AEMeasurable (X i) P) {s : Finset ι} {L : ℝ}
-    (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ L) (ε : ℝ) {h : ℝ} (hh : 0 ≤ h) :
-    P.real {ω | ε ≤ ‖∑ i ∈ s, X i ω‖} ≤
-      2 * Real.exp (-h * ε) * ∫ ω, Real.cosh (h * ‖∑ i ∈ s, X i ω‖) ∂P := by
-  let S : Ω → E := fun ω ↦ ∑ i ∈ s, X i ω
-  have hS_meas : AEStronglyMeasurable S P :=
-    (s.aemeasurable_sum fun i _ ↦ h_meas i).aestronglyMeasurable.congr
-      (Eventually.of_forall fun ω ↦ Finset.sum_apply ω s X)
-  have h_cosh_int : Integrable (fun ω ↦ Real.cosh (h * ‖S ω‖)) P := by
-    simpa [S] using integrable_cosh_mul_norm_add hS_meas (ae_norm_sum_le h_bound) 0 h
-  have h_exp_le_two_cosh (ω : Ω) : Real.exp (h * ‖S ω‖) ≤ 2 * Real.cosh (h * ‖S ω‖) := by
-    rw [Real.cosh_eq]; linarith [Real.exp_pos (-(h * ‖S ω‖))]
-  have h_exp_int : Integrable (fun ω ↦ Real.exp (h * ‖S ω‖)) P :=
-    (h_cosh_int.const_mul 2).mono'
-      ((Real.continuous_exp.comp (continuous_const.mul continuous_norm)).comp_aestronglyMeasurable
-        hS_meas)
-      (Eventually.of_forall fun ω ↦ by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact h_exp_le_two_cosh ω)
-  have h_mgf : mgf (fun ω ↦ ‖S ω‖) P h ≤ 2 * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P := by
-    rw [mgf, ← integral_const_mul]
-    exact integral_mono h_exp_int (h_cosh_int.const_mul 2) h_exp_le_two_cosh
-  calc
-    P.real {ω | ε ≤ ‖S ω‖} ≤ Real.exp (-h * ε) * mgf (fun ω ↦ ‖S ω‖) P h :=
-      measure_ge_le_exp_mul_mgf ε hh h_exp_int
-    _ ≤ Real.exp (-h * ε) * (2 * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P) :=
-      mul_le_mul_of_nonneg_left h_mgf (Real.exp_pos _).le
-    _ = 2 * Real.exp (-h * ε) * ∫ ω, Real.cosh (h * ‖S ω‖) ∂P := by ring
 
 variable [InnerProductSpace ℝ E] [CompleteSpace E]
 
@@ -690,7 +700,119 @@ theorem iIndepFun.integral_cosh_mul_norm_sum_le_exp_sq {X : ι → Ω → E}
     _ ≤ Real.exp ((h * L) ^ 2 / 2) ^ #s :=
       pow_le_pow_left₀ (Real.cosh_pos _).le (Real.cosh_le_exp_half_sq (h * L)) #s
     _ = Real.exp ((#s : ℝ) * h ^ 2 * L ^ 2 / 2) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
+
+/-- **Hyperbolic cosine MGF bound for independent bounded Hilbert-space sums** (Pinelis 1992;
+Pinelis 1994, Theorem 3.5): if `(Y i)_{i ∈ ι}` are mutually independent random vectors in a
+separable real Hilbert space `H` with `∫ ω, Y i ω ∂P = 0` and `‖Y i ω‖ ≤ d i` almost surely
+(`0 ≤ d i`) for all `i ∈ s`, then for every `lam : ℝ`, `ω ↦ Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖)`
+is `P`-integrable and satisfies
+`∫ ω, Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖) ∂P ≤ Real.exp ((lam ^ 2 / 2) * ∑ i ∈ s, d i ^ 2)`. -/
+theorem iIndepFun.integral_cosh_norm_sum_le_of_norm_le
+    {Ω ι H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H]
+    [BorelSpace H] [SecondCountableTopology H]
+    {P : Measure Ω} {Y : ι → Ω → H} {s : Finset ι} {d : ι → ℝ}
+    (h_indep : iIndepFun Y P) (h_meas : ∀ i ∈ s, AEStronglyMeasurable (Y i) P)
+    (h_mean : ∀ i ∈ s, ∫ ω, Y i ω ∂P = 0)
+    (hd_nonneg : ∀ i ∈ s, 0 ≤ d i)
+    (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖Y i ω‖ ≤ d i) (lam : ℝ) :
+    Integrable (fun ω ↦ Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖)) P ∧
+      ∫ ω, Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖) ∂P ≤
+        Real.exp ((lam ^ 2 / 2) * ∑ i ∈ s, d i ^ 2) := by
+  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
+  classical
+  have hS_meas : AEStronglyMeasurable (fun ω ↦ ∑ i ∈ s, Y i ω) P :=
+    (Finset.aestronglyMeasurable_sum s h_meas).congr
+      (Eventually.of_forall fun ω ↦ Finset.sum_apply ω s Y)
+  have h_int : Integrable (fun ω ↦ Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖)) P := by
+    simpa using integrable_cosh_mul_norm_add hS_meas (ae_norm_sum_le_sum h_bound) 0 lam
+  refine ⟨h_int, ?_⟩
+  let Y' : ι → Ω → H := fun i ω ↦ if i ∈ s then Y i ω else 0
+  have hY'_eq {i : ι} (hi : i ∈ s) : Y' i = Y i := by ext ω; simp [Y', hi]
+  have h_indep' : iIndepFun Y' P := by
+    refine h_indep.comp (fun i x ↦ if i ∈ s then x else 0) (fun i ↦ ?_)
+    split_ifs <;> fun_prop
+  have h_meas' : ∀ i, AEMeasurable (Y' i) P := by
+    intro i
+    by_cases hi : i ∈ s
+    · simpa [Y', hi] using (h_meas i hi).aemeasurable
+    · simp [Y', hi]
+  have h_sum_eq (ω : Ω) : ∑ i ∈ s, Y i ω = ∑ i ∈ s, Y' i ω :=
+    Finset.sum_congr rfl fun i hi ↦ (congr_fun (hY'_eq hi) ω).symm
+  have h_abs_eq (ω : Ω) :
+      Real.cosh (lam * ‖∑ i ∈ s, Y i ω‖) = Real.cosh (|lam| * ‖∑ i ∈ s, Y' i ω‖) := by
+    rw [← Real.cosh_abs (lam * ‖∑ i ∈ s, Y i ω‖), abs_mul, abs_of_nonneg (norm_nonneg _),
+      h_sum_eq]
+  simp_rw [h_abs_eq]
+  have h_prod := integral_cosh_mul_norm_sum_le_prod_of_step h_indep' h_meas' (d := d) (h := |lam|)
+    (fun i hi ↦ by simpa [hY'_eq hi] using h_bound i hi)
+    (B := fun i ↦ Real.cosh (|lam| * d i)) (fun _ _ ↦ (Real.cosh_pos _).le)
+    (fun i hi x ↦ integral_cosh_mul_norm_add_le_cosh_mul (h_meas' i).aestronglyMeasurable
+      (by simpa [hY'_eq hi] using h_mean i hi)
+      (by simpa [hY'_eq hi] using h_bound i hi) (hd_nonneg i hi) x (abs_nonneg lam))
+  refine h_prod.trans ?_
+  calc
+    ∏ i ∈ s, Real.cosh (|lam| * d i) ≤ ∏ i ∈ s, Real.exp ((|lam| * d i) ^ 2 / 2) :=
+      Finset.prod_le_prod₀ (fun _ _ ↦ (Real.cosh_pos _).le)
+        fun i _ ↦ Real.cosh_le_exp_half_sq (|lam| * d i)
+    _ = Real.exp (∑ i ∈ s, (|lam| * d i) ^ 2 / 2) := (Real.exp_sum s _).symm
+    _ = Real.exp ((lam ^ 2 / 2) * ∑ i ∈ s, d i ^ 2) := by
+      congr 1; simp_rw [mul_pow, sq_abs, ← Finset.sum_div, ← Finset.mul_sum]; ring
+
+/-- **Pinelis–Hoeffding exponential tail inequality in Hilbert spaces (closed threshold).**
+For mutually independent zero-mean random vectors `(Y i)_{i ∈ s}` in a separable real Hilbert space
+`H` satisfying `‖Y i ω‖ ≤ d i` almost surely, if `0 < ∑ i ∈ s, d i ^ 2` and `0 ≤ t`, then
+`P.real {ω | t ≤ ‖∑ i ∈ s, Y i ω‖} ≤ 2 * Real.exp (-t ^ 2 / (2 * ∑ i ∈ s, d i ^ 2))`. -/
+theorem iIndepFun.measureReal_norm_sum_ge_le_of_norm_le
+    {Ω ι H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H]
+    [BorelSpace H] [SecondCountableTopology H]
+    {P : Measure Ω} {Y : ι → Ω → H} {s : Finset ι} {d : ι → ℝ} {t : ℝ}
+    (h_indep : iIndepFun Y P) (h_meas : ∀ i ∈ s, AEStronglyMeasurable (Y i) P)
+    (h_mean : ∀ i ∈ s, ∫ ω, Y i ω ∂P = 0)
+    (hd_nonneg : ∀ i ∈ s, 0 ≤ d i)
+    (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖Y i ω‖ ≤ d i)
+    (hd_pos : 0 < ∑ i ∈ s, d i ^ 2) (ht : 0 ≤ t) :
+    P.real {ω | t ≤ ‖∑ i ∈ s, Y i ω‖} ≤
+      2 * Real.exp (-t ^ 2 / (2 * ∑ i ∈ s, d i ^ 2)) := by
+  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
+  let V : ℝ := ∑ i ∈ s, d i ^ 2
+  let h : ℝ := t / V
+  have hh : 0 ≤ h := div_nonneg ht hd_pos.le
+  calc
+    P.real {ω | t ≤ ‖∑ i ∈ s, Y i ω‖} ≤
+        2 * Real.exp (-h * t) * ∫ ω, Real.cosh (h * ‖∑ i ∈ s, Y i ω‖) ∂P :=
+      measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh h_meas h_bound t hh
+    _ ≤ 2 * Real.exp (-h * t) * Real.exp ((h ^ 2 / 2) * V) :=
+      mul_le_mul_of_nonneg_left
+        (h_indep.integral_cosh_norm_sum_le_of_norm_le h_meas h_mean hd_nonneg h_bound h).2
+        (by positivity)
+    _ = 2 * Real.exp (-t ^ 2 / (2 * ∑ i ∈ s, d i ^ 2)) := by
+      rw [mul_assoc, ← Real.exp_add]; congr 2
+      dsimp [h, V]; field_simp [hd_pos.ne']; ring
+
+/-- **Pinelis–Hoeffding exponential tail inequality in Hilbert spaces (strict threshold).**
+For mutually independent zero-mean random vectors `(Y i)_{i ∈ s}` in a separable real Hilbert space
+`H` satisfying `‖Y i ω‖ ≤ d i` almost surely, if `0 < ∑ i ∈ s, d i ^ 2` and `0 ≤ t`, then
+`P.real {ω | t < ‖∑ i ∈ s, Y i ω‖} ≤ 2 * Real.exp (-t ^ 2 / (2 * ∑ i ∈ s, d i ^ 2))`. -/
+theorem iIndepFun.measureReal_norm_sum_gt_le_of_norm_le
+    {Ω ι H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H]
+    [BorelSpace H] [SecondCountableTopology H]
+    {P : Measure Ω} {Y : ι → Ω → H} {s : Finset ι} {d : ι → ℝ} {t : ℝ}
+    (h_indep : iIndepFun Y P) (h_meas : ∀ i ∈ s, AEStronglyMeasurable (Y i) P)
+    (h_mean : ∀ i ∈ s, ∫ ω, Y i ω ∂P = 0)
+    (hd_nonneg : ∀ i ∈ s, 0 ≤ d i)
+    (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖Y i ω‖ ≤ d i)
+    (hd_pos : 0 < ∑ i ∈ s, d i ^ 2) (ht : 0 ≤ t) :
+    P.real {ω | t < ‖∑ i ∈ s, Y i ω‖} ≤
+      2 * Real.exp (-t ^ 2 / (2 * ∑ i ∈ s, d i ^ 2)) := by
+  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
+  have h_sub : {ω | t < ‖∑ i ∈ s, Y i ω‖} ⊆ {ω | t ≤ ‖∑ i ∈ s, Y i ω‖} :=
+    fun _ (hω : t < _) ↦ le_of_lt hω
+  exact (measureReal_mono h_sub).trans
+    (h_indep.measureReal_norm_sum_ge_le_of_norm_le h_meas h_mean hd_nonneg h_bound hd_pos ht)
 
 /-- **Hilbert-space Hoeffding inequality for sums** (Pinelis 1994, Theorem 3.5): for mutually
 independent zero-mean random vectors `X i` (`i ∈ s`, `s.Nonempty`) in a separable real Hilbert
@@ -702,21 +824,13 @@ theorem iIndepFun.measureReal_norm_sum_ge_le_hoeffding {X : ι → Ω → E}
     (h_bound : ∀ i ∈ s, ∀ᵐ ω ∂P, ‖X i ω‖ ≤ L) (hL : 0 < L) (ht : 0 ≤ t) :
     P.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤
       2 * Real.exp (-t ^ 2 / (2 * (#s : ℝ) * L ^ 2)) := by
-  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   have hs_pos : 0 < (#s : ℝ) := Nat.cast_pos.mpr hs.card_pos
-  let h : ℝ := t / ((#s : ℝ) * L ^ 2)
-  have hh : 0 ≤ h := by positivity
-  calc
-    P.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤
-        2 * Real.exp (-h * t) * ∫ ω, Real.cosh (h * ‖∑ i ∈ s, X i ω‖) ∂P :=
-      measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh h_meas h_bound t hh
-    _ ≤ 2 * Real.exp (-h * t) * Real.exp ((#s : ℝ) * h ^ 2 * L ^ 2 / 2) :=
-      mul_le_mul_of_nonneg_left
-        (h_indep.integral_cosh_mul_norm_sum_le_exp_sq h_meas h_mean h_bound hL.le hh)
-        (by positivity)
-    _ = 2 * Real.exp (-t ^ 2 / (2 * (#s : ℝ) * L ^ 2)) := by
-      rw [mul_assoc, ← Real.exp_add]; congr 2
-      dsimp [h]; field_simp; ring
+  have hd_pos : 0 < ∑ _i ∈ s, L ^ 2 := by
+    rw [Finset.sum_const, nsmul_eq_mul]; positivity
+  refine (h_indep.measureReal_norm_sum_ge_le_of_norm_le
+    (fun i _ ↦ (h_meas i).aestronglyMeasurable) h_mean (fun _ _ ↦ hL.le) h_bound hd_pos ht
+    ).trans_eq ?_
+  rw [Finset.sum_const, nsmul_eq_mul]; ring_nf
 
 /-- **Hilbert-space Hoeffding inequality for empirical averages** (Pinelis 1994, Theorem 3.5):
 for `0 < n` mutually independent zero-mean random vectors `X : Fin n → Ω → E` in a separable real
@@ -846,7 +960,8 @@ theorem iIndepFun.measureReal_norm_sum_ge_le_bennettRate {X : ι → Ω → E}
   calc
     P.real {ω | ε ≤ ‖∑ i ∈ s, X i ω‖} ≤
         2 * Real.exp (-h * ε) * ∫ ω, Real.cosh (h * ‖∑ i ∈ s, X i ω‖) ∂P :=
-      measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh h_meas h_bound ε hh
+      measureReal_norm_sum_ge_le_two_mul_exp_mul_integral_cosh
+        (fun i _ ↦ (h_meas i).aestronglyMeasurable) h_bound ε hh
     _ ≤ 2 * Real.exp (-h * ε) * Real.exp ((V / M ^ 2) * bennettPhi (h * M)) :=
       mul_le_mul_of_nonneg_left
         (h_indep.integral_cosh_mul_norm_sum_le_exp_bennettPhi h_meas h_mean h_bound h_sq hM hh)
@@ -1048,13 +1163,13 @@ end HilbertBennett
 
 section NonVacuityWitness
 
-/-- **Non-vacuity witness for the Pinelis Hoeffding and Bennett Hilbert-space inequalities**: on
+/- **Non-vacuity witness for the Pinelis Hoeffding and Bennett Hilbert-space inequalities**: on
 the nontrivial real Hilbert space `EuclideanSpace ℝ (Fin 2)` under the product of two independent
 Rademacher laws, the Rademacher-scaled orthonormal basis vectors `ω ↦ ω i • eᵢ` are mutually
 independent, centered, unit-norm a.s., satisfy both the Hilbert-space Hoeffding empirical average
 bound with strictly nontrivial right-hand side `2 * exp (-4) < 1` at `t = 2` and the
 Pinelis–Smale–Zhou `(1 - δ)` confidence bound at `δ = 1 / 2`. -/
-theorem exists_nontrivial_hilbertPinelis_witness :
+private theorem exists_nontrivial_hilbertPinelis_witness :
     ∃ (P : Measure (Fin 2 → ℝ))
       (X : Fin 2 → (Fin 2 → ℝ) → EuclideanSpace ℝ (Fin 2)),
       Nontrivial (EuclideanSpace ℝ (Fin 2)) ∧ IsProbabilityMeasure P ∧

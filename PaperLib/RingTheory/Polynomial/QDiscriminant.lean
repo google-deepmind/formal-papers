@@ -50,6 +50,11 @@ trinomial $q$-discriminant formulas:
   `Polynomial.qDiscr_trinomial_qInt`, `Polynomial.qDiscr_trinomial`,
   `Polynomial.qDiscr_trinomial_field`, `Polynomial.qDiscr_trinomial_one_right`,
   `Polynomial.qDiscr_trinomial_three_two`, `Polynomial.qDiscr_trinomial_four_three`.
+
+## References
+
+* Innocent Ndikubwayo, *Around a Conjecture of K. Tran*, arXiv:1910.00278 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,7 +349,7 @@ lemma qDiscr_C_mul_of_natDegree_eq (q a : R) (f : R[X])
     rw [hC, map_smul]
   let e : Fin ((C a * f).natDegree - 1 + (C a * f).natDegree) ≃ Fin (n - 1 + n) :=
     finCongr (by rw [hdeg])
-  let d : Fin (n - 1 + n) → R := fun i ↦ if i.1 = 2 * n - 2 then 1 else a
+  let d : Fin (n - 1 + n) → R := fun i ↦ if i.val = 2 * n - 2 then 1 else a
   have hmat : ((C a * f).qSylvesterDeriv q).reindex e e =
       Matrix.diagonal d * f.qSylvesterDeriv q := by
     ext ⟨i, hi⟩ ⟨j, hj⟩
@@ -388,10 +393,10 @@ lemma qDiscr_C_mul_of_natDegree_eq (q a : R) (f : R[X])
         split_ifs <;> ring
   rw [qDiscr_def, qDiscr_def, ← Matrix.det_reindex_self e, hmat, Matrix.det_mul,
     Matrix.det_diagonal, hdeg]
-  have hprod : (∏ i : Fin (n - 1 + n), if i.1 = 2 * n - 2 then (1 : R) else a) =
+  have hprod : (∏ i : Fin (n - 1 + n), if i.val = 2 * n - 2 then (1 : R) else a) =
       a ^ (2 * n - 2) := by
     let k : Fin (n - 1 + n) := ⟨2 * n - 2, by omega⟩
-    have hprod_eq : (∏ i : Fin (n - 1 + n), if i.1 = 2 * n - 2 then (1 : R) else a) =
+    have hprod_eq : (∏ i : Fin (n - 1 + n), if i.val = 2 * n - 2 then (1 : R) else a) =
         ∏ i : Fin (n - 1 + n), if i = k then (1 : R) else a := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp [Fin.ext_iff, k]
@@ -481,7 +486,7 @@ private lemma eval_polyQDeriv_prod_X_sub_C {R : Type*} [CommRing R] {n : ℕ} (q
       φ ((QAnalogue.polyQDeriv qM PM).eval (rM i)) := by
     rw [← hqφ, ← hrφ i, ← hmapP, polyQDeriv_map, Polynomial.eval_map_apply]
   rw [heval_map, hidM]
-  simp [φ, qM, rM]
+  simp [hqφ, hrφ]
 
 /-- Over any commutative ring `R`, if `f = C a * ∏ j : Fin n, (X - C (r j))`, then the
 Jackson $q$-derivative of `f` evaluated at `r i` equals
@@ -553,12 +558,14 @@ theorem qDiscr_prod_X_sub_C {R : Type*} [CommRing R] {n : ℕ} (q : R) (r : Fin 
       exact ((isUnit_one.neg.pow (n * (n - 1) / 2)).mul_right_injective hprod)
   let φ : MvPolynomial (Fin n ⊕ Unit) ℤ →+* R :=
     MvPolynomial.eval₂Hom (Int.castRingHom R) (Sum.elim r (fun _ ↦ q))
+  have hqφ : φ qM = q := MvPolynomial.eval₂Hom_X' _ _ _
+  have hrφ : ∀ j, φ (rM j) = r j := fun j ↦ MvPolynomial.eval₂Hom_X' _ _ _
   have hmapP : PM.map φ = ∏ j : Fin n, (X - C (r j)) := by
     simp [PM, Polynomial.map_prod, rM, φ, MvPolynomial.eval₂Hom_X']
   have key := hPM.qDiscr_map qM φ
-  rw [hmapP, show φ qM = q from MvPolynomial.eval₂Hom_X' _ _ _] at key
+  rw [hmapP, hqφ] at key
   rw [key, hM]
-  simp [φ, qM, rM]
+  simp [hqφ, hrφ]
 
 /-- Quadratic-pair form of `Polynomial.qDiscr_prod_X_sub_C`:
 `(∏ i : Fin n, (X - C (r i))).qDiscr q =
@@ -655,10 +662,12 @@ theorem leadingCoeff_mul_qDiscr_eq_prod_eval_polyQDeriv_of_isRootEnumeration
         algebraMap R L f.leadingCoeff ^ (f.natDegree - 1) *
           ∏ i : Fin f.natDegree,
             (QAnalogue.polyQDeriv (algebraMap R L q) (f.map (algebraMap R L))).eval (r i) := by
+  have hdeg : f.natDegree ≤ Fintype.card (Fin f.natDegree) := by simp
   have hid := leadingCoeff_mul_qDiscr_eq_prod_eval_polyQDeriv (n := f.natDegree) hfpos
-    (algebraMap R L q) (algebraMap R L f.leadingCoeff) r hr.map_eq_C_mul_prod_X_sub_C
-    hr.natDegree_map
-  rwa [hr.leadingCoeff_map, qDiscr_map_map q (algebraMap R L) hr.natDegree_map, ← map_mul] at hid
+    (algebraMap R L q) (algebraMap R L f.leadingCoeff) r (hr.map_eq_C_mul_prod_X_sub_C hdeg)
+    (hr.natDegree_map hdeg)
+  rwa [hr.leadingCoeff_map hdeg, qDiscr_map_map q (algebraMap R L) (hr.natDegree_map hdeg),
+    ← map_mul] at hid
 
 /-- **Root-product formula for the $q$-discriminant.** For any degree-sized root enumeration `r` of
 `f : R[X]` in a domain `L`, `algebraMap R L (f.qDiscr q)` equals
@@ -670,16 +679,18 @@ theorem qDiscr_eq_prod_roots {R L : Type*} [CommRing R] [CommRing L] [IsDomain L
       algebraMap R L f.leadingCoeff ^ (2 * f.natDegree - 2) *
         ∏ i, ∏ j ∈ Finset.Ioi i,
           (r i - algebraMap R L q * r j) * (algebraMap R L q * r i - r j) := by
+  have hdeg : f.natDegree ≤ Fintype.card (Fin f.natDegree) := by simp
   by_cases hzero : f.map (algebraMap R L) = 0
-  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using hr.natDegree_map.symm
+  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using (hr.natDegree_map hdeg).symm
     have hqdiscr : f.qDiscr q = 1 := by rw [eq_C_of_natDegree_eq_zero hfdeg, qDiscr_C]
     have : IsEmpty (Fin f.natDegree) := by simp [hfdeg]
     simp [hqdiscr, hfdeg, Finset.prod_of_isEmpty]
   · have hnonzero : algebraMap R L f.leadingCoeff ≠ 0 := by
-      rw [← hr.leadingCoeff_map]
+      rw [← hr.leadingCoeff_map hdeg]
       exact leadingCoeff_ne_zero.mpr hzero
     have hpdeg : (∏ i, (X - C (r i))).natDegree = f.natDegree := by simp
-    rw [← qDiscr_map_map q (algebraMap R L) hr.natDegree_map, hr.map_eq_C_mul_prod_X_sub_C,
+    rw [← qDiscr_map_map q (algebraMap R L) (hr.natDegree_map hdeg),
+      hr.map_eq_C_mul_prod_X_sub_C hdeg,
       qDiscr_C_mul (algebraMap R L q) _ hnonzero _, hpdeg, qDiscr_prod_X_sub_C]
 
 /-- Laurent field form of the root-product formula when `q ≠ 0`:

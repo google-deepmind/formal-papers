@@ -66,6 +66,11 @@ standard Lean axioms irreducibility-based ergodicity for finite-state continuous
   `ProbabilityTheory.IsReversibleMeasure.vecMul_eq_zero`,
   `ProbabilityTheory.tendsto_vecMul_exp_smul_of_isReversibleMeasure_of_tendsto`,
   `ProbabilityTheory.tendsto_vecMul_exp_smul_of_isIrreducible_of_isReversibleMeasure`.
+
+## References
+
+* Gunter M. Schütz, *A reverse duality for the ASEP with open boundaries*, arXiv:2211.02844
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

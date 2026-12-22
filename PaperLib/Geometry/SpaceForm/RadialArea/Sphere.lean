@@ -126,13 +126,13 @@ private lemma pyth_projFirst_last {n : ℕ} {c : ℝ} (x : SphereSpace n c) :
 private lemma continuous_sphereSpace_val (n : ℕ) (c : ℝ) :
     Continuous (fun x : SphereSpace n c ↦ (x.val : EuclideanSpace ℝ (Fin (n + 1)))) := by
   simpa only [comp_def, SphereSpace.toSphereHomeomorph_apply] using
-    continuous_subtype_val.comp (SphereSpace.toSphereHomeomorph n c).continuous
+    continuous_subtypeVal.comp (SphereSpace.toSphereHomeomorph n c).continuous
 
 private lemma continuous_mk_sphereSpace {n : ℕ} {c : ℝ} {X : Type*} [TopologicalSpace X]
     {f : X → SphereSpace n c}
     (hf : Continuous (fun x ↦ ((f x).val : EuclideanSpace ℝ (Fin (n + 1))))) : Continuous f :=
   ((SphereSpace.toSphereHomeomorph n c).symm.continuous.comp
-    (hf.subtype_mk fun x ↦ (f x).val.2)).congr fun x ↦ by
+    (hf.subtype_mk fun x ↦ (f x).val.property)).congr fun x ↦ by
     apply SphereSpace.ext; apply Subtype.ext; simp [SphereSpace.toSphereHomeomorph_symm_apply]
 
 /-! ### Northern Gnomonic Chart and Spherical Radial Function -/
@@ -369,11 +369,11 @@ theorem sphereRadialCosAngle_def {n : ℕ} (c : ℝ) (K : Set (SphereSpace n c))
     sphereRadialCosAngle c K u =
       @ite _ (DifferentiableAt ℝ (Convex.radialExt (sphereGnomonicNorth '' K))
           (u : EuclideanSpace ℝ (Fin n))) (Classical.propDecidable _)
-        (Real.sqrt (1 + Convex.radialFun (sphereGnomonicNorth '' K) u.1 ^ 2) *
-          Convex.radialFun (sphereGnomonicNorth '' K) u.1 /
-          Real.sqrt (Convex.radialFun (sphereGnomonicNorth '' K) u.1 ^ 2 *
-            (1 + Convex.radialFun (sphereGnomonicNorth '' K) u.1 ^ 2) +
-            ‖fderiv ℝ (Convex.radialExt (sphereGnomonicNorth '' K)) u.1‖ ^ 2)) 1 := by rfl
+        (Real.sqrt (1 + Convex.radialFun (sphereGnomonicNorth '' K) u.val ^ 2) *
+          Convex.radialFun (sphereGnomonicNorth '' K) u.val /
+          Real.sqrt (Convex.radialFun (sphereGnomonicNorth '' K) u.val ^ 2 *
+            (1 + Convex.radialFun (sphereGnomonicNorth '' K) u.val ^ 2) +
+            ‖fderiv ℝ (Convex.radialExt (sphereGnomonicNorth '' K)) u.val‖ ^ 2)) 1 := by rfl
 
 /-- Explicit gradient formula for `sphereRadialCosAngle` at differentiability points. -/
 theorem sphereRadialCosAngle_of_differentiableAt {n : ℕ} {c : ℝ} {K : Set (SphereSpace n c)}
@@ -397,8 +397,8 @@ theorem sphereRadialCosAngle_pos_and_le_one {n : ℕ} {c : ℝ} {K : Set (Sphere
     0 < sphereRadialCosAngle c K u ∧ sphereRadialCosAngle c K u ≤ 1 := by
   obtain ⟨hKc, _, h0c⟩ := isCompact_convex_zero_mem_interior_sphereGnomonicNorth hK h0 hhemi
   rw [sphereRadialCosAngle_def]; split_ifs with hd
-  · set t := Convex.radialFun (sphereGnomonicNorth '' K) u.1
-    set gn := ‖fderiv ℝ (Convex.radialExt (sphereGnomonicNorth '' K)) u.1‖
+  · set t := Convex.radialFun (sphereGnomonicNorth '' K) u.val
+    set gn := ‖fderiv ℝ (Convex.radialExt (sphereGnomonicNorth '' K)) u.val‖
     have ht := Convex.radialFun_pos_of_zero_mem_interior hKc h0c (ne_zero_of_mem_unit_sphere u)
     have hnum : 0 < Real.sqrt (1 + t ^ 2) * t := mul_pos (Real.sqrt_pos.mpr (by positivity)) ht
     have hden : 0 < Real.sqrt (t ^ 2 * (1 + t ^ 2) + gn ^ 2) := Real.sqrt_pos.mpr (by positivity)
@@ -521,10 +521,10 @@ private lemma sphereStereoInv_radial_eq {n : ℕ} {c t : ℝ} (ht : 0 ≤ t)
   have hden : 1 + r ^ 2 = 2 * s / (1 + s) := by dsimp only [r]; field_simp [h1s.ne']; linarith [hs2]
   have hnum : 1 - r ^ 2 = 2 / (1 + s) := by dsimp only [r]; field_simp [h1s.ne']; linarith [hs2]
   apply SphereSpace.ext; apply Subtype.ext
-  change (1 + ‖r • u.1‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.1) +
-      (1 - ‖r • u.1‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1) =
-    (Real.sqrt (1 + ‖t • u.1‖ ^ 2))⁻¹ •
-      (sphereEquatorialLift (t • u.1) + EuclideanSpace.single (Fin.last n) 1)
+  change (1 + ‖r • u.val‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.val) +
+      (1 - ‖r • u.val‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1) =
+    (Real.sqrt (1 + ‖t • u.val‖ ^ 2))⁻¹ •
+      (sphereEquatorialLift (t • u.val) + EuclideanSpace.single (Fin.last n) 1)
   rw [norm_smul_unit (div_nonneg ht h1s.le) u, norm_smul_unit ht u, hden, hnum, lift_smul,
     lift_smul, smul_add, smul_add, smul_smul, smul_smul, smul_smul, smul_smul]
   congr 1 <;> congr 1
@@ -546,10 +546,10 @@ private lemma sphereStereoInv_eq_sphereNorthExp {n : ℕ} {c r : ℝ} (hc : 0 < 
   apply SphereSpace.ext; apply Subtype.ext
   rw [coe_val_sphereNorthExp, show Real.sqrt c * (2 * Real.arctan r / Real.sqrt c) =
       2 * Real.arctan r by field_simp [hk.ne'], hcos2, hsin2]
-  change (1 + ‖r • u.1‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.1) +
-      (1 - ‖r • u.1‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1) = _
+  change (1 + ‖r • u.val‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.val) +
+      (1 - ‖r • u.val‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1) = _
   rw [norm_smul_unit hr.le u, lift_smul, smul_add, smul_smul, smul_smul, smul_smul,
-    add_comm (((1 + r ^ 2)⁻¹ * 2 * r) • sphereEquatorialLift u.1)]
+    add_comm (((1 + r ^ 2)⁻¹ * 2 * r) • sphereEquatorialLift u.val)]
   congr 1 <;> congr 1 <;> ring
 
 /-- **Exact spherical radial volume formula**: for `2 ≤ n`, `c > 0`, and any spherical convex body
@@ -625,8 +625,8 @@ theorem euclideanHausdorffMeasure_sphere_eq_integral_radial {n : ℕ} (hn : 2 �
       rw [← hst_eq]; dsimp only [sphereStereoTo]
       have hproj : projFirst n ((sphereStereoInv c (r • (u : E))).val :
           EuclideanSpace ℝ (Fin (n + 1))) = (1 + r ^ 2)⁻¹ • ((2 : ℝ) • (r • (u : E))) := by
-        change projFirst n ((1 + ‖r • u.1‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.1) +
-          (1 - ‖r • u.1‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1)) = _
+        change projFirst n ((1 + ‖r • u.val‖ ^ 2)⁻¹ • ((2 : ℝ) • sphereEquatorialLift (r • u.val) +
+          (1 - ‖r • u.val‖ ^ 2) • EuclideanSpace.single (Fin.last n) 1)) = _
         rw [norm_smul_unit hr.le u, map_smul, map_add, map_smul, map_smul, projFirst_lift,
           projFirst_single_last, smul_zero, add_zero]
       rw [hst_last, hproj, smul_smul, smul_smul, smul_smul]; congr 1
@@ -807,7 +807,7 @@ theorem euclideanHausdorffMeasure_frontier_sphere_eq_integral_radial {n : ℕ} (
     have hh_c : Continuous h := continuous_id.div (continuous_const.add hsc) fun r ↦ by
       have hs : 0 < Real.sqrt (1 + r ^ 2) := Real.sqrt_pos.mpr (by positivity)
       change 1 + Real.sqrt (1 + r ^ 2) ≠ 0; linarith
-    rw [← image_univ]; exact isCompact_univ.image ((hh_c.comp hrad).smul continuous_subtype_val)
+    rw [← image_univ]; exact isCompact_univ.image ((hh_c.comp hrad).smul continuous_subtypeVal)
   have hh_pos : ∀ r ∈ Ioc (0 : ℝ) R, 0 < h r := fun r hr ↦
     div_pos hr.1 (by have := Real.sqrt_pos.mpr (by positivity : (0 : ℝ) < 1 + r ^ 2); positivity)
   have hlint : μHE[n - 1] (frontier K) = ∫⁻ u : Metric.sphere (0 : E) 1,
@@ -856,10 +856,10 @@ theorem euclideanHausdorffMeasure_frontier_sphere_eq_integral_radial {n : ℕ} (
     have hcos_meas : Measurable (sphereRadialCosAngle c K) := by
       rw [funext (sphereRadialCosAngle_def c K)]
       refine Measurable.ite ((measurableSet_of_differentiableAt ℝ (Convex.radialExt K')).preimage
-        measurable_subtype_coe) ?_ measurable_const
+        measurable_subtypeVal) ?_ measurable_const
       have hfd : Measurable (fun u : Metric.sphere (0 : E) 1 ↦
           ‖fderiv ℝ (Convex.radialExt K') (u : E)‖) :=
-        ((measurable_fderiv ℝ (Convex.radialExt K')).comp measurable_subtype_coe).norm
+        ((measurable_fderiv ℝ (Convex.radialExt K')).comp measurable_subtypeVal).norm
       exact (((measurable_const.add (hrad_cont.measurable.pow_const 2)).sqrt).mul
         hrad_cont.measurable).div ((((hrad_cont.measurable.pow_const 2).mul
           (measurable_const.add (hrad_cont.measurable.pow_const 2))).add (hfd.pow_const 2)).sqrt)

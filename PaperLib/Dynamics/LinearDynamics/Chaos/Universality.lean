@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Universal Families, Mittag-Leffler Inverse Limits, and the Gethner--Shapiro Equivalence
@@ -29,6 +30,11 @@ on second-countable complete Hausdorff complex topological vector spaces.
   `Dynamics.satisfiesHypercyclicityCriterion_iff_satisfiesGethnerShapiroCriterion`,
   `Dynamics.exists_nontrivial_satisfiesGethnerShapiroCriterion`: Gethner--Shapiro equivalence and
   nontrivial witness on $\mathbb{C}^{\mathbb{N}}$.
+
+## References
+
+* Vincent Béhani, *A study of Bishop operators from the point of view of linear dynamics*,
+  arXiv:2207.11419 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +96,7 @@ lemma isTopologicallyTransitiveFamily_iff_preimage [TopologicalSpace X] [Topolog
 private lemma universalPoints_eq_iInter_countableBasis [TopologicalSpace Y]
     [SecondCountableTopology Y] (T : ι → X → Y) : {x : X | IsUniversalPoint T x} =
       ⋂ b : {V : Set Y | V ∈ TopologicalSpace.countableBasis Y ∧ V.Nonempty},
-        ⋃ i : ι, T i ⁻¹' b.1 := by
+        ⋃ i : ι, T i ⁻¹' b.val := by
   ext x; rw [mem_ofPred_eq, isUniversalPoint_iff,
     (TopologicalSpace.isBasis_countableBasis Y).dense_iff, mem_iInter]
   exact ⟨fun hx ⟨V, hV, hVne⟩ ↦ by
@@ -106,7 +112,7 @@ theorem isGδ_universalPoints [TopologicalSpace X] [TopologicalSpace Y] [SecondC
   have hB : B.Countable := (TopologicalSpace.countable_countableBasis Y).mono fun _ h ↦ h.1
   have : Countable B := hB.to_subtype; rw [universalPoints_eq_iInter_countableBasis T]
   exact IsGδ.iInter_of_isOpen fun b ↦ isOpen_iUnion fun i ↦
-    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.2.1).preimage (hcont i)
+    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.property.1).preimage (hcont i)
 
 /-- If $Y$ is second-countable and $T : \iota \to X \to Y$ is a topologically transitive family of
 continuous maps, then `{x : X | IsUniversalPoint T x}` is residual in $X$. -/
@@ -118,10 +124,10 @@ theorem IsTopologicallyTransitiveFamily.residual_universalPoints [TopologicalSpa
   have hB : B.Countable := (TopologicalSpace.countable_countableBasis Y).mono fun _ h ↦ h.1
   have : Countable B := hB.to_subtype; rw [universalPoints_eq_iInter_countableBasis T]
   refine countable_iInter_mem.mpr fun b ↦ residual_of_dense_open (isOpen_iUnion fun i ↦
-    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.2.1).preimage (hcont i))
+    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.property.1).preimage (hcont i))
     (dense_iff_inter_open.mpr fun U hU hUne ↦ ?_)
-  obtain ⟨i, _, ⟨x, hxU, rfl⟩, hxV⟩ := hT U b.1 hU hUne
-    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.2.1) b.2.2
+  obtain ⟨i, _, ⟨x, hxU, rfl⟩, hxV⟩ := hT U b.val hU hUne
+    ((TopologicalSpace.isBasis_countableBasis Y).isOpen b.property.1) b.property.2
   exact ⟨x, hxU, mem_iUnion.mpr ⟨i, hxV⟩⟩
 
 /-- On a Baire space $X$ and second-countable space $Y$, every topologically transitive family of
@@ -192,16 +198,16 @@ theorem isClosed_inverseLimitSubmodule [T2Space X] (T : X →L[𝕜] X) :
 $(u_n)_n \mapsto (u_{n+1})_n$. -/
 def inverseLimitEquiv (T : X →L[𝕜] X) :
     inverseLimitSubmodule T ≃L[𝕜] inverseLimitSubmodule T where
-  toFun u := ⟨fun n ↦ T (u.1 n), fun n ↦ congrArg T (u.2 n)⟩
-  map_add' u v := Subtype.ext (funext fun n ↦ map_add T (u.1 n) (v.1 n))
-  map_smul' c u := Subtype.ext (funext fun n ↦ map_smul T c (u.1 n))
-  invFun u := ⟨fun n ↦ u.1 (n + 1), fun n ↦ u.2 (n + 1)⟩
-  left_inv u := Subtype.ext (funext fun n ↦ u.2 n)
-  right_inv u := Subtype.ext (funext fun n ↦ u.2 n)
+  toFun u := ⟨fun n ↦ T (u.val n), fun n ↦ congrArg T (u.property n)⟩
+  map_add' u v := Subtype.ext (funext fun n ↦ map_add T (u.val n) (v.val n))
+  map_smul' c u := Subtype.ext (funext fun n ↦ map_smul T c (u.val n))
+  invFun u := ⟨fun n ↦ u.val (n + 1), fun n ↦ u.property (n + 1)⟩
+  left_inv u := Subtype.ext (funext fun n ↦ u.property n)
+  right_inv u := Subtype.ext (funext fun n ↦ u.property n)
   continuous_toFun := Continuous.subtype_mk (continuous_pi fun n ↦
-    T.continuous.comp ((continuous_apply (A := fun _ : ℕ ↦ X) n).comp continuous_subtype_val)) _
+    T.continuous.comp ((continuous_apply (A := fun _ : ℕ ↦ X) n).comp continuous_subtypeVal)) _
   continuous_invFun := Continuous.subtype_mk (continuous_pi fun n ↦
-    (continuous_apply (A := fun _ : ℕ ↦ X) (n + 1)).comp continuous_subtype_val) _
+    (continuous_apply (A := fun _ : ℕ ↦ X) (n + 1)).comp continuous_subtypeVal) _
 
 @[simp] lemma inverseLimitEquiv_apply_coe (T : X →L[𝕜] X) (u : inverseLimitSubmodule T) (n : ℕ) :
     (inverseLimitEquiv T u : ℕ → X) n = T ((u : ℕ → X) n) := rfl
@@ -251,7 +257,7 @@ with countably generated uniformity, if $T : X \to_L[\mathbb{K}] X$ has dense ra
 theorem dense_eval_zero_inverseLimitSubmodule {𝕜 X : Type*} [Semiring 𝕜] [AddCommGroup X]
     [Module 𝕜 X] [UniformSpace X] [IsUniformAddGroup X] [T2Space X]
     [(uniformity X).IsCountablyGenerated] [CompleteSpace X] {T : X →L[𝕜] X} (hT : DenseRange T) :
-    Dense (range fun u : inverseLimitSubmodule T ↦ u.1 0) := by
+    Dense (range fun u : inverseLimitSubmodule T ↦ u.val 0) := by
   classical
   obtain ⟨B₀, hB₀_basis, hB₀_add⟩ := IsTopologicalAddGroup.exists_antitone_basis_nhds_zero X
   refine fun x₀ ↦ mem_closure_iff.mpr fun G hG hx₀G ↦ ?_
@@ -481,12 +487,12 @@ theorem not_satisfiesHypercyclicityCriterion_of_finiteDimensional {X : Type*} [A
 private lemma denseRange_eval_inverseLimitSubmodule {𝕜 X : Type*} [Semiring 𝕜] [AddCommGroup X]
     [Module 𝕜 X] [UniformSpace X] [IsUniformAddGroup X] [T2Space X]
     [(uniformity X).IsCountablyGenerated] [CompleteSpace X] {T : X →L[𝕜] X} (hT : DenseRange T)
-    (m : ℕ) : DenseRange (fun u : inverseLimitSubmodule T ↦ u.1 m) := by
+    (m : ℕ) : DenseRange (fun u : inverseLimitSubmodule T ↦ u.val m) := by
   refine (dense_eval_zero_inverseLimitSubmodule hT).mono ?_; rintro _ ⟨w, rfl⟩
   refine ⟨((inverseLimitEquiv T).toContinuousLinearMap ^ m) w, ?_⟩
-  change (((inverseLimitEquiv T).toContinuousLinearMap ^ m) w : ℕ → X) m = w.1 0
+  change (((inverseLimitEquiv T).toContinuousLinearMap ^ m) w : ℕ → X) m = w.val 0
   rw [inverseLimitEquiv_pow_apply_coe]
-  simpa only [Nat.zero_add] using pow_apply_of_mem_inverseLimitSubmodule w.2 m 0
+  simpa only [Nat.zero_add] using pow_apply_of_mem_inverseLimitSubmodule w.property m 0
 
 section InfiniteDimensionalHelpers
 
@@ -503,8 +509,8 @@ private lemma isTopologicallyTransitiveFamily_inverseLimitEquiv_pow
   intro 𝒰₀ 𝒱₀ h𝒰₀ ⟨x, hx₀⟩ h𝒱₀ ⟨y, hy₀⟩
   obtain ⟨U_pi, hU_pi, rfl⟩ := isOpen_induced_iff.mp h𝒰₀
   obtain ⟨V_pi, hV_pi, rfl⟩ := isOpen_induced_iff.mp h𝒱₀
-  obtain ⟨I_U, U_c, hU_c, hU_sub⟩ := isOpen_pi_iff.mp hU_pi x.1 hx₀
-  obtain ⟨I_V, V_c, hV_c, hV_sub⟩ := isOpen_pi_iff.mp hV_pi y.1 hy₀
+  obtain ⟨I_U, U_c, hU_c, hU_sub⟩ := isOpen_pi_iff.mp hU_pi x.val hx₀
+  obtain ⟨I_V, V_c, hV_c, hV_sub⟩ := isOpen_pi_iff.mp hV_pi y.val hy₀
   classical
   let N : ℕ := (I_U ∪ I_V).sup id
   have hle_U : ∀ i ∈ I_U, i ≤ N := fun i hi ↦ Finset.le_sup (f := id) (Finset.mem_union_left _ hi)
@@ -515,12 +521,12 @@ private lemma isTopologicallyTransitiveFamily_inverseLimitEquiv_pow
     (hU_c i hi).1.preimage (T ^ (N - i)).continuous
   have hVN'_open : IsOpen V_N' := isOpen_biInter_finset fun i hi ↦
     (hV_c i hi).1.preimage (T ^ (N - i)).continuous
-  have hUN'_ne : U_N'.Nonempty := ⟨x.1 N, mem_biInter fun i hi ↦ by
-    have hpow := pow_apply_of_mem_inverseLimitSubmodule x.2 (N - i) i
+  have hUN'_ne : U_N'.Nonempty := ⟨x.val N, mem_biInter fun i hi ↦ by
+    have hpow := pow_apply_of_mem_inverseLimitSubmodule x.property (N - i) i
     rw [Nat.add_sub_of_le (hle_U i hi)] at hpow
     simpa only [mem_preimage, hpow] using (hU_c i hi).2⟩
-  have hVN'_ne : V_N'.Nonempty := ⟨y.1 N, mem_biInter fun i hi ↦ by
-    have hpow := pow_apply_of_mem_inverseLimitSubmodule y.2 (N - i) i
+  have hVN'_ne : V_N'.Nonempty := ⟨y.val N, mem_biInter fun i hi ↦ by
+    have hpow := pow_apply_of_mem_inverseLimitSubmodule y.property (N - i) i
     rw [Nat.add_sub_of_le (hle_V i hi)] at hpow
     simpa only [mem_preimage, hpow] using (hV_c i hi).2⟩
   obtain ⟨k, hk_ne⟩ := (isTopologicallyTransitiveFamily_iff_preimage.mp hT_trans) U_N' V_N'
@@ -529,7 +535,7 @@ private lemma isTopologicallyTransitiveFamily_inverseLimitEquiv_pow
     (dense_eval_zero_inverseLimitSubmodule hT_dense).inter_open_nonempty
       (U_N' ∩ ⇑(T ^ n k) ⁻¹' V_N')
       (hUN'_open.inter (hVN'_open.preimage (T ^ n k).continuous)) hk_ne
-  let u_fun : ℕ → X := fun j ↦ if j ≤ N then (T ^ (N - j)) (w.1 0) else w.1 (j - N)
+  let u_fun : ℕ → X := fun j ↦ if j ≤ N then (T ^ (N - j)) (w.val 0) else w.val (j - N)
   have hu_mem : u_fun ∈ inverseLimitSubmodule T := fun j ↦ by
     by_cases hj1 : j + 1 ≤ N
     · have hj : j ≤ N := by omega
@@ -538,15 +544,15 @@ private lemma isTopologicallyTransitiveFamily_inverseLimitEquiv_pow
     · by_cases hj : j ≤ N
       · have hjN : j = N := by omega
         subst hjN; simpa only [u_fun, hj1, le_rfl, ↓reduceIte, Nat.add_sub_cancel_left,
-          Nat.sub_self, pow_zero, one_apply_eq_self] using w.2 0
+          Nat.sub_self, pow_zero, one_apply_eq_self] using w.property 0
       · have hsub : j + 1 - N = (j - N) + 1 := by omega
-        simpa only [u_fun, hj1, hj, ↓reduceIte, hsub] using w.2 (j - N)
+        simpa only [u_fun, hj1, hj, ↓reduceIte, hsub] using w.property (j - N)
   let u : 𝒳 := ⟨u_fun, hu_mem⟩
   have huU : u ∈ Subtype.val ⁻¹' U_pi := hU_sub fun i hi ↦ by
     change u_fun i ∈ U_c i
     simpa only [u_fun, hle_U i hi, ↓reduceIte, mem_preimage] using mem_iInter₂.mp hw0_mem.1 i hi
   have huV : (𝒯 ^ n k) u ∈ Subtype.val ⁻¹' V_pi := hV_sub fun i hi ↦ by
-    have hcomm : (T ^ n k) ((T ^ (N - i)) (w.1 0)) = (T ^ (N - i)) ((T ^ n k) (w.1 0)) := by
+    have hcomm : (T ^ n k) ((T ^ (N - i)) (w.val 0)) = (T ^ (N - i)) ((T ^ n k) (w.val 0)) := by
       rw [← mul_apply_eq_comp, ← pow_add, Nat.add_comm, pow_add, mul_apply_eq_comp]
     dsimp only [𝒯]; rw [inverseLimitEquiv_pow_apply_coe]; change (T ^ n k) (u_fun i) ∈ V_c i
     simpa only [u_fun, hle_V i hi, ↓reduceIte, hcomm, mem_preimage] using
@@ -555,23 +561,24 @@ private lemma isTopologicallyTransitiveFamily_inverseLimitEquiv_pow
 
 private lemma injective_universal_backwardOrbit [ContinuousSMul ℂ X]
     (hinf : ¬ FiniteDimensional ℂ X) {T : X →L[ℂ] X} {n : ℕ → ℕ} {y : inverseLimitSubmodule T}
-    (hdense : ∀ m : ℕ, Dense (range fun k : ℕ ↦ (T ^ n k) (y.1 m))) : Function.Injective y.1 := by
+    (hdense : ∀ m : ℕ, Dense (range fun k : ℕ ↦ (T ^ n k)
+        (y.val m))) : Function.Injective y.val := by
   classical
-  have hlt : ∀ {m₁ m₂ : ℕ}, m₁ < m₂ → y.1 m₁ ≠ y.1 m₂ := fun {m₁ m₂} hm heq ↦ by
+  have hlt : ∀ {m₁ m₂ : ℕ}, m₁ < m₂ → y.val m₁ ≠ y.val m₂ := fun {m₁ m₂} hm heq ↦ by
     let d : ℕ := m₂ - m₁
-    have hfix : (T ^ d) (y.1 m₂) = y.1 m₂ := by
-      have hpow := pow_apply_of_mem_inverseLimitSubmodule y.2 d m₁
+    have hfix : (T ^ d) (y.val m₂) = y.val m₂ := by
+      have hpow := pow_apply_of_mem_inverseLimitSubmodule y.property d m₁
       rwa [Nat.add_sub_of_le hm.le, heq] at hpow
-    have hmul : ∀ q : ℕ, (T ^ (d * q)) (y.1 m₂) = y.1 m₂ := fun q ↦ by
+    have hmul : ∀ q : ℕ, (T ^ (d * q)) (y.val m₂) = y.val m₂ := fun q ↦ by
       induction q with
       | zero => simp
       | succ q ih => rw [Nat.mul_succ, pow_add, mul_apply_eq_comp, hfix, ih]
-    have hmod : ∀ r : ℕ, (T ^ r) (y.1 m₂) = (T ^ (r % d)) (y.1 m₂) := fun r ↦ by
+    have hmod : ∀ r : ℕ, (T ^ r) (y.val m₂) = (T ^ (r % d)) (y.val m₂) := fun r ↦ by
       conv_lhs => rw [← Nat.mod_add_div r d, pow_add, mul_apply_eq_comp, hmul]
-    let F : Finset X := (Finset.range d).image fun j : ℕ ↦ (T ^ j) (y.1 m₂)
+    let F : Finset X := (Finset.range d).image fun j : ℕ ↦ (T ^ j) (y.val m₂)
     let W : Submodule ℂ X := Submodule.span ℂ (F : Set X)
     have hW_fin : FiniteDimensional ℂ W := FiniteDimensional.span_of_finite ℂ F.finite_toSet
-    have hsub : range (fun k : ℕ ↦ (T ^ n k) (y.1 m₂)) ⊆ (W : Set X) := by
+    have hsub : range (fun k : ℕ ↦ (T ^ n k) (y.val m₂)) ⊆ (W : Set X) := by
       rintro _ ⟨k, rfl⟩; dsimp only; rw [hmod (n k)]
       exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image.mpr
         ⟨n k % d, Finset.mem_range.mpr (Nat.mod_lt _ (Nat.sub_pos_of_lt hm)), rfl⟩))
@@ -615,7 +622,7 @@ theorem satisfiesHypercyclicityCriterion_iff_satisfiesGethnerShapiroCriterion
   have hℬ𝒯_pow : ∀ (m : ℕ) (z : 𝒳), (ℬ ^ m) ((𝒯 ^ m) z) = z := fun m z ↦ by
     ext j; dsimp only [ℬ, 𝒯]
     rw [inverseLimitEquiv_symm_pow_apply_coe, inverseLimitEquiv_pow_apply_coe]
-    exact pow_apply_of_mem_inverseLimitSubmodule z.2 m j
+    exact pow_apply_of_mem_inverseLimitSubmodule z.property m j
   have hℬ_trans : IsTopologicallyTransitiveFamily (fun k : ℕ ↦ ⇑(ℬ ^ n k)) :=
     fun U V hU hUne hV hVne ↦ by
       obtain ⟨k, _, ⟨z, hzV, rfl⟩, hzU⟩ := h𝒯_trans V U hV hVne hU hUne
@@ -624,27 +631,27 @@ theorem satisfiesHypercyclicityCriterion_iff_satisfiesGethnerShapiroCriterion
   obtain ⟨y, hy𝒯, hyℬ⟩ := (dense_of_mem_residual (inter_mem
     (h𝒯_trans.residual_universalPoints fun k ↦ (𝒯 ^ n k).continuous)
     (hℬ_trans.residual_universalPoints fun k ↦ (ℬ ^ n k).continuous))).nonempty
-  have hproj_cont : ∀ m : ℕ, Continuous (fun u : 𝒳 ↦ u.1 m) := fun m ↦
-    (continuous_apply (A := fun _ : ℕ ↦ X) m).comp continuous_subtype_val
-  have hproj_dense : ∀ m : ℕ, DenseRange (fun u : 𝒳 ↦ u.1 m) :=
+  have hproj_cont : ∀ m : ℕ, Continuous (fun u : 𝒳 ↦ u.val m) := fun m ↦
+    (continuous_apply (A := fun _ : ℕ ↦ X) m).comp continuous_subtypeVal
+  have hproj_dense : ∀ m : ℕ, DenseRange (fun u : 𝒳 ↦ u.val m) :=
     denseRange_eval_inverseLimitSubmodule hT_dense
-  have hy𝒯_coord : ∀ m : ℕ, Dense (range fun k : ℕ ↦ (T ^ n k) (y.1 m)) := fun m ↦ by
+  have hy𝒯_coord : ∀ m : ℕ, Dense (range fun k : ℕ ↦ (T ^ n k) (y.val m)) := fun m ↦ by
     have hd := (hproj_dense m).dense_image (hproj_cont m) hy𝒯; rw [← range_comp] at hd
     refine hd.mono ?_; rintro _ ⟨k, rfl⟩; refine ⟨k, ?_⟩; dsimp only [Function.comp_apply, 𝒯]
     exact (inverseLimitEquiv_pow_apply_coe T (n k) y m).symm
-  have hy_inj : Function.Injective y.1 := injective_universal_backwardOrbit hfin hy𝒯_coord
-  let Y₀' : Set X := range y.1
+  have hy_inj : Function.Injective y.val := injective_universal_backwardOrbit hfin hy𝒯_coord
+  let Y₀' : Set X := range y.val
   have hY₀'_dense : Dense Y₀' := by
     have hd := (hproj_dense 0).dense_image (hproj_cont 0) hyℬ; rw [← range_comp] at hd
     refine hd.mono ?_; rintro _ ⟨k, rfl⟩; refine ⟨n k, ?_⟩; dsimp only [Function.comp_apply, ℬ]
     rw [inverseLimitEquiv_symm_pow_apply_coe, Nat.zero_add]
-  let e : ℕ ≃ Y₀' := Equiv.ofInjective y.1 hy_inj; let S : Y₀' → Y₀' := fun z ↦ e (e.symm z + 1)
+  let e : ℕ ≃ Y₀' := Equiv.ofInjective y.val hy_inj; let S : Y₀' → Y₀' := fun z ↦ e (e.symm z + 1)
   have hS_iter : ∀ (r m : ℕ), S^[r] (e m) = e (m + r) := fun r ↦ by
     induction r with
     | zero => intro m; simp
     | succ r ih => intro m; simp [Function.iterate_succ_apply', ih, S, Nat.add_assoc]
   have hTS' : ∀ z : Y₀', T (S z) = z := fun z ↦
-    (y.2 (e.symm z)).trans (congrArg Subtype.val (e.apply_symm_apply z))
+    (y.property (e.symm z)).trans (congrArg Subtype.val (e.apply_symm_apply z))
   let a : ℕ → 𝒳 := fun k ↦ (ℬ ^ n k) y
   have ha_ne_zero : ∀ k : ℕ, a k ≠ 0 := fun k hk0 ↦ by
     have hj (i : ℕ) : (y : ℕ → X) (i + n k) = 0 := by
@@ -672,7 +679,7 @@ theorem satisfiesHypercyclicityCriterion_iff_satisfiesGethnerShapiroCriterion
     eventually_atTop.mpr ⟨i, fun k hk ↦ hVb_anti hk (hφ_mem k)⟩
   refine ⟨X₀, Y₀', n ∘ φ, S, hX₀, hY₀'_dense, hn.comp hφ_mono,
     fun x hx ↦ (hT0 x hx).comp hφ_mono.tendsto_atTop, fun z ↦ ?_, hTS'⟩
-  have hcoord : ∀ k : ℕ, ((S^[(n ∘ φ) k] z) : X) = (a (φ k)).1 (e.symm z) := fun k ↦ by
+  have hcoord : ∀ k : ℕ, ((S^[(n ∘ φ) k] z) : X) = (a (φ k)).val (e.symm z) := fun k ↦ by
     have hz : S^[(n ∘ φ) k] z = e (e.symm z + n (φ k)) := by
       conv_lhs => rw [← e.apply_symm_apply z]
       exact hS_iter (n (φ k)) (e.symm z)
@@ -694,7 +701,7 @@ private lemma complexSeqLeftShift_pow_apply (k : ℕ) (x : ℕ → ℂ) (j : ℕ
     simp [complexSeqLeftShift, Nat.add_assoc]
 
 private noncomputable def complexUnivRightShift (y : (univ : Set (ℕ → ℂ))) :
-    (univ : Set (ℕ → ℂ)) := ⟨fun j ↦ if j = 0 then 0 else y.1 (j - 1), trivial⟩
+    (univ : Set (ℕ → ℂ)) := ⟨fun j ↦ if j = 0 then 0 else y.val (j - 1), trivial⟩
 
 private lemma complexUnivRightShift_iterate_eq_zero :
     ∀ (k : ℕ) (y : (univ : Set (ℕ → ℂ))) {j : ℕ}, j < k →

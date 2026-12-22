@@ -528,17 +528,17 @@ theorem sub_sub_self {σ ρ : MultiIndex d} (h : ρ ≤ σ) :
 $R_\sigma = \{\rho \in \mathbb{N}_0^d \mid \rho \le \sigma\}$. -/
 def subIicFinsetEquiv (σ : MultiIndex d) :
     {ρ : MultiIndex d // ρ ∈ iicFinset σ} ≃ {ρ : MultiIndex d // ρ ∈ iicFinset σ} where
-  toFun ρ := ⟨σ - ρ.1, mem_iicFinset_iff.mpr fun i ↦ Nat.sub_le (σ i) (ρ.1 i)⟩
-  invFun ρ := ⟨σ - ρ.1, mem_iicFinset_iff.mpr fun i ↦ Nat.sub_le (σ i) (ρ.1 i)⟩
-  left_inv ρ := Subtype.ext (sub_sub_self (mem_iicFinset_iff.mp ρ.2))
-  right_inv ρ := Subtype.ext (sub_sub_self (mem_iicFinset_iff.mp ρ.2))
+  toFun ρ := ⟨σ - ρ.val, mem_iicFinset_iff.mpr fun i ↦ Nat.sub_le (σ i) (ρ.val i)⟩
+  invFun ρ := ⟨σ - ρ.val, mem_iicFinset_iff.mpr fun i ↦ Nat.sub_le (σ i) (ρ.val i)⟩
+  left_inv ρ := Subtype.ext (sub_sub_self (mem_iicFinset_iff.mp ρ.property))
+  right_inv ρ := Subtype.ext (sub_sub_self (mem_iicFinset_iff.mp ρ.property))
 
 /-- Forward evaluation of `MultiIndex.subIicFinsetEquiv` maps $\rho \in R_\sigma$ to
 $\sigma - \rho$. -/
 @[simp, grind =]
 theorem subIicFinsetEquiv_apply (σ : MultiIndex d)
     (ρ : {ρ : MultiIndex d // ρ ∈ iicFinset σ}) :
-    (subIicFinsetEquiv σ ρ : MultiIndex d) = σ - ρ.1 :=
+    (subIicFinsetEquiv σ ρ : MultiIndex d) = σ - ρ.val :=
   rfl
 
 /-- Inverse evaluation of `MultiIndex.subIicFinsetEquiv` maps $\rho \in R_\sigma$ to
@@ -546,7 +546,7 @@ $\sigma - \rho$. -/
 @[simp, grind =]
 theorem subIicFinsetEquiv_symm_apply (σ : MultiIndex d)
     (ρ : {ρ : MultiIndex d // ρ ∈ iicFinset σ}) :
-    ((subIicFinsetEquiv σ).symm ρ : MultiIndex d) = σ - ρ.1 :=
+    ((subIicFinsetEquiv σ).symm ρ : MultiIndex d) = σ - ρ.val :=
   rfl
 
 /-- `MultiIndex.subIicFinsetEquiv` is a self-inverse equivalence on $R_\sigma$. -/

@@ -7,10 +7,15 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.RegularWreathProduct
 
-import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import PaperLib.GroupTheory.PGroup.NormalAbelian
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # $p$-Rank, the Thompson Subgroup $J(G)$, $Q$-Series, and the Oliver Subgroup $\mathfrak{X}(G)$
@@ -42,6 +47,11 @@ Oliver subgroup $\mathfrak{X}(G)$ in finite $p$-groups under standard Lean axiom
 4. **Domain-authentic witnesses**: on `DihedralGroup 4` at $p = 2$, $J(D_8) = \top$ whereas
    $\mathfrak{X}(D_8) \le Z(D_8) \ne \top$ (showing why $p$ odd is essential), while on
    `Multiplicative (ZMod p × ZMod p)` for odd prime $p$, $J(G) = \mathfrak{X}(G) = \top$.
+
+## References
+
+* Xingzhong Xu, *On Oliver's $p$-group conjecture for Sylow subgroups of unitary groups*,
+  arXiv:2412.02195 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,8 +127,8 @@ theorem one_le_pRank_of_isPGroup {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] 
   let E : Subgroup G := zpowers z
   have hE : E.IsElemAbelian p := by
     refine ⟨⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩, fun x hx ↦ ?_⟩
-    · obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp a.2
-      obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp b.2
+    · obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp a.property
+      obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp b.property
       simp only [Subgroup.coe_mul, ← hi, ← hj, (Commute.zpow_zpow_self z i j).eq]
     · obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp hx
       rw [← hi, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, ← hord,
@@ -178,8 +188,10 @@ theorem IsElemAbelian.prod {p : ℕ} {G₁ G₂ : Type*} [Group G₁] [Group G�
     (E₁.prod E₂).IsElemAbelian p := by
   refine ⟨⟨⟨fun a b ↦ Subtype.ext (Prod.ext ?_ ?_)⟩⟩,
     fun x hx ↦ Prod.ext (hE₁.2 x.1 hx.1) (hE₂.2 x.2 hx.2)⟩
-  · exact congrArg Subtype.val (@mul_comm' ↥E₁ _ hE₁.1 ⟨a.1.1, a.2.1⟩ ⟨b.1.1, b.2.1⟩)
-  · exact congrArg Subtype.val (@mul_comm' ↥E₂ _ hE₂.1 ⟨a.1.2, a.2.2⟩ ⟨b.1.2, b.2.2⟩)
+  · exact congrArg Subtype.val
+      (@mul_comm' ↥E₁ _ hE₁.1 ⟨a.val.1, a.property.1⟩ ⟨b.val.1, b.property.1⟩)
+  · exact congrArg Subtype.val
+      (@mul_comm' ↥E₂ _ hE₂.1 ⟨a.val.2, a.property.2⟩ ⟨b.val.2, b.property.2⟩)
 
 /-- The rank of a product of finite elementary abelian $p$-subgroups is the sum of their ranks. -/
 theorem elemAbelianRank_prod {p : ℕ} [Fact p.Prime] {G₁ G₂ : Type*} [Group G₁] [Group G₂]
@@ -313,7 +325,7 @@ theorem thompsonSubgroup_eq_ohm_of_isCyclic (p : ℕ) [Fact p.Prime] (G : Type*)
     have hcard_u : Nat.card ↥Ω = orderOf u := by
       rw [← Nat.card_zpowers, hΩ_zpowers, Subgroup.card_top]
     rw [hcard_u]
-    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hΩ.2 u.1 u.2))
+    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hΩ.2 u.val u.property))
   rcases subsingleton_or_nontrivial G with hsub | hnontriv
   · have hΩ_bot : Ω = ⊥ := Subsingleton.elim Ω ⊥
     change thompsonSubgroup p G = Ω
@@ -368,7 +380,7 @@ theorem elemAbelianRank_thompsonSubgroup_le_one_of_isCyclic (p : ℕ) [Fact p.Pr
     rw [← Nat.card_zpowers, hJ_zpowers, Subgroup.card_top]
   have hdvd : Nat.card ↥J ∣ p := by
     rw [hcard_u]
-    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hJ.2 u.1 u.2))
+    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hJ.2 u.val u.property))
   rw [hJ.natCard_eq_pow_elemAbelianRank] at hdvd
   exact (Nat.pow_le_pow_iff_right hp.one_lt).mp (by simpa using Nat.le_of_dvd hp.pos hdvd)
 
@@ -482,14 +494,14 @@ theorem mem_regularWreathBasePi_iff {D Q : Type*} [Group D] [Group Q] {H : Subgr
 /-- Canonical multiplicative isomorphism `regularWreathBasePi D Q H ≃* (Q → ↥H)`. -/
 def regularWreathBasePiMulEquiv (D Q : Type*) [Group D] [Group Q] (H : Subgroup D) :
     ↥(regularWreathBasePi D Q H) ≃* (Q → ↥H) where
-  toFun w q := ⟨w.1.left q, w.2.1 q⟩
-  invFun f := ⟨⟨fun q ↦ (f q).1, 1⟩, ⟨fun q ↦ (f q).2, rfl⟩⟩
+  toFun w q := ⟨w.val.left q, w.property.1 q⟩
+  invFun f := ⟨⟨fun q ↦ (f q).val, 1⟩, ⟨fun q ↦ (f q).property, rfl⟩⟩
   left_inv w := by
     ext q
     · rfl
-    · exact w.2.2.symm
+    · exact w.property.2.symm
   right_inv f := rfl
-  map_mul' w₁ w₂ := by ext q; simp [w₁.2.2]
+  map_mul' w₁ w₂ := by ext q; simp [w₁.property.2]
 
 /-- If $H \le D$ is an elementary abelian $p$-subgroup, then `regularWreathBasePi D Q H` is an
 elementary abelian $p$-subgroup of $D \wr_r Q$. -/
@@ -499,8 +511,8 @@ theorem IsElemAbelian.regularWreathBasePi {p : ℕ} {D Q : Type*} [Group D] [Gro
   let e := regularWreathBasePiMulEquiv D Q H
   have hpi : (⊤ : Subgroup (Q → ↥H)).IsElemAbelian p := by
     refine ⟨⟨⟨fun a b ↦ Subtype.ext (funext fun q ↦ ?_)⟩⟩, fun f _ ↦ funext fun q ↦ ?_⟩
-    · exact @mul_comm' ↥H _ hH.1 (a.1 q) (b.1 q)
-    · exact Subtype.ext (hH.2 (f q).1 (f q).2)
+    · exact @mul_comm' ↥H _ hH.1 (a.val q) (b.val q)
+    · exact Subtype.ext (hH.2 (f q).val (f q).property)
   have hcomap := hpi.comap_of_injective (f := e.toMonoidHom) e.injective
   rw [Subgroup.comap_top] at hcomap
   refine ⟨⟨⟨fun a b ↦ Subtype.ext_iff.mp
@@ -619,12 +631,12 @@ private lemma rank_lt_mul_pRank_of_not_le_base {p : ℕ} [Fact p.Prime] (hp_odd 
       rw [hpow_eq, hconj_step u hu ((x.right⁻¹) ^ k), ih u hu]
       simp only [c, mul_inv_rev, mul_assoc]
   let eval1 : ↥E₀ →* P :=
-    { toFun := fun u ↦ u.1.left 1
+    { toFun := fun u ↦ u.val.left 1
       map_one' := rfl
       map_mul' := fun u₁ u₂ ↦ by
-        change (u₁.1 * u₂.1).left 1 = u₁.1.left 1 * u₂.1.left 1
-        change u₁.1.left 1 * u₂.1.left (u₁.1.right⁻¹ * 1) = _
-        rw [u₁.2.2.2, inv_one, one_mul] }
+        change (u₁.val * u₂.val).left 1 = u₁.val.left 1 * u₂.val.left 1
+        change u₁.val.left 1 * u₂.val.left (u₁.val.right⁻¹ * 1) = _
+        rw [u₁.property.2.2, inv_one, one_mul] }
   have heval1_inj : Function.Injective eval1 := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     rintro ⟨u, hu⟩ hker
@@ -637,8 +649,8 @@ private lemma rank_lt_mul_pRank_of_not_le_base {p : ℕ} [Fact p.Prime] (hp_odd 
   have hrk_E₀ : E₀.elemAbelianRank p hE₀ ≤ pRank p P := by
     have htop_E₀ : (⊤ : Subgroup ↥E₀).IsElemAbelian p := by
       refine ⟨⟨⟨fun a b ↦ Subtype.ext (Subtype.ext ?_)⟩⟩, fun a _ ↦ ?_⟩
-      · exact congrArg Subtype.val (@mul_comm' ↥E₀ _ hE₀.1 a.1 b.1)
-      · exact Subtype.ext (hE₀.2 a.1 a.2)
+      · exact congrArg Subtype.val (@mul_comm' ↥E₀ _ hE₀.1 a.val b.val)
+      · exact Subtype.ext (hE₀.2 a.val a.property)
     have hmap_rk : ((⊤ : Subgroup ↥E₀).map eval1).elemAbelianRank p (htop_E₀.map eval1) =
         (⊤ : Subgroup ↥E₀).elemAbelianRank p htop_E₀ :=
       elemAbelianRank_map_of_injective htop_E₀ heval1_inj
@@ -658,12 +670,12 @@ private lemma rank_lt_mul_pRank_of_not_le_base {p : ℕ} [Fact p.Prime] (hp_odd 
 private def evalBasePiHom {p : ℕ} [Fact p.Prime] {P : Type*} [Group P]
     (q : Multiplicative (ZMod p)) :
     ↥(regularWreathBasePi P (Multiplicative (ZMod p)) ⊤) →* P where
-  toFun w := w.1.left q
+  toFun w := w.val.left q
   map_one' := rfl
   map_mul' w₁ w₂ := by
-    change (w₁.1 * w₂.1).left q = w₁.1.left q * w₂.1.left q
-    change w₁.1.left q * w₂.1.left (w₁.1.right⁻¹ * q) = _
-    rw [w₁.2.2, inv_one, one_mul]
+    change (w₁.val * w₂.val).left q = w₁.val.left q * w₂.val.left q
+    change w₁.val.left q * w₂.val.left (w₁.val.right⁻¹ * q) = _
+    rw [w₁.property.2, inv_one, one_mul]
 
 private def evalBasePi {p : ℕ} [Fact p.Prime] {P : Type*} [Group P]
     (E : Subgroup (P ≀ᵣ Multiplicative (ZMod p)))
@@ -684,12 +696,12 @@ private lemma card_le_prod_evalBasePi {p : ℕ} [Fact p.Prime] {P : Type*} [Grou
     Nat.card ↥E ≤ ∏ q : Multiplicative (ZMod p), Nat.card ↥(evalBasePi E q) := by
   let Q := Multiplicative (ZMod p)
   let φ : ↥E → ∀ q : Q, ↥(evalBasePi E q) :=
-    fun w q ↦ ⟨w.1.left q, ⟨⟨w.1, hbase w.2⟩, w.2, rfl⟩⟩
+    fun w q ↦ ⟨w.val.left q, ⟨⟨w.val, hbase w.property⟩, w.property, rfl⟩⟩
   have hφ_inj : Function.Injective φ := by
     intro w₁ w₂ h
     ext q
     · exact congrArg Subtype.val (congrFun h q)
-    · exact (hbase w₁.2).2.trans (hbase w₂.2).2.symm
+    · exact (hbase w₁.property).2.trans (hbase w₂.property).2.symm
   rw [← Nat.card_pi]
   exact Nat.card_le_card_of_injective φ hφ_inj
 
@@ -1023,30 +1035,30 @@ private lemma admitsQSeries_sup_single {p : ℕ} {G : Type*} [Group G] {K M : Su
     · rw [hp0, iterCommutator_zero] at hcomm ⊢; exact hcomm
     · rw [iterCommutator_sup_eq_of_commutator_eq_bot _ K M hDK hp1]; exact hcomm
   let R_ext : Fin ((n + 1) + 1) → Subgroup G := fun idx ↦
-    if h : idx.1 ≤ n then R ⟨idx.1, Nat.lt_succ_of_le h⟩ else K ⊔ M
-  have h_le : ∀ (idx : Fin (n + 2)) (h : idx.1 ≤ n),
-      R_ext idx = R ⟨idx.1, Nat.lt_succ_of_le h⟩ := fun _ h ↦ by simp [R_ext, h]
-  have h_gt : ∀ (idx : Fin (n + 2)) (h : ¬ idx.1 ≤ n),
+    if h : idx.val ≤ n then R ⟨idx.val, Nat.lt_succ_of_le h⟩ else K ⊔ M
+  have h_le : ∀ (idx : Fin (n + 2)) (h : idx.val ≤ n),
+      R_ext idx = R ⟨idx.val, Nat.lt_succ_of_le h⟩ := fun _ h ↦ by simp [R_ext, h]
+  have h_gt : ∀ (idx : Fin (n + 2)) (h : ¬ idx.val ≤ n),
       R_ext idx = K ⊔ M := fun _ h ↦ by simp [R_ext, h]
   refine ⟨inferInstance, n + 1, R_ext, ⟨?_, ?_, ?_, ?_⟩, by rw [h_gt (Fin.last (n + 1)) (by simp)]⟩
   · rw [h_le 0 (Nat.zero_le n)]; exact hR0
   · intro i j hij
-    by_cases hj : j.1 ≤ n
+    by_cases hj : j.val ≤ n
     · rw [h_le i (le_trans hij hj), h_le j hj]; exact hR_mono hij
-    · by_cases hi : i.1 ≤ n
+    · by_cases hi : i.val ≤ n
       · rw [h_le i hi, h_gt j hj]
-        exact (hR_mono (Fin.le_last ⟨i.1, Nat.lt_succ_of_le hi⟩)).trans (hR_last ▸ le_sup_left)
+        exact (hR_mono (Fin.le_last ⟨i.val, Nat.lt_succ_of_le hi⟩)).trans (hR_last ▸ le_sup_left)
       · rw [h_gt i hi, h_gt j hj]
   · intro idx
-    by_cases h : idx.1 ≤ n
+    by_cases h : idx.val ≤ n
     · rw [h_le idx h]; exact hR_norm _
     · rw [h_gt idx h]; infer_instance
   · intro i
-    by_cases hi : i.1 < n
-    · rw [h_le i.castSucc (Nat.le_of_lt hi), h_le i.succ hi]; exact hR_comm ⟨i.1, hi⟩
-    · have hi_eq : i.1 = n := by omega
+    by_cases hi : i.val < n
+    · rw [h_le i.castSucc (Nat.le_of_lt hi), h_le i.succ hi]; exact hR_comm ⟨i.val, hi⟩
+    · have hi_eq : i.val = n := by omega
       rw [h_le i.castSucc (by simp [hi_eq]), h_gt i.succ (by simp [hi_eq])]
-      have hlast : (⟨i.castSucc.1, Nat.lt_succ_of_le (by simp [hi_eq])⟩ : Fin (n + 1)) =
+      have hlast : (⟨i.castSucc.val, Nat.lt_succ_of_le (by simp [hi_eq])⟩ : Fin (n + 1)) =
           Fin.last n := Fin.ext (by simp [hi_eq])
       rw [hlast, hR_last]; exact h_ext_comm
 
@@ -1351,7 +1363,7 @@ private lemma elemAbelianRank_two_of_four_mem {V : Subgroup (DihedralGroup 4)}
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   have hcardS : Nat.card ↥S = 4 := by rw [Nat.card_eq_fintype_card, Fintype.card_coe]; exact hcard
   have h4 : 4 ≤ Nat.card ↥V := by
-    have hle := Nat.card_le_card_of_injective (fun x : ↥S ↦ (⟨x.1, hsub x.1 x.2⟩ : ↥V))
+    have hle := Nat.card_le_card_of_injective (fun x : ↥S ↦ (⟨x.val, hsub x.val x.property⟩ : ↥V))
       (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
     omega
   rw [hV.natCard_eq_pow_elemAbelianRank] at h4
@@ -1434,30 +1446,26 @@ theorem oliverSubgroup_two_four_le_center :
     | zero => change Q 0 ≤ _; rw [hQ0]; exact bot_le
     | succ m ih =>
       have hprev := ih (Nat.lt_of_succ_lt hm)
-      have hcent : Subgroup.centralizer (Q ⟨m, Nat.lt_of_succ_lt hm⟩ : Set (DihedralGroup 4)) =
-          ⊤ := by
-        refine top_unique ?_
-        have hcc :
-            Subgroup.centralizer (Subgroup.center (DihedralGroup 4) : Set (DihedralGroup 4)) =
-              ⊤ := by
-          ext g; simp only [Subgroup.mem_centralizer_iff, Subgroup.mem_top, iff_true]
-          exact fun x hx ↦ (Subgroup.mem_center_iff.mp hx g).symm
-        exact hcc ▸ Subgroup.centralizer_le (SetLike.coe_subset_coe.mpr hprev)
+      have hcc :
+          Subgroup.centralizer (Subgroup.center (DihedralGroup 4) : Set (DihedralGroup 4)) = ⊤ := by
+        ext g; simp only [Subgroup.mem_centralizer_iff, Subgroup.mem_top, iff_true]
+        exact fun x hx ↦ (Subgroup.mem_center_iff.mp hx g).symm
+      have hcent :
+          Subgroup.centralizer (Q ⟨m, Nat.lt_of_succ_lt hm⟩ : Set (DihedralGroup 4)) = ⊤ :=
+        top_unique (hcc ▸ Subgroup.centralizer_le (SetLike.coe_subset_coe.mpr hprev))
       have hcom := hQ_comm ⟨m, Nat.lt_succ_iff.mp hm⟩
-      change Subgroup.iterCommutator
-        ((Subgroup.centralizer (Q ⟨m, Nat.lt_of_succ_lt hm⟩ : Set (DihedralGroup 4))).ohm 2 1)
-        (Q ⟨m + 1, hm⟩) (2 - 1) = ⊥ at hcom
-      rw [hcent, top_ohm_two_one_dihedralGroup_four] at hcom; simpa using hcom
+      rw [show (⟨m, Nat.lt_succ_iff.mp hm⟩ : Fin n).castSucc = ⟨m, Nat.lt_of_succ_lt hm⟩ from rfl,
+        hcent, top_ohm_two_one_dihedralGroup_four] at hcom
+      simpa using hcom
   exact hstep (Fin.last n)
 
 /-- At $p = 2$, `Subgroup.oliverSubgroup 2 (DihedralGroup 4) ≠ ⊤`, witnessing that Oliver's
 conjecture $J(S) \le \mathfrak{X}(S)$ requires $p$ to be odd. -/
-theorem oliverSubgroup_two_four_ne_top :
-    Subgroup.oliverSubgroup 2 (DihedralGroup 4) ≠ ⊤ := by
+theorem oliverSubgroup_two_four_ne_top : Subgroup.oliverSubgroup 2 (DihedralGroup 4) ≠ ⊤ := by
   intro htop
-  have hmem : DihedralGroup.r 1 ∈ Subgroup.center (DihedralGroup 4) :=
-    oliverSubgroup_two_four_le_center (htop ▸ Subgroup.mem_top _)
-  have hcomm := Subgroup.mem_center_iff.mp hmem (DihedralGroup.sr 0)
+  have hcomm := Subgroup.mem_center_iff.mp
+    (oliverSubgroup_two_four_le_center (htop ▸ Subgroup.mem_top (DihedralGroup.r 1)))
+    (DihedralGroup.sr 0)
   revert hcomm; decide
 
 end DihedralGroup

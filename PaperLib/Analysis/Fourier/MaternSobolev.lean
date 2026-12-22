@@ -62,6 +62,12 @@ identification.
   `Real.maternKerElem_one_half_euclideanSpace_one_witness`,
   `Real.maternKerElem_one_half_ne_of_ne`:
   scaled, Bessel-form, and subset-restricted Matérn RKHS equivalences, and 1D `H¹(ℝ)` witnesses.
+
+## References
+
+* Nathan Powell, Jia Guo, Sai Tej Parachuri, John Burns, Boone Estes, et al., *Kernel Methods
+  for Regression in Continuous Time over Subsets and Manifolds*, arXiv:2209.03804 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1273,7 +1279,8 @@ theorem exists_continuousLinearEquiv_of_kernel_eq_smul {X H₁ H₂ : Type*}
     (RKHS.exists_clm_coe_eq_and_norm_le_iff_posSemidef (Real.sqrt_nonneg c)).mpr hpsd21
   have hleft : Function.LeftInverse S T := fun f ↦ RKHS.ext fun x ↦ by rw [hS_coe, hT_coe]
   have hright : Function.RightInverse S T := fun g ↦ RKHS.ext fun x ↦ by rw [hT_coe, hS_coe]
-  let e : H₁ ≃L[ℝ] H₂ := ContinuousLinearEquiv.equivOfInverse T S hleft hright
+  let e : H₁ ≃L[ℝ] H₂ := ContinuousLinearEquiv.ofContinuousLinearMap T S
+    (ContinuousLinearMap.ext hright) (ContinuousLinearMap.ext hleft)
   refine ⟨e, fun f x ↦ hT_coe f x, fun f ↦ ?_⟩
   have hle1 : ‖T f‖ ≤ (√c)⁻¹ * ‖f‖ :=
     (T.le_opNorm f).trans (mul_le_mul_of_nonneg_right hT_norm (norm_nonneg f))
@@ -1376,7 +1383,7 @@ functions on `T` and scaling norms by `√c`. -/
 theorem exists_continuousLinearEquiv_restrictSpace_of_kernel_eq_mul_matern
     {T : Set E} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H T ℝ] {c ν a : ℝ} (hc : 0 < c) (hν : 0 < ν) (ha : 0 < a)
-    (hker : ∀ x y : T, RKHS.kernel H x y 1 = c * maternCorrelation ν a (x.1 - y.1)) :
+    (hker : ∀ x y : T, RKHS.kernel H x y 1 = c * maternCorrelation ν a (x.val - y.val)) :
     ∃ e : H ≃L[ℝ] RKHS.RestrictSpace (MaternRKHS E hν ha) T,
       (∀ (f : H) (x : T), e f x = f x) ∧ ∀ f : H, ‖e f‖ = √c * ‖f‖ := by
   obtain ⟨e₁, he₁_coe, he₁_norm⟩ :=

@@ -68,6 +68,11 @@ finite open probability simplices $\Delta_n^\circ$ invariant under congruent Mar
   `InformationTheory.not_isCongruentMarkovInvariant_conformalFisherRao`,
   `InformationTheory.nonCongruentMarkov_not_preserve_fisherRao`,
   `InformationTheory.not_isSymmetricPosDefMetricFamily_zero`: sharpness witnesses.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,16 +196,16 @@ theorem MarkovCongruence.continuous_mapOpenSimplex {ι κ : Type*} [Fintype ι] 
 /-- Pushforward linear map on zero-sum tangent spaces induced by `K`. -/
 def MarkovCongruence.mapTangent {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
     (K : MarkovCongruence ι κ) : simplexTangent ι →ₗ[ℝ] simplexTangent κ where
-  toFun u := ⟨fun j ↦ u.1 (K.proj j) * K.weight j, by
-    rw [mem_simplexTangent_sum_iff, K.sum_comp_mul_weight (fun i ↦ u.1 i)]
-    exact mem_simplexTangent_sum_iff.mp u.2⟩
+  toFun u := ⟨fun j ↦ u.val (K.proj j) * K.weight j, by
+    rw [mem_simplexTangent_sum_iff, K.sum_comp_mul_weight (fun i ↦ u.val i)]
+    exact mem_simplexTangent_sum_iff.mp u.property⟩
   map_add' u v := by ext j; simp [add_mul]
   map_smul' c u := by ext j; simp [mul_assoc]
 
 @[simp, grind =]
 theorem MarkovCongruence.mapTangent_apply {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
     (K : MarkovCongruence ι κ) (u : simplexTangent ι) (j : κ) :
-    (K.mapTangent u).1 j = u.1 (K.proj j) * K.weight j := by rfl
+    (K.mapTangent u).val j = u.val (K.proj j) * K.weight j := by rfl
 
 theorem MarkovCongruence.mapTangent_injective {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
     (K : MarkovCongruence ι κ) : Function.Injective K.mapTangent := by
@@ -208,7 +213,7 @@ theorem MarkovCongruence.mapTangent_injective {ι κ : Type*} [Fintype ι] [Fint
   intro u hu
   ext i
   obtain ⟨j, rfl⟩ := K.proj_surjective i
-  have hj := congrArg (fun v : simplexTangent κ ↦ v.1 j) hu
+  have hj := congrArg (fun v : simplexTangent κ ↦ v.val j) hu
   simp only [K.mapTangent_apply, ZeroMemClass.coe_zero, Pi.zero_apply, mul_eq_zero] at hj
   exact hj.resolve_right (K.weight_pos j).ne'
 
@@ -337,12 +342,13 @@ def MarkovCongruence.ofEquiv {ι κ : Type*} [Fintype ι] [Fintype κ] [Decidabl
 
 theorem MarkovCongruence.mapOpenSimplex_ofEquiv_weights {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (e : κ ≃ ι) (p : OpenProbSimplex ι) (j : κ) :
-    ((MarkovCongruence.ofEquiv e).mapOpenSimplex p).1.weights j = p.1.weights (e j) := by
+    ((MarkovCongruence.ofEquiv e).mapOpenSimplex p).toProbSimplex.weights j =
+      p.toProbSimplex.weights (e j) := by
   simp [MarkovCongruence.ofEquiv]
 
 theorem MarkovCongruence.mapTangent_ofEquiv_apply {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (e : κ ≃ ι) (u : simplexTangent ι) (j : κ) :
-    ((MarkovCongruence.ofEquiv e).mapTangent u).1 j = u.1 (e j) := by
+    ((MarkovCongruence.ofEquiv e).mapTangent u).val j = u.val (e j) := by
   simp [MarkovCongruence.ofEquiv]
 
 @[simp]
@@ -358,38 +364,38 @@ theorem MarkovCongruence.mapOpenSimplex_ofEquiv_uniform {n : ℕ} [NeZero n]
 /-- Equivalence of `OpenProbSimplex ι` and `OpenProbSimplex κ` induced by `e : ι ≃ κ`. -/
 def equivOpenSimplex {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ) :
     OpenProbSimplex ι ≃ OpenProbSimplex κ where
-  toFun p := OpenProbSimplex.ofFun (fun j ↦ p.1.weights (e.symm j))
+  toFun p := OpenProbSimplex.ofFun (fun j ↦ p.toProbSimplex.weights (e.symm j))
     (fun j ↦ openProbSimplex_pos p (e.symm j))
-    (by rw [Equiv.sum_comp e.symm (fun i ↦ p.1.weights i), openProbSimplex_sum_weights])
-  invFun q := OpenProbSimplex.ofFun (fun i ↦ q.1.weights (e i))
+    (by rw [Equiv.sum_comp e.symm (fun i ↦ p.toProbSimplex.weights i), openProbSimplex_sum_weights])
+  invFun q := OpenProbSimplex.ofFun (fun i ↦ q.toProbSimplex.weights (e i))
     (fun i ↦ openProbSimplex_pos q (e i))
-    (by rw [Equiv.sum_comp e (fun j ↦ q.1.weights j), openProbSimplex_sum_weights])
+    (by rw [Equiv.sum_comp e (fun j ↦ q.toProbSimplex.weights j), openProbSimplex_sum_weights])
   left_inv p := OpenProbSimplex.ext fun i ↦ by simp
   right_inv q := OpenProbSimplex.ext fun j ↦ by simp
 
 @[simp, grind =]
 theorem equivOpenSimplex_weights {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ)
     (p : OpenProbSimplex ι) (j : κ) :
-    (equivOpenSimplex e p).1.weights j = p.1.weights (e.symm j) := by
+    (equivOpenSimplex e p).toProbSimplex.weights j = p.toProbSimplex.weights (e.symm j) := by
   simp [equivOpenSimplex]
 
 /-- Linear equivalence of `simplexTangent ι` and `simplexTangent κ` induced by `e : ι ≃ κ`. -/
 def equivTangent {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ) :
     simplexTangent ι ≃ₗ[ℝ] simplexTangent κ where
-  toFun u := ⟨fun j ↦ u.1 (e.symm j), by
-    rw [mem_simplexTangent_sum_iff, Equiv.sum_comp e.symm (fun i ↦ u.1 i)]
-    exact mem_simplexTangent_sum_iff.mp u.2⟩
+  toFun u := ⟨fun j ↦ u.val (e.symm j), by
+    rw [mem_simplexTangent_sum_iff, Equiv.sum_comp e.symm (fun i ↦ u.val i)]
+    exact mem_simplexTangent_sum_iff.mp u.property⟩
   map_add' u v := by ext j; rfl
   map_smul' c u := by ext j; rfl
-  invFun v := ⟨fun i ↦ v.1 (e i), by
-    rw [mem_simplexTangent_sum_iff, Equiv.sum_comp e (fun j ↦ v.1 j)]
-    exact mem_simplexTangent_sum_iff.mp v.2⟩
+  invFun v := ⟨fun i ↦ v.val (e i), by
+    rw [mem_simplexTangent_sum_iff, Equiv.sum_comp e (fun j ↦ v.val j)]
+    exact mem_simplexTangent_sum_iff.mp v.property⟩
   left_inv u := by ext i; simp
   right_inv v := by ext j; simp
 
 @[simp, grind =]
 theorem equivTangent_apply {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ)
-    (u : simplexTangent ι) (j : κ) : (equivTangent e u).1 j = u.1 (e.symm j) := by rfl
+    (u : simplexTangent ι) (j : κ) : (equivTangent e u).val j = u.val (e.symm j) := by rfl
 
 /-- Transport a `MarkovCongruence ι κ` along equivalences `e₁ : ι ≃ ι'` and `e₂ : κ ≃ κ'`. -/
 def MarkovCongruence.congr {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
@@ -533,13 +539,13 @@ def MarkovCongruence.rationalSubdivision {m N : ℕ} (r : Fin m → ℕ) (hr : �
 
 theorem MarkovCongruence.mapOpenSimplex_rationalSubdivision {m N : ℕ} [NeZero N]
     (r : Fin m → ℕ) (hr : ∀ i, 0 < r i) (hN : ∑ i, r i = N) (p : OpenProbSimplex (Fin m))
-    (hp : ∀ i, p.1.weights i = (r i : ℝ) / (N : ℝ)) :
+    (hp : ∀ i, p.toProbSimplex.weights i = (r i : ℝ) / (N : ℝ)) :
     (MarkovCongruence.rationalSubdivision r hr hN).mapOpenSimplex p =
       uniformOpenProbSimplex N := by
   ext j
   simp only [mapOpenSimplex_weights, uniformOpenProbSimplex_weights]
   set i := (MarkovCongruence.rationalSubdivision r hr hN).proj j
-  have hp_i : p.1.weights i = (r i : ℝ) / (N : ℝ) := hp i
+  have hp_i : p.toProbSimplex.weights i = (r i : ℝ) / (N : ℝ) := hp i
   have hw_j : (MarkovCongruence.rationalSubdivision r hr hN).weight j = (r i : ℝ)⁻¹ := rfl
   rw [hp_i, hw_j]
   have hri : (r i : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (hr i).ne'
@@ -552,14 +558,15 @@ theorem fisherRaoInner_mapTangent_markovCongruence {ι κ : Type*} [Fintype ι] 
       fisherRaoInner p u v := by
   simp only [fisherRaoInner_def, K.mapOpenSimplex_weights, K.mapTangent_apply]
   have hterm : ∀ j : κ,
-      (u.1 (K.proj j) * K.weight j) * (v.1 (K.proj j) * K.weight j) /
-        (p.1.weights (K.proj j) * K.weight j) =
-      (u.1 (K.proj j) * v.1 (K.proj j) / p.1.weights (K.proj j)) * K.weight j := fun j ↦ by
+      (u.val (K.proj j) * K.weight j) * (v.val (K.proj j) * K.weight j) /
+        (p.toProbSimplex.weights (K.proj j) * K.weight j) =
+      (u.val (K.proj j) * v.val (K.proj j) / p.toProbSimplex.weights (K.proj j)) *
+        K.weight j := fun j ↦ by
     have hw : K.weight j ≠ 0 := (K.weight_pos j).ne'
-    have hp : p.1.weights (K.proj j) ≠ 0 := openProbSimplex_ne_zero p (K.proj j)
+    have hp : p.toProbSimplex.weights (K.proj j) ≠ 0 := openProbSimplex_ne_zero p (K.proj j)
     field_simp [hw, hp]
   rw [Finset.sum_congr rfl fun j _ ↦ hterm j,
-    K.sum_comp_mul_weight (fun i ↦ u.1 i * v.1 i / p.1.weights i)]
+    K.sum_comp_mul_weight (fun i ↦ u.val i * v.val i / p.toProbSimplex.weights i)]
 
 /-- Congruent Markov invariance of the Fisher–Rao Riemannian bundle metric. -/
 theorem fisherRaoRiemannianMetric_pullback_markovCongruence {k m : ℕ}
@@ -650,7 +657,7 @@ def diffVec {n : ℕ} (i j : Fin n) : simplexTangent (Fin n) :=
 
 @[simp, grind =]
 theorem diffVec_apply {n : ℕ} (i j k : Fin n) :
-    (diffVec i j).1 k = (if k = i then (1 : ℝ) else 0) - (if k = j then 1 else 0) := by rfl
+    (diffVec i j).val k = (if k = i then (1 : ℝ) else 0) - (if k = j then 1 else 0) := by rfl
 
 private lemma diffVec_sub_diffVec {n : ℕ} (i j k : Fin n) :
     diffVec i k - diffVec j k = diffVec i j := by
@@ -660,13 +667,13 @@ private lemma tangentBasisVec_eq_diffVec (n : ℕ) [NeZero n] (a : Fin (n - 1)) 
     tangentBasisVec n a = diffVec (coordFin a) (lastFin n) := by
   ext i
   simp only [tangentBasisVec_apply, diffVec_apply]
-  have h1 : (i = coordFin a) ↔ i.1 = a.1 := Fin.ext_iff
-  have h2 : (i = lastFin n) ↔ i.1 = n - 1 := Fin.ext_iff
+  have h1 : (i = coordFin a) ↔ i.val = a.val := Fin.ext_iff
+  have h2 : (i = lastFin n) ↔ i.val = n - 1 := Fin.ext_iff
   simp [h1, h2]
 
 private lemma sum_diffVec_mul_self {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    ∑ m : Fin n, (diffVec i j).1 m * (diffVec i j).1 m = 2 := by
-  have hterm : ∀ m : Fin n, (diffVec i j).1 m * (diffVec i j).1 m =
+    ∑ m : Fin n, (diffVec i j).val m * (diffVec i j).val m = 2 := by
+  have hterm : ∀ m : Fin n, (diffVec i j).val m * (diffVec i j).val m =
       (if m = i then (1 : ℝ) else 0) + (if m = j then 1 else 0) := fun m ↦ by
     by_cases hmi : m = i <;> by_cases hmj : m = j
     · exact False.elim (hij (hmi.symm.trans hmj))
@@ -678,8 +685,8 @@ private lemma sum_diffVec_mul_self {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
 
 private lemma sum_diffVec_mul_distinct {n : ℕ} {i j k : Fin n} (hij : i ≠ j) (hik : i ≠ k)
     (hjk : j ≠ k) :
-    ∑ m : Fin n, (diffVec i k).1 m * (diffVec j k).1 m = 1 := by
-  have hterm : ∀ m : Fin n, (diffVec i k).1 m * (diffVec j k).1 m =
+    ∑ m : Fin n, (diffVec i k).val m * (diffVec j k).val m = 1 := by
+  have hterm : ∀ m : Fin n, (diffVec i k).val m * (diffVec j k).val m =
       if m = k then (1 : ℝ) else 0 := fun m ↦ by
     by_cases hmi : m = i <;> by_cases hmj : m = j <;> by_cases hmk : m = k
     · exact False.elim (hik (hmi.symm.trans hmk))
@@ -715,7 +722,7 @@ theorem eq_smul_sum_mul_of_perm_invariant {n : ℕ} (hn : 2 ≤ n)
     let i₀ : Fin n := ⟨0, by omega⟩
     let i₁ : Fin n := ⟨1, by omega⟩
     let A : ℝ := B (diffVec i₀ i₁) (diffVec i₀ i₁) / 2
-    ∀ u v : simplexTangent (Fin n), B u v = A * ∑ i : Fin n, u.1 i * v.1 i := by
+    ∀ u v : simplexTangent (Fin n), B u v = A * ∑ i : Fin n, u.val i * v.val i := by
   intro i₀ i₁ A
   have hi01 : i₀ ≠ i₁ := by intro h; have hv := congrArg Fin.val h; simp [i₀, i₁] at hv
   have hdiag : ∀ i j : Fin n, i ≠ j → B (diffVec i j) (diffVec i j) = 2 * A := by
@@ -748,15 +755,15 @@ theorem eq_smul_sum_mul_of_perm_invariant {n : ℕ} (hn : 2 ≤ n)
     linarith
   have hbasis : ∀ a b : Fin (n - 1),
       B (tangentBasis n a) (tangentBasis n b) =
-        A * ∑ i : Fin n, (tangentBasis n a).1 i * (tangentBasis n b).1 i := by
+        A * ∑ i : Fin n, (tangentBasis n a).val i * (tangentBasis n b).val i := by
     intro a b
     have : NeZero n := ⟨by omega⟩
     rw [tangentBasis_apply, tangentBasis_apply, tangentBasisVec_eq_diffVec,
       tangentBasisVec_eq_diffVec]
     have ha_ne : coordFin a ≠ lastFin n := by
-      intro h; have ha := a.2; have hv : a.1 = n - 1 := congrArg Fin.val h; omega
+      intro h; have ha := a.isLt; have hv : a.val = n - 1 := congrArg Fin.val h; omega
     have hb_ne : coordFin b ≠ lastFin n := by
-      intro h; have hb := b.2; have hv : b.1 = n - 1 := congrArg Fin.val h; omega
+      intro h; have hb := b.isLt; have hv : b.val = n - 1 := congrArg Fin.val h; omega
     by_cases hab : a = b
     · subst hab
       rw [hdiag _ _ ha_ne, sum_diffVec_mul_self ha_ne]; ring
@@ -764,7 +771,7 @@ theorem eq_smul_sum_mul_of_perm_invariant {n : ℕ} (hn : 2 ≤ n)
         intro h; have hv := congrArg Fin.val h; exact hab (Fin.ext hv)
       rw [hoff _ _ _ hcab ha_ne hb_ne, sum_diffVec_mul_distinct hcab ha_ne hb_ne, mul_one]
   let E : simplexTangent (Fin n) →ₗ[ℝ] simplexTangent (Fin n) →ₗ[ℝ] ℝ :=
-    LinearMap.mk₂ ℝ (fun u v ↦ A * ∑ i : Fin n, u.1 i * v.1 i)
+    LinearMap.mk₂ ℝ (fun u v ↦ A * ∑ i : Fin n, u.val i * v.val i)
       (fun u₁ u₂ v ↦ by
         simp only [Submodule.coe_add, Pi.add_apply, add_mul, sum_add_distrib, mul_add])
       (fun c u v ↦ by
@@ -774,7 +781,8 @@ theorem eq_smul_sum_mul_of_perm_invariant {n : ℕ} (hn : 2 ≤ n)
         simp only [Submodule.coe_add, Pi.add_apply, mul_add, sum_add_distrib, mul_add])
       (fun c u v ↦ by
         simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
-        have hsum : (∑ i : Fin n, u.1 i * (c * v.1 i)) = c * ∑ i : Fin n, u.1 i * v.1 i := by
+        have hsum : (∑ i : Fin n, u.val i * (c * v.val i)) =
+            c * ∑ i : Fin n, u.val i * v.val i := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
         rw [hsum]; ring)
   have hE : B = E := (tangentBasis n).ext fun a ↦ (tangentBasis n).ext fun b ↦ hbasis a b
@@ -788,7 +796,7 @@ end MetricFamiliesAndPerm
 section ChentsovProof
 
 private lemma sum_tangentBasisVec_fin2_sq :
-    ∑ i : Fin 2, (tangentBasisVec 2 0).1 i * (tangentBasisVec 2 0).1 i = 2 := by
+    ∑ i : Fin 2, (tangentBasisVec 2 0).val i * (tangentBasisVec 2 0).val i = 2 := by
   simp [Fin.sum_univ_two, tangentBasisVec_apply]; norm_num
 
 private lemma uniform_scaling_of_markovInvariant (g : StatisticalMetricFamily)
@@ -802,7 +810,7 @@ private lemma uniform_scaling_of_markovInvariant (g : StatisticalMetricFamily)
     subst hn_eq
     have hu0 : u = 0 := by
       ext i; fin_cases i
-      have h := mem_simplexTangent_sum_iff.mp u.2
+      have h := mem_simplexTangent_sum_iff.mp u.property
       simpa using h
     subst hu0
     simp [fisherRaoInner_def]
@@ -817,7 +825,7 @@ private lemma uniform_scaling_of_markovInvariant (g : StatisticalMetricFamily)
         let i₁ : Fin m := ⟨1, by omega⟩
         let A : ℝ := g m (uniformOpenProbSimplex m) (diffVec i₀ i₁) (diffVec i₀ i₁) / 2
         ∀ x y : simplexTangent (Fin m),
-          g m (uniformOpenProbSimplex m) x y = A * ∑ i : Fin m, x.1 i * y.1 i :=
+          g m (uniformOpenProbSimplex m) x y = A * ∑ i : Fin m, x.val i * y.val i :=
       fun m _ hm ↦ eq_smul_sum_mul_of_perm_invariant hm (g m (uniformOpenProbSimplex m))
         (hSymm.1 m _) (hperm m)
     have hn2_mul : 2 ≤ 2 * n := by omega
@@ -829,33 +837,33 @@ private lemma uniform_scaling_of_markovInvariant (g : StatisticalMetricFamily)
       (diffVec ⟨0, h0_2n⟩ ⟨1, h1_2n⟩) / 2
     have h2n_eq : ∀ x y : simplexTangent (Fin (2 * n)),
         g (2 * n) (uniformOpenProbSimplex (2 * n)) x y =
-          A2n * ∑ j : Fin (2 * n), x.1 j * y.1 j := hA_fn (2 * n) hn2_mul
+          A2n * ∑ j : Fin (2 * n), x.val j * y.val j := hA_fn (2 * n) hn2_mul
     set An := g n (uniformOpenProbSimplex n) (diffVec ⟨0, h0_n⟩ ⟨1, h1_n⟩)
       (diffVec ⟨0, h0_n⟩ ⟨1, h1_n⟩) / 2
     have hn_eq : ∀ x y : simplexTangent (Fin n),
-        g n (uniformOpenProbSimplex n) x y = An * ∑ i : Fin n, x.1 i * y.1 i := hA_fn n hn2
+        g n (uniformOpenProbSimplex n) x y = An * ∑ i : Fin n, x.val i * y.val i := hA_fn n hn2
     have hK1 := hInv 2 (2 * n) (MarkovCongruence.uniformProdLeft n) (uniformOpenProbSimplex 2)
       (tangentBasisVec 2 0) (tangentBasisVec 2 0)
     rw [MarkovCongruence.mapOpenSimplex_uniformProdLeft, h2n_eq] at hK1
     have hsum1 :
         ∑ j : Fin (2 * n), ((MarkovCongruence.uniformProdLeft n).mapTangent
-          (tangentBasisVec 2 0)).1 j * ((MarkovCongruence.uniformProdLeft n).mapTangent
-          (tangentBasisVec 2 0)).1 j = 2 / (n : ℝ) := by
+          (tangentBasisVec 2 0)).val j * ((MarkovCongruence.uniformProdLeft n).mapTangent
+          (tangentBasisVec 2 0)).val j = 2 / (n : ℝ) := by
       rw [← finProdFinEquiv.sum_comp]
       have hterm : ∀ p : Fin 2 × Fin n,
-          ((MarkovCongruence.uniformProdLeft n).mapTangent (tangentBasisVec 2 0)).1
+          ((MarkovCongruence.uniformProdLeft n).mapTangent (tangentBasisVec 2 0)).val
             (finProdFinEquiv p) *
-          ((MarkovCongruence.uniformProdLeft n).mapTangent (tangentBasisVec 2 0)).1
+          ((MarkovCongruence.uniformProdLeft n).mapTangent (tangentBasisVec 2 0)).val
             (finProdFinEquiv p) =
-            (n : ℝ)⁻¹ ^ 2 * ((tangentBasisVec 2 0).1 p.1 * (tangentBasisVec 2 0).1 p.1) := by
+            (n : ℝ)⁻¹ ^ 2 * ((tangentBasisVec 2 0).val p.1 * (tangentBasisVec 2 0).val p.1) := by
         intro p
         simp only [MarkovCongruence.mapTangent_apply, MarkovCongruence.uniformProdLeft,
           Equiv.symm_apply_apply]
         ring
       rw [Finset.sum_congr rfl fun p _ ↦ hterm p, Fintype.sum_prod_type]
       have hinner : ∀ a : Fin 2, (∑ _ : Fin n,
-          (n : ℝ)⁻¹ ^ 2 * ((tangentBasisVec 2 0).1 a * (tangentBasisVec 2 0).1 a)) =
-          (n : ℝ)⁻¹ * ((tangentBasisVec 2 0).1 a * (tangentBasisVec 2 0).1 a) := fun a ↦ by
+          (n : ℝ)⁻¹ ^ 2 * ((tangentBasisVec 2 0).val a * (tangentBasisVec 2 0).val a)) =
+          (n : ℝ)⁻¹ * ((tangentBasisVec 2 0).val a * (tangentBasisVec 2 0).val a) := fun a ↦ by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         have hn_pos : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
         field_simp [hn_pos]
@@ -871,18 +879,18 @@ private lemma uniform_scaling_of_markovInvariant (g : StatisticalMetricFamily)
       field_simp [hn_pos] at hK1 ⊢
       linarith
     let w : simplexTangent (Fin n) := diffVec ⟨0, h0_n⟩ ⟨1, h1_n⟩
-    have hw_sq : ∑ i : Fin n, w.1 i * w.1 i = 2 :=
+    have hw_sq : ∑ i : Fin n, w.val i * w.val i = 2 :=
       sum_diffVec_mul_self (by intro h; have hv := congrArg Fin.val h; simp at hv)
     have hK2 := hInv n (2 * n) (MarkovCongruence.uniformProdRight n) (uniformOpenProbSimplex n) w w
     rw [MarkovCongruence.mapOpenSimplex_uniformProdRight, h2n_eq, hn_eq, hw_sq] at hK2
     have hsum2 :
-        ∑ j : Fin (2 * n), ((MarkovCongruence.uniformProdRight n).mapTangent w).1 j *
-          ((MarkovCongruence.uniformProdRight n).mapTangent w).1 j = 1 := by
+        ∑ j : Fin (2 * n), ((MarkovCongruence.uniformProdRight n).mapTangent w).val j *
+          ((MarkovCongruence.uniformProdRight n).mapTangent w).val j = 1 := by
       rw [← finProdFinEquiv.sum_comp]
       have hterm : ∀ p : Fin 2 × Fin n,
-          ((MarkovCongruence.uniformProdRight n).mapTangent w).1 (finProdFinEquiv p) *
-            ((MarkovCongruence.uniformProdRight n).mapTangent w).1 (finProdFinEquiv p) =
-            ((2 : ℝ)⁻¹ ^ 2) * (w.1 p.2 * w.1 p.2) := fun p ↦ by
+          ((MarkovCongruence.uniformProdRight n).mapTangent w).val (finProdFinEquiv p) *
+            ((MarkovCongruence.uniformProdRight n).mapTangent w).val (finProdFinEquiv p) =
+            ((2 : ℝ)⁻¹ ^ 2) * (w.val p.2 * w.val p.2) := fun p ↦ by
         simp only [MarkovCongruence.mapTangent_apply, MarkovCongruence.uniformProdRight,
           Equiv.symm_apply_apply]
         ring
@@ -906,9 +914,9 @@ theorem dense_rational_openProbSimplex {n : ℕ} [NeZero n] (p : OpenProbSimplex
     ∃ (r : ℕ → Fin n → ℕ) (N : ℕ → ℕ) (q : ℕ → OpenProbSimplex (Fin n)),
       (∀ M i, 0 < r M i) ∧
       (∀ M, ∑ i, r M i = N M) ∧
-      (∀ M i, (q M).1.weights i = (r M i : ℝ) / (N M : ℝ)) ∧
+      (∀ M i, (q M).toProbSimplex.weights i = (r M i : ℝ) / (N M : ℝ)) ∧
       Tendsto q atTop (𝓝 p) := by
-  let r : ℕ → Fin n → ℕ := fun M i ↦ ⌊(M : ℝ) * p.1.weights i⌋₊ + 1
+  let r : ℕ → Fin n → ℕ := fun M i ↦ ⌊(M : ℝ) * p.toProbSimplex.weights i⌋₊ + 1
   let N : ℕ → ℕ := fun M ↦ ∑ i : Fin n, r M i
   have hr_pos : ∀ M i, 0 < r M i := fun M i ↦ Nat.succ_pos _
   have hN_pos : ∀ M, 0 < N M := fun M ↦ by
@@ -928,24 +936,25 @@ theorem dense_rational_openProbSimplex {n : ℕ} [NeZero n] (p : OpenProbSimplex
       isEmbedding_toProbSimplex
   rw [hemb.tendsto_nhds_iff, tendsto_pi_nhds]
   have hcoord : ∀ i : Fin n,
-      Tendsto (fun M : ℕ ↦ (r M i : ℝ) / (M : ℝ)) atTop (𝓝 (p.1.weights i)) := fun i ↦ by
+      Tendsto (fun M : ℕ ↦ (r M i : ℝ) / (M : ℝ)) atTop
+        (𝓝 (p.toProbSimplex.weights i)) := fun i ↦ by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by simpa using tendsto_const_nhds.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))) ?_ ?_
     · filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with M hM
       have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
-      have hlt : (M : ℝ) * p.1.weights i < (r M i : ℝ) := by
+      have hlt : (M : ℝ) * p.toProbSimplex.weights i < (r M i : ℝ) := by
         simpa [r, Nat.cast_add, Nat.cast_one] using
-          Nat.lt_floor_add_one ((M : ℝ) * p.1.weights i)
+          Nat.lt_floor_add_one ((M : ℝ) * p.toProbSimplex.weights i)
       exact ((lt_div_iff₀ hM_pos).mpr (by simpa [mul_comm] using hlt)).le
     · filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with M hM
       have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
-      have hle : (r M i : ℝ) ≤ (M : ℝ) * p.1.weights i + 1 := by
+      have hle : (r M i : ℝ) ≤ (M : ℝ) * p.toProbSimplex.weights i + 1 := by
         have hfl := Nat.floor_le (mul_nonneg (Nat.cast_nonneg M) (openProbSimplex_nonneg p i))
         simp only [r, Nat.cast_add, Nat.cast_one]
         linarith
       rw [div_le_iff₀ hM_pos]
-      calc (r M i : ℝ) ≤ (M : ℝ) * p.1.weights i + 1 := hle
-        _ = (p.1.weights i + (M : ℝ)⁻¹) * (M : ℝ) := by
+      calc (r M i : ℝ) ≤ (M : ℝ) * p.toProbSimplex.weights i + 1 := hle
+        _ = (p.toProbSimplex.weights i + (M : ℝ)⁻¹) * (M : ℝ) := by
           rw [add_mul, inv_mul_cancel₀ hM_pos.ne']; ring
   have hden : Tendsto (fun M : ℕ ↦ (N M : ℝ) / (M : ℝ)) atTop (𝓝 1) := by
     have heq : (fun M : ℕ ↦ (N M : ℝ) / (M : ℝ)) = fun M ↦ ∑ i : Fin n, (r M i : ℝ) / (M : ℝ) := by
@@ -959,7 +968,8 @@ theorem dense_rational_openProbSimplex {n : ℕ} [NeZero n] (p : OpenProbSimplex
   filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with M hM
   have hM_pos : (M : ℝ) ≠ 0 := (Nat.cast_pos.mpr hM).ne'
   simp only [Function.comp_apply, Pi.div_apply]
-  have hq_w : (q M).1.weights i = (r M i : ℝ) / (N M : ℝ) := OpenProbSimplex.ofFun_weights _ _ _ i
+  have hq_w : (q M).toProbSimplex.weights i = (r M i : ℝ) / (N M : ℝ) :=
+    OpenProbSimplex.ofFun_weights _ _ _ i
   rw [hq_w]
   field_simp [hM_pos]
 
@@ -975,13 +985,13 @@ theorem chentsov_uniqueness (g : StatisticalMetricFamily)
   let c : ℝ := g 2 (uniformOpenProbSimplex 2) (tangentBasisVec 2 0) (tangentBasisVec 2 0) / 4
   have hc_pos : 0 < c := by
     have hne : tangentBasisVec 2 0 ≠ 0 := fun h ↦ by
-      have h0 := congrArg (fun v : simplexTangent (Fin 2) ↦ v.1 0) h
+      have h0 := congrArg (fun v : simplexTangent (Fin 2) ↦ v.val 0) h
       simp [tangentBasisVec_apply] at h0
     exact div_pos (hSymm.2 2 (uniformOpenProbSimplex 2) hne) (by norm_num)
   have hunif := uniform_scaling_of_markovInvariant g hInv hSymm
   have hrat : ∀ (m : ℕ) [NeZero m] (r : Fin m → ℕ) (N : ℕ) [NeZero N] (hr : ∀ i, 0 < r i)
       (hN : ∑ i, r i = N) (p : OpenProbSimplex (Fin m))
-      (hp : ∀ i, p.1.weights i = (r i : ℝ) / (N : ℝ)) (u v : simplexTangent (Fin m)),
+      (hp : ∀ i, p.toProbSimplex.weights i = (r i : ℝ) / (N : ℝ)) (u v : simplexTangent (Fin m)),
       g m p u v = c * fisherRaoInner p u v := by
     intro m hm r N hN_nz hr hN p hp u v
     let K := MarkovCongruence.rationalSubdivision r hr hN
@@ -1077,8 +1087,8 @@ private lemma continuous_inner_openSimplexTangentEquiv_symm
   let U : Set (EuclideanSpace ℝ (Fin k)) := (chartAt (EuclideanSpace ℝ (Fin k)) p₀).target
   have hU_open : IsOpen U := (chartAt (EuclideanSpace ℝ (Fin k)) p₀).open_target
   have hψ : ContMDiffOn (𝓡 k) (𝓡 k) ω ψ U := contMDiffOn_chart_symm
-  let ξ : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ u.1 (Fin.castSucc a)
-  let η : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ v.1 (Fin.castSucc a)
+  let ξ : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ u.val (Fin.castSucc a)
+  let η : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ v.val (Fin.castSucc a)
   have hdiffOn : ContDiffOn ℝ ∞
       (fun θ : EuclideanSpace ℝ (Fin k) ↦
         (g k).inner (ψ θ) (mfderiv (𝓡 k) (𝓡 k) ψ θ ξ) (mfderiv (𝓡 k) (𝓡 k) ψ θ η)) U := by
@@ -1098,17 +1108,17 @@ private lemma continuous_inner_openSimplexTangentEquiv_symm
     exact (chartAt (EuclideanSpace ℝ (Fin k)) p₀).left_inv hp_mem
   have hmf : ∀ (p : OpenProbSimplex (Fin (k + 1))) (w : simplexTangent (Fin (k + 1))),
       mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p)
-          (WithLp.toLp 2 fun a : Fin k ↦ w.1 (Fin.castSucc a)) =
+          (WithLp.toLp 2 fun a : Fin k ↦ w.val (Fin.castSucc a)) =
         (openSimplexTangentEquiv k p).symm w := by
     intro p w
-    let ζ : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ w.1 (Fin.castSucc a)
+    let ζ : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun a : Fin k ↦ w.val (Fin.castSucc a)
     apply (openSimplexTangentEquiv k p).injective
     rw [ContinuousLinearEquiv.apply_symm_apply]
     ext i
     have hcomp_w : ∀ a : Fin k,
         (openSimplexTangentEquiv k p
-          (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).1 (Fin.castSucc a) =
-          w.1 (Fin.castSucc a) := fun a ↦ by
+          (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).val (Fin.castSucc a) =
+          w.val (Fin.castSucc a) := fun a ↦ by
       have hψ_at : MDifferentiableAt (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) :=
         (hψ.mdifferentiableOn (by simp) (openSimplexCoordProj k p) (hmemU p)).mdifferentiableAt
           (hU_open.mem_nhds (hmemU p))
@@ -1136,7 +1146,7 @@ private lemma continuous_inner_openSimplexTangentEquiv_symm
       have hcoord_mvf : ∀ (q : OpenProbSimplex (Fin (k + 1))) (_ : q = p)
           (v : TangentSpace (𝓡 k) q),
           (mvfderiv (𝓡 k) (openSimplexCoordProj k) q v) a =
-            (openSimplexTangentEquiv k p v).1 (Fin.castSucc a) := by
+            (openSimplexTangentEquiv k p v).val (Fin.castSucc a) := by
         rintro q rfl v
         let L : (Fin (k + 1) → ℝ) →L[ℝ] EuclideanSpace ℝ (Fin k) :=
           (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin k ↦ ℝ)).symm.toContinuousLinearMap.comp
@@ -1158,13 +1168,13 @@ private lemma continuous_inner_openSimplexTangentEquiv_symm
       exact hcomp_eq
     refine Fin.lastCases ?_ hcomp_w i
     have hsum1 := mem_simplexTangent_sum_iff.mp
-      (openSimplexTangentEquiv k p (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).2
-    have hsum2 := mem_simplexTangent_sum_iff.mp w.2
+      (openSimplexTangentEquiv k p (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).property
+    have hsum2 := mem_simplexTangent_sum_iff.mp w.property
     rw [Fin.sum_univ_castSucc] at hsum1 hsum2
     have hsub :
         (∑ a : Fin k, (openSimplexTangentEquiv k p
-          (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).1 (Fin.castSucc a)) =
-          ∑ a : Fin k, w.1 (Fin.castSucc a) :=
+          (mfderiv (𝓡 k) (𝓡 k) ψ (openSimplexCoordProj k p) ζ)).val (Fin.castSucc a)) =
+          ∑ a : Fin k, w.val (Fin.castSucc a) :=
       Finset.sum_congr rfl fun a _ ↦ hcomp_w a
     linarith
   have heq_fun :
@@ -1281,20 +1291,20 @@ theorem chentsov_uniqueness_riemannianMetric
     simp only [fisherRaoRiemannianMetric_inner, ContinuousLinearEquiv.apply_symm_apply]
     rw [fisherRaoInner_def, fisherRaoInner_def]
     let e : Fin n ≃ Fin ((n - 1) + 1) := finCongr (Nat.sub_add_cancel (NeZero.pos n)).symm
-    have hsum := e.symm.sum_comp (fun i ↦ u.1 i * v.1 i / p.toProbSimplex.weights i)
+    have hsum := e.symm.sum_comp (fun i ↦ u.val i * v.val i / p.toProbSimplex.weights i)
     simp only [equivOpenSimplex_weights, equivTangent_apply] at hsum ⊢
     rw [hsum]
 
 /-- Flat Euclidean metric family $\sum_i u_i v_i$ on `OpenProbSimplex (Fin n)`. -/
 def euclideanSimplexFamily : StatisticalMetricFamily :=
-  fun n _ _ ↦ LinearMap.mk₂ ℝ (fun u v : simplexTangent (Fin n) ↦ ∑ i, u.1 i * v.1 i)
+  fun n _ _ ↦ LinearMap.mk₂ ℝ (fun u v : simplexTangent (Fin n) ↦ ∑ i, u.val i * v.val i)
     (fun u₁ u₂ v ↦ by simp only [Submodule.coe_add, Pi.add_apply, add_mul, sum_add_distrib])
     (fun c u v ↦ by
       simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum])
     (fun u v₁ v₂ ↦ by simp only [Submodule.coe_add, Pi.add_apply, mul_add, sum_add_distrib])
     (fun c u v ↦ by
       simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
-      have h : (∑ i : Fin n, u.1 i * (c * v.1 i)) = c * ∑ i : Fin n, u.1 i * v.1 i := by
+      have h : (∑ i : Fin n, u.val i * (c * v.val i)) = c * ∑ i : Fin n, u.val i * v.val i := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [h])
 
@@ -1308,7 +1318,7 @@ theorem not_isCongruentMarkovInvariant_euclideanSimplexFamily :
       dsimp [euclideanSimplexFamily]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _,
       fun n hn p u hu ↦ ?_⟩, fun n hn u v ↦ continuous_const, fun hInv ↦ ?_⟩
   · dsimp [euclideanSimplexFamily]
-    have hnn : 0 ≤ ∑ i : Fin n, u.1 i * u.1 i :=
+    have hnn : 0 ≤ ∑ i : Fin n, u.val i * u.val i :=
       Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _
     refine hnn.lt_of_ne' fun h0 ↦ hu ?_
     rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_self_nonneg _] at h0
@@ -1411,7 +1421,7 @@ theorem nonCongruentMarkov_not_preserve_fisherRao :
      let q := OpenProbSimplex.ofFun (fun j ↦ ∑ i, p.toProbSimplex.weights i * K i j)
        (fun j ↦ by fin_cases j <;> simp [K, p] <;> norm_num)
        (by simp [Fin.sum_univ_two, K, p]; norm_num)
-     let Ku : simplexTangent (Fin 2) := ⟨fun j ↦ ∑ i, u.1 i * K i j, by
+     let Ku : simplexTangent (Fin 2) := ⟨fun j ↦ ∑ i, u.val i * K i j, by
        simp [Fin.sum_univ_two, K, u, tangentBasisVec_apply]⟩
      fisherRaoInner q Ku Ku < fisherRaoInner p u u) := by
   intro K
@@ -1440,7 +1450,7 @@ theorem not_isSymmetricPosDefMetricFamily_zero :
   intro zeroFamily
   refine ⟨fun _ _ _ _ _ _ _ _ ↦ rfl, fun _ _ _ _ ↦ continuous_const, fun ⟨_, hpos⟩ ↦ ?_⟩
   have hne : tangentBasisVec 2 0 ≠ 0 := fun h ↦ by
-    have h0 := congrArg (fun v : simplexTangent (Fin 2) ↦ v.1 0) h
+    have h0 := congrArg (fun v : simplexTangent (Fin 2) ↦ v.val 0) h
     simp [tangentBasisVec_apply] at h0
   have hlt := hpos 2 (uniformOpenProbSimplex 2) hne
   simp [zeroFamily] at hlt

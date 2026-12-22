@@ -183,11 +183,11 @@ theorem IsAMUC.exists_midpoint_separation_bound {X : Type u}
     exact ((isCompact_closedBall (0 : Fin d → ℝ) _).totallyBounded).subset hsub
   obtain ⟨s, hs_fin, hs_cov⟩ := Metric.totallyBounded_iff.mp htb (η / 2) (half_pos hη)
   have : Finite s := hs_fin.to_subtype
-  have hcov_k : ∀ k : ℕ, ∃ c : s, T (seq k) ∈ Metric.ball c.1 (η / 2) := fun k ↦ by
+  have hcov_k : ∀ k : ℕ, ∃ c : s, T (seq k) ∈ Metric.ball c.val (η / 2) := fun k ↦ by
     rcases Set.mem_iUnion₂.mp (hs_cov ⟨k, rfl⟩) with ⟨c, hc, hball⟩
     exact ⟨⟨c, hc⟩, hball⟩
   let g : ℕ → s := fun k ↦ Classical.choose (hcov_k k)
-  have hg : ∀ k : ℕ, T (seq k) ∈ Metric.ball (g k).1 (η / 2) :=
+  have hg : ∀ k : ℕ, T (seq k) ∈ Metric.ball (g k).val (η / 2) :=
     fun k ↦ Classical.choose_spec (hcov_k k)
   obtain ⟨j, k, hjk, hgj⟩ := Finite.exists_ne_map_eq_of_infinite g
   have hT_dist : ‖T (seq j) - T (seq k)‖ < η := by
@@ -196,7 +196,7 @@ theorem IsAMUC.exists_midpoint_separation_bound {X : Type u}
     rw [← hgj] at hk
     calc
       ‖T (seq j) - T (seq k)‖ = dist (T (seq j)) (T (seq k)) := (dist_eq_norm _ _).symm
-      _ ≤ dist (T (seq j)) (g j).1 + dist (T (seq k)) (g j).1 := dist_triangle_right _ _ _
+      _ ≤ dist (T (seq j)) (g j).val + dist (T (seq k)) (g j).val := dist_triangle_right _ _ _
       _ < η / 2 + η / 2 := add_lt_add hj hk
       _ = η := add_halves η
   let v : X := (2⁻¹ : ℝ) • (seq j - seq k)

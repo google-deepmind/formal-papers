@@ -122,22 +122,22 @@ abbrev WarsawCircle : Type :=
 scoped instance instNontrivialWarsawCircle : Nontrivial WarsawCircle := by
   refine ⟨⟨(0, 0), Or.inl (Or.inr ⟨rfl, by norm_num, by norm_num⟩)⟩,
     ⟨(1, 0), Or.inl (Or.inl ⟨⟨by norm_num, le_rfl⟩, by simp [Real.sin_pi]⟩)⟩, fun h ↦ ?_⟩
-  have h1 : (0 : ℝ) = 1 := congrArg (fun y : WarsawCircle ↦ y.1.1) h
+  have h1 : (0 : ℝ) = 1 := congrArg (fun y : WarsawCircle ↦ y.val.1) h
   norm_num at h1
 
 /-- The closed topologist's sine curve inside `WarsawCircle`. -/
 @[expose] def warsawClosedPart : Set WarsawCircle :=
-  {y | y.1 ∈ warsawSineCurve ∪ warsawLimitSegment}
+  {y | y.val ∈ warsawSineCurve ∪ warsawLimitSegment}
 
 /-- Defining formula for `TauCeti.warsawClosedPart`. -/
 theorem warsawClosedPart_def :
-    warsawClosedPart = {y : WarsawCircle | y.1 ∈ warsawSineCurve ∪ warsawLimitSegment} :=
+    warsawClosedPart = {y : WarsawCircle | y.val ∈ warsawSineCurve ∪ warsawLimitSegment} :=
   rfl
 
 /-- Membership characterization for `TauCeti.warsawClosedPart`. -/
 @[grind =]
 theorem mem_warsawClosedPart_iff {y : WarsawCircle} :
-    y ∈ warsawClosedPart ↔ y.1 ∈ warsawSineCurve ∨ y.1 ∈ warsawLimitSegment :=
+    y ∈ warsawClosedPart ↔ y.val ∈ warsawSineCurve ∨ y.val ∈ warsawLimitSegment :=
   Iff.rfl
 
 /-- The equivalence relation on `WarsawCircle` collapsing the closed topologist's sine curve
@@ -391,18 +391,18 @@ private theorem warsawArcPathFun_warsawArcParam {p : ℝ × ℝ} (hp : p ∈ war
       exact Prod.ext rfl (by linarith)
 
 private theorem warsawArcParam_mem_Ioo_of_not_closedPart {y : WarsawCircle}
-    (hy : y ∉ warsawClosedPart) : warsawArcParam y.1 ∈ Ioo (0 : ℝ) 1 := by
-  have harc : y.1 ∈ warsawArc := by
-    rcases y.2 with (h | h) | h
+    (hy : y ∉ warsawClosedPart) : warsawArcParam y.val ∈ Ioo (0 : ℝ) 1 := by
+  have harc : y.val ∈ warsawArc := by
+    rcases y.property with (h | h) | h
     · exact absurd (Or.inl h) hy
     · exact absurd (Or.inr h) hy
     · exact h
   have hIcc := warsawArcParam_mem_Icc harc
   refine ⟨lt_of_le_of_ne hIcc.1 fun h0 ↦ hy ?_, lt_of_le_of_ne hIcc.2 fun h1 ↦ hy ?_⟩
-  · have hyEq : y.1 = (0, -1) := by
+  · have hyEq : y.val = (0, -1) := by
       rw [← warsawArcPathFun_warsawArcParam harc, ← h0]; norm_num [warsawArcPathFun]
     exact Or.inr (by rw [hyEq]; exact ⟨rfl, by norm_num, by norm_num⟩)
-  · have hyEq : y.1 = (1, 0) := by
+  · have hyEq : y.val = (1, 0) := by
       rw [← warsawArcPathFun_warsawArcParam harc, h1]; norm_num [warsawArcPathFun]
     exact Or.inl (by rw [hyEq]; exact ⟨⟨by norm_num, le_rfl⟩, by simp [Real.sin_pi]⟩)
 
@@ -433,13 +433,13 @@ private theorem circle_exp_two_pi_eq_iff {s t : ℝ} :
 
 private def warsawToCircle (y : WarsawCircle) : Circle :=
   let _ := Classical.propDecidable (y ∈ warsawClosedPart)
-  if y ∈ warsawClosedPart then 1 else Circle.exp (2 * Real.pi * warsawArcParam y.1)
+  if y ∈ warsawClosedPart then 1 else Circle.exp (2 * Real.pi * warsawArcParam y.val)
 
-private theorem warsawToCircle_eq_exp_of_mem_arc {y : WarsawCircle} (hy : y.1 ∈ warsawArc) :
-    warsawToCircle y = Circle.exp (2 * Real.pi * warsawArcParam y.1) := by
+private theorem warsawToCircle_eq_exp_of_mem_arc {y : WarsawCircle} (hy : y.val ∈ warsawArc) :
+    warsawToCircle y = Circle.exp (2 * Real.pi * warsawArcParam y.val) := by
   dsimp only [warsawToCircle]
   split_ifs with hC
-  · have hInt : y.1 = (0, -1) ∨ y.1 = (1, 0) := by
+  · have hInt : y.val = (0, -1) ∨ y.val = (1, 0) := by
       rcases y with ⟨⟨x, b⟩, _⟩
       rcases hy with ⟨rfl, hy1, hy2⟩ | ⟨⟨hx1, hx2⟩, rfl⟩ | ⟨rfl, hy1, hy2⟩
       · rcases hC with ⟨⟨hx0, _⟩, _⟩ | ⟨_, hb1, _⟩
@@ -464,22 +464,22 @@ private theorem warsawToCircle_eq_exp_of_mem_arc {y : WarsawCircle} (hy : y.1 �
 
 private theorem continuous_warsawToCircle : Continuous warsawToCircle := by
   have hClosedS : IsClosed warsawClosedPart :=
-    isClosed_warsawSineCurve_union_limit.preimage continuous_subtype_val
-  have hClosedA : IsClosed {y : WarsawCircle | y.1 ∈ warsawArc} :=
-    isClosed_warsawArc.preimage continuous_subtype_val
-  have hCov : warsawClosedPart ∪ {y : WarsawCircle | y.1 ∈ warsawArc} = univ := by
+    isClosed_warsawSineCurve_union_limit.preimage continuous_subtypeVal
+  have hClosedA : IsClosed {y : WarsawCircle | y.val ∈ warsawArc} :=
+    isClosed_warsawArc.preimage continuous_subtypeVal
+  have hCov : warsawClosedPart ∪ {y : WarsawCircle | y.val ∈ warsawArc} = univ := by
     ext y
     simp only [mem_union, mem_warsawClosedPart_iff, mem_ofPred_eq, mem_univ, iff_true]
-    rcases y.2 with (h | h) | h
+    rcases y.property with (h | h) | h
     · exact Or.inl (Or.inl h)
     · exact Or.inl (Or.inr h)
     · exact Or.inr h
   have hOnS : ContinuousOn warsawToCircle warsawClosedPart :=
     (continuousOn_const (c := (1 : Circle))).congr fun y hy ↦ by simp [warsawToCircle, hy]
-  have hOnA : ContinuousOn warsawToCircle {y : WarsawCircle | y.1 ∈ warsawArc} := by
-    have hC : Continuous (fun y : WarsawCircle ↦ Circle.exp (2 * Real.pi * warsawArcParam y.1)) :=
+  have hOnA : ContinuousOn warsawToCircle {y : WarsawCircle | y.val ∈ warsawArc} := by
+    have hC : Continuous (fun y : WarsawCircle ↦ Circle.exp (2 * Real.pi * warsawArcParam y.val)) :=
       Circle.exp.continuous.comp
-        (continuous_const.mul (continuous_warsawArcParam.comp continuous_subtype_val))
+        (continuous_const.mul (continuous_warsawArcParam.comp continuous_subtypeVal))
     exact hC.continuousOn.congr fun y hy ↦ warsawToCircle_eq_exp_of_mem_arc hy
   rw [← continuousOn_univ, ← hCov]
   exact hOnS.union_of_isClosed hOnA hClosedS hClosedA
@@ -504,7 +504,8 @@ private theorem warsawQuotientToCircle_bijective :
     · exfalso
       simp only [warsawToCircle, h1, h2, ↓reduceIte] at heq
       have hIoo := warsawArcParam_mem_Ioo_of_not_closedPart h2
-      have h0 : Circle.exp (2 * Real.pi * 0) = Circle.exp (2 * Real.pi * warsawArcParam y₂.1) := by
+      have h0 : Circle.exp (2 * Real.pi * 0) =
+        Circle.exp (2 * Real.pi * warsawArcParam y₂.val) := by
         simpa using heq
       rcases circle_exp_two_pi_eq_iff.mp h0 with ⟨n, hn⟩
       have hlt1 : (-1 : ℝ) < (n : ℝ) := by linarith [hIoo.2]
@@ -515,7 +516,8 @@ private theorem warsawQuotientToCircle_bijective :
     · exfalso
       simp only [warsawToCircle, h1, h2, ↓reduceIte] at heq
       have hIoo := warsawArcParam_mem_Ioo_of_not_closedPart h1
-      have h0 : Circle.exp (2 * Real.pi * warsawArcParam y₁.1) = Circle.exp (2 * Real.pi * 0) := by
+      have h0 : Circle.exp (2 * Real.pi * warsawArcParam y₁.val) =
+        Circle.exp (2 * Real.pi * 0) := by
         simpa using heq
       rcases circle_exp_two_pi_eq_iff.mp h0 with ⟨n, hn⟩
       have hlt1 : (0 : ℝ) < (n : ℝ) := by linarith [hIoo.1]
@@ -532,15 +534,15 @@ private theorem warsawQuotientToCircle_bijective :
       have h1Z : (-1 : ℤ) < n := by exact_mod_cast hlt1
       have h2Z : n < (1 : ℤ) := by exact_mod_cast hlt2
       have hn0 : n = 0 := by omega
-      have hPeq : warsawArcParam y₁.1 = warsawArcParam y₂.1 := by
+      have hPeq : warsawArcParam y₁.val = warsawArcParam y₂.val := by
         rw [hn0, Int.cast_zero] at hn; linarith
-      have harc1 : y₁.1 ∈ warsawArc := by
-        rcases y₁.2 with (h | h) | h
+      have harc1 : y₁.val ∈ warsawArc := by
+        rcases y₁.property with (h | h) | h
         · exact absurd (Or.inl h) h1
         · exact absurd (Or.inr h) h1
         · exact h
-      have harc2 : y₂.1 ∈ warsawArc := by
-        rcases y₂.2 with (h | h) | h
+      have harc2 : y₂.val ∈ warsawArc := by
+        rcases y₂.property with (h | h) | h
         · exact absurd (Or.inl h) h2
         · exact absurd (Or.inr h) h2
         · exact h

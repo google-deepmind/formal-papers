@@ -63,6 +63,11 @@ integrability to square-integrability for strongly continuous unitary projective
   `TauCeti.isIntegrableProjRep_punit_complex`,
   `TauCeti.isSquareIntegrableProjRep_punit_complex`: concrete sanity witnesses on $G = \{1\}$ and
   $H = \mathbb{C}$.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +337,7 @@ theorem continuous_uncurry_multiplier [ContinuousMul G] [Nontrivial H]
     simp
   have hc : Continuous fun p : G × G ↦ ⟪U (p.1 * p.2) e, U p.1 (U p.2 e)⟫_ℂ :=
     ((hU.continuous_apply e).comp continuous_mul).inner (hU.continuous_mul_apply e)
-  exact (hc.subtype_mk fun p ↦ (heq p).symm ▸ (m p.1 p.2).2).congr fun ⟨x, y⟩ ↦
+  exact (hc.subtype_mk fun p ↦ (heq p).symm ▸ (m p.1 p.2).property).congr fun ⟨x, y⟩ ↦
     Circle.ext (heq (x, y))
 
 end IsContUnitaryProjectiveRep

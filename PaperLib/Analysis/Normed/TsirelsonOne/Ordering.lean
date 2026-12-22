@@ -499,7 +499,7 @@ theorem sum_norm_le_of_tail_medianIdx1
       _ ≤ 2 ^ (2 ^ N) := Nat.pow_le_pow_right (by norm_num) hexp
   let φ : Fin M ≃ A := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
   let P_lt := (TsirelsonConvexified.unconditionalBasis 𝕜 1).proj (Finset.range N)
-  let y (m : Fin M) : TsirelsonSpace 𝕜 := u (φ m).1 - P_lt (u (φ m).1)
+  let y (m : Fin M) : TsirelsonSpace 𝕜 := u (φ m).val - P_lt (u (φ m).val)
   have hPlt_coord (z : TsirelsonSpace 𝕜) (j : ℕ) :
       (P_lt z) j = if j < N then z j else 0 := by
     simp only [P_lt, GeneralSchauderBasis.proj_apply,
@@ -522,17 +522,17 @@ theorem sum_norm_le_of_tail_medianIdx1
   have hy_tail (m : Fin M) (j : ℕ) (hj : j < N) : y m j = 0 := by
     simp [y, TsirelsonConvexified.sub_apply, hPlt_coord, hj]
   have hy_norm (m : Fin M) : ‖y m‖ ≤ 1 :=
-    (hsub_Plt_norm (u (φ m).1)).trans_eq (GeneralSchauderBasis.isNormalized_iff.1 hu (φ m).1)
-  have hre_y (m : Fin M) : (1 / 2 : ℝ) ≤ RCLike.re (u.coord (φ m).1 (y m)) := by
-    have hval : u.coord (φ m).1 (y m) =
+    (hsub_Plt_norm (u (φ m).val)).trans_eq (GeneralSchauderBasis.isNormalized_iff.1 hu (φ m).val)
+  have hre_y (m : Fin M) : (1 / 2 : ℝ) ≤ RCLike.re (u.coord (φ m).val (y m)) := by
+    have hval : u.coord (φ m).val (y m) =
         1 - ∑ j ∈ Finset.range N,
-          u (φ m).1 j * u.coord (φ m).1 (TsirelsonConvexified.basisVec 𝕜 1 j) := by
+          u (φ m).val j * u.coord (φ m).val (TsirelsonConvexified.basisVec 𝕜 1 j) := by
       simp only [y, map_sub, P_lt, GeneralSchauderBasis.proj_apply, map_sum, map_smul,
         smul_eq_mul, TsirelsonConvexified.unconditionalBasis_coord,
         TsirelsonConvexified.unconditionalBasis_apply, TsirelsonConvexified.coordCLM_apply]
-      rw [show u.coord (φ m).1 (u (φ m).1) = 1 by simpa using u.ortho (φ m).1 (φ m).1]
+      rw [show u.coord (φ m).val (u (φ m).val) = 1 by simpa using u.ortho (φ m).val (φ m).val]
     rw [hval, map_sub, RCLike.one_re, map_sum]
-    have hlt := sum_biorthRe_range_lt_half_of_le u (hmed (φ m).1 (φ m).2)
+    have hlt := sum_biorthRe_range_lt_half_of_le u (hmed (φ m).val (φ m).property)
     dsimp only [biorthRe] at hlt
     linarith
   obtain ⟨Γ, hFΓ, hDΓ, e, Y, he_norm, herr, hl1⟩ :=
@@ -554,42 +554,42 @@ theorem sum_norm_le_of_tail_medianIdx1
           h1.trans (mul_le_mul_of_nonneg_left hsum_y_le (by positivity))
       _ = 2 * (M : ℝ) / (L : ℝ) := by ring
   have hre_approx (m : Fin M) :
-      (1 / 4 : ℝ) ≤ RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)) := by
-    have hdiff : ‖u.coord (φ m).1 (y m) - ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)‖ ≤ 1 / 4 := by
-      have hEq : u.coord (φ m).1 (y m) - ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ) =
-          u.coord (φ m).1 (y m - ∑ γ : Γ, Y m γ • e γ) := by
+      (1 / 4 : ℝ) ≤ RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ)) := by
+    have hdiff : ‖u.coord (φ m).val (y m) - ∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ)‖ ≤ 1 / 4 := by
+      have hEq : u.coord (φ m).val (y m) - ∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ) =
+          u.coord (φ m).val (y m - ∑ γ : Γ, Y m γ • e γ) := by
         simp [map_sub, map_sum, map_smul, smul_eq_mul]
       rw [hEq]
-      calc ‖u.coord (φ m).1 (y m - ∑ γ : Γ, Y m γ • e γ)‖
+      calc ‖u.coord (φ m).val (y m - ∑ γ : Γ, Y m γ • e γ)‖
           ≤ K * ‖y m - ∑ γ : Γ, Y m γ • e γ‖ :=
-            ((u.coord (φ m).1).le_opNorm _).trans
+            ((u.coord (φ m).val).le_opNorm _).trans
               (mul_le_mul_of_nonneg_right (norm_coord_le_one u hu _) (norm_nonneg _))
         _ ≤ K * (2 * (M : ℝ) / (L : ℝ)) := mul_le_mul_of_nonneg_left (herr_le m) (by positivity)
         _ ≤ 1 / 4 := by
             rw [mul_div_assoc', div_le_iff₀ hLpos]
             have hK_le : K ≤ C₂ := by dsimp only [C₂]; nlinarith
             nlinarith
-    have habs : |RCLike.re (u.coord (φ m).1 (y m)) -
-        RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ))| ≤ 1 / 4 := by
+    have habs : |RCLike.re (u.coord (φ m).val (y m)) -
+        RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ))| ≤ 1 / 4 := by
       rw [← map_sub]
       exact (RCLike.abs_re_le_norm _).trans hdiff
     linarith [(abs_le.1 habs).2, hre_y m]
   -- Apply Grothendieck's inequality to `Z m γ = a (φ m).1 * Y m γ`.
   set S : ℝ := ∑ n ∈ A, ‖a n‖
-  have hS_eq : S = ∑ m : Fin M, ‖a (φ m).1‖ := by
+  have hS_eq : S = ∑ m : Fin M, ‖a (φ m).val‖ := by
     dsimp only [S]; rw [← Finset.sum_coe_sort A (fun n ↦ ‖a n‖), ← Equiv.sum_comp φ]
-  let Z : Matrix (Fin M) Γ 𝕜 := Matrix.of fun m γ ↦ a (φ m).1 * Y m γ
+  let Z : Matrix (Fin M) Γ 𝕜 := Matrix.of fun m γ ↦ a (φ m).val * Y m γ
   let uVec : Fin M → EuclideanSpace 𝕜 (Fin M) :=
-    fun m ↦ EuclideanSpace.single m (starRingEnd 𝕜 (unitPhase1 (a (φ m).1)))
+    fun m ↦ EuclideanSpace.single m (starRingEnd 𝕜 (unitPhase1 (a (φ m).val)))
   let vVec : Γ → EuclideanSpace 𝕜 (Fin M) :=
-    fun γ ↦ ((C₂ : 𝕜)⁻¹) • WithLp.toLp 2 (fun m : Fin M ↦ u.coord (φ m).1 (e γ))
+    fun γ ↦ ((C₂ : 𝕜)⁻¹) • WithLp.toLp 2 (fun m : Fin M ↦ u.coord (φ m).val (e γ))
   have hu_norm (m : Fin M) : ‖uVec m‖ ≤ 1 := by
     have hsq : ‖uVec m‖ ^ 2 ≤ 1 := by
       rw [PiLp.norm_sq_eq_of_L2, Finset.sum_eq_single m]
       · simp only [uVec]
         rw [show (EuclideanSpace.single m
-            ((starRingEnd 𝕜) (unitPhase1 (a (φ m).1)))).ofLp m =
-            (starRingEnd 𝕜) (unitPhase1 (a (φ m).1)) by simp, RCLike.norm_conj]
+            ((starRingEnd 𝕜) (unitPhase1 (a (φ m).val)))).ofLp m =
+            (starRingEnd 𝕜) (unitPhase1 (a (φ m).val)) by simp, RCLike.norm_conj]
         exact pow_le_one₀ (norm_nonneg _) (norm_unitPhase1_le_one _)
       · intro m' _ hm'; simp [uVec, hm']
       · intro h; exact absurd (Finset.mem_univ _) h
@@ -597,21 +597,21 @@ theorem sum_norm_le_of_tail_medianIdx1
   have hv_norm (γ : Γ) : ‖vVec γ‖ ≤ 1 := by
     have hpart := sqrt_sum_norm_partition_le_one u A (fun n ↦ u.coord n (e γ)) (fun i ↦ φ.symm i)
     dsimp only at hpart
-    have hsum_eq : ∑ m : Fin M, ‖u.coord (φ m).1 (e γ)‖ ^ 2 =
+    have hsum_eq : ∑ m : Fin M, ‖u.coord (φ m).val (e γ)‖ ^ 2 =
         ∑ r : Fin M, ‖∑ i ∈ Finset.univ.filter (fun i : A ↦ φ.symm i = r),
-          u.coord i.1 (e γ) • u i.1‖ ^ 2 := by
+          u.coord i.val (e γ) • u i.val‖ ^ 2 := by
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       have hfilt : Finset.univ.filter (fun i : A ↦ φ.symm i = r) = {φ r} := by
         ext i; simp [Equiv.symm_apply_eq]
       rw [hfilt, Finset.sum_singleton, norm_smul,
-        GeneralSchauderBasis.isNormalized_iff.1 hu (φ r).1, mul_one]
+        GeneralSchauderBasis.isNormalized_iff.1 hu (φ r).val, mul_one]
     have hproj_eq : ∑ n ∈ A, u.coord n (e γ) • u n = u.proj A (e γ) :=
       (GeneralSchauderBasis.proj_apply u A (e γ)).symm
     have hproj_le : ‖u.proj A (e γ)‖ ≤ K := by
       calc ‖u.proj A (e γ)‖ ≤ K * ‖e γ‖ := ((u.proj A).le_opNorm _).trans
             (mul_le_mul_of_nonneg_right (u.norm_proj_le_nnNormProjBound A) (norm_nonneg _))
         _ = K := by rw [he_norm γ, mul_one]
-    have htoLp_le : ‖WithLp.toLp 2 (fun m : Fin M ↦ u.coord (φ m).1 (e γ))‖ ≤ C₂ := by
+    have htoLp_le : ‖WithLp.toLp 2 (fun m : Fin M ↦ u.coord (φ m).val (e γ))‖ ≤ C₂ := by
       rw [PiLp.norm_eq_of_L2, hsum_eq]
       exact hpart.trans (by
         rw [hproj_eq]
@@ -626,93 +626,94 @@ theorem sum_norm_le_of_tail_medianIdx1
         60 * (4 * K * ‖x‖ + (2 * (M : ℝ) / (L : ℝ)) * S) := by
     intro s t hs ht
     have h1 : ‖∑ m : Fin M, ∑ γ : Γ, Z m γ * s m * t γ‖ ≤
-        ∑ γ : Γ, ‖∑ m : Fin M, (s m * a (φ m).1) * Y m γ‖ := by
+        ∑ γ : Γ, ‖∑ m : Fin M, (s m * a (φ m).val) * Y m γ‖ := by
       rw [Finset.sum_comm]
       refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun γ _ ↦ ?_)
       have hfac : ∑ m : Fin M, Z m γ * s m * t γ =
-          (∑ m : Fin M, (s m * a (φ m).1) * Y m γ) * t γ := by
+          (∑ m : Fin M, (s m * a (φ m).val) * Y m γ) * t γ := by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun m _ ↦ by dsimp only [Z, Matrix.of_apply]; ring
       rw [hfac, norm_mul]
       exact mul_le_of_le_one_right (norm_nonneg _) (ht γ)
-    have h2 : ∑ γ : Γ, ‖∑ m : Fin M, (s m * a (φ m).1) * Y m γ‖ ≤
-        60 * ‖∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ‖ := by
-      have hEq : ∑ γ : Γ, (∑ m : Fin M, (s m * a (φ m).1) * Y m γ) • e γ =
-          ∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ := by
+    have h2 : ∑ γ : Γ, ‖∑ m : Fin M, (s m * a (φ m).val) * Y m γ‖ ≤
+        60 * ‖∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ‖ := by
+      have hEq : ∑ γ : Γ, (∑ m : Fin M, (s m * a (φ m).val) * Y m γ) • e γ =
+          ∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ := by
         simp_rw [Finset.smul_sum, smul_smul, Finset.sum_smul]; exact Finset.sum_comm
       rw [← hEq]; exact hl1 _
-    have hy_sum_le : ‖∑ m : Fin M, (s m * a (φ m).1) • y m‖ ≤ 4 * K * ‖x‖ := by
-      have hEq : ∑ m : Fin M, (s m * a (φ m).1) • y m =
-          (∑ m : Fin M, (s m * a (φ m).1) • u (φ m).1) -
-            P_lt (∑ m : Fin M, (s m * a (φ m).1) • u (φ m).1) := by
+    have hy_sum_le : ‖∑ m : Fin M, (s m * a (φ m).val) • y m‖ ≤ 4 * K * ‖x‖ := by
+      have hEq : ∑ m : Fin M, (s m * a (φ m).val) • y m =
+          (∑ m : Fin M, (s m * a (φ m).val) • u (φ m).val) -
+            P_lt (∑ m : Fin M, (s m * a (φ m).val) • u (φ m).val) := by
         simp only [y, smul_sub, Finset.sum_sub_distrib, map_sum, map_smul]
       rw [hEq]
       refine (hsub_Plt_norm _).trans ?_
       let s' (n : ℕ) : 𝕜 := if hn : n ∈ A then s (φ.symm ⟨n, hn⟩) else 0
       have hs' (n : ℕ) (hn : n ∈ A) : ‖s' n‖ ≤ 1 := by simp [s', hn, hs]
-      have hrew : ∑ m : Fin M, (s m * a (φ m).1) • u (φ m).1 =
+      have hrew : ∑ m : Fin M, (s m * a (φ m).val) • u (φ m).val =
           ∑ n ∈ A, s' n • u.coord n x • u n := by
         rw [← Finset.sum_coe_sort A (fun n ↦ s' n • u.coord n x • u n), ← Equiv.sum_comp φ]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        rw [hcoord_x (φ m).1 (φ m).2, mul_smul]
-        simp [s', (φ m).2]
+        rw [hcoord_x (φ m).val (φ m).property, mul_smul]
+        simp [s', (φ m).property]
       rw [hrew]
       simpa only [mul_one] using norm_uncond_multiplier_le u A s' zero_le_one hs' x
-    have herr_sum : ‖(∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ) -
-        ∑ m : Fin M, (s m * a (φ m).1) • y m‖ ≤ (2 * (M : ℝ) / (L : ℝ)) * S := by
-      have hsub : (∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ) -
-          ∑ m : Fin M, (s m * a (φ m).1) • y m =
-          ∑ m : Fin M, (s m * a (φ m).1) • ((∑ γ : Γ, Y m γ • e γ) - y m) := by
+    have herr_sum : ‖(∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ) -
+        ∑ m : Fin M, (s m * a (φ m).val) • y m‖ ≤ (2 * (M : ℝ) / (L : ℝ)) * S := by
+      have hsub : (∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ) -
+          ∑ m : Fin M, (s m * a (φ m).val) • y m =
+          ∑ m : Fin M, (s m * a (φ m).val) • ((∑ γ : Γ, Y m γ • e γ) - y m) := by
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun m _ ↦ (smul_sub _ _ _).symm
       rw [hsub, hS_eq, Finset.mul_sum]
       refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦ ?_)
       rw [norm_smul, norm_mul, norm_sub_rev]
-      calc ‖s m‖ * ‖a (φ m).1‖ * ‖y m - ∑ γ : Γ, Y m γ • e γ‖
-          ≤ 1 * ‖a (φ m).1‖ * (2 * (M : ℝ) / (L : ℝ)) :=
+      calc ‖s m‖ * ‖a (φ m).val‖ * ‖y m - ∑ γ : Γ, Y m γ • e γ‖
+          ≤ 1 * ‖a (φ m).val‖ * (2 * (M : ℝ) / (L : ℝ)) :=
             mul_le_mul (mul_le_mul_of_nonneg_right (hs m) (norm_nonneg _))
               (herr_le m) (norm_nonneg _) (by positivity)
-        _ = 2 * (M : ℝ) / (L : ℝ) * ‖a (φ m).1‖ := by ring
-    have htri : ‖∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ‖ ≤
+        _ = 2 * (M : ℝ) / (L : ℝ) * ‖a (φ m).val‖ := by ring
+    have htri : ‖∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ‖ ≤
         4 * K * ‖x‖ + (2 * (M : ℝ) / (L : ℝ)) * S := by
       have := norm_sub_norm_le
-        (∑ m : Fin M, (s m * a (φ m).1) • ∑ γ : Γ, Y m γ • e γ)
-        (∑ m : Fin M, (s m * a (φ m).1) • y m)
+        (∑ m : Fin M, (s m * a (φ m).val) • ∑ γ : Γ, Y m γ • e γ)
+        (∑ m : Fin M, (s m * a (φ m).val) • y m)
       linarith
     exact (h1.trans h2).trans (mul_le_mul_of_nonneg_left htri (by norm_num))
   have hgroth := Matrix.norm_sum_sum_mul_inner_le_sixteen_mul Z hbilin hu_norm hv_norm
   have hinner_eq : ∑ m : Fin M, ∑ γ : Γ, Z m γ * ⟪uVec m, vVec γ⟫_𝕜 =
       ((C₂ : 𝕜)⁻¹) * ∑ m : Fin M,
-        (‖a (φ m).1‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ) := by
+        (‖a (φ m).val‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ) := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [Finset.mul_sum, Finset.mul_sum]; refine Finset.sum_congr rfl fun γ _ ↦ ?_
     have hip : ⟪uVec m, vVec γ⟫_𝕜 =
-        ((C₂ : 𝕜)⁻¹) * unitPhase1 (a (φ m).1) * u.coord (φ m).1 (e γ) := by
+        ((C₂ : 𝕜)⁻¹) * unitPhase1 (a (φ m).val) * u.coord (φ m).val (e γ) := by
       dsimp only [uVec, vVec]
       rw [inner_smul_right, EuclideanSpace.inner_single_left, starRingEnd_self_apply]
-      change ((C₂ : 𝕜)⁻¹) * (unitPhase1 (a (φ m).1) * u.coord (φ m).1 (e γ)) = _
+      change ((C₂ : 𝕜)⁻¹) * (unitPhase1 (a (φ m).val) * u.coord (φ m).val (e γ)) = _
       ring
     rw [hip]; dsimp only [Z, Matrix.of_apply]
-    have hup := unitPhase1_mul_eq_norm (a (φ m).1)
-    calc a (φ m).1 * Y m γ * (((C₂ : 𝕜)⁻¹) * unitPhase1 (a (φ m).1) * u.coord (φ m).1 (e γ))
-        = ((C₂ : 𝕜)⁻¹) * ((unitPhase1 (a (φ m).1) * a (φ m).1) *
-            (Y m γ * u.coord (φ m).1 (e γ))) := by ring
-      _ = ((C₂ : 𝕜)⁻¹) * ((‖a (φ m).1‖ : 𝕜) * (Y m γ * u.coord (φ m).1 (e γ))) := by rw [hup]
+    have hup := unitPhase1_mul_eq_norm (a (φ m).val)
+    calc a (φ m).val * Y m γ * (((C₂ : 𝕜)⁻¹) * unitPhase1 (a (φ m).val) * u.coord (φ m).val (e γ))
+        = ((C₂ : 𝕜)⁻¹) * ((unitPhase1 (a (φ m).val) * a (φ m).val) *
+            (Y m γ * u.coord (φ m).val (e γ))) := by ring
+      _ = ((C₂ : 𝕜)⁻¹) * ((‖a (φ m).val‖ : 𝕜) * (Y m γ * u.coord (φ m).val (e γ))) := by rw [hup]
   have hlhs_ge : (4 * C₂)⁻¹ * S ≤ ‖∑ m : Fin M, ∑ γ : Γ, Z m γ * ⟪uVec m, vVec γ⟫_𝕜‖ := by
     rw [hinner_eq, norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos hC₂_pos]
     have hsum_re : (1 / 4 : ℝ) * S ≤
-        RCLike.re (∑ m : Fin M, (‖a (φ m).1‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)) := by
+        RCLike.re (∑ m : Fin M, (‖a (φ m).val‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).val
+            (e γ)) := by
       rw [map_sum, hS_eq, Finset.mul_sum]
       refine Finset.sum_le_sum fun m _ ↦ ?_
       rw [RCLike.re_ofReal_mul]
-      calc (1 / 4 : ℝ) * ‖a (φ m).1‖ = ‖a (φ m).1‖ * (1 / 4 : ℝ) := mul_comm _ _
-        _ ≤ ‖a (φ m).1‖ * RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)) :=
+      calc (1 / 4 : ℝ) * ‖a (φ m).val‖ = ‖a (φ m).val‖ * (1 / 4 : ℝ) := mul_comm _ _
+        _ ≤ ‖a (φ m).val‖ * RCLike.re (∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ)) :=
             mul_le_mul_of_nonneg_left (hre_approx m) (norm_nonneg _)
     have hsum_norm : (1 / 4 : ℝ) * S ≤
-        ‖∑ m : Fin M, (‖a (φ m).1‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)‖ :=
+        ‖∑ m : Fin M, (‖a (φ m).val‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ)‖ :=
       hsum_re.trans ((le_abs_self _).trans (RCLike.abs_re_le_norm _))
     calc (4 * C₂)⁻¹ * S = C₂⁻¹ * ((1 / 4 : ℝ) * S) := by ring
-      _ ≤ C₂⁻¹ * ‖∑ m : Fin M, (‖a (φ m).1‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).1 (e γ)‖ :=
+      _ ≤ C₂⁻¹ * ‖∑ m : Fin M, (‖a (φ m).val‖ : 𝕜) * ∑ γ : Γ, Y m γ * u.coord (φ m).val (e γ)‖ :=
           mul_le_mul_of_nonneg_left hsum_norm (inv_nonneg.2 hC₂_pos.le)
   have hcomb : S ≤ 15360 * C₂ * K * ‖x‖ + (7680 * C₂ * (M : ℝ) / (L : ℝ)) * S := by
     have h1 := hlhs_ge.trans hgroth
@@ -860,11 +861,11 @@ theorem sum_norm_sq_le_max_mul_norm
   set x : TsirelsonSpace 𝕜 := ∑ n ∈ A, a n • u n
   set k : ℕ := A.card
   let e₀ : Fin k ≃ A := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
-  let p : Equiv.Perm (Fin k) := Tuple.sort (fun i : Fin k ↦ OrderDual.toDual ‖a (e₀ i).1‖)
+  let p : Equiv.Perm (Fin k) := Tuple.sort (fun i : Fin k ↦ OrderDual.toDual ‖a (e₀ i).val‖)
   let σ : Fin k ≃ A := p.trans e₀
-  have hσ_anti : ∀ {i j : Fin k}, i ≤ j → ‖a (σ j).1‖ ≤ ‖a (σ i).1‖ := fun {i j} hij ↦
-    Tuple.monotone_sort (fun r : Fin k ↦ OrderDual.toDual ‖a (e₀ r).1‖) hij
-  have hsum_eq : ∑ n ∈ A, ‖a n‖ ^ 2 = ∑ i : Fin k, ‖a (σ i).1‖ ^ 2 := by
+  have hσ_anti : ∀ {i j : Fin k}, i ≤ j → ‖a (σ j).val‖ ≤ ‖a (σ i).val‖ := fun {i j} hij ↦
+    Tuple.monotone_sort (fun r : Fin k ↦ OrderDual.toDual ‖a (e₀ r).val‖) hij
+  have hsum_eq : ∑ n ∈ A, ‖a n‖ ^ 2 = ∑ i : Fin k, ‖a (σ i).val‖ ^ 2 := by
     rw [← Finset.sum_coe_sort A (fun n ↦ ‖a n‖ ^ 2), ← Equiv.sum_comp σ]
   rw [hsum_eq]
   have hcoord_le (n : ℕ) (hn : n ∈ A) : ‖a n‖ ≤ K * ‖x‖ := by
@@ -878,43 +879,43 @@ theorem sum_norm_sq_le_max_mul_norm
     exact ((u.coord n).le_opNorm x).trans
       (mul_le_mul_of_nonneg_right (norm_coord_le_one u hu n) (norm_nonneg _))
   -- Split `Fin k` into `I_init = {i | i.1 < 2 * D}` and dyadic blocks `I_r`.
-  let I_init : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ i.1 < 2 * D
+  let I_init : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ i.val < 2 * D
   let I_blk (r : ℕ) : Finset (Fin k) :=
-    Finset.univ.filter fun i : Fin k ↦ 2 * D * 2 ^ r ≤ i.1 ∧ i.1 < 2 * D * 2 ^ (r + 1)
+    Finset.univ.filter fun i : Fin k ↦ 2 * D * 2 ^ r ≤ i.val ∧ i.val < 2 * D * 2 ^ (r + 1)
   have hcover : (Finset.univ : Finset (Fin k)) ⊆
       I_init ∪ (Finset.range (k + 1)).biUnion I_blk := by
     intro i _
     rw [Finset.mem_union]
-    by_cases hi : i.1 < 2 * D
+    by_cases hi : i.val < 2 * D
     · exact Or.inl (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)
     · right; rw [Finset.mem_biUnion]
-      have hge : 1 ≤ i.1 / (2 * D) := Nat.div_pos (not_lt.1 hi) (by omega)
-      set r : ℕ := Nat.log 2 (i.1 / (2 * D))
+      have hge : 1 ≤ i.val / (2 * D) := Nat.div_pos (not_lt.1 hi) (by omega)
+      set r : ℕ := Nat.log 2 (i.val / (2 * D))
       have hr_lt : r < k + 1 := by
-        have h1 : 2 ^ r ≤ i.1 / (2 * D) := Nat.pow_log_le_self 2 (by omega)
+        have h1 : 2 ^ r ≤ i.val / (2 * D) := Nat.pow_log_le_self 2 (by omega)
         have h2 : r < 2 ^ r := Nat.lt_two_pow_self
-        have h3 : i.1 / (2 * D) ≤ i.1 := Nat.div_le_self _ _
+        have h3 : i.val / (2 * D) ≤ i.val := Nat.div_le_self _ _
         omega
       refine ⟨r, Finset.mem_range.2 hr_lt, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, ?_⟩⟩
-      · have h1 : 2 ^ r ≤ i.1 / (2 * D) := Nat.pow_log_le_self 2 (by omega)
-        calc 2 * D * 2 ^ r ≤ 2 * D * (i.1 / (2 * D)) := Nat.mul_le_mul_left _ h1
-          _ ≤ i.1 := Nat.mul_div_le i.1 (2 * D)
-      · have h1 : i.1 / (2 * D) < 2 ^ (r + 1) := Nat.lt_pow_succ_log_self (by norm_num) _
-        have h2 : i.1 < 2 * D * (i.1 / (2 * D) + 1) := by
-          have := Nat.lt_mul_div_succ i.1 (by omega : 0 < 2 * D)
+      · have h1 : 2 ^ r ≤ i.val / (2 * D) := Nat.pow_log_le_self 2 (by omega)
+        calc 2 * D * 2 ^ r ≤ 2 * D * (i.val / (2 * D)) := Nat.mul_le_mul_left _ h1
+          _ ≤ i.val := Nat.mul_div_le i.val (2 * D)
+      · have h1 : i.val / (2 * D) < 2 ^ (r + 1) := Nat.lt_pow_succ_log_self (by norm_num) _
+        have h2 : i.val < 2 * D * (i.val / (2 * D) + 1) := by
+          have := Nat.lt_mul_div_succ i.val (by omega : 0 < 2 * D)
           linarith
         exact lt_of_lt_of_le h2 (Nat.mul_le_mul_left _ h1)
-  have hinit_le : ∑ i ∈ I_init, ‖a (σ i).1‖ ^ 2 ≤ 2 * (D : ℝ) * K * B * ‖x‖ := by
+  have hinit_le : ∑ i ∈ I_init, ‖a (σ i).val‖ ^ 2 ≤ 2 * (D : ℝ) * K * B * ‖x‖ := by
     have hcard_init : I_init.card ≤ 2 * D := by
       have hle : I_init.card ≤ (Finset.range (2 * D)).card :=
         Finset.card_le_card_of_injOn Fin.val
           (fun i hi ↦ Finset.mem_range.2 (Finset.mem_filter.1 hi).2)
           (fun _ _ _ _ h ↦ Fin.ext h)
       simpa using hle
-    calc ∑ i ∈ I_init, ‖a (σ i).1‖ ^ 2
+    calc ∑ i ∈ I_init, ‖a (σ i).val‖ ^ 2
         ≤ ∑ _i ∈ I_init, B * (K * ‖x‖) := Finset.sum_le_sum fun i _ ↦ by
           rw [sq]
-          exact mul_le_mul (haB (σ i).1 (σ i).2) (hcoord_le (σ i).1 (σ i).2)
+          exact mul_le_mul (haB (σ i).val (σ i).property) (hcoord_le (σ i).val (σ i).property)
             (norm_nonneg _) hB
       _ = (I_init.card : ℝ) * (B * (K * ‖x‖)) := by simp
       _ ≤ (2 * (D : ℝ)) * (B * (K * ‖x‖)) :=
@@ -922,27 +923,27 @@ theorem sum_norm_sq_le_max_mul_norm
       _ = 2 * (D : ℝ) * K * B * ‖x‖ := by ring
   set R : ℝ := C_tail * K * ‖x‖
   have hblk_le (r : ℕ) :
-      ∑ i ∈ I_blk r, ‖a (σ i).1‖ ^ 2 ≤
+      ∑ i ∈ I_blk r, ‖a (σ i).val‖ ^ 2 ≤
         2 * (D : ℝ) * ((2 : ℝ) ^ r * (min B (R / (2 : ℝ) ^ r)) ^ 2) := by
     by_cases hemp : I_blk r = ∅
     · rw [hemp, Finset.sum_empty]; positivity
-    obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.2 hemp
-    have hi₀_ge : 2 * D * 2 ^ r ≤ i₀.1 := (Finset.mem_filter.1 hi₀).2.1
-    have h2D_lt_k : 2 * D * 2 ^ r < k := lt_of_le_of_lt hi₀_ge i₀.2
+    obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.1 hemp
+    have hi₀_ge : 2 * D * 2 ^ r ≤ i₀.val := (Finset.mem_filter.1 hi₀).2.1
+    have h2D_lt_k : 2 * D * 2 ^ r < k := lt_of_le_of_lt hi₀_ge i₀.isLt
     -- Prefix `T_r = {j | j.1 < 2 * D * 2 ^ r}` has cardinality `2 * D * 2 ^ r`.
-    let T_r : Finset (Fin k) := Finset.univ.filter fun j : Fin k ↦ j.1 < 2 * D * 2 ^ r
+    let T_r : Finset (Fin k) := Finset.univ.filter fun j : Fin k ↦ j.val < 2 * D * 2 ^ r
     have hTr_card : T_r.card = 2 * D * 2 ^ r := by
       have hbij : T_r.card = (Finset.range (2 * D * 2 ^ r)).card :=
-        Finset.card_bij (fun j _ ↦ j.1)
+        Finset.card_bij (fun j _ ↦ j.val)
           (fun j hj ↦ Finset.mem_range.2 (Finset.mem_filter.1 hj).2)
           (fun _ _ _ _ h ↦ Fin.ext h)
           (fun m hm ↦ ⟨⟨m, lt_trans (Finset.mem_range.1 hm) h2D_lt_k⟩,
             Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_range.1 hm⟩, rfl⟩)
       simpa using hbij
-    let T_lo : Finset (Fin k) := T_r.filter fun j ↦ medianIdx1 u (σ j).1 < 2 ^ r
-    let T_hi : Finset (Fin k) := T_r.filter fun j ↦ 2 ^ r ≤ medianIdx1 u (σ j).1
+    let T_lo : Finset (Fin k) := T_r.filter fun j ↦ medianIdx1 u (σ j).val < 2 ^ r
+    let T_hi : Finset (Fin k) := T_r.filter fun j ↦ 2 ^ r ≤ medianIdx1 u (σ j).val
     have hTlo_card : T_lo.card ≤ D * 2 ^ r := by
-      let S_lo : Finset ℕ := T_lo.image fun j ↦ (σ j).1
+      let S_lo : Finset ℕ := T_lo.image fun j ↦ (σ j).val
       have hcard_eq : S_lo.card = T_lo.card := Finset.card_image_of_injective T_lo
         (fun a b h ↦ σ.injective (Subtype.ext h))
       rw [← hcard_eq]
@@ -960,7 +961,7 @@ theorem sum_norm_sq_le_max_mul_norm
           ext j; simp only [Finset.mem_union, T_lo, T_hi, Finset.mem_filter]
           constructor
           · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-          · intro h; by_cases hm : medianIdx1 u (σ j).1 < 2 ^ r
+          · intro h; by_cases hm : medianIdx1 u (σ j).val < 2 ^ r
             · exact Or.inl ⟨h, hm⟩
             · exact Or.inr ⟨h, not_lt.1 hm⟩
         rw [← Finset.card_union_of_disjoint hdisj, hunion]
@@ -968,11 +969,11 @@ theorem sum_norm_sq_le_max_mul_norm
       have h1 : D * 2 ^ r ≤ T_hi.card := by omega
       exact (Nat.le_mul_of_pos_left (2 ^ r) hD1).trans h1
     obtain ⟨E_r, hEr_sub, hEr_card⟩ := Finset.exists_subset_card_eq hThi_card
-    let A_r : Finset ℕ := E_r.image fun j ↦ (σ j).1
+    let A_r : Finset ℕ := E_r.image fun j ↦ (σ j).val
     have hAr_card : A_r.card = 2 ^ r := by
       rw [Finset.card_image_of_injective _ (fun a b h ↦ σ.injective (Subtype.ext h)), hEr_card]
     have hAr_sub : A_r ⊆ A := fun n hn ↦ by
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.1 hn; exact (σ j).2
+      obtain ⟨j, _, rfl⟩ := Finset.mem_image.1 hn; exact (σ j).property
     have hAr_med : ∀ n ∈ A_r, 2 ^ r ≤ medianIdx1 u n := fun n hn ↦ by
       obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hn
       exact (Finset.mem_filter.1 (hEr_sub hj)).2
@@ -995,16 +996,16 @@ theorem sum_norm_sq_le_max_mul_norm
               (mul_le_mul_of_nonneg_right (u.norm_proj_le_nnNormProjBound A_r) (norm_nonneg _)))
             hCtail_pos.le
         _ = R := by dsimp only [R]; ring
-    have hi_le (i : Fin k) (hi : i ∈ I_blk r) : ‖a (σ i).1‖ ≤ min B (R / (2 : ℝ) ^ r) := by
-      refine le_min (haB (σ i).1 (σ i).2) ?_
+    have hi_le (i : Fin k) (hi : i ∈ I_blk r) : ‖a (σ i).val‖ ≤ min B (R / (2 : ℝ) ^ r) := by
+      refine le_min (haB (σ i).val (σ i).property) ?_
       rw [le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ r)]
-      have hle_sum : (2 : ℝ) ^ r * ‖a (σ i).1‖ ≤ ∑ n ∈ A_r, ‖a n‖ := by
-        calc (2 : ℝ) ^ r * ‖a (σ i).1‖
-            = ∑ _j ∈ E_r, ‖a (σ i).1‖ := by simp [hEr_card]
-          _ ≤ ∑ j ∈ E_r, ‖a (σ j).1‖ := Finset.sum_le_sum fun j hj ↦ by
-              have hj_lt : j.1 < 2 * D * 2 ^ r :=
+      have hle_sum : (2 : ℝ) ^ r * ‖a (σ i).val‖ ≤ ∑ n ∈ A_r, ‖a n‖ := by
+        calc (2 : ℝ) ^ r * ‖a (σ i).val‖
+            = ∑ _j ∈ E_r, ‖a (σ i).val‖ := by simp [hEr_card]
+          _ ≤ ∑ j ∈ E_r, ‖a (σ j).val‖ := Finset.sum_le_sum fun j hj ↦ by
+              have hj_lt : j.val < 2 * D * 2 ^ r :=
                 (Finset.mem_filter.1 (Finset.mem_filter.1 (hEr_sub hj)).1).2
-              have hi_ge : 2 * D * 2 ^ r ≤ i.1 := (Finset.mem_filter.1 hi).2.1
+              have hi_ge : 2 * D * 2 ^ r ≤ i.val := (Finset.mem_filter.1 hi).2.1
               exact hσ_anti (show j ≤ i from Nat.le_of_lt (lt_of_lt_of_le hj_lt hi_ge))
           _ = ∑ n ∈ A_r, ‖a n‖ := by
               dsimp only [A_r]
@@ -1021,7 +1022,7 @@ theorem sum_norm_sq_le_max_mul_norm
       have hsub : 2 * D * (2 ^ r * 2) - 2 * D * 2 ^ r = 2 * D * 2 ^ r := by
         rw [show 2 * D * (2 ^ r * 2) = 2 * D * 2 ^ r + 2 * D * 2 ^ r by ring]; omega
       omega
-    calc ∑ i ∈ I_blk r, ‖a (σ i).1‖ ^ 2
+    calc ∑ i ∈ I_blk r, ‖a (σ i).val‖ ^ 2
         ≤ ∑ _i ∈ I_blk r, (min B (R / (2 : ℝ) ^ r)) ^ 2 :=
           Finset.sum_le_sum fun i hi ↦ pow_le_pow_left₀ (norm_nonneg _) (hi_le i hi) 2
       _ = ((I_blk r).card : ℝ) * (min B (R / (2 : ℝ) ^ r)) ^ 2 := by simp
@@ -1040,21 +1041,21 @@ theorem sum_norm_sq_le_max_mul_norm
     · have hpow : 2 ^ (r₂ + 1) ≤ 2 ^ r₁ := Nat.pow_le_pow_right (by norm_num) hgt
       have hmul : 2 * D * 2 ^ (r₂ + 1) ≤ 2 * D * 2 ^ r₁ := Nat.mul_le_mul_left _ hpow
       omega
-  have hunion_le : ∑ i ∈ I_init ∪ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).1‖ ^ 2 ≤
-      ∑ i ∈ I_init, ‖a (σ i).1‖ ^ 2 +
-        ∑ i ∈ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).1‖ ^ 2 := by
+  have hunion_le : ∑ i ∈ I_init ∪ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).val‖ ^ 2 ≤
+      ∑ i ∈ I_init, ‖a (σ i).val‖ ^ 2 +
+        ∑ i ∈ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).val‖ ^ 2 := by
     have h := Finset.sum_union_inter (s₁ := I_init)
-      (s₂ := (Finset.range (k + 1)).biUnion I_blk) (f := fun i ↦ ‖a (σ i).1‖ ^ 2)
-    have hnn : 0 ≤ ∑ i ∈ I_init ∩ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).1‖ ^ 2 :=
+      (s₂ := (Finset.range (k + 1)).biUnion I_blk) (f := fun i ↦ ‖a (σ i).val‖ ^ 2)
+    have hnn : 0 ≤ ∑ i ∈ I_init ∩ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).val‖ ^ 2 :=
       Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     linarith
-  calc ∑ i : Fin k, ‖a (σ i).1‖ ^ 2
-      ≤ ∑ i ∈ I_init ∪ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).1‖ ^ 2 :=
+  calc ∑ i : Fin k, ‖a (σ i).val‖ ^ 2
+      ≤ ∑ i ∈ I_init ∪ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).val‖ ^ 2 :=
         Finset.sum_le_sum_of_subset_of_nonneg hcover fun _ _ _ ↦ sq_nonneg _
-    _ ≤ ∑ i ∈ I_init, ‖a (σ i).1‖ ^ 2 +
-          ∑ i ∈ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).1‖ ^ 2 := hunion_le
-    _ = ∑ i ∈ I_init, ‖a (σ i).1‖ ^ 2 +
-          ∑ r ∈ Finset.range (k + 1), ∑ i ∈ I_blk r, ‖a (σ i).1‖ ^ 2 := by
+    _ ≤ ∑ i ∈ I_init, ‖a (σ i).val‖ ^ 2 +
+          ∑ i ∈ (Finset.range (k + 1)).biUnion I_blk, ‖a (σ i).val‖ ^ 2 := hunion_le
+    _ = ∑ i ∈ I_init, ‖a (σ i).val‖ ^ 2 +
+          ∑ r ∈ Finset.range (k + 1), ∑ i ∈ I_blk r, ‖a (σ i).val‖ ^ 2 := by
         rw [Finset.sum_biUnion hdisj_blk]
     _ ≤ 2 * (D : ℝ) * K * B * ‖x‖ +
           ∑ r ∈ Finset.range (k + 1),

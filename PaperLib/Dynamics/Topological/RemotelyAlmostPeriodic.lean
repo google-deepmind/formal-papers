@@ -87,6 +87,8 @@ spaces. All results are proved unconditionally under standard Lean axioms (`prop
   Equations* (1972); A. Pelczar, *Asymptotically periodic motions*, Bull. Polish Acad. Sci. Math.
   33 (1985), 313--319; and W. M. Ruess and W. H. Summers, *Minimal sets of almost periodic
   motions*, Math. Ann. 276 (1986), 145--158.
+* David Cheban, *The Integration of Stepanov Remotely Almost Periodic Functions*,
+  arXiv:2603.07503 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -463,7 +465,7 @@ theorem IsStronglyRecurrenceComparable.exists_continuous_semiconj [AddMonoid τ]
       Continuous h ∧
       (∀ (hy : y ∈ closure (ψ.orbit y)), h ⟨y, hy⟩ = ⟨x, subset_closure (ϕ.mem_orbit_self x)⟩) ∧
       ∀ (t : τ) (q : closure (ψ.orbit y)),
-        (h ⟨ψ t q.1, (ψ.isInvariant_orbit y).closure t q.2⟩).1 = ϕ t (h q).1 := by
+        (h ⟨ψ t q.val, (ψ.isInvariant_orbit y).closure t q.property⟩).val = ϕ t (h q).val := by
   classical
   -- Step 1: Assign to each `q ∈ closure (ψ.orbit y)` an approximating time sequence `u_of q`
   -- and the corresponding limit `z_of q ∈ closure (ϕ.orbit x)` obtained from strong comparability.
@@ -519,7 +521,8 @@ theorem IsStronglyRecurrenceComparable.exists_continuous_semiconj [AddMonoid τ]
       omega
     have hdiv : (2 * k + 1) / 2 = k := by omega
     simp [w, hodd, hdiv]
-  let h : closure (ψ.orbit y) → closure (ϕ.orbit x) := fun q ↦ ⟨z_of q.1 q.2, hz_mem q.1 q.2⟩
+  let h : closure (ψ.orbit y) → closure (ϕ.orbit x) :=
+      fun q ↦ ⟨z_of q.val q.property, hz_mem q.val q.property⟩
   refine ⟨h, ?_, ?_, ?_⟩
   -- Step 3: Prove sequential continuity (hence continuity) of `h` via metric diagonalization.
   · rw [continuous_iff_seqContinuous]
@@ -527,34 +530,37 @@ theorem IsStronglyRecurrenceComparable.exists_continuous_semiconj [AddMonoid τ]
     rw [tendsto_subtype_rng] at hqn ⊢
     rw [Metric.tendsto_atTop] at hqn ⊢
     have hdiag : ∀ k : ℕ, ∃ n_k : ℕ,
-        dist (ψ (u_of (qn k).1 (qn k).2 n_k) y) (qn k).1 < (1 : ℝ) / (k + 1) ∧
-        dist (ϕ (u_of (qn k).1 (qn k).2 n_k) x) (z_of (qn k).1 (qn k).2) < (1 : ℝ) / (k + 1) := by
+        dist (ψ (u_of (qn k).val (qn k).property n_k) y) (qn k).val < (1 : ℝ) / (k + 1) ∧
+        dist (ϕ (u_of (qn k).val (qn k).property n_k) x) (z_of (qn k).val (qn k).property) <
+            (1 : ℝ) / (k + 1) := by
       intro k
       have hk_pos : (0 : ℝ) < 1 / (k + 1) := by positivity
-      obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp (hu_of (qn k).1 (qn k).2) _ hk_pos
-      obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.mp (hz_of (qn k).1 (qn k).2) _ hk_pos
+      obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp (hu_of (qn k).val (qn k).property) _ hk_pos
+      obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.mp (hz_of (qn k).val (qn k).property) _ hk_pos
       exact ⟨max N₁ N₂, hN₁ _ (le_max_left _ _), hN₂ _ (le_max_right _ _)⟩
     choose n_of hn_y hn_x using hdiag
-    let v : ℕ → τ := fun k ↦ u_of (qn k).1 (qn k).2 (n_of k)
-    have hv_y : Tendsto (fun k ↦ ψ (v k) y) atTop (𝓝 q.1) := by
+    let v : ℕ → τ := fun k ↦ u_of (qn k).val (qn k).property (n_of k)
+    have hv_y : Tendsto (fun k ↦ ψ (v k) y) atTop (𝓝 q.val) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
       obtain ⟨K₁, hK₁⟩ := hqn (ε / 2) (half_pos hε)
       obtain ⟨K₂, hK₂⟩ := exists_nat_gt (2 / ε)
       refine ⟨max K₁ K₂, fun k hk ↦ ?_⟩
-      have hk1 : dist (qn k).1 q.1 < ε / 2 := hK₁ k ((le_max_left _ _).trans hk)
+      have hk1 : dist (qn k).val q.val < ε / 2 := hK₁ k ((le_max_left _ _).trans hk)
       have hk2 : (1 : ℝ) / (k + 1) < ε / 2 :=
         inv_succ_lt_half_of_gt hε hK₂ ((le_max_right _ _).trans hk)
-      exact (dist_triangle _ (qn k).1 _).trans_lt (by linarith [hn_y k])
-    have hv_x : Tendsto (fun k ↦ ϕ (v k) x) atTop (𝓝 (z_of q.1 q.2)) := hz_indep q.2 hv_y
+      exact (dist_triangle _ (qn k).val _).trans_lt (by linarith [hn_y k])
+    have hv_x : Tendsto (fun k ↦ ϕ (v k) x) atTop (𝓝 (z_of q.val q.property)) :=
+        hz_indep q.property hv_y
     intro ε hε
     obtain ⟨K₁, hK₁⟩ := Metric.tendsto_atTop.mp hv_x (ε / 2) (half_pos hε)
     obtain ⟨K₂, hK₂⟩ := exists_nat_gt (2 / ε)
     refine ⟨max K₁ K₂, fun k hk ↦ ?_⟩
-    have hk1 : dist (ϕ (v k) x) (z_of q.1 q.2) < ε / 2 := hK₁ k ((le_max_left _ _).trans hk)
+    have hk1 : dist (ϕ (v k) x) (z_of q.val q.property) < ε / 2 :=
+        hK₁ k ((le_max_left _ _).trans hk)
     have hk2 : (1 : ℝ) / (k + 1) < ε / 2 :=
       inv_succ_lt_half_of_gt hε hK₂ ((le_max_right _ _).trans hk)
-    have hk3 : dist (z_of (qn k).1 (qn k).2) (ϕ (v k) x) < (1 : ℝ) / (k + 1) := by
+    have hk3 : dist (z_of (qn k).val (qn k).property) (ϕ (v k) x) < (1 : ℝ) / (k + 1) := by
       rw [dist_comm]
       exact hn_x k
     dsimp only [Function.comp_def, h]
@@ -567,15 +573,17 @@ theorem IsStronglyRecurrenceComparable.exists_continuous_semiconj [AddMonoid τ]
     simp only [ϕ.map_zero_apply, tendsto_const_nhds_iff] at hx0
     exact hx0.symm
   · intro t q
-    have hq_t : Tendsto (fun n ↦ ψ (t + u_of q.1 q.2 n) y) atTop (𝓝 (ψ t q.1)) := by
-      have hc : Tendsto (fun n ↦ ψ t (ψ (u_of q.1 q.2 n) y)) atTop (𝓝 (ψ t q.1)) :=
-        (ψ.continuous_toFun t).continuousAt.tendsto.comp (hu_of q.1 q.2)
+    have hq_t : Tendsto (fun n ↦ ψ (t + u_of q.val q.property n) y) atTop (𝓝 (ψ t q.val)) := by
+      have hc : Tendsto (fun n ↦ ψ t (ψ (u_of q.val q.property n) y)) atTop (𝓝 (ψ t q.val)) :=
+        (ψ.continuous_toFun t).continuousAt.tendsto.comp (hu_of q.val q.property)
       simpa only [← ψ.map_add] using hc
-    have hphi_t : Tendsto (fun n ↦ ϕ (t + u_of q.1 q.2 n) x) atTop (𝓝 (ϕ t (z_of q.1 q.2))) := by
-      have hc : Tendsto (fun n ↦ ϕ t (ϕ (u_of q.1 q.2 n) x)) atTop (𝓝 (ϕ t (z_of q.1 q.2))) :=
-        (ϕ.continuous_toFun t).continuousAt.tendsto.comp (hz_of q.1 q.2)
+    have hphi_t : Tendsto (fun n ↦ ϕ (t +
+        u_of q.val q.property n) x) atTop (𝓝 (ϕ t (z_of q.val q.property))) := by
+      have hc : Tendsto (fun n ↦ ϕ t (ϕ (u_of q.val q.property n) x)) atTop (𝓝 (ϕ t
+          (z_of q.val q.property))) :=
+        (ϕ.continuous_toFun t).continuousAt.tendsto.comp (hz_of q.val q.property)
       simpa only [← ϕ.map_add] using hc
-    exact tendsto_nhds_unique (hz_indep ((ψ.isInvariant_orbit y).closure t q.2) hq_t) hphi_t
+    exact tendsto_nhds_unique (hz_indep ((ψ.isInvariant_orbit y).closure t q.property) hq_t) hphi_t
 
 /-- If `x ∈ X` is strongly comparable with `y ∈ Y` and `y` is almost periodic, then `x` is almost
 periodic (when `closure (ψ.orbit y)` is compact). -/
@@ -586,7 +594,7 @@ theorem IsStronglyRecurrenceComparable.isAlmostPeriodicPt [AddCommMonoid τ] [Pr
     ϕ.IsAlmostPeriodicPt x := by
   obtain ⟨h, hcont, hxy, hsemi⟩ := hcomp.exists_continuous_semiconj
   have hy_mem : y ∈ closure (ψ.orbit y) := subset_closure (ψ.mem_orbit_self y)
-  have horb (s : τ) : (h ⟨ψ s y, subset_closure (ψ.mem_orbit y s)⟩).1 = ϕ s x := by
+  have horb (s : τ) : (h ⟨ψ s y, subset_closure (ψ.mem_orbit y s)⟩).val = ϕ s x := by
     simpa only [hxy hy_mem] using hsemi s ⟨y, hy_mem⟩
   have : CompactSpace (closure (ψ.orbit y)) := isCompact_iff_compactSpace.mp hcpt
   have huc : UniformContinuous h := CompactSpace.uniformContinuous_of_continuous hcont
@@ -604,11 +612,11 @@ theorem IsStronglyRecurrenceComparable.isRecurrentPt [AddCommMonoid τ] [Preorde
     ϕ.IsRecurrentPt x := by
   obtain ⟨h, hcont, hxy, hsemi⟩ := hcomp.exists_continuous_semiconj
   have hy_mem : y ∈ closure (ψ.orbit y) := subset_closure (ψ.mem_orbit_self y)
-  have horb (s : τ) : (h ⟨ψ s y, subset_closure (ψ.mem_orbit y s)⟩).1 = ϕ s x := by
+  have horb (s : τ) : (h ⟨ψ s y, subset_closure (ψ.mem_orbit y s)⟩).val = ϕ s x := by
     simpa only [hxy hy_mem] using hsemi s ⟨y, hy_mem⟩
   have : CompactSpace (closure (ψ.orbit y)) := isCompact_iff_compactSpace.mp hy.2
   have hcpt_img : IsCompact (range (Subtype.val ∘ h)) :=
-    isCompact_range (continuous_subtype_val.comp hcont)
+    isCompact_range (continuous_subtypeVal.comp hcont)
   have himg : closure (ϕ.orbit x) ⊆ range (Subtype.val ∘ h) := by
     refine closure_minimal ?_ hcpt_img.isClosed
     rintro _ ⟨t, rfl⟩
@@ -619,7 +627,8 @@ theorem IsStronglyRecurrenceComparable.isRecurrentPt [AddCommMonoid τ] [Preorde
   refine (hy.1 δ hδ).mono fun p hp ↦ ?_
   change dist (ϕ p x) x < ε
   calc
-    dist (ϕ p x) x = dist (h ⟨ψ p y, subset_closure (ψ.mem_orbit y p)⟩).1 (h ⟨y, hy_mem⟩).1 := by
+    dist (ϕ p x) x =
+        dist (h ⟨ψ p y, subset_closure (ψ.mem_orbit y p)⟩).val (h ⟨y, hy_mem⟩).val := by
       rw [horb p, hxy hy_mem]
     _ < ε := hδ_unif hp
 

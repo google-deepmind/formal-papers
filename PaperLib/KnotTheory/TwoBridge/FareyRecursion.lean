@@ -36,8 +36,8 @@ $T_\alpha(w, z) = \mathrm{factor}(\alpha) \cdot T^0_\alpha(w^2, z^2)$ over $\mat
 
 ## Source correspondence & errata
 
-(`\label{subsec:kt-two-bridge}`, `\label{def:kt-farey-recursion}`,
-`\label{thm:kt-farey-eval-parity}`). Errata: None.
+(
+ ). Errata: None.
 -/
 
 namespace KnotTheory.Farey
@@ -965,7 +965,7 @@ private lemma coeff_flip (k : Fin 2) (P : MvPolynomial (Fin 2) ℤ) (d : Fin 2 �
     · subst h; rfl
     · ring
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]; ring
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]; ring
 
 private lemma fareyFactor_eq_monomial (α : WithTop ℚ) :
     fareyFactor α = MvPolynomial.monomial
@@ -1029,10 +1029,10 @@ theorem fareyT_eq_fareyFactor_mul_fareyT0 (α : WithTop ℚ) :
   have hne : (fareyT α).coeff d ≠ 0 := MvPolynomial.mem_support_iff.mp hd
   have hW : (-1 : ℤ) ^ (d 0) = sgnW α := mul_right_cancel₀ hne <| by
     have h := congrArg (fun P ↦ P.coeff d) hflipW
-    rwa [coeff_flip 0, MvPolynomial.coeff_smul, smul_eq_mul] at h
+    rwa [coeff_flip 0, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at h
   have hZ : (-1 : ℤ) ^ (d 1) = sgnZ α := mul_right_cancel₀ hne <| by
     have h := congrArg (fun P ↦ P.coeff d) hflipZ
-    rwa [coeff_flip 1, MvPolynomial.coeff_smul, smul_eq_mul] at h
+    rwa [coeff_flip 1, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at h
   have hpar : ∀ (k : ℕ) (p : Prop) [Decidable p], (-1 : ℤ) ^ k = (if p then -1 else 1) →
       k = (if p then 1 else 0) + 2 * ((k - if p then 1 else 0) / 2) := fun k p _ hk ↦ by
     rcases Nat.even_or_odd k with he | ho

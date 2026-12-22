@@ -14,24 +14,27 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
 # Space Forms and Constant-Curvature Models
 
 This module constructs concrete complete simply connected space-form models for every curvature sign
 (`b = 0`, `b > 0`, `b < 0`) in every dimension `d + 1 ≥ 1`, proves constant-rescaling invariance of
-geodesics, normal balls, and metric completeness, establishes explicit normal-ball radii for each
-model, and provides concrete nontrivial witnesses combining space forms with geodesic-sphere
-embeddings from `PaperLib.Geometry.Riemannian.GeodesicSphere`.
+geodesics and normal balls, establishes explicit normal-ball radii for each model, and provides
+concrete nontrivial witnesses combining space forms with geodesic-sphere embeddings from
+`PaperLib.Geometry.Riemannian.GeodesicSphere`.
 
 ## Main declarations
 * `TauCeti.hasConstantSectionalCurvature_euclideanSpace`,
-  `TauCeti.isNormalDomain_ball_euclideanSpace`, `TauCeti.isNormalDomain_ball_unitSphere`,
+  `TauCeti.isNormalDomain_ball_unitSphere`,
   `TauCeti.sphereModelMetric`, `TauCeti.sphereModelMetric_def`,
   `TauCeti.hasConstantSectionalCurvature_sphereModel`, `TauCeti.isNormalDomain_ball_sphereModel`,
-  `TauCeti.upperHalfSpaceOrigin`, `TauCeti.height_upperHalfSpaceOrigin`,
   `TauCeti.coe_riemannianExp_upperHalfSpace`, `TauCeti.isNormalDomain_univ_upperHalfSpace`,
   `TauCeti.isNormalDomain_ball_upperHalfSpace`, `TauCeti.hyperbolicModelMetric`,
   `TauCeti.hyperbolicModelMetric_def`, `TauCeti.hasConstantSectionalCurvature_hyperbolicModel`,
@@ -50,7 +53,7 @@ open scoped Bundle ContDiff ENNReal InnerProductSpace Manifold NNReal TauCeti To
 
 namespace TauCeti
 
-/-! ### 1. Constant-rescaling invariance of geodesics, normal balls, and completeness -/
+/-! ### 1. Constant-rescaling invariance of geodesics and normal balls -/
 
 section ConstantRescaling
 
@@ -271,24 +274,6 @@ private theorem isNormalDomain_ball_of_riemannianBundle_eq
     Manifold.IsNormalDomain I M p (Metric.ball 0 r) := by
   obtain ⟨_⟩ := inst; subst hg; exact hU
 
-omit [FiniteDimensional ℝ E] in
-/-- Transport `CompleteSpace` of `MetricSpace.ofRiemannianMetric` across equal `RiemannianMetric`
-structures on `TangentSpace I`. -/
-private theorem completeSpace_of_riemannianBundle_eq [T3Space M] [PreconnectedSpace M]
-    (inst : RiemannianBundle (fun y : M ↦ TangentSpace I y))
-    (instC : let _ := inst; IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y))
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (hg : inst.g = g.toRiemannianMetric)
-    (hcomp : let _ := inst; let _ := instC;
-      @CompleteSpace M
-        (MetricSpace.ofRiemannianMetric I M).toPseudoMetricSpace.toUniformSpace) :
-    let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y) :=
-      Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-    @CompleteSpace M
-      (MetricSpace.ofRiemannianMetric I M).toPseudoMetricSpace.toUniformSpace := by
-  obtain ⟨_⟩ := inst; subst hg; exact hcomp
-
 /-- A normal ball of radius `r / √c` for `g` transfers to a normal ball of radius `r` for `c • g`.
 -/
 private theorem isNormalDomain_ball_rescale_const [I.Boundaryless] [T2Space M]
@@ -377,169 +362,6 @@ private theorem isNormalDomain_ball_rescale_const [I.Boundaryless] [T2Space M]
     exact h1.symm.trans ((congrArg (fun γ ↦ Manifold.curveVelocity I γ 0) hcurve).trans h2')
   exact hinj_g (by rw [← hderiv_eq w₁, ← hderiv_eq w₂]; exact hEq)
 
-omit [FiniteDimensional ℝ E] in
-/-- Constant positive rescaling preserves metric completeness of `MetricSpace.ofRiemannianMetric`.
--/
-private theorem completeSpace_rescale_const [T3Space M] [PreconnectedSpace M]
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    {c : ℝ} (hc : 0 < c)
-    (hcomp : let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩;
-      let _ : IsContinuousRiemannianBundle E (fun z : M ↦ TangentSpace I z) :=
-        Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric;
-      @CompleteSpace M (MetricSpace.ofRiemannianMetric I M).toPseudoMetricSpace.toUniformSpace) :
-    let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) :=
-      ⟨(g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).toRiemannianMetric⟩
-    let _ : IsContinuousRiemannianBundle E (fun z : M ↦ TangentSpace I z) :=
-      Bundle.instIsContinuousRiemannianBundle
-        (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).toContinuousRiemannianMetric
-    @CompleteSpace M (MetricSpace.ofRiemannianMetric I M).toPseudoMetricSpace.toUniformSpace := by
-  let g' := g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc
-  have hed (x y : M) :
-      (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩;
-        Manifold.riemannianEDist I x y) =
-      ENNReal.ofReal (Real.sqrt c) *
-        (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩;
-          Manifold.riemannianEDist I x y) := by
-    have hpath (γ : ℝ → M) :
-        (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩;
-          Manifold.pathELength I γ 0 1) =
-        ENNReal.ofReal (Real.sqrt c) *
-          (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩;
-            Manifold.pathELength I γ 0 1) := by
-      have h1 := let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-        Manifold.pathELength_eq_lintegral_mfderiv_Ioo (I := I) (γ := γ) (a := 0) (b := 1)
-      have h2 := let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩
-        Manifold.pathELength_eq_lintegral_mfderiv_Ioo (I := I) (γ := γ) (a := 0) (b := 1)
-      rw [h1, h2, ← MeasureTheory.lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      refine MeasureTheory.setLIntegral_congr_fun measurableSet_Ioo fun t _ ↦ ?_
-      set v : TangentSpace I (γ t) := mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ)
-      have ha : (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩;
-          ‖v‖ₑ) = ENNReal.ofReal (Real.sqrt (g'.inner (γ t) v v)) := by
-        let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-        rw [← ofReal_norm, norm_eq_sqrt_real_inner]; rfl
-      have hb : (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩;
-          ‖v‖ₑ) = ENNReal.ofReal (Real.sqrt (g.inner (γ t) v v)) := by
-        let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩
-        rw [← ofReal_norm, norm_eq_sqrt_real_inner]; rfl
-      change (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩;
-          ‖v‖ₑ) = ENNReal.ofReal (Real.sqrt c) *
-        (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩; ‖v‖ₑ)
-      rw [ha, hb, ContMDiffRiemannianMetric.rescale_inner, Real.sqrt_mul hc.le,
-        ENNReal.ofReal_mul (Real.sqrt_nonneg c)]
-    have hsc0 : ENNReal.ofReal (Real.sqrt c) ≠ 0 :=
-      (ENNReal.ofReal_pos.mpr (Real.sqrt_pos.mpr hc)).ne'
-    refine le_antisymm ?_ ?_
-    · rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl hsc0) (Or.inl ENNReal.ofReal_ne_top)]
-      let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩
-      refine Manifold.le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
-      rw [ENNReal.div_le_iff_le_mul (Or.inl hsc0) (Or.inl ENNReal.ofReal_ne_top), mul_comm,
-        ← hpath γ]
-      let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-      exact Manifold.riemannianEDist_le_pathELength hγ h0 h1 zero_le_one
-    · let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-      refine Manifold.le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
-      rw [hpath γ]
-      refine mul_le_mul_right ?_ _
-      let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩
-      exact Manifold.riemannianEDist_le_pathELength hγ h0 h1 zero_le_one
-  let ms1 : MetricSpace M :=
-    let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContinuousRiemannianBundle E (fun z : M ↦ TangentSpace I z) :=
-      Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-    MetricSpace.ofRiemannianMetric I M
-  let ms2 : MetricSpace M :=
-    let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-    let _ : IsContinuousRiemannianBundle E (fun z : M ↦ TangentSpace I z) :=
-      Bundle.instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
-    MetricSpace.ofRiemannianMetric I M
-  have hdist (x y : M) : @dist M ms2.toDist x y = Real.sqrt c * @dist M ms1.toDist x y := by
-    have h1 : @edist M ms2.toEDist x y =
-        (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩;
-          Manifold.riemannianEDist I x y) := rfl
-    have h2 : @edist M ms1.toEDist x y =
-        (let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g.toRiemannianMetric⟩;
-          Manifold.riemannianEDist I x y) := rfl
-    rw [@dist_edist M ms2.toPseudoMetricSpace, @dist_edist M ms1.toPseudoMetricSpace, h1, h2,
-      hed x y, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg c)]
-  have hsc : 0 < Real.sqrt c := Real.sqrt_pos.mpr hc
-  let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨g'.toRiemannianMetric⟩
-  let _ : IsContinuousRiemannianBundle E (fun z : M ↦ TangentSpace I z) :=
-    Bundle.instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
-  let _ : MetricSpace M := ms2
-  refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-  have hu2 : ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, @dist M ms2.toDist (u m) (u n) < ε :=
-    Metric.cauchySeq_iff.1 hu
-  have hu1 : @CauchySeq M ℕ ms1.toPseudoMetricSpace.toUniformSpace _ u := by
-    let _ : MetricSpace M := ms1
-    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := hu2 (Real.sqrt c * ε) (mul_pos hsc hε)
-    exact ⟨N, fun m hm n hn ↦ (mul_lt_mul_iff_right₀ hsc).1 (by rw [← hdist]; exact hN m hm n hn)⟩
-  obtain ⟨a, ha⟩ : ∃ a : M, @Filter.Tendsto ℕ M u Filter.atTop
-      (@nhds M ms1.toUniformSpace.toTopologicalSpace a) :=
-    let _ : MetricSpace M := ms1; have _ : CompleteSpace M := hcomp
-    cauchySeq_tendsto_of_complete hu1
-  have ha1 : ∀ ε > 0, ∃ N, ∀ n ≥ N, @dist M ms1.toDist (u n) a < ε :=
-    let _ : MetricSpace M := ms1; Metric.tendsto_atTop.1 ha
-  refine ⟨a, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
-  obtain ⟨N, hN⟩ := ha1 (ε / Real.sqrt c) (div_pos hε hsc)
-  exact ⟨N, fun n hn ↦ by rw [hdist]; exact (lt_div_iff₀' hsc).1 (hN n hn)⟩
-
-/-- `WithMetric.ofWithMetric : WithMetric g → M` as a `RiemannianIsometry` when `M` carries `g`. -/
-private def withMetricRiemannianIsometry
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (hg : RiemannianBundle.g (E := fun x : M ↦ TangentSpace I x) = g.toRiemannianMetric) :
-    RiemannianIsometry I I (WithMetric g) M where
-  toDiffeomorph := WithMetric.diffeomorph g ∞
-  inner_mfderiv' x v w := by
-    rw [show ⇑(WithMetric.diffeomorph g ∞) = WithMetric.ofWithMetric from
-      WithMetric.coe_diffeomorph ∞, WithMetric.inner_def]
-    change RiemannianBundle.g.inner x.ofWithMetric _ _ = _
-    rw [hg]
-    rfl
-
-/-- Transport a normal ball along a `RiemannianIsometry` `Φ : M → N`. -/
-private theorem isNormalDomain_ball_of_riemannianIsometry [I.Boundaryless] [T2Space M]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
-    {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
-    (Φ : RiemannianIsometry I J M N) {p : M} {r : ℝ}
-    (hU : Manifold.IsNormalDomain J N (Φ p) (Metric.ball 0 r)) :
-    Manifold.IsNormalDomain I M p (Metric.ball 0 r) := by
-  have hr : 0 < r := by simpa [mem_ball_zero_iff] using hU.zero_mem
-  have hmaps : MapsTo (mfderiv I J Φ p) (Metric.ball (0 : TangentSpace I p) r)
-      (Metric.ball (0 : TangentSpace J (Φ p)) r) := fun v hv ↦ by
-    rw [mem_ball_zero_iff, Φ.norm_mfderiv]
-    exact mem_ball_zero_iff.1 hv
-  refine ⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr),
-    fun v hv ↦ Φ.mfderiv_mem_expDomain_iff.1 (hU.subset_expDomain (hmaps hv)),
-    fun v hv w hw hvw ↦ Φ.mfderiv_injective p (hU.injOn (hmaps hv) (hmaps hw) (by
-      rw [Φ.riemannianExp_mfderiv, Φ.riemannianExp_mfderiv, hvw])),
-    fun ⟨v, hv⟩ ↦ ?_⟩
-  let dΦ : TangentSpace I p ≃L[ℝ] TangentSpace J (Φ p) :=
-    Φ.toDiffeomorph.mfderivToContinuousLinearEquiv (by simp) p
-  have hdΦ_apply (w : TangentSpace I p) : dΦ w = mfderiv I J Φ p w :=
-    DFunLike.congr_fun (Φ.toDiffeomorph.mfderivToContinuousLinearEquiv_coe (by simp)) w
-  have hcomp : Manifold.riemannianExp I M p =
-      Φ.symm ∘ (Manifold.riemannianExp J N (Φ p) ∘ dΦ) := by
-    funext w
-    simp only [Function.comp_apply, hdΦ_apply, Φ.riemannianExp_mfderiv, Φ.symm_apply_apply]
-  have hld1 : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J (Φ p)) ∞ dΦ v := by
-    have h := dΦ.toDiffeomorph.isLocalDiffeomorph v
-    rwa [ContinuousLinearEquiv.coe_toDiffeomorph] at h
-  have hld2 : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace J (Φ p)) J ∞
-      (Manifold.riemannianExp J N (Φ p)) (dΦ v) :=
-    hU.isLocalDiffeomorphOn ⟨dΦ v, by rw [hdΦ_apply]; exact hmaps hv⟩
-  have hld3 : IsLocalDiffeomorphAt J I ∞ Φ.symm (Manifold.riemannianExp J N (Φ p) (dΦ v)) :=
-    Φ.symm.toDiffeomorph.isLocalDiffeomorph _
-  rw [hcomp]
-  exact IsLocalDiffeomorphAt.comp I M (IsLocalDiffeomorphAt.comp J N hld1 hld2) hld3
-
 end ConstantRescaling
 
 /-! ### 2. Concrete complete space-form models (`b = 0`, `b > 0`, `b < 0`) -/
@@ -553,12 +375,6 @@ theorem hasConstantSectionalCurvature_euclideanSpace (d : ℕ) :
       (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1)))) 0 :=
   CovariantDerivative.hasConstantSectionalCurvature_zero_of_curvatureTensor_eq_zero _ _
     Manifold.curvatureTensor_leviCivitaConnection_model_space
-
-/-- Every ball `Metric.ball 0 r` (`r > 0`) at the origin in `ℝ^(d + 1)` is a normal domain. -/
-theorem isNormalDomain_ball_euclideanSpace (d : ℕ) {r : ℝ} (hr : 0 < r) :
-    Manifold.IsNormalDomain 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1)))
-      (EuclideanSpace ℝ (Fin (d + 1))) 0 (Metric.ball 0 r) :=
-  Manifold.isNormalDomain_ball_model_space 0 hr
 
 end FlatModel
 
@@ -600,7 +416,7 @@ theorem isNormalDomain_ball_unitSphere {E : Type*} [NormedAddCommGroup E] [Inner
   rw [coe_riemannianExp_sphere, coe_riemannianExp_sphere] at hcoe
   have hcos : Real.cos ‖v‖ = Real.cos ‖w‖ := by
     have hp1 : inner ℝ (p : E) (p : E) = 1 := by
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.1 p.2, one_pow]
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.1 p.property, one_pow]
     simpa only [inner_add_right, real_inner_smul_right, hp1, mul_one,
       inner_coe_mvfderiv_subtypeVal_sphere, mul_zero, add_zero] using
       congrArg (inner ℝ (p : E)) hcoe
@@ -646,17 +462,12 @@ theorem hasConstantSectionalCurvature_sphereModel (d : ℕ) {b : ℝ} (hb : 0 < 
       (isMetricCompatible_leviCivitaConnection (𝓡 (d + 1))) b := by
   let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 2))) = d + 1 + 1) :=
     ⟨finrank_euclideanSpace_fin⟩
-  have hcurv : ((1 / Real.sqrt b) ^ 2)⁻¹ = b := by
-    rw [one_div, inv_pow, inv_inv, Real.sq_sqrt hb.le]
-  have hconst := isConstantCurvatureTensor_sphereRoundMetricOfRadius
+  have h := hasConstantSectionalCurvature_sphereRoundMetricOfRadius
     (E := EuclideanSpace ℝ (Fin (d + 2))) (n := d + 1)
     (r := 1 / Real.sqrt b) (div_pos one_pos (Real.sqrt_pos.mpr hb))
-  rw [hcurv] at hconst
-  let _ : RiemannianBundle (fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 2))) 1 ↦
-      TangentSpace (𝓡 (d + 1)) x) := ⟨(sphereModelMetric d hb).toRiemannianMetric⟩
-  exact CovariantDerivative.hasConstantSectionalCurvature_of_curvatureTensor_eq_smul_inner_sub
-    _ _ _ fun p w u v ↦
-      ContMDiffRiemannianMetric.IsConstantCurvatureTensor.curvatureTensor_eq _ _ hconst p w u v
+  have hcurv : ((1 / Real.sqrt b) ^ 2)⁻¹ = b := by
+    rw [one_div, inv_pow, inv_inv, Real.sq_sqrt hb.le]
+  rwa [hcurv] at h
 
 /-- On the spherical model `S^(d + 1)(1 / √b)` (`b > 0`), every tangent ball `Metric.ball 0 r`
 with `0 < r ≤ π / √b` is a normal domain at every base point `p`. -/
@@ -707,16 +518,6 @@ end SphericalModel
 
 section HyperbolicModel
 
-/-- Canonical base point `(0, 1)` of `UpperHalfSpace E`. -/
-def upperHalfSpaceOrigin (E : Type*) [NormedAddCommGroup E] : UpperHalfSpace E :=
-  UpperHalfSpace.mk (WithLp.toLp 2 (0, 1)) zero_lt_one
-
-/-- Height of `upperHalfSpaceOrigin E` equals `1`. -/
-@[simp, grind =]
-theorem height_upperHalfSpaceOrigin (E : Type*) [NormedAddCommGroup E] :
-    UpperHalfSpace.height (upperHalfSpaceOrigin E) = 1 :=
-  UpperHalfSpace.height_mk _ _
-
 /-- Positivity of the denominator `curvatureCosine (-‖v‖²) τ - v.snd * curvatureSine (-‖v‖²) τ`
 for every `v ∈ E × ℝ` and `τ ∈ ℝ`. -/
 private theorem upperHalfSpaceGeodesic_denom_pos {E : Type*} [NormedAddCommGroup E]
@@ -747,16 +548,16 @@ private def upperHalfSpaceGeodesic {E : Type*} [NormedAddCommGroup E] [InnerProd
 /-- Explicit closed-form formula for the exponential map of `UpperHalfSpace E` at `(0, 1)`. -/
 theorem coe_riemannianExp_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    (v : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E)) :
+    (v : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E))) :
     let w : WithLp 2 (E × ℝ) :=
-      tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E) v
+      tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E)) v
     let f := curvatureCosine (-‖w‖ ^ 2) 1
     let g := curvatureSine (-‖w‖ ^ 2) 1
     let D := f - w.snd * g
     (Manifold.riemannianExp 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
-      (upperHalfSpaceOrigin E) v : WithLp 2 (E × ℝ)) =
+      (UpperHalfSpace.basePoint (E := E)) v : WithLp 2 (E × ℝ)) =
       WithLp.toLp 2 ((g / D) • w.fst, 1 / D) := by
-  let p := upperHalfSpaceOrigin E
+  let p : UpperHalfSpace E := UpperHalfSpace.basePoint
   let w : WithLp 2 (E × ℝ) := tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) p v
   let fFn : ℝ → ℝ := curvatureCosine (-‖w‖ ^ 2)
   let gFn : ℝ → ℝ := curvatureSine (-‖w‖ ^ 2)
@@ -852,7 +653,7 @@ theorem coe_riemannianExp_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
   have h0 : upperHalfSpaceGeodesic w 0 = p := by
     apply UpperHalfSpace.ext
     rw [show (upperHalfSpaceGeodesic w 0 : WithLp 2 (E × ℝ)) = cFn 0 from congrFun hcoe_geod 0,
-      show (p : WithLp 2 (E × ℝ)) = WithLp.toLp 2 (0, 1) from UpperHalfSpace.coe_mk _ _]
+      show (p : WithLp 2 (E × ℝ)) = WithLp.toLp 2 (0, 1) from UpperHalfSpace.coe_basePoint]
     simp [cFn, fFn, gFn, DFn]
   have hvel : cast (congrArg (TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ))) h0)
       (Manifold.curveVelocityWithin 𝓘(ℝ, WithLp 2 (E × ℝ))
@@ -860,9 +661,8 @@ theorem coe_riemannianExp_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
     have hcoord : tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceGeodesic w 0)
         (Manifold.curveVelocityWithin 𝓘(ℝ, WithLp 2 (E × ℝ))
           (upperHalfSpaceGeodesic w) Set.univ 0) = w := by
-      have hdv := Manifold.derivWithin_extChartAt_comp_curve
-        ((hgamma_smooth.contMDiffOn 0 (mem_univ 0)).mdifferentiableWithinAt (by simp))
-        uniqueDiffWithinAt_univ
+      have hdv := Manifold.derivWithin_extChartAt_comp_curve (I := 𝓘(ℝ, WithLp 2 (E × ℝ)))
+        (s := Set.univ) (t := 0) hgamma_smooth.continuous.continuousWithinAt
       rw [hext 0, derivWithin_univ, (hc_hasDeriv 0).deriv] at hdv
       refine hdv.symm.trans ((WithLp.ext_iff 2).2 ?_)
       simp only [c1Fn, fFn, gFn, DFn, D1Fn, curvatureCosine_zero_right, curvatureSine_zero_right,
@@ -884,32 +684,42 @@ theorem coe_riemannianExp_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
   exact congrFun hcoe_geod 1
 
 /-- **Global normal domain of hyperbolic upper half-space.**
-The entire tangent space at `upperHalfSpaceOrigin E` is a normal domain of `UpperHalfSpace E`. -/
+The entire tangent space at `UpperHalfSpace.basePoint` is a normal domain of `UpperHalfSpace E`. -/
 theorem isNormalDomain_univ_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
     Manifold.IsNormalDomain 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
-      (upperHalfSpaceOrigin E) Set.univ := by
+      (UpperHalfSpace.basePoint (E := E)) Set.univ := by
   let _ : MetricSpace (UpperHalfSpace E) :=
     MetricSpace.ofRiemannianMetric 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
   have _ : CompleteSpace (UpperHalfSpace E) := UpperHalfSpace.completeSpace_of_riemannianMetric
   have hexp_univ : Manifold.expDomain 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
-      (upperHalfSpaceOrigin E) = Set.univ :=
-    Manifold.expDomain_eq_univ_of_completeSpace (upperHalfSpaceOrigin E)
+      (UpperHalfSpace.basePoint (E := E)) = Set.univ :=
+    Manifold.expDomain_eq_univ_of_completeSpace (UpperHalfSpace.basePoint (E := E))
   have hld : IsLocalDiffeomorphOn
-      𝓘(ℝ, TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E))
+      𝓘(ℝ, TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E)))
       𝓘(ℝ, WithLp 2 (E × ℝ)) ∞
       (Manifold.riemannianExp 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
-        (upperHalfSpaceOrigin E)) Set.univ := by
-    rw [← hexp_univ]
-    exact Manifold.isLocalDiffeomorphOn_riemannianExp_of_sectionalCurvature_nonpos
-      (fun x u w huw ↦ by
-        rw [(UpperHalfSpace.hasConstantSectionalCurvature.hasSectionalCurvatureAt
-          x).sectionalCurvature_eq u w huw]
-        norm_num) (upperHalfSpaceOrigin E)
+        (UpperHalfSpace.basePoint (E := E))) Set.univ := fun ⟨v, _⟩ ↦
+    isLocalDiffeomorphAt_riemannianExp_of_injective_mfderiv (hexp_univ.symm ▸ mem_univ v)
+      ((injective_iff_map_eq_zero _).2 fun w hw ↦ by
+        let w' : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E)) := w
+        have hle := Manifold.norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
+          (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (M := UpperHalfSpace E)
+          (hexp_univ.symm ▸ mem_univ v)
+          (fun _ _ u z huz ↦ by
+            rw [(UpperHalfSpace.hasConstantSectionalCurvature.hasSectionalCurvatureAt
+              _).sectionalCurvature_eq u z huz]
+            norm_num) w'
+        have hw' : mfderiv 𝓘(ℝ, TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ))
+            (UpperHalfSpace.basePoint (E := E))) 𝓘(ℝ, WithLp 2 (E × ℝ))
+            (Manifold.riemannianExp 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
+              (UpperHalfSpace.basePoint (E := E))) v w' = 0 := hw
+        rw [hw', norm_zero] at hle
+        exact norm_le_zero_iff.mp hle)
   refine ⟨isOpen_univ, mem_univ 0, starConvex_univ 0, hexp_univ.symm ▸ Subset.rfl, ?_, hld⟩
   intro v₁ _ v₂ _ hv
-  set w₁ := tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E) v₁
-  set w₂ := tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E) v₂
+  set w₁ := tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E)) v₁
+  set w₂ := tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace.basePoint (E := E)) v₂
   let D (w : WithLp 2 (E × ℝ)) :=
     curvatureCosine (-‖w‖ ^ 2) 1 - w.snd * curvatureSine (-‖w‖ ^ 2) 1
   have hcoe := congrArg UpperHalfSpace.coe hv
@@ -951,15 +761,16 @@ theorem isNormalDomain_univ_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
     rw [hnorm_eq, hDeq] at hfst
     exact smul_right_injective E
       (div_pos (hnorm_eq ▸ hgpos) (upperHalfSpaceGeodesic_denom_pos w₂ 1)).ne' hfst
-  exact (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (upperHalfSpaceOrigin E)).injective
+  exact (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ))
+      (UpperHalfSpace.basePoint (E := E))).injective
     ((WithLp.ext_iff 2).2 (Prod.ext hfst_eq hsnd_eq))
 
-/-- Every tangent ball `Metric.ball 0 r` (`r > 0`) at `upperHalfSpaceOrigin E` is a normal
+/-- Every tangent ball `Metric.ball 0 r` (`r > 0`) at `UpperHalfSpace.basePoint` is a normal
 domain of `UpperHalfSpace E`. -/
 theorem isNormalDomain_ball_upperHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ} (hr : 0 < r) :
     Manifold.IsNormalDomain 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)
-      (upperHalfSpaceOrigin E) (Metric.ball 0 r) :=
+      (UpperHalfSpace.basePoint (E := E)) (Metric.ball 0 r) :=
   isNormalDomain_univ_upperHalfSpace.ball (subset_univ _) hr
 
 /-- The complete hyperbolic metric of constant sectional curvature `b < 0` on
@@ -1022,22 +833,59 @@ theorem completeSpace_hyperbolicModel (d : ℕ) {b : ℝ} (hb : b < 0) :
     @CompleteSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))
       (MetricSpace.ofRiemannianMetric 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
         (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))).toPseudoMetricSpace.toUniformSpace := by
-  let g0 := (UpperHalfSpace.riemannianMetric (E := EuclideanSpace ℝ (Fin d))).ofLE (m := ∞) le_top
-  exact completeSpace_rescale_const g0 (inv_pos.mpr (neg_pos.mpr hb))
-    (completeSpace_of_riemannianBundle_eq inferInstance inferInstance g0
-      (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _).symm
-      UpperHalfSpace.completeSpace_of_riemannianMetric)
+  let g := hyperbolicModelMetric d hb
+  let C : ℝ≥0 := ⟨Real.sqrt (-b), Real.sqrt_nonneg (-b)⟩
+  have hC0 : C ≠ 0 :=
+    NNReal.coe_ne_zero.mp (Real.sqrt_pos.mpr (neg_pos.mpr hb)).ne'
+  have hW : @CompleteSpace (WithMetric g)
+      (PseudoEMetricSpace.ofRiemannianMetric 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+        (WithMetric g)).toUniformSpace := by
+    let _ : MetricSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
+      MetricSpace.ofRiemannianMetric 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+        (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))
+    have _ : CompleteSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
+      UpperHalfSpace.completeSpace_of_riemannianMetric
+    refine WithMetric.completeSpace_of_sq_norm_le_mul hC0 fun x v ↦ ?_
+    change ‖v‖ ^ 2 ≤ (Real.sqrt (-b)) ^ 2 * g.inner x v v
+    have hc : 0 < (-b)⁻¹ := inv_pos.mpr (neg_pos.mpr hb)
+    rw [Real.sq_sqrt (neg_nonneg.mpr hb.le)]
+    change ‖v‖ ^ 2 ≤ (-b) * (((UpperHalfSpace.riemannianMetric
+        (E := EuclideanSpace ℝ (Fin d))).ofLE (m := ∞) le_top).rescale
+        (fun _ ↦ (-b)⁻¹) contMDiff_const fun _ ↦ hc).inner x v v
+    rw [ContMDiffRiemannianMetric.rescale_inner, ContMDiffRiemannianMetric.ofLE_inner]
+    change ‖v‖ ^ 2 ≤ (-b) * ((-b)⁻¹ * ⟪v, v⟫_ℝ)
+    rw [real_inner_self_eq_norm_sq, ← mul_assoc, mul_inv_cancel₀ (neg_ne_zero.mpr hb.ne), one_mul]
+  let _ : RiemannianBundle (fun x : UpperHalfSpace (EuclideanSpace ℝ (Fin d)) ↦
+      TangentSpace 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ)) x) := ⟨g.toRiemannianMetric⟩
+  let _ : IsContinuousRiemannianBundle (WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+      (fun x : UpperHalfSpace (EuclideanSpace ℝ (Fin d)) ↦
+        TangentSpace 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ)) x) :=
+    Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+  have hPre : PreconnectedSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) := inferInstance
+  have hPreW : PreconnectedSpace (WithMetric g) :=
+    DenseRange.preconnectedSpace (WithMetric.homeomorph g).symm.surjective.denseRange
+      (WithMetric.homeomorph g).symm.continuous
+  let _ : MetricSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
+    MetricSpace.ofRiemannianMetric 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+      (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))
+  let _ : PseudoEMetricSpace (WithMetric g) :=
+    .ofRiemannianMetric 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ)) (WithMetric g)
+  let Φ : RiemannianIsometry 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+      𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
+      (WithMetric g) (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
+    WithMetric.riemannianIsometryOfInner g fun _ _ _ ↦ rfl
+  exact @IsometryEquiv.completeSpace _ _ _ _ hW (IsometryClass.toIsometryEquiv Φ.symm)
 
 /-- On the rescaled hyperbolic model `UpperHalfSpace (ℝ^d)` with metric
 `hyperbolicModelMetric d hb`, every tangent ball `Metric.ball 0 r` (`r > 0`) at
-`upperHalfSpaceOrigin (ℝ^d)` is a normal domain. -/
+`UpperHalfSpace.basePoint` is a normal domain. -/
 theorem isNormalDomain_ball_hyperbolicModel (d : ℕ) {b r : ℝ} (hb : b < 0) (hr : 0 < r) :
     let _ : RiemannianBundle (fun x : UpperHalfSpace (EuclideanSpace ℝ (Fin d)) ↦
         TangentSpace 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ)) x) :=
       ⟨(hyperbolicModelMetric d hb).toRiemannianMetric⟩
     Manifold.IsNormalDomain 𝓘(ℝ, WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ))
       (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))
-      (upperHalfSpaceOrigin (EuclideanSpace ℝ (Fin d))) (Metric.ball 0 r) := by
+      (UpperHalfSpace.basePoint (E := EuclideanSpace ℝ (Fin d))) (Metric.ball 0 r) := by
   have hc : 0 < (-b)⁻¹ := inv_pos.mpr (neg_pos.mpr hb)
   let g0 := (UpperHalfSpace.riemannianMetric (E := EuclideanSpace ℝ (Fin d))).ofLE (m := ∞) le_top
   exact isNormalDomain_ball_rescale_const g0 hc _
@@ -1094,22 +942,20 @@ theorem exists_spaceForm_normalBall (b : ℝ) (d : ℕ) {r : ℝ}
           TangentSpace (𝓡 (d + 1)) x) := Bundle.instIsContMDiffRiemannianBundle gS
     let Φ : RiemannianIsometry (𝓡 (d + 1)) (𝓡 (d + 1)) N
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 2))) 1) :=
-      withMetricRiemannianIsometry gS rfl
+      WithMetric.riemannianIsometryOfInner gS fun _ _ _ ↦ rfl
     refine ⟨EuclideanSpace ℝ (Fin (d + 1)), inferInstance, inferInstance, inferInstance,
       ⟨finrank_euclideanSpace_fin⟩, N, inferInstance, hcomp, inferInstance, inferInstance,
       inferInstance, inferInstance, inferInstance, p,
       (Φ.hasConstantSectionalCurvature_iff b).1
         (hasConstantSectionalCurvature_sphereModel d hb), ?_⟩
-    have hΦp : Φ p = p₀ := by
-      change (WithMetric.diffeomorph gS ∞) p = p₀
-      rw [WithMetric.coe_diffeomorph]
-    exact isNormalDomain_ball_of_riemannianIsometry Φ
+    have hΦp : Φ p = p₀ := WithMetric.riemannianIsometryOfInner_apply gS _ p
+    exact (Φ.isNormalDomain_ball_iff p r).1
       (hΦp.symm ▸ isNormalDomain_ball_sphereModel d hb hr.pos (hr.lt_pi_div_sqrt_of_pos hb).le p₀)
   · refine ⟨EuclideanSpace ℝ (Fin (d + 1)), inferInstance, inferInstance, inferInstance,
       ⟨finrank_euclideanSpace_fin⟩, EuclideanSpace ℝ (Fin (d + 1)), inferInstance, inferInstance,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, 0,
       hasConstantSectionalCurvature_euclideanSpace d,
-      isNormalDomain_ball_euclideanSpace d hr.pos⟩
+      Manifold.isNormalDomain_ball_model_space 0 hr.pos⟩
   · let gH := hyperbolicModelMetric d hb
     let F := WithLp 2 (EuclideanSpace ℝ (Fin d) × ℝ)
     let N := WithMetric gH
@@ -1132,22 +978,20 @@ theorem exists_spaceForm_normalBall (b : ℝ) (d : ℕ) {r : ℝ}
       Bundle.instIsContinuousRiemannianBundle gH.toContinuousRiemannianMetric
     let Φ : RiemannianIsometry 𝓘(ℝ, F) 𝓘(ℝ, F) N
         (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
-      withMetricRiemannianIsometry gH rfl
+      WithMetric.riemannianIsometryOfInner gH fun _ _ _ ↦ rfl
     have hcomp : CompleteSpace N := by
       let _ : MetricSpace (UpperHalfSpace (EuclideanSpace ℝ (Fin d))) :=
         MetricSpace.ofRiemannianMetric 𝓘(ℝ, F) (UpperHalfSpace (EuclideanSpace ℝ (Fin d)))
       exact (IsometryClass.toIsometryEquiv Φ).completeSpace_iff.2
         (completeSpace_hyperbolicModel d hb)
-    let p₀ := upperHalfSpaceOrigin (EuclideanSpace ℝ (Fin d))
+    let p₀ := UpperHalfSpace.basePoint (E := EuclideanSpace ℝ (Fin d))
     let p : N := WithMetric.toWithMetric gH p₀
     refine ⟨F, inferInstance, inferInstance, inferInstance, ⟨hdim⟩, N, inferInstance, hcomp,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, p,
       (Φ.hasConstantSectionalCurvature_iff b).1
         (hasConstantSectionalCurvature_hyperbolicModel d hb), ?_⟩
-    have hΦp : Φ p = p₀ := by
-      change (WithMetric.diffeomorph gH ∞) p = p₀
-      rw [WithMetric.coe_diffeomorph]
-    exact isNormalDomain_ball_of_riemannianIsometry Φ
+    have hΦp : Φ p = p₀ := WithMetric.riemannianIsometryOfInner_apply gH _ p
+    exact (Φ.isNormalDomain_ball_iff p r).1
       (hΦp.symm ▸ isNormalDomain_ball_hyperbolicModel d hb hr.pos)
 
 end UnifiedSpaceForm
@@ -1194,7 +1038,9 @@ theorem flatSphereCylinder_witness (ℓ : ℕ) {r r' : ℝ} (hr' : 0 < r') (hrr'
       norm_map' := fun v ↦ by
         simpa using (norm_tangentSpace_vectorSpace (x := (0 : EuclideanSpace ℝ (Fin 3)))
           (v := (NormedSpace.fromTangentSpace (0 : EuclideanSpace ℝ (Fin 3))).symm v)) }
-  have hU := isNormalDomain_ball_euclideanSpace 2 (hr'.trans hrr')
+  have hU : Manifold.IsNormalDomain 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))
+      (EuclideanSpace ℝ (Fin 3)) 0 (Metric.ball 0 r) :=
+    Manifold.isNormalDomain_ball_model_space 0 (hr'.trans hrr')
   refine ⟨Prod.map (geodesicSphereMap 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))
       (EuclideanSpace ℝ (Fin 3)) (0 : EuclideanSpace ℝ (Fin 3)) e r') id,
     isIsometricEmbedding_geodesicSphereMap_prod_euclideanSpace
@@ -1258,7 +1104,7 @@ theorem sphericalGeodesicSphere_witness {r r' : ℝ} (hr' : 0 < r') (hrr' : r' <
   · set v : TangentSpace (𝓡 3) p := r' • e (q : EuclideanSpace ℝ (Fin 3))
     have hvnorm : ‖v‖ = r' := by
       rw [norm_smul, Real.norm_of_nonneg hr'.le, e.norm_map,
-        mem_sphere_zero_iff_norm.mp q.2, mul_one]
+        mem_sphere_zero_iff_norm.mp q.property, mul_one]
     have hdom' : (1 : ℝ) ∈ Manifold.geodesicInterval (𝓡 3)
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) p v :=
       Manifold.mem_expDomain_iff.1

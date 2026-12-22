@@ -57,6 +57,11 @@ separation witnesses.
     `Group.not_isMinimalNonAbelian_multiplicative_zmod`,
     `DihedralGroup.not_isMinimalNonAbelian_six`,
     `Equiv.Perm.not_isMinimalNonAbelian_fin_four`.
+
+## References
+
+* Simon R. Blackburn, William Cocke, Andrew Misseldine, Geetha Venkataraman, *Exponent-Critical
+  Groups*, arXiv:2401.07834 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -397,7 +397,7 @@ theorem exp_neg_le_div_pow_eight {x : ℝ} (hx : 11 ≤ x) :
   have hpow4 : ((7 / 4 : ℝ) * u ^ 2) ^ 4 ≤ Real.exp u ^ 4 :=
     pow_le_pow_left₀ (by positivity) hstep 4
   have hexp4 : Real.exp u ^ 4 = Real.exp x := by
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [u]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [u]; ring
   rw [hexp4] at hpow4
   have hlhs : ((7 / 4 : ℝ) * u ^ 2) ^ 4 = (7 / 64 : ℝ) ^ 4 * x ^ 8 := by
     dsimp [u]; ring

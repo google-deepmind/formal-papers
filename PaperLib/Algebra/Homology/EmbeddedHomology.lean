@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Prod
 # Infimum and Supremum Chain Complexes and Embedded Homology
 
 Given a `ℤ`-indexed chain complex `C` of `R`-modules and an arbitrary graded family
-`D : ∀ q : ℤ, Submodule R (C.X q)` of `R`-submodules (not assumed closed under the boundary map of
+`D: ∀ q: ℤ, Submodule R (C.X q)` of `R`-submodules (not assumed closed under the boundary map of
 `C`), this module develops the homological algebra of the infimum and supremum chain complexes and
 their embedded homology following S. Bressan, J. Li, S. Ren, and J. Wu, "The embedded homology of
 hypergraphs and applications", *Asian Journal of Mathematics* 23(3) (2019), 479–500, Section 2:
@@ -24,7 +24,7 @@ hypergraphs and applications", *Asian Journal of Mathematics* 23(3) (2019), 479�
 - The infimum and supremum chain complexes (`ChainComplex.infComplex`, `ChainComplex.supComplex`),
   their canonical monomorphic inclusions into `C` (`ChainComplex.infComplexIncl`,
   `ChainComplex.supComplexIncl`), and the canonical chain monomorphism
-  `ChainComplex.infToSup C D : infComplex C D ⟶ supComplex C D`.
+  `ChainComplex.infToSup C D: infComplex C D ⟶ supComplex C D`.
 - The fundamental quasi-isomorphism theorem (`ChainComplex.instQuasiIsoInfToSup`,
   `ChainComplex.instIsIsoHomologyMapInfToSup`, `ChainComplex.infToSupHomologyEquiv`) showing that
   `ChainComplex.infToSup C D` induces isomorphisms on homology in every degree, and the resulting
@@ -75,38 +75,43 @@ axioms.
 
 - Literature reference: S. Bressan, J. Li, S. Ren, and J. Wu, "The embedded homology of hypergraphs
   and applications", *Asian J. Math.* 23(3) (2019), 479–500, Section 2.
-- `\label{subsec:embedded_homology}`: module overview.
-- `\label{def:embedded_homology_submodules}`: `ChainComplex.IsSubchain`,
+- module overview.
+- `ChainComplex.IsSubchain`,
   `ChainComplex.infSubmodule`, `ChainComplex.supSubmodule`.
-- `\label{prop:embedded_homology_extremality}`: `ChainComplex.isSubchain_infSubmodule`,
+- `ChainComplex.isSubchain_infSubmodule`,
   `ChainComplex.isSubchain_supSubmodule`, `ChainComplex.le_infSubmodule_iff`,
   `ChainComplex.supSubmodule_le_iff`, `ChainComplex.infSubmodule_eq_self_iff`,
   `ChainComplex.supSubmodule_eq_self_iff`, `ChainComplex.infSubmodule_eq_supSubmodule_iff`.
-- `\label{def:embedded_homology_complexes}`: `ChainComplex.infComplex`, `ChainComplex.supComplex`,
+- `ChainComplex.infComplex`, `ChainComplex.supComplex`,
   `ChainComplex.infComplexIncl`, `ChainComplex.supComplexIncl`, `ChainComplex.infToSup`,
   `ChainComplex.embeddedHomology`.
-- `\label{thm:embedded_homology_quasi_iso}`: `ChainComplex.instQuasiIsoAtInfToSup`,
+- `ChainComplex.instQuasiIsoAtInfToSup`,
   `ChainComplex.instQuasiIsoInfToSup`, `ChainComplex.instIsIsoHomologyMapInfToSup`,
   `ChainComplex.infToSupHomologyIso`, `ChainComplex.infToSupHomologyEquiv`.
-- `\label{prop:embedded_homology_functoriality}`: `ChainComplex.infMap`, `ChainComplex.supMap`,
+- `ChainComplex.infMap`, `ChainComplex.supMap`,
   `ChainComplex.embeddedHomologyMap`, `ChainComplex.infMap_comp_infToSup`,
   `ChainComplex.homologyMap_infMap_comp_infToSup`, `ChainComplex.mono_infMap`,
   `ChainComplex.mono_supMap`.
-- `\label{thm:embedded_homology_ambient_independence}`:
+-
   `ChainComplex.isIso_infMap_of_injective_of_map_eq`,
   `ChainComplex.isIso_supMap_of_injective_of_map_eq`,
   `ChainComplex.isIso_embeddedHomologyMap_of_injective_of_map_eq`,
   `ChainComplex.ambientIndependenceHomologyEquiv`.
-- `\label{prop:embedded_homology_equivariance}`: `ChainComplex.infAction`,
+- `ChainComplex.infAction`,
   `ChainComplex.supAction`, `ChainComplex.embeddedHomologyAction`,
   `ChainComplex.infAction_comp_infToSup`, `ChainComplex.infAction_equivariant`,
   `ChainComplex.supAction_equivariant`, `ChainComplex.embeddedHomologyAction_equivariant`.
-- `\label{ex:embedded_homology_witness}`: `ChainComplex.embeddedWitnessComplex`,
+- `ChainComplex.embeddedWitnessComplex`,
   `ChainComplex.embeddedWitnessSubmodule`, `ChainComplex.not_isSubchain_embeddedWitnessSubmodule`,
   `ChainComplex.infSubmodule_embeddedWitness_ne`, `ChainComplex.supSubmodule_embeddedWitness_ne`,
   `ChainComplex.embeddedWitnessHomologyOneEquiv`,
   `ChainComplex.nontrivial_embeddedHomology_embeddedWitness`,
   `ChainComplex.exists_not_isSubchain_and_nontrivial_embeddedHomology`.
+
+## References
+
+* Shiquan Ren, *Topological persistence of configuration spaces and independence complexes for
+  digraphs*, arXiv:2504.15126 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -366,13 +371,13 @@ def infComplex (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) : ChainComplex (ModuleCat.{v} R) ℤ where
   X q := ModuleCat.of R (infSubmodule C D q)
   d i j := ModuleCat.ofHom (((C.d i j).hom.domRestrict (infSubmodule C D i)).codRestrict
-    (infSubmodule C D j) fun x ↦ (isSubchain_infSubmodule C D).d_mem' x.2)
+    (infSubmodule C D j) fun x ↦ (isSubchain_infSubmodule C D).d_mem' x.property)
   shape i j hij := by
     ext x
-    exact shape_apply C i j hij x.1
+    exact shape_apply C i j hij x.val
   d_comp_d' i j k _ _ := by
     ext x
-    exact d_d_apply C i j k x.1
+    exact d_d_apply C i j k x.val
 
 lemma infComplex_X (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (q : ℤ) :
@@ -382,7 +387,7 @@ lemma infComplex_X (C : ChainComplex (ModuleCat.{v} R) ℤ)
 @[simp, grind =]
 lemma infComplex_d_coe (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (i j : ℤ) (x : (infComplex C D).X i) :
-    (((infComplex C D).d i j).hom x).1 = (C.d i j).hom x.1 :=
+    (((infComplex C D).d i j).hom x).val = (C.d i j).hom x.val :=
   rfl
 
 /-- The *supremum chain complex* `Sup_•(D, C)` of a graded submodule `D` of `C`, with degree-`q`
@@ -392,13 +397,13 @@ def supComplex (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) : ChainComplex (ModuleCat.{v} R) ℤ where
   X q := ModuleCat.of R (supSubmodule C D q)
   d i j := ModuleCat.ofHom (((C.d i j).hom.domRestrict (supSubmodule C D i)).codRestrict
-    (supSubmodule C D j) fun x ↦ (isSubchain_supSubmodule C D).d_mem' x.2)
+    (supSubmodule C D j) fun x ↦ (isSubchain_supSubmodule C D).d_mem' x.property)
   shape i j hij := by
     ext x
-    exact shape_apply C i j hij x.1
+    exact shape_apply C i j hij x.val
   d_comp_d' i j k _ _ := by
     ext x
-    exact d_d_apply C i j k x.1
+    exact d_d_apply C i j k x.val
 
 lemma supComplex_X (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (q : ℤ) :
@@ -408,7 +413,7 @@ lemma supComplex_X (C : ChainComplex (ModuleCat.{v} R) ℤ)
 @[simp, grind =]
 lemma supComplex_d_coe (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (i j : ℤ) (x : (supComplex C D).X i) :
-    (((supComplex C D).d i j).hom x).1 = (C.d i j).hom x.1 :=
+    (((supComplex C D).d i j).hom x).val = (C.d i j).hom x.val :=
   rfl
 
 /-- Canonical chain inclusion `infComplex C D ⟶ C`. -/
@@ -421,7 +426,7 @@ def infComplexIncl (C : ChainComplex (ModuleCat.{v} R) ℤ)
 @[simp, grind =]
 lemma infComplexIncl_f_apply (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (q : ℤ) (x : (infComplex C D).X q) :
-    ((infComplexIncl C D).f q).hom x = x.1 :=
+    ((infComplexIncl C D).f q).hom x = x.val :=
   rfl
 
 /-- Canonical chain inclusion `supComplex C D ⟶ C`. -/
@@ -434,7 +439,7 @@ def supComplexIncl (C : ChainComplex (ModuleCat.{v} R) ℤ)
 @[simp, grind =]
 lemma supComplexIncl_f_apply (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (q : ℤ) (x : (supComplex C D).X q) :
-    ((supComplexIncl C D).f q).hom x = x.1 :=
+    ((supComplexIncl C D).f q).hom x = x.val :=
   rfl
 
 /-- Canonical chain inclusion `infComplex C D ⟶ supComplex C D` induced by
@@ -448,7 +453,7 @@ def infToSup (C : ChainComplex (ModuleCat.{v} R) ℤ)
 @[simp, grind =]
 lemma infToSup_f_coe (C : ChainComplex (ModuleCat.{v} R) ℤ)
     (D : ∀ q : ℤ, Submodule R (C.X q)) (q : ℤ) (x : (infComplex C D).X q) :
-    (((infToSup C D).f q).hom x).1 = x.1 :=
+    (((infToSup C D).f q).hom x).val = x.val :=
   rfl
 
 /-- The inclusion `infComplexIncl C D` factors as `infToSup C D` followed by
@@ -529,8 +534,8 @@ instance instQuasiIsoAtInfToSup (C : ChainComplex (ModuleCat.{v} R) ℤ)
   let fK : LinearMap.ker S₁.g.hom →ₗ[R] LinearMap.ker S₂.g.hom :=
     (ψ.τ₂.hom.domRestrict (LinearMap.ker S₁.g.hom)).codRestrict (LinearMap.ker S₂.g.hom) fun z ↦ by
       rw [LinearMap.mem_ker, LinearMap.domRestrict_apply]
-      have h := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ψ.comm₂₃) z.1
-      simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.mem_ker.mp z.2,
+      have h := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ψ.comm₂₃) z.val
+      simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.mem_ker.mp z.property,
         map_zero] using h
   have hfK_range :
       LinearMap.range S₁.moduleCatToCycles ≤
@@ -559,29 +564,29 @@ instance instQuasiIsoAtInfToSup (C : ChainComplex (ModuleCat.{v} R) ℤ)
     dsimp only [fH] at hx
     rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range] at hx
     obtain ⟨u, hu⟩ := hx
-    have hu_val : (C.d (q + 1) q).hom u.1 = z.1.1 :=
-      congrArg (fun t : LinearMap.ker S₂.g.hom ↦ t.1.1) hu
-    obtain ⟨b, hb, c, _, hbc⟩ := mem_supSubmodule_iff.mp u.2
-    have hdb : (C.d (q + 1) q).hom b = z.1.1 := by
+    have hu_val : (C.d (q + 1) q).hom u.val = z.val.val :=
+      congrArg (fun t : LinearMap.ker S₂.g.hom ↦ t.val.val) hu
+    obtain ⟨b, hb, c, _, hbc⟩ := mem_supSubmodule_iff.mp u.property
+    have hdb : (C.d (q + 1) q).hom b = z.val.val := by
       have hdd := d_d_apply C (q + 1 + 1) (q + 1) q c
       calc
         (C.d (q + 1) q).hom b
             = (C.d (q + 1) q).hom (b + (C.d (q + 1 + 1) (q + 1)).hom c) := by
               rw [map_add, hdd, add_zero]
-        _ = (C.d (q + 1) q).hom u.1 := by rw [hbc]
-        _ = z.1.1 := hu_val
+        _ = (C.d (q + 1) q).hom u.val := by rw [hbc]
+        _ = z.val.val := hu_val
     have hb_inf : b ∈ infSubmodule C D (q + 1) := by
       rw [mem_infSubmodule_iff]
       refine ⟨hb, ?_⟩
-      have hz1 : z.1.1 ∈ D q := (mem_infSubmodule_iff.mp z.1.2).1
+      have hz1 : z.val.val ∈ D q := (mem_infSubmodule_iff.mp z.val.property).1
       rwa [add_sub_cancel_right, hdb]
     rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
     exact ⟨⟨b, hb_inf⟩, Subtype.ext (Subtype.ext hdb)⟩
   · intro y
     induction y using Submodule.Quotient.induction_on with | _ w =>
-    obtain ⟨a, ha, b, hb, hab⟩ := mem_supSubmodule_iff.mp w.1.2
-    have hw : S₂.g.hom w.1 = 0 := w.2
-    have hw0 : (C.d q (q - 1)).hom w.1.1 = 0 := congrArg Subtype.val hw
+    obtain ⟨a, ha, b, hb, hab⟩ := mem_supSubmodule_iff.mp w.val.property
+    have hw : S₂.g.hom w.val = 0 := w.property
+    have hw0 : (C.d q (q - 1)).hom w.val.val = 0 := congrArg Subtype.val hw
     have hda : (C.d q (q - 1)).hom a = 0 := by
       have hdd := d_d_apply C (q + 1) q (q - 1) b
       have hsum : (C.d q (q - 1)).hom a + (C.d q (q - 1)).hom ((C.d (q + 1) q).hom b) = 0 := by
@@ -597,11 +602,11 @@ instance instQuasiIsoAtInfToSup (C : ChainComplex (ModuleCat.{v} R) ℤ)
     rw [Submodule.mapQ_apply, Submodule.Quotient.eq, LinearMap.mem_range]
     refine ⟨-b', Subtype.ext (Subtype.ext ?_)⟩
     calc
-      (S₂.moduleCatToCycles (-b')).1.1
+      (S₂.moduleCatToCycles (-b')).val.val
           = (C.d (q + 1) q).hom (-b) := rfl
       _ = -(C.d (q + 1) q).hom b := map_neg _ b
-      _ = a - w.1.1 := by rw [← hab]; exact (sub_add_cancel_left a _).symm
-      _ = (fK z - w).1.1 := rfl
+      _ = a - w.val.val := by rw [← hab]; exact (sub_add_cancel_left a _).symm
+      _ = (fK z - w).val.val := rfl
 
 /-- Fundamental theorem of embedded homology: the canonical inclusion
 `infToSup C D : infComplex C D ⟶ supComplex C D` is a quasi-isomorphism of chain complexes. -/
@@ -702,15 +707,15 @@ into `D'`. -/
 def infMap (φ : C ⟶ C') (hφ : ∀ q : ℤ, (D q).map (φ.f q).hom ≤ D' q) :
     infComplex C D ⟶ infComplex C' D' where
   f q := ModuleCat.ofHom ((((φ.f q).hom.domRestrict (infSubmodule C D q)).codRestrict
-    (infSubmodule C' D' q)) fun x ↦ map_infSubmodule_le hφ q (Submodule.mem_map_of_mem x.2))
+    (infSubmodule C' D' q)) fun x ↦ map_infSubmodule_le hφ q (Submodule.mem_map_of_mem x.property))
   comm' i j _ := by
     ext x
-    exact Subtype.ext (comm_apply φ i j x.1)
+    exact Subtype.ext (comm_apply φ i j x.val)
 
 @[simp, grind =]
 lemma infMap_f_coe (φ : C ⟶ C') (hφ : ∀ q : ℤ, (D q).map (φ.f q).hom ≤ D' q)
     (q : ℤ) (x : (infComplex C D).X q) :
-    (((infMap φ hφ).f q).hom x).1 = (φ.f q).hom x.1 :=
+    (((infMap φ hφ).f q).hom x).val = (φ.f q).hom x.val :=
   rfl
 
 /-- Chain map `supComplex C D ⟶ supComplex C' D'` induced by a chain map `φ : C ⟶ C'` carrying `D`
@@ -719,15 +724,15 @@ into `D'`. -/
 def supMap (φ : C ⟶ C') (hφ : ∀ q : ℤ, (D q).map (φ.f q).hom ≤ D' q) :
     supComplex C D ⟶ supComplex C' D' where
   f q := ModuleCat.ofHom ((((φ.f q).hom.domRestrict (supSubmodule C D q)).codRestrict
-    (supSubmodule C' D' q)) fun x ↦ map_supSubmodule_le hφ q (Submodule.mem_map_of_mem x.2))
+    (supSubmodule C' D' q)) fun x ↦ map_supSubmodule_le hφ q (Submodule.mem_map_of_mem x.property))
   comm' i j _ := by
     ext x
-    exact Subtype.ext (comm_apply φ i j x.1)
+    exact Subtype.ext (comm_apply φ i j x.val)
 
 @[simp, grind =]
 lemma supMap_f_coe (φ : C ⟶ C') (hφ : ∀ q : ℤ, (D q).map (φ.f q).hom ≤ D' q)
     (q : ℤ) (x : (supComplex C D).X q) :
-    (((supMap φ hφ).f q).hom x).1 = (φ.f q).hom x.1 :=
+    (((supMap φ hφ).f q).hom x).val = (φ.f q).hom x.val :=
   rfl
 
 /-- Induced morphism `embeddedHomology C D q ⟶ embeddedHomology C' D' q` on degree-`q` embedded
@@ -878,7 +883,7 @@ theorem injective_infMap_f_of_injOn {φ : C ⟶ C'} (hφ : ∀ q : ℤ, (D q).ma
     Function.Injective ((infMap φ hφ).f q) := by
   intro x y hxy
   apply Subtype.ext
-  exact hinj (mem_infSubmodule_iff.mp x.2).1 (mem_infSubmodule_iff.mp y.2).1
+  exact hinj (mem_infSubmodule_iff.mp x.property).1 (mem_infSubmodule_iff.mp y.property).1
     (congrArg Subtype.val hxy)
 
 /-- If `φ.f q` is injective, then `(infMap φ hφ).f q` is injective. -/
@@ -960,9 +965,9 @@ theorem isIso_infMap_of_injective_of_map_eq {j : C ⟶ C'}
     refine (ConcreteCategory.isIso_iff_bijective ((infMap j hj).f q)).mpr
       ⟨injective_infMap_f hj (hinj q), ?_⟩
     intro y
-    have hy : y.1 ∈ (infSubmodule C D q).map (j.f q).hom := by
+    have hy : y.val ∈ (infSubmodule C D q).map (j.f q).hom := by
       rw [map_infSubmodule_eq_of_injective hinj hmap q]
-      exact y.2
+      exact y.property
     obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp hy
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   exact HomologicalComplex.Hom.isIso_of_components (infMap j hj)
@@ -979,9 +984,9 @@ theorem isIso_supMap_of_injective_of_map_eq {j : C ⟶ C'}
     refine (ConcreteCategory.isIso_iff_bijective ((supMap j hj).f q)).mpr
       ⟨injective_supMap_f hj (hinj q), ?_⟩
     intro y
-    have hy : y.1 ∈ (supSubmodule C D q).map (j.f q).hom := by
+    have hy : y.val ∈ (supSubmodule C D q).map (j.f q).hom := by
       rw [map_supSubmodule_eq hmap q]
-      exact y.2
+      exact y.property
     obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp hy
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   exact HomologicalComplex.Hom.isIso_of_components (supMap j hj)
@@ -1215,8 +1220,8 @@ noncomputable def embeddedWitnessHomologyOneEquiv :
         (LinearMap.ker S'.g.hom).subtype)
   have hproj : LinearMap.range S'.moduleCatToCycles ≤ LinearMap.ker proj := by
     rintro _ ⟨w, rfl⟩
-    have hw0 : (w.1 : ℤ) = 0 := (Submodule.mem_bot ℤ).mp (mem_infSubmodule_iff.mp w.2).1
-    change ((embeddedWitnessComplex.d 2 1).hom w.1).1 = 0
+    have hw0 : (w.val : ℤ) = 0 := (Submodule.mem_bot ℤ).mp (mem_infSubmodule_iff.mp w.property).1
+    change ((embeddedWitnessComplex.d 2 1).hom w.val).1 = 0
     rw [hw0]
     rfl
   let qMap :
@@ -1234,8 +1239,8 @@ noncomputable def embeddedWitnessHomologyOneEquiv :
         apply congrArg Submodule.Quotient.mk
         apply Subtype.ext
         apply Subtype.ext
-        have hz2 : (z.1.1 : ℤ × ℤ).2 = 0 :=
-          (Submodule.mem_bot ℤ).mp (mem_infSubmodule_iff.mp z.1.2).2
+        have hz2 : (z.val.val : ℤ × ℤ).2 = 0 :=
+          (Submodule.mem_bot ℤ).mp (mem_infSubmodule_iff.mp z.val.property).2
         exact Prod.ext rfl hz2.symm
       right_inv := fun _ ↦ rfl }
 

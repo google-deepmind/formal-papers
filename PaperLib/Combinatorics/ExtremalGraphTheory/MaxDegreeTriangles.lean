@@ -142,8 +142,8 @@ private lemma card_powersetCard_two_inter_cliqueFinset_eq (G : SimpleGraph V) [D
     #((insert v (t.erase a)).powersetCard 2 ∩ G.cliqueFinset 2) = #(t ∩ G.neighborFinset v) := by
   have hta : a ∈ t := (mem_inter.mp ha).1
   have hav : G.Adj v a := (mem_neighborFinset G v a).mp (mem_inter.mp ha).2
-  have htclique : G.IsClique (t : Set V) := (mem_cliqueFinset_iff.mp ht).1
-  have htcard : #t = 3 := (mem_cliqueFinset_iff.mp ht).2
+  have htclique : G.IsClique (t : Set V) := (mem_cliqueFinset_iff.mp ht).isClique
+  have htcard : #t = 3 := (mem_cliqueFinset_iff.mp ht).card_eq
   have hta_card : #(t.erase a) = 2 := by rw [card_erase_of_mem hta, htcard]
   have hta_clique : t.erase a ∈ G.cliqueFinset 2 := by
     rw [mem_cliqueFinset_iff, isNClique_iff]
@@ -179,7 +179,8 @@ private lemma card_powersetCard_two_inter_cliqueFinset_eq (G : SimpleGraph V) [D
           exact (mem_insert.mp hxS).resolve_left (fun h ↦ hve (h ▸ hx))
         exact eq_of_subset_of_card_le hesub' (by omega)
     · rintro (rfl | ⟨w, ⟨hwta, hwv⟩, rfl⟩)
-      · exact ⟨⟨subset_insert _ _, hta_card⟩, (mem_cliqueFinset_iff.mp hta_clique).1, hta_card⟩
+      · exact ⟨⟨subset_insert _ _, hta_card⟩, (mem_cliqueFinset_iff.mp hta_clique).isClique,
+        hta_card⟩
       · have hvw : v ≠ w := by
           intro h; exact hv (h ▸ (mem_erase.mp hwta).2)
         have hadj : G.Adj v w := (mem_neighborFinset G v w).mp hwv
@@ -251,8 +252,8 @@ private lemma card_clique_pairs_eq_card_star_triples (G : SimpleGraph V) [Decida
           refine ⟨?_, ha', rfl⟩
           have hta : a ∈ t := (mem_inter.mp ha').1
           have hav : G.Adj v a := (mem_neighborFinset G v a).mp (mem_inter.mp ha').2
-          have htclique : G.IsClique (t : Set V) := (mem_cliqueFinset_iff.mp ht).1
-          have htcard : #t = 3 := (mem_cliqueFinset_iff.mp ht).2
+          have htclique : G.IsClique (t : Set V) := (mem_cliqueFinset_iff.mp ht).isClique
+          have htcard : #t = 3 := (mem_cliqueFinset_iff.mp ht).card_eq
           simp only [Yk, mem_filter, mem_sigma, mem_univ, true_and, mem_powersetCard]
           refine ⟨⟨?_, ?_⟩, ?_⟩
           · intro w hw
@@ -284,8 +285,8 @@ private lemma card_clique_pairs_eq_card_star_triples (G : SimpleGraph V) [Decida
           have hta : a ∈ t := (mem_inter.mp ha).1
           have hclique2 : S.erase v ∈ G.cliqueFinset 2 := by
             rw [herase, mem_cliqueFinset_iff, isNClique_iff]
-            exact ⟨(mem_cliqueFinset_iff.mp ht).1.subset (erase_subset a t),
-              by rw [card_erase_of_mem hta, (mem_cliqueFinset_iff.mp ht).2]⟩
+            exact ⟨(mem_cliqueFinset_iff.mp ht).isClique.subset (erase_subset a t),
+              by rw [card_erase_of_mem hta, (mem_cliqueFinset_iff.mp ht).card_eq]⟩
           refine ⟨v, ?_, Prod.ext rfl ?_⟩
           · exact mem_filter.mpr ⟨hvS, hclique2⟩
           · rw [herase, insert_erase hta]
@@ -308,8 +309,8 @@ private lemma card_clique_pairs_eq_card_star_triples (G : SimpleGraph V) [Decida
               · exact (hxy rfl).elim
               · exact (mem_neighborFinset G x y).mp (hSsub (mem_erase.mp hy).2)
               · exact ((mem_neighborFinset G y x).mp (hSsub (mem_erase.mp hx).2)).symm
-              · exact (mem_cliqueFinset_iff.mp hcl2).1 hx hy hxy
-            · rw [card_insert_of_notMem haer, (mem_cliqueFinset_iff.mp hcl2).2]
+              · exact (mem_cliqueFinset_iff.mp hcl2).isClique hx hy hxy
+            · rw [card_insert_of_notMem haer, (mem_cliqueFinset_iff.mp hcl2).card_eq]
           have ha_in : a ∈ insert a (S.erase v) ∩ G.neighborFinset v := by
             exact mem_inter.mpr ⟨mem_insert_self a _, (mem_neighborFinset G v a).mpr hav.symm⟩
           have hSrec : insert v ((insert a (S.erase v)).erase a) = S := by
@@ -415,7 +416,7 @@ theorem sum_card_cliqueFinset_three_inter_closedNeighbor_le (G : SimpleGraph V)
       · rintro ⟨ht, hv, hne⟩
         have hpos : 1 ≤ #(t ∩ G.neighborFinset v) := Finset.card_pos.mpr hne
         have hle : #(t ∩ G.neighborFinset v) ≤ 3 :=
-          (Finset.card_le_card inter_subset_left).trans_eq (mem_cliqueFinset_iff.mp ht).2
+          (Finset.card_le_card inter_subset_left).trans_eq (mem_cliqueFinset_iff.mp ht).card_eq
         have hcases : #(t ∩ G.neighborFinset v) = 1 ∨ #(t ∩ G.neighborFinset v) = 2 ∨
             #(t ∩ G.neighborFinset v) = 3 := by omega
         rcases hcases with h | h | h
@@ -577,9 +578,9 @@ private lemma card_cliqueFinset_three_le_fin (n d : ℕ) :
               · rintro ⟨u, hu, rfl⟩; exact hu
               · intro hxt
                 refine ⟨eT ⟨x, htT hxt⟩, ?_, ?_⟩
-                · change (eT.symm (eT ⟨x, htT hxt⟩)).1 ∈ t
+                · change (eT.symm (eT ⟨x, htT hxt⟩)).val ∈ t
                   simpa using hxt
-                · change (eT.symm (eT ⟨x, htT hxt⟩)).1 = x
+                · change (eT.symm (eT ⟨x, htT hxt⟩)).val = x
                   simp
             rw [← card_map ι, hmap, ht.1.2]
         · intro t₁ ht₁ t₂ ht₂ heq
@@ -596,7 +597,7 @@ private lemma card_cliqueFinset_three_le_fin (n d : ℕ) :
                 (eT ⟨x, hxT⟩ ∈ Finset.univ.filter fun u : Fin #T ↦ ι u ∈ t) ↔ x ∈ t := by
               intro t
               simp only [mem_filter, mem_univ, true_and]
-              change (eT.symm (eT ⟨x, hxT⟩)).1 ∈ t ↔ x ∈ t
+              change (eT.symm (eT ⟨x, hxT⟩)).val ∈ t ↔ x ∈ t
               simp
             rw [← hmem t₁, ← hmem t₂, heq]
           · exact ⟨fun h ↦ (hxT (hsub ht₁ h)).elim, fun h ↦ (hxT (hsub ht₂ h)).elim⟩

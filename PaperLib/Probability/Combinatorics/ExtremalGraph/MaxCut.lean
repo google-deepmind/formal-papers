@@ -4,7 +4,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Probability.Distributions.SetBernoulli
 
 import PaperLib.Probability.Combinatorics.SetBernoulli.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Erdős's Random Max-Cut and Balanced-Cut Theorems
@@ -31,6 +35,11 @@ Probabilistic lower bounds for cuts and spanning bipartite subgraphs of finite s
   `SimpleGraph.exists_card_eq_and_le_card_edgeFinset_between_compl`,
   `SimpleGraph.exists_balanced_cut_ncard_edgeSet_ge`,
   `SimpleGraph.exists_balanced_cut_card_edgeFinset_ge`
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

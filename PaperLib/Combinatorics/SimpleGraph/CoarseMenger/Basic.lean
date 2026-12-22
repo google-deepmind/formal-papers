@@ -95,6 +95,11 @@ the core predicates), following the `RiemannHypothesis` pattern (`PaperLib/CONJE
   `SimpleGraph.hasDistSeparatedPaths_pathGraph_five_two`,
   `SimpleGraph.isCoarseSeparator_pathGraph_four`,
   `SimpleGraph.not_isCoarseSeparator_pathGraph_four_singleton`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *A counterexample to the coarse Menger conjecture*,
+  arXiv:2401.06685 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -428,17 +433,17 @@ theorem not_hasCoarseSeparatorCardLe_of_hasDistSeparatedPaths {G : SimpleGraph V
   intro hsep
   obtain ⟨a, b, P, ha, hb, hp, hpair⟩ := hP
   obtain ⟨X, hXcard, hXsep⟩ := hasCoarseSeparatorCardLe_iff_exists_finset.mp hsep
-  have hex : ∀ i : Fin k, ∃ x : X, ∃ w ∈ (P i).support, G.edist x.1 w ≤ ℓ := fun i ↦ by
+  have hex : ∀ i : Fin k, ∃ x : X, ∃ w ∈ (P i).support, G.edist x.val w ≤ ℓ := fun i ↦ by
     obtain ⟨x, hx, w, hw, hdist⟩ := hXsep (a i) (ha i) (b i) (hb i) (P i) (hp i)
     exact ⟨⟨x, hx⟩, w, hw, hdist⟩
   choose x w hw_mem hw_dist using hex
   have hlt : Fintype.card X < Fintype.card (Fin k) := by
     rw [Fintype.card_coe, Fintype.card_fin]; exact hXcard.trans_lt hmk
   obtain ⟨i, j, hij, hxeq⟩ := Fintype.exists_ne_map_eq_of_card_lt x hlt
-  have hfx : (x i).1 = (x j).1 := congrArg Subtype.val hxeq
+  have hfx : (x i).val = (x j).val := congrArg Subtype.val hxeq
   have htri : G.edist (w i) (w j) ≤ ((2 * ℓ : ℕ) : ℕ∞) := calc
-    G.edist (w i) (w j) ≤ G.edist (w i) (x i).1 + G.edist (x i).1 (w j) := G.edist_triangle
-    _ = G.edist (x i).1 (w i) + G.edist (x j).1 (w j) := by rw [edist_comm (u := w i), hfx]
+    G.edist (w i) (w j) ≤ G.edist (w i) (x i).val + G.edist (x i).val (w j) := G.edist_triangle
+    _ = G.edist (x i).val (w i) + G.edist (x j).val (w j) := by rw [edist_comm (u := w i), hfx]
     _ ≤ (ℓ : ℕ∞) + (ℓ : ℕ∞) := add_le_add (hw_dist i) (hw_dist j)
     _ = ((2 * ℓ : ℕ) : ℕ∞) := by rw [← Nat.cast_add, Nat.two_mul]
   have hdle := le_edistSets_iff.mp (hpair hij) (w i) (hw_mem i) (w j) (hw_mem j)
@@ -999,7 +1004,7 @@ theorem CoarseMengerConjectureAtUniv.georgakopoulos {k d : ℕ} (hk : 2 ≤ k)
       exact Finset.notMem_empty y hy
     · refine Or.inr ⟨x, fun ⟨a, b, P, ha, hb, hp, hpair, hdist_x⟩ ↦ ?_⟩
       have hex : ∀ i : Fin (k - 1),
-          ∃ y : X.erase x, ∃ w ∈ (P i).support, G.edist y.1 w ≤ ℓ₀ := fun i ↦ by
+          ∃ y : X.erase x, ∃ w ∈ (P i).support, G.edist y.val w ≤ ℓ₀ := fun i ↦ by
         obtain ⟨y, hy, w, hw, hyw⟩ := hXsep (a i) (ha i) (b i) (hb i) (P i) (hp i)
         have hyx : y ≠ x := by
           rintro rfl
@@ -1011,10 +1016,10 @@ theorem CoarseMengerConjectureAtUniv.georgakopoulos {k d : ℕ} (hk : 2 ≤ k)
         rw [Fintype.card_coe, Fintype.card_fin, Finset.card_erase_of_mem hx]
         have hpos : 1 ≤ X.card := Finset.one_le_card.mpr ⟨x, hx⟩; omega
       obtain ⟨i, j, hij, hyeq⟩ := Fintype.exists_ne_map_eq_of_card_lt y hlt
-      have hfy : (y i).1 = (y j).1 := congrArg Subtype.val hyeq
+      have hfy : (y i).val = (y j).val := congrArg Subtype.val hyeq
       have htri : G.edist (w i) (w j) ≤ ((2 * ℓ₀ : ℕ) : ℕ∞) := calc
-        G.edist (w i) (w j) ≤ G.edist (w i) (y i).1 + G.edist (y i).1 (w j) := G.edist_triangle
-        _ = G.edist (y i).1 (w i) + G.edist (y j).1 (w j) := by rw [edist_comm (u := w i), hfy]
+        G.edist (w i) (w j) ≤ G.edist (w i) (y i).val + G.edist (y i).val (w j) := G.edist_triangle
+        _ = G.edist (y i).val (w i) + G.edist (y j).val (w j) := by rw [edist_comm (u := w i), hfy]
         _ ≤ (ℓ₀ : ℕ∞) + (ℓ₀ : ℕ∞) := add_le_add (hw_dist i) (hw_dist j)
         _ = ((2 * ℓ₀ : ℕ) : ℕ∞) := by rw [← Nat.cast_add, Nat.two_mul]
       have hdle := le_edistSets_iff.mp (hpair hij) (w i) (hw_mem i) (w j) (hw_mem j)
@@ -1090,16 +1095,16 @@ theorem boundedDegreeInducedMengerAtUniv_zero : BoundedDegreeInducedMengerAtUniv
         rw [← Set.encard_coe_eq_coe_finsetCard, hYfin.coe_toFinset, hYcard]
       exact Nat.cast_inj.mp h1
     let e : Fin k ≃ hYfin.toFinset := (Fintype.equivFinOfCardEq hYfincard).symm
-    refine Or.inl ⟨fun i ↦ (e i).1, fun i ↦ (e i).1, fun _ ↦ Walk.nil,
-      fun i ↦ (hYsub (hYfin.mem_toFinset.mp (e i).2)).1,
-      fun i ↦ (hYsub (hYfin.mem_toFinset.mp (e i).2)).2,
+    refine Or.inl ⟨fun i ↦ (e i).val, fun i ↦ (e i).val, fun _ ↦ Walk.nil,
+      fun i ↦ (hYsub (hYfin.mem_toFinset.mp (e i).property)).1,
+      fun i ↦ (hYsub (hYfin.mem_toFinset.mp (e i).property)).2,
       fun _ ↦ Walk.IsPath.nil, fun i j hij ↦ ?_⟩
     dsimp only; rw [le_edistSets_iff]; intro x hx y hy
-    have hxi : x = (e i).1 := by simpa using hx
-    have hyj : y = (e j).1 := by simpa using hy
+    have hxi : x = (e i).val := by simpa using hx
+    have hyj : y = (e j).val := by simpa using hy
     rw [hxi, hyj]
-    have hne : (e i).1 ≠ (e j).1 := fun hval ↦ hij (e.injective (Subtype.ext hval))
-    have htop : G.edist (e i).1 (e j).1 = ⊤ := by
+    have hne : (e i).val ≠ (e j).val := fun hval ↦ hij (e.injective (Subtype.ext hval))
+    have htop : G.edist (e i).val (e j).val = ⊤ := by
       have hwalk_eq : ∀ {u v : V} (p : G.Walk u v), u = v := fun p ↦ match p with
         | Walk.nil => rfl
         | Walk.cons hadj _ => False.elim (hbot hadj)

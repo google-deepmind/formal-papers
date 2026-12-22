@@ -65,6 +65,8 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
   Cambridge University Press, 1988, doi:10.1017/cbo9780511623707.
 - T. M. Apostol, *Introduction to Analytic Number Theory*,
   Springer, 1976, doi:10.1007/978-1-4757-5579-4.
+* Artur Kawalec, *Analytical continuation of Euler prime product for $\Re(s)>\tfrac{1}{2}$
+  assuming (RH)*, arXiv:2603.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

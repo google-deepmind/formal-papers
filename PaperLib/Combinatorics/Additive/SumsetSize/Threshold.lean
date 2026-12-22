@@ -31,6 +31,11 @@ together with exact evaluations and cited small-parameter bounds (`N(h, 1) = 1`,
   `Finset.sumsetSizeThreshold_zero_right`, `Finset.sumsetSizeThreshold_one_right`,
   `Finset.sumsetSizeThreshold_two_right`, `Finset.sumsetSizeThreshold_two_left_le`,
   `Finset.sumsetSizeThreshold_three_three`.
+
+## References
+
+* Melvyn B. Nathanson, *Compression and complexity for sumset sizes in additive number theory*,
+  arXiv:2505.20998 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

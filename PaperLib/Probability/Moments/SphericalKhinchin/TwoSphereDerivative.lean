@@ -32,6 +32,11 @@ the two-sphere shifted moment functional, and the sign of the second derivative 
 * `ProbabilityTheory.hasDerivAt_integral_shiftedSphereRegMoment_two_sphere`,
   `ProbabilityTheory.sub_integral_shiftedSphereRegMoment_two_sphere_eq`: dimension-shifting
   derivative and FTC identity for the two-sphere shifted moment functional.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,8 +311,7 @@ private lemma contDiffOn_Ioi_shiftedSphereRegMoment (v : E) (r : ℝ) {δ : ℝ}
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero : shiftedSphereRegMoment v r δ = fun _ ↦ 0 := by
       funext w
-      have hμ : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-      simp [shiftedSphereRegMoment_def, hμ]
+      simp [shiftedSphereRegMoment_def]
     rw [hzero]
     exact contDiffOn_const
   set g := shiftedSphereRegMoment v r δ

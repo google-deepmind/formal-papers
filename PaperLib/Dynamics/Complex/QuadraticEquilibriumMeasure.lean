@@ -57,6 +57,8 @@ Lean axioms.
 - H. Brolin, *Invariant sets under iteration of rational functions*, Ark. Mat. **6** (1965),
   103–144.
 - L. Carleson and T. W. Gamelin, *Complex Dynamics*, Universitext, Springer-Verlag, 1993.
+* Shaosong Liu, *Fisher zeros and critical behavior for the Ising model on Sierpinski gasket*,
+  arXiv:2312.05414 (2023) (source licensed under CC0 1.0).
 -/
 
 open Complex Dynamics Filter MeasureTheory Metric PaperLib.MeasureTheory Polynomial Set

@@ -40,6 +40,11 @@ field `𝕜`.
   `InnerProductSpace.not_finiteDimensional_lp_nat_complex`,
   `InnerProductSpace.isTightFrame_lp_nat_complex_witness`,
   `InnerProductSpace.not_hasConstantCoherence_one_of_isTightFrame_lp_nat_complex`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

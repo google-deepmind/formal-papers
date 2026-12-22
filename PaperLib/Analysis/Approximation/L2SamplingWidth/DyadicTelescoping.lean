@@ -523,7 +523,7 @@ private lemma exists_dyadic_filtration [FunctionSpaceL2 𝕜 F D μ] {m : ℕ} {
   refine ⟨r₁, dim, P, D_op, φ, φ_fn, b, b_fn, hr₁_le, hdim_le, hφ_orth,
     fun a ↦ (Lp.aestronglyMeasurable (φ a)).measurable_mk,
     fun a ↦ (Lp.aestronglyMeasurable (φ a)).ae_eq_mk, ?_, hb_orth,
-    fun hne q₁ q₂ ↦ hΔ_orth hne (b_basis _ q₁).2 (b_basis _ q₂).2,
+    fun hne q₁ q₂ ↦ hΔ_orth hne (b_basis _ q₁).property (b_basis _ q₂).property,
     fun k q ↦ (Lp.aestronglyMeasurable (b k q)).measurable_mk,
     fun k q ↦ (Lp.aestronglyMeasurable (b k q)).ae_eq_mk,
     fun k g ↦ (sum_inner_smul_eq_of_mem (b_basis k) (hD_mem_norm k g).1).symm,
@@ -875,25 +875,26 @@ theorem exists_dyadic_truncated_decomposition.{u, v, w}
   have hS_nn : ∀ (k : ℕ) (x : D), 0 ≤ S_sq k x := fun k x ↦
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   obtain ⟨L, hL_bound⟩ := exists_truncation_level hr0 hr2 hm
-  let Idx : Type := Σ k : Fin L, Fin (dim k.1)
+  let Idx : Type := Σ k : Fin L, Fin (dim k.val)
   let d₂ : ℕ := Fintype.card Idx
   let e : Idx ≃ Fin d₂ := Fintype.equivFin Idx
-  let ψ_idx : Idx → Lp 𝕜 2 μ := fun p ↦ b p.1.1 p.2
+  let ψ_idx : Idx → Lp 𝕜 2 μ := fun p ↦ b p.1.val p.2
   have hψ_idx_orth : Orthonormal 𝕜 ψ_idx := by
-    refine ⟨fun p ↦ (hb_orth p.1.1).1 p.2, ?_⟩
+    refine ⟨fun p ↦ (hb_orth p.1.val).1 p.2, ?_⟩
     rintro ⟨k₁, q₁⟩ ⟨k₂, q₂⟩ hne
     rcases eq_or_ne k₁ k₂ with rfl | hk
-    · exact (hb_orth k₁.1).2 fun hq ↦ hne (congr_arg _ hq)
+    · exact (hb_orth k₁.val).2 fun hq ↦ hne (congr_arg _ hq)
     · exact hb_cross (Fin.val_ne_of_ne hk) q₁ q₂
   let ψ : Fin d₂ → Lp 𝕜 2 μ := fun j ↦ ψ_idx (e.symm j)
   have hψ_orth : Orthonormal 𝕜 ψ := hψ_idx_orth.comp _ e.symm.injective
-  let ψ_fn : Fin d₂ → D → 𝕜 := fun j ↦ b_fn (e.symm j).1.1 (e.symm j).2
-  let γ : Fin d₂ → ℝ := fun j ↦ dyadicGamma r (e.symm j).1.1
+  let ψ_fn : Fin d₂ → D → 𝕜 := fun j ↦ b_fn (e.symm j).1.val (e.symm j).2
+  let γ : Fin d₂ → ℝ := fun j ↦ dyadicGamma r (e.symm j).1.val
   let coeff : F → Fin d₂ → 𝕜 := fun f j ↦
-    (((dyadicGamma r (e.symm j).1.1)⁻¹ : ℝ) : 𝕜) *
-      ⟪b (e.symm j).1.1 (e.symm j).2, D_op (e.symm j).1.1 f⟫_𝕜
+    (((dyadicGamma r (e.symm j).1.val)⁻¹ : ℝ) : 𝕜) *
+      ⟪b (e.symm j).1.val (e.symm j).2, D_op (e.symm j).1.val f⟫_𝕜
   have hγ_sum : ∑ j : Fin d₂, γ j ^ 2 ≤ (2 * m : ℝ) := by
-    have hreidx : ∑ j : Fin d₂, γ j ^ 2 = ∑ k : Fin L, dyadicGamma r k.1 ^ 2 * (dim k.1 : ℝ) := by
+    have hreidx : ∑ j : Fin d₂, γ j ^ 2 =
+        ∑ k : Fin L, dyadicGamma r k.val ^ 2 * (dim k.val : ℝ) := by
       rw [← e.sum_comp, Fintype.sum_sigma]
       simp only [γ, Equiv.symm_apply_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul]
@@ -974,16 +975,16 @@ theorem exists_dyadic_truncated_decomposition.{u, v, w}
         ∑ k ∈ Finset.range L, ‖D_op k f‖ ^ 2 / dyadicGamma r k ^ 2 := by
       rw [← e.sum_comp, Fintype.sum_sigma]
       have hinner_sq : ∀ k : Fin L,
-          (∑ q : Fin (dim k.1), ‖coeff f (e ⟨k, q⟩)‖ ^ 2) =
-            ‖D_op k.1 f‖ ^ 2 / dyadicGamma r k.1 ^ 2 := by
+          (∑ q : Fin (dim k.val), ‖coeff f (e ⟨k, q⟩)‖ ^ 2) =
+            ‖D_op k.val f‖ ^ 2 / dyadicGamma r k.val ^ 2 := by
         intro k
-        have hgk_pos : 0 < dyadicGamma r k.1 := dyadicGamma_pos hr0 hr2 k.1
-        have hq_term : ∀ q : Fin (dim k.1), ‖coeff f (e ⟨k, q⟩)‖ ^ 2 =
-            (dyadicGamma r k.1 ^ 2)⁻¹ * ‖⟪b k.1 q, D_op k.1 f⟫_𝕜‖ ^ 2 := fun q ↦ by
+        have hgk_pos : 0 < dyadicGamma r k.val := dyadicGamma_pos hr0 hr2 k.val
+        have hq_term : ∀ q : Fin (dim k.val), ‖coeff f (e ⟨k, q⟩)‖ ^ 2 =
+            (dyadicGamma r k.val ^ 2)⁻¹ * ‖⟪b k.val q, D_op k.val f⟫_𝕜‖ ^ 2 := fun q ↦ by
           dsimp only [coeff]
           rw [e.symm_apply_apply ⟨k, q⟩, norm_mul, RCLike.norm_ofReal,
             abs_of_pos (inv_pos.mpr hgk_pos), mul_pow, inv_pow]
-        simp_rw [hq_term, ← Finset.mul_sum, hb_parseval k.1 f, div_eq_inv_mul]
+        simp_rw [hq_term, ← Finset.mul_sum, hb_parseval k.val f, div_eq_inv_mul]
       simp_rw [hinner_sq]
       exact Fin.sum_univ_eq_sum_range (fun k ↦ ‖D_op k f‖ ^ 2 / dyadicGamma r k ^ 2) L
     rw [hreidx]
@@ -1007,18 +1008,18 @@ theorem exists_dyadic_truncated_decomposition.{u, v, w}
   have hhead_eq : ∑ j : Fin d₂, coeff f j * (γ j • ψ_fn j x) =
       ∑ k ∈ Finset.range L, D_fn k f x := by
     rw [← e.sum_comp, Fintype.sum_sigma]
-    have hinner : ∀ (k : Fin L) (q : Fin (dim k.1)),
+    have hinner : ∀ (k : Fin L) (q : Fin (dim k.val)),
         coeff f (e ⟨k, q⟩) * (γ (e ⟨k, q⟩) • ψ_fn (e ⟨k, q⟩) x) =
-          ⟪b k.1 q, D_op k.1 f⟫_𝕜 * b_fn k.1 q x := by
+          ⟪b k.val q, D_op k.val f⟫_𝕜 * b_fn k.val q x := by
       intro k q
-      have hgk_ne : dyadicGamma r k.1 ≠ 0 := (dyadicGamma_pos hr0 hr2 k.1).ne'
+      have hgk_ne : dyadicGamma r k.val ≠ 0 := (dyadicGamma_pos hr0 hr2 k.val).ne'
       dsimp only [coeff, γ, ψ_fn]
       rw [e.symm_apply_apply ⟨k, q⟩, RCLike.real_smul_eq_coe_mul]
-      calc (((dyadicGamma r k.1)⁻¹ : ℝ) : 𝕜) * ⟪b k.1 q, D_op k.1 f⟫_𝕜 *
-            ((dyadicGamma r k.1 : 𝕜) * b_fn k.1 q x)
-          = ((((dyadicGamma r k.1)⁻¹ * dyadicGamma r k.1 : ℝ) : 𝕜)) *
-              (⟪b k.1 q, D_op k.1 f⟫_𝕜 * b_fn k.1 q x) := by push_cast; ring
-        _ = ⟪b k.1 q, D_op k.1 f⟫_𝕜 * b_fn k.1 q x := by rw [inv_mul_cancel₀ hgk_ne]; simp
+      calc (((dyadicGamma r k.val)⁻¹ : ℝ) : 𝕜) * ⟪b k.val q, D_op k.val f⟫_𝕜 *
+            ((dyadicGamma r k.val : 𝕜) * b_fn k.val q x)
+          = ((((dyadicGamma r k.val)⁻¹ * dyadicGamma r k.val : ℝ) : 𝕜)) *
+              (⟪b k.val q, D_op k.val f⟫_𝕜 * b_fn k.val q x) := by push_cast; ring
+        _ = ⟪b k.val q, D_op k.val f⟫_𝕜 * b_fn k.val q x := by rw [inv_mul_cancel₀ hgk_ne]; simp
     simp_rw [hinner]
     exact Fin.sum_univ_eq_sum_range (fun k ↦ D_fn k f x) L
   have hres_eq : FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f x -

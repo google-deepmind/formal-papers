@@ -27,6 +27,11 @@ finite-dimensional `k`-algebra `Λ`:
 * `ModuleCat.linearIndependent_deltaVector_of_isTauRigidPair`
 * `ModuleCat.numIndecSummands_add_le_regular_of_isTauRigidPair`
 * `ModuleCat.nonempty_iso_proj_of_isBasicTauTiltingPair`
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,7 +496,7 @@ private lemma isZero_of_hom_biproduct_surj {n₁ n₂ : ℕ} (U₁ : Fin n₁ �
 private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{u} Λ) (c : Fin n → ℕ) :
     let idx := {r : Fin n // 0 < c r}
     let eIdx : Fin (Fintype.card idx) ≃ idx := (Fintype.equivFin idx).symm
-    let Usub : Fin (Fintype.card idx) → ModuleCat.{u} Λ := fun t ↦ U (eIdx t).1
+    let Usub : Fin (Fintype.card idx) → ModuleCat.{u} Λ := fun t ↦ U (eIdx t).val
     let X : ModuleCat.{u} Λ := biproduct (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r))
     (∃ (k1 : ℕ) (f1 : (⨁ fun _ : Fin k1 ↦ biproduct Usub) ⟶ X), Epi f1) ∧
     (∃ (f2 : X ⟶ biproduct Usub), Epi f2) := by
@@ -502,9 +507,9 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
     biproduct.desc fun m ↦ biproduct.lift fun r ↦
       biproduct.lift fun s : Fin (c r) ↦
         if h : 0 < c r then
-          if hs : s.1 = m.1 then
+          if hs : s.val = m.val then
             biproduct.π Usub (eIdx.symm ⟨r, h⟩) ≫
-              eqToHom (congrArg (fun j : idx ↦ U j.1) (eIdx.apply_symm_apply ⟨r, h⟩))
+              eqToHom (congrArg (fun j : idx ↦ U j.val) (eIdx.apply_symm_apply ⟨r, h⟩))
           else 0
         else 0
   have hf1_epi : Epi f1 := by
@@ -515,8 +520,8 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
     let xPre : (⨁ fun _ : Fin maxC ↦ biproduct Usub : ModuleCat.{u} Λ) :=
       ∑ m : Fin maxC, (biproduct.ι (fun _ : Fin maxC ↦ biproduct Usub) m).hom
         (∑ t : Fin (Fintype.card idx),
-          if hm : m.1 < c (eIdx t).1 then
-            (biproduct.ι Usub t).hom (gCoord (eIdx t).1 ⟨m.1, hm⟩)
+          if hm : m.val < c (eIdx t).val then
+            (biproduct.ι Usub t).hom (gCoord (eIdx t).val ⟨m.val, hm⟩)
           else 0)
     refine ⟨xPre, ?_⟩
     apply (ModuleCat.mono_iff_injective (biproductIsoPi _).hom).mp inferInstance
@@ -524,27 +529,27 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
     apply (ModuleCat.mono_iff_injective (biproductIsoPi _).hom).mp inferInstance
     funext s
     change (f1 ≫ biproduct.π _ r ≫ biproduct.π _ s).hom xPre = gCoord r s
-    have hpos : 0 < c r := lt_of_le_of_lt (Nat.zero_le s.1) s.2
-    have hsm : s.1 < maxC := lt_of_lt_of_le s.2 (Finset.le_sup (Finset.mem_univ r))
-    let m₀ : Fin maxC := ⟨s.1, hsm⟩
+    have hpos : 0 < c r := lt_of_le_of_lt (Nat.zero_le s.val) s.isLt
+    have hsm : s.val < maxC := lt_of_lt_of_le s.isLt (Finset.le_sup (Finset.mem_univ r))
+    let m₀ : Fin maxC := ⟨s.val, hsm⟩
     let t₀ : Fin (Fintype.card idx) := eIdx.symm ⟨r, hpos⟩
-    have hm_t0 : m₀.1 < c (eIdx t₀).1 := by
-      change s.1 < c (eIdx (eIdx.symm ⟨r, hpos⟩)).1
-      rw [eIdx.apply_symm_apply]; exact s.2
+    have hm_t0 : m₀.val < c (eIdx t₀).val := by
+      change s.val < c (eIdx (eIdx.symm ⟨r, hpos⟩)).val
+      rw [eIdx.apply_symm_apply]; exact s.isLt
     calc (f1 ≫ biproduct.π _ r ≫ biproduct.π _ s).hom xPre
         = ∑ m : Fin maxC, ∑ t : Fin (Fintype.card idx),
             ((biproduct.ι (fun _ : Fin maxC ↦ biproduct Usub) m ≫
               f1 ≫ biproduct.π _ r ≫ biproduct.π _ s).hom
-              (if hm : m.1 < c (eIdx t).1 then
-                (biproduct.ι Usub t).hom (gCoord (eIdx t).1 ⟨m.1, hm⟩) else 0)) := by
+              (if hm : m.val < c (eIdx t).val then
+                (biproduct.ι Usub t).hom (gCoord (eIdx t).val ⟨m.val, hm⟩) else 0)) := by
             simp only [xPre, map_sum]; rfl
       _ = ∑ m : Fin maxC, ∑ t : Fin (Fintype.card idx),
-            if hm : m.1 < c (eIdx t).1 then
-              if m.1 = s.1 then
+            if hm : m.val < c (eIdx t).val then
+              if m.val = s.val then
                 ((biproduct.ι Usub t ≫ biproduct.π Usub t₀ ≫
-                  eqToHom (congrArg (fun j : idx ↦ U j.1)
+                  eqToHom (congrArg (fun j : idx ↦ U j.val)
                     (eIdx.apply_symm_apply ⟨r, hpos⟩))).hom
-                  (gCoord (eIdx t).1 ⟨m.1, hm⟩))
+                  (gCoord (eIdx t).val ⟨m.val, hm⟩))
               else 0
             else 0 := by
           refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun t _ ↦ ?_
@@ -552,7 +557,7 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
           · have hcomp : biproduct.ι (fun _ : Fin maxC ↦ biproduct Usub) m ≫
                 f1 ≫ biproduct.π _ r ≫ biproduct.π _ s =
                 biproduct.π Usub t₀ ≫
-                  eqToHom (congrArg (fun j : idx ↦ U j.1)
+                  eqToHom (congrArg (fun j : idx ↦ U j.val)
                     (eIdx.apply_symm_apply ⟨r, hpos⟩)) := by
               rw [← Category.assoc, ← Category.assoc, biproduct.ι_desc]
               change ((biproduct.lift fun r' ↦ biproduct.lift fun s' : Fin (c r') ↦ _) ≫
@@ -567,12 +572,12 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
                   biproduct.π (fun r' : Fin n ↦ biproduct (fun _ : Fin (c r') ↦ U r')) r) ≫
                 biproduct.π (fun _ : Fin (c r) ↦ U r) s = 0
               rw [biproduct.lift_π, biproduct.lift_π, dite_eq_left hpos,
-                dite_eq_right (fun h : s.1 = m.1 ↦ hms h.symm)]
+                dite_eq_right (fun h : s.val = m.val ↦ hms h.symm)]
             exact ConcreteCategory.congr_hom hcomp _
           · simp
       _ = (biproduct.ι Usub t₀ ≫ biproduct.π Usub t₀ ≫
-            eqToHom (congrArg (fun j : idx ↦ U j.1) (eIdx.apply_symm_apply ⟨r, hpos⟩))).hom
-            (gCoord (eIdx t₀).1 ⟨m₀.1, hm_t0⟩) := by
+            eqToHom (congrArg (fun j : idx ↦ U j.val) (eIdx.apply_symm_apply ⟨r, hpos⟩))).hom
+            (gCoord (eIdx t₀).val ⟨m₀.val, hm_t0⟩) := by
           rw [Finset.sum_eq_single m₀]
           · rw [Finset.sum_eq_single t₀]
             · rw [dite_eq_left hm_t0]; split_ifs with hms'
@@ -581,7 +586,7 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
             · intro t _ ht
               split_ifs with hm' hms'
               · have h0 : biproduct.ι Usub t ≫ biproduct.π Usub t₀ ≫
-                    eqToHom (congrArg (fun j : idx ↦ U j.1)
+                    eqToHom (congrArg (fun j : idx ↦ U j.val)
                       (eIdx.apply_symm_apply ⟨r, hpos⟩)) = 0 := by
                   rw [biproduct.ι_π_ne_assoc Usub ht, zero_comp]
                 exact ConcreteCategory.congr_hom h0 _
@@ -597,20 +602,21 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
           · intro hm0; exact (hm0 (Finset.mem_univ m₀)).elim
       _ = gCoord r s := by
           rw [biproduct.ι_π_self_assoc]
-          have hg_eq : ∀ (j : idx) (hj : j = ⟨r, hpos⟩) (m' : Fin (c j.1))
-              (hm' : (⟨m'.1, hj ▸ m'.2⟩ : Fin (c r)) = s),
-              (eqToHom (congrArg (fun j' : idx ↦ U j'.1) hj)).hom (gCoord j.1 m') = gCoord r s := by
+          have hg_eq : ∀ (j : idx) (hj : j = ⟨r, hpos⟩) (m' : Fin (c j.val))
+              (hm' : (⟨m'.val, hj ▸ m'.isLt⟩ : Fin (c r)) = s),
+              (eqToHom (congrArg (fun j' : idx ↦ U j'.val) hj)).hom (gCoord j.val m') =
+                  gCoord r s := by
             rintro _ rfl m' rfl; rfl
-          exact hg_eq (eIdx t₀) (eIdx.apply_symm_apply ⟨r, hpos⟩) ⟨m₀.1, hm_t0⟩ (Fin.ext rfl)
+          exact hg_eq (eIdx t₀) (eIdx.apply_symm_apply ⟨r, hpos⟩) ⟨m₀.val, hm_t0⟩ (Fin.ext rfl)
   let f2 : X ⟶ biproduct Usub :=
     biproduct.lift fun t ↦
-      biproduct.π (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).1 ≫
-        biproduct.π (fun _ : Fin (c (eIdx t).1) ↦ U (eIdx t).1) ⟨0, (eIdx t).2⟩
+      biproduct.π (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).val ≫
+        biproduct.π (fun _ : Fin (c (eIdx t).val) ↦ U (eIdx t).val) ⟨0, (eIdx t).property⟩
   have hf2_epi : Epi f2 := by
     rw [ModuleCat.epi_iff_surjective]; intro y
     let x : X := ∑ t : Fin (Fintype.card idx),
-      (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).1).hom
-        ((biproduct.ι (fun _ : Fin (c (eIdx t).1) ↦ U (eIdx t).1) ⟨0, (eIdx t).2⟩).hom
+      (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).val).hom
+        ((biproduct.ι (fun _ : Fin (c (eIdx t).val) ↦ U (eIdx t).val) ⟨0, (eIdx t).property⟩).hom
           ((biproduct.π Usub t).hom y))
     refine ⟨x, ?_⟩
     apply (ModuleCat.mono_iff_injective (biproductIsoPi _).hom).mp inferInstance
@@ -619,16 +625,16 @@ private lemma exists_epi_biproduct_posCoeff {n : ℕ} (U : Fin n → ModuleCat.{
     rw [biproduct.lift_π]
     simp only [x, map_sum]
     rw [Finset.sum_eq_single t]
-    · change ((biproduct.ι _ ⟨0, (eIdx t).2⟩ ≫
-        (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).1 ≫
-          biproduct.π _ (eIdx t).1)) ≫ biproduct.π _ ⟨0, (eIdx t).2⟩).hom
+    · change ((biproduct.ι _ ⟨0, (eIdx t).property⟩ ≫
+        (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t).val ≫
+          biproduct.π _ (eIdx t).val)) ≫ biproduct.π _ ⟨0, (eIdx t).property⟩).hom
           ((biproduct.π Usub t).hom y) = _
       rw [biproduct.ι_π_self, Category.comp_id, biproduct.ι_π_self]; rfl
     · intro t' _ ht'
-      have hne : (eIdx t').1 ≠ (eIdx t).1 := fun heq ↦ ht' (eIdx.injective (Subtype.ext heq))
-      change (biproduct.ι _ ⟨0, (eIdx t').2⟩ ≫
-        (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t').1 ≫
-          biproduct.π _ (eIdx t).1) ≫ biproduct.π _ ⟨0, (eIdx t).2⟩).hom _ = 0
+      have hne : (eIdx t').val ≠ (eIdx t).val := fun heq ↦ ht' (eIdx.injective (Subtype.ext heq))
+      change (biproduct.ι _ ⟨0, (eIdx t').property⟩ ≫
+        (biproduct.ι (fun r : Fin n ↦ biproduct (fun _ : Fin (c r) ↦ U r)) (eIdx t').val ≫
+          biproduct.π _ (eIdx t).val) ≫ biproduct.π _ ⟨0, (eIdx t).property⟩).hom _ = 0
       rw [biproduct.ι_π_ne _ hne, zero_comp, comp_zero]; rfl
     · intro ht; exact (ht (Finset.mem_univ t)).elim
   exact ⟨⟨maxC, f1, hf1_epi⟩, ⟨f2, hf2_epi⟩⟩
@@ -643,8 +649,8 @@ attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat
 
 /-- **$\mathbb{Z}$-linear independence of $\delta$-vectors of a $\tau$-rigid pair**
-(`\label{prop:tt-air-unique}`(a)): if `(M, P)` is a $\tau$-rigid pair with pairwise non-isomorphic
-indecomposable summands `U : Fin a → ModuleCat Λ` of `M` and `Q : Fin b → ModuleCat Λ` of `P`,
+( (a)): if `(M, P)` is a $\tau$-rigid pair with pairwise non-isomorphic
+indecomposable summands `U: Fin a → ModuleCat Λ` of `M` and `Q: Fin b → ModuleCat Λ` of `P`,
 then the vectors `Sum.elim (fun r ↦ deltaVector Pfam (U r)) (fun s ↦ - deltaVector Pfam (Q s))`
 are $\mathbb{Z}$-linearly independent in `Fin n → ℤ`. -/
 theorem linearIndependent_deltaVector_of_isTauRigidPair
@@ -733,32 +739,39 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       at hg'
     exact sub_eq_zero.mp (by rw [← hg']; abel_nf)
   have hdim_eq : ∀ X : ModuleCat.{u} Λ, FiniteDimensional k X →
-      (Module.finrank k (Mpos ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k Mpos) : ℤ) +
+      (Module.finrank k (Mpos ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k Mpos) : ℤ) +
         (Module.finrank k (Pneg ⟶ X) : ℤ) =
-      (Module.finrank k (Mneg ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k Mneg) : ℤ) +
+      (Module.finrank k (Mneg ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k Mneg) : ℤ) +
         (Module.finrank k (Ppos ⟶ X) : ℤ) := fun X _ ↦ by
     let : IsNoetherian Λ X := isNoetherian_of_tower k inferInstance
     let : IsArtinian Λ X := isArtinian_of_tower k inferInstance
+    have hE : ∀ 𝔪 : Ideal k, 𝔪.IsMaximal → Nontrivial (k ⧸ 𝔪 →ₗ[k] k) := fun 𝔪 h𝔪 ↦ by
+      have hbot : 𝔪 = ⊥ := (Ideal.eq_bot_or_top 𝔪).resolve_right h𝔪.ne_top
+      rw [hbot]
+      exact ⟨⟨(Submodule.quotEquivOfEqBot ⊥ rfl).toLinearMap, 0, fun h ↦ by
+        simpa using LinearMap.congr_fun h (Submodule.Quotient.mk 1)⟩⟩
     have hL1 := hom_sub_hom_arTranslate_eq_sum_deltaVector k Pfam Sfam πfam hPfin hPneq
       hPexh hSsimp hπcov Mpos X
     have hL2 := hom_sub_hom_arTranslate_eq_sum_deltaVector k Pfam Sfam πfam hPfin hPneq
       hPexh hSsimp hπcov Pneg X
-    have hL2_0 : IsZero (arTranslate k Pneg) := (isZero_arTranslate_iff k Pneg).mpr hPneg_proj
-    have hSub2 : Subsingleton (X ⟶ arTranslate k Pneg) := ⟨fun a b ↦ hL2_0.eq_of_tgt a b⟩
-    have hfinL2 : Module.finrank k (X ⟶ arTranslate k Pneg) = 0 :=
+    have hL2_0 : IsZero (arTranslate k k Pneg) :=
+      (isZero_arTranslate_iff (A := Λ) (E := k) hE Pneg).mpr hPneg_proj
+    have hSub2 : Subsingleton (X ⟶ arTranslate k k Pneg) := ⟨fun a b ↦ hL2_0.eq_of_tgt a b⟩
+    have hfinL2 : Module.finrank k (X ⟶ arTranslate k k Pneg) = 0 :=
       Module.finrank_zero_of_subsingleton
-    change _ = (Module.finrank k (Pneg ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k Pneg))
+    change _ = (Module.finrank k (Pneg ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k k Pneg))
       at hL2
     rw [hfinL2, Nat.cast_zero, sub_zero] at hL2
     have hR1 := hom_sub_hom_arTranslate_eq_sum_deltaVector k Pfam Sfam πfam hPfin hPneq
       hPexh hSsimp hπcov Mneg X
     have hR2 := hom_sub_hom_arTranslate_eq_sum_deltaVector k Pfam Sfam πfam hPfin hPneq
       hPexh hSsimp hπcov Ppos X
-    have hR2_0 : IsZero (arTranslate k Ppos) := (isZero_arTranslate_iff k Ppos).mpr hPpos_proj
-    have hSubR2 : Subsingleton (X ⟶ arTranslate k Ppos) := ⟨fun a b ↦ hR2_0.eq_of_tgt a b⟩
-    have hfinR2 : Module.finrank k (X ⟶ arTranslate k Ppos) = 0 :=
+    have hR2_0 : IsZero (arTranslate k k Ppos) :=
+      (isZero_arTranslate_iff (A := Λ) (E := k) hE Ppos).mpr hPpos_proj
+    have hSubR2 : Subsingleton (X ⟶ arTranslate k k Ppos) := ⟨fun a b ↦ hR2_0.eq_of_tgt a b⟩
+    have hfinR2 : Module.finrank k (X ⟶ arTranslate k k Ppos) = 0 :=
       Module.finrank_zero_of_subsingleton
-    change _ = (Module.finrank k (Ppos ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k Ppos))
+    change _ = (Module.finrank k (Ppos ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k k Ppos))
       at hR2
     rw [hfinR2, Nat.cast_zero, sub_zero] at hR2
     rw [← hL1, ← hL2, ← hR1, ← hR2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
@@ -774,7 +787,7 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       _ = _ := by ring
   have hsub_tau_fac : ∀ (A Y : ModuleCat.{u} Λ) [FiniteDimensional k A] [FiniteDimensional k Y],
       let : Module.Finite Λ A := Module.Finite.of_restrictScalars_finite k Λ A
-      TauCeti.additiveClosure M A → facClass k M Y → Subsingleton (Y ⟶ arTranslate k A) := by
+      TauCeti.additiveClosure M A → facClass k M Y → Subsingleton (Y ⟶ arTranslate k k A) := by
     intro A Y _ _ _ hAadd hY
     have hsplitM := (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M M).mp hMP.2.1
     refine (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) A Y).mpr fun Z hZ ↦ ?_
@@ -800,9 +813,9 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       TauCeti.additiveClosure M A → TauCeti.additiveClosure M B →
       TauCeti.additiveClosure P PA → TauCeti.additiveClosure P PB →
       (∀ X : ModuleCat.{u} Λ, FiniteDimensional k X →
-        (Module.finrank k (A ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k A) : ℤ) +
+        (Module.finrank k (A ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k A) : ℤ) +
           (Module.finrank k (PA ⟶ X) : ℤ) =
-        (Module.finrank k (B ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k B) : ℤ) +
+        (Module.finrank k (B ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k B) : ℤ) +
           (Module.finrank k (PB ⟶ X) : ℤ)) →
       ∃ (r : ℕ) (p : (⨁ fun _ : Fin r ↦ B) ⟶ A), Epi p := by
     intro A B PA PB _ _ _ _ _ _ hAadd hBadd hPAadd hPBadd hdimAB
@@ -817,7 +830,7 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
          map_smul' := fun c a ↦ map_smul T.mkQ (algebraMap k Λ c) a } : A →ₗ[k] X)
       T.mkQ_surjective
     have hTfin : FiniteDimensional k T := FiniteDimensional.of_injective
-      ({ toFun := fun t ↦ t.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
+      ({ toFun := fun t ↦ t.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
         T →ₗ[k] A)
       T.injective_subtype
     have hT_fac_B : ∃ (rT : ℕ) (πT : biproduct (fun _ : Fin rT ↦ B) ⟶ ModuleCat.of Λ T),
@@ -827,7 +840,7 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
           (bT t : A) ∈ ⨆ f ∈ S, LinearMap.range f.hom := by
         have hx : ∀ t, ∃ S : Finset (B ⟶ A), (bT t : A) ∈ ⨆ f ∈ S, LinearMap.range f.hom := by
           intro t
-          have ht : (bT t : A) ∈ T := (bT t).2
+          have ht : (bT t : A) ∈ T := (bT t).property
           have hsup : T = Submodule.span Λ (⋃ f : B ⟶ A, Set.range f.hom) := by
             refine le_antisymm (iSup_le fun f ↦ ?_) (Submodule.span_le.mpr ?_)
             · rintro _ ⟨x, rfl⟩; exact Submodule.subset_span (Set.mem_iUnion.mpr ⟨f, x, rfl⟩)
@@ -836,8 +849,8 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
           have hmem_span : (bT t : A) ∈ Submodule.span Λ (⋃ f : B ⟶ A, Set.range f.hom) :=
             hsup ▸ ht
           obtain ⟨s, hsGen, hsMem⟩ := Submodule.mem_span_finite_of_mem_span hmem_span
-          have hs_ex : ∀ y : s, ∃ f : B ⟶ A, (y.1 : A) ∈ LinearMap.range f.hom := fun y ↦ by
-            obtain ⟨f, x, hx⟩ := Set.mem_iUnion.mp (hsGen y.2); exact ⟨f, x, hx⟩
+          have hs_ex : ∀ y : s, ∃ f : B ⟶ A, (y.val : A) ∈ LinearMap.range f.hom := fun y ↦ by
+            obtain ⟨f, x, hx⟩ := Set.mem_iUnion.mp (hsGen y.property); exact ⟨f, x, hx⟩
           choose fs hfs using hs_ex
           refine ⟨Finset.univ.image fs, ?_⟩
           refine Submodule.span_le.mpr ?_ hsMem
@@ -861,13 +874,13 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (by simp)).symm
       let πT : biproduct (fun _ : Fin S.card ↦ B) ⟶ ModuleCat.of Λ T :=
         biproduct.desc fun i ↦ ModuleCat.ofHom
-          ((eS i).1.hom.codRestrict T fun b ↦ le_iSup (fun f : B ⟶ A ↦ LinearMap.range f.hom)
-            (eS i).1 ⟨b, rfl⟩)
+          ((eS i).val.hom.codRestrict T fun b ↦ le_iSup (fun f : B ⟶ A ↦ LinearMap.range f.hom)
+            (eS i).val ⟨b, rfl⟩)
       refine ⟨S.card, πT, (ModuleCat.epi_iff_surjective πT).mpr fun y ↦ ?_⟩
       have hy_mem : (y : A) ∈ ⨆ f ∈ S, LinearMap.range f.hom := by
         have hy_eq : (y : A) = ∑ t, bT.repr y t • (bT t : A) := by
           have h := (bT.sum_repr y).symm
-          calc (y : A) = (∑ t, bT.repr y t • bT t : T).1 := congrArg Subtype.val h
+          calc (y : A) = (∑ t, bT.repr y t • bT t : T).val := congrArg Subtype.val h
             _ = ∑ t, bT.repr y t • (bT t : A) := by
               rw [Submodule.coe_sum]; refine Finset.sum_congr rfl fun t _ ↦ rfl
         rw [hy_eq]
@@ -888,15 +901,15 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
           change T.subtype ((biproduct.ι _ i ≫ πT).hom _) ∈ _
           rw [biproduct.ι_desc]
           exact le_iSup₂ (f := fun (f : B ⟶ A) (_ : f ∈ S) ↦ LinearMap.range f.hom)
-            (eS i).1 (eS i).2 ⟨_, rfl⟩
+            (eS i).val (eS i).property ⟨_, rfl⟩
       obtain ⟨z, hz⟩ := hsup_eq ▸ hy_mem
       exact ⟨z, Subtype.ext hz⟩
     obtain ⟨rT, πT, hπT_epi⟩ := hT_fac_B
     have hX_fac : facClass k M X :=
       (facClass k M).prop_of_epi q
         (facClass_le_of_additiveClosure k hAadd A (facClass_self k A))
-    have hX_tauA : Subsingleton (X ⟶ arTranslate k A) := hsub_tau_fac A X hAadd hX_fac
-    have hX_tauB : Subsingleton (X ⟶ arTranslate k B) := hsub_tau_fac B X hBadd hX_fac
+    have hX_tauA : Subsingleton (X ⟶ arTranslate k k A) := hsub_tau_fac A X hAadd hX_fac
+    have hX_tauB : Subsingleton (X ⟶ arTranslate k k B) := hsub_tau_fac B X hBadd hX_fac
     have hPA_X : Subsingleton (PA ⟶ X) := ⟨fun f g ↦ by
       have : Projective PA := have := hMP.1; projective_of_additiveClosure hPAadd
       have hSubPM : Subsingleton (PA ⟶ A) :=
@@ -928,9 +941,9 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       let snd : E ⟶ B := ModuleCat.ofHom ((LinearMap.snd Λ A B).comp Esub.subtype)
       have hsq : fst ≫ q = snd ≫ φ := by ext ⟨⟨a, b⟩, hab⟩; exact hab
       let iT : ModuleCat.of Λ T ⟶ E := ModuleCat.ofHom
-        { toFun := fun t ↦ ⟨(t.1, 0), by
-            change T.mkQ t.1 = φ.hom 0
-            rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero T).mpr t.2, map_zero]⟩,
+        { toFun := fun t ↦ ⟨(t.val, 0), by
+            change T.mkQ t.val = φ.hom 0
+            rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero T).mpr t.property, map_zero]⟩,
           map_add' := fun _ _ ↦ Subtype.ext (by ext <;> simp),
           map_smul' := fun _ _ ↦ Subtype.ext (by ext <;> simp) }
       have hiT_fst : iT ≫ fst = ModuleCat.ofHom T.subtype := by ext t; rfl
@@ -958,8 +971,10 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
       exact (Submodule.Quotient.mk_eq_zero T).mpr (le_iSup (fun f : B ⟶ A ↦ LinearMap.range f.hom)
         (s ≫ fst) ⟨b, rfl⟩)⟩
     have hAB_dim := hdimAB X hXfin
-    have hfin1 : Module.finrank k (X ⟶ arTranslate k A) = 0 := Module.finrank_zero_of_subsingleton
-    have hfin2 : Module.finrank k (X ⟶ arTranslate k B) = 0 := Module.finrank_zero_of_subsingleton
+    have hfin1 : Module.finrank k (X ⟶ arTranslate k k A) = 0 :=
+      Module.finrank_zero_of_subsingleton
+    have hfin2 : Module.finrank k (X ⟶ arTranslate k k B) = 0 :=
+      Module.finrank_zero_of_subsingleton
     have hfin3 : Module.finrank k (PA ⟶ X) = 0 := Module.finrank_zero_of_subsingleton
     have hfin4 : Module.finrank k (PB ⟶ X) = 0 := Module.finrank_zero_of_subsingleton
     have hfin5 : Module.finrank k (B ⟶ X) = 0 := Module.finrank_zero_of_subsingleton
@@ -992,9 +1007,9 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
   let posIdx := {r : Fin a // 0 < cPos r}
   let negIdx := {r : Fin a // 0 < cNeg r}
   let ePosIdx : Fin (Fintype.card posIdx) ≃ posIdx := (Fintype.equivFin posIdx).symm
-  let Upos : Fin (Fintype.card posIdx) → ModuleCat.{u} Λ := fun t ↦ U (ePosIdx t).1
+  let Upos : Fin (Fintype.card posIdx) → ModuleCat.{u} Λ := fun t ↦ U (ePosIdx t).val
   let eNegIdx : Fin (Fintype.card negIdx) ≃ negIdx := (Fintype.equivFin negIdx).symm
-  let Uneg : Fin (Fintype.card negIdx) → ModuleCat.{u} Λ := fun t ↦ U (eNegIdx t).1
+  let Uneg : Fin (Fintype.card negIdx) → ModuleCat.{u} Λ := fun t ↦ U (eNegIdx t).val
   have hUpos_fin : ∀ t, FiniteDimensional k (Upos t) := fun t ↦ hUfin _
   have hUneg_fin : ∀ t, FiniteDimensional k (Uneg t) := fun t ↦ hUfin _
   have hUpos_ind : ∀ t, Indecomposable (Upos t) := fun t ↦ hUind _
@@ -1004,9 +1019,9 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
   have hUneg_neq : ∀ t t', t ≠ t' → ¬ Nonempty (Uneg t ≅ Uneg t') := fun t t' htt' ↦
     hUneq _ _ fun heq ↦ htt' (eNegIdx.injective (Subtype.ext heq))
   have hUpos_disj : ∀ t t', ¬ Nonempty (Upos t ≅ Uneg t') := fun t t' ⟨e⟩ ↦ by
-    have hne : (ePosIdx t).1 ≠ (eNegIdx t').1 := fun heq ↦ by
-      have h1 : 0 < cPos (ePosIdx t).1 := (ePosIdx t).2
-      have h2 : 0 < cNeg (ePosIdx t).1 := heq ▸ (eNegIdx t').2
+    have hne : (ePosIdx t).val ≠ (eNegIdx t').val := fun heq ↦ by
+      have h1 : 0 < cPos (ePosIdx t).val := (ePosIdx t).property
+      have h2 : 0 < cNeg (ePosIdx t).val := heq ▸ (eNegIdx t').property
       dsimp only [cPos, cNeg] at h1 h2; omega
     exact hUneq _ _ hne ⟨e⟩
   obtain ⟨⟨kPos1, fPos1, hfPos1⟩, ⟨fPos2, hfPos2⟩⟩ := exists_epi_biproduct_posCoeff U cPos
@@ -1042,13 +1057,13 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
     have hpos : 0 < cPos r := Nat.pos_of_ne_zero hr
     let t := ePosIdx.symm ⟨r, hpos⟩
     have hU0 : IsZero (Upos t) := IsZero.of_mono (biproduct.ι Upos t) hUpos_zero
-    exact (hUind (ePosIdx t).1).1 hU0
+    exact (hUind (ePosIdx t).val).1 hU0
   have hcNeg0 : ∀ r : Fin a, cNeg r = 0 := fun r ↦ by
     by_contra hr
     have hpos : 0 < cNeg r := Nat.pos_of_ne_zero hr
     let t := eNegIdx.symm ⟨r, hpos⟩
     have hU0 : IsZero (Uneg t) := IsZero.of_mono (biproduct.ι Uneg t) hUneg_zero
-    exact (hUind (eNegIdx t).1).1 hU0
+    exact (hUind (eNegIdx t).val).1 hU0
   have hMpos0 : IsZero Mpos := by
     rw [IsZero.iff_id_eq_zero]
     apply biproduct.hom_ext'; intro r
@@ -1102,7 +1117,7 @@ theorem linearIndependent_deltaVector_of_isTauRigidPair
   · have h3 := hMultP s
     dsimp only [dPos, dNeg] at h3; omega
 
-/-- **Summand bound for $\tau$-rigid pairs** (`\label{prop:tt-air-unique}`(a)):
+/-- **Summand bound for $\tau$-rigid pairs** ( (a)):
 for every $\tau$-rigid pair `(M, P)` of finite-dimensional `Λ`-modules,
 `|M| + |P| ≤ |Λ|`. -/
 theorem numIndecSummands_add_le_regular_of_isTauRigidPair
@@ -1150,7 +1165,7 @@ theorem numIndecSummands_add_le_regular_of_isTauRigidPair
   simpa using hle
 
 /-- **Uniqueness of the projective component of a basic $\tau$-tilting pair**
-(`\label{prop:tt-air-unique}`(b)): if `(M, P)` and `(M', P')` are basic $\tau$-tilting pairs with
+( (b)): if `(M, P)` and `(M', P')` are basic $\tau$-tilting pairs with
 `Nonempty (M ≅ M')`, then `Nonempty (P ≅ P')`. -/
 theorem nonempty_iso_proj_of_isBasicTauTiltingPair
     {M P M' P' : ModuleCat.{u} Λ}
@@ -1174,24 +1189,25 @@ theorem nonempty_iso_proj_of_isBasicTauTiltingPair
   obtain ⟨n, Pfam, _, _, hPfin, hPproj, hPind, hPneq, hPexh, _, _, _, _, _, _⟩ :=
     exists_exhaustive_indecProj_simple_family (k := k) (Λ := Λ)
   let I_M := {i : Fin n // Subsingleton (Pfam i ⟶ M)}
-  let Pmax : ModuleCat.{u} Λ := biproduct (fun i : I_M ↦ Pfam i.1)
+  let Pmax : ModuleCat.{u} Λ := biproduct (fun i : I_M ↦ Pfam i.val)
   have hPmax_fin : FiniteDimensional k Pmax :=
-    finiteDimensional_biproduct_li (k := k) fun i : I_M ↦ hPfin i.1
+    finiteDimensional_biproduct_li (k := k) fun i : I_M ↦ hPfin i.val
   have hPmax_proj : Projective Pmax := ⟨fun {E Z} u e _ ↦ by
-    have hcomp : ∀ i : I_M, ∃ v : Pfam i.1 ⟶ E, v ≫ e = biproduct.ι _ i ≫ u := fun i ↦
-      have := hPproj i.1; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
+    have hcomp : ∀ i : I_M, ∃ v : Pfam i.val ⟶ E, v ≫ e = biproduct.ι _ i ≫ u := fun i ↦
+      have := hPproj i.val; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
     choose v hv using hcomp
     exact ⟨biproduct.desc v, biproduct.hom_ext' _ _ fun i ↦ by
       rw [← Category.assoc, biproduct.ι_desc, hv i]⟩⟩
   have hPmax_hom : Subsingleton (Pmax ⟶ M) := ⟨fun f g ↦ biproduct.hom_ext' _ _ fun i ↦
-    i.2.elim _ _⟩
+    i.property.elim _ _⟩
   let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
-  have hMPmax_rigid : IsTauRigidModulePair k M Pmax := ⟨hPmax_proj, hMP.1.1.2.1, hPmax_hom⟩
+  obtain ⟨hMP_tilt, -, -⟩ := (isBasicTauTiltingPair_iff k M P).mp hMP
+  have hMPmax_rigid : IsTauRigidModulePair k M Pmax := ⟨hPmax_proj, hMP_tilt.1.2.1, hPmax_hom⟩
   have hle_max : numIndecSummands M + numIndecSummands Pmax ≤
       numIndecSummands (ModuleCat.of Λ Λ) :=
     numIndecSummands_add_le_regular_of_isTauRigidPair hMPmax_rigid
   have heI : Fin (Fintype.card I_M) ≃ I_M := (Fintype.equivFin I_M).symm
-  let ePmax : Pmax ≅ biproduct (fun t : Fin (Fintype.card I_M) ↦ Pfam (heI t).1) :=
+  let ePmax : Pmax ≅ biproduct (fun t : Fin (Fintype.card I_M) ↦ Pfam (heI t).val) :=
     (biproduct.whiskerEquiv heI fun _ ↦ Iso.refl _).symm
   have hPmax_num : numIndecSummands Pmax = Fintype.card I_M := by
     rw [numIndecSummands_of_iso ePmax]
@@ -1202,11 +1218,12 @@ theorem nonempty_iso_proj_of_isBasicTauTiltingPair
       let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
       IsBasicTauTiltingPair k M Q → Nonempty (Q ≅ Pmax) := by
     intro Q _ _ _ hMQ
-    obtain ⟨b, U, hUind, hUneq, ⟨eQ⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) Q).mp hMQ.2.2
+    obtain ⟨hMQ_tilt, -, hQ_basic⟩ := (isBasicTauTiltingPair_iff k M Q).mp hMQ
+    obtain ⟨b, U, hUind, hUneq, ⟨eQ⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) Q).mp hQ_basic
     have hUfin : ∀ s, FiniteDimensional k (U s) := fun s ↦ finiteDimensional_of_retract_li (k := k)
       { i := biproduct.ι U s ≫ eQ.inv, r := eQ.hom ≫ biproduct.π U s, retract := by simp }
     have hUproj : ∀ s, Projective (U s) := fun s ↦
-      have := hMQ.1.1.1
+      have := hMQ_tilt.1.1
       Retract.projective
         { i := biproduct.ι U s ≫ eQ.inv, r := eQ.hom ≫ biproduct.π U s, retract := by simp }
     choose idx hidx using fun s : Fin b ↦ hPexh (U s) (hUfin s) (hUproj s) (hUind s)
@@ -1216,14 +1233,14 @@ theorem nonempty_iso_proj_of_isBasicTauTiltingPair
     have hidx_mem : ∀ s : Fin b, Subsingleton (Pfam (idx s) ⟶ M) := fun s ↦ ⟨fun f g ↦ by
       let rU : Retract (U s) Q :=
         { i := biproduct.ι U s ≫ eQ.inv, r := eQ.hom ≫ biproduct.π U s, retract := by simp }
-      have h1 := hMQ.1.1.2.2.elim (rU.r ≫ (hidx s).some.hom ≫ f) (rU.r ≫ (hidx s).some.hom ≫ g)
+      have h1 := hMQ_tilt.1.2.2.elim (rU.r ≫ (hidx s).some.hom ≫ f) (rU.r ≫ (hidx s).some.hom ≫ g)
       have h2 := congrArg (fun φ ↦ (hidx s).some.inv ≫ rU.i ≫ φ) h1
       simpa [Category.assoc, rU.retract] using h2⟩
     have hQ_num : numIndecSummands Q = b := by
       rw [numIndecSummands_of_iso eQ]
       exact numIndecSummands_biproduct_eq (k := k) U hUfin hUind hUneq
     have hcard_eq : b = Fintype.card I_M := by
-      have h1 := hMQ.1.2
+      have h1 := hMQ_tilt.2
       have hsub_card : b ≤ Fintype.card I_M := by
         have hle_b := Fintype.card_le_of_injective (fun s : Fin b ↦ (⟨idx s, hidx_mem s⟩ : I_M))
           fun s₁ s₂ h ↦ hidx_inj (congrArg Subtype.val h)

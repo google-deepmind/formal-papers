@@ -47,6 +47,12 @@ $\mathbb{Q}$-algebras $R$, following:
   `Polynomial.two_sided_bernoulli_identity_neg_two_witness`,
   `Polynomial.sum_Icc_and_euler_bridge_witness`: general two-sided
   Bernoulli–Faulhaber identities, Euler-number bridge, and concrete non-vacuity witnesses
+
+## References
+
+* J. Fernando Barbero G., Juan Margalef-Bentabol, Eduardo J. S. Villaseñor, *A two-sided
+  Faulhaber-like formula involving Bernoulli polynomials*, arXiv:2002.00550 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

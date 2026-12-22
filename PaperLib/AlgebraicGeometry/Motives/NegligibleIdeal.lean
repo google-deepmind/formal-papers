@@ -4,7 +4,9 @@ public import PaperLib.AlgebraicGeometry.Motives.JannsenLemma
 public import PaperLib.AlgebraicGeometry.Motives.SemisimpleKaroubi
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.CategoryTheory.Linear.Karoubi
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Rigid
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Basic
+public import TauCeti.CategoryTheory.Quotient.Pivotal
+public import TauCeti.CategoryTheory.Quotient.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 public import TauCeti.RepresentationTheory.FDRep.Pivotal
 
@@ -12,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Additive
 import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RingTheory.VonNeumannRegular
 
 /-!
 # Numerical Negligible Tensor Ideals and Jannsen's Semisimplicity Theorem for Pure Motives
@@ -28,9 +31,6 @@ division ring `End (𝟙_ C)`), verifies unconditional nondegeneracy of the desc
 - `PaperLib.CategoryTheory.MonoidalIdeal.instPartialOrder`,
   `PaperLib.CategoryTheory.MonoidalIdeal.instOrderTop`,
   `PaperLib.CategoryTheory.MonoidalIdeal.instOrderBot`.
-- `PaperLib.CategoryTheory.MonoidalQuotient.instPivotalCategory`,
-  `PaperLib.CategoryTheory.MonoidalQuotient.instSphericalCategory`,
-  `PaperLib.CategoryTheory.MonoidalQuotient.instIsPivotalToMonoidalQuotient`.
 - `PaperLib.CategoryTheory.negligibleIdeal`, `PaperLib.CategoryTheory.NumericalQuotient`,
   `PaperLib.CategoryTheory.toNumericalQuotient`,
   `PaperLib.CategoryTheory.PseudoAbelianNumericalQuotient`.
@@ -134,127 +134,8 @@ open TauCeti.MonoidalQuotient
 universe v u
 variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
 
-section RightRigid
-variable [RightRigidCategory C] (I : MonoidalIdeal C)
-
-@[scoped simp] theorem mapRightDualIso_toMonoidalQuotient (X : C) :
-    (toMonoidalQuotient I).mapRightDualIso X = Iso.refl _ :=
-  Iso.ext <| ExactPairing.rightHom_ext (X := (toMonoidalQuotient I).obj X) <|
-    ((toMonoidalQuotient I).mapRightDualIso_hom_whiskerRight_evaluation X).trans
-      (by simp [evaluation_rightDual_obj])
-
-private lemma map_rightDualIso_unit_hom :
-    (rightDualIso (RightRigidCategory.rightDual (𝟙_ (MonoidalQuotient I))).exact
-        exactPairingUnit).hom = (toMonoidalQuotient I).map
-      (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).hom := by
-  refine ExactPairing.rightHom_ext (X := 𝟙_ (MonoidalQuotient I)) (Y := 𝟙_ (MonoidalQuotient I)) ?_
-  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
-  refine (evaluation_rightDual (I := I) (𝟙_ (MonoidalQuotient I))).trans
-    ((congrArg (toMonoidalQuotient I).map (ExactPairing.rightDualIso_hom_whiskerRight_evaluation
-      (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).symm).trans ?_)
-  rw [(toMonoidalQuotient I).map_comp, TauCeti.ExactPairing.unit_evaluation,
-    TauCeti.ExactPairing.unit_evaluation, ← CategoryTheory.Quotient.rightUnitor_hom_obj,
-    ← CategoryTheory.Quotient.map_whiskerRight]; rfl
-
-private lemma map_rightDualTensorIso_hom (X Y : C) :
-    (rightDualTensorIso ((toMonoidalQuotient I).obj X) ((toMonoidalQuotient I).obj Y)).hom =
-      (toMonoidalQuotient I).map (rightDualTensorIso X Y).hom := by
-  refine ExactPairing.rightHom_ext
-    (X := (toMonoidalQuotient I).obj X ⊗ (toMonoidalQuotient I).obj Y)
-    (Y := ((toMonoidalQuotient I).obj Y)ᘁ ⊗ ((toMonoidalQuotient I).obj X)ᘁ) ?_
-  rw [rightDualTensorIso_hom_whiskerRight_evaluation]
-  have eQ : ε_ ((toMonoidalQuotient I).obj X ⊗ (toMonoidalQuotient I).obj Y)
-      (((toMonoidalQuotient I).obj Y)ᘁ ⊗ ((toMonoidalQuotient I).obj X)ᘁ) =
-      (toMonoidalQuotient I).map (ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ)) := by
-    rw [ExactPairing.tensor_evaluation, ExactPairing.tensor_evaluation]
-    simp only [monoidalComp, Category.id_comp, evaluation_rightDual_obj,
-      CategoryTheory.Quotient.map_whiskerRight, Functor.map_comp]; rfl
-  refine (evaluation_rightDual_obj (I := I) (X ⊗ Y)).trans
-    ((congrArg (toMonoidalQuotient I).map
-      (rightDualTensorIso_hom_whiskerRight_evaluation X Y).symm).trans ?_)
-  rw [(toMonoidalQuotient I).map_comp, ← eQ]
-  exact ((CategoryTheory.Quotient.map_whiskerRight _ _).symm =≫ _)
-
-private lemma doubleRightDualFunctor_ε_eq_map :
-    Functor.LaxMonoidal.ε (doubleRightDualFunctor (MonoidalQuotient I)) =
-      (toMonoidalQuotient I).map (Functor.LaxMonoidal.ε (doubleRightDualFunctor C)) := by
-  have hinv : (rightDualIso (RightRigidCategory.rightDual (𝟙_ (MonoidalQuotient I))).exact
-      exactPairingUnit).inv = (toMonoidalQuotient I).map
-      (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).inv := by
-    symm; apply (Iso.comp_hom_eq_id _).1
-    rw [map_rightDualIso_unit_hom I, ← (toMonoidalQuotient I).map_comp, Iso.inv_hom_id,
-      CategoryTheory.Functor.map_id]
-  refine (doubleRightDualFunctor_ε_eq_rightAdjointMate (MonoidalQuotient I)).trans
-    (Eq.trans ?_
-      (congrArg (toMonoidalQuotient I).map (doubleRightDualFunctor_ε_eq_rightAdjointMate C)).symm)
-  rw [hinv, map_rightDualIso_unit_hom I]
-  have hmate := @rightAdjointMate_map C _ _ _ _ I
-    (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C))) (𝟙_ C)
-    (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual (𝟙_ C))
-    (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).hom
-  exact (congrArg (_ ≫ ·) hmate).trans ((toMonoidalQuotient I).map_comp _ _).symm
-
-private lemma doubleRightDualFunctor_μ_eq_map (X Y : C) :
-    Functor.LaxMonoidal.μ (doubleRightDualFunctor (MonoidalQuotient I))
-        ((toMonoidalQuotient I).obj X) ((toMonoidalQuotient I).obj Y) =
-      (toMonoidalQuotient I).map (Functor.LaxMonoidal.μ (doubleRightDualFunctor C) X Y) := by
-  have hhom : (rightDualTensorIso (((toMonoidalQuotient I).obj Y)ᘁ)
-      (((toMonoidalQuotient I).obj X)ᘁ)).hom =
-      (toMonoidalQuotient I).map (rightDualTensorIso Yᘁ Xᘁ).hom :=
-    map_rightDualTensorIso_hom I Yᘁ Xᘁ
-  have hinv : (rightDualTensorIso (((toMonoidalQuotient I).obj Y)ᘁ)
-      (((toMonoidalQuotient I).obj X)ᘁ)).inv =
-      (toMonoidalQuotient I).map (rightDualTensorIso Yᘁ Xᘁ).inv := by
-    symm; apply (Iso.comp_hom_eq_id _).1
-    rw [hhom, ← (toMonoidalQuotient I).map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id]
-  refine (doubleRightDualFunctor_μ (MonoidalQuotient I)
-    ((toMonoidalQuotient I).obj X) ((toMonoidalQuotient I).obj Y)).trans
-    (Eq.trans ?_ (congrArg (toMonoidalQuotient I).map (doubleRightDualFunctor_μ C X Y)).symm)
-  rw [hinv, map_rightDualTensorIso_hom I X Y, rightAdjointMate_map]
-  exact ((toMonoidalQuotient I).map_comp _ _).symm
-end RightRigid
-
 section Pivotal
 variable [RigidCategory C] [PivotalCategory C] (I : MonoidalIdeal C)
-
-/-- `MonoidalQuotient I` inherits a canonical pivotal structure from `C`. -/
-noncomputable scoped instance instPivotalCategory : PivotalCategory (MonoidalQuotient I) where
-  pivotalIso :=
-    NatIso.ofComponents (fun X ↦ (toMonoidalQuotient I).mapIso (pivotalIsoApp X.as))
-      fun {X Y} f ↦ by
-        obtain ⟨X⟩ := X; obtain ⟨Y⟩ := Y; obtain ⟨f, rfl⟩ := (toMonoidalQuotient I).map_surjective f
-        have h : (doubleRightDualFunctor (MonoidalQuotient I)).map ((toMonoidalQuotient I).map f) =
-            (toMonoidalQuotient I).map (fᘁᘁ) := by
-          rw [doubleRightDualFunctor_map, rightAdjointMate_map, rightAdjointMate_map]
-        exact (((toMonoidalQuotient I).map_comp _ _).symm.trans
-          ((congrArg (toMonoidalQuotient I).map (pivotalIsoApp_hom_naturality f)).trans
-            ((toMonoidalQuotient I).map_comp _ _))).trans (congrArg (_ ≫ ·) h.symm)
-  pivotalIso_isMonoidal :=
-    { unit := by
-        rw [Functor.LaxMonoidal.id_ε, Category.id_comp, doubleRightDualFunctor_ε_eq_map I]
-        exact congrArg (toMonoidalQuotient I).map pivotalIsoApp_unit_hom
-      tensor := fun X Y ↦ by
-        obtain ⟨X⟩ := X; obtain ⟨Y⟩ := Y; rw [Functor.LaxMonoidal.id_μ, Category.id_comp]
-        change (toMonoidalQuotient I).map (pivotalIsoApp (X ⊗ Y)).hom =
-          ((toMonoidalQuotient I).map (pivotalIsoApp X).hom ⊗ₘ
-            (toMonoidalQuotient I).map (pivotalIsoApp Y).hom) ≫
-            Functor.LaxMonoidal.μ (doubleRightDualFunctor (MonoidalQuotient I))
-              ((toMonoidalQuotient I).obj X) ((toMonoidalQuotient I).obj Y)
-        rw [doubleRightDualFunctor_μ_eq_map I X Y, CategoryTheory.Quotient.map_tensorHom_map]
-        exact (congrArg (toMonoidalQuotient I).map (pivotalIsoApp_tensor_hom X Y)).trans
-          ((toMonoidalQuotient I).map_comp _ _) }
-
-@[scoped simp] theorem pivotalIsoApp_obj (X : C) :
-    pivotalIsoApp ((toMonoidalQuotient I).obj X) =
-      (toMonoidalQuotient I).mapIso (pivotalIsoApp X) := by ext; rw [← pivotalIso_hom_app]; rfl
-
-/-- The strict monoidal quotient functor `toMonoidalQuotient I` is pivotal. -/
-scoped instance instIsPivotalToMonoidalQuotient : (toMonoidalQuotient I).IsPivotal :=
-  Functor.IsPivotal.mk' fun X ↦ by
-    simp only [pivotalIsoApp_obj, Functor.mapIso_hom, mapRightDualIso_toMonoidalQuotient,
-      Iso.refl_hom]
-    exact congrArg (_ ≫ ·)
-      (@rightAdjointMate_id (MonoidalQuotient I) _ _ ((toMonoidalQuotient I).obj Xᘁ) _).symm
 
 @[scoped simp] theorem leftTrace_toMonoidalQuotient_map {X : C} (f : X ⟶ X) :
     leftTrace ((toMonoidalQuotient I).map f) = (toMonoidalQuotient I).map (leftTrace f) := by
@@ -263,14 +144,6 @@ scoped instance instIsPivotalToMonoidalQuotient : (toMonoidalQuotient I).IsPivot
 @[scoped simp] theorem rightTrace_toMonoidalQuotient_map {X : C} (f : X ⟶ X) :
     rightTrace ((toMonoidalQuotient I).map f) = (toMonoidalQuotient I).map (rightTrace f) := by
   simp [(toMonoidalQuotient I).rightTrace_map f]
-
-/-- `MonoidalQuotient I` is spherical whenever `C` is spherical. -/
-scoped instance instSphericalCategory [SphericalCategory C] :
-    SphericalCategory (MonoidalQuotient I) where
-  leftTrace_eq_rightTrace {X} f := by
-    obtain ⟨X⟩ := X; obtain ⟨f, rfl⟩ := (toMonoidalQuotient I).map_surjective f
-    rw [leftTrace_toMonoidalQuotient_map, rightTrace_toMonoidalQuotient_map,
-      SphericalCategory.leftTrace_eq_rightTrace]
 
 @[scoped simp] theorem trace_toMonoidalQuotient_map [SphericalCategory C] {X : C} (f : X ⟶ X) :
     trace ((toMonoidalQuotient I).map f) = (toMonoidalQuotient I).map (trace f) := by
@@ -492,8 +365,8 @@ noncomputable def numericalQuotientEndAlgEquiv (ε : (𝟙_ C ⟶ 𝟙_ C) ≃�
         (categoricalTraceLinearMap_mul_comm ε X) :=
   (Ideal.quotientKerAlgEquivOfSurjective (surjective_mapEndAlgHom (R := R) X)).symm.trans
     (Ideal.quotientEquivAlgOfEq R <| by
-      ext f; rw [RingHom.mem_ker, End.ext_iff, Functor.mapEndAlgHom_asHom, End.zero_asHom,
-        MorphismIdeal.quotientFunctor_map_eq_zero_iff,
+      ext f; rw [RingHom.mem_ker, End.ext_iff, AlgHom.coe_toRingHom, Functor.mapEndAlgHom_asHom,
+        End.zero_asHom, MorphismIdeal.quotientFunctor_map_eq_zero_iff,
         end_mem_negligibleIdeal_iff_mem_traceRadical ε X f])
 
 @[simp] theorem numericalQuotientEndAlgEquiv_symm_mk (ε : (𝟙_ C ⟶ 𝟙_ C) ≃ₗ[R] R) (X : C)
@@ -796,7 +669,7 @@ theorem negligibleIdeal_fgModuleCatRat_eq_bot : negligibleIdeal (FGModuleCat.{0}
   classical
   let bX := Module.Basis.ofVectorSpace ℚ X; let bY := Module.Basis.ofVectorSpace ℚ Y
   apply FGModuleCat.hom_ext; change f.hom.hom = 0; refine bX.ext fun i ↦ bY.repr.injective ?_
-  rw [LinearMap.zero_apply, map_zero]; ext j; rw [Finsupp.zero_apply]
+  rw [LinearMap.zero_apply, map_zero]; ext j; rw [zero_apply]
   let gLin : Y →ₗ[ℚ] X := LinearMap.toSpanSingleton ℚ X (bX i) ∘ₗ bY.coord j
   have htr := congrArg (fun u : 𝟙_ (FGModuleCat.{0} ℚ) ⟶ 𝟙_ (FGModuleCat.{0} ℚ) ↦
     u.hom.hom (1 : ℚ)) (hf (FGModuleCat.ofHom gLin))
@@ -810,7 +683,7 @@ theorem negligibleIdeal_fgModuleCatRat_eq_bot : negligibleIdeal (FGModuleCat.{0}
       Module.Basis.coord_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
       smul_eq_mul, mul_one, Finsupp.single_apply]
     by_cases hki : k = i; · subst hki; simp
-    · simp [Ne.symm hki, hki]
+    · simp [hki]
   simp_rw [hmat] at htr; simpa using htr
 
 private noncomputable def fgModuleCatUnitEndAlgEquiv (K : Type*) [Field K] :
@@ -913,7 +786,7 @@ private lemma nilEndRegZMod2_mem_negligibleIdeal :
 theorem not_hasSemisimpleEnd_fdRepZMod2 :
     ¬ HasSemisimpleEnd (FDRep.{0, 0} (ZMod 2) (Multiplicative (ZMod 2))) := fun hss ↦ by
   let _ : HasSemisimpleEnd RepZMod2 := hss
-  obtain ⟨y, hy⟩ := PaperLib.IsSemisimpleRing.exists_mul_mul_self (End.of nilEndRegZMod2)
+  obtain ⟨y, hy⟩ := TauCeti.IsVonNeumannRegularRing.exists_mul_mul_eq_self (End.of nilEndRegZMod2)
   have hswap : y.asHom.hom.hom.hom ∘ₗ regSwap = regSwap ∘ₗ y.asHom.hom.hom.hom := by
     simpa [regRepZMod2] using FDRep.hom_hom_hom_comm y.asHom (Multiplicative.ofAdd (1 : ZMod 2))
   have hcomm : (y.asHom.hom.hom.hom : Module.End (ZMod 2) (Fin 2 → ZMod 2)) * (1 + regSwap) =

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exponential
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
-public import TauCeti.Geometry.Lie.Exponential.ProductChart
+public import TauCeti.Geometry.Lie.Exponential.Product.Chart
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
@@ -41,6 +41,12 @@ uniqueness for non-autonomous right-invariant ODEs.
   differentiation for smooth left actions.
 * `LieGroup.eq_of_rightLogDeriv_eq`: global uniqueness on `ℝ` for curves with prescribed right
   logarithmic derivative and initial value.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -494,7 +500,7 @@ theorem rightLogDeriv_mul {g h : ℝ → G} {t : ℝ}
       ((NormedSpace.fromTangentSpace t).symm (1 : ℝ)) =
       mfderiv I I (· * h t) (g t) u + mfderiv I I (g t * ·) (h t) v := by
     have hp1 := DFunLike.congr_fun hprod.mfderiv ((NormedSpace.fromTangentSpace t).symm (1 : ℝ))
-    have htan := congrArg (fun z : TangentBundle I G => z.2)
+    have htan := congrArg (fun z : TangentBundle I G => z.snd)
       (tangentMap_mul_prod_apply (I := I) (G := G)
         (⟨g t, u⟩ : TangentBundle I G) (⟨h t, v⟩ : TangentBundle I G))
     exact (congrArg (fun z : TangentSpace I (g t * h t) => (z : E)) hp1).trans htan
@@ -623,7 +629,8 @@ theorem hasMFDerivAt_action_curve
   have horbit : HasMFDerivAt I I' (fun u : G => u • (g t • x)) (g t * (g t)⁻¹)
       (mfderiv I I' (fun u : G => u • (g t • x)) (g t * (g t)⁻¹)) := by
     rw [mul_inv_cancel]
-    exact (ContMDiffSMul.mdifferentiableAt_smul_const (I := I) (I' := I') (g t • x) 1).hasMFDerivAt
+    exact (ContMDiffSMul.mdifferentiableAt_smul_const (I := I) (I' := I') one_ne_zero
+      (g t • x) 1).hasMFDerivAt
   have hfull := HasMFDerivAt.comp t horbit (HasMFDerivAt.comp t
     ((contMDiff_mul_right (I := I) (n := ∞) (a := (g t)⁻¹)).mdifferentiableAt
       (by simp)).hasMFDerivAt hg.hasMFDerivAt)

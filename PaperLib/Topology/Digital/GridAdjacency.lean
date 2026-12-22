@@ -40,6 +40,12 @@ bipartite parity obstruction for $t = 1$, and separating witnesses between $t = 
 - `SimpleGraph.even_sum_iff_not_even_sum_of_adj_digitalGridGraph_one`,
   `SimpleGraph.even_length_of_closed_walk_digitalGridGraph_one`: bipartite parity obstruction for
   closed walks at $t = 1$, contrasted with an odd closed walk in `digitalGridGraph 2 2`.
+
+## References
+
+* Sang-Eon Han, *Digital $k$-continuity, digital $k$-isomorphism, local $k$-isomorphism, radius
+  $2$-local $k$-isomorphism, and digital $k$-homotopy*, arXiv:2309.02960 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -476,7 +482,7 @@ private lemma card_filter_support_digitalGridNeighbors_zero {n t k : ℕ} (hk : 
     simp only [Finset.mem_filter, mem_digitalGridNeighbors] at hy
     obtain ⟨⟨hadj, _⟩, hsuppy⟩ := hy
     rw [digitalGridGraph_adj_iff_coords] at hadj
-    let s : A → Bool := fun i ↦ decide (y i.1 = 1)
+    let s : A → Bool := fun i ↦ decide (y i.val = 1)
     refine ⟨s, Finset.mem_univ s, funext fun i ↦ ?_⟩
     by_cases hi : i ∈ A
     · have hy_ne : y i ≠ 0 := by
@@ -943,11 +949,11 @@ theorem digitalIntervalGraph_def (a b : ℤ) :
 
 /-- Adjacency characterization in `digitalIntervalGraph a b` via `|x - y| = 1`. -/
 @[simp, grind =] theorem digitalIntervalGraph_adj {a b : ℤ} {x y : Set.Icc a b} :
-    (digitalIntervalGraph a b).Adj x y ↔ |x.1 - y.1| = 1 := intLineGraph_adj
+    (digitalIntervalGraph a b).Adj x y ↔ |x.val - y.val| = 1 := intLineGraph_adj
 
 /-- Adjacency characterization in `digitalIntervalGraph a b` via `(x - y).natAbs = 1`. -/
 theorem digitalIntervalGraph_adj_iff_natAbs {a b : ℤ} {x y : Set.Icc a b} :
-    (digitalIntervalGraph a b).Adj x y ↔ (x.1 - y.1).natAbs = 1 := by
+    (digitalIntervalGraph a b).Adj x y ↔ (x.val - y.val).natAbs = 1 := by
   rw [digitalIntervalGraph_adj, Int.abs_eq_natAbs]; exact_mod_cast Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.digitalIntervalGraph a b`. -/
@@ -957,41 +963,41 @@ instance instDecidableRelDigitalIntervalGraphAdj (a b : ℤ) :
 
 /-- Reflexive adjacency characterization in `digitalIntervalGraph a b` via `|x - y| ≤ 1`. -/
 @[simp high, grind =] theorem digitalIntervalGraph_adjOrEq_iff {a b : ℤ} {x y : Set.Icc a b} :
-    (digitalIntervalGraph a b).AdjOrEq x y ↔ |x.1 - y.1| ≤ 1 := by
+    (digitalIntervalGraph a b).AdjOrEq x y ↔ |x.val - y.val| ≤ 1 := by
   rw [adjOrEq_iff, digitalIntervalGraph_adj, Subtype.ext_iff]
   refine ⟨fun h ↦ h.elim le_of_eq (fun heq ↦ by simp [heq]), fun h ↦ ?_⟩
-  by_cases heq : x.1 = y.1
+  by_cases heq : x.val = y.val
   · exact Or.inr heq
   · left
-    have hpos : 0 < |x.1 - y.1| := abs_pos.mpr (sub_ne_zero.mpr heq)
+    have hpos : 0 < |x.val - y.val| := abs_pos.mpr (sub_ne_zero.mpr heq)
     omega
 
 /-- Reflexive adjacency characterization in `digitalIntervalGraph a b` via
 `(x - y).natAbs ≤ 1`. -/
 theorem digitalIntervalGraph_adjOrEq_iff_natAbs {a b : ℤ} {x y : Set.Icc a b} :
-    (digitalIntervalGraph a b).AdjOrEq x y ↔ (x.1 - y.1).natAbs ≤ 1 := by
+    (digitalIntervalGraph a b).AdjOrEq x y ↔ (x.val - y.val).natAbs ≤ 1 := by
   rw [digitalIntervalGraph_adjOrEq_iff, Int.abs_eq_natAbs]; exact_mod_cast Iff.rfl
 
 private lemma digitalIntervalGraph_reachable_of_le {a b : ℤ} :
-    ∀ (k : ℕ) {x y : Set.Icc a b}, y.1 = x.1 + k → (digitalIntervalGraph a b).Reachable x y
+    ∀ (k : ℕ) {x y : Set.Icc a b}, y.val = x.val + k → (digitalIntervalGraph a b).Reachable x y
   | 0, x, y, h => by
     have hxy : x = y := Subtype.ext (by omega)
     exact hxy ▸ Reachable.refl x
   | k + 1, x, y, h => by
-    have hz : a ≤ x.1 + (k : ℤ) ∧ x.1 + (k : ℤ) ≤ b := by
-      have := x.2.1; have := y.2.2; push_cast at h; omega
-    let z : Set.Icc a b := ⟨x.1 + (k : ℤ), hz⟩
+    have hz : a ≤ x.val + (k : ℤ) ∧ x.val + (k : ℤ) ≤ b := by
+      have := x.property.1; have := y.property.2; push_cast at h; omega
+    let z : Set.Icc a b := ⟨x.val + (k : ℤ), hz⟩
     refine (digitalIntervalGraph_reachable_of_le k (y := z) rfl).trans (Adj.reachable ?_)
-    rw [digitalIntervalGraph_adj]; change |x.1 + (k : ℤ) - y.1| = 1
-    have hsub : x.1 + (k : ℤ) - y.1 = -1 := by push_cast at h; omega
+    rw [digitalIntervalGraph_adj]; change |x.val + (k : ℤ) - y.val| = 1
+    have hsub : x.val + (k : ℤ) - y.val = -1 := by push_cast at h; omega
     rw [hsub]; rfl
 
 /-- Every digital interval `digitalIntervalGraph a b` is preconnected. -/
 theorem preconnected_digitalIntervalGraph (a b : ℤ) :
     (digitalIntervalGraph a b).Preconnected := fun x y ↦ by
-  rcases le_total x.1 y.1 with hxy | hyx
-  · exact digitalIntervalGraph_reachable_of_le (y.1 - x.1).toNat (by omega)
-  · exact (digitalIntervalGraph_reachable_of_le (x.1 - y.1).toNat (by omega)).symm
+  rcases le_total x.val y.val with hxy | hyx
+  · exact digitalIntervalGraph_reachable_of_le (y.val - x.val).toNat (by omega)
+  · exact (digitalIntervalGraph_reachable_of_le (x.val - y.val).toNat (by omega)).symm
 
 /-- For `a ≤ b`, `digitalIntervalGraph a b` is connected. -/
 theorem connected_digitalIntervalGraph {a b : ℤ} (hab : a ≤ b) :
@@ -1020,11 +1026,11 @@ def digitalIntervalEnd (m : ℕ) : Set.Icc (0 : ℤ) (m : ℤ) :=
 
 /-- Time-reversal involution `t ↦ m - t` on `[0, m]_ℤ`. -/
 def reverseInterval (m : ℕ) (t : Set.Icc (0 : ℤ) m) : Set.Icc (0 : ℤ) m :=
-  ⟨(m : ℤ) - t.1, ⟨sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩⟩
+  ⟨(m : ℤ) - t.val, ⟨sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩⟩
 
 /-- Underlying integer of `SimpleGraph.reverseInterval m t`. -/
 @[simp, grind =] theorem coe_reverseInterval (m : ℕ) (t : Set.Icc (0 : ℤ) m) :
-    (reverseInterval m t : ℤ) = (m : ℤ) - t.1 := rfl
+    (reverseInterval m t : ℤ) = (m : ℤ) - t.val := rfl
 
 /-- `reverseInterval m` sends `0` to `m`. -/
 @[simp] theorem reverseInterval_zero (m : ℕ) :
@@ -1044,20 +1050,20 @@ def reverseIntervalIso (m : ℕ) : digitalIntervalGraph 0 m ≃g digitalInterval
     reverseInterval_involutive m, reverseInterval_involutive m⟩
   map_rel_iff' {x y} := by
     rw [digitalIntervalGraph_adj, digitalIntervalGraph_adj]
-    change |(m : ℤ) - x.1 - ((m : ℤ) - y.1)| = 1 ↔ |x.1 - y.1| = 1
-    rw [show (m : ℤ) - x.1 - ((m : ℤ) - y.1) = -(x.1 - y.1) by ring, abs_neg]
+    change |(m : ℤ) - x.val - ((m : ℤ) - y.val)| = 1 ↔ |x.val - y.val| = 1
+    rw [show (m : ℤ) - x.val - ((m : ℤ) - y.val) = -(x.val - y.val) by ring, abs_neg]
 
 /-- Graph isomorphism identifying `digitalIntervalGraph c d` with the induced subgraph of
 `digitalGridGraph 1 1` on `{u : Fin 1 → ℤ | u 0 ∈ [c, d]}`. -/
 def digitalIntervalIsoGrid (c d : ℤ) :
     digitalIntervalGraph c d ≃g
       (digitalGridGraph 1 1).induce {u : Fin 1 → ℤ | u 0 ∈ Set.Icc c d} where
-  toEquiv := ⟨fun x ↦ ⟨equivFinOneZ.symm x.1, x.2⟩, fun u ↦ ⟨u.1 0, u.2⟩,
-    fun _ ↦ rfl, fun u ↦ Subtype.ext (equivFinOneZ.left_inv u.1)⟩
+  toEquiv := ⟨fun x ↦ ⟨equivFinOneZ.symm x.val, x.property⟩, fun u ↦ ⟨u.val 0, u.property⟩,
+    fun _ ↦ rfl, fun u ↦ Subtype.ext (equivFinOneZ.left_inv u.val)⟩
   map_rel_iff' {x y} := by
     rw [digitalIntervalGraph_adj]
-    change (digitalGridGraph 1 1).Adj (equivFinOneZ.symm x.1) (equivFinOneZ.symm y.1) ↔
-      |x.1 - y.1| = 1
+    change (digitalGridGraph 1 1).Adj (equivFinOneZ.symm x.val) (equivFinOneZ.symm y.val) ↔
+      |x.val - y.val| = 1
     rw [digitalGridGraph_self_adj, equivFinOneZ.symm.injective.ne_iff, Unique.forall_iff,
       equivFinOneZ_symm_apply, equivFinOneZ_symm_apply, Int.abs_eq_natAbs]
     omega
@@ -1065,16 +1071,16 @@ def digitalIntervalIsoGrid (c d : ℤ) :
 /-- Graph isomorphism between `pathGraph (m + 1)` on `Fin (m + 1)` and the digital interval
 `digitalIntervalGraph 0 m` on `Set.Icc (0 : ℤ) m`. -/
 def pathGraphIsoDigitalInterval (m : ℕ) : pathGraph (m + 1) ≃g digitalIntervalGraph 0 m where
-  toFun i := ⟨(i : ℤ), Int.natCast_nonneg i.1, by exact_mod_cast Nat.le_of_lt_succ i.2⟩
-  invFun t := ⟨t.1.toNat, by have h1 := t.2.1; have h2 := t.2.2; omega⟩
-  left_inv i := by ext; exact Int.toNat_natCast i.1
-  right_inv t := by ext; exact Int.toNat_of_nonneg t.2.1
+  toFun i := ⟨(i : ℤ), Int.natCast_nonneg i.val, by exact_mod_cast Nat.le_of_lt_succ i.isLt⟩
+  invFun t := ⟨t.val.toNat, by have h1 := t.property.1; have h2 := t.property.2; omega⟩
+  left_inv i := by ext; exact Int.toNat_natCast i.val
+  right_inv t := by ext; exact Int.toNat_of_nonneg t.property.1
   map_rel_iff' {i j} := by
     simp only [Equiv.coe_fn_mk, digitalIntervalGraph_adj, pathGraph_adj]
-    rcases le_total i.1 j.1 with hij | hji
-    · have hsub : ((i : ℤ) - (j : ℤ)) = -(((j.1 - i.1 : ℕ) : ℤ)) := by omega
+    rcases le_total i.val j.val with hij | hji
+    · have hsub : ((i : ℤ) - (j : ℤ)) = -(((j.val - i.val : ℕ) : ℤ)) := by omega
       rw [hsub, abs_neg, abs_of_nonneg (Int.natCast_nonneg _)]; omega
-    · have hsub : ((i : ℤ) - (j : ℤ)) = ((i.1 - j.1 : ℕ) : ℤ) := by omega
+    · have hsub : ((i : ℤ) - (j : ℤ)) = ((i.val - j.val : ℕ) : ℤ) := by omega
       rw [hsub, abs_of_nonneg (Int.natCast_nonneg _)]; omega
 
 /-- Forward evaluation of `SimpleGraph.pathGraphIsoDigitalInterval`. -/
@@ -1109,12 +1115,12 @@ theorem digitalSphereGraph_def (n l : ℕ) :
 
 /-- Adjacency characterization in `SimpleGraph.digitalSphereGraph`. -/
 @[simp, grind =] theorem digitalSphereGraph_adj {n l : ℕ} {x y : digitalSphereSet n} :
-    (digitalSphereGraph n l).Adj x y ↔ (digitalGridGraph (n + 1) l).Adj x.1 y.1 := Iff.rfl
+    (digitalSphereGraph n l).Adj x y ↔ (digitalGridGraph (n + 1) l).Adj x.val y.val := Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.digitalSphereGraph`. -/
 instance instDecidableRelDigitalSphereGraphAdj (n l : ℕ) :
     DecidableRel (digitalSphereGraph n l).Adj :=
-  fun x y ↦ instDecidableRelDigitalGridGraphAdj (n + 1) l x.1 y.1
+  fun x y ↦ instDecidableRelDigitalGridGraphAdj (n + 1) l x.val y.val
 
 /-- Negation maps `digitalSphereSet n` into itself. -/
 theorem neg_mem_digitalSphereSet {n : ℕ} {x : Fin (n + 1) → ℤ} (hx : x ∈ digitalSphereSet n) :
@@ -1124,15 +1130,15 @@ theorem neg_mem_digitalSphereSet {n : ℕ} {x : Fin (n + 1) → ℤ} (hx : x ∈
 
 /-- Antipodal involution $\alpha(x) = -x$ on `digitalSphereSet n`. -/
 def digitalSphereAntipodal (n : ℕ) (x : digitalSphereSet n) : digitalSphereSet n :=
-  ⟨-x.1, neg_mem_digitalSphereSet x.2⟩
+  ⟨-x.val, neg_mem_digitalSphereSet x.property⟩
 
 /-- Coercion of `SimpleGraph.digitalSphereAntipodal`. -/
 @[simp, grind =] theorem coe_digitalSphereAntipodal (n : ℕ) (x : digitalSphereSet n) :
-    (digitalSphereAntipodal n x : Fin (n + 1) → ℤ) = -x.1 := rfl
+    (digitalSphereAntipodal n x : Fin (n + 1) → ℤ) = -x.val := rfl
 
 /-- `digitalSphereAntipodal n` is involutive. -/
 theorem digitalSphereAntipodal_involutive (n : ℕ) :
-    Function.Involutive (digitalSphereAntipodal n) := fun x ↦ Subtype.ext (neg_neg x.1)
+    Function.Involutive (digitalSphereAntipodal n) := fun x ↦ Subtype.ext (neg_neg x.val)
 
 /-- Applying `digitalSphereAntipodal n` twice is the identity. -/
 @[simp] theorem digitalSphereAntipodal_apply_self (n : ℕ) (x : digitalSphereSet n) :
@@ -1152,12 +1158,12 @@ def digitalSphereAntipodalIso (n l : ℕ) : digitalSphereGraph n l ≃g digitalS
 @[simp] theorem digitalSphereGraph_zero_eq_bot (l : ℕ) : digitalSphereGraph 0 l = ⊥ := by
   ext x y; simp only [bot_adj, iff_false]
   intro h; rw [digitalSphereGraph_adj, digitalGridGraph_adj_iff_card] at h
-  have hx := x.2.1 0; have hy := y.2.1 0
+  have hx := x.property.1 0; have hy := y.property.1 0
   rw [Set.mem_Icc] at hx hy
-  have hx0 : x.1 0 ≠ 0 := fun h0 ↦ x.2.2 (funext fun i ↦ by fin_cases i; exact h0)
-  have hy0 : y.1 0 ≠ 0 := fun h0 ↦ y.2.2 (funext fun i ↦ by fin_cases i; exact h0)
+  have hx0 : x.val 0 ≠ 0 := fun h0 ↦ x.property.2 (funext fun i ↦ by fin_cases i; exact h0)
+  have hy0 : y.val 0 ≠ 0 := fun h0 ↦ y.property.2 (funext fun i ↦ by fin_cases i; exact h0)
   have hle := h.2.1 0
-  have hne : x.1 0 ≠ y.1 0 := fun h0 ↦ h.1 (funext fun i ↦ by fin_cases i; exact h0)
+  have hne : x.val 0 ≠ y.val 0 := fun h0 ↦ h.1 (funext fun i ↦ by fin_cases i; exact h0)
   omega
 
 /-- The digital $0$-sphere `digitalSphereGraph 0 l` is not connected for any `l`. -/

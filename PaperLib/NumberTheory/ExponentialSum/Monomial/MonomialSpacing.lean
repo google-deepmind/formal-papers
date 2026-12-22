@@ -27,6 +27,11 @@ $(M N)^\varepsilon$ corollary, all under standard Lean axioms.
   $|S(\alpha, -\gamma, M, N, \Delta)| \le C (M N \log(2 e M N) + \Delta M^2 N^2)$.
 - `CircleMethod.exists_card_monomialSpacingFinset_neg_general_rpow`: $(M N)^\varepsilon$ spacing
   bound $|S(\alpha, -\gamma, M, N, \Delta)| \le C (M N)^\varepsilon (M N + \Delta M^2 N^2)$.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

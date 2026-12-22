@@ -91,6 +91,12 @@ reduction, and nontrivial positive and sharpness witnesses:
 - **Witnesses**:
   `Optimization.exists_nontrivial_unbiasedCompressor_variance_reduction`,
   `Optimization.exists_biased_compressor_not_unbiased`.
+
+## References
+
+* Daniil Medyakov, Gleb Molodtsov, Aleksandr Beznosikov, *Effective Method with Compression for
+  Distributed and Federated Cocoercive Variational Inequalities*, arXiv:2412.14935 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

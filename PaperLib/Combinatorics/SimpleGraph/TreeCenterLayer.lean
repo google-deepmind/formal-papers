@@ -6,6 +6,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 
 import PaperLib.Combinatorics.SimpleGraph.BoxProductMetric
+import PaperLib.Combinatorics.SimpleGraph.TreeCenter
 import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 import PaperLib.Combinatorics.VertexSpan.Metric
 import Mathlib.Tactic.FinCases
@@ -15,7 +16,8 @@ import Mathlib.Tactic.FinCases
 
 This module develops Jordan's classical center theorem and the exact diameter–radius–eccentricity
 and layer structure of finite trees (`SimpleGraph.IsTree`) on `Mathlib`'s `SimpleGraph.center`,
-`SimpleGraph.radius`, `SimpleGraph.eccent`, and `SimpleGraph.diam`:
+`SimpleGraph.radius`, `SimpleGraph.eccent`, and `SimpleGraph.diam`, building on the core center
+dichotomy and eccentricity profiles in `PaperLib.Combinatorics.SimpleGraph.TreeCenter`:
 
 1. **Bridge-branch distance characterizations**: for any edge `T.Adj c₁ c₂` in an arbitrary tree
    `T`, `T.bridgeReachSet c₁ c₂` and `T.bridgeReachSet c₂ c₁` partition `V` and satisfy
@@ -33,7 +35,7 @@ and layer structure of finite trees (`SimpleGraph.IsTree`) on `Mathlib`'s `Simpl
    `min (T.dist v c₁) (T.dist v c₂) ≤ k`, each bridge branch `T.bridgeReachSet c₁ c₂` contains a
    pendant vertex at distance `k` from `c₁`, and every layer `i ≤ k` around `{c₁, c₂}` contains
    at least `2` vertices.
-5. **Unified Jordan Tree Center Theorem and concrete witnesses**: every finite tree has either a
+5. **Unified Jordan Tree Center Theorem and concrete examples**: every finite tree has either a
    singleton center (`T.center = {c}`, iff `Even T.diam`) or an adjacent pair center
    (`T.center = {c₁, c₂}` with `T.Adj c₁ c₂`, iff `Odd T.diam`), satisfying
    `T.diam = 2 * T.radius.toNat ∨ T.diam + 1 = 2 * T.radius.toNat`, verified positively on
@@ -77,14 +79,17 @@ and layer structure of finite trees (`SimpleGraph.IsTree`) on `Mathlib`'s `Simpl
   `SimpleGraph.IsTree.diam_eq_two_mul_toNat_radius_or_sub_one`
 - `SimpleGraph.pathGraph_one_diam_radius_center`,
   `SimpleGraph.pathGraph_three_diam_radius_center`,
-  `SimpleGraph.pathGraph_three_pendant_and_layer_witness`,
   `SimpleGraph.pathGraph_four_diam_radius_center`,
-  `SimpleGraph.pathGraph_four_bridge_and_pendant_witness`,
   `SimpleGraph.not_isPendant_pathGraph_one_zero`,
   `SimpleGraph.center_cycleGraph_four_ncard`
+
+## References
+
+* Alvaro Carbonero, Dylan Obata, *The Inter-magic Spectra of Trees*, arXiv:2202.09477 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -233,71 +238,168 @@ section EvenDiameter
 
 variable {V : Type*} {T : SimpleGraph V}
 
-private lemma exists_diam_center_spec_of_diam_eq_two_mul [Finite V] (hT : T.IsTree) {k : ℕ}
-    (hdiam : T.diam = 2 * k) :
-    ∃ a b c : V, T.dist a b = T.diam ∧ T.dist c a = k ∧ T.dist c b = k ∧
-      ∀ v : V, (T.eccent v).toNat = k + T.dist c v := by
+private lemma diam_eq_two_mul_and_endpoints_of_center_eq_singleton [Finite V]
+    (hT : T.IsTree) {c : V} (hc : T.center = {c}) :
+    T.diam = 2 * T.radius.toNat ∧
+      ∃ a b : V, T.dist a b = T.diam ∧ T.dist c a = T.radius.toNat ∧
+        T.dist c b = T.radius.toNat := by
   have : Nonempty V := hT.connected.nonempty
-  obtain ⟨a, b, hab⟩ := T.exists_dist_eq_diam
-  let p := hT.uniquePath a b
-  let c := p.getVert k
-  have hc_supp : c ∈ p.support := p.getVert_mem_support k
-  have hac : T.dist a c = k := dist_uniquePath_getVert_left hT (by omega)
-  have hadd_cb : T.dist a c + T.dist c b = T.dist a b :=
-    hT.dist_add_dist_eq_of_mem_uniquePath_support hc_supp
-  have hcb : T.dist c b = k := by omega
-  have hca : T.dist c a = k := dist_comm.trans hac
-  have hmax : ∀ v : V, max (T.dist v a) (T.dist v b) = k + T.dist c v := by
-    intro v
-    let H := hT.pathSubgraph a b
-    have hH := hT.isSubtree_pathSubgraph a b
-    let q := (hT.nearestSubtreeVertex hH v).1
-    have hq_supp : q ∈ p.support :=
-      hT.mem_verts_pathSubgraph_iff.mp (hT.nearestSubtreeVertex hH v).2
-    have hva : T.dist v a = T.dist v q + T.dist q a :=
-      hT.nearestSubtreeVertex_spec hH v ⟨a, hT.left_mem_verts_pathSubgraph a b⟩
-    have hvb : T.dist v b = T.dist v q + T.dist q b :=
-      hT.nearestSubtreeVertex_spec hH v ⟨b, hT.right_mem_verts_pathSubgraph a b⟩
-    have hvc : T.dist v c = T.dist v q + T.dist q c :=
-      hT.nearestSubtreeVertex_spec hH v ⟨c, hT.mem_verts_pathSubgraph_iff.mpr hc_supp⟩
-    have hq_mem : q ∈ ((hT.uniquePath a c).append (hT.uniquePath c b)).support := by
-      rwa [hT.uniquePath_append_of_mem_support hc_supp]
-    have hq_ab := hT.dist_add_dist_eq_of_mem_uniquePath_support hq_supp
-    have hcomm_aq : T.dist a q = T.dist q a := dist_comm
-    have hcomm_cv : T.dist c v = T.dist v c := dist_comm
-    rcases (Walk.mem_support_append_iff _ _).mp hq_mem with hq_ac | hq_cb
-    · have h1 := hT.dist_add_dist_eq_of_mem_uniquePath_support hq_ac
-      have hcomm_qc : T.dist q c = T.dist c q := dist_comm
+  let r : ℕ := T.radius.toNat
+  have hc_mem : c ∈ T.center := by simp [hc]
+  have hcr : (T.eccent c).toNat = r := congrArg ENat.toNat hc_mem
+  have hc_le : ∀ w : V, T.dist c w ≤ r := fun w ↦ hcr ▸ hT.connected.dist_le_toNat_eccent c w
+  obtain ⟨u, v, huv⟩ := T.exists_dist_eq_diam
+  have hdiam_le : T.diam ≤ 2 * r := by
+    have htri : T.dist u v ≤ T.dist u c + T.dist c v := hT.connected.dist_triangle
+    have huc : T.dist u c = T.dist c u := dist_comm
+    have hcu := hc_le u
+    have hcv := hc_le v
+    omega
+  rcases Nat.eq_zero_or_pos r with hr0 | hr_pos
+  · have hdiam0 : T.diam = 0 := by omega
+    exact ⟨by change T.diam = 2 * r; omega, c, c, by simp [hdiam0], by simp [r, hr0],
+      by simp [r, hr0]⟩
+  · obtain ⟨a, hca⟩ := hT.connected.exists_dist_eq_toNat_eccent c
+    rw [hcr] at hca
+    have hne : c ≠ a := by
+      rintro rfl
+      rw [dist_self] at hca
       omega
-    · have h1 := hT.dist_add_dist_eq_of_mem_uniquePath_support hq_cb
-      have hcomm_cq : T.dist c q = T.dist q c := dist_comm
+    let p := hT.uniquePath c a
+    let u := p.snd
+    have hcu : T.Adj c u := p.adj_snd (Walk.not_nil_of_ne hne)
+    have hu_supp : u ∈ p.support := p.getVert_mem_support 1
+    have hadd : T.dist c u + T.dist u a = T.dist c a :=
+      hT.dist_add_dist_eq_of_mem_uniquePath_support hu_supp
+    have hcu_dist : T.dist c u = 1 := dist_eq_one_iff_adj.mpr hcu
+    have ha_br : a ∈ T.bridgeReachSet u c := by
+      rw [hT.bridgeReachSet_eq_sector hcu, IsTree.mem_sector_iff, IsTree.isAncestor_def]
+      exact hu_supp
+    have hecc_u : (T.eccent u).toNat = r + 1 := by
+      rw [hT.toNat_eccent_eq_of_center_eq_singleton hc u, dist_comm, hcu_dist]
+    obtain ⟨b, hub⟩ := hT.connected.exists_dist_eq_toNat_eccent u
+    rw [hecc_u] at hub
+    have hb_br : b ∈ T.bridgeReachSet c u := by
+      rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c u b with hb1 | hb2
+      · exact hb1
+      · have hbc := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hcu.symm hb2
+        have hcb_le := hc_le b
+        have h1 : T.dist b c = T.dist c b := dist_comm
+        have h2 : T.dist b u = T.dist u b := dist_comm
+        omega
+    have hbu := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hcu hb_br
+    have hcb : T.dist c b = r := by
+      have h1 : T.dist b u = T.dist u b := dist_comm
+      have h2 : T.dist b c = T.dist c b := dist_comm
       omega
-  have hc_le : ∀ w : V, T.dist c w ≤ k := fun w ↦ by
-    have hwa : T.dist w a ≤ 2 * k := hdiam ▸ dist_le_diam hT.connected.ediam_ne_top
-    have hwb : T.dist w b ≤ 2 * k := hdiam ▸ dist_le_diam hT.connected.ediam_ne_top
-    have hm := hmax w
+    have hab : T.dist a b = T.dist a u + 1 + T.dist c b :=
+      (hT.isBridge_of_adj hcu.symm).dist_eq_add_one_add_of_adj hcu.symm ha_br hb_br
+    have hab_le : T.dist a b ≤ T.diam := dist_le_diam hT.connected.ediam_ne_top
+    have hau_comm : T.dist a u = T.dist u a := dist_comm
+    have hdiam_eq : T.diam = 2 * r := by omega
+    exact ⟨hdiam_eq, a, b, by omega, hca, hcb⟩
+
+private lemma diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair [Finite V]
+    (hT : T.IsTree) {c₁ c₂ : V} (hadj : T.Adj c₁ c₂) (hc : T.center = {c₁, c₂}) :
+    T.diam + 1 = 2 * T.radius.toNat ∧
+      ∃ a b : V, T.dist a b = T.diam ∧ a ∈ T.bridgeReachSet c₁ c₂ ∧
+        b ∈ T.bridgeReachSet c₂ c₁ ∧ T.dist c₁ a = T.radius.toNat - 1 ∧
+        T.dist c₂ b = T.radius.toNat - 1 := by
+  have : Nonempty V := hT.connected.nonempty
+  let r : ℕ := T.radius.toNat
+  have hc₁ : c₁ ∈ T.center := by simp [hc]
+  have hc₂ : c₂ ∈ T.center := by simp [hc]
+  have hr₁ : (T.eccent c₁).toNat = r := congrArg ENat.toNat hc₁
+  have hr₂ : (T.eccent c₂).toNat = r := congrArg ENat.toNat hc₂
+  have hle₁ : ∀ w : V, T.dist c₁ w ≤ r := fun w ↦ hr₁ ▸ hT.connected.dist_le_toNat_eccent c₁ w
+  have hle₂ : ∀ w : V, T.dist c₂ w ≤ r := fun w ↦ hr₂ ▸ hT.connected.dist_le_toNat_eccent c₂ w
+  have hr_pos : 1 ≤ r := by
+    have h12 : T.dist c₁ c₂ = 1 := dist_eq_one_iff_adj.mpr hadj
+    have hle := hle₁ c₂
     omega
-  refine ⟨a, b, c, hab, hca, hcb, fun v ↦ le_antisymm ?_ ?_⟩
-  · obtain ⟨w, hw⟩ := hT.connected.exists_dist_eq_toNat_eccent v
-    have htri : T.dist v w ≤ T.dist v c + T.dist c w := hT.connected.dist_triangle
-    have hcw := hc_le w
-    have hcomm : T.dist v c = T.dist c v := dist_comm
+  have hside₁ : ∀ w ∈ T.bridgeReachSet c₁ c₂, T.dist w c₁ ≤ r - 1 := by
+    intro w hw
+    have hstep := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj hw
+    have hle := hle₂ w
+    have hcomm : T.dist w c₂ = T.dist c₂ w := dist_comm
     omega
-  · have hla := hT.connected.dist_le_toNat_eccent v a
-    have hlb := hT.connected.dist_le_toNat_eccent v b
-    have hm := hmax v
+  have hside₂ : ∀ w ∈ T.bridgeReachSet c₂ c₁, T.dist w c₂ ≤ r - 1 := by
+    intro w hw
+    have hstep := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj.symm hw
+    have hle := hle₁ w
+    have hcomm : T.dist w c₁ = T.dist c₁ w := dist_comm
     omega
+  obtain ⟨u, v, huv⟩ := T.exists_dist_eq_diam
+  have hdiam_le : T.diam + 1 ≤ 2 * r := by
+    rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c₁ c₂ u with hu1 | hu2 <;>
+      rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c₁ c₂ v with hv1 | hv2
+    · have hu_le := hside₁ u hu1
+      have hv_le := hside₁ v hv1
+      have htri : T.dist u v ≤ T.dist u c₁ + T.dist c₁ v := hT.connected.dist_triangle
+      have hcomm : T.dist c₁ v = T.dist v c₁ := dist_comm
+      omega
+    · have hu_le := hside₁ u hu1
+      have hv_le := hside₂ v hv2
+      have hbridge := (hT.isBridge_of_adj hadj).dist_eq_add_one_add_of_adj hadj hu1 hv2
+      have hcomm : T.dist c₂ v = T.dist v c₂ := dist_comm
+      omega
+    · have hu_le := hside₂ u hu2
+      have hv_le := hside₁ v hv1
+      have hbridge :=
+        (hT.isBridge_of_adj hadj.symm).dist_eq_add_one_add_of_adj hadj.symm hu2 hv1
+      have hcomm : T.dist c₁ v = T.dist v c₁ := dist_comm
+      omega
+    · have hu_le := hside₂ u hu2
+      have hv_le := hside₂ v hv2
+      have htri : T.dist u v ≤ T.dist u c₂ + T.dist c₂ v := hT.connected.dist_triangle
+      have hcomm : T.dist c₂ v = T.dist v c₂ := dist_comm
+      omega
+  obtain ⟨a, hca⟩ := hT.connected.exists_dist_eq_toNat_eccent c₂
+  rw [hr₂] at hca
+  have ha_br : a ∈ T.bridgeReachSet c₁ c₂ := by
+    rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c₁ c₂ a with h1 | h2
+    · exact h1
+    · have ha₁ := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj.symm h2
+      have hle := hle₁ a
+      have hcomm1 : T.dist a c₁ = T.dist c₁ a := dist_comm
+      have hcomm2 : T.dist a c₂ = T.dist c₂ a := dist_comm
+      omega
+  have ha_dist : T.dist c₁ a = r - 1 := by
+    have ha₂ := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj ha_br
+    have hcomm1 : T.dist a c₁ = T.dist c₁ a := dist_comm
+    have hcomm2 : T.dist a c₂ = T.dist c₂ a := dist_comm
+    omega
+  obtain ⟨b, hcb⟩ := hT.connected.exists_dist_eq_toNat_eccent c₁
+  rw [hr₁] at hcb
+  have hb_br : b ∈ T.bridgeReachSet c₂ c₁ := by
+    rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c₁ c₂ b with h1 | h2
+    · have hb₂ := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj h1
+      have hle := hle₂ b
+      have hcomm1 : T.dist b c₁ = T.dist c₁ b := dist_comm
+      have hcomm2 : T.dist b c₂ = T.dist c₂ b := dist_comm
+      omega
+    · exact h2
+  have hb_dist : T.dist c₂ b = r - 1 := by
+    have hb₁ := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj.symm hb_br
+    have hcomm1 : T.dist b c₁ = T.dist c₁ b := dist_comm
+    have hcomm2 : T.dist b c₂ = T.dist c₂ b := dist_comm
+    omega
+  have hab : T.dist a b = T.dist a c₁ + 1 + T.dist c₂ b :=
+    (hT.isBridge_of_adj hadj).dist_eq_add_one_add_of_adj hadj ha_br hb_br
+  have hab_le : T.dist a b ≤ T.diam := dist_le_diam hT.connected.ediam_ne_top
+  have hcomm_ac : T.dist a c₁ = T.dist c₁ a := dist_comm
+  have hdiam_eq : T.diam + 1 = 2 * r := by omega
+  exact ⟨hdiam_eq, a, b, by omega, ha_br, hb_br, ha_dist, hb_dist⟩
 
 /-- In a finite tree of even diameter `2 * k`, the extended radius equals `(k : ℕ∞)`. -/
 theorem IsTree.radius_eq_of_diam_eq_two_mul [Finite V] (hT : T.IsTree) {k : ℕ}
     (hdiam : T.diam = 2 * k) :
     T.radius = k := by
-  obtain ⟨_, _, c, _, _, _, hecc⟩ := exists_diam_center_spec_of_diam_eq_two_mul hT hdiam
-  refine le_antisymm ?_ (le_iInf fun v ↦ ?_)
-  · calc T.radius ≤ T.eccent c := T.radius_le_eccent
-      _ = ↑((T.eccent c).toNat) := (hT.connected.coe_toNat_eccent c).symm
-      _ = ↑k := by rw [hecc c, dist_self, add_zero]
-  · rw [← hT.connected.coe_toNat_eccent v, hecc v, Nat.cast_le]
+  rcases hT.exists_center_singleton_or_adj_pair with ⟨c, hc⟩ | ⟨c₁, c₂, hadj, hc⟩
+  · have ⟨hd, _⟩ := diam_eq_two_mul_and_endpoints_of_center_eq_singleton hT hc
+    rw [← hT.connected.coe_toNat_radius, Nat.cast_inj]
+    omega
+  · have ⟨hd, _⟩ := diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair hT hadj hc
     omega
 
 /-- In a finite tree of even diameter `2 * k`, the natural-number radius equals `k`. -/
@@ -310,14 +412,11 @@ theorem IsTree.toNat_radius_eq_of_diam_eq_two_mul [Finite V] (hT : T.IsTree) {k 
 theorem IsTree.existsUnique_mem_center_of_diam_eq_two_mul [Finite V] (hT : T.IsTree) {k : ℕ}
     (hdiam : T.diam = 2 * k) :
     ∃! c : V, c ∈ T.center := by
-  obtain ⟨_, _, c, _, _, _, hecc⟩ := exists_diam_center_spec_of_diam_eq_two_mul hT hdiam
-  have hrad : T.radius = k := hT.radius_eq_of_diam_eq_two_mul hdiam
-  refine ⟨c, ?_, fun v hv ↦ ?_⟩
-  · dsimp only
-    rw [mem_center_iff, hrad, ← hT.connected.coe_toNat_eccent c, hecc c, dist_self, add_zero]
-  · dsimp only at hv
-    rw [mem_center_iff, hrad, ← hT.connected.coe_toNat_eccent v, hecc v, Nat.cast_inj] at hv
-    exact (hT.connected.dist_eq_zero_iff.mp (by omega)).symm
+  rcases hT.exists_center_singleton_or_adj_pair with ⟨c, hc⟩ | ⟨c₁, c₂, hadj, hc⟩
+  · refine ⟨c, by simp [hc], fun v hv ↦ ?_⟩
+    simpa [hc] using hv
+  · have ⟨hd, _⟩ := diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair hT hadj hc
+    omega
 
 /-- In a finite tree of even diameter `2 * k`, any center vertex `c ∈ T.center` satisfies
 `T.center = {c}`. -/
@@ -328,27 +427,15 @@ theorem IsTree.center_eq_singleton_of_diam_eq_two_mul [Finite V] (hT : T.IsTree)
   have huniq := hT.existsUnique_mem_center_of_diam_eq_two_mul hdiam
   exact ⟨fun hv ↦ huniq.unique hv hc, fun hv ↦ hv ▸ hc⟩
 
-private lemma exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul [Finite V] (hT : T.IsTree)
-    {k : ℕ} (hdiam : T.diam = 2 * k) {c : V} (hc : c ∈ T.center) :
-    ∃ a b : V, T.dist a b = T.diam ∧ T.dist c a = k ∧ T.dist c b = k ∧
-      ∀ v : V, (T.eccent v).toNat = k + T.dist c v := by
-  obtain ⟨a, b, c₀, hab, hca, hcb, hecc⟩ := exists_diam_center_spec_of_diam_eq_two_mul hT hdiam
-  have hc₀ : c₀ ∈ T.center := by
-    rw [mem_center_iff, hT.radius_eq_of_diam_eq_two_mul hdiam,
-      ← hT.connected.coe_toNat_eccent c₀, hecc c₀, dist_self, add_zero]
-  have hcc₀ : c = c₀ :=
-    (hT.existsUnique_mem_center_of_diam_eq_two_mul hdiam).unique hc hc₀
-  subst hcc₀
-  exact ⟨a, b, hab, hca, hcb, hecc⟩
-
 /-- In a finite tree of even diameter `2 * k` with center `c`, every vertex `v` has extended
 eccentricity `↑(k + T.dist c v)`. -/
 theorem IsTree.eccent_eq_add_dist_of_mem_center_of_diam_eq_two_mul [Finite V] (hT : T.IsTree)
     {k : ℕ} (hdiam : T.diam = 2 * k) {c : V} (hc : c ∈ T.center) (v : V) :
     T.eccent v = ↑(k + T.dist c v) := by
-  obtain ⟨_, _, _, _, _, hecc⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul hT hdiam hc
-  rw [← hT.connected.coe_toNat_eccent v, hecc v]
+  rw [← hT.connected.coe_toNat_eccent v,
+    hT.toNat_eccent_eq_of_center_eq_singleton
+      (hT.center_eq_singleton_of_diam_eq_two_mul hdiam hc) v,
+    hT.toNat_radius_eq_of_diam_eq_two_mul hdiam, dist_comm]
 
 /-- In a finite tree of even diameter `2 * k` with center `c`, every vertex `v` has
 natural-number eccentricity `k + T.dist c v`. -/
@@ -373,23 +460,26 @@ theorem IsTree.exists_pair_ne_isPendant_dist_eq_of_diam_eq_two_mul [Fintype V]
     [DecidableRel T.Adj] (hT : T.IsTree) {k : ℕ} (hk : 0 < k) (hdiam : T.diam = 2 * k)
     {c : V} (hc : c ∈ T.center) :
     ∃ a b : V, a ≠ b ∧ T.IsPendant a ∧ T.IsPendant b ∧ T.dist c a = k ∧ T.dist c b = k := by
-  obtain ⟨a, b, hab, hca, hcb, _⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul hT hdiam hc
+  obtain ⟨_, a, b, hab, hca, hcb⟩ := diam_eq_two_mul_and_endpoints_of_center_eq_singleton hT
+    (hT.center_eq_singleton_of_diam_eq_two_mul hdiam hc)
+  have hrad : T.radius.toNat = k := hT.toNat_radius_eq_of_diam_eq_two_mul hdiam
   have hd : 0 < T.diam := by omega
   have hne : a ≠ b := by
     rintro rfl
     rw [dist_self] at hab
     omega
   exact ⟨a, b, hne, hT.isPendant_of_dist_eq_diam_left hd hab,
-    hT.isPendant_of_dist_eq_diam_right hd hab, hca, hcb⟩
+    hT.isPendant_of_dist_eq_diam_right hd hab, hrad ▸ hca, hrad ▸ hcb⟩
 
 /-- In a finite tree of even diameter `2 * k` with center `c`, every positive distance layer
 `1 ≤ i ≤ k` around `c` has at least `2` vertices (set `ncard` form). -/
 theorem IsTree.two_le_ncard_dist_eq_of_diam_eq_two_mul [Finite V] (hT : T.IsTree) {k i : ℕ}
     (hi1 : 1 ≤ i) (hik : i ≤ k) (hdiam : T.diam = 2 * k) {c : V} (hc : c ∈ T.center) :
     2 ≤ {v : V | T.dist c v = i}.ncard := by
-  obtain ⟨a, b, hab, hca, hcb, _⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul hT hdiam hc
+  obtain ⟨_, a, b, hab, hca, hcb⟩ := diam_eq_two_mul_and_endpoints_of_center_eq_singleton hT
+    (hT.center_eq_singleton_of_diam_eq_two_mul hdiam hc)
+  have hrad : T.radius.toNat = k := hT.toNat_radius_eq_of_diam_eq_two_mul hdiam
+  rw [hrad] at hca hcb
   let u := (hT.uniquePath c a).getVert i
   let w := (hT.uniquePath c b).getVert i
   have hcu : T.dist c u = i := dist_uniquePath_getVert_left hT (by omega)
@@ -434,84 +524,15 @@ section OddDiameter
 
 variable {V : Type*} {T : SimpleGraph V}
 
-private lemma exists_diam_center_spec_of_diam_eq_two_mul_add_one [Finite V] (hT : T.IsTree)
-    {k : ℕ} (hdiam : T.diam = 2 * k + 1) :
-    ∃ a b c₁ c₂ : V, T.dist a b = T.diam ∧ T.Adj c₁ c₂ ∧ T.dist c₁ a = k ∧ T.dist c₂ b = k ∧
-      a ∈ T.bridgeReachSet c₁ c₂ ∧ b ∈ T.bridgeReachSet c₂ c₁ ∧
-      ∀ v : V, (T.eccent v).toNat = k + 1 + min (T.dist v c₁) (T.dist v c₂) := by
-  have : Nonempty V := hT.connected.nonempty
-  obtain ⟨a, b, hab⟩ := T.exists_dist_eq_diam
-  let p := hT.uniquePath a b
-  have hlen : p.length = 2 * k + 1 :=
-    (hT.uniquePath_length_eq_dist a b).trans (hab.trans hdiam)
-  let c₁ := p.getVert k
-  let c₂ := p.getVert (k + 1)
-  have hadj : T.Adj c₁ c₂ := p.adj_getVert_succ (by omega)
-  have hac₁ : T.dist a c₁ = k := dist_uniquePath_getVert_left hT (by omega)
-  have hc₁b : T.dist c₁ b = k + 1 := by
-    have hadd := hT.dist_add_dist_eq_of_mem_uniquePath_support (p.getVert_mem_support k)
-    change T.dist a c₁ + T.dist c₁ b = T.dist a b at hadd
-    omega
-  have hac₂ : T.dist a c₂ = k + 1 := dist_uniquePath_getVert_left hT (by omega)
-  have hc₂b : T.dist c₂ b = k := by
-    have hadd := hT.dist_add_dist_eq_of_mem_uniquePath_support (p.getVert_mem_support (k + 1))
-    change T.dist a c₂ + T.dist c₂ b = T.dist a b at hadd
-    omega
-  have hc₁a : T.dist c₁ a = k := dist_comm.trans hac₁
-  have hbc₁ : T.dist b c₁ = k + 1 := dist_comm.trans hc₁b
-  have hbc₂ : T.dist b c₂ = k := dist_comm.trans hc₂b
-  have ha_br : a ∈ T.bridgeReachSet c₁ c₂ := by
-    rw [← hT.dist_lt_iff_mem_bridgeReachSet hadj, hac₁, hac₂]
-    omega
-  have hb_br : b ∈ T.bridgeReachSet c₂ c₁ := by
-    rw [← hT.dist_lt_iff_mem_bridgeReachSet hadj.symm, hbc₂, hbc₁]
-    omega
-  have hmax : ∀ v : V, max (T.dist v a) (T.dist v b) = k + 1 + min (T.dist v c₁) (T.dist v c₂) := by
-    intro v
-    rcases hT.connected.preconnected.mem_bridgeReachSet_or_swap c₁ c₂ v with hv₁ | hv₂
-    · have hv_step := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj hv₁
-      have hvb : T.dist v b = T.dist v c₁ + 1 + T.dist c₂ b :=
-        (hT.isBridge_of_adj hadj).dist_eq_add_one_add_of_adj hadj hv₁ hb_br
-      have htri : T.dist v a ≤ T.dist v c₁ + T.dist c₁ a := hT.connected.dist_triangle
-      omega
-    · have hv_step := hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj.symm hv₂
-      have hva : T.dist v a = T.dist v c₂ + 1 + T.dist c₁ a :=
-        (hT.isBridge_of_adj hadj.symm).dist_eq_add_one_add_of_adj hadj.symm hv₂ ha_br
-      have htri : T.dist v b ≤ T.dist v c₂ + T.dist c₂ b := hT.connected.dist_triangle
-      omega
-  have hc_le : ∀ w : V, T.dist c₁ w ≤ k + 1 ∧ T.dist c₂ w ≤ k + 1 := fun w ↦ by
-    have hwa : T.dist w a ≤ 2 * k + 1 := hdiam ▸ dist_le_diam hT.connected.ediam_ne_top
-    have hwb : T.dist w b ≤ 2 * k + 1 := hdiam ▸ dist_le_diam hT.connected.ediam_ne_top
-    have hm := hmax w
-    have h12 : T.dist c₁ c₂ = 1 := dist_eq_one_iff_adj.mpr hadj
-    have h21 : T.dist c₂ c₁ = 1 := dist_eq_one_iff_adj.mpr hadj.symm
-    have htri1 : T.dist c₁ w ≤ T.dist c₁ c₂ + T.dist c₂ w := hT.connected.dist_triangle
-    have htri2 : T.dist c₂ w ≤ T.dist c₂ c₁ + T.dist c₁ w := hT.connected.dist_triangle
-    have hcw1 : T.dist c₁ w = T.dist w c₁ := dist_comm
-    have hcw2 : T.dist c₂ w = T.dist w c₂ := dist_comm
-    omega
-  refine ⟨a, b, c₁, c₂, hab, hadj, hc₁a, hc₂b, ha_br, hb_br, fun v ↦ le_antisymm ?_ ?_⟩
-  · obtain ⟨w, hw⟩ := hT.connected.exists_dist_eq_toNat_eccent v
-    have htri1 : T.dist v w ≤ T.dist v c₁ + T.dist c₁ w := hT.connected.dist_triangle
-    have htri2 : T.dist v w ≤ T.dist v c₂ + T.dist c₂ w := hT.connected.dist_triangle
-    obtain ⟨hc1w, hc2w⟩ := hc_le w
-    omega
-  · have hla := hT.connected.dist_le_toNat_eccent v a
-    have hlb := hT.connected.dist_le_toNat_eccent v b
-    have hm := hmax v
-    omega
-
 /-- In a finite tree of odd diameter `2 * k + 1`, the extended radius equals `↑(k + 1)`. -/
 theorem IsTree.radius_eq_of_diam_eq_two_mul_add_one [Finite V] (hT : T.IsTree) {k : ℕ}
     (hdiam : T.diam = 2 * k + 1) :
     T.radius = ↑(k + 1) := by
-  obtain ⟨_, _, c₁, _, _, _, _, _, _, _, hecc⟩ :=
-    exists_diam_center_spec_of_diam_eq_two_mul_add_one hT hdiam
-  refine le_antisymm ?_ (le_iInf fun v ↦ ?_)
-  · calc T.radius ≤ T.eccent c₁ := T.radius_le_eccent
-      _ = ↑((T.eccent c₁).toNat) := (hT.connected.coe_toNat_eccent c₁).symm
-      _ = ↑(k + 1) := by rw [hecc c₁, dist_self, Nat.zero_min, add_zero]
-  · rw [← hT.connected.coe_toNat_eccent v, hecc v, Nat.cast_le]
+  rcases hT.exists_center_singleton_or_adj_pair with ⟨c, hc⟩ | ⟨c₁, c₂, hadj, hc⟩
+  · have ⟨hd, _⟩ := diam_eq_two_mul_and_endpoints_of_center_eq_singleton hT hc
+    omega
+  · have ⟨hd, _⟩ := diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair hT hadj hc
+    rw [← hT.connected.coe_toNat_radius, Nat.cast_inj]
     omega
 
 /-- In a finite tree of odd diameter `2 * k + 1`, the natural-number radius equals `k + 1`. -/
@@ -525,21 +546,10 @@ vertices `c₁` and `c₂`. -/
 theorem IsTree.exists_adj_center_eq_pair_of_diam_eq_two_mul_add_one [Finite V] (hT : T.IsTree)
     {k : ℕ} (hdiam : T.diam = 2 * k + 1) :
     ∃ c₁ c₂ : V, T.Adj c₁ c₂ ∧ T.center = {c₁, c₂} := by
-  obtain ⟨_, _, c₁, c₂, _, hadj, _, _, _, _, hecc⟩ :=
-    exists_diam_center_spec_of_diam_eq_two_mul_add_one hT hdiam
-  have hrad := hT.radius_eq_of_diam_eq_two_mul_add_one hdiam
-  refine ⟨c₁, c₂, hadj, ?_⟩
-  ext v
-  rw [mem_center_iff, hrad, ← hT.connected.coe_toNat_eccent v, hecc v, Nat.cast_inj]
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · intro hv
-    rcases le_total (T.dist v c₁) (T.dist v c₂) with hle | hle
-    · rw [min_eq_left hle] at hv
-      exact Or.inl (hT.connected.dist_eq_zero_iff.mp (by omega))
-    · rw [min_eq_right hle] at hv
-      exact Or.inr (hT.connected.dist_eq_zero_iff.mp (by omega))
-  · rintro (rfl | rfl) <;> simp
+  rcases hT.exists_center_singleton_or_adj_pair with ⟨c, hc⟩ | ⟨c₁, c₂, hadj, hc⟩
+  · have ⟨hd, _⟩ := diam_eq_two_mul_and_endpoints_of_center_eq_singleton hT hc
+    omega
+  · exact ⟨c₁, c₂, hadj, hc⟩
 
 private lemma center_pair_eq_of_mem_ne {c₁ c₂ c₁₀ c₂₀ : V}
     (hcenter : T.center = {c₁₀, c₂₀}) (hc₁ : c₁ ∈ T.center) (hc₂ : c₂ ∈ T.center)
@@ -579,39 +589,16 @@ theorem IsTree.center_eq_pair_of_mem_center_ne_of_diam_eq_two_mul_add_one [Finit
   · exact hcenter
   · rw [hcenter, Set.pair_comm]
 
-private lemma exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul_add_one [Finite V]
-    (hT : T.IsTree) {k : ℕ} (hdiam : T.diam = 2 * k + 1) {c₁ c₂ : V} (hc₁ : c₁ ∈ T.center)
-    (hc₂ : c₂ ∈ T.center) (hne : c₁ ≠ c₂) :
-    ∃ a b c₁₀ c₂₀ : V, T.dist a b = T.diam ∧ T.Adj c₁₀ c₂₀ ∧ T.dist c₁₀ a = k ∧
-      T.dist c₂₀ b = k ∧ a ∈ T.bridgeReachSet c₁₀ c₂₀ ∧ b ∈ T.bridgeReachSet c₂₀ c₁₀ ∧
-      ((c₁ = c₁₀ ∧ c₂ = c₂₀) ∨ (c₁ = c₂₀ ∧ c₂ = c₁₀)) ∧
-      ∀ v : V, (T.eccent v).toNat = k + 1 + min (T.dist v c₁₀) (T.dist v c₂₀) := by
-  obtain ⟨a, b, c₁₀, c₂₀, hab, hadj₀, hc₁a, hc₂b, ha_br, hb_br, hecc⟩ :=
-    exists_diam_center_spec_of_diam_eq_two_mul_add_one hT hdiam
-  have hrad := hT.radius_eq_of_diam_eq_two_mul_add_one hdiam
-  have hc₁₀ : c₁₀ ∈ T.center := by
-    rw [mem_center_iff, hrad, ← hT.connected.coe_toNat_eccent c₁₀, hecc c₁₀, dist_self,
-      Nat.zero_min, add_zero]
-  have hc₂₀ : c₂₀ ∈ T.center := by
-    rw [mem_center_iff, hrad, ← hT.connected.coe_toNat_eccent c₂₀, hecc c₂₀, dist_self,
-      Nat.min_zero, add_zero]
-  have hcenter :=
-    hT.center_eq_pair_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁₀ hc₂₀ hadj₀.ne
-  exact ⟨a, b, c₁₀, c₂₀, hab, hadj₀, hc₁a, hc₂b, ha_br, hb_br,
-    center_pair_eq_of_mem_ne hcenter hc₁ hc₂ hne, hecc⟩
-
 /-- In a finite tree of odd diameter `2 * k + 1` with distinct center vertices `c₁, c₂`, every
 vertex `v` has extended eccentricity `↑(k + 1 + min (T.dist v c₁) (T.dist v c₂))`. -/
 theorem IsTree.eccent_eq_add_min_dist_of_diam_eq_two_mul_add_one [Finite V] (hT : T.IsTree)
     {k : ℕ} (hdiam : T.diam = 2 * k + 1) {c₁ c₂ : V} (hc₁ : c₁ ∈ T.center)
     (hc₂ : c₂ ∈ T.center) (hne : c₁ ≠ c₂) (v : V) :
     T.eccent v = ↑(k + 1 + min (T.dist v c₁) (T.dist v c₂)) := by
-  obtain ⟨_, _, c₁₀, c₂₀, _, _, _, _, _, _, hpair, hecc⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul_add_one hT hdiam hc₁ hc₂ hne
-  rw [← hT.connected.coe_toNat_eccent v, hecc v, Nat.cast_inj]
-  rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · rw [min_comm]
+  rw [← hT.connected.coe_toNat_eccent v,
+    hT.toNat_eccent_eq_of_center_eq_pair
+      (hT.center_eq_pair_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁ hc₂ hne) v,
+    hT.toNat_radius_eq_of_diam_eq_two_mul_add_one hdiam]
 
 /-- In a finite tree of odd diameter `2 * k + 1` with distinct center vertices `c₁, c₂`, every
 vertex `v` has natural-number eccentricity `k + 1 + min (T.dist v c₁) (T.dist v c₂)`. -/
@@ -640,12 +627,13 @@ theorem IsTree.exists_isPendant_mem_bridgeReachSet_dist_eq_of_diam_eq_two_mul_ad
     [Fintype V] [DecidableRel T.Adj] (hT : T.IsTree) {k : ℕ} (hdiam : T.diam = 2 * k + 1)
     {c₁ c₂ : V} (hc₁ : c₁ ∈ T.center) (hc₂ : c₂ ∈ T.center) (hne : c₁ ≠ c₂) :
     ∃ a ∈ T.bridgeReachSet c₁ c₂, T.IsPendant a ∧ T.dist a c₁ = k := by
-  obtain ⟨a, b, _, _, hab, _, hc₁a, hc₂b, ha_br, hb_br, hpair, _⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul_add_one hT hdiam hc₁ hc₂ hne
+  have hadj := hT.adj_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁ hc₂ hne
+  have hcenter := hT.center_eq_pair_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁ hc₂ hne
+  obtain ⟨_, a, _, hab, ha_br, _, hc₁a, _⟩ :=
+    diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair hT hadj hcenter
+  have hrad : T.radius.toNat = k + 1 := hT.toNat_radius_eq_of_diam_eq_two_mul_add_one hdiam
   have hd : 0 < T.diam := by omega
-  rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ⟨a, ha_br, hT.isPendant_of_dist_eq_diam_left hd hab, dist_comm.trans hc₁a⟩
-  · exact ⟨b, hb_br, hT.isPendant_of_dist_eq_diam_right hd hab, dist_comm.trans hc₂b⟩
+  exact ⟨a, ha_br, hT.isPendant_of_dist_eq_diam_left hd hab, dist_comm.trans (by omega)⟩
 
 /-- In a finite tree of odd diameter `2 * k + 1` with distinct center vertices `c₁, c₂`, every
 distance layer `i ≤ k` around `{c₁, c₂}` has at least `2` vertices (set `ncard` form). -/
@@ -653,33 +641,32 @@ theorem IsTree.two_le_ncard_min_dist_eq_of_diam_eq_two_mul_add_one [Finite V] (h
     {k i : ℕ} (hik : i ≤ k) (hdiam : T.diam = 2 * k + 1) {c₁ c₂ : V} (hc₁ : c₁ ∈ T.center)
     (hc₂ : c₂ ∈ T.center) (hne : c₁ ≠ c₂) :
     2 ≤ {v : V | min (T.dist v c₁) (T.dist v c₂) = i}.ncard := by
-  obtain ⟨a, b, c₁₀, c₂₀, _, hadj₀, hc₁a, hc₂b, ha_br, hb_br, hpair, _⟩ :=
-    exists_diam_endpoints_of_mem_center_of_diam_eq_two_mul_add_one hT hdiam hc₁ hc₂ hne
-  have hmin_eq : ∀ v : V, min (T.dist v c₁) (T.dist v c₂) =
-      min (T.dist v c₁₀) (T.dist v c₂₀) := fun v ↦ by
-    rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    · exact min_comm _ _
-  let u := (hT.uniquePath c₁₀ a).getVert i
-  let w := (hT.uniquePath c₂₀ b).getVert i
-  have hu_br : u ∈ T.bridgeReachSet c₁₀ c₂₀ :=
-    (hT.isBridge_of_adj hadj₀).mem_bridgeReachSet_of_mem_support_of_isPath
-      (hT.uniquePath_isPath c₁₀ a) (T.self_mem_bridgeReachSet c₁₀ c₂₀) ha_br
-      ((hT.uniquePath c₁₀ a).getVert_mem_support i)
-  have hw_br : w ∈ T.bridgeReachSet c₂₀ c₁₀ :=
-    (hT.isBridge_of_adj hadj₀.symm).mem_bridgeReachSet_of_mem_support_of_isPath
-      (hT.uniquePath_isPath c₂₀ b) (T.self_mem_bridgeReachSet c₂₀ c₁₀) hb_br
-      ((hT.uniquePath c₂₀ b).getVert_mem_support i)
+  have hadj := hT.adj_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁ hc₂ hne
+  have hcenter := hT.center_eq_pair_of_mem_center_ne_of_diam_eq_two_mul_add_one hdiam hc₁ hc₂ hne
+  obtain ⟨_, a, b, _, ha_br, hb_br, hc₁a, hc₂b⟩ :=
+    diam_add_one_eq_two_mul_and_endpoints_of_center_eq_pair hT hadj hcenter
+  have hrad : T.radius.toNat = k + 1 := hT.toNat_radius_eq_of_diam_eq_two_mul_add_one hdiam
+  rw [hrad] at hc₁a hc₂b
+  let u := (hT.uniquePath c₁ a).getVert i
+  let w := (hT.uniquePath c₂ b).getVert i
+  have hu_br : u ∈ T.bridgeReachSet c₁ c₂ :=
+    (hT.isBridge_of_adj hadj).mem_bridgeReachSet_of_mem_support_of_isPath
+      (hT.uniquePath_isPath c₁ a) (T.self_mem_bridgeReachSet c₁ c₂) ha_br
+      ((hT.uniquePath c₁ a).getVert_mem_support i)
+  have hw_br : w ∈ T.bridgeReachSet c₂ c₁ :=
+    (hT.isBridge_of_adj hadj.symm).mem_bridgeReachSet_of_mem_support_of_isPath
+      (hT.uniquePath_isPath c₂ b) (T.self_mem_bridgeReachSet c₂ c₁) hb_br
+      ((hT.uniquePath c₂ b).getVert_mem_support i)
   have huw : u ≠ w := fun heq ↦
-    Set.disjoint_left.mp (hT.disjoint_bridgeReachSet_of_adj hadj₀) hu_br (heq ▸ hw_br)
+    Set.disjoint_left.mp (hT.disjoint_bridgeReachSet_of_adj hadj) hu_br (heq ▸ hw_br)
   have hu_min : min (T.dist u c₁) (T.dist u c₂) = i := by
-    rw [hmin_eq u, hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj₀ hu_br]
-    have hcu : T.dist c₁₀ u = i := dist_uniquePath_getVert_left hT (by omega)
+    rw [hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj hu_br]
+    have hcu : T.dist c₁ u = i := dist_uniquePath_getVert_left hT (by omega)
     rw [dist_comm] at hcu
     omega
   have hw_min : min (T.dist w c₁) (T.dist w c₂) = i := by
-    rw [hmin_eq w, hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj₀.symm hw_br]
-    have hcw : T.dist c₂₀ w = i := dist_uniquePath_getVert_left hT (by omega)
+    rw [hT.dist_right_eq_dist_left_add_one_of_mem_bridgeReachSet hadj.symm hw_br]
+    have hcw : T.dist c₂ w = i := dist_uniquePath_getVert_left hT (by omega)
     rw [dist_comm] at hcw
     omega
   have hsub : ({u, w} : Set V) ⊆ {v : V | min (T.dist v c₁) (T.dist v c₂) = i} := by
@@ -710,12 +697,8 @@ variable {V : Type*} {T : SimpleGraph V}
 /-- **Jordan's Tree Center Theorem**: the center of any finite tree consists either of a single
 vertex or of two adjacent vertices. -/
 theorem IsTree.center_eq_singleton_or_pair_adj [Finite V] (hT : T.IsTree) :
-    (∃ c : V, T.center = {c}) ∨ (∃ c₁ c₂ : V, T.Adj c₁ c₂ ∧ T.center = {c₁, c₂}) := by
-  rcases Nat.even_or_odd T.diam with ⟨k, hk⟩ | ⟨k, hk⟩
-  · have hdiam : T.diam = 2 * k := by omega
-    obtain ⟨c, hc, -⟩ := hT.existsUnique_mem_center_of_diam_eq_two_mul hdiam
-    exact Or.inl ⟨c, hT.center_eq_singleton_of_diam_eq_two_mul hdiam hc⟩
-  · exact Or.inr (hT.exists_adj_center_eq_pair_of_diam_eq_two_mul_add_one hk)
+    (∃ c : V, T.center = {c}) ∨ (∃ c₁ c₂ : V, T.Adj c₁ c₂ ∧ T.center = {c₁, c₂}) :=
+  hT.exists_center_singleton_or_adj_pair
 
 /-- A finite tree has a unique center vertex (`T.center.ncard = 1`) if and only if its diameter is
 even. -/
@@ -793,10 +776,10 @@ theorem pathGraph_three_diam_radius_center :
     simp
   exact ⟨hdiam, hrad, htree.center_eq_singleton_of_diam_eq_two_mul (k := 1) hdiam hc1⟩
 
-/-- Concrete pendant and distance-layer witness on `pathGraph 3`: `0` and `2` are pendant vertices
+/- Concrete pendant and distance-layer witness on `pathGraph 3`: `0` and `2` are pendant vertices
 at distance `1` from the unique center `1`, and the distance-`1` layer around `1` has cardinality
 `2`. -/
-theorem pathGraph_three_pendant_and_layer_witness :
+example :
     (pathGraph 3).IsPendant (0 : Fin 3) ∧ (pathGraph 3).IsPendant (2 : Fin 3) ∧
       (pathGraph 3).dist 1 0 = 1 ∧ (pathGraph 3).dist 1 2 = 1 ∧
       ({v : Fin 3 | (pathGraph 3).dist 1 v = 1}).ncard = 2 := by
@@ -832,10 +815,10 @@ theorem pathGraph_four_diam_radius_center :
       (k := 1) hdiam hc1 hc2 (by decide),
     htree.adj_of_mem_center_ne_of_diam_eq_two_mul_add_one (k := 1) hdiam hc1 hc2 (by decide)⟩
 
-/-- Concrete bridge-branch and pendant witness on `pathGraph 4`: the central edge `s(1, 2)`
+/- Concrete bridge-branch and pendant witness on `pathGraph 4`: the central edge `s(1, 2)`
 splits `Fin 4` into `bridgeReachSet 1 2 = {0, 1}` and `bridgeReachSet 2 1 = {2, 3}`, with
 pendant vertices `0` and `3` at distance `1` from `1` and `2` respectively. -/
-theorem pathGraph_four_bridge_and_pendant_witness :
+example :
     (pathGraph 4).bridgeReachSet 1 2 = ({0, 1} : Set (Fin 4)) ∧
       (pathGraph 4).bridgeReachSet 2 1 = ({2, 3} : Set (Fin 4)) ∧
       (pathGraph 4).IsPendant (0 : Fin 4) ∧ (pathGraph 4).IsPendant (3 : Fin 4) ∧

@@ -58,6 +58,13 @@ low-degree base cases together with hypothesis-sharpness counterexamples.
   showing that dropping `t₁ - t₀ ≤ r` breaks every uniform polynomial bound `(2 + r) ^ B`.
 - `ODE.not_novikovYakovenko_without_coeff_bound`: sharpness counterexample (fast planar rotation)
   showing that dropping the coefficient bound breaks every uniform polynomial bound `(2 + r) ^ B`.
+
+## References
+
+* Aleksandr Semenov, Alexander Fradkov, *A Priori Integral Persistent Excitation in Conservative
+  Polynomial ODEs with Higher-Order Interactions*, arXiv:2607.00091 (2026) (source licensed
+  under CC BY 4.0).
+* Related companion mechanization (arXiv:2607.00091): https://github.com/Sashkasem/IPE_proof_lean.
 -/
 
 public section
@@ -95,10 +102,10 @@ private abbrev cVar {n d : ℕ} (i : Fin n) (m : MonomialIdx n d) : UniversalVar
 
 /-- Convert a bounded multi-index `MonomialIdx n d` into a `Fin n →₀ ℕ` exponent vector. -/
 private def monomialIdxToFinsupp {n d : ℕ} (m : MonomialIdx n d) : Fin n →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm fun j ↦ (m.1 j).val
+  Finsupp.equivFunOnFinite.symm fun j ↦ (m.val j).val
 
 private lemma monomialIdxToFinsupp_apply {n d : ℕ} (m : MonomialIdx n d) (j : Fin n) :
-    monomialIdxToFinsupp m j = (m.1 j).val := rfl
+    monomialIdxToFinsupp m j = (m.val j).val := rfl
 
 private lemma monomialIdxToFinsupp_injective (n d : ℕ) :
     Function.Injective (@monomialIdxToFinsupp n d) := by
@@ -111,7 +118,7 @@ private lemma monomialIdxToFinsupp_injective (n d : ℕ) :
 /-- Generic polynomial vector field of degree at most `d` over the universal polynomial ring. -/
 private def polyGen (n d : ℕ) (i : Fin n) : MvPolynomial (UniversalVar n d) ℝ :=
   ∑ m : MonomialIdx n d,
-    MvPolynomial.X (cVar i m) * ∏ j : Fin n, MvPolynomial.X (xVar j) ^ (m.1 j).val
+    MvPolynomial.X (cVar i m) * ∏ j : Fin n, MvPolynomial.X (xVar j) ^ (m.val j).val
 
 /-- Formal Lie derivative along the generic polynomial vector field `polyGen n d`. -/
 private def lieDeriv (n d : ℕ) (q : MvPolynomial (UniversalVar n d) ℝ) :
@@ -211,7 +218,7 @@ private lemma eval_eq_sum_monomialIdx {n d : ℕ} {p : MvPolynomial (Fin n) ℝ}
     (hp : p.totalDegree ≤ d) (x : Fin n → ℝ) :
     MvPolynomial.eval x p =
       ∑ m : MonomialIdx n d,
-        p.coeff (monomialIdxToFinsupp m) * ∏ j : Fin n, x j ^ (m.1 j).val := by
+        p.coeff (monomialIdxToFinsupp m) * ∏ j : Fin n, x j ^ (m.val j).val := by
   classical
   rw [MvPolynomial.eval_eq']
   have hsub : p.support ⊆ Finset.univ.image (@monomialIdxToFinsupp n d) := by
@@ -627,7 +634,7 @@ theorem novikovYakovenko_hyperplane_intersections (n d : ℕ) :
     have hτ_end_pos : 0 < τ_end := mul_pos hS_pos (sub_pos.mpr ht₀₁_lt)
     let Γs : ℝ → Fin n → ℝ := fun τ ↦ R⁻¹ • Γ (t₀ + τ / S)
     let cN : Fin n → MonomialIdx n d → ℝ := fun i m ↦
-      (R * S)⁻¹ * R ^ (∑ j : Fin n, (m.1 j).val) * (P i).coeff (monomialIdxToFinsupp m)
+      (R * S)⁻¹ * R ^ (∑ j : Fin n, (m.val j).val) * (P i).coeff (monomialIdxToFinsupp m)
     let S_ab : ℝ := max ‖R • a‖ |b|
     have hSab_pos : 0 < S_ab := by
       by_contra hle
@@ -671,7 +678,7 @@ theorem novikovYakovenko_hyperplane_intersections (n d : ℕ) :
         have hRS_pos : 0 < R * S := mul_pos hR_pos hS_pos
         rw [abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hRS_pos),
           abs_of_nonneg (pow_nonneg hR_pos.le _)]
-        have hpow : R ^ (∑ j : Fin n, (m.1 j).val) ≤ S := pow_le_pow_right₀ hR_ge_one m.2
+        have hpow : R ^ (∑ j : Fin n, (m.val j).val) ≤ S := pow_le_pow_right₀ hR_ge_one m.property
         have h1 := mul_le_mul_of_nonneg_left hpow (inv_nonneg.mpr hRS_pos.le)
         have h2 : |(P i).coeff (monomialIdxToFinsupp m)| ≤ R :=
           (hcoeff i _).trans (by dsimp only [R]; linarith)
@@ -694,8 +701,8 @@ theorem novikovYakovenko_hyperplane_intersections (n d : ℕ) :
         simp only [polyGen, map_sum, map_mul, map_prod, map_pow, MvPolynomial.eval_X, evalEnv,
           xVar, cVar, Finset.mul_sum]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        have hprod : ∏ j : Fin n, (Γ (t₀ + τ / S) j) ^ (m.1 j).val =
-            R ^ (∑ j : Fin n, (m.1 j).val) * ∏ j : Fin n, (Γs τ j) ^ (m.1 j).val := by
+        have hprod : ∏ j : Fin n, (Γ (t₀ + τ / S) j) ^ (m.val j).val =
+            R ^ (∑ j : Fin n, (m.val j).val) * ∏ j : Fin n, (Γs τ j) ^ (m.val j).val := by
           have hcoord_eq : ∀ j : Fin n, Γ (t₀ + τ / S) j = R * Γs τ j := fun j ↦ by
             simp [Γs, Pi.smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hR_pos.ne']
           simp_rw [hcoord_eq, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
@@ -1259,7 +1266,7 @@ theorem not_novikovYakovenko_without_length_bound (B : ℕ) :
   · intro i m
     fin_cases i
     · simp only [P, Fin.zero_eta, Matrix.cons_val_zero, map_one, neg_mul, one_mul,
-        MvPolynomial.coeff_neg, abs_neg, MvPolynomial.coeff_X]
+        AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply, abs_neg, MvPolynomial.coeff_X]
       split_ifs <;> norm_num
     · simp only [P, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero, map_one, one_mul,
         MvPolynomial.coeff_X]

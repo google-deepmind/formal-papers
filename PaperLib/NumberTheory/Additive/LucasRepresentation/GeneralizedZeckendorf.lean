@@ -39,6 +39,12 @@ c₁ = 1` sharpness witness under standard Lean axioms.
   `PaperLib.LinearRecurrence.not_exists_isPLRSRep_ofPaperCoeffs_one`:
   the degenerate `L = 1, c₁ = 1` witness establishing necessity of
   `2 ≤ E.order ∨ 2 ≤ paperCoeff E 1`.
+
+## References
+
+* Thomas C. Martinez, Steven J. Miller, Clayton Mizgerd, Chenyang Sun, *Generalizing
+  Zeckendorf's Theorem to Homogeneous Linear Recurrences, I*, arXiv:2001.08455 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,32 +450,35 @@ bijection from legal lists of length `n` onto `Set.Ico (H n) (H (n + 1))`. -/
 noncomputable def IsPLRS.intervalEquiv {E : LinearRecurrence ℕ} {H : ℕ → ℕ} (hH : IsPLRS E H)
     [IsPLRR E] {n : ℕ} (hn : 1 ≤ n) :
     {a : List ℕ // IsPLRSRep E a ∧ a.length = n} ≃ Set.Ico (H n) (H (n + 1)) where
-  toFun a := ⟨evalSeq H a.1,
-    ⟨by simpa [a.2.2] using a.2.1.le_evalSeq H (List.ne_nil_of_length_pos (by omega)),
-     by simpa [a.2.2] using a.2.1.evalSeq_lt hH⟩⟩
-  invFun y := ⟨plrsRep E y.1,
-    ⟨isPLRSRep_plrsRep (nondegenerate_of_lt_succ hH hn (lt_of_le_of_lt y.2.1 y.2.2)) y.1,
-     length_plrsRep hH hn y.2⟩⟩
+  toFun a := ⟨evalSeq H a.val,
+    ⟨by simpa [a.property.2] using a.property.1.le_evalSeq H (List.ne_nil_of_length_pos (by omega)),
+     by simpa [a.property.2] using a.property.1.evalSeq_lt hH⟩⟩
+  invFun y := ⟨plrsRep E y.val,
+    ⟨isPLRSRep_plrsRep (nondegenerate_of_lt_succ hH hn
+        (lt_of_le_of_lt y.property.1 y.property.2)) y.val,
+     length_plrsRep hH hn y.property⟩⟩
   left_inv a := by
-    have hlo : H n ≤ evalSeq H a.1 := by
-      simpa [a.2.2] using a.2.1.le_evalSeq H (List.ne_nil_of_length_pos (by omega))
-    have hhi : evalSeq H a.1 < H (n + 1) := by simpa [a.2.2] using a.2.1.evalSeq_lt hH
+    have hlo : H n ≤ evalSeq H a.val := by
+      simpa [a.property.2] using a.property.1.le_evalSeq H (List.ne_nil_of_length_pos (by omega))
+    have hhi : evalSeq H a.val < H (n + 1) := by
+        simpa [a.property.2] using a.property.1.evalSeq_lt hH
     exact Subtype.ext (plrsRep_evalSeq (nondegenerate_of_lt_succ hH hn (lt_of_le_of_lt hlo hhi))
-      hH a.2.1)
+      hH a.property.1)
   right_inv y := Subtype.ext
-    (evalSeq_plrsRep (nondegenerate_of_lt_succ hH hn (lt_of_le_of_lt y.2.1 y.2.2)) hH y.1)
+    (evalSeq_plrsRep (nondegenerate_of_lt_succ hH hn
+        (lt_of_le_of_lt y.property.1 y.property.2)) hH y.val)
 
 /-- Applying `IsPLRS.intervalEquiv` evaluates `evalSeq H` on the underlying list. -/
 @[simp]
 theorem IsPLRS.intervalEquiv_apply {E : LinearRecurrence ℕ} {H : ℕ → ℕ} (hH : IsPLRS E H)
     [IsPLRR E] {n : ℕ} (hn : 1 ≤ n) (a : {a : List ℕ // IsPLRSRep E a ∧ a.length = n}) :
-    (hH.intervalEquiv hn a : ℕ) = evalSeq H a.1 := by rfl
+    (hH.intervalEquiv hn a : ℕ) = evalSeq H a.val := by rfl
 
 /-- Applying `(IsPLRS.intervalEquiv).symm` returns the canonical `plrsRep` list. -/
 @[simp]
 theorem IsPLRS.intervalEquiv_symm_apply {E : LinearRecurrence ℕ} {H : ℕ → ℕ} (hH : IsPLRS E H)
     [IsPLRR E] {n : ℕ} (hn : 1 ≤ n) (y : Set.Ico (H n) (H (n + 1))) :
-    ((hH.intervalEquiv hn).symm y : List ℕ) = plrsRep E y.1 := by rfl
+    ((hH.intervalEquiv hn).symm y : List ℕ) = plrsRep E y.val := by rfl
 
 /-! ### Fibonacci, base-`B`, and degenerate `L = 1, c₁ = 1` witnesses -/
 
@@ -763,7 +772,7 @@ theorem plrsSeq_baseRec (B : ℕ) {n : ℕ} (hn : 1 ≤ n) :
 
 /-- Evaluation against `plrsSeq (baseRec B)` gives the base-`B` positional sum. -/
 theorem evalSeq_baseRec (B : ℕ) (a : List ℕ) :
-    evalSeq (plrsSeq (baseRec B)) a = ∑ i : Fin a.length, a[i] * B ^ (a.length - 1 - i.1) := by
+    evalSeq (plrsSeq (baseRec B)) a = ∑ i : Fin a.length, a[i] * B ^ (a.length - 1 - i.val) := by
   rw [evalSeq_eq_sum_fin]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hi := i.isLt

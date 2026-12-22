@@ -36,6 +36,11 @@ rings and fields.
   `PowerSeries.eq_narayanaCowsSeries_iff`, `PowerSeries.existsUnique_narayanaCowsSeries`,
   `PowerSeries.narayanaCowsSeries_eq_inv`: ordinary generating series, functional identity
   $(1 - X - X^3) N_R(X) = 1$, unit invertibility, rational inverse formula, and uniqueness.
+
+## References
+
+* Tomislav Došlić, Luka Podrug, *Identities for full-history Horadam sequences*,
+  arXiv:2212.06734 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

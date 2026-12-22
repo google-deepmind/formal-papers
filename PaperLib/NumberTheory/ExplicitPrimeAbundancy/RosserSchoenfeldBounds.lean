@@ -52,14 +52,13 @@ top of the predicates `Nat.RosserSchoenfeldPrimeCountingBound` and
   `Nat.primeEulerSqTailProd_lt_exp`
 -/
 
-@[expose] public section
+public section
 
 namespace Nat
 
-/-! ### 1. Base-case (under standard Lean axioms) witnesses and hypothesis-sharpness counterexamples
--/
+/-! ### 1. Base-case witnesses and hypothesis-sharpness counterexamples -/
 
-section StandardAxiomsWitnesses
+section Witnesses
 
 /-- Base-case witness for `Nat.RosserSchoenfeldPrimeCountingBound` at the threshold $x = 59$,
 where $\pi(59) = 17$. -/
@@ -69,7 +68,7 @@ theorem div_log_mul_le_primeCounting_fifty_nine :
   have hlog : (4 : ℝ) < Real.log 59 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hexp : Real.exp 4 ≤ (68 / 25 : ℝ) ^ 4 := by
-      rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) 4
     linarith [show (68 / 25 : ℝ) ^ 4 < 59 by norm_num]
   have h1 : (59 : ℝ) / Real.log 59 ≤ 59 / 4 :=
@@ -91,11 +90,11 @@ theorem div_log_mul_le_primeCounting_hundred :
   have hlog : (9 / 2 : ℝ) < Real.log 100 := by
     have hexp : Real.exp 9 < (100 : ℝ) ^ 2 := by
       have hle : Real.exp 9 ≤ (68 / 25 : ℝ) ^ 9 := by
-        rw [show (9 : ℝ) = (9 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+        rw [show (9 : ℝ) = (9 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
         exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) 9
       linarith [show (68 / 25 : ℝ) ^ 9 < (100 : ℝ) ^ 2 by norm_num]
     have hpow : (100 : ℝ) ^ 2 = Real.exp (2 * Real.log 100) := by
-      rw [show (2 : ℝ) = (2 : ℕ) by norm_num, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      rw [show (2 : ℝ) = (2 : ℕ) by norm_num, Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     linarith [Real.exp_lt_exp.mp (hpow ▸ hexp)]
   have h1 : (100 : ℝ) / Real.log 100 ≤ 100 / (9 / 2) :=
     div_le_div_of_nonneg_left (by norm_num) (by norm_num) hlog.le
@@ -182,11 +181,11 @@ theorem not_hasRosserSchoenfeldNthPrimeLowerBound_three_halves :
   rw [hlog4] at h3
   linarith [Real.log_two_gt_d9]
 
-end StandardAxiomsWitnesses
+end Witnesses
 
 /-! ### 2. Main bounds (Rosser 1939; Rosser–Schoenfeld 1962) -/
 
-section Pillars
+section MainBounds
 
 /-- **Rosser–Schoenfeld Explicit Prime-Counting Lower Bound** (Rosser–Schoenfeld 1962,
 Theorem 1): for every real number $x \ge 59$,
@@ -199,7 +198,7 @@ Theorem 3): for every natural number $n \in \mathbb{N}$, $(n + 1)\log(n + 1) \le
 theorem rosserSchoenfeldNthPrimeBound : RosserSchoenfeldNthPrimeBound :=
   rosserSchoenfeldNthPrimeBound_iff.mpr rosser_nth_prime_lower_bound
 
-end Pillars
+end MainBounds
 
 /-! ### 3. Unconditional standard corollaries -/
 

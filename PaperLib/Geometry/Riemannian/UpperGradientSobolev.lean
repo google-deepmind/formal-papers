@@ -23,7 +23,10 @@ import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Function.MetricDerivative.Reparameterization
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.VectorBundle.GramSchmidt
 
 /-!
@@ -58,6 +61,11 @@ and establishes on compact Riemannian manifolds `(M, g)` that:
   `RiemannianManifold.isWeakUpperGradient_norm_mgradient`.
 * `RiemannianManifold.exists_ae_eq_isWeakUpperGradient_of_hasWeakMGradientLp`,
   `RiemannianManifold.isWeakUpperGradient_of_hasWeakMGradientLp_continuous`.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -595,21 +603,12 @@ theorem metricDerivative_eq_enorm_curveVelocity {γ : ℝ → M} {t : ℝ}
       let ℓE : E →L[ℝ] ℝ :=
         ℓ.comp (LinearMap.id : E →ₗ[ℝ] TangentSpace I (γ t)).toContinuousLinearMap
       have hcomp_deriv : HasDerivAt (fun s ↦ ℓE (extChartAt I (γ t) (γ s))) (‖v‖ ^ 2) t := by
-        have hγd := (hγ.mdifferentiableAt one_ne_zero).hasMFDerivAt
-        have hcomp1 : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun s ↦ extChartAt I (γ t) (γ s)) t
-            (ContinuousLinearMap.id ℝ E ∘L mfderiv 𝓘(ℝ, ℝ) I γ t) :=
-          HasMFDerivAt.comp (I := 𝓘(ℝ, ℝ)) (I' := I) (I'' := 𝓘(ℝ, E)) t
-            (TauCeti.hasMFDerivAt_extChartAt_self (I := I) (γ t)) hγd
-        have hfd := (hasMFDerivAt_iff_hasFDerivAt (𝕜 := ℝ) (E := ℝ) (E' := E)).1 hcomp1
-        have hf := (ℓE.hasFDerivAt.comp t hfd).hasDerivAt
-        have heq : (ℓE.comp (ContinuousLinearMap.id ℝ E ∘L mfderiv 𝓘(ℝ, ℝ) I γ t)) 1 =
-            ‖v‖ ^ 2 := by
-          have hv_eq : (mfderiv 𝓘(ℝ, ℝ) I γ t 1 : TangentSpace I (γ t)) = v :=
-            (curveVelocity_apply (I := I) (γ := γ) (t := t)).symm
-          calc (ℓE.comp (ContinuousLinearMap.id ℝ E ∘L mfderiv 𝓘(ℝ, ℝ) I γ t)) 1
-              = ℓ ((mfderiv 𝓘(ℝ, ℝ) I γ t 1 : TangentSpace I (γ t))) := rfl
-            _ = ℓ v := congrArg ℓ hv_eq
-            _ = ‖v‖ ^ 2 := innerSL_apply_apply (𝕜 := ℝ) v v ▸ real_inner_self_eq_norm_sq v
+        have hchart : HasDerivAt (extChartAt I (γ t) ∘ γ) v t :=
+          hasDerivAt_extChartAt_comp_curve
+            (hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero))
+        have hf := ℓE.hasFDerivAt.comp_hasDerivAt t hchart
+        have heq : ℓE v = ‖v‖ ^ 2 :=
+          innerSL_apply_apply (𝕜 := ℝ) v v ▸ real_inner_self_eq_norm_sq v
         exact heq ▸ hf
       have htend_num : Tendsto
           (fun s ↦ ‖ℓ (extChartAt I (γ t) (γ s) - extChartAt I (γ t) (γ t))‖ₑ / edist s t)

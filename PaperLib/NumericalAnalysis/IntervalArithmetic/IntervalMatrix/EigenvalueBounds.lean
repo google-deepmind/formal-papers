@@ -77,6 +77,9 @@ All results are proved unconditionally under standard Lean axioms.
   `doi:10.1017/cbo9780511526473`.
 * J. Rohn, *Positive Definiteness and Stability of Interval Matrices*, SIAM J. Matrix Anal. Appl.
   **15** (1994), 175–184, `doi:10.1137/s0895479891219216`.
+* Krishan Kumar, Ashutosh Sharma, Gauransh Dingwani, Nikhil Gupta, Vaishnavi Gupta, et al.,
+  *INTHOP: A Second-Order Globally Convergent Method for Nonconvex Optimization*,
+  arXiv:2510.22342 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

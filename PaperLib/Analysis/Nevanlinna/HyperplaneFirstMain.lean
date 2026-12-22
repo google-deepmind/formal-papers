@@ -69,6 +69,11 @@ $m(r, H_k, f) + N(r, H_k, f)$.
 
 All results in this module are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Zhangchi Chen, Dinh Tuan Huynh, Song-Yan Xie, *Universal Entire Curves in Projective Spaces
+  with Slow Growth*, arXiv:2304.04929 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ private lemma circleIntegrable_coordHyperplaneProximity {n : ℕ} (f : EntireCur
       have hr0 : ∀ j : Fin n,
           TauCeti.ComplexProjectiveSpace.ratio k (k.succAbove j) (f w) = 0 := fun j ↦ by
         obtain ⟨v, hv⟩ := TauCeti.ComplexProjectiveSpace.mk_surjective n (f w)
-        have hvk : v.1 k = 0 := by
+        have hvk : v.val k = 0 := by
           by_contra hne
           exact hk w (hv ▸ (mk_mem_affineOpen_iff k v).mpr hne)
         rw [← hv, ratio_mk, hvk, div_zero]

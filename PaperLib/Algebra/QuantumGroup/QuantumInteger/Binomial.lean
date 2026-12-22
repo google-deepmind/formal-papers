@@ -254,8 +254,8 @@ theorem coeff_laurentQuantumBinomial_nonneg (n k : ℕ) (m : ℤ) :
       rw [laurentQuantumBinomial_zero_right, coeff_one]
       split_ifs <;> omega
     | succ k =>
-      rw [laurentQuantumBinomial_succ_succ, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-        coeff_T_mul, coeff_T_mul]
+      rw [laurentQuantumBinomial_succ_succ, AddMonoidAlgebra.coeff_add, add_apply,
+        T_mul, T_mul, coeff_mul_T, coeff_mul_T]
       exact add_nonneg (ih k _) (ih (k + 1) _)
 
 /-- The Laurent coefficients of `TauCeti.laurentQuantumBinomial n k` are palindromic under
@@ -271,7 +271,7 @@ private lemma coeff_laurentQuantumBinomial_eq_coeff_expand (n k : ℕ) (m : ℤ)
         (m + ((k * (n - k) : ℕ) : ℤ)) := by
   have h := congrArg (fun p : ℤ[T;T⁻¹] ↦ p.coeff (m + ((k * (n - k) : ℕ) : ℤ)))
     (T_mul_laurentQuantumBinomial_eq_toLaurent_polyQBinom n k)
-  rw [coeff_T_mul, add_sub_cancel_right, ← Polynomial.expand_eq_comp_X_pow] at h
+  rw [T_mul, coeff_mul_T, add_sub_cancel_right, ← Polynomial.expand_eq_comp_X_pow] at h
   exact h
 
 /-- Support bound: the coefficient of $T^m$ in `TauCeti.laurentQuantumBinomial n k` vanishes

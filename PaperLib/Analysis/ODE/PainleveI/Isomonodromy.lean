@@ -61,7 +61,7 @@ private lemma stokesRay_op_snd_diff_le {R₀ Q_rem η : ℝ} {h : ℂ} {q₂x q�
       h * (-∫ s in Ioi (r : ℝ), (w s)⁻¹ * q₂' s * (g (clampNonneg s)).1)‖ ≤
     Q_rem * (R₀ ^ (1 - (5 / 4 : ℝ)) / (5 / 4 - 1)) * η * ‖h‖ * ‖g‖ := by
   intro w hi2x hi20 hi2' hq_bd
-  have hr : (0 : ℝ) ≤ r := r.2
+  have hr : (0 : ℝ) ≤ r := r.property
   have hpow54 := integral_Ioi_add_rpow_neg hR₀_pos (show (1 : ℝ) < 5 / 4 by norm_num)
   have hsub1 : IntegrableOn (fun a ↦ (w a)⁻¹ * q₂x a * (g (clampNonneg a)).1 -
       (w a)⁻¹ * q₂₀ a * (g (clampNonneg a)).1) (Ioi (r : ℝ)) := hi2x.sub hi20
@@ -272,7 +272,7 @@ private lemma hasDerivAt_stokesRay_op_aux {y : ℂ → ℂ} {x₀ : ℂ} (k : �
   intro g
   rw [BoundedContinuousFunction.norm_le (by positivity)]
   intro r
-  have hr : (0 : ℝ) ≤ r := r.2
+  have hr : (0 : ℝ) ≤ r := r.property
   have hpos_r : 0 < R₀ + (r : ℝ) := by linarith
   rw [Prod.norm_def]
   refine max_le ?_ ?_

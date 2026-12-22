@@ -205,14 +205,14 @@ end BinomialTailBounds
 section TriangleHypergraph
 
 private lemma card_toFinset_of_mem_top_edgeSet {V : Type*} [DecidableEq V]
-    (e : (⊤ : SimpleGraph V).edgeSet) : #e.1.toFinset = 2 := by
+    (e : (⊤ : SimpleGraph V).edgeSet) : #e.val.toFinset = 2 := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ u v => rw [Sym2.toFinset_mk_eq, Finset.card_pair ((⊤ : SimpleGraph V).mem_edgeSet.mp he)]
 
 private lemma eq_of_toFinset_eq_of_mem_top_edgeSet {V : Type*} [DecidableEq V]
     {e₁ e₂ : (⊤ : SimpleGraph V).edgeSet}
-    (h : e₁.1.toFinset = e₂.1.toFinset) : e₁ = e₂ := by
+    (h : e₁.val.toFinset = e₂.val.toFinset) : e₁ = e₂ := by
   rcases e₁ with ⟨e₁, he₁⟩
   rcases e₂ with ⟨e₂, he₂⟩
   apply Subtype.ext
@@ -248,25 +248,25 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The finset of edges of the complete graph `K_V` whose endpoints both lie in `s : Finset V`. -/
 def triangleEdgeFinset (s : Finset V) : Finset (⊤ : SimpleGraph V).edgeSet :=
-  Finset.univ.filter fun e ↦ e.1.toFinset ⊆ s
+  Finset.univ.filter fun e ↦ e.val.toFinset ⊆ s
 
 /-- Definitional unfolding of `SimpleGraph.triangleEdgeFinset`. -/
 lemma triangleEdgeFinset_def (s : Finset V) :
     triangleEdgeFinset s =
-      Finset.univ.filter fun e : (⊤ : SimpleGraph V).edgeSet ↦ e.1.toFinset ⊆ s := by
+      Finset.univ.filter fun e : (⊤ : SimpleGraph V).edgeSet ↦ e.val.toFinset ⊆ s := by
   rfl
 
 /-- Membership characterization of `SimpleGraph.triangleEdgeFinset`. -/
 @[simp, grind =] lemma mem_triangleEdgeFinset_iff {s : Finset V}
     {e : (⊤ : SimpleGraph V).edgeSet} :
-    e ∈ triangleEdgeFinset s ↔ e.1.toFinset ⊆ s := by
+    e ∈ triangleEdgeFinset s ↔ e.val.toFinset ⊆ s := by
   rw [triangleEdgeFinset_def, Finset.mem_filter, and_iff_right (Finset.mem_univ e)]
 
 /-- The number of edges of `K_V` inside `s` is `(#s).choose 2`. -/
 theorem card_triangleEdgeFinset (s : Finset V) :
     #(triangleEdgeFinset s) = (#s).choose 2 := by
   rw [← Finset.card_powersetCard 2 s]
-  refine Finset.card_bij (fun e _ ↦ e.1.toFinset)
+  refine Finset.card_bij (fun e _ ↦ e.val.toFinset)
     (fun e he ↦ Finset.mem_powersetCard.mpr
       ⟨mem_triangleEdgeFinset_iff.mp he, card_toFinset_of_mem_top_edgeSet e⟩)
     (fun _ _ _ _ ↦ eq_of_toFinset_eq_of_mem_top_edgeSet) fun p hp ↦ ?_
@@ -278,7 +278,7 @@ theorem card_triangleEdgeFinset (s : Finset V) :
 /-- For any subset `s` of size at least `2`, taking the union of the endpoint pairs of all edges in
 `triangleEdgeFinset s` recovers `s`. -/
 theorem biUnion_triangleEdgeFinset {s : Finset V} (hs : 2 ≤ #s) :
-    (triangleEdgeFinset s).biUnion (fun e ↦ e.1.toFinset) = s := by
+    (triangleEdgeFinset s).biUnion (fun e ↦ e.val.toFinset) = s := by
   ext u
   simp only [Finset.mem_biUnion, mem_triangleEdgeFinset_iff]
   refine ⟨fun ⟨_, hes, hue⟩ ↦ hes hue, fun hu ↦ ?_⟩
@@ -353,10 +353,10 @@ private lemma codegree_triangleHypergraph_eq_card_filter
     (T : Finset (⊤ : SimpleGraph V).edgeSet) :
     (triangleHypergraph V).codegree T =
       #(((Finset.univ : Finset V).powersetCard 3).filter
-        fun s ↦ T.biUnion (fun e ↦ e.1.toFinset) ⊆ s) := by
+        fun s ↦ T.biUnion (fun e ↦ e.val.toFinset) ⊆ s) := by
   rw [TauCeti.UniformHypergraph.codegree_def]
   symm
-  let fn : (⊤ : SimpleGraph V).edgeSet → Finset V := fun e ↦ e.1.toFinset
+  let fn : (⊤ : SimpleGraph V).edgeSet → Finset V := fun e ↦ e.val.toFinset
   refine Finset.card_bij (fun s _ ↦ triangleEdgeFinset s) ?_ ?_ ?_
   · intro s hs
     rcases Finset.mem_filter.mp hs with ⟨hs3, hTs⟩
@@ -382,27 +382,27 @@ theorem codegree_triangleHypergraph_one {T : Finset (⊤ : SimpleGraph V).edgeSe
     (triangleHypergraph V).codegree T = Fintype.card V - 2 := by
   rcases Finset.card_eq_one.mp hT with ⟨e, rfl⟩
   rw [codegree_triangleHypergraph_eq_card_filter, Finset.singleton_biUnion]
-  have hecard : #e.1.toFinset = 2 := card_toFinset_of_mem_top_edgeSet e
+  have hecard : #e.val.toFinset = 2 := card_toFinset_of_mem_top_edgeSet e
   have hbij :
-      #(((Finset.univ : Finset V).powersetCard 3).filter (e.1.toFinset ⊆ ·)) =
-        #(Finset.univ \ e.1.toFinset) := by
+      #(((Finset.univ : Finset V).powersetCard 3).filter (e.val.toFinset ⊆ ·)) =
+        #(Finset.univ \ e.val.toFinset) := by
     symm
-    refine Finset.card_bij (fun w _ ↦ insert w e.1.toFinset) ?_ ?_ ?_
+    refine Finset.card_bij (fun w _ ↦ insert w e.val.toFinset) ?_ ?_ ?_
     · intro w hw
-      have hwnot : w ∉ e.1.toFinset := (Finset.mem_sdiff.mp hw).2
+      have hwnot : w ∉ e.val.toFinset := (Finset.mem_sdiff.mp hw).2
       refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩,
-        Finset.subset_insert w e.1.toFinset⟩
+        Finset.subset_insert w e.val.toFinset⟩
       rw [Finset.card_insert_of_notMem hwnot, hecard]
     · intro w₁ hw₁ w₂ _ hEq
-      have hmem : w₁ ∈ insert w₂ e.1.toFinset :=
-        hEq ▸ Finset.mem_insert_self w₁ e.1.toFinset
+      have hmem : w₁ ∈ insert w₂ e.val.toFinset :=
+        hEq ▸ Finset.mem_insert_self w₁ e.val.toFinset
       exact (Finset.mem_insert.mp hmem).resolve_right (Finset.mem_sdiff.mp hw₁).2
     · intro s hs
       rcases Finset.mem_filter.mp hs with ⟨hs3, hes⟩
-      have hsdiff : #(s \ e.1.toFinset) = 1 := by
+      have hsdiff : #(s \ e.val.toFinset) = 1 := by
         rw [Finset.card_sdiff_of_subset hes, (Finset.mem_powersetCard.mp hs3).2, hecard]
       rcases Finset.card_eq_one.mp hsdiff with ⟨w, hw⟩
-      have hwnot : w ∉ e.1.toFinset :=
+      have hwnot : w ∉ e.val.toFinset :=
         (Finset.mem_sdiff.mp (hw ▸ Finset.mem_singleton_self w)).2
       refine ⟨w, Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, hwnot⟩, ?_⟩
       rw [← Finset.union_singleton, ← hw, Finset.union_comm, Finset.sdiff_union_of_subset hes]
@@ -414,19 +414,19 @@ theorem codegree_triangleHypergraph_two_le_one {T : Finset (⊤ : SimpleGraph V)
     (triangleHypergraph V).codegree T ≤ 1 := by
   rw [codegree_triangleHypergraph_eq_card_filter]
   rcases Finset.card_eq_two.mp hT with ⟨e₁, e₂, hne, rfl⟩
-  let fn : (⊤ : SimpleGraph V).edgeSet → Finset V := fun e ↦ e.1.toFinset
+  let fn : (⊤ : SimpleGraph V).edgeSet → Finset V := fun e ↦ e.val.toFinset
   set U : Finset V := ({e₁, e₂} : Finset (⊤ : SimpleGraph V).edgeSet).biUnion fn
   have hU3 : 3 ≤ #U := by
-    have h1sub : e₁.1.toFinset ⊆ U :=
+    have h1sub : e₁.val.toFinset ⊆ U :=
       Finset.subset_biUnion_of_mem fn (Finset.mem_insert_self e₁ {e₂})
-    have h2sub : e₂.1.toFinset ⊆ U :=
+    have h2sub : e₂.val.toFinset ⊆ U :=
       Finset.subset_biUnion_of_mem fn (Finset.mem_insert_of_mem (Finset.mem_singleton_self e₂))
     have hc1 := card_toFinset_of_mem_top_edgeSet e₁
     have hc2 := card_toFinset_of_mem_top_edgeSet e₂
     have hge2 : 2 ≤ #U := hc1 ▸ Finset.card_le_card h1sub
     by_contra! hlt
-    have heq1 : e₁.1.toFinset = U := Finset.eq_of_subset_of_card_le h1sub (by omega)
-    have heq2 : e₂.1.toFinset = U := Finset.eq_of_subset_of_card_le h2sub (by omega)
+    have heq1 : e₁.val.toFinset = U := Finset.eq_of_subset_of_card_le h1sub (by omega)
+    have heq2 : e₂.val.toFinset = U := Finset.eq_of_subset_of_card_le h2sub (by omega)
     exact hne (eq_of_toFinset_eq_of_mem_top_edgeSet (heq1.trans heq2.symm))
   have hsub : (((Finset.univ : Finset V).powersetCard 3).filter (U ⊆ ·)) ⊆ {U} := by
     intro s hs
@@ -575,18 +575,18 @@ instance instDecidableRelAdjGraphOfTopEdges (E : Finset (⊤ : SimpleGraph V).ed
 /-- The finset of edges of `K_V` belonging to a finite simple graph `G`. -/
 def topEdgesOfGraph [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     Finset (⊤ : SimpleGraph V).edgeSet :=
-  Finset.univ.filter fun e ↦ e.1 ∈ G.edgeSet
+  Finset.univ.filter fun e ↦ e.val ∈ G.edgeSet
 
 /-- Definitional unfolding of `SimpleGraph.topEdgesOfGraph`. -/
 lemma topEdgesOfGraph_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     topEdgesOfGraph G =
-      Finset.univ.filter fun e : (⊤ : SimpleGraph V).edgeSet ↦ e.1 ∈ G.edgeSet := by
+      Finset.univ.filter fun e : (⊤ : SimpleGraph V).edgeSet ↦ e.val ∈ G.edgeSet := by
   rfl
 
 /-- Membership characterization of `SimpleGraph.topEdgesOfGraph`. -/
 @[simp, grind =] lemma mem_topEdgesOfGraph_iff [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {e : (⊤ : SimpleGraph V).edgeSet} :
-    e ∈ topEdgesOfGraph G ↔ e.1 ∈ G.edgeSet := by
+    e ∈ topEdgesOfGraph G ↔ e.val ∈ G.edgeSet := by
   rw [topEdgesOfGraph_def, Finset.mem_filter, and_iff_right (Finset.mem_univ e)]
 
 /-- Round-trip identity: `graphOfTopEdges (topEdgesOfGraph G) = G`. -/

@@ -29,6 +29,11 @@ equivalences over arbitrary commutative rings `R` (`[Module.Free R A] [Module.Fi
   `LinearMap.isTransposedHomLeibniz_dualComulMul_iff`,
   `LinearMap.isTransposedHomPoisson_dualComulMul_iff`: algebra/coalgebra duality on
   `Module.Dual R A`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,7 +274,8 @@ private lemma triplePair_assoc_map (Δ : A →ₗ[R] A ⊗[R] A) (f : Module.End
     triplePair a b c ((TensorProduct.assoc R A A A).toLinearMap (TensorProduct.map Δ f t)) =
       TensorProduct.dualDistrib R A A (dualComulMul Δ a b ⊗ₜ[R] (c ∘ₗ f)) t :=
   t.inductionOn (fun x y ↦ by
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, TensorProduct.dualDistrib_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
+          TensorProduct.dualDistrib_apply,
         dualComulMul_apply, LinearMap.comp_apply]
       have h1 (u : A ⊗[R] A) :
           triplePair a b c (TensorProduct.assoc R A A A (u ⊗ₜ[R] f y)) =
@@ -340,11 +346,11 @@ theorem isCommHomAssociative_dualComulMul_iff (Δ : A →ₗ[R] A ⊗[R] A) (α 
     rw [isSymmMul_iff, isHomCocommutative_iff]
     refine ⟨fun hs ↦ ?_, fun hc a b ↦ ?_⟩
     · ext x : 1; apply eq_of_dualDistrib_tmul_eq; intro a b
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, dualDistrib_comm_right]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dualDistrib_comm_right]
       exact LinearMap.congr_fun (hs b a) x
     · ext x; simp only [dualComulMul_apply]
       have hcx := LinearMap.congr_fun hc x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcx
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcx
       rw [← dualDistrib_comm_right a b (Δ x), hcx]
   have hassoc : IsHomAssociative (dualComulMul Δ) (Module.Dual.transpose α) ↔
       IsHomCoassociative Δ α := by
@@ -370,14 +376,14 @@ private lemma isSkewMul_dualComulMul_iff (δ : A →ₗ[R] A ⊗[R] A) :
   rw [isSkewMul_iff]
   refine ⟨fun hs ↦ ?_, fun hc a b ↦ ?_⟩
   · ext x : 1; apply eq_of_dualDistrib_tmul_eq; intro a b
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, dualDistrib_comm_right,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dualDistrib_comm_right,
       LinearMap.neg_apply, map_neg]
     have hx := LinearMap.congr_fun (hs b a) x
     simp only [LinearMap.neg_apply, dualComulMul_apply] at hx
     exact hx
   · ext x; simp only [dualComulMul_apply, LinearMap.neg_apply]
     have hx := LinearMap.congr_fun hc x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at hx
     rw [← dualDistrib_comm_right a b (δ x), hx, map_neg, neg_neg]
 
 /-- Characteristic-free dual algebra--coalgebra correspondence (Lie part): `(dualComulMul δ, α*)`
@@ -401,7 +407,7 @@ theorem isHomLieBracket_dualComulMul_iff (δ : A →ₗ[R] A ⊗[R] A) (α : Mod
               cyclicTensorPerm.toLinearMap ∘ₗ cyclicTensorPerm.toLinearMap) ∘ₗ
             TensorProduct.map α δ ∘ₗ δ) x) := by
       simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.id_apply,
-        LinearEquiv.coe_coe, map_add, triplePair_cyclicTensorPerm, hterm]; abel
+        LinearEquiv.coe_toLinearMap, map_add, triplePair_cyclicTensorPerm, hterm]; abel
     refine ⟨fun hj ↦ ?_, fun hcj a b c ↦ ?_⟩
     · ext x : 1; apply eq_of_triplePair_eq; intro a b c
       rw [LinearMap.zero_apply, map_zero, ← hsum a b c x]
@@ -436,7 +442,7 @@ theorem isTransposedHomLeibniz_dualComulMul_iff (Δ δ : A →ₗ[R] A ⊗[R] A)
   have h3 (a b c : Module.Dual R A) (x : A) :
       dualComulMul δ (Module.Dual.transpose α a) (dualComulMul Δ c b) x =
         triplePair c a b ((swapLeft12.toLinearMap ∘ₗ TensorProduct.map α Δ ∘ₗ δ) x) := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, triplePair_swapLeft12,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, triplePair_swapLeft12,
       triplePair_map_map, dualComulMul_apply]; rfl
   refine ⟨fun htl ↦ ?_, fun hco a b c ↦ ?_⟩
   · ext x : 1; apply eq_of_triplePair_eq; intro c a b

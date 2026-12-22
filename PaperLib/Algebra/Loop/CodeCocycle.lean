@@ -39,6 +39,11 @@ binary linear codes $\mathcal{C} \le \mathbb{F}_2^\iota$ (`TauCeti.BinaryCode.Is
   `Loop.CodeLoop.hasTwoSidedInverses`, `Loop.CodeLoop.mul_assoc_of_two_gen`.
 - `Loop.IsCodeCocycle.areCoboundaryEquiv`, `Loop.CodeLoop.mulEquivOfIsCodeCocycle`,
   `Loop.CodeLoop.areEquivalentExtensionsOfIsCodeCocycle`.
+
+## References
+
+* Ben Nagy, David Michael Roberts, *(Re)constructing Code Loops*, arXiv:1903.02748 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,11 +336,11 @@ private lemma zmod2_sub_eq_add (a b : ZMod 2) : a - b = a + b := by
   decide +revert
 
 private lemma code_add_self {ι : Type*} {C : LinearCode (ZMod 2) ι} (v : C) : v + v = 0 :=
-  Subtype.ext (funext fun i ↦ zmod2_add_self (v.1 i))
+  Subtype.ext (funext fun i ↦ zmod2_add_self (v.val i))
 
 private lemma code_sub_eq_add {ι : Type*} {C : LinearCode (ZMod 2) ι} (u v : C) :
     u - v = u + v :=
-  Subtype.ext (funext fun i ↦ zmod2_sub_eq_add (u.1 i) (v.1 i))
+  Subtype.ext (funext fun i ↦ zmod2_sub_eq_add (u.val i) (v.val i))
 
 section CodeCocycle
 
@@ -349,18 +354,18 @@ variable {ι : Type*} [Fintype ι]
 def IsCodeCocycle (C : LinearCode (ZMod 2) ι) (θ : C → C → ZMod 2) : Prop :=
   (∀ u v w : C,
     θ v w - θ (u + v) w + θ u (v + w) - θ u v =
-      BinaryWord.tripleInterParity u.1 v.1 w.1) ∧
-  (∀ v w : C, θ v w + θ w v = BinaryWord.halfInterWeight v.1 w.1) ∧
-  (∀ v : C, θ v v = BinaryWord.quarterWeight v.1)
+      BinaryWord.tripleInterParity u.val v.val w.val) ∧
+  (∀ v w : C, θ v w + θ w v = BinaryWord.halfInterWeight v.val w.val) ∧
+  (∀ v : C, θ v v = BinaryWord.quarterWeight v.val)
 
 @[simp, grind =]
 theorem isCodeCocycle_iff {C : LinearCode (ZMod 2) ι} {θ : C → C → ZMod 2} :
     IsCodeCocycle C θ ↔
       (∀ u v w : C,
         θ v w - θ (u + v) w + θ u (v + w) - θ u v =
-          BinaryWord.tripleInterParity u.1 v.1 w.1) ∧
-      (∀ v w : C, θ v w + θ w v = BinaryWord.halfInterWeight v.1 w.1) ∧
-      (∀ v : C, θ v v = BinaryWord.quarterWeight v.1) :=
+          BinaryWord.tripleInterParity u.val v.val w.val) ∧
+      (∀ v w : C, θ v w + θ w v = BinaryWord.halfInterWeight v.val w.val) ∧
+      (∀ v : C, θ v v = BinaryWord.quarterWeight v.val) :=
   Iff.rfl
 
 namespace IsCodeCocycle
@@ -370,17 +375,17 @@ variable {C : LinearCode (ZMod 2) ι} {θ : C → C → ZMod 2}
 /-- Twisted $2$-cocycle identity of a code cocycle with twisting function `tripleInterParity`. -/
 theorem eq_triple (h : IsCodeCocycle C θ) (u v w : C) :
     θ v w - θ (u + v) w + θ u (v + w) - θ u v =
-      BinaryWord.tripleInterParity u.1 v.1 w.1 :=
+      BinaryWord.tripleInterParity u.val v.val w.val :=
   h.1 u v w
 
 /-- Commutator identity of a code cocycle in terms of `halfInterWeight`. -/
 theorem eq_halfInter (h : IsCodeCocycle C θ) (v w : C) :
-    θ v w + θ w v = BinaryWord.halfInterWeight v.1 w.1 :=
+    θ v w + θ w v = BinaryWord.halfInterWeight v.val w.val :=
   h.2.1 v w
 
 /-- Diagonal squaring identity of a code cocycle in terms of `quarterWeight`. -/
 theorem eq_quarter (h : IsCodeCocycle C θ) (v : C) :
-    θ v v = BinaryWord.quarterWeight v.1 :=
+    θ v v = BinaryWord.quarterWeight v.val :=
   h.2.2 v
 
 /-- Every code cocycle automatically satisfies `θ 0 0 = 0`. -/
@@ -404,7 +409,7 @@ theorem zero_right (h : IsCodeCocycle C θ) (v : C) : θ v 0 = 0 := by
 /-- Every code cocycle is a normalized twisted $2$-cocycle with twisting function
 `(u, v, w) ↦ BinaryWord.tripleInterParity u.1 v.1 w.1`. -/
 theorem isTwistedCocycle (h : IsCodeCocycle C θ) :
-    IsTwistedCocycle (fun u v w : C ↦ BinaryWord.tripleInterParity u.1 v.1 w.1) θ :=
+    IsTwistedCocycle (fun u v w : C ↦ BinaryWord.tripleInterParity u.val v.val w.val) θ :=
   ⟨h.zero_left, h.zero_right, h.eq_triple⟩
 
 /-- A code cocycle remains a code cocycle under normalized coboundary equivalence. -/
@@ -416,7 +421,7 @@ theorem of_areCoboundaryEquiv (h : IsCodeCocycle C θ) {θ' : C → C → ZMod 2
     rw [hφ v w, hφ w v, add_comm w v]
     calc (θ v w + φ v + φ w - φ (v + w)) + (θ w v + φ w + φ v - φ (v + w))
         = (θ v w + θ w v) + (φ v + φ v) + (φ w + φ w) - (φ (v + w) + φ (v + w)) := by ring
-      _ = BinaryWord.halfInterWeight v.1 w.1 := by
+      _ = BinaryWord.halfInterWeight v.val w.val := by
         rw [h.eq_halfInter v w, zmod2_add_self, zmod2_add_self, zmod2_add_self]
         ring
   · intro v
@@ -467,16 +472,17 @@ theorem CodeLoop.isMoufang {C : LinearCode (ZMod 2) ι} (hC : BinaryCode.IsDoubl
       apply zmod2_self_triple_eq
       have h := hθ.eq_triple x x (y + z)
       rwa [hxx, hθ.zero_left (y + z),
-        BinaryWord.tripleInterParity_self_left hC x.2 (y + z).2] at h
+        BinaryWord.tripleInterParity_self_left hC x.property (y + z).property] at h
     have e4 : θ x x = θ x y + θ x (x + y) := by
       apply zmod2_self_triple_diag
       have h := hθ.eq_triple x x y
-      rwa [hxx, hθ.zero_left y, BinaryWord.tripleInterParity_self_left hC x.2 y.2] at h
+      rwa [hxx, hθ.zero_left y, BinaryWord.tripleInterParity_self_left hC x.property y.property]
+          at h
     have e56 : θ y x + θ x y = θ (x + y) x + θ x (x + y) := by
       rw [hθ.eq_halfInter y x, hθ.eq_halfInter (x + y) x, Submodule.coe_add,
-        BinaryWord.halfInterWeight_comm y.1 x.1,
-        BinaryWord.halfInterWeight_comm (x.1 + y.1) x.1,
-        BinaryWord.halfInterWeight_self_add hC x.2 y.2]
+        BinaryWord.halfInterWeight_comm y.val x.val,
+        BinaryWord.halfInterWeight_comm (x.val + y.val) x.val,
+        BinaryWord.halfInterWeight_self_add hC x.property y.property]
     have e6 : θ y x + θ x (x + y) = θ x y + θ (x + y) x := by
       have h : θ x y + (θ y x + θ x (x + y)) = θ x y + (θ x y + θ (x + y) x) := by
         calc θ x y + (θ y x + θ x (x + y))
@@ -489,7 +495,7 @@ theorem CodeLoop.isMoufang {C : LinearCode (ZMod 2) ι} (hC : BinaryCode.IsDoubl
     have e23 : θ x z + θ y (x + z) = θ y z + θ x (y + z) + θ x y + θ y x := by
       have hm2 := hθ.eq_triple x y z
       have hm3 := hθ.eq_triple y x z
-      rw [add_comm y x, BinaryWord.tripleInterParity_comm_left y.1 x.1 z.1, ← hm2] at hm3
+      rw [add_comm y x, BinaryWord.tripleInterParity_comm_left y.val x.val z.val, ← hm2] at hm3
       have hsol := zmod2_cocycle_solve2 hm3
       calc θ x z + θ y (x + z)
           = θ x z + (θ x z + θ (x + y) z + θ y x +
@@ -581,10 +587,10 @@ theorem CodeLoop.mul_assoc_of_two_gen {C : LinearCode (ZMod 2) ι}
   obtain ⟨r₁, s₁, haS⟩ := hsub ha
   obtain ⟨r₂, s₂, hbS⟩ := hsub hb
   obtain ⟨r₃, s₃, hcS⟩ := hsub hc
-  have htriple : BinaryWord.tripleInterParity a.snd.1 b.snd.1 c.snd.1 = 0 := by
-    have hx := x.snd.2
-    have hy := y.snd.2
-    have hc_mem : (r₃ • x.snd + s₃ • y.snd).1 ∈ C := (r₃ • x.snd + s₃ • y.snd).2
+  have htriple : BinaryWord.tripleInterParity a.snd.val b.snd.val c.snd.val = 0 := by
+    have hx := x.snd.property
+    have hy := y.snd.property
+    have hc_mem : (r₃ • x.snd + s₃ • y.snd).val ∈ C := (r₃ • x.snd + s₃ • y.snd).property
     rw [haS, hbS, hcS]
     simp only [Submodule.coe_add, Submodule.coe_smul,
       BinaryWord.tripleInterParity_add_left, tripleInterParity_smul_left,

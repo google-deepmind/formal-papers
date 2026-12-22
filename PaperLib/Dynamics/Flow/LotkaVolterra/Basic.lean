@@ -83,6 +83,8 @@ interior equilibria failing negative semidefiniteness), and concrete `Fin 2`/`Fi
   DOI: `10.1142/9789812830548`.
 * B.-S. Goh, *Global Stability in Many-Species Systems*, The American Naturalist (1977).
   DOI: `10.1086/283144`.
+* Andrus Giraldo, Deok-Sun Lee, *Bifurcations and multistability in empirical mutualistic
+  networks*, arXiv:2406.06897 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,12 +265,12 @@ private lemma submatrix_mulVec_eq_of_eq_zero {ι : Type*} [Fintype ι] [Decidabl
     (C : Matrix ι ι ℝ) (J : Finset ι) {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0)
     (i : {i : ι // i ∉ J}) :
     ((C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι) Subtype.val) *ᵥ
-      (fun j : {k : ι // k ∉ J} ↦ x j.1)) i = (C *ᵥ x) i.1 := by
+      (fun j : {k : ι // k ∉ J} ↦ x j.val)) i = (C *ᵥ x) i.val := by
   rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]; simp only [Matrix.submatrix_apply]
-  have h0 : ∑ j ∈ J, C i.1 j * x j = 0 :=
+  have h0 : ∑ j ∈ J, C i.val j * x j = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by rw [hxJ j hj, mul_zero]
   rw [← Finset.sum_sdiff (Finset.subset_univ J), h0, add_zero]
-  symm; exact Finset.sum_subtype (Finset.univ \ J) (by simp) (fun j ↦ C i.1 j * x j)
+  symm; exact Finset.sum_subtype (Finset.univ \ J) (by simp) (fun j ↦ C i.val j * x j)
 
 /-- **Face equilibrium characterization**: for `x : ι → ℝ` vanishing on `J : Finset ι`,
 `IsLotkaVolterraEquilibrium r C x` holds iff on `S := {i : ι // i ∉ J}` each coordinate
@@ -276,11 +278,11 @@ vanishes or satisfies `r i + (C_S *ᵥ x_S) i = 0`. -/
 theorem lotkaVolterra_faceEquilibrium_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ℝ}
     {C : Matrix ι ι ℝ} (J : Finset ι) {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0) :
     IsLotkaVolterraEquilibrium r C x ↔
-      ∀ i : {i : ι // i ∉ J}, x i.1 = 0 ∨
-        r i.1 + ((C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι) Subtype.val) *ᵥ
-          (fun j : {k : ι // k ∉ J} ↦ x j.1)) i = 0 := by
+      ∀ i : {i : ι // i ∉ J}, x i.val = 0 ∨
+        r i.val + ((C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι) Subtype.val) *ᵥ
+          (fun j : {k : ι // k ∉ J} ↦ x j.val)) i = 0 := by
   rw [isLotkaVolterraEquilibrium_iff, lotkaVolterraField_eq_zero_iff]
-  refine ⟨fun h i ↦ by simpa only [submatrix_mulVec_eq_of_eq_zero C J hxJ i] using h i.1,
+  refine ⟨fun h i ↦ by simpa only [submatrix_mulVec_eq_of_eq_zero C J hxJ i] using h i.val,
     fun h i ↦ if hi : i ∈ J then Or.inl (hxJ i hi) else by
       simpa only [submatrix_mulVec_eq_of_eq_zero C J hxJ ⟨i, hi⟩] using h ⟨i, hi⟩⟩
 
@@ -290,9 +292,9 @@ theorem submatrix_mulVec_eq_neg_of_faceEquilibrium {ι : Type*} [Fintype ι] [De
     {r : ι → ℝ} {C : Matrix ι ι ℝ} (J : Finset ι) {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0)
     (hx_eq : IsLotkaVolterraEquilibrium r C x) (hxS : ∀ i ∉ J, x i ≠ 0) :
     (C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι) Subtype.val) *ᵥ
-        (fun i : {k : ι // k ∉ J} ↦ x i.1) = -(fun i : {k : ι // k ∉ J} ↦ r i.1) := by
+        (fun i : {k : ι // k ∉ J} ↦ x i.val) = -(fun i : {k : ι // k ∉ J} ↦ r i.val) := by
   ext i; exact eq_neg_of_add_eq_zero_right
-    (((lotkaVolterra_faceEquilibrium_iff J hxJ).mp hx_eq i).resolve_left (hxS i.1 i.2))
+    (((lotkaVolterra_faceEquilibrium_iff J hxJ).mp hx_eq i).resolve_left (hxS i.val i.property))
 
 /-- **Uniqueness on an invertible species face**. -/
 theorem eq_on_compl_of_faceEquilibrium {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ℝ}
@@ -300,20 +302,20 @@ theorem eq_on_compl_of_faceEquilibrium {ι : Type*} [Fintype ι] [DecidableEq ι
     (hunit : IsUnit (C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι)
       (Subtype.val : {k : ι // k ∉ J} → ι)))
     {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0) (hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0) :
-    (fun i : {k : ι // k ∉ J} ↦ x i.1) =
+    (fun i : {k : ι // k ∉ J} ↦ x i.val) =
       -((C.submatrix (Subtype.val : {k : ι // k ∉ J} → ι) Subtype.val)⁻¹ *ᵥ
-        (fun i : {k : ι // k ∉ J} ↦ r i.1)) := by
+        (fun i : {k : ι // k ∉ J} ↦ r i.val)) := by
   let C_S : Matrix {k : ι // k ∉ J} {k : ι // k ∉ J} ℝ := C.submatrix Subtype.val Subtype.val
-  have hmul : C_S *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.1) = -(fun i ↦ r i.1) := by
+  have hmul : C_S *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.val) = -(fun i ↦ r i.val) := by
     ext i; rw [submatrix_mulVec_eq_of_eq_zero C J hxJ i]
-    exact eq_neg_of_add_eq_zero_right (hgS i.1 i.2)
+    exact eq_neg_of_add_eq_zero_right (hgS i.val i.property)
   let _ : Invertible C_S := hunit.invertible
-  calc (fun i : {k : ι // k ∉ J} ↦ x i.1)
-      = (C_S⁻¹ * C_S) *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.1) := by
+  calc (fun i : {k : ι // k ∉ J} ↦ x i.val)
+      = (C_S⁻¹ * C_S) *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.val) := by
         rw [Matrix.inv_mul_of_invertible, Matrix.one_mulVec]
-    _ = C_S⁻¹ *ᵥ (C_S *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.1)) := (Matrix.mulVec_mulVec _ _ _).symm
-    _ = C_S⁻¹ *ᵥ (-(fun i : {k : ι // k ∉ J} ↦ r i.1)) := by rw [hmul]
-    _ = -(C_S⁻¹ *ᵥ (fun i : {k : ι // k ∉ J} ↦ r i.1)) := Matrix.mulVec_neg _ _
+    _ = C_S⁻¹ *ᵥ (C_S *ᵥ (fun i : {k : ι // k ∉ J} ↦ x i.val)) := (Matrix.mulVec_mulVec _ _ _).symm
+    _ = C_S⁻¹ *ᵥ (-(fun i : {k : ι // k ∉ J} ↦ r i.val)) := by rw [hmul]
+    _ = -(C_S⁻¹ *ᵥ (fun i : {k : ι // k ∉ J} ↦ r i.val)) := Matrix.mulVec_neg _ _
 
 /-- **Existence and uniqueness of the face equilibrium root**. -/
 theorem existsUnique_face_root_of_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → ℝ)
@@ -322,18 +324,18 @@ theorem existsUnique_face_root_of_isUnit {ι : Type*} [Fintype ι] [DecidableEq 
       (Subtype.val : {k : ι // k ∉ J} → ι))) :
     ∃! x : ι → ℝ, (∀ i ∈ J, x i = 0) ∧ (∀ i ∉ J, r i + (C *ᵥ x) i = 0) := by
   let C_S : Matrix {k : ι // k ∉ J} {k : ι // k ∉ J} ℝ := C.submatrix Subtype.val Subtype.val
-  let xS : {k : ι // k ∉ J} → ℝ := -(C_S⁻¹ *ᵥ (fun i : {k : ι // k ∉ J} ↦ r i.1))
+  let xS : {k : ι // k ∉ J} → ℝ := -(C_S⁻¹ *ᵥ (fun i : {k : ι // k ∉ J} ↦ r i.val))
   let x : ι → ℝ := fun i ↦ if hi : i ∈ J then 0 else xS ⟨i, hi⟩
   have hxJ : ∀ i ∈ J, x i = 0 := fun i hi ↦ by dsimp only [x]; split_ifs; rfl
-  have hxS_eq : (fun i : {k : ι // k ∉ J} ↦ x i.1) = xS := funext fun i ↦ by
+  have hxS_eq : (fun i : {k : ι // k ∉ J} ↦ x i.val) = xS := funext fun i ↦ by
     dsimp only [x]; split_ifs with h
-    · exact (i.2 h).elim
+    · exact (i.property h).elim
     · rfl
   have hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0 := fun i hi ↦ by
     let _ : Invertible C_S := hunit.invertible
     have hmul : (C *ᵥ x) i = (C_S *ᵥ xS) ⟨i, hi⟩ := by
       rw [← hxS_eq, submatrix_mulVec_eq_of_eq_zero C J hxJ ⟨i, hi⟩]
-    have hcancel : C_S *ᵥ xS = -(fun k : {k : ι // k ∉ J} ↦ r k.1) := by
+    have hcancel : C_S *ᵥ xS = -(fun k : {k : ι // k ∉ J} ↦ r k.val) := by
       dsimp only [xS]; rw [Matrix.mulVec_neg, Matrix.mulVec_mulVec, Matrix.mul_inv_of_invertible,
         Matrix.one_mulVec]
     rw [hmul, hcancel, Pi.neg_apply, add_neg_cancel]
@@ -348,37 +350,38 @@ private lemma reindex_lotkaVolterraJacobian_eq_fromBlocks {ι : Type*} [Fintype 
     (hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0) :
     let e : {i : ι // i ∈ J} ⊕ {i : ι // i ∉ J} ≃ ι := Equiv.sumCompl (fun i : ι ↦ i ∈ J)
     let D₁ : Matrix {i : ι // i ∈ J} {i : ι // i ∈ J} ℝ :=
-      Matrix.diagonal fun i ↦ r i.1 + (C *ᵥ x) i.1
-    let B : Matrix {i : ι // i ∉ J} {i : ι // i ∈ J} ℝ := Matrix.of fun i j ↦ x i.1 * C i.1 j.1
+      Matrix.diagonal fun i ↦ r i.val + (C *ᵥ x) i.val
+    let B : Matrix {i : ι // i ∉ J} {i : ι // i ∈ J} ℝ :=
+        Matrix.of fun i j ↦ x i.val * C i.val j.val
     let M₂ : Matrix {i : ι // i ∉ J} {i : ι // i ∉ J} ℝ :=
-      Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.1) *
+      Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.val) *
         C.submatrix (Subtype.val : {i : ι // i ∉ J} → ι) Subtype.val
     Matrix.reindex e.symm e.symm (lotkaVolterraJacobian r C x) = Matrix.fromBlocks D₁ 0 B M₂ := by
   intro e D₁ B M₂; ext (i | i) (j | j)
-  · change lotkaVolterraJacobian r C x i.1 j.1 = D₁ i j; dsimp only [D₁]
+  · change lotkaVolterraJacobian r C x i.val j.val = D₁ i j; dsimp only [D₁]
     by_cases hij : i = j
-    · subst hij; rw [lotkaVolterraJacobian_apply, hxJ i.1 i.2, zero_mul, zero_add]; simp
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
-      rw [lotkaVolterraJacobian_apply, hxJ i.1 i.2, zero_mul, zero_add,
+    · subst hij; rw [lotkaVolterraJacobian_apply, hxJ i.val i.property, zero_mul, zero_add]; simp
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
+      rw [lotkaVolterraJacobian_apply, hxJ i.val i.property, zero_mul, zero_add,
         ite_eq_right_iff.mpr fun h ↦ (hij' h).elim, Matrix.diagonal_apply_ne _ hij]
-  · have hne : i.1 ≠ j.1 := fun h ↦ j.2 (h ▸ i.2)
-    change lotkaVolterraJacobian r C x i.1 j.1 = 0
-    rw [lotkaVolterraJacobian_apply, hxJ i.1 i.2, zero_mul, zero_add,
+  · have hne : i.val ≠ j.val := fun h ↦ j.property (h ▸ i.property)
+    change lotkaVolterraJacobian r C x i.val j.val = 0
+    rw [lotkaVolterraJacobian_apply, hxJ i.val i.property, zero_mul, zero_add,
       ite_eq_right_iff.mpr fun h ↦ (hne h).elim]
-  · have hne : i.1 ≠ j.1 := fun h ↦ i.2 (h ▸ j.2)
-    change lotkaVolterraJacobian r C x i.1 j.1 = B i j
+  · have hne : i.val ≠ j.val := fun h ↦ i.property (h ▸ j.property)
+    change lotkaVolterraJacobian r C x i.val j.val = B i j
     rw [lotkaVolterraJacobian_apply, ite_eq_right_iff.mpr fun h ↦ (hne h).elim, add_zero]; rfl
-  · change lotkaVolterraJacobian r C x i.1 j.1 = M₂ i j; dsimp only [M₂]
+  · change lotkaVolterraJacobian r C x i.val j.val = M₂ i j; dsimp only [M₂]
     rw [lotkaVolterraJacobian_apply, Matrix.diagonal_mul, Matrix.submatrix_apply,
-      ite_eq_right_iff.mpr fun _ ↦ hgS i.1 i.2, add_zero]
+      ite_eq_right_iff.mpr fun _ ↦ hgS i.val i.property, add_zero]
 
 /-- **Block determinant formula at a face equilibrium**. -/
 theorem det_lotkaVolterraJacobian_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → ℝ)
     (C : Matrix ι ι ℝ) (J : Finset ι) {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0)
     (hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0) :
     (lotkaVolterraJacobian r C x).det =
-      (∏ i : {i : ι // i ∈ J}, (r i.1 + (C *ᵥ x) i.1)) *
-        (∏ i : {i : ι // i ∉ J}, x i.1) *
+      (∏ i : {i : ι // i ∈ J}, (r i.val + (C *ᵥ x) i.val)) *
+        (∏ i : {i : ι // i ∉ J}, x i.val) *
         (C.submatrix (Subtype.val : {i : ι // i ∉ J} → ι) Subtype.val).det := by
   let e : {i : ι // i ∈ J} ⊕ {i : ι // i ∉ J} ≃ ι := Equiv.sumCompl (fun i : ι ↦ i ∈ J)
   rw [← Matrix.det_reindex_self e.symm (lotkaVolterraJacobian r C x),
@@ -390,8 +393,8 @@ theorem charpoly_lotkaVolterraJacobian_eq {ι : Type*} [Fintype ι] [DecidableEq
     (C : Matrix ι ι ℝ) (J : Finset ι) {x : ι → ℝ} (hxJ : ∀ i ∈ J, x i = 0)
     (hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0) :
     (lotkaVolterraJacobian r C x).charpoly =
-      (∏ i : {i : ι // i ∈ J}, (Polynomial.X - Polynomial.C (r i.1 + (C *ᵥ x) i.1))) *
-        (Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.1) *
+      (∏ i : {i : ι // i ∈ J}, (Polynomial.X - Polynomial.C (r i.val + (C *ᵥ x) i.val))) *
+        (Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.val) *
           C.submatrix (Subtype.val : {i : ι // i ∉ J} → ι) Subtype.val).charpoly := by
   let e : {i : ι // i ∈ J} ⊕ {i : ι // i ∉ J} ≃ ι := Equiv.sumCompl (fun i : ι ↦ i ∈ J)
   rw [← Matrix.charpoly_reindex e.symm (lotkaVolterraJacobian r C x),
@@ -404,7 +407,7 @@ theorem isHurwitzStable_lotkaVolterraJacobian_iff {ι : Type*} [Fintype ι] [Dec
     (hgS : ∀ i ∉ J, r i + (C *ᵥ x) i = 0) :
     (lotkaVolterraJacobian r C x).IsHurwitzStable ↔
       (∀ i ∈ J, r i + (C *ᵥ x) i < 0) ∧
-        (Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.1) *
+        (Matrix.diagonal (fun i : {i : ι // i ∉ J} ↦ x i.val) *
           C.submatrix (Subtype.val : {i : ι // i ∉ J} → ι) Subtype.val).IsHurwitzStable := by
   rw [Matrix.isHurwitzStable_iff, charpoly_lotkaVolterraJacobian_eq r C J hxJ hgS]
   simp only [map_mul, map_prod, map_sub, aeval_X, aeval_C, mul_eq_zero, Finset.prod_eq_zero_iff,
@@ -435,9 +438,10 @@ theorem im_eq_zero_of_aeval_charpoly_lotkaVolterraJacobian_eq_zero
   · simp only [map_prod, map_sub, aeval_X, aeval_C, Finset.prod_eq_zero_iff, Finset.mem_univ,
       true_and, sub_eq_zero, Complex.coe_algebraMap] at hlin
     rcases hlin with ⟨i, rfl⟩; exact Complex.ofReal_im _
-  · let S := {i : ι // i ∉ J}; let d : S → ℝ := fun i ↦ x i.1
+  · let S := {i : ι // i ∉ J}; let d : S → ℝ := fun i ↦ x i.val
     have hd_pos : ∀ i : S, 0 < d i := fun i ↦
-      lt_of_le_of_ne (hx i.1) (Ne.symm fun h0 ↦ i.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩))
+      lt_of_le_of_ne (hx i.val) (Ne.symm fun h0 ↦ i.property
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩))
     let s : S → ℝ := fun i ↦ Real.sqrt (d i); let D_s : Matrix S S ℝ := Matrix.diagonal s
     let C_S : Matrix S S ℝ := C.submatrix Subtype.val Subtype.val
     let H : Matrix S S ℝ := D_s * C_S * D_s
@@ -561,7 +565,7 @@ theorem isHurwitzStable_lotkaVolterraJacobian_of_neg_posDef {ι : Type*} [Fintyp
     (hneg : (-(C.submatrix (Subtype.val : {i : ι // i ∉ J} → ι) Subtype.val)).PosDef) :
     (lotkaVolterraJacobian r C x).IsHurwitzStable := by
   rw [isHurwitzStable_lotkaVolterraJacobian_iff r C J hxJ hgS]
-  exact ⟨hgJ, isHurwitzStable_diagonal_mul_of_neg_posDef hneg fun i ↦ hxS i.1 i.2⟩
+  exact ⟨hgJ, isHurwitzStable_diagonal_mul_of_neg_posDef hneg fun i ↦ hxS i.val i.property⟩
 
 /-- **Local exponential stability at any Hurwitz-stable Lotka–Volterra equilibrium**. -/
 theorem exists_ball_localExpDecay_lotkaVolterra_of_isHurwitzStable {ι : Type*} [Fintype ι]

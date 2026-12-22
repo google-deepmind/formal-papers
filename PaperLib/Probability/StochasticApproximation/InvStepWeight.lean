@@ -74,6 +74,11 @@ interchange under independence:
   `ProbabilityTheory.exists_unbounded_smooth_invStepWeighted_rate_fails`,
   `ProbabilityTheory.exists_const_step_invStepWeighted_rate_fails`: positive and sharpness
   witnesses.
+
+## References
+
+* Yves Rychener, Daniel Kuhn, Tobias Sutter, *End-to-End Learning for Stochastic Optimization: A
+  Bayesian Perspective*, arXiv:2306.04174 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

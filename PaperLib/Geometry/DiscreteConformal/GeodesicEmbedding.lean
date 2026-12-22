@@ -23,8 +23,8 @@ homeomorphisms are developed in `PaperLib.Geometry.DiscreteConformal.GeodesicSta
 
 ## Main declarations
 
-- `DiscreteConformal.openSimplex`, `DiscreteConformal.closedStar`, `DiscreteConformal.openStar`,
-  `DiscreteConformal.isOpen_openStar`, `DiscreteConformal.isCompact_closedStar`,
+- `DiscreteConformal.openSimplex`, `DiscreteConformal.closedStar`,
+  `DiscreteConformal.isCompact_closedStar`,
   `DiscreteConformal.closedStar_eq_iUnion_closedSimplex`,
   `DiscreteConformal.connected_oneSkeleton_of_connectedSpace`.
 - `DiscreteConformal.IsGeodesicEmbedding`, `DiscreteConformal.IsGeodesicHomeomorphism`,
@@ -58,13 +58,13 @@ variable {V : Type*}
 /-- The realized open simplex in `T.Realization` consisting of points with exact barycentric
 support `σ`. -/
 def openSimplex (T : AbstractSimplicialComplex V) (σ : Finset V) : Set T.Realization :=
-  {x : T.Realization | x.1.support = σ}
+  {x : T.Realization | x.val.support = σ}
 
 lemma openSimplex_def (T : AbstractSimplicialComplex V) (σ : Finset V) :
-    openSimplex T σ = {x : T.Realization | x.1.support = σ} := rfl
+    openSimplex T σ = {x : T.Realization | x.val.support = σ} := rfl
 
 @[simp, grind =] lemma mem_openSimplex_iff {T : AbstractSimplicialComplex V} {σ : Finset V}
-    {x : T.Realization} : x ∈ openSimplex T σ ↔ x.1.support = σ := Iff.rfl
+    {x : T.Realization} : x ∈ openSimplex T σ ↔ x.val.support = σ := Iff.rfl
 
 lemma openSimplex_subset_closedSimplex (T : AbstractSimplicialComplex V) (σ : Finset V) :
     openSimplex T σ ⊆ closedSimplex T σ := fun _ hx ↦ hx.subset
@@ -76,47 +76,30 @@ lemma disjoint_openSimplex_of_ne (T : AbstractSimplicialComplex V) {σ τ : Fins
 /-- The geometric closed star of vertex `i` in `T.Realization`, defined without `[DecidableEq V]`.
 -/
 def closedStar (T : AbstractSimplicialComplex V) (i : V) : Set T.Realization :=
-  {x : T.Realization | ∃ σ ∈ T, i ∈ σ ∧ x.1.support ⊆ σ}
+  {x : T.Realization | ∃ σ ∈ T, i ∈ σ ∧ x.val.support ⊆ σ}
 
 lemma closedStar_def (T : AbstractSimplicialComplex V) (i : V) :
-    closedStar T i = {x : T.Realization | ∃ σ ∈ T, i ∈ σ ∧ x.1.support ⊆ σ} := rfl
+    closedStar T i = {x : T.Realization | ∃ σ ∈ T, i ∈ σ ∧ x.val.support ⊆ σ} := rfl
 
 @[simp, grind =] lemma mem_closedStar_iff {T : AbstractSimplicialComplex V} {i : V}
-    {x : T.Realization} : x ∈ closedStar T i ↔ ∃ σ ∈ T, i ∈ σ ∧ x.1.support ⊆ σ := Iff.rfl
+    {x : T.Realization} : x ∈ closedStar T i ↔ ∃ σ ∈ T, i ∈ σ ∧ x.val.support ⊆ σ := Iff.rfl
 
-/-- The geometric open star of vertex `i` in `T.Realization`, consisting of points with strictly
-positive barycentric coordinate at `i`. -/
-def openStar (T : AbstractSimplicialComplex V) (i : V) : Set T.Realization :=
-  {x : T.Realization | 0 < x.1 i}
+/-- Every point of `T.openStarRealization i` lies in `closedStar T i`. -/
+theorem openStarRealization_subset_closedStar (T : AbstractSimplicialComplex V) (i : V) :
+    T.openStarRealization i ⊆ closedStar T i := fun x hx ↦
+  ⟨x.val.support, support_mem T x, T.mem_openStarRealization_iff_mem_support.mp hx,
+    Finset.Subset.rfl⟩
 
-lemma openStar_def (T : AbstractSimplicialComplex V) (i : V) :
-    openStar T i = {x : T.Realization | 0 < x.1 i} := rfl
-
-@[simp, grind =] lemma mem_openStar_iff {T : AbstractSimplicialComplex V} {i : V}
-    {x : T.Realization} : x ∈ openStar T i ↔ 0 < x.1 i := Iff.rfl
-
-lemma openStar_eq_openStarRealization (T : AbstractSimplicialComplex V) (i : V) :
-    openStar T i = T.openStarRealization i :=
-  Set.ext fun _ ↦ by rw [mem_openStar_iff, T.mem_openStarRealization]
-
-/-- The open star of any vertex is open in `T.Realization`. -/
-theorem isOpen_openStar (T : AbstractSimplicialComplex V) (i : V) : IsOpen (openStar T i) :=
-  openStar_eq_openStarRealization T i ▸ T.isOpen_openStarRealization i
-
-/-- Every point of `openStar T i` lies in `closedStar T i`. -/
-theorem openStar_subset_closedStar (T : AbstractSimplicialComplex V) (i : V) :
-    openStar T i ⊆ closedStar T i := fun x hx ↦
-  ⟨x.1.support, support_mem T x, Finsupp.mem_support_iff.mpr (ne_of_gt hx), Finset.Subset.rfl⟩
-
-lemma vertex_mem_openStar (T : AbstractSimplicialComplex V) (i : V) :
-    T.vertex i ∈ openStar T i := by simp [openStar_def]
+lemma vertex_mem_openStarRealization (T : AbstractSimplicialComplex V) (i : V) :
+    T.vertex i ∈ T.openStarRealization i := by simp [T.mem_openStarRealization]
 
 lemma vertex_mem_closedStar (T : AbstractSimplicialComplex V) (i : V) :
-    T.vertex i ∈ closedStar T i := openStar_subset_closedStar T i (vertex_mem_openStar T i)
+    T.vertex i ∈ closedStar T i :=
+  openStarRealization_subset_closedStar T i (vertex_mem_openStarRealization T i)
 
 /-- The closed star of `i` is the union of all closed simplices of faces containing `i`. -/
 theorem closedStar_eq_iUnion_closedSimplex (T : AbstractSimplicialComplex V) (i : V) :
-    closedStar T i = ⋃ σ : {σ : Finset V // σ ∈ T ∧ i ∈ σ}, closedSimplex T σ.1 := by
+    closedStar T i = ⋃ σ : {σ : Finset V // σ ∈ T ∧ i ∈ σ}, closedSimplex T σ.val := by
   ext x; simp [mem_closedStar_iff, mem_closedSimplex_iff, and_assoc]
 
 /-- The closed star of a vertex with finite link is compact in `T.Realization`. -/
@@ -136,7 +119,7 @@ theorem isCompact_closedStar {T : AbstractSimplicialComplex V} {i : V}
     ((insert i hfin.toFinset).powerset.finite_toSet).subset hsub
   have _ : Finite {σ : Finset V // σ ∈ T ∧ i ∈ σ} := hSfin.to_subtype
   rw [closedStar_eq_iUnion_closedSimplex]
-  exact isCompact_iUnion fun σ ↦ isCompact_closedSimplex σ.2.1
+  exact isCompact_iUnion fun σ ↦ isCompact_closedSimplex σ.property.1
 
 /-- If the weak geometric realization `T.Realization` is connected, then the $1$-skeleton
 `T.oneSkeleton` is a connected graph. -/
@@ -149,15 +132,15 @@ theorem connected_oneSkeleton_of_connectedSpace {T : AbstractSimplicialComplex V
     exact ⟨v⟩
   refine ⟨fun u v ↦ ?_⟩
   let C : Set V := {w : V | T.oneSkeleton.Reachable u w}
-  let U₁ : Set T.Realization := ⋃ w ∈ C, openStar T w
-  let U₂ : Set T.Realization := ⋃ w ∈ Cᶜ, openStar T w
-  have hU₁_open : IsOpen U₁ := isOpen_biUnion fun w _ ↦ isOpen_openStar T w
-  have hU₂_open : IsOpen U₂ := isOpen_biUnion fun w _ ↦ isOpen_openStar T w
+  let U₁ : Set T.Realization := ⋃ w ∈ C, T.openStarRealization w
+  let U₂ : Set T.Realization := ⋃ w ∈ Cᶜ, T.openStarRealization w
+  have hU₁_open : IsOpen U₁ := isOpen_biUnion fun w _ ↦ T.isOpen_openStarRealization w
+  have hU₂_open : IsOpen U₂ := isOpen_biUnion fun w _ ↦ T.isOpen_openStarRealization w
   have hU₁_ne : U₁.Nonempty :=
-    ⟨T.vertex u, Set.mem_biUnion (SimpleGraph.Reachable.refl u) (vertex_mem_openStar T u)⟩
+    ⟨T.vertex u,
+      Set.mem_biUnion (SimpleGraph.Reachable.refl u) (vertex_mem_openStarRealization T u)⟩
   have hcover : U₁ ∪ U₂ = Set.univ := Set.eq_univ_of_forall fun x ↦ by
     obtain ⟨w, hw⟩ := T.exists_mem_openStarRealization x
-    rw [← openStar_eq_openStarRealization] at hw
     by_cases hwC : w ∈ C
     · exact Or.inl (Set.mem_biUnion hwC hw)
     · exact Or.inr (Set.mem_biUnion hwC hw)
@@ -165,11 +148,11 @@ theorem connected_oneSkeleton_of_connectedSpace {T : AbstractSimplicialComplex V
     obtain ⟨w₁, hw₁C, hxw₁⟩ := Set.mem_iUnion₂.mp hx₁
     obtain ⟨w₂, hw₂C, hxw₂⟩ := Set.mem_iUnion₂.mp hx₂
     have hne12 : w₁ ≠ w₂ := fun h ↦ hw₂C (h ▸ hw₁C)
-    have hsub : ({w₁, w₂} : Finset V) ⊆ x.1.support := by
+    have hsub : ({w₁, w₂} : Finset V) ⊆ x.val.support := by
       intro w hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hw
       rcases hw with rfl | rfl
-      · exact Finsupp.mem_support_iff.mpr (ne_of_gt hxw₁)
-      · exact Finsupp.mem_support_iff.mpr (ne_of_gt hxw₂)
+      · exact T.mem_openStarRealization_iff_mem_support.mp hxw₁
+      · exact T.mem_openStarRealization_iff_mem_support.mp hxw₂
     have hadj : T.oneSkeleton.Adj w₁ w₂ := AbstractSimplicialComplex.oneSkeleton_adj.mpr
       ⟨hne12, (T.isRelLowerSet_faces (support_mem T x)).2 hsub (Finset.insert_nonempty _ _)⟩
     exact hw₂C (hw₁C.trans hadj.reachable)
@@ -178,10 +161,10 @@ theorem connected_oneSkeleton_of_connectedSpace {T : AbstractSimplicialComplex V
     have hsub : (Set.univ : Set T.Realization) ⊆ U₁ ∪ U₂ := hcover.symm.subset
     have hleft := isPreconnected_univ.subset_left_of_subset_union hU₁_open hU₂_open hdisj hsub
       (by simpa [Set.univ_inter] using hU₁_ne)
-    obtain ⟨x, hx₂⟩ := Set.nonempty_iff_ne_empty.mpr hne2
+    obtain ⟨x, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hne2
     exact Set.disjoint_left.mp hdisj (hleft (Set.mem_univ x)) hx₂
   by_contra hv
-  have hvU₂ : T.vertex v ∈ U₂ := Set.mem_biUnion hv (vertex_mem_openStar T v)
+  have hvU₂ : T.vertex v ∈ U₂ := Set.mem_biUnion hv (vertex_mem_openStarRealization T v)
   rw [hU₂_empty] at hvU₂; exact hvU₂
 
 /-- A map `φ : T.Realization → E` is a geodesic embedding if it is a topological embedding sending
@@ -443,7 +426,7 @@ theorem IsGeodesicEmbedding.isPLMetric_inducedMetric {E : Type*} [NormedAddCommG
     intro h0
     have h1 : (Finset.univ : Finset {x : Fin 3 // x ≠ 0}) =
         {⟨1, by decide⟩, ⟨2, by decide⟩} := by decide
-    have := haff (fun m ↦ if m.1 = 1 then ‖v‖ else ‖u‖)
+    have := haff (fun m ↦ if m.val = 1 then ‖v‖ else ‖u‖)
       (by rw [h1, Finset.sum_pair (by decide)]; simpa [u, v, vsub_eq_sub] using h0) ⟨1, by decide⟩
     exact hv_pos.ne' (by simpa using this)
   have hsq_pos : 0 < ‖‖v‖ • u + ‖u‖ • v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hcomb_ne)
@@ -486,8 +469,9 @@ noncomputable def triBaryPoint {T : AbstractSimplicialComplex V}
     b • Finsupp.single k 1
   have hf_apply (v : V) : f v = (if i = v then 1 - a - b else 0) + (if j = v then a else 0) +
       (if k = v then b else 0) := by
-    simp only [f, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-    split_ifs <;> ring
+    simp only [f, add_apply, smul_apply, Finsupp.single_apply, smul_eq_mul,
+      mul_ite, mul_one, mul_zero, eq_comm (a := v) (b := i), eq_comm (a := v) (b := j),
+      eq_comm (a := v) (b := k)]
   have hf_supp : f.support ⊆ {i, j, k} := fun v hv ↦ by
     by_contra hnot
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
@@ -507,11 +491,11 @@ noncomputable def triBaryPoint {T : AbstractSimplicialComplex V}
 @[simp, grind =]
 lemma triBaryPoint_apply [DecidableEq V] {T : AbstractSimplicialComplex V} {i j k : V}
     (htri : IsTriangle T i j k) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≤ 1) (v : V) :
-    (triBaryPoint htri ha hb hab).1 v =
+    (triBaryPoint htri ha hb hab).val v =
       (if i = v then 1 - a - b else 0) + (if j = v then a else 0) + (if k = v then b else 0) := by
-  simp only [triBaryPoint, faceInclusion_val, Finsupp.add_apply, Finsupp.smul_apply,
-    Finsupp.single_apply, smul_eq_mul]
-  split_ifs <;> ring
+  simp only [triBaryPoint, faceInclusion_val, add_apply, smul_apply, Finsupp.single_apply,
+    smul_eq_mul, mul_ite, mul_one, mul_zero, eq_comm (a := v) (b := i),
+    eq_comm (a := v) (b := j), eq_comm (a := v) (b := k)]
 
 /-- Continuity of `triBaryPoint` in continuous barycentric weight functions `(a, b)`. -/
 theorem continuous_triBaryPoint {T : AbstractSimplicialComplex V} {i j k : V}
@@ -523,7 +507,7 @@ theorem continuous_triBaryPoint {T : AbstractSimplicialComplex V} {i j k : V}
   have hσ : ({i, j, k} : Finset V) ∈ T := (isTriangle_iff.mp htri).2.2.2
   refine (T.continuous_faceInclusion ⟨{i, j, k}, hσ⟩).comp ?_
   rw [continuous_induced_rng]; refine continuous_pi fun v ↦ ?_
-  simp only [Function.comp_def, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_apply,
+  simp only [Function.comp_def, add_apply, smul_apply, Finsupp.single_apply,
     smul_eq_mul]
   fun_prop
 
@@ -605,17 +589,17 @@ private lemma triangleDet_ne_zero_of_affineIndependent {a b c : ℂ}
   by_cases hure : u.re = 0
   · by_cases huim : u.im = 0
     · have hu : u = 0 := Complex.ext hure huim
-      have := haff (fun m ↦ if m.1 = 1 then 1 else 0)
+      have := haff (fun m ↦ if m.val = 1 then 1 else 0)
         (by rw [h1, Finset.sum_pair (by decide)]; simp [u, hu, vsub_eq_sub]) ⟨1, by decide⟩
       simp at this
     · have hvre : v.re = 0 := by
         rw [hure, zero_mul, zero_sub, neg_eq_zero] at hdet
         exact (mul_eq_zero.mp hdet).resolve_left huim
-      have := haff (fun m ↦ if m.1 = 1 then v.im else -u.im)
+      have := haff (fun m ↦ if m.val = 1 then v.im else -u.im)
         (by rw [h1, Finset.sum_pair (by decide)]
             apply Complex.ext <;> simp [u, v, hure, hvre, vsub_eq_sub]; ring) ⟨2, by decide⟩
       exact huim (by simpa using this)
-  · have := haff (fun m ↦ if m.1 = 1 then v.re else -u.re)
+  · have := haff (fun m ↦ if m.val = 1 then v.re else -u.re)
       (by rw [h1, Finset.sum_pair (by decide)]
           apply Complex.ext
           · simp [u, v, vsub_eq_sub]; ring
@@ -639,11 +623,11 @@ private lemma eq_of_clopen_in_preconnected {X : Type*} [TopologicalSpace X] {W S
     (hS : IsPreconnected S) (hW_sub : W ⊆ S) (hW_ne : W.Nonempty) (hW_open : IsOpen W)
     (hC_closed : IsClosed C) (hinter : W ∩ S = C ∩ S) : W = S := by
   have _ : PreconnectedSpace ↥S := isPreconnected_iff_preconnectedSpace.mp hS
-  have hopen : IsOpen (Subtype.val ⁻¹' W : Set ↥S) := hW_open.preimage continuous_subtype_val
+  have hopen : IsOpen (Subtype.val ⁻¹' W : Set ↥S) := hW_open.preimage continuous_subtypeVal
   have hclosed : IsClosed (Subtype.val ⁻¹' W : Set ↥S) := by
     have : (Subtype.val ⁻¹' W : Set ↥S) = Subtype.val ⁻¹' C := by
       ext ⟨y, hy⟩; change y ∈ W ↔ y ∈ C; simpa [hy] using Set.ext_iff.mp hinter y
-    rw [this]; exact hC_closed.preimage continuous_subtype_val
+    rw [this]; exact hC_closed.preimage continuous_subtypeVal
   have huniv := IsClopen.eq_univ ⟨hclosed, hopen⟩
     (let ⟨y, hy⟩ := hW_ne; ⟨⟨y, hW_sub hy⟩, hy⟩)
   exact Set.Subset.antisymm hW_sub fun y hy ↦ by
@@ -679,15 +663,15 @@ private lemma closedSimplex_sdiff_openSimplex_triangle [DecidableEq V]
   · rcases h with (h | h) | h
     · exact ⟨h.trans fun v hv ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hv ⊢; tauto,
-        fun heq ↦ by have := h (heq ▸ by simp : k ∈ x.1.support)
+        fun heq ↦ by have := h (heq ▸ by simp : k ∈ x.val.support)
                      simp [htri.2.2.1, htri.2.1.symm] at this⟩
     · exact ⟨h.trans fun v hv ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hv ⊢; tauto,
-        fun heq ↦ by have := h (heq ▸ by simp : i ∈ x.1.support)
+        fun heq ↦ by have := h (heq ▸ by simp : i ∈ x.val.support)
                      simp [htri.1, htri.2.2.1.symm] at this⟩
     · exact ⟨h.trans fun v hv ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hv ⊢; tauto,
-        fun heq ↦ by have := h (heq ▸ by simp : j ∈ x.1.support)
+        fun heq ↦ by have := h (heq ▸ by simp : j ∈ x.val.support)
                      simp [htri.2.1, htri.1.symm] at this⟩
 
 private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicialComplex V}
@@ -714,23 +698,25 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
     affineMap_image_interior_standardTriangle (φ (T.vertex i)) (φ (T.vertex j))
       (φ (T.vertex k)) hdet
   let ψ : ↥standardTriangle → T.Realization := fun z ↦
-    triBaryPoint htri (mem_standardTriangle.mp z.2).1 (mem_standardTriangle.mp z.2).2.1
-      (mem_standardTriangle.mp z.2).2.2
+    triBaryPoint htri (mem_standardTriangle.mp z.property).1
+        (mem_standardTriangle.mp z.property).2.1
+      (mem_standardTriangle.mp z.property).2.2
   have hψ_cont : Continuous ψ := continuous_triBaryPoint htri
-    (Complex.continuous_re.comp continuous_subtype_val)
-    (Complex.continuous_im.comp continuous_subtype_val)
-    (fun z ↦ (mem_standardTriangle.mp z.2).1) (fun z ↦ (mem_standardTriangle.mp z.2).2.1)
-    (fun z ↦ (mem_standardTriangle.mp z.2).2.2)
+    (Complex.continuous_re.comp continuous_subtypeVal)
+    (Complex.continuous_im.comp continuous_subtypeVal)
+    (fun z ↦ (mem_standardTriangle.mp z.property).1) (fun z ↦
+        (mem_standardTriangle.mp z.property).2.1)
+    (fun z ↦ (mem_standardTriangle.mp z.property).2.2)
   have hψ_inj : Function.Injective ψ := fun z₁ z₂ heq ↦ Subtype.ext (Complex.ext
-    (by have := congrArg (fun x : T.Realization ↦ x.1 j) heq
+    (by have := congrArg (fun x : T.Realization ↦ x.val j) heq
         simpa [ψ, triBaryPoint_apply, htri.1, htri.2.1.symm] using this)
-    (by have := congrArg (fun x : T.Realization ↦ x.1 k) heq
+    (by have := congrArg (fun x : T.Realization ↦ x.val k) heq
         simpa [ψ, triBaryPoint_apply, htri.2.2.1.symm, htri.2.1] using this))
   have hψ_open : ∀ z : ↥standardTriangle,
-      z.1 ∈ interior standardTriangle ↔ ψ z ∈ openSimplex T {i, j, k} := fun z ↦ by
+      z.val ∈ interior standardTriangle ↔ ψ z ∈ openSimplex T {i, j, k} := fun z ↦ by
     rw [interior_standardTriangle_eq, Set.mem_ofPred_eq, mem_openSimplex_iff]
-    obtain ⟨hre, him, hsum⟩ := mem_standardTriangle.mp z.2
-    have hsub : (ψ z).1.support ⊆ {i, j, k} := fun v hv ↦ by
+    obtain ⟨hre, him, hsum⟩ := mem_standardTriangle.mp z.property
+    have hsub : (ψ z).val.support ⊆ {i, j, k} := fun v hv ↦ by
       by_contra hn; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
       exact Finsupp.mem_support_iff.mp hv (by simp [ψ, triBaryPoint_apply, Ne.symm hn.1,
         Ne.symm hn.2.1, Ne.symm hn.2.2])
@@ -740,9 +726,9 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
       · simp [ψ, triBaryPoint_apply, htri.1.symm, htri.2.2.1]; linarith
       · simp [ψ, triBaryPoint_apply, htri.1, htri.2.1.symm, hr.ne']
       · simp [ψ, triBaryPoint_apply, htri.2.2.1.symm, htri.2.1, hi.ne']
-    · have hi' : (ψ z).1 i ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
-      have hj' : (ψ z).1 j ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
-      have hk' : (ψ z).1 k ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
+    · have hi' : (ψ z).val i ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
+      have hj' : (ψ z).val j ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
+      have hk' : (ψ z).val k ≠ 0 := Finsupp.mem_support_iff.mp (heq ▸ by simp)
       simp only [ψ, triBaryPoint_apply, htri.1, htri.1.symm, htri.2.1, htri.2.1.symm, htri.2.2.1,
         htri.2.2.1.symm, ↓reduceIte, add_zero, zero_add] at hi' hj' hk'
       exact ⟨lt_of_le_of_ne hre (Ne.symm hj'), lt_of_le_of_ne him (Ne.symm hk'),
@@ -753,12 +739,12 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
       by_contra hn; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
       exact Finsupp.mem_support_iff.mp hv (by simp [ψ, triBaryPoint_apply, Ne.symm hn.1,
         Ne.symm hn.2.1, Ne.symm hn.2.2]), fun hx ↦ ?_⟩
-    have hsum1 : x.1 i + x.1 j + x.1 k = 1 := by
+    have hsum1 : x.val i + x.val j + x.val k = 1 := by
       have hs := Realization.sum_eq_one T x
       rw [Finsupp.sum, Finset.sum_subset hx (fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv),
         Finset.sum_insert (by simp [htri.1, htri.2.2.1.symm]),
         Finset.sum_insert (by simp [htri.2.1]), Finset.sum_singleton] at hs; linarith
-    refine ⟨⟨⟨x.1 j, x.1 k⟩, mem_standardTriangle.mpr ⟨Realization.nonneg T x j,
+    refine ⟨⟨⟨x.val j, x.val k⟩, mem_standardTriangle.mpr ⟨Realization.nonneg T x j,
       Realization.nonneg T x k, by linarith [Realization.nonneg T x i]⟩⟩,
       Subtype.ext (Finsupp.ext fun v ↦ ?_)⟩
     simp only [ψ, triBaryPoint_apply]
@@ -771,15 +757,15 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
         · simp [Ne.symm hvi, Ne.symm hvj, Ne.symm hvk]
           exact (Finsupp.notMem_support_iff.mp fun h ↦ by
             have := hx h; simp [hvi, hvj, hvk] at this).symm
-  let G : ↥(interior standardTriangle) → ℂ := fun z ↦ φ (ψ ⟨z.1, interior_subset z.2⟩)
+  let G : ↥(interior standardTriangle) → ℂ := fun z ↦ φ (ψ ⟨z.val, interior_subset z.property⟩)
   have hG_range : Set.range G = φ '' openSimplex T {i, j, k} := by
     ext y; simp only [Set.mem_range, Set.mem_image, G]
-    exact ⟨fun ⟨z, hz⟩ ↦ ⟨_, (hψ_open _).mp z.2, hz⟩, fun ⟨x, hx, hy⟩ ↦ by
+    exact ⟨fun ⟨z, hz⟩ ↦ ⟨_, (hψ_open _).mp z.property, hz⟩, fun ⟨x, hx, hy⟩ ↦ by
       obtain ⟨z, rfl⟩ := hψ_range.symm.subset (openSimplex_subset_closedSimplex T _ hx)
-      exact ⟨⟨z.1, (hψ_open z).mpr hx⟩, hy⟩⟩
+      exact ⟨⟨z.val, (hψ_open z).mpr hx⟩, hy⟩⟩
   set W : Set ℂ := φ '' openSimplex T {i, j, k}
   have hW_open : IsOpen W := hG_range ▸ isOpen_range_of_continuous_injective_subtype isOpen_interior
-    (hφ.continuous.comp (hψ_cont.comp (continuous_subtype_val.subtype_mk _)))
+    (hφ.continuous.comp (hψ_cont.comp (continuous_subtypeVal.subtype_mk _)))
     (hφ.injective.comp (hψ_inj.comp fun (_ _ : ↥(interior standardTriangle)) h ↦
       Subtype.ext (congrArg (Subtype.val : ↥standardTriangle → ℂ) h)))
   set Δ : Set ℂ := convexHull ℝ ({φ (T.vertex i), φ (T.vertex j), φ (T.vertex k)} : Set ℂ)
@@ -809,7 +795,7 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
     have _ : PreconnectedSpace ↥(interior standardTriangle) :=
       isPreconnected_iff_preconnectedSpace.mp hstd_conn
     simpa [Set.image_univ] using isPreconnected_univ.image G
-      (hφ.continuous.comp (hψ_cont.comp (continuous_subtype_val.subtype_mk _))).continuousOn
+      (hφ.continuous.comp (hψ_cont.comp (continuous_subtypeVal.subtype_mk _))).continuousOn
   have hΔ_cpct : IsCompact Δ := by
     rw [← haff_std, ← haff_eq]; exact isCompact_standardTriangle.image haff_homeo.continuous
   have hΔ_closed : IsClosed Δ := hΔ_cpct.isClosed
@@ -856,7 +842,7 @@ private lemma image_openSimplex_and_closedSimplex_complex {T : AbstractSimplicia
       by_contra hne
       exact hnot (hW_conn.subset_left_of_subset_union isOpen_interior hΔ_closed.isOpen_compl
         (Set.disjoint_left.mpr fun _ h1 h2 ↦ h2 (interior_subset h1)) hW_sub_union
-        (Set.nonempty_iff_ne_empty.mpr hne))
+        (Set.ne_empty_iff_nonempty.mp hne))
     exact hW_not_compl fun y hy ↦ (hW_sub_union hy).resolve_left fun hi ↦
       Set.eq_empty_iff_forall_notMem.mp hdisj y ⟨hy, hi⟩
   have hW_eq_int : W = interior Δ := eq_of_clopen_in_preconnected

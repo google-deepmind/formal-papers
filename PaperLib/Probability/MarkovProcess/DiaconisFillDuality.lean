@@ -51,6 +51,12 @@ positive and negative witnesses on `Bool` and `Fin 2`.
   `ProbabilityTheory.exists_discreteSepDist_neg_of_not_isProbDist_bool`,
   `ProbabilityTheory.exists_discreteSepDist_eq_one_gt_half_l1_bool`:
   nontrivial positive and negative witnesses on `Bool` and `Fin 2`.
+
+## References
+
+* Roberto Fernandez, Francesco Manzo, Matteo Quattropani, Elisabetta Scoppola, *Quasi-stationary
+  distributions of non-absorbing Markov chains*, arXiv:2409.19246 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -650,17 +656,17 @@ theorem intertwine_eq {S : Type*} [Fintype S] [Nonempty S] [DecidableEq S]
 
 /-- First hitting time of the cemetery state `none` for a discrete-time path in `Option ℕ`. -/
 noncomputable def hittingNone (ω : ℕ → Option ℕ) : WithTop ℕ :=
-  MeasureTheory.hittingAfter (fun t (ω' : ℕ → Option ℕ) ↦ ω' t) {none} 0 ω
+  Function.hittingAfter ω {none} 0
 
 /-- Unfolding formula for `ProbabilityTheory.hittingNone`. -/
 lemma hittingNone_def (ω : ℕ → Option ℕ) :
-    hittingNone ω = MeasureTheory.hittingAfter (fun t (ω' : ℕ → Option ℕ) ↦ ω' t) {none} 0 ω :=
+    hittingNone ω = Function.hittingAfter ω {none} 0 :=
   rfl
 
 /-- Characterization of sublevel events of `ProbabilityTheory.hittingNone`. -/
 lemma hittingNone_le_iff (ω : ℕ → Option ℕ) (t : ℕ) :
     hittingNone ω ≤ (t : WithTop ℕ) ↔ ∃ j ≤ t, ω j = none := by
-  rw [hittingNone_def, withTop_natCast_eq_coe, MeasureTheory.hittingAfter_le_iff]
+  rw [hittingNone_def, withTop_natCast_eq_coe, Function.hittingAfter_le_iff]
   simp
 
 private lemma measurableSet_hittingNone_le (t : ℕ) :
@@ -850,7 +856,7 @@ private lemma probReal_eq_coe_of_meas {Ω : Type*} [MeasurableSpace Ω] (M : Mea
   cases t with
   | zero =>
     have heq : {ω | σ ω = ((0 : ℕ) : WithTop ℕ)} = {ω | σ ω ≤ ((0 : ℕ) : WithTop ℕ)} := by
-      ext ω; exact le_zero_iff.symm
+      ext ω; exact nonpos_iff_eq_zero.symm
     have hcompl : {ω | σ ω ≤ ((0 : ℕ) : WithTop ℕ)} = {ω | ((0 : ℕ) : WithTop ℕ) < σ ω}ᶜ := by
       ext ω; rw [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.mem_ofPred_eq, not_lt]
     have hlt_meas : MeasurableSet {ω | ((0 : ℕ) : WithTop ℕ) < σ ω} := by

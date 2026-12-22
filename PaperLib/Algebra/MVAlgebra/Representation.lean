@@ -4,6 +4,7 @@ public import PaperLib.Algebra.MVAlgebra.Free
 public import PaperLib.Algebra.MVAlgebra.Hom
 
 import PaperLib.Algebra.MVAlgebra.PolyhedralBound
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Order.ProjIcc
 
 /-!
@@ -36,6 +37,11 @@ homeomorphism `McNaughton.unitCubeHomeomorph` together with `ℤ`-maps (`McNaugh
   `IsProjectiveMV.of_mvEquiv`, `isProjectiveMV_congr`, `isProjectiveMV_free_fin_two`,
   `isProjectiveMV_bool`, `not_isProjectiveMV_punit`, `not_isProjectiveMV_icc_two_int`:
   projective MV-algebras, characterizations, invariance, and separating witnesses.
+
+## References
+
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -187,7 +193,8 @@ private lemma exists_constituent_le_pair {n : ℕ} {H : Finset (IntAffineForm n)
   let seg (t : ℝ) : Fin n → ℝ := (1 - (cl t : ℝ)) • x + (cl t : ℝ) • y
   have hseg_cont : Continuous seg := by fun_prop
   have hseg_cube (t : ℝ) : seg t ∈ unitCube n :=
-    convex_unitCube n hx hy (sub_nonneg.mpr (cl t).2.2) (cl t).2.1 (sub_add_cancel 1 _)
+    convex_unitCube n hx hy (sub_nonneg.mpr (cl t).property.2) (cl t).property.1
+        (sub_add_cancel 1 _)
   have hseg_eval (h : IntAffineForm n) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       h.evalReal (seg t) = (1 - t) * h.evalReal x + t * h.evalReal y := by
     dsimp only [seg, cl]; rw [Set.projIcc_of_mem zero_le_one ht]
@@ -319,7 +326,7 @@ theorem toMcNaughtonFun_surjective (n : ℕ) :
     refine MVAlgebra.mvLe_trans (listMvInf_mvLe_of_mem ?_) (mvLe_icc_iff.mpr hle)
     exact List.mem_map.mpr ⟨h, Finset.mem_toList.mpr hhA, rfl⟩
   · let xr : Fin n → ℝ := fun i ↦ (x i : ℝ)
-    have hxr_cube : xr ∈ unitCube n := fun i ↦ (x i).2
+    have hxr_cube : xr ∈ unitCube n := fun i ↦ (x i).property
     let Ax : Finset (IntAffineForm n) := H.filter fun h ↦ τ xr ≤ h.evalReal xr
     have hAx_ne : Ax.Nonempty := by
       obtain ⟨h₀, hh₀_H, hτ_eq⟩ := hτ.2.2 xr hxr_cube
@@ -328,7 +335,7 @@ theorem toMcNaughtonFun_surjective (n : ℕ) :
       refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _), hAx_ne, ?_⟩
       intro y
       let yr : Fin n → ℝ := fun i ↦ (y i : ℝ)
-      have hyr_cube : yr ∈ unitCube n := fun i ↦ (y i).2
+      have hyr_cube : yr ∈ unitCube n := fun i ↦ (y i).property
       obtain ⟨h, hh_H, hx_le, hy_le⟩ := exists_constituent_le_pair hτ hxr_cube hyr_cube
       refine ⟨h, Finset.mem_filter.mpr ⟨hh_H, hx_le⟩, Subtype.mk_le_mk.mpr ?_⟩
       change h.sharp yr ≤ (g.toFun y : ℝ)
@@ -389,33 +396,33 @@ section UnitCubeAndContinuous
 theorem McNaughtonFun.continuous {n : ℕ} (f : McNaughtonFun n) : Continuous f := by
   obtain ⟨τ, ⟨_, hτ⟩, hfeq⟩ := f.isMcNaughton'
   let ι : (Fin n → unitInterval) → (Fin n → ℝ) := fun x i ↦ (x i : ℝ)
-  have hcomp : Continuous (τ ∘ ι) := hτ.1.comp_continuous (by fun_prop) (fun x i ↦ (x i).2)
+  have hcomp : Continuous (τ ∘ ι) := hτ.1.comp_continuous (by fun_prop) (fun x i ↦ (x i).property)
   have heq : (fun x ↦ ((f x : unitInterval) : ℝ)) = τ ∘ ι :=
     funext fun x ↦ by rw [← McNaughtonFun.toFun_eq_coe, hfeq x]; rfl
   exact Continuous.subtype_mk (heq ▸ hcomp) _
 
 /-- Canonical bijection `(Fin n → unitInterval) ≃ unitCube n`. -/
 def unitCubeEquiv {n : ℕ} : (Fin n → unitInterval) ≃ unitCube n where
-  toFun x := ⟨fun i ↦ (x i : ℝ), fun i ↦ (x i).2⟩; invFun y i := ⟨y.1 i, y.2 i⟩
+  toFun x := ⟨fun i ↦ (x i : ℝ), fun i ↦ (x i).property⟩; invFun y i := ⟨y.val i, y.property i⟩
   left_inv _ := rfl; right_inv _ := Subtype.ext rfl
 
 /-- Definitional unfolding of `McNaughton.unitCubeEquiv`. -/
 theorem unitCubeEquiv_def {n : ℕ} (x : Fin n → unitInterval) :
-    unitCubeEquiv x = ⟨fun i ↦ (x i : ℝ), fun i ↦ (x i).2⟩ := rfl
+    unitCubeEquiv x = ⟨fun i ↦ (x i : ℝ), fun i ↦ (x i).property⟩ := rfl
 
 @[simp, grind =] theorem coe_unitCubeEquiv_apply {n : ℕ} (x : Fin n → unitInterval) :
     ((unitCubeEquiv x : unitCube n) : Fin n → ℝ) = fun i ↦ (x i : ℝ) := rfl
 
 @[simp, grind =] theorem unitCubeEquiv_symm_apply {n : ℕ} (y : unitCube n) (i : Fin n) :
-    unitCubeEquiv.symm y i = ⟨y.1 i, y.2 i⟩ := rfl
+    unitCubeEquiv.symm y i = ⟨y.val i, y.property i⟩ := rfl
 
 /-- Canonical homeomorphism `(Fin n → unitInterval) ≃ₜ unitCube n`. -/
 def unitCubeHomeomorph {n : ℕ} : (Fin n → unitInterval) ≃ₜ unitCube n where
   toEquiv := unitCubeEquiv
   continuous_toFun := Continuous.subtype_mk
-    (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)) _
+    (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)) _
   continuous_invFun := continuous_pi fun i ↦
-    Continuous.subtype_mk ((continuous_apply i).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_apply i).comp continuous_subtypeVal) _
 
 /-- Definitional unfolding of `McNaughton.unitCubeHomeomorph`. -/
 theorem unitCubeHomeomorph_def {n : ℕ} :
@@ -425,7 +432,7 @@ theorem unitCubeHomeomorph_def {n : ℕ} :
     ((unitCubeHomeomorph x : unitCube n) : Fin n → ℝ) = fun i ↦ (x i : ℝ) := rfl
 
 @[simp, grind =] theorem unitCubeHomeomorph_symm_apply {n : ℕ} (y : unitCube n) (i : Fin n) :
-    unitCubeHomeomorph.symm y i = ⟨y.1 i, y.2 i⟩ := rfl
+    unitCubeHomeomorph.symm y i = ⟨y.val i, y.property i⟩ := rfl
 
 end UnitCubeAndContinuous
 
@@ -620,10 +627,10 @@ theorem not_isZRetract_two_points :
   intro hret; have hpre := hret.isPreconnected
   let U : Set (Fin 1 → unitInterval) := {x | (x 0 : ℝ) ≤ 1 / 3}
   let V : Set (Fin 1 → unitInterval) := {x | 2 / 3 ≤ (x 0 : ℝ)}
-  have hU_cl : IsClosed U := isClosed_le (continuous_subtype_val.comp (continuous_apply 0))
+  have hU_cl : IsClosed U := isClosed_le (continuous_subtypeVal.comp (continuous_apply 0))
     continuous_const
   have hV_cl : IsClosed V := isClosed_le continuous_const
-    (continuous_subtype_val.comp (continuous_apply 0))
+    (continuous_subtypeVal.comp (continuous_apply 0))
   have hsub : ({0, 1} : Set (Fin 1 → unitInterval)) ⊆ U ∪ V := by
     rintro x (rfl | rfl)
     · left; norm_num [U]
@@ -710,18 +717,20 @@ namespace ZHomeomorph
 /-- Underlying topological homeomorphism `P ≃ₜ Q` induced by `e : ZHomeomorph P Q`. -/
 def toHomeomorph {m n : ℕ} {P : Set (Fin m → unitInterval)} {Q : Set (Fin n → unitInterval)}
     (e : ZHomeomorph P Q) : P ≃ₜ Q where
-  toFun x := ⟨e.toZMap x.1, e.mapsTo x.2⟩; invFun y := ⟨e.invZMap y.1, e.invMapsTo y.2⟩
-  left_inv x := Subtype.ext (e.left_inv x.2); right_inv y := Subtype.ext (e.right_inv y.2)
-  continuous_toFun := Continuous.subtype_mk (e.toZMap.continuous.comp continuous_subtype_val) _
-  continuous_invFun := Continuous.subtype_mk (e.invZMap.continuous.comp continuous_subtype_val) _
+  toFun x := ⟨e.toZMap x.val, e.mapsTo x.property⟩; invFun y :=
+      ⟨e.invZMap y.val, e.invMapsTo y.property⟩
+  left_inv x := Subtype.ext (e.left_inv x.property); right_inv y :=
+      Subtype.ext (e.right_inv y.property)
+  continuous_toFun := Continuous.subtype_mk (e.toZMap.continuous.comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk (e.invZMap.continuous.comp continuous_subtypeVal) _
 
 @[simp, grind =] theorem coe_toHomeomorph_apply {m n : ℕ} {P : Set (Fin m → unitInterval)}
     {Q : Set (Fin n → unitInterval)} (e : ZHomeomorph P Q) (x : P) :
-    ((e.toHomeomorph x : Q) : Fin n → unitInterval) = e.toZMap x.1 := rfl
+    ((e.toHomeomorph x : Q) : Fin n → unitInterval) = e.toZMap x.val := rfl
 
 @[simp, grind =] theorem coe_toHomeomorph_symm_apply {m n : ℕ} {P : Set (Fin m → unitInterval)}
     {Q : Set (Fin n → unitInterval)} (e : ZHomeomorph P Q) (y : Q) :
-    ((e.toHomeomorph.symm y : P) : Fin m → unitInterval) = e.invZMap y.1 := rfl
+    ((e.toHomeomorph.symm y : P) : Fin m → unitInterval) = e.invZMap y.val := rfl
 
 end ZHomeomorph
 

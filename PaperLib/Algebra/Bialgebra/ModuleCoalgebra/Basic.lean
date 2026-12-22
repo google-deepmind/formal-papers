@@ -57,6 +57,8 @@ separation witnesses live in `PaperLib.RingTheory.TensorProduct.YangBaxter`.
 * T. Brzeziński, *On modules associated to coalgebra Galois extensions*, J. Algebra 215 (1999),
   290–317, doi:10.1006/jabr.1998.7738.
 * S. Dăscălescu, C. Năstăsescu, Ș. Raianu, *Hopf Algebras: An Introduction*, Marcel Dekker, 2001.
+* Masahico Saito, Emanuele Zappala, *Yang-Baxter Solutions from Categorical Augmented Racks*,
+  arXiv:2312.01033 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +205,7 @@ theorem IsComulMap.counit_comp_of_bijective {f : A →ₗ[R] B}
     induction z using _root_.TensorProduct.inductionOn with
     | add x y hx hy => simp only [map_add] at hx hy ⊢; rw [hx, hy]
     | tmul b₁ b₂ =>
-      simp only [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+      simp only [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
         _root_.TensorProduct.lid_tmul, _root_.TensorProduct.rid_tmul, smul_eq_mul, mul_comm]
   ext a
   have h1 := h_eq (CoalgebraStruct.comul (R := R) (f a))
@@ -211,13 +213,14 @@ theorem IsComulMap.counit_comp_of_bijective {f : A →ₗ[R] B}
       ((CoalgebraStruct.counit (R := R) (A := B)).lTensor R
         (ε'.rTensor B (CoalgebraStruct.comul (f a)))) =
       CoalgebraStruct.counit (R := R) (f a) := by
-    rw [h_r_comul a, LinearMap.lTensor_tmul, LinearEquiv.coe_coe, _root_.TensorProduct.rid_tmul,
+    rw [h_r_comul a, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
+      _root_.TensorProduct.rid_tmul,
       smul_eq_mul, mul_one]
   have hR : (_root_.TensorProduct.lid R R).toLinearMap
       (ε'.rTensor R ((CoalgebraStruct.counit (R := R) (A := B)).lTensor B
         (CoalgebraStruct.comul (f a)))) =
       CoalgebraStruct.counit (R := R) a := by
-    rw [_root_.Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+    rw [_root_.Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
       _root_.TensorProduct.lid_tmul, smul_eq_mul, mul_one]
     exact hε'_f a
   exact hL.symm.trans (h1.trans hR)
@@ -849,7 +852,7 @@ noncomputable instance instIsRightModuleCoalgebra :
         induction w using _root_.TensorProduct.inductionOn with
         | add a b ha hb => simp only [map_add] at ha hb ⊢; rw [ha, hb]
         | tmul h₁ h₂ =>
-          simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
             _root_.TensorProduct.lid_tmul, map_smul, _root_.TensorProduct.counit_tmul,
             smul_eq_mul, mul_comm]
       rw [← h2]; exact h1.trans (by simp)
@@ -1320,7 +1323,7 @@ theorem counit_op_smul [IsRightModuleCoalgebra R H X] [IsRightModuleCoalgebra R 
       have h1 := congrArg (CoalgebraStruct.counit (R :=
         R) ∘ₗ (_root_.TensorProduct.lid R H).toLinearMap)
         (_root_.Coalgebra.sum_counit_tmul_eq (ℛ R h))
-      simp only [LinearMap.comp_apply, map_sum, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, map_sum, LinearEquiv.coe_toLinearMap,
         _root_.TensorProduct.lid_tmul] at h1
       simpa [mul_comm] using h1
     rw [hc] at hsum

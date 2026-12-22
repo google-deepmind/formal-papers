@@ -17,6 +17,11 @@ Theorem 10.10):
 
 All three cases follow from bounded-horizon optional stopping at `min τ N` together with
 Lebesgue's dominated convergence theorem.
+
+## References
+
+* Simon Blatt, Uta Freiberg, Vladimir Shikhman, *Mathematics of Family Planning in Talmud*,
+  arXiv:2408.09387 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

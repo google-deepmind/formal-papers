@@ -29,6 +29,11 @@ $(P, A, \lambda)$.
   `Order.markedChainOrderPolytopeFacetEquiv`: exact facet classification and canonical bijection.
 - `Order.isAdmissibleDecomposition_insert_sdiff`, `Order.isFacet_markedCoCovFacet_fin_five`:
   single-element decomposition transfer and concrete interior-marked facet witness.
+
+## References
+
+* Ghislain Fourier, *On facet gaps of order and chain polytopes*, arXiv:2608.19989 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,20 +147,20 @@ section MinimalSystem
 
 /-- Index type for the minimal defining inequality system of `Order.markedChainOrderPolytope`. -/
 inductive MarkedFacetIdx (P : Type*) [PartialOrder P] (A U₁ U₂ : Set P) : Type _
-  | zero (q : {p : P // p ∉ A}) (hq : q.1 ∈ U₂) : MarkedFacetIdx P A U₁ U₂
+  | zero (q : {p : P // p ∉ A}) (hq : q.val ∈ U₂) : MarkedFacetIdx P A U₁ U₂
   | cov (p r : P) (hp : p ∈ U₁ ∪ A) (hr : r ∈ U₁ ∪ A) (hcov : p ⋖ r) :
       MarkedFacetIdx P A U₁ U₂
-  | chain (q : {p : P // p ∉ A}) (hq : q.1 ∈ U₂) (r : P) (hr : r ∈ U₁ ∪ A) (hqr : q.1 ⋖ r)
+  | chain (q : {p : P // p ∉ A}) (hq : q.val ∈ U₂) (r : P) (hr : r ∈ U₁ ∪ A) (hqr : q.val ⋖ r)
       (a : A) (C : Finset {p : P // p ∉ A}) (hC : IsMarkedSatChain P A q a C) :
       MarkedFacetIdx P A U₁ U₂
 
 private def markedFacetIdxEquivSum {P : Type*} [PartialOrder P] (A U₁ U₂ : Set P) :
     MarkedFacetIdx P A U₁ U₂ ≃
-      {q : {p : P // p ∉ A} // q.1 ∈ U₂} ⊕
+      {q : {p : P // p ∉ A} // q.val ∈ U₂} ⊕
         {pr : P × P // pr.1 ∈ U₁ ∪ A ∧ pr.2 ∈ U₁ ∪ A ∧ pr.1 ⋖ pr.2} ⊕
-        (Σ q : {q : {p : P // p ∉ A} // q.1 ∈ U₂},
-          {r : P // r ∈ U₁ ∪ A ∧ q.1.1 ⋖ r} ×
-          {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q.1 ac.1 ac.2}) where
+        (Σ q : {q : {p : P // p ∉ A} // q.val ∈ U₂},
+          {r : P // r ∈ U₁ ∪ A ∧ q.val.val ⋖ r} ×
+          {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q.val ac.1 ac.2}) where
   toFun
     | .zero q hq => Sum.inl ⟨q, hq⟩
     | .cov p r hp hr hcov => Sum.inr (Sum.inl ⟨(p, r), hp, hr, hcov⟩)
@@ -194,7 +199,7 @@ private lemma markedMinimalDefining_apply {P : Type*} [PartialOrder P] {A U₁ U
     markedExtend_eq_dual_add_const] <;> ring
 
 @[simp, grind =] lemma markedMinimalDefining_zero {P : Type*} [PartialOrder P] {A U₁ U₂ : Set P}
-    {lam : A → ℝ} (q : {p : P // p ∉ A}) (hq : q.1 ∈ U₂) (x : {p : P // p ∉ A} → ℝ) :
+    {lam : A → ℝ} (q : {p : P // p ∉ A}) (hq : q.val ∈ U₂) (x : {p : P // p ∉ A} → ℝ) :
     markedMinimalDefining P A lam U₁ U₂ (.zero q hq) x = -x q :=
   markedMinimalDefining_apply (.zero q hq) x
 
@@ -206,8 +211,8 @@ private lemma markedMinimalDefining_apply {P : Type*} [PartialOrder P] {A U₁ U
   markedMinimalDefining_apply (.cov p r hp hr hcov) x
 
 @[simp, grind =] lemma markedMinimalDefining_chain {P : Type*} [PartialOrder P] {A U₁ U₂ : Set P}
-    {lam : A → ℝ} (q : {p : P // p ∉ A}) (hq : q.1 ∈ U₂) (r : P) (hr : r ∈ U₁ ∪ A)
-    (hqr : q.1 ⋖ r) (a : A) (C : Finset {p : P // p ∉ A}) (hC : IsMarkedSatChain P A q a C)
+    {lam : A → ℝ} (q : {p : P // p ∉ A}) (hq : q.val ∈ U₂) (r : P) (hr : r ∈ U₁ ∪ A)
+    (hqr : q.val ⋖ r) (a : A) (C : Finset {p : P // p ∉ A}) (hC : IsMarkedSatChain P A q a C)
     (x : {p : P // p ∉ A} → ℝ) :
     markedMinimalDefining P A lam U₁ U₂ (.chain q hq r hr hqr a C hC) x =
       lam a + ∑ u ∈ C, x u - markedExtend A lam x r :=
@@ -310,16 +315,17 @@ theorem markedChainOrderPolytope_eq_minimal_defining {P : Type*} [PartialOrder P
       linarith [Finset.sum_empty (f := x)]
     | chain q hq r hr hqr a C hC =>
       rw [markedMinimalDefining_apply]
-      have h := (mem_markedChainOrderPolytope.mp hx).2 (Or.inr a.2) hr (hC.lt.trans hqr.lt).le C
+      have h := (mem_markedChainOrderPolytope.mp hx).2 (Or.inr a.property) hr
+        (hC.lt.trans hqr.lt).le C
         (fun u hu ↦ ⟨hC.mem_u₂ hadm hq u hu, (hC.mem_bounds hu).1,
           lt_of_le_of_lt (hC.mem_bounds hu).2 hqr.lt⟩) hC.isChain
-      rw [markedExtend_of_mem a.2] at h; linarith
-  · have hnn : ∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → 0 ≤ x u := fun u hu ↦ by
+      rw [markedExtend_of_mem a.property] at h; linarith
+  · have hnn : ∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → 0 ≤ x u := fun u hu ↦ by
       have h := hmin (.zero u hu); rw [markedMinimalDefining_apply] at h; linarith
     refine mem_markedChainOrderPolytope.mpr ⟨hnn, ?_⟩
     let iccCard : P → P → ℕ := fun r₁ r₂ ↦ (Finset.univ.filter fun y : P ↦ r₁ ≤ y ∧ y ≤ r₂).card
     suffices main : ∀ (n : ℕ) (r₁ r₂ : P), iccCard r₁ r₂ = n → r₁ ∈ U₁ ∪ A → r₂ ∈ U₁ ∪ A →
-        r₁ ≤ r₂ → ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.1 ∈ U₂ ∧ r₁ < u.1 ∧ u.1 < r₂) →
+        r₁ ≤ r₂ → ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.val ∈ U₂ ∧ r₁ < u.val ∧ u.val < r₂) →
         IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) →
         ∑ u ∈ K, x u ≤ markedExtend A lam x r₂ - markedExtend A lam x r₁ from
       fun r₁ r₂ hr₁ hr₂ hle K hK hch ↦ main _ r₁ r₂ rfl hr₁ hr₂ hle K hK hch
@@ -346,14 +352,14 @@ theorem markedChainOrderPolytope_eq_minimal_defining {P : Type*} [PartialOrder P
         have hnotU : ∀ m ∈ M, r₁ < m → m < y₀ → m ∉ U₁ ∪ A := fun m hm h1 h2 hmU ↦
           h2.not_ge (hy₀_min m (Finset.mem_filter.mpr ⟨hm, h1, hmU⟩))
         let C₀ : Finset {p : P // p ∉ A} :=
-          Finset.univ.filter fun u : {p : P // p ∉ A} ↦ u.1 ∈ M ∧ r₁ < u.1 ∧ u.1 < y₀
-        have hC₀_U₂ : ∀ u ∈ C₀, u.1 ∈ U₂ := fun u hu ↦
-          (hadm.mem_u₁_or_mem_u₂_of_notMem u.2).resolve_left fun h ↦
-            hnotU u.1 (Finset.mem_filter.mp hu).2.1 (Finset.mem_filter.mp hu).2.2.1
+          Finset.univ.filter fun u : {p : P // p ∉ A} ↦ u.val ∈ M ∧ r₁ < u.val ∧ u.val < y₀
+        have hC₀_U₂ : ∀ u ∈ C₀, u.val ∈ U₂ := fun u hu ↦
+          (hadm.mem_u₁_or_mem_u₂_of_notMem u.property).resolve_left fun h ↦
+            hnotU u.val (Finset.mem_filter.mp hu).2.1 (Finset.mem_filter.mp hu).2.2.1
               (Finset.mem_filter.mp hu).2.2.2 (Or.inl h)
-        let K₁ := K.filter fun u ↦ u.1 < y₀; let K₂ := K.filter fun u ↦ y₀ < u.1
-        have hK_split : ∀ u ∈ K, u.1 < y₀ ∨ y₀ < u.1 := fun u huK ↦ by
-          have hne : u.1 ≠ y₀ := fun heq ↦ by
+        let K₁ := K.filter fun u ↦ u.val < y₀; let K₂ := K.filter fun u ↦ y₀ < u.val
+        have hK_split : ∀ u ∈ K, u.val < y₀ ∨ y₀ < u.val := fun u huK ↦ by
+          have hne : u.val ≠ y₀ := fun heq ↦ by
             have hu₂ := (hK u huK).1; rw [heq] at hu₂
             exact hy₀U.elim (hadm.notMem_u₁_of_mem_u₂ hu₂) (hadm.u₂_subset_compl hu₂)
           exact (hM_ch (hKM (Finset.mem_image_of_mem _ huK)) hy₀M hne).elim
@@ -381,7 +387,7 @@ theorem markedChainOrderPolytope_eq_minimal_defining {P : Type*} [PartialOrder P
             (fun u hu ↦ ⟨(hK u (Finset.mem_filter.mp hu).1).1, (Finset.mem_filter.mp hu).2,
               (hK u (Finset.mem_filter.mp hu).1).2.2⟩) (hchain.mono (Finset.filter_subset _ _))
         have hmem_C₀ : ∀ z : P, r₁ < z → z < y₀ →
-            (∀ u ∈ C₀, z ≤ u.1 ∨ u.1 ≤ z) → ∃ u ∈ C₀, u.1 = z := fun z hz1 hz2 hcomp ↦ by
+            (∀ u ∈ C₀, z ≤ u.val ∨ u.val ≤ z) → ∃ u ∈ C₀, u.val = z := fun z hz1 hz2 hcomp ↦ by
           have hzM : z ∈ M := hM_max z hz1.le (hz2.le.trans hy₀_le_r₂) fun m hm ↦ by
             by_cases hm_lt : m < y₀
             · by_cases hmr : m = r₁
@@ -407,13 +413,13 @@ theorem markedChainOrderPolytope_eq_minimal_defining {P : Type*} [PartialOrder P
               hM_ch (Finset.mem_filter.mp hu₁).2.1 (Finset.mem_filter.mp hu₂).2.1
                 fun h ↦ hne (Subtype.ext h)
             obtain ⟨q, hqC₀, hle_q⟩ := (exists_extremum_of_chain hC₀_ch hC₀ne).1
-            have hr₁q : r₁ < q.1 := (Finset.mem_filter.mp hqC₀).2.2.1
-            have hqy₀ : q.1 < y₀ := (Finset.mem_filter.mp hqC₀).2.2.2
+            have hr₁q : r₁ < q.val := (Finset.mem_filter.mp hqC₀).2.2.1
+            have hqy₀ : q.val < y₀ := (Finset.mem_filter.mp hqC₀).2.2.2
             have hr₁A : r₁ ∈ A := by
               by_contra hr₁nA
               have hr₁u₂ := hadm.2.2 hr₁nA (hC₀_U₂ q hqC₀) hr₁q.le
               exact hr₁.elim (hadm.notMem_u₁_of_mem_u₂ hr₁u₂) (hadm.u₂_subset_compl hr₁u₂)
-            have hqr : q.1 ⋖ y₀ := ⟨hqy₀, fun z hqz hzy ↦ by
+            have hqr : q.val ⋖ y₀ := ⟨hqy₀, fun z hqz hzy ↦ by
               obtain ⟨u, hu, rfl⟩ := hmem_C₀ z (hr₁q.trans hqz) hzy fun u hu ↦
                 Or.inr (le_trans (hle_q u hu) hqz.le)
               exact hqz.not_ge (hle_q u hu)⟩
@@ -434,10 +440,11 @@ section DirectFacets
 
 private lemma lower_markedExtend_nonempty {P : Type*} [PartialOrder P] [Finite P] {A : Set P}
     {lam : A → ℝ} (hmark : IsMarkedPoset P A lam) (v : {p : P // p ∉ A} → ℝ)
-    (u : {p : P // p ∉ A}) : (markedExtend A lam v '' {s : P | s < u.1}).Nonempty := by
-  obtain ⟨a, ha⟩ := (Finite.to_wellFoundedLT (α := P)).exists_minimal (Set.Iic u.1) ⟨u.1, le_rfl⟩
+    (u : {p : P // p ∉ A}) : (markedExtend A lam v '' {s : P | s < u.val}).Nonempty := by
+  obtain ⟨a, ha⟩ :=
+    (Finite.to_wellFoundedLT (α := P)).exists_minimal (Set.Iic u.val) ⟨u.val, le_rfl⟩
   have haA : a ∈ A := hmark.1 a fun z hza ↦ ha.le_of_le (hza.trans ha.prop) hza
-  exact ⟨markedExtend A lam v a, a, lt_of_le_of_ne ha.prop fun h ↦ u.2 (h ▸ haA), rfl⟩
+  exact ⟨markedExtend A lam v a, a, lt_of_le_of_ne ha.prop fun h ↦ u.property (h ▸ haA), rfl⟩
 
 private lemma csSup_mem_of_finite_real {s : Set ℝ} (hfin : s.Finite) (hne : s.Nonempty) :
     sSup s ∈ s := by
@@ -469,49 +476,49 @@ private lemma sum_fin_succ_sub {m : ℕ} (f : Fin (m + 2) → ℝ) :
 
 private lemma markedTransfer_sum_chain_le_and_lt {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hmark : IsMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂)
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂)
     {a : A} {C : Finset {p : P // p ∉ A}} (hC : IsMarkedSatChain P A q a C)
     {v : {p : P // p ∉ A} → ℝ} :
-    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.1 ∧
-      (∀ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.1 → z (Fin.last (m + 1)) = q.1 →
+    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.val ∧
+      (∀ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.val → z (Fin.last (m + 1)) = q.val →
         (∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ) →
-        (∀ i : Fin (m + 1), ∃ u ∈ C, u.1 = z i.succ) →
-        (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.1) →
+        (∀ i : Fin (m + 1), ∃ u ∈ C, u.val = z i.succ) →
+        (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.val) →
         (∀ (i : Fin (m + 1)) (s : P), s < z i.succ → s ≠ z i.castSucc →
           markedExtend A lam v s ≤ markedExtend A lam v (z i.castSucc)) →
-        lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.1) ∧
-      ((∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.1 ∧ z (Fin.last (m + 1)) = q.1 ∧
+        lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.val) ∧
+      ((∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.val ∧ z (Fin.last (m + 1)) = q.val ∧
         (∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ) ∧
-        (∀ i : Fin (m + 1), ∃ u ∈ C, u.1 = z i.succ) ∧
-        (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.1) ∧
+        (∀ i : Fin (m + 1), ∃ u ∈ C, u.val = z i.succ) ∧
+        (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.val) ∧
         ∃ (i : Fin (m + 1)) (s : P), s < z i.succ ∧ s ≠ z i.castSucc ∧
           markedExtend A lam v (z i.castSucc) < markedExtend A lam v s) →
-        lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u < markedExtend A lam v q.1) := by
+        lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u < markedExtend A lam v q.val) := by
   classical
   have step_aux : ∀ (m : ℕ) (z : Fin (m + 2) → P),
-      z 0 = a.1 → z (Fin.last (m + 1)) = q.1 →
+      z 0 = a.val → z (Fin.last (m + 1)) = q.val →
       (∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ) →
-      (∀ i : Fin (m + 1), ∃ u ∈ C, u.1 = z i.succ) →
-      (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.1) →
-      lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.1 ∧
+      (∀ i : Fin (m + 1), ∃ u ∈ C, u.val = z i.succ) →
+      (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.val) →
+      lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.val ∧
         ((∀ (i : Fin (m + 1)) (s : P), s < z i.succ → s ≠ z i.castSucc →
           markedExtend A lam v s ≤ markedExtend A lam v (z i.castSucc)) →
-          lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.1) ∧
+          lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.val) ∧
         ((∃ (i : Fin (m + 1)) (s : P), s < z i.succ ∧ s ≠ z i.castSucc ∧
           markedExtend A lam v (z i.castSucc) < markedExtend A lam v s) →
-          lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u < markedExtend A lam v q.1) := by
+          lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u < markedExtend A lam v q.val) := by
     intro m z hz0 hzlast hcov hmemC hCmem
     have hz_strict : StrictMono z := Fin.strictMono_iff_lt_succ.mpr fun i ↦ (hcov i).lt
     have hnotA : ∀ i : Fin (m + 1), z i.succ ∉ A := fun i ↦
-      let ⟨u, _, huEq⟩ := hmemC i; huEq ▸ u.2
+      let ⟨u, _, huEq⟩ := hmemC i; huEq ▸ u.property
     let seqU : Fin (m + 1) → {p : P // p ∉ A} := fun i ↦ ⟨z i.succ, hnotA i⟩
-    have hseqU₂ : ∀ i : Fin (m + 1), (seqU i).1 ∈ U₂ := fun i ↦ by
+    have hseqU₂ : ∀ i : Fin (m + 1), (seqU i).val ∈ U₂ := fun i ↦ by
       obtain ⟨u, huC, huEq⟩ := hmemC i
       change z i.succ ∈ U₂; rw [← huEq]; exact hC.mem_u₂ hadm hq u huC
     let e : Fin (m + 1) ≃ C := Equiv.ofBijective
       (fun i ↦ ⟨seqU i, by obtain ⟨u, huC, huEq⟩ := hmemC i
                            exact (Subtype.ext huEq.symm : seqU i = u) ▸ huC⟩)
-      ⟨fun _ _ h ↦ Fin.succ_inj.mp (hz_strict.injective (congrArg (fun w : C ↦ w.1.1) h)),
+      ⟨fun _ _ h ↦ Fin.succ_inj.mp (hz_strict.injective (congrArg (fun w : C ↦ w.val.val) h)),
        fun ⟨u, huC⟩ ↦ let ⟨i, hi⟩ := hCmem u huC; ⟨i, Subtype.ext (Subtype.ext hi)⟩⟩
     have hsum_eq : ∑ u ∈ C, markedTransfer A lam U₂ v u =
         ∑ i : Fin (m + 1), markedTransfer A lam U₂ v (seqU i) := by
@@ -525,9 +532,9 @@ private lemma markedTransfer_sum_chain_le_and_lt {P : Type*} [PartialOrder P] [F
       linarith [le_csSup (hbdd i) ⟨z i.castSucc, (hcov i).lt, rfl⟩]
     have htele : ∑ i : Fin (m + 1),
         (markedExtend A lam v (z i.succ) - markedExtend A lam v (z i.castSucc)) =
-        markedExtend A lam v q.1 - lam a := by
+        markedExtend A lam v q.val - lam a := by
       rw [sum_fin_succ_sub (fun j ↦ markedExtend A lam v (z j)), hzlast, hz0,
-        markedExtend_of_mem a.2]
+        markedExtend_of_mem a.property]
     refine ⟨by rw [hsum_eq]; linarith [Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hstep_le i],
       fun hall ↦ ?_, ?_⟩
     · have hstep_eq (i : Fin (m + 1)) :
@@ -626,16 +633,16 @@ private lemma splicedRel_antisymm {Q : Type*} [PartialOrder Q] {m : ℕ} {q₀ r
 private lemma exists_mismatch_covBy_seq {P : Type*} [PartialOrder P] {A : Set P}
     {q : {p : P // p ∉ A}} {a₁ a₂ : A} {C₁ C₂ : Finset {p : P // p ∉ A}}
     (hC₁ : IsMarkedSatChain P A q a₁ C₁) {m₂ : ℕ} {z₂ : Fin (m₂ + 2) → P}
-    (hz₂0 : z₂ 0 = a₂.1) (hz₂last : z₂ (Fin.last (m₂ + 1)) = q.1)
+    (hz₂0 : z₂ 0 = a₂.val) (hz₂last : z₂ (Fin.last (m₂ + 1)) = q.val)
     (hcov₂ : ∀ i : Fin (m₂ + 1), z₂ i.castSucc ⋖ z₂ i.succ)
-    (hmem₂ : ∀ i : Fin (m₂ + 1), ∃ u ∈ C₂, u.1 = z₂ i.succ)
-    (hCmem₂ : ∀ u ∈ C₂, ∃ i : Fin (m₂ + 1), z₂ i.succ = u.1)
+    (hmem₂ : ∀ i : Fin (m₂ + 1), ∃ u ∈ C₂, u.val = z₂ i.succ)
+    (hCmem₂ : ∀ u ∈ C₂, ∃ i : Fin (m₂ + 1), z₂ i.succ = u.val)
     (hne : (a₁, C₁) ≠ (a₂, C₂)) :
     ∃ (m₁ : ℕ) (z₁ : Fin (m₁ + 2) → P),
-      z₁ 0 = a₁.1 ∧ z₁ (Fin.last (m₁ + 1)) = q.1 ∧
+      z₁ 0 = a₁.val ∧ z₁ (Fin.last (m₁ + 1)) = q.val ∧
       (∀ i : Fin (m₁ + 1), z₁ i.castSucc ⋖ z₁ i.succ) ∧
-      (∀ i : Fin (m₁ + 1), ∃ u ∈ C₁, u.1 = z₁ i.succ) ∧
-      (∀ u ∈ C₁, ∃ i : Fin (m₁ + 1), z₁ i.succ = u.1) ∧
+      (∀ i : Fin (m₁ + 1), ∃ u ∈ C₁, u.val = z₁ i.succ) ∧
+      (∀ u ∈ C₁, ∃ i : Fin (m₁ + 1), z₁ i.succ = u.val) ∧
       ∃ (i : Fin (m₁ + 1)) (j : Fin (m₂ + 1)),
         z₁ i.succ = z₂ j.succ ∧ z₁ i.castSucc ≠ z₂ j.castSucc := by
   obtain ⟨m₁, z₁, hz₁0, hz₁last, hcov₁, hmem₁, hCmem₁⟩ := hC₁.exists_covBy_seq
@@ -661,14 +668,14 @@ private lemma exists_mismatch_covBy_seq {P : Type*} [PartialOrder P] {A : Set P}
     rw [show (⟨m₁ + 1 - (m₁ + 1), by omega⟩ : Fin (m₁ + 2)) = 0 from Fin.ext (by dsimp; omega),
       hz₁0, show (⟨m₂ + 1 - (m₁ + 1), by omega⟩ : Fin (m₂ + 2)) = j.succ from
         Fin.ext (by dsimp [j]; omega)] at hEq
-    obtain ⟨u, _, huEq⟩ := hmem₂ j; exact u.2 (huEq ▸ hEq ▸ a₁.2)
+    obtain ⟨u, _, huEq⟩ := hmem₂ j; exact u.property (huEq ▸ hEq ▸ a₁.property)
   · by_cases hgt : m₂ < m₁
     · have hEq := hagree (m₂ + 1) (by omega) le_rfl
       let i : Fin (m₁ + 1) := ⟨m₁ - m₂ - 1, by omega⟩
       rw [show (⟨m₂ + 1 - (m₂ + 1), by omega⟩ : Fin (m₂ + 2)) = 0 from Fin.ext (by dsimp; omega),
         hz₂0, show (⟨m₁ + 1 - (m₂ + 1), by omega⟩ : Fin (m₁ + 2)) = i.succ from
           Fin.ext (by dsimp [i]; omega)] at hEq
-      obtain ⟨u, _, huEq⟩ := hmem₁ i; exact u.2 (huEq ▸ hEq.symm ▸ a₂.2)
+      obtain ⟨u, _, huEq⟩ := hmem₁ i; exact u.property (huEq ▸ hEq.symm ▸ a₂.property)
     · have hm : m₁ = m₂ := by omega
       subst hm
       have ha_eq : a₁ = a₂ := Subtype.ext <| by
@@ -677,13 +684,13 @@ private lemma exists_mismatch_covBy_seq {P : Type*} [PartialOrder P] {A : Set P}
           hz₁0, hz₂0] at hEq
       have hC_eq : C₁ = C₂ := by
         ext u; refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
-        · obtain ⟨i, hi⟩ := hCmem₁ u hu; have hEq := hagree (m₁ - i.1) (by omega) (by omega)
-          have hidx : (⟨m₁ + 1 - (m₁ - i.1), by omega⟩ : Fin (m₁ + 2)) = i.succ :=
+        · obtain ⟨i, hi⟩ := hCmem₁ u hu; have hEq := hagree (m₁ - i.val) (by omega) (by omega)
+          have hidx : (⟨m₁ + 1 - (m₁ - i.val), by omega⟩ : Fin (m₁ + 2)) = i.succ :=
             Fin.ext (by dsimp; omega)
           obtain ⟨w, hwC₂, hwEq⟩ := hmem₂ i
           exact (Subtype.ext (by rw [← hi, ← hidx, hEq, hidx, hwEq]) : u = w) ▸ hwC₂
-        · obtain ⟨i, hi⟩ := hCmem₂ u hu; have hEq := hagree (m₁ - i.1) (by omega) (by omega)
-          have hidx : (⟨m₁ + 1 - (m₁ - i.1), by omega⟩ : Fin (m₁ + 2)) = i.succ :=
+        · obtain ⟨i, hi⟩ := hCmem₂ u hu; have hEq := hagree (m₁ - i.val) (by omega) (by omega)
+          have hidx : (⟨m₁ + 1 - (m₁ - i.val), by omega⟩ : Fin (m₁ + 2)) = i.succ :=
             Fin.ext (by dsimp; omega)
           obtain ⟨w, hwC₁, hwEq⟩ := hmem₁ i
           exact (Subtype.ext (by rw [← hi, ← hidx, ← hEq, hidx, hwEq]) : u = w) ▸ hwC₁
@@ -713,7 +720,7 @@ private lemma markedMinimalDefining_linear_ne_zero {P : Type*} [PartialOrder P]
         simp [markedMinimalDefining, clmAddConstMarked, markedExtendDual, unmarkedProj,
           hpA, hrA, hne] at h1
   | chain q hq r hr _ _ C hC =>
-    have hrq : r ≠ q.1 := fun heq ↦ (heq ▸ hr).elim
+    have hrq : r ≠ q.val := fun heq ↦ (heq ▸ hr).elim
       (hadm.notMem_u₁_of_mem_u₂ hq) (hadm.u₂_subset_compl hq)
     have h1 := LinearMap.congr_fun hlin (Pi.single q (1 : ℝ))
     change ((∑ u ∈ C, unmarkedProj A u) - markedExtendDual A r) (Pi.single q (1 : ℝ)) = 0 at h1
@@ -781,7 +788,7 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
         by_cases hrA : r ∈ A
         · simp [hrA]
         · have hrq : (⟨r, hrA⟩ : {p : P // p ∉ A}) ≠ q := fun h ↦ by
-            have hval : r = q.1 := congrArg Subtype.val h
+            have hval : r = q.val := congrArg Subtype.val h
             exact hadm.notMem_u₁_of_mem_u₂ (hval ▸ hq) (hr.resolve_right hrA)
           simp [markedExtend_of_notMem hrA, x₀, hrq]
     have hstrict : ∀ k, k ≠ .zero q hq → markedMinimalDefining P A lam U₁ U₂ k x₀ < 0 :=
@@ -815,37 +822,37 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
       rw [markedMinimalDefining_apply]; dsimp only [x₀]
       rw [neg_lt_zero, markedTransfer_of_mem_u₂ hu, sub_pos]
       obtain ⟨s, hsu, hsEq⟩ := csSup_mem_of_finite_real
-        ((Set.toFinite {s : P | s < u.1}).image (markedExtend A lam v))
+        ((Set.toFinite {s : P | s < u.val}).image (markedExtend A lam v))
         (lower_markedExtend_nonempty hreg.1 v u)
-      have hur : u.1 ≠ r := fun h ↦ (h ▸ hr).elim
+      have hur : u.val ≠ r := fun h ↦ (h ▸ hr).elim
         (hadm.notMem_u₁_of_mem_u₂ hu) (hadm.u₂_subset_compl hu)
       have hlt := hvlt hsu fun hpair ↦ hur (Prod.mk.inj hpair).2
-      rw [← hsEq]; simpa [u.2] using hlt
+      rw [← hsEq]; simpa [u.property] using hlt
     | cov p' r' hp' hr' hcov' =>
       rw [markedMinimalDefining_apply]; dsimp only; rw [hext_x₀ p' hp', hext_x₀ r' hr', sub_neg]
       exact hvlt hcov'.lt fun hpair ↦ by rcases Prod.mk.inj hpair with ⟨rfl, rfl⟩; exact hkne rfl
     | chain u hu r' hr' hur' a C hC =>
       rw [markedMinimalDefining_apply]; dsimp only; rw [hext_x₀ r' hr']
       have hsum := (markedTransfer_sum_chain_le_and_lt hreg.1 hadm hu hC (v := v)).1
-      have hup : u.1 ≠ p := fun h ↦ (h ▸ hp).elim
+      have hup : u.val ≠ p := fun h ↦ (h ▸ hp).elim
         (hadm.notMem_u₁_of_mem_u₂ hu) (hadm.u₂_subset_compl hu)
       have hlt := hvlt hur'.lt fun hpair ↦ hup (Prod.mk.inj hpair).1
       dsimp only [x₀]; linarith
   | chain q hq r₀ hr₀ hqr₀ a₀ C₀ hC₀ =>
     obtain ⟨m, z, hz0, hzlast, hcov_z, hmemC, hCmem⟩ := hC₀.exists_covBy_seq
     have hz_strict : StrictMono z := Fin.strictMono_iff_lt_succ.mpr fun i ↦ (hcov_z i).lt
-    let _ : Preorder (SplicedCarrier P m q.1 r₀ z) :=
-      { le := fun u v ↦ splicedRel q.1 r₀ z u.val v.val, le_refl := fun _ ↦ Or.inl le_rfl
+    let _ : Preorder (SplicedCarrier P m q.val r₀ z) :=
+      { le := fun u v ↦ splicedRel q.val r₀ z u.val v.val, le_refl := fun _ ↦ Or.inl le_rfl
         le_trans := fun _ _ _ ↦ splicedRel_trans hqr₀ hzlast hcov_z }
-    have : Finite (SplicedCarrier P m q.1 r₀ z) :=
+    have : Finite (SplicedCarrier P m q.val r₀ z) :=
       Finite.of_equiv P ⟨SplicedCarrier.mk, SplicedCarrier.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    let Q := Antisymmetrization (SplicedCarrier P m q.1 r₀ z) (· ≤ ·)
+    let Q := Antisymmetrization (SplicedCarrier P m q.val r₀ z) (· ≤ ·)
     have : Finite Q := Finite.of_surjective _ Quot.mk_surjective
     let π : P → Q := fun p ↦ toAntisymmetrization (· ≤ ·) ⟨p⟩
-    have hπ_le_iff : ∀ u v : P, π u ≤ π v ↔ splicedRel q.1 r₀ z u v := fun _ _ ↦
+    have hπ_le_iff : ∀ u v : P, π u ≤ π v ↔ splicedRel q.val r₀ z u v := fun _ _ ↦
       toAntisymmetrization_le_toAntisymmetrization_iff
     have hπ_eq_iff : ∀ u v : P,
-        π u = π v ↔ u = v ∨ ((u = q.1 ∨ u = r₀) ∧ (v = q.1 ∨ v = r₀)) := fun u v ↦
+        π u = π v ↔ u = v ∨ ((u = q.val ∨ u = r₀) ∧ (v = q.val ∨ v = r₀)) := fun u v ↦
       ⟨fun h ↦ splicedRel_antisymm hqr₀ hzlast hcov_z
         ((hπ_le_iff u v).mp h.le) ((hπ_le_iff v u).mp h.ge),
        fun h ↦ le_antisymm ((hπ_le_iff u v).mpr <| by
@@ -858,18 +865,19 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
           · exact Or.inl le_rfl
           · exact Or.inr (Or.inl ⟨hv.elim (· ▸ hqr₀.le) (fun h ↦ h ▸ le_rfl),
               hu.elim (fun h ↦ h ▸ le_rfl) (· ▸ hqr₀.le)⟩))⟩
-    have hπ_inj_A : ∀ {a b : A}, π a.1 = π b.1 → a = b := fun {a b} hπ ↦ by
-      rcases (hπ_eq_iff a.1 b.1).mp hπ with hab | ⟨ha, hb⟩
+    have hπ_inj_A : ∀ {a b : A}, π a.val = π b.val → a = b := fun {a b} hπ ↦ by
+      rcases (hπ_eq_iff a.val b.val).mp hπ with hab | ⟨ha, hb⟩
       · exact Subtype.ext hab
       · rcases ha with ha | ha <;> rcases hb with hb | hb
-        exacts [False.elim (q.2 (ha ▸ a.2)), False.elim (q.2 (ha ▸ a.2)),
-          False.elim (q.2 (hb ▸ b.2)), Subtype.ext (ha.trans hb.symm)]
+        exacts [False.elim (q.property (ha ▸ a.property)),
+          False.elim (q.property (ha ▸ a.property)),
+          False.elim (q.property (hb ▸ b.property)), Subtype.ext (ha.trans hb.symm)]
     let B : Set Q := π '' A
-    let eAB : A ≃ B := Equiv.ofBijective (fun a ↦ ⟨π a.1, a.1, a.2, rfl⟩)
+    let eAB : A ≃ B := Equiv.ofBijective (fun a ↦ ⟨π a.val, a.val, a.property, rfl⟩)
       ⟨fun _ _ h ↦ hπ_inj_A (congrArg Subtype.val h),
        fun ⟨_, r, hrA, hrEq⟩ ↦ ⟨⟨r, hrA⟩, Subtype.ext hrEq⟩⟩
     let μ : B → ℝ := fun b ↦ lam (eAB.symm b)
-    have hμ_apply : ∀ a : A, μ ⟨π a.1, a.1, a.2, rfl⟩ = lam a := fun a ↦ by
+    have hμ_apply : ∀ a : A, μ ⟨π a.val, a.val, a.property, rfl⟩ = lam a := fun a ↦ by
       change lam (eAB.symm (eAB a)) = lam a; rw [Equiv.symm_apply_apply]
     have hminQ : ∀ c : Q, IsMin c → c ∈ B := fun c hc ↦ by
       obtain ⟨u, hu_rep⟩ := Quot.exists_rep c; subst hu_rep
@@ -889,14 +897,14 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
       obtain ⟨a₁, rfl⟩ := eAB.surjective b₁; obtain ⟨a₂, rfl⟩ := eAB.surjective b₂
       simp only [μ, Equiv.symm_apply_apply]
       have hne : a₁ ≠ a₂ := fun h ↦ hlt.ne (congrArg eAB h)
-      rcases (hπ_le_iff a₁.1 a₂.1).mp hlt.le with hleP | ⟨ha₁r, hqa₂⟩ | ⟨j, ha₁j, _, hja₂⟩
+      rcases (hπ_le_iff a₁.val a₂.val).mp hlt.le with hleP | ⟨ha₁r, hqa₂⟩ | ⟨j, ha₁j, _, hja₂⟩
       · exact hreg.2.1 (lt_of_le_of_ne hleP fun h ↦ hne (Subtype.ext (congrArg Subtype.val h)))
       · exact (isRegularMarkedPoset_iff_combinatorial.mp hreg).2.2 hqr₀ a₁ a₂ ha₁r hqa₂ hne
       · exact (isRegularMarkedPoset_iff_combinatorial.mp hreg).2.2 (hcov_z j) a₁ a₂
           ha₁j.le hja₂ hne
     obtain ⟨w, _, hw_strict⟩ :=
       exists_strictMono_markedOrderPolytope ⟨hminQ, hmaxQ, hμ_strict.monotone⟩ hμ_strict
-    let v : {p : P // p ∉ A} → ℝ := fun u ↦ markedExtend B μ w (π u.1)
+    let v : {p : P // p ∉ A} → ℝ := fun u ↦ markedExtend B μ w (π u.val)
     have hext : ∀ p : P, markedExtend A lam v p = markedExtend B μ w (π p) := fun p ↦ by
       by_cases hp : p ∈ A
       · exact (markedExtend_of_mem hp).trans
@@ -908,7 +916,7 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
       · rw [hEq]
       · exact (hw_strict (lt_of_le_of_ne ((hπ_le_iff r s).mpr (Or.inl hrs)) hEq)).le
     have hπ_lt_of_ne : ∀ {u₁ u₂ : P}, u₁ < u₂ →
-        ¬ ((u₁ = q.1 ∨ u₁ = r₀) ∧ (u₂ = q.1 ∨ u₂ = r₀)) → π u₁ < π u₂ := fun {u₁ u₂} huw hnot ↦
+        ¬ ((u₁ = q.val ∨ u₁ = r₀) ∧ (u₂ = q.val ∨ u₂ = r₀)) → π u₁ < π u₂ := fun {u₁ u₂} huw hnot ↦
       lt_of_le_of_ne ((hπ_le_iff u₁ u₂).mpr (Or.inl huw.le)) fun hEq ↦
         ((hπ_eq_iff u₁ u₂).mp hEq).elim huw.ne hnot
     let x₀ := markedTransfer A lam U₂ v
@@ -916,7 +924,7 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
       (markedTransfer_mem_markedChainOrderPolytope hreg.1 hadm hvP))
     have hext_x₀ : ∀ y ∈ U₁ ∪ A, markedExtend A lam x₀ y = markedExtend A lam v y :=
       fun y hy ↦ markedExtend_markedTransfer_union hadm v hy
-    have hπ_qr₀ : π q.1 = π r₀ := (hπ_eq_iff q.1 r₀).mpr (Or.inr ⟨Or.inl rfl, Or.inr rfl⟩)
+    have hπ_qr₀ : π q.val = π r₀ := (hπ_eq_iff q.val r₀).mpr (Or.inr ⟨Or.inl rfl, Or.inr rfl⟩)
     have hprops₀ := markedTransfer_sum_chain_le_and_lt hreg.1 hadm hq hC₀ (v := v)
     have htight : markedMinimalDefining P A lam U₁ U₂
         (.chain q hq r₀ hr₀ hqr₀ a₀ C₀ hC₀) x₀ = 0 := by
@@ -924,34 +932,34 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
       have hsum_eq := hprops₀.2.1 m z hz0 hzlast hcov_z hmemC hCmem fun j s hsz hs ↦ by
         have hz_lt_r₀ : z j.castSucc < r₀ :=
           lt_of_le_of_lt (hzlast ▸ hz_strict.monotone (Fin.le_last _)) hqr₀.lt
-        have hz_lt_q : z j.castSucc < q.1 :=
+        have hz_lt_q : z j.castSucc < q.val :=
           hzlast ▸ hz_strict (Fin.castSucc_lt_succ.trans_le (Fin.le_last j.succ))
         have hlt : π s < π (z j.castSucc) :=
           lt_of_le_of_ne ((hπ_le_iff s (z j.castSucc)).mpr (Or.inr (Or.inr ⟨j, hsz, hs, le_rfl⟩)))
             fun hEq ↦ ((hπ_eq_iff s (z j.castSucc)).mp hEq).elim hs fun ⟨_, h2⟩ ↦
               h2.elim hz_lt_q.ne hz_lt_r₀.ne
         rw [hext s, hext (z j.castSucc)]; exact (hw_strict hlt).le
-      rw [hsum_eq, hext q.1, hext r₀, hπ_qr₀, sub_self]
+      rw [hsum_eq, hext q.val, hext r₀, hπ_qr₀, sub_self]
     refine ⟨x₀, hx₀_min, htight, fun k hkne ↦ ?_⟩
     cases k with
     | zero u hu =>
       rw [markedMinimalDefining_apply]; dsimp only [x₀]
       rw [neg_lt_zero, markedTransfer_of_mem_u₂ hu, sub_pos]
       obtain ⟨s, hsu, hsEq⟩ := csSup_mem_of_finite_real
-        ((Set.toFinite {s : P | s < u.1}).image (markedExtend A lam v))
+        ((Set.toFinite {s : P | s < u.val}).image (markedExtend A lam v))
         (lower_markedExtend_nonempty hreg.1 v u)
-      have hur₀ : u.1 ≠ r₀ := fun h ↦ (h ▸ hr₀).elim
+      have hur₀ : u.val ≠ r₀ := fun h ↦ (h ▸ hr₀).elim
         (hadm.notMem_u₁_of_mem_u₂ hu) (hadm.u₂_subset_compl hu)
       have hlt := hπ_lt_of_ne hsu fun ⟨h1, h2⟩ ↦ h2.elim
         (fun h ↦ hsu.ne (by simp [h1.resolve_right fun hsr ↦
           (hsr ▸ h ▸ hsu).not_ge hqr₀.le, h])) hur₀
-      rw [← hsEq]; simpa [u.2, hext s, hext u.1] using hw_strict hlt
+      rw [← hsEq]; simpa [u.property, hext s, hext u.val] using hw_strict hlt
     | cov p' r' hp' hr' hcov' =>
       rw [markedMinimalDefining_apply]; dsimp only
       rw [hext_x₀ p' hp', hext_x₀ r' hr', sub_neg, hext p', hext r']
-      have hpq : p' ≠ q.1 := fun h ↦ (h ▸ hp').elim
+      have hpq : p' ≠ q.val := fun h ↦ (h ▸ hp').elim
         (hadm.notMem_u₁_of_mem_u₂ hq) (hadm.u₂_subset_compl hq)
-      have hrq : r' ≠ q.1 := fun h ↦ (h ▸ hr').elim
+      have hrq : r' ≠ q.val := fun h ↦ (h ▸ hr').elim
         (hadm.notMem_u₁_of_mem_u₂ hq) (hadm.u₂_subset_compl hq)
       exact hw_strict (hπ_lt_of_ne hcov'.lt fun ⟨h1, h2⟩ ↦
         hcov'.ne ((h1.resolve_left hpq).trans (h2.resolve_left hrq).symm))
@@ -966,10 +974,10 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
         have hlt := (markedTransfer_sum_chain_le_and_lt hreg.1 hadm hu hC (v := v)).2.2
           ⟨m₁, z₁, hz₁0, hz₁last, hcov₁, hmem₁, hCmem₁,
             i, z j.castSucc, hij_succ.symm ▸ (hcov_z j).lt, hij_cast.symm, ?_⟩
-        · dsimp only [x₀]; rw [hext u.1] at hlt; rw [hext r₀, ← hπ_qr₀]; linarith
+        · dsimp only [x₀]; rw [hext u.val] at hlt; rw [hext r₀, ← hπ_qr₀]; linarith
         · have hz_lt_r₀ : z j.castSucc < r₀ :=
             lt_of_le_of_lt (hzlast ▸ hz_strict.monotone (Fin.le_last _)) hqr₀.lt
-          have hz_lt_u : z j.castSucc < u.1 :=
+          have hz_lt_u : z j.castSucc < u.val :=
             hzlast ▸ hz_strict (Fin.castSucc_lt_succ.trans_le (Fin.le_last j.succ))
           have hltπ : π (z₁ i.castSucc) < π (z j.castSucc) :=
             lt_of_le_of_ne ((hπ_le_iff (z₁ i.castSucc) (z j.castSucc)).mpr
@@ -978,13 +986,13 @@ private lemma exists_strict_witness_minimalDefining {P : Type*} [PartialOrder P]
                   h2.elim hz_lt_u.ne hz_lt_r₀.ne
           rw [hext _, hext _]; exact hw_strict hltπ
       · have hsum := (markedTransfer_sum_chain_le_and_lt hreg.1 hadm hu hC (v := v)).1
-        have hur₀ : u.1 ≠ r₀ := fun h ↦ (h ▸ hr₀).elim
+        have hur₀ : u.val ≠ r₀ := fun h ↦ (h ▸ hr₀).elim
           (hadm.notMem_u₁_of_mem_u₂ hu) (hadm.u₂_subset_compl hu)
-        have hr'q : r' ≠ q.1 := fun h ↦ (h ▸ hr').elim
+        have hr'q : r' ≠ q.val := fun h ↦ (h ▸ hr').elim
           (hadm.notMem_u₁_of_mem_u₂ hq) (hadm.u₂_subset_compl hq)
         have hlt := hπ_lt_of_ne hur'.lt fun ⟨h1, h2⟩ ↦
           hur_pair (Prod.ext (Subtype.ext (h1.resolve_right hur₀)) (h2.resolve_left hr'q))
-        dsimp only [x₀] at *; rw [hext u.1, hext r'] at *; have := hw_strict hlt; linarith
+        dsimp only [x₀] at *; rw [hext u.val, hext r'] at *; have := hw_strict hlt; linarith
 
 private lemma isFacet_of_minimalDefining {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ}
@@ -1023,7 +1031,7 @@ private lemma isFacet_of_minimalDefining {P : Type*} [PartialOrder P] [Finite P]
 `x q = 0` (`q ∈ U₂`) is a facet of `Order.markedChainOrderPolytope P A lam U₁ U₂`. -/
 theorem isFacet_markedCoZeroFacet {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hreg : IsRegularMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂) :
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂) :
     Convex.IsFacet (markedChainOrderPolytope P A lam U₁ U₂)
       (markedCoZeroFacet P A lam U₁ U₂ q) := by
   convert isFacet_of_minimalDefining hreg hadm (.zero q hq) using 1
@@ -1046,8 +1054,8 @@ slice `lam a + ∑ u ∈ C, x u = markedExtend A lam x r` (`q ∈ U₂`, `q.1 �
 of `Order.markedChainOrderPolytope P A lam U₁ U₂`. -/
 theorem isFacet_markedCoChainFacet {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hreg : IsRegularMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂)
-    {r : P} (hr : r ∈ U₁ ∪ A) (hqr : q.1 ⋖ r) {a : A} {C : Finset {p : P // p ∉ A}}
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂)
+    {r : P} (hr : r ∈ U₁ ∪ A) (hqr : q.val ⋖ r) {a : A} {C : Finset {p : P // p ∉ A}}
     (hC : IsMarkedSatChain P A q a C) :
     Convex.IsFacet (markedChainOrderPolytope P A lam U₁ U₂)
       (markedCoChainFacet P A lam U₁ U₂ a C r) := by
@@ -1061,11 +1069,11 @@ theorem isFacet_markedChainOrderPolytope_iff {P : Type*} [PartialOrder P] [Finit
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hreg : IsRegularMarkedPoset P A lam)
     (hadm : IsAdmissibleDecomposition P A U₁ U₂) (F : Set ({p : P // p ∉ A} → ℝ)) :
     Convex.IsFacet (markedChainOrderPolytope P A lam U₁ U₂) F ↔
-      (∃ (q : {p : P // p ∉ A}), q.1 ∈ U₂ ∧ F = markedCoZeroFacet P A lam U₁ U₂ q) ∨
+      (∃ (q : {p : P // p ∉ A}), q.val ∈ U₂ ∧ F = markedCoZeroFacet P A lam U₁ U₂ q) ∨
       (∃ (p r : P), p ∈ U₁ ∪ A ∧ r ∈ U₁ ∪ A ∧ p ⋖ r ∧
         F = markedCoCovFacet P A lam U₁ U₂ p r) ∨
       (∃ (q : {p : P // p ∉ A}) (r : P) (a : A) (C : Finset {p : P // p ∉ A}),
-        q.1 ∈ U₂ ∧ r ∈ U₁ ∪ A ∧ q.1 ⋖ r ∧ IsMarkedSatChain P A q a C ∧
+        q.val ∈ U₂ ∧ r ∈ U₁ ∪ A ∧ q.val ⋖ r ∧ IsMarkedSatChain P A q a C ∧
         F = markedCoChainFacet P A lam U₁ U₂ a C r) := by
   have := Fintype.ofFinite {p : P // p ∉ A}
   refine ⟨fun hF ↦ ?_, ?_⟩
@@ -1137,10 +1145,10 @@ noncomputable def markedChainOrderPolytopeFacetEquiv {P : Type*} [PartialOrder P
 `lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u` is bounded above by `markedExtend A lam v q.1`. -/
 theorem markedTransfer_sum_markedSatChain_le {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hmark : IsMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂)
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂)
     {a : A} {C : Finset {p : P // p ∉ A}} (hC : IsMarkedSatChain P A q a C)
     (v : {p : P // p ∉ A} → ℝ) :
-    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.1 :=
+    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u ≤ markedExtend A lam v q.val :=
   (markedTransfer_sum_chain_le_and_lt hmark hadm hq hC (v := v)).1
 
 /-- Telescoping equality for `markedTransfer` along the cover enumeration of a marked saturated
@@ -1148,15 +1156,15 @@ chain `(a, C)` when every alternative strict predecessor at each step has no lar
 value. -/
 theorem markedTransfer_sum_markedSatChain_eq {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hmark : IsMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂)
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂)
     {a : A} {C : Finset {p : P // p ∉ A}} (hC : IsMarkedSatChain P A q a C)
-    (v : {p : P // p ∉ A} → ℝ) (m : ℕ) (z : Fin (m + 2) → P) (hz0 : z 0 = a.1)
-    (hzlast : z (Fin.last (m + 1)) = q.1) (hcov : ∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ)
-    (hmemC : ∀ i : Fin (m + 1), ∃ u ∈ C, u.1 = z i.succ)
-    (hCmem : ∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.1)
+    (v : {p : P // p ∉ A} → ℝ) (m : ℕ) (z : Fin (m + 2) → P) (hz0 : z 0 = a.val)
+    (hzlast : z (Fin.last (m + 1)) = q.val) (hcov : ∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ)
+    (hmemC : ∀ i : Fin (m + 1), ∃ u ∈ C, u.val = z i.succ)
+    (hCmem : ∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.val)
     (hall : ∀ (i : Fin (m + 1)) (s : P), s < z i.succ → s ≠ z i.castSucc →
       markedExtend A lam v s ≤ markedExtend A lam v (z i.castSucc)) :
-    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.1 :=
+    lam a + ∑ u ∈ C, markedTransfer A lam U₂ v u = markedExtend A lam v q.val :=
   (markedTransfer_sum_chain_le_and_lt hmark hadm hq hC (v := v)).2.1 m z hz0 hzlast hcov hmemC
     hCmem hall
 
@@ -1164,14 +1172,14 @@ theorem markedTransfer_sum_markedSatChain_eq {P : Type*} [PartialOrder P] [Finit
 admissibility of `(U₁, U₂)`. -/
 theorem isAdmissibleDecomposition_insert_sdiff {P : Type*} [PartialOrder P]
     {A U₁ U₂ : Set P} (hadm : IsAdmissibleDecomposition P A U₁ U₂)
-    {q : {p : P // p ∉ A}} (hqmax : ∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → q ≤ u → u = q) :
-    IsAdmissibleDecomposition P A (insert q.1 U₁) (U₂ \ {q.1}) := by
+    {q : {p : P // p ∉ A}} (hqmax : ∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → q ≤ u → u = q) :
+    IsAdmissibleDecomposition P A (insert q.val U₁) (U₂ \ {q.val}) := by
   refine ⟨Set.disjoint_left.mpr fun p hp1 hp2 ↦
       hp1.elim hp2.2 fun hp1' ↦ Set.disjoint_left.mp hadm.1 hp1' hp2.1, ?_, ?_⟩
   · ext p; constructor
     · rintro ((rfl | hp1) | ⟨hp2, _⟩)
-      exacts [q.2, hadm.u₁_subset_compl hp1, hadm.u₂_subset_compl hp2]
-    · intro hpA; by_cases hpq : p = q.1
+      exacts [q.property, hadm.u₁_subset_compl hp1, hadm.u₂_subset_compl hp2]
+    · intro hpA; by_cases hpq : p = q.val
       · exact Or.inl (Or.inl hpq)
       · exact (hadm.mem_u₁_or_mem_u₂_of_notMem hpA).elim (Or.inl ∘ Or.inr)
           fun hp2 ↦ Or.inr ⟨hp2, hpq⟩

@@ -56,6 +56,12 @@ explicit non-tautology and nontrivial separation witnesses.
   `YangBaxter.exists_nontrivial_not_isNondegenerateYBESolution`.
 - `def:ybe-retraction-congruence`: `YangBaxter.ybeRetractSetoid`,
   `YangBaxter.ybeRetractSetoid_def`, `YangBaxter.ybeRetractSetoid_rel`.
+
+## References
+
+* V. Bardakov, B. Chuzinov, I. Emel'yanenkov, M. Ivanov, T. Kozlovskaya, et al.,
+  *Set-theoretical solutions of simplex equations*, arXiv:2206.08906 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

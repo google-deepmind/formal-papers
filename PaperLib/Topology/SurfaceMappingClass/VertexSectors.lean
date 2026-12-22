@@ -50,10 +50,10 @@ private lemma vertex_initial_arc {S : Type*} [TopologicalSpace S] [DecidableEq S
     by_cases ht1 : t = 1
     · rw [ht1, segParam_one]; obtain ⟨w, -, hw⟩ := hm_Γ; exact ⟨w, hw⟩
     · have hlt : segParam 0 m t < m := by
-        rcases eq_or_lt_of_le t.2.1 with h0 | ht0
+        rcases eq_or_lt_of_le t.property.1 with h0 | ht0
         · have ht0' : t = 0 := Subtype.ext h0.symm
           rw [ht0']; simpa using hm.1
-        · exact (segParam_mem_Ioo hm.1 ⟨ht0, lt_of_le_of_ne t.2.2 ht1⟩).2
+        · exact (segParam_mem_Ioo hm.1 ⟨ht0, lt_of_le_of_ne t.property.2 ht1⟩).2
       obtain ⟨w, -, hw⟩ := hm_in _ hlt; exact ⟨w, hw⟩
   let φH : ℂ ≃ₜ range φ := hφ.isEmbedding.toHomeomorph
   let αC : C(I, ℂ) :=
@@ -151,10 +151,10 @@ private lemma exists_vertex_two_sectors
     · obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v e₁
         (show segParam 0 m₁ t₁ ∈ Ioo (0 : I) 1 from by
           have hgt : (0 : I) < segParam 0 m₁ t₁ := by
-            rcases eq_or_lt_of_le t₁.2.2 with h1' | ht1
+            rcases eq_or_lt_of_le t₁.property.2 with h1' | ht1
             · have ht1' : t₁ = 1 := Subtype.ext h1'
               rw [ht1']; simpa using hm₁.1.1
-            · exact (segParam_mem_Ioo hm₁.1.1 ⟨lt_of_le_of_ne t₁.2.1 (Ne.symm h1), ht1⟩).1
+            · exact (segParam_mem_Ioo hm₁.1.1 ⟨lt_of_le_of_ne t₁.property.1 (Ne.symm h1), ht1⟩).1
           exact ⟨hgt, (segParam_range hm₁.1.1 ▸ mem_range_self t₁).2.trans_lt hm₁.1.2⟩)
       obtain ⟨s₂, hs₂⟩ :=
         (G.range_orientFrom v e₂).subset (mem_range_self (segParam 0 m₂ t₂))
@@ -176,7 +176,7 @@ private lemma exists_vertex_two_sectors
     have ht1 : (t : ℝ) < 1 := ht.2
     dsimp only [γ]; rw [Path.trans_apply]; split_ifs with hle
     · refine hα₁_in ⟨unitInterval.symm ⟨2 * (t : ℝ), ⟨by linarith, by linarith⟩⟩,
-        ⟨(unitInterval.symm _).2.1, ?_⟩, rfl⟩
+        ⟨(unitInterval.symm _).property.1, ?_⟩, rfl⟩
       change 1 - 2 * (t : ℝ) < 1; linarith
     · refine hα₂_in ⟨⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith⟩⟩,
         ⟨by change (0 : ℝ) ≤ 2 * (t : ℝ) - 1; linarith, ?_⟩, rfl⟩
@@ -188,8 +188,8 @@ private lemma exists_vertex_two_sectors
       · exact Or.inl (ht0 ▸ γ.source)
       · by_cases ht1 : t = 1
         · exact Or.inr (ht1 ▸ γ.target)
-        · exact (hγ_Ioo ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-            lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩).2 hwΓ |>.elim
+        · exact (hγ_Ioo ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+            lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩).2 hwΓ |>.elim
     · rintro (rfl | rfl)
       · exact ⟨⟨0, γ.source⟩, hp₁_Γ⟩
       · exact ⟨⟨1, γ.target⟩, hp₂_Γ⟩
@@ -245,9 +245,9 @@ private lemma exists_vertex_two_sectors
                   (hφA w).symm.trans hs.symm⟩).elim
           rw [hinc] at he_inc
           rcases Finset.mem_insert.mp he_inc with rfl | he2
-          · exact Or.inl ⟨s, ⟨s.2.1, hs_lt⟩, hs⟩
+          · exact Or.inl ⟨s, ⟨s.property.1, hs_lt⟩, hs⟩
           · rcases Finset.mem_singleton.mp he2 with rfl
-            exact Or.inr ⟨s, ⟨s.2.1, hs_lt⟩, hs⟩
+            exact Or.inr ⟨s, ⟨s.property.1, hs_lt⟩, hs⟩
         · exact (Set.disjoint_left.mp (he_avoid e he_inc) ⟨t, ht⟩ hw_cb).elim
     · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
       · exact ⟨htr_in (hm₁.2.2.1 t ht.2),
@@ -263,9 +263,9 @@ private lemma exists_vertex_two_sectors
       have hz_notΓ : z ∉ Γ := (mem_jordanInside_iff.mp hz_in).2
       rw [Path.trans_range, Path.symm_range] at hzγ
       rcases hzγ with ⟨t, rfl⟩ | ⟨t, rfl⟩
-      · exact Or.inl ⟨t, ⟨t.2.1, lt_of_le_of_ne t.2.2 fun h1 ↦
+      · exact Or.inl ⟨t, ⟨t.property.1, lt_of_le_of_ne t.property.2 fun h1 ↦
           hz_notΓ (h1 ▸ α₁.target.symm ▸ hp₁_Γ)⟩, rfl⟩
-      · exact Or.inr ⟨t, ⟨t.2.1, lt_of_le_of_ne t.2.2 fun h1 ↦
+      · exact Or.inr ⟨t, ⟨t.property.1, lt_of_le_of_ne t.property.2 fun h1 ↦
           hz_notΓ (h1 ▸ α₂.target.symm ▸ hp₂_Γ)⟩, rfl⟩
     · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
       · exact ⟨hα₁_in ⟨t, ht, rfl⟩,
@@ -278,15 +278,15 @@ private lemma exists_vertex_two_sectors
       φ '' (αa '' Ico (0 : I) 1) = G.orientFrom v ea '' Ico 0 ma := by
     intro ea ma pa αa hma hfa; ext y; simp only [mem_image]; constructor
     · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-      refine ⟨segParam 0 ma t, ⟨(segParam 0 ma t).2.1, ?_⟩, (hfa t).symm⟩
+      refine ⟨segParam 0 ma t, ⟨(segParam 0 ma t).property.1, ?_⟩, (hfa t).symm⟩
       rcases eq_or_lt_of_le ht.1 with rfl | ht0
       · simpa using hma.1
       · exact (segParam_mem_Ioo hma.1 ⟨ht0, ht.2⟩).2
     · rintro ⟨s, hs, rfl⟩
       obtain ⟨t, ht⟩ := (segParam_range hma.1).symm.subset ⟨hs.1, hs.2.le⟩
-      have ht_lt : t < 1 := lt_of_le_of_ne t.2.2 fun h1 ↦
+      have ht_lt : t < 1 := lt_of_le_of_ne t.property.2 fun h1 ↦
         hs.2.ne (by rw [← ht, h1, segParam_one])
-      exact ⟨_, ⟨t, ⟨t.2.1, ht_lt⟩, rfl⟩, (hfa t).trans (congrArg _ ht)⟩
+      exact ⟨_, ⟨t, ⟨t.property.1, ht_lt⟩, rfl⟩, (hfa t).trans (congrArg _ ht)⟩
   have hφ_γ_in : φ '' (jordanInside Γ ∩ range γ) =
       (G.orientFrom v e₁ '' Ico 0 m₁) ∪ (G.orientFrom v e₂ '' Ico 0 m₂) := by
     rw [hγ_inter_in, image_union, hIco_eq hm₁.1 hφα₁, hIco_eq hm₂.1 hφα₂]
@@ -408,10 +408,10 @@ private lemma exists_vertex_three_sectors
     · obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v ea
         (show segParam 0 ma t₁ ∈ Ioo (0 : I) 1 from by
           have hgt : (0 : I) < segParam 0 ma t₁ := by
-            rcases eq_or_lt_of_le t₁.2.2 with h1' | ht1
+            rcases eq_or_lt_of_le t₁.property.2 with h1' | ht1
             · have ht1' : t₁ = 1 := Subtype.ext h1'
               rw [ht1']; simpa using hma.1
-            · exact (segParam_mem_Ioo hma.1 ⟨lt_of_le_of_ne t₁.2.1 (Ne.symm h1), ht1⟩).1
+            · exact (segParam_mem_Ioo hma.1 ⟨lt_of_le_of_ne t₁.property.1 (Ne.symm h1), ht1⟩).1
           exact ⟨hgt, (segParam_range hma.1 ▸ mem_range_self t₁).2.trans_lt hma.2⟩)
       obtain ⟨s₂, hs₂⟩ :=
         (G.range_orientFrom v eb).subset (mem_range_self (segParam 0 mb t₂))
@@ -445,7 +445,7 @@ private lemma exists_vertex_three_sectors
     have ht1 : (t : ℝ) < 1 := ht.2
     dsimp only [γ₁₂]; rw [Path.trans_apply]; split_ifs with hle
     · refine hα₁_in ⟨unitInterval.symm ⟨2 * (t : ℝ), ⟨by linarith, by linarith⟩⟩,
-        ⟨(unitInterval.symm _).2.1, ?_⟩, rfl⟩
+        ⟨(unitInterval.symm _).property.1, ?_⟩, rfl⟩
       change 1 - 2 * (t : ℝ) < 1; linarith
     · refine hα₂_in ⟨⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith⟩⟩,
         ⟨by change (0 : ℝ) ≤ 2 * (t : ℝ) - 1; linarith, ?_⟩, rfl⟩
@@ -457,8 +457,8 @@ private lemma exists_vertex_three_sectors
       · exact Or.inl (ht0 ▸ γ₁₂.source)
       · by_cases ht1 : t = 1
         · exact Or.inr (ht1 ▸ γ₁₂.target)
-        · exact (hγ₁₂_Ioo ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-            lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩).2 hwΓ |>.elim
+        · exact (hγ₁₂_Ioo ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+            lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩).2 hwΓ |>.elim
     · rintro (rfl | rfl)
       · exact ⟨⟨0, γ₁₂.source⟩, hp₁_Γ⟩
       · exact ⟨⟨1, γ₁₂.target⟩, hp₂_Γ⟩
@@ -564,9 +564,9 @@ private lemma exists_vertex_three_sectors
     · exact hp23 h2.symm
   obtain ⟨s₃, hs₃_eq⟩ := hp₃_mem_Γ₂
   have hs₃_Ioo : s₃ ∈ Ioo (0 : I) 1 :=
-    ⟨lt_of_le_of_ne s₃.2.1
+    ⟨lt_of_le_of_ne s₃.property.1
         (Ne.symm fun h0 ↦ hp13 (Γ₂.source.symm.trans (h0 ▸ hs₃_eq))),
-     lt_of_le_of_ne s₃.2.2 fun h1 ↦ hp23 (Γ₂.target.symm.trans (h1 ▸ hs₃_eq))⟩
+     lt_of_le_of_ne s₃.property.2 fun h1 ↦ hp23 (Γ₂.target.symm.trans (h1 ▸ hs₃_eq))⟩
   let Γ₂a : Path p₁ p₃ :=
     ⟨Γ₂.toContinuousMap.comp (segParam 0 s₃), by simp [Γ₂.source], by simp [hs₃_eq]⟩
   let Γ₂b : Path p₃ p₂ :=
@@ -581,9 +581,9 @@ private lemma exists_vertex_three_sectors
     · rintro (⟨t, rfl⟩ | ⟨t, rfl⟩) <;> exact ⟨_, rfl⟩
     · rintro ⟨t, rfl⟩
       rcases le_total t s₃ with hle | hge
-      · obtain ⟨u, hu⟩ := (segParam_range hs₃_Ioo.1).symm.subset ⟨t.2.1, hle⟩
+      · obtain ⟨u, hu⟩ := (segParam_range hs₃_Ioo.1).symm.subset ⟨t.property.1, hle⟩
         exact Or.inl ⟨u, congrArg Γ₂ hu⟩
-      · obtain ⟨u, hu⟩ := (segParam_range hs₃_Ioo.2).symm.subset ⟨hge, t.2.2⟩
+      · obtain ⟨u, hu⟩ := (segParam_range hs₃_Ioo.2).symm.subset ⟨hge, t.property.2⟩
         exact Or.inr ⟨u, congrArg Γ₂ hu⟩
   have hΓ₂ab_inter : range Γ₂a ∩ range Γ₂b = {p₃} := by
     ext w; constructor
@@ -664,7 +664,7 @@ private lemma exists_vertex_three_sectors
       · by_cases ht1 : t = 1
         · exact Or.inr (ht1 ▸ α₃.target)
         · have hzD₂ : α₃ t ∈ D₂ := hα₃_in_D₂
-            ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩
+            ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩
           exact ((mem_jordanInside_iff.mp hzD₂).2 (hA₁₂_union ▸ hzC)).elim
     · rintro (rfl | rfl)
       · exact ⟨⟨0, α₃.source⟩, Or.inl ⟨0, A₁.source⟩⟩
@@ -726,11 +726,11 @@ private lemma exists_vertex_three_sectors
                   (hφA w).symm.trans hs.symm⟩).elim
           rw [hinc] at he_inc
           rcases Finset.mem_insert.mp he_inc with rfl | he23
-          · exact Or.inl (Or.inl ⟨s, ⟨s.2.1, hs_lt⟩, hs⟩)
+          · exact Or.inl (Or.inl ⟨s, ⟨s.property.1, hs_lt⟩, hs⟩)
           · rcases Finset.mem_insert.mp he23 with rfl | he3
-            · exact Or.inl (Or.inr ⟨s, ⟨s.2.1, hs_lt⟩, hs⟩)
+            · exact Or.inl (Or.inr ⟨s, ⟨s.property.1, hs_lt⟩, hs⟩)
             · rcases Finset.mem_singleton.mp he3 with rfl
-              exact Or.inr ⟨s, ⟨s.2.1, hs_lt⟩, hs⟩
+              exact Or.inr ⟨s, ⟨s.property.1, hs_lt⟩, hs⟩
         · exact (Set.disjoint_left.mp (he_avoid e he_inc) ⟨t, ht⟩ hw_cb).elim
     · rintro ((⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩) | ⟨t, ht, rfl⟩)
       · exact ⟨htr_in (hm₁.2.2.1 t ht.2),
@@ -747,15 +747,15 @@ private lemma exists_vertex_three_sectors
       φ '' (αa '' Ico (0 : I) 1) = G.orientFrom v ea '' Ico 0 ma := by
     intro ea ma pa αa hma hfa; ext y; simp only [mem_image]; constructor
     · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-      refine ⟨segParam 0 ma t, ⟨(segParam 0 ma t).2.1, ?_⟩, (hfa t).symm⟩
+      refine ⟨segParam 0 ma t, ⟨(segParam 0 ma t).property.1, ?_⟩, (hfa t).symm⟩
       rcases eq_or_lt_of_le ht.1 with rfl | ht0
       · simpa using hma.1
       · exact (segParam_mem_Ioo hma.1 ⟨ht0, ht.2⟩).2
     · rintro ⟨s, hs, rfl⟩
       obtain ⟨t, ht⟩ := (segParam_range hma.1).symm.subset ⟨hs.1, hs.2.le⟩
-      have ht_lt : t < 1 := lt_of_le_of_ne t.2.2 fun h1 ↦
+      have ht_lt : t < 1 := lt_of_le_of_ne t.property.2 fun h1 ↦
         hs.2.ne (by rw [← ht, h1, segParam_one])
-      exact ⟨_, ⟨t, ⟨t.2.1, ht_lt⟩, rfl⟩, (hfa t).trans (congrArg _ ht)⟩
+      exact ⟨_, ⟨t, ⟨t.property.1, ht_lt⟩, rfl⟩, (hfa t).trans (congrArg _ ht)⟩
   have hφ_γ₁₂_in : φ '' (jordanInside Γ ∩ range γ₁₂) =
       (G.orientFrom v e₁ '' Ico 0 m₁) ∪ (G.orientFrom v e₂ '' Ico 0 m₂) := by
     have hset : jordanInside Γ ∩ range γ₁₂ =
@@ -765,9 +765,9 @@ private lemma exists_vertex_three_sectors
         have hz_notΓ : z ∉ Γ := (mem_jordanInside_iff.mp hz_in).2
         rw [Path.trans_range, Path.symm_range] at hzγ
         rcases hzγ with ⟨t, rfl⟩ | ⟨t, rfl⟩
-        · exact Or.inl ⟨t, ⟨t.2.1, lt_of_le_of_ne t.2.2 fun h1 ↦
+        · exact Or.inl ⟨t, ⟨t.property.1, lt_of_le_of_ne t.property.2 fun h1 ↦
             hz_notΓ (h1 ▸ α₁.target.symm ▸ hp₁_Γ)⟩, rfl⟩
-        · exact Or.inr ⟨t, ⟨t.2.1, lt_of_le_of_ne t.2.2 fun h1 ↦
+        · exact Or.inr ⟨t, ⟨t.property.1, lt_of_le_of_ne t.property.2 fun h1 ↦
             hz_notΓ (h1 ▸ α₂.target.symm ▸ hp₂_Γ)⟩, rfl⟩
       · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
         · exact ⟨hα₁_in ⟨t, ht, rfl⟩,
@@ -790,7 +790,7 @@ private lemma exists_vertex_three_sectors
         G.orientFrom v e₃ '' Ico 0 m₃ := by
       rw [← hIco_eq hm₃.1 hφα₃]; congr 1; ext z; constructor
       · rintro ⟨hz_in, ⟨t, rfl⟩⟩
-        exact ⟨t, ⟨t.2.1, lt_of_le_of_ne t.2.2 fun h1 ↦
+        exact ⟨t, ⟨t.property.1, lt_of_le_of_ne t.property.2 fun h1 ↦
           (mem_jordanInside_iff.mp hz_in).2 (h1 ▸ α₃.target.symm ▸ hp₃_Γ)⟩, rfl⟩
       · rintro ⟨t, ht, rfl⟩; exact ⟨hα₃_in ⟨t, ht, rfl⟩, mem_range_self t⟩
     rw [h1, hcar_in, ← hφ_γ₁₂_in, ← hφ_α₃_in, ← image_union,
@@ -811,7 +811,7 @@ private lemma exists_vertex_three_sectors
         · exact (mem_jordanInside_iff.mp (hsplit₁.symm.subset (Or.inl hzD₁)).1).2
             (ht1 ▸ α₃.target.symm ▸ hp₃_Γ)
         · exact Set.disjoint_left.mp hdisj₁ hzD₁ (hα₃_in_D₂
-            ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)
+            ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)
     rw [hD₁_disj_α₃.sdiff_eq_left, union_assoc]
   have hcl_sub : ∀ {s : Set ℂ} {D : Set ℂ},
       s ⊆ frontier D → φ '' s ⊆ closure (φ '' D) := by

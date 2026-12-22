@@ -63,6 +63,12 @@ functions.
   `Metric.not_abs_sub_le_mul_projSphereDist_odd_euclideanFinTwo`,
   `Metric.sphereOffAntipodalPairs_euclideanFinOne_eq_empty`: concrete positive and sharpness
   benchmarks on `EuclideanSpace ℝ (Fin 2)` and `EuclideanSpace ℝ (Fin 1)`.
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, Pascal J. Thomas, *Lipschitzness of the width and diameter
+  functions of convex bodies in $\mathbb R^n$*, arXiv:2406.12537 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -119,7 +125,7 @@ theorem projSphereDist_self {u : E} (hu : u ∈ sphere (0 : E) 1) : projSphereDi
 /-- Self-distance vanishes on `sphere (0 : E) 1`. -/
 @[simp, grind =]
 theorem projSphereDist_coe_self (u : sphere (0 : E) 1) : projSphereDist (u : E) (u : E) = 0 :=
-  projSphereDist_self u.2
+  projSphereDist_self u.property
 
 /-- `Metric.projSphereDist` is nonnegative for all `u, v : E`. -/
 theorem projSphereDist_nonneg (u v : E) : 0 ≤ projSphereDist u v := Real.arccos_nonneg |⟪u, v⟫|
@@ -169,7 +175,7 @@ coincides with the intrinsic geodesic distance `sphericalDist 1 u v`. -/
 theorem projSphereDist_eq_sphericalDist_of_inner_nonneg {u v : sphere (0 : E) 1}
     (huv : 0 ≤ ⟪(u : E), (v : E)⟫) :
     projSphereDist (u : E) (v : E) = sphericalDist 1 u v := by
-  rw [sphericalDist_one, projSphereDist_eq_angle_of_inner_nonneg u.2 v.2 huv]
+  rw [sphericalDist_one, projSphereDist_eq_angle_of_inner_nonneg u.property v.property huv]
 
 /-- For `u, v : sphere (0 : E) 1` with `⟪(u : E), (v : E)⟫ ≤ 0`, `projSphereDist (u : E) (v : E)`
 coincides with `sphericalDist 1 u (-v)`. -/
@@ -476,7 +482,8 @@ theorem nhdsWithin_sphereOffAntipodalPairs_neBot {u : E}
   refine nhdsWithin_sphereOffAntipodalPairs_neBot_of_exists_ortho hu
     ⟨‖(v : E)‖⁻¹ • (v : E), ?_, ?_⟩
   · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hvn.le), inv_mul_cancel₀ hvn.ne']
-  · rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.2, mul_zero]
+  · rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.property,
+      mul_zero]
 
 /-- Asymptotic equivalence `‖p.1 - p.2‖ / projSphereDist p.1 p.2 → 1` along
 `nhdsWithin (u, u) (sphereOffAntipodalPairs E)` for `u ∈ sphere (0 : E) 1`. -/
@@ -608,7 +615,7 @@ private lemma abs_sub_le_mul_of_local_lipschitz_Icc {g : ℝ → ℝ} {a b : ℝ
     |g a - g b| ≤ (K : ℝ) * (b - a) := by
   rcases hab.eq_or_lt with rfl | hlt
   · simp
-  · choose δ hδ_pos hδ_lip using fun x : Icc a b ↦ hloc x.1 x.2
+  · choose δ hδ_pos hδ_lip using fun x : Icc a b ↦ hloc x.val x.property
     have hcov : Icc a b ⊆ ⋃ x : Icc a b, ball (x : ℝ) (δ x / 2) := by
       intro t ht
       refine mem_iUnion.2 ⟨⟨t, ht⟩, ?_⟩
@@ -880,11 +887,11 @@ theorem abs_sub_le_mul_projSphereDist_of_even_of_local_bound {f : E → ℝ}
       linarith
     have himg : ((fun t : ℝ ↦ (slerp u v t : E)) '' Icc 0 1) ⊆ sphere (0 : E) 1 := by
       rintro _ ⟨t, _, rfl⟩
-      exact (slerp u v t).2
+      exact (slerp u v t).property
     refine abs_sub_le_mul_projSphereDist_of_slerp_local_bound (u := u) (v := v) hab
       (hf_cont.mono himg) finite_empty hL ?_
     intro t _ ε hε
-    obtain ⟨δ₀, hδ₀, hlip⟩ := hloc (slerp u v t : E) (slerp u v t).2 ε hε
+    obtain ⟨δ₀, hδ₀, hlip⟩ := hloc (slerp u v t : E) (slerp u v t).property ε hε
     have hmap : Continuous (fun s : ℝ ↦ (u, v, s)) :=
       continuous_const.prodMk (continuous_const.prodMk continuous_id)
     have hcont_t : ContinuousAt (fun s : ℝ ↦ (slerp u v s : E)) t :=
@@ -896,7 +903,8 @@ theorem abs_sub_le_mul_projSphereDist_of_even_of_local_bound {f : E → ℝ}
       simpa [dist_eq_norm] using hball (by simpa [Real.dist_eq] using d1)
     have hw'' : ‖(slerp u v t'' : E) - (slerp u v t : E)‖ < δ₀ := by
       simpa [dist_eq_norm] using hball (by simpa [Real.dist_eq] using d2)
-    exact hlip (slerp u v t' : E) (slerp u v t').2 (slerp u v t'' : E) (slerp u v t'').2 hw' hw''
+    exact hlip (slerp u v t' : E) (slerp u v t').property (slerp u v t'' : E)
+        (slerp u v t'').property hw' hw''
   rcases le_total 0 ⟪x, y⟫ with hxy | hxy
   · exact hacute hx hy hxy
   · have hny : -y ∈ sphere (0 : E) 1 := by

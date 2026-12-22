@@ -33,6 +33,11 @@ polynomially bounded Malcev modulus and $C^\infty[N]$-smoothness norm.
 * `QuotientGroup.weyl_torus_total_dichotomy`,
   `QuotientGroup.not_hasTotalOrbitDichotomy_neg_exponent`: multidimensional Euclidean torus
   instantiation and negative-exponent sharpness counterexample.
+
+## References
+
+* Khalid Younis, *Sets whose differences avoid a bracket quadratic*, arXiv:2608.30078 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

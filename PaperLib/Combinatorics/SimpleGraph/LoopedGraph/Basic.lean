@@ -60,6 +60,11 @@ of `PaperLib.Combinatorics.SimpleGraph.Energy` and
   `SimpleGraph.selfLoopEnergy_top_fin_two_singleton_zero`,
   `SimpleGraph.selfLoopEnergy_top_fin_two_singleton_one`,
   `SimpleGraph.energy_lt_selfLoopEnergy_top_fin_two_singleton_zero`.
+
+## References
+
+* B. R. Rakshith, Kinkar Chandra Das, B. J. Manjunatha, *On Energy of Graphs with Self-Loops*,
+  arXiv:2405.15547 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

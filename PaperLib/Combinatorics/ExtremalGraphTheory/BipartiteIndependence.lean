@@ -31,6 +31,12 @@ graphs with bounded left degree.
   `SimpleGraph.bipartiteIndependenceNumber_bot`
 - `SimpleGraph.exists_bipartite_maxDegree_inl_le_and_not_isBiHole`,
   `SimpleGraph.exists_bipartite_maxDegree_inl_le_and_not_hasBiHole`
+
+## References
+
+* Guillaume Aubian, Marthe Bonamy, Romain Bourneuf, Oscar Fontaine, Lucas Picasarri-Arrieta, *On
+  cuts of small chromatic number in sparse graphs*, arXiv:2510.01791 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +238,7 @@ section ASSW
 private lemma three_lt_log_of_le_27 {Δ : ℕ} (hΔ : 27 ≤ Δ) : (3 : ℝ) < Real.log Δ := by
   have h3 : Real.exp 3 < (27 : ℝ) := by
     have h1 : Real.exp 1 < (2.72 : ℝ) := lt_trans Real.exp_one_lt_d9 (by norm_num)
-    have hpow : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have hpow : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
     have hpow_lt : (Real.exp 1) ^ 3 < (2.72 : ℝ) ^ 3 :=
       pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)
     have hnum : (2.72 : ℝ) ^ 3 < 27 := by norm_num
@@ -253,7 +259,7 @@ private lemma eight_mul_log_lt_of_le_27 {Δ : ℕ} (hΔ : 27 ≤ Δ) :
       rw [this]
       exact pow_lt_pow_left₀ hpow3 (by positivity) (by norm_num)
     have hnum : (27 : ℝ) ^ 8 < (20 : ℝ) ^ 9 := by norm_num
-    have hexp : Real.exp 27 = (Real.exp 1) ^ 27 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp : Real.exp 27 = (Real.exp 1) ^ 27 := by rw [← Real.exp_natCast_mul]; norm_num
     linarith
   have hlog27 : 8 * Real.log 27 < 27 := by
     have h := (Real.log_lt_iff_lt_exp (by positivity)).mpr h27
@@ -269,7 +275,7 @@ private lemma exp_half_div_two_pow_lt_half {Δ : ℕ} (hΔ : 27 ≤ Δ) :
     Real.exp ((Δ : ℝ) / 2) / (2 : ℝ) ^ Δ < 1 / 2 := by
   have h2 : Real.exp 2 < 8 := by
     have h1 : Real.exp 1 < (2.72 : ℝ) := lt_trans Real.exp_one_lt_d9 (by norm_num)
-    have hpow : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have hpow : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     have hpow_lt : (Real.exp 1) ^ 2 < (2.72 : ℝ) ^ 2 :=
       pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)
     have hnum : (2.72 : ℝ) ^ 2 < 8 := by norm_num
@@ -277,9 +283,9 @@ private lemma exp_half_div_two_pow_lt_half {Δ : ℕ} (hΔ : 27 ≤ Δ) :
   have hpow4 : (Real.exp ((Δ : ℝ) / 2) / (2 : ℝ) ^ Δ) ^ 4 < (1 / 2 : ℝ) ^ 4 := by
     have hlhs : (Real.exp ((Δ : ℝ) / 2) / (2 : ℝ) ^ Δ) ^ 4 =
         (Real.exp 2 / 16) ^ Δ := by
-      rw [div_pow, ← Real.exp_nat_mul, ← pow_mul]
+      rw [div_pow, ← Real.exp_natCast_mul, ← pow_mul]
       have hexp : (4 : ℕ) * ((Δ : ℝ) / 2) = (Δ : ℕ) * (2 : ℝ) := by push_cast; ring
-      rw [hexp, Real.exp_nat_mul, div_pow]
+      rw [hexp, Real.exp_natCast_mul, div_pow]
       congr 1
       rw [show (16 : ℝ) = (2 : ℝ) ^ 4 by norm_num, ← pow_mul, mul_comm Δ 4]
     rw [hlhs]
@@ -403,7 +409,7 @@ private lemma nat_choose_cast_le_exp_div_pow {N t : ℕ} (ht : 0 < t) (hN : t �
     have h1 : 1 + x ≤ Real.exp x := by simpa [add_comm] using Real.add_one_le_exp x
     have h2 : (1 + x) ^ N ≤ (Real.exp x) ^ N := pow_le_pow_left₀ (by positivity) h1 N
     refine h2.trans_eq ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     simp [x, mul_div_cancel₀ _ hN_pos.ne']
   have hle_exp : x ^ t * (N.choose t : ℝ) ≤ Real.exp t := hterm_le.trans hexp
@@ -412,7 +418,7 @@ private lemma nat_choose_cast_le_exp_div_pow {N t : ℕ} (ht : 0 < t) (hN : t �
     (N.choose t : ℝ) ≤ Real.exp t / x ^ t := (le_div_iff₀' hxt_pos).mpr hle_exp
     _ = (Real.exp 1 * N / t) ^ t := by
       have hexp_t : Real.exp t = (Real.exp 1) ^ t := by
-        simpa [mul_one] using Real.exp_nat_mul 1 t
+        simpa [mul_one] using Real.exp_natCast_mul t 1
       rw [hexp_t]
       dsimp only [x]
       rw [div_pow, div_pow, mul_pow]
@@ -562,7 +568,7 @@ theorem exists_bipartite_maxDegree_inl_le_and_not_isBiHole {Δ n : ℕ} (hΔ : 2
         have h2 : (1 + p) ^ (2 * n) ≤ (Real.exp p) ^ (2 * n) :=
           pow_le_pow_left₀ (by positivity) h1 (2 * n)
         refine h2.trans_eq ?_
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         dsimp [p]
         have hn_ne : (n : ℝ) ≠ 0 := by positivity
@@ -654,7 +660,7 @@ theorem exists_bipartite_maxDegree_inl_le_and_not_isBiHole {Δ n : ℕ} (hΔ : 2
         have h2 : (1 - p) ^ (t * t) ≤ (Real.exp (-p)) ^ (t * t) :=
           pow_le_pow_left₀ (by linarith) h1 (t * t)
         refine h2.trans_eq ?_
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         push_cast
         ring
@@ -665,7 +671,7 @@ theorem exists_bipartite_maxDegree_inl_le_and_not_isBiHole {Δ n : ℕ} (hΔ : 2
             (Real.exp 1 * (2 * n : ℕ) / t) ^ (2 * t) =
               Real.exp (2 * t * Real.log (Real.exp 1 * (2 * n : ℕ) / t)) := by
           conv_lhs => rw [← Real.exp_log hbase_pos]
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           push_cast
           ring

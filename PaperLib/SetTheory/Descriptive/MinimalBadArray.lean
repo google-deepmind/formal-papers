@@ -70,13 +70,13 @@ lemma IsDiscreteMeasurable.of_forall_isOpen {Q : Type*} {φ : InfSubNat → Q}
 theorem IsDiscreteMeasurable.comp {Q₁ Q₂ : Type*} [Countable Q₁] {φ : InfSubNat → Q₁}
     (hφ : IsDiscreteMeasurable φ) (f : Q₁ → Q₂) : IsDiscreteMeasurable (fun X ↦ f (φ X)) := by
   intro q₂
-  have hEq : (fun X ↦ f (φ X)) ⁻¹' {q₂} = ⋃ q₁ : {q₁ : Q₁ // f q₁ = q₂}, φ ⁻¹' {q₁.1} := by
+  have hEq : (fun X ↦ f (φ X)) ⁻¹' {q₂} = ⋃ q₁ : {q₁ : Q₁ // f q₁ = q₂}, φ ⁻¹' {q₁.val} := by
     ext X
     simp only [mem_preimage, mem_singleton_iff, mem_iUnion, Subtype.exists]
     exact ⟨fun h ↦ ⟨φ X, h, rfl⟩, fun ⟨_, h, hEq⟩ ↦ hEq.symm ▸ h⟩
   rw [hEq]
   have : Countable {q₁ : Q₁ // f q₁ = q₂} := Subtype.countable
-  exact MeasurableSet.iUnion fun q₁ ↦ hφ q₁.1
+  exact MeasurableSet.iUnion fun q₁ ↦ hφ q₁.val
 
 /-- Combining `(φ X, φ (shiftMap X))` under `f : Q₁ → Q₁ → Q₂` for countable `Q₁` preserves
 `IsDiscreteMeasurable`. -/
@@ -87,7 +87,7 @@ theorem IsDiscreteMeasurable.comp₂_shiftMap {Q₁ Q₂ : Type*} [Countable Q�
   have hEq :
       (fun X ↦ f (φ X) (φ (shiftMap X))) ⁻¹' {q₂} =
         ⋃ p : {p : Q₁ × Q₁ // f p.1 p.2 = q₂},
-          (φ ⁻¹' {p.1.1}) ∩ shiftMap ⁻¹' (φ ⁻¹' {p.1.2}) := by
+          (φ ⁻¹' {p.val.1}) ∩ shiftMap ⁻¹' (φ ⁻¹' {p.val.2}) := by
     ext X
     simp only [mem_preimage, mem_singleton_iff, mem_iUnion, mem_inter_iff, Subtype.exists,
       Prod.exists]
@@ -95,7 +95,7 @@ theorem IsDiscreteMeasurable.comp₂_shiftMap {Q₁ Q₂ : Type*} [Countable Q�
       fun ⟨_, _, h, h₁, h₂⟩ ↦ h₁.symm ▸ h₂.symm ▸ h⟩
   rw [hEq]
   have : Countable {p : Q₁ × Q₁ // f p.1 p.2 = q₂} := Subtype.countable
-  exact MeasurableSet.iUnion fun p ↦ (hφ p.1.1).inter ((hφ p.1.2).preimage measurable_shiftMap)
+  exact MeasurableSet.iUnion fun p ↦ (hφ p.val.1).inter ((hφ p.val.2).preimage measurable_shiftMap)
 
 private lemma exists_infSubCube_const_initialFinset_of_isDiscreteMeasurable
     {Q : Type*} [Countable Q] {ψ : InfSubNat → Q} (hψ : IsDiscreteMeasurable ψ) (Y : InfSubNat) :
@@ -110,10 +110,10 @@ private lemma exists_infSubCube_const_initialFinset_of_isDiscreteMeasurable
   have _ : OpensMeasurableSpace Q := ⟨fun _ _ ↦ trivial⟩
   have hmeas : Measurable ψ := by
     intro s _
-    have hs : ψ ⁻¹' s = ⋃ q : s, ψ ⁻¹' {q.1} := by ext; simp
+    have hs : ψ ⁻¹' s = ⋃ q : s, ψ ⁻¹' {q.val} := by ext; simp
     rw [hs]
     have : Countable s := Subtype.countable
-    exact MeasurableSet.iUnion fun q ↦ hψ q.1
+    exact MeasurableSet.iUnion fun q ↦ hψ q.val
   obtain ⟨V₁, hV₁Y, hContOn⟩ := hmeas.exists_infSubCube_continuousOn Y
   have hopen_sub :
       IsOpen ((Subtype.val : infSubCube V₁ → InfSubNat) ⁻¹' (ψ ⁻¹' {ψ V₁})) := by
@@ -146,10 +146,10 @@ private lemma exists_continuous_comp_of_isDiscreteMeasurable {Q : Type*} [Counta
   have _ : OpensMeasurableSpace Q := ⟨fun _ _ ↦ trivial⟩
   have hmeas : Measurable φ := by
     intro s _
-    have hs : φ ⁻¹' s = ⋃ q : s, φ ⁻¹' {q.1} := by ext; simp
+    have hs : φ ⁻¹' s = ⋃ q : s, φ ⁻¹' {q.val} := by ext; simp
     rw [hs]
     have : Countable s := Subtype.countable
-    exact MeasurableSet.iUnion fun q ↦ hφ q.1
+    exact MeasurableSet.iUnion fun q ↦ hφ q.val
   obtain ⟨W, hWY, hCont⟩ := hmeas.exists_continuous_comp_infSubCubeHomeomorph Y
   exact ⟨W, hWY, fun q ↦ (isOpen_discrete ({q} : Set Q)).preimage hCont⟩
 
@@ -170,8 +170,8 @@ theorem IsBetterBinaryRelation.exists_infSubCube_forall_of_isDiscreteMeasurable
   · exfalso
     obtain ⟨W, hWV, hOpen⟩ := exists_continuous_comp_of_isDiscreteMeasurable hφ V
     obtain ⟨X, hX⟩ := hr (fun U ↦ φ (infSubCubeHomeomorph W U)) hOpen
-    let U₀ : InfSubNat := (infSubCubeHomeomorph W X).1
-    have hU₀V : U₀ ∈ infSubCube V := infSubCube_mono hWV (infSubCubeHomeomorph W X).2
+    let U₀ : InfSubNat := (infSubCubeHomeomorph W X).val
+    have hU₀V : U₀ ∈ infSubCube V := infSubCube_mono hWV (infSubCubeHomeomorph W X).property
     have hU₀_true : decide (r (φ U₀) (φ (shiftMap U₀))) = true := by
       rw [decide_eq_true_eq]
       simpa only [U₀, shiftMap_coe_infSubCubeHomeomorph] using hX

@@ -49,36 +49,37 @@ abbrev SliceChainTemplate (K M : ℕ) :=
 /-- Half-open planar rectangle represented by a quantized template box at grid resolution `M`. -/
 noncomputable def sliceChainTemplateBox (M : ℕ)
     (b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)) : Set (ℝ × ℝ) :=
-  Ico ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ×ˢ
-    Ico ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M)
+  Ico ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ×ˢ
+    Ico ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M)
 
 lemma sliceChainTemplateBox_def (M : ℕ)
     (b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)) :
     sliceChainTemplateBox M b =
-      Ico ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ×ˢ
-        Ico ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) := by
+      Ico ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ×ˢ
+        Ico ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) := by
   rw [sliceChainTemplateBox.eq_def]
 
 @[simp]
 theorem mem_sliceChainTemplateBox (M : ℕ)
     (b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)) (p : ℝ × ℝ) :
     p ∈ sliceChainTemplateBox M b ↔
-      ((b.1.1 : ℝ) / M ≤ p.1 ∧ p.1 < (b.2.1.1 : ℝ) / M) ∧
-        ((b.2.2.1.1 : ℝ) / M ≤ p.2 ∧ p.2 < (b.2.2.2.1 : ℝ) / M) := by
+      ((b.1.val : ℝ) / M ≤ p.1 ∧ p.1 < (b.2.1.val : ℝ) / M) ∧
+        ((b.2.2.1.val : ℝ) / M ≤ p.2 ∧ p.2 < (b.2.2.2.val : ℝ) / M) := by
   rw [sliceChainTemplateBox_def, mem_prod, mem_Ico, mem_Ico]
 
 /-- Lipschitz density upper bound on `sliceChainTemplateBox M b` relative to its bottom-left corner
 with Lipschitz constant `L_ρ`. -/
 noncomputable def sliceChainBoxDensityBound (ρ : ℝ × ℝ → ℝ) (L_ρ : ℝ≥0) (M : ℕ)
     (b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)) : ℝ :=
-  ρ ((b.1.1 : ℝ) / M, (b.2.2.1.1 : ℝ) / M) +
-    (L_ρ : ℝ) * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)
+  ρ ((b.1.val : ℝ) / M, (b.2.2.1.val : ℝ) / M) +
+    (L_ρ : ℝ) * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M + ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)
 
 lemma sliceChainBoxDensityBound_def (ρ : ℝ × ℝ → ℝ) (L_ρ : ℝ≥0) (M : ℕ)
     (b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)) :
     sliceChainBoxDensityBound ρ L_ρ M b =
-      ρ ((b.1.1 : ℝ) / M, (b.2.2.1.1 : ℝ) / M) +
-        (L_ρ : ℝ) * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M) := by
+      ρ ((b.1.val : ℝ) / M, (b.2.2.1.val : ℝ) / M) +
+        (L_ρ : ℝ) * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M +
+            ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M) := by
   rw [sliceChainBoxDensityBound.eq_def]
 
 /-- Validity predicate for a quantized slice-chain template `T : SliceChainTemplate K M`:
@@ -87,21 +88,21 @@ inter-slice ordering up to a single `1/M` rounding overlap. -/
 def IsSliceChainTemplate (K M : ℕ) (T : SliceChainTemplate K M) : Prop :=
   (∃ s : Fin K, (T s).isSome) ∧
   (∀ s b, T s = some b →
-    b.1.1 < b.2.1.1 ∧ b.2.2.1.1 < b.2.2.2.1 ∧ b.2.1.1 ≤ M ∧ b.2.2.2.1 ≤ M ∧
-    ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M ≤
+    b.1.val < b.2.1.val ∧ b.2.2.1.val < b.2.2.2.val ∧ b.2.1.val ≤ M ∧ b.2.2.2.val ≤ M ∧
+    ((b.2.1.val - b.1.val : ℕ) : ℝ) / M + ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M ≤
       2 / (K : ℝ) + 4 / (M : ℝ)) ∧
   (∀ s₁ s₂ b₁ b₂, s₁ < s₂ → T s₁ = some b₁ → T s₂ = some b₂ →
-    b₁.2.1.1 ≤ b₂.1.1 + 1 ∧ b₁.2.2.2.1 ≤ b₂.2.2.1.1 + 1)
+    b₁.2.1.val ≤ b₂.1.val + 1 ∧ b₁.2.2.2.val ≤ b₂.2.2.1.val + 1)
 
 lemma isSliceChainTemplate_def (K M : ℕ) (T : SliceChainTemplate K M) :
     IsSliceChainTemplate K M T ↔
       (∃ s : Fin K, (T s).isSome) ∧
       (∀ s b, T s = some b →
-        b.1.1 < b.2.1.1 ∧ b.2.2.1.1 < b.2.2.2.1 ∧ b.2.1.1 ≤ M ∧ b.2.2.2.1 ≤ M ∧
-        ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M ≤
+        b.1.val < b.2.1.val ∧ b.2.2.1.val < b.2.2.2.val ∧ b.2.1.val ≤ M ∧ b.2.2.2.val ≤ M ∧
+        ((b.2.1.val - b.1.val : ℕ) : ℝ) / M + ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M ≤
           2 / (K : ℝ) + 4 / (M : ℝ)) ∧
       (∀ s₁ s₂ b₁ b₂, s₁ < s₂ → T s₁ = some b₁ → T s₂ = some b₂ →
-        b₁.2.1.1 ≤ b₂.1.1 + 1 ∧ b₁.2.2.2.1 ≤ b₂.2.2.1.1 + 1) := by
+        b₁.2.1.val ≤ b₂.1.val + 1 ∧ b₁.2.2.2.val ≤ b₂.2.2.1.val + 1) := by
   rw [IsSliceChainTemplate.eq_def]
 
 private noncomputable def unitRamp (t : ℝ) : ℝ := max 0 (min 1 t)
@@ -226,15 +227,15 @@ private lemma sliceNodeSeq_top (K M L : ℕ) (a b : Fin L → ℕ) :
     sliceNodeSeq K M L a b (2 * L + 1) = 1 := by simp [sliceNodeSeq]
 
 private lemma sliceNodeSeq_odd {K M L : ℕ} (a b : Fin L → ℕ) (r : Fin L) :
-    sliceNodeSeq K M L a b (2 * r.1 + 1) = ((a r : ℝ) + r.1) / ((M : ℝ) + K) := by
-  have h2 : ¬ 2 * L + 1 ≤ 2 * r.1 + 1 := by omega
-  have h3 : (2 * r.1 + 1) % 2 = 1 := by omega
-  have h4 : (2 * r.1 + 1) / 2 = r.1 := by omega
+    sliceNodeSeq K M L a b (2 * r.val + 1) = ((a r : ℝ) + r.val) / ((M : ℝ) + K) := by
+  have h2 : ¬ 2 * L + 1 ≤ 2 * r.val + 1 := by omega
+  have h3 : (2 * r.val + 1) % 2 = 1 := by omega
+  have h4 : (2 * r.val + 1) / 2 = r.val := by omega
   simp [sliceNodeSeq, h2, h3, h4, r.isLt]
 
 private lemma sliceNodeSeq_even {K M L : ℕ} (a b : Fin L → ℕ) (r : Fin L) :
-    sliceNodeSeq K M L a b (2 * r.1 + 2) = ((b r : ℝ) + r.1) / ((M : ℝ) + K) := by
-  have h2 : ¬ 2 * L + 1 ≤ 2 * r.1 + 2 := by omega
+    sliceNodeSeq K M L a b (2 * r.val + 2) = ((b r : ℝ) + r.val) / ((M : ℝ) + K) := by
+  have h2 : ¬ 2 * L + 1 ≤ 2 * r.val + 2 := by omega
   simp [sliceNodeSeq, h2, r.isLt]
 
 private lemma sliceNodeSeq_monotone {K M L : ℕ} (hK : 1 ≤ K) (hM : 1 ≤ M) (hLK : L ≤ K)
@@ -248,38 +249,39 @@ private lemma sliceNodeSeq_monotone {K M L : ℕ} (hK : 1 ≤ K) (hM : 1 ≤ M) 
   · rcases eq_or_lt_of_le (Nat.zero_le L) with hL0 | hL0
     · subst hL0; simp [sliceNodeSeq]
     · rw [Nat.zero_add, sliceNodeSeq_zero,
-        show (1 : ℕ) = 2 * (⟨0, hL0⟩ : Fin L).1 + 1 from rfl, sliceNodeSeq_odd]
+        show (1 : ℕ) = 2 * (⟨0, hL0⟩ : Fin L).val + 1 from rfl, sliceNodeSeq_odd]
       positivity
   · by_cases hk2 : k = 2 * L
     · subst hk2
       have hL1 : 1 ≤ L := by omega
       let r : Fin L := ⟨L - 1, by omega⟩
-      have h2L : 2 * L = 2 * r.1 + 2 := by dsimp [r]; omega
-      rw [h2L, sliceNodeSeq_even, show 2 * r.1 + 2 + 1 = 2 * L + 1 from by omega, sliceNodeSeq_top]
+      have h2L : 2 * L = 2 * r.val + 2 := by dsimp [r]; omega
+      rw [h2L, sliceNodeSeq_even, show 2 * r.val + 2 + 1 =
+          2 * L + 1 from by omega, sliceNodeSeq_top]
       refine (div_le_one hMK).mpr ?_
       have hbr : b r ≤ M := (hab r).2
-      have hrK : r.1 + 1 ≤ K := by dsimp [r]; omega
-      have : b r + r.1 ≤ M + K := by omega
+      have hrK : r.val + 1 ≤ K := by dsimp [r]; omega
+      have : b r + r.val ≤ M + K := by omega
       exact_mod_cast this
     · have hk_lt : k < 2 * L := by omega
       rcases Nat.mod_two_eq_zero_or_one k with heven | hodd
       · have hq : 1 ≤ k / 2 ∧ k / 2 < L := ⟨by omega, by omega⟩
         let r₁ : Fin L := ⟨k / 2 - 1, by omega⟩
         let r₂ : Fin L := ⟨k / 2, hq.2⟩
-        have hk_eq : k = 2 * r₁.1 + 2 := by dsimp [r₁]; omega
-        have hk1_eq : k + 1 = 2 * r₂.1 + 1 := by dsimp [r₂]; omega
+        have hk_eq : k = 2 * r₁.val + 2 := by dsimp [r₁]; omega
+        have hk1_eq : k + 1 = 2 * r₂.val + 1 := by dsimp [r₂]; omega
         rw [hk1_eq, hk_eq, sliceNodeSeq_even, sliceNodeSeq_odd]
         refine div_le_div_of_nonneg_right ?_ hMK.le
-        have hlt : r₁ < r₂ := show r₁.1 < r₂.1 by dsimp [r₁, r₂]; omega
+        have hlt : r₁ < r₂ := show r₁.val < r₂.val by dsimp [r₁, r₂]; omega
         have hs := hstep r₁ r₂ hlt
-        have hr_eq : r₂.1 = r₁.1 + 1 := by dsimp [r₁, r₂]; omega
-        exact_mod_cast (by omega : b r₁ + r₁.1 ≤ a r₂ + r₂.1)
+        have hr_eq : r₂.val = r₁.val + 1 := by dsimp [r₁, r₂]; omega
+        exact_mod_cast (by omega : b r₁ + r₁.val ≤ a r₂ + r₂.val)
       · let r : Fin L := ⟨k / 2, by omega⟩
-        have hk_eq : k = 2 * r.1 + 1 := by dsimp [r]; omega
-        have hk1_eq : k + 1 = 2 * r.1 + 2 := by dsimp [r]; omega
+        have hk_eq : k = 2 * r.val + 1 := by dsimp [r]; omega
+        have hk1_eq : k + 1 = 2 * r.val + 2 := by dsimp [r]; omega
         rw [hk1_eq, hk_eq, sliceNodeSeq_odd, sliceNodeSeq_even]
         refine div_le_div_of_nonneg_right ?_ hMK.le
-        exact_mod_cast (by have := (hab r).1; omega : a r + r.1 ≤ b r + r.1)
+        exact_mod_cast (by have := (hab r).1; omega : a r + r.val ≤ b r + r.val)
 
 private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSquareDensity ρ)
     {L_ρ : ℝ≥0} (hLip : LipschitzOnWith L_ρ ρ closedUnitSquare)
@@ -292,8 +294,8 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       | none => 0
       | some b =>
           2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-            (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) ≤
+            (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) ≤
       variationalSquareLISConst ρ / θ := by
   classical
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
@@ -311,10 +313,10 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
   let b : Fin L → Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1) :=
     fun r ↦ Option.get (T (e r)) (he_mem r)
   have hb_eq : ∀ r : Fin L, T (e r) = some (b r) := fun r ↦ (Option.some_get (he_mem r)).symm
-  let ax : Fin L → ℕ := fun r ↦ (b r).1.1
-  let bx : Fin L → ℕ := fun r ↦ (b r).2.1.1
-  let ay : Fin L → ℕ := fun r ↦ (b r).2.2.1.1
-  let by_ : Fin L → ℕ := fun r ↦ (b r).2.2.2.1
+  let ax : Fin L → ℕ := fun r ↦ (b r).1.val
+  let bx : Fin L → ℕ := fun r ↦ (b r).2.1.val
+  let ay : Fin L → ℕ := fun r ↦ (b r).2.2.1.val
+  let by_ : Fin L → ℕ := fun r ↦ (b r).2.2.2.val
   have hx_bd : ∀ r : Fin L, ax r < bx r ∧ bx r ≤ M := fun r ↦ by
     have h := hT.2.1 (e r) (b r) (hb_eq r); exact ⟨h.1, h.2.2.1⟩
   have hy_bd : ∀ r : Fin L, ay r < by_ r ∧ by_ r ≤ M := fun r ↦ by
@@ -371,7 +373,7 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       have hcomp : Measurable (fun t : ℝ ↦
           closedUnitSquare.piecewise ρ (fun _ ↦ 0) (γ (projIcc (0 : ℝ) 1 zero_le_one t))) :=
         hpc.comp ((hγ₁_mono.measurable.prodMk hγ₂_mono.measurable).comp
-          (measurable_subtype_coe.comp continuous_projIcc.measurable))
+          (measurable_subtypeVal.comp continuous_projIcc.measurable))
       have hae_prod : AEMeasurable (fun t ↦
           closedUnitSquare.piecewise ρ (fun _ ↦ 0) (γ (projIcc (0 : ℝ) 1 zero_le_one t)) *
             deriv γ₁ t * deriv γ₂ t) (volume.restrict (Ioc 0 1)) :=
@@ -417,9 +419,9 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
   have hr_bound : ∀ r : Fin L,
       θ * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M (b r) *
         (((bx r - ax r : ℕ) : ℝ) / M) * (((by_ r - ay r : ℕ) : ℝ) / M))) ≤
-      2 * ∫ t in (((2 * r.1 + 1 : ℕ) : ℝ) / n)..(((2 * r.1 + 2 : ℕ) : ℝ) / n), F t := by
+      2 * ∫ t in (((2 * r.val + 1 : ℕ) : ℝ) / n)..(((2 * r.val + 2 : ℕ) : ℝ) / n), F t := by
     intro r
-    let j : ℕ := 2 * r.1 + 1
+    let j : ℕ := 2 * r.val + 1
     have hj_lt : j < n := by dsimp [j, n]; omega
     let a_j : ℝ := (j : ℝ) / n
     let b_j : ℝ := ((j : ℝ) + 1) / n
@@ -467,25 +469,25 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       dsimp [j, xNodes] at hγ₁_lo hγ₁_hi
       dsimp [j, yNodes] at hγ₂_lo hγ₂_hi
       rw [sliceNodeSeq_odd ax bx r] at hγ₁_lo
-      rw [show 2 * r.1 + 1 + 1 = 2 * r.1 + 2 by omega, sliceNodeSeq_even ax bx r] at hγ₁_hi
+      rw [show 2 * r.val + 1 + 1 = 2 * r.val + 2 by omega, sliceNodeSeq_even ax bx r] at hγ₁_hi
       rw [sliceNodeSeq_odd ay by_ r] at hγ₂_lo
-      rw [show 2 * r.1 + 1 + 1 = 2 * r.1 + 2 by omega, sliceNodeSeq_even ay by_ r] at hγ₂_hi
+      rw [show 2 * r.val + 1 + 1 = 2 * r.val + 2 by omega, sliceNodeSeq_even ay by_ r] at hγ₂_hi
       have hdiff_close : ∀ {val : ℝ} {a0 b0 : ℕ}, a0 < b0 → b0 ≤ M →
-          ((a0 : ℝ) + r.1) / ((M : ℝ) + K) ≤ val →
-          val ≤ ((b0 : ℝ) + r.1) / ((M : ℝ) + K) →
+          ((a0 : ℝ) + r.val) / ((M : ℝ) + K) ≤ val →
+          val ≤ ((b0 : ℝ) + r.val) / ((M : ℝ) + K) →
           |val - (a0 : ℝ) / M| ≤ ((b0 - a0 : ℕ) : ℝ) / M + (K : ℝ) / M := by
         intro val a0 b0 hab0 hb0 hlo hhi
-        have hr_lt : r.1 < K := r.isLt.trans_le hLK
+        have hr_lt : r.val < K := r.isLt.trans_le hLK
         have ha0M : (a0 : ℝ) ≤ M := by exact_mod_cast hab0.le.trans hb0
-        have hrK : (r.1 : ℝ) ≤ K := by exact_mod_cast hr_lt.le
-        have hshift_hi : ((a0 : ℝ) + r.1) / ((M : ℝ) + K) - (a0 : ℝ) / M ≤ (K : ℝ) / M := by
+        have hrK : (r.val : ℝ) ≤ K := by exact_mod_cast hr_lt.le
+        have hshift_hi : ((a0 : ℝ) + r.val) / ((M : ℝ) + K) - (a0 : ℝ) / M ≤ (K : ℝ) / M := by
           rw [sub_le_iff_le_add, ← add_div, div_le_div_iff₀ hMK hMpos]
           nlinarith only [hrK, ha0M, hMpos, hKpos]
-        have hshift_lo : -((K : ℝ) / M) ≤ ((a0 : ℝ) + r.1) / ((M : ℝ) + K) - (a0 : ℝ) / M := by
+        have hshift_lo : -((K : ℝ) / M) ≤ ((a0 : ℝ) + r.val) / ((M : ℝ) + K) - (a0 : ℝ) / M := by
           rw [le_sub_iff_add_le, neg_add_eq_sub, ← sub_div, div_le_div_iff₀ hMpos hMK]
           nlinarith only [ha0M, hKpos, hMpos, sq_nonneg (K : ℝ),
-            mul_nonneg (Nat.cast_nonneg r.1) hMpos.le]
-        have hwidth : ((b0 : ℝ) + r.1) / ((M : ℝ) + K) - ((a0 : ℝ) + r.1) / ((M : ℝ) + K) ≤
+            mul_nonneg (Nat.cast_nonneg r.val) hMpos.le]
+        have hwidth : ((b0 : ℝ) + r.val) / ((M : ℝ) + K) - ((a0 : ℝ) + r.val) / ((M : ℝ) + K) ≤
             ((b0 - a0 : ℕ) : ℝ) / M := by
           have hb_sub : ((b0 - a0 : ℕ) : ℝ) = (b0 : ℝ) - a0 := by
             exact_mod_cast (Nat.cast_sub hab0.le : ((b0 - a0 : ℕ) : ℝ) = b0 - a0)
@@ -542,7 +544,7 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
           deriv_pwLinearPath1D_on_cell hn1 hj_lt xNodes ht]
         dsimp [j, xNodes]
         rw [sliceNodeSeq_odd ax bx r,
-          show 2 * r.1 + 1 + 1 = 2 * r.1 + 2 by omega,
+          show 2 * r.val + 1 + 1 = 2 * r.val + 2 by omega,
           sliceNodeSeq_even ax bx r, hx_sub]
         field_simp [hMpos.ne', hMK.ne']
         ring
@@ -550,7 +552,7 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
           deriv_pwLinearPath1D_on_cell hn1 hj_lt yNodes ht]
         dsimp [j, yNodes]
         rw [sliceNodeSeq_odd ay by_ r,
-          show 2 * r.1 + 1 + 1 = 2 * r.1 + 2 by omega,
+          show 2 * r.val + 1 + 1 = 2 * r.val + 2 by omega,
           sliceNodeSeq_even ay by_ r, hy_sub]
         field_simp [hMpos.ne', hMK.ne']
         ring
@@ -615,8 +617,8 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
         θ * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M (b r) *
           (((bx r - ax r : ℕ) : ℝ) / M) * (((by_ r - ay r : ℕ) : ℝ) / M))) := by
       dsimp [C_r]; field_simp [hn_pos.ne']
-    have hsub_eq : ((((2 * r.1 + 1 : ℕ) : ℝ) / n) = a_j) ∧
-        ((((2 * r.1 + 2 : ℕ) : ℝ) / n) = b_j) := by
+    have hsub_eq : ((((2 * r.val + 1 : ℕ) : ℝ) / n) = a_j) ∧
+        ((((2 * r.val + 2 : ℕ) : ℝ) / n) = b_j) := by
       dsimp [a_j, b_j, j]; constructor <;> push_cast <;> ring
     rw [hsub_eq.1, hsub_eq.2, ← hcr_eq]
     linarith
@@ -624,22 +626,22 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       | none => 0
       | some b =>
           2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-            (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) =
+            (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) =
       ∑ r : Fin L, 2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M (b r) *
         (((bx r - ax r : ℕ) : ℝ) / M) * (((by_ r - ay r : ℕ) : ℝ) / M)) := by
     have hs1 : (∑ s : Fin K, match T s with
         | none => 0
         | some b =>
             2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-              (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-              (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) =
+              (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+              (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) =
         ∑ s ∈ S_act, match T s with
           | none => 0
           | some b =>
               2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) := by
+                (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) := by
       symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun s _ hs ↦ ?_
       simp only [S_act, Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true,
@@ -652,9 +654,10 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       congrArg Subtype.val ((Finset.orderIsoOfFin S_act rfl).apply_symm_apply x).symm
     rw [heq_s, hb_eq r]
     rfl
-  have hodd_sum : ∑ r : Fin L, ∫ t in (((2 * r.1 + 1 : ℕ) : ℝ) / n)..(((2 * r.1 + 2 : ℕ) : ℝ) / n),
+  have hodd_sum : ∑ r : Fin L, ∫ t in (((2 * r.val + 1 : ℕ) : ℝ) / n)..(((2 * r.val +
+      2 : ℕ) : ℝ) / n),
       F t ≤ ∫ t in (0 : ℝ)..1, F t := by
-    let oddIdx : Fin L → ℕ := fun r ↦ 2 * r.1 + 1
+    let oddIdx : Fin L → ℕ := fun r ↦ 2 * r.val + 1
     have hinj : Function.Injective oddIdx := fun r₁ r₂ h ↦
       Fin.ext (by dsimp [oddIdx] at h; omega)
     have hsub : Finset.univ.image oddIdx ⊆ Finset.range n := by
@@ -673,7 +676,8 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
           exact hint_F_all.mono_set (by
             rw [uIcc_of_le zero_le_one, uIcc_of_le hle_k]; exact hsub_k)
       simpa [zero_div, div_self hn_pos.ne'] using h
-    have himg : ∑ r : Fin L, ∫ t in (((2 * r.1 + 1 : ℕ) : ℝ) / n)..(((2 * r.1 + 2 : ℕ) : ℝ) / n),
+    have himg : ∑ r : Fin L, ∫ t in (((2 * r.val + 1 : ℕ) : ℝ) / n)..(((2 * r.val +
+        2 : ℕ) : ℝ) / n),
         F t = ∑ k ∈ Finset.univ.image oddIdx,
           ∫ t in ((k : ℝ) / n)..(((k + 1 : ℕ) : ℝ) / n), F t := by
       rw [Finset.sum_image (fun r₁ _ r₂ _ h ↦ hinj h)]
@@ -685,16 +689,16 @@ private lemma template_sum_le_upper {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1PosSqu
       | none => 0
       | some b =>
           2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-            (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) ≤ variationalSquareLISConst ρ := by
+            (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) ≤ variationalSquareLISConst ρ := by
     rw [hsum_act, Finset.mul_sum]
     calc ∑ r : Fin L, θ * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M (b r) *
             (((bx r - ax r : ℕ) : ℝ) / M) * (((by_ r - ay r : ℕ) : ℝ) / M)))
         ≤ ∑ r : Fin L,
-            2 * ∫ t in (((2 * r.1 + 1 : ℕ) : ℝ) / n)..(((2 * r.1 + 2 : ℕ) : ℝ) / n), F t :=
+            2 * ∫ t in (((2 * r.val + 1 : ℕ) : ℝ) / n)..(((2 * r.val + 2 : ℕ) : ℝ) / n), F t :=
           Finset.sum_le_sum fun r _ ↦ hr_bound r
       _ = 2 * ∑ r : Fin L,
-            ∫ t in (((2 * r.1 + 1 : ℕ) : ℝ) / n)..(((2 * r.1 + 2 : ℕ) : ℝ) / n), F t :=
+            ∫ t in (((2 * r.val + 1 : ℕ) : ℝ) / n)..(((2 * r.val + 2 : ℕ) : ℝ) / n), F t :=
           (Finset.mul_sum ..).symm
       _ ≤ 2 * ∫ t in (0 : ℝ)..1, F t := mul_le_mul_of_nonneg_left hodd_sum zero_le_two
       _ = monotonePathVariationalScore ρ γ := (monotonePathVariationalScore_def ρ γ).symm
@@ -707,7 +711,7 @@ private noncomputable def sliceIndex {K : ℕ} (hK : 1 ≤ K) (p : ℝ × ℝ) :
 
 private lemma sliceIndex_val_eq {K : ℕ} (hK : 1 ≤ K) {p : ℝ × ℝ}
     (hp : p ∈ Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1) :
-    (sliceIndex hK p).1 = ⌊(K : ℝ) / 2 * (p.1 + p.2)⌋₊ := by
+    (sliceIndex hK p).val = ⌊(K : ℝ) / 2 * (p.1 + p.2)⌋₊ := by
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
   simp only [mem_prod, mem_Ico] at hp
   have hlt : (K : ℝ) / 2 * (p.1 + p.2) < K := by nlinarith
@@ -732,11 +736,11 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
           | none => 0
           | some b =>
               2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) ≤
+                (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) ≤
           variationalSquareLISConst ρ + η / 2) ∧
       (∀ b : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1),
-        b.1.1 < b.2.1.1 → b.2.2.1.1 < b.2.2.2.1 → b.2.1.1 ≤ M → b.2.2.2.1 ≤ M →
+        b.1.val < b.2.1.val → b.2.2.1.val < b.2.2.2.val → b.2.1.val ≤ M → b.2.2.2.val ≤ M →
         0 < sliceChainBoxDensityBound ρ L_ρ M b ∧
         ∀ p ∈ sliceChainTemplateBox M b, ρ p ≤ sliceChainBoxDensityBound ρ L_ρ M b) ∧
       (∀ {R : ℝ} {S : Finset (ℝ × ℝ)}, 0 ≤ R →
@@ -747,8 +751,8 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
           IsSliceChainTemplate K M T ∧ T s = some b ∧
           Real.sqrt R *
             (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-              (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-              (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
+              (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+              (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
             (finsetPointLIS
               (by classical exact S.filter (· ∈ sliceChainTemplateBox M b)) : ℝ)) := by
   classical
@@ -808,7 +812,7 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
     exact hKρ_div ▸ template_sum_le_upper hρ hLip hK1 hM1 hc_min hρ_low hθ_pos hθ_lt1
       hδ_bound hMK_sq T hT
   · intro b hax hbx hbxM hbyM
-    have hpr_sq : ((b.1.1 : ℝ) / M, (b.2.2.1.1 : ℝ) / M) ∈ closedUnitSquare :=
+    have hpr_sq : ((b.1.val : ℝ) / M, (b.2.2.1.val : ℝ) / M) ∈ closedUnitSquare :=
       mem_closedUnitSquare.mpr
         ⟨⟨div_nonneg (Nat.cast_nonneg _) hMpos.le,
             (div_le_one hMpos).mpr (by exact_mod_cast hax.le.trans hbxM)⟩,
@@ -817,7 +821,7 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
     refine ⟨lt_of_lt_of_le hc_min ((hρ_low _ hpr_sq).trans (by
       rw [sliceChainBoxDensityBound_def]
       have hnn : 0 ≤ (L_ρ : ℝ) *
-          (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M) := by
+          (((b.2.1.val - b.1.val : ℕ) : ℝ) / M + ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M) := by
         positivity
       linarith only [hnn])),
       fun p hp ↦ ?_⟩
@@ -827,15 +831,16 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
           hp.1.2.le.trans ((div_le_one hMpos).mpr (Nat.cast_le.mpr hbxM))⟩,
        ⟨(div_nonneg (Nat.cast_nonneg _) hMpos.le).trans hp.2.1,
           hp.2.2.le.trans ((div_le_one hMpos).mpr (Nat.cast_le.mpr hbyM))⟩⟩
-    have hdist : dist p ((b.1.1 : ℝ) / M, (b.2.2.1.1 : ℝ) / M) ≤
-        ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M + ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M := by
-      have hx_sub : ((b.2.1.1 - b.1.1 : ℕ) : ℝ) = (b.2.1.1 : ℝ) - b.1.1 := Nat.cast_sub hax.le
-      have hy_sub : ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) = (b.2.2.2.1 : ℝ) - b.2.2.1.1 :=
+    have hdist : dist p ((b.1.val : ℝ) / M, (b.2.2.1.val : ℝ) / M) ≤
+        ((b.2.1.val - b.1.val : ℕ) : ℝ) / M + ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M := by
+      have hx_sub : ((b.2.1.val - b.1.val : ℕ) : ℝ) = (b.2.1.val : ℝ) - b.1.val :=
+          Nat.cast_sub hax.le
+      have hy_sub : ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) = (b.2.2.2.val : ℝ) - b.2.2.1.val :=
         Nat.cast_sub hbx.le
       rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hp.1.1),
         abs_of_nonneg (sub_nonneg.mpr hp.2.1), hx_sub, hy_sub, sub_div, sub_div]
       refine max_le ?_ ?_ <;> linarith only [hp.1.1, hp.1.2, hp.2.1, hp.2.2]
-    have hlip := hLip.dist_le_mul p hp_sq ((b.1.1 : ℝ) / M, (b.2.2.1.1 : ℝ) / M) hpr_sq
+    have hlip := hLip.dist_le_mul p hp_sq ((b.1.val : ℝ) / M, (b.2.2.1.val : ℝ) / M) hpr_sq
     rw [Real.dist_eq] at hlip
     rw [sliceChainBoxDensityBound_def]
     have h1 := (abs_sub_le_iff.mp hlip).1
@@ -846,7 +851,7 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
     · let b₀ : Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1) :=
         (⟨0, Nat.succ_pos M⟩, ⟨1, Nat.succ_lt_succ hM1⟩,
          ⟨0, Nat.succ_pos M⟩, ⟨1, Nat.succ_lt_succ hM1⟩)
-      let T₀ : SliceChainTemplate K M := fun s ↦ if s.1 = 0 then some b₀ else none
+      let T₀ : SliceChainTemplate K M := fun s ↦ if s.val = 0 then some b₀ else none
       have hT₀ : IsSliceChainTemplate K M T₀ := by
         refine ⟨⟨⟨0, hK1⟩, by simp [T₀]⟩, fun s b hb ↦ ?_, fun s₁ s₂ b₁ b₂ hs12 hb1 hb2 ↦ ?_⟩
         · dsimp [T₀] at hb
@@ -922,10 +927,10 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
         (Finset.filter_subset _ _).trans hCS
       have hT_some : ∀ s : Fin K, ∀ hne : (C_s s).Nonempty,
           ∃ b, T s = some b ∧ (∀ p ∈ C_s s, p ∈ sliceChainTemplateBox M b) ∧
-            b.1.1 = ⌊(M : ℝ) * ((C_s s).inf' hne Prod.fst)⌋₊ ∧
-            b.2.1.1 = ⌊(M : ℝ) * ((C_s s).sup' hne Prod.fst)⌋₊ + 1 ∧
-            b.2.2.1.1 = ⌊(M : ℝ) * ((C_s s).inf' hne Prod.snd)⌋₊ ∧
-            b.2.2.2.1 = ⌊(M : ℝ) * ((C_s s).sup' hne Prod.snd)⌋₊ + 1 := by
+            b.1.val = ⌊(M : ℝ) * ((C_s s).inf' hne Prod.fst)⌋₊ ∧
+            b.2.1.val = ⌊(M : ℝ) * ((C_s s).sup' hne Prod.fst)⌋₊ + 1 ∧
+            b.2.2.1.val = ⌊(M : ℝ) * ((C_s s).inf' hne Prod.snd)⌋₊ ∧
+            b.2.2.2.val = ⌊(M : ℝ) * ((C_s s).sup' hne Prod.snd)⌋₊ + 1 := by
         intro s hne
         dsimp [T, quantBox]
         simp only [hne, hCs_sub s, ↓reduceDIte]
@@ -984,26 +989,26 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
           have hpymin_box := hS_box pymin (hCs_sub s hpymin_mem)
           have hpymax_box := hS_box pymax (hCs_sub s hpymax_mem)
           simp only [mem_prod, mem_Ico] at hpxmin_box hpxmax_box hpymin_box hpymax_box
-          have hax_lt : b.1.1 < b.2.1.1 := by
+          have hax_lt : b.1.val < b.2.1.val := by
             rw [hax, hbx]
             exact Nat.lt_succ_of_le (Nat.floor_mono (mul_le_mul_of_nonneg_left
               ((Finset.inf'_le Prod.fst hpxmax_mem).trans (Finset.le_sup' Prod.fst hpxmax_mem))
               hMpos.le))
-          have hay_lt : b.2.2.1.1 < b.2.2.2.1 := by
+          have hay_lt : b.2.2.1.val < b.2.2.2.val := by
             rw [hay, hby]
             exact Nat.lt_succ_of_le (Nat.floor_mono (mul_le_mul_of_nonneg_left
               ((Finset.inf'_le Prod.snd hpymax_mem).trans (Finset.le_sup' Prod.snd hpymax_mem))
               hMpos.le))
-          have hbx_M : b.2.1.1 ≤ M := by
+          have hbx_M : b.2.1.val ≤ M := by
             rw [hbx, hpxmax_eq]
             exact (Nat.floor_lt (mul_nonneg hMpos.le hpxmax_box.1.1)).mpr
               ((mul_lt_mul_of_pos_left hpxmax_box.1.2 hMpos).trans_eq (mul_one _))
-          have hby_M : b.2.2.2.1 ≤ M := by
+          have hby_M : b.2.2.2.val ≤ M := by
             rw [hby, hpymax_eq]
             exact (Nat.floor_lt (mul_nonneg hMpos.le hpymax_box.2.1)).mpr
               ((mul_lt_mul_of_pos_left hpymax_box.2.2 hMpos).trans_eq (mul_one _))
-          have hs_p : ∀ p ∈ C_s s, 2 * (s.1 : ℝ) / K ≤ p.1 + p.2 ∧
-              p.1 + p.2 < 2 * ((s.1 : ℝ) + 1) / K := fun p hp ↦ by
+          have hs_p : ∀ p ∈ C_s s, 2 * (s.val : ℝ) / K ≤ p.1 + p.2 ∧
+              p.1 + p.2 < 2 * ((s.val : ℝ) + 1) / K := fun p hp ↦ by
             have hp_box := hS_box p (hCs_sub s hp)
             have hsl := (Finset.mem_filter.mp hp).2
             have hsl_val := hsl ▸ sliceIndex_val_eq hK1 hp_box
@@ -1011,8 +1016,9 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
               simp only [mem_prod, mem_Ico] at hp_box
               exact mul_nonneg (div_nonneg hKpos.le zero_le_two)
                 (add_nonneg hp_box.1.1 hp_box.2.1)
-            have h1 : (s.1 : ℝ) ≤ (K : ℝ) / 2 * (p.1 + p.2) := hsl_val ▸ Nat.floor_le hnn
-            have h2 : (K : ℝ) / 2 * (p.1 + p.2) < (s.1 : ℝ) + 1 := hsl_val ▸ Nat.lt_floor_add_one _
+            have h1 : (s.val : ℝ) ≤ (K : ℝ) / 2 * (p.1 + p.2) := hsl_val ▸ Nat.floor_le hnn
+            have h2 : (K : ℝ) / 2 * (p.1 + p.2) < (s.val : ℝ) + 1 :=
+                hsl_val ▸ Nat.lt_floor_add_one _
             constructor
             · rw [div_le_iff₀ hKpos]; linarith only [h1]
             · rw [lt_div_iff₀ hKpos]; linarith only [h2]
@@ -1035,10 +1041,11 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
               hchain_order pxmin pymin hpxmin_mem hpymin_mem hmin_x
             have hsum_lo := (hs_p pxmin hpxmin_mem).1
             have hsum_hi := (hs_p pxmax hpxmax_mem).2
-            have heq_two : 2 * ((s.1 : ℝ) + 1) / K - 2 * (s.1 : ℝ) / K = 2 / (K : ℝ) := by ring
+            have heq_two : 2 * ((s.val : ℝ) + 1) / K - 2 * (s.val : ℝ) / K = 2 / (K : ℝ) := by ring
             linarith only [hy_le, hmin_y, hsum_lo, hsum_hi, heq_two]
-          have hbox_dx : ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M < (pxmax.1 - pxmin.1) + 2 / (M : ℝ) := by
-            have hsub : ((b.2.1.1 - b.1.1 : ℕ) : ℝ) = (b.2.1.1 : ℝ) - b.1.1 :=
+          have hbox_dx : ((b.2.1.val - b.1.val : ℕ) : ℝ) / M < (pxmax.1 - pxmin.1) +
+              2 / (M : ℝ) := by
+            have hsub : ((b.2.1.val - b.1.val : ℕ) : ℝ) = (b.2.1.val : ℝ) - b.1.val :=
               Nat.cast_sub hax_lt.le
             rw [hsub, hax, hbx, div_lt_iff₀ hMpos]
             push_cast [hpxmin_eq, hpxmax_eq]
@@ -1053,9 +1060,9 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
               field_simp [hMpos.ne']; ring
             rw [heq_rhs]
             linarith only [hup, hlo]
-          have hbox_dy : ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M <
+          have hbox_dy : ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M <
               (pymax.2 - pymin.2) + 2 / (M : ℝ) := by
-            have hsub : ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) = (b.2.2.2.1 : ℝ) - b.2.2.1.1 :=
+            have hsub : ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) = (b.2.2.2.val : ℝ) - b.2.2.1.val :=
               Nat.cast_sub hay_lt.le
             rw [hsub, hay, hby, div_lt_iff₀ hMpos]
             push_cast [hpymin_eq, hpymax_eq]
@@ -1102,10 +1109,10 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
               simp only [mem_prod, mem_Ico] at hq_box
               exact mul_nonneg (div_nonneg hKpos.le zero_le_two)
                 (add_nonneg hq_box.1.1 hq_box.2.1)
-            have hp_up : (K : ℝ) / 2 * (p.1 + p.2) < (s₁.1 : ℝ) + 1 :=
+            have hp_up : (K : ℝ) / 2 * (p.1 + p.2) < (s₁.val : ℝ) + 1 :=
               hsl₁ ▸ Nat.lt_floor_add_one _
-            have hq_lo : (s₂.1 : ℝ) ≤ (K : ℝ) / 2 * (q.1 + q.2) := hsl₂ ▸ Nat.floor_le hnn_q
-            have hs12_r : (s₁.1 : ℝ) + 1 ≤ s₂.1 := by exact_mod_cast hs12
+            have hq_lo : (s₂.val : ℝ) ≤ (K : ℝ) / 2 * (q.1 + q.2) := hsl₂ ▸ Nat.floor_le hnn_q
+            have hs12_r : (s₁.val : ℝ) + 1 ≤ s₂.val := by exact_mod_cast hs12
             have h2K_pos : 0 < (K : ℝ) / 2 := by positivity
             have hsum_lt : p.1 + p.2 < q.1 + q.2 :=
               lt_of_mul_lt_mul_left (by linarith only [hp_up, hq_lo, hs12_r]) h2K_pos.le
@@ -1136,8 +1143,8 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
         | none => 0
         | some b => Real.sqrt R *
             (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-              (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-              (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K))
+              (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+              (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K))
       have hsum_lhs : Real.sqrt R * (variationalSquareLISConst ρ + η) ≤
           ∑ s ∈ S_act, lhsTerm s := by
         have hpart_le : (C.card : ℝ) ≤ ∑ s ∈ S_act, lhsTerm s := by
@@ -1179,15 +1186,15 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
               | none => 0
               | some b =>
                   2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) +
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) +
             (S_act.card : ℝ) * (Real.sqrt R * (η / (2 * K))) := by
           have h1 : ∑ s ∈ S_act, rhsTerm s =
               (∑ s ∈ S_act, match T s with
                 | none => 0
                 | some b => Real.sqrt R * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)))) +
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)))) +
               (∑ _s ∈ S_act, Real.sqrt R * (η / (2 * K))) := by
             rw [← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun s hs ↦ ?_
@@ -1197,23 +1204,23 @@ theorem exists_slice_chain_upper_bound {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
           have h2 : ∑ s ∈ S_act, (match T s with
                 | none => 0
                 | some b => Real.sqrt R * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)))) =
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)))) =
               Real.sqrt R * ∑ s : Fin K, (match T s with
                 | none => 0
                 | some b => 2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))) := by
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))) := by
             have hf : (∑ s ∈ S_act, (match T s with
                 | none => 0
                 | some b => Real.sqrt R * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))))) =
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))))) =
                 ∑ s : Fin K, (match T s with
                 | none => 0
                 | some b => Real.sqrt R * (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-                    (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-                    (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)))) := by
+                    (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+                    (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)))) := by
               refine Finset.sum_subset (Finset.filter_subset _ _) fun s _ hs ↦ ?_
               simp only [S_act, Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true,
                 Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at hs

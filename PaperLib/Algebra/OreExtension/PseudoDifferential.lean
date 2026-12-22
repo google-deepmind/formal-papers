@@ -48,6 +48,11 @@ extending the differential operator Ore extension
 * `PseudoDifferential.toPseudoDiffOp`, `PseudoDifferential.toPseudoDiffOp_injective`,
   `PseudoDifferential.posPart`, `PseudoDifferential.posPartOp`, `PseudoDifferential.negPartOp`,
   `PseudoDifferential.posPartOp_add_negPartOp`.
+
+## References
+
+* Matteo Casati, Danda Zhang, *Multidimensional Integrable Deformations of Integrable PDEs*,
+  arXiv:2305.08449 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

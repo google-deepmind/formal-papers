@@ -33,6 +33,11 @@ and `|S_n(3412)| = |S_n(3421)|`.
   `PatternPerm.isWilfEquivalent_perm1243_perm2143`,
   `PatternPerm.isWilfEquivalent_perm3412_perm3421`: explicit bijections and length-4
   Wilf-equivalences.
+
+## References
+
+* Sittipong Thamrongpairoj, Jeffrey B. Remmel, *Positional Marked Patterns in Permutations*,
+  arXiv:2102.03867 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,28 +52,28 @@ variable {α β : Type*}
 pair `(x, f x)` lies in `F`. -/
 def IsBoardTransversal (F : α → β → Prop) {s : Finset α} {t : Finset β} (f : s ≃ t) :
     Prop :=
-  ∀ x : s, F x.1 (f x).1
+  ∀ x : s, F x.val (f x).val
 
 theorem isBoardTransversal_def (F : α → β → Prop) {s : Finset α} {t : Finset β}
     (f : s ≃ t) :
-    IsBoardTransversal F f ↔ ∀ x : s, F x.1 (f x).1 := Iff.rfl
+    IsBoardTransversal F f ↔ ∀ x : s, F x.val (f x).val := Iff.rfl
 
 private def eraseEquivOfApply [DecidableEq α] [DecidableEq β]
     {s : Finset α} {t : Finset β} {x₀ : α} {y₀ : β}
     (hx₀ : x₀ ∈ s) (hy₀ : y₀ ∈ t) (f : s ≃ t)
     (hf : f ⟨x₀, hx₀⟩ = ⟨y₀, hy₀⟩) :
     (s.erase x₀) ≃ (t.erase y₀) where
-  toFun x := ⟨(f ⟨x.1, Finset.mem_of_mem_erase x.2⟩).1,
+  toFun x := ⟨(f ⟨x.val, Finset.mem_of_mem_erase x.property⟩).val,
     Finset.mem_erase.mpr ⟨fun hEq ↦ by
       have h1 := f.injective (Subtype.ext (hEq.trans (congrArg Subtype.val hf).symm))
-      exact (Finset.mem_erase.mp x.2).1 (congrArg Subtype.val h1),
-     (f ⟨x.1, Finset.mem_of_mem_erase x.2⟩).2⟩⟩
-  invFun y := ⟨(f.symm ⟨y.1, Finset.mem_of_mem_erase y.2⟩).1,
+      exact (Finset.mem_erase.mp x.property).1 (congrArg Subtype.val h1),
+     (f ⟨x.val, Finset.mem_of_mem_erase x.property⟩).property⟩⟩
+  invFun y := ⟨(f.symm ⟨y.val, Finset.mem_of_mem_erase y.property⟩).val,
     Finset.mem_erase.mpr ⟨fun hEq ↦ by
       have h1 := f.symm.injective
         (Subtype.ext (hEq.trans (congrArg Subtype.val ((Equiv.symm_apply_eq f).mpr hf.symm)).symm))
-      exact (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h1),
-     (f.symm ⟨y.1, Finset.mem_of_mem_erase y.2⟩).2⟩⟩
+      exact (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h1),
+     (f.symm ⟨y.val, Finset.mem_of_mem_erase y.property⟩).property⟩⟩
   left_inv x := Subtype.ext (by simp)
   right_inv y := Subtype.ext (by simp)
 
@@ -76,26 +81,26 @@ private def insertEquiv [DecidableEq α] [DecidableEq β]
     {s : Finset α} {t : Finset β} {x₀ : α} {y₀ : β}
     (hx₀ : x₀ ∈ s) (hy₀ : y₀ ∈ t) (f' : (s.erase x₀) ≃ (t.erase y₀)) : s ≃ t where
   toFun x :=
-    if hx : x.1 = x₀ then ⟨y₀, hy₀⟩
-    else ⟨(f' ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩).1,
-      Finset.mem_of_mem_erase (f' ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩).2⟩
+    if hx : x.val = x₀ then ⟨y₀, hy₀⟩
+    else ⟨(f' ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩).val,
+      Finset.mem_of_mem_erase (f' ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩).property⟩
   invFun y :=
-    if hy : y.1 = y₀ then ⟨x₀, hx₀⟩
-    else ⟨(f'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩).1,
-      Finset.mem_of_mem_erase (f'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩).2⟩
+    if hy : y.val = y₀ then ⟨x₀, hx₀⟩
+    else ⟨(f'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩).val,
+      Finset.mem_of_mem_erase (f'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩).property⟩
   left_inv x := by
-    by_cases hx : x.1 = x₀
+    by_cases hx : x.val = x₀
     · simp only [hx, ↓reduceDIte]
       exact Subtype.ext hx.symm
-    · have hne : (f' ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩).1 ≠ y₀ :=
-        (Finset.mem_erase.mp (f' ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩).2).1
+    · have hne : (f' ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩).val ≠ y₀ :=
+        (Finset.mem_erase.mp (f' ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩).property).1
       simp only [hx, ↓reduceDIte, hne, Subtype.coe_eta, f'.symm_apply_apply]
   right_inv y := by
-    by_cases hy : y.1 = y₀
+    by_cases hy : y.val = y₀
     · simp only [hy, ↓reduceDIte]
       exact Subtype.ext hy.symm
-    · have hne : (f'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩).1 ≠ x₀ :=
-        (Finset.mem_erase.mp (f'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩).2).1
+    · have hne : (f'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩).val ≠ x₀ :=
+        (Finset.mem_erase.mp (f'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩).property).1
       simp only [hy, ↓reduceDIte, hne, Subtype.coe_eta, f'.apply_symm_apply]
 
 private lemma insertEquiv_eraseEquivOfApply [DecidableEq α] [DecidableEq β]
@@ -103,7 +108,7 @@ private lemma insertEquiv_eraseEquivOfApply [DecidableEq α] [DecidableEq β]
     (hx₀ : x₀ ∈ s) (hy₀ : y₀ ∈ t) (f : s ≃ t) (hf : f ⟨x₀, hx₀⟩ = ⟨y₀, hy₀⟩) :
     insertEquiv hx₀ hy₀ (eraseEquivOfApply hx₀ hy₀ f hf) = f := by
   ext x
-  by_cases hx : x.1 = x₀
+  by_cases hx : x.val = x₀
   · have hx' : x = ⟨x₀, hx₀⟩ := Subtype.ext hx
     simp [insertEquiv, hx', hf]
   · simp [insertEquiv, eraseEquivOfApply, hx]
@@ -146,10 +151,10 @@ theorem avoids12Transversal_iff_strictAnti {s : Finset α} {t : Finset β} (f : 
 /-- A bijection `f : s ≃ t` avoids the `21` pattern inside the board `F` when every inversion
 `x < y` with `f y < f x` has upper-right cell `(y, f x)` outside `F`. -/
 def Avoids21InBoard (F : α → β → Prop) {s : Finset α} {t : Finset β} (f : s ≃ t) : Prop :=
-  ∀ x y : s, x < y → f y < f x → ¬ F y.1 (f x).1
+  ∀ x y : s, x < y → f y < f x → ¬ F y.val (f x).val
 
 theorem avoids21InBoard_def (F : α → β → Prop) {s : Finset α} {t : Finset β} (f : s ≃ t) :
-    Avoids21InBoard F f ↔ ∀ x y : s, x < y → f y < f x → ¬ F y.1 (f x).1 := Iff.rfl
+    Avoids21InBoard F f ↔ ∀ x y : s, x < y → f y < f x → ¬ F y.val (f x).val := Iff.rfl
 
 private lemma strictMono_perm_eq_one {γ : Type*} [Finite γ] [LinearOrder γ]
     (φ : Equiv.Perm γ) (hφ : StrictMono φ) : φ = 1 := by
@@ -211,10 +216,10 @@ theorem existsUnique_avoids12Transversal {F : α → β → Prop} (hF : IsFerrer
     obtain ⟨k, hkU, hkV⟩ := hnot
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, U] at hkU
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, V] at hkV
-    have hx_le : x.1 ≤ (eS k).1 := by
+    have hx_le : x.val ≤ (eS k).val := by
       have h1 : eS r ≤ eS k := eS.le_iff_le.mpr hkU
       simpa [r] using h1
-    have hfx_le : (f x).1 ≤ (g (eS k)).1 := by
+    have hfx_le : (f x).val ≤ (g (eS k)).val := by
       have h1 : eT r.rev ≤ eT (ψ k) := eT.le_iff_le.mpr hkV
       simpa [f, r, ψ] using h1
     exact hF hx_le hfx_le (hg (eS k))
@@ -236,7 +241,7 @@ theorem existsUnique_avoids12Transversal {F : α → β → Prop} (hF : IsFerrer
   ext x
   have hx : h x = f x := by
     have h1 := DFunLike.congr_fun hφ_eq x
-    simpa [φ] using congrArg (fun z : s ↦ (f z).1) h1
+    simpa [φ] using congrArg (fun z : s ↦ (f z).val) h1
   exact congrArg Subtype.val hx
 
 private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : IsFerrersBoard F) :
@@ -249,10 +254,10 @@ private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : Is
   | zero =>
     intro s t hs ⟨g, hg⟩
     have hs0 : s = ∅ := Finset.card_eq_zero.mp hs
-    have hav : Avoids21InBoard F g := fun x _ _ _ ↦ absurd x.2 (by simp [hs0])
+    have hav : Avoids21InBoard F g := fun x _ _ _ ↦ absurd x.property (by simp [hs0])
     refine ⟨g, ⟨hg, hav⟩, fun h _ ↦ ?_⟩
     ext x
-    exact absurd x.2 (by simp [hs0])
+    exact absurd x.property (by simp [hs0])
   | succ m ih =>
     intro s t hs ⟨g, hg⟩
     have hs_ne : s.Nonempty := Finset.card_pos.mp (by omega)
@@ -263,10 +268,10 @@ private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : Is
     have hy_max : y_max ∈ t := Finset.max'_mem t ht_ne
     let S_y : Finset α := s.filter (fun x ↦ F x y_max)
     let a₁ : s := g.symm ⟨y_max, hy_max⟩
-    have ha₁_Sy : a₁.1 ∈ S_y := by
-      refine Finset.mem_filter.mpr ⟨a₁.2, ?_⟩
+    have ha₁_Sy : a₁.val ∈ S_y := by
+      refine Finset.mem_filter.mpr ⟨a₁.property, ?_⟩
       simpa [a₁] using hg a₁
-    have hSy_ne : S_y.Nonempty := ⟨a₁.1, ha₁_Sy⟩
+    have hSy_ne : S_y.Nonempty := ⟨a₁.val, ha₁_Sy⟩
     let x_max : α := S_y.max' hSy_ne
     have hx_max_Sy : x_max ∈ S_y := Finset.max'_mem S_y hSy_ne
     have hx_max : x_max ∈ s := (Finset.mem_filter.mp hx_max_Sy).1
@@ -279,7 +284,7 @@ private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : Is
       · subst hzx; simpa [hg₀_at] using hF_max
       · by_cases hz1 : z = a₁
         · subst hz1
-          have hle : a₁.1 ≤ x_max := S_y.le_max' a₁.1 ha₁_Sy
+          have hle : a₁.val ≤ x_max := S_y.le_max' a₁.val ha₁_Sy
           have hfx : g₀ a₁ = g a_x := by simp [g₀, Equiv.swap_apply_left]
           rw [hfx]
           exact hF hle le_rfl (hg a_x)
@@ -291,52 +296,52 @@ private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : Is
     have hs'_card : s'.card = m := by
       rw [Finset.card_erase_of_mem hx_max, hs, Nat.add_sub_cancel]
     have hg'_trans : IsBoardTransversal F g' := fun z ↦ by
-      simpa [g', eraseEquivOfApply] using hg₀_trans ⟨z.1, Finset.mem_of_mem_erase z.2⟩
+      simpa [g', eraseEquivOfApply] using hg₀_trans ⟨z.val, Finset.mem_of_mem_erase z.property⟩
     obtain ⟨f', ⟨hf'_trans, hf'_av⟩, hf'_uniq⟩ := ih s' t' hs'_card ⟨g', hg'_trans⟩
     let f : s ≃ t := insertEquiv hx_max hy_max f'
     have hf_trans : IsBoardTransversal F f := fun z ↦ by
-      by_cases hz : z.1 = x_max
-      · have hfx : (f z).1 = y_max := by simp [f, insertEquiv, hz]
+      by_cases hz : z.val = x_max
+      · have hfx : (f z).val = y_max := by simp [f, insertEquiv, hz]
         rw [hfx, hz]
         exact hF_max
-      · simpa [f, insertEquiv, hz] using hf'_trans ⟨z.1, Finset.mem_erase.mpr ⟨hz, z.2⟩⟩
+      · simpa [f, insertEquiv, hz] using hf'_trans ⟨z.val, Finset.mem_erase.mpr ⟨hz, z.property⟩⟩
     have hf_av : Avoids21InBoard F f := fun x y hxy hfy ↦ by
-      by_cases hx : x.1 = x_max
-      · have hfx : (f x).1 = y_max := by simp [f, insertEquiv, hx]
+      by_cases hx : x.val = x_max
+      · have hfx : (f x).val = y_max := by simp [f, insertEquiv, hx]
         rw [hfx]
         intro hFy
-        have hy_Sy : y.1 ∈ S_y := Finset.mem_filter.mpr ⟨y.2, hFy⟩
-        have hle : y.1 ≤ x_max := S_y.le_max' y.1 hy_Sy
-        have hxy' : x_max < y.1 := hx ▸ (Subtype.coe_lt_coe.mpr hxy)
+        have hy_Sy : y.val ∈ S_y := Finset.mem_filter.mpr ⟨y.property, hFy⟩
+        have hle : y.val ≤ x_max := S_y.le_max' y.val hy_Sy
+        have hxy' : x_max < y.val := hx ▸ (Subtype.coe_lt_coe.mpr hxy)
         exact hxy'.not_ge hle
-      · by_cases hy : y.1 = x_max
-        · have hfy_eq : (f y).1 = y_max := by simp [f, insertEquiv, hy]
-          have hle : (f x).1 ≤ y_max := t.le_max' (f x).1 (f x).2
-          have hlt : y_max < (f x).1 := hfy_eq ▸ (Subtype.coe_lt_coe.mpr hfy)
+      · by_cases hy : y.val = x_max
+        · have hfy_eq : (f y).val = y_max := by simp [f, insertEquiv, hy]
+          have hle : (f x).val ≤ y_max := t.le_max' (f x).val (f x).property
+          have hlt : y_max < (f x).val := hfy_eq ▸ (Subtype.coe_lt_coe.mpr hfy)
           exact False.elim (hlt.not_ge hle)
-        · have hx' : x.1 ∈ s' := Finset.mem_erase.mpr ⟨hx, x.2⟩
-          have hy' : y.1 ∈ s' := Finset.mem_erase.mpr ⟨hy, y.2⟩
-          have hfx_eq : (f x).1 = (f' ⟨x.1, hx'⟩).1 := by simp [f, insertEquiv, hx]
-          have hfy_eq : (f y).1 = (f' ⟨y.1, hy'⟩).1 := by simp [f, insertEquiv, hy]
-          have hfy' : f' ⟨y.1, hy'⟩ < f' ⟨x.1, hx'⟩ :=
+        · have hx' : x.val ∈ s' := Finset.mem_erase.mpr ⟨hx, x.property⟩
+          have hy' : y.val ∈ s' := Finset.mem_erase.mpr ⟨hy, y.property⟩
+          have hfx_eq : (f x).val = (f' ⟨x.val, hx'⟩).val := by simp [f, insertEquiv, hx]
+          have hfy_eq : (f y).val = (f' ⟨y.val, hy'⟩).val := by simp [f, insertEquiv, hy]
+          have hfy' : f' ⟨y.val, hy'⟩ < f' ⟨x.val, hx'⟩ :=
             Subtype.coe_lt_coe.mp (hfx_eq ▸ hfy_eq ▸ (Subtype.coe_lt_coe.mpr hfy))
           rw [hfx_eq]
-          exact hf'_av ⟨x.1, hx'⟩ ⟨y.1, hy'⟩ hxy hfy'
+          exact hf'_av ⟨x.val, hx'⟩ ⟨y.val, hy'⟩ hxy hfy'
     refine ⟨f, ⟨hf_trans, hf_av⟩, ?_⟩
     rintro h ⟨hh_trans, hh_av⟩
     let z₁ : s := h.symm ⟨y_max, hy_max⟩
-    have hz₁_Sy : z₁.1 ∈ S_y :=
-      Finset.mem_filter.mpr ⟨z₁.2, by simpa [z₁] using hh_trans z₁⟩
-    have hz₁_le : z₁.1 ≤ x_max := S_y.le_max' z₁.1 hz₁_Sy
-    have hz₁_eq : z₁.1 = x_max := by
+    have hz₁_Sy : z₁.val ∈ S_y :=
+      Finset.mem_filter.mpr ⟨z₁.property, by simpa [z₁] using hh_trans z₁⟩
+    have hz₁_le : z₁.val ≤ x_max := S_y.le_max' z₁.val hz₁_Sy
+    have hz₁_eq : z₁.val = x_max := by
       rcases eq_or_lt_of_le hz₁_le with heq | hlt
       · exact heq
       · have hne : h a_x ≠ ⟨y_max, hy_max⟩ := fun heq ↦ by
           have ha_eq : z₁ = a_x := (Equiv.symm_apply_eq h).mpr heq.symm
           exact hlt.ne (congrArg Subtype.val ha_eq)
-        have hlt_val : (h a_x).1 < y_max :=
-          lt_of_le_of_ne (t.le_max' (h a_x).1 (h a_x).2) (fun heq ↦ hne (Subtype.ext heq))
-        have hhz₁ : (h z₁).1 = y_max := by simp [z₁]
+        have hlt_val : (h a_x).val < y_max :=
+          lt_of_le_of_ne (t.le_max' (h a_x).val (h a_x).property) (fun heq ↦ hne (Subtype.ext heq))
+        have hhz₁ : (h z₁).val = y_max := by simp [z₁]
         have hlt_sub : h a_x < h z₁ := Subtype.coe_lt_coe.mp (hhz₁ ▸ hlt_val)
         exact absurd (hhz₁ ▸ hF_max) (hh_av z₁ a_x hlt hlt_sub)
     have hh_at : h a_x = ⟨y_max, hy_max⟩ := by
@@ -344,13 +349,15 @@ private lemma existsUnique_avoids21InBoard_aux {F : α → β → Prop} (hF : Is
       simp [this, z₁]
     let h' : s' ≃ t' := eraseEquivOfApply hx_max hy_max h hh_at
     have hh'_trans : IsBoardTransversal F h' := fun z ↦ by
-      simpa [h', eraseEquivOfApply] using hh_trans ⟨z.1, Finset.mem_of_mem_erase z.2⟩
+      simpa [h', eraseEquivOfApply] using hh_trans ⟨z.val, Finset.mem_of_mem_erase z.property⟩
     have hh'_av : Avoids21InBoard F h' := fun x y hxy hhy ↦ by
       have hhy' :
-          h ⟨y.1, Finset.mem_of_mem_erase y.2⟩ < h ⟨x.1, Finset.mem_of_mem_erase x.2⟩ :=
+          h ⟨y.val, Finset.mem_of_mem_erase y.property⟩ < h ⟨x.val, Finset.mem_of_mem_erase
+              x.property⟩ :=
         Subtype.coe_lt_coe.mp (by simpa [h', eraseEquivOfApply] using Subtype.coe_lt_coe.mpr hhy)
       simpa [h', eraseEquivOfApply] using
-        hh_av ⟨x.1, Finset.mem_of_mem_erase x.2⟩ ⟨y.1, Finset.mem_of_mem_erase y.2⟩ hxy hhy'
+        hh_av ⟨x.val, Finset.mem_of_mem_erase x.property⟩ ⟨y.val, Finset.mem_of_mem_erase
+            y.property⟩ hxy hhy'
     have hh'_eq : h' = f' := hf'_uniq h' ⟨hh'_trans, hh'_av⟩
     rw [← insertEquiv_eraseEquivOfApply hx_max hy_max h hh_at]
     exact congrArg (insertEquiv hx_max hy_max) hh'_eq
@@ -464,24 +471,24 @@ theorem activeRegion_def (ω : Perm (Fin n)) :
 -/
 def activeImageEquiv (ω : Perm (Fin n)) :
     activeRegion ω ≃ (activeRegion ω).image ω where
-  toFun x := ⟨ω x.1, Finset.mem_image_of_mem ω x.2⟩
-  invFun y := ⟨ω.symm y.1, by
-    rcases Finset.mem_image.mp y.2 with ⟨x, hx, hxy⟩
+  toFun x := ⟨ω x.val, Finset.mem_image_of_mem ω x.property⟩
+  invFun y := ⟨ω.symm y.val, by
+    rcases Finset.mem_image.mp y.property with ⟨x, hx, hxy⟩
     rwa [← hxy, ω.symm_apply_apply]⟩
-  left_inv x := Subtype.ext (ω.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (ω.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (ω.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (ω.apply_symm_apply y.val)
 
 @[simp] theorem activeImageEquiv_apply (ω : Perm (Fin n)) (x : activeRegion ω) :
-    (activeImageEquiv ω x).1 = ω x.1 := rfl
+    (activeImageEquiv ω x).val = ω x.val := rfl
 
 @[simp] theorem activeImageEquiv_symm_apply (ω : Perm (Fin n))
     (y : (activeRegion ω).image ω) :
-    ((activeImageEquiv ω).symm y).1 = ω.symm y.1 := rfl
+    ((activeImageEquiv ω).symm y).val = ω.symm y.val := rfl
 
 /-- `activeImageEquiv ω` is a board transversal of the upper-right inversion region. -/
 theorem isBoardTransversal_activeImageEquiv (ω : Perm (Fin n)) :
     IsBoardTransversal (hasUpperRightInversion ω) (activeImageEquiv ω) := fun x ↦
-  (mem_activeRegion_iff ω x.1).mp x.2
+  (mem_activeRegion_iff ω x.val).mp x.property
 
 /-- Key white-witness lemma: every cell `(i, y)` in `hasUpperRightInversion ω` is witnessed by two
 inactive (white) columns `j, k ∉ activeRegion ω`. -/
@@ -517,11 +524,11 @@ theorem exists_white_upperRightInversion (ω : Perm (Fin n)) {i y : Fin n}
 `activeRegion ω`. -/
 def replaceActive (ω : Perm (Fin n)) (f : activeRegion ω ≃ (activeRegion ω).image ω) :
     Perm (Fin n) where
-  toFun x := if hx : x ∈ activeRegion ω then (f ⟨x, hx⟩).1 else ω x
-  invFun y := if hy : y ∈ (activeRegion ω).image ω then (f.symm ⟨y, hy⟩).1 else ω.symm y
+  toFun x := if hx : x ∈ activeRegion ω then (f ⟨x, hx⟩).val else ω x
+  invFun y := if hy : y ∈ (activeRegion ω).image ω then (f.symm ⟨y, hy⟩).val else ω.symm y
   left_inv x := by
     by_cases hx : x ∈ activeRegion ω
-    · have hfx : (f ⟨x, hx⟩).1 ∈ (activeRegion ω).image ω := (f ⟨x, hx⟩).2
+    · have hfx : (f ⟨x, hx⟩).val ∈ (activeRegion ω).image ω := (f ⟨x, hx⟩).property
       simp only [hx, ↓reduceDIte, hfx, Subtype.coe_eta, f.symm_apply_apply]
     · have hωx : ω x ∉ (activeRegion ω).image ω := by
         simp only [Finset.mem_image, not_exists, not_and]
@@ -530,7 +537,7 @@ def replaceActive (ω : Perm (Fin n)) (f : activeRegion ω ≃ (activeRegion ω)
       simp only [hx, ↓reduceDIte, hωx, ω.symm_apply_apply]
   right_inv y := by
     by_cases hy : y ∈ (activeRegion ω).image ω
-    · have hfy : (f.symm ⟨y, hy⟩).1 ∈ activeRegion ω := (f.symm ⟨y, hy⟩).2
+    · have hfy : (f.symm ⟨y, hy⟩).val ∈ activeRegion ω := (f.symm ⟨y, hy⟩).property
       simp only [hy, ↓reduceDIte, hfy, Subtype.coe_eta, f.apply_symm_apply]
     · have hωy : ω.symm y ∉ activeRegion ω := fun h ↦
         hy (Finset.mem_image.mpr ⟨ω.symm y, h, ω.apply_symm_apply y⟩)
@@ -538,15 +545,15 @@ def replaceActive (ω : Perm (Fin n)) (f : activeRegion ω ≃ (activeRegion ω)
 
 @[simp] theorem replaceActive_apply_mem (ω : Perm (Fin n))
     (f : activeRegion ω ≃ (activeRegion ω).image ω) {x : Fin n} (hx : x ∈ activeRegion ω) :
-    replaceActive ω f x = (f ⟨x, hx⟩).1 := by
-  change (if h : x ∈ activeRegion ω then (f ⟨x, h⟩).1 else ω x) = (f ⟨x, hx⟩).1
+    replaceActive ω f x = (f ⟨x, hx⟩).val := by
+  change (if h : x ∈ activeRegion ω then (f ⟨x, h⟩).val else ω x) = (f ⟨x, hx⟩).val
   split_ifs
   rfl
 
 @[simp] theorem replaceActive_apply_notMem (ω : Perm (Fin n))
     (f : activeRegion ω ≃ (activeRegion ω).image ω) {x : Fin n} (hx : x ∉ activeRegion ω) :
     replaceActive ω f x = ω x := by
-  change (if h : x ∈ activeRegion ω then (f ⟨x, h⟩).1 else ω x) = ω x
+  change (if h : x ∈ activeRegion ω then (f ⟨x, h⟩).val else ω x) = ω x
   split_ifs
   rfl
 
@@ -603,11 +610,11 @@ theorem image_activeRegion_replaceActive {ω : Perm (Fin n)}
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [replaceActive_apply_mem _ _ hx]
-    exact Finset.mem_image.mp (f ⟨x, hx⟩).2
+    exact Finset.mem_image.mp (f ⟨x, hx⟩).property
   · intro hy
-    refine ⟨(f.symm ⟨y, Finset.mem_image.mpr hy⟩).1,
-      (f.symm ⟨y, Finset.mem_image.mpr hy⟩).2, ?_⟩
-    rw [replaceActive_apply_mem _ _ (f.symm ⟨y, Finset.mem_image.mpr hy⟩).2]
+    refine ⟨(f.symm ⟨y, Finset.mem_image.mpr hy⟩).val,
+      (f.symm ⟨y, Finset.mem_image.mpr hy⟩).property, ?_⟩
+    rw [replaceActive_apply_mem _ _ (f.symm ⟨y, Finset.mem_image.mpr hy⟩).property]
     simp
 
 /-- `ω : Perm (Fin n)` avoids `1243` iff `ω` is strictly decreasing on `activeRegion ω`. -/
@@ -727,14 +734,14 @@ theorem replaceActive_uniqueAvoids12_uniqueAvoids21 {n : ℕ} (ω : Perm (Fin n)
     (Equiv.subtypeEquivRight (fun x ↦ by rw [hA_eq])).trans
       ((activeImageEquiv ω).trans (Equiv.subtypeEquivRight (fun y ↦ by rw [hI_eq])))
   have hg₀_trans : IsBoardTransversal (hasUpperRightInversion ω') g₀ := fun x ↦ by
-    have hx : x.1 ∈ activeRegion ω := hA_eq ▸ x.2
-    have hcell : (g₀ x).1 = ω x.1 := rfl
+    have hx : x.val ∈ activeRegion ω := hA_eq ▸ x.property
+    have hcell : (g₀ x).val = ω x.val := rfl
     rw [hcell, hF_eq]
-    exact (mem_activeRegion_iff ω x.1).mp hx
+    exact (mem_activeRegion_iff ω x.val).mp hx
   have hg₀_av : Avoids12Transversal g₀ := fun x y hxy ↦ by
-    have hx : x.1 ∈ activeRegion ω := hA_eq ▸ x.2
-    have hy : y.1 ∈ activeRegion ω := hA_eq ▸ y.2
-    exact (avoidsPattern_perm1243_iff_avoids12_active ω).mp hω x.1 hx y.1 hy hxy
+    have hx : x.val ∈ activeRegion ω := hA_eq ▸ x.property
+    have hy : y.val ∈ activeRegion ω := hA_eq ▸ y.property
+    exact (avoidsPattern_perm1243_iff_avoids12_active ω).mp hω x.val hx y.val hy hxy
   have hf₁₂_eq :
       uniqueAvoids12Transversal (isFerrersBoard_hasUpperRightInversion ω')
         ⟨activeImageEquiv ω', isBoardTransversal_activeImageEquiv ω'⟩ = g₀ :=
@@ -782,18 +789,18 @@ theorem replaceActive_uniqueAvoids21_uniqueAvoids12 {n : ℕ} (ω : Perm (Fin n)
     (Equiv.subtypeEquivRight (fun x ↦ by rw [hA_eq])).trans
       ((activeImageEquiv ω).trans (Equiv.subtypeEquivRight (fun y ↦ by rw [hI_eq])))
   have hg₀_trans : IsBoardTransversal (hasUpperRightInversion ω') g₀ := fun x ↦ by
-    have hx : x.1 ∈ activeRegion ω := hA_eq ▸ x.2
-    have hcell : (g₀ x).1 = ω x.1 := rfl
+    have hx : x.val ∈ activeRegion ω := hA_eq ▸ x.property
+    have hcell : (g₀ x).val = ω x.val := rfl
     rw [hcell, hF_eq]
-    exact (mem_activeRegion_iff ω x.1).mp hx
+    exact (mem_activeRegion_iff ω x.val).mp hx
   have hg₀_av : Avoids21InBoard (hasUpperRightInversion ω') g₀ := fun x y hxy hgy ↦ by
-    have hx : x.1 ∈ activeRegion ω := hA_eq ▸ x.2
-    have hy : y.1 ∈ activeRegion ω := hA_eq ▸ y.2
-    have hcx : (g₀ x).1 = ω x.1 := rfl
-    have hcy : (g₀ y).1 = ω y.1 := rfl
-    have hlt : ω y.1 < ω x.1 := by simpa [hcx, hcy] using Subtype.coe_lt_coe.mpr hgy
+    have hx : x.val ∈ activeRegion ω := hA_eq ▸ x.property
+    have hy : y.val ∈ activeRegion ω := hA_eq ▸ y.property
+    have hcx : (g₀ x).val = ω x.val := rfl
+    have hcy : (g₀ y).val = ω y.val := rfl
+    have hlt : ω y.val < ω x.val := by simpa [hcx, hcy] using Subtype.coe_lt_coe.mpr hgy
     rw [hF_eq, hcx]
-    exact (avoidsPattern_perm2143_iff_avoids21_active ω).mp hω x.1 hx y.1 hy hxy hlt
+    exact (avoidsPattern_perm2143_iff_avoids21_active ω).mp hω x.val hx y.val hy hxy hlt
   have hf₂₁_eq :
       uniqueAvoids21InBoard (isFerrersBoard_hasUpperRightInversion ω')
         ⟨activeImageEquiv ω', isBoardTransversal_activeImageEquiv ω'⟩ = g₀ :=
@@ -816,28 +823,28 @@ theorem replaceActive_uniqueAvoids21_uniqueAvoids12 {n : ℕ} (ω : Perm (Fin n)
 noncomputable def avoids1243Equiv2143 (n : ℕ) :
     {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm1243} ≃
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm2143} where
-  toFun x := ⟨replaceActive x.1
-      (uniqueAvoids21InBoard (isFerrersBoard_hasUpperRightInversion x.1)
-        ⟨activeImageEquiv x.1, isBoardTransversal_activeImageEquiv x.1⟩),
-    avoidsPattern_perm2143_replaceActive_uniqueAvoids21 x.1⟩
-  invFun y := ⟨replaceActive y.1
-      (uniqueAvoids12Transversal (isFerrersBoard_hasUpperRightInversion y.1)
-        ⟨activeImageEquiv y.1, isBoardTransversal_activeImageEquiv y.1⟩),
-    avoidsPattern_perm1243_replaceActive_uniqueAvoids12 y.1⟩
-  left_inv x := Subtype.ext (replaceActive_uniqueAvoids12_uniqueAvoids21 x.1 x.2)
-  right_inv y := Subtype.ext (replaceActive_uniqueAvoids21_uniqueAvoids12 y.1 y.2)
+  toFun x := ⟨replaceActive x.val
+      (uniqueAvoids21InBoard (isFerrersBoard_hasUpperRightInversion x.val)
+        ⟨activeImageEquiv x.val, isBoardTransversal_activeImageEquiv x.val⟩),
+    avoidsPattern_perm2143_replaceActive_uniqueAvoids21 x.val⟩
+  invFun y := ⟨replaceActive y.val
+      (uniqueAvoids12Transversal (isFerrersBoard_hasUpperRightInversion y.val)
+        ⟨activeImageEquiv y.val, isBoardTransversal_activeImageEquiv y.val⟩),
+    avoidsPattern_perm1243_replaceActive_uniqueAvoids12 y.val⟩
+  left_inv x := Subtype.ext (replaceActive_uniqueAvoids12_uniqueAvoids21 x.val x.property)
+  right_inv y := Subtype.ext (replaceActive_uniqueAvoids21_uniqueAvoids12 y.val y.property)
 
 @[simp] theorem avoids1243Equiv2143_apply (n : ℕ)
     (x : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm1243}) :
-    (avoids1243Equiv2143 n x).1 = replaceActive x.1
-      (uniqueAvoids21InBoard (isFerrersBoard_hasUpperRightInversion x.1)
-        ⟨activeImageEquiv x.1, isBoardTransversal_activeImageEquiv x.1⟩) := rfl
+    (avoids1243Equiv2143 n x).val = replaceActive x.val
+      (uniqueAvoids21InBoard (isFerrersBoard_hasUpperRightInversion x.val)
+        ⟨activeImageEquiv x.val, isBoardTransversal_activeImageEquiv x.val⟩) := rfl
 
 @[simp] theorem avoids1243Equiv2143_symm_apply (n : ℕ)
     (y : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm2143}) :
-    ((avoids1243Equiv2143 n).symm y).1 = replaceActive y.1
-      (uniqueAvoids12Transversal (isFerrersBoard_hasUpperRightInversion y.1)
-        ⟨activeImageEquiv y.1, isBoardTransversal_activeImageEquiv y.1⟩) := rfl
+    ((avoids1243Equiv2143 n).symm y).val = replaceActive y.val
+      (uniqueAvoids12Transversal (isFerrersBoard_hasUpperRightInversion y.val)
+        ⟨activeImageEquiv y.val, isBoardTransversal_activeImageEquiv y.val⟩) := rfl
 
 /-- Explicit bijection between `3412`-avoiding and `3421`-avoiding permutations in `Perm (Fin n)`
 obtained by conjugating `avoids1243Equiv2143` with reversal. -/
@@ -846,62 +853,68 @@ noncomputable def avoids3412Equiv3421 (n : ℕ) :
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm3421} where
   toFun x :=
     ⟨((avoids1243Equiv2143 n).symm
-        ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩).1 * Fin.revPerm,
+        ⟨x.val * Fin.revPerm,
+            (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩).val * Fin.revPerm,
       (avoidsPattern_mul_revPerm_perm3421 _).mpr
         ((avoids1243Equiv2143 n).symm
-          ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩).2⟩
+          ⟨x.val * Fin.revPerm,
+              (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩).property⟩
   invFun y :=
     ⟨((avoids1243Equiv2143 n)
-        ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩).1 * Fin.revPerm,
+        ⟨y.val * Fin.revPerm,
+            (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩).val * Fin.revPerm,
       (avoidsPattern_mul_revPerm_perm3412 _).mpr
         ((avoids1243Equiv2143 n)
-          ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩).2⟩
+          ⟨y.val * Fin.revPerm,
+              (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩).property⟩
   left_inv x := Subtype.ext (by
     have h1 := congrArg Subtype.val ((avoids1243Equiv2143 n).apply_symm_apply
-      ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩)
+      ⟨x.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩)
     have h2 : (((avoids1243Equiv2143 n).symm
-        ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩).1 *
+        ⟨x.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩).val *
         Fin.revPerm) * Fin.revPerm =
         ((avoids1243Equiv2143 n).symm
-          ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩).1 := by
+          ⟨x.val * Fin.revPerm,
+              (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩).val := by
       ext i; simp
     simp only [h2]
     calc
       ((avoids1243Equiv2143 n) ((avoids1243Equiv2143 n).symm
-          ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩)).1 *
+          ⟨x.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩)).val *
           Fin.revPerm
-          = (x.1 * Fin.revPerm) * Fin.revPerm := by rw [h1]
-      _ = x.1 := by ext i; simp)
+          = (x.val * Fin.revPerm) * Fin.revPerm := by rw [h1]
+      _ = x.val := by ext i; simp)
   right_inv y := Subtype.ext (by
     have h1 := congrArg Subtype.val ((avoids1243Equiv2143 n).symm_apply_apply
-      ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩)
+      ⟨y.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩)
     have h2 : (((avoids1243Equiv2143 n)
-        ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩).1 *
+        ⟨y.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩).val *
         Fin.revPerm) * Fin.revPerm =
         ((avoids1243Equiv2143 n)
-          ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩).1 := by
+          ⟨y.val * Fin.revPerm,
+              (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩).val := by
       ext i; simp
     simp only [h2]
     calc
       ((avoids1243Equiv2143 n).symm ((avoids1243Equiv2143 n)
-          ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩)).1 *
+          ⟨y.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩)).val *
           Fin.revPerm
-          = (y.1 * Fin.revPerm) * Fin.revPerm := by rw [h1]
-      _ = y.1 := by ext i; simp)
+          = (y.val * Fin.revPerm) * Fin.revPerm := by rw [h1]
+      _ = y.val := by ext i; simp)
 
 @[simp] theorem avoids3412Equiv3421_apply (n : ℕ)
     (x : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm3412}) :
-    (avoids3412Equiv3421 n x).1 =
+    (avoids3412Equiv3421 n x).val =
       ((avoids1243Equiv2143 n).symm
-        ⟨x.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.1).mpr x.2⟩).1 *
+        ⟨x.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm2143 x.val).mpr x.property⟩).val *
         Fin.revPerm :=
   rfl
 
 @[simp] theorem avoids3412Equiv3421_symm_apply (n : ℕ)
     (y : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm3421}) :
-    ((avoids3412Equiv3421 n).symm y).1 =
+    ((avoids3412Equiv3421 n).symm y).val =
       ((avoids1243Equiv2143 n)
-        ⟨y.1 * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.1).mpr y.2⟩).1 *
+        ⟨y.val * Fin.revPerm, (avoidsPattern_mul_revPerm_perm1243 y.val).mpr y.property⟩).val *
         Fin.revPerm :=
   rfl
 
@@ -947,7 +960,7 @@ theorem isFerrersBoard_witness_int :
   refine ⟨fun a₁ a₂ b₁ b₂ ha hb h ↦ by omega, fun h ↦ ?_, fun x ↦ ?_⟩
   · have h01 : (0 : ℤ) = 1 := h (show (0 : ℤ) ≤ 1 by omega) (le_refl 1) rfl
     omega
-  · rcases Finset.mem_insert.mp x.2 with hx | hx
+  · rcases Finset.mem_insert.mp x.property with hx | hx
     · simp [hx]
     · rw [Finset.mem_singleton] at hx; simp [hx]
 
@@ -964,10 +977,10 @@ theorem Equiv.Perm.upperRightInversion_witness_fin4 :
 (`swap 0 2 * swap 1 3`). -/
 theorem Equiv.Perm.ferrersWilf_equiv_witness_fin4 :
     (Equiv.Perm.avoids1243Equiv2143 4
-        ⟨Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3, by decide⟩).1 =
+        ⟨Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3, by decide⟩).val =
         Equiv.swap (2 : Fin 4) 3 ∧
       (Equiv.Perm.avoids3412Equiv3421 4
-        ⟨(Equiv.swap (0 : Fin 4) 2 * Equiv.swap 1 3) * Equiv.swap 2 3, by decide⟩).1 =
+        ⟨(Equiv.swap (0 : Fin 4) 2 * Equiv.swap 1 3) * Equiv.swap 2 3, by decide⟩).val =
         Equiv.swap (0 : Fin 4) 2 * Equiv.swap 1 3 := by
   let w2143 : Equiv.Perm (Fin 4) := Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3
   let w1243 : Equiv.Perm (Fin 4) := Equiv.swap (2 : Fin 4) 3
@@ -985,13 +998,13 @@ theorem Equiv.Perm.ferrersWilf_equiv_witness_fin4 :
       IsBoardTransversal w2143.hasUpperRightInversion g :=
     ⟨_, Equiv.Perm.isBoardTransversal_activeImageEquiv w2143⟩
   let g₁ : w2143.activeRegion ≃ w2143.activeRegion.image w2143 :=
-    { toFun := fun x ↦ ⟨x.1, by
-        have hx : x.1 = 0 ∨ x.1 = 1 := by simpa [hact] using x.2
+    { toFun := fun x ↦ ⟨x.val, by
+        have hx : x.val = 0 ∨ x.val = 1 := by simpa [hact] using x.property
         rcases hx with hx0 | hx1
         · rw [hx0]; exact himg0
         · rw [hx1]; exact himg1⟩
-      invFun := fun y ↦ ⟨y.1, by
-        rcases Finset.mem_image.mp y.2 with ⟨z, hz, hzy⟩
+      invFun := fun y ↦ ⟨y.val, by
+        rcases Finset.mem_image.mp y.property with ⟨z, hz, hzy⟩
         have hz' : z = 0 ∨ z = 1 := by simpa [hact] using hz
         rcases hz' with hz0 | hz1
         · rw [← hzy, hz0]; exact hmem1
@@ -999,16 +1012,16 @@ theorem Equiv.Perm.ferrersWilf_equiv_witness_fin4 :
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   have hg₁_trans : IsBoardTransversal w2143.hasUpperRightInversion g₁ := fun x ↦ by
-    have hx : x.1 = 0 ∨ x.1 = 1 := by simpa [hact] using x.2
+    have hx : x.val = 0 ∨ x.val = 1 := by simpa [hact] using x.property
     rcases hx with hx0 | hx1
-    · change w2143.hasUpperRightInversion x.1 x.1; rw [hx0]; decide
-    · change w2143.hasUpperRightInversion x.1 x.1; rw [hx1]; decide
+    · change w2143.hasUpperRightInversion x.val x.val; rw [hx0]; decide
+    · change w2143.hasUpperRightInversion x.val x.val; rw [hx1]; decide
   have hg₁_av : Avoids21InBoard w2143.hasUpperRightInversion g₁ := fun x y hxy hgy ↦ by
-    have hxy' : x.1 < y.1 := Subtype.coe_lt_coe.mpr hxy
-    have hgy' : y.1 < x.1 := Subtype.coe_lt_coe.mpr hgy
+    have hxy' : x.val < y.val := Subtype.coe_lt_coe.mpr hxy
+    have hgy' : y.val < x.val := Subtype.coe_lt_coe.mpr hgy
     exact absurd (hxy'.trans hgy') (lt_irrefl _)
   have huniq := (eq_uniqueAvoids21InBoard hF hg hg₁_trans hg₁_av).symm
-  have h1 : (Equiv.Perm.avoids1243Equiv2143 4 ⟨w2143, by decide⟩).1 = w1243 := by
+  have h1 : (Equiv.Perm.avoids1243Equiv2143 4 ⟨w2143, by decide⟩).val = w1243 := by
     refine Equiv.ext fun i ↦ ?_
     rw [Equiv.Perm.avoids1243Equiv2143_apply]
     dsimp only
@@ -1023,7 +1036,7 @@ theorem Equiv.Perm.ferrersWilf_equiv_witness_fin4 :
   refine ⟨h1, ?_⟩
   have hrev1 : w3421 * Fin.revPerm = w1243 := by ext i; fin_cases i <;> decide
   have hrev2 : w2143 * Fin.revPerm = w3412 := by ext i; fin_cases i <;> decide
-  have hsymm : ((Equiv.Perm.avoids1243Equiv2143 4).symm ⟨w1243, by decide⟩).1 = w2143 := by
+  have hsymm : ((Equiv.Perm.avoids1243Equiv2143 4).symm ⟨w1243, by decide⟩).val = w2143 := by
     have hsub : (Equiv.Perm.avoids1243Equiv2143 4) ⟨w2143, by decide⟩ = ⟨w1243, by decide⟩ :=
       Subtype.ext h1
     exact congrArg Subtype.val ((Equiv.Perm.avoids1243Equiv2143 4).symm_apply_eq.mpr hsub.symm)

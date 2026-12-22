@@ -47,6 +47,11 @@ Extends Herstein's Lie structure theory to arbitrary associative (possibly non-u
   `closure_doubleCommutators_fin_two_rat_eq_top`, `adjoin_doubleCommutators_fin_two_rat_eq_top`,
   `not_two_torsion_free_fin_two_zmod_two`, `closure_doubleCommutators_fin_two_zmod_two_ne_top`;
   `Rat.closure_doubleCommutators_ne_top`.
+
+## References
+
+* Cao Minh Nam, *Orthogonality of Defect Ideals for Jordan Homomorphisms*, arXiv:2610.17518
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,33 +478,34 @@ theorem isSimpleRing_finiteRankIdeal [Nontrivial V] :
   rw [or_iff_not_imp_left]; intro hI
   obtain ⟨f, hfI, hf0⟩ : ∃ f ∈ I, f ≠ 0 := by
     by_contra! h0; exact hI (le_bot_iff.mp fun x hx ↦ (TwoSidedIdeal.mem_bot _).mpr (h0 x hx))
-  obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, f.1 v₀ ≠ 0 := by
+  obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, f.val v₀ ≠ 0 := by
     by_contra! h0; exact hf0 (Subtype.ext (LinearMap.ext h0))
   obtain ⟨ψ, _, hψ⟩ := LinearMap.exists_extend_of_notMem
-    (0 : (⊥ : Submodule D V) →ₗ[D] D) (by simp [hv₀] : f.1 v₀ ∉ (⊥ : Submodule D V)) (1 : D)
+    (0 : (⊥ : Submodule D V) →ₗ[D] D) (by simp [hv₀] : f.val v₀ ∉ (⊥ : Submodule D V)) (1 : D)
   have hrankOne : ∀ (φ : V →ₗ[D] D) (w : V), rankOneSub φ w ∈ I := fun φ w ↦ by
     have hEq : rankOneSub ψ w * f * rankOneSub φ v₀ = rankOneSub φ w := by
-      ext x; change ψ (f.1 (φ x • v₀)) • w = φ x • w
+      ext x; change ψ (f.val (φ x • v₀)) • w = φ x • w
       rw [map_smul, map_smul, smul_eq_mul, hψ, mul_one]
     exact hEq ▸ I.mul_mem_right _ _ (I.mul_mem_left _ f hfI)
   refine eq_top_iff.mpr fun g _ ↦ ?_
-  have : Module.Finite D (LinearMap.range g.1) :=
-    mem_finiteRankIdeal_iff.mp ((finiteRankIdeal D V).mem_toNonUnitalSubring.mp g.2)
-  let b := Module.Free.chooseBasis D (LinearMap.range g.1)
-  have : Finite (Module.Free.ChooseBasisIndex D (LinearMap.range g.1)) :=
+  have : Module.Finite D (LinearMap.range g.val) :=
+    mem_finiteRankIdeal_iff.mp ((finiteRankIdeal D V).mem_toNonUnitalSubring.mp g.property)
+  let b := Module.Free.chooseBasis D (LinearMap.range g.val)
+  have : Finite (Module.Free.ChooseBasisIndex D (LinearMap.range g.val)) :=
     Module.Finite.finite_basis b
-  cases nonempty_fintype (Module.Free.ChooseBasisIndex D (LinearMap.range g.1))
+  cases nonempty_fintype (Module.Free.ChooseBasisIndex D (LinearMap.range g.val))
   have hsum : g = ∑ i, rankOneSub
-      ((Finsupp.lapply i).comp (b.repr.toLinearMap.comp g.1.rangeRestrict)) (b i : V) := by
+      ((FunLike.evalLinearMap D _ i).comp (b.repr.toLinearMap.comp g.val.rangeRestrict))
+      (b i : V) := by
     ext x
-    have hrepr := congrArg (Submodule.subtype (LinearMap.range g.1))
-      (b.sum_repr (g.1.rangeRestrict x))
+    have hrepr := congrArg (Submodule.subtype (LinearMap.range g.val))
+      (b.sum_repr (g.val.rangeRestrict x))
     rw [map_sum] at hrepr
     have hcoe : ((∑ i, rankOneSub
-        ((Finsupp.lapply i).comp (b.repr.toLinearMap.comp g.1.rangeRestrict))
-        (b i : V)).1 : Module.End D V) =
+        ((FunLike.evalLinearMap D _ i).comp (b.repr.toLinearMap.comp g.val.rangeRestrict))
+        (b i : V)).val : Module.End D V) =
         ∑ i, ((LinearMap.toSpanSingleton D V (b i : V)).comp
-          ((Finsupp.lapply i).comp (b.repr.toLinearMap.comp g.1.rangeRestrict))) :=
+          ((FunLike.evalLinearMap D _ i).comp (b.repr.toLinearMap.comp g.val.rangeRestrict))) :=
       map_sum (finiteRankIdeal D V).toNonUnitalSubring.subtype _ _
     rw [hcoe]; simpa [LinearMap.sum_apply] using hrepr.symm
   exact hsum ▸ sum_mem fun i _ ↦ hrankOne _ _
@@ -508,17 +514,17 @@ theorem isSimpleRing_finiteRankIdeal [Nontrivial V] :
 theorem not_exists_left_id_finiteRankIdeal (hinf : ¬ Module.Finite D V) :
     ¬ ∃ e : (finiteRankIdeal D V).toNonUnitalSubring, ∀ x, e * x = x := by
   rintro ⟨e, he⟩
-  have he_id : e.1 = 1 := by
+  have he_id : e.val = 1 := by
     ext v; by_cases hv : v = 0
     · simp [hv]
     · obtain ⟨φ, _, hφ⟩ := LinearMap.exists_extend_of_notMem
         (0 : (⊥ : Submodule D V) →ₗ[D] D) (by simp [hv] : v ∉ (⊥ : Submodule D V)) (1 : D)
-      have hep : e.1 ((rankOneSub φ v).1 v) = (rankOneSub φ v).1 v :=
-        congrArg (fun f : _ ↦ f.1 v) (he (rankOneSub φ v))
-      have hpv : (rankOneSub φ v).1 v = v := by change φ v • v = v; rw [hφ, one_smul]
+      have hep : e.val ((rankOneSub φ v).val v) = (rankOneSub φ v).val v :=
+        congrArg (fun f : _ ↦ f.val v) (he (rankOneSub φ v))
+      have hpv : (rankOneSub φ v).val v = v := by change φ v • v = v; rw [hφ, one_smul]
       simpa [hpv] using hep
   have h1 : (1 : Module.End D V) ∈ finiteRankIdeal D V :=
-    he_id ▸ (finiteRankIdeal D V).mem_toNonUnitalSubring.mp e.2
+    he_id ▸ (finiteRankIdeal D V).mem_toNonUnitalSubring.mp e.property
   exact finiteRankIdeal_ne_top D V hinf (eq_top_iff.mpr fun f _ ↦ by
     simpa using (finiteRankIdeal D V).mul_mem_left f 1 h1)
 
@@ -535,15 +541,15 @@ theorem closure_doubleCommutators_finiteRankIdeal_finsupp_rat_eq_top :
     · exact not_finite ℕ
   have : IsSimpleRing F := isSimpleRing_finiteRankIdeal
   have hnc : ∃ x y : F, x * y ≠ y * x :=
-    ⟨rankOneSub (Finsupp.lapply 0) (Finsupp.single 0 (1 : ℚ)),
-      rankOneSub (Finsupp.lapply 1) (Finsupp.single 0 (1 : ℚ)), fun h ↦ by
-        have hval := congrArg (fun f : F ↦ (f.1 (Finsupp.single 1 (1 : ℚ))) 0) h
+    ⟨rankOneSub (FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) 0) (Finsupp.single 0 (1 : ℚ)),
+      rankOneSub (FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) 1) (Finsupp.single 0 (1 : ℚ)), fun h ↦ by
+        have hval := congrArg (fun f : F ↦ (f.val (Finsupp.single 1 (1 : ℚ))) 0) h
         simp [rankOneSub] at hval⟩
   have h2 : ∀ x : F, (2 : ℕ) • x = 0 → x = 0 := fun x hx ↦ Subtype.ext <| LinearMap.ext fun v ↦ by
     ext n
-    have hvn : ((x.1 v) n : ℚ) + (x.1 v) n = 0 := by
-      simpa [two_nsmul] using congrArg (fun f : F ↦ (f.1 v) n) hx
-    simpa using (show (x.1 v) n = (0 : ℚ) by linarith)
+    have hvn : ((x.val v) n : ℚ) + (x.val v) n = 0 := by
+      simpa [two_nsmul] using congrArg (fun f : F ↦ (f.val v) n) hx
+    simpa using (show (x.val v) n = (0 : ℚ) by linarith)
   exact ⟨inferInstance, not_exists_left_id_finiteRankIdeal hinf,
     NonUnitalSubring.closure_doubleCommutators_eq_top_of_nonUnital hnc h2⟩
 

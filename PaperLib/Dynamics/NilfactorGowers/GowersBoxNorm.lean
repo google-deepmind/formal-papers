@@ -25,6 +25,11 @@ character Fourier inversion, and quadratic Gauss phase $U^2$-vs-$U^3$ separation
 * `AddChar.charFourierCoeff`, `AddChar.gowersNorm_two_pow_four_eq_sum_charFourierCoeff`,
   `AddChar.exists_sq_le_norm_charFourierCoeff`, `ZMod.quadGaussPhase`,
   `ZMod.gowersNorm_two_lt_gowersNorm_three_quadGaussPhase`.
+
+## References
+
+* Ting-Wei Chao, Zixuan Xu, Dmitrii Zakharov, *Asymptotically sharp bounds for affine subspace
+  statistics in $\mathbb F_2^n$*, arXiv:2607.25920 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

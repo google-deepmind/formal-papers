@@ -26,17 +26,19 @@ identifications, small-orbit lifting, and dense periodic points.
   linear operators $L_A$, signed adjugates $A^\sharp = (\det A)\,\mathrm{adj}(A)$, additive toral
   endomorphisms $\overline{F}_A$, Euclidean linear lifts $\widetilde{F}_A$, and unimodular toral
   automorphisms $F_A$.
-- `Dynamics.dist_euclideanTorusMk_eq_of_mem_ball`, `Dynamics.bijOn_euclideanTorusMk_ball`,
-  `Dynamics.instChartedSpaceEuclideanTorus`, `Dynamics.euclideanTorusHomeomorphUnitAddTorus`,
-  `Dynamics.isCoveringMap_euclideanTorusMk`, `Dynamics.euclideanTorusDeckMulEquiv`,
-  `Dynamics.euclideanTorusFundamentalGroupMulEquiv`: small-ball local isometry, manifold charts,
-  unit-torus homeomorphism, and universal-cover/deck/fundamental-group structure.
+- `Dynamics.dist_euclideanTorusMk_eq_of_mem_ball`, `Dynamics.lipschitzWith_one_euclideanTorusMk`,
+  `Dynamics.bijOn_euclideanTorusMk_ball`, `Dynamics.instChartedSpaceEuclideanTorus`,
+  `Dynamics.euclideanTorusContinuousAddEquivUnitAddTorus`,
+  `Dynamics.euclideanTorusHomeomorphUnitAddTorus`, `Dynamics.isCoveringMap_euclideanTorusMk`,
+  `Dynamics.euclideanTorusDeckMulEquiv`, `Dynamics.euclideanTorusFundamentalGroupMulEquiv`:
+  small-ball local isometry, manifold charts, unit-torus topological additive group isomorphism,
+  and universal-cover/deck/fundamental-group structure.
 - `Dynamics.norm_iterate_euclideanMatrixCLM_lt_of_forall_toralEndo_mem`,
   `Dynamics.dense_periodicPts_toralAuto`, `Dynamics.closure_periodicPts_toralAuto`: small-orbit
   lifting and dense periodic points of $F_A$.
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -47,7 +49,7 @@ open Function Matrix Metric Set Topology
 section LatticeAndTorus
 
 /-- Coordinatewise additive inclusion $\iota_d : (\mathrm{Fin}\,d \to \mathbb{Z}) \to E_d$. -/
-def euclideanIntCastHom (d : ℕ) : (Fin d → ℤ) →+ EuclideanSpace ℝ (Fin d) where
+@[expose] def euclideanIntCastHom (d : ℕ) : (Fin d → ℤ) →+ EuclideanSpace ℝ (Fin d) where
   toFun k := WithLp.toLp 2 fun i ↦ (k i : ℝ)
   map_zero' := by ext i; simp
   map_add' a b := by ext i; simp
@@ -70,7 +72,7 @@ theorem injective_euclideanIntCastHom (d : ℕ) : Function.Injective (euclideanI
 
 /-- The standard integer lattice $\Lambda_d = \mathrm{range}(\iota_d)$ inside
 `EuclideanSpace ℝ (Fin d)`. -/
-def euclideanIntLattice (d : ℕ) : AddSubgroup (EuclideanSpace ℝ (Fin d)) :=
+@[expose] def euclideanIntLattice (d : ℕ) : AddSubgroup (EuclideanSpace ℝ (Fin d)) :=
   (euclideanIntCastHom d).range
 
 /-- Definitional unfolding of `Dynamics.euclideanIntLattice`. -/
@@ -141,7 +143,7 @@ instance instIsClosedEuclideanIntLattice (d : ℕ) :
 abbrev EuclideanTorus (d : ℕ) : Type := EuclideanSpace ℝ (Fin d) ⧸ euclideanIntLattice d
 
 /-- Canonical additive quotient projection $\pi_d : E_d \to+ \mathbb{T}^d$. -/
-def euclideanTorusMk (d : ℕ) : EuclideanSpace ℝ (Fin d) →+ EuclideanTorus d :=
+@[expose] def euclideanTorusMk (d : ℕ) : EuclideanSpace ℝ (Fin d) →+ EuclideanTorus d :=
   QuotientAddGroup.mk' (euclideanIntLattice d)
 
 /-- Definitional unfolding of `Dynamics.euclideanTorusMk`. -/
@@ -160,6 +162,10 @@ theorem continuous_euclideanTorusMk (d : ℕ) : Continuous (euclideanTorusMk d) 
 theorem surjective_euclideanTorusMk (d : ℕ) : Function.Surjective (euclideanTorusMk d) :=
   QuotientAddGroup.mk'_surjective (euclideanIntLattice d)
 
+/-- The canonical quotient projection $\pi_d : E_d \to \mathbb{T}^d$ is an open quotient map. -/
+theorem isOpenQuotientMap_euclideanTorusMk (d : ℕ) : IsOpenQuotientMap (euclideanTorusMk d) :=
+  QuotientAddGroup.isOpenQuotientMap_mk
+
 /-- Two points of $E_d$ have the same image under `Dynamics.euclideanTorusMk` if and only if their
 difference lies in `Dynamics.euclideanIntLattice d`. -/
 lemma euclideanTorusMk_eq_iff {d : ℕ} {x y : EuclideanSpace ℝ (Fin d)} :
@@ -176,7 +182,7 @@ variable {d : ℕ}
 
 /-- The continuous $\mathbb{R}$-linear operator $L_A : E_d \to E_d$ with integer matrix $A$ in the
 standard basis. -/
-noncomputable def euclideanMatrixCLM (A : Matrix (Fin d) (Fin d) ℤ) :
+@[expose] noncomputable def euclideanMatrixCLM (A : Matrix (Fin d) (Fin d) ℤ) :
     EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d) :=
   LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin (A.map (Int.cast : ℤ → ℝ)))
 
@@ -236,7 +242,7 @@ theorem euclideanMatrixCLM_mem_euclideanIntLattice (A : Matrix (Fin d) (Fin d) �
   obtain ⟨k, rfl⟩ := hv; exact ⟨A *ᵥ k, (euclideanMatrixCLM_euclideanIntCastHom A k).symm⟩
 
 /-- The signed adjugate matrix $A^\sharp = (\det A)\,\mathrm{adj}(A) \in M_d(\mathbb{Z})$. -/
-def unimodularInvMatrix (A : Matrix (Fin d) (Fin d) ℤ) : Matrix (Fin d) (Fin d) ℤ :=
+@[expose] def unimodularInvMatrix (A : Matrix (Fin d) (Fin d) ℤ) : Matrix (Fin d) (Fin d) ℤ :=
   A.det • A.adjugate
 
 /-- Definitional unfolding of `Dynamics.unimodularInvMatrix`. -/
@@ -274,7 +280,7 @@ theorem unimodularInvMatrix_unimodularInvMatrix_of_abs_det_eq_one {A : Matrix (F
     unimodularInvMatrix_mul_of_abs_det_eq_one (abs_det_unimodularInvMatrix hA), one_mul]
 
 /-- The additive toral endomorphism $\overline{F}_A : \mathbb{T}^d \to+ \mathbb{T}^d$. -/
-noncomputable def toralEndo (A : Matrix (Fin d) (Fin d) ℤ) :
+@[expose] noncomputable def toralEndo (A : Matrix (Fin d) (Fin d) ℤ) :
     EuclideanTorus d →+ EuclideanTorus d :=
   QuotientAddGroup.map (euclideanIntLattice d) (euclideanIntLattice d)
     (euclideanMatrixCLM A).toAddMonoidHom fun _ hv ↦
@@ -320,18 +326,16 @@ theorem toralEndo_pow (A : Matrix (Fin d) (Fin d) ℤ) (n : ℕ) (x : EuclideanT
 
 /-- Continuous $\mathbb{R}$-linear equivalence $E_d \simeq_L E_d$ induced by a unimodular integer
 matrix $|\det A| = 1$. -/
-noncomputable def euclideanLinearCLE {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1) :
+@[expose] noncomputable def euclideanLinearCLE {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1) :
     EuclideanSpace ℝ (Fin d) ≃L[ℝ] EuclideanSpace ℝ (Fin d) :=
-  ContinuousLinearEquiv.equivOfInverse (euclideanMatrixCLM A)
+  ContinuousLinearEquiv.ofContinuousLinearMap (euclideanMatrixCLM A)
     (euclideanMatrixCLM (unimodularInvMatrix A))
-    (fun v ↦ by
-      rw [← ContinuousLinearMap.comp_apply, ← euclideanMatrixCLM_mul,
-        unimodularInvMatrix_mul_of_abs_det_eq_one hA, euclideanMatrixCLM_one,
-        ContinuousLinearMap.id_apply])
-    (fun v ↦ by
-      rw [← ContinuousLinearMap.comp_apply, ← euclideanMatrixCLM_mul,
-        mul_unimodularInvMatrix_of_abs_det_eq_one hA, euclideanMatrixCLM_one,
-        ContinuousLinearMap.id_apply])
+    (by
+      rw [← euclideanMatrixCLM_mul, mul_unimodularInvMatrix_of_abs_det_eq_one hA,
+        euclideanMatrixCLM_one])
+    (by
+      rw [← euclideanMatrixCLM_mul, unimodularInvMatrix_mul_of_abs_det_eq_one hA,
+        euclideanMatrixCLM_one])
 
 /-- Forward evaluation of `Dynamics.euclideanLinearCLE`. -/
 @[simp, grind =] lemma euclideanLinearCLE_apply {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1)
@@ -344,7 +348,8 @@ noncomputable def euclideanLinearCLE {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.d
     (euclideanLinearCLE hA).symm v = euclideanMatrixCLM (unimodularInvMatrix A) v := rfl
 
 /-- The Euclidean linear lift $\widetilde{F}_A : E_d \simeq_t E_d$ for $|\det A| = 1$. -/
-noncomputable def euclideanLinearHomeomorph {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1) :
+@[expose] noncomputable def euclideanLinearHomeomorph {A : Matrix (Fin d) (Fin d) ℤ}
+    (hA : |A.det| = 1) :
     EuclideanSpace ℝ (Fin d) ≃ₜ EuclideanSpace ℝ (Fin d) :=
   (euclideanLinearCLE hA).toHomeomorph
 
@@ -365,7 +370,7 @@ lemma euclideanLinearHomeomorph_def {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.de
 
 /-- The unimodular toral automorphism $F_A : \mathbb{T}^d \simeq_t \mathbb{T}^d$ for
 $|\det A| = 1$. -/
-noncomputable def toralAuto {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1) :
+@[expose] noncomputable def toralAuto {A : Matrix (Fin d) (Fin d) ℤ} (hA : |A.det| = 1) :
     EuclideanTorus d ≃ₜ EuclideanTorus d where
   toFun := toralEndo A
   invFun := toralEndo (unimodularInvMatrix A)
@@ -403,6 +408,17 @@ end MatrixOperatorsAndToralMaps
 
 section LocalIsometryAndTopology
 
+/-- The canonical quotient projection $\pi_d : E_d \to \mathbb{T}^d$ is $1$-Lipschitz. -/
+theorem lipschitzWith_one_euclideanTorusMk (d : ℕ) : LipschitzWith 1 (euclideanTorusMk d) := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  simp only [NNReal.coe_one, one_mul, dist_eq_norm, ← map_sub]
+  exact QuotientAddGroup.norm_mk_le_norm
+
+/-- For all $x, y \in E_d$, $d(\pi_d(x), \pi_d(y)) \le d(x, y)$. -/
+theorem dist_euclideanTorusMk_le (d : ℕ) (x y : EuclideanSpace ℝ (Fin d)) :
+    dist (euclideanTorusMk d x) (euclideanTorusMk d y) ≤ dist x y := by
+  simpa using (lipschitzWith_one_euclideanTorusMk d).dist_le_mul x y
+
 private lemma norm_euclideanTorusMk_eq_of_norm_le_half {d : ℕ} {v : EuclideanSpace ℝ (Fin d)}
     (hv : ‖v‖ ≤ 1 / 2) : ‖euclideanTorusMk d v‖ = ‖v‖ := by
   rw [euclideanTorusMk_apply]
@@ -413,15 +429,21 @@ private lemma norm_euclideanTorusMk_eq_of_norm_le_half {d : ℕ} {v : EuclideanS
   · rw [sub_eq_zero.mp h0]
   · linarith [one_le_norm_of_mem_euclideanIntLattice_ne_zero hsub hne, norm_sub_le m v]
 
+/-- Whenever $d(x, y) \le 1/2$ in $E_d$, $\pi_d$ preserves the exact distance between $x$ and
+$y$. -/
+theorem dist_euclideanTorusMk_eq_of_dist_le_half {d : ℕ} {x y : EuclideanSpace ℝ (Fin d)}
+    (hxy : dist x y ≤ 1 / 2) :
+    dist (euclideanTorusMk d x) (euclideanTorusMk d y) = dist x y := by
+  have hyz : ‖x - y‖ ≤ 1 / 2 := by simpa [dist_eq_norm] using hxy
+  rw [dist_eq_norm, ← map_sub, norm_euclideanTorusMk_eq_of_norm_le_half hyz, ← dist_eq_norm]
+
 /-- On any open ball $B(x, \tau) \subseteq E_d$ of radius $\tau \le 1 / 4$, the quotient projection
 $\pi_d$ preserves pairwise distances: $d(\pi_d(y), \pi_d(z)) = d(y, z)$. -/
 theorem dist_euclideanTorusMk_eq_of_mem_ball {d : ℕ} {x y z : EuclideanSpace ℝ (Fin d)}
     {τ : ℝ} (hτ : τ ≤ 1 / 4) (hy : y ∈ Metric.ball x τ) (hz : z ∈ Metric.ball x τ) :
     dist (euclideanTorusMk d y) (euclideanTorusMk d z) = dist y z := by
-  have hyz : ‖y - z‖ ≤ 1 / 2 := by
-    rw [← dist_eq_norm]
-    linarith [dist_triangle y x z, dist_comm x z, Metric.mem_ball.mp hy, Metric.mem_ball.mp hz]
-  rw [dist_eq_norm, ← map_sub, norm_euclideanTorusMk_eq_of_norm_le_half hyz, ← dist_eq_norm]
+  refine dist_euclideanTorusMk_eq_of_dist_le_half ?_
+  linarith [dist_triangle y x z, dist_comm x z, Metric.mem_ball.mp hy, Metric.mem_ball.mp hz]
 
 /-- On every open ball $B(x, \tau) \subseteq E_d$ of radius $\tau \le 1 / 4$, $\pi_d$ restricts to
 a bijection onto $B(\pi_d(x), \tau) \subseteq \mathbb{T}^d$. -/
@@ -445,7 +467,7 @@ theorem isOpenEmbedding_euclideanTorusMk_domRestrict_ball {d : ℕ} (x : Euclide
     {τ : ℝ} (hτ : τ ≤ 1 / 4) :
     Topology.IsOpenEmbedding ((Metric.ball x τ).domRestrict (euclideanTorusMk d)) := by
   refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    ((continuous_euclideanTorusMk d).comp continuous_subtype_val)
+    ((continuous_euclideanTorusMk d).comp continuous_subtypeVal)
     (bijOn_euclideanTorusMk_ball x hτ).injOn.injective fun U hU ↦ ?_
   have himg : ((Metric.ball x τ).domRestrict (euclideanTorusMk d)) '' U =
       QuotientAddGroup.mk '' (Subtype.val '' U) := Set.ext fun q ↦
@@ -453,7 +475,7 @@ theorem isOpenEmbedding_euclideanTorusMk_domRestrict_ball {d : ℕ} (x : Euclide
       fun ⟨_, ⟨⟨b, hb⟩, hbU, rfl⟩, hq⟩ ↦ ⟨⟨b, hb⟩, hbU, hq⟩⟩
   rw [himg]
   exact QuotientAddGroup.isOpenQuotientMap_mk.isOpenMap _
-    (Metric.isOpen_ball.isOpenMap_subtype_val U hU)
+    (Metric.isOpen_ball.isOpenMap_subtypeVal U hU)
 
 /-- Restriction of $\pi_d$ to $B(x, 1 / 4) \subseteq E_d$ is an open topological embedding. -/
 theorem isOpenEmbedding_euclideanTorusMk_domRestrict_quarter_ball (d : ℕ)
@@ -463,7 +485,8 @@ theorem isOpenEmbedding_euclideanTorusMk_domRestrict_quarter_ball (d : ℕ)
 
 /-- Local open partial homeomorphism from $B(x, 1 / 4) \subseteq E_d$ onto
 $B(\pi_d(x), 1 / 4) \subseteq \mathbb{T}^d$ induced by $\pi_d$. -/
-noncomputable def quarterBallOpenPartialHomeomorph (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
+@[expose] noncomputable def quarterBallOpenPartialHomeomorph (d : ℕ)
+    (x : EuclideanSpace ℝ (Fin d)) :
     OpenPartialHomeomorph (EuclideanSpace ℝ (Fin d)) (EuclideanTorus d) :=
   OpenPartialHomeomorph.ofContinuousOpen
     (bijOn_euclideanTorusMk_ball x (τ := 1 / 4) le_rfl).toPartialEquiv
@@ -482,7 +505,8 @@ noncomputable instance instChartedSpaceEuclideanTorus (d : ℕ) :
   chart_mem_atlas q := ⟨Quotient.out q, rfl⟩
 
 /-- Coordinatewise modulo-$1$ reduction $E_d \to+ (\mathbb{R} / \mathbb{Z})^d$. -/
-def euclideanToUnitAddTorusHom (d : ℕ) : EuclideanSpace ℝ (Fin d) →+ UnitAddTorus (Fin d) where
+@[expose] def euclideanToUnitAddTorusHom (d : ℕ) :
+    EuclideanSpace ℝ (Fin d) →+ UnitAddTorus (Fin d) where
   toFun v i := (v.ofLp i : UnitAddCircle)
   map_zero' := by ext i; simp
   map_add' u v := by ext i; simp
@@ -511,37 +535,95 @@ lemma euclideanToUnitAddTorusHom_eq_zero_iff {d : ℕ} {v : EuclideanSpace ℝ (
     have hi := congrArg (fun u ↦ u.ofLp i) hk
     simp only [euclideanIntCastHom_apply] at hi; simp [← hi]
 
+/-- The kernel of `Dynamics.euclideanToUnitAddTorusHom` equals `Dynamics.euclideanIntLattice d`.
+-/
+theorem ker_euclideanToUnitAddTorusHom (d : ℕ) :
+    (euclideanToUnitAddTorusHom d).ker = euclideanIntLattice d :=
+  AddSubgroup.ext fun _ ↦ euclideanToUnitAddTorusHom_eq_zero_iff
+
+/-- The coordinatewise modulo-$1$ homomorphism `Dynamics.euclideanToUnitAddTorusHom` is
+surjective. -/
+theorem surjective_euclideanToUnitAddTorusHom (d : ℕ) :
+    Function.Surjective (euclideanToUnitAddTorusHom d) := fun y ↦ by
+  obtain ⟨x, hx⟩ := TauCeti.UnitAddTorus.surjective_coe y
+  exact ⟨WithLp.toLp 2 x, hx⟩
+
+/-- The canonical additive group isomorphism between `Dynamics.EuclideanTorus d` and the product
+torus `UnitAddTorus (Fin d)`. -/
+@[expose] noncomputable def euclideanTorusAddEquivUnitAddTorus (d : ℕ) :
+    EuclideanTorus d ≃+ UnitAddTorus (Fin d) :=
+  (QuotientAddGroup.quotientAddEquivOfEq (ker_euclideanToUnitAddTorusHom d).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective (euclideanToUnitAddTorusHom d)
+      (surjective_euclideanToUnitAddTorusHom d))
+
+/-- Definitional formula for `Dynamics.euclideanTorusAddEquivUnitAddTorus`. -/
+theorem euclideanTorusAddEquivUnitAddTorus_def (d : ℕ) :
+    euclideanTorusAddEquivUnitAddTorus d =
+      (QuotientAddGroup.quotientAddEquivOfEq (ker_euclideanToUnitAddTorusHom d).symm).trans
+        (QuotientAddGroup.quotientKerEquivOfSurjective (euclideanToUnitAddTorusHom d)
+          (surjective_euclideanToUnitAddTorusHom d)) := rfl
+
+/-- Evaluation of `Dynamics.euclideanTorusAddEquivUnitAddTorus` on a quotient class $\pi_d(x)$.
+-/
+@[simp, grind =] theorem euclideanTorusAddEquivUnitAddTorus_mk (d : ℕ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    euclideanTorusAddEquivUnitAddTorus d (euclideanTorusMk d x) =
+      euclideanToUnitAddTorusHom d x := rfl
+
+/-- Evaluation of the inverse of `Dynamics.euclideanTorusAddEquivUnitAddTorus` on
+`Dynamics.euclideanToUnitAddTorusHom d x`. -/
+@[simp, grind =] theorem euclideanTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom (d : ℕ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    (euclideanTorusAddEquivUnitAddTorus d).symm (euclideanToUnitAddTorusHom d x) =
+      euclideanTorusMk d x := by
+  apply (euclideanTorusAddEquivUnitAddTorus d).injective
+  simp
+
+/-- The canonical topological additive group isomorphism between `Dynamics.EuclideanTorus d` and
+`UnitAddTorus (Fin d)`. -/
+@[expose] noncomputable def euclideanTorusContinuousAddEquivUnitAddTorus (d : ℕ) :
+    EuclideanTorus d ≃ₜ+ UnitAddTorus (Fin d) :=
+  { euclideanTorusAddEquivUnitAddTorus d with
+    continuous_toFun := by
+      rw [(isOpenQuotientMap_euclideanTorusMk d).isQuotientMap.continuous_iff]
+      exact continuous_pi fun i ↦
+        continuous_quotient_mk'.comp (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i)
+    continuous_invFun := by
+      rw [TauCeti.UnitAddTorus.isOpenQuotientMap_coe.isQuotientMap.continuous_iff]
+      have heq : (euclideanTorusAddEquivUnitAddTorus d).invFun ∘
+          (fun (x : Fin d → ℝ) (i : Fin d) ↦ (x i : UnitAddCircle)) =
+          euclideanTorusMk d ∘
+            (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)).symm :=
+        funext fun x ↦ euclideanTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom d
+          ((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)).symm x)
+      rw [heq]
+      exact (isOpenQuotientMap_euclideanTorusMk d).continuous.comp
+        (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)).symm.continuous }
+
+/-- Underlying additive equivalence of `Dynamics.euclideanTorusContinuousAddEquivUnitAddTorus`. -/
+theorem euclideanTorusContinuousAddEquivUnitAddTorus_def (d : ℕ) :
+    (euclideanTorusContinuousAddEquivUnitAddTorus d).toAddEquiv =
+      euclideanTorusAddEquivUnitAddTorus d := rfl
+
+/-- Evaluation of `Dynamics.euclideanTorusContinuousAddEquivUnitAddTorus` on $\pi_d(x)$. -/
+@[simp, grind =] theorem euclideanTorusContinuousAddEquivUnitAddTorus_mk (d : ℕ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    euclideanTorusContinuousAddEquivUnitAddTorus d (euclideanTorusMk d x) =
+      euclideanToUnitAddTorusHom d x := rfl
+
+/-- Evaluation of the inverse of `Dynamics.euclideanTorusContinuousAddEquivUnitAddTorus` on
+`Dynamics.euclideanToUnitAddTorusHom d x`. -/
+@[simp, grind =] theorem euclideanTorusContinuousAddEquivUnitAddTorus_symm_toUnitAddTorusHom
+    (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
+    (euclideanTorusContinuousAddEquivUnitAddTorus d).symm (euclideanToUnitAddTorusHom d x) =
+      euclideanTorusMk d x :=
+  euclideanTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom d x
+
 /-- Canonical homeomorphism $\mathbb{T}^d \simeq_t (\mathbb{R} / \mathbb{Z})^d$ between
 `EuclideanTorus d` and `UnitAddTorus (Fin d)`. -/
-noncomputable def euclideanTorusHomeomorphUnitAddTorus (d : ℕ) :
+@[expose] noncomputable def euclideanTorusHomeomorphUnitAddTorus (d : ℕ) :
     EuclideanTorus d ≃ₜ UnitAddTorus (Fin d) :=
-  let fwd : EuclideanTorus d →+ UnitAddTorus (Fin d) :=
-    QuotientAddGroup.lift (euclideanIntLattice d) (euclideanToUnitAddTorusHom d) fun _ hv ↦
-      euclideanToUnitAddTorusHom_eq_zero_iff.mpr hv
-  let hq := (TauCeti.UnitAddTorus.isOpenQuotientMap_coe (d := Fin d)).isQuotientMap
-  let G : C(Fin d → ℝ, EuclideanTorus d) :=
-    ⟨fun x ↦ euclideanTorusMk d (WithLp.toLp 2 x),
-      (continuous_euclideanTorusMk d).comp (PiLp.continuous_toLp 2 _)⟩
-  have hfac : Function.FactorsThrough G
-      (fun x : Fin d → ℝ ↦ (fun i ↦ (x i : UnitAddCircle) : UnitAddTorus (Fin d))) :=
-    fun _ _ hxy ↦ by
-      obtain ⟨m, rfl⟩ := TauCeti.UnitAddTorus.coe_eq_coe_iff.mp hxy
-      exact (euclideanTorusMk_eq_iff.mpr ⟨m, by ext i; simp⟩).symm
-  let bwd : C(UnitAddTorus (Fin d), EuclideanTorus d) :=
-    hq.lift (f := ⟨_, hq.continuous⟩) G hfac
-  { toFun := fwd
-    invFun := bwd
-    left_inv := fun p ↦ by
-      obtain ⟨v, rfl⟩ := surjective_euclideanTorusMk d p
-      exact DFunLike.congr_fun (hq.lift_comp (f := ⟨_, hq.continuous⟩) G hfac) v.ofLp
-    right_inv := fun z ↦ by
-      obtain ⟨x, rfl⟩ := TauCeti.UnitAddTorus.surjective_coe (d := Fin d) z
-      have hbwd : bwd (fun i ↦ (x i : UnitAddCircle)) = euclideanTorusMk d (WithLp.toLp 2 x) :=
-        DFunLike.congr_fun (hq.lift_comp (f := ⟨_, hq.continuous⟩) G hfac) x
-      rw [hbwd]; rfl
-    continuous_toFun := QuotientAddGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.mpr
-      (continuous_euclideanToUnitAddTorusHom d)
-    continuous_invFun := bwd.continuous }
+  (euclideanTorusContinuousAddEquivUnitAddTorus d).toHomeomorph
 
 /-- Coordinatewise evaluation of `Dynamics.euclideanTorusHomeomorphUnitAddTorus` on quotient classes
 `euclideanTorusMk d v`. -/
@@ -613,7 +695,7 @@ theorem isCoveringMap_euclideanTorusMk (d : ℕ) : IsCoveringMap (euclideanTorus
   (isAddQuotientCoveringMap_euclideanTorusMk d).isCoveringMap
 
 /-- Additive isomorphism between $\mathbb{Z}^d$ (`Fin d → ℤ`) and `euclideanIntLattice d`. -/
-noncomputable def euclideanIntLatticeAddEquiv (d : ℕ) :
+@[expose] noncomputable def euclideanIntLatticeAddEquiv (d : ℕ) :
     (Fin d → ℤ) ≃+ euclideanIntLattice d :=
   AddEquiv.ofBijective
     ({ toFun := fun k ↦ ⟨euclideanIntCastHom d k, ⟨k, rfl⟩⟩
@@ -630,7 +712,7 @@ noncomputable def euclideanIntLatticeAddEquiv (d : ℕ) :
 
 /-- Canonical group isomorphism $\mathrm{Multiplicative}(\mathrm{Fin}\,d \to \mathbb{Z}) \simeq_*
 \mathrm{deck}(\pi_d)$. -/
-noncomputable def euclideanTorusDeckMulEquiv (d : ℕ) :
+@[expose] noncomputable def euclideanTorusDeckMulEquiv (d : ℕ) :
     Multiplicative (Fin d → ℤ) ≃* deck (euclideanTorusMk d) :=
   (AddEquiv.toMultiplicative (euclideanIntLatticeAddEquiv d)).trans
     (IsQuotientCoveringMap.deckMulEquiv
@@ -641,13 +723,13 @@ translation on `EuclideanSpace ℝ (Fin d)`. -/
 @[simp, grind =]
 lemma euclideanTorusDeckMulEquiv_apply (d : ℕ) (k : Multiplicative (Fin d → ℤ))
     (v : EuclideanSpace ℝ (Fin d)) :
-    (euclideanTorusDeckMulEquiv d k).1 v = euclideanIntCastHom d k.toAdd + v := by
+    (euclideanTorusDeckMulEquiv d k).val v = euclideanIntCastHom d k.toAdd + v := by
   rw [euclideanTorusDeckMulEquiv, MulEquiv.trans_apply,
     IsQuotientCoveringMap.deckMulEquiv_apply]; rfl
 
 /-- Canonical group isomorphism $\pi_1(\mathbb{T}^d, x) \simeq_*
 \mathrm{Multiplicative}(\mathrm{Fin}\,d \to \mathbb{Z})$ at every basepoint $x \in \mathbb{T}^d$. -/
-noncomputable def euclideanTorusFundamentalGroupMulEquiv (d : ℕ) (x : EuclideanTorus d) :
+@[expose] noncomputable def euclideanTorusFundamentalGroupMulEquiv (d : ℕ) (x : EuclideanTorus d) :
     FundamentalGroup (EuclideanTorus d) x ≃* Multiplicative (Fin d → ℤ) :=
   (((isAddQuotientCoveringMap_euclideanTorusMk d).fundamentalGroupEquiv
       ⟨Quotient.out x, Quotient.out_eq x⟩).trans MulOpposite.opMulEquiv.symm).trans

@@ -290,7 +290,7 @@ theorem horizExtDerivVertS_eq_zero_iff (hU : IsOpen U) (hF : IsSmoothFinslerMetr
   · ext u v
     have hv := congrArg (fun φ ↦ φ ![(u, (0 : 𝔼 n)), (v, (0 : 𝔼 n))]) h
     rw [horizExtDerivVertS_eq_horizVertMixedSCurvature hU hF hσ_cd hσ_pos hx hy] at hv
-    simpa only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, zero_apply] using hv
+    simpa only [FunLike.coe_zero, Pi.zero_apply, zero_apply] using hv
   · ext v
     rw [fin2_eta v, horizExtDerivVertS_eq_horizVertMixedSCurvature hU hF hσ_cd hσ_pos hx hy, h]
     simp
@@ -321,7 +321,7 @@ theorem eulerLagrangeSCurvatureWith_eq_two_chiCurvatureWith (hU : IsOpen U)
     extDeriv_frolicherNijenhuisAlphaWith_eq hU hF hσ_cd hσ_pos hx hy]
   change (horizExtDerivVertS σ F x y +
       (2 : ℝ) • adaptedTwoForm F (meanBerwaldCurvature F x y) x y) ![sprayVector F x y, v] = _
-  rw [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  rw [add_apply, smul_apply,
     horizExtDerivVertS_eq_horizVertMixedSCurvature hU hF (hσ_cd.of_le (by simp)) hσ_pos hx hy,
     adaptedTwoForm_apply, show vertCovector F x y (sprayVector F x y) = 0 by
       simp [vertCovector_apply, sprayVector_def, hF.nonlinearConn_apply_self hU hx hy],
@@ -338,7 +338,7 @@ theorem eulerLagrangeSCurvatureWith_eq_zero_iff (hU : IsOpen U) (hF : IsSmoothFi
   · ext u
     have hv := congrArg (fun φ ↦ φ ![(u, (0 : 𝔼 n))]) h
     rw [eulerLagrangeSCurvatureWith_eq_two_chiCurvatureWith hU hF hσ_cd hσ_pos hx hy] at hv
-    simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, zero_apply] at hv ⊢
+    simp only [zero_apply] at hv ⊢
     linarith
   · ext v
     rw [fin1_eta v, eulerLagrangeSCurvatureWith_eq_two_chiCurvatureWith hU hF hσ_cd hσ_pos hx hy, h]

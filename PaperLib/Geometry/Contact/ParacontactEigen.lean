@@ -3,7 +3,9 @@ module
 public import PaperLib.Geometry.Contact.Paracontact
 
 import TauCeti.LinearAlgebra.Alternating.Alternatization
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 /-!
 # Pointwise Almost Paracontact Metric Structures, Eigenstructure, and Volume Forms
@@ -13,7 +15,8 @@ space `V`, extending `TauCeti.ParacontactStructure`: `φ`-eigenspace decompositi
 `ℝ × V⁺¹ × V⁻¹ ≃ₗ[ℝ] V`, duality pairing `V⁺¹ ≃ₗ[ℝ] Dual ℝ V⁻¹`, multiplicities `(1, n, n)`,
 fundamental alternating 2-form `Φ(u, v) = g u (φ v)`, Artin frames and hyperbolic gauge group,
 Sylvester signature `(n + 1, n)` via `TauCeti`'s `sigPos`/`sigNeg`, non-vanishing of `η ∧ Φ^n`,
-pointwise `D`-homotheties, and the standard flat `(2n + 1)`-dimensional model with witnesses.
+pointwise `D`-homotheties, and the standard flat `(2n + 1)`-dimensional model. All results are
+proved under standard Lean axioms.
 
 ## Main declarations
 
@@ -30,13 +33,22 @@ pointwise `D`-homotheties, and the standard flat `(2n + 1)`-dimensional model wi
   `etaWedgePhiPow_ne_zero`: contact volume form `η ∧ Φ^n`.
 - `dHomothety`: pointwise `D`-homothety for `α ≠ 0`.
 - `stdParacontactMetric`, `stdArtinEPos`, `stdArtinENeg`, `stdArtin_isArtinFrame`,
-  `not_isArtinFrame_swapped_std_one`, `shearedArtinEPos5D`, `not_isArtinFrame_sheared5D`.
+  `stdParacontactMetric_sigPos`, `stdParacontactMetric_sigNeg`,
+  `stdParacontactMetric_etaWedgePhiPow_ne_zero`, `not_isArtinFrame_swapped_std`:
+  standard flat `(2n + 1)`-dimensional model and Artin-frame sharpness.
 
--:
-  general pointwise algebra underlying Subsection 2.2 (`L299–388`) of `arXiv:2009.00372`.
+## References
+
+- S. Kaneyuki and F. L. Williams, *Almost paracontact and parahodge structures on manifolds*,
+  Nagoya Math. J. **99** (1985), 173–187, DOI `10.1017/s0027763000021565`.
+- S. Zamkovoy, *Canonical connections on paracontact manifolds*,
+  Ann. Global Anal. Geom. **36** (2009), 37–60, DOI `10.1007/s10455-008-9147-3`.
+- K. Yano and M. Kon, *Structures on Manifolds*, World Scientific, 1985, DOI `10.1142/0067`.
+- B.-Y. Chen, *Pseudo-Riemannian Geometry, δ-Invariants and Applications*,
+  World Scientific, 2011, DOI `10.1142/8003`.
 -/
 
-@[expose] public section
+public section
 
 open Module TensorProduct
 
@@ -84,8 +96,8 @@ theorem projMinus_mem_minusEigen (w : V) :
 /-- Canonical linear equivalence `ℝ × S.plusEigen × S.minusEigen ≃ₗ[ℝ] V` sending
 `(c, u, v) ↦ c • ξ + u + v`, with explicit inverse
 `w ↦ (η w, (1 / 2) • (w - η w • ξ + φ w), (1 / 2) • (w - η w • ξ - φ w))`. -/
-noncomputable def eigenspaceDecompEquiv : (ℝ × S.plusEigen × S.minusEigen) ≃ₗ[ℝ] V where
-  toFun p := p.1 • S.ξ + p.2.1.1 + p.2.2.1
+@[expose] noncomputable def eigenspaceDecompEquiv : (ℝ × S.plusEigen × S.minusEigen) ≃ₗ[ℝ] V where
+  toFun p := p.1 • S.ξ + p.2.1.val + p.2.2.val
   invFun w := (S.η w, ⟨(1 / 2 : ℝ) • (w - S.η w • S.ξ + S.φ w), S.projPlus_mem_plusEigen w⟩,
     ⟨(1 / 2 : ℝ) • (w - S.η w • S.ξ - S.φ w), S.projMinus_mem_minusEigen w⟩)
   map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]; module
@@ -93,17 +105,17 @@ noncomputable def eigenspaceDecompEquiv : (ℝ × S.plusEigen × S.minusEigen) �
     simp only [Prod.smul_fst, Prod.smul_snd, Submodule.coe_smul_of_tower, smul_eq_mul,
       RingHom.id_apply]; module
   left_inv := fun ⟨c, u, v⟩ ↦ by
-    rcases (S.mem_plusEigen).mp u.2 with ⟨huη, huφ⟩
-    rcases (S.mem_minusEigen).mp v.2 with ⟨hvη, hvφ⟩
-    have hη : S.η (c • S.ξ + u.1 + v.1) = c := by simp [huη, hvη]
-    have hφ : S.φ (c • S.ξ + u.1 + v.1) = u.1 - v.1 := by
+    rcases (S.mem_plusEigen).mp u.property with ⟨huη, huφ⟩
+    rcases (S.mem_minusEigen).mp v.property with ⟨hvη, hvφ⟩
+    have hη : S.η (c • S.ξ + u.val + v.val) = c := by simp [huη, hvη]
+    have hφ : S.φ (c • S.ξ + u.val + v.val) = u.val - v.val := by
       rw [map_add, map_add, map_smul, S.φ_ξ, smul_zero, zero_add, huφ, hvφ, sub_eq_add_neg]
     refine Prod.ext hη (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)) <;>
       · dsimp only; rw [hη, hφ]; module
   right_inv w := by dsimp only; module
 
 @[simp, grind =] theorem eigenspaceDecompEquiv_apply (p : ℝ × S.plusEigen × S.minusEigen) :
-    S.eigenspaceDecompEquiv p = p.1 • S.ξ + p.2.1.1 + p.2.2.1 := rfl
+    S.eigenspaceDecompEquiv p = p.1 • S.ξ + p.2.1.val + p.2.2.val := rfl
 
 @[simp, grind =] theorem eigenspaceDecompEquiv_symm_apply (w : V) :
     S.eigenspaceDecompEquiv.symm w =
@@ -173,7 +185,7 @@ attribute [simp, grind =] ParacontactMetric.g_φ_φ
 
 /-- Construct a `ParacontactMetric V` from an almost paracontact structure `S` compatible with an
 alternating bilinear form `B` (at `σ = 1`). -/
-noncomputable def ofCompatible (S : ParacontactStructure V) (B : LinearMap.BilinForm ℝ V)
+@[expose] noncomputable def ofCompatible (S : ParacontactStructure V) (B : LinearMap.BilinForm ℝ V)
     (hS : S.Compatible B) (hB : B.IsAlt) : ParacontactMetric V where
   toParacontactStructure := S
   g := S.associatedMetric B 1
@@ -243,7 +255,7 @@ theorem nondegenerate_toQuadraticMap : S.g.toQuadraticMap.Nondegenerate :=
 /-! #### Fundamental 2-form `Φ(u, v) = g u (φ v)` -/
 
 /-- The fundamental 2-form `Φ(u, v) = g u (φ v)` as a bilinear form on `V`. -/
-def fundamentalForm : LinearMap.BilinForm ℝ V := S.g.compl₂ S.φ
+@[expose] def fundamentalForm : LinearMap.BilinForm ℝ V := S.g.compl₂ S.φ
 
 theorem fundamentalForm_def : S.fundamentalForm = S.g.compl₂ S.φ := rfl
 
@@ -274,7 +286,7 @@ theorem fundamentalForm_φ_φ (u v : V) :
 /-- The restriction of `Φ` to the hyperplane `ker η` is nondegenerate. -/
 theorem nondegenerate_fundamentalForm_restrict :
     (S.fundamentalForm.restrict (LinearMap.ker S.η)).Nondegenerate := by
-  have halt : (S.fundamentalForm.restrict (LinearMap.ker S.η)).IsAlt := fun x ↦ S.g_φ_self x.1
+  have halt : (S.fundamentalForm.restrict (LinearMap.ker S.η)).IsAlt := fun x ↦ S.g_φ_self x.val
   refine halt.isRefl.nondegenerate_iff_separatingLeft.mpr fun ⟨u, hu⟩ hker ↦ Subtype.ext ?_
   refine S.g_nondegenerate.1 u fun v ↦ ?_
   have hv : v = S.φ (S.φ v) + S.η v • S.ξ := by rw [S.φ_apply_φ]; abel
@@ -291,7 +303,7 @@ theorem isContact_fundamentalForm : S.η.IsContact S.fundamentalForm :=
 
 /-- The fundamental 2-form `Φ(u, v) = g u (φ v)` packaged as an alternating 2-form
 `V [⋀^Fin 2]→ₗ[ℝ] ℝ`. -/
-def fundamentalAltForm : V [⋀^Fin 2]→ₗ[ℝ] ℝ where
+@[expose] def fundamentalAltForm : V [⋀^Fin 2]→ₗ[ℝ] ℝ where
   toFun v := S.fundamentalForm (v 0) (v 1)
   map_update_add' {dec} v i x y := by
     rw [Subsingleton.elim dec (instDecidableEqFin 2)]; fin_cases i <;> simp
@@ -318,42 +330,43 @@ section Duality
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (S : ParacontactMetric V)
 
 /-- The linear pairing `S.plusEigen →ₗ[ℝ] Module.Dual ℝ S.minusEigen` sending `u ↦ (v ↦ g u v)`. -/
-def plusMinusPairing : S.plusEigen →ₗ[ℝ] Module.Dual ℝ S.minusEigen :=
-  LinearMap.mk₂ ℝ (fun u v ↦ S.g u.1 v.1)
+@[expose] def plusMinusPairing : S.plusEigen →ₗ[ℝ] Module.Dual ℝ S.minusEigen :=
+  LinearMap.mk₂ ℝ (fun u v ↦ S.g u.val v.val)
     (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
 
 @[simp, grind =] theorem plusMinusPairing_apply (u : S.plusEigen) (v : S.minusEigen) :
-    S.plusMinusPairing u v = S.g u.1 v.1 := rfl
+    S.plusMinusPairing u v = S.g u.val v.val := rfl
 
 /-- The transpose pairing `S.minusEigen →ₗ[ℝ] Module.Dual ℝ S.plusEigen` via `v ↦ (u ↦ g u v)`. -/
-def minusPlusPairing : S.minusEigen →ₗ[ℝ] Module.Dual ℝ S.plusEigen := S.plusMinusPairing.flip
+@[expose] def minusPlusPairing : S.minusEigen →ₗ[ℝ] Module.Dual ℝ S.plusEigen :=
+  S.plusMinusPairing.flip
 
 @[simp, grind =] theorem minusPlusPairing_apply (v : S.minusEigen) (u : S.plusEigen) :
-    S.minusPlusPairing v u = S.g u.1 v.1 := rfl
+    S.minusPlusPairing v u = S.g u.val v.val := rfl
 
 /-- The pairing `plusMinusPairing` is injective (even without finite-dimensionality). -/
 theorem injective_plusMinusPairing : Function.Injective S.plusMinusPairing := by
   rw [injective_iff_map_eq_zero]; intro u hu
-  refine Subtype.ext (S.g_nondegenerate.1 u.1 fun w ↦ ?_)
+  refine Subtype.ext (S.g_nondegenerate.1 u.val fun w ↦ ?_)
   set p := S.eigenspaceDecompEquiv.symm w
-  have huξ : S.g u.1 S.ξ = 0 := by rw [S.g_ξ_right]; exact LinearMap.mem_ker.mp u.2.1
+  have huξ : S.g u.val S.ξ = 0 := by rw [S.g_ξ_right]; exact LinearMap.mem_ker.mp u.property.1
   rw [← S.eigenspaceDecompEquiv.apply_symm_apply w,
     ParacontactStructure.eigenspaceDecompEquiv_apply, map_add, map_add, map_smul, huξ, smul_zero,
-    zero_add, S.g_eq_zero_of_mem_plusEigen u.2 p.2.1.2, zero_add]
+    zero_add, S.g_eq_zero_of_mem_plusEigen u.property p.2.1.property, zero_add]
   exact DFunLike.congr_fun hu p.2.2
 
 /-- The transpose pairing `minusPlusPairing` is injective (even without finite-dimensionality). -/
 theorem injective_minusPlusPairing : Function.Injective S.minusPlusPairing := by
   rw [injective_iff_map_eq_zero]; intro v hv
-  refine Subtype.ext (S.g_nondegenerate.1 v.1 fun w ↦ ?_)
+  refine Subtype.ext (S.g_nondegenerate.1 v.val fun w ↦ ?_)
   rw [S.g_comm]; set p := S.eigenspaceDecompEquiv.symm w
-  have hvξ : S.g S.ξ v.1 = 0 := by rw [S.g_ξ_left]; exact LinearMap.mem_ker.mp v.2.1
-  have hvp : S.g p.2.1.1 v.1 = 0 := DFunLike.congr_fun hv p.2.1
+  have hvξ : S.g S.ξ v.val = 0 := by rw [S.g_ξ_left]; exact LinearMap.mem_ker.mp v.property.1
+  have hvp : S.g p.2.1.val v.val = 0 := DFunLike.congr_fun hv p.2.1
   rw [← S.eigenspaceDecompEquiv.apply_symm_apply w,
     ParacontactStructure.eigenspaceDecompEquiv_apply, map_add, map_add, map_smul,
     LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply, hvξ, smul_zero, zero_add, hvp,
     zero_add]
-  exact S.g_eq_zero_of_mem_minusEigen p.2.2.2 v.2
+  exact S.g_eq_zero_of_mem_minusEigen p.2.2.property v.property
 
 variable [FiniteDimensional ℝ V]
 
@@ -365,24 +378,24 @@ theorem finrank_plusEigen_eq_finrank_minusEigen :
   rw [Subspace.dual_finrank_eq] at h1 h2; exact le_antisymm h1 h2
 
 /-- Nondegenerate duality isomorphism `S.plusEigen ≃ₗ[ℝ] Module.Dual ℝ S.minusEigen`. -/
-noncomputable def plusMinusPairingEquiv : S.plusEigen ≃ₗ[ℝ] Module.Dual ℝ S.minusEigen :=
+@[expose] noncomputable def plusMinusPairingEquiv : S.plusEigen ≃ₗ[ℝ] Module.Dual ℝ S.minusEigen :=
   LinearEquiv.ofBijective S.plusMinusPairing ⟨S.injective_plusMinusPairing, by
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
       rw [Subspace.dual_finrank_eq, S.finrank_plusEigen_eq_finrank_minusEigen])).mp
       S.injective_plusMinusPairing⟩
 
 @[simp, grind =] theorem plusMinusPairingEquiv_apply (u : S.plusEigen) (v : S.minusEigen) :
-    S.plusMinusPairingEquiv u v = S.g u.1 v.1 := rfl
+    S.plusMinusPairingEquiv u v = S.g u.val v.val := rfl
 
 /-- Nondegenerate transpose duality isomorphism `S.minusEigen ≃ₗ[ℝ] Module.Dual ℝ S.plusEigen`. -/
-noncomputable def minusPlusPairingEquiv : S.minusEigen ≃ₗ[ℝ] Module.Dual ℝ S.plusEigen :=
+@[expose] noncomputable def minusPlusPairingEquiv : S.minusEigen ≃ₗ[ℝ] Module.Dual ℝ S.plusEigen :=
   LinearEquiv.ofBijective S.minusPlusPairing ⟨S.injective_minusPlusPairing, by
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
       rw [Subspace.dual_finrank_eq, S.finrank_plusEigen_eq_finrank_minusEigen])).mp
       S.injective_minusPlusPairing⟩
 
 @[simp, grind =] theorem minusPlusPairingEquiv_apply (v : S.minusEigen) (u : S.plusEigen) :
-    S.minusPlusPairingEquiv v u = S.g u.1 v.1 := rfl
+    S.minusPlusPairingEquiv v u = S.g u.val v.val := rfl
 
 /-- Every finite-dimensional almost paracontact metric space has `dim V = 2 * dim V⁺¹ + 1`. -/
 theorem finrank_eq_two_mul_add_one :
@@ -433,7 +446,7 @@ section ArtinIndexing
 variable {V : Type*} (ξ : V) {n : ℕ} (EPos ENeg : Fin n → V)
 
 /-- Indexed `(2n + 1)`-element Artin frame family `(ξ, EPos, ENeg)` on `Unit ⊕ Fin n ⊕ Fin n`. -/
-def artinFrameVec : Unit ⊕ Fin n ⊕ Fin n → V
+@[expose] def artinFrameVec : Unit ⊕ Fin n ⊕ Fin n → V
   | Sum.inl () => ξ | Sum.inr (Sum.inl i) => EPos i | Sum.inr (Sum.inr i) => ENeg i
 
 @[simp, grind =] theorem artinFrameVec_inl : artinFrameVec ξ EPos ENeg (Sum.inl ()) = ξ := rfl
@@ -453,7 +466,7 @@ private lemma range_artinFrameVec :
       ⟨Sum.inr (Sum.inr i), rfl⟩]⟩
 
 /-- Interleaved `(2 * n + 1)`-tuple `(ξ, EPos 0, ENeg 0, ..., EPos (n - 1), ENeg (n - 1))`. -/
-def artinInterleavedVec : Fin (2 * n + 1) → V :=
+@[expose] def artinInterleavedVec : Fin (2 * n + 1) → V :=
   Matrix.vecCons ξ fun r : Fin (2 * n) ↦
     let p := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)
     if p.2 = 0 then EPos p.1 else ENeg p.1
@@ -596,22 +609,24 @@ theorem exists_isArtinFrame [FiniteDimensional ℝ V] (S : ParacontactMetric V) 
     (hdim : Module.finrank ℝ V = 2 * n + 1) :
     ∃ EPos ENeg : Fin n → V, S.IsArtinFrame EPos ENeg := by
   let bPos := Module.finBasisOfFinrankEq ℝ S.plusEigen (S.finrank_plusEigen_eq hdim)
-  refine ⟨fun i ↦ (bPos i).1, fun i ↦ (S.minusPlusPairingEquiv.symm (bPos.dualBasis i)).1,
-    IsArtinFrame.of_finrank hdim (fun i ↦ (bPos i).2.2)
-      (fun i ↦ (S.minusPlusPairingEquiv.symm (bPos.dualBasis i)).2.2) fun i j ↦ ?_⟩
-  have hev : S.g (bPos i).1 (S.minusPlusPairingEquiv.symm (bPos.dualBasis j)).1 =
+  refine ⟨fun i ↦ (bPos i).val, fun i ↦ (S.minusPlusPairingEquiv.symm (bPos.dualBasis i)).val,
+    IsArtinFrame.of_finrank hdim (fun i ↦ (bPos i).property.2)
+      (fun i ↦ (S.minusPlusPairingEquiv.symm (bPos.dualBasis i)).property.2) fun i j ↦ ?_⟩
+  have hev : S.g (bPos i).val (S.minusPlusPairingEquiv.symm (bPos.dualBasis j)).val =
       bPos.dualBasis j (bPos i) :=
     DFunLike.congr_fun (S.minusPlusPairingEquiv.apply_symm_apply (bPos.dualBasis j)) (bPos i)
   rw [hev, bPos.dualBasis_apply_self]
 
 /-- Hyperbolic gauge rescaling `E_i^+ ↦ f i • E_i^+` of the positive Artin vectors. -/
-def artinGaugeEPos {n : ℕ} (f : Fin n → ℝ) (EPos : Fin n → V) (i : Fin n) : V := f i • EPos i
+@[expose] def artinGaugeEPos {n : ℕ} (f : Fin n → ℝ) (EPos : Fin n → V) (i : Fin n) : V :=
+  f i • EPos i
 
 @[simp, grind =] theorem artinGaugeEPos_apply {n : ℕ} (f : Fin n → ℝ) (EPos : Fin n → V)
     (i : Fin n) : artinGaugeEPos f EPos i = f i • EPos i := rfl
 
 /-- Hyperbolic gauge rescaling `E_i^- ↦ (f i)⁻¹ • E_i^-` of the negative Artin vectors. -/
-noncomputable def artinGaugeENeg {n : ℕ} (f : Fin n → ℝ) (ENeg : Fin n → V) (i : Fin n) : V :=
+@[expose] noncomputable def artinGaugeENeg {n : ℕ} (f : Fin n → ℝ) (ENeg : Fin n → V)
+    (i : Fin n) : V :=
   (f i)⁻¹ • ENeg i
 
 @[simp, grind =] theorem artinGaugeENeg_apply {n : ℕ} (f : Fin n → ℝ) (ENeg : Fin n → V)
@@ -708,7 +723,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- Scalar-valued exterior (wedge) product of alternating forms on `V` via
 `AlternatingMap.domCoprod`, with the standard shuffle normalization. -/
-noncomputable def altWedge {p q : ℕ} (α : V [⋀^Fin p]→ₗ[ℝ] ℝ) (β : V [⋀^Fin q]→ₗ[ℝ] ℝ) :
+@[expose] noncomputable def altWedge {p q : ℕ} (α : V [⋀^Fin p]→ₗ[ℝ] ℝ)
+    (β : V [⋀^Fin q]→ₗ[ℝ] ℝ) :
     V [⋀^Fin (p + q)]→ₗ[ℝ] ℝ :=
   ((LinearMap.mul' ℝ ℝ).compAlternatingMap (α.domCoprod β)).domDomCongr finSumFinEquiv
 
@@ -717,7 +733,8 @@ theorem altWedge_def {p q : ℕ} (α : V [⋀^Fin p]→ₗ[ℝ] ℝ) (β : V [�
       ((LinearMap.mul' ℝ ℝ).compAlternatingMap (α.domCoprod β)).domDomCongr finSumFinEquiv := rfl
 
 /-- The `n`-th exterior power `ω^n : V [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ` of a 2-form `ω`. -/
-noncomputable def altWedgePow (ω : V [⋀^Fin 2]→ₗ[ℝ] ℝ) : (n : ℕ) → V [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ
+@[expose] noncomputable def altWedgePow (ω : V [⋀^Fin 2]→ₗ[ℝ] ℝ) :
+    (n : ℕ) → V [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ
   | 0 => AlternatingMap.constOfIsEmpty ℝ V (Fin 0) 1
   | n + 1 => altWedge (altWedgePow ω n) ω
 
@@ -765,7 +782,7 @@ namespace ParacontactMetric
 variable (S : ParacontactMetric V)
 
 /-- The contact 1-form `η` viewed as an alternating 1-form `V [⋀^Fin 1]→ₗ[ℝ] ℝ`. -/
-def etaAltForm : V [⋀^Fin 1]→ₗ[ℝ] ℝ := AlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) S.η
+@[expose] def etaAltForm : V [⋀^Fin 1]→ₗ[ℝ] ℝ := AlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) S.η
 
 theorem etaAltForm_def : S.etaAltForm = AlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) S.η := rfl
 
@@ -773,7 +790,7 @@ theorem etaAltForm_def : S.etaAltForm = AlternatingMap.ofSubsingleton ℝ V ℝ 
 
 /-- The top contact alternating `(2 * n + 1)`-form `η ∧ Φ^n : V [⋀^Fin (2 * n + 1)]→ₗ[ℝ] ℝ`
 constructed via `AlternatingMap.domCoprod`. -/
-noncomputable def etaWedgePhiPow (n : ℕ) : V [⋀^Fin (2 * n + 1)]→ₗ[ℝ] ℝ :=
+@[expose] noncomputable def etaWedgePhiPow (n : ℕ) : V [⋀^Fin (2 * n + 1)]→ₗ[ℝ] ℝ :=
   (altWedge S.etaAltForm (altWedgePow S.fundamentalAltForm n)).domDomCongr
     (finCongr (Nat.add_comm 1 (2 * n)))
 
@@ -811,7 +828,7 @@ theorem etaWedgePhiPow_artinInterleavedVec {S : ParacontactMetric V} {n : ℕ}
     simpa [neg_one_smul] using ContinuousAlternatingMap.wedgePow_smul (-1 : ℝ) Φc n
   have h1 : ((-1 : ℝ) ^ n) * (Φc.wedgePow n w) = (n.factorial : ℝ) := by
     have := congrArg (fun f : V [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ f w) hneg
-    rw [hpow] at this; simpa [ContinuousAlternatingMap.smul_apply] using this.symm
+    rw [hpow] at this; simpa [smul_apply] using this.symm
   have hsq : (-1 : ℝ) ^ n * (-1 : ℝ) ^ n = 1 := by rw [← mul_pow]; norm_num
   have hΦw : Φc.wedgePow n w = (-1 : ℝ) ^ n * (n.factorial : ℝ) := by
     rw [show Φc.wedgePow n w = (-1 : ℝ) ^ n * (((-1 : ℝ) ^ n) * Φc.wedgePow n w) by
@@ -846,7 +863,7 @@ private lemma isSymm_dHomothety_g (α : ℝ) :
 
 /-- The pointwise `D`-homothety of an almost paracontact metric structure `(φ, ξ, η, g)` by a
 nonzero real parameter `α ≠ 0`: `(φ, α⁻¹ • ξ, α • η, α • g + α * (α - 1) • (η ⊗ η))`. -/
-noncomputable def dHomothety (α : ℝ) (hα : α ≠ 0) : ParacontactMetric V where
+@[expose] noncomputable def dHomothety (α : ℝ) (hα : α ≠ 0) : ParacontactMetric V where
   φ := S.φ
   ξ := α⁻¹ • S.ξ
   η := α • S.η
@@ -915,7 +932,7 @@ variable (n : ℕ)
 /-- The standard hyperbolic-signature bilinear form
 `g((t₁, x₁, y₁), (t₂, x₂, y₂)) = t₁ * t₂ + ∑ i, (x₁ i * y₂ i + y₁ i * x₂ i)` on
 `ℝ × (Fin n → ℝ) × (Fin n → ℝ)`. -/
-def stdMetricForm : LinearMap.BilinForm ℝ (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) :=
+@[expose] def stdMetricForm : LinearMap.BilinForm ℝ (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) :=
   let t : (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) →ₗ[ℝ] ℝ := LinearMap.fst ℝ _ _
   let x (i : Fin n) : (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) →ₗ[ℝ] ℝ :=
     (LinearMap.proj i).comp ((LinearMap.fst ℝ _ _).comp (LinearMap.snd ℝ _ _))
@@ -934,7 +951,7 @@ private lemma isSymm_stdMetricForm : (stdMetricForm n).IsSymm := ⟨fun u v ↦ 
 
 /-- The standard flat `(2n + 1)`-dimensional almost paracontact metric structure on
 `ℝ × (Fin n → ℝ) × (Fin n → ℝ)` in hyperbolic Artin coordinates `(t, x, y)`. -/
-def stdParacontactMetric : ParacontactMetric (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) where
+@[expose] def stdParacontactMetric : ParacontactMetric (ℝ × (Fin n → ℝ) × (Fin n → ℝ)) where
   φ :=
     { toFun := fun v ↦ (0, v.2.1, -v.2.2)
       map_add' := fun u v ↦ by ext <;> simp; ring
@@ -971,7 +988,7 @@ private lemma finrank_stdCarrier :
   rw [Module.finrank_prod, Module.finrank_prod, Module.finrank_self, Module.finrank_fin_fun]; omega
 
 /-- Standard positive null Artin basis vector `e_i^+ = (0, δ_i, 0)` on the flat model. -/
-def stdArtinEPos (i : Fin n) : ℝ × (Fin n → ℝ) × (Fin n → ℝ) := (0, Pi.single i 1, 0)
+@[expose] def stdArtinEPos (i : Fin n) : ℝ × (Fin n → ℝ) × (Fin n → ℝ) := (0, Pi.single i 1, 0)
 
 @[simp, grind =] theorem stdArtinEPos_fst (i : Fin n) : (stdArtinEPos n i).1 = 0 := rfl
 
@@ -981,7 +998,7 @@ def stdArtinEPos (i : Fin n) : ℝ × (Fin n → ℝ) × (Fin n → ℝ) := (0, 
 @[simp, grind =] theorem stdArtinEPos_snd_snd (i : Fin n) : (stdArtinEPos n i).2.2 = 0 := rfl
 
 /-- Standard negative null Artin basis vector `e_i^- = (0, 0, δ_i)` on the flat model. -/
-def stdArtinENeg (i : Fin n) : ℝ × (Fin n → ℝ) × (Fin n → ℝ) := (0, 0, Pi.single i 1)
+@[expose] def stdArtinENeg (i : Fin n) : ℝ × (Fin n → ℝ) × (Fin n → ℝ) := (0, 0, Pi.single i 1)
 
 @[simp, grind =] theorem stdArtinENeg_fst (i : Fin n) : (stdArtinENeg n i).1 = 0 := rfl
 
@@ -997,84 +1014,94 @@ theorem stdArtin_isArtinFrame :
     (fun i ↦ by ext <;> simp [stdArtinEPos]) (fun i ↦ by ext <;> simp [stdArtinENeg])
     fun i j ↦ by simp [Pi.single_apply, eq_comm]
 
+/-- Sylvester signature of the standard flat model: `sigPos = n + 1`. -/
+theorem stdParacontactMetric_sigPos :
+    sigPos (stdParacontactMetric n).g.toQuadraticMap = n + 1 :=
+  (stdParacontactMetric n).sigPos_g (finrank_stdCarrier n)
+
+/-- Sylvester signature of the standard flat model: `sigNeg = n`. -/
+theorem stdParacontactMetric_sigNeg :
+    sigNeg (stdParacontactMetric n).g.toQuadraticMap = n :=
+  (stdParacontactMetric n).sigNeg_g (finrank_stdCarrier n)
+
+/-- Non-vanishing of the contact volume form `η ∧ Φ^n` on the standard flat model. -/
+theorem stdParacontactMetric_etaWedgePhiPow_ne_zero :
+    (stdParacontactMetric n).etaWedgePhiPow n ≠ 0 :=
+  (stdParacontactMetric n).etaWedgePhiPow_ne_zero (finrank_stdCarrier n)
+
+/-- Swapping the positive and negative standard Artin vectors violates `φ (EPos i) = EPos i`
+whenever `0 < n`, so `(stdArtinENeg n, stdArtinEPos n)` is not an Artin frame. -/
+theorem not_isArtinFrame_swapped_std {n : ℕ} (hn : 0 < n) :
+    ¬ (stdParacontactMetric n).IsArtinFrame (stdArtinENeg n) (stdArtinEPos n) := by
+  intro hA
+  have h0 := congrArg (fun v : ℝ × (Fin n → ℝ) × (Fin n → ℝ) ↦ v.2.2 ⟨0, hn⟩)
+    (hA.φ_ePos ⟨0, hn⟩)
+  simp [stdArtinENeg] at h0; norm_num at h0
+
 end StandardModel
 
 section Witnesses
 
-/-- Nontrivial 3D (`n = 1`) signature witness: `sigPos = 2`, `sigNeg = 1`. -/
-theorem stdParacontactMetric_one_signature :
+-- Non-degenerate 3D (`n = 1`) and 5D (`n = 2`) instantiations of signature and volume form.
+example :
     sigPos (stdParacontactMetric 1).g.toQuadraticMap = 2 ∧
-      sigNeg (stdParacontactMetric 1).g.toQuadraticMap = 1 :=
-  ⟨(stdParacontactMetric 1).sigPos_g (finrank_stdCarrier 1),
-    (stdParacontactMetric 1).sigNeg_g (finrank_stdCarrier 1)⟩
+      sigNeg (stdParacontactMetric 1).g.toQuadraticMap = 1 ∧
+      (stdParacontactMetric 1).etaWedgePhiPow 1 ≠ 0 :=
+  ⟨stdParacontactMetric_sigPos 1, stdParacontactMetric_sigNeg 1,
+    stdParacontactMetric_etaWedgePhiPow_ne_zero 1⟩
 
-/-- Nontrivial 5D (`n = 2`) signature witness: `sigPos = 3`, `sigNeg = 2`. -/
-theorem stdParacontactMetric_two_signature :
+example :
     sigPos (stdParacontactMetric 2).g.toQuadraticMap = 3 ∧
-      sigNeg (stdParacontactMetric 2).g.toQuadraticMap = 2 :=
-  ⟨(stdParacontactMetric 2).sigPos_g (finrank_stdCarrier 2),
-    (stdParacontactMetric 2).sigNeg_g (finrank_stdCarrier 2)⟩
+      sigNeg (stdParacontactMetric 2).g.toQuadraticMap = 2 ∧
+      (stdParacontactMetric 2).etaWedgePhiPow 2 ≠ 0 :=
+  ⟨stdParacontactMetric_sigPos 2, stdParacontactMetric_sigNeg 2,
+    stdParacontactMetric_etaWedgePhiPow_ne_zero 2⟩
 
-/-- Nontrivial 3D (`n = 1`) volume-form non-vanishing witness. -/
-theorem stdParacontactMetric_one_etaWedgePhiPow_ne_zero :
-    (stdParacontactMetric 1).etaWedgePhiPow 1 ≠ 0 :=
-  (stdParacontactMetric 1).etaWedgePhiPow_ne_zero (finrank_stdCarrier 1)
-
-/-- Nontrivial 5D (`n = 2`) volume-form non-vanishing witness. -/
-theorem stdParacontactMetric_two_etaWedgePhiPow_ne_zero :
-    (stdParacontactMetric 2).etaWedgePhiPow 2 ≠ 0 :=
-  (stdParacontactMetric 2).etaWedgePhiPow_ne_zero (finrank_stdCarrier 2)
-
-/-- Nontrivial negative witness in dimension `3`: swapping the positive and negative standard Artin
-vectors violates `φ (EPos 0) = EPos 0` and fails `IsArtinFrame`. -/
-theorem not_isArtinFrame_swapped_std_one :
-    ¬ (stdParacontactMetric 1).IsArtinFrame (stdArtinENeg 1) (stdArtinEPos 1) := by
-  intro hA
-  have h0 := congrArg (fun v : ℝ × (Fin 1 → ℝ) × (Fin 1 → ℝ) ↦ v.2.2 0) (hA.φ_ePos 0)
-  simp [stdArtinENeg] at h0; norm_num at h0
-
-/-- Sheared positive `+1`-eigenvectors in dimension `5` (`n = 2`): `E_0^+ = e_0^+`,
-`E_1^+ = e_0^+ + e_1^+`. Paired with `stdArtinENeg 2`, they satisfy the eigenvector equations,
-diagonal normalization `g(E_i^+, E_i^-) = 1`, and spanning, yet fail off-diagonal orthogonality
-`g(E_1^+, E_0^-) = 0`. -/
-def shearedArtinEPos5D : Fin 2 → ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ)
-  | 0 => stdArtinEPos 2 0 | 1 => stdArtinEPos 2 0 + stdArtinEPos 2 1
-
-@[simp, grind =] theorem shearedArtinEPos5D_zero : shearedArtinEPos5D 0 = stdArtinEPos 2 0 := rfl
-
-@[simp, grind =] theorem shearedArtinEPos5D_one :
-    shearedArtinEPos5D 1 = stdArtinEPos 2 0 + stdArtinEPos 2 1 := rfl
-
-/-- The sheared 5D tuple satisfies the eigenvector equations, diagonal normalization
-`g(E_i^+, E_i^-) = 1`, and spanning, yet has `g(E_1^+, E_0^-) = 1 ≠ 0`. -/
-theorem shearedArtinEPos5D_diag_and_offDiag :
-    (∀ i, (stdParacontactMetric 2).φ (shearedArtinEPos5D i) = shearedArtinEPos5D i) ∧
-      (∀ i, (stdParacontactMetric 2).g (shearedArtinEPos5D i) (stdArtinENeg 2 i) = 1) ∧
-      Submodule.span ℝ ({(stdParacontactMetric 2).ξ} ∪ Set.range shearedArtinEPos5D ∪
-        Set.range (stdArtinENeg 2)) = ⊤ ∧
-      (stdParacontactMetric 2).g (shearedArtinEPos5D 1) (stdArtinENeg 2 0) = 1 := by
-  have hstd := stdArtin_isArtinFrame 2
-  refine ⟨fun i ↦ ?_, fun i ↦ ?_, eq_top_iff.mpr (le_trans hstd.span_eq_top.ge
-    (Submodule.span_le.mpr ?_)), by simp [Fin.sum_univ_two]⟩
-  · fin_cases i; exacts [hstd.φ_ePos 0, by simp [map_add, hstd.φ_ePos 0, hstd.φ_ePos 1]]
-  · fin_cases i; exacts [hstd.g_ePos_eNeg_self 0, by simp [Fin.sum_univ_two]]
+-- Sharpness for `n ≥ 2`: shearing `E_1^+ = e_0^+ + e_1^+` preserves the eigenvector equations,
+-- diagonal normalization `g(E_i^+, E_i^-) = 1`, and spanning, yet fails off-diagonal
+-- orthogonality `g(E_1^+, e_0^-) = 1 ≠ 0` and hence is not an Artin frame.
+example {n : ℕ} (hn : 2 ≤ n) :
+    ∃ EPos : Fin n → ℝ × (Fin n → ℝ) × (Fin n → ℝ),
+      (∀ i, (stdParacontactMetric n).φ (EPos i) = EPos i) ∧
+        (∀ i, (stdParacontactMetric n).g (EPos i) (stdArtinENeg n i) = 1) ∧
+        Submodule.span ℝ ({(stdParacontactMetric n).ξ} ∪ Set.range EPos ∪
+          Set.range (stdArtinENeg n)) = ⊤ ∧
+        ¬ (stdParacontactMetric n).IsArtinFrame EPos (stdArtinENeg n) := by
+  let i0 : Fin n := ⟨0, by omega⟩
+  let i1 : Fin n := ⟨1, by omega⟩
+  have hne : i1 ≠ i0 := by intro h; have hval := congrArg Fin.val h; simp [i0, i1] at hval
+  let EPos : Fin n → ℝ × (Fin n → ℝ) × (Fin n → ℝ) := fun i ↦
+    if i = i1 then stdArtinEPos n i0 + stdArtinEPos n i1 else stdArtinEPos n i
+  have hstd := stdArtin_isArtinFrame n
+  refine ⟨EPos, fun i ↦ ?_, fun i ↦ ?_, eq_top_iff.mpr (le_trans hstd.span_eq_top.ge
+    (Submodule.span_le.mpr ?_)), fun hA ↦ ?_⟩
+  · dsimp only [EPos]; split_ifs
+    · simp [map_add, hstd.φ_ePos]
+    · exact hstd.φ_ePos i
+  · dsimp only [EPos]; split_ifs with hi
+    · rw [hi, map_add, LinearMap.add_apply, hstd.g_ePos_eNeg_of_ne hne.symm,
+        hstd.g_ePos_eNeg_self, zero_add]
+    · exact hstd.g_ePos_eNeg_self i
   · rintro v ((rfl | ⟨i, rfl⟩) | ⟨i, rfl⟩)
     · exact Submodule.subset_span (Or.inl (Or.inl rfl))
-    · fin_cases i
-      · exact Submodule.subset_span (Or.inl (Or.inr ⟨0, rfl⟩))
-      · let s := {(stdParacontactMetric 2).ξ} ∪ Set.range shearedArtinEPos5D ∪
-          Set.range (stdArtinENeg 2)
-        simpa [s] using Submodule.sub_mem (Submodule.span ℝ s)
-          (Submodule.subset_span (Or.inl (Or.inr ⟨1, rfl⟩)))
-          (Submodule.subset_span (Or.inl (Or.inr ⟨0, rfl⟩)))
+    · by_cases hi : i = i1
+      · subst hi
+        have h0mem : stdArtinEPos n i0 ∈ Submodule.span ℝ ({(stdParacontactMetric n).ξ} ∪
+            Set.range EPos ∪ Set.range (stdArtinENeg n)) := by
+          refine Submodule.subset_span (Or.inl (Or.inr ⟨i0, ?_⟩))
+          simp [EPos, hne.symm]
+        have h1mem : stdArtinEPos n i0 + stdArtinEPos n i1 ∈
+            Submodule.span ℝ ({(stdParacontactMetric n).ξ} ∪ Set.range EPos ∪
+              Set.range (stdArtinENeg n)) := by
+          refine Submodule.subset_span (Or.inl (Or.inr ⟨i1, ?_⟩))
+          simp [EPos]
+        simpa using Submodule.sub_mem _ h1mem h0mem
+      · exact Submodule.subset_span (Or.inl (Or.inr ⟨i, by simp [EPos, hi]⟩))
     · exact Submodule.subset_span (Or.inr ⟨i, rfl⟩)
-
-/-- Nontrivial 5D negative witness refuting `IsArtinFrame` for
-`(shearedArtinEPos5D, stdArtinENeg 2)` because `g(E_1^+, E_0^-) = 1 ≠ 0`. -/
-theorem not_isArtinFrame_sheared5D :
-    ¬ (stdParacontactMetric 2).IsArtinFrame shearedArtinEPos5D (stdArtinENeg 2) := fun hA ↦ by
-  linarith [shearedArtinEPos5D_diag_and_offDiag.2.2.2,
-    hA.g_ePos_eNeg_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+  · have h10 : (stdParacontactMetric n).g (EPos i1) (stdArtinENeg n i0) = 1 := by
+      simp only [EPos, ↓reduceIte, map_add, LinearMap.add_apply, hstd.g_ePos_eNeg_self,
+        hstd.g_ePos_eNeg_of_ne hne, add_zero]
+    linarith [h10, hA.g_ePos_eNeg_of_ne hne]
 
 end Witnesses
 end TauCeti

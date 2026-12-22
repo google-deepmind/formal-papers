@@ -52,6 +52,11 @@ Fefferman--Kenig--Pipher (1991) and Ness (2016) over arbitrary finite full binar
 * `MeasureTheory.unitIntervalDyadicPartition`,
   `MeasureTheory.exists_dyadicProductFormula_strictPos_unitInterval`,
   `MeasureTheory.exists_dyadicProductFormula_boundary_counterexample`.
+
+## References
+
+* Patricia Medina, *Integrating Product Coefficients for Improved 3D LiDAR Data Classification*,
+  arXiv:2503.11943 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

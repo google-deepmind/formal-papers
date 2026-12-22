@@ -96,6 +96,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1112/s0010437x18007376`.
 * B. Harbourne, J. Migliore, U. Nagel, and Z. Teitler, *Unexpected Hypersurfaces and Where to
   Find Them*, Michigan Mathematical Journal (2020), `doi:10.1307/mmj/1593741748`.
+* Jakub Kabat, Beata Strycharz-Szemberg, *Diminished Fermat-type arrangements and unexpected
+  curves*, arXiv:2003.02596 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,7 +262,7 @@ private lemma coeff_killCoord_eq {i₀ : Fin (n + 1)} {t : Fin (n + 1) →₀ �
   classical
   induction q using MvPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
   | monomial u r =>
     by_cases hu : u i₀ = 0
     · have heq : aeval (fun j ↦ if j = i₀ then (0 : MvPolynomial (Fin (n + 1)) K) else X j)
@@ -279,7 +281,7 @@ private lemma coeff_killCoord_eq {i₀ : Fin (n + 1)} {t : Fin (n + 1) →₀ �
           (monomial u r) = 0 := by
         rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ by simp)]
         rw [Finset.prod_eq_zero (Finset.mem_univ i₀) (by simp [zero_pow hu]), mul_zero]
-      have hne : u ≠ t := fun heq ↦ hu (heq ▸ ht)
+      have hne : t ≠ u := fun heq ↦ hu (heq ▸ ht)
       rw [h0]
       simp [hne]
 
@@ -339,7 +341,7 @@ private lemma coeff_taylor_single_homog {i₀ : Fin (n + 1)} (c : K) {d : ℕ}
         exact hG (mem_support_iff.mp hs)
       have hj_eq : ∀ j ≠ i₀, u j = s j := fun j hj ↦ by
         have h := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f j) heq
-        simpa [t, hj] using h
+        simpa [t, hj] using h.symm
       have hsum_u : u i₀ + ∑ j ∈ Finset.univ.erase i₀, u j = d := by
         rw [Finset.add_sum_erase Finset.univ u (Finset.mem_univ i₀)]; exact hdeg_u
       have hsum_s : s i₀ + ∑ j ∈ Finset.univ.erase i₀, s j = d := by
@@ -518,7 +520,7 @@ private lemma mem_pow_span_erase_iff {i₀ : Fin (n + 1)} {m : ℕ}
               obtain ⟨c, _, d, hd, rfl⟩ := Finset.mem_add.mp (support_mul r q hu)
               exact (hq d hd).trans (Finset.sum_le_sum fun j _ ↦ by simp)
           exact hy1 y hy b hb
-        simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+        simp only [add_apply, Finset.sum_add_distrib]
         omega
       · rcases Finset.mem_union.mp (support_add hs) with hx' | hy'
         · exact hx s hx'
@@ -536,12 +538,12 @@ private lemma hilbertFun_pow_homogEvalIdeal_eq_span_erase {v : Fin (n + 1) → K
     Ideal.span {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ i₀, p = X j}
   let e : homogeneousSubmodule (Fin (n + 1)) K d ≃ₗ[K]
       homogeneousSubmodule (Fin (n + 1)) K d :=
-    { toFun := fun x ↦ ⟨Φ x.1, shiftAtCoord_isHomogeneous x.2⟩
-      invFun := fun y ↦ ⟨Φ.symm y.1, shiftAtCoord_symm_isHomogeneous y.2⟩
-      left_inv := fun x ↦ Subtype.ext (Φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (Φ.apply_symm_apply y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add Φ x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul Φ c x.1) }
+    { toFun := fun x ↦ ⟨Φ x.val, shiftAtCoord_isHomogeneous x.property⟩
+      invFun := fun y ↦ ⟨Φ.symm y.val, shiftAtCoord_symm_isHomogeneous y.property⟩
+      left_inv := fun x ↦ Subtype.ext (Φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (Φ.apply_symm_apply y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add Φ x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul Φ c x.val) }
   have hmap_ideal : ((homogEvalIdeal v).toIdeal ^ m).map Φ.toRingHom = J₀ ^ m := by
     rw [Ideal.map_pow, map_shiftAtCoord_homogEvalIdeal hv]
   have hmap_sub :
@@ -555,12 +557,12 @@ private lemma hilbertFun_pow_homogEvalIdeal_eq_span_erase {v : Fin (n + 1) → K
       exact Ideal.mem_map_of_mem _ hx
     · intro hy
       refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
-      have hy' : y.1 ∈ ((homogEvalIdeal v).toIdeal ^ m).map Φ.toRingHom := hmap_ideal.symm ▸ hy
+      have hy' : y.val ∈ ((homogEvalIdeal v).toIdeal ^ m).map Φ.toRingHom := hmap_ideal.symm ▸ hy
       obtain ⟨p, hp, hpeq⟩ := (Ideal.mem_map_iff_of_surjective _ Φ.surjective).mp hy'
-      have hsymm : Φ.symm y.1 = p := by
-        calc Φ.symm y.1 = Φ.symm (Φ p) := congrArg Φ.symm hpeq.symm
+      have hsymm : Φ.symm y.val = p := by
+        calc Φ.symm y.val = Φ.symm (Φ p) := congrArg Φ.symm hpeq.symm
           _ = p := Φ.symm_apply_apply p
-      change Φ.symm y.1 ∈ (homogEvalIdeal v).toIdeal ^ m
+      change Φ.symm y.val ∈ (homogEvalIdeal v).toIdeal ^ m
       rwa [hsymm]
   rw [hilbertFun_eq_finrank_quotient_idealHomogPiece,
     hilbertFun_eq_finrank_quotient_idealHomogPiece]
@@ -641,36 +643,36 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
     let E := {s : Fin (n + 1) →₀ ℕ //
       s.degree = d ∧ ∑ j ∈ Finset.univ.erase i₀, s j ≤ k}
     let v : E → A ⧸ Q := fun s ↦
-      Q.mkQ ⟨MvPolynomial.monomial s.1 1, MvPolynomial.isHomogeneous_monomial 1 s.2.1⟩
+      Q.mkQ ⟨MvPolynomial.monomial s.val 1, MvPolynomial.isHomogeneous_monomial 1 s.property.1⟩
     have hli : LinearIndependent K v := by
       rw [linearIndependent_iff']
       intro t g hc s hs
       by_contra hgs
-      let G : MvPolynomial (Fin (n + 1)) K := ∑ u ∈ t, MvPolynomial.monomial u.1 (g u)
+      let G : MvPolynomial (Fin (n + 1)) K := ∑ u ∈ t, MvPolynomial.monomial u.val (g u)
       have hG_hom : G.IsHomogeneous d :=
         MvPolynomial.IsHomogeneous.sum _ _ _ fun u _ ↦
-          MvPolynomial.isHomogeneous_monomial _ u.2.1
+          MvPolynomial.isHomogeneous_monomial _ u.property.1
       have hG_mem : G ∈ J₀ ^ (k + 1) := by
         have hmk : Q.mkQ ⟨G, hG_hom⟩ = 0 := by
           rw [← hc]
           have hsum_eq : (⟨G, hG_hom⟩ : A) =
-              ∑ u ∈ t, g u • ⟨MvPolynomial.monomial u.1 1,
-                MvPolynomial.isHomogeneous_monomial 1 u.2.1⟩ := by
+              ∑ u ∈ t, g u • ⟨MvPolynomial.monomial u.val 1,
+                MvPolynomial.isHomogeneous_monomial 1 u.property.1⟩ := by
             ext1; simp [G, MvPolynomial.smul_monomial]
           rw [hsum_eq, map_sum]
           rfl
         exact (MvPolynomial.mem_idealHomogPiece_iff).mp ((Submodule.Quotient.mk_eq_zero Q).mp hmk)
-      have hGs : G.coeff s.1 = g s := by
+      have hGs : G.coeff s.val = g s := by
         simp only [G, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
         rw [Finset.sum_eq_single s]
         · simp
         · intro u _ hus
           rw [ite_eq_right_iff]
-          exact fun heq ↦ False.elim (hus (Subtype.ext heq))
+          exact fun heq ↦ False.elim (hus (Subtype.ext heq.symm))
         · intro hs'; exact (hs' hs).elim
-      have hs_supp : s.1 ∈ G.support := MvPolynomial.mem_support_iff.mpr (hGs ▸ hgs)
-      have hge := (MvPolynomial.mem_pow_span_erase_iff.mp hG_mem) s.1 hs_supp
-      exact absurd hge (not_le_of_gt (Nat.lt_succ_of_le s.2.2))
+      have hs_supp : s.val ∈ G.support := MvPolynomial.mem_support_iff.mpr (hGs ▸ hgs)
+      have hge := (MvPolynomial.mem_pow_span_erase_iff.mp hG_mem) s.val hs_supp
+      exact absurd hge (not_le_of_gt (Nat.lt_succ_of_le s.property.2))
     have hspan : ⊤ ≤ Submodule.span K (Set.range v) := by
       rintro z -
       obtain ⟨⟨F, hF⟩, rfl⟩ := Submodule.Quotient.mk_surjective Q z
@@ -715,11 +717,12 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
         rw [hadd, map_add, hzero, add_zero]
       rw [hmk_eq]
       have hF₁_eq : (⟨F₁, hF₁_hom⟩ : A) =
-          ∑ s ∈ S₁.attach, F.coeff s.1 •
-            ⟨MvPolynomial.monomial s.1 1, MvPolynomial.isHomogeneous_monomial 1
+          ∑ s ∈ S₁.attach, F.coeff s.val •
+            ⟨MvPolynomial.monomial s.val 1, MvPolynomial.isHomogeneous_monomial 1
               (by
                 rw [Finsupp.degree_eq_weight_one]
-                exact hFd (MvPolynomial.mem_support_iff.mp (Finset.mem_filter.mp s.2).1))⟩ := by
+                exact hFd (MvPolynomial.mem_support_iff.mp
+                    (Finset.mem_filter.mp s.property).1))⟩ := by
         ext1
         simp only [F₁]
         rw [Submodule.coe_sum]
@@ -729,8 +732,8 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
       refine Submodule.sum_mem _ fun s _ ↦ ?_
       rw [map_smul]
       refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-      have hs₁ := Finset.mem_filter.mp s.2
-      exact ⟨⟨s.1, by
+      have hs₁ := Finset.mem_filter.mp s.property
+      exact ⟨⟨s.val, by
         rw [Finsupp.degree_eq_weight_one]
         exact hFd (MvPolynomial.mem_support_iff.mp hs₁.1), hs₁.2⟩, rfl⟩
     let b : Module.Basis E K (A ⧸ Q) := Module.Basis.mk hli hspan
@@ -741,7 +744,7 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
     let ι' := {j : Fin (n + 1) // j ≠ i₀}
     let T := {t : ι' →₀ ℕ // (t.sum fun _ c ↦ c) ≤ k}
     have hsum_erase_eq : ∀ s : Fin (n + 1) →₀ ℕ,
-        ((Finsupp.equivFunOnFinite.symm (fun j : ι' ↦ s j.1)).sum fun _ c ↦ c) =
+        ((Finsupp.equivFunOnFinite.symm (fun j : ι' ↦ s j.val)).sum fun _ c ↦ c) =
           ∑ j ∈ Finset.univ.erase i₀, s j := fun s ↦ by
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
       simp only [Finsupp.coe_equivFunOnFinite_symm]
@@ -749,22 +752,22 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
         (fun j ↦ Finset.mem_erase.trans (and_iff_left (Finset.mem_univ j))) (fun j ↦ s j)).symm
     let eET : E ≃ T :=
       { toFun := fun s ↦
-          ⟨Finsupp.equivFunOnFinite.symm (fun j : ι' ↦ s.1 j.1),
-            by rw [hsum_erase_eq]; exact s.2.2⟩
+          ⟨Finsupp.equivFunOnFinite.symm (fun j : ι' ↦ s.val j.val),
+            by rw [hsum_erase_eq]; exact s.property.2⟩
         invFun := fun t ↦
           ⟨Finsupp.equivFunOnFinite.symm
-              (fun j ↦ if hj : j = i₀ then d - (t.1.sum fun _ c ↦ c) else t.1 ⟨j, hj⟩), by
-            have ht_le : (t.1.sum fun _ c ↦ c) ≤ d := t.2.trans hkd
+              (fun j ↦ if hj : j = i₀ then d - (t.val.sum fun _ c ↦ c) else t.val ⟨j, hj⟩), by
+            have ht_le : (t.val.sum fun _ c ↦ c) ≤ d := t.property.trans hkd
             have hsum_t : (∑ j ∈ Finset.univ.erase i₀,
-                if hj : j = i₀ then d - (t.1.sum fun _ c ↦ c) else t.1 ⟨j, hj⟩) =
-                t.1.sum fun _ c ↦ c := by
+                if hj : j = i₀ then d - (t.val.sum fun _ c ↦ c) else t.val ⟨j, hj⟩) =
+                t.val.sum fun _ c ↦ c := by
               have h1 : (∑ j ∈ Finset.univ.erase i₀,
-                  if hj : j = i₀ then d - (t.1.sum fun _ c ↦ c) else t.1 ⟨j, hj⟩) =
-                  ∑ j : ι', t.1 j := by
+                  if hj : j = i₀ then d - (t.val.sum fun _ c ↦ c) else t.val ⟨j, hj⟩) =
+                  ∑ j : ι', t.val j := by
                 rw [Finset.sum_subtype (Finset.univ.erase i₀)
                   (fun j ↦ Finset.mem_erase.trans (and_iff_left (Finset.mem_univ j)))
-                  (fun j ↦ if hj : j = i₀ then d - (t.1.sum fun _ c ↦ c) else t.1 ⟨j, hj⟩)]
-                exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+                  (fun j ↦ if hj : j = i₀ then d - (t.val.sum fun _ c ↦ c) else t.val ⟨j, hj⟩)]
+                exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
               rw [h1, Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
             refine ⟨?_, ?_⟩
             · rw [Finsupp.degree_eq_sum]
@@ -773,21 +776,21 @@ theorem hilbertFun_fatPointIdeal_of_le {d m : ℕ} (hm : m ≤ d + 1) (P : ℙ K
               simp [ht_le]
             · simp only [Finsupp.coe_equivFunOnFinite_symm]
               rw [hsum_t]
-              exact t.2⟩
+              exact t.property⟩
         left_inv := fun s ↦ by
           ext j
           simp only [Finsupp.coe_equivFunOnFinite_symm]
           by_cases hj : j = i₀
           · subst hj
             simp only [↓reduceDIte, hsum_erase_eq]
-            have hdeg := s.2.1
+            have hdeg := s.property.1
             rw [Finsupp.degree_eq_sum, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j)]
               at hdeg
             omega
           · simp [hj]
         right_inv := fun t ↦ by
           ext j
-          simp [j.2] }
+          simp [j.property] }
     have hcard_T : Nat.card T =
         Module.finrank K (MvPolynomial.restrictTotalDegree ι' K k) :=
       (Module.finrank_eq_nat_card_basis
@@ -986,7 +989,7 @@ theorem admitsUnexpectedMember_of_linearIndependent {K : Type*} [Field K] {n d m
     Submodule.finiteDimensional_of_le (inf_le_left.trans (le_top : V ≤ ⊤))
   let w : ↥(V ⊓ MvPolynomial.idealHomogPiece (fatPointIdeal P m) d) :=
     ⟨⟨F, hF_hom⟩, hF_mem_int⟩
-  have hw : w ≠ 0 := fun h0 ↦ hF_ne (congrArg (fun x ↦ x.1.1) h0)
+  have hw : w ≠ 0 := fun h0 ↦ hF_ne (congrArg (fun x ↦ x.val.val) h0)
   have hpos : 0 < Module.finrank K ↥(V ⊓ MvPolynomial.idealHomogPiece (fatPointIdeal P m) d) :=
     Module.finrank_pos_iff_exists_ne_zero.mpr ⟨w, hw⟩
   omega

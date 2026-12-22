@@ -49,6 +49,11 @@ noncommutative Khintchine inequalities for Schatten classes `S^p(K)` (`2 ≤ p <
 * `TauCeti.nck_even_bounds`: full two-sided even-integer `2m` noncommutative Khintchine
   inequalities for both the `(2 * m)`-th Gaussian moment and `complexGaussianSecondMoment x` with
   constant `√m`.
+
+## References
+
+* R. Shahmurov, V. Shahmurov, *$γ$-Valued Stein--Tomas Restriction for Schatten Classes*,
+  arXiv:2610.40044 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

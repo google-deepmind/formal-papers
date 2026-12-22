@@ -58,6 +58,9 @@ and Abramson (*Regression Analysis of Unmeasured Confounding*, Epidemiologic Met
   2003, `doi:10.1002/9780471722199`.
 - J. D. Angrist and J.-S. Pischke, *Mostly Harmless Econometrics*, Princeton University Press,
   2009, `doi:10.1515/9781400829828`.
+* Brian Knaeble, R. Mitchell Hughes, George Rudolph, Mark A. Abramson, Daniel Razo, *Branch and
+  Bound to Assess Stability of Regression Coefficients in Uncertain Models*, arXiv:2408.09634
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +225,7 @@ private lemma mulVec_extendByZero_submatrix (Z : Matrix ι κ ℝ) (S : Finset �
   simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq]
   rw [← Finset.sum_subset (Finset.subset_univ S) fun k _ hk ↦ by simp [hk],
     ← Finset.sum_coe_sort S]
-  exact Finset.sum_congr rfl fun x _ ↦ by simp [x.2]
+  exact Finset.sum_congr rfl fun x _ ↦ by simp [x.property]
 
 /-- Full column rank is hereditary under restriction to any column finset `S : Finset κ`. -/
 theorem isUnit_det_gramMatrix_submatrix_subtype {Z : Matrix ι κ ℝ}

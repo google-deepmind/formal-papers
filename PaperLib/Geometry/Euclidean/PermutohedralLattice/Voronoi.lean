@@ -38,6 +38,11 @@ points uniformly distributed modulo $1$.
 - **Covering radius and deep-hole characterization**: `Euclidean.permutohedralLatticeDist_sq_le`,
   `Euclidean.permutohedralLatticeDist_le`, `Euclidean.permutohedralLatticeDist_sq_eq_iff`,
   `Euclidean.permutohedralLatticeDist_eq_iff`, `Euclidean.coveringRadius_permutohedralLattice`.
+
+## References
+
+* Jan Kristian Haugland, *A generalization of the hexastix arrangement to higher dimensions*,
+  arXiv:2408.07112 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,11 +94,11 @@ theorem permutohedralLatticeDist_add_mem (d : ℕ) (x : zeroSumHyperplane d)
   simp only [Set.mem_image, Set.mem_univ, true_and]
   constructor
   · rintro ⟨z, rfl⟩
-    refine ⟨⟨(z : zeroSumHyperplane d) - y, (permutohedralLattice d).sub_mem z.2 hy⟩, ?_⟩
+    refine ⟨⟨(z : zeroSumHyperplane d) - y, (permutohedralLattice d).sub_mem z.property hy⟩, ?_⟩
     congr 1
     module
   · rintro ⟨z, rfl⟩
-    refine ⟨⟨(z : zeroSumHyperplane d) + y, (permutohedralLattice d).add_mem z.2 hy⟩, ?_⟩
+    refine ⟨⟨(z : zeroSumHyperplane d) + y, (permutohedralLattice d).add_mem z.property hy⟩, ?_⟩
     congr 1
     module
 
@@ -127,7 +132,7 @@ theorem exists_mem_permutohedralLattice_norm_sub_eq (d : ℕ) (x : zeroSumHyperp
     Set.mem_univ _, rfl⟩ ?_
   rintro _ ⟨y, -, rfl⟩
   by_cases hy_ball : (y : zeroSumHyperplane d) ∈ Metric.closedBall x (‖x‖ + 1)
-  · exact hy₀_min (y : zeroSumHyperplane d) ⟨hy_ball, y.2⟩
+  · exact hy₀_min (y : zeroSumHyperplane d) ⟨hy_ball, y.property⟩
   · rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev, not_le] at hy_ball
     have hy₀_le : ‖x - y₀‖ ≤ ‖x - 0‖ := hy₀_min 0 h0S
     rw [sub_zero] at hy₀_le
@@ -143,7 +148,7 @@ theorem mem_voronoiCell_permutohedralLattice_iff_norm_eq_dist (d : ℕ)
   constructor
   · intro hx
     obtain ⟨y₀, hy₀⟩ := exists_mem_permutohedralLattice_norm_sub_eq d x
-    exact le_antisymm (hy₀ ▸ hx (y₀ : zeroSumHyperplane d) y₀.2)
+    exact le_antisymm (hy₀ ▸ hx (y₀ : zeroSumHyperplane d) y₀.property)
       (permutohedralLatticeDist_le_norm d x)
   · intro h y hy
     exact h.symm ▸ permutohedralLatticeDist_le_norm_sub d x ⟨y, hy⟩
@@ -333,7 +338,7 @@ theorem isUniformModOne_zeroSumHyperplane_iff {d : ℕ} (x : zeroSumHyperplane d
     rw [hx_eq i, hy_i]
     ring
   · rintro ⟨y, σ, hxy⟩
-    have hy_mem : (y : zeroSumHyperplane d) ∈ permutohedralLattice d := y.2
+    have hy_mem : (y : zeroSumHyperplane d) ∈ permutohedralLattice d := y.property
     choose m hm using fun i : Fin (d + 1) ↦ mem_permutohedralLattice_iff.1 hy_mem i 0
     let c : ℝ := (y : EuclideanSpace ℝ (Fin (d + 1))) 0 - (d : ℝ) / (2 * (d + 1))
     let σ₀ : Fin (d + 1) ≃ Fin (Fintype.card (Fin (d + 1))) :=
@@ -899,7 +904,7 @@ theorem permutohedralLatticeDist_sq_le (d : ℕ) (x : zeroSumHyperplane d) :
   obtain ⟨y₀, hy₀⟩ := exists_mem_permutohedralLattice_norm_sub_eq d x
   let z : zeroSumHyperplane d := x - (y₀ : zeroSumHyperplane d)
   have hdist_z : permutohedralLatticeDist d z = ‖z‖ :=
-    (permutohedralLatticeDist_sub_mem d x y₀.2).trans hy₀.symm
+    (permutohedralLatticeDist_sub_mem d x y₀.property).trans hy₀.symm
   have hz_vor : z ∈ ZLattice.voronoiCell (permutohedralLattice d) :=
     (mem_voronoiCell_permutohedralLattice_iff_norm_eq_dist d z).2 hdist_z.symm
   rw [← hy₀]
@@ -927,7 +932,7 @@ theorem permutohedralLatticeDist_sq_eq_iff (d : ℕ) (x : zeroSumHyperplane d) :
     obtain ⟨y₀, hy₀⟩ := exists_mem_permutohedralLattice_norm_sub_eq d x
     let z : zeroSumHyperplane d := x - (y₀ : zeroSumHyperplane d)
     have hdist_z : permutohedralLatticeDist d z = ‖z‖ :=
-      (permutohedralLatticeDist_sub_mem d x y₀.2).trans hy₀.symm
+      (permutohedralLatticeDist_sub_mem d x y₀.property).trans hy₀.symm
     have hz_vor : z ∈ ZLattice.voronoiCell (permutohedralLattice d) :=
       (mem_voronoiCell_permutohedralLattice_iff_norm_eq_dist d z).2 hdist_z.symm
     have hz_sq : ‖z‖ ^ 2 = (d : ℝ) * (d + 2) / (12 * (d + 1)) := by
@@ -943,7 +948,7 @@ theorem permutohedralLatticeDist_sq_eq_iff (d : ℕ) (x : zeroSumHyperplane d) :
     have hdist_v : permutohedralLatticeDist d v = ‖v‖ :=
       ((mem_voronoiCell_permutohedralLattice_iff_norm_eq_dist d v).1 hv_vor).symm
     have hdist_x : permutohedralLatticeDist d x = ‖v‖ := by
-      rw [← permutohedralLatticeDist_sub_mem d x y.2, hzv, hdist_v]
+      rw [← permutohedralLatticeDist_sub_mem d x y.property, hzv, hdist_v]
     rw [hdist_x, ← hzv]
     change ‖(x - (y : zeroSumHyperplane d) : EuclideanSpace ℝ (Fin (d + 1)))‖ ^ 2 = _
     rw [EuclideanSpace.real_norm_sq_eq]

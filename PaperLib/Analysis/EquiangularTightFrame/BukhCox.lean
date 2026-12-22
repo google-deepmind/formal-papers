@@ -25,6 +25,11 @@ specialization `d = 1`, zero coherence for orthonormal families, and a sharpness
 - `InnerProductSpace.bukh_cox_sharpness_le_finrank`: sharpness witness on
   `EuclideanSpace ℝ (Fin 2)` (`n = d = 2`) with `maxCoherence ℝ _ τ = 0`, refuting any positive
   coherence lower bound when the strict excess hypothesis `d < n` is relaxed to `d ≤ n`.
+
+## References
+
+* K. Mahesh Krishna, *Discrete and Continuous Welch Bounds for Banach Spaces with Applications*,
+  arXiv:2201.00980 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

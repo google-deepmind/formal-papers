@@ -99,6 +99,8 @@ vertex types, the finite `Finset`-based decidable variant
   (2017), DOI `10.1007/978-3-662-53622-3`.
 * Lowell W. Beineke and Jay S. Bagga, *Line Graphs and Line Digraphs*, Developments in
   Mathematics, Springer International Publishing (2021), DOI `10.1007/978-3-030-81386-4`.
+* Haochen Liu, *Finite deletion-induced saturation for every non-complete graph*,
+  arXiv:2609.21388 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,15 +390,15 @@ theorem starEdges_inter_nonempty_iff {G : SimpleGraph V} {u v : V} (hne : u ≠ 
   constructor
   · rintro ⟨e, heu, hev⟩
     have heq : (e : Sym2 V) = s(u, v) := starEdges_inter_subset hne ⟨heu, hev⟩
-    simpa [heq] using e.2
+    simpa [heq] using e.property
   · intro hadj
     exact ⟨⟨s(u, v), hadj⟩, Sym2.mem_mk_left u v, Sym2.mem_mk_right u v⟩
 
 /-- Equivalence between `starEdges G v` and `G.incidenceSet v`. -/
 @[expose] def starEdgesEquivIncidenceSet (G : SimpleGraph V) (v : V) :
     starEdges G v ≃ G.incidenceSet v where
-  toFun e := ⟨e.1.1, e.1.2, e.2⟩
-  invFun e := ⟨⟨e.1, e.2.1⟩, e.2.2⟩
+  toFun e := ⟨e.val.val, e.val.property, e.property⟩
+  invFun e := ⟨⟨e.val, e.property.1⟩, e.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -497,8 +499,8 @@ private lemma mem_krauszRootPair_inl_iff {V : Type u} {H : SimpleGraph V} {ℐ :
     refine ⟨fun hmem ↦ ?_, fun hv ↦ ?_⟩
     · simp only [Sym2.mem_iff, Sum.inl.injEq] at hmem
       exact hC₁ hmem
-    · have htri := h.mem_triple_eq h2.choose.2 h2.choose_spec.choose_spec.2.1
-        h2.choose_spec.choose.2 h2.choose_spec.choose_spec.2.2 C.2 hv
+    · have htri := h.mem_triple_eq h2.choose.property h2.choose_spec.choose_spec.2.1
+        h2.choose_spec.choose.property h2.choose_spec.choose_spec.2.2 C.property hv
       rcases htri with h12 | h13 | h23
       · exact False.elim (h2.choose_spec.choose_spec.1 (Subtype.ext h12))
       · have heq : C = h2.choose := Subtype.ext h13.symm
@@ -552,8 +554,8 @@ private lemma krauszRootPair_injective {V : Type u} {H : SimpleGraph V} {ℐ : S
       rw [← huv, mem_krauszRootPair_inl_iff h]
       exact hu₂
     rw [mem_krauszRootPair_inl_iff h] at hm₁ hm₂
-    have hadj : H.Adj u v := h.isClique C₁.2 hu₁ hm₁ hne
-    exact h12 (Subtype.ext (h.unique_of_adj hadj C₁.2 hu₁ hm₁ C₂.2 hu₂ hm₂))
+    have hadj : H.Adj u v := h.isClique C₁.property hu₁ hm₁ hne
+    exact h12 (Subtype.ext (h.unique_of_adj hadj C₁.property hu₁ hm₁ C₂.property hu₂ hm₂))
   · obtain ⟨b, hb⟩ := exists_inr_mem_krauszRootPair_of_not_two ℐ hu2
     rw [huv] at hb
     exact hne (mem_krauszRootPair_inr_fst ℐ hb)
@@ -566,7 +568,7 @@ private lemma krauszRootPair_inter_nonempty_iff {V : Type u} {H : SimpleGraph V}
   · rintro ⟨x, hxu, hxv⟩
     rcases x with C | ⟨w, b⟩
     · rw [SetLike.mem_coe, mem_krauszRootPair_inl_iff h] at hxu hxv
-      exact h.isClique C.2 hxu hxv hne
+      exact h.isClique C.property hxu hxv hne
     · have hwu : w = u := mem_krauszRootPair_inr_fst ℐ hxu
       have hwv : w = v := mem_krauszRootPair_inr_fst ℐ hxv
       exact False.elim (hne (hwu.symm.trans hwv))
@@ -603,13 +605,13 @@ theorem IsKrauszPartition.exists_iso_lineGraph {V : Type u} {H : SimpleGraph V} 
   refine ⟨↥ℐ ⊕ (V × Bool), krauszRootGraph ℐ, ⟨?_⟩⟩
   refine
     { toFun := fun v ↦ ⟨krauszRootPair ℐ v, krauszRootPair_mem_edgeSet ℐ v⟩
-      invFun := fun e ↦ (exists_krauszRootPair_of_mem_edgeSet ℐ e.2).choose
+      invFun := fun e ↦ (exists_krauszRootPair_of_mem_edgeSet ℐ e.property).choose
       left_inv := fun v ↦ by
         apply krauszRootPair_injective h
         exact (exists_krauszRootPair_of_mem_edgeSet ℐ (krauszRootPair_mem_edgeSet ℐ v)).choose_spec
       right_inv := fun e ↦ by
         apply Subtype.ext
-        exact (exists_krauszRootPair_of_mem_edgeSet ℐ e.2).choose_spec
+        exact (exists_krauszRootPair_of_mem_edgeSet ℐ e.property).choose_spec
       map_rel_iff' := fun {u v} ↦ by
         by_cases huv : u = v
         · subst huv
@@ -849,8 +851,8 @@ theorem triangle_lineGraph_cases {G : SimpleGraph V} {T : Finset G.edgeSet}
   obtain ⟨hne12, v, hv₁, hv₂⟩ := lineGraph_adj_iff_exists.mp h12
   obtain ⟨a, ha⟩ := Sym2.mem_iff_exists.mp hv₁
   obtain ⟨b, hb⟩ := Sym2.mem_iff_exists.mp hv₂
-  have hva : G.Adj v a := by simpa [ha] using e₁.2
-  have hvb : G.Adj v b := by simpa [hb] using e₂.2
+  have hva : G.Adj v a := by simpa [ha] using e₁.property
+  have hvb : G.Adj v b := by simpa [hb] using e₂.property
   have hab : a ≠ b := by rintro rfl; exact hne12 (Subtype.ext (ha.trans hb.symm))
   by_cases hv₃ : v ∈ (e₃ : Sym2 V)
   · left
@@ -871,7 +873,7 @@ theorem triangle_lineGraph_cases {G : SimpleGraph V} {T : Finset G.edgeSet}
       · rfl
     have he₃ : (e₃ : Sym2 V) = s(a, b) :=
       (Sym2.mem_and_mem_iff hab).mp ⟨hxa ▸ hx₃, hyb ▸ hy₃⟩
-    have hab_adj : G.Adj a b := by simpa [he₃] using e₃.2
+    have hab_adj : G.Adj a b := by simpa [he₃] using e₃.property
     refine ⟨v, a, b, hva.ne, hvb.ne, hab, hva, hvb, hab_adj, fun e ↦ ?_⟩
     simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, ha, hb, he₃]
 
@@ -911,7 +913,7 @@ private lemma exists_four_distinct_of_four_le_encard {α : Type*} {C : Set α} (
   classical
   have step : ∀ s : Finset α, s.card ≤ 3 → (C \ (s : Set α)).Nonempty := by
     intro s hs
-    refine Set.nonempty_iff_ne_empty.mpr fun he ↦ ?_
+    refine Set.ne_empty_iff_nonempty.mp fun he ↦ ?_
     have hle : C.encard ≤ 3 :=
       (Set.encard_le_encard (Set.sdiff_eq_empty.mp he)).trans
         (by rw [Set.encard_coe_eq_coe_finsetCard]; exact Nat.cast_le.mpr hs)
@@ -1066,8 +1068,9 @@ private lemma out_fst_mem_sym2 {α : Type*} (e : Sym2 α) : (Quot.out e).1 ∈ e
   rwa [h] at hm
 
 private lemma edgeToComp_eq_of_mem {G : SimpleGraph V} (e : G.edgeSet) {v : V}
-    (hv : v ∈ (e : Sym2 V)) : G.connectedComponentMk (Quot.out e.1).1 = G.connectedComponentMk v :=
-  connectedComponentMk_eq_of_mem_edge e (out_fst_mem_sym2 e.1) hv
+    (hv : v ∈ (e : Sym2 V)) : G.connectedComponentMk (Quot.out e.val).1 =
+      G.connectedComponentMk v :=
+  connectedComponentMk_eq_of_mem_edge e (out_fst_mem_sym2 e.val) hv
 
 /-- For a simple graph `G` with no isolated vertices, there is a canonical bijection between
 `G.ConnectedComponent` and `G.lineGraph.ConnectedComponent`. -/
@@ -1075,7 +1078,7 @@ noncomputable def ConnectedComponent.lineGraphEquiv (G : SimpleGraph V)
     (hG : ∀ v : V, (G.neighborSet v).Nonempty) :
     G.ConnectedComponent ≃ G.lineGraph.ConnectedComponent :=
   let edgeComp : G.edgeSet → G.ConnectedComponent :=
-    fun e ↦ G.connectedComponentMk (Quot.out e.1).1
+    fun e ↦ G.connectedComponentMk (Quot.out e.val).1
   let walkEq : ∀ {e₁ e₂ : G.edgeSet}, G.lineGraph.Walk e₁ e₂ → edgeComp e₁ = edgeComp e₂ := by
     intro e₁ e₂ p
     induction p with
@@ -1088,11 +1091,11 @@ noncomputable def ConnectedComponent.lineGraphEquiv (G : SimpleGraph V)
   let hbij : Function.Bijective toG := by
     refine ⟨?_, ?_⟩
     · refine _root_.SimpleGraph.ConnectedComponent.ind₂ fun e₁ e₂ h ↦ ?_
-      have hreach : G.Reachable (Quot.out e₁.1).1 (Quot.out e₂.1).1 :=
+      have hreach : G.Reachable (Quot.out e₁.val).1 (Quot.out e₂.val).1 :=
         _root_.SimpleGraph.ConnectedComponent.exact h
       obtain ⟨p⟩ := hreach
       exact _root_.SimpleGraph.ConnectedComponent.sound
-        (lineGraph_reachable_of_walk p (out_fst_mem_sym2 e₁.1) (out_fst_mem_sym2 e₂.1))
+        (lineGraph_reachable_of_walk p (out_fst_mem_sym2 e₁.val) (out_fst_mem_sym2 e₂.val))
     · refine _root_.SimpleGraph.ConnectedComponent.ind fun v ↦ ?_
       obtain ⟨u, hu⟩ := hG v
       refine ⟨G.lineGraph.connectedComponentMk ⟨s(v, u), hu⟩, ?_⟩
@@ -1115,21 +1118,21 @@ theorem ConnectedComponent.lineGraphEquiv_symm_mk (G : SimpleGraph V)
     (c.toSimpleGraph).lineGraph ≃g (ConnectedComponent.lineGraphEquiv G hG c).toSimpleGraph :=
   let toEdge : (c.toSimpleGraph).edgeSet →
       (ConnectedComponent.lineGraphEquiv G hG c).supp :=
-    fun e ↦ ⟨⟨e.1.map Subtype.val, by
+    fun e ↦ ⟨⟨e.val.map Subtype.val, by
         rcases e with ⟨e_val, he⟩
         induction e_val using Sym2.ind with
-        | _ a b => exact (c.toSimpleGraph_adj a.2 b.2).mp he⟩, by
+        | _ a b => exact (c.toSimpleGraph_adj a.property b.property).mp he⟩, by
       rcases e with ⟨e_val, he⟩
       induction e_val using Sym2.ind with
       | _ a b =>
         rw [_root_.SimpleGraph.ConnectedComponent.mem_supp_iff]
         apply (ConnectedComponent.lineGraphEquiv G hG).symm.injective
         rw [Equiv.symm_apply_apply]
-        have hadj : G.Adj a.1 b.1 := (c.toSimpleGraph_adj a.2 b.2).mp he
+        have hadj : G.Adj a.val b.val := (c.toSimpleGraph_adj a.property b.property).mp he
         change (ConnectedComponent.lineGraphEquiv G hG).symm
-          (G.lineGraph.connectedComponentMk ⟨s(a.1, b.1), hadj⟩) = c
+          (G.lineGraph.connectedComponentMk ⟨s(a.val, b.val), hadj⟩) = c
         rw [ConnectedComponent.lineGraphEquiv_symm_mk]
-        exact (_root_.SimpleGraph.ConnectedComponent.mem_supp_iff c a.1).mp a.2⟩
+        exact (_root_.SimpleGraph.ConnectedComponent.mem_supp_iff c a.val).mp a.property⟩
   let hbij : Function.Bijective toEdge := by
     refine ⟨?_, ?_⟩
     · intro e₁ e₂ heq
@@ -1155,8 +1158,8 @@ theorem ConnectedComponent.lineGraphEquiv_symm_mk (G : SimpleGraph V)
         lineGraph_adj_iff_exists]
       constructor
       · rintro ⟨hne, v, hv₁, hv₂⟩
-        have hv₁' : v ∈ e₁.1.map Subtype.val := hv₁
-        have hv₂' : v ∈ e₂.1.map Subtype.val := hv₂
+        have hv₁' : v ∈ e₁.val.map Subtype.val := hv₁
+        have hv₂' : v ∈ e₂.val.map Subtype.val := hv₂
         obtain ⟨u₁, hu1_mem, hu1_eq⟩ := Sym2.mem_map.mp hv₁'
         obtain ⟨u₂, hu2_mem, hu2_eq⟩ := Sym2.mem_map.mp hv₂'
         have hne' : e₁ ≠ e₂ := fun h ↦ hne (by rw [h])
@@ -1164,7 +1167,7 @@ theorem ConnectedComponent.lineGraphEquiv_symm_mk (G : SimpleGraph V)
         exact ⟨hne', u₁, hu1_mem, hu12 ▸ hu2_mem⟩
       · rintro ⟨hne, u, hu₁, hu₂⟩
         refine ⟨fun h ↦ hne (Subtype.ext (Sym2.map.injective Subtype.val_injective
-          (congrArg Subtype.val h))), u.1, ?_, ?_⟩
+          (congrArg Subtype.val h))), u.val, ?_, ?_⟩
         · exact Sym2.mem_map.mpr ⟨u, hu₁, rfl⟩
         · exact Sym2.mem_map.mpr ⟨u, hu₂, rfl⟩ }
 
@@ -1174,14 +1177,14 @@ theorem natCard_edgeSet_lineGraph [Fintype V] (G : SimpleGraph V) :
   classical
   let f : (Σ v : V, (⊤ : SimpleGraph (G.incidenceSet v)).edgeSet) → G.lineGraph.edgeSet :=
     fun ⟨v, p⟩ ↦
-      ⟨p.1.map (fun x : G.incidenceSet v ↦ (⟨x.1, x.2.1⟩ : G.edgeSet)), by
+      ⟨p.val.map (fun x : G.incidenceSet v ↦ (⟨x.val, x.property.1⟩ : G.edgeSet)), by
         rcases p with ⟨e_val, hp⟩
         induction e_val using Sym2.ind with
         | _ x y =>
           rw [mem_edgeSet, top_adj] at hp
-          have hne : (⟨x.1, x.2.1⟩ : G.edgeSet) ≠ ⟨y.1, y.2.1⟩ := fun h ↦
+          have hne : (⟨x.val, x.property.1⟩ : G.edgeSet) ≠ ⟨y.val, y.property.1⟩ := fun h ↦
             hp (Subtype.ext (congrArg (Subtype.val : G.edgeSet → Sym2 V) h))
-          exact ⟨hne, ⟨v, x.2.2, y.2.2⟩⟩⟩
+          exact ⟨hne, ⟨v, x.property.2, y.property.2⟩⟩⟩
   have hbij : Function.Bijective f := by
     refine ⟨?_, ?_⟩
     · rintro ⟨v₁, p₁⟩ ⟨v₂, p₂⟩ hp
@@ -1191,22 +1194,27 @@ theorem natCard_edgeSet_lineGraph [Fintype V] (G : SimpleGraph V) :
       | _ x₁ y₁ =>
         induction e₂_val using Sym2.ind with
         | _ x₂ y₂ =>
-          have hsym : s((⟨x₁.1, x₁.2.1⟩ : G.edgeSet), ⟨y₁.1, y₁.2.1⟩) =
-              s(⟨x₂.1, x₂.2.1⟩, ⟨y₂.1, y₂.2.1⟩) := congrArg Subtype.val hp
+          have hsym : s((⟨x₁.val, x₁.property.1⟩ : G.edgeSet), ⟨y₁.val, y₁.property.1⟩) =
+              s(⟨x₂.val, x₂.property.1⟩, ⟨y₂.val, y₂.property.1⟩) := congrArg Subtype.val hp
           have hv : v₁ = v₂ := by
             by_contra hne
-            have hmem1 : (⟨x₁.1, x₁.2.1⟩ : G.edgeSet) = ⟨x₂.1, x₂.2.1⟩ ∧
-                (⟨y₁.1, y₁.2.1⟩ : G.edgeSet) = ⟨y₂.1, y₂.2.1⟩ ∨
-                (⟨x₁.1, x₁.2.1⟩ : G.edgeSet) = ⟨y₂.1, y₂.2.1⟩ ∧
-                (⟨y₁.1, y₁.2.1⟩ : G.edgeSet) = ⟨x₂.1, x₂.2.1⟩ := Sym2.eq_iff.mp hsym
-            have h12 : x₁.1 = s(v₁, v₂) := by
+            have hmem1 : (⟨x₁.val, x₁.property.1⟩ : G.edgeSet) = ⟨x₂.val, x₂.property.1⟩ ∧
+                (⟨y₁.val, y₁.property.1⟩ : G.edgeSet) = ⟨y₂.val, y₂.property.1⟩ ∨
+                (⟨x₁.val, x₁.property.1⟩ : G.edgeSet) = ⟨y₂.val, y₂.property.1⟩ ∧
+                (⟨y₁.val, y₁.property.1⟩ : G.edgeSet) = ⟨x₂.val, x₂.property.1⟩ :=
+                  Sym2.eq_iff.mp hsym
+            have h12 : x₁.val = s(v₁, v₂) := by
               rcases hmem1 with ⟨hx, _⟩ | ⟨hx, _⟩
-              · exact (Sym2.mem_and_mem_iff hne).mp ⟨x₁.2.2, (congrArg Subtype.val hx) ▸ x₂.2.2⟩
-              · exact (Sym2.mem_and_mem_iff hne).mp ⟨x₁.2.2, (congrArg Subtype.val hx) ▸ y₂.2.2⟩
-            have hy12 : y₁.1 = s(v₁, v₂) := by
+              · exact (Sym2.mem_and_mem_iff hne).mp ⟨x₁.property.2,
+                (congrArg Subtype.val hx) ▸ x₂.property.2⟩
+              · exact (Sym2.mem_and_mem_iff hne).mp ⟨x₁.property.2,
+                (congrArg Subtype.val hx) ▸ y₂.property.2⟩
+            have hy12 : y₁.val = s(v₁, v₂) := by
               rcases hmem1 with ⟨_, hy⟩ | ⟨_, hy⟩
-              · exact (Sym2.mem_and_mem_iff hne).mp ⟨y₁.2.2, (congrArg Subtype.val hy) ▸ y₂.2.2⟩
-              · exact (Sym2.mem_and_mem_iff hne).mp ⟨y₁.2.2, (congrArg Subtype.val hy) ▸ x₂.2.2⟩
+              · exact (Sym2.mem_and_mem_iff hne).mp ⟨y₁.property.2,
+                (congrArg Subtype.val hy) ▸ y₂.property.2⟩
+              · exact (Sym2.mem_and_mem_iff hne).mp ⟨y₁.property.2,
+                (congrArg Subtype.val hy) ▸ x₂.property.2⟩
             exact hp₁ (Subtype.ext (h12.trans hy12.symm))
           subst hv
           refine Sigma.ext rfl (heq_of_eq (Subtype.ext ?_))
@@ -1215,7 +1223,7 @@ theorem natCard_edgeSet_lineGraph [Fintype V] (G : SimpleGraph V) :
       induction e_val using Sym2.ind with
       | _ e₁ e₂ =>
         obtain ⟨hne, v, hv₁, hv₂⟩ := lineGraph_adj_iff_exists.mp he
-        have hp : s(⟨e₁.1, e₁.2, hv₁⟩, ⟨e₂.1, e₂.2, hv₂⟩) ∈
+        have hp : s(⟨e₁.val, e₁.property, hv₁⟩, ⟨e₂.val, e₂.property, hv₂⟩) ∈
             (⊤ : SimpleGraph (G.incidenceSet v)).edgeSet := by
           rw [mem_edgeSet, top_adj]
           exact fun h ↦ hne (Subtype.ext (congrArg (Subtype.val : G.incidenceSet v → Sym2 V) h))

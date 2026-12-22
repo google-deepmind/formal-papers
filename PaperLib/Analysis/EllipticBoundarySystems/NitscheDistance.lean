@@ -698,7 +698,8 @@ private lemma smoothed_contDiffAt_two {φ : E → ℝ} (hφ : Continuous φ)
   have hD2_c0 : ContDiffAt ℝ (0 : ℕ) D2 p₀ :=
     contDiffAt_zero.2 ⟨{p | 0 < p.fst}, hU_open.mem_nhds hp₀,
       continuousOn_iff_continuous_domRestrict.2 (continuous_iff_continuousAt.2 fun q ↦
-        ((smoothed_fderiv_and_contDiffAt hφ q.2).2.2).comp continuous_subtype_val.continuousAt)⟩
+        ((smoothed_fderiv_and_contDiffAt hφ q.property).2.2).comp
+          continuous_subtypeVal.continuousAt)⟩
   have hD1_c1 : ContDiffAt ℝ (1 : ℕ) D1 p₀ :=
     contDiffAt_succ_iff_hasFDerivAt.2
       ⟨D2, ⟨{p | 0 < p.fst}, hU_open.mem_nhds hp₀,
@@ -991,8 +992,8 @@ theorem exists_nitscheRegularizedDistance {φ : E → ℝ} {L : ℝ≥0} (hφ : 
       have hmap : Continuous lineY :=
         (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.continuous.comp
           (continuous_id.prodMk continuous_const)
-      exact ((hF_c2 (p := lineY s.1) s.2).continuousAt.comp (f := lineY)
-        hmap.continuousAt).comp continuous_subtype_val.continuousAt
+      exact ((hF_c2 (p := lineY s.val) s.property).continuousAt.comp (f := lineY)
+        hmap.continuousAt).comp continuous_subtypeVal.continuousAt
     · intro s hs
       rw [interior_Ioi] at hs
       have hd := hasDerivAt_comp_toLp_fst (g := F) (t := s) (y := y)
@@ -1013,13 +1014,13 @@ theorem exists_nitscheRegularizedDistance {φ : E → ℝ} {L : ℝ≥0} (hφ : 
     have hs₁_le_s₂ : s₁ ≤ s₂ := by dsimp only [s₁, s₂]; linarith
     have hcont : ContinuousOn (fun s : ℝ ↦ F (WithLp.toLp 2 (s, z.snd))) (Icc s₁ s₂) := by
       refine continuousOn_iff_continuous_domRestrict.2 (continuous_iff_continuousAt.2 fun s ↦ ?_)
-      have hs_pos : 0 < s.1 := lt_of_lt_of_le hs₁_pos s.2.1
+      have hs_pos : 0 < s.val := lt_of_lt_of_le hs₁_pos s.property.1
       let lineZ : ℝ → ProdH E := fun r ↦ WithLp.toLp 2 (r, z.snd)
       have hmap : Continuous lineZ :=
         (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.continuous.comp
           (continuous_id.prodMk continuous_const)
-      exact ((hF_c2 (p := lineZ s.1) hs_pos).continuousAt.comp (f := lineZ)
-        hmap.continuousAt).comp continuous_subtype_val.continuousAt
+      exact ((hF_c2 (p := lineZ s.val) hs_pos).continuousAt.comp (f := lineZ)
+        hmap.continuousAt).comp continuous_subtypeVal.continuousAt
     have hgs₁ : z.fst ≤ F (WithLp.toLp 2 (s₁, z.snd)) := by
       have h1 : φ z.snd - (3 / 2 : ℝ) * s₁ ≤ F (WithLp.toLp 2 (s₁, z.snd)) :=
         (hF_sand (p := WithLp.toLp 2 (s₁, z.snd)) hs₁_pos).1

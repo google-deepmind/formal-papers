@@ -62,6 +62,8 @@ standard Lean axioms.
   `doi:10.1016/j.jmaa.2016.12.066`.
 * V. A. Zorich, *Mathematical Analysis II* (2016), Springer, Berlin,
   `doi:10.1007/978-3-662-48993-2`.
+* Saubhagyalaxmi Singh, *New Generalized Geometric Difference Sequence Spaces*, arXiv:2211.00284
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

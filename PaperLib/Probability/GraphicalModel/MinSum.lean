@@ -45,6 +45,11 @@ chain and four-cycle witnesses.
   `ProbabilityTheory.isAcyclic_chainParityFG`, `ProbabilityTheory.minSumBelief_chainParityFG_lt`,
   `ProbabilityTheory.fourCycleFG`, `ProbabilityTheory.not_isAcyclic_fourCycleFG`: concrete chain
   and four-cycle witnesses.
+
+## References
+
+* Mohammad Rowshan, *Bias-Aware BP Decoding of Quantum Codes via Directional Degeneracy*,
+  arXiv:2601.07240 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -514,7 +519,7 @@ variable {V F : Type*} {α : V → Type*} [∀ i, Nonempty (α i)]
 
 /-- Configuration extending `x i = s` and `x j = y j` for neighbors `j ≠ i` of factor `a`. -/
 noncomputable def extendAdjConfig (FG : DiscreteFactorGraph V F α) (i : V) (s : α i) (a : F)
-    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.1) (k : V) : α k := by
+    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.val) (k : V) : α k := by
   classical
   exact if hki : k = i then hki ▸ s
     else if hka : FG.adj k a then y ⟨k, hka, hki⟩
@@ -523,14 +528,14 @@ noncomputable def extendAdjConfig (FG : DiscreteFactorGraph V F α) (i : V) (s :
 /-- Value of `extendAdjConfig` at the target variable `i`. -/
 @[simp, grind =]
 lemma extendAdjConfig_self (FG : DiscreteFactorGraph V F α) (i : V) (s : α i) (a : F)
-    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.1) :
+    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.val) :
     FG.extendAdjConfig i s a y i = s := by
   dsimp only [extendAdjConfig]; simp
 
 /-- Value of `extendAdjConfig` at any neighbor `k ≠ i` of factor `a`. -/
 @[simp, grind =]
 lemma extendAdjConfig_of_adj_ne (FG : DiscreteFactorGraph V F α) (i : V) (s : α i) (a : F)
-    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.1) {k : V} (hka : FG.adj k a) (hki : k ≠ i) :
+    (y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.val) {k : V} (hka : FG.adj k a) (hki : k ≠ i) :
     FG.extendAdjConfig i s a y k = y ⟨k, hka, hki⟩ := by
   dsimp only [extendAdjConfig]; simp [hki, hka]
 
@@ -548,12 +553,12 @@ private lemma subtreeVerts_factorClosed {V F : Type*} {α : V → Type*}
       ((FG.bipartiteGraph_adj_inr_inl a k).mpr hka) hku)
 
 private lemma inf'_sum_of_disjoint_regions {V ι : Type*} {α : V → Type*} [∀ i, Nonempty (α i)]
-    (I : Finset ι) (B : Set V) (b : ∀ k : B, α k.1) (Vreg : ι → Set V)
+    (I : Finset ι) (B : Set V) (b : ∀ k : B, α k.val) (Vreg : ι → Set V)
     (hdisj_B : ∀ e ∈ I, Disjoint B (Vreg e))
     (hdisj_V : (I : Set ι).PairwiseDisjoint Vreg)
     (C : Finset (∀ k : V, α k)) (hC : C.Nonempty)
-    (hC_mem : ∀ x : ∀ k : V, α k, x ∈ C ↔ ∀ k : B, x k.1 = b k)
-    (xBase : ∀ k : V, α k) (hxBase : ∀ k : B, xBase k.1 = b k)
+    (hC_mem : ∀ x : ∀ k : V, α k, x ∈ C ↔ ∀ k : B, x k.val = b k)
+    (xBase : ∀ k : V, α k) (hxBase : ∀ k : B, xBase k.val = b k)
     (f₀ : (∀ k : V, α k) → WithTop ℝ)
     (hf₀ : ∀ x y : ∀ k : V, α k, (∀ k ∈ B, x k = y k) → f₀ x = f₀ y)
     (f : ι → (∀ k : V, α k) → WithTop ℝ)
@@ -568,7 +573,7 @@ private lemma inf'_sum_of_disjoint_regions {V ι : Type*} {α : V → Type*} [�
       if hk : k ∈ B then b ⟨k, hk⟩
       else if he : ∃ e ∈ I, k ∈ Vreg e then xOf (Classical.choose he) (Classical.choose_spec he).1 k
       else Classical.arbitrary (α k)
-    have hxStarC : xStar ∈ C := (hC_mem xStar).mpr fun k ↦ by simp [xStar, k.2]
+    have hxStarC : xStar ∈ C := (hC_mem xStar).mpr fun k ↦ by simp [xStar, k.property]
     have hf₀_star : f₀ xStar = f₀ xBase :=
       hf₀ xStar xBase fun k hk ↦ by simp [xStar, hk, hxBase ⟨k, hk⟩]
     have hf_star : ∀ e ∈ I, f e xStar = C.inf' hC (f e) := by
@@ -792,7 +797,7 @@ theorem varToFactorMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
   rw [varToFactorMsg_def]
   simp_rw [hE]
   let B : Set V := {i}
-  let bAssign : ∀ k : B, α k.1 := fun k ↦ k.2 ▸ s
+  let bAssign : ∀ k : B, α k.val := fun k ↦ k.property ▸ s
   let xBase : ∀ k : V, α k := fun k ↦ if hk : k = i then hk ▸ s else Classical.arbitrary (α k)
   rw [inf'_sum_of_disjoint_regions I B bAssign
     (fun b ↦ {k : V | .inl k ∈ subtreeVerts FG.bipartiteGraph (.inl i) (.inr b)})
@@ -806,7 +811,7 @@ theorem varToFactorMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
       refine ⟨fun hxi ⟨k, hk⟩ ↦ ?_, fun h ↦ h ⟨i, rfl⟩⟩
       subst hk; exact hxi)
     xBase (fun k ↦ by
-      have hk : k.1 = i := k.2
+      have hk : k.val = i := k.property
       have hk_eq : k = ⟨i, rfl⟩ := Subtype.ext hk
       subst hk_eq
       simp [xBase, bAssign])
@@ -835,9 +840,9 @@ theorem factorToVarMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
     (hadj : FG.adj i a) (s : α i) :
     FG.factorToVarMsg a i s =
       Finset.univ.inf' Finset.univ_nonempty
-    (fun y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.1 ↦
+    (fun y : ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.val ↦
       FG.factor a (FG.extendAdjConfig i s a y) +
-      ∑ j : {j : V // FG.adj j a ∧ j ≠ i}, FG.varToFactorMsg j.1 a (y j)) := by
+      ∑ j : {j : V // FG.adj j a ∧ j ≠ i}, FG.varToFactorMsg j.val a (y j)) := by
   classical
   let Jfin : Finset V := Finset.univ.filter (fun j ↦ FG.adj j a ∧ j ≠ i)
   have hsub : subtreeVerts FG.bipartiteGraph (.inl i) (.inr a) =
@@ -868,19 +873,19 @@ theorem factorToVarMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
     rfl
   rw [factorToVarMsg_def]
   simp_rw [hE]
-  let Y := ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.1
+  let Y := ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, α j.val
   let fiberY : Y → Finset (∀ k : V, α k) := fun y ↦
     Finset.univ.filter (fun x : ∀ k : V, α k ↦
-      x i = s ∧ ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, x j.1 = y j)
+      x i = s ∧ ∀ j : {j : V // FG.adj j a ∧ j ≠ i}, x j.val = y j)
   have hfiberY_ne : ∀ y : Y, (fiberY y).Nonempty := fun y ↦ by
     refine ⟨FG.extendAdjConfig i s a y, ?_⟩
     simp only [fiberY, Finset.mem_filter, Finset.mem_univ, true_and, extendAdjConfig_self]
-    exact fun j ↦ FG.extendAdjConfig_of_adj_ne i s a y j.2.1 j.2.2
+    exact fun j ↦ FG.extendAdjConfig_of_adj_ne i s a y j.property.1 j.property.2
   have hfib_eq : configFiber i s = Finset.univ.biUnion fiberY := by
     ext x
     simp only [mem_configFiber_iff, Finset.mem_biUnion, Finset.mem_univ, true_and, fiberY,
       Finset.mem_filter]
-    refine ⟨fun hxi ↦ ⟨fun j ↦ x j.1, hxi, fun _ ↦ rfl⟩, fun ⟨_, hxi, _⟩ ↦ hxi⟩
+    refine ⟨fun hxi ↦ ⟨fun j ↦ x j.val, hxi, fun _ ↦ rfl⟩, fun ⟨_, hxi, _⟩ ↦ hxi⟩
   have hinf_biUnion : (configFiber i s).inf' (configFiber_nonempty i s)
       (fun x ↦ FG.factor a x + ∑ j ∈ Jfin, FG.directedSubtreeEnergy (.inr a) (.inl j) x) =
       Finset.univ.inf' Finset.univ_nonempty (fun y : Y ↦
@@ -898,7 +903,7 @@ theorem factorToVarMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
   rw [hinf_biUnion]
   refine congrArg (Finset.univ.inf' Finset.univ_nonempty) (funext fun y ↦ ?_)
   let B : Set V := {k : V | FG.adj k a}
-  let bAssign : ∀ k : B, α k.1 := fun k ↦ FG.extendAdjConfig i s a y k.1
+  let bAssign : ∀ k : B, α k.val := fun k ↦ FG.extendAdjConfig i s a y k.val
   let Vreg : V → Set V := fun j ↦
     {k : V | .inl k ∈ subtreeVerts FG.bipartiteGraph (.inr a) (.inl j)} \ {j}
   rw [inf'_sum_of_disjoint_regions Jfin B bAssign Vreg
@@ -915,7 +920,8 @@ theorem factorToVarMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
         Set.mem_ofPred_eq]
       refine ⟨fun ⟨hxi, hxy⟩ ⟨k, hka⟩ ↦ ?_,
         fun h ↦ ⟨(h ⟨i, hadj⟩).trans (FG.extendAdjConfig_self i s a y),
-          fun j ↦ (h ⟨j.1, j.2.1⟩).trans (FG.extendAdjConfig_of_adj_ne i s a y j.2.1 j.2.2)⟩⟩
+          fun j ↦ (h ⟨j.val,
+            j.property.1⟩).trans (FG.extendAdjConfig_of_adj_ne i s a y j.property.1 j.property.2)⟩⟩
       by_cases hki : k = i
       · subst hki; simp [hxi]
       · exact (hxy ⟨k, hka, hki⟩).trans (FG.extendAdjConfig_of_adj_ne i s a y hka hki).symm)
@@ -939,45 +945,46 @@ theorem factorToVarMsg_eq (FG : DiscreteFactorGraph V F α) (hacyc : FG.IsAcycli
   have hsum_subtype : (∑ j ∈ Jfin, (fiberY y).inf' (hfiberY_ne y)
       (FG.directedSubtreeEnergy (.inr a) (.inl j))) =
       ∑ j : {j : V // FG.adj j a ∧ j ≠ i},
-        (fiberY y).inf' (hfiberY_ne y) (FG.directedSubtreeEnergy (.inr a) (.inl j.1)) :=
+        (fiberY y).inf' (hfiberY_ne y) (FG.directedSubtreeEnergy (.inr a) (.inl j.val)) :=
     Finset.sum_subtype Jfin (fun j ↦ by simp [Jfin])
       (fun j ↦ (fiberY y).inf' (hfiberY_ne y) (FG.directedSubtreeEnergy (.inr a) (.inl j)))
   rw [hsum_subtype]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [varToFactorMsg_def]
   refine le_antisymm ?_ ?_
-  · obtain ⟨x₀, hx₀, heq₀⟩ := Finset.exists_mem_eq_inf' (configFiber_nonempty j.1 (y j))
-      (FG.directedSubtreeEnergy (.inr a) (.inl j.1))
+  · obtain ⟨x₀, hx₀, heq₀⟩ := Finset.exists_mem_eq_inf' (configFiber_nonempty j.val (y j))
+      (FG.directedSubtreeEnergy (.inr a) (.inl j.val))
     rw [heq₀]
     let xPatch : ∀ k : V, α k := fun k ↦
       if k ∈ B then FG.extendAdjConfig i s a y k else x₀ k
     have hxPatch_in : xPatch ∈ fiberY y := by
       simp only [fiberY, Finset.mem_filter, Finset.mem_univ, true_and, xPatch, B, Set.mem_ofPred_eq]
-      exact ⟨by simp [hadj], fun j' ↦ by simp [j'.2.1, j'.2.2]⟩
-    have hcongr_j : FG.directedSubtreeEnergy (.inr a) (.inl j.1) xPatch =
-        FG.directedSubtreeEnergy (.inr a) (.inl j.1) x₀ := by
+      exact ⟨by simp [hadj], fun j' ↦ by simp [j'.property.1, j'.property.2]⟩
+    have hcongr_j : FG.directedSubtreeEnergy (.inr a) (.inl j.val) xPatch =
+        FG.directedSubtreeEnergy (.inr a) (.inl j.val) x₀ := by
       refine FG.regionEnergy_congr_of_factorClosed (B := ∅)
         (fun a' k ha' hka' ↦ by
           rcases subtreeVerts_factorClosed FG hacyc
-            ((FG.bipartiteGraph_adj_inr_inl a j.1).mpr j.2.1) a' k ha' hka' with hka | hksub
+            ((FG.bipartiteGraph_adj_inr_inl a j.val).mpr j.property.1) a' k ha' hka' with hka
+              | hksub
           · nomatch hka
           · exact Or.inr hksub)
         (fun _ hk ↦ False.elim hk)
         fun k hk ↦ ?_
       by_cases hkB : k ∈ B
-      · by_cases hkj : k = j.1
+      · by_cases hkj : k = j.val
         · subst hkj
           have hx₀j := mem_configFiber_iff.mp hx₀
-          simp [xPatch, hkB, j.2.1, j.2.2, hx₀j]
+          simp [xPatch, hkB, j.property.1, j.property.2, hx₀j]
         · exfalso
-          have hadj_ja := (FG.bipartiteGraph_adj_inr_inl a j.1).mpr j.2.1
+          have hadj_ja := (FG.bipartiteGraph_adj_inr_inl a j.val).mpr j.property.1
           have hadj_ak := (FG.bipartiteGraph_adj_inr_inl a k).mpr hkB
           exact not_adj_left_of_mem_subtreeVerts hacyc hadj_ja hk hadj_ak.symm
             (fun h ↦ hkj (Sum.inl.inj h))
       · simp [xPatch, hkB]
     exact le_trans (Finset.inf'_le _ hxPatch_in) (le_of_eq hcongr_j)
   · refine Finset.le_inf' _ _ fun x hx ↦ ?_
-    have hxj : x j.1 = y j := (Finset.mem_filter.mp hx).2.2 j
+    have hxj : x j.val = y j := (Finset.mem_filter.mp hx).2.2 j
     exact Finset.inf'_le _ (mem_configFiber_iff.mpr hxj)
 
 /-- Off-component minimum energy $\min_{x} E_{(V \oplus F) \setminus C(i)}(x)$ over vertices in
@@ -1067,7 +1074,7 @@ theorem minMarginal_eq_minSumBelief_add_offComponent (FG : DiscreteFactorGraph V
     fun a k ha hka ↦ Or.inr fun hk ↦
       ha (hk.trans ((FG.bipartiteGraph_adj_inl_inr k a).mpr hka).reachable)
   let B : Set V := {i}
-  let bAssign : ∀ k : B, α k.1 := fun k ↦ k.2 ▸ s
+  let bAssign : ∀ k : B, α k.val := fun k ↦ k.property ▸ s
   let xBase : ∀ k : V, α k := fun k ↦ if hk : k = i then hk ▸ s else Classical.arbitrary (α k)
   rw [minMarginal_def]
   simp_rw [hE]
@@ -1087,7 +1094,7 @@ theorem minMarginal_eq_minSumBelief_add_offComponent (FG : DiscreteFactorGraph V
       refine ⟨fun hxi ⟨k, hk⟩ ↦ ?_, fun h ↦ h ⟨i, rfl⟩⟩
       subst hk; exact hxi)
     xBase (fun k ↦ by
-      have hk : k.1 = i := k.2
+      have hk : k.val = i := k.property
       have hk_eq : k = ⟨i, rfl⟩ := Subtype.ext hk
       subst hk_eq
       simp [xBase, bAssign])

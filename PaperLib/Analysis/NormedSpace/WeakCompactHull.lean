@@ -8,13 +8,16 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
-import Mathlib.Analysis.RCLike.Extend
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.LocallyConvex.Mazur
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # The Krein–Šmulian Weak Compactness Theorem
@@ -26,11 +29,11 @@ counterexample showing that completeness of the ambient normed space cannot be o
 
 ## Proof overview
 
-1. **Real-scalar invariance (`NormedSpace.weakSpaceRealCLE`)**: For any seminormed space `E` over
-   `𝕜 ∈ {ℝ, ℂ}`, extending real-linear functionals via `StrongDual.extendRCLike` and taking real
-   parts identifies the weak topologies `WeakSpace 𝕜 E` and `WeakSpace ℝ E` via an `ℝ`-linear
-   homeomorphism. Moreover, multiplication by the compact unit disk `closedBall (0 : 𝕜) 1`
-   preserves weak compactness and relative weak compactness (`balancedHull 𝕜 A`).
+1. **Real-scalar invariance (`NormedSpace.isCompact_closure_toWeakSpace_iff_real`)**: Using
+   `WeakSpace.restrictScalars`, relative weak compactness over `𝕜 ∈ {ℝ, ℂ}` coincides with relative
+   weak compactness over `ℝ`. Moreover, multiplication by the compact unit disk
+   `closedBall (0 : 𝕜) 1` preserves weak compactness and relative weak compactness
+   (`balancedHull 𝕜 A`).
 2. **Separable Eberlein–Šmulian reduction and Bochner barycenters**: In a real Banach space `E`,
    any sequence in `convexHull ℝ A` lies in `convexHull ℝ A₀` for a countable subset `A₀ ⊆ A`.
    Passing to the separable closed span `E₀ = (Submodule.span ℝ A₀).topologicalClosure` produces a
@@ -46,11 +49,8 @@ counterexample showing that completeness of the ambient normed space cannot be o
 
 ## Main declarations
 
-* `NormedSpace.weakSpaceRealCLE`: canonical `ℝ`-linear homeomorphism `WeakSpace 𝕜 E ≃L[ℝ]
-  WeakSpace ℝ E` identifying the `𝕜`-weak and `ℝ`-weak topologies.
-* `NormedSpace.isCompact_toWeakSpace_iff_real`,
-  `NormedSpace.isCompact_closure_toWeakSpace_iff_real`: real-scalar invariance of weak compactness
-  and relative weak compactness.
+* `NormedSpace.isCompact_closure_toWeakSpace_iff_real`: real-scalar invariance of relative weak
+  compactness.
 * `NormedSpace.isCompact_toWeakSpace_balancedHull`,
   `NormedSpace.isCompact_closure_toWeakSpace_balancedHull`: preservation of weak compactness and
   relative weak compactness under `balancedHull 𝕜`.
@@ -69,6 +69,11 @@ counterexample showing that completeness of the ambient normed space cannot be o
   `NormedSpace.isCompact_harmonicBasisSet`, `NormedSpace.isCompact_toWeakSpace_harmonicBasisSet`,
   `NormedSpace.not_isCompact_closure_toWeakSpace_convexHull_harmonicBasisSet`: explicit incomplete
   normed space counterexample in `ℓ²(ℕ; ℝ)`.
+
+## References
+
+* Pradipta Bandyopadhyay, Deepak Gothwal, *The Generalised (Uniform) Mazur Intersection
+  Property*, arXiv:2301.01974 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,65 +90,15 @@ section WeakSpaceReal
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
 
-variable (𝕜 E) in
-/-- Canonical `ℝ`-linear homeomorphism between `WeakSpace 𝕜 E` and `WeakSpace ℝ E` induced by the
-identity on `E`. Every `g : StrongDual ℝ E` is the real part of `g.extendRCLike : StrongDual 𝕜 E`,
-and every `f : StrongDual 𝕜 E` is determined by its real part `RCLike.reCLM ∘ f`. -/
-noncomputable def weakSpaceRealCLE : WeakSpace 𝕜 E ≃L[ℝ] WeakSpace ℝ E where
-  toLinearEquiv := ((toWeakSpace 𝕜 E).symm.restrictScalars ℝ).trans (toWeakSpace ℝ E)
-  continuous_toFun := by
-    refine WeakBilin.continuous_of_continuous_eval (topDualPairing ℝ E).flip fun g ↦ ?_
-    let g' : StrongDual 𝕜 E := StrongDual.extendRCLike (𝕜 := 𝕜) (g : StrongDual ℝ E)
-    refine (RCLike.continuous_re.comp
-      (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip g')).congr fun z ↦ ?_
-    exact StrongDual.re_extendRCLike_apply (g : StrongDual ℝ E) ((toWeakSpace 𝕜 E).symm z)
-  continuous_invFun := by
-    refine WeakBilin.continuous_of_continuous_eval_re (topDualPairing 𝕜 E).flip fun f ↦ ?_
-    exact WeakBilin.eval_continuous (topDualPairing ℝ E).flip
-      (RCLike.reCLM.comp (f.restrictScalars ℝ))
-
-theorem weakSpaceRealCLE_def :
-    (weakSpaceRealCLE 𝕜 E).toLinearEquiv =
-      ((toWeakSpace 𝕜 E).symm.restrictScalars ℝ).trans (toWeakSpace ℝ E) :=
-  rfl
-
-@[simp, grind =]
-theorem weakSpaceRealCLE_toWeakSpace (x : E) :
-    weakSpaceRealCLE 𝕜 E (toWeakSpace 𝕜 E x) = toWeakSpace ℝ E x :=
-  rfl
-
-@[simp, grind =]
-theorem weakSpaceRealCLE_symm_toWeakSpace (x : E) :
-    (weakSpaceRealCLE 𝕜 E).symm (toWeakSpace ℝ E x) = toWeakSpace 𝕜 E x :=
-  rfl
-
-theorem image_weakSpaceRealCLE_toWeakSpace (A : Set E) :
-    weakSpaceRealCLE 𝕜 E '' (toWeakSpace 𝕜 E '' A) = toWeakSpace ℝ E '' A := by
-  ext z
-  simp only [mem_image]
-  constructor
-  · rintro ⟨-, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨x, hx, rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨toWeakSpace 𝕜 E x, ⟨x, hx, rfl⟩, rfl⟩
-
-variable (𝕜) in
-/-- Weak compactness of a subset `A ⊆ E` over `𝕜 ∈ {ℝ, ℂ}` coincides with weak compactness over
-`ℝ`. -/
-theorem isCompact_toWeakSpace_iff_real {A : Set E} :
-    IsCompact (toWeakSpace 𝕜 E '' A) ↔ IsCompact (toWeakSpace ℝ E '' A) := by
-  have h := (weakSpaceRealCLE 𝕜 E).toHomeomorph.isCompact_image (s := toWeakSpace 𝕜 E '' A)
-  simpa [image_weakSpaceRealCLE_toWeakSpace] using h.symm
-
 variable (𝕜) in
 /-- Relative weak compactness of a subset `A ⊆ E` over `𝕜 ∈ {ℝ, ℂ}` coincides with relative weak
 compactness over `ℝ`. -/
 theorem isCompact_closure_toWeakSpace_iff_real {A : Set E} :
     IsCompact (closure (toWeakSpace 𝕜 E '' A)) ↔ IsCompact (closure (toWeakSpace ℝ E '' A)) := by
-  have h := (weakSpaceRealCLE 𝕜 E).toHomeomorph.isCompact_image
+  have h := (WeakSpace.restrictScalars (𝕜 := 𝕜) (E := E)).toHomeomorph.isCompact_image
     (s := closure (toWeakSpace 𝕜 E '' A))
-  rw [(weakSpaceRealCLE 𝕜 E).toHomeomorph.image_closure,
-    ContinuousLinearEquiv.coe_toHomeomorph, image_weakSpaceRealCLE_toWeakSpace] at h
+  rw [(WeakSpace.restrictScalars (𝕜 := 𝕜) (E := E)).toHomeomorph.image_closure,
+    ContinuousLinearEquiv.coe_toHomeomorph, WeakSpace.restrictScalars_image] at h
   exact h.symm
 
 end WeakSpaceReal
@@ -214,7 +169,7 @@ private lemma isCompact_closure_toWeakSpace_submodule {E : Type*} [NormedAddComm
   have hvA : ∀ n, (v n : E) ∈ A := fun n ↦ hsub ⟨v n, hv n, rfl⟩
   obtain ⟨x, φ, hφ, hlim⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hA hvA
   have hxE₀ : x ∈ E₀ :=
-    E₀.convex.mem_of_tendsto_weak hE₀ (fun n ↦ (v (φ n)).2) hlim
+    E₀.convex.mem_of_tendsto_weak hE₀ (fun n ↦ (v (φ n)).property) hlim
   refine ⟨⟨x, hxE₀⟩, φ, hφ, ?_⟩
   rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto] at hlim ⊢
   intro g
@@ -228,15 +183,15 @@ private lemma isCompact_closure_toWeakSpace_submodule {E : Type*} [NormedAddComm
 private lemma measurable_toWeakSpace_symm_subtype {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [TopologicalSpace.SeparableSpace F] {K : Set (WeakSpace ℝ F)}
     {mF : MeasurableSpace F} [BorelSpace F] {mK : MeasurableSpace K} [BorelSpace K] :
-    Measurable (fun z : K ↦ (toWeakSpace ℝ F).symm z.1) := by
-  let ι : K → F := fun z ↦ (toWeakSpace ℝ F).symm z.1
+    Measurable (fun z : K ↦ (toWeakSpace ℝ F).symm z.val) := by
+  let ι : K → F := fun z ↦ (toWeakSpace ℝ F).symm z.val
   let d : ℕ → F := TopologicalSpace.denseSeq F
   have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq F
   rw [(BorelSpace.measurable_eq (α := F))]
   refine measurable_generateFrom fun U hU ↦ ?_
   let Idx := {p : ℕ × ℚ // (0 : ℝ) < p.2 ∧ closedBall (d p.1) (p.2 : ℝ) ⊆ U}
-  have hU_eq : U = ⋃ p : Idx, closedBall (d p.1.1) (p.1.2 : ℝ) := by
-    refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun p ↦ p.2.2)
+  have hU_eq : U = ⋃ p : Idx, closedBall (d p.val.1) (p.val.2 : ℝ) := by
+    refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun p ↦ p.property.2)
     obtain ⟨ε, hε, hyε⟩ := Metric.isOpen_iff.mp hU y hy
     obtain ⟨q, hq0, hqε⟩ := exists_rat_btwn (by positivity : (0 : ℝ) < ε / 3)
     obtain ⟨m, hm⟩ := Metric.denseRange_iff.mp hd y q hq0
@@ -251,15 +206,15 @@ private lemma measurable_toWeakSpace_symm_subtype {F : Type*} [NormedAddCommGrou
     exact mem_closedBall.mpr hm.le
   rw [hU_eq, preimage_iUnion]
   refine MeasurableSet.iUnion fun p ↦ ?_
-  have hclosed_weak : IsClosed (toWeakSpace ℝ F '' closedBall (d p.1.1) (p.1.2 : ℝ)) := by
+  have hclosed_weak : IsClosed (toWeakSpace ℝ F '' closedBall (d p.val.1) (p.val.2 : ℝ)) := by
     rw [← isClosed_closedBall.closure_eq, (convex_closedBall _ _).toWeakSpace_closure ℝ]
     exact isClosed_closure
-  have hpre : ι ⁻¹' closedBall (d p.1.1) (p.1.2 : ℝ) =
-      Subtype.val ⁻¹' (toWeakSpace ℝ F '' closedBall (d p.1.1) (p.1.2 : ℝ)) := by
+  have hpre : ι ⁻¹' closedBall (d p.val.1) (p.val.2 : ℝ) =
+      Subtype.val ⁻¹' (toWeakSpace ℝ F '' closedBall (d p.val.1) (p.val.2 : ℝ)) := by
     ext z
     simp [ι, (toWeakSpace ℝ F).image_eq_preimage_symm]
   rw [hpre]
-  exact (hclosed_weak.preimage continuous_subtype_val).measurableSet
+  exact (hclosed_weak.preimage continuous_subtypeVal).measurableSet
 
 private lemma exists_isCompact_convex_superset_of_separable {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [TopologicalSpace.SeparableSpace F] [CompleteSpace F]
@@ -270,26 +225,26 @@ private lemma exists_isCompact_convex_superset_of_separable {F : Type*} [NormedA
   let : MeasurableSpace K := borel K
   have : BorelSpace K := ⟨rfl⟩
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let ι : K → F := fun z ↦ (toWeakSpace ℝ F).symm z.1
+  let ι : K → F := fun z ↦ (toWeakSpace ℝ F).symm z.val
   have hι_sm : StronglyMeasurable ι :=
     measurable_toWeakSpace_symm_subtype.stronglyMeasurable
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp hK.isBounded_toWeakSpace_preimage
-  have hι_bound : ∀ z : K, ‖ι z‖ ≤ R := fun z ↦ hR (ι z) (by simp [ι, z.2])
+  have hι_bound : ∀ z : K, ‖ι z‖ ≤ R := fun z ↦ hR (ι z) (by simp [ι, z.property])
   have hι_int : ∀ ν : Measure K, [IsFiniteMeasure ν] → Integrable ι ν := fun ν _ ↦
     (integrable_const R).mono' hι_sm.aestronglyMeasurable (Eventually.of_forall hι_bound)
   let bary : ProbabilityMeasure K → WeakSpace ℝ F :=
     fun μ ↦ toWeakSpace ℝ F (∫ z : K, ι z ∂(μ : Measure K))
   have hbary_cont : Continuous bary := by
-    refine WeakBilin.continuous_of_continuous_eval (topDualPairing ℝ F).flip fun g ↦ ?_
+    refine WeakSpace.continuous_of_continuous_eval fun g ↦ ?_
     let fg : C(K, ℝ) :=
       ⟨fun z : K ↦ g (ι z),
-        (WeakBilin.eval_continuous (topDualPairing ℝ F).flip g).comp continuous_subtype_val⟩
-    have heval : (fun μ : ProbabilityMeasure K ↦ (topDualPairing ℝ F).flip (bary μ) g) =
+        (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ F) g).comp continuous_subtypeVal⟩
+    have heval : (fun μ : ProbabilityMeasure K ↦ WeakSpace.pairing ℝ F (bary μ) g) =
         fun μ : ProbabilityMeasure K ↦ ∫ z : K, fg z ∂(μ : Measure K) := by
       ext μ
       exact (g.integral_comp_comm (hι_int (μ : Measure K))).symm
     rw [heval]
-    exact ProbabilityMeasure.continuous_integral_continuousMap fg
+    exact ProbabilityMeasure.continuous_integral_of_compactSpace fg
   refine ⟨range bary, isCompact_range hbary_cont, ?_, ?_⟩
   · rintro _ ⟨μ₁, rfl⟩ _ ⟨μ₂, rfl⟩ a b ha hb hab
     let ν : Measure K := ENNReal.ofReal a • (μ₁ : Measure K) + ENNReal.ofReal b • (μ₂ : Measure K)
@@ -644,7 +599,7 @@ theorem not_completeSpace_finitelySupportedLpTwo :
     ¬ CompleteSpace finitelySupportedLpTwo := by
   intro hcomp
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete cauchySeq_dyadicHarmonicPartialSum
-  obtain ⟨N, hN⟩ := exists_forall_ge_eq_zero_of_mem_finitelySupportedLpTwo x.2
+  obtain ⟨N, hN⟩ := exists_forall_ge_eq_zero_of_mem_finitelySupportedLpTwo x.property
   have hcoord : Tendsto (fun m ↦ coordDualFinitelySupported N (dyadicHarmonicPartialSum m))
       atTop (𝓝 (coordDualFinitelySupported N x)) :=
     ((coordDualFinitelySupported N).continuous.tendsto x).comp hx
@@ -682,7 +637,7 @@ theorem not_isCompact_closure_toWeakSpace_convexHull_harmonicBasisSet :
   intro hcomp
   obtain ⟨x, σ, hσ, hlim⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hcomp
     dyadicHarmonicPartialSum_mem_convexHull
-  obtain ⟨N, hN⟩ := exists_forall_ge_eq_zero_of_mem_finitelySupportedLpTwo x.2
+  obtain ⟨N, hN⟩ := exists_forall_ge_eq_zero_of_mem_finitelySupportedLpTwo x.property
   have hcoord : Tendsto
       (fun j ↦ coordDualFinitelySupported N (dyadicHarmonicPartialSum (σ j)))
       atTop (𝓝 (coordDualFinitelySupported N x)) :=

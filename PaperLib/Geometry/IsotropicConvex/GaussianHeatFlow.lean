@@ -46,6 +46,8 @@ differentiation under linear growth, and 1D piecewise-$C^2$ discounted variation
   Finance* (1998), Applications of Mathematics 39, Springer.
 - M. Ledoux (2005), *The Concentration of Measure Phenomenon*, Math. Surveys Monogr. 89, AMS.
 - G. Peskir and A. Shiryaev (2006), *Optimal Stopping and Free-Boundary Problems*, Birkhäuser.
+* Pierre Bizeul, *Optimal MM* bounds for convex bodies*, arXiv:2607.29458 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +211,7 @@ private lemma continuous_heatKernel (s : ℝ) : Continuous (heatKernel (E := E) 
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_heatHessOp (s : ℝ) : Continuous (heatHessOp (E := E) s) :=
-  (((ContinuousLinearMap.smulRightL ℝ E E).continuous₂).comp
+  (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂).comp
     ((innerSL ℝ).continuous.prodMk (continuous_const.smul continuous_id))).sub continuous_const
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in

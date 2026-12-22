@@ -43,6 +43,11 @@ regime `O(1 / n)` lower tails, and square-root regime `≤ 48 / C ^ 2` lower tai
   `measureReal_doubleHitCount_lt_sq_div_four_le_of_map_eq_uniformOn`,
   `measureReal_doubleHitCount_lt_sq_div_four_le_of_iIndepFun`).
 - `PaperLib.ProbabilityTheory.counterexample_doubleHitCount_sqrt_without_large_codomain`.
+
+## References
+
+* Quentin Berthet, *Optimal Testing for Planted Satisfiability Problems*, arXiv:1401.2205 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -506,21 +511,21 @@ private noncomputable def fiberMapEquiv {ι κ : Type*} [Fintype ι] [DecidableE
     (j₀ : κ) (s : Finset ι) :
     {w : ι → κ // (Finset.univ.filter fun i : ι ↦ w i = j₀) = s} ≃
       ({i : ι // i ∉ s} → {x : κ // x ≠ j₀}) where
-  toFun w i := ⟨w.1 i.1, fun h ↦ by
-    have hmem : i.1 ∈ Finset.univ.filter fun a : ι ↦ w.1 a = j₀ :=
+  toFun w i := ⟨w.val i.val, fun h ↦ by
+    have hmem : i.val ∈ Finset.univ.filter fun a : ι ↦ w.val a = j₀ :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩
-    rw [w.2] at hmem; exact i.2 hmem⟩
-  invFun g := ⟨fun i ↦ if hi : i ∈ s then j₀ else (g ⟨i, hi⟩).1, by
+    rw [w.property] at hmem; exact i.property hmem⟩
+  invFun g := ⟨fun i ↦ if hi : i ∈ s then j₀ else (g ⟨i, hi⟩).val, by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    by_cases hi : i ∈ s <;> simp [hi, (g ⟨i, _⟩).2]⟩
+    by_cases hi : i ∈ s <;> simp [hi, (g ⟨i, _⟩).property]⟩
   left_inv w := by
     ext i; dsimp only
     by_cases hi : i ∈ s
     · rw [dite_eq_left hi]
-      have hi' : i ∈ Finset.univ.filter fun a : ι ↦ w.1 a = j₀ := by rwa [w.2]
+      have hi' : i ∈ Finset.univ.filter fun a : ι ↦ w.val a = j₀ := by rwa [w.property]
       exact (Finset.mem_filter.mp hi').2.symm
     · rw [dite_eq_right hi]
-  right_inv g := by ext i; dsimp only; rw [dite_eq_right i.2]
+  right_inv g := by ext i; dsimp only; rw [dite_eq_right i.property]
 
 private lemma ncard_fiber_eq {ι κ : Type*} [Fintype ι] [Fintype κ] (j₀ : κ) (r : ℕ) :
     {w : ι → κ | {i : ι | w i = j₀}.ncard = r}.ncard =
@@ -715,15 +720,15 @@ private lemma fiberMapEquiv_doubleHit_iff {ι κ : Type*} [Fintype ι] [Decidabl
     [DecidableEq κ] {j₁ j₂ : κ} (hjj : j₁ ≠ j₂) (s : Finset ι)
     (w : {w : ι → κ // (Finset.univ.filter fun i : ι ↦ w i = j₁) = s}) :
     2 ≤ {a : {i : ι // i ∉ s} | fiberMapEquiv j₁ s w a = ⟨j₂, hjj.symm⟩}.ncard ↔
-      2 ≤ {i : ι | w.1 i = j₂}.ncard := by
+      2 ≤ {i : ι | w.val i = j₂}.ncard := by
   have hset : Subtype.val ''
       {a : {i : ι // i ∉ s} | fiberMapEquiv j₁ s w a = ⟨j₂, hjj.symm⟩} =
-      {i : ι | w.1 i = j₂} := by
+      {i : ι | w.val i = j₂} := by
     ext i
     simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
     refine ⟨fun ⟨_, _, hval, heq⟩ ↦ heq ▸ Subtype.ext_iff.mp hval, fun hwi ↦ ?_⟩
     refine ⟨i, fun his_in ↦ ?_, Subtype.ext hwi, rfl⟩
-    have : i ∈ Finset.univ.filter fun a : ι ↦ w.1 a = j₁ := w.2.symm ▸ his_in
+    have : i ∈ Finset.univ.filter fun a : ι ↦ w.val a = j₁ := w.property.symm ▸ his_in
     exact hjj ((Finset.mem_filter.mp this).2.symm.trans hwi)
   rw [← hset, Set.ncard_image_of_injective _ Subtype.val_injective]
 
@@ -1123,7 +1128,7 @@ theorem tendsto_doubleHitProb_of_div_tendsto {k : ℕ → ℕ} {Δ : ℝ}
       calc
         Real.exp (-((s n : ℝ) / (n : ℝ)) - ((s n : ℝ) / (n : ℝ)) * (1 / (n : ℝ)))
             = (Real.exp (-(1 / (n : ℝ)) - (1 / (n : ℝ)) ^ 2)) ^ (s n) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ (1 - 1 / (n : ℝ)) ^ (s n) := pow_le_pow_left₀ (Real.exp_pos _).le hexp_step (s n)
     · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
       have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -1132,7 +1137,7 @@ theorem tendsto_doubleHitProb_of_div_tendsto {k : ℕ → ℕ} {Δ : ℝ}
       have hexp_step : 1 - 1 / (n : ℝ) ≤ Real.exp (-(1 / (n : ℝ))) := by
         linarith [Real.add_one_le_exp (-(1 / (n : ℝ)))]
       exact (pow_le_pow_left₀ hbase0 hexp_step (s n)).trans_eq
-        (by rw [← Real.exp_nat_mul]; congr 1; ring)
+        (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hk_sub_low : Filter.Tendsto (fun n : ℕ ↦ (k n : ℝ) / (n : ℝ) - (1 : ℝ) / (n : ℝ))
       Filter.atTop (nhds Δ) := by
     simpa [sub_zero] using hk.sub hinv

@@ -563,9 +563,9 @@ theorem isLeast_bipartite_edge_removal_constant :
     have hemp : s = ∅ := Finset.card_eq_zero.mp (by omega)
     subst hemp
     obtain ⟨f⟩ := hcol
-    have h01 : (f 0).1 ≠ (f 1).1 := fun h ↦ f.valid (by simp) (Fin.ext h)
-    have h02 : (f 0).1 ≠ (f 2).1 := fun h ↦ f.valid (by simp) (Fin.ext h)
-    have h12 : (f 1).1 ≠ (f 2).1 := fun h ↦ f.valid (by simp) (Fin.ext h)
+    have h01 : (f 0).val ≠ (f 1).val := fun h ↦ f.valid (by simp) (Fin.ext h)
+    have h02 : (f 0).val ≠ (f 2).val := fun h ↦ f.valid (by simp) (Fin.ext h)
+    have h12 : (f 1).val ≠ (f 2).val := fun h ↦ f.valid (by simp) (Fin.ext h)
     omega
   have hcard1 : (1 : ℝ) ≤ (s.card : ℝ) := by exact_mod_cast hs_pos
   have ht3 : (((⊤ : SimpleGraph (Fin 3)).cliqueFinset 3).card : ℝ) = 1 := by

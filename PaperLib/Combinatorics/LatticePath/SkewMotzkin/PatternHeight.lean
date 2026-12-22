@@ -35,6 +35,12 @@ reversed-complement invariance on Motzkin paths (Baril–Kirgizov 2021).
   `Combinatorics.SkewMotzkinPath.reverseComplement`,
   `Combinatorics.SkewMotzkinPath.patternHeight_reverseComplement`: reversed complement involution
   on Motzkin paths and pattern-height invariance for `L`-free patterns.
+
+## References
+
+* Jean-Luc Baril, Sergey Kirgizov, *Lattice paths with a first return decomposition constrained
+  by the maximal height of a pattern*, arXiv:2110.02831 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

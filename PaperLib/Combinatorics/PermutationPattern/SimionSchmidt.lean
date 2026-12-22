@@ -33,6 +33,11 @@ decomposition `Equiv.Perm.avoids231And321DecompEquiv`:
   `|S_n(231, 321, 2143)| = n.choose 2 + 1`.
 - `Equiv.Perm.simionSchmidt_classical_fin4_witnesses`: concrete `Fin 4` `by decide` checks for
   all five classical avoidance classes.
+
+## References
+
+* Yujie Du, Philip B. Zhang, *Enumerations of some pattern-avoiding Fishburn permutations*,
+  arXiv:2302.13767 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,7 +299,7 @@ theorem card_avoids_perm231_perm321 {n : ℕ} (hn : 1 ≤ n) :
     {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm231 ∧
         ω.AvoidsPattern PatternPerm.perm321 ∧ ω.AvoidsPattern PatternPerm.perm132} ≃
       Fin n where
-  toFun ω := ω.1 ⟨0, hn⟩
+  toFun ω := ω.val ⟨0, hn⟩
   invFun k :=
     have hkn : k.val + 1 + (n - 1 - k.val) = n := by have := k.isLt; omega
     ⟨castPerm hkn (directSum (headLastPerm k.val) 1), by
@@ -304,8 +309,8 @@ theorem card_avoids_perm231_perm321 {n : ℕ} (hn : 1 ≤ n) :
       exact ⟨⟨headLastPerm_avoidsPattern_perm231 k.val, one_avoidsPattern_perm231 _⟩,
         ⟨headLastPerm_avoidsPattern_perm321 k.val, one_avoidsPattern_perm321 _⟩, rfl⟩⟩
   left_inv ω := Subtype.ext <| by
-    have hdecomp := decomp_eq_of_avoids hn ω.2.1 ω.2.2.1
-    have h132 := ω.2.2.2
+    have hdecomp := decomp_eq_of_avoids hn ω.property.1 ω.property.2.1
+    have h132 := ω.property.2.2
     rw [← hdecomp, avoidsPattern_castPerm_iff,
       avoidsPattern_directSum_perm132_headLastPerm_iff] at h132
     refine (eq_castPerm_of_castPerm_eq (n := n) rfl rfl _ _ _ _ ?_).trans hdecomp
@@ -315,7 +320,7 @@ theorem card_avoids_perm231_perm321 {n : ℕ} (hn : 1 ≤ n) :
 @[simp, grind =] theorem avoids231And321And132EquivFin_apply (n : ℕ) (hn : 0 < n)
     (ω : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm231 ∧
       ω.AvoidsPattern PatternPerm.perm321 ∧ ω.AvoidsPattern PatternPerm.perm132}) :
-    avoids231And321And132EquivFin n hn ω = ω.1 ⟨0, hn⟩ := rfl
+    avoids231And321And132EquivFin n hn ω = ω.val ⟨0, hn⟩ := rfl
 
 @[simp, grind =] theorem coe_avoids231And321And132EquivFin_symm (n : ℕ) (hn : 0 < n) (k : Fin n) :
     ((avoids231And321And132EquivFin n hn).symm k : Perm (Fin n)) =
@@ -337,28 +342,28 @@ private def avoids231And321And213DecompEquiv (m : ℕ) :
       {τ : Perm (Fin (m + 1)) // τ.AvoidsPattern PatternPerm.perm231 ∧
         τ.AvoidsPattern PatternPerm.perm321 ∧ τ.AvoidsPattern PatternPerm.perm213} ⊕ Unit where
   toFun ω :=
-    if h0 : (ω.1 ⟨0, by omega⟩).val = 0 then
-      let p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
+    if h0 : (ω.val ⟨0, by omega⟩).val = 0 then
+      let p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
       have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
-      Sum.inl ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m + 1) p.2.1, by
-        have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-        have h213 := ω.2.2.2
+      Sum.inl ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m + 1) p.2.val, by
+        have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+        have h213 := ω.property.2.2
         rw [← hdecomp, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm213_headLastPerm_iff] at h213
         have hmne : m + 2 - 1 - p.1.val ≠ 0 := by omega
         rcases h213 with ⟨_, hτ213⟩ | hzero
         · rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff]
-          exact ⟨p.2.2.1, p.2.2.2, hτ213⟩
+          exact ⟨p.2.property.1, p.2.property.2, hτ213⟩
         · exact absurd hzero hmne⟩
     else Sum.inr ()
   invFun
     | Sum.inl τ =>
-      ⟨castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.1), by
+      ⟨castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.val), by
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff,
           avoidsPattern_directSum_perm213_headLastPerm_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩, Or.inl ⟨rfl, τ.2.2.2⟩⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩, Or.inl ⟨rfl, τ.property.2.2⟩⟩⟩
     | Sum.inr () =>
       ⟨castPerm (by omega : (m + 1) + 1 + 0 = m + 2)
           (directSum (headLastPerm (m + 1)) (1 : Perm (Fin 0))), by
@@ -368,8 +373,8 @@ private def avoids231And321And213DecompEquiv (m : ℕ) :
         exact ⟨⟨headLastPerm_avoidsPattern_perm231 _, one_avoidsPattern_perm231 _⟩,
           ⟨headLastPerm_avoidsPattern_perm321 _, one_avoidsPattern_perm321 _⟩, Or.inr rfl⟩⟩
   left_inv ω := by
-    have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-    set p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
+    have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+    set p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
     dsimp only
     split_ifs with h0
     · have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
@@ -378,30 +383,30 @@ private def avoids231And321And213DecompEquiv (m : ℕ) :
         (by omega) (by omega) _ _ ?_).trans hdecomp
       rw [castPerm_castPerm, castPerm_refl]
     · apply Subtype.ext
-      have h213 := ω.2.2.2
+      have h213 := ω.property.2.2
       rw [← hdecomp, avoidsPattern_castPerm_iff,
         avoidsPattern_directSum_perm213_headLastPerm_iff] at h213
       have hq_val : p.1.val = m + 1 := by
         rcases h213 with ⟨hkz, _⟩ | hm0
         · rw [fst_avoids231And321DecompEquiv] at hkz; exact absurd hkz h0
         · rw [fst_avoids231And321DecompEquiv] at hm0
-          have hp_eq : p.1 = ω.1 ⟨0, by omega⟩ := fst_avoids231And321DecompEquiv _ _ _
-          have := (ω.1 ⟨0, by omega⟩).isLt
+          have hp_eq : p.1 = ω.val ⟨0, by omega⟩ := fst_avoids231And321DecompEquiv _ _ _
+          have := (ω.val ⟨0, by omega⟩).isLt
           rw [hp_eq]; dsimp only at hm0 ⊢; omega
       refine (eq_castPerm_of_castPerm_eq hq_val.symm
         (by omega : 0 = m + 2 - 1 - p.1.val) (by omega) (by omega) _ _ ?_).trans hdecomp
       ext x; have := x.isLt; exfalso; omega
   right_inv
     | Sum.inl τ => by
-      let ω := castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.1)
+      let ω := castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.val)
       have h0 : (ω ⟨0, by omega⟩).val = 0 := head_castPerm_directSum_headLastPerm _ _ _
       dsimp only; rw [dite_eq_left h0]; congr 1; apply Subtype.ext
       have hω_av : ω.AvoidsPattern PatternPerm.perm231 ∧ ω.AvoidsPattern PatternPerm.perm321 := by
         dsimp [ω]
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩⟩
       have hdecomp := decomp_eq_of_avoids (by omega) hω_av.1 hω_av.2
       have hp1 :
           (avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω, hω_av.1, hω_av.2⟩).1.val = 0 :=
@@ -440,47 +445,47 @@ private def avoids231And321And312DecompEquiv (m : ℕ) :
       {τ : Perm (Fin m) // τ.AvoidsPattern PatternPerm.perm231 ∧
         τ.AvoidsPattern PatternPerm.perm321 ∧ τ.AvoidsPattern PatternPerm.perm312} where
   toFun ω :=
-    let p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
-    have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-    if h0 : (ω.1 ⟨0, by omega⟩).val = 0 then
+    let p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
+    have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+    if h0 : (ω.val ⟨0, by omega⟩).val = 0 then
       have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
-      Sum.inl ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m + 1) p.2.1, by
-        have h312 := ω.2.2.2
+      Sum.inl ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m + 1) p.2.val, by
+        have h312 := ω.property.2.2
         rw [← hdecomp, avoidsPattern_castPerm_iff, avoidsPattern_directSum_perm312_iff] at h312
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff]
-        exact ⟨p.2.2.1, p.2.2.2, h312.2⟩⟩
+        exact ⟨p.2.property.1, p.2.property.2, h312.2⟩⟩
     else
       have hp1 : p.1.val = 1 := by
-        have h312 := ω.2.2.2
+        have h312 := ω.property.2.2
         rw [← hdecomp, avoidsPattern_castPerm_iff, avoidsPattern_directSum_perm312_iff,
           headLastPerm_avoidsPattern_perm312_iff] at h312
         have hle : p.1.val ≤ 1 := h312.1
         have hne0 : p.1.val ≠ 0 := fun hz ↦
           h0 ((congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).symm.trans hz)
         omega
-      Sum.inr ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m) p.2.1, by
-        have h312 := ω.2.2.2
+      Sum.inr ⟨castPerm (by omega : m + 2 - 1 - p.1.val = m) p.2.val, by
+        have h312 := ω.property.2.2
         rw [← hdecomp, avoidsPattern_castPerm_iff, avoidsPattern_directSum_perm312_iff] at h312
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff]
-        exact ⟨p.2.2.1, p.2.2.2, h312.2⟩⟩
+        exact ⟨p.2.property.1, p.2.property.2, h312.2⟩⟩
   invFun
     | Sum.inl τ =>
-      ⟨castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.1), by
+      ⟨castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.val), by
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff,
           avoidsPattern_directSum_perm312_iff, headLastPerm_avoidsPattern_perm312_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩, ⟨by decide, τ.2.2.2⟩⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩, ⟨by decide, τ.property.2.2⟩⟩⟩
     | Sum.inr τ =>
-      ⟨castPerm (by omega : 1 + 1 + m = m + 2) (directSum (headLastPerm 1) τ.1), by
+      ⟨castPerm (by omega : 1 + 1 + m = m + 2) (directSum (headLastPerm 1) τ.val), by
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff,
           avoidsPattern_directSum_perm312_iff, headLastPerm_avoidsPattern_perm312_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 1, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 1, τ.2.2.1⟩, ⟨by decide, τ.2.2.2⟩⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 1, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 1, τ.property.2.1⟩, ⟨by decide, τ.property.2.2⟩⟩⟩
   left_inv ω := by
-    have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-    set p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
+    have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+    set p := avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
     dsimp only
     split_ifs with h0
     · have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
@@ -489,7 +494,7 @@ private def avoids231And321And312DecompEquiv (m : ℕ) :
         (by omega) (by omega) _ _ ?_).trans hdecomp
       rw [castPerm_castPerm, castPerm_refl]
     · apply Subtype.ext
-      have h312 := ω.2.2.2
+      have h312 := ω.property.2.2
       rw [← hdecomp, avoidsPattern_castPerm_iff, avoidsPattern_directSum_perm312_iff,
         headLastPerm_avoidsPattern_perm312_iff] at h312
       have hne0 : p.1.val ≠ 0 := fun hz ↦
@@ -500,22 +505,22 @@ private def avoids231And321And312DecompEquiv (m : ℕ) :
       rw [castPerm_castPerm, castPerm_refl]
   right_inv
     | Sum.inl τ => by
-      let ω := castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.1)
+      let ω := castPerm (by omega : 0 + 1 + (m + 1) = m + 2) (directSum (headLastPerm 0) τ.val)
       have h0 : (ω ⟨0, by omega⟩).val = 0 := head_castPerm_directSum_headLastPerm _ _ _
       dsimp only; rw [dite_eq_left h0]; congr 1; apply Subtype.ext
       have hω_av : ω.AvoidsPattern PatternPerm.perm231 ∧ ω.AvoidsPattern PatternPerm.perm321 := by
         dsimp [ω]
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩⟩
       have hdecomp := decomp_eq_of_avoids (by omega) hω_av.1 hω_av.2
       have hp1 :
           (avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω, hω_av.1, hω_av.2⟩).1.val = 0 :=
         (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
       exact castPerm_eq_of_directSum_headLastPerm hp1 (by omega) _ _ _ _ hdecomp
     | Sum.inr τ => by
-      let ω := castPerm (by omega : 1 + 1 + m = m + 2) (directSum (headLastPerm 1) τ.1)
+      let ω := castPerm (by omega : 1 + 1 + m = m + 2) (directSum (headLastPerm 1) τ.val)
       have h0 : (ω ⟨0, by omega⟩).val = 1 := head_castPerm_directSum_headLastPerm _ _ _
       have hne : (ω ⟨0, by omega⟩).val ≠ 0 := by rw [h0]; omega
       dsimp only; rw [dite_eq_right hne]; congr 1; apply Subtype.ext
@@ -523,8 +528,8 @@ private def avoids231And321And312DecompEquiv (m : ℕ) :
         dsimp [ω]
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 1, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 1, τ.2.2.1⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 1, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 1, τ.property.2.1⟩⟩
       have hdecomp := decomp_eq_of_avoids (by omega) hω_av.1 hω_av.2
       have hp1 :
           (avoids231And321DecompEquiv (m + 2) (by omega) ⟨ω, hω_av.1, hω_av.2⟩).1.val = 1 :=
@@ -558,28 +563,28 @@ private def avoids231And321And2143DecompEquiv (m : ℕ) :
       {τ : Perm (Fin m) // τ.AvoidsPattern PatternPerm.perm231 ∧
         τ.AvoidsPattern PatternPerm.perm321 ∧ τ.AvoidsPattern PatternPerm.perm2143} ⊕ Fin m where
   toFun ω :=
-    if h0 : (ω.1 ⟨0, by omega⟩).val = 0 then
-      let p := avoids231And321DecompEquiv (m + 1) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
+    if h0 : (ω.val ⟨0, by omega⟩).val = 0 then
+      let p := avoids231And321DecompEquiv (m + 1) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
       have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
-      Sum.inl ⟨castPerm (by omega : m + 1 - 1 - p.1.val = m) p.2.1, by
-        have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-        have h2143 := ω.2.2.2
+      Sum.inl ⟨castPerm (by omega : m + 1 - 1 - p.1.val = m) p.2.val, by
+        have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+        have h2143 := ω.property.2.2
         rw [← hdecomp, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm2143_headLastPerm_iff] at h2143
         rcases h2143 with ⟨_, hτ2143⟩ | ⟨hk1, _⟩
         · rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff]
-          exact ⟨p.2.2.1, p.2.2.2, hτ2143⟩
+          exact ⟨p.2.property.1, p.2.property.2, hτ2143⟩
         · rw [fst_avoids231And321DecompEquiv] at hk1
           dsimp only at hk1; omega⟩
-    else Sum.inr ⟨(ω.1 ⟨0, by omega⟩).val - 1, by have := (ω.1 ⟨0, by omega⟩).isLt; omega⟩
+    else Sum.inr ⟨(ω.val ⟨0, by omega⟩).val - 1, by have := (ω.val ⟨0, by omega⟩).isLt; omega⟩
   invFun
     | Sum.inl τ =>
-      ⟨castPerm (by omega : 0 + 1 + m = m + 1) (directSum (headLastPerm 0) τ.1), by
+      ⟨castPerm (by omega : 0 + 1 + m = m + 1) (directSum (headLastPerm 0) τ.val), by
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff,
           avoidsPattern_directSum_perm2143_headLastPerm_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩, Or.inl ⟨rfl, τ.2.2.2⟩⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩, Or.inl ⟨rfl, τ.property.2.2⟩⟩⟩
     | Sum.inr j =>
       ⟨castPerm (by omega : (j.val + 1) + 1 + (m + 1 - 1 - (j.val + 1)) = m + 1)
           (directSum (headLastPerm (j.val + 1)) (1 : Perm (Fin (m + 1 - 1 - (j.val + 1))))), by
@@ -590,8 +595,8 @@ private def avoids231And321And2143DecompEquiv (m : ℕ) :
           ⟨headLastPerm_avoidsPattern_perm321 _, one_avoidsPattern_perm321 _⟩,
           Or.inr ⟨Nat.succ_pos _, rfl⟩⟩⟩
   left_inv ω := by
-    have hdecomp := decomp_eq_of_avoids (by omega) ω.2.1 ω.2.2.1
-    set p := avoids231And321DecompEquiv (m + 1) (by omega) ⟨ω.1, ω.2.1, ω.2.2.1⟩
+    have hdecomp := decomp_eq_of_avoids (by omega) ω.property.1 ω.property.2.1
+    set p := avoids231And321DecompEquiv (m + 1) (by omega) ⟨ω.val, ω.property.1, ω.property.2.1⟩
     dsimp only
     split_ifs with h0
     · have hp1 : p.1.val = 0 := (congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).trans h0
@@ -600,33 +605,33 @@ private def avoids231And321And2143DecompEquiv (m : ℕ) :
         (by omega) (by omega) _ _ ?_).trans hdecomp
       rw [castPerm_castPerm, castPerm_refl]
     · apply Subtype.ext
-      have h2143 := ω.2.2.2
+      have h2143 := ω.property.2.2
       rw [← hdecomp, avoidsPattern_castPerm_iff,
         avoidsPattern_directSum_perm2143_headLastPerm_iff] at h2143
       have hne0 : p.1.val ≠ 0 := fun hz ↦
         h0 ((congrArg Fin.val (fst_avoids231And321DecompEquiv _ _ _)).symm.trans hz)
-      have hτ1 : p.2.1 = 1 := by
+      have hτ1 : p.2.val = 1 := by
         rcases h2143 with ⟨hkz, _⟩ | ⟨_, hτ⟩
         · exact absurd hkz hne0
         · exact hτ
-      have hk_eq : (ω.1 ⟨0, by omega⟩).val - 1 + 1 = p.1.val := by
-        have : p.1 = ω.1 ⟨0, by omega⟩ := fst_avoids231And321DecompEquiv _ _ _
+      have hk_eq : (ω.val ⟨0, by omega⟩).val - 1 + 1 = p.1.val := by
+        have : p.1 = ω.val ⟨0, by omega⟩ := fst_avoids231And321DecompEquiv _ _ _
         have := congrArg Fin.val this; omega
       refine (eq_castPerm_of_castPerm_eq (n := m + 1) hk_eq
-        (by omega : m + 1 - 1 - ((ω.1 ⟨0, by omega⟩).val - 1 + 1) = m + 1 - 1 - p.1.val)
+        (by omega : m + 1 - 1 - ((ω.val ⟨0, by omega⟩).val - 1 + 1) = m + 1 - 1 - p.1.val)
         (by omega) (by omega) _ _ ?_).trans hdecomp
       rw [hτ1, castPerm_one]
   right_inv
     | Sum.inl τ => by
-      let ω := castPerm (by omega : 0 + 1 + m = m + 1) (directSum (headLastPerm 0) τ.1)
+      let ω := castPerm (by omega : 0 + 1 + m = m + 1) (directSum (headLastPerm 0) τ.val)
       have h0 : (ω ⟨0, by omega⟩).val = 0 := head_castPerm_directSum_headLastPerm _ _ _
       dsimp only; rw [dite_eq_left h0]; congr 1; apply Subtype.ext
       have hω_av : ω.AvoidsPattern PatternPerm.perm231 ∧ ω.AvoidsPattern PatternPerm.perm321 := by
         dsimp [ω]
         rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
           avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff]
-        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.2.1⟩,
-          ⟨headLastPerm_avoidsPattern_perm321 0, τ.2.2.1⟩⟩
+        exact ⟨⟨headLastPerm_avoidsPattern_perm231 0, τ.property.1⟩,
+          ⟨headLastPerm_avoidsPattern_perm321 0, τ.property.2.1⟩⟩
       have hdecomp := decomp_eq_of_avoids (by omega) hω_av.1 hω_av.2
       have hp1 :
           (avoids231And321DecompEquiv (m + 1) (by omega) ⟨ω, hω_av.1, hω_av.2⟩).1.val = 0 :=

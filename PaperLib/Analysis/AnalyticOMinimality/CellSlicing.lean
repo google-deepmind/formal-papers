@@ -727,8 +727,8 @@ theorem exists_band_partition_over_cell {k n r : ℕ} {τ : CellType n} {B : Set
           linarith [hzi.2, hzj.2.1]
         · have hle : f j.succ (Fin.init z) ≤ f i (Fin.init z) := by
             have hge : j.succ ≤ i := by
-              change j.1 + 1 ≤ i.1
-              have : ¬ i.1 ≤ j.1 := h
+              change j.val + 1 ≤ i.val
+              have : ¬ i.val ≤ j.val := h
               omega
             rcases eq_or_lt_of_le hge with rfl | hlt
             · exact le_rfl
@@ -758,13 +758,13 @@ theorem exists_band_partition_over_cell {k n r : ℕ} {τ : CellType n} {B : Set
       Set.disjoint_left.mpr fun z hzi hzj ↦ by
         rcases lt_or_gt_of_ne hij with hlt | hlt
         · have hle : f i.succ (Fin.init z) ≤ f j.castSucc (Fin.init z) := by
-            have hle' : i.succ ≤ j.castSucc := by change i.1 + 1 ≤ j.1; omega
+            have hle' : i.succ ≤ j.castSucc := by change i.val + 1 ≤ j.val; omega
             rcases eq_or_lt_of_le hle' with h0 | hlt'
             · rw [h0]
             · exact (hord hlt' _ hzi.1).le
           linarith [hzi.2.2, hzj.2.1]
         · have hle : f j.succ (Fin.init z) ≤ f i.castSucc (Fin.init z) := by
-            have hle' : j.succ ≤ i.castSucc := by change j.1 + 1 ≤ i.1; omega
+            have hle' : j.succ ≤ i.castSucc := by change j.val + 1 ≤ i.val; omega
             rcases eq_or_lt_of_le hle' with h0 | hlt'
             · rw [h0]
             · exact (hord hlt' _ hzi.1).le
@@ -873,9 +873,9 @@ theorem exists_band_partition_over_cell {k n r : ℕ} {τ : CellType n} {B : Set
                 (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, hS0⟩)).2
               have himax_ne : imax ≠ Fin.last m := fun h ↦ by
                 rw [h] at himax_lt; linarith
-              have himax_lt_m : imax.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp imax.2)
+              have himax_lt_m : imax.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp imax.isLt)
                 fun h ↦ himax_ne (Fin.ext h)
-              let j : Fin m := ⟨imax.1, himax_lt_m⟩
+              let j : Fin m := ⟨imax.val, himax_lt_m⟩
               have hj_cast : j.castSucc = imax := Fin.ext rfl
               have hj_succ : z (Fin.last n) < f j.succ (Fin.init z) := by
                 by_contra hle
@@ -884,7 +884,7 @@ theorem exists_band_partition_over_cell {k n r : ℕ} {τ : CellType n} {B : Set
                   lt_of_le_of_ne hle (heq j.succ).symm
                 have hmem : j.succ ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hstrict⟩
                 have hle_max := Finset.le_max' S j.succ hmem
-                have : j.1 + 1 ≤ j.1 := hle_max
+                have : j.val + 1 ≤ j.val := hle_max
                 omega
               refine ⟨Bmid j, ⟨Fin.natAdd ((m + 1) + 1 + 1) j, by simp [pieces]⟩, hzB, ?_, hj_succ⟩
               rw [hj_cast]; exact himax_lt

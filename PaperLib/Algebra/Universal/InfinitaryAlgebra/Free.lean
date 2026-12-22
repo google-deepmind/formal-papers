@@ -52,6 +52,11 @@ precisely as the free algebras.
   `PaperLib.UniversalAlgebra.AlgCat.projective_iff_exists_iso_freeAlg`,
   `PaperLib.UniversalAlgebra.AlgCat.forall_epi_exists_section_iff_exists_iso_freeAlg`,
   `PaperLib.UniversalAlgebra.AlgCat.instEnoughProjectives`.
+
+## References
+
+* Walter D. Neumann, *Non-isomorphism of categories of algebras*, arXiv:1808.06242 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -426,20 +431,20 @@ universe u v w
 `S : Subalgebra Δ (Term Δ X)`. -/
 @[expose] def FreeGenerators {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) : Type (max u v w) :=
-  { s : S // ∀ (i : Δ.Idx) (α : Δ.Arity i → S), s.1 ≠ Term.app i (Subtype.val ∘ α) }
+  { s : S // ∀ (i : Δ.Idx) (α : Δ.Arity i → S), s.val ≠ Term.app i (Subtype.val ∘ α) }
 
 /-- Definitional unfolding of `Subalgebra.FreeGenerators`. -/
 theorem FreeGenerators_def {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) :
     S.FreeGenerators =
-      { s : S // ∀ (i : Δ.Idx) (α : Δ.Arity i → S), s.1 ≠ Term.app i (Subtype.val ∘ α) } := rfl
+      { s : S // ∀ (i : Δ.Idx) (α : Δ.Arity i → S), s.val ≠ Term.app i (Subtype.val ∘ α) } := rfl
 
 /-- The canonical evaluation homomorphism `Term Δ S.FreeGenerators → S` extending the inclusion
 `g ↦ g.1` of indecomposable generators is injective. -/
 theorem evalHom_freeGenerators_injective {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) :
-    Function.Injective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.1)) := by
-  let Φ : AlgHom Δ (Term Δ S.FreeGenerators) S := Term.evalHom (fun g ↦ g.1)
+    Function.Injective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.val)) := by
+  let Φ : AlgHom Δ (Term Δ S.FreeGenerators) S := Term.evalHom (fun g ↦ g.val)
   intro u₁
   induction u₁ with
   | var g₁ =>
@@ -448,14 +453,14 @@ theorem evalHom_freeGenerators_injective {Δ : OpSignature.{u, v}} {X : Type w}
     | var g₂ =>
       exact congrArg Term.var (Subtype.ext h)
     | app j w =>
-      have hval : g₁.1.1 = Term.app j (Subtype.val ∘ (Φ ∘ w)) := congrArg Subtype.val h
-      exact (g₁.2 j (Φ ∘ w) hval).elim
+      have hval : g₁.val.val = Term.app j (Subtype.val ∘ (Φ ∘ w)) := congrArg Subtype.val h
+      exact (g₁.property j (Φ ∘ w) hval).elim
   | app i v ih =>
     intro u₂ h
     cases u₂ with
     | var g₂ =>
-      have hval : g₂.1.1 = Term.app i (Subtype.val ∘ (Φ ∘ v)) := congrArg Subtype.val h.symm
-      exact (g₂.2 i (Φ ∘ v) hval).elim
+      have hval : g₂.val.val = Term.app i (Subtype.val ∘ (Φ ∘ v)) := congrArg Subtype.val h.symm
+      exact (g₂.property i (Φ ∘ v) hval).elim
     | app j w =>
       have hval : Term.app i (Subtype.val ∘ (Φ ∘ v)) = Term.app j (Subtype.val ∘ (Φ ∘ w)) :=
         congrArg Subtype.val h
@@ -468,8 +473,8 @@ theorem evalHom_freeGenerators_injective {Δ : OpSignature.{u, v}} {X : Type w}
 `g ↦ g.1` of indecomposable generators is surjective. -/
 theorem evalHom_freeGenerators_surjective {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) :
-    Function.Surjective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.1)) := by
-  let Φ : AlgHom Δ (Term Δ S.FreeGenerators) S := Term.evalHom (fun g ↦ g.1)
+    Function.Surjective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.val)) := by
+  let Φ : AlgHom Δ (Term Δ S.FreeGenerators) S := Term.evalHom (fun g ↦ g.val)
   have hsurj : ∀ (t : Term Δ X) (ht : t ∈ S), ∃ u : Term Δ S.FreeGenerators, Φ u = ⟨t, ht⟩ := by
     intro t
     induction t with
@@ -482,13 +487,13 @@ theorem evalHom_freeGenerators_surjective {Δ : OpSignature.{u, v}} {X : Type w}
       by_cases hβ : ∀ k : Δ.Arity i, β k ∈ S
       · choose u hu using fun k ↦ ih k (hβ k)
         refine ⟨.app i u, Subtype.ext ?_⟩
-        change Term.app i (fun k ↦ (Φ (u k)).1) = Term.app i β
+        change Term.app i (fun k ↦ (Φ (u k)).val) = Term.app i β
         exact congrArg (Term.app i) (funext fun k ↦ congrArg Subtype.val (hu k))
       · refine ⟨.var ⟨⟨.app i β, ht⟩, fun j α heq ↦ ?_⟩, rfl⟩
         have hij : i = j := Term.app_injective_left heq
         subst hij
         have hβα : β = Subtype.val ∘ α := Term.app_injective_right heq
-        exact hβ fun k ↦ hβα ▸ (α k).2
+        exact hβ fun k ↦ hβα ▸ (α k).property
   rintro ⟨t, ht⟩
   exact hsurj t ht
 
@@ -497,21 +502,21 @@ term algebra `Term Δ X` is canonically isomorphic to the free term algebra
 `Term Δ S.FreeGenerators` over its type of indecomposable generators. -/
 @[expose] noncomputable def equivTermFreeGenerators {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) : AlgEquiv Δ (Term Δ S.FreeGenerators) S :=
-  AlgEquiv.ofBijective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.1))
+  AlgEquiv.ofBijective (Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.val))
     ⟨evalHom_freeGenerators_injective S, evalHom_freeGenerators_surjective S⟩
 
 @[simp, grind =]
 theorem equivTermFreeGenerators_apply {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) (u : Term Δ S.FreeGenerators) :
     S.equivTermFreeGenerators u =
-      Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.1) u := rfl
+      Term.evalHom (Δ := Δ) (fun g : S.FreeGenerators ↦ g.val) u := rfl
 
 /-- `Subalgebra.equivTermFreeGenerators` sends each indecomposable generator `Term.var g` to `g.1`.
 -/
 @[grind =]
 theorem equivTermFreeGenerators_var {Δ : OpSignature.{u, v}} {X : Type w}
     (S : Subalgebra Δ (Term Δ X)) (g : S.FreeGenerators) :
-    S.equivTermFreeGenerators (.var g) = g.1 := rfl
+    S.equivTermFreeGenerators (.var g) = g.val := rfl
 
 end Schreier
 
@@ -749,9 +754,9 @@ theorem epi_iff_surjective {Δ : OpSignature.{u, v}} {A B : AlgCat.{w} Δ} (f : 
     let D : Type w := { p : B × Bool // p.1 ∈ f.hom.range → p.2 = false }
     let _ : InfinitaryAlgebra Δ D :=
       { op := fun i γ ↦
-          let bStar : B := InfinitaryAlgebra.op i (fun k ↦ (γ k).1.1)
+          let bStar : B := InfinitaryAlgebra.op i (fun k ↦ (γ k).val.1)
           if h : bStar ∉ f.hom.range ∧
-              ∀ k, (γ k).1.2 = decide ((γ k).1.1 ∉ f.hom.range) then
+              ∀ k, (γ k).val.2 = decide ((γ k).val.1 ∉ f.hom.range) then
             ⟨(bStar, true), fun hmem ↦ (h.1 hmem).elim⟩
           else
             ⟨(bStar, false), fun _ ↦ rfl⟩ }
@@ -772,7 +777,7 @@ theorem epi_iff_surjective {Δ : OpSignature.{u, v}} {A B : AlgCat.{w} Δ} (f : 
                 ∀ k, false = decide (β k ∉ f.hom.range) then
               (⟨(bStar, true), fun hmem ↦ (h.1 hmem).elim⟩ : D)
             else
-              ⟨(bStar, false), fun _ ↦ rfl⟩).1
+              ⟨(bStar, false), fun _ ↦ rfl⟩).val
           split_ifs
           rfl }
     let g₂Hom : AlgHom Δ B D :=
@@ -785,7 +790,7 @@ theorem epi_iff_surjective {Δ : OpSignature.{u, v}} {A B : AlgCat.{w} Δ} (f : 
                 ∀ k, decide (β k ∉ f.hom.range) = decide (β k ∉ f.hom.range) then
               (⟨(bStar, true), fun hmem ↦ (h.1 hmem).elim⟩ : D)
             else
-              ⟨(bStar, false), fun _ ↦ rfl⟩).1
+              ⟨(bStar, false), fun _ ↦ rfl⟩).val
           split_ifs with h
           · rw [decide_eq_true h.1]
           · have hbStar : ¬ bStar ∉ f.hom.range := fun hb ↦ h ⟨hb, fun _ ↦ rfl⟩
@@ -795,8 +800,8 @@ theorem epi_iff_surjective {Δ : OpSignature.{u, v}} {A B : AlgCat.{w} Δ} (f : 
     have hfg : f ≫ g₁ = f ≫ g₂ := ext fun a ↦ Subtype.ext <| Prod.ext rfl <|
       (decide_eq_false (not_not.mpr ⟨a, rfl⟩)).symm
     have hg12 : g₁ = g₂ := (cancel_epi f).mp hfg
-    have hb_eq : (g₁ b₀).1.2 = (g₂ b₀).1.2 :=
-      congrArg (fun d : D ↦ d.1.2) (ConcreteCategory.congr_hom hg12 b₀)
+    have hb_eq : (g₁ b₀).val.2 = (g₂ b₀).val.2 :=
+      congrArg (fun d : D ↦ d.val.2) (ConcreteCategory.congr_hom hg12 b₀)
     change false = decide (b₀ ∉ f.hom.range) at hb_eq
     rw [decide_eq_true hb₀'] at hb_eq
     exact Bool.false_ne_true hb_eq

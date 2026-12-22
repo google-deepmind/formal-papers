@@ -1,14 +1,14 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.LowDegree
-public import CslibFrontier.Foundations.Data.BitString.Threshold
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import CslibFrontier.Foundations.BooleanAnalysis.Symmetrization
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.Farkas
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
 import Mathlib.Algebra.Order.Round
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.RingTheory.Polynomial.Pochhammer
+import PaperLib.Optimization.IntegerProgramming.Basic
 
 /-!
 # Torus Polynomial Approximation of Boolean Functions and Linear-Programming Duality
@@ -36,7 +36,7 @@ torus polynomial approximations under standard Lean axioms:
 
 * `PaperLib.TorusPolynomial.setToBitString`, `PaperLib.TorusPolynomial.bitStringToSet`,
   `PaperLib.TorusPolynomial.finsetEquivBitString`: canonical equivalence between
-  `Finset (Fin n)` and `Cslib.BitString n`.
+  `Finset (Fin n)` and `BitString n`.
 * `PaperLib.TorusPolynomial.evalBool`: evaluation of `P : MvPolynomial (Fin n) ℝ` on a bit string.
 * `PaperLib.TorusPolynomial.IsTorusApprox`, `PaperLib.TorusPolynomial.IsSymTorusApprox`:
   asymmetric and symmetric `ε`-torus polynomial approximation predicates.
@@ -79,11 +79,40 @@ namespace PaperLib
 
 namespace TorusPolynomial
 
-open Finset Cslib Cslib.BitString
+open Finset PaperLib.BooleanFunction
 
 section Basic
 
 variable {n : ℕ}
+
+/-- Hamming weight of a bit string `a : BitString n`. -/
+@[expose]
+def weight (a : BitString n) : ℕ :=
+  #(univ.filter fun i ↦ a i = true)
+
+/-- The Hamming weight of an `n`-bit string is at most `n`. -/
+theorem weight_le_length (a : BitString n) : weight a ≤ n := by
+  simpa [weight] using card_le_univ (univ.filter fun i ↦ a i = true)
+
+private theorem weight_eq_sum_toNat (a : BitString n) :
+    weight a = ∑ i : Fin n, (a i).toNat := by
+  simp only [weight, card_filter]
+  exact Finset.sum_congr rfl fun i _ ↦ by cases a i <;> rfl
+
+/-- An `n`-bit Boolean function `BitString n → Bool`. -/
+abbrev BooleanFunction (n : ℕ) : Type := BitString n → Bool
+
+/-- Symmetry predicate for `BooleanFunction n`: depends only on Hamming weight. -/
+def BooleanFunction.IsSymmetric (f : BooleanFunction n) : Prop :=
+  ∀ ⦃a b : BitString n⦄, weight a = weight b → f a = f b
+
+private theorem not_exists_mulVec_le_iff {m k : Type*} [Fintype m] [Fintype k]
+    (A : Matrix m k ℝ) (b : m → ℝ) :
+    (¬ ∃ x : k → ℝ, _root_.Matrix.mulVec A x ≤ b) ↔
+      ∃ y : m → ℝ, 0 ≤ y ∧ _root_.Matrix.vecMul y A = 0 ∧ y ⬝ᵥ b < 0 := by
+  rw [_root_.Matrix.exists_mulVec_le_iff_not_exists_dual, not_not]
+  refine exists_congr fun y ↦ and_congr_right fun _ ↦ and_congr_left fun _ ↦ ?_
+  rw [← _root_.Matrix.mulVec_transpose]
 
 /-- Canonical conversion from a subset `S : Finset (Fin n)` to its indicator bit string in
 `{0, 1}ⁿ`. -/
@@ -250,10 +279,16 @@ theorem evalBool_multilinearMonomial_set (S T : Finset (Fin n)) :
   · obtain ⟨i, hiS, hiT⟩ := Finset.not_subset.mp h
     exact Finset.prod_eq_zero hiS (by simp [hiT, bitVal])
 
-/-- Evaluating `multilinearMonomial S` at a bit string `a` matches `Cslib.BitString.monomial`. -/
+/-- Evaluating `multilinearMonomial S` at a bit string `a` matches `monomial`. -/
 theorem evalBool_multilinearMonomial (S : Finset (Fin n)) (a : BitString n) :
-    evalBool (multilinearMonomial S) a = BitString.monomial ℝ S a := by
-  simp [evalBool, multilinearMonomial, BitString.monomial]
+    evalBool (multilinearMonomial S) a = monomial ℝ S a := by
+  simp only [evalBool, multilinearMonomial, map_prod, MvPolynomial.eval_X, monomial_apply]
+  split_ifs with h
+  · exact Finset.prod_eq_one fun i hi ↦ by simp [h i hi, bitVal]
+  · push Not at h
+    obtain ⟨i, hiS, hia⟩ := h
+    have hfa : a i = false := Bool.eq_false_iff.mpr hia
+    exact Finset.prod_eq_zero hiS (by simp [hfa, bitVal])
 
 private lemma aeval_bitVal_eq_evalBool (P : MvPolynomial (Fin n) ℝ) (a : BitString n) :
     (MvPolynomial.aeval (fun (i : Fin n) (x : BitString n) ↦ bitVal ℝ (x i)) P) a =
@@ -268,14 +303,50 @@ some polynomial `P : MvPolynomial (Fin n) ℝ` of total degree at most `d`. -/
 theorem mem_lowDegree_iff_exists_mvPolynomial {d : ℕ} {p : BitString n → ℝ} :
     p ∈ lowDegree ℝ (Fin n) d ↔
       ∃ P : MvPolynomial (Fin n) ℝ, P.totalDegree ≤ d ∧ evalBool P = p := by
-  rw [lowDegree_eq_map_restrictTotalDegree, Submodule.mem_map]
   constructor
+  · intro hp
+    induction hp using Submodule.span_induction with
+    | mem g hg =>
+        obtain ⟨S, hS, rfl⟩ := hg
+        exact ⟨multilinearMonomial S, (totalDegree_multilinearMonomial_le S).trans hS,
+          funext fun a ↦ evalBool_multilinearMonomial S a⟩
+    | zero => exact ⟨0, by simp, funext fun a ↦ by simp [evalBool]⟩
+    | add f g _ _ hf hg =>
+        obtain ⟨P, hP, rfl⟩ := hf
+        obtain ⟨Q, hQ, rfl⟩ := hg
+        exact ⟨P + Q, (MvPolynomial.totalDegree_add P Q).trans (max_le hP hQ),
+          funext fun a ↦ evalBool_add P Q a⟩
+    | smul c f _ hf =>
+        obtain ⟨P, hP, rfl⟩ := hf
+        refine ⟨MvPolynomial.C c * P, ?_, funext fun a ↦ by simp⟩
+        refine (MvPolynomial.totalDegree_mul _ _).trans ?_
+        rw [MvPolynomial.totalDegree_C, zero_add]
+        exact hP
   · rintro ⟨P, hP, rfl⟩
-    exact ⟨P, (MvPolynomial.mem_restrictTotalDegree _ _ _).mp hP,
-      funext fun a ↦ (aeval_bitVal_eq_evalBool P a).symm⟩
-  · rintro ⟨P, hP, rfl⟩
-    exact ⟨P, (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr hP,
-      funext fun a ↦ aeval_bitVal_eq_evalBool P a⟩
+    rw [P.as_sum]
+    have hsum : evalBool (∑ s ∈ P.support, MvPolynomial.monomial s (P.coeff s)) =
+        ∑ s ∈ P.support, P.coeff s • monomial ℝ s.support := by
+      funext a
+      rw [evalBool_sum, Finset.sum_apply]
+      refine Finset.sum_congr rfl fun s _ ↦ ?_
+      rw [Pi.smul_apply, smul_eq_mul, evalBool, MvPolynomial.eval_monomial, Finsupp.prod,
+        monomial_apply]
+      congr 1
+      by_cases h : ∀ i ∈ s.support, a i = true
+      · rw [ite_eq_left h]; exact Finset.prod_eq_one fun i hi ↦ by simp [h i hi, bitVal]
+      · rw [ite_eq_right h]
+        push Not at h
+        obtain ⟨i, his, hia⟩ := h
+        have hfa : a i = false := Bool.eq_false_iff.mpr hia
+        have hsi : s i ≠ 0 := Finsupp.mem_support_iff.mp his
+        exact Finset.prod_eq_zero his (by simp [hfa, bitVal, zero_pow hsi])
+    rw [hsum]
+    refine Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ (monomial_mem_lowDegree ?_)
+    calc #s.support = ∑ _i ∈ s.support, 1 := by simp
+      _ ≤ ∑ i ∈ s.support, s i :=
+          Finset.sum_le_sum fun i hi ↦ Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
+      _ ≤ P.totalDegree := Finset.le_sup (f := fun t : Fin n →₀ ℕ ↦ t.sum fun _ e ↦ e) hs
+      _ ≤ d := hP
 
 /-- A function `p` lies in `lowDegree ℝ (Fin n) d` iff it is a linear combination of subset
 indicators over subsets of cardinality at most `d`. -/
@@ -284,13 +355,13 @@ theorem mem_lowDegree_iff_exists_coeffs (d : ℕ) (p : BitString n → ℝ) :
       ∃ α : {S : Finset (Fin n) // #S ≤ d} → ℝ,
         ∀ T : Finset (Fin n),
           p (setToBitString T) = ∑ S : {S : Finset (Fin n) // #S ≤ d},
-            α S * (if S.1 ⊆ T then 1 else 0) := by
+            α S * (if S.val ⊆ T then 1 else 0) := by
   constructor
   · intro hp
     induction hp using Submodule.span_induction with
     | mem g hg =>
         obtain ⟨S₀, hS₀, rfl⟩ := hg
-        refine ⟨fun S ↦ if S.1 = S₀ then 1 else 0, fun T ↦ ?_⟩
+        refine ⟨fun S ↦ if S.val = S₀ then 1 else 0, fun T ↦ ?_⟩
         have hmem : (⟨S₀, hS₀⟩ : {S : Finset (Fin n) // #S ≤ d}) ∈ univ := mem_univ _
         rw [Finset.sum_eq_single ⟨S₀, hS₀⟩]
         · simp [← evalBool_multilinearMonomial, evalBool_multilinearMonomial_set]
@@ -309,7 +380,7 @@ theorem mem_lowDegree_iff_exists_coeffs (d : ℕ) (p : BitString n → ℝ) :
         refine ⟨c • α, fun T ↦ ?_⟩
         simp only [Pi.smul_apply, smul_eq_mul, hα T, Finset.mul_sum, mul_assoc]
   · rintro ⟨α, hα⟩
-    have heq : p = ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S • BitString.monomial ℝ S.1 := by
+    have heq : p = ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S • monomial ℝ S.val := by
       funext a
       rw [← setToBitString_bitStringToSet a]
       set T := bitStringToSet a
@@ -317,7 +388,7 @@ theorem mem_lowDegree_iff_exists_coeffs (d : ℕ) (p : BitString n → ℝ) :
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         ← evalBool_multilinearMonomial, evalBool_multilinearMonomial_set]
     rw [heq]
-    exact Submodule.sum_mem _ fun S _ ↦ Submodule.smul_mem _ _ (monomial_mem_lowDegree S.2)
+    exact Submodule.sum_mem _ fun S _ ↦ Submodule.smul_mem _ _ (monomial_mem_lowDegree S.property)
 
 /-- A polynomial `P ∈ ℝ[X₁, …, Xₙ]` is a torus polynomial that `ε`-approximates a Boolean function
 `f : {0, 1}ⁿ → {0, 1}` if there exists an integer function `Z : {0, 1}ⁿ → ℤ` such that
@@ -539,20 +610,21 @@ theorem exists_perm_of_weight_eq {a b : BitString n} (h : weight a = weight b) :
   let e₂ : (Saᶜ : Finset (Fin n)) ≃ (Sbᶜ : Finset (Fin n)) :=
     Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hcardc])
   let σ : Equiv.Perm (Fin n) :=
-    { toFun i := if hi : i ∈ Sa then (e₁ ⟨i, hi⟩).1 else (e₂ ⟨i, mem_compl.mpr hi⟩).1
-      invFun j := if hj : j ∈ Sb then (e₁.symm ⟨j, hj⟩).1 else (e₂.symm ⟨j, mem_compl.mpr hj⟩).1
+    { toFun i := if hi : i ∈ Sa then (e₁ ⟨i, hi⟩).val else (e₂ ⟨i, mem_compl.mpr hi⟩).val
+      invFun j := if hj : j ∈ Sb then (e₁.symm ⟨j, hj⟩).val else (e₂.symm ⟨j, mem_compl.mpr hj⟩).val
       left_inv i := by
         by_cases hi : i ∈ Sa
-        · have h1 : (e₁ ⟨i, hi⟩).1 ∈ Sb := (e₁ ⟨i, hi⟩).2
+        · have h1 : (e₁ ⟨i, hi⟩).val ∈ Sb := (e₁ ⟨i, hi⟩).property
           simp [hi, h1]
-        · have h2 : (e₂ ⟨i, mem_compl.mpr hi⟩).1 ∉ Sb := mem_compl.mp (e₂ ⟨i, mem_compl.mpr hi⟩).2
+        · have h2 : (e₂ ⟨i, mem_compl.mpr hi⟩).val ∉ Sb :=
+            mem_compl.mp (e₂ ⟨i, mem_compl.mpr hi⟩).property
           simp [hi, h2]
       right_inv j := by
         by_cases hj : j ∈ Sb
-        · have h1 : (e₁.symm ⟨j, hj⟩).1 ∈ Sa := (e₁.symm ⟨j, hj⟩).2
+        · have h1 : (e₁.symm ⟨j, hj⟩).val ∈ Sa := (e₁.symm ⟨j, hj⟩).property
           simp [hj, h1]
-        · have h2 : (e₂.symm ⟨j, mem_compl.mpr hj⟩).1 ∉ Sa :=
-            mem_compl.mp (e₂.symm ⟨j, mem_compl.mpr hj⟩).2
+        · have h2 : (e₂.symm ⟨j, mem_compl.mpr hj⟩).val ∉ Sa :=
+            mem_compl.mp (e₂.symm ⟨j, mem_compl.mpr hj⟩).property
           simp [hj, h2] }
   refine ⟨σ, funext fun i ↦ ?_⟩
   by_cases hi : i ∈ Sa
@@ -562,7 +634,7 @@ theorem exists_perm_of_weight_eq {a b : BitString n} (h : weight a = weight b) :
     simp [ha, hb]
   · have hbi : σ i ∉ Sb := by
       simp only [σ, hi, ↓reduceDIte, Equiv.coe_fn_mk]
-      exact mem_compl.mp (e₂ ⟨i, mem_compl.mpr hi⟩).2
+      exact mem_compl.mp (e₂ ⟨i, mem_compl.mpr hi⟩).property
     have ha : a i = false := Bool.eq_false_iff.mpr fun h' ↦ hi (mem_filter.mpr ⟨mem_univ i, h'⟩)
     have hb : b (σ i) = false :=
       Bool.eq_false_iff.mpr fun h' ↦ hbi (mem_filter.mpr ⟨mem_univ _, h'⟩)
@@ -584,12 +656,60 @@ theorem exists_bitString_weight_eq {i : ℕ} (hi : i ≤ n) :
   refine ⟨setToBitString (univ.filter fun j : Fin n ↦ (j : ℕ) < i), ?_⟩
   rw [weight_setToBitString]
   have heq : (univ.filter fun j : Fin n ↦ (j : ℕ) < i) =
-      (range i).attach.map ⟨fun k ↦ ⟨k.1, (mem_range.mp k.2).trans_le hi⟩,
+      (range i).attach.map ⟨fun k ↦ ⟨k.val, (mem_range.mp k.property).trans_le hi⟩,
         fun a b h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
     ext j
     simp only [mem_filter, mem_univ, true_and, mem_map, mem_attach, Subtype.exists, mem_range]
-    exact ⟨fun hj ↦ ⟨j.1, hj, rfl⟩, fun ⟨k, hk, hkj⟩ ↦ hkj ▸ hk⟩
+    exact ⟨fun hj ↦ ⟨j.val, hj, rfl⟩, fun ⟨k, hk, hkj⟩ ↦ hkj ▸ hk⟩
   rw [heq, card_map, card_attach, card_range]
+
+private lemma eq_zero_of_lowDegree_vanish_weight {d : ℕ} {f : BitString n → ℝ}
+    (hf : f ∈ lowDegree ℝ (Fin n) d) (h0 : ∀ a : BitString n, weight a ≤ d → f a = 0) :
+    f = 0 := by
+  classical
+  let B : Finset (Finset (Fin n)) := univ.filter fun S ↦ #S ≤ d
+  have hmem : f ∈ Submodule.span ℝ (monomial ℝ '' (B : Set (Finset (Fin n)))) := by
+    refine Submodule.span_mono ?_ hf
+    rintro _ ⟨S, hS, rfl⟩
+    exact ⟨S, mem_coe.mpr (mem_filter.mpr ⟨mem_univ S, hS⟩), rfl⟩
+  rw [Fintype.mem_span_image_iff_exists_fun] at hmem
+  obtain ⟨c, hcf⟩ := hmem
+  have hc0 : ∀ m : ℕ, ∀ S : (B : Set (Finset (Fin n))), #S.val = m → c S = 0 := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | ind m ih =>
+      intro S hSm
+      have hSd : #S.val ≤ d := (mem_filter.mp (mem_coe.mp S.property)).2
+      let aS : BitString n := setToBitString S.val
+      have hfa : f aS = 0 := h0 aS (by rw [weight_setToBitString]; exact hSd)
+      have hev : (∑ T : (B : Set (Finset (Fin n))), c T • monomial ℝ T.val) aS = c S := by
+        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+        rw [sum_eq_single S]
+        · rw [← evalBool_multilinearMonomial, evalBool_multilinearMonomial_set,
+            ite_eq_left Subset.rfl, mul_one]
+        · intro T _ hne
+          rw [← evalBool_multilinearMonomial, evalBool_multilinearMonomial_set]
+          by_cases hTS : T.val ⊆ S.val
+          · have hlt : #T.val < m :=
+              hSm ▸ card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTS,
+                fun h ↦ hne (Subtype.ext h)⟩)
+            rw [ih #T.val hlt T rfl, zero_mul]
+          · rw [ite_eq_right hTS, mul_zero]
+        · intro h; exact absurd (mem_univ S) h
+      rw [hcf] at hev
+      exact hev.symm.trans hfa
+  rw [← hcf]
+  exact sum_eq_zero fun S _ ↦ by rw [hc0 #S.val S rfl, zero_smul]
+
+private theorem exists_eq_comp_weight_of_isSymmetric {f : BooleanFunction n}
+    (hf : f.IsSymmetric) : ∃ g : ℕ → Bool, ∀ a : BitString n, f a = g (weight a) := by
+  classical
+  refine ⟨fun i ↦ if hi : i ≤ n then f (exists_bitString_weight_eq hi).choose else false,
+    fun a ↦ ?_⟩
+  have ha : weight a ≤ n := weight_le_length a
+  dsimp only
+  rw [dite_eq_left ha]
+  exact hf (exists_bitString_weight_eq ha).choose_spec.symm
 
 /-- Every symmetric multivariate polynomial of degree at most `d` evaluates on `{0, 1}ⁿ` as a
 univariate polynomial of degree at most `d` in the Hamming weight, and hence as a linear
@@ -598,30 +718,69 @@ theorem exists_binomial_eval_of_isSymmetric {P : MvPolynomial (Fin n) ℝ} {d : 
     (hsym : P.IsSymmetric) (hdeg : P.totalDegree ≤ d) :
     ∃ α : Fin (d + 1) → ℝ, ∀ a : BitString n,
       evalBool P a = ∑ j : Fin (d + 1), α j * ((weight a).choose j : ℝ) := by
+  classical
   have hmem : evalBool P ∈ lowDegree ℝ (Fin n) d :=
     mem_lowDegree_iff_exists_mvPolynomial.mpr ⟨P, hdeg, rfl⟩
-  obtain ⟨q, hq_deg, hq_ev⟩ := exists_natDegree_le_eval_eq_layerAverage hmem
-  obtain ⟨α, hα⟩ := exists_binomial_coeffs hq_deg
-  refine ⟨α, fun a ↦ ?_⟩
-  have hwa : weight a ≤ Fintype.card (Fin n) := weight_le a
-  have havg : layerAverage (evalBool P) (weight a) = evalBool P a := by
-    rw [layerAverage, Finset.expect_eq_sum_div_card]
-    have hsum : ∑ x ∈ univ.filter (fun x : BitString n ↦ weight x = weight a), evalBool P x =
-        ∑ _x ∈ univ.filter (fun x : BitString n ↦ weight x = weight a), evalBool P a :=
-      Finset.sum_congr rfl fun x hx ↦ evalBool_eq_of_isSymmetric hsym (mem_filter.mp hx).2
-    have hne : (univ.filter fun x : BitString n ↦ weight x = weight a).Nonempty :=
-      ⟨a, mem_filter.mpr ⟨mem_univ a, rfl⟩⟩
-    have hcard_ne : ((#(univ.filter fun x : BitString n ↦ weight x = weight a) : ℕ) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr hne.card_pos.ne'
-    rw [hsum, Finset.sum_const, nsmul_eq_mul, mul_div_cancel_left₀ _ hcard_ne]
-  rw [← havg, ← hq_ev (weight a) hwa, hα (weight a)]
+  let g : ℕ → ℝ :=
+    fun i ↦ if hi : i ≤ n then evalBool P (exists_bitString_weight_eq hi).choose else 0
+  have hg : ∀ a : BitString n, evalBool P a = g (weight a) := fun a ↦ by
+    have ha : weight a ≤ n := weight_le_length a
+    dsimp only [g]; rw [dite_eq_left ha]
+    exact evalBool_eq_of_isSymmetric hsym (exists_bitString_weight_eq ha).choose_spec.symm
+  have hinterp : ∀ m : ℕ, ∃ α : Fin (m + 1) → ℝ, ∀ i ≤ m,
+      ∑ j : Fin (m + 1), α j * (i.choose j : ℝ) = g i := by
+    intro m
+    induction m with
+    | zero =>
+        refine ⟨fun _ ↦ g 0, fun i hi ↦ ?_⟩
+        obtain rfl : i = 0 := Nat.le_zero.mp hi; simp
+    | succ m ih =>
+        obtain ⟨α₀, hα₀⟩ := ih
+        let c : ℝ := g (m + 1) - ∑ j : Fin (m + 1), α₀ j * ((m + 1).choose j : ℝ)
+        refine ⟨Fin.snoc α₀ c, fun i hi ↦ ?_⟩
+        rw [Fin.sum_univ_castSucc]
+        simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+        rcases eq_or_lt_of_le hi with rfl | hlt
+        · simp [c]
+        · rw [Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero, mul_zero, add_zero]
+          exact hα₀ i (Nat.lt_succ_iff.mp hlt)
+  obtain ⟨α, hα⟩ := hinterp d
+  let f' : BitString n → ℝ := fun a ↦ ∑ j : Fin (d + 1), α j * ((weight a).choose j : ℝ)
+  have hf'_mem : f' ∈ lowDegree ℝ (Fin n) d := by
+    have hfun : f' = ∑ j : Fin (d + 1),
+        α j • ∑ S ∈ (univ : Finset (Fin n)).powersetCard j.val, monomial ℝ S := by
+      funext a
+      simp only [f', Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      refine Finset.sum_congr rfl fun j _ ↦ congrArg (α j * ·) ?_
+      have hpow : ∑ S ∈ (univ : Finset (Fin n)).powersetCard j.val, monomial ℝ S a =
+          ((#(bitStringToSet a)).choose j.val : ℝ) := by
+        have h1 : ∑ S ∈ (univ : Finset (Fin n)).powersetCard j.val, monomial ℝ S a =
+            ∑ S ∈ (univ : Finset (Fin n)).powersetCard j.val,
+              if S ⊆ bitStringToSet a then (1 : ℝ) else 0 := by
+          refine Finset.sum_congr rfl fun S _ ↦ ?_
+          conv_lhs => rw [← setToBitString_bitStringToSet a]
+          rw [← evalBool_multilinearMonomial, evalBool_multilinearMonomial_set]
+        rw [h1, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
+        congr 1
+        have hflt : ((univ : Finset (Fin n)).powersetCard j.val).filter (· ⊆ bitStringToSet a) =
+            (bitStringToSet a).powersetCard j.val := by
+          ext S; simp only [mem_filter, mem_powersetCard, subset_univ, true_and]; tauto
+        rw [hflt, card_powersetCard]
+      rw [hpow, card_bitStringToSet]
+    rw [hfun]
+    refine Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.sum_mem _ fun S hS ↦ ?_)
+    exact monomial_mem_lowDegree ((mem_powersetCard.mp hS).2.le.trans (Nat.lt_succ_iff.mp j.isLt))
+  have hdiff : evalBool P - f' = 0 := by
+    refine eq_zero_of_lowDegree_vanish_weight (Submodule.sub_mem _ hmem hf'_mem) fun a ha ↦ ?_
+    simp only [Pi.sub_apply, f', hg a, hα (weight a) ha, sub_self]
+  exact ⟨α, fun a ↦ sub_eq_zero.mp (congrFun hdiff a)⟩
 
 /-- Exact symmetric torus approximation of degree at most `n` exists for every symmetric Boolean
 function when `0 ≤ ε`. -/
 theorem exists_isSymTorusApprox_card {ε : ℝ} (hε : 0 ≤ ε) {f : BooleanFunction n}
     (hf : f.IsSymmetric) :
     ∃ P : MvPolynomial (Fin n) ℝ, P.totalDegree ≤ n ∧ IsSymTorusApprox P ε f := by
-  obtain ⟨g, hg⟩ := hf.exists_eq_comp_weight
+  obtain ⟨g, hg⟩ := exists_eq_comp_weight_of_isSymmetric hf
   have hinterp : ∀ m : ℕ, ∃ α : Fin (m + 1) → ℝ, ∀ i ≤ m,
       ∑ j : Fin (m + 1), α j * (i.choose j : ℝ) = bitVal ℝ (g i) / 2 := by
     intro m
@@ -645,12 +804,12 @@ theorem exists_isSymTorusApprox_card {ε : ℝ} (hε : 0 ≤ ε) {f : BooleanFun
   have hq_deg : q.natDegree ≤ n :=
     poly_natDegree_sum_le _ _ fun j _ ↦
       ((Polynomial.natDegree_C_mul_le _ _).trans (natDegree_choosePoly_le j)).trans
-        (Nat.lt_succ_iff.mp j.2)
+        (Nat.lt_succ_iff.mp j.isLt)
   refine ⟨symPolyOfUnivariate n q, (totalDegree_symPolyOfUnivariate_le n q).trans hq_deg,
     isSymmetric_symPolyOfUnivariate n q, 0, fun a ↦ ?_⟩
   have hwa : weight a ≤ n := weight_le_length a
   have hev : evalBool (symPolyOfUnivariate n q) a = bitVal ℝ (f a) / 2 := by
-    rw [evalBool_symPolyOfUnivariate, ← hg a, ← hα (weight a) hwa]
+    rw [evalBool_symPolyOfUnivariate, hg a, ← hα (weight a) hwa]
     simp only [q, poly_eval_sum, Polynomial.eval_mul, Polynomial.eval_C, eval_choosePoly_nat]
   simp [hev, hε]
 
@@ -910,7 +1069,7 @@ theorem not_exists_transpose_mulVec_approx_iff {ρ κ : Type*} [Fintype ρ] [Fin
     · have := h (Sum.inl j)
       change (Mᵀ *ᵥ α) j ≤ ε + w j at this
       linarith
-  rw [hsys, _root_.Matrix.not_exists_mulVec_le_iff]
+  rw [hsys, not_exists_mulVec_le_iff]
   constructor
   · rintro ⟨y, hy0, hyA, hyb⟩
     let yp : κ → ℝ := y ∘ Sum.inl
@@ -951,7 +1110,7 @@ theorem not_exists_transpose_mulVec_approx_iff {ρ κ : Type*} [Fintype ρ] [Fin
   · rintro ⟨γ, hMγ, hgt⟩
     by_contra hno
     have hex : ∃ α : ρ → ℝ, A *ᵥ α ≤ b :=
-      not_not.mp fun h' ↦ hno ((_root_.Matrix.not_exists_mulVec_le_iff A b).mp h')
+      not_not.mp fun h' ↦ hno ((not_exists_mulVec_le_iff A b).mp h')
     obtain ⟨α, hα⟩ := hsys.mpr hex
     have horth : (Mᵀ *ᵥ α) ⬝ᵥ γ = 0 := by
       rw [dotProduct_comm, _root_.Matrix.dotProduct_mulVec, _root_.Matrix.vecMul_transpose, hMγ,
@@ -970,27 +1129,27 @@ theorem not_exists_transpose_mulVec_approx_iff {ρ κ : Type*} [Fintype ρ] [Fin
 @[expose]
 def inclusionMatrix (n d : ℕ) :
     Matrix {S : Finset (Fin n) // #S ≤ d} (Finset (Fin n)) ℝ :=
-  fun S T ↦ if S.1 ⊆ T then 1 else 0
+  fun S T ↦ if S.val ⊆ T then 1 else 0
 
 /-- Row `S` of `inclusionMatrix n d *ᵥ γ` sums `(if S ⊆ T then 1 else 0) * γ T` over `T`. -/
 theorem inclusionMatrix_mulVec_apply (n d : ℕ) (γ : Finset (Fin n) → ℝ)
     (S : {S : Finset (Fin n) // #S ≤ d}) :
     (inclusionMatrix n d *ᵥ γ) S =
-      ∑ T : Finset (Fin n), (if S.1 ⊆ T then (1 : ℝ) else 0) * γ T := by
+      ∑ T : Finset (Fin n), (if S.val ⊆ T then (1 : ℝ) else 0) * γ T := by
   simp [inclusionMatrix, _root_.Matrix.mulVec, dotProduct]
 
 /-- Entry `T` of `(inclusionMatrix n d)ᵀ *ᵥ α` evaluates the multilinear expansion at `T`. -/
 theorem transpose_inclusionMatrix_mulVec_apply (n d : ℕ)
     (α : {S : Finset (Fin n) // #S ≤ d} → ℝ) (T : Finset (Fin n)) :
     ((inclusionMatrix n d)ᵀ *ᵥ α) T =
-      ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.1 ⊆ T then 1 else 0) := by
+      ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.val ⊆ T then 1 else 0) := by
   simp [inclusionMatrix, _root_.Matrix.mulVec, dotProduct, mul_comm]
 
 /-- Entry `(S, j)` of `inclusionMatrix n d * A` sums `(if S ⊆ T then 1 else 0) * A T j`. -/
 theorem inclusionMatrix_mul_apply {κ : Type*} (n d : ℕ)
     (A : Matrix (Finset (Fin n)) κ ℝ) (S : {S : Finset (Fin n) // #S ≤ d}) (j : κ) :
     (inclusionMatrix n d * A) S j =
-      ∑ T : Finset (Fin n), (if S.1 ⊆ T then (1 : ℝ) else 0) * A T j := by
+      ∑ T : Finset (Fin n), (if S.val ⊆ T then (1 : ℝ) else 0) * A T j := by
   simp [inclusionMatrix, _root_.Matrix.mul_apply]
 
 /-- **Asymmetric torus degree LP duality.** For any `n, d : ℕ`, `0 ≤ ε`, and
@@ -1012,7 +1171,7 @@ theorem not_exists_isTorusApprox_iff (n d : ℕ) {ε : ℝ} (hε : 0 ≤ ε) (f 
     constructor
     · intro h Z ⟨α, hα⟩
       let p : BitString n → ℝ := fun a ↦
-        ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.1 ⊆ bitStringToSet a then 1 else 0)
+        ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.val ⊆ bitStringToSet a then 1 else 0)
       have hp : p ∈ lowDegree ℝ (Fin n) d :=
         (mem_lowDegree_iff_exists_coeffs d p).mpr ⟨α, fun T ↦ by
           simp only [p, bitStringToSet_setToBitString]⟩
@@ -1025,7 +1184,7 @@ theorem not_exists_isTorusApprox_iff (n d : ℕ) {ε : ℝ} (hε : 0 ≤ ε) (f 
         simp only [p, bitStringToSet_setToBitString]
         convert hα T using 2
         have hM : ((inclusionMatrix n d)ᵀ *ᵥ α) T =
-            ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.1 ⊆ T then 1 else 0) := by
+            ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.val ⊆ T then 1 else 0) := by
           simp [inclusionMatrix, _root_.Matrix.mulVec, dotProduct, mul_comm]
         rw [hM]
         ring
@@ -1039,7 +1198,7 @@ theorem not_exists_isTorusApprox_iff (n d : ℕ) {ε : ℝ} (hε : 0 ≤ ε) (f 
       refine h (fun T ↦ Z (setToBitString T)) ⟨α, fun T ↦ ?_⟩
       convert hZ (setToBitString T) using 2
       have hM : ((inclusionMatrix n d)ᵀ *ᵥ α) T =
-          ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.1 ⊆ T then 1 else 0) := by
+          ∑ S : {S : Finset (Fin n) // #S ≤ d}, α S * (if S.val ⊆ T then 1 else 0) := by
         simp [inclusionMatrix, _root_.Matrix.mulVec, dotProduct, mul_comm]
       rw [hM, hα T]
       ring
@@ -1185,7 +1344,7 @@ theorem not_exists_isSymTorusApprox_iff (n d : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
       have hq_deg : q.natDegree ≤ d :=
         poly_natDegree_sum_le _ _ fun j _ ↦
           ((Polynomial.natDegree_C_mul_le _ _).trans (natDegree_choosePoly_le j)).trans
-            (Nat.lt_succ_iff.mp j.2)
+            (Nat.lt_succ_iff.mp j.isLt)
       let P := symPolyOfUnivariate n q
       have hPdeg : P.totalDegree ≤ d := (totalDegree_symPolyOfUnivariate_le n q).trans hq_deg
       have hPsym : IsSymTorusApprox P ε (ofWeightProfile g) := by
@@ -1209,7 +1368,7 @@ theorem not_exists_isSymTorusApprox_iff (n d : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
       push Not at hle
       obtain ⟨α, hα⟩ := exists_binomial_eval_of_isSymmetric hsym hle
       choose rep hrep using fun i : Fin (n + 1) ↦
-        exists_bitString_weight_eq (Nat.lt_succ_iff.mp i.2)
+        exists_bitString_weight_eq (Nat.lt_succ_iff.mp i.isLt)
       refine h (fun i ↦ Z (rep i)) ⟨α, fun i ↦ ?_⟩
       have hzi := hZ (rep i)
       convert hzi using 2

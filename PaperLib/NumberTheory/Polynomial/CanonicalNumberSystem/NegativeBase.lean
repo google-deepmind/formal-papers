@@ -55,6 +55,8 @@ $b - 1$ contiguous sub-intervals by the leading digit.
   DOI:10.1017/cbo9780511546563.
 * Imre Kátai and Béla Kovács, *Canonical number systems in imaginary quadratic fields*, Acta
   Mathematica Academiae Scientiarum Hungaricae 37 (1981), 159–164, DOI:10.1007/bf01904880.
+* Horst Brunotte, *A remark on Penney's algorithm*, arXiv:2309.15481 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

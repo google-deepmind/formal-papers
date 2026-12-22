@@ -381,10 +381,10 @@ lemma IsSparseEpsLpUniversalDiscretization.anti_sparsity {m u₁ u₂ : ℕ}
 private lemma sum_comp_mod_bounds {m₀ m : ℕ} (hm₀ : 0 < m₀) (g : Fin m₀ → ℝ)
     (hg : ∀ i, 0 ≤ g i) :
     ((m / m₀ : ℕ) : ℝ) * (∑ i : Fin m₀, g i) ≤
-      ∑ j : Fin m, g ⟨j.1 % m₀, Nat.mod_lt j.1 hm₀⟩ ∧
-    ∑ j : Fin m, g ⟨j.1 % m₀, Nat.mod_lt j.1 hm₀⟩ ≤
+      ∑ j : Fin m, g ⟨j.val % m₀, Nat.mod_lt j.val hm₀⟩ ∧
+    ∑ j : Fin m, g ⟨j.val % m₀, Nat.mod_lt j.val hm₀⟩ ≤
       ((m / m₀ + 1 : ℕ) : ℝ) * (∑ i : Fin m₀, g i) := by
-  let φ : Fin m → Fin m₀ := fun j ↦ ⟨j.1 % m₀, Nat.mod_lt j.1 hm₀⟩
+  let φ : Fin m → Fin m₀ := fun j ↦ ⟨j.val % m₀, Nat.mod_lt j.val hm₀⟩
   have hfib : ∑ j : Fin m, g (φ j) =
       ∑ i : Fin m₀, ((Finset.univ.filter fun j : Fin m ↦ φ j = i).card : ℝ) * g i := by
     rw [← Finset.sum_fiberwise_of_maps_to (g := φ) (fun _ _ ↦ Finset.mem_univ _)]
@@ -396,23 +396,24 @@ private lemma sum_comp_mod_bounds {m₀ m : ℕ} (hm₀ : 0 < m₀) (g : Fin m�
       (Finset.univ.filter fun j : Fin m ↦ φ j = i).card ≤ m / m₀ + 1 := fun i ↦ by
     constructor
     · let f₁ : Fin (m / m₀) → Fin m := fun k ↦
-        ⟨k.1 * m₀ + i.1, by nlinarith [Nat.mul_le_mul_right m₀ k.2, Nat.div_mul_le_self m m₀, i.2]⟩
+        ⟨k.val * m₀ + i.val, by nlinarith [Nat.mul_le_mul_right m₀ k.isLt, Nat.div_mul_le_self m m₀,
+          i.isLt]⟩
       have hinj₁ : Function.Injective f₁ := fun _ _ h ↦
         Fin.ext (Nat.eq_of_mul_eq_mul_right hm₀ (Nat.add_right_cancel (congrArg Fin.val h)))
       have hsub : Finset.univ.map ⟨f₁, hinj₁⟩ ⊆ Finset.univ.filter (fun j : Fin m ↦ φ j = i) := by
         intro j hj; rcases Finset.mem_map.mp hj with ⟨k, _, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext (Nat.mul_add_mod_of_lt i.2)⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext (Nat.mul_add_mod_of_lt i.isLt)⟩
       simpa [Finset.card_map] using Finset.card_le_card hsub
     · let s := Finset.univ.filter (fun j : Fin m ↦ φ j = i)
       let f₂ : s → Fin (m / m₀ + 1) := fun j ↦
-        ⟨j.1.1 / m₀, (Nat.div_lt_iff_lt_mul hm₀).mpr
-          (lt_of_lt_of_le j.1.2 (by rw [mul_comm]; exact (Nat.lt_mul_div_succ m hm₀).le))⟩
+        ⟨j.val.val / m₀, (Nat.div_lt_iff_lt_mul hm₀).mpr
+          (lt_of_lt_of_le j.val.isLt (by rw [mul_comm]; exact (Nat.lt_mul_div_succ m hm₀).le))⟩
       have hinj₂ : Function.Injective f₂ := fun j₁ j₂ h ↦ Subtype.ext (Fin.ext (by
-        have hq : j₁.1.1 / m₀ = j₂.1.1 / m₀ := congrArg Fin.val h
-        have hr : j₁.1.1 % m₀ = j₂.1.1 % m₀ :=
-          (congrArg Fin.val (Finset.mem_filter.mp j₁.2).2).trans
-            (congrArg Fin.val (Finset.mem_filter.mp j₂.2).2).symm
-        rw [← Nat.div_add_mod j₁.1.1 m₀, hq, hr, Nat.div_add_mod]))
+        have hq : j₁.val.val / m₀ = j₂.val.val / m₀ := congrArg Fin.val h
+        have hr : j₁.val.val % m₀ = j₂.val.val % m₀ :=
+          (congrArg Fin.val (Finset.mem_filter.mp j₁.property).2).trans
+            (congrArg Fin.val (Finset.mem_filter.mp j₂.property).2).symm
+        rw [← Nat.div_add_mod j₁.val.val m₀, hq, hr, Nat.div_add_mod]))
       simpa [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective f₂ hinj₂
   rw [hfib, Finset.mul_sum, Finset.mul_sum]
   exact ⟨Finset.sum_le_sum fun i _ ↦
@@ -428,7 +429,7 @@ lemma IsSparseEpsLpUniversalDiscretization.exists_usd_of_five_mul_le {m₀ m u :
     ∃ ξ : Fin m → Ω, IsSparseLpUniversalDiscretization μ p D u ξ := by
   have hm₀ : 0 < m₀ := Nat.pos_of_ne_zero hξ₀.1
   have hm_pos : 0 < m := by omega
-  let ξ : Fin m → Ω := fun j ↦ ξ₀ ⟨j.1 % m₀, Nat.mod_lt j.1 hm₀⟩
+  let ξ : Fin m → Ω := fun j ↦ ξ₀ ⟨j.val % m₀, Nat.mod_lt j.val hm₀⟩
   refine ⟨ξ, hm_pos.ne', fun f hf ↦ ?_⟩
   have hq5 : (5 : ℝ) ≤ ((m / m₀ : ℕ) : ℝ) := by exact_mod_cast (Nat.le_div_iff_mul_le hm₀).mpr hm
   have hm₀_pos : (0 : ℝ) < m₀ := Nat.cast_pos.mpr hm₀
@@ -802,42 +803,42 @@ theorem exists_measurable_subtype_transfer {Ω : Type w} [MeasurableSpace Ω]
   let S : Set Ω := N_badᶜ
   have hS_meas : MeasurableSet S := hN_meas.compl
   let G : Type w := S
-  let hemb : MeasurableEmbedding (Subtype.val : G → Ω) := MeasurableEmbedding.subtype_coe hS_meas
+  let hemb : MeasurableEmbedding (Subtype.val : G → Ω) := MeasurableEmbedding.subtypeVal hS_meas
   let μ_G : Measure G := Measure.comap Subtype.val μ
   have hS_ae : ∀ᵐ x ∂μ, x ∈ S := compl_mem_ae_iff.mpr hN_null
   have hmap_eq : Measure.map (Subtype.val : G → Ω) μ_G = μ := by
-    rw [map_comap_subtype_coe hS_meas, Measure.restrict_eq_self_of_ae_mem hS_ae]
+    rw [map_comap_subtypeVal hS_meas, Measure.restrict_eq_self_of_ae_mem hS_ae]
   have hprob_G : IsProbabilityMeasure μ_G := ⟨by
     rw [show μ_G Set.univ = (Measure.map (Subtype.val : G → Ω) μ_G) Set.univ by
-      rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, Set.preimage_univ],
+      rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, Set.preimage_univ],
       hmap_eq, measure_univ]⟩
   have hlp_comp : ∀ (h : Ω → ℂ) (q : ℝ≥0∞),
-      MeasureTheory.lpNorm (fun y : G ↦ h y.1) q μ_G = MeasureTheory.lpNorm h q μ := fun h q ↦ by
+      MeasureTheory.lpNorm (fun y : G ↦ h y.val) q μ_G = MeasureTheory.lpNorm h q μ := fun h q ↦ by
     change (eLpNorm (h ∘ (Subtype.val : G → Ω)) q μ_G).toReal = (eLpNorm h q μ).toReal
     rw [← hemb.eLpNorm_map_measure, hmap_eq]
   have hsum_lp : ∀ (J : Finset I) (a : I → ℂ) (q : ℝ≥0∞),
-      MeasureTheory.lpNorm (∑ j ∈ J, a j • (fun y : G ↦ D j y.1)) q μ_G =
+      MeasureTheory.lpNorm (∑ j ∈ J, a j • (fun y : G ↦ D j y.val)) q μ_G =
         MeasureTheory.lpNorm (∑ j ∈ J, a j • D j) q μ := fun J a q ↦ by
-    rw [show (∑ j ∈ J, a j • (fun y : G ↦ D j y.1)) = fun y : G ↦ (∑ j ∈ J, a j • D j) y.1 by
+    rw [show (∑ j ∈ J, a j • (fun y : G ↦ D j y.val)) = fun y : G ↦ (∑ j ∈ J, a j • D j) y.val by
       ext y; simp [Finset.sum_apply], hlp_comp]
   have heps_tr : ∀ (p ε : ℝ) (u m : ℕ) (ξ_G : Fin m → G),
-      IsSparseEpsLpUniversalDiscretization μ_G p ε (fun i (y : G) ↦ D i y.1) u ξ_G →
-        IsSparseEpsLpUniversalDiscretization μ p ε D u (fun j ↦ (ξ_G j).1) := by
+      IsSparseEpsLpUniversalDiscretization μ_G p ε (fun i (y : G) ↦ D i y.val) u ξ_G →
+        IsSparseEpsLpUniversalDiscretization μ p ε D u (fun j ↦ (ξ_G j).val) := by
     intro p ε u m ξ_G hξ
     refine ⟨hξ.1, fun f hf ↦ ?_⟩
     rcases mem_sparseSet_iff_exists_sum.mp hf with ⟨J, c, hJ, rfl⟩
     have heval : ∀ j : Fin m,
-        (∑ k ∈ J, c k • (fun y : G ↦ D k y.1)) (ξ_G j) = (∑ k ∈ J, c k • D k) (ξ_G j).1 :=
+        (∑ k ∈ J, c k • (fun y : G ↦ D k y.val)) (ξ_G j) = (∑ k ∈ J, c k • D k) (ξ_G j).val :=
       fun _ ↦ by simp [Finset.sum_apply]
     simpa only [hsum_lp J c (ENNReal.ofReal p), heval] using
       hξ.2 _ (sum_smul_mem_sparseSet hJ c)
-  refine ⟨G, inferInstance, μ_G, hprob_G, Subtype.val, ?_, fun i y ↦ hD i y.1,
+  refine ⟨G, inferInstance, μ_G, hprob_G, Subtype.val, ?_, fun i y ↦ hD i y.val,
     ⟨hB.1, fun J a ↦ hsum_lp J a 2 ▸ hB.2 J a⟩,
     fun R₁ R₂ hR ↦ ⟨hR.1, hR.2.1, fun J a ↦ hsum_lp J a 2 ▸ hR.2.2 J a⟩,
     fun hO J a ↦ hsum_lp J a 2 ▸ hO J a, heps_tr, fun p u m ξ_G hξ ↦ ?_⟩
   · intro i
-    rw [show (fun y : G ↦ D i y.1) = (fun y : G ↦ g i y.1) from funext fun y ↦ hDg i y.2]
-    exact (hg_meas i).comp measurable_subtype_coe
+    rw [show (fun y : G ↦ D i y.val) = (fun y : G ↦ g i y.val) from funext fun y ↦ hDg i y.property]
+    exact (hg_meas i).comp measurable_subtypeVal
   · rw [← isSparseEpsLpUniversalDiscretization_half_iff] at hξ ⊢
     exact heps_tr p (1 / 2) u m ξ_G hξ
 
@@ -940,7 +941,7 @@ private lemma measure_pi_sum_tail_le {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
     rw [hF_prod]; dsimp only
     rw [integral_fintype_prod_eq_pow (f := fun x ↦ Real.exp (t * Y x)), Fintype.card_fin]
     exact (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hmgf_one m).trans_eq
-      (Real.exp_nat_mul _ m).symm
+      (Real.exp_natCast_mul m _).symm
   let μ_pi := Measure.pi fun _ : Fin m ↦ μ
   let S' := {ξ : Fin m → Ω | Real.exp (t * (ε * (m : ℝ) * μ_h)) ≤ F ξ}
   have hmarkov := (mul_meas_ge_le_integral_of_nonneg
@@ -1160,7 +1161,7 @@ theorem not_isSparseEpsLpUniversalDiscretization_of_lt_sparsity {Ω I : Type*} [
   rcases Finset.exists_subset_card_eq (by simpa using hu : u ≤ (Finset.univ : Finset I).card) with
     ⟨J, _, hJ_card⟩
   let L : (J → ℂ) →ₗ[ℂ] (Fin m → ℂ) :=
-    { toFun := fun c k ↦ ∑ j : J, c j * D j.1 (ξ k)
+    { toFun := fun c k ↦ ∑ j : J, c j * D j.val (ξ k)
       map_add' := fun c₁ c₂ ↦ by ext k; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun r c ↦ by ext k; simp [Finset.mul_sum, mul_assoc] }
   have hnot_inj : ¬ Function.Injective L := fun hinj ↦ by
@@ -1173,10 +1174,10 @@ theorem not_isSparseEpsLpUniversalDiscretization_of_lt_sparsity {Ω I : Type*} [
   have hf_mem : f ∈ sparseSet D u := sum_smul_mem_sparseSet hJ_card.le a
   have hf_eval : ∀ k : Fin m, f (ξ k) = 0 := fun k ↦ by
     calc
-      f (ξ k) = ∑ j : J, a j.1 * D j.1 (ξ k) := by
+      f (ξ k) = ∑ j : J, a j.val * D j.val (ξ k) := by
         simp only [f, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         exact (Finset.sum_coe_sort J fun i ↦ a i * D i (ξ k)).symm
-      _ = ∑ j : J, c₀ j * D j.1 (ξ k) := Finset.sum_congr rfl fun j _ ↦ by simp [a, j.2]
+      _ = ∑ j : J, c₀ j * D j.val (ξ k) := Finset.sum_congr rfl fun j _ ↦ by simp [a, j.property]
       _ = L c₀ k := rfl
       _ = 0 := congrFun (LinearMap.mem_ker.mp hc₀_ker) k
   have hemp_zero : (1 / (m : ℝ)) * ∑ k : Fin m, ‖f (ξ k)‖ ^ p = 0 := by
@@ -1185,8 +1186,8 @@ theorem not_isSparseEpsLpUniversalDiscretization_of_lt_sparsity {Ω I : Type*} [
     by_contra hall; push Not at hall; exact hc₀_ne (funext hall)
   rcases hc₀_ex with ⟨j₀, hj₀⟩
   have hsum_pos : 0 < ∑ i ∈ J, ‖a i‖ ^ 2 :=
-    Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨j₀.1, j₀.2, by
-      simp only [a, j₀.2, ↓reduceDIte]; exact pow_pos (norm_pos_iff.mpr hj₀) 2⟩
+    Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨j₀.val, j₀.property, by
+      simp only [a, j₀.property, ↓reduceDIte]; exact pow_pos (norm_pos_iff.mpr hj₀) 2⟩
   have hl2_pos : 0 < K * MeasureTheory.lpNorm f 2 μ ^ 2 := hsum_pos.trans_le (hB.2 J a)
   have hl2_ne : MeasureTheory.lpNorm f 2 μ ≠ 0 := fun h0 ↦ by simp [h0] at hl2_pos
   have hnot_ae0 : ¬ (f =ᵐ[μ] 0) := fun hae ↦

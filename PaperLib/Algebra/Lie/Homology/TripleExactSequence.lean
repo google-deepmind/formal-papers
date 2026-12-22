@@ -41,6 +41,11 @@ chain maps and the concrete bracket-quotient identifications connecting `TripleM
   `LieAlgebra.exact_tripleBracketQuotToPairBracketQuot_pairBracketQuotToTripleQuotBracket`,
   `LieAlgebra.pairBracketQuotToTripleQuotBracket_surjective`: step-by-step exactness of the
   concrete 8-term triple sequence.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ theorem pairChainSubmodule_succ_eq_span (N : LieIdeal R L) (m : ℕ) :
     pairChainSubmodule R L N (m + 1) =
       Submodule.span R
         {w | ∃ (y : N) (v : Fin m → L),
-          w = exteriorPower.ιMulti R (m + 1) (Fin.cons y.1 v)} := by
+          w = exteriorPower.ιMulti R (m + 1) (Fin.cons y.val v)} := by
   set S : Submodule R (⋀[R]^(m + 1) L) :=
     Submodule.span R
-      {w | ∃ (y : N) (v : Fin m → L), w = exteriorPower.ιMulti R (m + 1) (Fin.cons y.1 v)}
+      {w | ∃ (y : N) (v : Fin m → L), w = exteriorPower.ιMulti R (m + 1) (Fin.cons y.val v)}
   refine le_antisymm ?_ ?_
   · set Q := (⋀[R]^(m + 1) L) ⧸ S
     have hkill_coord : ∀ (v : Fin (m + 1) → L) (i : Fin (m + 1)) (z : L), z ∈ N →
@@ -94,8 +99,8 @@ theorem pairChainSubmodule_succ_eq_span (N : LieIdeal R L) (m : ℕ) :
         rw [hcons]
         exact Submodule.subset_span ⟨⟨z, hz⟩, _, rfl⟩
     have hcongr_fin : ∀ (n : ℕ) (hn : n ≤ m + 1) (u v : Fin (m + 1) → L),
-        (∀ i : Fin (m + 1), i.1 < n → N.mkQ (u i) = N.mkQ (v i)) →
-        (∀ i : Fin (m + 1), n ≤ i.1 → u i = v i) →
+        (∀ i : Fin (m + 1), i.val < n → N.mkQ (u i) = N.mkQ (v i)) →
+        (∀ i : Fin (m + 1), n ≤ i.val → u i = v i) →
         S.mkQ (exteriorPower.ιMulti R (m + 1) u) = S.mkQ (exteriorPower.ιMulti R (m + 1) v) := by
       intro n
       induction n with
@@ -198,7 +203,7 @@ theorem pairChainSubmodule_succ_eq_span (N : LieIdeal R L) (m : ℕ) :
   · rw [Submodule.span_le]
     rintro _ ⟨y, v, rfl⟩
     rw [SetLike.mem_coe, mem_pairChainSubmodule_iff, exteriorPower.map_apply_ιMulti]
-    have h0 : (N.mkQ.toLinearMap ∘ Fin.cons y.1 v) 0 = 0 := by simp [N.mkQ_eq_zero.mpr y.2]
+    have h0 : (N.mkQ.toLinearMap ∘ Fin.cons y.val v) 0 = 0 := by simp [N.mkQ_eq_zero.mpr y.property]
     exact (exteriorPower.ιMulti R (m + 1)).map_coord_zero 0 h0
 
 /-- For any surjective Lie homomorphism `f : L →ₗ⁅R⁆ L'` and ideal `N' = N.map f`,
@@ -220,7 +225,7 @@ theorem pairChainSubmoduleMap_surjective {L' : Type uL'} [LieRing L'] [LieAlgebr
     rw [pairChainSubmodule_succ_eq_span R L' N' m] at hw'
     have hgen : ∀ u ∈
         ({w | ∃ (y' : N') (v' : Fin m → L'),
-          w = exteriorPower.ιMulti R (m + 1) (Fin.cons y'.1 v')} : Set (⋀[R]^(m + 1) L')),
+          w = exteriorPower.ιMulti R (m + 1) (Fin.cons y'.val v')} : Set (⋀[R]^(m + 1) L')),
         u ∈ Submodule.map (pairChainSubmodule R L' N' (m + 1)).subtype
           (LinearMap.range (pairChainSubmoduleMap f hN.le (m + 1))) := by
       rintro _ ⟨⟨y', hy'⟩, v', rfl⟩
@@ -279,8 +284,8 @@ theorem tripleQuotMap_def :
         tripleChainSubmodule R L I J n ≤ pairChainSubmodule R L J n) w) = 0
     apply Subtype.ext
     rw [coe_pairChainSubmoduleMap, ZeroMemClass.coe_zero]
-    change exteriorPower.map n I.mkQ.toLinearMap w.1 = 0
-    exact (mem_tripleChainSubmodule_iff.mp w.2).1
+    change exteriorPower.map n I.mkQ.toLinearMap w.val = 0
+    exact (mem_tripleChainSubmodule_iff.mp w.property).1
 
 /-- First object of `tripleShortComplex R L I J`. -/
 @[simp]
@@ -330,10 +335,10 @@ theorem tripleShortComplex_shortExact : (tripleShortComplex R L I J).ShortExact 
     · intro hwI
       exact ⟨⟨w, mem_tripleChainSubmodule_iff.mpr ⟨hwI, mem_pairChainSubmodule_iff.mp hw⟩⟩, rfl⟩
     · rintro ⟨x, hx⟩
-      have hxw : x.1 = w := congrArg Subtype.val hx
+      have hxw : x.val = w := congrArg Subtype.val hx
       dsimp only
       rw [← hxw]
-      exact (mem_tripleChainSubmodule_iff.mp x.2).1
+      exact (mem_tripleChainSubmodule_iff.mp x.property).1
   · rw [ShortComplex.map_f, HomologicalComplex.eval_map, tripleShortComplex_f,
       tripleChainComplexIncl_f]
     change Function.Injective (Submodule.inclusion (inf_le_right :
@@ -498,7 +503,7 @@ noncomputable def tripleBracketQuotToPairBracketQuot :
 `(I ∩ J) ⧸ ([L, I ∩ J] + [I, J])`. -/
 theorem tripleBracketQuotToPairBracketQuot_mk (z : ↥(I ⊓ J)) :
     tripleBracketQuotToPairBracketQuot R L I J (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨z.1, z.2.2⟩ := by
+      Submodule.Quotient.mk ⟨z.val, z.property.2⟩ := by
   rfl
 
 /-- Natural linear map `J ⧸ [L, J] →ₗ[R] (I + J) ⧸ (I + [L, J])` induced by inclusion
@@ -518,7 +523,7 @@ noncomputable def pairBracketQuotToTripleQuotBracket :
 @[simp]
 theorem pairBracketQuotToTripleQuotBracket_mk (j : J) :
     pairBracketQuotToTripleQuotBracket R L I J (Submodule.Quotient.mk j) =
-      Submodule.Quotient.mk ⟨j.1, LieSubmodule.mem_sup_right j.2⟩ := by
+      Submodule.Quotient.mk ⟨j.val, LieSubmodule.mem_sup_right j.property⟩ := by
   rfl
 
 /-- Exactness at `H₃(L ⧸ I, (I + J)/I)` in the concrete triple exact sequence. -/
@@ -557,21 +562,21 @@ theorem exact_tripleBracketQuotToPairBracketQuot_pairBracketQuotToTripleQuotBrac
     have hdJ : d ∈ J := by
       have hle : ⁅(⊤ : LieIdeal R L), J⁆ ≤ J := LieSubmodule.lie_le_right _ _
       exact hle hd
-    have ha_eq : a = j.1 - d := eq_sub_of_add_eq had
-    have haJ : a ∈ J := ha_eq ▸ J.sub_mem j.2 hdJ
+    have ha_eq : a = j.val - d := eq_sub_of_add_eq had
+    have haJ : a ∈ J := ha_eq ▸ J.sub_mem j.property hdJ
     refine ⟨Submodule.Quotient.mk ⟨a, ⟨ha, haJ⟩⟩, ?_⟩
     rw [tripleBracketQuotToPairBracketQuot_mk, Submodule.Quotient.eq,
       Submodule.mem_comap, Submodule.coe_subtype, LieSubmodule.mem_toSubmodule]
     have hdiff : (⟨a, haJ⟩ : J) - j = ⟨-d, J.neg_mem hdJ⟩ := Subtype.ext (by
-      change a - j.1 = -d; rw [ha_eq]; abel)
+      change a - j.val = -d; rw [ha_eq]; abel)
     rw [hdiff]
     exact ⁅(⊤ : LieIdeal R L), J⁆.neg_mem hd
   · rintro ⟨u, hu⟩
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     rw [tripleBracketQuotToPairBracketQuot_mk, Submodule.Quotient.eq,
       Submodule.mem_comap, Submodule.coe_subtype, LieSubmodule.mem_toSubmodule] at hu
-    refine ⟨z.1, z.2.1, j.1 - z.1, ?_, by abel⟩
-    have hneg : -(z.1 - j.1) = j.1 - z.1 := by abel
+    refine ⟨z.val, z.property.1, j.val - z.val, ?_, by abel⟩
+    have hneg : -(z.val - j.val) = j.val - z.val := by abel
     rw [← hneg]
     exact ⁅(⊤ : LieIdeal R L), J⁆.neg_mem hu
 
@@ -648,8 +653,8 @@ theorem exact_triplePairMultiplierToBracketQuot_tripleBracketQuotToPairBracketQu
       (pairChainComplex k L J).homologyπ 1
         ((HomologicalComplex.cyclesMap (tripleChainComplexIncl k L I J) 1) c) at hnat
     have hcyc : ((pairChainComplex k L J).iCycles 1
-          ((HomologicalComplex.cyclesMap (tripleChainComplexIncl k L I J) 1) c)).1 =
-        ((tripleChainComplex k L I J).iCycles 1 c).1 := by
+          ((HomologicalComplex.cyclesMap (tripleChainComplexIncl k L I J) 1) c)).val =
+        ((tripleChainComplex k L I J).iCycles 1 c).val := by
       have hc := congrArg (· c) (ModuleCat.hom_ext_iff.mp
         (HomologicalComplex.cyclesMap_i (tripleChainComplexIncl k L I J) 1))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, tripleChainComplexIncl_f] at hc

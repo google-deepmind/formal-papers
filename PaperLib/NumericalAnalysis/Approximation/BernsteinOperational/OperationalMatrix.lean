@@ -90,6 +90,9 @@ Bernstein bases and three-dimensional space-time expansions $\psi_M(t)^{\mathsf{
 * J. Shen, T. Tang, and L.-L. Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
   Springer Series in Computational Mathematics **41**, Springer-Verlag, Berlin, 2011,
   DOI `10.1007/978-3-540-71041-7`, ISBN `978-3-540-71040-0`.
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,9 +668,10 @@ private lemma eq_zero_of_sum_bernsteinBasisFn_eq_zero_on_Icc {M : ℕ} (d : Fin 
     (hd : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∑ i : Fin (M + 1), d i * bernsteinBasisFn M i s = 0) :
     ∀ i : Fin (M + 1), d i = 0 := by
   have hfun : ∑ i : Fin (M + 1),
-      d i • (fun x : Set.Icc (0 : ℝ) 1 ↦ bernsteinBasisFn M i x.1) = 0 := by
+      d i • (fun x : Set.Icc (0 : ℝ) 1 ↦ bernsteinBasisFn M i x.val) = 0 := by
     ext x
-    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hd x.1 x.2
+    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hd x.val
+        x.property
   exact fun i ↦ Fintype.linearIndependent_iff.mp (linearIndependent_bernsteinBasisFn_Icc M) d hfun i
 
 /-- **Unique coefficient theorem for 3D space-time Bernstein expansions**:

@@ -30,6 +30,11 @@ invariants and Hoffmann–Ostenhof equality.
 * `LiebThirring.hoffmannOstenhof_gaussian`: specialization of
   `LiebThirring.hoffmannOstenhof_rankOne` showing exact Hoffmann–Ostenhof equality for `γ_g` with
   strictly positive kinetic energy `d`.
+
+## References
+
+* Robert Seiringer, Jan Philip Solovej, *A simple approach to Lieb--Thirring type inequalities*,
+  arXiv:2303.04504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +342,7 @@ private lemma gaussianStateFun_sq_eq (x : E) :
     rw [← Real.rpow_natCast ((2 / Real.pi) ^ _) 2, ← Real.rpow_mul (by positivity)]
     congr 1; ring
   have hexp : (Real.exp (-‖x‖ ^ 2)) ^ 2 = Real.exp (-2 * ‖x‖ ^ 2) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [gaussianStateFun_def, mul_pow, hpow, hexp]
 
 omit [MeasurableSpace E] [BorelSpace E] in

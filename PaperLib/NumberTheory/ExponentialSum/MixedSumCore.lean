@@ -98,7 +98,7 @@ private noncomputable def badPlacesFinset :
   let _ := Classical.decEq (Place F (RatFunc F))
   refine insert (Place.infty F) (insert (Place.adicOfIrreducible (irreducible_X (R := F))) ?_)
   exact ((monicIrredsLe F 2).filter (fun q ↦ q ∣ (X ^ 2 + 1 : F[X]))).attach.image fun q ↦
-    Place.adicOfIrreducible (mem_monicIrredsLe.mp (mem_filter.mp q.2).1).2.1
+    Place.adicOfIrreducible (mem_monicIrredsLe.mp (mem_filter.mp q.property).1).2.1
 
 private lemma mem_badPlacesFinset_iff (P : Place F (RatFunc F)) :
     P ∈ badPlacesFinset F ↔ P ∈ ratFuncBadPlaces F := by
@@ -198,7 +198,7 @@ private lemma good_finite_place_trace_sum_ratFunc (χ : AddChar F ℂ) (u v : F)
   set T_F := (Place.finite_setOf_degree_le hF n).toFinset.filter (· ∉ badPlacesFinset F)
   let toPoly : Place F (RatFunc F) → F[X] := fun P ↦
     match (Place.ratFuncEquivMonicIrreducible F).symm P with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ P : Place F (RatFunc F), P ∉ badPlacesFinset F →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly P = q ∧ P = Place.adicOfIrreducible hqi := fun P hP ↦ by
@@ -850,7 +850,7 @@ private lemma exists_poly_artinSchreierFieldLSeries_one
   have hPK_coe : ∀ a : ZMod p, a ≠ 0 →
       ((PK a : ℂ[X]) : PowerSeries ℂ) = artinSchreierFieldLSeries p SfK fK a := fun a ha ↦ by
     ext n; rw [coeff_coe]
-    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range, Nat.lt_succ_iff]
     split_ifs with hle
     · rfl
     · exact (coeff_artinSchreierFieldLSeries_eq_zero_of_gt p hK hexK SfK mK ⟨Q₀, hQ₀⟩

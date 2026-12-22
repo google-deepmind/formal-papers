@@ -60,7 +60,7 @@ lemma isMultilinear_C {ι R : Type*} [CommSemiring R] (c : R) :
     IsMultilinear (C c : MvPolynomial ι R) := fun m hm i ↦ by
   classical
   rw [mem_support_iff, coeff_C] at hm
-  by_cases h0 : 0 = m
+  by_cases h0 : m = 0
   · subst h0; simp
   · simp [h0] at hm
 
@@ -74,7 +74,7 @@ lemma isMultilinear_X {ι R : Type*} [CommSemiring R] (j : ι) :
     IsMultilinear (X j : MvPolynomial ι R) := fun m hm i ↦ by
   classical
   rw [mem_support_iff, coeff_X] at hm
-  by_cases hs : Finsupp.single j 1 = m
+  by_cases hs : m = Finsupp.single j 1
   · subst hs
     by_cases hij : i = j <;> simp [hij]
   · simp [hs] at hm
@@ -94,7 +94,7 @@ lemma IsMultilinear.mul_C_left {ι R : Type*} [CommSemiring R] {p : MvPolynomial
   classical
   obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.mp (support_mul _ _ hm)
   rw [mem_support_iff, coeff_C] at ha
-  by_cases ha0 : 0 = a
+  by_cases ha0 : a = 0
   · subst ha0; simpa using hp b hb i
   · simp [ha0] at ha
 
@@ -158,7 +158,7 @@ private lemma isMultilinear_prod_affine {ι : Type*} (s : Finset ι)
     simp only [Finset.prod_empty, isMultilinear_one, true_and]
     intro m hm i _
     rw [MvPolynomial.mem_support_iff, ← MvPolynomial.C_1, MvPolynomial.coeff_C] at hm
-    by_cases hm0 : 0 = m
+    by_cases hm0 : m = 0
     · subst hm0; rfl
     · simp [hm0] at hm
   | insert j s hj ih =>
@@ -168,17 +168,17 @@ private lemma isMultilinear_prod_affine {ι : Type*} (s : Finset ι)
       intro q hq
       rcases Finset.mem_union.mp (MvPolynomial.support_add hq) with hq1 | hq2
       · rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C] at hq1
-        by_cases hq0 : 0 = q
+        by_cases hq0 : q = 0
         · subst hq0; simp
         · simp [hq0] at hq1
       · obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hq2)
         rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C] at hu
-        have hu0 : 0 = u := by
+        have hu0 : u = 0 := by
           by_contra hne; simp [hne] at hu
         subst hu0
         rw [zero_add]
         rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_X] at hv
-        have hv1 : Finsupp.single j 1 = v := by
+        have hv1 : v = Finsupp.single j 1 := by
           by_contra hne; simp [hne] at hv
         subst hv1
         exact ⟨by simp, fun i hij ↦ by simp [hij]⟩
@@ -186,14 +186,14 @@ private lemma isMultilinear_prod_affine {ι : Type*} (s : Finset ι)
     · obtain ⟨q, hqm, p, hpm, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hm)
       by_cases hij : i = j
       · subst hij
-        rw [Finsupp.add_apply, ih.2 p hpm i hj, add_zero]
+        rw [add_apply, ih.2 p hpm i hj, add_zero]
         exact (hQ q hqm).1
-      · rw [Finsupp.add_apply, (hQ q hqm).2 i hij, zero_add]
+      · rw [add_apply, (hQ q hqm).2 i hij, zero_add]
         exact ih.1 p hpm i
     · obtain ⟨q, hqm, p, hpm, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hm)
       have hij : i ≠ j := fun h ↦ hi (h ▸ Finset.mem_insert_self j s)
       have his : i ∉ s := fun h ↦ hi (Finset.mem_insert_of_mem h)
-      rw [Finsupp.add_apply, (hQ q hqm).2 i hij, ih.2 p hpm i his, add_zero]
+      rw [add_apply, (hQ q hqm).2 i hij, ih.2 p hpm i his, add_zero]
 
 /-- Every multilinear Lagrange basis polynomial `BooleanFunction.lagrangeBasisPoly x` is
 multilinear. -/

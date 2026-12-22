@@ -43,6 +43,11 @@ graphs `⊤`, `⊥ : SimpleGraph (Fin 3)`, and `⊥ : SimpleGraph (Fin 4)`.
   `SimpleGraph.RightAngledArtinGroup.supportGraph_bot_fin4_equiv_top_fin3`,
   `SimpleGraph.RightAngledArtinGroup.not_isAcyclic_supportGraph_bot_fin4`: benchmarks for
   complete graphs, `bot_3`, and `bot_4`.
+
+## References
+
+* Manuel Wiedmer, *Right-angled Artin groups as finite-index subgroups of their outer
+  automorphism groups*, arXiv:2209.02033 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +76,7 @@ theorem linkIntersectionCompl_def (Γ : SimpleGraph V) (v w : V) :
 @[simp, grind =]
 theorem linkIntersectionCompl_adj {Γ : SimpleGraph V} {v w : V}
     {x y : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V)} :
-    (linkIntersectionCompl Γ v w).Adj x y ↔ Γ.Adj x.1 y.1 := Iff.rfl
+    (linkIntersectionCompl Γ v w).Adj x y ↔ Γ.Adj x.val y.val := Iff.rfl
 
 private lemma notMem_neighborSet_inter (Γ : SimpleGraph V) (v w : V) :
     v ∉ Γ.neighborSet v ∩ Γ.neighborSet w := fun h ↦ Γ.loopless.irrefl v h.1
@@ -82,7 +87,7 @@ def IsSILPair (Γ : SimpleGraph V) (v w : V) : Prop :=
   v ≠ w ∧ ¬ Γ.Adj v w ∧
     ∃ C : (linkIntersectionCompl Γ v w).ConnectedComponent,
       ∀ x : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V),
-        (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.1 ≠ v ∧ x.1 ≠ w
+        (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.val ≠ v ∧ x.val ≠ w
 
 /-- Definitional characterization of `IsSILPair`. -/
 theorem isSILPair_iff {Γ : SimpleGraph V} {v w : V} :
@@ -90,7 +95,8 @@ theorem isSILPair_iff {Γ : SimpleGraph V} {v w : V} :
       v ≠ w ∧ ¬ Γ.Adj v w ∧
         ∃ C : (linkIntersectionCompl Γ v w).ConnectedComponent,
           ∀ x : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V),
-            (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.1 ≠ v ∧ x.1 ≠ w := Iff.rfl
+            (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.val ≠ v ∧ x.val ≠ w :=
+                Iff.rfl
 
 /-- Distinctness of vertices in a `SIL`-pair. -/
 theorem IsSILPair.ne {Γ : SimpleGraph V} {v w : V} (h : IsSILPair Γ v w) : v ≠ w := h.1
@@ -105,14 +111,14 @@ theorem IsSILPair.symm {Γ : SimpleGraph V} {v w : V} (h : IsSILPair Γ v w) :
   have heq : (Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ = (Γ.neighborSet w ∩ Γ.neighborSet v)ᶜ := by
     rw [Set.inter_comm]
   let e : linkIntersectionCompl Γ v w ≃g linkIntersectionCompl Γ w v :=
-    { toFun := fun x ↦ ⟨x.1, heq ▸ x.2⟩
-      invFun := fun y ↦ ⟨y.1, heq.symm ▸ y.2⟩
+    { toFun := fun x ↦ ⟨x.val, heq ▸ x.property⟩
+      invFun := fun y ↦ ⟨y.val, heq.symm ▸ y.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_rel_iff' := Iff.rfl }
   rcases h with ⟨hvw, hnadj, C, hC⟩
   refine ⟨hvw.symm, fun hadj ↦ hnadj hadj.symm, e.connectedComponentEquiv C, fun y hy ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := hC ⟨y.1, heq.symm ▸ y.2⟩
+  obtain ⟨h1, h2⟩ := hC ⟨y.val, heq.symm ▸ y.property⟩
     (e.connectedComponentEquiv.injective (by simpa [e] using hy))
   exact ⟨h2, h1⟩
 
@@ -229,9 +235,9 @@ def IsDayWadeSILObstruction (Γ : SimpleGraph V) (v : V) (e : (supportGraph Γ v
     ∃ (L_v : (deletedStar Γ v).ConnectedComponent)
       (L_w : (deletedStar Γ w).ConnectedComponent),
       deletedStarComponentSet Γ v L_v = deletedStarComponentSet Γ w L_w ∧
-      e.1 = s(deletedStarComponent Γ v
+      e.val = s(deletedStarComponent Γ v
         (fun h ↦ (mem_closedStar_iff.mp h).elim hvw.symm hnadj), L_v) ∧
-      f.1 = s(deletedStarComponent Γ w
+      f.val = s(deletedStarComponent Γ w
         (fun h ↦ (mem_closedStar_iff.mp h).elim hvw (fun hadj ↦ hnadj hadj.symm)), L_w)
 
 /-- Definitional unfolding of `IsDayWadeSILObstruction`. -/
@@ -243,9 +249,9 @@ theorem isDayWadeSILObstruction_iff (Γ : SimpleGraph V) (v : V)
         ∃ (L_v : (deletedStar Γ v).ConnectedComponent)
           (L_w : (deletedStar Γ w).ConnectedComponent),
           deletedStarComponentSet Γ v L_v = deletedStarComponentSet Γ w L_w ∧
-          e.1 = s(deletedStarComponent Γ v
+          e.val = s(deletedStarComponent Γ v
             (fun h ↦ (mem_closedStar_iff.mp h).elim hvw.symm hnadj), L_v) ∧
-          f.1 = s(deletedStarComponent Γ w
+          f.val = s(deletedStarComponent Γ w
             (fun h ↦ (mem_closedStar_iff.mp h).elim hvw (fun hadj ↦ hnadj hadj.symm)), L_w) :=
   Iff.rfl
 
@@ -321,20 +327,20 @@ private lemma closedStarCompl_subset_linkIntersectionCompl (Γ : SimpleGraph V) 
 
 private def deletedStarToLinkIntersectionComplHom (Γ : SimpleGraph V) (v w : V) :
     deletedStar Γ v →g linkIntersectionCompl Γ v w where
-  toFun z := ⟨z.1, closedStarCompl_subset_linkIntersectionCompl Γ v w z.2⟩
+  toFun z := ⟨z.val, closedStarCompl_subset_linkIntersectionCompl Γ v w z.property⟩
   map_rel' hadj := hadj
 
 private def walk_deletedStar_to_linkIntersectionCompl {Γ : SimpleGraph V} {v w : V}
     {x y : ((closedStar Γ v)ᶜ : Set V)} (p : (deletedStar Γ v).Walk x y) :
     (linkIntersectionCompl Γ v w).Walk
-      ⟨x.1, closedStarCompl_subset_linkIntersectionCompl Γ v w x.2⟩
-      ⟨y.1, closedStarCompl_subset_linkIntersectionCompl Γ v w y.2⟩ :=
+      ⟨x.val, closedStarCompl_subset_linkIntersectionCompl Γ v w x.property⟩
+      ⟨y.val, closedStarCompl_subset_linkIntersectionCompl Γ v w y.property⟩ :=
   p.map (deletedStarToLinkIntersectionComplHom Γ v w)
 
 private lemma linkIntersectionCompl_component_eq_deletedStarComponentSet
     {Γ : SimpleGraph V} (v w : V) {C : (linkIntersectionCompl Γ v w).ConnectedComponent}
     (havoid : ∀ z : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V),
-      (linkIntersectionCompl Γ v w).connectedComponentMk z = C → z.1 ≠ v)
+      (linkIntersectionCompl Γ v w).connectedComponentMk z = C → z.val ≠ v)
     {x₀ : V} {hx₀ : x₀ ∈ (Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ}
     (hx₀C : (linkIntersectionCompl Γ v w).connectedComponentMk ⟨x₀, hx₀⟩ = C) :
     ∃ (hx₀_v : x₀ ∉ closedStar Γ v),
@@ -342,7 +348,7 @@ private lemma linkIntersectionCompl_component_eq_deletedStarComponentSet
         (linkIntersectionCompl Γ v w).connectedComponentMk ⟨u, hu⟩ = C} =
         deletedStarComponentSet Γ v (deletedStarComponent Γ v hx₀_v) := by
   have notMem_of_eq : ∀ z : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V),
-      (linkIntersectionCompl Γ v w).connectedComponentMk z = C → z.1 ∉ closedStar Γ v := by
+      (linkIntersectionCompl Γ v w).connectedComponentMk z = C → z.val ∉ closedStar Γ v := by
     intro z hz hcs
     rcases mem_closedStar_iff.mp hcs with heqv | hvz
     · exact havoid z hz heqv
@@ -352,8 +358,8 @@ private lemma linkIntersectionCompl_component_eq_deletedStarComponentSet
   have walk_lift : ∀ {a b : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V)}
       (_ : (linkIntersectionCompl Γ v w).Walk a b),
       (linkIntersectionCompl Γ v w).connectedComponentMk a = C →
-      ∃ (ha' : a.1 ∉ closedStar Γ v) (hb' : b.1 ∉ closedStar Γ v),
-        (deletedStar Γ v).Reachable ⟨a.1, ha'⟩ ⟨b.1, hb'⟩ := by
+      ∃ (ha' : a.val ∉ closedStar Γ v) (hb' : b.val ∉ closedStar Γ v),
+        (deletedStar Γ v).Reachable ⟨a.val, ha'⟩ ⟨b.val, hb'⟩ := by
     intro a b p
     induction p with
     | nil => intro ha; exact ⟨notMem_of_eq _ ha, notMem_of_eq _ ha, Reachable.refl _⟩
@@ -362,7 +368,7 @@ private lemma linkIntersectionCompl_component_eq_deletedStarComponentSet
       have hyC : (linkIntersectionCompl Γ v w).connectedComponentMk y = C :=
         (ConnectedComponent.sound hxy.reachable).symm.trans ha
       obtain ⟨hy', hz', hreach⟩ := ih hyC
-      have hadj : (deletedStar Γ v).Adj ⟨x.1, notMem_of_eq x ha⟩ ⟨y.1, hy'⟩ := hxy
+      have hadj : (deletedStar Γ v).Adj ⟨x.val, notMem_of_eq x ha⟩ ⟨y.val, hy'⟩ := hxy
       exact ⟨notMem_of_eq x ha, hz', Reachable.trans hadj.reachable hreach⟩
   have hx₀_v : x₀ ∉ closedStar Γ v := notMem_of_eq _ hx₀C
   refine ⟨hx₀_v, Set.ext fun u ↦ ?_⟩
@@ -388,7 +394,7 @@ theorem common_deletedStarComponentSet_iff_component_linkIntersectionCompl
        L = deletedStarComponentSet Γ v C₁ ∧ L = deletedStarComponentSet Γ w C₂) ↔
       ∃ C : (linkIntersectionCompl Γ v w).ConnectedComponent,
         (∀ x : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V),
-          (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.1 ≠ v ∧ x.1 ≠ w) ∧
+          (linkIntersectionCompl Γ v w).connectedComponentMk x = C → x.val ≠ v ∧ x.val ≠ w) ∧
         L = {u : V | ∃ hu : u ∈ (Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ,
           (linkIntersectionCompl Γ v w).connectedComponentMk ⟨u, hu⟩ = C} := by
   constructor
@@ -398,37 +404,37 @@ theorem common_deletedStarComponentSet_iff_component_linkIntersectionCompl
       ⟨x₀, closedStarCompl_subset_linkIntersectionCompl Γ v w hx₀⟩
     have walk_mem : ∀ {a b : ((Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ : Set V)}
         (_ : (linkIntersectionCompl Γ v w).Walk a b),
-        a.1 ∈ deletedStarComponentSet Γ v C₁ → b.1 ∈ deletedStarComponentSet Γ v C₁ := by
+        a.val ∈ deletedStarComponentSet Γ v C₁ → b.val ∈ deletedStarComponentSet Γ v C₁ := by
       intro a b p
       induction p with
       | nil => exact id
       | @cons x y z hxy rest ih =>
         intro hxL
-        have hxy' : Γ.Adj x.1 y.1 := hxy
-        have hxL' : x.1 ∈ deletedStarComponentSet Γ w C₂ := hL ▸ hxL
-        have hyv : y.1 ≠ v := fun heq ↦
+        have hxy' : Γ.Adj x.val y.val := hxy
+        have hxL' : x.val ∈ deletedStarComponentSet Γ w C₂ := hL ▸ hxL
+        have hyv : y.val ≠ v := fun heq ↦
           notMem_closedStar_of_mem_deletedStarComponentSet hxL
             (mem_closedStar_iff.mpr (Or.inr
-              (Eq.subst (motive := fun t ↦ Γ.Adj t x.1) heq hxy'.symm)))
-        have hyw : y.1 ≠ w := fun heq ↦
+              (Eq.subst (motive := fun t ↦ Γ.Adj t x.val) heq hxy'.symm)))
+        have hyw : y.val ≠ w := fun heq ↦
           notMem_closedStar_of_mem_deletedStarComponentSet hxL'
             (mem_closedStar_iff.mpr (Or.inr
-              (Eq.subst (motive := fun t ↦ Γ.Adj t x.1) heq hxy'.symm)))
-        have hyI : ¬ (Γ.Adj v y.1 ∧ Γ.Adj w y.1) := y.2
-        have hyL : y.1 ∈ deletedStarComponentSet Γ v C₁ := by
-          by_cases hadjv : Γ.Adj v y.1
-          · have nadjw : ¬ Γ.Adj w y.1 := fun h' ↦ hyI ⟨hadjv, h'⟩
-            have hy_notw : y.1 ∉ closedStar Γ w := by simp [mem_closedStar_iff, hyw, nadjw]
-            have hadjw : (deletedStar Γ w).Adj ⟨x.1, hxL'.1⟩ ⟨y.1, hy_notw⟩ := hxy'
+              (Eq.subst (motive := fun t ↦ Γ.Adj t x.val) heq hxy'.symm)))
+        have hyI : ¬ (Γ.Adj v y.val ∧ Γ.Adj w y.val) := y.property
+        have hyL : y.val ∈ deletedStarComponentSet Γ v C₁ := by
+          by_cases hadjv : Γ.Adj v y.val
+          · have nadjw : ¬ Γ.Adj w y.val := fun h' ↦ hyI ⟨hadjv, h'⟩
+            have hy_notw : y.val ∉ closedStar Γ w := by simp [mem_closedStar_iff, hyw, nadjw]
+            have hadjw : (deletedStar Γ w).Adj ⟨x.val, hxL'.1⟩ ⟨y.val, hy_notw⟩ := hxy'
             exact hL ▸ ⟨hy_notw, (ConnectedComponent.sound hadjw.reachable).symm.trans hxL'.2⟩
-          · have hy_notv : y.1 ∉ closedStar Γ v := by simp [mem_closedStar_iff, hyv, hadjv]
-            have hadjv' : (deletedStar Γ v).Adj ⟨x.1, hxL.1⟩ ⟨y.1, hy_notv⟩ := hxy'
+          · have hy_notv : y.val ∉ closedStar Γ v := by simp [mem_closedStar_iff, hyv, hadjv]
+            have hadjv' : (deletedStar Γ v).Adj ⟨x.val, hxL.1⟩ ⟨y.val, hy_notv⟩ := hxy'
             exact ⟨hy_notv, (ConnectedComponent.sound hadjv'.reachable).symm.trans hxL.2⟩
         exact ih hyL
     refine ⟨C, fun y hy ↦ ?_, ?_⟩
     · obtain ⟨p⟩ := ConnectedComponent.exact hy.symm
-      have hyL : y.1 ∈ deletedStarComponentSet Γ v C₁ := walk_mem p ⟨hx₀, hx₀C₁⟩
-      have hyL' : y.1 ∈ deletedStarComponentSet Γ w C₂ := hL ▸ hyL
+      have hyL : y.val ∈ deletedStarComponentSet Γ v C₁ := walk_mem p ⟨hx₀, hx₀C₁⟩
+      have hyL' : y.val ∈ deletedStarComponentSet Γ w C₂ := hL ▸ hyL
       exact ⟨fun heq ↦ notMem_closedStar_of_mem_deletedStarComponentSet hyL
           (by rw [heq]; exact self_mem_closedStar Γ v),
         fun heq ↦ notMem_closedStar_of_mem_deletedStarComponentSet hyL'
@@ -452,8 +458,8 @@ theorem common_deletedStarComponentSet_iff_component_linkIntersectionCompl
     have heq : (Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ = (Γ.neighborSet w ∩ Γ.neighborSet v)ᶜ := by
       rw [Set.inter_comm]
     let e : linkIntersectionCompl Γ v w ≃g linkIntersectionCompl Γ w v :=
-      { toFun := fun x ↦ ⟨x.1, heq ▸ x.2⟩
-        invFun := fun y ↦ ⟨y.1, heq.symm ▸ y.2⟩
+      { toFun := fun x ↦ ⟨x.val, heq ▸ x.property⟩
+        invFun := fun y ↦ ⟨y.val, heq.symm ▸ y.property⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -465,9 +471,9 @@ theorem common_deletedStarComponentSet_iff_component_linkIntersectionCompl
       (he_mk ⟨x₀, hx₀⟩).symm.trans (congrArg e.connectedComponentEquiv hx₀C)
     obtain ⟨hx₀_w, hEq_w⟩ :=
       linkIntersectionCompl_component_eq_deletedStarComponentSet w v
-        (fun z hz ↦ (havoid ⟨z.1, heq.symm ▸ z.2⟩
+        (fun z hz ↦ (havoid ⟨z.val, heq.symm ▸ z.property⟩
           (e.connectedComponentEquiv.injective
-            ((he_mk ⟨z.1, heq.symm ▸ z.2⟩).trans hz))).2)
+            ((he_mk ⟨z.val, heq.symm ▸ z.property⟩).trans hz))).2)
         hx₀C'
     have hset_eq :
         {u : V | ∃ hu : u ∈ (Γ.neighborSet v ∩ Γ.neighborSet w)ᶜ,
@@ -515,10 +521,10 @@ theorem mem_closedStar_map_iff (e : Γ ≃g Δ) {v w : V} :
 /-- Graph isomorphism `deletedStar Γ v ≃g deletedStar Δ (e v)` induced by `e : Γ ≃g Δ`. -/
 def deletedStarCongr (e : Γ ≃g Δ) (v : V) :
     deletedStar Γ v ≃g deletedStar Δ (e v) where
-  toFun x := ⟨e x.1, mt (mem_closedStar_map_iff e).mp x.2⟩
-  invFun y := ⟨e.symm y.1, fun hy ↦ y.2 (by simpa using (mem_closedStar_map_iff e).mpr hy)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, mt (mem_closedStar_map_iff e).mp x.property⟩
+  invFun y := ⟨e.symm y.val, fun hy ↦ y.property (by simpa using (mem_closedStar_map_iff e).mpr hy)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 private lemma deletedStarComponentSet_map_congr (e : Γ ≃g Δ) (v : V)
@@ -592,15 +598,15 @@ theorem isSILPair_map_iff (e : Γ ≃g Δ) {v w : V} :
 private lemma mapEdgeSet_supportGraphCongr_refl (v : V) (x : (supportGraph Γ v).edgeSet) :
     (supportGraphCongr (Iso.refl : Γ ≃g Γ) v).mapEdgeSet x = x :=
   Subtype.ext <| by
-    change Sym2.map (supportGraphCongr (Iso.refl : Γ ≃g Γ) v) x.1 = x.1
-    rw [supportGraphCongr_refl]; exact congr($Sym2.map_id x.1)
+    change Sym2.map (supportGraphCongr (Iso.refl : Γ ≃g Γ) v) x.val = x.val
+    rw [supportGraphCongr_refl]; exact congr($Sym2.map_id x.val)
 
 private lemma mapEdgeSet_supportGraphCongr_trans {X : Type*} {Ε : SimpleGraph X}
     (e₁ : Γ ≃g Δ) (e₂ : Δ ≃g Ε) (v : V) (x : (supportGraph Γ v).edgeSet) :
     (supportGraphCongr e₂ (e₁ v)).mapEdgeSet ((supportGraphCongr e₁ v).mapEdgeSet x) =
       (supportGraphCongr (e₁.trans e₂) v).mapEdgeSet x :=
   Subtype.ext <| by
-    change Sym2.map (supportGraphCongr e₂ (e₁ v)) (Sym2.map (supportGraphCongr e₁ v) x.1) = _
+    change Sym2.map (supportGraphCongr e₂ (e₁ v)) (Sym2.map (supportGraphCongr e₁ v) x.val) = _
     rw [supportGraphCongr_trans, Sym2.map_map]; rfl
 
 private lemma isDayWadeSILObstruction_map (e : Γ ≃g Δ) {v w : V}
@@ -614,9 +620,9 @@ private lemma isDayWadeSILObstruction_map (e : Γ ≃g Δ) {v w : V}
   · change deletedStarComponentSet _ (e v) ((deletedStarCongr e v).connectedComponentEquiv L_v) =
       deletedStarComponentSet _ (e w) ((deletedStarCongr e w).connectedComponentEquiv L_w)
     rw [deletedStarComponentSet_map_congr, deletedStarComponentSet_map_congr, hL]
-  · change Sym2.map (supportGraphCongr e v) ed.1 = _
+  · change Sym2.map (supportGraphCongr e v) ed.val = _
     rw [hed]; exact congrArg (s(·, _)) (congrArg _ (Subtype.ext rfl))
-  · change Sym2.map (supportGraphCongr e w) fd.1 = _
+  · change Sym2.map (supportGraphCongr e w) fd.val = _
     rw [hfd]; exact congrArg (s(·, _)) (congrArg _ (Subtype.ext rfl))
 
 /-- Graph-isomorphism invariance of `IsDayWadeSILObstruction`. -/
@@ -807,16 +813,16 @@ private lemma supportGraph_bot_adj (v : V)
 `supportGraph ⊥ v` is canonically isomorphic to the complete graph on `{u : V // u ≠ v}`. -/
 def supportGraphBotEquivTopNe (v : V) :
     supportGraph (⊥ : SimpleGraph V) v ≃g (⊤ : SimpleGraph {u : V // u ≠ v}) where
-  toFun C := ⟨(Classical.choose C.exists_rep).1,
-    fun h ↦ (Classical.choose C.exists_rep).2 (mem_closedStar_iff.mpr (Or.inl h))⟩
+  toFun C := ⟨(Classical.choose C.exists_rep).val,
+    fun h ↦ (Classical.choose C.exists_rep).property (mem_closedStar_iff.mpr (Or.inl h))⟩
   invFun u := (deletedStar (⊥ : SimpleGraph V) v).connectedComponentMk
-    ⟨u.1, fun h ↦ (mem_closedStar_iff.mp h).elim u.2 id⟩
+    ⟨u.val, fun h ↦ (mem_closedStar_iff.mp h).elim u.property id⟩
   left_inv C := Classical.choose_spec C.exists_rep
   right_inv u := by
     dsimp; apply Subtype.ext
     have hspec := Classical.choose_spec
       (((deletedStar (⊥ : SimpleGraph V) v).connectedComponentMk
-        ⟨u.1, fun h ↦ (mem_closedStar_iff.mp h).elim u.2 id⟩).exists_rep)
+        ⟨u.val, fun h ↦ (mem_closedStar_iff.mp h).elim u.property id⟩).exists_rep)
     rw [(deletedStarComponent_bot_inj v).mp hspec]
   map_rel_iff' := by
     intro A B

@@ -535,7 +535,7 @@ def map {f : X → Y} (hf : DSmooth f) :
     ((DifferentialForm.exactForms k X V).comap (DifferentialForm.closedForms k X V).subtype)
     (LinearMap.codRestrict (DifferentialForm.closedForms k X V)
       ((DifferentialForm.pullback hf).comp (DifferentialForm.closedForms k Y V).subtype)
-      fun α ↦ DifferentialForm.pullback_mem_closedForms hf α.2)
+      fun α ↦ DifferentialForm.pullback_mem_closedForms hf α.property)
     fun _ hα ↦ DifferentialForm.pullback_mem_exactForms hf hα
 
 /-- Definitional unfolding of `DeRhamCohomology.map` as `Submodule.mapQ`. -/
@@ -546,7 +546,7 @@ theorem map_def {f : X → Y} (hf : DSmooth f) :
         ((DifferentialForm.exactForms k X V).comap (DifferentialForm.closedForms k X V).subtype)
         (LinearMap.codRestrict (DifferentialForm.closedForms k X V)
           ((DifferentialForm.pullback hf).comp (DifferentialForm.closedForms k Y V).subtype)
-          fun α ↦ DifferentialForm.pullback_mem_closedForms hf α.2)
+          fun α ↦ DifferentialForm.pullback_mem_closedForms hf α.property)
         fun _ hα ↦ DifferentialForm.pullback_mem_exactForms hf hα :=
   rfl
 
@@ -554,7 +554,8 @@ theorem map_def {f : X → Y} (hf : DSmooth f) :
 @[simp, grind =]
 theorem map_mk {f : X → Y} (hf : DSmooth f) (α : DifferentialForm.closedForms k Y V) :
     map hf (mk α) =
-      mk ⟨DifferentialForm.pullback hf α, DifferentialForm.pullback_mem_closedForms hf α.2⟩ :=
+      mk ⟨DifferentialForm.pullback hf α,
+        DifferentialForm.pullback_mem_closedForms hf α.property⟩ :=
   rfl
 
 /-- Contravariant functoriality on the identity smooth map:
@@ -611,16 +612,16 @@ def deRhamCohomologyLinearEquiv (e : X ≃ᵈ Y) :
       simp only [LinearMap.comp_apply, DeRhamCohomology.map_mk, LinearMap.id_apply]
       congr 1
       ext1
-      change e.differentialFormPullback (e.differentialFormPullback.symm α.1) = α.1
-      exact e.differentialFormPullback.apply_symm_apply α.1)
+      change e.differentialFormPullback (e.differentialFormPullback.symm α.val) = α.val
+      exact e.differentialFormPullback.apply_symm_apply α.val)
     (by
       apply LinearMap.ext
       refine DeRhamCohomology.mk_surjective.forall.mpr fun α ↦ ?_
       simp only [LinearMap.comp_apply, DeRhamCohomology.map_mk, LinearMap.id_apply]
       congr 1
       ext1
-      change e.differentialFormPullback.symm (e.differentialFormPullback α.1) = α.1
-      exact e.differentialFormPullback.symm_apply_apply α.1)
+      change e.differentialFormPullback.symm (e.differentialFormPullback α.val) = α.val
+      exact e.differentialFormPullback.symm_apply_apply α.val)
 
 /-- The underlying linear map of `e.deRhamCohomologyLinearEquiv` is `DeRhamCohomology.map`. -/
 theorem deRhamCohomologyLinearEquiv_def (e : X ≃ᵈ Y) :

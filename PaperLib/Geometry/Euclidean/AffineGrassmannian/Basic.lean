@@ -34,6 +34,11 @@ orthogonal basepoints.
   line separation estimates.
 * `EuclideanGeometry.AffineGrassmannian.planarXAxis`, `planarYAxis`, `planarHorizontalLineOne`:
   planar line witnesses in `AffineGrassmannian 2 1` and non-isometry witness for translation.
+
+## References
+
+* Jonathan M. Fraser, *On variants of the Furstenberg set problem*, arXiv:2409.03678 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

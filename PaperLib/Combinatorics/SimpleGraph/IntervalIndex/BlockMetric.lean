@@ -81,6 +81,8 @@ This module develops metric and block-decomposition properties of simple graphs 
   `doi:10.1016/0012-365x(78)90199-1`.
 * F. Harary and J. Nieminen, "Convexity in graphs", *J. Differential Geom.* (1981),
   `doi:10.4310/jdg/1214436096`.
+* Fábio Protti, João V. C. Thompson, *All-path convexity: Combinatorial and complexity aspects*,
+  arXiv:2303.18029 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -302,7 +304,7 @@ theorem IsBlock.dist_induce {B : Set V} (hB : G.IsBlock B) {u v : V} (hu : u ∈
 /-- The extended diameter of a block is at most the extended diameter of `G`. -/
 theorem IsBlock.ediam_le {B : Set V} (hB : G.IsBlock B) : (G.induce B).ediam ≤ G.ediam :=
   ediam_le_of_edist_le fun u v ↦ by
-    rw [IsBlock.edist_induce hB u.2 v.2]
+    rw [IsBlock.edist_induce hB u.property v.property]
     exact edist_le_ediam
 
 /-- The diameter of a block is at most the diameter of `G` when `G` has finite extended
@@ -437,19 +439,20 @@ theorem IsLeafBlock.isVertexConnected_two_of_two_le_degree [Finite V] [G.Locally
 /-- A block is a leaf block if and only if it has degree `1` in the block--cut incidence graph. -/
 theorem isLeafBlock_iff_degree_blockCutGraph_eq_one {B : G.BlockVertex}
     [Fintype ↑(G.blockCutGraph.neighborSet (.inl B))] :
-    IsLeafBlock G B.1 ↔ G.blockCutGraph.degree (.inl B) = 1 := by
-  rw [isLeafBlock_def, and_iff_right B.2, degree_eq_one_iff_existsUnique_adj]
+    IsLeafBlock G B.val ↔ G.blockCutGraph.degree (.inl B) = 1 := by
+  rw [isLeafBlock_def, and_iff_right B.property, degree_eq_one_iff_existsUnique_adj]
   constructor
   · rintro ⟨c, ⟨hc, hcB⟩, huniq⟩
     refine ⟨.inr ⟨c, hc⟩, (G.blockCutGraph_adj_block_cutVertex B ⟨c, hc⟩).mpr hcB, ?_⟩
     rintro (C | c') h
     · simp at h
     · exact congrArg Sum.inr
-        (Subtype.ext (huniq c'.1 ⟨c'.2, (G.blockCutGraph_adj_block_cutVertex B c').mp h⟩))
+        (Subtype.ext (huniq c'.val ⟨c'.property, (G.blockCutGraph_adj_block_cutVertex B c').mp h⟩))
   · rintro ⟨y, hy, huniq⟩
     rcases y with C | c
     · simp at hy
-    · refine ⟨c.1, ⟨c.2, (G.blockCutGraph_adj_block_cutVertex B c).mp hy⟩, fun c' ⟨hc', hc'B⟩ ↦ ?_⟩
+    · refine ⟨c.val, ⟨c.property, (G.blockCutGraph_adj_block_cutVertex B c).mp hy⟩, fun c' ⟨hc',
+      hc'B⟩ ↦ ?_⟩
       have hEq : (Sum.inr ⟨c', hc'⟩ : G.BlockCutVertex) = .inr c :=
         huniq _ ((G.blockCutGraph_adj_block_cutVertex B ⟨c', hc'⟩).mpr hc'B)
       exact congrArg Subtype.val (Sum.inr.inj hEq)
@@ -462,7 +465,7 @@ private theorem degree_blockCutGraph_cutVertex_ne_one (c : G.CutVertex)
   intro hdeg
   rw [degree_eq_one_iff_existsUnique_adj] at hdeg
   obtain ⟨_, _, huniq⟩ := hdeg
-  obtain ⟨B, C, hB, hC, hBC, hcB, hcC⟩ := c.2.exists_isBlock_ne
+  obtain ⟨B, C, hB, hC, hBC, hcB, hcC⟩ := c.property.exists_isBlock_ne
   have h1 : (Sum.inl ⟨B, hB⟩ : G.BlockCutVertex) = Sum.inl ⟨C, hC⟩ :=
     (huniq (.inl ⟨B, hB⟩) ((G.blockCutGraph_adj_cutVertex_block c ⟨B, hB⟩).mpr hcB)).trans
       (huniq (.inl ⟨C, hC⟩) ((G.blockCutGraph_adj_cutVertex_block c ⟨C, hC⟩).mpr hcC)).symm
@@ -480,7 +483,7 @@ theorem exists_two_isLeafBlock_of_isCutVertex [Finite V] (hconn : G.Connected) {
   obtain ⟨x₁, x₂, hne, hx₁, hx₂⟩ := htree.exists_ne_and_degree_eq_one
   rcases x₁ with B₁ | c₁
   · rcases x₂ with B₂ | c₂
-    · refine ⟨B₁.1, B₂.1, fun hEq ↦ hne (congrArg Sum.inl (Subtype.ext hEq)),
+    · refine ⟨B₁.val, B₂.val, fun hEq ↦ hne (congrArg Sum.inl (Subtype.ext hEq)),
         isLeafBlock_iff_degree_blockCutGraph_eq_one.mpr hx₁,
         isLeafBlock_iff_degree_blockCutGraph_eq_one.mpr hx₂⟩
     · exact (degree_blockCutGraph_cutVertex_ne_one c₂ hx₂).elim

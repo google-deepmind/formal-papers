@@ -48,6 +48,8 @@ $h(D_8) = 4$ on `DihedralGroup 4`.
 
 * K. Harada, *Revisiting Character Theory of Finite Groups*, Bull. Inst. Math. Acad. Sin. (N.S.)
   **13** (2018), 383–395.
+* Toshiyuki Abe, *Harada's conjecture II and Gramian determinants*, arXiv:2408.16242 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,22 +156,22 @@ private theorem natCard_carrier_conjClassesEquivOfMulEquiv {H : Type v} [Group H
     exact ConjClasses.map_mk e.toMonoidHom g
   rw [heq]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨e.symm x.1, by
-        have hx := ConjClasses.mem_carrier_iff_mk_eq.mp x.2
+    { toFun := fun x ↦ ⟨e.symm x.val, by
+        have hx := ConjClasses.mem_carrier_iff_mk_eq.mp x.property
         rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj]
         obtain ⟨h, hh⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp hx)
         exact isConj_iff.mpr ⟨e.symm h, by
           have := congrArg e.symm hh
           simpa using this⟩⟩
-      invFun := fun x ↦ ⟨e x.1, by
-        have hx := ConjClasses.mem_carrier_iff_mk_eq.mp x.2
+      invFun := fun x ↦ ⟨e x.val, by
+        have hx := ConjClasses.mem_carrier_iff_mk_eq.mp x.property
         rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj]
         obtain ⟨u, hu⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp hx)
         exact isConj_iff.mpr ⟨e u, by
           have := congrArg e hu
           simpa using this⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1) }
+      left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val) }
 
 omit [Finite G] in
 /-- Pulling back a finite-dimensional irreducible complex representation along a group isomorphism

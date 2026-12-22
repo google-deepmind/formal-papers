@@ -155,17 +155,17 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The finset of undirected edges `{s(u, c u) | u ∈ c.support}` traversed by `c`. -/
 def dicycleEdges (c : Equiv.Perm V) : Finset (Sym2 V) :=
-  c.support.image (fun u ↦ s(u, c u))
+  c.supportFinset.image (fun u ↦ s(u, c u))
 
 /-- Definitional unfolding of `SimpleGraph.dicycleEdges`. -/
 theorem dicycleEdges_def (c : Equiv.Perm V) :
-    dicycleEdges c = c.support.image (fun u ↦ s(u, c u)) :=
+    dicycleEdges c = c.supportFinset.image (fun u ↦ s(u, c u)) :=
   rfl
 
 /-- Membership characterization for `SimpleGraph.dicycleEdges`. -/
 @[simp, grind =]
 theorem mem_dicycleEdges_iff {c : Equiv.Perm V} {e : Sym2 V} :
-    e ∈ dicycleEdges c ↔ ∃ u ∈ c.support, s(u, c u) = e :=
+    e ∈ dicycleEdges c ↔ ∃ u ∈ c.supportFinset, s(u, c u) = e :=
   Finset.mem_image
 
 /-- The identity permutation traverses no undirected edges. -/
@@ -177,24 +177,24 @@ theorem dicycleEdges_one : dicycleEdges (1 : Equiv.Perm V) = ∅ := by
 @[simp]
 theorem dicycleEdges_inv (c : Equiv.Perm V) : dicycleEdges c⁻¹ = dicycleEdges c := by
   ext e
-  simp only [mem_dicycleEdges_iff, Equiv.Perm.support_inv]
+  simp only [mem_dicycleEdges_iff, Equiv.Perm.supportFinset_inv]
   refine ⟨fun ⟨u, hu, hEq⟩ ↦ ?_, fun ⟨u, hu, hEq⟩ ↦ ?_⟩
   · refine ⟨c⁻¹ u, ?_, ?_⟩
-    · rw [← Equiv.Perm.support_inv] at hu ⊢
-      exact Equiv.Perm.apply_mem_support.mpr hu
+    · rw [← Equiv.Perm.supportFinset_inv] at hu ⊢
+      exact Equiv.Perm.apply_mem_supportFinset.mpr hu
     · rw [show c (c⁻¹ u) = u by simp, Sym2.eq_swap, hEq]
-  · refine ⟨c u, Equiv.Perm.apply_mem_support.mpr hu, ?_⟩
+  · refine ⟨c u, Equiv.Perm.apply_mem_supportFinset.mpr hu, ?_⟩
     rw [show c⁻¹ (c u) = u by simp, Sym2.eq_swap, hEq]
 
 /-- A vertex lies in `c.support` if and only if it is incident to some edge in `dicycleEdges c`. -/
 theorem mem_support_iff_exists_mem_dicycleEdges {c : Equiv.Perm V} {u : V} :
-    u ∈ c.support ↔ ∃ e ∈ dicycleEdges c, u ∈ e := by
+    u ∈ c.supportFinset ↔ ∃ e ∈ dicycleEdges c, u ∈ e := by
   refine ⟨fun hu ↦ ⟨s(u, c u), mem_dicycleEdges_iff.mpr ⟨u, hu, rfl⟩, by simp⟩, ?_⟩
   rintro ⟨e, he, hu⟩
   obtain ⟨x, hx, rfl⟩ := mem_dicycleEdges_iff.mp he
   rcases Sym2.mem_iff.mp hu with rfl | rfl
   · exact hx
-  · exact Equiv.Perm.apply_mem_support.mpr hx
+  · exact Equiv.Perm.apply_mem_supportFinset.mpr hx
 
 /-- The undirected edge set of an unordered pair of permutations `C : Sym2 (Equiv.Perm V)`, defined
 symmetrically via `Sym2.lift`. For an undirected cycle pair `s(c, c⁻¹)`, this equals
@@ -223,7 +223,7 @@ theorem cycleEdges_pair_inv (c : Equiv.Perm V) : cycleEdges s(c, c⁻¹) = dicyc
 
 private theorem injOn_mk_apply_of_isEvenDicycle {G : SimpleGraph V} {c : Equiv.Perm V}
     (hc : G.IsEvenDicycle c) :
-    Set.InjOn (fun u ↦ s(u, c u)) (c.support : Set V) := by
+    Set.InjOn (fun u ↦ s(u, c u)) (c.supportFinset : Set V) := by
   intro u hu v hv hEq
   rcases Sym2.eq_iff.mp hEq with ⟨huv, _⟩ | ⟨huv, hvu⟩
   · exact huv
@@ -232,7 +232,7 @@ private theorem injOn_mk_apply_of_isEvenDicycle {G : SimpleGraph V} {c : Equiv.P
 /-- Every even dicycle has as many undirected edges as vertices in its support. -/
 theorem IsEvenDicycle.card_dicycleEdges {G : SimpleGraph V} {c : Equiv.Perm V}
     (hc : G.IsEvenDicycle c) :
-    #(dicycleEdges c) = #c.support :=
+    #(dicycleEdges c) = #c.supportFinset :=
   Finset.card_image_of_injOn (injOn_mk_apply_of_isEvenDicycle hc)
 
 /-- Every undirected edge of an even dicycle of `G` lies in `G.edgeSet`. -/
@@ -254,10 +254,10 @@ private theorem eq_apply_or_eq_inv_apply_of_mem_dicycleEdges {c : Equiv.Perm V} 
 
 private theorem eq_of_dicycleEdges_eq_of_apply_eq {G : SimpleGraph V} {c₁ c₂ : Equiv.Perm V}
     (hc₁ : G.IsEvenDicycle c₁) (hc₂ : G.IsEvenDicycle c₂)
-    (hE : dicycleEdges c₁ = dicycleEdges c₂) {u₀ : V} (hu₀ : u₀ ∈ c₁.support)
+    (hE : dicycleEdges c₁ = dicycleEdges c₂) {u₀ : V} (hu₀ : u₀ ∈ c₁.supportFinset)
     (hstep : c₂ u₀ = c₁ u₀) :
     c₁ = c₂ := by
-  have hsupp : c₁.support = c₂.support := by
+  have hsupp : c₁.supportFinset = c₂.supportFinset := by
     ext x
     rw [mem_support_iff_exists_mem_dicycleEdges, mem_support_iff_exists_mem_dicycleEdges, hE]
   have hpow :
@@ -270,10 +270,10 @@ private theorem eq_of_dicycleEdges_eq_of_apply_eq {G : SimpleGraph V} {c₁ c₂
       refine ⟨ih.2, ?_⟩
       let x : V := (c₁ ^ n) u₀
       let y : V := (c₁ ^ (n + 1)) u₀
-      have hx₁ : x ∈ c₁.support := Equiv.Perm.pow_apply_mem_support.mpr hu₀
-      have hx₂ : x ∈ c₂.support := hsupp ▸ hx₁
-      have hy₁ : y ∈ c₁.support := Equiv.Perm.pow_apply_mem_support.mpr hu₀
-      have hy₂ : y ∈ c₂.support := hsupp ▸ hy₁
+      have hx₁ : x ∈ c₁.supportFinset := Equiv.Perm.pow_apply_mem_supportFinset.mpr hu₀
+      have hx₂ : x ∈ c₂.supportFinset := hsupp ▸ hx₁
+      have hy₁ : y ∈ c₁.supportFinset := Equiv.Perm.pow_apply_mem_supportFinset.mpr hu₀
+      have hy₂ : y ∈ c₂.supportFinset := hsupp ▸ hy₁
       have hcy : c₂ y = (c₂ ^ (n + 2)) u₀ := by
         dsimp only [y]
         rw [← ih.2, ← Equiv.Perm.mul_apply, ← pow_succ']
@@ -294,16 +294,16 @@ private theorem eq_of_dicycleEdges_eq_of_apply_eq {G : SimpleGraph V} {c₁ c₂
       · rw [hinv] at h2
         exact (hc₂.apply_apply_ne_self hx₂ (hc₂x.symm ▸ h2)).elim
   ext v
-  by_cases hv : v ∈ c₁.support
+  by_cases hv : v ∈ c₁.supportFinset
   · obtain ⟨n, hn⟩ := hc₁.isCycle.exists_pow_eq
-      (Equiv.Perm.mem_support.mp hu₀) (Equiv.Perm.mem_support.mp hv)
+      (Equiv.Perm.mem_supportFinset_iff.mp hu₀) (Equiv.Perm.mem_supportFinset_iff.mp hv)
     have h1 : c₁ v = (c₁ ^ (n + 1)) u₀ := by
       rw [← hn, ← Equiv.Perm.mul_apply, ← pow_succ']
     have h2 : c₂ v = (c₂ ^ (n + 1)) u₀ := by
       rw [← hn, ← (hpow n).1, ← Equiv.Perm.mul_apply, ← pow_succ']
     rw [h1, h2, (hpow n).2]
-  · have hv₂ : v ∉ c₂.support := hsupp ▸ hv
-    rw [Equiv.Perm.notMem_support.mp hv, Equiv.Perm.notMem_support.mp hv₂]
+  · have hv₂ : v ∉ c₂.supportFinset := hsupp ▸ hv
+    rw [Equiv.Perm.notMem_supportFinset_iff.mp hv, Equiv.Perm.notMem_supportFinset_iff.mp hv₂]
 
 /-- Two even dicycles of `G` with the same undirected edge set are either equal or inverses of one
 another. -/
@@ -312,8 +312,8 @@ theorem IsEvenDicycle.eq_or_eq_inv_of_dicycleEdges_eq {G : SimpleGraph V} {c₁ 
     (hE : dicycleEdges c₁ = dicycleEdges c₂) :
     c₁ = c₂ ∨ c₁ = c₂⁻¹ := by
   obtain ⟨u₀, hu₀⟩ :=
-    Finset.card_pos.mp (by linarith [hc₁.four_le_card_support] : 0 < #c₁.support)
-  have hu₀₂ : u₀ ∈ c₂.support := by
+    Finset.card_pos.mp (by linarith [hc₁.four_le_card_support] : 0 < #c₁.supportFinset)
+  have hu₀₂ : u₀ ∈ c₂.supportFinset := by
     rw [mem_support_iff_exists_mem_dicycleEdges, ← hE]
     exact mem_support_iff_exists_mem_dicycleEdges.mp hu₀
   have hmem : s(u₀, c₂ u₀) ∈ dicycleEdges c₁ :=
@@ -323,7 +323,7 @@ theorem IsEvenDicycle.eq_or_eq_inv_of_dicycleEdges_eq {G : SimpleGraph V} {c₁ 
   · right
     have hinv_eq : c₁⁻¹ = c₂ :=
       eq_of_dicycleEdges_eq_of_apply_eq hc₁.inv hc₂ (by simpa using hE)
-        (by simpa [Equiv.Perm.support_inv] using hu₀) h2
+        (by simpa [Equiv.Perm.supportFinset_inv] using hu₀) h2
     exact inv_eq_iff_eq_inv.mp hinv_eq
 
 /-- Two even dicycles of `G` with the same undirected edge set define the same undirected cycle pair
@@ -416,34 +416,34 @@ theorem IsEvenDicycle.dicycleSign_flipEdges {G : SimpleGraph V} {c : Equiv.Perm 
     dicycleSign (flipEdges S F) c = (-1 : ℝ) ^ #(dicycleEdges c ∩ F) * dicycleSign S c := by
   rw [dicycleSign_eq_prod, dicycleSign_eq_prod]
   have hfac :
-      ∏ u ∈ c.support, flipEdges S F u (c u) =
-        ∏ u ∈ c.support, ((if s(u, c u) ∈ F then (-1 : ℝ) else 1) * S u (c u)) :=
+      ∏ u ∈ c.supportFinset, flipEdges S F u (c u) =
+        ∏ u ∈ c.supportFinset, ((if s(u, c u) ∈ F then (-1 : ℝ) else 1) * S u (c u)) :=
     Finset.prod_congr rfl fun u _ ↦ by
       simp only [flipEdges_apply]
       split_ifs <;> ring
   rw [hfac, Finset.prod_mul_distrib]
   congr 1
-  rw [← Finset.prod_filter_mul_prod_filter_not c.support (fun u ↦ s(u, c u) ∈ F)]
+  rw [← Finset.prod_filter_mul_prod_filter_not c.supportFinset (fun u ↦ s(u, c u) ∈ F)]
   have h1 :
-      ∏ u ∈ c.support.filter (fun u ↦ s(u, c u) ∈ F),
+      ∏ u ∈ c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F),
           (if s(u, c u) ∈ F then (-1 : ℝ) else 1) =
-        (-1 : ℝ) ^ #(c.support.filter (fun u ↦ s(u, c u) ∈ F)) := by
+        (-1 : ℝ) ^ #(c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F)) := by
     calc
-      ∏ u ∈ c.support.filter (fun u ↦ s(u, c u) ∈ F),
+      ∏ u ∈ c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F),
           (if s(u, c u) ∈ F then (-1 : ℝ) else 1)
-          = ∏ _u ∈ c.support.filter (fun u ↦ s(u, c u) ∈ F), (-1 : ℝ) :=
+          = ∏ _u ∈ c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F), (-1 : ℝ) :=
             Finset.prod_congr rfl fun u hu ↦ by
               simp only [(Finset.mem_filter.mp hu).2, ↓reduceIte]
-      _ = (-1 : ℝ) ^ #(c.support.filter (fun u ↦ s(u, c u) ∈ F)) :=
+      _ = (-1 : ℝ) ^ #(c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F)) :=
             Finset.prod_const (-1 : ℝ)
   have h2 :
-      ∏ u ∈ c.support.filter (fun u ↦ s(u, c u) ∉ F),
+      ∏ u ∈ c.supportFinset.filter (fun u ↦ s(u, c u) ∉ F),
           (if s(u, c u) ∈ F then (-1 : ℝ) else 1) = 1 :=
     Finset.prod_eq_one fun u hu ↦ by simp only [(Finset.mem_filter.mp hu).2, ↓reduceIte]
   rw [h1, h2, mul_one]
   congr 1
   have himg :
-      (c.support.filter (fun u ↦ s(u, c u) ∈ F)).image (fun u ↦ s(u, c u)) =
+      (c.supportFinset.filter (fun u ↦ s(u, c u) ∈ F)).image (fun u ↦ s(u, c u)) =
         dicycleEdges c ∩ F := by
     ext e
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_inter, mem_dicycleEdges_iff]
@@ -492,13 +492,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- The finset of undirected even cycles `s(c, c⁻¹)` of length `k` in a finite simple
 graph `G`. -/
 noncomputable def evenCyclesOfLen (G : SimpleGraph V) (k : ℕ) : Finset (Sym2 (Equiv.Perm V)) :=
-  (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsEvenDicycle c ∧ #c.support = k)
+  (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsEvenDicycle c ∧ #c.supportFinset = k)
     (Classical.decPred _) Finset.univ).image (fun c ↦ s(c, c⁻¹))
 
 /-- Definitional unfolding of `SimpleGraph.evenCyclesOfLen`. -/
 theorem evenCyclesOfLen_def (G : SimpleGraph V) (k : ℕ) :
     G.evenCyclesOfLen k =
-      (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsEvenDicycle c ∧ #c.support = k)
+      (@Finset.filter _ (fun c : Equiv.Perm V ↦ G.IsEvenDicycle c ∧ #c.supportFinset = k)
         (Classical.decPred _) Finset.univ).image (fun c ↦ s(c, c⁻¹)) :=
   rfl
 
@@ -506,7 +506,7 @@ theorem evenCyclesOfLen_def (G : SimpleGraph V) (k : ℕ) :
 @[simp, grind =]
 theorem mem_evenCyclesOfLen_iff {G : SimpleGraph V} {k : ℕ} {C : Sym2 (Equiv.Perm V)} :
     C ∈ G.evenCyclesOfLen k ↔
-      ∃ c, G.IsEvenDicycle c ∧ #c.support = k ∧ C = s(c, c⁻¹) := by
+      ∃ c, G.IsEvenDicycle c ∧ #c.supportFinset = k ∧ C = s(c, c⁻¹) := by
   simp only [evenCyclesOfLen_def, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun ⟨c, ⟨hc, hlen⟩, hEq⟩ ↦ ⟨c, hc, hlen, hEq.symm⟩,
     fun ⟨c, hc, hlen, hEq⟩ ↦ ⟨c, ⟨hc, hlen⟩, hEq.symm⟩⟩
@@ -516,7 +516,7 @@ characteristic polynomial coefficient of any skew adjacency matrix `S` of `G` sa
 `c_k(S) = m_k(G) - 2 ∑_{C ∈ evenCyclesOfLen G k} cycleSign S C`. -/
 theorem IsSkewAdjMatrix.skewCharpolyCoeff_eq_of_min_evenDicycle
     {G : SimpleGraph V} {S : Matrix V V ℝ} (hS : G.IsSkewAdjMatrix S)
-    {k : ℕ} (hk : Even k) (hmin : ∀ c, G.IsEvenDicycle c → k ≤ #c.support) :
+    {k : ℕ} (hk : Even k) (hmin : ∀ c, G.IsEvenDicycle c → k ≤ #c.supportFinset) :
     S.skewCharpolyCoeff k =
       (G.matchingCount k : ℝ) - 2 * ∑ C ∈ G.evenCyclesOfLen k, cycleSign S C := by
   classical
@@ -551,7 +551,7 @@ theorem IsSkewAdjMatrix.skewCharpolyCoeff_eq_of_min_evenDicycle
     have hEqSupp : cycleSupport s(c, c⁻¹) =
         U.edges.biUnion Sym2.toFinset ∪ U.cycles.biUnion cycleSupport :=
       Finset.eq_of_subset_of_card_le hsub (hU'.2.2.2.2.2.le.trans hle)
-    have hlen : #c.support = k := by
+    have hlen : #c.supportFinset = k := by
       rw [← cycleSupport_pair_inv, hEqSupp, hU'.2.2.2.2.2]
     have hedges : U.edges = ∅ := by
       refine Finset.eq_empty_iff_forall_notMem.mpr fun e he ↦ ?_
@@ -569,7 +569,7 @@ theorem IsSkewAdjMatrix.skewCharpolyCoeff_eq_of_min_evenDicycle
       by_contra hne
       obtain ⟨c', hc', rfl⟩ := hU'.2.1 C' hC'
       obtain ⟨u, hu⟩ := Finset.card_pos.mp
-        (by linarith [hc'.four_le_card_support] : 0 < #c'.support)
+        (by linarith [hc'.four_le_card_support] : 0 < #c'.supportFinset)
       have hu' : u ∈ cycleSupport s(c', c'⁻¹) := by rwa [cycleSupport_pair_inv]
       have huC : u ∈ cycleSupport s(c, c⁻¹) := by
         rw [hEqSupp]
@@ -639,14 +639,14 @@ theorem exists_isSkewAdjMatrix_charpoly_ne_of_not_isOddCycleGraph
     ∃ S₁ S₂ : Matrix V V ℝ,
       G.IsSkewAdjMatrix S₁ ∧ G.IsSkewAdjMatrix S₂ ∧ S₁.charpoly ≠ S₂.charpoly := by
   classical
-  have hex : ∃ k : ℕ, ∃ c : Equiv.Perm V, G.IsEvenDicycle c ∧ #c.support = k := by
+  have hex : ∃ k : ℕ, ∃ c : Equiv.Perm V, G.IsEvenDicycle c ∧ #c.supportFinset = k := by
     obtain ⟨c, hc⟩ := (not_isOddCycleGraph_iff_exists_isEvenDicycle G).mp hG
-    exact ⟨#c.support, c, hc, rfl⟩
+    exact ⟨#c.supportFinset, c, hc, rfl⟩
   let k₀ : ℕ := Nat.find hex
   obtain ⟨c₀, hc₀, hc₀_len⟩ := Nat.find_spec hex
-  change #c₀.support = k₀ at hc₀_len
+  change #c₀.supportFinset = k₀ at hc₀_len
   have hk₀_even : Even k₀ := hc₀_len ▸ hc₀.even_card_support
-  have hk₀_min : ∀ c : Equiv.Perm V, G.IsEvenDicycle c → k₀ ≤ #c.support :=
+  have hk₀_min : ∀ c : Equiv.Perm V, G.IsEvenDicycle c → k₀ ≤ #c.supportFinset :=
     fun c hc ↦ Nat.find_min' hex ⟨c, hc, rfl⟩
   let C₀ : Sym2 (Equiv.Perm V) := s(c₀, c₀⁻¹)
   have hC₀_mem : C₀ ∈ G.evenCyclesOfLen k₀ :=

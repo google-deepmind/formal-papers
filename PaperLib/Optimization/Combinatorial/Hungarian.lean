@@ -71,6 +71,12 @@ duality theorem for rectangular real weight matrices `w : ι → κ → ℝ`:
   `Optimization.exists_not_isDualAssignmentFeasible_fin2_fin3`,
   `Optimization.isEmpty_embedding_of_card_lt`, `Optimization.not_isFullAssignment_of_card_lt`,
   `Optimization.unboundedBelow_dual_assignment_of_card_lt`.
+
+## References
+
+* Cheol Jeong, Chang-Jae Chun, Won-Yong Shin, Il-Min Kim, *Transport Capacity Optimization for
+  Resource Allocation in Tera-IoT Networks*, arXiv:2201.12548 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -87,6 +87,9 @@ separating witnesses.
   doi:10.1215/s0012-7094-99-10007-x.
 - C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer-Verlag, New York,
   1995, ISBN 0-387-94370-6, doi:10.1007/978-1-4612-0783-2.
+* Arpan Kanrar, Saikat Panja, *Cycle matrices: A combinatorial approach to the set-theoretic
+  solutions of the Quantum Yang-Baxter Equation*, arXiv:2303.09398 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -624,7 +627,7 @@ types $X$). -/
     @CycleSetAut X (ofPerm σ) ≃* Subgroup.centralizer ({σ} : Set (Equiv.Perm X)) :=
   let _ : CycleSet X := ofPerm σ
   { toFun e := ⟨e.toEquiv, (isAutPerm_ofPerm_iff σ e.toEquiv).mp e.map_sigma'⟩
-    invFun α := CycleSetAut.ofIsAutPerm ((isAutPerm_ofPerm_iff σ α.1).mpr α.2)
+    invFun α := CycleSetAut.ofIsAutPerm ((isAutPerm_ofPerm_iff σ α.val).mpr α.property)
     left_inv _ := _root_.YangBaxter.CycleSetEquiv.ext fun _ ↦ rfl
     right_inv _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
     map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ rfl) }

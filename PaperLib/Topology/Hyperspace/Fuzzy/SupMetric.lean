@@ -42,6 +42,12 @@ concrete `[Nontrivial]` witnesses on $\mathbb{R}$.
 - `FuzzySet.exists_nontrivial_supDist_pos`,
   `FuzzySet.exists_nontrivial_continuous_zadehMap_fuzzySupSpace`: `[Nontrivial]` witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -399,7 +405,7 @@ private lemma levelCut_rightContinuous_zero {X : Type*} [MetricSpace X] (u : Nor
     obtain ⟨y, hy_pos, hy_ball⟩ :=
       Metric.mem_closure_iff.mp (u.zeroCut_def ▸ ht_mem z hz) (ε / 8) (by positivity)
     exact ⟨y, mem_ofPred_eq.mp hy_pos, hy_ball⟩
-  choose y hy_pos hy_dist using fun z : t ↦ hy_ex z.1 z.2
+  choose y hy_pos hy_dist using fun z : t ↦ hy_ex z.val z.property
   have ht_attach_ne : t.attach.Nonempty := Finset.attach_nonempty_iff.mpr ht_ne
   let α₀ : unitInterval := t.attach.inf' ht_attach_ne fun z ↦ u (y z)
   refine ⟨α₀, (Finset.lt_inf'_iff ht_attach_ne).mpr fun z _ ↦ hy_pos z, fun β hβα₀ ↦ ?_⟩
@@ -429,7 +435,7 @@ private lemma levelCut_leftContinuous {X : Type*} [MetricSpace X] (u : NormalFuz
   classical
   let U : Set X := {x : X | Metric.infDist x (u.levelCut γ) < η / 2}
   have hU_open : IsOpen U := isOpen_lt (Metric.continuous_infDist_pt _) continuous_const
-  have h_cov : u.zeroCut \ U ⊆ ⋃ β : Set.Ioo (0 : unitInterval) γ, (u.levelCut β.1)ᶜ := by
+  have h_cov : u.zeroCut \ U ⊆ ⋃ β : Set.Ioo (0 : unitInterval) γ, (u.levelCut β.val)ᶜ := by
     intro x ⟨_, hxU⟩
     by_contra h_all
     simp only [mem_iUnion, mem_compl_iff, not_exists, not_not] at h_all
@@ -439,13 +445,13 @@ private lemma levelCut_leftContinuous {X : Type*} [MetricSpace X] (u : NormalFuz
         (u.mem_levelCut_of_pos hβ0).mp (h_all ⟨β, hβ0, hβγ⟩)
     exact hxU (by simp [U, Metric.infDist_zero_of_mem h_mem_γ, hη])
   obtain ⟨s, hs⟩ := (u.isCompact_zeroCut_set.diff hU_open).elim_finite_subcover
-    (fun β : Set.Ioo (0 : unitInterval) γ ↦ (u.levelCut β.1)ᶜ)
-    (fun β ↦ (u.isClosed_levelCut β.1).isOpen_compl) h_cov
-  let δ : unitInterval := if hne : s.Nonempty then s.sup' hne (fun β ↦ β.1) else 0
+    (fun β : Set.Ioo (0 : unitInterval) γ ↦ (u.levelCut β.val)ᶜ)
+    (fun β ↦ (u.isClosed_levelCut β.val).isOpen_compl) h_cov
+  let δ : unitInterval := if hne : s.Nonempty then s.sup' hne (fun β ↦ β.val) else 0
   have hδ_lt : δ < γ := by
     dsimp only [δ]
     split_ifs with hne
-    · exact (Finset.sup'_lt_iff hne).mpr fun β _ ↦ β.2.2
+    · exact (Finset.sup'_lt_iff hne).mpr fun β _ ↦ β.property.2
     · exact hγ
   refine ⟨δ, hδ_lt, fun β ⟨hδβ, hβγ⟩ ↦ lt_of_le_of_lt ?_ (half_lt_self hη)⟩
   rw [TopologicalSpace.NonemptyCompacts.dist_eq, NormalFuzzySet.coe_levelCompact,
@@ -457,10 +463,10 @@ private lemma levelCut_leftContinuous {X : Type*} [MetricSpace X] (u : NormalFuz
     have hxU : x ∈ U := by
       by_contra hxnU
       obtain ⟨β', hβ's, hx_not⟩ := mem_iUnion₂.mp (hs ⟨hx0, hxnU⟩)
-      have hβ'δ : β'.1 ≤ δ := by
+      have hβ'δ : β'.val ≤ δ := by
         have hne : s.Nonempty := ⟨β', hβ's⟩
         dsimp only [δ]; split_ifs
-        exact Finset.le_sup' (fun b : Set.Ioo (0 : unitInterval) γ ↦ b.1) hβ's
+        exact Finset.le_sup' (fun b : Set.Ioo (0 : unitInterval) γ ↦ b.val) hβ's
       exact hx_not (u.levelCut_antitone (hβ'δ.trans_lt hδβ).le hx)
     obtain ⟨y, hy, hxy⟩ := (Metric.infDist_lt_iff (u.levelCut_nonempty γ)).mp hxU
     exact ⟨y, hy, hxy.le⟩
@@ -714,22 +720,23 @@ private lemma levelLimit_leftContinuous {X : Type*} [MetricSpace X] (u : ℕ →
   rw [zero_add]
   obtain ⟨N, hN⟩ := h_unif (ε / 4) (by positivity)
   let K : Set.Ioo (0 : unitInterval) α → Set X := fun β ↦
-    (u N).toNormal.levelCut β.1 ∩ Metric.closedBall x (ε / 3)
+    (u N).toNormal.levelCut β.val ∩ Metric.closedBall x (ε / 3)
   have : Nonempty (Set.Ioo (0 : unitInterval) α) := (nonempty_Ioo_zero hα).coe_sort
   have hK_dir : Directed (· ⊇ ·) K := fun β₁ β₂ ↦ by
-    rcases le_total β₁.1 β₂.1 with hle | hle
+    rcases le_total β₁.val β₂.val with hle | hle
     · exact ⟨β₂, inter_subset_inter_left _ ((u N).toNormal.levelCut_antitone hle), Subset.rfl⟩
     · exact ⟨β₁, Subset.rfl, inter_subset_inter_left _ ((u N).toNormal.levelCut_antitone hle)⟩
   have hK_ne : ∀ β : Set.Ioo (0 : unitInterval) α, (K β).Nonempty := by
     intro β
-    have h_lt : dist (L β.1) ((u N).toNormal.levelCompact β.1) < ε / 3 := by
-      rw [dist_comm]; exact (hN N le_rfl β.1).trans_lt (by linarith)
+    have h_lt : dist (L β.val) ((u N).toNormal.levelCompact β.val) < ε / 3 := by
+      rw [dist_comm]; exact (hN N le_rfl β.val).trans_lt (by linarith)
     obtain ⟨y, hy, hxy⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt
-      (hx β.1 β.2.1 β.2.2) h_lt (edist_ne_top (L β.1) ((u N).toNormal.levelCompact β.1))
+      (hx β.val β.property.1 β.property.2) h_lt (edist_ne_top (L β.val)
+        ((u N).toNormal.levelCompact β.val))
     exact ⟨y, hy, mem_closedBall_comm.mp hxy.le⟩
   obtain ⟨y, hyK⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed K hK_dir
-    hK_ne (fun β ↦ ((u N).toNormal.isCompact_levelCut β.1).inter_right Metric.isClosed_closedBall)
-    fun β ↦ ((u N).toNormal.isClosed_levelCut β.1).inter Metric.isClosed_closedBall
+    hK_ne (fun β ↦ ((u N).toNormal.isCompact_levelCut β.val).inter_right Metric.isClosed_closedBall)
+    fun β ↦ ((u N).toNormal.isClosed_levelCut β.val).inter Metric.isClosed_closedBall
   have hy_ball : dist x y ≤ ε / 3 :=
     mem_closedBall_comm.mp (mem_iInter.mp hyK (Classical.arbitrary _)).2
   have hy_α : y ∈ (u N).toNormal.levelCut α := by
@@ -848,15 +855,15 @@ theorem not_separableSpace [Nontrivial X] :
   obtain ⟨x₀, x₁, hne⟩ := exists_pair_ne X
   let r : ℝ := dist x₀ x₁
   have hr : 0 < r := dist_pos.mpr hne
-  let α : Set.Ioo (0 : ℝ) 1 → unitInterval := fun t ↦ ⟨t.1, t.2.1.le, t.2.2.le⟩
+  let α : Set.Ioo (0 : ℝ) 1 → unitInterval := fun t ↦ ⟨t.val, t.property.1.le, t.property.2.le⟩
   let v : Set.Ioo (0 : ℝ) 1 → FuzzySupSpace X := fun t ↦
     ofNormal (NormalFuzzySet.maxWeighted (by norm_num : 0 < 2) ![α t, 1]
       (fun i ↦ by
         fin_cases i
-        · exact unitInterval.coe_pos.mp t.2.1
+        · exact unitInterval.coe_pos.mp t.property.1
         · exact zero_lt_one)
       ⟨1, rfl⟩ ![{x₀}, {x₁}])
-  have h_dist_lt : ∀ {s t : Set.Ioo (0 : ℝ) 1}, s.1 < t.1 → r ≤ dist (v s) (v t) := by
+  have h_dist_lt : ∀ {s t : Set.Ioo (0 : ℝ) 1}, s.val < t.val → r ≤ dist (v s) (v t) := by
     intro s t hst
     have hα_st : α s < α t := Subtype.coe_lt_coe.mp hst
     have h_lvl_s : (v s).toNormal.levelCut (α t) = {x₁} := by
@@ -889,7 +896,7 @@ theorem not_separableSpace [Nontrivial X] :
   have hB_disj : Pairwise (Function.onFun Disjoint B) := by
     intro s t hst
     refine Set.disjoint_left.mpr fun z hzs hzt ↦ ?_
-    have hne_val : s.1 ≠ t.1 := fun h ↦ hst (Subtype.ext h)
+    have hne_val : s.val ≠ t.val := fun h ↦ hst (Subtype.ext h)
     have hr_le : r ≤ dist (v s) (v t) := by
       rcases lt_or_gt_of_ne hne_val with hlt | hgt
       · exact h_dist_lt hlt

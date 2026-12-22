@@ -73,6 +73,12 @@ $C^2$ compactly supported test functions $\varphi$.
   `BoundaryElement.integrable_laplacian_sub_mul_planarModifiedHelmholtzKernel_sub`,
   `BoundaryElement.integral_laplacian_sub_mul_planarModifiedHelmholtzKernel`,
   `BoundaryElement.integral_laplacian_sub_mul_planarModifiedHelmholtzKernel_sub`.
+
+## References
+
+* Min-Jhe Lu, Wenrui Hao, Chun Liu, John Lowengrub, Shuwang Li, *Nonlinear simulation of
+  vascular tumor growth with chemotaxis and the control of necrosis*, arXiv:2107.11701 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

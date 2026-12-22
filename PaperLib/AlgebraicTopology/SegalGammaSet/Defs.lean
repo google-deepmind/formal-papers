@@ -166,9 +166,9 @@ $\{x \in F \mid x \neq x_0\} \simeq \mathrm{Fin}\;k$ and $\mathrm{Fin}(k + 1)$ p
 noncomputable def pointedEquivFinSucc {F : Type*} (x₀ : F) {k : ℕ}
     (e : {x : F // x ≠ x₀} ≃ Fin k) : F ≃ Fin (k + 1) where
   toFun x := by classical exact if hx : x = x₀ then 0 else (e ⟨x, hx⟩).succ
-  invFun i := Fin.cases x₀ (fun j ↦ (e.symm j).1) i
+  invFun i := Fin.cases x₀ (fun j ↦ (e.symm j).val) i
   left_inv x := by classical by_cases hx : x = x₀ <;> simp [hx]
-  right_inv i := by classical refine Fin.cases (by simp) (fun j ↦ by simp [(e.symm j).2]) i
+  right_inv i := by classical refine Fin.cases (by simp) (fun j ↦ by simp [(e.symm j).property]) i
 
 /-- `SegalGammaOp.pointedEquivFinSucc` maps the distinguished basepoint $x_0$ to $0$. -/
 @[simp] lemma pointedEquivFinSucc_basepoint {F : Type*} (x₀ : F) {k : ℕ}
@@ -188,7 +188,7 @@ noncomputable def pointedEquivFinSucc {F : Type*} (x₀ : F) {k : ℕ}
 /-- Inverse of `SegalGammaOp.pointedEquivFinSucc` on non-basepoint indices. -/
 @[simp] lemma pointedEquivFinSucc_symm_succ {F : Type*} (x₀ : F) {k : ℕ}
     (e : {x : F // x ≠ x₀} ≃ Fin k) (j : Fin k) :
-    (pointedEquivFinSucc x₀ e).symm j.succ = (e.symm j).1 := rfl
+    (pointedEquivFinSucc x₀ e).symm j.succ = (e.symm j).val := rfl
 
 /-- Pointed element-selection morphism $1_+ \longrightarrow k_+$ sending $0 \mapsto 0$ and
 $1 \mapsto i$ for $i \in k_+$. -/
@@ -862,36 +862,36 @@ def toSModule (S : SubSModule M) : SModule.{u} where
   obj k := S.carrier k; zero k := ⟨M.zero k, S.zero_mem k⟩
   subsingleton_zero := ⟨fun ⟨x, _⟩ ⟨y, _⟩ ↦ Subtype.ext ((M.eq_zero_of_zero x).trans
     (M.eq_zero_of_zero y).symm)⟩
-  map f x := ⟨M.map f x.1, S.map_mem f x.2⟩; map_zero f := Subtype.ext (M.map_zero f)
-  map_id k x := Subtype.ext (M.map_id k x.1); map_comp f g x := Subtype.ext (M.map_comp f g x.1)
+  map f x := ⟨M.map f x.val, S.map_mem f x.property⟩; map_zero f := Subtype.ext (M.map_zero f)
+  map_id k x := Subtype.ext (M.map_id k x.val); map_comp f g x := Subtype.ext (M.map_comp f g x.val)
 
 /-- Coercion of a sub-$\mathbb{S}$-module to an $\mathbb{S}$-module. -/
 instance instCoeToSModule : CoeOut (SubSModule M) SModule.{u} := ⟨toSModule⟩
 
 /-- Underlying value of the basepoint in `SubSModule.toSModule`. -/
 @[simp, grind =] lemma toSModule_zero_coe (S : SubSModule M) (k : ℕ) :
-    (S.toSModule.zero k).1 = M.zero k := rfl
+    (S.toSModule.zero k).val = M.zero k := rfl
 
 /-- Underlying value of the functorial action in `SubSModule.toSModule`. -/
 @[simp, grind =] lemma toSModule_map_coe (S : SubSModule M) {k ℓ : ℕ}
     (f : SegalGammaOp.mk k ⟶ SegalGammaOp.mk ℓ) (x : S.toSModule.obj k) :
-    (S.toSModule.map f x).1 = M.map f x.1 := rfl
+    (S.toSModule.map f x).val = M.map f x.val := rfl
 
 /-- Canonical inclusion morphism $S \hookrightarrow M$ of $\mathbb{S}$-modules. -/
 def subtype (S : SubSModule M) : S.toSModule ⟶ M :=
-  SModule.homMk (fun _ x ↦ x.1) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+  SModule.homMk (fun _ x ↦ x.val) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Levelwise evaluation of `SubSModule.subtype`. -/
 @[simp, grind =] lemma subtype_app (S : SubSModule M) (k : ℕ) (x : S.toSModule.obj k) :
-    S.subtype.app k x = x.1 := rfl
+    S.subtype.app k x = x.val := rfl
 
 /-- Inclusion morphism $S_1 \longrightarrow S_2$ associated to $S_1 \le S_2$. -/
 def inclusion {S₁ S₂ : SubSModule M} (h : S₁ ≤ S₂) : S₁.toSModule ⟶ S₂.toSModule :=
-  SModule.homMk (fun k x ↦ ⟨x.1, h k x.2⟩) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+  SModule.homMk (fun k x ↦ ⟨x.val, h k x.property⟩) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Underlying value of `SubSModule.inclusion` at each arity $k$. -/
 @[simp, grind =] lemma inclusion_app_coe {S₁ S₂ : SubSModule M} (h : S₁ ≤ S₂) (k : ℕ)
-    (x : S₁.toSModule.obj k) : ((inclusion h).app k x).1 = x.1 := rfl
+    (x : S₁.toSModule.obj k) : ((inclusion h).app k x).val = x.val := rfl
 
 /-- Composing `SubSModule.inclusion` with `SubSModule.subtype` yields `SubSModule.subtype`. -/
 @[simp, grind =] lemma inclusion_subtype {S₁ S₂ : SubSModule M} (h : S₁ ≤ S₂) :
@@ -903,7 +903,7 @@ instance instMonoSubtype (S : SubSModule M) : Mono S.subtype :=
 
 /-- Inclusion $S_1 \hookrightarrow S_2$ ($S_1 \le S_2$) is a monomorphism in `SModule`. -/
 instance instMonoInclusion {S₁ S₂ : SubSModule M} (h : S₁ ≤ S₂) : Mono (inclusion h) :=
-  ⟨fun _ _ heq ↦ SModule.hom_ext fun k x ↦ Subtype.ext (congrArg (fun η ↦ (η.app k x).1) heq)⟩
+  ⟨fun _ _ heq ↦ SModule.hom_ext fun k x ↦ Subtype.ext (congrArg (fun η ↦ (η.app k x).val) heq)⟩
 
 /-- Preimage sub-$\mathbb{S}$-module $\phi^{-1}(T) \subseteq M$ along a morphism
 $\phi : M \longrightarrow N$. -/
@@ -1070,15 +1070,15 @@ lemma IsPartialSum.map {M N : SModule.{u}} (φ : M ⟶ N) {k : ℕ}
 theorem IsPartialSum.of_subSModule {M : SModule.{u}} (S : SubSModule M) {k : ℕ}
     {x : Fin k → S.toSModule.obj 1} {s : S.toSModule.obj 1}
     (h : S.toSModule.IsPartialSum x s) :
-    M.IsPartialSum (fun j ↦ (x j).1) s.1 :=
+    M.IsPartialSum (fun j ↦ (x j).val) s.val :=
   h.map S.subtype
 
 /-- Characterization of partial sums in a sub-$\mathbb{S}$-module via ambient witnesses. -/
 theorem subSModule_isPartialSum_iff {M : SModule.{u}} (S : SubSModule M) {k : ℕ}
     (x : Fin k → S.toSModule.obj 1) (s : S.toSModule.obj 1) :
     S.toSModule.IsPartialSum x s ↔
-      ∃ z ∈ S.carrier k, (∀ j : Fin k, M.map (SegalGammaOp.coordProj k j) z = (x j).1) ∧
-        M.map (SegalGammaOp.foldMap k) z = s.1 :=
+      ∃ z ∈ S.carrier k, (∀ j : Fin k, M.map (SegalGammaOp.coordProj k j) z = (x j).val) ∧
+        M.map (SegalGammaOp.foldMap k) z = s.val :=
   ⟨fun ⟨⟨z, hz⟩, hx, hs⟩ ↦ ⟨z, hz, fun j ↦ congrArg Subtype.val (hx j), congrArg Subtype.val hs⟩,
    fun ⟨z, hz, hx, hs⟩ ↦ ⟨⟨z, hz⟩, fun j ↦ Subtype.ext (hx j), Subtype.ext hs⟩⟩
 

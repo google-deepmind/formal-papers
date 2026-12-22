@@ -34,6 +34,11 @@ Combinatorial `t`-`(v, k, 1)` packings (`Finset.IsTPacking`), packing numbers
   `Finset.freeInvariantPackingNum_le_sub_nonFree_div`.
 - `Finset.isTPacking_disjointPairs_fin_four`, `Finset.not_isTPacking_intersectingPairs_fin_four`,
   `Finset.packingNum_fin_four_two_one`, `Finset.packingNum_fin_four_two_two`.
+
+## References
+
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,9 +408,9 @@ private lemma stabilizer_subMulAction_eq_bot {G : Type*} [Group G] {V : Type*} [
     (hfree : ∀ β ∈ F, MulAction.stabilizer G β = ⊥) (β : hF.subMulAction) :
     MulAction.stabilizer G β = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ ?_
-  have hg' : g ∈ MulAction.stabilizer G β.1 := by
+  have hg' : g ∈ MulAction.stabilizer G β.val := by
     rw [MulAction.mem_stabilizer_iff] at hg ⊢; exact congrArg Subtype.val hg
-  rwa [hfree β.1 β.2, Subgroup.mem_bot] at hg'
+  rwa [hfree β.val β.property, Subgroup.mem_bot] at hg'
 
 section Projections
 

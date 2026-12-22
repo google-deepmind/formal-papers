@@ -33,6 +33,11 @@ In `namespace ProbabilityTheory`:
   `≤ C * jaraMenezesGauge d ℓ`.
 - **Non-vacuity witnesses**: `latticeFlow_witness_dim1`, `latticeFlow_witness_dim2`, and
   `latticeFlow_witness_dim3` in dimensions `d = 1, 2, 3`.
+
+## References
+
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

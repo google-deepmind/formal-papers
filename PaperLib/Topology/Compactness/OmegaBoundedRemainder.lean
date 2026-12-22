@@ -78,6 +78,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - R. Engelking, *General Topology* (1989), Heldermann Verlag, Berlin, ISBN 978-3-88538-006-1.
 - J. R. Porter and R. G. Woods, *Extensions and Absolutes of Hausdorff Spaces* (1988),
   Springer-Verlag, New York, doi:10.1007/978-1-4612-3712-9.
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -186,7 +188,7 @@ private lemma exists_disjoint_closure_open_subsets {Z : Type u} [TopologicalSpac
     [RegularSpace Z] [T2Space Z] (hcrowd : ∀ z : Z, ¬ IsOpen ({z} : Set Z))
     {V : Set Z} (hVo : IsOpen V) (hVne : V.Nonempty) :
     ∃ V₀ V₁ : {W : Set Z // IsOpen W ∧ W.Nonempty},
-      closure V₀.1 ⊆ V ∧ closure V₁.1 ⊆ V ∧ Disjoint (closure V₀.1) (closure V₁.1) := by
+      closure V₀.val ⊆ V ∧ closure V₁.val ⊆ V ∧ Disjoint (closure V₀.val) (closure V₁.val) := by
   obtain ⟨x, hxV⟩ := hVne
   have hnot_sing : ¬ ∀ y ∈ V, y = x := fun hall ↦
     hcrowd x ((Set.Subset.antisymm (fun y hy ↦ Set.mem_singleton_iff.mpr (hall y hy))
@@ -216,25 +218,26 @@ theorem continuum_le_cardinalMk_of_isOpen_of_countablyCompact {Z : Type u} [Topo
   classical
   let OpenNe := {W : Set Z // IsOpen W ∧ W.Nonempty}
   let split0 : OpenNe → OpenNe := fun W ↦
-    (exists_disjoint_closure_open_subsets hcrowd W.2.1 W.2.2).choose
+    (exists_disjoint_closure_open_subsets hcrowd W.property.1 W.property.2).choose
   let split1 : OpenNe → OpenNe := fun W ↦
-    (exists_disjoint_closure_open_subsets hcrowd W.2.1 W.2.2).choose_spec.choose
+    (exists_disjoint_closure_open_subsets hcrowd W.property.1 W.property.2).choose_spec.choose
   have hsplit : ∀ W : OpenNe,
-      closure (split0 W).1 ⊆ W.1 ∧ closure (split1 W).1 ⊆ W.1 ∧
-        Disjoint (closure (split0 W).1) (closure (split1 W).1) := fun W ↦
-    (exists_disjoint_closure_open_subsets hcrowd W.2.1 W.2.2).choose_spec.choose_spec
+      closure (split0 W).val ⊆ W.val ∧ closure (split1 W).val ⊆ W.val ∧
+        Disjoint (closure (split0 W).val) (closure (split1 W).val) := fun W ↦
+    (exists_disjoint_closure_open_subsets hcrowd W.property.1 W.property.2).choose_spec.choose_spec
   let tree : ∀ n : ℕ, (Fin n → Bool) → OpenNe :=
     Nat.rec (fun _ ↦ ⟨U, hUo, hUne⟩) fun n prev q ↦
       if q (Fin.last n) then split1 (prev (Fin.init q)) else split0 (prev (Fin.init q))
   have htree_sub : ∀ (n : ℕ) (q : Fin (n + 1) → Bool),
-      closure (tree (n + 1) q).1 ⊆ (tree n (Fin.init q)).1 := fun n q ↦ by
+      closure (tree (n + 1) q).val ⊆ (tree n (Fin.init q)).val := fun n q ↦ by
     dsimp only [tree]; split_ifs
     exacts [(hsplit (tree n (Fin.init q))).2.1, (hsplit (tree n (Fin.init q))).1]
-  let res : ∀ n : ℕ, (ℕ → Bool) → (Fin n → Bool) := fun n g i ↦ g i.1
-  let F : (ℕ → Bool) → ℕ → Set Z := fun g k ↦ closure (tree (k + 1) (res (k + 1) g)).1
+  let res : ∀ n : ℕ, (ℕ → Bool) → (Fin n → Bool) := fun n g i ↦ g i.val
+  let F : (ℕ → Bool) → ℕ → Set Z := fun g k ↦ closure (tree (k + 1) (res (k + 1) g)).val
   have hF_inter : ∀ g : ℕ → Bool, (⋂ k : ℕ, F g k).Nonempty := fun g ↦
     countablyCompactSpace_iff_nested_closed_iInter_nonempty.mp inferInstance (F g)
-      (fun k ↦ (tree (k + 1) (res (k + 1) g)).2.2.mono subset_closure) (fun _ ↦ isClosed_closure)
+      (fun k ↦ (tree (k + 1) (res (k +
+          1) g)).property.2.mono subset_closure) (fun _ ↦ isClosed_closure)
       (fun k ↦ (htree_sub (k + 1) (res (k + 2) g)).trans subset_closure)
   let φ : (ℕ → Bool) → U := fun g ↦
     ⟨(hF_inter g).some, htree_sub 0 (res 1 g) (Set.mem_iInter.mp (hF_inter g).some_mem 0)⟩
@@ -244,15 +247,15 @@ theorem continuum_le_cardinalMk_of_isOpen_of_countablyCompact {Z : Type u} [Topo
     let k : ℕ := Nat.find hex
     have hk_ne : g₁ k ≠ g₂ k := Nat.find_spec hex
     have hp_eq : res k g₁ = res k g₂ := funext fun i ↦
-      by_contra fun hne_i ↦ Nat.find_min hex i.2 hne_i
+      by_contra fun hne_i ↦ Nat.find_min hex i.isLt hne_i
     have hz₁ : (φ g₁ : Z) ∈ F g₁ k := Set.mem_iInter.mp (hF_inter g₁).some_mem k
     have hz₂ : (φ g₁ : Z) ∈ F g₂ k :=
       (congrArg Subtype.val hφeq).symm ▸ Set.mem_iInter.mp (hF_inter g₂).some_mem k
     have hdisj_k : Disjoint (F g₁ k) (F g₂ k) := by
       change Disjoint (closure (if g₁ k then split1 (tree k (res k g₁))
-          else split0 (tree k (res k g₁))).1)
+          else split0 (tree k (res k g₁))).val)
         (closure (if g₂ k then split1 (tree k (res k g₂))
-          else split0 (tree k (res k g₂))).1)
+          else split0 (tree k (res k g₂))).val)
       rw [hp_eq]
       cases hg₁ : g₁ k <;> cases hg₂ : g₂ k
       · exact absurd (hg₁.trans hg₂.symm) hk_ne
@@ -304,16 +307,17 @@ theorem isOmegaResolvable_of_countablyCompact_weight_le_continuum {Z : Type u}
     have henum_surj : Function.Surjective enum := Function.invFun_surjective ι.injective
     let Ω := Cardinal.continuum.{u}.ord.ToType
     have hstep_ex : ∀ (ξ : Ω) (prev : ∀ η : Ω, η < ξ → Z),
-        ((enum ξ).1.1 \ Set.range (fun η : {η : Ω // η < ξ} ↦ prev η.1 η.2)).Nonempty := by
+        ((enum ξ).1.val \ Set.range
+            (fun η : {η : Ω // η < ξ} ↦ prev η.val η.property)).Nonempty := by
       intro ξ prev
-      let B : Set Z := (enum ξ).1.1
-      let P : Set Z := Set.range (fun η : {η : Ω // η < ξ} ↦ prev η.1 η.2)
+      let B : Set Z := (enum ξ).1.val
+      let P : Set Z := Set.range (fun η : {η : Ω // η < ξ} ↦ prev η.val η.property)
       have hB_ge : (𝔠 : Cardinal.{u}) ≤ #B :=
         continuum_le_cardinalMk_of_isOpen_of_countablyCompact hcrowd
-          (hℬbasis.isOpen (enum ξ).1.2.1) (enum ξ).1.2.2
+          (hℬbasis.isOpen (enum ξ).1.property.1) (enum ξ).1.property.2
       have hP_lt : #P < (𝔠 : Cardinal.{u}) :=
         Cardinal.mk_range_le.trans_lt (card_Iio_continuum_ord_lt ξ)
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hemp
       have hBP : B ⊆ P := fun z hzB ↦
         by_contra fun hzP ↦ Set.eq_empty_iff_forall_notMem.mp hemp z ⟨hzB, hzP⟩
@@ -321,7 +325,7 @@ theorem isOmegaResolvable_of_countablyCompact_weight_le_continuum {Z : Type u}
     let step : ∀ (ξ : Ω), (∀ η : Ω, η < ξ → Z) → Z := fun ξ prev ↦ (hstep_ex ξ prev).some
     let pts : Ω → Z := WellFoundedLT.fix step
     have hpts_mem : ∀ ξ : Ω,
-        pts ξ ∈ (enum ξ).1.1 \ Set.range (fun η : {η : Ω // η < ξ} ↦ pts η.1) := fun ξ ↦ by
+        pts ξ ∈ (enum ξ).1.val \ Set.range (fun η : {η : Ω // η < ξ} ↦ pts η.val) := fun ξ ↦ by
       change WellFoundedLT.fix step ξ ∈ _
       rw [WellFoundedLT.fix_eq step ξ]
       exact (hstep_ex ξ (fun η _ ↦ pts η)).some_mem
@@ -342,7 +346,7 @@ theorem isOmegaResolvable_of_countablyCompact_weight_le_continuum {Z : Type u}
       obtain ⟨B, hBℬ, hwB, hBW⟩ := hℬbasis.exists_subset_of_mem_open hwW hWo
       obtain ⟨ξ, hξ⟩ := henum_surj (⟨B, hBℬ, ⟨w, hwB⟩⟩, ULift.up n)
       refine ⟨pts ξ, hBW ?_, ⟨ξ, by rw [hξ], rfl⟩⟩
-      have hmemB : pts ξ ∈ (enum ξ).1.1 := (hpts_mem ξ).1
+      have hmemB : pts ξ ∈ (enum ξ).1.val := (hpts_mem ξ).1
       rwa [hξ] at hmemB
   · have : IsEmpty Z := not_nonempty_iff.mp hZne
     exact isOmegaResolvable_of_isEmpty Z
@@ -864,8 +868,8 @@ theorem dense_remainder_stoneCech_of_countable_crowded {X : Type u} [Topological
   have h_int_eq : interior ({e n} : Set O) = {e n} :=
     Set.Subset.antisymm interior_subset (Set.singleton_subset_iff.mpr hq_int)
   have hopen_Y : IsOpen ({(e n : StoneCech X)} : Set (StoneCech X)) := by
-    simpa using hOo.isOpenMap_subtype_val {e n} (h_int_eq ▸ isOpen_interior)
-  obtain ⟨x, hx⟩ := hO_sub (e n).2
+    simpa using hOo.isOpenMap_subtypeVal {e n} (h_int_eq ▸ isOpen_interior)
+  obtain ⟨x, hx⟩ := hO_sub (e n).property
   exact not_isOpen_singleton_stoneCechUnit (hcrowd x) (hx ▸ hopen_Y)
 
 /-- For any $T_1$ space $Y$ and map $\iota : X \to Y$ with dense range, if the remainder
@@ -882,14 +886,14 @@ theorem not_isOpen_singleton_remainder_of_dense {X : Type u} {Y : Type v}
       rw [hOeq]; exact Set.mem_singleton p
     exact hp_pre
   have hOdiff_ne : (O \ {(p : Y)}).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     have hO_sing : O = {(p : Y)} := Set.Subset.antisymm
       (fun y hyO ↦ by_contra fun hyne ↦ Set.eq_empty_iff_forall_notMem.mp hemp y ⟨hyO, hyne⟩)
       (Set.singleton_subset_iff.mpr hpO)
     obtain ⟨_, hy_sing, x, rfl⟩ :=
       hdense_ι.inter_open_nonempty {(p : Y)} (hO_sing ▸ hOo) (Set.singleton_nonempty _)
-    exact p.2 ⟨x, Set.mem_singleton_iff.mp hy_sing⟩
+    exact p.property ⟨x, Set.mem_singleton_iff.mp hy_sing⟩
   obtain ⟨y, ⟨hyO, hyne⟩, hy_rem⟩ :=
     hdense_rem.inter_open_nonempty (O \ {(p : Y)}) (hOo.sdiff isClosed_singleton) hOdiff_ne
   have hy_pre : (⟨y, hy_rem⟩ : compactificationRemainder ι) ∈ Subtype.val ⁻¹' O := hyO
@@ -919,11 +923,11 @@ theorem isNowhereSeparable_subtype_of_dense_of_closure_subset {X : Type u} [Topo
   let F : Set (StoneCech X) := Q \ rem
   intro U hUo hUne hsepU
   obtain ⟨D₀, hD₀_cnt, hD₀_dense⟩ := @exists_countable_dense U _ hsepU
-  let incl : U → StoneCech X := fun u ↦ (u.1 : StoneCech X)
-  have hincl_cont : Continuous incl := continuous_subtype_val.comp continuous_subtype_val
+  let incl : U → StoneCech X := fun u ↦ (u.val : StoneCech X)
+  have hincl_cont : Continuous incl := continuous_subtypeVal.comp continuous_subtypeVal
   let D : Set (StoneCech X) := incl '' D₀
   have hD_cnt : D.Countable := hD₀_cnt.image incl
-  have hD_sub_Q : D ⊆ Q := by rintro _ ⟨u, -, rfl⟩; exact u.1.2
+  have hD_sub_Q : D ⊆ Q := by rintro _ ⟨u, -, rfl⟩; exact u.val.property
   obtain ⟨O, hOo, hUeq⟩ := isOpen_induced_iff.mp hUo
   obtain ⟨⟨z₀, hz₀Q⟩, hz₀U⟩ := hUne
   have hz₀O : z₀ ∈ O := by rw [← hUeq] at hz₀U; exact hz₀U
@@ -947,7 +951,7 @@ theorem isNowhereSeparable_subtype_of_dense_of_closure_subset {X : Type u} [Topo
       (hcl Set.inter_subset_right (hD_cnt.mono Set.inter_subset_left))
   have hO_sub_remF : O ⊆ rem ∪ F := hO_sub_clD.trans hclD_sub
   have hOF_ne : (O \ F).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     have hO_fin : O.Finite := hQ_fin.subset fun w hwO ↦
       by_contra fun hwF ↦ Set.eq_empty_iff_forall_notMem.mp hemp w ⟨hwO, hwF⟩
@@ -1068,7 +1072,7 @@ private lemma dense_subtype_image {Y : Type*} [TopologicalSpace Y] {R : Set Y}
   intro O hOo hOne
   obtain ⟨y, hyO, hyR⟩ := hR.inter_open_nonempty O hOo hOne
   obtain ⟨p, hpO, hpS⟩ := hS.inter_open_nonempty (Subtype.val ⁻¹' O)
-    (hOo.preimage continuous_subtype_val) ⟨⟨y, hyR⟩, hyO⟩
+    (hOo.preimage continuous_subtypeVal) ⟨⟨y, hyR⟩, hyO⟩
   exact ⟨(p : Y), hpO, ⟨p, hpS, rfl⟩⟩
 
 /-- There exist a sequence $T : \mathbb{N} \to \mathrm{Type}$ of infinite, crowded, Tychonoff
@@ -1101,7 +1105,7 @@ theorem exists_nowhereSeparable_sigma_condensesOnto_compact_separable :
   have hQ_fin : ∀ n : ℕ, (Q n \ rem).Finite := fun n ↦ by
     refine (Set.finite_singleton (stoneCechUnit (x n))).subset ?_
     rintro z ⟨⟨p, -, rfl⟩ | hsing, hzNotRem⟩
-    · exact False.elim (hzNotRem p.2)
+    · exact False.elim (hzNotRem p.property)
     · exact hsing
   have hT_nowhere : ∀ n : ℕ, IsNowhereSeparable (T n) := fun n ↦
     isNowhereSeparable_subtype_of_dense_of_closure_subset UltrafilterTreeSpace.not_isOpen_singleton
@@ -1118,8 +1122,10 @@ theorem exists_nowhereSeparable_sigma_condensesOnto_compact_separable :
         apply_notMem_compactificationRemainder stoneCechUnit (x n)
           ((Set.mem_singleton_iff.mp hsing) ▸ hz_rem)
       exact Set.disjoint_left.mp (hS_disj hmn) hpm ((Subtype.ext hval.symm) ▸ hpn)
-    · have hzm' : z = stoneCechUnit (x m) := hzm.resolve_left fun ⟨p, _, hp⟩ ↦ hz_rem (hp ▸ p.2)
-      have hzn' : z = stoneCechUnit (x n) := hzn.resolve_left fun ⟨p, _, hp⟩ ↦ hz_rem (hp ▸ p.2)
+    · have hzm' : z = stoneCechUnit (x m) :=
+        hzm.resolve_left fun ⟨p, _, hp⟩ ↦ hz_rem (hp ▸ p.property)
+      have hzn' : z = stoneCechUnit (x n) :=
+          hzn.resolve_left fun ⟨p, _, hp⟩ ↦ hz_rem (hp ▸ p.property)
       exact hmn (x.injective (isEmbedding_stoneCechUnit.injective (hzm'.symm.trans hzn')))
   have hQ_univ : (⋃ n : ℕ, Q n) = Set.univ := Set.eq_univ_of_forall fun z ↦ by
     by_cases hz_rem : z ∈ rem
@@ -1127,14 +1133,14 @@ theorem exists_nowhereSeparable_sigma_condensesOnto_compact_separable :
       exact Set.mem_iUnion.mpr ⟨n, Or.inl ⟨⟨z, hz_rem⟩, hn, rfl⟩⟩
     · obtain ⟨w, rfl⟩ := not_not.mp (mem_compactificationRemainder_iff.not.mp hz_rem)
       exact Set.mem_iUnion.mpr ⟨x.symm w, Or.inr (by simp)⟩
-  let φ : (Σ n : ℕ, T n) → Y := fun p ↦ p.2.1
+  let φ : (Σ n : ℕ, T n) → Y := fun p ↦ p.2.val
   have hφ_bij : Function.Bijective φ := by
     refine ⟨?_, fun z ↦ ?_⟩
     · rintro ⟨m, ym⟩ ⟨n, yn⟩ hEq
       have hval : (ym : Y) = (yn : Y) := hEq
       by_cases hmn : m = n
       · subst hmn; exact congrArg (Sigma.mk m) (Subtype.ext hval)
-      · exact False.elim (Set.disjoint_left.mp (hQ_disj hmn) ym.2 (hval.symm ▸ yn.2))
+      · exact False.elim (Set.disjoint_left.mp (hQ_disj hmn) ym.property (hval.symm ▸ yn.property))
     · obtain ⟨n, hzn⟩ := Set.mem_iUnion.mp (hQ_univ ▸ Set.mem_univ z)
       exact ⟨⟨n, ⟨z, hzn⟩⟩, rfl⟩
   let _ : SeparableSpace Y :=
@@ -1144,7 +1150,7 @@ theorem exists_nowhereSeparable_sigma_condensesOnto_compact_separable :
   exact ⟨T, fun _ ↦ inferInstance, fun _ ↦ inferInstance, hT_inf,
     Y, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, fun n p ↦ (hT_nowhere n).not_isOpen_singleton p, hT_nowhere,
-    ⟨φ, continuous_sigma fun _ ↦ continuous_subtype_val, hφ_bij⟩⟩
+    ⟨φ, continuous_sigma fun _ ↦ continuous_subtypeVal, hφ_bij⟩⟩
 
 /-- If a countable topological sum $\sum_{n : \mathbb{N}} T_n$ of nowhere separable spaces
 condenses onto a nonempty Hausdorff separable Baire space $Y$, then not every summand $T_n$ is

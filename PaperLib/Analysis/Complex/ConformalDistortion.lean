@@ -488,8 +488,9 @@ theorem existsUnique_log_quotient_of_univalent_disk {F : ℂ → ℂ}
       div_one]
     exact hLexp hz
   · intro Q₁ Q₂ hQ₁d hQ₁0 hQ₁e hQ₂d hQ₂0 hQ₂e
-    exact TauCeti.eqOn_of_eqOn_exp_comp isOpen_ball (convex_ball (0 : ℂ) 1).isPreconnected
-      hQ₁d hQ₂d hQ₁e hQ₂e h0 (hQ₁0.trans hQ₂0.symm)
+    exact hQ₁d.continuousOn.eqOn_of_eqOn_exp_comp hQ₂d.continuousOn
+      (convex_ball (0 : ℂ) 1).isPreconnected (fun z hz ↦ (hQ₁e z hz).trans (hQ₂e z hz).symm)
+      h0 (hQ₁0.trans hQ₂0.symm)
 
 private lemma hasDerivAt_four_log_ratio {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     HasDerivAt (fun x : ℝ ↦ 4 * Real.log ((1 + x) / (1 - x))) (8 / (1 - t ^ 2)) t := by

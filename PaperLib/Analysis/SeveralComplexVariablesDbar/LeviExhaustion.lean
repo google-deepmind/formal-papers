@@ -6,7 +6,9 @@ public import PaperLib.Analysis.SeveralComplexVariablesDbar.PseudoconvexDomain
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Convolution
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
 import TauCeti.Analysis.Complex.QuadraticLeviForm
@@ -926,7 +928,7 @@ theorem isPseudoconvex_graph_sublevel {n : ℕ} {ρ R : ℝ} (hρ : 0 < ρ)
     have h2 : ContDiffAt ℝ 2 (fun z : EuclideanSpace ℂ (Fin (n + 1)) ↦ A * ‖z‖ ^ 2) w :=
       ((contDiff_norm_sq ℂ).const_smul A).contDiffAt
     have h3 : ContDiffAt ℝ 2 (fun z ↦ -Real.log (1 - ‖gball z‖ ^ 2)) w :=
-      TauCeti.contDiffAt_neg_log_one_sub_norm_sq
+      TauCeti.contDiffAt_neg_log_one_sub_norm_sq ℂ
         (hgball_cd.restrict_scalars ℝ).contDiffAt (hgball_lt_one w hw.1)
     exact ((h1.add h2).add h3).contDiffWithinAt
   have hψ_strict : ∀ w ∈ Ω, TauCeti.IsStrictlyPlurisubharmonicAt ψ w := fun w hw ↦
@@ -937,7 +939,7 @@ theorem isPseudoconvex_graph_sublevel {n : ℕ} {ρ R : ℝ} (hρ : 0 < ρ)
     have h2_cd : ContDiffAt ℝ 2 (fun z : EuclideanSpace ℂ (Fin (n + 1)) ↦ A * ‖z‖ ^ 2) w :=
       ((contDiff_norm_sq ℂ).const_smul A).contDiffAt
     have h3_cd : ContDiffAt ℝ 2 (fun z ↦ -Real.log (1 - ‖gball z‖ ^ 2)) w :=
-      TauCeti.contDiffAt_neg_log_one_sub_norm_sq
+      TauCeti.contDiffAt_neg_log_one_sub_norm_sq ℂ
         (hgball_cd.restrict_scalars ℝ).contDiffAt (hgball_lt_one w hw.1)
     have hlevi_split : (TauCeti.leviForm ψ w v v).re =
         (TauCeti.leviForm (φ ∘ r) w v v).re + A * ‖v‖ ^ 2 +

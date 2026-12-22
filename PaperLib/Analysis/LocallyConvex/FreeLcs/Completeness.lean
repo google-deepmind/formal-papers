@@ -75,9 +75,14 @@ comparison theory of the free locally convex space `FreeLocallyConvexSpace X` ($
 - `FreeLocallyConvexSpace.not_completeSpace_of_isPseudocompact_not_compact`
 - `FreeLocallyConvexSpace.not_completeSpace_firstUncountableOrdinal`
 - `FreeLocallyConvexSpace.exists_t35Space_not_completeSpace`
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -154,7 +159,7 @@ private def weightedCoeffSeminorm {X : Type u} [TopologicalSpace X] (a : X → �
     let S : Finset X := (toFinsupp u).support ∪ (toFinsupp v).support
     have hsub_uv : (toFinsupp (u + v)).support ⊆ S := by
       intro x hx
-      rw [Finsupp.mem_support_iff, map_add, Finsupp.add_apply] at hx
+      rw [Finsupp.mem_support_iff, map_add, add_apply] at hx
       by_contra hnot
       simp only [S, Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hnot
       exact hx (by simp [hnot.1, hnot.2])
@@ -175,7 +180,7 @@ private def weightedCoeffSeminorm {X : Type u} [TopologicalSpace X] (a : X → �
         rw [Finsupp.notMem_support_iff.mp hx, abs_zero, mul_zero]
     rw [hsum_uv, hsum_u, hsum_v, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun x _ ↦ ?_
-    rw [map_add, Finsupp.add_apply, ← mul_add]
+    rw [map_add, add_apply, ← mul_add]
     exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (abs_nonneg _)
   neg' u := by
     have hsupp : (toFinsupp (-u)).support = (toFinsupp u).support := by ext x; simp
@@ -187,7 +192,7 @@ private def weightedCoeffSeminorm {X : Type u} [TopologicalSpace X] (a : X → �
     · have hsupp : (toFinsupp (c • u)).support = (toFinsupp u).support := by ext x; simp [hc]
       rw [hsupp, Finset.mul_sum]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul, abs_mul, Real.norm_eq_abs]
+      rw [map_smul, smul_apply, smul_eq_mul, abs_mul, Real.norm_eq_abs]
       ring
 
 private lemma weightedCoeffSeminorm_apply {X : Type u} [TopologicalSpace X] (a : X → ℝ)
@@ -213,19 +218,19 @@ theorem exists_finset_support_of_isVonNBounded_discrete {X : Type u} [Topologica
     by_contra hinf
     change ({ x : X | ∃ w ∈ S, toFinsupp w x ≠ 0 } : Set X).Infinite at hinf
     let e := hinf.natEmbedding
-    have hspec : ∀ n : ℕ, ∃ w ∈ S, toFinsupp w (e n).1 ≠ 0 := fun n ↦ (e n).2
+    have hspec : ∀ n : ℕ, ∃ w ∈ S, toFinsupp w (e n).val ≠ 0 := fun n ↦ (e n).property
     choose w hwS hwne using hspec
     let a : X → ℝ := fun x ↦
-      if hx : ∃ n : ℕ, (e n).1 = x then
+      if hx : ∃ n : ℕ, (e n).val = x then
         (Classical.choose hx + 1 : ℝ) / |toFinsupp (w (Classical.choose hx)) x|
       else 0
     have ha_val : ∀ n : ℕ,
-        a (e n).1 = (n + 1 : ℝ) / |toFinsupp (w n) (e n).1| := fun n ↦ by
-      have hex : ∃ m : ℕ, (e m).1 = (e n).1 := ⟨n, rfl⟩
+        a (e n).val = (n + 1 : ℝ) / |toFinsupp (w n) (e n).val| := fun n ↦ by
+      have hex : ∃ m : ℕ, (e m).val = (e n).val := ⟨n, rfl⟩
       have hch : Classical.choose hex = n :=
         (Subtype.val_injective.comp e.injective) (Classical.choose_spec hex)
-      have heq : a (e n).1 =
-          (Classical.choose hex + 1 : ℝ) / |toFinsupp (w (Classical.choose hex)) (e n).1| := by
+      have heq : a (e n).val =
+          (Classical.choose hex + 1 : ℝ) / |toFinsupp (w (Classical.choose hex)) (e n).val| := by
         dsimp only [a]; split_ifs; rfl
       rw [heq, hch]
     let q := weightedCoeffSeminorm a
@@ -243,7 +248,7 @@ theorem exists_finset_support_of_isVonNBounded_discrete {X : Type u} [Topologica
       rw [← hw_eq, map_smul_eq_mul, Real.norm_eq_abs, abs_of_pos hM_pos]
       nlinarith
     have hge : (N : ℝ) + 1 ≤ q (w N) := by
-      have hle := abs_mul_coeff_le_weightedCoeffSeminorm a (w N) (e N).1
+      have hle := abs_mul_coeff_le_weightedCoeffSeminorm a (w N) (e N).val
       rw [ha_val N, abs_div, abs_of_pos (by positivity : (0 : ℝ) < N + 1), abs_abs,
         div_mul_cancel₀ _ (abs_ne_zero.mpr (hwne N))] at hle
       exact hle
@@ -283,7 +288,7 @@ private lemma finsup_sum_apply {X : Type u} {ι : Type*} (s : Finset ι) (f : ι
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
 
 private lemma seminorm_sum_le {E ι : Type*} [AddCommGroup E] [Module ℝ E] (q : Seminorm ℝ E)
     (s : Finset ι) (f : ι → E) : q (∑ i ∈ s, f i) ≤ ∑ i ∈ s, q (f i) := by
@@ -317,11 +322,11 @@ theorem completeSpace_discreteTopology {X : Type u} [TopologicalSpace X] [Discre
     by_contra hinf
     change ({ x : X | c x ≠ 0 } : Set X).Infinite at hinf
     let e := hinf.natEmbedding
-    have hc_ne : ∀ n : ℕ, c (e n).1 ≠ 0 := fun n ↦ (e n).2
+    have hc_ne : ∀ n : ℕ, c (e n).val ≠ 0 := fun n ↦ (e n).property
     let a : X → ℝ := fun x ↦
-      if _ : ∃ n : ℕ, (e n).1 = x then 4 / |c x| else 0
-    have ha_val : ∀ n : ℕ, a (e n).1 = 4 / |c (e n).1| := fun n ↦ by
-      have hex : ∃ m : ℕ, (e m).1 = (e n).1 := ⟨n, rfl⟩
+      if _ : ∃ n : ℕ, (e n).val = x then 4 / |c x| else 0
+    have ha_val : ∀ n : ℕ, a (e n).val = 4 / |c (e n).val| := fun n ↦ by
+      have hex : ∃ m : ℕ, (e m).val = (e n).val := ⟨n, rfl⟩
       dsimp only [a]; split_ifs; rfl
     let q := weightedCoeffSeminorm a
     have hq_cont : Continuous q := continuous_seminorm_of_discreteTopology q
@@ -336,38 +341,39 @@ theorem completeSpace_discreteTopology {X : Type u} [TopologicalSpace X] [Discre
       simpa [sub_eq_add_neg] using hx
     obtain ⟨A, hAf, hAA⟩ := (cauchy_iff.mp hf).2 _ hent
     obtain ⟨u₀, hu₀A⟩ := Filter.nonempty_of_mem hAf
-    obtain ⟨n, hn_not⟩ : ∃ n : ℕ, (e n).1 ∉ (toFinsupp u₀).support := by
+    obtain ⟨n, hn_not⟩ : ∃ n : ℕ, (e n).val ∉ (toFinsupp u₀).support := by
       by_contra hall
       push Not at hall
-      let g : ℕ → (toFinsupp u₀).support := fun n ↦ ⟨(e n).1, hall n⟩
+      let g : ℕ → (toFinsupp u₀).support := fun n ↦ ⟨(e n).val, hall n⟩
       have hinj : Function.Injective g := fun m n hmn ↦ by
-        have hval : (g m).1 = (g n).1 := congrArg Subtype.val hmn
+        have hval : (g m).val = (g n).val := congrArg Subtype.val hmn
         exact e.injective (Subtype.ext hval)
       have hinf_supp : Infinite (toFinsupp u₀).support := Infinite.of_injective g hinj
       exact hinf_supp.not_finite inferInstance
-    have hu₀_zero : toFinsupp u₀ (e n).1 = 0 := Finsupp.notMem_support_iff.mp hn_not
-    have hclose_c : ∀ᶠ u in f, |toFinsupp u (e n).1 - c (e n).1| < |c (e n).1| / 2 := by
-      have hpos : 0 < |c (e n).1| / 2 := half_pos (abs_pos.mpr (hc_ne n))
-      filter_upwards [(hc (e n).1) (Metric.ball_mem_nhds (c (e n).1) hpos)] with u hu
+    have hu₀_zero : toFinsupp u₀ (e n).val = 0 := Finsupp.notMem_support_iff.mp hn_not
+    have hclose_c : ∀ᶠ u in f, |toFinsupp u (e n).val - c (e n).val| < |c (e n).val| / 2 := by
+      have hpos : 0 < |c (e n).val| / 2 := half_pos (abs_pos.mpr (hc_ne n))
+      filter_upwards [(hc (e n).val) (Metric.ball_mem_nhds (c (e n).val) hpos)] with u hu
       simpa [Metric.mem_ball, Real.dist_eq] using hu
     obtain ⟨u₁, hu₁A, hu₁_close⟩ := Filter.nonempty_of_mem (Filter.inter_mem hAf hclose_c)
-    change |toFinsupp u₁ (e n).1 - c (e n).1| < |c (e n).1| / 2 at hu₁_close
+    change |toFinsupp u₁ (e n).val - c (e n).val| < |c (e n).val| / 2 at hu₁_close
     have hpair : (u₀, u₁) ∈ A ×ˢ A := ⟨hu₀A, hu₁A⟩
     have hdiff_mem : u₁ - u₀ ∈ q.ball 0 1 := @hAA (u₀, u₁) hpair
     rw [Seminorm.mem_ball_zero] at hdiff_mem
-    have hge_half : |c (e n).1| / 2 < |toFinsupp (u₁ - u₀) (e n).1| := by
-      rw [map_sub, Finsupp.sub_apply, hu₀_zero, sub_zero]
-      have htri : |c (e n).1| ≤ |c (e n).1 - toFinsupp u₁ (e n).1| + |toFinsupp u₁ (e n).1| := by
-        simpa [sub_add_cancel] using abs_add_le (c (e n).1 - toFinsupp u₁ (e n).1)
-          (toFinsupp u₁ (e n).1)
+    have hge_half : |c (e n).val| / 2 < |toFinsupp (u₁ - u₀) (e n).val| := by
+      rw [map_sub, sub_apply, hu₀_zero, sub_zero]
+      have htri : |c (e n).val| ≤
+          |c (e n).val - toFinsupp u₁ (e n).val| + |toFinsupp u₁ (e n).val| := by
+        simpa [sub_add_cancel] using abs_add_le (c (e n).val - toFinsupp u₁ (e n).val)
+          (toFinsupp u₁ (e n).val)
       rw [abs_sub_comm] at htri
       linarith
-    have hterm := abs_mul_coeff_le_weightedCoeffSeminorm a (u₁ - u₀) (e n).1
+    have hterm := abs_mul_coeff_le_weightedCoeffSeminorm a (u₁ - u₀) (e n).val
     rw [ha_val n, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4), abs_abs] at hterm
-    have hpos_c : 0 < |c (e n).1| := abs_pos.mpr (hc_ne n)
-    have hgt2 : (2 : ℝ) < 4 / |c (e n).1| * |toFinsupp (u₁ - u₀) (e n).1| := by
-      calc (2 : ℝ) = (4 / |c (e n).1|) * (|c (e n).1| / 2) := by field_simp [hpos_c.ne']; ring
-        _ < (4 / |c (e n).1|) * |toFinsupp (u₁ - u₀) (e n).1| :=
+    have hpos_c : 0 < |c (e n).val| := abs_pos.mpr (hc_ne n)
+    have hgt2 : (2 : ℝ) < 4 / |c (e n).val| * |toFinsupp (u₁ - u₀) (e n).val| := by
+      calc (2 : ℝ) = (4 / |c (e n).val|) * (|c (e n).val| / 2) := by field_simp [hpos_c.ne']; ring
+        _ < (4 / |c (e n).val|) * |toFinsupp (u₁ - u₀) (e n).val| :=
             mul_lt_mul_of_pos_left hge_half (div_pos (by norm_num) hpos_c)
     linarith
   let u_lim : FreeLocallyConvexSpace X :=
@@ -380,14 +386,14 @@ theorem completeSpace_discreteTopology {X : Type u} [TopologicalSpace X] [Discre
   have hf'_coord0 : ∀ x : X, Tendsto (fun v ↦ toFinsupp v x) f' (𝓝 0) := fun x ↦ by
     rw [tendsto_map'_iff]
     have hsub : ((fun v ↦ toFinsupp v x) ∘ fun u ↦ u - u_lim) = fun u ↦ toFinsupp u x - c x :=
-      funext fun u ↦ by dsimp only [Function.comp_apply]; rw [map_sub, Finsupp.sub_apply,
+      funext fun u ↦ by dsimp only [Function.comp_apply]; rw [map_sub, sub_apply,
         hu_lim_coeff]
     rw [hsub, ← sub_self (c x)]
     exact (hc x).sub tendsto_const_nhds
   suffices h0 : f' ≤ 𝓝 0 by
     refine ⟨u_lim, ?_⟩
     have h1 : Filter.map (fun v ↦ v + u_lim) f' ≤ 𝓝 (0 + u_lim) :=
-      Tendsto.comp (continuous_id.add continuous_const).continuousAt h0
+      ((continuous_add_const u_lim).tendsto 0).comp h0
     have hmap : Filter.map (fun v ↦ v + u_lim) f' = f := by
       rw [Filter.map_map]
       have hid : ((fun v ↦ v + u_lim) ∘ fun u ↦ u - u_lim) = id := funext fun u ↦ sub_add_cancel u _
@@ -442,14 +448,14 @@ theorem completeSpace_discreteTopology {X : Type u} [TopologicalSpace X] [Discre
     have hsub_supp : (toFinsupp v).support \ F₀ ⊆ (toFinsupp (v - v₀)).support := by
       intro x hx
       rw [Finset.mem_sdiff] at hx
-      rw [Finsupp.mem_support_iff, map_sub, Finsupp.sub_apply,
+      rw [Finsupp.mem_support_iff, map_sub, sub_apply,
         Finsupp.notMem_support_iff.mp hx.2, sub_zero]
       exact Finsupp.mem_support_iff.mp hx.1
     calc ∑ x ∈ (toFinsupp v).support \ F₀, |a x| * |toFinsupp v x|
         = ∑ x ∈ (toFinsupp v).support \ F₀, |a x| * |toFinsupp (v - v₀) x| :=
           Finset.sum_congr rfl fun x hx ↦ by
             rw [Finset.mem_sdiff] at hx
-            rw [map_sub, Finsupp.sub_apply, Finsupp.notMem_support_iff.mp hx.2, sub_zero]
+            rw [map_sub, sub_apply, Finsupp.notMem_support_iff.mp hx.2, sub_zero]
       _ ≤ ∑ x ∈ (toFinsupp (v - v₀)).support, |a x| * |toFinsupp (v - v₀) x| :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub_supp fun _ _ _ ↦
             mul_nonneg (abs_nonneg _) (abs_nonneg _)
@@ -577,7 +583,7 @@ private lemma le_arensEellsSeminorm_sub_of_dist_int {c δ : ℝ} (hδ0 : 0 ≤ �
     δ ≤ arensEellsSeminorm dist IsPseudoMetric.dist
       (toFreeLcsZero ℝ t - c • ⟨of 1 - of 0, of_sub_of_mem_zeroSubspace 1 0⟩) := by
   classical
-  let St := (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1).support
+  let St := (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val).support
   let S : Finset ℝ := insert 0 (insert 1 (St.filter fun y ↦ 0 ≤ y ∧ y ≤ 1))
   have h0S : (0 : ℝ) ∈ S := Finset.mem_insert_self 0 _
   have h1S : (1 : ℝ) ∈ S := Finset.mem_insert_of_mem (Finset.mem_insert_self 1 _)
@@ -613,11 +619,11 @@ private lemma le_arensEellsSeminorm_sub_of_dist_int {c δ : ℝ} (hδ0 : 0 ≤ �
     exact ⟨by dsimp [mid]; linarith, by dsimp [mid]; linarith⟩
   let H : Fin K → ℝ := fun j ↦
     (∑ y ∈ St, if mid j < y then
-      (FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ) else 0) -
-      c
+      (FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)
+    else 0) - c
   have hH_ge : ∀ j : Fin K, δ ≤ |H j| := fun j ↦ by
     let z : ℤ := ∑ y ∈ St, if mid j < y then
-      FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) else 0
+      FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) else 0
     have hH_eq : H j = (z : ℝ) - c := by
       simp only [H, z, Int.cast_sum]
       congr 1; refine Finset.sum_congr rfl fun y _ ↦ ?_; split_ifs <;> simp
@@ -707,14 +713,14 @@ private lemma le_arensEellsSeminorm_sub_of_dist_int {c δ : ℝ} (hδ0 : 0 ≤ �
     have hsj_le_1 : s j.succ ≤ 1 := hslast ▸ s.monotone (Fin.le_last j.succ)
     have hm_lt1 : mid j < 1 := lt_of_lt_of_le (hmid_lt j).2 hsj_le_1
     simp [hm_lt1]
-  have heval_t : evalFun ψ (toFreeLcs ℝ t.1) =
+  have heval_t : evalFun ψ (toFreeLcs ℝ t.val) =
       ∑ j : Fin K, σ j * (s j.succ - s j.castSucc) *
         (∑ y ∈ St, if mid j < y then
-          (FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ)
+          (FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)
         else 0) := by
-    have ht_sum : toFreeLcs ℝ t.1 =
-        ∑ y ∈ St, (FreeAbelianGroup.coeff y
-          (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ) • of y := by
+    have ht_sum : toFreeLcs ℝ t.val =
+        ∑ y ∈ St, (FreeAddCommGroup.coeff y
+          (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ) • of y := by
       apply toFinsupp.injective
       ext x
       rw [toFreeLcs_coeff, map_sum, finsup_sum_apply]
@@ -726,18 +732,18 @@ private lemma le_arensEellsSeminorm_sub_of_dist_int {c δ : ℝ} (hδ0 : 0 ≤ �
       · rw [Finset.sum_eq_zero fun y hy ↦ by
           have hne : y ≠ x := fun h ↦ hx (h ▸ hy)
           simp [toFinsupp_of, Finsupp.single_eq_of_ne (Ne.symm hne)]]
-        have h0 : FreeAbelianGroup.coeff x
-            (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) = 0 := by
+        have h0 : FreeAddCommGroup.coeff x
+            (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) = 0 := by
           by_contra hne
-          exact hx ((FreeAbelianGroup.mem_support_iff x _).mpr hne)
+          exact hx ((FreeAddCommGroup.mem_support_iff x _).mpr hne)
         simp [h0]
     rw [ht_sum, map_sum]
     simp only [map_smul, evalFun_of, smul_eq_mul]
     have hrew : ∀ y ∈ St,
-        (FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ) *
+        (FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ) *
           ψ y = ∑ j : Fin K, σ j * (s j.succ - s j.castSucc) *
             (if mid j < y then
-              (FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ)
+              (FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)
             else 0) := fun y hy ↦ by
       simp only [ψ, hclamp_eval y (Or.inl hy), Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -756,7 +762,7 @@ private lemma le_arensEellsSeminorm_sub_of_dist_int {c δ : ℝ} (hδ0 : 0 ≤ �
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     calc σ j * (s j.succ - s j.castSucc) *
             (∑ y ∈ St, if mid j < y then
-              (FreeAbelianGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ)
+              (FreeAddCommGroup.coeff y (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)
             else 0) -
           c * (σ j * (s j.succ - s j.castSucc))
         = (σ j * H j) * (s j.succ - s j.castSucc) := by dsimp only [H]; ring
@@ -805,7 +811,7 @@ theorem isClosed_range_toFreeLcs {X : Type u} [TopologicalSpace X] [T35Space X] 
       by_contra hall
       push Not at hall
       choose k hk using hall
-      let a : FreeAbelianGroup X := (FreeAbelianGroup.equivFinsupp X).symm
+      let a : FreeAddCommGroup X := (FreeAddCommGroup.equivFinsupp X).symm
         (Finsupp.onFinset (toFinsupp u).support k fun x hx ↦ by
           rw [Finsupp.mem_support_iff, ← hk x]
           exact Int.cast_ne_zero.mpr hx)
@@ -813,7 +819,7 @@ theorem isClosed_range_toFreeLcs {X : Type u} [TopologicalSpace X] [T35Space X] 
       apply toFinsupp.injective
       ext x
       rw [toFreeLcs_coeff, AddEquiv.apply_symm_apply]
-      change ((FreeAbelianGroup.equivFinsupp X a) x : ℝ) = toFinsupp u x
+      change ((FreeAddCommGroup.equivFinsupp X a) x : ℝ) = toFinsupp u x
       simp [a, hk x]
     obtain ⟨x₀, hx₀⟩ := hex_nonint
     let u' : FreeLocallyConvexSpace X := u - (m : ℝ) • of x₀
@@ -823,7 +829,7 @@ theorem isClosed_range_toFreeLcs {X : Type u} [TopologicalSpace X] [T35Space X] 
     have hx₀_u' : toFinsupp u' x₀ ∉ Set.range ((↑) : ℤ → ℝ) := by
       rintro ⟨z, hz⟩
       refine hx₀ ⟨z + m, ?_⟩
-      rw [map_sub, map_smul, toFinsupp_of, Finsupp.sub_apply, Finsupp.smul_apply,
+      rw [map_sub, map_smul, toFinsupp_of, sub_apply, smul_apply,
         Finsupp.single_eq_same, smul_eq_mul, mul_one] at hz
       push_cast
       linarith
@@ -1007,23 +1013,23 @@ theorem bddAbove_sum_abs_coeff_of_isVonNBounded {X : Type u} [TopologicalSpace X
                 exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm x) (abs_nonneg _)
           _ = (∑ x ∈ (toFinsupp w).support, |toFinsupp w x|) * ‖f‖ :=
               (Finset.sum_mul _ _ _).symm
-  have hp_bdd : ∀ f : X →ᵇ ℝ, ∃ C : ℝ, ∀ w : S, ‖evalBCF w.1 f‖ ≤ C := fun f ↦ by
+  have hp_bdd : ∀ f : X →ᵇ ℝ, ∃ C : ℝ, ∀ w : S, ‖evalBCF w.val f‖ ≤ C := fun f ↦ by
     have himg : IsBounded ((lift f.toContinuousMap) '' S) :=
       (NormedSpace.isVonNBounded_iff ℝ).mp (hS.image (lift f.toContinuousMap))
     obtain ⟨C, hC⟩ := Metric.isBounded_iff_subset_closedBall (c := (0 : ℝ)).mp himg
     refine ⟨C, fun w ↦ ?_⟩
-    have hmem : lift f.toContinuousMap w.1 ∈ (lift f.toContinuousMap) '' S :=
-      ⟨w.1, w.2, rfl⟩
-    have heq_eval : evalBCF w.1 f = lift f.toContinuousMap w.1 := by
+    have hmem : lift f.toContinuousMap w.val ∈ (lift f.toContinuousMap) '' S :=
+      ⟨w.val, w.property, rfl⟩
+    have heq_eval : evalBCF w.val f = lift f.toContinuousMap w.val := by
       have hh := hom_ext (φ := lift f.toContinuousMap)
         (ψ := { toLinearMap := evalFun f.toContinuousMap
                 cont := (lift f.toContinuousMap).continuous })
         fun x ↦ by simp
-      exact (DFunLike.congr_fun hh w.1).symm
+      exact (DFunLike.congr_fun hh w.val).symm
     have hball := Metric.mem_closedBall.mp (hC hmem)
     rw [dist_zero_right] at hball
     rwa [heq_eval]
-  obtain ⟨M, hM⟩ := banach_steinhaus (g := fun w : S ↦ evalBCF w.1) hp_bdd
+  obtain ⟨M, hM⟩ := banach_steinhaus (g := fun w : S ↦ evalBCF w.val) hp_bdd
   refine ⟨max M 0, ?_⟩
   rintro _ ⟨w, hwS, rfl⟩
   let P : Set (StoneCech X) :=
@@ -1074,7 +1080,7 @@ theorem bddAbove_sum_abs_coeff_of_isVonNBounded {X : Type u} [TopologicalSpace X
 
 /-- Canonical continuous linear map
 `FreeLocallyConvexSpace X →L[ℝ] FreeLocallyConvexSpace (StoneCech X)` induced by `stoneCechUnit`. -/
-def toStoneCech (X : Type u) [TopologicalSpace X] :
+@[expose] def toStoneCech (X : Type u) [TopologicalSpace X] :
     FreeLocallyConvexSpace X →L[ℝ] FreeLocallyConvexSpace (StoneCech X) :=
   map ⟨stoneCechUnit, continuous_stoneCechUnit⟩
 
@@ -1116,14 +1122,14 @@ theorem toStoneCech_injective {X : Type u} [TopologicalSpace X] [T35Space X] :
   intro u hu
   apply toFinsupp.injective
   ext x
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
   have h0 := congrArg (fun z ↦ toFinsupp z (stoneCechUnit x)) hu
   have hsum_u : toStoneCech X u =
       ∑ y ∈ (toFinsupp u).support, (toFinsupp u y) • of (stoneCechUnit y) := by
     conv_lhs => rw [eq_sum_of u]
     rw [map_sum]
     exact Finset.sum_congr rfl fun y _ ↦ by rw [map_smul, toStoneCech_of]
-  rw [hsum_u, map_sum, finsup_sum_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h0
+  rw [hsum_u, map_sum, finsup_sum_apply, map_zero, FunLike.coe_zero, Pi.zero_apply] at h0
   by_cases hx : x ∈ (toFinsupp u).support
   · rw [Finset.sum_eq_single x] at h0
     · simpa [toFinsupp_of] using h0
@@ -1183,23 +1189,23 @@ private lemma arensEellsSeminorm_toStoneCech_eq {X : Type u} [TopologicalSpace X
     (hdβ : IsPseudoMetric dβ) (hext : ∀ x y : X, dβ (stoneCechUnit x) (stoneCechUnit y) = d x y)
     (v : zeroSubspace X) :
     arensEellsSeminorm dβ hdβ
-        ⟨toStoneCech X v.1, by
+        ⟨toStoneCech X v.val, by
           rw [mem_zeroSubspace_iff]
           have hhom : (augmentation (StoneCech X)).comp (toStoneCech X) = augmentation X :=
             hom_ext fun x ↦ by simp
-          exact (DFunLike.congr_fun hhom v.1).trans v.2⟩ =
+          exact (DFunLike.congr_fun hhom v.val).trans v.property⟩ =
       arensEellsSeminorm d hd v := by
-  let vβ : zeroSubspace (StoneCech X) := ⟨toStoneCech X v.1, by
+  let vβ : zeroSubspace (StoneCech X) := ⟨toStoneCech X v.val, by
     rw [mem_zeroSubspace_iff]
     have hhom : (augmentation (StoneCech X)).comp (toStoneCech X) = augmentation X :=
       hom_ext fun x ↦ by simp
-    exact (DFunLike.congr_fun hhom v.1).trans v.2⟩
+    exact (DFunLike.congr_fun hhom v.val).trans v.property⟩
   rw [arensEellsSeminorm_eq_sSup_lipschitz hdβ vβ, arensEellsSeminorm_eq_sSup_lipschitz hd v]
   have heval_comp : ∀ fβ : StoneCech X → ℝ,
       evalFun fβ (vβ : FreeLocallyConvexSpace (StoneCech X)) =
         evalFun (fβ ∘ stoneCechUnit) (v : FreeLocallyConvexSpace X) := fun fβ ↦ by
-    change evalFun fβ (toStoneCech X v.1) = evalFun (fβ ∘ stoneCechUnit) v.1
-    conv_lhs => rw [eq_sum_of v.1]
+    change evalFun fβ (toStoneCech X v.val) = evalFun (fβ ∘ stoneCechUnit) v.val
+    conv_lhs => rw [eq_sum_of v.val]
     rw [map_sum, map_sum, evalFun_eq_sum]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [map_smul, map_smul, toStoneCech_of, evalFun_of, smul_eq_mul, smul_eq_mul,
@@ -1245,14 +1251,14 @@ private lemma arensEellsSeminorm_toStoneCech_eq {X : Type u} [TopologicalSpace X
       rw [heval_eq]
     · rw [Finset.not_nonempty_iff_eq_empty] at hsupp
       have hv0 : v = 0 := by
-        ext
+        apply Subtype.ext
         apply toFinsupp.injective
         ext x
         have hnot : x ∉ (toFinsupp (v : FreeLocallyConvexSpace X)).support := by simp [hsupp]
         simpa using Finsupp.notMem_support_iff.mp hnot
       have hvβ0 : vβ = 0 := by
-        ext
-        change toStoneCech X v.1 = 0
+        apply Subtype.ext
+        change toStoneCech X v.val = 0
         rw [hv0, Submodule.coe_zero, map_zero]
       rw [← arensEellsSeminorm_eq_sSup_lipschitz hd v,
         ← arensEellsSeminorm_eq_sSup_lipschitz hdβ vβ, hv0, hvβ0, map_zero, map_zero]
@@ -1308,7 +1314,7 @@ theorem isEmbedding_toStoneCech_of_isPseudocompact {X : Type u} [TopologicalSpac
       have haug_u : augmentation (StoneCech X) (toStoneCech X u) = augmentation X u :=
         DFunLike.congr_fun haug_comp u
       have hproj_eq : (projZeroSubspace (stoneCechUnit x₀) (toStoneCech X u) :
-          FreeLocallyConvexSpace (StoneCech X)) = toStoneCech X (projZeroSubspace x₀ u).1 := by
+          FreeLocallyConvexSpace (StoneCech X)) = toStoneCech X (projZeroSubspace x₀ u).val := by
         simp [projZeroSubspace_apply, map_sub, map_smul, toStoneCech_of, haug_u]
       have hmem_U₁ : projZeroSubspace x₀ u ∈ U₁ := by
         refine hsr₁ ?_
@@ -1324,9 +1330,9 @@ theorem isEmbedding_toStoneCech_of_isPseudocompact {X : Type u} [TopologicalSpac
             arensEellsSeminorm d.dist d.isContinuousPseudoMetric.toIsPseudoMetric
               (projZeroSubspace x₀ u) := by
           have hsub_eq : projZeroSubspace (stoneCechUnit x₀) (toStoneCech X u) =
-              ⟨toStoneCech X (projZeroSubspace x₀ u).1, by
+              ⟨toStoneCech X (projZeroSubspace x₀ u).val, by
                 rw [mem_zeroSubspace_iff]
-                exact (DFunLike.congr_fun haug_comp _).trans (projZeroSubspace x₀ u).2⟩ :=
+                exact (DFunLike.congr_fun haug_comp _).trans (projZeroSubspace x₀ u).property⟩ :=
             Subtype.ext hproj_eq
           rw [hsub_eq]
           exact arensEellsSeminorm_toStoneCech_eq d.isContinuousPseudoMetric.toIsPseudoMetric
@@ -1418,7 +1424,7 @@ theorem not_completeSpace_of_isPseudocompact_not_compact {X : Type u} [Topologic
     obtain ⟨x, -, hx_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hq_sum
     refine ⟨x, ?_⟩
     by_contra hne
-    rw [map_smul, toFinsupp_of, Finsupp.smul_apply,
+    rw [map_smul, toFinsupp_of, smul_apply,
       Finsupp.single_eq_of_ne (Ne.symm hne), smul_zero] at hx_ne
     exact hx_ne rfl
   exact hnot_comp (isEmbedding_stoneCechUnit.toHomeomorphOfSurjective hsurj_unit).symm.compactSpace

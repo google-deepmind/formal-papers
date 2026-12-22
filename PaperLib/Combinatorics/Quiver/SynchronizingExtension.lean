@@ -24,6 +24,11 @@ theorem over arbitrary universe-polymorphic finite quivers (`V : Type u`, `Quive
    `Quiver.isSynchronizingFactor_singleObj_of_common_factor`,
    `Quiver.exists_common_synchronizing_extension_twoResetVertex`,
    `Quiver.exists_common_synchronizing_extension_singleObj_two`).
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +272,7 @@ private structure FullCountdownState (V : Type u) [Quiver.{v} V] (vStar : V) (N 
     Type u where
   vertex : V
   timer : Fin (N + 1)
-  canReach : CanReachIn vStar vertex timer.1
+  canReach : CanReachIn vStar vertex timer.val
 
 private lemma finite_fullCountdownState {V : Type u} [Quiver.{v} V] [Finite V]
     (vStar : V) (N : ℕ) : Finite (FullCountdownState V vStar N) :=
@@ -277,14 +282,14 @@ private lemma finite_fullCountdownState {V : Type u} [Quiver.{v} V] [Finite V]
 private noncomputable def countdownTarget {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ)
     (a : FullCountdownState V vStar N) {b : V} (e : a.vertex ⟶ b) : Fin (N + 1) := by
   classical
-  exact if some (⟨b, e⟩ : Star a.vertex) = countdownStar vStar a.vertex a.timer.1
-    then ⟨a.timer.1 - 1, by omega⟩
+  exact if some (⟨b, e⟩ : Star a.vertex) = countdownStar vStar a.vertex a.timer.val
+    then ⟨a.timer.val - 1, by omega⟩
     else ⟨N, Nat.lt_succ_self N⟩
 
 private lemma countdownTarget_eq_pred {V : Type u} [Quiver.{v} V] {vStar : V} {N : ℕ}
-    (a : FullCountdownState V vStar N) (hr : 0 < a.timer.1) :
+    (a : FullCountdownState V vStar N) (hr : 0 < a.timer.val) :
     countdownTarget vStar N a (countdownStarSome vStar a.vertex hr a.canReach).2 =
-      ⟨a.timer.1 - 1, by omega⟩ := by
+      ⟨a.timer.val - 1, by omega⟩ := by
   classical
   rw [countdownTarget, ite_eq_left_iff.mpr]
   intro hne
@@ -325,7 +330,7 @@ private def countdownRoot {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ) :
 private lemma reachable_countdownRoot_aux {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ)
     (hreachN : ∀ v : V, CanReachIn vStar v N) :
     ∀ (n : ℕ) (a : FullCountdownState V vStar N),
-      a.timer.1 = n → Reachable a (countdownRoot vStar N)
+      a.timer.val = n → Reachable a (countdownRoot vStar N)
   | 0, a, ha => by
     have hv : a.vertex = vStar := eq_of_canReachIn_zero (ha ▸ a.canReach)
     have ht : a.timer = 0 := Fin.ext ha
@@ -333,11 +338,11 @@ private lemma reachable_countdownRoot_aux {V : Type u} [Quiver.{v} V] (vStar : V
       cases a; simp only at hv ht; subst hv ht; rfl
     exact hroot ▸ Reachable.refl _
   | n + 1, a, ha => by
-    have hr : 0 < a.timer.1 := by omega
+    have hr : 0 < a.timer.val := by omega
     let s := countdownStarSome vStar a.vertex hr a.canReach
     let b := countdownNext vStar N hreachN a s.2
-    have hb_timer : b.timer.1 = n := by
-      change (countdownTarget vStar N a s.2).1 = n
+    have hb_timer : b.timer.val = n := by
+      change (countdownTarget vStar N a s.2).val = n
       rw [countdownTarget_eq_pred a hr]
       dsimp only
       omega
@@ -394,7 +399,7 @@ private lemma isStronglyConnected_countdownVertex {V : Type u} [Quiver.{v} V]
     (vStar : V) (N : ℕ) (hreachN : ∀ v : V, CanReachIn vStar v N) :
     IsStronglyConnected (CountdownVertex V vStar N) := by
   intro x y
-  obtain ⟨px⟩ := reachable_countdownRoot_aux vStar N hreachN x.state.timer.1 x.state rfl
+  obtain ⟨px⟩ := reachable_countdownRoot_aux vStar N hreachN x.state.timer.val x.state rfl
   obtain ⟨py⟩ := y.reachable
   have hx : Reachable x (countdownRootVertex vStar N) :=
     countdownVertex_reachable_of_path x.reachable px
@@ -405,18 +410,18 @@ private lemma isStronglyConnected_countdownVertex {V : Type u} [Quiver.{v} V]
 private def countdownToBase {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ) :
     CountdownVertex V vStar N ⥤q V where
   obj x := x.state.vertex
-  map e := e.1
+  map e := e.val
 
 private lemma countdownToBase_obj {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ)
     (x : CountdownVertex V vStar N) : (countdownToBase vStar N).obj x = x.state.vertex := rfl
 
 private lemma countdownToBase_map {V : Type u} [Quiver.{v} V] (vStar : V) (N : ℕ)
     {x y : CountdownVertex V vStar N} (e : x ⟶ y) :
-    (countdownToBase vStar N).map e = e.1 := rfl
+    (countdownToBase vStar N).map e = e.val := rfl
 
 private lemma star_countdownStep_eq {V : Type u} [Quiver.{v} V] {vStar : V} {N : ℕ}
     (hreachN : ∀ v : V, CanReachIn vStar v N) (x : CountdownVertex V vStar N)
-    (v : V) (t : Fin (N + 1)) (hc : CanReachIn vStar v t.1)
+    (v : V) (t : Fin (N + 1)) (hc : CanReachIn vStar v t.val)
     (hr : Reachable (countdownRoot vStar N) ⟨v, t, hc⟩)
     (e : x.state.vertex ⟶ v) (ht : countdownTarget vStar N x.state e = t) :
     (⟨countdownStepVertex hreachN x e, countdownArrow hreachN x e⟩ : Star x) =
@@ -427,7 +432,7 @@ private lemma star_countdownStep_eq {V : Type u} [Quiver.{v} V] {vStar : V} {N :
 private noncomputable def countdownStarEquiv {V : Type u} [Quiver.{v} V] {vStar : V} {N : ℕ}
     (hreachN : ∀ v : V, CanReachIn vStar v N)
     (x : CountdownVertex V vStar N) : Star x ≃ Star x.state.vertex where
-  toFun s := ⟨s.1.state.vertex, s.2.1⟩
+  toFun s := ⟨s.1.state.vertex, s.2.val⟩
   invFun s := ⟨countdownStepVertex hreachN x s.2, countdownArrow hreachN x s.2⟩
   left_inv s := by
     rcases s with ⟨⟨⟨v, t, hc⟩, hr⟩, ⟨e, ht⟩⟩
@@ -508,7 +513,7 @@ private lemma countdownToBase_merge_le {V : Type u} [Quiver.{v} V] [Finite V]
     (hφ : (countdownToBase vStar N).IsRightResolver) :
     ∀ (n : ℕ) (y₁ y₂ : CountdownVertex V vStar N)
       (hy : y₁.state.vertex = y₂.state.vertex),
-      y₁.state.timer.1 = n → n ≤ y₂.state.timer.1 →
+      y₁.state.timer.val = n → n ≤ y₂.state.timer.val →
       ∃ (w : V) (v : Path y₁.state.vertex w),
         Prefunctor.liftEnd hφ y₁ (v.cast (countdownToBase_obj vStar N y₁).symm rfl) =
           Prefunctor.liftEnd hφ y₂
@@ -518,7 +523,7 @@ private lemma countdownToBase_merge_le {V : Type u} [Quiver.{v} V] [Finite V]
       Finite.one_lt_card_iff_nontrivial.mp
         (by rw [(hasConstantOutDegree_iff V k).mp hdeg y₂.state.vertex]; exact hk2)
     let target2 : Star y₂.state.vertex :=
-      if h : 0 < y₂.state.timer.1
+      if h : 0 < y₂.state.timer.val
       then countdownStarSome vStar y₂.state.vertex h y₂.state.canReach
       else Classical.arbitrary (Star y₂.state.vertex)
     obtain ⟨s, hs⟩ := exists_ne target2
@@ -569,24 +574,24 @@ private lemma countdownToBase_merge_le {V : Type u} [Quiver.{v} V] [Finite V]
     subst hv ht
     rfl
   | n + 1, y₁, y₂, hy, h1, h12 => by
-    have hr₁ : 0 < y₁.state.timer.1 := by omega
+    have hr₁ : 0 < y₁.state.timer.val := by omega
     let s₁ := countdownStarSome vStar y₁.state.vertex hr₁ y₁.state.canReach
     let y₁' := countdownStepVertex hreachN y₁ s₁.2
     let e₂ : y₂.state.vertex ⟶ s₁.1 := s₁.2.cast hy rfl
     let y₂' := countdownStepVertex hreachN y₂ e₂
     have hy' : y₁'.state.vertex = y₂'.state.vertex := rfl
-    have hy₁'_t : y₁'.state.timer.1 = n := by
-      change (countdownTarget vStar N y₁.state s₁.2).1 = n
+    have hy₁'_t : y₁'.state.timer.val = n := by
+      change (countdownTarget vStar N y₁.state s₁.2).val = n
       rw [countdownTarget_eq_pred y₁.state hr₁]
       dsimp only
       omega
-    have hy₂'_t : n ≤ y₂'.state.timer.1 := by
+    have hy₂'_t : n ≤ y₂'.state.timer.val := by
       classical
-      change n ≤ (countdownTarget vStar N y₂.state e₂).1
+      change n ≤ (countdownTarget vStar N y₂.state e₂).val
       dsimp only [countdownTarget]
       split_ifs
       · dsimp only; omega
-      · have hle : y₂.state.timer.1 ≤ N := Nat.le_of_lt_succ y₂.state.timer.2
+      · have hle : y₂.state.timer.val ≤ N := Nat.le_of_lt_succ y₂.state.timer.isLt
         dsimp only; omega
     obtain ⟨w, v', hv'⟩ :=
       countdownToBase_merge_le vStar N hdeg hk2 hreachN hφ n y₁' y₂' hy' hy₁'_t hy₂'_t
@@ -650,10 +655,11 @@ private lemma countdownToBase_isSynchronizing {V : Type u} [Quiver.{v} V] [Finit
         Prefunctor.liftEnd hφ y₁ (v.cast (countdownToBase_obj vStar N y₁).symm rfl) =
           Prefunctor.liftEnd hφ y₂
             (v.cast (hy.trans (countdownToBase_obj vStar N y₂).symm) rfl) := by
-    rcases le_total y₁.state.timer.1 y₂.state.timer.1 with hle | hle
-    · exact countdownToBase_merge_le vStar N hdeg hk2 hreachN hφ y₁.state.timer.1 y₁ y₂ hy rfl hle
+    rcases le_total y₁.state.timer.val y₂.state.timer.val with hle | hle
+    · exact countdownToBase_merge_le vStar N hdeg hk2 hreachN hφ y₁.state.timer.val y₁ y₂ hy rfl hle
     · obtain ⟨w, v', hv'⟩ :=
-        countdownToBase_merge_le vStar N hdeg hk2 hreachN hφ y₂.state.timer.1 y₂ y₁ hy.symm rfl hle
+        countdownToBase_merge_le vStar N hdeg hk2 hreachN hφ y₂.state.timer.val y₂ y₁ hy.symm rfl
+            hle
       refine ⟨w, v'.cast hy.symm rfl, ?_⟩
       rw [path_cast_cast_eq, path_cast_cast_eq]
       exact hv'.symm
@@ -680,7 +686,7 @@ private noncomputable def countdownDefaultStar {V : Type u} [Quiver.{v} V] [Fini
     [∀ a b : V, Finite (a ⟶ b)] {k : ℕ} (vStar : V) (N : ℕ)
     (hdeg : HasConstantOutDegree V k) (hk2 : 2 ≤ k) (x : FullCountdownState V vStar N) :
     Star x.vertex :=
-  if h : 0 < x.timer.1
+  if h : 0 < x.timer.val
   then countdownStarSome vStar x.vertex h x.canReach
   else Classical.choice (Finite.card_pos_iff.mp
     (by rw [(hasConstantOutDegree_iff V k).mp hdeg x.vertex]; omega))
@@ -696,7 +702,7 @@ private noncomputable def countdownStarEquivFin {V : Type u} [Quiver.{v} V] [Fin
 private lemma countdownStarEquivFin_star {V : Type u} [Quiver.{v} V] [Finite V]
     [∀ a b : V, Finite (a ⟶ b)] {k : ℕ} (vStar : V) (N : ℕ)
     (hdeg : HasConstantOutDegree V k) (hk2 : 2 ≤ k) (x : FullCountdownState V vStar N)
-    (hx : 0 < x.timer.1) :
+    (hx : 0 < x.timer.val) :
     countdownStarEquivFin vStar N hdeg hk2 x (countdownStarSome vStar x.vertex hx x.canReach) =
       ⟨1, hk2⟩ := by
   have hdef : countdownDefaultStar vStar N hdeg hk2 x =
@@ -729,7 +735,7 @@ private noncomputable def countdownToSingleObj {V : Type u} [Quiver.{v} V] [Fini
     CountdownVertex V vStar N ⥤q SingleObj (Fin k) where
   obj _ := SingleObj.star (Fin k)
   map {x _} e :=
-    SingleObj.toHom (countdownStarEquivFin vStar N hdeg hk2 x.state ⟨_, e.1⟩)
+    SingleObj.toHom (countdownStarEquivFin vStar N hdeg hk2 x.state ⟨_, e.val⟩)
 
 private lemma countdownToSingleObj_isRightResolver {V : Type u} [Quiver.{v} V] [Finite V]
     [∀ a b : V, Finite (a ⟶ b)] {k : ℕ} (vStar : V) (N : ℕ)
@@ -762,7 +768,7 @@ private lemma countdownToSingleObj_liftEnd_zero {V : Type u} [Quiver.{v} V] [Fin
     (hφ : (countdownToSingleObj vStar N hdeg hk2).IsRightResolver)
     (x : CountdownVertex V vStar N) :
     (Prefunctor.liftEnd hφ x
-      (SingleObj.toHom (⟨0, by omega⟩ : Fin k)).toPath).state.timer.1 = N := by
+      (SingleObj.toHom (⟨0, by omega⟩ : Fin k)).toPath).state.timer.val = N := by
   let s := (countdownStarEquivFin vStar N hdeg hk2 x.state).symm ⟨0, by omega⟩
   let y := countdownStepVertex hreachN x s.2
   have hl : Prefunctor.liftEnd hφ x (SingleObj.toHom (⟨0, by omega⟩ : Fin k)).toPath = y := by
@@ -776,7 +782,7 @@ private lemma countdownToSingleObj_liftEnd_zero {V : Type u} [Quiver.{v} V] [Fin
       countdownDefaultStar vStar N hdeg hk2 x.state := by
     simpa [s] using countdownStarEquivFin_symm_zero_ne vStar N hdeg hk2 x.state
   classical
-  change (countdownTarget vStar N x.state s.2).1 = N
+  change (countdownTarget vStar N x.state s.2).val = N
   dsimp only [countdownTarget]
   split_ifs with heq
   · exfalso
@@ -799,14 +805,14 @@ private lemma countdownToSingleObj_liftEnd_onePath {V : Type u} [Quiver.{v} V] [
     (hdeg : HasConstantOutDegree V k) (hk2 : 2 ≤ k)
     (hreachN : ∀ v : V, CanReachIn vStar v N)
     (hφ : (countdownToSingleObj vStar N hdeg hk2).IsRightResolver) :
-    ∀ (m : ℕ) (y : CountdownVertex V vStar N), m ≤ y.state.timer.1 →
-      (Prefunctor.liftEnd hφ y (singleObjOnePath hk2 m)).state.timer.1 = y.state.timer.1 - m
+    ∀ (m : ℕ) (y : CountdownVertex V vStar N), m ≤ y.state.timer.val →
+      (Prefunctor.liftEnd hφ y (singleObjOnePath hk2 m)).state.timer.val = y.state.timer.val - m
   | 0, y, _ => by
     simp only [singleObjOnePath, Prefunctor.liftEnd_nil, Nat.sub_zero]
   | m + 1, y, hm => by
     have ih := countdownToSingleObj_liftEnd_onePath vStar N hdeg hk2 hreachN hφ m y (by omega)
     let z := Prefunctor.liftEnd hφ y (singleObjOnePath hk2 m)
-    have hz_pos : 0 < z.state.timer.1 := by dsimp [z]; omega
+    have hz_pos : 0 < z.state.timer.val := by dsimp [z]; omega
     let s := countdownStarSome vStar z.state.vertex hz_pos z.state.canReach
     let z' := countdownStepVertex hreachN z s.2
     have hstep :
@@ -823,7 +829,7 @@ private lemma countdownToSingleObj_liftEnd_onePath {V : Type u} [Quiver.{v} V] [
       rw [Prefunctor.liftEnd_cons]
       exact hstep
     rw [hcons]
-    change (countdownTarget vStar N z.state s.2).1 = y.state.timer.1 - (m + 1)
+    change (countdownTarget vStar N z.state s.2).val = y.state.timer.val - (m + 1)
     rw [countdownTarget_eq_pred z.state hz_pos]
     dsimp only [z] at ih ⊢
     omega
@@ -844,12 +850,12 @@ private lemma countdownToSingleObj_isSynchronizing {V : Type u} [Quiver.{v} V] [
       Prefunctor.liftEnd hφ x w = countdownRootVertex vStar N := by
     intro x
     let y := Prefunctor.liftEnd hφ x (SingleObj.toHom (⟨0, by omega⟩ : Fin k)).toPath
-    have hyN : y.state.timer.1 = N :=
+    have hyN : y.state.timer.val = N :=
       countdownToSingleObj_liftEnd_zero vStar N hdeg hk2 hreachN hφ x
-    have hz0 : (Prefunctor.liftEnd hφ x w).state.timer.1 = 0 := by
+    have hz0 : (Prefunctor.liftEnd hφ x w).state.timer.val = 0 := by
       dsimp [w]
       rw [Prefunctor.liftEnd_comp, Path.cast_rfl_rfl]
-      change (Prefunctor.liftEnd hφ y (singleObjOnePath hk2 N)).state.timer.1 = 0
+      change (Prefunctor.liftEnd hφ y (singleObjOnePath hk2 N)).state.timer.val = 0
       rw [countdownToSingleObj_liftEnd_onePath vStar N hdeg hk2 hreachN hφ N y (by omega), hyN,
         Nat.sub_self]
     have hv : (Prefunctor.liftEnd hφ x w).state.vertex = vStar :=

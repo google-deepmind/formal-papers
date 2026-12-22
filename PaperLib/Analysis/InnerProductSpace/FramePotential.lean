@@ -20,6 +20,12 @@ Discrete `p`-frame potentials over `𝕜`, unit-sphere configurations in `ℝ^d`
 `p`-frame potentials on `S^{d-1}`, weak* continuity via Stone--Weierstrass, empirical-measure
 asymptotics, second-moment matrices, minimizer characterizations for `0 < p ≤ 2`, Welch lower
 bounds, and the planar odd-point threshold exponent under standard Lean axioms.
+
+## References
+
+* Radel Ben Av, Xuemei Chen, Assaf Goldberger, Shujie Kang, Kasso A. Okoudjou, *Phase
+  transitions for the minimizers of the $p^{th}$ frame potentials in $\mathbb{R}^2$*,
+  arXiv:2212.04444 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,8 +176,8 @@ theorem continuous_sphereOffDiagPotential {p : ℝ} (hp : 0 < p) (N d : ℕ) :
     Continuous (sphereOffDiagPotential (N := N) (d := d) p) := by
   rw [funext (sphereOffDiagPotential_eq_sum_erase p)]
   exact continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-    (continuous_abs.comp <| (continuous_subtype_val.comp (continuous_apply i)).inner
-      (continuous_subtype_val.comp (continuous_apply j))).rpow_const fun _ ↦ Or.inr hp.le
+    (continuous_abs.comp <| (continuous_subtypeVal.comp (continuous_apply i)).inner
+      (continuous_subtypeVal.comp (continuous_apply j))).rpow_const fun _ ↦ Or.inr hp.le
 
 /-- Nonemptiness of `UnitSphereVec d` whenever `1 ≤ d`. -/
 theorem nonempty_unitSphereVec {d : ℕ} (hd : 1 ≤ d) : Nonempty (UnitSphereVec d) :=
@@ -253,8 +259,8 @@ private lemma cont_dblInt {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2S
       rw [show dblInt (pureTensor f g) = fun μ : ProbabilityMeasure X ↦
           (∫ x, f x ∂(μ : Measure X)) * (∫ y, g y ∂(μ : Measure X)) from funext fun μ ↦ by
         simp [dblInt, pureTensor, integral_const_mul, integral_mul_const]]
-      exact (ProbabilityMeasure.continuous_integral_continuousMap f).mul
-        (ProbabilityMeasure.continuous_integral_continuousMap g)
+      exact (ProbabilityMeasure.continuous_integral_of_compactSpace f).mul
+        (ProbabilityMeasure.continuous_integral_of_compactSpace g)
     · intro P₁ P₂ _ _ h₁ h₂
       rw [show dblInt (P₁ + P₂) = fun μ ↦ dblInt P₁ μ + dblInt P₂ μ from funext fun μ ↦ by
         simp only [dblInt_eq_prod]
@@ -304,8 +310,8 @@ theorem probFramePotential_nonneg (p : ℝ) {d : ℕ} (μ : ProbabilityMeasure (
 private def sphereKernel {p : ℝ} (hp : 0 ≤ p) (d : ℕ) :
     C(UnitSphereVec d × UnitSphereVec d, ℝ) :=
   ⟨fun z ↦ |⟪(z.1 : EuclideanSpace ℝ (Fin d)), (z.2 : EuclideanSpace ℝ (Fin d))⟫_ℝ| ^ p,
-    (continuous_abs.comp ((continuous_subtype_val.comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd))).rpow_const fun _ ↦ Or.inr hp⟩
+    (continuous_abs.comp ((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd))).rpow_const fun _ ↦ Or.inr hp⟩
 
 private lemma probFramePotential_eq_prod {p : ℝ} (hp : 0 ≤ p) {d : ℕ}
     (μ : ProbabilityMeasure (UnitSphereVec d)) :
@@ -491,14 +497,14 @@ theorem secondMomentMatrix_apply {d : ℕ} (μ : ProbabilityMeasure (UnitSphereV
 
 private def coordProdMap {d : ℕ} (a b : Fin d) : C(UnitSphereVec d, ℝ) :=
   ⟨fun x ↦ (x : EuclideanSpace ℝ (Fin d)) a * (x : EuclideanSpace ℝ (Fin d)) b,
-    ((PiLp.continuous_apply 2 _ a).comp continuous_subtype_val).mul
-      ((PiLp.continuous_apply 2 _ b).comp continuous_subtype_val)⟩
+    ((PiLp.continuous_apply 2 _ a).comp continuous_subtypeVal).mul
+      ((PiLp.continuous_apply 2 _ b).comp continuous_subtypeVal)⟩
 
 /-- Weak* continuity of `secondMomentMatrix`. -/
 theorem continuous_secondMomentMatrix (d : ℕ) : Continuous (secondMomentMatrix (d := d)) :=
   have := compact_sphere d
   continuous_matrix fun a b ↦
-    ProbabilityMeasure.continuous_integral_continuousMap (coordProdMap a b)
+    ProbabilityMeasure.continuous_integral_of_compactSpace (coordProdMap a b)
 
 /-- Second-moment matrix of `empiricalSphereMeasure hN X`. -/
 theorem secondMomentMatrix_empiricalSphereMeasure {N d : ℕ} (hN : 1 ≤ N) (X : SphereConfig N d) :
@@ -750,7 +756,7 @@ theorem sphereOffDiagPotential_planarPerpConfig {p : ℝ} (hp : 0 < p) (N : ℕ)
   have hA : A.card = m := by
     rw [show A = Finset.map (Fin.castLEEmb (by omega : m ≤ N)) Finset.univ by
       ext i; simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.2⟩,
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩,
       Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have hsum (s : Finset (Fin N)) :
       (∑ i ∈ s, ∑ j ∈ Finset.univ.erase i, if j ∈ s then (1 : ℝ) else 0) =

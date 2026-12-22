@@ -42,6 +42,11 @@ pointwise limit of a geometrically convergent smooth approximating sequence.
   `DifferentialForm.abs_continuousFormHodgePairing_le_l1MassNorm`.
 * `DifferentialForm.exists_roughForm_mem_cone_ae_eq_iff`,
   `DifferentialForm.hodgeL2SectionRep_toHodgeL2_mem_cone_ae`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [IsManifold I ∞ M] {k : ℕ}
 
 private lemma smoothForm_sub_apply (α β : TauCeti.SmoothForm I M ℝ k) (x : M) :
-    (α - β).1 x = α.1 x - β.1 x := by
+    (α - β).val x = α.val x - β.val x := by
   rw [← ContinuousForm.ofSmoothForm_apply, map_sub, ContinuousForm.sub_apply,
     ContinuousForm.ofSmoothForm_apply, ContinuousForm.ofSmoothForm_apply]
 
@@ -154,19 +159,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 private lemma exists_tendsto_of_summable_fiberEuclidNorm
     {β : ℕ → TauCeti.SmoothForm I M ℝ k} {x : M}
-    (hx : Summable (fun n ↦ fiberEuclidNorm (TangentSpace I x) ((β (n + 1) - β n).1 x))) :
-    ∃ L : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ, Tendsto (fun n ↦ (β n).1 x) atTop (𝓝 L) := by
-  have hnorm : Summable (fun n ↦ ‖(β (n + 1)).1 x - (β n).1 x‖) :=
+    (hx : Summable (fun n ↦ fiberEuclidNorm (TangentSpace I x) ((β (n + 1) - β n).val x))) :
+    ∃ L : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ, Tendsto (fun n ↦ (β n).val x) atTop (𝓝 L) := by
+  have hnorm : Summable (fun n ↦ ‖(β (n + 1)).val x - (β n).val x‖) :=
     hx.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ by
       rw [← smoothForm_sub_apply]
       exact opNorm_le_fiberEuclidNorm _
-  have hsum : Summable (fun n ↦ (β (n + 1)).1 x - (β n).1 x) := hnorm.of_norm
-  refine ⟨(β 0).1 x + ∑' n : ℕ, ((β (n + 1)).1 x - (β n).1 x), ?_⟩
+  have hsum : Summable (fun n ↦ (β (n + 1)).val x - (β n).val x) := hnorm.of_norm
+  refine ⟨(β 0).val x + ∑' n : ℕ, ((β (n + 1)).val x - (β n).val x), ?_⟩
   have ht := hsum.hasSum.tendsto_sum_nat
-  have heq : (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ((β (n + 1)).1 x - (β n).1 x)) =
-      fun N ↦ (β N).1 x - (β 0).1 x := funext fun N ↦ Finset.sum_range_sub (fun n ↦ (β n).1 x) N
+  have heq : (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ((β (n + 1)).val x - (β n).val x)) =
+      fun N ↦ (β N).val x - (β 0).val x :=
+          funext fun N ↦ Finset.sum_range_sub (fun n ↦ (β n).val x) N
   rw [heq] at ht
-  simpa using (tendsto_const_nhds (x := (β 0).1 x)).add ht
+  simpa using (tendsto_const_nhds (x := (β 0).val x)).add ht
 
 end FiberSummable
 
@@ -228,7 +234,7 @@ def hodgeL2SectionRep (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : k + 
     (w : TauCeti.HodgeL2 o hkl) : TauCeti.RoughForm I M ℝ k := by
   classical
   exact fun x ↦
-    if h : ∃ L, Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).1 x) atTop (𝓝 L) then
+    if h : ∃ L, Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).val x) atTop (𝓝 L) then
       Classical.choose h
     else 0
 
@@ -240,7 +246,7 @@ variable [hR : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] mM hB in
 private lemma continuous_fiberEuclidNorm_smooth (α : TauCeti.SmoothForm I M ℝ k) :
-    Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α.1 x)) := by
+    Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α.val x)) := by
   simpa only [ContinuousForm.ofSmoothForm_apply] using
     ContinuousForm.continuous_fiberEuclidNorm (ContinuousForm.ofSmoothForm α)
 
@@ -253,9 +259,9 @@ private lemma integrable_continuous_riemannian {f : M → ℝ} (hf : Continuous 
 private lemma norm_toH_sq_eq_integral_riem (o : TauCeti.Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (α : TauCeti.SmoothForm I M ℝ k) :
     ‖TauCeti.toH o hkl α‖ ^ 2 =
-      ∫ x, fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2 ∂TauCeti.riemannianVolume I M := by
+      ∫ x, fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2 ∂TauCeti.riemannianVolume I M := by
   rw [TauCeti.norm_toH_sq, TauCeti.hodgeInner_def]
-  have hcont : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2) :=
+  have hcont : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2) :=
     (continuous_fiberEuclidNorm_smooth α).pow 2
   rw [← integral_manifoldMeasure_eq_riemannianVolume,
     ← integralTopForm_smul_riemannianVolumeForm_eq_manifoldMeasure o hcont]
@@ -264,7 +270,7 @@ private lemma norm_toH_sq_eq_integral_riem (o : TauCeti.Manifold.Orientation I M
 private lemma integral_fiberEuclidNorm_le_sqrt_measure_mul_norm_riem
     (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (α : TauCeti.SmoothForm I M ℝ k) :
-    ∫ x, fiberEuclidNorm (TangentSpace I x) (α.1 x) ∂TauCeti.riemannianVolume I M ≤
+    ∫ x, fiberEuclidNorm (TangentSpace I x) (α.val x) ∂TauCeti.riemannianVolume I M ≤
       Real.sqrt ((TauCeti.riemannianVolume I M).real Set.univ) * ‖TauCeti.toH o hkl α‖ := by
   have _ : IsFiniteMeasure (TauCeti.riemannianVolume I M) := CompactSpace.isFiniteMeasure
   have hcont := continuous_fiberEuclidNorm_smooth α
@@ -278,10 +284,10 @@ private lemma ae_summable_fiberEuclidNorm_of_summable_norm_toH_riem
     {γ : ℕ → TauCeti.SmoothForm I M ℝ k}
     (hsum : Summable (fun n ↦ ‖TauCeti.toH o hkl (γ n)‖)) :
     ∀ᵐ x ∂TauCeti.riemannianVolume I M,
-      Summable (fun n ↦ fiberEuclidNorm (TangentSpace I x) ((γ n).1 x)) := by
+      Summable (fun n ↦ fiberEuclidNorm (TangentSpace I x) ((γ n).val x)) := by
   let μ := TauCeti.riemannianVolume I M
   let C : ℝ := Real.sqrt (μ.real Set.univ)
-  let f : ℕ → M → ℝ := fun n x ↦ fiberEuclidNorm (TangentSpace I x) ((γ n).1 x)
+  let f : ℕ → M → ℝ := fun n x ↦ fiberEuclidNorm (TangentSpace I x) ((γ n).val x)
   have hf_cont (n : ℕ) : Continuous (f n) := continuous_fiberEuclidNorm_smooth (γ n)
   have hf_int (n : ℕ) : Integrable (f n) μ := integrable_continuous_riemannian (hf_cont n)
   have hsum_int : Summable (fun n ↦ ∫ x, f n x ∂μ) :=
@@ -317,7 +323,7 @@ private lemma ae_summable_fiberEuclidNorm_of_summable_norm_toH_riem
 private lemma tendsto_smoothApproxSeq_ae_riem (o : TauCeti.Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (w : TauCeti.HodgeL2 o hkl) :
     ∀ᵐ x ∂TauCeti.riemannianVolume I M,
-      Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).1 x) atTop
+      Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).val x) atTop
         (𝓝 (hodgeL2SectionRep o hkl w x)) := by
   have hsum_diff : Summable (fun n ↦
       ‖TauCeti.toH o hkl (smoothApproxSeq o hkl w (n + 1) - smoothApproxSeq o hkl w n)‖) := by
@@ -341,7 +347,7 @@ private lemma hodgeL2SectionRep_ae_eq_of_tendsto_riem
     (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (w : TauCeti.HodgeL2 o hkl)
     {s : TauCeti.RoughForm I M ℝ k} {β : ℕ → TauCeti.SmoothForm I M ℝ k}
     (hsum : Summable (fun n ↦ ‖TauCeti.toH o hkl (β n) - w‖))
-    (hlim : ∀ᵐ x ∂TauCeti.riemannianVolume I M, Tendsto (fun n ↦ (β n).1 x) atTop (𝓝 (s x))) :
+    (hlim : ∀ᵐ x ∂TauCeti.riemannianVolume I M, Tendsto (fun n ↦ (β n).val x) atTop (𝓝 (s x))) :
     ∀ᵐ x ∂TauCeti.riemannianVolume I M, s x = hodgeL2SectionRep o hkl w x := by
   let α := smoothApproxSeq o hkl w
   have hsum_diff : Summable (fun n ↦ ‖TauCeti.toH o hkl (β n - α n)‖) := by
@@ -353,11 +359,11 @@ private lemma hodgeL2SectionRep_ae_eq_of_tendsto_riem
   have hae_sum := ae_summable_fiberEuclidNorm_of_summable_norm_toH_riem o hkl hsum_diff
   filter_upwards [hae_sum, hlim, tendsto_smoothApproxSeq_ae_riem o hkl w]
     with x hx_sum hx_β hx_α
-  have hdiff0 : Tendsto (fun n ↦ (β n).1 x - (α n).1 x) atTop (𝓝 0) := by
+  have hdiff0 : Tendsto (fun n ↦ (β n).val x - (α n).val x) atTop (𝓝 0) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hx_sum.tendsto_atTop_zero
     rw [sub_zero, ← smoothForm_sub_apply]
-    exact opNorm_le_fiberEuclidNorm ((β n - α n).1 x)
+    exact opNorm_le_fiberEuclidNorm ((β n - α n).val x)
   exact sub_eq_zero.mp (tendsto_nhds_unique (hx_β.sub hx_α) hdiff0)
 
 private lemma aestronglyMeasurable_fiberEuclidNorm_hodgeL2SectionRep_riem
@@ -366,7 +372,7 @@ private lemma aestronglyMeasurable_fiberEuclidNorm_hodgeL2SectionRep_riem
       (fun x ↦ fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x))
       (TauCeti.riemannianVolume I M) := by
   refine aestronglyMeasurable_of_tendsto_ae atTop
-    (f := fun n x ↦ fiberEuclidNorm (TangentSpace I x) ((smoothApproxSeq o hkl w n).1 x))
+    (f := fun n x ↦ fiberEuclidNorm (TangentSpace I x) ((smoothApproxSeq o hkl w n).val x))
     (fun n ↦ (continuous_fiberEuclidNorm_smooth (smoothApproxSeq o hkl w n)).aestronglyMeasurable)
     ?_
   filter_upwards [tendsto_smoothApproxSeq_ae_riem o hkl w] with x hx
@@ -377,21 +383,21 @@ private lemma aestronglyMeasurable_fiberEuclidNorm_sub_riem
     (w : TauCeti.HodgeL2 o hkl) (n : ℕ) :
     AEStronglyMeasurable
       (fun x ↦ fiberEuclidNorm (TangentSpace I x)
-        (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).1 x))
+        (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).val x))
       (TauCeti.riemannianVolume I M) := by
   refine aestronglyMeasurable_of_tendsto_ae atTop
     (f := fun j x ↦ fiberEuclidNorm (TangentSpace I x)
-      ((smoothApproxSeq o hkl w j).1 x - (smoothApproxSeq o hkl w n).1 x))
+      ((smoothApproxSeq o hkl w j).val x - (smoothApproxSeq o hkl w n).val x))
     (fun j ↦ ?_) ?_
   · have hcont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x)
-        ((smoothApproxSeq o hkl w j).1 x - (smoothApproxSeq o hkl w n).1 x)) := by
+        ((smoothApproxSeq o hkl w j).val x - (smoothApproxSeq o hkl w n).val x)) := by
       simpa only [smoothForm_sub_apply] using
         continuous_fiberEuclidNorm_smooth (smoothApproxSeq o hkl w j - smoothApproxSeq o hkl w n)
     exact hcont.aestronglyMeasurable
   · filter_upwards [tendsto_smoothApproxSeq_ae_riem o hkl w] with x hx
-    have hsub : Tendsto (fun j ↦ (smoothApproxSeq o hkl w j).1 x -
-        (smoothApproxSeq o hkl w n).1 x) atTop
-        (𝓝 (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).1 x)) :=
+    have hsub : Tendsto (fun j ↦ (smoothApproxSeq o hkl w j).val x -
+        (smoothApproxSeq o hkl w n).val x) atTop
+        (𝓝 (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).val x)) :=
       hx.sub tendsto_const_nhds
     exact (continuous_fiberEuclidNorm_map (V := TangentSpace I x)).continuousAt.tendsto.comp hsub
 
@@ -399,24 +405,24 @@ private lemma integral_fiberEuclidNorm_sub_sq_le_riem
     (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (w : TauCeti.HodgeL2 o hkl) (n : ℕ) :
     Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x)
-        (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).1 x) ^ 2)
+        (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).val x) ^ 2)
       (TauCeti.riemannianVolume I M) ∧
     ∫ x, fiberEuclidNorm (TangentSpace I x)
-          (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).1 x) ^ 2
+          (hodgeL2SectionRep o hkl w x - (smoothApproxSeq o hkl w n).val x) ^ 2
         ∂TauCeti.riemannianVolume I M ≤
       ‖w - TauCeti.toH o hkl (smoothApproxSeq o hkl w n)‖ ^ 2 := by
   let μ := TauCeti.riemannianVolume I M
   let α := smoothApproxSeq o hkl w
   let L : M → ℝ := fun x ↦ fiberEuclidNorm (TangentSpace I x)
-    (hodgeL2SectionRep o hkl w x - (α n).1 x) ^ 2
-  let g : ℕ → M → ℝ := fun j x ↦ fiberEuclidNorm (TangentSpace I x) ((α j - α n).1 x) ^ 2
+    (hodgeL2SectionRep o hkl w x - (α n).val x) ^ 2
+  let g : ℕ → M → ℝ := fun j x ↦ fiberEuclidNorm (TangentSpace I x) ((α j - α n).val x) ^ 2
   have hg_cont (j : ℕ) : Continuous (g j) := (continuous_fiberEuclidNorm_smooth (α j - α n)).pow 2
   have hg_int (j : ℕ) : Integrable (g j) μ := integrable_continuous_riemannian (hg_cont j)
   have hlim_ae : ∀ᵐ x ∂μ,
       Filter.liminf (fun j ↦ ENNReal.ofReal (g j x)) atTop = ENNReal.ofReal (L x) := by
     filter_upwards [tendsto_smoothApproxSeq_ae_riem o hkl w] with x hx
-    have hsub : Tendsto (fun j ↦ (α j).1 x - (α n).1 x) atTop
-        (𝓝 (hodgeL2SectionRep o hkl w x - (α n).1 x)) := hx.sub tendsto_const_nhds
+    have hsub : Tendsto (fun j ↦ (α j).val x - (α n).val x) atTop
+        (𝓝 (hodgeL2SectionRep o hkl w x - (α n).val x)) := hx.sub tendsto_const_nhds
     have ht_fn : Tendsto (fun j ↦ g j x) atTop (𝓝 (L x)) := by
       dsimp only [L]
       simpa only [g, smoothForm_sub_apply, Function.comp_apply] using
@@ -457,25 +463,25 @@ private lemma integrable_fiberEuclidNorm_sq_hodgeL2SectionRep_riem
       (TauCeti.riemannianVolume I M) := by
   let α₀ := smoothApproxSeq o hkl w 0
   have hsub_int := (integral_fiberEuclidNorm_sub_sq_le_riem o hkl w 0).1
-  have hα_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α₀.1 x) ^ 2) :=
+  have hα_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α₀.val x) ^ 2) :=
     (continuous_fiberEuclidNorm_smooth α₀).pow 2
-  have hα_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α₀.1 x) ^ 2)
+  have hα_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α₀.val x) ^ 2)
       (TauCeti.riemannianVolume I M) := integrable_continuous_riemannian hα_cont
   have haesm := (aestronglyMeasurable_fiberEuclidNorm_hodgeL2SectionRep_riem o hkl w).pow 2
   refine ((hsub_int.const_mul 2).add (hα_int.const_mul 2)).mono' haesm
     (Eventually.of_forall fun x ↦ ?_)
   have htri : fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ≤
-      fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - α₀.1 x) +
-        fiberEuclidNorm (TangentSpace I x) (α₀.1 x) := by
+      fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - α₀.val x) +
+        fiberEuclidNorm (TangentSpace I x) (α₀.val x) := by
     simpa only [sub_add_cancel] using fiberEuclidNorm_add_le
-      (hodgeL2SectionRep o hkl w x - α₀.1 x) (α₀.1 x)
+      (hodgeL2SectionRep o hkl w x - α₀.val x) (α₀.val x)
   dsimp only [Pi.add_apply]
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   nlinarith [fiberEuclidNorm_nonneg (hodgeL2SectionRep o hkl w x),
-    fiberEuclidNorm_nonneg (hodgeL2SectionRep o hkl w x - α₀.1 x),
-    fiberEuclidNorm_nonneg (α₀.1 x),
-    sq_nonneg (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - α₀.1 x) -
-      fiberEuclidNorm (TangentSpace I x) (α₀.1 x))]
+    fiberEuclidNorm_nonneg (hodgeL2SectionRep o hkl w x - α₀.val x),
+    fiberEuclidNorm_nonneg (α₀.val x),
+    sq_nonneg (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - α₀.val x) -
+      fiberEuclidNorm (TangentSpace I x) (α₀.val x))]
 
 private lemma integrable_fiberEuclidNorm_hodgeL2SectionRep_riem
     (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (w : TauCeti.HodgeL2 o hkl) :
@@ -494,8 +500,8 @@ private lemma integrable_massNorm_hodgeL2SectionRep_riem
   have haesm : AEStronglyMeasurable (fun x ↦ (hodgeL2SectionRep o hkl w x).massNorm)
       (TauCeti.riemannianVolume I M) := by
     refine aestronglyMeasurable_of_tendsto_ae atTop
-      (f := fun n x ↦ ((smoothApproxSeq o hkl w n).1 x).massNorm) (fun n ↦ ?_) ?_
-    · have hcont : Continuous (fun x ↦ ((smoothApproxSeq o hkl w n).1 x).massNorm) := by
+      (f := fun n x ↦ ((smoothApproxSeq o hkl w n).val x).massNorm) (fun n ↦ ?_) ?_
+    · have hcont : Continuous (fun x ↦ ((smoothApproxSeq o hkl w n).val x).massNorm) := by
         simpa only [ContinuousForm.ofSmoothForm_apply] using
           continuous_massNorm o (ContinuousForm.ofSmoothForm (smoothApproxSeq o hkl w n))
       exact hcont.aestronglyMeasurable
@@ -516,10 +522,10 @@ private lemma integrable_alternatingFormInner_continuous_rep_riem
   have haesm : AEStronglyMeasurable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
       (ρ x) (hodgeL2SectionRep o hkl w x)) (TauCeti.riemannianVolume I M) := by
     refine aestronglyMeasurable_of_tendsto_ae atTop
-      (f := fun n x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) ((α n).1 x))
+      (f := fun n x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) ((α n).val x))
       (fun n ↦ ?_) ?_
     · have hcont : Continuous (fun x ↦
-          TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) ((α n).1 x)) := by
+          TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) ((α n).val x)) := by
         simpa only [ContinuousForm.ofSmoothForm_apply] using
           ContinuousForm.continuous_alternatingFormInner ρ (ContinuousForm.ofSmoothForm (α n))
       exact hcont.aestronglyMeasurable
@@ -542,7 +548,7 @@ private lemma integrable_alternatingFormInner_continuous_rep_riem
 private lemma inner_toHodgeL2_toH_riem (o : TauCeti.Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (ρ : ContinuousForm I M k) (α : TauCeti.SmoothForm I M ℝ k) :
     ⟪ContinuousForm.toHodgeL2 o hkl ρ, TauCeti.toH o hkl α⟫ =
-      ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)
+      ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)
         ∂TauCeti.riemannianVolume I M := by
   rw [ContinuousForm.inner_toHodgeL2_toH, integral_manifoldMeasure_eq_riemannianVolume]
 
@@ -557,13 +563,13 @@ private lemma inner_hodgeL2_toH_riem (o : TauCeti.Manifold.Orientation I M (Fin 
     (hkl : k + l = m) (w : TauCeti.HodgeL2 o hkl) (β : TauCeti.SmoothForm I M ℝ k) :
     ⟪w, TauCeti.toH o hkl β⟫ =
       ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-        (hodgeL2SectionRep o hkl w x) (β.1 x) ∂TauCeti.riemannianVolume I M := by
+        (hodgeL2SectionRep o hkl w x) (β.val x) ∂TauCeti.riemannianVolume I M := by
   let μ := TauCeti.riemannianVolume I M
   let α := smoothApproxSeq o hkl w
   have hw_int : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-      (hodgeL2SectionRep o hkl w x) (β.1 x)) μ := by
+      (hodgeL2SectionRep o hkl w x) (β.val x)) μ := by
     have hcomm : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          (hodgeL2SectionRep o hkl w x) (β.1 x)) =
+          (hodgeL2SectionRep o hkl w x) (β.val x)) =
         fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
           ((ContinuousForm.ofSmoothForm β) x) (hodgeL2SectionRep o hkl w x) := by
       funext x
@@ -576,62 +582,62 @@ private lemma inner_hodgeL2_toH_riem (o : TauCeti.Manifold.Orientation I M (Fin 
     (tendsto_toH_smoothApproxSeq o hkl w).inner tendsto_const_nhds
   have hR : Tendsto (fun n ↦ ⟪TauCeti.toH o hkl (α n), TauCeti.toH o hkl β⟫) atTop
       (𝓝 (∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-        (hodgeL2SectionRep o hkl w x) (β.1 x) ∂μ)) := by
+        (hodgeL2SectionRep o hkl w x) (β.val x) ∂μ)) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have hbd : ∀ n : ℕ, ‖⟪TauCeti.toH o hkl (α n), TauCeti.toH o hkl β⟫ -
         ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-          (hodgeL2SectionRep o hkl w x) (β.1 x) ∂μ‖ ≤
+          (hodgeL2SectionRep o hkl w x) (β.val x) ∂μ‖ ≤
         ‖w - TauCeti.toH o hkl (α n)‖ * ‖TauCeti.toH o hkl β‖ := fun n ↦ by
       have hα_int : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          ((α n).1 x) (β.1 x)) μ := by
+          ((α n).val x) (β.val x)) μ := by
         have hcont : Continuous (fun x ↦
-            TauCeti.alternatingFormInner (TangentSpace I x) k ((α n).1 x) (β.1 x)) := by
+            TauCeti.alternatingFormInner (TangentSpace I x) k ((α n).val x) (β.val x)) := by
           simpa only [ContinuousForm.ofSmoothForm_apply] using
             ContinuousForm.continuous_alternatingFormInner (ContinuousForm.ofSmoothForm (α n))
               (ContinuousForm.ofSmoothForm β)
         exact integrable_continuous_riemannian hcont
       have hinner_α : ⟪TauCeti.toH o hkl (α n), TauCeti.toH o hkl β⟫ =
-          ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k ((α n).1 x) (β.1 x) ∂μ := by
+          ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k ((α n).val x) (β.val x) ∂μ := by
         simpa only [ContinuousForm.toHodgeL2_ofSmoothForm,
           ContinuousForm.ofSmoothForm_apply] using
           inner_toHodgeL2_toH_riem o hkl (ContinuousForm.ofSmoothForm (α n)) β
       rw [hinner_α, ← integral_sub hα_int hw_int, Real.norm_eq_abs]
       have hsub_eq : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((α n).1 x) (β.1 x) - TauCeti.alternatingFormInner (TangentSpace I x) k
-            (hodgeL2SectionRep o hkl w x) (β.1 x)) =
+            ((α n).val x) (β.val x) - TauCeti.alternatingFormInner (TangentSpace I x) k
+            (hodgeL2SectionRep o hkl w x) (β.val x)) =
           fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((α n).1 x - hodgeL2SectionRep o hkl w x) (β.1 x) := by
+            ((α n).val x - hodgeL2SectionRep o hkl w x) (β.val x) := by
         funext x; rw [map_sub, LinearMap.sub_apply]
       rw [hsub_eq]
       have hcs_pt : ∀ x, |TauCeti.alternatingFormInner (TangentSpace I x) k
-          ((α n).1 x - hodgeL2SectionRep o hkl w x) (β.1 x)| ≤
-          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
-            fiberEuclidNorm (TangentSpace I x) (β.1 x) := fun x ↦ by
+          ((α n).val x - hodgeL2SectionRep o hkl w x) (β.val x)| ≤
+          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
+            fiberEuclidNorm (TangentSpace I x) (β.val x) := fun x ↦ by
         rw [← fiberEuclidNorm_neg, neg_sub]
         exact abs_alternatingFormInner_le_fiberEuclidNorm _ _
       have hdiff_int := (integral_fiberEuclidNorm_sub_sq_le_riem o hkl w n).1
-      have hβ_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (β.1 x)) :=
+      have hβ_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) (β.val x)) :=
         continuous_fiberEuclidNorm_smooth β
-      have hβ2_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (β.1 x) ^ 2) μ :=
+      have hβ2_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (β.val x) ^ 2) μ :=
         integrable_continuous_riemannian (hβ_cont.pow 2)
       have hmul_int : Integrable (fun x ↦
-          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
-            fiberEuclidNorm (TangentSpace I x) (β.1 x)) μ :=
+          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
+            fiberEuclidNorm (TangentSpace I x) (β.val x)) μ :=
         integrable_mul_of_sq μ hdiff_int hβ2_int
           (aestronglyMeasurable_fiberEuclidNorm_sub_riem o hkl w n) hβ_cont.aestronglyMeasurable
           (fun _ ↦ fiberEuclidNorm_nonneg _) (fun _ ↦ fiberEuclidNorm_nonneg _)
       calc |∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((α n).1 x - hodgeL2SectionRep o hkl w x) (β.1 x) ∂μ|
+            ((α n).val x - hodgeL2SectionRep o hkl w x) (β.val x) ∂μ|
           ≤ ∫ x, |TauCeti.alternatingFormInner (TangentSpace I x) k
-              ((α n).1 x - hodgeL2SectionRep o hkl w x) (β.1 x)| ∂μ :=
+              ((α n).val x - hodgeL2SectionRep o hkl w x) (β.val x)| ∂μ :=
             abs_integral_le_integral_abs
-        _ ≤ ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
-              fiberEuclidNorm (TangentSpace I x) (β.1 x) ∂μ :=
+        _ ≤ ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
+              fiberEuclidNorm (TangentSpace I x) (β.val x) ∂μ :=
             integral_mono ((hα_int.sub hw_int).congr (Eventually.of_forall fun x ↦ by
               simp only [Pi.sub_apply, map_sub, LinearMap.sub_apply])).abs hmul_int hcs_pt
         _ ≤ Real.sqrt (∫ x, fiberEuclidNorm (TangentSpace I x)
-              (hodgeL2SectionRep o hkl w x - (α n).1 x) ^ 2 ∂μ) *
-              Real.sqrt (∫ x, fiberEuclidNorm (TangentSpace I x) (β.1 x) ^ 2 ∂μ) := by
+              (hodgeL2SectionRep o hkl w x - (α n).val x) ^ 2 ∂μ) *
+              Real.sqrt (∫ x, fiberEuclidNorm (TangentSpace I x) (β.val x) ^ 2 ∂μ) := by
             rw [← abs_of_nonneg (integral_nonneg fun _ ↦ mul_nonneg (fiberEuclidNorm_nonneg _)
               (fiberEuclidNorm_nonneg _))]
             exact integral_mul_le_sqrt_mul_sqrt μ hdiff_int hβ2_int hmul_int
@@ -681,28 +687,28 @@ private lemma inner_toHodgeL2_left_riem [T2Space M]
         ‖ρ - ContinuousForm.ofSmoothForm (β n)‖ *
           ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ∂μ := fun n ↦ by
       have hβ_int : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          ((β n).1 x) (hodgeL2SectionRep o hkl w x)) μ := by
+          ((β n).val x) (hodgeL2SectionRep o hkl w x)) μ := by
         simpa only [ContinuousForm.ofSmoothForm_apply] using
           integrable_alternatingFormInner_continuous_rep_riem o hkl
             (ContinuousForm.ofSmoothForm (β n)) w
       have hinner_β : ⟪TauCeti.toH o hkl (β n), w⟫ =
           ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((β n).1 x) (hodgeL2SectionRep o hkl w x) ∂μ := by
+            ((β n).val x) (hodgeL2SectionRep o hkl w x) ∂μ := by
         rw [real_inner_comm, inner_hodgeL2_toH_riem]
         congr 1; funext x; exact TauCeti.alternatingFormInner_comm _ _
       rw [hinner_β, ← integral_sub hβ_int hρw_int, Real.norm_eq_abs]
       have hsub_eq : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((β n).1 x) (hodgeL2SectionRep o hkl w x) -
+            ((β n).val x) (hodgeL2SectionRep o hkl w x) -
             TauCeti.alternatingFormInner (TangentSpace I x) k
               (ρ x) (hodgeL2SectionRep o hkl w x)) =
           fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((β n).1 x - ρ x) (hodgeL2SectionRep o hkl w x) := by
+            ((β n).val x - ρ x) (hodgeL2SectionRep o hkl w x) := by
         funext x; rw [map_sub, LinearMap.sub_apply]
       rw [hsub_eq]
       calc |∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k
-            ((β n).1 x - ρ x) (hodgeL2SectionRep o hkl w x) ∂μ|
+            ((β n).val x - ρ x) (hodgeL2SectionRep o hkl w x) ∂μ|
           ≤ ∫ x, |TauCeti.alternatingFormInner (TangentSpace I x) k
-              ((β n).1 x - ρ x) (hodgeL2SectionRep o hkl w x)| ∂μ :=
+              ((β n).val x - ρ x) (hodgeL2SectionRep o hkl w x)| ∂μ :=
             abs_integral_le_integral_abs
         _ ≤ ∫ x, ‖ρ - ContinuousForm.ofSmoothForm (β n)‖ *
               fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ∂μ := by
@@ -744,14 +750,14 @@ private lemma norm_sq_eq_integral_fiberEuclidNorm_hodgeL2SectionRep_riem
     have hbd : ∀ n : ℕ, ‖‖TauCeti.toH o hkl (α n)‖ ^ 2 -
         ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2 ∂μ‖ ≤
         B n := fun n ↦ by
-      have hα_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) :=
+      have hα_cont : Continuous (fun x ↦ fiberEuclidNorm (TangentSpace I x) ((α n).val x)) :=
         continuous_fiberEuclidNorm_smooth (α n)
-      have hα2_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) ((α n).1 x) ^ 2) μ :=
+      have hα2_int : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) ((α n).val x) ^ 2) μ :=
         integrable_continuous_riemannian (hα_cont.pow 2)
       have hdiff_int := (integral_fiberEuclidNorm_sub_sq_le_riem o hkl w n).1
       have hsum_int : Integrable (fun x ↦
           (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-            fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) ^ 2) μ := by
+            fiberEuclidNorm (TangentSpace I x) ((α n).val x)) ^ 2) μ := by
         refine ((hw2_int.const_mul 2).add (hα2_int.const_mul 2)).mono'
           (((aestronglyMeasurable_fiberEuclidNorm_hodgeL2SectionRep_riem o hkl w).add
             hα_cont.aestronglyMeasurable).pow 2)
@@ -759,11 +765,11 @@ private lemma norm_sq_eq_integral_fiberEuclidNorm_hodgeL2SectionRep_riem
         dsimp only [Pi.add_apply]
         rw [Real.norm_of_nonneg (sq_nonneg _)]
         nlinarith [sq_nonneg (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) -
-          fiberEuclidNorm (TangentSpace I x) ((α n).1 x))]
+          fiberEuclidNorm (TangentSpace I x) ((α n).val x))]
       have hmul_int : Integrable (fun x ↦
-          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
+          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
             (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-              fiberEuclidNorm (TangentSpace I x) ((α n).1 x))) μ :=
+              fiberEuclidNorm (TangentSpace I x) ((α n).val x))) μ :=
         integrable_mul_of_sq μ hdiff_int hsum_int
           (aestronglyMeasurable_fiberEuclidNorm_sub_riem o hkl w n)
           ((aestronglyMeasurable_fiberEuclidNorm_hodgeL2SectionRep_riem o hkl w).add
@@ -772,23 +778,23 @@ private lemma norm_sq_eq_integral_fiberEuclidNorm_hodgeL2SectionRep_riem
           (fun _ ↦ add_nonneg (fiberEuclidNorm_nonneg _) (fiberEuclidNorm_nonneg _))
       rw [norm_toH_sq_eq_integral_riem o hkl (α n), ← integral_sub hα2_int hw2_int,
         Real.norm_eq_abs]
-      have hpt : ∀ x, |fiberEuclidNorm (TangentSpace I x) ((α n).1 x) ^ 2 -
+      have hpt : ∀ x, |fiberEuclidNorm (TangentSpace I x) ((α n).val x) ^ 2 -
           fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2| ≤
-          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
+          fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
             (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-              fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) := fun x ↦ by
-        rw [show fiberEuclidNorm (TangentSpace I x) ((α n).1 x) ^ 2 -
+              fiberEuclidNorm (TangentSpace I x) ((α n).val x)) := fun x ↦ by
+        rw [show fiberEuclidNorm (TangentSpace I x) ((α n).val x) ^ 2 -
             fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2 =
           -( (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) -
-              fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) *
+              fiberEuclidNorm (TangentSpace I x) ((α n).val x)) *
             (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-              fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) ) by ring,
+              fiberEuclidNorm (TangentSpace I x) ((α n).val x)) ) by ring,
           abs_neg, abs_mul, abs_of_nonneg (add_nonneg (fiberEuclidNorm_nonneg _)
             (fiberEuclidNorm_nonneg _))]
         exact mul_le_mul_of_nonneg_right (abs_fiberEuclidNorm_sub_le _ _)
           (add_nonneg (fiberEuclidNorm_nonneg _) (fiberEuclidNorm_nonneg _))
       have hint_sum_le : ∫ x, (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-            fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) ^ 2 ∂μ ≤
+            fiberEuclidNorm (TangentSpace I x) ((α n).val x)) ^ 2 ∂μ ≤
           2 * (∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2 ∂μ) +
             2 * ‖TauCeti.toH o hkl (α n)‖ ^ 2 := by
         rw [norm_toH_sq_eq_integral_riem o hkl (α n), ← integral_const_mul, ← integral_const_mul,
@@ -796,21 +802,21 @@ private lemma norm_sq_eq_integral_fiberEuclidNorm_hodgeL2SectionRep_riem
         exact integral_mono hsum_int ((hw2_int.const_mul 2).add (hα2_int.const_mul 2)) fun x ↦ by
           dsimp only [Pi.add_apply]
           nlinarith [sq_nonneg (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) -
-            fiberEuclidNorm (TangentSpace I x) ((α n).1 x))]
-      calc |∫ x, (fiberEuclidNorm (TangentSpace I x) ((α n).1 x) ^ 2 -
+            fiberEuclidNorm (TangentSpace I x) ((α n).val x))]
+      calc |∫ x, (fiberEuclidNorm (TangentSpace I x) ((α n).val x) ^ 2 -
             fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2) ∂μ|
-          ≤ ∫ x, |fiberEuclidNorm (TangentSpace I x) ((α n).1 x) ^ 2 -
+          ≤ ∫ x, |fiberEuclidNorm (TangentSpace I x) ((α n).val x) ^ 2 -
               fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) ^ 2| ∂μ :=
             abs_integral_le_integral_abs
-        _ ≤ ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).1 x) *
+        _ ≤ ∫ x, fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x - (α n).val x) *
               (fiberEuclidNorm (TangentSpace I x) (hodgeL2SectionRep o hkl w x) +
-                fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) ∂μ :=
+                fiberEuclidNorm (TangentSpace I x) ((α n).val x)) ∂μ :=
             integral_mono (hα2_int.sub hw2_int).abs hmul_int hpt
         _ ≤ Real.sqrt (∫ x, fiberEuclidNorm (TangentSpace I x)
-              (hodgeL2SectionRep o hkl w x - (α n).1 x) ^ 2 ∂μ) *
+              (hodgeL2SectionRep o hkl w x - (α n).val x) ^ 2 ∂μ) *
               Real.sqrt (∫ x, (fiberEuclidNorm (TangentSpace I x)
                 (hodgeL2SectionRep o hkl w x) +
-                fiberEuclidNorm (TangentSpace I x) ((α n).1 x)) ^ 2 ∂μ) := by
+                fiberEuclidNorm (TangentSpace I x) ((α n).val x)) ^ 2 ∂μ) := by
             rw [← abs_of_nonneg (integral_nonneg fun _ ↦ mul_nonneg (fiberEuclidNorm_nonneg _)
               (add_nonneg (fiberEuclidNorm_nonneg _) (fiberEuclidNorm_nonneg _)))]
             exact integral_mul_le_sqrt_mul_sqrt μ hdiff_int hsum_int hmul_int
@@ -850,7 +856,7 @@ private lemma hodgeL2SectionRep_toHodgeL2_riem [T2Space M]
     exact (norm_toHodgeL2_le_riem o hkl _).trans
       (mul_le_mul_of_nonneg_left (hβ n).le (Real.sqrt_nonneg _))
   have hlim : ∀ᵐ x ∂TauCeti.riemannianVolume I M,
-      Tendsto (fun n ↦ (β n).1 x) atTop (𝓝 (ρ x)) := by
+      Tendsto (fun n ↦ (β n).val x) atTop (𝓝 (ρ x)) := by
     refine Eventually.of_forall fun x ↦ ?_
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have hgeom0 : Tendsto (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n) atTop (𝓝 0) :=
@@ -904,7 +910,7 @@ private lemma tendsto_smoothApproxSeq_ae (o : TauCeti.Manifold.Orientation I M (
     ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
               (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
             manifoldMeasure I M),
-      Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).1 x) atTop
+      Tendsto (fun n ↦ (smoothApproxSeq o hkl w n).val x) atTop
         (𝓝 (hodgeL2SectionRep o hkl w x)) := by
   let _ := contRiem I M
   simpa only [manifoldMeasure_def] using
@@ -919,7 +925,7 @@ theorem tendsto_hodgeL2SectionRep_ae (o : TauCeti.Manifold.Orientation I M (Fin 
       ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
                 (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
               manifoldMeasure I M),
-        Tendsto (fun n ↦ (α n).1 x) atTop (𝓝 (hodgeL2SectionRep o hkl w x)) :=
+        Tendsto (fun n ↦ (α n).val x) atTop (𝓝 (hodgeL2SectionRep o hkl w x)) :=
   ⟨smoothApproxSeq o hkl w, norm_toH_smoothApproxSeq_sub_lt o hkl w,
     tendsto_smoothApproxSeq_ae o hkl w⟩
 
@@ -933,7 +939,7 @@ theorem hodgeL2SectionRep_ae_eq_of_tendsto (o : TauCeti.Manifold.Orientation I M
     (hlim :
       ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
                 (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
-              manifoldMeasure I M), Tendsto (fun n ↦ (β n).1 x) atTop (𝓝 (s x))) :
+              manifoldMeasure I M), Tendsto (fun n ↦ (β n).val x) atTop (𝓝 (s x))) :
     ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
               (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
             manifoldMeasure I M), s x = hodgeL2SectionRep o hkl w x := by
@@ -1005,7 +1011,7 @@ theorem inner_hodgeL2_toH (o : TauCeti.Manifold.Orientation I M (Fin m)) (hkl : 
           (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
          manifoldMeasure I M)
         (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          (hodgeL2SectionRep o hkl w x) (β.1 x)) := by
+          (hodgeL2SectionRep o hkl w x) (β.val x)) := by
   let _ := contRiem I M
   simpa only [manifoldMeasure_def] using
     inner_hodgeL2_toH_riem (mM := borel M) (hB := borel_bs M) o hkl w β
@@ -1088,7 +1094,7 @@ theorem hodgeL2SectionRep_toH (o : TauCeti.Manifold.Orientation I M (Fin m)) (hk
     (α : TauCeti.SmoothForm I M ℝ k) :
     ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
               (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
-            manifoldMeasure I M), hodgeL2SectionRep o hkl (TauCeti.toH o hkl α) x = α.1 x := by
+            manifoldMeasure I M), hodgeL2SectionRep o hkl (TauCeti.toH o hkl α) x = α.val x := by
   have h := hodgeL2SectionRep_ae_eq_of_tendsto o hkl (TauCeti.toH o hkl α)
     (s := (α : TauCeti.RoughForm I M ℝ k)) (β := fun _ ↦ α)
     (by simpa only [sub_self, norm_zero] using summable_zero)
@@ -1119,7 +1125,7 @@ theorem hodgeL2SectionRep_ae_eq_of_eq_inner [T2Space M]
           (let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
             (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
            manifoldMeasure I M)
-          (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x))) :
+          (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x))) :
     ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
               (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
             manifoldMeasure I M), hodgeL2SectionRep o hkl w x = ρ x := by
@@ -1150,7 +1156,7 @@ theorem hodgeL2SectionRep_add (o : TauCeti.Manifold.Orientation I M (Fin m)) (hk
       ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
                 (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
               manifoldMeasure I M),
-      Tendsto (fun n ↦ (α₁ n + α₂ n).1 x) atTop
+      Tendsto (fun n ↦ (α₁ n + α₂ n).val x) atTop
         (𝓝 (hodgeL2SectionRep o hkl w₁ x + hodgeL2SectionRep o hkl w₂ x)) := by
     filter_upwards [tendsto_smoothApproxSeq_ae o hkl w₁,
       tendsto_smoothApproxSeq_ae o hkl w₂] with x hx₁ hx₂
@@ -1176,9 +1182,9 @@ theorem hodgeL2SectionRep_smul (o : TauCeti.Manifold.Orientation I M (Fin m)) (h
       ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
                 (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
               manifoldMeasure I M),
-      Tendsto (fun n ↦ (c • α n).1 x) atTop (𝓝 (c • hodgeL2SectionRep o hkl w x)) := by
+      Tendsto (fun n ↦ (c • α n).val x) atTop (𝓝 (c • hodgeL2SectionRep o hkl w x)) := by
     filter_upwards [tendsto_smoothApproxSeq_ae o hkl w] with x hx
-    have hsm : ∀ n, (c • α n).1 x = c • (α n).1 x := fun n ↦ by
+    have hsm : ∀ n, (c • α n).val x = c • (α n).val x := fun n ↦ by
       rw [← ContinuousForm.ofSmoothForm_apply, map_smul, ContinuousForm.smul_apply,
         ContinuousForm.ofSmoothForm_apply]
     simp_rw [hsm]
@@ -1207,7 +1213,7 @@ theorem hodgeL2SectionRep_hodgeStarL2 (o : TauCeti.Manifold.Orientation I M (Fin
       ∀ᵐ x ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
                 (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x);
               manifoldMeasure I M),
-      Tendsto (fun n ↦ (β n).1 x) atTop
+      Tendsto (fun n ↦ (β n).val x) atTop
         (𝓝 (TauCeti.RoughForm.hodgeStar o hkl (hodgeL2SectionRep o hkl w) x)) := by
     filter_upwards [tendsto_smoothApproxSeq_ae o hkl w] with x hx
     let _ := o.fact_finrank_tangentSpace x
@@ -1215,8 +1221,8 @@ theorem hodgeL2SectionRep_hodgeStarL2 (o : TauCeti.Manifold.Orientation I M (Fin
         (hkl.trans (o.fact_finrank_tangentSpace x).out.symm)).toLinearMap :=
       LinearMap.continuous_of_finiteDimensional _
     have ht := hcont.continuousAt.tendsto.comp hx
-    have hmem : ∀ n, (β n).1 x = (o.orientationAt x).formHodgeStar
-        (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) ((α n).1 x) := fun n ↦ by
+    have hmem : ∀ n, (β n).val x = (o.orientationAt x).formHodgeStar
+        (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) ((α n).val x) := fun n ↦ by
       rw [TauCeti.SmoothForm.coe_hodgeStar, TauCeti.RoughForm.hodgeStar_apply]
     simp_rw [hmem]
     rw [TauCeti.RoughForm.hodgeStar_apply]

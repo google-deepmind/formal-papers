@@ -74,6 +74,8 @@ concrete `2 × 2` real rotation witness, all proved under standard Lean axioms:
   2012/2013, `doi:10.1017/cbo9781139020411`, ISBN 978-0-521-54823-6.
 - Sheldon Axler, *Linear Algebra Done Right*, 4th ed., Springer, 2024,
   `doi:10.1007/978-3-031-41026-0`, ISBN 978-3-031-41025-3.
+* Andy Wathen, *On complex eigenvalues of a real nonsymmetric matrix*, arXiv:2503.18501 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

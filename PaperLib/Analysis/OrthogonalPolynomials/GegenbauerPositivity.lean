@@ -4,6 +4,7 @@ public import PaperLib.Analysis.MvPolynomial.SphericalHarmonic
 public import PaperLib.Analysis.OrthogonalPolynomials.GegenbauerClassical
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
@@ -33,8 +34,7 @@ sum-of-squares identities, general positivity, and sharpness witnesses.
   `InnerProductSpace.sum_sphericalGegenbauerPoly_nonneg`,
   `InnerProductSpace.projectedGegenbauerKernel` (`_def`, `_zero`, `_one`, `_two`, `_symm`,
   `_eq_zero_of_starProjection_eq_zero_left`, `_eq_zero_of_starProjection_eq_zero_right`,
-  `_eq_norm_pow_mul_eval`), `InnerProductSpace.gram_posDef_of_linearIndependent`,
-  `InnerProductSpace.isUnit_gram_of_linearIndependent`,
+  `_eq_norm_pow_mul_eval`),
   `InnerProductSpace.inner_starProjection_orthogonal_eq_sub_dotProduct_inv`,
   `InnerProductSpace.norm_sq_starProjection_orthogonal_eq_sub_dotProduct_inv`,
   `InnerProductSpace.sum_projectedGegenbauerKernel_zero`,
@@ -45,6 +45,12 @@ sum-of-squares identities, general positivity, and sharpness witnesses.
   `InnerProductSpace.exists_neg_sum_sphericalGegenbauerPoly_off_sphere`,
   `InnerProductSpace.harmonicSubmodule_fin_one_eq_bot`,
   `InnerProductSpace.exists_neg_sum_homogSphericalGegenbauer_of_lt_finrank`.
+
+## References
+
+* Zhen-Qi Liao, Jiaxin Wang, Wei-Hsuan Yu, Jianfeng Cai, *Nonexistence of Strongly Regular
+  Graphs via Gegenbauer Positivity and SRG Counting*, arXiv:2610.20259 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -553,47 +559,48 @@ private def homogPoly {D : ℕ} (l : ℕ) (ξ : sphere (0 : EuclideanSpace ℝ (
     MvPolynomial (Fin D) ℝ :=
   ∑ j ∈ range (l / 2 + 1),
     MvPolynomial.C ((sphericalGegenbauerPoly ℝ D l).coeff (l - 2 * j)) *
-      (∑ i : Fin D, MvPolynomial.C (ξ.1 i) * MvPolynomial.X i) ^ (l - 2 * j) *
+      (∑ i : Fin D, MvPolynomial.C (ξ.val i) * MvPolynomial.X i) ^ (l - 2 * j) *
       MvPolynomial.normSq (Fin D) ℝ ^ j
 
 private lemma laplacian_linearForm_pow_mul_normSq_pow {D : ℕ}
     (ξ : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (a b : ℕ) :
-    MvPolynomial.laplacian ((∑ j : Fin D, MvPolynomial.C (ξ.1 j) * MvPolynomial.X j) ^ a *
+    MvPolynomial.laplacian ((∑ j : Fin D, MvPolynomial.C (ξ.val j) * MvPolynomial.X j) ^ a *
         MvPolynomial.normSq (Fin D) ℝ ^ b) =
-      (a * (a - 1)) • ((∑ j : Fin D, MvPolynomial.C (ξ.1 j) * MvPolynomial.X j) ^ (a - 2) *
+      (a * (a - 1)) • ((∑ j : Fin D, MvPolynomial.C (ξ.val j) * MvPolynomial.X j) ^ (a - 2) *
         MvPolynomial.normSq (Fin D) ℝ ^ b) +
       (2 * b * (2 * a + D + 2 * (b - 1))) •
-        ((∑ j : Fin D, MvPolynomial.C (ξ.1 j) * MvPolynomial.X j) ^ a *
+        ((∑ j : Fin D, MvPolynomial.C (ξ.val j) * MvPolynomial.X j) ^ a *
           MvPolynomial.normSq (Fin D) ℝ ^ (b - 1)) := by
   classical
-  set L : MvPolynomial (Fin D) ℝ := ∑ j : Fin D, MvPolynomial.C (ξ.1 j) * MvPolynomial.X j
+  set L : MvPolynomial (Fin D) ℝ := ∑ j : Fin D, MvPolynomial.C (ξ.val j) * MvPolynomial.X j
   set R : MvPolynomial (Fin D) ℝ := MvPolynomial.normSq (Fin D) ℝ
   have hlap1 : MvPolynomial.laplacian (1 : MvPolynomial (Fin D) ℝ) = 0 := by
     simpa using MvPolynomial.laplacian_C (σ := Fin D) (1 : ℝ)
   have hlapL : MvPolynomial.laplacian L = 0 :=
     (MvPolynomial.IsHomogeneous.sum _ _ _ fun i _ ↦ by
-      simpa using (MvPolynomial.isHomogeneous_C (Fin D) (ξ.1 i)).mul
+      simpa using (MvPolynomial.isHomogeneous_C (Fin D) (ξ.val i)).mul
         (MvPolynomial.isHomogeneous_X ℝ i)).laplacian_eq_zero_of_le_one le_rfl
-  have hpL (i : Fin D) : MvPolynomial.pderiv i L = MvPolynomial.C (ξ.1 i) := by
+  have hpL (i : Fin D) : MvPolynomial.pderiv i L = MvPolynomial.C (ξ.val i) := by
     rw [map_sum, Finset.sum_eq_single i (fun j _ hji ↦ by simp [MvPolynomial.pderiv_X, hji.symm])
       (fun hi ↦ (hi (Finset.mem_univ i)).elim)]; simp
   have hpLpow (n : ℕ) (i : Fin D) :
       MvPolynomial.pderiv i (L ^ n) =
-        (n : MvPolynomial (Fin D) ℝ) * L ^ (n - 1) * MvPolynomial.C (ξ.1 i) := by
+        (n : MvPolynomial (Fin D) ℝ) * L ^ (n - 1) * MvPolynomial.C (ξ.val i) := by
     induction n with
     | zero => simp
     | succ n ih =>
       rw [pow_succ, MvPolynomial.pderiv_mul, ih, hpL, Nat.add_sub_cancel]
       rcases n with _ | n <;> simp [pow_succ]; ring
   have hlapLpow (n : ℕ) : MvPolynomial.laplacian (L ^ n) = (n * (n - 1)) • L ^ (n - 2) := by
-    have hsum_sq : ∑ i : Fin D, MvPolynomial.C (ξ.1 i) * MvPolynomial.C (ξ.1 i) =
+    have hsum_sq : ∑ i : Fin D, MvPolynomial.C (ξ.val i) * MvPolynomial.C (ξ.val i) =
         (1 : MvPolynomial (Fin D) ℝ) := by
-      have hnorm : ∑ i : Fin D, ξ.1 i * ξ.1 i = 1 := by
-        have h := real_inner_self_eq_norm_sq ξ.1
+      have hnorm : ∑ i : Fin D, ξ.val i * ξ.val i = 1 := by
+        have h := real_inner_self_eq_norm_sq ξ.val
         rw [norm_eq_of_mem_sphere ξ, one_pow, PiLp.inner_apply] at h
         simpa [RCLike.inner_apply, sq] using h
-      rw [show (∑ i : Fin D, MvPolynomial.C (ξ.1 i) * MvPolynomial.C (ξ.1 i)) =
-          MvPolynomial.C (∑ i : Fin D, ξ.1 i * ξ.1 i) by simp [map_sum, map_mul], hnorm, map_one]
+      rw [show (∑ i : Fin D, MvPolynomial.C (ξ.val i) * MvPolynomial.C (ξ.val i)) =
+          MvPolynomial.C (∑ i : Fin D, ξ.val i * ξ.val i) by simp [map_sum, map_mul], hnorm,
+              map_one]
     induction n with
     | zero => simp [hlap1]
     | succ n ih =>
@@ -626,7 +633,7 @@ private lemma laplacian_linearForm_pow_mul_normSq_pow {D : ℕ}
       rcases a with _ | a'
       · simp
       · rw [Nat.add_sub_cancel, show ∑ i : Fin D,
-            (((a' + 1 : ℕ) : MvPolynomial (Fin D) ℝ) * L ^ a' * MvPolynomial.C (ξ.1 i)) *
+            (((a' + 1 : ℕ) : MvPolynomial (Fin D) ℝ) * L ^ a' * MvPolynomial.C (ξ.val i)) *
               (2 * ((b' + 1 : ℕ) : MvPolynomial (Fin D) ℝ) * R ^ b' * MvPolynomial.X i) =
             (2 * ((a' + 1 : ℕ) : MvPolynomial (Fin D) ℝ) *
               ((b' + 1 : ℕ) : MvPolynomial (Fin D) ℝ)) * (L ^ a' * R ^ b') * L by
@@ -639,10 +646,10 @@ private lemma homogPoly_mem_harmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
     homogPoly l ξ ∈ MvPolynomial.harmonicSubmodule (Fin D) ℝ l := by
   unfold homogPoly
   set P := sphericalGegenbauerPoly ℝ D l
-  set L : MvPolynomial (Fin D) ℝ := ∑ i : Fin D, MvPolynomial.C (ξ.1 i) * MvPolynomial.X i
+  set L : MvPolynomial (Fin D) ℝ := ∑ i : Fin D, MvPolynomial.C (ξ.val i) * MvPolynomial.X i
   set R : MvPolynomial (Fin D) ℝ := MvPolynomial.normSq (Fin D) ℝ
   have hL_hom : L.IsHomogeneous 1 := MvPolynomial.IsHomogeneous.sum _ _ _ fun i _ ↦ by
-    simpa using (MvPolynomial.isHomogeneous_C (Fin D) (ξ.1 i)).mul
+    simpa using (MvPolynomial.isHomogeneous_C (Fin D) (ξ.val i)).mul
       (MvPolynomial.isHomogeneous_X ℝ i)
   refine MvPolynomial.mem_harmonicSubmodule_iff.mpr ⟨MvPolynomial.IsHomogeneous.sum _ _ _ fun j hj ↦
     by have hj1 : 2 * j ≤ l := by have := Finset.mem_range.mp hj; omega
@@ -709,39 +716,43 @@ private lemma homogPoly_mem_harmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
 
 private lemma sphereEval_homogPoly {D : ℕ} (k : ℕ)
     (ξ u : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) :
-    sphereEval (homogPoly k ξ) u = (sphericalGegenbauerPoly ℝ D k).eval ⟪u.1, ξ.1⟫ := by
-  have hL : MvPolynomial.eval u.1 (∑ i : Fin D, MvPolynomial.C (ξ.1 i) * MvPolynomial.X i) =
-      ⟪u.1, ξ.1⟫ := by simp [PiLp.inner_apply, mul_comm]
-  have hR : MvPolynomial.eval u.1 (MvPolynomial.normSq (Fin D) ℝ) = 1 := by
-    rw [← sphereEval_apply, sphereEval_normSq]; rfl
+    sphereEval (homogPoly k ξ) u = (sphericalGegenbauerPoly ℝ D k).eval ⟪u.val, ξ.val⟫ := by
+  have hL : MvPolynomial.eval u.val (∑ i : Fin D, MvPolynomial.C (ξ.val i) * MvPolynomial.X i) =
+      ⟪u.val, ξ.val⟫ := by simp [PiLp.inner_apply, mul_comm]
+  have hR : MvPolynomial.eval u.val (MvPolynomial.normSq (Fin D) ℝ) = 1 := by
+    have h := congrArg (· u) (sphereEval_normSq (σ := Fin D) (R := ℝ))
+    simpa only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply, one_apply] using h
   rw [homogPoly, sphereEval_apply]
-  simp only [map_sum, map_mul, map_pow, MvPolynomial.eval_C, hL, hR, one_pow, mul_one]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  rw [map_sum]
   conv_rhs => rw [sphericalGegenbauerPoly_eq_sum ℝ D k, ← Polynomial.coe_evalRingHom, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by simp
+  exact Finset.sum_congr rfl fun j _ ↦ by
+    simp only [map_mul, map_pow, MvPolynomial.eval_C, hL, hR, one_pow, mul_one,
+      Polynomial.coe_evalRingHom, Polynomial.eval_C, Polynomial.eval_X]
 
 private lemma zonalHarmonic_eq_of_inner_eq {D : ℕ} (l : ℕ)
-    (ξ u v : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (huv : ⟪u.1, ξ.1⟫ = ⟪v.1, ξ.1⟫) :
+    (ξ u v : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (huv : ⟪u.val, ξ.val⟫ = ⟪v.val, ξ.val⟫) :
     (zonalHarmonic l ξ : C(sphere (0 : EuclideanSpace ℝ (Fin D)) 1, ℝ)) u =
       (zonalHarmonic l ξ : C(sphere (0 : EuclideanSpace ℝ (Fin D)) 1, ℝ)) v := by
-  set t : ℝ := ⟪u.1, ξ.1⟫
-  set u' : EuclideanSpace ℝ (Fin D) := u.1 - t • ξ.1
-  set v' : EuclideanSpace ℝ (Fin D) := v.1 - t • ξ.1
-  have horth (x : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (hx : ⟪x.1, ξ.1⟫ = t) :
-      ⟪x.1 - t • ξ.1, ξ.1⟫ = 0 := by
+  set t : ℝ := ⟪u.val, ξ.val⟫
+  set u' : EuclideanSpace ℝ (Fin D) := u.val - t • ξ.val
+  set v' : EuclideanSpace ℝ (Fin D) := v.val - t • ξ.val
+  have horth (x : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (hx : ⟪x.val, ξ.val⟫ = t) :
+      ⟪x.val - t • ξ.val, ξ.val⟫ = 0 := by
     rw [inner_sub_left, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq,
       norm_eq_of_mem_sphere ξ, one_pow, mul_one, hx, sub_self]
   have hnorm_eq : ‖u'‖ = ‖v'‖ := by
-    have hsq (x : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (hx : ⟪x.1, ξ.1⟫ = t) :
-        ‖x.1 - t • ξ.1‖ ^ 2 = 1 - t ^ 2 := by
+    have hsq (x : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) (hx : ⟪x.val, ξ.val⟫ = t) :
+        ‖x.val - t • ξ.val‖ ^ 2 = 1 - t ^ 2 := by
       rw [norm_sub_sq_real, norm_eq_of_mem_sphere x, one_pow, inner_smul_right, hx, norm_smul,
         Real.norm_eq_abs, norm_eq_of_mem_sphere ξ, mul_one, sq_abs]; ring
     nlinarith [norm_nonneg u', norm_nonneg v', hsq u rfl, hsq v huv.symm]
   let U := (ℝ ∙ (u' - v'))ᗮ.reflection
-  have hUξ : U ξ.1 = ξ.1 := Submodule.reflection_mem_subspace_eq_self <|
+  have hUξ : U ξ.val = ξ.val := Submodule.reflection_mem_subspace_eq_self <|
     Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
       (by rw [inner_sub_left, horth u rfl, horth v huv.symm, sub_zero])
-  have hUu : U u.1 = v.1 := by
-    rw [show u.1 = t • ξ.1 + u' by dsimp only [u']; abel, map_add, map_smul, hUξ,
+  have hUu : U u.val = v.val := by
+    rw [show u.val = t • ξ.val + u' by dsimp only [u']; abel, map_add, map_smul, hUξ,
       Submodule.reflection_sub hnorm_eq]; dsimp only [v']; abel
   have hinv := zonalHarmonic_map_linearIsometryEquiv l U ξ u
   rw [show U.unitSphereEquiv ξ = ξ from Subtype.ext (by simpa using hUξ),
@@ -753,23 +764,23 @@ private lemma exists_poly_zonalHarmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
     ∃ Q : ℝ[X], Q.natDegree ≤ l ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin D)) 1,
       (zonalHarmonic l ξ : C(sphere (0 : EuclideanSpace ℝ (Fin D)) 1, ℝ)) u =
         Q.eval ⟪(u : EuclideanSpace ℝ (Fin D)), (ξ : EuclideanSpace ℝ (Fin D))⟫ := by
-  have he_ex : ∃ e : EuclideanSpace ℝ (Fin D), ‖e‖ = 1 ∧ ⟪e, ξ.1⟫ = 0 := by
-    have hsum := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ξ.1)
+  have he_ex : ∃ e : EuclideanSpace ℝ (Fin D), ‖e‖ = 1 ∧ ⟪e, ξ.val⟫ = 0 := by
+    have hsum := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ξ.val)
     rw [finrank_euclideanSpace_fin,
       finrank_span_singleton (norm_ne_zero_iff.mp (by rw [norm_eq_of_mem_sphere ξ]; norm_num))]
       at hsum
     obtain ⟨⟨v, hv⟩, hvnz⟩ := Module.finrank_pos_iff_exists_ne_zero.mp
-      (show 0 < Module.finrank ℝ (ℝ ∙ ξ.1)ᗮ by omega)
+      (show 0 < Module.finrank ℝ (ℝ ∙ ξ.val)ᗮ by omega)
     refine ⟨‖v‖⁻¹ • v,
       by rw [norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr fun h ↦ hvnz (Subtype.ext h))], ?_⟩
     rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm,
-      (Submodule.mem_orthogonal _ v).mp hv ξ.1 (Submodule.mem_span_singleton_self _), mul_zero]
+      (Submodule.mem_orthogonal _ v).mp hv ξ.val (Submodule.mem_span_singleton_self _), mul_zero]
   obtain ⟨e, he_norm, he_orth⟩ := he_ex
-  obtain ⟨p, hp, hpeq⟩ := mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l ξ).2
+  obtain ⟨p, hp, hpeq⟩ := mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l ξ).property
   have hphom : p.IsHomogeneous l := (mem_harmonicSubmodule_iff.mp hp).1
   let Φ : MvPolynomial (Fin D) ℝ →ₐ[ℝ] (ℝ[X])[X] := MvPolynomial.aeval fun i : Fin D ↦
-    Polynomial.C (Polynomial.C (ξ.1 i) * Polynomial.X) +
+    Polynomial.C (Polynomial.C (ξ.val i) * Polynomial.X) +
       Polynomial.C (Polynomial.C (e i)) * Polynomial.X
   set F : (ℝ[X])[X] := Φ p
   let hasBideg (q : (ℝ[X])[X]) (d : ℕ) : Prop :=
@@ -798,7 +809,7 @@ private lemma exists_poly_zonalHarmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
   have hbd_C (a : ℝ) : hasBideg (Polynomial.C (Polynomial.C a)) 0 := fun k ↦ by
     rcases k with _ | k <;> [exact ⟨by omega, by simp⟩; exact ⟨fun _ ↦ by simp, by simp⟩]
   have hbd_X (i : Fin D) : hasBideg (Φ (MvPolynomial.X i)) 1 := fun k ↦ by
-    rw [show Φ (MvPolynomial.X i) = Polynomial.C (Polynomial.C (ξ.1 i) * Polynomial.X) +
+    rw [show Φ (MvPolynomial.X i) = Polynomial.C (Polynomial.C (ξ.val i) * Polynomial.X) +
         Polynomial.C (Polynomial.C (e i)) * Polynomial.X by simp [Φ]]
     rcases k with _ | _ | k
     · exact ⟨by omega, by
@@ -834,9 +845,10 @@ private lemma exists_poly_zonalHarmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
       simpa [Finsupp.prod, map_pow, hsum] using hprod s.support
     rw [hC]; simpa [zero_add] using hbd_mul (hbd_C (p.coeff s)) hprod_l
   have hψ_eval (t s : ℝ) :
-      Polynomial.eval₂ (Polynomial.evalRingHom t) s F = MvPolynomial.eval (t • ξ.1 + s • e) p := by
+      Polynomial.eval₂ (Polynomial.evalRingHom t) s F =
+          MvPolynomial.eval (t • ξ.val + s • e) p := by
     let ψ : (ℝ[X])[X] →+* ℝ := Polynomial.eval₂RingHom (Polynomial.evalRingHom t) s
-    change (ψ.comp Φ.toRingHom) p = (MvPolynomial.eval (t • ξ.1 + s • e)) p
+    change (ψ.comp Φ.toRingHom) p = (MvPolynomial.eval (t • ξ.val + s • e)) p
     congr 1; refine MvPolynomial.ringHom_ext (fun a ↦ ?_) (fun i ↦ ?_)
     · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_C,
         ψ, Φ, MvPolynomial.aeval_C]
@@ -854,27 +866,28 @@ private lemma exists_poly_zonalHarmonic {D : ℕ} (hD : 2 ≤ D) (l : ℕ)
     exact Polynomial.natDegree_mul_le.trans
       ((add_le_add (hF_bd (2 * j)).2 (Polynomial.natDegree_pow_le.trans
         (Nat.mul_le_mul_left j hdeg2))).trans (by omega))
-  · set t : ℝ := ⟪u.1, ξ.1⟫
+  · set t : ℝ := ⟪u.val, ξ.val⟫
     have ht_le : t ^ 2 ≤ 1 := by
       have habs : |t| ≤ 1 := by
         simpa [t, norm_eq_of_mem_sphere u, norm_eq_of_mem_sphere ξ] using
-          abs_real_inner_le_norm u.1 ξ.1
+          abs_real_inner_le_norm u.val ξ.val
       nlinarith [sq_abs t, abs_nonneg t]
     set s : ℝ := Real.sqrt (1 - t ^ 2)
     have hs2 : s ^ 2 = 1 - t ^ 2 := Real.sq_sqrt (by linarith)
     have hpm (ε : ℝ) (hε : ε ^ 2 = 1) :
-        (zonalHarmonic l ξ : C(_, ℝ)) u = MvPolynomial.eval (t • ξ.1 + (ε * s) • e) p := by
-      have hsq : ‖t • ξ.1 + (ε * s) • e‖ ^ 2 = 1 := by
+        (zonalHarmonic l ξ : C(_, ℝ)) u = MvPolynomial.eval (t • ξ.val + (ε * s) • e) p := by
+      have hsq : ‖t • ξ.val + (ε * s) • e‖ ^ 2 = 1 := by
         rw [norm_add_sq_real, inner_smul_left, inner_smul_right, RCLike.conj_to_real,
           real_inner_comm, he_orth, mul_zero, mul_zero, mul_zero, add_zero, norm_smul, norm_smul,
           Real.norm_eq_abs, Real.norm_eq_abs, norm_eq_of_mem_sphere ξ, he_norm, mul_one, mul_one,
           sq_abs, sq_abs, mul_pow, hε, one_mul, hs2]; ring
       let v : sphere (0 : EuclideanSpace ℝ (Fin D)) 1 :=
-        ⟨t • ξ.1 + (ε * s) • e, mem_sphere_zero_iff_norm.mpr
-          (by nlinarith [norm_nonneg (t • ξ.1 + (ε * s) • e)])⟩
+        ⟨t • ξ.val + (ε * s) • e, mem_sphere_zero_iff_norm.mpr
+          (by nlinarith [norm_nonneg (t • ξ.val + (ε * s) • e)])⟩
       rw [zonalHarmonic_eq_of_inner_eq l ξ u v
         (by simp [t, v, inner_add_left, inner_smul_left, he_orth, norm_eq_of_mem_sphere ξ]),
         ← hpeq, sphereEval_apply]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply, v]
     have heval_sum (r : ℝ) : Polynomial.eval₂ (Polynomial.evalRingHom t) r F =
         ∑ k ∈ range (l + 1), (F.coeff k).eval t * r ^ k :=
       Polynomial.eval₂_eq_sum_range' (Polynomial.evalRingHom t) (Nat.lt_succ_of_le
@@ -950,14 +963,14 @@ theorem zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly {D : ℕ} (hD
   have hf_mem (k : ℕ) : f k ∈ sphericalHarmonicSubmodule (Fin D) k :=
     sphereEval_mem_sphericalHarmonicSubmodule (homogPoly_mem_harmonic hD k ξ)
   have hf_eval (k : ℕ) (u : sphere (0 : EuclideanSpace ℝ (Fin D)) 1) :
-      f k u = (sphericalGegenbauerPoly ℝ D k).eval ⟪u.1, ξ.1⟫ := sphereEval_homogPoly k ξ u
+      f k u = (sphericalGegenbauerPoly ℝ D k).eval ⟪u.val, ξ.val⟫ := sphereEval_homogPoly k ξ u
   let diff : C(sphere (0 : EuclideanSpace ℝ (Fin D)) 1, ℝ) :=
     (zonalHarmonic l ξ : C(_, ℝ)) - c l • f l
   have hdiff_mem : diff ∈ sphericalHarmonicSubmodule (Fin D) l :=
-    Submodule.sub_mem _ (zonalHarmonic l ξ).2 (Submodule.smul_mem _ (c l) (hf_mem l))
+    Submodule.sub_mem _ (zonalHarmonic l ξ).property (Submodule.smul_mem _ (c l) (hf_mem l))
   have hdiff_eq : diff = ∑ k ∈ range l, c k • f k := by
     ext u
-    simp only [diff, ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.sum_apply,
+    simp only [diff, sub_apply, smul_apply, sum_apply,
       smul_eq_mul, hQeval u, hf_eval]
     rw [hQsum, Finset.sum_range_succ, ← Polynomial.coe_evalRingHom, map_add, map_sum]; simp
   let toLpMap := ContinuousMap.toLp (E := ℝ) 2
@@ -979,23 +992,11 @@ theorem zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly {D : ℕ} (hD
     sub_eq_zero.mp (congrArg Subtype.val ((sphericalHarmonicEquivLp l).injective hsub))
   have hcl : c l = (Module.finrank ℝ (harmonicSubmodule (Fin D) ℝ l) : ℝ) := by
     have h := congrArg (fun g : C(_, ℝ) ↦ g ξ) hzeq
-    rw [zonalHarmonic_apply_self l ξ, ContinuousMap.smul_apply, smul_eq_mul, hf_eval,
+    rw [zonalHarmonic_apply_self l ξ, smul_apply, smul_eq_mul, hf_eval,
       real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere ξ, one_pow,
       eval_one_sphericalGegenbauerPoly ℝ hD l, mul_one] at h
     exact h.symm
   simpa [hcl, hf_eval] using congrArg (fun g : C(_, ℝ) ↦ g η) hzeq
-
-private lemma finrank_harmonicSubmodule_pos {D : ℕ} (hD : 2 ≤ D) (l : ℕ) :
-    0 < Module.finrank ℝ (harmonicSubmodule (Fin D) ℝ l) := by
-  let ξ : sphere (0 : EuclideanSpace ℝ (Fin D)) 1 :=
-    ⟨EuclideanSpace.single ⟨0, by omega⟩ 1, by simp⟩
-  refine Module.finrank_pos_iff_exists_ne_zero.mpr
-    ⟨⟨homogPoly l ξ, homogPoly_mem_harmonic hD l ξ⟩, fun h ↦ ?_⟩
-  have hev := congrArg (fun p : MvPolynomial (Fin D) ℝ ↦ sphereEval p ξ) (congrArg Subtype.val h)
-  rw [sphereEval_homogPoly l ξ ξ, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere ξ, one_pow,
-    eval_one_sphericalGegenbauerPoly ℝ hD l, Submodule.coe_zero, map_zero,
-    ContinuousMap.zero_apply] at hev
-  exact one_ne_zero hev
 
 /-- **Schoenberg Positivity Theorem**: on any finite-dimensional real inner product space `E` of
 dimension `D = finrank ℝ E ≥ 2`, for every degree `l : ℕ`, finite family of unit vectors `u`
@@ -1018,13 +1019,13 @@ theorem sum_sphericalGegenbauerPoly_nonneg {E ι : Type*} [NormedAddCommGroup E]
   let Y (k) : C(sphere (0 : EuclideanSpace ℝ (Fin D)) 1, ℝ) :=
     (sphericalHarmonicEquivLp l).symm (b k)
   refine nonneg_of_mul_nonneg_right ?_
-    (Nat.cast_pos.mpr (finrank_harmonicSubmodule_pos hD l) : 0 < m)
+    (Nat.cast_pos.mpr (MvPolynomial.finrank_harmonicSubmodule_pos (by simpa using hD) l) : 0 < m)
   have hstep : m * (∑ i ∈ s, ∑ j ∈ s, a i * a j *
         (sphericalGegenbauerPoly ℝ D l).eval ⟪u i, u j⟫) =
       ∑ i ∈ s, ∑ j ∈ s, a i * a j * ∑ k, Y k (us i) * Y k (us j) := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [show ⟪u i, u j⟫ = ⟪(us i).1, (us j).1⟫ by simp [us, hi, hj],
+    rw [show ⟪u i, u j⟫ = ⟪(us i).val, (us j).val⟫ by simp [us, hi, hj],
       ← zonalHarmonic_apply_eq_sum_orthonormalBasis l b (us j) (us i),
       zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hD l (us j) (us i)]
     dsimp only [m]; ring
@@ -1038,35 +1039,6 @@ theorem sum_sphericalGegenbauerPoly_nonneg {E ι : Type*} [NormedAddCommGroup E]
   exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
 
 end SphericalAddition
-
-section GramProjection
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The Gram matrix `G_{ij} = ⟪w i, w j⟫` of a linearly independent family `w : Fin m → E` is
-positive definite. -/
-theorem gram_posDef_of_linearIndependent {m : ℕ} {w : Fin m → E}
-    (hw : LinearIndependent ℝ w) :
-    (Matrix.of fun i j : Fin m ↦ ⟪w i, w j⟫).PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨by ext i j; simp [real_inner_comm], fun c hc ↦ ?_⟩
-  have hne : ∑ i : Fin m, c i • w i ≠ 0 := fun h0 ↦
-    hc (funext (Fintype.linearIndependent_iff.mp hw c h0))
-  have hquad : star c ⬝ᵥ ((Matrix.of fun i j : Fin m ↦ ⟪w i, w j⟫) *ᵥ c) =
-      ‖∑ i : Fin m, c i • w i‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, sum_inner]
-    simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
-      inner_sum, inner_smul_left, inner_smul_right, RCLike.conj_to_real, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hquad]; exact sq_pos_of_pos (norm_pos_iff.mpr hne)
-
-/-- The Gram matrix of a linearly independent family `w : Fin m → E` is invertible (`IsUnit`). -/
-theorem isUnit_gram_of_linearIndependent {m : ℕ} {w : Fin m → E}
-    (hw : LinearIndependent ℝ w) :
-    IsUnit (Matrix.of fun i j : Fin m ↦ ⟪w i, w j⟫) :=
-  (gram_posDef_of_linearIndependent hw).isUnit
-
-end GramProjection
 
 section ProjectedGegenbauerKernel
 
@@ -1157,7 +1129,7 @@ theorem inner_starProjection_orthogonal_eq_sub_dotProduct_inv {m : ℕ} {w : Fin
   have hGc : G *ᵥ c = by_ := by
     dsimp only [c]
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv G
-      ((Matrix.isUnit_iff_isUnit_det G).mp (isUnit_gram_of_linearIndependent hw)),
+      ((Matrix.isUnit_iff_isUnit_det G).mp (Matrix.posDef_gram_of_linearIndependent hw).isUnit),
       Matrix.one_mulVec]
   have hvW : v ∈ W := Submodule.sum_mem W fun j _ ↦
     Submodule.smul_mem W (c j) (Submodule.subset_span (Set.mem_range_self j))
@@ -1380,7 +1352,7 @@ theorem harmonicSubmodule_fin_one_eq_bot {l : ℕ} (hl : 2 ≤ l) :
   intro p hp
   obtain ⟨hphom, hΔ⟩ := mem_harmonicSubmodule_iff.mp hp
   ext d
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   by_cases hd : d 0 = l
   · set d' : Fin 1 →₀ ℕ := Finsupp.single 0 (l - 2)
     set d'' : Fin 1 →₀ ℕ := d' + Finsupp.single 0 1
@@ -1398,7 +1370,7 @@ theorem harmonicSubmodule_fin_one_eq_bot {l : ℕ} (hl : 2 ≤ l) :
         simp only [d', Finsupp.single_eq_same]
         rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
       have h2 : (d'' 0 : ℝ) + 1 = (l : ℝ) := by
-        simp only [d'', d', Finsupp.add_apply, Finsupp.single_eq_same]
+        simp only [d'', d', add_apply, Finsupp.single_eq_same]
         rw [Nat.cast_add, Nat.cast_sub (by omega)]; push_cast; ring
       rw [h1, h2]; ring
     rw [hc1] at hlap0
@@ -1423,11 +1395,11 @@ theorem exists_neg_sum_homogSphericalGegenbauer_of_lt_finrank
           ⟪Wᗮ.starProjection (p i), Wᗮ.starProjection (p j)⟫
           (‖Wᗮ.starProjection (p i)‖ ^ 2) (‖Wᗮ.starProjection (p j)‖ ^ 2) < 0 := by
   let e := stdOrthonormalBasis ℝ Wᗮ
-  let p : Fin (D' + 1) → E := fun i ↦ (e ⟨i.1, by omega⟩ : E)
+  let p : Fin (D' + 1) → E := fun i ↦ (e ⟨i.val, by omega⟩ : E)
   refine ⟨p, fun _ ↦ 1, ?_⟩
   have hproj (i : Fin (D' + 1)) : Wᗮ.starProjection (p i) = p i :=
-    Submodule.starProjection_eq_self_iff.mpr (e ⟨i.1, by omega⟩).2
-  have hnorm (i : Fin (D' + 1)) : ‖p i‖ = 1 := e.orthonormal.1 ⟨i.1, by omega⟩
+    Submodule.starProjection_eq_self_iff.mpr (e ⟨i.val, by omega⟩).property
+  have hnorm (i : Fin (D' + 1)) : ‖p i‖ = 1 := e.orthonormal.1 ⟨i.val, by omega⟩
   have hinner (i j : Fin (D' + 1)) : ⟪p i, p j⟫ = if i = j then 1 else 0 := by
     by_cases hij : i = j
     · subst hij; simp [hnorm]

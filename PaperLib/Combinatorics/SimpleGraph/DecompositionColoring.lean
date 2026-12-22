@@ -29,6 +29,11 @@ of `completeBipartiteGraph A B` induced by `1`-factor pair partitions of `A` and
   `SimpleGraph.bipartitePairFourCycleDecomp`,
   `SimpleGraph.isHDecomposition_bipartitePairFourCycle`,
   `SimpleGraph.isWeakDecompColoring_bipartitePairFourCycle_iff`.
+
+## References
+
+* Andrea C. Burgess, David A. Pike, Shahriyar Pourakbar-Saffar, *Uniquely 2-colourable 4-cycle
+  decompositions*, arXiv:2605.14804 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

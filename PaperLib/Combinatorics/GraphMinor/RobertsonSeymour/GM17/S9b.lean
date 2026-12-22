@@ -132,24 +132,24 @@ theorem ncard_borderPlus_le_warpAt_succ
 
 theorem cyclicDist_succ_pred_le {k : ℕ} (hk : 2 ≤ k) {i m : Fin k} (hm : m ≠ i) :
     let hk_pos : 0 < k := by omega
-    let i_next : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ hk_pos⟩
+    let i_next : Fin k := ⟨(i.val + 1) % k, Nat.mod_lt _ hk_pos⟩
     let i_prev : Fin k := cyclicPred hk_pos i
     cyclicDist i i_next + cyclicDist i_next m + cyclicDist m i_prev ≤ k := by
   intro hk_pos i_next i_prev
-  have hm_val : m.1 ≠ i.1 := fun h => hm (Fin.ext h)
-  have hi_lt : i.1 < k := i.2
-  have hm_lt : m.1 < k := m.2
-  have hnext_val : i_next.1 = if i.1 + 1 < k then i.1 + 1 else 0 := by
+  have hm_val : m.val ≠ i.val := fun h => hm (Fin.ext h)
+  have hi_lt : i.val < k := i.isLt
+  have hm_lt : m.val < k := m.isLt
+  have hnext_val : i_next.val = if i.val + 1 < k then i.val + 1 else 0 := by
     dsimp [i_next]
     split_ifs with h
     · exact Nat.mod_eq_of_lt h
-    · have : i.1 + 1 = k := by omega
+    · have : i.val + 1 = k := by omega
       rw [this, Nat.mod_self]
-  have hprev_val : i_prev.1 = if i.1 = 0 then k - 1 else i.1 - 1 := by
+  have hprev_val : i_prev.val = if i.val = 0 then k - 1 else i.val - 1 := by
     dsimp [i_prev, cyclicPred]
     split_ifs with h
     · rw [h, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
-    · have h1 : i.1 + k - 1 = (i.1 - 1) + k := by omega
+    · have h1 : i.val + k - 1 = (i.val - 1) + k := by omega
       rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   rw [cyclicDist_eq_ite, cyclicDist_eq_ite, cyclicDist_eq_ite]
   revert hnext_val hprev_val
@@ -174,33 +174,33 @@ theorem exists_other_border_cell_of_mem_tilde
   have hk_pos : 0 < k := by omega
   have hn₁_range : n₁ ∈ range E.node := E.range_node ▸ hn₁_Θ
   rcases hn₁_range with ⟨i, hi_eq⟩
-  let i_next : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ hk_pos⟩
+  let i_next : Fin k := ⟨(i.val + 1) % k, Nat.mod_lt _ hk_pos⟩
   let i_prev : Fin k := cyclicPred hk_pos i
   have hi_ne_next : i ≠ i_next := by
     intro hEq
-    have hval : i.1 = (i.1 + 1) % k := congrArg Fin.val hEq
-    have hi_lt : i.1 < k := i.2
-    by_cases hlast : i.1 + 1 = k
+    have hval : i.val = (i.val + 1) % k := congrArg Fin.val hEq
+    have hi_lt : i.val < k := i.isLt
+    by_cases hlast : i.val + 1 = k
     · rw [hlast, Nat.mod_self] at hval; omega
     · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
   have hi_ne_prev : i ≠ i_prev := by
     intro hEq
-    have hval : i.1 = (i.1 + k - 1) % k := congrArg Fin.val hEq
-    have hi_lt : i.1 < k := i.2
-    by_cases hi0 : i.1 = 0
+    have hval : i.val = (i.val + k - 1) % k := congrArg Fin.val hEq
+    have hi_lt : i.val < k := i.isLt
+    by_cases hi0 : i.val = 0
     · rw [hi0, Nat.zero_add, Nat.mod_eq_of_lt (by omega)] at hval; omega
-    · have hmod : (i.1 + k - 1) % k = i.1 - 1 := by
-        rw [show i.1 + k - 1 = (i.1 - 1) + k by omega, Nat.add_mod_right,
+    · have hmod : (i.val + k - 1) % k = i.val - 1 := by
+        rw [show i.val + k - 1 = (i.val - 1) + k by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)]
       omega
-  have hprev_succ : (⟨(i_prev.1 + 1) % k, Nat.mod_lt _ hk_pos⟩ : Fin k) = i := by
+  have hprev_succ : (⟨(i_prev.val + 1) % k, Nat.mod_lt _ hk_pos⟩ : Fin k) = i := by
     apply Fin.ext
     dsimp [i_prev, cyclicPred]
-    have hi_lt : i.1 < k := i.2
-    by_cases hi0 : i.1 = 0
+    have hi_lt : i.val < k := i.isLt
+    by_cases hi0 : i.val = 0
     · simp [hi0, Nat.sub_add_cancel hk_pos]
-    · have hmod : (i.1 + k - 1) % k = i.1 - 1 := by
-        rw [show i.1 + k - 1 = (i.1 - 1) + k by omega, Nat.add_mod_right,
+    · have hmod : (i.val + k - 1) % k = i.val - 1 := by
+        rw [show i.val + k - 1 = (i.val - 1) + k by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)]
       rw [hmod, Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt hi_lt]
   have hcell_tilde_i : tilde (E.cell i) = {n₁, E.node i_next} := by
@@ -217,15 +217,15 @@ theorem exists_other_border_cell_of_mem_tilde
       · right
         apply Fin.ext
         dsimp [i_prev, cyclicPred]
-        have hi_lt : i.1 < k := i.2
-        have hj_lt : j.1 < k := j.2
-        have hval : (j.1 + 1) % k = i.1 := congrArg Fin.val hEq.symm
-        by_cases hj_last : j.1 + 1 = k
+        have hi_lt : i.val < k := i.isLt
+        have hj_lt : j.val < k := j.isLt
+        have hval : (j.val + 1) % k = i.val := congrArg Fin.val hEq.symm
+        by_cases hj_last : j.val + 1 = k
         · rw [hj_last, Nat.mod_self] at hval
           rw [← hval, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
           omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hval
-          have h1 : i.1 + k - 1 = j.1 + k := by omega
+          have h1 : i.val + k - 1 = j.val + k := by omega
           rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hj_lt]
     · rcases h with rfl | rfl
       · exact Or.inl rfl

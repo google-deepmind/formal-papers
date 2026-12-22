@@ -51,6 +51,11 @@ All declarations are proved unconditionally under standard Lean axioms.
 * `Metric.absoluteLinearWidth_closedBall_zero_one`–
   `Metric.absoluteLinearWidth_lt_linearWidth_euclideanThreeOctahedron_one`: unit-ball formulas,
   Euclidean plane witnesses, and the three-dimensional octahedron strict-gap witness.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -73,12 +78,12 @@ abbrev DualBallBoundedSpace (𝕜 : Type u) (E : Type v) [RCLike 𝕜]
 
 private lemma memℓp_eval_dualBall {𝕜 : Type u} {E : Type v} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (F : StrongDual 𝕜 (StrongDual 𝕜 E)) :
-    Memℓp (fun φ : Metric.closedBall (0 : StrongDual 𝕜 E) 1 ↦ F φ.1) ⊤ := by
+    Memℓp (fun φ : Metric.closedBall (0 : StrongDual 𝕜 E) 1 ↦ F φ.val) ⊤ := by
   rw [memℓp_infty_iff]
   refine ⟨‖F‖, ?_⟩
   rintro _ ⟨φ, rfl⟩
-  exact (F.le_opNorm φ.1).trans
-    ((mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp φ.2) (norm_nonneg F)).trans_eq
+  exact (F.le_opNorm φ.val).trans
+    ((mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp φ.property) (norm_nonneg F)).trans_eq
       (mul_one _))
 
 /-- Canonical linear isometric embedding of the bidual `StrongDual 𝕜 (StrongDual 𝕜 E)` into
@@ -86,15 +91,16 @@ private lemma memℓp_eval_dualBall {𝕜 : Type u} {E : Type v} [RCLike 𝕜]
 noncomputable def doubleDualToDualBallBounded (𝕜 : Type u) (E : Type v) [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
     StrongDual 𝕜 (StrongDual 𝕜 E) →ₗᵢ[𝕜] DualBallBoundedSpace 𝕜 E where
-  toFun F := ⟨fun φ ↦ F φ.1, memℓp_eval_dualBall F⟩
+  toFun F := ⟨fun φ ↦ F φ.val, memℓp_eval_dualBall F⟩
   map_add' _ _ := by ext φ; rfl
   map_smul' _ _ := by ext φ; rfl
   norm_map' F := by
-    let g : DualBallBoundedSpace 𝕜 E := ⟨fun φ ↦ F φ.1, memℓp_eval_dualBall F⟩
+    let g : DualBallBoundedSpace 𝕜 E := ⟨fun φ ↦ F φ.val, memℓp_eval_dualBall F⟩
     change ‖g‖ = ‖F‖
     refine le_antisymm
       (lp.norm_le_of_forall_le (norm_nonneg F) fun φ ↦
-        (F.le_opNorm φ.1).trans ((mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp φ.2)
+        (F.le_opNorm φ.val).trans ((mul_le_mul_of_nonneg_left
+            (mem_closedBall_zero_iff.mp φ.property)
           (norm_nonneg F)).trans_eq (mul_one _))) ?_
     refine F.opNorm_le_bound (lp.norm_nonneg' g) fun ψ ↦ ?_
     by_cases hψ : ‖ψ‖ = 0
@@ -122,7 +128,7 @@ noncomputable def doubleDualToDualBallBounded (𝕜 : Type u) (E : Type v) [RCLi
 theorem doubleDualToDualBallBounded_apply {𝕜 : Type u} {E : Type v} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (F : StrongDual 𝕜 (StrongDual 𝕜 E))
     (φ : Metric.closedBall (0 : StrongDual 𝕜 E) 1) :
-    doubleDualToDualBallBounded 𝕜 E F φ = F φ.1 := by
+    doubleDualToDualBallBounded 𝕜 E F φ = F φ.val := by
   rfl
 
 /-- Canonical universal linear isometric embedding `E →ₗᵢ[𝕜] NormedSpace.DualBallBoundedSpace 𝕜 E`
@@ -136,7 +142,7 @@ noncomputable def universalIsometricExtension (𝕜 : Type u) (E : Type v) [RCLi
 theorem universalIsometricExtension_apply {𝕜 : Type u} {E : Type v} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (x : E)
     (φ : Metric.closedBall (0 : StrongDual 𝕜 E) 1) :
-    universalIsometricExtension 𝕜 E x φ = φ.1 x := by
+    universalIsometricExtension 𝕜 E x φ = φ.val x := by
   rfl
 
 /-- `NormedSpace.universalIsometricExtension` factors isometrically through
@@ -272,7 +278,7 @@ theorem not_finite_dualBallBoundedSpace (𝕜 : Type u) (E : Type v) [RCLike �
       linarith [Nat.cast_nonneg (α := ℝ) k]⟩
   have hpt_inj : Function.Injective pt := by
     intro k₁ k₂ hk
-    have hnorm : ‖(pt k₁).1‖ = ‖(pt k₂).1‖ := congrArg (fun p ↦ ‖p.1‖) hk
+    have hnorm : ‖(pt k₁).val‖ = ‖(pt k₂).val‖ := congrArg (fun p ↦ ‖p.val‖) hk
     have hk₁ : 0 < (k₁ : ℝ) + 2 := by positivity
     have hk₂ : 0 < (k₂ : ℝ) + 2 := by positivity
     change ‖(algebraMap ℝ 𝕜 (1 / ((k₁ : ℝ) + 2))) • φ₀‖ =
@@ -286,7 +292,7 @@ theorem not_finite_dualBallBoundedSpace (𝕜 : Type u) (E : Type v) [RCLike �
     rw [linearIndependent_iff']
     intro s c hc k hk
     have heval := congrArg (fun f : DualBallBoundedSpace 𝕜 E ↦ f (pt k)) hc
-    simp only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_zero, Finset.sum_apply, Pi.smul_apply,
+    simp only [FunLike.coe_sum, FunLike.coe_smul, FunLike.coe_zero, Finset.sum_apply, Pi.smul_apply,
       Pi.zero_apply, fam] at heval
     have hsum : (∑ i ∈ s, c i • (lp.single ⊤ (pt i) (1 : 𝕜) :
         DualBallBoundedSpace 𝕜 E) (pt k)) = c k := by
@@ -378,7 +384,7 @@ theorem setGelfandWidth_le_linearWidth_isometry {𝕜 : Type u} {E : Type v} {Y 
       rintro _ ⟨x, rfl⟩; exact ⟨j x, rfl⟩
     have hlift := (Ψ : E →ₗ[𝕜] Y).quotKerEquivRange.lift_rank_eq.le.trans
       (Cardinal.lift_le.mpr ((Submodule.rank_mono hsub).trans hP))
-    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using hlift
+    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using hlift
   refine setGelfandWidth_le_of_forall_norm_le hMc hMrank (linearOperatorError_nonneg P (j '' S)) ?_
   intro x hx hxM
   have hPjx : P (j x) = 0 := hxM
@@ -637,13 +643,13 @@ private lemma absorbent_preimage_span {𝕜 : Type u} {E : Type v} [RCLike 𝕜]
           have := congrArg norm h0
           rw [norm_zero, RCLike.norm_ofReal, abs_of_pos hanorm] at this
           exact hanorm.ne' this
-        calc (c • (u • s) : G).1
+        calc (c • (u • s) : G).val
             = (algebraMap ℝ 𝕜 c) • (u • (s : E)) := (algebraMap_smul 𝕜 c _).symm
           _ = ((algebraMap ℝ 𝕜 c) * ((algebraMap ℝ 𝕜 ‖a‖)⁻¹ * a)) • (s : E) := smul_smul _ _ _
           _ = (a * algebraMap ℝ 𝕜 (c / ‖a‖)) • (s : E) := by
               congr 1; rw [map_div₀]; field_simp [han_ne]
           _ = a • x := by rw [← smul_smul, algebraMap_smul, hs_eq]
-  exact fun x ↦ hind x.1 x.2
+  exact fun x ↦ hind x.val x.property
 
 /-- **Finite-Dimensional Hahn–Banach Best-Approximation Theorem on $B_{E^*}$**:
 For any bounded, `𝕜`-balanced, `ℝ`-convex subset `S` of a seminormed space `E` over `ℝ` or `ℂ` and
@@ -659,12 +665,12 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
     {n : ℕ} (φ : Fin n → StrongDual 𝕜 E) :
     ∃ c : Fin n → NormedSpace.DualBallBoundedSpace 𝕜 E,
       (∀ ψ : Metric.closedBall (0 : StrongDual 𝕜 E) 1,
-        sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) =
-          sSup ((fun x ↦ ‖ψ.1 x‖) '' (S ∩ {x : E | ∀ i : Fin n, φ i x = 0})) ∧
+        sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) =
+          sSup ((fun x ↦ ‖ψ.val x‖) '' (S ∩ {x : E | ∀ i : Fin n, φ i x = 0})) ∧
         ∀ b : Fin n → 𝕜,
-          BddAbove ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖) '' S) →
-          sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) ≤
-            sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖) '' S)) ∧
+          BddAbove ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖) '' S) →
+          sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) ≤
+            sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖) '' S)) ∧
       sSup ((fun x ↦
           ‖NormedSpace.universalIsometricExtension 𝕜 E x - ∑ i : Fin n, φ i x • c i‖) '' S) =
         sSup ((norm : E → ℝ) '' (S ∩ {x : E | ∀ i : Fin n, φ i x = 0})) := by
@@ -686,46 +692,46 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
   have hS₀_abs : Absorbent ℝ S₀ := absorbent_preimage_span ⟨x₀, hx₀⟩ hS_bal hS_conv
   let q : Seminorm 𝕜 G := gaugeSeminorm hS₀_bal hS₀_conv hS₀_abs
   let Φ₀ : G →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun x i ↦ φ i x.1
-      map_add' := fun x y ↦ by ext i; exact map_add (φ i) x.1 y.1
-      map_smul' := fun a x ↦ by ext i; exact map_smul (φ i) a x.1 }
+    { toFun := fun x i ↦ φ i x.val
+      map_add' := fun x y ↦ by ext i; exact map_add (φ i) x.val y.val
+      map_smul' := fun a x ↦ by ext i; exact map_smul (φ i) a x.val }
   let K₀ : Submodule 𝕜 G := LinearMap.ker Φ₀
   let U : Submodule 𝕜 (Fin n → 𝕜) := LinearMap.range Φ₀
   obtain ⟨π, hπ⟩ := U.subtype.exists_leftInverse_of_injective U.ker_subtype
-  have hπ_apply (u : U) : π u.1 = u := LinearMap.congr_fun hπ u
+  have hπ_apply (u : U) : π u.val = u := LinearMap.congr_fun hπ u
   let d : ℕ := Module.finrank 𝕜 U
   let bU : Module.Basis (Fin d) 𝕜 U := Module.finBasis 𝕜 U
-  choose z hz using fun j : Fin d ↦ (bU j).2
+  choose z hz using fun j : Fin d ↦ (bU j).property
   let KS : Set E := S ∩ {x : E | ∀ i : Fin n, φ i x = 0}
   have hzero_KS : (0 : E) ∈ KS := ⟨hzero_S, fun _ ↦ by simp⟩
   have hex_coeff (ψ : Metric.closedBall (0 : StrongDual 𝕜 E) 1) :
       ∃ a : Fin n → 𝕜,
-        (∀ x ∈ S, ‖ψ.1 x - ∑ i : Fin n, a i * φ i x‖ ≤ sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS)) ∧
+        (∀ x ∈ S, ‖ψ.val x - ∑ i : Fin n, a i * φ i x‖ ≤ sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS)) ∧
         ∀ i : Fin n, ‖a i‖ ≤
-          ∑ j : Fin d, ‖bU.coord j (π (Pi.single i 1))‖ * (‖(z j).1‖ + R * q (z j)) := by
-    have hψ_norm : ‖ψ.1‖ ≤ 1 := mem_closedBall_zero_iff.mp ψ.2
-    have hKS_ψ (x : E) (hx : x ∈ KS) : ‖ψ.1 x‖ ≤ R :=
-      (ψ.1.le_opNorm x).trans
+          ∑ j : Fin d, ‖bU.coord j (π (Pi.single i 1))‖ * (‖(z j).val‖ + R * q (z j)) := by
+    have hψ_norm : ‖ψ.val‖ ≤ 1 := mem_closedBall_zero_iff.mp ψ.property
+    have hKS_ψ (x : E) (hx : x ∈ KS) : ‖ψ.val x‖ ≤ R :=
+      (ψ.val.le_opNorm x).trans
         ((mul_le_mul hψ_norm (hS_norm x hx.1) (norm_nonneg x) zero_le_one).trans_eq (one_mul R))
-    have hbdd_ψ : BddAbove ((fun x : E ↦ ‖ψ.1 x‖) '' KS) :=
+    have hbdd_ψ : BddAbove ((fun x : E ↦ ‖ψ.val x‖) '' KS) :=
       ⟨R, by rintro _ ⟨x, hx, rfl⟩; exact hKS_ψ x hx⟩
-    let Mψ : ℝ := sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS)
+    let Mψ : ℝ := sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS)
     have hMψ_nonneg : 0 ≤ Mψ := Real.sSup_nonneg (by rintro _ ⟨x, -, rfl⟩; exact norm_nonneg _)
     have hMψ_le_R : Mψ ≤ R :=
       Real.sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact hKS_ψ x hx) hR_nonneg
     let Mnn : ℝ≥0 := ⟨Mψ, hMψ_nonneg⟩
     let ψG : G →ₗ[𝕜] 𝕜 :=
-      { toFun := fun x ↦ ψ.1 x.1
-        map_add' := fun x y ↦ map_add ψ.1 x.1 y.1
-        map_smul' := fun a x ↦ map_smul ψ.1 a x.1 }
+      { toFun := fun x ↦ ψ.val x.val
+        map_add' := fun x y ↦ map_add ψ.val x.val y.val
+        map_smul' := fun a x ↦ map_smul ψ.val a x.val }
     have hdom (y : K₀) : ‖(ψG.comp K₀.subtype) y‖ ≤ (Mnn • q) y := by
-      change ‖ψ.1 y.1.1‖ ≤ Mψ * gauge S₀ y.1
-      have hker_scale {t : ℝ} (ht : 0 < t) {s : G} (hs : s ∈ S₀) (hys : t • s = y.1) :
-          s.1 ∈ KS := by
+      change ‖ψ.val y.val.val‖ ≤ Mψ * gauge S₀ y.val
+      have hker_scale {t : ℝ} (ht : 0 < t) {s : G} (hs : s ∈ S₀) (hys : t • s = y.val) :
+          s.val ∈ KS := by
         refine ⟨hs, fun i ↦ ?_⟩
-        have hyi : φ i y.1.1 = 0 := congrFun y.2 i
-        have hts : y.1.1 = (algebraMap ℝ 𝕜 t) • s.1 :=
-          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.1).symm
+        have hyi : φ i y.val.val = 0 := congrFun y.property i
+        have hts : y.val.val = (algebraMap ℝ 𝕜 t) • s.val :=
+          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.val).symm
         rw [hts, map_smul, smul_eq_mul] at hyi
         have ht_ne : (algebraMap ℝ 𝕜 t : 𝕜) ≠ 0 := fun h0 ↦ by
           have := congrArg norm h0
@@ -734,19 +740,19 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
         exact (mul_eq_zero.mp hyi).resolve_left ht_ne
       rcases eq_or_lt_of_le hMψ_nonneg with hM0 | hMpos
       · rw [← hM0, zero_mul]
-        obtain ⟨t, ht, s, hs, hys⟩ := hS₀_abs.gauge_set_nonempty (x := y.1)
-        have hψs : ‖ψ.1 s.1‖ ≤ 0 := hM0 ▸ le_csSup hbdd_ψ ⟨s.1, hker_scale ht hs hys, rfl⟩
-        have hts : y.1.1 = (algebraMap ℝ 𝕜 t) • s.1 :=
-          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.1).symm
+        obtain ⟨t, ht, s, hs, hys⟩ := hS₀_abs.gauge_set_nonempty (x := y.val)
+        have hψs : ‖ψ.val s.val‖ ≤ 0 := hM0 ▸ le_csSup hbdd_ψ ⟨s.val, hker_scale ht hs hys, rfl⟩
+        have hts : y.val.val = (algebraMap ℝ 𝕜 t) • s.val :=
+          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.val).symm
         rw [hts, map_smul, norm_smul]
         exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hψs
       · rw [← div_le_iff₀' hMpos]
         refine le_csInf hS₀_abs.gauge_set_nonempty ?_
         rintro t ⟨ht, s, hs, hys⟩
         rw [div_le_iff₀' hMpos]
-        have hψs : ‖ψ.1 s.1‖ ≤ Mψ := le_csSup hbdd_ψ ⟨s.1, hker_scale ht hs hys, rfl⟩
-        have hts : y.1.1 = (algebraMap ℝ 𝕜 t) • s.1 :=
-          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.1).symm
+        have hψs : ‖ψ.val s.val‖ ≤ Mψ := le_csSup hbdd_ψ ⟨s.val, hker_scale ht hs hys, rfl⟩
+        have hts : y.val.val = (algebraMap ℝ 𝕜 t) • s.val :=
+          (congrArg Subtype.val hys).symm.trans (algebraMap_smul 𝕜 t s.val).symm
         rw [hts, map_smul, norm_smul, RCLike.norm_ofReal, abs_of_pos ht, mul_comm Mψ t]
         exact mul_le_mul_of_nonneg_left hψs ht.le
     obtain ⟨g, hg_ext, hg_le⟩ :=
@@ -775,8 +781,8 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
           _ = L ⟨Φ₀ xG, LinearMap.mem_range_self Φ₀ xG⟩ := by
               rw [hπ_apply ⟨Φ₀ xG, LinearMap.mem_range_self Φ₀ xG⟩]
           _ = h xG := hL_apply xG
-      have hdiff : ψ.1 x - ∑ i : Fin n, a i * φ i x = g xG := by
-        rw [hsum]; change ψ.1 x - (ψ.1 x - g xG) = g xG; ring
+      have hdiff : ψ.val x - ∑ i : Fin n, a i * φ i x = g xG := by
+        rw [hsum]; change ψ.val x - (ψ.val x - g xG) = g xG; ring
       have hgx : gauge S₀ xG ≤ 1 := gauge_le_one_of_mem (s := S₀) hx
       rw [hdiff]
       exact (hg_le xG).trans ((mul_le_mul_of_nonneg_left hgx hMψ_nonneg).trans_eq (mul_one Mψ))
@@ -794,35 +800,35 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
           Subtype.ext (hz j)
         rw [← hzj, hL_apply]
       rw [hLb]
-      calc ‖h (z j)‖ ≤ ‖ψ.1 (z j).1‖ + ‖g (z j)‖ := norm_sub_le _ _
-        _ ≤ ‖(z j).1‖ + Mψ * q (z j) := add_le_add
-            ((ψ.1.le_opNorm (z j).1).trans
+      calc ‖h (z j)‖ ≤ ‖ψ.val (z j).val‖ + ‖g (z j)‖ := norm_sub_le _ _
+        _ ≤ ‖(z j).val‖ + Mψ * q (z j) := add_le_add
+            ((ψ.val.le_opNorm (z j).val).trans
               ((mul_le_mul_of_nonneg_right hψ_norm (norm_nonneg _)).trans_eq (one_mul _)))
             (hg_le (z j))
-        _ ≤ ‖(z j).1‖ + R * q (z j) :=
+        _ ≤ ‖(z j).val‖ + R * q (z j) :=
             add_le_add le_rfl (mul_le_mul_of_nonneg_right hMψ_le_R (apply_nonneg q (z j)))
   choose aFun ha_approx ha_bound using hex_coeff
   let c : Fin n → NormedSpace.DualBallBoundedSpace 𝕜 E := fun i ↦
     ⟨fun ψ ↦ aFun ψ i, memℓp_infty
-      ⟨∑ j : Fin d, ‖bU.coord j (π (Pi.single i 1))‖ * (‖(z j).1‖ + R * q (z j)),
+      ⟨∑ j : Fin d, ‖bU.coord j (π (Pi.single i 1))‖ * (‖(z j).val‖ + R * q (z j)),
         by rintro _ ⟨ψ, rfl⟩; exact ha_bound ψ i⟩⟩
   have hlower_any (ψ : Metric.closedBall (0 : StrongDual 𝕜 E) 1) (b : Fin n → 𝕜)
-      (hbdd : BddAbove ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖) '' S)) :
-      sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS) ≤
-        sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖) '' S) := by
+      (hbdd : BddAbove ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖) '' S)) :
+      sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS) ≤
+        sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖) '' S) := by
     refine csSup_le ⟨0, 0, hzero_KS, by simp⟩ ?_
     rintro _ ⟨x, ⟨hxS, hxK⟩, rfl⟩
     have hsum0 : ∑ i : Fin n, b i * φ i x = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [hxK i, mul_zero]
-    calc ‖ψ.1 x‖ = ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖ := by rw [hsum0, sub_zero]
-      _ ≤ sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, b i * φ i x‖) '' S) := le_csSup hbdd ⟨x, hxS, rfl⟩
+    calc ‖ψ.val x‖ = ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖ := by rw [hsum0, sub_zero]
+      _ ≤ sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, b i * φ i x‖) '' S) := le_csSup hbdd ⟨x, hxS, rfl⟩
   refine ⟨c, fun ψ ↦ ?_, ?_⟩
-  · have hMψ_nonneg : 0 ≤ sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS) :=
+  · have hMψ_nonneg : 0 ≤ sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS) :=
       Real.sSup_nonneg (by rintro _ ⟨x, -, rfl⟩; exact norm_nonneg _)
-    have hbdd_c : BddAbove ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) :=
-      ⟨sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS), by rintro _ ⟨x, hx, rfl⟩; exact ha_approx ψ x hx⟩
-    have heq_c : sSup ((fun x ↦ ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) =
-        sSup ((fun x : E ↦ ‖ψ.1 x‖) '' KS) :=
+    have hbdd_c : BddAbove ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) :=
+      ⟨sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS), by rintro _ ⟨x, hx, rfl⟩; exact ha_approx ψ x hx⟩
+    have heq_c : sSup ((fun x ↦ ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖) '' S) =
+        sSup ((fun x : E ↦ ‖ψ.val x‖) '' KS) :=
       le_antisymm
         (Real.sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact ha_approx ψ x hx) hMψ_nonneg)
         (hlower_any ψ (fun i ↦ c i ψ) hbdd_c)
@@ -836,15 +842,16 @@ theorem exists_bounded_bestApprox_dualBall {𝕜 : Type u} {E : Type v} [RCLike 
           sSup ((norm : E → ℝ) '' KS) := by
       refine lp.norm_le_of_forall_le hKS_nonneg fun ψ ↦ ?_
       have hval : (NormedSpace.universalIsometricExtension 𝕜 E x - ∑ i : Fin n, φ i x • c i) ψ =
-          ψ.1 x - ∑ i : Fin n, c i ψ * φ i x := by
-        simp only [lp.coeFn_sub, lp.coeFn_sum, lp.coeFn_smul, Pi.sub_apply, Finset.sum_apply,
-          Pi.smul_apply, smul_eq_mul, NormedSpace.universalIsometricExtension_apply]
+          ψ.val x - ∑ i : Fin n, c i ψ * φ i x := by
+        simp only [FunLike.coe_sub, FunLike.coe_sum, FunLike.coe_smul, Pi.sub_apply,
+          Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+          NormedSpace.universalIsometricExtension_apply]
         congr 1; exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
       rw [hval]
       refine (ha_approx ψ x hx).trans (Real.sSup_le ?_ hKS_nonneg)
       rintro _ ⟨y, hy, rfl⟩
-      exact (ψ.1.le_opNorm y).trans
-        ((mul_le_mul (mem_closedBall_zero_iff.mp ψ.2) (le_csSup hKS_bdd ⟨y, hy, rfl⟩)
+      exact (ψ.val.le_opNorm y).trans
+        ((mul_le_mul (mem_closedBall_zero_iff.mp ψ.property) (le_csSup hKS_bdd ⟨y, hy, rfl⟩)
           (norm_nonneg y) zero_le_one).trans_eq (one_mul _))
     refine le_antisymm
       (Real.sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact hpt_le x hx) hKS_nonneg) ?_
@@ -872,7 +879,7 @@ theorem exists_bounded_dualBall_approx {𝕜 : Type u} {E : Type v} [RCLike 𝕜
     (hM : ∀ x ∈ S, (∀ i : Fin n, φ i x = 0) → ‖x‖ ≤ M) :
     ∃ c : Fin n → NormedSpace.DualBallBoundedSpace 𝕜 E,
       (∀ ψ : Metric.closedBall (0 : StrongDual 𝕜 E) 1, ∀ x ∈ S,
-        ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖ ≤ M) ∧
+        ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖ ≤ M) ∧
       ∀ x ∈ S, ‖NormedSpace.universalIsometricExtension 𝕜 E x - ∑ i : Fin n, φ i x • c i‖ ≤ M := by
   rcases S.eq_empty_or_nonempty with rfl | _
   · exact ⟨0, fun _ _ hx ↦ hx.elim, fun _ hx ↦ hx.elim⟩
@@ -901,9 +908,9 @@ theorem exists_bounded_dualBall_approx {𝕜 : Type u} {E : Type v} [RCLike 𝕜
       ‖NormedSpace.universalIsometricExtension 𝕜 E x - ∑ i : Fin n, φ i x • c i‖ ≤ M :=
     (le_csSup hbdd_sup ⟨x, hx, rfl⟩).trans (hc_sup.trans_le hKS_le)
   refine ⟨c, fun ψ x hx ↦ ?_, hsup_bound⟩
-  have hval : ψ.1 x - ∑ i : Fin n, c i ψ * φ i x =
+  have hval : ψ.val x - ∑ i : Fin n, c i ψ * φ i x =
       (NormedSpace.universalIsometricExtension 𝕜 E x - ∑ i : Fin n, φ i x • c i) ψ := by
-    simp only [lp.coeFn_sub, lp.coeFn_sum, lp.coeFn_smul, Pi.sub_apply, Finset.sum_apply,
+    simp only [FunLike.coe_sub, FunLike.coe_sum, FunLike.coe_smul, Pi.sub_apply, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, NormedSpace.universalIsometricExtension_apply]
     congr 1; exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   rw [hval]
@@ -917,7 +924,7 @@ theorem exists_bounded_dualBall_approx_real {E : Type v} [SeminormedAddCommGroup
     (hM : ∀ x ∈ S, (∀ i : Fin n, φ i x = 0) → ‖x‖ ≤ M) :
     ∃ c : Fin n → NormedSpace.DualBallBoundedSpace ℝ E,
       (∀ ψ : Metric.closedBall (0 : StrongDual ℝ E) 1, ∀ x ∈ S,
-        ‖ψ.1 x - ∑ i : Fin n, c i ψ * φ i x‖ ≤ M) ∧
+        ‖ψ.val x - ∑ i : Fin n, c i ψ * φ i x‖ ≤ M) ∧
       ∀ x ∈ S, ‖NormedSpace.universalIsometricExtension ℝ E x - ∑ i : Fin n, φ i x • c i‖ ≤ M :=
   exists_bounded_dualBall_approx hS_bdd ((balanced_iff_neg_mem hS_conv).mpr hS_symm) hS_conv φ
     hM0 hM

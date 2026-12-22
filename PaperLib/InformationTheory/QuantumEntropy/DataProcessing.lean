@@ -37,6 +37,12 @@ maps and `Fin 2` strict-contraction and hypothesis-sharpness witnesses.
 - `Matrix.exists_strict_relativeEntropy_contraction_fin_two`,
   `Matrix.exists_cp_not_tracePreserving_relativeEntropy_gt_fin_two`,
   `Matrix.exists_tracePreserving_not_cp_relativeEntropy_top_fin_two`.
+
+## References
+
+* Michel Berthier, Gabriel Niebel, Edoardo Provenzi, *Markovian dynamics of single-rebit open
+  quantum systems with applications to colour perception*, arXiv:2606.08117 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -13,6 +13,7 @@ import PaperLib.Analysis.SemilinearEllipticSplitting.LionsVanishing
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LpDecay
 import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Classical
@@ -21,6 +22,7 @@ import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -190,57 +192,29 @@ private lemma energyFormH1_eq_setIntegral_of_weak_sol {N : ℕ} {p lam : ℝ} (h
     dsimp only at hx ⊢; rw [hx]; ring
   linarith
 
-private lemma hasDerivAt_abs_rpow_mul_self {α : ℝ} (hα : 1 < α) (x : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ |t| ^ (α - 1) * t) (α * |x| ^ (α - 1)) x := by
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · have hpos : 0 < -x := neg_pos.mpr hx
-    have hd : HasDerivAt (fun t : ℝ ↦ -((-t) ^ α)) (-(α * (-x) ^ (α - 1) * (-1))) x := by
-      have h1 := (Real.hasDerivAt_rpow_const (p := α) (x := -x) (Or.inl hpos.ne')).comp x
-        (hasDerivAt_id x).neg
-      have h1' : HasDerivAt (fun t : ℝ ↦ (-t) ^ α) (α * (-x) ^ (α - 1) * -1) x := by
-        simpa only [Function.comp_def, id_eq] using h1
-      exact h1'.neg
-    have heq : (fun t : ℝ ↦ |t| ^ (α - 1) * t) =ᶠ[𝓝 x] (fun t : ℝ ↦ -((-t) ^ α)) :=
-      (isOpen_Iio.eventually_mem hx).mono fun t ht ↦ by
-        dsimp only
-        have htpos : 0 < -t := neg_pos.mpr ht
-        rw [abs_of_neg ht]
-        have hpow : (-t) ^ (α - 1) * (-t) = (-t) ^ α := by
-          conv_rhs => rw [show α = (α - 1) + 1 by ring, Real.rpow_add htpos, Real.rpow_one]
-        linarith
-    refine (hd.congr_of_eventuallyEq heq).congr_deriv ?_
-    rw [abs_of_neg hx]; ring
-  · simp only [abs_zero, Real.zero_rpow (by linarith : α - 1 ≠ 0), mul_zero]
-    rw [hasDerivAt_iff_tendsto_slope_zero]
-    have hlim : Tendsto (fun t : ℝ ↦ |t| ^ (α - 1)) (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
-      have h1 : Tendsto (fun t : ℝ ↦ |t| ^ (α - 1)) (𝓝 (0 : ℝ)) (𝓝 0) := by
-        have habs : Tendsto (abs : ℝ → ℝ) (𝓝 (0 : ℝ)) (𝓝 (0 : ℝ)) := by
-          simpa only [abs_zero] using continuous_abs.tendsto (0 : ℝ)
-        have hc := (Real.continuousAt_rpow_const (0 : ℝ) (α - 1)
-          (Or.inr (by linarith))).tendsto.comp habs
-        simpa only [Function.comp_def, Real.zero_rpow (by linarith : α - 1 ≠ 0)] using hc
-      exact h1.mono_left nhdsWithin_le_nhds
-    refine squeeze_zero_norm' ?_ hlim
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    simp only [zero_add, mul_zero, sub_zero, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_inv,
-      abs_of_nonneg (Real.rpow_nonneg (abs_nonneg t) _)]
-    rw [mul_comm (|t| ^ (α - 1)), ← mul_assoc, inv_mul_cancel₀ (abs_pos.mpr ht).ne', one_mul]
-  · have hd : HasDerivAt (fun t : ℝ ↦ t ^ α) (α * x ^ (α - 1)) x := by
-      simpa using Real.hasDerivAt_rpow_const (p := α) (x := x) (Or.inl hx.ne')
-    have heq : (fun t : ℝ ↦ |t| ^ (α - 1) * t) =ᶠ[𝓝 x] (fun t : ℝ ↦ t ^ α) :=
-      (isOpen_Ioi.eventually_mem hx).mono fun t ht ↦ by
-        dsimp only
-        rw [abs_of_pos ht]
-        conv_rhs => rw [show α = (α - 1) + 1 by ring, Real.rpow_add ht, Real.rpow_one]
-    refine (hd.congr_of_eventuallyEq heq).congr_deriv ?_
-    rw [abs_of_pos hx]
+private lemma hasDerivAt_abs_rpow_mul_self {p : ℝ} (hp : 0 ≤ p) (x : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ |t| ^ p * t) ((p + 1) * |x| ^ p) x := by
+  have hd := (hasFDerivAt_norm_rpow_smul_self (E := ℝ) hp x).hasDerivAt
+  simp only [Real.norm_eq_abs, smul_eq_mul] at hd
+  refine hd.congr_deriv ?_
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases hp.eq_or_lt with rfl | hp
+    · simp
+    · simp [Real.zero_rpow hp.ne']
+  · have h : |x| ^ (p - 2) * (x * x) = |x| ^ p := by
+      rw [← abs_mul_abs_self, ← sq, ← Real.rpow_natCast, ← Real.rpow_add (abs_pos.2 hx)]
+      norm_num
+    simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
+      ContinuousLinearMap.smulRight_apply, coe_innerSL_apply, RCLike.inner_apply, conj_trivial,
+      one_mul]
+    linear_combination p * h
 
 private lemma contDiff_one_abs_rpow_mul_self_sub {p lam : ℝ} (hp : 2 < p) :
     ContDiff ℝ 1 (fun t : ℝ ↦ |t| ^ (p - 2) * t - lam * t) := by
   have hd : ∀ x : ℝ, HasDerivAt (fun t : ℝ ↦ |t| ^ (p - 2) * t - lam * t)
       ((p - 1) * |x| ^ (p - 2) - lam) x := fun x ↦ by
-    have h1 := hasDerivAt_abs_rpow_mul_self (α := p - 1) (by linarith) x
-    have hp1 : p - 1 - 1 = p - 2 := by ring
+    have h1 := hasDerivAt_abs_rpow_mul_self (p := p - 2) (by linarith) x
+    have hp1 : p - 2 + 1 = p - 1 := by ring
     rw [hp1] at h1
     have h2 : HasDerivAt (fun t : ℝ ↦ lam * t) lam x := by
       simpa using (hasDerivAt_id x).const_mul lam
@@ -320,7 +294,9 @@ private lemma hasDerivAt_truncOddPow_of_nonneg {α M t : ℝ} (hα : 1 < α) (hM
     have heq : truncOddPow α M =ᶠ[𝓝 t] fun s : ℝ ↦ |s| ^ (α - 1) * s :=
       (hopen.eventually_mem habs).mono fun s hs ↦ truncOddPow_eq_of_abs_le (le_of_lt hs)
     rw [min_eq_left habs.le]
-    exact (hasDerivAt_abs_rpow_mul_self hα t).congr_of_eventuallyEq heq
+    have hd := hasDerivAt_abs_rpow_mul_self (p := α - 1) (by linarith) t
+    rw [sub_add_cancel] at hd
+    exact hd.congr_of_eventuallyEq heq
   · subst t
     rw [abs_of_pos hM, min_self]
     refine hasDerivAt_of_Iic_Ici ?_ ?_
@@ -328,7 +304,9 @@ private lemma hasDerivAt_truncOddPow_of_nonneg {α M t : ℝ} (hα : 1 < α) (hM
         have hpos : Ioi (0 : ℝ) ∈ 𝓝 M := isOpen_Ioi.mem_nhds hM
         filter_upwards [nhdsWithin_le_nhds hpos, self_mem_nhdsWithin] with s hs0 hsM
         exact truncOddPow_eq_of_abs_le (by rw [abs_of_pos hs0]; exact hsM)
-      have hdL := (hasDerivAt_abs_rpow_mul_self hα M).hasDerivWithinAt.congr_of_eventuallyEq heqL
+      have hd := hasDerivAt_abs_rpow_mul_self (p := α - 1) (by linarith) M
+      rw [sub_add_cancel] at hd
+      have hdL := hd.hasDerivWithinAt.congr_of_eventuallyEq heqL
         (truncOddPow_eq_of_abs_le (by rw [abs_of_pos hM]))
       rwa [abs_of_pos hM] at hdL
     · have heqR : EqOn (truncOddPow α M)
@@ -550,14 +528,12 @@ private lemma memLp_of_lintegral_abs_rpow_lt_top {N : ℕ} {f : ℝ^[N] → ℝ}
     MemLp f (ENNReal.ofReal q) volume := by
   have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq).ne'
   have hq_top : ENNReal.ofReal q ≠ ∞ := ENNReal.ofReal_ne_top
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' hq0 hq_top hfm, eLpNorm'_eq_lintegral_eNorm,
-    ENNReal.toReal_ofReal hq.le]
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top hfm, ENNReal.toReal_ofReal hq.le]
   have heq : (∫⁻ x : ℝ^[N], ‖f x‖ₑ ^ q) =
       ∫⁻ x : ℝ^[N], ENNReal.ofReal (|f x| ^ q) :=
     lintegral_congr fun x ↦ by
       rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq.le]
-  rw [heq]
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
+  rwa [heq]
 
 private lemma integral_pow_mul_truncOddPow_le {N : ℕ} {g h : ℝ^[N] → ℝ} {p s M : ℝ}
     (hp2 : 2 < p) (hs : 1 < s) (hM_pos : 0 < M)
@@ -751,44 +727,6 @@ private lemma brezisKato_step {N : ℕ} {p lam s : ℝ} (hN : 3 ≤ N) (hp2 : 2 
     brezisKato_trunc_bound (by omega) hp2 (fun _ ↦ hp_sub) hlam hs (by positivity) hCS_nn
       hqstar_pos hsol hint_q0 hSob
 
-private lemma memLp_interp_of_two_and_high {N : ℕ} {f : ℝ^[N] → ℝ} {q Q : ℝ}
-    (hQ2 : 2 ≤ Q) (hQq : Q ≤ q) (h2 : MemLp f 2 volume)
-    (hq : MemLp f (ENNReal.ofReal q) volume) :
-    MemLp f (ENNReal.ofReal Q) volume := by
-  have hQ_pos : 0 < Q := by linarith
-  have hq_pos : 0 < q := by linarith
-  have hint2 : Integrable (fun x : ℝ^[N] ↦ |f x| ^ (2 : ℝ)) volume := by
-    have h := h2.integrable_sq
-    refine h.congr (Eventually.of_forall fun x ↦ ?_)
-    dsimp only
-    rw [Real.rpow_two, sq_abs]
-  have hintq : Integrable (fun x : ℝ^[N] ↦ |f x| ^ q) volume := by
-    have h := hq.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hq_pos).ne' ENNReal.ofReal_ne_top
-    simpa only [ENNReal.toReal_ofReal hq_pos.le, Real.norm_eq_abs] using h
-  have hdom : ∀ x : ℝ^[N], ENNReal.ofReal (|f x| ^ Q) ≤
-      ENNReal.ofReal (|f x| ^ (2 : ℝ) + |f x| ^ q) := fun x ↦ by
-    refine ENNReal.ofReal_le_ofReal ?_
-    rcases le_total |f x| 1 with hle1 | hge1
-    · have h1 : |f x| ^ Q ≤ |f x| ^ (2 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) hle1 zero_le_two hQ2
-      linarith [Real.rpow_nonneg (abs_nonneg (f x)) q]
-    · have h1 : |f x| ^ Q ≤ |f x| ^ q := Real.rpow_le_rpow_of_exponent_le hge1 hQq
-      linarith [Real.rpow_nonneg (abs_nonneg (f x)) (2 : ℝ)]
-  have hlt : (∫⁻ x : ℝ^[N], ENNReal.ofReal (|f x| ^ Q)) < ⊤ := by
-    calc (∫⁻ x : ℝ^[N], ENNReal.ofReal (|f x| ^ Q))
-        ≤ ∫⁻ x : ℝ^[N], ENNReal.ofReal (|f x| ^ (2 : ℝ) + |f x| ^ q) :=
-          lintegral_mono hdom
-      _ < ⊤ := by
-          have hint := hint2.add hintq
-          have hnn : ∀ x : ℝ^[N], 0 ≤ |f x| ^ (2 : ℝ) + |f x| ^ q := fun x ↦
-            add_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_nonneg (abs_nonneg _) _)
-          have hfin :
-              HasFiniteIntegral (fun x : ℝ^[N] ↦ |f x| ^ (2 : ℝ) + |f x| ^ q) volume :=
-            hint.hasFiniteIntegral
-          rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall hnn)] at hfin
-          exact hfin
-  exact memLp_of_lintegral_abs_rpow_lt_top hQ_pos h2.aestronglyMeasurable hlt
-
 private lemma memLp_all_of_weak_sol_ge_three {N : ℕ} {p lam : ℝ} (hN : 3 ≤ N) (hp2 : 2 < p)
     (hp_sub : p < 2 * (N : ℝ) / ((N : ℝ) - 2)) (hlam : 0 < lam) {u : H¹(⊤Ω[N])}
     (hsol : ∀ v : H¹(⊤Ω[N]),
@@ -844,7 +782,9 @@ private lemma memLp_all_of_weak_sol_ge_three {N : ℕ} {p lam : ℝ} (hN : 3 ≤
     linarith
   have hu2 : MemLp (W1p.value u : ℝ^[N] → ℝ) 2 volume := by
     simpa only [volume_restrict_top] using Lp.memLp (W1p.value u)
-  exact memLp_interp_of_two_and_high hQ hQq hu2 hq_mem
+  exact hu2.of_le_of_le hq_mem (by norm_num)
+    (by simpa [ENNReal.ofReal_ofNat] using ENNReal.ofReal_le_ofReal hQ)
+    (ENNReal.ofReal_le_ofReal hQq)
 
 end BrezisKato
 
@@ -1195,7 +1135,7 @@ private lemma rhsFn_holderOn_nhds {n : ℕ} {p lam M : ℝ} {α Cdg : ℝ≥0} (
       one_ne_zero (convex_Icc (-M) M) isCompact_Icc
   intro x _
   obtain ⟨Cβ, hHβ⟩ := HolderOnWith.exists_holderOnWith_of_le
-    ⟨_, hg_holder_univ.mono (subset_univ (ball x 1))⟩ (half_le_self α.2) isBounded_ball
+    ⟨_, hg_holder_univ.mono (subset_univ (ball x 1))⟩ (half_le_self α.val_nonneg) isBounded_ball
   have hmaps : MapsTo g (ball x 1) (Icc (-M) M) := fun y _ ↦ abs_le.mp (hg_M_all y)
   have hfH := hLφ.holderOnWith.comp hHβ hmaps
   rw [one_mul, NNReal.coe_one, NNReal.rpow_one] at hfH
@@ -1241,8 +1181,14 @@ private lemma holder_of_weak_top {n : ℕ} {u : H¹(⊤Ω[n + 1])} {f g : ℝ^[n
   have hr1 : 1 < r := by rw [← NNReal.coe_lt_coe]; dsimp [r]; push_cast; linarith
   have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * (r : ℝ) := by
     rw [Fintype.card_fin]; dsimp [r]; push_cast; linarith
-  obtain ⟨α, _, hα0, hα1, -, hdg⟩ := PDE.exists_holderOnWith_preciseRepresentative_of_memLp
-    (ι := Fin (n + 1)) (mu := (volume : Measure ℝ^[n + 1])) (lam := 1) (Lam := 1) hr1 hrn
+  obtain ⟨α₀, hα₀0, hα₀1, hdg₀⟩ := PDE.exists_holderOnWith_preciseRepresentative_of_memLp
+    (ι := Fin (n + 1)) (mu := (volume : Measure ℝ^[n + 1])) (lam := 1) (Lam := 1)
+  obtain ⟨α, hα0, hα_lt, hα_sub⟩ := PDE.exists_pos_lt_and_lt_two_sub_div
+    hα₀0 (Nat.cast_nonneg _) hrn
+  obtain ⟨_, -, hdg⟩ := hdg₀ hr1 hrn hα0 hα_lt hα_sub.le
+  have hα1 : α ≤ 1 := by
+    rw [← NNReal.coe_le_coe, NNReal.coe_one]
+    exact hα_lt.le.trans hα₀1
   subst g
   exact ⟨α, _, hα0, hα1, hdg (Omega := ⊤Ω[n + 1]) (K := univ) (R := 1)
     (PDE.uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const hf_memr hweak

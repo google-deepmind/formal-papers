@@ -54,6 +54,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.5948/upo9781614440062`.
 * H. Groemer, *Geometric Applications of Fourier Series and Spherical Harmonics*, Cambridge
   University Press, 1996, `doi:10.1017/cbo9780511530005`.
+* Xianyi Zeng, *On the Stability Barrier of Hermite Type Discretizations of Advection
+  Equations*, arXiv:2505.05792 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

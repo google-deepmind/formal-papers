@@ -283,7 +283,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtKernelOp [SigmaFinite μ] (K : Lp ℂ
     {ι : Type*} (b : HilbertBasis ι ℂ (Lp ℂ 2 μ)) :
     (hilbertSchmidtKernelOp K).hilbertSchmidtEnergy b = ‖K‖ₑ ^ 2 := by
   rw [(hilbertSchmidtKernelOp K).hilbertSchmidtEnergy_eq_tsum_tsum b b,
-    ← (HilbertBasis.prod b (hilbertBasisStar b)).tsum_enorm_sq_inner K, tsum_prod']
+    ← (HilbertBasis.prod b (hilbertBasisStar b)).tsum_eNorm_inner_sq K, tsum_prod']
   refine tsum_congr fun i ↦ tsum_congr fun j ↦ ?_
   rw [HilbertBasis.prod_apply, hilbertBasisStar_apply, ← inner_hilbertSchmidtKernelOp K (b i) (b j),
     ← ofReal_norm, ← ofReal_norm, norm_inner_symm]

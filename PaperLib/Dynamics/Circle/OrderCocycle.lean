@@ -23,6 +23,12 @@ and integer-valued circular order $2$-cocycles, with dense rotation criteria and
 - `Order.Circular.IsCircularOrderCocycle`, `Order.Circular.IsLeftInvariantCircularOrder`,
   `Order.Circular.circularOrderCocycle`, `Order.Circular.circularOrderCocycle_circularOrder`,
   `Order.Circular.circularOrder_circularOrderCocycle`: circular order $2$-cocycles and bijection.
+
+## References
+
+* Eduardo Garibaldi, Irene Inoquio-Renteria, *A Ruelle–Perron–Frobenius theorem for expanding
+  circle maps with an indifferent fixed point*, arXiv:2111.12882 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +83,7 @@ theorem coe_equivIco_coe_apply (a x : ℝ) :
 /-- `AddCircle.equivIco` gives the unique real representative in $[a, a + 1)$ lifting $z$. -/
 theorem eq_equivIco_iff {a y : ℝ} {z : UnitAddCircle} :
     y = (AddCircle.equivIco (1 : ℝ) a z : ℝ) ↔ y ∈ Ico a (a + 1) ∧ (y : UnitAddCircle) = z :=
-  ⟨by rintro rfl; exact ⟨(AddCircle.equivIco (1 : ℝ) a z).2, AddCircle.coe_equivIco⟩,
+  ⟨by rintro rfl; exact ⟨(AddCircle.equivIco (1 : ℝ) a z).property, AddCircle.coe_equivIco⟩,
     by rintro ⟨hy, rfl⟩; exact (AddCircle.equivIco_coe_of_mem hy).symm⟩
 
 /-- Distance $d(e(x), e(y))$ equals $|x - y - k|$ for $k = \mathrm{round}(x - y) \in \mathbb{Z}$. -/
@@ -426,11 +432,11 @@ theorem isOrientationPreservingCircleHomeo_circleSqMap :
   have hbij : Bijective circleSqMap := by
     refine Function.bijective_iff_has_inverse.mpr ⟨circleSqrtMap, fun z ↦ ?_, fun z ↦ ?_⟩
     · set x : ℝ := (AddCircle.equivIco 1 0 z : ℝ)
-      have hx : x ∈ Ico (0 : ℝ) 1 := by simpa [x] using (AddCircle.equivIco 1 0 z).2
+      have hx : x ∈ Ico (0 : ℝ) 1 := by simpa [x] using (AddCircle.equivIco 1 0 z).property
       rw [← AddCircle.coe_equivIco (p := 1) (a := 0) (y := z), circleSqMap_coe hx,
         circleSqrtMap_coe ⟨sq_nonneg x, by nlinarith [hx.1, hx.2]⟩, Real.sqrt_sq hx.1]
     · set y : ℝ := (AddCircle.equivIco 1 0 z : ℝ)
-      have hy : y ∈ Ico (0 : ℝ) 1 := by simpa [y] using (AddCircle.equivIco 1 0 z).2
+      have hy : y ∈ Ico (0 : ℝ) 1 := by simpa [y] using (AddCircle.equivIco 1 0 z).property
       rw [← AddCircle.coe_equivIco (p := 1) (a := 0) (y := z), circleSqrtMap_coe hy,
         circleSqMap_coe ⟨Real.sqrt_nonneg y, by rw [Real.sqrt_lt' zero_lt_one]; linarith [hy.2]⟩,
         Real.sq_sqrt hy.1]
@@ -511,8 +517,8 @@ private lemma isPositivelyOrientedTriple_of_addCircle_sbtw {x y z : UnitAddCircl
       (h2 : AddCircle.equivIco (1 : ℝ) 0 q < AddCircle.equivIco (1 : ℝ) 0 r) :
       IsPositivelyOrientedTriple p q r :=
     ⟨_, _, _, AddCircle.coe_equivIco, AddCircle.coe_equivIco, AddCircle.coe_equivIco,
-      h1, h2, by linarith [(AddCircle.equivIco (1 : ℝ) 0 p).2.1,
-        (AddCircle.equivIco (1 : ℝ) 0 r).2.2]⟩
+      h1, h2, by linarith [(AddCircle.equivIco (1 : ℝ) 0 p).property.1,
+        (AddCircle.equivIco (1 : ℝ) 0 r).property.2]⟩
   rcases h with ⟨huv, hvw⟩ | ⟨hvw, hwu⟩ | ⟨hwu, huv⟩
   exacts [hstep huv hvw, (hstep hvw hwu).cyclic_perm.cyclic_perm, (hstep hwu huv).cyclic_perm]
 

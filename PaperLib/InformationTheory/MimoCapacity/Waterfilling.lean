@@ -71,6 +71,8 @@ high-SNR regime $\mathrm{snr} \ge 4$.
   Chapter 9.
 - A. Lozano, A. M. Tulino, and S. Verdú, *High-SNR power offset in multiantenna communication*,
   IEEE Transactions on Information Theory 51 (2005), no. 12, 4134–4151.
+* Andrea Pizzo, Angel Lozano, Sundeep Rangan, Thomas Marzetta, *Line-of-Sight MIMO via
+  Reflection From a Smooth Surface*, arXiv:2205.01213 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -733,16 +735,16 @@ theorem exists_gains_waterfillCapacity_eq_branch {N ρ : ℕ} (hρ1 : 1 ≤ ρ) 
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (hρ1.trans hρN)
   set c : ℝ := (N : ℝ) ^ 2 / (ρ : ℝ)
   have hc_pos : 0 < c := div_pos (sq_pos_of_pos hN_pos) hρ_pos
-  let g : Fin N → ℝ := fun i ↦ if i.1 < ρ then c else 0
-  have hcard : (Finset.univ.filter (fun i : Fin N ↦ i.1 < ρ)).card = ρ := by
+  let g : Fin N → ℝ := fun i ↦ if i.val < ρ then c else 0
+  have hcard : (Finset.univ.filter (fun i : Fin N ↦ i.val < ρ)).card = ρ := by
     refine Finset.card_eq_of_bijective (fun j hj ↦ ⟨j, hj.trans_le hρN⟩) ?_ ?_ ?_
-    · exact fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩
+    · exact fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩
     · exact fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩
     · exact fun j₁ j₂ _ _ h ↦ Fin.val_eq_of_eq h
-  have hg_nonneg : ∀ i, 0 ≤ g i := fun i ↦ by by_cases hi : i.1 < ρ <;> simp [g, hi, hc_pos.le]
+  have hg_nonneg : ∀ i, 0 ≤ g i := fun i ↦ by by_cases hi : i.val < ρ <;> simp [g, hi, hc_pos.le]
   have hg_sum : ∑ i : Fin N, g i = (N : ℝ) ^ 2 := by
     have hite : (∑ i : Fin N, g i) =
-        ∑ _i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < ρ), c := by rw [← Finset.sum_filter]
+        ∑ _i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < ρ), c := by rw [← Finset.sum_filter]
     rw [hite, Finset.sum_const, hcard, nsmul_eq_mul]
     exact mul_div_cancel₀ _ hρ_pos.ne'
   refine ⟨g, hg_nonneg, hg_sum, ?_⟩
@@ -752,8 +754,8 @@ theorem exists_gains_waterfillCapacity_eq_branch {N ρ : ℕ} (hρ1 : 1 ≤ ρ) 
     have hν_tot : waterfillTotalPower g ν = snr := by
       rw [waterfillTotalPower_def]
       have hterm : ∀ i : Fin N,
-          waterfillPower ν (g i) = if i.1 < ρ then snr / (ρ : ℝ) else 0 := fun i ↦ by
-        by_cases hi : i.1 < ρ
+          waterfillPower ν (g i) = if i.val < ρ then snr / (ρ : ℝ) else 0 := fun i ↦ by
+        by_cases hi : i.val < ρ
         · have hgi : g i = c := by simp [g, hi]
           simp only [hi, ↓reduceIte, hgi, waterfillPower_def, hc_pos, ν, add_sub_cancel_right]
           exact max_eq_left (div_pos hsnr_pos hρ_pos).le
@@ -765,13 +767,13 @@ theorem exists_gains_waterfillCapacity_eq_branch {N ρ : ℕ} (hρ1 : 1 ≤ ρ) 
     rw [waterfillCapacity_def, hν_eq, mimoCapacityBranch_def]
     have hcap_term : ∀ i : Fin N,
         Real.logb 2 (1 + waterfillPower ν (g i) * g i) =
-          if i.1 < ρ then Real.logb 2 (1 + (snr / (ρ : ℝ)) * c) else 0 := fun i ↦ by
-      by_cases hi : i.1 < ρ
+          if i.val < ρ then Real.logb 2 (1 + (snr / (ρ : ℝ)) * c) else 0 := fun i ↦ by
+      by_cases hi : i.val < ρ
       · have hgi : g i = c := by simp [g, hi]
         have hp_eq : waterfillPower ν (g i) = snr / (ρ : ℝ) := by
           simp only [hgi, waterfillPower_def, hc_pos, ↓reduceIte, ν, add_sub_cancel_right]
           exact max_eq_left (div_pos hsnr_pos hρ_pos).le
-        have hite : (if i.1 < ρ then Real.logb 2 (1 + (snr / (ρ : ℝ)) * c) else 0) =
+        have hite : (if i.val < ρ then Real.logb 2 (1 + (snr / (ρ : ℝ)) * c) else 0) =
             Real.logb 2 (1 + (snr / (ρ : ℝ)) * c) := by simp [hi]
         rw [hite, hp_eq, hgi]
       · have hgi : g i = 0 := by simp [g, hi]
@@ -900,7 +902,7 @@ theorem mimoCapacityUpperBound_eq_of_high_snr {N : ℕ} (hN : 1 ≤ N) {snr : �
     (hsnr : 4 ≤ snr) :
     mimoCapacityUpperBound N snr = (N : ℝ) * Real.logb 2 (1 + snr) := by
   have hexp : Real.exp 8 ≤ (5 : ℝ) ^ 5 := by
-    rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     calc (Real.exp 1) ^ 8
         ≤ (30 / 11 : ℝ) ^ 8 :=
           pow_le_pow_left₀ (Real.exp_pos 1).le (Real.exp_one_lt_d9.le.trans (by norm_num)) 8

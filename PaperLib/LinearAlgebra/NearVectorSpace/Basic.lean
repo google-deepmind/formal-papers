@@ -64,6 +64,11 @@ addition on quasi-kernel vectors, and near-subspaces under standard Lean axioms:
   `NearSubspace.instNearVectorSpace`, `NearSubspace.quasiKernel_coe`,
   `NearSubspace.mem_quasiKernel_coe_iff`, `NearSubspace.addAt_coe`
 * `NearVectorSpace.ratProd`, `NearVectorSpace.ratProd_addAt`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1249,7 +1254,7 @@ instance instNearVectorSpace (W : NearSubspace F V) : NearVectorSpace F W where
     intro w
     have hw : (w : V) ∈ AddSubgroup.closure ((W : Set V) ∩ quasiKernel F V) := by
       rw [closure_inter_quasiKernel W]
-      exact w.2
+      exact w.property
     have hle : AddSubgroup.closure ((W : Set V) ∩ quasiKernel F V) ≤
         (AddSubgroup.closure (quasiKernel F W)).map (AddSubgroupClass.subtype W) := by
       rw [AddSubgroup.closure_le]
@@ -1265,7 +1270,7 @@ theorem quasiKernel_coe (W : NearSubspace F V) :
     Subtype.val '' quasiKernel F W = (W : Set V) ∩ quasiKernel F V := by
   ext x
   simp only [Set.mem_image, mem_quasiKernel_coe_iff, Set.mem_inter_iff, SetLike.mem_coe]
-  exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ ⟨w.2, hw⟩, fun ⟨hxW, hxQ⟩ ↦ ⟨⟨x, hxW⟩, hxQ, rfl⟩⟩
+  exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ ⟨w.property, hw⟩, fun ⟨hxW, hxQ⟩ ↦ ⟨⟨x, hxW⟩, hxQ, rfl⟩⟩
 
 /-- Induced addition at a nonzero quasi-kernel vector `w : W` agrees with induced addition at
 `(w : V)` in the ambient space `V`. -/

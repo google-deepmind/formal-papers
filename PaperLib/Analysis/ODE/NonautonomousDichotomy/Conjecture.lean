@@ -5,52 +5,46 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.ODE.NonautonomousDichotomy.Basic
-public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Topology.MetricSpace.Holder
 
 /-!
-# Autonomous Topological Conjugacies and Hartman–Grobman Regularity Sharpness Conjectures
+# Autonomous Topological Conjugacies
 
-This module formalizes autonomous specializations of nonautonomous topological conjugacies together
-with the open global and local regularity sharpness conjectures for the Hartman–Grobman theorem on
-real Banach spaces:
+This module formalizes autonomous specializations of nonautonomous topological conjugacies on real
+normed and Banach spaces:
+
+## Main definitions
 
 * `PaperLib.ODE.IsAutonomousTopologicalConjugacy`,
   `PaperLib.ODE.IsLocalAutonomousTopologicalConjugacy`: autonomous specializations of
   `ODE.IsNonautonomousTopologicalConjugacy` and `ODE.IsLocalNonautonomousTopologicalConjugacy` for
-  time-independent maps `(H, G)`, together with their extracted homeomorphisms, equivalence-relation
-  properties (`refl`, `symm`, `trans`), local restriction, and fixed-point preservation
-  (`H 0 = 0`, `G 0 = 0`) on Banach spaces under a uniform exponential dichotomy.
-* `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjectureFor`,
-  `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjecture`: open conjecture in the uniform
-  exponential dichotomy Green-operator contraction regime `2 * r * K < α`, asserting that no
-  global autonomous topological conjugacy can in general improve simultaneously beyond Lipschitz
-  forward regularity (`¬ ContDiff ℝ 1 H`) or beyond sub-Lipschitz Hölder inverse regularity
-  (`∀ L, ¬ LipschitzWith L G`).
-* `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjectureFor`,
-  `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjecture`: open local counterpart for `C¹`
-  perturbations on `Metric.closedBall 0 ε`, asserting that no local autonomous topological conjugacy
-  `(H, G)` on `Metric.closedBall 0 ε` can be `C¹` on `Metric.ball 0 ε` in `H` or Lipschitz on
-  `G ⁻¹' Metric.closedBall 0 ε` in `G`.
-* `PaperLib.ODE.not_contDiff_or_not_lipschitzWith_of_globalSharpnessConjecture`: conditional
-  consequence under standard Lean axioms.
-
-## Main declarations
-
-* `PaperLib.ODE.IsAutonomousTopologicalConjugacy`,
-  `PaperLib.ODE.IsLocalAutonomousTopologicalConjugacy`
+  time-independent maps `(H, G)`.
 * `PaperLib.ODE.IsAutonomousTopologicalConjugacy.homeomorph`,
-  `PaperLib.ODE.IsLocalAutonomousTopologicalConjugacy.homeomorph`
+  `PaperLib.ODE.IsLocalAutonomousTopologicalConjugacy.homeomorph`: extracted homeomorphisms
+  `E ≃ₜ E` from global and local autonomous topological conjugacies.
+
+## Main results
+
 * `PaperLib.ODE.isAutonomousTopologicalConjugacy_refl`,
   `PaperLib.ODE.IsAutonomousTopologicalConjugacy.symm`,
-  `PaperLib.ODE.IsAutonomousTopologicalConjugacy.trans`,
-  `PaperLib.ODE.IsAutonomousTopologicalConjugacy.toLocal`,
-  `PaperLib.ODE.IsAutonomousTopologicalConjugacy.eq_zero_at_zero`
-* `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjectureFor`,
-  `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjecture`
-* `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjectureFor`,
-  `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjecture`
-* `PaperLib.ODE.not_contDiff_or_not_lipschitzWith_of_globalSharpnessConjecture`
+  `PaperLib.ODE.IsAutonomousTopologicalConjugacy.trans`: equivalence-relation properties of global
+  autonomous topological conjugacy.
+* `PaperLib.ODE.IsAutonomousTopologicalConjugacy.toLocal`,
+  `PaperLib.ODE.isLocalAutonomousTopologicalConjugacy_refl`: restriction of global autonomous
+  conjugacies to local conjugacies on any subset `S ⊆ E` and local reflexivity.
+* `PaperLib.ODE.IsAutonomousTopologicalConjugacy.eq_zero_at_zero`: fixed-point preservation
+  (`H 0 = 0`, `G 0 = 0`) on Banach spaces under a uniform exponential dichotomy.
+
+## References
+
+* K. J. Palmer, *A generalization of Hartman's linearization theorem*, J. Math. Anal. Appl. **41**
+  (1973), no. 3, 753–758, doi:10.1016/0022-247x(73)90245-x.
+* L. Barreira and C. Valls, *A Grobman–Hartman theorem for nonuniformly hyperbolic dynamics*,
+  J. Differential Equations **228** (2006), no. 1, 285–310, doi:10.1016/j.jde.2006.04.001.
+* L. Barreira and C. Valls, *Stability of Nonautonomous Differential Equations*, Springer, 2007,
+  doi:10.1007/978-3-540-74775-8.
+* Weijie Lu, Manuel Pinto, Y-H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem and a conjecture on its sharpness*, arXiv:2201.12945 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -59,16 +53,15 @@ noncomputable section
 
 namespace PaperLib.ODE
 
-open Filter Set _root_.ODE
-open scoped NNReal Topology
+open _root_.ODE
 
 section AutonomousConjugacy
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- An autonomous pair `(H, G)` of maps `E → E` is a **global autonomous topological conjugacy**
-from `x' = F(x)` to `y' = L(y)` if the constant-in-time lift `(fun _ ↦ H, fun _ ↦ G)` is a global
-nonautonomous topological conjugacy from `fun _ ↦ F` to `fun _ ↦ L`. -/
+from `x' = F(x)` to `y' = L(y)` if `(fun _ ↦ H, fun _ ↦ G)` is a global nonautonomous
+topological conjugacy from `fun _ ↦ F` to `fun _ ↦ L`. -/
 @[expose] def IsAutonomousTopologicalConjugacy (F L H G : E → E) : Prop :=
   IsNonautonomousTopologicalConjugacy (fun _ ↦ F) (fun _ ↦ L) (fun _ ↦ H) (fun _ ↦ G)
 
@@ -142,7 +135,8 @@ theorem IsAutonomousTopologicalConjugacy.trans {F L K H₁ G₁ H₂ G₂ : E �
     (h₂ : IsAutonomousTopologicalConjugacy L K H₂ G₂) :
     IsAutonomousTopologicalConjugacy F K (H₂ ∘ H₁) (G₁ ∘ G₂) :=
   IsNonautonomousTopologicalConjugacy.trans
-    (H₁ := fun _ ↦ H₁) (G₁ := fun _ ↦ G₁) (H₂ := fun _ ↦ H₂) (G₂ := fun _ ↦ G₂) h₁ h₂
+    (H₁ := fun _ ↦ H₁) (G₁ := fun _ ↦ G₁)
+    (H₂ := fun _ ↦ H₂) (G₂ := fun _ ↦ G₂) h₁ h₂
 
 /-- Every global autonomous topological conjugacy restricts to a local autonomous topological
 conjugacy on any subset `S ⊆ E`. -/
@@ -180,151 +174,5 @@ theorem IsAutonomousTopologicalConjugacy.eq_zero_at_zero [CompleteSpace E]
   rwa [hH0] at hGH
 
 end AutonomousConjugacy
-
-section SharpnessConjectures
-
-/-- **Global Hartman–Grobman Regularity Sharpness Conjecture on a Banach space `E`**:
-in the standard uniform exponential dichotomy Green-operator contraction regime `2 * r * K < α`
-(equivalently `(2 * K / α) * r < 1`), there exist an autonomous linear operator `A : E →L[ℝ] E`
-with a uniform exponential dichotomy `(K, α)`, constants `r, μ > 0`, and a `C¹` perturbation
-`f : E → E` with `f 0 = 0`, `‖f x‖ ≤ μ`, and `‖f x - f y‖ ≤ r * ‖x - y‖` such that
-`x' = A x + f(x)` admits a global autonomous topological conjugacy `(H₀, G₀)` to `y' = A y` with
-`H₀` globally Lipschitz and `G₀` Hölder continuous of exponent `β₀ ∈ (0, 1)`, while **every**
-global autonomous topological conjugacy `(H, G)` from `x' = A x + f(x)` to `y' = A y` fails to be
-`C¹` in `H` and fails to be globally Lipschitz in `G`. -/
-@[expose, nolint unusedArguments] def HartmanGrobmanGlobalSharpnessConjectureFor (E : Type*)
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] : Prop :=
-  ∃ (A P : E →L[ℝ] E) (K α r μ : ℝ) (f : E → E),
-    HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
-    0 < r ∧ 0 < μ ∧ 2 * r * K < α ∧
-    ContDiff ℝ 1 f ∧ f 0 = 0 ∧
-    (∀ x : E, ‖f x‖ ≤ μ) ∧
-    (∀ x y : E, ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
-    (∃ (H₀ G₀ : E → E) (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
-      0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
-      IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
-      LipschitzWith L₀ H₀ ∧ HolderWith C₀ β₀ G₀) ∧
-    ∀ H G : E → E,
-      IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H G →
-        ¬ ContDiff ℝ 1 H ∧ ∀ L : ℝ≥0, ¬ LipschitzWith L G
-
-/-- Characterization of `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjectureFor`. -/
-theorem hartmanGrobmanGlobalSharpnessConjectureFor_iff (E : Type*)
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] :
-    HartmanGrobmanGlobalSharpnessConjectureFor E ↔
-      ∃ (A P : E →L[ℝ] E) (K α r μ : ℝ) (f : E → E),
-        HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
-        0 < r ∧ 0 < μ ∧ 2 * r * K < α ∧
-        ContDiff ℝ 1 f ∧ f 0 = 0 ∧
-        (∀ x : E, ‖f x‖ ≤ μ) ∧
-        (∀ x y : E, ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
-        (∃ (H₀ G₀ : E → E) (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
-          0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
-          IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
-          LipschitzWith L₀ H₀ ∧ HolderWith C₀ β₀ G₀) ∧
-        ∀ H G : E → E,
-          IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H G →
-            ¬ ContDiff ℝ 1 H ∧ ∀ L : ℝ≥0, ¬ LipschitzWith L G := Iff.rfl
-
-/-- **Global Hartman–Grobman Regularity Sharpness Conjecture** across all Euclidean dimensions
-`n ≥ 2`. -/
-@[expose] def HartmanGrobmanGlobalSharpnessConjecture : Prop :=
-  ∀ n : ℕ, 2 ≤ n → HartmanGrobmanGlobalSharpnessConjectureFor (EuclideanSpace ℝ (Fin n))
-
-/-- Characterization of `PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjecture`. -/
-theorem hartmanGrobmanGlobalSharpnessConjecture_iff :
-    HartmanGrobmanGlobalSharpnessConjecture ↔
-      ∀ n : ℕ, 2 ≤ n → HartmanGrobmanGlobalSharpnessConjectureFor (EuclideanSpace ℝ (Fin n)) :=
-  Iff.rfl
-
-/-- **Local Hartman–Grobman Regularity Sharpness Conjecture on a Banach space `E`**:
-local closed-ball counterpart asserting the existence of an autonomous hyperbolic linear operator
-`A` with uniform exponential dichotomy `(K, α)`, radius `ε > 0`, and `C¹` local perturbation `f` on
-`Metric.closedBall 0 ε` with `f 0 = 0` and contraction-regime Lipschitz rate `2 * r * K < α`
-admitting a local autonomous topological conjugacy `(H₀, G₀)` on `Metric.closedBall 0 ε` with `H₀`
-Lipschitz on `Metric.closedBall 0 ε` and `G₀` Hölder continuous on `G₀ ⁻¹' Metric.closedBall 0 ε`,
-while no local autonomous topological conjugacy `(H, G)` on `Metric.closedBall 0 ε` can be `C¹` on
-`Metric.ball 0 ε` in `H` or Lipschitz on `G ⁻¹' Metric.closedBall 0 ε` in `G`. -/
-@[expose, nolint unusedArguments] def HartmanGrobmanLocalSharpnessConjectureFor (E : Type*)
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] : Prop :=
-  ∃ (A P : E →L[ℝ] E) (K α r ε : ℝ) (f : E → E),
-    HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
-    0 < r ∧ 0 < ε ∧ 2 * r * K < α ∧
-    ContDiffOn ℝ 1 f (Metric.closedBall 0 ε) ∧ f 0 = 0 ∧
-    (∀ x ∈ Metric.closedBall (0 : E) ε, ∀ y ∈ Metric.closedBall (0 : E) ε,
-      ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
-    (∃ (H₀ G₀ : E → E) (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
-      0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
-      IsLocalAutonomousTopologicalConjugacy (Metric.closedBall 0 ε)
-        (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
-      LipschitzOnWith L₀ H₀ (Metric.closedBall 0 ε) ∧
-      HolderOnWith C₀ β₀ G₀ (G₀ ⁻¹' Metric.closedBall 0 ε)) ∧
-    ∀ H G : E → E,
-      IsLocalAutonomousTopologicalConjugacy (Metric.closedBall 0 ε)
-        (fun x ↦ A x + f x) (fun y ↦ A y) H G →
-        ¬ ContDiffOn ℝ 1 H (Metric.ball 0 ε) ∧
-          ∀ L : ℝ≥0, ¬ LipschitzOnWith L G (G ⁻¹' Metric.closedBall 0 ε)
-
-/-- Characterization of `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjectureFor`. -/
-theorem hartmanGrobmanLocalSharpnessConjectureFor_iff (E : Type*)
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] :
-    HartmanGrobmanLocalSharpnessConjectureFor E ↔
-      ∃ (A P : E →L[ℝ] E) (K α r ε : ℝ) (f : E → E),
-        HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
-        0 < r ∧ 0 < ε ∧ 2 * r * K < α ∧
-        ContDiffOn ℝ 1 f (Metric.closedBall 0 ε) ∧ f 0 = 0 ∧
-        (∀ x ∈ Metric.closedBall (0 : E) ε, ∀ y ∈ Metric.closedBall (0 : E) ε,
-          ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
-        (∃ (H₀ G₀ : E → E) (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
-          0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
-          IsLocalAutonomousTopologicalConjugacy (Metric.closedBall 0 ε)
-            (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
-          LipschitzOnWith L₀ H₀ (Metric.closedBall 0 ε) ∧
-          HolderOnWith C₀ β₀ G₀ (G₀ ⁻¹' Metric.closedBall 0 ε)) ∧
-        ∀ H G : E → E,
-          IsLocalAutonomousTopologicalConjugacy (Metric.closedBall 0 ε)
-            (fun x ↦ A x + f x) (fun y ↦ A y) H G →
-            ¬ ContDiffOn ℝ 1 H (Metric.ball 0 ε) ∧
-              ∀ L : ℝ≥0, ¬ LipschitzOnWith L G (G ⁻¹' Metric.closedBall 0 ε) := Iff.rfl
-
-/-- **Local Hartman–Grobman Regularity Sharpness Conjecture** across all Euclidean dimensions
-`n ≥ 2`. -/
-@[expose] def HartmanGrobmanLocalSharpnessConjecture : Prop :=
-  ∀ n : ℕ, 2 ≤ n → HartmanGrobmanLocalSharpnessConjectureFor (EuclideanSpace ℝ (Fin n))
-
-/-- Characterization of `PaperLib.ODE.HartmanGrobmanLocalSharpnessConjecture`. -/
-theorem hartmanGrobmanLocalSharpnessConjecture_iff :
-    HartmanGrobmanLocalSharpnessConjecture ↔
-      ∀ n : ℕ, 2 ≤ n → HartmanGrobmanLocalSharpnessConjectureFor (EuclideanSpace ℝ (Fin n)) :=
-  Iff.rfl
-
-/-- Conditional consequence under standard Lean axioms: assuming
-`PaperLib.ODE.HartmanGrobmanGlobalSharpnessConjecture`, in every Euclidean dimension `n ≥ 2` there
-is a `C¹` bounded-Lipschitz perturbation of a spectrally hyperbolic autonomous linear system
-admitting a Lipschitz-forward / Hölder-inverse global conjugacy for which every global autonomous
-conjugacy fixes `0`, fails to be `C¹` in `H`, and fails to be globally Lipschitz in `G`. -/
-theorem not_contDiff_or_not_lipschitzWith_of_globalSharpnessConjecture
-    (hConj : HartmanGrobmanGlobalSharpnessConjecture) {n : ℕ} (hn : 2 ≤ n) :
-    ∃ (A P : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-      (K α r μ : ℝ) (f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)),
-      HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
-      0 < r ∧ 0 < μ ∧ 2 * r * K < α ∧ ContDiff ℝ 1 f ∧ f 0 = 0 ∧
-      (∀ x : EuclideanSpace ℝ (Fin n), ‖f x‖ ≤ μ) ∧
-      (∀ x y : EuclideanSpace ℝ (Fin n), ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
-      (∃ (H₀ G₀ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
-        (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
-        0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
-        IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
-        LipschitzWith L₀ H₀ ∧ HolderWith C₀ β₀ G₀) ∧
-      (∀ H G : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n),
-        IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H G →
-          H 0 = 0 ∧ G 0 = 0 ∧ ¬ ContDiff ℝ 1 H ∧ ∀ L : ℝ≥0, ¬ LipschitzWith L G) := by
-  obtain ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, hfbdd, hflip, hEx, hno⟩ := hConj n hn
-  refine ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, hfbdd, hflip, hEx, fun H G hHG ↦ ?_⟩
-  obtain ⟨hH0, hG0⟩ := hHG.eq_zero_at_zero hD hf0
-  obtain ⟨hnC1, hnLip⟩ := hno H G hHG
-  exact ⟨hH0, hG0, hnC1, hnLip⟩
-
-end SharpnessConjectures
 
 end PaperLib.ODE

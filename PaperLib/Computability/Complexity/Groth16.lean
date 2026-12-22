@@ -72,6 +72,9 @@ benchmarks.
   doi:10.1007/978-3-662-49896-5_11, Zbl 1369.94539.
 - S. Arora and B. Barak, *Computational Complexity: A Modern Approach*, Cambridge University Press,
   2009, ISBN 978-0-521-42426-4, Zbl 1193.68112.
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -337,7 +340,7 @@ noncomputable def groth16Prove : Groth16Proof G₁ G₂ :=
   let a₁ := crs.α₁ + (∑ k, RankOneCS.fullVec x w k • crs.uTau₁ k) + r • crs.δ₁
   let b₁ := crs.β₁ + (∑ k, RankOneCS.fullVec x w k • crs.vTau₁ k) + s • crs.δ₁
   ⟨a₁, crs.β₂ + (∑ k, RankOneCS.fullVec x w k • crs.vTau₂ k) + s • crs.δ₂,
-    (∑ j, w j • crs.witL₁ j) + (∑ i, h.coeff i.1 • crs.hTau₁ i) +
+    (∑ j, w j • crs.witL₁ j) + (∑ i, h.coeff i.val • crs.hTau₁ i) +
       s • a₁ + r • b₁ - (r * s) • crs.δ₁⟩
 
 @[simp, grind =] theorem groth16Prove_a₁ :
@@ -350,7 +353,7 @@ noncomputable def groth16Prove : Groth16Proof G₁ G₂ :=
 
 @[simp, grind =] theorem groth16Prove_c₁ :
     (groth16Prove crs x w h r s).c₁ =
-      (∑ j, w j • crs.witL₁ j) + (∑ i, h.coeff i.1 • crs.hTau₁ i) +
+      (∑ j, w j • crs.witL₁ j) + (∑ i, h.coeff i.val • crs.hTau₁ i) +
         s • (crs.α₁ + (∑ k, RankOneCS.fullVec x w k • crs.uTau₁ k) + r • crs.δ₁) +
         r • (crs.β₁ + (∑ k, RankOneCS.fullVec x w k • crs.vTau₁ k) + s • crs.δ₁) -
         (r * s) • crs.δ₁ := by rfl
@@ -373,7 +376,7 @@ noncomputable def groth16Setup (bp : BilinearPairing F G₁ G₂ Gₜ)
     fun k ↦ (qap.uPoly k).eval td.τ • bp.g₁, fun k ↦ (qap.vPoly k).eval td.τ • bp.g₁,
     fun k ↦ (qap.vPoly k).eval td.τ • bp.g₂,
     fun j ↦ (qap.wireEval td (RankOneCS.witIdx j) / td.δ) • bp.g₁,
-    fun i ↦ ((td.τ ^ i.1 * qap.vanishingPoly.eval td.τ) / td.δ) • bp.g₁⟩
+    fun i ↦ ((td.τ ^ i.val * qap.vanishingPoly.eval td.τ) / td.δ) • bp.g₁⟩
 
 /-- Single-equation Groth16 pairing verification predicate. -/
 def groth16Verify (bp : BilinearPairing F G₁ G₂ Gₜ) (crs : Groth16CRS G₁ G₂ m nPub nWit)
@@ -447,7 +450,7 @@ theorem groth16Prove_eq_groth16Simulate (hδ : td.δ ≠ 0) (x : Fin nPub → F)
   have heval := congrArg (Polynomial.eval td.τ) htarg
   rw [qap.eval_targetPoly, Polynomial.eval_mul] at heval
   have hpub := pubEval_add_wit_eq qap td x w
-  have hh : h.eval td.τ = ∑ i : Fin m, h.coeff i.1 * td.τ ^ i.1 := by
+  have hh : h.eval td.τ = ∑ i : Fin m, h.coeff i.val * td.τ ^ i.val := by
     by_cases hh0 : h = 0
     · simp [hh0]
     · rw [Polynomial.eval_eq_sum_range'
@@ -626,14 +629,14 @@ def extractedWitness {F : Type u} {m nPub nWit : ℕ}
 
 /-- Quotient polynomial extracted from the `hTau₁` coefficients of `cComb`. -/
 noncomputable def hPoly (prover : Groth16AlgProver F m nPub nWit) : Polynomial F :=
-  ∑ i : Fin m, Polynomial.C (prover.cComb.cH i) * Polynomial.X ^ i.1
+  ∑ i : Fin m, Polynomial.C (prover.cComb.cH i) * Polynomial.X ^ i.val
 
 /-- Canonical algebraic representation of the honest Groth16 prover `groth16Prove`. -/
 noncomputable def honest (x : Fin nPub → F) (w : Fin nWit → F) (h : Polynomial F) (r s : F) :
     Groth16AlgProver F m nPub nWit :=
   ⟨⟨1, 0, r, 0, 0, RankOneCS.fullVec x w, 0, 0, 0⟩, ⟨1, 0, s, RankOneCS.fullVec x w⟩,
     ⟨s, r, r * s, 0, 0, fun k ↦ s * RankOneCS.fullVec x w k,
-      fun k ↦ r * RankOneCS.fullVec x w k, w, fun i ↦ h.coeff i.1⟩⟩
+      fun k ↦ r * RankOneCS.fullVec x w k, w, fun i ↦ h.coeff i.val⟩⟩
 
 /-- Witness extraction on the canonical honest algebraic prover recovers `w`. -/
 @[simp, grind =] theorem honest_extractedWitness (x : Fin nPub → F) (w : Fin nWit → F)
@@ -670,7 +673,7 @@ theorem Groth16Trapdoor.natCard_valid [Fintype F] (qap : QuadraticArithProgram F
   let e : {td : Groth16Trapdoor F // td.Valid qap} ≃
       F × F × {γ : F // γ ≠ 0} × {δ : F // δ ≠ 0} × {τ : F // ∀ q : Fin m, τ ≠ qap.pts q} :=
     ⟨fun ⟨td, h⟩ ↦ ⟨td.α, td.β, ⟨td.γ, h.1⟩, ⟨td.δ, h.2.1⟩, ⟨td.τ, h.2.2⟩⟩,
-      fun ⟨α, β, γ, δ, τ⟩ ↦ ⟨⟨α, β, γ.1, δ.1, τ.1⟩, ⟨γ.2, δ.2, τ.2⟩⟩,
+      fun ⟨α, β, γ, δ, τ⟩ ↦ ⟨⟨α, β, γ.val, δ.val, τ.val⟩, ⟨γ.property, δ.property, τ.property⟩⟩,
       fun ⟨⟨_, _, _, _, _⟩, _⟩ ↦ rfl, fun ⟨_, _, ⟨_, _⟩, ⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl⟩
   rw [Nat.card_congr e, Nat.card_eq_fintype_card]
   simp only [Fintype.card_prod]
@@ -691,15 +694,15 @@ private lemma exists_not_of_natCard_lt {α : Type*} {V P : α → Prop}
     (Equiv.subtypeEquivRight fun a ↦ ⟨And.left, fun h ↦ ⟨h, hall a h⟩⟩))
 
 private lemma sum_C_mul_X_pow_natDegree_le {n : ℕ} (c : Fin n → F) :
-    (∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ i.1).natDegree ≤ n - 1 := by
+    (∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ i.val).natDegree ≤ n - 1 := by
   refine (Polynomial.natDegree_sum_le _ _).trans ?_
   rw [Finset.fold_max_le]
   exact ⟨Nat.zero_le _, fun i _ ↦ (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (by omega)⟩
 
 private lemma poly_of_coeffs_eq_zero_iff {d : ℕ} (c : Fin (d + 1) → F) :
-    (∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.1) = 0 ↔ ∀ i, c i = 0 := by
+    (∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.val) = 0 ↔ ∀ i, c i = 0 := by
   refine ⟨fun h i ↦ ?_, fun h ↦ by simp [h]⟩
-  have hc : (∑ j : Fin (d + 1), Polynomial.C (c j) * Polynomial.X ^ j.1).coeff i.1 = c i := by
+  have hc : (∑ j : Fin (d + 1), Polynomial.C (c j) * Polynomial.X ^ j.val).coeff i.val = c i := by
     simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Fin.val_inj]
   rw [← hc, h, Polynomial.coeff_zero]
 
@@ -714,10 +717,10 @@ private lemma card_roots_le_of_ne_zero [Fintype F] [DecidableEq F] {p : Polynomi
 
 private lemma card_filter_sum_pow_eq_zero_le_deg [Fintype F] [DecidableEq F] {d : ℕ}
     (c : Fin (d + 1) → F) {i₀ : Fin (d + 1)} (hc : c i₀ ≠ 0) :
-    (Finset.univ.filter fun x : F ↦ (∑ i : Fin (d + 1), c i * x ^ i.1) = 0).card ≤ d := by
-  let p : Polynomial F := ∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.1
+    (Finset.univ.filter fun x : F ↦ (∑ i : Fin (d + 1), c i * x ^ i.val) = 0).card ≤ d := by
+  let p : Polynomial F := ∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.val
   have hp : p ≠ 0 := fun h0 ↦ hc ((poly_of_coeffs_eq_zero_iff c).mp h0 i₀)
-  have hev : ∀ x : F, p.eval x = ∑ i : Fin (d + 1), c i * x ^ i.1 := fun x ↦ by
+  have hev : ∀ x : F, p.eval x = ∑ i : Fin (d + 1), c i * x ^ i.val := fun x ↦ by
     simp [p, Polynomial.eval_finsetSum]
   simpa [hev] using card_roots_le_of_ne_zero hp (sum_C_mul_X_pow_natDegree_le c)
 
@@ -735,7 +738,7 @@ private lemma sum_ite_add_le {S : Type*} [Fintype S] (bad : S → Prop) [Decidab
 private lemma card_filter_sum_pow_eq_zero_le [Fintype F] [DecidableEq F] {S : Type*} [Fintype S]
     {d : ℕ} (c : S → Fin (d + 1) → F) (i₀ : Fin (d + 1)) {B : ℕ}
     (hB : (Finset.univ.filter fun s : S ↦ c s i₀ = 0).card ≤ B) :
-    (Finset.univ.filter fun sx : S × F ↦ (∑ i : Fin (d + 1), c sx.1 i * sx.2 ^ i.1) = 0).card ≤
+    (Finset.univ.filter fun sx : S × F ↦ (∑ i : Fin (d + 1), c sx.1 i * sx.2 ^ i.val) = 0).card ≤
       B * Fintype.card F + d * Fintype.card S := by
   rw [Finset.card_filter, Fintype.sum_prod_type]
   refine sum_ite_add_le (fun s ↦ c s i₀ = 0) (fun s ↦ ?_) hB
@@ -774,7 +777,8 @@ private def TauSlice.coeff (s : TauSlice F) : Fin 2 → Fin 3 → Fin 4 → Fin 
 
 private lemma TauSlice.eval_eq_sum (s : TauSlice F) (α β γ δ : F) :
     s.eval α β γ δ = ∑ i : Fin 2, (∑ j : Fin 3,
-      (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * γ ^ k.1) * δ ^ l.1) * β ^ j.1) * α ^ i.1 := by
+      (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * γ ^ k.val) * δ ^ l.val) * β ^ j.val) * α ^
+          i.val := by
   simp [TauSlice.eval, TauSlice.coeff, Fin.sum_univ_two, Fin.sum_univ_three, Fin.sum_univ_four]
   ring
 
@@ -817,16 +821,16 @@ private lemma TauSlice.card_eval_eq_zero_le [Fintype F] [DecidableEq F] (s : Tau
       s.eval p.2 p.1.2 p.1.1.1 p.1.1.2 = 0).card ≤ 8 * Fintype.card F ^ 3 := by
   obtain ⟨i₀, j₀, l₀, k₀, hc⟩ := hne
   have hγ : (Finset.univ.filter fun γ : F ↦
-      (∑ k : Fin 3, s.coeff i₀ j₀ l₀ k * γ ^ k.1) = 0).card ≤ 2 :=
+      (∑ k : Fin 3, s.coeff i₀ j₀ l₀ k * γ ^ k.val) = 0).card ≤ 2 :=
     card_filter_sum_pow_eq_zero_le_deg (fun k ↦ s.coeff i₀ j₀ l₀ k) hc
   have hδ := card_filter_sum_pow_eq_zero_le
-    (fun (γ : F) (l : Fin 4) ↦ ∑ k : Fin 3, s.coeff i₀ j₀ l k * γ ^ k.1) l₀ hγ
+    (fun (γ : F) (l : Fin 4) ↦ ∑ k : Fin 3, s.coeff i₀ j₀ l k * γ ^ k.val) l₀ hγ
   have hβ := card_filter_sum_pow_eq_zero_le (fun (gd : F × F) (j : Fin 3) ↦
-    ∑ l : Fin 4, (∑ k : Fin 3, s.coeff i₀ j l k * gd.1 ^ k.1) * gd.2 ^ l.1) j₀ hδ
+    ∑ l : Fin 4, (∑ k : Fin 3, s.coeff i₀ j l k * gd.1 ^ k.val) * gd.2 ^ l.val) j₀ hδ
   have hα := card_filter_sum_pow_eq_zero_le (fun (gdb : (F × F) × F) (i : Fin 2) ↦
     ∑ j : Fin 3,
-      (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * gdb.1.1 ^ k.1) * gdb.1.2 ^ l.1) *
-        gdb.2 ^ j.1) i₀ hβ
+      (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * gdb.1.1 ^ k.val) * gdb.1.2 ^ l.val) *
+        gdb.2 ^ j.val) i₀ hβ
   simp only [TauSlice.eval_eq_sum]
   refine hα.trans ?_
   simp only [Fintype.card_prod]
@@ -843,7 +847,7 @@ private noncomputable def TauSlice.ofProver (prover : Groth16AlgProver F m nPub 
     ∑ j, prover.aComb.cWitL j * (qap.uPoly (RankOneCS.witIdx j)).eval τ,
     ∑ j, prover.aComb.cWitL j * (qap.vPoly (RankOneCS.witIdx j)).eval τ,
     (∑ j, prover.aComb.cWitL j * (qap.wPoly (RankOneCS.witIdx j)).eval τ) +
-      (∑ i, prover.aComb.cH i * τ ^ i.1) * qap.vanishingPoly.eval τ,
+      (∑ i, prover.aComb.cH i * τ ^ i.val) * qap.vanishingPoly.eval τ,
     uv prover.aComb, ∑ k, prover.bComb.bV k * (qap.vPoly k).eval τ, uv prover.cComb,
     ic prover.cComb qap.uPoly, ic prover.cComb qap.vPoly, ic prover.cComb qap.wPoly,
     (qap.aPoly x prover.extractedWitness).eval τ, (qap.bPoly x prover.extractedWitness).eval τ,
@@ -872,7 +876,7 @@ private lemma eval_ofProver_eq_zero_of_verify (bp : BilinearPairing F G₁ G₂ 
     ← Finset.sum_smul, ← Finset.sum_div, ← add_smul, ← mul_assoc, ← Finset.sum_mul,
     bp.pair_smul_gen, bp.smul_pair_gen_inj] at hver
   have hpub := pubEval_add_wit_eq qap td x prover.extractedWitness
-  have hh : prover.hPoly.eval td.τ = ∑ i : Fin m, prover.cComb.cH i * td.τ ^ i.1 := by
+  have hh : prover.hPoly.eval td.τ = ∑ i : Fin m, prover.cComb.cH i * td.τ ^ i.val := by
     simp [Groth16AlgProver.hPoly, Polynomial.eval_finsetSum]
   dsimp [Groth16AlgProver.extractedWitness] at hpub
   rw [sum_wireEval_eq qap td prover.aComb.cIcPub RankOneCS.pubIdx,
@@ -997,9 +1001,9 @@ end MainSoundness
 
 private lemma exists_sum_pow_ne_zero_of_infinite [Infinite F] {d : ℕ}
     (c : Fin (d + 1) → F) {i₀ : Fin (d + 1)} (hc : c i₀ ≠ 0) (bad : Finset F) :
-    ∃ x : F, x ∉ bad ∧ (∑ i : Fin (d + 1), c i * x ^ i.1) ≠ 0 := by
+    ∃ x : F, x ∉ bad ∧ (∑ i : Fin (d + 1), c i * x ^ i.val) ≠ 0 := by
   classical
-  let p : Polynomial F := ∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.1
+  let p : Polynomial F := ∑ i : Fin (d + 1), Polynomial.C (c i) * Polynomial.X ^ i.val
   have hp : p ≠ 0 := fun h0 ↦ hc ((poly_of_coeffs_eq_zero_iff c).mp h0 i₀)
   obtain ⟨x, hx⟩ := Infinite.exists_notMem_finset (bad ∪ p.roots.toFinset)
   rw [Finset.mem_union, not_or] at hx
@@ -1013,11 +1017,11 @@ private lemma TauSlice.exists_eval_ne_zero_of_infinite [Infinite F] (s : TauSlic
   obtain ⟨γ, hγ0, hγ⟩ :=
     exists_sum_pow_ne_zero_of_infinite (fun k ↦ s.coeff i₀ j₀ l₀ k) hc {0}
   obtain ⟨δ, hδ0, hδ⟩ := exists_sum_pow_ne_zero_of_infinite
-    (fun l ↦ ∑ k : Fin 3, s.coeff i₀ j₀ l k * γ ^ k.1) hγ {0}
+    (fun l ↦ ∑ k : Fin 3, s.coeff i₀ j₀ l k * γ ^ k.val) hγ {0}
   obtain ⟨β, -, hβ⟩ := exists_sum_pow_ne_zero_of_infinite
-    (fun j ↦ ∑ l : Fin 4, (∑ k : Fin 3, s.coeff i₀ j l k * γ ^ k.1) * δ ^ l.1) hδ ∅
+    (fun j ↦ ∑ l : Fin 4, (∑ k : Fin 3, s.coeff i₀ j l k * γ ^ k.val) * δ ^ l.val) hδ ∅
   obtain ⟨α, -, hα⟩ := exists_sum_pow_ne_zero_of_infinite (fun i ↦ ∑ j : Fin 3,
-    (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * γ ^ k.1) * δ ^ l.1) * β ^ j.1) hβ ∅
+    (∑ l : Fin 4, (∑ k : Fin 3, s.coeff i j l k * γ ^ k.val) * δ ^ l.val) * β ^ j.val) hβ ∅
   refine ⟨α, β, γ, δ, Finset.notMem_singleton.mp hγ0, Finset.notMem_singleton.mp hδ0, ?_⟩
   rw [TauSlice.eval_eq_sum]
   exact hα

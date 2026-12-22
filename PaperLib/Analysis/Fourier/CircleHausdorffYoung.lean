@@ -7,41 +7,43 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle
 
+import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
-# The Hausdorff–Young Inequality on the Additive Circle
+# The Hausdorff–Young Inequality on the Additive Circle (`AddCircle T`)
 
-On `AddCircle T` (`[Fact (0 < T)]`) equipped with the normalized Haar probability measure
-`AddCircle.haarAddCircle`, the Fourier coefficient map `f ↦ fourierCoeff f : ℤ → ℂ` satisfies
-two exact endpoint bounds:
-* `L¹ → ℓ^∞` (`AddCircle.eLpNorm_fourierCoeff_top_le`): `‖fourierCoeff f‖_∞ ≤ ‖f‖_{L¹}` with
-  constant `1`, since `‖fourierCoeff f n‖ ≤ ∫ θ, ‖f θ‖ ∂haarAddCircle`.
-* `L² → ℓ²` (`AddCircle.eLpNorm_fourierCoeff_two_eq`, `AddCircle.fourierTransformL2`): Parseval's
-  identity via `fourierBasis` and `lp.norm_rpow_eq_tsum` gives an `L² → ℓ²` linear isometry of
-  operator norm `1`.
+This module proves the full analysis and synthesis Hausdorff–Young inequalities on the additive
+circle `AddCircle T` (`[Fact (0 < T)]`) under standard Lean axioms, building on the `L¹ → ℓ^∞`
+and `L² → ℓ²` endpoint bounds in `TauCeti.Analysis.Fourier.AddCircle`
+(`TauCeti.eNorm_fourierCoeff_le_eLpNorm_one`, `TauCeti.eLpNorm_fourierCoeff_top_le`,
+`MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq`) and Riesz–Thorin interpolation in
+`TauCeti.MeasureTheory.Integral.RieszThorin`:
 
-Interpolating between `(1, ∞)` and `(2, 2)` via the Riesz–Thorin theorem
-(`ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm`) first on `L²`, and then passing
-to arbitrary `f ∈ L^p(AddCircle T)` (`1 ≤ p ≤ 2`) by simple-function approximation
-(`SimpleFunc.approxOn`) and Fatou's lemma (`Lp.eLpNorm_lim_le_liminf_eLpNorm`), yields the
-**Hausdorff–Young inequality on the circle**:
-
-`eLpNorm (fourierCoeff f) p.conjExponent Measure.count ≤ eLpNorm f p haarAddCircle`
-
-(`AddCircle.eLpNorm_fourierCoeff_le`), together with the continuous linear contraction
-`AddCircle.fourierTransformLp : Lp ℂ p haarAddCircle →L[ℂ] Lp ℂ p.conjExponent Measure.count`,
-the `tsum` series bounds (`AddCircle.summable_norm_fourierCoeff_rpow`,
-`AddCircle.tsum_norm_fourierCoeff_rpow_le`), the `Memℓp` sequence embedding
-(`AddCircle.memℓp_fourierCoeff`, `AddCircle.fourierCoeffSeqCLM`), and explicit equality and
-`p = 1` vs `p = 2` separation witnesses.
+* **Endpoint `p = 1 → p' = ∞`:** `AddCircle.integrable_fourier_smul_iff`,
+  `AddCircle.norm_fourierCoeff_le_integral_norm`, and `AddCircle.memℓp_infty_fourierCoeff`.
+* **Endpoint `p = 2 → p' = 2`:** `AddCircle.tsum_norm_fourierCoeff_sq_eq`,
+  `AddCircle.memLp_fourierCoeff_two`, `AddCircle.fourierTransformL2ₗᵢ`, and
+  `AddCircle.fourierTransformL2`.
+* **Analysis (`1 ≤ p ≤ 2`):** `AddCircle.eLpNorm_fourierCoeff_le`,
+  `AddCircle.fourierTransformLp : Lp ℂ p haarAddCircle →L[ℂ] Lp ℂ p.conjExponent Measure.count`,
+  exact operator norm `1`, real-exponent `tsum` and Bochner-integral forms, `Memℓp`, and
+  sequence-space contraction `AddCircle.fourierCoeffSeqCLM`.
+* **Synthesis (`1 ≤ p' ≤ 2 ≤ p`, `(p')⁻¹ + p⁻¹ = 1`):**
+  `AddCircle.eLpNorm_fourierBasis_repr_symm_le`, `AddCircle.memLp_fourierBasis_repr_symm`,
+  pointwise summable Fourier series and finite trigonometric polynomials
+  (`AddCircle.eLpNorm_tsum_fourier_le`, `AddCircle.eLpNorm_sum_fourier_le`), and scaled
+  real-interval transfers to `(a, a + T)` and `(-π, π)` (`AddCircle.eLpNorm_tsum_exp_Ioo_le`,
+  `AddCircle.eLpNorm_tsum_cexp_Ioo_neg_pi_pi_le`).
+* **Sharpness and endpoint separation:** exact equality witnesses on `fourier n`, `1`, and
+  `Pi.single n 1`, plus a `p = 1` vs `p = 2` separation witness on `1 + fourier 1`.
 
 ## Main declarations
 
-* `AddCircle.norm_fourierCoeff_le_integral_norm`, `AddCircle.norm_fourierCoeff_le_eLpNorm_one`,
-  `AddCircle.eLpNorm_fourierCoeff_top_le`, `AddCircle.memℓp_infty_fourierCoeff`: `L¹ → ℓ^∞`
-  endpoint estimates.
-* `AddCircle.tsum_norm_fourierCoeff_sq_eq`, `AddCircle.eLpNorm_fourierCoeff_two_eq`,
+* `AddCircle.integrable_fourier_smul_iff`, `AddCircle.norm_fourierCoeff_le_integral_norm`,
+  `AddCircle.memℓp_infty_fourierCoeff`: `L¹ → ℓ^∞` endpoint helpers.
+* `AddCircle.tsum_norm_fourierCoeff_sq_eq`, `AddCircle.memLp_fourierCoeff_two`,
   `AddCircle.fourierTransformL2ₗᵢ`, `AddCircle.fourierTransformL2`: `L² → ℓ²` Parseval isometry
   via `fourierBasis`.
 * `AddCircle.eLpNorm_fourierCoeff_le`, `AddCircle.memLp_fourierCoeff`,
@@ -49,12 +51,31 @@ the `tsum` series bounds (`AddCircle.summable_norm_fourierCoeff_rpow`,
   inequality and continuous linear contraction `L^p(AddCircle T) →L[ℂ] L^{p'}(ℤ, count)` for
   `1 ≤ p ≤ 2`.
 * `AddCircle.summable_norm_fourierCoeff_rpow`, `AddCircle.tsum_norm_fourierCoeff_rpow_le`,
-  `AddCircle.rpow_inv_tsum_norm_fourierCoeff_rpow_le`, `AddCircle.memℓp_fourierCoeff`,
-  `AddCircle.fourierCoeffSeqCLM`: `∑' n, ‖fourierCoeff f n‖ ^ q` and `Memℓp` forms (including
-  `Lp` versions).
-* `AddCircle.eLpNorm_fourierCoeff_fourier_eq`, `AddCircle.eLpNorm_fourierCoeff_const_one_eq`,
-  `AddCircle.witness_p1_vs_p2`: sharpness equality witnesses on `fourier n` and `1`, and a `p = 1`
-  vs `p = 2` separation witness on `1 + fourier 1`.
+  `AddCircle.rpow_inv_tsum_norm_fourierCoeff_rpow_le`, `AddCircle.rpow_tsum_norm_fourierCoeff_le`,
+  `AddCircle.memℓp_fourierCoeff`, `AddCircle.memℓp_fourierCoeff_of_ennreal`,
+  `AddCircle.fourierCoeffSeqCLM`: `∑' n, ‖fourierCoeff f n‖ ^ q`, `Memℓp`, and `lp` contraction
+  forms.
+* `AddCircle.continuous_tsum_fourier`, `AddCircle.memLp_tsum_fourier`,
+  `AddCircle.eLpNorm_fourierBasis_repr_symm_le`, `AddCircle.memLp_fourierBasis_repr_symm`,
+  `AddCircle.eLpNorm_tsum_fourier_le`, `AddCircle.eLpNorm_sum_fourier_le`: synthesis
+  Hausdorff–Young inequalities on `AddCircle T`.
+* `AddCircle.memLp_tsum_exp_Ioo`, `AddCircle.eLpNorm_tsum_exp_Ioo_le`,
+  `AddCircle.memLp_tsum_cexp_Ioo_neg_pi_pi`, `AddCircle.eLpNorm_tsum_cexp_Ioo_neg_pi_pi_le`:
+  real-interval transfers on `(a, a + T)` and `(-π, π)`.
+* `AddCircle.eLpNorm_fourierCoeff_fourier_eq_of_ne_zero`,
+  `AddCircle.eLpNorm_fourierCoeff_fourier_eq`, `AddCircle.eLpNorm_tsum_fourier_single_eq`,
+  `AddCircle.eLpNorm_fourierCoeff_const_one_eq`, `AddCircle.witness_p1_vs_p2`: sharpness equality
+  and `p = 1` vs `p = 2` separation witnesses.
+
+## References
+
+* A. Zygmund, *Trigonometric Series*, 3rd ed., Cambridge University Press (2002), Vol. II,
+  Chapter XII, §2.
+* Y. Katznelson, *An Introduction to Harmonic Analysis*, 3rd ed., Cambridge University Press
+  (2004), Chapter IV, §2.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer (2014), Chapter 3.
+* Zhen Rong, *Hypercyclic and mixing composition operators on $H^{p}$*, arXiv:2207.05274 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -102,36 +123,6 @@ theorem norm_fourierCoeff_le_integral_norm (f : AddCircle T → E) (n : ℤ) :
     rw [fourierCoeff, integral_undef hni, norm_zero]
     exact integral_nonneg fun _ ↦ norm_nonneg _
 
-/-- **Extended-norm `L¹` bound for circle Fourier coefficients:**
-`‖fourierCoeff f n‖ₑ ≤ eLpNorm f 1 haarAddCircle`. -/
-theorem norm_fourierCoeff_le_eLpNorm_one (f : AddCircle T → E) (n : ℤ) :
-    ‖fourierCoeff (T := T) f n‖ₑ ≤ eLpNorm f 1 (haarAddCircle (T := T)) := by
-  by_cases hf : Integrable f haarAddCircle
-  · calc
-      ‖fourierCoeff (T := T) f n‖ₑ
-        = ENNReal.ofReal ‖fourierCoeff (T := T) f n‖ := (ofReal_norm _).symm
-      _ ≤ ENNReal.ofReal (∫ θ : AddCircle T, ‖f θ‖ ∂haarAddCircle) :=
-          ENNReal.ofReal_le_ofReal (norm_fourierCoeff_le_integral_norm f n)
-      _ = ∫⁻ θ : AddCircle T, ‖f θ‖ₑ ∂haarAddCircle :=
-          ofReal_integral_norm_eq_lintegral_eNorm hf
-      _ = eLpNorm f 1 (haarAddCircle (T := T)) :=
-          (eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable).symm
-  · have hni : ¬ Integrable (fun θ : AddCircle T ↦ fourier (-n) θ • f θ) haarAddCircle := by
-      rwa [integrable_fourier_smul_iff]
-    rw [fourierCoeff, integral_undef hni, eNorm_zero]
-    exact bot_le
-
-/-- **The `L¹ → ℓ^∞` endpoint of Hausdorff–Young on `AddCircle T`:**
-`eLpNorm (fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle`. -/
-theorem eLpNorm_fourierCoeff_top_le (f : AddCircle T → E) :
-    eLpNorm (fourierCoeff (T := T) f) ∞ Measure.count ≤
-      eLpNorm f 1 (haarAddCircle (T := T)) := by
-  have hm : AEStronglyMeasurable (fourierCoeff (T := T) f) Measure.count :=
-    (StronglyMeasurable.of_discrete).aestronglyMeasurable
-  rw [eLpNorm_exponent_top hm]
-  exact eLpNormEssSup_le_of_ae_eNorm_bound
-    (ae_of_all _ fun n ↦ norm_fourierCoeff_le_eLpNorm_one f n)
-
 /-- Every `f : AddCircle T → E` has bounded Fourier coefficients (`Memℓp (fourierCoeff f) ∞`). -/
 theorem memℓp_infty_fourierCoeff (f : AddCircle T → E) :
     Memℓp (fourierCoeff (T := T) f) ∞ :=
@@ -173,46 +164,11 @@ theorem tsum_norm_fourierCoeff_sq_eq {f : AddCircle T → ℂ}
       (ae_of_all _ fun _ ↦ sq_nonneg _),
     ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)]
 
-/-- **The `L² → ℓ²` Plancherel isometry on `AddCircle T`:** for `f ∈ L²(AddCircle T)`,
-`eLpNorm (fourierCoeff f) 2 Measure.count = eLpNorm f 2 haarAddCircle`. -/
-theorem eLpNorm_fourierCoeff_two_eq {f : AddCircle T → ℂ}
-    (hf : MemLp f 2 (haarAddCircle (T := T))) :
-    eLpNorm (fourierCoeff (T := T) f) 2 Measure.count =
-      eLpNorm f 2 (haarAddCircle (T := T)) := by
-  let g : Lp ℂ 2 (haarAddCircle (T := T)) := hf.toLp f
-  have hm : AEStronglyMeasurable (fourierCoeff (T := T) f) Measure.count :=
-    (measurable_of_countable _).aestronglyMeasurable
-  have hsumm : Summable fun n : ℤ ↦ ‖fourierCoeff (T := T) f n‖ ^ 2 := by
-    have hcoeff : (fun n : ℤ ↦ ‖fourierCoeff (T := T) f n‖ ^ 2) =
-        fun n ↦ ‖fourierBasis.repr g n‖ ^ 2 := funext fun n ↦ by
-      rw [fourierBasis_repr]
-      exact congrArg (‖·‖ ^ 2) (congrFun (fourierCoeff_congr_ae hf.coeFn_toLp.symm) n)
-    rw [hcoeff]
-    simpa [Real.rpow_two] using (fourierBasis.repr g).2.summable (by norm_num)
-  rw [eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hm,
-    eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hf.aestronglyMeasurable,
-    eLpNorm', eLpNorm', ENNReal.toReal_ofNat]
-  congr 1
-  rw [lintegral_count]
-  have h1 : ∑' n : ℤ, ‖fourierCoeff (T := T) f n‖ₑ ^ (2 : ℝ) =
-      ENNReal.ofReal (∑' n : ℤ, ‖fourierCoeff (T := T) f n‖ ^ 2) := by
-    rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsumm]
-    exact tsum_congr fun n ↦ by
-      rw [← ofReal_norm, ENNReal.rpow_two, ENNReal.ofReal_pow (norm_nonneg _)]
-  have h2 : ∫⁻ θ : AddCircle T, ‖f θ‖ₑ ^ (2 : ℝ) ∂haarAddCircle =
-      ENNReal.ofReal (∫ θ : AddCircle T, ‖f θ‖ ^ 2 ∂haarAddCircle) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hf.norm.integrable_sq
-      (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    exact lintegral_congr_ae (ae_of_all _ fun θ ↦ by
-      dsimp only
-      rw [← ofReal_norm, ENNReal.rpow_two, ENNReal.ofReal_pow (norm_nonneg _)])
-  rw [h1, h2, tsum_norm_fourierCoeff_sq_eq hf]
-
 /-- For `f ∈ L²(AddCircle T)`, the Fourier coefficient sequence `fourierCoeff f` lies in
 `L²(ℤ, Measure.count)`. -/
 theorem memLp_fourierCoeff_two (f : Lp ℂ 2 (haarAddCircle (T := T))) :
     MemLp (fourierCoeff (T := T) f) 2 Measure.count := by
-  rw [memLp_iff, eLpNorm_fourierCoeff_two_eq (Lp.memLp f)]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, (Lp.memLp f).eLpNorm_fourierCoeff_two_eq]
   exact Lp.eLpNorm_lt_top f
 
 /-- **The `L²` Fourier coefficient linear isometry** from `Lp ℂ 2 haarAddCircle` into
@@ -229,19 +185,19 @@ def fourierTransformL2ₗᵢ :
       Lp.coeFn_add ((memLp_fourierCoeff_two f).toLp _) ((memLp_fourierCoeff_two g).toLp _)]
       with n h1 h2 h3 h4
     rw [h1, h4, Pi.add_apply, h2, h3, fourierCoeff_congr_ae (Lp.coeFn_add f g),
-      fourierCoeff.add hf hg, Pi.add_apply]
+      fourierCoeff_add hf hg, Pi.add_apply]
   map_smul' c f := Lp.ext <| by
     filter_upwards [(memLp_fourierCoeff_two (c • f)).coeFn_toLp,
       (memLp_fourierCoeff_two f).coeFn_toLp,
       Lp.coeFn_smul c ((memLp_fourierCoeff_two f).toLp _)] with n h1 h2 h3
     rw [h1, RingHom.id_apply, h3, Pi.smul_apply, h2,
-      fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff.const_smul, smul_eq_mul]
+      fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff_const_smul, smul_eq_mul]
   norm_map' f := by
     rw [Lp.norm_def, Lp.norm_def]
     change (eLpNorm ((memLp_fourierCoeff_two f).toLp (fourierCoeff (T := T) f)) 2
       Measure.count).toReal = _
     rw [eLpNorm_congr_ae (memLp_fourierCoeff_two f).coeFn_toLp,
-      eLpNorm_fourierCoeff_two_eq (Lp.memLp f)]
+      (Lp.memLp f).eLpNorm_fourierCoeff_two_eq]
 
 /-- Definitional formula for `AddCircle.fourierTransformL2ₗᵢ`. -/
 theorem fourierTransformL2ₗᵢ_def (f : Lp ℂ 2 (haarAddCircle (T := T))) :
@@ -320,14 +276,13 @@ private theorem eLpNorm_fourierCoeff_le_of_memLp_two {p : ℝ≥0∞} (hp₁ : 1
     rw [← one_add_one_eq_two]
     exact add_le_add le_rfl hinv
   let g : Lp ℂ 2 (haarAddCircle (T := T)) := hf₂.toLp f
-  have hgp : MemLp g p haarAddCircle := (Lp.memLp g).mono_exponent hp₂
   have h0 : ∀ u : Lp ℂ 2 (haarAddCircle (T := T)), Integrable u haarAddCircle →
       eLpNorm (fourierTransformL2 u) ∞ Measure.count ≤
         (1 : ℝ≥0) * eLpNorm u 1 haarAddCircle := fun u _ ↦ by
     rw [eLpNorm_congr_ae (coeFn_fourierTransformL2_ae u), ENNReal.coe_one, one_mul]
-    exact eLpNorm_fourierCoeff_top_le u
+    exact TauCeti.eLpNorm_fourierCoeff_top_le u
   have hRT := ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
-    (fourierTransformL2 (T := T)) h0 norm_fourierTransformL2_le hq₂ g hgp
+    (fourierTransformL2 (T := T)) h0 norm_fourierTransformL2_le (p := p) hq₂ g
   rw [NNReal.one_rpow, NNReal.one_rpow, mul_one, ENNReal.coe_one, one_mul,
     eLpNorm_congr_ae (coeFn_fourierTransformL2_ae g), eLpNorm_congr_ae hf₂.coeFn_toLp] at hRT
   have hfg : fourierCoeff (T := T) f = fourierCoeff (T := T) g :=
@@ -372,12 +327,12 @@ theorem eLpNorm_fourierCoeff_le {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (hp₂ : p �
     have hgk_int : Integrable (g k) haarAddCircle := (g k).integrable_of_isFiniteMeasure
     have hdiff : fourierCoeff (T := T) (g k) n - fourierCoeff (T := T) f' n =
         fourierCoeff (T := T) (⇑(g k) - f') n := by
-      have hsum := congrFun (fourierCoeff.add (hgk_int.sub hf'₁) hf'₁) n
+      have hsum := congrFun (fourierCoeff_add (hgk_int.sub hf'₁) hf'₁) n
       simp only [Pi.add_apply, sub_add_cancel] at hsum
       exact (eq_sub_of_add_eq hsum.symm).symm
     rw [hdiff]
     have hle : ‖fourierCoeff (T := T) (⇑(g k) - f') n‖ₑ ≤ ENNReal.ofReal (ε / 2) :=
-      (norm_fourierCoeff_le_eLpNorm_one _ n).trans (hN k hk)
+      (TauCeti.eNorm_fourierCoeff_le_eLpNorm_one _ n).trans (hN k hk)
     have hreal : ‖fourierCoeff (T := T) (⇑(g k) - f') n‖ ≤ ε / 2 := by
       rw [← ofReal_norm] at hle
       exact (ENNReal.ofReal_le_ofReal_iff (half_pos hε).le).mp hle
@@ -406,7 +361,8 @@ theorem eLpNorm_fourierCoeff_le {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (hp₂ : p �
 theorem memLp_fourierCoeff {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2)
     {f : AddCircle T → ℂ} (hf : MemLp f p (haarAddCircle (T := T))) :
     MemLp (fourierCoeff (T := T) f) p.conjExponent Measure.count := by
-  rw [memLp_iff]
+  have hq : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero hq]
   exact (eLpNorm_fourierCoeff_le hp₁ hp₂ hf).trans_lt hf.eLpNorm_lt_top
 
 /-- **Hausdorff–Young Fourier coefficient operator on `L^p(AddCircle T)`** (`1 ≤ p ≤ 2`), as a
@@ -426,12 +382,12 @@ def fourierTransformLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp₂ : p ≤ 2) :
         filter_upwards [(hmem (f + g)).coeFn_toLp, (hmem f).coeFn_toLp, (hmem g).coeFn_toLp,
           Lp.coeFn_add ((hmem f).toLp _) ((hmem g).toLp _)] with n h1 h2 h3 h4
         rw [h1, h4, Pi.add_apply, h2, h3, fourierCoeff_congr_ae (Lp.coeFn_add f g),
-          fourierCoeff.add hf hg, Pi.add_apply]
+          fourierCoeff_add hf hg, Pi.add_apply]
       map_smul' := fun c f ↦ Lp.ext <| by
         filter_upwards [(hmem (c • f)).coeFn_toLp, (hmem f).coeFn_toLp,
           Lp.coeFn_smul c ((hmem f).toLp _)] with n h1 h2 h3
         rw [h1, RingHom.id_apply, h3, Pi.smul_apply, h2,
-          fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff.const_smul, smul_eq_mul] }
+          fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff_const_smul, smul_eq_mul] }
   refine Lmap.mkContinuous 1 fun f ↦ ?_
   rw [one_mul, Lp.norm_def, Lp.norm_def]
   change (eLpNorm ((hmem f).toLp (fourierCoeff (T := T) f)) p.conjExponent Measure.count).toReal ≤ _
@@ -538,13 +494,16 @@ end HausdorffYoung
 
 section SeriesAndMemLp
 
+private theorem ennreal_holderConjugate_ofReal {p q : ℝ} (hpq : p.HolderConjugate q) :
+    (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) :=
+  ENNReal.holderConjugate_iff.mpr <| by
+    rw [← ENNReal.ofReal_inv_of_pos hpq.pos, ← ENNReal.ofReal_inv_of_pos hpq.symm.pos,
+      ← ENNReal.ofReal_add (inv_nonneg.mpr hpq.pos.le) (inv_nonneg.mpr hpq.symm.pos.le),
+      hpq.inv_add_inv_eq_one, ENNReal.ofReal_one]
+
 private theorem ofReal_conjExponent_eq {p q : ℝ} (hpq : p.HolderConjugate q) :
     (ENNReal.ofReal p).conjExponent = ENNReal.ofReal q := by
-  have : (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) :=
-    ENNReal.holderConjugate_iff.mpr (by
-      rw [← ENNReal.ofReal_inv_of_pos hpq.pos, ← ENNReal.ofReal_inv_of_pos hpq.symm.pos,
-        ← ENNReal.ofReal_add (inv_nonneg.mpr hpq.pos.le) (inv_nonneg.mpr hpq.symm.pos.le),
-        hpq.inv_add_inv_eq_one, ENNReal.ofReal_one])
+  have := ennreal_holderConjugate_ofReal hpq
   exact ENNReal.HolderConjugate.conjExponent_eq
 
 /-- For conjugate real exponents `1 < p ≤ 2` and `q = p / (p - 1)`, the `q`-th powers of the
@@ -634,6 +593,34 @@ theorem rpow_inv_tsum_norm_fourierCoeff_rpow_le {p q : ℝ} (hpq : p.HolderConju
     integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
   have hexp : q / p * (1 / q) = 1 / p := by field_simp [hpq.symm.pos.ne']
   rwa [← Real.rpow_mul hI_nn, hexp] at hle
+
+/-- Real-exponent Hausdorff–Young inequality for Fourier coefficients on `AddCircle T`: for real
+Hölder conjugate exponents `1 < p ≤ 2` and `q = p / (p - 1)`,
+`(∑' k : ℤ, ‖fourierCoeff f k‖ ^ q) ^ (1 / q) ≤ ‖f‖_{L^p(haarAddCircle)}`. -/
+theorem rpow_tsum_norm_fourierCoeff_le {p q : ℝ} (hpq : p.HolderConjugate q) (hp₂ : p ≤ 2)
+    {f : AddCircle T → ℂ} (hf : MemLp f (ENNReal.ofReal p) (haarAddCircle (T := T))) :
+    (∑' k : ℤ, ‖fourierCoeff (T := T) f k‖ ^ q) ^ (1 / q) ≤
+      (eLpNorm f (ENNReal.ofReal p) (haarAddCircle (T := T))).toReal := by
+  have hp1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
+    simpa using ENNReal.ofReal_le_ofReal hpq.lt.le
+  have hp2 : ENNReal.ofReal p ≤ 2 := by simpa using ENNReal.ofReal_le_ofReal hp₂
+  have hhy := eLpNorm_fourierCoeff_le hp1 hp2 hf
+  rw [ofReal_conjExponent_eq hpq] at hhy
+  have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne'
+  have hsumm := summable_norm_fourierCoeff_rpow hpq hp₂ hf
+  have hLHS : eLpNorm (fourierCoeff (T := T) f) (ENNReal.ofReal q) Measure.count =
+      ENNReal.ofReal ((∑' k : ℤ, ‖fourierCoeff (T := T) f k‖ ^ q) ^ (1 / q)) := by
+    rw [eLpNorm_count_eq_tsum hq0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hpq.symm.pos.le,
+      ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
+        (one_div_nonneg.mpr hpq.symm.pos.le),
+      ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) hsumm]
+    congr 1
+    exact tsum_congr fun k ↦ by
+      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpq.symm.pos.le]
+  rw [hLHS] at hhy
+  have hle := ENNReal.toReal_mono hf.eLpNorm_lt_top.ne hhy
+  rwa [ENNReal.toReal_ofReal (Real.rpow_nonneg
+    (tsum_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) _)] at hle
 
 /-- **Sequence-space (`Memℓp`) Hausdorff–Young theorem on `AddCircle T`:** for all real `1 ≤ p ≤ 2`
 and `f ∈ L^p(AddCircle T)`, `Memℓp (fourierCoeff f) (ENNReal.ofReal p).conjExponent`, covering
@@ -726,37 +713,8 @@ theorem memℓp_fourierCoeff_lp {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2)
 private theorem lp_norm_eq_toReal_eLpNorm_count {q : ℝ≥0∞} (hq : 1 ≤ q)
     (x : lp (fun _ : ℤ ↦ ℂ) q) :
     ‖x‖ = (eLpNorm (⇑x) q Measure.count).toReal := by
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
-  rcases eq_or_ne q ∞ with rfl | hq_top
-  · rw [lp.norm_eq_ciSup, eLpNorm_exponent_top (measurable_of_countable _).aestronglyMeasurable,
-      eLpNormEssSup_count]
-    obtain ⟨C, hC⟩ := x.2.bddAbove
-    have hbdd_norm : BddAbove (Set.range fun n : ℤ ↦ ‖x n‖) := ⟨C, hC⟩
-    have hle_enn : (⨆ n : ℤ, ‖x n‖ₑ) ≤ ENNReal.ofReal (⨆ n : ℤ, ‖x n‖) :=
-      iSup_le fun n ↦ by
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (le_ciSup hbdd_norm n)
-    have hne_top : (⨆ n : ℤ, ‖x n‖ₑ) ≠ ∞ :=
-      ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle_enn
-    refine le_antisymm ?_ ?_
-    · refine ciSup_le fun n ↦ ?_
-      change ‖x n‖ ≤ (⨆ k : ℤ, ‖x k‖ₑ).toReal
-      rw [← ENNReal.ofReal_le_iff_le_toReal hne_top, ofReal_norm]
-      exact le_iSup (fun k : ℤ ↦ ‖x k‖ₑ) n
-    · exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle_enn).trans_eq
-        (ENNReal.toReal_ofReal (Real.iSup_nonneg fun _ ↦ norm_nonneg _))
-  · have hqpos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
-    rw [lp.norm_eq_tsum_rpow hqpos,
-      eLpNorm_eq_eLpNorm' hq0 hq_top (measurable_of_countable _).aestronglyMeasurable,
-      eLpNorm', lintegral_count]
-    have hsumm : Summable fun n : ℤ ↦ ‖x n‖ ^ q.toReal := x.2.summable hqpos
-    have htsum : ∑' n : ℤ, ‖x n‖ₑ ^ q.toReal = ENNReal.ofReal (∑' n : ℤ, ‖x n‖ ^ q.toReal) := by
-      rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) hsumm]
-      exact tsum_congr fun n ↦ by
-        rw [← ofReal_norm, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hqpos.le]
-    rw [htsum, ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity)
-        (one_div_nonneg.mpr hqpos.le),
-      ENNReal.toReal_ofReal (Real.rpow_nonneg (tsum_nonneg fun _ ↦ by positivity) _)]
+  have : Fact (1 ≤ q) := ⟨hq⟩
+  rw [lp.eLpNorm_count, toReal_eNorm]
 
 /-- Norm bound in the sequence space `ℓ^{p'}(ℤ, ℂ)` for `f : Lp ℂ (ENNReal.ofReal p) haarAddCircle`
 when `1 ≤ p ≤ 2`. -/
@@ -794,10 +752,10 @@ def fourierCoeffSeqCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp₂ : p ≤ 2) :
         have hg := (Lp.memLp g).integrable Fact.out
         change fourierCoeff (T := T) (f + g) n =
           fourierCoeff (T := T) f n + fourierCoeff (T := T) g n
-        rw [fourierCoeff_congr_ae (Lp.coeFn_add f g), fourierCoeff.add hf hg, Pi.add_apply]
+        rw [fourierCoeff_congr_ae (Lp.coeFn_add f g), fourierCoeff_add hf hg, Pi.add_apply]
       map_smul' := fun c f ↦ lp.ext <| funext fun n ↦ by
         change fourierCoeff (T := T) (c • f) n = c * fourierCoeff (T := T) f n
-        rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff.const_smul, smul_eq_mul] }
+        rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff_const_smul, smul_eq_mul] }
     1 fun f ↦ by simpa using norm_fourierCoeffSeq_ennreal_le hp₂ f
 
 /-- Definitional coordinate formula for `AddCircle.fourierCoeffSeqCLM`. -/
@@ -820,28 +778,305 @@ theorem norm_fourierCoeffSeqCLM_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp₂ : p 
 
 end SeriesAndMemLp
 
-/-! ### 6. Concrete Equality, Sharpness, and `p = 1` vs `p = 2` Witnesses -/
+/-! ### 6. Synthesis Hausdorff–Young Inequality on `AddCircle T` -/
+
+section Synthesis
+
+private theorem le_two_of_holderConjugate_real {p' p : ℝ} (hpq : p'.HolderConjugate p)
+    (hp : 2 ≤ p) : p' ≤ 2 := by
+  have hp_inv : p⁻¹ ≤ (2 : ℝ)⁻¹ := inv_anti₀ zero_lt_two hp
+  have hp'_inv : (2 : ℝ)⁻¹ ≤ p'⁻¹ := by linarith [hpq.inv_add_inv_eq_one]
+  have hmul := mul_le_mul_of_nonneg_right hp'_inv hpq.pos.le
+  rw [inv_mul_cancel₀ hpq.pos.ne'] at hmul
+  linarith
+
+private theorem memℓp_of_summable {c : ℤ → ℂ} (hc : Summable c) {r : ℝ≥0∞} (hr : 1 ≤ r) :
+    Memℓp c r := by
+  have h1 : Memℓp c 1 := (memℓp_gen_iff (by simp)).mpr (by simpa using hc.norm)
+  exact h1.of_exponent_ge hr
+
+private def lpCountLinearIsometry :
+    Lp ℂ 2 (Measure.count : Measure ℤ) →ₗᵢ[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 where
+  toFun c := ⟨⇑c, (memℓp_iff_eLpNorm_count_lt_top two_ne_zero).mpr (Lp.eLpNorm_lt_top c)⟩
+  map_add' c₁ c₂ := lp.ext <| funext <| Measure.ae_count_iff.mp (Lp.coeFn_add c₁ c₂)
+  map_smul' α c := lp.ext <| funext <| Measure.ae_count_iff.mp (Lp.coeFn_smul α c)
+  norm_map' c := by
+    let clp : lp (fun _ : ℤ ↦ ℂ) 2 :=
+      ⟨⇑c, (memℓp_iff_eLpNorm_count_lt_top two_ne_zero).mpr (Lp.eLpNorm_lt_top c)⟩
+    have heq : eLpNorm (⇑c) 2 Measure.count = ‖clp‖ₑ := lp.eLpNorm_count (E := ℂ) clp
+    rw [Lp.norm_def, heq, toReal_eNorm]
+    rfl
+
+private def fourierSynthesisL2 :
+    Lp ℂ 2 (Measure.count : Measure ℤ) →L[ℂ] Lp ℂ 2 (haarAddCircle (T := T)) :=
+  ((fourierBasis (T := T)).repr.symm.toLinearIsometry.comp
+    lpCountLinearIsometry).toContinuousLinearMap
+
+private theorem fourierSynthesisL2_apply (c : Lp ℂ 2 (Measure.count : Measure ℤ)) :
+    fourierSynthesisL2 (T := T) c =
+      (fourierBasis (T := T)).repr.symm (lpCountLinearIsometry c) :=
+  rfl
+
+private theorem norm_fourierSynthesisL2_le :
+    ‖fourierSynthesisL2 (T := T)‖ ≤ (1 : ℝ≥0) :=
+  LinearIsometry.norm_toContinuousLinearMap_le _
+
+omit hT in
+/-- If `c : ℤ → ℂ` is summable, then the Fourier series `x ↦ ∑' k : ℤ, c k * fourier k x` defines
+a continuous function on `AddCircle T`. -/
+theorem continuous_tsum_fourier {c : ℤ → ℂ} (hc : Summable c) :
+    Continuous fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x :=
+  continuous_tsum (fun k ↦ continuous_const.mul (fourier k).continuous) hc.norm fun k x ↦ by
+    rw [norm_mul, show ‖fourier (T := T) k x‖ = 1 from Circle.norm_coe _, mul_one]
+
+/-- If `c : ℤ → ℂ` is summable, then the pointwise Fourier series
+`x ↦ ∑' k : ℤ, c k * fourier k x` belongs to `L^p(haarAddCircle)` for every `p : ℝ≥0∞`. -/
+theorem memLp_tsum_fourier {c : ℤ → ℂ} (hc : Summable c) (p : ℝ≥0∞) :
+    MemLp (fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x) p
+      (haarAddCircle (T := T)) :=
+  (continuous_tsum_fourier hc).memLp_of_hasCompactSupport (.of_compactSpace _)
+
+private theorem fourierBasis_repr_symm_ae_eq_tsum {c : lp (fun _ : ℤ ↦ ℂ) 2}
+    (hc : Summable (⇑c)) :
+    ((fourierBasis (T := T)).repr.symm c : AddCircle T → ℂ) =ᵐ[haarAddCircle (T := T)]
+      fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x := by
+  set g : AddCircle T → ℂ := fun x ↦ ∑' k : ℤ, c k * fourier (T := T) k x
+  have hg₂ : MemLp g 2 (haarAddCircle (T := T)) := memLp_tsum_fourier hc 2
+  have hg_smul : g = fun x : AddCircle T ↦ ∑' k : ℤ, fourier (T := T) k x • c k := by
+    funext x
+    exact tsum_congr fun k ↦ by rw [smul_eq_mul, mul_comm]
+  have hcoeff : fourierCoeff (T := T) g = ⇑c := by
+    rw [hg_smul]
+    exact fourierCoeff_tsum_fourier_smul hc.norm
+  have heq : (fourierBasis (T := T)).repr.symm c = hg₂.toLp g := by
+    apply (fourierBasis (T := T)).repr.injective
+    rw [LinearIsometryEquiv.apply_symm_apply]
+    ext k
+    rw [fourierBasis_repr, fourierCoeff_congr_ae hg₂.coeFn_toLp, hcoeff]
+  rw [heq]
+  exact hg₂.coeFn_toLp
+
+private theorem eLpNorm_fourierSynthesisL2_top_le (c : Lp ℂ 2 (Measure.count : Measure ℤ))
+    (hc : Integrable c Measure.count) :
+    eLpNorm (fourierSynthesisL2 (T := T) c) ∞ (haarAddCircle (T := T)) ≤
+      (1 : ℝ≥0) * eLpNorm c 1 Measure.count := by
+  have hsum_norm : Summable fun k : ℤ ↦ ‖c k‖ := integrable_count_iff.mp hc
+  have hsum : Summable (⇑c) := hsum_norm.of_norm
+  have hae : (fourierSynthesisL2 (T := T) c : AddCircle T → ℂ) =ᵐ[haarAddCircle (T := T)]
+      fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x :=
+    fourierBasis_repr_symm_ae_eq_tsum hsum
+  rw [ENNReal.coe_one, one_mul, eLpNorm_congr_ae hae]
+  refine (eLpNorm_le_of_ae_bound (C := ∑' k : ℤ, ‖c k‖)
+      (continuous_tsum_fourier hsum).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ ?_)).trans ?_
+  · refine (norm_tsum_le_tsum_norm ?_).trans_eq (tsum_congr fun k ↦ ?_)
+    · exact hsum_norm.congr fun k ↦ by
+        rw [norm_mul, show ‖fourier (T := T) k x‖ = 1 from Circle.norm_coe _, mul_one]
+    · rw [norm_mul, show ‖fourier (T := T) k x‖ = 1 from Circle.norm_coe _, mul_one]
+  · simp only [ENNReal.toReal_top, inv_zero, ENNReal.rpow_zero, one_mul]
+    rw [eLpNorm_one_eq_lintegral_eNorm .of_discrete, lintegral_count,
+      ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum_norm]
+    exact le_of_eq (tsum_congr fun k ↦ ofReal_norm (c k))
+
+/-- **Synthesis Hausdorff–Young inequality on `AddCircle T` (`L²` isometry form).** For Hölder
+conjugate exponents `p', p : ℝ≥0∞` with `2 ≤ p` and every `c ∈ ℓ²(ℤ, ℂ)`, the synthesized
+function `(fourierBasis (T := T)).repr.symm c` satisfies
+`‖(fourierBasis (T := T)).repr.symm c‖_{L^p(haarAddCircle)} ≤ ‖c‖_{ℓ^{p'}(ℤ)}`. -/
+theorem eLpNorm_fourierBasis_repr_symm_le {p' p : ℝ≥0∞} [p'.HolderConjugate p] (hp : 2 ≤ p)
+    (c : lp (fun _ : ℤ ↦ ℂ) 2) :
+    eLpNorm ((fourierBasis (T := T)).repr.symm c) p (haarAddCircle (T := T)) ≤
+      eLpNorm (⇑c) p' Measure.count := by
+  have hc₂ : MemLp (⇑c) 2 Measure.count := by
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, lp.eLpNorm_count (E := ℂ)]
+    exact eNorm_lt_top
+  let C := hc₂.toLp (⇑c)
+  have hC_eq : (C : ℤ → ℂ) = ⇑c := funext (Measure.ae_count_iff.mp hc₂.coeFn_toLp)
+  have hsym : fourierSynthesisL2 (T := T) C = (fourierBasis (T := T)).repr.symm c := by
+    rw [fourierSynthesisL2_apply]
+    congr 1
+    ext k
+    exact congrFun hC_eq k
+  have hRT := ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
+    (fourierSynthesisL2 (T := T)) eLpNorm_fourierSynthesisL2_top_le norm_fourierSynthesisL2_le
+    (p := p') hp C
+  rw [NNReal.one_rpow, NNReal.one_rpow, mul_one, ENNReal.coe_one, one_mul, hsym, hC_eq] at hRT
+  exact hRT
+
+/-- For real Hölder conjugate exponents `1 < p' ≤ 2 ≤ p < ∞` and `c : ℤ → ℂ` with
+`Summable (fun k ↦ ‖c k‖ ^ p')`, we have `c ∈ ℓ²(ℤ)` and the `L²` Fourier synthesis of `c` belongs
+to `L^p(haarAddCircle)`. -/
+theorem memLp_fourierBasis_repr_symm {p' p : ℝ} (hpq : p'.HolderConjugate p) (hp : 2 ≤ p)
+    {c : ℤ → ℂ} (hc : Summable fun k : ℤ ↦ ‖c k‖ ^ p') :
+    ∃ hc₂ : Memℓp c 2,
+      MemLp ((fourierBasis (T := T)).repr.symm ⟨c, hc₂⟩) (ENNReal.ofReal p)
+        (haarAddCircle (T := T)) := by
+  let _ : (ENNReal.ofReal p').HolderConjugate (ENNReal.ofReal p) :=
+    ennreal_holderConjugate_ofReal hpq
+  have hp'_le_two : p' ≤ 2 := le_two_of_holderConjugate_real hpq hp
+  have hmem_p' : Memℓp c (ENNReal.ofReal p') :=
+    (memℓp_gen_iff (by simpa [ENNReal.toReal_ofReal hpq.pos.le] using hpq.pos)).mpr
+      (by simpa [ENNReal.toReal_ofReal hpq.pos.le] using hc)
+  have hc₂ : Memℓp c 2 :=
+    hmem_p'.of_exponent_ge (by simpa using ENNReal.ofReal_le_ofReal hp'_le_two)
+  refine ⟨hc₂, (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne').mpr ?_⟩
+  have hp2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+  have hlt : eLpNorm c (ENNReal.ofReal p') Measure.count < ∞ :=
+    (memℓp_iff_eLpNorm_count_lt_top (ENNReal.ofReal_pos.mpr hpq.pos).ne').mp hmem_p'
+  exact (eLpNorm_fourierBasis_repr_symm_le (p' := ENNReal.ofReal p') hp2 ⟨c, hc₂⟩).trans_lt hlt
+
+/-- **Synthesis Hausdorff–Young inequality for summable Fourier series on `AddCircle T`.** For
+real Hölder conjugate exponents `1 < p' ≤ 2 ≤ p < ∞` and any summable sequence `c : ℤ → ℂ`,
+`‖x ↦ ∑' k : ℤ, c k * fourier k x‖_{L^p(haarAddCircle)} ≤ (∑' k : ℤ, ‖c k‖ ^ p') ^ (1 / p')`. -/
+theorem eLpNorm_tsum_fourier_le {p' p : ℝ} (hpq : p'.HolderConjugate p) (hp : 2 ≤ p)
+    {c : ℤ → ℂ} (hc : Summable c) :
+    eLpNorm (fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x) (ENNReal.ofReal p)
+      (haarAddCircle (T := T)) ≤ ENNReal.ofReal ((∑' k : ℤ, ‖c k‖ ^ p') ^ (1 / p')) := by
+  let _ : (ENNReal.ofReal p').HolderConjugate (ENNReal.ofReal p) :=
+    ennreal_holderConjugate_ofReal hpq
+  have hc₂ : Memℓp c 2 := memℓp_of_summable hc one_le_two
+  have hp1' : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p' := by
+    simpa using ENNReal.ofReal_le_ofReal hpq.lt.le
+  have hmem_p' : Memℓp c (ENNReal.ofReal p') := memℓp_of_summable hc hp1'
+  have hsumm_p' : Summable fun k : ℤ ↦ ‖c k‖ ^ p' := by
+    have h := (memℓp_gen_iff (by rw [ENNReal.toReal_ofReal hpq.pos.le]; exact hpq.pos)).mp hmem_p'
+    simpa [ENNReal.toReal_ofReal hpq.pos.le] using h
+  have hp2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+  have hae : ((fourierBasis (T := T)).repr.symm ⟨c, hc₂⟩ : AddCircle T → ℂ) =ᵐ[haarAddCircle]
+      fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x :=
+    fourierBasis_repr_symm_ae_eq_tsum (T := T) (c := ⟨c, hc₂⟩) hc
+  rw [← eLpNorm_congr_ae hae]
+  refine (eLpNorm_fourierBasis_repr_symm_le (p' := ENNReal.ofReal p') hp2 ⟨c, hc₂⟩).trans_eq ?_
+  change eLpNorm c (ENNReal.ofReal p') Measure.count = _
+  have hp'0 : ENNReal.ofReal p' ≠ 0 := (ENNReal.ofReal_pos.mpr hpq.pos).ne'
+  rw [eLpNorm_count_eq_tsum hp'0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hpq.pos.le,
+    ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
+      (one_div_nonneg.mpr hpq.pos.le),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) hsumm_p']
+  congr 1
+  exact tsum_congr fun k ↦ by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpq.pos.le]
+
+/-- **Synthesis Hausdorff–Young inequality for finite trigonometric sums on `AddCircle T`.** For
+real Hölder conjugate exponents `1 < p' ≤ 2 ≤ p < ∞`, any finite frequency set `s : Finset ℤ`, and
+any coefficients `c : ℤ → ℂ`,
+`‖x ↦ ∑ k ∈ s, c k * fourier k x‖_{L^p(haarAddCircle)} ≤ (∑ k ∈ s, ‖c k‖ ^ p') ^ (1 / p')`. -/
+theorem eLpNorm_sum_fourier_le {p' p : ℝ} (hpq : p'.HolderConjugate p) (hp : 2 ≤ p)
+    (s : Finset ℤ) (c : ℤ → ℂ) :
+    eLpNorm (fun x : AddCircle T ↦ ∑ k ∈ s, c k * fourier (T := T) k x) (ENNReal.ofReal p)
+      (haarAddCircle (T := T)) ≤ ENNReal.ofReal ((∑ k ∈ s, ‖c k‖ ^ p') ^ (1 / p')) := by
+  classical
+  let c' : ℤ → ℂ := fun k ↦ if k ∈ s then c k else 0
+  have hc'_zero : ∀ k ∉ s, c' k = 0 := fun k hk ↦
+    ite_eq_right_iff.mpr fun hks ↦ False.elim (hk hks)
+  have hc' : Summable c' := summable_of_ne_finset_zero hc'_zero
+  have hfn : (fun x : AddCircle T ↦ ∑ k ∈ s, c k * fourier (T := T) k x) =
+      fun x : AddCircle T ↦ ∑' k : ℤ, c' k * fourier (T := T) k x := by
+    funext x
+    rw [tsum_eq_sum fun k hk ↦ by rw [hc'_zero k hk, zero_mul]]
+    exact Finset.sum_congr rfl fun k hk ↦ by simp [c', hk]
+  have hsum_rhs : ∑' k : ℤ, ‖c' k‖ ^ p' = ∑ k ∈ s, ‖c k‖ ^ p' := by
+    rw [tsum_eq_sum fun k hk ↦ by rw [hc'_zero k hk, norm_zero, Real.zero_rpow hpq.pos.ne']]
+    exact Finset.sum_congr rfl fun k hk ↦ by simp [c', hk]
+  rw [hfn, ← hsum_rhs]
+  exact eLpNorm_tsum_fourier_le hpq hp hc'
+
+end Synthesis
+
+/-! ### 7. Real-Interval Transfers on `(a, a + T)` and `(-π, π)` -/
+
+section RealInterval
+
+/-- For any period `T > 0`, interval basepoint `a : ℝ`, exponent `p : ℝ≥0∞`, and summable
+coefficients `c : ℤ → ℂ`, the lifted Fourier series `θ ↦ ∑' k : ℤ, c k * fourier k θ` belongs to
+`L^p` on `Set.Ioo a (a + T)` with respect to Lebesgue measure. -/
+theorem memLp_tsum_exp_Ioo (a : ℝ) {c : ℤ → ℂ} (hc : Summable c) (p : ℝ≥0∞) :
+    MemLp (fun θ : ℝ ↦ ∑' k : ℤ, c k * fourier (T := T) k (θ : AddCircle T)) p
+      (volume.restrict (Ioo a (a + T))) := by
+  rw [restrict_Ioo_eq_restrict_Ioc]
+  have hmem_vol : MemLp (fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x) p volume :=
+    (memLp_haarAddCircle_iff (T := T)).mp (memLp_tsum_fourier hc p)
+  exact hmem_vol.comp_measurePreserving (AddCircle.measurePreserving_mk T a)
+
+/-- **Synthesis Hausdorff–Young inequality on `(a, a + T)`.** For real Hölder conjugate exponents
+`1 < p' ≤ 2 ≤ p < ∞`, period `T > 0`, `a : ℝ`, and summable `c : ℤ → ℂ`,
+`‖θ ↦ ∑' k : ℤ, c k * fourier k θ‖_{L^p(Ioo a (a + T))} ≤ T ^ (1 / p) * ‖c‖_{ℓ^{p'}(ℤ)}`. -/
+theorem eLpNorm_tsum_exp_Ioo_le {p' p : ℝ} (hpq : p'.HolderConjugate p) (hp : 2 ≤ p)
+    (a : ℝ) {c : ℤ → ℂ} (hc : Summable c) :
+    eLpNorm (fun θ : ℝ ↦ ∑' k : ℤ, c k * fourier (T := T) k (θ : AddCircle T))
+      (ENNReal.ofReal p) (volume.restrict (Ioo a (a + T))) ≤
+      ENNReal.ofReal (T ^ (1 / p) * (∑' k : ℤ, ‖c k‖ ^ p') ^ (1 / p')) := by
+  have hg_cont : Continuous fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x :=
+    continuous_tsum_fourier hc
+  rw [restrict_Ioo_eq_restrict_Ioc]
+  have hcomp := eLpNorm_comp_measurePreserving (p := ENNReal.ofReal p)
+    hg_cont.aestronglyMeasurable (AddCircle.measurePreserving_mk T a)
+  change eLpNorm ((fun x : AddCircle T ↦ ∑' k : ℤ, c k * fourier (T := T) k x) ∘
+    ((↑) : ℝ → AddCircle T)) (ENNReal.ofReal p) (volume.restrict (Ioc a (a + T))) ≤ _
+  rw [hcomp, AddCircle.volume_eq_smul_haarAddCircle,
+    eLpNorm_smul_measure_of_ne_zero (ENNReal.ofReal_pos.mpr hT.out).ne', smul_eq_mul,
+    ENNReal.ofReal_mul (Real.rpow_nonneg hT.out.le _)]
+  have hexp : (1 / ENNReal.ofReal p).toReal = 1 / p := by
+    rw [one_div, ENNReal.toReal_inv, ENNReal.toReal_ofReal hpq.symm.pos.le, one_div]
+  rw [hexp, ← ENNReal.ofReal_rpow_of_pos hT.out]
+  have hhy := eLpNorm_tsum_fourier_le (T := T) hpq hp hc
+  gcongr
+
+omit hT in
+private theorem fourier_two_pi_coe_apply (k : ℤ) (θ : ℝ) :
+    fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) =
+      Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I) := by
+  rw [fourier_coe_apply]
+  congr 1
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  push_cast
+  field_simp [hpi]
+
+omit hT in
+/-- For summable `c : ℤ → ℂ` and any `p : ℝ≥0∞`, the `2π`-periodic exponential series
+`θ ↦ ∑' k : ℤ, c k * Complex.exp (k * θ * I)` belongs to `L^p((-π, π))`. -/
+theorem memLp_tsum_cexp_Ioo_neg_pi_pi {c : ℤ → ℂ} (hc : Summable c) (p : ℝ≥0∞) :
+    MemLp (fun θ : ℝ ↦ ∑' k : ℤ, c k * Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I)) p
+      (volume.restrict (Ioo (-Real.pi) Real.pi)) := by
+  let _ : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+  have h := memLp_tsum_exp_Ioo (T := 2 * Real.pi) (-Real.pi) hc p
+  have hIoo : -Real.pi + 2 * Real.pi = Real.pi := by ring
+  rw [hIoo] at h
+  exact h.ae_eq (ae_of_all _ fun θ ↦ tsum_congr fun k ↦ by rw [fourier_two_pi_coe_apply])
+
+omit hT in
+/-- **Synthesis Hausdorff–Young inequality for `2π`-periodic exponential series on `(-π, π)`.**
+For real Hölder conjugate exponents `1 < p' ≤ 2 ≤ p < ∞` and summable `c : ℤ → ℂ`,
+`‖θ ↦ ∑' k : ℤ, c k * exp(k θ i)‖_{L^p((-π, π))} ≤ (2π) ^ (1 / p) * ‖c‖_{ℓ^{p'}(ℤ)}`. -/
+theorem eLpNorm_tsum_cexp_Ioo_neg_pi_pi_le {p' p : ℝ} (hpq : p'.HolderConjugate p) (hp : 2 ≤ p)
+    {c : ℤ → ℂ} (hc : Summable c) :
+    eLpNorm (fun θ : ℝ ↦ ∑' k : ℤ, c k * Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I))
+      (ENNReal.ofReal p) (volume.restrict (Ioo (-Real.pi) Real.pi)) ≤
+      ENNReal.ofReal ((2 * Real.pi) ^ (1 / p) * (∑' k : ℤ, ‖c k‖ ^ p') ^ (1 / p')) := by
+  let _ : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+  have h := eLpNorm_tsum_exp_Ioo_le (T := 2 * Real.pi) hpq hp (-Real.pi) hc
+  have hIoo : -Real.pi + 2 * Real.pi = Real.pi := by ring
+  rw [hIoo] at h
+  have hfn : (fun θ : ℝ ↦ ∑' k : ℤ, c k * Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I)) =
+      fun θ : ℝ ↦ ∑' k : ℤ, c k * fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) :=
+    funext fun θ ↦ tsum_congr fun k ↦ by rw [fourier_two_pi_coe_apply]
+  rwa [hfn]
+
+end RealInterval
+
+/-! ### 8. Concrete Equality, Sharpness, and `p = 1` vs `p = 2` Witnesses -/
 
 section Witnesses
 
 private theorem eLpNorm_single_one_count {q : ℝ≥0∞} (hq : q ≠ 0) (n : ℤ) :
     eLpNorm (Pi.single n (1 : ℂ) : ℤ → ℂ) q Measure.count = 1 := by
   rcases eq_or_ne q ∞ with rfl | hq_top
-  · rw [eLpNorm_exponent_top (measurable_of_countable _).aestronglyMeasurable,
-      eLpNormEssSup_count]
-    refine le_antisymm (ciSup_le fun k ↦ by
-      rcases eq_or_ne k n with rfl | hkn <;> simp [*]) ?_
-    simpa using le_ciSup (f := fun k : ℤ ↦ ‖(Pi.single n (1 : ℂ) : ℤ → ℂ) k‖ₑ)
-      (OrderTop.bddAbove _) n
+  · rw [eLpNorm_count_top]
+    refine le_antisymm (iSup_le fun k ↦ by rcases eq_or_ne k n with rfl | hkn <;> simp [*]) ?_
+    exact le_iSup_of_le n (by simp)
   · have hqpos : 0 < q.toReal := ENNReal.toReal_pos hq hq_top
-    rw [eLpNorm_eq_eLpNorm' hq hq_top (measurable_of_countable _).aestronglyMeasurable,
-      eLpNorm', lintegral_count]
-    have htsum : ∑' k : ℤ, ‖(Pi.single n (1 : ℂ) : ℤ → ℂ) k‖ₑ ^ q.toReal = 1 := by
-      rw [tsum_eq_single n]
-      · simp
-      · intro k hkn
-        simp [Pi.single_eq_of_ne hkn, ENNReal.zero_rpow_of_pos hqpos]
-    rw [htsum, ENNReal.one_rpow]
+    rw [eLpNorm_count_eq_tsum hq hq_top,
+      tsum_eq_single n fun k hkn ↦ by simp [Pi.single_eq_of_ne hkn, ENNReal.zero_rpow_of_pos hqpos]]
+    simp
 
 /-- Every Fourier monomial `fourier n` has unit `L^q(haarAddCircle)` norm for `q ≠ 0`. -/
 theorem eLpNorm_fourier_eq_one {q : ℝ≥0∞} (hq : q ≠ 0) (n : ℤ) :
@@ -856,16 +1091,50 @@ theorem eLpNorm_fourier_eq_one {q : ℝ≥0∞} (hq : q ≠ 0) (n : ℤ) :
       aestronglyMeasurable_const hnorm, eLpNorm_const' (1 : ℂ) hq hq_top]
     simp [measure_univ]
 
+/-- **General nonzero-exponent sharpness witness on `fourier n`:** every pure Fourier character
+`fourier n` attains exact equality
+`‖fourierCoeff (fourier n)‖_{ℓ^q(ℤ)} = ‖fourier n‖_{L^p(haarAddCircle)} = 1` for all nonzero
+exponents `p, q : ℝ≥0∞`. -/
+theorem eLpNorm_fourierCoeff_fourier_eq_of_ne_zero {p q : ℝ≥0∞} (hp0 : p ≠ 0) (hq0 : q ≠ 0)
+    (n : ℤ) :
+    eLpNorm (fourierCoeff (T := T) (fourier n)) q Measure.count =
+        eLpNorm (fourier (T := T) n) p (haarAddCircle (T := T)) ∧
+      eLpNorm (fourier (T := T) n) p (haarAddCircle (T := T)) = 1 := by
+  rw [fourierCoeff_fourier, eLpNorm_single_one_count hq0 n, eLpNorm_fourier_eq_one hp0 n]
+  exact ⟨rfl, rfl⟩
+
 /-- **Sharpness witness on `fourier n`:** for every `1 ≤ p ≤ 2` and every frequency `n : ℤ`,
 `fourier n` achieves exact equality `1 = 1` in `AddCircle.eLpNorm_fourierCoeff_le`. -/
 theorem eLpNorm_fourierCoeff_fourier_eq {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (n : ℤ) :
     eLpNorm (fourierCoeff (T := T) (fourier n)) p.conjExponent Measure.count =
         eLpNorm (fourier (T := T) n) p (haarAddCircle (T := T)) ∧
-      eLpNorm (fourier (T := T) n) p (haarAddCircle (T := T)) = 1 := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp₁).ne'
-  have hq0 : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
-  rw [fourierCoeff_fourier, eLpNorm_single_one_count hq0 n, eLpNorm_fourier_eq_one hp0 n]
-  exact ⟨rfl, rfl⟩
+      eLpNorm (fourier (T := T) n) p (haarAddCircle (T := T)) = 1 :=
+  eLpNorm_fourierCoeff_fourier_eq_of_ne_zero
+    (zero_lt_one.trans_le hp₁).ne' (zero_lt_one.trans_le le_self_add).ne' n
+
+/-- **Sharpness of the synthesis Hausdorff–Young inequality:** for Hölder conjugate real exponents
+`1 < p' ≤ 2 ≤ p < ∞` and any frequency `n : ℤ`, the single-mode sequence `c = Pi.single n 1`
+attains exact equality in `AddCircle.eLpNorm_tsum_fourier_le`, with both sides equal to `1`. -/
+theorem eLpNorm_tsum_fourier_single_eq {p' p : ℝ} (hpq : p'.HolderConjugate p) (n : ℤ) :
+    eLpNorm (fun x : AddCircle T ↦
+        ∑' k : ℤ, (Pi.single n (1 : ℂ) : ℤ → ℂ) k * fourier (T := T) k x)
+      (ENNReal.ofReal p) (haarAddCircle (T := T)) =
+      ENNReal.ofReal ((∑' k : ℤ, ‖(Pi.single n (1 : ℂ) : ℤ → ℂ) k‖ ^ p') ^ (1 / p')) ∧
+      ENNReal.ofReal ((∑' k : ℤ, ‖(Pi.single n (1 : ℂ) : ℤ → ℂ) k‖ ^ p') ^ (1 / p')) = 1 := by
+  have hfn : (fun x : AddCircle T ↦
+      ∑' k : ℤ, (Pi.single n (1 : ℂ) : ℤ → ℂ) k * fourier (T := T) k x) =
+      fourier (T := T) n := by
+    funext x
+    rw [tsum_eq_single n fun k hk ↦ by simp [hk], Pi.single_eq_same, one_mul]
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne'
+  have hLHS : eLpNorm (fourier (T := T) n) (ENNReal.ofReal p) (haarAddCircle (T := T)) = 1 :=
+    eLpNorm_fourier_eq_one hp0 n
+  have hRHS : ENNReal.ofReal ((∑' k : ℤ,
+      ‖(Pi.single n (1 : ℂ) : ℤ → ℂ) k‖ ^ p') ^ (1 / p')) = 1 := by
+    rw [tsum_eq_single n fun k hk ↦ by simp [hk, Real.zero_rpow hpq.pos.ne']]
+    simp
+  rw [hfn]
+  exact ⟨hLHS.trans hRHS.symm, hRHS⟩
 
 /-- **Sharpness series witness on `fourier n`:** for every real conjugate pair `p.HolderConjugate q`
 with `p ≤ 2`, `fourier n` achieves equality `1 = 1` in `AddCircle.tsum_norm_fourierCoeff_rpow_le`.
@@ -908,7 +1177,7 @@ theorem fourierCoeff_one_add_fourier_one (n : ℤ) :
   have hf : (fun θ : AddCircle T ↦ (1 : ℂ) + fourier 1 θ) =
       (fun θ : AddCircle T ↦ fourier (T := T) 0 θ) + fun θ ↦ fourier (T := T) 1 θ := by
     ext θ; simp
-  rw [hf, congrFun (fourierCoeff.add hf0 hf1) n, fourierCoeff_fourier, fourierCoeff_fourier]
+  rw [hf, congrFun (fourierCoeff_add hf0 hf1) n, fourierCoeff_fourier, fourierCoeff_fourier]
   simp [Pi.single_apply]
 
 /-- **`p = 1` vs `p = 2` separation witness on `θ ↦ 1 + fourier 1 θ`:**
@@ -972,7 +1241,7 @@ theorem witness_p1_vs_p2 :
     have hf2 : MemLp f 2 (haarAddCircle (T := T)) :=
       (hf_cont.memLp_top_of_hasCompactSupport (.of_compactSpace _) haarAddCircle).mono_exponent
         le_top
-    rw [← eLpNorm_fourierCoeff_two_eq hf2, h2_coeff]
+    rw [← hf2.eLpNorm_fourierCoeff_two_eq, h2_coeff]
   have h_one_lt : 1 < eLpNorm f 1 (haarAddCircle (T := T)) := by
     have hf1 : Integrable f haarAddCircle :=
       hf_cont.integrable_of_hasCompactSupport (.of_compactSpace _)
@@ -1002,13 +1271,13 @@ theorem witness_p1_vs_p2 :
         field_simp
         ring
       have hval : fourier (-1) (((T / 4 : ℝ) : AddCircle T)) = -Complex.I := by
-        rw [TauCeti.fourier_neg_one_coe_apply (T / 4), harg, Real.cos_pi_div_two,
-          Real.sin_pi_div_two]
+        rw [TauCeti.fourier_neg_coe_apply_eq_cos_sub_sin 1 (T / 4), Int.cast_one, mul_one, harg,
+          Real.cos_pi_div_two, Real.sin_pi_div_two]
         simp
       have hfval : f (((T / 4 : ℝ) : AddCircle T)) = 1 + Complex.I := by
         have hval1 : fourier 1 (((T / 4 : ℝ) : AddCircle T)) = Complex.I := by
-          rw [TauCeti.fourier_one_coe_apply (T / 4), harg, Real.cos_pi_div_two,
-            Real.sin_pi_div_two]
+          rw [TauCeti.fourier_coe_apply_eq_cos_add_sin 1 (T / 4), Int.cast_one, mul_one, harg,
+            Real.cos_pi_div_two, Real.sin_pi_div_two]
           simp
         dsimp only [f]
         rw [hval1]

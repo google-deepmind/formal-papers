@@ -70,6 +70,8 @@ metrics on compact metrizable spaces.
 - R. D. Anderson, *Topological properties of the Hilbert cube and the infinite product of open
   intervals*, Trans. Amer. Math. Soc. (1967), DOI `10.1090/s0002-9947-1967-0205212-3`.
 - J. R. Munkres, *Topology*, Prentice Hall, 2000, ISBN `0-13-181629-2`.
+* Xianqiang Li, Zhuowei Liu, *Equivalence of Sofic $p$-Metric Mean Dimensions and a Tame-Metric
+  Variational Formula*, arXiv:2607.21376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,10 +135,10 @@ namespace PaperLib.TopologicalSpace
 open _root_.TopologicalSpace
 
 private lemma coord_abs_sub_le_one (a b : Set.Icc (0 : ℝ) 1) : |(a : ℝ) - (b : ℝ)| ≤ 1 := by
-  have ha0 : (0 : ℝ) ≤ a := a.2.1
-  have ha1 : (a : ℝ) ≤ 1 := a.2.2
-  have hb0 : (0 : ℝ) ≤ b := b.2.1
-  have hb1 : (b : ℝ) ≤ 1 := b.2.2
+  have ha0 : (0 : ℝ) ≤ a := a.property.1
+  have ha1 : (a : ℝ) ≤ 1 := a.property.2
+  have hb0 : (0 : ℝ) ≤ b := b.property.1
+  have hb1 : (b : ℝ) ≤ 1 := b.property.2
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 private lemma summable_half_pow_succ : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) := by
@@ -228,8 +230,8 @@ theorem continuous_hilbertCubeDist :
     Continuous (fun p : HilbertCube × HilbertCube ↦ hilbertCubeDist p.1 p.2) := by
   refine continuous_tsum (fun n ↦ ?_) summable_half_pow_succ (fun n p ↦ ?_)
   · exact continuous_const.mul
-      (((continuous_subtype_val.comp ((continuous_apply n).comp continuous_fst)).sub
-        (continuous_subtype_val.comp ((continuous_apply n).comp continuous_snd))).abs)
+      (((continuous_subtypeVal.comp ((continuous_apply n).comp continuous_fst)).sub
+        (continuous_subtypeVal.comp ((continuous_apply n).comp continuous_snd))).abs)
   · rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact mul_le_of_le_one_right (by positivity) (coord_abs_sub_le_one (p.1 n) (p.2 n))
 
@@ -447,13 +449,13 @@ theorem exists_finset_openSpan_hilbertCubeInducedDist
     simp only [k, Nat.cast_add, Nat.cast_one]
     linarith
   let cell : X → (Fin N → Fin k) := fun x i ↦
-    ⟨min (Nat.floor ((k : ℝ) * (f i.1 x : ℝ))) (k - 1),
+    ⟨min (Nat.floor ((k : ℝ) * (f i.val x : ℝ))) (k - 1),
       lt_of_le_of_lt (Nat.min_le_right _ _) hk_sub_lt⟩
   let nonemptyCells : Finset (Fin N → Fin k) :=
     Finset.univ.filter fun c ↦ ∃ x : X, cell x = c
   let rep : (c : Fin N → Fin k) → c ∈ nonemptyCells → X := fun c hc ↦
     ((Finset.mem_filter.mp hc).2).choose
-  let E : Finset X := nonemptyCells.attach.image fun c ↦ rep c.1 c.2
+  let E : Finset X := nonemptyCells.attach.image fun c ↦ rep c.val c.property
   refine ⟨E, fun y ↦ ?_, ?_⟩
   · have hy_mem : cell y ∈ nonemptyCells := Finset.mem_filter.mpr ⟨Finset.mem_univ _, y, rfl⟩
     let x : X := rep (cell y) hy_mem
@@ -466,8 +468,8 @@ theorem exists_finset_openSpan_hilbertCubeInducedDist
       intro n hn
       have hnN : n < N := Finset.mem_range.mp hn
       have hci := congrArg Fin.val (congrFun hcell ⟨n, hnN⟩)
-      exact abs_sub_le_inv_of_same_cell hk_gt_one (f n x).2.1 (f n x).2.2
-        (f n y).2.1 (f n y).2.2 hci
+      exact abs_sub_le_inv_of_same_cell hk_gt_one (f n x).property.1 (f n x).property.2
+        (f n y).property.1 (f n y).property.2 hci
     have hsum_le :
         (∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ (n + 1) * |(f n x : ℝ) - (f n y : ℝ)|) ≤
           1 / (k : ℝ) := by

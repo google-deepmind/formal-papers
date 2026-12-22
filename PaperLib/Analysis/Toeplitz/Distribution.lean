@@ -629,8 +629,8 @@ theorem exists_unitary_conj_hermitianDilationBlock_diagonal {n : ℕ}
   let D : Matrix (Fin n) (Fin n) ℂ := diagonal fun i ↦ (σ i : ℂ)
   let Vh : Matrix (Fin n) (Fin n) ℂ := (V : Matrix (Fin n) (Fin n) ℂ)ᴴ
   let Uh : Matrix (Fin n) (Fin n) ℂ := (U : Matrix (Fin n) (Fin n) ℂ)ᴴ
-  have hU1 : (U : Matrix (Fin n) (Fin n) ℂ) * Uh = 1 := Unitary.mul_star_self_of_mem U.2
-  have hV1 : Vh * (V : Matrix (Fin n) (Fin n) ℂ) = 1 := Unitary.star_mul_self_of_mem V.2
+  have hU1 : (U : Matrix (Fin n) (Fin n) ℂ) * Uh = 1 := Unitary.mul_star_self_of_mem U.property
+  have hV1 : Vh * (V : Matrix (Fin n) (Fin n) ℂ) = 1 := Unitary.star_mul_self_of_mem V.property
   have hD : Dᴴ = D := by
     ext i j; by_cases hij : i = j <;> simp [D, hij, eq_comm]
   have hAh : Aᴴ = Vh * D * Uh := by
@@ -683,7 +683,7 @@ theorem charpoly_hermitianDilationBlock {n : ℕ} (A : Matrix (Fin n) (Fin n) �
   rw [hW, charpoly_mul_comm, ← Matrix.mul_assoc]
   have hunit : (W : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)ᴴ *
       (W : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem W.2
+    Unitary.star_mul_self_of_mem W.property
   rw [hunit, Matrix.one_mul, charpoly_diagonal, Fintype.prod_sum_type]
   simp
 
@@ -1059,7 +1059,7 @@ private lemma exists_step_approx_of_hasCompactSupport (G : ℝ → ℂ)
     ∃ (δ M : ℝ) (K : ℕ) (a : ℕ → ℝ),
       0 < δ ∧ 0 ≤ M ∧ (∀ x, ‖G x‖ ≤ M) ∧ Monotone a ∧
       (∀ x, ‖G x - ∑ p : Fin K,
-        (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x‖ ≤ ε) ∧
+        (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x‖ ≤ ε) ∧
       (∀ x y : ℝ, |x - y| ≤ δ → ‖G x - G y‖ ≤ ε) := by
   obtain ⟨M0, hM0⟩ := hGs.exists_bound_of_continuous hGc
   let M : ℝ := max M0 0
@@ -1099,29 +1099,30 @@ private lemma exists_step_approx_of_hasCompactSupport (G : ℝ → ℂ)
     simp only [a, Nat.cast_add, Nat.cast_one]; ring
   refine ⟨δ, M, K, a, hδ_pos, hM, hG_bound, ha_mono, fun x ↦ ?_, huc_le⟩
   by_cases hx_mem : x ∈ Set.Ioc (-R0) R0
-  · let S : Finset (Fin K) := Finset.univ.filter fun p : Fin K ↦ x ≤ a (p.1 + 1)
+  · let S : Finset (Fin K) := Finset.univ.filter fun p : Fin K ↦ x ≤ a (p.val + 1)
     have hS_ne : S.Nonempty := by
       refine ⟨⟨K - 1, Nat.sub_lt hK_pos one_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-      rw [show (⟨K - 1, Nat.sub_lt hK_pos one_pos⟩ : Fin K).1 + 1 = K from
+      rw [show (⟨K - 1, Nat.sub_lt hK_pos one_pos⟩ : Fin K).val + 1 = K from
         Nat.sub_add_cancel hK_pos, haK]
       exact hx_mem.2
     let p0 : Fin K := S.min' hS_ne
-    have hp0_le : x ≤ a (p0.1 + 1) := (Finset.mem_filter.mp (S.min'_mem hS_ne)).2
+    have hp0_le : x ≤ a (p0.val + 1) := (Finset.mem_filter.mp (S.min'_mem hS_ne)).2
     have hp0_gt : a p0 < x := by
-      rcases Nat.eq_zero_or_pos p0.1 with h0 | hpos
+      rcases Nat.eq_zero_or_pos p0.val with h0 | hpos
       · simpa [h0, ha0] using hx_mem.1
-      · have hq_lt : (⟨p0.1 - 1, by omega⟩ : Fin K) < p0 := by simp [Fin.lt_def]; omega
-        have hq_not : (⟨p0.1 - 1, by omega⟩ : Fin K) ∉ S :=
+      · have hq_lt : (⟨p0.val - 1, by omega⟩ : Fin K) < p0 := by simp [Fin.lt_def]; omega
+        have hq_not : (⟨p0.val - 1, by omega⟩ : Fin K) ∉ S :=
           fun hm ↦ (S.min'_le _ hm).not_gt hq_lt
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hq_not
         simpa [Nat.sub_add_cancel hpos] using hq_not
     have hstep_val :
-        (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x) = G (a p0) := by
-      calc (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x)
-          = (Set.Ioc (a p0) (a (p0.1 + 1))).indicator (fun _ ↦ G (a p0)) x := by
+        (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x) =
+            G (a p0) := by
+      calc (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x)
+          = (Set.Ioc (a p0) (a (p0.val + 1))).indicator (fun _ ↦ G (a p0)) x := by
             refine Finset.sum_eq_single p0 ?_ (fun h ↦ absurd (Finset.mem_univ p0) h)
             intro p _ hpne
-            suffices hnot : x ∉ Set.Ioc (a p) (a (p.1 + 1)) by simp [hnot]
+            suffices hnot : x ∉ Set.Ioc (a p) (a (p.val + 1)) by simp [hnot]
             rcases hpne.lt_or_gt with hlt | hgt
             · have hp_not : p ∉ S := fun hm ↦ (S.min'_le p hm).not_gt hlt
               simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hp_not
@@ -1131,19 +1132,19 @@ private lemma exists_step_approx_of_hasCompactSupport (G : ℝ → ℂ)
     rw [hstep_val]
     refine huc_le x (a p0) ?_
     rw [abs_of_pos (sub_pos.mpr hp0_gt)]
-    have : x - a p0 ≤ a (p0.1 + 1) - a p0 := sub_le_sub_right hp0_le _
+    have : x - a p0 ≤ a (p0.val + 1) - a p0 := sub_le_sub_right hp0_le _
     rw [ha_diff] at this
     exact this.trans hstep_lt.le
   · have hGx : G x = 0 :=
       hR0 x (not_lt.mp fun hlt ↦
         hx_mem (Set.mem_Ioc.mpr ⟨(abs_lt.mp hlt).1, (abs_lt.mp hlt).2.le⟩))
     have hGsx :
-        (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x) = 0 := by
+        (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x) = 0 := by
       refine Finset.sum_eq_zero fun p _ ↦ ?_
-      suffices hnot : x ∉ Set.Ioc (a p) (a (p.1 + 1)) by simp [hnot]
+      suffices hnot : x ∉ Set.Ioc (a p) (a (p.val + 1)) by simp [hnot]
       intro hx
       exact absurd (Set.mem_Ioc.mpr
-        ⟨(ha0 ▸ ha_mono (Nat.zero_le p.1)).trans_lt hx.1,
+        ⟨(ha0 ▸ ha_mono (Nat.zero_le p.val)).trans_lt hx.1,
           hx.2.trans (haK ▸ ha_mono (Nat.succ_le_of_lt p.isLt))⟩) hx_mem
     simp [hGx, hGsx, hε.le]
 
@@ -1190,49 +1191,49 @@ private lemma hermitian_symmetrize_split {d : ℕ} {A B R N : Matrix (Fin d) (Fi
 private lemma norm_integral_step_sub_le {d : ℕ} [NeZero d] {A Cmat : Matrix (Fin d) (Fin d) ℂ}
     (hA : A.IsHermitian) (hC : Cmat.IsHermitian) {K : ℕ} {a : ℕ → ℝ} (ha : Monotone a)
     {G : ℝ → ℂ} {M : ℝ} (hG : ∀ x, ‖G x‖ ≤ M) :
-    ‖∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x)
+    ‖∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x)
         ∂(A.spectralMeasure hA : Measure ℝ) -
-      ∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x)
+      ∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x)
         ∂(Cmat.spectralMeasure hC : Measure ℝ)‖ ≤
       (2 * K * M) * (((A - Cmat).rank : ℝ) / (d : ℝ)) := by
   let μA : Measure ℝ := (A.spectralMeasure hA : Measure ℝ)
   let μC : Measure ℝ := (Cmat.spectralMeasure hC : Measure ℝ)
   have h_step_int (μ : Measure ℝ) [IsFiniteMeasure μ] :
-      ∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x) ∂μ =
-        ∑ p : Fin K, μ.real (Set.Ioc (a p) (a (p.1 + 1))) • G (a p) := by
+      ∫ x, (∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x) ∂μ =
+        ∑ p : Fin K, μ.real (Set.Ioc (a p) (a (p.val + 1))) • G (a p) := by
     rw [integral_finsetSum (Finset.univ : Finset (Fin K)) fun p _ ↦
       (integrable_indicator_iff measurableSet_Ioc).mpr (integrable_const (G (a p))).integrableOn]
     exact Finset.sum_congr rfl fun p _ ↦ integral_indicator_const _ measurableSet_Ioc
   rw [h_step_int μA, h_step_int μC, ← Finset.sum_sub_distrib]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ p : Fin K,
-          ‖μA.real (Set.Ioc (a p) (a (p.1 + 1))) • G (a p) -
-            μC.real (Set.Ioc (a p) (a (p.1 + 1))) • G (a p)‖
+          ‖μA.real (Set.Ioc (a p) (a (p.val + 1))) • G (a p) -
+            μC.real (Set.Ioc (a p) (a (p.val + 1))) • G (a p)‖
       ≤ ∑ _p : Fin K, (2 * ((A - Cmat).rank : ℝ) / (d : ℝ)) * M := by
         refine Finset.sum_le_sum fun p _ ↦ ?_
         rw [← sub_smul, norm_smul, Real.norm_eq_abs]
-        have hIoc_eq : Set.Ioc (a p) (a (p.1 + 1)) = Set.Iic (a (p.1 + 1)) \ Set.Iic (a p) := by
+        have hIoc_eq : Set.Ioc (a p) (a (p.val + 1)) = Set.Iic (a (p.val + 1)) \ Set.Iic (a p) := by
           ext t; simp [Set.mem_Ioc]
-        have hIic_sub : Set.Iic (a p) ⊆ Set.Iic (a (p.1 + 1)) :=
-          Set.Iic_subset_Iic.mpr (ha (Nat.le_succ p.1))
+        have hIic_sub : Set.Iic (a p) ⊆ Set.Iic (a (p.val + 1)) :=
+          Set.Iic_subset_Iic.mpr (ha (Nat.le_succ p.val))
         have hIic (t : ℝ) :
             |μA.real (Set.Iic t) - μC.real (Set.Iic t)| ≤ ((A - Cmat).rank : ℝ) / (d : ℝ) := by
           have h := hA.abs_spectralMeasure_Iic_sub_le_rank_div_card hC t
           rw [Fintype.card_fin] at h
           exact h
         have hdiff_abs :
-            |μA.real (Set.Ioc (a p) (a (p.1 + 1))) - μC.real (Set.Ioc (a p) (a (p.1 + 1)))| ≤
+            |μA.real (Set.Ioc (a p) (a (p.val + 1))) - μC.real (Set.Ioc (a p) (a (p.val + 1)))| ≤
               2 * ((A - Cmat).rank : ℝ) / (d : ℝ) := by
           rw [hIoc_eq, measureReal_sdiff hIic_sub measurableSet_Iic,
             measureReal_sdiff hIic_sub measurableSet_Iic]
-          have hrew : (μA.real (Set.Iic (a (p.1 + 1))) - μA.real (Set.Iic (a p))) -
-              (μC.real (Set.Iic (a (p.1 + 1))) - μC.real (Set.Iic (a p))) =
-              (μA.real (Set.Iic (a (p.1 + 1))) - μC.real (Set.Iic (a (p.1 + 1)))) -
+          have hrew : (μA.real (Set.Iic (a (p.val + 1))) - μA.real (Set.Iic (a p))) -
+              (μC.real (Set.Iic (a (p.val + 1))) - μC.real (Set.Iic (a p))) =
+              (μA.real (Set.Iic (a (p.val + 1))) - μC.real (Set.Iic (a (p.val + 1)))) -
               (μA.real (Set.Iic (a p)) - μC.real (Set.Iic (a p))) := by ring
           rw [hrew]
-          calc |((μA.real (Set.Iic (a (p.1 + 1))) - μC.real (Set.Iic (a (p.1 + 1)))) -
+          calc |((μA.real (Set.Iic (a (p.val + 1))) - μC.real (Set.Iic (a (p.val + 1)))) -
                 (μA.real (Set.Iic (a p)) - μC.real (Set.Iic (a p))))|
-              ≤ |μA.real (Set.Iic (a (p.1 + 1))) - μC.real (Set.Iic (a (p.1 + 1)))| +
+              ≤ |μA.real (Set.Iic (a (p.val + 1))) - μC.real (Set.Iic (a (p.val + 1)))| +
                 |μA.real (Set.Iic (a p)) - μC.real (Set.Iic (a p))| := abs_sub _ _
             _ ≤ ((A - Cmat).rank : ℝ) / (d : ℝ) + ((A - Cmat).rank : ℝ) / (d : ℝ) :=
                 add_le_add (hIic _) (hIic _)
@@ -1253,7 +1254,7 @@ private lemma exists_hermitian_perturbation_bound (G : ℝ → ℂ)
   obtain ⟨δ, M, K, a, hδ_pos, hM, hG_bound, ha_mono, hG_approx, huc_le⟩ :=
     exists_step_approx_of_hasCompactSupport G hGc hGs (ε := ε / 3) (by linarith)
   let Gstep : ℝ → ℂ := fun x ↦
-    ∑ p : Fin K, (Set.Ioc (a p) (a (p.1 + 1))).indicator (fun _ ↦ G (a p)) x
+    ∑ p : Fin K, (Set.Ioc (a p) (a (p.val + 1))).indicator (fun _ ↦ G (a p)) x
   refine ⟨δ, 4 * K * M, hδ_pos, by positivity, fun {d} hd A B R N hA hB hEq hN ↦ ?_⟩
   have : NeZero d := ⟨hd.ne'⟩
   obtain ⟨RH, NH, -, hNH_herm, hEqH, hRH_rank, hNH_norm⟩ :=

@@ -39,6 +39,11 @@ equivalence and product-algebra strict-comparison failure witnesses.
   `CStarAlgebra.exists_faithful_tracialState_not_strictComparison_prod_finThree`: non-vacuity and
   separation witnesses on $\mathrm{M}_2(\mathbb{C})$ and
   $\mathbb{C} \times \mathrm{M}_3(\mathbb{C})$.
+
+## References
+
+* Jamie Bell, *Nonamenable groups whose reduced group C*-algebras are not pure*,
+  arXiv:2609.10653 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,7 +191,8 @@ private theorem matrix_murrayVonNeumannSubequiv_of_trace_lt {m : Type*} [Fintype
   have hWQ'_l : WQ'ᴴ * WQ' = 1 := Matrix.ext fun k l ↦ by
     simpa [WQ', Matrix.mul_apply, Matrix.one_apply, Fin.ext_iff] using
       congrFun (congrFun hWQ_l (Fin.castLE hlt.le k)) (Fin.castLE hlt.le l)
-  have hWQ'_WQ : WQ'ᴴ * WQ = Matrix.of fun k a ↦ if k.1 = a.1 then 1 else 0 := Matrix.ext fun k a ↦
+  have hWQ'_WQ : WQ'ᴴ * WQ = Matrix.of fun k a ↦ if k.val = a.val then 1 else 0 :=
+      Matrix.ext fun k a ↦
     by simpa [WQ', Matrix.mul_apply, Matrix.one_apply, Fin.ext_iff] using
       congrFun (congrFun hWQ_l (Fin.castLE hlt.le k)) a
   let R : Matrix m m ℂ := WQ' * WQ'ᴴ; let V : Matrix m m ℂ := WQ' * WPᴴ
@@ -197,7 +203,7 @@ private theorem matrix_murrayVonNeumannSubequiv_of_trace_lt {m : Type*} [Fintype
     rw [← hWQ_r]; dsimp [R]; have hmid : (WQ'ᴴ * WQ) * WQᴴ = WQ'ᴴ := Matrix.ext fun k j ↦ by
       rw [Matrix.mul_apply, Finset.sum_eq_single (Fin.castLE hlt.le k)]
       · simp [WQ', hWQ'_WQ]
-      · intro b _ hb; simp [hWQ'_WQ, show k.1 ≠ b.1 from fun h ↦ hb (Fin.ext h.symm)]
+      · intro b _ hb; simp [hWQ'_WQ, show k.val ≠ b.val from fun h ↦ hb (Fin.ext h.symm)]
       · intro h; exact False.elim (h (Finset.mem_univ _))
     calc (WQ' * WQ'ᴴ) * (WQ * WQᴴ) = WQ' * ((WQ'ᴴ * WQ) * WQᴴ) := by simp [Matrix.mul_assoc]
       _ = WQ' * WQ'ᴴ := by rw [hmid]

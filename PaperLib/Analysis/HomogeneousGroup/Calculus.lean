@@ -44,6 +44,11 @@ dilations, and bi-invariant Haar measure in `PaperLib.Analysis.HomogeneousGroup.
   `HomogeneousGroup.exists_isSmoothRapidDecay_multiplicative_pi`,
   `HomogeneousGroup.exists_isSmoothRapidDecay_heisenberg`: compactly supported inclusion and
   nontrivial positive and negative witnesses on Euclidean and Heisenberg groups.
+
+## References
+
+* Duván Cardona, Julio Delgado, Michael Ruzhansky, *Boundedness of the dyadic maximal function
+  on graded Lie groups*, arXiv:2301.08964 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -715,52 +720,51 @@ theorem IsSmoothRapidDecay.bound_fderiv_coords {f : G → ℂ} (hf : IsSmoothRap
   obtain ⟨C, hC, hb⟩ := hf.2 1 L
   exact ⟨C, hC, fun x ↦ by simpa [norm_iteratedFDeriv_one] using hb x⟩
 
-/-- Every smooth rapid-decay function belongs to $L^p(G, \mu)$ for all $p \in [0, \infty]$. -/
-theorem IsSmoothRapidDecay.memLp {f : G → ℂ} (hf : IsSmoothRapidDecay f) (p : ℝ≥0∞) :
+/-- Every smooth rapid-decay function belongs to $L^p(G, \mu)$ for all $p \in (0, \infty]$. -/
+theorem IsSmoothRapidDecay.memLp {f : G → ℂ} (hf : IsSmoothRapidDecay f) (p : ℝ≥0∞)
+    (hp : p ≠ 0 := by first | positivity | simp) :
     MemLp f p (haarMeasure G) := by
   have hmeas : AEStronglyMeasurable f (haarMeasure G) := hf.continuous.aestronglyMeasurable
-  rw [memLp_iff]
-  by_cases hp0 : p = 0
-  · simp [hp0, hmeas]
-  · by_cases hptop : p = ⊤
-    · rw [hptop, eLpNorm_exponent_top hmeas]
-      obtain ⟨C, _, hb⟩ := hf.bound_rpow 0
-      exact lt_of_le_of_lt (eLpNormEssSup_le_of_ae_bound (C := C)
-        (Filter.Eventually.of_forall fun x ↦ by simpa using hb x)) ENNReal.ofReal_lt_top
-    · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas]
-      have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
-      let L : ℝ := (homDim G + 1) / p.toReal
-      obtain ⟨C, hC, hb⟩ := hf.bound_rpow L
-      have hpt : ∀ x : G, ‖f x‖ₑ ^ p.toReal ≤
-          ENNReal.ofReal (C ^ p.toReal) *
-            ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) := fun x ↦ by
-        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp_pos.le,
-          ← ENNReal.ofReal_mul (Real.rpow_nonneg hC _)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have h1 : 0 < 1 + homNorm x := by linarith [homNorm_nonneg x]
-        calc ‖f x‖ ^ p.toReal
-          _ ≤ (C * (1 + homNorm x) ^ (-L)) ^ p.toReal :=
-              Real.rpow_le_rpow (norm_nonneg _) (hb x) hp_pos.le
-          _ = C ^ p.toReal * ((1 + homNorm x) ^ (-L)) ^ p.toReal :=
-              Real.mul_rpow hC (Real.rpow_nonneg h1.le _)
-          _ = C ^ p.toReal * (1 + homNorm x) ^ (-(homDim G + 1)) := by
-              rw [← Real.rpow_mul h1.le, show -L * p.toReal = -(homDim G + 1) by
-                dsimp [L]; field_simp [hp_pos.ne']]
-      have hlint : ∫⁻ x : G, ‖f x‖ₑ ^ p.toReal ∂haarMeasure G < ⊤ := by
-        have hm : Measurable (fun x : G ↦
-            ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1)))) :=
-          (ENNReal.continuous_ofReal.comp ((continuous_const.add continuous_homNorm).rpow_const
-            fun x ↦ Or.inl (by change 1 + homNorm x ≠ 0; linarith [homNorm_nonneg x]))).measurable
-        calc ∫⁻ x : G, ‖f x‖ₑ ^ p.toReal ∂haarMeasure G
-          _ ≤ ∫⁻ x : G, ENNReal.ofReal (C ^ p.toReal) *
-                ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) ∂haarMeasure G :=
-              lintegral_mono hpt
-          _ = ENNReal.ofReal (C ^ p.toReal) *
-                ∫⁻ x : G, ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) ∂haarMeasure G :=
-              lintegral_const_mul _ hm
-          _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-              (lintegral_one_add_homNorm_rpow_lt_top (G := G) (by linarith))
-      exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlint.ne
+  rw [memLp_iff_eLpNorm_of_ne_zero hp]
+  by_cases hptop : p = ⊤
+  · rw [hptop, eLpNorm_exponent_top hmeas]
+    obtain ⟨C, _, hb⟩ := hf.bound_rpow 0
+    exact lt_of_le_of_lt (eLpNormEssSup_le_of_ae_bound (C := C)
+      (Filter.Eventually.of_forall fun x ↦ by simpa using hb x)) ENNReal.ofReal_lt_top
+  · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hmeas]
+    have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp hptop
+    let L : ℝ := (homDim G + 1) / p.toReal
+    obtain ⟨C, hC, hb⟩ := hf.bound_rpow L
+    have hpt : ∀ x : G, ‖f x‖ₑ ^ p.toReal ≤
+        ENNReal.ofReal (C ^ p.toReal) *
+          ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) := fun x ↦ by
+      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp_pos.le,
+        ← ENNReal.ofReal_mul (Real.rpow_nonneg hC _)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have h1 : 0 < 1 + homNorm x := by linarith [homNorm_nonneg x]
+      calc ‖f x‖ ^ p.toReal
+        _ ≤ (C * (1 + homNorm x) ^ (-L)) ^ p.toReal :=
+            Real.rpow_le_rpow (norm_nonneg _) (hb x) hp_pos.le
+        _ = C ^ p.toReal * ((1 + homNorm x) ^ (-L)) ^ p.toReal :=
+            Real.mul_rpow hC (Real.rpow_nonneg h1.le _)
+        _ = C ^ p.toReal * (1 + homNorm x) ^ (-(homDim G + 1)) := by
+            rw [← Real.rpow_mul h1.le, show -L * p.toReal = -(homDim G + 1) by
+              dsimp [L]; field_simp [hp_pos.ne']]
+    have hlint : ∫⁻ x : G, ‖f x‖ₑ ^ p.toReal ∂haarMeasure G < ⊤ := by
+      have hm : Measurable (fun x : G ↦
+          ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1)))) :=
+        (ENNReal.continuous_ofReal.comp ((continuous_const.add continuous_homNorm).rpow_const
+          fun x ↦ Or.inl (by change 1 + homNorm x ≠ 0; linarith [homNorm_nonneg x]))).measurable
+      calc ∫⁻ x : G, ‖f x‖ₑ ^ p.toReal ∂haarMeasure G
+        _ ≤ ∫⁻ x : G, ENNReal.ofReal (C ^ p.toReal) *
+              ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) ∂haarMeasure G :=
+            lintegral_mono hpt
+        _ = ENNReal.ofReal (C ^ p.toReal) *
+              ∫⁻ x : G, ENNReal.ofReal ((1 + homNorm x) ^ (-(homDim G + 1))) ∂haarMeasure G :=
+            lintegral_const_mul _ hm
+        _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+            (lintegral_one_add_homNorm_rpow_lt_top (G := G) (by linarith))
+    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlint.ne
 
 /-- Every smooth rapid-decay function is Haar-integrable on $G$. -/
 theorem IsSmoothRapidDecay.integrable {f : G → ℂ} (hf : IsSmoothRapidDecay f) :

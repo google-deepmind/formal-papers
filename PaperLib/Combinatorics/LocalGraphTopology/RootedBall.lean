@@ -32,6 +32,11 @@ and isomorphisms from finite balls, and small `Type 0` carriers (`CountableGraph
   `SimpleGraph.RootedCountableClass.ballClass_ballClass`,
   `SimpleGraph.finite_rootedCountableClass_card_le`,
   `SimpleGraph.countable_finite_rootedCountableClass`.
+
+## References
+
+* Florian Lehner, *A note on classes of subgraphs of locally finite graphs*, arXiv:2205.12824
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +184,7 @@ theorem closedBallGraph_def (G : SimpleGraph V) (v : V) (r : ℕ) :
     G.closedBallGraph v r = G.induce (G.closedBallSet v r) := rfl
 
 @[simp, grind =] theorem closedBallGraph_adj {G : SimpleGraph V} {v : V} {r : ℕ}
-    {x y : G.closedBallSet v r} : (G.closedBallGraph v r).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    {x y : G.closedBallSet v r} : (G.closedBallGraph v r).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem closedBallRoot_val (G : SimpleGraph V) (v : V) (r : ℕ) :
     (G.closedBallRoot v r : V) = v := rfl
@@ -210,12 +215,13 @@ private lemma liftWalkInduce_length {G : SimpleGraph V} {s : Set V} {a b : V} (p
 /-- Distances from the root inside the closed `r`-ball coincide with ambient graph distances. -/
 theorem edist_closedBallGraph_root (G : SimpleGraph V) (v : V) (r : ℕ)
     (u : G.closedBallSet v r) :
-    (G.closedBallGraph v r).edist (G.closedBallRoot v r) u = G.edist v u.1 := by
+    (G.closedBallGraph v r).edist (G.closedBallRoot v r) u = G.edist v u.val := by
   refine le_antisymm ?_
     ((Embedding.induce (G := G) (G.closedBallSet v r)).toHom.edist_le (G.closedBallRoot v r) u)
-  obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top r) u.2)
+  obtain ⟨p, hp⟩ :=
+      exists_walk_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top r) u.property)
   have hsupp : ∀ x ∈ p.support, x ∈ G.closedBallSet v r := fun x hx ↦
-    (edist_le_length_of_mem_support p hx).trans (hp.trans_le u.2)
+    (edist_le_length_of_mem_support p hx).trans (hp.trans_le u.property)
   simpa [closedBallGraph, closedBallRoot, liftWalkInduce_length, hp] using
     (liftWalkInduce p hsupp).edist_le
 
@@ -226,13 +232,14 @@ theorem connected_closedBallGraph (G : SimpleGraph V) (v : V) (r : ℕ) :
   have hreach : ∀ z : G.closedBallSet v r,
       (G.closedBallGraph v r).Reachable (G.closedBallRoot v r) z := fun z ↦
     reachable_of_edist_ne_top (by
-      rw [edist_closedBallGraph_root]; exact ne_top_of_le_ne_top (ENat.natCast_ne_top r) z.2)
+      rw [edist_closedBallGraph_root]; exact ne_top_of_le_ne_top (ENat.natCast_ne_top r) z.property)
   exact (hreach x).symm.trans (hreach y)
 
 /-- The closed `0`-ball has a single vertex, namely `G.closedBallRoot v 0`. -/
 theorem closedBallGraph_zero_subsingleton (G : SimpleGraph V) (v : V) :
     Subsingleton (G.closedBallSet v 0) :=
-  ⟨fun x y ↦ Subtype.ext ((by simpa using x.2 : x.1 = v).trans (by simpa using y.2 : y.1 = v).symm)⟩
+  ⟨fun x y ↦ Subtype.ext ((by simpa using x.property : x.val =
+      v).trans (by simpa using y.property : y.val = v).symm)⟩
 
 end ClosedBallGraph
 
@@ -342,14 +349,14 @@ def closedBallOfLe (G : SimpleGraph V) (v : V) {k r : ℕ} (hkr : k ≤ r) :
   ⟨G.induceHomOfLE (closedBallSet_mono G v hkr), rfl⟩
 
 @[simp, grind =] theorem closedBallOfLe_apply_val (G : SimpleGraph V) (v : V) {k r : ℕ}
-    (hkr : k ≤ r) (u : G.closedBallSet v k) : (closedBallOfLe G v hkr u : V) = u.1 := rfl
+    (hkr : k ≤ r) (u : G.closedBallSet v k) : (closedBallOfLe G v hkr u : V) = u.val := rfl
 
 /-- The image of `closedBallOfLe` is the closed `k`-ball inside `G.closedBallGraph v r`. -/
 theorem range_closedBallOfLe (G : SimpleGraph V) (v : V) {k r : ℕ} (hkr : k ≤ r) :
     Set.range (closedBallOfLe G v hkr) =
       (G.closedBallGraph v r).closedBallSet (G.closedBallRoot v r) k := by
   ext u; simp only [Set.mem_range, mem_closedBallSet, edist_closedBallGraph_root]
-  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hu ↦ ⟨⟨u.1, hu⟩, Subtype.ext rfl⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hu ↦ ⟨⟨u.val, hu⟩, Subtype.ext rfl⟩⟩
 end PointedEmbedding
 
 /-- A root-preserving graph isomorphism between rooted simple graphs. -/
@@ -415,16 +422,17 @@ def toPointedCopy (e : PointedIso G v H w) : PointedCopy G v H w :=
 def restrictClosedBall (e : PointedIso G v H w) (r : ℕ) :
     PointedIso (G.closedBallGraph v r) (G.closedBallRoot v r)
       (H.closedBallGraph w r) (H.closedBallRoot w r) :=
-  ⟨{ toEquiv := ⟨fun u ↦ ⟨e u.1, e.toPointedCopy.mapsTo_closedBallSet r u.2⟩,
-       fun u ↦ ⟨e.symm u.1, e.symm.toPointedCopy.mapsTo_closedBallSet r u.2⟩,
-       fun u ↦ Subtype.ext (e.symm_apply_apply u.1), fun u ↦ Subtype.ext (e.apply_symm_apply u.1)⟩
+  ⟨{ toEquiv := ⟨fun u ↦ ⟨e u.val, e.toPointedCopy.mapsTo_closedBallSet r u.property⟩,
+       fun u ↦ ⟨e.symm u.val, e.symm.toPointedCopy.mapsTo_closedBallSet r u.property⟩,
+       fun u ↦ Subtype.ext (e.symm_apply_apply u.val), fun u ↦ Subtype.ext
+           (e.apply_symm_apply u.val)⟩
      map_rel_iff' := fun {_ _} ↦ e.map_adj_iff }, Subtype.ext e.map_root'⟩
 
 @[simp, grind =] theorem restrictClosedBall_apply_val (e : PointedIso G v H w) (r : ℕ)
-    (u : G.closedBallSet v r) : (e.restrictClosedBall r u : W) = e u.1 := rfl
+    (u : G.closedBallSet v r) : (e.restrictClosedBall r u : W) = e u.val := rfl
 
 @[simp, grind =] theorem restrictClosedBall_symm_apply_val (e : PointedIso G v H w) (r : ℕ)
-    (u : H.closedBallSet w r) : ((e.restrictClosedBall r).symm u : V) = e.symm u.1 := rfl
+    (u : H.closedBallSet w r) : ((e.restrictClosedBall r).symm u : V) = e.symm u.val := rfl
 end PointedIso
 
 /-- Two rooted simple graphs are pointed-isomorphic when `PointedIso G v H w` is nonempty. -/
@@ -462,21 +470,22 @@ def nestedClosedBallPointedIso (G : SimpleGraph V) (v : V) {k r : ℕ}
       ((G.closedBallGraph v r).closedBallGraph (G.closedBallRoot v r) k)
       ((G.closedBallGraph v r).closedBallRoot (G.closedBallRoot v r) k)
       (G.closedBallGraph v k) (G.closedBallRoot v k) :=
-  ⟨{ toEquiv := ⟨fun u ↦ ⟨u.1.1, (edist_closedBallGraph_root G v r u.1).symm.trans_le u.2⟩,
-       fun u ↦ ⟨⟨u.1, closedBallSet_mono G v hkr u.2⟩,
-         (edist_closedBallGraph_root G v r _).trans_le u.2⟩,
+  ⟨{ toEquiv := ⟨fun u ↦ ⟨u.val.val,
+      (edist_closedBallGraph_root G v r u.val).symm.trans_le u.property⟩,
+       fun u ↦ ⟨⟨u.val, closedBallSet_mono G v hkr u.property⟩,
+         (edist_closedBallGraph_root G v r _).trans_le u.property⟩,
        fun _ ↦ Subtype.ext (Subtype.ext rfl), fun _ ↦ Subtype.ext rfl⟩
      map_rel_iff' := fun {_ _} ↦ Iff.rfl }, Subtype.ext rfl⟩
 
 @[simp, grind =] theorem nestedClosedBallPointedIso_apply_val (G : SimpleGraph V)
     (v : V) {k r : ℕ} (hkr : k ≤ r)
     (u : (G.closedBallGraph v r).closedBallSet (G.closedBallRoot v r) k) :
-    (nestedClosedBallPointedIso G v hkr u : V) = u.1.1 := rfl
+    (nestedClosedBallPointedIso G v hkr u : V) = u.val.val := rfl
 
 @[simp, grind =] theorem nestedClosedBallPointedIso_symm_apply_val
     (G : SimpleGraph V) (v : V) {k r : ℕ} (hkr : k ≤ r) (u : G.closedBallSet v k) :
     (((nestedClosedBallPointedIso G v hkr).symm u : G.closedBallSet v r) : V) =
-      u.1 := rfl
+      u.val := rfl
 
 /-- If the closed `r`-balls around `v` and `w` are pointed-isomorphic and `k ≤ r`, then their
 closed `k`-balls are also pointed-isomorphic. -/
@@ -542,8 +551,9 @@ private lemma exists_compatible_seq_of_finite {X : ℕ → Type*} [∀ n, Finite
         (Nat.add_assoc (n + 1) d e ▸ Nat.add_assoc n 1 (d + e) ▸ (ha (1 + (d + e))).choose),
         (iterStep_add π (n + 1) d e _).trans hm⟩
   let seq : ∀ n, {a : X n // Ext n a} := Nat.rec ⟨h0.choose, h0.choose_spec⟩
-    (fun n prev ↦ ⟨(hstep n prev.1 prev.2).choose, (hstep n prev.1 prev.2).choose_spec.2⟩)
-  exact ⟨fun n ↦ (seq n).1, fun n ↦ (hstep n (seq n).1 (seq n).2).choose_spec.1⟩
+    (fun n prev ↦ ⟨(hstep n prev.val prev.property).choose,
+        (hstep n prev.val prev.property).choose_spec.2⟩)
+  exact ⟨fun n ↦ (seq n).val, fun n ↦ (hstep n (seq n).val (seq n).property).choose_spec.1⟩
 
 private lemma mem_closedBallSet_dist {V : Type*} {G : SimpleGraph V} {v : V} (hconn : G.Connected)
     (u : V) : u ∈ G.closedBallSet v (G.dist v u) := by
@@ -552,21 +562,21 @@ private lemma mem_closedBallSet_dist {V : Type*} {G : SimpleGraph V} {v : V} (hc
 private lemma ball_compat_of_step {V W : Type*} {G : SimpleGraph V} {v : V}
     (f : ∀ n, G.closedBallSet v n → W)
     (hstep : ∀ n (u : G.closedBallSet v n),
-      f (n + 1) ⟨u.1, closedBallSet_mono G v (Nat.le_succ n) u.2⟩ = f n u)
+      f (n + 1) ⟨u.val, closedBallSet_mono G v (Nat.le_succ n) u.property⟩ = f n u)
     (m n : ℕ) (hmn : m ≤ n) (u : G.closedBallSet v m) :
-    f n ⟨u.1, closedBallSet_mono G v hmn u.2⟩ = f m u := by
+    f n ⟨u.val, closedBallSet_mono G v hmn u.property⟩ = f m u := by
   induction n with
   | zero => cases Nat.eq_zero_of_le_zero hmn; rfl
   | succ n ih =>
     rcases eq_or_lt_of_le hmn with rfl | hlt
     · rfl
     · have hmn' : m ≤ n := Nat.le_of_lt_succ hlt
-      exact (hstep n ⟨u.1, closedBallSet_mono G v hmn' u.2⟩).trans (ih hmn')
+      exact (hstep n ⟨u.val, closedBallSet_mono G v hmn' u.property⟩).trans (ih hmn')
 
 private lemma ball_glue_eq {V W : Type*} {G : SimpleGraph V} {v : V} (hconn : G.Connected)
     (f : ∀ n, G.closedBallSet v n → W)
     (hcompat : ∀ (m n : ℕ) (hmn : m ≤ n) (u : G.closedBallSet v m),
-      f n ⟨u.1, closedBallSet_mono G v hmn u.2⟩ = f m u)
+      f n ⟨u.val, closedBallSet_mono G v hmn u.property⟩ = f m u)
     (r : ℕ) (u : V) (hu : u ∈ G.closedBallSet v r) :
     f (G.dist v u) ⟨u, mem_closedBallSet_dist hconn u⟩ = f r ⟨u, hu⟩ := by
   have hle : G.dist v u ≤ r := by
@@ -590,7 +600,7 @@ theorem exists_pointedEmbedding_of_forall_closedBall {G : SimpleGraph V} {H : Si
     have _ := (hH.finite_closedBallSet w r).to_subtype
     exact Finite.of_injective
       (fun (f : E r) (u : G.closedBallSet v r) ↦ (⟨f u, f.toPointedCopy.mapsTo_closedBallSet r
-        ((edist_closedBallGraph_root G v r u).trans_le u.2)⟩ : H.closedBallSet w r))
+        ((edist_closedBallGraph_root G v r u).trans_le u.property)⟩ : H.closedBallSet w r))
       fun _ _ h ↦ PointedEmbedding.ext (DFunLike.coe_injective (funext fun u ↦
         congrArg Subtype.val (congrFun h u)))
   obtain ⟨seq, hseq⟩ := exists_compatible_seq_of_finite (X := E) fun r f ↦
@@ -637,10 +647,10 @@ theorem exists_pointedIso_of_forall_closedBall_iso {G : SimpleGraph V} {H : Simp
   have hcompat := ball_compat_of_step (fun r u ↦ (seq r u : W))
     (fun r u ↦ congrArg (fun e : I r ↦ (e u : W)) (hseq r))
   have hcompat_symm : ∀ (m n : ℕ) (hmn : m ≤ n) (y : H.closedBallSet w m),
-      ((seq n).symm ⟨y.1, closedBallSet_mono H w hmn y.2⟩ : V) = ((seq m).symm y : V) := by
+      ((seq n).symm ⟨y.val, closedBallSet_mono H w hmn y.property⟩ : V) = ((seq m).symm y : V) := by
     intro m n hmn y; let x := (seq m).symm y
-    have hfx' : seq n ⟨x.1, closedBallSet_mono G v hmn x.2⟩ =
-        ⟨y.1, closedBallSet_mono H w hmn y.2⟩ :=
+    have hfx' : seq n ⟨x.val, closedBallSet_mono G v hmn x.property⟩ =
+        ⟨y.val, closedBallSet_mono H w hmn y.property⟩ :=
       Subtype.ext ((hcompat m n hmn x).trans (congrArg Subtype.val ((seq m).apply_symm_apply y)))
     have hinv := congrArg (fun z ↦ ((seq n).symm z : V)) hfx'.symm
     rw [(seq n).symm_apply_apply] at hinv; exact hinv
@@ -763,7 +773,7 @@ theorem ballGraph_def (x : RootedCountableGraph) (r : ℕ) :
 
 @[simp, grind =] theorem ballGraph_adj (x : RootedCountableGraph) (r : ℕ)
     (u v : x.graph.closedBallSet x.root r) :
-    (x.ballGraph r).Adj u v ↔ x.graph.Adj u.1 v.1 := Iff.rfl
+    (x.ballGraph r).Adj u v ↔ x.graph.Adj u.val v.val := Iff.rfl
 
 /-- The root vertex inside `x.ballGraph r`. -/
 def ballRoot (x : RootedCountableGraph) (r : ℕ) : x.graph.closedBallSet x.root r :=
@@ -905,13 +915,14 @@ theorem finite_rootedCountableClass_card_le (M : ℕ) :
     {c : RootedCountableClass |
       ∃ x : RootedCountableGraph,
         RootedCountableClass.mk x = c ∧ x.verts.Finite ∧ x.verts.ncard ≤ M}.Finite := by
-  let I := Σ n : Fin (M + 1), {G : SimpleGraph (Fin n.1) // G.Connected} × Fin n.1
+  let I := Σ n : Fin (M + 1), {G : SimpleGraph (Fin n.val) // G.Connected} × Fin n.val
   have _ : Finite I := by
-    have _ : ∀ n : Fin (M + 1), Finite (SimpleGraph (Fin n.1)) := fun n ↦
-      Finite.of_injective (fun G : SimpleGraph (Fin n.1) ↦ G.Adj) fun _ _ h ↦ SimpleGraph.ext h
+    have _ : ∀ n : Fin (M + 1), Finite (SimpleGraph (Fin n.val)) := fun n ↦
+      Finite.of_injective (fun G : SimpleGraph (Fin n.val) ↦ G.Adj) fun _ _ h ↦ SimpleGraph.ext h
     infer_instance
   refine (Set.finite_range fun p : I ↦
-    RootedCountableClass.mk (RootedCountableGraph.ofCountable p.2.1.1 p.2.1.2 p.2.2)).subset ?_
+    RootedCountableClass.mk
+        (RootedCountableGraph.ofCountable p.2.1.val p.2.1.property p.2.2)).subset ?_
   rintro c ⟨x, rfl, hfin, hcard⟩
   let hft : Fintype x.verts := Fintype.ofFinset hfin.toFinset (fun _ ↦ hfin.mem_toFinset)
   have hcard_eq : @Fintype.card x.verts hft = x.verts.ncard :=

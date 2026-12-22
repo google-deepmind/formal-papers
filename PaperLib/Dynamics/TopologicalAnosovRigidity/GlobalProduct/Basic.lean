@@ -259,32 +259,32 @@ theorem HasGlobalProductSplit.hasLocalProductAt
   have hxU : x ∈ U := ⟨(0, 0), h0⟩
   let ψ : EuclideanSpace ℝ (Fin r) × EuclideanSpace ℝ (Fin u) ≃ₜ ↥U := hh.1.toHomeomorph
   let φ : ↥U ≃ₜ EuclideanSpace ℝ (Fin r) × EuclideanSpace ℝ (Fin u) := ψ.symm
-  have hφ_apply (z : ↥U) : h (φ z) = z.1 := congrArg Subtype.val (ψ.apply_symm_apply z)
-  have hslice_s (z w : ↥U) (h2 : (φ w).2 = (φ z).2) : w.1 ∈ localStableSet f ε z.1 := by
-    have hmem : w.1 ∈ h '' (Set.univ ×ˢ {(φ z).2}) :=
+  have hφ_apply (z : ↥U) : h (φ z) = z.val := congrArg Subtype.val (ψ.apply_symm_apply z)
+  have hslice_s (z w : ↥U) (h2 : (φ w).2 = (φ z).2) : w.val ∈ localStableSet f ε z.val := by
+    have hmem : w.val ∈ h '' (Set.univ ×ˢ {(φ z).2}) :=
       ⟨φ w, ⟨mem_univ _, mem_singleton_iff.mpr h2⟩, hφ_apply w⟩
     rw [(hh.2 (φ z).1 (φ z).2).1] at hmem
-    have hmem1 := hmem.1; have hz_eq : h ((φ z).1, (φ z).2) = z.1 := hφ_apply z
+    have hmem1 := hmem.1; have hz_eq : h ((φ z).1, (φ z).2) = z.val := hφ_apply z
     rwa [hz_eq] at hmem1
-  have hslice_u (z w : ↥U) (h1 : (φ w).1 = (φ z).1) : w.1 ∈ localUnstableSet f ε z.1 := by
-    have hmem : w.1 ∈ h '' ({(φ z).1} ×ˢ Set.univ) :=
+  have hslice_u (z w : ↥U) (h1 : (φ w).1 = (φ z).1) : w.val ∈ localUnstableSet f ε z.val := by
+    have hmem : w.val ∈ h '' ({(φ z).1} ×ˢ Set.univ) :=
       ⟨φ w, ⟨mem_singleton_iff.mpr h1, mem_univ _⟩, hφ_apply w⟩
     rw [(hh.2 (φ z).1 (φ z).2).2] at hmem
-    have hmem1 := hmem.1; have hz_eq : h ((φ z).1, (φ z).2) = z.1 := hφ_apply z
+    have hmem1 := hmem.1; have hz_eq : h ((φ z).1, (φ z).2) = z.val := hφ_apply z
     rwa [hz_eq] at hmem1
   refine hasLocalProductAt_iff.mpr ⟨U, hh.1.isOpen_range, hxU, φ,
     ψ.injective (Subtype.ext ((hφ_apply ⟨x, hxU⟩).trans h0.symm)),
     fun z w ↦ ⟨fun h2 ↦ HasGlobalProductSplit.localStableSet_subset_stableSet_of_contraction
-      hcon z.1 (hslice_s z w h2),
+      hcon z.val (hslice_s z w h2),
       fun h1 ↦ HasGlobalProductSplit.localUnstableSet_subset_unstableSet_of_contraction
-        hcon z.1 (hslice_u z w h1)⟩,
+        hcon z.val (hslice_u z w h1)⟩,
     fun q _ η hη ↦ ?_⟩
   obtain ⟨N, hN⟩ := hcon η hη
   have hfin (k : ℤ) : ∃ δ > 0, ∀ y : X, dist y q < δ →
       dist ((f ^ k) y) ((f ^ k) q) < η / 2 :=
     Metric.continuousAt_iff.mp (f ^ k).continuous.continuousAt (η / 2) (half_pos hη)
-  choose δ_pos hδ_pos_gt hδ_pos using fun m : Fin N ↦ hfin (m.1 : ℤ)
-  choose δ_neg hδ_neg_gt hδ_neg using fun m : Fin N ↦ hfin (-(m.1 : ℤ))
+  choose δ_pos hδ_pos_gt hδ_pos using fun m : Fin N ↦ hfin (m.val : ℤ)
+  choose δ_neg hδ_neg_gt hδ_neg using fun m : Fin N ↦ hfin (-(m.val : ℤ))
   let S : Finset ℝ := (Finset.univ.image δ_pos) ∪ (Finset.univ.image δ_neg)
   let δ : ℝ := S.fold min 1 id
   have hδ_gt : 0 < δ := by
@@ -302,15 +302,15 @@ theorem HasGlobalProductSplit.hasLocalProductAt
       le_rfl⟩
   refine ⟨δ, hδ_gt, fun z hz w hw ↦ ⟨fun h2 n ↦ ?_, fun h1 n ↦ ?_⟩⟩
   · rcases lt_or_ge n N with hn | hn
-    · linarith [hδ_pos ⟨n, hn⟩ z.1 (lt_of_lt_of_le (Metric.mem_ball.mp hz) (hδ_le_pos ⟨n, hn⟩)),
-        hδ_pos ⟨n, hn⟩ w.1 (lt_of_lt_of_le (Metric.mem_ball.mp hw) (hδ_le_pos ⟨n, hn⟩)),
-        dist_triangle_right ((f ^ (n : ℤ)) z.1) ((f ^ (n : ℤ)) w.1) ((f ^ (n : ℤ)) q)]
-    · rw [dist_comm]; exact (hN n hn z.1).1 w.1 (hslice_s z w h2)
+    · linarith [hδ_pos ⟨n, hn⟩ z.val (lt_of_lt_of_le (Metric.mem_ball.mp hz) (hδ_le_pos ⟨n, hn⟩)),
+        hδ_pos ⟨n, hn⟩ w.val (lt_of_lt_of_le (Metric.mem_ball.mp hw) (hδ_le_pos ⟨n, hn⟩)),
+        dist_triangle_right ((f ^ (n : ℤ)) z.val) ((f ^ (n : ℤ)) w.val) ((f ^ (n : ℤ)) q)]
+    · rw [dist_comm]; exact (hN n hn z.val).1 w.val (hslice_s z w h2)
   · rcases lt_or_ge n N with hn | hn
-    · linarith [hδ_neg ⟨n, hn⟩ z.1 (lt_of_lt_of_le (Metric.mem_ball.mp hz) (hδ_le_neg ⟨n, hn⟩)),
-        hδ_neg ⟨n, hn⟩ w.1 (lt_of_lt_of_le (Metric.mem_ball.mp hw) (hδ_le_neg ⟨n, hn⟩)),
-        dist_triangle_right ((f ^ (-(n : ℤ))) z.1) ((f ^ (-(n : ℤ))) w.1) ((f ^ (-(n : ℤ))) q)]
-    · rw [dist_comm]; exact (hN n hn z.1).2 w.1 (hslice_u z w h1)
+    · linarith [hδ_neg ⟨n, hn⟩ z.val (lt_of_lt_of_le (Metric.mem_ball.mp hz) (hδ_le_neg ⟨n, hn⟩)),
+        hδ_neg ⟨n, hn⟩ w.val (lt_of_lt_of_le (Metric.mem_ball.mp hw) (hδ_le_neg ⟨n, hn⟩)),
+        dist_triangle_right ((f ^ (-(n : ℤ))) z.val) ((f ^ (-(n : ℤ))) w.val) ((f ^ (-(n : ℤ))) q)]
+    · rw [dist_comm]; exact (hN n hn z.val).2 w.val (hslice_u z w h1)
 
 /-- Every homeomorphism with global product structure of split `(r, u)` satisfies uniform local
 product structure of split `(r, u)`. -/
@@ -361,7 +361,7 @@ theorem HasGlobalProductSplit.symm (hf : HasGlobalProductSplit r u f) :
 homeomorphism `W^s(f, p₀) × W^u(f, p₀) ≃ₜ X` with inverse `z ↦ ([p₀, z]_f, [z, p₀]_f)`. -/
 noncomputable def HasGlobalProductSplit.leafProdHomeomorph (hf : HasGlobalProductSplit r u f)
     (p₀ : X) : (↥(stableSet f p₀) × ↥(unstableSet f p₀)) ≃ₜ X where
-  toFun q := globalBracket f q.2.1 q.1.1
+  toFun q := globalBracket f q.2.val q.1.val
   invFun z :=
     (⟨globalBracket f p₀ z, hf.mem_stableSet_globalBracket p₀ z⟩,
       ⟨globalBracket f z p₀, hf.mem_unstableSet_globalBracket z p₀⟩)
@@ -376,8 +376,8 @@ noncomputable def HasGlobalProductSplit.leafProdHomeomorph (hf : HasGlobalProduc
       ((hf.globalBracket_globalBracket_right z p₀ z).trans (hf.globalBracket_self z))
   continuous_toFun :=
     hf.continuous_globalBracket.comp
-      ((continuous_subtype_val.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_fst))
+      ((continuous_subtypeVal.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_fst))
   continuous_invFun :=
     Continuous.prodMk
       (Continuous.subtype_mk
@@ -390,7 +390,7 @@ unstable leaves through `p₀`. -/
 @[simp, grind =]
 lemma HasGlobalProductSplit.leafProdHomeomorph_apply (hf : HasGlobalProductSplit r u f) (p₀ : X)
     (q : ↥(stableSet f p₀) × ↥(unstableSet f p₀)) :
-    hf.leafProdHomeomorph p₀ q = globalBracket f q.2.1 q.1.1 := rfl
+    hf.leafProdHomeomorph p₀ q = globalBracket f q.2.val q.1.val := rfl
 
 /-- Evaluation of the inverse of `HasGlobalProductSplit.leafProdHomeomorph` via global brackets
 with `p₀`. -/

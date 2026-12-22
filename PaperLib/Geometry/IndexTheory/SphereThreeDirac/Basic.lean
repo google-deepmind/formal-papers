@@ -35,6 +35,11 @@ $(D_0 + 1)^2$ algebraic identity, and bridging to spherical evaluation `complexS
   `SphereThreeDirac.polyFlowDeriv`, `SphereThreeDirac.spinorPolyFlowDeriv`,
   `SphereThreeDirac.hasFlowDeriv_sphereSpinorEval`,
   `SphereThreeDirac.diracDiffOp_sphereSpinorEval`.
+
+## References
+
+* Sanchita Sharma, *Second-Jet Equivariant $η$ Separations on Lens Spaces*, arXiv:2606.06403
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ theorem measurePreserving_rotFlow (a : Fin 3) (t : ℝ) :
   refine ⟨(continuous_induced_rng.mpr ?_).measurable, ?_⟩
   · change Continuous (fun ζ : S3Point ↦ ((rotFlow a t • ζ : S3Point) : EuclideanSpace ℂ (Fin 2)))
     simp only [LinearIsometryEquiv.coe_smul_unitSphere]
-    exact (rotFlow a t).continuous.comp continuous_subtype_val
+    exact (rotFlow a t).continuous.comp continuous_subtypeVal
   · rw [sphereMeasure3_def, hfn, (rotFlow a t).map_toSphere,
       (rotFlow a t).measurePreserving.map_eq]
 
@@ -210,7 +215,7 @@ theorem continuous_rotFlow_smul (a : Fin 3) :
   change Continuous (fun q : ℝ × S3Point ↦ ((rotFlow a q.1 • q.2 : S3Point) :
     EuclideanSpace ℂ (Fin 2)))
   have hz (i : Fin 2) : Continuous (fun q : ℝ × S3Point ↦ (q.2 : EuclideanSpace ℂ (Fin 2)) i) :=
-    (EuclideanSpace.proj i).continuous.comp (continuous_subtype_val.comp continuous_snd)
+    (EuclideanSpace.proj i).continuous.comp (continuous_subtypeVal.comp continuous_snd)
   have hfst : Continuous (fun q : ℝ × S3Point ↦ q.1) := continuous_fst
   have ht := Complex.continuous_ofReal.comp hfst
   have hc := Complex.continuous_ofReal.comp (Real.continuous_cos.comp hfst)
@@ -849,8 +854,8 @@ theorem diracDiffOp_sphereSpinorEval (p : PolySpinor) (ζ : S3Point) :
         rw [diracDiffOp_snd, sphereSpinorEval_apply, diracPolyOp_apply]
       simp only [sphereSpinorEval_apply, spinorPolyFlowDeriv_fst, spinorPolyFlowDeriv_snd,
         polyFlowDeriv, LinearMap.smul_apply, LinearMap.add_apply, LinearMap.sub_apply, map_smul,
-        map_add, map_sub, ContinuousMap.smul_apply, ContinuousMap.add_apply,
-        ContinuousMap.sub_apply, smul_eq_mul, complexSphereEval_apply]
+        map_add, map_sub, smul_apply, add_apply,
+        sub_apply, smul_eq_mul, complexSphereEval_apply]
       ring_nf; rw [Complex.I_sq]; ring
 
 end PolyDiracRealization

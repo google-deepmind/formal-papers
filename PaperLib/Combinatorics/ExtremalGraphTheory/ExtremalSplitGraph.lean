@@ -100,7 +100,7 @@ theorem max_extremalCliqueCount_two_eq {n k : ℕ} (hk : 3 ≤ k) (hn : k ≤ n)
 $A = \{v \mid v < a\}$, $C = \{v \mid a \le v < k - a\}$, and $B = \{v \mid k - a \le v\}$.
 Distinct vertices are adjacent iff at least one lies in $A$ or both lie in $A \cup C$. -/
 def extremalSplitGraph (n k a : ℕ) : SimpleGraph (Fin n) where
-  Adj u v := u ≠ v ∧ (u.1 < a ∨ v.1 < a ∨ (u.1 < k - a ∧ v.1 < k - a))
+  Adj u v := u ≠ v ∧ (u.val < a ∨ v.val < a ∨ (u.val < k - a ∧ v.val < k - a))
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by tauto⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -108,64 +108,64 @@ def extremalSplitGraph (n k a : ℕ) : SimpleGraph (Fin n) where
 instance instDecidableRelExtremalSplitGraphAdj (n k a : ℕ) :
     DecidableRel (extremalSplitGraph n k a).Adj :=
   fun u v ↦ inferInstanceAs
-    (Decidable (u ≠ v ∧ (u.1 < a ∨ v.1 < a ∨ (u.1 < k - a ∧ v.1 < k - a))))
+    (Decidable (u ≠ v ∧ (u.val < a ∨ v.val < a ∨ (u.val < k - a ∧ v.val < k - a))))
 
 /-- Definitional expansion of adjacency in `SimpleGraph.extremalSplitGraph`. -/
 theorem extremalSplitGraph_def (n k a : ℕ) (u v : Fin n) :
     (extremalSplitGraph n k a).Adj u v ↔
-      u ≠ v ∧ (u.1 < a ∨ v.1 < a ∨ (u.1 < k - a ∧ v.1 < k - a)) :=
+      u ≠ v ∧ (u.val < a ∨ v.val < a ∨ (u.val < k - a ∧ v.val < k - a)) :=
   Iff.rfl
 
 /-- Characterization of adjacency in `SimpleGraph.extremalSplitGraph`. -/
 @[simp, grind =]
 theorem extremalSplitGraph_adj {n k a : ℕ} {u v : Fin n} :
     (extremalSplitGraph n k a).Adj u v ↔
-      u ≠ v ∧ (u.1 < a ∨ v.1 < a ∨ (u.1 < k - a ∧ v.1 < k - a)) :=
+      u ≠ v ∧ (u.val < a ∨ v.val < a ∨ (u.val < k - a ∧ v.val < k - a)) :=
   Iff.rfl
 
 /-- The hub part $A = \{v \in \mathrm{Fin}\,n \mid v < a\}$ of `SimpleGraph.extremalSplitGraph`. -/
 def extremalSplitGraphPartA (n a : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun v ↦ v.1 < a)
+  Finset.univ.filter (fun v ↦ v.val < a)
 
 /-- The clique-remainder part $C = \{v \in \mathrm{Fin}\,n \mid a \le v < k - a\}$ of
 `SimpleGraph.extremalSplitGraph`. -/
 def extremalSplitGraphPartC (n k a : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun v ↦ a ≤ v.1 ∧ v.1 < k - a)
+  Finset.univ.filter (fun v ↦ a ≤ v.val ∧ v.val < k - a)
 
 /-- The independent part $B = \{v \in \mathrm{Fin}\,n \mid k - a \le v\}$ of
 `SimpleGraph.extremalSplitGraph`. -/
 def extremalSplitGraphPartB (n k a : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun v ↦ k - a ≤ v.1)
+  Finset.univ.filter (fun v ↦ k - a ≤ v.val)
 
 /-- Definitional expansion of `SimpleGraph.extremalSplitGraphPartA`. -/
 theorem extremalSplitGraphPartA_def (n a : ℕ) :
-    extremalSplitGraphPartA n a = Finset.univ.filter (fun v : Fin n ↦ v.1 < a) :=
+    extremalSplitGraphPartA n a = Finset.univ.filter (fun v : Fin n ↦ v.val < a) :=
   rfl
 
 /-- Definitional expansion of `SimpleGraph.extremalSplitGraphPartC`. -/
 theorem extremalSplitGraphPartC_def (n k a : ℕ) :
     extremalSplitGraphPartC n k a =
-      Finset.univ.filter (fun v : Fin n ↦ a ≤ v.1 ∧ v.1 < k - a) :=
+      Finset.univ.filter (fun v : Fin n ↦ a ≤ v.val ∧ v.val < k - a) :=
   rfl
 
 /-- Definitional expansion of `SimpleGraph.extremalSplitGraphPartB`. -/
 theorem extremalSplitGraphPartB_def (n k a : ℕ) :
-    extremalSplitGraphPartB n k a = Finset.univ.filter (fun v : Fin n ↦ k - a ≤ v.1) :=
+    extremalSplitGraphPartB n k a = Finset.univ.filter (fun v : Fin n ↦ k - a ≤ v.val) :=
   rfl
 
 @[simp, grind =]
 theorem mem_extremalSplitGraphPartA {n a : ℕ} {v : Fin n} :
-    v ∈ extremalSplitGraphPartA n a ↔ v.1 < a := by
+    v ∈ extremalSplitGraphPartA n a ↔ v.val < a := by
   simp [extremalSplitGraphPartA_def]
 
 @[simp, grind =]
 theorem mem_extremalSplitGraphPartC {n k a : ℕ} {v : Fin n} :
-    v ∈ extremalSplitGraphPartC n k a ↔ a ≤ v.1 ∧ v.1 < k - a := by
+    v ∈ extremalSplitGraphPartC n k a ↔ a ≤ v.val ∧ v.val < k - a := by
   simp [extremalSplitGraphPartC_def]
 
 @[simp, grind =]
 theorem mem_extremalSplitGraphPartB {n k a : ℕ} {v : Fin n} :
-    v ∈ extremalSplitGraphPartB n k a ↔ k - a ≤ v.1 := by
+    v ∈ extremalSplitGraphPartB n k a ↔ k - a ≤ v.val := by
   simp [extremalSplitGraphPartB_def]
 
 /-- The parts $A$ and $C$ are disjoint. -/
@@ -196,9 +196,9 @@ theorem extremalSplitGraphPartA_union_partC_union_partB (n k a : ℕ) :
   omega
 
 private lemma card_filter_ico_fin {n l r : ℕ} (hr : r ≤ n) :
-    (Finset.univ.filter (fun v : Fin n ↦ l ≤ v.1 ∧ v.1 < r)).card = r - l := by
+    (Finset.univ.filter (fun v : Fin n ↦ l ≤ v.val ∧ v.val < r)).card = r - l := by
   rw [← Nat.card_Ico l r]
-  refine Finset.card_bij (fun v _ ↦ v.1) ?_ (fun _ _ _ _ huv ↦ Fin.ext huv) ?_
+  refine Finset.card_bij (fun v _ ↦ v.val) ?_ (fun _ _ _ _ huv ↦ Fin.ext huv) ?_
   · intro v hv
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
     exact Finset.mem_Ico.mpr hv
@@ -210,7 +210,7 @@ private lemma card_filter_ico_fin {n l r : ℕ} (hr : r ≤ n) :
 theorem card_extremalSplitGraphPartA {n a : ℕ} (ha : a ≤ n) :
     (extremalSplitGraphPartA n a).card = a := by
   have h : extremalSplitGraphPartA n a =
-      Finset.univ.filter (fun v : Fin n ↦ 0 ≤ v.1 ∧ v.1 < a) := by ext v; simp
+      Finset.univ.filter (fun v : Fin n ↦ 0 ≤ v.val ∧ v.val < a) := by ext v; simp
   rw [h, card_filter_ico_fin ha, Nat.sub_zero]
 
 /-- The cardinality of $C$ is $k - 2a$ whenever $k - a \le n$. -/
@@ -222,7 +222,7 @@ theorem card_extremalSplitGraphPartC {n k a : ℕ} (hn : k - a ≤ n) :
 theorem card_extremalSplitGraphPartB (n k a : ℕ) :
     (extremalSplitGraphPartB n k a).card = n - (k - a) := by
   have h : extremalSplitGraphPartB n k a =
-      Finset.univ.filter (fun v : Fin n ↦ k - a ≤ v.1 ∧ v.1 < n) := by ext v; simp
+      Finset.univ.filter (fun v : Fin n ↦ k - a ≤ v.val ∧ v.val < n) := by ext v; simp
   rw [h, card_filter_ico_fin le_rfl]
 
 /-- When $2a \le k$, the union $A \cup C$ is a clique in $H_{n,k,a}$. -/
@@ -265,9 +265,9 @@ theorem connected_extremalSplitGraph {n k a : ℕ} (ha : 1 ≤ a) (hka : 2 * a �
 
 private lemma countP_add_countP_add_countP_eq_length {n k a : ℕ} (hka : 2 * a + 1 ≤ k)
     (l : List (Fin n)) :
-    l.countP (fun x ↦ decide (x.1 < a)) +
-      l.countP (fun x ↦ decide (a ≤ x.1 ∧ x.1 < k - a)) +
-      l.countP (fun x ↦ decide (k - a ≤ x.1)) = l.length := by
+    l.countP (fun x ↦ decide (x.val < a)) +
+      l.countP (fun x ↦ decide (a ≤ x.val ∧ x.val < k - a)) +
+      l.countP (fun x ↦ decide (k - a ≤ x.val)) = l.length := by
   induction l with
   | nil => simp
   | cons x xs ih =>
@@ -276,8 +276,8 @@ private lemma countP_add_countP_add_countP_eq_length {n k a : ℕ} (hka : 2 * a 
 
 private lemma countB_support_le_countA_support_add {n k a : ℕ} (hka : 2 * a + 1 ≤ k)
     {u v : Fin n} (p : (extremalSplitGraph n k a).Walk u v) :
-    p.support.countP (fun x ↦ decide (k - a ≤ x.1)) ≤
-      p.support.countP (fun x ↦ decide (x.1 < a)) + (if k - a ≤ u.1 then 1 else 0) := by
+    p.support.countP (fun x ↦ decide (k - a ≤ x.val)) ≤
+      p.support.countP (fun x ↦ decide (x.val < a)) + (if k - a ≤ u.val then 1 else 0) := by
   induction p with
   | nil =>
     simp only [Walk.support_nil, List.countP_cons, List.countP_nil, decide_eq_true_eq]
@@ -285,61 +285,61 @@ private lemma countB_support_le_countA_support_add {n k a : ℕ} (hka : 2 * a + 
   | @cons u w v h q ih =>
     rw [extremalSplitGraph_adj] at h
     simp only [Walk.support_cons, List.countP_cons, decide_eq_true_eq]
-    by_cases huB : k - a ≤ u.1
-    · have huA : ¬ (u.1 < a) := by omega
-      have hwB : ¬ (k - a ≤ w.1) := by omega
+    by_cases huB : k - a ≤ u.val
+    · have huA : ¬ (u.val < a) := by omega
+      have hwB : ¬ (k - a ≤ w.val) := by omega
       simp only [huB, huA, hwB, ↓reduceIte] at ih ⊢
       omega
-    · by_cases huA : u.1 < a
+    · by_cases huA : u.val < a
       · simp only [huB, huA, ↓reduceIte] at ih ⊢
         split_ifs at ih <;> omega
-      · have hwB : ¬ (k - a ≤ w.1) := by omega
+      · have hwB : ¬ (k - a ≤ w.val) := by omega
         simp only [huB, huA, hwB, ↓reduceIte] at ih ⊢
         omega
 
 private lemma countB_support_le_countA_support_of_exists_partC {n k a : ℕ} (hka : 2 * a + 1 ≤ k)
     {u v : Fin n} (p : (extremalSplitGraph n k a).Walk u v)
-    (hC : ∃ z ∈ p.support, a ≤ z.1 ∧ z.1 < k - a) :
-    p.support.countP (fun x ↦ decide (k - a ≤ x.1)) ≤
-        p.support.countP (fun x ↦ decide (x.1 < a)) ∧
-      (u.1 < a →
-        p.support.countP (fun x ↦ decide (k - a ≤ x.1)) + 1 ≤
-          p.support.countP (fun x ↦ decide (x.1 < a))) := by
+    (hC : ∃ z ∈ p.support, a ≤ z.val ∧ z.val < k - a) :
+    p.support.countP (fun x ↦ decide (k - a ≤ x.val)) ≤
+        p.support.countP (fun x ↦ decide (x.val < a)) ∧
+      (u.val < a →
+        p.support.countP (fun x ↦ decide (k - a ≤ x.val)) + 1 ≤
+          p.support.countP (fun x ↦ decide (x.val < a))) := by
   induction p with
   | nil =>
     obtain ⟨z, hz, hzC⟩ := hC
     simp only [Walk.support_nil, List.mem_singleton] at hz
     subst hz
     simp only [Walk.support_nil, List.countP_cons, List.countP_nil, decide_eq_true_eq]
-    have huB : ¬ (k - a ≤ z.1) := by omega
-    have huA : ¬ (z.1 < a) := by omega
+    have huB : ¬ (k - a ≤ z.val) := by omega
+    have huA : ¬ (z.val < a) := by omega
     simp only [huB, huA, ↓reduceIte]
     exact ⟨le_rfl, False.elim⟩
   | @cons u w v h q ih =>
     rw [extremalSplitGraph_adj] at h
     simp only [Walk.support_cons, List.countP_cons, decide_eq_true_eq]
-    by_cases huC : a ≤ u.1 ∧ u.1 < k - a
-    · have huB : ¬ (k - a ≤ u.1) := by omega
-      have huA : ¬ (u.1 < a) := by omega
-      have hwB : ¬ (k - a ≤ w.1) := by omega
+    by_cases huC : a ≤ u.val ∧ u.val < k - a
+    · have huB : ¬ (k - a ≤ u.val) := by omega
+      have huA : ¬ (u.val < a) := by omega
+      have hwB : ¬ (k - a ≤ w.val) := by omega
       have hq := countB_support_le_countA_support_add hka q
       simp only [hwB, ↓reduceIte] at hq
       simp only [huB, huA, ↓reduceIte]
       exact ⟨by omega, False.elim⟩
-    · have hCq : ∃ z ∈ q.support, a ≤ z.1 ∧ z.1 < k - a := by
+    · have hCq : ∃ z ∈ q.support, a ≤ z.val ∧ z.val < k - a := by
         obtain ⟨z, hz, hzC⟩ := hC
         simp only [Walk.support_cons, List.mem_cons] at hz
         rcases hz with rfl | hzq
         · exact False.elim (huC hzC)
         · exact ⟨z, hzq, hzC⟩
       obtain ⟨ih1, ih2⟩ := ih hCq
-      by_cases huB : k - a ≤ u.1
-      · have huA : ¬ (u.1 < a) := by omega
-        have hwA : w.1 < a := by omega
+      by_cases huB : k - a ≤ u.val
+      · have huA : ¬ (u.val < a) := by omega
+        have hwA : w.val < a := by omega
         have hstep := ih2 hwA
         simp only [huB, huA, ↓reduceIte]
         exact ⟨by omega, False.elim⟩
-      · have huA : u.1 < a := by omega
+      · have huA : u.val < a := by omega
         simp only [huB, huA, ↓reduceIte]
         exact ⟨by omega, fun _ ↦ by omega⟩
 
@@ -356,7 +356,7 @@ private lemma countP_le_card_filter_of_nodup {n : ℕ} {l : List (Fin n)} (hl : 
 private lemma card_partA_le (n a : ℕ) : (extremalSplitGraphPartA n a).card ≤ a := by
   calc (extremalSplitGraphPartA n a).card
       ≤ (Finset.range a).card := by
-        refine Finset.card_le_card_of_injOn (fun v : Fin n ↦ v.1) ?_ ?_
+        refine Finset.card_le_card_of_injOn (fun v : Fin n ↦ v.val) ?_ ?_
         · intro v hv
           rw [Finset.mem_coe, mem_extremalSplitGraphPartA] at hv
           exact Finset.mem_coe.mpr (Finset.mem_range.mpr hv)
@@ -367,7 +367,7 @@ private lemma card_partA_le (n a : ℕ) : (extremalSplitGraphPartA n a).card ≤
 private lemma card_partC_le (n k a : ℕ) : (extremalSplitGraphPartC n k a).card ≤ k - 2 * a := by
   calc (extremalSplitGraphPartC n k a).card
       ≤ (Finset.Ico a (k - a)).card := by
-        refine Finset.card_le_card_of_injOn (fun v : Fin n ↦ v.1) ?_ ?_
+        refine Finset.card_le_card_of_injOn (fun v : Fin n ↦ v.val) ?_ ?_
         · intro v hv
           rw [Finset.mem_coe, mem_extremalSplitGraphPartC] at hv
           exact Finset.mem_coe.mpr (Finset.mem_Ico.mpr hv)
@@ -381,19 +381,19 @@ theorem length_lt_of_isPath_extremalSplitGraph {n k a : ℕ} (hka : 2 * a + 1 �
     {u v : Fin n} {p : (extremalSplitGraph n k a).Walk u v} (hp : p.IsPath) :
     p.length < k := by
   have hsum := countP_add_countP_add_countP_eq_length hka p.support
-  have hA : p.support.countP (fun x ↦ decide (x.1 < a)) ≤ a :=
-    (countP_le_card_filter_of_nodup hp.support_nodup (fun x : Fin n ↦ x.1 < a)).trans
+  have hA : p.support.countP (fun x ↦ decide (x.val < a)) ≤ a :=
+    (countP_le_card_filter_of_nodup hp.support_nodup (fun x : Fin n ↦ x.val < a)).trans
       (card_partA_le n a)
-  have hC : p.support.countP (fun x ↦ decide (a ≤ x.1 ∧ x.1 < k - a)) ≤ k - 2 * a :=
+  have hC : p.support.countP (fun x ↦ decide (a ≤ x.val ∧ x.val < k - a)) ≤ k - 2 * a :=
     (countP_le_card_filter_of_nodup hp.support_nodup
-      (fun x : Fin n ↦ a ≤ x.1 ∧ x.1 < k - a)).trans (card_partC_le n k a)
+      (fun x : Fin n ↦ a ≤ x.val ∧ x.val < k - a)).trans (card_partC_le n k a)
   have hsup : p.support.length ≤ k := by
-    by_cases hC0 : p.support.countP (fun x ↦ decide (a ≤ x.1 ∧ x.1 < k - a)) = 0
+    by_cases hC0 : p.support.countP (fun x ↦ decide (a ≤ x.val ∧ x.val < k - a)) = 0
     · have hB := countB_support_le_countA_support_add hka p
       split_ifs at hB <;> omega
-    · have hCpos : 0 < p.support.countP (fun x ↦ decide (a ≤ x.1 ∧ x.1 < k - a)) := by omega
+    · have hCpos : 0 < p.support.countP (fun x ↦ decide (a ≤ x.val ∧ x.val < k - a)) := by omega
       rw [List.countP_pos_iff] at hCpos
-      have hex : ∃ z ∈ p.support, a ≤ z.1 ∧ z.1 < k - a := by
+      have hex : ∃ z ∈ p.support, a ≤ z.val ∧ z.val < k - a := by
         obtain ⟨z, hz, hzC⟩ := hCpos
         exact ⟨z, hz, of_decide_eq_true hzC⟩
       have hB := (countB_support_le_countA_support_of_exists_partC hka p hex).1
@@ -410,12 +410,12 @@ theorem card_cliqueFinset_extremalSplitGraph {n k a s : ℕ} (hka : 2 * a ≤ k)
     ((extremalSplitGraph n k a).cliqueFinset s).card = extremalCliqueCount n k a s := by
   let A := extremalSplitGraphPartA n a
   let B := extremalSplitGraphPartB n k a
-  let AC : Finset (Fin n) := Finset.univ.filter (fun v ↦ v.1 < k - a)
+  let AC : Finset (Fin n) := Finset.univ.filter (fun v ↦ v.val < k - a)
   let cliquesAC : Finset (Finset (Fin n)) := AC.powersetCard s
   let cliquesB : Finset (Finset (Fin n)) :=
     (B ×ˢ A.powersetCard (s - 1)).image (fun p ↦ insert p.1 p.2)
   have hAC_card : AC.card = k - a := by
-    have hAC_eq : AC = Finset.univ.filter (fun v : Fin n ↦ 0 ≤ v.1 ∧ v.1 < k - a) := by
+    have hAC_eq : AC = Finset.univ.filter (fun v : Fin n ↦ 0 ≤ v.val ∧ v.val < k - a) := by
       ext v
       simp [AC]
     rw [hAC_eq, card_filter_ico_fin hn, Nat.sub_zero]

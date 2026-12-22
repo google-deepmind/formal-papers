@@ -43,6 +43,11 @@ imaginary axis $\tau = i y$ ($y > 0$).
 ## Formalization notes
 
 None.
+
+## References
+
+* Masato Kobayashi, *Applications of Ramanujan's work on Eisenstein series*, arXiv:2304.13978
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem jacobiTheta₃_div_four_eq {x : ℝ} (hx : 0 < x) :
     jacobiTheta₃ (x / 4) = jacobiTheta₃ x + theta₂ x := by
   have hx4 : 0 < x / 4 := by positivity
   have h3 := summable_exp_neg_pi_mul_sq_int hx4
-  rw [jacobiTheta₃_def, TauCeti.tsum_int_eq_sum_fin_tsum h3 2, Fin.sum_univ_two]
+  rw [jacobiTheta₃_def, h3.tsum_int_eq_sum_fin_tsum 2, Fin.sum_univ_two]
   simp only [Fin.val_zero, Nat.cast_zero, add_zero, Fin.val_one, Nat.cast_one, Nat.cast_ofNat]
   have heven :
       (∑' q : ℤ, Real.exp (-Real.pi * ((q * 2 : ℤ) : ℝ) ^ 2 * (x / 4))) = jacobiTheta₃ x := by

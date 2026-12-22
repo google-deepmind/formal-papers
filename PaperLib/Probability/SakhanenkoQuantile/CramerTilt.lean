@@ -47,6 +47,11 @@ satisfying `ProbabilityTheory.HasSakhanenkoCond ν 1`).
 * `ProbabilityTheory.sakhanenko_cramer_tail_approx_le`,
   `ProbabilityTheory.sakhanenko_cramer_rel_tail_bounds`: Laplace-tilted tail approximation and
   two-sided relative Cramér moderate-deviation bounds for `finsetSumLaw μ` with universal constants.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -986,11 +991,11 @@ theorem tilted_finsetSumLaw_berry_esseen_le {n : ℕ} {μ : Fin n → Measure �
     have hbase : iIndepFun (fun (i : Fin n) (x : Fin n → ℝ) ↦ x i - μh_i i) P :=
       (iIndepFun_pi (μ := νh) (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).comp
         (fun i z ↦ z - μh_i i) (fun _ ↦ by fun_prop)
-    let f : Finset.range n → Fin n := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let f : Finset.range n → Fin n := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     have hreidx := hbase.precomp (fun _ _ hab ↦ Subtype.ext (congrArg Fin.val hab) :
       Function.Injective f)
     rwa [show (Finset.range n).restrict X = fun j x ↦ x (f j) - μh_i (f j) by
-      ext j x; simp [Finset.restrict, X, f, Finset.mem_range.mp j.2]]
+      ext j x; simp [Finset.restrict, X, f, Finset.mem_range.mp j.property]]
   have hX_mean : ∀ (j : ℕ) (hj : j < n), ∫ x, X j x ∂P = 0 := fun j hj ↦ by
     simp_rw [show ∀ x, X j x = (fun z : ℝ ↦ z - μh_i ⟨j, hj⟩) (x ⟨j, hj⟩) from fun x ↦ by
       simp [X, hj]]
@@ -1031,7 +1036,7 @@ theorem tilted_finsetSumLaw_berry_esseen_le {n : ℕ} {μ : Fin n → Measure �
       Finset.sum_congr rfl fun j hj ↦ by
         have hj' := Finset.mem_range.mp hj; simp [hj', hX_sq j hj']
     have h2 : ∑ i : Fin n, (if hj : (i : ℕ) < n then vh_i ⟨i, hj⟩ else 0) =
-        ∑ i : Fin n, vh_i i := Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+        ∑ i : Fin n, vh_i i := Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
     rw [h1, ← Fin.sum_univ_eq_sum_range (fun j ↦ if hj : j < n then vh_i ⟨j, hj⟩ else 0), h2]
     exact (iteratedDeriv_cgf_finsetSumLaw hs hh_lt 2).symm
   have hBsq_pos : 0 < Bsq := hs.integral_sq_finsetSumLaw_pos
@@ -1045,7 +1050,7 @@ theorem tilted_finsetSumLaw_berry_esseen_le {n : ℕ} {μ : Fin n → Measure �
       ∑ j ∈ Finset.range n, X j x = (∑ i : Fin n, x i) - μh := by
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ X j x)]
     have hterm : ∑ i : Fin n, X (i : ℕ) x = ∑ i : Fin n, (x i - μh_i i) :=
-      Finset.sum_congr rfl fun i _ ↦ by simp [X, i.2]
+      Finset.sum_congr rfl fun i _ ↦ by simp [X, i.isLt]
     rw [hterm, Finset.sum_sub_distrib, ← hμh_eq]
   have hmeas_eq : ((finsetSumLaw μ).tilted (h * ·)).real (Iic (μh + y * Real.sqrt vh)) =
       P.real {x : Fin n → ℝ |
@@ -1063,7 +1068,7 @@ theorem tilted_finsetSumLaw_berry_esseen_le {n : ℕ} {μ : Fin n → Measure �
   have hsum3_le : ∑ j ∈ Finset.range n, ∫ x, |X j x| ^ 3 ∂P ≤ 20 * Bsq := by
     have h2 : ∑ i : Fin n, (if hj : (i : ℕ) < n then 20 * ∫ z, z ^ 2 ∂(μ ⟨i, hj⟩) else 0) =
         ∑ i : Fin n, 20 * ∫ z, z ^ 2 ∂(μ i) :=
-      Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+      Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
     calc ∑ j ∈ Finset.range n, ∫ x, |X j x| ^ 3 ∂P
         ≤ ∑ j ∈ Finset.range n, if hj : j < n then 20 * ∫ z, z ^ 2 ∂(μ ⟨j, hj⟩) else 0 :=
           Finset.sum_le_sum fun j hj ↦ by

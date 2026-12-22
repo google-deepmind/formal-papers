@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.DiskSpace.BergmanDensity
 public import Mathlib.Analysis.Complex.CauchyIntegral
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.TaylorSeries
 
@@ -45,6 +46,11 @@ polynomials.
   `Complex.DiskDirichletSpace.tendsto_radDil`,
   `Complex.DiskDirichletSpace.dense_span_monomial`:
   contractive radial dilations, strong continuity as $r \to 1^-$, and polynomial density.
+
+## References
+
+* Christopher Felder, Trieu Le, *Analogues of Finite Blaschke Products as Inner Functions*,
+  arXiv:2105.01766 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -743,18 +749,18 @@ def derivOp : DiskDirichletSpace p →L[ℂ] DiskBergmanSpace p :=
 /-- Differentiation is a linear isometric equivalence from the zero-at-origin subspace
 `zeroSubspace p` ($D_0^p = \{f \in D^p : f(0) = 0\}$) onto `DiskBergmanSpace p`. -/
 def zeroSubspaceEquivBergman : zeroSubspace p ≃ₗᵢ[ℂ] DiskBergmanSpace p where
-  toFun f := f.1.derivBergman
+  toFun f := f.val.derivBergman
   invFun g := ⟨ofZeroDeriv 0 g, by simp⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv f := by
-    have hf0 : f.1 0 = 0 := f.2
+    have hf0 : f.val 0 = 0 := f.property
     exact Subtype.ext <| ext_of_eval_zero_derivBergman
       (by rw [ofZeroDeriv_apply_zero, hf0]) (derivBergman_ofZeroDeriv _ _)
   right_inv _ := rfl
   norm_map' f := by
-    change ‖f.1.derivBergman‖ = ‖f.1‖
-    have hf0 : f.1 0 = 0 := f.2
+    change ‖f.val.derivBergman‖ = ‖f.val‖
+    have hf0 : f.val 0 = 0 := f.property
     rw [norm_eq, hf0, norm_zero, Real.zero_rpow p_pos.ne', zero_add,
       ← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel p_pos.ne', Real.rpow_one]
 
@@ -774,7 +780,7 @@ theorem norm_derivOp_le : ‖derivOp p‖ ≤ 1 :=
 
 @[simp, grind =]
 theorem zeroSubspaceEquivBergman_apply (f : zeroSubspace p) :
-    zeroSubspaceEquivBergman p f = f.1.derivBergman :=
+    zeroSubspaceEquivBergman p f = f.val.derivBergman :=
   rfl
 
 @[simp, grind =]

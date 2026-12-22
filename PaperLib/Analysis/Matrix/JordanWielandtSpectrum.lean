@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Matrix.SpectralFunction
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Jordan–Wielandt Block Dilation Spectrum and Spectral Gap Lower Bounds
@@ -48,6 +49,12 @@ and decreasingly sorted eigenvalues `(isHermitian_blockDilation X).eigenvalues�
   `Matrix.eigenvalues₀_blockDilation_jwRectangularWitness`,
   `Matrix.exists_jwRectangularWitness_spectrum_and_gap_sharpness`: concrete `2 × 1` witness
   (`![5, 0, -5]`) and sharpness of `g ≤ θ` when `Fintype.card m ≠ Fintype.card n`.
+
+## References
+
+* Irina-Beatrice Haas, Yuji Nakatsukasa, *Sharp error bounds for approximate eigenvalues and
+  singular values from subspace methods*, arXiv:2506.01207 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -161,11 +168,11 @@ noncomputable def eigenspaceBlockDilationEquiv (X : Matrix m n 𝕜) {μ : ℝ}
     (hμ : μ ≠ 0) :
     Module.End.eigenspace (Xᴴ * X).toEuclideanLin ((μ ^ 2 : ℝ) : 𝕜) ≃ₗ[𝕜]
       Module.End.eigenspace (blockDilation X).toEuclideanLin (μ : 𝕜) where
-  toFun v := ⟨WithLp.toLp 2 (Sum.elim ((μ : 𝕜)⁻¹ • (X *ᵥ v.1.ofLp)) v.1.ofLp), by
-    let u : EuclideanSpace 𝕜 n := v.1
+  toFun v := ⟨WithLp.toLp 2 (Sum.elim ((μ : 𝕜)⁻¹ • (X *ᵥ v.val.ofLp)) v.val.ofLp), by
+    let u : EuclideanSpace 𝕜 n := v.val
     have hμK : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hμ
     have hv : (Xᴴ * X).toEuclideanLin u = ((μ ^ 2 : ℝ) : 𝕜) • u :=
-      Module.End.mem_eigenspace_iff.mp v.2
+      Module.End.mem_eigenspace_iff.mp v.property
     rw [Module.End.mem_eigenspace_iff, toEuclideanLin_blockDilation_eq_smul_iff]
     have hz₁ : (EuclideanSpace.sumEquivProd
         (WithLp.toLp 2 (Sum.elim ((μ : 𝕜)⁻¹ • (X *ᵥ u.ofLp)) u.ofLp))).1 =
@@ -180,23 +187,23 @@ noncomputable def eigenspaceBlockDilationEquiv (X : Matrix m n 𝕜) {μ : ℝ}
     rw [map_smul, hmul, hv, RCLike.ofReal_pow, sq, smul_smul, inv_mul_cancel_left₀ hμK]⟩
   map_add' u v := by ext (i | j) <;> simp [mulVec_add, smul_add]
   map_smul' c v := by ext (i | j) <;> simp [mulVec_smul, smul_comm (μ : 𝕜)⁻¹ c]
-  invFun w := ⟨WithLp.toLp 2 (fun j ↦ w.1.ofLp (Sum.inr j)), by
-    have hw := (toEuclideanLin_blockDilation_eq_smul_iff X (μ : 𝕜) w.1).mp
-      (Module.End.mem_eigenspace_iff.mp w.2)
-    have hw₂ : WithLp.toLp 2 (fun j ↦ w.1.ofLp (Sum.inr j)) =
-        (EuclideanSpace.sumEquivProd w.1).2 := by ext j; simp [EuclideanSpace.sumEquivProd]
+  invFun w := ⟨WithLp.toLp 2 (fun j ↦ w.val.ofLp (Sum.inr j)), by
+    have hw := (toEuclideanLin_blockDilation_eq_smul_iff X (μ : 𝕜) w.val).mp
+      (Module.End.mem_eigenspace_iff.mp w.property)
+    have hw₂ : WithLp.toLp 2 (fun j ↦ w.val.ofLp (Sum.inr j)) =
+        (EuclideanSpace.sumEquivProd w.val).2 := by ext j; simp [EuclideanSpace.sumEquivProd]
     rw [Module.End.mem_eigenspace_iff, hw₂]
-    have hmul : (Xᴴ * X).toEuclideanLin (EuclideanSpace.sumEquivProd w.1).2 =
-        Xᴴ.toEuclideanLin (X.toEuclideanLin (EuclideanSpace.sumEquivProd w.1).2) := by
+    have hmul : (Xᴴ * X).toEuclideanLin (EuclideanSpace.sumEquivProd w.val).2 =
+        Xᴴ.toEuclideanLin (X.toEuclideanLin (EuclideanSpace.sumEquivProd w.val).2) := by
       ext j; exact (congrFun (mulVec_mulVec _ Xᴴ X) j).symm
     rw [hmul, hw.1, map_smul, hw.2, smul_smul, ← sq, ← RCLike.ofReal_pow]⟩
   left_inv v := by ext j; simp
   right_inv w := by
     have hμK : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hμ
-    have hw := (toEuclideanLin_blockDilation_eq_smul_iff X (μ : 𝕜) w.1).mp
-      (Module.End.mem_eigenspace_iff.mp w.2)
-    have hw₁ : (μ : 𝕜)⁻¹ • X.toEuclideanLin (EuclideanSpace.sumEquivProd w.1).2 =
-        (EuclideanSpace.sumEquivProd w.1).1 := by rw [hw.1, inv_smul_smul₀ hμK]
+    have hw := (toEuclideanLin_blockDilation_eq_smul_iff X (μ : 𝕜) w.val).mp
+      (Module.End.mem_eigenspace_iff.mp w.property)
+    have hw₁ : (μ : 𝕜)⁻¹ • X.toEuclideanLin (EuclideanSpace.sumEquivProd w.val).2 =
+        (EuclideanSpace.sumEquivProd w.val).1 := by rw [hw.1, inv_smul_smul₀ hμK]
     ext (i | j)
     · simpa [EuclideanSpace.sumEquivProd, toLpLin_apply] using
         congrArg (fun u : EuclideanSpace 𝕜 m ↦ u.ofLp i) hw₁
@@ -207,14 +214,14 @@ noncomputable def eigenspaceBlockDilationEquiv (X : Matrix m n 𝕜) {μ : ℝ}
 theorem eigenspaceBlockDilationEquiv_apply_coe (X : Matrix m n 𝕜) {μ : ℝ}
     (hμ : μ ≠ 0) (v : Module.End.eigenspace (Xᴴ * X).toEuclideanLin ((μ ^ 2 : ℝ) : 𝕜)) :
     (eigenspaceBlockDilationEquiv X hμ v : EuclideanSpace 𝕜 (m ⊕ n)) =
-      WithLp.toLp 2 (Sum.elim ((μ : 𝕜)⁻¹ • (X *ᵥ v.1.ofLp)) v.1.ofLp) := rfl
+      WithLp.toLp 2 (Sum.elim ((μ : 𝕜)⁻¹ • (X *ᵥ v.val.ofLp)) v.val.ofLp) := rfl
 
 /-- Inverse evaluation of `eigenspaceBlockDilationEquiv`, extracting `Sum.inr`. -/
 @[simp, grind =]
 theorem eigenspaceBlockDilationEquiv_symm_apply_coe (X : Matrix m n 𝕜) {μ : ℝ}
     (hμ : μ ≠ 0) (w : Module.End.eigenspace (blockDilation X).toEuclideanLin (μ : 𝕜)) :
     ((eigenspaceBlockDilationEquiv X hμ).symm w : EuclideanSpace 𝕜 n) =
-      WithLp.toLp 2 (fun j ↦ w.1.ofLp (Sum.inr j)) := rfl
+      WithLp.toLp 2 (fun j ↦ w.val.ofLp (Sum.inr j)) := rfl
 
 /-- For nonzero real `μ`, the `μ`-eigenspace of `(blockDilation X).toEuclideanLin` has the same
 `𝕜`-dimension as the `μ ^ 2`-eigenspace of `(Xᴴ * X).toEuclideanLin`. -/
@@ -427,7 +434,7 @@ theorem max_eigenvalues₀_blockDilation_zero_eq_singularValues (X : Matrix m n 
         · exact absurd i.isLt hlt
     rw [hset, Set.ncard_image_of_injective _ Fin.val_injective,
       ncard_eigenvalues₀_blockDilation_eq_ncard_singularValues X hpos]
-  have hlt_k : (k : ℕ) < N := k.2
+  have hlt_k : (k : ℕ) < N := k.isLt
   simpa [hf_apply, hlt_k] using Finsupp.ext_iff.mp hf_eq k
 
 /-- For every positive threshold `0 < c`, the number of sorted eigenvalues of `blockDilation X` in

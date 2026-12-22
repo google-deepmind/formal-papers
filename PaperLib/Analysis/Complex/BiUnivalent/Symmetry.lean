@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -83,6 +84,10 @@ $f_{m,-c}$ and Taylor coefficient formulas and bounds.
   Springer, 1983, pp. 362–372. DOI: 10.1007/bfb0066543.
 - Glenn Schober, *Univalent Functions—Selected Topics*, Lecture Notes in Mathematics, vol. 478,
   Springer, 1975. DOI: 10.1007/bfb0077279.
+* Hari Mohan Srivastava, Pishtiwan Othman Sabir, Sevtap Sümer Eker, Abbas Kareem Wanas, Pshtiwan
+  Othman Mohammed, et al., *Some $m$-Fold Symmetric Bi-Univalent Function Classes and Their
+  Associated Taylor-Maclaurin Coefficient Bounds*, arXiv:2304.11571 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ private noncomputable def primUnitRoot (m : ℕ) : ℂ :=
 
 private lemma primUnitRoot_pow {m : ℕ} (hm : 1 ≤ m) : primUnitRoot m ^ m = 1 := by
   have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [primUnitRoot, ← _root_.Complex.exp_nat_mul]
+  rw [primUnitRoot, ← exp_natCast_mul]
   rw [show (m : ℂ) * (2 * ↑Real.pi * I / (m : ℂ)) = 2 * ↑Real.pi * I by field_simp [hm_ne],
     _root_.Complex.exp_two_pi_mul_I]
 
@@ -178,7 +183,7 @@ private lemma dvd_of_primUnitRoot_pow_eq_one {m d : ℕ} (hm : 1 ≤ m)
   have h2pi : (2 : ℂ) * Real.pi * I ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (_root_.Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
       I_ne_zero
-  rw [primUnitRoot, ← _root_.Complex.exp_nat_mul, _root_.Complex.exp_eq_one_iff] at hd
+  rw [primUnitRoot, ← exp_natCast_mul, _root_.Complex.exp_eq_one_iff] at hd
   obtain ⟨k, hk⟩ := hd
   have hmul : (d : ℂ) * (2 * ↑Real.pi * I) = ((m : ℂ) * (k : ℂ)) * (2 * ↑Real.pi * I) := by
     calc (d : ℂ) * (2 * ↑Real.pi * I)
@@ -652,7 +657,7 @@ private lemma exists_pow_eq_of_mem_ball {m : ℕ} (hm : 1 ≤ m) {δ : ℝ} (hδ
   · let w : ℂ := _root_.Complex.exp (_root_.Complex.log v / (m : ℂ))
     have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hwm : w ^ m = v := by
-      rw [← _root_.Complex.exp_nat_mul,
+      rw [← exp_natCast_mul,
         show (m : ℂ) * (_root_.Complex.log v / (m : ℂ)) = _root_.Complex.log v by
           field_simp [hm_ne],
         _root_.Complex.exp_log hv0]
@@ -1010,7 +1015,7 @@ theorem mFoldPullback_pow {m : ℕ} (hm : 1 ≤ m) {f : ℂ → ℂ} (hf : IsSch
   obtain ⟨_, _, hL_exp, _⟩ := hf.exists_holomorphic_half_log_dslope.choose_spec
   set L := hf.exists_holomorphic_half_log_dslope.choose
   have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [mFoldPullback_of_isSchlicht m hf z, mul_pow, ← _root_.Complex.exp_nat_mul,
+  rw [mFoldPullback_of_isSchlicht m hf z, mul_pow, ← exp_natCast_mul,
     show (m : ℂ) * ((2 / (m : ℂ)) * L (z ^ m)) = 2 * L (z ^ m) by field_simp [hm_ne],
     hL_exp (z ^ m) (pow_mem_ball_zero_one hm hz), ← hf.isNormalizedAnalytic.eq_mul_dslope (z ^ m)]
 
@@ -1110,7 +1115,7 @@ private lemma mul_pow_mem_ball_of_norm_le_one {m : ℕ} (hm : 1 ≤ m) {c z : �
 private lemma cpow_neg_one_div_pow {m : ℕ} (hm : 1 ≤ m) {u : ℂ} (hu : u ≠ 0) :
     (u ^ (-(1 / (m : ℂ)))) ^ m = u⁻¹ := by
   have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [_root_.Complex.cpow_def_of_ne_zero hu, ← _root_.Complex.exp_nat_mul,
+  rw [_root_.Complex.cpow_def_of_ne_zero hu, ← exp_natCast_mul,
     show (m : ℂ) * (_root_.Complex.log u * -(1 / (m : ℂ))) = -_root_.Complex.log u by
       field_simp [hm_ne],
     _root_.Complex.exp_neg, _root_.Complex.exp_log hu]

@@ -73,6 +73,11 @@ $\mathrm{MA} + (\mathfrak{c} = \aleph_2)$, built on
   `ZFClass.not_isZFCModel_empty_and_genericExtension_sharpness`.
 - `ZFClass.dow_exists_ma_continuum_aleph_two_dowCompactum`,
   `ZFClass.exists_countable_ma_continuum_aleph_two_dowCompactum`.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,13 +457,13 @@ theorem IsZFModel.modelInterIn_mem_of_isModelFinite {M : ZFClass.{u}} (hZF : M.I
 
 /-- Disjointness `U ∩ V = ∅` is first-order definable (`StDef`) over any transitive class `M`. -/
 theorem isDef_disjoint {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.StDef 2 (fun xs ↦ (xs 0).1 ∩ (xs 1).1 = ∅) :=
+    M.StDef 2 (fun xs ↦ (xs 0).val ∩ (xs 1).val = ∅) :=
   StDef.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    refine ⟨fun h z hz0 hz1 ↦ ZFSet.notMem_empty z.1 (h ▸ ZFSet.mem_inter.mpr ⟨hz0, hz1⟩),
+    refine ⟨fun h z hz0 hz1 ↦ ZFSet.notMem_empty z.val (h ▸ ZFSet.mem_inter.mpr ⟨hz0, hz1⟩),
       fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ (ZFSet.notMem_empty z hz).elim⟩⟩
     obtain ⟨hz0, hz1⟩ := ZFSet.mem_inter.mp hz
-    exact (h ⟨z, hM.mem_of_mem (xs 0).2 hz0⟩ hz0 hz1).elim) <|
+    exact (h ⟨z, hM.mem_of_mem (xs 0).property hz0⟩ hz0 hz1).elim) <|
     StDef.all ((StDef.of_mem 0 1).imp ((StDef.of_mem 0 2).imp StDef.of_false))
 
 /-- Internal closed-subset compactness: if `(X, τ)` is internally compact in a transitive
@@ -504,7 +509,7 @@ theorem IsZFModel.exists_disjoint_open_point_compact {M : ZFClass.{u}} (hZF : M.
     refine (StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨O, hOτ, hxO, hdisj⟩ ↦ ⟨⟨O, htr.mem_of_mem htop.2.1 hOτ⟩, hOτ, hxO, hdisj⟩,
-        fun ⟨O, hOτ, hxO, hdisj⟩ ↦ ⟨O.1, hOτ, hxO, hdisj⟩⟩) <|
+        fun ⟨O, hOτ, hxO, hdisj⟩ ↦ ⟨O.val, hOτ, hxO, hdisj⟩⟩) <|
       StDef.ex ((StDef.of_mem_const 0 ⟨τ, htop.2.1⟩).and
         ((StDef.of_const_mem ⟨x, hxM⟩ 0).and ((isDef_disjoint htr).relabel ![0, 1])))).sep_mem
       htr hZF.satisfiesComprehension htop.2.1
@@ -525,8 +530,8 @@ theorem IsZFModel.exists_disjoint_open_point_compact {M : ZFClass.{u}} (hZF : M.
         ((StDef.of_const_mem ⟨x, hxM⟩ 0).and
           (((isDef_disjoint htr).relabel ![1, 0]).fix ⟨W, hWM⟩))).sep_mem
         htr hZF.satisfiesComprehension htop.2.1
-  have hdefRel : M.StDef 2 (fun xs ↦ ∀ z : M, z.1 ∈ (xs 1).1 ↔
-      ∃ O : M, O.1 ∈ τ ∧ x ∈ O.1 ∧ O.1 ∩ (xs 0).1 = ∅ ∧ z.1 ∈ O.1) :=
+  have hdefRel : M.StDef 2 (fun xs ↦ ∀ z : M, z.val ∈ (xs 1).val ↔
+      ∃ O : M, O.val ∈ τ ∧ x ∈ O.val ∧ O.val ∩ (xs 0).val = ∅ ∧ z.val ∈ O.val) :=
     StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
@@ -534,14 +539,15 @@ theorem IsZFModel.exists_disjoint_open_point_compact {M : ZFClass.{u}} (hZF : M.
         (StDef.ex ((StDef.of_mem_const 0 ⟨τ, htop.2.1⟩).and
           ((StDef.of_const_mem ⟨x, hxM⟩ 0).and
             (((isDef_disjoint htr).relabel ![0, 2]).and (StDef.of_mem 1 0))))))
-  have hrelEq : ∀ w s : M, (∀ z : M, z.1 ∈ s.1 ↔
-      ∃ O : M, O.1 ∈ τ ∧ x ∈ O.1 ∧ O.1 ∩ w.1 = ∅ ∧ z.1 ∈ O.1) ↔ s.1 = sepOpen w.1 := fun w s ↦
+  have hrelEq : ∀ w s : M, (∀ z : M, z.val ∈ s.val ↔
+      ∃ O : M, O.val ∈ τ ∧ x ∈ O.val ∧ O.val ∩ w.val = ∅ ∧ z.val ∈ O.val) ↔
+          s.val = sepOpen w.val := fun w s ↦
     ⟨fun hs ↦ ZFSet.ext fun z ↦ by
       rw [ZFSet.mem_sUnion]
       simp only [ZFSet.mem_sep]
       refine ⟨fun hz ↦ ?_, fun ⟨O, ⟨hOτ, hxO, hdisj⟩, hzO⟩ ↦ ?_⟩
-      · obtain ⟨O, hOτ, hxO, hdisj, hzO⟩ := (hs ⟨z, htr.mem_of_mem s.2 hz⟩).mp hz
-        exact ⟨O.1, ⟨hOτ, hxO, hdisj⟩, hzO⟩
+      · obtain ⟨O, hOτ, hxO, hdisj, hzO⟩ := (hs ⟨z, htr.mem_of_mem s.property hz⟩).mp hz
+        exact ⟨O.val, ⟨hOτ, hxO, hdisj⟩, hzO⟩
       · have hOM := htr.mem_of_mem htop.2.1 hOτ
         exact (hs ⟨z, htr.mem_of_mem hOM hzO⟩).mpr ⟨⟨O, hOM⟩, hOτ, hxO, hdisj, hzO⟩,
      fun hEq z ↦ by
@@ -549,12 +555,13 @@ theorem IsZFModel.exists_disjoint_open_point_compact {M : ZFClass.{u}} (hZF : M.
       simp only [ZFSet.mem_sep]
       exact ⟨fun ⟨O, ⟨hOτ, hxO, hdisj⟩, hzO⟩ ↦
           ⟨⟨O, htr.mem_of_mem htop.2.1 hOτ⟩, hOτ, hxO, hdisj, hzO⟩,
-        fun ⟨O, hOτ, hxO, hdisj, hzO⟩ ↦ ⟨O.1, ⟨hOτ, hxO, hdisj⟩, hzO⟩⟩⟩
+        fun ⟨O, hOτ, hxO, hdisj, hzO⟩ ↦ ⟨O.val, ⟨hOτ, hxO, hdisj⟩, hzO⟩⟩⟩
   obtain ⟨𝒢, h𝒢M, h𝒢⟩ := hdefRel.replacement hZF.satisfiesReplacement hℱM fun w _ ↦
-    ⟨⟨_, hsepOpenM w.1 w.2⟩, (hrelEq w _).mpr rfl, fun s hs ↦ Subtype.ext ((hrelEq w s).mp hs)⟩
+    ⟨⟨_, hsepOpenM w.val w.property⟩, (hrelEq w _).mpr rfl, fun s hs ↦ Subtype.ext
+        ((hrelEq w s).mp hs)⟩
   have h𝒢_iff : ∀ G, G ∈ 𝒢 ↔ ∃ W ∈ ℱ, G = sepOpen W := fun G ↦ by
     rw [h𝒢]
-    exact ⟨fun ⟨_, w, hwℱ, hs⟩ ↦ ⟨w.1, hwℱ, (hrelEq w _).mp hs⟩,
+    exact ⟨fun ⟨_, w, hwℱ, hs⟩ ↦ ⟨w.val, hwℱ, (hrelEq w _).mp hs⟩,
       fun ⟨W, hwℱ, hEq⟩ ↦
         let hwM := htr.mem_of_mem hℱM hwℱ
         ⟨hEq ▸ hsepOpenM W hwM, ⟨W, hwM⟩, hwℱ, (hrelEq ⟨W, hwM⟩ _).mpr hEq⟩⟩
@@ -574,13 +581,13 @@ theorem IsZFModel.exists_disjoint_open_point_compact {M : ZFClass.{u}} (hZF : M.
       apply Cardinal.lift_le.{u + 1, u}.mp
       rw [← ZFSet.cardinalMk_coe_sort, ← ZFSet.cardinalMk_coe_sort]
       classical
-      have hexW : ∀ g : ↥𝒢, ∃ w : ↥ℱ, g.1 = sepOpen w.1 := fun g ↦ by
-        obtain ⟨W, hw, hEq⟩ := (h𝒢_iff g.1).mp g.2
+      have hexW : ∀ g : ↥𝒢, ∃ w : ↥ℱ, g.val = sepOpen w.val := fun g ↦ by
+        obtain ⟨W, hw, hEq⟩ := (h𝒢_iff g.val).mp g.property
         exact ⟨⟨W, hw⟩, hEq⟩
       refine Cardinal.mk_le_of_injective (f := fun g : ↥𝒢 ↦ Classical.choose (hexW g))
         fun g₁ g₂ hEq ↦ Subtype.ext ?_
       exact (Classical.choose_spec (hexW g₁)).trans
-        ((congrArg (fun w : ↥ℱ ↦ sepOpen w.1) hEq).trans (Classical.choose_spec (hexW g₂)).symm)
+        ((congrArg (fun w : ↥ℱ ↦ sepOpen w.val) hEq).trans (Classical.choose_spec (hexW g₂)).symm)
     exact hle.trans_lt hℱlt
   let U : ZFSet.{u} := modelInterIn X 𝒢
   have hUτ : U ∈ τ := hZF.modelInterIn_mem_of_isModelFinite htop h𝒢sub h𝒢fin
@@ -795,39 +802,39 @@ private lemma uDef_satisfiesGCH :
     UniformDef IsZFModel.{u} 0 (fun M _ ↦ M.SatisfiesGCH) := by
   have hchar : ∀ {M : ZFClass.{u}} (hM : M.IsZFModel),
       M.SatisfiesGCH ↔
-        ∀ x om : M, M.IsModelCardinalSet x.1 → om.1 = Ordinal.omega0.toZFSet →
-          (om.1 = x.1 ∨ om.1 ∈ x.1) →
-          ∃ p b f : M, p.1 = powersetM M x.1 ∧
-            M.IsModelCardinalSet b.1 ∧ x.1 ∈ b.1 ∧
-            (∀ y : M, y.1 ∈ b.1 → x.1 ∈ y.1 → ¬ M.IsModelCardinalSet y.1) ∧
-            ZFSet.IsZFBijection p.1 b.1 f.1 := fun {M} hM ↦ by
+        ∀ x om : M, M.IsModelCardinalSet x.val → om.val = Ordinal.omega0.toZFSet →
+          (om.val = x.val ∨ om.val ∈ x.val) →
+          ∃ p b f : M, p.val = powersetM M x.val ∧
+            M.IsModelCardinalSet b.val ∧ x.val ∈ b.val ∧
+            (∀ y : M, y.val ∈ b.val → x.val ∈ y.val → ¬ M.IsModelCardinalSet y.val) ∧
+            ZFSet.IsZFBijection p.val b.val f.val := fun {M} hM ↦ by
     have htr := hM.isTransitiveClass
     constructor
     · intro hgch x om hxCard hom hle
-      have hxEq : x.1 = x.1.rank.toZFSet := hxCard.1.toZFSet_rank_eq.symm
-      have hαM : x.1.rank.toZFSet ∈ M := hxEq ▸ x.2
-      have hαCard : M.IsInnerModelCardinal x.1.rank :=
+      have hxEq : x.val = x.val.rank.toZFSet := hxCard.1.toZFSet_rank_eq.symm
+      have hαM : x.val.rank.toZFSet ∈ M := hxEq ▸ x.property
+      have hαCard : M.IsInnerModelCardinal x.val.rank :=
         (isModelCardinalSet_toZFSet_iff hαM).mp (hxEq ▸ hxCard)
-      have hωle : Ordinal.omega0 ≤ x.1.rank := by
+      have hωle : Ordinal.omega0 ≤ x.val.rank := by
         rcases hle with hEq | hmem
         · exact (Ordinal.toZFSet_injective (hom.symm.trans (hEq.trans hxEq))).le
         · exact (Ordinal.toZFSet_mem_toZFSet_iff.mp (hom ▸ hxEq ▸ hmem)).le
-      obtain ⟨f, hfM, hfBij⟩ := hgch x.1.rank hωle hαCard
+      obtain ⟨f, hfM, hfBij⟩ := hgch x.val.rank hωle hαCard
       have hsp := hM.pfa_ordSucc_spec hαM
-      have hpowEq : x.1.rank.toZFSet.powerset.sep (· ∈ M) = powersetM M x.1 := by
+      have hpowEq : x.val.rank.toZFSet.powerset.sep (· ∈ M) = powersetM M x.val := by
         ext z
         rw [ZFSet.mem_sep, ZFSet.mem_powerset, mem_powersetM_iff, ← hxEq]
-      have hmem_succ : x.1 ∈ (M.innerModelOrdSucc x.1.rank).toZFSet := by
+      have hmem_succ : x.val ∈ (M.innerModelOrdSucc x.val.rank).toZFSet := by
         have h0 := Ordinal.toZFSet_mem_toZFSet_iff.mpr hsp.1
         rwa [← hxEq] at h0
-      have hbij' : ZFSet.IsZFBijection (powersetM M x.1)
-          (M.innerModelOrdSucc x.1.rank).toZFSet f := hpowEq ▸ hfBij
-      refine ⟨⟨powersetM M x.1, hM.powersetM_mem x.2⟩, ⟨_, hsp.2.1.1⟩, ⟨f, hfM⟩, rfl,
+      have hbij' : ZFSet.IsZFBijection (powersetM M x.val)
+          (M.innerModelOrdSucc x.val.rank).toZFSet f := hpowEq ▸ hfBij
+      refine ⟨⟨powersetM M x.val, hM.powersetM_mem x.property⟩, ⟨_, hsp.2.1.1⟩, ⟨f, hfM⟩, rfl,
         (isModelCardinalSet_toZFSet_iff hsp.2.1.1).mpr hsp.2.1,
         hmem_succ, fun y hyb hxy hyCard ↦ ?_, hbij'⟩
       obtain ⟨β, hβlt, hyEq⟩ := Ordinal.mem_toZFSet_iff.mp hyb
       rw [← hyEq] at hxy hyCard
-      have hαβ : x.1.rank < β := Ordinal.toZFSet_mem_toZFSet_iff.mp (hxEq ▸ hxy)
+      have hαβ : x.val.rank < β := Ordinal.toZFSet_mem_toZFSet_iff.mp (hxEq ▸ hxy)
       have hβCard : M.IsInnerModelCardinal β :=
         (isModelCardinalSet_toZFSet_iff (htr.mem_of_mem hsp.2.1.1 (hyEq ▸ hyb))).mp hyCard
       exact not_le_of_gt hβlt (hsp.2.2 β hαβ hβCard)
@@ -838,43 +845,43 @@ private lemma uDef_satisfiesGCH :
         hall ⟨α.toZFSet, hαCard.1⟩ ⟨Ordinal.omega0.toZFSet, hM.pfa_omega0_mem⟩
           ((isModelCardinalSet_toZFSet_iff hαCard.1).mpr hαCard) rfl hle
       have hsp := hM.pfa_ordSucc_spec hαCard.1
-      have hbEq : b.1 = b.1.rank.toZFSet := hbCard.1.toZFSet_rank_eq.symm
-      have hbRankCard : M.IsInnerModelCardinal b.1.rank :=
-        (isModelCardinalSet_toZFSet_iff (hbEq ▸ b.2)).mp (hbEq ▸ hbCard)
-      have hαlt : α < b.1.rank := Ordinal.toZFSet_mem_toZFSet_iff.mp (hbEq ▸ hαb)
-      have hsuccLe : M.innerModelOrdSucc α ≤ b.1.rank := hsp.2.2 _ hαlt hbRankCard
-      have hbSucc : b.1 = (M.innerModelOrdSucc α).toZFSet := by
+      have hbEq : b.val = b.val.rank.toZFSet := hbCard.1.toZFSet_rank_eq.symm
+      have hbRankCard : M.IsInnerModelCardinal b.val.rank :=
+        (isModelCardinalSet_toZFSet_iff (hbEq ▸ b.property)).mp (hbEq ▸ hbCard)
+      have hαlt : α < b.val.rank := Ordinal.toZFSet_mem_toZFSet_iff.mp (hbEq ▸ hαb)
+      have hsuccLe : M.innerModelOrdSucc α ≤ b.val.rank := hsp.2.2 _ hαlt hbRankCard
+      have hbSucc : b.val = (M.innerModelOrdSucc α).toZFSet := by
         rcases lt_or_eq_of_le hsuccLe with hlt | hEq
         · exfalso
           exact hbmin ⟨_, hsp.2.1.1⟩ (hbEq.symm ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt)
             (Ordinal.toZFSet_mem_toZFSet_iff.mpr hsp.1)
             ((isModelCardinalSet_toZFSet_iff hsp.2.1.1).mpr hsp.2.1)
         · exact hbEq.trans (congrArg Ordinal.toZFSet hEq.symm)
-      have hpowEq : α.toZFSet.powerset.sep (· ∈ M) = p.1 := by
+      have hpowEq : α.toZFSet.powerset.sep (· ∈ M) = p.val := by
         rw [hpEq]
         ext z
         rw [ZFSet.mem_sep, ZFSet.mem_powerset, mem_powersetM_iff]
-      exact ⟨f.1, f.2, hpowEq ▸ hbSucc ▸ hfBij⟩
+      exact ⟨f.val, f.property, hpowEq ▸ hbSucc ▸ hfBij⟩
   have hmin : UniformDef IsTransitiveClass.{u} 2 (fun M xs ↦
-      ∀ y : M, y.1 ∈ (xs 1).1 → (xs 0).1 ∈ y.1 → ¬ M.IsModelCardinalSet y.1) :=
+      ∀ y : M, y.val ∈ (xs 1).val → (xs 0).val ∈ y.val → ¬ M.IsModelCardinalSet y.val) :=
     UniformDef.all ((UniformDef.of_mem 0 2).imp
       ((UniformDef.of_mem 1 0).imp (uDef_isModelCardinalSet.relabel ![0]).not))
   have hexBody : UniformDef IsTransitiveClass.{u} 4 (fun M xs ↦
-      (xs 2).1 = powersetM M (xs 3).1 ∧
-        M.IsModelCardinalSet (xs 1).1 ∧ (xs 3).1 ∈ (xs 1).1 ∧
-        (∀ y : M, y.1 ∈ (xs 1).1 → (xs 3).1 ∈ y.1 → ¬ M.IsModelCardinalSet y.1) ∧
-        ZFSet.IsZFBijection (xs 2).1 (xs 1).1 (xs 0).1) :=
+      (xs 2).val = powersetM M (xs 3).val ∧
+        M.IsModelCardinalSet (xs 1).val ∧ (xs 3).val ∈ (xs 1).val ∧
+        (∀ y : M, y.val ∈ (xs 1).val → (xs 3).val ∈ y.val → ¬ M.IsModelCardinalSet y.val) ∧
+        ZFSet.IsZFBijection (xs 2).val (xs 1).val (xs 0).val) :=
     (uDef_isPowersetM.relabel ![3, 2]).and <|
       (uDef_isModelCardinalSet.relabel ![1]).and <|
       (UniformDef.of_mem 3 1).and <|
       (hmin.relabel ![3, 1]).and (uDef_isBij.relabel ![2, 1, 0])
   have hallBody : UniformDef IsTransitiveClass.{u} 2 (fun M xs ↦
-      M.IsModelCardinalSet (xs 1).1 → (xs 0).1 = Ordinal.omega0.toZFSet →
-        ((xs 0).1 = (xs 1).1 ∨ (xs 0).1 ∈ (xs 1).1) →
-        ∃ p b f : M, p.1 = powersetM M (xs 1).1 ∧
-          M.IsModelCardinalSet b.1 ∧ (xs 1).1 ∈ b.1 ∧
-          (∀ y : M, y.1 ∈ b.1 → (xs 1).1 ∈ y.1 → ¬ M.IsModelCardinalSet y.1) ∧
-          ZFSet.IsZFBijection p.1 b.1 f.1) :=
+      M.IsModelCardinalSet (xs 1).val → (xs 0).val = Ordinal.omega0.toZFSet →
+        ((xs 0).val = (xs 1).val ∨ (xs 0).val ∈ (xs 1).val) →
+        ∃ p b f : M, p.val = powersetM M (xs 1).val ∧
+          M.IsModelCardinalSet b.val ∧ (xs 1).val ∈ b.val ∧
+          (∀ y : M, y.val ∈ b.val → (xs 1).val ∈ y.val → ¬ M.IsModelCardinalSet y.val) ∧
+          ZFSet.IsZFBijection p.val b.val f.val) :=
     UniformDef.congr (fun M _ xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val, Subtype.ext_iff]) <|

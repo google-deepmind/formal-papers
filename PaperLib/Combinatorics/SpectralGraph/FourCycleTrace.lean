@@ -7,6 +7,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Energy
 public import PaperLib.Combinatorics.SpectralGraph.OddCycleMoments
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 import PaperLib.Combinatorics.ExtremalGraphTheory.GeneralizedTuran
 import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
@@ -22,7 +23,8 @@ the fourth spectral moment `(G.adjMatrix ℝ ^ 4).trace = ∑ i, G.adjEigenvalue
 simple graphs (re-exporting the second-moment trace identities
 `SimpleGraph.trace_adjMatrix_sq_eq_two_mul_card_edgeFinset` and
 `SimpleGraph.sum_adjEigenvalues_sq_eq_two_mul_card_edgeFinset` from
-`PaperLib.Combinatorics.SimpleGraph.Energy`).
+`PaperLib.Combinatorics.SimpleGraph.Energy`, and `SimpleGraph.adjMatrix_sq_apply` from
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`).
 
 ## Main declarations
 
@@ -38,7 +40,6 @@ simple graphs (re-exporting the second-moment trace identities
   `SimpleGraph.cycleCount_four_completeBipartiteGraph`.
 - **Squared adjacency entries, cherry copies, and the second degree moment**:
   `SimpleGraph.adjMatrix_mul_self_apply`,
-  `SimpleGraph.adjMatrix_sq_apply`,
   `SimpleGraph.adjMatrix_sq_apply_self`,
   `SimpleGraph.sum_offDiag_card_commonNeighbors_eq_two_mul_sum_choose_two`,
   `SimpleGraph.copyCount_completeBipartiteGraph_fin_one_two`,
@@ -71,6 +72,11 @@ simple graphs (re-exporting the second-moment trace identities
   `SimpleGraph.eight_mul_cycleCount_four_lt_two_mul_adjSpectralRadius_top_fin_four`,
   `SimpleGraph.cycleCount_four_completeBipartiteGraph_fin_one_three`,
   `SimpleGraph.trace_adjMatrix_pow_four_completeBipartiteGraph_fin_one_three`.
+
+## References
+
+* Yongtao Li, Hong Liu, Shengtong Zhang, *More on Nosal's spectral theorem: Books and
+  $4$-cycles*, arXiv:2508.14366 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +104,7 @@ private lemma card_sigma_erase {α : Type*} [DecidableEq α] (S : Finset α) :
     Fintype.card (Σ x : S, (S.erase x : Finset α)) = 2 * (#S).choose 2 := by
   rw [Fintype.card_sigma, two_mul_choose_two]
   have hterm : ∀ x : S, Fintype.card (S.erase x : Finset α) = #S - 1 := fun x ↦ by
-    rw [Fintype.card_coe, Finset.card_erase_of_mem x.2]
+    rw [Fintype.card_coe, Finset.card_erase_of_mem x.property]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
 
 private def FourCycleTuple {V : Type*} (G : SimpleGraph V) : Type _ :=
@@ -118,7 +124,7 @@ private def copyCycleGraphFourEquivFourCycleTuple {V : Type*} (G : SimpleGraph V
       f.injective.ne (by decide : (1 : Fin 4) ≠ 3)⟩
   invFun t :=
     { toHom :=
-        { toFun := ![t.1.1, t.1.2.1, t.1.2.2.1, t.1.2.2.2]
+        { toFun := ![t.val.1, t.val.2.1, t.val.2.2.1, t.val.2.2.2]
           map_rel' := by
             rcases t with ⟨⟨u, x, v, y⟩, hux, hxv, hvy, hyu, _, _⟩
             intro i j hij
@@ -182,15 +188,15 @@ private lemma isCycle_four_walk_of_tuple {V : Type*} {G : SimpleGraph V} {u x v 
     · exact hxy h2
 
 private noncomputable def fourCycleTupleEquivCycleWalks {V : Type*} (G : SimpleGraph V) :
-    FourCycleTuple G ≃ {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.1.IsCycle} := by
+    FourCycleTuple G ≃ {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.val.IsCycle} := by
   let toWalk : FourCycleTuple G →
-      {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.1.IsCycle} :=
+      {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.val.IsCycle} :=
     fun ⟨⟨u, x, v, y⟩, hux, hxv, hvy, hyu, huv, hxy⟩ ↦
       ⟨⟨u, ⟨Walk.cons hux (Walk.cons hxv (Walk.cons hvy (Walk.cons hyu .nil))), rfl⟩⟩,
         isCycle_four_walk_of_tuple hux hxv hvy hyu huv hxy⟩
   refine Equiv.ofBijective toWalk ⟨?_, ?_⟩
   · rintro ⟨⟨u₁, x₁, v₁, y₁⟩, h₁⟩ ⟨⟨u₂, x₂, v₂, y₂⟩, h₂⟩ heq
-    have hu : u₁ = u₂ := congrArg (fun z ↦ z.1.1) heq
+    have hu : u₁ = u₂ := congrArg (fun z ↦ z.val.1) heq
     subst hu
     have hw := (Sigma.ext_iff.mp (Subtype.ext_iff.mp heq)).2
     simp only [toWalk, heq_eq_eq, Subtype.ext_iff, Walk.cons.injEq] at hw
@@ -217,8 +223,8 @@ private def fourCycleTupleEquivCommonNeighborSigma {V : Type*} [Fintype V] [Deci
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     FourCycleTuple G ≃
       Σ (u : V) (v : (Finset.univ.erase u : Finset V))
-        (x : (G.neighborFinset u ∩ G.neighborFinset v.1 : Finset V)),
-        ((G.neighborFinset u ∩ G.neighborFinset v.1).erase x.1 : Finset V) where
+        (x : (G.neighborFinset u ∩ G.neighborFinset v.val : Finset V)),
+        ((G.neighborFinset u ∩ G.neighborFinset v.val).erase x.val : Finset V) where
   toFun
     | ⟨(u, x, v, y), hux, hxv, hvy, hyu, huv, hxy⟩ =>
       ⟨u, ⟨v, Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩⟩,
@@ -243,7 +249,7 @@ private lemma labelledCopyCount_eq_natCard_copy {U V : Type*} [Fintype U] [Finty
     G.labelledCopyCount F = Nat.card (Copy F G) := by
   rw [← card_injective_hom_eq_labelledCopyCount]
   exact Nat.card_congr
-    { toFun := fun φ ↦ ⟨φ.1, φ.2⟩
+    { toFun := fun φ ↦ ⟨φ.val, φ.property⟩
       invFun := fun c ↦ ⟨c.toHom, c.injective'⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -268,7 +274,7 @@ theorem eight_mul_cycleCount_four_eq_labelledCopyCount_cycleGraph_four {V : Type
     8 * G.cycleCount 4 = G.labelledCopyCount (cycleGraph 4) := by
   have hwalk := G.card_isCycle_closedWalks_eq_two_mul 4
   have heq :
-      Nat.card {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.1.IsCycle} =
+      Nat.card {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.2.val.IsCycle} =
         G.labelledCopyCount (cycleGraph 4) := by
     rw [labelledCopyCount_eq_natCard_copy]
     exact Nat.card_congr
@@ -298,8 +304,8 @@ theorem labelledCopyCount_cycleGraph_four_eq_two_mul_sum_choose_two {V : Type*} 
   have h_inner : ∀ u : V,
       Fintype.card
         (Σ (v : (Finset.univ.erase u : Finset V))
-          (x : (G.neighborFinset u ∩ G.neighborFinset v.1 : Finset V)),
-          ((G.neighborFinset u ∩ G.neighborFinset v.1).erase x.1 : Finset V)) =
+          (x : (G.neighborFinset u ∩ G.neighborFinset v.val : Finset V)),
+          ((G.neighborFinset u ∩ G.neighborFinset v.val).erase x.val : Finset V)) =
       2 * ∑ v ∈ Finset.univ.erase u,
         (#(G.neighborFinset u ∩ G.neighborFinset v)).choose 2 := fun u ↦ by
     rw [Fintype.card_sigma]
@@ -385,12 +391,6 @@ theorem adjMatrix_mul_self_apply [NonAssocSemiring R] (G : SimpleGraph V) [Decid
     simp [adjMatrix_apply, adj_comm]
   rw [hcongr, Finset.sum_boole, Finset.filter_mem_eq_inter]
 
-/-- Over any semiring `R`, the `(u, v)`-entry of `G.adjMatrix R ^ 2` equals the number of common
-neighbors `#(G.neighborFinset u ∩ G.neighborFinset v)`. -/
-theorem adjMatrix_sq_apply [Semiring R] (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) :
-    (G.adjMatrix R ^ 2) u v = (#(G.neighborFinset u ∩ G.neighborFinset v) : R) := by
-  rw [sq, G.adjMatrix_mul_self_apply u v]
-
 /-- Over any semiring `R`, the diagonal `(u, u)`-entry of `G.adjMatrix R ^ 2` equals `G.degree u`.
 -/
 theorem adjMatrix_sq_apply_self [Semiring R] (G : SimpleGraph V) [DecidableRel G.Adj] (u : V) :
@@ -468,7 +468,7 @@ section SecondDegreeMoment
 private def copyCherryEquivSigmaNeighbors {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     Copy (completeBipartiteGraph (Fin 1) (Fin 2)) G ≃
-      Σ (w : V) (u : G.neighborFinset w), ((G.neighborFinset w).erase u.1 : Finset V) where
+      Σ (w : V) (u : G.neighborFinset w), ((G.neighborFinset w).erase u.val : Finset V) where
   toFun f :=
     ⟨f (.inl 0),
       ⟨f (.inr 0), (G.mem_neighborFinset _ _).mpr (f.toHom.map_rel (by simp))⟩,
@@ -660,6 +660,13 @@ theorem trace_adjMatrix_pow_four_eq (G : SimpleGraph V) [DecidableRel G.Adj] :
         4 * ∑ v : V, ((G.degree v).choose 2 : ℝ) := by
   have hpow : G.adjMatrix ℝ ^ 4 = G.adjMatrix ℝ ^ 2 * G.adjMatrix ℝ ^ 2 := by
     rw [← pow_add]
+  have hcard : ∀ x y : V,
+      Fintype.card (G.commonNeighbors x y) = #(G.neighborFinset x ∩ G.neighborFinset y) := by
+    intro x y
+    rw [Fintype.card_subtype]
+    congr 1
+    ext w
+    simp [mem_commonNeighbors]
   have htr :
       (G.adjMatrix ℝ ^ 4).trace =
         ((∑ u : V, ∑ v : V, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 : ℕ) : ℝ) := by
@@ -667,7 +674,8 @@ theorem trace_adjMatrix_pow_four_eq (G : SimpleGraph V) [DecidableRel G.Adj] :
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Matrix.diag_apply, Matrix.mul_apply, Nat.cast_sum]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    rw [G.adjMatrix_sq_apply u v, G.adjMatrix_sq_apply v u, Finset.inter_comm (G.neighborFinset v)]
+    rw [G.adjMatrix_sq_apply u v, G.adjMatrix_sq_apply v u, hcard u v, hcard v u,
+      Finset.inter_comm (G.neighborFinset v)]
     push_cast
     ring
   rw [htr, G.sum_sq_card_commonNeighbors_eq]

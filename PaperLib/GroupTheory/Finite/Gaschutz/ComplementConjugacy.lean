@@ -465,7 +465,7 @@ private lemma IsComplement'.exists_isLocalComplement_inf_sylow {G : Type*} [Grou
   have hK_ge : p ^ (Nat.card D).factorization p ≤ Nat.card K := by
     let Q₁ : Subgroup G := (Q₀.map D.subtype).map (MulAut.conj g : G →* G)
     have hQ₁_le : Q₁ ≤ K := le_inf
-      ((map_mono (map_subtype_le Q₀.1)).trans (map_conj_eq_conjAct_smul g D).le)
+      ((map_mono (map_subtype_le Q₀.toSubgroup)).trans (map_conj_eq_conjAct_smul g D).le)
       (by rw [Sylow.coe_subgroup_smul, Subgroup.pointwise_smul_def]; exact map_mono hQ₀P₁)
     have hQ₁_card : Nat.card Q₁ = p ^ (Nat.card D).factorization p := by
       rw [card_map_of_injective (MulAut.conj g).injective,
@@ -478,7 +478,7 @@ private lemma IsComplement'.exists_isLocalComplement_inf_sylow {G : Type*} [Grou
     obtain ⟨c, hc⟩ := MulAction.exists_smul_eq G P₂ (g • P₁)
     let S₁ : Subgroup G := (S.map N.subtype).map (MulAut.conj c : G →* G)
     have hS₁_le : S₁ ≤ N ⊓ (g • P₁ : Sylow p G) := le_inf
-      ((map_mono (map_subtype_le S.1)).trans (Normal.map_conj_eq N c).le)
+      ((map_mono (map_subtype_le S.toSubgroup)).trans (Normal.map_conj_eq N c).le)
       (by rw [← hc, Sylow.coe_subgroup_smul, Subgroup.pointwise_smul_def]; exact map_mono hSP₂)
     have hS₁_card : Nat.card S₁ = p ^ (Nat.card N).factorization p := by
       rw [card_map_of_injective (MulAut.conj c).injective,
@@ -500,7 +500,7 @@ private lemma IsComplement'.exists_isLocalComplement_inf_sylow {G : Type*} [Grou
   · rw [Nat.card_congr (subgroupOfEquivOfLe hNP_le).toEquiv,
       Nat.card_congr (subgroupOfEquivOfLe hK_le).toEquiv,
       (g • P₁).card_eq_multiplicity, ← hD.card_mul_card,
-      Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', Finsupp.coe_add, Pi.add_apply,
+      Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', FunLike.coe_add, Pi.add_apply,
       pow_add]
     exact Nat.mul_le_mul hNP_ge hK_ge
 
@@ -532,25 +532,25 @@ theorem exists_isComplement'_sylow_tfae {G : Type*} [Group G] [Finite G]
     let ps := (Nat.card N).primeFactors
     have hNp_exists (p : ps) :
         ∃ c : G → N, IsMulCocycle₁ c ∧
-          (∀ x : N, (x : G) ∈ (default : Sylow p.1 N).map N.subtype → c x = x) ∧
+          (∀ x : N, (x : G) ∈ (default : Sylow p.val N).map N.subtype → c x = x) ∧
           (∀ q : ps, q ≠ p → ∀ y : N,
-            (y : G) ∈ (default : Sylow q.1 N).map N.subtype → c y = 1) := by
-      have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-      have hpN : p.1 ∣ Nat.card N := Nat.dvd_of_mem_primeFactors p.2
-      let _ : Fact p.1.Prime := ⟨hp⟩
-      let S : Sylow p.1 N := default
+            (y : G) ∈ (default : Sylow q.val N).map N.subtype → c y = 1) := by
+      have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+      have hpN : p.val ∣ Nat.card N := Nat.dvd_of_mem_primeFactors p.property
+      let _ : Fact p.val.Prime := ⟨hp⟩
+      let S : Sylow p.val N := default
       have hS_norm : S.Normal := inferInstance
-      let _ : Unique (Sylow p.1 N) := Sylow.unique_of_normal S hS_norm
+      let _ : Unique (Sylow p.val N) := Sylow.unique_of_normal S hS_norm
       have _ : S.Characteristic := Sylow.characteristic_of_normal S hS_norm
       let Np : Subgroup G := S.map N.subtype
       have _ : Np.Normal := inferInstance
-      have hNp_le : Np ≤ N := map_subtype_le S.1
+      have hNp_le : Np ≤ N := map_subtype_le S.toSubgroup
       have _ : IsMulCommutative Np :=
         ⟨⟨fun a b ↦ Subtype.ext <| by
           simpa only [_root_.Subgroup.coe_mul] using
-            congrArg Subtype.val (mul_comm (⟨a, hNp_le a.2⟩ : N) ⟨b, hNp_le b.2⟩)⟩⟩
-      have hNp_pgroup : IsPGroup p.1 Np := S.isPGroup.map N.subtype
-      obtain ⟨P, K, hPK⟩ := h3 p.1 hp hpN
+            congrArg Subtype.val (mul_comm (⟨a, hNp_le a.property⟩ : N) ⟨b, hNp_le b.property⟩)⟩⟩
+      have hNp_pgroup : IsPGroup p.val Np := S.isPGroup.map N.subtype
+      obtain ⟨P, K, hPK⟩ := h3 p.val hp hpN
       have hNP_eq : N ⊓ (P : Subgroup G) = Np := by
         refine le_antisymm ?_ (le_inf hNp_le (hNp_pgroup.le_sylow_of_normal P))
         obtain ⟨S', hS'⟩ := (P.isPGroup.to_inf_right (H := N)).comap_subtype.exists_le_sylow
@@ -569,8 +569,8 @@ theorem exists_isComplement'_sylow_tfae {G : Type*} [Group G] [Finite G]
       refine ⟨c, hc, fun x hx ↦ ?_, fun q hqp y hy ↦ ?_⟩
       · apply Subtype.ext
         simpa [c] using congrArg Subtype.val (hDp.crossedProjection_coe ⟨x, hx⟩)
-      · have hq : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-        have hqp_ne : q.1 ≠ p.1 := fun h ↦ hqp (Subtype.ext h)
+      · have hq : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+        have hqp_ne : q.val ≠ p.val := fun h ↦ hqp (Subtype.ext h)
         let φ : N →* N :=
           { toFun := fun z ↦ c z
             map_one' := by simp [map_one_of_isMulCocycle₁ hc]
@@ -578,19 +578,19 @@ theorem exists_isComplement'_sylow_tfae {G : Type*} [Group G] [Finite G]
               have := hc z₁ z₂
               rw [_root_.Subgroup.coe_mul] at *
               rw [this, conjugationAction_coe_smul, mul_comm] }
-        have hyS : y ∈ (default : Sylow q.1 N) := by
+        have hyS : y ∈ (default : Sylow q.val N) := by
           rcases hy with ⟨y', hy', hy'eq⟩
           exact (Subtype.ext hy'eq : y' = y) ▸ hy'
-        obtain ⟨k, hk⟩ := (default : Sylow q.1 N).isPGroup ⟨y, hyS⟩
-        have hpow_q : (φ y) ^ (q.1 ^ k) = 1 := by
-          have hyk : y ^ (q.1 ^ k) = 1 := by
-            simpa using congrArg (Subtype.val : ↥(default : Sylow q.1 N) → N) hk
+        obtain ⟨k, hk⟩ := (default : Sylow q.val N).isPGroup ⟨y, hyS⟩
+        have hpow_q : (φ y) ^ (q.val ^ k) = 1 := by
+          have hyk : y ^ (q.val ^ k) = 1 := by
+            simpa using congrArg (Subtype.val : ↥(default : Sylow q.val N) → N) hk
           rw [← map_pow, hyk, map_one]
         obtain ⟨m, hm⟩ := hNp_pgroup (hDp.crossedProjection y)
-        have hpow_p : (φ y) ^ (p.1 ^ m) = 1 := by
-          change (_root_.Subgroup.inclusion hNp_le (hDp.crossedProjection y)) ^ (p.1 ^ m) = 1
+        have hpow_p : (φ y) ^ (p.val ^ m) = 1 := by
+          change (_root_.Subgroup.inclusion hNp_le (hDp.crossedProjection y)) ^ (p.val ^ m) = 1
           rw [← map_pow, hm, map_one]
-        have hcop_qp : Nat.Coprime (q.1 ^ k) (p.1 ^ m) :=
+        have hcop_qp : Nat.Coprime (q.val ^ k) (p.val ^ m) :=
           ((Nat.coprime_primes hq hp).mpr hqp_ne).pow k m
         exact orderOf_eq_one_iff.mp (Nat.dvd_one.mp
           (hcop_qp.gcd_eq_one ▸
@@ -663,8 +663,9 @@ theorem existsUnique_alternatingGroup_fin_three_conjAct_smul_eq :
   have hcomm : ∀ a b : Equiv.Perm (Fin 3),
       Equiv.Perm.sign a = 1 → Equiv.Perm.sign b = 1 → a * b = b * a := by decide
   have : IsMulCommutative (alternatingGroup (Fin 3)) :=
-    ⟨⟨fun a b ↦ Subtype.ext (hcomm a.1 b.1
-      (Equiv.Perm.mem_alternatingGroup.mp a.2) (Equiv.Perm.mem_alternatingGroup.mp b.2))⟩⟩
+    ⟨⟨fun a b ↦ Subtype.ext (hcomm a.val b.val
+      (Equiv.Perm.mem_alternatingGroup.mp a.property)
+        (Equiv.Perm.mem_alternatingGroup.mp b.property))⟩⟩
   let N : Subgroup (Equiv.Perm (Fin 3)) := alternatingGroup (Fin 3)
   let D₁ : Subgroup (Equiv.Perm (Fin 3)) :=
     MulAction.stabilizer (Equiv.Perm (Fin 3)) (2 : Fin 3)

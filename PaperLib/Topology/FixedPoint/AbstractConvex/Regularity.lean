@@ -69,6 +69,8 @@ $\mathbb{R}$ and $[0, 1]$. All results are proved from standard Lean axioms.
   Springer-Verlag, New York, 2003, doi:10.1007/978-0-387-21593-8.
 - I. Singer, *Abstract Convex Analysis*, Canadian Mathematical Society Series of Monographs and
   Advanced Texts, Wiley, New York, 1997.
+* Monica Patriche, *Existence of equilibrium for multiobjective games in abstract convex
+  spaces*, arXiv:1304.0338 (2013) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -563,7 +565,7 @@ section RegularityWitnesses
 
 private lemma zero_mem_closure_Icc_Ioc {c : ℝ} (hc : 0 < c) :
     (⟨0, le_rfl, zero_le_one⟩ : Set.Icc (0 : ℝ) 1) ∈
-      closure {x : Set.Icc (0 : ℝ) 1 | 0 < x.1 ∧ x.1 ≤ c} := by
+      closure {x : Set.Icc (0 : ℝ) 1 | 0 < x.val ∧ x.val ≤ c} := by
   rw [mem_closure_iff]
   intro U hUopen h0U
   rw [isOpen_induced_iff] at hUopen
@@ -617,16 +619,16 @@ theorem unionlyOpenValued_compl_real_Ico_and_not_transferOpenValued :
 intersectionally closed-valued without being transfer closed-valued. -/
 theorem intersectionallyClosedValued_Icc_Ioc_and_not_transferClosedValued :
     let F₁ : Set.Icc (0 : ℝ) 1 → Set (Set.Icc (0 : ℝ) 1) :=
-      fun y ↦ if y.1 = 0 then {x | 0 < x.1 ∧ x.1 ≤ 1 / 2} else {x | 0 < x.1}
+      fun y ↦ if y.val = 0 then {x | 0 < x.val ∧ x.val ≤ 1 / 2} else {x | 0 < x.val}
     IntersectionallyClosedValued F₁ ∧ ¬ TransferClosedValued F₁ := by
   intro F₁
   let zeroPt : Set.Icc (0 : ℝ) 1 := ⟨0, le_rfl, zero_le_one⟩
-  let S₀ : Set (Set.Icc (0 : ℝ) 1) := {x | 0 < x.1 ∧ x.1 ≤ 1 / 2}
+  let S₀ : Set (Set.Icc (0 : ℝ) 1) := {x | 0 < x.val ∧ x.val ≤ 1 / 2}
   have hinter : (⋂ y, F₁ y) = S₀ := by
     refine Set.Subset.antisymm (Set.iInter_subset_of_subset zeroPt ?_) ?_
     · simp only [F₁, zeroPt, ↓reduceIte, S₀, Subset.rfl]
     refine Set.subset_iInter fun y x hx ↦ ?_
-    by_cases hy : y.1 = 0
+    by_cases hy : y.val = 0
     · simpa only [F₁, hy, ↓reduceIte] using hx
     · simpa only [F₁, hy, ↓reduceIte, Set.mem_ofPred_eq] using hx.1
   have hcl_inter : (⋂ y, closure (F₁ y)) = closure S₀ := by
@@ -644,7 +646,7 @@ theorem intersectionallyClosedValued_Icc_Ioc_and_not_transferClosedValued :
 open-valued without being transfer open-valued. -/
 theorem unionlyOpenValued_compl_Icc_Ioc_and_not_transferOpenValued :
     let F₁ : Set.Icc (0 : ℝ) 1 → Set (Set.Icc (0 : ℝ) 1) :=
-      fun y ↦ if y.1 = 0 then {x | 0 < x.1 ∧ x.1 ≤ 1 / 2} else {x | 0 < x.1}
+      fun y ↦ if y.val = 0 then {x | 0 < x.val ∧ x.val ≤ 1 / 2} else {x | 0 < x.val}
     UnionlyOpenValued (fun y ↦ (F₁ y)ᶜ) ∧ ¬ TransferOpenValued (fun y ↦ (F₁ y)ᶜ) := by
   intro F₁
   rcases intersectionallyClosedValued_Icc_Ioc_and_not_transferClosedValued with ⟨h1, h2⟩
@@ -655,10 +657,11 @@ not intersectionally closed-valued. -/
 theorem not_intersectionallyClosedValued_Icc_zero_one :
     ¬ IntersectionallyClosedValued
       (fun y : Set.Icc (0 : ℝ) 1 ↦
-        if y.1 = 0 then {x : Set.Icc (0 : ℝ) 1 | x.1 = 0} else {x | 0 < x.1 ∧ x.1 ≤ y.1}) := by
+        if y.val = 0 then {x : Set.Icc (0 : ℝ) 1 | x.val = 0} else {x | 0 < x.val ∧
+          x.val ≤ y.val}) := by
   intro h
   let G : Set.Icc (0 : ℝ) 1 → Set (Set.Icc (0 : ℝ) 1) :=
-    fun y ↦ if y.1 = 0 then {x | x.1 = 0} else {x | 0 < x.1 ∧ x.1 ≤ y.1}
+    fun y ↦ if y.val = 0 then {x | x.val = 0} else {x | 0 < x.val ∧ x.val ≤ y.val}
   let zeroPt : Set.Icc (0 : ℝ) 1 := ⟨0, le_rfl, zero_le_one⟩
   let onePt : Set.Icc (0 : ℝ) 1 := ⟨1, zero_le_one, le_rfl⟩
   have hinter_empty : (⋂ y, G y) = ∅ := by
@@ -670,12 +673,12 @@ theorem not_intersectionallyClosedValued_Icc_zero_one :
     linarith [h0, h1.1]
   have h0_in_inter : zeroPt ∈ ⋂ y, closure (G y) := by
     refine Set.mem_iInter.mpr fun y ↦ ?_
-    by_cases hy : y.1 = 0
+    by_cases hy : y.val = 0
     · refine subset_closure ?_
       simp only [G, hy, ↓reduceIte, Set.mem_ofPred_eq]
       rfl
-    · have hy_pos : 0 < y.1 := lt_of_le_of_ne y.2.1 (Ne.symm hy)
-      have hG_eq : G y = {x : Set.Icc (0 : ℝ) 1 | 0 < x.1 ∧ x.1 ≤ y.1} := by
+    · have hy_pos : 0 < y.val := lt_of_le_of_ne y.property.1 (Ne.symm hy)
+      have hG_eq : G y = {x : Set.Icc (0 : ℝ) 1 | 0 < x.val ∧ x.val ≤ y.val} := by
         simp only [G, hy, ↓reduceIte]
       rw [hG_eq]
       exact zero_mem_closure_Icc_Ioc hy_pos
@@ -688,29 +691,29 @@ theorem not_intersectionallyClosedValued_Icc_zero_one :
 theorem not_isGenLowerSemicontinuous_Icc_zero_one :
     ¬ IsGenLowerSemicontinuous
       (fun y x : Set.Icc (0 : ℝ) 1 ↦
-        if (x.1 = 0 ∧ 0 < y.1) ∨ y.1 < x.1 then (1 : EReal) else 0) := by
+        if (x.val = 0 ∧ 0 < y.val) ∨ y.val < x.val then (1 : EReal) else 0) := by
   intro h
   have h0 := h 0
   have heq :
       (fun y : Set.Icc (0 : ℝ) 1 ↦
         {x : Set.Icc (0 : ℝ) 1 |
-          (if (x.1 = 0 ∧ 0 < y.1) ∨ y.1 < x.1 then (1 : EReal) else 0) ≤ 0}) =
+          (if (x.val = 0 ∧ 0 < y.val) ∨ y.val < x.val then (1 : EReal) else 0) ≤ 0}) =
         fun y : Set.Icc (0 : ℝ) 1 ↦
-          if y.1 = 0 then {x : Set.Icc (0 : ℝ) 1 | x.1 = 0}
-          else {x | 0 < x.1 ∧ x.1 ≤ y.1} := by
+          if y.val = 0 then {x : Set.Icc (0 : ℝ) 1 | x.val = 0}
+          else {x | 0 < x.val ∧ x.val ≤ y.val} := by
     ext y x
-    by_cases hy : y.1 = 0
+    by_cases hy : y.val = 0
     · simp only [hy, lt_self_iff_false, and_false, false_or, ↓reduceIte, Set.mem_ofPred_eq]
-      by_cases hx : 0 < x.1
-      · simp [hx, show ¬ x.1 = 0 from hx.ne']
-      · have hx0 : x.1 = 0 := le_antisymm (not_lt.mp hx) x.2.1
+      by_cases hx : 0 < x.val
+      · simp [hx, show ¬ x.val = 0 from hx.ne']
+      · have hx0 : x.val = 0 := le_antisymm (not_lt.mp hx) x.property.1
         simp [hx0]
-    · have hy_pos : 0 < y.1 := lt_of_le_of_ne y.2.1 (Ne.symm hy)
+    · have hy_pos : 0 < y.val := lt_of_le_of_ne y.property.1 (Ne.symm hy)
       simp only [hy, hy_pos, and_true, ↓reduceIte, Set.mem_ofPred_eq]
-      by_cases hx0 : x.1 = 0
+      by_cases hx0 : x.val = 0
       · simp [hx0]
-      · have hx_pos : 0 < x.1 := lt_of_le_of_ne x.2.1 (Ne.symm hx0)
-        by_cases hxy : y.1 < x.1
+      · have hx_pos : 0 < x.val := lt_of_le_of_ne x.property.1 (Ne.symm hx0)
+        by_cases hxy : y.val < x.val
         · simp [hx0, hxy, not_le.mpr hxy]
         · simp [hx0, hx_pos, hxy, not_lt.mp hxy]
   rw [heq] at h0

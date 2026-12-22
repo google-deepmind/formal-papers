@@ -59,6 +59,8 @@ filter pushforwards onto ultrafilters.
   Springer, 2010, DOI `10.1007/978-1-4020-5764-9_7`.
 - E. K. van Douwen, *The Integers and Topology*, in *Handbook of Set-Theoretic Topology*,
   North-Holland, 1984, DOI `10.1016/b978-0-444-86580-9.50006-9`.
+* Jerzy Kcakol, *Ultrafilter characters and local $π$-bases*, arXiv:2610.12612 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +251,7 @@ lemma IsRLinked.image {r : ℕ} {ℬ : _root_.Set (_root_.Set α)} (hℬ : IsRLi
     IsRLinked r ((image f) '' ℬ) := by
   classical
   intro F hF hFne hcard
-  have hex : ∀ U : F, ∃ A ∈ ℬ, f '' A = U.1 := fun U ↦ hF U.2
+  have hex : ∀ U : F, ∃ A ∈ ℬ, f '' A = U.val := fun U ↦ hF U.property
   choose g hgℬ hgf using hex
   let G : Finset (_root_.Set α) := F.attach.image g
   have hGsub : (G : _root_.Set (_root_.Set α)) ⊆ ℬ := by
@@ -271,7 +273,7 @@ lemma IsCentered.image {ℬ : _root_.Set (_root_.Set α)} (hℬ : IsCentered ℬ
     IsCentered ((image f) '' ℬ) := by
   classical
   intro F hF hFne
-  have hex : ∀ U : F, ∃ A ∈ ℬ, f '' A = U.1 := fun U ↦ hF U.2
+  have hex : ∀ U : F, ∃ A ∈ ℬ, f '' A = U.val := fun U ↦ hF U.property
   choose g hgℬ hgf using hex
   let G : Finset (_root_.Set α) := F.attach.image g
   have hGsub : (G : _root_.Set (_root_.Set α)) ⊆ ℬ := by
@@ -427,28 +429,28 @@ theorem exists_isBaseFor_generate_of_isCentered {α : Type u} {ℬ : _root_.Set 
         IsBaseFor (_root_.Filter.generate ℬ) 𝒞 ∧ #𝒞 ≤ max Cardinal.aleph0 #ℬ := by
   classical
   let 𝒞 : _root_.Set (_root_.Set α) :=
-    (fun F : Finset ↥ℬ ↦ ⋂ B ∈ F, B.1) '' {F : Finset ↥ℬ | F.Nonempty}
+    (fun F : Finset ↥ℬ ↦ ⋂ B ∈ F, B.val) '' {F : Finset ↥ℬ | F.Nonempty}
   have h𝒞_base : IsBaseFor (_root_.Filter.generate ℬ) 𝒞 := by
     refine ⟨?_, fun s hs ↦ ?_⟩
     · rintro _ ⟨F, -, rfl⟩
       exact (_root_.Filter.biInter_finset_mem F).mpr
-        fun B _ ↦ _root_.Filter.mem_generate_of_mem B.2
+        fun B _ ↦ _root_.Filter.mem_generate_of_mem B.property
     · rw [_root_.Filter.mem_generate_iff] at hs
       rcases hs with ⟨t, htℬ, htfin, hts⟩
       by_cases htne : t.Nonempty
       · let F : Finset ↥ℬ :=
-          htfin.toFinset.attach.image fun x ↦ ⟨x.1, htℬ (htfin.mem_toFinset.mp x.2)⟩
+          htfin.toFinset.attach.image fun x ↦ ⟨x.val, htℬ (htfin.mem_toFinset.mp x.property)⟩
         have hFne : F.Nonempty := by
           obtain ⟨B, hBt⟩ := htne
           exact ⟨⟨B, htℬ hBt⟩,
             Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨B, htfin.mem_toFinset.mpr hBt⟩)⟩
-        refine ⟨⋂ B ∈ F, B.1, ⟨F, hFne, rfl⟩, fun x hx ↦ hts fun B hBt ↦ ?_⟩
+        refine ⟨⋂ B ∈ F, B.val, ⟨F, hFne, rfl⟩, fun x hx ↦ hts fun B hBt ↦ ?_⟩
         refine _root_.Set.mem_iInter₂.mp hx ⟨B, htℬ hBt⟩ ?_
         exact Finset.mem_image.mpr
           ⟨⟨B, htfin.mem_toFinset.mpr hBt⟩, Finset.mem_attach _ _, rfl⟩
       · obtain ⟨B₀, hB₀⟩ := hne
         let F : Finset ↥ℬ := {⟨B₀, hB₀⟩}
-        refine ⟨⋂ B ∈ F, B.1, ⟨F, Finset.singleton_nonempty _, rfl⟩,
+        refine ⟨⋂ B ∈ F, B.val, ⟨F, Finset.singleton_nonempty _, rfl⟩,
           fun x _ ↦ hts fun B hBt ↦ ?_⟩
         exact False.elim (htne ⟨B, hBt⟩)
   have hnebot : (_root_.Filter.generate ℬ).NeBot := by
@@ -463,14 +465,14 @@ theorem exists_isBaseFor_generate_of_isCentered {α : Type u} {ℬ : _root_.Set 
       exact hBℬ
     have hGne : G.Nonempty := hFne.image _
     obtain ⟨x, hx⟩ := hcent G hGsub hGne
-    have hxC : x ∈ ⋂ B ∈ F, B.1 := _root_.Set.mem_iInter₂.mpr fun B hBF ↦
-      _root_.Set.mem_iInter₂.mp hx B.1 (Finset.mem_image_of_mem Subtype.val hBF)
+    have hxC : x ∈ ⋂ B ∈ F, B.val := _root_.Set.mem_iInter₂.mpr fun B hBF ↦
+      _root_.Set.mem_iInter₂.mp hx B.val (Finset.mem_image_of_mem Subtype.val hBF)
     exact hCempty hxC
   have h𝒞_card : #𝒞 ≤ max Cardinal.aleph0 #ℬ := by
     refine mk_image_le.trans ((mk_subtype_le _).trans ?_)
     rcases finite_or_infinite ↥ℬ with hfin | hinf
     · have : Fintype ↥ℬ := @Fintype.ofFinite ↥ℬ hfin
-      exact (Cardinal.lt_aleph0_of_finite (Finset ↥ℬ)).le.trans (le_max_left _ _)
+      exact (mk_lt_aleph0 (Finset ↥ℬ)).le.trans (le_max_left _ _)
     · rw [Cardinal.mk_finset_of_infinite]
       exact le_max_right _ _
   exact ⟨hnebot, 𝒞, h𝒞_base, h𝒞_card⟩
@@ -680,12 +682,12 @@ theorem exists_isPositiveSet_map_inf_principal_eq_of_biUnion_mem {S T : Type*}
       _root_.Filter.map (f i) (F ⊓ _root_.Filter.principal a) = U := by
   classical
   let Good : Finset (Fin r) → Prop := fun J ↦
-    ∃ A : J → _root_.Set T, (∀ j, A j ∈ U) ∧ F.IsPositiveSet ((⋃ j : J, f j.1 ⁻¹' A j)ᶜ)
+    ∃ A : J → _root_.Set T, (∀ j, A j ∈ U) ∧ F.IsPositiveSet ((⋃ j : J, f j.val ⁻¹' A j)ᶜ)
   have hGoodEmpty : Good ∅ := by
-    refine ⟨fun j ↦ (Finset.notMem_empty j.1 j.2).elim,
-      fun j ↦ (Finset.notMem_empty j.1 j.2).elim, ?_⟩
+    refine ⟨fun j ↦ (Finset.notMem_empty j.val j.property).elim,
+      fun j ↦ (Finset.notMem_empty j.val j.property).elim, ?_⟩
     have hEq :
-        (⋃ j : (∅ : Finset (Fin r)), f j.1 ⁻¹' (Finset.notMem_empty j.1 j.2).elim)ᶜ =
+        (⋃ j : (∅ : Finset (Fin r)), f j.val ⁻¹' (Finset.notMem_empty j.val j.property).elim)ᶜ =
           _root_.Set.univ := by
       ext x
       simp
@@ -695,7 +697,7 @@ theorem exists_isPositiveSet_map_inf_principal_eq_of_biUnion_mem {S T : Type*}
   have h𝒥_ne : 𝒥.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hGoodEmpty⟩⟩
   obtain ⟨J, hJ𝒥, hJmax⟩ := Finset.exists_max_image 𝒥 Finset.card h𝒥_ne
   obtain ⟨A, hAU, haPos⟩ := (Finset.mem_filter.mp hJ𝒥).2
-  let a : _root_.Set S := (⋃ j : J, f j.1 ⁻¹' A j)ᶜ
+  let a : _root_.Set S := (⋃ j : J, f j.val ⁻¹' A j)ᶜ
   have hJ_ne_univ : J ≠ Finset.univ := by
     intro hJuniv
     let B : _root_.Set T := ⋂ j : J, A j
@@ -726,8 +728,8 @@ theorem exists_isPositiveSet_map_inf_principal_eq_of_biUnion_mem {S T : Type*}
   rw [_root_.Filter.mem_map]
   by_contra hnot
   let J' : Finset (Fin r) := insert i J
-  let A' : J' → _root_.Set T := fun j ↦ if hj : j.1 = i then B else A ⟨j.1, by
-    rcases Finset.mem_insert.mp j.2 with hji | hjJ
+  let A' : J' → _root_.Set T := fun j ↦ if hj : j.val = i then B else A ⟨j.val, by
+    rcases Finset.mem_insert.mp j.property with hji | hjJ
     · exact absurd hji hj
     · exact hjJ⟩
   have hA'U : ∀ j : J', A' j ∈ U := fun j ↦ by
@@ -735,10 +737,10 @@ theorem exists_isPositiveSet_map_inf_principal_eq_of_biUnion_mem {S T : Type*}
     split_ifs with hji
     · exact hBU
     · exact hAU _
-  have hPos' : F.IsPositiveSet ((⋃ j : J', f j.1 ⁻¹' A' j)ᶜ) := by
+  have hPos' : F.IsPositiveSet ((⋃ j : J', f j.val ⁻¹' A' j)ᶜ) := by
     rw [_root_.Filter.isPositiveSet_iff]
     intro hc
-    have hsub : a ∩ (⋃ j : J', f j.1 ⁻¹' A' j) ⊆ f i ⁻¹' B := by
+    have hsub : a ∩ (⋃ j : J', f j.val ⁻¹' A' j) ⊆ f i ⁻¹' B := by
       intro x ⟨hxa, hxin⟩
       rcases _root_.Set.mem_iUnion.mp hxin with ⟨⟨k, hkJ'⟩, hxk⟩
       dsimp only [A'] at hxk

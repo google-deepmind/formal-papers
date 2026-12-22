@@ -102,6 +102,9 @@ bridges to `PaperLib.Optimization.IsTwoBlockAltMinSeq`:
 - J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006,
   `doi:10.1007/978-0-387-40065-5`.
 - A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, `doi:10.1137/1.9781611974997`.
+* Mario González, Andrés Almansa, Mauricio Delbracio, Pablo Musé, Pauline Tan, *Solving Inverse
+  Problems by Joint Posterior Maximization with a VAE Prior*, arXiv:1911.06379 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

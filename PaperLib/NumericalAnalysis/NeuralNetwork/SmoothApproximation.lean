@@ -67,6 +67,12 @@ artificial neural networks (`NeuralNetwork.ANN`) on `EuclideanSpace ℝ (Fin d)`
   `NeuralNetwork.ANN.exists_affine_realizeEuclidScalar_id`,
   `NeuralNetwork.ANN.not_exists_realizeEuclidScalar_id_gradient_approx_half_norm_sq`,
   `NeuralNetwork.ANN.not_exists_ofShallowParams_sq_c3_approx_cube`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

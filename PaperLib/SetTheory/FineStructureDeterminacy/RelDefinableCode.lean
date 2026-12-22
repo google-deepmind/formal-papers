@@ -141,7 +141,7 @@ lemma isFn_mkFnNat (g : ℕ → ZFSet.{u}) : IsFn (mkFnNat g) ZFSet.omega := by
 
 /-- Build a finite-prefix `ZFSet` function with domain `zfNat m` from `g : ℕ → ZFSet`. -/
 noncomputable def mkFnPrefix (m : ℕ) (g : ℕ → ZFSet.{u}) : ZFSet.{u} :=
-  ZFSet.range fun i : Fin m ↦ pair (zfNat.{u} i.1) (g i.1)
+  ZFSet.range fun i : Fin m ↦ pair (zfNat.{u} i.val) (g i.val)
 
 lemma mem_mkFnPrefix_iff {m : ℕ} {g : ℕ → ZFSet.{u}} {p : ZFSet.{u}} :
     p ∈ mkFnPrefix m g ↔ ∃ i < m, p = pair (zfNat.{u} i) (g i) := by
@@ -186,7 +186,7 @@ noncomputable def tuplePower (t : ZFSet.{u}) : ℕ → ZFSet.{u}
   | 0 => {∅}
   | n + 1 =>
     ZFSet.range fun p : (tuplePower t n × t) ↦
-      insert (pair (zfNat.{u} n) p.2.1) p.1.1
+      insert (pair (zfNat.{u} n) p.2.val) p.1.val
 
 lemma mem_tuplePower_zero {t s : ZFSet.{u}} :
     s ∈ tuplePower t 0 ↔ s = ∅ := by
@@ -202,16 +202,16 @@ noncomputable def tupleOfFn {t : ZFSet.{u}} :
     {n : ℕ} → (Fin n → (t : Set ZFSet.{u})) → ZFSet.{u}
   | 0, _ => ∅
   | n + 1, xs =>
-    insert (pair (zfNat.{u} n) (xs (Fin.last n)).1)
+    insert (pair (zfNat.{u} n) (xs (Fin.last n)).val)
       (tupleOfFn fun i : Fin n ↦ xs i.castSucc)
 
 lemma tupleOfFn_snoc {t : ZFSet.{u}} {n : ℕ}
     (xs : Fin n → (t : Set ZFSet.{u})) (y : (t : Set ZFSet.{u})) :
-    tupleOfFn (Fin.snoc xs y) = insert (pair (zfNat.{u} n) y.1) (tupleOfFn xs) := by
+    tupleOfFn (Fin.snoc xs y) = insert (pair (zfNat.{u} n) y.val) (tupleOfFn xs) := by
   simp [tupleOfFn]
 
 lemma tupleOfFn_finOne {t : ZFSet.{u}} (z : (t : Set ZFSet.{u})) :
-    tupleOfFn ![z] = {pair ∅ z.1} := by
+    tupleOfFn ![z] = {pair ∅ z.val} := by
   simp [tupleOfFn]
 
 lemma tupleOfFn_mem_tuplePower {t : ZFSet.{u}} :
@@ -220,7 +220,7 @@ lemma tupleOfFn_mem_tuplePower {t : ZFSet.{u}} :
   | n + 1, xs =>
     mem_tuplePower_succ.mpr
       ⟨tupleOfFn fun i ↦ xs i.castSucc, tupleOfFn_mem_tuplePower _,
-        (xs (Fin.last n)).1, (xs (Fin.last n)).2, rfl⟩
+        (xs (Fin.last n)).val, (xs (Fin.last n)).property, rfl⟩
 
 lemma mem_tuplePower_iff_exists_tupleOfFn {t s : ZFSet.{u}} {n : ℕ} :
     s ∈ tuplePower t n ↔ ∃ xs : Fin n → (t : Set ZFSet.{u}), s = tupleOfFn xs := by
@@ -236,11 +236,11 @@ lemma mem_tuplePower_iff_exists_tupleOfFn {t s : ZFSet.{u}} {n : ℕ} :
       exact ⟨Fin.snoc xs ⟨y, hy⟩, (tupleOfFn_snoc xs ⟨y, hy⟩).symm⟩
     · rintro ⟨xs, rfl⟩
       exact ⟨tupleOfFn fun i ↦ xs i.castSucc, tupleOfFn_mem_tuplePower _,
-        (xs (Fin.last n)).1, (xs (Fin.last n)).2, rfl⟩
+        (xs (Fin.last n)).val, (xs (Fin.last n)).property, rfl⟩
 
 lemma pair_mem_tupleOfFn_iff {t : ZFSet.{u}} :
     ∀ {n : ℕ} (xs : Fin n → (t : Set ZFSet.{u})) (i : ℕ) (y : ZFSet.{u}),
-      pair (zfNat.{u} i) y ∈ tupleOfFn xs ↔ ∃ hi : i < n, y = (xs ⟨i, hi⟩).1
+      pair (zfNat.{u} i) y ∈ tupleOfFn xs ↔ ∃ hi : i < n, y = (xs ⟨i, hi⟩).val
   | 0, _, _, _ => by simp [tupleOfFn]
   | n + 1, xs, i, y => by
     rw [tupleOfFn, mem_insert_iff, pair_inj, zfNat_inj, pair_mem_tupleOfFn_iff]
@@ -299,14 +299,14 @@ def TermEval (n t s u v : ZFSet.{u}) : Prop :=
 /-- Encode a `Fin n ⊕ t` variable/parameter as a term code. -/
 noncomputable def termCode {n : ℕ} {t : ZFSet.{u}} :
     (Fin n ⊕ (t : Set ZFSet.{u})) → ZFSet.{u}
-  | Sum.inl i => pair (zfNat.{u} 0) (zfNat.{u} i.1)
-  | Sum.inr p => pair (zfNat.{u} 1) p.1
+  | Sum.inl i => pair (zfNat.{u} 0) (zfNat.{u} i.val)
+  | Sum.inr p => pair (zfNat.{u} 1) p.val
 
 lemma termCode_isTerm {n : ℕ} {t : ZFSet.{u}} (e : Fin n ⊕ (t : Set ZFSet.{u})) :
     IsTerm (zfNat.{u} n) t (termCode e) := by
   cases e with
-  | inl i => exact Or.inl ⟨zfNat i.1, zfNat_mem_zfNat_iff.mpr i.2, rfl⟩
-  | inr p => exact Or.inr ⟨p.1, p.2, rfl⟩
+  | inl i => exact Or.inl ⟨zfNat i.val, zfNat_mem_zfNat_iff.mpr i.isLt, rfl⟩
+  | inr p => exact Or.inr ⟨p.val, p.property, rfl⟩
 
 lemma isTerm_zfNat_iff {n : ℕ} {t u : ZFSet.{u}} :
     IsTerm (zfNat.{u} n) t u ↔ ∃ e : Fin n ⊕ (t : Set ZFSet.{u}), u = termCode e := by
@@ -322,26 +322,26 @@ lemma isTerm_mem_termsSet {n : ℕ} {t u : ZFSet.{u}} (hu : IsTerm (zfNat.{u} n)
     u ∈ termsSet t := by
   obtain ⟨e, rfl⟩ := isTerm_zfNat_iff.mp hu
   cases e with
-  | inl i => exact mem_termsSet_iff.mpr (Or.inl ⟨i.1, rfl⟩)
-  | inr p => exact mem_termsSet_iff.mpr (Or.inr ⟨p.1, p.2, rfl⟩)
+  | inl i => exact mem_termsSet_iff.mpr (Or.inl ⟨i.val, rfl⟩)
+  | inr p => exact mem_termsSet_iff.mpr (Or.inr ⟨p.val, p.property, rfl⟩)
 
 lemma termEval_tupleOfFn_termCode {n : ℕ} {t : ZFSet.{u}}
     (xs : Fin n → (t : Set ZFSet.{u})) (e : Fin n ⊕ (t : Set ZFSet.{u})) (v : ZFSet.{u}) :
     TermEval (zfNat.{u} n) t (tupleOfFn xs) (termCode e) v ↔
-      v = (Sum.elim xs id e).1 := by
+      v = (Sum.elim xs id e).val := by
   cases e with
   | inl i =>
     simp only [TermEval, termCode, Sum.elim_inl]
     constructor
     · rintro (⟨j, _, hpair, hmem⟩ | ⟨p, _, hpair, _⟩)
       · obtain ⟨_, rfl⟩ := pair_inj.mp hpair
-        obtain ⟨_, rfl⟩ := (pair_mem_tupleOfFn_iff xs i.1 v).mp hmem
+        obtain ⟨_, rfl⟩ := (pair_mem_tupleOfFn_iff xs i.val v).mp hmem
         rfl
       · exfalso
         exact Nat.zero_ne_one (zfNat_injective (pair_inj.mp hpair).1)
     · rintro rfl
-      exact Or.inl ⟨zfNat i.1, zfNat_mem_zfNat_iff.mpr i.2, rfl,
-        (pair_mem_tupleOfFn_iff xs i.1 _).mpr ⟨i.2, rfl⟩⟩
+      exact Or.inl ⟨zfNat i.val, zfNat_mem_zfNat_iff.mpr i.isLt, rfl,
+        (pair_mem_tupleOfFn_iff xs i.val _).mpr ⟨i.isLt, rfl⟩⟩
   | inr p =>
     simp only [TermEval, termCode, Sum.elim_inr, id_eq]
     constructor
@@ -350,7 +350,7 @@ lemma termEval_tupleOfFn_termCode {n : ℕ} {t : ZFSet.{u}}
         exact Nat.one_ne_zero (zfNat_injective (pair_inj.mp hpair).1)
       · exact (pair_inj.mp hpair).2.symm
     · rintro rfl
-      exact Or.inr ⟨p.1, p.2, rfl, rfl⟩
+      exact Or.inr ⟨p.val, p.property, rfl, rfl⟩
 
 /-- Base cylindric relations `D_0(a, t)` for tags 0 (`falsum`), 1 (`equal`), 2 (`mem`), and
 3 (`pred`). -/
@@ -436,17 +436,17 @@ noncomputable def defCodeStep (t D : ZFSet.{u}) : ZFSet.{u} :=
   let s4 := ZFSet.range fun x :
       {q : ℕ × D × D //
         ∃ t1 a1 b1 R1 t2 a2 b2 R2 : ZFSet.{u},
-          q.2.1.1 = pair (quad t1 (zfNat.{u} q.1) a1 b1) R1 ∧
-          q.2.2.1 = pair (quad t2 (zfNat.{u} q.1) a2 b2) R2} ↦
-    pair (quad (zfNat.{u} 4) (zfNat.{u} x.1.1) (pairFst x.1.2.1.1) (pairFst x.1.2.2.1))
-      ((tuplePower t x.1.1 \ pairSnd x.1.2.1.1) ∪ pairSnd x.1.2.2.1)
+          q.2.1.val = pair (quad t1 (zfNat.{u} q.1) a1 b1) R1 ∧
+          q.2.2.val = pair (quad t2 (zfNat.{u} q.1) a2 b2) R2} ↦
+    pair (quad (zfNat.{u} 4) (zfNat.{u} x.val.1) (pairFst x.val.2.1.val) (pairFst x.val.2.2.val))
+      ((tuplePower t x.val.1 \ pairSnd x.val.2.1.val) ∪ pairSnd x.val.2.2.val)
   let s5 := ZFSet.range fun x :
       {q : ℕ × D //
         ∃ t1 a1 b1 R1 : ZFSet.{u},
-          q.2.1 = pair (quad t1 (zfNat.{u} (q.1 + 1)) a1 b1) R1} ↦
-    let R := (tuplePower t x.1.1).sep fun s ↦
-      ∀ y ∈ t, insert (pair (zfNat.{u} x.1.1) y) s ∈ pairSnd x.1.2.1
-    pair (quad (zfNat.{u} 5) (zfNat.{u} x.1.1) (pairFst x.1.2.1) ∅) R
+          q.2.val = pair (quad t1 (zfNat.{u} (q.1 + 1)) a1 b1) R1} ↦
+    let R := (tuplePower t x.val.1).sep fun s ↦
+      ∀ y ∈ t, insert (pair (zfNat.{u} x.val.1) y) s ∈ pairSnd x.val.2.val
+    pair (quad (zfNat.{u} 5) (zfNat.{u} x.val.1) (pairFst x.val.2.val) ∅) R
   (D ∪ s4) ∪ s5
 
 /-- Specification of membership in `defCodeStep t D`. -/
@@ -760,11 +760,12 @@ private lemma exists_defCodeLevel_of_boundedFormula (a t : ZFSet.{u}) :
     have hs1 : Sum.elim xs id e1 = Sum.elim id xs x1 := by cases x1 <;> rfl
     have hs2 : Sum.elim xs id e2 = Sum.elim id xs x2 := by cases x2 <;> rfl
     rw [hs1, hs2]
-    change (∃ v ∈ t, v = (Sum.elim id xs x1).1 ∧ v = (Sum.elim id xs x2).1) ↔
+    change (∃ v ∈ t, v = (Sum.elim id xs x1).val ∧ v = (Sum.elim id xs x2).val) ↔
       Sum.elim id xs x1 = Sum.elim id xs x2
     constructor
     · rintro ⟨v, _, rfl, h2⟩; exact Subtype.ext h2
-    · intro h; exact ⟨(Sum.elim id xs x1).1, (Sum.elim id xs x1).2, rfl, congrArg Subtype.val h⟩
+    · intro h; exact ⟨(Sum.elim id xs x1).val,
+        (Sum.elim id xs x1).property, rfl, congrArg Subtype.val h⟩
   | rel relSymb ts =>
     rename_i n l
     cases relSymb with
@@ -787,12 +788,13 @@ private lemma exists_defCodeLevel_of_boundedFormula (a t : ZFSet.{u}) :
       have hs2 : Sum.elim xs id e2 = Sum.elim id xs x2 := by cases x2 <;> rfl
       rw [hs1, hs2]
       change (∃ v1 ∈ t, ∃ v2 ∈ t,
-        v1 = (Sum.elim id xs x1).1 ∧ v2 = (Sum.elim id xs x2).1 ∧ v1 ∈ v2) ↔
-          (Term.realize (Sum.elim id xs) (ts 0)).1 ∈ (Term.realize (Sum.elim id xs) (ts 1)).1
+        v1 = (Sum.elim id xs x1).val ∧ v2 = (Sum.elim id xs x2).val ∧ v1 ∈ v2) ↔
+          (Term.realize (Sum.elim id xs) (ts 0)).val ∈ (Term.realize (Sum.elim id xs) (ts 1)).val
       rw [hx1, hx2]; simp only [Term.realize_var]
       constructor
       · rintro ⟨_, _, _, _, rfl, rfl, hm⟩; exact hm
-      · intro hm; exact ⟨_, (Sum.elim id xs x1).2, _, (Sum.elim id xs x2).2, rfl, rfl, hm⟩
+      · intro hm; exact ⟨_, (Sum.elim id xs x1).property, _,
+          (Sum.elim id xs x2).property, rfl, rfl, hm⟩
     | pred =>
       obtain ⟨x1, hx1⟩ := term_eq_var_setWithPred (ts 0)
       let e1 : Fin n ⊕ (t : Set ZFSet.{u}) := Sum.swap x1
@@ -806,12 +808,12 @@ private lemma exists_defCodeLevel_of_boundedFormula (a t : ZFSet.{u}) :
       simp only [termEval_tupleOfFn_termCode]
       have hs1 : Sum.elim xs id e1 = Sum.elim id xs x1 := by cases x1 <;> rfl
       rw [hs1]
-      change (∃ v ∈ t, v = (Sum.elim id xs x1).1 ∧ v ∈ a) ↔
-        (Term.realize (Sum.elim id xs) (ts 0)).1 ∈ a
+      change (∃ v ∈ t, v = (Sum.elim id xs x1).val ∧ v ∈ a) ↔
+        (Term.realize (Sum.elim id xs) (ts 0)).val ∈ a
       rw [hx1]; simp only [Term.realize_var]
       constructor
       · rintro ⟨_, _, rfl, hm⟩; exact hm
-      · intro hm; exact ⟨_, (Sum.elim id xs x1).2, rfl, hm⟩
+      · intro hm; exact ⟨_, (Sum.elim id xs x1).property, rfl, hm⟩
   | imp φ1 φ2 ih1 ih2 =>
     rename_i n
     obtain ⟨k1, t1, a1, b1, R1, h1, hr1⟩ := ih1
@@ -836,7 +838,7 @@ private lemma exists_defCodeLevel_of_boundedFormula (a t : ZFSet.{u}) :
     rw [mem_sep, and_iff_right (tupleOfFn_mem_tuplePower xs), BoundedFormula.realize_all]
     constructor
     · intro h y
-      exact (hr1 (Fin.snoc xs y)).mp (tupleOfFn_snoc xs y ▸ h y.1 y.2)
+      exact (hr1 (Fin.snoc xs y)).mp (tupleOfFn_snoc xs y ▸ h y.val y.property)
     · intro h y hy
       rw [← tupleOfFn_snoc xs ⟨y, hy⟩]
       exact (hr1 (Fin.snoc xs ⟨y, hy⟩)).mpr (h ⟨y, hy⟩)
@@ -872,7 +874,7 @@ private lemma exists_boundedFormula_of_defCodeLevel (a t : ZFSet.{u}) :
       rw [hs1, hs2]
       constructor
       · rintro ⟨v, _, rfl, h2⟩; exact Subtype.ext h2
-      · intro h; exact ⟨_, (Sum.elim xs id e1).2, rfl, congrArg Subtype.val h⟩
+      · intro h; exact ⟨_, (Sum.elim xs id e1).property, rfl, congrArg Subtype.val h⟩
     · obtain ⟨_, hn, _, _⟩ := quad_inj.mp (hce.trans hq)
       obtain rfl := zfNat_injective hn
       obtain ⟨e1, rfl⟩ := isTerm_zfNat_iff.mp h1
@@ -884,13 +886,14 @@ private lemma exists_boundedFormula_of_defCodeLevel (a t : ZFSet.{u}) :
       have hs1 : Sum.elim id xs (Sum.swap e1) = Sum.elim xs id e1 := by cases e1 <;> rfl
       have hs2 : Sum.elim id xs (Sum.swap e2) = Sum.elim xs id e2 := by cases e2 <;> rfl
       change (∃ v1 ∈ t, ∃ v2 ∈ t,
-        v1 = (Sum.elim xs id e1).1 ∧ v2 = (Sum.elim xs id e2).1 ∧ v1 ∈ v2) ↔
-          (Term.realize (Sum.elim id xs) (Term.var e1.swap)).1 ∈
-            (Term.realize (Sum.elim id xs) (Term.var e2.swap)).1
+        v1 = (Sum.elim xs id e1).val ∧ v2 = (Sum.elim xs id e2).val ∧ v1 ∈ v2) ↔
+          (Term.realize (Sum.elim id xs) (Term.var e1.swap)).val ∈
+            (Term.realize (Sum.elim id xs) (Term.var e2.swap)).val
       simp only [Term.realize_var, hs1, hs2]
       constructor
       · rintro ⟨_, _, _, _, rfl, rfl, hm⟩; exact hm
-      · intro hm; exact ⟨_, (Sum.elim xs id e1).2, _, (Sum.elim xs id e2).2, rfl, rfl, hm⟩
+      · intro hm; exact ⟨_, (Sum.elim xs id e1).property, _,
+          (Sum.elim xs id e2).property, rfl, rfl, hm⟩
     · obtain ⟨_, hn, _, _⟩ := quad_inj.mp (hce.trans hq)
       obtain rfl := zfNat_injective hn
       obtain ⟨e1, rfl⟩ := isTerm_zfNat_iff.mp h1
@@ -898,12 +901,12 @@ private lemma exists_boundedFormula_of_defCodeLevel (a t : ZFSet.{u}) :
       rw [hR _ (tupleOfFn_mem_tuplePower xs)]
       simp only [Relations.boundedFormula₁, BoundedFormula.realize_rel, termEval_tupleOfFn_termCode]
       have hs1 : Sum.elim id xs (Sum.swap e1) = Sum.elim xs id e1 := by cases e1 <;> rfl
-      change (∃ v ∈ t, v = (Sum.elim xs id e1).1 ∧ v ∈ a) ↔
-        (Term.realize (Sum.elim id xs) (Term.var e1.swap)).1 ∈ a
+      change (∃ v ∈ t, v = (Sum.elim xs id e1).val ∧ v ∈ a) ↔
+        (Term.realize (Sum.elim id xs) (Term.var e1.swap)).val ∈ a
       simp only [Term.realize_var, hs1]
       constructor
       · rintro ⟨_, _, rfl, hm⟩; exact hm
-      · intro hm; exact ⟨_, (Sum.elim xs id e1).2, rfl, hm⟩
+      · intro hm; exact ⟨_, (Sum.elim xs id e1).property, rfl, hm⟩
   | succ k ih =>
     intro n tag a1 a2 R hp
     rcases mem_defCodeStep_iff.mp hp with hD |
@@ -926,7 +929,7 @@ private lemma exists_boundedFormula_of_defCodeLevel (a t : ZFSet.{u}) :
       rw [mem_sep, and_iff_right (tupleOfFn_mem_tuplePower xs), BoundedFormula.realize_all]
       constructor
       · intro h y
-        exact (hφ1 (Fin.snoc xs y)).mp (tupleOfFn_snoc xs y ▸ h y.1 y.2)
+        exact (hφ1 (Fin.snoc xs y)).mp (tupleOfFn_snoc xs y ▸ h y.val y.property)
       · intro h y hy
         rw [← tupleOfFn_snoc xs ⟨y, hy⟩]
         exact (hφ1 (Fin.snoc xs ⟨y, hy⟩)).mpr (h ⟨y, hy⟩)
@@ -966,7 +969,7 @@ theorem mem_relDefinablePowerset_iff_exists_defCodeAll {a t y : ZFSet.{u}} :
     rw [tupleOfFn_finOne] at h1
     have h2 : ψ.toFormula.Realize (Sum.elim id ![z]) ↔ ψ.Realize id ![z] := by
       simp [BoundedFormula.realize_toFormula]
-    exact (hR z.1 z.2).trans (h1.trans h2.symm)
+    exact (hR z.val z.property).trans (h1.trans h2.symm)
 
 end ZFSet
 

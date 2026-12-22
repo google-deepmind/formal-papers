@@ -25,6 +25,11 @@ first-order stochastic dominance and `ConvexOrder` on `ℝ`.
   `ProbabilityTheory.exists_measure_callPriceMeasure_eq`
 * `ProbabilityTheory.isStochasticallyDominated_iff_antitone_callPriceMeasure_sub`,
   `ProbabilityTheory.convexOrder_iff_callPriceMeasure_le_and_tendsto_sub_atBot`
+
+## References
+
+* El Mahdi Khribch, Badr-Eddine Chérief-Abdellatif, *Convex Order Comparisons for Sub-Gamma
+  Random Variables*, arXiv:2609.02398 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

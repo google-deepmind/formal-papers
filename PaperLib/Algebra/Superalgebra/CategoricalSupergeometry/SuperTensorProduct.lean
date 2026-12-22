@@ -66,9 +66,9 @@ exterior odd coordinate tuples under standard Lean axioms.
 
 ## Implementation notes
 
-- `\label{subsec:csg-super-tensor}`: overview of Koszul graded tensor products of
+- overview of Koszul graded tensor products of
   superalgebras.
-- `\label{def:csg-super-tensor}`: `PaperLib.Superalgebra.SuperTensorProduct`,
+- `PaperLib.Superalgebra.SuperTensorProduct`,
   `PaperLib.Superalgebra.SuperTensorProduct.tmul`,
   `PaperLib.Superalgebra.SuperTensorProduct.toTensorEquiv`,
   `PaperLib.Superalgebra.SuperTensorProduct.toTensorLinearEquiv`,
@@ -80,7 +80,7 @@ exterior odd coordinate tuples under standard Lean axioms.
   `PaperLib.Superalgebra.SuperTensorProduct.inl`,
   `PaperLib.Superalgebra.SuperTensorProduct.inr`,
   `PaperLib.Superalgebra.SuperTensorProduct.liftLinear`.
-- `\label{thm:csg-super-tensor-coproduct}`:
+-
   - part (1): `PaperLib.Superalgebra.SuperTensorProduct.mulBilin_tmul_of_mem`,
     `PaperLib.Superalgebra.SuperTensorProduct.mulBilin_assoc`,
     `PaperLib.Superalgebra.SuperTensorProduct.instRing`,
@@ -97,7 +97,7 @@ exterior odd coordinate tuples under standard Lean axioms.
   - part (3): `PaperLib.Superalgebra.SuperTensorProduct.inl_dualGrassmannGen_mul_inr_eq_neg`,
     `PaperLib.Superalgebra.SuperTensorProduct.inl_dualGrassmannGen_mul_inr_ne`,
     `PaperLib.Superalgebra.SuperTensorProduct.exists_mul_ne_mul_rat`.
-- `\label{csg-stp:prop:purely-even-exterior}`:
+-
   - part (1): `PaperLib.Superalgebra.purelyEvenGradedAlgHom`,
     `PaperLib.Superalgebra.algHomToEvenOfPurelyEven`,
     `PaperLib.Superalgebra.gradedAlgHomOfEven`,
@@ -120,6 +120,8 @@ exterior odd coordinate tuples under standard Lean axioms.
   `doi:10.1070/rm1980v035n01abeh001545`.
 * M. Scheunert, *The Theory of Lie Superalgebras*, Lecture Notes in Math., Springer, Berlin,
   1979, `doi:10.1007/bfb0070929`.
+* Diego Arcis, Camilo González, Sebastián Márquez, *On the Hopf Algebra of Noncommutative
+  Symmetric Functions in Superspace*, arXiv:2205.11813 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -337,10 +339,11 @@ theorem mulBilin_assoc (x y z : A ⊗[R] B) :
     (fun _ _ hp hq ↦ by simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, hp, hq]) b₂
   refine DirectSum.Decomposition.inductionOn 𝒜 (by simp) (fun {i₃} v₃ ↦ ?_)
     (fun _ _ hp hq ↦ by simp only [TensorProduct.add_tmul, map_add, hp, hq]) a₃
-  rw [mulBilin_tmul_of_mem u₁.2 v₂.2, hsmul₁,
-    mulBilin_tmul_of_mem (SetLike.GradedMul.mul_mem u₁.2 u₂.2) v₃.2,
-    mulBilin_tmul_of_mem u₂.2 v₃.2, hsmul₂,
-    mulBilin_tmul_of_mem u₁.2 (SetLike.GradedMul.mul_mem v₂.2 v₃.2), smul_smul, smul_smul,
+  rw [mulBilin_tmul_of_mem u₁.property v₂.property, hsmul₁,
+    mulBilin_tmul_of_mem (SetLike.GradedMul.mul_mem u₁.property u₂.property) v₃.property,
+    mulBilin_tmul_of_mem u₂.property v₃.property, hsmul₂,
+    mulBilin_tmul_of_mem u₁.property
+        (SetLike.GradedMul.mul_mem v₂.property v₃.property), smul_smul, smul_smul,
     koszulSign_add_left, koszulSign_add_right, mul_assoc a₁, mul_assoc (u₁ : B),
     mul_comm (koszulSign j₂ i₃), mul_assoc]
 
@@ -459,16 +462,16 @@ noncomputable instance instDecomposition : DirectSum.Decomposition (grading 𝒜
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one k with rfl | rfl
       · rw [show projGrading 𝒜 ℬ 0 (y : SuperTensorProduct R 𝒜 ℬ) = y from
-            Subtype.ext (mem_grading_iff.mp y.2),
+            Subtype.ext (mem_grading_iff.mp y.property),
           show projGrading 𝒜 ℬ 1 (y : SuperTensorProduct R 𝒜 ℬ) = 0 from Subtype.ext <| by
-            rw [coe_projGrading_apply, ← mem_grading_iff.mp y.2,
+            rw [coe_projGrading_apply, ← mem_grading_iff.mp y.property,
               projTensor_projTensor_of_ne (by decide : (1 : ZMod 2) ≠ 0), Submodule.coe_zero],
           map_zero, add_zero]
       · rw [show projGrading 𝒜 ℬ 0 (y : SuperTensorProduct R 𝒜 ℬ) = 0 from Subtype.ext <| by
-            rw [coe_projGrading_apply, ← mem_grading_iff.mp y.2,
+            rw [coe_projGrading_apply, ← mem_grading_iff.mp y.property,
               projTensor_projTensor_of_ne (by decide : (0 : ZMod 2) ≠ 1), Submodule.coe_zero],
           show projGrading 𝒜 ℬ 1 (y : SuperTensorProduct R 𝒜 ℬ) = y from
-            Subtype.ext (mem_grading_iff.mp y.2), map_zero, zero_add])
+            Subtype.ext (mem_grading_iff.mp y.property), map_zero, zero_add])
 
 private lemma one_add_succ (m : ZMod 2) : 1 + (m + 1) = m := by revert m; decide
 
@@ -643,9 +646,9 @@ theorem liftLinear_mul {T : Type*} [Ring T] [Algebra R T]
     (fun _ _ hp hq ↦ by rw [tmul_add, add_mul, map_add, map_add, add_mul, hp, hq]) b₁
   refine DirectSum.Decomposition.inductionOn 𝒜 (by simp) (fun {i₂} v₂ ↦ ?_)
     (fun _ _ hp hq ↦ by rw [add_tmul, mul_add, map_add, map_add, mul_add, hp, hq]) a₂
-  rw [tmul_mul_tmul_of_mem u₁.2 v₂.2]
+  rw [tmul_mul_tmul_of_mem u₁.property v₂.property]
   have hcomm := IsSuperCommutative.mul_comm_koszul
-    (GradedFunLike.map_mem g u₁.2) (GradedFunLike.map_mem f v₂.2)
+    (GradedFunLike.map_mem g u₁.property) (GradedFunLike.map_mem f v₂.property)
   rcases Int.units_eq_one_or (koszulSign j₁ i₂) with h | h
   · rw [h, one_smul] at hcomm ⊢
     rw [liftLinear_tmul, liftLinear_tmul, liftLinear_tmul, map_mul, map_mul, mul_assoc,
@@ -783,7 +786,7 @@ def algHomToEvenOfPurelyEven (g : purelyEvenGrading R C →ₐᵍ[R] 𝒜) : C �
 def gradedAlgHomOfEven (f : C →ₐ[R] ↥(𝒜 0)) : purelyEvenGrading R C →ₐᵍ[R] 𝒜 :=
   ⟨(SetLike.GradeZero.subalgebra 𝒜).val.comp f, fun {i c} hc ↦ by
     rcases eq_zero_or_eq_one i with rfl | rfl
-    · exact (f c).2
+    · exact (f c).property
     · rw [(mem_purelyEvenGrading_one_iff R C).mp hc, map_zero]; exact (𝒜 1).zero_mem⟩
 
 /-- Pointwise evaluation `gradedAlgHomOfEven f c = (f c : A)`. -/
@@ -871,10 +874,11 @@ noncomputable def exteriorPiLift [Invertible (2 : R)] [Fintype n] [Ring T] [Alge
     (y : n → ↥(𝒯 1)) : CliffordAlgebra.evenOdd (0 : QuadraticForm R (n → R)) →ₐᵍ[R] 𝒯 :=
   let L : (n → R) →ₗ[R] T := ∑ i : n, (LinearMap.proj i).smulRight (y i : T)
   have hL1 : ∀ v : n → R, L v ∈ 𝒯 1 := fun v ↦ by
-    rw [LinearMap.sum_apply]; exact Submodule.sum_mem (𝒯 1) fun i _ ↦ (𝒯 1).smul_mem (v i) (y i).2
+    rw [LinearMap.sum_apply]; exact Submodule.sum_mem (𝒯 1) fun i _ ↦ (𝒯 1).smul_mem (v i)
+        (y i).property
   have hsq : ∀ v : n → R, L v * L v = 0 := fun v ↦ mul_self_eq_zero_of_mem_one (hL1 v)
   GradedAlgHom.ofIsHomogeneousLinearMap (ExteriorAlgebra.lift R ⟨L, hsq⟩) <| by
-    rw [TauCeti.LinearMap.isHomogeneous_def]; intro k x hx; rw [add_zero, AlgHom.toLinearMap_apply]
+    rw [LinearMap.isHomogeneous_def]; intro k x hx; rw [add_zero, AlgHom.toLinearMap_apply]
     induction x, hx using CliffordAlgebra.evenOdd_induction with
     | range_ι_pow v hv =>
       rcases eq_zero_or_eq_one k with rfl | rfl

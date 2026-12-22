@@ -61,6 +61,11 @@ strictness and incomparability witnesses on `WithTopology α (cocountableTopolog
   `TopologicalSpace.exists_nontrivial_t1Space_stronglyStarCompactSpace_not_limitPointCompactSpace`,
   `TopologicalSpace.exists_nontrivial_limitPointCompactSpace_not_stronglyStarCompactSpace`:
   cocountable strictness and separation counterexamples.
+
+## References
+
+* David V. Feldman, Alexander Wilce, *A Note on Compactness and Clique Size*, arXiv:2608.13320
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ theorem IsCoverSeparated.finite_of_countablyCompactSpace [TopologicalSpace X]
   let f : ℕ ↪ A := Set.Infinite.natEmbedding A hAinf
   let x : ℕ → X := Subtype.val ∘ f
   have hx_inj : Injective x := Subtype.val_injective.comp f.injective
-  have hxA : ∀ n, x n ∈ A := fun n ↦ (f n).2
+  have hxA : ∀ n, x n ∈ A := fun n ↦ (f n).property
   obtain ⟨z, -, hz⟩ := CountablyCompactSpace.isCountablyCompact_univ.seq_clusterPt x
     (Eventually.of_forall fun n ↦ mem_univ (x n))
   rcases mem_sUnion.mp (h𝒰cov.symm ▸ mem_univ z) with ⟨U, hU, hzU⟩

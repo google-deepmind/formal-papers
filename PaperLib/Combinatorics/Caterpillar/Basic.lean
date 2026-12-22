@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.FailedZeroForcing.Products
 public import PaperLib.Combinatorics.GrundyDomination.Forest
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Caterpillars, Complete Caterpillars, Double Stars, and End-Stem Peeling
@@ -36,6 +39,12 @@ decompositions on canonical Mathlib `SimpleGraph` carriers, reusing `SimpleGraph
 - **End-stem peeling**: `IsEndStemPair`, star/double-star base-case characterizations,
   `IsTree.exists_isEndStemPair`, and peeling preservation on
   `G.induce (insert v (G.leafNeighbors v))ᶜ` when `3 ≤ {w | G.IsNonLeaf w}.ncard`.
+
+## References
+
+* A. Cabrera Martinez, A. Estrada-Moreno, J. A. Rodriguez-Velazquez, *From Italian domination in
+  lexicographic product graphs to w-domination in graphs*, arXiv:2011.05371 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -366,10 +375,11 @@ theorem isCaterpillar_iff_isTree_and_nonempty_iso_pathGraph_compl_leafSet [Finit
           (by simpa [card_neighborFinset_eq_degree] using hgt :
             2 < ((G.induce G.leafSetᶜ).neighborFinset v).card)
         rw [mem_neighborFinset] at hu₁ hu₂ hu₃
-        have h := ((isCaterpillarForest_iff G).mp hcat.isCaterpillarForest).2 v.1 u₁.1 u₂.1 u₃.1
-          hu₁ hu₂ hu₃ ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₁.2)
-          ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₂.2)
-          ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₃.2)
+        have h := ((isCaterpillarForest_iff G).mp hcat.isCaterpillarForest).2 v.val u₁.val u₂.val
+            u₃.val
+          hu₁ hu₂ hu₃ ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₁.property)
+          ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₂.property)
+          ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr u₃.property)
         exact h.elim (h12 ∘ Subtype.ext) fun h' ↦ h'.elim (h13 ∘ Subtype.ext) (h23 ∘ Subtype.ext)
       obtain ⟨e⟩ := htree'.nonempty_iso_pathGraph_of_degree_le_two hdeg
       exact ⟨(by rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] :
@@ -384,7 +394,7 @@ theorem isCaterpillar_iff_isTree_and_nonempty_iso_pathGraph_compl_leafSet [Finit
         exact ⟨⟨{ toFun := fun _ ↦ 0, right_inv := fun _ ↦ Subsingleton.elim _ _,
                   invFun := fun _ ↦ ⟨hcat.isTree.connected.nonempty.some, by simp [hempty]⟩,
                   left_inv := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) },
-          fun {a b} ↦ by rw [(Subtype.ext (Subsingleton.elim a.1 b.1) : a = b)]; simp⟩⟩
+          fun {a b} ↦ by rw [(Subtype.ext (Subsingleton.elim a.val b.val) : a = b)]; simp⟩⟩
       · have hnt : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
         have hc : G.leafSetᶜ = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun v hv ↦ by
           have := three_le_card_of_isNonLeaf ((isNonLeaf_iff_not_isLeaf hcat.isTree.connected).mpr
@@ -401,7 +411,7 @@ theorem isCaterpillar_iff_isTree_and_nonempty_iso_pathGraph_compl_leafSet [Finit
     let p₃ : (G.leafSetᶜ : Set V) := ⟨u₃, IsNonLeaf.not_isLeaf hn3⟩
     have := (f.adj_iff_of_pathGraph v' p₁).mp h1; have := (f.adj_iff_of_pathGraph v' p₂).mp h2
     have := (f.adj_iff_of_pathGraph v' p₃).mp h3
-    have ne_f : ∀ {a b : (G.leafSetᶜ : Set V)}, a.1 ≠ b.1 → (f a : ℕ) ≠ (f b : ℕ) :=
+    have ne_f : ∀ {a b : (G.leafSetᶜ : Set V)}, a.val ≠ b.val → (f a : ℕ) ≠ (f b : ℕ) :=
       fun hab heq ↦ hab (congrArg Subtype.val (f.injective (Fin.ext heq)))
     have := ne_f (a := p₁) (b := p₂) h12; have := ne_f (a := p₁) (b := p₃) h13
     have := ne_f (a := p₂) (b := p₃) h23; omega
@@ -990,20 +1000,21 @@ theorem IsTree.eq_starGraph_of_ncard_isNonLeaf_eq_one [Finite V] (hG : G.IsTree)
   have hmem : ∀ x : V, x ≠ c → x ∈ G.leafNeighbors c := fun x hx ↦
     ⟨(huniq_c (hleaf_of_ne x hx)).symm, hleaf_of_ne x hx⟩
   let e : Option (Fin (G.leafNeighbors c).ncard) ≃ V :=
-    { toFun | none => c | some i => (e₀.symm i).1
+    { toFun | none => c | some i => (e₀.symm i).val
       invFun := fun x ↦ if h : x = c then none else some (e₀ ⟨x, hmem x h⟩)
       left_inv := fun
         | none => by simp
         | some i => by
-          have hne : (e₀.symm i).1 ≠ c := fun h ↦ hc.not_isLeaf (h ▸ (e₀.symm i).2.2); simp [hne]
+          have hne : (e₀.symm i).val ≠ c :=
+              fun h ↦ hc.not_isLeaf (h ▸ (e₀.symm i).property.2); simp [hne]
       right_inv := fun x ↦ by by_cases h : x = c <;> simp [h] }
   have hadj_eq : ∀ x y : V, G.Adj x y ↔ (starGraph c).Adj x y := fun x y ↦ by rw [heq]
   have hiso : starGraph (none : Option (Fin (G.leafNeighbors c).ncard)) ≃g G :=
     ⟨e, fun {a b} ↦ by
       rw [hadj_eq, starGraph_adj, starGraph_adj]
       rcases a with _ | i <;> rcases b with _ | j <;>
-        simp [e, fun k : Fin _ ↦ (G.ne_of_adj (e₀.symm k).2.1).symm,
-          fun k : Fin _ ↦ G.ne_of_adj (e₀.symm k).2.1]⟩
+        simp [e, fun k : Fin _ ↦ (G.ne_of_adj (e₀.symm k).property.1).symm,
+          fun k : Fin _ ↦ G.ne_of_adj (e₀.symm k).property.1]⟩
   exact ⟨c, hc, heq, hleaves, ⟨hiso.symm⟩⟩
 
 /-- Base-case characterization (two non-leaves): a finite tree with exactly two non-leaf vertices
@@ -1028,7 +1039,8 @@ theorem IsTree.exists_iso_doubleStar_of_ncard_isNonLeaf_eq_two [Finite V] (hG : 
     cases p with
     | nil => exact absurd rfl hne
     | @cons _ w _ hadj _ =>
-      exact ((hcompl ▸ w.2 : w.1 ∈ ({u₁, u₂} : Set V)).resolve_left (G.ne_of_adj hadj).symm) ▸ hadj
+      exact ((hcompl ▸ w.property : w.val ∈ ({u₁, u₂} : Set V)).resolve_left
+          (G.ne_of_adj hadj).symm) ▸ hadj
   have hpart : G.leafSet = G.leafNeighbors u₁ ∪ G.leafNeighbors u₂ := by
     ext w; simp only [mem_leafSet_iff, Set.mem_union, mem_leafNeighbors_iff]
     refine ⟨fun hw ↦ ?_, fun h ↦ h.elim (fun x ↦ x.2) fun x ↦ x.2⟩
@@ -1051,8 +1063,8 @@ theorem IsTree.exists_iso_doubleStar_of_ncard_isNonLeaf_eq_two [Finite V] (hG : 
     ⟨fun h ↦ hu₁.not_isLeaf (h ▸ hx), fun h ↦ hu₂.not_isLeaf (h ▸ hx)⟩
   let f : Option (Fin (G.leafNeighbors u₁).ncard) ⊕ Option (Fin (G.leafNeighbors u₂).ncard) ≃ V :=
     { toFun
-        | .inl none => u₁ | .inl (some i) => (e₁.symm i).1
-        | .inr none => u₂ | .inr (some j) => (e₂.symm j).1
+        | .inl none => u₁ | .inl (some i) => (e₁.symm i).val
+        | .inr none => u₂ | .inr (some j) => (e₂.symm j).val
       invFun := fun x ↦
         if h1 : x = u₁ then .inl none else if h2 : x = u₂ then .inr none
         else if h3 : x ∈ G.leafNeighbors u₁ then .inl (some (e₁ ⟨x, h3⟩))
@@ -1060,36 +1072,37 @@ theorem IsTree.exists_iso_doubleStar_of_ncard_isNonLeaf_eq_two [Finite V] (hG : 
       left_inv := fun
         | .inl none => by simp | .inr none => by simp [hne.symm]
         | .inl (some i) => by
-          obtain ⟨h1', h2'⟩ := hleaf_ne (e₁.symm i).2.2; simp [h1', h2', (e₁.symm i).2]
+          obtain ⟨h1', h2'⟩ :=
+              hleaf_ne (e₁.symm i).property.2; simp [h1', h2', (e₁.symm i).property]
         | .inr (some j) => by
-          obtain ⟨h1', h2'⟩ := hleaf_ne (e₂.symm j).2.2
-          simp [h1', h2', Set.disjoint_right.mp hdisj (e₂.symm j).2]
+          obtain ⟨h1', h2'⟩ := hleaf_ne (e₂.symm j).property.2
+          simp [h1', h2', Set.disjoint_right.mp hdisj (e₂.symm j).property]
       right_inv := fun x ↦ by
         by_cases h1 : x = u₁; · simp [h1]
         by_cases h2 : x = u₂; · subst h2; simp [hne.symm]
         by_cases h3 : x ∈ G.leafNeighbors u₁ <;> simp [h1, h2, h3] }
-  have h12 : ∀ i, ¬ G.Adj u₂ (e₁.symm i).1 := fun i hadj ↦
-    hne ((e₁.symm i).2.2.eq_of_adj (e₁.symm i).2.1.symm hadj.symm)
-  have h21 : ∀ j, ¬ G.Adj u₁ (e₂.symm j).1 := fun j hadj ↦
-    hne ((e₂.symm j).2.2.eq_of_adj hadj.symm (e₂.symm j).2.1.symm)
+  have h12 : ∀ i, ¬ G.Adj u₂ (e₁.symm i).val := fun i hadj ↦
+    hne ((e₁.symm i).property.2.eq_of_adj (e₁.symm i).property.1.symm hadj.symm)
+  have h21 : ∀ j, ¬ G.Adj u₁ (e₂.symm j).val := fun j hadj ↦
+    hne ((e₂.symm j).property.2.eq_of_adj hadj.symm (e₂.symm j).property.1.symm)
   have hno := fun {x y} hx hy ↦ hG.connected.not_adj_of_isLeaf_of_isLeaf h3 (u := x) (v := y) hx hy
-  let l₁ := fun i ↦ (e₁.symm i).2.2; let l₂ := fun j ↦ (e₂.symm j).2.2
+  let l₁ := fun i ↦ (e₁.symm i).property.2; let l₂ := fun j ↦ (e₂.symm j).property.2
   have hiso : doubleStar (G.leafNeighbors u₁).ncard (G.leafNeighbors u₂).ncard ≃g G :=
     ⟨f, fun {a b} ↦ match a, b with
       | .inl none, .inl none | .inr none, .inr none => iff_of_false G.irrefl (by simp)
-      | .inl none, .inl (some i') => iff_of_true (e₁.symm i').2.1 (by simp)
+      | .inl none, .inl (some i') => iff_of_true (e₁.symm i').property.1 (by simp)
       | .inl none, .inr none => iff_of_true hadj12 (by simp)
       | .inl none, .inr (some j') => iff_of_false (h21 j') (by simp)
-      | .inl (some i), .inl none => iff_of_true (e₁.symm i).2.1.symm (by simp)
+      | .inl (some i), .inl none => iff_of_true (e₁.symm i).property.1.symm (by simp)
       | .inl (some i), .inl (some i') => iff_of_false (hno (l₁ i) (l₁ i')) (by simp)
       | .inl (some i), .inr none => iff_of_false (fun h ↦ h12 i h.symm) (by simp)
       | .inl (some i), .inr (some j') => iff_of_false (hno (l₁ i) (l₂ j')) (by simp)
       | .inr none, .inl none => iff_of_true hadj12.symm (by simp)
       | .inr none, .inl (some i') => iff_of_false (h12 i') (by simp)
-      | .inr none, .inr (some j') => iff_of_true (e₂.symm j').2.1 (by simp)
+      | .inr none, .inr (some j') => iff_of_true (e₂.symm j').property.1 (by simp)
       | .inr (some j), .inl none => iff_of_false (fun h ↦ h21 j h.symm) (by simp)
       | .inr (some j), .inl (some i') => iff_of_false (hno (l₂ j) (l₁ i')) (by simp)
-      | .inr (some j), .inr none => iff_of_true (e₂.symm j).2.1.symm (by simp)
+      | .inr (some j), .inr none => iff_of_true (e₂.symm j).property.1.symm (by simp)
       | .inr (some j), .inr (some j') => iff_of_false (hno (l₂ j) (l₂ j')) (by simp)⟩
   exact ⟨u₁, u₂, hne, hu₁, hu₂, hsum, ⟨hiso.symm⟩⟩
 
@@ -1120,8 +1133,8 @@ theorem IsTree.exists_isEndStemPair [Finite V] (hG : G.IsTree)
     Finite.one_lt_card_iff_nontrivial.mp (by rw [Nat.card_coe_set_eq, hcompl]; omega)
   obtain ⟨v, hdeg⟩ := (hG.isTree_induce_compl_leafSet h3).exists_vert_degree_one_of_nontrivial
   obtain ⟨u, hvu, huniq⟩ := isLeaf_iff_degree_eq_one.mpr hdeg
-  exact ⟨v.1, u.1, hvu, (isNonLeaf_iff_not_isLeaf hG.connected).mpr v.2,
-    (isNonLeaf_iff_not_isLeaf hG.connected).mpr u.2, fun w hvw hwn ↦
+  exact ⟨v.val, u.val, hvu, (isNonLeaf_iff_not_isLeaf hG.connected).mpr v.property,
+    (isNonLeaf_iff_not_isLeaf hG.connected).mpr u.property, fun w hvw hwn ↦
       congrArg Subtype.val (huniq ⟨w, hwn.not_isLeaf⟩ hvw)⟩
 
 private lemma walk_internal_two_neighbors [Finite V] {a b w : V} {p : G.Walk a b} (hp : p.IsPath)
@@ -1143,7 +1156,7 @@ private lemma endStem_peel_core [Finite V] {v u : V} (hG : G.IsCompleteCaterpill
     (hcard : 3 ≤ {w : V | G.IsNonLeaf w}.ncard) (hpair : G.IsEndStemPair v u) :
     let R : Set V := (insert v (G.leafNeighbors v))ᶜ
     u ∈ R ∧ (G.induce R).Connected ∧
-      (∀ x : R, (G.induce R).IsNonLeaf x ↔ G.IsNonLeaf x.1) ∧ 3 ≤ Nat.card (R : Set V) := by
+      (∀ x : R, (G.induce R).IsNonLeaf x ↔ G.IsNonLeaf x.val) ∧ 3 ≤ Nat.card (R : Set V) := by
   intro R
   have htree := hG.isCaterpillar.isTree
   have h3V : 3 ≤ Nat.card V := three_le_card_of_isNonLeaf hpair.2.1
@@ -1154,13 +1167,13 @@ private lemma endStem_peel_core [Finite V] {v u : V} (hG : G.IsCompleteCaterpill
   have hconnR : (G.induce R).Connected := by
     have : Nonempty (R : Set V) := ⟨⟨u, huR⟩⟩
     refine ⟨fun a b ↦ ?_⟩
-    obtain ⟨p, hp⟩ := htree.connected.exists_isPath a.1 b.1
+    obtain ⟨p, hp⟩ := htree.connected.exists_isPath a.val b.val
     have hno_leaf : ∀ ℓ ∈ G.leafNeighbors v, ℓ ∉ p.support := fun ℓ hℓ hmem ↦
-      hp.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.2 (Or.inr (h ▸ hℓ)))
-        (fun h ↦ b.2 (Or.inr (h ▸ hℓ))) hℓ.2.subsingleton_neighborSet hmem
+      hp.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.property (Or.inr (h ▸ hℓ)))
+        (fun h ↦ b.property (Or.inr (h ▸ hℓ))) hℓ.2.subsingleton_neighborSet hmem
     have hno_v : v ∉ p.support := fun hvmem ↦ by
       obtain ⟨x, y, hxy, hxs, hys, hvx, hvy⟩ := walk_internal_two_neighbors hp hvmem
-        (fun h ↦ a.2 (Or.inl h.symm)) (fun h ↦ b.2 (Or.inl h.symm))
+        (fun h ↦ a.property (Or.inl h.symm)) (fun h ↦ b.property (Or.inl h.symm))
       exact hxy <| (hpair.2.2.2 x hvx (hnlV fun hl ↦ hno_leaf x ⟨hvx, hl⟩ hxs)).trans
         (hpair.2.2.2 y hvy (hnlV fun hl ↦ hno_leaf y ⟨hvy, hl⟩ hys)).symm
     exact ⟨(p.induce R fun w hw hnot ↦
@@ -1181,24 +1194,25 @@ private lemma endStem_peel_core [Finite V] {v u : V} (hG : G.IsCompleteCaterpill
     cases q with
     | nil => exact absurd rfl hzu
     | @cons _ w' _ huw' q' =>
-      have hw'_nl : G.IsNonLeaf w'.1 := hnlV w'.2
-      have hw'_ne_v : w'.1 ≠ v := fun heq ↦ by
+      have hw'_nl : G.IsNonLeaf w'.val := hnlV w'.property
+      have hw'_ne_v : w'.val ≠ v := fun heq ↦ by
         obtain ⟨x, y, hxy, _, _, hvx, hvy⟩ := walk_internal_two_neighbors hq
           (List.mem_cons_of_mem _ (Walk.start_mem_support q'))
           (fun h ↦ hv_ne_u (heq.symm.trans (congrArg Subtype.val h)))
           (fun h ↦ hzv (heq.symm.trans (congrArg Subtype.val h)).symm)
-        exact hxy <| Subtype.ext <| (hpair.2.2.2 x.1 (heq ▸ hvx) (hnlV x.2)).trans
-          (hpair.2.2.2 y.1 (heq ▸ hvy) (hnlV y.2)).symm
-      exact ⟨⟨ℓ, hℓR⟩, huℓ, ⟨w'.1, fun h ↦ h.elim hw'_ne_v fun hl ↦ hw'_nl.not_isLeaf hl.2⟩,
+        exact hxy <| Subtype.ext <| (hpair.2.2.2 x.val (heq ▸ hvx) (hnlV x.property)).trans
+          (hpair.2.2.2 y.val (heq ▸ hvy) (hnlV y.property)).symm
+      exact ⟨⟨ℓ, hℓR⟩, huℓ, ⟨w'.val, fun h ↦ h.elim hw'_ne_v fun hl ↦ hw'_nl.not_isLeaf hl.2⟩,
         huw', fun heq ↦ hw'_nl.not_isLeaf (congrArg Subtype.val heq ▸ hℓ)⟩
-  have hnl_iff : ∀ x : R, (G.induce R).IsNonLeaf x ↔ G.IsNonLeaf x.1 := fun x ↦ by
-    refine ⟨fun ⟨a, ha, b, hb, hab⟩ ↦ ⟨a.1, ha, b.1, hb, fun h ↦ hab (Subtype.ext h)⟩, fun hx ↦ ?_⟩
-    by_cases hxu : x.1 = u
+  have hnl_iff : ∀ x : R, (G.induce R).IsNonLeaf x ↔ G.IsNonLeaf x.val := fun x ↦ by
+    refine ⟨fun ⟨a, ha, b, hb, hab⟩ ↦ ⟨a.val, ha, b.val, hb, fun h ↦ hab
+        (Subtype.ext h)⟩, fun hx ↦ ?_⟩
+    by_cases hxu : x.val = u
     · exact (Subtype.ext hxu : x = ⟨u, huR⟩) ▸ hu_nl
-    · obtain ⟨a, ha, b, hb, hab⟩ := hx; have hx_nl : G.IsNonLeaf x.1 := ⟨a, ha, b, hb, hab⟩
-      have hmemR : ∀ {y : V}, G.Adj x.1 y → y ∈ R := fun {y} hxy hy ↦
-        hy.elim (fun hyv ↦ hxu (hpair.2.2.2 x.1 (hyv ▸ hxy.symm) hx_nl))
-          fun hlv ↦ x.2 (Or.inl (hlv.2.eq_of_adj hxy.symm hlv.1.symm))
+    · obtain ⟨a, ha, b, hb, hab⟩ := hx; have hx_nl : G.IsNonLeaf x.val := ⟨a, ha, b, hb, hab⟩
+      have hmemR : ∀ {y : V}, G.Adj x.val y → y ∈ R := fun {y} hxy hy ↦
+        hy.elim (fun hyv ↦ hxu (hpair.2.2.2 x.val (hyv ▸ hxy.symm) hx_nl))
+          fun hlv ↦ x.property (Or.inl (hlv.2.eq_of_adj hxy.symm hlv.1.symm))
       exact ⟨⟨a, hmemR ha⟩, ha, ⟨b, hmemR hb⟩, hb, fun h ↦ hab (congrArg Subtype.val h)⟩
   exact ⟨huR, hconnR, hnl_iff, three_le_card_of_isNonLeaf hu_nl⟩
 
@@ -1212,14 +1226,14 @@ theorem IsCompleteCaterpillar.three_le_card_induce_compl_endStem [Finite V] {v u
 theorem IsCompleteCaterpillar.isNonLeaf_induce_compl_endStem_iff [Finite V] {v u : V}
     (hG : G.IsCompleteCaterpillar) (hcard : 3 ≤ {w : V | G.IsNonLeaf w}.ncard)
     (hpair : G.IsEndStemPair v u) (x : ((insert v (G.leafNeighbors v))ᶜ : Set V)) :
-    (G.induce (insert v (G.leafNeighbors v))ᶜ).IsNonLeaf x ↔ G.IsNonLeaf x.1 :=
+    (G.induce (insert v (G.leafNeighbors v))ᶜ).IsNonLeaf x ↔ G.IsNonLeaf x.val :=
   (endStem_peel_core hG hcard hpair).2.2.1 x
 
 /-- Peeling an end-stem vertex and its leaves preserves `IsLeaf` on all remaining vertices. -/
 theorem IsCompleteCaterpillar.isLeaf_induce_compl_endStem_iff [Finite V] {v u : V}
     (hG : G.IsCompleteCaterpillar) (hcard : 3 ≤ {w : V | G.IsNonLeaf w}.ncard)
     (hpair : G.IsEndStemPair v u) (x : ((insert v (G.leafNeighbors v))ᶜ : Set V)) :
-    (G.induce (insert v (G.leafNeighbors v))ᶜ).IsLeaf x ↔ G.IsLeaf x.1 := by
+    (G.induce (insert v (G.leafNeighbors v))ᶜ).IsLeaf x ↔ G.IsLeaf x.val := by
   obtain ⟨_, hconnR, hnl_iff, h3R⟩ := endStem_peel_core hG hcard hpair
   have h3V : 3 ≤ Nat.card V := three_le_card_of_isNonLeaf hpair.2.1
   have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
@@ -1234,14 +1248,14 @@ theorem IsCompleteCaterpillar.ncard_leafNeighbors_induce_compl_endStem [Finite V
     (hG : G.IsCompleteCaterpillar) (hcard : 3 ≤ {w : V | G.IsNonLeaf w}.ncard)
     (hpair : G.IsEndStemPair v u) (x : ((insert v (G.leafNeighbors v))ᶜ : Set V)) :
     ((G.induce (insert v (G.leafNeighbors v))ᶜ).leafNeighbors x).ncard =
-      (G.leafNeighbors x.1).ncard := by
+      (G.leafNeighbors x.val).ncard := by
   have hl := hG.isLeaf_induce_compl_endStem_iff hcard hpair
   have himg : Subtype.val '' ((G.induce (insert v (G.leafNeighbors v))ᶜ).leafNeighbors x) =
-      G.leafNeighbors x.1 := Set.ext fun w ↦
+      G.leafNeighbors x.val := Set.ext fun w ↦
     ⟨by rintro ⟨y, ⟨hxy, hly⟩, rfl⟩; exact ⟨hxy, (hl y).mp hly⟩, fun ⟨hxw, hlw⟩ ↦ by
       have hwR : w ∈ (insert v (G.leafNeighbors v))ᶜ := fun h ↦
         h.elim (fun heq ↦ hpair.2.1.not_isLeaf (heq ▸ hlw)) fun hlv ↦ Set.disjoint_left.mp
-          (disjoint_leafNeighbors_of_ne (fun hxv ↦ x.2 (Or.inl hxv))) ⟨hxw, hlw⟩ hlv
+          (disjoint_leafNeighbors_of_ne (fun hxv ↦ x.property (Or.inl hxv))) ⟨hxw, hlw⟩ hlv
       exact ⟨⟨w, hwR⟩, ⟨hxw, (hl ⟨w, hwR⟩).mpr hlw⟩, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
 
@@ -1251,7 +1265,7 @@ theorem IsCompleteCaterpillar.isCompleteCaterpillar_induce_compl_endStem [Finite
     (hpair : G.IsEndStemPair v u) :
     (G.induce (insert v (G.leafNeighbors v))ᶜ).IsCompleteCaterpillar := by
   obtain ⟨huR, hconnR, hnl_iff, _⟩ := endStem_peel_core hG hcard hpair
-  have hsup : ∀ x : ((insert v (G.leafNeighbors v))ᶜ : Set V), G.IsNonLeaf x.1 →
+  have hsup : ∀ x : ((insert v (G.leafNeighbors v))ᶜ : Set V), G.IsNonLeaf x.val →
       (G.induce (insert v (G.leafNeighbors v))ᶜ).IsSupportVertex x := fun x hx ↦ by
     rw [isSupportVertex_def, ← Set.ncard_pos (Set.toFinite _),
       hG.ncard_leafNeighbors_induce_compl_endStem hcard hpair x, Set.ncard_pos (Set.toFinite _)]
@@ -1271,7 +1285,7 @@ theorem IsCompleteCaterpillar.ncard_isNonLeaf_induce_compl_endStem [Finite V] {v
   have himg : Subtype.val '' {x : ((insert v (G.leafNeighbors v))ᶜ : Set V) |
       (G.induce (insert v (G.leafNeighbors v))ᶜ).IsNonLeaf x} =
       {w : V | G.IsNonLeaf w} \ {v} := Set.ext fun w ↦
-    ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨(hnl x).mp hx, fun h ↦ x.2 (Or.inl h)⟩, fun ⟨hw, hwv⟩ ↦
+    ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨(hnl x).mp hx, fun h ↦ x.property (Or.inl h)⟩, fun ⟨hw, hwv⟩ ↦
       ⟨⟨w, fun h ↦ h.elim hwv fun hlv ↦ hw.not_isLeaf hlv.2⟩, (hnl _).mpr hw, rfl⟩⟩
   rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg,
     Set.ncard_sdiff_singleton_add_one hpair.2.1 (Set.toFinite _)]
@@ -1285,7 +1299,7 @@ theorem IsCompleteCaterpillar.ncard_leafSet_induce_compl_endStem [Finite V] {v u
   have hl := hG.isLeaf_induce_compl_endStem_iff hcard hpair
   have himg : Subtype.val '' (G.induce (insert v (G.leafNeighbors v))ᶜ).leafSet =
       G.leafSet \ G.leafNeighbors v := Set.ext fun w ↦
-    ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨(hl x).mp hx, fun h ↦ x.2 (Or.inr h)⟩, fun ⟨hw, hwn⟩ ↦
+    ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨(hl x).mp hx, fun h ↦ x.property (Or.inr h)⟩, fun ⟨hw, hwn⟩ ↦
       ⟨⟨w, fun h ↦ h.elim (fun heq ↦ hpair.2.1.not_isLeaf (heq ▸ hw)) hwn⟩, (hl _).mpr hw, rfl⟩⟩
   rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg,
     Set.ncard_sdiff_add_ncard_of_subset (show G.leafNeighbors v ⊆ G.leafSet from fun _ h ↦ h.2)

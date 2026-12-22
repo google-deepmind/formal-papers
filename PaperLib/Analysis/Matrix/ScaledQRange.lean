@@ -29,6 +29,11 @@ nilpotent shift.
   `Matrix.scaledQNumericalRange_single_zero_one_two_fin_two`,
   `Matrix.sSup_norm_scaledQNumericalRange_single_zero_one_two_fin_two`
   (matching `Complex.uniformNormOn id` by definition).
+
+## References
+
+* Mohamed Amine Aouichaoui, Ryan O'Loughlin, *Sharp spectral constants for scaled $q$-numerical
+  ranges*, arXiv:2608.09866 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -101,7 +106,8 @@ private lemma exists_unit_orth {n : Type*} [Fintype n] (hn : 2 ≤ Fintype.card 
   refine ⟨(‖(v : EuclideanSpace ℂ n)‖ : ℂ)⁻¹ • (v : EuclideanSpace ℂ n),
     norm_inv_smul_unit fun h ↦ hv_ne (Subtype.ext h), ?_⟩
   rw [inner_smul_right,
-    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_singleton x)) v.2,
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_singleton x))
+      v.property,
     mul_zero]
 
 private lemma inner_toEuclideanLin_eq_dotProduct {m n : Type*} [Fintype m] [Fintype n]

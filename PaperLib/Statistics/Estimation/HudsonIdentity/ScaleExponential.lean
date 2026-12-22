@@ -20,6 +20,11 @@ scale-parameterized exponential product laws `Measure.pi fun i â†¦ expMeasure (Î
   `PaperLib.ProbabilityTheory.integrable_sum_sq_rpow_neg_half_pi_expMeasure`,
   `PaperLib.ProbabilityTheory.integral_sum_sq_rpow_neg_half_ge_pi_expMeasure`,
   `PaperLib.ProbabilityTheory.integral_sub_mul_eq_mul_integral_fderiv_pi_expMeasure`.
+
+## References
+
+* S. B. Kologrivova, E. A. Pchelintsev, *Improved parameter estimation for a family of
+  exponential distributions*, arXiv:2308.02641 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,12 @@ $F(x, u(x), \nabla u(x), D^2 u(x)) = 0$ on real Hilbert spaces and Euclidean spa
 * `Viscosity.comparison_of_proper_elliptic`, `Viscosity.comparison_of_strict_subsolution`,
   `Viscosity.le_of_strict_classical_supersolution`,
   `Viscosity.ge_of_strict_classical_subsolution`.
+
+## References
+
+* Isabeau Birindelli, Giulio Galise, Hitoshi Ishii, *Balance between degenerate elliptic
+  operators and coercive Hamiltonians*, arXiv:2608.02198 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,11 @@ prefix-free Kolmogorov complexity over binary words `List Bool`:
   bit-list evaluation.
 - `Computability.AsymptoticLe`, `Computability.AsymptoticEq`: additive-constant asymptotic
   preorder and equivalence relations with scoped notations `≤⁺` and `=⁺` in `KolmogorovComplexity`.
+
+## References
+
+* Ryosuke Sugiura, Yutaka Kamamoto, Takehiro Moriya, *General Form of Almost Instantaneous
+  Fixed-to-Variable-Length Codes*, arXiv:2203.08437 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,23 +360,23 @@ lemma IsPrefixFree.sum_ennreal_two_inv_pow_length_le_one {F : Finset (List Bool)
 /-- For any prefix-free set `S` of binary strings, the Kraft family `σ ↦ (2 : ℝ)⁻¹ ^ σ.1.length`
 on `S` is summable in `ℝ`. -/
 theorem IsPrefixFree.summable_two_inv_pow_length {S : Set (List Bool)} (hS : IsPrefixFree S) :
-    Summable (fun σ : S ↦ (2 : ℝ)⁻¹ ^ σ.1.length) := by
+    Summable (fun σ : S ↦ (2 : ℝ)⁻¹ ^ σ.val.length) := by
   simpa [one_div] using hS.summable_one_div_card_pow_length
 
 /-- Kraft's inequality in `ℝ` for an arbitrary prefix-free set `S` of binary strings (whose Kraft
 series is summable by `InformationTheory.IsPrefixFree.summable_two_inv_pow_length`). -/
 theorem IsPrefixFree.tsum_two_inv_pow_length_le_one {S : Set (List Bool)} (hS : IsPrefixFree S) :
-    ∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length ≤ 1 := by
+    ∑' σ : S, (2 : ℝ)⁻¹ ^ σ.val.length ≤ 1 := by
   simpa [one_div] using hS.tsum_one_div_card_pow_length_le_one
 
 /-- Kraft's inequality in `ℝ≥0∞` for an arbitrary prefix-free set `S` of binary strings. -/
 theorem IsPrefixFree.tsum_ennreal_two_inv_pow_length_le_one {S : Set (List Bool)}
-    (hS : IsPrefixFree S) : ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length ≤ 1 := by
+    (hS : IsPrefixFree S) : ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length ≤ 1 := by
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ ?_
   have hsub : ((F.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset (List Bool)) :
       Set (List Bool)) ⊆ S := by
-    intro _ hx; rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+    intro _ hx; rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
   simpa using (hS.anti hsub).sum_ennreal_two_inv_pow_length_le_one
 
 /-- For any injective sequence `f : ℕ → List Bool` whose range is prefix-free and any `n : ℕ`, the

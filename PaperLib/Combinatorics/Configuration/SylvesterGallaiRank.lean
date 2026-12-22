@@ -55,6 +55,8 @@ arbitrary characteristic-zero fields via `PaperLib.Configuration.exists_subfield
 * Z. Dvir, S. Saraf, and A. Wigderson, *Improved rank bounds for design matrices and a new proof
   of Kelly's theorem*, *Forum of Mathematics, Sigma* 2 (2014), e4, Theorem 1.9,
   doi:10.1017/fms.2014.4.
+* Abhibhav Garg, Rafael Oliveira, Akash Kumar Sengupta, *Robust Radical Sylvester-Gallai Theorem
+  for Quadratics*, arXiv:2203.05532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,14 +194,14 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
     simpa only [hpts_eq L hL] using hLines L hL
   -- Step 1: choose a low-codegree triple system on each active line `L`.
   have hpack : ∀ L : ActiveLines,
-      ∃ (ι : Type) (_ : Fintype ι) (T : ι → Finset {u : Fin d → ℂ // u ∈ F.filter (· ∈ L.1)}),
+      ∃ (ι : Type) (_ : Fintype ι) (T : ι → Finset {u : Fin d → ℂ // u ∈ F.filter (· ∈ L.val)}),
         (∀ r, (T r).card = 3) ∧
         (∀ x y, x ≠ y → Nat.card {r : ι // x ∈ T r ∧ y ∈ T r} ≤ 2) ∧
-        (∀ x, (F.filter (· ∈ L.1)).card - 1 ≤ 2 * Nat.card {r : ι // x ∈ T r}) ∧
-        (∀ x, (F.filter (· ∈ L.1)).card ≤ 3 * Nat.card {r : ι // x ∈ T r}) := fun L ↦ by
-    have hcard3 : 3 ≤ Fintype.card {u : Fin d → ℂ // u ∈ F.filter (· ∈ L.1)} := by
+        (∀ x, (F.filter (· ∈ L.val)).card - 1 ≤ 2 * Nat.card {r : ι // x ∈ T r}) ∧
+        (∀ x, (F.filter (· ∈ L.val)).card ≤ 3 * Nat.card {r : ι // x ∈ T r}) := fun L ↦ by
+    have hcard3 : 3 ≤ Fintype.card {u : Fin d → ℂ // u ∈ F.filter (· ∈ L.val)} := by
       rw [Fintype.card_coe]
-      exact (hLines' L.1 L.2).2
+      exact (hLines' L.val L.property).2
     simpa [Fintype.card_coe] using exists_lineTriples_of_three_le hcard3
   choose ιL hfinL TL hTL_card hTL_codeg hTL_deg2 hTL_deg3 using hpack
   have : ∀ L : ActiveLines, Fintype (ιL L) := hfinL
@@ -207,12 +209,12 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
     if h : ∃ (hL : L ∈ ActiveLines), u ∈ F.filter (· ∈ L) then
       Nat.card {r : ιL ⟨L, h.1⟩ // ⟨u, h.2⟩ ∈ TL ⟨L, h.1⟩ r}
     else 0
-  have hdeg_eq : ∀ (L : ActiveLines) (u : Fin d → ℂ) (hu : u ∈ F.filter (· ∈ L.1)),
-      deg L.1 u = Nat.card {r : ιL L // ⟨u, hu⟩ ∈ TL L r} := fun L u hu ↦ by
+  have hdeg_eq : ∀ (L : ActiveLines) (u : Fin d → ℂ) (hu : u ∈ F.filter (· ∈ L.val)),
+      deg L.val u = Nat.card {r : ιL L // ⟨u, hu⟩ ∈ TL L r} := fun L u hu ↦ by
     dsimp only [deg]
     split_ifs with h
     · rfl
-    · exact absurd ⟨L.2, hu⟩ h
+    · exact absurd ⟨L.property, hu⟩ h
   have hdeg_bounds : ∀ L ∈ ActiveLines, ∀ u ∈ F, u ∈ L →
       (F.filter (· ∈ L)).card - 1 ≤ 2 * deg L u ∧
       (F.filter (· ∈ L)).card ≤ 3 * deg L u := fun L hL u huF huL ↦ by
@@ -227,66 +229,69 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
   let Row := (L : ActiveLines) × ιL L
   have hrow_rel : ∀ p : Row, ∃ f : {u : Fin d → ℂ // u ∈ F} → ℂ,
       (∀ u : {u : Fin d → ℂ // u ∈ F}, f u ≠ 0 ↔
-        ∃ huL : u.1 ∈ F.filter (· ∈ p.1.1), ⟨u.1, huL⟩ ∈ TL p.1 p.2) ∧
-      ∑ u : {u : Fin d → ℂ // u ∈ F}, f u • u.1 = 0 := fun ⟨L, r⟩ ↦ by
+        ∃ huL : u.val ∈ F.filter (· ∈ p.1.val), ⟨u.val, huL⟩ ∈ TL p.1 p.2) ∧
+      ∑ u : {u : Fin d → ℂ // u ∈ F}, f u • u.val = 0 := fun ⟨L, r⟩ ↦ by
     obtain ⟨x, y, z, hxy, hxz, hyz, hT_eq⟩ := Finset.card_eq_three.mp (hTL_card L r)
-    obtain ⟨a, haF, b, hbF, hab, hL_eq⟩ := (hLines' L.1 L.2).1
-    have hxF : x.1 ∈ F := (Finset.mem_filter.mp x.2).1
-    have hyF : y.1 ∈ F := (Finset.mem_filter.mp y.2).1
-    have hzF : z.1 ∈ F := (Finset.mem_filter.mp z.2).1
-    have hxL : x.1 ∈ L.1 := (Finset.mem_filter.mp x.2).2
-    have hyL : y.1 ∈ L.1 := (Finset.mem_filter.mp y.2).2
-    have hzL : z.1 ∈ L.1 := (Finset.mem_filter.mp z.2).2
-    have hxy_val : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    have hxz_val : x.1 ≠ z.1 := fun h ↦ hxz (Subtype.ext h)
-    have hyz_val : y.1 ≠ z.1 := fun h ↦ hyz (Subtype.ext h)
+    obtain ⟨a, haF, b, hbF, hab, hL_eq⟩ := (hLines' L.val L.property).1
+    have hxF : x.val ∈ F := (Finset.mem_filter.mp x.property).1
+    have hyF : y.val ∈ F := (Finset.mem_filter.mp y.property).1
+    have hzF : z.val ∈ F := (Finset.mem_filter.mp z.property).1
+    have hxL : x.val ∈ L.val := (Finset.mem_filter.mp x.property).2
+    have hyL : y.val ∈ L.val := (Finset.mem_filter.mp y.property).2
+    have hzL : z.val ∈ L.val := (Finset.mem_filter.mp z.property).2
+    have hxy_val : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    have hxz_val : x.val ≠ z.val := fun h ↦ hxz (Subtype.ext h)
+    have hyz_val : y.val ≠ z.val := fun h ↦ hyz (Subtype.ext h)
     obtain ⟨α, β, γ, hα, hβ, hγ, hlin⟩ := exists_triple_relation hL_eq
-      (hF0 y.1 hyF) (hF0 z.1 hzF)
-      (hF_indep x.1 hxF y.1 hyF hxy_val)
-      (hF_indep x.1 hxF z.1 hzF hxz_val)
-      (hF_indep y.1 hyF z.1 hzF hyz_val) hxL hyL hzL
+      (hF0 y.val hyF) (hF0 z.val hzF)
+      (hF_indep x.val hxF y.val hyF hxy_val)
+      (hF_indep x.val hxF z.val hzF hxz_val)
+      (hF_indep y.val hyF z.val hzF hyz_val) hxL hyL hzL
     let f : {u : Fin d → ℂ // u ∈ F} → ℂ := fun u ↦
-      if u.1 = x.1 then α else if u.1 = y.1 then β else if u.1 = z.1 then γ else 0
+      if u.val = x.val then α else if u.val = y.val then β else if u.val = z.val then γ else 0
     refine ⟨f, ?_, ?_⟩
     · intro u
       constructor
       · intro hf0
         dsimp only [f] at hf0
         split_ifs at hf0 with h1 h2 h3
-        · refine ⟨h1 ▸ x.2, ?_⟩
+        · refine ⟨h1 ▸ x.property, ?_⟩
           rw [hT_eq]
-          have hsub : (⟨u.1, h1 ▸ x.2⟩ : {v // v ∈ F.filter (· ∈ L.1)}) = x := Subtype.ext h1
+          have hsub : (⟨u.val, h1 ▸ x.property⟩ : {v // v ∈ F.filter (· ∈ L.val)}) = x :=
+              Subtype.ext h1
           simp [hsub]
-        · refine ⟨h2 ▸ y.2, ?_⟩
+        · refine ⟨h2 ▸ y.property, ?_⟩
           rw [hT_eq]
-          have hsub : (⟨u.1, h2 ▸ y.2⟩ : {v // v ∈ F.filter (· ∈ L.1)}) = y := Subtype.ext h2
+          have hsub : (⟨u.val, h2 ▸ y.property⟩ : {v // v ∈ F.filter (· ∈ L.val)}) = y :=
+              Subtype.ext h2
           simp [hsub]
-        · refine ⟨h3 ▸ z.2, ?_⟩
+        · refine ⟨h3 ▸ z.property, ?_⟩
           rw [hT_eq]
-          have hsub : (⟨u.1, h3 ▸ z.2⟩ : {v // v ∈ F.filter (· ∈ L.1)}) = z := Subtype.ext h3
+          have hsub : (⟨u.val, h3 ▸ z.property⟩ : {v // v ∈ F.filter (· ∈ L.val)}) = z :=
+              Subtype.ext h3
           simp [hsub]
         · exact absurd rfl hf0
       · rintro ⟨huL, hmem⟩
         rw [hT_eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hmem
         dsimp only [f]
         rcases hmem with h1 | h2 | h3
-        · have h1' : u.1 = x.1 := congr_arg Subtype.val h1
+        · have h1' : u.val = x.val := congr_arg Subtype.val h1
           simp [h1', hα]
-        · have h2' : u.1 = y.1 := congr_arg Subtype.val h2
+        · have h2' : u.val = y.val := congr_arg Subtype.val h2
           simp [h2', hxy_val.symm, hβ]
-        · have h3' : u.1 = z.1 := congr_arg Subtype.val h3
+        · have h3' : u.val = z.val := congr_arg Subtype.val h3
           simp [h3', hxz_val.symm, hyz_val.symm, hγ]
-    · let ux : {u : Fin d → ℂ // u ∈ F} := ⟨x.1, hxF⟩
-      let uy : {u : Fin d → ℂ // u ∈ F} := ⟨y.1, hyF⟩
-      let uz : {u : Fin d → ℂ // u ∈ F} := ⟨z.1, hzF⟩
-      have hsub : ∑ u : {u : Fin d → ℂ // u ∈ F}, f u • u.1 =
-          ∑ u ∈ ({ux, uy, uz} : Finset {u : Fin d → ℂ // u ∈ F}), f u • u.1 := by
+    · let ux : {u : Fin d → ℂ // u ∈ F} := ⟨x.val, hxF⟩
+      let uy : {u : Fin d → ℂ // u ∈ F} := ⟨y.val, hyF⟩
+      let uz : {u : Fin d → ℂ // u ∈ F} := ⟨z.val, hzF⟩
+      have hsub : ∑ u : {u : Fin d → ℂ // u ∈ F}, f u • u.val =
+          ∑ u ∈ ({ux, uy, uz} : Finset {u : Fin d → ℂ // u ∈ F}), f u • u.val := by
         symm
         refine Finset.sum_subset (Finset.subset_univ _) fun u _ hu ↦ ?_
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hu
-        have h1 : u.1 ≠ x.1 := fun h ↦ hu.1 (Subtype.ext h)
-        have h2 : u.1 ≠ y.1 := fun h ↦ hu.2.1 (Subtype.ext h)
-        have h3 : u.1 ≠ z.1 := fun h ↦ hu.2.2 (Subtype.ext h)
+        have h1 : u.val ≠ x.val := fun h ↦ hu.1 (Subtype.ext h)
+        have h2 : u.val ≠ y.val := fun h ↦ hu.2.1 (Subtype.ext h)
+        have h3 : u.val ≠ z.val := fun h ↦ hu.2.2 (Subtype.ext h)
         simp [f, h1, h2, h3]
       rw [hsub,
         Finset.sum_insert (by simp [ux, uy, uz, hxy_val, hxz_val]),
@@ -307,38 +312,38 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
     exact hw_pos (deg L u) (hdeg_pos L hLA u huF huL) L hLA u huF huL
   let Q : Matrix Row {u : Fin d → ℂ // u ∈ F} ℝ := Matrix.of fun p u ↦
     if A p u ≠ 0 then
-      w (deg p.1.1 u.1) p.1.1 u.1 / (S u.1 * (deg p.1.1 u.1 : ℝ))
+      w (deg p.1.val u.val) p.1.val u.val / (S u.val * (deg p.1.val u.val : ℝ))
     else 0
   have hQ_nonneg : ∀ p u, 0 ≤ Q p u := fun p u ↦ by
     dsimp only [Q, Matrix.of_apply]
     split_ifs with h
     · obtain ⟨huL, _⟩ := (hA_supp p u).mp h
-      have huL' : u.1 ∈ p.1.1 := (Finset.mem_filter.mp huL).2
-      have hdp := hdeg_pos p.1.1 p.1.2 u.1 u.2 huL'
-      have hwp := hw_pos (deg p.1.1 u.1) hdp p.1.1 p.1.2 u.1 u.2 huL'
-      exact div_nonneg hwp.le (mul_nonneg (hS_pos u.1 u.2).le (Nat.cast_nonneg _))
+      have huL' : u.val ∈ p.1.val := (Finset.mem_filter.mp huL).2
+      have hdp := hdeg_pos p.1.val p.1.property u.val u.property huL'
+      have hwp := hw_pos (deg p.1.val u.val) hdp p.1.val p.1.property u.val u.property huL'
+      exact div_nonneg hwp.le (mul_nonneg (hS_pos u.val u.property).le (Nat.cast_nonneg _))
     · exact le_rfl
   have hQ_supp : ∀ p u, Q p u = 0 ↔ A p u = 0 := fun p u ↦ by
     dsimp only [Q, Matrix.of_apply]
     split_ifs with h
     · obtain ⟨huL, _⟩ := (hA_supp p u).mp h
-      have huL' : u.1 ∈ p.1.1 := (Finset.mem_filter.mp huL).2
-      have hdp := hdeg_pos p.1.1 p.1.2 u.1 u.2 huL'
-      have hwp := hw_pos (deg p.1.1 u.1) hdp p.1.1 p.1.2 u.1 u.2 huL'
-      have hpos : 0 < w (deg p.1.1 u.1) p.1.1 u.1 / (S u.1 * (deg p.1.1 u.1 : ℝ)) :=
-        div_pos hwp (mul_pos (hS_pos u.1 u.2) (by exact_mod_cast hdp))
+      have huL' : u.val ∈ p.1.val := (Finset.mem_filter.mp huL).2
+      have hdp := hdeg_pos p.1.val p.1.property u.val u.property huL'
+      have hwp := hw_pos (deg p.1.val u.val) hdp p.1.val p.1.property u.val u.property huL'
+      have hpos : 0 < w (deg p.1.val u.val) p.1.val u.val / (S u.val * (deg p.1.val u.val : ℝ)) :=
+        div_pos hwp (mul_pos (hS_pos u.val u.property) (by exact_mod_cast hdp))
       exact ⟨fun h0 ↦ absurd h0 hpos.ne', fun h0 ↦ absurd h0 h⟩
     · exact ⟨fun _ ↦ not_not.mp h, fun _ ↦ rfl⟩
   have hQ_col_fiber : ∀ (u : {u : Fin d → ℂ // u ∈ F}) (L : ActiveLines),
       (∑ r : ιL L, Q ⟨L, r⟩ u) =
-        if u.1 ∈ L.1 then w (deg L.1 u.1) L.1 u.1 / S u.1 else 0 := fun u L ↦ by
+        if u.val ∈ L.val then w (deg L.val u.val) L.val u.val / S u.val else 0 := fun u L ↦ by
     split_ifs with huL
-    · have huF : u.1 ∈ F.filter (· ∈ L.1) := Finset.mem_filter.mpr ⟨u.2, huL⟩
-      let C : Finset (ιL L) := Finset.univ.filter fun r ↦ ⟨u.1, huF⟩ ∈ TL L r
-      have hCcard : C.card = deg L.1 u.1 := by
-        rw [hdeg_eq L u.1 huF, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    · have huF : u.val ∈ F.filter (· ∈ L.val) := Finset.mem_filter.mpr ⟨u.property, huL⟩
+      let C : Finset (ιL L) := Finset.univ.filter fun r ↦ ⟨u.val, huF⟩ ∈ TL L r
+      have hCcard : C.card = deg L.val u.val := by
+        rw [hdeg_eq L u.val huF, Nat.card_eq_fintype_card, Fintype.card_subtype]
       have hsum : ∑ r : ιL L, Q ⟨L, r⟩ u =
-          ∑ _r ∈ C, w (deg L.1 u.1) L.1 u.1 / (S u.1 * (deg L.1 u.1 : ℝ)) := by
+          ∑ _r ∈ C, w (deg L.val u.val) L.val u.val / (S u.val * (deg L.val u.val : ℝ)) := by
         have h0 : ∑ r : ιL L, Q ⟨L, r⟩ u = ∑ r ∈ C, Q ⟨L, r⟩ u := by
           symm
           refine Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr ↦ ?_
@@ -353,9 +358,9 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
         have hne : A ⟨L, r⟩ u ≠ 0 := (hA_supp ⟨L, r⟩ u).mpr ⟨huF, hr⟩
         simp [Q, hne]
       rw [hsum, Finset.sum_const, nsmul_eq_mul, hCcard]
-      have hd_ne : (deg L.1 u.1 : ℝ) ≠ 0 := by
-        exact_mod_cast (hdeg_pos L.1 L.2 u.1 u.2 huL).ne'
-      have hS_ne : S u.1 ≠ 0 := (hS_pos u.1 u.2).ne'
+      have hd_ne : (deg L.val u.val : ℝ) ≠ 0 := by
+        exact_mod_cast (hdeg_pos L.val L.property u.val u.property huL).ne'
+      have hS_ne : S u.val ≠ 0 := (hS_pos u.val u.property).ne'
       field_simp
     · refine Finset.sum_eq_zero fun r _ ↦ ?_
       apply (hQ_supp ⟨L, r⟩ u).mpr
@@ -367,59 +372,60 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
       Fintype.sum_sigma (fun p : Row ↦ Q p u)
     rw [hsig]
     have h1 : (∑ L : ActiveLines, ∑ r : ιL L, Q ⟨L, r⟩ u) =
-        ∑ L ∈ ActiveLines.filter (fun L ↦ u.1 ∈ L), w (deg L u.1) L u.1 / S u.1 := by
+        ∑ L ∈ ActiveLines.filter (fun L ↦ u.val ∈ L), w (deg L u.val) L u.val / S u.val := by
       simp_rw [hQ_col_fiber u]
       rw [Finset.univ_eq_attach, Finset.sum_attach (s := ActiveLines)
-        (f := fun L ↦ if u.1 ∈ L then w (deg L u.1) L u.1 / S u.1 else 0),
+        (f := fun L ↦ if u.val ∈ L then w (deg L u.val) L u.val / S u.val else 0),
         ← Finset.sum_filter]
     rw [h1, ← Finset.sum_div]
-    exact div_self (hS_pos u.1 u.2).ne'
+    exact div_self (hS_pos u.val u.property).ne'
   -- Step 4: verify row sparsity ≤ 3 and column-pair codegree ≤ 2.
   have hrow3 : ∀ p : Row, Nat.card {u : {u : Fin d → ℂ // u ∈ F} // A p u ≠ 0} ≤ 3 :=
     fun ⟨L, r⟩ ↦ by
       let f : {u : {u : Fin d → ℂ // u ∈ F} // A ⟨L, r⟩ u ≠ 0} →
-          {x : {x : Fin d → ℂ // x ∈ F.filter (· ∈ L.1)} // x ∈ TL L r} :=
-        fun u ↦ ⟨⟨u.1.1, ((hA_supp ⟨L, r⟩ u.1).mp u.2).1⟩, ((hA_supp ⟨L, r⟩ u.1).mp u.2).2⟩
+          {x : {x : Fin d → ℂ // x ∈ F.filter (· ∈ L.val)} // x ∈ TL L r} :=
+        fun u ↦ ⟨⟨u.val.val, ((hA_supp ⟨L, r⟩ u.val).mp u.property).1⟩,
+            ((hA_supp ⟨L, r⟩ u.val).mp u.property).2⟩
       have hf_inj : Function.Injective f := fun u₁ u₂ h ↦ by
-        have hval : u₁.1.1 = u₂.1.1 := congr_arg (fun z ↦ z.1.1) h
+        have hval : u₁.val.val = u₂.val.val := congr_arg (fun z ↦ z.val.val) h
         exact Subtype.ext (Subtype.ext hval)
       rw [Nat.card_eq_fintype_card]
       calc Fintype.card {u : {u : Fin d → ℂ // u ∈ F} // A ⟨L, r⟩ u ≠ 0}
-          ≤ Fintype.card {x : {x : Fin d → ℂ // x ∈ F.filter (· ∈ L.1)} // x ∈ TL L r} :=
+          ≤ Fintype.card {x : {x : Fin d → ℂ // x ∈ F.filter (· ∈ L.val)} // x ∈ TL L r} :=
             Fintype.card_le_of_injective f hf_inj
         _ = (TL L r).card := Fintype.card_coe _
         _ = 3 := hTL_card L r
   have hcodeg2 : ∀ u₁ u₂ : {u : Fin d → ℂ // u ∈ F}, u₁ ≠ u₂ →
       Nat.card {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0} ≤ 2 := fun u₁ u₂ hne ↦ by
-    have hval_ne : u₁.1 ≠ u₂.1 := fun h ↦ hne (Subtype.ext h)
-    by_cases hL_ex : ∃ L : ActiveLines, u₁.1 ∈ L.1 ∧ u₂.1 ∈ L.1
+    have hval_ne : u₁.val ≠ u₂.val := fun h ↦ hne (Subtype.ext h)
+    by_cases hL_ex : ∃ L : ActiveLines, u₁.val ∈ L.val ∧ u₂.val ∈ L.val
     · obtain ⟨L₀, hu₁L₀, hu₂L₀⟩ := hL_ex
-      have hL_uniq : ∀ L : ActiveLines, u₁.1 ∈ L.1 → u₂.1 ∈ L.1 → L = L₀ := fun L h1 h2 ↦ by
-        obtain ⟨a, haF, b, hbF, _, hL_eq⟩ := (hLines' L.1 L.2).1
-        obtain ⟨a₀, ha₀F, b₀, hb₀F, _, hL₀_eq⟩ := (hLines' L₀.1 L₀.2).1
+      have hL_uniq : ∀ L : ActiveLines, u₁.val ∈ L.val → u₂.val ∈ L.val → L = L₀ := fun L h1 h2 ↦ by
+        obtain ⟨a, haF, b, hbF, _, hL_eq⟩ := (hLines' L.val L.property).1
+        obtain ⟨a₀, ha₀F, b₀, hb₀F, _, hL₀_eq⟩ := (hLines' L₀.val L₀.property).1
         apply Subtype.ext
-        rw [line_eq_span_pair_of_mem hL_eq (hF0 u₂.1 u₂.2)
-              (hF_indep u₁.1 u₁.2 u₂.1 u₂.2 hval_ne) h1 h2,
-            line_eq_span_pair_of_mem hL₀_eq (hF0 u₂.1 u₂.2)
-              (hF_indep u₁.1 u₁.2 u₂.1 u₂.2 hval_ne) hu₁L₀ hu₂L₀]
-      have hu₁F : u₁.1 ∈ F.filter (· ∈ L₀.1) := Finset.mem_filter.mpr ⟨u₁.2, hu₁L₀⟩
-      have hu₂F : u₂.1 ∈ F.filter (· ∈ L₀.1) := Finset.mem_filter.mpr ⟨u₂.2, hu₂L₀⟩
-      have hsub_ne : (⟨u₁.1, hu₁F⟩ : {x // x ∈ F.filter (· ∈ L₀.1)}) ≠ ⟨u₂.1, hu₂F⟩ :=
-        fun h ↦ hval_ne (congr_arg (fun z : {x // x ∈ F.filter (· ∈ L₀.1)} ↦ z.1) h)
-      have hp_eq_L₀ : ∀ p : {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0}, p.1.1 = L₀ := fun p ↦
-        hL_uniq p.1.1
-          (Finset.mem_filter.mp ((hA_supp p.1 u₁).mp p.2.1).1).2
-          (Finset.mem_filter.mp ((hA_supp p.1 u₂).mp p.2.2).1).2
+        rw [line_eq_span_pair_of_mem hL_eq (hF0 u₂.val u₂.property)
+              (hF_indep u₁.val u₁.property u₂.val u₂.property hval_ne) h1 h2,
+            line_eq_span_pair_of_mem hL₀_eq (hF0 u₂.val u₂.property)
+              (hF_indep u₁.val u₁.property u₂.val u₂.property hval_ne) hu₁L₀ hu₂L₀]
+      have hu₁F : u₁.val ∈ F.filter (· ∈ L₀.val) := Finset.mem_filter.mpr ⟨u₁.property, hu₁L₀⟩
+      have hu₂F : u₂.val ∈ F.filter (· ∈ L₀.val) := Finset.mem_filter.mpr ⟨u₂.property, hu₂L₀⟩
+      have hsub_ne : (⟨u₁.val, hu₁F⟩ : {x // x ∈ F.filter (· ∈ L₀.val)}) ≠ ⟨u₂.val, hu₂F⟩ :=
+        fun h ↦ hval_ne (congr_arg (fun z : {x // x ∈ F.filter (· ∈ L₀.val)} ↦ z.val) h)
+      have hp_eq_L₀ : ∀ p : {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0}, p.val.1 = L₀ := fun p ↦
+        hL_uniq p.val.1
+          (Finset.mem_filter.mp ((hA_supp p.val u₁).mp p.property.1).1).2
+          (Finset.mem_filter.mp ((hA_supp p.val u₂).mp p.property.2).1).2
       let g : {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0} →
-          {r : ιL L₀ // ⟨u₁.1, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.1, hu₂F⟩ ∈ TL L₀ r} := fun p ↦
-        ⟨hp_eq_L₀ p ▸ p.1.2,
+          {r : ιL L₀ // ⟨u₁.val, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.val, hu₂F⟩ ∈ TL L₀ r} := fun p ↦
+        ⟨hp_eq_L₀ p ▸ p.val.2,
           by
-            have h1 := ((hA_supp p.1 u₁).mp p.2.1).2
+            have h1 := ((hA_supp p.val u₁).mp p.property.1).2
             have hL := hp_eq_L₀ p
             cases hL
             exact h1,
           by
-            have h2 := ((hA_supp p.1 u₂).mp p.2.2).2
+            have h2 := ((hA_supp p.val u₂).mp p.property.2).2
             have hL := hp_eq_L₀ p
             cases hL
             exact h2⟩
@@ -435,31 +441,31 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
         rfl
       rw [Nat.card_eq_fintype_card]
       calc Fintype.card {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0}
-          ≤ Fintype.card {r : ιL L₀ // ⟨u₁.1, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.1, hu₂F⟩ ∈ TL L₀ r} :=
+          ≤ Fintype.card {r : ιL L₀ // ⟨u₁.val, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.val, hu₂F⟩ ∈ TL L₀ r} :=
             Fintype.card_le_of_injective g hg_inj
-        _ = Nat.card {r : ιL L₀ // ⟨u₁.1, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.1, hu₂F⟩ ∈ TL L₀ r} :=
+        _ = Nat.card {r : ιL L₀ // ⟨u₁.val, hu₁F⟩ ∈ TL L₀ r ∧ ⟨u₂.val, hu₂F⟩ ∈ TL L₀ r} :=
             (Nat.card_eq_fintype_card).symm
-        _ ≤ 2 := hTL_codeg L₀ ⟨u₁.1, hu₁F⟩ ⟨u₂.1, hu₂F⟩ hsub_ne
+        _ ≤ 2 := hTL_codeg L₀ ⟨u₁.val, hu₁F⟩ ⟨u₂.val, hu₂F⟩ hsub_ne
     · have : IsEmpty {p : Row // A p u₁ ≠ 0 ∧ A p u₂ ≠ 0} := ⟨fun p ↦ by
-        obtain ⟨h1, _⟩ := (hA_supp p.1 u₁).mp p.2.1
-        obtain ⟨h2, _⟩ := (hA_supp p.1 u₂).mp p.2.2
-        exact hL_ex ⟨p.1.1, (Finset.mem_filter.mp h1).2, (Finset.mem_filter.mp h2).2⟩⟩
+        obtain ⟨h1, _⟩ := (hA_supp p.val u₁).mp p.property.1
+        obtain ⟨h2, _⟩ := (hA_supp p.val u₂).mp p.property.2
+        exact hL_ex ⟨p.val.1, (Finset.mem_filter.mp h1).2, (Finset.mem_filter.mp h2).2⟩⟩
       rw [Nat.card_eq_fintype_card, Fintype.card_eq_zero]
       exact Nat.zero_le 2
   -- Step 5: link `finrank (span F)` to `card F - A.rank` via `A * V = 0`.
-  let V : Matrix {u : Fin d → ℂ // u ∈ F} (Fin d) ℂ := Matrix.of fun u j ↦ u.1 j
+  let V : Matrix {u : Fin d → ℂ // u ∈ F} (Fin d) ℂ := Matrix.of fun u j ↦ u.val j
   have hAV : A * V = 0 := by
     ext p j
     simp only [Matrix.mul_apply, Matrix.zero_apply, A, V, Matrix.of_apply]
     have h := congr_fun (hA_sum p) j
     simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using h
   have hV_rank : V.rank = Module.finrank ℂ (Submodule.span ℂ (F : Set (Fin d → ℂ))) := by
-    rw [Matrix.rank_eq_finrank_span_row]
+    rw [← Matrix.finrank_span_range_row]
     have hrng : Set.range V.row = (F : Set (Fin d → ℂ)) := by
       ext x
       constructor
       · rintro ⟨u, rfl⟩
-        exact u.2
+        exact u.property
       · intro hx
         exact ⟨⟨x, hx⟩, rfl⟩
     rw [hrng]
@@ -476,21 +482,23 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
     hrow3 hcodeg2
   have hQ_sq_col : ∀ u : {u : Fin d → ℂ // u ∈ F},
       ∑ p : Row, Q p u ^ 2 =
-        (S u.1)⁻¹ ^ 2 * ∑ L ∈ ActiveLines.filter (fun L ↦ u.1 ∈ L),
-          (w (deg L u.1) L u.1) ^ 2 / (deg L u.1 : ℝ) := fun u ↦ by
+        (S u.val)⁻¹ ^ 2 * ∑ L ∈ ActiveLines.filter (fun L ↦ u.val ∈ L),
+          (w (deg L u.val) L u.val) ^ 2 / (deg L u.val : ℝ) := fun u ↦ by
     have hsig : ∑ p : Row, Q p u ^ 2 = ∑ L : ActiveLines, ∑ r : ιL L, Q ⟨L, r⟩ u ^ 2 :=
       Fintype.sum_sigma (fun p : Row ↦ Q p u ^ 2)
     rw [hsig]
     have hfib : ∀ L : ActiveLines, ∑ r : ιL L, Q ⟨L, r⟩ u ^ 2 =
-        if u.1 ∈ L.1 then (S u.1)⁻¹ ^ 2 * ((w (deg L.1 u.1) L.1 u.1) ^ 2 / (deg L.1 u.1 : ℝ))
+        if u.val ∈ L.val then (S u.val)⁻¹ ^ 2 * ((w (deg L.val u.val) L.val u.val) ^ 2 /
+            (deg L.val u.val : ℝ))
         else 0 := fun L ↦ by
       split_ifs with huL
-      · have huF : u.1 ∈ F.filter (· ∈ L.1) := Finset.mem_filter.mpr ⟨u.2, huL⟩
-        let C : Finset (ιL L) := Finset.univ.filter fun r ↦ ⟨u.1, huF⟩ ∈ TL L r
-        have hCcard : C.card = deg L.1 u.1 := by
-          rw [hdeg_eq L u.1 huF, Nat.card_eq_fintype_card, Fintype.card_subtype]
+      · have huF : u.val ∈ F.filter (· ∈ L.val) := Finset.mem_filter.mpr ⟨u.property, huL⟩
+        let C : Finset (ιL L) := Finset.univ.filter fun r ↦ ⟨u.val, huF⟩ ∈ TL L r
+        have hCcard : C.card = deg L.val u.val := by
+          rw [hdeg_eq L u.val huF, Nat.card_eq_fintype_card, Fintype.card_subtype]
         have hsum : ∑ r : ιL L, Q ⟨L, r⟩ u ^ 2 =
-            ∑ _r ∈ C, (w (deg L.1 u.1) L.1 u.1 / (S u.1 * (deg L.1 u.1 : ℝ))) ^ 2 := by
+            ∑ _r ∈ C, (w (deg L.val u.val) L.val u.val / (S u.val *
+                (deg L.val u.val : ℝ))) ^ 2 := by
           have h0 : ∑ r : ιL L, Q ⟨L, r⟩ u ^ 2 = ∑ r ∈ C, Q ⟨L, r⟩ u ^ 2 := by
             symm
             refine Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr ↦ ?_
@@ -507,9 +515,9 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
           have hne : A ⟨L, r⟩ u ≠ 0 := (hA_supp ⟨L, r⟩ u).mpr ⟨huF, hr⟩
           simp [Q, hne]
         rw [hsum, Finset.sum_const, nsmul_eq_mul, hCcard]
-        have hd_ne : (deg L.1 u.1 : ℝ) ≠ 0 := by
-          exact_mod_cast (hdeg_pos L.1 L.2 u.1 u.2 huL).ne'
-        have hS_ne : S u.1 ≠ 0 := (hS_pos u.1 u.2).ne'
+        have hd_ne : (deg L.val u.val : ℝ) ≠ 0 := by
+          exact_mod_cast (hdeg_pos L.val L.property u.val u.property huL).ne'
+        have hS_ne : S u.val ≠ 0 := (hS_pos u.val u.property).ne'
         field_simp
       · refine Finset.sum_eq_zero fun r _ ↦ ?_
         have h0' : Q ⟨L, r⟩ u = 0 := by
@@ -520,8 +528,8 @@ theorem finrank_le_of_weighted_lines {d : ℕ}
         simp [h0']
     simp_rw [hfib]
     rw [Finset.univ_eq_attach, Finset.sum_attach (s := ActiveLines)
-      (f := fun L ↦ if u.1 ∈ L then
-        (S u.1)⁻¹ ^ 2 * ((w (deg L u.1) L u.1) ^ 2 / (deg L u.1 : ℝ)) else 0),
+      (f := fun L ↦ if u.val ∈ L then
+        (S u.val)⁻¹ ^ 2 * ((w (deg L u.val) L u.val) ^ 2 / (deg L u.val : ℝ)) else 0),
       ← Finset.sum_filter, ← Finset.mul_sum]
   refine ⟨deg, fun L hL u huF huL ↦ by simpa only [hpts_eq L hL] using hdeg_bounds L hL u huF huL,
     ?_⟩
@@ -862,7 +870,7 @@ theorem dvir_saraf_wigderson_linear_sg_finrank_le
         have hsub_eq : α • (⟨u, huV⟩ : V) + β • (⟨v, hvV⟩ : V) = ⟨w, hwV⟩ :=
           Subtype.ext hab
         have hrepr := congr_arg (fun z : V ↦ b.repr z i) hsub_eq
-        simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+        simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
           Pi.smul_apply, smul_eq_mul] at hrepr
         simpa [coord, huV, hvV, hwV] using hrepr
   -- Show `d ≤ finrank ℂ (span ℂ F_C)` using a basis extracted from `F`.
@@ -874,31 +882,31 @@ theorem dvir_saraf_wigderson_linear_sg_finrank_le
     have hBspan : Submodule.span K (B : Set E) = V := by
       simpa [V, B, hs_fin.coe_toFinset] using hs_span
     have hliB : LinearIndependent K (fun x : B ↦ (x : E)) :=
-      hs_li.comp (fun x : B ↦ ⟨x.1, hs_fin.mem_toFinset.mp x.2⟩)
-        (fun x y h ↦ Subtype.ext (congr_arg (fun z : s ↦ z.1) h))
+      hs_li.comp (fun x : B ↦ ⟨x.val, hs_fin.mem_toFinset.mp x.property⟩)
+        (fun x y h ↦ Subtype.ext (congr_arg (fun z : s ↦ z.val) h))
     have hrng : Set.range (fun x : B ↦ (x : E)) = (B : Set E) := Subtype.range_coe
     rw [← Fintype.card_coe, ← finrank_span_eq_card hliB, hrng, hBspan]
   let eB : Fin d ≃ B := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hBcard])).symm
   let M_L : Matrix (Fin d) (Fin d) L :=
-    Matrix.of fun r i ↦ ⟨coord (eB r).1 i, hcoord_mem (eB r).1 (hBF (eB r).2) i⟩
+    Matrix.of fun r i ↦ ⟨coord (eB r).val i, hcoord_mem (eB r).val (hBF (eB r).property) i⟩
   have hML_det : M_L.det ≠ 0 := by
     intro h0
     have hMK_det : (M_L.map L.subtype).det = 0 := by
       have h := RingHom.map_det L.subtype M_L
       simpa [RingHom.mapMatrix_apply, h0] using h.symm
     have hli_row : LinearIndependent K (M_L.map L.subtype).row := by
-      have hli_V : LinearIndependent K (fun r : Fin d ↦ (⟨(eB r).1,
-          Submodule.subset_span (hBF (eB r).2)⟩ : V)) := by
-        have hli_e : LinearIndependent K (fun r : Fin d ↦ (eB r).1) :=
-          hs_li.comp (fun r : Fin d ↦ ⟨(eB r).1, hs_fin.mem_toFinset.mp (eB r).2⟩)
-            (fun r₁ r₂ h ↦ eB.injective (Subtype.ext (congr_arg (fun z : s ↦ z.1) h)))
+      have hli_V : LinearIndependent K (fun r : Fin d ↦ (⟨(eB r).val,
+          Submodule.subset_span (hBF (eB r).property)⟩ : V)) := by
+        have hli_e : LinearIndependent K (fun r : Fin d ↦ (eB r).val) :=
+          hs_li.comp (fun r : Fin d ↦ ⟨(eB r).val, hs_fin.mem_toFinset.mp (eB r).property⟩)
+            (fun r₁ r₂ h ↦ eB.injective (Subtype.ext (congr_arg (fun z : s ↦ z.val) h)))
         exact hli_e.of_comp V.subtype
       have h1 := hli_V.map' (b.repr : V →ₗ[K] (Fin d →₀ K)) (LinearEquiv.ker _)
       have h2 := h1.map' (Finsupp.linearEquivFunOnFinite K K (Fin d) : (Fin d →₀ K) →ₗ[K]
         (Fin d → K)) (LinearEquiv.ker _)
       convert h2 using 1
       ext r i
-      have hmem : (eB r).1 ∈ V := Submodule.subset_span (hBF (eB r).2)
+      have hmem : (eB r).val ∈ V := Submodule.subset_span (hBF (eB r).property)
       simp [M_L, coord, hmem]
     have hdet_t : (M_L.map L.subtype)ᵀ.det = 0 := by rwa [Matrix.det_transpose]
     obtain ⟨v, hv0, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet_t
@@ -922,9 +930,9 @@ theorem dvir_saraf_wigderson_linear_sg_finrank_le
     Matrix.linearIndependent_rows_of_det_ne_zero hMC_det
   have hMC_sub : Set.range (M_L.map φ).row ⊆ (F_C : Set (Fin d → ℂ)) := by
     rintro _ ⟨r, rfl⟩
-    refine Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(eB r).1, hBF (eB r).2, ?_⟩)
+    refine Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(eB r).val, hBF (eB r).property, ?_⟩)
     ext i
-    simpa [M_L] using hlift_eq (eB r).1 (hBF (eB r).2) i
+    simpa [M_L] using hlift_eq (eB r).val (hBF (eB r).property) i
   have hd_le_C : d ≤ Module.finrank ℂ (Submodule.span ℂ (F_C : Set (Fin d → ℂ))) := by
     calc d = Fintype.card (Fin d) := (Fintype.card_fin d).symm
       _ = Module.finrank ℂ (Submodule.span ℂ (Set.range (M_L.map φ).row)) :=
@@ -954,7 +962,7 @@ theorem exists_finset_subset_span_of_isDeltaLinearSGConfig
     rw [hBcoe, hspan]
   have hfinrank_eq : Module.finrank K (Submodule.span K (F : Set E)) = B.card := by
     rw [← hspanB]
-    let f : B → s := fun x ↦ ⟨x.1, hs_fin.mem_toFinset.mp x.2⟩
+    let f : B → s := fun x ↦ ⟨x.val, hs_fin.mem_toFinset.mp x.property⟩
     have hf_inj : Function.Injective f :=
       fun x y h ↦ Subtype.ext (by simpa [f] using congr_arg Subtype.val h)
     have hlin' : LinearIndependent K (fun x : B ↦ (x : E)) := hlin.comp f hf_inj

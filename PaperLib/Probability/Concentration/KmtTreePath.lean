@@ -33,10 +33,10 @@ section PrefixDev
 
 /-- Prefix sum of the first `r` coordinates of `x : Fin n → ℝ`. -/
 def prefixSum (n r : ℕ) (x : Fin n → ℝ) : ℝ :=
-  ∑ i : Fin n with i.1 < r, x i
+  ∑ i : Fin n with i.val < r, x i
 
 lemma prefixSum_def (n r : ℕ) (x : Fin n → ℝ) :
-    prefixSum n r x = ∑ i : Fin n with i.1 < r, x i := rfl
+    prefixSum n r x = ∑ i : Fin n with i.val < r, x i := rfl
 
 lemma prefixSum_zero (n : ℕ) (x : Fin n → ℝ) : prefixSum n 0 x = 0 := by
   simp [prefixSum_def]
@@ -81,9 +81,9 @@ lemma bridgePrefixDev_full {n : ℕ} (hn : 1 ≤ n) (x z : Fin n → ℝ)
     div_self hn_ne, one_mul, sub_self, sub_zero]
 
 private lemma card_fin_lt {n r : ℕ} (hr : r ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < r).card = r := by
-  have hbij : (Finset.univ.filter fun i : Fin n ↦ i.1 < r).card = (Finset.range r).card := by
-    refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+    (Finset.univ.filter fun i : Fin n ↦ i.val < r).card = r := by
+  have hbij : (Finset.univ.filter fun i : Fin n ↦ i.val < r).card = (Finset.range r).card := by
+    refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
       exact Finset.mem_range.mpr hi
@@ -126,7 +126,7 @@ lemma abs_prefixSum_sub_addRootVec_le {n r : ℕ} (hn : 1 ≤ n) (hr : r ≤ n)
 private lemma prefixSum_initVec {k r : ℕ} (hr : r ≤ 2 * k) (x : Fin (2 * k + 1) → ℝ) :
     prefixSum (2 * k + 1) r x = prefixSum (2 * k) r (initVec k x) := by
   rw [prefixSum_def, prefixSum_def]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1, by
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val, by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
@@ -135,7 +135,7 @@ private lemma prefixSum_initVec {k r : ℕ} (hr : r ≤ 2 * k) (x : Fin (2 * k +
     exact Fin.ext (Fin.mk.inj h)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    exact ⟨⟨j.1, by omega⟩, by simp [hj], Fin.ext rfl⟩
+    exact ⟨⟨j.val, by omega⟩, by simp [hj], Fin.ext rfl⟩
   · intro i _; rfl
 
 private lemma sum_odd_eq_init_add_last (k : ℕ) (x : Fin (2 * k + 1) → ℝ) :
@@ -211,7 +211,7 @@ private lemma sum_even_eq_left_add_right (k : ℕ) (x : Fin (2 * k) → ℝ) :
 private lemma prefixSum_even_le {k r : ℕ} (hr : r ≤ k) (x : Fin (2 * k) → ℝ) :
     prefixSum (2 * k) r x = prefixSum k r (leftVec k x) := by
   rw [prefixSum_def, prefixSum_def]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1, by
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val, by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
@@ -220,21 +220,21 @@ private lemma prefixSum_even_le {k r : ℕ} (hr : r ≤ k) (x : Fin (2 * k) → 
     exact Fin.ext (Fin.mk.inj h)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    exact ⟨⟨j.1, by omega⟩, by simp [hj], Fin.ext rfl⟩
+    exact ⟨⟨j.val, by omega⟩, by simp [hj], Fin.ext rfl⟩
   · intro i _; rfl
 
 private lemma prefixSum_even_ge {k r : ℕ} (hr1 : k ≤ r) (_hr2 : r ≤ 2 * k) (x : Fin (2 * k) → ℝ) :
     prefixSum (2 * k) r x =
       (∑ j : Fin k, leftVec k x j) + prefixSum k (r - k) (rightVec k x) := by
   rw [prefixSum_def]
-  have hsplit : (Finset.univ.filter fun i : Fin (2 * k) ↦ i.1 < r) =
-      (Finset.univ.filter fun i : Fin (2 * k) ↦ i.1 < k) ∪
-      (Finset.univ.filter fun i : Fin (2 * k) ↦ k ≤ i.1 ∧ i.1 < r) := by
+  have hsplit : (Finset.univ.filter fun i : Fin (2 * k) ↦ i.val < r) =
+      (Finset.univ.filter fun i : Fin (2 * k) ↦ i.val < k) ∪
+      (Finset.univ.filter fun i : Fin (2 * k) ↦ k ≤ i.val ∧ i.val < r) := by
     ext i
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     omega
-  have hdisj : Disjoint (Finset.univ.filter fun i : Fin (2 * k) ↦ i.1 < k)
-      (Finset.univ.filter fun i : Fin (2 * k) ↦ k ≤ i.1 ∧ i.1 < r) := by
+  have hdisj : Disjoint (Finset.univ.filter fun i : Fin (2 * k) ↦ i.val < k)
+      (Finset.univ.filter fun i : Fin (2 * k) ↦ k ≤ i.val ∧ i.val < r) := by
     rw [Finset.disjoint_filter]
     intro i _ h1 h2; omega
   rw [hsplit, Finset.sum_union hdisj]
@@ -243,18 +243,18 @@ private lemma prefixSum_even_ge {k r : ℕ} (hr1 : k ≤ r) (_hr2 : r ≤ 2 * k)
     rw [prefixSum_ge (le_refl k)] at hL
     exact hL
   · rw [prefixSum_def]
-    refine Finset.sum_bij (fun i hi ↦ ⟨i.1 - k, by
+    refine Finset.sum_bij (fun i hi ↦ ⟨i.val - k, by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
       omega
     · intro i₁ hi₁ i₂ hi₂ h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi₁ hi₂
-      have hv : i₁.1 - k = i₂.1 - k := congrArg Fin.val h
+      have hv : i₁.val - k = i₂.val - k := congrArg Fin.val h
       exact Fin.ext (by omega)
     · intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      exact ⟨⟨k + j.1, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
+      exact ⟨⟨k + j.val, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
       simp only [rightVec_apply]
@@ -325,9 +325,9 @@ lemma bridgePrefixDev_even_le_right {k r : ℕ} (hk : 1 ≤ k) (hr1 : k ≤ r) (
     rw [prefixSum_def, prefixSum_def]
     have hpt (j : Fin k) :
         rightVec k (combineEven k ((zL, zR), v)) j = zR j - ((2 * k : ℝ)⁻¹) * v := by
-      have hge : ¬ (k + j.1 < k) := by omega
-      have h1 := combineEven_ge ((zL, zR), v) (i := ⟨k + j.1, by omega⟩) hge
-      have hfin : (⟨k + j.1 - k, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
+      have hge : ¬ (k + j.val < k) := by omega
+      have h1 := combineEven_ge ((zL, zR), v) (i := ⟨k + j.val, by omega⟩) hge
+      have hfin : (⟨k + j.val - k, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
       simpa [rightVec_apply, hfin] using h1
     simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_const, card_fin_lt (by omega : r - k ≤ k),
       nsmul_eq_mul]
@@ -371,11 +371,11 @@ section TreeBlocks
 
 /-- Sum of `x_i` over coordinates `i ∈ [p.1, p.2)`. -/
 def blkSum (n : ℕ) (x : Fin n → ℝ) (p : ℕ × ℕ) : ℝ :=
-  ∑ i : Fin n with p.1 ≤ i.1 ∧ i.1 < p.2, x i
+  ∑ i : Fin n with p.1 ≤ i.val ∧ i.val < p.2, x i
 
 /-- Sum of `x_i^2 - 1` over coordinates `i ∈ [p.1, p.2)`. -/
 def blkQSum (n : ℕ) (x : Fin n → ℝ) (p : ℕ × ℕ) : ℝ :=
-  ∑ i : Fin n with p.1 ≤ i.1 ∧ i.1 < p.2, (x i ^ 2 - 1)
+  ∑ i : Fin n with p.1 ≤ i.val ∧ i.val < p.2, (x i ^ 2 - 1)
 
 /-- Total length of a list of intervals `[p.1, p.2)`. -/
 def listSize : List (ℕ × ℕ) → ℕ
@@ -472,16 +472,16 @@ private lemma listSize_map_shift (k : ℕ) :
       omega
 
 private lemma blkSum_prefix {m n : ℕ} (hmn : m ≤ n) (x : Fin n → ℝ) {p : ℕ × ℕ} (hp : p.2 ≤ m) :
-    blkSum n x p = blkSum m (fun j ↦ x ⟨j.1, by omega⟩) p := by
+    blkSum n x p = blkSum m (fun j ↦ x ⟨j.val, by omega⟩) p := by
   simp only [blkSum]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1, by
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val, by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; exact hi
   · intro i₁ _ i₂ _ h; exact Fin.ext (Fin.mk.inj h)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    exact ⟨⟨j.1, by omega⟩, by simp [hj], Fin.ext rfl⟩
+    exact ⟨⟨j.val, by omega⟩, by simp [hj], Fin.ext rfl⟩
   · intro i _; rfl
 
 private lemma blkSum_leftVec {k : ℕ} (x : Fin (2 * k) → ℝ) {p : ℕ × ℕ} (hp : p.2 ≤ k) :
@@ -495,17 +495,17 @@ private lemma blkQSum_leftVec {k : ℕ} (x : Fin (2 * k) → ℝ) {p : ℕ × �
 private lemma blkSum_rightVec {k : ℕ} (x : Fin (2 * k) → ℝ) (p : ℕ × ℕ) :
     blkSum (2 * k) x (k + p.1, k + p.2) = blkSum k (rightVec k x) p := by
   simp only [blkSum]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1 - k, by
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val - k, by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega
   · intro i₁ hi₁ i₂ hi₂ h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi₁ hi₂
-    have hv : i₁.1 - k = i₂.1 - k := congrArg Fin.val h
+    have hv : i₁.val - k = i₂.val - k := congrArg Fin.val h
     exact Fin.ext (by omega)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    exact ⟨⟨k + j.1, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
+    exact ⟨⟨k + j.val, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     simp only [rightVec_apply]
@@ -776,7 +776,7 @@ lemma tailSum_treeBlocks :
         have hlast : blkSum (2 * k + 1) x (2 * k, 2 * k + 1) = x (Fin.last (2 * k)) := by
           rw [blkSum]
           have hfilt : (Finset.univ.filter fun i : Fin (2 * k + 1) ↦
-              2 * k ≤ i.1 ∧ i.1 < 2 * k + 1) = {Fin.last (2 * k)} := by
+              2 * k ≤ i.val ∧ i.val < 2 * k + 1) = {Fin.last (2 * k)} := by
             ext i
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
               Fin.ext_iff, Fin.val_last]
@@ -1077,24 +1077,24 @@ lemma treeQuadPot_odd_ge {k r : ℕ} (hk : 1 ≤ k) (hr : r ≤ 2 * k) (x : Fin 
 
 /-- Re-indexing `blkSum n x p` to a sum over `Fin (p.2 - p.1)`. -/
 lemma blkSum_eq_fin_sum {n : ℕ} (x : Fin n → ℝ) {p : ℕ × ℕ} (hp : p.2 ≤ n) :
-    blkSum n x p = ∑ j : Fin (p.2 - p.1), x ⟨p.1 + j.1, by omega⟩ := by
+    blkSum n x p = ∑ j : Fin (p.2 - p.1), x ⟨p.1 + j.val, by omega⟩ := by
   rw [blkSum]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1 - p.1, by
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val - p.1, by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; omega⟩) ?_ ?_ ?_ ?_
   · intro _ _; exact Finset.mem_univ _
   · intro i₁ hi₁ i₂ hi₂ h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi₁ hi₂
-    have hv : i₁.1 - p.1 = i₂.1 - p.1 := congrArg Fin.val h
+    have hv : i₁.val - p.1 = i₂.val - p.1 := congrArg Fin.val h
     exact Fin.ext (by omega)
   · intro j _
-    exact ⟨⟨p.1 + j.1, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
+    exact ⟨⟨p.1 + j.val, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     congr 1; exact Fin.ext (by dsimp; omega)
 
 /-- Re-indexing `blkQSum n x p` to a sum over `Fin (p.2 - p.1)`. -/
 lemma blkQSum_eq_fin_sum {n : ℕ} (x : Fin n → ℝ) {p : ℕ × ℕ} (hp : p.2 ≤ n) :
-    blkQSum n x p = ∑ j : Fin (p.2 - p.1), (x ⟨p.1 + j.1, by omega⟩ ^ 2 - 1) :=
+    blkQSum n x p = ∑ j : Fin (p.2 - p.1), (x ⟨p.1 + j.val, by omega⟩ ^ 2 - 1) :=
   blkSum_eq_fin_sum (fun i ↦ x i ^ 2 - 1) hp
 
 end TreeBlocks

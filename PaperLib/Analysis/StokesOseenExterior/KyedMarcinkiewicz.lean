@@ -648,7 +648,7 @@ private lemma coeFn_sum_singleCompLpL_M {E ι : Type*} [MeasurableSpace E] {μ :
         induction t using Finset.induction_on with
         | empty => simp
         | @insert a s' ha ih =>
-          rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+          rw [Finset.sum_insert ha, Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih]
       rw [happ s]
       by_cases hj : j ∈ s
       · simp only [hj, ite_true]
@@ -1009,20 +1009,20 @@ theorem marcinkiewicz_fourier_multiplier_pure (d : ℕ) {q : ℝ} (hq : 1 < q) :
   have hbound := hC₀ hm (φ.toLp 2 volume)
   have hφ_eq : eLpNorm (φ.toLp 2 volume) (ENNReal.ofReal q) volume =
       eLpNorm (φ : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal q) volume :=
-    eLpNorm_congr_ae (φ.coeFn_toLp 2 volume)
+    eLpNorm_congr_ae (φ.coeFn_toLp two_ne_zero volume)
   have hT_eq : eLpNorm (euclideanFourierMultiplierOp m φ) (ENNReal.ofReal q) volume =
       eLpNorm (Lp.fourierMultiplierCLM ℂ (hmem.toLp m) (φ.toLp 2 volume))
         (ENNReal.ofReal q) volume :=
     eLpNorm_congr_ae hae.symm
   have hφ_mem : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal q) volume :=
-    φ.memLp (ENNReal.ofReal q) volume
+    φ.memLp (ENNReal.ofReal q) (zero_le_one.trans_lt hp).ne' volume
   have hT_lt : eLpNorm (euclideanFourierMultiplierOp m φ) (ENNReal.ofReal q) volume < ⊤ := by
     rw [hT_eq]
     refine hbound.trans_lt ?_
     rw [hφ_eq]
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
       hφ_mem.eLpNorm_lt_top
-  refine ⟨hint_m φ, hT_lt, ?_⟩
+  refine ⟨hint_m φ, (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2 hT_lt, ?_⟩
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, hT_eq]
   calc (eLpNorm (Lp.fourierMultiplierCLM ℂ (hmem.toLp m) (φ.toLp 2 volume))
           (ENNReal.ofReal q) volume).toReal

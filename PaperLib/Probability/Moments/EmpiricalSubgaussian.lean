@@ -47,6 +47,12 @@ all empirical measures simultaneously with $\mathbb{E}[\tilde{\sigma}^{2k}] \le 
   `ProbabilityTheory.not_isEuclideanSubgaussian_of_nonpos`,
   `ProbabilityTheory.exists_isEuclideanSubgaussian_sharp_twoPoint`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Eustasio del Barrio, Alberto Gonzalez-Sanz, Jean-Michel Loubes, Jonathan Niles-Weed, *An
+  improved central limit theorem and fast convergence rates for entropic transportation costs*,
+  arXiv:2204.09105 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,22 +439,22 @@ theorem IsEuclideanSubgaussian.integral_exp_mul_norm_le {d : ℕ} [NeZero d] {σ
 /-! ### 3. Exchangeable Maximal Inequality and Uniform Empirical Subgaussian Proxy -/
 
 private def prefixAvg {N : ℕ} (w : Fin (N + 1) → ℝ) (n : Fin (N + 1)) : ℝ :=
-  ((n.1 + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (N + 1), if i.1 ≤ n.1 then w i else 0
+  ((n.val + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (N + 1), if i.val ≤ n.val then w i else 0
 
 private def lastExceedEvent {N : ℕ} (a : ℝ) (n : Fin (N + 1)) : Set (Fin (N + 1) → ℝ) :=
-  {w | a < prefixAvg w n ∧ ∀ m : Fin (N + 1), n.1 < m.1 → prefixAvg w m ≤ a}
+  {w | a < prefixAvg w n ∧ ∀ m : Fin (N + 1), n.val < m.val → prefixAvg w m ≤ a}
 
 private lemma prefixAvg_comp_swap {N : ℕ} (w : Fin (N + 1) → ℝ) (m i : Fin (N + 1))
-    (hi : i.1 ≤ m.1) :
+    (hi : i.val ≤ m.val) :
     prefixAvg (w ∘ Equiv.swap 0 i) m = prefixAvg w m := by
   dsimp only [prefixAvg]
   congr 1
   have hcongr :
-      (∑ j : Fin (N + 1), if j.1 ≤ m.1 then (w ∘ Equiv.swap 0 i) j else 0) =
+      (∑ j : Fin (N + 1), if j.val ≤ m.val then (w ∘ Equiv.swap 0 i) j else 0) =
         ∑ j : Fin (N + 1),
-          (fun k : Fin (N + 1) ↦ if k.1 ≤ m.1 then w k else 0) (Equiv.swap 0 i j) := by
+          (fun k : Fin (N + 1) ↦ if k.val ≤ m.val then w k else 0) (Equiv.swap 0 i j) := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hiff : ((Equiv.swap (0 : Fin (N + 1)) i j).1 ≤ m.1) ↔ j.1 ≤ m.1 := by
+    have hiff : ((Equiv.swap (0 : Fin (N + 1)) i j).val ≤ m.val) ↔ j.val ≤ m.val := by
       by_cases hj0 : j = 0
       · subst hj0; simp [hi]
       · by_cases hji : j = i
@@ -456,10 +462,10 @@ private lemma prefixAvg_comp_swap {N : ℕ} (w : Fin (N + 1) → ℝ) (m i : Fin
         · rw [Equiv.swap_apply_of_ne_of_ne hj0 hji]
     simp only [Function.comp_apply, hiff]
   exact hcongr.trans (Equiv.sum_comp (Equiv.swap (0 : Fin (N + 1)) i)
-    (fun k ↦ if k.1 ≤ m.1 then w k else 0))
+    (fun k ↦ if k.val ≤ m.val then w k else 0))
 
 private lemma preimage_swap_lastExceedEvent {N : ℕ} (a : ℝ) (n i : Fin (N + 1))
-    (hi : i.1 ≤ n.1) :
+    (hi : i.val ≤ n.val) :
     (fun w : Fin (N + 1) → ℝ ↦ w ∘ Equiv.swap 0 i) ⁻¹' lastExceedEvent a n =
       lastExceedEvent a n := by
   ext w
@@ -472,14 +478,14 @@ private lemma measurableSet_lastExceedEvent {N : ℕ} (a : ℝ) (n : Fin (N + 1)
     MeasurableSet (lastExceedEvent a n) := by
   have hm_avg : ∀ m : Fin (N + 1), Measurable (fun w : Fin (N + 1) → ℝ ↦ prefixAvg w m) :=
     fun m ↦ measurable_const.mul <| Finset.measurable_sum _ fun i _ ↦ by
-      by_cases h : i.1 ≤ m.1 <;> simp [h, measurable_pi_apply]
+      by_cases h : i.val ≤ m.val <;> simp [h, measurable_pi_apply]
   change MeasurableSet ({w | a < prefixAvg w n} ∩
-    {w | ∀ m : Fin (N + 1), n.1 < m.1 → prefixAvg w m ≤ a})
+    {w | ∀ m : Fin (N + 1), n.val < m.val → prefixAvg w m ≤ a})
   refine (measurableSet_lt measurable_const (hm_avg n)).inter ?_
   have hfin : MeasurableSet (⋂ m : Fin (N + 1),
-      {w : Fin (N + 1) → ℝ | n.1 < m.1 → prefixAvg w m ≤ a}) :=
+      {w : Fin (N + 1) → ℝ | n.val < m.val → prefixAvg w m ≤ a}) :=
     MeasurableSet.iInter fun m ↦ by
-      by_cases h : n.1 < m.1
+      by_cases h : n.val < m.val
       · simp [h, measurableSet_le (hm_avg m) measurable_const]
       · simp [h]
   convert hfin using 1
@@ -525,7 +531,7 @@ private lemma measure_exists_prefixAvg_gt_le {N : ℕ} (ν : Measure ℝ) [IsPro
         ∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w 0) ∂μN := by
     intro n
     have hE_meas := measurableSet_lastExceedEvent a n
-    have hswap_eq : ∀ i : Fin (N + 1), i.1 ≤ n.1 →
+    have hswap_eq : ∀ i : Fin (N + 1), i.val ≤ n.val →
         (∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w i) ∂μN) =
           ∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w 0) ∂μN := by
       intro i hi
@@ -547,23 +553,23 @@ private lemma measure_exists_prefixAvg_gt_le {N : ℕ} (ν : Measure ℝ) [IsPro
         _ = ∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w 0) ∂μN :=
             hmp.setLIntegral_comp_preimage_emb e.measurableEmbedding
               (fun w ↦ ENNReal.ofReal (w 0)) (lastExceedEvent a n)
-    have hcard_pos : ((n.1 + 1 : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero _)
-    have hcard_top : ((n.1 + 1 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+    have hcard_pos : ((n.val + 1 : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero _)
+    have hcard_top : ((n.val + 1 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
     have hsum_eq :
-        ((n.1 + 1 : ℕ) : ℝ≥0∞) * (∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w 0) ∂μN) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.1 ≤ n.1),
+        ((n.val + 1 : ℕ) : ℝ≥0∞) * (∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w 0) ∂μN) =
+          ∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.val ≤ n.val),
             ∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w i) ∂μN := by
       have hfilt_card :
-          (Finset.univ.filter (fun i : Fin (N + 1) ↦ i.1 ≤ n.1)).card = n.1 + 1 := by
-        have heq : Finset.univ.filter (fun i : Fin (N + 1) ↦ i.1 ≤ n.1) =
-            (Finset.range (n.1 + 1)).attach.map
-              ⟨fun k ↦ ⟨k.1, (Finset.mem_range.1 k.2).trans_le n.isLt⟩,
+          (Finset.univ.filter (fun i : Fin (N + 1) ↦ i.val ≤ n.val)).card = n.val + 1 := by
+        have heq : Finset.univ.filter (fun i : Fin (N + 1) ↦ i.val ≤ n.val) =
+            (Finset.range (n.val + 1)).attach.map
+              ⟨fun k ↦ ⟨k.val, (Finset.mem_range.1 k.property).trans_le n.isLt⟩,
                 fun k₁ k₂ h ↦ Subtype.ext (Fin.mk.inj_iff.1 h)⟩ := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
             Finset.mem_attach, true_and]
           constructor
-          · intro hi; exact ⟨⟨i.1, Finset.mem_range.2 (Nat.lt_succ_of_le hi)⟩, rfl⟩
+          · intro hi; exact ⟨⟨i.val, Finset.mem_range.2 (Nat.lt_succ_of_le hi)⟩, rfl⟩
           · rintro ⟨⟨k, hk⟩, rfl⟩; exact Nat.le_of_lt_succ (Finset.mem_range.1 hk)
         rw [heq, Finset.card_map, Finset.card_attach, Finset.card_range]
       rw [Finset.sum_congr rfl fun i hi ↦ hswap_eq i (Finset.mem_filter.1 hi).2,
@@ -573,12 +579,12 @@ private lemma measure_exists_prefixAvg_gt_le {N : ℕ} (ν : Measure ℝ) [IsPro
       intro i
       exact (measurePreserving_eval (fun _ : Fin (N + 1) ↦ ν) i).quasiMeasurePreserving.ae hnn
     have havg_le :
-        ENNReal.ofReal ((n.1 + 1 : ℕ) * a) * μN (lastExceedEvent a n) ≤
-          ∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.1 ≤ n.1),
+        ENNReal.ofReal ((n.val + 1 : ℕ) * a) * μN (lastExceedEvent a n) ≤
+          ∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.val ≤ n.val),
             ∫⁻ w in lastExceedEvent a n, ENNReal.ofReal (w i) ∂μN := by
       rw [← lintegral_finsetSum _ fun i _ ↦ (measurable_pi_apply i).ennreal_ofReal]
-      have hconst : ENNReal.ofReal ((n.1 + 1 : ℕ) * a) * μN (lastExceedEvent a n) =
-          ∫⁻ _ in lastExceedEvent a n, ENNReal.ofReal ((n.1 + 1 : ℕ) * a) ∂μN := by
+      have hconst : ENNReal.ofReal ((n.val + 1 : ℕ) * a) * μN (lastExceedEvent a n) =
+          ∫⁻ _ in lastExceedEvent a n, ENNReal.ofReal ((n.val + 1 : ℕ) * a) ∂μN := by
         rw [setLIntegral_const]
       rw [hconst]
       refine setLIntegral_mono_ae ((Finset.measurable_sum _ fun i _ ↦
@@ -587,16 +593,16 @@ private lemma measure_exists_prefixAvg_gt_le {N : ℕ} (ν : Measure ℝ) [IsPro
       refine ENNReal.ofReal_le_ofReal ?_
       have hgt : a < prefixAvg w n := hmem.1
       dsimp only [prefixAvg] at hgt
-      have hpos : (0 : ℝ) < (n.1 + 1 : ℕ) := Nat.cast_pos.2 (Nat.succ_pos _)
+      have hpos : (0 : ℝ) < (n.val + 1 : ℕ) := Nat.cast_pos.2 (Nat.succ_pos _)
       have hsum_filt :
-          (∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.1 ≤ n.1), w i) =
-            ∑ i : Fin (N + 1), if i.1 ≤ n.1 then w i else 0 :=
+          (∑ i ∈ Finset.univ.filter (fun i : Fin (N + 1) ↦ i.val ≤ n.val), w i) =
+            ∑ i : Fin (N + 1), if i.val ≤ n.val then w i else 0 :=
         Finset.sum_filter _ _
       rw [← hsum_filt] at hgt
       linarith [(lt_inv_mul_iff₀ hpos).mp hgt]
     rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, mul_assoc, ← hsum_eq]
       at havg_le
-    have hmul_inv := mul_le_mul_of_nonneg_left havg_le (bot_le : 0 ≤ ((n.1 + 1 : ℕ) : ℝ≥0∞)⁻¹)
+    have hmul_inv := mul_le_mul_of_nonneg_left havg_le (bot_le : 0 ≤ ((n.val + 1 : ℕ) : ℝ≥0∞)⁻¹)
     rw [← mul_assoc, ENNReal.inv_mul_cancel hcard_pos hcard_top, one_mul] at hmul_inv
     rwa [← mul_assoc, ENNReal.inv_mul_cancel hcard_pos hcard_top, one_mul] at hmul_inv
   refine (Finset.sum_le_sum fun n _ ↦ hstep n).trans ?_
@@ -1107,14 +1113,14 @@ theorem exists_empiricalEuclideanSubgaussian_proxy {d : ℕ} {Ω : Type*}
         fun ⟨_, n, _, hn⟩ ↦ ⟨n, (ENNReal.ofReal_lt_ofReal_iff (ha.trans hn)).2 hn⟩⟩
     rw [hE_union, hE_mono.measure_iUnion]
     refine iSup_le fun N ↦ ?_
-    let W : Fin (N + 1) → Ω → ℝ := fun i ω ↦ g (X i.1 ω)
-    have hW_meas : ∀ i, Measurable (W i) := fun i ↦ hg_meas.comp (hX_meas i.1)
+    let W : Fin (N + 1) → Ω → ℝ := fun i ω ↦ g (X i.val ω)
+    have hW_meas : ∀ i, Measurable (W i) := fun i ↦ hg_meas.comp (hX_meas i.val)
     have hW_indep : iIndepFun W μ :=
       hX_indep.precomp Fin.val_injective |>.comp (fun _ ↦ g) (fun _ ↦ hg_meas)
     have hW_law : ∀ i, HasLaw (W i) (P.map g) μ := fun i ↦
       ⟨(hW_meas i).aemeasurable, by
         dsimp only [W]
-        rw [← Function.comp_def, ← Measure.map_map hg_meas (hX_meas i.1), (hX_law i.1).map_eq]⟩
+        rw [← Function.comp_def, ← Measure.map_map hg_meas (hX_meas i.val), (hX_law i.val).map_eq]⟩
     have : IsProbabilityMeasure (P.map g) :=
       (Measure.isProbabilityMeasure_map_iff hg_meas.aemeasurable).2 inferInstance
     have hpi_law : HasLaw (fun ω (i : Fin (N + 1)) ↦ W i ω)
@@ -1123,16 +1129,16 @@ theorem exists_empiricalEuclideanSubgaussian_proxy {d : ℕ} {Ω : Type*}
         {w : Fin (N + 1) → ℝ | ∃ n : Fin (N + 1), a < prefixAvg w n} := by
       ext ω; simp only [E, mem_ofPred_eq, mem_preimage]
       have havg_eq : ∀ n : Fin (N + 1),
-          prefixAvg (fun i : Fin (N + 1) ↦ W i ω) n = avgG n.1 ω := fun n ↦ by
+          prefixAvg (fun i : Fin (N + 1) ↦ W i ω) n = avgG n.val ω := fun n ↦ by
         dsimp only [prefixAvg, avgG, W]; congr 1; rw [← Finset.sum_filter]
-        refine Finset.sum_bij (fun (i : Fin (N + 1)) _ ↦ i.1)
+        refine Finset.sum_bij (fun (i : Fin (N + 1)) _ ↦ i.val)
           (fun i hi ↦ Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.mem_filter.1 hi).2))
           (fun i₁ _ i₂ _ h ↦ Fin.ext h)
           (fun k hk ↦ ⟨⟨k, (Finset.mem_range.1 hk).trans_le n.isLt⟩,
             Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.le_of_lt_succ (Finset.mem_range.1 hk)⟩,
             rfl⟩) (fun _ _ ↦ rfl)
       exact ⟨fun ⟨n, hnN, hgt⟩ ↦ ⟨⟨n, Nat.lt_succ_of_le hnN⟩, by rw [havg_eq]; exact hgt⟩,
-        fun ⟨n, hgt⟩ ↦ ⟨n.1, Nat.le_of_lt_succ n.isLt, by rw [← havg_eq]; exact hgt⟩⟩
+        fun ⟨n, hgt⟩ ↦ ⟨n.val, Nat.le_of_lt_succ n.isLt, by rw [← havg_eq]; exact hgt⟩⟩
     have hset_meas :
         MeasurableSet {w : Fin (N + 1) → ℝ | ∃ n : Fin (N + 1), a < prefixAvg w n} := by
       rw [← iUnion_lastExceedEvent a]; exact MeasurableSet.iUnion (measurableSet_lastExceedEvent a)

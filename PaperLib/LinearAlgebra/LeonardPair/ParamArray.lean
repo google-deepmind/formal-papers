@@ -40,6 +40,11 @@ $K$, boundary identities, and $D_4$ and affine symmetries under standard Lean ax
   `Module.End.ParamArray.IsAdmissible.splitUpperBidiag_mul_splitTransMat`,
   `Module.End.ParamArray.IsAdmissible.dual`, `Module.End.ParamArray.IsAdmissible.down`,
   `Module.End.ParamArray.IsAdmissible.ddown`, `Module.End.ParamArray.IsAdmissible.affine`.
+
+## References
+
+* Kazumasa Nomura, Paul Terwilliger, *Compatibility and companions for Leonard pairs*,
+  arXiv:2112.13326 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -891,7 +896,7 @@ theorem IsAdmissible.varphi_last_sub_phi_zero {P : ParamArray K d} (hP : P.IsAdm
       (P.thetaStar (Fin.last d) - P.thetaStar 0) *
         (P.theta ⟨d - 1, by omega⟩ - P.theta (Fin.last d)) := by
   have h := hP.2.2.1 hd ⟨d - 1, by omega⟩
-  rw [show (⟨d - 1, by omega⟩ : Fin d).1 + 1 = d by simp; omega,
+  rw [show (⟨d - 1, by omega⟩ : Fin d).val + 1 = d by simp; omega,
     symSum_d_eq_one P hd (hP.1.1.ne (Fin.ne_of_val_ne (by simp; omega))), mul_one,
     show (⟨d - 1, by omega⟩ : Fin d).succ = Fin.last d from Fin.ext (by simp; omega),
     show (⟨d - 1, by omega⟩ : Fin d).castSucc = ⟨d - 1, by omega⟩ from rfl] at h
@@ -902,7 +907,7 @@ theorem IsAdmissible.phi_last_sub_varphi_zero {P : ParamArray K d} (hP : P.IsAdm
     (hd : 1 ≤ d) : P.phi ⟨d - 1, by omega⟩ - P.varphi ⟨0, hd⟩ =
       (P.thetaStar (Fin.last d) - P.thetaStar 0) * (P.theta ⟨1, by omega⟩ - P.theta 0) := by
   have h := hP.2.2.2.1 hd ⟨d - 1, by omega⟩
-  rw [show (⟨d - 1, by omega⟩ : Fin d).1 + 1 = d by simp; omega,
+  rw [show (⟨d - 1, by omega⟩ : Fin d).val + 1 = d by simp; omega,
     symSum_d_eq_one P hd (hP.1.1.ne (Fin.ne_of_val_ne (by simp; omega))), mul_one,
     show (⟨d - 1, by omega⟩ : Fin d).succ = Fin.last d from Fin.ext (by simp; omega),
     show Fin.rev (⟨d - 1, by omega⟩ : Fin d).castSucc = ⟨1, by omega⟩ from

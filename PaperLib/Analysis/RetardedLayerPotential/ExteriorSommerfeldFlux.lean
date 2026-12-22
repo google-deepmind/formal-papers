@@ -225,7 +225,7 @@ private lemma deriv_epsCut_nonneg {ε : ℝ} (hε : 0 < ε) (s : ℝ) : 0 ≤ de
 
 private lemma deriv_epsCut_zero (ε : ℝ) : deriv (epsCut ε) 0 = 0 := by
   rw [deriv_epsCut_eq, zero_div, zero_sub,
-    Real.smoothTransition.deriv_of_neg (by norm_num), mul_zero]
+    Real.smoothTransition.deriv_of_nonpos (by norm_num), mul_zero]
 
 private lemma abs_deriv_epsCut_mul_self_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ε > 0, ∀ s ≥ 0, |deriv (epsCut ε) s * s| ≤ 2 * C := by
@@ -233,9 +233,9 @@ private lemma abs_deriv_epsCut_mul_self_le :
   refine ⟨max L 0, le_max_right L 0, fun ε hε s hs ↦ ?_⟩
   rw [deriv_epsCut_eq]
   rcases lt_or_ge (s / ε - 1) 0 with hneg | hge0
-  · simp [Real.smoothTransition.deriv_of_neg hneg, le_max_right L 0]
+  · simp [Real.smoothTransition.deriv_of_nonpos hneg.le]
   · rcases lt_or_ge 1 (s / ε - 1) with hgt1 | hle1
-    · simp [Real.smoothTransition.deriv_of_one_lt hgt1, le_max_right L 0]
+    · simp [Real.smoothTransition.deriv_of_one_le hgt1.le]
     · have hse : s / ε ≤ 2 := by linarith
       rw [show ε⁻¹ * deriv Real.smoothTransition (s / ε - 1) * s =
           deriv Real.smoothTransition (s / ε - 1) * (s / ε) by ring,
@@ -265,7 +265,7 @@ private lemma epsCut_tendsto {s : ℝ} (hs : 0 ≤ s) :
 private lemma deriv_epsCut_eventually_zero {s : ℝ} (hs : 0 < s) :
     ∀ᶠ n : ℕ in atTop, deriv (epsCut (n + 1 : ℝ)⁻¹) s = 0 := by
   filter_upwards [(tendsto_epsCut_arg hs).eventually_gt_atTop 1] with n hn
-  rw [deriv_epsCut_eq, div_inv_eq_mul, Real.smoothTransition.deriv_of_one_lt hn, mul_zero]
+  rw [deriv_epsCut_eq, div_inv_eq_mul, Real.smoothTransition.deriv_of_one_le hn.le, mul_zero]
 
 private lemma gradient_epsCut_norm_sq {w : E3 → ℂ} {x : E3} (hw : DifferentiableAt ℝ w x)
     (ε : ℝ) :
@@ -723,12 +723,12 @@ private lemma radialEta_deriv_nonpos {r δ : ℝ} (hδ : 0 < δ) (t : ℝ) :
 private lemma radialEta_deriv_of_lt {r δ t : ℝ} (hδ : 0 < δ) (ht : t < r ^ 2 - δ) :
     deriv (radialEta r δ) t = 0 := by
   have hlt : (t - (r ^ 2 - δ)) / (2 * δ) < 0 := div_neg_of_neg_of_pos (by linarith) (by positivity)
-  simp [radialEta_deriv_eq, Real.smoothTransition.deriv_of_neg hlt]
+  simp [radialEta_deriv_eq, Real.smoothTransition.deriv_of_nonpos hlt.le]
 
 private lemma radialEta_deriv_of_gt {r δ t : ℝ} (hδ : 0 < δ) (ht : r ^ 2 + δ < t) :
     deriv (radialEta r δ) t = 0 := by
   have hgt : 1 < (t - (r ^ 2 - δ)) / (2 * δ) := (one_lt_div (by positivity)).mpr (by linarith)
-  simp [radialEta_deriv_eq, Real.smoothTransition.deriv_of_one_lt hgt]
+  simp [radialEta_deriv_eq, Real.smoothTransition.deriv_of_one_le hgt.le]
 
 private lemma continuousOn_currentFlux {D : Set E3} {w : E3 → ℂ}
     (hw_diff : ContDiffOn ℝ 2 w (closure D)ᶜ) :
@@ -787,8 +787,8 @@ private lemma continuousAt_sphere_currentFlux {D : Set E3} {a₀ s₀ : ℝ}
       fun h ↦ by linarith [mem_ball_zero_iff.mp h, hs.1]⟩
   have hnhds : Ioo r₁ r₂ ∈ 𝓝 s₀ := Ioo_mem_nhds hr₁.2 hr₂
   refine continuousAt_of_dominated (bound := fun _ ↦ max B 0) ?_ ?_ (integrable_const _) ?_
-  · refine eventually_of_mem hnhds fun s hs ↦ (continuous_subtype_val.inner (hJ_cont.comp_continuous
-      (continuous_const.fun_smul continuous_subtype_val) fun θ ↦
+  · refine eventually_of_mem hnhds fun s hs ↦ (continuous_subtypeVal.inner (hJ_cont.comp_continuous
+      (continuous_const.fun_smul continuous_subtypeVal) fun θ ↦
         hA_sub (hmemA s hs θ))).aestronglyMeasurable
   · refine eventually_of_mem hnhds fun s hs ↦ ae_of_all _ fun θ ↦ ?_
     rw [Real.norm_eq_abs]
@@ -1198,20 +1198,20 @@ theorem tendsto_sq_mul_integral_sphere_norm_sq_of_exteriorHelmholtz_sommerfeld
     rw [← hnorm_sum, ← complex_sq_norm_eq (w x), ← hflux_eq] at hsq_id
     linarith [sq_nonneg z.re, sq_nonneg z.im, hsq_id]
   have hsub_c : Continuous (fun θ : Metric.sphere (0 : E3) 1 ↦ r • (θ : E3)) :=
-    continuous_const.fun_smul continuous_subtype_val
+    continuous_const.fun_smul continuous_subtypeVal
   have hw_c : Continuous (fun θ : Metric.sphere (0 : E3) 1 ↦ w (r • (θ : E3))) :=
     hw_diff.continuousOn.comp_continuous hsub_c hrθ_mem
   have hFw_int : Integrable F_w (volume : Measure E3).toSphere :=
     (hw_c.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hFflux_int : Integrable F_flux (volume : Measure E3).toSphere :=
-    (((Complex.continuous_re.comp hw_c).mul (continuous_subtype_val.inner
+    (((Complex.continuous_re.comp hw_c).mul (continuous_subtypeVal.inner
       (hg₂_cd1.continuousOn.comp_continuous hsub_c hrθ_mem))).sub
-      ((Complex.continuous_im.comp hw_c).mul (continuous_subtype_val.inner
+      ((Complex.continuous_im.comp hw_c).mul (continuous_subtypeVal.inner
         (hg₁_cd1.continuousOn.comp_continuous hsub_c hrθ_mem)))).integrable_of_hasCompactSupport
       (.of_compactSpace _)
   have hFrad_int : Integrable F_rad (volume : Measure E3).toSphere :=
     (((((hw_diff.fderiv_of_isOpen hopen (m := 1) (by norm_num)).continuousOn.comp_continuous
-      hsub_c hrθ_mem).clm_apply continuous_subtype_val).add
+      hsub_c hrθ_mem).clm_apply continuous_subtypeVal).add
       (continuous_const.mul hw_c)).norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hint_le := integral_mono (hFw_int.const_mul _) (hFrad_int.sub (hFflux_int.const_mul _)) hpt
   have hflux_zero : ∫ θ, F_flux θ ∂(volume : Measure E3).toSphere = 0 :=

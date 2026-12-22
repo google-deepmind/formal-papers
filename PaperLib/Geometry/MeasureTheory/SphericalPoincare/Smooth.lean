@@ -287,24 +287,24 @@ private lemma contDiff_zero_rotDeriv {n : ℕ} (i j : Fin n) {f : 𝔼 n → ℝ
   contDiff_rotDeriv i j (m := 0) hf
 
 private noncomputable def rotProd {n : ℕ} (i j : Fin n) (g W : 𝔼 n → ℝ) (t : ℝ) (x : 𝕊 n) : ℝ :=
-  g (planarRot i j t x.1) * W (planarRot i j t x.1)
+  g (planarRot i j t x.val) * W (planarRot i j t x.val)
 
 private noncomputable def rotProdDeriv {n : ℕ} (i j : Fin n) (g W : 𝔼 n → ℝ) (t : ℝ)
     (x : 𝕊 n) : ℝ :=
-  rotDeriv i j g (planarRot i j t x.1) * W (planarRot i j t x.1) +
-    g (planarRot i j t x.1) * rotDeriv i j W (planarRot i j t x.1)
+  rotDeriv i j g (planarRot i j t x.val) * W (planarRot i j t x.val) +
+    g (planarRot i j t x.val) * rotDeriv i j W (planarRot i j t x.val)
 
 private lemma continuous_planarRot_sphere {n : ℕ} (i j : Fin n) :
-    Continuous fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.1 := by
+    Continuous fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.val := by
   by_cases hij : i = j
-  · have hfn : (fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.1) = fun p ↦ p.2.1 :=
+  · have hfn : (fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.val) = fun p ↦ p.2.val :=
       funext fun p ↦ by simp [planarRot, planarRotFun, hij]
-    rw [hfn]; exact continuous_subtype_val.comp continuous_snd
-  · have hval (k : Fin n) : Continuous fun p : ℝ × 𝕊 n ↦ p.2.1 k :=
-      (EuclideanSpace.proj k).continuous.comp (continuous_subtype_val.comp continuous_snd)
+    rw [hfn]; exact continuous_subtypeVal.comp continuous_snd
+  · have hval (k : Fin n) : Continuous fun p : ℝ × 𝕊 n ↦ p.2.val k :=
+      (EuclideanSpace.proj k).continuous.comp (continuous_subtypeVal.comp continuous_snd)
     refine (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm.toContinuousLinearEquiv.continuous.comp
       (continuous_pi fun k ↦ ?_)
-    change Continuous fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.1 k
+    change Continuous fun p : ℝ × 𝕊 n ↦ planarRot i j p.1 p.2.val k
     simp_rw [planarRot_apply hij]
     by_cases hki : k = i
     · simp only [hki, ↓reduceIte]
@@ -346,11 +346,11 @@ private lemma hasDerivAt_integral_rotProd {n : ℕ} (μ : Measure (𝕊 n)) [IsF
     HasDerivAt (fun t : ℝ ↦ ∫ x : 𝕊 n, rotProd i j g W t x ∂μ)
       (∫ x : 𝕊 n, rotProdDeriv i j g W 0 x ∂μ) 0 :=
   hasDerivAt_integral_compact μ (rotProd i j g W) (rotProdDeriv i j g W)
-    (fun t ↦ (hg.continuous.comp ((planarRot i j t).continuous.comp continuous_subtype_val)).mul
-      (hW.continuous.comp ((planarRot i j t).continuous.comp continuous_subtype_val)))
+    (fun t ↦ (hg.continuous.comp ((planarRot i j t).continuous.comp continuous_subtypeVal)).mul
+      (hW.continuous.comp ((planarRot i j t).continuous.comp continuous_subtypeVal)))
     (continuous_rotProdDeriv_prod i j hg hW) fun x t ↦
-      (hasDerivAt_comp_planarRot i j (hg.differentiable one_ne_zero) x.1 t).mul
-        (hasDerivAt_comp_planarRot i j (hW.differentiable one_ne_zero) x.1 t)
+      (hasDerivAt_comp_planarRot i j (hg.differentiable one_ne_zero) x.val t).mul
+        (hasDerivAt_comp_planarRot i j (hW.differentiable one_ne_zero) x.val t)
 
 private lemma integral_rotProd_const {n : ℕ} (i j : Fin n) (g W : 𝔼 n → ℝ) (t : ℝ) :
     ∫ x : 𝕊 n, rotProd i j g W t x ∂σₛ n = ∫ x : 𝕊 n, rotProd i j g W 0 x ∂σₛ n := by
@@ -365,8 +365,8 @@ private lemma integral_rotProd_const {n : ℕ} (i j : Fin n) (g W : 𝔼 n → �
 
 private lemma integral_rotDeriv_ibp {n : ℕ} (i j : Fin n) {V W : 𝔼 n → ℝ}
     (hV : ContDiff ℝ 2 V) (hW : ContDiff ℝ 1 W) :
-    ∫ x : 𝕊 n, (rotDeriv i j (rotDeriv i j V) x.1 * W x.1 +
-        rotDeriv i j V x.1 * rotDeriv i j W x.1) ∂σₛ n = 0 := by
+    ∫ x : 𝕊 n, (rotDeriv i j (rotDeriv i j V) x.val * W x.val +
+        rotDeriv i j V x.val * rotDeriv i j W x.val) ∂σₛ n = 0 := by
   have hg := contDiff_one_rotDeriv i j hV
   have h1 := hasDerivAt_integral_rotProd (σₛ n) i j hg hW
   have h2 : HasDerivAt (fun t : ℝ ↦ ∫ x : 𝕊 n, rotProd i j (rotDeriv i j V) W t x ∂σₛ n) 0 0 :=
@@ -379,43 +379,43 @@ private lemma integral_rotDeriv_ibp {n : ℕ} (i j : Fin n) {V W : 𝔼 n → �
 private lemma integral_sum_rotDeriv_mul_eq {n : ℕ} {V W : 𝔼 n → ℝ}
     (hV : ContDiff ℝ 2 V) (hW : ContDiff ℝ 1 W) :
     ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j V x.1 * rotDeriv i j W x.1) ∂σₛ n =
+        rotDeriv i j V x.val * rotDeriv i j W x.val) ∂σₛ n =
       ∫ x : 𝕊 n, (-(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j (rotDeriv i j V) x.1) * W x.1 ∂σₛ n := by
+        rotDeriv i j (rotDeriv i j V) x.val) * W x.val ∂σₛ n := by
   have hint1 (i j : Fin n) : Integrable (fun x : 𝕊 n ↦
-      rotDeriv i j V x.1 * rotDeriv i j W x.1) (σₛ n) := by
+      rotDeriv i j V x.val * rotDeriv i j W x.val) (σₛ n) := by
     have hc1 := (contDiff_one_rotDeriv i j hV).continuous
     have hc2 := (contDiff_zero_rotDeriv i j hW).continuous
-    exact ((hc1.comp continuous_subtype_val).mul
-      (hc2.comp continuous_subtype_val)).integrable_of_hasCompactSupport (.of_compactSpace _)
+    exact ((hc1.comp continuous_subtypeVal).mul
+      (hc2.comp continuous_subtypeVal)).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hint2 (i j : Fin n) : Integrable (fun x : 𝕊 n ↦
-      rotDeriv i j (rotDeriv i j V) x.1 * W x.1) (σₛ n) := by
+      rotDeriv i j (rotDeriv i j V) x.val * W x.val) (σₛ n) := by
     have hc1 := (contDiff_zero_rotDeriv i j (contDiff_one_rotDeriv i j hV)).continuous
-    exact ((hc1.comp continuous_subtype_val).mul
-      (hW.continuous.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+    exact ((hc1.comp continuous_subtypeVal).mul
+      (hW.continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
       (.of_compactSpace _)
   have hterm (i j : Fin n) :
-      ∫ x : 𝕊 n, rotDeriv i j V x.1 * rotDeriv i j W x.1 ∂σₛ n =
-        -∫ x : 𝕊 n, rotDeriv i j (rotDeriv i j V) x.1 * W x.1 ∂σₛ n := by
+      ∫ x : 𝕊 n, rotDeriv i j V x.val * rotDeriv i j W x.val ∂σₛ n =
+        -∫ x : 𝕊 n, rotDeriv i j (rotDeriv i j V) x.val * W x.val ∂σₛ n := by
     have hibp := integral_rotDeriv_ibp i j hV hW
     rw [integral_add (hint2 i j) (hint1 i j)] at hibp
     linarith
   have hlhs : ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-      rotDeriv i j V x.1 * rotDeriv i j W x.1) ∂σₛ n =
+      rotDeriv i j V x.val * rotDeriv i j W x.val) ∂σₛ n =
       (1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-        ∫ x : 𝕊 n, rotDeriv i j V x.1 * rotDeriv i j W x.1 ∂σₛ n := by
+        ∫ x : 𝕊 n, rotDeriv i j V x.val * rotDeriv i j W x.val ∂σₛ n := by
     rw [integral_const_mul, integral_finsetSum _ fun i _ ↦
       integrable_finsetSum _ fun j _ ↦ hint1 i j]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint1 i j
   have hrhs : ∫ x : 𝕊 n, (-(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-      rotDeriv i j (rotDeriv i j V) x.1) * W x.1 ∂σₛ n =
+      rotDeriv i j (rotDeriv i j V) x.val) * W x.val ∂σₛ n =
       -(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-        ∫ x : 𝕊 n, rotDeriv i j (rotDeriv i j V) x.1 * W x.1 ∂σₛ n := by
+        ∫ x : 𝕊 n, rotDeriv i j (rotDeriv i j V) x.val * W x.val ∂σₛ n := by
     have hpt (x : 𝕊 n) : (-(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j (rotDeriv i j V) x.1) * W x.1 =
+        rotDeriv i j (rotDeriv i j V) x.val) * W x.val =
         -(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-          rotDeriv i j (rotDeriv i j V) x.1 * W x.1 := by
+          rotDeriv i j (rotDeriv i j V) x.val * W x.val := by
       rw [mul_assoc, Finset.sum_mul]
       congr 1
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_mul _ _ _
@@ -430,17 +430,17 @@ private lemma integral_sum_rotDeriv_mul_eq {n : ℕ} {V W : 𝔼 n → ℝ}
 
 private noncomputable def sphereLaplaceC2 {n : ℕ} {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) :
     C(𝕊 n, ℝ) where
-  toFun x := -(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n, rotDeriv i j (rotDeriv i j V) x.1
+  toFun x := -(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n, rotDeriv i j (rotDeriv i j V) x.val
   continuous_toFun :=
     continuous_const.mul (continuous_finsetSum _ fun i _ ↦
       continuous_finsetSum _ fun j _ ↦
         (contDiff_zero_rotDeriv i j (contDiff_one_rotDeriv i j hV)).continuous.comp
-          continuous_subtype_val)
+          continuous_subtypeVal)
 
 private noncomputable def sphereRestrictC0 {n : ℕ} {V : 𝔼 n → ℝ} (hV : Continuous V) :
     C(𝕊 n, ℝ) where
-  toFun x := V x.1
-  continuous_toFun := hV.comp continuous_subtype_val
+  toFun x := V x.val
+  continuous_toFun := hV.comp continuous_subtypeVal
 
 private lemma inner_toLp_toSphere_eq_integral {n : ℕ} (f g : C(𝕊 n, ℝ)) :
     ⟪ContinuousMap.toLp 2 (σₛ n) ℝ f, ContinuousMap.toLp 2 (σₛ n) ℝ g⟫ =
@@ -453,13 +453,13 @@ private lemma inner_toLp_toSphere_eq_integral {n : ℕ} (f g : C(𝕊 n, ℝ)) :
 private lemma inner_sphereLaplaceC2_self {n : ℕ} {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) :
     ⟪ContinuousMap.toLp 2 (σₛ n) ℝ (sphereLaplaceC2 hV),
       ContinuousMap.toLp 2 (σₛ n) ℝ (sphereRestrictC0 hV.continuous)⟫ =
-      ∫ x : 𝕊 n, ‖tangentialGrad V x.1‖ ^ 2 ∂σₛ n := by
+      ∫ x : 𝕊 n, ‖tangentialGrad V x.val‖ ^ 2 ∂σₛ n := by
   rw [inner_toLp_toSphere_eq_integral]
   have hV1 : ContDiff ℝ 1 V := hV.of_le one_le_two
   have hibp := integral_sum_rotDeriv_mul_eq hV hV1
   have hrhs : ∫ x : 𝕊 n, (sphereLaplaceC2 hV) x * (sphereRestrictC0 hV.continuous) x ∂σₛ n =
       ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j V x.1 * rotDeriv i j V x.1) ∂σₛ n := hibp.symm
+        rotDeriv i j V x.val * rotDeriv i j V x.val) ∂σₛ n := hibp.symm
   rw [hrhs]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only
@@ -479,21 +479,21 @@ private lemma inner_sphereLaplaceC2_harmonic {n d : ℕ} {V : 𝔼 n → ℝ} (h
   have hW_cd : ∀ m : ℕ∞, ContDiff ℝ m W := fun m ↦
     (AnalyticOnNhd.eval_continuousLinearMap
       (EuclideanSpace.equiv (Fin n) ℝ).toContinuousLinearMap P).contDiff
-  have hYW : ∀ x : 𝕊 n, (sphereEval P) x = W x.1 := fun x ↦ sphereEval_apply P x
+  have hYW : ∀ x : 𝕊 n, (sphereEval P) x = W x.val := fun x ↦ sphereEval_apply P x
   have hibp1 : ∫ x : 𝕊 n, (sphereLaplaceC2 hV) x * (sphereEval P) x ∂σₛ n =
       ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j V x.1 * rotDeriv i j W x.1) ∂σₛ n := by
+        rotDeriv i j V x.val * rotDeriv i j W x.val) ∂σₛ n := by
     simp_rw [hYW]
     exact (integral_sum_rotDeriv_mul_eq hV (hW_cd 1)).symm
   have hibp2 : ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j W x.1 * rotDeriv i j V x.1) ∂σₛ n =
+        rotDeriv i j W x.val * rotDeriv i j V x.val) ∂σₛ n =
       ∫ x : 𝕊 n, (-(1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j (rotDeriv i j W) x.1) * V x.1 ∂σₛ n :=
+        rotDeriv i j (rotDeriv i j W) x.val) * V x.val ∂σₛ n :=
     integral_sum_rotDeriv_mul_eq (hW_cd 2) (hV.of_le one_le_two)
   have hsymm : ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j V x.1 * rotDeriv i j W x.1) ∂σₛ n =
+        rotDeriv i j V x.val * rotDeriv i j W x.val) ∂σₛ n =
       ∫ x : 𝕊 n, (1 / 2 : ℝ) * (∑ i : Fin n, ∑ j : Fin n,
-        rotDeriv i j W x.1 * rotDeriv i j V x.1) ∂σₛ n := by
+        rotDeriv i j W x.val * rotDeriv i j V x.val) ∂σₛ n := by
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     dsimp only
     congr 1
@@ -501,10 +501,10 @@ private lemma inner_sphereLaplaceC2_harmonic {n d : ℕ} {V : 𝔼 n → ℝ} (h
   rw [hibp1, hsymm, hibp2, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only [sphereRestrictC0]
-  have hcasimir : ∑ i : Fin n, ∑ j : Fin n, rotDeriv i j (rotDeriv i j W) x.1 =
-      -(2 * (d : ℝ) * ((d : ℝ) + (n : ℝ) - 2)) * W x.1 := by
-    have hstep (i j : Fin n) : rotDeriv i j (rotDeriv i j W) x.1 =
-        MvPolynomial.eval x.1.ofLp (angularDeriv i j (angularDeriv i j P)) := by
+  have hcasimir : ∑ i : Fin n, ∑ j : Fin n, rotDeriv i j (rotDeriv i j W) x.val =
+      -(2 * (d : ℝ) * ((d : ℝ) + (n : ℝ) - 2)) * W x.val := by
+    have hstep (i j : Fin n) : rotDeriv i j (rotDeriv i j W) x.val =
+        MvPolynomial.eval x.val.ofLp (angularDeriv i j (angularDeriv i j P)) := by
       have h1 : rotDeriv i j W = fun z : 𝔼 n ↦ MvPolynomial.eval z.ofLp (angularDeriv i j P) := by
         funext z; exact rotDeriv_eval_eq_eval_angularDeriv i j P z
       rw [h1, rotDeriv_eval_eq_eval_angularDeriv]
@@ -512,7 +512,7 @@ private lemma inner_sphereLaplaceC2_harmonic {n d : ℕ} {V : 𝔼 n → ℝ} (h
     rw [sum_sq_angularDeriv_eq_of_mem_harmonicSubmodule hP, smul_eq_C_mul, eval_mul, eval_C,
       Fintype.card_fin]
     push_cast
-    change -((2 * (d : ℝ) * ((d : ℝ) + (n : ℝ)) - 4 * (d : ℝ))) * W x.1 = _
+    change -((2 * (d : ℝ) * ((d : ℝ) + (n : ℝ)) - 4 * (d : ℝ))) * W x.val = _
     ring
   rw [hcasimir, hYW x]
   dsimp only [sphereRestrictC0, ContinuousMap.coe_mk]
@@ -524,7 +524,7 @@ private lemma hasSum_eigenvalue_mul_inner_sq {n : ℕ} [NeZero n] {V : 𝔼 n �
       ((idx.1 : ℝ) * ((idx.1 : ℝ) + (n : ℝ) - 2)) *
         ⟪sphericalHarmonicToSphereHilbertBasis (σ := Fin n) idx,
           ContinuousMap.toLp 2 (σₛ n) ℝ (sphereRestrictC0 hV.continuous)⟫ ^ 2)
-      (∫ x : 𝕊 n, ‖tangentialGrad V x.1‖ ^ 2 ∂σₛ n) := by
+      (∫ x : 𝕊 n, ‖tangentialGrad V x.val‖ ^ 2 ∂σₛ n) := by
   let b := sphericalHarmonicToSphereHilbertBasis (σ := Fin n)
   have hparseval := b.hasSum_inner_mul_inner
     (ContinuousMap.toLp 2 (σₛ n) ℝ (sphereLaplaceC2 hV))
@@ -540,17 +540,17 @@ private lemma hasSum_eigenvalue_mul_inner_sq {n : ℕ} [NeZero n] {V : 𝔼 n �
   ring
 
 private lemma poincare_euclideanSpace_of_contDiff_of_integral_eq_zero {n : ℕ} (hn : 2 ≤ n)
-    {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) (hmean : ∫ x : 𝕊 n, V x.1 ∂σₛ n = 0) :
-    ((n : ℝ) - 1) * ∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n ≤
-      ∫ x : 𝕊 n, ‖tangentialGrad V x.1‖ ^ 2 ∂σₛ n := by
+    {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) (hmean : ∫ x : 𝕊 n, V x.val ∂σₛ n = 0) :
+    ((n : ℝ) - 1) * ∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n ≤
+      ∫ x : 𝕊 n, ‖tangentialGrad V x.val‖ ^ 2 ∂σₛ n := by
   have _ : NeZero n := ⟨by omega⟩
   let b := sphericalHarmonicToSphereHilbertBasis (σ := Fin n)
   let vLp := ContinuousMap.toLp 2 (σₛ n) ℝ (sphereRestrictC0 hV.continuous)
-  have hv_sum : HasSum (fun idx ↦ ⟪b idx, vLp⟫ ^ 2) (∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n) := by
+  have hv_sum : HasSum (fun idx ↦ ⟪b idx, vLp⟫ ^ 2) (∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n) := by
     have hp := b.hasSum_inner_mul_inner vLp vLp
-    have hnorm : ⟪vLp, vLp⟫ = ∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n := by
+    have hnorm : ⟪vLp, vLp⟫ = ∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n := by
       rw [inner_toLp_toSphere_eq_integral]
-      exact integral_congr_ae (ae_of_all _ fun x ↦ (sq (V x.1)).symm)
+      exact integral_congr_ae (ae_of_all _ fun x ↦ (sq (V x.val)).symm)
     rw [hnorm] at hp
     refine hp.congr_fun fun idx ↦ ?_
     rw [real_inner_comm vLp, sq]
@@ -568,7 +568,7 @@ private lemma poincare_euclideanSpace_of_contDiff_of_integral_eq_zero {n : ℕ} 
       change ⟪sphericalHarmonicToSphereHilbertBasis (σ := Fin n) idx, vLp⟫ = 0
       rw [← hYeq, inner_toLp_toSphere_eq_integral]
       have hconst : ∀ x : 𝕊 n, (sphereEval p) x * (sphereRestrictC0 hV.continuous) x =
-          p.coeff 0 * V x.1 := fun x ↦ by
+          p.coeff 0 * V x.val := fun x ↦ by
         dsimp [sphereRestrictC0]
         rw [sphereEval_apply]
         conv_lhs => rw [hp0]
@@ -583,18 +583,18 @@ private lemma poincare_euclideanSpace_of_contDiff_of_integral_eq_zero {n : ℕ} 
     exact mul_le_mul_of_nonneg_right hle (sq_nonneg _)
 
 private lemma poincare_euclideanSpace_secondMode_of_contDiff_of_orth {n : ℕ} (hn : 2 ≤ n)
-    {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) (hmean : ∫ x : 𝕊 n, V x.1 ∂σₛ n = 0)
-    (horth : ∀ i : Fin n, ∫ x : 𝕊 n, V x.1 * x.1 i ∂σₛ n = 0) :
-    (2 * (n : ℝ)) * ∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n ≤
-      ∫ x : 𝕊 n, ‖tangentialGrad V x.1‖ ^ 2 ∂σₛ n := by
+    {V : 𝔼 n → ℝ} (hV : ContDiff ℝ 2 V) (hmean : ∫ x : 𝕊 n, V x.val ∂σₛ n = 0)
+    (horth : ∀ i : Fin n, ∫ x : 𝕊 n, V x.val * x.val i ∂σₛ n = 0) :
+    (2 * (n : ℝ)) * ∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n ≤
+      ∫ x : 𝕊 n, ‖tangentialGrad V x.val‖ ^ 2 ∂σₛ n := by
   have _ : NeZero n := ⟨by omega⟩
   let b := sphericalHarmonicToSphereHilbertBasis (σ := Fin n)
   let vLp := ContinuousMap.toLp 2 (σₛ n) ℝ (sphereRestrictC0 hV.continuous)
-  have hv_sum : HasSum (fun idx ↦ ⟪b idx, vLp⟫ ^ 2) (∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n) := by
+  have hv_sum : HasSum (fun idx ↦ ⟪b idx, vLp⟫ ^ 2) (∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n) := by
     have hp := b.hasSum_inner_mul_inner vLp vLp
-    have hnorm : ⟪vLp, vLp⟫ = ∫ x : 𝕊 n, (V x.1) ^ 2 ∂σₛ n := by
+    have hnorm : ⟪vLp, vLp⟫ = ∫ x : 𝕊 n, (V x.val) ^ 2 ∂σₛ n := by
       rw [inner_toLp_toSphere_eq_integral]
-      exact integral_congr_ae (ae_of_all _ fun x ↦ (sq (V x.1)).symm)
+      exact integral_congr_ae (ae_of_all _ fun x ↦ (sq (V x.val)).symm)
     rw [hnorm] at hp
     refine hp.congr_fun fun idx ↦ ?_
     rw [real_inner_comm vLp, sq]
@@ -612,7 +612,7 @@ private lemma poincare_euclideanSpace_secondMode_of_contDiff_of_orth {n : ℕ} (
       change ⟪sphericalHarmonicToSphereHilbertBasis (σ := Fin n) idx, vLp⟫ = 0
       rw [← hYeq, inner_toLp_toSphere_eq_integral]
       have hconst : ∀ x : 𝕊 n, (sphereEval p) x * (sphereRestrictC0 hV.continuous) x =
-          p.coeff 0 * V x.1 := fun x ↦ by
+          p.coeff 0 * V x.val := fun x ↦ by
         dsimp [sphereRestrictC0]
         rw [sphereEval_apply]
         conv_lhs => rw [hp0]
@@ -634,18 +634,18 @@ private lemma poincare_euclideanSpace_secondMode_of_contDiff_of_orth {n : ℕ} (
         rw [← hYeq, inner_toLp_toSphere_eq_integral]
         have hlin : (fun x : 𝕊 n ↦ (sphereEval p) x * (sphereRestrictC0 hV.continuous) x) =
             fun x : 𝕊 n ↦ ∑ i : Fin n,
-              p.coeff (Finsupp.single i 1) * (V x.1 * x.1 i) := by
+              p.coeff (Finsupp.single i 1) * (V x.val * x.val i) := by
           funext x
           dsimp [sphereRestrictC0]
           conv_lhs => rw [sphereEval_apply, hp1, map_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [smul_eq_C_mul, eval_mul, eval_C, eval_X]
+          rw [smul_eq_C_mul, eval_mul, eval_C, eval_X, Algebra.algebraMap_self, RingHom.id_apply]
           ring
         rw [hlin, integral_finsetSum _ fun i _ ↦ ?_]
         · simp_rw [integral_const_mul, horth, mul_zero, Finset.sum_const_zero]
-        · exact (continuous_const.mul ((hV.continuous.comp continuous_subtype_val).mul
+        · exact (continuous_const.mul ((hV.continuous.comp continuous_subtypeVal).mul
             ((EuclideanSpace.proj i).continuous.comp
-              continuous_subtype_val))).integrable_of_hasCompactSupport (.of_compactSpace _)
+              continuous_subtypeVal))).integrable_of_hasCompactSupport (.of_compactSpace _)
       rw [hinner0]
       simp
     · have hd2 : (2 : ℝ) ≤ idx.1 := by exact_mod_cast (by omega : 2 ≤ idx.1)
@@ -692,15 +692,15 @@ private lemma integral_sphere_restrict_eq_toSphere {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (g : E → ℝ) :
     ∫ x in sphere (0 : E) 1, g x ∂μHE[finrank ℝ E - 1] =
-      ∫ x : sphere (0 : E) 1, g x.1 ∂(volume : Measure E).toSphere := by
+      ∫ x : sphere (0 : E) 1, g x.val ∂(volume : Measure E).toSphere := by
   rw [euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map]
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
 
 private lemma average_sphere_restrict_eq_toSphere {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (g : E → ℝ) :
     (⨍ x in sphere (0 : E) 1, g x ∂μHE[finrank ℝ E - 1]) =
-      ⨍ x : sphere (0 : E) 1, g x.1 ∂(volume : Measure E).toSphere := by
+      ⨍ x : sphere (0 : E) 1, g x.val ∂(volume : Measure E).toSphere := by
   rw [average, average, Measure.restrict_apply_univ,
     euclideanHausdorffMeasure_sphere_zero_one, ← Measure.toSphere_apply_univ,
     integral_smul_measure, integral_smul_measure, integral_sphere_restrict_eq_toSphere]
@@ -718,17 +718,17 @@ private lemma toSphere_real_univ_pos {E : Type*} [NormedAddCommGroup E] [InnerPr
 private lemma integral_inner_mul_inner_toSphere {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (h1 : 1 ≤ finrank ℝ E) (u v : E) :
-    ∫ x : sphere (0 : E) 1, ⟪u, x.1⟫ * ⟪v, x.1⟫ ∂(volume : Measure E).toSphere =
+    ∫ x : sphere (0 : E) 1, ⟪u, x.val⟫ * ⟪v, x.val⟫ ∂(volume : Measure E).toSphere =
       ((volume : Measure E).toSphere.real univ / (finrank ℝ E : ℝ)) * ⟪u, v⟫ := by
   have _ : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hprob := integral_inner_mul_inner_uniformSphereMeasure (E := E) u v
   rw [uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul, ENNReal.toReal_inv] at hprob
   have hne : (volume : Measure E).toSphere.real univ ≠ 0 := toSphere_real_univ_pos.ne'
   rw [measureReal_def] at hne ⊢
-  calc ∫ x : sphere (0 : E) 1, ⟪u, x.1⟫ * ⟪v, x.1⟫ ∂(volume : Measure E).toSphere
+  calc ∫ x : sphere (0 : E) 1, ⟪u, x.val⟫ * ⟪v, x.val⟫ ∂(volume : Measure E).toSphere
       = ((volume : Measure E).toSphere univ).toReal *
           (((volume : Measure E).toSphere univ).toReal⁻¹ *
-            ∫ x : sphere (0 : E) 1, ⟪u, x.1⟫ * ⟪v, x.1⟫ ∂(volume : Measure E).toSphere) := by
+            ∫ x : sphere (0 : E) 1, ⟪u, x.val⟫ * ⟪v, x.val⟫ ∂(volume : Measure E).toSphere) := by
         field_simp [hne]
     _ = (((volume : Measure E).toSphere univ).toReal / (finrank ℝ E : ℝ)) * ⟪u, v⟫ := by
         rw [hprob]; ring
@@ -736,10 +736,10 @@ private lemma integral_inner_mul_inner_toSphere {E : Type*}
 private lemma integral_inner_toSphere_eq_zero {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (v : E) :
-    ∫ x : sphere (0 : E) 1, ⟪v, x.1⟫ ∂(volume : Measure E).toSphere = 0 := by
+    ∫ x : sphere (0 : E) 1, ⟪v, x.val⟫ ∂(volume : Measure E).toSphere = 0 := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim v 0]
-  · have hmean : ∫ x : sphere (0 : E) 1, ⟪v, x.1⟫ ∂uniformSphereMeasure E = 0 := by
+  · have hmean : ∫ x : sphere (0 : E) 1, ⟪v, x.val⟫ ∂uniformSphereMeasure E = 0 := by
       rw [integral_inner ((memLp_coe_uniformSphereMeasure 1).integrable le_rfl),
         integral_coe_uniformSphereMeasure, inner_zero_right]
     rw [uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul, ENNReal.toReal_inv] at hmean
@@ -750,66 +750,67 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
     [MeasurableSpace E] [BorelSpace E] (hn : 2 ≤ finrank ℝ E) {V : E → ℝ}
     (hV : ContDiff ℝ 2 V) :
     let σ := (volume : Measure E).toSphere
-    let m := ⨍ x : sphere (0 : E) 1, V x.1 ∂σ
-    let b := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, V x.1 • x.1 ∂σ
+    let m := ⨍ x : sphere (0 : E) 1, V x.val ∂σ
+    let b := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, V x.val • x.val ∂σ
     (2 * (finrank ℝ E : ℝ)) *
-        ((∫ x : sphere (0 : E) 1, (V x.1) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
+        ((∫ x : sphere (0 : E) 1, (V x.val) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
           (σ.real univ / (finrank ℝ E : ℝ)) * ‖b‖ ^ 2) ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.1‖ ^ 2 ∂σ := by
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.val‖ ^ 2 ∂σ := by
   have _ : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   set σ := (volume : Measure E).toSphere
-  set m : ℝ := ⨍ x : sphere (0 : E) 1, V x.1 ∂σ
-  set b : E := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, V x.1 • x.1 ∂σ
+  set m : ℝ := ⨍ x : sphere (0 : E) 1, V x.val ∂σ
+  set b : E := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, V x.val • x.val ∂σ
   have hσ_pos : 0 < σ.real univ := toSphere_real_univ_pos
   have hn_pos : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (by omega : 0 < finrank ℝ E)
   let W : E → ℝ := fun y ↦ V y - m - ⟪b, y⟫
   have hW_cd : ContDiff ℝ 2 W :=
     (hV.sub contDiff_const).sub ((innerSL ℝ b).contDiff)
-  have hV_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1) σ :=
-    (hV.continuous.comp continuous_subtype_val).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hV_smul_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1 • x.1) σ :=
-    ((hV.continuous.comp continuous_subtype_val).smul
-      continuous_subtype_val).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hm_int : ∫ x : sphere (0 : E) 1, V x.1 ∂σ = σ.real univ * m := by
-    have havg : m = (σ.real univ)⁻¹ * ∫ x : sphere (0 : E) 1, V x.1 ∂σ := by
-      rw [show m = ⨍ x : sphere (0 : E) 1, V x.1 ∂σ from rfl, average_eq, smul_eq_mul]
+  have hV_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val) σ :=
+    (hV.continuous.comp continuous_subtypeVal).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hV_smul_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val • x.val) σ :=
+    ((hV.continuous.comp continuous_subtypeVal).smul
+      continuous_subtypeVal).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hm_int : ∫ x : sphere (0 : E) 1, V x.val ∂σ = σ.real univ * m := by
+    have havg : m = (σ.real univ)⁻¹ * ∫ x : sphere (0 : E) 1, V x.val ∂σ := by
+      rw [show m = ⨍ x : sphere (0 : E) 1, V x.val ∂σ from rfl, average_eq, smul_eq_mul]
     rw [havg, ← mul_assoc, mul_inv_cancel₀ hσ_pos.ne', one_mul]
   have hb_inner (w : E) :
-      ∫ x : sphere (0 : E) 1, V x.1 * ⟪w, x.1⟫ ∂σ =
+      ∫ x : sphere (0 : E) 1, V x.val * ⟪w, x.val⟫ ∂σ =
         (σ.real univ / (finrank ℝ E : ℝ)) * ⟪w, b⟫ := by
-    have h1 : (fun x : sphere (0 : E) 1 ↦ V x.1 * ⟪w, x.1⟫) =
-        fun x : sphere (0 : E) 1 ↦ ⟪w, V x.1 • x.1⟫ := by
+    have h1 : (fun x : sphere (0 : E) 1 ↦ V x.val * ⟪w, x.val⟫) =
+        fun x : sphere (0 : E) 1 ↦ ⟪w, V x.val • x.val⟫ := by
       funext x; rw [real_inner_smul_right]
     rw [h1, integral_inner hV_smul_int]
     dsimp [b]
     rw [real_inner_smul_right]
     field_simp [hσ_pos.ne', hn_pos.ne']
-  have hW_mean : ∫ x : sphere (0 : E) 1, W x.1 ∂σ = 0 := by
-    have hint1 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1 - m) σ :=
+  have hW_mean : ∫ x : sphere (0 : E) 1, W x.val ∂σ = 0 := by
+    have hint1 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val - m) σ :=
       hV_int.sub (integrable_const m)
-    have hint2 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪b, x.1⟫) σ :=
-      ((innerSL ℝ b).continuous.comp continuous_subtype_val).integrable_of_hasCompactSupport
+    have hint2 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪b, x.val⟫) σ :=
+      ((innerSL ℝ b).continuous.comp continuous_subtypeVal).integrable_of_hasCompactSupport
         (.of_compactSpace _)
-    change ∫ x : sphere (0 : E) 1, (V x.1 - m - ⟪b, x.1⟫) ∂σ = 0
+    change ∫ x : sphere (0 : E) 1, (V x.val - m - ⟪b, x.val⟫) ∂σ = 0
     rw [integral_sub hint1 hint2, integral_sub hV_int (integrable_const m),
       hm_int, integral_const, smul_eq_mul, integral_inner_toSphere_eq_zero]
     ring
-  have hW_orth (w : E) : ∫ x : sphere (0 : E) 1, W x.1 * ⟪w, x.1⟫ ∂σ = 0 := by
+  have hW_orth (w : E) : ∫ x : sphere (0 : E) 1, W x.val * ⟪w, x.val⟫ ∂σ = 0 := by
     have hexp (x : sphere (0 : E) 1) :
-        W x.1 * ⟪w, x.1⟫ = (V x.1 * ⟪w, x.1⟫ - m * ⟪w, x.1⟫) - ⟪b, x.1⟫ * ⟪w, x.1⟫ := by
+        W x.val * ⟪w, x.val⟫ =
+            (V x.val * ⟪w, x.val⟫ - m * ⟪w, x.val⟫) - ⟪b, x.val⟫ * ⟪w, x.val⟫ := by
       dsimp [W]; ring
-    have hi1 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1 * ⟪w, x.1⟫) σ :=
-      ((hV.continuous.comp continuous_subtype_val).mul
-        ((innerSL ℝ w).continuous.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+    have hi1 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val * ⟪w, x.val⟫) σ :=
+      ((hV.continuous.comp continuous_subtypeVal).mul
+        ((innerSL ℝ w).continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
         (.of_compactSpace _)
-    have hi2 : Integrable (fun x : sphere (0 : E) 1 ↦ m * ⟪w, x.1⟫) σ :=
+    have hi2 : Integrable (fun x : sphere (0 : E) 1 ↦ m * ⟪w, x.val⟫) σ :=
       (continuous_const.mul ((innerSL ℝ w).continuous.comp
-        continuous_subtype_val)).integrable_of_hasCompactSupport (.of_compactSpace _)
-    have hi3 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪b, x.1⟫ * ⟪w, x.1⟫) σ :=
-      (((innerSL ℝ b).continuous.comp continuous_subtype_val).mul
-        ((innerSL ℝ w).continuous.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+        continuous_subtypeVal)).integrable_of_hasCompactSupport (.of_compactSpace _)
+    have hi3 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪b, x.val⟫ * ⟪w, x.val⟫) σ :=
+      (((innerSL ℝ b).continuous.comp continuous_subtypeVal).mul
+        ((innerSL ℝ w).continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
         (.of_compactSpace _)
-    have hi12 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1 * ⟪w, x.1⟫ - m * ⟪w, x.1⟫) σ :=
+    have hi12 : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val * ⟪w, x.val⟫ - m * ⟪w, x.val⟫) σ :=
       hi1.sub hi2
     simp_rw [hexp]
     rw [integral_sub hi12 hi3, integral_sub hi1 hi2, integral_const_mul,
@@ -819,60 +820,60 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
   let l : 𝔼 (finrank ℝ E) ≃ₗᵢ[ℝ] E := (stdOrthonormalBasis ℝ E).repr.symm
   let WE : 𝔼 (finrank ℝ E) → ℝ := W ∘ l
   have hWE_cd : ContDiff ℝ 2 WE := hW_cd.comp l.contDiff
-  have hWE_mean : ∫ x : 𝕊 (finrank ℝ E), WE x.1 ∂σₛ (finrank ℝ E) = 0 := by
-    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.1)
+  have hWE_mean : ∫ x : 𝕊 (finrank ℝ E), WE x.val ∂σₛ (finrank ℝ E) = 0 := by
+    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.val)
     simpa [WE] using htr.trans hW_mean
   have hWE_orth (i : Fin (finrank ℝ E)) :
-      ∫ x : 𝕊 (finrank ℝ E), WE x.1 * x.1 i ∂σₛ (finrank ℝ E) = 0 := by
+      ∫ x : 𝕊 (finrank ℝ E), WE x.val * x.val i ∂σₛ (finrank ℝ E) = 0 := by
     let w : E := l (EuclideanSpace.single i 1)
-    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.1 * ⟪w, y.1⟫)
+    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.val * ⟪w, y.val⟫)
     have hpt (x : 𝕊 (finrank ℝ E)) :
-        W (l x.1) * ⟪w, l x.1⟫ = WE x.1 * x.1 i := by
+        W (l x.val) * ⟪w, l x.val⟫ = WE x.val * x.val i := by
       dsimp [WE, w]
       simp [l.inner_map_map, EuclideanSpace.inner_single_left]
     simpa [hpt] using htr.trans (hW_orth w)
   have hWE_poinc := poincare_euclideanSpace_secondMode_of_contDiff_of_orth hn hWE_cd
     hWE_mean hWE_orth
   -- Relate L² norm of WE and tangentialGrad of WE back to W and V on E
-  have hW_l2 : ∫ x : 𝕊 (finrank ℝ E), (WE x.1) ^ 2 ∂σₛ (finrank ℝ E) =
-      ∫ y : sphere (0 : E) 1, (W y.1) ^ 2 ∂σ := by
-    simpa [WE] using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (W y.1) ^ 2)
-  have hW_tgrad : ∫ x : 𝕊 (finrank ℝ E), ‖tangentialGrad WE x.1‖ ^ 2 ∂σₛ (finrank ℝ E) =
-      ∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.1‖ ^ 2 ∂σ := by
+  have hW_l2 : ∫ x : 𝕊 (finrank ℝ E), (WE x.val) ^ 2 ∂σₛ (finrank ℝ E) =
+      ∫ y : sphere (0 : E) 1, (W y.val) ^ 2 ∂σ := by
+    simpa [WE] using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (W y.val) ^ 2)
+  have hW_tgrad : ∫ x : 𝕊 (finrank ℝ E), ‖tangentialGrad WE x.val‖ ^ 2 ∂σₛ (finrank ℝ E) =
+      ∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.val‖ ^ 2 ∂σ := by
     have hpt (x : 𝕊 (finrank ℝ E)) :
-        ‖tangentialGrad WE x.1‖ ^ 2 = ‖tangentialGrad W (l x.1)‖ ^ 2 := by
+        ‖tangentialGrad WE x.val‖ ^ 2 = ‖tangentialGrad W (l x.val)‖ ^ 2 := by
       dsimp only [WE]
       rw [tangentialGrad_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map]
     simp_rw [hpt]
     simpa only [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
-      integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad W y.1‖ ^ 2)
+      integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad W y.val‖ ^ 2)
   rw [hW_l2, hW_tgrad] at hWE_poinc
   -- Compute ∫ W^2 and ∫ ‖tangentialGrad W‖^2 in terms of V
-  have hW_sq_eq : ∫ y : sphere (0 : E) 1, (W y.1) ^ 2 ∂σ =
-      (∫ y : sphere (0 : E) 1, (V y.1) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
+  have hW_sq_eq : ∫ y : sphere (0 : E) 1, (W y.val) ^ 2 ∂σ =
+      (∫ y : sphere (0 : E) 1, (V y.val) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
         (σ.real univ / (finrank ℝ E : ℝ)) * ‖b‖ ^ 2 := by
     have hpt (y : sphere (0 : E) 1) :
-        (V y.1) ^ 2 = (W y.1) ^ 2 + m ^ 2 + ⟪b, y.1⟫ ^ 2 +
-          2 * m * W y.1 + 2 * (W y.1 * ⟪b, y.1⟫) + 2 * m * ⟪b, y.1⟫ := by
-      rw [show V y.1 = W y.1 + m + ⟪b, y.1⟫ by dsimp [W]; ring]; ring
+        (V y.val) ^ 2 = (W y.val) ^ 2 + m ^ 2 + ⟪b, y.val⟫ ^ 2 +
+          2 * m * W y.val + 2 * (W y.val * ⟪b, y.val⟫) + 2 * m * ⟪b, y.val⟫ := by
+      rw [show V y.val = W y.val + m + ⟪b, y.val⟫ by dsimp [W]; ring]; ring
     have hint_c {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) : Integrable f σ :=
       hf.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have hcW : Continuous (fun y : sphere (0 : E) 1 ↦ W y.1) :=
-      hW_cd.continuous.comp continuous_subtype_val
-    have hcb : Continuous (fun y : sphere (0 : E) 1 ↦ ⟪b, y.1⟫) :=
-      (innerSL ℝ b).continuous.comp continuous_subtype_val
-    have hv2 : ∫ y : sphere (0 : E) 1, (V y.1) ^ 2 ∂σ =
-        (∫ y : sphere (0 : E) 1, (W y.1) ^ 2 ∂σ) + (∫ _ : sphere (0 : E) 1, m ^ 2 ∂σ) +
-        (∫ y : sphere (0 : E) 1, ⟪b, y.1⟫ ^ 2 ∂σ) + (∫ y : sphere (0 : E) 1, 2 * m * W y.1 ∂σ) +
-        (∫ y : sphere (0 : E) 1, 2 * (W y.1 * ⟪b, y.1⟫) ∂σ) +
-        (∫ y : sphere (0 : E) 1, 2 * m * ⟪b, y.1⟫ ∂σ) := by
+    have hcW : Continuous (fun y : sphere (0 : E) 1 ↦ W y.val) :=
+      hW_cd.continuous.comp continuous_subtypeVal
+    have hcb : Continuous (fun y : sphere (0 : E) 1 ↦ ⟪b, y.val⟫) :=
+      (innerSL ℝ b).continuous.comp continuous_subtypeVal
+    have hv2 : ∫ y : sphere (0 : E) 1, (V y.val) ^ 2 ∂σ =
+        (∫ y : sphere (0 : E) 1, (W y.val) ^ 2 ∂σ) + (∫ _ : sphere (0 : E) 1, m ^ 2 ∂σ) +
+        (∫ y : sphere (0 : E) 1, ⟪b, y.val⟫ ^ 2 ∂σ) + (∫ y : sphere (0 : E) 1, 2 * m * W y.val ∂σ) +
+        (∫ y : sphere (0 : E) 1, 2 * (W y.val * ⟪b, y.val⟫) ∂σ) +
+        (∫ y : sphere (0 : E) 1, 2 * m * ⟪b, y.val⟫ ∂σ) := by
       simp_rw [hpt]
       rw [integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)),
         integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)),
         integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)),
         integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)),
         integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop))]
-    have hb2 : ∫ y : sphere (0 : E) 1, ⟪b, y.1⟫ ^ 2 ∂σ =
+    have hb2 : ∫ y : sphere (0 : E) 1, ⟪b, y.val⟫ ^ 2 ∂σ =
         (σ.real univ / (finrank ℝ E : ℝ)) * ‖b‖ ^ 2 := by
       simp_rw [sq ⟪b, _⟫]
       rw [integral_inner_mul_inner_toSphere (by omega) b b, real_inner_self_eq_norm_sq]
@@ -880,10 +881,10 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
       integral_const_mul, hW_orth b, mul_zero,
       integral_const_mul, integral_inner_toSphere_eq_zero, mul_zero] at hv2
     linarith
-  have hW_grad_le : ∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.1‖ ^ 2 ∂σ ≤
-      ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.1‖ ^ 2 ∂σ := by
+  have hW_grad_le : ∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.val‖ ^ 2 ∂σ ≤
+      ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.val‖ ^ 2 ∂σ := by
     have horth_tgrad : ∫ y : sphere (0 : E) 1,
-        ⟪tangentialGrad W y.1, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1⟫ ∂σ = 0 := by
+        ⟪tangentialGrad W y.val, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val⟫ ∂σ = 0 := by
       let bE : 𝔼 (finrank ℝ E) := l.symm b
       let BE : 𝔼 (finrank ℝ E) → ℝ := fun x ↦ ⟪bE, x⟫
       have hBE_cd : ContDiff ℝ 2 BE := (innerSL ℝ bE).contDiff
@@ -900,29 +901,29 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
         exact mem_harmonicSubmodule_iff.mpr ⟨hhom, hhom.laplacian_eq_zero_of_le_one le_rfl⟩
       have hpol_pt (x : 𝕊 (finrank ℝ E)) :
           (1 / 2 : ℝ) * ∑ i : Fin (finrank ℝ E), ∑ j : Fin (finrank ℝ E),
-            rotDeriv i j WE x.1 * rotDeriv i j BE x.1 =
-          ⟪tangentialGrad WE x.1, tangentialGrad BE x.1⟫ := by
-        have hx1 : ‖x.1‖ = 1 := norm_eq_of_mem_sphere x
-        have hdWE : DifferentiableAt ℝ WE x.1 := (hWE_cd.differentiable (by simp)) x.1
-        have hdBE : DifferentiableAt ℝ BE x.1 := (hBE_cd.differentiable (by simp)) x.1
+            rotDeriv i j WE x.val * rotDeriv i j BE x.val =
+          ⟪tangentialGrad WE x.val, tangentialGrad BE x.val⟫ := by
+        have hx1 : ‖x.val‖ = 1 := norm_eq_of_mem_sphere x
+        have hdWE : DifferentiableAt ℝ WE x.val := (hWE_cd.differentiable (by simp)) x.val
+        have hdBE : DifferentiableAt ℝ BE x.val := (hBE_cd.differentiable (by simp)) x.val
         have hsum_sq := sum_sq_rotDeriv_eq_norm_tangentialGrad_sq (f := WE + BE) hx1
         have hwe_sq := sum_sq_rotDeriv_eq_norm_tangentialGrad_sq (f := WE) hx1
         have hbe_sq := sum_sq_rotDeriv_eq_norm_tangentialGrad_sq (f := BE) hx1
         have hrot_add (i j : Fin (finrank ℝ E)) :
-            rotDeriv i j (WE + BE) x.1 = rotDeriv i j WE x.1 + rotDeriv i j BE x.1 := by
+            rotDeriv i j (WE + BE) x.val = rotDeriv i j WE x.val + rotDeriv i j BE x.val := by
           simp [rotDeriv, fderiv_add hdWE hdBE]
         simp_rw [hrot_add] at hsum_sq
         rw [tangentialGrad_add hdWE hdBE, norm_add_sq_real] at hsum_sq
         have hexp : ∑ i : Fin (finrank ℝ E), ∑ j : Fin (finrank ℝ E),
-            (rotDeriv i j WE x.1 + rotDeriv i j BE x.1) ^ 2 =
-            (∑ i, ∑ j, (rotDeriv i j WE x.1) ^ 2) +
-              2 * (∑ i, ∑ j, rotDeriv i j WE x.1 * rotDeriv i j BE x.1) +
-              (∑ i, ∑ j, (rotDeriv i j BE x.1) ^ 2) := by
+            (rotDeriv i j WE x.val + rotDeriv i j BE x.val) ^ 2 =
+            (∑ i, ∑ j, (rotDeriv i j WE x.val) ^ 2) +
+              2 * (∑ i, ∑ j, rotDeriv i j WE x.val * rotDeriv i j BE x.val) +
+              (∑ i, ∑ j, (rotDeriv i j BE x.val) ^ 2) := by
           have hsq2 (a c : ℝ) : (a + c) ^ 2 = a ^ 2 + 2 * (a * c) + c ^ 2 := by ring
           simp_rw [hsq2, Finset.sum_add_distrib, ← Finset.mul_sum]
         linarith
       have hint_E : ∫ x : 𝕊 (finrank ℝ E),
-          ⟪tangentialGrad WE x.1, tangentialGrad BE x.1⟫ ∂σₛ (finrank ℝ E) = 0 := by
+          ⟪tangentialGrad WE x.val, tangentialGrad BE x.val⟫ ∂σₛ (finrank ℝ E) = 0 := by
         simp_rw [← hpol_pt]
         rw [integral_sum_rotDeriv_mul_eq hWE_cd (hBE_cd.of_le one_le_two)]
         have hY : sphereEval (∑ i : Fin (finrank ℝ E), C (bE i) * X i) ∈
@@ -931,26 +932,27 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
         have hspec := inner_sphereLaplaceC2_harmonic hWE_cd hY
         rw [inner_toLp_toSphere_eq_integral, inner_toLp_toSphere_eq_integral] at hspec
         simp_rw [show ∀ x : 𝕊 (finrank ℝ E),
-            (sphereEval (∑ i : Fin (finrank ℝ E), C (bE i) * X i)) x = BE x.1 from
-          fun x ↦ by rw [sphereEval_apply, hBE_eval]] at hspec
-        change ∫ x : 𝕊 (finrank ℝ E), (sphereLaplaceC2 hWE_cd) x * BE x.1 ∂σₛ (finrank ℝ E) = 0
+            (sphereEval (∑ i : Fin (finrank ℝ E), C (bE i) * X i)) x = BE x.val from fun x ↦ by
+              simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply, hBE_eval]]
+          at hspec
+        change ∫ x : 𝕊 (finrank ℝ E), (sphereLaplaceC2 hWE_cd) x * BE x.val ∂σₛ (finrank ℝ E) = 0
         rw [hspec]
         have hrhs0 : ∫ x : 𝕊 (finrank ℝ E),
-            (sphereRestrictC0 hWE_cd.continuous) x * BE x.1 ∂σₛ (finrank ℝ E) = 0 := by
+            (sphereRestrictC0 hWE_cd.continuous) x * BE x.val ∂σₛ (finrank ℝ E) = 0 := by
           have hlin : (fun x : 𝕊 (finrank ℝ E) ↦
-              (sphereRestrictC0 hWE_cd.continuous) x * BE x.1) =
-              fun x : 𝕊 (finrank ℝ E) ↦ ∑ i : Fin (finrank ℝ E), bE i * (WE x.1 * x.1 i) := by
+              (sphereRestrictC0 hWE_cd.continuous) x * BE x.val) =
+              fun x : 𝕊 (finrank ℝ E) ↦ ∑ i : Fin (finrank ℝ E), bE i * (WE x.val * x.val i) := by
             funext x; dsimp [sphereRestrictC0, BE]
             simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Finset.mul_sum]
             exact Finset.sum_congr rfl fun i _ ↦ by ring
           rw [hlin, integral_finsetSum _ fun i _ ↦ ?_]
           · simp_rw [integral_const_mul, hWE_orth, mul_zero, Finset.sum_const_zero]
-          · exact (continuous_const.mul ((hWE_cd.continuous.comp continuous_subtype_val).mul
+          · exact (continuous_const.mul ((hWE_cd.continuous.comp continuous_subtypeVal).mul
               ((EuclideanSpace.proj i).continuous.comp
-                continuous_subtype_val))).integrable_of_hasCompactSupport (.of_compactSpace _)
+                continuous_subtypeVal))).integrable_of_hasCompactSupport (.of_compactSpace _)
         rw [hrhs0, mul_zero]
       have htr := integral_toSphere_comp_linearIsometryEquiv l
-        (fun y ↦ ⟪tangentialGrad W y.1, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1⟫)
+        (fun y ↦ ⟪tangentialGrad W y.val, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val⟫)
       rw [← htr, ← hint_E]
       refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
       simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply, WE]
@@ -959,40 +961,40 @@ private lemma poincare_toSphere_general_secondMode_of_contDiff {E : Type*}
       rw [hbe_comp, tangentialGrad_comp_linearIsometryEquiv,
         tangentialGrad_comp_linearIsometryEquiv, l.symm.inner_map_map]
     have hV_tgrad (y : sphere (0 : E) 1) :
-        ‖tangentialGrad V y.1‖ ^ 2 =
-          ‖tangentialGrad W y.1‖ ^ 2 +
-            2 * ⟪tangentialGrad W y.1, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1⟫ +
-            ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1‖ ^ 2 := by
-      have hdW : DifferentiableAt ℝ W y.1 := (hW_cd.differentiable (by simp)) y.1
-      have hdm : DifferentiableAt ℝ (fun _ : E ↦ m) y.1 := differentiableAt_const m
-      have hdb : DifferentiableAt ℝ (fun z : E ↦ ⟪b, z⟫) y.1 := (innerSL ℝ b).differentiableAt
+        ‖tangentialGrad V y.val‖ ^ 2 =
+          ‖tangentialGrad W y.val‖ ^ 2 +
+            2 * ⟪tangentialGrad W y.val, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val⟫ +
+            ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val‖ ^ 2 := by
+      have hdW : DifferentiableAt ℝ W y.val := (hW_cd.differentiable (by simp)) y.val
+      have hdm : DifferentiableAt ℝ (fun _ : E ↦ m) y.val := differentiableAt_const m
+      have hdb : DifferentiableAt ℝ (fun z : E ↦ ⟪b, z⟫) y.val := (innerSL ℝ b).differentiableAt
       conv_lhs => rw [show V = (W + fun _ ↦ m) + fun z ↦ ⟪b, z⟫ by funext z; dsimp [W]; ring]
       rw [tangentialGrad_add (hdW.add hdm) hdb, tangentialGrad_add hdW hdm,
         tangentialGrad_const, add_zero, norm_add_sq_real]
     have hint_c {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) : Integrable f σ :=
       hf.integrable_of_hasCompactSupport (.of_compactSpace _)
     have hct {f : E → ℝ} (hf : ContDiff ℝ 2 f) :
-        Continuous fun y : sphere (0 : E) 1 ↦ tangentialGrad f y.1 :=
+        Continuous fun y : sphere (0 : E) 1 ↦ tangentialGrad f y.val :=
       (((hf.continuous_gradient (by simp)).sub
         (((hf.continuous_gradient (by simp)).inner continuous_id).smul
-          continuous_id)).comp continuous_subtype_val)
+          continuous_id)).comp continuous_subtypeVal)
     have hctW := hct hW_cd
     have hctB := hct ((innerSL ℝ b).contDiff (n := 2))
-    have hV_int_eq : ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.1‖ ^ 2 ∂σ =
-        (∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.1‖ ^ 2 ∂σ) +
+    have hV_int_eq : ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.val‖ ^ 2 ∂σ =
+        (∫ y : sphere (0 : E) 1, ‖tangentialGrad W y.val‖ ^ 2 ∂σ) +
         2 * (∫ y : sphere (0 : E) 1,
-          ⟪tangentialGrad W y.1, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1⟫ ∂σ) +
-        (∫ y : sphere (0 : E) 1, ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1‖ ^ 2 ∂σ) := by
+          ⟪tangentialGrad W y.val, tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val⟫ ∂σ) +
+        (∫ y : sphere (0 : E) 1, ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val‖ ^ 2 ∂σ) := by
       simp_rw [hV_tgrad]
       rw [integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)),
         integral_add (hint_c (by fun_prop)) (hint_c (by fun_prop)), integral_const_mul]
     rw [horth_tgrad, mul_zero, add_zero] at hV_int_eq
     linarith [integral_nonneg (μ := σ) fun y : sphere (0 : E) 1 ↦
-      sq_nonneg ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.1‖]
+      sq_nonneg ‖tangentialGrad (fun z : E ↦ ⟪b, z⟫) y.val‖]
   change (2 * (finrank ℝ E : ℝ)) *
-      ((∫ x : sphere (0 : E) 1, (V x.1) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
+      ((∫ x : sphere (0 : E) 1, (V x.val) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
         (σ.real univ / (finrank ℝ E : ℝ)) * ‖b‖ ^ 2) ≤
-    ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.1‖ ^ 2 ∂σ
+    ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.val‖ ^ 2 ∂σ
   rw [hW_sq_eq] at hWE_poinc
   linarith [hWE_poinc, hW_grad_le]
 
@@ -1001,46 +1003,46 @@ private lemma poincare_toSphere_general_firstMode_of_contDiff {E : Type*}
     [MeasurableSpace E] [BorelSpace E] (hn : 2 ≤ finrank ℝ E) {V : E → ℝ}
     (hV : ContDiff ℝ 2 V) :
     let σ := (volume : Measure E).toSphere
-    let m := ⨍ x : sphere (0 : E) 1, V x.1 ∂σ
-    ((finrank ℝ E : ℝ) - 1) * ∫ x : sphere (0 : E) 1, (V x.1 - m) ^ 2 ∂σ ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.1‖ ^ 2 ∂σ := by
+    let m := ⨍ x : sphere (0 : E) 1, V x.val ∂σ
+    ((finrank ℝ E : ℝ) - 1) * ∫ x : sphere (0 : E) 1, (V x.val - m) ^ 2 ∂σ ≤
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad V x.val‖ ^ 2 ∂σ := by
   have _ : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   set σ := (volume : Measure E).toSphere
-  set m : ℝ := ⨍ x : sphere (0 : E) 1, V x.1 ∂σ
+  set m : ℝ := ⨍ x : sphere (0 : E) 1, V x.val ∂σ
   have hσ_pos : 0 < σ.real univ := toSphere_real_univ_pos
   let W : E → ℝ := fun y ↦ V y - m
   have hW_cd : ContDiff ℝ 2 W := hV.sub contDiff_const
-  have hV_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.1) σ :=
-    (hV.continuous.comp continuous_subtype_val).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hm_int : ∫ x : sphere (0 : E) 1, V x.1 ∂σ = σ.real univ * m := by
-    have havg : m = (σ.real univ)⁻¹ * ∫ x : sphere (0 : E) 1, V x.1 ∂σ := by
-      rw [show m = ⨍ x : sphere (0 : E) 1, V x.1 ∂σ from rfl, average_eq, smul_eq_mul]
+  have hV_int : Integrable (fun x : sphere (0 : E) 1 ↦ V x.val) σ :=
+    (hV.continuous.comp continuous_subtypeVal).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hm_int : ∫ x : sphere (0 : E) 1, V x.val ∂σ = σ.real univ * m := by
+    have havg : m = (σ.real univ)⁻¹ * ∫ x : sphere (0 : E) 1, V x.val ∂σ := by
+      rw [show m = ⨍ x : sphere (0 : E) 1, V x.val ∂σ from rfl, average_eq, smul_eq_mul]
     rw [havg, ← mul_assoc, mul_inv_cancel₀ hσ_pos.ne', one_mul]
-  have hW_mean : ∫ x : sphere (0 : E) 1, W x.1 ∂σ = 0 := by
-    change ∫ x : sphere (0 : E) 1, (V x.1 - m) ∂σ = 0
+  have hW_mean : ∫ x : sphere (0 : E) 1, W x.val ∂σ = 0 := by
+    change ∫ x : sphere (0 : E) 1, (V x.val - m) ∂σ = 0
     rw [integral_sub hV_int (integrable_const m), hm_int, integral_const, smul_eq_mul, sub_self]
   let l : 𝔼 (finrank ℝ E) ≃ₗᵢ[ℝ] E := (stdOrthonormalBasis ℝ E).repr.symm
   let WE : 𝔼 (finrank ℝ E) → ℝ := W ∘ l
   have hWE_cd : ContDiff ℝ 2 WE := hW_cd.comp l.contDiff
-  have hWE_mean : ∫ x : 𝕊 (finrank ℝ E), WE x.1 ∂σₛ (finrank ℝ E) = 0 := by
-    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.1)
+  have hWE_mean : ∫ x : 𝕊 (finrank ℝ E), WE x.val ∂σₛ (finrank ℝ E) = 0 := by
+    have htr := integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ W y.val)
     simpa [WE] using htr.trans hW_mean
   have hWE_poinc := poincare_euclideanSpace_of_contDiff_of_integral_eq_zero hn hWE_cd hWE_mean
-  have hW_l2 : ∫ x : 𝕊 (finrank ℝ E), (WE x.1) ^ 2 ∂σₛ (finrank ℝ E) =
-      ∫ y : sphere (0 : E) 1, (V y.1 - m) ^ 2 ∂σ := by
-    simpa [WE, W] using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (W y.1) ^ 2)
-  have hW_tgrad : ∫ x : 𝕊 (finrank ℝ E), ‖tangentialGrad WE x.1‖ ^ 2 ∂σₛ (finrank ℝ E) =
-      ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.1‖ ^ 2 ∂σ := by
+  have hW_l2 : ∫ x : 𝕊 (finrank ℝ E), (WE x.val) ^ 2 ∂σₛ (finrank ℝ E) =
+      ∫ y : sphere (0 : E) 1, (V y.val - m) ^ 2 ∂σ := by
+    simpa [WE, W] using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (W y.val) ^ 2)
+  have hW_tgrad : ∫ x : 𝕊 (finrank ℝ E), ‖tangentialGrad WE x.val‖ ^ 2 ∂σₛ (finrank ℝ E) =
+      ∫ y : sphere (0 : E) 1, ‖tangentialGrad V y.val‖ ^ 2 ∂σ := by
     have hpt (x : 𝕊 (finrank ℝ E)) :
-        ‖tangentialGrad WE x.1‖ ^ 2 = ‖tangentialGrad V (l x.1)‖ ^ 2 := by
+        ‖tangentialGrad WE x.val‖ ^ 2 = ‖tangentialGrad V (l x.val)‖ ^ 2 := by
       dsimp only [WE]
       rw [tangentialGrad_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map]
-      have hdV : DifferentiableAt ℝ V (l x.1) := (hV.differentiable (by simp)) (l x.1)
-      have hdm : DifferentiableAt ℝ (fun _ : E ↦ m) (l x.1) := differentiableAt_const m
-      change ‖tangentialGrad (V - fun _ ↦ m) (l x.1)‖ ^ 2 = _
+      have hdV : DifferentiableAt ℝ V (l x.val) := (hV.differentiable (by simp)) (l x.val)
+      have hdm : DifferentiableAt ℝ (fun _ : E ↦ m) (l x.val) := differentiableAt_const m
+      change ‖tangentialGrad (V - fun _ ↦ m) (l x.val)‖ ^ 2 = _
       rw [tangentialGrad_sub hdV hdm, tangentialGrad_const, sub_zero]
     simp_rw [hpt]
-    simpa using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad V y.1‖ ^ 2)
+    simpa using integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad V y.val‖ ^ 2)
   rwa [hW_l2, hW_tgrad] at hWE_poinc
 
 end ContDiffPoincare
@@ -1060,19 +1062,19 @@ theorem poincare_toSphere_of_contDiff (hn : 2 ≤ finrank ℝ E) {u : E → ℝ}
     (hu : ContDiff ℝ 2 u) :
     ((finrank ℝ E : ℝ) - 1) *
         (∫ x : sphere (0 : E) 1,
-          (u x.1 - ⨍ y : sphere (0 : E) 1, u y.1 ∂(volume : Measure E).toSphere) ^ 2
+          (u x.val - ⨍ y : sphere (0 : E) 1, u y.val ∂(volume : Measure E).toSphere) ^ 2
           ∂(volume : Measure E).toSphere) ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂(volume : Measure E).toSphere :=
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂(volume : Measure E).toSphere :=
   poincare_toSphere_general_firstMode_of_contDiff hn hu
 
 /-- **Mean-zero $C^2$ spherical Poincaré inequality (`volume.toSphere`).** -/
 theorem poincare_toSphere_of_contDiff_of_integral_eq_zero (hn : 2 ≤ finrank ℝ E) {u : E → ℝ}
     (hu : ContDiff ℝ 2 u)
-    (hmean : ∫ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere = 0) :
+    (hmean : ∫ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere = 0) :
     ((finrank ℝ E : ℝ) - 1) *
-        (∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
-  have havg : (⨍ y : sphere (0 : E) 1, u y.1 ∂(volume : Measure E).toSphere) = 0 := by
+        (∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) ≤
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
+  have havg : (⨍ y : sphere (0 : E) 1, u y.val ∂(volume : Measure E).toSphere) = 0 := by
     rw [average_eq, hmean, smul_zero]
   simpa [havg] using poincare_toSphere_of_contDiff hn hu
 
@@ -1082,12 +1084,12 @@ mean and the degree-`1` spherical harmonic projection yields the `2 * finrank �
 theorem poincare_toSphere_secondMode_general_of_contDiff (hn : 2 ≤ finrank ℝ E) {u : E → ℝ}
     (hu : ContDiff ℝ 2 u) :
     let σ := (volume : Measure E).toSphere
-    let m := ⨍ x : sphere (0 : E) 1, u x.1 ∂σ
-    let b := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, u x.1 • x.1 ∂σ
+    let m := ⨍ x : sphere (0 : E) 1, u x.val ∂σ
+    let b := ((finrank ℝ E : ℝ) / σ.real univ) • ∫ x : sphere (0 : E) 1, u x.val • x.val ∂σ
     (2 * (finrank ℝ E : ℝ)) *
-        ((∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
+        ((∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂σ) - σ.real univ * m ^ 2 -
           (σ.real univ / (finrank ℝ E : ℝ)) * ‖b‖ ^ 2) ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂σ :=
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂σ :=
   poincare_toSphere_general_secondMode_of_contDiff hn hu
 
 /-- **Sharp second-mode (barycenter-orthogonal) spherical Poincaré inequality for $C^2$ functions
@@ -1096,23 +1098,24 @@ spherical mean and zero first moments `∀ v : E, ∫ u x * ⟪x, v⟫ = 0`, the
 improves from `n - 1` to `2 * n`. -/
 theorem poincare_toSphere_secondMode_of_contDiff (hn : 2 ≤ finrank ℝ E) {u : E → ℝ}
     (hu : ContDiff ℝ 2 u)
-    (hmean : ∫ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere = 0)
-    (horth : ∀ v : E, ∫ x : sphere (0 : E) 1, u x.1 * ⟪x.1, v⟫ ∂(volume : Measure E).toSphere = 0) :
+    (hmean : ∫ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere = 0)
+    (horth : ∀ v : E, ∫ x : sphere
+        (0 : E) 1, u x.val * ⟪x.val, v⟫ ∂(volume : Measure E).toSphere = 0) :
     (2 * (finrank ℝ E : ℝ)) *
-        (∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) ≤
-      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
+        (∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) ≤
+      ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
   have hgen := poincare_toSphere_general_secondMode_of_contDiff hn hu
   dsimp only at hgen
-  have havg : (⨍ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere) = 0 := by
+  have havg : (⨍ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere) = 0 := by
     rw [average_eq, hmean, smul_zero]
-  have hbary : ∫ x : sphere (0 : E) 1, u x.1 • x.1 ∂(volume : Measure E).toSphere = 0 := by
-    have hint : Integrable (fun x : sphere (0 : E) 1 ↦ u x.1 • x.1)
+  have hbary : ∫ x : sphere (0 : E) 1, u x.val • x.val ∂(volume : Measure E).toSphere = 0 := by
+    have hint : Integrable (fun x : sphere (0 : E) 1 ↦ u x.val • x.val)
         (volume : Measure E).toSphere :=
-      ((hu.continuous.comp continuous_subtype_val).smul
-        continuous_subtype_val).integrable_of_hasCompactSupport (.of_compactSpace _)
+      ((hu.continuous.comp continuous_subtypeVal).smul
+        continuous_subtypeVal).integrable_of_hasCompactSupport (.of_compactSpace _)
     refine ext_inner_right ℝ fun v ↦ ?_
     rw [inner_zero_left, real_inner_comm, ← integral_inner hint]
-    have hpt (x : sphere (0 : E) 1) : ⟪v, u x.1 • x.1⟫ = u x.1 * ⟪x.1, v⟫ := by
+    have hpt (x : sphere (0 : E) 1) : ⟪v, u x.val • x.val⟫ = u x.val * ⟪x.val, v⟫ := by
       rw [real_inner_smul_right, real_inner_comm]
     simp_rw [hpt]
     exact horth v
@@ -1120,10 +1123,10 @@ theorem poincare_toSphere_secondMode_of_contDiff (hn : 2 ≤ finrank ℝ E) {u :
 
 /-- **Sharp second-mode $C^2$ spherical Poincaré inequality on `EuclideanSpace ℝ (Fin n)`.** -/
 theorem poincare_toSphere_euclideanSpace_secondMode_of_contDiff {n : ℕ} (hn : 2 ≤ n)
-    {u : 𝔼 n → ℝ} (hu : ContDiff ℝ 2 u) (hmean : ∫ x : 𝕊 n, u x.1 ∂σₛ n = 0)
-    (horth : ∀ i : Fin n, ∫ x : 𝕊 n, u x.1 * x.1 i ∂σₛ n = 0) :
-    (2 * (n : ℝ)) * (∫ x : 𝕊 n, (u x.1) ^ 2 ∂σₛ n) ≤
-      ∫ x : 𝕊 n, ‖tangentialGrad u x.1‖ ^ 2 ∂σₛ n :=
+    {u : 𝔼 n → ℝ} (hu : ContDiff ℝ 2 u) (hmean : ∫ x : 𝕊 n, u x.val ∂σₛ n = 0)
+    (horth : ∀ i : Fin n, ∫ x : 𝕊 n, u x.val * x.val i ∂σₛ n = 0) :
+    (2 * (n : ℝ)) * (∫ x : 𝕊 n, (u x.val) ^ 2 ∂σₛ n) ≤
+      ∫ x : 𝕊 n, ‖tangentialGrad u x.val‖ ^ 2 ∂σₛ n :=
   poincare_euclideanSpace_secondMode_of_contDiff_of_orth hn hu hmean horth
 
 /-- **Sharp first-mode spherical Poincaré inequality for $C^2$ functions (`μHE[finrank ℝ E - 1]`).**
@@ -1179,26 +1182,26 @@ theorem poincare_sphere_euclideanSpace_secondMode_of_contDiff {n : ℕ} (hn : 2 
 any `v : E`, `x ↦ ⟪v, x⟫` achieves equality with constant `finrank ℝ E - 1`. -/
 theorem poincare_toSphere_linear_eq (h1 : 1 ≤ finrank ℝ E) (v : E) :
     ((finrank ℝ E : ℝ) - 1) *
-        (∫ x : sphere (0 : E) 1, ⟪v, x.1⟫ ^ 2 ∂(volume : Measure E).toSphere) =
+        (∫ x : sphere (0 : E) 1, ⟪v, x.val⟫ ^ 2 ∂(volume : Measure E).toSphere) =
       ∫ x : sphere (0 : E) 1,
-        ‖tangentialGrad (fun z : E ↦ ⟪v, z⟫) x.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
+        ‖tangentialGrad (fun z : E ↦ ⟪v, z⟫) x.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
   have hgrad (y : E) : ∇ (fun z : E ↦ ⟪v, z⟫) y = v := by
     apply (toDual ℝ E).injective
     rw [toDual_gradient, show (fun z : E ↦ ⟪v, z⟫) = innerSL ℝ v from rfl, (innerSL ℝ v).fderiv]
     ext z; simp
   have hpt (x : sphere (0 : E) 1) :
-      ‖tangentialGrad (fun z : E ↦ ⟪v, z⟫) x.1‖ ^ 2 = ‖v‖ ^ 2 - ⟪v, x.1⟫ * ⟪v, x.1⟫ := by
-    have hx1 : ‖x.1‖ = 1 := norm_eq_of_mem_sphere x
+      ‖tangentialGrad (fun z : E ↦ ⟪v, z⟫) x.val‖ ^ 2 = ‖v‖ ^ 2 - ⟪v, x.val⟫ * ⟪v, x.val⟫ := by
+    have hx1 : ‖x.val‖ = 1 := norm_eq_of_mem_sphere x
     rw [tangentialGrad_apply, hgrad, norm_sub_sq_real, real_inner_smul_right,
-      norm_smul ⟪v, x.1⟫ x.1, Real.norm_eq_abs, hx1, mul_one, sq_abs]
+      norm_smul ⟪v, x.val⟫ x.val, Real.norm_eq_abs, hx1, mul_one, sq_abs]
     ring
   simp_rw [hpt]
   have hi1 : Integrable (fun _ : sphere (0 : E) 1 ↦ ‖v‖ ^ 2) (volume : Measure E).toSphere :=
     integrable_const _
-  have hi2 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪v, x.1⟫ * ⟪v, x.1⟫)
+  have hi2 : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪v, x.val⟫ * ⟪v, x.val⟫)
       (volume : Measure E).toSphere :=
-    (((innerSL ℝ v).continuous.comp continuous_subtype_val).mul
-      ((innerSL ℝ v).continuous.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+    (((innerSL ℝ v).continuous.comp continuous_subtypeVal).mul
+      ((innerSL ℝ v).continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
       (.of_compactSpace _)
   rw [integral_sub hi1 hi2, integral_const, smul_eq_mul]
   simp_rw [sq ⟪v, _⟫]
@@ -1211,14 +1214,14 @@ theorem poincare_toSphere_linear_eq (h1 : 1 ≤ finrank ℝ E) (v : E) :
 with nonzero `L²` norm. -/
 theorem exists_poincare_toSphere_eq_witness (hn : 2 ≤ finrank ℝ E) :
     ∃ u : E → ℝ, ContDiff ℝ 2 u ∧
-      (∫ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere = 0) ∧
-      (0 < ∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) ∧
+      (∫ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere = 0) ∧
+      (0 < ∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) ∧
       ((finrank ℝ E : ℝ) - 1) *
-          (∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) =
-        ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
+          (∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) =
+        ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
   let v : E := stdOrthonormalBasis ℝ E ⟨0, by omega⟩
   have hv : ‖v‖ = 1 := (stdOrthonormalBasis ℝ E).orthonormal.1 ⟨0, by omega⟩
-  have hpos : 0 < ∫ x : sphere (0 : E) 1, ⟪v, x.1⟫ ^ 2 ∂(volume : Measure E).toSphere := by
+  have hpos : 0 < ∫ x : sphere (0 : E) 1, ⟪v, x.val⟫ ^ 2 ∂(volume : Measure E).toSphere := by
     simp_rw [sq ⟪v, _⟫]
     rw [integral_inner_mul_inner_toSphere (by omega) v v, real_inner_self_eq_norm_sq, hv, one_pow,
       mul_one]
@@ -1250,12 +1253,12 @@ theorem exists_poincare_sphere_eq_witness (hn : 2 ≤ finrank ℝ E) :
 `2 * finrank ℝ E`. -/
 theorem exists_poincare_toSphere_secondMode_eq_witness (hn : 2 ≤ finrank ℝ E) :
     ∃ u : E → ℝ, ContDiff ℝ 2 u ∧
-      (∫ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere = 0) ∧
-      (∀ v : E, ∫ x : sphere (0 : E) 1, u x.1 * ⟪x.1, v⟫ ∂(volume : Measure E).toSphere = 0) ∧
-      (0 < ∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) ∧
+      (∫ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere = 0) ∧
+      (∀ v : E, ∫ x : sphere (0 : E) 1, u x.val * ⟪x.val, v⟫ ∂(volume : Measure E).toSphere = 0) ∧
+      (0 < ∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) ∧
       (2 * (finrank ℝ E : ℝ)) *
-          (∫ x : sphere (0 : E) 1, (u x.1) ^ 2 ∂(volume : Measure E).toSphere) =
-        ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
+          (∫ x : sphere (0 : E) 1, (u x.val) ^ 2 ∂(volume : Measure E).toSphere) =
+        ∫ x : sphere (0 : E) 1, ‖tangentialGrad u x.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
   have _ : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   let n := finrank ℝ E
   let i₀ : Fin n := ⟨0, by omega⟩; let i₁ : Fin n := ⟨1, by omega⟩
@@ -1294,38 +1297,39 @@ theorem exists_poincare_toSphere_secondMode_eq_witness (hn : 2 ≤ finrank ℝ E
       have hl : l.symm (stdOrthonormalBasis ℝ E i) = EuclideanSpace.single i 1 := by simp [l]
       rw [hl, EuclideanSpace.inner_single_left]; simp
     simp [u, U, P, e₀, e₁, hcoord i₀, hcoord i₁]
-  have hmean : ∫ x : sphere (0 : E) 1, u x.1 ∂(volume : Measure E).toSphere = 0 := by
-    have hsub : (fun x : sphere (0 : E) 1 ↦ u x.1) =
-        fun x : sphere (0 : E) 1 ↦ ⟪e₀, x.1⟫ * ⟪e₀, x.1⟫ - ⟪e₁, x.1⟫ * ⟪e₁, x.1⟫ := by
+  have hmean : ∫ x : sphere (0 : E) 1, u x.val ∂(volume : Measure E).toSphere = 0 := by
+    have hsub : (fun x : sphere (0 : E) 1 ↦ u x.val) =
+        fun x : sphere (0 : E) 1 ↦ ⟪e₀, x.val⟫ * ⟪e₀, x.val⟫ - ⟪e₁, x.val⟫ * ⟪e₁, x.val⟫ := by
       funext x; simp [u, sq]
-    have hi (e : E) : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪e, x.1⟫ * ⟪e, x.1⟫)
+    have hi (e : E) : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪e, x.val⟫ * ⟪e, x.val⟫)
         (volume : Measure E).toSphere :=
-      (((innerSL ℝ e).continuous.comp continuous_subtype_val).mul
-        ((innerSL ℝ e).continuous.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+      (((innerSL ℝ e).continuous.comp continuous_subtypeVal).mul
+        ((innerSL ℝ e).continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
         (.of_compactSpace _)
     rw [hsub, integral_sub (hi e₀) (hi e₁), integral_inner_mul_inner_toSphere (by omega),
       integral_inner_mul_inner_toSphere (by omega), real_inner_self_eq_norm_sq,
       real_inner_self_eq_norm_sq, (stdOrthonormalBasis ℝ E).orthonormal.1 i₀,
       (stdOrthonormalBasis ℝ E).orthonormal.1 i₁, sub_self]
   have horth (v : E) :
-      ∫ x : sphere (0 : E) 1, u x.1 * ⟪x.1, v⟫ ∂(volume : Measure E).toSphere = 0 := by
+      ∫ x : sphere (0 : E) 1, u x.val * ⟪x.val, v⟫ ∂(volume : Measure E).toSphere = 0 := by
     let w : 𝔼 n := l.symm v
     let Q : MvPolynomial (Fin n) ℝ := ∑ i : Fin n, C (w i) * X i
     have hQ_hom : Q.IsHomogeneous 1 := IsHomogeneous.sum _ _ _ fun i _ ↦ by
       simpa using (isHomogeneous_C (Fin n) (w i)).mul (isHomogeneous_X ℝ i)
     have hQ_harm : Q ∈ harmonicSubmodule (Fin n) ℝ 1 :=
       mem_harmonicSubmodule_iff.mpr ⟨hQ_hom, hQ_hom.laplacian_eq_zero_of_le_one le_rfl⟩
-    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ u y.1 * ⟪y.1, v⟫)]
-    have hpt (x : 𝕊 n) : u (l.unitSphereEquiv x).1 * ⟪(l.unitSphereEquiv x).1, v⟫ =
+    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ u y.val * ⟪y.val, v⟫)]
+    have hpt (x : 𝕊 n) : u (l.unitSphereEquiv x).val * ⟪(l.unitSphereEquiv x).val, v⟫ =
         sphereEval P x * sphereEval Q x := by
-      simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply, sphereEval_apply]
-      rw [show u (l x.1) = (u ∘ l) x.1 from rfl, hu_comp,
-        show ⟪l x.1, v⟫ = MvPolynomial.eval x.1.ofLp Q from by
+      simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply, sphereEval_apply,
+        Algebra.algebraMap_self, RingHom.id_apply]
+      rw [show u (l x.val) = (u ∘ l) x.val from rfl, hu_comp,
+        show ⟪l x.val, v⟫ = MvPolynomial.eval x.val.ofLp Q from by
           rw [← l.symm.inner_map_map, l.symm_apply_apply]; simp [Q, w, PiLp.inner_apply, mul_comm]]
     simp_rw [hpt]
     exact integral_sphereEval_mul_toSphere_eq_zero_of_ne hP_harm hQ_harm (by decide)
-  have heig : (2 * (n : ℝ)) * (∫ x : 𝕊 n, (U x.1) ^ 2 ∂σₛ n) =
-      ∫ x : 𝕊 n, ‖tangentialGrad U x.1‖ ^ 2 ∂σₛ n := by
+  have heig : (2 * (n : ℝ)) * (∫ x : 𝕊 n, (U x.val) ^ 2 ∂σₛ n) =
+      ∫ x : 𝕊 n, ‖tangentialGrad U x.val‖ ^ 2 ∂σₛ n := by
     have hY : sphereEval P ∈ sphericalHarmonicSubmodule (Fin n) 2 :=
       sphereEval_mem_sphericalHarmonicSubmodule hP_harm
     have hspec := inner_sphereLaplaceC2_harmonic hU_cd hY
@@ -1336,34 +1340,34 @@ theorem exists_poincare_toSphere_secondMode_eq_witness (hn : 2 ≤ finrank ℝ E
     rw [← hself, hspec, inner_toLp_toSphere_eq_integral, ← hrestrict,
       show ((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) + (n : ℝ) - 2) = 2 * (n : ℝ) by ring]
     congr 1; exact integral_congr_ae (ae_of_all _ fun x ↦ by dsimp [sphereRestrictC0]; ring)
-  have hpos_U : 0 < ∫ x : 𝕊 n, (U x.1) ^ 2 ∂σₛ n := by
+  have hpos_U : 0 < ∫ x : 𝕊 n, (U x.val) ^ 2 ∂σₛ n := by
     have : (σₛ n).IsOpenPosMeasure := MvPolynomial.instIsOpenPosMeasureToSphereVolume
     let x₀ : 𝕊 n := ⟨EuclideanSpace.single i₀ 1, by simp⟩
-    let S : Set (𝕊 n) := {x | (1 / 2 : ℝ) < (U x.1) ^ 2}
+    let S : Set (𝕊 n) := {x | (1 / 2 : ℝ) < (U x.val) ^ 2}
     have hS_open : IsOpen S :=
-      isOpen_lt continuous_const ((hU_cd.continuous.comp continuous_subtype_val).pow 2)
+      isOpen_lt continuous_const ((hU_cd.continuous.comp continuous_subtypeVal).pow 2)
     have hS_pos : 0 < (σₛ n).real S := by
       rw [measureReal_def]
       exact ENNReal.toReal_pos
         (hS_open.measure_pos (σₛ n) ⟨x₀, by simp [S, U, P, x₀, hi01]; norm_num⟩).ne'
         (measure_ne_top _ _)
-    have hint : Integrable (fun x : 𝕊 n ↦ (U x.1) ^ 2) (σₛ n) :=
-      ((hU_cd.continuous.comp continuous_subtype_val).pow 2).integrable_of_hasCompactSupport
+    have hint : Integrable (fun x : 𝕊 n ↦ (U x.val) ^ 2) (σₛ n) :=
+      ((hU_cd.continuous.comp continuous_subtypeVal).pow 2).integrable_of_hasCompactSupport
         (.of_compactSpace _)
-    have hset : (1 / 2 : ℝ) * (σₛ n).real S ≤ ∫ x in S, (U x.1) ^ 2 ∂σₛ n := by
+    have hset : (1 / 2 : ℝ) * (σₛ n).real S ≤ ∫ x in S, (U x.val) ^ 2 ∂σₛ n := by
       rw [mul_comm, ← smul_eq_mul, ← setIntegral_const]
       exact setIntegral_mono_on (integrableOn_const (measure_ne_top _ _)) hint.integrableOn
         hS_open.measurableSet fun x hx ↦ hx.le
     linarith [setIntegral_le_integral (s := S) hint (ae_of_all _ fun _ ↦ sq_nonneg _)]
-  have hl2 : ∫ x : 𝕊 n, (U x.1) ^ 2 ∂σₛ n =
-      ∫ y : sphere (0 : E) 1, (u y.1) ^ 2 ∂(volume : Measure E).toSphere := by
-    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (u y.1) ^ 2)]
+  have hl2 : ∫ x : 𝕊 n, (U x.val) ^ 2 ∂σₛ n =
+      ∫ y : sphere (0 : E) 1, (u y.val) ^ 2 ∂(volume : Measure E).toSphere := by
+    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ (u y.val) ^ 2)]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-    rw [show u (l x.1) = (u ∘ l) x.1 from rfl, hu_comp]
-  have htgrad : ∫ x : 𝕊 n, ‖tangentialGrad U x.1‖ ^ 2 ∂σₛ n =
-      ∫ y : sphere (0 : E) 1, ‖tangentialGrad u y.1‖ ^ 2 ∂(volume : Measure E).toSphere := by
-    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad u y.1‖ ^ 2)]
+    rw [show u (l x.val) = (u ∘ l) x.val from rfl, hu_comp]
+  have htgrad : ∫ x : 𝕊 n, ‖tangentialGrad U x.val‖ ^ 2 ∂σₛ n =
+      ∫ y : sphere (0 : E) 1, ‖tangentialGrad u y.val‖ ^ 2 ∂(volume : Measure E).toSphere := by
+    rw [← integral_toSphere_comp_linearIsometryEquiv l (fun y ↦ ‖tangentialGrad u y.val‖ ^ 2)]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
     rw [← hu_comp, tangentialGrad_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map]

@@ -29,6 +29,9 @@ contradiction on the unit square `[0, 1] × [0, 1]`.
 * W. Huang, *A geometric approach in the study of traveling wave solutions for some classes of
   non-monotone reaction–diffusion systems*, J. Differential Equations **260**(3) (2016),
   2190–2224, doi:10.1016/j.jde.2015.09.060.
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

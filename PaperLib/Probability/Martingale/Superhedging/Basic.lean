@@ -63,6 +63,11 @@ subspaces.
   `PaperLib.ProbabilityTheory.Superhedging.IsTrajComplete`,
   `PaperLib.ProbabilityTheory.Superhedging.shiftSpace`: trajectorial completion and node-shift
   subspaces.
+
+## References
+
+* C. Bender, S. E. Ferrando, K. Gajewski, A. L. Gonzalez, *Superhedging Supermartingales*,
+  arXiv:2312.14445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

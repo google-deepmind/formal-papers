@@ -8,7 +8,10 @@ module
 public import PaperLib.Geometry.DifferentialGeometry.ParametricSurface.Area
 public import PaperLib.Geometry.DifferentialGeometry.ParametricSurface.Christoffel
 public import PaperLib.Geometry.TangentialCalculus.Operators
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 

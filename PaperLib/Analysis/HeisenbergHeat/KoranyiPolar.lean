@@ -60,6 +60,11 @@ and evaluates the closed-form Gamma formulas for `HeisenbergGroupN.unitKoranyiBa
   `HeisenbergGroupN.koranyiSphereArea_eq_gamma`, `HeisenbergGroupN.unitKoranyiBallVol_toReal_one`,
   `HeisenbergGroupN.koranyiSphereArea_one`,
   `HeisenbergGroupN.setLIntegral_ball_one_koranyiNorm_neg_two`
+
+## References
+
+* Zhongci Hang, Xiang Li, Dunyan Yan, *Mixed radial-angular bounds for Hardy-type operators on
+  Heisenberg groups*, arXiv:2304.11792 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ theorem koranyiNorm_pos_of_ne_one {η : HeisenbergGroupN n} (hη : η ≠ 1) :
 @[simp]
 theorem koranyiNorm_coe_sphere (ω : Metric.sphere (1 : HeisenbergGroupN n) 1) :
     koranyiNorm (ω : HeisenbergGroupN n) = 1 :=
-  mem_sphere_one_iff.mp ω.2
+  mem_sphere_one_iff.mp ω.property
 
 private theorem continuous_koranyiNorm : Continuous (koranyiNorm : HeisenbergGroupN n → ℝ) := by
   have hfun : (koranyiNorm : HeisenbergGroupN n → ℝ) = fun η ↦ dist η 1 :=
@@ -247,52 +252,53 @@ noncomputable def homeomorphKoranyiSphereProd (n : ℕ) :
     ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) ≃ₜ
       Metric.sphere (1 : HeisenbergGroupN n) 1 × Set.Ioi (0 : ℝ) where
   toFun η := (koranyiDirection (η : HeisenbergGroupN n),
-    ⟨koranyiNorm (η : HeisenbergGroupN n), koranyiNorm_pos_of_ne_one η.2⟩)
+    ⟨koranyiNorm (η : HeisenbergGroupN n), koranyiNorm_pos_of_ne_one η.property⟩)
   invFun p := ⟨dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n),
-    dilation_mem_compl_one p.2.2 p.1.2⟩
-  left_inv η := Subtype.ext (dilation_koranyiNorm_mul_koranyiDirection η.1)
+    dilation_mem_compl_one p.2.property p.1.property⟩
+  left_inv η := Subtype.ext (dilation_koranyiNorm_mul_koranyiDirection η.val)
   right_inv p := Prod.ext
     (Subtype.ext <| by
       change (koranyiDirection (dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n)) :
         HeisenbergGroupN n) = p.1
-      rw [koranyiDirection_dilation_of_pos p.2.2, koranyiDirection_eq_of_mem_sphere])
+      rw [koranyiDirection_dilation_of_pos p.2.property, koranyiDirection_eq_of_mem_sphere])
     (Subtype.ext <| by
       change koranyiNorm (dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n)) = p.2
-      rw [koranyiNorm_dilation, abs_of_pos p.2.2, koranyiNorm_coe_sphere, mul_one])
+      rw [koranyiNorm_dilation, abs_of_pos p.2.property, koranyiNorm_coe_sphere, mul_one])
   continuous_toFun := by
-    refine Continuous.prodMk ?_ ((continuous_koranyiNorm.comp continuous_subtype_val).subtype_mk _)
+    refine Continuous.prodMk ?_ ((continuous_koranyiNorm.comp continuous_subtypeVal).subtype_mk _)
     have hnorm_ne : ∀ η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)),
         koranyiNorm (η : HeisenbergGroupN n) ≠ 0 :=
-      fun η ↦ (koranyiNorm_pos_of_ne_one η.2).ne'
+      fun η ↦ (koranyiNorm_pos_of_ne_one η.property).ne'
     have hcont_coe : Continuous (fun η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) ↦
         (koranyiDirection (η : HeisenbergGroupN n) : HeisenbergGroupN n)) := by
       have heq : (fun η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) ↦
           (koranyiDirection (η : HeisenbergGroupN n) : HeisenbergGroupN n)) =
           fun η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) ↦
             dilation (koranyiNorm (η : HeisenbergGroupN n))⁻¹ (η : HeisenbergGroupN n) :=
-        funext fun η ↦ koranyiDirection_of_ne_one η.2
+        funext fun η ↦ koranyiDirection_of_ne_one η.property
       rw [heq]
       exact continuous_dilation_prod.comp
-        (((continuous_koranyiNorm.comp continuous_subtype_val).inv₀ hnorm_ne).prodMk
-          continuous_subtype_val)
+        (((continuous_koranyiNorm.comp continuous_subtypeVal).inv₀ hnorm_ne).prodMk
+          continuous_subtypeVal)
     exact hcont_coe.subtype_mk _
   continuous_invFun :=
     (continuous_dilation_prod.comp
-      ((continuous_subtype_val.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_fst))).subtype_mk _
+      ((continuous_subtypeVal.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_fst))).subtype_mk _
 
 @[simp, grind =]
 theorem homeomorphKoranyiSphereProd_apply
     (η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n))) :
     homeomorphKoranyiSphereProd n η =
       (koranyiDirection (η : HeisenbergGroupN n),
-        ⟨koranyiNorm (η : HeisenbergGroupN n), koranyiNorm_pos_of_ne_one η.2⟩) := rfl
+        ⟨koranyiNorm (η : HeisenbergGroupN n), koranyiNorm_pos_of_ne_one η.property⟩) := rfl
 
 @[simp, grind =]
 theorem homeomorphKoranyiSphereProd_symm_apply
     (p : Metric.sphere (1 : HeisenbergGroupN n) 1 × Set.Ioi (0 : ℝ)) :
     (homeomorphKoranyiSphereProd n).symm p =
-      ⟨dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n), dilation_mem_compl_one p.2.2 p.1.2⟩ := rfl
+      ⟨dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n), dilation_mem_compl_one p.2.property
+          p.1.property⟩ := rfl
 
 /-- Korányi polar measurable equivalence
 $\mathbf{H}_n \setminus \{1\} \simeq_m \mathbf{S}_{\mathbf{H}_n} \times (0, \infty)$. -/
@@ -428,7 +434,7 @@ theorem koranyiSurfaceMeasure_apply {S : Set (Metric.sphere (1 : HeisenbergGroup
     Measure.restrict_apply (measurable_fst hS), smul_eq_mul,
     ← Set.prod_univ, prod_inter_prod, inter_univ, univ_inter,
     (homeomorphKoranyiSphereProd n).measurableEmbedding.map_apply,
-    (MeasurableEmbedding.subtype_coe (measurableSet_singleton _).compl).comap_apply,
+    (MeasurableEmbedding.subtypeVal (measurableSet_singleton _).compl).comap_apply,
     coe_image_preimage_cone]
 
 /-- Total mass of the Korányi polar surface measure:
@@ -512,10 +518,11 @@ theorem measurePreserving_homeomorphKoranyiSphereProd (n : ℕ) :
     (Measure.finiteSpanningSetsIn_volumeIoiPow_range_Iio (2 * n + 1))
     fun S hS ↦ forall_mem_range.2 fun r ↦ ?_
   rw [(homeomorphKoranyiSphereProd n).measurableEmbedding.map_apply,
-    (MeasurableEmbedding.subtype_coe (measurableSet_singleton _).compl).comap_apply,
-    coe_image_preimage_cone, ← dilation_image_unit_cone S r.2, volume_image_dilation r.2,
+    (MeasurableEmbedding.subtypeVal (measurableSet_singleton _).compl).comap_apply,
+    coe_image_preimage_cone, ← dilation_image_unit_cone S r.property, volume_image_dilation
+        r.property,
     koranyiSurfaceMeasure_apply hS, Measure.volumeIoiPow_apply_Iio]
-  have hrpos : (0 : ℝ) < (r : ℝ) := r.2
+  have hrpos : (0 : ℝ) < (r : ℝ) := r.property
   have hdim_ne : (2 * (n : ℝ) + 2) ≠ 0 := by positivity
   have hpow : (r : ℝ) ^ (2 * n + 2 : ℝ) = (r : ℝ) ^ (2 * n + 1 + 1) := by
     rw [← Real.rpow_natCast]
@@ -573,8 +580,8 @@ private theorem measurable_dilation_polarProd :
     Measurable fun p : Metric.sphere (1 : HeisenbergGroupN n) 1 × Set.Ioi (0 : ℝ) ↦
       dilation (p.2 : ℝ) (p.1 : HeisenbergGroupN n) :=
   continuous_dilation_prod.measurable.comp
-    ((measurable_subtype_coe.comp measurable_snd).prodMk
-      (measurable_subtype_coe.comp measurable_fst))
+    ((measurable_subtypeVal.comp measurable_snd).prodMk
+      (measurable_subtypeVal.comp measurable_fst))
 
 /-- **Korányi polar Tonelli formula** (sphere outermost) for measurable `ℝ≥0∞`-valued functions. -/
 theorem lintegral_eq_lintegral_koranyiSurface_lintegral_Ioi
@@ -594,7 +601,7 @@ theorem lintegral_eq_lintegral_koranyiSurface_lintegral_Ioi
         rw [← (measurePreserving_homeomorphKoranyiSphereProd n).lintegral_comp_emb
           (homeomorphKoranyiSphereProd n).measurableEmbedding]
         refine lintegral_congr fun η ↦ ?_
-        exact (congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.1)).symm
+        exact (congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.val)).symm
     _ = _ := by
         refine (lintegral_prod _ (hf.comp measurable_dilation_polarProd).aemeasurable).trans
           (lintegral_congr fun ω ↦ ?_)
@@ -635,7 +642,7 @@ theorem lintegral_eq_lintegral_Ioi_lintegral_koranyiSurface
         rw [← (measurePreserving_homeomorphKoranyiSphereProd n).lintegral_comp_emb
           (homeomorphKoranyiSphereProd n).measurableEmbedding]
         refine lintegral_congr fun η ↦ ?_
-        exact (congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.1)).symm
+        exact (congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.val)).symm
     _ = ∫⁻ r : Set.Ioi (0 : ℝ),
           (∫⁻ ω : Metric.sphere (1 : HeisenbergGroupN n) 1,
             f (dilation (r : ℝ) (ω : HeisenbergGroupN n)) ∂koranyiSurfaceMeasure n)
@@ -680,7 +687,7 @@ theorem integrable_iff_integrable_prod_koranyiSurface
       fun η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) ↦
         f (η : HeisenbergGroupN n) := by
     ext η
-    exact congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.1)
+    exact congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.val)
   rw [hfun]
   rfl
 
@@ -701,7 +708,7 @@ theorem integrable_and_integral_eq_integral_prod_koranyiSurface
   have hg : g ∘ homeomorphKoranyiSphereProd n = fun η : ({(1 : HeisenbergGroupN n)}ᶜ : Set _) ↦
       f (η : HeisenbergGroupN n) := by
     ext η
-    exact congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.1)
+    exact congrArg f (dilation_koranyiNorm_mul_koranyiDirection η.val)
   calc ∫ η : HeisenbergGroupN n, f η
       = ∫ η : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)), f η
           ∂((volume : Measure (HeisenbergGroupN n)).comap Subtype.val) := by

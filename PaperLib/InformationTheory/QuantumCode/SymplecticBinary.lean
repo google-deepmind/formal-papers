@@ -47,6 +47,12 @@ their binary symplectic inner product vanishes. All results are proved under sta
   `QuantumCode.commute_pauliQubitGroup_iff_symplecticInner_eq_zero`,
   `QuantumCode.pauliGroupWeight`: the binary symplectic representation and weight of elements of
   `QuantumInformation.pauliQubitGroup n`.
+
+## References
+
+* Ching-Feng Kung, Kao-Yueh Kuo, Ching-Yi Lai, *Efficient Approximate Degenerate Ordered
+  Statistics Decoding for Quantum Codes via Reliable Subset Reduction*, arXiv:2412.21118 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

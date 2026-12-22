@@ -53,6 +53,10 @@ Lemma 19.4) over finite-dimensional real Euclidean spaces `EuclideanSpace ℝ ι
 - Reference: Y. Abbasi-Yadkori, D. Pál, and Cs. Szepesvári (2011), *Improved Algorithms for
   Linear Stochastic Bandits*, Adv. Neural Inf. Process. Syst. 24, Lemma 11; T. Lattimore and
   Cs. Szepesvári (2020), *Bandit Algorithms*, Cambridge University Press, Lemma 19.4.
+
+## References
+
+* Ian Osband, *Delightful Exploration*, arXiv:2605.13287 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,7 +229,7 @@ theorem det_ridgeDesignPrecision_succ {η : ℝ} (hη : 0 < η) (σ : ℝ)
         ridgeDesignPrecision η σ x t +
           Matrix.vecMulVec (σ⁻¹ • (x t).ofLp) (σ⁻¹ • (x t).ofLp) := by
     rw [ridgeDesignPrecision_succ, Matrix.smul_vecMulVec, Matrix.vecMulVec_smul, smul_smul, sq]
-  rw [hstep, Matrix.det_add_vecMulVec hunit]
+  rw [hstep, Matrix.det_add_vecMulVec_eq_mul hunit]
   congr 1
   simp only [ellipticalVariance_def, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct,
     smul_eq_mul, div_eq_mul_inv]
@@ -256,7 +260,7 @@ theorem min_one_le_two_mul_log_one_add {u : ℝ} (hu : 0 ≤ u) :
   · rw [min_eq_right hu1.le]
     have hexp_half : Real.exp (1 / 2) ≤ 2 := by
       have hsq : Real.exp (1 / 2) ^ 2 < 2 ^ 2 := by
-        rw [← Real.exp_nat_mul]
+        rw [← exp_natCast_mul]
         norm_num
         exact lt_trans Real.exp_one_lt_d9 (by norm_num)
       nlinarith [Real.exp_pos (1 / 2)]

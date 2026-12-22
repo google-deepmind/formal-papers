@@ -39,6 +39,11 @@ Morse chain complex (Batzies–Welker) on the `A`-critical cells of `I`:
 - `MvPolynomial.morseDiffHom`, `MvPolynomial.morseDiffHom_hom`, `MvPolynomial.morseDiff`,
   `MvPolynomial.morseDiff_basisGen`, `MvPolynomial.morseDiff_apply`,
   `MvPolynomial.isHomogeneous_morseDiff`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,20 +89,20 @@ lemma morseEmptyIdx_def [Nontrivial k] {I : Ideal (MvPolynomial V k)}
 @[simp, grind =] theorem coe_morseEmptyIdx [Nontrivial k] {I : Ideal (MvPolynomial V k)}
     {A : Set (TaylorCell I × TaylorCell I)} (hItop : I ≠ ⊤)
     (hA : IsHomogeneousTaylorMatching I A) :
-    (morseEmptyIdx hItop hA).1 = ∅ := rfl
+    (morseEmptyIdx hItop hA).val = ∅ := rfl
 
 /-- Every `0`-cell index in `MorseBasisIdx I A 0` equals `morseEmptyIdx hItop hA`. -/
 theorem morseBasisIdx_zero_eq [Nontrivial k] {I : Ideal (MvPolynomial V k)}
     {A : Set (TaylorCell I × TaylorCell I)} (hItop : I ≠ ⊤)
     (hA : IsHomogeneousTaylorMatching I A) (σ : MorseBasisIdx I A 0) :
     σ = morseEmptyIdx hItop hA :=
-  Subtype.ext (Finset.card_eq_zero.mp σ.2.1)
+  Subtype.ext (Finset.card_eq_zero.mp σ.property.1)
 
 private def morseBasisIdxEquivCriticalCells (I : Ideal (MvPolynomial V k))
     (A : Set (TaylorCell I × TaylorCell I)) (r : ℕ) :
     MorseBasisIdx I A r ≃ criticalCellsOfCard I A r where
-  toFun σ := ⟨σ.1, mem_criticalCellsOfCard_iff.mpr σ.2⟩
-  invFun τ := ⟨τ.1, mem_criticalCellsOfCard_iff.mp τ.2⟩
+  toFun σ := ⟨σ.val, mem_criticalCellsOfCard_iff.mpr σ.property⟩
+  invFun τ := ⟨τ.val, mem_criticalCellsOfCard_iff.mp τ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -112,8 +117,8 @@ theorem isEmpty_morseBasisIdx_of_gt {I : Ideal (MvPolynomial V k)}
     {A : Set (TaylorCell I × TaylorCell I)} {r : ℕ}
     (hr : (minimalMonomialGenFinset I).card < r) : IsEmpty (MorseBasisIdx I A r) := by
   refine ⟨fun σ ↦ ?_⟩
-  have hle : σ.1.card ≤ Fintype.card (minimalMonomialGenFinset I) := Finset.card_le_univ σ.1
-  rw [σ.2.1, Fintype.card_coe] at hle
+  have hle : σ.val.card ≤ Fintype.card (minimalMonomialGenFinset I) := Finset.card_le_univ σ.val
+  rw [σ.property.1, Fintype.card_coe] at hle
   omega
 
 end BasisIndexing
@@ -127,18 +132,19 @@ attribute [local instance] TauCeti.mvPolynomialGradedAlgebra
 `σ : MorseBasisIdx I A r`. -/
 noncomputable def morseCellDeg (I : Ideal (MvPolynomial V k))
     (A : Set (TaylorCell I × TaylorCell I)) (r : ℕ) (σ : MorseBasisIdx I A r) : ℤ :=
-  ((cellLcmExp σ.1).degree : ℤ)
+  ((cellLcmExp σ.val).degree : ℤ)
 
 /-- Definitional unfolding of `MvPolynomial.morseCellDeg`. -/
 @[grind =] lemma morseCellDeg_def (I : Ideal (MvPolynomial V k))
     (A : Set (TaylorCell I × TaylorCell I)) (r : ℕ) (σ : MorseBasisIdx I A r) :
-    morseCellDeg I A r σ = ((cellLcmExp σ.1).degree : ℤ) := by rfl
+    morseCellDeg I A r σ = ((cellLcmExp σ.val).degree : ℤ) := by rfl
 
 /-- Every `0`-cell in `MorseBasisIdx I A 0` has internal degree `0`. -/
 @[simp, grind =] theorem morseCellDeg_zero (I : Ideal (MvPolynomial V k))
     (A : Set (TaylorCell I × TaylorCell I)) (σ : MorseBasisIdx I A 0) :
     morseCellDeg I A 0 σ = 0 := by
-  rw [morseCellDeg_def, Finset.card_eq_zero.mp σ.2.1, cellLcmExp_empty, map_zero, Nat.cast_zero]
+  rw [morseCellDeg_def, Finset.card_eq_zero.mp σ.property.1, cellLcmExp_empty, map_zero,
+      Nat.cast_zero]
 
 /-- The `r`-th graded free Morse module `⨁_{σ ∈ 𝒞_r^A} R(-deg(lcm(σ)))` as an object of
 `TauCeti.GradedModuleCat (TauCeti.mvPolynomialGrade V k)`. -/
@@ -341,15 +347,15 @@ theorem morseWalkSum_zigzag (ord : LinearOrder (minimalMonomialGenFinset I))
   let _ := Fintype.ofFinite (TauCeti.ArrowWalk (morseDigraph I A).AdjHom σ' σ'')
   let S := {η : TaylorCell I // (taylorDigraph I).Adj τ η ∧ (τ, η) ∉ A ∧ η.card = σ'.card}
   let _ : Fintype S := Subtype.fintype _
-  let _ (η : S) : Finite (TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'') :=
-    finite_arrowWalk_of_isAcyclic hAc η.1 σ''
-  let _ (η : S) : Fintype (TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'') :=
+  let _ (η : S) : Finite (TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'') :=
+    finite_arrowWalk_of_isAcyclic hAc η.val σ''
+  let _ (η : S) : Fintype (TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'') :=
     Fintype.ofFinite _
   let eqv := zigzagArrowWalkEquiv hA hτ hcrit hcard
   have hsum_sigma :
       (∑ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom σ' σ'', gradientPathMul ord A P) =
-        ∑ p : (Σ η : S, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ''),
-          (-cellIncidence ord τ σ') * cellIncidence ord τ p.1.1 *
+        ∑ p : (Σ η : S, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ''),
+          (-cellIncidence ord τ σ') * cellIncidence ord τ p.1.val *
             gradientPathMul ord A p.2 := by
     refine Fintype.sum_equiv eqv _ _ fun P ↦ ?_
     have hP : P = eqv.symm (eqv P) := (eqv.left_inv P).symm
@@ -365,19 +371,19 @@ theorem morseWalkSum_zigzag (ord : LinearOrder (minimalMonomialGenFinset I))
     rw [gradientArcWeight_of_notMem ord hnot_rev, mul_assoc]
   rw [hsum_sigma, Fintype.sum_sigma]
   have hfactor :
-      (∑ η : S, ∑ Q : TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'',
-        (-cellIncidence ord τ σ') * cellIncidence ord τ η.1 * gradientPathMul ord A Q) =
+      (∑ η : S, ∑ Q : TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'',
+        (-cellIncidence ord τ σ') * cellIncidence ord τ η.val * gradientPathMul ord A Q) =
       ∑ η : S,
-        (-cellIncidence ord τ σ') * cellIncidence ord τ η.1 * morseWalkSum ord hAc η.1 σ'' := by
+        (-cellIncidence ord τ σ') * cellIncidence ord τ η.val * morseWalkSum ord hAc η.val σ'' := by
     refine Finset.sum_congr rfl fun η _ ↦ ?_
     rw [← Finset.mul_sum, morseWalkSum_def]
   rw [hfactor]
   let eqvS : S ≃ ↥((τ.powersetCard σ'.card).erase σ') :=
-    { toFun η := ⟨η.1, Finset.mem_erase.mpr
-        ⟨fun heq ↦ η.2.2.1 (by rw [heq]; exact hτ),
-          Finset.mem_powersetCard.mpr ⟨η.2.1.1, η.2.2.2⟩⟩⟩
-      invFun η := ⟨η.1, by
-        obtain ⟨hne, hpc⟩ := Finset.mem_erase.mp η.2
+    { toFun η := ⟨η.val, Finset.mem_erase.mpr
+        ⟨fun heq ↦ η.property.2.1 (by rw [heq]; exact hτ),
+          Finset.mem_powersetCard.mpr ⟨η.property.1.1, η.property.2.2⟩⟩⟩
+      invFun η := ⟨η.val, by
+        obtain ⟨hne, hpc⟩ := Finset.mem_erase.mp η.property
         obtain ⟨hsub, hcardη⟩ := Finset.mem_powersetCard.mp hpc
         have hτcard := (hA.adj_of_mem hτ).2
         refine ⟨⟨hsub, by omega⟩, fun hmem ↦ hne (hA.snd_eq_of_mem hmem hτ), hcardη⟩⟩
@@ -385,7 +391,7 @@ theorem morseWalkSum_zigzag (ord : LinearOrder (minimalMonomialGenFinset I))
       right_inv _ := Subtype.ext rfl }
   refine (Fintype.sum_equiv eqvS _
     (fun η : ↥((τ.powersetCard σ'.card).erase σ') ↦
-      (-cellIncidence ord τ σ') * cellIncidence ord τ η.1 * morseWalkSum ord hAc η.1 σ'')
+      (-cellIncidence ord τ σ') * cellIncidence ord τ η.val * morseWalkSum ord hAc η.val σ'')
     fun _ ↦ rfl).trans ?_
   exact Finset.sum_coe_sort ((τ.powersetCard σ'.card).erase σ')
     (fun η ↦ (-cellIncidence ord τ σ') * cellIncidence ord τ η * morseWalkSum ord hAc η σ'')
@@ -471,22 +477,22 @@ theorem mul_cellLcmQuot_mul_cellLcmQuot {I : Ideal (MvPolynomial V k)}
 
 private lemma cellLcmQuot_smul_morseBasisGen_mem_piece {I : Ideal (MvPolynomial V k)}
     {A : Set (TaylorCell I × TaylorCell I)} {r : ℕ}
-    {σ : TaylorCell I} {σ'' : MorseBasisIdx I A r} (hle : cellLcmExp σ''.1 ≤ cellLcmExp σ)
+    {σ : TaylorCell I} {σ'' : MorseBasisIdx I A r} (hle : cellLcmExp σ''.val ≤ cellLcmExp σ)
     (c : ℤ) :
-    ((c : MvPolynomial V k) * cellLcmQuot σ σ''.1) • morseBasisGen I A r σ'' ∈
+    ((c : MvPolynomial V k) * cellLcmQuot σ σ''.val) • morseBasisGen I A r σ'' ∈
       (morseTermObj I A r).grading.piece ((cellLcmExp σ).degree : ℤ) := by
   let _ := (morseTermObj I A r).gradedSMul
-  have hq_mem : cellLcmQuot σ σ''.1 ∈
-      TauCeti.mvPolynomialGrade V k (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) := by
+  have hq_mem : cellLcmQuot σ σ''.val ∈
+      TauCeti.mvPolynomialGrade V k (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) := by
     rw [cellLcmQuot_def]
-    exact TauCeti.monomial_mem_mvPolynomialGrade V k (cellLcmExp σ - cellLcmExp σ''.1) 1
-  have hcoef_mem : (c : MvPolynomial V k) * cellLcmQuot σ σ''.1 ∈
-      TauCeti.mvPolynomialGrade V k (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) := by
+    exact TauCeti.monomial_mem_mvPolynomialGrade V k (cellLcmExp σ - cellLcmExp σ''.val) 1
+  have hcoef_mem : (c : MvPolynomial V k) * cellLcmQuot σ σ''.val ∈
+      TauCeti.mvPolynomialGrade V k (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) := by
     rw [← zsmul_eq_mul]
     exact zsmul_mem hq_mem c
   have hsmul := SetLike.GradedSMul.smul_mem
     (B := (morseTermObj I A r).grading.piece) hcoef_mem (morseBasisGen_mem_piece I A r σ'')
-  have hdeg : (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) + morseCellDeg I A r σ'' =
+  have hdeg : (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) + morseCellDeg I A r σ'' =
       ((cellLcmExp σ).degree : ℤ) := by
     rw [morseCellDeg_def, ← Nat.cast_add, ← map_add Finsupp.degree,
       tsub_add_cancel_of_le hle]
@@ -498,11 +504,11 @@ theorem morseDiff_basisGen_mem_piece {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (σ : MorseBasisIdx I A (r + 1)) :
     (∑ σ'' : MorseBasisIdx I A r,
-      ((morseGradCoeff ord hA.2.1 σ.1 σ''.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ''.1) •
+      ((morseGradCoeff ord hA.2.1 σ.val σ''.val : MvPolynomial V k) * cellLcmQuot σ.val σ''.val) •
         morseBasisGen I A r σ'') ∈
       (morseTermObj I A r).grading.piece (morseCellDeg I A (r + 1) σ) := by
   refine Submodule.sum_mem _ fun σ'' _ ↦ ?_
-  by_cases hc : morseGradCoeff ord hA.2.1 σ.1 σ''.1 = 0
+  by_cases hc : morseGradCoeff ord hA.2.1 σ.val σ''.val = 0
   · rw [hc, Int.cast_zero, zero_mul, zero_smul]
     exact Submodule.zero_mem _
   · rw [morseCellDeg_def]
@@ -519,7 +525,7 @@ noncomputable def morseDiffHom {I : Ideal (MvPolynomial V k)}
     (𝒜 := TauCeti.mvPolynomialGrade V k) (d := morseCellDeg I A (r + 1))
     (M := morseTermObj I A r)
     fun σ ↦ ⟨∑ σ'' : MorseBasisIdx I A r,
-      ((morseGradCoeff ord hA.2.1 σ.1 σ''.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ''.1) •
+      ((morseGradCoeff ord hA.2.1 σ.val σ''.val : MvPolynomial V k) * cellLcmQuot σ.val σ''.val) •
         morseBasisGen I A r σ'',
       morseDiff_basisGen_mem_piece ord hA r σ⟩
 
@@ -532,7 +538,8 @@ lemma morseDiffHom_def {I : Ideal (MvPolynomial V k)}
         (𝒜 := TauCeti.mvPolynomialGrade V k) (d := morseCellDeg I A (r + 1))
         (M := morseTermObj I A r)
         fun σ ↦ ⟨∑ σ'' : MorseBasisIdx I A r,
-          ((morseGradCoeff ord hA.2.1 σ.1 σ''.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ''.1) •
+          ((morseGradCoeff ord hA.2.1 σ.val σ''.val : MvPolynomial V k) * cellLcmQuot σ.val
+              σ''.val) •
             morseBasisGen I A r σ'',
           morseDiff_basisGen_mem_piece ord hA r σ⟩ := by rfl
 
@@ -563,7 +570,7 @@ lemma morseDiff_def {I : Ideal (MvPolynomial V k)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (σ : MorseBasisIdx I A (r + 1)) :
     morseDiff ord hA r (morseBasisGen I A (r + 1) σ) =
       ∑ σ'' : MorseBasisIdx I A r,
-        ((morseGradCoeff ord hA.2.1 σ.1 σ''.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ''.1) •
+        ((morseGradCoeff ord hA.2.1 σ.val σ''.val : MvPolynomial V k) * cellLcmQuot σ.val σ''.val) •
           morseBasisGen I A r σ'' := by
   rw [morseDiff_def, morseDiffHom_def, morseBasisGen_def]
   exact TauCeti.GradedModuleCat.freeLift_generator
@@ -576,8 +583,8 @@ lemma morseDiff_def {I : Ideal (MvPolynomial V k)}
     (σ'' : MorseBasisIdx I A r) :
     morseDiff ord hA r x σ'' =
       ∑ σ : MorseBasisIdx I A (r + 1),
-        x σ * ((morseGradCoeff ord hA.2.1 σ.1 σ''.1 : MvPolynomial V k) *
-          cellLcmQuot σ.1 σ''.1) := by
+        x σ * ((morseGradCoeff ord hA.2.1 σ.val σ''.val : MvPolynomial V k) *
+          cellLcmQuot σ.val σ''.val) := by
   classical
   conv_lhs => rw [← sum_smul_morseBasisGen x]
   rw [map_sum, morseTermObj_sum_apply]
@@ -590,7 +597,7 @@ lemma morseDiff_def {I : Ideal (MvPolynomial V k)}
 theorem isHomogeneous_morseDiff {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) :
-    TauCeti.LinearMap.IsHomogeneous (morseDiff ord hA r)
+    LinearMap.IsHomogeneous (morseDiff ord hA r)
       (morseTermObj I A (r + 1)).grading.piece (morseTermObj I A r).grading.piece 0 :=
   (morseDiffHom ord hA r).isHomogeneous
 

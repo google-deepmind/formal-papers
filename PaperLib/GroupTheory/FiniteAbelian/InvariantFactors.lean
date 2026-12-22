@@ -220,7 +220,8 @@ theorem IsInvariantFactorChain.dvd_of_le {d : List ℕ} (hd : IsInvariantFactorC
     {i j : Fin d.length} (hij : i ≤ j) : d[i] ∣ d[j] := by
   rcases eq_or_lt_of_le hij with rfl | hlt; · exact dvd_rfl
   have : IsTrans ℕ (· ∣ ·) := ⟨fun _ _ _ ↦ Nat.dvd_trans⟩
-  exact List.pairwise_iff_getElem.mp (List.isChain_iff_pairwise.mp hd.2) i.1 j.1 i.2 j.2 hlt
+  exact List.pairwise_iff_getElem.mp
+    (List.isChain_iff_pairwise.mp hd.2) i.val j.val i.isLt j.isLt hlt
 
 /-- Every entry of a nonempty invariant-factor chain divides its last entry. -/
 theorem IsInvariantFactorChain.dvd_getLast {d : List ℕ} (hd : IsInvariantFactorChain d)
@@ -378,15 +379,15 @@ private theorem prod_gcd_eq_card_ker_of_addEquiv {A : Type*} [AddCommGroup A] {d
     { toFun := fun ⟨x, hx⟩ i ↦ ⟨e x i, by
         simp only [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply] at hx ⊢
         exact congrFun (by rw [← map_nsmul, hx, map_zero] : m • e x = 0) i⟩
-      invFun := fun g ↦ ⟨e.symm fun i ↦ (g i).1, by
+      invFun := fun g ↦ ⟨e.symm fun i ↦ (g i).val, by
         simp only [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, ← map_nsmul]
-        have hg : m • (fun i : Fin d.length ↦ (g i).1) = 0 := funext fun i ↦ (g i).2
+        have hg : m • (fun i : Fin d.length ↦ (g i).val) = 0 := funext fun i ↦ (g i).property
         rw [hg, map_zero]⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun g ↦ funext fun i ↦ Subtype.ext (congrFun (e.apply_symm_apply _) i) }
   rw [Nat.card_congr hequiv, Nat.card_pi]
   exact Finset.prod_congr rfl fun i _ ↦
-    (card_ker_nsmulAddMonoidHom_zmod hm (hd d[i] (List.getElem_mem i.2))).symm
+    (card_ker_nsmulAddMonoidHom_zmod hm (hd d[i] (List.getElem_mem i.isLt))).symm
 
 private lemma list_prod_map_gcd_eq_fin_prod : ∀ (d : List ℕ) (m : ℕ),
     (d.map (Nat.gcd m)).prod = ∏ i : Fin d.length, Nat.gcd m d[i]
@@ -555,12 +556,12 @@ private theorem rank_pi_zmod_prime_ge (p r : ℕ) [NeZero p] (hp : p.Prime) :
   classical
   obtain ⟨S, hScard, hScl⟩ := AddGroup.rank_spec (Fin r → ZMod p)
   let Φ : (S → ZMod p) →+ (Fin r → ZMod p) :=
-    { toFun := fun c ↦ ∑ s : S, c s • s.1, map_zero' := by simp
+    { toFun := fun c ↦ ∑ s : S, c s • s.val, map_zero' := by simp
       map_add' := fun _ _ ↦ by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib] }
   have hS_sub : (S : Set (Fin r → ZMod p)) ⊆ Φ.range := fun v hv ↦ by
     let s₀ : S := ⟨v, hv⟩
     refine ⟨Pi.single (M := fun _ : S ↦ ZMod p) s₀ 1, ?_⟩
-    change ∑ s : S, Pi.single (M := fun _ : S ↦ ZMod p) s₀ (1 : ZMod p) s • s.1 = v
+    change ∑ s : S, Pi.single (M := fun _ : S ↦ ZMod p) s₀ (1 : ZMod p) s • s.val = v
     rw [Fintype.sum_eq_single s₀ fun s hs ↦ by simp [hs]]; simp [s₀]
   have htop : (⊤ : AddSubgroup (Fin r → ZMod p)) ≤ Φ.range :=
     hScl ▸ (AddSubgroup.closure_le Φ.range).mpr hS_sub
@@ -577,7 +578,7 @@ theorem prod_invariantFactors (G : Type*) [AddCommGroup G] [Finite G] :
   have hd := isInvariantFactorChain_invariantFactors G
   rw [Nat.card_congr e.toEquiv, Nat.card_pi, ← Fin.prod_univ_getElem (invariantFactors G)]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have : NeZero (invariantFactors G)[i] := ⟨(hd.pos (List.getElem_mem i.2)).ne'⟩
+  have : NeZero (invariantFactors G)[i] := ⟨(hd.pos (List.getElem_mem i.isLt)).ne'⟩
   rw [Nat.card_zmod, Fin.getElem_fin]
 
 /-- When `invariantFactors G ≠ []`, the last invariant factor equals `AddMonoid.exponent G`. -/
@@ -595,7 +596,7 @@ theorem getLast_invariantFactors_eq_exponent {G : Type*} [AddCommGroup G] [Finit
     rw [hlast, ← ZMod.exponent (invariantFactors G)[ilast]]
     exact Finset.dvd_lcm (Finset.mem_univ ilast)
   · refine Finset.lcm_dvd fun i _ ↦ ?_
-    rw [ZMod.exponent]; exact hd.dvd_getLast hne (List.getElem_mem i.2)
+    rw [ZMod.exponent]; exact hd.dvd_getLast hne (List.getElem_mem i.isLt)
 
 /-- The invariant-factor chain of $G$ is empty if and only if $G$ is trivial. -/
 @[simp]
@@ -626,7 +627,7 @@ theorem rank_eq_length_invariantFactors : AddGroup.rank G = (invariantFactors G)
   obtain ⟨e⟩ := nonempty_addEquiv_invariantFactors G
   have hd := isInvariantFactorChain_invariantFactors G
   set d := invariantFactors G; set r := d.length
-  have : ∀ i : Fin r, NeZero d[i] := fun i ↦ ⟨(hd.pos (List.getElem_mem i.2)).ne'⟩
+  have : ∀ i : Fin r, NeZero d[i] := fun i ↦ ⟨(hd.pos (List.getElem_mem i.isLt)).ne'⟩
   rw [AddGroup.rank_congr e]; apply le_antisymm
   · let S : Finset (∀ i : Fin r, ZMod d[i]) :=
       Finset.univ.image fun i : Fin r ↦ Pi.single (M := fun j : Fin r ↦ ZMod d[j]) i 1

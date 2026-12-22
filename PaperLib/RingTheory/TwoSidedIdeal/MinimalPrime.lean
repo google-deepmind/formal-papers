@@ -3,6 +3,7 @@ module
 public import PaperLib.RingTheory.QuasiFrobenius.Annihilator
 public import PaperLib.RingTheory.TwoSidedIdeal.PrimeRadical
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
+public import TauCeti.RingTheory.TwoSidedIdeal.Annihilator
 
 import Mathlib.RingTheory.Ideal.Int
 
@@ -12,10 +13,11 @@ import Mathlib.RingTheory.Ideal.Int
 This module develops minimal prime two-sided ideals (`TwoSidedIdeal.minimalPrimes`), structural
 bridges across quotients, ring equivalences, opposite rings, and commutative rings, finite
 prime-product characterizations, irredundant zero-intersection sets (`TwoSidedIdeal.IsIrredundant`),
-common two-sided annihilators in semiprime rings (`TwoSidedIdeal.annihilator`), and annihilator
+common two-sided annihilator properties in semiprime rings, and annihilator
 complements (`TwoSidedIdeal.minimalPrimeCompl`), building on
-`PaperLib.RingTheory.TwoSidedIdeal.PrimeRadical` and
-`PaperLib.RingTheory.QuasiFrobenius.Annihilator`.
+`PaperLib.RingTheory.TwoSidedIdeal.PrimeRadical`,
+`PaperLib.RingTheory.QuasiFrobenius.Annihilator`, and
+`TauCeti.RingTheory.TwoSidedIdeal.Annihilator`.
 
 ## Main declarations
 
@@ -38,7 +40,10 @@ complements (`TwoSidedIdeal.minimalPrimeCompl`), building on
   `TwoSidedIdeal.minimalPrimes_bot_eq_minimal_of_list_prod_eq_bot`,
   `TwoSidedIdeal.IsIrredundant`, `IsSemiprimeRing.isIrredundant_minimalPrimes`,
   `IsSemiprimeRing.eq_minimalPrimes_of_isIrredundant`.
-* `IsSemiprimeRing.leftAnnihilator_eq_rightAnnihilator`, `TwoSidedIdeal.annihilator`,
+* `IsSemiprimeRing.leftAnnihilator_eq_rightAnnihilator`,
+  `TwoSidedIdeal.mem_annihilator_iff_mul_right`, `TwoSidedIdeal.mul_annihilator_eq_bot`,
+  `TwoSidedIdeal.annihilator_mul_eq_bot`, `TwoSidedIdeal.le_annihilator_iff_mul_eq_bot`,
+  `TwoSidedIdeal.le_annihilator_iff_mul_right_eq_bot`,
   `TwoSidedIdeal.minimalPrimeCompl`, `TwoSidedIdeal.minimalPrimeCompl_ne_bot`,
   `TwoSidedIdeal.annihilator_minimalPrimeCompl`, `TwoSidedIdeal.annihilator_eq_minimalPrimeCompl`,
   `TwoSidedIdeal.disjoint_nonZeroDivisors_of_mem_minimalPrimes`,
@@ -49,6 +54,11 @@ complements (`TwoSidedIdeal.minimalPrimeCompl`), building on
   `TwoSidedIdeal.minimalPrimes_matrix_span_six_int`,
   `TwoSidedIdeal.isIrredundant_minimalPrimes_bot_zmod_six`,
   `TwoSidedIdeal.not_isIrredundant_bot_insert_span_two_int`.
+
+## References
+
+* Volodymur Bavula, *The minimal primes of localizations of rings*, arXiv:2312.17299 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -260,7 +270,7 @@ of the quotient ring `R ⧸ I`. -/
 def quotientMinimalPrimesEquiv (I : TwoSidedIdeal R) :
     I.minimalPrimes ≃ (⊥ : TwoSidedIdeal (R ⧸ I)).minimalPrimes where
   toFun P := ⟨(P : TwoSidedIdeal R).map (Quotient.mk I), by
-    have hP := P.2
+    have hP := P.property
     have hprime : ((P : TwoSidedIdeal R).map (Quotient.mk I)).IsPrime :=
       (isPrime_map_quotient_mk_iff (le_of_mem_minimalPrimes hP)).mpr
         (isPrime_of_mem_minimalPrimes hP)
@@ -283,7 +293,7 @@ def quotientMinimalPrimesEquiv (I : TwoSidedIdeal R) :
     rw [← map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) Q']
     exact congrArg (map (Quotient.mk I)) hQeq⟩
   invFun Q := ⟨(Q : TwoSidedIdeal (R ⧸ I)).comap (Quotient.mk I), by
-    have hQ := Q.2
+    have hQ := Q.property
     have hIQ : I ≤ (Q : TwoSidedIdeal (R ⧸ I)).comap (Quotient.mk I) := by
       have h : (⊥ : TwoSidedIdeal (R ⧸ I)).comap (Quotient.mk I) ≤
           (Q : TwoSidedIdeal (R ⧸ I)).comap (Quotient.mk I) :=
@@ -308,7 +318,7 @@ def quotientMinimalPrimesEquiv (I : TwoSidedIdeal R) :
     exact congrArg (comap (Quotient.mk I)) hK'eq⟩
   left_inv P := Subtype.ext <|
     comap_map_eq_self_of_ker_le (Quotient.mk I) (Quotient.mk_surjective I)
-      ((Quotient.ker_mk I).trans_le (le_of_mem_minimalPrimes P.2))
+      ((Quotient.ker_mk I).trans_le (le_of_mem_minimalPrimes P.property))
   right_inv Q := Subtype.ext <|
     map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) _
 
@@ -347,19 +357,19 @@ def primeRadicalQuotientMinimalPrimesEquiv :
       (⊥ : TwoSidedIdeal (R ⧸ (⊥ : TwoSidedIdeal R).primeRadical)).minimalPrimes where
   toFun P :=
     quotientMinimalPrimesEquiv (⊥ : TwoSidedIdeal R).primeRadical
-      ⟨P.1, (minimalPrimes_primeRadical (⊥ : TwoSidedIdeal R)).symm ▸ P.2⟩
+      ⟨P.val, (minimalPrimes_primeRadical (⊥ : TwoSidedIdeal R)).symm ▸ P.property⟩
   invFun Q :=
-    ⟨((quotientMinimalPrimesEquiv (⊥ : TwoSidedIdeal R).primeRadical).symm Q).1,
+    ⟨((quotientMinimalPrimesEquiv (⊥ : TwoSidedIdeal R).primeRadical).symm Q).val,
       (minimalPrimes_primeRadical (⊥ : TwoSidedIdeal R)) ▸
-        ((quotientMinimalPrimesEquiv (⊥ : TwoSidedIdeal R).primeRadical).symm Q).2⟩
+        ((quotientMinimalPrimesEquiv (⊥ : TwoSidedIdeal R).primeRadical).symm Q).property⟩
   left_inv P := Subtype.ext <| by
     simp only [quotientMinimalPrimesEquiv_symm_apply, quotientMinimalPrimesEquiv_apply]
     exact comap_map_eq_self_of_ker_le (Quotient.mk _) (Quotient.mk_surjective _)
       ((Quotient.ker_mk _).trans_le
-        (primeRadical_le_of_isPrime (isPrime_of_mem_minimalPrimes P.2) bot_le))
+        (primeRadical_le_of_isPrime (isPrime_of_mem_minimalPrimes P.property) bot_le))
   right_inv Q := Subtype.ext <| by
     simp only [quotientMinimalPrimesEquiv_apply, quotientMinimalPrimesEquiv_symm_apply]
-    exact map_comap_of_surjective (Quotient.mk _) (Quotient.mk_surjective _) Q.1
+    exact map_comap_of_surjective (Quotient.mk _) (Quotient.mk_surjective _) Q.val
 
 /-- Forward evaluation of `TwoSidedIdeal.primeRadicalQuotientMinimalPrimesEquiv`. -/
 @[simp, grind =]
@@ -430,7 +440,7 @@ variable {R S : Type*} [NonUnitalRing R] [NonUnitalRing S]
 theorem map_ringEquiv_eq_comap_symm (e : R ≃+* S) (I : TwoSidedIdeal R) :
     I.map e = I.comap e.symm := by
   ext y
-  rw [mem_map_iff_of_surjective e e.surjective, mem_comap]
+  rw [mem_map_iff_of_surjective e.surjective, mem_comap]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨e.symm y, hy, e.apply_symm_apply y⟩⟩
   rw [← hxy, e.symm_apply_apply]
   exact hx
@@ -485,12 +495,12 @@ theorem mem_map_minimalPrimes_iff (e : R ≃+* S) {I P : TwoSidedIdeal R} :
 sending `P ↦ P.map e`. -/
 def _root_.RingEquiv.minimalPrimesEquiv (e : R ≃+* S) (I : TwoSidedIdeal R) :
     I.minimalPrimes ≃ (I.map e).minimalPrimes where
-  toFun P := ⟨(P : TwoSidedIdeal R).map e, (mem_map_minimalPrimes_iff e).mpr P.2⟩
+  toFun P := ⟨(P : TwoSidedIdeal R).map e, (mem_map_minimalPrimes_iff e).mpr P.property⟩
   invFun Q := ⟨(Q : TwoSidedIdeal S).map e.symm, by
-    have hQ' := (mem_map_minimalPrimes_iff e.symm).mpr Q.2
+    have hQ' := (mem_map_minimalPrimes_iff e.symm).mpr Q.property
     rwa [map_ringEquiv_symm_map e I] at hQ'⟩
-  left_inv P := Subtype.ext (map_ringEquiv_symm_map e P.1)
-  right_inv Q := Subtype.ext (map_ringEquiv_map_symm e Q.1)
+  left_inv P := Subtype.ext (map_ringEquiv_symm_map e P.val)
+  right_inv Q := Subtype.ext (map_ringEquiv_map_symm e Q.val)
 
 /-- Forward evaluation of `RingEquiv.minimalPrimesEquiv`. -/
 @[simp, grind =]
@@ -512,12 +522,12 @@ def _root_.RingEquiv.minimalPrimesBotEquiv (e : R ≃+* S) :
     (⊥ : TwoSidedIdeal R).minimalPrimes ≃ (⊥ : TwoSidedIdeal S).minimalPrimes where
   toFun P := ⟨(P : TwoSidedIdeal R).map e, by
     rw [← map_bot e]
-    exact (mem_map_minimalPrimes_iff e).mpr P.2⟩
+    exact (mem_map_minimalPrimes_iff e).mpr P.property⟩
   invFun Q := ⟨(Q : TwoSidedIdeal S).map e.symm, by
     rw [← map_bot e.symm]
-    exact (mem_map_minimalPrimes_iff e.symm).mpr Q.2⟩
-  left_inv P := Subtype.ext (map_ringEquiv_symm_map e P.1)
-  right_inv Q := Subtype.ext (map_ringEquiv_map_symm e Q.1)
+    exact (mem_map_minimalPrimes_iff e.symm).mpr Q.property⟩
+  left_inv P := Subtype.ext (map_ringEquiv_symm_map e P.val)
+  right_inv Q := Subtype.ext (map_ringEquiv_map_symm e Q.val)
 
 /-- Forward evaluation of `RingEquiv.minimalPrimesBotEquiv`. -/
 @[simp, grind =]
@@ -561,12 +571,12 @@ two-sided ideals of `R` and Mathlib's `_root_.minimalPrimes R`. -/
 def minimalPrimesBotEquivComm :
     (⊥ : TwoSidedIdeal R).minimalPrimes ≃ _root_.minimalPrimes R where
   toFun P := ⟨(P : TwoSidedIdeal R).asIdeal, by
-    simpa [bot_asIdeal] using mem_minimalPrimes_iff_asIdeal_mem_minimalPrimes.mp P.2⟩
+    simpa [bot_asIdeal] using mem_minimalPrimes_iff_asIdeal_mem_minimalPrimes.mp P.property⟩
   invFun Q := ⟨(Q : Ideal R).toTwoSided, by
     rw [mem_minimalPrimes_iff_asIdeal_mem_minimalPrimes, Ideal.asIdeal_toTwoSided, bot_asIdeal]
-    exact Q.2⟩
-  left_inv P := Subtype.ext (Ideal.toTwoSided_asIdeal P.1)
-  right_inv Q := Subtype.ext (Ideal.asIdeal_toTwoSided Q.1)
+    exact Q.property⟩
+  left_inv P := Subtype.ext (Ideal.toTwoSided_asIdeal P.val)
+  right_inv Q := Subtype.ext (Ideal.asIdeal_toTwoSided Q.val)
 
 /-- Forward evaluation of `TwoSidedIdeal.minimalPrimesBotEquivComm`. -/
 @[simp, grind =]
@@ -771,29 +781,13 @@ theorem _root_.IsSemiprimeRing.leftAnnihilator_eq_rightAnnihilator [IsSemiprimeR
       x * a * r * (x * a) = x * (a * r * x) * a := by simp only [_root_.mul_assoc]
       _ = 0 := by rw [hx (a * r) (I.mul_mem_right a r ha), mul_zero, zero_mul]
 
-/-- The left annihilator two-sided ideal of `I` in a unital ring `R` (which coincides with its right
-annihilator whenever `R` is a semiprime ring). -/
-def annihilator (I : TwoSidedIdeal R) : TwoSidedIdeal R :=
-  (Ring.leftAnnihilator (I.asIdeal : Set R)).toTwoSided
-
-/-- Definitional expansion of `TwoSidedIdeal.annihilator`. -/
-theorem annihilator_def (I : TwoSidedIdeal R) :
-    I.annihilator = (Ring.leftAnnihilator (I.asIdeal : Set R)).toTwoSided :=
-  rfl
-
-/-- An element `x` lies in `I.annihilator` iff `x * a = 0` for all `a ∈ I`. -/
-@[simp, grind =]
-theorem mem_annihilator_iff_mul_left {I : TwoSidedIdeal R} {x : R} :
-    x ∈ I.annihilator ↔ ∀ a ∈ I, x * a = 0 := by
-  rw [annihilator_def, Ideal.mem_toTwoSided, Ring.mem_leftAnnihilator]
-  rfl
-
 /-- In a semiprime ring, an element `x` lies in `I.annihilator` iff `a * x = 0` for all `a ∈ I`. -/
 theorem mem_annihilator_iff_mul_right [IsSemiprimeRing R] {I : TwoSidedIdeal R} {x : R} :
     x ∈ I.annihilator ↔ ∀ a ∈ I, a * x = 0 := by
-  rw [annihilator_def, Ideal.mem_toTwoSided]
-  change x ∈ (Ring.leftAnnihilator (I : Set R) : Set R) ↔ _
-  rw [IsSemiprimeRing.leftAnnihilator_eq_rightAnnihilator I, SetLike.mem_coe,
+  rw [mem_annihilator]
+  have hleft : (∀ a ∈ I, x * a = 0) ↔ x ∈ (Ring.leftAnnihilator (I : Set R) : Set R) := by
+    simp [Ring.mem_leftAnnihilator]
+  rw [hleft, IsSemiprimeRing.leftAnnihilator_eq_rightAnnihilator I, SetLike.mem_coe,
     Ring.mem_rightAnnihilator]
   simp only [SetLike.mem_coe]
 
@@ -807,15 +801,15 @@ theorem mul_annihilator_eq_bot [IsSemiprimeRing R] (I : TwoSidedIdeal R) :
 @[simp]
 theorem annihilator_mul_eq_bot (I : TwoSidedIdeal R) :
     I.annihilator * I = ⊥ :=
-  le_bot_iff.mp <| mul_le.mpr fun _ hx a ha ↦ mem_annihilator_iff_mul_left.mp hx a ha
+  le_bot_iff.mp <| mul_le.mpr fun _ hx a ha ↦ mem_annihilator.mp hx a ha
 
 /-- Left ideal-multiplication adjunction for `TwoSidedIdeal.annihilator`:
 `J ≤ I.annihilator ↔ J * I = ⊥`. -/
 theorem le_annihilator_iff_mul_eq_bot {I J : TwoSidedIdeal R} :
     J ≤ I.annihilator ↔ J * I = ⊥ := by
   rw [← le_bot_iff, mul_le]
-  refine ⟨fun h x hx a ha ↦ mem_annihilator_iff_mul_left.mp (h hx) a ha,
-    fun h x hx ↦ mem_annihilator_iff_mul_left.mpr fun a ha ↦ (mem_bot R).mp (h x hx a ha)⟩
+  refine ⟨fun h x hx a ha ↦ mem_annihilator.mp (h hx) a ha,
+    fun h x hx ↦ mem_annihilator.mpr fun a ha ↦ (mem_bot R).mp (h x hx a ha)⟩
 
 /-- Right ideal-multiplication adjunction for `TwoSidedIdeal.annihilator`:
 `J ≤ I.annihilator ↔ I * J = ⊥`. -/
@@ -918,9 +912,9 @@ theorem isRegular_quotient_of_mem_minimalPrimes {P : TwoSidedIdeal R}
   rw [mem_nonZeroDivisors_iff]
   refine ⟨Quotient.forall.mpr fun x hx ↦ ?_, Quotient.forall.mpr fun x hx ↦ ?_⟩
   · rw [← map_mul, Quotient.eq_zero_iff_mem, ← annihilator_minimalPrimeCompl hfin hP,
-      mem_annihilator_iff_mul_left] at hx
+      mem_annihilator] at hx
     rw [Quotient.eq_zero_iff_mem, ← annihilator_minimalPrimeCompl hfin hP,
-      mem_annihilator_iff_mul_left]
+      mem_annihilator]
     intro y hy
     exact hc.1 (x * y) (by rw [← _root_.mul_assoc]; exact hx y hy)
   · rw [← map_mul, Quotient.eq_zero_iff_mem, ← annihilator_minimalPrimeCompl hfin hP,

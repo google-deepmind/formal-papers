@@ -5,7 +5,7 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 
 /-!
 # Wimp Chebyshev Expansions for Bessel Functions of the First Kind
@@ -49,6 +49,11 @@ concrete non-vacuity and sharpness witnesses:
   `Real.zero_lt_abs_besselJ_zero_two_sub_wimpEvenCoeff_zero`,
   `Real.one_lt_abs_chebyshevT_two_eval_two`,
   `Real.lt_abs_besselJ_zero_two_sub_sum_wimpEvenCoeff_two`.
+
+## References
+
+* Paul G. Beckman, Michael O’Neil, *A Nonuniform Fast Hankel Transform*, arXiv:2411.09583 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

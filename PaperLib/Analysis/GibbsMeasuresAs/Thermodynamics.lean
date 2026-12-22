@@ -96,6 +96,11 @@ governs thermodynamic cumulants, energy monotonicity, and constrained maximum-en
   `MeasureTheory.exists_isMaxEntropyMeasure_bool`,
   `MeasureTheory.exists_not_isMaxEntropyMeasure_bool`: quantitative two-point and `Bool`
   positive/negative witnesses for `IsMaxEntropyMeasure`.
+
+## References
+
+* Thomas Borsoni, Marzia Bisi, Maria Groppi, *A general framework for the kinetic modeling of
+  polyatomic gases*, arXiv:2107.11432 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

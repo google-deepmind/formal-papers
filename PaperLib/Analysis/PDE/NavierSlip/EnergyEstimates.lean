@@ -40,6 +40,11 @@ and global nonlinear planar and cosine shear eigenmode solutions (standard Lean 
 * `NavierSlip.isGlobalPeriodicNavierSlipSolution_planarShear`,
   `NavierSlip.isGlobalPeriodicNavierSlipSolution_cosShear`: nonlinear planar shear eigenmode and
   cosine shear base-case global solutions.
+
+## References
+
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -906,15 +911,15 @@ theorem isGlobalPeriodicNavierSlipSolution_planarShear (L μ lam : ℝ) (Ξ : �
   · exact (((Real.contDiff_exp.comp (contDiff_const.mul contDiff_fst)).smul
       ((contDiff_planarShearVelocity hψ).comp contDiff_snd)).of_le (by simp)).contDiffOn
   · have hψ_h2 := isInChannelH2_of_contDiff ((contDiff_planarShearVelocity hψ).of_le (by simp))
-    let hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ Real.exp (lam * t.1) •
+    let hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ Real.exp (lam * t.val) •
         planarShearVelocity ψ x) := fun t ↦
-      isInChannelH2_iff.2 fun i ↦ (isInChannelH2_iff.1 hψ_h2 i).smul (Real.exp (lam * t.1))
-    have hvec : (fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t)) = fun t ↦ Real.exp (lam * t.1) •
+      isInChannelH2_iff.2 fun i ↦ (isInChannelH2_iff.1 hψ_h2 i).smul (Real.exp (lam * t.val))
+    have hvec : (fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t)) = fun t ↦ Real.exp (lam * t.val) •
         cellH2Vec L hψ_h2 := by
       ext t i; rw [Pi.smul_apply, cellH2Vec_apply, cellH2Vec_apply]
       exact sliceWkp_smul _ (isInChannelH2_iff.1 hψ_h2 i) _ _
     exact ⟨hH2, hvec ▸ (Real.continuous_exp.comp
-      (continuous_const.mul continuous_subtype_val)).smul continuous_const⟩
+      (continuous_const.mul continuous_subtypeVal)).smul continuous_const⟩
 
 /-- **Nontrivial Nonlinear Cosine Shear Mode ($\Xi = (0, 0)$).** For every amplitude
 $c \in \mathbb{R}$, $u(t, x) = e^{-\mu \pi^2 t} (c \cos(\pi x_2), 0)$ with $q = 0$ is a global

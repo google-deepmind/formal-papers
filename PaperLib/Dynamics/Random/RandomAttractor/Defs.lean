@@ -72,6 +72,11 @@ under standard Lean axioms:
   `PaperLib.Dynamics.not_stronglyAttracts_singleton_zero_add_right`,
   `PaperLib.Dynamics.not_isStrongCAttractor_add_right_unit`,
   `PaperLib.Dynamics.not_isStrongBAttractor_add_right_unit`.
+
+## References
+
+* Hans Crauel, Sarah Geiss, Michael Scheutzow, *Correction to: Criteria for Strong and Weak
+  Random Attractors*, arXiv:2309.00571 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,8 +251,8 @@ each $\omega \in \Omega$, and joint measurability on $[0, \infty) \times \Omega 
   (∀ (ω : Ω) (x : E), φ 0 ω x = x) ∧
     (∀ ⦃t s : ℝ⦄, 0 ≤ t → 0 ≤ s → ∀ (ω : Ω) (x : E),
       φ (t + s) ω x = φ t (ϑ s ω) (φ s ω x)) ∧
-    (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.1 ω p.2)) ∧
-    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.1 p.2.1 p.2.2)
+    (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.val ω p.2)) ∧
+    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.val p.2.1 p.2.2)
 
 /-- Definitional unfolding of `PaperLib.Dynamics.IsContinuousRDS`. -/
 lemma isContinuousRDS_def {Ω E : Type*} [MeasurableSpace Ω] [TopologicalSpace E]
@@ -256,8 +261,8 @@ lemma isContinuousRDS_def {Ω E : Type*} [MeasurableSpace Ω] [TopologicalSpace 
       ((∀ (ω : Ω) (x : E), φ 0 ω x = x) ∧
         (∀ ⦃t s : ℝ⦄, 0 ≤ t → 0 ≤ s → ∀ (ω : Ω) (x : E),
           φ (t + s) ω x = φ t (ϑ s ω) (φ s ω x)) ∧
-        (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.1 ω p.2)) ∧
-        Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.1 p.2.1 p.2.2)) :=
+        (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.val ω p.2)) ∧
+        Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.val p.2.1 p.2.2)) :=
   rfl
 
 /-- Equivalence characterization of `PaperLib.Dynamics.IsContinuousRDS`. -/
@@ -267,8 +272,8 @@ lemma isContinuousRDS_iff {Ω E : Type*} [MeasurableSpace Ω] [TopologicalSpace 
       (∀ (ω : Ω) (x : E), φ 0 ω x = x) ∧
       (∀ ⦃t s : ℝ⦄, 0 ≤ t → 0 ≤ s → ∀ (ω : Ω) (x : E),
         φ (t + s) ω x = φ t (ϑ s ω) (φ s ω x)) ∧
-      (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.1 ω p.2)) ∧
-      Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.1 p.2.1 p.2.2) :=
+      (∀ ω : Ω, Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.val ω p.2)) ∧
+      Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.val p.2.1 p.2.2) :=
   Iff.rfl
 
 namespace IsContinuousRDS
@@ -290,13 +295,13 @@ lemma cocycle (hφ : IsContinuousRDS φ ϑ) {t s : ℝ} (ht : 0 ≤ t) (hs : 0 �
 /-- Continuity of $(t, x) \mapsto \varphi(t, \omega, x)$ on $[0, \infty) \times E$ for each
 $\omega \in \Omega$. -/
 lemma continuousOn_time_space (hφ : IsContinuousRDS φ ϑ) (ω : Ω) :
-    Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.1 ω p.2) :=
+    Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ φ p.1.val ω p.2) :=
   hφ.2.2.1 ω
 
 /-- Joint measurability of $(t, \omega, x) \mapsto \varphi(t, \omega, x)$ on
 $[0, \infty) \times \Omega \times E$. -/
 lemma measurable_joint (hφ : IsContinuousRDS φ ϑ) :
-    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.1 p.2.1 p.2.2) :=
+    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.val p.2.1 p.2.2) :=
   hφ.2.2.2
 
 /-- For every fixed $t \ge 0$ and $\omega \in \Omega$, the spatial slice
@@ -316,7 +321,7 @@ lemma continuousOn_time (hφ : IsContinuousRDS φ ϑ) (ω : Ω) (x : E) :
 /-- Subtype form of time continuity $t \mapsto \varphi(t, \omega, x)$ on
 `Set.Ici (0 : ℝ)`. -/
 lemma continuous_time (hφ : IsContinuousRDS φ ϑ) (ω : Ω) (x : E) :
-    Continuous (fun t : Set.Ici (0 : ℝ) ↦ φ t.1 ω x) :=
+    Continuous (fun t : Set.Ici (0 : ℝ) ↦ φ t.val ω x) :=
   (hφ.continuousOn_time_space ω).comp (continuous_id.prodMk continuous_const)
 
 /-- At time $t = 0$, $\varphi(0, \omega)$ fixes every subset $B \subseteq E$ under direct
@@ -351,12 +356,12 @@ lemma image_pullback_add (hφ : IsContinuousRDS φ ϑ) {P : Measure Ω}
 $(t, \omega) \mapsto \vartheta_t(\omega)$ is jointly measurable. -/
 lemma measurable_pullback_joint (hφ : IsContinuousRDS φ ϑ)
     (hϑ : Measurable (Function.uncurry ϑ)) :
-    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.1 (ϑ (-p.1.1) p.2.1) p.2.2) := by
-  have hϑ_neg : Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ ϑ (-p.1.1) p.2.1) :=
-    hϑ.comp ((measurable_subtype_coe.comp measurable_fst).neg.prodMk
+    Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ φ p.1.val (ϑ (-p.1.val) p.2.1) p.2.2) := by
+  have hϑ_neg : Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦ ϑ (-p.1.val) p.2.1) :=
+    hϑ.comp ((measurable_subtypeVal.comp measurable_fst).neg.prodMk
       (measurable_fst.comp measurable_snd))
   have hmap : Measurable (fun p : Set.Ici (0 : ℝ) × Ω × E ↦
-      (p.1, ϑ (-p.1.1) p.2.1, p.2.2)) :=
+      (p.1, ϑ (-p.1.val) p.2.1, p.2.2)) :=
     measurable_fst.prodMk (hϑ_neg.prodMk (measurable_snd.comp measurable_snd))
   exact hφ.measurable_joint.comp hmap
 
@@ -382,7 +387,7 @@ $\varphi(t, \omega, x) = S(t)(x)$ over any flow $\vartheta$. -/
 lemma const_semigroup [BorelSpace E] {S : ℝ → E → E}
     (h0 : ∀ x : E, S 0 x = x)
     (hadd : ∀ ⦃t s : ℝ⦄, 0 ≤ t → 0 ≤ s → ∀ x : E, S (t + s) x = S t (S s x))
-    (hcont : Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ S p.1.1 p.2))
+    (hcont : Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ S p.1.val p.2))
     (ϑ : ℝ → Ω → Ω) :
     IsContinuousRDS (fun (t : ℝ) (_ : Ω) (x : E) ↦ S t x) ϑ :=
   ⟨fun _ x ↦ h0 x, fun _ _ ht hs _ x ↦ hadd ht hs x, fun _ ↦ hcont,
@@ -400,8 +405,8 @@ theorem isContinuousRDS_expContraction {Ω E : Type*} [MeasurableSpace Ω]
   · rw [← mul_smul, ← Real.exp_add]
     congr 2
     ring
-  · have htime : Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ Real.exp (-γ * p.1.1)) :=
-      Real.continuous_exp.comp (continuous_const.mul (continuous_subtype_val.comp continuous_fst))
+  · have htime : Continuous (fun p : Set.Ici (0 : ℝ) × E ↦ Real.exp (-γ * p.1.val)) :=
+      Real.continuous_exp.comp (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))
     exact htime.smul continuous_snd
 
 /-- The deterministic translation flow $\varphi(t, \omega, x) = x + t$ on $\mathbb{R}$ is a
@@ -410,7 +415,7 @@ theorem isContinuousRDS_add_right {Ω : Type*} [MeasurableSpace Ω] (ϑ : ℝ �
     IsContinuousRDS (fun (t : ℝ) (_ : Ω) (x : ℝ) ↦ x + t) ϑ :=
   IsContinuousRDS.const_semigroup (fun x ↦ add_zero x)
     (fun t s _ _ x ↦ by ring)
-    (continuous_snd.add (continuous_subtype_val.comp continuous_fst)) ϑ
+    (continuous_snd.add (continuous_subtypeVal.comp continuous_fst)) ϑ
 
 /-- Non-tautology witness on $\mathbb{R}$: $\varphi(t, \omega, x) = x + t^2$ satisfies the
 time-$0$ identity, joint continuity, and joint measurability, yet is not a continuous RDS because

@@ -86,6 +86,11 @@ This module develops three reusable tools in the theory of finite association sc
   `AssociationScheme.delsarte_singleton_bound`,
   `AssociationScheme.macWilliamsTransform_eq_zero_of_delsarte_singleton_eq`,
   `AssociationScheme.innerDist_eq_of_delsarte_singleton_eq`.
+
+## References
+
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

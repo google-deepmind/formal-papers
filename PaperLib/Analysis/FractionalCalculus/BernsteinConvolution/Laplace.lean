@@ -27,6 +27,11 @@ Lerch's theorem (`eq_of_laplace_eq_of_continuousOn`).
   f(x) \int_0^\infty \mathrm{e}^{-x t} u(t)\,\mathrm{d}t - b\,u(0)$.
 - `MeasureTheory.eqOn_of_bernsteinCaputoDeriv_eqOn`: uniqueness of continuous solutions to
   $\mathcal{D}_t^f u = \mathcal{D}_t^f v$ with $u(0) = v(0)$ for nontrivial Bernstein triplets.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

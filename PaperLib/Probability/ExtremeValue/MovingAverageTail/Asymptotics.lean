@@ -65,6 +65,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   2007, doi:10.1007/978-0-387-45024-7.
 - H. Hult and G. Samorodnitsky, *Tail probabilities for infinite series of regularly varying random
   vectors*, Bernoulli 14 (2008), no. 3, 838–864, doi:10.3150/08-bej125.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

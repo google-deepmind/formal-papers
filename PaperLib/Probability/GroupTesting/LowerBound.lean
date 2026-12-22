@@ -39,6 +39,11 @@ Pairwise Testing Algorithm (PTA) on top of `PaperLib.Probability.GroupTesting.Ne
   `ProbabilityTheory.stateWeightedCost_node_nonempty`
 - `ProbabilityTheory.yaoHwangLowerBound`, `ProbabilityTheory.yaoHwangLowerBound_step_le`,
   `ProbabilityTheory.yaoHwangLowerBound_le_stateWeightedCost`
+
+## References
+
+* Viktor Skorniakov, Ugnė Čižikovienė, *On the Optimal Pairwise Group Testing Algorithm*,
+  arXiv:2207.10331 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ least one defective item in `C` whenever `C.Nonempty`. -/
 def stateWeightedCost {α : Type*} [DecidableEq α] (B C : Finset α) (p : ℝ)
     (T : QueryComplexity.DTree (Finset α) Bool (Finset α)) : ℝ :=
   ∑ w ∈ Finset.univ.filter (fun w : ↥(B ∪ C) → Bool ↦
-      C.Nonempty → ∃ x : C, w ⟨x.1, Finset.mem_union_right B x.2⟩ = true),
+      C.Nonempty → ∃ x : C, w ⟨x.val, Finset.mem_union_right B x.property⟩ = true),
     binomCostWeight (B ∪ C) p w *
       (T.cost (groupOracle fun x ↦ if hx : x ∈ B ∪ C then w ⟨x, hx⟩ else false) : ℝ)
 
@@ -109,7 +114,7 @@ lemma stateWeightedCost_def {α : Type*} [DecidableEq α] (B C : Finset α) (p :
     (T : QueryComplexity.DTree (Finset α) Bool (Finset α)) :
     stateWeightedCost B C p T =
       ∑ w ∈ Finset.univ.filter (fun w : ↥(B ∪ C) → Bool ↦
-          C.Nonempty → ∃ x : C, w ⟨x.1, Finset.mem_union_right B x.2⟩ = true),
+          C.Nonempty → ∃ x : C, w ⟨x.val, Finset.mem_union_right B x.property⟩ = true),
         binomCostWeight (B ∪ C) p w *
           (T.cost (groupOracle fun x ↦ if hx : x ∈ B ∪ C then w ⟨x, hx⟩ else false) : ℝ) := rfl
 
@@ -121,7 +126,7 @@ lemma stateWeightedCost_def {α : Type*} [DecidableEq α] (B C : Finset α) (p :
   have hf :
       Finset.univ.filter (fun w : ↥(B ∪ ∅) → Bool ↦
           (∅ : Finset α).Nonempty →
-            ∃ x : (∅ : Finset α), w ⟨x.1, Finset.mem_union_right B x.2⟩ = true) =
+            ∃ x : (∅ : Finset α), w ⟨x.val, Finset.mem_union_right B x.property⟩ = true) =
         Finset.univ :=
     Finset.filter_true_of_mem fun _ _ h ↦ False.elim (Finset.not_nonempty_empty h)
   rw [hf, Finset.union_empty, ← binomExpectedCost_def]
@@ -146,12 +151,12 @@ private lemma stateWeightedCost_eq_sum_ite {α : Type*} [DecidableEq α] (B C : 
   rw [stateWeightedCost_def, Finset.sum_filter]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   have hcond :
-      (C.Nonempty → ∃ x : C, w ⟨x.1, Finset.mem_union_right B x.2⟩ = true) ↔
+      (C.Nonempty → ∃ x : C, w ⟨x.val, Finset.mem_union_right B x.property⟩ = true) ↔
         (C.Nonempty →
           groupOracle (fun x ↦ if hx : x ∈ B ∪ C then w ⟨x, hx⟩ else false) C = true) :=
     forall_congr' fun _ ↦ by
       rw [groupOracle_eq_true_iff]
-      exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, by simp [Finset.mem_union_right B x.2, hx]⟩,
+      exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, by simp [Finset.mem_union_right B x.property, hx]⟩,
         fun ⟨x, hxC, hwx⟩ ↦ ⟨⟨x, hxC⟩, by simpa [Finset.mem_union_right B hxC] using hwx⟩⟩
   split_ifs with h1 h2 h3
   · rfl
@@ -189,7 +194,7 @@ private lemma groupOracle_split_eq_true_of_mem_erase {α : Type*} [DecidableEq �
     · rfl
     · exact absurd ⟨i, hwi⟩ hnone
   obtain ⟨i, hi⟩ := hex
-  exact (groupOracle_eq_true_iff g Q).mpr ⟨i.1, i.2, (hg i.1 i.2).trans hi⟩
+  exact (groupOracle_eq_true_iff g Q).mpr ⟨i.val, i.property, (hg i.val i.property).trans hi⟩
 
 private lemma groupOracle_ite_sdiff_eq_false {α : Type*} [DecidableEq α] (R Q : Finset α)
     (wR : R → Bool) (hRQ : Disjoint R Q) :
@@ -306,11 +311,12 @@ lemma stateWeightedCost_card_one_right {α : Type*} [DecidableEq α] {B S : Fins
         {fun _ : ({a} : Finset α) ↦ true} := by
     ext wQ; simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_singleton]
     refine ⟨fun hne ↦ funext fun i ↦ ?_, fun h heq ↦ ?_⟩
-    · obtain rfl : i = ⟨a, Finset.mem_singleton_self a⟩ := Subtype.ext (Finset.mem_singleton.mp i.2)
+    · obtain rfl : i = ⟨a, Finset.mem_singleton_self a⟩ :=
+        Subtype.ext (Finset.mem_singleton.mp i.property)
       cases hw : wQ ⟨a, Finset.mem_singleton_self a⟩
       · exact absurd (funext fun j ↦ by
           obtain rfl : j = ⟨a, Finset.mem_singleton_self a⟩ :=
-            Subtype.ext (Finset.mem_singleton.mp j.2)
+            Subtype.ext (Finset.mem_singleton.mp j.property)
           exact hw) hne
       · rfl
     · subst h
@@ -1011,7 +1017,7 @@ theorem yaoHwangLowerBound_le_stateWeightedCost {α : Type*} [DecidableEq α] {D
           rw [show B.card - Q.card + Q.card = B.card by omega] at hstep
           have hmul := mul_le_mul_of_nonneg_left ihf (pow_nonneg hq0 Q.card)
           linarith
-      · have hCne : C.Nonempty := Finset.nonempty_iff_ne_empty.mpr hCE
+      · have hCne : C.Nonempty := Finset.ne_empty_iff_nonempty.mp hCE
         obtain ⟨_, _, hBC, _, hQne, hQC, hkt, hkf⟩ :=
           (isNestedState_node_nonempty D B C Q hCne k).mp hT
         have hQpos : 1 ≤ Q.card := Finset.card_pos.mpr hQne

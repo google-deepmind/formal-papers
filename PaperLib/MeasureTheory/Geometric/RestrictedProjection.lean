@@ -64,6 +64,11 @@ together with its full-line and compact-interval almost-everywhere corollaries:
 - `MeasureTheory.kaenmaki_orponen_venieri_restricted_projection`,
   `MeasureTheory.kaenmaki_orponen_venieri_restricted_projection_ae`,
   `MeasureTheory.kaenmaki_orponen_venieri_restricted_projection_ae_Icc`
+
+## References
+
+* Jiayin Liu, *On the dimension of Kakeya sets in the first Heisenberg group*, arXiv:2106.11937
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -621,30 +621,30 @@ private noncomputable def castCoordCLE {a b : ℕ} (h : a = b) :
 `EuclideanSpace ℝ (Fin (k.1 + 1)) × EuclideanSpace ℝ (Fin (d - (k.1 + 1)))`. -/
 noncomputable def splitCoordCLE {d : ℕ} (k : Fin d) :
     EuclideanSpace ℝ (Fin d) ≃L[ℝ]
-      (EuclideanSpace ℝ (Fin (k.1 + 1)) × EuclideanSpace ℝ (Fin (d - (k.1 + 1)))) :=
+      (EuclideanSpace ℝ (Fin (k.val + 1)) × EuclideanSpace ℝ (Fin (d - (k.val + 1)))) :=
   (castCoordCLE (Nat.add_sub_of_le k.isLt).symm).trans
-    (addCoordCLE (k.1 + 1) (d - (k.1 + 1)))
+    (addCoordCLE (k.val + 1) (d - (k.val + 1)))
 
 /-- Completed projective tensor equivalence splitting `𝓢(EuclideanSpace ℝ (Fin d), ℂ)` at
 coordinate `k : Fin d`. -/
 noncomputable def completedTensorSplitCLE {d : ℕ} (k : Fin d) :
     CompletedProjectiveTensor ℂ
-      𝓢(EuclideanSpace ℝ (Fin (k.1 + 1)), ℂ)
-      𝓢(EuclideanSpace ℝ (Fin (d - (k.1 + 1))), ℂ) ≃L[ℂ]
+      𝓢(EuclideanSpace ℝ (Fin (k.val + 1)), ℂ)
+      𝓢(EuclideanSpace ℝ (Fin (d - (k.val + 1))), ℂ) ≃L[ℂ]
       𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-  (completedProjectiveTensorCLE (k.1 + 1) (d - (k.1 + 1))).trans
+  (completedProjectiveTensorCLE (k.val + 1) (d - (k.val + 1))).trans
     (compCLE (castCoordCLE (Nat.add_sub_of_le k.isLt).symm))
 
 /-- Pointwise evaluation of `completedTensorSplitCLE k` on a pure tensor. -/
 @[grind =]
 theorem completedTensorSplitCLE_tmul {d : ℕ} (k : Fin d)
-    (f : 𝓢(EuclideanSpace ℝ (Fin (k.1 + 1)), ℂ))
-    (g : 𝓢(EuclideanSpace ℝ (Fin (d - (k.1 + 1))), ℂ))
+    (f : 𝓢(EuclideanSpace ℝ (Fin (k.val + 1)), ℂ))
+    (g : 𝓢(EuclideanSpace ℝ (Fin (d - (k.val + 1))), ℂ))
     (x : EuclideanSpace ℝ (Fin d)) :
     completedTensorSplitCLE k (CompletedProjectiveTensor.tmul ℂ _ _ f g) x =
       f (splitCoordCLE k x).1 * g (splitCoordCLE k x).2 := by
   change (compCLMOfContinuousLinearEquiv ℂ (castCoordCLE (Nat.add_sub_of_le k.isLt).symm)
-    (completedProjectiveTensorCLE (k.1 + 1) (d - (k.1 + 1))
+    (completedProjectiveTensorCLE (k.val + 1) (d - (k.val + 1))
       (CompletedProjectiveTensor.tmul ℂ _ _ f g))) x = _
   rw [completedProjectiveTensorCLE_tmul, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     tensorMul_apply]

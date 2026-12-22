@@ -58,6 +58,11 @@ Glauber's exponential factorization for central-step commutators under standard 
   `NormedSpace.exp_add_eq_of_commutator_eq_smul_one`,
   `Matrix.suzukiGenerator_single_zero_zero_single_zero_one`: Suzuki's integral Zassenhaus formula
   (M. Suzuki, *J. Math. Phys.* 26 (1985), 601–612), Glauber's formulas, and `2 × 2` matrix check.
+
+## References
+
+* Léonce Dupays, Jean-Christophe Pain, *Closed forms of the Zassenhaus formula*,
+  arXiv:2107.01204 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

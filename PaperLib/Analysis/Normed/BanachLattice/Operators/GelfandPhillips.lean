@@ -45,6 +45,11 @@ and `thm:blo-gp-buhvalov`):
 - `BanachLattice.norm_principalBandProj_le_one`,
   `BanachLattice.hasGelfandPhillipsProperty_of_hasOrderContinuousNorm`,
   `BanachLattice.instHasGelfandPhillipsPropertyOfHasOrderContinuousNorm`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma exists_isLUB_of_countable_of_hasOrderContinuousNorm {E : Type*}
         (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hk)))
   have hs_bdd : BddAbove (range s) := ⟨b, by
     rintro _ ⟨n, rfl⟩
-    exact Finset.sup'_le (hne n) _ fun k _ ↦ hb (seq k).2⟩
+    exact Finset.sup'_le (hne n) _ fun k _ ↦ hb (seq k).property⟩
   obtain ⟨u, hu⟩ := tendsto_of_monotone_bddAbove_of_hasOrderContinuousNorm hs_mono hs_bdd
   refine ⟨u, ⟨fun x hx ↦ ?_, fun y hy ↦ ?_⟩⟩
   · obtain ⟨k, hk⟩ := hseq_surj ⟨x, hx⟩
@@ -84,7 +89,7 @@ private lemma exists_isLUB_of_countable_of_hasOrderContinuousNorm {E : Type*}
       exact Finset.le_sup' (fun j ↦ (seq j : E)) (Finset.mem_range.mpr (Nat.lt_succ_self k))
     exact hkx.trans ((isLUB_of_tendsto_atTop hs_mono hu).1 ⟨k, rfl⟩)
   · exact le_of_tendsto hu (Eventually.of_forall fun n ↦
-      Finset.sup'_le (hne n) _ fun k _ ↦ hy (seq k).2)
+      Finset.sup'_le (hne n) _ fun k _ ↦ hy (seq k).property)
 
 private lemma tendsto_norm_zero_of_isDisjointSeq_Icc_of_hasOrderContinuousNorm {E : Type*}
     [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasOrderContinuousNorm E]
@@ -241,7 +246,7 @@ private lemma restrictOrderContinuousPart_inf_eq_zero {Φ Ψ : OrderedDual E}
   obtain ⟨y, ⟨hy0, hyz⟩, hsum_lt⟩ :=
     OrderedDual.exists_mem_Icc_add_lt_of_inf_eq_zero hΦ hΨ hdisj hz hδ
   have hy_mem : y ∈ orderContinuousPart E :=
-    orderContinuousPart_solid z.2 ((abs_of_nonneg hy0).trans_le (hyz.trans (le_abs_self _)))
+    orderContinuousPart_solid z.property ((abs_of_nonneg hy0).trans_le (hyz.trans (le_abs_self _)))
   let y' : orderContinuousPart E := ⟨y, hy_mem⟩
   have hy'0 : 0 ≤ y' := hy0
   have hzy'0 : 0 ≤ z - y' := sub_nonneg.mpr hyz
@@ -350,14 +355,14 @@ private lemma exists_orderedDual_abs_le_apply_eq {E : Type*} [NormedAddCommGroup
     · exact (hx₀ h0).elim
   let f₀ : E →ₗ.[ℝ] ℝ := LinearPMap.mkSpanSingleton' x₀ (N x₀) hspan_zero
   have hf₀_le (v : f₀.domain) : f₀ v ≤ N v := by
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp v.2
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp v.property
     have hfv : f₀ v = t * N x₀ := by
-      have hv_eq : v = ⟨t • x₀, ht.symm ▸ v.2⟩ := Subtype.ext ht.symm
+      have hv_eq : v = ⟨t • x₀, ht.symm ▸ v.property⟩ := Subtype.ext ht.symm
       rw [hv_eq]
-      exact (LinearPMap.mkSpanSingleton'_apply x₀ (N x₀) hspan_zero t (ht.symm ▸ v.2)).trans
+      exact (LinearPMap.mkSpanSingleton'_apply x₀ (N x₀) hspan_zero t (ht.symm ▸ v.property)).trans
         (smul_eq_mul t (N x₀))
     have hNv : N v = |t| * N x₀ := by
-      change OrderedDual.ofOrderedDual p |v.1| = |t| * N x₀
+      change OrderedDual.ofOrderedDual p |v.val| = |t| * N x₀
       rw [← ht, abs_smul_real, map_smul, smul_eq_mul]
     have hNx₀_nonneg : 0 ≤ N x₀ := OrderedDual.nonneg_iff.mp hp0 |x₀| (abs_nonneg x₀)
     rw [hfv, hNv]

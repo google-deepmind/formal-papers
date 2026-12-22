@@ -41,6 +41,11 @@ bounds from RIP, and positive scalar rescaling from matrix spark to symmetric RI
   scalar `c > 0` such that `((c : 𝕜) • G).IsSymmetricRIP k` (and hence `((c : 𝕜) • G).HasRIP k`).
 - `Matrix.exists_isSymmetricRIP_finTwo_finThree`, `Matrix.exists_hasRIP_and_not_isSymmetricRIP`:
   explicit `2 × 3` real witnesses separating `HasRIP` from `IsSymmetricRIP`.
+
+## References
+
+* Yahia Shabara, C. Emre Koksal, Eylem Ekici, *How Long to Estimate Sparse MIMO Channels*,
+  arXiv:2101.07287 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -602,14 +607,14 @@ theorem exists_scaled_isSymmetricRIP_of_lt_spark {𝕜 m n : Type*} [RCLike 𝕜
       rw [not_le] at hx
       let T : Finset n := (Function.support x.ofLp).toFinset
       have hTcard : k + 1 ≤ T.card := by rwa [Set.ncard_eq_toFinset_card'] at hx
-      have hpos : ∀ j : T, 0 < ‖x.ofLp j.1‖ := fun j ↦
-        norm_pos_iff.mpr ((Set.mem_toFinset).mp j.2)
-      obtain ⟨r, hrpos, hrle⟩ : ∃ r : ℝ, 0 < r ∧ ∀ j : T, r ≤ ‖x.ofLp j.1‖ := by
+      have hpos : ∀ j : T, 0 < ‖x.ofLp j.val‖ := fun j ↦
+        norm_pos_iff.mpr ((Set.mem_toFinset).mp j.property)
+      obtain ⟨r, hrpos, hrle⟩ : ∃ r : ℝ, 0 < r ∧ ∀ j : T, r ≤ ‖x.ofLp j.val‖ := by
         have hTne : (Finset.univ : Finset T).Nonempty := by
           rw [Finset.univ_nonempty_iff, ← Fintype.card_pos_iff, Fintype.card_coe]
           omega
-        obtain ⟨j₀, _, hj₀⟩ := Finset.exists_min_image Finset.univ (fun j : T ↦ ‖x.ofLp j.1‖) hTne
-        exact ⟨‖x.ofLp j₀.1‖, hpos j₀, fun j ↦ hj₀ j (Finset.mem_univ j)⟩
+        obtain ⟨j₀, _, hj₀⟩ := Finset.exists_min_image Finset.univ (fun j : T ↦ ‖x.ofLp j.val‖) hTne
+        exact ⟨‖x.ofLp j₀.val‖, hpos j₀, fun j ↦ hj₀ j (Finset.mem_univ j)⟩
       refine ⟨Metric.ball x r, ?_, Metric.isOpen_ball, Metric.mem_ball_self hrpos⟩
       intro y hy
       change ¬ (Function.support y.ofLp).ncard ≤ k

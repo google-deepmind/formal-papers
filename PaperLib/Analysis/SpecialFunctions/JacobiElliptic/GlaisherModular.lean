@@ -45,6 +45,11 @@ $S$-transformation $\tau \mapsto -1/\tau$, and the modular $T$-transformation $\
   `UpperHalfPlane.isRegularJacobiPoint_T_iff`, `UpperHalfPlane.jacobiSn_T`,
   `UpperHalfPlane.jacobiCn_T`, `UpperHalfPlane.jacobiDn_T`, and the $T$-transformation of all
   nine Glaisher quotients.
+
+## References
+
+* Arindam Chakraborty, *Witt type Realizations of 2-D Cayley-Klein Algebras with non-zero
+  curvatures*, arXiv:2512.00064 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +581,7 @@ theorem jacobiSd_S (τ : ℍ) {z : ℂ} (hz : τ.IsRegularJacobiPoint (Complex.I
 private lemma exp_pi_I_div_four_ne_zero : cexp (π * Complex.I / 4) ≠ 0 := Complex.exp_ne_zero _
 
 private lemma exp_pi_I_div_four_sq : cexp (π * Complex.I / 4) ^ 2 = Complex.I := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   convert Complex.exp_pi_div_two_mul_I using 2
   push_cast; ring
 

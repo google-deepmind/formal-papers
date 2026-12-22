@@ -56,6 +56,11 @@ transformation laws, two-point interpolation, and non-SRG-fullness witnesses:
   `MonotoneOperator.IsSRGFull.twoPointOp_mem`,
   `MonotoneOperator.IsSRGFull.mem_of_subsingleton_effectiveDomain`,
   `MonotoneOperator.not_isSRGFull_maximalMonotoneClass`
+
+## References
+
+* Ernest K. Ryu, Robert Hannah, Wotao Yin, *Scaled Relative Graphs: Nonexpansive operators via
+  2D Euclidean Geometry*, arXiv:1902.09788 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

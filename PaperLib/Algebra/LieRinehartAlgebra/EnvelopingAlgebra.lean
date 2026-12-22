@@ -48,6 +48,11 @@ characteristic, or projectivity assumptions:
 - `EnvelopingAlgebra.trivialAlgEquiv`, `EnvelopingAlgebra.actionDerivationOreAlgEquiv`,
   `EnvelopingAlgebra.actionDerivationBasis`, `EnvelopingAlgebra.ιL_actionDerivation_injective`,
   `EnvelopingAlgebra.exists_mul_ne_mul_polynomialDerivative`
+
+## References
+
+* Antonio Maglio, Fabricio Valencia, *Basic sections of LA-groupoids*, arXiv:2511.04289 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -725,40 +730,41 @@ def flatConnectionEquivAlgHom :
     {conn : Connection R A L M // conn.IsFlat} ≃
       {Φ : EnvelopingAlgebra R A L →ₐ[R] Module.End R M //
         ∀ (a : A) (m : M), Φ (ιA R A L a) m = a • m} where
-  toFun conn := ⟨liftEquiv (pairOfFlatConnection conn.1 conn.2), fun a m ↦ by
-    change (liftEquiv (pairOfFlatConnection conn.1 conn.2) (ιA R A L a)) m = a • m
+  toFun conn := ⟨liftEquiv (pairOfFlatConnection conn.val conn.property), fun a m ↦ by
+    change (liftEquiv (pairOfFlatConnection conn.val conn.property) (ιA R A L a)) m = a • m
     rw [liftEquiv_ιA]; rfl⟩
-  invFun Φ := ⟨connectionOfAlgHom Φ.1 Φ.2, isFlat_connectionOfAlgHom Φ.1 Φ.2⟩
+  invFun Φ := ⟨connectionOfAlgHom Φ.val Φ.property, isFlat_connectionOfAlgHom Φ.val Φ.property⟩
   left_inv conn := Subtype.ext <| Connection.ext fun x m ↦ by
-    change (liftEquiv (pairOfFlatConnection conn.1 conn.2) (ιL R A L x)) m = conn.1 x m
+    change (liftEquiv (pairOfFlatConnection conn.val conn.property) (ιL R A L x)) m = conn.val x m
     rw [liftEquiv_ιL]; rfl
   right_inv Φ := Subtype.ext <| hom_ext
     (AlgHom.ext fun a ↦ LinearMap.ext fun m ↦ by
-      change (liftEquiv (pairOfFlatConnection _ _) (ιA R A L a)) m = Φ.1 (ιA R A L a) m
-      rw [liftEquiv_ιA, Φ.2 a m]; rfl)
+      change (liftEquiv (pairOfFlatConnection _ _) (ιA R A L a)) m = Φ.val (ιA R A L a) m
+      rw [liftEquiv_ιA, Φ.property a m]; rfl)
     (LinearMap.ext fun x ↦ LinearMap.ext fun m ↦ by
-      change (liftEquiv (pairOfFlatConnection _ _) (ιL R A L x)) m = Φ.1 (ιL R A L x) m
+      change (liftEquiv (pairOfFlatConnection _ _) (ιL R A L x)) m = Φ.val (ιL R A L x) m
       rw [liftEquiv_ιL]; rfl)
 
 /-- Definitional unfolding of `(flatConnectionEquivAlgHom conn).1` via `liftEquiv`. -/
 theorem flatConnectionEquivAlgHom_def (conn : {conn : Connection R A L M // conn.IsFlat}) :
-    (flatConnectionEquivAlgHom conn).1 = liftEquiv (pairOfFlatConnection conn.1 conn.2) := rfl
+    (flatConnectionEquivAlgHom conn).val =
+        liftEquiv (pairOfFlatConnection conn.val conn.property) := rfl
 
 @[simp, grind =] theorem flatConnectionEquivAlgHom_apply_ιA
     (conn : {conn : Connection R A L M // conn.IsFlat}) (a : A) (m : M) :
-    (flatConnectionEquivAlgHom conn).1 (ιA R A L a) m = a • m := by
+    (flatConnectionEquivAlgHom conn).val (ιA R A L a) m = a • m := by
   rw [flatConnectionEquivAlgHom_def, liftEquiv_ιA]; rfl
 
 @[simp, grind =] theorem flatConnectionEquivAlgHom_apply_ιL
     (conn : {conn : Connection R A L M // conn.IsFlat}) (x : L) (m : M) :
-    (flatConnectionEquivAlgHom conn).1 (ιL R A L x) m = conn.1 x m := by
+    (flatConnectionEquivAlgHom conn).val (ιL R A L x) m = conn.val x m := by
   rw [flatConnectionEquivAlgHom_def, liftEquiv_ιL]; rfl
 
 @[simp, grind =] theorem flatConnectionEquivAlgHom_symm_apply
     (Φ : {Φ : EnvelopingAlgebra R A L →ₐ[R] Module.End R M //
       ∀ (a : A) (m : M), Φ (ιA R A L a) m = a • m}) (x : L) (m : M) :
-    (flatConnectionEquivAlgHom.symm Φ).1 x m = Φ.1 (ιL R A L x) m :=
-  connectionOfAlgHom_apply Φ.1 Φ.2 x m
+    (flatConnectionEquivAlgHom.symm Φ).val x m = Φ.val (ιL R A L x) m :=
+  connectionOfAlgHom_apply Φ.val Φ.property x m
 end EnvelopingModuleDictionary
 
 /-! ### 3. Classical Lie enveloping and differential-operator Ore extension isomorphisms -/

@@ -24,6 +24,12 @@ Agarwal's bilateral difference reduction and infinite-product evaluation.
 * Boundary non-summability:
   `QCalculus.not_summable_agarwal_bilateral_diff_one`,
   `QCalculus.not_summable_agarwal_bilateral_diff_at_boundary`.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On a new modular equation of degree five and
+  Eisenstein series identities of associated levels*, arXiv:2604.22267 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

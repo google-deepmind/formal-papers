@@ -65,6 +65,11 @@ arbitrary simple graph `G : SimpleGraph V` (especially when `G` is acyclic or a 
   `SimpleGraph.isSubtreeHullOf_subtreeHull_hasse_int_pair`,
   `SimpleGraph.not_isSubtree_top_bot_fin_two`,
   `SimpleGraph.not_exists_isSubtree_univ_bot_fin_two`
+
+## References
+
+* Oleksiy Dovgoshey, Olga Rovenska, *Labeled Trees Generating Separable and Locally Finite
+  Ultrametrics*, arXiv:2506.03853 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,11 +320,11 @@ theorem IsTree.verts_pathSubgraph_of_adj_common_neighbor (hT : T.IsTree) {v₀ u
 `Subtype.val` onto the vertex set of `hT.pathSubgraph u.1 v.1` in `T`. -/
 theorem IsTree.image_val_verts_pathSubgraph_coe (hT : T.IsTree) {H : T.Subgraph}
     (hH : H.IsSubtree) (u v : H.verts) :
-    Subtype.val '' (hH.isTree.pathSubgraph u v).verts = (hT.pathSubgraph u.1 v.1).verts := by
+    Subtype.val '' (hH.isTree.pathSubgraph u v).verts = (hT.pathSubgraph u.val v.val).verts := by
   let q : H.coe.Walk u v := hH.isTree.uniquePath u v
-  let p : T.Walk u.1 v.1 := q.map H.hom
+  let p : T.Walk u.val v.val := q.map H.hom
   have hp : p.IsPath := (hH.isTree.uniquePath_isPath u v).map H.hom_injective
-  have heq : (hH.isTree.pathSubgraph u v).map H.hom = hT.pathSubgraph u.1 v.1 := by
+  have heq : (hH.isTree.pathSubgraph u v).map H.hom = hT.pathSubgraph u.val v.val := by
     rw [IsTree.pathSubgraph_def hH.isTree, ← Walk.toSubgraph_map]
     exact hT.toSubgraph_eq_pathSubgraph hp
   rw [← heq, Subgraph.map_verts]

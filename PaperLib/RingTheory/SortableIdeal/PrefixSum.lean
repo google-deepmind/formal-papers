@@ -30,6 +30,11 @@ presentations.
   `Finsupp.card_filter_sortedVarTuple_le`, `Finsupp.sum_single_sortedVarTuple`,
   `Finsupp.degree_sum_single_one`, `Finsupp.eq_sortedVarTuple_of_monotone`,
   `Finsupp.sortedVarTuple_cast_eq_of_monotone`.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

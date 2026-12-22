@@ -51,6 +51,11 @@ area functions, and regularity of positive-area planar convex sets on
   `EuclideanGeometry.heilbronnArea_box_le_mul_heilbronnRect`.
 * `Convex.nullMeasurableSet_of_volumeReal_pos`, `Convex.infinite_of_volumeReal_pos`,
   `Convex.isBounded_of_volumeReal_pos`.
+
+## References
+
+* Rishikesh Gajjala, Jayanth Ravi, *Improved upper bounds for the Heilbronn's Problem for
+  $k$-gons*, arXiv:2405.12945 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

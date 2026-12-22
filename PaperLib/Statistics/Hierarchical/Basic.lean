@@ -43,6 +43,12 @@ minimum-linkage pair existence, and concrete finite-point separation witnesses.
   `ProbabilityTheory.exists_fin4_completeLinkageTree`,
   `ProbabilityTheory.exists_fin3_sumLinkageDist_strict_and_breaks_max`: greedy agglomerative
   pair existence and concrete separation witnesses.
+
+## References
+
+* Evans Kiptoo Korir, Zsolt Vizi, *Clusters of African countries based on the social contacts
+  and associated socioeconomic indicators relevant to the spread of the epidemic*,
+  arXiv:2303.17332 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

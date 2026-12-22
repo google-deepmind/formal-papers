@@ -44,6 +44,11 @@ condition.
   closed-form primitive and arc integral for `z exp (i γ z²)` (`γ > 0`), showing that both the
   unregularized real-ray integral diverges and the arc integral fails to vanish, witnessing
   sharpness of the arc-vanishing and damping hypotheses.
+
+## References
+
+* Fabrizio Colombo, Elodie Pozzi, Irene Sabadini, Brett D. Wick, *Aharonov-Bohm effect and
+  superoscillations*, arXiv:2404.17828 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -657,7 +662,7 @@ private lemma polar_sq_re_damped (ε γ R θ : ℝ) :
     (((-(ε : ℂ) + I * (γ : ℂ)) * ((R : ℂ) * exp (I * (θ : ℂ))) ^ 2)).re =
       -ε * R ^ 2 * Real.cos (2 * θ) - γ * R ^ 2 * Real.sin (2 * θ) := by
   have hexp : exp (I * (θ : ℂ)) ^ 2 = exp (((2 * θ : ℝ) : ℂ) * I) := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -668,7 +673,7 @@ private lemma polar_sq_re_damped (ε γ R θ : ℝ) :
 
 private lemma polar_pi_div_four_sq (u : ℝ) :
     ((u : ℂ) * exp (I * ((Real.pi / 4 : ℝ) : ℂ))) ^ 2 = I * (u : ℂ) ^ 2 := by
-  rw [mul_pow, ← exp_nat_mul]
+  rw [mul_pow, ← exp_natCast_mul]
   have harg : (2 : ℕ) * (I * ((Real.pi / 4 : ℝ) : ℂ)) = I * ((Real.pi / 2 : ℝ) : ℂ) := by
     push_cast; ring
   rw [harg, exp_I_mul_pi_div_two]
@@ -816,7 +821,7 @@ private lemma not_tendsto_exp_I_mul_sq {γ : ℝ} (hγ : 0 < γ) :
           (n : ℂ) * (2 * (Real.pi : ℂ) * I) := by
         push_cast
         field_simp [hγ.ne']
-      rw [harg, exp_nat_mul, exp_two_pi_mul_I, one_pow]
+      rw [harg, exp_natCast_mul, exp_two_pi_mul_I, one_pow]
     exact tendsto_nhds_unique hcomp hconst
   have hL2 : L = -1 := by
     have hcomp := hL.comp h2
@@ -828,7 +833,7 @@ private lemma not_tendsto_exp_I_mul_sq {γ : ℝ} (hγ : 0 < γ) :
           (n : ℂ) * (2 * (Real.pi : ℂ) * I) + (Real.pi : ℂ) * I := by
         push_cast
         field_simp [hγ.ne']
-      rw [harg, exp_add, exp_nat_mul, exp_two_pi_mul_I, one_pow, one_mul, exp_pi_mul_I]
+      rw [harg, exp_add, exp_natCast_mul, exp_two_pi_mul_I, one_pow, one_mul, exp_pi_mul_I]
     exact tendsto_nhds_unique hcomp hconst
   have hne : (1 : ℂ) ≠ -1 := by norm_num
   exact hne (hL1.symm.trans hL2)

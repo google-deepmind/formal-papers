@@ -7,12 +7,13 @@ module
 public import PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian
 public import PaperLib.Combinatorics.SimpleGraph.ClusteringCoefficient
 public import PaperLib.Combinatorics.SpectralGraph.BoxProduct
-public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Star
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import PaperLib.Combinatorics.SimpleGraph.BoxProductMetric
 import PaperLib.Combinatorics.VertexSpan.Metric
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Transmission Regularity, the Wiener Index, Distance Spheres, and Product Transmissions
@@ -21,7 +22,7 @@ This module develops foundational distance-matrix invariants and transmission co
 finite simple graphs (`SimpleGraph V`) under standard Lean axioms, building directly on
 `SimpleGraph.transmission` and `SimpleGraph.maxTransmission` from
 `PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian`, `SimpleGraph.IsVertexTransitive` from
-`PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph`, and `SimpleGraph.sphereFinset` from
+`TauCeti.Combinatorics.SimpleGraph.Transitive`, and `SimpleGraph.sphereFinset` from
 `PaperLib.Combinatorics.SimpleGraph.ClusteringCoefficient`:
 
 1. **Transmission regularity**: `PaperLib.SimpleGraph.IsTransmissionRegular`, `_def` / `@[grind =]`
@@ -130,6 +131,8 @@ finite simple graphs (`SimpleGraph V`) under standard Lean axioms, building dire
 * J. Cáceres, C. Hernando, M. Mora, I. M. Pelayo, M. L. Puertas, C. Seara, and D. R. Wood,
   *On the metric dimension of Cartesian products of graphs*, SIAM J. Discrete Math. **21**
   (2007), no. 2, 423–441, doi:10.1137/050641867.
+* M. Rajesh Kannan, Rahul Roy, *On the $l_\infty$-analog of Algebraic Connectivity*,
+  arXiv:2507.22015 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +182,7 @@ theorem Iso.isTransmissionRegular_iff [Fintype W] {G : SimpleGraph V} {H : Simpl
 theorem IsVertexTransitive.isTransmissionRegular {G : SimpleGraph V}
     (hvt : G.IsVertexTransitive) : IsTransmissionRegular G :=
   isTransmissionRegular_iff_forall_eq.mpr fun u v ↦ by
-    obtain ⟨φ, hφ⟩ := hvt u v
+    obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt u v
     rw [← hφ, G.transmission_map_aut φ u]
 
 /-- The edgeless graph `⊥` is transmission-regular. -/
@@ -444,7 +447,7 @@ cardinality regardless of center. -/
 theorem IsVertexTransitive.card_sphereFinset_eq {G : SimpleGraph V}
     (hvt : G.IsVertexTransitive) (u v : V) (r : ℕ) :
     (G.sphereFinset u r).card = (G.sphereFinset v r).card := by
-  obtain ⟨φ, hφ⟩ := hvt u v
+  obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt u v
   rw [← hφ, Iso.card_sphereFinset φ]
 
 /-- The graph distance between any two reachable vertices in a finite simple graph is strictly
@@ -801,22 +804,9 @@ theorem coe_maxTransmission_pathGraph (n : ℕ) :
 
 /-! #### Cycle Graphs -/
 
-/-- Every cycle graph `cycleGraph n` is vertex-transitive via modular translations. -/
-private lemma isVertexTransitive_cycleGraph (n : ℕ) : (cycleGraph n).IsVertexTransitive := by
-  intro u v
-  match n with
-  | 0 => exact u.elim0
-  | 1 =>
-    refine ⟨Iso.refl, Subsingleton.elim _ _⟩
-  | m + 2 =>
-    refine ⟨{ toEquiv := Equiv.addRight (v - u)
-              map_rel_iff' := fun {a b} ↦ by
-                simp only [Equiv.coe_addRight, cycleGraph_adj, add_sub_add_right_eq_sub] }, ?_⟩
-    simp
-
 /-- Every cycle graph `cycleGraph n` is transmission-regular. -/
 theorem isTransmissionRegular_cycleGraph (n : ℕ) : IsTransmissionRegular (cycleGraph n) :=
-  IsVertexTransitive.isTransmissionRegular (isVertexTransitive_cycleGraph n)
+  IsVertexTransitive.isTransmissionRegular (TauCeti.isVertexTransitive_cycleGraph n)
 
 private lemma sum_range_min_sub (n : ℕ) :
     ∑ j ∈ Finset.range n, min j (n - j) = (n / 2) * ((n + 1) / 2) := by
@@ -853,11 +843,7 @@ theorem transmission_cycleGraph {n : ℕ} (i : Fin n) :
     isTransmissionRegular_iff_forall_eq.mp (isTransmissionRegular_cycleGraph n) i 0
   rw [hreg, transmission_def]
   have hzero : ∀ j : Fin n, (cycleGraph n).dist 0 j = min j.val (n - j.val) := fun j ↦ by
-    rw [dist_cycleGraph, cycleDist_def, sub_zero, zero_sub, Fin.val_neg]
-    split_ifs with hj0
-    · have hjv : j.val = 0 := congrArg Fin.val hj0
-      simp [hjv]
-    · rfl
+    rw [cycleGraph_dist, Fin.val_zero, Nat.dist_zero_left]
   have hsum : ∑ j : Fin n, (cycleGraph n).dist 0 j = ∑ j ∈ Finset.range n, min j (n - j) := by
     rw [← Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ min j (n - j)) n]
     exact Finset.sum_congr rfl fun j _ ↦ hzero j

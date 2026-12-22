@@ -16,6 +16,11 @@ recursiveness (`primrec_compileGroupWord`, `primrec_compileGroupWordList`).
 - `compileGroupWord_bound`, `compileGroupWord_forward`, `compileGroupWord_backward`.
 - `compileGroupWordList_bound`, `compileGroupWordList_forward`, `compileGroupWordList_backward`.
 - `primrec_compileGroupLetter`, `primrec_compileGroupWord`, `primrec_compileGroupWordList`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,9 +136,9 @@ lemma compileGroupLetter_forward {H G ι_H ι_G : Type*} [Group H] [Group G]
     {genD : ι_H → Fin n → G} (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv : ℕ} {σ_G : ℕ → G} {σ_H : ℕ → H}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (p : (ι_H ⊕ ℕ) × Bool)
@@ -173,9 +178,9 @@ lemma compileGroupWord_forward {H G ι_H ι_G : Type*} [Group H] [Group G]
     {genD : ι_H → Fin n → G} (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv : ℕ} {w : GroupEqWord ι_H} {σ_G : ℕ → G} {σ_H : ℕ → H}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (hσ_H : ∀ p ∈ w.primToWord, ∀ k, p.1 = .inr k →
@@ -246,9 +251,9 @@ lemma compileGroupLetter_backward {H G ι_H ι_G : Type*} [Group H] [Group G]
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv B : ℕ} (hzB : z < B) (hBnv : B ≤ nv) (σ_G : ℕ → G) (σ_H : ℕ → H)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (p : (ι_H ⊕ ℕ) × Bool)
@@ -326,9 +331,9 @@ lemma compileGroupWord_backward {H G ι_H ι_G : Type*} [Group H] [Group G]
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv B : ℕ} (hzB : z < B) (hBnv : B ≤ nv) (w : GroupEqWord ι_H) (σ_G : ℕ → G) (σ_H : ℕ → H)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (hσ_H : ∀ p ∈ w.primToWord, ∀ k, p.1 = .inr k →
@@ -502,9 +507,9 @@ lemma compileGroupWordList_forward {H G ι_H ι_G : Type*} [Group H] [Group G]
     {genD : ι_H → Fin n → G} (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv : ℕ} {args : List (GroupEqWord ι_H)} {σ_G : ℕ → G} {σ_H : ℕ → H}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (hσ_H : ∀ w ∈ args, ∀ p ∈ w.primToWord, ∀ k, p.1 = .inr k →
@@ -554,9 +559,9 @@ lemma compileGroupWordList_backward {H G ι_H ι_G : Type*} [Group H] [Group G]
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv B : ℕ} (hzB : z < B) (hBnv : B ≤ nv) (args : List (GroupEqWord ι_H))
     (σ_G : ℕ → G) (σ_H : ℕ → H)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)

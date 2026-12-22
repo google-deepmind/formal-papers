@@ -58,6 +58,11 @@ product space `E` of dimension `3 ≤ Module.finrank ℝ E`:
 * `MeasureTheory.exists_w1p0_fin_three_improved_hardy_witness`,
   `MeasureTheory.not_integrableOn_inv_norm_sq_ball_fin_two`,
   `MeasureTheory.exists_w1p0_fin_two_not_integrable_sq_div_norm_sq`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ theorem integrable_sq_div_norm_sub_sq_w1p0 (hd : 3 ≤ Module.finrank ℝ E)
     Integrable (fun x ↦ (TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) x) ^ 2 / ‖x - a‖ ^ 2)
       (volume.restrict (Ω : Set E)) := by
   have hu_mem : (u : TauCeti.W1p volume Ω 2) ∈ TauCeti.w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property
   have hmem := TauCeti.W1p.memLp_value_div_norm_sub a ENNReal.ofNat_ne_top
     (two_lt_finrank hd) hu_mem
   exact hmem.integrable_sq.congr (Eventually.of_forall fun x ↦ by simp only [div_pow])
@@ -153,7 +158,7 @@ theorem hardy_ineq_w1p0 (hd : 3 ≤ Module.finrank ℝ E) (Ω : TopologicalSpace
           (TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) x) ^ 2 / ‖x - a‖ ^ 2 ≤
       ∫ x in (Ω : Set E), ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x‖ ^ 2 := by
   have hu_mem : (u : TauCeti.W1p volume Ω 2) ∈ TauCeti.w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property
   have hrem := TauCeti.W1p.integral_norm_gradient_sq_sub_eq_remainder a hd hu_mem
   have hrem_nn : 0 ≤ ∫ x in (Ω : Set E), ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x +
       (((Module.finrank ℝ E : ℝ) - 2) / 2 *
@@ -673,24 +678,16 @@ private theorem w1p0_regRadial_transfer {m γ C₁ C₂ : ℝ} (hγ0 : 0 ≤ γ)
         rw [TauCeti.regRadialWeight_apply]
         refine ⟨by positivity, Real.rpow_le_rpow_of_nonpos (by positivity)
           (by linarith [sq_nonneg ‖x - a‖]) (by linarith)⟩
-    have hcomp :
-        (fun v : TauCeti.W1p volume Ω 2 ↦
-          m * ∫ x in (Ω : Set E), TauCeti.regRadialWeight a γ δ x *
-            (TauCeti.W1p.value v x) ^ 2) =
-        fun v ↦ m * ∫ x in (Ω : Set E), TauCeti.regRadialWeight a γ δ x *
-          (TauCeti.W1p.valueL v x) ^ 2 := by
-      ext v; simp only [TauCeti.W1p.valueL_apply]
-    rw [hcomp]
     exact continuous_const.mul (hbdd.comp
-      (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous)
+      (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous)
   have hc_grad : Continuous (fun v : TauCeti.W1p volume Ω 2 ↦
       ∫ x in (Ω : Set E), ‖TauCeti.W1p.gradient v x‖ ^ 2) := by
     have heq : (fun v : TauCeti.W1p volume Ω 2 ↦
         ∫ x in (Ω : Set E), ‖TauCeti.W1p.gradient v x‖ ^ 2) =
-        fun v ↦ ‖TauCeti.W1p.gradientL v‖ ^ 2 := by
-      ext v; simp [TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
+        fun v ↦ ‖TauCeti.W1p.gradient v‖ ^ 2 := by
+      ext v; exact TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq v
     rw [heq]
-    exact (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).continuous.norm.pow 2
+    exact (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).continuous.norm.pow 2
   have hc_sing : Continuous (fun v : TauCeti.W1p volume Ω 2 ↦
       ∫ x in (Ω : Set E), ‖x - a‖ ^ 2 / (‖x - a‖ ^ 2 + δ ^ 2) ^ 2 *
         (TauCeti.W1p.value v x) ^ 2) := by
@@ -700,16 +697,15 @@ private theorem w1p0_regRadial_transfer {m γ C₁ C₂ : ℝ} (hγ0 : 0 ≤ γ)
       ⟨by positivity, by
         rw [div_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ (by positivity)]
         nlinarith [sq_nonneg ‖x - a‖, sq_nonneg δ]⟩
-    simpa only [TauCeti.W1p.valueL_apply, Function.comp_def] using
-      hbdd.comp (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous
+    exact hbdd.comp (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous
   have hc_val : Continuous (fun v : TauCeti.W1p volume Ω 2 ↦
       ∫ x in (Ω : Set E), (TauCeti.W1p.value v x) ^ 2) := by
     have heq : (fun v : TauCeti.W1p volume Ω 2 ↦
         ∫ x in (Ω : Set E), (TauCeti.W1p.value v x) ^ 2) =
-        fun v ↦ ‖TauCeti.W1p.valueL v‖ ^ 2 := by
-      ext v; simp [TauCeti.W1p.integral_value_sq_eq_norm_value_sq]
+        fun v ↦ ‖TauCeti.W1p.value v‖ ^ 2 := by
+      ext v; exact TauCeti.W1p.integral_value_sq_eq_norm_value_sq v
     rw [heq]
-    exact (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.norm.pow 2
+    exact (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.norm.pow 2
   have hc_rhs : Continuous (fun v : TauCeti.W1p volume Ω 2 ↦
       C₁ * ((∫ x in (Ω : Set E), ‖TauCeti.W1p.gradient v x‖ ^ 2) -
         hardyConstant (Module.finrank ℝ E) *
@@ -719,7 +715,7 @@ private theorem w1p0_regRadial_transfer {m γ C₁ C₂ : ℝ} (hγ0 : 0 ≤ γ)
     (continuous_const.mul (hc_grad.sub (continuous_const.mul hc_sing))).add
       (continuous_const.mul hc_val)
   have hu_mem : (u : TauCeti.W1p volume Ω 2) ∈ TauCeti.w1p0Submodule volume Ω 2 :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property
   refine TauCeti.w1p0Submodule_subset_of_isClosed (isClosed_le hc_lhs hc_rhs)
     (fun φ ↦ ?_) hu_mem
   have hval := TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ω) (p := 2) φ
@@ -1180,7 +1176,7 @@ private theorem active_improved_hardy_witness_of_finrank_eq_three {E : Type*}
     exact hconst_pos.trans_le (hlow.trans hle_om)
   have hu_ne : u ≠ 0 := fun h0 ↦ by
     have hv0 : TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) = 0 := by
-      rw [h0, Submodule.coe_zero, ← TauCeti.W1p.valueL_apply, map_zero]
+      rw [h0, Submodule.coe_zero, map_zero]
     have hzero : ∫ x in (Ω : Set E),
         (TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) x) ^ 2 = 0 := by
       refine integral_eq_zero_of_ae ?_
@@ -1253,7 +1249,7 @@ private theorem active_improved_hardy_witness_of_finrank_eq_three {E : Type*}
           (TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) x) ^ 2 / ‖x‖ ^ 2 := by
     have hhardy := hardy_ineq_w1p0 hd3 Ω 0 u
     have hu_mem : (u : TauCeti.W1p volume Ω 2) ∈ TauCeti.w1p0Submodule volume Ω 2 :=
-      (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2
+      (ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property
     have hne : (∫ x in (Ω : Set E),
           ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x‖ ^ 2) ≠
         hardyConstant (Module.finrank ℝ E) *

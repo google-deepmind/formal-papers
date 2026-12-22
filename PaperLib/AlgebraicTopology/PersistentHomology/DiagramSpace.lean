@@ -31,6 +31,12 @@ formulas on nonempty bounded subsets and continuous images of nonempty compact s
   `AlgebraicTopology.PlanarDiagramSpace.hausdorffDist_eq_max_sSup_infDist`,
   `AlgebraicTopology.PlanarDiagramSpace.hausdorffDist_range_eq_max_sSup_sInf`: minimax Hausdorff
   distance formulas on nonempty bounded subsets and continuous images of nonempty compact spaces.
+
+## References
+
+* Ryan A. Robinett, Lorenzo Orecchia, Samantha J. Riesenfeld, *Manifold learning and
+  optimization using tangent space proxies*, arXiv:2501.12678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +111,7 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
     rw [h0] at hm
     have hp_pos : 0 < planarDiagL1Dist p :=
       abs_pos.mpr (sub_ne_zero.mpr hp.symm)
-    have hfwd : ∀ x : {i : ι₁ // D₁ i = p}, ∃ j : ι₂, m x.1 = some j ∧ D₂ j = p := by
+    have hfwd : ∀ x : {i : ι₁ // D₁ i = p}, ∃ j : ι₂, m x.val = some j ∧ D₂ j = p := by
       rintro ⟨i, hi⟩
       have hL := planarMatchingLeftCost_le_planarMatchingCost D₁ D₂ m i
       rw [hm] at hL
@@ -116,7 +122,7 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
         have hdist0 : planarL1Dist (D₁ i) (D₂ j) = 0 :=
           le_antisymm hL (planarL1Dist_nonneg _ _)
         exact ⟨j, rfl, (planarL1Dist_eq_zero_iff.mp hdist0).symm.trans hi⟩
-    have hbwd : ∀ y : {j : ι₂ // D₂ j = p}, ∃ i : ι₁, m.symm y.1 = some i ∧ D₁ i = p := by
+    have hbwd : ∀ y : {j : ι₂ // D₂ j = p}, ∃ i : ι₁, m.symm y.val = some i ∧ D₁ i = p := by
       rintro ⟨j, hj⟩
       have hR := planarMatchingRightCost_le_planarMatchingCost D₁ D₂ m j
       rw [hm] at hR
@@ -134,11 +140,11 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
         invFun := fun y ↦ ⟨g y, (hg y).2⟩
         left_inv := fun x ↦ by
           apply Subtype.ext
-          have hsymm : m.symm (f x) = some x.1 := (m.eq_some_iff).mpr (hf x).1
+          have hsymm : m.symm (f x) = some x.val := (m.eq_some_iff).mpr (hf x).1
           exact Option.some.inj ((hg ⟨f x, (hf x).2⟩).1.symm.trans hsymm)
         right_inv := fun y ↦ by
           apply Subtype.ext
-          have hsome : m (g y) = some y.1 := (m.eq_some_iff).mp (hg y).1
+          have hsome : m (g y) = some y.val := (m.eq_some_iff).mp (hg y).1
           exact Option.some.inj ((hf ⟨g y, (hg y).2⟩).1.symm.trans hsome) }
   · intro hcard
     classical
@@ -148,9 +154,9 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
     let e (p : ℝ × ℝ) (hp : p.1 ≠ p.2) : {i : ι₁ // D₁ i = p} ≃ {j : ι₂ // D₂ j = p} :=
       Fintype.equivOfCardEq (hfcard p hp)
     let fwd (p : ℝ × ℝ) (i : ι₁) : Option ι₂ :=
-      if hp : p.1 ≠ p.2 then if hi : D₁ i = p then some (e p hp ⟨i, hi⟩).1 else none else none
+      if hp : p.1 ≠ p.2 then if hi : D₁ i = p then some (e p hp ⟨i, hi⟩).val else none else none
     let bwd (p : ℝ × ℝ) (j : ι₂) : Option ι₁ :=
-      if hp : p.1 ≠ p.2 then if hj : D₂ j = p then some ((e p hp).symm ⟨j, hj⟩).1 else none
+      if hp : p.1 ≠ p.2 then if hj : D₂ j = p then some ((e p hp).symm ⟨j, hj⟩).val else none
       else none
     let m : ι₁ ≃. ι₂ :=
       { toFun := fun i ↦ fwd (D₁ i) i
@@ -161,7 +167,7 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
             dsimp only [bwd] at hb
             split_ifs at hb with hj
             simp only [Option.some.injEq] at hb
-            have hi : D₁ i = D₂ j := hb ▸ ((e (D₂ j) hj).symm ⟨j, rfl⟩).2
+            have hi : D₁ i = D₂ j := hb ▸ ((e (D₂ j) hj).symm ⟨j, rfl⟩).property
             change fwd (D₁ i) i = some j
             rw [hi]
             dsimp only [fwd]
@@ -173,7 +179,7 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
             dsimp only [fwd] at hf
             split_ifs at hf with hi
             simp only [Option.some.injEq] at hf
-            have hj : D₂ j = D₁ i := hf ▸ (e (D₁ i) hi ⟨i, rfl⟩).2
+            have hj : D₂ j = D₁ i := hf ▸ (e (D₁ i) hi ⟨i, rfl⟩).property
             change bwd (D₂ j) j = some i
             rw [hj]
             dsimp only [bwd]
@@ -189,7 +195,7 @@ theorem planarBottleneckDist_eq_zero_iff_offDiagMultiset_eq [Fintype ι₁] [Fin
       dsimp only [fwd] at hij
       split_ifs at hij with hne
       simp only [Option.some.injEq] at hij
-      have hji : D₂ j = D₁ i := hij ▸ (e (D₁ i) hne ⟨i, rfl⟩).2
+      have hji : D₂ j = D₁ i := hij ▸ (e (D₁ i) hne ⟨i, rfl⟩).property
       rw [hji, planarL1Dist_self]
     · change fwd (D₁ i) i = none at hi
       dsimp only [fwd] at hi
@@ -468,14 +474,12 @@ theorem hausdorffDist_range_eq_max_sSup_sInf {M X₁ X₂ : Type*} [PseudoMetric
       infDist (Φ₁ x₁) (Set.range Φ₂) = sInf ((fun x₂ ↦ dist (Φ₁ x₁) (Φ₂ x₂)) '' Set.univ) := by
     have himg : (dist (Φ₁ x₁) ·) '' Set.range Φ₂ =
         (fun x₂ ↦ dist (Φ₁ x₁) (Φ₂ x₂)) '' Set.univ := by ext r; simp
-    rw [← himg, (isGLB_infDist (Set.range_nonempty Φ₂)).csInf_eq
-      ((Set.range_nonempty Φ₂).image _)]
+    rw [← himg, (isGLB_infDist (Set.range_nonempty Φ₂)).sInf_eq]
   have hinf₂ (x₂ : X₂) :
       infDist (Φ₂ x₂) (Set.range Φ₁) = sInf ((fun x₁ ↦ dist (Φ₁ x₁) (Φ₂ x₂)) '' Set.univ) := by
     have himg : (dist (Φ₂ x₂) ·) '' Set.range Φ₁ =
         (fun x₁ ↦ dist (Φ₁ x₁) (Φ₂ x₂)) '' Set.univ := by ext r; simp [dist_comm]
-    rw [← himg, (isGLB_infDist (Set.range_nonempty Φ₁)).csInf_eq
-      ((Set.range_nonempty Φ₁).image _)]
+    rw [← himg, (isGLB_infDist (Set.range_nonempty Φ₁)).sInf_eq]
   have hsup₁ : (fun x ↦ infDist x (Set.range Φ₂)) '' Set.range Φ₁ =
       (fun x₁ ↦ sInf ((fun x₂ ↦ dist (Φ₁ x₁) (Φ₂ x₂)) '' Set.univ)) '' Set.univ := by
     ext r; simp [hinf₁]

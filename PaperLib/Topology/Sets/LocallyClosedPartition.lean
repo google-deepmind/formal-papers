@@ -42,6 +42,11 @@ This module develops unindexed locally closed set-theoretic partitions
   `TopologicalSpace.exists_finite_partition_adapted`: unconditional partition characterization of
   `Topology.IsTopConstructible` on arbitrary topological spaces, its simultaneous finite-family
   version, and `NoetherianSpace` corollaries for `Topology.IsConstructible`.
+
+## References
+
+* Donald Woukeng, *Persistent homology of Morse decomposition in Markov chains based on
+  combinatorial multivector fields*, arXiv:2503.22308 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

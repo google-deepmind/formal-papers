@@ -499,8 +499,8 @@ theorem isConnected_cubicCuspPlane : IsConnected cubicCuspPlane := by
       continuous_pi fun i ↦ by split_ifs <;> fun_prop⟩,
       by ext i; fin_cases i <;> simp [z₀],
       by ext i; fin_cases i <;> simp [q₀]⟩, fun t ↦ ?_⟩
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     have hx : 0 < (1 - (t : ℝ)) * (1 / 2 : ℝ) + (t : ℝ) * p 0 := by
       rcases eq_or_lt_of_le ht0 with h | h
       · rw [← h]; norm_num
@@ -526,8 +526,8 @@ theorem isConnected_cubicCuspPlane : IsConnected cubicCuspPlane := by
     change |if (1 : Fin 2) = 0 then p 0 else (t : ℝ) * p 1| <
       (if (0 : Fin 2) = 0 then p 0 else (t : ℝ) * p 1) ^ (3 : ℕ)
     simp only [Fin.isValue, one_ne_zero, ↓reduceIte]
-    rw [abs_mul, abs_of_nonneg t.2.1]
-    exact (mul_le_mul_of_nonneg_right t.2.2 (abs_nonneg _)).trans_lt (by simpa using hp.2)
+    rw [abs_mul, abs_of_nonneg t.property.1]
+    exact (mul_le_mul_of_nonneg_right t.property.2 (abs_nonneg _)).trans_lt (by simpa using hp.2)
   exact h1.trans h2
 
 /-- The bounded open connected planar cubic cusp

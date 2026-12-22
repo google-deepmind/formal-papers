@@ -63,6 +63,11 @@ specialization ($N = 2$, $r = 1 / 3$) and its identification with Mathlib's `can
   `MeasureTheory.upperBoxDim_uniformCantorSet`, `MeasureTheory.lowerBoxDim_uniformCantorSet`,
   `MeasureTheory.upperMinkowskiContent_uniformCantorSet_two_one_third`,
   `MeasureTheory.lowerMinkowskiContent_uniformCantorSet_two_one_third`
+
+## References
+
+* Siniša Miličić, *Box counting dimensions of generalised fractal nests*, arXiv:1802.00870
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,7 +310,7 @@ private lemma uniformCantorMap_mem_Icc {N : ℕ} (hN : 2 ≤ N) {r : ℝ} (hr0 :
     (hrN : (N : ℝ) * r < 1) (j : Fin N) {x : ℝ} (hx : x ∈ Set.Icc 0 1) :
     uniformCantorMap N r j x ∈ Set.Icc 0 1 := by
   have hs_pos : 0 < uniformCantorGap N r := uniformCantorGap_pos hN hrN
-  have hj_nonneg : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j.1
+  have hj_nonneg : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j.val
   have hj_le : (j : ℝ) ≤ (N : ℝ) - 1 := by
     have : (j : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast j.isLt
     linarith

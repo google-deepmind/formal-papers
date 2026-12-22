@@ -782,13 +782,13 @@ variable {V : Type*}
 private lemma mem_support_map_induce_val {G : SimpleGraph V} {s : Set V} {a b : s}
     (q : (G.induce s).Walk a b) {x : V}
     (hx : x ∈ (q.map (Embedding.induce s).toHom).support) :
-    ∃ u : s, u ∈ q.support ∧ u.1 = x := by
+    ∃ u : s, u ∈ q.support ∧ u.val = x := by
   rw [Walk.support_map, List.mem_map] at hx
   exact hx
 
 private lemma val_mem_support_of_induce {G : SimpleGraph V} {s : Set V} {a b : V}
     {w : G.Walk a b} {hw : ∀ z ∈ w.support, z ∈ s} {u : s}
-    (hu : u ∈ (w.induce s hw).support) : u.1 ∈ w.support := by
+    (hu : u ∈ (w.induce s hw).support) : u.val ∈ w.support := by
   induction w with
   | nil =>
     simp only [Walk.induce_nil, Walk.support_nil, List.mem_singleton] at hu ⊢
@@ -852,7 +852,7 @@ theorem no_external_path_of_isBlock {H : SimpleGraph V} {B : Set V} (hB : H.IsBl
       rintro ⟨c, hcB | hcp⟩
       · obtain ⟨q⟩ := hB.connected ⟨c, hcB⟩ ⟨x, hxB⟩
         exact ⟨(q.map (Embedding.induce B).toHom).induce S fun z hz ↦ Or.inl (by
-          obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.2)⟩
+          obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.property)⟩
       · let q := (p.takeUntil c hcp).reverse
         exact ⟨q.induce S fun z hz ↦ Or.inr (by
           rw [Walk.support_reverse, List.mem_reverse] at hz
@@ -860,35 +860,35 @@ theorem no_external_path_of_isBlock {H : SimpleGraph V} {B : Set V} (hB : H.IsBl
     exact (hreach_x a).trans (hreach_x b).symm
   have hBS_ncut : ∀ v : S, ¬ (H.induce S).IsCutVertex v := by
     intro v
-    have hne : ∃ a0 : S, a0 ≠ v ∧ a0.1 ∈ B := by
-      by_cases hvx : v.1 = x
+    have hne : ∃ a0 : S, a0 ≠ v ∧ a0.val ∈ B := by
+      by_cases hvx : v.val = x
       · refine ⟨⟨y, hsub hyB⟩, fun hEq ↦ hxy ?_, hyB⟩
         rw [← hvx, ← congrArg Subtype.val hEq]
       · exact ⟨⟨x, hsub hxB⟩, fun hEq ↦ hvx (congrArg Subtype.val hEq).symm, hxB⟩
     obtain ⟨a0, ha0_ne, ha0B⟩ := hne
-    have hB_to_a0 : ∀ (b0 : V) (hb0B : b0 ∈ B), b0 ≠ v.1 →
+    have hB_to_a0 : ∀ (b0 : V) (hb0B : b0 ∈ B), b0 ≠ v.val →
         ∃ r : (H.induce S).Walk ⟨b0, Or.inl hb0B⟩ a0, v ∉ r.support := by
       intro b0 hb0B hb0v
-      by_cases hvB : v.1 ∈ B
+      by_cases hvB : v.val ∈ B
       · obtain ⟨r, hr⟩ := exists_walk_forall_mem_support_mem_and_ne
           hB.connected hB.not_isCutVertex hb0B ha0B hb0v
           (fun hEq ↦ ha0_ne (Subtype.ext hEq))
         refine ⟨r.induce S fun z hz ↦ Or.inl (hr z hz).1, fun hv_mem ↦ ?_⟩
-        exact (hr v.1 (val_mem_support_of_induce hv_mem)).2 rfl
-      · obtain ⟨q⟩ := hB.connected ⟨b0, hb0B⟩ ⟨a0.1, ha0B⟩
-        let r : H.Walk b0 a0.1 := q.map (Embedding.induce B).toHom
+        exact (hr v.val (val_mem_support_of_induce hv_mem)).2 rfl
+      · obtain ⟨q⟩ := hB.connected ⟨b0, hb0B⟩ ⟨a0.val, ha0B⟩
+        let r : H.Walk b0 a0.val := q.map (Embedding.induce B).toHom
         refine ⟨r.induce S fun z hz ↦ Or.inl ?_, fun hv_mem ↦ ?_⟩
-        · obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.2
+        · obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.property
         · obtain ⟨w, -, hwv⟩ := mem_support_map_induce_val q (val_mem_support_of_induce hv_mem)
-          exact hvB (hwv ▸ w.2)
+          exact hvB (hwv ▸ w.property)
     have hto_a0 : ∀ c : S, c ≠ v → ∃ r : (H.induce S).Walk c a0, v ∉ r.support := by
       rintro ⟨c, hcB | hcp⟩ hcv
       · exact hB_to_a0 c hcB (fun hEq ↦ hcv (Subtype.ext hEq))
-      · by_cases hv_take : v.1 ∈ (p.takeUntil c hcp).support
-        · have hv_not_drop : v.1 ∉ (p.dropUntil c hcp).support :=
+      · by_cases hv_take : v.val ∈ (p.takeUntil c hcp).support
+        · have hv_not_drop : v.val ∉ (p.dropUntil c hcp).support :=
             notMem_dropUntil_of_mem_takeUntil hp hcp
               (fun hEq ↦ hcv (Subtype.ext hEq.symm)) hv_take
-          have hyv : y ≠ v.1 := fun hEq ↦
+          have hyv : y ≠ v.val := fun hEq ↦
             hv_not_drop (hEq ▸ (p.dropUntil c hcp).end_mem_support)
           obtain ⟨r2, hr2v⟩ := hB_to_a0 y hyB hyv
           let r1 : (H.induce S).Walk ⟨c, Or.inr hcp⟩ ⟨y, Or.inl hyB⟩ :=
@@ -898,7 +898,7 @@ theorem no_external_path_of_isBlock {H : SimpleGraph V} {B : Set V} (hB : H.IsBl
           rcases (Walk.mem_support_append_iff r1 r2).mp hv_mem with h1 | h2
           · exact hv_not_drop (val_mem_support_of_induce h1)
           · exact hr2v h2
-        · have hxv : x ≠ v.1 := fun hEq ↦
+        · have hxv : x ≠ v.val := fun hEq ↦
             hv_take (hEq ▸ (p.takeUntil c hcp).start_mem_support)
           obtain ⟨r2, hr2v⟩ := hB_to_a0 x hxB hxv
           let r1 : (H.induce S).Walk ⟨c, Or.inr hcp⟩ ⟨x, Or.inl hxB⟩ :=
@@ -981,7 +981,7 @@ lemma adj_mem_block_of_not_isCutVertex {H : SimpleGraph V} {B : Set V} (hB : H.I
         ⟨w, d, hvw.ne.symm, hdv, hreach_wd, hno⟩)
     obtain ⟨p0, hp0v⟩ := hex_avoid
     let p : H.Walk w d := p0.toPath
-    have hp : p.IsPath := p0.toPath.2
+    have hp : p.IsPath := p0.toPath.property
     have hpv : v ∉ p.support := fun hm ↦ hp0v (Walk.support_toPath_subset_support p0 hm)
     have hps_ne : p.support ≠ [] := Walk.support_ne_nil p
     have hex_inB : ∃ k, ∃ hk : k < p.support.length, p.support[k]'hk ∈ B :=
@@ -1194,7 +1194,7 @@ private lemma k4Pendant_isBlock :
     · subst hab; exact Reachable.rfl
     · refine Adj.reachable ?_
       rw [induce_adj, hadj]
-      exact ⟨fun hEq ↦ hab (Subtype.ext hEq), Or.inl ⟨a.2, b.2⟩⟩
+      exact ⟨fun hEq ↦ hab (Subtype.ext hEq), Or.inl ⟨a.property, b.property⟩⟩
   · rw [isCutVertex_iff_exists_forall_walk_mem_support] at hv
     obtain ⟨u, w, huv, hwv, -, hall⟩ := hv
     rcases eq_or_ne u w with rfl | huw
@@ -1203,7 +1203,7 @@ private lemma k4Pendant_isBlock :
       exact huv hmem.symm
     · have hadjB : (G.induce B).Adj u w := by
         rw [induce_adj, hadj]
-        exact ⟨fun hEq ↦ huw (Subtype.ext hEq), Or.inl ⟨u.2, w.2⟩⟩
+        exact ⟨fun hEq ↦ huw (Subtype.ext hEq), Or.inl ⟨u.property, w.property⟩⟩
       have hmem := hall (Walk.cons hadjB Walk.nil)
       simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil, or_false]
         at hmem
@@ -1227,15 +1227,15 @@ private lemma k4Pendant_isBlock :
     refine ⟨⟨4, h4S⟩, ⟨1, h1S⟩, fun h ↦ by injection h with h'; exact absurd h' (by decide),
       fun h ↦ by injection h with h'; exact absurd h' (by decide), hS_conn _ _, fun p ↦ ?_⟩
     by_contra h0_not
-    have hstep : ∀ {x y : S} (q : (G.induce S).Walk x y), x.1 = 4 → y.1 ≠ 4 →
-        ∃ b : S, b ∈ q.support ∧ b.1 = 0 := by
+    have hstep : ∀ {x y : S} (q : (G.induce S).Walk x y), x.val = 4 → y.val ≠ 4 →
+        ∃ b : S, b ∈ q.support ∧ b.val = 0 := by
       intro x y q
       induction q with
       | nil => intro hx hy; exact (hy hx).elim
       | @cons a₁ a₂ b₁ h12 q' _ =>
         intro ha1 _
         rw [induce_adj, hadj] at h12
-        have ha2 : a₂.1 = 0 := by
+        have ha2 : a₂.val = 0 := by
           rcases h12.2 with ⟨hlt, _⟩ | ⟨h0, _⟩ | ⟨_, h0⟩
           · exfalso; rw [ha1] at hlt; omega
           · exfalso; rw [ha1] at h0; exact absurd h0 (by decide)

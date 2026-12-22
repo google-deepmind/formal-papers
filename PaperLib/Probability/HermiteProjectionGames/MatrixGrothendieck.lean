@@ -22,6 +22,11 @@ proves `Matrix.abs_sum_sum_mul_mul_le_cutVal`, `Matrix.sdpVal_eq_innerProductSup
 * `Real.grothendieckConstant`: the real Grothendieck constant `K_G`.
 * `Real.one_le_grothendieckConstant`, `Real.grothendieckConstant_le_eight`: `1 ≤ K_G ≤ 8`.
 * `Real.rect_matrix_sdpVal_le_grothendieckConstant_mul_cutVal`: rectangular Grothendieck inequality.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,12 +197,12 @@ theorem sdpVal_eq_innerProductSup (A : Matrix (Fin m) (Fin n) ℝ) :
     let k : ℕ := Fintype.card (Fin m ⊕ Fin n)
     let e : Fin k ≃ (Fin m ⊕ Fin n) := (Fintype.equivFin (Fin m ⊕ Fin n)).symm
     let u' : Fin m → EuclideanSpace ℝ (Fin (k + 2)) := fun i ↦ WithLp.toLp 2 fun r : Fin (k + 2) ↦
-      if h : r.1 < k then σ * u i (e ⟨r.1, h⟩)
-      else if r.1 = k then √(1 - ‖u i‖ ^ 2)
+      if h : r.val < k then σ * u i (e ⟨r.val, h⟩)
+      else if r.val = k then √(1 - ‖u i‖ ^ 2)
       else 0
     let v' : Fin n → EuclideanSpace ℝ (Fin (k + 2)) := fun j ↦ WithLp.toLp 2 fun r : Fin (k + 2) ↦
-      if h : r.1 < k then v j (e ⟨r.1, h⟩)
-      else if r.1 = k + 1 then √(1 - ‖v j‖ ^ 2)
+      if h : r.val < k then v j (e ⟨r.val, h⟩)
+      else if r.val = k + 1 then √(1 - ‖v j‖ ^ 2)
       else 0
     have hsum_split : ∀ f : Fin (k + 2) → ℝ,
         ∑ r : Fin (k + 2), f r = (∑ r : Fin k, f r.castSucc.castSucc) +
@@ -360,17 +365,17 @@ theorem matrix_sdpVal_le_grothendieckConstant_mul_cutVal {n : ℕ} (A : Matrix (
     exact le_csSup bddAbove_grothendieckConstant_set ⟨n, A, hpos, rfl⟩
 
 private theorem sum_fin_dite_eq {N k : ℕ} (hk : k ≤ N) (f : Fin k → ℝ) :
-    (∑ i : Fin N, if hi : i.1 < k then f ⟨i.1, hi⟩ else 0) = ∑ i : Fin k, f i := by
-  let g : Fin N → ℝ := fun i ↦ if hi : i.1 < k then f ⟨i.1, hi⟩ else 0
-  have h1 : ∑ i : Fin N, g i = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k), g i := by
+    (∑ i : Fin N, if hi : i.val < k then f ⟨i.val, hi⟩ else 0) = ∑ i : Fin k, f i := by
+  let g : Fin N → ℝ := fun i ↦ if hi : i.val < k then f ⟨i.val, hi⟩ else 0
+  have h1 : ∑ i : Fin N, g i = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k), g i := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    by_cases hi : i.1 < k <;> simp [g, hi]
+    by_cases hi : i.val < k <;> simp [g, hi]
   rw [h1]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.1 hi).2⟩)
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.1 hi).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.isLt hk⟩,
+    (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hk⟩,
       Finset.mem_filter.2 ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
     (fun i hi ↦ by simp [g, (Finset.mem_filter.1 hi).2])
 
@@ -381,27 +386,27 @@ theorem rect_matrix_sdpVal_le_grothendieckConstant_mul_cutVal {m r : ℕ}
     M.sdpVal ≤ grothendieckConstant * M.cutVal := by
   let N := max m r
   let M' : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j : Fin N ↦
-    if hi : i.1 < m then if hj : j.1 < r then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0
+    if hi : i.val < m then if hj : j.val < r then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0
   have hm : m ≤ N := le_max_left m r
   have hr : r ≤ N := le_max_right m r
   have hcut : M'.cutVal ≤ M.cutVal := by
     refine csSup_le (Matrix.cutVal_set_nonempty M') ?_
     rintro t ⟨x, y, hx, hy, rfl⟩
-    let x' : Fin m → ℝ := fun i ↦ x ⟨i.1, lt_of_lt_of_le i.isLt hm⟩
-    let y' : Fin r → ℝ := fun j ↦ y ⟨j.1, lt_of_lt_of_le j.isLt hr⟩
+    let x' : Fin m → ℝ := fun i ↦ x ⟨i.val, lt_of_lt_of_le i.isLt hm⟩
+    let y' : Fin r → ℝ := fun j ↦ y ⟨j.val, lt_of_lt_of_le j.isLt hr⟩
     have hsum : ∑ i : Fin N, ∑ j : Fin N, M' i j * x i * y j =
         ∑ i : Fin m, ∑ j : Fin r, M i j * x' i * y' j := by
       have h1 : ∀ i : Fin N, (∑ j : Fin N, M' i j * x i * y j) =
-          if hi : i.1 < m then ∑ j : Fin r, M ⟨i.1, hi⟩ j * x i * y' j else 0 := by
+          if hi : i.val < m then ∑ j : Fin r, M ⟨i.val, hi⟩ j * x i * y' j else 0 := by
         intro i
-        by_cases hi : i.1 < m
+        by_cases hi : i.val < m
         · simp only [hi, ↓reduceDIte]
           have hsub : ∀ j : Fin N, M' i j * x i * y j =
-              if hj : j.1 < r then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ * x i * y' ⟨j.1, hj⟩ else 0 := by
+              if hj : j.val < r then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ * x i * y' ⟨j.val, hj⟩ else 0 := by
             intro j
-            by_cases hj : j.1 < r <;> simp [M', hi, hj, y']
+            by_cases hj : j.val < r <;> simp [M', hi, hj, y']
           simp_rw [hsub]
-          exact sum_fin_dite_eq hr (fun j : Fin r ↦ M ⟨i.1, hi⟩ j * x i * y' j)
+          exact sum_fin_dite_eq hr (fun j : Fin r ↦ M ⟨i.val, hi⟩ j * x i * y' j)
         · simp [M', hi]
       simp_rw [h1]
       exact sum_fin_dite_eq hm (fun i : Fin m ↦ ∑ j : Fin r, M i j * x' i * y' j)
@@ -414,40 +419,41 @@ theorem rect_matrix_sdpVal_le_grothendieckConstant_mul_cutVal {m r : ℕ}
     have he0 : ‖e0‖ = 1 := (EuclideanSpace.basisFun (Fin (d + 1)) ℝ).norm_eq_one 0
     let emb : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)) :=
       { toFun := fun w ↦ WithLp.toLp 2 fun k : Fin (d + 1) ↦
-          if hk : k.1 < d then w ⟨k.1, hk⟩ else 0
-        map_add' := fun w₁ w₂ ↦ by ext k; by_cases hk : k.1 < d <;> simp [hk]
-        map_smul' := fun a w ↦ by ext k; by_cases hk : k.1 < d <;> simp [hk]
+          if hk : k.val < d then w ⟨k.val, hk⟩ else 0
+        map_add' := fun w₁ w₂ ↦ by ext k; by_cases hk : k.val < d <;> simp [hk]
+        map_smul' := fun a w ↦ by ext k; by_cases hk : k.val < d <;> simp [hk]
         norm_map' := fun w ↦ by
           rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
           simp }
     let u' : Fin N → EuclideanSpace ℝ (Fin (d + 1)) := fun i ↦
-      if hi : i.1 < m then emb (u ⟨i.1, hi⟩) else e0
+      if hi : i.val < m then emb (u ⟨i.val, hi⟩) else e0
     let v' : Fin N → EuclideanSpace ℝ (Fin (d + 1)) := fun j ↦
-      if hj : j.1 < r then emb (v ⟨j.1, hj⟩) else e0
+      if hj : j.val < r then emb (v ⟨j.val, hj⟩) else e0
     have hu' : ∀ i, ‖u' i‖ = 1 := fun i ↦ by
-      by_cases hi : i.1 < m
+      by_cases hi : i.val < m
       · simp [u', hi, emb.norm_map, hu]
       · simp [u', hi, he0]
     have hv' : ∀ j, ‖v' j‖ = 1 := fun j ↦ by
-      by_cases hj : j.1 < r
+      by_cases hj : j.val < r
       · simp [v', hj, emb.norm_map, hv]
       · simp [v', hj, he0]
     have hsum : (∑ i : Fin N, ∑ j : Fin N, M' i j * ⟪u' i, v' j⟫) =
         ∑ i : Fin m, ∑ j : Fin r, M i j * ⟪u i, v j⟫ := by
       have h1 : ∀ i : Fin N, (∑ j : Fin N, M' i j * ⟪u' i, v' j⟫) =
-          if hi : i.1 < m then ∑ j : Fin r, M ⟨i.1, hi⟩ j * ⟪u ⟨i.1, hi⟩, v j⟫ else 0 := by
+          if hi : i.val < m then ∑ j : Fin r, M ⟨i.val, hi⟩ j * ⟪u ⟨i.val, hi⟩, v j⟫ else 0 := by
         intro i
-        by_cases hi : i.1 < m
+        by_cases hi : i.val < m
         · simp only [hi, ↓reduceDIte]
           have hsub : ∀ j : Fin N,
               M' i j * ⟪u' i, v' j⟫ =
-                if hj : j.1 < r then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ * ⟪u ⟨i.1, hi⟩, v ⟨j.1, hj⟩⟫ else 0 := by
+                if hj : j.val < r then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ * ⟪u ⟨i.val, hi⟩, v ⟨j.val,
+                  hj⟩⟫ else 0 := by
             intro j
-            by_cases hj : j.1 < r
+            by_cases hj : j.val < r
             · simp [M', u', v', hi, hj, emb.inner_map_map]
             · simp [M', hi, hj]
           simp_rw [hsub]
-          exact sum_fin_dite_eq hr (fun j : Fin r ↦ M ⟨i.1, hi⟩ j * ⟪u ⟨i.1, hi⟩, v j⟫)
+          exact sum_fin_dite_eq hr (fun j : Fin r ↦ M ⟨i.val, hi⟩ j * ⟪u ⟨i.val, hi⟩, v j⟫)
         · simp [M', hi]
       simp_rw [h1]
       exact sum_fin_dite_eq hm (fun i : Fin m ↦ ∑ j : Fin r, M i j * ⟪u i, v j⟫)

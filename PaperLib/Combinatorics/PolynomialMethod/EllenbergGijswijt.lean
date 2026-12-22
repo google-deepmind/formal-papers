@@ -426,18 +426,18 @@ section EllenbergGijswijtGeneral
 `S ⊆ Fin n → ZMod p`. -/
 def egTensor {p n : ℕ} (S : Finset (Fin n → ZMod p))
     (x y z : {v : Fin n → ZMod p // v ∈ S}) : ZMod p :=
-  ∏ i : Fin n, ((1 : ZMod p) - (x.1 i + y.1 i - 2 * z.1 i) ^ (p - 1))
+  ∏ i : Fin n, ((1 : ZMod p) - (x.val i + y.val i - 2 * z.val i) ^ (p - 1))
 
 /-- Definitional unfolding of `egTensor`. -/
 theorem egTensor_def {p n : ℕ} (S : Finset (Fin n → ZMod p))
     (x y z : {v : Fin n → ZMod p // v ∈ S}) :
-    egTensor S x y z = ∏ i : Fin n, ((1 : ZMod p) - (x.1 i + y.1 i - 2 * z.1 i) ^ (p - 1)) :=
+    egTensor S x y z = ∏ i : Fin n, ((1 : ZMod p) - (x.val i + y.val i - 2 * z.val i) ^ (p - 1)) :=
   rfl
 
 @[simp, grind =]
 theorem egTensor_apply {p n : ℕ} (S : Finset (Fin n → ZMod p))
     (x y z : {v : Fin n → ZMod p // v ∈ S}) :
-    egTensor S x y z = ∏ i : Fin n, ((1 : ZMod p) - (x.1 i + y.1 i - 2 * z.1 i) ^ (p - 1)) :=
+    egTensor S x y z = ∏ i : Fin n, ((1 : ZMod p) - (x.val i + y.val i - 2 * z.val i) ^ (p - 1)) :=
   rfl
 
 /-- Slice-rank upper bound for `egTensor S` over `ZMod p` (`p ≥ 3` prime):
@@ -481,11 +481,11 @@ theorem hasSliceRankLe_egTensor {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
   let I := {v : Fin n → ZMod p // v ∈ S}
   let D := {d : Fin 3 →₀ ℕ // d ∈ P.support}
   let proj₁ : (Fin n → D) → Fin n → Fin p :=
-    fun φ i ↦ ⟨(φ i).1 0, by have := hd_sum (φ i).1 (φ i).2; omega⟩
+    fun φ i ↦ ⟨(φ i).val 0, by have := hd_sum (φ i).val (φ i).property; omega⟩
   let proj₂ : (Fin n → D) → Fin n → Fin p :=
-    fun φ i ↦ ⟨(φ i).1 1, by have := hd_sum (φ i).1 (φ i).2; omega⟩
+    fun φ i ↦ ⟨(φ i).val 1, by have := hd_sum (φ i).val (φ i).property; omega⟩
   let proj₃ : (Fin n → D) → Fin n → Fin p :=
-    fun φ i ↦ ⟨(φ i).1 2, by have := hd_sum (φ i).1 (φ i).2; omega⟩
+    fun φ i ↦ ⟨(φ i).val 2, by have := hd_sum (φ i).val (φ i).property; omega⟩
   let degSum : (Fin n → Fin p) → ℕ := fun α ↦ ∑ i : Fin n, (α i : ℕ)
   let Ω : Finset (Fin n → D) := Finset.univ
   let Ω₁ := Ω.filter fun φ ↦ degSum (proj₁ φ) ≤ (p - 1) * n / 3
@@ -497,7 +497,8 @@ theorem hasSliceRankLe_egTensor {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
     have hcond := (Finset.mem_filter.mp hφ).2
     have htot : degSum (proj₁ φ) + degSum (proj₂ φ) + degSum (proj₃ φ) ≤ (p - 1) * n := by
       simp only [degSum, proj₁, proj₂, proj₃, ← Finset.sum_add_distrib]
-      exact (Finset.sum_le_sum fun i _ ↦ hd_sum (φ i).1 (φ i).2).trans_eq (by simp [mul_comm])
+      exact (Finset.sum_le_sum fun i _ ↦ hd_sum (φ i).val (φ i).property).trans_eq
+          (by simp [mul_comm])
     omega
   have hΩ_union : Ω = Ω₁ ∪ (Ω₂ ∪ Ω₃) := by
     ext φ; simp only [Ω₁, Ω₂, Ω₃, Finset.mem_union, Finset.mem_filter]
@@ -513,13 +514,13 @@ theorem hasSliceRankLe_egTensor {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
   let Mlow : Finset (Fin n → Fin p) := Finset.univ.filter fun α ↦ degSum α ≤ (p - 1) * n / 3
   let eM : Fin (egMonomialCount p n) ≃ {α // α ∈ Mlow} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; rfl)).symm
-  let mon : (Fin n → Fin p) → I → ZMod p := fun α u ↦ ∏ i : Fin n, (u.1 i) ^ (α i : ℕ)
-  let cProd : (Fin n → D) → ZMod p := fun φ ↦ ∏ i : Fin n, P.coeff (φ i).1
+  let mon : (Fin n → Fin p) → I → ZMod p := fun α u ↦ ∏ i : Fin n, (u.val i) ^ (α i : ℕ)
+  let cProd : (Fin n → D) → ZMod p := fun φ ↦ ∏ i : Fin n, P.coeff (φ i).val
   have hfiber : ∀ (Tset : Finset (Fin n → D)) (q : (Fin n → D) → Fin n → Fin p)
       (hq : ∀ φ ∈ Tset, q φ ∈ Mlow) (u : I) (r : (Fin n → D) → ZMod p),
       ∑ φ ∈ Tset, mon (q φ) u * r φ =
         ∑ a : Fin (egMonomialCount p n),
-          mon (eM a).1 u * ∑ φ ∈ Tset.filter (fun φ ↦ q φ = (eM a).1), r φ := by
+          mon (eM a).val u * ∑ φ ∈ Tset.filter (fun φ ↦ q φ = (eM a).val), r φ := by
     intro Tset q hq u r
     rw [← Finset.sum_fiberwise_of_maps_to hq, ← Finset.sum_coe_sort Mlow, ← Equiv.sum_comp eM]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -527,14 +528,14 @@ theorem hasSliceRankLe_egTensor {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
     exact Finset.sum_congr rfl fun φ hφ ↦ by rw [(Finset.mem_filter.mp hφ).2]
   rw [hasSliceRankLe_def]
   refine ⟨egMonomialCount p n, egMonomialCount p n, egMonomialCount p n, by omega,
-    (fun a x ↦ mon (eM a).1 x),
-    (fun a y z ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).1),
+    (fun a x ↦ mon (eM a).val x),
+    (fun a y z ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).val),
       cProd φ * mon (proj₂ φ) y * mon (proj₃ φ) z),
-    (fun b y ↦ mon (eM b).1 y),
-    (fun b x z ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).1),
+    (fun b y ↦ mon (eM b).val y),
+    (fun b x z ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).val),
       cProd φ * mon (proj₁ φ) x * mon (proj₃ φ) z),
-    (fun c z ↦ mon (eM c).1 z),
-    (fun c x y ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).1),
+    (fun c z ↦ mon (eM c).val z),
+    (fun c x y ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).val),
       cProd φ * mon (proj₁ φ) x * mon (proj₂ φ) y), ?_⟩
   intro x y z
   dsimp only
@@ -572,25 +573,25 @@ theorem Finset.card_le_three_mul_egMonomialCount_of_threeAPFree {p n : ℕ} [Fac
     have hprod : egTensor S x x x = 1 := by
       rw [egTensor_apply]
       refine Finset.prod_eq_one fun i _ ↦ ?_
-      have h0 : x.1 i + x.1 i - 2 * x.1 i = 0 := by ring
+      have h0 : x.val i + x.val i - 2 * x.val i = 0 := by ring
       rw [h0, zero_pow (by omega : p - 1 ≠ 0), sub_zero]
     rw [hprod]
     exact one_ne_zero
   have hoff : ∀ x y z : I, egTensor S x y z ≠ 0 → x = y ∧ y = z := fun x y z hne ↦ by
-    have hlin : x.1 + y.1 = z.1 + z.1 := by
+    have hlin : x.val + y.val = z.val + z.val := by
       ext i
       simp only [Pi.add_apply]
-      have hi : (1 : ZMod p) - (x.1 i + y.1 i - 2 * z.1 i) ^ (p - 1) ≠ 0 := fun hzero ↦
+      have hi : (1 : ZMod p) - (x.val i + y.val i - 2 * z.val i) ^ (p - 1) ≠ 0 := fun hzero ↦
         hne (by rw [egTensor_apply]; exact Finset.prod_eq_zero (Finset.mem_univ i) hzero)
-      have h0 : x.1 i + y.1 i - 2 * z.1 i = 0 := by
+      have h0 : x.val i + y.val i - 2 * z.val i = 0 := by
         by_contra hnz
         rw [ZMod.pow_card_sub_one_eq_one hnz, sub_self] at hi
         exact hi rfl
-      calc x.1 i + y.1 i = (x.1 i + y.1 i - 2 * z.1 i) + 2 * z.1 i := by ring
-        _ = 0 + 2 * z.1 i := by rw [h0]
-        _ = z.1 i + z.1 i := by ring
-    have hxz : x.1 = z.1 := hS x.2 z.2 y.2 hlin
-    have hzy : z.1 = y.1 := hS.eq_right x.2 z.2 y.2 hlin
+      calc x.val i + y.val i = (x.val i + y.val i - 2 * z.val i) + 2 * z.val i := by ring
+        _ = 0 + 2 * z.val i := by rw [h0]
+        _ = z.val i + z.val i := by ring
+    have hxz : x.val = z.val := hS x.property z.property y.property hlin
+    have hzy : z.val = y.val := hS.eq_right x.property z.property y.property hlin
     exact ⟨Subtype.ext (hxz.trans hzy), Subtype.ext hzy.symm⟩
   simpa only [I, Fintype.card_coe] using
     (hasSliceRankLe_egTensor hp3 S).diag_card_le hdiag hoff

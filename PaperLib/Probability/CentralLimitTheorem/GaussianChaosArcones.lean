@@ -54,6 +54,12 @@ quadratic summability.
   noise (`H = 5 / 8`) sharpness counterexample without first-chaos orthogonality.
 * `ProbabilityTheory.not_arcones_clt_const_gaussian_hermiteTwo`: second-Hermite sharpness
   counterexample without quadratic covariance summability.
+
+## References
+
+* Tim Gutjahr, Sina Hale, Karsten Keller, Philipp Blum, Steffen Winter, *Quantification of
+  fracture roughness by change probabilities and Hurst exponents*, arXiv:2111.08661 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,10 +182,10 @@ private lemma tendstoInDistribution_gaussianReal_of_tendsto_var
   refine ⟨fun _ ↦ aemeasurable_id, aemeasurable_id, ?_⟩
   simp only [Measure.map_id]
   rw [ProbabilityMeasure.tendsto_iff_tendsto_charFun
-    (μ := fun M ↦ ⟨gaussianReal 0 (v M), inferInstance⟩)
-    (μ₀ := ⟨gaussianReal 0 v₀, inferInstance⟩)]
+    (μ := fun M ↦ (gaussianReal 0 (v M)).toProbabilityMeasure)
+    (μ₀ := (gaussianReal 0 v₀).toProbabilityMeasure)]
   intro t
-  simp only [ProbabilityMeasure.coe_mk, charFun_gaussianReal,
+  simp only [Measure.coe_toProbabilityMeasure, charFun_gaussianReal,
     Complex.ofReal_zero, mul_zero, zero_mul, zero_sub]
   have hcont : Continuous (fun x : ℝ≥0 ↦ Complex.exp (-((x : ℂ) * (t : ℂ) ^ 2 / 2))) := by
     fun_prop
@@ -192,10 +198,10 @@ private lemma tendstoInDistribution_congr_ae {Ω : Type*} [MeasurableSpace Ω]
     (hY : MeasureTheory.TendstoInDistribution Y atTop Z (fun _ ↦ P) μ) :
     MeasureTheory.TendstoInDistribution X atTop Z (fun _ ↦ P) μ := by
   refine ⟨hX, hY.aemeasurable_limit, ?_⟩
-  have heq : (fun N ↦ (⟨P.map (X N), inferInstance⟩ : ProbabilityMeasure ℝ)) =
-      fun N ↦ (⟨P.map (Y N), inferInstance⟩ : ProbabilityMeasure ℝ) := by
+  have heq : (fun N ↦ (P.map (X N)).toProbabilityMeasure) =
+      fun N ↦ (P.map (Y N)).toProbabilityMeasure := by
     funext N
-    exact Subtype.ext (Measure.map_congr (hae N))
+    exact (Measure.toProbabilityMeasure_inj _ _).mpr (Measure.map_congr (hae N))
   rw [heq]
   exact hY.tendsto
 
@@ -812,7 +818,7 @@ theorem arcones_gaussian_vector_clt_of_cov_zero
     have hS_ae : ∀ N : ℕ,
         (fun ω ↦ ((N : ℝ))⁻¹.sqrt * ∑ n ∈ Finset.range N, (f (X n ω) - μf)) =ᵐ[P]
           fun _ ↦ (0 : ℝ) := fun N ↦ by
-      filter_upwards [ae_all_iff.mpr fun n : Finset.range N ↦ hae_zero n.1] with ω hω
+      filter_upwards [ae_all_iff.mpr fun n : Finset.range N ↦ hae_zero n.val] with ω hω
       rw [Finset.sum_eq_zero fun n hn ↦ hω ⟨n, hn⟩, mul_zero]
     exact (MeasureTheory.tendstoInDistribution_of_identDistrib 0
       (fun _ ↦ IdentDistrib.refl aemeasurable_const)
@@ -1234,7 +1240,7 @@ theorem not_arcones_clt_const_gaussian_hermiteTwo :
   have hgp : IsGaussianProcess (fun (p : ℕ × Fin 1) ω ↦ X p.1 ω p.2) γ := ⟨fun I ↦ by
     let L : ℝ →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ
     rw [show (fun ω : ℝ ↦ I.restrict (fun p ↦ X p.1 ω p.2)) = L ∘ id by
-      ext ω p; exact hX_apply p.1.1 ω p.1.2]
+      ext ω p; exact hX_apply p.val.1 ω p.val.2]
     exact (IsGaussian.hasGaussianLaw_id (μ := γ)).map L⟩
   have hmean : ∀ (n : ℕ) (i : Fin 1), ∫ ω, X n ω i ∂γ = 0 := fun _ _ ↦ by
     simp_rw [hX_apply]; exact integral_id_gaussianReal

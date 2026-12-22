@@ -17,7 +17,6 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Probability.Moments.SubGaussian
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -330,61 +329,6 @@ end ComplexGaussianTools
 
 section GaussianKahane
 
-private lemma hasSubgaussianMGF_sub_integral_stdGaussian_of_lipschitz
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f) :
-    HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂stdGaussian E)
-      (NNReal.pi ^ 2 / 4 * K ^ 2) (stdGaussian E) := by
-  set μ := stdGaussian E
-  set m := ∫ y, f y ∂μ
-  set v := NNReal.pi ^ 2 / 4 * K ^ 2
-  have hfi : Integrable f μ := by
-    have h1 : Integrable (fun x : E ↦ (K : ℝ) * ‖x‖ + ‖f 0‖) μ :=
-      ((IsGaussian.memLp_id μ 1 (by simp)).integrable le_rfl).norm.const_mul (K : ℝ)
-        |>.add (integrable_const _)
-    exact h1.mono' hf.continuous.aestronglyMeasurable (Eventually.of_forall fun x ↦ by
-      have hd := hf.dist_le_mul x 0
-      rw [Real.dist_eq, dist_zero_right] at hd
-      have : ‖f x‖ - ‖f 0‖ ≤ |f x - f 0| := by
-        simpa [Real.norm_eq_abs] using abs_sub_abs_le_abs_sub (f x) (f 0)
-      linarith)
-  have happrox : ∀ {η : ℝ}, 0 < η → ∃ g : E → ℝ,
-      HasSubgaussianMGF (fun x ↦ g x - ∫ y, g y ∂μ) v μ ∧
-      ∀ t x, exp (t * (f x - m)) ≤ exp (2 * |t| * η) * exp (t * (g x - ∫ y, g y ∂μ)) := by
-    intro η hη
-    obtain ⟨g, hgs, hgl, hgd⟩ := hf.exists_contDiff_lipschitzWith_dist_lt hη
-    have hgi : Integrable g μ := by
-      have h1 : Integrable (fun x : E ↦ (K : ℝ) * ‖x‖ + ‖g 0‖) μ :=
-        ((IsGaussian.memLp_id μ 1 (by simp)).integrable le_rfl).norm.const_mul (K : ℝ)
-          |>.add (integrable_const _)
-      exact h1.mono' hgl.continuous.aestronglyMeasurable (Eventually.of_forall fun x ↦ by
-        have hd := hgl.dist_le_mul x 0
-        rw [Real.dist_eq, dist_zero_right] at hd
-        have : ‖g x‖ - ‖g 0‖ ≤ |g x - g 0| := by
-          simpa [Real.norm_eq_abs] using abs_sub_abs_le_abs_sub (g x) (g 0)
-        linarith)
-    refine ⟨g, TauCeti.Probability.hasSubgaussianMGF_stdGaussian_sub_integral (hgs.of_le (by simp))
-      (fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hgl), fun t x ↦ ?_⟩
-    have hm : |∫ y, g y ∂μ - m| ≤ η := by
-      rw [← integral_sub hgi hfi, ← Real.norm_eq_abs]
-      exact (norm_integral_le_of_norm_le_const (C := η) <| Eventually.of_forall fun y ↦ by
-        simpa [Real.dist_eq] using (hgd y).le).trans_eq (by simp)
-    have h1 : |f x - g x| ≤ η := by simpa [Real.dist_eq, abs_sub_comm] using (hgd x).le
-    rw [← exp_add]
-    exact exp_le_exp.2 (by nlinarith [abs_le.1 h1, abs_le.1 hm, le_abs_self t, neg_le_abs t])
-  have hint : ∀ t, Integrable (fun x ↦ exp (t * (f x - m))) μ := fun t ↦ by
-    obtain ⟨g, hmgf, hpt⟩ := happrox zero_lt_one
-    exact ((hmgf.integrable_exp_mul t).const_mul _).mono' (by fun_prop)
-      (Eventually.of_forall fun x ↦ by rw [Real.norm_of_nonneg (exp_pos _).le]; exact hpt t x)
-  refine ⟨hint, fun t ↦ ?_⟩
-  have hc : ContinuousAt (fun η : ℝ ↦ exp (2 * |t| * η) * exp ((v : ℝ) * t ^ 2 / 2)) 0 := by
-    fun_prop
-  refine ge_of_tendsto (by simpa using hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0)))
-    (eventually_nhdsWithin_iff.2 <| Eventually.of_forall fun η hη ↦ ?_)
-  obtain ⟨g, hmgf, hpt⟩ := happrox hη
-  exact (integral_mono (hint t) ((hmgf.integrable_exp_mul t).const_mul _) (hpt t)).trans <| by
-    rw [integral_const_mul]; gcongr; exact hmgf.mgf_le t
-
 private lemma norm_rpow_le_half_add_sub {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {q : ℝ} (hq : 1 ≤ q) (a b : X) :
     ‖a‖ ^ q ≤ (1 / 2 : ℝ) * ‖a + b‖ ^ q + (1 / 2 : ℝ) * ‖a - b‖ ^ q := by
@@ -547,7 +491,7 @@ theorem gaussian_kahane_even_le {E X : Type*}
   set mean := ∫ y, f y ∂μ
   have hlip : LipschitzWith ‖u‖₊ f := by
     simpa [f, Function.comp_def] using lipschitzWith_one_norm.comp u.lipschitzWith
-  have hsub := hasSubgaussianMGF_sub_integral_stdGaussian_of_lipschitz hlip
+  have hsub := hlip.hasSubgaussianMGF_stdGaussian_sub_integral
   have hmean_nn : 0 ≤ mean := integral_nonneg fun _ ↦ norm_nonneg _
   have hmean_le : mean ≤ (∫ x, ‖u x‖ ^ 2 ∂μ) ^ (1 / (2 : ℝ)) := by
     have hu1 : Integrable f μ :=
@@ -654,7 +598,7 @@ theorem gaussian_kahane_even_le {E X : Type*}
     _ = _ := by ring
 
 /-- Explicit universal Gaussian Kahane constant `K_{2m}` comparing `L^{2m}` to `L^2`. -/
-def gaussianKahaneConst (m : ℕ) : ℝ :=
+@[expose] def gaussianKahaneConst (m : ℕ) : ℝ :=
   1 + ((2 * m).factorial : ℝ) ^ (1 / (2 * (m : ℝ))) * √(π ^ 3 * exp 1 / (4 * m))
 
 theorem gaussianKahaneConst_pos {m : ℕ} (hm : 1 ≤ m) : 0 < gaussianKahaneConst m := by

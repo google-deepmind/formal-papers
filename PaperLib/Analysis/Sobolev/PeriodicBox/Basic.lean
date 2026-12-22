@@ -41,6 +41,11 @@ identifies isometrically with `L²(Ω)` (`toL2`).
   `PeriodicBox.toL2`, `PeriodicBox.toL2_symm_coeff`, `PeriodicBox.boxFourierCoeff_toL2`,
   `PeriodicBox.toL2_single`, `PeriodicBox.toL2_conj`, `PeriodicBox.norm_toL2`,
   `PeriodicBox.inner_toL2`.
+
+## References
+
+* Alessandro Duca, Vahagn Nersesyan, *Bilinear control and growth of Sobolev norms for the
+  nonlinear Schr\"odinger equation*, arXiv:2101.12103 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -755,7 +760,7 @@ theorem norm_ofNegLaplacian_le (u w : PeriodicBoxSobolev L s)
     ‖ofNegLaplacian u w h‖ ≤ ‖u‖ + ‖w‖ := by
   have hℓ2 : toℓ2 (ofNegLaplacian u w h) = toℓ2 u + toℓ2 w := by
     ext k
-    simp only [toℓ2_apply, ofNegLaplacian_coeff, lp.coeFn_add, Pi.add_apply, normWeight_add_two,
+    simp only [toℓ2_apply, ofNegLaplacian_coeff, FunLike.coe_add, Pi.add_apply, normWeight_add_two,
       h k, Complex.ofReal_mul, Complex.ofReal_add, Complex.ofReal_one]
     ring
   calc
@@ -815,7 +820,8 @@ private theorem mFourier_boxToTorus {a b : Fin d → ℝ} (hab : ∀ j, a j < b 
     (k : Fin d → ℤ) (x : Fin d → ℝ) :
     UnitAddTorus.mFourier k (boxToTorus a b x) = boxChar a b k x := by
   rw [UnitAddTorus.mFourier, ContinuousMap.coe_mk, boxChar_def]
-  simp_rw [boxToTorus, fourier_coe_apply, Complex.ofReal_sum, Finset.mul_sum, Complex.exp_sum]
+  simp_rw [boxToTorus, AddCircle.fourier_coe_apply, Complex.ofReal_sum, Finset.mul_sum,
+    Complex.exp_sum]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   congr 1; rw [freq_of_pos (sub_pos.2 (hab j))]; push_cast; ring
 
@@ -825,7 +831,7 @@ private theorem measurable_boxToTorus (a b : Fin d → ℝ) : Measurable (boxToT
 
 private theorem measurable_torusToBox (a b : Fin d → ℝ) : Measurable (torusToBox a b) :=
   Measurable.of_eval fun j ↦
-    measurable_const.add <| measurable_const.mul <| measurable_subtype_coe.comp <|
+    measurable_const.add <| measurable_const.mul <| measurable_subtypeVal.comp <|
       (AddCircle.measurableEquivIoc (1 : ℝ) 0).measurable.comp (measurable_pi_apply j)
 
 private theorem boxToTorus_torusToBox {a b : Fin d → ℝ} (hab : ∀ j, a j < b j)
@@ -1141,8 +1147,8 @@ theorem toL2_symm_coeff (a b : Fin d → ℝ) (hab : ∀ j, a j < b j)
   let h : Lp ℂ 2 μ₀ := (lpRescale (volume.restrict (boxDomain a b)) hV).symm f
   let g : Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin d))) := (torusLpEquivNorm hab).symm h
   have hcoeff : ((toL2 a b hab).symm f).coeff k = UnitAddTorus.mFourierCoeff g k := by
-    rw [toL2_symm_eq, ofℓ2_coeff, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mFourierReprVol_apply,
-      normWeight_def, sobolevWeight_zero_left, mul_one, ← mul_assoc,
+    rw [toL2_symm_eq, ofℓ2_coeff, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      mFourierReprVol_apply, normWeight_def, sobolevWeight_zero_left, mul_one, ← mul_assoc,
       inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hsq), one_mul]
   rw [hcoeff, TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, boxFourierCoeff_def]
   have hmp := measurePreserving_boxToTorus hab
@@ -1184,7 +1190,7 @@ theorem toL2_single (a b : Fin d → ℝ) (hab : ∀ j, a j < b j) (k : Fin d �
   have hsq : Real.sqrt V ≠ 0 := (Real.sqrt_pos.2 hV).ne'
   have hscale : ((Real.sqrt V : ℂ)⁻¹ • toℓ2 (single L 0 k c)) = lp.single 2 k c := by
     ext m
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, toℓ2_single, lp.single_apply, lp.single_apply,
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, toℓ2_single, lp.single_apply, lp.single_apply,
       Pi.single_apply, Pi.single_apply]
     split_ifs with hm
     · rw [normWeight_def, sobolevWeight_zero_left, mul_one, Complex.real_smul, ← mul_assoc,

@@ -50,6 +50,12 @@ products on discs.
   `PowerSeries.tendstoUniformlyOn_sum_range_add`,
   `PowerSeries.tendstoUniformlyOn_sum_range_mul`: uniform convergence on domains with uniform
   contraction `‖z_s‖ * c(s) ≤ ρ < 1` and closure under sums and products.
+
+## References
+
+* Ernst-Ulrich Gekeler, *Modular forms for \(\mathrm{GL}(r, \mathbb{F}_{q}[T])\): Hecke
+  operators and growth of expansion coefficients*, arXiv:2511.01712 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

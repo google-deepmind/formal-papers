@@ -92,6 +92,12 @@ proved under standard Lean axioms:
   `MeasureTheory.isTransportRayOn_euclideanTwo_firstCoord`,
   `MeasureTheory.abs_endpoint_nondifferentiable_branching_witness`,
   `MeasureTheory.half_mul_lipschitzWith_one_no_transportSegment`.
+
+## References
+
+* Tristan Milne, Étienne Bilocq, Adrian Nachman, *Trust the Critics: Generatorless and
+  Multipurpose WGANs with Initial Convergence Guarantees*, arXiv:2111.15099 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

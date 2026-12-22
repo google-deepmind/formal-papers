@@ -406,7 +406,7 @@ tail coordinates $\gamma \in \mathrm{Fin}\,m \to \mathbb{R}$, sending $\alpha$ t
 $i \mapsto \alpha_{i+1}$ and reconstructing $\alpha_0 = 1 - \sum_{i=0}^{m-1} \gamma_i$. -/
 def affineWeightEquiv (m : ℕ) :
     {α : Fin (m + 1) → ℝ // IsAffineWeight α} ≃ (Fin m → ℝ) where
-  toFun α i := α.1 i.succ
+  toFun α i := α.val i.succ
   invFun γ :=
     ⟨Fin.cons (1 - ∑ i : Fin m, γ i) γ, by
       rw [isAffineWeight_iff, Fin.sum_univ_succ, Fin.cons_zero]
@@ -414,7 +414,7 @@ def affineWeightEquiv (m : ℕ) :
   left_inv α := by
     ext j
     refine Fin.cases ?_ (fun i ↦ by simp) j
-    have hsum := α.2
+    have hsum := α.property
     rw [isAffineWeight_iff, Fin.sum_univ_succ] at hsum
     simp only [Fin.cons_zero]
     linarith
@@ -423,13 +423,13 @@ def affineWeightEquiv (m : ℕ) :
 /-- Explicit forward-map formula for `affineWeightEquiv`. -/
 lemma affineWeightEquiv_def (m : ℕ) :
     (affineWeightEquiv m : {α : Fin (m + 1) → ℝ // IsAffineWeight α} → (Fin m → ℝ)) =
-      fun α i ↦ α.1 i.succ :=
+      fun α i ↦ α.val i.succ :=
   rfl
 
 /-- Forward evaluation of `affineWeightEquiv` extracts the tail weight $\alpha_{i+1}$. -/
 @[simp, grind =]
 lemma affineWeightEquiv_apply {m : ℕ} (α : {α : Fin (m + 1) → ℝ // IsAffineWeight α})
-    (i : Fin m) : affineWeightEquiv m α i = α.1 i.succ :=
+    (i : Fin m) : affineWeightEquiv m α i = α.val i.succ :=
   rfl
 
 /-- Inverse evaluation of `affineWeightEquiv` prepends $1 - \sum_i \gamma_i$ via `Fin.cons`. -/
@@ -523,7 +523,7 @@ combination in unconstrained difference coordinates $w_0 - \sum_i \gamma_i (w_0 
 lemma affineComb_symm_affineWeightEquiv {m : ℕ} (w : Fin (m + 1) → E) (γ : Fin m → ℝ) :
     affineComb w ((affineWeightEquiv m).symm γ) =
       w 0 - ∑ i : Fin m, γ i • (w 0 - w i.succ) := by
-  rw [affineComb_eq_sub_sum_sub w ((affineWeightEquiv m).symm γ).2]
+  rw [affineComb_eq_sub_sum_sub w ((affineWeightEquiv m).symm γ).property]
   simp
 
 /-- At the standard basis weight $\alpha = e_k$ concentrating unit mass at index $k$, `affineComb`
@@ -739,17 +739,17 @@ section AndersonHistoryWindow
 /-- Sliding history window $(u_k, u_{k-1}, \dots, u_{k - \min(k, m)})$ of length
 $\min(k, m) + 1$ extracted from a trajectory $u : \mathbb{N} \to X$ at step $k$. -/
 def andersonWindow {X : Type*} (u : ℕ → X) (m k : ℕ) (j : Fin (min k m + 1)) : X :=
-  u (k - j.1)
+  u (k - j.val)
 
 /-- Explicit function-level formula unfolding `andersonWindow`. -/
 lemma andersonWindow_def {X : Type*} (u : ℕ → X) (m k : ℕ) :
-    andersonWindow u m k = fun j : Fin (min k m + 1) ↦ u (k - j.1) :=
+    andersonWindow u m k = fun j : Fin (min k m + 1) ↦ u (k - j.val) :=
   rfl
 
 /-- Pointwise evaluation formula for `andersonWindow` at index $j$. -/
 @[simp, grind =]
 lemma andersonWindow_apply {X : Type*} (u : ℕ → X) (m k : ℕ) (j : Fin (min k m + 1)) :
-    andersonWindow u m k j = u (k - j.1) :=
+    andersonWindow u m k j = u (k - j.val) :=
   rfl
 
 end AndersonHistoryWindow

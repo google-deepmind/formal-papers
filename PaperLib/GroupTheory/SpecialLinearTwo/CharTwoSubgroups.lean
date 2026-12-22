@@ -53,6 +53,12 @@ This module develops the characteristic-two structural theory of `SL(2, k)`, `PS
   `exists_subgroup_mulEquiv_alternating_fin_four_iff_of_charTwo`,
   `exists_subgroup_mulEquiv_alternating_fin_five_iff_sq_add_eq_one_of_charTwo`,
   `exists_subgroup_mulEquiv_alternating_fin_five_iff_of_charTwo`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +138,7 @@ theorem natCard_orderOf_eq_three_le_two_of_injective {G : Type*} [Group G] {n : 
     Nat.card {g : G | orderOf g = 3} ≤ 2 := by
   have : Finite {g : DihedralGroup n | orderOf g = 3} := finite_orderOf_eq_three n
   let f : {g : G | orderOf g = 3} → {g : DihedralGroup n | orderOf g = 3} :=
-    fun x ↦ ⟨φ x.1, (orderOf_injective φ hφ x.1).trans x.2⟩
+    fun x ↦ ⟨φ x.val, (orderOf_injective φ hφ x.val).trans x.property⟩
   exact (Nat.card_le_card_of_injective f fun _ _ hxy ↦
     Subtype.ext (hφ (congrArg Subtype.val hxy))).trans (natCard_orderOf_eq_three_le_two n)
 
@@ -200,9 +206,9 @@ private lemma coe_sq_eq_trace_smul_add_one_of_charTwo {R : Type*} [CommRing R] [
     (M : SL(2, R)) :
     ((M ^ 2 : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
       (M : Matrix (Fin 2) (Fin 2) R).trace • (M : Matrix (Fin 2) (Fin 2) R) + 1 := by
-  let A : Matrix (Fin 2) (Fin 2) R := M.1
+  let A : Matrix (Fin 2) (Fin 2) R := M.val
   have hdet : A 0 0 * A 1 1 + A 0 1 * A 1 0 = 1 := by
-    have hd : A.det = 1 := M.2; rwa [Matrix.det_fin_two, CharTwo.sub_eq_add] at hd
+    have hd : A.det = 1 := M.property; rwa [Matrix.det_fin_two, CharTwo.sub_eq_add] at hd
   have hbc : A 0 1 * A 1 0 = A 0 0 * A 1 1 + 1 := by
     rw [add_comm] at hdet; exact (CharTwo.add_eq_iff_eq_add.mp hdet).trans (add_comm 1 _)
   rw [sq]; change A * A = A.trace • A + 1
@@ -222,7 +228,7 @@ private lemma coe_sq_eq_trace_smul_add_one_of_charTwo {R : Type*} [CommRing R] [
 theorem sq_eq_one_iff_trace_eq_zero_of_charTwo {k : Type*} [Field k] [CharP k 2]
     (M : SL(2, k)) :
     M ^ 2 = 1 ↔ (M : Matrix (Fin 2) (Fin 2) k).trace = 0 := by
-  let A : Matrix (Fin 2) (Fin 2) k := M.1
+  let A : Matrix (Fin 2) (Fin 2) k := M.val
   refine ⟨fun hsq ↦ ?_, fun htr ↦ Subtype.ext ?_⟩
   · have hmat : A.trace • A + 1 = 1 := by
       rw [← coe_sq_eq_trace_smul_add_one_of_charTwo M]; simpa using congrArg Subtype.val hsq
@@ -232,7 +238,7 @@ theorem sq_eq_one_iff_trace_eq_zero_of_charTwo {k : Type*} [Field k] [CharP k 2]
       have hij : A.trace * A i j + (1 : Matrix (Fin 2) (Fin 2) k) i j =
           (1 : Matrix (Fin 2) (Fin 2) k) i j := congrFun (congrFun hmat i) j
       exact (mul_eq_zero.mp (add_eq_right.mp hij)).resolve_left htr
-    have hdet : A.det = 1 := M.2
+    have hdet : A.det = 1 := M.property
     rw [hA0, Matrix.det_zero] at hdet; exact zero_ne_one hdet
   · rw [coe_sq_eq_trace_smul_add_one_of_charTwo, htr, zero_smul, zero_add, coe_one]
 
@@ -360,7 +366,7 @@ theorem sq_eq_one_of_commute_of_sq_eq_one_charTwo {k : Type*} [Field k] [CharP k
     g ^ 2 = 1 := by
   let e := Matrix.SpecialLinearGroup.equivPSL2OfCharTwo k
   let M : SL(2, k) := e.symm g; let X : SL(2, k) := e.symm x
-  let A : Matrix (Fin 2) (Fin 2) k := M.1; let B : Matrix (Fin 2) (Fin 2) k := X.1
+  let A : Matrix (Fin 2) (Fin 2) k := M.val; let B : Matrix (Fin 2) (Fin 2) k := X.val
   have hMg : (M : PSL(2, k)) = g := e.apply_symm_apply g
   have hXx : (X : PSL(2, k)) = x := e.apply_symm_apply x
   have hX1 : X ≠ 1 := fun h ↦ hx1 (by rw [← hXx, h, QuotientGroup.mk_one])
@@ -387,7 +393,7 @@ theorem sq_eq_one_of_commute_of_sq_eq_one_charTwo {k : Type*} [Field k] [CharP k
       _ = 0 := by rw [h', CharTwo.add_self_eq_zero]
   have hB01 : B 0 1 = 0 := (mul_eq_zero.mp h01).resolve_right htr
   have hB10 : B 1 0 = 0 := (mul_eq_zero.mp h10).resolve_right htr
-  have hd : B.det = 1 := X.2
+  have hd : B.det = 1 := X.property
   rw [Matrix.det_fin_two, hBd, hB01, hB10, mul_zero, sub_zero, ← sq] at hd
   have hB00 : B 0 0 = 1 := CharTwo.sq_injective (by simpa using hd)
   refine hX1 (Subtype.ext ?_)
@@ -432,8 +438,8 @@ theorem exists_eq_upperRightHom_of_sq_eq_one_smul_infty {k : Type*} [Field k] [D
 private lemma mk_smul_coe_eq_coe_iff_quad {k : Type*} [Field k] [DecidableEq k]
     (M : SL(2, k)) (z : k) :
     (M : PSL(2, k)) • (z : OnePoint k) = (z : OnePoint k) ↔
-      M.1 1 0 * z ^ 2 + (M.1 1 1 - M.1 0 0) * z - M.1 0 1 = 0 := by
-  let A : Matrix (Fin 2) (Fin 2) k := M.1
+      M.val 1 0 * z ^ 2 + (M.val 1 1 - M.val 0 0) * z - M.val 0 1 = 0 := by
+  let A : Matrix (Fin 2) (Fin 2) k := M.val
   change (M : PSL(2, k)) • (z : OnePoint k) = (z : OnePoint k) ↔
     A 1 0 * z ^ 2 + (A 1 1 - A 0 0) * z - A 0 1 = 0
   rw [OnePoint.pslMk_smul, OnePoint.smul_some_eq_ite]
@@ -442,7 +448,7 @@ private lemma mk_smul_coe_eq_coe_iff_quad {k : Type*} [Field k] [DecidableEq k]
   · simp only [A, hden, ↓reduceIte, OnePoint.infty_ne_coe, false_iff]
     intro hquad
     have hdet : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
-      have hd : A.det = 1 := M.2; rwa [Matrix.det_fin_two] at hd
+      have hd : A.det = 1 := M.property; rwa [Matrix.det_fin_two] at hd
     have h11 : A 1 1 = -(A 1 0 * z) := eq_neg_of_add_eq_zero_right hden
     have h01 : A 0 1 = A 1 0 * z ^ 2 + (A 1 1 - A 0 0) * z := (sub_eq_zero.mp hquad).symm
     have hzero : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 0 := by rw [h01]; rw [h11]; ring
@@ -456,7 +462,7 @@ private lemma existsUnique_smul_eq_self_of_sq_eq_one_of_surjective_sq {k : Type*
     {g : PSL(2, k)} (hg1 : g ≠ 1) (hg2 : g ^ 2 = 1) :
     ∃! x : OnePoint k, g • x = x := by
   let M : SL(2, k) := (Matrix.SpecialLinearGroup.equivPSL2OfCharTwo k).symm g
-  let A : Matrix (Fin 2) (Fin 2) k := M.1
+  let A : Matrix (Fin 2) (Fin 2) k := M.val
   have hMg : (M : PSL(2, k)) = g :=
     (Matrix.SpecialLinearGroup.equivPSL2OfCharTwo k).apply_symm_apply g
   have hM1 : M ≠ 1 := fun h ↦ hg1 (by rw [← hMg, h, QuotientGroup.mk_one])
@@ -472,7 +478,7 @@ private lemma existsUnique_smul_eq_self_of_sq_eq_one_of_surjective_sq {k : Type*
   · have hinf : g • (∞ : OnePoint k) = ∞ := by rw [← hMg, mk_smul_infty_eq_infty_iff]; exact hc
     have hb0 : A 0 1 ≠ 0 := fun hb ↦ hM1 <| Subtype.ext <| by
       have ha_sq : A 0 0 ^ 2 = 1 := by
-        have hdet : A.det = 1 := M.2
+        have hdet : A.det = 1 := M.property
         rw [Matrix.det_fin_two, hd, hc, hb] at hdet; linear_combination hdet
       have ha1 : A 0 0 = 1 := CharTwo.sq_injective (by simpa using ha_sq)
       ext i j; fin_cases i <;> fin_cases j <;> simp [A, hd, ha1, hb, hc]
@@ -589,7 +595,7 @@ theorem natCard_fixedBy_charTwo_algClosed {K : Type*} [Field K] [DecidableEq K]
       Set.ext fun x ↦ ⟨fun hx ↦ huniq x hx, fun hx ↦ hx ▸ hx₀⟩
     rw [hset, Nat.card_coe_set_eq, Set.ncard_singleton]
   · let M : SL(2, K) := (Matrix.SpecialLinearGroup.equivPSL2OfCharTwo K).symm g
-    let A : Matrix (Fin 2) (Fin 2) K := M.1
+    let A : Matrix (Fin 2) (Fin 2) K := M.val
     have hMg : (M : PSL(2, K)) = g :=
       (Matrix.SpecialLinearGroup.equivPSL2OfCharTwo K).apply_symm_apply g
     let t : K := A 0 0 + A 1 1
@@ -624,11 +630,6 @@ theorem natCard_fixedBy_charTwo_algClosed {K : Type*} [Field K] [DecidableEq K]
       have hz₁₂ : z₁ ≠ z₂ := fun h ↦ div_ne_zero ht0 hc <| by
         have h' := congrArg (z₁ + ·) h.symm; dsimp only [z₂] at h'
         rwa [CharTwo.add_cancel_left, CharTwo.add_self_eq_zero] at h'
-      have hz₂_eq : z₂ ^ 2 + (t / A 1 0) * z₂ = A 0 1 / A 1 0 := by
-        dsimp only [z₂]; rw [CharTwo.add_sq, mul_add, ← sq]
-        calc z₁ ^ 2 + (t / A 1 0) ^ 2 + (t / A 1 0 * z₁ + (t / A 1 0) ^ 2) =
-            (z₁ ^ 2 + t / A 1 0 * z₁) + ((t / A 1 0) ^ 2 + (t / A 1 0) ^ 2) := by ring
-          _ = A 0 1 / A 1 0 := by rw [hz₁_eq, CharTwo.add_self_eq_zero, add_zero]
       have hset : MulAction.fixedBy (OnePoint K) g = {(z₁ : OnePoint K), (z₂ : OnePoint K)} := by
         ext x; simp only [MulAction.mem_fixedBy, Set.mem_insert_iff, Set.mem_singleton_iff]
         induction x using OnePoint.rec with
@@ -646,8 +647,7 @@ theorem natCard_fixedBy_charTwo_algClosed {K : Type*} [Field K] [DecidableEq K]
                   rw [mul_add, ← mul_assoc, mul_div_cancel₀ _ hc]
               _ = A 0 1 := by rw [h, mul_div_cancel₀ _ hc]⟩
           rw [hdiv]
-          exact ⟨fun hz ↦ TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo hz₁_eq hz,
-            by rintro (rfl | rfl); exacts [hz₁_eq, hz₂_eq]⟩
+          exact TauCeti.sq_add_mul_eq_iff_of_charTwo hz₁_eq
       rw [hset, Nat.card_coe_set_eq, Set.ncard_pair (OnePoint.coe_injective.ne hz₁₂)]
 
 end Matrix.ProjectiveSpecialLinearGroup
@@ -757,7 +757,7 @@ theorem not_exists_subgroup_mulEquiv_perm_fin_four_of_charTwo {k : Type*} [Field
   have hσ4 : σ ^ (2 ^ 2) = 1 := by ext i; fin_cases i <;> rfl
   have hσ2 : σ ^ 2 ≠ 1 := fun h ↦ by have h0 := Equiv.Perm.ext_iff.mp h 0; revert h0; decide
   have hsub4 : e.symm σ ^ (2 ^ 2) = 1 := by rw [← map_pow, hσ4, map_one]
-  let g : PSL(2, k) := (e.symm σ : H).1
+  let g : PSL(2, k) := (e.symm σ : H).val
   have hg4 : g ^ (2 ^ 2) = 1 := by simpa [g] using congrArg Subtype.val hsub4
   have hsymm2 : e.symm σ ^ 2 = 1 :=
     Subtype.ext (by simpa [g] using sq_eq_one_of_pow_two_pow_eq_one_charTwo hg4)
@@ -798,9 +798,9 @@ private def alternatingFinFourToFinFive :
   let es : Fin 4 ≃ s :=
     { toFun := fun i ↦
         ⟨i.castSucc, Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last i, Finset.mem_univ _⟩⟩
-      invFun := fun x ↦ x.1.castPred (Finset.mem_erase.mp x.2).1
+      invFun := fun x ↦ x.val.castPred (Finset.mem_erase.mp x.property).1
       left_inv := fun _ ↦ Fin.castPred_castSucc
-      right_inv := fun x ↦ Subtype.ext (Fin.castSucc_castPred x.1 _) }
+      right_inv := fun x ↦ Subtype.ext (Fin.castSucc_castPred x.val _) }
   (alternatingGroup.ofSubtype s).comp (Equiv.altCongrHom es).toMonoidHom
 
 private lemma alternatingFinFourToFinFive_injective :
@@ -809,15 +809,15 @@ private lemma alternatingFinFourToFinFive_injective :
 
 private lemma nilpotent_shift_props_of_sq_eq_one {k : Type*} [Field k] [CharP k 2]
     {V : SL(2, k)} (hV_sq : V ^ 2 = 1) :
-    (V.1 + 1) 1 1 = (V.1 + 1) 0 0 ∧ (V.1 + 1) 0 0 ^ 2 = (V.1 + 1) 0 1 * (V.1 + 1) 1 0 ∧
-      (V.1 + 1) * (V.1 + 1) = 0 ∧ V.1 = (V.1 + 1) + 1 := by
-  let A : Matrix (Fin 2) (Fin 2) k := V.1
+    (V.val + 1) 1 1 = (V.val + 1) 0 0 ∧ (V.val + 1) 0 0 ^ 2 = (V.val + 1) 0 1 * (V.val + 1) 1 0 ∧
+      (V.val + 1) * (V.val + 1) = 0 ∧ V.val = (V.val + 1) + 1 := by
+  let A : Matrix (Fin 2) (Fin 2) k := V.val
   have htr : A 0 0 + A 1 1 = 0 := by
     rw [← Matrix.trace_fin_two]
     exact (Matrix.SpecialLinearGroup.sq_eq_one_iff_trace_eq_zero_of_charTwo V).mp hV_sq
   have hd_eq : A 1 1 = A 0 0 := (CharTwo.add_eq_zero.mp htr).symm
   refine ⟨by change A 1 1 + 1 = A 0 0 + 1; rw [hd_eq], ?_, ?_, ?_⟩
-  · have hd : A.det = 1 := V.2
+  · have hd : A.det = 1 := V.property
     rw [Matrix.det_fin_two, hd_eq, ← sq, CharTwo.sub_eq_add] at hd
     change (A 0 0 + 1) ^ 2 = (A 0 1 + 0) * (A 1 0 + 0)
     rw [add_zero, add_zero, CharTwo.add_sq, one_pow, CharTwo.add_eq_iff_eq_add]
@@ -861,15 +861,15 @@ private lemma exists_sq_add_eq_one_of_alternating_fin_four {k : Type*} [Field k]
   have hCV₂ : C * V₂ * C⁻¹ = V₁ * V₂ := by simp only [V₁, V₂, C, ← map_inv, ← map_mul, hcv₂]
   obtain ⟨hN₁_diag, hN₁_det, hN₁_sq, hV₁_eq⟩ := nilpotent_shift_props_of_sq_eq_one hV₁_sq
   obtain ⟨hN₂_diag, hN₂_det, -, hV₂_eq⟩ := nilpotent_shift_props_of_sq_eq_one hV₂_sq
-  set N₁ : Matrix (Fin 2) (Fin 2) k := V₁.1 + 1
-  set N₂ : Matrix (Fin 2) (Fin 2) k := V₂.1 + 1
+  set N₁ : Matrix (Fin 2) (Fin 2) k := V₁.val + 1
+  set N₂ : Matrix (Fin 2) (Fin 2) k := V₂.val + 1
   have hN₁_ne : N₁ ≠ 0 := fun h0 ↦ hV₁_ne <| Subtype.ext <| by rw [hV₁_eq, h0, zero_add]; rfl
   have hN_comm00 : N₁ 0 1 * N₂ 1 0 = N₂ 0 1 * N₁ 1 0 := by
-    have h00 : (V₁.1 * V₂.1) 0 0 = (V₂.1 * V₁.1) 0 0 :=
+    have h00 : (V₁.val * V₂.val) 0 0 = (V₂.val * V₁.val) 0 0 :=
       congrFun (congrFun (congrArg Subtype.val hV_comm) 0) 0
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue] at h00
-    simpa [N₁, N₂] using add_left_cancel (a := V₁.1 0 0 * V₂.1 0 0)
-      (by rw [h00, mul_comm (V₂.1 0 0) (V₁.1 0 0)])
+    simpa [N₁, N₂] using add_left_cancel (a := V₁.val 0 0 * V₂.val 0 0)
+      (by rw [h00, mul_comm (V₂.val 0 0) (V₁.val 0 0)])
   have hoff_ne : N₁ 0 1 ≠ 0 ∨ N₁ 1 0 ≠ 0 := by
     by_contra! hall
     have hp0 : N₁ 0 0 = 0 := CharTwo.sq_injective (by dsimp only; rw [hN₁_det, hall.1]; ring)
@@ -891,19 +891,19 @@ private lemma exists_sq_add_eq_one_of_alternating_fin_four {k : Type*} [Field k]
         CharTwo.sq_injective (by dsimp only; rw [hN₂_det, he, hf, mul_pow, hN₁_det]; ring)
       refine ⟨μ, ?_⟩; ext i j; fin_cases i <;> fin_cases j
       exacts [hq, he, hf, by change N₂ 1 1 = μ * N₁ 1 1; rw [hN₂_diag, hN₁_diag, hq]]
-  let CM : Matrix (Fin 2) (Fin 2) k := C.1
-  let CMinv : Matrix (Fin 2) (Fin 2) k := (C⁻¹ : SL(2, k)).1
+  let CM : Matrix (Fin 2) (Fin 2) k := C.val
+  let CMinv : Matrix (Fin 2) (Fin 2) k := (C⁻¹ : SL(2, k)).val
   have hCCinv : CM * CMinv = 1 := by
     change ((C * C⁻¹ : SL(2, k)) : Matrix (Fin 2) (Fin 2) k) = 1
     rw [mul_inv_cancel, Matrix.SpecialLinearGroup.coe_one]
   have hconj_N₁ : CM * N₁ * CMinv = lam • N₁ := by
     rw [← hlam_eq]
     calc
-      CM * (V₁.1 + 1) * CMinv = CM * V₁.1 * CMinv + CM * CMinv := by noncomm_ring
-      _ = V₂.1 + 1 := by rw [hCCinv]; exact congrArg (· + 1) (congrArg Subtype.val hCV₁)
+      CM * (V₁.val + 1) * CMinv = CM * V₁.val * CMinv + CM * CMinv := by noncomm_ring
+      _ = V₂.val + 1 := by rw [hCCinv]; exact congrArg (· + 1) (congrArg Subtype.val hCV₁)
   have hconj_N₂ : CM * N₂ * CMinv = (1 + lam) • N₁ := by
-    have hV₁V₂ : (V₁ * V₂ : SL(2, k)).1 + 1 = (1 + lam) • N₁ := by
-      change V₁.1 * V₂.1 + 1 = (1 + lam) • N₁; rw [hV₁_eq, hV₂_eq, hlam_eq]
+    have hV₁V₂ : (V₁ * V₂ : SL(2, k)).val + 1 = (1 + lam) • N₁ := by
+      change V₁.val * V₂.val + 1 = (1 + lam) • N₁; rw [hV₁_eq, hV₂_eq, hlam_eq]
       calc
         (N₁ + 1) * (lam • N₁ + 1) + 1 = lam • (N₁ * N₁) + (N₁ + lam • N₁) + (1 + 1) := by
           rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.mul_smul,
@@ -914,8 +914,8 @@ private lemma exists_sq_add_eq_one_of_alternating_fin_four {k : Type*} [Field k]
           split_ifs <;> simp [CharTwo.add_self_eq_zero]
     rw [← hV₁V₂]
     calc
-      CM * (V₂.1 + 1) * CMinv = CM * V₂.1 * CMinv + CM * CMinv := by noncomm_ring
-      _ = (V₁ * V₂ : SL(2, k)).1 + 1 := by
+      CM * (V₂.val + 1) * CMinv = CM * V₂.val * CMinv + CM * CMinv := by noncomm_ring
+      _ = (V₁ * V₂ : SL(2, k)).val + 1 := by
         rw [hCCinv]; exact congrArg (· + 1) (congrArg Subtype.val hCV₂)
   have hlam_smul : (lam ^ 2) • N₁ = (1 + lam) • N₁ := by
     calc

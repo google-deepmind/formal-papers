@@ -18,7 +18,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Null Tetrads, Sachs Optical Tensors, and Newman--Penrose Spin Coefficients
@@ -37,6 +40,11 @@ congruences, and Newman--Penrose spin coefficients $\rho, \sigma$ on 4D Lorentzi
   `Lorentzian.exists_nullTetrad_near_of_isNullGeodesicField`, `Lorentzian.isShearFree_of_same_null`,
   `Lorentzian.IsShearFreeNullCongruence`, `Lorentzian.isShearFreeNullCongruence_iff_forall`,
   `Lorentzian.npRho`, `Lorentzian.npSigma`, `Lorentzian.npSigma_eq_zero_iff_isShearFree`.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,17 +111,18 @@ private theorem contMDiffAt_symm_tangentSpaceOpenEquiv {U : Opens M} {x₀ : U}
   rw [contMDiffAt_section_iff]; let eU := trivializationAt E (TangentSpace I : U → Type _) x₀
   let eM := trivializationAt E (TangentSpace I : M → Type _) (x₀ : M)
   have hev : (fun y : U ↦ (eU ⟨y, (tangentSpaceOpenEquiv (I := I) y).symm (w y)⟩).2) =ᶠ[𝓝 x₀]
-      fun y : U ↦ (eM ⟨y.1, w y⟩).2 := by
+      fun y : U ↦ (eM ⟨y.val, w y⟩).2 := by
     filter_upwards [eU.open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x₀),
-      continuousAt_subtype_val.eventually (eM.open_baseSet.mem_nhds
+      continuousAt_subtypeVal.eventually (eM.open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x₀ : M))),
       eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x₀] with y hyU hyM hsymm
-    set z : E := (eM ⟨y.1, w y⟩).2; have hmem : (⟨y.1, w y⟩ : TangentBundle I M) ∈ eM.source := hyM
-    have hMz : eM.symmL ℝ y.1 z = w y := by
-      have happ : eM ⟨y.1, eM.symmL ℝ y.1 z⟩ = eM ⟨y.1, w y⟩ := by
+    set z : E := (eM ⟨y.val, w y⟩).2; have hmem :
+        (⟨y.val, w y⟩ : TangentBundle I M) ∈ eM.source := hyM
+    have hMz : eM.symmL ℝ y.val z = w y := by
+      have happ : eM ⟨y.val, eM.symmL ℝ y.val z⟩ = eM ⟨y.val, w y⟩ := by
         rw [eM.symmL_apply hyM, eM.apply_mk_symm hyM]; exact Prod.ext (eM.coe_fst hmem).symm rfl
-      exact (eM.continuousLinearEquivAt ℝ y.1 hyM).injective (congrArg Prod.snd happ)
+      exact (eM.continuousLinearEquivAt ℝ y.val hyM).injective (congrArg Prod.snd happ)
     have hUz : (tangentSpaceOpenEquiv (I := I) y).symm (w y) = eU.symmL ℝ y z :=
       (tangentSpaceOpenEquiv (I := I) y).injective (by
         rw [ContinuousLinearEquiv.apply_symm_apply, hsymm z, hMz])
@@ -130,17 +139,17 @@ private theorem contMDiffAt_g_apply {N : Type*} [TopologicalSpace N] [ChartedSpa
 
 /-- Restriction of a smooth tangent vector field on $M$ to an open submanifold $U$. -/
 def restrictSection (U : Opens M) (X : TVec(I, E, M)) : TVec(I, E, U) :=
-  ⟨fun x ↦ (tangentSpaceOpenEquiv (I := I) x).symm (X x.1), fun x₀ ↦
-    contMDiffAt_symm_tangentSpaceOpenEquiv (fun y ↦ X y.1)
-      ((X.contMDiff (x₀ : M)).comp x₀ contMDiff_subtype_val.contMDiffAt)⟩
+  ⟨fun x ↦ (tangentSpaceOpenEquiv (I := I) x).symm (X x.val), fun x₀ ↦
+    contMDiffAt_symm_tangentSpaceOpenEquiv (fun y ↦ X y.val)
+      ((X.contMDiff (x₀ : M)).comp x₀ contMDiff_subtypeVal.contMDiffAt)⟩
 
 /-- Evaluation of `tangentSpaceOpenEquiv` on `restrictSection U X x`. -/
 theorem tangentSpaceOpenEquiv_restrictSection (U : Opens M) (X : TVec(I, E, M)) (x : U) :
-    tangentSpaceOpenEquiv (I := I) x (restrictSection U X x) = X x.1 := by
-  exact (tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.1)
+    tangentSpaceOpenEquiv (I := I) x (restrictSection U X x) = X x.val := by
+  exact (tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.val)
 
 @[simp, grind =] theorem restrictSection_apply (U : Opens M) (X : TVec(I, E, M)) (x : U) :
-    restrictSection U X x = X x.1 := by
+    restrictSection U X x = X x.val := by
   exact (tangentSpaceOpenEquiv_apply x (restrictSection U X x)).symm.trans
     (tangentSpaceOpenEquiv_restrictSection U X x)
 
@@ -153,7 +162,7 @@ theorem restrictSection_eq_mpullback (U : Opens M) (X : TVec(I, E, M)) (x : U) :
 theorem mlieBracket_restrictSection [CompleteSpace E] (U : Opens M) (X Y : TVec(I, E, M)) (x : U) :
     tangentSpaceOpenEquiv (I := I) x
         (VectorField.mlieBracket I (restrictSection U X) (restrictSection U Y) x) =
-      VectorField.mlieBracket I X Y x.1 := by
+      VectorField.mlieBracket I X Y x.val := by
   let _ : IsManifold I (minSmoothness ℝ 2) U := IsManifold.of_le (n := ∞) (by simp)
   let _ : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   have hXeq : (restrictSection U X : Π y : U, TangentSpace I y) =
@@ -163,7 +172,7 @@ theorem mlieBracket_restrictSection [CompleteSpace E] (U : Opens M) (X Y : TVec(
   have hmb := VectorField.mpullback_mlieBracket (I := I) (I' := I) (n := (∞ : ℕ∞ω))
     (f := (Subtype.val : U → M)) ((X.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
     ((Y.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
-    contMDiff_subtype_val.contMDiffAt (show minSmoothness ℝ 2 ≤ ∞ from by simp) (x₀ := x)
+    contMDiff_subtypeVal.contMDiffAt (show minSmoothness ℝ 2 ≤ ∞ from by simp) (x₀ := x)
   rw [← hXeq, ← hYeq] at hmb; refine (congrArg (tangentSpaceOpenEquiv (I := I) x) hmb.symm).trans ?_
   rw [VectorField.mpullback_apply, mfderiv_subtype_val, ContinuousLinearMap.inverse_equiv]
   exact (tangentSpaceOpenEquiv (I := I) x).apply_symm_apply _
@@ -267,7 +276,7 @@ theorem isNullTetrad_restrict (U : Opens M) {s l α n : TVec(I, E, M)}
     IsNullTetrad (g.restrictOpenTangentSpace U)
       (restrictSection U s) (restrictSection U l) (restrictSection U α) (restrictSection U n) := by
   intro x; simp only [ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply,
-    tangentSpaceOpenEquiv_restrictSection]; exact htet x.1
+    tangentSpaceOpenEquiv_restrictSection]; exact htet x.val
 
 /-- Transverse screen projector $h(u) = g(s, u) s + g(\alpha, u) \alpha$. -/
 def transverseProj (s α : TVec(I, E, M)) (x : M) (u : TangentSpace I x) : TangentSpace I x :=
@@ -478,7 +487,7 @@ private theorem g_restrict_leviCivita_eq_ambient (Q : Opens M) (Y : TVec(I, E, M
     (g.restrictOpenTangentSpace Q) z
         ((g.restrictOpenTangentSpace Q).leviCivitaConnection (restrictSection Q Y) z (X z))
         (Z z) =
-      g z.1 (g.leviCivitaConnection Y z.1 (tangentSpaceOpenEquiv (I := I) z (X z)))
+      g z.val (g.leviCivitaConnection Y z.val (tangentSpaceOpenEquiv (I := I) z (X z)))
         (tangentSpaceOpenEquiv (I := I) z (Z z)) := by
   have hYeq : (restrictSection Q Y : Π y : Q, TangentSpace I y) =
       VectorField.mpullback I I Subtype.val Y := funext (restrictSection_eq_mpullback Q Y)
@@ -493,7 +502,7 @@ theorem g_restrictOpenTangentSpace_leviCivita (U : Opens M) (Y X Z : TVec(I, E, 
     (g.restrictOpenTangentSpace U) x
         ((g.restrictOpenTangentSpace U).leviCivitaConnection
           (restrictSection U Y) x (restrictSection U X x)) (restrictSection U Z x) =
-      g x.1 (g.leviCivitaConnection Y x.1 (X x.1)) (Z x.1) := by
+      g x.val (g.leviCivitaConnection Y x.val (X x.val)) (Z x.val) := by
   rw [g_restrict_leviCivita_eq_ambient, tangentSpaceOpenEquiv_restrictSection,
     tangentSpaceOpenEquiv_restrictSection]
 
@@ -501,7 +510,7 @@ theorem g_restrictOpenTangentSpace_leviCivita (U : Opens M) (Y X Z : TVec(I, E, 
 theorem isNullGeodesicField_restrict (U : Opens M) {l : TVec(I, E, M)}
     (hgeod : IsNullGeodesicField g l) :
     IsNullGeodesicField (g.restrictOpenTangentSpace U) (restrictSection U l) := by
-  intro x; obtain ⟨hll, hlnz, hnab⟩ := hgeod x.1
+  intro x; obtain ⟨hll, hlnz, hnab⟩ := hgeod x.val
   refine ⟨?_, fun h0 ↦ hlnz (by rw [← tangentSpaceOpenEquiv_restrictSection U l x, h0, map_zero]),
     (tangentSpaceOpenEquiv (I := I) x).injective ?_⟩
   · rw [ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply,
@@ -523,7 +532,7 @@ theorem isShearFree_restrict (U : Opens M) {s l α n : TVec(I, E, M)}
   obtain ⟨h1, h2⟩ := (isShearFree_iff_tetrad_eq g htet).mp hshear
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩ <;>
     rw [g_restrictOpenTangentSpace_leviCivita, g_restrictOpenTangentSpace_leviCivita]
-  exacts [h1 x.1, h2 x.1]
+  exacts [h1 x.val, h2 x.val]
 
 /-- Any affinely parameterized null geodesic vector field $l$ on a 4D Lorentzian manifold $(M, g)$
 of signature $(3, 1)$ locally extends around every $x_0 \in M$ to a smooth null tetrad. -/
@@ -646,10 +655,10 @@ theorem exists_nullTetrad_near_of_isNullGeodesicField
   obtain ⟨V, hV_cond, hV_open, hx₀V⟩ := eventually_nhds_iff.mp hev; let U : Opens M := ⟨V, hV_open⟩
   let mkSec : ∀ (X : Π y : M, TangentSpace I y),
       (∀ y ∈ V, ContMDiffAt I I.tangent ∞ (T% X) y) → TVec(I, E, U) := fun X hX ↦
-    ⟨fun y ↦ (tangentSpaceOpenEquiv (I := I) y).symm (X y.1), fun y₀ ↦
-      contMDiffAt_symm_tangentSpaceOpenEquiv (fun y ↦ X y.1)
-        ((hX y₀.1 y₀.2).comp y₀ contMDiff_subtype_val.contMDiffAt)⟩
-  have hmk : ∀ X hX (y : U), tangentSpaceOpenEquiv (I := I) y (mkSec X hX y) = X y.1 :=
+    ⟨fun y ↦ (tangentSpaceOpenEquiv (I := I) y).symm (X y.val), fun y₀ ↦
+      contMDiffAt_symm_tangentSpaceOpenEquiv (fun y ↦ X y.val)
+        ((hX y₀.val y₀.property).comp y₀ contMDiff_subtypeVal.contMDiffAt)⟩
+  have hmk : ∀ X hX (y : U), tangentSpaceOpenEquiv (I := I) y (mkSec X hX y) = X y.val :=
     fun _ _ _ ↦ ContinuousLinearEquiv.apply_symm_apply _ _
   refine ⟨U, hx₀V,
     mkSec s_raw (fun y hy ↦ hnorm_sm (hsProj_sm (hext_sm u₁ (hV_cond y hy).1)
@@ -657,41 +666,42 @@ theorem exists_nullTetrad_near_of_isNullGeodesicField
     mkSec α_raw (fun y hy ↦ hnorm_sm (hP₂_sm (hV_cond y hy).1 (hV_cond y hy).2.1
       (hV_cond y hy).2.2.1) (hV_cond y hy).2.2.2),
     mkSec N_raw (fun y hy ↦ hN_sm (hV_cond y hy).1 (hV_cond y hy).2.1), fun y ↦ ?_⟩
-  obtain ⟨_, hw1, hw2, hw3⟩ := hV_cond y.1 y.2
-  have hNl : g y.1 (N_raw y.1) (l y.1) = -1 := by
-    simp only [N_raw, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hll y.1, mul_zero,
-      add_zero, cFun]; change -(f₁ y.1)⁻¹ * f₁ y.1 = -1; field_simp [hw1]
-  have hNn : g y.1 (N_raw y.1) (N_raw y.1) = 0 := by
-    simp only [N_raw, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hll y.1,
-      g.apply_comm y.1 (l y.1) (W y.1)]
-    have hc : cFun y.1 * g y.1 (W y.1) (l y.1) = -1 := by
-      change -(f₁ y.1)⁻¹ * f₁ y.1 = -1; field_simp [hw1]
-    linear_combination ((1 / 2 : ℝ) * (cFun y.1) ^ 2 * g y.1 (W y.1) (W y.1) * 2) * hc
-  have hsProj_orth : ∀ Z, g y.1 (sProj Z y.1) (l y.1) = 0 ∧ g y.1 (sProj Z y.1) (N_raw y.1) = 0 :=
+  obtain ⟨_, hw1, hw2, hw3⟩ := hV_cond y.val y.property
+  have hNl : g y.val (N_raw y.val) (l y.val) = -1 := by
+    simp only [N_raw, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hll y.val, mul_zero,
+      add_zero, cFun]; change -(f₁ y.val)⁻¹ * f₁ y.val = -1; field_simp [hw1]
+  have hNn : g y.val (N_raw y.val) (N_raw y.val) = 0 := by
+    simp only [N_raw, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hll y.val,
+      g.apply_comm y.val (l y.val) (W y.val)]
+    have hc : cFun y.val * g y.val (W y.val) (l y.val) = -1 := by
+      change -(f₁ y.val)⁻¹ * f₁ y.val = -1; field_simp [hw1]
+    linear_combination ((1 / 2 : ℝ) * (cFun y.val) ^ 2 * g y.val (W y.val) (W y.val) * 2) * hc
+  have hsProj_orth : ∀ Z, g y.val (sProj Z y.val) (l y.val) = 0 ∧
+      g y.val (sProj Z y.val) (N_raw y.val) = 0 :=
     fun Z ↦ ⟨(by simp only [sProj, map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
-      hll y.1, hNl]; ring), (by simp only [sProj, map_add, map_smul, add_apply, smul_apply,
-      smul_eq_mul, hNn, g.apply_comm y.1 (l y.1) (N_raw y.1), hNl]; ring)⟩
-  have hnorm_unit : ∀ {X : Π z : M, TangentSpace I z}, 0 < g y.1 (X y.1) (X y.1) →
-      g y.1 (normSec X y.1) (normSec X y.1) = 1 := fun hp ↦ by
+      hll y.val, hNl]; ring), (by simp only [sProj, map_add, map_smul, add_apply, smul_apply,
+      smul_eq_mul, hNn, g.apply_comm y.val (l y.val) (N_raw y.val), hNl]; ring)⟩
+  have hnorm_unit : ∀ {X : Π z : M, TangentSpace I z}, 0 < g y.val (X y.val) (X y.val) →
+      g y.val (normSec X y.val) (normSec X y.val) = 1 := fun hp ↦ by
     simp only [normSec, map_smul, smul_apply, smul_eq_mul]
     rw [← mul_assoc, ← sq, inv_pow, Real.sq_sqrt hp.le, inv_mul_cancel₀ hp.ne']
   have hnorm_orth : ∀ {X : Π z : M, TangentSpace I z} {v},
-      g y.1 (X y.1) v = 0 → g y.1 (normSec X y.1) v = 0 := fun h ↦ by
+      g y.val (X y.val) v = 0 → g y.val (normSec X y.val) v = 0 := fun h ↦ by
     simp only [normSec, map_smul, smul_apply, smul_eq_mul, h, mul_zero]
-  have hsl : g y.1 (s_raw y.1) (l y.1) = 0 := hnorm_orth (hsProj_orth S₀).1
-  have hsN : g y.1 (s_raw y.1) (N_raw y.1) = 0 := hnorm_orth (hsProj_orth S₀).2
-  have hss : g y.1 (s_raw y.1) (s_raw y.1) = 1 := hnorm_unit hw2
-  have hP₂_orth : ∀ {v}, g y.1 (B_raw y.1) v = 0 → g y.1 (s_raw y.1) v = 0 →
-      g y.1 (α_raw y.1) v = 0 := fun hb hs ↦ hnorm_orth (by
+  have hsl : g y.val (s_raw y.val) (l y.val) = 0 := hnorm_orth (hsProj_orth S₀).1
+  have hsN : g y.val (s_raw y.val) (N_raw y.val) = 0 := hnorm_orth (hsProj_orth S₀).2
+  have hss : g y.val (s_raw y.val) (s_raw y.val) = 1 := hnorm_unit hw2
+  have hP₂_orth : ∀ {v}, g y.val (B_raw y.val) v = 0 → g y.val (s_raw y.val) v = 0 →
+      g y.val (α_raw y.val) v = 0 := fun hb hs ↦ hnorm_orth (by
     simp only [P₂, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hb, hs, mul_zero,
       add_zero])
-  have hαs : g y.1 (α_raw y.1) (s_raw y.1) = 0 := hnorm_orth (by
+  have hαs : g y.val (α_raw y.val) (s_raw y.val) = 0 := hnorm_orth (by
     simp only [P₂, map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hss, mul_one]; ring)
   simp only [ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply, hmk,
     tangentSpaceOpenEquiv_restrictSection]
-  exact ⟨hss, hnorm_unit hw3, hNl, hll y.1, hNn, hsl,
-    (g.apply_comm y.1 (s_raw y.1) (α_raw y.1)).trans hαs, hsN,
-    (g.apply_comm y.1 (l y.1) (α_raw y.1)).trans (hP₂_orth (hsProj_orth A₀).1 hsl),
+  exact ⟨hss, hnorm_unit hw3, hNl, hll y.val, hNn, hsl,
+    (g.apply_comm y.val (s_raw y.val) (α_raw y.val)).trans hαs, hsN,
+    (g.apply_comm y.val (l y.val) (α_raw y.val)).trans (hP₂_orth (hsProj_orth A₀).1 hsl),
     hP₂_orth (hsProj_orth A₀).2 hsN⟩
 
 /-- Screen-independence of zero null shear for a 4D null geodesic congruence $l$. -/
@@ -766,7 +776,7 @@ theorem isShearFreeNullCongruence_iff_forall
       fun y₀ ↦ contMDiffAt_symm_tangentSpaceOpenEquiv _ <| by
         have htm : ContMDiff I I.tangent ∞
             (fun z : B ↦ TotalSpace.mk' E (z : M) (tangentSpaceOpenEquiv (I := I) z (Z z))) :=
-          ((contMDiff_subtype_val (I := I) (U := B)).contMDiff_tangentMap le_rfl).comp
+          ((contMDiff_subtypeVal (I := I) (U := B)).contMDiff_tangentMap le_rfl).comp
             Z.contMDiff |>.congr fun z ↦ (tangentMap_subtype_val ⟨z, Z z⟩).symm
         exact (htm (Opens.inclusion hAB y₀)).comp y₀ (contMDiff_inclusion hAB).contMDiffAt⟩
   have hrestr_apply : ∀ {A B : Opens M} (hAB : A ≤ B) (Z : TVec(I, E, B)) (y : A),
@@ -792,8 +802,8 @@ theorem isShearFreeNullCongruence_iff_forall
       tangentSpaceOpenEquiv_restrictSection, hrestr_apply] using htet' (Opens.inclusion hAB y)
   refine ⟨fun hsf U s α n htetU ↦ ?_, fun h x₀ ↦ ?_⟩
   · rw [isShearFree_iff_tetrad_eq _ htetU, ← forall_and]; intro x
-    obtain ⟨V, hxV, sV, αV, nV, htetV, hshearV⟩ := hsf x.1
-    let W : Opens M := U ⊓ V; let xW : W := ⟨x.1, x.2, hxV⟩
+    obtain ⟨V, hxV, sV, αV, nV, htetV, hshearV⟩ := hsf x.val
+    let W : Opens M := U ⊓ V; let xW : W := ⟨x.val, x.property, hxV⟩
     have hWU : W ≤ U := inf_le_left; have hWV : W ≤ V := inf_le_right
     have hxU_eq : Opens.inclusion hWU xW = x := Subtype.ext rfl; have htetW₂ := hrestr_tet hWV htetV
     have hshearW₂ : IsShearFree (g.restrictOpenTangentSpace W) (restrictSection W l)

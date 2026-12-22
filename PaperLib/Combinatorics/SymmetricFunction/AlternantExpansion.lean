@@ -79,6 +79,12 @@ Vandermonde polynomial and consecutive strictly increasing tuples:
   `Majorization.sum_strictConvexOn_add_val_lt_iff_of_strictMono`,
   `Majorization.sum_sq_add_val_le_of_strictMono`,
   `Majorization.sum_sq_add_val_eq_iff_of_strictMono`.
+
+## References
+
+* Gabriel Matos, Bruno Mera, José M. Mourão, Paulo D. Mourão, João P. Nunes, *Laughlin States
+  Change Under Large Geometry Deformations and Imaginary Time Hamiltonian Dynamics*,
+  arXiv:2107.11360 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,7 +435,8 @@ theorem coeff_sum_alternant_of_strictMono {n : ℕ} {R : Type*} [CommRing R]
       (c α • TauCeti.alternant (Fin n) R α).coeff (Finsupp.equivFunOnFinite.symm μ) =
         if α = μ then c α else 0 := by
     intro α hαS
-    rw [coeff_smul, coeff_alternant_of_strictMono (hS α hαS) hμ, smul_eq_mul]
+    rw [AddMonoidAlgebra.coeff_smul_apply, coeff_alternant_of_strictMono (hS α hαS) hμ,
+      smul_eq_mul]
     split_ifs <;> ring
   rw [sum_congr rfl hcongr]
   simp [sum_ite_eq']
@@ -887,7 +894,7 @@ private lemma coeff_mul_X_last_sub_of_gt {n : ℕ} {R : Type*} [CommRing R]
     (G * (X (Fin.last n) - X i.castSucc)).coeff m =
       G.coeff (m - Finsupp.single (Fin.last n) 1) := by
   have hne : i.castSucc ≠ Fin.last n := Fin.castSucc_ne_last i
-  rw [mul_sub, coeff_sub, coeff_mul_X', coeff_mul_X']
+  rw [mul_sub, AddMonoidAlgebra.coeff_sub_apply, coeff_mul_X', coeff_mul_X']
   have hmem : Fin.last n ∈ m.support := Finsupp.mem_support_iff.mpr (by omega)
   have hright : (if i.castSucc ∈ m.support then G.coeff (m - Finsupp.single i.castSucc 1)
       else 0) = 0 := by
@@ -1041,7 +1048,7 @@ private lemma weight_le_of_mem_support_prod {ι σ R : Type*} [CommRing R] (w : 
     have hd0 : d = 0 := by
       by_contra hne
       rw [mem_support_iff, coeff_one] at hd
-      simp [Ne.symm hne] at hd
+      simp [hne] at hd
     subst hd0
     simp
   | insert a t hat ih =>
@@ -1062,7 +1069,7 @@ private lemma weight_le_of_mem_support_pow {σ R : Type*} [CommRing R] (w : (σ 
     have hd0 : d = 0 := by
       by_contra hne
       rw [mem_support_iff, coeff_one] at hd
-      simp [Ne.symm hne] at hd
+      simp [hne] at hd
     subst hd0
     simp
   | succ m ih =>
@@ -1098,8 +1105,8 @@ theorem suffixSum_le_of_mem_support_vandermondePoly_pow {n m : ℕ} {R : Type*} 
     have hsupp : f = Finsupp.single j 1 ∨ f = Finsupp.single i 1 := by
       by_contra hnot
       push Not at hnot
-      rw [mem_support_iff, coeff_sub, coeff_X, coeff_X] at hf
-      simp [Ne.symm hnot.1, Ne.symm hnot.2] at hf
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, coeff_X, coeff_X] at hf
+      simp [hnot.1, hnot.2] at hf
     split_ifs with hrj
     · rcases hsupp with rfl | rfl <;>
       · dsimp [w]

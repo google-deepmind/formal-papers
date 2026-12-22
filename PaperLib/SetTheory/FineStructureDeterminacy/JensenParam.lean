@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.SetTheory.FineStructureDeterminacy.JensenHull
+import Batteries.Data.List.Pairwise
 
 /-!
 # Standard Fine-Structural Parameters `p_n(J_α)`
@@ -21,7 +22,7 @@ namespace ZFSet
 open PaperLib.SetTheory.FineStructureDeterminacy
 
 private lemma relMap_mem_coe_iff {C : ZFClass.{u}} (x y : C) :
-    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.1 ∈ y.1 := Iff.rfl
+    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.val ∈ y.val := Iff.rfl
 
 /-- Pull back a strictly decreasing list `q` of ordinals `< ω * β` through an `∈`- and
 `IsOrdinal`-preserving embedding `π : jensen β → jensen β` with preimages `qPre`, yielding a
@@ -35,25 +36,25 @@ private lemma pullback_ord_list_le {β : Ordinal.{u}} {π : ZFSet.{u} → ZFSet.
     (hqPreEq : ∀ j, π (qPre j) = (q.get j).toZFSet) :
     ∃ (qBar : List Ordinal.{u}) (hlen : qBar.length = q.length),
       qBar.Pairwise (· > ·) ∧ (∀ o ∈ qBar, o < Ordinal.omega0 * β) ∧
-      (∀ j : Fin q.length, qPre j = (qBar.get ⟨j.1, hlen.symm ▸ j.2⟩).toZFSet) ∧
-      (∀ j : Fin qBar.length, qBar.get j ≤ q.get ⟨j.1, hlen ▸ j.2⟩) := by
+      (∀ j : Fin q.length, qPre j = (qBar.get ⟨j.val, hlen.symm ▸ j.isLt⟩).toZFSet) ∧
+      (∀ j : Fin qBar.length, qBar.get j ≤ q.get ⟨j.val, hlen ▸ j.isLt⟩) := by
   let qBarFn : Fin q.length → Ordinal.{u} := fun j ↦ (qPre j).rank
   have hqBarFn : ∀ j : Fin q.length, qPre j = (qBarFn j).toZFSet := fun j ↦
     ((hord (qPre j) (hqPreB j)).mpr (hqPreEq j ▸ isOrdinal_toZFSet (q.get j))).toZFSet_rank_eq.symm
   let qBar : List Ordinal.{u} := List.ofFn qBarFn
   have hlen : qBar.length = q.length := List.length_ofFn
-  have hget : ∀ j : Fin q.length, qBar.get ⟨j.1, hlen.symm ▸ j.2⟩ = qBarFn j :=
+  have hget : ∀ j : Fin q.length, qBar.get ⟨j.val, hlen.symm ▸ j.isLt⟩ = qBarFn j :=
     fun j ↦ by simp [qBar]
-  have hget' : ∀ i : Fin qBar.length, qBar.get i = qBarFn ⟨i.1, hlen ▸ i.2⟩ :=
+  have hget' : ∀ i : Fin qBar.length, qBar.get i = qBarFn ⟨i.val, hlen ▸ i.isLt⟩ :=
     fun i ↦ by simp [qBar]
   refine ⟨qBar, hlen, ?_, ?_, ?_, ?_⟩
   · refine List.pairwise_iff_get.mpr fun i j hij ↦ ?_
-    have hi : i.1 < q.length := hlen ▸ i.2
-    have hj : j.1 < q.length := hlen ▸ j.2
-    have hqgt : q.get ⟨j.1, hj⟩ < q.get ⟨i.1, hi⟩ := List.pairwise_iff_get.mp hqPair _ _ hij
-    have hm : (q.get ⟨j.1, hj⟩).toZFSet ∈ (q.get ⟨i.1, hi⟩).toZFSet :=
+    have hi : i.val < q.length := hlen ▸ i.isLt
+    have hj : j.val < q.length := hlen ▸ j.isLt
+    have hqgt : q.get ⟨j.val, hj⟩ < q.get ⟨i.val, hi⟩ := List.pairwise_iff_get.mp hqPair _ _ hij
+    have hm : (q.get ⟨j.val, hj⟩).toZFSet ∈ (q.get ⟨i.val, hi⟩).toZFSet :=
       Ordinal.toZFSet_mem_toZFSet_iff.mpr hqgt
-    rw [← hqPreEq ⟨j.1, hj⟩, ← hqPreEq ⟨i.1, hi⟩,
+    rw [← hqPreEq ⟨j.val, hj⟩, ← hqPreEq ⟨i.val, hi⟩,
       ← hmem _ (hqPreB _) _ (hqPreB _), hqBarFn, hqBarFn,
       Ordinal.toZFSet_mem_toZFSet_iff] at hm
     rw [hget' i, hget' j]
@@ -63,12 +64,12 @@ private lemma pullback_ord_list_le {β : Ordinal.{u}} {π : ZFSet.{u} → ZFSet.
     exact toZFSet_mem_jensen_iff.mp (hqBarFn j ▸ hqPreB j)
   · intro j; rw [hget j]; exact hqBarFn j
   · intro j
-    have hj : j.1 < q.length := hlen ▸ j.2
+    have hj : j.val < q.length := hlen ▸ j.isLt
     rw [hget' j]
     exact ord_le_of_mem_preserving (fun x hx hxo ↦ (hord x hx).mp hxo)
       (fun x hx y hy hxy ↦ (hmem x hx y hy).mp hxy)
-      (toZFSet_mem_jensen_iff.mp (by rw [← hqBarFn ⟨j.1, hj⟩]; exact hqPreB ⟨j.1, hj⟩))
-      (by rw [← hqBarFn ⟨j.1, hj⟩]; exact hqPreEq ⟨j.1, hj⟩)
+      (toZFSet_mem_jensen_iff.mp (by rw [← hqBarFn ⟨j.val, hj⟩]; exact hqPreB ⟨j.val, hj⟩))
+      (by rw [← hqBarFn ⟨j.val, hj⟩]; exact hqPreEq ⟨j.val, hj⟩)
 
 /-! ### 1. Branch A: Failure of `HasLevyCollection α n` -/
 
@@ -87,23 +88,24 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
         (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
         (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α),
         (∀ i, ξ i < ρ) ∧
-        ∀ z : (jensen α : ZFClass.{u}), z.1 ∈ A ↔
+        ∀ z : (jensen α : ZFClass.{u}), z.val ∈ A ↔
           φ.Realize Empty.elim
             (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
               (fun i ↦ ⟨(ξ i).toZFSet, hξM i⟩)
               (fun j ↦ ⟨(q.get j).toZFSet, hqM j⟩)))
-  have hExGoodA : ∃ q : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, GoodA q.1 := by
+  have hExGoodA : ∃ q : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, GoodA q.val := by
     obtain ⟨A, hAρ, ⟨_, m, ps, φ₀, hφ₀S, hAdef⟩, hAnot⟩ := exists_projectum_witness hρlt
     obtain ⟨q₀, r₀, ψ₀, ξ₀, hξ₀M, hq₀M, hq₀Pair, hq₀Lt, hξ₀lt, _, hψ₀R⟩ :=
       replace_params_by_ord_list (ρ := ρ) hα hn ps φ₀ hφ₀S
     exact ⟨⟨q₀, hq₀Pair⟩, hq₀Pair, hq₀Lt, A, hAρ, hAnot, r₀, ψ₀, ξ₀, hξ₀M, hq₀M, hξ₀lt,
       fun z ↦ (hAdef z).trans (hψ₀R z)⟩
-  let qMinSub := WellFounded.min wf_lex_pairwise_gt {q | GoodA q.1} hExGoodA
-  have hqGood : GoodA qMinSub.1 := WellFounded.min_mem wf_lex_pairwise_gt {q | GoodA q.1} hExGoodA
-  have hqMin : ∀ q' : List Ordinal.{u}, GoodA q' → ¬ List.Lex (· < ·) q' qMinSub.1 :=
-    fun q' hq' hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | GoodA q.1} (x := ⟨q', hq'.1⟩)
+  let qMinSub := WellFounded.min wf_lex_pairwise_gt {q | GoodA q.val} hExGoodA
+  have hqGood : GoodA qMinSub.val :=
+      WellFounded.min_mem wf_lex_pairwise_gt {q | GoodA q.val} hExGoodA
+  have hqMin : ∀ q' : List Ordinal.{u}, GoodA q' → ¬ List.Lex (· < ·) q' qMinSub.val :=
+    fun q' hq' hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | GoodA q.val} (x := ⟨q', hq'.1⟩)
       hq' hlex
-  let q : List Ordinal.{u} := qMinSub.1
+  let q : List Ordinal.{u} := qMinSub.val
   obtain ⟨hqPair, hqLt, A, hAρ, hAnot, r, φ, ξ, hξM, hqM, hξlt, hAdef⟩ := hqGood
   let qSet : ZFSet.{u} := ⋃ j : Fin q.length, ({(q.get j).toZFSet} : ZFSet.{u})
   let S : ZFSet.{u} := ρ.toZFSet ∪ qSet
@@ -118,7 +120,7 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
   let H : ZFSet.{u} := skolemHull (jensen α) (sOrder (Ordinal.omega0 * α)) S
   have hHU : H ⊆ jensen α := skolemHull_subset hSU
   have hwo : IsWellOrder (jensen α)
-      (fun a b : jensen α ↦ pair a.1 b.1 ∈ sOrder (Ordinal.omega0 * α)) := by
+      (fun a b : jensen α ↦ pair a.val b.val ∈ sOrder (Ordinal.omega0 * α)) := by
     rw [← sStage_omega0_mul α]; exact isWellOrder_sOrder (Ordinal.omega0 * α)
   obtain ⟨β, π, hmap, _, hβα, hsurj, hinj, hmem, hfix, _, hπElem⟩ :=
     exists_jensen_iso_of_elementary_subset hα hHU (skolemHull_isElementary hSU hwo)
@@ -134,7 +136,7 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
   have hξFix : ∀ i : Fin r, π (ξ i).toZFSet = (ξ i).toZFSet := fun i ↦
     (hTfix (ξ i).toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr (hξlt i))).2
   have hAB : A ⊆ jensen β := fun x hx ↦ (hTfix x (hAρ hx)).1
-  have hADefB : ∀ z : (jensen β : ZFClass.{u}), z.1 ∈ A ↔
+  have hADefB : ∀ z : (jensen β : ZFClass.{u}), z.val ∈ A ↔
       φ.Realize Empty.elim
         (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen β : ZFClass.{u}))
           (fun i ↦ ⟨(ξ i).toZFSet, hξB i⟩) (fun j ↦ ⟨qPre j, hqPreB j⟩))) := by
@@ -142,11 +144,11 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
     let xsB : Fin ((r + q.length) + 1) → (jensen β : ZFClass.{u}) :=
       Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen β : ZFClass.{u}))
         (fun i ↦ ⟨(ξ i).toZFSet, hξB i⟩) (fun j ↦ ⟨qPre j, hqPreB j⟩))
-    change z.1 ∈ A ↔ φ.Realize Empty.elim xsB
+    change z.val ∈ A ↔ φ.Realize Empty.elim xsB
     rw [hπElem φ xsB]
     have hArg : (fun i : Fin ((r + q.length) + 1) ↦
-        (⟨π (xsB i).1, hHU (hmap _ (xsB i).2)⟩ : (jensen α : ZFClass.{u}))) =
-        Fin.cons ⟨π z.1, hHU (hmap z.1 z.2)⟩
+        (⟨π (xsB i).val, hHU (hmap _ (xsB i).property)⟩ : (jensen α : ZFClass.{u}))) =
+        Fin.cons ⟨π z.val, hHU (hmap z.val z.property)⟩
           (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
             (fun i ↦ ⟨(ξ i).toZFSet, hξM i⟩) (fun j ↦ ⟨(q.get j).toZFSet, hqM j⟩)) := by
       funext idx
@@ -156,13 +158,13 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
         refine Fin.addCases (m := r) (n := q.length) (fun i ↦ ?_) (fun j ↦ ?_) idx1
         · apply Subtype.ext; simp [xsB, hξFix i]
         · apply Subtype.ext; simp [xsB, hqPreEq j]
-    rw [hArg, ← hAdef ⟨π z.1, hHU (hmap z.1 z.2)⟩]
-    change z.1 ∈ A ↔ π z.1 ∈ A
+    rw [hArg, ← hAdef ⟨π z.val, hHU (hmap z.val z.property)⟩]
+    change z.val ∈ A ↔ π z.val ∈ A
     constructor
-    · intro hzA; rw [(hTfix z.1 (hAρ hzA)).2]; exact hzA
+    · intro hzA; rw [(hTfix z.val (hAρ hzA)).2]; exact hzA
     · intro hπzA
-      obtain ⟨hMemB, hFix⟩ := hTfix (π z.1) (hAρ hπzA)
-      have hzEq : z.1 = π z.1 := hinj z.1 z.2 (π z.1) hMemB hFix.symm
+      obtain ⟨hMemB, hFix⟩ := hTfix (π z.val) (hAρ hπzA)
+      have hzEq : z.val = π z.val := hinj z.val z.property (π z.val) hMemB hFix.symm
       rw [hzEq]; exact hπzA
   have hAβ1 : A ∈ jensen (β + 1) := mem_jensen_add_one_of_realize hAB _ φ hADefB
   have hβαEq : β = α := by
@@ -183,7 +185,7 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
     refine ⟨hqBarPair, hqBarLt, A, hAρ, hAnot, r,
       mapVars (Fin.cons 0 (Fin.addCases (m := r) (n := q.length)
         (fun i : Fin r ↦ (Fin.castAdd qBar.length i).succ)
-        (fun j : Fin q.length ↦ (Fin.natAdd r ⟨j.1, hqBarLen.symm ▸ j.2⟩).succ))) φ,
+        (fun j : Fin q.length ↦ (Fin.natAdd r ⟨j.val, hqBarLen.symm ▸ j.isLt⟩).succ))) φ,
       ξ, hξM, hqBarM, hξlt, fun z ↦ ?_⟩
     rw [hADefB z, mapVars_realize]
     refine iff_of_eq (congrArg (φ.Realize Empty.elim) (funext fun idx ↦ ?_))
@@ -204,9 +206,9 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
     · exact (hTfix s hsρ).2
     · obtain ⟨j, hj⟩ := mem_iUnion.mp hsq
       rw [mem_singleton.mp hj]
-      have hqj : qBar.get ⟨j.1, hqBarLen.symm ▸ j.2⟩ = q.get j := by cases hqBarEq; rfl
+      have hqj : qBar.get ⟨j.val, hqBarLen.symm ▸ j.isLt⟩ = q.get j := by cases hqBarEq; rfl
       calc π (q.get j).toZFSet
-          = π (qBar.get ⟨j.1, hqBarLen.symm ▸ j.2⟩).toZFSet := by rw [hqj]
+          = π (qBar.get ⟨j.val, hqBarLen.symm ▸ j.isLt⟩).toZFSet := by rw [hqj]
         _ = π (qPre j) := by rw [← hqBarPre j]
         _ = (q.get j).toZFSet := hqPreEq j
   have hHfix : ∀ y ∈ H, π y = y := by
@@ -219,12 +221,12 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
       change φy.Realize Empty.elim xsX
       rw [hπElem φy xsX]
       have hArg : (fun i : Fin (k + 1) ↦
-          (⟨π (xsX i).1, hHU (hmap _ (xsX i).2)⟩ : (jensen β : ZFClass.{u}))) =
+          (⟨π (xsX i).val, hHU (hmap _ (xsX i).property)⟩ : (jensen β : ZFClass.{u}))) =
           Fin.cons ⟨y, hyJ⟩ ps := by
         funext i
         cases i using Fin.cases with
         | zero => exact Subtype.ext hxEq
-        | succ j => exact Subtype.ext (hSfix (ps j).1 (hpsS j))
+        | succ j => exact Subtype.ext (hSfix (ps j).val (hpsS j))
       rwa [hArg]
     have hxy : x = y := congrArg Subtype.val ((huniq ⟨x, hxB⟩).mpr hφx)
     exact (congrArg π hxy.symm).trans hxEq
@@ -237,10 +239,10 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
   have hParOrd : ∀ j : Fin rC, ∃ (l : List Ordinal.{u}),
       (∀ o ∈ l, o < Ordinal.omega0 * β) ∧
       ∀ (p : List Ordinal.{u}) (hpM : ∀ idx : Fin p.length, (p.get idx).toZFSet ∈ jensen β),
-        (∀ o ∈ l, o ∈ p) → InJensenSigmaHull β n ρ p (params j).1 := by
+        (∀ o ∈ l, o ∈ p) → InJensenSigmaHull β n ρ p (params j).val := by
     intro j
     obtain ⟨_, rj, φj, ξj, hξjM, _, hξjlt, hφjS, huniqj⟩ :=
-      inJensenSigmaHull_iff.mp (mem_inJensenSigmaHull_full hα (params j).2)
+      inJensenSigmaHull_iff.mp (mem_inJensenSigmaHull_full hα (params j).property)
     refine ⟨List.ofFn ξj, fun o ho ↦ by
       obtain ⟨i, rfl⟩ := List.mem_ofFn.mp ho; exact hξjlt i, fun p hpM hsub ↦ ?_⟩
     have hfind : ∀ i : Fin rj, ∃ idx : Fin p.length, p.get idx = ξj i := fun i ↦
@@ -249,7 +251,7 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
     let fMap : Fin ((rj + 0) + 1) → Fin ((0 + p.length) + 1) :=
       Fin.cons 0 (Fin.addCases (m := rj) (n := 0)
         (fun i : Fin rj ↦ (Fin.natAdd 0 (idx i)).succ) Fin.elim0)
-    refine inJensenSigmaHull_iff.mpr ⟨(params j).2, 0, mapVars fMap φj, Fin.elim0,
+    refine inJensenSigmaHull_iff.mpr ⟨(params j).property, 0, mapVars fMap φj, Fin.elim0,
       fun i ↦ i.elim0, hpM, fun i ↦ i.elim0, (isLevySigma_mapVars hφjS fMap).mono hn, fun z ↦ ?_⟩
     rw [huniqj z, mapVars_realize]
     refine iff_of_eq (congrArg (φj.Realize Empty.elim) (funext fun i ↦ ?_))
@@ -285,7 +287,7 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
       have hmemP : q.get j ∈ p := (hpMem _).mpr (Or.inr (List.get_mem q j))
       obtain ⟨idx, hidx⟩ := List.mem_iff_get.mp hmemP
       exact hidx ▸ inJensenSigmaHull_of_mem_list hpM idx
-  have hParInHull : ∀ j : Fin rC, InJensenSigmaHull β n ρ p (params j).1 := fun j ↦
+  have hParInHull : ∀ j : Fin rC, InJensenSigmaHull β n ρ p (params j).val := fun j ↦
     hlParH j p hpM fun o ho ↦
       (hpMem o).mpr (Or.inl (List.mem_flatten.mpr ⟨lPar j, List.mem_ofFn.mpr ⟨j, rfl⟩, ho⟩))
   refine ⟨p, hpPair, hpLt, fun y hy ↦ ?_⟩
@@ -296,9 +298,9 @@ private lemma exists_hullParam_of_not_hasLevyCollection {α : Ordinal.{u}} {n : 
       (Fin.cons 0 (fun i : Fin k ↦ (Fin.castAdd rC i).succ))
       (fun j : Fin rC ↦ (Fin.natAdd k j).succ)
   let allP : Fin (k + rC) → (jensen β : ZFClass.{u}) := Fin.addCases ps params
-  have hallP : ∀ i : Fin (k + rC), InJensenSigmaHull β n ρ p (allP i).1 := fun i ↦
-    Fin.addCases (m := k) (n := rC) (motive := fun i ↦ InJensenSigmaHull β n ρ p (allP i).1)
-      (fun a ↦ by simpa [allP] using hSInHull (ps a).1 (hpsS a))
+  have hallP : ∀ i : Fin (k + rC), InJensenSigmaHull β n ρ p (allP i).val := fun i ↦
+    Fin.addCases (m := k) (n := rC) (motive := fun i ↦ InJensenSigmaHull β n ρ p (allP i).val)
+      (fun a ↦ by simpa [allP] using hSInHull (ps a).val (hpsS a))
       (fun b ↦ by simpa [allP] using hParInHull b) i
   refine inJensenSigmaHull_of_unique_def hn hpM allP hallP (isLevySigma_mapVars hψyS fRe) hyJ
     fun z ↦ ?_
@@ -328,12 +330,12 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
         (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
         (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α),
         (∀ i, ξ i < ρ) ∧ IsLevyPi k θ ∧
-        ∀ z : (jensen α : ZFClass.{u}), z.1 ∈ A ↔
+        ∀ z : (jensen α : ZFClass.{u}), z.val ∈ A ↔
           θ.ex.Realize Empty.elim
             (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
               (fun i ↦ ⟨(ξ i).toZFSet, hξM i⟩)
               (fun j ↦ ⟨(q.get j).toZFSet, hqM j⟩)))
-  have hExGoodB : ∃ q : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, GoodB q.1 := by
+  have hExGoodB : ∃ q : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, GoodB q.val := by
     obtain ⟨A, hAρ, ⟨_, m, ps, φ₀, hφ₀S, hAdef⟩, hAnot⟩ := exists_projectum_witness hρlt
     obtain ⟨q₀, r₀, ψ₀, ξ₀, hξ₀M, hq₀M, hq₀Pair, hq₀Lt, hξ₀lt, hψ₀S, hψ₀R⟩ :=
       replace_params_by_ord_list (ρ := ρ) hα (Nat.succ_le_succ (Nat.zero_le k)) ps φ₀ hφ₀S
@@ -342,12 +344,13 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       fun z ↦ (hAdef z).trans ((hψ₀R z).trans ?_)⟩
     rw [BoundedFormula.realize_ex]
     exact hθ₀R _
-  let qMinSub := WellFounded.min wf_lex_pairwise_gt {q | GoodB q.1} hExGoodB
-  have hqGood : GoodB qMinSub.1 := WellFounded.min_mem wf_lex_pairwise_gt {q | GoodB q.1} hExGoodB
-  have hqMin : ∀ q' : List Ordinal.{u}, GoodB q' → ¬ List.Lex (· < ·) q' qMinSub.1 :=
-    fun q' hq' hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | GoodB q.1} (x := ⟨q', hq'.1⟩)
+  let qMinSub := WellFounded.min wf_lex_pairwise_gt {q | GoodB q.val} hExGoodB
+  have hqGood : GoodB qMinSub.val :=
+      WellFounded.min_mem wf_lex_pairwise_gt {q | GoodB q.val} hExGoodB
+  have hqMin : ∀ q' : List Ordinal.{u}, GoodB q' → ¬ List.Lex (· < ·) q' qMinSub.val :=
+    fun q' hq' hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | GoodB q.val} (x := ⟨q', hq'.1⟩)
       hq' hlex
-  let q : List Ordinal.{u} := qMinSub.1
+  let q : List Ordinal.{u} := qMinSub.val
   obtain ⟨hqPair, hqLt, A, hAρ, hAnot, r, θ, ξ, hξM, hqM, hξlt, hθPi, hAdef⟩ := hqGood
   let H : ZFSet.{u} := (jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)
   have hHU : H ⊆ jensen α := fun _ hx ↦ (mem_sep.mp hx).1
@@ -355,19 +358,19 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
   let HType : Type (u + 1) := ↥(H : ZFClass.{u})
   let relH : HType → HType → Prop := Subrel (· ∈ ·) (· ∈ H)
   have hwf : WellFounded relH :=
-    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.1) fun _ _ h ↦ h
+    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.val) fun _ _ h ↦ h
   have hsmall : Small.{u} HType := ZFSet.small_coe H
   have hext : Relation.IsExtensional relH := by
     refine Relation.isExtensional_iff.mpr fun a b hab ↦ ?_
     by_contra hne
-    have hneq : a.1 ≠ b.1 := fun h ↦ hne (Subtype.ext h)
+    have hneq : a.val ≠ b.val := fun h ↦ hne (Subtype.ext h)
     have hex : ∃ z : (jensen α : ZFClass.{u}),
-        (z.1 ∈ a.1 ∧ z.1 ∉ b.1) ∨ (z.1 ∈ b.1 ∧ z.1 ∉ a.1) := by
+        (z.val ∈ a.val ∧ z.val ∉ b.val) ∨ (z.val ∈ b.val ∧ z.val ∉ a.val) := by
       by_contra hall
       push Not at hall
       apply hneq; ext z
-      exact ⟨fun hza ↦ (hall ⟨z, (isTransitive_jensen α).mem_trans hza (hHU a.2)⟩).1 hza,
-        fun hzb ↦ (hall ⟨z, (isTransitive_jensen α).mem_trans hzb (hHU b.2)⟩).2 hzb⟩
+      exact ⟨fun hza ↦ (hall ⟨z, (isTransitive_jensen α).mem_trans hza (hHU a.property)⟩).1 hza,
+        fun hzb ↦ (hall ⟨z, (isTransitive_jensen α).mem_trans hzb (hHU b.property)⟩).2 hzb⟩
     let memZA : Language.set.BoundedFormula Empty 3 :=
       (Term.var (Sum.inr 2)).bdMem (Term.var (Sum.inr 0))
     let memZB : Language.set.BoundedFormula Empty 3 :=
@@ -382,23 +385,23 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     have hSnoc : ∀ z : (jensen α : ZFClass.{u}),
         φDiff.Realize Empty.elim
           (Fin.snoc (fun i : Fin 2 ↦
-            (⟨(![a, b] i).1, hHU (![a, b] i).2⟩ : (jensen α : ZFClass.{u})))
-            z) ↔ (z.1 ∈ a.1 ∧ z.1 ∉ b.1) ∨ (z.1 ∈ b.1 ∧ z.1 ∉ a.1) := fun z ↦ by
+            (⟨(![a, b] i).val, hHU (![a, b] i).property⟩ : (jensen α : ZFClass.{u})))
+            z) ↔ (z.val ∈ a.val ∧ z.val ∉ b.val) ∨ (z.val ∈ b.val ∧ z.val ∉ a.val) := fun z ↦ by
       simp only [φDiff, memZA, memZB, BoundedFormula.realize_sup, BoundedFormula.realize_inf,
         BoundedFormula.realize_not, Term.realize_bdMem, Term.realize_var, Sum.elim_inr,
         relMap_mem_coe_iff]
       rfl
     obtain ⟨w, hw⟩ := inJensenSigmaHull_tarskiVaught_sigma (ρ := ρ) hα hColl hqM
       φDiff hφDiffS ![a, b] ⟨z₀, (hSnoc z₀).mpr hz₀⟩
-    rcases (hSnoc ⟨w.1, hHU w.2⟩).mp hw with ⟨hwa, hwb⟩ | ⟨hwb, hwa⟩
+    rcases (hSnoc ⟨w.val, hHU w.property⟩).mp hw with ⟨hwa, hwb⟩ | ⟨hwb, hwa⟩
     · exact hwb ((hab w).mp hwa)
     · exact hwa ((hab w).mpr hwb)
   let M : ZFSet.{u} := @mostowskiCollapseSet.{u, u + 1} HType relH hwf hsmall
   have hMtr : M.IsTransitive := @isTransitive_mostowskiCollapseSet HType relH hwf hsmall
   let iso := @mostowskiCollapseSetLanguageEquiv.{u, u + 1} HType relH hwf hsmall hext
-  let π : ZFSet.{u} → ZFSet.{u} := fun z ↦ if hz : z ∈ M then (iso.symm ⟨z, hz⟩).1 else ∅
+  let π : ZFSet.{u} → ZFSet.{u} := fun z ↦ if hz : z ∈ M then (iso.symm ⟨z, hz⟩).val else ∅
   have hπH : ∀ x ∈ M, π x ∈ H := fun x hx ↦ by
-    simp only [π, hx, ↓reduceDIte]; exact (iso.symm ⟨x, hx⟩).2
+    simp only [π, hx, ↓reduceDIte]; exact (iso.symm ⟨x, hx⟩).property
   have hπIso : ∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m) (xs : Fin m → (M : ZFClass.{u})),
       φ.Realize Empty.elim xs ↔ φ.Realize (M := HType) Empty.elim (iso.symm ∘ xs) := by
     intro m φ xs
@@ -408,14 +411,16 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       funext fun e ↦ e.elim
     rwa [h2] at h1
   have hπVal : ∀ {m : ℕ} (xs : Fin m → (M : ZFClass.{u})),
-      (fun i ↦ (⟨(iso.symm (xs i)).1, hHU (iso.symm (xs i)).2⟩ : (jensen α : ZFClass.{u}))) =
-      (fun i ↦ (⟨π (xs i).1, hHU (hπH _ (xs i).2)⟩ : (jensen α : ZFClass.{u}))) := fun xs ↦ by
+      (fun i ↦ (⟨(iso.symm (xs i)).val, hHU (iso.symm (xs i)).property⟩ :
+          (jensen α : ZFClass.{u}))) =
+      (fun i ↦ (⟨π (xs i).val, hHU (hπH _ (xs i).property)⟩ : (jensen α : ZFClass.{u}))) :=
+          fun xs ↦ by
     funext i; apply Subtype.ext; simp [π]
   have hπDelta0 : ∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m)
       (xs : Fin m → (M : ZFClass.{u})), φ.IsDelta0 →
       (φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hHU (hπH _ (xs i).2)⟩ : (jensen α : ZFClass.{u})))) := by
+          (fun i ↦ (⟨π (xs i).val, hHU (hπH _ (xs i).property)⟩ : (jensen α : ZFClass.{u})))) := by
     intro m φ xs hD0
     rw [hπIso φ xs, hHDelta0 φ hD0 (iso.symm ∘ xs)]
     dsimp only [Function.comp_apply]
@@ -424,7 +429,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       (xs : Fin m → (M : ZFClass.{u})), IsLevyPi k ψ →
       (ψ.ex.Realize Empty.elim xs ↔
         ψ.ex.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hHU (hπH _ (xs i).2)⟩ : (jensen α : ZFClass.{u})))) := by
+          (fun i ↦ (⟨π (xs i).val, hHU (hπH _ (xs i).property)⟩ : (jensen α : ZFClass.{u})))) := by
     intro m ψ xs hPi
     rw [hπIso ψ.ex xs, hHPiEx ψ hPi (iso.symm ∘ xs)]
     dsimp only [Function.comp_apply]
@@ -433,7 +438,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       (xs : Fin m → (M : ZFClass.{u})), ψ.IsDelta0 →
       (ψ.ex.ex.Realize Empty.elim xs ↔
         ψ.ex.ex.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hHU (hπH _ (xs i).2)⟩ : (jensen α : ZFClass.{u})))) := by
+          (fun i ↦ (⟨π (xs i).val, hHU (hπH _ (xs i).property)⟩ : (jensen α : ZFClass.{u})))) := by
     intro m ψ xs hD0
     rw [hπIso ψ.ex.ex xs, hHExEx ψ hD0 (iso.symm ∘ xs)]
     dsimp only [Function.comp_apply]
@@ -447,7 +452,8 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
   have hMeqR : ∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m)
       (xs : Fin m → (jensen β : ZFClass.{u})),
       φ.Realize Empty.elim xs ↔
-        φ.Realize Empty.elim (fun i ↦ (⟨(xs i).1, hMeq.symm ▸ (xs i).2⟩ : (M : ZFClass.{u}))) := by
+        φ.Realize Empty.elim (fun i ↦ (⟨(xs i).val, hMeq.symm ▸ (xs i).property⟩ :
+            (M : ZFClass.{u}))) := by
     intro m φ xs
     revert hMeq
     generalize M = M'
@@ -462,8 +468,8 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     exact congrArg Subtype.val (iso.symm.injective (Subtype.ext hEq))
   have hsurj : ∀ y ∈ H, ∃ x ∈ jensen β, π x = y := by
     intro y hyH
-    let c : ZFSet.{u} := (iso ⟨y, hyH⟩).1
-    have hcM : c ∈ M := (iso ⟨y, hyH⟩).2
+    let c : ZFSet.{u} := (iso ⟨y, hyH⟩).val
+    have hcM : c ∈ M := (iso ⟨y, hyH⟩).property
     refine ⟨c, hMeq ▸ hcM, ?_⟩
     simp only [π, hcM, ↓reduceDIte, c]
     exact congrArg Subtype.val (iso.symm_apply_apply ⟨y, hyH⟩)
@@ -505,7 +511,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
   have hξFix : ∀ i : Fin r, π (ξ i).toZFSet = (ξ i).toZFSet := fun i ↦
     (hTfix (ξ i).toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr (hξlt i))).2
   have hAB : A ⊆ jensen β := fun x hx ↦ (hTfix x (hAρ hx)).1
-  have hADefB : ∀ z : (jensen β : ZFClass.{u}), z.1 ∈ A ↔
+  have hADefB : ∀ z : (jensen β : ZFClass.{u}), z.val ∈ A ↔
       θ.ex.Realize Empty.elim
         (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen β : ZFClass.{u}))
           (fun i ↦ ⟨(ξ i).toZFSet, hξB i⟩) (fun j ↦ ⟨qPre j, hqPreB j⟩))) := by
@@ -514,12 +520,12 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen β : ZFClass.{u}))
         (fun i ↦ ⟨(ξ i).toZFSet, hξB i⟩) (fun j ↦ ⟨qPre j, hqPreB j⟩))
     let xsB : Fin ((r + q.length) + 1) → (M : ZFClass.{u}) :=
-      fun i ↦ ⟨(xsJ i).1, hMeq.symm ▸ (xsJ i).2⟩
-    change z.1 ∈ A ↔ θ.ex.Realize Empty.elim xsJ
+      fun i ↦ ⟨(xsJ i).val, hMeq.symm ▸ (xsJ i).property⟩
+    change z.val ∈ A ↔ θ.ex.Realize Empty.elim xsJ
     rw [hMeqR θ.ex xsJ, hπPiEx θ xsB hθPi]
     have hArg : (fun i : Fin ((r + q.length) + 1) ↦
-        (⟨π (xsB i).1, hHU (hπH _ (xsB i).2)⟩ : (jensen α : ZFClass.{u}))) =
-        Fin.cons ⟨π z.1, hHU (hmap z.1 z.2)⟩
+        (⟨π (xsB i).val, hHU (hπH _ (xsB i).property)⟩ : (jensen α : ZFClass.{u}))) =
+        Fin.cons ⟨π z.val, hHU (hmap z.val z.property)⟩
           (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
             (fun i ↦ ⟨(ξ i).toZFSet, hξM i⟩) (fun j ↦ ⟨(q.get j).toZFSet, hqM j⟩)) := by
       funext idx
@@ -529,13 +535,13 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
         refine Fin.addCases (m := r) (n := q.length) (fun i ↦ ?_) (fun j ↦ ?_) idx1
         · apply Subtype.ext; simp [xsB, xsJ, hξFix i]
         · apply Subtype.ext; simp [xsB, xsJ, hqPreEq j]
-    rw [hArg, ← hAdef ⟨π z.1, hHU (hmap z.1 z.2)⟩]
-    change z.1 ∈ A ↔ π z.1 ∈ A
+    rw [hArg, ← hAdef ⟨π z.val, hHU (hmap z.val z.property)⟩]
+    change z.val ∈ A ↔ π z.val ∈ A
     constructor
-    · intro hzA; rw [(hTfix z.1 (hAρ hzA)).2]; exact hzA
+    · intro hzA; rw [(hTfix z.val (hAρ hzA)).2]; exact hzA
     · intro hπzA
-      obtain ⟨hMemB, hFix⟩ := hTfix (π z.1) (hAρ hπzA)
-      have hzEq : z.1 = π z.1 := hinj z.1 z.2 (π z.1) hMemB hFix.symm
+      obtain ⟨hMemB, hFix⟩ := hTfix (π z.val) (hAρ hπzA)
+      have hzEq : z.val = π z.val := hinj z.val z.property (π z.val) hMemB hFix.symm
       rw [hzEq]; exact hπzA
   have hAβ1 : A ∈ jensen (β + 1) := mem_jensen_add_one_of_realize hAB _ θ.ex hADefB
   have hβαEq : β = α := by
@@ -546,7 +552,8 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     intro x hx
     obtain ⟨φO, hφOD0, hφOR⟩ := isD0_isOrdinal.{u}.exists_boundedFormula_jensen
     let v : Fin 1 → (jensen β : ZFClass.{u}) := ![⟨x, hx⟩]
-    have hE := (hMeqR φO v).trans (hπDelta0 φO (fun i ↦ ⟨(v i).1, hMeq.symm ▸ (v i).2⟩) hφOD0)
+    have hE := (hMeqR φO v).trans (hπDelta0 φO (fun i ↦ ⟨(v i).val, hMeq.symm ▸
+        (v i).property⟩) hφOD0)
     rw [hφOR β v, hφOR β] at hE
     simpa [v] using hE
   obtain ⟨qBar, hqBarLen, hqBarPair, hqBarLt, hqBarPre, hqBarLe⟩ :=
@@ -559,7 +566,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
         (Fin.cons (0 : Fin ((r + qBar.length) + 1)).castSucc
           (Fin.addCases (m := r) (n := q.length)
             (fun i : Fin r ↦ (Fin.castAdd qBar.length i).succ.castSucc)
-            (fun j : Fin q.length ↦ (Fin.natAdd r ⟨j.1, hqBarLen.symm ▸ j.2⟩).succ.castSucc)))
+            (fun j : Fin q.length ↦ (Fin.natAdd r ⟨j.val, hqBarLen.symm ▸ j.isLt⟩).succ.castSucc)))
         (Fin.last ((r + qBar.length) + 1))
     refine ⟨hqBarPair, hqBarLt, A, hAρ, hAnot, r, mapVars fQ θ, ξ, hξM, hqBarM, hξlt,
       isLevyPi_mapVars hθPi fQ, fun z ↦ ?_⟩
@@ -585,9 +592,9 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     by_contra hne
     exact hqMin qBar hqBarGood (list_lex_of_pointwise_le hqBarLen hqBarLe hne)
   have hqFix : ∀ j : Fin q.length, π (q.get j).toZFSet = (q.get j).toZFSet := fun j ↦ by
-    have hqj : qBar.get ⟨j.1, hqBarLen.symm ▸ j.2⟩ = q.get j := by cases hqBarEq; rfl
+    have hqj : qBar.get ⟨j.val, hqBarLen.symm ▸ j.isLt⟩ = q.get j := by cases hqBarEq; rfl
     calc π (q.get j).toZFSet
-        = π (qBar.get ⟨j.1, hqBarLen.symm ▸ j.2⟩).toZFSet := by rw [hqj]
+        = π (qBar.get ⟨j.val, hqBarLen.symm ▸ j.isLt⟩).toZFSet := by rw [hqj]
       _ = π (qPre j) := by rw [← hqBarPre j]
       _ = (q.get j).toZFSet := hqPreEq j
   refine ⟨q, hqPair, hqLt, fun x hx ↦ ?_⟩
@@ -606,11 +613,11 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     Fin.cons ⟨x, hx⟩ (@Fin.addCases rx q.length (fun _ ↦ (jensen β : ZFClass.{u}))
       (fun i ↦ ⟨(ξx i).toZFSet, hξxM i⟩) (fun j ↦ ⟨(q.get j).toZFSet, hqxM j⟩))
   let xsM : Fin ((rx + q.length) + 1) → (M : ZFClass.{u}) :=
-    fun i ↦ ⟨(xsJ i).1, hMeq.symm ▸ (xsJ i).2⟩
+    fun i ↦ ⟨(xsJ i).val, hMeq.symm ▸ (xsJ i).property⟩
   have hPull : θx.ex.Realize Empty.elim xsM := by
     rw [hπPiEx θx xsM hθxPi]
     have hArg : (fun i : Fin ((rx + q.length) + 1) ↦
-        (⟨π (xsM i).1, hHU (hπH _ (xsM i).2)⟩ : (jensen β : ZFClass.{u}))) =
+        (⟨π (xsM i).val, hHU (hπH _ (xsM i).property)⟩ : (jensen β : ZFClass.{u}))) =
         Fin.cons ⟨π x, hπxJ⟩ (@Fin.addCases rx q.length (fun _ ↦ (jensen β : ZFClass.{u}))
           (fun i ↦ ⟨(ξx i).toZFSet, hξxM i⟩) (fun j ↦ ⟨(q.get j).toZFSet, hqxM j⟩)) := by
       funext idx
@@ -670,7 +677,7 @@ theorem exists_isStandardJensenParam_aux {α : Ordinal.{u}} {n : ℕ}
   let HullParam : List Ordinal.{u} → Prop := fun p ↦
     p.Pairwise (· > ·) ∧ (∀ o ∈ p, o < Ordinal.omega0 * α) ∧
     ∀ y ∈ jensen α, InJensenSigmaHull α n (sigmaProjectum n (jensen α)) p y
-  have hEx : ∃ p : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, HullParam p.1 := by
+  have hEx : ∃ p : {l : List Ordinal.{u} // l.Pairwise (· > ·)}, HullParam p.val := by
     have hρle : sigmaProjectum n (jensen α) ≤ Ordinal.omega0 * α := by
       rw [← rank_jensen α]; exact sigmaProjectum_le_rank n (jensen α)
     rcases lt_or_eq_of_le hρle with hρlt | hρeq
@@ -688,11 +695,11 @@ theorem exists_isStandardJensenParam_aux {α : Ordinal.{u}} {n : ℕ}
         fun _ h ↦ (List.not_mem_nil h).elim, fun y hy ↦ ?_⟩
       rw [hρeq]
       exact inJensenSigmaHull_mono_level hn (mem_inJensenSigmaHull_full hα hy)
-  let pMin := WellFounded.min wf_lex_pairwise_gt {p | HullParam p.1} hEx
-  have hMinMem := WellFounded.min_mem wf_lex_pairwise_gt {p | HullParam p.1} hEx
-  exact ⟨pMin.1,
+  let pMin := WellFounded.min wf_lex_pairwise_gt {p | HullParam p.val} hEx
+  have hMinMem := WellFounded.min_mem wf_lex_pairwise_gt {p | HullParam p.val} hEx
+  exact ⟨pMin.val,
     ⟨hMinMem.1, hMinMem.2.1, fun y hy ↦ inJensenSigmaHull_iff.mp (hMinMem.2.2 y hy)⟩,
-    fun q hq hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {p | HullParam p.1}
+    fun q hq hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {p | HullParam p.val}
       (x := ⟨q, hq.1⟩) ⟨hq.1, hq.2.1, fun y hy ↦ inJensenSigmaHull_iff.mpr (hq.2.2 y hy)⟩ hlex⟩
 
 end ZFSet

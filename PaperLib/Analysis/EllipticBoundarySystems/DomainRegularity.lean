@@ -290,8 +290,8 @@ theorem euclideanSurfaceMeasure_frontier_lt_top_of_isBoundedLipschitzDomain
   have hK : IsCompact (frontier Ω) :=
     (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin d)) R).of_isClosed_subset isClosed_frontier
       (frontier_subset_closure.trans (closure_minimal hR isClosed_closedBall))
-  choose C hC_cent _ hC_lip hC_match using fun x : frontier Ω ↦ hcharts x.1 x.2
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 r₀)
+  choose C hC_cent _ hC_lip hC_match using fun x : frontier Ω ↦ hcharts x.val x.property
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : frontier Ω ↦ ball x.val r₀)
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self hr₀⟩)
   have hcov : frontier Ω ⊆ ⋃ x ∈ t, ball (C x).center r₀ ∩ frontier Ω := fun z hz ↦ by
     rcases mem_iUnion₂.mp (ht hz) with ⟨x, hxt, hzb⟩

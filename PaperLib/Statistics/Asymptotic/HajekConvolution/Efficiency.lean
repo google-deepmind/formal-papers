@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Statistics.Asymptotic.HajekConvolution.Convolution
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Probability.CentralLimitTheorem.MultivariateDelta
 import PaperLib.Probability.CentralLimitTheorem.PolyaSlutsky
@@ -37,6 +38,12 @@ As consequences of the Hájek–Le Cam convolution theorem
   linearity characterizations of asymptotically efficient locally regular estimators.
 * `ProbabilityTheory.exists_gaussian_shift_lan_efficient_and_inefficient_witness`: active
   `[Nontrivial]` 2D Gaussian shift LAN witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,9 +225,9 @@ private lemma tendstoInDistribution_dirac_iff_tendsto_measureReal_dist_ge
         P₀ (Measure.dirac c) := by
       refine ⟨fun _ ↦ aemeasurable_const, aemeasurable_id, ?_⟩
       have heq (n : ℕ) :
-          (⟨(P₀ n).map (fun _ ↦ c), inferInstance⟩ : ProbabilityMeasure E) =
-            ⟨(Measure.dirac c).map id, inferInstance⟩ :=
-        ProbabilityMeasure.toMeasure_injective (by simp)
+          ((P₀ n).map (fun _ ↦ c)).toProbabilityMeasure =
+            ((Measure.dirac c).map id).toProbabilityMeasure :=
+        (Measure.toProbabilityMeasure_inj _ _).mpr (by simp)
       simp_rw [heq]
       exact tendsto_const_nhds
     exact tendstoInDistribution_of_tendsto_measure_dist_ge hconst hX hprob
@@ -271,10 +278,9 @@ theorem hajek_efficiency_iff_asymptotic_linearity
     exact measurePreserving_snd.map_eq
   have hU_dist : TendstoInDistribution (hajekResidualSeq r ψ θ₀ T J I₀_mat Δ) atTop
       (id : EuclideanSpace ℝ K₀ → EuclideanSpace ℝ K₀) (fun n ↦ P n θ₀) ν := by
-    have hpm : (⟨((multivariateGaussian 0 (J * I₀_mat⁻¹ * J.transpose)).prod ν).map
-        (Prod.snd ∘ id), inferInstance⟩ : ProbabilityMeasure (EuclideanSpace ℝ K₀)) =
-        ⟨ν.map id, inferInstance⟩ :=
-      ProbabilityMeasure.toMeasure_injective hmap_snd
+    have hpm : (((multivariateGaussian 0 (J * I₀_mat⁻¹ * J.transpose)).prod ν).map
+        (Prod.snd ∘ id)).toProbabilityMeasure = (ν.map id).toProbabilityMeasure :=
+      (Measure.toProbabilityMeasure_inj _ _).mpr hmap_snd
     exact ⟨hU_dist_raw.forall_aemeasurable, aemeasurable_id, hpm ▸ hU_dist_raw.tendsto⟩
   have hU_meas (n : ℕ) : AEMeasurable (hajekResidualSeq r ψ θ₀ T J I₀_mat Δ n) (P n θ₀) :=
     hU_dist.forall_aemeasurable n

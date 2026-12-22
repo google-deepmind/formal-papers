@@ -7,7 +7,28 @@ public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import Mathlib.Topology.CompactOpen
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Clutching
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Conjugation
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Principal
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Contracted
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Map
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.SphereModuli
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Tangent
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.ThreePointed
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 public import TauCeti.Topology.ComplexProjectiveSpace.Basic
 
 import PaperLib.Analysis.Meromorphic.WeierstrassFactorization
@@ -74,6 +95,11 @@ meromorphic functions to projective curves.
 
 All results in this module are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Zhangchi Chen, Dinh Tuan Huynh, Song-Yan Xie, *Universal Entire Curves in Projective Spaces
+  with Slow Growth*, arXiv:2304.04929 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,7 +549,7 @@ theorem tendsto_entireCurve_iff_forall_compact_fubiniStudyDist {n : ℕ} {ι : T
       ∀ K : Set ℂ, IsCompact K → ∀ ε > 0, ∀ᶠ i in l, ∀ z ∈ K,
         TauCeti.ComplexProjectiveSpace.fubiniStudyDist (F i z) (f z) < ε := by
   let hFS : C(TauCeti.ComplexProjectiveSpace n, WithFubiniStudy n) :=
-    (withFubiniStudyHomeomorph n : C(TauCeti.ComplexProjectiveSpace n, WithFubiniStudy n))
+    (withFubiniStudyHomeomorph n).toContinuousMap
   have hind : Topology.IsInducing (hFS.comp : C(ℂ, TauCeti.ComplexProjectiveSpace n) →
       C(ℂ, WithFubiniStudy n)) :=
     ContinuousMap.isInducing_postcomp hFS (withFubiniStudyHomeomorph n).isInducing
@@ -815,7 +841,7 @@ private lemma ratio_eq_div_ratio {n : ℕ} (k l j : Fin (n + 1))
   | h v =>
     rw [mk_mem_affineOpen_iff] at hp
     rw [ratio_mk, ratio_mk, ratio_mk]
-    exact (div_div_div_cancel_right₀ hp (v.1 j) (v.1 k)).symm
+    exact (div_div_div_cancel_right₀ hp (v.val j) (v.val k)).symm
 
 private lemma analyticOnNhd_ratio_comp_entireCurve {n : ℕ} (f : EntireCurve n)
     (l i : Fin (n + 1)) :
@@ -1142,7 +1168,7 @@ $\mathbb{C}$ to an entire curve $F : \mathbb{C} \to \mathbb{CP}^n$ together with
 representation. -/
 def ofMeromorphicTuple {n : ℕ} (h : Fin n → ℂ → ℂ) (hh : ∀ j, Meromorphic (h j)) :
     Σ F : EntireCurve n, ReducedRepresentation F :=
-  (ofMeromorphicTupleImpl h hh).1
+  (ofMeromorphicTupleImpl h hh).val
 
 /-- The zero multiplicity of the zeroth coordinate in `ofMeromorphicTuple h hh` at $z$ equals the
 maximum pole multiplicity of the components $h_j$ at $z$. -/
@@ -1151,7 +1177,7 @@ theorem ofMeromorphicTuple_zeroMultiplicity_zero {n : ℕ} (h : Fin n → ℂ �
     zeroMultiplicity ((ofMeromorphicTuple h hh).2.coords 0) z =
       Finset.univ.sup (fun j ↦ poleMultiplicity (h j) z) := by
   unfold ofMeromorphicTuple
-  exact (ofMeromorphicTupleImpl h hh).2.1 z
+  exact (ofMeromorphicTupleImpl h hh).property.1 z
 
 /-- Upper bound on the zeroth-coordinate zero multiplicity of `ofMeromorphicTuple h hh` by the sum
 of component pole multiplicities. -/
@@ -1173,7 +1199,7 @@ theorem ofMeromorphicTuple_apply_of_analyticAt {n : ℕ} {h : Fin n → ℂ → 
       (ofMeromorphicTuple h hh).1 z =
         TauCeti.ComplexProjectiveSpace.affineParam 0 (fun j ↦ h j z) := by
   unfold ofMeromorphicTuple
-  exact (ofMeromorphicTupleImpl h hh).2.2.1 z hz
+  exact (ofMeromorphicTupleImpl h hh).property.2.1 z hz
 
 /-- On the codiscrete filter of $\mathbb{C}$, the $j$-th shifted coordinate of
 `ofMeromorphicTuple h hh` equals the product of the zeroth coordinate and $h_j$. -/
@@ -1182,7 +1208,7 @@ theorem ofMeromorphicTuple_coords_succ_eventuallyEq {n : ℕ} (h : Fin n → ℂ
     (ofMeromorphicTuple h hh).2.coords j.succ =ᶠ[Filter.codiscrete ℂ]
       fun z ↦ (ofMeromorphicTuple h hh).2.coords 0 z * h j z := by
   unfold ofMeromorphicTuple
-  exact (ofMeromorphicTupleImpl h hh).2.2.2 j
+  exact (ofMeromorphicTupleImpl h hh).property.2.2 j
 
 end ReducedRepresentations
 
@@ -1196,12 +1222,12 @@ def ReducedRepresentation.const {n : ℕ} (p : TauCeti.ComplexProjectiveSpace n)
   let v := Classical.choose (TauCeti.ComplexProjectiveSpace.mk_surjective n p)
   have hv_eq : TauCeti.ComplexProjectiveSpace.mk n v = p :=
     Classical.choose_spec (TauCeti.ComplexProjectiveSpace.mk_surjective n p)
-  have hv_ne : ∃ j, v.1 j ≠ 0 := by
+  have hv_ne : ∃ j, v.val j ≠ 0 := by
     by_contra h
     push Not at h
     have hv0 : (v : EuclideanSpace ℂ (Fin (n + 1))) = 0 := by ext j; exact h j
     exact ne_zero_of_mem_unit_sphere v hv0
-  { coords := fun j _ ↦ v.1 j
+  { coords := fun j _ ↦ v.val j
     differentiable := fun _ ↦ differentiable_const _
     coprime := fun _ ↦ hv_ne
     eq_ofHomogeneous := fun _ ↦ by

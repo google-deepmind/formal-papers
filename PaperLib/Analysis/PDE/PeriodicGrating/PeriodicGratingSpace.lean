@@ -9,7 +9,7 @@ import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -50,6 +50,11 @@ Foundational results proved under standard Lean axioms (`propext`, `Classical.ch
 - `PeriodicGrating.exists_quasiPeriodicGratingH1_poincare`,
   `PeriodicGrating.isCompactOperator_gratingValL`: strip Poincaré inequality and
   Rellich--Kondrachov compactness of `gratingValL`.
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ theorem gratingValL_def {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ) :
 @[simp, grind =]
 theorem gratingValL_apply {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ)
     (u : QuasiPeriodicGratingH1 hf Λ h α) :
-    gratingValL hf Λ h α u = MagneticSchrodinger.ComplexW12.toLp u.1 := by rfl
+    gratingValL hf Λ h α u = MagneticSchrodinger.ComplexW12.toLp u.val := by rfl
 
 /-- Canonical embedding of a smooth core test function `φ` (`IsGratingSmoothCore f Λ α φ`) into
 `QuasiPeriodicGratingH1 hf Λ h α`. -/
@@ -433,7 +438,7 @@ theorem toLp_ofSmoothCoreGrating_ae {f : ℝ → ℝ} (hf : Continuous f) (Λ h 
 `ofSmoothCoreGrating`. -/
 theorem weakPlanarGrad_ofSmoothCoreGrating_ae {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ)
     {φ : EuclideanSpace ℝ (Fin 2) → ℂ} (hφ : IsGratingSmoothCore f Λ α φ) :
-    weakPlanarGrad (ofSmoothCoreGrating hf Λ h α hφ).1
+    weakPlanarGrad (ofSmoothCoreGrating hf Λ h α hφ).val
       =ᵐ[volume.restrict (gratingCellOpens hf Λ h)] Elasticity.planarGrad φ :=
   weakPlanarGrad_ofContDiffGratingCell_ae hf Λ h
     ((isGratingSmoothCore_iff.mp hφ).1.of_le (by simp))
@@ -456,18 +461,18 @@ private def coreFunSubmodule (f : ℝ → ℝ) (Λ α : ℝ) :
 
 private def embedCoreₗ {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ) :
     coreFunSubmodule f Λ α →ₗ[ℂ] QuasiPeriodicGratingH1 hf Λ h α where
-  toFun φ := ofSmoothCoreGrating hf Λ h α φ.2
+  toFun φ := ofSmoothCoreGrating hf Λ h α φ.property
   map_add' φ₁ φ₂ := Subtype.ext <|
-    ofContDiffGratingCell_add hf Λ h (φ₁.2.1.of_le (by simp)) (φ₂.2.1.of_le (by simp))
+    ofContDiffGratingCell_add hf Λ h (φ₁.property.1.of_le (by simp)) (φ₂.property.1.of_le (by simp))
   map_smul' c φ := Subtype.ext <|
-    ofContDiffGratingCell_smul hf Λ h c (φ.2.1.of_le (by simp))
+    ofContDiffGratingCell_smul hf Λ h c (φ.property.1.of_le (by simp))
 
 private lemma range_coe_embedCore {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ) :
     Subtype.val '' Set.range (embedCoreₗ hf Λ h α) =
       (gratingSmoothSubmodule hf Λ h α :
         Set (MagneticSchrodinger.ComplexW12 volume (gratingCellOpens hf Λ h))) := by
   ext u; constructor
-  · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩; exact Submodule.subset_span ⟨φ.1, φ.2, rfl⟩
+  · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩; exact Submodule.subset_span ⟨φ.val, φ.property, rfl⟩
   · intro hu; rw [SetLike.mem_coe, gratingSmoothSubmodule_def] at hu
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hu
     · rintro _ ⟨φ, hφ, rfl⟩
@@ -482,7 +487,7 @@ private lemma range_coe_embedCore {f : ℝ → ℝ} (hf : Continuous f) (Λ h α
 private lemma denseRange_embedCoreₗ {f : ℝ → ℝ} (hf : Continuous f) (Λ h α : ℝ) :
     DenseRange (embedCoreₗ hf Λ h α) := fun u ↦ by
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, mem_preimage,
-    range_coe_embedCore]; exact u.2
+    range_coe_embedCore]; exact u.property
 
 /-- Closed-predicate induction on `QuasiPeriodicGratingH1`: a closed property holding on all
 embedded smooth quasi-periodic core functions `ofSmoothCoreGrating` holds on all of
@@ -494,7 +499,7 @@ theorem QuasiPeriodicGratingH1.forall_of_smoothCore {f : ℝ → ℝ} (hf : Cont
       P (ofSmoothCoreGrating hf Λ h α hφ))
     (u : QuasiPeriodicGratingH1 hf Λ h α) : P u :=
   (denseRange_embedCoreₗ hf Λ h α).induction
-    (fun _ ⟨ψ, hψ⟩ ↦ hψ ▸ (hP_core ψ.1 ψ.2 : P (embedCoreₗ hf Λ h α ψ))) hP_closed u
+    (fun _ ⟨ψ, hψ⟩ ↦ hψ ▸ (hP_core ψ.val ψ.property : P (embedCoreₗ hf Λ h α ψ))) hP_closed u
 
 /-- Extend a `ℂ`-linear map on smooth quasi-periodic core functions `IsGratingSmoothCore f Λ α`
 to a continuous `ℂ`-linear map out of `QuasiPeriodicGratingH1 hf Λ h α`. -/
@@ -507,9 +512,9 @@ def QuasiPeriodicGratingH1.extendOfSmoothCore {f : ℝ → ℝ} (hf : Continuous
       (hcφ : IsGratingSmoothCore f Λ α (c • φ)), T (c • φ) hcφ = c • T φ hφ) :
     QuasiPeriodicGratingH1 hf Λ h α →L[ℂ] F :=
   LinearMap.extendOfNorm
-    ({ toFun := fun ψ ↦ T ψ.1 ψ.2
-       map_add' := fun ψ₁ ψ₂ ↦ hadd ψ₁.2 ψ₂.2 (ψ₁ + ψ₂).2
-       map_smul' := fun c ψ ↦ hsmul c ψ.2 (c • ψ).2 } :
+    ({ toFun := fun ψ ↦ T ψ.val ψ.property
+       map_add' := fun ψ₁ ψ₂ ↦ hadd ψ₁.property ψ₂.property (ψ₁ + ψ₂).property
+       map_smul' := fun c ψ ↦ hsmul c ψ.property (c • ψ).property } :
       coreFunSubmodule f Λ α →ₗ[ℂ] F)
     (embedCoreₗ hf Λ h α)
 
@@ -530,7 +535,7 @@ theorem QuasiPeriodicGratingH1.extendOfSmoothCore_ofSmoothCoreGrating {f : ℝ �
       (ofSmoothCoreGrating hf Λ h α hφ) = T φ hφ := by
   obtain ⟨C, hC⟩ := hbound
   exact LinearMap.extendOfNorm_eq (denseRange_embedCoreₗ hf Λ h α)
-    ⟨C, fun ψ ↦ hC ψ.1 ψ.2⟩ ⟨φ, hφ⟩
+    ⟨C, fun ψ ↦ hC ψ.val ψ.property⟩ ⟨φ, hφ⟩
 
 /-! ### 2. Strip Poincaré Inequality and Compact `L²` Inclusion -/
 
@@ -727,9 +732,9 @@ theorem exists_quasiPeriodicGratingH1_poincare {f : ℝ → ℝ} {Λ h : ℝ} (_
   refine ⟨c_P, hc_P, QuasiPeriodicGratingH1.forall_of_smoothCore hf.continuous Λ h α
     (isClosed_le (continuous_const.mul (continuous_norm.pow 2))
       (((MagneticSchrodinger.ComplexW12.reGrad.continuous.comp
-        continuous_subtype_val).norm.pow 2).add
+        continuous_subtypeVal).norm.pow 2).add
       ((MagneticSchrodinger.ComplexW12.imGrad.continuous.comp
-        continuous_subtype_val).norm.pow 2))) fun φ hφ_core ↦ ?_⟩
+        continuous_subtypeVal).norm.pow 2))) fun φ hφ_core ↦ ?_⟩
   obtain ⟨hφ_sm, -, δ, hδ_pos, hz⟩ := isGratingSmoothCore_iff.mp hφ_core
   have hφ1 : ContDiff ℝ 1 φ := hφ_sm.of_le (by simp)
   set w := ofContDiffGratingCell hf.continuous Λ h hφ1
@@ -811,9 +816,9 @@ private lemma isBounded_gratingUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [Elasticity.norm_sq_planarRealVecMk]; nlinarith
 
-private lemma isCompactOperator_valueL_gratingUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
+private lemma isCompactOperator_value_gratingUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume) (Omega := gratingUnitRectOpens Λ) (p := 2)) := by
+      (TauCeti.W1p.value (mu := volume) (Omega := gratingUnitRectOpens Λ) (p := 2)) := by
   let ν : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   have hν : ‖ν‖ = 1 := by simp [ν]
   let E := (ℝ ∙ ν)ᗮ
@@ -826,31 +831,9 @@ private lemma isCompactOperator_valueL_gratingUnitRect {Λ : ℝ} (hΛ : 0 < Λ)
     ⟨g_iso '' (R : Set (EuclideanSpace ℝ (Fin 2))), g_iso.toHomeomorph.isOpenMap _ R.isOpen⟩
   obtain ⟨L, hLD⟩ := Convex.exists_isLipschitzDomainWith_image_of_isBounded
     (convex_gratingUnitRect Λ) R.isOpen (isBounded_gratingUnitRect hΛ) g_iso
-  have hK' : IsCompactOperator (TauCeti.W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD
-      (g_iso.lipschitzWith.isBounded_image (isBounded_gratingUnitRect hΛ))
-  have hΩ'Ω := g_iso.toEquiv.image_eq_preimage_symm (R : Set (EuclideanSpace ℝ (Fin 2)))
-  have hΩΩ' : (R : Set (EuclideanSpace ℝ (Fin 2))) = e ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E))) :=
-    (e.injective.preimage_image _).symm
-  have hmp : MeasurePreserving e (volume.restrict (R : Set (EuclideanSpace ℝ (Fin 2))))
-      (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) := by
-    have h1 := e.measurePreserving.restrict_preimage Ω'.isOpen.measurableSet
-    rwa [← hΩΩ'] at h1
-  let pullL : TauCeti.W1p volume R 2 →L[ℝ] TauCeti.W1p volume Ω' 2 :=
-    TauCeti.W1p.compAffineIsometryEquivL g_iso.symm hΩ'Ω
-  let pushLpL := (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ e hmp).toContinuousLinearMap
-  have hfac : TauCeti.W1p.valueL (mu := volume) (Omega := R) (p := 2) =
-      pushLpL.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
-    ext1 u; refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
-    filter_upwards [Lp.coeFn_compMeasurePreserving (TauCeti.W1p.value (pullL u)) hmp,
-      hmp.quasiMeasurePreserving.ae
-        (TauCeti.W1p.value_compAffineIsometryEquivL_ae g_iso.symm hΩ'Ω u)] with x h1 h2
-    change TauCeti.W1p.value u x =
-      (Lp.compMeasurePreserving e hmp (TauCeti.W1p.value (pullL u)) : _ → ℝ) x
-    rw [h1, Function.comp_apply, h2]
-    exact congrArg (TauCeti.W1p.value u) (g_iso.symm_apply_apply x).symm
-  rw [hfac]; exact (hK'.comp_clm pullL).clm_comp pushLpL
+  exact TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
+    (Ω := Ω') hLD (g_iso.lipschitzWith.isBounded_image (isBounded_gratingUnitRect hΛ))
+    g_iso (g_iso.toEquiv.image_eq_preimage_symm (R : Set (EuclideanSpace ℝ (Fin 2))))
 
 private def gratingUnflatten (f : ℝ → ℝ) (h : ℝ) (q : EuclideanSpace ℝ (Fin 2)) :
     EuclideanSpace ℝ (Fin 2) :=
@@ -951,9 +934,9 @@ private lemma fderiv_gratingUnflatten_det {f : ℝ → ℝ} (hf : ContDiff ℝ 2
     simp [dy, hc0, hc1, Elasticity.planarBasis_apply]
   rw [Matrix.det_fin_two, hM00, hM01, hM11]; ring
 
-private lemma isCompactOperator_valueL_gratingCell {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 0 < Λ)
+private lemma isCompactOperator_value_gratingCell {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 0 < Λ)
     (hf : ContDiff ℝ 2 f) (hfh : ∀ x, f x < h) :
-    IsCompactOperator (TauCeti.W1p.valueL (mu := volume)
+    IsCompactOperator (TauCeti.W1p.value (mu := volume)
       (Omega := gratingCellOpens hf.continuous Λ h) (p := 2)) := by
   let Ω := gratingCellOpens hf.continuous Λ h; let R := gratingUnitRectOpens Λ
   let Φ := gratingUnflatten f h; let Ψ := gratingFlatten f h
@@ -997,9 +980,10 @@ private lemma isCompactOperator_valueL_gratingCell {f : ℝ → ℝ} {Λ h : ℝ
   have hacΨ := Measure.absolutelyContinuous_of_le_smul hmap_Ψ
   have hmem_push : ∀ v : Lp ℝ 2 (volume.restrict (R : Set (EuclideanSpace ℝ (Fin 2)))),
       MemLp (fun p ↦ v (Ψ p)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))) :=
-    fun v ↦ memLp_iff.mpr <| (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2).trans_lt <|
-      ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-        (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hcΨ).ne')) (Lp.eLpNorm_lt_top v)
+    fun v ↦ (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+      (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2).trans_lt <|
+        ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+          (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hcΨ).ne')) (Lp.eLpNorm_lt_top v)
   let pushLp : Lp ℝ 2 (volume.restrict (R : Set (EuclideanSpace ℝ (Fin 2)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))) :=
     LinearMap.mkContinuous
@@ -1020,10 +1004,10 @@ private lemma isCompactOperator_valueL_gratingCell {f : ℝ → ℝ} {Λ h : ℝ
           (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
             (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hcΨ).ne')) (Lp.eLpNorm_ne_top v))
           (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2))
-  have hfac : TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-      pushLp.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := R) (p := 2)).comp pullW) := by
+  have hfac : TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2) =
+      pushLp.comp ((TauCeti.W1p.value (mu := volume) (Omega := R) (p := 2)).comp pullW) := by
     ext1 u; refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+    simp only [ContinuousLinearMap.comp_apply]
     filter_upwards [(hmem_push (TauCeti.W1p.value (pullW u))).coeFn_toLp,
       ae_comp_of_map_absolutelyContinuous hmΨ hacΨ (TauCeti.W1p.value_compL_ae Φ
         ENNReal.ofNat_ne_top (hΦ_sm.differentiable one_ne_zero).differentiableOn
@@ -1033,21 +1017,21 @@ private lemma isCompactOperator_valueL_gratingCell {f : ℝ → ℝ} {Λ h : ℝ
       ((hmem_push (TauCeti.W1p.value (pullW u))).toLp _ : _ → ℝ) p
     rw [h1, h2]; dsimp only [Φ, Ψ]; rw [gratingUnflatten_gratingFlatten hfh]
   rw [hfac]
-  exact ((isCompactOperator_valueL_gratingUnitRect hΛ).comp_clm pullW).clm_comp pushLp
+  exact ((isCompactOperator_value_gratingUnitRect hΛ).comp_clm pullW).clm_comp pushLp
 
 private lemma isCompactOperator_toLp_gratingCell {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 0 < Λ)
     (hf : ContDiff ℝ 2 f) (hfh : ∀ x, f x < h) :
     IsCompactOperator (MagneticSchrodinger.ComplexW12.toLp (μ := volume)
       (Ω := gratingCellOpens hf.continuous Λ h)) := by
   let Ω := gratingCellOpens hf.continuous Λ h
-  have hK_real := isCompactOperator_valueL_gratingCell hΛ hf hfh
+  have hK_real := isCompactOperator_value_gratingCell hΛ hf hfh
   let mulI : ℂ →L[ℝ] ℂ :=
     (ContinuousLinearMap.lsmul ℝ ℂ Complex.I).toLinearMap.mkContinuous ‖Complex.I‖ (by simp)
   let iRe := Complex.ofRealCLM.compLpL 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2))))
   let iIm := (mulI.compLpL 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2))))).comp iRe
-  let toLpR := (iRe.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp
+  let toLpR := (iRe.comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp
       MagneticSchrodinger.ComplexW12.rePart)) +
-    (iIm.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp
+    (iIm.comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp
       MagneticSchrodinger.ComplexW12.imPart))
   have h_eq : (MagneticSchrodinger.ComplexW12.toLp (μ := volume) (Ω := Ω) :
       MagneticSchrodinger.ComplexW12 volume Ω → _) = toLpR := by
@@ -1062,7 +1046,7 @@ private lemma isCompactOperator_toLp_gratingCell {f : ℝ → ℝ} {Λ h : ℝ} 
         (TauCeti.W1p.value (MagneticSchrodinger.ComplexW12.imPart u))]
       with p h1 hadd hre him1 him2
     change (MagneticSchrodinger.ComplexW12.toLp u : _ → ℂ) p = (toLpR u : _ → ℂ) p
-    simp only [toLpR, add_apply, ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+    simp only [toLpR, add_apply, ContinuousLinearMap.comp_apply]
     rw [h1, hadd, Pi.add_apply]
     dsimp only [iRe, iIm, ContinuousLinearMap.comp_apply] at hre him1 him2 ⊢
     rw [hre, him1, him2]; rfl

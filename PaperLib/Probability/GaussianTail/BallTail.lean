@@ -57,6 +57,11 @@ $\mathbb{R}^0$.
   `ProbabilityTheory.not_tendsto_stdGaussian_compl_ball_fin_zero_nhdsGT_zero`: nondegenerate
   positive witness on `EuclideanSpace ℝ (Fin 2)` at $r = 1$ and sharpness witnesses for $x < 0$,
   $r \le 0$ ($r = -1$), and `EuclideanSpace ℝ (Fin 0)`.
+
+## References
+
+* Junjie Shan, Wenchuan Hu, *The $L_{p}$ Gaussian Minkowski problem for $C$-pseudo-cones*,
+  arXiv:2503.00970 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ This module develops discrete-time renewal theory on countable i.i.d. product pr
   `ProbabilityTheory.iIndepFun_renewalBlock`: i.i.d. product law of hitting-time renewal blocks.
 - `ProbabilityTheory.strong_law_one_dependent_ae`: almost-sure strong law for 1-dependent functions
   of consecutive renewal blocks.
+
+## References
+
+* Qian Wang, He Chen, *Age of Information in Reservation Multi-Access Networks with Stochastic
+  Arrivals*, arXiv:2206.00874 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,12 +68,12 @@ section GeometricMoments
 
 private lemma unitInterval_pos_of_ne_zero (p : unitInterval) (hp : p ≠ 0) :
     0 < (p : ℝ) :=
-  lt_of_le_of_ne p.2.1 (Ne.symm fun h ↦ hp (Subtype.ext h))
+  lt_of_le_of_ne p.property.1 (Ne.symm fun h ↦ hp (Subtype.ext h))
 
 private lemma norm_one_sub_lt_one (p : unitInterval) (hp : p ≠ 0) :
     ‖(1 - (p : ℝ))‖ < 1 := by
   have hp_pos := unitInterval_pos_of_ne_zero p hp
-  rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [p.2.2])]
+  rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [p.property.2])]
   linarith
 
 private lemma hasSum_geometric_cast (p : unitInterval) (hp : p ≠ 0) :
@@ -671,7 +676,7 @@ theorem map_renewalBlocks_eq_infinitePi {μ : Measure E} [IsProbabilityMeasure �
     Nat.lt_of_succ_le (Finset.le_sup (f := (· + 1)) hi)
   let t' : ℕ → Set (ℕ × E) := fun i ↦ if i ∈ s then t i else Set.univ
   have ht'_meas : ∀ i, MeasurableSet (t' i) := fun i ↦ by
-    dsimp only [t']; split_ifs; exacts [ht i, MeasurableSet.univ]
+    dsimp only [t']; split_ifs with his; exacts [ht i his, MeasurableSet.univ]
   have hpi_eq : (s : Set ℕ).pi t = ((Finset.range k : Finset ℕ) : Set ℕ).pi t' := by
     ext x
     simp only [Set.mem_pi, Finset.mem_coe, Finset.mem_range, t']
@@ -688,38 +693,38 @@ theorem map_renewalBlocks_eq_infinitePi {μ : Measure E} [IsProbabilityMeasure �
   let S : Set (Fin k → ℕ × E) := Set.univ.pi (fun j : Fin k ↦ t' j)
   have hpre : (fun (ω : ℕ → E) (i : ℕ) ↦ renewalBlock A ω i) ⁻¹'
       ((Finset.range k : Finset ℕ) : Set ℕ).pi t' =
-      ⋃ f : S, {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.1 j} := by
+      ⋃ f : S, {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.val j} := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Finset.mem_range, Set.mem_iUnion,
       Set.mem_ofPred_eq]
-    exact ⟨fun hω ↦ ⟨⟨fun j ↦ renewalBlock A ω j, fun j _ ↦ hω j.1 j.2⟩, fun _ ↦ rfl⟩,
+    exact ⟨fun hω ↦ ⟨⟨fun j ↦ renewalBlock A ω j, fun j _ ↦ hω j.val j.isLt⟩, fun _ ↦ rfl⟩,
       fun ⟨⟨f, hf⟩, hω⟩ i hi ↦ hω ⟨i, hi⟩ ▸ hf ⟨i, hi⟩ (Set.mem_univ _)⟩
   have hdisj : Pairwise (Disjoint on fun f : S ↦
-      {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.1 j}) := fun f₁ f₂ hne ↦ by
+      {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.val j}) := fun f₁ f₂ hne ↦ by
     change Disjoint _ _
     rw [Set.disjoint_left]
     intro ω h1 h2
     exact hne (Subtype.ext (funext fun j ↦ (h1 j).symm.trans (h2 j)))
   have hmeas_cyl : ∀ f : S,
-      MeasurableSet {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.1 j} := fun f ↦ by
-    have : {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.1 j} =
-        ⋂ j : Fin k, (fun ω ↦ renewalBlock A ω j) ⁻¹' {f.1 j} := by ext ω; simp
+      MeasurableSet {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.val j} := fun f ↦ by
+    have : {ω : ℕ → E | ∀ j : Fin k, renewalBlock A ω j = f.val j} =
+        ⋂ j : Fin k, (fun ω ↦ renewalBlock A ω j) ⁻¹' {f.val j} := by ext ω; simp
     rw [this]
     exact MeasurableSet.iInter fun j ↦ (measurable_renewalBlock A j) (MeasurableSet.singleton _)
-  have hS_union : S = ⋃ f : S, ({f.1} : Set (Fin k → ℕ × E)) := by
+  have hS_union : S = ⋃ f : S, ({f.val} : Set (Fin k → ℕ × E)) := by
     ext g; simp only [Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun hg ↦ ⟨⟨g, hg⟩, rfl⟩, fun ⟨⟨_, hf⟩, h⟩ ↦ h ▸ hf⟩
-  have hdisj_sing : Pairwise (Disjoint on fun f : S ↦ ({f.1} : Set (Fin k → ℕ × E))) :=
+  have hdisj_sing : Pairwise (Disjoint on fun f : S ↦ ({f.val} : Set (Fin k → ℕ × E))) :=
     fun _ _ hne ↦ by simp [Subtype.coe_ne_coe.mpr hne]
   have hQ_sum : ∏ i ∈ Finset.range k, ν (t' i) =
-      ∑' f : S, Measure.pi (fun _ : Fin k ↦ ν) {f.1} := by
+      ∑' f : S, Measure.pi (fun _ : Fin k ↦ ν) {f.val} := by
     rw [← Fin.prod_univ_eq_prod_range, ← Measure.pi_pi]
     conv_lhs => rw [show Set.univ.pi (fun j : Fin k ↦ t' j) = S from rfl, hS_union]
     exact measure_iUnion hdisj_sing (fun _ ↦ MeasurableSet.singleton _)
   rw [hpre, measure_iUnion hdisj hmeas_cyl, hQ_sum]
   refine tsum_congr fun f ↦ ?_
   rw [Measure.pi_singleton]
-  exact measure_renewalBlock_prefix_eq hA k f.1
+  exact measure_renewalBlock_prefix_eq hA k f.val
 
 /-- Each renewal block `renewalBlock A · i` has distribution `cycleMeasure μ A`. -/
 theorem hasLaw_renewalBlock {μ : Measure E} [IsProbabilityMeasure μ]
@@ -756,10 +761,10 @@ private lemma measurable_uncurry_discrete {α β γ : Type*} [Countable α] [Cou
     have : ({(a, b)} : Set (α × β)) = {a} ×ˢ {b} := by ext ⟨x, y⟩; simp
     rw [this]; exact MeasurableSet.of_discrete.prod MeasurableSet.of_discrete
   have hunion : Function.uncurry g ⁻¹' s =
-      ⋃ p : Function.uncurry g ⁻¹' s, ({p.1} : Set (α × β)) := by
+      ⋃ p : Function.uncurry g ⁻¹' s, ({p.val} : Set (α × β)) := by
     ext p; simp
   rw [hunion]
-  exact MeasurableSet.iUnion fun p ↦ hsing p.1
+  exact MeasurableSet.iUnion fun p ↦ hsing p.val
 
 private lemma sum_range_split_even_odd (a : ℕ → ℝ) (n : ℕ) :
     ∑ i ∈ Finset.range n, a i =

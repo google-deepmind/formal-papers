@@ -64,6 +64,11 @@ All theorems in this module hold under standard Lean axioms.
   `SimpleGraph.connected_paleyGraph_nine`, `SimpleGraph.diam_paleyGraph_nine`,
   `SimpleGraph.isNicelyDistanceBalancedWith_paleyGraph_nine`,
   `SimpleGraph.ndbIndex_paleyGraph_nine`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

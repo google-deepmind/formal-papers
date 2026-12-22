@@ -74,6 +74,8 @@ correspondence with ordered tolerances on comparable pairs:
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, `doi:10.1017/cbo9780511809088`, ISBN `0-521-78451-4`,
   `MR1902334`.
+* Dale R. Worley, *On the structure of modular lattices -- Axioms for gluing*, arXiv:2504.05507
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

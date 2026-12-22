@@ -151,7 +151,7 @@ private lemma stepCode0_def (M : MicroCompiled tm) (x : List Bool) (B pos : ℕ)
           else match tok with
             | .cellNone => (pos + 1, c)
             | .cellSome sym =>
-              if idx / (B + 1) = (M.eK tm.k₁).1 ∧ (c = 3 ∨ c = 4) then
+              if idx / (B + 1) = (M.eK tm.k₁).val ∧ (c = 3 ∨ c = 4) then
                 (pos + 1, if ((M.ev tm.k₁ sym).map e₂ == some true) then 4 else 3)
               else (pos + 1, c)
             | _ => (0, 5)
@@ -203,13 +203,13 @@ private lemma computeNextCell_def (M : MicroCompiled tm) (idx B : ℕ)
       | some pc =>
         match M.prog pc with
         | .push k' f _ =>
-          if k'.1 = idx / (B + 1) then
+          if k'.val = idx / (B + 1) then
             match cCur with
             | some x => some x
             | none => if idx % (B + 1) = 0 ∨ cPrev.isSome then some (f v) else none
           else cCur
         | .pop k' _ _ =>
-          if k'.1 = idx / (B + 1) then
+          if k'.val = idx / (B + 1) then
             if idx % (B + 1) < B ∧ cNext.isSome then cCur else none
           else cCur
         | _ => cCur := rfl
@@ -360,7 +360,7 @@ private def step0Leaf {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ : tm.�
       else
         let idx := pos - 2; let x := u.1.1.1
         let inRange :=
-          decide (idx / (B + 1) = (M.eK tm.k₀).1) && decide (idx % (B + 1) < x.length)
+          decide (idx / (B + 1) = (M.eK tm.k₀).val) && decide (idx % (B + 1) < x.length)
         match tok with
         | .cellNone => if !inRange then ret1 1 else ret0 5
         | .cellSome sym =>
@@ -370,18 +370,18 @@ private def step0Leaf {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ : tm.�
     else if pos = 0 then
       match tok with | .opcSome _ => ret1 2 | .opcNone => ret1 3 | _ => ret0 5
     else if pos = 1 then
-      match tok with | .state _ => ret1 c.1 | _ => ret0 5
+      match tok with | .state _ => ret1 c.val | _ => ret0 5
     else
       let idx := pos - 2
       if idx % (B + 1) = B then
-        match tok with | .cellNone => ret1 c.1 | _ => ret0 5
+        match tok with | .cellNone => ret1 c.val | _ => ret0 5
       else
         match tok with
-        | .cellNone => ret1 c.1
+        | .cellNone => ret1 c.val
         | .cellSome sym =>
-          if idx / (B + 1) = (M.eK tm.k₁).1 ∧ (c = 3 ∨ c = 4) then
+          if idx / (B + 1) = (M.eK tm.k₁).val ∧ (c = 3 ∨ c = 4) then
             ret1 (if ((M.ev tm.k₁ sym).map e₂ == some true) then 4 else 3)
-          else ret1 c.1
+          else ret1 c.val
         | _ => ret0 5
   else ret0 5
 
@@ -390,7 +390,7 @@ private lemma step0Leaf_eq {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ :
     (tok : HistToken M.nPC M.nσ M.C) (u : HistStepArg) :
     step0Leaf e₁ e₂ M p c tok u =
       let r := stepCode0 e₁ e₂ M u.1.1.1 (argB M p u) (argPos M p u) c tok
-      r.1 + argP M p u * r.2.1 := by
+      r.1 + argP M p u * r.2.val := by
   dsimp only [step0Leaf, argB, argL, argP, argPos]; rw [stepCode0_def]
   by_cases hc5 : c = 5
   · simp only [hc5, ↓reduceIte]; exact (Nat.zero_add _).symm
@@ -429,7 +429,7 @@ private lemma step0Leaf_eq {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ :
       cases tok with
       | cellNone =>
         by_cases hK : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) /
-            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).1
+            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).val
         · by_cases hL : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) %
               (histSpaceBound M p u.1.1.1 + 1) < u.1.1.1.length
           · simp only [hK, hL, and_self, decide_true, Bool.and_self, Bool.not_true,
@@ -440,7 +440,7 @@ private lemma step0Leaf_eq {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ :
         · simp only [hK, false_and, decide_false, Bool.false_and, Bool.not_false, ↓reduceIte]; rfl
       | cellSome sym =>
         by_cases hK : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) /
-            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).1
+            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).val
         · by_cases hL : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) %
               (histSpaceBound M p u.1.1.1 + 1) < u.1.1.1.length
           · simp only [hK, hL, and_self, decide_true, Bool.true_and, decide_eq_true_eq,
@@ -455,7 +455,7 @@ private lemma step0Leaf_eq {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ :
       | _ =>
         dsimp only
         by_cases hK : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) /
-            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).1 ∧
+            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₀).val ∧
             (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) %
               (histSpaceBound M p u.1.1.1 + 1) < u.1.1.1.length
         · simp only [hK]; exact (Nat.zero_add _).symm
@@ -479,7 +479,7 @@ private lemma step0Leaf_eq {tm : FinTM2} (e₁ : tm.Γ tm.k₀ ≃ Bool) (e₂ :
       | cellSome sym =>
         dsimp only
         by_cases hK : (u.1.2 % histStateMod M (histSpaceBound M p u.1.1.1) - 2) /
-            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₁).1 ∧ (c = 3 ∨ c = 4)
+            (histSpaceBound M p u.1.1.1 + 1) = (M.eK tm.k₁).val ∧ (c = 3 ∨ c = 4)
         · simp only [hK]; split_ifs <;> rfl
         · simp only [hK, ↓reduceIte]
       | _ => exact (Nat.zero_add _).symm
@@ -497,7 +497,7 @@ private theorem computableInPolyTime_step0Leaf {tm : FinTM2} (e₁ : tm.Γ tm.k�
     (pfst.comp pfst).comp pfst
   have hidx := pSub hpos (pconst 2); have hdiv := pDiv hidx hB1; have hmod := pMod hidx hB1
   have hxlen := hx.comp (computableInPolyTime_length idB)
-  have hinRange := (pEq hdiv (pconst (M.eK tm.k₀).1)).and (pLt hmod hxlen)
+  have hinRange := (pEq hdiv (pconst (M.eK tm.k₀).val)).and (pLt hmod hxlen)
   have hb : ComputableInPolyTime histStepArgEnc encodeBool
       (fun u : HistStepArg ↦
         u.1.1.1.getD (u.1.1.1.length - 1 - (argPos M p u - 2) % (argB M p u + 1)) false) :=
@@ -555,19 +555,20 @@ private theorem computableInPolyTime_step0Leaf {tm : FinTM2} (e₁ : tm.Γ tm.k�
       fun u ↦ by simp only [decide_eq_true_eq]; rfl
     · cases tok <;> first | exact ret0 5 | exact ret1 _
     · cases tok with
-      | cellNone => exact ret1 c.1
+      | cellNone => exact ret1 c.val
       | cellSome sym =>
         exact (ComputableInPolyTime.ite
-          ((pEq hdiv (pconst (M.eK tm.k₁).1)).and (pconst (decide (c = 3 ∨ c = 4))))
-          (ret1 _) (ret1 c.1)).of_eq fun u ↦ by simp only [Bool.and_eq_true, decide_eq_true_eq]; rfl
+          ((pEq hdiv (pconst (M.eK tm.k₁).val)).and (pconst (decide (c = 3 ∨ c = 4))))
+          (ret1 _) (ret1 c.val)).of_eq fun u ↦ by
+            simp only [Bool.and_eq_true, decide_eq_true_eq]; rfl
       | _ => exact ret0 5
 
 private noncomputable def step1Leaf {tm : FinTM2} (M : MicroCompiled tm) (p : Polynomial ℕ)
     (c : HistCode1 M) (tok : HistToken M.nPC M.nσ M.C) (u : HistStepArg) : ℕ :=
   let B := argB M p u; let L := argL M p u; let P := argP M p u; let pos := argPos M p u
   let eC := Fintype.equivFin (HistCode1 M)
-  let ret0 (c' : HistCode1 M) : ℕ := P * (eC c').1
-  let ret1 (c' : HistCode1 M) : ℕ := (pos + 1) + P * (eC c').1
+  let ret0 (c' : HistCode1 M) : ℕ := P * (eC c').val
+  let ret1 (c' : HistCode1 M) : ℕ := (pos + 1) + P * (eC c').val
   let (phase, exp, curOpc, curV, curHead) := c
   if phase = 3 then ret0 (sinkCode1 M)
   else if pos = L then
@@ -609,7 +610,7 @@ private lemma step1Leaf_eq {tm : FinTM2} (M : MicroCompiled tm) (p : Polynomial 
     (c : HistCode1 M) (tok : HistToken M.nPC M.nσ M.C) (u : HistStepArg) :
     step1Leaf M p c tok u =
       let r := stepCode1 M (argB M p u) (argPos M p u) c tok
-      r.1 + argP M p u * (Fintype.equivFin (HistCode1 M) r.2).1 := by
+      r.1 + argP M p u * (Fintype.equivFin (HistCode1 M) r.2).val := by
   rcases c with ⟨phase, exp, curOpc, curV, curHead⟩
   dsimp only [step1Leaf, argB, argL, argP, argPos]; rw [stepCode1_def]
   by_cases hph3 : phase = 3
@@ -651,8 +652,8 @@ private theorem computableInPolyTime_step1Leaf {tm : FinTM2} (M : MicroCompiled 
   let hB1 := computableInPolyTime_argB1 M p
   let hL := computableInPolyTime_argL M p; let hpos := computableInPolyTime_argPos M p
   let eC := Fintype.equivFin (HistCode1 M)
-  let ret0 (c' : HistCode1 M) := computableInPolyTime_ret0 M p (eC c').1
-  let ret1 (c' : HistCode1 M) := computableInPolyTime_ret1 M p (eC c').1
+  let ret0 (c' : HistCode1 M) := computableInPolyTime_ret0 M p (eC c').val
+  let ret1 (c' : HistCode1 M) := computableInPolyTime_ret1 M p (eC c').val
   rcases c with ⟨phase, exp, curOpc, curV, curHead⟩
   refine (ComputableInPolyTime.ite (pconst (decide (phase = 3))) (ret0 (sinkCode1 M)) ?_).of_eq
     fun u ↦ by simp only [step1Leaf, decide_eq_true_eq]; rfl
@@ -699,19 +700,19 @@ private noncomputable def nextCellCode2 {tm : FinTM2} (M : MicroCompiled tm) (p 
     (u : HistStepArg) : ℕ :=
   let B := argB M p u; let idx := u.1.1.2 - 2
   let eC := Fintype.equivFin (HistCode2 M)
-  let mk (cell : Option (Fin M.C)) : ℕ := (eC (2, cell, (none, M.vInit, none, none, none))).1
+  let mk (cell : Option (Fin M.C)) : ℕ := (eC (2, cell, (none, M.vInit, none, none, none))).val
   match opc with
   | none => mk cCur
   | some pc =>
     match M.prog pc with
     | .push k' f _ =>
-      if k'.1 = idx / (B + 1) then
+      if k'.val = idx / (B + 1) then
         match cCur with
         | some x => mk (some x)
         | none => if idx % (B + 1) = 0 ∨ cPrev.isSome then mk (some (f v)) else mk none
       else mk cCur
     | .pop k' _ _ =>
-      if k'.1 = idx / (B + 1) then
+      if k'.val = idx / (B + 1) then
         if idx % (B + 1) < B ∧ cNext.isSome then mk cCur else mk none
       else mk cCur
     | _ => mk cCur
@@ -730,10 +731,10 @@ private noncomputable def step2Leaf {tm : FinTM2} (M : MicroCompiled tm) (p : Po
   let L := argL M p u; let P := argP M p u
   let pos := argPos M p u; let idx := u.1.1.2 - 2
   let eC := Fintype.equivFin (HistCode2 M)
-  let ret0 (c' : HistCode2 M) : ℕ := P * (eC c').1
-  let ret1 (c' : HistCode2 M) : ℕ := (pos + 1) + P * (eC c').1
+  let ret0 (c' : HistCode2 M) : ℕ := P * (eC c').val
+  let ret1 (c' : HistCode2 M) : ℕ := (pos + 1) + P * (eC c').val
   let (phase, expCell, curOpc, curV, cPrev, cCur, cNext) := c
-  let mkB (c' : HistCode2 M) (w : HistStepArg) : ℕ := (argPos M p w + 1) + argP M p w * (eC c').1
+  let mkB (c' : HistCode2 M) (w : HistStepArg) : ℕ := (argPos M p w + 1) + argP M p w * (eC c').val
   if phase = 3 then ret0 (sinkCode2 M)
   else if pos = L then
     match tok with
@@ -781,13 +782,13 @@ private lemma step2Leaf_eq {tm : FinTM2} (M : MicroCompiled tm) (p : Polynomial 
     (c : HistCode2 M) (tok : HistToken M.nPC M.nσ M.C) (u : HistStepArg) :
     step2Leaf M p c tok u =
       let r := stepCode2 M (argB M p u) (u.1.1.2 - 2) (argPos M p u) c tok
-      r.1 + argP M p u * (Fintype.equivFin (HistCode2 M) r.2).1 := by
+      r.1 + argP M p u * (Fintype.equivFin (HistCode2 M) r.2).val := by
   rcases c with ⟨phase, expCell, curOpc, curV, cPrev, cCur, cNext⟩
   have hnc : nextCellCode2 M p curOpc curV cPrev cCur cNext u =
       (Fintype.equivFin (HistCode2 M)
         (2, computeNextCell M (u.1.1.2 - 2) (histSpaceBound M p u.1.1.1)
           curOpc curV cPrev cCur cNext,
-          (none, M.vInit, none, none, none))).1 := by
+          (none, M.vInit, none, none, none))).val := by
     dsimp only [nextCellCode2, argB]; rw [computeNextCell_def]
     cases curOpc with
     | none => rfl
@@ -878,8 +879,8 @@ private theorem computableInPolyTime_step2Leaf {tm : FinTM2} (M : MicroCompiled 
   have hidx := pSub hi (pconst 2)
   have hidiv := pDiv hidx hB1; have himod := pMod hidx hB1
   let eC := Fintype.equivFin (HistCode2 M)
-  let ret0 (c' : HistCode2 M) := computableInPolyTime_ret0 M p (eC c').1
-  let ret1 (c' : HistCode2 M) := computableInPolyTime_ret1 M p (eC c').1
+  let ret0 (c' : HistCode2 M) := computableInPolyTime_ret0 M p (eC c').val
+  let ret1 (c' : HistCode2 M) := computableInPolyTime_ret1 M p (eC c').val
   rcases c with ⟨phase, expCell, curOpc, curV, cPrev, cCur, cNext⟩
   have hnc_poly : ComputableInPolyTime histStepArgEnc unaryUnit
       (nextCellCode2 M p curOpc curV cPrev cCur cNext) := by
@@ -888,7 +889,7 @@ private theorem computableInPolyTime_step2Leaf {tm : FinTM2} (M : MicroCompiled 
     | some pc =>
       cases hprog : M.prog pc with
       | push k' f _ =>
-        refine (ComputableInPolyTime.ite (pEq (pconst k'.1) hidiv) ?_
+        refine (ComputableInPolyTime.ite (pEq (pconst k'.val) hidiv) ?_
           (pconst (ea := histStepArgEnc) (eb := unaryUnit) _)).of_eq fun u ↦ by
           simp only [nextCellCode2, hprog, decide_eq_true_eq]; rfl
         cases cCur with
@@ -900,7 +901,7 @@ private theorem computableInPolyTime_step2Leaf {tm : FinTM2} (M : MicroCompiled 
             (pconst (ea := histStepArgEnc) (eb := unaryUnit) _)).of_eq fun u ↦ by
             simp only [Bool.or_eq_true, decide_eq_true_eq]; rfl
       | pop k' _ _ =>
-        refine (ComputableInPolyTime.ite (pEq (pconst k'.1) hidiv) ?_
+        refine (ComputableInPolyTime.ite (pEq (pconst k'.val) hidiv) ?_
           (pconst (ea := histStepArgEnc) (eb := unaryUnit) _)).of_eq fun u ↦ by
           simp only [nextCellCode2, hprog, decide_eq_true_eq]; rfl
         exact (ComputableInPolyTime.ite
@@ -910,7 +911,7 @@ private theorem computableInPolyTime_step2Leaf {tm : FinTM2} (M : MicroCompiled 
           simp only [Bool.and_eq_true, decide_eq_true_eq]; rfl
       | _ =>
         exact (pconst (ea := histStepArgEnc) (eb := unaryUnit)
-          ((Fintype.equivFin (HistCode2 M) (2, cCur, (none, M.vInit, none, none, none))).1)).of_eq
+          ((Fintype.equivFin (HistCode2 M) (2, cCur, (none, M.vInit, none, none, none))).val)).of_eq
           fun u ↦ by simp only [nextCellCode2, hprog]
   refine (ComputableInPolyTime.ite (pconst (decide (phase = 3))) (ret0 (sinkCode2 M)) ?_).of_eq
     fun u ↦ by simp only [step2Leaf, iteBool3Fn, decide_eq_true_eq, Bool.and_eq_true]; rfl
@@ -979,13 +980,13 @@ theorem computableInPolyTime_encode_buildHistoryDFAFamily
     histBlockLen M (histSpaceBound M p u.1) +
       histStateMod M (histSpaceBound M p u.1) *
         (if u.2 = 0 then 0
-          else if u.2 = 1 then (eC1 (initCode1 M)).1 else (eC2 (initCode2 M)).1)
+          else if u.2 = 1 then (eC1 (initCode1 M)).val else (eC2 (initCode2 M)).val)
   have hinit : ComputableInPolyTime enc1 unaryUnit initFn :=
     pAdd (pfst.comp hna)
       (pMul (pSucc (pfst.comp hna))
         ((ComputableInPolyTime.ite (pEq psnd (pconst 0)) (pconst 0)
           (ComputableInPolyTime.ite (pEq psnd (pconst 1))
-            (pconst (eC1 (initCode1 M)).1) (pconst (eC2 (initCode2 M)).1))).of_eq
+            (pconst (eC1 (initCode1 M)).val) (pconst (eC2 (initCode2 M)).val))).of_eq
           fun u ↦ by simp [decide_eq_true_eq]))
   let stepFn : HistStepArg → ℕ := fun u ↦
     let P := argP M p u; let code := u.1.2 / P; let a := u.2
@@ -999,14 +1000,14 @@ theorem computableInPolyTime_encode_buildHistoryDFAFamily
       if hc : code < Fintype.card (HistCode1 M) then
         if ha : a < histSymCount M then
           step1Leaf M p (eC1.symm ⟨code, hc⟩) (decodeHistToken M ⟨a, ha⟩) u
-        else P * (eC1 (sinkCode1 M)).1
-      else P * (eC1 (sinkCode1 M)).1
+        else P * (eC1 (sinkCode1 M)).val
+      else P * (eC1 (sinkCode1 M)).val
     else
       if hc : code < Fintype.card (HistCode2 M) then
         if ha : a < histSymCount M then
           step2Leaf M p (eC2.symm ⟨code, hc⟩) (decodeHistToken M ⟨a, ha⟩) u
-        else P * (eC2 (sinkCode2 M)).1
-      else P * (eC2 (sinkCode2 M)).1
+        else P * (eC2 (sinkCode2 M)).val
+      else P * (eC2 (sinkCode2 M)).val
   have hx3 : ComputableInPolyTime enc3 idB (fun u : HistStepArg ↦ u.1.1.1) :=
     (pfst.comp pfst).comp pfst
   have hi3 : ComputableInPolyTime enc3 unaryUnit (fun u : HistStepArg ↦ u.1.1.2) :=
@@ -1039,27 +1040,27 @@ theorem computableInPolyTime_encode_buildHistoryDFAFamily
         (fun (ci : Fin (Fintype.card (HistCode1 M))) (u : HistStepArg) ↦
           if ha : u.2 < histSymCount M then
             step1Leaf M p (eC1.symm ci) (decodeHistToken M ⟨u.2, ha⟩) u
-          else argP M p u * (eC1 (sinkCode1 M)).1)
-        (fun ci ↦ ?_) _ (pMul hP3 (pconst (eC1 (sinkCode1 M)).1))
+          else argP M p u * (eC1 (sinkCode1 M)).val)
+        (fun ci ↦ ?_) _ (pMul hP3 (pconst (eC1 (sinkCode1 M)).val))
       exact computableInPolyTime_fin_cases (αΓ := ((Bool ⊕ Unit) ⊕ Unit) ⊕ Unit) (βΓ := Unit)
         (ea := enc3) (eb := unaryUnit) (histSymCount M) _ ha3
         (fun (a : Fin (histSymCount M)) (u : HistStepArg) ↦
           step1Leaf M p (eC1.symm ci) (decodeHistToken M a) u)
         (fun a ↦ computableInPolyTime_step1Leaf M p (eC1.symm ci) (decodeHistToken M a)) _
-        (pMul hP3 (pconst (eC1 (sinkCode1 M)).1))
+        (pMul hP3 (pconst (eC1 (sinkCode1 M)).val))
     · refine computableInPolyTime_fin_cases (αΓ := ((Bool ⊕ Unit) ⊕ Unit) ⊕ Unit) (βΓ := Unit)
         (ea := enc3) (eb := unaryUnit) (Fintype.card (HistCode2 M)) _ hcode3
         (fun (ci : Fin (Fintype.card (HistCode2 M))) (u : HistStepArg) ↦
           if ha : u.2 < histSymCount M then
             step2Leaf M p (eC2.symm ci) (decodeHistToken M ⟨u.2, ha⟩) u
-          else argP M p u * (eC2 (sinkCode2 M)).1)
-        (fun ci ↦ ?_) _ (pMul hP3 (pconst (eC2 (sinkCode2 M)).1))
+          else argP M p u * (eC2 (sinkCode2 M)).val)
+        (fun ci ↦ ?_) _ (pMul hP3 (pconst (eC2 (sinkCode2 M)).val))
       exact computableInPolyTime_fin_cases (αΓ := ((Bool ⊕ Unit) ⊕ Unit) ⊕ Unit) (βΓ := Unit)
         (ea := enc3) (eb := unaryUnit) (histSymCount M) _ ha3
         (fun (a : Fin (histSymCount M)) (u : HistStepArg) ↦
           step2Leaf M p (eC2.symm ci) (decodeHistToken M a) u)
         (fun a ↦ computableInPolyTime_step2Leaf M p (eC2.symm ci) (decodeHistToken M a)) _
-        (pMul hP3 (pconst (eC2 (sinkCode2 M)).1))
+        (pMul hP3 (pconst (eC2 (sinkCode2 M)).val))
   let accFn : (List Bool × ℕ) × ℕ → Bool := fun v ↦
     let P := histStateMod M (histSpaceBound M p v.1.1); let pos := v.2 % P; let code := v.2 / P
     decide (pos = 0) &&
@@ -1096,13 +1097,13 @@ theorem computableInPolyTime_encode_buildHistoryDFAFamily
     stepFn hstep (fun x i q a ↦ ?_) accFn hacc
     (fun x i q ↦ buildHistoryDFAFamily_accept_def e₁ e₂ M x (histSpaceBound M p x) i q)
   rw [buildHistoryDFAFamily_step_def]
-  have ha_lt : a.1 < histSymCount M := by
+  have ha_lt : a.val < histSymCount M := by
     have hns_eq : (F x).nSymPred = histSymCount M - 1 :=
       buildHistoryDFAFamily_nSymPred e₁ e₂ M x (histSpaceBound M p x)
-    have ha : a.1 < histSymCount M - 1 + 1 := hns_eq ▸ a.2
+    have ha : a.val < histSymCount M - 1 + 1 := hns_eq ▸ a.isLt
     have := histSymCount_pos M; omega
-  have ha_tok : decodeHistTokenNat M a.1 = decodeHistToken M ⟨a.1, ha_lt⟩ :=
-    decodeHistTokenNat_fin M ⟨a.1, ha_lt⟩
+  have ha_tok : decodeHistTokenNat M a.val = decodeHistToken M ⟨a.val, ha_lt⟩ :=
+    decodeHistTokenNat_fin M ⟨a.val, ha_lt⟩
   dsimp only [stepFn, argB, argPos, argP]
   rw [ha_tok]
   split_ifs with hi0 hc0 hi1 hc1 hc2

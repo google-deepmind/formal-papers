@@ -56,6 +56,11 @@ Bruno de Finetti's 1931 binary representation theorem, its Hausdorff moment corr
   `PaperLib.ProbabilityTheory.covariance_boolIndicator_polyaUrnMeasure`,
   `PaperLib.ProbabilityTheory.not_iIndepFun_polyaUrnMeasure`,
   `PaperLib.ProbabilityTheory.exists_hasLaw_betaMeasure_tendsto_polyaUrnMeasure`
+
+## References
+
+* Stanislav Volkov, Magnus Wiktorsson, *First to reach $n$ game*, arXiv:2506.08782 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ theorem evalTrueUnit_def (Q : ProbabilityMeasure Bool) : evalTrueUnit Q =
 /-- `evalTrueUnit` is measurable with respect to the Giry σ-algebra on `ProbabilityMeasure Bool`. -/
 @[fun_prop] theorem measurable_evalTrueUnit : Measurable evalTrueUnit :=
   (ENNReal.measurable_toReal.comp ((Measure.measurable_coe (measurableSet_singleton true)).comp
-    measurable_subtype_coe)).subtype_mk
+    measurable_subtypeVal)).subtype_mk
 
 /-- Complementary mass formula `1 - evalTrueUnit Q = Q_ℝ({false})` on `ProbabilityMeasure Bool`. -/
 theorem one_sub_coe_evalTrueUnit (Q : ProbabilityMeasure Bool) :
@@ -306,11 +311,11 @@ theorem exists_perm_comp_eq_of_trueCount_eq {n : ℕ} {w w' : Fin n → Bool}
   by_cases hi : i ∈ A'
   · have hσi : σ i ∈ A := by
       have hdef : σ i = (e₁ ⟨i, hi⟩).val := by simp [σ, hi]
-      rw [hdef]; exact (e₁ ⟨i, hi⟩).2
+      rw [hdef]; exact (e₁ ⟨i, hi⟩).property
     rw [Function.comp_apply, (Finset.mem_filter.mp hσi).2, (Finset.mem_filter.mp hi).2]
   · have hσi : σ i ∉ A := by
       have hdef : σ i = (e₂ ⟨i, hi⟩).val := by simp [σ, hi]
-      rw [hdef]; exact (e₂ ⟨i, hi⟩).2
+      rw [hdef]; exact (e₂ ⟨i, hi⟩).property
     have hw1 : w (σ i) = false := by
       cases hval : w (σ i)
       · rfl
@@ -470,7 +475,7 @@ theorem impulseBoolPath_def : impulseBoolPath = fun m ↦ decide (m = 0) := rfl
       if k ≤ 1 then 1 else 0 := by
   rw [binarySuccessMoment_def,
     TauCeti.Probability.prefixLaw_singleton_eq_measure
-      (fun m ↦ (measurable_pi_apply m).aemeasurable),
+      (fun m ↦ (measurable_pi_apply m.val).aemeasurable),
     Measure.dirac_apply' _ (measurableSet_cylinder_bool (fun _ : Fin k ↦ true))]
   by_cases hk : k ≤ 1
   · have hmem : impulseBoolPath ∈ {x : ℕ → Bool | ∀ i : Fin k, x i.val = true} := fun i ↦ by
@@ -580,7 +585,7 @@ theorem prefixLaw_real_singleton_eq_integral_hausdorffMeasure [IsFiniteMeasure �
         ∫ p : unitInterval, (-1 : ℝ) ^ j * (r.choose j : ℝ) * (p : ℝ) ^ (k + j) ∂ν := fun j _ ↦ by
     rw [← TauCeti.integral_pow_hausdorffMeasure hcm (k + j), integral_const_mul]
   rw [Finset.sum_congr rfl hterm, ← integral_finsetSum _ fun j _ ↦
-    ((continuous_subtype_val.pow (k + j)).integrable_of_hasCompactSupport
+    ((continuous_subtypeVal.pow (k + j)).integrable_of_hasCompactSupport
       (.of_compactSpace _)).const_mul _]
   refine integral_congr_ae (.of_forall fun p ↦ ?_)
   dsimp only
@@ -687,12 +692,12 @@ theorem map_evalTrueUnit_deFinettiMeasure_eq_hausdorffMeasure [IsProbabilityMeas
   have hpow_meas : AEMeasurable (fun Q : ProbabilityMeasure Bool ↦
       ((Q : Measure Bool) {true}) ^ k) π :=
     (((Measure.measurable_coe (measurableSet_singleton true)).comp
-      measurable_subtype_coe).pow_const k).aemeasurable
+      measurable_subtypeVal).pow_const k).aemeasurable
   have hpow_lt_top : ∀ᵐ (Q : ProbabilityMeasure Bool) ∂π, ((Q : Measure Bool) {true}) ^ k < ⊤ :=
     .of_forall fun Q ↦ ENNReal.pow_lt_top (measure_lt_top (Q : Measure Bool) _)
   rw [binarySuccessMoment_def, hmass, ← integral_toReal hpow_meas hpow_lt_top,
     integral_map measurable_evalTrueUnit.aemeasurable (f := fun x : unitInterval ↦ (x : ℝ) ^ k)
-      (continuous_subtype_val.pow k).aestronglyMeasurable]
+      (continuous_subtypeVal.pow k).aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun Q ↦ ?_)
   dsimp only; rw [ENNReal.toReal_pow, coe_evalTrueUnit]
 
@@ -807,7 +812,7 @@ theorem prefixLaw_polyaUrnMeasure_real_singleton_eq_beta_div
       ProbabilityTheory.beta (a + trueCount w) (b + (n - trueCount w : ℕ)) /
         ProbabilityTheory.beta a b := by
   rw [measureReal_def, TauCeti.Probability.prefixLaw_singleton_eq_measure
-    (fun m ↦ (measurable_pi_apply m).aemeasurable) w, ← measureReal_def,
+    (fun m ↦ (measurable_pi_apply m.val).aemeasurable) w, ← measureReal_def,
     polyaUrnMeasure_real_cylinder_eq_beta_div ha hb w]
 
 /-- Rising-factorial cylinder formula for `polyaUrnMeasure a b` (`0 < a`, `0 < b`). -/
@@ -1016,7 +1021,7 @@ theorem exists_hasLaw_betaMeasure_tendsto_polyaUrnMeasure (ha : 0 < a) (hb : 0 <
     (exchangeable_polyaUrnMeasure a b) (fun m ↦ (hcoord_meas m).aemeasurable)
   let L : (ℕ → Bool) → ℝ := fun x ↦ (evalTrueUnit (ν x) : ℝ)
   have hL_meas : Measurable L :=
-    measurable_subtype_coe.comp (measurable_evalTrueUnit.comp hν.measurable_directing)
+    measurable_subtypeVal.comp (measurable_evalTrueUnit.comp hν.measurable_directing)
   refine ⟨L, hL_meas, ⟨hL_meas.aemeasurable, ?_⟩, ?_⟩
   · have hproj : Measurable (Set.projIcc (0 : ℝ) 1 zero_le_one) := continuous_projIcc.measurable
     let π : ProbabilityMeasure (ProbabilityMeasure Bool) :=
@@ -1040,7 +1045,7 @@ theorem exists_hasLaw_betaMeasure_tendsto_polyaUrnMeasure (ha : 0 < a) (hb : 0 <
     have hmap_ν : ρ.map ν = (π : Measure (ProbabilityMeasure Bool)) :=
       congrArg ProbabilityMeasure.toMeasure (hπν_eq_df.trans hπ_eq_df.symm)
     have hL_comp : L = (Subtype.val : unitInterval → ℝ) ∘ evalTrueUnit ∘ ν := rfl
-    rw [hL_comp, ← Measure.map_map measurable_subtype_coe
+    rw [hL_comp, ← Measure.map_map measurable_subtypeVal
         (measurable_evalTrueUnit.comp hν.measurable_directing),
       ← Measure.map_map measurable_evalTrueUnit hν.measurable_directing, hmap_ν]
     change (((((ProbabilityTheory.betaMeasure a b).map (Set.projIcc 0 1 zero_le_one)).map
@@ -1048,7 +1053,7 @@ theorem exists_hasLaw_betaMeasure_tendsto_polyaUrnMeasure (ha : 0 < a) (hb : 0 <
       ProbabilityTheory.betaMeasure a b
     rw [Measure.map_map measurable_evalTrueUnit TauCeti.Probability.measurable_coinKernel,
       show evalTrueUnit ∘ TauCeti.Probability.coinKernel = id from funext evalTrueUnit_coinKernel,
-      Measure.map_id, Measure.map_map measurable_subtype_coe hproj]
+      Measure.map_id, Measure.map_map measurable_subtypeVal hproj]
     have hae_id :
         ((Subtype.val : unitInterval → ℝ) ∘ Set.projIcc 0 1 zero_le_one) =ᵐ[betaMeasure a b]
           id := by

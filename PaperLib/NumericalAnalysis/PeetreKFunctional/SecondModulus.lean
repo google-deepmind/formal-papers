@@ -189,20 +189,20 @@ theorem abs_centeredSecondDiff_le_secondModulusOfContinuity (f : C(unitInterval,
 
 /-- Reflection `x ↦ f(1 - x)` on `C(unitInterval, ℝ)`. -/
 noncomputable def reflectUnitInterval (f : C(unitInterval, ℝ)) : C(unitInterval, ℝ) :=
-  ⟨fun x ↦ f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.2.2, by linarith [x.2.1]⟩⟩,
+  ⟨fun x ↦ f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.property.2, by linarith [x.property.1]⟩⟩,
     f.continuous.comp (by fun_prop)⟩
 
 /-- Explicit unfolding of `ContinuousMap.reflectUnitInterval`. -/
 lemma reflectUnitInterval_def (f : C(unitInterval, ℝ)) :
     reflectUnitInterval f =
-      ⟨fun x ↦ f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.2.2, by linarith [x.2.1]⟩⟩,
+      ⟨fun x ↦ f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.property.2, by linarith [x.property.1]⟩⟩,
         f.continuous.comp (by fun_prop)⟩ := rfl
 
 /-- Pointwise evaluation of `ContinuousMap.reflectUnitInterval`. -/
 @[simp, grind =]
 lemma reflectUnitInterval_apply (f : C(unitInterval, ℝ)) (x : unitInterval) :
     reflectUnitInterval f x =
-      f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.2.2, by linarith [x.2.1]⟩⟩ := rfl
+      f ⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.property.2, by linarith [x.property.1]⟩⟩ := rfl
 
 private lemma secondModulusOfContinuity_reflect_le (f : C(unitInterval, ℝ)) (δ : ℝ) :
     (reflectUnitInterval f).secondModulusOfContinuity δ ≤ f.secondModulusOfContinuity δ := by
@@ -210,18 +210,18 @@ private lemma secondModulusOfContinuity_reflect_le (f : C(unitInterval, ℝ)) (�
   rintro r (rfl | ⟨h, x, hx1, hx2, hh, hle, rfl⟩)
   · exact f.secondModulusOfContinuity_nonneg δ
   · have hy0 : 1 - (x : ℝ) - 2 * h ∈ unitInterval :=
-      ⟨by linarith [hx2.2], by linarith [x.2.1, hh]⟩
+      ⟨by linarith [hx2.2], by linarith [x.property.1, hh]⟩
     have hy1 : (1 - (x : ℝ) - 2 * h) + h ∈ unitInterval :=
-      ⟨by linarith [hx1.2, hx2.2], by linarith [x.2.1, hh]⟩
+      ⟨by linarith [hx1.2, hx2.2], by linarith [x.property.1, hh]⟩
     have hy2 : (1 - (x : ℝ) - 2 * h) + 2 * h ∈ unitInterval :=
-      ⟨by linarith [x.2.2], by linarith [x.2.1]⟩
+      ⟨by linarith [x.property.2], by linarith [x.property.1]⟩
     have hb := f.abs_secondDiff_le_secondModulusOfContinuity hh.le hle hy0 hy1 hy2
     simp only [reflectUnitInterval_apply]
     have e0 : (⟨1 - ((x : ℝ) + 2 * h), ⟨sub_nonneg.mpr hx2.2, by linarith [hx2.1]⟩⟩ :
         unitInterval) = ⟨1 - (x : ℝ) - 2 * h, hy0⟩ := Subtype.ext (by ring)
     have e1 : (⟨1 - ((x : ℝ) + h), ⟨sub_nonneg.mpr hx1.2, by linarith [hx1.1]⟩⟩ :
         unitInterval) = ⟨(1 - (x : ℝ) - 2 * h) + h, hy1⟩ := Subtype.ext (by ring)
-    have e2 : (⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.2.2, by linarith [x.2.1]⟩⟩ :
+    have e2 : (⟨1 - (x : ℝ), ⟨sub_nonneg.mpr x.property.2, by linarith [x.property.1]⟩⟩ :
         unitInterval) = ⟨(1 - (x : ℝ) - 2 * h) + 2 * h, hy2⟩ := Subtype.ext (by ring)
     rw [e0, e1, e2, show f ⟨1 - (x : ℝ) - 2 * h, hy0⟩ -
         2 * f ⟨(1 - (x : ℝ) - 2 * h) + h, hy1⟩ +
@@ -251,7 +251,7 @@ theorem secondModulusOfContinuity_sub_affine (f : C(unitInterval, ℝ)) (a b δ 
       (f - L) ⟨x + 2 * h, hx2⟩ - 2 * (f - L) ⟨x + h, hx1⟩ + (f - L) ⟨x, hx0⟩ =
         f ⟨x + 2 * h, hx2⟩ - 2 * f ⟨x + h, hx1⟩ + f ⟨x, hx0⟩ := by
     intro x h hx0 hx1 hx2
-    simp only [L, ContinuousMap.sub_apply, ContinuousMap.coe_mk]; ring
+    simp only [L, sub_apply, ContinuousMap.coe_mk]; ring
   simp only [secondModulusOfContinuity_def]
   congr 2; ext r
   constructor <;> rintro ⟨h, x, hx1, hx2, hh, hle, rfl⟩

@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.Sobolev.WeightedPoincareSobolev.Basic
 public import PaperLib.MeasureTheory.Function.LorentzSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import TauCeti.Analysis.Convex.Exhaustion
 import TauCeti.Analysis.MeanInequalities
@@ -13,6 +15,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 
 /-!
@@ -34,6 +37,11 @@ This module establishes:
 * `TauCeti.W1p.ae_enorm_sub_setAverage_le_rieszPotential_of_convex`,
   `TauCeti.W1p.ae_enorm_sub_setAverage_le_rieszPotential_openCube`.
 * `MeasureTheory.eLorentzNorm_rpow_eq_lintegral_meas_lt`.
+
+## References
+
+* Sylvester Eriksson-Bique, Khanh Nguyen, Pekka Koskela, *On Limits at Infinity of Weighted
+  Sobolev Functions*, arXiv:2201.10876 (2022) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -113,12 +121,10 @@ private lemma ae_enorm_sub_setAverage_le_of_isCompact_closure {Omega V : Opens E
     rw [← hphi k]; refine (W1p.gradient_restrictL_ae hVle _).trans ?_
     rw [W1p.gradient_ofTestFunctionₗ]
     exact (gradientTestFunctionLp_apply_ae (mu := mu) p (phi k)).filter_mono (ae_mono hrm)
-  have htend_val_Lp : Tendsto (fun k ↦ W1p.value (a k)) atTop (𝓝 (W1p.value v)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).continuous.tendsto v).comp ha_tend
-  have htend_grad_Lp : Tendsto (fun k ↦ W1p.gradient (a k)) atTop (𝓝 (W1p.gradient v)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      ((W1p.gradientL (mu := mu) (Omega := V) (p := p)).continuous.tendsto v).comp ha_tend
+  have htend_val_Lp : Tendsto (fun k ↦ W1p.value (a k)) atTop (𝓝 (W1p.value v)) :=
+    ((W1p.value (mu := mu) (Omega := V) (p := p)).continuous.tendsto v).comp ha_tend
+  have htend_grad_Lp : Tendsto (fun k ↦ W1p.gradient (a k)) atTop (𝓝 (W1p.gradient v)) :=
+    ((W1p.gradient (mu := mu) (Omega := V) (p := p)).continuous.tendsto v).comp ha_tend
   have htend_avg : Tendsto (fun k ↦ ⨍ y in S', W1p.value (a k) y ∂mu) atTop
       (𝓝 (⨍ y in S', W1p.value u y ∂mu)) := by
     have havg_u : ⨍ y in S', W1p.value v y ∂mu = ⨍ y in S', W1p.value u y ∂mu :=

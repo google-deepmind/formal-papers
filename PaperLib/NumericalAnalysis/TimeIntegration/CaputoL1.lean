@@ -46,6 +46,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 - `MeasureTheory.caputoDeriv_sq_zero`, `MeasureTheory.caputoL1_sq_zero`,
   `MeasureTheory.caputoDeriv_sub_caputoL1_sq_zero`,
   `MeasureTheory.caputoDeriv_sub_caputoL1_sq_zero_pos`.
+
+## References
+
+* Nizamudheen V, Riyasudheen TK, Noufal Asharaf, Shefeeq T, *Modified Cubic B-spline Based
+  Differential Quadrature Methods for Time-fractional Black-Scholes Equation*, arXiv:2508.06780
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

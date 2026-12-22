@@ -74,6 +74,11 @@ This module develops four interconnected pillars:
 - `PaperLib.Topology.CoveringOrbitConfigurationSpace.enatCard_liftFactorQuotient_eq_finsum`
 - `PaperLib.Topology.CoveringOrbitConfigurationSpace.isQuotientCoveringMap_addCircle_coe`,
   `PaperLib.Topology.CoveringOrbitConfigurationSpace.exists_addCircle_fin2_orbitCovering_lifts`
+
+## References
+
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -640,7 +645,7 @@ theorem liftHomotopy_of_homotopy (hp : IsQuotientCoveringMap p π) [T2Space X] [
   have H_0 : ∀ a, H (0, a) = (F₀ a).proj := fun a ↦ (H.apply_zero a).trans (congrFun h₀ a).symm
   let L := liftHomotopy hp H.toContinuousMap F₀ H_0
   let F₁ : C(A, CoveringOrbitConfigurationSpace p I) :=
-    ⟨fun a ↦ L (1, a), L.2.comp (continuous_const.prodMk continuous_id)⟩
+    ⟨fun a ↦ L (1, a), L.continuous_toFun.comp (continuous_const.prodMk continuous_id)⟩
   let hL_hom : F₀.Homotopy F₁ :=
     { toContinuousMap := L
       map_zero_left := liftHomotopy_zero hp H.toContinuousMap F₀ H_0
@@ -922,13 +927,14 @@ element `γ` to the base factor `(liftDeckHom hp f F hF γ).left i`. -/
     (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p) (i : I) :
     liftPermStabilizer hp f F hF i →* π where
-  toFun γ := (liftDeckHom hp f F hF γ.1).left i
+  toFun γ := (liftDeckHom hp f F hF γ.val).left i
   map_one' := by simp
   map_mul' γ₁ γ₂ := by
-    have hinv : (liftDeckHom hp f F hF γ₁.1).right⁻¹ i = i :=
-      Equiv.Perm.inv_eq_iff_eq.mpr ((mem_liftPermStabilizer_iff hp f F hF i γ₁.1).mp γ₁.2).symm
-    change (liftDeckHom hp f F hF (γ₁.1 * γ₂.1)).left i =
-      (liftDeckHom hp f F hF γ₁.1).left i * (liftDeckHom hp f F hF γ₂.1).left i
+    have hinv : (liftDeckHom hp f F hF γ₁.val).right⁻¹ i = i :=
+      Equiv.Perm.inv_eq_iff_eq.mpr
+          ((mem_liftPermStabilizer_iff hp f F hF i γ₁.val).mp γ₁.property).symm
+    change (liftDeckHom hp f F hF (γ₁.val * γ₂.val)).left i =
+      (liftDeckHom hp f F hF γ₁.val).left i * (liftDeckHom hp f F hF γ₂.val).left i
     rw [map_mul, TauCeti.PermutationWreathProduct.mul_left, Equiv.Perm.smul_def, hinv]
 
 /-- Evaluation formula for `liftFactorHom`. -/
@@ -937,7 +943,7 @@ lemma liftFactorHom_apply (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p)
     (i : I) (γ : liftPermStabilizer hp f F hF i) :
-    liftFactorHom hp f F hF i γ = (liftDeckHom hp f F hF γ.1).left i :=
+    liftFactorHom hp f F hF i γ = (liftDeckHom hp f F hF γ.val).left i :=
   rfl
 
 /-- Stabilizer equivariance on the `i`-th branch: for `γ ∈ liftPermStabilizer hp f F hF i`,
@@ -946,10 +952,10 @@ theorem liftFactorHom_smul (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p)
     (i : I) (γ : liftPermStabilizer hp f F hF i) (x : E) :
-    (F (γ.1 • x)) i = (liftFactorHom hp f F hF i γ) • F x i := by
-  have hinv : (liftDeckHom hp f F hF γ.1).right⁻¹ i = i :=
-    Equiv.Perm.inv_eq_iff_eq.mpr ((mem_liftPermStabilizer_iff hp f F hF i γ.1).mp γ.2).symm
-  rw [liftDeckHom_apply_eval hp f F hF γ.1 x i, hinv, liftFactorHom_apply]
+    (F (γ.val • x)) i = (liftFactorHom hp f F hF i γ) • F x i := by
+  have hinv : (liftDeckHom hp f F hF γ.val).right⁻¹ i = i :=
+    Equiv.Perm.inv_eq_iff_eq.mpr ((mem_liftPermStabilizer_iff hp f F hF i γ.val).mp γ.property).symm
+  rw [liftDeckHom_apply_eval hp f F hF γ.val x i, hinv, liftFactorHom_apply]
 
 private lemma smul_eval_eq_iff_liftDeckHom (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
@@ -1041,7 +1047,7 @@ noncomputable def stabilizerTwistedSetoid (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p) (i : I) :
     Setoid π where
-  r α β := ∃ γ : liftPermStabilizer hp f F hF i, α = γ.1 * β * liftFactorHom hp f F hF i γ⁻¹
+  r α β := ∃ γ : liftPermStabilizer hp f F hF i, α = γ.val * β * liftFactorHom hp f F hF i γ⁻¹
   iseqv :=
     { refl α := ⟨1, by simp⟩
       symm := by
@@ -1058,7 +1064,7 @@ theorem stabilizerTwistedSetoid_iff (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p) (i : I) (α β : π) :
     (stabilizerTwistedSetoid hp f F hF i).r α β ↔
-      ∃ γ : liftPermStabilizer hp f F hF i, α = γ.1 * β * liftFactorHom hp f F hF i γ⁻¹ :=
+      ∃ γ : liftPermStabilizer hp f F hF i, α = γ.val * β * liftFactorHom hp f F hF i γ⁻¹ :=
   Iff.rfl
 
 private lemma liftFactorSetoid_same_index_iff (hp : IsQuotientCoveringMap p π)
@@ -1067,7 +1073,7 @@ private lemma liftFactorSetoid_same_index_iff (hp : IsQuotientCoveringMap p π)
     (liftFactorSetoid hp f F hF).r (α, i) (β, i) ↔
       (stabilizerTwistedSetoid hp f F hF i).r α β :=
   ⟨fun ⟨γ, hγi, hα⟩ ↦ ⟨⟨γ, (mem_liftPermStabilizer_iff hp f F hF i γ).mpr hγi⟩, hα⟩,
-    fun ⟨γ, hα⟩ ↦ ⟨γ.1, (mem_liftPermStabilizer_iff hp f F hF i γ.1).mp γ.2, hα⟩⟩
+    fun ⟨γ, hα⟩ ↦ ⟨γ.val, (mem_liftPermStabilizer_iff hp f F hF i γ.val).mp γ.property, hα⟩⟩
 
 private lemma bijective_sigmaTransversalInv (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
@@ -1262,7 +1268,8 @@ private noncomputable def descendAddCircle {E X Z : Type*} [TopologicalSpace E] 
   have hcomp : fFun ∘ p = g := funext fun x ↦ by
     obtain ⟨γ, hγ⟩ := hp.apply_eq_iff_mem_orbit.mp (hp.surjective (p x)).choose_spec
     exact (congrArg g hγ.symm).trans (hg γ x)
-  exact ⟨⟨fFun, hp.toIsQuotientMap.continuous_iff.mpr (by rw [hcomp]; exact g.2)⟩, hcomp⟩
+  exact ⟨⟨fFun, hp.toIsQuotientMap.continuous_iff.mpr
+      (by rw [hcomp]; exact g.continuous_toFun)⟩, hcomp⟩
 
 /-- Domain-authentic `Fin 2` lifts on the universal cover `ℝ → AddCircle (1 : ℝ)`:
 - an untwisted 2-valued lift `F₀ x = ![x, x + 1 / 2]` with `liftPermHom = 1`, two `σ`-orbits,
@@ -1336,13 +1343,15 @@ theorem exists_addCircle_fin2_orbitCovering_lifts :
     have hγ : γ = gen ^ Multiplicative.toAdd γ := by
       change γ = Multiplicative.ofAdd (Multiplicative.toAdd γ • (1 : ℤ)); simp
     conv_lhs => rw [hγ]; exact hF₁_zpow (Multiplicative.toAdd γ) x
-  let d₀ := descendAddCircle hp ⟨proj ∘ F₀, (continuous_proj hp.continuous).comp F₀.2⟩
+  let d₀ := descendAddCircle hp ⟨proj ∘ F₀,
+      (continuous_proj hp.continuous).comp F₀.continuous_toFun⟩
     fun γ x ↦ by change (F₀ (γ • x)).proj = (F₀ x).proj; rw [hF₀_smul γ x, proj_wreathSMul]
-  let d₁ := descendAddCircle hp ⟨proj ∘ F₁, (continuous_proj hp.continuous).comp F₁.2⟩
+  let d₁ := descendAddCircle hp ⟨proj ∘ F₁,
+      (continuous_proj hp.continuous).comp F₁.continuous_toFun⟩
     fun γ x ↦ by change (F₁ (γ • x)).proj = (F₁ x).proj; rw [hF₁_smul γ x, proj_wreathSMul]
-  let f₀ := d₀.1; let f₁ := d₁.1
-  have hF₀ : proj ∘ F₀ = f₀ ∘ p := d₀.2.symm
-  have hF₁ : proj ∘ F₁ = f₁ ∘ p := d₁.2.symm
+  let f₀ := d₀.val; let f₁ := d₁.val
+  have hF₀ : proj ∘ F₀ = f₀ ∘ p := d₀.property.symm
+  have hF₁ : proj ∘ F₁ = f₁ ∘ p := d₁.property.symm
   have hdeck₀ (γ : Multiplicative ℤ) : liftDeckHom hp f₀ F₀ hF₀ γ = ⟨fun _ ↦ γ, 1⟩ :=
     liftDeckHom_unique hp f₀ F₀ hF₀ γ _ (hF₀_smul γ)
   have hperm₀ : liftPermHom hp f₀ F₀ hF₀ = 1 :=

@@ -916,20 +916,22 @@ a sample `x : Fin n → E`, consisting of the `n.choose 2` perpendicular bisecto
 noncomputable def bisectorArrangement {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {n : ℕ} (x : Fin n → E) :
     {p : Fin n × Fin n // p.1 < p.2} → (E →ₗ[ℝ] ℝ) × ℝ :=
-  fun p ↦ (((2 : ℝ) • innerSL ℝ (x p.1.2 - x p.1.1)).toLinearMap, ‖x p.1.2‖ ^ 2 - ‖x p.1.1‖ ^ 2)
+  fun p ↦ (((2 : ℝ) • innerSL ℝ (x p.val.2 - x p.val.1)).toLinearMap,
+      ‖x p.val.2‖ ^ 2 - ‖x p.val.1‖ ^ 2)
 
 /-- Unfolding lemma for `ProbabilityTheory.bisectorArrangement`. -/
 lemma bisectorArrangement_def {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {n : ℕ} (x : Fin n → E) :
     bisectorArrangement x = fun p ↦
-      (((2 : ℝ) • innerSL ℝ (x p.1.2 - x p.1.1)).toLinearMap, ‖x p.1.2‖ ^ 2 - ‖x p.1.1‖ ^ 2) :=
+      (((2 : ℝ) • innerSL ℝ (x p.val.2 - x p.val.1)).toLinearMap,
+          ‖x p.val.2‖ ^ 2 - ‖x p.val.1‖ ^ 2) :=
   rfl
 
 /-- Signed inner-product formula for `bisectorArrangement`. -/
 theorem eval_bisectorArrangement_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {n : ℕ} (x : Fin n → E) (p : {p : Fin n × Fin n // p.1 < p.2}) (z : E) :
     HyperplaneArrangement.eval (bisectorArrangement x p) z =
-      2 * ⟪z, x p.1.2 - x p.1.1⟫_ℝ - (‖x p.1.2‖ ^ 2 - ‖x p.1.1‖ ^ 2) := by
+      2 * ⟪z, x p.val.2 - x p.val.1⟫_ℝ - (‖x p.val.2‖ ^ 2 - ‖x p.val.1‖ ^ 2) := by
   rw [bisectorArrangement_def, eval_mk, ContinuousLinearMap.coe_coe, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, innerSL_apply_apply, real_inner_comm]
 
@@ -939,7 +941,7 @@ theorem eval_bisectorArrangement_inner {E : Type*} [NormedAddCommGroup E] [Inner
 theorem eval_bisectorArrangement {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {n : ℕ} (x : Fin n → E) (p : {p : Fin n × Fin n // p.1 < p.2}) (z : E) :
     HyperplaneArrangement.eval (bisectorArrangement x p) z =
-      ‖z - x p.1.1‖ ^ 2 - ‖z - x p.1.2‖ ^ 2 := by
+      ‖z - x p.val.1‖ ^ 2 - ‖z - x p.val.2‖ ^ 2 := by
   rw [eval_bisectorArrangement_inner, inner_sub_right, norm_sub_sq_real, norm_sub_sq_real]
   ring
 
@@ -1001,13 +1003,13 @@ theorem ncard_range_nnOrder_le_card_face {E : Type*} [NormedAddCommGroup E]
     (Set.range (nnOrder x)).ncard ≤ Fintype.card (Face (bisectorArrangement x)) := by
   let _ : Fintype (Set.range (nnOrder x)) := Fintype.ofFinite _
   let f : Face (bisectorArrangement x) → Set.range (nnOrder x) :=
-    fun F ↦ ⟨nnOrder x F.2.1.choose, F.2.1.choose, rfl⟩
+    fun F ↦ ⟨nnOrder x F.property.1.choose, F.property.1.choose, rfl⟩
   have hf : Function.Surjective f := by
     rintro ⟨σ, z, rfl⟩
     refine ⟨faceAt (bisectorArrangement x) z, Subtype.ext ?_⟩
-    change nnOrder x (faceAt (bisectorArrangement x) z).2.1.choose = nnOrder x z
+    change nnOrder x (faceAt (bisectorArrangement x) z).property.1.choose = nnOrder x z
     refine nnOrder_eq_of_signVector_bisectorArrangement_eq x ?_
-    have hmem := (faceAt (bisectorArrangement x) z).2.1.choose_spec
+    have hmem := (faceAt (bisectorArrangement x) z).property.1.choose_spec
     exact (mem_faceOfPoint_iff (bisectorArrangement x) z _).mp hmem
   rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
   exact Fintype.card_le_of_surjective f hf

@@ -1,12 +1,10 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
-public import CslibFrontier.Foundations.BooleanAnalysis.FourierRestriction
-public import CslibFrontier.Foundations.BooleanAnalysis.FriedgutJunta
-public import CslibFrontier.Probability.Product
+public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
 
-import CslibFrontier.Foundations.Data.Finset.Expect
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Expect
@@ -77,8 +75,89 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Finset Cslib.BitString
+open Finset
 open scoped BigOperators
+
+section DetachedHelpers
+
+/-- Independent product of a finite family of discrete probability distributions. -/
+@[expose]
+noncomputable def pmfPi {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, Fintype (β i)]
+    (μ : ∀ i, PMF (β i)) : PMF (∀ i, β i) :=
+  ⟨fun ω ↦ ∏ i, μ i (ω i), by
+    classical
+    have hsum : ∑ ω : ∀ i, β i, ∏ i, μ i (ω i) = 1 := by
+      rw [← Fintype.prod_sum (fun i b ↦ μ i b)]
+      exact Finset.prod_eq_one fun i _ ↦ by simpa [tsum_fintype] using (μ i).tsum_coe
+    exact hsum ▸ hasSum_fintype (fun ω : ∀ i, β i ↦ ∏ i, μ i (ω i))⟩
+
+private theorem pmfPi_apply {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, Fintype (β i)]
+    (μ : ∀ i, PMF (β i)) (ω : ∀ i, β i) :
+    pmfPi μ ω = ∏ i, μ i (ω i) := rfl
+
+private theorem pmf_sum_toReal {α : Type*} [Fintype α] (μ : PMF α) :
+    ∑ a : α, (μ a).toReal = 1 := by
+  have hsum : ∑ a : α, μ a = 1 := by simpa [tsum_fintype] using μ.tsum_coe
+  have hreal : (∑ a : α, μ a).toReal = 1 := by rw [hsum]; simp
+  rwa [ENNReal.toReal_sum fun a _ ↦ μ.apply_ne_top a] at hreal
+
+private theorem chi_eq_prod_univ {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Finset ι)
+    (x : ι → Bool) :
+    chi ℝ S x = ∏ i : ι, if i ∈ S then (-1 : ℝ) ^ (x i).toNat else 1 := by
+  rw [chi, Finset.prod_ite_mem, Finset.univ_inter]
+
+private theorem fourierCoeff_sum_mul_chi {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (c : Finset ι → ℝ) (S : Finset ι) :
+    fourierCoeff (fun x ↦ ∑ T : Finset ι, c T * chi ℝ T x) S = c S := by
+  rw [fourierCoeff_sum_mul]
+  simp [fourierCoeff_chi]
+
+private theorem fourierCoeff_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f g : (ι → Bool) → ℝ} (h : fourierCoeff f = fourierCoeff g) : f = g := by
+  funext x
+  rw [← sum_fourierCoeff_mul_chi f x, ← sum_fourierCoeff_mul_chi g x, h]
+
+private theorem signVal_mul_le_abs (b : Bool) (r : ℝ) : signVal b * r ≤ |r| := by
+  cases b
+  · simpa [signVal] using le_abs_self r
+  · simpa [signVal] using neg_le_abs r
+
+private theorem fourierCoeff_expect_piecewise {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → Bool) → ℝ) (T S : Finset ι) :
+    fourierCoeff (fun x ↦ 𝔼 z : ι → Bool, f (T.piecewise x z)) S =
+      if S ⊆ T then fourierCoeff f S else 0 := by
+  have hexp : ∀ x : ι → Bool, (𝔼 z : ι → Bool, f (T.piecewise x z)) =
+      ∑ U : Finset ι, (if U ⊆ T then fourierCoeff f U else 0) * chi ℝ U x := fun x ↦ by
+    have hpt : ∀ z : ι → Bool, f (T.piecewise x z) =
+        ∑ U : Finset ι, fourierCoeff f U * (chi ℝ (U ∩ T) x * chi ℝ (U \ T) z) := fun z ↦ by
+      rw [← sum_fourierCoeff_mul_chi f (T.piecewise x z)]
+      refine sum_congr rfl fun U _ ↦ ?_
+      congr 1
+      have hunion : U = (U ∩ T) ∪ (U \ T) := by ext i; by_cases hi : i ∈ T <;> simp
+      have hdisj : Disjoint (U ∩ T) (U \ T) := disjoint_left.mpr fun i h1 h2 ↦
+        (mem_sdiff.mp h2).2 (mem_inter.mp h1).2
+      conv_lhs => rw [hunion]
+      simp only [chi, prod_union hdisj]
+      congr 1
+      · refine prod_congr rfl fun i hi ↦ ?_
+        rw [T.piecewise_eq_of_mem _ _ (mem_inter.mp hi).2]
+      · refine prod_congr rfl fun i hi ↦ ?_
+        rw [T.piecewise_eq_of_notMem _ _ (mem_sdiff.mp hi).2]
+    simp_rw [hpt, expect_sum_comm]
+    refine sum_congr rfl fun U _ ↦ ?_
+    have hpull : (𝔼 z : ι → Bool, fourierCoeff f U * (chi ℝ (U ∩ T) x * chi ℝ (U \ T) z)) =
+        (fourierCoeff f U * chi ℝ (U ∩ T) x) * 𝔼 z : ι → Bool, chi ℝ (U \ T) z := by
+      rw [mul_expect]
+      refine expect_congr rfl fun z _ ↦ by ring
+    rw [hpull, expect_chi]
+    by_cases hUT : U ⊆ T
+    · have hsd : U \ T = ∅ := sdiff_eq_empty_iff_subset.mpr hUT
+      simp [hUT, hsd]
+    · have hsd : U \ T ≠ ∅ := mt sdiff_eq_empty_iff_subset.mp hUT
+      simp [hUT, hsd]
+  rw [funext hexp, fourierCoeff_sum_mul_chi]
+
+end DetachedHelpers
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -477,37 +556,37 @@ theorem sum_pi_corrVar_eq {β : ι → Type*} [∀ i, Fintype (β i)]
     (μ : ∀ i, PMF (β i)) (z : ∀ i, β i → ℝ) (α : ι → ℝ)
     (hz : ∀ i, ∑ b, (μ i b).toReal * z i b ^ 2 = α i ^ 2)
     (g : (ι → Bool) → Bool) :
-    ∑ ω : ∀ i, β i, (Cslib.Probability.PMF.pi μ ω).toReal *
+    ∑ ω : ∀ i, β i, (pmfPi μ ω).toReal *
         corrVar g (fun i => z i (ω i)) =
       corrVar g α := by
   simp_rw [corrVar_eq_sum, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
-    Cslib.Probability.PMF.sum_toReal, one_mul]
+    pmf_sum_toReal, one_mul]
   congr 1
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun S _ => ?_
   have hpull :
-      (∑ ω : ∀ i, β i, (Cslib.Probability.PMF.pi μ ω).toReal *
+      (∑ ω : ∀ i, β i, (pmfPi μ ω).toReal *
         (fourierCoeff (fun y => signVal (g y)) S ^ 2 * ∏ i ∈ S, z i (ω i) ^ 2)) =
       fourierCoeff (fun y => signVal (g y)) S ^ 2 *
-        ∑ ω : ∀ i, β i, (Cslib.Probability.PMF.pi μ ω).toReal *
+        ∑ ω : ∀ i, β i, (pmfPi μ ω).toReal *
           ∏ i ∈ S, z i (ω i) ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun ω _ => by ring
   rw [hpull]
   congr 1
   have hprod :
-      (∑ ω : ∀ i, β i, (Cslib.Probability.PMF.pi μ ω).toReal * ∏ i ∈ S, z i (ω i) ^ 2) =
+      (∑ ω : ∀ i, β i, (pmfPi μ ω).toReal * ∏ i ∈ S, z i (ω i) ^ 2) =
         ∑ ω : ∀ i, β i, ∏ i : ι, (μ i (ω i)).toReal * (if i ∈ S then z i (ω i) ^ 2 else 1) := by
     refine Finset.sum_congr rfl fun ω _ => ?_
-    rw [Cslib.Probability.PMF.pi_apply, ENNReal.toReal_prod, Finset.prod_mul_distrib,
+    rw [pmfPi_apply, ENNReal.toReal_prod, Finset.prod_mul_distrib,
       Fintype.prod_ite_mem S]
   rw [hprod, ← Fintype.prod_sum (fun i b => (μ i b).toReal * if i ∈ S then z i b ^ 2 else 1),
     ← Fintype.prod_ite_mem S]
   refine Finset.prod_congr rfl fun i _ => ?_
   split_ifs
   · exact hz i
-  · simp [Cslib.Probability.PMF.sum_toReal]
+  · simp [pmf_sum_toReal]
 
 /-- Anisotropic Bernoulli specialization of correlated variance invariance: sampling each
 coordinate `i` independently as `1` with probability `α i ^ 2` and `0` otherwise preserves

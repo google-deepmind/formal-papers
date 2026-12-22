@@ -296,11 +296,11 @@ private theorem isOpen_primeOrder_eq (u : R⸨X⸩ˣ) (n : ℤ) :
 theorem isClopen_primeOrder_eq (u : R⸨X⸩ˣ) (n : ℤ) :
     IsClopen {p : PrimeSpectrum R | primeOrder u p = n} := by
   refine isClopen_of_disjoint_cover_open
-    (b := ⋃ m : {m : ℤ // m ≠ n}, {p : PrimeSpectrum R | primeOrder u p = m.1}) ?_
-    (isOpen_primeOrder_eq u n) (isOpen_iUnion fun m ↦ isOpen_primeOrder_eq u m.1) ?_
+    (b := ⋃ m : {m : ℤ // m ≠ n}, {p : PrimeSpectrum R | primeOrder u p = m.val}) ?_
+    (isOpen_primeOrder_eq u n) (isOpen_iUnion fun m ↦ isOpen_primeOrder_eq u m.val) ?_
   · exact fun p _ ↦ (eq_or_ne (primeOrder u p) n).imp id fun h ↦ Set.mem_iUnion.mpr ⟨⟨_, h⟩, rfl⟩
   · rw [Set.disjoint_left]
-    exact fun _ hn hp ↦ let ⟨m, hm⟩ := Set.mem_iUnion.mp hp; m.2 (hm.symm.trans hn)
+    exact fun _ hn hp ↦ let ⟨m, hm⟩ := Set.mem_iUnion.mp hp; m.property (hm.symm.trans hn)
 
 /-- The clopen loci `{p | primeOrder u p = n}` are pairwise disjoint as `n` ranges over `ℤ`. -/
 theorem pairwise_disjoint_primeOrder_eq (u : R⸨X⸩ˣ) :
@@ -782,7 +782,7 @@ theorem coeff_neg_one_dlog_posPrincipalUnits {u : R⸨X⸩ˣ} (hu : u ∈ posPri
 
 /-- The residue `[X⁻¹] dlog u` vanishes for any `u : posPrincipalUnits R`. -/
 @[simp, grind =] theorem coeff_neg_one_dlog_coe_posPrincipalUnits (u : posPrincipalUnits R) :
-    (dlog (u : R⸨X⸩ˣ)).coeff (-1) = 0 := coeff_neg_one_dlog_posPrincipalUnits u.2
+    (dlog (u : R⸨X⸩ˣ)).coeff (-1) = 0 := coeff_neg_one_dlog_posPrincipalUnits u.property
 
 /-- The residue `[X⁻¹] dlog u` vanishes in every characteristic for `u ∈ negNilpotentUnits R`. -/
 theorem coeff_neg_one_dlog_negNilpotentUnits {u : R⸨X⸩ˣ} (hu : u ∈ negNilpotentUnits R) :
@@ -800,7 +800,7 @@ theorem coeff_neg_one_dlog_negNilpotentUnits {u : R⸨X⸩ˣ} (hu : u ∈ negNil
 
 /-- The residue `[X⁻¹] dlog u` vanishes in every characteristic for `u : negNilpotentUnits R`. -/
 @[simp, grind =] theorem coeff_neg_one_dlog_coe_negNilpotentUnits (u : negNilpotentUnits R) :
-    (dlog (u : R⸨X⸩ˣ)).coeff (-1) = 0 := coeff_neg_one_dlog_negNilpotentUnits u.2
+    (dlog (u : R⸨X⸩ˣ)).coeff (-1) = 0 := coeff_neg_one_dlog_negNilpotentUnits u.property
 end Dlog
 
 private noncomputable def birkhoffMulHom (R : Type*) [CommRing R] :
@@ -821,7 +821,7 @@ theorem windingNumber_of_mem_posPrincipalUnits {u : R⸨X⸩ˣ}
 
 /-- Any `u : posPrincipalUnits R` has winding number `0`. -/
 @[simp, grind =] theorem windingNumber_coe_posPrincipalUnits (u : posPrincipalUnits R) :
-    windingNumber (u : R⸨X⸩ˣ) = 0 := windingNumber_of_mem_posPrincipalUnits u.2
+    windingNumber (u : R⸨X⸩ˣ) = 0 := windingNumber_of_mem_posPrincipalUnits u.property
 
 /-- Every unit in `negNilpotentUnits R` has winding number `0`. -/
 theorem windingNumber_of_mem_negNilpotentUnits {u : R⸨X⸩ˣ}
@@ -831,7 +831,7 @@ theorem windingNumber_of_mem_negNilpotentUnits {u : R⸨X⸩ˣ}
 
 /-- Any `u : negNilpotentUnits R` has winding number `0`. -/
 @[simp, grind =] theorem windingNumber_coe_negNilpotentUnits (u : negNilpotentUnits R) :
-    windingNumber (u : R⸨X⸩ˣ) = 0 := windingNumber_of_mem_negNilpotentUnits u.2
+    windingNumber (u : R⸨X⸩ˣ) = 0 := windingNumber_of_mem_negNilpotentUnits u.property
 
 private theorem birkhoffMulHom_injective : Function.Injective (birkhoffMulHom R) := by
   rw [injective_iff_map_eq_one]
@@ -851,12 +851,12 @@ private theorem birkhoffMulHom_injective : Function.Injective (birkhoffMulHom R)
       _ = constUnit c⁻¹ * (uPos⁻¹ : posPrincipalUnits R) := by
           rw [mul_inv_rev, map_inv, Subgroup.coe_inv, mul_comm]
   have huNeg_one : uNeg = 1 := Subtype.ext <|
-    eq_one_of_mem_negNilpotentUnits_of_forall_neg_eq_zero uNeg.2 fun m hm ↦ by
+    eq_one_of_mem_negNilpotentUnits_of_forall_neg_eq_zero uNeg.property fun m hm ↦ by
       rw [huNeg_eq, Units.val_mul, val_constUnit, coeff_single_mul, sub_zero,
-        (uPos⁻¹).2.1 m hm, mul_zero]
+        (uPos⁻¹).property.1 m hm, mul_zero]
   subst huNeg_one; simp only [OneMemClass.coe_one, one_mul] at h
   have hc_one : c = 1 := Units.ext <| by
-    simpa [coeff_single_mul, uPos.2.2] using congrArg (fun u : R⸨X⸩ˣ ↦ (u : R⸨X⸩).coeff 0) h
+    simpa [coeff_single_mul, uPos.property.2] using congrArg (fun u : R⸨X⸩ˣ ↦ (u : R⸨X⸩).coeff 0) h
   subst hc_one; simp only [map_one, one_mul] at h
   exact Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Subtype.ext h)))
 
@@ -1102,8 +1102,8 @@ theorem negNilpotentUnits_eq_bot (R : Type*) [CommRing R] [IsReduced R] :
 instance instSubsingletonNegNilpotentUnits {R : Type*} [CommRing R] [IsReduced R] :
     Subsingleton (negNilpotentUnits R) where
   allEq u v := by
-    have hu : u.1 ∈ (⊥ : Subgroup R⸨X⸩ˣ) := negNilpotentUnits_eq_bot R ▸ u.2
-    have hv : v.1 ∈ (⊥ : Subgroup R⸨X⸩ˣ) := negNilpotentUnits_eq_bot R ▸ v.2
+    have hu : u.val ∈ (⊥ : Subgroup R⸨X⸩ˣ) := negNilpotentUnits_eq_bot R ▸ u.property
+    have hv : v.val ∈ (⊥ : Subgroup R⸨X⸩ˣ) := negNilpotentUnits_eq_bot R ▸ v.property
     exact Subtype.ext ((Subgroup.mem_bot.mp hu).trans (Subgroup.mem_bot.mp hv).symm)
 
 /-- **Reduced Three-Factor Birkhoff Group Isomorphism**: over a reduced commutative ring `R` with

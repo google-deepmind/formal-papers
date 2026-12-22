@@ -63,6 +63,12 @@ with whole-line and punctured-line `W^{2,p}` constructors and `W^{1,\infty}_{loc
   `TauCeti.memWkpLocReal_two_univ_of_contDiff`, `TauCeti.MemWkpLocReal.log_top_two`.
 * `TauCeti.memWkpLocReal_top_one_abs`, `TauCeti.not_memWkpLocReal_one_two_abs`,
   `TauCeti.memWkpLocReal_top_two_id_mul_abs`, `TauCeti.memWkpLocReal_top_two_const_one`.
+
+## References
+
+* Vina Apriliani, Masato Kimura, Hiroshi Ohtsuka, *Two-step minimization approach to
+  Sobolev-type inequality with bounded potential in 1D*, arXiv:2311.00708 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ theorem Wkp.exists_two_of_hasWeakLineDerivOn_opens (Ω : Opens ℝ) {u u' u'' : 
   let w₁ : W1p volume Ω p := W1p.mk (hu.toLp u) (hu'.toLp u') hF₁
   have hw₁_val : W1p.value w₁ = hu.toLp u := W1p.value_mk _ _ _
   have hw₁_grad : W1p.gradient w₁ = hu'.toLp u' := W1p.gradient_mk _ _ _
-  let smulOne : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
+  let smulOne : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
   let D : Lp (ℝ →L[ℝ] ℝ) p (volume.restrict (Ω : Set ℝ)) :=
     smulOne.compLpL p (volume.restrict (Ω : Set ℝ)) (hu''.toLp u'')
   have hDae : (D : ℝ → ℝ →L[ℝ] ℝ) =ᵐ[volume.restrict Ω]

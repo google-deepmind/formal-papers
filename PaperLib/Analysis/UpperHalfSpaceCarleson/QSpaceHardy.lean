@@ -454,7 +454,7 @@ theorem lintegral_hardy_Ioo {β : ℝ} (hβ0 : 0 < β) {R : ℝ}
         (measurable_id.pow_const _).aemeasurable).ennreal_ofReal
     have hholder := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict (Ioo (0 : ℝ) r))
       Real.HolderConjugate.two_two hu_m hv_m
-    have hsq := pow_le_pow_left' hholder 2
+    have hsq := pow_le_pow_left hholder 2
     rw [mul_pow, ennrpow_half_sq_qh, ennrpow_half_sq_qh] at hsq
     have hprod : ∫⁻ s in Ioo (0 : ℝ) r, ENNReal.ofReal (g s) =
         ∫⁻ s in Ioo (0 : ℝ) r, u s * v s := by
@@ -602,18 +602,18 @@ theorem setLIntegral_ball_zero_radial [Nontrivial E] {R : ℝ}
     TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := (volume : Measure E)) hmeas_ind]
   have hinner (u : Metric.sphere (0 : E) 1) :
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
-          (ball (0 : E) R).indicator (fun h : E ↦ F ‖h‖) (r • u.1) =
+          (ball (0 : E) R).indicator (fun h : E ↦ F ‖h‖) (r • u.val) =
         ∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * F r := by
     rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioo]
     refine lintegral_congr fun r ↦ ?_
-    have hu : ‖u.1‖ = 1 := by simp
+    have hu : ‖u.val‖ = 1 := by simp
     by_cases hr0 : 0 < r
-    · have hnorm : ‖r • u.1‖ = r := by
+    · have hnorm : ‖r • u.val‖ = r := by
         rw [norm_smul, Real.norm_of_nonneg hr0.le, hu, mul_one]
       by_cases hrR : r < R
-      · have hmem : r • u.1 ∈ ball (0 : E) R := by simp [hnorm, hrR]
+      · have hmem : r • u.val ∈ ball (0 : E) R := by simp [hnorm, hrR]
         simp [mem_Ioi.mpr hr0, mem_Ioo.mpr ⟨hr0, hrR⟩, hmem, hnorm]
-      · have hmem : r • u.1 ∉ ball (0 : E) R := by simp [hnorm, hrR]
+      · have hmem : r • u.val ∉ ball (0 : E) R := by simp [hnorm, hrR]
         have hno : r ∉ Ioo (0 : ℝ) R := fun h ↦ hrR h.2
         simp [mem_Ioi.mpr hr0, hno, hmem]
     · have hno1 : r ∉ Ioi (0 : ℝ) := hr0

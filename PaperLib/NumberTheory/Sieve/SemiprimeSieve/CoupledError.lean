@@ -21,6 +21,11 @@ that reduces any $p_1$-supported double divisor sum to dyadic congruence-class p
 
 - `tendsto_sonoS2AB_err_zero`
 - `tendsto_sonoS2B_err_zero`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

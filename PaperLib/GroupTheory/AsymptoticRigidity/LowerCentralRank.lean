@@ -366,7 +366,7 @@ scoped instance commGroupLowerCentralFactor (G : Type*) [Group G] (k : ℕ) :
       | succ m =>
         have hmem : ⁅(y⁻¹ : G), (x⁻¹ : G)⁆ ∈ lowerCentralSeriesOne G (m + 1 + 1) := by
           rw [lowerCentralSeriesOne_succ_eq_commutator G (Nat.succ_pos m)]
-          exact Subgroup.commutator_mem_commutator (inv_mem y.2) (Subgroup.mem_top _)
+          exact Subgroup.commutator_mem_commutator (inv_mem y.property) (Subgroup.mem_top _)
         simpa [commutatorElement_def, mul_assoc] using hmem }
 
 /-- Isomorphism $\gamma_k(G) \simeq^* \gamma_k(H)$ induced by $e \colon G \simeq^* H$. -/
@@ -561,12 +561,12 @@ theorem bassGuivarchStepSum_one_of_commGroup (G : Type*) [CommGroup G] :
     lowerCentralFactorRank (TauCeti.HeisenbergGroup ℤ) 1 = 2 := by
   let H := TauCeti.HeisenbergGroup ℤ
   let φ : ↥(lowerCentralSeriesOne H 1) →* (Fin 2 → Multiplicative ℤ) :=
-    { toFun := fun a i ↦ Fin.cases (Multiplicative.ofAdd a.1.x)
-        (fun _ ↦ Multiplicative.ofAdd a.1.y) i
+    { toFun := fun a i ↦ Fin.cases (Multiplicative.ofAdd a.val.x)
+        (fun _ ↦ Multiplicative.ofAdd a.val.y) i
       map_one' := funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
       map_mul' := fun _ _ ↦ funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i }
-  have hφ0 : ∀ a, φ a 0 = Multiplicative.ofAdd a.1.x := fun _ ↦ rfl
-  have hφ1 : ∀ a, φ a 1 = Multiplicative.ofAdd a.1.y := fun _ ↦ rfl
+  have hφ0 : ∀ a, φ a 0 = Multiplicative.ofAdd a.val.x := fun _ ↦ rfl
+  have hφ1 : ∀ a, φ a 1 = Multiplicative.ofAdd a.val.y := fun _ ↦ rfl
   have hsurj : Function.Surjective φ := fun f ↦
     ⟨⟨⟨Multiplicative.toAdd (f 0), Multiplicative.toAdd (f 1), 0⟩,
       mem_lowerCentralSeriesOne_one _⟩,
@@ -595,11 +595,12 @@ theorem bassGuivarchStepSum_one_of_commGroup (G : Type*) [CommGroup G] :
   have h3 : lowerCentralSeriesOne H 3 = ⊥ :=
     isNilpotentOfStep_iff.mp (isNilpotentOfStep_two_heisenbergGroup ℤ)
   let ψ : ↥(lowerCentralSeriesOne H 2) →* Multiplicative ℤ :=
-    { toFun := fun a ↦ Multiplicative.ofAdd a.1.z, map_one' := rfl
+    { toFun := fun a ↦ Multiplicative.ofAdd a.val.z, map_one' := rfl
       map_mul' := fun a b ↦ by
-        have ha : a.1.x = 0 ∧ a.1.y = 0 := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp (h2 ▸ a.2)
-        change Multiplicative.ofAdd (a.1.z + b.1.z + a.1.x * b.1.y) =
-          Multiplicative.ofAdd (a.1.z + b.1.z)
+        have ha : a.val.x = 0 ∧ a.val.y = 0 :=
+            TauCeti.HeisenbergGroup.mem_zAxis_iff.mp (h2 ▸ a.property)
+        change Multiplicative.ofAdd (a.val.z + b.val.z + a.val.x * b.val.y) =
+          Multiplicative.ofAdd (a.val.z + b.val.z)
         rw [ha.1, zero_mul, add_zero] }
   have hsurj : Function.Surjective ψ := fun m ↦
     ⟨⟨⟨0, 0, Multiplicative.toAdd m⟩,
@@ -683,15 +684,15 @@ def lowerCentralRightHom {k : ℕ} (hk : 1 ≤ k) (a : G) :
     LowerCentralFactor G k →* LowerCentralFactor G (k + 1) :=
   QuotientGroup.lift ((lowerCentralSeriesOne G (k + 1)).subgroupOf (lowerCentralSeriesOne G k))
     { toFun := fun y ↦
-        QuotientGroup.mk ⟨⁅a, (y : G)⁆, comm_mem_lowerCentralSeriesOne_succ a y.2⟩
+        QuotientGroup.mk ⟨⁅a, (y : G)⁆, comm_mem_lowerCentralSeriesOne_succ a y.property⟩
       map_one' := by
         rw [show (⟨⁅a, (1 : ↥(lowerCentralSeriesOne G k))⁆,
-            comm_mem_lowerCentralSeriesOne_succ a (1 : ↥(lowerCentralSeriesOne G k)).2⟩ :
+            comm_mem_lowerCentralSeriesOne_succ a (1 : ↥(lowerCentralSeriesOne G k)).property⟩ :
             ↥(lowerCentralSeriesOne G (k + 1))) = 1 from
               Subtype.ext (commutatorElement_one_right a),
           QuotientGroup.mk_one]
       map_mul' := fun y₁ y₂ ↦ QuotientGroup.eq.mpr
-        (comm_mul_right_rel_lowerCentralSeriesOne hk a y₁.2 y₂.2) }
+        (comm_mul_right_rel_lowerCentralSeriesOne hk a y₁.property y₂.property) }
     (fun y hy ↦ by
       apply QuotientGroup.eq.mpr
       rw [Subgroup.mem_subgroupOf] at hy ⊢
@@ -701,7 +702,7 @@ def lowerCentralRightHom {k : ℕ} (hk : 1 ≤ k) (a : G) :
 /-- Evaluation of `PaperLib.Group.lowerCentralRightHom` on a coset representative. -/
 theorem lowerCentralRightHom_mk {k : ℕ} (hk : 1 ≤ k) (a : G) (y : ↥(lowerCentralSeriesOne G k)) :
     lowerCentralRightHom hk a (QuotientGroup.mk y) =
-      QuotientGroup.mk ⟨⁅a, y.1⁆, comm_mem_lowerCentralSeriesOne_succ a y.2⟩ :=
+      QuotientGroup.mk ⟨⁅a, y.val⁆, comm_mem_lowerCentralSeriesOne_succ a y.property⟩ :=
   QuotientGroup.lift_mk _ _ y
 
 variable (G) in
@@ -714,15 +715,17 @@ def lowerCentralPairing {k : ℕ} (hk : 1 ≤ k) :
     { toFun := fun x ↦ lowerCentralRightHom hk (x : G)
       map_one' := MonoidHom.ext fun q ↦ QuotientGroup.induction_on q fun y ↦ by
         rw [lowerCentralRightHom_mk, MonoidHom.one_apply,
-          show (⟨⁅((1 : ↥(lowerCentralSeriesOne G 1)) : G), y.1⁆,
-              comm_mem_lowerCentralSeriesOne_succ _ y.2⟩ : ↥(lowerCentralSeriesOne G (k + 1))) = 1
-            from Subtype.ext (commutatorElement_one_left y.1),
+          show (⟨⁅((1 : ↥(lowerCentralSeriesOne G 1)) : G), y.val⁆,
+              comm_mem_lowerCentralSeriesOne_succ _ y.property⟩ : ↥(lowerCentralSeriesOne G (k +
+                  1))) = 1
+            from Subtype.ext (commutatorElement_one_left y.val),
           QuotientGroup.mk_one]
       map_mul' := fun x₁ x₂ ↦ MonoidHom.ext fun q ↦ QuotientGroup.induction_on q fun y ↦ by
         rw [MonoidHom.mul_apply, mul_comm (lowerCentralRightHom hk (x₁ : G) _),
           Subgroup.coe_mul, lowerCentralRightHom_mk, lowerCentralRightHom_mk,
           lowerCentralRightHom_mk, ← QuotientGroup.mk_mul]
-        exact QuotientGroup.eq.mpr (comm_mul_left_rel_lowerCentralSeriesOne (x₁ : G) (x₂ : G) y.2) }
+        exact QuotientGroup.eq.mpr (comm_mul_left_rel_lowerCentralSeriesOne (x₁ : G)
+            (x₂ : G) y.property) }
     (fun x hx ↦ by
       rw [Subgroup.mem_subgroupOf] at hx
       refine MonoidHom.ext fun q ↦ QuotientGroup.induction_on q fun y ↦ ?_
@@ -731,15 +734,15 @@ def lowerCentralPairing {k : ℕ} (hk : 1 ≤ k) :
       rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_one, mul_one]
       have hle := commutator_lowerCentralSeriesOne_le G 2 k
       rw [Nat.add_comm 2 k] at hle
-      exact inv_mem (hle (Subgroup.commutator_mem_commutator hx y.2)))
+      exact inv_mem (hle (Subgroup.commutator_mem_commutator hx y.property)))
 
 /-- Evaluation of `PaperLib.Group.lowerCentralPairing` on coset representatives. -/
 theorem lowerCentralPairing_mk_mk {k : ℕ} (hk : 1 ≤ k) (x : ↥(lowerCentralSeriesOne G 1))
     (y : ↥(lowerCentralSeriesOne G k)) :
     lowerCentralPairing G hk (QuotientGroup.mk x) (QuotientGroup.mk y) =
-      QuotientGroup.mk ⟨⁅x.1, y.1⁆, comm_mem_lowerCentralSeriesOne_succ x.1 y.2⟩ :=
+      QuotientGroup.mk ⟨⁅x.val, y.val⁆, comm_mem_lowerCentralSeriesOne_succ x.val y.property⟩ :=
   (DFunLike.congr_fun (QuotientGroup.lift_mk _ _ x) (QuotientGroup.mk y)).trans
-    (lowerCentralRightHom_mk hk x.1 y)
+    (lowerCentralRightHom_mk hk x.val y)
 
 /-- Self-pairing vanishing $B(u, u) = 1$ for $u \in G / \gamma_2(G)$ under
 `PaperLib.Group.lowerCentralPairing`. -/
@@ -747,8 +750,8 @@ theorem lowerCentralPairing_mk_mk {k : ℕ} (hk : 1 ≤ k) (x : ↥(lowerCentral
     lowerCentralPairing G le_rfl u u = 1 :=
   QuotientGroup.induction_on u fun x ↦ by
     rw [lowerCentralPairing_mk_mk,
-      show (⟨⁅x.1, x.1⁆, comm_mem_lowerCentralSeriesOne_succ x.1 x.2⟩ :
-          ↥(lowerCentralSeriesOne G 2)) = 1 from Subtype.ext (commutatorElement_self x.1),
+      show (⟨⁅x.val, x.val⁆, comm_mem_lowerCentralSeriesOne_succ x.val x.property⟩ :
+          ↥(lowerCentralSeriesOne G 2)) = 1 from Subtype.ext (commutatorElement_self x.val),
       QuotientGroup.mk_one]
 
 /-- The subgroup generated by all commutator pairing values $B(u, v)$ equals the full factor
@@ -929,9 +932,9 @@ theorem finite_lowerCentralSeriesOne_of_forall_finite_factor {j s : ℕ}
           ih (k + 1) (Nat.le_succ_of_le hjk) (by omega)
         let K := (lowerCentralSeriesOne G (k + 1)).subgroupOf (lowerCentralSeriesOne G k)
         have : Finite K := Finite.of_injective
-          (fun x : K ↦ (⟨x.1.1, x.2⟩ : ↥(lowerCentralSeriesOne G (k + 1)))) fun _ _ hab ↦
+          (fun x : K ↦ (⟨x.val.val, x.property⟩ : ↥(lowerCentralSeriesOne G (k + 1)))) fun _ _ hab ↦
             Subtype.ext (Subtype.ext (congrArg
-              (fun z : ↥(lowerCentralSeriesOne G (k + 1)) ↦ z.1) hab))
+              (fun z : ↥(lowerCentralSeriesOne G (k + 1)) ↦ z.val) hab))
         have : Finite (↥(lowerCentralSeriesOne G k) ⧸ K) := hfac k hjk
         exact Finite.of_subgroup_quotient K
     exact hind (s + 1 - j) j le_rfl (by omega)
@@ -1005,7 +1008,7 @@ theorem lowerCentralFactorRank_one_eq_bassGuivarchStepSum_of_finite_lowerCentral
         lowerCentralSeriesOne_antitone G (by omega)
       have : Finite ↥(lowerCentralSeriesOne G k) :=
         Finite.of_injective (fun x : ↥(lowerCentralSeriesOne G k) ↦
-          (⟨x.1, hle x.2⟩ : ↥(lowerCentralSeriesOne G 2))) fun _ _ h ↦
+          (⟨x.val, hle x.property⟩ : ↥(lowerCentralSeriesOne G 2))) fun _ _ h ↦
           Subtype.ext (congrArg (Subtype.val : ↥(lowerCentralSeriesOne G 2) → G) h)
       have : Finite (LowerCentralFactor G k) := inferInstance
       rw [lowerCentralFactorRank_def, mulTorsionFreeRank_eq_zero_of_finite, mul_zero]
@@ -1030,7 +1033,7 @@ theorem infinite_lowerCentralSeriesOne_two_heisenbergGroup_int :
   exact Infinite.of_injective (fun n : ℤ ↦
       (⟨⟨0, 0, n⟩, h2.symm ▸ TauCeti.HeisenbergGroup.mem_zAxis_iff.mpr ⟨rfl, rfl⟩⟩ :
         ↥(lowerCentralSeriesOne (TauCeti.HeisenbergGroup ℤ) 2))) fun _ _ h ↦
-    congrArg (fun x : ↥(lowerCentralSeriesOne (TauCeti.HeisenbergGroup ℤ) 2) ↦ x.1.z) h
+    congrArg (fun x : ↥(lowerCentralSeriesOne (TauCeti.HeisenbergGroup ℤ) 2) ↦ x.val.z) h
 
 /-- Central commutator conjugation identity $x^k y x^{-k} = [x, y]^k y$ when $[x, y] \in Z(H)$. -/
 theorem pow_conj_eq_comm_pow_mul_of_mem_center {H : Type*} [Group H] {x y : H}
@@ -1137,7 +1140,7 @@ theorem exists_finiteIndex_mulEquiv_pi_int_of_finite_lowerCentralSeriesOne_two [
     refine ⟨Subgroup.mem_center_iff.mpr fun z ↦ Subtype.ext ?_, ?_⟩
     · simp only [Subgroup.coe_mul, hcoe]
       have happ := congrArg Subtype.val
-        (DFunLike.congr_fun (z.2 : MulAut.conjNormal (H := N) (z : G) = 1)
+        (DFunLike.congr_fun (z.property : MulAut.conjNormal (H := N) (z : G) = 1)
           ⟨⁅(x : G), (y : G)⁆, hmemN⟩)
       rw [MulAut.conjNormal_apply, MulAut.one_apply] at happ
       exact (eq_mul_inv_iff_mul_eq.mp happ.symm).symm
@@ -1148,16 +1151,16 @@ theorem exists_finiteIndex_mulEquiv_pi_int_of_finite_lowerCentralSeriesOne_two [
   have : Group.FG A := inferInstance
   let instCommA : CommGroup A :=
     { (inferInstance : Group A) with
-      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp b.2 a.1) }
+      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp b.property a.val) }
   obtain ⟨T, _, _, ⟨e⟩⟩ := @exists_mulEquiv_pi_int_prod_finite A instCommA inferInstance
   set r : ℕ := @mulTorsionFreeRank A instCommA
   let π₂ : A →* T := (MonoidHom.snd (Fin r → Multiplicative ℤ) T).comp e.toMonoidHom
   let H₀ : Subgroup A := π₂.ker; have : H₀.FiniteIndex := inferInstance
   let e₀ : H₀ ≃* (Fin r → Multiplicative ℤ) :=
-    { toFun := fun h ↦ (e h.1).1
+    { toFun := fun h ↦ (e h.val).1
       invFun := fun f ↦ ⟨e.symm (f, 1), MonoidHom.mem_ker.mpr (by simp [π₂])⟩
       left_inv := fun h ↦ by
-        have hh2 : (e h.1).2 = 1 := h.2
+        have hh2 : (e h.val).2 = 1 := h.property
         exact Subtype.ext (e.injective (Prod.ext (by simp) (by simp [hh2])))
       right_inv := fun _ ↦ by simp, map_mul' := fun _ _ ↦ by simp }
   let H₁ : Subgroup G₁ := H₀.map A.subtype

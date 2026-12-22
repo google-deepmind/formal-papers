@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -56,7 +56,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 private theorem comap_smul_eq (V : ValuationSubring L) (σ : L ≃ₐ[K] L) :
     (σ • V).comap (algebraMap K L) = V.comap (algebraMap K L) := by
-  ext x; simp [mem_pointwise_smul_iff_inv_smul_mem]
+  ext x; simp
 
 private theorem valuation_smul_apply_lt_one_iff (V : ValuationSubring L) (σ : L ≃ₐ[K] L) {x : L} :
     V.valuation (σ x) < 1 ↔ (σ⁻¹ • V).valuation x < 1 := by
@@ -102,11 +102,12 @@ theorem isClosed_decompositionSubgroup (B : ValuationSubring (SeparableClosure K
   exact hx.elim (fun ⟨h1, h2⟩ ↦ h2 (hτx.mp h1)) fun ⟨h1, h2⟩ ↦ h1 (hτx.mpr h2)
 
 private noncomputable def sepClosureExtension (A : ValuationSubring K) :
-    ValuationSubring (SeparableClosure K) := (exists_comap_eq (L := SeparableClosure K) A).choose
+    ValuationSubring (SeparableClosure K) :=
+  (A.exists_comap_eq (algebraMap K (SeparableClosure K))).choose
 
 private theorem comap_sepClosureExtension (A : ValuationSubring K) :
     (sepClosureExtension A).comap (algebraMap K (SeparableClosure K)) = A :=
-  (exists_comap_eq (L := SeparableClosure K) A).choose_spec
+  (A.exists_comap_eq (algebraMap K (SeparableClosure K))).choose_spec
 
 /-- The henselization field `K^h` of `(K, A)` as the decomposition fixed field in
 `SeparableClosure K`. -/
@@ -171,7 +172,7 @@ private theorem eq_of_comap_eq_separable_henselization (A : ValuationSubring K) 
   have hBM : ∀ W : ValuationSubring E,
       W.comap (algebraMap A.henselizationField E) = A.henselizationSubring →
         W = BM.comap f.toRingHom := fun W hW ↦ by
-    obtain ⟨U, hU⟩ := exists_comap_eq (L := M) W
+    obtain ⟨U, hU⟩ := W.exists_comap_eq (algebraMap E M)
     obtain ⟨σ₀, hσ₀⟩ := exists_algEquiv_smul_eq (V₁ := U) (V₂ := BM) <| by
       rw [show BM.comap (algebraMap A.henselizationField M) = A.henselizationSubring by
         rw [henselizationSubring, comap_comap]; rfl,
@@ -179,8 +180,8 @@ private theorem eq_of_comap_eq_separable_henselization (A : ValuationSubring K) 
     let σ := σ₀.liftNormal (SeparableClosure K)
     let σK := A.henselizationField.fixingSubgroupEquiv.symm σ
     have hσ_B : ∀ z, σ z ∈ sepClosureExtension A ↔ z ∈ sepClosureExtension A := fun z ↦ by
-      rw [show σ z = σK.1 z by simp [σK]]
-      exact (mem_decompositionSubgroup_iff _ _).mp (hfix ▸ σK.2) z
+      rw [show σ z = σK.val z by simp [σK]]
+      exact (mem_decompositionSubgroup_iff _ _).mp (hfix ▸ σK.property) z
     have hσ₀_BM : σ₀ • BM = BM := by
       ext m; rw [mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, mem_comap, mem_comap]
       have hlift : σ (algebraMap M (SeparableClosure K) (σ₀⁻¹ m)) =
@@ -205,7 +206,7 @@ instance henselianLocalRing_henselizationSubring (A : ValuationSubring K) :
   obtain ⟨q, _⟩ := ExpChar.exists E; ext x; obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem E q x
   have hpow : ∀ W : ValuationSubring L, x ∈ W ↔ x ^ q ^ n ∈ W := fun W ↦ by
     rw [← W.valuation_le_one_iff, ← W.valuation_le_one_iff, map_pow]
-    exact ⟨fun hx ↦ pow_le_one' hx _, fun hxn ↦ not_lt.mp fun hgt ↦
+    exact ⟨fun hx ↦ pow_le_one hx _, fun hxn ↦ not_lt.mp fun hgt ↦
       not_lt_of_ge hxn (one_lt_pow₀ hgt (pow_pos (expChar_pos E q) n).ne')⟩
   rw [hpow W₁, hpow W₂, ← hy]; exact SetLike.ext_iff.mp hE y
 
@@ -218,14 +219,14 @@ private theorem restrict_mem_decompositionSubgroup_mono (B : ValuationSubring (S
     AlgEquiv.restrictNormalHom M₁.toIntermediateField τ ∈
       (B.comap M₁.toIntermediateField.val.toRingHom).decompositionSubgroup K :=
   (mem_decompositionSubgroup_iff _ _).mpr fun x ↦ by
-    have hmem := (mem_decompositionSubgroup_iff _ _).mp h ⟨x.1, hle x.2⟩
+    have hmem := (mem_decompositionSubgroup_iff _ _).mp h ⟨x.val, hle x.property⟩
     rw [mem_comap, mem_comap] at hmem ⊢
     rwa [show M₁.toIntermediateField.val.toRingHom
-        (AlgEquiv.restrictNormalHom M₁.toIntermediateField τ x) = τ x.1 from
+        (AlgEquiv.restrictNormalHom M₁.toIntermediateField τ x) = τ x.val from
         AlgEquiv.restrictNormalHom_apply M₁.toIntermediateField τ x,
       ← show M₂.toIntermediateField.val.toRingHom
-        (AlgEquiv.restrictNormalHom M₂.toIntermediateField τ ⟨x.1, hle x.2⟩) = τ x.1 from
-        AlgEquiv.restrictNormalHom_apply M₂.toIntermediateField τ ⟨x.1, hle x.2⟩]
+        (AlgEquiv.restrictNormalHom M₂.toIntermediateField τ ⟨x.val, hle x.property⟩) = τ x.val from
+        AlgEquiv.restrictNormalHom_apply M₂.toIntermediateField τ ⟨x.val, hle x.property⟩]
 
 private theorem surj_decompositionSubgroup_restrictNormal_step
     (B : ValuationSubring (SeparableClosure K))
@@ -307,7 +308,7 @@ private theorem mem_fixedField_decompositionSubgroup_of_mem_henselizationField
   (IntermediateField.mem_fixedField_iff _ _).mpr fun σ₀ hσ₀ ↦ by
     obtain ⟨τ, hτD, hτN⟩ :=
       exists_lift_decompositionSubgroup_of_finiteGalois (sepClosureExtension A) N hσ₀
-    exact Subtype.ext <| (show (σ₀ x : SeparableClosure K) = τ x.1 by
+    exact Subtype.ext <| (show (σ₀ x : SeparableClosure K) = τ x.val by
       rw [← hτN, AlgEquiv.restrictNormalHom_apply]).trans
       ((IntermediateField.mem_fixedField_iff _ _).mp hx τ hτD)
 
@@ -357,10 +358,10 @@ private theorem exists_kd_separator {F N : Type*} [Field F] [Field N] [Algebra F
     change BN.valuation (d * u⁻¹) < 1; rwa [map_mul, map_inv₀, hu_BN, inv_one, mul_one]),
     fun emb hemb ↦ ?_⟩
   let σ : N ≃ₐ[F] N := AlgEquiv.ofBijective (emb.liftNormal N) (AlgHom.normal_bijective F N N _)
-  have hσ_eq : ∀ z : Kd, σ z.1 = emb z := fun z ↦ emb.liftNormal_commutes N z
+  have hσ_eq : ∀ z : Kd, σ z.val = emb z := fun z ↦ emb.liftNormal_commutes N z
   have hσ : σ ∉ DN := fun h ↦ hemb <| AlgHom.ext fun z ↦ (hσ_eq z).symm.trans
     ((IntermediateField.mem_fixingSubgroup_iff _ _).mp
-      ((IntermediateField.fixingSubgroup_fixedField DN).symm ▸ h) z.1 z.2)
+      ((IntermediateField.fixingSubgroup_fixedField DN).symm ▸ h) z.val z.property)
   have hW_ne : σ⁻¹ • BN ≠ BN := fun hEq ↦ hσ (by rwa [← inv_mem_iff, MulAction.mem_stabilizer_iff])
   have hne : ∀ δ ∈ DN, δ⁻¹ • (σ⁻¹ • BN) ≠ BN := fun δ hδ hEq ↦ hW_ne <| by
     rw [← smul_inv_smul δ (σ⁻¹ • BN), hEq, MulAction.mem_stabilizer_iff.mp hδ]
@@ -377,7 +378,7 @@ private theorem exists_kd_separator {F N : Type*} [Field F] [Field N] [Algebra F
     exact Finset.prod_eq_one fun δ hδ ↦ (valuation_smul_apply_eq_one_iff (σ⁻¹ • BN) δ).mpr
       (hw_other _ (Finset.mem_image.mpr ⟨δ⁻¹ * σ⁻¹, Finset.mem_univ _, mul_smul _ _ _⟩)
         (hne δ (Finset.mem_filter.mp hδ).2))
-  have hu_pos : 0 < BN.valuation (emb uKd) := zero_lt_iff.mpr <| BN.valuation.ne_zero_iff.mpr <|
+  have hu_pos : 0 < BN.valuation (emb uKd) := pos_iff_ne_zero.mpr <| BN.valuation.ne_zero_iff.mpr <|
     (map_ne_zero emb).mpr fun h0 ↦ by
       have := congrArg Subtype.val h0; simp [uKd] at this; simp [this] at hu_BN
   refine ⟨hu_lt, ?_⟩; rw [← hσ_eq tKd]; change 1 < BN.valuation (σ (d * u⁻¹))
@@ -390,7 +391,7 @@ private theorem exists_pow_pred_of_finite {α : Type*} [Finite α] {P : ℕ → 
   classical
   cases nonempty_fintype α; by_contra hall; push Not at hall
   choose af haf using fun m : Fin (Fintype.card α + 1) ↦
-    hall (m.1 + 1) (Nat.succ_le_succ (Nat.zero_le m.1))
+    hall (m.val + 1) (Nat.succ_le_succ (Nat.zero_le m.val))
   obtain ⟨m₁, m₂, hm_ne, ha_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt af
     (by rw [Fintype.card_fin]; exact Nat.lt_succ_self _)
   exact (lt_or_gt_of_ne (Fin.val_ne_of_ne hm_ne)).elim
@@ -448,17 +449,18 @@ private theorem valuation_coeff_eq_prod_of_unique_max {F N : Type*}
       ∏ x ∈ A, v x = (∏ x ∈ A \ B, v x) * ∏ x ∈ A ∩ B, v x := fun A B ↦ by
     rw [← Finset.prod_union (Finset.disjoint_sdiff_inter A B), Finset.sdiff_union_inter]
   rw [hsplit T M, hsplit M T, Finset.inter_comm M T, ← Finset.prod_attach (T \ M),
-    ← Finset.prod_attach (M \ T), show (∏ y ∈ (M \ T).attach, v y.1) = ∏ x ∈ (T \ M).attach,
-      v (e x).1 from (Fintype.prod_equiv e (fun x ↦ v (e x).1) (fun y ↦ v y.1) fun _ ↦ rfl).symm]
+    ← Finset.prod_attach (M \ T), show (∏ y ∈ (M \ T).attach, v y.val) = ∏ x ∈ (T \ M).attach,
+      v (e x).val from (Fintype.prod_equiv e (fun x ↦ v (e x).val)
+          (fun y ↦ v y.val) fun _ ↦ rfl).symm]
   refine mul_lt_mul_of_pos_right ?_ (Finset.prod_pos fun x hx ↦
     hc.trans_le (hM_ge x (Finset.mem_inter.mp hx).2))
-  rcases eq_or_ne (∏ x ∈ (T \ M).attach, v x.1) 0 with h0 | hpos
+  rcases eq_or_ne (∏ x ∈ (T \ M).attach, v x.val) 0 with h0 | hpos
   · rw [h0]; exact Finset.prod_pos fun x _ ↦
-      hc.trans_le (hM_ge (e x).1 (Finset.mem_sdiff.mp (e x).2).1)
+      hc.trans_le (hM_ge (e x).val (Finset.mem_sdiff.mp (e x).property).1)
   · exact Finset.prod_lt_prod_of_nonempty₀
-      (fun x hx ↦ zero_lt_iff.mpr ((Finset.prod_ne_zero_iff.mp hpos) x hx))
-      (fun x _ ↦ (hnotM_lt x.1 (Finset.mem_sdiff.mp x.2).2).trans_le
-        (hM_ge (e x).1 (Finset.mem_sdiff.mp (e x).2).1)) hne
+      (fun x hx ↦ pos_iff_ne_zero.mpr ((Finset.prod_ne_zero_iff.mp hpos) x hx))
+      (fun x _ ↦ (hnotM_lt x.val (Finset.mem_sdiff.mp x.property).2).trans_le
+        (hM_ge (e x).val (Finset.mem_sdiff.mp (e x).property).1)) hne
 
 /-- Every unit-valuation element of the decomposition fixed field in a finite Galois extension
 `N / F` is approximated in residue by an element of `F`. -/
@@ -525,11 +527,11 @@ theorem residueField_henselizationSubring_bijective (A : ValuationSubring K) :
   by_cases hx_max : (⟨x, hxA⟩ : A.henselizationSubring) ∈ maximalIdeal A.henselizationSubring
   · exact ⟨0, by rw [map_zero, (residue_eq_zero_iff _).mpr hx_max]⟩
   let N := FiniteGaloisIntermediateField.adjoin K {(x : SeparableClosure K)}
-  let xN : N := ⟨x.1, FiniteGaloisIntermediateField.subset_adjoin K _ rfl⟩
+  let xN : N := ⟨x.val, FiniteGaloisIntermediateField.subset_adjoin K _ rfl⟩
   let BN : ValuationSubring N := (sepClosureExtension A).comap N.toIntermediateField.val.toRingHom
   have hBN : BN.comap (algebraMap K N) = A := by rw [comap_comap]; exact comap_sepClosureExtension A
   obtain ⟨a, ha_lt⟩ := exists_valuation_sub_lt_one_of_mem_fixedField_decompositionSubgroup A BN hBN
-    (xKd := ⟨xN, mem_fixedField_decompositionSubgroup_of_mem_henselizationField A N x.2⟩)
+    (xKd := ⟨xN, mem_fixedField_decompositionSubgroup_of_mem_henselizationField A N x.property⟩)
     (le_antisymm ((BN.valuation_le_one_iff xN).mpr hxA) (not_lt.mp fun hlt ↦ hx_max <|
       coe_mem_nonunits_iff.mp <| by
         change x ∈ A.henselizationSubring.nonunits; rw [henselizationSubring, mem_nonunits_comap]
@@ -560,7 +562,7 @@ theorem exists_valuation_eq_of_mem_fixedField_decompositionSubgroup {F N : Type*
   let Kd := IntermediateField.fixedField (BN.decompositionSubgroup F)
   obtain ⟨uKd, _, hu_BN, -, hu_other⟩ := exists_kd_separator A BN hBN
   have hxN_pos : 0 < BN.valuation (xKd : N) :=
-    zero_lt_iff.mpr (BN.valuation.ne_zero_iff.mpr (Subtype.coe_ne_coe.mpr hx0))
+    pos_iff_ne_zero.mpr (BN.valuation.ne_zero_iff.mpr (Subtype.coe_ne_coe.mpr hx0))
   obtain ⟨m, -, hm_ne⟩ := exists_pow_pred_of_finite
     (P := fun m (emb : Kd →ₐ[F] N) ↦
       emb ≠ Kd.val ∧ BN.valuation (emb (xKd * uKd ^ m)) = BN.valuation (xKd : N))
@@ -593,7 +595,7 @@ theorem exists_valuation_eq_of_mem_fixedField_decompositionSubgroup {F N : Type*
   · exact ⟨c₁, by rw [hc₁_val, Finset.prod_insert hKd_not_Big, hBig_empty, Finset.prod_empty,
       mul_one, hy_BN]⟩
   · obtain ⟨emb_min, hemb_min_mem, hemb_min_le⟩ := Big.exists_min_image
-      (fun emb ↦ BN.valuation (emb yKd)) (Finset.nonempty_iff_ne_empty.mpr hBig_empty)
+      (fun emb ↦ BN.valuation (emb yKd)) (Finset.ne_empty_iff_nonempty.mp hBig_empty)
     have hc'_gt := (Finset.mem_filter.mp hemb_min_mem).2; let c₀ : F := p.coeff (r - Big.card)
     have hc₀_val : BN.valuation (algebraMap F N c₀) = ∏ emb ∈ Big, BN.valuation (emb yKd) :=
       valuation_coeff_eq_prod_of_unique_max hp BN (hxN_pos.trans hc'_gt) hemb_min_le fun emb hemb ↦
@@ -610,17 +612,17 @@ theorem exists_valuation_algebraMap_eq_henselizationSubring (A : ValuationSubrin
     ∃ a : K, A.henselizationSubring.valuation (algebraMap K A.henselizationField a) =
       A.henselizationSubring.valuation x := by
   let N := FiniteGaloisIntermediateField.adjoin K {(x : SeparableClosure K)}
-  let xN : N := ⟨x.1, FiniteGaloisIntermediateField.subset_adjoin K _ rfl⟩
+  let xN : N := ⟨x.val, FiniteGaloisIntermediateField.subset_adjoin K _ rfl⟩
   let B := sepClosureExtension A; let BN : ValuationSubring N := B.comap N.toIntermediateField.val
   obtain ⟨a, ha_eq⟩ := exists_valuation_eq_of_mem_fixedField_decompositionSubgroup A BN
     (by rw [comap_comap]; exact comap_sepClosureExtension A)
-    ⟨xN, mem_fixedField_decompositionSubgroup_of_mem_henselizationField A N x.2⟩
+    ⟨xN, mem_fixedField_decompositionSubgroup_of_mem_henselizationField A N x.property⟩
   have hle : ∀ {F : Type u} [Field F] (f : F →+* SeparableClosure K) {y z : F},
       (B.comap f).valuation y ≤ (B.comap f).valuation z ↔
         B.valuation (f y) ≤ B.valuation (f z) := fun {F _} f {y z} ↦ by
     by_cases hz : z = 0; · simp [hz]
-    rw [← div_le_one₀ (zero_lt_iff.mpr ((B.comap f).valuation.ne_zero_iff.mpr hz)),
-      ← div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr ((map_ne_zero f).mpr hz))),
+    rw [← div_le_one₀ (pos_iff_ne_zero.mpr ((B.comap f).valuation.ne_zero_iff.mpr hz)),
+      ← div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr ((map_ne_zero f).mpr hz))),
       ← map_div₀, ← map_div₀, valuation_le_one_iff, valuation_le_one_iff, mem_comap, map_div₀]
   refine ⟨a, ?_⟩; rw [henselizationSubring, le_antisymm_iff, hle, hle]
   let fN := N.toIntermediateField.val.toRingHom
@@ -639,8 +641,8 @@ private noncomputable def ringEquivHenselizationSubringOfEqBot {A : ValuationSub
     ⟨fun _ _ hab ↦ Subtype.ext ((algebraMap K A.henselizationField).injective
         (congrArg Subtype.val hab)),
      fun y ↦ ⟨⟨e.symm y, (A.algebraMap_mem_henselizationSubring_iff).mp <|
-        ((he (e.symm y)).trans (e.apply_symm_apply y.1)).symm ▸ y.2⟩,
-      Subtype.ext ((he (e.symm y)).trans (e.apply_symm_apply y.1))⟩⟩
+        ((he (e.symm y)).trans (e.apply_symm_apply y.val)).symm ▸ y.property⟩,
+      Subtype.ext ((he (e.symm y)).trans (e.apply_symm_apply y.val))⟩⟩
 
 /-- If `A` is already a Henselian valuation subring of `K`, then its henselization field coincides
 with `K` (`⊥`). -/

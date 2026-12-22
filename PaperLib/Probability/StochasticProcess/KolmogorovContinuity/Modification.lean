@@ -30,6 +30,11 @@ patches compact-horizon modifications into globally continuous locally Hölder m
   `ProbabilityTheory.exists_stronglyAdapted_locallyHolder_modification_nnreal`,
   `ProbabilityTheory.IsAEKolmogorovProcess.exists_locallyHolder_modification_nnreal`: global
   continuous locally Hölder modifications on `ℝ≥0` and their strongly adapted companion.
+
+## References
+
+* Pedro J. Catuogno, Diego S. Ledesma, *Weak solutions for stochastic differential equations
+  with additive fractional noise*, arXiv:2206.07159 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ private noncomputable def rawHolderModIcc
   exact fun t ω ↦
     if a < b ∧ ∀ m : ℕ, MemHolderOn (kolmogorovSeqExp p q m) (X · ω) (dyadicGridSet a b) then
       ((isUniformInducing_val (dyadicGridSet a b)).isDenseInducing
-        (dense_dyadicGridSet hab).denseRange_val).extend
+        (dense_dyadicGridSet hab).denseRange_subtypeVal).extend
         ((dyadicGridSet a b).domRestrict (X · ω)) t
     else if a < b then Classical.arbitrary E else X ⟨a, ⟨le_rfl, hab⟩⟩ ω
 
@@ -116,7 +121,7 @@ theorem IsAEKolmogorovProcess.exists_holderModification_Icc
         obtain ⟨g, hg_hold, hg_eq⟩ := hC.extend_of_dense (dense_dyadicGridSet hab)
         have hu := hC.holderWith.uniformContinuous hm_pos
         have hi := isUniformInducing_val (dyadicGridSet a b)
-        have hd := (dense_dyadicGridSet hab).denseRange_val
+        have hd := (dense_dyadicGridSet hab).denseRange_subtypeVal
         set ext_fn := (hi.isDenseInducing hd).extend ((dyadicGridSet a b).domRestrict (X · ω))
         have hext_eq : EqOn ext_fn (X · ω) (dyadicGridSet a b) :=
           fun s hs ↦ uniformly_extend_of_ind hi hd hu ⟨s, hs⟩
@@ -157,7 +162,7 @@ theorem IsAEKolmogorovProcess.exists_holderModification_Icc
       obtain ⟨C, hC⟩ := hgood 0
       have hu := hC.holderWith.uniformContinuous (kolmogorovSeqExp_pos hX.p_pos hq 0)
       have hi := isUniformInducing_val (dyadicGridSet a b)
-      have hd := (dense_dyadicGridSet hab).denseRange_val
+      have hd := (dense_dyadicGridSet hab).denseRange_subtypeVal
       have hext_eq (k : ℕ) : Y (seq (ns k)) ω = X (seq (ns k)) ω := by
         change (if a < b ∧
             ∀ m : ℕ, MemHolderOn (kolmogorovSeqExp p q m) (X · ω) (dyadicGridSet a b) then
@@ -168,7 +173,7 @@ theorem IsAEKolmogorovProcess.exists_holderModification_Icc
       exact tendsto_nhds_unique hω_lim ((((hY_cont ω).tendsto t).comp
         (hseq_tendsto.comp hns_mono.tendsto_atTop)).congr hext_eq)
     · have ht_eq : t = ⟨a, ⟨le_rfl, hab⟩⟩ :=
-        Subtype.ext (t.2.1.antisymm ((hab.antisymm (not_lt.mp hlt)) ▸ t.2.2)).symm
+        Subtype.ext (t.property.1.antisymm ((hab.antisymm (not_lt.mp hlt)) ▸ t.property.2)).symm
       filter_upwards with ω; rw [ht_eq]; symm
       change (if a < b ∧
           ∀ m : ℕ, MemHolderOn (kolmogorovSeqExp p q m) (X · ω) (dyadicGridSet a b) then _
@@ -218,16 +223,17 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [MetricSpace E] [CompleteSpace E] [Nonempty E]
 
 private def nnrealIccToRealIcc (K : ℕ) (t : Icc (0 : ℝ≥0) K) : Icc (0 : ℝ) K :=
-  ⟨(t.1 : ℝ), ⟨t.1.coe_nonneg, by exact_mod_cast t.2.2⟩⟩
+  ⟨(t.val : ℝ), ⟨t.val.coe_nonneg, by exact_mod_cast t.property.2⟩⟩
 
 private def realIccToNNRealIcc (K : ℕ) (s : Icc (0 : ℝ) K) : Icc (0 : ℝ≥0) K :=
-  ⟨Real.toNNReal s.1, ⟨zero_le, by
-    rw [← NNReal.coe_le_coe, Real.coe_toNNReal s.1 s.2.1]; exact s.2.2⟩⟩
+  ⟨Real.toNNReal s.val, ⟨zero_le, by
+    rw [← NNReal.coe_le_coe, Real.coe_toNNReal s.val s.property.1]; exact s.property.2⟩⟩
 
 private lemma isometry_realIccToNNRealIcc (K : ℕ) : Isometry (realIccToNNRealIcc K) :=
   Isometry.of_dist_eq fun s₁ s₂ ↦ by
-    change dist (Real.toNNReal s₁.1) (Real.toNNReal s₂.1) = dist s₁.1 s₂.1
-    rw [NNReal.dist_eq, Real.coe_toNNReal s₁.1 s₁.2.1, Real.coe_toNNReal s₂.1 s₂.2.1, Real.dist_eq]
+    change dist (Real.toNNReal s₁.val) (Real.toNNReal s₂.val) = dist s₁.val s₂.val
+    rw [NNReal.dist_eq, Real.coe_toNNReal s₁.val s₁.property.1, Real.coe_toNNReal s₂.val
+        s₂.property.1, Real.dist_eq]
 
 private lemma isometry_nnrealIccToRealIcc (K : ℕ) : Isometry (nnrealIccToRealIcc K) :=
   Isometry.of_dist_eq fun _ _ ↦ rfl
@@ -274,8 +280,9 @@ theorem exists_locallyHolder_modification_nnreal {p q : ℝ} {X : ℝ≥0 → Ω
   have hcompat_all : ∀ᵐ ω ∂P, Coh ω :=
     ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun hkm ↦ by
       let incl : Icc (0 : ℝ≥0) (k + 1 : ℕ) → Icc (0 : ℝ≥0) (m + 1 : ℕ) :=
-        fun t ↦ ⟨t.1, ⟨zero_le, t.2.2.trans (by exact_mod_cast Nat.add_le_add_right hkm 1)⟩⟩
-      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtype_val _
+        fun t ↦ ⟨t.val, ⟨zero_le, t.property.2.trans
+            (by exact_mod_cast Nat.add_le_add_right hkm 1)⟩⟩
+      have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtypeVal _
       have hmod_km := (hYk_mod k).symm.trans ((hYk_mod m).reindex incl)
       filter_upwards [hmod_km.indistinguishable_of_continuous (.of_forall (hYk_cont k))
         (.of_forall fun ω ↦ (hYk_cont m ω).comp hincl_cont)] with ω hω t ht
@@ -284,11 +291,11 @@ theorem exists_locallyHolder_modification_nnreal {p q : ℝ} {X : ℝ≥0 → Ω
   let Y : ℝ≥0 → Ω → E := fun t ω ↦
     if Coh ω then Yk ⌈t⌉₊ ⟨t, ⟨zero_le, (Nat.le_ceil t).trans (by norm_cast; omega)⟩⟩ ω else x₀
   have hY_eq_stage (ω : Ω) (hω : Coh ω) (N : ℕ) (t : Icc (0 : ℝ≥0) (N + 1 : ℕ)) :
-      Y t.1 ω = Yk N t ω := by
+      Y t.val ω = Yk N t ω := by
     simp only [Y, ite_eq_left hω]
-    rcases le_total ⌈t.1⌉₊ N with hle | hge
-    · exact hω ⌈t.1⌉₊ N hle t.1 ((Nat.le_ceil t.1).trans (by norm_cast; omega))
-    · exact (hω N ⌈t.1⌉₊ hge t.1 t.2.2).symm
+    rcases le_total ⌈t.val⌉₊ N with hle | hge
+    · exact hω ⌈t.val⌉₊ N hle t.val ((Nat.le_ceil t.val).trans (by norm_cast; omega))
+    · exact (hω N ⌈t.val⌉₊ hge t.val t.property.2).symm
   have hY_hold (ω : Ω) (γ : ℝ≥0) (hγ₀ : 0 < (γ : ℝ)) (hγ : (γ : ℝ) < (q - 1) / p) (T : ℝ≥0) :
       MemHolderOn γ (Y · ω) (Icc 0 T) := by
     by_cases hω : Coh ω

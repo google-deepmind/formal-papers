@@ -1,7 +1,13 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 
 import Mathlib.Analysis.MeanInequalities
@@ -29,6 +35,12 @@ Sobolev Spaces*, 2nd ed., GSM vol. 181, AMS, Theorem 7.34 and Corollary 7.36.
   `MeasureTheory.leoni_scalar_interp_sub_min`, `MeasureTheory.leoni_scalar_interp_unit_id`,
   `MeasureTheory.not_leoni_scalar_interp_without_deriv`,
   `MeasureTheory.not_leoni_scalar_interp_of_gt_length`.
+
+## References
+
+* Parsa Moradi, Behrooz Tahmasebi, Mohammad Ali Maddah-Ali, *Coded Computing for Resilient
+  Distributed Computing: A Learning-Theoretic Framework*, arXiv:2406.00300 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

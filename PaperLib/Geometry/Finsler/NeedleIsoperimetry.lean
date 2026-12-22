@@ -28,7 +28,7 @@ under standard Lean axioms.
 - S. Ohta, *Comparison Finsler Geometry*, Springer Monographs in Mathematics, Springer, 2021,
   Chapter 15, DOI `10.1007/978-3-030-80650-7`.
 -
-  (`\label{sec:finsler-needle-isoperimetry}`).
+.
 
 Proved entirely under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -60,8 +60,8 @@ theorem finite_balanced_profile_lower_bound {m : ℕ} {w u : Fin m → ℝ} {q' 
     ∃ k : Fin m,
       (1 - δ' / (q' * (1 - q'))) * gaussianIsoperimetricProfile q' ≤
         gaussianIsoperimetricProfile (u k) +
-          if 0 < k.1 then
-            gaussianIsoperimetricProfile (u ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+          if 0 < k.val then
+            gaussianIsoperimetricProfile (u ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
           else 0 := by
   have hm_pos : 0 < m := by
     by_contra hm0
@@ -70,24 +70,24 @@ theorem finite_balanced_profile_lower_bound {m : ℕ} {w u : Fin m → ℝ} {q' 
     simp only [Finset.univ_eq_empty, Finset.sum_empty] at hsum
     linarith [hq'.1]
   have htele : ∀ r : ℕ, (hr : r < m) →
-      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ r), (u j - w j) ≤ u ⟨r, hr⟩ := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val ≤ r), (u j - w j) ≤ u ⟨r, hr⟩ := by
     intro r
     induction r with
     | zero =>
       intro hr
-      have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ 0) = {⟨0, hr⟩} := by
+      have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.val ≤ 0) = {⟨0, hr⟩} := by
         ext j; simp [Fin.ext_iff]
       rw [hfilt, Finset.sum_singleton]
       linarith [(hwu ⟨0, hr⟩).1]
     | succ r ih =>
       intro hr
       have hr' : r < m := Nat.lt_of_succ_lt hr
-      have hsplit : Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ r + 1) =
-          insert ⟨r + 1, hr⟩ (Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ r)) := by
+      have hsplit : Finset.univ.filter (fun j : Fin m ↦ j.val ≤ r + 1) =
+          insert ⟨r + 1, hr⟩ (Finset.univ.filter (fun j : Fin m ↦ j.val ≤ r)) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         omega
-      have hnotmem : (⟨r + 1, hr⟩ : Fin m) ∉ Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ r) := by
+      have hnotmem : (⟨r + 1, hr⟩ : Fin m) ∉ Finset.univ.filter (fun j : Fin m ↦ j.val ≤ r) := by
         simp
       rw [hsplit, Finset.sum_insert hnotmem]
       have hprev := ih hr'
@@ -95,7 +95,7 @@ theorem finite_balanced_profile_lower_bound {m : ℕ} {w u : Fin m → ℝ} {q' 
       linarith
   have hex : ∃ r : ℕ, ∃ hr : r < m, q' ≤ u ⟨r, hr⟩ := by
     refine ⟨m - 1, Nat.sub_lt hm_pos Nat.one_pos, ?_⟩
-    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ m - 1) = Finset.univ := by
+    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.val ≤ m - 1) = Finset.univ := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]; omega
     have h := htele (m - 1) (Nat.sub_lt hm_pos Nat.one_pos)
     rwa [hfilt, hsum] at h
@@ -128,15 +128,15 @@ theorem finite_balanced_profile_lower_bound {m : ℕ} {w u : Fin m → ℝ} {q' 
       gaussianIsoperimetricProfile (u k) :=
     mul_gaussianIsoperimetricProfile_le_right hq'.1.le hq_le (hwu k).2.2 hq'.2
   have hleft : (S / q') * gaussianIsoperimetricProfile q' ≤
-      if 0 < k.1 then
-        gaussianIsoperimetricProfile (u ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+      if 0 < k.val then
+        gaussianIsoperimetricProfile (u ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
       else 0 := by
     split_ifs with hk0
     · have hr₀_pos : 0 < r₀ := hk0
       have hk1_lt : r₀ - 1 < m := Nat.lt_of_le_of_lt (Nat.sub_le _ _) hr₀
       have hS_le_u : S ≤ u ⟨r₀ - 1, hk1_lt⟩ := by
         have hfeq : Finset.univ.filter (· < k) =
-            Finset.univ.filter (fun j : Fin m ↦ j.1 ≤ r₀ - 1) := by
+            Finset.univ.filter (fun j : Fin m ↦ j.val ≤ r₀ - 1) := by
           ext j
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, k]
           omega
@@ -255,19 +255,19 @@ theorem FinslerNeedle.one_sided_balanced_isoperimetric (hn : 1 ≤ n)
       by_contra hgt
       push Not at hgt
       exact hs₂.2 (Set.mem_biUnion hs₁.1 ⟨⟨hlt, by linarith⟩, hA_sub hs₂.1⟩)
-    have hr : ∀ s : (A \ V : Set ℝ), ∃ r : ℚ, s.1 - ε < (r : ℝ) ∧ (r : ℝ) < s.1 :=
-      fun s ↦ exists_rat_btwn (by linarith : s.1 - ε < s.1)
+    have hr : ∀ s : (A \ V : Set ℝ), ∃ r : ℚ, s.val - ε < (r : ℝ) ∧ (r : ℝ) < s.val :=
+      fun s ↦ exists_rat_btwn (by linarith : s.val - ε < s.val)
     choose f hf using hr
     have hf_inj : Function.Injective f := by
       intro s₁ s₂ heq
       by_contra hne
       rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hne) with hlt | hgt
-      · have h1 := hdisj s₁.1 s₁.2 s₂.1 s₂.2 hlt
+      · have h1 := hdisj s₁.val s₁.property s₂.val s₂.property hlt
         have h2 := (hf s₁).2
         have h3 := (hf s₂).1
         rw [heq] at h2
         linarith
-      · have h1 := hdisj s₂.1 s₂.2 s₁.1 s₁.2 hgt
+      · have h1 := hdisj s₂.val s₂.property s₁.val s₁.property hgt
         have h2 := (hf s₂).2
         have h3 := (hf s₁).1
         rw [heq] at h3
@@ -929,8 +929,8 @@ theorem FinslerNeedle.one_sided_balanced_isoperimetric (hn : 1 ≤ n)
         gaussianIsoperimetricProfile q' - K * ε ≤
       (N.paramMeasure (V \ A)).toReal / (Z * ε) := by
     have hmul := mul_le_mul_of_nonneg_left hk₀ (Real.sqrt_nonneg K)
-    by_cases hk0_pos : 0 < k₀.1
-    · set k₁ : Fin m := ⟨k₀.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k₀.2⟩
+    by_cases hk0_pos : 0 < k₀.val
+    · set k₁ : Fin m := ⟨k₀.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k₀.isLt⟩
       simp only [hk0_pos, ite_true] at hmul
       have hne : k₁ ≠ k₀ := fun h ↦ by
         have := congr_arg Fin.val h; simp only [k₁] at this; omega

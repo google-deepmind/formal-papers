@@ -39,6 +39,12 @@ This module extends the Thompson part-metric fixed-point theory from
 - `Metric.existsUnique_isFixedPt_eventually_contraction_finTwo`,
   `Metric.not_global_thompson_contraction_finTwo`,
   `Metric.thompsonDist_sumElim_finTwo_witness`: positive and negative witnesses on `Fin 2`.
+
+## References
+
+* Kuilong Yang, Zengfu Wang, Hua Lan, *On the Convergence of Belief Propagation for Multipath
+  Data Association in Target Tracking*, arXiv:2607.08521 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,12 @@ and density factorization identities underlying SUN--Probit conjugate Bayesian u
 * `ProbabilityTheory.exists_sun_probit_conjugate_witness`,
   `ProbabilityTheory.exists_unifiedSkewNormalPDFReal_ne_gaussianPDFReal`: concrete non-degenerate
   witnesses on `Fin 1`.
+
+## References
+
+* Dafne Zorzetto, Antonio Canale, Fabrizia Mealli, Francesca Dominici, Falco J. Bargagli-Stoffi,
+  *Bayesian Nonparametrics for Principal Stratification with Continuous Post-Treatment
+  Variables*, arXiv:2405.17669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

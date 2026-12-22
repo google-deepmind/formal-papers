@@ -476,9 +476,9 @@ private theorem largeRe_for_fixed_N {N p m r : ℕ} {c₁ c₂ c₃ ε C_B C_M C
       have hpow : (N : ℝ) ^ 7 = (N : ℝ) * (N : ℝ) ^ 6 := by ring
       nlinarith only [hN1000r, hN6, hpow]
     push_cast; linarith only [hc, hdiv, h2]
-  let zG (j : Fin (KE + 1)) : ℂ := ⟨natGrid 4 E_max h j.1, η₂⟩
+  let zG (j : Fin (KE + 1)) : ℂ := ⟨natGrid 4 E_max h j.val, η₂⟩
   have hzG_re (j : Fin (KE + 1)) : 4 ≤ (zG j).re ∧ (zG j).re ≤ E_max :=
-    natGrid_mem hEmax_ge4 hh_pos.le j.1
+    natGrid_mem hEmax_ge4 hh_pos.le j.val
   set IG₂ : ℝ := 5 * (N : ℝ) ^ (-(3 : ℝ) / 50)
   set Moff₂ : ℝ := 7 * (N : ℝ) ^ (-(3 : ℝ) / 50)
   set τ₂ : ℝ := (N : ℝ) ^ (-(3 : ℝ) / 20)

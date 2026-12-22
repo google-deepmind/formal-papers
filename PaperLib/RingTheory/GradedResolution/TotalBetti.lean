@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.GradedResolution.MinimalResolution
 
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Comparison
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -41,6 +42,11 @@ comparison `TauCeti.polyTotalBetti_eq_mvPolyTotalBetti` and universe-lift bridge
   comparison.
 * `TauCeti.witness_totalBetti_finTwo_rat`, `TauCeti.witness_freeHom_constCoeff_finTwo_rat`:
   concrete `[Nontrivial]` and `I = ⊤` witnesses on `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* Guillermo Alesandroni, Christopher Chin, Noah Ripke, *Characterizing Steiner systems via Betti
+  numbers of monomial ideals*, arXiv:2609.31783 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,9 +405,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] (k : Type uk) [Field k] [Line
 private noncomputable def cocycleToExt (R : ProjectiveResolution X) (m : ℕ) :
     LinearMap.ker (Linear.leftComp k Y (R.complex.d (m + 2) (m + 1))) →ₗ[k]
       Ext.{w} X Y (m + 1) where
-  toFun f := R.extMk f.1 (m + 2) rfl f.2
-  map_add' f g := (R.add_extMk f.1 g.1 (m + 2) rfl f.2 g.2).symm
-  map_smul' c f := (R.smul_extMk c f.1 (m + 2) rfl f.2).symm
+  toFun f := R.extMk f.val (m + 2) rfl f.property
+  map_add' f g := (R.add_extMk f.val g.val (m + 2) rfl f.property g.property).symm
+  map_smul' c f := (R.smul_extMk c f.val (m + 2) rfl f.property).symm
 
 private theorem cocycleToExt_surjective (R : ProjectiveResolution X) (m : ℕ) :
     Function.Surjective (cocycleToExt k (Y := Y) R m) := fun α ↦ by
@@ -475,7 +481,7 @@ theorem finrank_ext_succ_lt_finrank_hom_of_differential_comp_ne_zero (R : Projec
       change R.complex.d (n + 2) (n + 1) ≫ (R.complex.d (n + 1) n ≫ g) = 0
       rw [← Category.assoc, R.complex.d_comp_d, Limits.zero_comp]⟩
   have hdg0 : dg ≠ 0 := fun h0 ↦ hg (congrArg Subtype.val h0)
-  have hker : q dg = 0 := (R.extMk_eq_zero_iff dg.1 (n + 2) rfl dg.2 n rfl).mpr ⟨g, rfl⟩
+  have hker : q dg = 0 := (R.extMk_eq_zero_iff dg.val (n + 2) rfl dg.property n rfl).mpr ⟨g, rfl⟩
   have hker_ne : LinearMap.ker q ≠ ⊥ := fun hbot ↦ hdg0 <| by
     rw [← Submodule.mem_bot k, ← hbot, LinearMap.mem_ker]; exact hker
   have hker_pos : 0 < Module.finrank k (LinearMap.ker q) :=

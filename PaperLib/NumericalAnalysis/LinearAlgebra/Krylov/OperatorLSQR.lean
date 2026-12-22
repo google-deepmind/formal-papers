@@ -38,6 +38,11 @@ proved under standard Lean axioms:
 * `LinearMap.lsqrState`, `LinearMap.lsqrIterate`,
   `LinearMap.lsqrIterate_eq_gkbApprox_of_gkbGamma_ne_zero`, `LinearMap.lsqrIterate_eq_gkbApprox`,
   `LinearMap.lsqrIterate_gkbTerminateStep`, `LinearMap.exists_gkbTerminateStep_eq_two`.
+
+## References
+
+* Haibo Li, *Krylov iterative methods for linear least squares problems with linear equality
+  constraints*, arXiv:2501.01655 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -113,8 +113,8 @@ instance instFintypeMultiIndex (n k : ℕ) : Fintype (MultiIndex n k) := by
   have hfin : Finite (MultiIndex n k) :=
     Finite.of_injective
       (f := fun α : MultiIndex n k ↦ fun i : Fin n ↦
-        (⟨α.1 i, Nat.lt_succ_of_le (by
-          have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.1 j)) (Finset.mem_univ i)
+        (⟨α.val i, Nat.lt_succ_of_le (by
+          have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.val j)) (Finset.mem_univ i)
           omega)⟩ : Fin (k + 1)))
       fun α β h ↦ by ext i; exact congrArg Fin.val (congrFun h i)
   exact Fintype.ofFinite (MultiIndex n k)
@@ -125,15 +125,15 @@ namespace MultiIndex
 def zero {n : ℕ} : MultiIndex n 0 :=
   ⟨0, by simp⟩
 
-theorem zero_def {n : ℕ} : (zero (n := n)).1 = 0 := by rfl
+theorem zero_def {n : ℕ} : (zero (n := n)).val = 0 := by rfl
 
 @[simp, grind =]
-theorem zero_apply {n : ℕ} (i : Fin n) : (zero (n := n)).1 i = 0 := by rfl
+theorem zero_apply {n : ℕ} (i : Fin n) : (zero (n := n)).val i = 0 := by rfl
 
 /-- Every multi-index of total order `0` equals `MultiIndex.zero`. -/
 theorem eq_zero {n : ℕ} (α : MultiIndex n 0) : α = zero := by
   ext i
-  exact (Finset.sum_eq_zero_iff.mp α.2) i (Finset.mem_univ i)
+  exact (Finset.sum_eq_zero_iff.mp α.property) i (Finset.mem_univ i)
 
 /-- `MultiIndex n 0` has `MultiIndex.zero` as its unique inhabitant. -/
 instance instUniqueZero (n : ℕ) : Unique (MultiIndex n 0) where
@@ -145,11 +145,11 @@ def single {n : ℕ} (i : Fin n) : MultiIndex n 1 :=
   ⟨fun j ↦ if j = i then 1 else 0, by simp⟩
 
 theorem single_def {n : ℕ} (i : Fin n) :
-    (single i).1 = fun j ↦ if j = i then 1 else 0 := by rfl
+    (single i).val = fun j ↦ if j = i then 1 else 0 := by rfl
 
 @[simp, grind =]
 theorem single_apply {n : ℕ} (i j : Fin n) :
-    (single i).1 j = if j = i then 1 else 0 := by rfl
+    (single i).val j = if j = i then 1 else 0 := by rfl
 
 /-- `MultiIndex.single` is injective on `Fin n`. -/
 theorem single_injective {n : ℕ} : Function.Injective (single (n := n)) := by
@@ -160,12 +160,12 @@ theorem single_injective {n : ℕ} : Function.Injective (single (n := n)) := by
   exact hij'
 
 private theorem exists_coord_eq_one {n : ℕ} (α : MultiIndex n 1) :
-    ∃ i : Fin n, α.1 i = 1 := by
+    ∃ i : Fin n, α.val i = 1 := by
   by_contra h; push Not at h
-  have h0 : ∀ i : Fin n, α.1 i = 0 := fun i ↦ by
-    have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.1 j)) (Finset.mem_univ i)
+  have h0 : ∀ i : Fin n, α.val i = 0 := fun i ↦ by
+    have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.val j)) (Finset.mem_univ i)
     have hne := h i; omega
-  have hsum : ∑ i : Fin n, α.1 i = 0 := Finset.sum_eq_zero fun i _ ↦ h0 i
+  have hsum : ∑ i : Fin n, α.val i = 0 := Finset.sum_eq_zero fun i _ ↦ h0 i
   omega
 
 /-- Every multi-index `α : MultiIndex n 1` of total order `1` equals `MultiIndex.single i` for a
@@ -177,9 +177,9 @@ theorem eq_single {n : ℕ} (α : MultiIndex n 1) : ∃! i : Fin n, α = single 
     by_cases hji : j = i
     · subst hji; simp [hi]
     · simp only [hji, ↓reduceIte]
-      have hsum := Finset.add_sum_erase Finset.univ α.1 (Finset.mem_univ i)
-      rw [α.2, hi] at hsum
-      have hrest : ∑ l ∈ Finset.univ.erase i, α.1 l = 0 := by omega
+      have hsum := Finset.add_sum_erase Finset.univ α.val (Finset.mem_univ i)
+      rw [α.property, hi] at hsum
+      have hrest : ∑ l ∈ Finset.univ.erase i, α.val l = 0 := by omega
       exact (Finset.sum_eq_zero_iff.mp hrest) j (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
   exact ⟨i, hα, fun j hj ↦ single_injective (hj.symm.trans hα)⟩
 
@@ -300,7 +300,7 @@ theorem contDiff_iteratedPartialDeriv (α : Fin n → ℕ)
 
 private theorem foldr_single_notMem (i : Fin n) (l : List (Fin n)) (hl : i ∉ l)
     (φ : EuclideanSpace ℝ (Fin n) → V) :
-    l.foldr (fun j f ↦ (coordDeriv j)^[(MultiIndex.single i).1 j] f) φ = φ := by
+    l.foldr (fun j f ↦ (coordDeriv j)^[(MultiIndex.single i).val j] f) φ = φ := by
   induction l with
   | nil => rfl
   | cons a t ih =>
@@ -311,7 +311,7 @@ private theorem foldr_single_notMem (i : Fin n) (l : List (Fin n)) (hl : i ∉ l
 
 private theorem foldr_single_mem (i : Fin n) (l : List (Fin n))
     (hnd : l.Nodup) (hl : i ∈ l) (φ : EuclideanSpace ℝ (Fin n) → V) :
-    l.foldr (fun j f ↦ (coordDeriv j)^[(MultiIndex.single i).1 j] f) φ = coordDeriv i φ := by
+    l.foldr (fun j f ↦ (coordDeriv j)^[(MultiIndex.single i).val j] f) φ = coordDeriv i φ := by
   induction l with
   | nil => cases hl
   | cons a t ih =>
@@ -326,7 +326,7 @@ private theorem foldr_single_mem (i : Fin n) (l : List (Fin n))
 @[simp, grind =]
 theorem iteratedPartialDeriv_single (i : Fin n) (φ : EuclideanSpace ℝ (Fin n) → V)
     (x : EuclideanSpace ℝ (Fin n)) :
-    iteratedPartialDeriv (MultiIndex.single i).1 φ x =
+    iteratedPartialDeriv (MultiIndex.single i).val φ x =
       fderiv ℝ φ x (EuclideanSpace.single i 1) :=
   congrFun (foldr_single_mem i (List.finRange n) (List.nodup_finRange n)
     (List.mem_finRange i) φ) x
@@ -335,11 +335,11 @@ theorem iteratedPartialDeriv_single (i : Fin n) (φ : EuclideanSpace ℝ (Fin n)
 `A(D) φ (x) = ∑_{|α| = k} A_α(x) (∂^α φ(x))`. -/
 def kthOrderApply (A : MultiIndex n k → EuclideanSpace ℝ (Fin n) → (V →L[ℝ] W))
     (φ : EuclideanSpace ℝ (Fin n) → V) (x : EuclideanSpace ℝ (Fin n)) : W :=
-  ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.1 φ x)
+  ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.val φ x)
 
 theorem kthOrderApply_def (A : MultiIndex n k → EuclideanSpace ℝ (Fin n) → (V →L[ℝ] W))
     (φ : EuclideanSpace ℝ (Fin n) → V) (x : EuclideanSpace ℝ (Fin n)) :
-    kthOrderApply A φ x = ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.1 φ x) := by rfl
+    kthOrderApply A φ x = ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.val φ x) := by rfl
 
 @[simp, grind =]
 theorem kthOrderApply_zero (A : MultiIndex n k → EuclideanSpace ℝ (Fin n) → (V →L[ℝ] W))
@@ -362,12 +362,12 @@ theorem aestronglyMeasurable_kthOrderApply
     (hA : ∀ α, LocallyIntegrable (A α) volume)
     {φ : EuclideanSpace ℝ (Fin n) → V} (hφ : ContDiff ℝ ∞ φ) :
     AEStronglyMeasurable (kthOrderApply A φ) volume := by
-  change AEStronglyMeasurable (fun x ↦ ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.1 φ x))
+  change AEStronglyMeasurable (fun x ↦ ∑ α : MultiIndex n k, A α x (iteratedPartialDeriv α.val φ x))
     volume
   refine Finset.aestronglyMeasurable_fun_sum Finset.univ fun α _ ↦ ?_
   exact (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
     ((hA α).aestronglyMeasurable.prodMk
-      (contDiff_iteratedPartialDeriv α.1 hφ).continuous.aestronglyMeasurable)
+      (contDiff_iteratedPartialDeriv α.val hφ).continuous.aestronglyMeasurable)
 
 /-- Constant-coefficient first-order family `MultiIndex n 1 → ℝⁿ → (V →L[ℝ] W)` associated to a
 first-order homogeneous symbol `𝔸 : EuclideanSpace ℝ (Fin n) →L[ℝ] (V →L[ℝ] W)`. -/
@@ -479,7 +479,7 @@ theorem hasL1Estimate_of_hasLInftyFactorization
   obtain ⟨hc0, C, _, hC_bd, hC_fac⟩ := hfac
   refine ⟨hc0, fun φ ↦ ?_⟩
   exact eLpNorm_one_le_of_ae_factor volume A₁ A₂
-    (fun α x ↦ iteratedPartialDeriv α.1 φ x) C c
+    (fun α x ↦ iteratedPartialDeriv α.val φ x) C c
     (aestronglyMeasurable_kthOrderApply hA₂ φ.contDiff) hC_bd hC_fac
 
 /-- For first-order constant-coefficient symbols between arbitrary real normed spaces `V, W, X`,
@@ -779,7 +779,7 @@ theorem not_hasLInftyFactorization_zeroSumHyperplaneL1Fin3_of_lt {c : ℝ} (hc :
   set t₀ : ℝ := (C e₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ)) 0
   set t₁ : ℝ := (C e₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ)) 1
   set t₂ : ℝ := (C e₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ)) 2
-  have htsum : t₀ + t₁ + t₂ = 0 := (C e₂).2
+  have htsum : t₀ + t₁ + t₂ = 0 := (C e₂).property
   have hn0 : ‖(C e₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ))‖ = |t₀ + 1| + |t₁| + |t₂ - 1| := by
     rw [hl1_eq, hCe₀]; simp [t₀, t₁, t₂, e₀, e₂, sub_eq_add_neg]
   have hn1 : ‖(C e₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ))‖ = |t₀| + |t₁ + 1| + |t₂ - 1| := by

@@ -35,6 +35,12 @@ Combining the odd and even regimes yields the unified norm evaluation
   for $q > 0$ and $\gcd(|a|, q) = 1$.
 - `GaussSum.norm_genQuadGaussSum_le`: uniform upper bound $\|G(a, b, q)\| \le \sqrt{2 q}$ for all
   $q \in \mathbb{N}$ with $\gcd(|a|, q) = 1$.
+
+## References
+
+* Sama Arjika, Manuel Calixto, Julio Guerrero, *Quantum statistical properties of multiphoton
+  hypergeometric coherent states and the discrete circle representation*, arXiv:1910.08180
+  (2019) (source licensed under CC0 1.0).
 -/
 
 public section

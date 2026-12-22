@@ -37,6 +37,11 @@ strict monotonicity, global surjectivity under coercivity, and a sharpness count
 - `MonotoneOperator.exists_isMonotone_isHemicontinuous_not_exists_eq`: sharpness counterexample on
   $\mathbb{R}$ showing that monotonicity, boundedness, and hemicontinuity without coercivity
   do not imply surjectivity.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 namespace MonotoneOperator
@@ -63,16 +68,16 @@ private lemma isClosed_preimage_browderMinty {B : Type*}
   let u : B := (toWeakSpace ℝ B).symm x
   let φ : StrongDual ℝ B := T u - Γ
   have hg : Continuous (fun z : WeakSpace ℝ B ↦ φ ((toWeakSpace ℝ B).symm z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ B).flip φ
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ B) φ
   have hpre : ((↑) : K → WeakSpace ℝ B) ⁻¹'
       {y ∈ K | 0 ≤ (T ((toWeakSpace ℝ B).symm x) - Γ)
         ((toWeakSpace ℝ B).symm x - (toWeakSpace ℝ B).symm y)} =
-      (fun y : K ↦ φ ((toWeakSpace ℝ B).symm y.1)) ⁻¹' Set.Iic (φ u) := by
+      (fun y : K ↦ φ ((toWeakSpace ℝ B).symm y.val)) ⁻¹' Set.Iic (φ u) := by
     ext y
-    simp only [Set.mem_preimage, Set.mem_sep_iff, y.2, true_and, Set.mem_Iic,
+    simp only [Set.mem_preimage, Set.mem_sep_iff, y.property, true_and, Set.mem_Iic,
       map_sub, sub_nonneg, u, φ]
   rw [hpre]
-  exact isClosed_Iic.preimage (hg.comp continuous_subtype_val)
+  exact isClosed_Iic.preimage (hg.comp continuous_subtypeVal)
 
 private lemma isKKMMapOn_browderMinty {B : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B]
@@ -193,7 +198,7 @@ private theorem surjective_inclusionInDoubleDual_of_finDim {E : Type*}
   obtain ⟨x, hx⟩ := (Module.bijective_dual_eval ℝ E).2 (χ.toLinearMap ∘ₗ e.toLinearMap)
   refine ⟨x, ContinuousLinearMap.ext fun f ↦ ?_⟩
   have hfx := LinearMap.congr_fun hx (e.symm f)
-  rwa [LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply] at hfx
+  rwa [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at hfx
 
 private lemma tendsto_eval_of_tendsto_toWeakSpace {B : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B]
@@ -203,7 +208,7 @@ private lemma tendsto_eval_of_tendsto_toWeakSpace {B : Type*}
     (f : StrongDual ℝ B) :
     Filter.Tendsto (fun n ↦ f (u n)) Filter.atTop (𝓝 (f u₀)) := by
   have hcont : Continuous (fun z : WeakSpace ℝ B ↦ f ((toWeakSpace ℝ B).symm z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ B).flip f
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ B) f
   simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
     hcont.continuousAt.tendsto.comp hu
 
@@ -213,7 +218,7 @@ private lemma tendsto_apply_of_tendsto_weakDual {B : Type*}
     (hΦ : Filter.Tendsto (fun n ↦ StrongDual.toWeakDual (Φ n)) Filter.atTop (𝓝 χ))
     (v : B) :
     Filter.Tendsto (fun n ↦ Φ n v) Filter.atTop (𝓝 (WeakDual.toStrongDual χ v)) := by
-  have hcont : Continuous (fun f : WeakDual ℝ B ↦ f v) := WeakDual.eval_continuous v
+  have hcont : Continuous (fun f : WeakDual ℝ B ↦ f v) := WeakDual.continuous_eval continuous_id v
   simpa only [Function.comp_def, StrongDual.toWeakDual_apply, WeakDual.toStrongDual_apply] using
     hcont.continuousAt.tendsto.comp hΦ
 
@@ -319,7 +324,7 @@ theorem exists_eq_of_isMonotone_of_isHemicontinuous_separable {B : Type*}
     intro n
     by_contra hlt
     rw [not_le] at hlt
-    have heq := hu_eq n (x n) (u n).2
+    have heq := hu_eq n (x n) (u n).property
     exact not_lt_of_ge heq.le (hR₀_gt (x n) hlt)
   obtain ⟨M, hM_nonneg, hM_bdd⟩ := hBdd.exists_norm_le hR₀_pos.le
   obtain ⟨_, ⟨u₀, _, rfl⟩, φ, hφ, hlim_u⟩ :=
@@ -366,7 +371,7 @@ theorem exists_eq_of_isMonotone_of_isHemicontinuous_separable {B : Type*}
         0 ≤ T w w - T w (x (φ (ψ n))) - T (x (φ (ψ n))) w + Γ (x (φ (ψ n))) := by
       intro n
       have hdiag : T (x (φ (ψ n))) (x (φ (ψ n))) = Γ (x (φ (ψ n))) :=
-        hu_eq (φ (ψ n)) (x (φ (ψ n))) (u (φ (ψ n))).2
+        hu_eq (φ (ψ n)) (x (φ (ψ n))) (u (φ (ψ n))).property
       have hexp : (T w - T (x (φ (ψ n)))) (w - x (φ (ψ n))) =
           T w w - T w (x (φ (ψ n))) - T (x (φ (ψ n))) w + Γ (x (φ (ψ n))) := by
         simp only [sub_apply, map_sub, hdiag]

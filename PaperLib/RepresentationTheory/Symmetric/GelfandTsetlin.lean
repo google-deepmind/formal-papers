@@ -8,7 +8,10 @@ public import Mathlib.Analysis.InnerProductSpace.Rayleigh
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 import TauCeti.RepresentationTheory.Compact.Finite
 import TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow
 import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
@@ -114,7 +117,7 @@ theorem isSymmetric_sum_of_orthogonal (ρ : Representation ℝ G E₁)
   let a : ℝ[G] := ∑ g : G, MonoidAlgebra.single g (c g)
   have ha : ∀ g : G, a.coeff g⁻¹ = star (a.coeff g) := fun g ↦ by
     classical
-    simp [a, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.coeff_single,
+    simp [a, MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_single,
       Finsupp.single_apply, hc g]
   have hsum : ∑ g : G, c g • ρ g = ρ.asAlgebraHom a := by
     simp [a, map_sum, Representation.asAlgebraHom_single]
@@ -407,10 +410,10 @@ private theorem inner_eq_zero_of_isEmpty_equiv_subrep {G E : Type*} [Group G]
     hπ.starProjection_apply_comm (fun g' _ hu ↦ W₂.apply_mem_toSubmodule g' hu) g v
   let f : Representation.IntertwiningMap W₁.toRepresentation W₂.toRepresentation :=
     { toLinearMap :=
-        { toFun u := ⟨P u.1, W₂.toSubmodule.starProjection_apply_mem u.1⟩
-          map_add' u v := Subtype.ext (map_add P u.1 v.1)
-          map_smul' r u := Subtype.ext (map_smul P r u.1) }
-      isIntertwining' g := LinearMap.ext fun u ↦ Subtype.ext (hP_comm g u.1) }
+        { toFun u := ⟨P u.val, W₂.toSubmodule.starProjection_apply_mem u.val⟩
+          map_add' u v := Subtype.ext (map_add P u.val v.val)
+          map_smul' r u := Subtype.ext (map_smul P r u.val) }
+      isIntertwining' g := LinearMap.ext fun u ↦ Subtype.ext (hP_comm g u.val) }
   have hf0 : f = 0 := by
     refine (Representation.IsIrreducible.bijective_or_eq_zero f).resolve_left fun hbij ↦
       hne.false (f.ofBijective hbij)
@@ -430,7 +433,7 @@ private theorem isEmpty_equiv_spechtModuleℝ {n : ℕ} {μ ν : n.Partition} (h
         Representation.character]
       have hconj : (spechtModuleℝ ν).ρ σ = e.toLinearEquiv.conj ((spechtModuleℝ μ).ρ σ) := by
         ext y
-        simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+        simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
           Function.comp_apply]
         have happ := LinearMap.congr_fun (e.isIntertwining' σ) (e.toLinearEquiv.symm y)
         change e.toLinearEquiv ((spechtModuleℝ μ).ρ σ (e.toLinearEquiv.symm y)) =
@@ -466,7 +469,7 @@ private theorem nonempty_iso_res_spechtModuleℝ_finCastSuccHom {n : ℕ} (lam :
     Nonempty (((Action.res (FGModuleCat ℝ) (Equiv.Perm.finCastSuccHom n)).obj
       (spechtModuleℝ lam)) ≅ FDRep.of (Representation.directSum
         fun mu : {mu : n.Partition // YoungDiagram.ofPartition mu ≤ YoungDiagram.ofPartition lam} ↦
-          (spechtModuleℝ mu.1).ρ)) := by
+          (spechtModuleℝ mu.val).ρ)) := by
   have hsp : ∀ {m : ℕ}, (@spechtModuleℝ m) = spechtModuleBaseChange ℝ := funext fun p ↦ by
     rw [spechtModuleℝ_def, spechtModuleBaseChange_def]
   rw [hsp, hsp]
@@ -480,7 +483,7 @@ private theorem exists_gelfandTsetlin_zero (lam : Nat.Partition 0)
       ∀ (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (k : Fin 0),
         ρ.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k) (b T) =
           (YoungDiagram.cellContent
-            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
             b T := by
   obtain ⟨e⟩ := heq
   have hbot : YoungDiagram.ofPartition lam = ⊥ := by
@@ -489,7 +492,7 @@ private theorem exists_gelfandTsetlin_zero (lam : Nat.Partition 0)
     simp [Finset.card_eq_zero.mp hcard0]
   have huniq : Unique (StandardYoungTableau (YoungDiagram.ofPartition lam)) := by
     rw [hbot]
-    have _ : IsEmpty ↥(⊥ : YoungDiagram).cells := ⟨fun c ↦ YoungDiagram.notMem_bot c.1 c.2⟩
+    have _ : IsEmpty ↥(⊥ : YoungDiagram).cells := ⟨fun c ↦ YoungDiagram.notMem_bot c.val c.property⟩
     have hcard_bot : (⊥ : YoungDiagram).card = 0 := rfl
     have _ : IsEmpty (Fin (⊥ : YoungDiagram).card) := ⟨fun k ↦ by
       have hk := k.isLt; omega⟩
@@ -498,7 +501,8 @@ private theorem exists_gelfandTsetlin_zero (lam : Nat.Partition 0)
           { toTableau := Equiv.equivOfIsEmpty _ _
             row_strict' := fun _ hcell ↦ absurd hcell (YoungDiagram.notMem_bot _)
             col_strict' := fun _ hcell ↦ absurd hcell (YoungDiagram.notMem_bot _) }
-        uniq := fun T ↦ StandardYoungTableau.ext fun c ↦ absurd c.2 (YoungDiagram.notMem_bot _) }
+        uniq := fun T ↦ StandardYoungTableau.ext fun c ↦ absurd c.property
+            (YoungDiagram.notMem_bot _) }
   have hcard : Fintype.card (StandardYoungTableau (YoungDiagram.ofPartition lam)) = 1 :=
     Fintype.card_unique
   have hdim : Module.finrank ℝ E = 1 := by
@@ -539,7 +543,7 @@ private theorem syt_eq_of_partOf_restOf {n : ℕ} {lam : (n + 1).Partition}
       ⟨YoungDiagram.mem_corners.mpr hc₂, hdiag⟩
   apply StandardYoungTableau.ext
   intro d
-  by_cases hd : d.1 = c₁
+  by_cases hd : d.val = c₁
   · apply Fin.ext
     have h1' : (T₁ d).val + 1 = D.card := by
       have : d = ⟨c₁, hc₁.mem⟩ := Subtype.ext hd
@@ -548,8 +552,8 @@ private theorem syt_eq_of_partOf_restOf {n : ℕ} {lam : (n + 1).Partition}
       have : d = ⟨c₂, hc₂.mem⟩ := Subtype.ext (hd.trans hc_eq)
       rw [this]; exact T₂.apply_maxCell hDpos
     omega
-  · have hd1 : d.1 ∈ D.erase c₁ := hc₁.mem_erase_iff.mpr ⟨d.2, hd⟩
-    have hd2 : d.1 ∈ D.erase c₂ := hc₂.mem_erase_iff.mpr ⟨d.2, hc_eq ▸ hd⟩
+  · have hd1 : d.val ∈ D.erase c₁ := hc₁.mem_erase_iff.mpr ⟨d.property, hd⟩
+    have hd2 : d.val ∈ D.erase c₂ := hc₂.mem_erase_iff.mpr ⟨d.property, hc_eq ▸ hd⟩
     have hval_cast : ∀ {A B : YoungDiagram} (hAB : A = B) (S : StandardYoungTableau A)
         (x : ℕ × ℕ) (hxA : x ∈ A) (hxB : x ∈ B),
         ((cast (congrArg StandardYoungTableau hAB) S) ⟨x, hxB⟩).val = (S ⟨x, hxA⟩).val := by
@@ -561,16 +565,16 @@ private theorem syt_eq_of_partOf_restOf {n : ℕ} {lam : (n + 1).Partition}
         ((cast (congrArg (fun p : n.Partition ↦ StandardYoungTableau (YoungDiagram.ofPartition p))
           hp) S) ⟨x, hx2⟩).val = (S ⟨x, hx1⟩).val := by
       rintro p _ rfl S x hx1 _; rfl
-    have hd1p : d.1 ∈ YoungDiagram.ofPartition hc₁.erasePartition := by
+    have hd1p : d.val ∈ YoungDiagram.ofPartition hc₁.erasePartition := by
       rwa [YoungDiagram.ofPartition_erasePartition]
-    have hd2p : d.1 ∈ YoungDiagram.ofPartition hc₂.erasePartition := by
+    have hd2p : d.val ∈ YoungDiagram.ofPartition hc₂.erasePartition := by
       rwa [YoungDiagram.ofPartition_erasePartition]
     have hpt := congrArg
       (fun S : StandardYoungTableau (YoungDiagram.ofPartition hc₁.erasePartition) ↦
-        (S ⟨d.1, hd1p⟩).val) h2
-    rw [hval_cast (YoungDiagram.ofPartition_erasePartition hc₁).symm _ d.1 hd1 hd1p,
-      hval_cast_p h1.symm _ d.1 hd2p hd1p,
-      hval_cast (YoungDiagram.ofPartition_erasePartition hc₂).symm _ d.1 hd2 hd2p,
+        (S ⟨d.val, hd1p⟩).val) h2
+    rw [hval_cast (YoungDiagram.ofPartition_erasePartition hc₁).symm _ d.val hd1 hd1p,
+      hval_cast_p h1.symm _ d.val hd2p hd1p,
+      hval_cast (YoungDiagram.ofPartition_erasePartition hc₂).symm _ d.val hd2 hd2p,
       StandardYoungTableau.restrict_apply_val, StandardYoungTableau.restrict_apply_val] at hpt
     exact Fin.ext hpt
 
@@ -583,7 +587,7 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
       ∀ (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (k : Fin n),
         ρ.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k) (b T) =
           (YoungDiagram.cellContent
-            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
             b T := by
   intro n
   induction n with
@@ -601,12 +605,12 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
     obtain ⟨iso⟩ := nonempty_iso_res_spechtModuleℝ_finCastSuccHom lam
     let idxType := {μ : n.Partition // YoungDiagram.ofPartition μ ≤ D}
     let eDir : Representation.Equiv ρRes
-        (Representation.directSum fun μ : idxType ↦ (spechtModuleℝ μ.1).ρ) :=
+        (Representation.directSum fun μ : idxType ↦ (spechtModuleℝ μ.val).ρ) :=
       { toLinearEquiv := e.toLinearEquiv.trans (FDRep.isoToEquiv iso).toLinearEquiv
         isIntertwining' := fun σ ↦ LinearMap.ext fun x ↦ by
           change (FDRep.isoToEquiv iso).toLinearEquiv (e.toLinearEquiv
             (ρ (Equiv.Perm.finCastSuccHom n σ) x)) =
-            (Representation.directSum fun μ : idxType ↦ (spechtModuleℝ μ.1).ρ) σ
+            (Representation.directSum fun μ : idxType ↦ (spechtModuleℝ μ.val).ρ) σ
               ((FDRep.isoToEquiv iso).toLinearEquiv (e.toLinearEquiv x))
           have h1 : e.toLinearEquiv (ρ (Equiv.Perm.finCastSuccHom n σ) x) =
               (spechtModuleℝ lam).ρ (Equiv.Perm.finCastSuccHom n σ) (e.toLinearEquiv x) :=
@@ -614,18 +618,18 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
           rw [h1]
           exact LinearMap.congr_fun ((FDRep.isoToEquiv iso).isIntertwining' σ) (e.toLinearEquiv x) }
     let incl (μ : idxType) :
-        Representation.IntertwiningMap (spechtModuleℝ μ.1).ρ ρRes :=
+        Representation.IntertwiningMap (spechtModuleℝ μ.val).ρ ρRes :=
       { toLinearMap := eDir.symm.toLinearEquiv.toLinearMap.comp
-          (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ)
+          (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ)
         isIntertwining' := fun σ ↦ LinearMap.ext fun v ↦ by
           change eDir.symm.toLinearEquiv (DirectSum.lof ℝ idxType
-            (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ ((spechtModuleℝ μ.1).ρ σ v)) =
+            (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ ((spechtModuleℝ μ.val).ρ σ v)) =
             ρRes σ (eDir.symm.toLinearEquiv (DirectSum.lof ℝ idxType
-              (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ v))
-          have hdir : (Representation.directSum fun ν : idxType ↦ (spechtModuleℝ ν.1).ρ) σ
-              (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ v) =
-              DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ
-                ((spechtModuleℝ μ.1).ρ σ v) := by
+              (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ v))
+          have hdir : (Representation.directSum fun ν : idxType ↦ (spechtModuleℝ ν.val).ρ) σ
+              (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ v) =
+              DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ
+                ((spechtModuleℝ μ.val).ρ σ v) := by
             ext ν
             simp only [Representation.directSum_apply, DirectSum.lmap_apply,
               DirectSum.lof_eq_of, DirectSum.of_apply]
@@ -634,37 +638,37 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
             · simp
           rw [← hdir]
           exact LinearMap.congr_fun (eDir.symm.isIntertwining' σ)
-            (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.1 : Type)) μ v) }
+            (DirectSum.lof ℝ idxType (fun ν ↦ (spechtModuleℝ ν.val : Type)) μ v) }
     let W (μ : idxType) : Subrepresentation ρRes :=
       { toSubmodule := LinearMap.range (incl μ).toLinearMap
         apply_mem_toSubmodule := fun σ _ ⟨v, hv⟩ ↦
-          ⟨(spechtModuleℝ μ.1).ρ σ v, by
+          ⟨(spechtModuleℝ μ.val).ρ σ v, by
             rw [← hv]
             simpa using LinearMap.congr_fun ((incl μ).isIntertwining' σ) v⟩ }
     have hWequiv : ∀ μ : idxType,
-        Nonempty ((W μ).toRepresentation.Equiv (spechtModuleℝ μ.1).ρ) := by
+        Nonempty ((W μ).toRepresentation.Equiv (spechtModuleℝ μ.val).ρ) := by
       intro μ
       have hinj : Function.Injective (incl μ).toLinearMap :=
         eDir.symm.injective.comp (DirectSum.of_injective μ)
-      let eW : (spechtModuleℝ μ.1 : Type) ≃ₗ[ℝ] (W μ).toSubmodule :=
+      let eW : (spechtModuleℝ μ.val : Type) ≃ₗ[ℝ] (W μ).toSubmodule :=
         LinearEquiv.ofInjective (incl μ).toLinearMap hinj
       refine ⟨{ toLinearEquiv := eW.symm
                 isIntertwining' := fun σ ↦ LinearMap.ext fun x ↦ ?_ }⟩
       apply eW.injective
-      change eW (eW.symm ((W μ).toRepresentation σ x)) = eW ((spechtModuleℝ μ.1).ρ σ (eW.symm x))
+      change eW (eW.symm ((W μ).toRepresentation σ x)) = eW ((spechtModuleℝ μ.val).ρ σ (eW.symm x))
       rw [eW.apply_symm_apply]
       apply Subtype.ext
-      change ρRes σ x.1 = (incl μ).toLinearMap ((spechtModuleℝ μ.1).ρ σ (eW.symm x))
+      change ρRes σ x.val = (incl μ).toLinearMap ((spechtModuleℝ μ.val).ρ σ (eW.symm x))
       have hint := LinearMap.congr_fun ((incl μ).isIntertwining' σ) (eW.symm x)
       simp only [LinearMap.coe_comp, Function.comp_apply] at hint
       rw [hint]
-      have hx : (incl μ).toLinearMap (eW.symm x) = x.1 :=
+      have hx : (incl μ).toLinearMap (eW.symm x) = x.val :=
         congrArg Subtype.val (eW.apply_symm_apply x)
       rw [hx]
     have hWirr : ∀ μ : idxType, (W μ).toRepresentation.IsIrreducible := fun μ ↦ by
       obtain ⟨eW⟩ := hWequiv μ
-      have hsp : Representation.IsIrreducible (spechtModuleℝ μ.1).ρ :=
-        FDRep.isIrreducible_of_simple (spechtModuleℝ μ.1)
+      have hsp : Representation.IsIrreducible (spechtModuleℝ μ.val).ρ :=
+        FDRep.isIrreducible_of_simple (spechtModuleℝ μ.val)
       exact Representation.isIrreducible_of_linearEquiv eW.symm.toLinearEquiv
         (fun g v ↦ by simpa using LinearMap.congr_fun (eW.symm.isIntertwining' g) v) hsp
     have hWorth : ∀ μ₁ μ₂ : idxType, μ₁ ≠ μ₂ →
@@ -679,17 +683,17 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
           (e₁.symm.trans (φ.trans e₂))⟩
       exact inner_eq_zero_of_isEmpty_equiv_subrep hρRes (W μ₁) (W μ₂) hempty hx hy
     have hWbasis : ∀ μ : idxType,
-        ∃ bμ : OrthonormalBasis (StandardYoungTableau (YoungDiagram.ofPartition μ.1)) ℝ
+        ∃ bμ : OrthonormalBasis (StandardYoungTableau (YoungDiagram.ofPartition μ.val)) ℝ
           (W μ).toSubmodule,
-        ∀ (T' : StandardYoungTableau (YoungDiagram.ofPartition μ.1)) (k : Fin n),
+        ∀ (T' : StandardYoungTableau (YoungDiagram.ofPartition μ.val)) (k : Fin n),
           (W μ).toRepresentation.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k) (bμ T') =
             (YoungDiagram.cellContent
-              (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition μ.1).symm k)).1 : ℝ) •
+              (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition μ.val).symm k)).val : ℝ) •
               bμ T' := fun μ ↦ by
       have hWρ : ∀ g (x y : (W μ).toSubmodule),
           ⟪(W μ).toRepresentation g x, (W μ).toRepresentation g y⟫_ℝ = ⟪x, y⟫_ℝ :=
-        fun g x y ↦ hρRes g x.1 y.1
-      exact ih μ.1 (W μ).toSubmodule (W μ).toRepresentation hWρ (hWequiv μ)
+        fun g x y ↦ hρRes g x.val y.val
+      exact ih μ.val (W μ).toSubmodule (W μ).toRepresentation hWρ (hWequiv μ)
     choose bW hbW using hWbasis
     let cornerOf (T : StandardYoungTableau D) : ℕ × ℕ := T.maxCell hDpos
     have hcorner_is (T : StandardYoungTableau D) : D.IsCorner (cornerOf T) :=
@@ -698,18 +702,18 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
       ⟨(hcorner_is T).erasePartition,
         by rw [YoungDiagram.ofPartition_erasePartition]; exact YoungDiagram.erase_le D _⟩
     let restOf (T : StandardYoungTableau D) :
-        StandardYoungTableau (YoungDiagram.ofPartition (partOf T).1) :=
+        StandardYoungTableau (YoungDiagram.ofPartition (partOf T).val) :=
       cast (congrArg StandardYoungTableau (YoungDiagram.ofPartition_erasePartition _).symm)
         (T.restrict (hcorner_is T) (T.apply_maxCell hDpos))
-    let v : StandardYoungTableau D → E := fun T ↦ (bW (partOf T) (restOf T)).1
+    let v : StandardYoungTableau D → E := fun T ↦ (bW (partOf T) (restOf T)).val
     have hT_inj : ∀ (T₁ T₂ : StandardYoungTableau D) (hp : partOf T₁ = partOf T₂),
         restOf T₁ = cast (congrArg (fun μ : idxType ↦
-          StandardYoungTableau (YoungDiagram.ofPartition μ.1)) hp.symm) (restOf T₂) →
+          StandardYoungTableau (YoungDiagram.ofPartition μ.val)) hp.symm) (restOf T₂) →
         T₁ = T₂ := by
       intro T₁ T₂ hp hr
       have hcast_sub : ∀ {μ₁ μ₂ : idxType} (hμ : μ₁ = μ₂)
-          (S : StandardYoungTableau (YoungDiagram.ofPartition μ₂.1)),
-          cast (congrArg (fun μ : idxType ↦ StandardYoungTableau (YoungDiagram.ofPartition μ.1))
+          (S : StandardYoungTableau (YoungDiagram.ofPartition μ₂.val)),
+          cast (congrArg (fun μ : idxType ↦ StandardYoungTableau (YoungDiagram.ofPartition μ.val))
             hμ.symm) S =
           cast (congrArg (fun p : n.Partition ↦ StandardYoungTableau (YoungDiagram.ofPartition p))
             (congrArg Subtype.val hμ).symm) S := by
@@ -721,23 +725,23 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
       intro T₁ T₂
       by_cases hp : partOf T₁ = partOf T₂
       · have hinner_eq : ∀ {μ₁ μ₂ : idxType} (hμ : μ₁ = μ₂)
-            (S₁ : StandardYoungTableau (YoungDiagram.ofPartition μ₁.1))
-            (S₂ : StandardYoungTableau (YoungDiagram.ofPartition μ₂.1)),
-            ⟪(bW μ₁ S₁).1, (bW μ₂ S₂).1⟫_ℝ =
+            (S₁ : StandardYoungTableau (YoungDiagram.ofPartition μ₁.val))
+            (S₂ : StandardYoungTableau (YoungDiagram.ofPartition μ₂.val)),
+            ⟪(bW μ₁ S₁).val, (bW μ₂ S₂).val⟫_ℝ =
               if S₁ = cast (congrArg (fun μ : idxType ↦
-                StandardYoungTableau (YoungDiagram.ofPartition μ.1)) hμ.symm) S₂
+                StandardYoungTableau (YoungDiagram.ofPartition μ.val)) hμ.symm) S₂
               then 1 else 0 := by
           rintro μ _ rfl S₁ S₂
           simpa using (orthonormal_iff_ite.mp (bW μ).orthonormal) S₁ S₂
-        rw [show ⟪v T₁, v T₂⟫_ℝ = ⟪(bW (partOf T₁) (restOf T₁)).1,
-            (bW (partOf T₂) (restOf T₂)).1⟫_ℝ from rfl, hinner_eq hp]
+        rw [show ⟪v T₁, v T₂⟫_ℝ = ⟪(bW (partOf T₁) (restOf T₁)).val,
+            (bW (partOf T₂) (restOf T₂)).val⟫_ℝ from rfl, hinner_eq hp]
         by_cases hT : T₁ = T₂
         · subst hT; simp
         · rw [ite_eq_right hT, ite_eq_right (fun hr ↦ hT (hT_inj T₁ T₂ hp hr))]
       · have hT : T₁ ≠ T₂ := fun h ↦ hp (congrArg partOf h)
         rw [ite_eq_right hT]
-        exact hWorth (partOf T₁) (partOf T₂) hp _ (bW (partOf T₁) (restOf T₁)).2 _
-          (bW (partOf T₂) (restOf T₂)).2
+        exact hWorth (partOf T₁) (partOf T₂) hp _ (bW (partOf T₁) (restOf T₁)).property _
+          (bW (partOf T₂) (restOf T₂)).property
     have hcard_eq : Fintype.card (StandardYoungTableau D) = Module.finrank ℝ E := by
       rw [e.toLinearEquiv.finrank_eq, finrank_spechtModuleℝ, finrank_spechtModule,
         standardCount_def]
@@ -761,27 +765,28 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
           map_smul]
       have hTn : ρ.asAlgebraHom (MonoidAlgebra.mapDomainAlgHom ℝ ℝ (Equiv.Perm.finCastSuccHom n)
           (Equiv.Perm.transpositionSum ℝ n)) (v T) =
-          ((YoungDiagram.ofPartition (partOf T).1).contentSum : ℝ) • v T := by
+          ((YoungDiagram.ofPartition (partOf T).val).contentSum : ℝ) • v T := by
         rw [asAlgebraHom_comp_mapDomainAlgHom]
-        change ρRes.asAlgebraHom (Equiv.Perm.transpositionSum ℝ n) (bW (partOf T) (restOf T)).1 = _
+        change ρRes.asAlgebraHom (Equiv.Perm.transpositionSum ℝ n) (bW (partOf T)
+            (restOf T)).val = _
         rw [← Subrepresentation.coe_toRepresentation_asAlgebraHom_apply (W (partOf T))]
         obtain ⟨eW⟩ := hWequiv (partOf T)
         have hact : (W (partOf T)).toRepresentation.asAlgebraHom (Equiv.Perm.transpositionSum ℝ n)
             (bW (partOf T) (restOf T)) =
-            ((YoungDiagram.ofPartition (partOf T).1).contentSum : ℝ) •
+            ((YoungDiagram.ofPartition (partOf T).val).contentSum : ℝ) •
               bW (partOf T) (restOf T) := by
           apply eW.injective
           rw [asAlgebraHom_equiv_apply eW.toLinearEquiv
             (fun g x ↦ by simpa using LinearMap.congr_fun (eW.isIntertwining' g) x),
-            asAlgebraHom_transpositionSum_spechtModuleℝ (partOf T).1, LinearMap.smul_apply,
+            asAlgebraHom_transpositionSum_spechtModuleℝ (partOf T).val, LinearMap.smul_apply,
             LinearMap.id_apply, map_smul]
         rw [hact]
         rfl
       rw [hTn1, hTn, ← sub_smul]
       congr 1
-      have hsub : (D.contentSum : ℝ) - ((YoungDiagram.ofPartition (partOf T).1).contentSum : ℝ) =
+      have hsub : (D.contentSum : ℝ) - ((YoungDiagram.ofPartition (partOf T).val).contentSum : ℝ) =
           (YoungDiagram.cellContent (cornerOf T) : ℝ) := by
-        have h1 : YoungDiagram.ofPartition (partOf T).1 = D.erase (cornerOf T) :=
+        have h1 : YoungDiagram.ofPartition (partOf T).val = D.erase (cornerOf T) :=
           YoungDiagram.ofPartition_erasePartition (hcorner_is T)
         rw [h1]
         exact_mod_cast contentSum_sub_erase (hcorner_is T)
@@ -790,12 +795,13 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
       have hlast : Fin.cast hDcard.symm (Fin.last n) = ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩ :=
         Fin.ext (by simp [hDcard])
       rw [hlast]
-      have hcell_eq : (T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).1 =
+      have hcell_eq : (T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).val =
           cornerOf T := by
-        refine ((T.maxCell_eq_iff hDpos (T.toTableau.symm _).2).mpr ?_).symm
+        refine ((T.maxCell_eq_iff hDpos (T.toTableau.symm _).property).mpr ?_).symm
         have hval := T.toTableau.apply_symm_apply ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩
-        have hv : (T ⟨(T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).1,
-            (T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).2⟩).val = D.card - 1 :=
+        have hv : (T ⟨(T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).val,
+            (T.toTableau.symm ⟨D.card - 1, Nat.sub_lt hDpos Nat.one_pos⟩).property⟩).val =
+                D.card - 1 :=
           congrArg Fin.val hval
         omega
       exact hcell_eq.symm
@@ -804,16 +810,16 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
             (Equiv.Perm.jucysMurphy ℝ j) := by
         rw [Equiv.Perm.finCastSuccHom_def, TauCeti.mapDomainAlgHom_finSumPerm_jucysMurphy]
       rw [hjm, asAlgebraHom_comp_mapDomainAlgHom]
-      change ρRes.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ j) (bW (partOf T) (restOf T)).1 = _
+      change ρRes.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ j) (bW (partOf T) (restOf T)).val = _
       rw [← Subrepresentation.coe_toRepresentation_asAlgebraHom_apply (W (partOf T)),
         hbW (partOf T) (restOf T) j]
       change ((YoungDiagram.cellContent ((restOf T).toTableau.symm
-          (Fin.cast (YoungDiagram.card_ofPartition (partOf T).1).symm j)).1 : ℝ) • v T) = _
+          (Fin.cast (YoungDiagram.card_ofPartition (partOf T).val).symm j)).val : ℝ) • v T) = _
       congr 3
       have hcast_symm : ∀ {A B : YoungDiagram} (hAB : A = B) (S : StandardYoungTableau A)
           (m : Fin B.card),
-          ((cast (congrArg StandardYoungTableau hAB) S).toTableau.symm m).1 =
-            (S.toTableau.symm (Fin.cast (congrArg YoungDiagram.card hAB).symm m)).1 := by
+          ((cast (congrArg StandardYoungTableau hAB) S).toTableau.symm m).val =
+            (S.toTableau.symm (Fin.cast (congrArg YoungDiagram.card hAB).symm m)).val := by
         rintro A _ rfl S m; rfl
       dsimp only [restOf]
       rw [hcast_symm (YoungDiagram.ofPartition_erasePartition (hcorner_is T)).symm]
@@ -822,16 +828,16 @@ private theorem exists_gelfandTsetlin_aux : ∀ (n : ℕ) (lam : n.Partition)
         omega
       set c₀ := ((T.restrict (hcorner_is T) (T.apply_maxCell hDpos)).toTableau.symm
         (Fin.cast hcard_er j))
-      have hval : (T ⟨c₀.1, YoungDiagram.mem_of_mem_erase c₀.2⟩).val = j.val := by
+      have hval : (T ⟨c₀.val, YoungDiagram.mem_of_mem_erase c₀.property⟩).val = j.val := by
         have h1 := StandardYoungTableau.restrict_apply_val
           (hcorner_is T) T (T.apply_maxCell hDpos) c₀
         rw [← h1]
         have h2 := (T.restrict (hcorner_is T) (T.apply_maxCell hDpos)).toTableau.apply_symm_apply
           (Fin.cast hcard_er j)
         exact congrArg Fin.val h2
-      have hTeq : T ⟨c₀.1, YoungDiagram.mem_of_mem_erase c₀.2⟩ =
+      have hTeq : T ⟨c₀.val, YoungDiagram.mem_of_mem_erase c₀.property⟩ =
           Fin.cast hDcard.symm j.castSucc := Fin.ext (by simpa using hval)
-      have hcell : (⟨c₀.1, YoungDiagram.mem_of_mem_erase c₀.2⟩ : ↥D.cells) =
+      have hcell : (⟨c₀.val, YoungDiagram.mem_of_mem_erase c₀.property⟩ : ↥D.cells) =
           T.toTableau.symm (Fin.cast hDcard.symm j.castSucc) :=
         T.injective
           (hTeq.trans (T.toTableau.apply_symm_apply (Fin.cast hDcard.symm j.castSucc)).symm)
@@ -854,7 +860,7 @@ theorem exists_gelfandTsetlin_orthonormalBasis {n : ℕ} (lam : n.Partition)
       ∀ (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (k : Fin n),
         ρ.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k) (b T) =
           (YoungDiagram.cellContent
-            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
             b T :=
   exists_gelfandTsetlin_aux n lam E ρ hρ heq
 
@@ -873,7 +879,7 @@ theorem exists_spechtOrthogonalRep_gelfandTsetlin {n : ℕ} (lam : n.Partition) 
         ρ.asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k)
           (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T) =
           (YoungDiagram.cellContent
-            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+            (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
             EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T := by
   classical
   obtain ⟨σ, e, hσ, he⟩ := Representation.exists_orthogonal_euclideanSpace (spechtModuleℝ lam).ρ
@@ -939,7 +945,7 @@ theorem spechtOrthogonalRep_asAlgebraHom_jucysMurphy_basisFun {n : ℕ} (lam : n
     (spechtOrthogonalRep lam).asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k)
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T) =
       (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
         EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T :=
   (exists_spechtOrthogonalRep_gelfandTsetlin lam).choose_spec.2.2 T k
 
@@ -949,7 +955,7 @@ theorem spechtOrthogonalRep_asAlgebraHom_jucysMurphy_single {n : ℕ}
     (spechtOrthogonalRep lam).asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k)
         (EuclideanSpace.single T (1 : ℝ)) =
       (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) •
         EuclideanSpace.single T (1 : ℝ) := by
   simpa [EuclideanSpace.basisFun_apply] using
     spechtOrthogonalRep_asAlgebraHom_jucysMurphy_basisFun lam T k
@@ -963,7 +969,7 @@ theorem spechtOrthogonalRep_asAlgebraHom_linearComb_jucysMurphy_basisFun {n : �
     (∑ k : Fin n, a k • (spechtOrthogonalRep lam).asAlgebraHom (Equiv.Perm.jucysMurphy ℝ k))
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T) =
       (∑ k : Fin n, a k * (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ)) •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ)) •
         EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T := by
   simp only [LinearMap.sum_apply, LinearMap.smul_apply,
     spechtOrthogonalRep_asAlgebraHom_jucysMurphy_basisFun, smul_smul, Finset.sum_smul]
@@ -1057,7 +1063,7 @@ theorem jucysMurphy_eigenvalues_singletonSecondRow_one :
       have hi : i < 2 := by
         by_contra hge
         have hcol : D.colLen 0 ≤ i := by omega
-        have h0 : D.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hcol
+        have h0 : D.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hcol
         omega
       interval_cases i
       · rw [hrow0] at h; interval_cases j <;> simp
@@ -1067,8 +1073,8 @@ theorem jucysMurphy_eigenvalues_singletonSecondRow_one :
   have h01 : (0, 1) ∈ D := (hmem _).mpr (.inr (.inl rfl))
   have h10 : (1, 0) ∈ D := (hmem _).mpr (.inr (.inr rfl))
   let f₁ : ↥D.cells → Fin D.card := fun c ↦
-    if c.1 = (0, 0) then Fin.cast hcard.symm 0
-    else if c.1 = (0, 1) then Fin.cast hcard.symm 1
+    if c.val = (0, 0) then Fin.cast hcard.symm 0
+    else if c.val = (0, 1) then Fin.cast hcard.symm 1
     else Fin.cast hcard.symm 2
   let g₁ : Fin D.card → ↥D.cells := fun k ↦
     if k.val = 0 then ⟨(0, 0), h00⟩
@@ -1102,8 +1108,8 @@ theorem jucysMurphy_eigenvalues_singletonSecondRow_one :
           change (f₁ ⟨(0, 0), h00⟩).val < (f₁ ⟨(1, 0), hcell⟩).val
           simp [f₁] }
   let f₂ : ↥D.cells → Fin D.card := fun c ↦
-    if c.1 = (0, 0) then Fin.cast hcard.symm 0
-    else if c.1 = (1, 0) then Fin.cast hcard.symm 1
+    if c.val = (0, 0) then Fin.cast hcard.symm 0
+    else if c.val = (1, 0) then Fin.cast hcard.symm 1
     else Fin.cast hcard.symm 2
   let g₂ : Fin D.card → ↥D.cells := fun k ↦
     if k.val = 0 then ⟨(0, 0), h00⟩

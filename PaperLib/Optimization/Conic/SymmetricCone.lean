@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Optimization.Conic.ProperCone
 public import PaperLib.Optimization.Conic.SecondOrderCone
 public import PaperLib.Optimization.Conic.SemidefiniteCone
@@ -14,10 +13,9 @@ and V, Koecher (1957), and Vinberg (1963), we formalize cone automorphisms, homo
 cones, isometric cone equivalences, $L^2$ products, Krein–Milman extreme-ray generation,
 self-adjointness of cone-summand idempotents, unique orthogonal decomposition into irreducible
 symmetric cones, and the classical real families (`nonnegOrthant`, `secondOrderCone`, `psdCone`).
-TeX labels: `\label{subsec:conic-symmetric-cones}`, `\label{def:conic-aut-homogeneous-symmetric}`,
-`\label{def:conic-irreducible-symmetric}`, `\label{lem:conic-extreme-rays-generation}`,
-`\label{thm:conic-factor-permutation}`, `\label{thm:conic-symmetric-decomposition}`,
-`\label{thm:conic-classical-symmetric-families}`. -/
+## References
+* Ayoub Ghriss, Sourav Chakraborty, *Kernelized Linear Attention: Breaking the Capacity Wall
+  with Symmetric Cones*, arXiv:2607.17419 (2026) (CC BY 4.0). -/
 @[expose] public section
 namespace ProperCone
 universe u v
@@ -42,50 +40,62 @@ namespace ConeAut
 variable {K : ProperCone ℝ E}
 /-- Coercion of cone automorphisms to maps `E → E`. -/
 instance instFunLike : FunLike (ConeAut K) E E where
-  coe g := g.1
+  coe g := g.toContinuousLinearEquiv
   coe_injective g₁ g₂ h := by cases g₁; cases g₂; congr; exact DFunLike.coe_injective h
-@[simp, grind =] lemma coe_toContinuousLinearEquiv (g : ConeAut K) (x : E) : g.1 x = g x := rfl
+@[simp, grind =] lemma coe_toContinuousLinearEquiv (g : ConeAut K) (x : E) :
+    g.toContinuousLinearEquiv x = g x := rfl
 @[ext] theorem ext {g₁ g₂ : ConeAut K} (h : ∀ x, g₁ x = g₂ x) : g₁ = g₂ := DFunLike.ext g₁ g₂ h
-@[simp, grind =] theorem map_mem_iff (g : ConeAut K) {x : E} : g x ∈ K ↔ x ∈ K := g.2 x
-@[simp] lemma map_zero (g : ConeAut K) : g 0 = 0 := g.1.map_zero
-@[simp] lemma map_add (g : ConeAut K) (x y : E) : g (x + y) = g x + g y := g.1.map_add x y
-@[simp] lemma map_sub (g : ConeAut K) (x y : E) : g (x - y) = g x - g y := g.1.map_sub x y
-@[simp] lemma map_neg (g : ConeAut K) (x : E) : g (-x) = -g x := g.1.map_neg x
-@[simp] lemma map_smul (g : ConeAut K) (c : ℝ) (x : E) : g (c • x) = c • g x := g.1.map_smul c x
+@[simp, grind =] theorem map_mem_iff (g : ConeAut K) {x : E} : g x ∈ K ↔ x ∈ K := g.map_mem_iff' x
+@[simp] lemma map_zero (g : ConeAut K) : g 0 = 0 := g.toContinuousLinearEquiv.map_zero
+@[simp] lemma map_add (g : ConeAut K) (x y : E) : g (x + y) = g x + g y :=
+  g.toContinuousLinearEquiv.map_add x y
+@[simp] lemma map_sub (g : ConeAut K) (x y : E) : g (x - y) = g x - g y :=
+  g.toContinuousLinearEquiv.map_sub x y
+@[simp] lemma map_neg (g : ConeAut K) (x : E) : g (-x) = -g x := g.toContinuousLinearEquiv.map_neg x
+@[simp] lemma map_smul (g : ConeAut K) (c : ℝ) (x : E) : g (c • x) = c • g x :=
+  g.toContinuousLinearEquiv.map_smul c x
 /-- Identity automorphism of `K`. -/
 def refl (K : ProperCone ℝ E) : ConeAut K := ⟨ContinuousLinearEquiv.refl ℝ E, fun _ ↦ .rfl⟩
 /-- Inverse automorphism of `g : ConeAut K`. -/
-def symm (g : ConeAut K) : ConeAut K :=
-  ⟨g.1.symm, fun x ↦ by have h := (g.2 (g.1.symm x)).symm; rwa [g.1.apply_symm_apply] at h⟩
+def symm (g : ConeAut K) : ConeAut K := ⟨g.toContinuousLinearEquiv.symm, fun x ↦ by
+    have h := (g.map_mem_iff' (g.toContinuousLinearEquiv.symm x)).symm
+    rwa [g.toContinuousLinearEquiv.apply_symm_apply] at h⟩
 /-- Composition of cone automorphisms (`trans g₁ g₂` applies `g₁` then `g₂`). -/
-def trans (g₁ g₂ : ConeAut K) : ConeAut K := ⟨g₁.1.trans g₂.1, fun x ↦ (g₂.2 (g₁ x)).trans (g₁.2 x)⟩
+def trans (g₁ g₂ : ConeAut K) : ConeAut K :=
+  ⟨g₁.toContinuousLinearEquiv.trans g₂.toContinuousLinearEquiv,
+    fun x ↦ (g₂.map_mem_iff' (g₁ x)).trans (g₁.map_mem_iff' x)⟩
 /-- Group structure on `ConeAut K` under composition of automorphisms. -/
 instance instGroup : Group (ConeAut K) where
   one := refl K; mul g₁ g₂ := g₂.trans g₁; inv := symm
   mul_assoc _ _ _ := ext fun _ ↦ rfl; one_mul _ := ext fun _ ↦ rfl; mul_one _ := ext fun _ ↦ rfl
-  inv_mul_cancel g := ext fun x ↦ g.1.symm_apply_apply x
+  inv_mul_cancel g := ext fun x ↦ g.toContinuousLinearEquiv.symm_apply_apply x
 @[simp, grind =] lemma refl_apply (x : E) : refl K x = x := rfl
 @[simp, grind =] lemma one_apply (x : E) : (1 : ConeAut K) x = x := rfl
 @[simp, grind =] lemma mul_apply (g₁ g₂ : ConeAut K) (x : E) : (g₁ * g₂) x = g₁ (g₂ x) := rfl
 @[simp, grind =] lemma trans_apply (g₁ g₂ : ConeAut K) (x : E) : g₁.trans g₂ x = g₂ (g₁ x) := rfl
 @[simp, grind =] lemma inv_apply (g : ConeAut K) (x : E) : g⁻¹ x = g.symm x := rfl
 /-- Evaluation of `ConeAut.symm`. -/
-@[grind =] lemma symm_apply (g : ConeAut K) (x : E) : g.symm x = g.1.symm x := rfl
-@[simp] lemma symm_apply_apply (g : ConeAut K) (x : E) : g.symm (g x) = x := g.1.symm_apply_apply x
-@[simp] lemma apply_symm_apply (g : ConeAut K) (x : E) : g (g.symm x) = x := g.1.apply_symm_apply x
+@[grind =] lemma symm_apply (g : ConeAut K) (x : E) :
+    g.symm x = g.toContinuousLinearEquiv.symm x := rfl
+@[simp] lemma symm_apply_apply (g : ConeAut K) (x : E) : g.symm (g x) = x :=
+  g.toContinuousLinearEquiv.symm_apply_apply x
+@[simp] lemma apply_symm_apply (g : ConeAut K) (x : E) : g (g.symm x) = x :=
+  g.toContinuousLinearEquiv.apply_symm_apply x
 @[simp] theorem map_mem_interior_iff (g : ConeAut K) {x : E} :
     g x ∈ interior (K : Set E) ↔ x ∈ interior (K : Set E) := by
-  let h := g.1.toHomeomorph; have hp : h ⁻¹' (K : Set E) = K := Set.ext fun _ ↦ g.map_mem_iff
+  let h := g.toContinuousLinearEquiv.toHomeomorph
+  have hp : h ⁻¹' (K : Set E) = K := Set.ext fun _ ↦ g.map_mem_iff
   change x ∈ h ⁻¹' interior (K : Set E) ↔ x ∈ interior (K : Set E); rw [h.preimage_interior, hp]
 /-- Cone automorphisms preserve extreme rays of `K`. -/
 theorem isFaceOf_hull_singleton_iff (g : ConeAut K) {x : E} :
     (PointedCone.hull ℝ ({g x} : Set E)).IsFaceOf K.toPointedCone ↔
       (PointedCone.hull ℝ ({x} : Set E)).IsFaceOf K.toPointedCone := by
-  have hK : K.toPointedCone.map g.1.toLinearMap = K.toPointedCone := by
+  have hK : K.toPointedCone.map g.toContinuousLinearEquiv.toLinearMap = K.toPointedCone := by
     ext y; simp only [mem_toPointedCone]; exact ⟨fun ⟨z, hz, hzy⟩ ↦ hzy ▸ g.map_mem_iff.mpr hz,
       fun hy ↦ ⟨g.symm y, g.symm.map_mem_iff.mpr hy, g.apply_symm_apply y⟩⟩
-  rw [show g x = g.1.toLinearMap x from rfl, ← map_hull_singleton g.1.toLinearMap x]
-  (conv_lhs => rw [← hK]); exact PointedCone.isFaceOf_map_iff g.1.injective
+  rw [show g x = g.toContinuousLinearEquiv.toLinearMap x from rfl,
+    ← map_hull_singleton g.toContinuousLinearEquiv.toLinearMap x]
+  (conv_lhs => rw [← hK]); exact PointedCone.isFaceOf_map_iff g.toContinuousLinearEquiv.injective
 end ConeAut
 /-- A proper cone `K` is *homogeneous* if `ConeAut K` acts transitively on `interior K`. -/
 def IsHomogeneous (K : ProperCone ℝ E) : Prop :=
@@ -148,39 +158,50 @@ def ofNormSq (toFun : E → F) (invFun : F → E) (left_inv : Function.LeftInver
      norm_map' := fun x ↦ (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hsq x) }, hmem⟩
 /-- Coercion of isometric cone equivalences to maps `E → F`. -/
 instance instFunLike : FunLike (ConeIso K L) E F where
-  coe e := e.1
+  coe e := e.toLinearIsometryEquiv
   coe_injective e₁ e₂ h := by cases e₁; cases e₂; congr; exact DFunLike.coe_injective h
-@[simp, grind =] lemma coe_toLinearIsometryEquiv (e : ConeIso K L) (x : E) : e.1 x = e x := rfl
+@[simp, grind =] lemma coe_toLinearIsometryEquiv (e : ConeIso K L) (x : E) :
+    e.toLinearIsometryEquiv x = e x := rfl
 @[ext] theorem ext {e₁ e₂ : ConeIso K L} (h : ∀ x, e₁ x = e₂ x) : e₁ = e₂ := DFunLike.ext e₁ e₂ h
-@[simp, grind =] theorem map_mem_iff (e : ConeIso K L) {x : E} : e x ∈ L ↔ x ∈ K := e.2 x
-@[simp] lemma norm_map (e : ConeIso K L) (x : E) : ‖e x‖ = ‖x‖ := e.1.norm_map x
-@[simp] lemma map_zero (e : ConeIso K L) : e 0 = 0 := e.1.map_zero
-@[simp] lemma map_add (e : ConeIso K L) (x y : E) : e (x + y) = e x + e y := e.1.map_add x y
-@[simp] lemma map_sub (e : ConeIso K L) (x y : E) : e (x - y) = e x - e y := e.1.map_sub x y
-@[simp] lemma map_neg (e : ConeIso K L) (x : E) : e (-x) = -e x := e.1.map_neg x
-@[simp] lemma map_smul (e : ConeIso K L) (c : ℝ) (x : E) : e (c • x) = c • e x := e.1.map_smul c x
+@[simp, grind =] theorem map_mem_iff (e : ConeIso K L) {x : E} : e x ∈ L ↔ x ∈ K := e.map_mem_iff' x
+@[simp] lemma norm_map (e : ConeIso K L) (x : E) : ‖e x‖ = ‖x‖ := e.toLinearIsometryEquiv.norm_map x
+@[simp] lemma map_zero (e : ConeIso K L) : e 0 = 0 := e.toLinearIsometryEquiv.map_zero
+@[simp] lemma map_add (e : ConeIso K L) (x y : E) : e (x + y) = e x + e y :=
+  e.toLinearIsometryEquiv.map_add x y
+@[simp] lemma map_sub (e : ConeIso K L) (x y : E) : e (x - y) = e x - e y :=
+  e.toLinearIsometryEquiv.map_sub x y
+@[simp] lemma map_neg (e : ConeIso K L) (x : E) : e (-x) = -e x := e.toLinearIsometryEquiv.map_neg x
+@[simp] lemma map_smul (e : ConeIso K L) (c : ℝ) (x : E) : e (c • x) = c • e x :=
+  e.toLinearIsometryEquiv.map_smul c x
 /-- Reflexive isometric cone equivalence. -/
 def refl (K : ProperCone ℝ E) : ConeIso K K := ⟨LinearIsometryEquiv.refl ℝ E, fun _ ↦ .rfl⟩
 /-- Inverse isometric cone equivalence. -/
-def symm (e : ConeIso K L) : ConeIso L K :=
-  ⟨e.1.symm, fun y ↦ by have h := (e.2 (e.1.symm y)).symm; rwa [e.1.apply_symm_apply] at h⟩
+def symm (e : ConeIso K L) : ConeIso L K := ⟨e.toLinearIsometryEquiv.symm, fun y ↦ by
+    have h := (e.map_mem_iff' (e.toLinearIsometryEquiv.symm y)).symm
+    rwa [e.toLinearIsometryEquiv.apply_symm_apply] at h⟩
 /-- Composition of isometric cone equivalences. -/
 def trans (e₁ : ConeIso K L) (e₂ : ConeIso L M) : ConeIso K M :=
-  ⟨e₁.1.trans e₂.1, fun x ↦ (e₂.2 (e₁ x)).trans (e₁.2 x)⟩
+  ⟨e₁.toLinearIsometryEquiv.trans e₂.toLinearIsometryEquiv,
+    fun x ↦ (e₂.map_mem_iff' (e₁ x)).trans (e₁.map_mem_iff' x)⟩
 @[simp, grind =] lemma refl_apply (x : E) : refl K x = x := rfl
 /-- Evaluation of `ConeIso.symm`. -/
-@[grind =] lemma symm_apply (e : ConeIso K L) (y : F) : e.symm y = e.1.symm y := rfl
+@[grind =] lemma symm_apply (e : ConeIso K L) (y : F) :
+    e.symm y = e.toLinearIsometryEquiv.symm y := rfl
+@[simp] lemma symm_apply_apply (e : ConeIso K L) (x) : e.symm (e x) = x :=
+  e.toLinearIsometryEquiv.symm_apply_apply x
+@[simp] lemma apply_symm_apply (e : ConeIso K L) (y) : e (e.symm y) = y :=
+  e.toLinearIsometryEquiv.apply_symm_apply y
 @[simp, grind =] lemma trans_apply (e₁ : ConeIso K L) (e₂ : ConeIso L M) (x) :
     e₁.trans e₂ x = e₂ (e₁ x) := rfl
-@[simp] lemma symm_apply_apply (e : ConeIso K L) (x) : e.symm (e x) = x := e.1.symm_apply_apply x
-@[simp] lemma apply_symm_apply (e : ConeIso K L) (y) : e (e.symm y) = y := e.1.apply_symm_apply y
 @[simp] theorem map_mem_interior_iff (e : ConeIso K L) {x : E} :
     e x ∈ interior (L : Set F) ↔ x ∈ interior (K : Set E) := by
-  let h := e.1.toHomeomorph; have hp : h ⁻¹' (L : Set F) = K := Set.ext fun _ ↦ e.map_mem_iff
+  let h := e.toLinearIsometryEquiv.toHomeomorph
+  have hp : h ⁻¹' (L : Set F) = K := Set.ext fun _ ↦ e.map_mem_iff
   change x ∈ h ⁻¹' interior (L : Set F) ↔ x ∈ interior (K : Set E); rw [h.preimage_interior, hp]
 /-- Conjugation of `ConeAut K` to `ConeAut L` along `e : ConeIso K L`. -/
 def conjConeAut (e : ConeIso K L) (g : ConeAut K) : ConeAut L :=
-  ⟨e.1.symm.toContinuousLinearEquiv.trans (g.1.trans e.1.toContinuousLinearEquiv), fun y ↦ by
+  ⟨e.toLinearIsometryEquiv.symm.toContinuousLinearEquiv.trans
+    (g.toContinuousLinearEquiv.trans e.toLinearIsometryEquiv.toContinuousLinearEquiv), fun y ↦ by
     change e (g (e.symm y)) ∈ L ↔ y ∈ L; rw [e.map_mem_iff, g.map_mem_iff, e.symm.map_mem_iff]⟩
 @[simp, grind =] lemma conjConeAut_apply (e : ConeIso K L) (g : ConeAut K) (y : F) :
     e.conjConeAut g y = e (g (e.symm y)) := rfl
@@ -207,16 +228,18 @@ theorem isHomogeneous_iff (e : ConeIso K L) : K.IsHomogeneous ↔ L.IsHomogeneou
     exact ⟨e.symm.conjConeAut g, by change e.symm (g (e x)) = y; rw [hg, e.symm_apply_apply]⟩
 /-- Face preservation under `ConeIso`. -/
 theorem isFaceOf_map_iff (e : ConeIso K L) {F₀ : PointedCone ℝ E} :
-    (F₀.map e.1.toLinearMap).IsFaceOf L.toPointedCone ↔ F₀.IsFaceOf K.toPointedCone := by
-  have hKL : K.toPointedCone.map e.1.toLinearMap = L.toPointedCone := by
+    (F₀.map e.toLinearIsometryEquiv.toLinearMap).IsFaceOf L.toPointedCone ↔
+      F₀.IsFaceOf K.toPointedCone := by
+  have hKL : K.toPointedCone.map e.toLinearIsometryEquiv.toLinearMap = L.toPointedCone := by
     ext y; simp only [mem_toPointedCone]; exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ e.map_mem_iff.mpr hx,
       fun hy ↦ ⟨e.symm y, e.symm.map_mem_iff.mpr hy, e.apply_symm_apply y⟩⟩
-  rw [← hKL]; exact PointedCone.isFaceOf_map_iff e.1.injective
+  rw [← hKL]; exact PointedCone.isFaceOf_map_iff e.toLinearIsometryEquiv.injective
 /-- Extreme-ray preservation under `ConeIso`. -/
 theorem isFaceOf_hull_singleton_iff (e : ConeIso K L) {x : E} :
     (PointedCone.hull ℝ ({e x} : Set F)).IsFaceOf L.toPointedCone ↔
       (PointedCone.hull ℝ ({x} : Set E)).IsFaceOf K.toPointedCone := by
-  rw [show e x = e.1.toLinearMap x from rfl, ← map_hull_singleton, e.isFaceOf_map_iff]
+  rw [show e x = e.toLinearIsometryEquiv.toLinearMap x from rfl, ← map_hull_singleton,
+    e.isFaceOf_map_iff]
 end ConeIso
 end ConeIso
 private noncomputable def coneIsoProdCongr {E₁ E₂ F₁ F₂ : Type*}
@@ -237,7 +260,7 @@ section ConeIsoInner
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {K : ProperCone ℝ E} {L : ProperCone ℝ F}
 @[simp] lemma ConeIso.inner_map_map (e : ConeIso K L) (x y : E) :
-    inner ℝ (e x) (e y) = inner ℝ x y := e.1.inner_map_map x y
+    inner ℝ (e x) (e y) = inner ℝ x y := e.toLinearIsometryEquiv.inner_map_map x y
 /-- Dual-cone membership invariance under an isometric cone equivalence. -/
 theorem ConeIso.map_mem_innerDual_iff [CompleteSpace E] [CompleteSpace F]
     (e : ConeIso K L) {x : E} :
@@ -264,7 +287,7 @@ variable [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)]
 /-- The finite $L^2$ direct product of proper cones `C i ⊆ V i` inside `PiLp 2 V`. -/
 def piLp (C : ∀ i, ProperCone ℝ (V i)) : ProperCone ℝ (PiLp 2 V) where
   carrier := {x | ∀ i, x i ∈ C i}; add_mem' ha hb i := (C i).add_mem (ha i) (hb i)
-  zero_mem' i := (C i).zero_mem; smul_mem' c _ ha i := (C i).smul_mem (ha i) c.2
+  zero_mem' i := (C i).zero_mem; smul_mem' c _ ha i := (C i).smul_mem (ha i) c.val_nonneg
   isClosed' := by
     rw [show {x : PiLp 2 V | ∀ i, x i ∈ C i} = ⋂ i, {x : PiLp 2 V | x i ∈ C i} by ext; simp]
     exact isClosed_iInter fun i ↦ (C i).isClosed.preimage (PiLp.continuous_apply 2 V i)
@@ -303,9 +326,8 @@ theorem isRegular_piLp_iff [Finite ι] {C : ∀ i, ProperCone ℝ (V i)} :
 theorem isHomogeneous_piLp_of_forall [Finite ι] {C : ∀ i, ProperCone ℝ (V i)}
     (hC : ∀ i, (C i).IsHomogeneous) : (piLp C).IsHomogeneous := by
   let _ := Fintype.ofFinite ι; intro x y hx hy; rw [mem_interior_piLp_iff] at hx hy
-  choose g hg using fun i ↦ hC i (hx i) (hy i)
-  let e := (PiLp.continuousLinearEquiv 2 ℝ V).trans
-    ((ContinuousLinearEquiv.piCongrRight fun i ↦ (g i).1).trans
+  choose g hg using fun i ↦ hC i (hx i) (hy i); let e := (PiLp.continuousLinearEquiv 2 ℝ V).trans
+    ((ContinuousLinearEquiv.piCongrRight fun i ↦ (g i).toContinuousLinearEquiv).trans
       (PiLp.continuousLinearEquiv 2 ℝ V).symm)
   exact ⟨⟨e, fun _ ↦ forall_congr' fun i ↦ (g i).map_mem_iff⟩, by ext i; exact hg i⟩
 end Normed
@@ -372,10 +394,10 @@ private lemma exists_submodule_prodLp_of_coneIso {F₁ F₂ : Type v}
     (φ : ConeIso K (K₁.prodLp K₂)) : ∃ (W₁ W₂ : Submodule ℝ E) (_ : Nontrivial W₁)
       (_ : Nontrivial W₂) (L₁ : ProperCone ℝ W₁) (L₂ : ProperCone ℝ W₂),
       W₁ ⟂ W₂ ∧ Nonempty (ConeIso K (L₁.prodLp L₂)) := by
-  let ι₁ : F₁ →ₗᵢ[ℝ] E := ⟨φ.symm.1.toLinearMap.comp
+  let ι₁ : F₁ →ₗᵢ[ℝ] E := ⟨φ.symm.toLinearIsometryEquiv.toLinearMap.comp
     ((WithLp.linearEquiv 2 ℝ (F₁ × F₂)).symm.toLinearMap.comp (.inl ℝ F₁ F₂)), fun x₁ ↦
       (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by simp)⟩
-  let ι₂ : F₂ →ₗᵢ[ℝ] E := ⟨φ.symm.1.toLinearMap.comp
+  let ι₂ : F₂ →ₗᵢ[ℝ] E := ⟨φ.symm.toLinearIsometryEquiv.toLinearMap.comp
     ((WithLp.linearEquiv 2 ℝ (F₁ × F₂)).symm.toLinearMap.comp (.inr ℝ F₁ F₂)), fun x₂ ↦
       (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by simp)⟩
   let e₁ := ι₁.equivRange; let e₂ := ι₂.equivRange
@@ -391,22 +413,22 @@ private lemma exists_submodule_prodLp_of_coneIso {F₁ F₂ : Type v}
 theorem ConeIso.isIrreducibleCone_iff {F : Type v} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     {K : ProperCone ℝ E} {L : ProperCone ℝ F} (e : ConeIso K L) :
     K.IsIrreducibleCone ↔ L.IsIrreducibleCone := by
-  refine ⟨fun ⟨_, hno⟩ ↦ ⟨e.symm.1.toEquiv.nontrivial,
+  refine ⟨fun ⟨_, hno⟩ ↦ ⟨e.symm.toLinearIsometryEquiv.toEquiv.nontrivial,
       fun ⟨_, _, _, _, _, _, _, _, _, _, ⟨φ⟩⟩ ↦ ?_⟩,
-    fun ⟨_, hno⟩ ↦ ⟨e.1.toEquiv.nontrivial, fun ⟨_, _, _, _, _, _, _, _, _, _, ⟨φ⟩⟩ ↦ ?_⟩⟩
-  · obtain ⟨W₁, W₂, _, _, L₁, L₂, -, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso (e.trans φ)
-    exact hno ⟨W₁, W₂, inferInstance, inferInstance, inferInstance, inferInstance, ‹_›, ‹_›,
-      L₁, L₂, ⟨ψ⟩⟩
-  · obtain ⟨W₁, W₂, _, _, L₁, L₂, -, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso (e.symm.trans φ)
-    exact hno ⟨W₁, W₂, inferInstance, inferInstance, inferInstance, inferInstance, ‹_›, ‹_›,
-      L₁, L₂, ⟨ψ⟩⟩
+    fun ⟨_, hno⟩ ↦ ⟨e.toLinearIsometryEquiv.toEquiv.nontrivial,
+      fun ⟨_, _, _, _, _, _, _, _, _, _, ⟨φ⟩⟩ ↦ ?_⟩⟩
+  · obtain ⟨W₁, W₂, h1, h2, L₁, L₂, -, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso (e.trans φ)
+    exact hno ⟨W₁, W₂, _, _, _, _, h1, h2, L₁, L₂, ⟨ψ⟩⟩
+  · obtain ⟨W₁, W₂, h1, h2, L₁, L₂, -, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso (e.symm.trans φ)
+    exact hno ⟨W₁, W₂, _, _, _, _, h1, h2, L₁, L₂, ⟨ψ⟩⟩
 /-- Every proper cone in a `1`-dimensional real inner product space is irreducible. -/
 theorem isIrreducibleCone_of_finrank_eq_one [FiniteDimensional ℝ E] (hfin : Module.finrank ℝ E = 1)
     (K : ProperCone ℝ E) : K.IsIrreducibleCone := by
   refine ⟨Module.nontrivial_of_finrank_eq_succ hfin, fun ⟨_, _, _, _, _, _, _, _, _, _, ⟨φ⟩⟩ ↦ ?_⟩
   obtain ⟨W₁, W₂, _, _, L₁, L₂, -, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso φ
   have hsum : Module.finrank ℝ E = Module.finrank ℝ W₁ + Module.finrank ℝ W₂ :=
-    (ψ.1.toLinearEquiv.trans (WithLp.linearEquiv 2 ℝ (W₁ × W₂))).finrank_eq.trans
+    (ψ.toLinearIsometryEquiv.toLinearEquiv.trans
+      (WithLp.linearEquiv 2 ℝ (W₁ × W₂))).finrank_eq.trans
       (Module.finrank_prod (R := ℝ) (M := W₁) (M' := W₂))
   have h1 := Module.finrank_pos (R := ℝ) (M := W₁)
   have h2 := Module.finrank_pos (R := ℝ) (M := W₂); omega
@@ -557,7 +579,7 @@ private lemma exists_extremeRay_proj_ne_zero {E F G : Type*}
   by_contra! hall; obtain ⟨y, hy⟩ := exists_ne (0 : G); obtain ⟨q, rfl⟩ := hp y
   have hker : Submodule.span ℝ {e : E | e ∈ K ∧ e ≠ 0 ∧
       (PointedCone.hull ℝ ({e} : Set E)).IsFaceOf K.toPointedCone} ≤
-      LinearMap.ker (p.comp φ.1.toLinearMap) :=
+      LinearMap.ker (p.comp φ.toLinearIsometryEquiv.toLinearMap) :=
     Submodule.span_le.mpr fun e ⟨h1, h2, h3⟩ ↦ hall e h1 h2 h3
   rw [span_extremeRays_eq_top hK, top_le_iff] at hker
   have h0 := LinearMap.congr_fun (LinearMap.ker_eq_top.mp hker) (φ.symm q)
@@ -587,8 +609,7 @@ private lemma exists_extremeRay_pair_of_prodLp {E E₁ E₂ : Type*}
 end PiLpExtremeRays
 private noncomputable def piLpSingleCLM {ι : Type*} [Finite ι] [DecidableEq ι] {V : ι → Type*}
     [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)] [∀ i, FiniteDimensional ℝ (V i)]
-    (i : ι) : V i →L[ℝ] PiLp 2 V :=
-  let _ := Fintype.ofFinite ι; LinearMap.toContinuousLinearMap
+    (i : ι) : V i →L[ℝ] PiLp 2 V := let _ := Fintype.ofFinite ι; LinearMap.toContinuousLinearMap
     { toFun := PiLp.single 2 i, map_add' := fun _ _ ↦ PiLp.single_add 2 i
       map_smul' := fun _ _ ↦ by ext k; rcases eq_or_ne k i with rfl | hne <;> simp [*] }
 section FactorPermutation
@@ -597,8 +618,7 @@ theorem isSelfAdjoint_of_idempotent_cone_summand {E : Type*} [NormedAddCommGroup
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {K : ProperCone ℝ E} (hK : K.IsSelfDual)
     {P : E →L[ℝ] E} (hP_idem : P.comp P = P) (hPK : ∀ x ∈ K, P x ∈ K)
     (h1PK : ∀ x ∈ K, x - P x ∈ K) : ContinuousLinearMap.adjoint P = P := by
-  let Q : E →L[ℝ] E := ContinuousLinearMap.adjoint P
-  have hQ_idem : Q.comp Q = Q := by
+  let Q : E →L[ℝ] E := ContinuousLinearMap.adjoint P; have hQ_idem : Q.comp Q = Q := by
     change ContinuousLinearMap.adjoint P ∘L _ = _; rw [← ContinuousLinearMap.adjoint_comp, hP_idem]
   have hQK (y) (hy : y ∈ K) : Q y ∈ K := hK.mem_iff_forall_inner_nonneg.mpr fun z hz ↦ by
     rw [show Q y = ContinuousLinearMap.adjoint P y from rfl, ContinuousLinearMap.adjoint_inner_left]
@@ -642,20 +662,20 @@ theorem eq_zero_or_eq_id_of_idempotent_cone_summand {E : Type*} [NormedAddCommGr
   let U₁ := LinearMap.range P.toLinearMap; let U₂ := LinearMap.ker P.toLinearMap
   have hmem₁ (x : E) : P x ∈ U₁ := ⟨x, rfl⟩
   have hmem₂ (x : E) : x - P x ∈ U₂ := by change P (x - P x) = 0; rw [map_sub, hPP, sub_self]
-  have horth (u₁ : U₁) (u₂ : U₂) : inner ℝ u₁.1 u₂.1 = 0 := by
-    obtain ⟨x, hx⟩ := u₁.2; rw [← hx, show P.toLinearMap x = P x from rfl,
-      ← ContinuousLinearMap.adjoint_inner_right, hP_sa, show P u₂.1 = 0 from u₂.2, inner_zero_right]
-  have hP_u₁ (u₁ : U₁) : P u₁.1 = u₁.1 := by obtain ⟨x, hx⟩ := u₁.2; rw [← hx]; exact hPP x
+  have horth (u₁ : U₁) (u₂ : U₂) : inner ℝ u₁.val u₂.val = 0 := by
+    obtain ⟨x, hx⟩ := u₁.property; rw [← hx, show P.toLinearMap x = P x from rfl,
+      ← ContinuousLinearMap.adjoint_inner_right, hP_sa,
+      show P u₂.val = 0 from u₂.property, inner_zero_right]
+  have hP_u₁ (u₁ : U₁) : P u₁.val = u₁.val := by
+    obtain ⟨x, hx⟩ := u₁.property; rw [← hx]; exact hPP x
   let K₁ := K.comap U₁.subtypeL; let K₂ := K.comap U₂.subtypeL
   let iso : ConeIso K (K₁.prodLp K₂) := ConeIso.ofNormSq
-    (fun x ↦ WithLp.toLp 2 (⟨P x, hmem₁ x⟩, ⟨x - P x, hmem₂ x⟩)) (fun z ↦ z.fst.1 + z.snd.1)
+    (fun x ↦ WithLp.toLp 2 (⟨P x, hmem₁ x⟩, ⟨x - P x, hmem₂ x⟩)) (fun z ↦ z.fst.val + z.snd.val)
     (fun x ↦ add_sub_cancel (P x) x)
-    (fun z ↦ (WithLp.equiv 2 _).injective <| Prod.ext
-      (Subtype.ext <| by change P (z.fst.1 + z.snd.1) = z.fst.1
-                         rw [map_add, hP_u₁ z.fst, show P z.snd.1 = 0 from z.snd.2, add_zero])
-      (Subtype.ext <| by change (z.fst.1 + z.snd.1) - P (z.fst.1 + z.snd.1) = z.snd.1
-                         rw [map_add, hP_u₁ z.fst, show P z.snd.1 = 0 from z.snd.2, add_zero,
-                           add_sub_cancel_left]))
+    (fun z ↦ have hz2 : P z.snd.val = 0 := z.snd.property
+      (WithLp.equiv 2 _).injective <| Prod.ext
+        (Subtype.ext <| by change P (_ + _) = _; simp [map_add, hP_u₁, hz2])
+        (Subtype.ext <| by change (_ + _) - P (_ + _) = _; simp [map_add, hP_u₁, hz2]))
     (fun x y ↦ (WithLp.equiv 2 _).injective <| Prod.ext (Subtype.ext (map_add P x y))
       (Subtype.ext <| by change (x + y) - P (x + y) = (x - P x) + (y - P y); rw [map_add]; abel))
     (fun c x ↦ (WithLp.equiv 2 _).injective <| Prod.ext (Subtype.ext (map_smul P c x))
@@ -691,8 +711,7 @@ private lemma existsUnique_target_of_coneCle_piLp [DecidableEq ι] {C : ∀ i, P
       change Ψ.symm (projJ (Ψ (Ψ.symm (projJ (Ψ x))))) = Ψ.symm (projJ (Ψ x))
       rw [Ψ.apply_symm_apply, hprojJ]
     have hQC (x : PiLp 2 V) (hx : x ∈ piLp C) : Q x ∈ piLp C ∧ x - Q x ∈ piLp C := by
-      have hw := (hΨ x).mpr hx
-      have h1 : projJ (Ψ x) ∈ piLp D := fun k ↦ (eq_or_ne k j₀).elim
+      have hw := (hΨ x).mpr hx; have h1 : projJ (Ψ x) ∈ piLp D := fun k ↦ (eq_or_ne k j₀).elim
         (fun h ↦ by subst h; simpa [projJ, piLpSingleCLM] using hw k)
         (fun hne ↦ by simp [projJ, piLpSingleCLM, hne])
       have h2 : Ψ x - projJ (Ψ x) ∈ piLp D := fun k ↦ (eq_or_ne k j₀).elim
@@ -793,18 +812,18 @@ theorem exists_equiv_of_coneCle_piLp {C : ∀ i, ProperCone ℝ (V i)} {D : ∀ 
   · have hx_sum : x = ∑ k : ι, PiLp.single 2 k (x k) := by
       ext k; change x k = PiLp.proj (p := 2) (𝕜 := ℝ) V k (∑ j : ι, PiLp.single 2 j (x j))
       rw [map_sum (PiLp.proj (p := 2) (𝕜 := ℝ) V k), Finset.sum_eq_single k
-        (fun j _ hjk ↦ by simp [hjk.symm]) (fun hk ↦ (hk (Finset.mem_univ k)).elim)]; simp
+        (fun j _ hjk ↦ by simp [hjk.symm]) (by simp)]; simp
     conv_lhs => rw [hx_sum, map_sum]
     change PiLp.proj (p := 2) (𝕜 := ℝ) W (σ i) (∑ k : ι, Φ (PiLp.single 2 k (x k))) = ϕ i (x i)
     rw [map_sum (PiLp.proj (p := 2) (𝕜 := ℝ) W (σ i))]; exact Finset.sum_eq_single i
-      (fun k _ hki ↦ hσ_zero k (x k) (σ i) (σ.injective.ne hki.symm))
-      (fun hi ↦ (hi (Finset.mem_univ i)).elim)
+      (fun k _ hki ↦ hσ_zero k (x k) (σ i) (σ.injective.ne hki.symm)) (by simp)
 /-- Cone automorphisms of `piLp C` for irreducible self-dual factors permute factors. -/
 theorem exists_equiv_of_coneAut_piLp {C : ∀ i, ProperCone ℝ (V i)} (hC_sd : ∀ i, (C i).IsSelfDual)
     (hC_irr : ∀ i, (C i).IsIrreducibleCone) (g : ConeAut (piLp C)) :
     ∃ (σ : ι ≃ ι) (ϕ : ∀ i, V i ≃L[ℝ] V (σ i)),
       (∀ i v, ϕ i v ∈ C (σ i) ↔ v ∈ C i) ∧ ∀ x i, g x (σ i) = ϕ i (x i) :=
-  exists_equiv_of_coneCle_piLp hC_sd hC_irr hC_sd hC_irr g.1 (fun _ ↦ g.map_mem_iff)
+  exists_equiv_of_coneCle_piLp hC_sd hC_irr hC_sd hC_irr
+    g.toContinuousLinearEquiv (fun _ ↦ g.map_mem_iff)
 end FactorPermutation
 section FactorPermutationIso
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {V : ι → Type*} {W : κ → Type*}
@@ -818,7 +837,7 @@ theorem exists_equiv_coneIso_of_coneIso_piLp {C : ∀ i, ProperCone ℝ (V i)}
     ∃ (σ : ι ≃ κ) (ϕ : ∀ i, ConeIso (C i) (D (σ i))), ∀ x i, Φ x (σ i) = ϕ i (x i) := by
   classical
   obtain ⟨σ, ϕ_cle, hmem, happly⟩ := exists_equiv_of_coneCle_piLp hC_sd hC_irr hD_sd hD_irr
-    Φ.1.toContinuousLinearEquiv (fun _ ↦ Φ.map_mem_iff)
+    Φ.toLinearIsometryEquiv.toContinuousLinearEquiv (fun _ ↦ Φ.map_mem_iff)
   have hnorm (i : ι) (v : V i) : ‖ϕ_cle i v‖ = ‖v‖ := by
     have hsingle : Φ (PiLp.single 2 i v) = PiLp.single 2 (σ i) (ϕ_cle i v) := by
       ext j; obtain ⟨i', rfl⟩ := σ.surjective j
@@ -827,9 +846,8 @@ theorem exists_equiv_coneIso_of_coneIso_piLp {C : ∀ i, ProperCone ℝ (V i)}
       rcases eq_or_ne i' i with rfl | hne <;> simp [*, σ.injective.ne]
     have hsq := congrArg (· ^ 2) (Φ.norm_map (PiLp.single 2 i v))
     rw [hsingle, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
-      Finset.sum_eq_single (σ i) (fun j _ hj ↦ by simp [hj]) (fun h ↦ (h (Finset.mem_univ _)).elim),
-      Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (fun h ↦ (h (Finset.mem_univ _)).elim)]
-      at hsq
+      Finset.sum_eq_single (σ i) (fun j _ hj ↦ by simp [hj]) (by simp),
+      Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)] at hsq
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by simpa using hsq)
   exact ⟨σ, fun i ↦ ⟨⟨(ϕ_cle i).toLinearEquiv, hnorm i⟩, hmem i⟩, happly⟩
 /-- Uniqueness of decomposition into irreducible symmetric cones up to permutation and `ConeIso`. -/
@@ -843,10 +861,10 @@ theorem coneIso_piLp_irreducible_unique {C : ∀ i, ProperCone ℝ (V i)} {D : �
 end FactorPermutationIso
 private def submoduleMapEquiv {F : Type u} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     {W : Submodule ℝ F} (U : Submodule ℝ W) : U ≃ₗᵢ[ℝ] (U.map W.subtype) where
-  toFun v := ⟨v.1.1, v.1, v.2, rfl⟩
-  invFun w := ⟨⟨w.1, by obtain ⟨u, _, hu⟩ := w.2; exact hu ▸ u.2⟩, by
-    obtain ⟨u, hu, heq⟩ := w.2
-    exact (show (⟨w.1, heq ▸ u.2⟩ : W) = u from Subtype.ext heq.symm).symm ▸ hu⟩
+  toFun v := ⟨v.val.val, v.val, v.property, rfl⟩
+  invFun w := ⟨⟨w.val, by obtain ⟨u, _, hu⟩ := w.property; exact hu ▸ u.property⟩, by
+    obtain ⟨u, hu, heq⟩ := w.property
+    exact (show (⟨w.val, heq ▸ u.property⟩ : W) = u from Subtype.ext heq.symm).symm ▸ hu⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
   norm_map' _ := rfl
 private noncomputable def coneIsoPiLpCongr {ι : Type*} [Fintype ι] {V W : ι → Type*}
@@ -885,7 +903,7 @@ theorem exists_coneIso_piLp_irreducible_of_isSelfDual {E : Type u} [NormedAddCom
       let iso₀ : ConeIso L C₀ := ⟨eTop, fun _ ↦ .rfl⟩
       exact ⟨1, fun _ ↦ ⊤, fun _ ↦ C₀, fun i j h ↦ (h (Subsingleton.elim i j)).elim,
         fun _ ↦ ⟨iso₀.isSelfDual_iff.mp hL, iso₀.isIrreducibleCone_iff.mp hirr⟩,
-        ⟨ConeIso.ofNormSq (fun x ↦ WithLp.toLp 2 fun _ : Fin 1 ↦ ⟨x, trivial⟩) (fun z ↦ (z 0).1)
+        ⟨ConeIso.ofNormSq (fun x ↦ WithLp.toLp 2 fun _ : Fin 1 ↦ ⟨x, trivial⟩) (fun z ↦ (z 0).val)
           (fun _ ↦ rfl) (fun z ↦ by ext i; rw [Subsingleton.elim i 0]) (fun _ _ ↦ rfl)
           (fun _ _ ↦ rfl) (fun _ ↦ by rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_one]; rfl)
           (fun _ ↦ ⟨fun h ↦ h 0, fun h _ ↦ h⟩)⟩⟩
@@ -893,7 +911,8 @@ theorem exists_coneIso_piLp_irreducible_of_isSelfDual {E : Type u} [NormedAddCom
       obtain ⟨_, _, _, _, _, _, _, _, _, _, ⟨φ⟩⟩ := hirr hnt
       obtain ⟨W₁, W₂, _, _, L₁, L₂, horthW, ⟨ψ⟩⟩ := exists_submodule_prodLp_of_coneIso φ
       have hsum : Module.finrank ℝ F = Module.finrank ℝ W₁ + Module.finrank ℝ W₂ :=
-        (ψ.1.toLinearEquiv.trans (WithLp.linearEquiv 2 ℝ (W₁ × W₂))).finrank_eq.trans
+        (ψ.toLinearIsometryEquiv.toLinearEquiv.trans
+          (WithLp.linearEquiv 2 ℝ (W₁ × W₂))).finrank_eq.trans
           (Module.finrank_prod (R := ℝ) (M := W₁) (M' := W₂))
       have := Module.finrank_pos (R := ℝ) (M := W₁); have := Module.finrank_pos (R := ℝ) (M := W₂)
       obtain ⟨hL₁_sd, hL₂_sd⟩ := isSelfDual_prodLp_iff.mp (ψ.isSelfDual_iff.mp hL)
@@ -936,8 +955,8 @@ theorem exists_coneIso_piLp_irreducible_of_isSelfDual {E : Type u} [NormedAddCom
         intro s₁ s₂ hne; rw [Submodule.isOrtho_iff_inner_eq]; match s₁, s₂ with
         | .inl _, .inl _ => rintro _ ⟨u₁, hu₁, rfl⟩ _ ⟨u₂, hu₂, rfl⟩; exact
             Submodule.isOrtho_iff_inner_eq.mp (horth₁ (ne_of_apply_ne Sum.inl hne)) u₁ hu₁ u₂ hu₂
-        | .inl _, .inr _ => rintro _ ⟨u₁, _, rfl⟩ _ ⟨u₂, _, rfl⟩; exact hW u₁.1 u₁.2 u₂.1 u₂.2
-        | .inr _, .inl _ => rintro _ ⟨u₁, _, rfl⟩ _ ⟨u₂, _, rfl⟩; exact hWs u₁.1 u₁.2 u₂.1 u₂.2
+        | .inl _, .inr _ => rintro _ ⟨⟨u₁, h₁⟩, _, rfl⟩ _ ⟨⟨u₂, h₂⟩, _, rfl⟩; exact hW u₁ h₁ u₂ h₂
+        | .inr _, .inl _ => rintro _ ⟨⟨u₁, h₁⟩, _, rfl⟩ _ ⟨⟨u₂, h₂⟩, _, rfl⟩; exact hWs u₁ h₁ u₂ h₂
         | .inr _, .inr _ => rintro _ ⟨u₁, hu₁, rfl⟩ _ ⟨u₂, hu₂, rfl⟩; exact
             Submodule.isOrtho_iff_inner_eq.mp (horth₂ (ne_of_apply_ne Sum.inr hne)) u₁ hu₁ u₂ hu₂
       have hCsum : ∀ s, (Csum s).IsSelfDual ∧ (Csum s).IsIrreducibleCone
@@ -981,13 +1000,10 @@ private lemma isHomogeneous_of_isHomogeneous_piLp_irreducible {ι : Type*} [Fini
     · simpa [Y, hi] using mem_interior_piLp_iff.mp hX i
   obtain ⟨g, hgXY⟩ := hhom hX hY
   obtain ⟨σ, ϕ, hϕ_mem, hϕ_apply⟩ := exists_equiv_of_coneAut_piLp hC_sd hC_irr g⁻¹
-  have hRel : Rel (σ i₀) := ⟨ϕ i₀, hϕ_mem i₀⟩
-  have hXσ : X (σ i₀) = pick (σ i₀) hRel x₀ := by
+  have hRel : Rel (σ i₀) := ⟨ϕ i₀, hϕ_mem i₀⟩; have hXσ : X (σ i₀) = pick (σ i₀) hRel x₀ := by
     change (if h : Rel (σ i₀) then pick (σ i₀) h x₀ else _) = _; split_ifs; rfl
   have hgx : pick (σ i₀) hRel x₀ = ϕ i₀ y₀ := by
-    have h1 := hϕ_apply Y i₀
-    rw [show g⁻¹ Y = X by rw [← hgXY, ConeAut.inv_apply, ConeAut.symm_apply_apply], hXσ] at h1
-    simpa [Y] using h1
+    have h1 := hϕ_apply Y i₀; rw [show g⁻¹ Y = X by simp [← hgXY], hXσ] at h1; simpa [Y] using h1
   refine ⟨⟨(pick (σ i₀) hRel).trans (ϕ i₀).symm, fun v ↦ ?_⟩, ?_⟩
   · change (ϕ i₀).symm (pick (σ i₀) hRel v) ∈ C i₀ ↔ v ∈ C i₀
     rw [← hϕ_mem i₀, ContinuousLinearEquiv.apply_symm_apply, hp_mem (σ i₀) hRel v]
@@ -1000,15 +1016,15 @@ theorem isHomogeneous_piLp_iff {ι : Type*} [Finite ι] {V : ι → Type u}
   let _ := Fintype.ofFinite ι; refine ⟨fun hhom i₀ ↦ ?_, isHomogeneous_piLp_of_forall⟩
   choose r U D _ hD hiso using fun i ↦ exists_coneIso_piLp_irreducible_of_isSelfDual (hC i)
   let iso_i (i : ι) : ConeIso (C i) (piLp (D i)) := (hiso i).some
-  let flatIso : ConeIso (piLp C) (piLp fun p : Σ i, Fin (r i) ↦ D p.1 p.2) :=
-    ConeIso.ofNormSq (fun x ↦ WithLp.toLp 2 fun p ↦ iso_i p.1 (x p.1) p.2)
+  let flatIso : ConeIso (piLp C) (piLp fun p : Σ i, Fin (r i) ↦ D p.fst p.snd) :=
+    ConeIso.ofNormSq (fun x ↦ WithLp.toLp 2 fun p ↦ iso_i p.fst (x p.fst) p.snd)
       (fun z ↦ WithLp.toLp 2 fun i ↦ (iso_i i).symm (WithLp.toLp 2 fun a ↦ z ⟨i, a⟩))
       (fun x ↦ by ext i; exact (iso_i i).symm_apply_apply (x i))
-      (fun z ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).1)
+      (fun z ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).val)
                     ((iso_i i).apply_symm_apply (WithLp.toLp 2 fun b ↦ z ⟨i, b⟩)))
-      (fun x₁ x₂ ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).1)
+      (fun x₁ x₂ ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).val)
                         ((iso_i i).map_add (x₁ i) (x₂ i)))
-      (fun c x ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).1)
+      (fun c x ↦ by ext ⟨i, a⟩; exact congrArg (fun w : PiLp 2 (fun b ↦ U i b) ↦ (w a).val)
                       ((iso_i i).map_smul c (x i)))
       (fun x ↦ by
         rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_sigma, PiLp.norm_sq_eq_of_L2]
@@ -1017,8 +1033,8 @@ theorem isHomogeneous_piLp_iff {ι : Type*} [Finite ι] {V : ι → Type u}
       (fun _ ↦ by simp only [mem_piLp_iff, ← (iso_i _).map_mem_iff]
                   exact ⟨fun h i a ↦ h ⟨i, a⟩, fun h ⟨i, a⟩ ↦ h i a⟩)
   exact (iso_i i₀).isHomogeneous_iff.mpr (isHomogeneous_piLp_of_forall fun a ↦
-    isHomogeneous_of_isHomogeneous_piLp_irreducible (fun p ↦ (hD p.1 p.2).1)
-      (fun p ↦ (hD p.1 p.2).2) (flatIso.isHomogeneous_iff.mp hhom) ⟨i₀, a⟩)
+    isHomogeneous_of_isHomogeneous_piLp_irreducible (fun p ↦ (hD p.fst p.snd).1)
+      (fun p ↦ (hD p.fst p.snd).2) (flatIso.isHomogeneous_iff.mp hhom) ⟨i₀, a⟩)
 /-- A finite `piLp` product of finite-dimensional proper cones is symmetric iff each factor is. -/
 theorem isSymmetricCone_piLp_iff {ι : Type*} [Fintype ι] {V : ι → Type u}
     [∀ i, NormedAddCommGroup (V i)] [∀ i, InnerProductSpace ℝ (V i)]
@@ -1038,8 +1054,8 @@ theorem exists_coneIso_piLp_irreducible {E : Type u} [NormedAddCommGroup E]
     fun i ↦ ⟨(isSymmetricCone_piLp_iff.mp (iso.isSymmetricCone_iff.mp hK)) i, (hC i).2⟩, ⟨iso⟩⟩
 private noncomputable def smulCLE {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {c : ℝ} (hc : c ≠ 0) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (c • ContinuousLinearMap.id ℝ E)
-    (c⁻¹ • ContinuousLinearMap.id ℝ E) (fun x ↦ inv_smul_smul₀ hc x) (fun x ↦ smul_inv_smul₀ hc x)
+  .ofContinuousLinearMap (c • .id ℝ E) (c⁻¹ • .id ℝ E)
+    (by ext x; exact smul_inv_smul₀ hc x) (by ext x; exact inv_smul_smul₀ hc x)
 /-- `ProperCone.nonnegOrthant n` is homogeneous via positive diagonal scaling. -/
 theorem isHomogeneous_nonnegOrthant (n : Type*) [Finite n] : (nonnegOrthant n).IsHomogeneous := by
   let _ := Fintype.ofFinite n
@@ -1056,9 +1072,8 @@ theorem isSymmetricCone_nonnegOrthant (n : Type*) [Fintype n] : (nonnegOrthant n
     ⟨isSelfDual_nonnegOrthant n, isHomogeneous_nonnegOrthant n⟩
 /-- The half-line `nonnegOrthant n` (`[Unique n]`) is an irreducible symmetric cone. -/
 theorem isIrreducibleSymmetricCone_nonnegOrthant_unique (n : Type*) [Unique n] :
-    (nonnegOrthant n).IsIrreducibleSymmetricCone :=
-  ⟨isSymmetricCone_nonnegOrthant n,
-    isIrreducibleCone_of_finrank_eq_one (by rw [finrank_euclideanSpace, Fintype.card_unique]) _⟩
+    (nonnegOrthant n).IsIrreducibleSymmetricCone := ⟨isSymmetricCone_nonnegOrthant n,
+  isIrreducibleCone_of_finrank_eq_one (by rw [finrank_euclideanSpace, Fintype.card_unique]) _⟩
 /-- Isometric cone equivalence `nonnegOrthant n ≃ piLp (fun _ : n ↦ nonnegOrthant (Fin 1))`. -/
 noncomputable def nonnegOrthantPiLpIso (n : Type*) [Fintype n] :
     ConeIso (nonnegOrthant n) (piLp fun _ : n ↦ nonnegOrthant (Fin 1)) :=
@@ -1106,8 +1121,7 @@ theorem isHomogeneous_secondOrderCone {E : Type*} [NormedAddCommGroup E] [InnerP
     have hsq_pos : 0 < a ^ 2 - b ^ 2 := by nlinarith
     set s : ℝ := √(a ^ 2 - b ^ 2); have hs_pos : 0 < s := Real.sqrt_pos.mpr hsq_pos
     have hs_sq : s ^ 2 = a ^ 2 - b ^ 2 := Real.sq_sqrt hsq_pos.le
-    obtain ⟨u, hu_def⟩ : ∃ u : E, u = b⁻¹ • z.snd := ⟨_, rfl⟩
-    have hu_norm : ‖u‖ = 1 := by
+    obtain ⟨u, hu_def⟩ : ∃ u : E, u = b⁻¹ • z.snd := ⟨_, rfl⟩; have hu_norm : ‖u‖ = 1 := by
       rw [hu_def, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hb_pos.le)]
       exact inv_mul_cancel₀ hb_pos.ne'
     have hu_in : inner ℝ u u = 1 := by rw [real_inner_self_eq_norm_sq, hu_norm, one_pow]
@@ -1146,13 +1160,13 @@ theorem isHomogeneous_secondOrderCone {E : Type*} [NormedAddCommGroup E] [InnerP
                 (a₂ - s₂) * (b₁ * w.fst + a₁ * inner ℝ u w.snd) +
                 s₂ * (b₁ * w.fst + (a₁ - s₁) * inner ℝ u w.snd) = 0 by
                   linear_combination w.fst * h2 + inner ℝ u w.snd * (h1 - h5), zero_smul, zero_add])
-    have hli : Function.LeftInverse Li Lf := fun w ↦ hcomp a b s (a / s ^ 2) (-b / s ^ 2) s⁻¹ w
-      (by field_simp [hs_pos.ne']; linarith) (by field_simp [hs_pos.ne']; ring)
-      (inv_mul_cancel₀ hs_pos.ne')
-    have hri : Function.RightInverse Li Lf := fun w ↦ hcomp (a / s ^ 2) (-b / s ^ 2) s⁻¹ a b s w
-      (by field_simp [hs_pos.ne']; linarith) (by field_simp [hs_pos.ne']; ring)
-      (mul_inv_cancel₀ hs_pos.ne')
-    let cle := ContinuousLinearEquiv.equivOfInverse Lf Li hli hri
+    have hli : Li ∘L Lf = .id ℝ _ := ContinuousLinearMap.ext fun w ↦
+      hcomp a b s (a / s ^ 2) (-b / s ^ 2) s⁻¹ w (by field_simp [hs_pos.ne']; linarith)
+        (by field_simp [hs_pos.ne']; ring) (inv_mul_cancel₀ hs_pos.ne')
+    have hri : Lf ∘L Li = .id ℝ _ := ContinuousLinearMap.ext fun w ↦
+      hcomp (a / s ^ 2) (-b / s ^ 2) s⁻¹ a b s w (by field_simp [hs_pos.ne']; linarith)
+        (by field_simp [hs_pos.ne']; ring) (mul_inv_cancel₀ hs_pos.ne')
+    let cle := ContinuousLinearEquiv.ofContinuousLinearMap Lf Li hri hli
     refine ⟨⟨cle, fun w ↦ ⟨fun hw ↦ ?_,
         hmem_of a b s ht (by rw [abs_of_pos hb_pos]; exact hlt) hs_sq⟩⟩,
       (WithLp.equiv 2 _).injective <| Prod.ext (by change (Lf _).fst = a; rw [hfst]; simp)
@@ -1161,8 +1175,7 @@ theorem isHomogeneous_secondOrderCone {E : Type*} [NormedAddCommGroup E] [InnerP
       (by rw [abs_div, abs_neg, abs_of_pos hb_pos, abs_of_pos (sq_pos_of_pos hs_pos)]
           exact div_lt_div_of_pos_right hlt (sq_pos_of_pos hs_pos))
       (by field_simp [hs_pos.ne']; linarith) hw
-    rwa [show lorentzBoostAux u (a / s ^ 2) (-b / s ^ 2) s⁻¹ (cle w) = Li (Lf w) from rfl,
-      hli w] at hback
+    rwa [show Li (cle w) = (Li ∘L Lf) w from rfl, hli] at hback
 /-- Over any real Hilbert space `E`, `secondOrderCone E` is a symmetric cone. -/
 theorem isSymmetricCone_secondOrderCone {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] : (secondOrderCone E).IsSymmetricCone :=
@@ -1204,8 +1217,7 @@ theorem isIrreducibleSymmetricCone_secondOrderCone {E : Type u} [NormedAddCommGr
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw₀_ne)]
   have hwu₁ : inner ℝ w u₁ = 0 := by
     dsimp [w]; rw [inner_smul_left, RCLike.conj_to_real,
-      (Submodule.mem_orthogonal' _ _).mp hw₀_orth u₁ (Submodule.subset_span (Set.mem_singleton u₁)),
-      mul_zero]
+      (Submodule.mem_orthogonal' _ _).mp hw₀_orth u₁ (Submodule.subset_span rfl), mul_zero]
   let z := WithLp.toLp 2 ((1 : ℝ), w); have hzK : z ∈ secondOrderCone E := by simp [z, hw_n]
   have hz0 : z ≠ 0 := fun h0 ↦ one_ne_zero (congrArg (fun q : WithLp 2 (ℝ × E) ↦ q.fst) h0)
   have hbad {y : WithLp 2 (ℝ × E)} (u : E) (ht : 0 < y.fst) (hy : y.snd = y.fst • u)
@@ -1222,9 +1234,8 @@ theorem isIrreducibleSymmetricCone_secondOrderCone {E : Type u} [NormedAddCommGr
   · exact hbad u₁ ht₁ (smul_inv_smul₀ ht₁.ne' z₁.snd).symm hwu₁
       (by rw [← φ.inner_map_map, WithLp.prod_inner_apply]; simp [h0, hφz₁])
 /-- `ConeIso` between `secondOrderCone (EuclideanSpace ℝ (Fin 1))` and `ℝ₊ × ℝ₊`. -/
-noncomputable def secondOrderConeFinOneIso :
-    ConeIso (secondOrderCone (EuclideanSpace ℝ (Fin 1)))
-      ((nonnegOrthant (Fin 1)).prodLp (nonnegOrthant (Fin 1))) := ConeIso.ofNormSq
+noncomputable def secondOrderConeFinOneIso : ConeIso (secondOrderCone (EuclideanSpace ℝ (Fin 1)))
+    ((nonnegOrthant (Fin 1)).prodLp (nonnegOrthant (Fin 1))) := ConeIso.ofNormSq
     (fun z ↦ WithLp.toLp 2 (WithLp.toLp 2 fun _ : Fin 1 ↦ (z.fst + z.snd.ofLp 0) / √2,
       WithLp.toLp 2 fun _ : Fin 1 ↦ (z.fst - z.snd.ofLp 0) / √2))
     (fun w ↦ WithLp.toLp 2 ((w.fst.ofLp 0 + w.snd.ofLp 0) / √2,
@@ -1251,24 +1262,22 @@ noncomputable def secondOrderConeFinOneIso :
         |z.fst| ^ 2 + |z.snd.ofLp 0| ^ 2
       simp only [sq_abs, div_pow, Real.sq_sqrt zero_le_two]; ring)
     (fun z ↦ by
-      have h2 : (0 : ℝ) < √2 := by positivity
-      have hn : ‖z.snd‖ = |z.snd.ofLp 0| := by
+      have h2 : (0 : ℝ) < √2 := (by positivity); have hn : ‖z.snd‖ = |z.snd.ofLp 0| := by
         rw [PiLp.norm_eq_of_L2, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq (abs_nonneg _)]
       change ((∀ _ : Fin 1, 0 ≤ (z.fst + z.snd.ofLp 0) / √2) ∧
         (∀ _ : Fin 1, 0 ≤ (z.fst - z.snd.ofLp 0) / √2)) ↔ ‖z.snd‖ ≤ z.fst
       rw [hn, abs_le]; refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun ⟨h₁, h₂⟩ ↦
         ⟨fun _ ↦ div_nonneg (by linarith) h2.le, fun _ ↦ div_nonneg (by linarith) h2.le⟩⟩
       have hs := mul_nonneg (h₁ 0) h2.le; have hd := mul_nonneg (h₂ 0) h2.le
-      rw [div_mul_cancel₀ _ h2.ne'] at hs; rw [div_mul_cancel₀ _ h2.ne'] at hd
-      constructor <;> linarith)
+      rw [div_mul_cancel₀ _ h2.ne'] at hs hd; constructor <;> linarith)
 /-- The two-dimensional Lorentz cone `secondOrderCone (EuclideanSpace ℝ (Fin 1))` is reducible. -/
 theorem not_isIrreducibleCone_secondOrderCone_fin_one :
     ¬ (secondOrderCone (EuclideanSpace ℝ (Fin 1))).IsIrreducibleCone := fun hirr ↦
-  hirr.2 ⟨EuclideanSpace ℝ (Fin 1), EuclideanSpace ℝ (Fin 1), inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, nonnegOrthant (Fin 1),
-    nonnegOrthant (Fin 1), ⟨secondOrderConeFinOneIso⟩⟩
+  hirr.2 ⟨EuclideanSpace ℝ (Fin 1), EuclideanSpace ℝ (Fin 1), _, _, _, _, inferInstance,
+    inferInstance, nonnegOrthant (Fin 1), nonnegOrthant (Fin 1), ⟨secondOrderConeFinOneIso⟩⟩
 section PsdSymmetric
 open Matrix.SymmFrobenius
+open scoped MatrixOrder
 /-- Frobenius inner product of rank-one outer products equals the squared vector inner product. -/
 @[grind =] theorem inner_outerSelf_outerSelf {n : Type*} [Fintype n] (u v : EuclideanSpace ℝ n) :
     inner ℝ (outerSelf u) (outerSelf v) = inner ℝ u v ^ 2 := by
@@ -1280,7 +1289,6 @@ theorem isFaceOf_psdCone_iff {n : Type*} [Fintype n] {X : Matrix.SymmFrobenius n
     (PointedCone.hull ℝ ({X} : Set (Matrix.SymmFrobenius n))).IsFaceOf (psdCone n).toPointedCone ↔
       ∃ u : EuclideanSpace ℝ n, u ≠ 0 ∧ X = outerSelf u := by
   classical
-  open scoped MatrixOrder in
   refine ⟨fun hface ↦ ?_, fun ⟨u, hu0, hXu⟩ ↦ ?_⟩
   · have hX_psd : X ∈ psdCone n := hface.le (Submodule.subset_span (Set.mem_singleton X))
     let R := CFC.sqrt X.toMatrix; let col (k : n) : EuclideanSpace ℝ n := WithLp.toLp 2 (R · k)
@@ -1315,8 +1323,7 @@ theorem isFaceOf_psdCone_iff {n : Type*} [Fintype n] {X : Matrix.SymmFrobenius n
       ext i; have hij := congrFun (congrFun hmul i) j₀
       simp only [Matrix.mul_apply, toMatrix_outerSelf_apply, Matrix.zero_apply] at hij
       exact (mul_eq_zero.mp (show A.toMatrix.mulVec w.ofLp i * w.ofLp j₀ = 0 by
-        simpa only [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc] using hij)).resolve_right
-        hj₀
+        simpa [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc] using hij)).resolve_right hj₀
     have hu_sq : 0 < ‖u‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hu0)
     let coeff : ℝ := inner ℝ A (outerSelf u) / ‖u‖ ^ 4
     refine PointedCone.mem_hull_singleton.mpr ⟨coeff, div_nonneg
@@ -1336,8 +1343,7 @@ theorem isFaceOf_psdCone_iff {n : Type*} [Fintype n] {X : Matrix.SymmFrobenius n
         hAv, show v.ofLp = t • u.ofLp + w.ofLp by simp [w], add_dotProduct, smul_dotProduct,
         dotProduct_smul, dotProduct_smul, hdot_w, smul_zero, add_zero, smul_eq_mul, smul_eq_mul,
         ← inner_outerSelf_right]; dsimp [coeff, t]; field_simp [hu_sq.ne']
-    let D := coeff • outerSelf u - A
-    have hD_quad (x : n → ℝ) : x ⬝ᵥ D.toMatrix.mulVec x = 0 := by
+    let D := coeff • outerSelf u - A; have hD_quad (x : n → ℝ) : x ⬝ᵥ D.toMatrix.mulVec x = 0 := by
       simpa [inner_outerSelf_right] using show inner ℝ D (outerSelf (WithLp.toLp 2 x)) = 0 by
         rw [inner_sub_left, hquad_eq, sub_self]
     refine sub_eq_zero.mp (toMatrix_eq_zero_iff.mp ?_); ext i j; change D.toMatrix i j = 0
@@ -1358,7 +1364,6 @@ theorem isFaceOf_psdCone_iff_of_norm_eq_one {n : Type*} [Fintype n]
 /-- `ProperCone.psdCone n` is homogeneous via positive-definite congruence `X ↦ S X S`. -/
 theorem isHomogeneous_psdCone (n : Type*) [Fintype n] : (psdCone n).IsHomogeneous := by
   classical
-  open scoped MatrixOrder in
   refine isHomogeneous_of_forall_mem_interior (e := ofIsSymm 1 Matrix.isSymm_one) fun A hA ↦ ?_
   have hA_pd : A.toMatrix.PosDef := mem_interior_psdCone_iff.mp hA
   let S : Matrix n n ℝ := CFC.sqrt A.toMatrix; let Sinv : Matrix n n ℝ := S⁻¹
@@ -1380,8 +1385,7 @@ theorem isHomogeneous_psdCone (n : Type*) [Fintype n] : (psdCone n).IsHomogeneou
     simpa only [hM', Matrix.mul_assoc] using hX.conjTranspose_mul_mul_same M
   have hcan (M₁ M₂ : Matrix n n ℝ) (h₁ : M₁ * M₂ = 1) (h₂ : M₂ * M₁ = 1) (X : Matrix n n ℝ) :
       M₁ * (M₂ * X * M₂) * M₁ = X := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h₁, Matrix.one_mul, Matrix.mul_assoc, h₂,
-      Matrix.mul_one]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h₁, one_mul, Matrix.mul_assoc, h₂, mul_one]
   let f : Matrix.SymmFrobenius n ≃L[ℝ] Matrix.SymmFrobenius n := LinearEquiv.toContinuousLinearEquiv
     { toFun := fun X ↦ ofIsSymm (S * X.toMatrix * S) (hcs S hS_symm X)
       invFun := fun Y ↦ ofIsSymm (Sinv * Y.toMatrix * Sinv) (hcs Sinv hSinv_symm Y)
@@ -1427,13 +1431,12 @@ noncomputable def psdTwoLorentzIso :
     ConeIso (psdCone (Fin 2)) (secondOrderCone (EuclideanSpace ℝ (Fin 2))) := ConeIso.ofNormSq
     (fun A ↦ WithLp.toLp 2 ((A.toMatrix 0 0 + A.toMatrix 1 1) / √2,
       !₂[(A.toMatrix 0 0 - A.toMatrix 1 1) / √2, √2 * A.toMatrix 0 1]))
-    (fun z ↦ ofIsSymm (Matrix.of fun i j ↦ match i, j with
+    (fun z ↦ ofIsSymm (Matrix.of fun (i j : Fin 2) ↦ match i, j with
         | 0, 0 => (z.fst + z.snd.ofLp 0) / √2 | 0, 1 => z.snd.ofLp 1 / √2
         | 1, 0 => z.snd.ofLp 1 / √2           | 1, 1 => (z.fst - z.snd.ofLp 0) / √2)
       (by ext i j; fin_cases i <;> fin_cases j <;> rfl))
     (fun A ↦ by
-      have h2 : √(2 : ℝ) ≠ 0 := by positivity
-      ext i j; fin_cases i <;> fin_cases j
+      have h2 : √(2 : ℝ) ≠ 0 := (by positivity); ext i j; fin_cases i <;> fin_cases j
       · change ((A.toMatrix 0 0 + A.toMatrix 1 1) / √2 + (A.toMatrix 0 0 - A.toMatrix 1 1) / √2) /
           √2 = A.toMatrix 0 0; rw [← add_div, div_div, Real.mul_self_sqrt zero_le_two]; ring
       · exact mul_div_cancel_left₀ (A.toMatrix 0 1) h2
@@ -1442,8 +1445,7 @@ noncomputable def psdTwoLorentzIso :
       · change ((A.toMatrix 0 0 + A.toMatrix 1 1) / √2 - (A.toMatrix 0 0 - A.toMatrix 1 1) / √2) /
           √2 = A.toMatrix 1 1; rw [← sub_div, div_div, Real.mul_self_sqrt zero_le_two]; ring)
     (fun z ↦ by
-      have h2 : √(2 : ℝ) ≠ 0 := by positivity
-      refine (WithLp.equiv 2 _).injective <| Prod.ext
+      have h2 : √(2 : ℝ) ≠ 0 := (by positivity); refine (WithLp.equiv 2 _).injective <| Prod.ext
         (by change ((z.fst + z.snd.ofLp 0) / √2 + (z.fst - z.snd.ofLp 0) / √2) / √2 = z.fst
             rw [← add_div, div_div, Real.mul_self_sqrt zero_le_two]; ring) ?_
       ext i; fin_cases i
@@ -1463,8 +1465,7 @@ noncomputable def psdTwoLorentzIso :
         (A.toMatrix 0 0 ^ 2 + A.toMatrix 0 1 ^ 2) + (A.toMatrix 0 1 ^ 2 + A.toMatrix 1 1 ^ 2)
       simp only [sq_abs, div_pow, mul_pow, Real.sq_sqrt zero_le_two]; ring)
     (fun A ↦ by
-      have hsq : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt zero_le_two
-      have h2 : (0 : ℝ) < √2 := by positivity
+      have hsq : √(2 : ℝ) ^ 2 = 2 := Real.sq_sqrt zero_le_two; have h2 : 0 < √2 := by positivity
       simp only [mem_secondOrderCone_iff, mem_psdCone_iff]; have hc := A.toMatrix_apply_comm 1 0
       set a := A.toMatrix 0 0; set b := A.toMatrix 1 1; set c := A.toMatrix 0 1
       have hnsq : ‖(!₂[(a - b) / √2, √2 * c] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 =

@@ -34,9 +34,14 @@ tangle consistency, and submodular incidence-based order functions.
 - Witnesses on `Fin 3` and `Fin 4`: `Combinatorics.fin3PrincipalPartitionTangle`,
   `Combinatorics.isPartitionTangle_fin3Principal`, `Combinatorics.fin4SmallSepOrientation`,
   `Combinatorics.isSetTangle_fin4SmallSep`.
+
+## References
+
+* Reinhard Diestel, Christian Elbracht, Joshua Erde, Maximilian Teegen, *Duality and tangles of
+  set separations*, arXiv:2109.08398 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics
 
@@ -64,7 +69,7 @@ def SetSeparation.sides {V : Type*} (s : SetSeparation V) : Set (Set V) :=
 
 /-- Definitional expansion of `SetSeparation.sides`. -/
 theorem SetSeparation.sides_def {V : Type*} (s : SetSeparation V) :
-    s.sides = {s.fst, s.snd} := rfl
+    s.sides = {s.fst, s.snd} := by rfl
 
 @[simp, grind =]
 theorem SetSeparation.mem_sides_iff {V : Type*} {s : SetSeparation V} {A : Set V} :
@@ -76,7 +81,7 @@ def SetSeparation.sepSet {V : Type*} (s : SetSeparation V) : Set V :=
 
 /-- Definitional expansion of `SetSeparation.sepSet`. -/
 theorem SetSeparation.sepSet_def {V : Type*} (s : SetSeparation V) :
-    s.sepSet = s.fst ∩ s.snd := rfl
+    s.sepSet = s.fst ∩ s.snd := by rfl
 
 /-- Every element of `V` lies in at least one side of `s`. -/
 theorem SetSeparation.mem_fst_or_snd {V : Type*} (s : SetSeparation V) (v : V) :
@@ -103,26 +108,26 @@ def SetSeparation.ofCompl {V : Type*} (A : Set V) : SetSeparation V where
 
 @[simp, grind =]
 theorem SetSeparation.ofCompl_fst {V : Type*} (A : Set V) :
-    (SetSeparation.ofCompl A).fst = A := rfl
+    (SetSeparation.ofCompl A).fst = A := by rfl
 
 @[simp, grind =]
 theorem SetSeparation.ofCompl_snd {V : Type*} (A : Set V) :
-    (SetSeparation.ofCompl A).snd = Aᶜ := rfl
+    (SetSeparation.ofCompl A).snd = Aᶜ := by rfl
 
 /-- The maximal-overlap separation `(Set.univ, Set.univ)`. -/
-def SetSeparation.univPair (V : Type*) : SetSeparation V where
+@[expose] def SetSeparation.univPair (V : Type*) : SetSeparation V where
   fst := Set.univ
   snd := Set.univ
   union_eq := Set.union_self Set.univ
 
 /-- The bottom separation `(∅, Set.univ)`. -/
-def SetSeparation.emptyUniv (V : Type*) : SetSeparation V where
+@[expose] def SetSeparation.emptyUniv (V : Type*) : SetSeparation V where
   fst := ∅
   snd := Set.univ
   union_eq := Set.empty_union Set.univ
 
 /-- The top separation `(Set.univ, ∅)`. -/
-def SetSeparation.univEmpty (V : Type*) : SetSeparation V where
+@[expose] def SetSeparation.univEmpty (V : Type*) : SetSeparation V where
   fst := Set.univ
   snd := ∅
   union_eq := Set.union_empty Set.univ
@@ -157,9 +162,9 @@ instance SetSeparation.instSeparationLattice {V : Type*} :
   inf_le_left _ _ := ⟨Set.inter_subset_left, Set.subset_union_left⟩
   inf_le_right _ _ := ⟨Set.inter_subset_right, Set.subset_union_right⟩
   le_inf _ _ _ h₁ h₂ := ⟨Set.subset_inter h₁.1 h₂.1, Set.union_subset h₁.2 h₂.2⟩
-  rev s := ⟨s.snd, s.fst, Set.union_comm s.snd s.fst ▸ s.union_eq⟩
-  rev_rev _ := SetSeparation.ext rfl rfl
-  rev_le_rev_iff _ _ := and_comm
+  sepInv s := ⟨s.snd, s.fst, Set.union_comm s.snd s.fst ▸ s.union_eq⟩
+  sepInv_sepInv _ := SetSeparation.ext rfl rfl
+  sepInv_le_sepInv_iff _ _ := and_comm
 
 @[simp, grind =]
 theorem SetSeparation.le_iff {V : Type*} {r s : SetSeparation V} :
@@ -245,7 +250,7 @@ theorem SetPartition.ext {V : Type*} {p₁ p₂ : SetPartition V}
   cases p₁; cases p₂; cases h₁; cases h₂; rfl
 
 /-- Forgetful embedding of a set partition into `SetSeparation V`. -/
-def SetPartition.toSetSeparation {V : Type*} (p : SetPartition V) : SetSeparation V where
+@[expose] def SetPartition.toSetSeparation {V : Type*} (p : SetPartition V) : SetSeparation V where
   fst := p.fst
   snd := p.snd
   union_eq := p.union_eq
@@ -293,11 +298,11 @@ def SetPartition.ofSubset {V : Type*} (A : Set V) : SetPartition V where
 
 @[simp, grind =]
 theorem SetPartition.ofSubset_fst {V : Type*} (A : Set V) :
-    (SetPartition.ofSubset A).fst = A := rfl
+    (SetPartition.ofSubset A).fst = A := by rfl
 
 @[simp, grind =]
 theorem SetPartition.ofSubset_snd {V : Type*} (A : Set V) :
-    (SetPartition.ofSubset A).snd = Aᶜ := rfl
+    (SetPartition.ofSubset A).snd = Aᶜ := by rfl
 
 /-- Canonical separation lattice on `SetPartition V`. -/
 instance SetPartition.instSeparationLattice {V : Type*} :
@@ -325,9 +330,9 @@ instance SetPartition.instSeparationLattice {V : Type*} :
   inf_le_left _ _ := ⟨Set.inter_subset_left, Set.subset_union_left⟩
   inf_le_right _ _ := ⟨Set.inter_subset_right, Set.subset_union_right⟩
   le_inf _ _ _ h₁ h₂ := ⟨Set.subset_inter h₁.1 h₂.1, Set.union_subset h₁.2 h₂.2⟩
-  rev p := ⟨p.snd, p.fst, p.disjoint.symm, Set.union_comm p.snd p.fst ▸ p.union_eq⟩
-  rev_rev _ := SetPartition.ext rfl rfl
-  rev_le_rev_iff _ _ := and_comm
+  sepInv p := ⟨p.snd, p.fst, p.disjoint.symm, Set.union_comm p.snd p.fst ▸ p.union_eq⟩
+  sepInv_sepInv _ := SetPartition.ext rfl rfl
+  sepInv_le_sepInv_iff _ _ := and_comm
 
 @[simp, grind =]
 theorem SetPartition.le_iff {V : Type*} {p q : SetPartition V} :
@@ -380,7 +385,7 @@ def SetPartition.toLatticeHom (V : Type*) : LatticeHom (SetPartition V) (SetSepa
 
 @[simp, grind =]
 theorem SetPartition.toLatticeHom_apply {V : Type*} (p : SetPartition V) :
-    SetPartition.toLatticeHom V p = p.toSetSeparation := rfl
+    SetPartition.toLatticeHom V p = p.toSetSeparation := by rfl
 
 end SetPartition
 
@@ -462,7 +467,7 @@ theorem isRegularProfile_def (S P : Set (SetSeparation V)) :
 theorem IsSetTangle.toIsRegularProfile {S τ : Set (SetSeparation V)} (hτ : IsSetTangle S τ) :
     IsRegularProfile S τ := by
   refine ⟨⟨hτ.1, ⟨?_, ?_⟩⟩, ?_⟩
-  · intro r s hle _ hr hs
+  · refine (isConsistentOrientation_def _).mpr fun r s hle _ hr hs ↦ ?_
     have huniv : (SeparationOrder.rev r).fst ∪ s.fst ∪ s.fst = Set.univ := by
       ext v
       simp only [SetSeparation.rev_fst, Set.mem_union, Set.mem_univ, iff_true]
@@ -516,7 +521,7 @@ noncomputable def fiberOrder {V : Type*} (U : Set V) (s : SetSeparation V) : ℝ
 /-- Definitional expansion of `fiberOrder`. -/
 theorem fiberOrder_def {V : Type*} (U : Set V) (s : SetSeparation V) :
     fiberOrder U s =
-      (min (U ∩ s.fst).ncard (U ∩ s.snd).ncard : ℝ) - ((U ∩ s.fst ∩ s.snd).ncard : ℝ) / 2 :=
+      (min (U ∩ s.fst).ncard (U ∩ s.snd).ncard : ℝ) - ((U ∩ s.fst ∩ s.snd).ncard : ℝ) / 2 := by
   rfl
 
 @[simp, grind =]
@@ -679,7 +684,7 @@ noncomputable def incidenceOrder {ι V : Type*} [Fintype ι] (F : ι → Set V)
 
 /-- Definitional expansion of `incidenceOrder`. -/
 theorem incidenceOrder_def {ι V : Type*} [Fintype ι] (F : ι → Set V) (s : SetSeparation V) :
-    incidenceOrder F s = ∑ i : ι, fiberOrder (F i) s := rfl
+    incidenceOrder F s = ∑ i : ι, fiberOrder (F i) s := by rfl
 
 @[simp, grind =]
 theorem incidenceOrder_rev {ι V : Type*} [Fintype ι] (F : ι → Set V) (s : SetSeparation V) :
@@ -718,7 +723,7 @@ noncomputable def partitionFiberOrder {V : Type*} (U : Set V) (p : SetPartition 
 
 /-- Definitional expansion of `partitionFiberOrder`. -/
 theorem partitionFiberOrder_def {V : Type*} (U : Set V) (p : SetPartition V) :
-    partitionFiberOrder U p = (min (U ∩ p.fst).ncard (U ∩ p.snd).ncard : ℝ) := rfl
+    partitionFiberOrder U p = (min (U ∩ p.fst).ncard (U ∩ p.snd).ncard : ℝ) := by rfl
 
 /-- On a partition, `fiberOrder U p.toSetSeparation` reduces to `partitionFiberOrder U p`. -/
 @[simp, grind =]
@@ -760,7 +765,7 @@ noncomputable def partitionIncidenceOrder {ι V : Type*} [Fintype ι] (F : ι �
 /-- Definitional expansion of `partitionIncidenceOrder`. -/
 theorem partitionIncidenceOrder_def {ι V : Type*} [Fintype ι] (F : ι → Set V)
     (p : SetPartition V) :
-    partitionIncidenceOrder F p = ∑ i : ι, partitionFiberOrder (F i) p := rfl
+    partitionIncidenceOrder F p = ∑ i : ι, partitionFiberOrder (F i) p := by rfl
 
 /-- On a partition, `incidenceOrder F p.toSetSeparation` equals `partitionIncidenceOrder F p`. -/
 @[simp, grind =]
@@ -802,14 +807,14 @@ section Witnesses
 
 /-- Principal bipartition tangle at `0 : Fin 3`: all bipartitions `(A, B)` of `Fin 3` with
 `0 ∉ A`. -/
-def fin3PrincipalPartitionTangle : Set (SetPartition (Fin 3)) :=
+@[expose] def fin3PrincipalPartitionTangle : Set (SetPartition (Fin 3)) :=
   {p | (0 : Fin 3) ∉ p.fst}
 
 /-- `fin3PrincipalPartitionTangle` is a partition tangle of the full universe
 `SetPartition (Fin 3)`. -/
 theorem isPartitionTangle_fin3Principal :
     IsPartitionTangle Set.univ fin3PrincipalPartitionTangle := by
-  refine ⟨⟨Set.subset_univ _, fun p _ ↦ ?_⟩, ?_⟩
+  refine ⟨(isOrientation_def _ _).mpr ⟨Set.subset_univ _, fun p _ ↦ ?_⟩, ?_⟩
   · by_cases h0 : (0 : Fin 3) ∈ p.fst
     · have hnot : (0 : Fin 3) ∉ p.snd := fun hs ↦ Set.disjoint_left.mp p.disjoint h0 hs
       exact ⟨Or.inr hnot, fun ⟨h1, _⟩ ↦ h1 h0⟩
@@ -831,7 +836,7 @@ def fin4SmallSepOrientation : Set (SetSeparation (Fin 4)) :=
 theorem fin4SmallSepOrientation_def :
     fin4SmallSepOrientation =
       {s ∈ sublevel Set.univ (fiberOrder (Set.univ : Set (Fin 4))) (1 : ℝ) |
-        s.fst.ncard < s.snd.ncard} := rfl
+        s.fst.ncard < s.snd.ncard} := by rfl
 
 @[simp, grind =]
 theorem mem_fin4SmallSepOrientation_iff {s : SetSeparation (Fin 4)} :
@@ -869,7 +874,7 @@ private theorem ncard_fst_le_one_of_fin4_lt {s : SetSeparation (Fin 4)}
 theorem isSetTangle_fin4SmallSep :
     IsSetTangle (sublevel Set.univ (fiberOrder (Set.univ : Set (Fin 4))) (1 : ℝ))
       fin4SmallSepOrientation := by
-  refine ⟨⟨fun _ h ↦ h.1, fun s hs ↦ ?_⟩, ?_⟩
+  refine ⟨(isOrientation_def _ _).mpr ⟨fun _ h ↦ h.1, fun s hs ↦ ?_⟩, ?_⟩
   · have hge3 := abs_diff_ge_three_of_fin4_lt hs.2
     have hne : s.fst.ncard ≠ s.snd.ncard := by
       intro heq

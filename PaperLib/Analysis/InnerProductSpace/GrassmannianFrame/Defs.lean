@@ -60,6 +60,8 @@ invariance, frame-operator and Gram-matrix trace identities, and the FUNTF trace
   doi:10.1016/j.laa.2007.05.043.
 * S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Applied and Numerical Harmonic
   Analysis, Birkhäuser/Springer, 2018, doi:10.1007/978-0-8176-4815-2.
+* Peter G. Casazza, Ian Campbell, Tin T. Tran, *The core of a Grassmannian frame*,
+  arXiv:2202.07062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -49,6 +49,11 @@ theorems and the three-dimensional unit-exponent specialization.
   `SpecialFunctions.not_integrable_starTriangle_of_le`,
   `SpecialFunctions.starTriangleIntegral_three_ones`: ultraviolet and infrared divergence
   sharpness results and exact three-dimensional evaluation at $a_0 = a_1 = a_2 = 1$.
+
+## References
+
+* K. B. Alkalaev, Semyon Mandrygin, *Multipoint conformal integrals in $D$ dimensions. Part II:
+  Polygons and basis functions*, arXiv:2507.01904 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,11 @@ lemma for both arbitrary point realizations and abstract measure-algebra automor
 - `MeasureTheory.MeasureAlgebraAut.exists_nontrivial_aperiodic_halmosDist_witnesses`: `[Nontrivial]`
   witness on `(UnitAddCircle, AddCircle.haarAddCircle)` separating irrational rotation by `√2`
   from the identity automorphism.
+
+## References
+
+* D. K. Kozyreva, V. V. Ryzhikov, *Generic extensions are recurrent for aperiodic probability
+  automorphisms*, arXiv:2510.16006 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -760,18 +765,18 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
       MeasureAlgebra.mk μ (T₀ ⁻¹' A) (hT₀.measurable hA) = Φ (MeasureAlgebra.mk μ A hA))
     {N : ℕ} (hN : 1 ≤ N) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ B : Set Ω, MeasurableSet B ∧
-      Pairwise (Disjoint on fun j : Fin N ↦ T₀^[j.1] '' B) ∧
-      (∀ j : Fin N, MeasurableSet (T₀^[j.1] '' B)) ∧
-      (∀ j : Fin N, μ (T₀^[j.1] '' B) = μ B) ∧
-      (∀ j : Fin N, j.1 + 1 < N → T₀ '' (T₀^[j.1] '' B) = T₀^[j.1 + 1] '' B) ∧
-      (∀ j : Fin N, ∀ x ∈ T₀^[j.1] '' B, S₀^[j.1] x ∈ B ∧ T₀^[j.1] (S₀^[j.1] x) = x) ∧
-      μ (Set.univ \ ⋃ j : Fin N, T₀^[j.1] '' B) < ε := by
+      Pairwise (Disjoint on fun j : Fin N ↦ T₀^[j.val] '' B) ∧
+      (∀ j : Fin N, MeasurableSet (T₀^[j.val] '' B)) ∧
+      (∀ j : Fin N, μ (T₀^[j.val] '' B) = μ B) ∧
+      (∀ j : Fin N, j.val + 1 < N → T₀ '' (T₀^[j.val] '' B) = T₀^[j.val + 1] '' B) ∧
+      (∀ j : Fin N, ∀ x ∈ T₀^[j.val] '' B, S₀^[j.val] x ∈ B ∧ T₀^[j.val] (S₀^[j.val] x) = x) ∧
+      μ (Set.univ \ ⋃ j : Fin N, T₀^[j.val] '' B) < ε := by
   have hTap : MeasureTheory.IsAperiodic T₀ μ := IsAperiodic.to_realization Φ hT₀ hS₀ hST hTS hΦ
   obtain ⟨M, hM_meas, hM_null, hM_prop⟩ :=
     exists_aperiodic_invertible_full_domain hT₀ hS₀ hST hTS hTap.measure_periodicPts
   let Y : Type _ := {x : Ω // x ∉ M}
   have hval_emb : MeasurableEmbedding (Subtype.val : Y → Ω) :=
-    MeasurableEmbedding.subtype_coe hM_meas.compl
+    MeasurableEmbedding.subtypeVal hM_meas.compl
   let ν : Measure Y := μ.comap Subtype.val
   have hν_prob : IsProbabilityMeasure ν := by
     refine ⟨?_⟩
@@ -779,14 +784,14 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
     change μ Mᶜ = 1
     rw [measure_compl hM_meas (measure_ne_top μ M), hM_null, measure_univ, tsub_zero]
   let T_Y : Y ≃ᵐ Y :=
-    { toFun := fun y ↦ ⟨T₀ y.1, (hM_prop y.2).2.2.2.1⟩
-      invFun := fun y ↦ ⟨S₀ y.1, (hM_prop y.2).2.2.2.2⟩
-      left_inv := fun y ↦ Subtype.ext (hM_prop y.2).1
-      right_inv := fun y ↦ Subtype.ext (hM_prop y.2).2.1
+    { toFun := fun y ↦ ⟨T₀ y.val, (hM_prop y.property).2.2.2.1⟩
+      invFun := fun y ↦ ⟨S₀ y.val, (hM_prop y.property).2.2.2.2⟩
+      left_inv := fun y ↦ Subtype.ext (hM_prop y.property).1
+      right_inv := fun y ↦ Subtype.ext (hM_prop y.property).2.1
       measurable_toFun :=
-        hval_emb.measurable_comp_iff.mp (hT₀.measurable.comp measurable_subtype_coe)
+        hval_emb.measurable_comp_iff.mp (hT₀.measurable.comp measurable_subtypeVal)
       measurable_invFun :=
-        hval_emb.measurable_comp_iff.mp (hS₀.measurable.comp measurable_subtype_coe) }
+        hval_emb.measurable_comp_iff.mp (hS₀.measurable.comp measurable_subtypeVal) }
   have hTY_mp : MeasurePreserving T_Y ν ν := by
     refine ⟨T_Y.measurable, Measure.ext fun A hA ↦ ?_⟩
     rw [Measure.map_apply T_Y.measurable hA, hval_emb.comap_apply, hval_emb.comap_apply]
@@ -806,11 +811,11 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
         rwa [hEq]
     rw [measure_congr himg_eq,
       hT₀.measure_preimage (hval_emb.measurableSet_image.mpr hA).nullMeasurableSet]
-  have hTY_iter : ∀ (k : ℕ) (y : Y), ((T_Y : Y → Y)^[k] y).1 = T₀^[k] y.1 := fun k y ↦ by
+  have hTY_iter : ∀ (k : ℕ) (y : Y), ((T_Y : Y → Y)^[k] y).val = T₀^[k] y.val := fun k y ↦ by
     induction k generalizing y with
     | zero => rfl
     | succ k ih => rw [iterate_succ_apply, iterate_succ_apply, ih]; rfl
-  have hTY_symm_iter : ∀ (k : ℕ) (y : Y), ((T_Y.symm : Y → Y)^[k] y).1 = S₀^[k] y.1 :=
+  have hTY_symm_iter : ∀ (k : ℕ) (y : Y), ((T_Y.symm : Y → Y)^[k] y).val = S₀^[k] y.val :=
     fun k y ↦ by
       induction k generalizing y with
       | zero => rfl
@@ -818,8 +823,8 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
   have hTY_ap : MeasureTheory.IsAperiodic (T_Y : Y → Y) ν := by
     refine MeasureTheory.IsAperiodic.of_periodicPts_eq_empty ?_
     refine eq_empty_iff_forall_notMem.mpr fun y ⟨n, hn, hny⟩ ↦
-      (hM_prop y.2).2.2.1 ⟨n, hn, ?_⟩
-    change T₀^[n] y.1 = y.1
+      (hM_prop y.property).2.2.1 ⟨n, hn, ?_⟩
+    change T₀^[n] y.val = y.val
     rw [← hTY_iter n y]
     exact congrArg Subtype.val hny
   obtain ⟨B_Y, hBY_meas, hBY_disj, hBY_err⟩ :=
@@ -834,34 +839,34 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
     · rintro ⟨_, ⟨y₀, hy₀, rfl⟩, rfl⟩
       exact ⟨(T_Y : Y → Y)^[j] y₀, ⟨y₀, hy₀, rfl⟩, hTY_iter j y₀⟩
     · rintro ⟨_, ⟨y₀, hy₀, rfl⟩, rfl⟩
-      exact ⟨y₀.1, ⟨y₀, hy₀, rfl⟩, (hTY_iter j y₀).symm⟩
+      exact ⟨y₀.val, ⟨y₀, hy₀, rfl⟩, (hTY_iter j y₀).symm⟩
   have hBY_img_meas : ∀ j : ℕ, MeasurableSet ((T_Y : Y → Y)^[j] '' B_Y) := fun j ↦ by
     rw [measurableEquiv_iterate_image_eq_preimage]
     exact (T_Y.symm.measurable.iterate j) hBY_meas
   refine ⟨B, hBm, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j hij
-    change Disjoint (T₀^[i.1] '' B) (T₀^[j.1] '' B)
-    rw [himg_j i.1, himg_j j.1]
+    change Disjoint (T₀^[i.val] '' B) (T₀^[j.val] '' B)
+    rw [himg_j i.val, himg_j j.val]
     refine Set.disjoint_left.mpr fun _ ⟨y₁, hy₁, hy₁x⟩ ⟨y₂, hy₂, hy₂x⟩ ↦
       Set.disjoint_left.mp (hBY_disj hij) hy₁
         (Subtype.coe_injective (hy₁x.trans hy₂x.symm) ▸ hy₂)
   · intro j
-    rw [himg_j j.1]
-    exact hval_emb.measurableSet_image.mpr (hBY_img_meas j.1)
+    rw [himg_j j.val]
+    exact hval_emb.measurableSet_image.mpr (hBY_img_meas j.val)
   · intro j
-    rw [himg_j j.1, ← hval_emb.comap_apply,
-      measurePreserving_image_iterate hTY_mp hBY_meas j.1, hval_emb.comap_apply]
+    rw [himg_j j.val, ← hval_emb.comap_apply,
+      measurePreserving_image_iterate hTY_mp hBY_meas j.val, hval_emb.comap_apply]
   · intro j _
     rw [← Set.image_comp, ← Function.iterate_succ']
   · intro j x hx
-    rw [himg_j j.1] at hx
+    rw [himg_j j.val] at hx
     rcases hx with ⟨y, ⟨y₀, hy₀, rfl⟩, rfl⟩
     refine ⟨?_, ?_⟩
-    · rw [← hTY_symm_iter j.1 _, measurableEquiv_symm_iterate_apply]
+    · rw [← hTY_symm_iter j.val _, measurableEquiv_symm_iterate_apply]
       exact ⟨y₀, hy₀, rfl⟩
-    · rw [← hTY_symm_iter j.1 _, measurableEquiv_symm_iterate_apply, hTY_iter j.1 y₀]
-  · let U : Set Ω := ⋃ j : Fin N, T₀^[j.1] '' B
-    let U_Y : Set Y := ⋃ j : Fin N, (T_Y : Y → Y)^[j.1] '' B_Y
+    · rw [← hTY_symm_iter j.val _, measurableEquiv_symm_iterate_apply, hTY_iter j.val y₀]
+  · let U : Set Ω := ⋃ j : Fin N, T₀^[j.val] '' B
+    let U_Y : Set Y := ⋃ j : Fin N, (T_Y : Y → Y)^[j.val] '' B_Y
     have hU_eq : U = Subtype.val '' U_Y := by
       simp only [U, U_Y, himg_j, Set.image_iUnion]
     have hcompl_sub : Set.univ \ U ⊆ M ∪ (Subtype.val '' (Set.univ \ U_Y)) := by
@@ -872,7 +877,7 @@ theorem IsAperiodic.exists_rokhlin_tower_of_realization [StandardBorelSpace Ω]
         rw [hU_eq]
         exact ⟨⟨x, hxM⟩, hxUY, rfl⟩
     calc
-      μ (Set.univ \ ⋃ j : Fin N, T₀^[j.1] '' B)
+      μ (Set.univ \ ⋃ j : Fin N, T₀^[j.val] '' B)
         = μ (Set.univ \ U) := rfl
       _ ≤ μ (M ∪ Subtype.val '' (Set.univ \ U_Y)) := measure_mono hcompl_sub
       _ ≤ μ M + μ (Subtype.val '' (Set.univ \ U_Y)) := measure_union_le _ _
@@ -903,8 +908,8 @@ theorem IsAperiodic.exists_rokhlin_tower_measureAlgebra [StandardBorelSpace Ω]
     [IsProbabilityMeasure μ] (Φ : MeasureAlgebraAut μ) [hΦap : IsAperiodic Φ]
     {N : ℕ} (hN : 1 ≤ N) {ε : ℝ≥0∞} (hε : 0 < ε) :
     let _ := MeasureAlgebra.completeBooleanAlgebraOfSFinite (μ := μ)
-    ∃ b : MeasureAlgebra μ, Pairwise (Disjoint on fun j : Fin N ↦ (Φ ^ j.1) b) ∧
-      (⊤ \ ⨆ j : Fin N, (Φ ^ j.1) b).measure < ε := by
+    ∃ b : MeasureAlgebra μ, Pairwise (Disjoint on fun j : Fin N ↦ (Φ ^ j.val) b) ∧
+      (⊤ \ ⨆ j : Fin N, (Φ ^ j.val) b).measure < ε := by
   let _ := MeasureAlgebra.completeBooleanAlgebraOfSFinite (μ := μ)
   have hne : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
   obtain ⟨T₀, S₀, hT₀, hS₀, hST, hTS, hΦ_real⟩ := Φ.exists_measurePreserving_realization
@@ -923,23 +928,23 @@ theorem IsAperiodic.exists_rokhlin_tower_measureAlgebra [StandardBorelSpace Ω]
     IsAperiodic.exists_rokhlin_tower_of_realization Φ⁻¹ S₀ T₀ hS₀ hT₀ hTS hST hΦinv_real hN hε
   let b : MeasureAlgebra μ := MeasureAlgebra.mk μ B hBm
   have hiter_eq : ∀ j : Fin N,
-      (Φ ^ j.1) b = MeasureAlgebra.mk μ (S₀^[j.1] '' B) (himg_meas j) := by
+      (Φ ^ j.val) b = MeasureAlgebra.mk μ (S₀^[j.val] '' B) (himg_meas j) := by
     intro j
-    rw [pow_apply_mk hT₀ hΦ_real j.1 B hBm, MeasureAlgebra.mk_eq_mk_iff,
+    rw [pow_apply_mk hT₀ hΦ_real j.val B hBm, MeasureAlgebra.mk_eq_mk_iff,
       measure_symmDiff_eq_zero_iff]
-    filter_upwards [iterate_inv_comp_ae hT₀ hST j.1] with x hx
-    exact ⟨fun hxT ↦ ⟨T₀^[j.1] x, hxT, hx⟩, fun hxS ↦ (hinv_pt j x hxS).1⟩
+    filter_upwards [iterate_inv_comp_ae hT₀ hST j.val] with x hx
+    exact ⟨fun hxT ↦ ⟨T₀^[j.val] x, hxT, hx⟩, fun hxS ↦ (hinv_pt j x hxS).1⟩
   refine ⟨b, fun i j hij ↦ ?_, ?_⟩
-  · change Disjoint ((Φ ^ i.1) b) ((Φ ^ j.1) b)
+  · change Disjoint ((Φ ^ i.val) b) ((Φ ^ j.val) b)
     rw [hiter_eq i, hiter_eq j, MeasureAlgebra.disjoint_mk_iff]
     exact (hdisj hij).aedisjoint
-  · have hsup_eq : (⨆ j : Fin N, (Φ ^ j.1) b) =
-        MeasureAlgebra.cSup (fun j : Fin N ↦ (Φ ^ j.1) b) :=
+  · have hsup_eq : (⨆ j : Fin N, (Φ ^ j.val) b) =
+        MeasureAlgebra.cSup (fun j : Fin N ↦ (Φ ^ j.val) b) :=
       isLUB_iSup.unique (MeasureAlgebra.isLUB_range_cSup _)
-    have hcSup_eq : MeasureAlgebra.cSup (fun j : Fin N ↦ (Φ ^ j.1) b) =
-        MeasureAlgebra.mk μ (⋃ j : Fin N, S₀^[j.1] '' B) (.iUnion himg_meas) := by
-      rw [show (fun j : Fin N ↦ (Φ ^ j.1) b) =
-          fun j : Fin N ↦ MeasureAlgebra.mk μ (S₀^[j.1] '' B) (himg_meas j) from
+    have hcSup_eq : MeasureAlgebra.cSup (fun j : Fin N ↦ (Φ ^ j.val) b) =
+        MeasureAlgebra.mk μ (⋃ j : Fin N, S₀^[j.val] '' B) (.iUnion himg_meas) := by
+      rw [show (fun j : Fin N ↦ (Φ ^ j.val) b) =
+          fun j : Fin N ↦ MeasureAlgebra.mk μ (S₀^[j.val] '' B) (himg_meas j) from
         funext hiter_eq, MeasureAlgebra.cSup_mk]
     rw [hsup_eq, hcSup_eq, ← MeasureAlgebra.mk_univ μ, ← MeasureAlgebra.mk_sdiff,
       MeasureAlgebra.measure_mk]

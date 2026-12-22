@@ -7,8 +7,10 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.Minus
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.MinusculeWeight
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
 
 /-!
 # Minuscule-Weight Generation of Simply-Laced Weight Lattices and `E₈` Sharpness
@@ -69,15 +71,21 @@ system of type `E₈`, and no nonzero weight in `P.weightLattice` is a sum of mi
 
 ## Source correspondence
 
-* `\label{thm:minuscule-stem-ade}` -> `RootPairing.Base.exists_list_isMinusculeWeight_sum_eq`,
+* -> `RootPairing.Base.exists_list_isMinusculeWeight_sum_eq`,
   `RootPairing.Base.exists_list_isMinusculeWeight_sum_eq_of_hasCartanType`,
   `TauCeti.DynkinType.exists_list_isMinusculeWeight_sum_eq_simplyConnectedRootDatum`
-* `\label{prop:minuscule-e8-sharpness}` ->
+* ->
   `RootPairing.Base.eq_zero_of_isMinusculeWeight_of_hasCartanType_E8`,
   `RootPairing.Base.exists_not_sum_isMinusculeWeight_of_hasCartanType_E8`,
   `RootPairing.Base.exists_not_sum_isMinusculeWeight_of_classifiedDynkinType_E8`,
   `TauCeti.DynkinType.eq_zero_of_isMinusculeWeight_rationalRootSystem_E8`,
   `TauCeti.DynkinType.not_exists_list_isMinusculeWeight_sum_eq_E8`
+
+## References
+
+* Cristian Lenart, Satoshi Naito, Daniel Orr, Daisuke Sagaki, *Inverse $K$-Chevalley formulas
+  for semi-infinite flag manifolds, II: arbitrary weights in ADE type*, arXiv:2111.00628 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,11 +360,12 @@ section StemTheorem
 private theorem isRootSystem_rootPairingBaseChange_simplyConnected
     (K : Type*) [Field K] [CharZero K] (t : TauCeti.DynkinType) (ht : t.Valid) :
     (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).IsRootSystem := by
+      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)).IsRootSystem := by
   let Q := TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-    (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)
+    (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
   let bQ := TauCeti.rootPairingBaseChangeBase K (t.simplyConnectedRootDatum ht)
-    (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht) (t.simplyConnectedBase ht)
+    (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
+    (t.simplyConnectedBase ht)
   refine ⟨?_, TauCeti.span_range_coroot_rootPairingBaseChange_eq_top K _ _
     (TauCeti.DynkinType.span_coroot_simplyConnectedRootDatum t ht)⟩
   have hli : LinearIndependent K fun i : (bQ.support : Finset _) ↦ Q.root i := bQ.linearIndepOn_root
@@ -371,9 +380,10 @@ private theorem hasCartanType_rootPairingBaseChange_simplyConnected
     (K : Type*) [Field K] [CharZero K] (t : TauCeti.DynkinType) (ht : t.Valid) :
     TauCeti.HasCartanType
       (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-        (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht))
+        (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht))
       (TauCeti.rootPairingBaseChangeBase K (t.simplyConnectedRootDatum ht)
-        (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht) (t.simplyConnectedBase ht))
+        (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
+        (t.simplyConnectedBase ht))
       t := by
   obtain ⟨e, he⟩ := (TauCeti.hasCartanType_iff _ _).1
     (TauCeti.DynkinType.hasCartanType_simplyConnectedRootDatum t ht)
@@ -385,15 +395,17 @@ private theorem exists_list_isMinusculeWeight_sum_eq_baseChange_simplyConnected
     (K : Type*) [Field K] [CharZero K] (t : TauCeti.DynkinType) (ht : t.Valid)
     (hsl : t.IsSimplyLaced) (hne : t ≠ .E8) {lam : Fin t.rank → K}
     (hlam : lam ∈ (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).weightLattice) :
+      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)).weightLattice) :
     ∃ L : List (Fin t.rank → K),
       (∀ ν ∈ L, ν ∈ (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-          (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).weightLattice ∧
+          (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply
+            t ht)).weightLattice ∧
         (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-          (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).IsMinusculeWeight ν) ∧
+          (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply
+            t ht)).IsMinusculeWeight ν) ∧
       L.sum = lam := by
   let Q₀ := t.simplyConnectedRootDatum ht
-  let hQ₀ := TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht
+  let hQ₀ := TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht
   let Q := TauCeti.rootPairingBaseChange K Q₀ hQ₀
   have hcoord : ∀ i : Fin t.rank, ∃ z : ℤ, lam i = (z : K) := fun i ↦ by
     obtain ⟨z, hz⟩ := Q.mem_weightLattice.1 hlam (t.simpleIndex ht i)
@@ -496,10 +508,10 @@ private theorem exists_list_isMinusculeWeight_sum_eq_via_field
   have : (P.baseChange K).IsReduced := P.isReduced_baseChange_of_charZero K
   let bK : (P.baseChange K).Base := baseChangeBase K b
   have : (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).IsRootSystem :=
+      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)).IsRootSystem :=
     isRootSystem_rootPairingBaseChange_simplyConnected K t ht
   have : (TauCeti.rootPairingBaseChange K (t.simplyConnectedRootDatum ht)
-      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht)).IsReduced := by
+      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)).IsReduced := by
     have := TauCeti.DynkinType.isReduced_simplyConnectedRootDatum t ht
     exact TauCeti.isReduced_rootPairingBaseChange K _ _
   have hcartK : TauCeti.HasCartanType (P.baseChange K) bK t := by
@@ -511,7 +523,8 @@ private theorem exists_list_isMinusculeWeight_sum_eq_via_field
     exact hEq.trans (he i j)
   obtain ⟨E⟩ := TauCeti.nonempty_equiv_of_hasCartanType bK
     (TauCeti.rootPairingBaseChangeBase K (t.simplyConnectedRootDatum ht)
-      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum t ht) (t.simplyConnectedBase ht))
+      (TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
+      (t.simplyConnectedBase ht))
     t hcartK (hasCartanType_rootPairingBaseChange_simplyConnected K t ht)
   have hlamK : (1 : K) ⊗ₜ[R] lam ∈ (P.baseChange K).weightLattice := by
     rw [mem_weightLattice]

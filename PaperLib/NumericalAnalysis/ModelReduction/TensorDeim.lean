@@ -41,6 +41,12 @@ Reusable mathematical theory for two-dimensional Tensor Empirical Interpolation 
   `Matrix.teimInterp_eq_deimProj`, `Matrix.transpose_mul_teimInterp_mul`,
   `Matrix.teimInterp_tensorSynthesisOp`, `Matrix.vec_teimInterp`,
   `Matrix.weightedFrobeniusNorm_sub_teimInterp_le`, `Matrix.teimInterp_block_decomp`.
+
+## References
+
+* Brij Nandan Tripathi, Hanumant Singh Shekhawat, Seip Weiland, *Tensor-based empirical
+  interpolation method and its application in model reduction*, arXiv:2410.21770 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

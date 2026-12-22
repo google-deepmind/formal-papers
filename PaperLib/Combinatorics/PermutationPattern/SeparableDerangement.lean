@@ -47,6 +47,11 @@ Dougherty-Bliss, Galván, Polley, and Shuster (2026) and Vatter (2026).
   `PatternPerm.separableDerangement_ratio_nonneg`,
   `PatternPerm.separableDerangement_ratio_lt_one`,
   `PatternPerm.separableDerangement_ratio_le_one`.
+
+## References
+
+* Robert Dougherty-Bliss, Alejandro B. Galván, Michaela A. Polley, David Shuster, *Enumerating
+  separable derangements*, arXiv:2608.27583 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

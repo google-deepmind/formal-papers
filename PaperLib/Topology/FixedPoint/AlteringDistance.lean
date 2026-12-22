@@ -31,6 +31,12 @@ theory:
   `exists_monotone_continuous_lt_id_iff_map_zero`, `uscJumpAtZero`,
   `not_exists_continuous_ge_uscJumpAtZero_lt_id`: upper semicontinuous contractive-gauge
   majorization and boundary necessity at $0$.
+
+## References
+
+* Babu G. V. R., Alemayehu G. Negash, Meaza F. Bogale, *Common Fixed Points for Weakly
+  Compatible Mappings via Bivariate Auxiliary Functions*, arXiv:2508.08260 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -75,6 +75,11 @@ witnesses on `lp (fun _ : ℕ ↦ 𝕜) 2`.
   `isLocalizedPair_lp_two_dup`, `not_isDiagDominantPairOn_univ_lp_two_dup`,
   `isFiniteUnionOfDiagDominantPairs_lp_two_dup`, `isApproxRieszSequence_lp_two_dup`,
   `not_isBoundedBelowPair_zero`, `not_isApproxSchauderFrame_zero`.
+
+## References
+
+* K. Mahesh Krishna, *Localized Bounded Below Approximate Schauder Frames are Finite Unions of
+  Approximate Riesz Sequences*, arXiv:2301.03365 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -563,7 +568,7 @@ theorem IsLocalizedPairWith.summable_norm_dual_apply {s A : ℝ}
 off-diagonal row norms `m ↦ ‖bDual n (a m.1)‖` are summable over `{m : ℕ // m ∈ Q ∧ m ≠ n}`. -/
 theorem IsLocalizedPairWith.summable_norm_dual_apply_offDiag {s A : ℝ}
     (hl : IsLocalizedPairWith 𝕜 s A a bDual) (Q : Set ℕ) (n : ℕ) :
-    Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖ :=
+    Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖ :=
   (hl.summable_norm_dual_apply n).comp_injective Subtype.val_injective
 
 lemma isLocalizedPair_def : IsLocalizedPair 𝕜 a bDual ↔
@@ -615,9 +620,9 @@ variable (𝕜 : Type*) {E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAd
 `m ↦ ‖bDual n (a m.1)‖` over `Q \ {n}` is summable and `‖bDual n (a n)‖ - ∑' m, ‖bDual n (a m.1)‖`
 is bounded below by some uniform `c > 0` across `n ∈ Q`. -/
 def IsDiagDominantPairOn (a : ℕ → E) (bDual : ℕ → StrongDual 𝕜 E) (Q : Set ℕ) : Prop :=
-  (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+  (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
     ∃ c > 0, ∀ n ∈ Q,
-      c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.1)‖
+      c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.val)‖
 
 /-- A pair `(a, bDual)` is a *finite union of diagonally dominant pairs* if `ℕ` admits a finite
 partition into `N > 0` nonempty pairwise disjoint subsets `Q 0, ..., Q (N - 1)` on each of which
@@ -636,31 +641,32 @@ def IsApproxRieszSequence (a : ℕ → E) (bDual : ℕ → StrongDual 𝕜 E) : 
 variable {𝕜} {a : ℕ → E} {bDual : ℕ → StrongDual 𝕜 E} {Q : Set ℕ}
 
 lemma isDiagDominantPairOn_def : IsDiagDominantPairOn 𝕜 a bDual Q ↔
-    (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+    (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
       ∃ c > 0, ∀ n ∈ Q,
-        c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.1)‖ :=
+        c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.val)‖ :=
   Iff.rfl
 
 @[simp, grind =]
 lemma isDiagDominantPairOn_iff : IsDiagDominantPairOn 𝕜 a bDual Q ↔
-    (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+    (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
       ∃ c > 0, ∀ n ∈ Q,
-        c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.1)‖ :=
+        c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n}, ‖bDual n (a m.val)‖ :=
   Iff.rfl
 
 /-- Guarded `iInf` characterization of `IsDiagDominantPairOn` on a nonempty subset `Q : Set ℕ`. -/
 theorem isDiagDominantPairOn_iff_pos_iInf (hQ : Q.Nonempty) :
     IsDiagDominantPairOn 𝕜 a bDual Q ↔
-      (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+      (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
         0 < ⨅ n : Q,
-          (‖bDual n.1 (a n.1)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.1}, ‖bDual n.1 (a m.1)‖) := by
+          (‖bDual n.val (a n.val)‖ - ∑' m : {m : ℕ // m ∈ Q ∧
+              m ≠ n.val}, ‖bDual n.val (a m.val)‖) := by
   let _ : Nonempty Q := hQ.to_subtype
   constructor
   · rintro ⟨hsum, c, hc, hle⟩
-    refine ⟨hsum, hc.trans_le (le_ciInf fun n ↦ hle n.1 n.2)⟩
+    refine ⟨hsum, hc.trans_le (le_ciInf fun n ↦ hle n.val n.property)⟩
   · rintro ⟨hsum, hpos⟩
     set f : Q → ℝ := fun n ↦
-      ‖bDual n.1 (a n.1)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.1}, ‖bDual n.1 (a m.1)‖
+      ‖bDual n.val (a n.val)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.val}, ‖bDual n.val (a m.val)‖
     have hbdd : BddBelow (Set.range f) := by
       by_contra hnb
       rw [Real.iInf_of_not_bddBelow hnb] at hpos
@@ -671,9 +677,10 @@ theorem isDiagDominantPairOn_iff_pos_iInf (hQ : Q.Nonempty) :
 of the real `iInf` automatically forces `Q.Nonempty`. -/
 theorem isDiagDominantPairOn_nonempty_iff_pos_iInf :
     (Q.Nonempty ∧ IsDiagDominantPairOn 𝕜 a bDual Q) ↔
-      (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+      (∀ n ∈ Q, Summable fun m : {m : ℕ // m ∈ Q ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
         0 < ⨅ n : Q,
-          (‖bDual n.1 (a n.1)‖ - ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.1}, ‖bDual n.1 (a m.1)‖) := by
+          (‖bDual n.val (a n.val)‖ - ∑' m : {m : ℕ // m ∈ Q ∧
+              m ≠ n.val}, ‖bDual n.val (a m.val)‖) := by
   constructor
   · rintro ⟨hQ, hd⟩
     exact (isDiagDominantPairOn_iff_pos_iInf hQ).mp hd
@@ -702,9 +709,10 @@ theorem isFiniteUnionOfDiagDominantPairs_iff_pos_iInf :
     IsFiniteUnionOfDiagDominantPairs 𝕜 a bDual ↔
       ∃ (N : ℕ) (Q : Fin N → Set ℕ), 0 < N ∧ Pairwise (Disjoint on Q) ∧
         (⋃ j, Q j) = Set.univ ∧
-        (∀ j, ∀ n ∈ Q j, Summable fun m : {m : ℕ // m ∈ Q j ∧ m ≠ n} ↦ ‖bDual n (a m.1)‖) ∧
+        (∀ j, ∀ n ∈ Q j, Summable fun m : {m : ℕ // m ∈ Q j ∧ m ≠ n} ↦ ‖bDual n (a m.val)‖) ∧
         ∀ j, 0 < ⨅ n : Q j,
-          (‖bDual n.1 (a n.1)‖ - ∑' m : {m : ℕ // m ∈ Q j ∧ m ≠ n.1}, ‖bDual n.1 (a m.1)‖) := by
+          (‖bDual n.val (a n.val)‖ - ∑' m : {m : ℕ // m ∈ Q j ∧
+              m ≠ n.val}, ‖bDual n.val (a m.val)‖) := by
   constructor
   · rintro ⟨N, Q, hN, hdisj, huniv, hne, hparts⟩
     refine ⟨N, Q, hN, hdisj, huniv, fun j ↦ (hparts j).1, fun j ↦ ?_⟩
@@ -719,7 +727,7 @@ theorem IsFiniteUnionOfDiagDominantPairs.isBoundedBelowPair
     (hf : IsFiniteUnionOfDiagDominantPairs 𝕜 a bDual) : IsBoundedBelowPair 𝕜 a bDual := by
   obtain ⟨N, Q, hN, _, huniv, _, hparts⟩ := hf
   have hc : ∀ j : Fin N, ∃ c > 0, ∀ n ∈ Q j,
-      c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q j ∧ m ≠ n}, ‖bDual n (a m.1)‖ :=
+      c ≤ ‖bDual n (a n)‖ - ∑' m : {m : ℕ // m ∈ Q j ∧ m ≠ n}, ‖bDual n (a m.val)‖ :=
     fun j ↦ (hparts j).2
   choose c hc_pos hcle using hc
   have hne : (Finset.univ : Finset (Fin N)).Nonempty :=
@@ -727,7 +735,7 @@ theorem IsFiniteUnionOfDiagDominantPairs.isBoundedBelowPair
   refine ⟨Finset.univ.inf' hne c, (Finset.lt_inf'_iff hne).mpr fun j _ ↦ hc_pos j, fun n ↦ ?_⟩
   have hn : n ∈ ⋃ j, Q j := huniv ▸ Set.mem_univ n
   obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hn
-  have htsum_nn : 0 ≤ ∑' m : {m : ℕ // m ∈ Q j ∧ m ≠ n}, ‖bDual n (a m.1)‖ :=
+  have htsum_nn : 0 ≤ ∑' m : {m : ℕ // m ∈ Q j ∧ m ≠ n}, ‖bDual n (a m.val)‖ :=
     tsum_nonneg fun _ ↦ norm_nonneg _
   exact (Finset.inf'_le c (Finset.mem_univ j)).trans ((hcle j n hj).trans (by linarith))
 
@@ -867,16 +875,16 @@ theorem isDiagDominantPairOn_mod_of_isLocalizedPairWith {a : ℕ → E} {bDual :
     {s A C : ℝ} (hC : 0 < C) (hC_le : ∀ n : ℕ, C ≤ ‖bDual n (a n)‖)
     (hl : IsLocalizedPairWith 𝕜 s A a bDual) {M : ℕ} (hM_pos : 0 < M)
     (hM_bound : A * (Real.grochenigKernelConst s / (M : ℝ) ^ s) ≤ C / 2) (j : Fin M) :
-    IsDiagDominantPairOn 𝕜 a bDual {n : ℕ | n % M = j.1} := by
+    IsDiagDominantPairOn 𝕜 a bDual {n : ℕ | n % M = j.val} := by
   have hs : 1 < s := hl.1
   have hA : 0 < A := hl.2.1
-  let Qj : Set ℕ := {n : ℕ | n % M = j.1}
+  let Qj : Set ℕ := {n : ℕ | n % M = j.val}
   refine ⟨fun n _ ↦ hl.summable_norm_dual_apply_offDiag Qj n, C / 2, half_pos hC, fun n hn ↦ ?_⟩
   have hsep : ∀ x ∈ Qj, ∀ y ∈ Qj, x ≠ y → (M : ℝ) ≤ |(x : ℝ) - y| := by
     intro x hx y hy hxy
-    have hx' : (x / M) * M + j.1 = x := by
+    have hx' : (x / M) * M + j.val = x := by
       rw [← hx, mul_comm (x / M) M, Nat.div_add_mod x M]
-    have hy' : (y / M) * M + j.1 = y := by
+    have hy' : (y / M) * M + j.val = y := by
       rw [← hy, mul_comm (y / M) M, Nat.div_add_mod y M]
     have hdiv_ne : (x / M : ℤ) ≠ y / M := fun h ↦ by
       apply hxy
@@ -884,7 +892,7 @@ theorem isDiagDominantPairOn_mod_of_isLocalizedPairWith {a : ℕ → E} {bDual :
       rw [← hx', ← hy', h']
     have h1 : (1 : ℤ) ≤ |(x / M : ℤ) - y / M| := Int.one_le_abs (sub_ne_zero.mpr hdiv_ne)
     have heq : (x : ℤ) - y = ((x / M : ℤ) - y / M) * M := by
-      calc (x : ℤ) - y = (((x / M) * M + j.1 : ℕ) : ℤ) - (((y / M) * M + j.1 : ℕ) : ℤ) := by
+      calc (x : ℤ) - y = (((x / M) * M + j.val : ℕ) : ℤ) - (((y / M) * M + j.val : ℕ) : ℤ) := by
             rw [hx', hy']
         _ = ((x / M : ℤ) - y / M) * M := by push_cast; ring
     have hle_int : (M : ℤ) ≤ |(x : ℤ) - y| := by
@@ -892,18 +900,18 @@ theorem isDiagDominantPairOn_mod_of_isLocalizedPairWith {a : ℕ → E} {bDual :
       exact le_mul_of_one_le_left (Int.natCast_nonneg M) h1
     exact_mod_cast hle_int
   have hsum_dom : Summable fun m : {m : ℕ // m ∈ Qj ∧ m ≠ n} ↦
-      A * (1 / (1 + |(m.1 : ℝ) - n|) ^ s) :=
+      A * (1 / (1 + |(m.val : ℝ) - n|) ^ s) :=
     (Real.summable_one_add_abs_sub_nat_rpow_of_separated hs (by positivity) hsep n).mul_left A
-  have htsum_le : (∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, ‖bDual n (a m.1)‖) ≤
+  have htsum_le : (∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, ‖bDual n (a m.val)‖) ≤
       A * (Real.grochenigKernelConst s / (M : ℝ) ^ s) := by
     have hle_point : ∀ m : {m : ℕ // m ∈ Qj ∧ m ≠ n},
-        ‖bDual n (a m.1)‖ ≤ A * (1 / (1 + |(m.1 : ℝ) - n|) ^ s) := fun m ↦ by
-      rw [mul_one_div, abs_sub_comm (m.1 : ℝ) n]
-      exact hl.2.2 n m.1
-    calc (∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, ‖bDual n (a m.1)‖)
-        ≤ ∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, A * (1 / (1 + |(m.1 : ℝ) - n|) ^ s) :=
+        ‖bDual n (a m.val)‖ ≤ A * (1 / (1 + |(m.val : ℝ) - n|) ^ s) := fun m ↦ by
+      rw [mul_one_div, abs_sub_comm (m.val : ℝ) n]
+      exact hl.2.2 n m.val
+    calc (∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, ‖bDual n (a m.val)‖)
+        ≤ ∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, A * (1 / (1 + |(m.val : ℝ) - n|) ^ s) :=
           (hl.summable_norm_dual_apply_offDiag Qj n).tsum_le_tsum hle_point hsum_dom
-      _ = A * ∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, 1 / (1 + |(m.1 : ℝ) - n|) ^ s := tsum_mul_left
+      _ = A * ∑' m : {m : ℕ // m ∈ Qj ∧ m ≠ n}, 1 / (1 + |(m.val : ℝ) - n|) ^ s := tsum_mul_left
       _ ≤ A * (Real.grochenigKernelConst s / (M : ℝ) ^ s) := mul_le_mul_of_nonneg_left
           (Real.tsum_one_add_abs_sub_nat_rpow_le_of_separated hs (by positivity) hsep hn) hA.le
   linarith [hC_le n]
@@ -935,8 +943,9 @@ theorem IsFiniteUnionOfDiagDominantPairs.of_isBoundedBelow_of_isLocalized {a : �
     calc A * (Cs / (M : ℝ) ^ s) = (A * Cs) / (M : ℝ) ^ s := by ring
       _ ≤ ((C / 2) * (M : ℝ) ^ s) / (M : ℝ) ^ s := div_le_div_of_nonneg_right h2 hM_rpow_pos.le
       _ = C / 2 := mul_div_cancel_right₀ (C / 2) hM_rpow_pos.ne'
-  let Q : Fin M → Set ℕ := fun j ↦ {n : ℕ | n % M = j.1}
-  refine ⟨M, Q, hM_pos, fun j₁ j₂ hne ↦ ?_, ?_, fun j ↦ ⟨j.1, Nat.mod_eq_of_lt j.2⟩, fun j ↦ ?_⟩
+  let Q : Fin M → Set ℕ := fun j ↦ {n : ℕ | n % M = j.val}
+  refine ⟨M, Q, hM_pos, fun j₁ j₂ hne ↦ ?_, ?_, fun j ↦ ⟨j.val, Nat.mod_eq_of_lt j.isLt⟩, fun j ↦
+      ?_⟩
   · exact Set.disjoint_left.mpr fun n hn₁ hn₂ ↦ hne (Fin.ext (hn₁.symm.trans hn₂))
   · ext n
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
@@ -990,39 +999,40 @@ theorem isRieszSequence_of_isDiagDominantPairOn {𝕜 H : Type*} [RCLike 𝕜]
   classical
   obtain ⟨hsum_hd, c, hc, hcle⟩ := hd
   set B₀ : ℝ := max B 0
-  have hB₀ : ∀ n : Q, ‖a n.1‖ ≤ B₀ := fun n ↦ (hB n.1 n.2).trans (le_max_left B 0)
+  have hB₀ : ∀ n : Q, ‖a n.val‖ ≤ B₀ := fun n ↦ (hB n.val n.property).trans (le_max_left B 0)
   have hB₀_nn : 0 ≤ B₀ := le_max_right B 0
   refine ⟨c, max (2 * B₀ ^ 2) c,
     isRieszSequence_iff_finset.mpr ⟨hc, le_max_right _ _, fun s d ↦ ?_⟩⟩
   let r : Q → ℝ := fun n ↦
-    ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.1}, ‖⟪a n.1, a m.1⟫_𝕜‖
+    ∑' m : {m : ℕ // m ∈ Q ∧ m ≠ n.val}, ‖⟪a n.val, a m.val⟫_𝕜‖
   have hr_nn : ∀ n : Q, 0 ≤ r n := fun n ↦ tsum_nonneg fun _ ↦ norm_nonneg _
-  have hdiag_low : ∀ n : Q, c ≤ ‖a n.1‖ ^ 2 - r n := fun n ↦ by
-    have h := hcle n.1 n.2
+  have hdiag_low : ∀ n : Q, c ≤ ‖a n.val‖ ^ 2 - r n := fun n ↦ by
+    have h := hcle n.val n.property
     simpa only [innerSL_apply_apply, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
       abs_of_nonneg (norm_nonneg _)] using h
-  have hdiag_high : ∀ n : Q, ‖a n.1‖ ^ 2 + r n ≤ max (2 * B₀ ^ 2) c := fun n ↦ by
+  have hdiag_high : ∀ n : Q, ‖a n.val‖ ^ 2 + r n ≤ max (2 * B₀ ^ 2) c := fun n ↦ by
     have hlow := hdiag_low n
-    have hsq : ‖a n.1‖ ^ 2 ≤ B₀ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hB₀ n) 2
-    exact (by linarith : ‖a n.1‖ ^ 2 + r n ≤ 2 * B₀ ^ 2).trans (le_max_left _ _)
+    have hsq : ‖a n.val‖ ^ 2 ≤ B₀ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hB₀ n) 2
+    exact (by linarith : ‖a n.val‖ ^ 2 + r n ≤ 2 * B₀ ^ 2).trans (le_max_left _ _)
   let S : ℝ := ∑ n ∈ s, ‖d n‖ ^ 2
-  let R : ℝ := ∑ n ∈ s, ∑ m ∈ s.erase n, RCLike.re (starRingEnd 𝕜 (d n) * d m * ⟪a n.1, a m.1⟫_𝕜)
-  have hexp : ‖∑ n ∈ s, d n • a n.1‖ ^ 2 = (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.1‖ ^ 2) + R := by
+  let R : ℝ := ∑ n ∈ s, ∑ m ∈ s.erase n, RCLike.re (starRingEnd 𝕜
+      (d n) * d m * ⟪a n.val, a m.val⟫_𝕜)
+  have hexp : ‖∑ n ∈ s, d n • a n.val‖ ^ 2 = (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.val‖ ^ 2) + R := by
     rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
     simp_rw [inner_sum, inner_smul_left, inner_smul_right, ← mul_assoc]
     rw [map_sum]
-    have hsplit : ∀ n ∈ s, RCLike.re (∑ m ∈ s, starRingEnd 𝕜 (d n) * d m * ⟪a n.1, a m.1⟫_𝕜) =
-        ‖d n‖ ^ 2 * ‖a n.1‖ ^ 2 +
-          ∑ m ∈ s.erase n, RCLike.re (starRingEnd 𝕜 (d n) * d m * ⟪a n.1, a m.1⟫_𝕜) :=
+    have hsplit : ∀ n ∈ s, RCLike.re (∑ m ∈ s, starRingEnd 𝕜 (d n) * d m * ⟪a n.val, a m.val⟫_𝕜) =
+        ‖d n‖ ^ 2 * ‖a n.val‖ ^ 2 +
+          ∑ m ∈ s.erase n, RCLike.re (starRingEnd 𝕜 (d n) * d m * ⟪a n.val, a m.val⟫_𝕜) :=
       fun n hn ↦ by
         rw [map_sum, ← Finset.add_sum_erase s _ hn]
         congr 1
         rw [RCLike.conj_mul, inner_self_eq_norm_sq_to_K]
-        have hre : ((‖d n‖ : 𝕜) ^ 2) * ((‖a n.1‖ : 𝕜) ^ 2) =
-            ((‖d n‖ ^ 2 * ‖a n.1‖ ^ 2 : ℝ) : 𝕜) := by
+        have hre : ((‖d n‖ : 𝕜) ^ 2) * ((‖a n.val‖ : 𝕜) ^ 2) =
+            ((‖d n‖ ^ 2 * ‖a n.val‖ ^ 2 : ℝ) : 𝕜) := by
           push_cast
           ring
-        change RCLike.re (((‖d n‖ : 𝕜) ^ 2) * ((‖a n.1‖ : 𝕜) ^ 2)) = ‖d n‖ ^ 2 * ‖a n.1‖ ^ 2
+        change RCLike.re (((‖d n‖ : 𝕜) ^ 2) * ((‖a n.val‖ : 𝕜) ^ 2)) = ‖d n‖ ^ 2 * ‖a n.val‖ ^ 2
         rw [hre, RCLike.ofReal_re]
     rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
   have habs : |R| ≤ ∑ n ∈ s, ‖d n‖ ^ 2 * r n := by
@@ -1031,36 +1041,36 @@ theorem isRieszSequence_of_isDiagDominantPairOn {𝕜 H : Type*} [RCLike 𝕜]
       rw [← Finset.add_sum_erase s (fun y ↦ if y = x then 0 else g y) hx]
       simp only [↓reduceIte, zero_add]
       exact Finset.sum_congr rfl fun y hy ↦ by simp [Finset.ne_of_mem_erase hy]
-    have hswap : (∑ n ∈ s, ∑ m ∈ s.erase n, ‖d m‖ ^ 2 * ‖⟪a m.1, a n.1⟫_𝕜‖) =
-        ∑ m ∈ s, ‖d m‖ ^ 2 * ∑ n ∈ s.erase m, ‖⟪a m.1, a n.1⟫_𝕜‖ := by
-      calc _ = ∑ n ∈ s, ∑ m ∈ s, if m = n then 0 else ‖d m‖ ^ 2 * ‖⟪a m.1, a n.1⟫_𝕜‖ :=
+    have hswap : (∑ n ∈ s, ∑ m ∈ s.erase n, ‖d m‖ ^ 2 * ‖⟪a m.val, a n.val⟫_𝕜‖) =
+        ∑ m ∈ s, ‖d m‖ ^ 2 * ∑ n ∈ s.erase m, ‖⟪a m.val, a n.val⟫_𝕜‖ := by
+      calc _ = ∑ n ∈ s, ∑ m ∈ s, if m = n then 0 else ‖d m‖ ^ 2 * ‖⟪a m.val, a n.val⟫_𝕜‖ :=
             Finset.sum_congr rfl fun n hn ↦ herase n hn _
-        _ = ∑ m ∈ s, ∑ n ∈ s, if n = m then 0 else ‖d m‖ ^ 2 * ‖⟪a m.1, a n.1⟫_𝕜‖ := by
+        _ = ∑ m ∈ s, ∑ n ∈ s, if n = m then 0 else ‖d m‖ ^ 2 * ‖⟪a m.val, a n.val⟫_𝕜‖ := by
             rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by simp [eq_comm]
-        _ = ∑ m ∈ s, ‖d m‖ ^ 2 * ∑ n ∈ s.erase m, ‖⟪a m.1, a n.1⟫_𝕜‖ :=
+        _ = ∑ m ∈ s, ‖d m‖ ^ 2 * ∑ n ∈ s.erase m, ‖⟪a m.val, a n.val⟫_𝕜‖ :=
             Finset.sum_congr rfl fun m hm ↦ by rw [← herase m hm, Finset.mul_sum]
-    have hrow : ∀ n ∈ s, (∑ m ∈ s.erase n, ‖⟪a n.1, a m.1⟫_𝕜‖) ≤ r n := fun n _ ↦ by
-      let emb : {m : Q // m ∈ s.erase n} ↪ {m : ℕ // m ∈ Q ∧ m ≠ n.1} :=
-        ⟨fun x ↦ ⟨x.1.1, x.1.2, fun h ↦
-          Finset.ne_of_mem_erase x.2 (Subtype.ext h)⟩,
+    have hrow : ∀ n ∈ s, (∑ m ∈ s.erase n, ‖⟪a n.val, a m.val⟫_𝕜‖) ≤ r n := fun n _ ↦ by
+      let emb : {m : Q // m ∈ s.erase n} ↪ {m : ℕ // m ∈ Q ∧ m ≠ n.val} :=
+        ⟨fun x ↦ ⟨x.val.val, x.val.property, fun h ↦
+          Finset.ne_of_mem_erase x.property (Subtype.ext h)⟩,
           fun x y h ↦ by injection h with h'; exact Subtype.ext (Subtype.ext h')⟩
-      have hsub : ∑ m ∈ s.erase n, ‖⟪a n.1, a m.1⟫_𝕜‖ =
-          ∑ m ∈ (s.erase n).attach.map emb, ‖⟪a n.1, a m.1⟫_𝕜‖ := by
+      have hsub : ∑ m ∈ s.erase n, ‖⟪a n.val, a m.val⟫_𝕜‖ =
+          ∑ m ∈ (s.erase n).attach.map emb, ‖⟪a n.val, a m.val⟫_𝕜‖ := by
         rw [Finset.sum_map, ← Finset.sum_attach (s.erase n)]
         rfl
       rw [hsub]
-      exact ((hsum_hd n.1 n.2).sum_le_tsum _ fun _ _ ↦ norm_nonneg _).trans (le_refl _)
-    calc |R| ≤ ∑ n ∈ s, ∑ m ∈ s.erase n, ‖d n‖ * ‖d m‖ * ‖⟪a n.1, a m.1⟫_𝕜‖ :=
+      exact ((hsum_hd n.val n.property).sum_le_tsum _ fun _ _ ↦ norm_nonneg _).trans (le_refl _)
+    calc |R| ≤ ∑ n ∈ s, ∑ m ∈ s.erase n, ‖d n‖ * ‖d m‖ * ‖⟪a n.val, a m.val⟫_𝕜‖ :=
           (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n _ ↦
             (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ ↦
               (RCLike.abs_re_le_norm _).trans_eq (by simp [norm_mul])))
-      _ ≤ ∑ n ∈ s, ∑ m ∈ s.erase n, ((1 / 2) * (‖d n‖ ^ 2 * ‖⟪a n.1, a m.1⟫_𝕜‖) +
-          (1 / 2) * (‖d m‖ ^ 2 * ‖⟪a m.1, a n.1⟫_𝕜‖)) := Finset.sum_le_sum fun n _ ↦
+      _ ≤ ∑ n ∈ s, ∑ m ∈ s.erase n, ((1 / 2) * (‖d n‖ ^ 2 * ‖⟪a n.val, a m.val⟫_𝕜‖) +
+          (1 / 2) * (‖d m‖ ^ 2 * ‖⟪a m.val, a n.val⟫_𝕜‖)) := Finset.sum_le_sum fun n _ ↦
             Finset.sum_le_sum fun m _ ↦ by
               nlinarith [two_mul_le_add_sq ‖d n‖ ‖d m‖,
-                norm_inner_symm (𝕜 := 𝕜) (a n.1) (a m.1), norm_nonneg ⟪a n.1, a m.1⟫_𝕜]
-      _ = ∑ n ∈ s, ‖d n‖ ^ 2 * ∑ m ∈ s.erase n, ‖⟪a n.1, a m.1⟫_𝕜‖ := by
+                norm_inner_symm (𝕜 := 𝕜) (a n.val) (a m.val), norm_nonneg ⟪a n.val, a m.val⟫_𝕜]
+      _ = ∑ n ∈ s, ‖d n‖ ^ 2 * ∑ m ∈ s.erase n, ‖⟪a n.val, a m.val⟫_𝕜‖ := by
           simp_rw [Finset.sum_add_distrib, ← Finset.mul_sum]
           rw [hswap]
           ring
@@ -1069,14 +1079,14 @@ theorem isRieszSequence_of_isDiagDominantPairOn {𝕜 H : Type*} [RCLike 𝕜]
   obtain ⟨hR1, hR2⟩ := abs_le.mp habs
   refine ⟨?_, ?_⟩
   · calc c * S = ∑ n ∈ s, ‖d n‖ ^ 2 * c := by rw [Finset.mul_sum]; congr 1; ext n; rw [mul_comm]
-      _ ≤ ∑ n ∈ s, ‖d n‖ ^ 2 * (‖a n.1‖ ^ 2 - r n) := Finset.sum_le_sum fun n _ ↦
+      _ ≤ ∑ n ∈ s, ‖d n‖ ^ 2 * (‖a n.val‖ ^ 2 - r n) := Finset.sum_le_sum fun n _ ↦
           mul_le_mul_of_nonneg_left (hdiag_low n) (sq_nonneg _)
-      _ = (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.1‖ ^ 2) - ∑ n ∈ s, ‖d n‖ ^ 2 * r n := by
+      _ = (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.val‖ ^ 2) - ∑ n ∈ s, ‖d n‖ ^ 2 * r n := by
           simp_rw [mul_sub, Finset.sum_sub_distrib]
-      _ ≤ ‖∑ n ∈ s, d n • a n.1‖ ^ 2 := by linarith
-  · calc ‖∑ n ∈ s, d n • a n.1‖ ^ 2
-        ≤ (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.1‖ ^ 2) + ∑ n ∈ s, ‖d n‖ ^ 2 * r n := by linarith
-      _ = ∑ n ∈ s, ‖d n‖ ^ 2 * (‖a n.1‖ ^ 2 + r n) := by
+      _ ≤ ‖∑ n ∈ s, d n • a n.val‖ ^ 2 := by linarith
+  · calc ‖∑ n ∈ s, d n • a n.val‖ ^ 2
+        ≤ (∑ n ∈ s, ‖d n‖ ^ 2 * ‖a n.val‖ ^ 2) + ∑ n ∈ s, ‖d n‖ ^ 2 * r n := by linarith
+      _ = ∑ n ∈ s, ‖d n‖ ^ 2 * (‖a n.val‖ ^ 2 + r n) := by
           simp_rw [mul_add, Finset.sum_add_distrib]
       _ ≤ ∑ n ∈ s, ‖d n‖ ^ 2 * max (2 * B₀ ^ 2) c := Finset.sum_le_sum fun n _ ↦
           mul_le_mul_of_nonneg_left (hdiag_high n) (sq_nonneg _)
@@ -1225,7 +1235,7 @@ theorem not_isDiagDominantPairOn_univ_lp_two_dup (𝕜 : Type*) [RCLike 𝕜] :
         (lp.single (2 : ℝ≥0∞) (1 / 2) (1 : 𝕜))‖ ≤
       ∑' m : {m : ℕ // m ∈ (Set.univ : Set ℕ) ∧ m ≠ 0},
         ‖lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 2 (0 / 2)
-          (lp.single (2 : ℝ≥0∞) (m.1 / 2) (1 : 𝕜))‖ :=
+          (lp.single (2 : ℝ≥0∞) (m.val / 2) (1 : 𝕜))‖ :=
     (hsum 0 (Set.mem_univ 0)).le_tsum m₁ fun _ _ ↦ norm_nonneg _
   have hm₁ : ‖lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 2 (0 / 2)
       (lp.single (2 : ℝ≥0∞) (1 / 2) (1 : 𝕜))‖ = 1 := by

@@ -53,6 +53,11 @@ This module develops one-dimensional $\beta$-Hölder spaces $\Sigma(\beta, L)$ o
   smooth bump construction, derivative normalization, and $L^2$ scaling.
 * `Real.isBetaHolderOn_sq_three_halves`, `Real.not_isBetaHolderOn_abs_sub_half`,
   `Real.isBetaHolderOn_normalizedSmoothBump_witness`: positive and negative witnesses.
+
+## References
+
+* Reihaneh Malekian, Hao Xing, Arian Maleki, *Is speckle noise more challenging to mitigate than
+  additive noise?*, arXiv:2409.16585 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

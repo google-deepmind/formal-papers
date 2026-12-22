@@ -51,6 +51,11 @@ quantitative Bernstein inversion on $\Delta^m$.
   `MvPolynomial.hasBernsteinCoeffsIn_Icc_of_bernstein_inversion`: univariate weighted
   second-derivative bound, one-step Bernstein difference bound, convergence, telescoping rate
   $\|B_n P - P\|_{\Delta^m} \le 8(m + 1)(k^2 / n)\|P\|_{\Delta^m}$, and Neumann-series inversion.
+
+## References
+
+* Jessica Taylor, *Dice enterprises and polynomial approximation: uniform query tails*,
+  arXiv:2610.38964 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -522,19 +527,20 @@ theorem exists_totalDegree_le_eval_simplexBernsteinOp {m n k : ℕ}
       ext q; rw [hidx, map_prod]; simp]
     exact hev p hp
   choose Qd hQd_deg hQd_eq using hmon
-  refine ⟨∑ d ∈ P.support.attach, C (P.coeff d.1) * Qd d.1 d.2,
+  refine ⟨∑ d ∈ P.support.attach, C (P.coeff d.val) * Qd d.val d.property,
     (totalDegree_finsetSum _ _).trans (Finset.sup_le fun d _ ↦ (totalDegree_mul _ _).trans
-      (by rw [totalDegree_C, zero_add]; exact hQd_deg d.1 d.2)), fun p hp ↦ ?_⟩
+      (by rw [totalDegree_C, zero_add]; exact hQd_deg d.val d.property)), fun p hp ↦ ?_⟩
   have hPsum : ∀ q : Fin (m + 1) → ℝ,
-      eval q P = ∑ d ∈ P.support.attach, P.coeff d.1 * eval q (monomial d.1 (1 : ℝ)) := fun q ↦ by
+      eval q P = ∑ d ∈ P.support.attach, P.coeff d.val * eval q (monomial d.val (1 : ℝ)) :=
+          fun q ↦ by
     conv_lhs => rw [P.as_sum, map_sum, ← Finset.sum_attach P.support]
     exact Finset.sum_congr rfl fun d _ ↦ by
-      rw [show monomial d.1 (P.coeff d.1) = C (P.coeff d.1) * monomial d.1 1 by
+      rw [show monomial d.val (P.coeff d.val) = C (P.coeff d.val) * monomial d.val 1 by
         rw [C_mul_monomial, mul_one], map_mul, eval_C]
   simp only [map_sum, map_mul, eval_C]
   rw [eval_simplexBernsteinOp]; simp_rw [hPsum, Finset.sum_mul]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [← hQd_eq d.1 d.2 p hp, eval_simplexBernsteinOp, Finset.mul_sum]
+  rw [← hQd_eq d.val d.property p hp, eval_simplexBernsteinOp, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-! ### Part 3: Univariate weighted second-derivative bound on `[0, 1]` -/
@@ -1303,49 +1309,51 @@ theorem bernstein_inversion {m n k : ℕ} (hn : 1 ≤ n)
   have hM_nn : 0 ≤ M := (abs_nonneg _).trans (hM _ (single_mem_simplexDomain (0 : Fin (m + 1))))
   let step : {Q : MvPolynomial (Fin (m + 1)) ℝ // Q.totalDegree ≤ k} →
       {Q : MvPolynomial (Fin (m + 1)) ℝ // Q.totalDegree ≤ k} := fun Q ↦
-    let hspec := Classical.choose_spec (exists_totalDegree_le_eval_simplexBernsteinOp (n := n) Q.2)
-    ⟨Q.1 - Classical.choose (exists_totalDegree_le_eval_simplexBernsteinOp (n := n) Q.2), by
+    let hspec := Classical.choose_spec (exists_totalDegree_le_eval_simplexBernsteinOp (n :=
+        n) Q.property)
+    ⟨Q.val - Classical.choose (exists_totalDegree_le_eval_simplexBernsteinOp (n :=
+        n) Q.property), by
       rw [sub_eq_add_neg]; exact (totalDegree_add _ _).trans
-        (max_le Q.2 (by simpa [totalDegree] using hspec.1))⟩
+        (max_le Q.property (by simpa [totalDegree] using hspec.1))⟩
   have hstep_eval : ∀ (Q : {Q : MvPolynomial (Fin (m + 1)) ℝ // Q.totalDegree ≤ k})
       (p : Fin (m + 1) → ℝ), p ∈ simplexDomain m →
-      eval p (step Q).1 = eval p Q.1 - eval p (simplexBernsteinOp m n (eval · Q.1)) :=
+      eval p (step Q).val = eval p Q.val - eval p (simplexBernsteinOp m n (eval · Q.val)) :=
     fun Q p hp ↦ by
       dsimp [step]
       rw [map_sub, ← (Classical.choose_spec
-        (exists_totalDegree_le_eval_simplexBernsteinOp (n := n) Q.2)).2 p hp]
+        (exists_totalDegree_le_eval_simplexBernsteinOp (n := n) Q.property)).2 p hp]
   let R : ℕ → {Q : MvPolynomial (Fin (m + 1)) ℝ // Q.totalDegree ≤ k} :=
     fun j ↦ step^[j] ⟨P, hP⟩
-  have hR_bound : ∀ j : ℕ, ∀ p ∈ simplexDomain m, |eval p (R j).1| ≤ η ^ j * M := fun j ↦ by
+  have hR_bound : ∀ j : ℕ, ∀ p ∈ simplexDomain m, |eval p (R j).val| ≤ η ^ j * M := fun j ↦ by
     induction j with
     | zero => intro p hp; simpa [R] using hM p hp
     | succ j ih =>
       intro p hp
       rw [show R (j + 1) = step (R j) from Function.iterate_succ_apply' step j ⟨P, hP⟩,
         hstep_eval (R j) p hp, abs_sub_comm]
-      calc |eval p (simplexBernsteinOp m n (eval · (R j).1)) - eval p (R j).1|
+      calc |eval p (simplexBernsteinOp m n (eval · (R j).val)) - eval p (R j).val|
           ≤ (8 * ((m : ℝ) + 1)) * ((k : ℝ) ^ 2 / n) * (η ^ j * M) :=
-            simplexBernsteinOp_sub_le hn (R j).2 ih hp
+            simplexBernsteinOp_sub_le hn (R j).property ih hp
         _ = η ^ (j + 1) * M := by dsimp [η]; rw [pow_succ']; ring
-  have hsumm : ∀ q ∈ simplexDomain m, Summable (fun j : ℕ ↦ eval q (R j).1) := fun q hq ↦
+  have hsumm : ∀ q ∈ simplexDomain m, Summable (fun j : ℕ ↦ eval q (R j).val) := fun q hq ↦
     Summable.of_norm_bounded ((summable_geometric_of_lt_one hη_nn hη).mul_right M)
       fun j ↦ by simpa [Real.norm_eq_abs] using hR_bound j q hq
-  let c : (Fin (m + 1) → ℕ) → ℝ := fun a ↦ ∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R j).1
+  let c : (Fin (m + 1) → ℕ) → ℝ := fun a ↦ ∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R j).val
   have hrep : ∀ p ∈ simplexDomain m,
       eval p P = ∑ a ∈ simplexIndex m n, c a * eval p (simplexBernsteinBasis m n a) := fun p hp ↦ by
-    have hpart : ∀ N : ℕ, eval p P - eval p (R N).1 = ∑ a ∈ simplexIndex m n,
-        (∑ j ∈ Finset.range N, eval (fun i ↦ (a i : ℝ) / n) (R j).1) *
+    have hpart : ∀ N : ℕ, eval p P - eval p (R N).val = ∑ a ∈ simplexIndex m n,
+        (∑ j ∈ Finset.range N, eval (fun i ↦ (a i : ℝ) / n) (R j).val) *
           eval p (simplexBernsteinBasis m n a) := fun N ↦ by
-      rw [show eval p P - eval p (R N).1 =
-          ∑ j ∈ Finset.range N, (eval p (R j).1 - eval p (R (j + 1)).1) by
-        simpa [R] using (Finset.sum_range_sub' (fun j ↦ eval p (R j).1) N).symm]
-      have hterm : ∀ j : ℕ, eval p (R j).1 - eval p (R (j + 1)).1 =
-          eval p (simplexBernsteinOp m n (eval · (R j).1)) := fun j ↦ by
+      rw [show eval p P - eval p (R N).val =
+          ∑ j ∈ Finset.range N, (eval p (R j).val - eval p (R (j + 1)).val) by
+        simpa [R] using (Finset.sum_range_sub' (fun j ↦ eval p (R j).val) N).symm]
+      have hterm : ∀ j : ℕ, eval p (R j).val - eval p (R (j + 1)).val =
+          eval p (simplexBernsteinOp m n (eval · (R j).val)) := fun j ↦ by
         rw [show R (j + 1) = step (R j) from Function.iterate_succ_apply' step j ⟨P, hP⟩,
           hstep_eval (R j) p hp]; ring
       simp_rw [hterm, eval_simplexBernsteinOp]; rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finset.sum_mul]
-    have hRN0 : Tendsto (fun N : ℕ ↦ eval p (R N).1) atTop (𝓝 0) :=
+    have hRN0 : Tendsto (fun N : ℕ ↦ eval p (R N).val) atTop (𝓝 0) :=
       squeeze_zero_norm (fun N ↦ by simpa [Real.norm_eq_abs] using hR_bound N p hp)
         (by simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hη_nn hη).mul_const M)
     have hrhs := tendsto_finset_sum_real (simplexIndex m n) fun a ha ↦
@@ -1357,16 +1365,16 @@ theorem bernstein_inversion {m n k : ℕ} (hn : 1 ≤ n)
       |c a - eval (fun i ↦ (a i : ℝ) / n) P| ≤ (η / (1 - η)) * M := fun a ha ↦ by
     have hqa : (fun i ↦ (a i : ℝ) / n) ∈ simplexDomain m := gridPoint_mem_simplexDomain hn ha
     rw [show c a - eval (fun i ↦ (a i : ℝ) / n) P =
-        ∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).1 by
+        ∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).val by
       dsimp [c]; rw [(hsumm _ hqa).tsum_eq_zero_add]; simp [R]]
     have hsh : Summable (fun j : ℕ ↦ η ^ (j + 1) * M) := by
       simpa [pow_succ'] using ((summable_geometric_of_lt_one hη_nn hη).mul_left η).mul_right M
-    have hsn : Summable (fun j : ℕ ↦ ‖eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).1‖) :=
+    have hsn : Summable (fun j : ℕ ↦ ‖eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).val‖) :=
       Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
         (fun j ↦ by simpa [Real.norm_eq_abs] using hR_bound (j + 1) _ hqa) hsh
-    calc |∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).1|
-        = ‖∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).1‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ∑' j : ℕ, ‖eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).1‖ := norm_tsum_le_tsum_norm hsn
+    calc |∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).val|
+        = ‖∑' j : ℕ, eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).val‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ∑' j : ℕ, ‖eval (fun i ↦ (a i : ℝ) / n) (R (j + 1)).val‖ := norm_tsum_le_tsum_norm hsn
       _ ≤ ∑' j : ℕ, (η ^ (j + 1) * M) :=
           hsn.tsum_le_tsum (fun j ↦ by simpa [Real.norm_eq_abs] using hR_bound (j + 1) _ hqa) hsh
       _ = (η / (1 - η)) * M := by

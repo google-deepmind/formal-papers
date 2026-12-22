@@ -58,6 +58,11 @@ This module develops the cell-module calculus and field-level rank formulas for
 * `Algebra.WeakCellularBasis.trivSqZeroCharTwo`,
   `Algebra.WeakCellularBasis.trivSqZeroCharTwo_antiInvolution_ne`,
   `Algebra.WeakCellularBasis.trivSqZeroCharTwo_gramMatrix`
+
+## References
+
+* Yanbo Li, *Radicals of symmetric cellular algebras*, arXiv:0911.3524 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ noncomputable def cellLayerBasis (μ : Λ) : Basis (M μ × M μ) R (c.cellLayer
     (fun x _ ↦ by
       have hx : (x : A) ∈ span R (Set.range fun p : M μ × M μ ↦ c.basis ⟨μ, p.1, p.2⟩) := by
         rw [← cellLayerSpan_def]
-        exact x.2
+        exact x.property
       obtain ⟨f, hf⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hx
       refine Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨f, Subtype.ext ?_⟩
       rw [Finsupp.sum, Submodule.coe_sum]
@@ -376,7 +381,7 @@ variable {K B Λ : Type*} [Field K] [Ring B] [Algebra K B] [Preorder Λ]
 equals `⊤`. -/
 theorem eq_top_of_not_le_cellRadical (N : Submodule B (d.CellModule μ))
     (hN : ¬ N ≤ d.cellRadical μ) : N = ⊤ := by
-  obtain ⟨x, hx, hxrad⟩ := IsConcreteLE.not_le_iff_exists.mp hN
+  obtain ⟨x, hx, hxrad⟩ := not_le_iff_exists_mem_notMem.mp hN
   obtain ⟨t, ht⟩ := not_forall.mp (mt (d.mem_cellRadical_iff_cellBasis μ x).mpr hxrad)
   have hb (s : M μ) : d.cellBasis μ s ∈ N := by
     have hs := N.smul_mem (d.basis ⟨μ, s, t⟩) hx
@@ -429,7 +434,7 @@ theorem map_restrictScalars_cellRadical_eq_ker_mulVecLin :
       LinearMap.ker (d.gramMatrix μ).mulVecLin := by
   ext v
   simp only [Submodule.mem_map, Submodule.restrictScalars_mem, mem_cellRadical,
-    LinearMap.mem_ker, LinearEquiv.coe_coe, Matrix.mulVecLin_apply]
+    LinearMap.mem_ker, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
   constructor
   · rintro ⟨x, hx, rfl⟩
     ext s
@@ -476,7 +481,7 @@ theorem finrank_simpleQuotient_eq_rank_gramMatrix :
   have hrk := (d.gramMatrix μ).mulVecLin.finrank_range_add_finrank_ker
   have hD : Module.finrank K (M μ → K) = Fintype.card (M μ) :=
     Module.finrank_fintype_fun_eq_card K
-  rw [← Matrix.rank, hD] at hrk
+  rw [Matrix.finrank_range_mulVecLin, hD] at hrk
   omega
 
 end Field
@@ -508,7 +513,7 @@ private noncomputable def charTwoAntiInv : CharTwoExt ≃ₐ[ZMod 2] CharTwoExt�
     TrivSqZeroExt.ext (by simp) (by simp [charTwoSwapLin_involutive])
   map_mul' x y := MulOpposite.unop_injective <| by simp [mul_comm]
   map_add' x y := MulOpposite.unop_injective <| by simp
-  commutes' r := MulOpposite.unop_injective <| by simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' r x := MulOpposite.unop_injective <| by simp
 
 @[simp]
 private theorem unop_charTwoAntiInv (x : CharTwoExt) :

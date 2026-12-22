@@ -141,7 +141,7 @@ variable {K L} in
 contained in `moduliStabilizer K L c`. -/
 theorem stabilizesModuliClass_iff_fixingSubgroup_le {E : IntermediateField K L} {c : M} :
     E.StabilizesModuliClass c ↔ E.fixingSubgroup ≤ moduliStabilizer K L c := by
-  simp [stabilizesModuliClass_iff, IsConcreteLE.le_iff]
+  simp [stabilizesModuliClass_iff, le_iff_mem_imp_mem]
 
 /-- Conjugation equivariance of the moduli stabilizer: `Γ_{σ • c} = σ Γ_c σ⁻¹`. -/
 @[simp, grind =] theorem moduliStabilizer_smul (σ : L ≃ₐ[K] L) (c : M) :
@@ -452,10 +452,10 @@ variable (G A) in
     (s : { s : G →* A ⋊[MulDistribMulAction.toMulAut G A] G //
       SemidirectProduct.rightHom.comp s = MonoidHom.id G }) :
     NonabelianOneCocycle G A where
-  toFun σ := (s.1 σ).left
+  toFun σ := (s.val σ).left
   map_mul' σ τ := by
-    have hs : ∀ g : G, (s.1 g).right = g := fun g ↦ DFunLike.congr_fun s.2 g
-    have hmul := congrArg SemidirectProduct.left (s.1.map_mul σ τ)
+    have hs : ∀ g : G, (s.val g).right = g := fun g ↦ DFunLike.congr_fun s.property g
+    have hmul := congrArg SemidirectProduct.left (s.val.map_mul σ τ)
     simp only [SemidirectProduct.mul_left, MulDistribMulAction.toMulAut_apply,
       MulDistribMulAction.toMulEquiv_apply, hs σ] at hmul
     exact hmul
@@ -464,7 +464,7 @@ variable (G A) in
 @[simp, grind =] theorem ofSemidirectSection_apply
     (s : { s : G →* A ⋊[MulDistribMulAction.toMulAut G A] G //
       SemidirectProduct.rightHom.comp s = MonoidHom.id G }) (σ : G) :
-    ofSemidirectSection s σ = (s.1 σ).left := rfl
+    ofSemidirectSection s σ = (s.val σ).left := rfl
 
 variable (G A) in
 /-- **Semidirect section equivalence**: non-abelian `1`-cocycles `G → A` are in canonical bijection
@@ -481,18 +481,18 @@ with group homomorphisms `s : G →* A ⋊ G` splitting `SemidirectProduct.right
   right_inv s := by
     ext σ
     · rfl
-    · exact (DFunLike.congr_fun s.2 σ).symm
+    · exact (DFunLike.congr_fun s.property σ).symm
 
 /-- The underlying homomorphism of `semidirectSectionEquiv G A f` is `f.toSemidirectSection`. -/
 @[simp, grind =] theorem coe_semidirectSectionEquiv_apply (f : NonabelianOneCocycle G A) :
-    ((semidirectSectionEquiv G A f).1 : G →* A ⋊[MulDistribMulAction.toMulAut G A] G) =
+    ((semidirectSectionEquiv G A f).val : G →* A ⋊[MulDistribMulAction.toMulAut G A] G) =
       f.toSemidirectSection := rfl
 
 /-- Evaluation of the inverse equivalence `(semidirectSectionEquiv G A).symm s` at `σ : G`. -/
 @[simp, grind =] theorem semidirectSectionEquiv_symm_apply
     (s : { s : G →* A ⋊[MulDistribMulAction.toMulAut G A] G //
       SemidirectProduct.rightHom.comp s = MonoidHom.id G }) (σ : G) :
-    (semidirectSectionEquiv G A).symm s σ = (s.1 σ).left := rfl
+    (semidirectSectionEquiv G A).symm s σ = (s.val σ).left := rfl
 
 end NonabelianOneCocycle
 

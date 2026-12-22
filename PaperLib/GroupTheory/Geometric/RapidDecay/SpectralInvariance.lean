@@ -87,6 +87,8 @@ invariance and Riesz–Dunford holomorphic functional calculus stability under P
 * N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*, Graduate
   Studies in Mathematics, vol. 88, American Mathematical Society, Providence, RI, 2008,
   doi:10.1090/gsm/088.
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,8 +306,8 @@ noncomputable def truncWordLengthCLM (S : Set G) (R : ℕ) :
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ ⟨fun g ↦ ((min (wordLength S g) R : ℕ) : ℂ) * ξ g,
         memℓp_two_of_norm_le_lp ((R : ℂ) • ξ) fun g ↦ by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_mul, Complex.norm_natCast,
-            Complex.norm_natCast]
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_mul,
+            Complex.norm_natCast, Complex.norm_natCast]
           exact mul_le_mul_of_nonneg_right (by exact_mod_cast min_le_right _ R) (norm_nonneg _)⟩
       map_add' := fun ξ η ↦ by
         ext g
@@ -348,7 +350,7 @@ theorem truncWordLengthCLM_apply (S : Set G) (R : ℕ) (ξ : lp (fun _ : G ↦ �
 theorem truncWordLengthCLM_ell2Basis_one (S : Set G) (R : ℕ) :
     truncWordLengthCLM S R (PaperLib.ell2Basis G 1) = 0 := by
   ext g
-  rw [truncWordLengthCLM_apply, lp.coeFn_zero, Pi.zero_apply]
+  rw [truncWordLengthCLM_apply, FunLike.coe_zero, Pi.zero_apply]
   by_cases hg : g = 1
   · subst hg; simp
   · rw [PaperLib.ell2Basis_apply_of_ne hg, mul_zero]
@@ -414,7 +416,7 @@ variable {G : Type*} [Group G]
 
 private lemma truncWordLengthDeriv_iterate_leftRegular_apply (S : Set G) (R m : ℕ) (g : G)
     (ξ : lp (fun _ : G ↦ ℂ) 2) (h : G) :
-    (((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).1) ξ) h =
+    (((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).val) ξ) h =
       ((((min (wordLength S h) R : ℕ) : ℝ) -
         ((min (wordLength S (g⁻¹ * h)) R : ℕ) : ℝ) : ℝ) : ℂ) ^ m * ξ (g⁻¹ * h) := by
   induction m generalizing ξ h with
@@ -422,10 +424,10 @@ private lemma truncWordLengthDeriv_iterate_leftRegular_apply (S : Set G) (R m : 
   | succ m ih =>
     rw [Function.iterate_succ_apply']
     change (truncWordLengthCLM S R
-      (((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).1) ξ) -
-      ((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).1)
+      (((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).val) ξ) -
+      ((truncWordLengthDeriv S R)^[m] (PaperLib.leftRegular G g).val)
         (truncWordLengthCLM S R ξ)) h = _
-    rw [lp.coeFn_sub, Pi.sub_apply, truncWordLengthCLM_apply, ih ξ h,
+    rw [FunLike.coe_sub, Pi.sub_apply, truncWordLengthCLM_apply, ih ξ h,
       ih (truncWordLengthCLM S R ξ) h, truncWordLengthCLM_apply]
     have hab : ((((min (wordLength S h) R : ℕ) : ℝ) -
         ((min (wordLength S (g⁻¹ * h)) R : ℕ) : ℝ) : ℝ) : ℂ) =
@@ -471,7 +473,7 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
     (hS : Subgroup.closure S = ⊤) {C s₀ : ℝ}
     (hRD : IsRapidDecayConstantPair S C s₀) (k R : ℕ) {x : PaperLib.ReducedGroupCStar G}
     (hx : ReducedGroupCStar.MemSobolevRD S (s₀ + (k : ℝ)) x) :
-    ‖((truncWordLengthDeriv S R)^[k]) x.1‖ ≤
+    ‖((truncWordLengthDeriv S R)^[k]) x.val‖ ≤
       C * ReducedGroupCStar.sobolevRDNorm S (s₀ + (k : ℝ)) x := by
   obtain ⟨hC_pos, _, _⟩ := isRapidDecayConstantPair_iff.mp hRD
   let cPos : G → ℂ := fun g ↦
@@ -514,10 +516,10 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
     (iterateCLM (truncWordLengthDeriv S R) k).comp
       (PaperLib.reducedGroupCStarSubalgebra G).toSubmodule.subtypeL
   have hhas_D : HasSum (fun g : G ↦ ReducedGroupCStar.toEll2 x g •
-      ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).1))
-      (((truncWordLengthDeriv S R)^[k]) x.1) := by
+      ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).val))
+      (((truncWordLengthDeriv S R)^[k]) x.val) := by
     have hmap := hhas_x.map L_iter L_iter.continuous
-    have hLx : L_iter x = ((truncWordLengthDeriv S R)^[k]) x.1 := iterateCLM_apply _ k x.1
+    have hLx : L_iter x = ((truncWordLengthDeriv S R)^[k]) x.val := iterateCLM_apply _ k x.val
     rw [hLx] at hmap
     exact hmap.congr_fun fun g ↦ by
       rw [Function.comp_apply, map_smul]; congr 1
@@ -527,8 +529,8 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
   let ξabs : lp (fun _ : G ↦ ℂ) 2 :=
     ⟨fun h ↦ (‖ξ h‖ : ℂ), memℓp_two_of_norm_le_lp ξ fun h ↦ by simp⟩
   have hξabs_norm : ‖ξabs‖ ≤ ‖ξ‖ := lp.norm_mono (by norm_num) fun h ↦ by simp [ξabs]
-  have hpt_le : ∀ h : G, ‖(((truncWordLengthDeriv S R)^[k]) x.1) ξ h‖ ≤
-      ‖Xpos.1 ξabs h‖ := fun h ↦ by
+  have hpt_le : ∀ h : G, ‖(((truncWordLengthDeriv S R)^[k]) x.val) ξ h‖ ≤
+      ‖Xpos.val ξabs h‖ := fun h ↦ by
     let evalH : (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) →L[ℂ] ℂ :=
       (innerSL ℂ (PaperLib.ell2Basis G h)).comp (ContinuousLinearMap.apply ℂ _ ξ)
     have heval : ∀ T : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2,
@@ -539,14 +541,14 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
     have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
     have hsum_maj : Summable fun g : G ↦
         ‖ReducedGroupCStar.toEll2 x g‖ * (wordLength S g : ℝ) ^ k * ‖ξ (g⁻¹ * h)‖ := by
-      have hinner := lp.summable_inner (𝕜 := ℂ) ((star Xpos).1 (PaperLib.ell2Basis G h)) ξabs
+      have hinner := lp.summable_inner (𝕜 := ℂ) ((star Xpos).val (PaperLib.ell2Basis G h)) ξabs
       let e : G ≃ G := (Equiv.inv G).trans (Equiv.mulRight h)
       refine (e.summable_iff.mpr hinner.norm).congr fun g ↦ ?_
       have heg : e g = g⁻¹ * h := rfl
       have hgrp : (e g * h⁻¹)⁻¹ = g := by
         rw [heg, mul_assoc, mul_inv_cancel, mul_one, inv_inv]
-      change ‖⟪((star Xpos).1 (PaperLib.ell2Basis G h)) (e g), ξabs (e g)⟫_ℂ‖ = _
-      have hst : ((star Xpos).1 (PaperLib.ell2Basis G h)) (e g) = cPos g := by
+      change ‖⟪((star Xpos).val (PaperLib.ell2Basis G h)) (e g), ξabs (e g)⟫_ℂ‖ = _
+      have hst : ((star Xpos).val (PaperLib.ell2Basis G h)) (e g) = cPos g := by
         rw [ReducedGroupCStar.apply_ell2Basis_eq_rightRegular_toEll2 (star Xpos) h,
           PaperLib.rightRegularCLM_apply, ReducedGroupCStar.toEll2_star, hgrp, hXpos_coeff g]
         dsimp only [cPos]; rw [Complex.star_def, Complex.conj_ofReal]
@@ -556,17 +558,17 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
       rw [Complex.norm_real, Complex.norm_real,
         Real.norm_of_nonneg (norm_nonneg _), Real.norm_of_nonneg (by positivity), mul_comm]
     have hterm_le : ∀ g : G, ‖(evalH ∘ fun g : G ↦ ReducedGroupCStar.toEll2 x g •
-        ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).1)) g‖ ≤
+        ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).val)) g‖ ≤
         ‖ReducedGroupCStar.toEll2 x g‖ * (wordLength S g : ℝ) ^ k * ‖ξ (g⁻¹ * h)‖ := fun g ↦ by
-      rw [Function.comp_apply, heval, _root_.smul_apply, lp.coeFn_smul, Pi.smul_apply,
+      rw [Function.comp_apply, heval, _root_.smul_apply, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, truncWordLengthDeriv_iterate_leftRegular_apply, norm_mul, norm_mul, norm_pow,
         Complex.norm_real, Real.norm_eq_abs, ← mul_assoc]
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (abs_nonneg _) (abs_min_wordLength_sub_inv_mul_le hS R g h) k)
         (norm_nonneg _)) (norm_nonneg _)
     have hsum_lhs : Summable (evalH ∘ fun g : G ↦ ReducedGroupCStar.toEll2 x g •
-        ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).1)) := hhas_h.summable
-    have hXpos_val : Xpos.1 ξabs h = (((∑' g : G, ‖ReducedGroupCStar.toEll2 x g‖ *
+        ((truncWordLengthDeriv S R)^[k] (PaperLib.leftRegular G g).val)) := hhas_h.summable
+    have hXpos_val : Xpos.val ξabs h = (((∑' g : G, ‖ReducedGroupCStar.toEll2 x g‖ *
         (wordLength S g : ℝ) ^ k * ‖ξ (g⁻¹ * h)‖) : ℝ) : ℂ) := by
       rw [ReducedGroupCStar.apply_eq_tsum_toEll2]
       have ht : ∀ g : G, ReducedGroupCStar.toEll2 Xpos g * ξabs (g⁻¹ * h) =
@@ -578,9 +580,9 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
       Real.norm_of_nonneg (tsum_nonneg fun _ ↦ by positivity)]
     exact (norm_tsum_le_tsum_norm hsum_lhs.norm).trans
       (hsum_lhs.norm.tsum_le_tsum hterm_le hsum_maj)
-  calc ‖(((truncWordLengthDeriv S R)^[k]) x.1) ξ‖
-      ≤ ‖Xpos.1 ξabs‖ := lp.norm_mono (by norm_num) hpt_le
-    _ ≤ ‖Xpos‖ * ‖ξabs‖ := Xpos.1.le_opNorm ξabs
+  calc ‖(((truncWordLengthDeriv S R)^[k]) x.val) ξ‖
+      ≤ ‖Xpos.val ξabs‖ := lp.norm_mono (by norm_num) hpt_le
+    _ ≤ ‖Xpos‖ * ‖ξabs‖ := Xpos.val.le_opNorm ξabs
     _ ≤ (C * ReducedGroupCStar.sobolevRDNorm S (s₀ + (k : ℝ)) x) * ‖ξ‖ :=
         mul_le_mul hXpos_le hξabs_norm (norm_nonneg _)
           (mul_nonneg hC_pos.le (ReducedGroupCStar.sobolevRDNorm_nonneg _ _ _))
@@ -589,7 +591,7 @@ theorem norm_truncWordLengthDeriv_iterate_le_of_memSobolevRD {S : Set G}
 if $\sup_R \|D_{S, R}^k(x)\| \le M_k$ and $\|x\| \le M_0$, then $x \in H^k(G, S)$. -/
 theorem memSobolevRD_of_forall_norm_truncWordLengthDeriv_iterate_le (S : Set G) (k : ℕ)
     {M₀ Mₖ : ℝ} {x : PaperLib.ReducedGroupCStar G} (hx₀ : ‖x‖ ≤ M₀)
-    (hxk : ∀ R : ℕ, ‖((truncWordLengthDeriv S R)^[k]) x.1‖ ≤ Mₖ) :
+    (hxk : ∀ R : ℕ, ‖((truncWordLengthDeriv S R)^[k]) x.val‖ ≤ Mₖ) :
     ReducedGroupCStar.MemSobolevRD S (k : ℝ) x := by
   rw [ReducedGroupCStar.memSobolevRD_iff]
   refine summable_of_sum_le (c := 2 ^ (2 * k) * (M₀ ^ 2 + Mₖ ^ 2))
@@ -605,11 +607,11 @@ theorem memSobolevRD_of_forall_norm_truncWordLengthDeriv_iterate_le (S : Set G) 
       _ ≤ M₀ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx₀ 2
   have hsum_k : ∑ g ∈ t,
       ‖ReducedGroupCStar.toEll2 x g‖ ^ 2 * (wordLength S g : ℝ) ^ (2 * k) ≤ Mₖ ^ 2 := by
-    set η := (((truncWordLengthDeriv S R)^[k]) x.1) (PaperLib.ell2Basis G 1)
+    set η := (((truncWordLengthDeriv S R)^[k]) x.val) (PaperLib.ell2Basis G 1)
     have hη_norm : ‖η‖ ≤ Mₖ := by
-      calc ‖η‖ ≤ ‖((truncWordLengthDeriv S R)^[k]) x.1‖ * ‖PaperLib.ell2Basis G 1‖ :=
-            (((truncWordLengthDeriv S R)^[k]) x.1).le_opNorm _
-        _ = ‖((truncWordLengthDeriv S R)^[k]) x.1‖ := by rw [PaperLib.norm_ell2Basis, mul_one]
+      calc ‖η‖ ≤ ‖((truncWordLengthDeriv S R)^[k]) x.val‖ * ‖PaperLib.ell2Basis G 1‖ :=
+            (((truncWordLengthDeriv S R)^[k]) x.val).le_opNorm _
+        _ = ‖((truncWordLengthDeriv S R)^[k]) x.val‖ := by rw [PaperLib.norm_ell2Basis, mul_one]
         _ ≤ Mₖ := hxk R
     have hterm_eq : ∀ g ∈ t,
         ‖ReducedGroupCStar.toEll2 x g‖ ^ 2 * (wordLength S g : ℝ) ^ (2 * k) =
@@ -619,7 +621,7 @@ theorem memSobolevRD_of_forall_norm_truncWordLengthDeriv_iterate_le (S : Set G) 
       have hηg : η g =
           ((min (wordLength S g) R : ℕ) : ℂ) ^ k * ReducedGroupCStar.toEll2 x g := by
         simpa only [ReducedGroupCStar.toEll2_def] using
-          truncWordLengthDeriv_iterate_ell2Basis_one S R k x.1 g
+          truncWordLengthDeriv_iterate_ell2Basis_one S R k x.val g
       rw [hηg, hmin, norm_mul, norm_pow, Complex.norm_natCast, mul_pow, ← pow_mul,
         mul_comm k 2, mul_comm]
     calc ∑ g ∈ t, ‖ReducedGroupCStar.toEll2 x g‖ ^ 2 * (wordLength S g : ℝ) ^ (2 * k)
@@ -684,7 +686,7 @@ theorem memRapidDecay_iff_forall_exists_norm_iterate_le {S : Set G}
     (hS : Subgroup.closure S = ⊤) (hRD : Group.HasRapidDecayFor S)
     {x : PaperLib.ReducedGroupCStar G} :
     MemRapidDecay S x ↔ ∀ k : ℕ, ∃ M ≥ 0, ∀ R : ℕ,
-      ‖((Group.truncWordLengthDeriv S R)^[k]) x.1‖ ≤ M := by
+      ‖((Group.truncWordLengthDeriv S R)^[k]) x.val‖ ≤ M := by
   obtain ⟨C, s₀, hC_pair⟩ := Group.hasRapidDecayFor_iff.mp hRD
   obtain ⟨hC_pos, _, _⟩ := Group.isRapidDecayConstantPair_iff.mp hC_pair
   constructor
@@ -792,7 +794,7 @@ theorem MemRapidDecay.inv_of_isUnit {S : Set G} (hS : Subgroup.closure S = ⊤)
   exact hx.units_inv hS hRD u
 
 private lemma spectrum_coe_reducedGroupCStar_eq (x : PaperLib.ReducedGroupCStar G) :
-    spectrum ℂ (x.1 : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) = spectrum ℂ x :=
+    spectrum ℂ (x.val : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) = spectrum ℂ x :=
   (StarSubalgebra.spectrum_eq (S := PaperLib.reducedGroupCStarSubalgebra G) (a := x)).symm
 
 private lemma closedSubmodule_integral_mem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -809,12 +811,12 @@ private lemma closedSubmodule_integral_mem {E : Type*} [NormedAddCommGroup E] [N
     change (p t : E) = F t
     rw [hpt]
   rw [← MeasureTheory.integral_congr_ae hp_ae, W.subtypeₗᵢ.integral_comp_comm p]
-  exact (∫ t in Set.Ioc a b, p t).2
+  exact (∫ t in Set.Ioc a b, p t).property
 
 private lemma holoCalc_coe_mem_reducedGroupCStarSubalgebra (U : Set ℂ) (φ : ℂ → ℂ)
     (x : PaperLib.ReducedGroupCStar G) :
-    ContinuousLinearMap.holoCalc U φ x.1 ∈ PaperLib.reducedGroupCStarSubalgebra G := by
-  by_cases h : IsOpen U ∧ spectrum ℂ x.1 ⊆ U
+    ContinuousLinearMap.holoCalc U φ x.val ∈ PaperLib.reducedGroupCStarSubalgebra G := by
+  by_cases h : IsOpen U ∧ spectrum ℂ x.val ⊆ U
   · rw [ContinuousLinearMap.holoCalc_def, dite_eq_left h]
     set C := (ContinuousLinearMap.exists_isSpectralCycle_spectrum h.1 h.2).choose
     obtain ⟨hC, _, _⟩ := (ContinuousLinearMap.exists_isSpectralCycle_spectrum h.1 h.2).choose_spec
@@ -826,29 +828,29 @@ private lemma holoCalc_coe_mem_reducedGroupCStarSubalgebra (U : Set ℂ) (φ : �
     refine (PaperLib.reducedGroupCStarSubalgebra G).smul_mem ?_ _
     rw [intervalIntegral]
     have hmem_s : ∀ s ∈ TauCeti.Contour.Cycle.trace C,
-        φ s • (x.1.toLinearMap.toPMap ⊤).resolvent s ∈
+        φ s • (x.val.toLinearMap.toPMap ⊤).resolvent s ∈
           PaperLib.reducedGroupCStarSubalgebra G := fun s hs ↦ by
-      have hsR : s ∈ _root_.resolventSet ℂ x.1 :=
-        (x.1.mem_resolventSet_toPMap_top_iff s).mp
+      have hsR : s ∈ _root_.resolventSet ℂ x.val :=
+        (x.val.mem_continuousResolventSet_toPMap_top_iff s).mp
           (TauCeti.Contour.Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
-      rw [x.1.resolvent_toPMap_top hsR]
+      rw [x.val.resolvent_toPMap_top hsR]
       refine (PaperLib.reducedGroupCStarSubalgebra G).smul_mem ?_ (φ s)
       have hs_sub : IsUnit (algebraMap ℂ (PaperLib.ReducedGroupCStar G) s - x) := by
         rw [← StarSubalgebra.coe_isUnit (S := PaperLib.reducedGroupCStarSubalgebra G)]
         exact _root_.spectrum.mem_resolventSet_iff.mp hsR
       obtain ⟨v, hv⟩ := hs_sub
-      have hv_coe : (algebraMap ℂ (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) s - x.1) *
-          (↑v⁻¹ : PaperLib.ReducedGroupCStar G).1 = 1 :=
+      have hv_coe : (algebraMap ℂ (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) s - x.val) *
+          (↑v⁻¹ : PaperLib.ReducedGroupCStar G).val = 1 :=
         congrArg Subtype.val (hv ▸ v.mul_inv)
-      have hres_eq : _root_.resolvent x.1 s = (↑v⁻¹ : PaperLib.ReducedGroupCStar G).1 := by
+      have hres_eq : _root_.resolvent x.val s = (↑v⁻¹ : PaperLib.ReducedGroupCStar G).val := by
         rw [_root_.resolvent]
-        have huB : IsUnit (algebraMap ℂ _ s - x.1) :=
+        have huB : IsUnit (algebraMap ℂ _ s - x.val) :=
           _root_.spectrum.mem_resolventSet_iff.mp hsR
         rw [← mul_one (Ring.inverse _), ← hv_coe, ← mul_assoc,
           Ring.inverse_mul_cancel _ huB, one_mul]
-      rw [hres_eq]; exact (↑v⁻¹ : PaperLib.ReducedGroupCStar G).2
+      rw [hres_eq]; exact (↑v⁻¹ : PaperLib.ReducedGroupCStar G).property
     have hcurve : ∀ t ∈ Set.uIcc γ.a γ.b,
-        deriv γ t • (φ (γ t) • (x.1.toLinearMap.toPMap ⊤).resolvent (γ t)) ∈
+        deriv γ t • (φ (γ t) • (x.val.toLinearMap.toPMap ⊤).resolvent (γ t)) ∈
           (PaperLib.reducedGroupCStarSubalgebra G).toSubmodule := fun t ht ↦
       (PaperLib.reducedGroupCStarSubalgebra G).smul_mem
         (hmem_s (γ t) (TauCeti.Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, t, ht, rfl⟩)) (deriv γ t)
@@ -870,17 +872,17 @@ $C^*_r(G)$, induced by restricting `ContinuousLinearMap.holoCalc` to the closed 
 `PaperLib.reducedGroupCStarSubalgebra G`. -/
 noncomputable def holoCalc (U : Set ℂ) (φ : ℂ → ℂ)
     (x : PaperLib.ReducedGroupCStar G) : PaperLib.ReducedGroupCStar G :=
-  ⟨ContinuousLinearMap.holoCalc U φ x.1, holoCalc_coe_mem_reducedGroupCStarSubalgebra U φ x⟩
+  ⟨ContinuousLinearMap.holoCalc U φ x.val, holoCalc_coe_mem_reducedGroupCStarSubalgebra U φ x⟩
 
 /-- Definitional coercion of `PaperLib.ReducedGroupCStar.holoCalc`. -/
 theorem holoCalc_def (U : Set ℂ) (φ : ℂ → ℂ) (x : PaperLib.ReducedGroupCStar G) :
     (holoCalc U φ x : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) =
-      ContinuousLinearMap.holoCalc U φ x.1 := by rw [holoCalc]
+      ContinuousLinearMap.holoCalc U φ x.val := by rw [holoCalc]
 
 @[simp, grind =]
 theorem coe_holoCalc (U : Set ℂ) (φ : ℂ → ℂ) (x : PaperLib.ReducedGroupCStar G) :
     (holoCalc U φ x : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) =
-      ContinuousLinearMap.holoCalc U φ x.1 := holoCalc_def U φ x
+      ContinuousLinearMap.holoCalc U φ x.val := holoCalc_def U φ x
 
 /-- Multiplicativity of `PaperLib.ReducedGroupCStar.holoCalc`. -/
 theorem holoCalc_mul {U : Set ℂ} {φ ψ : ℂ → ℂ} {x : PaperLib.ReducedGroupCStar G}
@@ -888,8 +890,8 @@ theorem holoCalc_mul {U : Set ℂ} {φ ψ : ℂ → ℂ} {x : PaperLib.ReducedGr
     (hψ : DifferentiableOn ℂ ψ U) :
     holoCalc U (fun z ↦ φ z * ψ z) x = holoCalc U φ x * holoCalc U ψ x := by
   apply Subtype.ext
-  change ContinuousLinearMap.holoCalc U (fun z ↦ φ z * ψ z) x.1 =
-    ContinuousLinearMap.holoCalc U φ x.1 * ContinuousLinearMap.holoCalc U ψ x.1
+  change ContinuousLinearMap.holoCalc U (fun z ↦ φ z * ψ z) x.val =
+    ContinuousLinearMap.holoCalc U φ x.val * ContinuousLinearMap.holoCalc U ψ x.val
   exact ContinuousLinearMap.holoCalc_mul hU (spectrum_coe_reducedGroupCStar_eq x ▸ hxU) hφ hψ
 
 /-- Identity-function evaluation of `PaperLib.ReducedGroupCStar.holoCalc`. -/
@@ -906,8 +908,8 @@ private lemma norm_rieszIntegral_apply_clm_le {E : Type*} [NormedAddCommGroup E]
     {M : ℝ} (hM : ∀ z ∈ TauCeti.Contour.Cycle.trace Γ,
       ‖φ z • L ((T.toLinearMap.toPMap ⊤).resolvent z)‖ ≤ M) :
     ‖L (ContinuousLinearMap.holoCalc U φ T)‖ ≤
-      (2 * Real.pi)⁻¹ * ((∑ γ ∈ FreeAbelianGroup.support Γ,
-        |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖) * M) := by
+      (2 * Real.pi)⁻¹ * ((∑ γ ∈ FreeAddCommGroup.support Γ,
+        |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖) * M) := by
   have hcont_int : ContinuousOn (fun s ↦ φ s • (T.toLinearMap.toPMap ⊤).resolvent s)
       (TauCeti.Contour.Cycle.trace Γ) :=
     (hφ.continuousOn.mono (TauCeti.Contour.Cycle.isIn_iff.mp hΓU)).smul
@@ -933,30 +935,30 @@ theorem MemRapidDecay.holoCalc {S : Set G} (hS : Subgroup.closure S = ⊤)
     (hx : MemRapidDecay S x) (hU : IsOpen U) (hxU : spectrum ℂ x ⊆ U)
     (hφ : DifferentiableOn ℂ φ U) :
     MemRapidDecay S (holoCalc U φ x) := by
-  have hx1U : spectrum ℂ x.1 ⊆ U := spectrum_coe_reducedGroupCStar_eq x ▸ hxU
+  have hx1U : spectrum ℂ x.val ⊆ U := spectrum_coe_reducedGroupCStar_eq x ▸ hxU
   obtain ⟨Γ, hΓ, hΓU, hnull⟩ := ContinuousLinearMap.exists_isSpectralCycle_spectrum hU hx1U
-  have htr_res : ∀ s : TauCeti.Contour.Cycle.trace Γ, s.1 ∈ _root_.resolventSet ℂ x.1 :=
-    fun s ↦ (x.1.mem_resolventSet_toPMap_top_iff s.1).mp
-      (TauCeti.Contour.Cycle.isIn_iff.mp hΓ.isIn_resolventSet s.2)
+  have htr_res : ∀ s : TauCeti.Contour.Cycle.trace Γ, s.val ∈ _root_.resolventSet ℂ x.val :=
+    fun s ↦ (x.val.mem_continuousResolventSet_toPMap_top_iff s.val).mp
+      (TauCeti.Contour.Cycle.isIn_iff.mp hΓ.isIn_resolventSet s.property)
   let uFam : TauCeti.Contour.Cycle.trace Γ →
       (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)ˣ :=
     fun s ↦ (_root_.spectrum.mem_resolventSet_iff.mp (htr_res s)).unit
   have huFam_inv_eq : ∀ s : TauCeti.Contour.Cycle.trace Γ,
       (↑(uFam s)⁻¹ : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) =
-        (x.1.toLinearMap.toPMap ⊤).resolvent s.1 := fun s ↦ by
-    rw [x.1.resolvent_toPMap_top (htr_res s), _root_.resolvent]
+        (x.val.toLinearMap.toPMap ⊤).resolvent s.val := fun s ↦ by
+    rw [x.val.resolvent_toPMap_top (htr_res s), _root_.resolvent]
     exact (Ring.inverse_unit (uFam s)).symm
   have hcpct_tr : IsCompact (TauCeti.Contour.Cycle.trace Γ) :=
     TauCeti.Contour.Cycle.isCompact_trace Γ
   obtain ⟨B_res, hB_res0, hB_res⟩ : ∃ B ≥ 0, ∀ s ∈ TauCeti.Contour.Cycle.trace Γ,
-      ‖(x.1.toLinearMap.toPMap ⊤).resolvent s‖ ≤ B := by
+      ‖(x.val.toLinearMap.toPMap ⊤).resolvent s‖ ≤ B := by
     rcases (TauCeti.Contour.Cycle.trace Γ).eq_empty_or_nonempty with hemp | hne
     · exact ⟨0, le_rfl, fun s hs ↦ (hemp ▸ hs).elim⟩
     · obtain ⟨s₀', _, hmax⟩ := hcpct_tr.exists_isMaxOn hne
         (continuous_norm.comp_continuousOn
-          ((x.1.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
+          ((x.val.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
             (TauCeti.Contour.Cycle.isIn_iff.mp hΓ.isIn_resolventSet)))
-      exact ⟨‖(x.1.toLinearMap.toPMap ⊤).resolvent s₀'‖, norm_nonneg _,
+      exact ⟨‖(x.val.toLinearMap.toPMap ⊤).resolvent s₀'‖, norm_nonneg _,
         fun s hs ↦ isMaxOn_iff.mp hmax s hs⟩
   obtain ⟨B_phi, hB_phi0, hB_phi⟩ : ∃ B ≥ 0, ∀ s ∈ TauCeti.Contour.Cycle.trace Γ, ‖φ s‖ ≤ B := by
     rcases (TauCeti.Contour.Cycle.trace Γ).eq_empty_or_nonempty with hemp | hne
@@ -971,10 +973,10 @@ theorem MemRapidDecay.holoCalc {S : Set G} (hS : Subgroup.closure S = ⊤)
     obtain ⟨Mm, hMm0, hMm⟩ := hx_iter (m + 1)
     refine ⟨Mm, hMm0, fun s R ↦ ?_⟩
     have hu_val : ((uFam s : (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)ˣ) :
-        lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) = s.1 • 1 - x.1 := by
-      change algebraMap ℂ _ s.1 - x.1 = _; rw [Algebra.algebraMap_eq_smul_one]
+        lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) = s.val • 1 - x.val := by
+      change algebraMap ℂ _ s.val - x.val = _; rw [Algebra.algebraMap_eq_smul_one]
     have hD1 : Group.truncWordLengthDeriv S R ((uFam s : _) : _) =
-        -Group.truncWordLengthDeriv S R x.1 := by
+        -Group.truncWordLengthDeriv S R x.val := by
       rw [hu_val, map_sub, map_smul, Group.truncWordLengthDeriv_one]
       ext ξ
       simp
@@ -982,12 +984,12 @@ theorem MemRapidDecay.holoCalc {S : Set G} (hS : Subgroup.closure S = ⊤)
       Group.iterateCLM_apply, ← Function.iterate_succ_apply, norm_neg]
     exact hMm R
   have hres_unif := exists_norm_iterate_units_inv_le_uniform S uFam
-    ⟨B_res, hB_res0, fun s ↦ by rw [huFam_inv_eq]; exact hB_res s.1 s.2⟩ huFam_pos
+    ⟨B_res, hB_res0, fun s ↦ by rw [huFam_inv_eq]; exact hB_res s.val s.property⟩ huFam_pos
   rw [memRapidDecay_iff_forall_exists_norm_iterate_le hS hRD]
   intro k
   obtain ⟨Mk, hMk0, hMk⟩ := hres_unif k
-  set lenΓ : ℝ := ∑ γ ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
+  set lenΓ : ℝ := ∑ γ ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
   have hlenΓ_nn : 0 ≤ lenΓ := Finset.sum_nonneg fun γ _ ↦ mul_nonneg (abs_nonneg _)
     (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)
   refine ⟨(2 * Real.pi)⁻¹ * (lenΓ * (B_phi * Mk)),
@@ -1037,8 +1039,8 @@ theorem MemRapidDecay.cfc_sqrt {S : Set G} (hS : Subgroup.closure S = ⊤)
     change ReducedGroupCStar.holoCalc Complex.slitPlane φ x = s
     apply Subtype.ext
     rw [coe_holoCalc]
-    have hs1_U : spectrum ℂ s.1 ⊆ U_re := spectrum_coe_reducedGroupCStar_eq s ▸ hs_U
-    have hsq_calc : ContinuousLinearMap.holoCalc U_re (fun w ↦ w ^ 2) s.1 = x.1 := by
+    have hs1_U : spectrum ℂ s.val ⊆ U_re := spectrum_coe_reducedGroupCStar_eq s ▸ hs_U
+    have hsq_calc : ContinuousLinearMap.holoCalc U_re (fun w ↦ w ^ 2) s.val = x.val := by
       rw [ContinuousLinearMap.holoCalc_pow hU_re_open hs1_U 2, sq]
       exact congrArg Subtype.val hs_sq
     have hmaps : Set.MapsTo (fun w : ℂ ↦ w ^ 2) U_re Complex.slitPlane := fun w hw ↦ by

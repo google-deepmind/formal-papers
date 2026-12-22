@@ -2,16 +2,20 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 
-import PaperLib.Analysis.Sobolev.Hardy.Radial
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.Hardy
 
 /-!
 # Bounded Linear Hardy Operators on `W^{1,p}_0(Ω, μ)` and `D^{1,p}_0(Ω, μ)`
 
-This module extends the smooth multidimensional Hardy inequality from
-`PaperLib.Analysis.Sobolev.Hardy.Radial` by density and lower semicontinuity to the Sobolev
-spaces `W^{1,p}_0(Ω, μ)` and `D^{1,p}_0(Ω, μ)`, and packages the resulting inverse-distance
-division maps as bounded linear operators `W1p0.hardyL` and `D1p0.hardyL` with explicit sharp
-operator norm bounds `p / (finrank ℝ E - p)`.
+This module establishes the sharp multidimensional Hardy inequality for smooth compactly supported
+functions via polar coordinates (`TauCeti.MeasureTheory.Constructions.HaarToSphere`) and the
+one-dimensional weighted tail Hardy inequality (`TauCeti.MeasureTheory.Integral.Hardy`), extends it
+by density and lower semicontinuity to the Sobolev spaces `W^{1,p}_0(Ω, μ)` and
+`D^{1,p}_0(Ω, μ)`, and packages the resulting inverse-distance division maps as bounded linear
+operators `W1p0.hardyL` and `D1p0.hardyL` with explicit sharp operator norm bounds
+`p / (finrank ℝ E - p)`.
 
 ## Main declarations
 
@@ -73,17 +77,176 @@ private theorem aestronglyMeasurable_div_norm_sub {ν : Measure E} {f : E → �
   exact (hf.mul hm.aestronglyMeasurable).congr
     (Eventually.of_forall fun x ↦ (div_eq_mul_inv (f x) ‖x - x₀‖).symm)
 
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
+private theorem eNorm_le_lintegral_Ici_fderiv (x₀ : E) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hfc : HasCompactSupport f) (u : Metric.sphere (0 : E) 1) {r : ℝ} (hr : 0 < r) :
+    ‖f (x₀ + r • (u : E))‖ₑ ≤ ∫⁻ t in Ici r, ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ := by
+  have hu1 : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.1 u.property
+  obtain ⟨R, hR⟩ := hfc.isCompact.isBounded.subset_closedBall x₀
+  set M : ℝ := max r R + 1
+  have hrM : r < M := lt_of_le_of_lt (le_max_left _ _) (lt_add_one _)
+  have hRM : R < M := lt_of_le_of_lt (le_max_right _ _) (lt_add_one _)
+  have hM0 : 0 < M := hr.trans hrM
+  have hfM : f (x₀ + M • (u : E)) = 0 := by
+    refine image_eq_zero_of_notMem_tsupport fun hmem ↦ ?_
+    have hle : dist (x₀ + M • (u : E)) x₀ ≤ R := hR hmem
+    rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hM0.le, hu1, mul_one]
+      at hle
+    linarith
+  have hderiv (t : ℝ) : HasDerivAt (fun s : ℝ ↦ f (x₀ + s • (u : E)))
+      (fderiv ℝ f (x₀ + t • (u : E)) (u : E)) t := by
+    have hline : HasDerivAt (fun s : ℝ ↦ x₀ + s • (u : E)) (u : E) t := by
+      simpa using ((hasDerivAt_id t).smul_const (u : E)).const_add x₀
+    exact (hf.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t hline
+  have hcont_deriv : Continuous fun t : ℝ ↦ fderiv ℝ f (x₀ + t • (u : E)) (u : E) :=
+    ((hf.continuous_fderiv one_ne_zero).comp
+      (continuous_const.add (continuous_id.smul continuous_const))).clm_apply continuous_const
+  have hftc : ∫ t in r..M, fderiv ℝ f (x₀ + t • (u : E)) (u : E) = -f (x₀ + r • (u : E)) := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
+      (hcont_deriv.intervalIntegrable r M), hfM, zero_sub]
+  have hbound : ‖f (x₀ + r • (u : E))‖ ≤
+      ∫ t in Ioc r M, ‖fderiv ℝ f (x₀ + t • (u : E)) (u : E)‖ := by
+    rw [← norm_neg, ← hftc, ← intervalIntegral.integral_of_le hrM.le]
+    exact intervalIntegral.norm_integral_le_integral_norm hrM.le
+  calc ‖f (x₀ + r • (u : E))‖ₑ
+      = ENNReal.ofReal ‖f (x₀ + r • (u : E))‖ := (ofReal_norm _).symm
+    _ ≤ ENNReal.ofReal (∫ t in Ioc r M, ‖fderiv ℝ f (x₀ + t • (u : E)) (u : E)‖) :=
+        ENNReal.ofReal_le_ofReal hbound
+    _ = ∫⁻ t in Ioc r M, ‖fderiv ℝ f (x₀ + t • (u : E)) (u : E)‖ₑ :=
+        ofReal_integral_norm_eq_lintegral_eNorm hcont_deriv.integrableOn_Ioc
+    _ ≤ ∫⁻ t in Ioc r M, ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ :=
+        lintegral_mono fun t ↦ by
+          rw [← ofReal_norm, ← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal
+            (by simpa [hu1] using (fderiv ℝ f (x₀ + t • (u : E))).le_opNorm (u : E))
+    _ ≤ ∫⁻ t in Ici r, ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ :=
+        lintegral_mono_set fun t ht ↦ ht.1.le
+
+omit [Fact (1 ≤ p)] in
+private theorem eLpNorm_div_norm_sub_le (x₀ : E) (hp1 : (1 : ℝ≥0∞) ≤ p) (hp : p ≠ ∞)
+    (hpn : p.toReal < finrank ℝ E) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hfc : HasCompactSupport f) :
+    eLpNorm (fun x ↦ f x / ‖x - x₀‖) p mu ≤
+      ENNReal.ofReal (p.toReal / ((finrank ℝ E : ℝ) - p.toReal)) *
+        eLpNorm (fderiv ℝ f) p mu := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
+  set q : ℝ := p.toReal
+  set n : ℕ := finrank ℝ E
+  have hq1 : 1 ≤ q := by simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono hp hp1
+  have hq0 : 0 < q := zero_lt_one.trans_le hq1
+  have hnq : 0 < (n : ℝ) - q := sub_pos.2 hpn
+  have hn1 : 1 ≤ n := by
+    have : (1 : ℝ) < n := hq1.trans_lt hpn
+    exact_mod_cast this.le
+  have : Nontrivial E := Module.finrank_pos_iff.1 (Nat.zero_lt_of_lt (by omega : 0 < n))
+  have hC0 : 0 ≤ q / ((n : ℝ) - q) := div_nonneg hq0.le hnq.le
+  set ε : ℝ := ((n : ℝ) - 1) / q
+  have hε : 1 - q⁻¹ < ε := by
+    have hsub : 1 - q⁻¹ = (q - 1) / q := by field_simp [hq0.ne']
+    rw [hsub]
+    exact div_lt_div_of_pos_right (by linarith) hq0
+  have hpow_le : ∫⁻ x, ‖f x / ‖x - x₀‖‖ₑ ^ q ∂mu ≤
+      ENNReal.ofReal ((q / ((n : ℝ) - q)) ^ q) * ∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ q ∂mu := by
+    have hshift1 : ∫⁻ x, ‖f x / ‖x - x₀‖‖ₑ ^ q ∂mu =
+        ∫⁻ y, ‖f (x₀ + y) / ‖y‖‖ₑ ^ q ∂mu := by
+      have h := MeasureTheory.lintegral_add_left_eq_self (μ := mu)
+        (fun x ↦ ‖f x / ‖x - x₀‖‖ₑ ^ q) x₀
+      simpa only [add_sub_cancel_left] using h.symm
+    have hshift2 : ∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ q ∂mu =
+        ∫⁻ y, ‖fderiv ℝ f (x₀ + y)‖ₑ ^ q ∂mu :=
+      (MeasureTheory.lintegral_add_left_eq_self (μ := mu)
+        (fun x ↦ ‖fderiv ℝ f x‖ₑ ^ q) x₀).symm
+    have hmeas1 : Measurable fun y : E ↦ ‖f (x₀ + y) / ‖y‖‖ₑ ^ q := by
+      have h1 : Measurable fun y : E ↦ f (x₀ + y) / ‖y‖ :=
+        (hf.continuous.comp (continuous_const.add continuous_id)).measurable.div
+          continuous_norm.measurable
+      exact (continuous_eNorm.measurable.comp h1).pow_const q
+    have hmeas2 : Measurable fun y : E ↦ ‖fderiv ℝ f (x₀ + y)‖ₑ ^ q :=
+      (continuous_eNorm.comp ((hf.continuous_fderiv one_ne_zero).comp
+        (continuous_const.add continuous_id))).measurable.pow_const q
+    rw [hshift1, hshift2,
+      TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hmeas1,
+      TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hmeas2,
+      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun u ↦ ?_
+    have hu1 : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.1 u.property
+    have hhardy := TauCeti.hardy_tail_rpow_weight_le hq1 hε
+      (f := fun t ↦ ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ)
+      (continuous_eNorm.comp ((hf.continuous_fderiv one_ne_zero).comp
+        (continuous_const.add (continuous_id.smul continuous_const)))).measurable.aemeasurable
+    have hconst : (ε - 1 + q⁻¹) ^ (-q) = (q / ((n : ℝ) - q)) ^ q := by
+      have hbase : ε - 1 + q⁻¹ = (q / ((n : ℝ) - q))⁻¹ := by
+        dsimp only [ε]; field_simp [hq0.ne', hnq.ne']; ring
+      rw [hbase, Real.rpow_neg (inv_nonneg.2 hC0), Real.inv_rpow hC0, inv_inv]
+    have hqε1 : q * (ε - 1) = ((n - 1 : ℕ) : ℝ) - q := by
+      rw [Nat.cast_sub hn1, Nat.cast_one]; dsimp only [ε]; field_simp [hq0.ne']
+    have hεq : ε * q = ((n - 1 : ℕ) : ℝ) := by
+      rw [Nat.cast_sub hn1, Nat.cast_one]; dsimp only [ε]; exact div_mul_cancel₀ _ hq0.ne'
+    have hlhs : ∫⁻ r in Ioi (0 : ℝ),
+          ENNReal.ofReal (r ^ (n - 1)) * ‖f (x₀ + r • (u : E)) / ‖r • (u : E)‖‖ₑ ^ q ≤
+        ∫⁻ r in Ioi (0 : ℝ),
+          (∫⁻ t in Ici r, ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ) ^ q *
+            ENNReal.ofReal (r ^ (q * (ε - 1))) := by
+      refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+      have hnorm_ru : ‖r • (u : E)‖ = r := by
+        rw [norm_smul, Real.norm_of_nonneg hr.le, hu1, mul_one]
+      have hdiv : ‖f (x₀ + r • (u : E)) / ‖r • (u : E)‖‖ₑ ^ q =
+          ‖f (x₀ + r • (u : E))‖ₑ ^ q * ENNReal.ofReal (r ^ (-q)) := by
+        rw [hnorm_ru, ← ofReal_norm, Real.norm_eq_abs, abs_div, abs_of_pos hr, div_eq_mul_inv,
+          ENNReal.ofReal_mul (abs_nonneg _), ← Real.norm_eq_abs, ofReal_norm,
+          ENNReal.mul_rpow_of_nonneg _ _ hq0.le,
+          ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hr.le) hq0.le,
+          Real.inv_rpow hr.le, ← Real.rpow_neg hr.le]
+      have hweight : ENNReal.ofReal (r ^ (n - 1)) * ENNReal.ofReal (r ^ (-q)) =
+          ENNReal.ofReal (r ^ (q * (ε - 1))) := by
+        rw [← ENNReal.ofReal_mul (pow_nonneg hr.le _), ← Real.rpow_natCast,
+          ← Real.rpow_add hr, ← sub_eq_add_neg, ← hqε1]
+      rw [hdiv, ← mul_assoc, mul_comm (ENNReal.ofReal (r ^ (n - 1))), mul_assoc, hweight]
+      gcongr
+      exact eNorm_le_lintegral_Ici_fderiv x₀ hf hfc u hr
+    have hrhs : ∫⁻ r in Ioi (0 : ℝ),
+          ‖fderiv ℝ f (x₀ + r • (u : E))‖ₑ ^ q * ENNReal.ofReal (r ^ (ε * q)) =
+        ∫⁻ r in Ioi (0 : ℝ),
+          ENNReal.ofReal (r ^ (n - 1)) * ‖fderiv ℝ f (x₀ + r • (u : E))‖ₑ ^ q := by
+      refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+      rw [hεq, Real.rpow_natCast, mul_comm]
+    calc ∫⁻ r in Ioi (0 : ℝ),
+            ENNReal.ofReal (r ^ (n - 1)) * ‖f (x₀ + r • (u : E)) / ‖r • (u : E)‖‖ₑ ^ q
+        ≤ ∫⁻ r in Ioi (0 : ℝ),
+            (∫⁻ t in Ici r, ‖fderiv ℝ f (x₀ + t • (u : E))‖ₑ) ^ q *
+              ENNReal.ofReal (r ^ (q * (ε - 1))) := hlhs
+      _ ≤ ENNReal.ofReal ((ε - 1 + q⁻¹) ^ (-q)) *
+            ∫⁻ r in Ioi (0 : ℝ),
+              ‖fderiv ℝ f (x₀ + r • (u : E))‖ₑ ^ q * ENNReal.ofReal (r ^ (ε * q)) := hhardy
+      _ = ENNReal.ofReal ((q / ((n : ℝ) - q)) ^ q) *
+            ∫⁻ r in Ioi (0 : ℝ),
+              ENNReal.ofReal (r ^ (n - 1)) * ‖fderiv ℝ f (x₀ + r • (u : E))‖ₑ ^ q := by
+          rw [hconst, hrhs]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
+      (aestronglyMeasurable_div_norm_sub hf.continuous.aestronglyMeasurable x₀),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
+      (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable]
+  calc (∫⁻ x, ‖f x / ‖x - x₀‖‖ₑ ^ q ∂mu) ^ (1 / q)
+      ≤ (ENNReal.ofReal ((q / ((n : ℝ) - q)) ^ q) *
+          ∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ q ∂mu) ^ (1 / q) :=
+        ENNReal.rpow_le_rpow hpow_le (by positivity)
+    _ = ENNReal.ofReal ((q / ((n : ℝ) - q)) ^ q) ^ (1 / q) *
+          (∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ q ∂mu) ^ (1 / q) :=
+        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+    _ = ENNReal.ofReal (q / ((n : ℝ) - q)) *
+          (∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ q ∂mu) ^ (1 / q) := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hC0 _) (by positivity),
+          ← Real.rpow_mul hC0, mul_one_div_cancel hq0.ne', Real.rpow_one]
+
 private theorem isClosed_setOf_eLpNorm_div_norm_sub_le (x₀ : E) (C : ℝ≥0) :
     IsClosed {u : W1p mu Omega p |
       eLpNorm (fun x ↦ W1p.value u x / ‖x - x₀‖) p (mu.restrict Omega) ≤
         C * ‖W1p.gradient u‖ₑ} := by
   refine IsSeqClosed.isClosed fun v u hv hvu ↦ ?_
-  have hvalue : Tendsto (fun k ↦ W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
-  have hgradient : Tendsto (fun k ↦ W1p.gradient (v k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [W1p.gradientL_apply, Function.comp_def] using
-      ((map_continuous (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+  have hvalue : Tendsto (fun k ↦ W1p.value (v k)) atTop (𝓝 (W1p.value u)) :=
+    ((map_continuous (W1p.value (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+  have hgradient : Tendsto (fun k ↦ W1p.gradient (v k)) atTop (𝓝 (W1p.gradient u)) :=
+    ((map_continuous (W1p.gradient (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   have hbound : Tendsto (fun k ↦ (C : ℝ≥0∞) * ‖W1p.gradient (v k)‖ₑ) atTop
       (𝓝 ((C : ℝ≥0∞) * ‖W1p.gradient u‖ₑ)) :=
     ENNReal.Tendsto.const_mul ((continuous_eNorm.tendsto _).comp hgradient)
@@ -142,33 +305,29 @@ theorem W1p.eLpNorm_value_div_norm_sub_le (x₀ : E) (hp : p ≠ ∞) (hpn : p.t
 distance quotient `x ↦ u(x) / ‖x - x₀‖` belongs to `Lᵖ(Ω, μ)`. -/
 theorem W1p.memLp_value_div_norm_sub (x₀ : E) (hp : p ≠ ∞) (hpn : p.toReal < finrank ℝ E)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
-    MemLp (fun x ↦ W1p.value u x / ‖x - x₀‖) p (mu.restrict Omega) :=
-  (W1p.eLpNorm_value_div_norm_sub_le x₀ hp hpn hu).trans_lt
+    MemLp (fun x ↦ W1p.value u x / ‖x - x₀‖) p (mu.restrict Omega) := by
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm Fact.out]
+  exact (W1p.eLpNorm_value_div_norm_sub_le x₀ hp hpn hu).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
 
 private def W1p0.hardyₗ (x₀ : E) (hp : p ≠ ∞) (hpn : p.toReal < finrank ℝ E) :
     W1p0 mu Omega p →ₗ[ℝ] Lp ℝ p (mu.restrict Omega) where
   toFun u :=
     (W1p.memLp_value_div_norm_sub x₀ hp hpn
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)).toLp _
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).toLp _
   map_add' u v := by
     rw [← MemLp.toLp_add]; refine MemLp.toLp_congr _ _ ?_
-    have hval : W1p.value ((u : W1p mu Omega p) + (v : W1p mu Omega p)) =
-        W1p.value (u : W1p mu Omega p) + W1p.value (v : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_add]
     filter_upwards [Lp.coeFn_add (W1p.value (u : W1p mu Omega p)) (W1p.value (v : W1p mu Omega p))]
       with x hx
     change W1p.value ((u + v : W1p0 mu Omega p) : W1p mu Omega p) x / ‖x - x₀‖ =
       W1p.value (u : W1p mu Omega p) x / ‖x - x₀‖ + W1p.value (v : W1p mu Omega p) x / ‖x - x₀‖
-    rw [Submodule.coe_add, hval, hx, Pi.add_apply, add_div]
+    rw [Submodule.coe_add, map_add, hx, Pi.add_apply, add_div]
   map_smul' c u := by
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]; refine MemLp.toLp_congr _ _ ?_
-    have hval : W1p.value (c • (u : W1p mu Omega p)) = c • W1p.value (u : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_smul]
     filter_upwards [Lp.coeFn_smul c (W1p.value (u : W1p mu Omega p))] with x hx
     change W1p.value ((c • u : W1p0 mu Omega p) : W1p mu Omega p) x / ‖x - x₀‖ =
       (c • fun y ↦ W1p.value (u : W1p mu Omega p) y / ‖y - x₀‖) x
-    rw [Submodule.coe_smul, hval, hx, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+    rw [Submodule.coe_smul, map_smul, hx, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
       mul_div_assoc]
 
 private theorem W1p0.norm_hardyₗ_le (x₀ : E) (hp : p ≠ ∞) (hpn : p.toReal < finrank ℝ E)
@@ -180,7 +339,7 @@ private theorem W1p0.norm_hardyₗ_le (x₀ : E) (hp : p ≠ ∞) (hpn : p.toRea
   rw [W1p0.hardyₗ, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp]
   refine ENNReal.toReal_le_of_le_ofReal (mul_nonneg hC0 (norm_nonneg _)) ?_
   refine (W1p.eLpNorm_value_div_norm_sub_le x₀ hp hpn
-    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)).trans_eq ?_
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).trans_eq ?_
   rw [ENNReal.ofReal_mul hC0, ofReal_norm]
 
 /-- **The bounded linear Hardy operator on `W^{1,p}_0(Ω, μ)`.** For `1 ≤ p < ∞` and
@@ -200,14 +359,14 @@ theorem W1p0.hardyL_apply_ae (x₀ : E) (hp : p ≠ ∞) (hpn : p.toReal < finra
       fun x ↦ W1p.value (u : W1p mu Omega p) x / ‖x - x₀‖ := by
   rw [W1p0.hardyL, LinearMap.mkContinuous_apply, W1p0.hardyₗ, LinearMap.coe_mk, AddHom.coe_mk]
   exact (W1p.memLp_value_div_norm_sub x₀ hp hpn
-    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)).coeFn_toLp
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).coeFn_toLp
 
 /-- Unfolding characterization of `W1p0.hardyL` via its `MemLp.toLp` image. -/
 theorem W1p0.hardyL_def (x₀ : E) (hp : p ≠ ∞) (hpn : p.toReal < finrank ℝ E)
     (u : W1p0 mu Omega p) :
     W1p0.hardyL x₀ hp hpn u =
       (W1p.memLp_value_div_norm_sub x₀ hp hpn
-        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)).toLp _ := by
+        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).toLp _ := by
   rw [W1p0.hardyL, LinearMap.mkContinuous_apply, W1p0.hardyₗ, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- **Sharp gradient bound for `W1p0.hardyL`.** The `Lᵖ(Ω, μ)` norm of `W1p0.hardyL x₀ hp hpn u`
@@ -307,8 +466,9 @@ theorem D1p0.eLpNorm_sobolevEmbeddingL_div_norm_sub_le (x₀ : E) (hpstar : psta
 to `Lᵖ(Ω, μ)`. -/
 theorem D1p0.memLp_sobolevEmbeddingL_div_norm_sub (x₀ : E) (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : D1p0 mu Omega p) :
-    MemLp (fun x ↦ D1p0.sobolevEmbeddingL hexp u x / ‖x - x₀‖) p (mu.restrict Omega) :=
-  (D1p0.eLpNorm_sobolevEmbeddingL_div_norm_sub_le x₀ hpstar hexp u).trans_lt
+    MemLp (fun x ↦ D1p0.sobolevEmbeddingL hexp u x / ‖x - x₀‖) p (mu.restrict Omega) := by
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm Fact.out]
+  exact (D1p0.eLpNorm_sobolevEmbeddingL_div_norm_sub_le x₀ hpstar hexp u).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
 
 private def D1p0.hardyₗ (x₀ : E) (hpstar : pstar ≠ ∞)

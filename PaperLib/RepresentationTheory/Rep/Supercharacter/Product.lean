@@ -2,22 +2,23 @@ module
 
 public import PaperLib.RepresentationTheory.Rep.Supercharacter.Automorphism
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-
-import TauCeti.RepresentationTheory.CharacterTable.External.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.External.Basic
 
 /-!
 # Direct Products of Supercharacter Theories and Kronecker Factorizations
 
 Let `G₁` and `G₂` be finite groups. By the classification of irreducible representations of a
 direct product (`Representation.existsUnique_nonempty_equiv_externalTensor`), the external tensor
-product `(χ₁, χ₂) ↦ χ₁ ⊠ χ₂` induces a canonical bijection `prodIrrEquiv G₁ G₂` between
+product `(χ₁, χ₂) ↦ χ₁ ⊠ χ₂` induces the canonical bijection
+`(TauCeti.irreducibleIndexProdEquiv ℂ G₁ G₂).symm` between
 `Fin (Nat.card (ConjClasses G₁)) × Fin (Nat.card (ConjClasses G₂))` and
 `Fin (Nat.card (ConjClasses (G₁ × G₂)))`, satisfying
-`χ_{prodIrrEquiv (i₁, i₂)}(g₁, g₂) = χ_{i₁}(g₁) * χ_{i₂}(g₂)` and
-`deg(prodIrrEquiv (i₁, i₂)) = deg(i₁) * deg(i₂)`.
+`χ_{(irreducibleIndexProdEquiv ℂ G₁ G₂).symm (i₁, i₂)}(g₁, g₂) = χ_{i₁}(g₁) * χ_{i₂}(g₂)` and
+`deg((irreducibleIndexProdEquiv ℂ G₁ G₂).symm (i₁, i₂)) = deg(i₁) * deg(i₂)`.
 
 Given supercharacter theories `𝒯₁ : SupercharacterTheory G₁` and `𝒯₂ : SupercharacterTheory G₂`,
-taking the product supercharacter blocks `prodIrrEquiv '' (X₁ ×ˢ X₂)` (`X₁ ∈ 𝒯₁.supercharBlocks`,
+taking the product supercharacter blocks
+`(TauCeti.irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂)` (`X₁ ∈ 𝒯₁.supercharBlocks`,
 `X₂ ∈ 𝒯₂.supercharBlocks`) and product superclasses `K₁ ×ˢ K₂` (`K₁ ∈ 𝒯₁.superclasses`,
 `K₂ ∈ 𝒯₂.superclasses`) defines the **product supercharacter theory**
 `𝒯₁.prod 𝒯₂ : SupercharacterTheory (G₁ × G₂)`. On each product block, the supercharacter and its
@@ -42,9 +43,6 @@ eigenvalue matrices `D_I` all factor as Kronecker products (`autSuperclassMatrix
 
 All declarations below reside in `PaperLib.RepresentationTheory.Rep.Supercharacter`:
 
-* `prodIrrEquiv`: canonical bijection between pairs of irreducible character indices of `G₁`, `G₂`
-  and irreducible character indices of `G₁ × G₂`, with `irreducibleCharacter_prodIrrEquiv` and
-  `characterDegree_prodIrrEquiv`.
 * `supercharacter_prod_block`, `supercharNormSq_prod_block`: multiplicativity of supercharacters
   and squared $L^2$-norms on product blocks.
 * `SupercharacterTheory.prod`: the direct product of two supercharacter theories, together with
@@ -78,133 +76,39 @@ open scoped Matrix Kronecker
 
 section ProdIrrEquiv
 
-variable (G₁ G₂ : Type*) [Group G₁] [Group G₂] [Finite G₁] [Finite G₂]
-
-private noncomputable def prodIrrFun
-    (p : Fin (Nat.card (ConjClasses G₁)) × Fin (Nat.card (ConjClasses G₂))) :
-    Fin (Nat.card (ConjClasses (G₁ × G₂))) :=
-  let ρ := (irreducibleRepresentation ℂ p.1).externalTensor (irreducibleRepresentation ℂ p.2)
-  have _ : ρ.IsIrreducible :=
-    Representation.isIrreducible_externalTensor _ _ inferInstance inferInstance
-  (finEquivIrreducibleCharacters ℂ (G₁ × G₂)).symm
-    ⟨ρ.character, character_mem_irreducibleCharacters ρ⟩
-
-private lemma irreducibleCharacter_prodIrrFun
-    (p : Fin (Nat.card (ConjClasses G₁)) × Fin (Nat.card (ConjClasses G₂)))
-    (g₁ : G₁) (g₂ : G₂) :
-    irreducibleCharacter ℂ (prodIrrFun G₁ G₂ p) (g₁, g₂) =
-      irreducibleCharacter ℂ p.1 g₁ * irreducibleCharacter ℂ p.2 g₂ := by
-  let ρ := (irreducibleRepresentation ℂ p.1).externalTensor (irreducibleRepresentation ℂ p.2)
-  have _ : ρ.IsIrreducible :=
-    Representation.isIrreducible_externalTensor _ _ inferInstance inferInstance
-  have hkey := congrFun (congrArg Subtype.val
-    ((finEquivIrreducibleCharacters ℂ (G₁ × G₂)).apply_symm_apply
-      ⟨ρ.character, character_mem_irreducibleCharacters ρ⟩)) (g₁, g₂)
-  rw [coe_finEquivIrreducibleCharacters_apply] at hkey
-  refine hkey.trans ?_
-  change ρ.character (g₁, g₂) = _
-  rw [Representation.char_externalTensor, character_irreducibleRepresentation,
-    character_irreducibleRepresentation]
-
-/-- The canonical bijection between pairs of irreducible complex character indices of `G₁` and
-`G₂` and irreducible complex character indices of `G₁ × G₂`, induced by the external tensor
-product of irreducible representations. -/
-noncomputable def prodIrrEquiv :
-    Fin (Nat.card (ConjClasses G₁)) × Fin (Nat.card (ConjClasses G₂)) ≃
-      Fin (Nat.card (ConjClasses (G₁ × G₂))) :=
-  Equiv.ofBijective (prodIrrFun G₁ G₂) <| by
-    constructor
-    · intro p q hpq
-      have hchar : ∀ (g₁ : G₁) (g₂ : G₂),
-          irreducibleCharacter ℂ p.1 g₁ * irreducibleCharacter ℂ p.2 g₂ =
-            irreducibleCharacter ℂ q.1 g₁ * irreducibleCharacter ℂ q.2 g₂ := fun g₁ g₂ ↦ by
-        rw [← irreducibleCharacter_prodIrrFun G₁ G₂ p, ← irreducibleCharacter_prodIrrFun G₁ G₂ q,
-          hpq]
-      let ρp := (irreducibleRepresentation ℂ p.1).externalTensor (irreducibleRepresentation ℂ p.2)
-      let ρq := (irreducibleRepresentation ℂ q.1).externalTensor (irreducibleRepresentation ℂ q.2)
-      have _ : ρp.IsIrreducible :=
-        Representation.isIrreducible_externalTensor _ _ inferInstance inferInstance
-      have _ : ρq.IsIrreducible :=
-        Representation.isIrreducible_externalTensor _ _ inferInstance inferInstance
-      have hch : ρp.character = ρq.character := funext fun ⟨g₁, g₂⟩ ↦ by
-        rw [Representation.char_externalTensor, Representation.char_externalTensor,
-          character_irreducibleRepresentation, character_irreducibleRepresentation,
-          character_irreducibleRepresentation, character_irreducibleRepresentation]
-        exact hchar g₁ g₂
-      obtain ⟨e⟩ := Representation.nonempty_equiv_of_character_eq_of_isIrreducible ρp ρq hch
-      obtain ⟨⟨e₁⟩, ⟨e₂⟩⟩ := (Representation.nonempty_equiv_externalTensor_iff _ _ _ _).mp ⟨e⟩
-      have h1 : irreducibleCharacter ℂ p.1 = irreducibleCharacter ℂ q.1 := by
-        rw [← character_irreducibleRepresentation ℂ p.1,
-          ← character_irreducibleRepresentation ℂ q.1]
-        exact (Representation.char_iso e₁).symm
-      have h2 : irreducibleCharacter ℂ p.2 = irreducibleCharacter ℂ q.2 := by
-        rw [← character_irreducibleRepresentation ℂ p.2,
-          ← character_irreducibleRepresentation ℂ q.2]
-        exact (Representation.char_iso e₂).symm
-      exact Prod.ext (irreducibleCharacter_injective ℂ h1) (irreducibleCharacter_injective ℂ h2)
-    · intro k
-      obtain ⟨p, ⟨e⟩, -⟩ :=
-        Representation.existsUnique_nonempty_equiv_externalTensor (irreducibleRepresentation ℂ k)
-      refine ⟨p, irreducibleCharacter_injective ℂ <| funext fun ⟨g₁, g₂⟩ ↦ ?_⟩
-      rw [irreducibleCharacter_prodIrrFun, ← character_irreducibleRepresentation ℂ k,
-        Representation.char_iso e, Representation.char_externalTensor,
-        character_irreducibleRepresentation, character_irreducibleRepresentation]
-
-/-- Evaluating the irreducible character `prodIrrEquiv G₁ G₂ (i₁, i₂)` at `(g₁, g₂)` yields the
-product `χ_{i₁}(g₁) * χ_{i₂}(g₂)`. -/
-@[simp]
-theorem irreducibleCharacter_prodIrrEquiv
-    (i₁ : Fin (Nat.card (ConjClasses G₁))) (i₂ : Fin (Nat.card (ConjClasses G₂)))
-    (g₁ : G₁) (g₂ : G₂) :
-    irreducibleCharacter ℂ (prodIrrEquiv G₁ G₂ (i₁, i₂)) (g₁, g₂) =
-      irreducibleCharacter ℂ i₁ g₁ * irreducibleCharacter ℂ i₂ g₂ :=
-  irreducibleCharacter_prodIrrFun G₁ G₂ (i₁, i₂) g₁ g₂
-
-/-- The degree of `prodIrrEquiv G₁ G₂ (i₁, i₂)` is the product of the degrees of `i₁` and `i₂`. -/
-@[simp]
-theorem characterDegree_prodIrrEquiv
-    (i₁ : Fin (Nat.card (ConjClasses G₁))) (i₂ : Fin (Nat.card (ConjClasses G₂))) :
-    characterDegree ℂ (prodIrrEquiv G₁ G₂ (i₁, i₂)) =
-      characterDegree ℂ i₁ * characterDegree ℂ i₂ := by
-  have h1 : (characterDegree ℂ (prodIrrEquiv G₁ G₂ (i₁, i₂)) : ℂ) =
-      ((characterDegree ℂ i₁ * characterDegree ℂ i₂ : ℕ) : ℂ) := by
-    rw [← irreducibleCharacter_one ℂ (prodIrrEquiv G₁ G₂ (i₁, i₂)),
-      show (1 : G₁ × G₂) = (1, 1) from rfl, irreducibleCharacter_prodIrrEquiv,
-      irreducibleCharacter_one, irreducibleCharacter_one, Nat.cast_mul]
-  exact Nat.cast_injective h1
-
-variable {G₁ G₂}
+variable {G₁ G₂ : Type*} [Group G₁] [Group G₂] [Finite G₁] [Finite G₂]
 
 /-- **Multiplicativity of block supercharacters on external products**:
 `σ_{X₁ ⊠ X₂}(g₁, g₂) = σ_{X₁}(g₁) * σ_{X₂}(g₂)`. -/
 theorem supercharacter_prod_block
     (X₁ : Set (Fin (Nat.card (ConjClasses G₁)))) (X₂ : Set (Fin (Nat.card (ConjClasses G₂))))
     (g₁ : G₁) (g₂ : G₂) :
-    supercharacter (prodIrrEquiv G₁ G₂ '' (X₁ ×ˢ X₂)) (g₁, g₂) =
+    supercharacter ((irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂)) (g₁, g₂) =
       supercharacter X₁ g₁ * supercharacter X₂ g₂ := by
   classical
   rw [supercharacter_def, supercharacter_def, supercharacter_def, Finset.sum_mul]
   simp_rw [Finset.mul_sum]
   rw [← Finset.sum_product']
   symm
-  refine Finset.sum_bij (fun p _ ↦ prodIrrEquiv G₁ G₂ p) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun p _ ↦ (irreducibleIndexProdEquiv ℂ G₁ G₂).symm p) ?_ ?_ ?_ ?_
   · intro p hp
     simp only [Finset.mem_product, Set.mem_toFinset] at hp
     exact Set.mem_toFinset.mpr ⟨p, hp, rfl⟩
   · intro p _ q _ h
-    exact (prodIrrEquiv G₁ G₂).injective h
+    exact (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.injective h
   · intro k hk
     obtain ⟨p, hp, rfl⟩ := Set.mem_toFinset.mp hk
     exact ⟨p, Finset.mem_product.mpr ⟨Set.mem_toFinset.mpr hp.1, Set.mem_toFinset.mpr hp.2⟩, rfl⟩
   · intro p _
-    rw [characterDegree_prodIrrEquiv, irreducibleCharacter_prodIrrEquiv, Nat.cast_mul]
+    rw [characterDegree_irreducibleIndexProdEquiv_symm,
+      irreducibleCharacter_irreducibleIndexProdEquiv_symm, Nat.cast_mul]
     ring
 
 /-- **Multiplicativity of squared $L^2$-norms on external products**:
 `‖X₁ ⊠ X₂‖₂² = ‖X₁‖₂² * ‖X₂‖₂²`. -/
 theorem supercharNormSq_prod_block
     (X₁ : Set (Fin (Nat.card (ConjClasses G₁)))) (X₂ : Set (Fin (Nat.card (ConjClasses G₂)))) :
-    supercharNormSq (prodIrrEquiv G₁ G₂ '' (X₁ ×ˢ X₂)) =
+    supercharNormSq ((irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂)) =
       supercharNormSq X₁ * supercharNormSq X₂ := by
   have h1 := supercharacter_prod_block X₁ X₂ (1 : G₁) (1 : G₂)
   rw [show ((1 : G₁), (1 : G₂)) = (1 : G₁ × G₂) from rfl, supercharacter_one, supercharacter_one,
@@ -271,18 +175,19 @@ private theorem injOn_prod_nonempty {α₁ α₂ : Type*} {P₁ : Set (Set α₁
 namespace SupercharacterTheory
 
 /-- **The direct product of two supercharacter theories** `𝒯₁ : SupercharacterTheory G₁` and
-`𝒯₂ : SupercharacterTheory G₂`: its supercharacter blocks are `prodIrrEquiv '' (X₁ ×ˢ X₂)` and its
-superclasses are `K₁ ×ˢ K₂`. -/
+`𝒯₂ : SupercharacterTheory G₂`: its supercharacter blocks are
+`(TauCeti.irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂)` and its superclasses are
+`K₁ ×ˢ K₂`. -/
 noncomputable def prod (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : SupercharacterTheory G₂) :
     SupercharacterTheory (G₁ × G₂) where
   supercharBlocks :=
-    (fun S ↦ prodIrrEquiv G₁ G₂ '' S) ''
+    (fun S ↦ (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' S) ''
       ((fun p : Set (Fin (Nat.card (ConjClasses G₁))) × Set (Fin (Nat.card (ConjClasses G₂))) ↦
           p.1 ×ˢ p.2) '' (𝒯₁.supercharBlocks ×ˢ 𝒯₂.supercharBlocks))
   superclasses :=
     (fun p : Set G₁ × Set G₂ ↦ p.1 ×ˢ p.2) '' (𝒯₁.superclasses ×ˢ 𝒯₂.superclasses)
   isPartition_supercharBlocks :=
-    isPartition_image_equiv (prodIrrEquiv G₁ G₂)
+    isPartition_image_equiv (irreducibleIndexProdEquiv ℂ G₁ G₂).symm
       (isPartition_prod_blocks 𝒯₁.isPartition_supercharBlocks 𝒯₂.isPartition_supercharBlocks)
   isPartition_superclasses :=
     isPartition_prod_blocks 𝒯₁.isPartition_superclasses 𝒯₂.isPartition_superclasses
@@ -291,8 +196,9 @@ noncomputable def prod (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : Supercha
     ext ⟨g₁, g₂⟩
     simp [Prod.ext_iff]
   card_supercharBlocks_eq_card_superclasses := by
-    have hinj_e : Function.Injective (fun S : Set _ ↦ prodIrrEquiv G₁ G₂ '' S) :=
-      Set.image_injective.mpr (prodIrrEquiv G₁ G₂).injective
+    have hinj_e :
+        Function.Injective (fun S : Set _ ↦ (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' S) :=
+      Set.image_injective.mpr (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.injective
     have hinj_X := injOn_prod_nonempty
       (fun X hX ↦ 𝒯₁.nonempty_of_mem_supercharBlocks hX)
       (fun Y hY ↦ 𝒯₂.nonempty_of_mem_supercharBlocks hY)
@@ -315,8 +221,8 @@ theorem mem_prod_supercharBlocks_iff (𝒯₁ : SupercharacterTheory G₁) (𝒯
     {X : Set (Fin (Nat.card (ConjClasses (G₁ × G₂))))} :
     X ∈ (𝒯₁.prod 𝒯₂).supercharBlocks ↔
       ∃ X₁ ∈ 𝒯₁.supercharBlocks, ∃ X₂ ∈ 𝒯₂.supercharBlocks,
-        X = prodIrrEquiv G₁ G₂ '' (X₁ ×ˢ X₂) := by
-  change X ∈ (fun S ↦ prodIrrEquiv G₁ G₂ '' S) ''
+        X = (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂) := by
+  change X ∈ (fun S ↦ (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' S) ''
     ((fun p : Set _ × Set _ ↦ p.1 ×ˢ p.2) '' (𝒯₁.supercharBlocks ×ˢ 𝒯₂.supercharBlocks)) ↔ _
   constructor
   · rintro ⟨_, ⟨⟨X₁, X₂⟩, ⟨hX₁, hX₂⟩, rfl⟩, rfl⟩
@@ -337,16 +243,18 @@ theorem mem_prod_superclasses_iff (𝒯₁ : SupercharacterTheory G₁) (𝒯₂
     exact ⟨(K₁, K₂), ⟨hK₁, hK₂⟩, rfl⟩
 
 /-- The canonical bijection `𝒯₁.supercharBlocks × 𝒯₂.supercharBlocks ≃ (𝒯₁.prod 𝒯₂).supercharBlocks`
-sending `(X₁, X₂)` to `prodIrrEquiv G₁ G₂ '' (X₁ ×ˢ X₂)`. -/
+sending `(X₁, X₂)` to `(TauCeti.irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁ ×ˢ X₂)`. -/
 noncomputable def prodSupercharBlocksEquiv
     (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : SupercharacterTheory G₂) :
     𝒯₁.supercharBlocks × 𝒯₂.supercharBlocks ≃ (𝒯₁.prod 𝒯₂).supercharBlocks :=
   Equiv.ofBijective
-    (fun p ↦ ⟨prodIrrEquiv G₁ G₂ '' (p.1.1 ×ˢ p.2.1),
-      (mem_prod_supercharBlocks_iff 𝒯₁ 𝒯₂).mpr ⟨p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩⟩) <| by
+    (fun p ↦ ⟨(irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (p.1.val ×ˢ p.2.val),
+      (mem_prod_supercharBlocks_iff 𝒯₁ 𝒯₂).mpr ⟨p.1.val, p.1.property, p.2.val, p.2.property,
+          rfl⟩⟩) <| by
     constructor
     · rintro ⟨⟨X₁, hX₁⟩, ⟨X₂, hX₂⟩⟩ ⟨⟨Y₁, hY₁⟩, ⟨Y₂, hY₂⟩⟩ h
-      have hval := Set.image_injective.mpr (prodIrrEquiv G₁ G₂).injective (congrArg Subtype.val h)
+      have hval := Set.image_injective.mpr
+        (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.injective (congrArg Subtype.val h)
       have hp := injOn_prod_nonempty
         (fun X hX ↦ 𝒯₁.nonempty_of_mem_supercharBlocks hX)
         (fun Y hY ↦ 𝒯₂.nonempty_of_mem_supercharBlocks hY)
@@ -363,7 +271,7 @@ theorem prodSupercharBlocksEquiv_apply
     (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : SupercharacterTheory G₂)
     (X₁ : 𝒯₁.supercharBlocks) (X₂ : 𝒯₂.supercharBlocks) :
     (prodSupercharBlocksEquiv 𝒯₁ 𝒯₂ (X₁, X₂) : Set (Fin (Nat.card (ConjClasses (G₁ × G₂))))) =
-      prodIrrEquiv G₁ G₂ '' (X₁.1 ×ˢ X₂.1) :=
+      (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁.val ×ˢ X₂.val) :=
   (rfl)
 
 /-- The canonical bijection `𝒯₁.superclasses × 𝒯₂.superclasses ≃ (𝒯₁.prod 𝒯₂).superclasses`
@@ -372,8 +280,9 @@ noncomputable def prodSuperclassesEquiv
     (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : SupercharacterTheory G₂) :
     𝒯₁.superclasses × 𝒯₂.superclasses ≃ (𝒯₁.prod 𝒯₂).superclasses :=
   Equiv.ofBijective
-    (fun p ↦ ⟨p.1.1 ×ˢ p.2.1,
-      (mem_prod_superclasses_iff 𝒯₁ 𝒯₂).mpr ⟨p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩⟩) <| by
+    (fun p ↦ ⟨p.1.val ×ˢ p.2.val,
+      (mem_prod_superclasses_iff 𝒯₁ 𝒯₂).mpr ⟨p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩⟩)
+          <| by
     constructor
     · rintro ⟨⟨K₁, hK₁⟩, ⟨K₂, hK₂⟩⟩ ⟨⟨L₁, hL₁⟩, ⟨L₂, hL₂⟩⟩ h
       have hp := injOn_prod_nonempty
@@ -391,7 +300,7 @@ noncomputable def prodSuperclassesEquiv
 theorem prodSuperclassesEquiv_apply
     (𝒯₁ : SupercharacterTheory G₁) (𝒯₂ : SupercharacterTheory G₂)
     (K₁ : 𝒯₁.superclasses) (K₂ : 𝒯₂.superclasses) :
-    (prodSuperclassesEquiv 𝒯₁ 𝒯₂ (K₁, K₂) : Set (G₁ × G₂)) = K₁.1 ×ˢ K₂.1 :=
+    (prodSuperclassesEquiv 𝒯₁ 𝒯₂ (K₁, K₂) : Set (G₁ × G₂)) = K₁.val ×ˢ K₂.val :=
   (rfl)
 
 /-- Supercharacter evaluation on a product supercharacter theory factors multiplicatively. -/
@@ -403,9 +312,10 @@ theorem evalSupercharacter_prod
         (prodSupercharBlocksEquiv 𝒯₁ 𝒯₂ (X₁, X₂))
         (prodSuperclassesEquiv 𝒯₁ 𝒯₂ (K₁, K₂)) =
       𝒯₁.evalSupercharacter X₁ K₁ * 𝒯₂.evalSupercharacter X₂ K₂ := by
-  obtain ⟨g₁, hg₁⟩ := 𝒯₁.nonempty_of_mem_superclasses K₁.2
-  obtain ⟨g₂, hg₂⟩ := 𝒯₂.nonempty_of_mem_superclasses K₂.2
-  rw [(𝒯₁.prod 𝒯₂).evalSupercharacter_eq_of_mem _ _ (show (g₁, g₂) ∈ K₁.1 ×ˢ K₂.1 from ⟨hg₁, hg₂⟩),
+  obtain ⟨g₁, hg₁⟩ := 𝒯₁.nonempty_of_mem_superclasses K₁.property
+  obtain ⟨g₂, hg₂⟩ := 𝒯₂.nonempty_of_mem_superclasses K₂.property
+  rw [(𝒯₁.prod 𝒯₂).evalSupercharacter_eq_of_mem _ _ (show
+      (g₁, g₂) ∈ K₁.val ×ˢ K₂.val from ⟨hg₁, hg₂⟩),
     prodSupercharBlocksEquiv_apply, supercharacter_prod_block,
     𝒯₁.evalSupercharacter_eq_of_mem X₁ K₁ hg₁, 𝒯₂.evalSupercharacter_eq_of_mem X₂ K₂ hg₂]
 
@@ -436,16 +346,16 @@ theorem unitaryTable_prod_reindexed (𝒯₁ : SupercharacterTheory G₁) (𝒯�
     𝒯₁.unitaryTable X₁ K₁ * 𝒯₂.unitaryTable X₂ K₂
   simp only [unitaryTable_apply, prodSupercharBlocksEquiv_apply, prodSuperclassesEquiv_apply]
   rw [evalSupercharacter_prod, supercharNormSq_prod_block,
-    Nat.card_prod, Nat.card_congr (Equiv.Set.prod K₁.1 K₂.1), Nat.card_prod]
+    Nat.card_prod, Nat.card_congr (Equiv.Set.prod K₁.val K₂.val), Nat.card_prod]
   have hG : Real.sqrt ((Nat.card G₁ * Nat.card G₂ : ℕ) : ℝ) =
       Real.sqrt (Nat.card G₁ : ℝ) * Real.sqrt (Nat.card G₂ : ℝ) := by
     rw [Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg _)]
-  have hK : Real.sqrt ((Nat.card K₁.1 * Nat.card K₂.1 : ℕ) : ℝ) =
-      Real.sqrt (Nat.card K₁.1 : ℝ) * Real.sqrt (Nat.card K₂.1 : ℝ) := by
+  have hK : Real.sqrt ((Nat.card K₁.val * Nat.card K₂.val : ℕ) : ℝ) =
+      Real.sqrt (Nat.card K₁.val : ℝ) * Real.sqrt (Nat.card K₂.val : ℝ) := by
     rw [Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg _)]
-  have hX : Real.sqrt (supercharNormSq X₁.1 * supercharNormSq X₂.1) =
-      Real.sqrt (supercharNormSq X₁.1) * Real.sqrt (supercharNormSq X₂.1) :=
-    Real.sqrt_mul (𝒯₁.supercharNormSq_pos_of_mem X₁.2).le _
+  have hX : Real.sqrt (supercharNormSq X₁.val * supercharNormSq X₂.val) =
+      Real.sqrt (supercharNormSq X₁.val) * Real.sqrt (supercharNormSq X₂.val) :=
+    Real.sqrt_mul (𝒯₁.supercharNormSq_pos_of_mem X₁.property).le _
   rw [hG, hK, hX]
   push_cast
   rw [mul_inv, mul_inv, mul_inv, mul_inv, mul_inv]
@@ -495,16 +405,19 @@ theorem mem_subgroupAutProd_iff (H₁ : Subgroup (MulAut G₁)) (H₂ : Subgroup
 
 variable [Finite G₁] [Finite G₂]
 
-/-- Equivariance of `prodIrrEquiv` under `mulAutProdHom`. -/
+/-- Equivariance of `(TauCeti.irreducibleIndexProdEquiv ℂ G₁ G₂).symm` under `mulAutProdHom`. -/
 theorem mulAutIrrPerm_mulAutProdHom (φ₁ : MulAut G₁) (φ₂ : MulAut G₂)
     (i₁ : Fin (Nat.card (ConjClasses G₁))) (i₂ : Fin (Nat.card (ConjClasses G₂))) :
-    mulAutIrrPerm (mulAutProdHom (φ₁, φ₂)) (prodIrrEquiv G₁ G₂ (i₁, i₂)) =
-      prodIrrEquiv G₁ G₂ (mulAutIrrPerm φ₁ i₁, mulAutIrrPerm φ₂ i₂) := by
+    mulAutIrrPerm (mulAutProdHom (φ₁, φ₂))
+        ((irreducibleIndexProdEquiv ℂ G₁ G₂).symm (i₁, i₂)) =
+      (irreducibleIndexProdEquiv ℂ G₁ G₂).symm (mulAutIrrPerm φ₁ i₁, mulAutIrrPerm φ₂ i₂) := by
   apply irreducibleCharacter_injective ℂ
   ext ⟨g₁, g₂⟩
   rw [mulAutIrrPerm_apply, irreducibleCharacter_mulAutIrrEquiv, mulAutProdHom_inv_apply,
-    irreducibleCharacter_prodIrrEquiv, irreducibleCharacter_prodIrrEquiv, mulAutIrrPerm_apply,
-    mulAutIrrPerm_apply, irreducibleCharacter_mulAutIrrEquiv, irreducibleCharacter_mulAutIrrEquiv]
+    irreducibleCharacter_irreducibleIndexProdEquiv_symm,
+    irreducibleCharacter_irreducibleIndexProdEquiv_symm, mulAutIrrPerm_apply,
+    mulAutIrrPerm_apply, irreducibleCharacter_mulAutIrrEquiv,
+    irreducibleCharacter_mulAutIrrEquiv]
 
 /-- **Compatibility of direct products with automorphism supercharacter theories**:
 `ofSubgroupAut (subgroupAutProd H₁ H₂) = (ofSubgroupAut H₁).prod (ofSubgroupAut H₂)`. -/
@@ -519,25 +432,25 @@ theorem SupercharacterTheory.ofSubgroupAut_prod
     simp_rw [SupercharacterTheory.ofSubgroupAut_supercharBlocks, mem_autSupercharBlocks_iff]
     constructor
     · rintro ⟨k, rfl⟩
-      obtain ⟨⟨i₁, i₂⟩, rfl⟩ := (prodIrrEquiv G₁ G₂).surjective k
+      obtain ⟨⟨i₁, i₂⟩, rfl⟩ := (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.surjective k
       refine ⟨{j₁ | ∃ φ₁ ∈ H₁, mulAutIrrPerm φ₁ i₁ = j₁}, ⟨i₁, rfl⟩,
         {j₂ | ∃ φ₂ ∈ H₂, mulAutIrrPerm φ₂ i₂ = j₂}, ⟨i₂, rfl⟩, ?_⟩
       ext l
-      obtain ⟨⟨j₁, j₂⟩, rfl⟩ := (prodIrrEquiv G₁ G₂).surjective l
+      obtain ⟨⟨j₁, j₂⟩, rfl⟩ := (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.surjective l
       simp only [Set.mem_ofPred_eq, mem_subgroupAutProd_iff, Set.mem_image, Set.mem_prod,
         Prod.exists]
       constructor
       · rintro ⟨φ, ⟨φ₁, hφ₁, φ₂, hφ₂, rfl⟩, h⟩
         rw [mulAutIrrPerm_mulAutProdHom] at h
-        have hp := (prodIrrEquiv G₁ G₂).injective h
+        have hp := (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.injective h
         exact ⟨j₁, j₂, ⟨⟨φ₁, hφ₁, congrArg Prod.fst hp⟩, ⟨φ₂, hφ₂, congrArg Prod.snd hp⟩⟩, rfl⟩
       · rintro ⟨a₁, a₂, ⟨⟨φ₁, hφ₁, rfl⟩, ⟨φ₂, hφ₂, rfl⟩⟩, h⟩
         refine ⟨mulAutProdHom (φ₁, φ₂), ⟨φ₁, hφ₁, φ₂, hφ₂, rfl⟩, ?_⟩
         rw [mulAutIrrPerm_mulAutProdHom, h]
     · rintro ⟨_, ⟨i₁, rfl⟩, _, ⟨i₂, rfl⟩, rfl⟩
-      refine ⟨prodIrrEquiv G₁ G₂ (i₁, i₂), ?_⟩
+      refine ⟨(irreducibleIndexProdEquiv ℂ G₁ G₂).symm (i₁, i₂), ?_⟩
       ext l
-      obtain ⟨⟨j₁, j₂⟩, rfl⟩ := (prodIrrEquiv G₁ G₂).surjective l
+      obtain ⟨⟨j₁, j₂⟩, rfl⟩ := (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.surjective l
       simp only [Set.mem_ofPred_eq, mem_subgroupAutProd_iff, Set.mem_image, Set.mem_prod,
         Prod.exists]
       constructor
@@ -546,7 +459,7 @@ theorem SupercharacterTheory.ofSubgroupAut_prod
         rw [mulAutIrrPerm_mulAutProdHom, h]
       · rintro ⟨φ, ⟨φ₁, hφ₁, φ₂, hφ₂, rfl⟩, h⟩
         rw [mulAutIrrPerm_mulAutProdHom] at h
-        have hp := (prodIrrEquiv G₁ G₂).injective h
+        have hp := (irreducibleIndexProdEquiv ℂ G₁ G₂).symm.injective h
         exact ⟨j₁, j₂, ⟨⟨φ₁, hφ₁, congrArg Prod.fst hp⟩, ⟨φ₂, hφ₂, congrArg Prod.snd hp⟩⟩, rfl⟩
   · ext K
     rw [SupercharacterTheory.ofSubgroupAut_superclasses, mem_autSuperclasses_iff,
@@ -596,7 +509,7 @@ theorem autProdSupercharBlocksEquiv_val
     (X₂ : (SupercharacterTheory.ofSubgroupAut H₂).supercharBlocks) :
     (autProdSupercharBlocksEquiv H₁ H₂ (X₁, X₂) :
         Set (Fin (Nat.card (ConjClasses (G₁ × G₂))))) =
-      prodIrrEquiv G₁ G₂ '' (X₁.1 ×ˢ X₂.1) :=
+      (irreducibleIndexProdEquiv ℂ G₁ G₂).symm '' (X₁.val ×ˢ X₂.val) :=
   (rfl)
 
 /-- Canonical bijection on superclasses between `(ofSubgroupAut H₁) × (ofSubgroupAut H₂)` and
@@ -616,7 +529,7 @@ theorem autProdSuperclassesEquiv_val
     (H₁ : Subgroup (MulAut G₁)) (H₂ : Subgroup (MulAut G₂))
     (K₁ : (SupercharacterTheory.ofSubgroupAut H₁).superclasses)
     (K₂ : (SupercharacterTheory.ofSubgroupAut H₂).superclasses) :
-    (autProdSuperclassesEquiv H₁ H₂ (K₁, K₂) : Set (G₁ × G₂)) = K₁.1 ×ˢ K₂.1 :=
+    (autProdSuperclassesEquiv H₁ H₂ (K₁, K₂) : Set (G₁ × G₂)) = K₁.val ×ˢ K₂.val :=
   (rfl)
 
 /-- **Multiplicativity of superclass factorization counts on direct products**:
@@ -660,9 +573,11 @@ theorem autSuperclassConst_prod
         (autProdSuperclassesEquiv H₁ H₂ (J₁, J₂))
         (autProdSuperclassesEquiv H₁ H₂ (K₁, K₂)) =
       autSuperclassConst H₁ I₁ J₁ K₁ * autSuperclassConst H₂ I₂ J₂ K₂ := by
-  obtain ⟨z₁, hz₁⟩ := (SupercharacterTheory.ofSubgroupAut H₁).nonempty_of_mem_superclasses K₁.2
-  obtain ⟨z₂, hz₂⟩ := (SupercharacterTheory.ofSubgroupAut H₂).nonempty_of_mem_superclasses K₂.2
-  have hz : (z₁, z₂) ∈ (autProdSuperclassesEquiv H₁ H₂ (K₁, K₂)).1 := by
+  obtain ⟨z₁, hz₁⟩ :=
+      (SupercharacterTheory.ofSubgroupAut H₁).nonempty_of_mem_superclasses K₁.property
+  obtain ⟨z₂, hz₂⟩ :=
+      (SupercharacterTheory.ofSubgroupAut H₂).nonempty_of_mem_superclasses K₂.property
+  have hz : (z₁, z₂) ∈ (autProdSuperclassesEquiv H₁ H₂ (K₁, K₂)).val := by
     rw [autProdSuperclassesEquiv_val]
     exact ⟨hz₁, hz₂⟩
   rw [autSuperclassConst_eq_of_mem (subgroupAutProd H₁ H₂) _ _ _ hz,
@@ -703,9 +618,11 @@ theorem autEigenMatrix_prod_reindexed
       (autProdSupercharBlocksEquiv H₁ H₂ (X₁, X₂)) =
     autEigenMatrix H₁ J₁ X₁ * autEigenMatrix H₂ J₂ X₂
   simp only [autEigenMatrix_apply, autProdSuperclassesEquiv_val, autProdSupercharBlocksEquiv_val]
-  obtain ⟨g₁, hg₁⟩ := (SupercharacterTheory.ofSubgroupAut H₁).nonempty_of_mem_superclasses J₁.2
-  obtain ⟨g₂, hg₂⟩ := (SupercharacterTheory.ofSubgroupAut H₂).nonempty_of_mem_superclasses J₂.2
-  have hg : (g₁, g₂) ∈ (autProdSuperclassesEquiv H₁ H₂ (J₁, J₂)).1 := by
+  obtain ⟨g₁, hg₁⟩ :=
+      (SupercharacterTheory.ofSubgroupAut H₁).nonempty_of_mem_superclasses J₁.property
+  obtain ⟨g₂, hg₂⟩ :=
+      (SupercharacterTheory.ofSubgroupAut H₂).nonempty_of_mem_superclasses J₂.property
+  have hg : (g₁, g₂) ∈ (autProdSuperclassesEquiv H₁ H₂ (J₁, J₂)).val := by
     rw [autProdSuperclassesEquiv_val]
     exact ⟨hg₁, hg₂⟩
   rw [(SupercharacterTheory.ofSubgroupAut (subgroupAutProd H₁ H₂)).evalSupercharacter_eq_of_mem
@@ -713,7 +630,7 @@ theorem autEigenMatrix_prod_reindexed
     autProdSupercharBlocksEquiv_val, supercharacter_prod_block, supercharNormSq_prod_block,
     (SupercharacterTheory.ofSubgroupAut H₁).evalSupercharacter_eq_of_mem X₁ J₁ hg₁,
     (SupercharacterTheory.ofSubgroupAut H₂).evalSupercharacter_eq_of_mem X₂ J₂ hg₂,
-    Nat.card_congr (Equiv.Set.prod J₁.1 J₂.1), Nat.card_prod]
+    Nat.card_congr (Equiv.Set.prod J₁.val J₂.val), Nat.card_prod]
   push_cast
   ring
 

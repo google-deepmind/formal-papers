@@ -625,7 +625,7 @@ theorem rationalPointCount_Icc_eq_sum {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤
   let Rset : ∀ q ∈ Qset, ℤ → Finset ℤ := fun q hq p ↦
     (finite_int_div_mem_verticalSection_Icc hab hf hη (Finset.mem_Icc.mp hq).1 p).toFinset
   let fiberQ : { q // q ∈ Qset } → Finset (ℤ × ℤ × ℤ) := fun q ↦
-    (Pset q.1).biUnion fun p ↦ (Rset q.1 q.2 p).image fun r ↦ (p, q.1, r)
+    (Pset q.val).biUnion fun p ↦ (Rset q.val q.property p).image fun r ↦ (p, q.val, r)
   let S : Finset (ℤ × ℤ × ℤ) := Qset.attach.biUnion fiberQ
   -- Step 1: Identify `rationalPointSet f I δ Q` with the disjoint union of finite vertical fibers.
   have hS_eq : (S : Set (ℤ × ℤ × ℤ)) = rationalPointSet f I δ Q := by

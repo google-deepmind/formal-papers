@@ -76,6 +76,12 @@ infrastructure in the `NeuralNetwork` namespace:
   `NeuralNetwork.exists_dropout_biased_at_one`, `NeuralNetwork.continuous_dropoutMaskEval`,
   `NeuralNetwork.contDiff_dropoutMaskEval`, `NeuralNetwork.continuous_seqDropoutEval`,
   `NeuralNetwork.contDiff_seqDropoutEval`.
+
+## References
+
+* J. Alberto Conejero, Òscar Garibo-i-Orts, Carlos Lizama, *Recovering discrete delayed
+  fractional equations from trajectories*, arXiv:2309.03830 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -801,7 +807,7 @@ private def unitCell11 : LstmCell 1 1 where
   cellGate := unitGate11
   outputGate := unitGate11
 
-private def asymSeq2 : Fin 2 → Fin 1 → ℝ := fun t _ ↦ if t.1 = 0 then 1 else -1
+private def asymSeq2 : Fin 2 → Fin 1 → ℝ := fun t _ ↦ if t.val = 0 then 1 else -1
 
 private lemma tanh_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < Real.tanh x := by
   rw [Real.tanh_eq_sinh_div_cosh]

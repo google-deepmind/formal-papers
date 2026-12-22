@@ -1,16 +1,14 @@
 module
 
-public import CslibFrontier.Computability.BlumComplexity.Basic
+public import PaperLib.Computability.Complexity.BlumMeasure
 public import PaperLib.Computability.Complexity.WordBlumMeasure
 
-import CslibFrontier.Computability.BlumComplexity.Cancellation
-import CslibFrontier.Computability.BlumComplexity.Union
-import CslibFrontier.Foundations.Computability.ComputablePred
 import Mathlib.Algebra.Order.SuccPred.PartialSups
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Computability.Partrec.List
+import TauCeti.Computability.RE
 
 /-!
 # The Monotone and Simultaneous McCreight–Meyer Union Theorems
@@ -18,7 +16,7 @@ import TauCeti.Computability.Partrec.List
 This module proves the McCreight–Meyer Union Theorem, its non-decreasing refinement (McCreight and
 Meyer 1969, Theorem 5.5 and Remark 5.13), and the simultaneous non-decreasing union theorem for
 finite collections of Blum complexity measures, both for natural-number Blum measures
-(`Cslib.BlumComplexity.BlumMeasure`) and for word-level Blum measures
+(`PaperLib.Computability.IsBlumMeasure`) and for word-level Blum measures
 (`PaperLib.Computability.WordBlumMeasure`) over finite alphabets, under standard Lean axioms.
 
 The monotonicity refinement proceeds through a general computable tail-minimum construction: given
@@ -38,7 +36,7 @@ dominates almost everywhere every non-decreasing function dominated almost every
   antitone-threshold violation predicates.
 - `PaperLib.Computability.blumMeasure_union_theorem_monotone`,
   `PaperLib.Computability.blumMeasure_finite_union_theorem_monotone`: non-decreasing single-measure
-  and finite-family McCreight–Meyer Union Theorems for `Cslib.BlumComplexity.BlumMeasure`.
+  and finite-family McCreight–Meyer Union Theorems for `PaperLib.Computability.IsBlumMeasure`.
 - `PaperLib.Computability.WordBlumMeasure.union_theorem`,
   `PaperLib.Computability.WordBlumMeasure.union_theorem_monotone`,
   `PaperLib.Computability.WordBlumMeasure.finite_union_theorem_monotone`,
@@ -64,8 +62,6 @@ public section
 namespace PaperLib.Computability
 
 open Filter
-open Cslib.BlumComplexity (BlumMeasure)
-open Cslib.BlumComplexity.Cancellation
 
 /-! ### Computable non-decreasing tail minimum and finite pointwise minimum -/
 
@@ -239,6 +235,204 @@ private lemma monotone_partialSups_of_monotone {F : ℕ → ℕ → ℕ}
     intro a b hab
     simpa only [partialSups_add_one (ι := ℕ)] using max_le_max (ih hab) (hmono (i + 1) hab)
 
+/-! ### Elementary finite-injury cancellation scheme -/
+
+private def cancPick (E : ℕ → ℕ → Bool) (y : ℕ) (seen : List ℕ) : Option ℕ :=
+  (List.range (y + 1)).foldl
+    (fun acc p ↦ match acc with
+      | some q => some q
+      | none => if !(seen.any (· == p)) && E p y then some p else none)
+    none
+
+private lemma foldl_first_option (P : ℕ → Bool) (l : List ℕ) (acc : Option ℕ) :
+    l.foldl
+      (fun a p ↦ match a with | some q => some q | none => if P p then some p else none) acc =
+    match acc with | some q => some q | none => l.find? P := by
+  induction l generalizing acc with
+  | nil => cases acc <;> rfl
+  | cons x xs ih =>
+    cases acc with
+    | some q => simpa using ih (some q)
+    | none =>
+      simp only [List.foldl_cons, List.find?_cons]
+      cases hPx : P x <;> simpa using ih _
+
+private lemma cancPick_eq_find? (E : ℕ → ℕ → Bool) (y : ℕ) (seen : List ℕ) :
+    cancPick E y seen = (List.range (y + 1)).find? fun p ↦ !(seen.any (· == p)) && E p y :=
+  foldl_first_option _ _ none
+
+private def cancState (E : ℕ → ℕ → Bool) : ℕ → Option ℕ × List ℕ
+  | 0 => (none, [])
+  | y + 1 =>
+    let seen := (cancState E y).2
+    match cancPick E y seen with
+    | none => (none, seen)
+    | some p => (some p, p :: seen)
+
+private def cancRun (E : ℕ → ℕ → Bool) (y : ℕ) : Option ℕ :=
+  (cancState E (y + 1)).1
+
+private lemma mem_cancState_snd_iff (E : ℕ → ℕ → Bool) (y q : ℕ) :
+    q ∈ (cancState E y).2 ↔ ∃ z < y, cancRun E z = some q := by
+  induction y with
+  | zero => simp [cancState]
+  | succ y ih =>
+    dsimp only [cancState]
+    cases h : cancPick E y (cancState E y).2 with
+    | none =>
+      simp only [ih]
+      constructor
+      · rintro ⟨z, hz, hcz⟩; exact ⟨z, Nat.lt_succ_of_lt hz, hcz⟩
+      · rintro ⟨z, hz, hcz⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hz with hlt | rfl
+        · exact ⟨z, hlt, hcz⟩
+        · simp [cancRun, cancState, h] at hcz
+    | some p =>
+      simp only [List.mem_cons, ih]
+      constructor
+      · rintro (rfl | ⟨z, hz, hcz⟩)
+        · exact ⟨y, Nat.lt_succ_self y, by simp [cancRun, cancState, h]⟩
+        · exact ⟨z, Nat.lt_succ_of_lt hz, hcz⟩
+      · rintro ⟨z, hz, hcz⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hz with hlt | rfl
+        · exact Or.inr ⟨z, hlt, hcz⟩
+        · simp [cancRun, cancState, h] at hcz
+          exact Or.inl hcz.symm
+
+private lemma cancRun_spec {E : ℕ → ℕ → Bool} {y p : ℕ} (h : cancRun E y = some p) :
+    p ≤ y ∧ E p y = true ∧ ∀ z < y, cancRun E z ≠ some p := by
+  have hpick : cancPick E y (cancState E y).2 = some p := by
+    simp only [cancRun, cancState] at h
+    cases hc : cancPick E y (cancState E y).2 with
+    | none => simp [hc] at h
+    | some q =>
+      simp only [hc] at h
+      exact congrArg some (Option.some.inj h)
+  rw [cancPick_eq_find?] at hpick
+  have hmem : p ∈ List.range (y + 1) := List.mem_of_find?_eq_some hpick
+  have hcond := List.find?_some hpick
+  simp only [Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, beq_iff_eq] at hcond
+  refine ⟨Nat.lt_succ_iff.mp (List.mem_range.mp hmem), hcond.2, fun z hz hcz ↦ ?_⟩
+  exact hcond.1 p ((mem_cancState_snd_iff E y p).mpr ⟨z, hz, hcz⟩) rfl
+
+private lemma cancRun_inj {E : ℕ → ℕ → Bool} {y₁ y₂ p : ℕ}
+    (h1 : cancRun E y₁ = some p) (h2 : cancRun E y₂ = some p) : y₁ = y₂ := by
+  rcases lt_trichotomy y₁ y₂ with hlt | rfl | hgt
+  · exact ((cancRun_spec h2).2.2 y₁ hlt h1).elim
+  · rfl
+  · exact ((cancRun_spec h1).2.2 y₂ hgt h2).elim
+
+private lemma eventually_cancRun_ne (E : ℕ → ℕ → Bool) (P : ℕ) :
+    ∀ᶠ y in atTop, ∀ p < P, cancRun E y ≠ some p := by
+  classical
+  let f : ℕ → ℕ := fun p ↦ if h : ∃ y, cancRun E y = some p then h.choose + 1 else 0
+  refine eventually_atTop.mpr ⟨(Finset.range P).sup f, fun y hy p hp hrun ↦ ?_⟩
+  have hex : ∃ z, cancRun E z = some p := ⟨y, hrun⟩
+  have hcho : hex.choose = y := cancRun_inj hex.choose_spec hrun
+  have hle : f p ≤ (Finset.range P).sup f := Finset.le_sup (Finset.mem_range.mpr hp)
+  have hfp : f p = y + 1 := by simp [f, hex, hcho]
+  omega
+
+private lemma find?_range_le {P : ℕ → Bool} {n p q : ℕ}
+    (hq : (List.range n).find? P = some q) (hp : p < n) (hPp : P p = true) : q ≤ p := by
+  obtain ⟨_, as, bs, hrange, hnot⟩ := List.find?_eq_some_iff_append.mp hq
+  have hlen : as.length < (List.range n).length := by
+    rw [hrange]
+    simp
+  have hq_eq : q = as.length := by
+    have hget : (List.range n)[as.length]'hlen = q := by
+      simp [hrange]
+    simpa [List.getElem_range] using hget.symm
+  by_contra hlt
+  have hp_as : p < as.length := by omega
+  have hgetp : as[p]'hp_as = p := by
+    have h1 : (List.range n)[p]'(by simp [hp]) =
+        (as ++ q :: bs)[p]'(by rw [← hrange]; simp [hp]) := by
+      simp [hrange]
+    rw [List.getElem_range, List.getElem_append_left hp_as] at h1
+    exact h1.symm
+  have hmem : p ∈ as := hgetp ▸ List.getElem_mem hp_as
+  have hfalse : P p = false := by
+    simpa using hnot p hmem
+  exact Bool.false_ne_true (hfalse.symm.trans hPp)
+
+private lemma eventually_not_eligible_cancRun {E : ℕ → ℕ → Bool} {p : ℕ}
+    (hnone : ∀ y : ℕ, cancRun E y ≠ some p) :
+    ∀ᶠ y in atTop, E p y = false := by
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_cancRun_ne E p)
+  refine eventually_atTop.mpr ⟨max N p, fun y hy ↦ ?_⟩
+  by_contra hne
+  have hE : E p y = true := Bool.eq_true_of_not_eq_false hne
+  have hnotmem : p ∉ (cancState E y).2 := by
+    rw [mem_cancState_snd_iff]
+    rintro ⟨z, -, hcz⟩
+    exact hnone z hcz
+  have hP : (!((cancState E y).2.any (· == p)) && E p y) = true := by
+    simp only [Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, beq_iff_eq]
+    exact ⟨fun x hx hxp ↦ hnotmem (hxp ▸ hx), hE⟩
+  have hfind_ne :
+      (List.range (y + 1)).find? (fun q ↦ !((cancState E y).2.any (· == q)) && E q y) ≠ none := by
+    intro hfn
+    have hmem : p ∈ List.range (y + 1) := List.mem_range.mpr (by omega)
+    have hfalse := List.find?_eq_none.mp hfn p hmem
+    exact hfalse hP
+  obtain ⟨q, hq⟩ := Option.ne_none_iff_exists'.mp hfind_ne
+  have hrun : cancRun E y = some q := by
+    simp [cancRun, cancState, cancPick_eq_find?, hq]
+  have hqle : q ≤ p := find?_range_le hq (by omega) hP
+  rcases lt_or_eq_of_le hqle with hlt | rfl
+  · exact hN y ((le_max_left N p).trans hy) q hlt hrun
+  · exact hnone y hrun
+
+private lemma computable_cancRun {E : ℕ → ℕ → Bool} (hE : Computable₂ E) :
+    Computable (cancRun E) := by
+  have hpick : Computable fun s : ℕ × List ℕ ↦ cancPick E s.1 s.2 := by
+    have hrange : Computable fun s : ℕ × List ℕ ↦ List.range (s.1 + 1) :=
+      Primrec.list_range.to_comp.comp (Computable.succ.comp Computable.fst)
+    have hmem : Computable fun t : (ℕ × List ℕ) × (Option ℕ × ℕ) ↦
+        t.1.2.any (· == t.2.2) :=
+      (Primrec.list_any (Primrec.snd.comp Primrec.fst)
+        (Primrec.beq.comp Primrec.snd
+          (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).to₂).to_comp
+    have hcond : Computable fun t : (ℕ × List ℕ) × (Option ℕ × ℕ) ↦
+        !(t.1.2.any (· == t.2.2)) && E t.2.2 t.1.1 :=
+      Primrec.and.to_comp.comp (Primrec.not.to_comp.comp hmem)
+        (hE.comp (Computable.snd.comp Computable.snd) (Computable.fst.comp Computable.fst))
+    have hnone : Computable fun t : (ℕ × List ℕ) × (Option ℕ × ℕ) ↦
+        if !(t.1.2.any (· == t.2.2)) && E t.2.2 t.1.1 then some t.2.2 else none :=
+      (Computable.cond hcond
+        (Computable.option_some.comp (Computable.snd.comp Computable.snd))
+        (Computable.const none)).of_eq fun t ↦ by
+          cases (!(t.1.2.any (· == t.2.2)) && E t.2.2 t.1.1) <;> rfl
+    have hstep : Computable₂ fun (s : ℕ × List ℕ) (ap : Option ℕ × ℕ) ↦
+        match ap.1 with
+        | some q => some q
+        | none => if !(s.2.any (· == ap.2)) && E ap.2 s.1 then some ap.2 else none :=
+      (Computable.option_casesOn (Computable.fst.comp Computable.snd) hnone
+        (Computable.option_some.comp Computable.snd).to₂).of_eq fun t ↦ by
+          cases h : t.2.1 <;> simp [h]
+    exact Computable.list_foldl hrange (Computable.const none) hstep
+  have hstate : Computable (cancState E) := by
+    have hstep : Computable fun q : ℕ × (Option ℕ × List ℕ) ↦
+        match cancPick E q.1 q.2.2 with
+        | none => (none, q.2.2)
+        | some p => (some p, p :: q.2.2) :=
+      (Computable.option_casesOn
+        (hpick.comp (Computable.pair Computable.fst (Computable.snd.comp Computable.snd)))
+        (Computable.pair (Computable.const none) (Computable.snd.comp Computable.snd))
+        (Computable.pair (Computable.option_some.comp Computable.snd)
+          (Primrec.list_cons.to_comp.comp Computable.snd
+            (Computable.snd.comp (Computable.snd.comp Computable.fst)))).to₂).of_eq fun q ↦ by
+        cases cancPick E q.1 q.2.2 <;> rfl
+    refine (Computable.nat_rec Computable.id (Computable.const (none, []))
+      (hstep.comp Computable.snd).to₂).of_eq fun y ↦ ?_
+    induction y with
+    | zero => rfl
+    | succ y ih =>
+      dsimp only [id_eq] at ih ⊢
+      simp only [cancState, ih]
+  exact Computable.fst.comp (hstate.comp Computable.succ)
+
 /-! ### Abstract McCreight–Meyer diagonal union bounds -/
 
 private lemma exists_pointwise_diagonal_union_bound {H : ℕ → ℕ → ℕ}
@@ -253,25 +447,21 @@ private lemma exists_pointwise_diagonal_union_bound {H : ℕ → ℕ → ℕ}
         ∃ i : ℕ, ∀ᶠ n in atTop, viol r n (H i n) = false := by
   let elig : ℕ → ℕ → Bool := fun p y ↦
     decide (p.unpair.1 ≤ p.unpair.2) && viol p.unpair.1 y (H p.unpair.2 y)
-  have helig : Computable fun q : ℕ × ℕ × ℕ ↦ elig q.2.1 q.2.2 := by
-    have hu : Computable fun q : ℕ × ℕ × ℕ ↦ q.2.1.unpair :=
-      Primrec.unpair.to_comp.comp (Computable.fst.comp Computable.snd)
-    have hy : Computable fun q : ℕ × ℕ × ℕ ↦ q.2.2 := Computable.snd.comp Computable.snd
-    have hle : Computable fun q : ℕ × ℕ × ℕ ↦ decide ((q.2.1.unpair).1 ≤ (q.2.1.unpair).2) :=
+  have helig : Computable₂ elig := by
+    have hu : Computable fun q : ℕ × ℕ ↦ q.1.unpair :=
+      Primrec.unpair.to_comp.comp Computable.fst
+    have hle : Computable fun q : ℕ × ℕ ↦ decide (q.1.unpair.1 ≤ q.1.unpair.2) :=
       Primrec.nat_le.decide.to_comp.comp (Computable.fst.comp hu) (Computable.snd.comp hu)
-    have harg : Computable fun q : ℕ × ℕ × ℕ ↦
-        ((q.2.1.unpair).1, q.2.2, H (q.2.1.unpair).2 q.2.2) :=
+    have harg : Computable fun q : ℕ × ℕ ↦
+        (q.1.unpair.1, q.2, H q.1.unpair.2 q.2) :=
       Computable.pair (Computable.fst.comp hu)
-        (Computable.pair hy (hH.comp (Computable.snd.comp hu) hy))
-    have hv : Computable fun q : ℕ × ℕ × ℕ ↦
-        viol (q.2.1.unpair).1 q.2.2 (H (q.2.1.unpair).2 q.2.2) :=
+        (Computable.pair Computable.snd (hH.comp (Computable.snd.comp hu) Computable.snd))
+    have hv : Computable fun q : ℕ × ℕ ↦ viol q.1.unpair.1 q.2 (H q.1.unpair.2 q.2) :=
       Computable.of_eq (hviol.comp harg) fun _ ↦ rfl
-    exact Primrec.and.to_comp.comp hle hv
-  let run : ℕ → Option ℕ := canc elig (fun _ ↦ false) 0
+    exact (Primrec.and.to_comp.comp hle hv).to₂
+  let run : ℕ → Option ℕ := cancRun elig
   let idx : ℕ → ℕ := fun y ↦ ((run y).map fun p ↦ p.unpair.2).getD y
-  have hrun_comp : Computable run :=
-    computable_canc (α := ℕ) (E := fun _ ↦ elig) (ov := fun _ _ ↦ false)
-      helig (Computable.const false).to₂ (Computable.const 0) Computable.id
+  have hrun_comp : Computable run := computable_cancRun helig
   have hidx_comp : Computable idx :=
     Computable.option_getD
       (Computable.option_map hrun_comp
@@ -279,15 +469,14 @@ private lemma exists_pointwise_diagonal_union_bound {H : ℕ → ℕ → ℕ}
       Computable.id
   have hmono_idx : ∀ n : ℕ, Monotone (H · n) := fun n ↦ monotone_nat_of_le_succ (hH_idx · n)
   have hev_idx : ∀ I : ℕ, ∀ᶠ y in atTop, I ≤ idx y := fun I ↦ by
-    filter_upwards [eventually_canc_ne elig (fun _ ↦ false) 0 (Nat.pair I I),
-      eventually_ge_atTop I] with y hy hIy
+    filter_upwards [eventually_cancRun_ne elig (Nat.pair I I), eventually_ge_atTop I] with y hy hIy
     dsimp only [idx]
     cases h : run y with
     | none => exact hIy
     | some p =>
       rw [Option.map_some, Option.getD_some]
       by_contra! hlt
-      have hE := (canc_eq_some.mp h).2.2.2.1
+      have hE := (cancRun_spec h).2.1
       have hji : p.unpair.1 ≤ p.unpair.2 := of_decide_eq_true (Bool.and_eq_true_iff.mp hE).1
       refine hy p ?_ h
       rw [← Nat.pair_unpair p]
@@ -308,14 +497,14 @@ private lemma exists_pointwise_diagonal_union_bound {H : ℕ → ℕ → ℕ}
     exact hnot.mono fun _ h ↦ Bool.eq_true_of_not_eq_false h
   obtain ⟨y, hy⟩ : ∃ y : ℕ, run y = some p := by
     by_contra! hnone
-    obtain ⟨y, hy1, hy2⟩ := (hfreq.and_eventually (eventually_not_eligible hnone)).exists
+    obtain ⟨y, hy1, hy2⟩ := (hfreq.and_eventually (eventually_not_eligible_cancRun hnone)).exists
     have helig_true : elig p y = true := by
       simp [elig, hup, hy1, i]
     exact Bool.false_ne_true (hy2.symm.trans helig_true)
   have hNy : N ≤ y :=
-    (Nat.le_add_left N r).trans ((Nat.right_le_pair r i).trans (canc_le hy).2)
+    (Nat.le_add_left N r).trans ((Nat.right_le_pair r i).trans (cancRun_spec hy).1)
   have hidx_eq : idx y = i := by simp [idx, hy, hup]
-  have hE := (Bool.and_eq_true_iff.mp (canc_eq_some.mp hy).2.2.2.1).2
+  have hE := (Bool.and_eq_true_iff.mp (cancRun_spec hy).2.1).2
   rw [hup] at hE
   have hfalse : viol r y (H i y) = false := hidx_eq ▸ hN y hNy
   exact Bool.false_ne_true (hfalse.symm.trans hE)
@@ -396,11 +585,12 @@ theorem exists_computable_monotone_diagonal_union_bound {F : ℕ → ℕ → ℕ
     filter_upwards [hi, partialSups_eventuallyEq_of_eventually_le hF_le (i + i₀)] with n hvn heq
     exact heq ▸ hvn
 
-/-! ### Monotone and finite-family Union Theorems for `Cslib.BlumComplexity.BlumMeasure` -/
+/-! ### Monotone and finite-family Union Theorems for `IsBlumMeasure` -/
 
-/-- **Non-decreasing McCreight–Meyer Union Theorem** for `Cslib.BlumComplexity.BlumMeasure`
+/-- **Non-decreasing McCreight–Meyer Union Theorem** for `PaperLib.Computability.IsBlumMeasure`
 (McCreight and Meyer 1969, Theorem 5.5 and Remark 5.13). -/
-theorem blumMeasure_union_theorem_monotone (Φ : BlumMeasure) {F : ℕ → ℕ → ℕ}
+theorem blumMeasure_union_theorem_monotone (Φ : Nat.Partrec.Code → ℕ →. ℕ) [IsBlumMeasure Φ]
+    {F : ℕ → ℕ → ℕ}
     (hF : Computable₂ F) (hF_le : ∀ ⦃i j : ℕ⦄, i ≤ j → F i ≤ᶠ[atTop] F j)
     (hF_mono : ∀ i : ℕ, Monotone (F i))
     (hF_unbdd : ∃ i : ℕ, ∀ B : ℕ, ∃ n : ℕ, B ≤ F i n) :
@@ -408,44 +598,49 @@ theorem blumMeasure_union_theorem_monotone (Φ : BlumMeasure) {F : ℕ → ℕ �
       Computable t ∧
       Monotone t ∧
       (∀ i : ℕ, F i ≤ᶠ[atTop] t) ∧
-      Φ.complexityClass t = ⋃ i : ℕ, Φ.complexityClass (F i) := by
-  have hpred : ComputablePred fun p : ℕ × ℕ × ℕ ↦
-      ¬ ∃ m ∈ Φ.cost (Denumerable.ofNat Nat.Partrec.Code p.1) p.2.1, m ≤ p.2.2 :=
-    (Φ.computablePred_cost_le.comp (Computable.pair
-      (Computable.pair
-        ((Computable.ofNat Nat.Partrec.Code).comp Computable.fst)
-        (Computable.fst.comp Computable.snd))
-      (Computable.snd.comp Computable.snd))).not
-  obtain ⟨b, hb_comp, hbeq⟩ := ComputablePred.computable_iff.mp hpred
+      complexityClass Φ t = ⋃ i : ℕ, complexityClass Φ (F i) := by
+  classical
+  have hle : Computable fun q : (Nat.Partrec.Code × ℕ) × ℕ ↦
+      decide (∃ m ≤ q.2, m ∈ Φ q.1.1 q.1.2) :=
+    (IsBlumMeasure.computablePred_le Φ).decide
+  let b : ℕ × ℕ × ℕ → Bool := fun p ↦
+    !decide (∃ m ≤ p.2.2, m ∈ Φ (Denumerable.ofNat Nat.Partrec.Code p.1) p.2.1)
+  have hb_comp : Computable b :=
+    (Primrec.not.to_comp.comp <| hle.comp <|
+      Computable.pair
+        (Computable.pair
+          ((Computable.ofNat Nat.Partrec.Code).comp Computable.fst)
+          (Computable.fst.comp Computable.snd))
+        (Computable.snd.comp Computable.snd)).of_eq fun _ ↦ rfl
   have hb_false : ∀ (r n B : ℕ),
       b (r, n, B) = false ↔
-        ∃ m ∈ Φ.cost (Denumerable.ofNat Nat.Partrec.Code r) n, m ≤ B := fun r n B ↦ by
-    have h1 : (¬ ∃ m ∈ Φ.cost (Denumerable.ofNat Nat.Partrec.Code r) n, m ≤ B) ↔
-        b (r, n, B) = true := Iff.of_eq (congrFun hbeq (r, n, B))
-    rw [Bool.eq_false_iff, ne_eq, ← h1, not_not]
+        ∃ m ≤ B, m ∈ Φ (Denumerable.ofNat Nat.Partrec.Code r) n := fun r n B ↦ by
+    simp [b]
   obtain ⟨t, ht_comp, ht_mono, ht_dom, hunion⟩ :=
     exists_computable_monotone_diagonal_union_bound hF hF_le hF_mono hF_unbdd
       (viol := fun r n B ↦ b (r, n, B)) hb_comp
       (fun {r n B₁ B₂} hB hv ↦ by
-        obtain ⟨m, hm, hle⟩ := (hb_false r n B₁).mp hv
-        exact (hb_false r n B₂).mpr ⟨m, hm, hle.trans hB⟩)
+        obtain ⟨m, hle, hm⟩ := (hb_false r n B₁).mp hv
+        exact (hb_false r n B₂).mpr ⟨m, hle.trans hB, hm⟩)
   refine ⟨t, ht_comp, ht_mono, ht_dom,
-    Set.Subset.antisymm ?_ (Set.iUnion_subset fun i ↦ BlumMeasure.complexityClass_mono (ht_dom i))⟩
+    Set.Subset.antisymm ?_
+      (Set.iUnion_subset fun i ↦ complexityClass_mono_ae (eventually_atTop.mp (ht_dom i)))⟩
   intro g hg
-  obtain ⟨c, hc, hev⟩ := BlumMeasure.mem_complexityClass.mp hg
+  obtain ⟨c, hcg, hrun⟩ := mem_complexityClass_iff.mp hg
+  obtain ⟨hdom, hev⟩ := runsWithinAE_iff_eventually.mp hrun
   have hcost : ∀ᶠ n in atTop, b (Encodable.encode c, n, t n) = false := by
     refine hev.mono fun n hn ↦ (hb_false (Encodable.encode c) n (t n)).mpr ?_
-    rw [Denumerable.ofNat_encode]
-    exact (Φ.forall_mem_cost_iff_exists_of_total hc n).mp hn
+    rwa [Denumerable.ofNat_encode]
   obtain ⟨i, hi⟩ := hunion (Encodable.encode c) hcost
-  refine Set.mem_iUnion.mpr ⟨i, BlumMeasure.mem_complexityClass.mpr ⟨c, hc, hi.mono fun n hn ↦ ?_⟩⟩
+  refine Set.mem_iUnion.mpr ⟨i, mem_complexityClass_iff.mpr
+    ⟨c, hcg, runsWithinAE_iff_eventually.mpr ⟨hdom, hi.mono fun n hn ↦ ?_⟩⟩⟩
   have hex := (hb_false (Encodable.encode c) n (F i n)).mp hn
-  rw [Denumerable.ofNat_encode] at hex
-  exact (Φ.forall_mem_cost_iff_exists_of_total hc n).mpr hex
+  rwa [Denumerable.ofNat_encode] at hex
 
 /-- **Simultaneous non-decreasing McCreight–Meyer Union Theorem** for a finite family
-`Φ : Fin ℓ → Cslib.BlumComplexity.BlumMeasure`. -/
-theorem blumMeasure_finite_union_theorem_monotone {ℓ : ℕ} (Φ : Fin ℓ → BlumMeasure)
+`Φ : Fin ℓ → Nat.Partrec.Code → ℕ →. ℕ` of Blum complexity measures. -/
+theorem blumMeasure_finite_union_theorem_monotone {ℓ : ℕ}
+    (Φ : Fin ℓ → Nat.Partrec.Code → ℕ →. ℕ) [∀ i, IsBlumMeasure (Φ i)]
     {F : ℕ → ℕ → ℕ}
     (hF : Computable₂ F) (hF_le : ∀ ⦃i j : ℕ⦄, i ≤ j → F i ≤ᶠ[atTop] F j)
     (hF_mono : ∀ i : ℕ, Monotone (F i))
@@ -454,7 +649,7 @@ theorem blumMeasure_finite_union_theorem_monotone {ℓ : ℕ} (Φ : Fin ℓ → 
       Computable t ∧
       Monotone t ∧
       (∀ j : ℕ, F j ≤ᶠ[atTop] t) ∧
-      ∀ i : Fin ℓ, (Φ i).complexityClass t = ⋃ j : ℕ, (Φ i).complexityClass (F j) := by
+      ∀ i : Fin ℓ, complexityClass (Φ i) t = ⋃ j : ℕ, complexityClass (Φ i) (F j) := by
   obtain ⟨tBase, hBase_comp, hBase_mono, hBase_dom, -⟩ :=
     exists_computable_monotone_diagonal_union_bound hF hF_le hF_mono hF_unbdd
       (viol := fun _ _ _ ↦ false) (Computable.const false) (fun _ h ↦ h)
@@ -464,9 +659,9 @@ theorem blumMeasure_finite_union_theorem_monotone {ℓ : ℕ} (Φ : Fin ℓ → 
   obtain ⟨t, ht_comp, ht_mono, ht_dom, ht_le⟩ :=
     exists_computable_fin_min hBase_comp hBase_mono hBase_dom hts_comp hts_mono hts_dom
   refine ⟨t, ht_comp, ht_mono, ht_dom, fun i ↦ Set.Subset.antisymm ?_
-    (Set.iUnion_subset fun j ↦ BlumMeasure.complexityClass_mono (ht_dom j))⟩
+    (Set.iUnion_subset fun j ↦ complexityClass_mono_ae (eventually_atTop.mp (ht_dom j)))⟩
   rw [← hts_eq i]
-  exact BlumMeasure.complexityClass_mono (Eventually.of_forall (ht_le i))
+  exact complexityClass_mono (ht_le i)
 
 /-! ### Standard, monotone, and finite-family Union Theorems for `WordBlumMeasure` -/
 
@@ -520,7 +715,9 @@ private lemma exists_wordViol (α : Type*) [Finite α] [Primcodable α]
       ∀ (e n B : ℕ),
         viol e n B = false ↔ ∀ x : List α, x.length = n → ∃ m ∈ Φ.cost e x, m ≤ B := by
   cases nonempty_fintype α
-  obtain ⟨ok, hok, hokeq⟩ := ComputablePred.computable_iff.mp Φ.computablePred_cost_le
+  classical
+  let ok : ℕ × List α × ℕ → Bool := fun p ↦ decide (∃ m ∈ Φ.cost p.1 p.2.1, m ≤ p.2.2)
+  have hok : Computable ok := Φ.computablePred_cost_le.decide
   let viol : ℕ → ℕ → ℕ → Bool := fun e n B ↦
     ((wordsOfLength α n).map fun x ↦ !ok (e, x, B)).foldr (· || ·) false
   have hor : Primrec fun l : List Bool ↦ l.foldr (· || ·) false :=
@@ -546,9 +743,9 @@ private lemma exists_wordViol (α : Type*) [Finite α] [Primcodable α]
   rw [hfold_false]
   constructor
   · intro h x hx
-    exact (congrFun hokeq (e, x, B)).mpr (h x ((mem_wordsOfLength_iff α).mpr hx))
+    exact of_decide_eq_true (h x ((mem_wordsOfLength_iff α).mpr hx))
   · intro h x hx
-    exact (congrFun hokeq (e, x, B)).mp (h x ((mem_wordsOfLength_iff α).mp hx))
+    exact decide_eq_true (h x ((mem_wordsOfLength_iff α).mp hx))
 
 end WordEnumeration
 

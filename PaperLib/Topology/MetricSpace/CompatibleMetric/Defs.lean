@@ -73,6 +73,11 @@ and concrete witnesses on `Bool`, `ℤ`, and `ℝ`.
   `PaperLib.TopologicalSpace.CompatibleMetric.isComplete_ofSelf_real`,
   `PaperLib.TopologicalSpace.CompatibleMetric.isProper_ofSelf_real`:
   concrete witnesses on `Bool`, `ℤ`, and `ℝ`.
+
+## References
+
+* Yoshito Ishiki, *Strongly rigid metrics in spaces of metrics*, arXiv:2210.02170 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -777,17 +782,17 @@ def IsEmbedding.comapCompatibleMetric {f : Y → X} (hf : IsEmbedding f)
       obtain ⟨ε, hε, hball⟩ := (d.isOpen_iff U).mp hUo (f a) hfa
       exact ⟨ε, hε, fun b hb ↦ by rw [← hUs]; exact hball (f b) hb⟩
     · let U : Set X :=
-        ⋃ (x : s) (ε : {ε : ℝ // 0 < ε ∧ ∀ b, d (f x.1) (f b) < ε → b ∈ s}),
-          {z : X | d (f x.1) z < ε.1}
+        ⋃ (x : s) (ε : {ε : ℝ // 0 < ε ∧ ∀ b, d (f x.val) (f b) < ε → b ∈ s}),
+          {z : X | d (f x.val) z < ε.val}
       have hUo : IsOpen U := isOpen_iUnion fun x ↦ isOpen_iUnion fun ε ↦ by
         let _ : MetricSpace X := d.toMetricSpace
-        convert Metric.isOpen_ball (x := f x.1) (ε := ε.1) using 1
+        convert Metric.isOpen_ball (x := f x.val) (ε := ε.val) using 1
         ext z
         simp only [mem_ofPred_eq, Metric.mem_ball, d.toMetricSpace_dist, d.dist_comm]
       refine ⟨U, hUo, ?_⟩
       ext a
       simp only [mem_preimage, mem_iUnion, mem_ofPred_eq, U]
-      refine ⟨fun ⟨x, ε, hda⟩ ↦ ε.2.2 a hda, fun ha ↦ ?_⟩
+      refine ⟨fun ⟨x, ε, hda⟩ ↦ ε.property.2 a hda, fun ha ↦ ?_⟩
       obtain ⟨ε, hε, hsub⟩ := h a ha
       exact ⟨⟨a, ha⟩, ⟨ε, hε, hsub⟩, by simpa [d.dist_self] using hε⟩
 

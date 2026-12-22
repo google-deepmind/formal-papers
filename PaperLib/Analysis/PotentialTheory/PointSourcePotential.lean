@@ -31,6 +31,12 @@ weights `w : ι → ℝ` in a real inner product space `E` and in `EuclideanSpac
   `EuclideanSpace ℝ (Fin D)`.
 
 All results are proved under the standard Lean axioms.
+
+## References
+
+* Keaton Coletti, Pawel Kalczynski, Zvi Drezner, *On the combined inverse-square effect of
+  multiple point sources in multidimensional space*, arXiv:2305.02912 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +206,7 @@ private theorem laplacian_finset_sum {E ι : Type*} [NormedAddCommGroup E] [Inne
   induction s using Finset.induction with
   | empty =>
     have h0 : (0 : E → ℝ) = fun _ ↦ (0 : ℝ) := rfl
-    simp [h0, InnerProductSpace.laplacian_const]
+    simp [h0]
   | insert i s hi ih =>
     have hs : ContDiffAt ℝ 2 (∑ j ∈ s, f j) x := by
       have hfun : (∑ j ∈ s, f j) = fun y ↦ ∑ j ∈ s, f j y := by ext y; exact Finset.sum_apply y s f

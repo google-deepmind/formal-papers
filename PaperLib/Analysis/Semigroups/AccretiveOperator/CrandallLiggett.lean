@@ -43,6 +43,9 @@ pass to the uniform limit using `kobayashi_Icc_bound`, and patch compact-interva
   Operators*, 1988.
 * M. G. Crandall and T. M. Liggett, *Generation of semi-groups of nonlinear transformations on
   general Banach spaces*, Amer. J. Math. 93 (1971), 265–298.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

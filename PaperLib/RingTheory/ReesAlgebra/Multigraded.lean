@@ -70,6 +70,8 @@ homogeneous localization of `Ideal.multiReesAlgebra L`.
   doi:10.1007/978-0-85729-106-6.
 * A. Conca and E. De Negri, *M-Sequences, Graph Ideals, and Ladder Ideals of Linear Type*,
   Journal of Algebra 211 (1999), 599–624, doi:10.1006/jabr.1998.7740.
+* A. Mayeux, *Projective blowups: a formal and multicentered proof*, arXiv:2609.28489 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -173,7 +175,7 @@ variable {R : Type u} {ι : Type v} [CommSemiring R]
     · exact h ▸ multiReesAlgebra.one_mem_idealPow_zero L
     · exact zero_mem _
   add_mem' {f g} hf hg ν := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; exact add_mem (hf ν) (hg ν)
+    rw [AddMonoidAlgebra.coeff_add, _root_.add_apply]; exact add_mem (hf ν) (hg ν)
   zero_mem' _ := zero_mem _
   algebraMap_mem' r ν := by
     classical
@@ -212,7 +214,7 @@ theorem algebraMap_apply (L : ι → Ideal R) (f : multiReesAlgebra L) :
 /-- The `ν`-th polynomial coefficient of an element of `multiReesAlgebra L` lies in
 `idealPow L ν`. -/
 theorem coeff_mem {L : ι → Ideal R} (f : multiReesAlgebra L) (ν : ι →₀ ℕ) :
-    (f : MvPolynomial ι R).coeff ν ∈ idealPow L ν := mem_iff.mp f.2 ν
+    (f : MvPolynomial ι R).coeff ν ∈ idealPow L ν := mem_iff.mp f.property ν
 
 /-- A monomial `MvPolynomial.monomial ν r` lies in `multiReesAlgebra L` iff `r ∈ idealPow L ν`. -/
 @[grind =]
@@ -254,6 +256,7 @@ theorem coeff_single [DecidableEq ι] {L : ι → Ideal R} {μ ν : ι →₀ �
     (hr : r ∈ idealPow L ν) :
     ((single hr : MvPolynomial ι R).coeff μ) = if ν = μ then r else 0 := by
   rw [coe_single, MvPolynomial.coeff_monomial]
+  exact if_congr eq_comm rfl rfl
 
 @[simp]
 theorem single_zero_eq_algebraMap {L : ι → Ideal R} {r : R} (hr : r ∈ idealPow L 0) :
@@ -381,7 +384,8 @@ private lemma decomposeAux_coe [DecidableEq ι] (L : ι → Ideal R) (x : ⨁ ν
   ext ν : 1; rw [decomposeAux_apply]
   induction x using DirectSum.induction_on with
   | zero => ext1; ext1; simp [gradeComponent]
-  | of _ y => rw [DirectSum.coeAddMonoidHom_of, gradeComponent_of_mem y.2, DirectSum.of_apply]
+  | of _ y => rw [DirectSum.coeAddMonoidHom_of, gradeComponent_of_mem y.property,
+    DirectSum.of_apply]
   | add _ _ hx hy => rw [map_add, gradeComponent_add, hx, hy, DFinsupp.add_apply]
 
 /-- `multiReesAlgebra L` is the internal `(ι →₀ ℕ)`-graded direct sum of `grade L ν`. -/
@@ -420,11 +424,11 @@ private lemma zero_grade_map_mul {L : ι → Ideal R} {f g : multiReesAlgebra L}
 @[expose] def gradeZeroEquiv (L : ι → Ideal R) : grade L 0 ≃ₐ[R] R where
   toFun x := ((x : multiReesAlgebra L) : MvPolynomial ι R).coeff 0
   invFun r := algebraMap R (grade L 0) r
-  left_inv x := by exact Subtype.ext (zero_grade_left_inv x.2)
+  left_inv x := by exact Subtype.ext (zero_grade_left_inv x.property)
   right_inv r := by simp [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
-  map_mul' x y := by exact zero_grade_map_mul x.2 y.2
+  map_mul' x y := by exact zero_grade_map_mul x.property y.property
   map_add' x y := by simp [AddMonoidAlgebra.coeff_add]
-  commutes' r := by simp [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
+  map_smul' r x := by simp
 
 @[simp, grind =]
 theorem gradeZeroEquiv_apply (L : ι → Ideal R) (x : grade L 0) :
@@ -555,14 +559,14 @@ instance instGradedMonoidIntGrading (L : ι → Ideal R) : SetLike.GradedMonoid 
 private def toIntDS [DecidableEq ι] (L : ι → Ideal R) :
     (⨁ ν : ι →₀ ℕ, grade L ν) →+ (⨁ d : ι →₀ ℤ, intGrading L d) :=
   DirectSum.toAddMonoid fun ν ↦ (DirectSum.of (fun d ↦ intGrading L d) (natToIntHom ν)).comp
-    ⟨⟨fun x ↦ ⟨x.1, (intGrading_natToInt L ν).symm ▸ x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun x ↦ ⟨x.val, (intGrading_natToInt L ν).symm ▸ x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
 
 private def toNatDS [DecidableEq ι] (L : ι → Ideal R) :
     (⨁ d : ι →₀ ℤ, intGrading L d) →+ (⨁ ν : ι →₀ ℕ, grade L ν) := by
   classical
   exact DirectSum.toAddMonoid fun d ↦ if hd : ∀ i, 0 ≤ d i then
     (DirectSum.of (fun ν ↦ grade L ν) (intToNatTrunc d)).comp
-      ⟨⟨fun x ↦ ⟨x.1, (intGrading_of_nonneg L hd) ▸ x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, (intGrading_of_nonneg L hd) ▸ x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   else 0
 
 private lemma coe_toIntDS [DecidableEq ι] (L : ι → Ideal R) (x : ⨁ ν : ι →₀ ℕ, grade L ν) :
@@ -600,7 +604,8 @@ private lemma toIntDS_toNatDS [DecidableEq ι] (L : ι → Ideal R) (y : ⨁ d :
         ZeroHom.coe_mk, toIntDS, DirectSum.toAddMonoid_of]
       exact directSum_of_congr (natToIntHom_intToNatTrunc hd) rfl
     · have hz0 : z = 0 :=
-        Subtype.ext ((Submodule.mem_bot R).mp (((intGrading_def L d).trans (iSup_neg hd)) ▸ z.2))
+        Subtype.ext ((Submodule.mem_bot R).mp (((intGrading_def L d).trans
+          (iSup_neg hd)) ▸ z.property))
       subst hz0; simp
 
 private lemma coe_toIntDS_natToInt [DecidableEq ι] (L : ι → Ideal R)
@@ -648,17 +653,19 @@ coordinate. -/
 theorem coe_decompose_intGrading_of_neg [DecidableEq ι] (L : ι → Ideal R)
     (f : multiReesAlgebra L) {d : ι →₀ ℤ} (hd : ∃ i, d i < 0) :
     (DirectSum.decompose (intGrading L) f d : multiReesAlgebra L) = 0 :=
-  (Submodule.mem_bot R).mp (intGrading_of_neg L hd ▸ (DirectSum.decompose (intGrading L) f d).2)
+  (Submodule.mem_bot R).mp (intGrading_of_neg L hd ▸ (DirectSum.decompose
+    (intGrading L) f d).property)
 
 /-- The degree-zero piece `intGrading L 0` is canonically `R`-algebra isomorphic to `R`. -/
 @[expose] def intGradingZeroEquiv (L : ι → Ideal R) : intGrading L 0 ≃ₐ[R] R where
   toFun x := ((x : multiReesAlgebra L) : MvPolynomial ι R).coeff 0
   invFun r := algebraMap R (intGrading L 0) r
-  left_inv x := by exact Subtype.ext (zero_grade_left_inv (intGrading_zero L ▸ x.2))
+  left_inv x := by exact Subtype.ext (zero_grade_left_inv (intGrading_zero L ▸ x.property))
   right_inv r := by simp [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
-  map_mul' x y := by exact zero_grade_map_mul (intGrading_zero L ▸ x.2) (intGrading_zero L ▸ y.2)
+  map_mul' x y := by
+    exact zero_grade_map_mul (intGrading_zero L ▸ x.property) (intGrading_zero L ▸ y.property)
   map_add' x y := by simp [AddMonoidAlgebra.coeff_add]
-  commutes' r := by simp [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
+  map_smul' r x := by simp
 
 @[simp, grind =]
 theorem intGradingZeroEquiv_apply (L : ι → Ideal R) (x : intGrading L 0) :
@@ -963,7 +970,7 @@ theorem algebraMap_mem_nonZeroDivisors (L : ι → Ideal R) {b : R} (hb : b ∈ 
   have hc := congrArg (fun g : multiReesAlgebra L ↦ (g : MvPolynomial ι R).coeff ν) hf
   rw [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, MvPolynomial.algebraMap_eq,
     MvPolynomial.coeff_C_mul, ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero,
-    Finsupp.zero_apply] at hc
+    _root_.zero_apply] at hc
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hb).mp hc
 
 private lemma algebraMap_homogeneousLocalization_mem_nonZeroDivisors_aux {κ : Type*}

@@ -337,15 +337,15 @@ theorem wedgeApex_re (k : ℕ) : (wedgeApex k).re = 1 / 2 := by
 theorem wedgeApex_im (k : ℕ) : (wedgeApex k).im = equilateralApothem k := by
   simp [wedgeApex_def]
 
-theorem stdToWedge_v0 (k : ℕ) : stdToWedge k stdTriV0.1 = 0 := by
+theorem stdToWedge_v0 (k : ℕ) : stdToWedge k stdTriV0.val = 0 := by
   have h := stdTriBary_v0
   apply Complex.ext <;> simp [stdToWedge_re, stdToWedge_im, h.2.1, h.2.2]
 
-theorem stdToWedge_v1 (k : ℕ) : stdToWedge k stdTriV1.1 = 1 := by
+theorem stdToWedge_v1 (k : ℕ) : stdToWedge k stdTriV1.val = 1 := by
   have h := stdTriBary_v1
   apply Complex.ext <;> simp [stdToWedge_re, stdToWedge_im, h.2.1, h.2.2]
 
-theorem stdToWedge_v2 (k : ℕ) : stdToWedge k stdTriV2.1 = wedgeApex k := by
+theorem stdToWedge_v2 (k : ℕ) : stdToWedge k stdTriV2.val = wedgeApex k := by
   have h := stdTriBary_v2
   apply Complex.ext <;> simp [stdToWedge_re, stdToWedge_im, wedgeApex, h.2.1, h.2.2]
 
@@ -503,55 +503,55 @@ rotated lower wedge `M.edgeRev d` across the real segment `(0, 1)`. -/
 @[expose]
 def equilateralEdgeEmbed (hconn : M.IsConnected) (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (d : M.D) (w : edgeDiamond M d) : EquilateralSurface M hconn :=
-  if him : 0 ≤ w.1.im then
+  if him : 0 ≤ w.val.im then
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.2 him⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.property him⟩
   else
     equilateralQuotMk (hconn := hconn) (M.edgeRev d)
-      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1),
-        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.2 (le_of_lt (not_le.mp him))⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val),
+        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.property (le_of_lt (not_le.mp him))⟩
 
-theorem equilateralEdgeEmbed_of_im_nonneg (d : M.D) (w : edgeDiamond M d) (him : 0 ≤ w.1.im) :
+theorem equilateralEdgeEmbed_of_im_nonneg (d : M.D) (w : edgeDiamond M d) (him : 0 ≤ w.val.im) :
     equilateralEdgeEmbed hconn hface d w =
       equilateralQuotMk (hconn := hconn) d
-        ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-          wedgeToStd_mem_of_edgeDiamond_nonneg hface w.2 him⟩ := by
+        ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+          wedgeToStd_mem_of_edgeDiamond_nonneg hface w.property him⟩ := by
   unfold equilateralEdgeEmbed; exact dite_eq_left him
 
-theorem equilateralEdgeEmbed_of_im_neg (d : M.D) (w : edgeDiamond M d) (him : w.1.im < 0) :
+theorem equilateralEdgeEmbed_of_im_neg (d : M.D) (w : edgeDiamond M d) (him : w.val.im < 0) :
     equilateralEdgeEmbed hconn hface d w =
       equilateralQuotMk (hconn := hconn) (M.edgeRev d)
-        ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1),
-          wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.2 him.le⟩ := by
+        ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val),
+          wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.property him.le⟩ := by
   unfold equilateralEdgeEmbed; exact dite_eq_right (not_le.mpr him)
 
-theorem equilateralEdgeEmbed_of_im_zero (d : M.D) (w : edgeDiamond M d) (hz : w.1.im = 0) :
+theorem equilateralEdgeEmbed_of_im_zero (d : M.D) (w : edgeDiamond M d) (hz : w.val.im = 0) :
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.2 (le_of_eq hz.symm)⟩ =
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.property (le_of_eq hz.symm)⟩ =
     equilateralQuotMk (hconn := hconn) (M.edgeRev d)
-      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1),
-        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.2 (le_of_eq hz)⟩ := by
-  have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
-  have hb2 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)
-  have hre := edgeDiamond_re_mem_Ioo hface w.2
+      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val),
+        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.property (le_of_eq hz)⟩ := by
+  have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
+  have hb2 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)
+  have hre := edgeDiamond_re_mem_Ioo hface w.property
   simp only [hz, zero_div, sub_zero, Complex.sub_re, Complex.one_re, Complex.sub_im,
     Complex.one_im] at hb1 hb2
-  let s : I := ⟨w.1.re, hre.1.le, hre.2.le⟩
+  let s : I := ⟨w.val.re, hre.1.le, hre.2.le⟩
   have hsb0 := stdTriBary_regularPolyParam_three 0 s
   have h01 : (0 : Fin 3) + 1 = 1 := rfl
   have h02 : (0 : Fin 3) + 2 = 2 := rfl
   rw [h01, h02] at hsb0
   have hsb1 := stdTriBary_regularPolyParam_three 0 (unitInterval.symm s)
   rw [h01, h02, unitInterval.coe_symm_eq] at hsb1
-  have hz1 : (⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-      wedgeToStd_mem_of_edgeDiamond_nonneg hface w.2 (le_of_eq hz.symm)⟩ : stdTriangle) =
+  have hz1 : (⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+      wedgeToStd_mem_of_edgeDiamond_nonneg hface w.property (le_of_eq hz.symm)⟩ : stdTriangle) =
       ⟨regularPolyParam 3 0 s, regularPolyParam_mem_regularPolygon 3 0 s⟩ :=
     stdTriangle_ext_bary (by linarith [hb1.1, hsb0.1]) (by linarith [hb1.2.1, hsb0.2.1])
       (by linarith [hb1.2.2, hsb0.2.2])
-  have hz2 : (⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1),
-      wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.2 (le_of_eq hz)⟩ : stdTriangle) =
+  have hz2 : (⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val),
+      wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.property (le_of_eq hz)⟩ : stdTriangle) =
       ⟨regularPolyParam 3 0 (unitInterval.symm s), regularPolyParam_mem_regularPolygon 3 0 _⟩ :=
     stdTriangle_ext_bary (by linarith [hb2.1, hsb1.1]) (by linarith [hb2.2.1, hsb1.2.1])
       (by linarith [hb2.2.2, hsb1.2.2])
@@ -560,30 +560,30 @@ theorem equilateralEdgeEmbed_of_im_zero (d : M.D) (w : edgeDiamond M d) (hz : w.
 
 theorem continuous_equilateralEdgeEmbed (d : M.D) :
     Continuous (equilateralEdgeEmbed hconn hface d) := by
-  let Spos : Set (edgeDiamond M d) := {w | 0 ≤ w.1.im}
-  let Sneg : Set (edgeDiamond M d) := {w | w.1.im ≤ 0}
+  let Spos : Set (edgeDiamond M d) := {w | 0 ≤ w.val.im}
+  let Sneg : Set (edgeDiamond M d) := {w | w.val.im ≤ 0}
   have hpos_closed : IsClosed Spos :=
-    isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtype_val)
+    isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtypeVal)
   have hneg_closed : IsClosed Sneg :=
-    isClosed_le (Complex.continuous_im.comp continuous_subtype_val) continuous_const
+    isClosed_le (Complex.continuous_im.comp continuous_subtypeVal) continuous_const
   let fpos : Spos → EquilateralSurface M hconn := fun w ↦
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1.1,
-        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.1.2 w.2⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val.val,
+        wedgeToStd_mem_of_edgeDiamond_nonneg hface w.val.property w.property⟩
   let fneg : Sneg → EquilateralSurface M hconn := fun w ↦
     equilateralQuotMk (hconn := hconn) (M.edgeRev d)
-      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1.1),
-        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.1.2 w.2⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val.val),
+        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.val.property w.property⟩
   have hc_pos : Continuous fpos :=
     (continuous_equilateralQuotMk d).comp
       (Continuous.subtype_mk
-        ((continuous_wedgeToStd _).comp (continuous_subtype_val.comp continuous_subtype_val)) _)
+        ((continuous_wedgeToStd _).comp (continuous_subtypeVal.comp continuous_subtypeVal)) _)
   have hc_neg : Continuous fneg :=
     (continuous_equilateralQuotMk (M.edgeRev d)).comp
       (Continuous.subtype_mk
         ((continuous_wedgeToStd _).comp
-          (continuous_const.sub (continuous_subtype_val.comp continuous_subtype_val))) _)
-  have hcov : Spos ∪ Sneg = univ := eq_univ_of_forall fun w ↦ le_total 0 w.1.im
+          (continuous_const.sub (continuous_subtypeVal.comp continuous_subtypeVal))) _)
+  have hcov : Spos ∪ Sneg = univ := eq_univ_of_forall fun w ↦ le_total 0 w.val.im
   rw [← continuousOn_univ, ← hcov]
   refine ContinuousOn.union_of_isClosed ?_ ?_ hpos_closed hneg_closed
   · rw [continuousOn_iff_continuous_domRestrict]
@@ -617,67 +617,68 @@ variable {M : RibbonGraph.{0}} (hconn : M.IsConnected)
 
 private theorem edgeDiamond_bary_pos_upper (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     {d : M.D} {w : edgeDiamond M d} :
-    0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) ∧
-    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
+    0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) ∧
+    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
   have hk : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   have hh : 0 < 2 * equilateralApothem (M.faceDegree (M.faceOf d)) :=
     mul_pos two_pos (equilateralApothem_pos hk)
-  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
-  have hlt1 : w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.1.re :=
-    (div_lt_iff₀ hh).mpr (by linarith [w.2.1])
-  have hlt2 : w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < 1 - w.1.re :=
-    (div_lt_iff₀ hh).mpr (by linarith [w.2.2.1])
+  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
+  have hlt1 : w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.val.re :=
+    (div_lt_iff₀ hh).mpr (by linarith [w.property.1])
+  have hlt2 : w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < 1 - w.val.re :=
+    (div_lt_iff₀ hh).mpr (by linarith [w.property.2.1])
   exact ⟨by linarith [hb.1], by linarith [hb.2.1]⟩
 
 private theorem edgeDiamond_bary_pos_lower (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     {d : M.D} {w : edgeDiamond M d} :
-    0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) ∧
-    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) := by
+    0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) ∧
+    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) := by
   have hk : 3 ≤ M.faceDegree (M.faceOf (M.edgeRev d)) := hface _
   have hh : 0 < 2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d))) :=
     mul_pos two_pos (equilateralApothem_pos hk)
-  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)
-  rcases w.2 with ⟨_, _, h3, h4⟩
+  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)
+  rcases w.property with ⟨_, _, h3, h4⟩
   simp only [Complex.sub_re, Complex.one_re, Complex.sub_im, Complex.one_im, zero_sub] at hb
-  have hlt1 : -w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))) < w.1.re :=
+  have hlt1 : -w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf
+      (M.edgeRev d)))) < w.val.re :=
     (div_lt_iff₀ hh).mpr (by linarith)
   have hlt2 :
-      -w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))) < 1 - w.1.re :=
+      -w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))) < 1 - w.val.re :=
     (div_lt_iff₀ hh).mpr (by linarith)
   exact ⟨by linarith [hb.1], by linarith [hb.2.1]⟩
 
 private theorem equilateralEdgeEmbed_upper_ne_lower (d : M.D)
-    (w₁ w₂ : edgeDiamond M d) (hi1 : 0 ≤ w₁.1.im) (hi2 : w₂.1.im < 0) :
+    (w₁ w₂ : edgeDiamond M d) (hi1 : 0 ≤ w₁.val.im) (hi2 : w₂.val.im < 0) :
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1,
-        wedgeToStd_mem_of_edgeDiamond_nonneg hface w₁.2 hi1⟩ ≠
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val,
+        wedgeToStd_mem_of_edgeDiamond_nonneg hface w₁.property hi1⟩ ≠
     equilateralQuotMk (hconn := hconn) (M.edgeRev d)
-      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₂.1),
-        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w₂.2 hi2.le⟩ := by
+      ⟨wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₂.val),
+        wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w₂.property hi2.le⟩ := by
   intro h
   have hk1 : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   have hk2 : 3 ≤ M.faceDegree (M.faceOf (M.edgeRev d)) := hface _
   have hd_ne : d ≠ M.edgeRev d := (M.edgeRev_ne d).symm
-  by_cases hi1_zero : w₁.1.im = 0
+  by_cases hi1_zero : w₁.val.im = 0
   · rw [equilateralEdgeEmbed_of_im_zero hconn hface d w₁ hi1_zero] at h
     have hc := congrArg (centerHeight (hconn := hconn)) h
     simp only [centerHeight_equilateralQuotMk] at hc
-    have hb1 := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.1)).2.2
-    have hb2 := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₂.1)).2.2
+    have hb1 := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.val)).2.2
+    have hb2 := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₂.val)).2.2
     have hh2 : 0 < equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d))) :=
       equilateralApothem_pos hk2
     simp only [Complex.sub_im, Complex.one_im, zero_sub, hi1_zero, neg_zero, zero_div] at hb1 hb2
-    have hpos2 : 0 < -w₂.1.im / equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d))) :=
+    have hpos2 : 0 < -w₂.val.im / equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d))) :=
       div_pos (by linarith) hh2
     linarith
-  · have hi1_pos : 0 < w₁.1.im := lt_of_le_of_ne hi1 (Ne.symm hi1_zero)
+  · have hi1_pos : 0 < w₁.val.im := lt_of_le_of_ne hi1 (Ne.symm hi1_zero)
     rw [equilateralQuotMk_eq_iff] at h
-    have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1
+    have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val
     have hh1 : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) := equilateralApothem_pos hk1
-    have hc1_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1) := by
+    have hc1_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val) := by
       rw [hb1.2.2]; exact div_pos hi1_pos hh1
     have hpos1 := edgeDiamond_bary_pos_upper hface (w := w₁)
-    have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1)
+    have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val)
     rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
     · linarith [hpos1.1, hpos1.2]
     · linarith
@@ -693,56 +694,56 @@ theorem equilateralEdgeEmbed_injective (d : M.D) :
   have hk2 : 3 ≤ M.faceDegree (M.faceOf (M.edgeRev d)) := hface _
   have hd_ne : d ≠ M.edgeRev d := (M.edgeRev_ne d).symm
   dsimp only [equilateralEdgeEmbed] at h
-  by_cases hi1 : 0 ≤ w₁.1.im
+  by_cases hi1 : 0 ≤ w₁.val.im
   · rw [dite_eq_left hi1] at h
-    by_cases hi2 : 0 ≤ w₂.1.im
+    by_cases hi2 : 0 ≤ w₂.val.im
     · rw [dite_eq_left hi2] at h
       rw [equilateralQuotMk_eq_iff] at h
       have hpos1 := edgeDiamond_bary_pos_upper hface (w := w₁)
-      have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1)
+      have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val)
       rcases h with ⟨_, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, _, _, he⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
       · linarith [hpos1.1, hpos1.2]
       · rcases hv with ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ <;>
           linarith [hpos1.1, hpos1.2]
       · rcases he with ⟨_, hz⟩ | ⟨hne, _, _⟩
         · have hval := congrArg Subtype.val hz
-          exact Subtype.ext ((stdToWedge_wedgeToStd hk1 w₁.1).symm.trans
-            ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk1 w₂.1)))
+          exact Subtype.ext ((stdToWedge_wedgeToStd hk1 w₁.val).symm.trans
+            ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk1 w₂.val)))
         · exact absurd hne hd_ne
       · rcases hs with ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ <;>
           linarith [hpos1.1, hpos1.2]
-      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) heq
-        exact Subtype.ext ((stdToWedge_wedgeToStd hk1 w₁.1).symm.trans
-          ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk1 w₂.1)))
+      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) heq
+        exact Subtype.ext ((stdToWedge_wedgeToStd hk1 w₁.val).symm.trans
+          ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk1 w₂.val)))
     · rw [dite_eq_right hi2] at h
       exact absurd h (equilateralEdgeEmbed_upper_ne_lower hconn hface d w₁ w₂ hi1 (not_le.mp hi2))
   · rw [dite_eq_right hi1] at h
-    by_cases hi2 : 0 ≤ w₂.1.im
+    by_cases hi2 : 0 ≤ w₂.val.im
     · rw [dite_eq_left hi2] at h
       exact absurd h.symm
         (equilateralEdgeEmbed_upper_ne_lower hconn hface d w₂ w₁ hi2 (not_le.mp hi1))
     · rw [dite_eq_right hi2] at h
       push Not at hi1 hi2
       rw [equilateralQuotMk_eq_iff] at h
-      have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.1)
+      have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.val)
       have hh2 : 0 < equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d))) :=
         equilateralApothem_pos hk2
       have hc1_pos :
-          0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.1)) := by
+          0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.val)) := by
         rw [hb1.2.2]; simp only [Complex.sub_im, Complex.one_im, zero_sub]
         exact div_pos (by linarith) hh2
       have hpos1 := edgeDiamond_bary_pos_lower hface (w := w₁)
       have hsum1 :=
-        stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.1))
+        stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w₁.val))
       rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
       · linarith [hpos1.1, hpos1.2]
       · linarith
       · linarith
       · rcases hs with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ <;> linarith [hpos1.1, hpos1.2]
-      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) heq
-        have hsub : 1 - w₁.1 = 1 - w₂.1 :=
-          (stdToWedge_wedgeToStd hk2 (1 - w₁.1)).symm.trans
-            ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk2 (1 - w₂.1)))
+      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) heq
+        have hsub : 1 - w₁.val = 1 - w₂.val :=
+          (stdToWedge_wedgeToStd hk2 (1 - w₁.val)).symm.trans
+            ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk2 (1 - w₂.val)))
         exact Subtype.ext (by linear_combination -hsub)
 
 /-- Open kite/diamond domain around the open right spoke `side 1` of dart `d`:
@@ -924,72 +925,72 @@ theorem wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right {k : ℕ} (hk : 3 �
 def equilateralSpokeEmbed (hconn : M.IsConnected) (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (d : M.D) (w : spokeDiamond (M.faceDegree (M.faceOf d))) : EquilateralSurface M hconn :=
   if hleft :
-      w.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re) then
+      w.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re) then
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.2 hleft⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.property hleft⟩
   else
     equilateralQuotMk (hconn := hconn) (M.facePerm d)
       ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1),
-        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.2
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val),
+        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.property
           (le_of_lt (not_le.mp hleft))⟩
 
 theorem equilateralSpokeEmbed_on_line (d : M.D)
     (w : spokeDiamond (M.faceDegree (M.faceOf d)))
-    (heq : w.1.im = 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re)) :
+    (heq : w.val.im = 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re)) :
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.2 heq.le⟩ =
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.property heq.le⟩ =
     equilateralQuotMk (hconn := hconn) (M.facePerm d)
       ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1),
-        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.2 heq.ge⟩ := by
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val),
+        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.property heq.ge⟩ := by
   have hk : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   have hh : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) := equilateralApothem_pos hk
   rw [equilateralQuotMk_eq_iff]
-  have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
+  have hb1 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
   have hb2 := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d))
-    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)
-  have ha0 : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) = 0 := by
+    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)
+  have ha0 : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) = 0 := by
     rw [hb1.1, heq]; field_simp [hh.ne']; ring
   have hb2_0 : stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) = 0 := by
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) = 0 := by
     rw [spokeRotToNext_bary1_eq_neg_bary0 hk, ha0, neg_zero]
-  set c := w.1.im / equilateralApothem (M.faceDegree (M.faceOf d))
-  have hc_pos : 0 < c := div_pos w.2.1.1 hh
+  set c := w.val.im / equilateralApothem (M.faceDegree (M.faceOf d))
+  have hc_pos : 0 < c := div_pos w.property.1.1 hh
   have hc_lt1 : c < 1 := by
-    have : w.1.im < equilateralApothem (M.faceDegree (M.faceOf d)) := by
-      have h1 := w.2.1.2
+    have : w.val.im < equilateralApothem (M.faceDegree (M.faceOf d)) := by
+      have h1 := w.property.1.2
       linarith
     exact (div_lt_one hh).mpr this
-  have hw_ray : w.1 = wedgeApex (M.faceDegree (M.faceOf d)) +
+  have hw_ray : w.val = wedgeApex (M.faceDegree (M.faceOf d)) +
       ((1 - c : ℝ) : ℂ) * (1 - wedgeApex (M.faceDegree (M.faceOf d))) := by
     apply Complex.ext
     · simp only [wedgeApex, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.sub_re,
         Complex.one_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, sub_zero,
         Complex.add_im, Complex.mul_im, Complex.sub_im, Complex.one_im, mul_one, add_zero,
         zero_add]
-      have : 1 - w.1.re - c / 2 = 0 := by
-        have hc2 : w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) = c / 2 := by
+      have : 1 - w.val.re - c / 2 = 0 := by
+        have hc2 : w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) = c / 2 := by
           dsimp only [c]; ring
         rw [← hc2, ← hb1.1]; exact ha0
       linarith
     · simp only [wedgeApex, Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
         Complex.I_im, Complex.I_re, mul_one, zero_add, Complex.sub_re, Complex.one_re,
         Complex.sub_im, Complex.one_im, mul_zero, add_zero]
-      have hc_im : c * equilateralApothem (M.faceDegree (M.faceOf d)) = w.1.im :=
-        div_mul_cancel₀ w.1.im hh.ne'
+      have hc_im : c * equilateralApothem (M.faceDegree (M.faceOf d)) = w.val.im :=
+        div_mul_cancel₀ w.val.im hh.ne'
       linarith
-  have hrot_ray : spokeRotToNext (M.faceDegree (M.faceOf d)) w.1 =
+  have hrot_ray : spokeRotToNext (M.faceDegree (M.faceOf d)) w.val =
       wedgeApex (M.faceDegree (M.faceOf d)) +
         ((1 - c : ℝ) : ℂ) * (0 - wedgeApex (M.faceDegree (M.faceOf d))) := by
     rw [spokeRotToNext, hw_ray, add_sub_cancel_left, ← mul_assoc,
       mul_comm (Complex.exp _) ((1 - c : ℝ) : ℂ), mul_assoc,
       exp_neg_two_pi_div_mul_sub_wedgeApex hk]
   have hc2_eq : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) =
-      stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) =
+      stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
     rw [hb2.2.2, hb1.2.2, hrot_ray]
     simp only [wedgeApex, Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
       Complex.I_im, Complex.I_re, mul_one, zero_add, Complex.sub_re, Complex.zero_re,
@@ -997,63 +998,63 @@ theorem equilateralSpokeEmbed_on_line (d : M.D)
     field_simp [hh.ne']; ring
   refine Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, hc2_eq,
     Or.inr (Or.inr (Or.inl ⟨ha0, hb2_0, rfl⟩))⟩)))
-  · change 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)
+  · change 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)
     rw [hb1.2.2]; exact hc_pos
-  · change stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) < 1
+  · change stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) < 1
     rw [hb1.2.2]; exact hc_lt1
 
 theorem equilateralSpokeEmbed_of_le (d : M.D) (w : spokeDiamond (M.faceDegree (M.faceOf d)))
-    (hle : w.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re)) :
+    (hle : w.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re)) :
     equilateralSpokeEmbed hconn hface d w =
       equilateralQuotMk (hconn := hconn) d
-        ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-          wedgeToStd_mem_of_spokeDiamond_left (hface _) w.2 hle⟩ := by
+        ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+          wedgeToStd_mem_of_spokeDiamond_left (hface _) w.property hle⟩ := by
   unfold equilateralSpokeEmbed; exact dite_eq_left hle
 
 theorem equilateralSpokeEmbed_of_gt (d : M.D) (w : spokeDiamond (M.faceDegree (M.faceOf d)))
-    (hgt : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re) < w.1.im) :
+    (hgt : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re) < w.val.im) :
     equilateralSpokeEmbed hconn hface d w =
       equilateralQuotMk (hconn := hconn) (M.facePerm d)
         ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1),
-          wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.2 hgt.le⟩ := by
+            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val),
+          wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.property hgt.le⟩ := by
   unfold equilateralSpokeEmbed; exact dite_eq_right (not_le.mpr hgt)
 
 theorem continuous_equilateralSpokeEmbed (d : M.D) :
     Continuous (equilateralSpokeEmbed hconn hface d) := by
   let Sleft : Set (spokeDiamond (M.faceDegree (M.faceOf d))) :=
-    {w | w.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re)}
+    {w | w.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re)}
   let Sright : Set (spokeDiamond (M.faceDegree (M.faceOf d))) :=
-    {w | 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re) ≤ w.1.im}
+    {w | 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re) ≤ w.val.im}
   have hl_closed : IsClosed Sleft :=
-    isClosed_le (Complex.continuous_im.comp continuous_subtype_val)
+    isClosed_le (Complex.continuous_im.comp continuous_subtypeVal)
       (continuous_const.mul
-        (continuous_const.sub (Complex.continuous_re.comp continuous_subtype_val)))
+        (continuous_const.sub (Complex.continuous_re.comp continuous_subtypeVal)))
   have hr_closed : IsClosed Sright :=
     isClosed_le (continuous_const.mul
-      (continuous_const.sub (Complex.continuous_re.comp continuous_subtype_val)))
-      (Complex.continuous_im.comp continuous_subtype_val)
+      (continuous_const.sub (Complex.continuous_re.comp continuous_subtypeVal)))
+      (Complex.continuous_im.comp continuous_subtypeVal)
   let fleft : Sleft → EquilateralSurface M hconn := fun w ↦
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1.1,
-        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.1.2 w.2⟩
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val.val,
+        wedgeToStd_mem_of_spokeDiamond_left (hface _) w.val.property w.property⟩
   let fright : Sright → EquilateralSurface M hconn := fun w ↦
     equilateralQuotMk (hconn := hconn) (M.facePerm d)
       ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1.1),
-        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.1.2 w.2⟩
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val.val),
+        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w.val.property w.property⟩
   have hcl : Continuous fleft :=
     (continuous_equilateralQuotMk d).comp
       (Continuous.subtype_mk
-        ((continuous_wedgeToStd _).comp (continuous_subtype_val.comp continuous_subtype_val)) _)
+        ((continuous_wedgeToStd _).comp (continuous_subtypeVal.comp continuous_subtypeVal)) _)
   have hcr : Continuous fright :=
     (continuous_equilateralQuotMk (M.facePerm d)).comp
       (Continuous.subtype_mk
         ((continuous_wedgeToStd _).comp
           ((by unfold spokeRotToNext; fun_prop :
               Continuous (spokeRotToNext (M.faceDegree (M.faceOf d)))).comp
-            (continuous_subtype_val.comp continuous_subtype_val))) _)
-  have hcov : Sleft ∪ Sright = univ := eq_univ_of_forall fun w ↦ le_total w.1.im _
+            (continuous_subtypeVal.comp continuous_subtypeVal))) _)
+  have hcov : Sleft ∪ Sright = univ := eq_univ_of_forall fun w ↦ le_total w.val.im _
   rw [← continuousOn_univ, ← hcov]
   refine ContinuousOn.union_of_isClosed ?_ ?_ hl_closed hr_closed
   · rw [continuousOn_iff_continuous_domRestrict]
@@ -1073,48 +1074,48 @@ theorem continuous_equilateralSpokeEmbed (d : M.D) :
 
 private theorem spokeDiamond_bary1_pos_left (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     {d : M.D} {w : spokeDiamond (M.faceDegree (M.faceOf d))}
-    (hl : w.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re)) :
-    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) ∧
-    0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) ∧
-    stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) < 1 := by
+    (hl : w.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re)) :
+    0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) ∧
+    0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) ∧
+    stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) < 1 := by
   have hh : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) :=
     equilateralApothem_pos (hface _)
-  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
-  have hlt : w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.1.re :=
-    (div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.1.2])
-  refine ⟨by linarith [hb.2.1], by rw [hb.2.2]; exact div_pos w.2.1.1 hh, ?_⟩
+  have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
+  have hlt : w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.val.re :=
+    (div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.1.2])
+  refine ⟨by linarith [hb.2.1], by rw [hb.2.2]; exact div_pos w.property.1.1 hh, ?_⟩
   rw [hb.2.2, div_lt_one hh]
-  linarith [w.2.1.2]
+  linarith [w.property.1.2]
 
 private theorem spokeDiamond_bary0_pos_right (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     {d : M.D} {w : spokeDiamond (M.faceDegree (M.faceOf d))}
-    (hr : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re) ≤ w.1.im) :
+    (hr : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re) ≤ w.val.im) :
     0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) ∧
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) ∧
     0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) ∧
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) ∧
     stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) < 1 := by
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) < 1 := by
   have hk : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   have hh : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) := equilateralApothem_pos hk
   have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d))
-    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)
-  have hlt : (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1).im /
+    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)
+  have hlt : (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val).im /
       (2 * equilateralApothem (M.faceDegree (M.faceOf d))) <
-      1 - (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1).re :=
-    (div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.2.2])
+      1 - (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val).re :=
+    (div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.2.2])
   have ha0 : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) > 0 := by linarith [hb.1]
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) > 0 := by linarith [hb.1]
   have hb1_nn : 0 ≤ stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) := by
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) := by
     rw [spokeRotToNext_bary1_eq_neg_bary0 hk]
-    have hb0_w := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1).1
-    have : 1 - w.1.re ≤ w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
+    have hb0_w := (stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val).1
+    have : 1 - w.val.re ≤ w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
       (le_div_iff₀ (mul_pos two_pos hh)).mpr (by linarith)
     linarith
   have hsum := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d))
-    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1))
-  exact ⟨ha0, by rw [hb.2.2]; exact div_pos w.2.2.1 hh, by linarith⟩
+    (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val))
+  exact ⟨ha0, by rw [hb.2.2]; exact div_pos w.property.2.1 hh, by linarith⟩
 
 private theorem facePerm_ne_self_of_ge_three (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (d : M.D) : M.facePerm d ≠ d := by
@@ -1127,30 +1128,30 @@ private theorem facePerm_ne_self_of_ge_three (hface : ∀ f : M.Face, 3 ≤ M.fa
 
 private theorem equilateralSpokeEmbed_left_ne_right (d : M.D)
     (w₁ w₂ : spokeDiamond (M.faceDegree (M.faceOf d)))
-    (hl1 : w₁.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.1.re))
-    (hr2 : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.1.re) < w₂.1.im) :
+    (hl1 : w₁.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.val.re))
+    (hr2 : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.val.re) < w₂.val.im) :
     equilateralQuotMk (hconn := hconn) d
-      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1,
-        wedgeToStd_mem_of_spokeDiamond_left (hface _) w₁.2 hl1⟩ ≠
+      ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val,
+        wedgeToStd_mem_of_spokeDiamond_left (hface _) w₁.property hl1⟩ ≠
     equilateralQuotMk (hconn := hconn) (M.facePerm d)
       ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.1),
-        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w₂.2 hr2.le⟩ := by
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.val),
+        wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) w₂.property hr2.le⟩ := by
   have hk : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   have hh : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) := equilateralApothem_pos hk
   intro h
-  by_cases heq1 : w₁.1.im = 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.1.re)
+  by_cases heq1 : w₁.val.im = 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.val.re)
   · rw [equilateralSpokeEmbed_on_line hconn hface d w₁ heq1] at h
     rw [equilateralQuotMk_eq_iff] at h
     have hp1 := spokeDiamond_bary0_pos_right hface heq1.ge
     have hp2 := spokeDiamond_bary0_pos_right hface hr2.le
-    have hb2_0_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₂.1) < 0 := by
-      rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₂.1).1]
-      have : 1 - w₂.1.re < w₂.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
+    have hb2_0_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₂.val) < 0 := by
+      rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₂.val).1]
+      have : 1 - w₂.val.re < w₂.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
         (lt_div_iff₀ (mul_pos two_pos hh)).mpr (by linarith)
       linarith
     have hb2_1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.1)) := by
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.val)) := by
       rw [spokeRotToNext_bary1_eq_neg_bary0 hk]; linarith
     rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, h1, _, _⟩
     · linarith [hp1.2.2]
@@ -1158,18 +1159,18 @@ private theorem equilateralSpokeEmbed_left_ne_right (d : M.D)
     · linarith [hp1.2.1]
     · rcases hs with ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ <;>
         linarith [hp1.1, hp2.1, hb2_1_pos]
-    · have ha1_0 : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1) = 0 := by
-        rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1).1, heq1]
+    · have ha1_0 : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val) = 0 := by
+        rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val).1, heq1]
         field_simp [hh.ne']; ring
       have hb1_0 : stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.1)) = 0 := by
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.val)) = 0 := by
         rw [spokeRotToNext_bary1_eq_neg_bary0 hk, ha1_0, neg_zero]
       linarith [h1]
-  · have hlt1 : w₁.1.im < 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.1.re) :=
+  · have hlt1 : w₁.val.im < 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.val.re) :=
       lt_of_le_of_ne hl1 heq1
-    have ha1_pos : 0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1) := by
-      rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1).1]
-      have : w₁.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < 1 - w₁.1.re :=
+    have ha1_pos : 0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val) := by
+      rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val).1]
+      have : w₁.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < 1 - w₁.val.re :=
         (div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith)
       linarith
     have hp1 := spokeDiamond_bary1_pos_left hface hl1
@@ -1186,40 +1187,40 @@ theorem equilateralSpokeEmbed_injective (d : M.D) :
   have hk : 3 ≤ M.faceDegree (M.faceOf d) := hface _
   intro w₁ w₂ h
   dsimp only [equilateralSpokeEmbed] at h
-  by_cases hl1 : w₁.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.1.re)
+  by_cases hl1 : w₁.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₁.val.re)
   · rw [dite_eq_left hl1] at h
-    by_cases hl2 : w₂.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.1.re)
+    by_cases hl2 : w₂.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.val.re)
     · rw [dite_eq_left hl2] at h
       rw [equilateralQuotMk_eq_iff] at h
       have hp1 := spokeDiamond_bary1_pos_left hface hl1
       have hp2 := spokeDiamond_bary1_pos_left hface hl2
-      have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1)
+      have hsum1 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val)
       rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, hc_eq, hs⟩ | ⟨_, _, _, heq⟩
       · linarith [hp1.2.2]
       · linarith [hp1.2.1]
       · linarith [hp1.2.1]
       · rcases hs with ⟨ha1, ha2, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩
-        · have hz : wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1 =
-              wedgeToStd (M.faceDegree (M.faceOf d)) w₂.1 := by
-            have hsum2 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₂.1)
+        · have hz : wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val =
+              wedgeToStd (M.faceDegree (M.faceOf d)) w₂.val := by
+            have hsum2 := stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w₂.val)
             exact congrArg Subtype.val (stdTriangle_ext_bary
-              (z := ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1,
-                wedgeToStd_mem_of_spokeDiamond_left hk w₁.2 hl1⟩)
-              (w := ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₂.1,
-                wedgeToStd_mem_of_spokeDiamond_left hk w₂.2 hl2⟩)
+              (z := ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val,
+                wedgeToStd_mem_of_spokeDiamond_left hk w₁.property hl1⟩)
+              (w := ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w₂.val,
+                wedgeToStd_mem_of_spokeDiamond_left hk w₂.property hl2⟩)
               (ha1.trans ha2.symm) (by linarith) hc_eq.symm)
-          exact Subtype.ext ((stdToWedge_wedgeToStd hk w₁.1).symm.trans
-            ((congrArg (stdToWedge _) hz).trans (stdToWedge_wedgeToStd hk w₂.1)))
+          exact Subtype.ext ((stdToWedge_wedgeToStd hk w₁.val).symm.trans
+            ((congrArg (stdToWedge _) hz).trans (stdToWedge_wedgeToStd hk w₂.val)))
         · linarith [hp1.1]
         · linarith [hp2.1]
         · linarith [hp1.1]
-      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) heq
-        exact Subtype.ext ((stdToWedge_wedgeToStd hk w₁.1).symm.trans
-          ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk w₂.1)))
+      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) heq
+        exact Subtype.ext ((stdToWedge_wedgeToStd hk w₁.val).symm.trans
+          ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk w₂.val)))
     · rw [dite_eq_right hl2] at h
       exact absurd h (equilateralSpokeEmbed_left_ne_right hconn hface d w₁ w₂ hl1 (not_le.mp hl2))
   · rw [dite_eq_right hl1] at h
-    by_cases hl2 : w₂.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.1.re)
+    by_cases hl2 : w₂.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w₂.val.re)
     · rw [dite_eq_left hl2] at h
       exact absurd h.symm
         (equilateralSpokeEmbed_left_ne_right hconn hface d w₂ w₁ hl2 (not_le.mp hl1))
@@ -1228,26 +1229,26 @@ theorem equilateralSpokeEmbed_injective (d : M.D) :
       rw [equilateralQuotMk_eq_iff] at h
       have hp1 := spokeDiamond_bary0_pos_right hface hl1.le
       have hh : 0 < equilateralApothem (M.faceDegree (M.faceOf d)) := equilateralApothem_pos hk
-      have ha1_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1) < 0 := by
-        rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.1).1]
-        have : 1 - w₁.1.re < w₁.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
+      have ha1_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val) < 0 := by
+        rw [(stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w₁.val).1]
+        have : 1 - w₁.val.re < w₁.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) :=
           (lt_div_iff₀ (mul_pos two_pos hh)).mpr (by linarith)
         linarith
       have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.1)) := by
+          (spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.val)) := by
         rw [spokeRotToNext_bary1_eq_neg_bary0 hk]; linarith
       rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
       · linarith [hp1.2.2]
       · linarith [hp1.2.1]
       · linarith [hp1.2.1]
       · rcases hs with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ <;> linarith [hp1.1, hb1_pos]
-      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) heq
-        have hrot : spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.1 =
-            spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.1 :=
+      · have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) heq
+        have hrot : spokeRotToNext (M.faceDegree (M.faceOf d)) w₁.val =
+            spokeRotToNext (M.faceDegree (M.faceOf d)) w₂.val :=
           (stdToWedge_wedgeToStd hk _).symm.trans
             ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk _))
-        exact Subtype.ext ((spokeRotFromNext_toNext _ w₁.1).symm.trans
-          ((congrArg (spokeRotFromNext _) hrot).trans (spokeRotFromNext_toNext _ w₂.1)))
+        exact Subtype.ext ((spokeRotFromNext_toNext _ w₁.val).symm.trans
+          ((congrArg (spokeRotFromNext _) hrot).trans (spokeRotFromNext_toNext _ w₂.val)))
 
 end SpokeFaceVert
 

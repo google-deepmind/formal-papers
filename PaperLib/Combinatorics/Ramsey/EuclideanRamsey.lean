@@ -51,6 +51,11 @@ Foundational structural theory of Euclidean Ramsey configurations in `EuclideanS
   `Combinatorics.IsTransitiveEuclideanSet`, `Combinatorics.IsSubtransitive`,
   `Combinatorics.IsSubtransitive.cospherical`, `Combinatorics.SphericalSetsRamseyConjecture`,
   `Combinatorics.SubtransitiveRamseyConjecture`, `Combinatorics.ConlonWuLineRamseyConjecture`.
+
+## References
+
+* David Conlon, Jakob Führer, *Non-spherical sets versus lines in Euclidean Ramsey theory*,
+  arXiv:2406.07718 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,27 +109,28 @@ variable {E F : Type*} [PseudoMetricSpace E] [PseudoMetricSpace F]
 
 /-- The empty subsets of any two pseudometric spaces are congruent. -/
 theorem areCongruent_empty : (∅ : Set E).AreCongruent (∅ : Set F) :=
-  (Set.areCongruent_def _ _).mpr ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ x.2.elim⟩
+  (Set.areCongruent_def _ _).mpr ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ x.property.elim⟩
 
 /-- Congruence preserves and reflects emptiness. -/
 theorem AreCongruent.eq_empty_iff {X : Set E} {Y : Set F} (h : X.AreCongruent Y) :
     X = ∅ ↔ Y = ∅ := by
   obtain ⟨e, _⟩ := (Set.areCongruent_def X Y).mp h
   simp only [Set.eq_empty_iff_forall_notMem]
-  exact ⟨fun hX y hy ↦ hX (e.symm ⟨y, hy⟩).1 (e.symm ⟨y, hy⟩).2,
-    fun hY x hx ↦ hY (e ⟨x, hx⟩).1 (e ⟨x, hx⟩).2⟩
+  exact ⟨fun hX y hy ↦ hX (e.symm ⟨y, hy⟩).val (e.symm ⟨y, hy⟩).property,
+    fun hY x hx ↦ hY (e ⟨x, hx⟩).val (e ⟨x, hx⟩).property⟩
 
 /-- Restricting `X.AreCongruent Y` to `X' ⊆ X` yields a congruent subset `Y' ⊆ Y`. -/
 theorem AreCongruent.exists_subset {X X' : Set E} {Y : Set F} (hsub : X' ⊆ X)
     (h : X.AreCongruent Y) : ∃ Y' ⊆ Y, X'.AreCongruent Y' := by
   obtain ⟨e, he⟩ := (Set.areCongruent_def X Y).mp h
-  let g : X' → F := fun x ↦ (e ⟨x.1, hsub x.2⟩ : F)
+  let g : X' → F := fun x ↦ (e ⟨x.val, hsub x.property⟩ : F)
   have hg_inj : Function.Injective g := fun a b hab ↦ by
-    have heq : (⟨a.1, hsub a.2⟩ : X) = ⟨b.1, hsub b.2⟩ := e.injective (Subtype.ext hab)
+    have heq : (⟨a.val, hsub a.property⟩ : X) = ⟨b.val, hsub b.property⟩ :=
+        e.injective (Subtype.ext hab)
     exact Subtype.ext (by simpa using congrArg Subtype.val heq)
-  exact ⟨Set.range g, fun _ ⟨x, hx⟩ ↦ hx ▸ (e ⟨x.1, hsub x.2⟩).2,
+  exact ⟨Set.range g, fun _ ⟨x, hx⟩ ↦ hx ▸ (e ⟨x.val, hsub x.property⟩).property,
     (Set.areCongruent_def _ _).mpr
-      ⟨Equiv.ofInjective g hg_inj, fun a b ↦ he ⟨a.1, hsub a.2⟩ ⟨b.1, hsub b.2⟩⟩⟩
+      ⟨Equiv.ofInjective g hg_inj, fun a b ↦ he ⟨a.val, hsub a.property⟩ ⟨b.val, hsub b.property⟩⟩⟩
 
 /-- Transporting an injective enumeration `p : Fin s ↪ E` of `X` along `X.AreCongruent Y` produces
 an injective enumeration `x : Fin s ↪ F` of `Y` with identical pairwise distances. -/
@@ -139,8 +145,8 @@ theorem AreCongruent.exists_embedding_dist_eq {s : ℕ} {p : Fin s ↪ E} {X : S
   refine ⟨⟨xFun, hx_inj⟩, ?_, fun j k ↦ (he.dist_eq (pSub j) (pSub k)).symm⟩
   ext y
   simp only [Set.mem_range]
-  refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e (pSub j)).2, fun hy ↦ ?_⟩
-  obtain ⟨j, hj⟩ : (e.symm ⟨y, hy⟩ : E) ∈ Set.range p := hp.symm ▸ (e.symm ⟨y, hy⟩).2
+  refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e (pSub j)).property, fun hy ↦ ?_⟩
+  obtain ⟨j, hj⟩ : (e.symm ⟨y, hy⟩ : E) ∈ Set.range p := hp.symm ▸ (e.symm ⟨y, hy⟩).property
   have hpj : pSub j = e.symm ⟨y, hy⟩ := Subtype.ext hj
   exact ⟨j, by simp [xFun, hpj]⟩
 
@@ -173,9 +179,9 @@ theorem areCongruent_pair_of_dist_eq {x₀ x₁ : E} {y₀ y₁ : F} (hd : dist 
     have hyy : y₀ ≠ y₁ := fun h ↦ hxx (dist_eq_zero.mp (by simpa [h] using hd))
     rw [Set.areCongruent_def]
     let fwd : ({x₀, x₁} : Set E) → ({y₀, y₁} : Set F) :=
-      fun u ↦ if u.1 = x₀ then ⟨y₀, by simp⟩ else ⟨y₁, by simp⟩
+      fun u ↦ if u.val = x₀ then ⟨y₀, by simp⟩ else ⟨y₁, by simp⟩
     let inv : ({y₀, y₁} : Set F) → ({x₀, x₁} : Set E) :=
-      fun v ↦ if v.1 = y₀ then ⟨x₀, by simp⟩ else ⟨x₁, by simp⟩
+      fun v ↦ if v.val = y₀ then ⟨x₀, by simp⟩ else ⟨x₁, by simp⟩
     have hfwd₀ : fwd ⟨x₀, by simp⟩ = ⟨y₀, by simp⟩ := by simp [fwd]
     have hfwd₁ : fwd ⟨x₁, by simp⟩ = ⟨y₁, by simp⟩ := by simp [fwd, Ne.symm hxx]
     have hinv₀ : inv ⟨y₀, by simp⟩ = ⟨x₀, by simp⟩ := by simp [inv]
@@ -288,7 +294,7 @@ private lemma cospherical_of_areCongruent {d₁ d₂ : ℕ}
         ‖u₂ x - ∑ a ∈ w.support, w a • u₂ a‖ ^ 2 =
           ‖u₁ x - ∑ a ∈ w.support, w a • u₁ a‖ ^ 2 := by
       rw [norm_sub_sq_real (u₂ x) _, norm_sub_sq_real (u₁ x) _, hu_sq, hmid, hquad]
-    rw [hdiff₂, hsq_eq, ← hdiff₁, hc₁_sph x.1 x.2]
+    rw [hdiff₂, hsq_eq, ← hdiff₁, hc₁_sph x.val x.property]
 
 /-- Cosphericality is unconditionally invariant under `Set.AreCongruent` between arbitrary subsets
 of Euclidean spaces of possibly different dimensions. -/
@@ -337,7 +343,7 @@ theorem cospherical_iff_exists_isometry_mem_sphere {d : ℕ} (X : Set (Euclidean
   · rintro ⟨N, c, r, Y, hr, hY, hXY⟩
     obtain ⟨e, he⟩ := (Set.areCongruent_def X Y).mp hXY
     exact ⟨N, c, r, fun x ↦ (e x : EuclideanSpace ℝ (Fin N)), hr,
-      fun x₁ x₂ ↦ (he x₁ x₂).symm, fun x ↦ hY (e x).2⟩
+      fun x₁ x₂ ↦ (he x₁ x₂).symm, fun x ↦ hY (e x).property⟩
   · rintro ⟨N, c, r, f, hr, hf, hmem⟩
     exact ⟨N, c, r, Set.range f, hr, fun _ ⟨x, hx⟩ ↦ hx ▸ hmem x,
       (Set.areCongruent_def _ _).mpr
@@ -411,11 +417,11 @@ theorem exists_zeroSum_sq_norm_invariant_of_not_cospherical {d : ℕ}
   let s : ℕ := F.card
   let eF : Fin s ≃ F := F.equivFin.symm
   let p : Fin s ↪ EuclideanSpace ℝ (Fin d) :=
-    ⟨fun j ↦ (eF j).1, fun j k hjk ↦ eF.injective (Subtype.ext hjk)⟩
+    ⟨fun j ↦ (eF j).val, fun j k hjk ↦ eF.injective (Subtype.ext hjk)⟩
   have hp_range : Set.range p = X := by
     ext y
     simp only [p, Set.mem_range]
-    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ hfin.mem_toFinset.mp (eF j).2,
+    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ hfin.mem_toFinset.mp (eF j).property,
       fun hy ↦ ⟨eF.symm ⟨y, hfin.mem_toFinset.mpr hy⟩,
         congrArg Subtype.val (eF.apply_symm_apply _)⟩⟩
   have hs_pos : 0 < s := by
@@ -587,7 +593,7 @@ theorem hasIsometricCopyIn_iff_exists_isometry {E F : Type*} [MetricSpace E]
   constructor
   · rintro ⟨Y, hYS, hXY⟩
     obtain ⟨e, he⟩ := (Set.areCongruent_def X Y).mp hXY
-    exact ⟨fun x ↦ (e x : F), fun x₁ x₂ ↦ (he x₁ x₂).symm, fun x ↦ hYS (e x).2⟩
+    exact ⟨fun x ↦ (e x : F), fun x₁ x₂ ↦ (he x₁ x₂).symm, fun x ↦ hYS (e x).property⟩
   · rintro ⟨f, hf, hS⟩
     have hinj : Function.Injective f := fun x₁ x₂ hfx ↦
       edist_eq_zero.mp (by rw [← hf.edist_eq, hfx, edist_self])
@@ -926,9 +932,9 @@ theorem exists_sq_norm_eq_quadratic_of_areCongruent_lineProg
     constructor
     · rintro ⟨j, hj, rfl⟩
       rw [hw_apply hj]
-      exact (e (pt j hj)).2
+      exact (e (pt j hj)).property
     · intro hy
-      obtain ⟨j, hj_coe, hpt⟩ := (e.symm ⟨y, hy⟩).2
+      obtain ⟨j, hj_coe, hpt⟩ := (e.symm ⟨y, hy⟩).property
       have hj : j ∈ Finset.Icc 1 m := Finset.mem_coe.mp hj_coe
       have heq : pt j hj = e.symm ⟨y, hy⟩ := Subtype.ext hpt
       refine ⟨j, hj, ?_⟩
@@ -1003,7 +1009,7 @@ private lemma exists_int_zeroSum_decomp {s : ℕ} {c : Fin s → ℝ} (hc_sum : 
   have hr_sum : ∀ k : Fin t, ∑ j : Fin s, rCoord j k = 0 := fun k ↦ by
     have hsumV : ∑ j : Fin s, cV j = 0 := Subtype.ext (by simpa [cV] using hc_sum)
     have hrepr := congrArg (fun f : Fin t →₀ ℚ ↦ f k) (map_sum bV.repr cV Finset.univ)
-    rw [hsumV, map_zero, Finsupp.zero_apply] at hrepr
+    rw [hsumV, map_zero, zero_apply] at hrepr
     simpa [rCoord, Finsupp.sum_fintype] using hrepr.symm
   let D : ℕ := ∏ j : Fin s, ∏ k : Fin t, (rCoord j k).den
   have hD_pos : 0 < D :=
@@ -1082,12 +1088,12 @@ theorem IsEuclideanRamsey.cospherical {d : ℕ} {X : Set (EuclideanSpace ℝ (Fi
     have h0 : B' = 0 := by rw [← hx_eq_B']; simp [hzero]
     linarith
   obtain ⟨j₀, k₀, hqj₀k₀⟩ := hq_exists_ne
-  let uRes : Fin t → ℤ := fun k ↦ ((eCol.symm i k).1 : ℤ)
+  let uRes : Fin t → ℤ := fun k ↦ ((eCol.symm i k).val : ℤ)
   have hmod_eq : ∀ j : Fin s, ∀ k : Fin t, ⌊a k * ‖x j‖ ^ 2⌋ % (pMod : ℤ) = uRes k :=
     fun j k ↦ by
       have hxj : x j ∈ Y := hx_range ▸ Set.mem_range_self j
       have hci : colTuple (x j) = eCol.symm i := by simpa using congrArg eCol.symm (hcY (x j) hxj)
-      have hck := congrArg (fun m : Fin pMod ↦ (m.1 : ℤ)) (congrFun hci k)
+      have hck := congrArg (fun m : Fin pMod ↦ (m.val : ℤ)) (congrFun hci k)
       have h0 : 0 ≤ ⌊a k * ‖x j‖ ^ 2⌋ % (pMod : ℤ) := Int.emod_nonneg _ hpMod_zpos.ne'
       simpa [colTuple, Int.toNat_of_nonneg h0] using hck
   let S : ℤ := ∑ j : Fin s, ∑ k : Fin t, q j k * ⌊a k * ‖x j‖ ^ 2⌋
@@ -1160,7 +1166,7 @@ theorem IsEuclideanRamsey.exists_euclideanRamseyArrow₂ {d₁ d₂ : ℕ}
   · let FK : Finset (EuclideanSpace ℝ (Fin d₂)) := hK.toFinset
     let m : ℕ := FK.card
     let eK : Fin m ≃ FK := FK.equivFin.symm
-    let z : Fin m → EuclideanSpace ℝ (Fin d₂) := fun j ↦ (eK j).1
+    let z : Fin m → EuclideanSpace ℝ (Fin d₂) := fun j ↦ (eK j).val
     obtain ⟨n₀, hn₀⟩ := hX m
     refine ⟨n₀ + d₂, fun c ↦ ?_⟩
     by_cases hslice : ∃ u : EuclideanSpace ℝ (Fin n₀), ∀ j : Fin m, c (orthPair u (z j)) = 1

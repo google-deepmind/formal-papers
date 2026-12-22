@@ -48,6 +48,12 @@ charging inequality:
   `AdaptiveSubmodular.isKIndepFamily_two_starTwoFamilyFinThree`,
   `AdaptiveSubmodular.not_isKIndepFamily_one_starTwoFamilyFinThree`.
 * `AdaptiveSubmodular.IsKIndepFamily.sum_le_mul_sum_of_prefix_chain`.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

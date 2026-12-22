@@ -595,7 +595,7 @@ theorem theorem_2_7_proof {G : Hypergraph α β} {θ : ℕ} (hθ : 1 ≤ θ)
       apply hax2 hAB hAB hAB
       simp [union_self, hAG]
     have hEB_ne : B.edgeSet.Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hEB
       apply hA_ne_G
       have hEA : A.edgeSet = G.edgeSet := by

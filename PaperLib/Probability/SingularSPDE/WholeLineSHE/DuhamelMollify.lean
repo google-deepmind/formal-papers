@@ -68,7 +68,7 @@ public theorem duhamel_posTime_mollified {μ : Measure Ω} {ℱ : Filtration ℝ
       IsLinePredictableWalshIntegrand μ ℱ T H ∧ shePosLinearMartingale α a Z φ b =ᵐ[μ] J H)
     {a t δ x C c : ℝ} (ha : 0 < a) (hat : a ≤ t) (ht : t ≤ T) (hδ : 0 < δ)
     (hC : 0 ≤ C) (hc : 0 ≤ c)
-    (hbd : ∀ (s : Ioc (0 : ℝ) T), a ≤ s.1 → s.1 ≤ t → ∀ y : ℝ,
+    (hbd : ∀ (s : Ioc (0 : ℝ) T), a ≤ s.val → s.val ≤ t → ∀ y : ℝ,
       MemLp (fun om ↦ Z om s y) 2 μ ∧ ∫ om, (Z om s y) ^ 2 ∂μ ≤ C * Real.exp (c * |y|)) :
     let H : ℝ × ℝ → Ω → ℝ := fun z om ↦
       if h : z.1 ∈ Ioc a t then
@@ -117,7 +117,7 @@ public theorem duhamel_posTime_mollified {μ : Measure Ω} {ℱ : Filtration ℝ
       ∫ y, Z om ⟨a, ha, hat.trans ht⟩ y * lineHeatKernel α (t + δ - a) (x - y)) μ :=
     hZa_prod.integral_prod_right
   -- Helper: L¹ convergence of ⟨Z_u, χ_{R_n} G_r⟩ → ∫ Z_u G_r as n → ∞
-  have hpair_lim : ∀ (u : Ioc (0 : ℝ) T) (hau : a ≤ u.1) (hut : u.1 ≤ t) {r : ℝ} (hr : 0 < r)
+  have hpair_lim : ∀ (u : Ioc (0 : ℝ) T) (hau : a ≤ u.val) (hut : u.val ≤ t) {r : ℝ} (hr : 0 < r)
       (hprod : Integrable (Function.uncurry fun (y : ℝ) (om : Ω) ↦
         Z om u y * lineHeatKernel α r (x - y)) ((volume : Measure ℝ).prod μ)),
       (∀ n, Integrable (fun om ↦ ∫ y, Z om u y * (cutoffChi (Rseq n) y *

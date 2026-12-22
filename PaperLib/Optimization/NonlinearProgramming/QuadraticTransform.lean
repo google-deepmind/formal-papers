@@ -58,6 +58,12 @@ equivalence:
 - `Optimization.dinkelbachSubproblem`, `Optimization.dinkelbachSubproblem_def`,
   `Optimization.dinkelbachSubproblem_apply`, `Optimization.div_ge_iff_dinkelbachSubproblem_nonneg`,
   `Optimization.dinkelbach_monotone_step`.
+
+## References
+
+* Liangxin Qian, Jun Zhao, *User Association and Resource Allocation in Large Language Model
+  Based Mobile Edge Computing System over 6G Wireless Communications*, arXiv:2310.17872 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

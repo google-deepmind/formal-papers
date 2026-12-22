@@ -634,11 +634,11 @@ theorem ofReal_neg_one_pow_mul_laguerrePoly_eq_circle_integral
       rw [one_pow, mul_one, neg_eq_neg_one_mul, mul_pow, mul_pow, mul_pow, mul_pow,
         zpow_neg, zpow_natCast, mul_pow, mul_inv,
         show (Complex.exp (Complex.I * θ)) ^ m = Complex.exp ((m : ℂ) * Complex.I * θ) by
-          rw [← Complex.exp_nat_mul]; congr 1; ring,
+          rw [← exp_natCast_mul]; congr 1; ring,
         show (Complex.exp (Complex.I * θ)) ^ j = Complex.exp ((j : ℂ) * Complex.I * θ) by
-          rw [← Complex.exp_nat_mul]; congr 1; ring,
+          rw [← exp_natCast_mul]; congr 1; ring,
         show ((Complex.exp (Complex.I * θ)) ^ k)⁻¹ = Complex.exp ((-(k : ℂ)) * Complex.I * θ) by
-          rw [← Complex.exp_nat_mul, ← Complex.exp_neg]; congr 1; ring,
+          rw [← exp_natCast_mul, ← Complex.exp_neg]; congr 1; ring,
         show (r : ℂ) ^ ((m : ℤ) + (j : ℤ) - (k : ℤ)) =
           (r : ℂ) ^ m * (r : ℂ) ^ j * ((r : ℂ) ^ k)⁻¹ by
           rw [zpow_sub₀ hrc, zpow_add₀ hrc, zpow_natCast, zpow_natCast, zpow_natCast,

@@ -5,7 +5,9 @@ public import Mathlib.Analysis.Complex.Exponential
 
 import PaperLib.Analysis.ODE.LyapunovComparison
 import PaperLib.Dynamics.Flow.PoincareSection
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Local Compact Sublevel Invariance, Coupled Dissipation, and Autonomous LaSalle Convergence
@@ -43,6 +45,11 @@ invariance principles on real normed and proper pseudometric spaces in `PaperLib
 * `PaperLib.Dynamics.tendsto_of_local_lasalle_with_limit`,
   `PaperLib.Dynamics.tendsto_of_local_lasalle`,
   `PaperLib.Dynamics.tendsto_infDist_zero_of_tendsto`.
+
+## References
+
+* Seung-Yeal Ha, Hansol Park, *Emergent behaviors in group ring flocks*, arXiv:2011.07717 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +128,7 @@ theorem antitoneOn_Ici_of_hasDerivWithinAt_nonpos {g g' : ℝ → ℝ} {a : ℝ}
     (hg : ContinuousOn g (Ici a))
     (hgd : ∀ s ∈ Ici a, HasDerivWithinAt g (g' s) (Ici s) s)
     (hnonpos : ∀ s ∈ Ici a, g' s ≤ 0) : AntitoneOn g (Ici a) := fun s hs _ _ hst ↦ by
-  simpa using ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+  simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
     (hg.mono (fun _ hr ↦ hs.trans hr)) (fun r hr ↦ hgd r (hs.trans hr))
     (fun r hr ↦ by simpa using hnonpos r (hs.trans hr)) hst
 
@@ -372,7 +379,7 @@ private lemma exists_shiftedLimitCurve_subseq {E : Type*} [NormedAddCommGroup E]
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   obtain ⟨L, φ, hφ, hφ_lim⟩ := CompactSpace.tendsto_subseq
     (fun n : ℕ ↦ fun q : {q : ℚ // 0 ≤ (q : ℝ)} ↦
-      (⟨z (s n + (q : ℝ)), hzK _ (add_nonneg (hs0 n) q.2)⟩ : K))
+      (⟨z (s n + (q : ℝ)), hzK _ (add_nonneg (hs0 n) q.property)⟩ : K))
   let τ : ℕ → ℝ := s ∘ φ
   have hτ0 : ∀ k, 0 ≤ τ k := fun k ↦ hs0 (φ k)
   have hM'pos : 0 < max M 1 := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
@@ -392,7 +399,7 @@ private lemma exists_shiftedLimitCurve_subseq {E : Type*} [NormedAddCommGroup E]
             (by rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hqt)]; linarith) hM'pos
         _ = ε / 3 := by field_simp [hM'pos.ne']
     have hrat :=
-      continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
+      continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hrat.cauchySeq (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     have hq_dist : dist (z (τ m + (q : ℝ))) (z (τ n + (q : ℝ))) < ε / 3 := hN m hm n hn

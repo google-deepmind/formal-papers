@@ -67,6 +67,11 @@ $t \mapsto (t + 1)^{-2}$.
   `CompletelyMonotone.not_isStieltjesFunction_inv_add_one_sq`,
   `CompletelyMonotone.exists_isGenStieltjesFunction_two_and_not_isStieltjesFunction`: strictness
   of $\mathcal{S} \subsetneq \mathcal{S}_2$.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

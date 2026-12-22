@@ -34,6 +34,11 @@ extending `InfinitySubdiff` and `PartialSubdiff`:
   `VariationalAnalysis.innerDirInfHorizonSubdiff_min_subset`.
 - `VariationalAnalysis.innerDirInfLimitingSubdiff_partial_subset`,
   `VariationalAnalysis.innerDirInfHorizonSubdiff_partial_subset`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

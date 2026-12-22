@@ -57,6 +57,11 @@ dispersive wave equations.
 
 Classical Lyapunov--Poincaré reflection argument and Banach-space implicit-function analyticity
 for reversible second-order autonomous equations `w'' = G (w, w')` near an elliptic equilibrium.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ private lemma analyticAt_postcomp_const {E : Type*} [NormedAddCommGroup E] [Norm
               Function.update (fun j ↦ v j t) i (x t + y t) := by
             funext j
             by_cases hj : j = i
-            · subst hj; simp [Function.update_self]; rfl
+            · subst hj; simp [Function.update_self]
             · simp [hj]
           have hargx : (fun j ↦ Function.update v i x j t) =
               Function.update (fun j ↦ v j t) i (x t) := by
@@ -116,7 +121,7 @@ private lemma analyticAt_postcomp_const {E : Type*} [NormedAddCommGroup E] [Norm
               Function.update (fun j ↦ v j t) i (c • x t) := by
             funext j
             by_cases hj : j = i
-            · subst hj; simp [Function.update_self]; rfl
+            · subst hj; simp [Function.update_self]
             · simp [hj]
           have hargx : (fun j ↦ Function.update v i x j t) =
               Function.update (fun j ↦ v j t) i (x t) := by
@@ -369,7 +374,7 @@ private lemma exists_analyticOnNhd_flow_around {E : Type*} [NormedAddCommGroup E
         (a - ‖η s - x₀‖) (sub_pos.mpr hηs_lt)
       refine ⟨Subtype.val ⁻¹' Metric.ball s ε,
         fun ⟨s', hs'_icc⟩ hs'_ball ↦ ⟨hs'_icc, fun τ hτ ↦ ?_⟩,
-        continuous_subtype_val.isOpen_preimage _ Metric.isOpen_ball, Metric.mem_ball_self hε⟩
+        continuous_subtypeVal.isOpen_preimage _ Metric.isOpen_ball, Metric.mem_ball_self hε⟩
       rcases le_total τ s with hτs | hsτ
       · exact hs.2 τ ⟨hτ.1, hτs⟩
       · have hτ_ball : τ ∈ Metric.ball s ε := by
@@ -384,7 +389,7 @@ private lemma exists_analyticOnNhd_flow_around {E : Type*} [NormedAddCommGroup E
           _ ≤ (a - ‖η s - x₀‖) + ‖η s - x₀‖ := add_le_add hdist_le le_rfl
           _ = a := sub_add_cancel _ _
     have hT_sub_closed : IsClosed (Subtype.val ⁻¹' T_stay : Set (Set.Icc (0 : ℝ) 1)) :=
-      hT_closed.preimage continuous_subtype_val
+      hT_closed.preimage continuous_subtypeVal
     have h0_mem : (⟨0, le_rfl, zero_le_one⟩ : Set.Icc (0 : ℝ) 1) ∈
         Subtype.val ⁻¹' T_stay := by
       refine ⟨⟨le_rfl, zero_le_one⟩, fun τ hτ ↦ ?_⟩

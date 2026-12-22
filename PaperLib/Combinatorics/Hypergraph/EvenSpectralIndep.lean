@@ -15,6 +15,11 @@ symmetric matrices and simple graphs to `Matrix.IsHermitian.eigenvalues₀` and
 `SimpleGraph.indepNum`, defines $t$-independent sets and signed adjacency tensors on
 `Hypergraph V`, and proves Hoffman-type bounds (with equality characterizations) for
 even-uniform hypergraphs.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *On the similarity of Tensors*, arXiv:1309.5189 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ private lemma card_tuples_range_eq [Fintype V] {k : ℕ} (t : Finset V) (ht : #t
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ funext fun j ↦ congrArg Subtype.val (Equiv.congr_fun h j))
     (fun e _ ↦ ⟨fun j ↦ (e j : V), Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      ext v; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2,
+      ext v; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property,
         fun hv ↦ ⟨e.symm ⟨v, Finset.mem_coe.mp hv⟩, by simp⟩⟩⟩, by ext j; rfl⟩)
   rw [heq, Fintype.card_equiv (Fintype.equivOfCardEq (by simp [ht])), Fintype.card_fin]
 private lemma prod_comp_of_range_eq_finset {k : ℕ} {t : Finset V} (ht : #t = k)
@@ -522,7 +527,7 @@ theorem IsSignedAdjTensor.minHEigenvalue_le_neg_one [Fintype V] {k : ℕ} (hk_ev
   let eqv : Fin k ≃ e := (Fintype.equivFinOfCardEq (by simp [hcard_e])).symm
   let m₀ : Fin k → V := fun j ↦ (eqv j : V)
   have hm₀ : Set.range m₀ = (e : Set V) := by
-    ext v; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eqv j).2,
+    ext v; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eqv j).property,
       fun hv ↦ ⟨eqv.symm ⟨v, Finset.mem_coe.mp hv⟩, by simp [m₀]⟩⟩
   have hc₀_abs : |A m₀| = 1 / ((k - 1).factorial : ℝ) :=
     (hA.2 m₀).1 (hm₀.symm ▸ mem_edgeFinset.mp he)

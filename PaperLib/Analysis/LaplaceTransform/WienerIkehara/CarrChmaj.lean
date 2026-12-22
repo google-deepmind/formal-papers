@@ -25,6 +25,12 @@ together with the complex-valued limit specialization and a concrete exponential
   pointwise exponential-algebraic decay asymptotics $\varphi(\xi) \sim
   \frac{\mathcal{H}(-\vartheta_0)}{\Gamma(l + 1)} \xi^l \mathrm{e}^{-\vartheta_0 \xi}$ ($l > -1$).
 - `LaplaceTransform.carr_chmaj_tauberian_exp_witness`: concrete non-vacuity witness at $l = 0$.
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

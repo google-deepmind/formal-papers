@@ -46,6 +46,12 @@ normed spaces:
   `tendsto_dist_succ_sin_log_zero`, `clusterSet_sin_log_eq_Icc`, `isConnected_clusterSet_sin_log`,
   `sin_log_nonSingleton_connected_witness`, `clusterSet_neg_one_pow_eq`,
   `not_isConnected_clusterSet_neg_one_pow`, `neg_one_pow_ostrowski_sharpness_witness`.
+
+## References
+
+* Mario González, Andrés Almansa, Mauricio Delbracio, Pablo Musé, Pauline Tan, *Solving Inverse
+  Problems by Joint Posterior Maximization with a VAE Prior*, arXiv:1911.06379 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

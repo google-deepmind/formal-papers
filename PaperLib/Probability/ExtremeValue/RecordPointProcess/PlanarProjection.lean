@@ -47,6 +47,11 @@ record submeasure `recordSubmeasure ξ`, whose coordinate pushforwards are the r
   `ProbabilityTheory.recordTimeBoxMeasure_restrict_eq`,
   `ProbabilityTheory.recordValueBoxMeasure_restrict_eq`: box-localized record projections and their
   deterministic coincidence with the global projections inside the box.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +64,7 @@ open scoped ENNReal
 namespace ProbabilityTheory
 
 private def ratPos (q : {q : ℚ // 0 < q}) : Set.Ioi (0 : ℝ) :=
-  ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩
+  ⟨(q.val : ℝ), show (0 : ℝ) < (q.val : ℝ) by exact_mod_cast q.property⟩
 
 private lemma compact_Icc_Ioi (a b : Set.Ioi (0 : ℝ)) : IsCompact (Icc a b) := by
   have himg : (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' Icc a b = Icc (a : ℝ) (b : ℝ) := by
@@ -67,7 +72,7 @@ private lemma compact_Icc_Ioi (a b : Set.Ioi (0 : ℝ)) : IsCompact (Icc a b) :=
     simp only [mem_image, mem_Icc, Subtype.exists]
     constructor
     · rintro ⟨y, _, hy, rfl⟩; exact hy
-    · intro hx; exact ⟨x, lt_of_lt_of_le a.2 hx.1, hx, rfl⟩
+    · intro hx; exact ⟨x, lt_of_lt_of_le a.property hx.1, hx, rfl⟩
   rw [Topology.IsInducing.subtypeVal.isCompact_iff, himg]
   exact isCompact_Icc
 
@@ -205,7 +210,7 @@ private lemma iUnion_rat_Iio (t : Set.Ioi (0 : ℝ)) :
   · intro hst
     obtain ⟨q, hsq, hqt⟩ := exists_rat_btwn (show (s : ℝ) < t by exact hst)
     have hqpos : (0 : ℚ) < q := by
-      have : (0 : ℝ) < (q : ℝ) := lt_trans s.2 hsq
+      have : (0 : ℝ) < (q : ℝ) := lt_trans s.property hsq
       exact_mod_cast this
     exact ⟨⟨q, hqpos⟩, hqt, hsq⟩
   · rintro ⟨q, hqt, hsq⟩
@@ -252,10 +257,10 @@ private lemma iUnion_Icc_Iio (t : Set.Ioi (0 : ℝ)) :
   simp only [mem_Iio, mem_iUnion, mem_Icc]
   constructor
   · intro hst
-    obtain ⟨a, ha0, has⟩ := exists_rat_btwn s.2
+    obtain ⟨a, ha0, has⟩ := exists_rat_btwn s.property
     obtain ⟨b, hsb, hbt⟩ := exists_rat_btwn (show (s : ℝ) < t by exact hst)
     have ha_pos : (0 : ℚ) < a := by exact_mod_cast ha0
-    have hb_pos : (0 : ℚ) < b := by exact_mod_cast (lt_trans s.2 hsb)
+    have hb_pos : (0 : ℚ) < b := by exact_mod_cast (lt_trans s.property hsb)
     exact ⟨⟨a, ha_pos⟩, ⟨b, hb_pos⟩, hbt, has.le, hsb.le⟩
   · rintro ⟨_, _, hbt, _, hsb⟩
     exact lt_of_le_of_lt hsb hbt
@@ -611,8 +616,8 @@ theorem flipExpLog_involutive : Involutive flipExpLog := fun ⟨⟨t, ht⟩, z�
 theorem continuous_flipExpLog : Continuous flipExpLog := by
   refine Continuous.prodMk ?_ ?_
   · exact (Real.continuous_exp.comp continuous_snd.neg).subtype_mk _
-  · exact Continuous.neg (Continuous.log (continuous_subtype_val.comp continuous_fst)
-      fun p ↦ p.1.2.ne')
+  · exact Continuous.neg (Continuous.log (continuous_subtypeVal.comp continuous_fst)
+      fun p ↦ p.1.property.ne')
 
 /-- `flipExpLog` is Borel measurable. -/
 @[fun_prop]
@@ -633,7 +638,7 @@ theorem recordSubmeasure_map_flipExpLog (ξ : Measure (Set.Ioi (0 : ℝ) × ℝ)
       mem_prod, mem_Iic, mem_Ioi]
     change Real.exp (-w) < Real.exp (-p.2) ∧ Real.log s ≤ Real.log (p.1 : ℝ) ↔
       s ≤ (p.1 : ℝ) ∧ p.2 < w
-    rw [Real.exp_lt_exp, neg_lt_neg_iff, Real.log_le_log_iff hs p.1.2, and_comm]
+    rw [Real.exp_lt_exp, neg_lt_neg_iff, Real.log_le_log_iff hs p.1.property, and_comm]
   have hiff : ∀ᵐ p ∂ξ,
       (ξ.map flipExpLog) (blockingQuadrant (flipExpLog p)) = 0 ↔ ξ (blockingQuadrant p) = 0 := by
     filter_upwards [hhor, hvert] with p hp_hor hp_vert

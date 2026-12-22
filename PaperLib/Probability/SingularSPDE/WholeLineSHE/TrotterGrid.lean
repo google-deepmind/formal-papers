@@ -401,7 +401,7 @@ public lemma gaussian_wick_moments {μ : Measure Ω} [IsProbabilityMeasure μ]
   have hE2_int : Integrable (fun om ↦ Real.exp (G om - v / 2) ^ 2) μ := by
     have heq : (fun om ↦ Real.exp (G om - v / 2) ^ 2) =
         fun om ↦ Real.exp (-v) * Real.exp (2 * G om) := by
-      ext om; rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
+      ext om; rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf
     rw [heq]; exact (hint_exp 2).const_mul _
   have hE_lp : MemLp (fun om ↦ Real.exp (G om - v / 2)) 2 μ :=
     (memLp_two_iff_integrable_sq
@@ -416,7 +416,7 @@ public lemma gaussian_wick_moments {μ : Measure Ω} [IsProbabilityMeasure μ]
   have hE2 : ∫ om, Real.exp (G om - v / 2) ^ 2 ∂μ = Real.exp v := by
     have heq : (fun om ↦ Real.exp (G om - v / 2) ^ 2) =
         fun om ↦ Real.exp (-v) * Real.exp (2 * G om) := by
-      ext om; rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
+      ext om; rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf
     rw [heq, integral_const_mul, hmgf 2, ← Real.exp_add]; congr 1; ring
   have hG_lp : MemLp G 2 μ := hG.hasGaussianLaw.memLp_two
   have hG1 : ∫ om, G om ∂μ = 0 := by
@@ -886,11 +886,11 @@ section TrotterGrid
 
 /-- Left endpoint $a_j = (j - (N + 1)) h$ of the $j$-th spatial cell. -/
 @[expose] public noncomputable def trotterCellLeft (T : ℝ) (N : ℕ) (j : Fin (2 * (N + 1))) : ℝ :=
-  ((j.1 : ℝ) - ((N : ℝ) + 1)) * trotterH T N
+  ((j.val : ℝ) - ((N : ℝ) + 1)) * trotterH T N
 
 /-- Defining equation for `trotterCellLeft`. -/
 @[simp] public lemma trotterCellLeft_def (T : ℝ) (N : ℕ) (j : Fin (2 * (N + 1))) :
-    trotterCellLeft T N j = ((j.1 : ℝ) - ((N : ℝ) + 1)) * trotterH T N := rfl
+    trotterCellLeft T N j = ((j.val : ℝ) - ((N : ℝ) + 1)) * trotterH T N := rfl
 
 /-- The $j$-th spatial cell $I_j = (a_j, a_j + h]$. -/
 @[expose] public noncomputable def trotterCell (T : ℝ) (N : ℕ) (j : Fin (2 * (N + 1))) : Set ℝ :=
@@ -961,11 +961,11 @@ public lemma trotterCell_pairwiseDisjoint {T : ℝ} (hT : 0 < T) (N : ℕ) :
   intro y h1 h2
   rw [trotterCell_def, mem_Ioc] at h1 h2
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-  · have hle : (j₁.1 : ℝ) + 1 ≤ (j₂.1 : ℝ) := by exact_mod_cast hlt
+  · have hle : (j₁.val : ℝ) + 1 ≤ (j₂.val : ℝ) := by exact_mod_cast hlt
     have hcmp : trotterCellLeft T N j₁ + trotterH T N ≤ trotterCellLeft T N j₂ := by
       rw [trotterCellLeft_def, trotterCellLeft_def]; nlinarith
     linarith
-  · have hle : (j₂.1 : ℝ) + 1 ≤ (j₁.1 : ℝ) := by exact_mod_cast hlt
+  · have hle : (j₂.val : ℝ) + 1 ≤ (j₁.val : ℝ) := by exact_mod_cast hlt
     have hcmp : trotterCellLeft T N j₂ + trotterH T N ≤ trotterCellLeft T N j₁ := by
       rw [trotterCellLeft_def, trotterCellLeft_def]; nlinarith
     linarith
@@ -977,8 +977,8 @@ public lemma mem_iUnion_trotterCell_iff {T : ℝ} (hT : 0 < T) (N : ℕ) (y : �
   constructor
   · rintro ⟨j, hj⟩
     rw [trotterCell_def, mem_Ioc] at hj
-    have hj1 : (0 : ℝ) ≤ (j.1 : ℝ) := Nat.cast_nonneg _
-    have hj2 : (j.1 : ℝ) + 1 ≤ 2 * ((N : ℝ) + 1) := by exact_mod_cast j.2
+    have hj1 : (0 : ℝ) ≤ (j.val : ℝ) := Nat.cast_nonneg _
+    have hj2 : (j.val : ℝ) + 1 ≤ 2 * ((N : ℝ) + 1) := by exact_mod_cast j.isLt
     rw [trotterCellLeft_def] at hj
     exact ⟨by nlinarith, by nlinarith⟩
   · intro hy

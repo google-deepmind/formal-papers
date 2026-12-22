@@ -13,6 +13,7 @@ import PaperLib.RingTheory.Flat.Lazard
 import Mathlib.CategoryTheory.Presentable.Directed
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.LinearAlgebra.TensorProduct.Prod
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 
@@ -79,28 +80,31 @@ private theorem dpMonomial_mem_homogeneousSubmodule_of_degree_eq {ι : Type w} (
 
 private theorem toTensorPower_dpMonomial_eq_sum {ι : Type w} [DecidableEq ι] (v : ι → M) {d : ℕ}
     (k : {k : ι →₀ ℕ // k.degree = d}) :
-    toTensorPower d ⟨dpMonomial (R := R) v k.1,
-        dpMonomial_mem_homogeneousSubmodule_of_degree_eq v k.1 k.2⟩ =
-      ∑ w ∈ (Fintype.piFinset fun _ : Fin d ↦ k.1.support).filter
-          (fun w ↦ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.1),
+    toTensorPower d ⟨dpMonomial (R := R) v k.val,
+        dpMonomial_mem_homogeneousSubmodule_of_degree_eq v k.val k.property⟩ =
+      ∑ w ∈ (Fintype.piFinset fun _ : Fin d ↦ k.val.support).filter
+          (fun w ↦ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.val),
         PiTensorProduct.tprod R fun t ↦ v (w t) := by
-  have hsub : (⟨dpMonomial (R := R) v k.1,
-      dpMonomial_mem_homogeneousSubmodule_of_degree_eq v k.1 k.2⟩ :
+  have hsub : (⟨dpMonomial (R := R) v k.val,
+      dpMonomial_mem_homogeneousSubmodule_of_degree_eq v k.val k.property⟩ :
         homogeneousSubmodule (R := R) (M := M) d) =
-      ⟨∏ j ∈ k.1.support, dp R (k.1 j) (v j),
-        prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq k.1.support v k.1 k.2⟩ := Subtype.ext rfl
-  rw [hsub, toTensorPower_prod_dp_eq_sum_tprod d k.1.support v k.1 Finset.Subset.rfl k.2]
+      ⟨∏ j ∈ k.val.support, dp R (k.val j) (v j),
+        prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq k.val.support v k.val k.property⟩ :=
+    Subtype.ext rfl
+  rw [hsub, toTensorPower_prod_dp_eq_sum_tprod d k.val.support v k.val Finset.Subset.rfl k.property]
 
 private lemma count_sym_eq_finsupp_iff {ι : Type w} {d : ℕ} (s : Sym ι d)
     (k : {k : ι →₀ ℕ // k.degree = d}) (hsk : Sym.equivFinsuppDegree ι d s = k) (w : Fin d → ι) :
-    Sym.ofFn w = s ↔ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.1 := by
+    Sym.ofFn w = s ↔ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.val := by
   classical
   have hs : (k : ι →₀ ℕ) = Multiset.toFinsupp (s : Multiset ι) := by
     rw [← hsk, Sym.coe_equivFinsuppDegree_apply]
   refine ⟨fun hw ↦ Finsupp.ext fun i ↦ ?_, fun hw ↦ (Sym.equivFinsuppDegree ι d).injective ?_⟩
-  · rw [Finsupp.sum_single_one_apply, hs, Multiset.toFinsupp_apply, ← hw, Sym.count_coe_ofFn]
+  · rw [Finsupp.sum_single_one_apply, Nat.cast_id, hs, Multiset.toFinsupp_apply, ← hw,
+      Sym.count_coe_ofFn]
   · rw [hsk]; apply Subtype.ext; rw [Sym.coe_equivFinsuppDegree_apply]; ext i
-    rw [Multiset.toFinsupp_apply, Sym.count_coe_ofFn, ← Finsupp.sum_single_one_apply w i, hw]
+    rw [Multiset.toFinsupp_apply, Sym.count_coe_ofFn, ← hw, Finsupp.sum_single_one_apply,
+      Nat.cast_id]
 
 private noncomputable def symmetricTensorsDegBasis {ι : Type w} (b : Module.Basis ι R M) (d : ℕ) :
     Module.Basis {k : ι →₀ ℕ // k.degree = d} R (TensorPower.symmetricTensors R M d) := by
@@ -114,8 +118,8 @@ private noncomputable def symmetricTensorsDegBasis {ι : Type w} (b : Module.Bas
     intro hw t; rw [← hw]; exact Sym.mem_ofFn.mpr ⟨t, rfl⟩
   have hcoord : ∀ (s : Sym ι d) (w : Fin d → ι),
       B.repr (∑ u ∈ fib s, B u) w = if Sym.ofFn w = s then 1 else 0 := fun s w ↦ by
-    simp only [map_sum, Finsupp.finsetSum_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      Finset.sum_ite_eq', hfib]
+    simp only [map_sum, sum_apply, Module.Basis.repr_self, Finsupp.single_apply,
+      Finset.sum_ite_eq, hfib]
   let vSym (s : Sym ι d) : TensorPower.symmetricTensors R M d :=
     ⟨∑ u ∈ fib s, B u, (TensorPower.mem_symmetricTensors_iff_repr b).mpr fun σ w ↦ by
       change B.repr (∑ u ∈ fib s, B u) (w ∘ σ) = B.repr (∑ u ∈ fib s, B u) w
@@ -125,8 +129,8 @@ private noncomputable def symmetricTensorsDegBasis {ι : Type w} (b : Module.Bas
     obtain ⟨w, rfl⟩ := Sym.ofFn_surjective s
     have h0 := DFunLike.congr_fun (congrArg B.repr (congrArg Subtype.val hl)) w
     simp only [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
-      Submodule.coe_smul, map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply,
-      vSym, Module.Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', hfib,
+      Submodule.coe_smul, map_sum, map_smul, sum_apply, smul_apply,
+      vSym, Module.Basis.repr_self, Finsupp.single_apply, hfib,
       smul_eq_mul, mul_boole, Finset.sum_ite_eq] at h0
     rwa [ite_eq_left_iff.mpr fun hd ↦ (Finsupp.notMem_support_iff.mp hd).symm,
       ite_eq_left_iff.mpr fun hd ↦ (Finsupp.notMem_support_iff.mp hd).symm] at h0
@@ -136,8 +140,8 @@ private noncomputable def symmetricTensorsDegBasis {ι : Type w} (b : Module.Bas
       rw [h]
       exact Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, rfl⟩)
     apply Subtype.ext; apply B.repr.injective; ext w
-    simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, vSym, Module.Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq',
+    simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul, sum_apply,
+      smul_apply, vSym, Module.Basis.repr_self, Finsupp.single_apply,
       hfib, smul_eq_mul, mul_boole, Finset.sum_ite_eq]
     split_ifs with hw
     · have hrep : Sym.ofFn (rep (Sym.ofFn w)) = Sym.ofFn w :=
@@ -155,11 +159,11 @@ noncomputable def homogeneousBasis {ι : Type w} (b : Module.Basis ι R M) (d : 
 
 @[simp, grind =] theorem coe_homogeneousBasis_apply {ι : Type w} (b : Module.Basis ι R M) (d : ℕ)
     (k : {k : ι →₀ ℕ // k.degree = d}) :
-    (homogeneousBasis b d k : DividedPowerAlgebra R M) = dpMonomial b k.1 := by
+    (homogeneousBasis b d k : DividedPowerAlgebra R M) = dpMonomial b k.val := by
   classical
   have : Module.Free R M := Module.Free.of_basis b
   suffices h : homogeneousBasis b d k =
-      ⟨dpMonomial b k.1, dpMonomial_mem_homogeneousSubmodule_of_degree_eq b k.1 k.2⟩ from
+      ⟨dpMonomial b k.val, dpMonomial_mem_homogeneousSubmodule_of_degree_eq b k.val k.property⟩ from
     congrArg Subtype.val h
   apply (symmetricTensorEquiv R M d).injective
   have h1 : symmetricTensorEquiv R M d (homogeneousBasis b d k) =
@@ -169,7 +173,7 @@ noncomputable def homogeneousBasis {ι : Type w} (b : Module.Basis ι R M) (d : 
   dsimp only [symmetricTensorsDegBasis]; rw [Module.Basis.reindex_apply, Module.Basis.mk_apply]
   let s : Sym ι d := (Sym.equivFinsuppDegree ι d).symm k
   have hsk : Sym.equivFinsuppDegree ι d s = k := (Sym.equivFinsuppDegree ι d).apply_symm_apply k
-  have hs_fs : (s : Multiset ι).toFinset = k.1.support := by
+  have hs_fs : (s : Multiset ι).toFinset = k.val.support := by
     ext i
     have hi := DFunLike.congr_fun
       ((Sym.coe_equivFinsuppDegree_apply (ι := ι) d s).symm.trans (congrArg Subtype.val hsk)) i
@@ -178,8 +182,8 @@ noncomputable def homogeneousBasis {ι : Type w} (b : Module.Basis ι R M) (d : 
   have hset :
       (Fintype.piFinset fun _ : Fin d ↦ (s : Multiset ι).toFinset).filter
           (fun w ↦ Sym.ofFn w = s) =
-        (Fintype.piFinset fun _ : Fin d ↦ k.1.support).filter
-          (fun w ↦ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.1) := by
+        (Fintype.piFinset fun _ : Fin d ↦ k.val.support).filter
+          (fun w ↦ (∑ t, Finsupp.single (w t) 1 : ι →₀ ℕ) = k.val) := by
     ext w
     simp only [Finset.mem_filter, Fintype.mem_piFinset, hs_fs, count_sym_eq_finsupp_iff s k hsk w]
   change ∑ u ∈ (Fintype.piFinset fun _ : Fin d ↦ (s : Multiset ι).toFinset).filter
@@ -188,7 +192,7 @@ noncomputable def homogeneousBasis {ι : Type w} (b : Module.Basis ι R M) (d : 
   exact Finset.sum_congr rfl fun _ _ ↦ Basis.piTensorProduct_apply _ _
 
 private def sigmaDegreeEquiv (ι : Type*) : (Σ d : ℕ, {k : ι →₀ ℕ // k.degree = d}) ≃ (ι →₀ ℕ) :=
-  ⟨fun p ↦ p.2.1, fun k ↦ ⟨k.degree, ⟨k, rfl⟩⟩, fun ⟨_, _, rfl⟩ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun p ↦ p.2.val, fun k ↦ ⟨k.degree, ⟨k, rfl⟩⟩, fun ⟨_, _, rfl⟩ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Induced divided power monomial `R`-basis of `DividedPowerAlgebra R M` indexed by `ι →₀ ℕ`. -/
 noncomputable def basis {ι : Type w} (b : Module.Basis ι R M) :
@@ -450,13 +454,16 @@ noncomputable def homogeneousDirectLimitLinearEquiv (d : ℕ) :
       rw [← LinearMap.comp_apply, mapHomogeneousSubmodule_comp, of_comp_transition G f i j hij]
   let projColim : Module.DirectLimit (dpSys (R := R) G) (dpLinMap G f) →ₗ[R]
       Module.DirectLimit (homSys (R := R) G d) (homMap (R := R) G f d) :=
-    Module.DirectLimit.map (fun i ↦ homogeneousProj R (G i) d) fun i j hij ↦
-      LinearMap.ext fun x ↦ Subtype.ext <| by
-        change (homogeneousProj R (G j) d (map R (f i j hij) x) : DividedPowerAlgebra R (G j)) =
-          (mapHomogeneousSubmodule (f i j hij) d (homogeneousProj R (G i) d x) :
+    Module.DirectLimit.map
+      (fun i ↦ TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := G i)) d)
+      fun i j hij ↦ LinearMap.ext fun x ↦ Subtype.ext <| by
+        change (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := G j)) d
+            (map R (f i j hij) x) : DividedPowerAlgebra R (G j)) =
+          (mapHomogeneousSubmodule (f i j hij) d
+            (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := G i)) d x) :
             DividedPowerAlgebra R (G j))
-        rw [homogeneousProj_apply, coe_mapHomogeneousSubmodule_apply, homogeneousProj_apply,
-          coe_decompose_map]
+        rw [TauCeti.homogeneousProj_apply, coe_mapHomogeneousSubmodule_apply,
+          TauCeti.homogeneousProj_apply, coe_decompose_map]
   let inverse := projColim.comp ((directLimitLinearEquiv G f).symm.toLinearMap.comp
     (homogeneousSubmodule (R := R) (M := Module.DirectLimit G f) d).subtype)
   have hinv_map : ∀ (i : ι) (y : homSys (R := R) G d i),
@@ -464,16 +471,17 @@ noncomputable def homogeneousDirectLimitLinearEquiv (d : ℕ) :
         Module.DirectLimit.of R ι (homSys (R := R) G d) (homMap (R := R) G f d) i y := fun i y ↦ by
     simp only [inverse, LinearMap.comp_apply, Submodule.coe_subtype,
       coe_mapHomogeneousSubmodule_apply]
-    have hsymm : (directLimitLinearEquiv G f).symm (map R (Module.DirectLimit.of R ι G f i) y.1) =
-        Module.DirectLimit.of R ι (dpSys G) (dpLinMap G f) i y.1 :=
+    have hsymm : (directLimitLinearEquiv G f).symm (map R (Module.DirectLimit.of R ι G f i) y.val) =
+        Module.DirectLimit.of R ι (dpSys G) (dpLinMap G f) i y.val :=
       (directLimitLinearEquiv G f).injective
         (by rw [LinearEquiv.apply_symm_apply, directLimitLinearEquiv_of])
     change projColim ((directLimitLinearEquiv G f).symm
-      (map R (Module.DirectLimit.of R ι G f i) y.1)) = _
+      (map R (Module.DirectLimit.of R ι G f i) y.val)) = _
     rw [hsymm]; dsimp only [projColim]; rw [Module.DirectLimit.map_apply_of]
     simpa only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.id_apply] using
       congrArg (Module.DirectLimit.of R ι (homSys (R := R) G d) (homMap (R := R) G f d) i)
-        (DFunLike.congr_fun (homogeneousProj_comp_subtype (R := R) (M := G i) d) y)
+        (DFunLike.congr_fun
+          (TauCeti.homogeneousProj_comp_subtype (homogeneousSubmodule (R := R) (M := G i)) d) y)
   LinearEquiv.ofLinearMap fwd inverse
     (homogeneousSubmodule_ext_prod_dp fun m v k hk ↦ by
       choose idx xlift hxlift using fun r : Fin m ↦ Module.DirectLimit.exists_of (v r)
@@ -669,7 +677,7 @@ theorem faithfullyFlat_and_not_free_int_rat :
       rw [zsmul_eq_mul]; push_cast; exact (mul_inv_cancel₀ (pow_ne_zero k (by norm_num))).symm]
     rw [dp_smul, pow_one]
   have hc := congrArg (fun v : _ →₀ ℤ ↦ v i) (congrArg b.repr hpow)
-  simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hc
+  simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hc
   have hdvd : 2 ^ k ∣ (b.repr (dp ℤ 1 (1 : ℚ)) i).natAbs :=
     Int.natCast_dvd.mp ⟨b.repr (dp ℤ 1 ((2 : ℚ) ^ k)⁻¹) i, by simpa using hc⟩
   have := Nat.le_of_dvd (Int.natAbs_pos.mpr hne_c) hdvd
@@ -706,8 +714,8 @@ noncomputable def dualPairingMultilinear (R : Type) [CommSemiring R] (M : Type v
           (PiTensorProduct.reindex R (fun _ : Fin d ↦ M) σ.symm).toLinearMap =
         TensorPower.multilinearMapToDual R M d φ :=
     PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
-      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        PiTensorProduct.reindex_tprod, Equiv.symm_symm,
+      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod, Equiv.symm_symm,
         TensorPower.multilinearMapToDual_apply_tprod]
       exact Equiv.prod_comp σ fun i ↦ φ i (v i)
   exact (congrArg _ hsymm.symm).trans (LinearMap.congr_fun hlin (toTensorPower d x))
@@ -825,14 +833,14 @@ theorem dualPairing_dualBasis_homogeneousBasis {ι : Type w} [Finite ι] [Decida
     SymmetricPower.tprodOfSym_ofFn, dualPairing_tprod_apply]
   let k := Sym.equivFinsuppDegree ι d t
   have hhb : homogeneousBasis b d k =
-      ⟨dpMonomial b k.1, dpMonomial_mem_homogeneousSubmodule_of_degree_eq b k.1 k.2⟩ :=
+      ⟨dpMonomial b k.val, dpMonomial_mem_homogeneousSubmodule_of_degree_eq b k.val k.property⟩ :=
     Subtype.ext (coe_homogeneousBasis_apply b d k)
   rw [hhb, toTensorPower_dpMonomial_eq_sum, map_sum]
   have hk_coe : (k : ι →₀ ℕ) = Multiset.toFinsupp (t : Multiset ι) :=
     Sym.coe_equivFinsuppDegree_apply d t
   have hw_iff : ∀ w : Fin d → ι,
-      w ∈ (Fintype.piFinset fun _ : Fin d ↦ k.1.support).filter
-          (fun w ↦ (∑ r, Finsupp.single (w r) 1 : ι →₀ ℕ) = k.1) ↔
+      w ∈ (Fintype.piFinset fun _ : Fin d ↦ k.val.support).filter
+          (fun w ↦ (∑ r, Finsupp.single (w r) 1 : ι →₀ ℕ) = k.val) ↔
         Sym.ofFn w = t := fun w ↦ by
     simp only [Finset.mem_filter, Fintype.mem_piFinset]
     refine ⟨fun ⟨_, hw⟩ ↦ (count_sym_eq_finsupp_iff t k rfl w).mpr hw,
@@ -850,7 +858,8 @@ theorem dualPairing_dualBasis_homogeneousBasis {ι : Type w} [Finite ι] [Decida
     · rw [ite_eq_right hwu]
       obtain ⟨i, hi⟩ := Function.ne_iff.mp hwu
       refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-      rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right hi]
+      rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+        ite_eq_right hi.symm]
   simp_rw [heval]; rw [Finset.sum_ite_eq']
   by_cases hut : Sym.ofFn u = t
   · rw [ite_eq_left hut, ite_eq_left ((hw_iff u).mpr hut)]

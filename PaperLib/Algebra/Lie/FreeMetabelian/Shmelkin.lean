@@ -46,6 +46,11 @@ type `X`:
   `LieAlgebra.FreeMetabelianLie.foxDeriv_eq_zero_iff`,
   `LieAlgebra.FreeMetabelianLie.mem_range_shmelkinHom_iff`: Shmel'kin's embedding theorem and exact
   range.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,7 +339,8 @@ theorem shmelkinHom_yPart (f : FreeMetabelianLie R X) :
 
 @[simp] theorem foxDeriv_of [DecidableEq X] (i j : X) :
     foxDeriv j (of R i) = if i = j then 1 else 0 := by
-  simp [foxDeriv, Finsupp.single_apply]
+  simp only [foxDeriv, shmelkinHom_of, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 theorem foxDeriv_of_self (x : X) : foxDeriv x (of R x) = 1 := by
   classical simp [foxDeriv]
@@ -440,15 +446,15 @@ theorem finsuppToMvPolynomial_injective :
     | zero => simp
     | add a b ha hb => simp [ha, hb]
     | single y r =>
-      simp only [finsuppToMvPolynomial_single, MvPolynomial.coeff_smul, MvPolynomial.coeff_X,
-        smul_eq_mul]
+      simp only [finsuppToMvPolynomial_single, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul,
+        Pi.smul_apply, MvPolynomial.coeff_X, smul_eq_mul]
       by_cases hyx : y = x
       · subst hyx
         simp
       · have hne : Finsupp.single y (1 : ℕ) ≠ Finsupp.single x 1 := by
           intro h
           exact hyx ((Finsupp.single_left_inj (by decide : (1 : ℕ) ≠ 0)).1 h)
-        rw [ite_eq_right hne, mul_zero, Finsupp.single_eq_of_ne (Ne.symm hyx)]
+        rw [ite_eq_right hne.symm, mul_zero, Finsupp.single_eq_of_ne (Ne.symm hyx)]
   rw [hcoeff] at hc
   exact hc
 
@@ -502,7 +508,7 @@ section ShmelkinEmbedding
 private def adEnd (R X : Type*) [CommRing R] (x : X) :
     Module.End R (LieAlgebra.derivedSeries R (FreeMetabelianLie R X) 1) where
   toFun u := ⟨⁅of R x, (u : FreeMetabelianLie R X)⁆,
-    (LieAlgebra.derivedSeries R (FreeMetabelianLie R X) 1).lie_mem u.2⟩
+    (LieAlgebra.derivedSeries R (FreeMetabelianLie R X) 1).lie_mem u.property⟩
   map_add' u v := by ext; simp [lie_add]
   map_smul' r u := by ext; simp [lie_smul]
 
@@ -544,11 +550,11 @@ private structure AdSubmonoid (R X : Type*) [CommRing R] where
 
 private instance (R X : Type*) [CommRing R] : CommMonoid (AdSubmonoid R X) where
   one := ⟨1, one_mem _⟩
-  mul a b := ⟨a.1 * b.1, mul_mem a.2 b.2⟩
-  one_mul a := by ext1; exact one_mul a.1
-  mul_one a := by ext1; exact mul_one a.1
-  mul_assoc a b c := by ext1; exact mul_assoc a.1 b.1 c.1
-  mul_comm a b := by ext1; exact adEnd_mem_closure_comm a.2 b.2
+  mul a b := ⟨a.val * b.val, mul_mem a.mem b.mem⟩
+  one_mul a := by ext1; exact one_mul a.val
+  mul_one a := by ext1; exact mul_one a.val
+  mul_assoc a b c := by ext1; exact mul_assoc a.val b.val c.val
+  mul_comm a b := by ext1; exact adEnd_mem_closure_comm a.mem b.mem
 
 private def adMonoidHom (R X : Type*) [CommRing R] :
     Multiplicative (X →₀ ℕ) →*
@@ -625,7 +631,7 @@ private lemma shmelkinHom_adPolyAct_tPart {R X : Type*} [CommRing R] (p : MvPoly
   | mul_X p x hp =>
     rw [mul_comm, ← lie_of_adPolyAct, LieHom.map_lie, LieAlgebra.ShmelkinWreath.lie_tPart]
     have hy : (shmelkinHom R X (adPolyAct R X p u : FreeMetabelianLie R X)).yPart = 0 :=
-      (mem_derivedSeries_one_iff_yPart_eq_zero _).1 (adPolyAct R X p u).2
+      (mem_derivedSeries_one_iff_yPart_eq_zero _).1 (adPolyAct R X p u).property
     rw [hy, map_zero, zero_smul, sub_zero, shmelkinHom_of, finsuppToMvPolynomial_single,
       one_smul, hp, ← mul_smul, mul_comm]
 
@@ -644,7 +650,7 @@ private def reducedBracket {R X : Type*} [CommRing R] (α : X →₀ ℕ) (a b :
 private lemma reducedBracket_mem {R X : Type*} [CommRing R] (α : X →₀ ℕ) (a b : X) :
     reducedBracket (R := R) α a b ∈
       (LieAlgebra.derivedSeries R (FreeMetabelianLie R X) 1).toSubmodule :=
-  (adPolyAct R X (MvPolynomial.monomial α 1) _).2
+  (adPolyAct R X (MvPolynomial.monomial α 1) _).property
 
 private lemma shmelkinHom_reducedBracket_tPart {R X : Type*} [CommRing R]
     (α : X →₀ ℕ) (a b : X) :
@@ -805,7 +811,8 @@ private lemma tPart_eq_zero_imp_eq_zero_of_mem_derivedSeries_one {R X : Type*} [
     (ht : (shmelkinHom R X u).tPart = 0) : u = 0 := by
   classical
   let I : Type _ := {t : (X →₀ ℕ) × X × X // t.2.1 < t.2.2 ∧ ∀ i ∈ t.1.support, t.2.1 ≤ i}
-  let v : I → FreeMetabelianLie R X := fun t ↦ reducedBracket (R := R) t.1.1 t.1.2.1 t.1.2.2
+  let v : I → FreeMetabelianLie R X := fun t ↦
+    reducedBracket (R := R) t.val.1 t.val.2.1 t.val.2.2
   have hspan : (LieAlgebra.derivedSeries R (FreeMetabelianLie R X) 1).toSubmodule ≤
       Submodule.span R (Set.range v) := by
     refine le_trans derivedSeries_one_le_span_reducedBracket (Submodule.span_le.2 ?_)
@@ -827,16 +834,16 @@ private lemma tPart_eq_zero_imp_eq_zero_of_mem_derivedSeries_one {R X : Type*} [
     have hm₀_mem : a₀ ∈ m₀.support := by
       simp [m₀, Finsupp.mem_support_iff]
     have hcoeff_sum := congrArg (fun f : X →₀ MvPolynomial X R ↦ (f b₀).coeff m₀) hsum
-    rw [Finsupp.coe_finsetSum, Finset.sum_apply, MvPolynomial.coeff_sum, Finsupp.coe_zero,
-      Pi.zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply, MvPolynomial.coeff_sum, FunLike.coe_zero,
+      Pi.zero_apply, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
       at hcoeff_sum
     have hterm : ∀ t : I,
         ((shmelkinHom R X (v t)).tPart b₀).coeff m₀ =
           if t = ⟨(α₀, a₀, b₀), ha₀b₀, hsupp₀⟩ then 1 else 0 := by
       rintro ⟨⟨α, a, b⟩, hab, hsupp⟩
       change ((shmelkinHom R X (reducedBracket (R := R) α a b)).tPart b₀).coeff m₀ = _
-      rw [shmelkinHom_reducedBracket_tPart, Finsupp.coe_sub, Pi.sub_apply,
-        AddMonoidAlgebra.coeff_sub, Finsupp.coe_sub, Pi.sub_apply]
+      rw [shmelkinHom_reducedBracket_tPart, FunLike.coe_sub, Pi.sub_apply,
+        AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply]
       have hneg :
           ((Finsupp.single a (MvPolynomial.monomial (α + Finsupp.single b 1) (1 : R))) b₀).coeff
               m₀ = 0 := by
@@ -844,7 +851,7 @@ private lemma tPart_eq_zero_imp_eq_zero_of_mem_derivedSeries_one {R X : Type*} [
         · subst hab₀
           rw [Finsupp.single_eq_same, MvPolynomial.coeff_monomial]
           split_ifs with heq
-          · have hmem : a₀ ∈ (α + Finsupp.single b 1).support := by rw [heq]; exact hm₀_mem
+          · have hmem : a₀ ∈ (α + Finsupp.single b 1).support := by rw [← heq]; exact hm₀_mem
             have hle : a ≤ a₀ := by
               rcases Finset.mem_union.1 (Finsupp.support_add hmem) with hi | hi
               · exact hsupp a₀ hi
@@ -853,7 +860,7 @@ private lemma tPart_eq_zero_imp_eq_zero_of_mem_derivedSeries_one {R X : Type*} [
             exact absurd (lt_of_lt_of_le ha₀b₀ hle) (lt_irrefl a₀)
           · rfl
         · rw [Finsupp.single_eq_of_ne (Ne.symm hab₀), AddMonoidAlgebra.coeff_zero,
-            Finsupp.coe_zero, Pi.zero_apply]
+            FunLike.coe_zero, Pi.zero_apply]
       rw [hneg, sub_zero]
       by_cases hbb₀ : b = b₀
       · subst hbb₀
@@ -881,12 +888,12 @@ private lemma tPart_eq_zero_imp_eq_zero_of_mem_derivedSeries_one {R X : Type*} [
           · intro hsub
             cases hsub
             rfl
-        simp only [heq_iff]
+        exact if_congr (eq_comm.trans heq_iff) rfl rfl
       · rw [Finsupp.single_eq_of_ne (Ne.symm hbb₀), AddMonoidAlgebra.coeff_zero,
-          Finsupp.coe_zero, Pi.zero_apply, ite_eq_right]
+          FunLike.coe_zero, Pi.zero_apply, ite_eq_right]
         intro hsub
-        exact absurd (congrArg (fun t : I ↦ t.1.2.2) hsub) hbb₀
-    simp only [Finsupp.coe_smul, Pi.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul,
+        exact absurd (congrArg (fun t : I ↦ t.val.2.2) hsub) hbb₀
+    simp only [FunLike.coe_smul, Pi.smul_apply, AddMonoidAlgebra.coeff_smul, smul_eq_mul,
       hterm] at hcoeff_sum
     by_cases hmem : ⟨(α₀, a₀, b₀), ha₀b₀, hsupp₀⟩ ∈ c.support
     · rw [Finset.sum_eq_single ⟨(α₀, a₀, b₀), ha₀b₀, hsupp₀⟩
@@ -956,7 +963,7 @@ private lemma poly_exists_coeff_mul_X {R X : Type*} [CommRing R]
       have hadd : α - Finsupp.single j₀ 1 + Finsupp.single j₀ 1 = α := by
         ext k
         by_cases hk : k = j₀
-        · subst hk; simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        · subst hk; simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
             Finsupp.single_eq_same]; omega
         · simp [hk]
       rw [hadd]
@@ -1030,7 +1037,7 @@ private lemma koszul_cycle_mem_range_shmelkinHom {R X : Type*} [CommRing R] :
         rw [MvPolynomial.mem_support_iff] at hα
         have hc : (t m * MvPolynomial.X m).coeff (α + Finsupp.single m 1) ≠ 0 := by
           rwa [MvPolynomial.coeff_mul_X]
-        rw [hmul_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+        rw [hmul_eq, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
           MvPolynomial.coeff_sum, neg_ne_zero] at hc
         obtain ⟨j, hj_s, hj_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
         rw [MvPolynomial.coeff_mul_X'] at hj_ne
@@ -1038,7 +1045,7 @@ private lemma koszul_cycle_mem_range_shmelkinHom {R X : Type*} [CommRing R] :
         · have hj_ne_m : j ≠ m := fun h ↦ hm_not_s (h ▸ hj_s)
           have hne0 : (α + Finsupp.single m 1 : X →₀ ℕ) j ≠ 0 :=
             Finsupp.mem_support_iff.1 hj_supp
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hj_ne_m, add_zero] at hne0
+          rw [add_apply, Finsupp.single_eq_of_ne hj_ne_m, add_zero] at hne0
           exact ⟨j, hj_s, Nat.pos_of_ne_zero hne0⟩
         · exact absurd rfl hj_ne
       obtain ⟨q, hq⟩ := poly_exists_coeff_mul_X s (t m) hsupp_tm
@@ -1048,7 +1055,7 @@ private lemma koszul_cycle_mem_range_shmelkinHom {R X : Type*} [CommRing R] :
           FreeMetabelianLie R X)
       have hu₀_mem : u₀ ∈ D :=
         D.sum_mem fun j _ ↦ (adPolyAct R X (q j)
-          ⟨⁅of R j, of R m⁆, lie_of_mem_derivedSeries_one j m⟩).2
+          ⟨⁅of R j, of R m⁆, lie_of_mem_derivedSeries_one j m⟩).property
       have hu₀_tPart : (shmelkinHom R X u₀).tPart =
           ∑ j ∈ s, (q j • Finsupp.single m (MvPolynomial.X j) -
             q j • Finsupp.single j (MvPolynomial.X m)) := by
@@ -1064,8 +1071,8 @@ private lemma koszul_cycle_mem_range_shmelkinHom {R X : Type*} [CommRing R] :
       have ht'_supp : t'.support ⊆ s := by
         intro k hk
         by_contra hk_not_s
-        rw [Finsupp.mem_support_iff, Finsupp.coe_sub, Pi.sub_apply, hu₀_tPart,
-          Finsupp.coe_finsetSum, Finset.sum_apply] at hk
+        rw [Finsupp.mem_support_iff, FunLike.coe_sub, Pi.sub_apply, hu₀_tPart,
+          FunLike.coe_sum, Finset.sum_apply] at hk
         by_cases hkm : k = m
         · subst hkm
           have hsum_m : (∑ j ∈ s, ((q j • Finsupp.single k (MvPolynomial.X j) -

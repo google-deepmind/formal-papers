@@ -39,6 +39,8 @@ Murnaghan–Nakayama single-cycle character bounds for finite symmetric groups.
   Springer-Verlag, Berlin, 1978.
 * J.-P. Serre, *Linear Representations of Finite Groups*, GTM 42, Springer, New York, 1977.
 * M. Kassabov, *Symmetric groups and expander graphs*, Invent. Math. 170 (2007), 327–354.
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +143,7 @@ private theorem card_partition_le_two_pow : ∀ m : ℕ, Fintype.card m.Partitio
         rw [h0 p, h0 q])⟩
       exact Fintype.card_le_one_iff_subsingleton.mpr inferInstance
     · classical
-      let f : m.Partition → Σ k : {k : ℕ // k ∈ Finset.Icc 1 m}, (m - k.1).Partition := fun p ↦
+      let f : m.Partition → Σ k : {k : ℕ // k ∈ Finset.Icc 1 m}, (m - k.val).Partition := fun p ↦
         have hk := rowLen_zero_mem_parts hm_pos p
         ⟨⟨(_root_.YoungDiagram.ofPartition p).rowLen 0, Finset.mem_Icc.mpr ⟨hk.2.1, hk.2.2⟩⟩,
           { parts := p.parts.erase ((_root_.YoungDiagram.ofPartition p).rowLen 0)
@@ -155,7 +157,7 @@ private theorem card_partition_le_two_pow : ∀ m : ℕ, Fintype.card m.Partitio
         have hk1 := (rowLen_zero_mem_parts hm_pos p₁).1
         have hk2 := (rowLen_zero_mem_parts hm_pos p₂).1
         have hk_eq : (_root_.YoungDiagram.ofPartition p₁).rowLen 0 =
-            (_root_.YoungDiagram.ofPartition p₂).rowLen 0 := congrArg (fun s ↦ s.1.1) heq
+            (_root_.YoungDiagram.ofPartition p₂).rowLen 0 := congrArg (fun s ↦ s.1.val) heq
         have hp_eq : p₁.parts.erase ((_root_.YoungDiagram.ofPartition p₁).rowLen 0) =
             p₂.parts.erase ((_root_.YoungDiagram.ofPartition p₂).rowLen 0) :=
           congrArg (fun s ↦ s.2.parts) heq
@@ -173,13 +175,13 @@ private theorem card_partition_le_two_pow : ∀ m : ℕ, Fintype.card m.Partitio
         exact ⟨fun ⟨_, _, _⟩ ↦ by omega, fun _ ↦ ⟨m - j, ⟨by omega, by omega⟩, by omega⟩⟩
       calc
         Fintype.card m.Partition ≤
-            Fintype.card (Σ k : {k : ℕ // k ∈ Finset.Icc 1 m}, (m - k.1).Partition) :=
+            Fintype.card (Σ k : {k : ℕ // k ∈ Finset.Icc 1 m}, (m - k.val).Partition) :=
           Fintype.card_le_of_injective f hf_inj
-        _ = ∑ k ∈ (Finset.Icc 1 m).attach, Fintype.card (m - k.1).Partition := by
+        _ = ∑ k ∈ (Finset.Icc 1 m).attach, Fintype.card (m - k.val).Partition := by
           rw [Fintype.card_sigma, Finset.univ_eq_attach]
-        _ ≤ ∑ k ∈ (Finset.Icc 1 m).attach, 2 ^ (m - k.1) := Finset.sum_le_sum fun k _ ↦ by
-          have hk_mem := Finset.mem_Icc.mp k.2
-          exact ih (m - k.1) (by omega)
+        _ ≤ ∑ k ∈ (Finset.Icc 1 m).attach, 2 ^ (m - k.val) := Finset.sum_le_sum fun k _ ↦ by
+          have hk_mem := Finset.mem_Icc.mp k.property
+          exact ih (m - k.val) (by omega)
         _ = ∑ k ∈ Finset.Icc 1 m, 2 ^ (m - k) :=
           Finset.sum_attach (Finset.Icc 1 m) fun k ↦ 2 ^ (m - k)
         _ = ∑ j ∈ Finset.range m, 2 ^ j := by
@@ -945,7 +947,7 @@ private theorem natAbs_spechtChar_mul_le_of_isCycle_core {N k D C M : ℕ}
     {μ : N.Partition}
     (hrow : (_root_.YoungDiagram.ofPartition μ).rowLen 0 ≤ N - D)
     (hcol : (_root_.YoungDiagram.ofPartition μ).colLen 0 ≤ N - D)
-    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.support.card = k)
+    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.supportFinset.card = k)
     (hbinom : ∀ a b τ_b w : ℕ, a ≤ b → 1 ≤ w → (b - a) + w = k →
       a ≤ N - D → τ_b ≤ N - D → (a + 1) * (τ_b + w) ≤ N → (b + 1) * (τ_b + 1) ≤ N →
       C * (k - 1).choose (b - a) * (τ_b + k).choose k * (a + k).choose k ≤ M * N.choose k) :
@@ -953,14 +955,14 @@ private theorem natAbs_spechtChar_mul_le_of_isCycle_core {N k D C M : ℕ}
       N * M * TauCeti.standardCount (_root_.YoungDiagram.ofPartition μ) := by
   classical
   have hk_le_N : k ≤ N := by
-    simpa only [hg_supp, Fintype.card_fin] using Finset.card_le_univ g.support
+    simpa only [hg_supp, Fintype.card_fin] using Finset.card_le_univ g.supportFinset
   set D_μ := _root_.YoungDiagram.ofPartition μ
   have hD_μ_card : D_μ.card = N := _root_.YoungDiagram.card_ofPartition μ
   have hparts_g : g.partition.parts =
       k ::ₘ (1 : _root_.Equiv.Perm (Fin (N - k))).partition.parts := by
     rw [_root_.Equiv.Perm.parts_partition_of_isCycle hg_cyc, Fintype.card_fin, hg_supp,
       _root_.Equiv.Perm.parts_partition, _root_.Equiv.Perm.cycleType_one, zero_add,
-      _root_.Equiv.Perm.support_one, Finset.card_empty, Fintype.card_fin, Nat.sub_zero]
+      Equiv.Perm.supportFinset_one, Finset.card_empty, Fintype.card_fin, Nat.sub_zero]
   have hmn := TauCeti.spechtChar_eq_sum_rimHook μ g (1 : _root_.Equiv.Perm (Fin (N - k))) hparts_g
   let S_rim := (Finset.univ : Finset (N - k).Partition).filter
     fun τ ↦ D_μ.IsRimHook (_root_.YoungDiagram.ofPartition τ)
@@ -1066,7 +1068,7 @@ theorem natAbs_spechtChar_mul_le_of_isCycle {N k D c : ℕ}
     {μ : N.Partition}
     (hrow : (_root_.YoungDiagram.ofPartition μ).rowLen 0 ≤ N - D)
     (hcol : (_root_.YoungDiagram.ofPartition μ).colLen 0 ≤ N - D)
-    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.support.card = k)
+    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.supportFinset.card = k)
     (hbinom : ∀ a b τ_b w : ℕ, a ≤ b → 1 ≤ w → (b - a) + w = k →
       a ≤ N - D → τ_b ≤ N - D → (a + 1) * (τ_b + w) ≤ N → (b + 1) * (τ_b + 1) ≤ N →
       c * N * (k - 1).choose (b - a) * (τ_b + k).choose k * (a + k).choose k ≤ N.choose k) :
@@ -1094,7 +1096,7 @@ theorem natAbs_spechtChar_mul_choose_le_of_isCycle {N k D : ℕ}
     {μ : N.Partition}
     (hrow : (_root_.YoungDiagram.ofPartition μ).rowLen 0 ≤ N - D)
     (hcol : (_root_.YoungDiagram.ofPartition μ).colLen 0 ≤ N - D)
-    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.support.card = k) :
+    {g : _root_.Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.supportFinset.card = k) :
     (TauCeti.spechtChar μ g).natAbs * N.choose k ≤
       N * 2 ^ (k - 1) * (Nat.sqrt N + k).choose k * (N - D + k).choose k *
         TauCeti.standardCount (_root_.YoungDiagram.ofPartition μ) := by

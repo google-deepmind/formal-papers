@@ -45,6 +45,12 @@ estimates for $C^2$ Banach-space and scalar curves.
   `mul_sum_backwardDiffQuot_sub_deriv_sq_le_third`,
   `mul_sum_backwardDiffQuot_sub_deriv_sq_le`:
   scalar $\mathbb{R}$-valued specializations of the time-grid $L^2$ and Taylor remainder bounds.
+
+## References
+
+* Kirill V. Golubnichiy, Tianyang Wang, Andrey V. Nikitin, *An Evaluation of novel method of
+  Ill-Posed Problem for the Black-Scholes Equation solution*, arXiv:2011.09136 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

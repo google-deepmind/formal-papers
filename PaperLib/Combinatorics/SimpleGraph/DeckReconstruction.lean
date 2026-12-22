@@ -70,6 +70,11 @@ with card-degree/component invariants and Myrvold's connectivity theorem:
   `SimpleGraph.not_isReconstructible_of_not_iso_le_deckOverlap`,
   `SimpleGraph.not_isReconstructible_top_fin2`,
   `SimpleGraph.exists_not_isReconstructible_fin_two`
+
+## References
+
+* Gabriëlle Zwaneveld, *Recognizing Trees From Incomplete Decks*, arXiv:2311.16665 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,19 +90,19 @@ section DeckAndCommonCards
 @[expose]
 def HasCommonCards {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (k : ℕ) : Prop :=
   ∃ (S : Finset V) (T : Finset W) (φ : S ≃ T),
-    S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.1 ≃g H.deleteVertex (φ v).1)
+    S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.val ≃g H.deleteVertex (φ v).val)
 
 /-- Definitional unfolding of `SimpleGraph.HasCommonCards`. -/
 theorem hasCommonCards_def {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (k : ℕ) :
     G.HasCommonCards H k =
       ∃ (S : Finset V) (T : Finset W) (φ : S ≃ T),
-        S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.1 ≃g H.deleteVertex (φ v).1) := rfl
+        S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.val ≃g H.deleteVertex (φ v).val) := rfl
 
 /-- Equivalence characterization of `SimpleGraph.HasCommonCards`. -/
 theorem hasCommonCards_iff {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (k : ℕ) :
     G.HasCommonCards H k ↔
       ∃ (S : Finset V) (T : Finset W) (φ : S ≃ T),
-        S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.1 ≃g H.deleteVertex (φ v).1) := Iff.rfl
+        S.card = k ∧ ∀ v : S, Nonempty (G.deleteVertex v.val ≃g H.deleteVertex (φ v).val) := Iff.rfl
 
 /-- Symmetry of `HasCommonCards`. -/
 theorem HasCommonCards.symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {k : ℕ}
@@ -106,7 +111,7 @@ theorem HasCommonCards.symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W
   refine ⟨T, S, φ.symm, (Fintype.card_coe T ▸ Fintype.card_coe S ▸
     (Fintype.card_congr φ).symm).trans hcard, fun w ↦ ?_⟩
   obtain ⟨e⟩ := hiso (φ.symm w)
-  have hw : (φ (φ.symm w)).1 = w.1 := congrArg Subtype.val (φ.apply_symm_apply w)
+  have hw : (φ (φ.symm w)).val = w.val := congrArg Subtype.val (φ.apply_symm_apply w)
   rw [← hw]
   exact ⟨e.symm⟩
 
@@ -116,21 +121,23 @@ theorem HasCommonCards.mono {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W
   classical
   obtain ⟨S, T, φ, hcard, hiso⟩ := h
   obtain ⟨S', hS'S, hS'card⟩ := Finset.exists_subset_card_eq (hcard ▸ hk)
-  let T' : Finset W := T.filter fun w ↦ ∃ (v : S), v.1 ∈ S' ∧ (φ v).1 = w
-  have hbij : ∀ v : S', ∃ hw : (φ ⟨v.1, hS'S v.2⟩).1 ∈ T', True := fun v ↦
-    ⟨Finset.mem_filter.mpr ⟨(φ ⟨v.1, hS'S v.2⟩).2, ⟨⟨v.1, hS'S v.2⟩, v.2, rfl⟩⟩, trivial⟩
-  let f : S' → T' := fun v ↦ ⟨(φ ⟨v.1, hS'S v.2⟩).1, (hbij v).choose⟩
+  let T' : Finset W := T.filter fun w ↦ ∃ (v : S), v.val ∈ S' ∧ (φ v).val = w
+  have hbij : ∀ v : S', ∃ hw : (φ ⟨v.val, hS'S v.property⟩).val ∈ T', True := fun v ↦
+    ⟨Finset.mem_filter.mpr ⟨(φ ⟨v.val, hS'S v.property⟩).property, ⟨⟨v.val, hS'S v.property⟩,
+        v.property, rfl⟩⟩, trivial⟩
+  let f : S' → T' := fun v ↦ ⟨(φ ⟨v.val, hS'S v.property⟩).val, (hbij v).choose⟩
   have hf_inj : Function.Injective f := fun v₁ v₂ heq ↦ by
-    have h1 : (φ ⟨v₁.1, hS'S v₁.2⟩).1 = (φ ⟨v₂.1, hS'S v₂.2⟩).1 :=
+    have h1 : (φ ⟨v₁.val, hS'S v₁.property⟩).val = (φ ⟨v₂.val, hS'S v₂.property⟩).val :=
       congrArg (Subtype.val : ↥T' → W) heq
-    have h2 : (⟨v₁.1, hS'S v₁.2⟩ : S) = ⟨v₂.1, hS'S v₂.2⟩ := φ.injective (Subtype.ext h1)
+    have h2 : (⟨v₁.val, hS'S v₁.property⟩ : S) = ⟨v₂.val, hS'S v₂.property⟩ :=
+        φ.injective (Subtype.ext h1)
     exact Subtype.ext (congrArg (Subtype.val : ↥S → V) h2)
   have hf_surj : Function.Surjective f := fun ⟨w, hw⟩ ↦ by
     obtain ⟨_, ⟨v, hvS', rfl⟩⟩ := Finset.mem_filter.mp hw
-    exact ⟨⟨v.1, hvS'⟩, Subtype.ext rfl⟩
+    exact ⟨⟨v.val, hvS'⟩, Subtype.ext rfl⟩
   refine ⟨S', T', Equiv.ofBijective f ⟨hf_inj, hf_surj⟩, hS'card, fun v ↦ ?_⟩
-  change Nonempty (G.deleteVertex v.1 ≃g H.deleteVertex (f v).1)
-  exact hiso ⟨v.1, hS'S v.2⟩
+  change Nonempty (G.deleteVertex v.val ≃g H.deleteVertex (f v).val)
+  exact hiso ⟨v.val, hS'S v.property⟩
 
 /-- Upper bound on `k` from vertex cardinality. -/
 theorem HasCommonCards.le_card_left {V W : Type*} [Fintype V]
@@ -146,7 +153,7 @@ theorem HasCommonCards.le_card_right {V W : Type*} [Fintype W]
   h.symm.le_card_left
 
 private lemma map_finset_val_eq_univ_map {α β : Type*} (S : Finset α) (f : α → β) :
-    S.val.map f = (Finset.univ : Finset S).val.map (fun x : S ↦ f x.1) := by
+    S.val.map f = (Finset.univ : Finset S).val.map (fun x : S ↦ f x.val) := by
   classical
   have huniv :
       ((Finset.univ : Finset S).map ⟨Subtype.val, Subtype.val_injective⟩ : Finset α) = S := by
@@ -172,14 +179,14 @@ private lemma exists_pairing_of_le_vertexDeck {V W : Type*} [Fintype V] [Fintype
       (fun C ↦ (congrArg (· - 1) hcard ▸ C : UnlabeledGraph (Fintype.card V - 1)))) :
     ∃ (S : Finset V) (T : Finset W) (φ : S ≃ T),
       S.val.map G.unlabeledCard = M ∧
-      ∀ v : S, Nonempty (G.deleteVertex v.1 ≃g H.deleteVertex (φ v).1) := by
+      ∀ v : S, Nonempty (G.deleteVertex v.val ≃g H.deleteVertex (φ v).val) := by
   classical
   let castH : W → UnlabeledGraph (Fintype.card V - 1) :=
     fun w ↦ congrArg (· - 1) hcard ▸ (H.unlabeledCard w : UnlabeledGraph (Fintype.card W - 1))
   induction M using Multiset.induction_on with
   | empty =>
     exact ⟨∅, ∅, Equiv.equivOfIsEmpty ↥(∅ : Finset V) ↥(∅ : Finset W), rfl,
-      fun v ↦ (Finset.notMem_empty _ v.2).elim⟩
+      fun v ↦ (Finset.notMem_empty _ v.property).elim⟩
   | @cons x M ih =>
     have hMG' : M ≤ G.vertexDeck := le_trans (Multiset.le_cons_self M x) hMG
     have hMH' : M ≤ H.vertexDeck.map
@@ -203,10 +210,10 @@ private lemma exists_pairing_of_le_vertexDeck {V W : Type*} [Fintype V] [Fintype
     have hST : T.val.map castH = S.val.map G.unlabeledCard := by
       rw [map_finset_val_eq_univ_map S G.unlabeledCard, map_finset_val_eq_univ_map T castH,
         ← Finset.map_univ_equiv φ]
-      change ((Finset.univ.val.map φ).map fun w : T ↦ castH w.1) = _
+      change ((Finset.univ.val.map φ).map fun w : T ↦ castH w.val) = _
       rw [Multiset.map_map]
       exact (Multiset.map_congr rfl fun v _ ↦
-        (unlabeledCard_eq_cast_iff hcard G H v.1 (φ v).1).mpr (hiso v)).symm
+        (unlabeledCard_eq_cast_iff hcard G H v.val (φ v).val).mpr (hiso v)).symm
     have hT_cnt : (T.filter fun w ↦ castH w = x).card = M.count x := by
       have h := congrArg (Multiset.count x) (hST.trans hSM)
       simp only [Multiset.count_map] at h
@@ -235,12 +242,12 @@ private lemma exists_pairing_of_le_vertexDeck {V W : Type*} [Fintype V] [Fintype
     let T' : Finset W := insert w₀ T
     let f : S' → T' := fun ⟨v, hv⟩ ↦
       if hv0 : v = v₀ then ⟨w₀, Finset.mem_insert_self w₀ T⟩
-      else ⟨(φ ⟨v, (Finset.mem_insert.mp hv).resolve_left hv0⟩).1,
-        Finset.mem_insert_of_mem (φ ⟨v, _⟩).2⟩
+      else ⟨(φ ⟨v, (Finset.mem_insert.mp hv).resolve_left hv0⟩).val,
+        Finset.mem_insert_of_mem (φ ⟨v, _⟩).property⟩
     let g : T' → S' := fun ⟨w, hw⟩ ↦
       if hw0 : w = w₀ then ⟨v₀, Finset.mem_insert_self v₀ S⟩
-      else ⟨(φ.symm ⟨w, (Finset.mem_insert.mp hw).resolve_left hw0⟩).1,
-        Finset.mem_insert_of_mem (φ.symm ⟨w, _⟩).2⟩
+      else ⟨(φ.symm ⟨w, (Finset.mem_insert.mp hw).resolve_left hw0⟩).val,
+        Finset.mem_insert_of_mem (φ.symm ⟨w, _⟩).property⟩
     let φ' : S' ≃ T' :=
       { toFun := f
         invFun := g
@@ -248,26 +255,27 @@ private lemma exists_pairing_of_le_vertexDeck {V W : Type*} [Fintype V] [Fintype
           by_cases hv0 : v = v₀
           · subst hv0; simp [f, g]
           · have hvS : v ∈ S := (Finset.mem_insert.mp hv).resolve_left hv0
-            have hne : (φ ⟨v, hvS⟩).1 ≠ w₀ := fun h ↦ hw₀_not (h ▸ (φ ⟨v, hvS⟩).2)
+            have hne : (φ ⟨v, hvS⟩).val ≠ w₀ := fun h ↦ hw₀_not (h ▸ (φ ⟨v, hvS⟩).property)
             simp [f, g, hv0, hne]
         right_inv := fun ⟨w, hw⟩ ↦ by
           by_cases hw0 : w = w₀
           · subst hw0; simp [f, g]
           · have hwT : w ∈ T := (Finset.mem_insert.mp hw).resolve_left hw0
-            have hne : (φ.symm ⟨w, hwT⟩).1 ≠ v₀ := fun h ↦ hv₀_not (h ▸ (φ.symm ⟨w, hwT⟩).2)
+            have hne : (φ.symm ⟨w, hwT⟩).val ≠ v₀ :=
+                fun h ↦ hv₀_not (h ▸ (φ.symm ⟨w, hwT⟩).property)
             simp [f, g, hw0, hne] }
     refine ⟨S', T', φ', ?_, fun ⟨v, hv⟩ ↦ ?_⟩
     · rw [Finset.insert_val_of_notMem hv₀_not, Multiset.map_cons, hv₀_cls, hSM]
     · by_cases hv0 : v = v₀
-      · have hfx : (φ' ⟨v, hv⟩).1 = w₀ := by
-          change (f ⟨v, hv⟩).1 = w₀
+      · have hfx : (φ' ⟨v, hv⟩).val = w₀ := by
+          change (f ⟨v, hv⟩).val = w₀
           simp [f, hv0]
         rw [hfx]
         change Nonempty (G.deleteVertex v ≃g H.deleteVertex w₀)
         rw [hv0]
         exact (unlabeledCard_eq_cast_iff hcard G H v₀ w₀).mp (hv₀_cls.trans hw₀_cls.symm)
       · have hvS : v ∈ S := (Finset.mem_insert.mp hv).resolve_left hv0
-        have hfx : (φ' ⟨v, hv⟩).1 = (φ ⟨v, hvS⟩).1 := by simp [φ', f, hv0]
+        have hfx : (φ' ⟨v, hv⟩).val = (φ ⟨v, hvS⟩).val := by simp [φ', f, hv0]
         rw [hfx]
         exact hiso ⟨v, hvS⟩
 
@@ -303,10 +311,10 @@ theorem card_inter_vertexDeck_ge_iff_hasCommonCards {V W : Type*} [Fintype V] [F
     have hST : S.val.map G.unlabeledCard = T.val.map castH := by
       rw [map_finset_val_eq_univ_map S G.unlabeledCard, map_finset_val_eq_univ_map T castH,
         ← Finset.map_univ_equiv φ]
-      change _ = ((Finset.univ.val.map φ).map fun w : T ↦ castH w.1)
+      change _ = ((Finset.univ.val.map φ).map fun w : T ↦ castH w.val)
       rw [Multiset.map_map]
       exact Multiset.map_congr rfl fun v _ ↦
-        (unlabeledCard_eq_cast_iff hcard G H v.1 (φ v).1).mpr (hiso v)
+        (unlabeledCard_eq_cast_iff hcard G H v.val (φ v).val).mpr (hiso v)
     calc k = S.card := hScard.symm
       _ = (S.val.map G.unlabeledCard).card := by simp
       _ ≤ (G.vertexDeck ∩ (H.vertexDeck.map fun C ↦
@@ -331,14 +339,14 @@ theorem HasCommonCards.card_vert_eq {V W : Type*} [Fintype V] [Fintype W]
   have hSpos : S.Nonempty := Finset.card_pos.mp (by omega)
   obtain ⟨v, hv⟩ := hSpos
   obtain ⟨e⟩ := hiso ⟨v, hv⟩
-  have hcard_del : Fintype.card {x : V // x ≠ v} = Fintype.card {y : W // y ≠ (φ ⟨v, hv⟩).1} :=
+  have hcard_del : Fintype.card {x : V // x ≠ v} = Fintype.card {y : W // y ≠ (φ ⟨v, hv⟩).val} :=
     Fintype.card_congr e.toEquiv
   have hV : Fintype.card {x : V // x ≠ v} = Fintype.card V - 1 := by
     rw [Fintype.card_subtype_compl]; simp
-  have hW : Fintype.card {y : W // y ≠ (φ ⟨v, hv⟩).1} = Fintype.card W - 1 := by
+  have hW : Fintype.card {y : W // y ≠ (φ ⟨v, hv⟩).val} = Fintype.card W - 1 := by
     rw [Fintype.card_subtype_compl]; simp
   have hvpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
-  have hwpos : 0 < Fintype.card W := Fintype.card_pos_iff.mpr ⟨(φ ⟨v, hv⟩).1⟩
+  have hwpos : 0 < Fintype.card W := Fintype.card_pos_iff.mpr ⟨(φ ⟨v, hv⟩).val⟩
   omega
 
 /-- A graph property `P` is **recognizable from `k` cards** on `n`-vertex graphs if any two
@@ -393,8 +401,8 @@ section EdgeDegreeAndComponents
 
 private def deleteVertexEquivInduceCompl {V : Type*} (G : SimpleGraph V) (v : V) :
     G.deleteVertex v ≃g G.induce ({v}ᶜ : Set V) where
-  toFun x := ⟨x.1, x.2⟩
-  invFun y := ⟨y.1, y.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun y := ⟨y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -453,7 +461,7 @@ theorem Iso.connectedComponent_toSimpleGraph_iso {V W : Type*}
 @[expose]
 def deleteVertexHom {V : Type*} (G : SimpleGraph V) (v : V) :
     G.deleteVertex v →g G where
-  toFun x := x.1
+  toFun x := x.val
   map_rel' h := h
 
 /-- General bound on connected component count under vertex deletion:
@@ -519,7 +527,7 @@ private lemma walk_lift_deleteVertex {V : Type*} {G : SimpleGraph V} {v x y : V}
 private lemma walk_split_around_vertex {V : Type*} {G : SimpleGraph V} {v x y : V}
     (p : G.Walk x y) (hp : p.IsPath) (hx : x ≠ v) (hy : y ≠ v) (hv : v ∈ p.support) :
     ∃ a b : {z : V // z ≠ v},
-      G.Adj v a.1 ∧ G.Adj v b.1 ∧
+      G.Adj v a.val ∧ G.Adj v b.val ∧
       (G.deleteVertex v).Reachable ⟨x, hx⟩ a ∧
       (G.deleteVertex v).Reachable ⟨y, hy⟩ b := by
   classical
@@ -556,7 +564,7 @@ private lemma walk_split_around_vertex {V : Type*} {G : SimpleGraph V} {v x y : 
 neighbor), then `ω(G - v) = ω(G)`. -/
 theorem card_connectedComponent_deleteVertex_eq_of_adj_reachable {V : Type*}
     (G : SimpleGraph V) {v : V} (hadj : ∃ u, G.Adj v u)
-    (hreach : ∀ a b : {z : V // z ≠ v}, G.Adj v a.1 → G.Adj v b.1 →
+    (hreach : ∀ a b : {z : V // z ≠ v}, G.Adj v a.val → G.Adj v b.val →
       (G.deleteVertex v).Reachable a b) :
     Nat.card (G.deleteVertex v).ConnectedComponent = Nat.card G.ConnectedComponent := by
   classical
@@ -578,14 +586,14 @@ theorem card_connectedComponent_deleteVertex_eq_of_adj_reachable {V : Type*}
       induction c₂ using ConnectedComponent.ind with
       | h y =>
         rw [ConnectedComponent.eq]
-        have hxy : G.Reachable x.1 y.1 := ConnectedComponent.eq.mp heq
+        have hxy : G.Reachable x.val y.val := ConnectedComponent.eq.mp heq
         obtain ⟨q⟩ := hxy
-        let p := q.toPath.1
-        have hp : p.IsPath := q.toPath.2
+        let p := q.toPath.val
+        have hp : p.IsPath := q.toPath.property
         by_cases hv : v ∈ p.support
-        · obtain ⟨a, b, ha, hb, hxa, hyb⟩ := walk_split_around_vertex p hp x.2 y.2 hv
+        · obtain ⟨a, b, ha, hb, hxa, hyb⟩ := walk_split_around_vertex p hp x.property y.property hv
           exact hxa.trans ((hreach a b ha hb).trans hyb.symm)
-        · exact walk_lift_deleteVertex_pts x.2 y.2 p hv
+        · exact walk_lift_deleteVertex_pts x.property y.property p hv
   exact Nat.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)
 
 /-- Deleting an isolated vertex reduces the number of connected components by exactly `1`. -/
@@ -617,12 +625,12 @@ theorem card_connectedComponent_deleteVertex_add_one_of_degree_zero {V : Type*} 
     · rfl
     · induction c₂ using ConnectedComponent.ind with
       | h y =>
-        have : G.Reachable y.1 v := (ConnectedComponent.eq.mp heq).symm
-        exact (y.2 (hcomp_v y.1 this)).elim
+        have : G.Reachable y.val v := (ConnectedComponent.eq.mp heq).symm
+        exact (y.property (hcomp_v y.val this)).elim
     · induction c₁ using ConnectedComponent.ind with
       | h x =>
-        have : G.Reachable x.1 v := ConnectedComponent.eq.mp heq
-        exact (x.2 (hcomp_v x.1 this)).elim
+        have : G.Reachable x.val v := ConnectedComponent.eq.mp heq
+        exact (x.property (hcomp_v x.val this)).elim
     · induction c₁ using ConnectedComponent.ind with
       | h x =>
         induction c₂ using ConnectedComponent.ind with
@@ -630,12 +638,12 @@ theorem card_connectedComponent_deleteVertex_add_one_of_degree_zero {V : Type*} 
           congr 1
           rw [ConnectedComponent.eq]
           obtain ⟨q⟩ := ConnectedComponent.eq.mp heq
-          let p := q.toPath.1
-          have hp : p.IsPath := q.toPath.2
+          let p := q.toPath.val
+          have hp : p.IsPath := q.toPath.property
           by_cases hv : v ∈ p.support
-          · obtain ⟨a, _, ha, _, _, _⟩ := walk_split_around_vertex p hp x.2 y.2 hv
-            exact (hno a.1 ha).elim
-          · exact walk_lift_deleteVertex_pts x.2 y.2 p hv
+          · obtain ⟨a, _, ha, _, _, _⟩ := walk_split_around_vertex p hp x.property y.property hv
+            exact (hno a.val ha).elim
+          · exact walk_lift_deleteVertex_pts x.property y.property p hv
   have hbij := Nat.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)
   simpa using hbij
 
@@ -681,12 +689,12 @@ private lemma walk_avoids_component_of_path_to_cut {V : Type*} {G : SimpleGraph 
 
 private lemma exists_adj_of_connected_component_del {V : Type*} {G : SimpleGraph V}
     (hG : G.Connected) {v : V} (c : (G.deleteVertex v).ConnectedComponent) :
-    ∃ y : {x : V // x ≠ v}, y ∈ c.supp ∧ G.Adj v y.1 := by
+    ∃ y : {x : V // x ≠ v}, y ∈ c.supp ∧ G.Adj v y.val := by
   classical
   obtain ⟨⟨u, hu⟩, hu_mem⟩ := c.nonempty_supp
   obtain ⟨q₀⟩ := hG.preconnected v u
-  let p := q₀.toPath.1
-  have hp : p.IsPath := q₀.toPath.2
+  let p := q₀.toPath.val
+  have hp : p.IsPath := q₀.toPath.property
   cases h : p with
   | nil => exact (hu rfl).elim
   | @cons _ w _ hadj q =>
@@ -713,31 +721,31 @@ private lemma reachable_in_deleteVertex_from_outside_comp {V : Type*} {G : Simpl
   have hvw : v ≠ w := fun h ↦ hv_not (h ▸ hw)
   have hzw : z ≠ w := fun h ↦ hz (h ▸ hw)
   obtain ⟨q₀⟩ := hG.preconnected z v
-  let p := q₀.toPath.1
-  have hp : p.IsPath := q₀.toPath.2
+  let p := q₀.toPath.val
+  have hp : p.IsPath := q₀.toPath.property
   have hno := walk_avoids_component_of_path_to_cut c hz p hp w
   have hw_not_supp : w ∉ p.support := fun hmem ↦ hno hmem hw
   exact ⟨hvw, hzw, walk_lift_deleteVertex_pts hzw hvw p hw_not_supp⟩
 
 private lemma walk_lift_delComp_to_delU {V : Type*} {G : SimpleGraph V} {v u : V}
     (c : (G.deleteVertex v).ConnectedComponent) (hu_not : u ∉ Subtype.val '' c.supp)
-    {a b : {x : V // x ≠ v}} (ha : a.1 ≠ u) (hb : b.1 ≠ u)
+    {a b : {x : V // x ≠ v}} (ha : a.val ≠ u) (hb : b.val ≠ u)
     (r : (G.deleteVertex v).Walk a b) (hr : ∀ z ∈ r.support, z ∈ c.supp) :
-    (G.deleteVertex u).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+    (G.deleteVertex u).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
   induction r with
   | nil => exact Reachable.refl _
   | @cons x y z hadj s ih =>
-    have hy : y.1 ≠ u := fun h ↦
+    have hy : y.val ≠ u := fun h ↦
       hu_not ⟨y, hr y (List.mem_cons_of_mem _ s.start_mem_support), h⟩
     have hrs : ∀ w ∈ s.support, w ∈ c.supp := fun w hw ↦ hr w (List.mem_cons_of_mem _ hw)
-    have hadj' : (G.deleteVertex u).Adj ⟨x.1, ha⟩ ⟨y.1, hy⟩ := hadj
+    have hadj' : (G.deleteVertex u).Adj ⟨x.val, ha⟩ ⟨y.val, hy⟩ := hadj
     exact hadj'.reachable.trans (ih hy hb hrs)
 
 private lemma reachable_in_deleteVertex_comp_to_cut {V : Type*} {G : SimpleGraph V}
     (hG : G.Connected) {v : V} (c : (G.deleteVertex v).ConnectedComponent)
     {u : V} (hu_ne : u ≠ v) (hu_not : u ∉ Subtype.val '' c.supp)
     {y : {x : V // x ≠ v}} (hy : y ∈ c.supp) :
-    (G.deleteVertex u).Reachable ⟨y.1, fun h ↦ hu_not ⟨y, hy, h⟩⟩ ⟨v, hu_ne.symm⟩ := by
+    (G.deleteVertex u).Reachable ⟨y.val, fun h ↦ hu_not ⟨y, hy, h⟩⟩ ⟨v, hu_ne.symm⟩ := by
   classical
   obtain ⟨y₀, hy₀_mem, hvy₀⟩ := exists_adj_of_connected_component_del hG c
   obtain ⟨q⟩ := c.reachable_of_mem_supp hy hy₀_mem
@@ -745,9 +753,9 @@ private lemma reachable_in_deleteVertex_comp_to_cut {V : Type*} {G : SimpleGraph
     have hq_reach : (G.deleteVertex v).Reachable y z := (q.takeUntil z hz).reachable
     rw [ConnectedComponent.mem_supp_iff] at hy ⊢
     exact (ConnectedComponent.eq.mpr hq_reach).symm.trans hy
-  have hy_ne : y.1 ≠ u := fun h ↦ hu_not ⟨y, hy, h⟩
-  have hy₀_ne : y₀.1 ≠ u := fun h ↦ hu_not ⟨y₀, hy₀_mem, h⟩
-  have hvy₀' : (G.deleteVertex u).Adj ⟨y₀.1, hy₀_ne⟩ ⟨v, hu_ne.symm⟩ := hvy₀.symm
+  have hy_ne : y.val ≠ u := fun h ↦ hu_not ⟨y, hy, h⟩
+  have hy₀_ne : y₀.val ≠ u := fun h ↦ hu_not ⟨y₀, hy₀_mem, h⟩
+  have hvy₀' : (G.deleteVertex u).Adj ⟨y₀.val, hy₀_ne⟩ ⟨v, hu_ne.symm⟩ := hvy₀.symm
   exact (walk_lift_delComp_to_delU c hu_not hy_ne hy₀_ne q hsupp_mem).trans hvy₀'.reachable
 
 private noncomputable def delCompFinset {V : Type*} [Fintype V] {G : SimpleGraph V} {v : V}
@@ -945,7 +953,7 @@ theorem card_deleteVertex_component_card_eq_half_le_two {V : Type*} [Fintype V]
   · obtain ⟨v, hvT⟩ := hT
     obtain ⟨c, hc⟩ := (Finset.mem_filter.mp hvT).2
     obtain ⟨y₀, hy₀_mem, hvy₀⟩ := exists_adj_of_connected_component_del hG c
-    have hsub : T ⊆ {v, y₀.1} := fun w hwT ↦ by
+    have hsub : T ⊆ {v, y₀.val} := fun w hwT ↦ by
       by_contra hnot
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
       obtain ⟨hw_ne_v, hw_ne_y0⟩ := hnot
@@ -954,12 +962,12 @@ theorem card_deleteVertex_component_card_eq_half_le_two {V : Type*} [Fintype V]
       by_cases hw_in : w ∈ delCompFinset c
       · obtain ⟨hv_w, _⟩ := bigComp_card_of_mem_delCompFinset hG c hw_in
         let bigComp := (G.deleteVertex w).connectedComponentMk ⟨v, hv_w⟩
-        have hy0_w : y₀.1 ≠ w := fun h ↦ hw_ne_y0 h.symm
-        have hy0_big : ⟨y₀.1, hy0_w⟩ ∈ bigComp.supp :=
+        have hy0_w : y₀.val ≠ w := fun h ↦ hw_ne_y0 h.symm
+        have hy0_big : ⟨y₀.val, hy0_w⟩ ∈ bigComp.supp :=
           bigComp.mem_supp_of_adj_mem_supp ConnectedComponent.connectedComponentMk_mem hvy₀
-        let S' : Finset V := insert y₀.1 (Finset.univ \ delCompFinset c)
-        have hy0_not : y₀.1 ∉ Finset.univ \ delCompFinset c := fun hmem ↦
-          (Finset.mem_sdiff.mp hmem).2 ((mem_delCompFinset _).mpr ⟨y₀.2, hy₀_mem⟩)
+        let S' : Finset V := insert y₀.val (Finset.univ \ delCompFinset c)
+        have hy0_not : y₀.val ∉ Finset.univ \ delCompFinset c := fun hmem ↦
+          (Finset.mem_sdiff.mp hmem).2 ((mem_delCompFinset _).mpr ⟨y₀.property, hy₀_mem⟩)
         have hS'_card : S'.card = k + 1 := by
           rw [Finset.card_insert_of_notMem hy0_not,
             Finset.card_sdiff_of_subset (Finset.subset_univ _),
@@ -968,7 +976,7 @@ theorem card_deleteVertex_component_card_eq_half_le_two {V : Type*} [Fintype V]
         let incl : {x : V // x ≠ w} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
         have hsub_map : S' ⊆ bigComp.supp.toFinset.map incl := fun z hz ↦ by
           rcases Finset.mem_insert.mp hz with rfl | hz_sdiff
-          · exact Finset.mem_map.mpr ⟨⟨y₀.1, hy0_w⟩, Set.mem_toFinset.mpr hy0_big, rfl⟩
+          · exact Finset.mem_map.mpr ⟨⟨y₀.val, hy0_w⟩, Set.mem_toFinset.mpr hy0_big, rfl⟩
           · have hz_not : z ∉ Subtype.val '' c.supp := fun hmem ↦
               (Finset.mem_sdiff.mp hz_sdiff).2 ((mem_delCompFinset_iff_mem_image c).mpr hmem)
             have hw_img : w ∈ Subtype.val '' c.supp :=
@@ -1014,7 +1022,7 @@ theorem card_deleteVertex_component_card_eq_half_le_two {V : Type*} [Fintype V]
         · subst hc'_eq; omega
         · have hsum := card_other_comp_le_of_bigComp bigComp c' hc'_eq
           omega
-    calc T.card ≤ ({v, y₀.1} : Finset V).card := Finset.card_le_card hsub
+    calc T.card ≤ ({v, y₀.val} : Finset V).card := Finset.card_le_card hsub
       _ ≤ 2 := Finset.card_le_two
   · rw [Finset.not_nonempty_iff_eq_empty] at hT
     simp [hT]
@@ -1083,7 +1091,7 @@ theorem not_hasCommonCards_of_connected_not_connected {V W : Type*} [Fintype V] 
   have hTcard : T.card = Fintype.card V / 2 + 2 := by
     rw [← Fintype.card_coe T, ← Fintype.card_congr φ, Fintype.card_coe S, hScard]
   have h_preserve_k : ∀ {v : V} (hv : v ∈ S),
-      (∃ cH : (H.deleteVertex (φ ⟨v, hv⟩).1).ConnectedComponent, cH.supp.ncard = k) →
+      (∃ cH : (H.deleteVertex (φ ⟨v, hv⟩).val).ConnectedComponent, cH.supp.ncard = k) →
       (∃ cG : (G.deleteVertex v).ConnectedComponent, cG.supp.ncard = k) := by
     intro v hv ⟨cH, hcH⟩
     obtain ⟨e⟩ := hiso ⟨v, hv⟩
@@ -1140,20 +1148,20 @@ theorem not_hasCommonCards_of_connected_not_connected {V W : Type*} [Fintype V] 
       exact (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
     have hT_split : (T \ c₀.supp.toFinset).card ≤ S_good.card := by
       let f : ↥(T \ c₀.supp.toFinset) → S_good := fun w ↦ by
-        have hwT : w.1 ∈ T := (Finset.mem_sdiff.mp w.2).1
-        have hw_not : w.1 ∉ c₀.supp := fun hm ↦
-          (Finset.mem_sdiff.mp w.2).2 (Set.mem_toFinset.mpr hm)
-        let v_sub : S := φ.symm ⟨w.1, hwT⟩
-        have hv_eq : (φ v_sub).1 = w.1 := congrArg Subtype.val (φ.apply_symm_apply _)
-        refine ⟨v_sub.1, Finset.mem_filter.mpr ⟨v_sub.2, ?_⟩⟩
+        have hwT : w.val ∈ T := (Finset.mem_sdiff.mp w.property).1
+        have hw_not : w.val ∉ c₀.supp := fun hm ↦
+          (Finset.mem_sdiff.mp w.property).2 (Set.mem_toFinset.mpr hm)
+        let v_sub : S := φ.symm ⟨w.val, hwT⟩
+        have hv_eq : (φ v_sub).val = w.val := congrArg Subtype.val (φ.apply_symm_apply _)
+        refine ⟨v_sub.val, Finset.mem_filter.mpr ⟨v_sub.property, ?_⟩⟩
         obtain ⟨cH, hcH⟩ := hcomp_outside hw_not
-        exact h_preserve_k v_sub.2 (hv_eq ▸ ⟨cH, hcH⟩)
+        exact h_preserve_k v_sub.property (hv_eq ▸ ⟨cH, hcH⟩)
       have hf_inj : Function.Injective f := fun w₁ w₂ heq ↦ by
-        have hv : (φ.symm ⟨w₁.1, (Finset.mem_sdiff.mp w₁.2).1⟩).1 =
-            (φ.symm ⟨w₂.1, (Finset.mem_sdiff.mp w₂.2).1⟩).1 :=
+        have hv : (φ.symm ⟨w₁.val, (Finset.mem_sdiff.mp w₁.property).1⟩).val =
+            (φ.symm ⟨w₂.val, (Finset.mem_sdiff.mp w₂.property).1⟩).val :=
           congrArg (Subtype.val : ↥S_good → V) heq
-        have hsub : φ.symm ⟨w₁.1, (Finset.mem_sdiff.mp w₁.2).1⟩ =
-            φ.symm ⟨w₂.1, (Finset.mem_sdiff.mp w₂.2).1⟩ := Subtype.ext hv
+        have hsub : φ.symm ⟨w₁.val, (Finset.mem_sdiff.mp w₁.property).1⟩ =
+            φ.symm ⟨w₂.val, (Finset.mem_sdiff.mp w₂.property).1⟩ := Subtype.ext hv
         have heq_T := congrArg (Subtype.val : ↥T → W) (φ.symm.injective hsub)
         exact Subtype.ext heq_T
       have hle := Fintype.card_le_of_injective f hf_inj
@@ -1174,7 +1182,7 @@ theorem not_hasCommonCards_of_connected_not_connected {V W : Type*} [Fintype V] 
       refine (Set.ncard_le_ncard ?_).trans hbound
       intro v hv
       have hvS : v ∈ S := Finset.mem_coe.mp hv
-      let w := (φ ⟨v, hvS⟩).1
+      let w := (φ ⟨v, hvS⟩).val
       by_cases hw0 : w ∈ c₀.supp
       · have hw1 : w ∉ c₁.supp := fun hw1 ↦ by
           rw [ConnectedComponent.mem_supp_iff] at hw0 hw1
@@ -1214,10 +1222,10 @@ theorem hasCommonCards_top_fin3_pathGraph3 :
     { toFun := fun _ ↦ ⟨0, by decide⟩
       invFun := fun _ ↦ ⟨0, by decide⟩
       left_inv := fun x ↦ Subtype.ext (by
-        have := Finset.mem_singleton.mp x.2
+        have := Finset.mem_singleton.mp x.property
         exact this.symm)
       right_inv := fun y ↦ Subtype.ext (by
-        have := Finset.mem_singleton.mp y.2
+        have := Finset.mem_singleton.mp y.property
         exact this.symm) }
   refine ⟨{0}, {0}, φ, rfl, fun ⟨x, hx⟩ ↦ ⟨?_⟩⟩
   have hx0 : x = 0 := Finset.mem_singleton.mp hx
@@ -1250,15 +1258,15 @@ theorem not_isReconstructible_top_fin2 :
     simpa using le_deckOverlap_of_injOn (G := (⊤ : SimpleGraph (Fin 2)))
       (H := (⊥ : SimpleGraph (Fin 2))) (S := Finset.univ) (ι := id)
       (fun _ _ _ _ h ↦ h) fun v _ ↦ ⟨{
-        toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun y ↦ ⟨y.1, y.2⟩
+        toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun y ↦ ⟨y.val, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := by
           intro x y
-          have hx := x.2
-          have hy := y.2
-          have hxy : x.1 = y.1 := by omega
+          have hx := x.property
+          have hy := y.property
+          have hxy : x.val = y.val := by omega
           simp [Subtype.ext hxy] }⟩
   exact not_isReconstructible_of_not_iso_le_deckOverlap hne hov
 

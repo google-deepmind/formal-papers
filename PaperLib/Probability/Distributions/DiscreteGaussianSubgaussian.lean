@@ -10,7 +10,22 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Probability.Moments.SubGaussian
+import TauCeti.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import TauCeti.Probability.Moments.SubGaussian.AntiConcentration
+import TauCeti.Probability.Moments.SubGaussian.Basic
+import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
+import TauCeti.Probability.Moments.SubGaussian.IsotropicRows
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
+import TauCeti.Probability.Moments.SubGaussian.Matrix
+import TauCeti.Probability.Moments.SubGaussian.Matrix.SmallBall
+import TauCeti.Probability.Moments.SubGaussian.Maximum
+import TauCeti.Probability.Moments.SubGaussian.Net
+import TauCeti.Probability.Moments.SubGaussian.SquaredSum
+import TauCeti.Probability.Moments.SubGaussian.SubExponential
+import TauCeti.Probability.Moments.SubGaussian.Vector
 
 /-!
 # Discrete Gaussian Sub-Gaussianity, Characteristic Function, and Cumulants
@@ -19,7 +34,7 @@ This module develops Poisson-summation, tail-concentration, characteristic-funct
 properties of the centered discrete Gaussian law `TauCeti.Probability.discreteGaussianMeasure`
 on `ℤ`:
 
-1. **Lattice-sum Poisson identity and maximization at zero**: `Real.gaussianLatticeSum_eq_poisson`,
+1. **Lattice-sum maximization at zero** (via `Real.gaussianLatticeSum_eq_fourier`):
    `Real.gaussianLatticeSum_le_zero`, `Real.gaussianLatticeSum_lt_zero`.
 2. **Sub-Gaussianity and tail bounds** (Canonne--Kamath--Steinke Lemmas 16--17):
    `ProbabilityTheory.hasSubgaussianMGF_discreteGaussianMeasure` and one- and two-sided tail bounds.
@@ -35,6 +50,12 @@ on `ℤ`:
 
 - C. L. Canonne, G. Kamath, and T. Steinke, *The Discrete Gaussian for Differential Privacy*,
   EUROCRYPT 2020, LNCS 12105, Springer, 2020, pp. 552--578 (Lemmas 16--17).
+
+## References
+
+* Buxin Su, Weijie Su, Chendi Wang, *A Sieve-Accelerated Quadrature Method for Exact Privacy
+  Accounting in the 2020 U.S. Decennial Census*, arXiv:2606.29835 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,20 +67,6 @@ open scoped BigOperators ContDiff ENNReal NNReal ProbabilityTheory Topology
 
 namespace Real
 
-private lemma summable_exp_neg_two_pi_sq_mul_sq {s : ℝ} (hs : s ≠ 0) :
-    Summable fun n : ℤ ↦ rexp (-2 * π ^ 2 * s ^ 2 * (n : ℝ) ^ 2) := by
-  have hb : 0 < 1 / (2 * π ^ 2 * s ^ 2) := by positivity
-  refine (summable_abs_pow_mul_exp_neg_sub_sq_div 0 0 hb).congr fun n ↦ ?_
-  simp only [pow_zero, one_mul, sub_zero]
-  congr 1; field_simp
-
-private lemma summable_exp_neg_two_pi_sq_mul_sq_mul_cos (c : ℝ) {s : ℝ} (hs : s ≠ 0) :
-    Summable fun n : ℤ ↦
-      rexp (-2 * π ^ 2 * s ^ 2 * (n : ℝ) ^ 2) * cos (2 * π * (n : ℝ) * c) :=
-  (summable_exp_neg_two_pi_sq_mul_sq hs).of_norm_bounded fun n ↦ by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (exp_pos _).le]
-    exact mul_le_of_le_one_right (exp_pos _).le (abs_cos_le_one _)
-
 private lemma inv_cpow_half_gaussian {s : ℝ} (hs : s ≠ 0) :
     (1 : ℂ) / ((1 / (2 * π * s ^ 2) : ℝ) : ℂ) ^ ((1 / 2 : ℝ) : ℂ) =
       ((sqrt (2 * π) * |s| : ℝ) : ℂ) := by
@@ -70,60 +77,14 @@ private lemma inv_cpow_half_gaussian {s : ℝ} (hs : s ≠ 0) :
   rw [hpow, ← Complex.ofReal_one, ← Complex.ofReal_div, sqrt_div (by positivity), sqrt_one,
     one_div_div, div_one, sqrt_mul (by positivity), sqrt_sq_eq_abs]
 
-/-- **Poisson summation for the Gaussian lattice sum**: for every real center `c` and nonzero
-width `s`, `gaussianLatticeSum c s` equals
-`√(2π) * |s| * ∑' n : ℤ, exp (-2π^2 s^2 n^2) cos (2π n c)`. -/
-theorem gaussianLatticeSum_eq_poisson (c : ℝ) {s : ℝ} (hs : s ≠ 0) :
-    gaussianLatticeSum c s =
-      sqrt (2 * π) * |s| *
-        ∑' n : ℤ, rexp (-2 * π ^ 2 * s ^ 2 * (n : ℝ) ^ 2) * cos (2 * π * (n : ℝ) * c) := by
-  have hpi : π ≠ 0 := pi_ne_zero
-  have hpiC : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpi
-  have hsC : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs
-  let a : ℂ := ((1 / (2 * π * s ^ 2) : ℝ) : ℂ)
-  let b : ℂ := ((c / (2 * π * s ^ 2) : ℝ) : ℂ)
-  have ha_re : 0 < a.re := by rw [Complex.ofReal_re]; positivity
-  have hps := Complex.tsum_exp_neg_quadratic ha_re b
-  have hsqrt : (1 : ℂ) / a ^ (1 / 2 : ℂ) = ((sqrt (2 * π) * |s| : ℝ) : ℂ) := by
-    dsimp [a]
-    rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
-    exact inv_cpow_half_gaussian hs
-  have hlhs_term (n : ℤ) :
-      ((rexp (-c ^ 2 / (2 * s ^ 2)) : ℝ) : ℂ) *
-          Complex.exp (-π * a * (n : ℂ) ^ 2 + 2 * π * b * (n : ℂ)) =
-        ((rexp (-((n : ℝ) - c) ^ 2 / (2 * s ^ 2)) : ℝ) : ℂ) := by
-    rw [Complex.ofReal_exp, ← Complex.exp_add, Complex.ofReal_exp]
-    congr 1; simp only [a, b]; push_cast; field_simp; ring
-  have hrhs_term (n : ℤ) :
-      ((rexp (-c ^ 2 / (2 * s ^ 2)) : ℝ) : ℂ) *
-          Complex.exp (-π / a * ((n : ℂ) + Complex.I * b) ^ 2) =
-        ((rexp (-2 * π ^ 2 * s ^ 2 * (n : ℝ) ^ 2) : ℝ) : ℂ) *
-          Complex.exp ((-(2 * π * (n : ℝ) * c) : ℝ) * Complex.I) := by
-    rw [Complex.ofReal_exp, Complex.ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
-    congr 1; simp only [a, b]; push_cast; rw [add_sq, mul_pow, Complex.I_sq]; field_simp; ring
-  have h_eq := congrArg (fun z : ℂ ↦ ((rexp (-c ^ 2 / (2 * s ^ 2)) : ℝ) : ℂ) * z) hps
-  rw [← tsum_mul_left, mul_left_comm, ← tsum_mul_left] at h_eq
-  simp_rw [hlhs_term, hrhs_term, hsqrt] at h_eq
-  have hsum_c : Summable fun n : ℤ ↦
-      ((rexp (-2 * π ^ 2 * s ^ 2 * (n : ℝ) ^ 2) : ℝ) : ℂ) *
-        Complex.exp ((-(2 * π * (n : ℝ) * c) : ℝ) * Complex.I) := by
-    refine (summable_exp_neg_two_pi_sq_mul_sq hs).of_norm_bounded fun n ↦ ?_
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (exp_pos _).le,
-      Complex.norm_exp_ofReal_mul_I, mul_one]
-  have hre := congrArg Complex.re h_eq
-  rw [← Complex.ofReal_tsum, Complex.ofReal_re, ← gaussianLatticeSum_def,
-    Complex.re_ofReal_mul, Complex.re_tsum hsum_c] at hre
-  refine hre.trans (congrArg _ (tsum_congr fun n ↦ ?_))
-  rw [Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, Real.cos_neg]
-
 /-- **Lattice-sum maximization at zero**: for every real center `c` and nonzero width `s`,
 `gaussianLatticeSum c s ≤ gaussianLatticeSum 0 s`. -/
 theorem gaussianLatticeSum_le_zero (c : ℝ) {s : ℝ} (hs : s ≠ 0) :
     gaussianLatticeSum c s ≤ gaussianLatticeSum 0 s := by
-  rw [gaussianLatticeSum_eq_poisson c hs, gaussianLatticeSum_eq_poisson 0 hs]
+  rw [gaussianLatticeSum_eq_fourier c s, gaussianLatticeSum_eq_fourier 0 s]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine (summable_exp_neg_two_pi_sq_mul_sq_mul_cos c hs).tsum_le_tsum (fun n ↦ ?_)
-    (summable_exp_neg_two_pi_sq_mul_sq_mul_cos 0 hs)
+  refine (summable_gaussianLatticeFourier c hs).tsum_le_tsum (fun n ↦ ?_)
+    (summable_gaussianLatticeFourier 0 hs)
   simp only [mul_zero, cos_zero, mul_one]
   exact mul_le_of_le_one_right (exp_pos _).le (cos_le_one _)
 
@@ -131,10 +92,10 @@ theorem gaussianLatticeSum_le_zero (c : ℝ) {s : ℝ} (hs : s ≠ 0) :
 width `s`, `gaussianLatticeSum c s < gaussianLatticeSum 0 s`. -/
 theorem gaussianLatticeSum_lt_zero {c s : ℝ} (hs : s ≠ 0) (hc : ∀ k : ℤ, c ≠ k) :
     gaussianLatticeSum c s < gaussianLatticeSum 0 s := by
-  rw [gaussianLatticeSum_eq_poisson c hs, gaussianLatticeSum_eq_poisson 0 hs]
+  rw [gaussianLatticeSum_eq_fourier c s, gaussianLatticeSum_eq_fourier 0 s]
   refine mul_lt_mul_of_pos_left ?_ (mul_pos (sqrt_pos.mpr (by positivity)) (abs_pos.mpr hs))
-  refine (summable_exp_neg_two_pi_sq_mul_sq_mul_cos c hs).tsum_lt_tsum (fun n ↦ ?_)
-    (i := (1 : ℤ)) ?_ (summable_exp_neg_two_pi_sq_mul_sq_mul_cos 0 hs)
+  refine (summable_gaussianLatticeFourier c hs).tsum_lt_tsum (fun n ↦ ?_)
+    (i := (1 : ℤ)) ?_ (summable_gaussianLatticeFourier 0 hs)
   · simp only [mul_zero, cos_zero, mul_one]
     exact mul_le_of_le_one_right (exp_pos _).le (cos_le_one _)
   · simp only [mul_zero, cos_zero, mul_one, Int.cast_one]
@@ -479,7 +440,7 @@ private lemma exp_neg_nat_lt {k : ℕ} (hk : k ≠ 0) :
     Real.exp (-(k : ℝ)) < ((2.7 : ℝ) ^ k)⁻¹ := by
   have he : (2.7 : ℝ) ^ k < (Real.exp 1) ^ k :=
     pow_lt_pow_left₀ (lt_trans (by norm_num) Real.exp_one_gt_d9) (by norm_num) hk
-  rw [← Real.exp_nat_mul, mul_one] at he
+  rw [← Real.exp_natCast_mul, mul_one] at he
   rw [Real.exp_neg]; exact (inv_lt_inv₀ (Real.exp_pos _) (by positivity)).mpr he
 
 private lemma abs_sin_nat_mul_le (n : ℕ) {x : ℝ} (hx : x ∈ Set.Ioo 0 Real.pi) :
@@ -509,7 +470,7 @@ private lemma nat_add_two_sq_le_four_mul_three_pow (m : ℕ) :
 private lemma sq_mul_exp_neg_sq_sub_one_le (m : ℕ) :
     ((m : ℝ) + 2) ^ 2 * Real.exp (-(((m : ℝ) + 2) ^ 2 - 1)) ≤ (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ m := by
   have hexp : Real.exp (-(((m : ℝ) + 2) ^ 2 - 1)) ≤ Real.exp (-3) * Real.exp (-4) ^ m := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]; nlinarith
+    rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]; nlinarith
   have h1 : Real.exp (-3) ≤ 1 / 16 := (exp_neg_nat_lt (k := 3) (by norm_num)).le.trans (by norm_num)
   have h2 : 3 * Real.exp (-4) ≤ 1 / 2 := by
     have hle := (exp_neg_nat_lt (k := 4) (by norm_num)).le; norm_num at hle ⊢; linarith
@@ -731,7 +692,7 @@ private lemma poisson_tail_factor_le (m : ℕ) :
     nlinarith [two_mul_add_three_halves_sq_le_six_pow m, sq_nonneg Real.pi]
   have hexp : Real.exp (-((m : ℝ) + 1) * (2 * ((m : ℝ) + 1) - 1) * Real.pi ^ 2 / 2) ≤
       Real.exp (-4) * Real.exp (-12) ^ m := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]
+    rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]
     have hmn : 1 + 3 * (m : ℝ) ≤ ((m : ℝ) + 1) * (2 * ((m : ℝ) + 1) - 1) := by nlinarith
     nlinarith [mul_le_mul_of_nonneg_left hpi2.le (by positivity : 0 ≤ 1 + 3 * (m : ℝ))]
   have hfront : 9 * Real.pi ^ 2 / 4 * Real.exp (-4) ≤ 9 / 20 := by
@@ -1089,7 +1050,7 @@ private lemma second_moment_lt_one_third {s : ℝ} (hs : 0 < s) (hs2 : s ^ 2 ≤
         linarith [show -((k : ℝ) + 1) ^ 2 / (2 * s ^ 2) =
           -(((k : ℝ) + 1) ^ 2 * (1 / (2 * s ^ 2))) by ring]
       have hexp2 : Real.exp (-2 * ((k : ℝ) + 1) ^ 2) ≤ Real.exp (-2) * Real.exp (-4) ^ k := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]; nlinarith
+        rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]; nlinarith
       have hratio : 4 * Real.exp (-4) ≤ 1 / 10 :=
         (mul_le_mul_of_nonneg_left (exp_neg_nat_lt (k := 4) (by norm_num)).le
           (by norm_num)).trans (by norm_num)
@@ -1129,7 +1090,7 @@ private lemma iteratedDeriv_tsum_of_contDiff_bound {f : ℕ → ℝ → ℝ} {v 
       rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]; exact h'f k n x hk
   change (iteratedFDeriv ℝ k (fun y ↦ ∑' n : ℕ, f n y) x) (fun _ ↦ 1) =
     ∑' n : ℕ, (iteratedFDeriv ℝ k (f n) x) (fun _ ↦ 1)
-  rw [hF]; exact ContinuousMultilinearMap.tsum_eval hsumF fun _ ↦ 1
+  rw [hF]; exact tsum_apply hsumF fun _ ↦ 1
 
 private lemma summable_theta_series {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (k : ℕ) :
     Summable fun n : ℕ ↦ ((n : ℝ) + 1) ^ k * q ^ ((n + 1) ^ 2) := by
@@ -1234,25 +1195,10 @@ private lemma cumulant_four_pos_large {s : ℝ} (hs : 0 < s) (hs2 : 1 / 5 ≤ s 
   have h_cd : ContDiff ℝ ∞ h := contDiff_const.add (contDiff_const.mul hsum_cd)
   have h_eq_lattice (c : ℝ) :
       Real.gaussianLatticeSum c s = (Real.sqrt (2 * Real.pi) * s) * h c := by
-    rw [Real.gaussianLatticeSum_eq_poisson c hs.ne', abs_of_pos hs]; congr 1
-    have hsum_z : Summable fun n : ℤ ↦
-        Real.exp (-2 * Real.pi ^ 2 * s ^ 2 * (n : ℝ) ^ 2) * Real.cos (2 * Real.pi * (n : ℝ) * c) :=
-      (Real.summable_pow_mul_exp_neg_sub_sq 0 0
-        (by positivity : 1 / (2 * Real.pi * s) ≠ 0)).of_norm_bounded fun n ↦ by
-          have hexp : Real.exp (-((n : ℝ) - 0) ^ 2 / (2 * (1 / (2 * Real.pi * s)) ^ 2)) =
-              Real.exp (-2 * Real.pi ^ 2 * s ^ 2 * (n : ℝ) ^ 2) := by
-            congr 1; field_simp; ring
-          rw [pow_zero, one_mul, hexp, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-          exact mul_le_of_le_one_right (Real.exp_pos _).le (Real.abs_cos_le_one _)
-    have hsplit := tsum_int_eq_zero_add_two_mul_tsum_pnat
-      (fun n : ℤ ↦ by simp [Real.cos_neg]) hsum_z
-    have hpnat : (∑' n : ℕ+, Real.exp (-2 * Real.pi ^ 2 * s ^ 2 * ((n : ℤ) : ℝ) ^ 2) *
-        Real.cos (2 * Real.pi * ((n : ℤ) : ℝ) * c)) = ∑' n : ℕ, hterm n c := by
-      rw [tsum_pnat_intCast (fun r : ℝ ↦
-        Real.exp (-2 * Real.pi ^ 2 * s ^ 2 * r ^ 2) * Real.cos (2 * Real.pi * r * c))]
-      refine tsum_congr fun n ↦ ?_
-      simp only [hterm, q, ← Real.exp_nat_mul]; congr 2; push_cast; ring
-    rw [hsplit, hpnat]; simp [h]
+    rw [Real.gaussianLatticeSum_eq_cosineSeries c s, abs_of_pos hs]
+    congr 1; simp only [h, hterm, q]
+    congr 2; refine tsum_congr fun n ↦ ?_
+    rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
   have h_pos (c : ℝ) : 0 < h c := by
     have h1 := Real.gaussianLatticeSum_pos c hs.ne'; rw [h_eq_lattice c] at h1
     exact pos_of_mul_pos_right h1 (by positivity)
@@ -1400,7 +1346,7 @@ theorem discreteGaussianSubgaussian_witness :
     (discreteGaussianCharFun 1 (Real.pi : ℂ)).re < (discreteGaussianCharFun 1 0).re ∧
     0 < variance (Int.cast : ℤ → ℝ) (discreteGaussianMeasure 0 1) ∧
     0 < cumulant (Int.cast : ℤ → ℝ) 4 (discreteGaussianMeasure 0 1) := by
-  have h1 : (1 : ℝ≥0) = ⟨(1 : ℝ) ^ 2, sq_nonneg 1⟩ := Subtype.ext (by norm_num)
+  have h1 : (1 : ℝ≥0) = ⟨(1 : ℝ) ^ 2, sq_nonneg 1⟩ := Nonneg.ext (by norm_num)
   refine ⟨h1 ▸ hasSubgaussianMGF_discreteGaussianMeasure zero_le_one, ?_, ?_, ?_, ?_, ?_⟩
   · simpa using discreteGaussianMeasure_real_gt_le zero_lt_one zero_le_one
   · exact discreteGaussianCharFun_re_pos zero_lt_one 1
@@ -1448,7 +1394,7 @@ theorem discreteGaussianCharFun_nonpos_witness :
     have hexp_neg2 : Real.exp (-2) < 1 / 7 :=
       (exp_neg_nat_lt (k := 2) (by norm_num)).trans (by norm_num)
     have hexp_neg_half : Real.exp (-1 / 2) < 6 / 7 := by
-      have hsq : Real.exp (-1 / 2) ^ 2 = Real.exp (-1) := by rw [← Real.exp_nat_mul]; ring_nf
+      have hsq : Real.exp (-1 / 2) ^ 2 = Real.exp (-1) := by rw [← Real.exp_natCast_mul]; ring_nf
       have hlt : Real.exp (-1) < (6 / 7 : ℝ) ^ 2 := by
         simpa using (exp_neg_nat_lt (k := 1) (by norm_num)).trans
           (by norm_num : ((2.7 : ℝ) ^ 1)⁻¹ < (6 / 7 : ℝ) ^ 2)

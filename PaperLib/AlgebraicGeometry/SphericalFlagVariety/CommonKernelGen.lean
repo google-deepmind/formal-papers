@@ -3,8 +3,10 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Basic
 
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -81,7 +83,7 @@ private lemma frac_smul_tmul_base {M N : Type*}
     (q • m) ⊗ₜ[k] n = m ⊗ₜ[k] (q • n) := by
   obtain ⟨⟨num, den⟩, hq⟩ := IsLocalization.surj (nonZeroDivisors k) q
   have hd : algebraMap k Q den ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors den.2
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors den.property
   have h1 : (den : k) • ((algebraMap k Q den)⁻¹ • n) = n := by
     rw [← algebraMap_smul Q (den : k), smul_smul, mul_inv_cancel₀ hd, one_smul]
   have h2 : algebraMap k Q den * q = algebraMap k Q num := by
@@ -128,7 +130,7 @@ private lemma exists_smul_eq_one_tmul {H : Type*} [AddCommGroup H] [Module k H] 
   induction y using TensorProduct.inductionOn with
   | tmul q h =>
     obtain ⟨⟨num, den⟩, hq⟩ := IsLocalization.surj (nonZeroDivisors k) q
-    refine ⟨(den : k), nonZeroDivisors.ne_zero den.2, num • h, ?_⟩
+    refine ⟨(den : k), nonZeroDivisors.ne_zero den.property, num • h, ?_⟩
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_comm (algebraMap k Q den) q, hq,
       show algebraMap k Q num = num • (1 : Q) by rw [Algebra.smul_def, mul_one],
       TensorProduct.smul_tmul]
@@ -235,20 +237,19 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal_of_isFractionRing [IsBezout k]
     have hψ_inj : Function.Injective
         ((tensorBaseToFrac (k := k) (Q := Q)).comp (Algebra.TensorProduct.map φ φ).toLinearMap) :=
       (tensorBaseToFrac_injective (k := k) (Q := Q)).comp hφφ_inj
-    have hkerZ_eq : RingHom.ker (Algebra.TensorProduct.map qZ qZ) =
+    have hkerZ_eq : RingHom.ker (RingHomClass.toRingHom (Algebra.TensorProduct.map qZ qZ)) =
         Ideal.leftTensorIdeal k H J₀ ⊔ Ideal.rightTensorIdeal k H J₀ := by
       have h := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal qZ qZ
         (Ideal.Quotient.mkₐ_surjective k J₀) (Ideal.Quotient.mkₐ_surjective k J₀)
-      have hkerZ : RingHom.ker qZ = J₀ := by
-        rw [← RingHom.ker_coe_toRingHom]; exact Ideal.Quotient.mkₐ_ker k J₀
+      have hkerZ : RingHom.ker (RingHomClass.toRingHom qZ) = J₀ := Ideal.Quotient.mkₐ_ker k J₀
       simpa only [hkerZ] using h
-    have hkerQ_eq : RingHom.ker (Algebra.TensorProduct.map qQ qQ) =
+    have hkerQ_eq : RingHom.ker (RingHomClass.toRingHom (Algebra.TensorProduct.map qQ qQ)) =
         Ideal.leftTensorIdeal Q (Q ⊗[k] H) IQ.toIdeal ⊔
           Ideal.rightTensorIdeal Q (Q ⊗[k] H) IQ.toIdeal := by
       have h := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal qQ qQ
         (Ideal.Quotient.mkₐ_surjective Q IQ.toIdeal) (Ideal.Quotient.mkₐ_surjective Q IQ.toIdeal)
-      have hkerQ : RingHom.ker qQ = IQ.toIdeal := by
-        rw [← RingHom.ker_coe_toRingHom]; exact Ideal.Quotient.mkₐ_ker Q IQ.toIdeal
+      have hkerQ : RingHom.ker (RingHomClass.toRingHom qQ) = IQ.toIdeal :=
+        Ideal.Quotient.mkₐ_ker Q IQ.toIdeal
       simpa only [hkerQ] using h
     have hcomm : ∀ z : H ⊗[k] H,
         tensorBaseToFrac (k := k) (Q := Q)
@@ -263,8 +264,10 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal_of_isFractionRing [IsBezout k]
     intro x hx
     rw [← hkerZ_eq, RingHom.mem_ker]
     apply hψ_inj
-    rw [map_zero, LinearMap.comp_apply, AlgHom.toLinearMap_apply, hcomm,
-      ← TauCeti.Coalgebra.baseChange_comul_tmul Q 1 x]
+    rw [map_zero, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+    change tensorBaseToFrac (k := k) (Q := Q)
+        (Algebra.TensorProduct.map φ φ (Algebra.TensorProduct.map qZ qZ (Coalgebra.comul x))) = 0
+    rw [hcomm, ← TauCeti.Coalgebra.baseChange_comul_tmul Q 1 x]
     have hcom : Coalgebra.comul (R := Q) ((1 : Q) ⊗ₜ[k] x) ∈
         Ideal.leftTensorIdeal Q (Q ⊗[k] H) IQ.toIdeal ⊔
           Ideal.rightTensorIdeal Q (Q ⊗[k] H) IQ.toIdeal :=
@@ -569,7 +572,8 @@ private lemma prodAppendEquiv_comp_prodMap (f : ∀ i, H ⟶ N i) :
       intro z
       rw [hassoc_eq, hmapL, hmapR]
       have h := LinearMap.congr_fun (Coalgebra.coassoc_symm (R := K) (A := H)) z
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor, LinearMap.rTensor]
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor,
+        LinearMap.rTensor]
         using h
     have hnat : ∀ t : H ⊗[K] (H ⊗[K] H),
         (Algebra.TensorProduct.assoc K K K (N i) (ProdAlg N L₁) (ProdAlg N L₂)).symm
@@ -632,9 +636,10 @@ private lemma prodAppendEquiv_comp_prodMap (f : ∀ i, H ⟶ N i) :
     exact DFunLike.congr_fun hfin (Coalgebra.comul (R := K) x)
 
 private lemma ker_prodMap_append_le_left (f : ∀ i, H ⟶ N i) (L₁ L₂ : List ι) :
-    RingHom.ker (prodMap f (L₁ ++ L₂)) ≤ RingHom.ker (prodMap f L₁) := by
+    RingHom.ker (prodMap f (L₁ ++ L₂)).toRingHom ≤ RingHom.ker (prodMap f L₁).toRingHom := by
   intro x hx
-  rw [RingHom.mem_ker] at hx ⊢
+  change prodMap f (L₁ ++ L₂) x = 0 at hx
+  change prodMap f L₁ x = 0
   have h1 : Algebra.TensorProduct.map (prodMap f L₁) (prodMap f L₂) (Coalgebra.comul (R := K) x) =
       0 := by
     have := DFunLike.congr_fun (prodAppendEquiv_comp_prodMap f L₁ L₂) x
@@ -660,9 +665,10 @@ private lemma ker_prodMap_append_le_left (f : ∀ i, H ⟶ N i) (L₁ L₂ : Lis
   simpa only [TensorProduct.rid_tmul, one_smul] using h2
 
 private lemma ker_prodMap_append_le_right (f : ∀ i, H ⟶ N i) (L₁ L₂ : List ι) :
-    RingHom.ker (prodMap f (L₁ ++ L₂)) ≤ RingHom.ker (prodMap f L₂) := by
+    RingHom.ker (prodMap f (L₁ ++ L₂)).toRingHom ≤ RingHom.ker (prodMap f L₂).toRingHom := by
   intro x hx
-  rw [RingHom.mem_ker] at hx ⊢
+  change prodMap f (L₁ ++ L₂) x = 0 at hx
+  change prodMap f L₂ x = 0
   have h1 : Algebra.TensorProduct.map (prodMap f L₁) (prodMap f L₂) (Coalgebra.comul (R := K) x) =
       0 := by
     have := DFunLike.congr_fun (prodAppendEquiv_comp_prodMap f L₁ L₂) x
@@ -713,7 +719,7 @@ private lemma prodSingletonEquiv_comp_prodMap (f : ∀ i, H ⟶ N i) (i : ι) :
   rw [h, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul]
 
 private lemma ker_prodMap_singleton (f : ∀ i, H ⟶ N i) (i : ι) :
-    RingHom.ker (prodMap f [i]) = RingHom.ker (f i).hom.toAlgHom.toRingHom := by
+    RingHom.ker (prodMap f [i]).toRingHom = RingHom.ker (f i).hom.toAlgHom.toRingHom := by
   ext x
   have hx : (prodSingletonEquiv N i) (prodMap f [i] x) = (f i).hom x :=
     DFunLike.congr_fun (prodSingletonEquiv_comp_prodMap f i) x
@@ -852,7 +858,7 @@ theorem subgroup_closure_mapPoints_eq_top_of_commonKernel_eq_bot
     (hker : CommHopfAlgCat.commonKernelHopfIdeal f = ⊥) :
     Subgroup.closure (⋃ i, Set.range (fun p : WithConv (N i →ₐ[K] K) ↦
       toConv (p.ofConv.comp ((f i).hom : H →ₐ[K] N i)))) = ⊤ := by
-  let P : List ι → Ideal H := fun L ↦ RingHom.ker (prodMap f L)
+  let P : List ι → Ideal H := fun L ↦ RingHom.ker (prodMap f L).toRingHom
   have hP_prime : ∀ L : List ι, (P L).IsPrime := fun L ↦ by
     have : IsDomain (ProdAlg N L) := prodAlg_isDomain L
     exact RingHom.ker_isPrime (prodMap f L).toRingHom
@@ -937,11 +943,11 @@ theorem subgroup_closure_mapPoints_eq_top_of_commonKernel_eq_bot
     let R := (prodMap f L₀).range
     let q : H →ₐ[K] R := (prodMap f L₀).rangeRestrict
     have hq_surj : Function.Surjective q := (prodMap f L₀).rangeRestrict_surjective
-    have hker_q : RingHom.ker q = P L₀ := by
+    have hker_q : RingHom.ker (RingHomClass.toRingHom q) = P L₀ := by
       ext y
-      simp only [RingHom.mem_ker, q, P]
+      change q y = 0 ↔ prodMap f L₀ y = 0
       exact Subtype.ext_iff
-    have hker_qq : RingHom.ker (Algebra.TensorProduct.map q q) =
+    have hker_qq : RingHom.ker (RingHomClass.toRingHom (Algebra.TensorProduct.map q q)) =
         Ideal.leftTensorIdeal K H (P L₀) ⊔ Ideal.rightTensorIdeal K H (P L₀) := by
       have h := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
         hq_surj hq_surj

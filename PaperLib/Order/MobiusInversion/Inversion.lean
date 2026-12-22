@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.Int.Interval
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.NormNum.Inv
@@ -12,19 +13,21 @@ import Mathlib.Tactic.NormNum.Inv
 # Scalar Functoriality, Diagonal Invertibility, Convex Localization, and Unbounded Möbius Transforms
 
 This module develops four pillars of Rota's incidence-algebra calculus and Möbius inversion on
-locally finite partial orders, building on `Mathlib.Combinatorics.Enumerative.IncidenceAlgebra`:
+locally finite partial orders, building on `Mathlib.Combinatorics.Enumerative.IncidenceAlgebra`
+and `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra`:
 
 - **Scalar functoriality and universal integer Möbius coefficients**: entrywise pushforward
   `IncidenceAlgebra.mapRingHom` along `φ : 𝕜 →+* 𝕝`, preserving `1`, `IncidenceAlgebra.zeta`, and
-  `IncidenceAlgebra.mu`, yielding `(IncidenceAlgebra.mu ℤ a b : 𝕜) = IncidenceAlgebra.mu 𝕜 a b`.
+  `IncidenceAlgebra.mu`, yielding `(IncidenceAlgebra.mu ℤ a b : 𝕜) = IncidenceAlgebra.mu 𝕜 a b`
+  via `TauCeti`'s `IncidenceAlgebra.map_mu`.
 - **Diagonal-unit invertibility in `IncidenceAlgebra 𝕜 α`**: recursive two-sided inverse
   `IncidenceAlgebra.diagInv`, left and right interval recurrences, explicit unit constructors
   `IncidenceAlgebra.unitOfDiag` and `IncidenceAlgebra.zetaUnit`, and the invertibility criterion
   `IsUnit f ↔ ∀ a : α, IsUnit (f a a)` (`IncidenceAlgebra.isUnit_iff_forall_isUnit_diag`).
-- **Convex subposet restriction and Möbius localization**: bundled unital ring homomorphism
-  `IncidenceAlgebra.restrictOrdConnectedRingHom` onto `U : Set α` (`U.OrdConnected`) and
-  coefficient-general invariance `IncidenceAlgebra.mu_subtype_of_ordConnected` over any additive
-  commutative group with `1`, with specializations to `Set.Icc`, `Set.Iic`, `Set.Ici`, `Set.Ioo`.
+- **Convex subposet restriction**: bundled unital ring homomorphism
+  `IncidenceAlgebra.restrictOrdConnectedRingHom` onto `U : Set α` (`U.OrdConnected`), preserving
+  `1`, `IncidenceAlgebra.zeta`, and `IncidenceAlgebra.mu` (via `TauCeti`'s
+  `IncidenceAlgebra.mu_subtype`).
 - **Unbounded ray, closed-interval, linear-isomorphism, and multiplicative Möbius inversion**:
   mutually inverse ray transforms (`Order.zetaLowerTransform`, `Order.moebiusLowerTransform`,
   `Order.zetaUpperTransform`, `Order.moebiusUpperTransform`) without `OrderBot` or `OrderTop`,
@@ -34,14 +37,12 @@ locally finite partial orders, building on `Mathlib.Combinatorics.Enumerative.In
 
 ## Main declarations
 
-- `IncidenceAlgebra.mapRingHom`, `IncidenceAlgebra.mapRingHom_mu`, `IncidenceAlgebra.map_mu`,
-  `IncidenceAlgebra.intCast_mu`.
+- `IncidenceAlgebra.mapRingHom`, `IncidenceAlgebra.mapRingHom_mu`, `IncidenceAlgebra.intCast_mu`.
 - `IncidenceAlgebra.evalDiagRingHom`, `IncidenceAlgebra.diagInv`,
   `IncidenceAlgebra.isUnit_iff_forall_isUnit_diag`, `IncidenceAlgebra.unitOfDiag`,
   `IncidenceAlgebra.zetaUnit`.
-- `IncidenceAlgebra.restrictOrdConnectedRingHom`, `IncidenceAlgebra.mu_subtype_of_ordConnected`,
-  `IncidenceAlgebra.mu_subtype_Icc`, `IncidenceAlgebra.mu_subtype_Iic`,
-  `IncidenceAlgebra.mu_subtype_Ici`, `IncidenceAlgebra.mu_subtype_Ioo`.
+- `IncidenceAlgebra.restrictOrdConnectedRingHom`,
+  `IncidenceAlgebra.restrictOrdConnectedRingHom_mu`.
 - `Order.zetaLowerTransform`, `Order.moebiusLowerTransform`, `Order.zetaLowerAddEquiv`,
   `Order.zetaLowerLinearEquiv`, `Order.zetaUpperTransform`, `Order.moebiusUpperTransform`,
   `Order.zetaUpperAddEquiv`, `Order.zetaUpperLinearEquiv`.
@@ -111,19 +112,14 @@ variable {α 𝕜 𝕝 : Type*} [PartialOrder α] [LocallyFiniteOrder α] [Decid
 /-- Scalar pushforward along any unital ring homomorphism preserves `IncidenceAlgebra.mu`. -/
 @[simp]
 theorem mapRingHom_mu (φ : 𝕜 →+* 𝕝) : mapRingHom φ (mu 𝕜 : IncidenceAlgebra 𝕜 α) = mu 𝕝 := by
-  classical
-  refine left_inv_eq_right_inv ?_ (zeta_mul_mu (𝕜 := 𝕝) (α := α))
-  rw [← mapRingHom_zeta (α := α) φ, ← map_mul, mu_mul_zeta, map_one]
-
-/-- Pointwise functoriality `φ (mu 𝕜 a b) = mu 𝕝 a b` along `φ : 𝕜 →+* 𝕝`. -/
-theorem map_mu (φ : 𝕜 →+* 𝕝) (a b : α) : φ (mu 𝕜 a b) = mu 𝕝 a b := by
-  rw [← mapRingHom_apply, mapRingHom_mu]
+  ext a b _
+  exact map_mu φ (map_one φ) a b
 
 /-- Every Möbius entry `mu 𝕜 a b` over an associative unital ring `𝕜` is the canonical integer cast
 of the universal integer Möbius entry `mu ℤ a b`. -/
 @[simp, norm_cast]
 theorem intCast_mu (a b : α) : (mu ℤ a b : 𝕜) = mu 𝕜 a b :=
-  map_mu (Int.castRingHom 𝕜) a b
+  map_mu (Int.castRingHom 𝕜) (map_one _) a b
 
 end ScalarRing
 
@@ -191,13 +187,14 @@ noncomputable def diagInv (f : IncidenceAlgebra 𝕜 α) : IncidenceAlgebra 𝕜
       if a = b then Ring.inverse (f a a)
       else
         -(∑ x ∈ (Ico a b).attach,
-            rec x.1 (card_lt_card (Icc_ssubset_Icc_right
-              ((mem_Ico.1 x.2).1.trans (mem_Ico.1 x.2).2.le) le_rfl (mem_Ico.1 x.2).2)) *
-              f x.1 b) *
+            rec x.val (card_lt_card (Icc_ssubset_Icc_right
+              ((mem_Ico.1 x.property).1.trans (mem_Ico.1 x.property).2.le) le_rfl
+                (mem_Ico.1 x.property).2)) *
+              f x.val b) *
           Ring.inverse (f b b)
   eq_zero_of_not_le' a b hab := by
     rw [WellFounded.fix_eq, ite_eq_right fun h : a = b ↦ hab h.le,
-      sum_eq_zero fun x _ ↦ (hab ((mem_Ico.1 x.2).1.trans (mem_Ico.1 x.2).2.le)).elim,
+      sum_eq_zero fun x _ ↦ (hab ((mem_Ico.1 x.property).1.trans (mem_Ico.1 x.property).2.le)).elim,
       neg_zero, zero_mul]
 
 /-- Recursive unfolding formula for `IncidenceAlgebra.diagInv`. -/
@@ -233,11 +230,12 @@ private noncomputable def diagInvRight (f : IncidenceAlgebra 𝕜 α) : Incidenc
       else
         -(Ring.inverse (f y y) *
           ∑ x ∈ (Ioc y b).attach,
-            f y x.1 * rec x.1 (card_lt_card (Icc_ssubset_Icc_left
-              ((mem_Ioc.1 x.2).1.le.trans (mem_Ioc.1 x.2).2) (mem_Ioc.1 x.2).1 le_rfl)))) a
+            f y x.val * rec x.val (card_lt_card (Icc_ssubset_Icc_left
+              ((mem_Ioc.1 x.property).1.le.trans (mem_Ioc.1 x.property).2)
+                (mem_Ioc.1 x.property).1 le_rfl)))) a
   eq_zero_of_not_le' a b hab := by
     rw [WellFounded.fix_eq, ite_eq_right fun h : a = b ↦ hab h.le,
-      sum_eq_zero fun x _ ↦ (hab ((mem_Ioc.1 x.2).1.le.trans (mem_Ioc.1 x.2).2)).elim,
+      sum_eq_zero fun x _ ↦ (hab ((mem_Ioc.1 x.property).1.le.trans (mem_Ioc.1 x.property).2)).elim,
       mul_zero, neg_zero]
 
 private theorem diagInvRight_apply (f : IncidenceAlgebra 𝕜 α) (a b : α) :
@@ -363,11 +361,11 @@ subset `U : Set α` (`U.OrdConnected`) as a bundled unital ring homomorphism. -/
 def restrictOrdConnectedRingHom (hU : U.OrdConnected) :
     IncidenceAlgebra 𝕜 α →+* IncidenceAlgebra 𝕜 U where
   toFun f :=
-    ⟨fun x y ↦ f x.1 y.1, fun x y hxy ↦ apply_eq_zero_of_not_le (a := x.1) (b := y.1) hxy f⟩
+    ⟨fun x y ↦ f x.val y.val, fun x y hxy ↦ apply_eq_zero_of_not_le (a := x.val) (b := y.val) hxy f⟩
   map_one' := by ext x y; simp only [coe_mk, one_apply, Subtype.ext_iff]
   map_mul' f g := by
     ext x y; simp only [coe_mk, mul_apply]
-    have hmap : (Icc x y).map (Function.Embedding.subtype (· ∈ U)) = Icc x.1 y.1 :=
+    have hmap : (Icc x y).map (Function.Embedding.subtype (· ∈ U)) = Icc x.val y.val :=
       Finset.map_subtype_embedding_Icc (· ∈ U) x y fun _ _ _ haz hzb ha hb ↦
         hU.out ha hb ⟨haz, hzb⟩
     rw [← hmap, sum_map]; rfl
@@ -376,12 +374,12 @@ def restrictOrdConnectedRingHom (hU : U.OrdConnected) :
 
 /-- Function-level unfolding of `IncidenceAlgebra.restrictOrdConnectedRingHom`. -/
 theorem restrictOrdConnectedRingHom_def (hU : U.OrdConnected) (f : IncidenceAlgebra 𝕜 α) :
-    ⇑(restrictOrdConnectedRingHom hU f) = fun x y : U ↦ f x.1 y.1 := rfl
+    ⇑(restrictOrdConnectedRingHom hU f) = fun x y : U ↦ f x.val y.val := rfl
 
 /-- Pointwise evaluation of `IncidenceAlgebra.restrictOrdConnectedRingHom`. -/
 @[simp, grind =]
 theorem restrictOrdConnectedRingHom_apply (hU : U.OrdConnected) (f : IncidenceAlgebra 𝕜 α)
-    (x y : U) : restrictOrdConnectedRingHom hU f x y = f x.1 y.1 := rfl
+    (x y : U) : restrictOrdConnectedRingHom hU f x y = f x.val y.val := rfl
 
 /-- Restriction to an order-convex subset preserves the identity element `1`. -/
 @[simp]
@@ -393,69 +391,18 @@ theorem restrictOrdConnectedRingHom_one (hU : U.OrdConnected) :
 @[simp]
 theorem restrictOrdConnectedRingHom_zeta [DecidableLE α] (hU : U.OrdConnected) :
     restrictOrdConnectedRingHom hU (zeta 𝕜 : IncidenceAlgebra 𝕜 α) = zeta 𝕜 := by
-  ext x y hxy; have hxy' : x.1 ≤ y.1 := hxy; simp [hxy, hxy']
+  ext x y hxy; have hxy' : x.val ≤ y.val := hxy; simp [hxy, hxy']
 
 end RestrictSemiring
-
-section MuOrdConnected
-variable {α 𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α] [LocallyFiniteOrder α]
-  [DecidableEq α]
-
-/-- **Convex subposet invariance of the Möbius function**: on any order-convex subset `U : Set α`
-of a locally finite partial order and over any additive commutative group `𝕜` with `1`, the
-intrinsic Möbius function of `U` agrees with that of `α`. -/
-theorem mu_subtype_of_ordConnected {U : Set α} [DecidablePred (· ∈ U)] (hU : U.OrdConnected)
-    (x y : U) : mu 𝕜 x y = mu 𝕜 x.1 y.1 := by
-  induction hn : #(Icc x.1 y.1) using Nat.strong_induction_on generalizing y with
-  | _ n ih =>
-    by_cases hxy : x = y
-    · subst hxy; simp
-    · have hxy' : x.1 ≠ y.1 := Subtype.coe_ne_coe.mpr hxy
-      rw [mu_eq_neg_sum_Ico_of_ne hxy, mu_eq_neg_sum_Ico_of_ne hxy']
-      have hmap : (Ico x y).map (Function.Embedding.subtype (· ∈ U)) = Ico x.1 y.1 :=
-        Finset.map_subtype_embedding_Ico (· ∈ U) x y fun _ _ _ haz hzb ha hb ↦
-          hU.out ha hb ⟨haz, hzb⟩
-      rw [← hmap, sum_map]; congr 1
-      refine sum_congr rfl fun z hz ↦ ?_
-      obtain ⟨hxz, hzy⟩ := mem_Ico.1 hz
-      have hxz' : x.1 ≤ z.1 := hxz
-      have hzy' : z.1 < y.1 := hzy
-      have hlt : #(Icc x.1 z.1) < n := by
-        rw [← hn]; exact card_lt_card (Icc_ssubset_Icc_right (hxz'.trans hzy'.le) le_rfl hzy')
-      exact ih _ hlt z rfl
-
-/-- Localization of `IncidenceAlgebra.mu` to a closed interval `Set.Icc a b`. -/
-@[simp]
-theorem mu_subtype_Icc {a b : α} [DecidablePred (· ∈ Set.Icc a b)] (x y : Set.Icc a b) :
-    mu 𝕜 x y = mu 𝕜 x.1 y.1 :=
-  mu_subtype_of_ordConnected Set.ordConnected_Icc x y
-
-/-- Localization of `IncidenceAlgebra.mu` to a principal lower ray `Set.Iic b`. -/
-@[simp]
-theorem mu_subtype_Iic {b : α} [DecidablePred (· ∈ Set.Iic b)] (x y : Set.Iic b) :
-    mu 𝕜 x y = mu 𝕜 x.1 y.1 :=
-  mu_subtype_of_ordConnected Set.ordConnected_Iic x y
-
-/-- Localization of `IncidenceAlgebra.mu` to a principal upper ray `Set.Ici a`. -/
-@[simp]
-theorem mu_subtype_Ici {a : α} [DecidablePred (· ∈ Set.Ici a)] (x y : Set.Ici a) :
-    mu 𝕜 x y = mu 𝕜 x.1 y.1 :=
-  mu_subtype_of_ordConnected Set.ordConnected_Ici x y
-
-/-- Localization of `IncidenceAlgebra.mu` to an open interval `Set.Ioo a b`. -/
-@[simp]
-theorem mu_subtype_Ioo {a b : α} [DecidablePred (· ∈ Set.Ioo a b)] (x y : Set.Ioo a b) :
-    mu 𝕜 x y = mu 𝕜 x.1 y.1 :=
-  mu_subtype_of_ordConnected Set.ordConnected_Ioo x y
-
-end MuOrdConnected
 
 /-- Restriction to an order-convex subset preserves the Möbius element `IncidenceAlgebra.mu`. -/
 @[simp]
 theorem restrictOrdConnectedRingHom_mu {α 𝕜 : Type*} [PartialOrder α] [LocallyFiniteOrder α]
     [DecidableEq α] [Ring 𝕜] {U : Set α} [DecidablePred (· ∈ U)] (hU : U.OrdConnected) :
     restrictOrdConnectedRingHom hU (mu 𝕜 : IncidenceAlgebra 𝕜 α) = mu 𝕜 := by
-  ext x y; rw [restrictOrdConnectedRingHom_apply, mu_subtype_of_ordConnected hU x y]
+  have := hU
+  ext x y _
+  rw [restrictOrdConnectedRingHom_apply, mu_subtype]
 
 end IncidenceAlgebra
 
@@ -772,26 +719,26 @@ theorem moebius_inversion_Icc_left_iff {α M : Type*} [PartialOrder α] [Locally
   classical
   by_cases hab : a ≤ b
   · let U := Set.Icc a b
-    let instBot : OrderBot U := { bot := ⟨a, le_rfl, hab⟩, bot_le := fun x ↦ x.2.1 }
+    let instBot : OrderBot U := { bot := ⟨a, le_rfl, hab⟩, bot_le := fun x ↦ x.property.1 }
     let instLFBot : LocallyFiniteOrderBot U := LocallyFiniteOrder.toLocallyFiniteOrderBot
-    have hIic (x : U) : (Iic x).map (Function.Embedding.subtype (· ∈ U)) = Icc a x.1 := by
+    have hIic (x : U) : (Iic x).map (Function.Embedding.subtype (· ∈ U)) = Icc a x.val := by
       ext y
       simp only [mem_map, Function.Embedding.coe_subtype, Subtype.exists, mem_Iic,
         mem_Icc, U, Set.mem_Icc]
       exact ⟨fun ⟨z, ⟨haz, _⟩, hzx, hzy⟩ ↦ ⟨hzy ▸ haz, hzy ▸ hzx⟩,
-        fun ⟨hay, hyx⟩ ↦ ⟨y, ⟨hay, hyx.trans x.2.2⟩, hyx, rfl⟩⟩
+        fun ⟨hay, hyx⟩ ↦ ⟨y, ⟨hay, hyx.trans x.property.2⟩, hyx, rfl⟩⟩
     have hsub := moebius_inversion_bot_iff (α := U) (M := M)
-      (f := fun x : U ↦ f x.1) (g := fun x : U ↦ g x.1)
+      (f := fun x : U ↦ f x.val) (g := fun x : U ↦ g x.val)
     refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-    · have hfU := hsub.mp (fun z ↦ by rw [h z.1 (mem_Icc.2 z.2), ← hIic z, sum_map]; rfl)
+    · have hfU := hsub.mp (fun z ↦ by rw [h z.val (mem_Icc.2 z.property), ← hIic z, sum_map]; rfl)
         ⟨x, mem_Icc.1 hx⟩
       rw [← hIic ⟨x, mem_Icc.1 hx⟩, sum_map]
       refine hfU.trans (sum_congr rfl fun y _ ↦ ?_)
-      rw [mu_subtype_Icc]; rfl
+      rw [mu_subtype]; rfl
     · have hgU := hsub.mpr (fun z ↦ by
-          rw [h z.1 (mem_Icc.2 z.2), ← hIic z, sum_map]
+          rw [h z.val (mem_Icc.2 z.property), ← hIic z, sum_map]
           refine sum_congr rfl fun y _ ↦ ?_
-          rw [mu_subtype_Icc]; rfl)
+          rw [mu_subtype]; rfl)
         ⟨x, mem_Icc.1 hx⟩
       rwa [← hIic ⟨x, mem_Icc.1 hx⟩, sum_map]
   · simp [Icc_eq_empty hab]

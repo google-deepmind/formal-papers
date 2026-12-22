@@ -103,7 +103,7 @@ theorem isHomogeneous_map_rename (f : V → W) {I : Ideal (MvPolynomial V k)}
   rw [hS, Ideal.map_span]
   refine Ideal.homogeneous_span (mvPolynomialGrade W k) _ ?_
   rintro _ ⟨_, ⟨a, _, rfl⟩, rfl⟩
-  obtain ⟨d, hd⟩ := a.2
+  obtain ⟨d, hd⟩ := a.property
   exact ⟨d, rename_mem_mvPolynomialGrade f hd⟩
 
 /-- Mapping a homogeneous ideal along any degree-preserving `k`-algebra equivalence yields a
@@ -117,7 +117,7 @@ theorem isHomogeneous_map_of_gradedAlgEquiv (e : MvPolynomial V k ≃ₐ[k] MvPo
   rw [hS, Ideal.map_span]
   refine Ideal.homogeneous_span (mvPolynomialGrade W k) _ ?_
   rintro _ ⟨_, ⟨a, _, rfl⟩, rfl⟩
-  obtain ⟨d, hd⟩ := a.2
+  obtain ⟨d, hd⟩ := a.property
   exact ⟨d, he.mpr hd⟩
 
 /-- Any degree-preserving `k`-algebra equivalence `e : MvPolynomial V k ≃ₐ[k] MvPolynomial W k`
@@ -290,20 +290,20 @@ noncomputable def restrictScalarsOfIdealIsoOfGradedAlgEquiv
     (ofIdealObj W k J (isHomogeneous_map_of_gradedAlgEquiv e he hI))
   let : Module (MvPolynomial V k) M := M.isModule
   refine GradedModuleCat.isoMk (M := M) (N := ofIdealObj V k I hI)
-    { toFun := fun y ↦ ⟨e.symm (y : J).1, hmem_symm (y : J).1 (y : J).2⟩
-      invFun := fun x ↦ (⟨e x.1, Ideal.mem_map_of_mem e.toRingHom x.2⟩ : J)
-      left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply (y : J).1)
-      right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add e.symm (y₁ : J).1 (y₂ : J).1)
+    { toFun := fun y ↦ ⟨e.symm (y : J).val, hmem_symm (y : J).val (y : J).property⟩
+      invFun := fun x ↦ (⟨e x.val, Ideal.mem_map_of_mem e.toRingHom x.property⟩ : J)
+      left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply (y : J).val)
+      right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add e.symm (y₁ : J).val (y₂ : J).val)
       map_smul' := fun a y ↦ Subtype.ext <| by
-        change e.symm (e a * (y : J).1) = a * e.symm (y : J).1
+        change e.symm (e a * (y : J).val) = a * e.symm (y : J).val
         rw [map_mul, e.symm_apply_apply] } fun p y ↦ ?_
-  rw [show y ∈ M.grading.piece p ↔ (y : J).1 ∈ mvPolynomialGrade W k p from
+  rw [show y ∈ M.grading.piece p ↔ (y : J).val ∈ mvPolynomialGrade W k p from
       GradedModuleCat.mem_ofIdeal_piece_iff (isHomogeneous_map_of_gradedAlgEquiv e he hI),
     show _ ∈ (ofIdealObj V k I hI).grading.piece p ↔
-        e.symm (y : J).1 ∈ mvPolynomialGrade V k p from
+        e.symm (y : J).val ∈ mvPolynomialGrade V k p from
       GradedModuleCat.mem_ofIdeal_piece_iff hI]
-  exact ((he (g := e.symm (y : J).1)).symm.trans (by simp)).symm
+  exact ((he (g := e.symm (y : J).val)).symm.trans (by simp)).symm
 
 /-- Coercing the forward map of `restrictScalarsOfIdealIsoOfGradedAlgEquiv` applies `e.symm`. -/
 theorem coe_restrictScalarsOfIdealIsoOfGradedAlgEquiv_hom_apply
@@ -313,7 +313,7 @@ theorem coe_restrictScalarsOfIdealIsoOfGradedAlgEquiv_hom_apply
     (I : Ideal (MvPolynomial V k)) (hI : I.IsHomogeneous (mvPolynomialGrade V k))
     (y : Ideal.map e.toRingHom I) :
     ((restrictScalarsOfIdealIsoOfGradedAlgEquiv e he I hI).hom.hom y : MvPolynomial V k) =
-      e.symm y.1 := rfl
+      e.symm y.val := rfl
 
 /-- Coercing the inverse map of `restrictScalarsOfIdealIsoOfGradedAlgEquiv` applies `e`. -/
 theorem coe_restrictScalarsOfIdealIsoOfGradedAlgEquiv_inv_apply
@@ -323,7 +323,7 @@ theorem coe_restrictScalarsOfIdealIsoOfGradedAlgEquiv_inv_apply
     (I : Ideal (MvPolynomial V k)) (hI : I.IsHomogeneous (mvPolynomialGrade V k))
     (x : I) :
     ((restrictScalarsOfIdealIsoOfGradedAlgEquiv e he I hI).inv.hom x : MvPolynomial W k) =
-      e x.1 := rfl
+      e x.val := rfl
 
 private noncomputable def restrictScalarsShiftPowIso
     (e : MvPolynomial V k ≃ₐ[k] MvPolynomial W k)
@@ -492,10 +492,11 @@ theorem polyPd_ofIdealObj_of_gradedAlgEquiv [Finite V] [Finite W]
   have hmem_symm : ∀ y ∈ Ideal.map e.toRingHom I, e.symm y ∈ I := fun y hy ↦ by
     obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective e.toRingHom e.surjective).mp hy
     simpa using hx
-  exact (Equiv.mk (fun y : Ideal.map e.toRingHom I ↦ (⟨e.symm y.1, hmem_symm y.1 y.2⟩ : I))
-    (fun x : I ↦ ⟨e x.1, Ideal.mem_map_of_mem e.toRingHom x.2⟩)
-    (fun y ↦ Subtype.ext (e.apply_symm_apply y.1))
-    (fun x ↦ Subtype.ext (e.symm_apply_apply x.1))).subsingleton_congr
+  exact (Equiv.mk (fun y : Ideal.map e.toRingHom I ↦
+      (⟨e.symm y.val, hmem_symm y.val y.property⟩ : I))
+    (fun x : I ↦ ⟨e x.val, Ideal.mem_map_of_mem e.toRingHom x.property⟩)
+    (fun y ↦ Subtype.ext (e.apply_symm_apply y.val))
+    (fun x ↦ Subtype.ext (e.symm_apply_apply x.val))).subsingleton_congr
 
 /-- Variable reindexing `e : V ≃ W` preserves `polyBetti` of `quotientIdealObj`. -/
 theorem polyBetti_quotientIdealObj_renameEquiv (e : V ≃ W)
@@ -679,7 +680,7 @@ private theorem exists_minimal_free_surjection
     exact hdec ▸ hpos_hom p hw
   let S : Finset ℤ := Finset.univ.image d₀
   let Q (p : ℤ) := M.grading.piece p ⧸ posM.comap (M.grading.piece p).subtype
-  have hQfin : ∀ p : S, Module.Finite k (Q p.1) := fun ⟨p, _⟩ ↦ by
+  have hQfin : ∀ p : S, Module.Finite k (Q p.val) := fun ⟨p, _⟩ ↦ by
     let f : (I₀ → k) →ₗ[k] Q p :=
       (Submodule.mkQ _).comp ((proj p).comp
         (Fintype.linearCombination k fun i : I₀ ↦ π₀.hom (GradedModuleCat.freeGenerator i)))
@@ -703,13 +704,13 @@ private theorem exists_minimal_free_surjection
         r • π₀.hom (GradedModuleCat.freeGenerator i)) : M) - y =
         -(proj p w : M) := by rw [← hdec]; abel
     rw [hdiff]; exact posM.neg_mem (hpos_hom p hw)
-  let I : Type u := ULift.{u} (Σ p : S, Fin (Module.finrank k (Q p.1)))
+  let I : Type u := ULift.{u} (Σ p : S, Fin (Module.finrank k (Q p.val)))
   have : Fintype I := Fintype.ofEquiv _ Equiv.ulift.symm
-  let d : I → ℤ := fun j ↦ j.down.1.1
-  let B (p : S) : Module.Basis (Fin (Module.finrank k (Q p.1))) k (Q p.1) :=
-    Module.finBasis k (Q p.1)
-  choose liftQ hliftQ using fun (p : S) (r : Fin (Module.finrank k (Q p.1))) ↦
-    Submodule.Quotient.mk_surjective (posM.comap (M.grading.piece p.1).subtype) (B p r)
+  let d : I → ℤ := fun j ↦ j.down.1.val
+  let B (p : S) : Module.Basis (Fin (Module.finrank k (Q p.val))) k (Q p.val) :=
+    Module.finBasis k (Q p.val)
+  choose liftQ hliftQ using fun (p : S) (r : Fin (Module.finrank k (Q p.val))) ↦
+    Submodule.Quotient.mk_surjective (posM.comap (M.grading.piece p.val).subtype) (B p r)
   let xgen : ∀ j : I, M.grading.piece (d j) := fun j ↦ liftQ j.down.1 j.down.2
   let π : GradedModuleCat.free (mvPolynomialGrade V k) d ⟶ M := GradedModuleCat.freeLift xgen
   have hsurj : Function.Surjective π.hom := by
@@ -771,27 +772,27 @@ private theorem exists_minimal_free_surjection
           (fun _ _ hu hv ↦ by rw [map_add]; exact posM.add_mem hu hv)
       rwa [map_sub, hx, zero_sub, neg_mem_iff] at hmap
     have hc_zero : ∀ j : I, c j = 0 := fun ⟨⟨ps, r⟩⟩ ↦ by
-      have hdec_eq : proj ps.1 (π.hom x₀) =
-          ∑ r' : Fin (Module.finrank k (Q ps.1)), c (ULift.up ⟨ps, r'⟩) • liftQ ps r' := by
+      have hdec_eq : proj ps.val (π.hom x₀) =
+          ∑ r' : Fin (Module.finrank k (Q ps.val)), c (ULift.up ⟨ps, r'⟩) • liftQ ps r' := by
         apply Subtype.ext
         simp only [x₀, map_sum, LinearMap.map_smul_of_tower, Submodule.coe_sum, SetLike.val_smul]
         have hsum_eq : ∑ j : I,
-              c j • (proj ps.1 (π.hom (GradedModuleCat.freeGenerator j)) : M) =
-            ∑ ps' : S, ∑ r' : Fin (Module.finrank k (Q ps'.1)),
-              c (ULift.up ⟨ps', r'⟩) • (proj ps.1 (liftQ ps' r' : M) : M) := by
+              c j • (proj ps.val (π.hom (GradedModuleCat.freeGenerator j)) : M) =
+            ∑ ps' : S, ∑ r' : Fin (Module.finrank k (Q ps'.val)),
+              c (ULift.up ⟨ps', r'⟩) • (proj ps.val (liftQ ps' r' : M) : M) := by
           simp_rw [π, GradedModuleCat.freeLift_generator]
           rw [← Fintype.sum_equiv Equiv.ulift.symm _ _ (fun _ ↦ rfl), Fintype.sum_sigma]; rfl
         rw [hsum_eq, Finset.sum_eq_single ps]
         · exact Finset.sum_congr rfl fun r' _ ↦ by
-            rw [hproj_apply, DirectSum.decompose_of_mem_same M.grading.piece (liftQ ps r').2]
+            rw [hproj_apply, DirectSum.decompose_of_mem_same M.grading.piece (liftQ ps r').property]
         · intro ps' _ hne
           exact Finset.sum_eq_zero fun r' _ ↦ by
-            rw [hproj_apply, DirectSum.decompose_of_mem_ne M.grading.piece (liftQ ps' r').2
+            rw [hproj_apply, DirectSum.decompose_of_mem_ne M.grading.piece (liftQ ps' r').property
               (fun h ↦ hne (Subtype.ext h)), smul_zero]
         · intro h; exact absurd (Finset.mem_univ ps) h
-      have hmk0 : Submodule.mkQ (posM.comap (M.grading.piece ps.1).subtype)
-          (proj ps.1 (π.hom x₀)) = 0 :=
-        (Submodule.Quotient.mk_eq_zero _).mpr (hpos_hom ps.1 hx₀_pos)
+      have hmk0 : Submodule.mkQ (posM.comap (M.grading.piece ps.val).subtype)
+          (proj ps.val (π.hom x₀)) = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr (hpos_hom ps.val hx₀_pos)
       rw [hdec_eq, map_sum] at hmk0
       exact Fintype.linearIndependent_iff.mp (B ps).linearIndependent
         (fun r' ↦ c (ULift.up ⟨ps, r'⟩))
@@ -890,7 +891,7 @@ private theorem polyBetti_quotientIdealObj_zero [Finite V]
                   (DirectSum.decompose (mvPolynomialGrade V k) f p : MvPolynomial V k) = 0 :=
                 (Submodule.eq_bot_iff _).mp (mvPolynomialResidueObj_piece_eq_bot V k hp0) _
                   ((mem_quotientIdealGrading_piece_iff V k (isHomogeneous_idealOfVars V k)).mpr
-                    ⟨_, (DirectSum.decompose (mvPolynomialGrade V k) f p).2, rfl⟩)
+                    ⟨_, (DirectSum.decompose (mvPolynomialGrade V k) f p).property, rfl⟩)
               exact RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := V) (R := k)).symm ▸
                 Ideal.Quotient.eq_zero_iff_mem.mp hq0)
             · intro h0
@@ -899,7 +900,7 @@ private theorem polyBetti_quotientIdealObj_zero [Finite V]
               exact show MvPolynomial.constantCoeff f0 = 0 by simp [f0, hz]
           have hC : f0 = MvPolynomial.C (MvPolynomial.constantCoeff f) :=
             (congrArg Subtype.val ((mvPolynomialGradeZeroRingEquiv V k).left_inv
-              ⟨f0, (DirectSum.decompose (mvPolynomialGrade V k) f 0).2⟩)).symm.trans (by
+              ⟨f0, (DirectSum.decompose (mvPolynomialGrade V k) f 0).property⟩)).symm.trans (by
               change MvPolynomial.C (MvPolynomial.constantCoeff f0) = _; rw [hcc])
           exact by_contra fun hne ↦ hItop (Ideal.eq_top_of_isUnit_mem I (hC ▸ hI 0 hf)
             (IsUnit.map MvPolynomial.C (isUnit_iff_ne_zero.mpr hne)))

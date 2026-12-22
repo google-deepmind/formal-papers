@@ -22,6 +22,11 @@ Mathlib's `LieSubmodule.Quotient`.
 - `HomLieIdeal.prodQuotientEquiv`, `HomLieIdeal.quotBotEquiv`, `HomLieIdeal.quotEquivOfEq`,
   `HomLieIdeal.quotientLieEquiv`: quotient isomorphism for products, quotient by `⊥`, and bridge
   to `L ⧸ I.toLieIdeal`.
+
+## References
+
+* Shadi Shaqaqha, Nadeen Kdaisat, *Extraction Algorithm of Hom-Lie Algebras Based on Solvable
+  and Nilpotent Groups*, arXiv:2303.14826 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,11 @@ All results are proved under standard Lean axioms only.
   for plane-partition counts.
 - `PlanePartition.exists_integral_norm_evalAt_macMahonSeries_le`: $L^1$ circle-integral bound
   $\int_{-\pi}^{\pi} \|M(r e^{i\theta})\| \, d\theta \le C M(r) / \sqrt{b(r)}$ as $r \nearrow 1$.
+
+## References
+
+* Ljuben Mutafchiev, *Large Parts of Random Plane Partitions: a Poisson Limit Theorem*,
+  arXiv:2003.11577 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ private lemma exp_neg_div_one_sub_pow_le' {u : ℝ} (hu : 0 < u) {m : ℕ} (hm :
     linarith
   have hpow : (u / (m : ℝ)) ^ m ≤ (Real.exp (u / (m : ℝ)) * (1 - Real.exp (-u))) ^ m :=
     pow_le_pow_left₀ (by positivity) h2 m
-  rw [div_pow, mul_pow, ← Real.exp_nat_mul, mul_div_cancel₀ _ hmR.ne',
+  rw [div_pow, mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hmR.ne',
     div_le_iff₀ (pow_pos hmR m)] at hpow
   rw [div_le_div_iff₀ (pow_pos h1 m) (pow_pos hu m)]
   calc Real.exp (-u) * u ^ m
@@ -256,7 +261,7 @@ private lemma abs_tiltedVarKernel_sub_le_of_le_one {u : ℝ} (hu : 0 < u) (hu1 :
       u * Real.exp u * (Real.exp u ^ 2 + 4 * Real.exp u + 1) / (Real.exp u - 1) ^ 4 := by
     simp only [tiltedVarKernel]
     rw [show -2 * u = -(2 * u) by ring, Real.exp_neg, Real.exp_neg,
-      show 2 * u = (2 : ℕ) * u by push_cast; ring, Real.exp_nat_mul]
+      show 2 * u = (2 : ℕ) * u by push_cast; ring, Real.exp_natCast_mul]
     field_simp [(Real.exp_pos u).ne', he1.ne', h1e.ne']
   set a := u + u ^ 2 / 2 + u ^ 3 / 6 + u ^ 4 / 24
   set r := Real.exp u - (1 + a)
@@ -426,7 +431,7 @@ theorem exists_abs_macMahonMean_sub_le :
     rw [macMahonMean_eq hr0 hr1]
     refine tsum_congr fun k ↦ ?_
     have hpow : (Real.exp (-d)) ^ (k + 1) = Real.exp (-((k + 1 : ℝ) * d)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     simp only [tiltedMeanKernel, hpow]
   have hz_eq : 2 * (riemannZeta 3).re / d ^ 3 = ∑' k : ℕ, 2 / (((k + 1 : ℝ) * d) ^ 3) := by
     rw [re_riemannZeta_three_eq_tsum', div_eq_mul_inv, mul_assoc, mul_comm _ (d ^ 3)⁻¹,
@@ -456,9 +461,9 @@ private lemma abs_macMahonVar_mul_pow_sub_le {d : ℝ} (hd0 : 0 < d) (hd1 : d < 
     rw [macMahonVar_eq hr0 hr1, ← tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
     have hpow : (Real.exp (-d)) ^ (k + 1) = Real.exp (-((k + 1 : ℝ) * d)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have hpow2 : (Real.exp (-d)) ^ (2 * (k + 1)) = Real.exp (-2 * ((k + 1 : ℝ) * d)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     simp only [tiltedVarKernel, hpow, hpow2]; ring
   have h6z : 6 * (riemannZeta 3).re / d ^ 3 = ∑' k : ℕ, 6 / (((k + 1 : ℝ) * d) ^ 3) := by
     rw [re_riemannZeta_three_eq_tsum', div_eq_mul_inv, mul_assoc, mul_comm _ (d ^ 3)⁻¹,
@@ -952,7 +957,7 @@ private lemma abs_macMahonHaymanError_le_of_bounds {r θ₀ ε : ℝ} (hr0 : 0 <
       dsimp only [f]
       field_simp [pow_ne_zero n (Complex.ofReal_ne_zero.mpr hr0.ne'),
         Complex.ofReal_ne_zero.mpr hfr.ne']
-      congr 2
+      congr 1
       exact intervalIntegral.integral_congr fun θ _ ↦ by congr 2; ring
     have hterm2 : (c_r : ℂ) * ∫ θ : ℝ, G θ = (Real.exp (-((a - (n : ℝ)) ^ 2) / (2 * b)) : ℂ) :=
       gaussian_fourier_hayman a b hb0 n
@@ -1412,7 +1417,7 @@ theorem eventually_natCard_volume_sub_div_le {d : ℕ → ℝ}
     rw [show r ^ n = r ^ j * r ^ (n - j) by rw [← pow_add, Nat.add_sub_of_le hj], mul_inv,
       ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero j hr0.ne'), one_mul]
   have hexp_j : r ^ j = Real.exp (-(j : ℝ) * d n) := by
-    dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+    dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
   have hcomb : ((r ^ (n - j))⁻¹ / (2 * Real.pi)) *
         (C₁ * (PowerSeries.macMahonSeries ℝ).evalAt r / Real.sqrt (macMahonVar r)) =
       (C₁ / Real.sqrt (2 * Real.pi)) * Real.exp (-(j : ℝ) * d n) * rhs := by

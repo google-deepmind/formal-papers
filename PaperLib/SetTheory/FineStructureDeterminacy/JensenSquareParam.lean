@@ -201,8 +201,8 @@ noncomputable def branch2AParam (ρ : Ordinal.{u}) (A : Set ZFSet.{u}) (α : Ord
     List Ordinal.{u} := by
   classical
   exact if h : ∃ p, IsBranch2AParam ρ A α p then
-    (WellFounded.min wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.1}
-      (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)).1
+    (WellFounded.min wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.val}
+      (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)).val
   else []
 
 theorem branch2AParam_spec {ρ α : Ordinal.{u}} {A : Set ZFSet.{u}}
@@ -210,7 +210,7 @@ theorem branch2AParam_spec {ρ α : Ordinal.{u}} {A : Set ZFSet.{u}}
     IsBranch2AParam ρ A α (branch2AParam ρ A α) := by
   classical
   simp only [branch2AParam, h, ↓reduceDIte]
-  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.1}
+  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.val}
     (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)
 
 theorem branch2AParam_min {ρ α : Ordinal.{u}} {A : Set ZFSet.{u}}
@@ -218,7 +218,7 @@ theorem branch2AParam_min {ρ α : Ordinal.{u}} {A : Set ZFSet.{u}}
     ¬ List.Lex (· < ·) p (branch2AParam ρ A α) := by
   classical
   simp only [branch2AParam, h, ↓reduceDIte]
-  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.1}
+  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {q | IsBranch2AParam ρ A α q.val}
     (x := ⟨p, hp.1⟩) hp hlex
 
 /-- **Exact Reflection of `branch2AParam`**: for `π : ⟨jensen ρ₀, A₀⟩ ≺_{Σ₁} ⟨jensen τ, A ∩ J_τ⟩`
@@ -502,8 +502,8 @@ theorem mem_strictHullA_descent_limit {lam τLam L : Ordinal.{u}}
     (hlamLim : IsSuccLimit lam) (hτLamLim : IsSuccLimit τLam)
     (hτMono : ∀ ξ₁ ξ₂, ξ₁ ≤ ξ₂ → ξ₂ < lam → τFun ξ₁ ≤ τFun ξ₂)
     (hfMono : ∀ ξ₁ ξ₂, ξ₁ ≤ ξ₂ → ξ₂ < lam → f ξ₁ ≤ f ξ₂)
-    (hτSup : (⨆ ξ : Set.Iio lam, τFun ξ.1) = τLam)
-    (hfSup : (⨆ ξ : Set.Iio lam, f ξ.1) = L)
+    (hτSup : (⨆ ξ : Set.Iio lam, τFun ξ.val) = τLam)
+    (hfSup : (⨆ ξ : Set.Iio lam, f ξ.val) = L)
     {y : ZFSet.{u}}
     (hy : y ∈ StrictHullA τLam (An ∩ {z | z ∈ jensen τLam}) (ordSeg L ∪ ordListSet q)) :
     ∃ ξ < lam, y ∈ StrictHullA (τFun ξ) (An ∩ {z | z ∈ jensen (τFun ξ)})
@@ -515,10 +515,10 @@ theorem mem_strictHullA_descent_limit {lam τLam L : Ordinal.{u}}
     | nil => exact ⟨0, hlamLim.bot_lt, fun _ h ↦ (List.not_mem_nil h).elim⟩
     | cons a rest ih =>
       obtain ⟨ξ₁, hξ₁, hrest⟩ := ih fun ζ hζ ↦ hFlt ζ (List.mem_cons_of_mem a hζ)
-      have ha : a < ⨆ ξ : Set.Iio lam, f ξ.1 := hfSup.symm ▸ hFlt a (List.mem_cons_self ..)
+      have ha : a < ⨆ ξ : Set.Iio lam, f ξ.val := hfSup.symm ▸ hFlt a (List.mem_cons_self ..)
       have hExA : ∃ ξ₂ < lam, a < f ξ₂ := by
         by_contra hNo; push Not at hNo
-        exact ha.not_ge (ciSup_le' fun ξ ↦ hNo ξ.1 ξ.2)
+        exact ha.not_ge (ciSup_le' fun ξ ↦ hNo ξ.val ξ.property)
       obtain ⟨ξ₂, hξ₂, ha₂⟩ := hExA
       refine ⟨max ξ₁ ξ₂, max_lt hξ₁ hξ₂, fun ζ hζ ↦ ?_⟩
       rcases List.mem_cons.mp hζ with rfl | hmem
@@ -535,7 +535,7 @@ theorem mem_strictHullA_descent_limit {lam τLam L : Ordinal.{u}}
       have hExσ : ∃ ξ < lam, σ ≤ τFun ξ := by
         by_contra hNo; push Not at hNo
         have hστ' : σ < τLam := hστ
-        exact hστ'.not_ge (hτSup ▸ ciSup_le' fun ξ : Set.Iio lam ↦ (hNo ξ.1 ξ.2).le)
+        exact hστ'.not_ge (hτSup ▸ ciSup_le' fun ξ : Set.Iio lam ↦ (hNo ξ.val ξ.property).le)
       obtain ⟨ξ, hξ, hle⟩ := hExσ
       exact ⟨ξ, hξ, jensen_subset_of_le hle hzσ⟩
     obtain ⟨ξy, hξy, hyξ⟩ := hMemEx y hyJ
@@ -557,7 +557,7 @@ theorem mem_strictHullA_descent_limit {lam τLam L : Ordinal.{u}}
   have hτle : τFun ξ₂ ≤ τFun ξ := hτMono ξ₂ ξ (le_max_right _ _) hξLt
   have hfle : f ξ₁ ≤ f ξ := hfMono ξ₁ ξ (le_max_left _ _) hξLt
   have hτξLe : τFun ξ ≤ τLam :=
-    hτSup ▸ le_ciSup (f := fun ζ : Set.Iio lam ↦ τFun ζ.1) Ordinal.bddAbove_of_small ⟨ξ, hξLt⟩
+    hτSup ▸ le_ciSup (f := fun ζ : Set.Iio lam ↦ τFun ζ.val) Ordinal.bddAbove_of_small ⟨ξ, hξLt⟩
   refine ⟨ξ, hξLt, jensen_subset_of_le hτle hy₂, m0, φ, xs, fun i ↦ ⟨?_,
       jensen_subset_of_le hτle (hxs₂ i)⟩, u, jensen_subset_of_le hτle hu₂, ?_⟩
   · rcases (hxs i).1 with ⟨ζ, hζF, hEq⟩ | hQ

@@ -45,6 +45,12 @@ tolerance guarantee, and a concrete `Fin 2` witness.
   `Matrix.integral_opNorm_sub_rangeProjector_mul_le_of_tol`,
   `Matrix.IsSymm.integral_opNorm_sub_mul_rangeProjector_mul_le_hmt`,
   `Matrix.exists_spectralRangeFinder_witness_fin_two`.
+
+## References
+
+* Thomas O'Leary-Roseberry, Umberto Villa, Peng Chen, Omar Ghattas, *Derivative-Informed
+  Projected Neural Networks for High-Dimensional Parametric Maps Governed by PDEs*,
+  arXiv:2011.15110 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +457,7 @@ theorem ae_complRangeProjector_mul_eq_zero_of_rank_le {m n k p : ℕ}
     let S₁ : Matrix (Fin m) (Fin k) ℝ := S_mat.submatrix id (Fin.castAdd r)
     have hS_zero (j : Fin m) (i : Fin (k + r)) (hi : k ≤ (i : ℕ)) : S_mat j i = 0 := by
       simp only [S_mat, FullSVD.sigmaMatrix_apply]; split_ifs with hji
-      · let idx : Fin (min m (k + r)) := ⟨j.1, Nat.lt_min.mpr ⟨j.2, by omega⟩⟩
+      · let idx : Fin (min m (k + r)) := ⟨j.val, Nat.lt_min.mpr ⟨j.isLt, by omega⟩⟩
         rw [hD_full.singularValues_eq idx, LinearMap.singularValues_eq_zero_iff_le_finrank_range,
           ← A.rank_eq_finrank_range_toEuclideanLin]; exact hr.trans (by dsimp [idx]; omega)
       · rfl
@@ -503,9 +509,9 @@ private lemma svd_tail_blocks {k s r : ℕ} (A : Matrix (Fin (k + s)) (Fin (k + 
       Real.sqrt (D₂ᵀ * D₂).trace = A.tailFrobeniusNorm k := by
   have hs_nn := hD_full.2.2.1
   let D₁ : Matrix (Fin k) (Fin k) ℝ :=
-    Matrix.diagonal fun a ↦ D.s ⟨a.1, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
+    Matrix.diagonal fun a ↦ D.s ⟨a.val, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
   let D₂ : Matrix (Fin s) (Fin r) ℝ := Matrix.of fun a b ↦ if hab : (a : ℕ) = (b : ℕ) then
-    D.s ⟨k + a.1, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩ else 0
+    D.s ⟨k + a.val, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩ else 0
   refine ⟨D₁, D₂, ?_, ?_, ?_⟩
   · ext x y; simp only [FullSVD.sigmaMatrix_apply, Matrix.submatrix_apply]
     by_cases hx : (x : ℕ) < k <;> by_cases hy : (y : ℕ) < k
@@ -531,11 +537,12 @@ private lemma svd_tail_blocks {k s r : ℕ} (A : Matrix (Fin (k + s)) (Fin (k + 
       have hrow (a : Fin s) : ((D₂ *ᵥ v.ofLp) a) ^ 2 ≤
           ∑ b : Fin r, if (a : ℕ) = (b : ℕ) then σk ^ 2 * (v.ofLp b) ^ 2 else 0 := by
         by_cases ha : (a : ℕ) < r
-        · rw [Finset.sum_eq_single ⟨a.1, ha⟩]
-          · simp only [↓reduceIte, Matrix.mulVec, dotProduct]; rw [Finset.sum_eq_single ⟨a.1, ha⟩]
-            · let idx : Fin (min (k + s) (k + r)) := ⟨k + a.1, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
+        · rw [Finset.sum_eq_single ⟨a.val, ha⟩]
+          · simp only [↓reduceIte, Matrix.mulVec, dotProduct]; rw [Finset.sum_eq_single ⟨a.val, ha⟩]
+            · let idx : Fin (min (k + s) (k + r)) :=
+                ⟨k + a.val, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
               have hle : D.s idx ≤ σk := (hD_full.singularValues_eq idx).trans_le
-                ((toEuclideanLin A).singularValues_antitone (Nat.le_add_right k a.1))
+                ((toEuclideanLin A).singularValues_antitone (Nat.le_add_right k a.val))
               simp only [D₂, Matrix.of_apply, ↓reduceDIte, mul_pow]
               exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hs_nn idx) hle 2) (sq_nonneg _)
             · intro b _ hb; simp [D₂, show (a : ℕ) ≠ (b : ℕ) from fun h ↦ hb (Fin.ext h.symm)]
@@ -551,7 +558,7 @@ private lemma svd_tail_blocks {k s r : ℕ} (A : Matrix (Fin (k + s)) (Fin (k + 
       refine (Finset.sum_le_sum fun a _ ↦ hrow a).trans (Finset.sum_comm.trans_le ?_)
       refine Finset.sum_le_sum fun b _ ↦ ?_
       by_cases hb : (b : ℕ) < s
-      · rw [Finset.sum_eq_single ⟨b.1, hb⟩]
+      · rw [Finset.sum_eq_single ⟨b.val, hb⟩]
         · simp
         · intro a _ ha; exact ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h) ha
         · intro h; exact absurd (Finset.mem_univ _) h
@@ -567,10 +574,10 @@ private lemma svd_tail_blocks {k s r : ℕ} (A : Matrix (Fin (k + s)) (Fin (k + 
       rw [htr_sum]; exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     rw [Real.sq_sqrt htr_nn, tailFrobeniusNorm_sq, htr_sum]
     have hrow (a : Fin s) : ∑ b : Fin r, (D₂ a b) ^ 2 =
-        if (a : ℕ) < r then ((toEuclideanLin A).singularValues (k + a.1)) ^ 2 else 0 := by
+        if (a : ℕ) < r then ((toEuclideanLin A).singularValues (k + a.val)) ^ 2 else 0 := by
       split_ifs with ha
-      · rw [Finset.sum_eq_single ⟨a.1, ha⟩]
-        · let idx : Fin (min (k + s) (k + r)) := ⟨k + a.1, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
+      · rw [Finset.sum_eq_single ⟨a.val, ha⟩]
+        · let idx : Fin (min (k + s) (k + r)) := ⟨k + a.val, Nat.lt_min.mpr ⟨by omega, by omega⟩⟩
           simpa [D₂] using congrArg (· ^ 2) (hD_full.singularValues_eq idx)
         · intro b _ hb; simp [D₂, show (a : ℕ) ≠ (b : ℕ) from fun h ↦ hb (Fin.ext h.symm)]
         · intro h; exact absurd (Finset.mem_univ _) h
@@ -578,14 +585,15 @@ private lemma svd_tail_blocks {k s r : ℕ} (A : Matrix (Fin (k + s)) (Fin (k + 
         have hne : (a : ℕ) ≠ (b : ℕ) := by omega
         simp [D₂, hne]
     simp_rw [hrow, ← Finset.sum_filter]
-    refine Finset.sum_bij (fun a ha ↦ ⟨k + a.1, Nat.lt_min.mpr
+    refine Finset.sum_bij (fun a ha ↦ ⟨k + a.val, Nat.lt_min.mpr
         ⟨by omega, by have := (Finset.mem_filter.mp ha).2; omega⟩⟩)
       (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩)
       (fun a₁ _ a₂ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-      (fun j hj ↦ ⟨⟨j.1 - k, by
-          have := lt_of_lt_of_le j.2 (min_le_left _ _); have := (Finset.mem_filter.mp hj).2; omega⟩,
+      (fun j hj ↦ ⟨⟨j.val - k, by
+          have := lt_of_lt_of_le j.isLt (min_le_left _ _); have :=
+              (Finset.mem_filter.mp hj).2; omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          have := lt_of_lt_of_le j.2 (min_le_right _ _)
+          have := lt_of_lt_of_le j.isLt (min_le_right _ _)
           have := (Finset.mem_filter.mp hj).2; dsimp; omega⟩,
         Fin.ext (by have := (Finset.mem_filter.mp hj).2; dsimp; omega)⟩) (fun _ _ ↦ rfl)
 

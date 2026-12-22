@@ -51,6 +51,12 @@ ordinary torus formulas for projection constants and unconditional monomial basi
   `DirichletGroup.monomialBasisConstant_ordinary_eq_countTorus_sidonConstant`
 - `DirichletGroup.projectionConstant_leSubmodule_nat_eq_analyticLebesgueConst`,
   `DirichletGroup.ordinarySubmodule_one_two_witness`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,18 +146,18 @@ private def pullbackToSubmodule (ω : ι → ℝ) (β : ℝ → G) [IsAdaptedDir
     PaperLib.PontryaginDual.trigPolySubmodule (adaptedSpectrum ω β J) →ₗᵢ[ℂ]
       DirichletPolynomial.submodule ω J where
   toFun P := ⟨pullbackBCF β IsDirichletMap.continuous_map (P : C(G, ℂ)), by
-    rcases PaperLib.PontryaginDual.mem_trigPolySubmodule_iff.mp P.2 with ⟨c, hP⟩
+    rcases PaperLib.PontryaginDual.mem_trigPolySubmodule_iff.mp P.property with ⟨c, hP⟩
     rw [hP, pullbackBCF_sum]; refine Submodule.sum_mem _ fun χ hχ ↦ ?_
     rcases mem_adaptedSpectrum_iff.mp hχ with ⟨j, hj, rfl⟩
     rw [pullbackBCF_smul, pullbackBCF_adaptedChar]
     exact Submodule.smul_mem _ _ (DirichletPolynomial.expChar_mem_submodule hj)⟩
-  map_add' P Q := Subtype.ext (pullbackBCF_add β IsDirichletMap.continuous_map P.1 Q.1)
-  map_smul' c P := Subtype.ext (pullbackBCF_smul β IsDirichletMap.continuous_map c P.1)
+  map_add' P Q := Subtype.ext (pullbackBCF_add β IsDirichletMap.continuous_map P.val Q.val)
+  map_smul' c P := Subtype.ext (pullbackBCF_smul β IsDirichletMap.continuous_map c P.val)
   norm_map' P := norm_pullbackBCF β (P : C(G, ℂ))
 
 private theorem surjective_pullbackToSubmodule (ω : ι → ℝ) (β : ℝ → G) [IsAdaptedDirichletMap ω β]
     (J : Finset ι) : Function.Surjective (pullbackToSubmodule ω β J) := fun D ↦ by
-  rcases DirichletPolynomial.mem_submodule_iff_exists_sum.mp D.2 with ⟨a, hD⟩
+  rcases DirichletPolynomial.mem_submodule_iff_exists_sum.mp D.property with ⟨a, hD⟩
   exact ⟨⟨∑ j ∈ J, a j • PontryaginDual.toContinuousMap (adaptedChar ω β j),
     Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _
       (PaperLib.PontryaginDual.toContinuousMap_mem_trigPolySubmodule
@@ -280,7 +286,7 @@ theorem fourierCoeff_bohrEquiv [IsTopologicalGroup G] [MeasurableSpace G] [Borel
         (∑ k : J, (DirichletPolynomial.basis hω J).repr D k • DirichletPolynomial.basis hω J k) = _
     rw [map_sum, ← Finset.sum_attach J fun i ↦ a i • DirichletPolynomial.expChar (ω i)]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      simp only [a, k.2, ↓reduceDIte, Submodule.subtype_apply, SetLike.val_smul,
+      simp only [a, k.property, ↓reduceDIte, Submodule.subtype_apply, SetLike.val_smul,
         DirichletPolynomial.coe_basis_apply]
   have hD_eq : D = ⟨∑ i ∈ J, a i • DirichletPolynomial.expChar (ω i),
       DirichletPolynomial.sum_smul_expChar_mem_submodule ω J a⟩ := Subtype.ext hD_val
@@ -316,7 +322,7 @@ theorem monomialBasisConstant_eq_sidonConstant [IsTopologicalGroup G] [Measurabl
     have hP_eq : fP = ∑ j ∈ J, a j • PontryaginDual.toContinuousMap (adaptedChar ω β j) := by
       have hexp : fP = ∑ γ ∈ adaptedSpectrum ω β J,
           PontryaginDual.fourierCoeff fP γ • PontryaginDual.toContinuousMap γ :=
-        PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule P.2
+        PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule P.property
       rwa [adaptedSpectrum_def, Finset.sum_image (injOn_adaptedChar_of_injOn β hω.injOn)] at hexp
     have hD_eq : (D : ℝ →ᵇ ℂ) = ∑ j ∈ J, a j • DirichletPolynomial.expChar (ω j) := by
       change (((bohrEquiv ω β J).symm P : DirichletPolynomial.submodule ω J) : ℝ →ᵇ ℂ) = _
@@ -478,89 +484,89 @@ private lemma norm_sum_smul_piCircle_single_eq_sum {α : Type*} [Fintype α] (a 
           PaperLib.PontryaginDual.trigPolySubmodule _) : C(Fin (Fintype.card α) → Circle, ℂ))
         (fun k ↦ z (e k))
       rw [PontryaginDual.piLpOneEquivCoordTrigPoly_apply] at h; convert h using 2
-      rw [ContinuousMap.coe_sum, Finset.sum_apply, ← e.sum_comp]
+      rw [FunLike.coe_sum, Finset.sum_apply, ← e.sum_comp]
       exact Finset.sum_congr rfl fun k _ ↦ by
-        rw [ContinuousMap.smul_apply, smul_eq_mul, PontryaginDual.toContinuousMap_apply,
+        rw [smul_apply, smul_eq_mul, PontryaginDual.toContinuousMap_apply,
           PontryaginDual.piCircleMonomial_single_apply, zpow_one]
     · refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun w ↦ ?_
       rw [PontryaginDual.piLpOneEquivCoordTrigPoly_apply]
       have h := ContinuousMap.norm_coe_le_norm
         (∑ j : α, a j • PontryaginDual.toContinuousMap
           (PontryaginDual.piCircleMonomial (Finsupp.single j 1))) (fun j ↦ w (e.symm j))
-      convert h using 2; rw [ContinuousMap.coe_sum, Finset.sum_apply, ← e.sum_comp]
+      convert h using 2; rw [FunLike.coe_sum, Finset.sum_apply, ← e.sum_comp]
       exact Finset.sum_congr rfl fun k _ ↦ by
-        rw [ContinuousMap.smul_apply, smul_eq_mul, PontryaginDual.toContinuousMap_apply,
+        rw [smul_apply, smul_eq_mul, PontryaginDual.toContinuousMap_apply,
           PontryaginDual.piCircleMonomial_single_apply, zpow_one, Equiv.symm_apply_apply]
   rw [hL, Submodule.norm_coe, hIso, ← e.sum_comp]
 
 /-- **Exact $\ell^1$-norm equality for $\mathbb{Q}$-linearly independent frequencies**:
 $\|\sum_{j \in J} a_j e_{\omega_j}\|_\infty = \sum_{j \in J} \|a_j\|$. -/
 theorem norm_sum_smul_expChar_eq_sum_norm_of_linearIndependent {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) (a : ι → ℂ) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) (a : ι → ℂ) :
     ‖∑ j ∈ J, a j • DirichletPolynomial.expChar (ω j)‖ = ∑ j ∈ J, ‖a j‖ := by
-  let s : J → ℝ := fun j ↦ ω j.1
+  let s : J → ℝ := fun j ↦ ω j.val
   let _ : IsAdaptedDirichletMap s (kroneckerTorusMap s) :=
     isAdaptedDirichletMap_kroneckerTorusMap hlin
   have hsum_eq : ∑ j ∈ J, a j • DirichletPolynomial.expChar (ω j) =
-      ∑ j : J, a j.1 • DirichletPolynomial.expChar (s j) :=
+      ∑ j : J, a j.val • DirichletPolynomial.expChar (s j) :=
     (Finset.sum_attach J fun j ↦ a j • DirichletPolynomial.expChar (ω j)).symm
   rw [hsum_eq, norm_sum_smul_expChar_eq_norm_sum_adaptedChar s (kroneckerTorusMap s) Finset.univ]
-  have hchar : (∑ j : J, a j.1 • PontryaginDual.toContinuousMap
+  have hchar : (∑ j : J, a j.val • PontryaginDual.toContinuousMap
         (adaptedChar s (kroneckerTorusMap s) j) : C(J → Circle, ℂ)) =
-      ∑ j : J, a j.1 • PontryaginDual.toContinuousMap
+      ∑ j : J, a j.val • PontryaginDual.toContinuousMap
         (PontryaginDual.piCircleMonomial (Finsupp.single j 1)) :=
     Finset.sum_congr rfl fun j _ ↦ by rw [adaptedChar_kroneckerTorusMap hlin j]
-  rw [hchar, norm_sum_smul_piCircle_single_eq_sum (fun j : J ↦ a j.1)]
+  rw [hchar, norm_sum_smul_piCircle_single_eq_sum (fun j : J ↦ a j.val)]
   exact Finset.sum_attach J fun j ↦ ‖a j‖
 
 /-- Explicit linear isometric isomorphism
 $\ell_1(J, \mathbb{C}) \simeq_{\mathrm{li}} \mathcal{H}_\infty^J(\omega)$ sending
 $a \mapsto \sum_{j \in J} a_j e_{\omega_j}$ under $\mathbb{Q}$-linear independence on `J`. -/
 def piLpOneEquivSubmodule {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     PiLp 1 (fun _ : J ↦ ℂ) ≃ₗᵢ[ℂ] DirichletPolynomial.submodule ω J := by
   classical
   let toSub : PiLp 1 (fun _ : J ↦ ℂ) →ₗ[ℂ] DirichletPolynomial.submodule ω J :=
-    { toFun := fun a ↦ ⟨∑ j : J, a j • DirichletPolynomial.expChar (ω j.1),
+    { toFun := fun a ↦ ⟨∑ j : J, a j • DirichletPolynomial.expChar (ω j.val),
         Submodule.sum_mem _ fun j _ ↦
-          Submodule.smul_mem _ _ (DirichletPolynomial.expChar_mem_submodule j.2)⟩
+          Submodule.smul_mem _ _ (DirichletPolynomial.expChar_mem_submodule j.property)⟩
       map_add' := fun a b ↦ Subtype.ext <| by
         simp [PiLp.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := fun c a ↦ Subtype.ext <| by simp [PiLp.smul_apply, mul_smul, Finset.smul_sum] }
   have hiso : ∀ a : PiLp 1 (fun _ : J ↦ ℂ), ‖toSub a‖ = ‖a‖ := fun a ↦ by
-    change ‖∑ j : J, a j • DirichletPolynomial.expChar (ω j.1)‖ = ‖a‖; rw [PiLp.norm_eq_of_L1]
+    change ‖∑ j : J, a j • DirichletPolynomial.expChar (ω j.val)‖ = ‖a‖; rw [PiLp.norm_eq_of_L1]
     let aExt : ι → ℂ := fun i ↦ if hi : i ∈ J then a ⟨i, hi⟩ else 0
-    have h1 : ∑ j : J, a j • DirichletPolynomial.expChar (ω j.1) =
+    have h1 : ∑ j : J, a j • DirichletPolynomial.expChar (ω j.val) =
         ∑ i ∈ J, aExt i • DirichletPolynomial.expChar (ω i) := by
       rw [← Finset.sum_attach J fun i ↦ aExt i • DirichletPolynomial.expChar (ω i)]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.property]
     have h2 : ∑ j : J, ‖a j‖ = ∑ i ∈ J, ‖aExt i‖ := by
       rw [← Finset.sum_attach J fun i ↦ ‖aExt i‖]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.property]
     rw [h1, h2]; exact norm_sum_smul_expChar_eq_sum_norm_of_linearIndependent hlin aExt
   have hsurj : Function.Surjective toSub := fun D ↦ by
-    rcases DirichletPolynomial.mem_submodule_iff_exists_sum.mp D.2 with ⟨a, hD⟩
-    refine ⟨WithLp.toLp 1 (fun j : J ↦ a j.1), Subtype.ext ?_⟩
-    change ∑ j : J, a j.1 • DirichletPolynomial.expChar (ω j.1) = (D : ℝ →ᵇ ℂ)
+    rcases DirichletPolynomial.mem_submodule_iff_exists_sum.mp D.property with ⟨a, hD⟩
+    refine ⟨WithLp.toLp 1 (fun j : J ↦ a j.val), Subtype.ext ?_⟩
+    change ∑ j : J, a j.val • DirichletPolynomial.expChar (ω j.val) = (D : ℝ →ᵇ ℂ)
     rw [hD]; exact Finset.sum_attach J fun j ↦ a j • DirichletPolynomial.expChar (ω j)
   exact LinearIsometryEquiv.ofSurjective { toLinearMap := toSub, norm_map' := hiso } hsurj
 
 @[simp, grind =]
 theorem coe_piLpOneEquivSubmodule_apply {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) (a : PiLp 1 (fun _ : J ↦ ℂ)) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) (a : PiLp 1 (fun _ : J ↦ ℂ)) :
     ((piLpOneEquivSubmodule hlin a : DirichletPolynomial.submodule ω J) : ℝ →ᵇ ℂ) =
-      ∑ j : J, a j • DirichletPolynomial.expChar (ω j.1) := by rw [piLpOneEquivSubmodule]; rfl
+      ∑ j : J, a j • DirichletPolynomial.expChar (ω j.val) := by rw [piLpOneEquivSubmodule]; rfl
 
 /-- Explicit linear isometric isomorphism
 $\ell_1^{|J|}(\mathbb{C}) \simeq_{\mathrm{li}} \mathcal{H}_\infty^J(\omega)$. -/
 def piLpOneFinEquivSubmodule {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     PiLp 1 (fun _ : Fin J.card ↦ ℂ) ≃ₗᵢ[ℂ] DirichletPolynomial.submodule ω J :=
   (LinearIsometryEquiv.piLpCongrLeft 1 ℂ ℂ
     (Fintype.equivFinOfCardEq (Fintype.card_coe J)).symm).trans (piLpOneEquivSubmodule hlin)
 
 theorem piLpOneFinEquivSubmodule_def {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     piLpOneFinEquivSubmodule hlin =
       (LinearIsometryEquiv.piLpCongrLeft 1 ℂ ℂ
         (Fintype.equivFinOfCardEq (Fintype.card_coe J)).symm).trans (piLpOneEquivSubmodule hlin) :=
@@ -579,7 +585,7 @@ theorem monomialBasisConstant_eq_one_of_linearIndependent {ω : ι → ℝ}
 /-- Under $\mathbb{Q}$-linear independence on `J`, `projectionConstant` equals that of
 `PiLp 1 (fun _ : Fin J.card ↦ ℂ)`. -/
 theorem projectionConstant_submodule_eq_piLp_one_of_linearIndependent {ω : ι → ℝ} {J : Finset ι}
-    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     NormedSpace.projectionConstant ℂ (DirichletPolynomial.submodule ω J) =
       NormedSpace.projectionConstant ℂ (PiLp 1 (fun _ : Fin J.card ↦ ℂ)) :=
   (piLpOneFinEquivSubmodule hlin).symm.projectionConstant_eq
@@ -587,7 +593,7 @@ theorem projectionConstant_submodule_eq_piLp_one_of_linearIndependent {ω : ι �
 /-- Under $\mathbb{Q}$-linear independence on `J`, `projectionConstant` equals the
 $\mathbb{T}^{|J|}$ linear-sum Haar integral. -/
 theorem projectionConstant_submodule_eq_torus_integral_of_linearIndependent {ω : ι → ℝ}
-    {J : Finset ι} (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    {J : Finset ι} (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     NormedSpace.projectionConstant ℂ (DirichletPolynomial.submodule ω J) =
       ENNReal.ofReal (∫ z : Fin J.card → Circle, ‖∑ k : Fin J.card, (z k : ℂ)‖
         ∂TauCeti.haarProb (Fin J.card → Circle)) := by
@@ -598,7 +604,7 @@ theorem projectionConstant_submodule_eq_torus_integral_of_linearIndependent {ω 
 /-- Under $\mathbb{Q}$-linear independence on `J`, `projectionConstant` equals
 $\int_0^\infty \frac{1 - J_0(t)^{|J|}}{t^2}\,dt$. -/
 theorem projectionConstant_submodule_eq_bessel_integral_of_linearIndependent {ω : ι → ℝ}
-    {J : Finset ι} (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.1)) :
+    {J : Finset ι} (hlin : LinearIndependent ℚ (fun j : J ↦ ω j.val)) :
     NormedSpace.projectionConstant ℂ (DirichletPolynomial.submodule ω J) =
       ENNReal.ofReal (∫ t in Set.Ioi (0 : ℝ), (1 - Real.besselJ 0 t ^ J.card) / t ^ 2) := by
   rw [projectionConstant_submodule_eq_piLp_one_of_linearIndependent hlin,
@@ -606,15 +612,15 @@ theorem projectionConstant_submodule_eq_bessel_integral_of_linearIndependent {ω
 
 /-- **$\frac{\sqrt{\pi}}{2}\sqrt{N}$ asymptotic** along `Finset.Icc 1 x`. -/
 theorem tendsto_toReal_projectionConstant_submodule_Icc_div_sqrt_of_linearIndependent
-    {ω : ℕ → ℝ} (hω : LinearIndependent ℚ (fun n : {n : ℕ // 1 ≤ n} ↦ ω n.1)) :
+    {ω : ℕ → ℝ} (hω : LinearIndependent ℚ (fun n : {n : ℕ // 1 ≤ n} ↦ ω n.val)) :
     Tendsto (fun x : ℕ ↦ (NormedSpace.projectionConstant ℂ
       (DirichletPolynomial.submodule ω (Finset.Icc 1 x))).toReal / √(x : ℝ))
       atTop (𝓝 (√Real.pi / 2)) := by
   have heq : ∀ x : ℕ, (NormedSpace.projectionConstant ℂ
       (DirichletPolynomial.submodule ω (Finset.Icc 1 x))).toReal =
       (NormedSpace.projectionConstant ℂ (PiLp 1 (fun _ : Fin x ↦ ℂ))).toReal := fun x ↦ by
-    let emb : Finset.Icc 1 x → {n : ℕ // 1 ≤ n} := fun n ↦ ⟨n.1, (Finset.mem_Icc.mp n.2).1⟩
-    have hlin : LinearIndependent ℚ (fun n : Finset.Icc 1 x ↦ ω n.1) :=
+    let emb : Finset.Icc 1 x → {n : ℕ // 1 ≤ n} := fun n ↦ ⟨n.val, (Finset.mem_Icc.mp n.property).1⟩
+    have hlin : LinearIndependent ℚ (fun n : Finset.Icc 1 x ↦ ω n.val) :=
       hω.comp emb fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {n : ℕ // 1 ≤ n} → ℕ) h)
     have hcard : (Finset.Icc 1 x).card = x := by rw [Nat.card_Icc]; omega
     rw [projectionConstant_submodule_eq_piLp_one_of_linearIndependent hlin, hcard]
@@ -651,19 +657,19 @@ section OrdinaryDirichlet
 
 /-- Injectivity of the positive-integer logarithmic frequency map on `{n : ℕ // 1 ≤ n}`. -/
 theorem injective_log_posNat :
-    Function.Injective (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.1 : ℝ)) :=
-  fun a b h ↦ Subtype.ext (DirichletPolynomial.injOn_log_Ici_one a.2 b.2 h)
+    Function.Injective (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.val : ℝ)) :=
+  fun a b h ↦ Subtype.ext (DirichletPolynomial.injOn_log_Ici_one a.property b.property h)
 
 /-- Restricted prime-exponent vector $(\alpha_0(n), \dots, \alpha_{r-1}(n)) : \mathrm{Fin}\,r \to
 \mathbb{Z}$ for `n : ℕ`. -/
-def ordinaryPrimeExpTrunc (r n : ℕ) : Fin r → ℤ := fun j ↦ primeExpVec n j.1
+def ordinaryPrimeExpTrunc (r n : ℕ) : Fin r → ℤ := fun j ↦ primeExpVec n j.val
 
 theorem ordinaryPrimeExpTrunc_def (r n : ℕ) :
-    ordinaryPrimeExpTrunc r n = fun j ↦ primeExpVec n j.1 := by rfl
+    ordinaryPrimeExpTrunc r n = fun j ↦ primeExpVec n j.val := by rfl
 
 @[simp, grind =]
 theorem ordinaryPrimeExpTrunc_apply (r n : ℕ) (j : Fin r) :
-    ordinaryPrimeExpTrunc r n j = primeExpVec n j.1 := by rfl
+    ordinaryPrimeExpTrunc r n j = primeExpVec n j.val := by rfl
 
 /-- Finite set $\Delta_r(J) \subseteq \mathbb{Z}^r$ of restricted prime-exponent vectors for
 $n \in J$. -/
@@ -700,7 +706,7 @@ theorem card_ordinaryDelta {r : ℕ} {J : Finset ℕ}
   rw [ordinaryDelta_def]; exact Finset.card_image_of_injOn (injOn_ordinaryPrimeExpTrunc hJ hr)
 
 private def finitePrimeKroneckerMap (r : ℕ) : ℝ → (Fin r → Circle) :=
-  kroneckerTorusMap (fun j : Fin r ↦ Real.log (Nat.nth Nat.Prime j.1 : ℝ))
+  kroneckerTorusMap (fun j : Fin r ↦ Real.log (Nat.nth Nat.Prime j.val : ℝ))
 
 private lemma piChar_zpowHom_ordinaryPrimeExpTrunc_apply {r n : ℕ} (hn : 1 ≤ n)
     (hr : ∀ k ≥ r, primeExpVec n k = 0) (t : ℝ) :
@@ -712,15 +718,15 @@ private lemma piChar_zpowHom_ordinaryPrimeExpTrunc_apply {r n : ℕ} (hn : 1 ≤
     rw [Finset.mem_range]; by_contra hge
     exact Finsupp.mem_support_iff.mp hk (hr k (Nat.not_lt.mp hge))
   have hlog : Real.log (n : ℝ) =
-      ∑ j : Fin r, (primeExpVec n j.1 : ℝ) * Real.log (Nat.nth Nat.Prime j.1 : ℝ) := by
+      ∑ j : Fin r, (primeExpVec n j.val : ℝ) * Real.log (Nat.nth Nat.Prime j.val : ℝ) := by
     rw [log_eq_sum_primeExpVec hn, Finsupp.sum,
       Finset.sum_subset hsupp (fun k _ hk ↦ by rw [Finsupp.notMem_support_iff.mp hk]; simp),
       ← Fin.sum_univ_eq_sum_range]
   rw [PaperLib.PontryaginDual.piChar_apply, hlog]
   have hprod : ∀ s : Finset (Fin r),
-      ∏ j ∈ s, (Circle.exp (-Real.log (Nat.nth Nat.Prime j.1 : ℝ) * t)) ^ primeExpVec n j.1 =
-        Circle.exp (-(∑ j ∈ s, (primeExpVec n j.1 : ℝ) *
-          Real.log (Nat.nth Nat.Prime j.1 : ℝ)) * t) := fun s ↦ by
+      ∏ j ∈ s, (Circle.exp (-Real.log (Nat.nth Nat.Prime j.val : ℝ) * t)) ^ primeExpVec n j.val =
+        Circle.exp (-(∑ j ∈ s, (primeExpVec n j.val : ℝ) *
+          Real.log (Nat.nth Nat.Prime j.val : ℝ)) * t) := fun s ↦ by
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
@@ -731,32 +737,33 @@ private lemma piChar_zpowHom_ordinaryPrimeExpTrunc_apply {r n : ℕ} (hn : 1 ≤
 
 private lemma isAdaptedDirichletMap_ordinary_finitePrime {r : ℕ} {J : Finset ℕ}
     (hJ : ∀ n ∈ J, 1 ≤ n) (hr : ∀ n ∈ J, ∀ k ≥ r, primeExpVec n k = 0) :
-    IsAdaptedDirichletMap (fun n : J ↦ Real.log (n.1 : ℝ)) (finitePrimeKroneckerMap r) :=
+    IsAdaptedDirichletMap (fun n : J ↦ Real.log (n.val : ℝ)) (finitePrimeKroneckerMap r) :=
   { toIsDirichletMap := isDirichletMap_kroneckerTorusMap
-      (linearIndependent_rat_log_nth_prime.comp (fun j : Fin r ↦ j.1) Fin.val_injective)
+      (linearIndependent_rat_log_nth_prime.comp (fun j : Fin r ↦ j.val) Fin.val_injective)
     exists_char_lift := fun n ↦
       ⟨PaperLib.PontryaginDual.piChar
-        (fun j : Fin r ↦ PontryaginDual.zpowHom (ordinaryPrimeExpTrunc r n.1 j)),
-        piChar_zpowHom_ordinaryPrimeExpTrunc_apply (hJ n.1 n.2) (hr n.1 n.2)⟩ }
+        (fun j : Fin r ↦ PontryaginDual.zpowHom (ordinaryPrimeExpTrunc r n.val j)),
+        piChar_zpowHom_ordinaryPrimeExpTrunc_apply (hJ n.val n.property) (hr n.val n.property)⟩ }
 
 private lemma adaptedChar_ordinary_finitePrime {r : ℕ} {J : Finset ℕ}
     (hJ : ∀ n ∈ J, 1 ≤ n) (hr : ∀ n ∈ J, ∀ k ≥ r, primeExpVec n k = 0) (n : J) :
-    @adaptedChar J (Fin r → Circle) _ _ (fun m : J ↦ Real.log (m.1 : ℝ))
+    @adaptedChar J (Fin r → Circle) _ _ (fun m : J ↦ Real.log (m.val : ℝ))
         (finitePrimeKroneckerMap r) (isAdaptedDirichletMap_ordinary_finitePrime hJ hr) n =
       PaperLib.PontryaginDual.piChar
-        (fun j : Fin r ↦ PontryaginDual.zpowHom (ordinaryPrimeExpTrunc r n.1 j)) := by
+        (fun j : Fin r ↦ PontryaginDual.zpowHom (ordinaryPrimeExpTrunc r n.val j)) := by
   let inst := isAdaptedDirichletMap_ordinary_finitePrime hJ hr
   exact (adaptedChar_eq_iff _ _ n _).mpr
-    (piChar_zpowHom_ordinaryPrimeExpTrunc_apply (hJ n.1 n.2) (hr n.1 n.2))
+    (piChar_zpowHom_ordinaryPrimeExpTrunc_apply (hJ n.val n.property) (hr n.val n.property))
 
 private lemma adaptedSpectrum_ordinary_finitePrime {r : ℕ} {J : Finset ℕ}
     (hJ : ∀ n ∈ J, 1 ≤ n) (hr : ∀ n ∈ J, ∀ k ≥ r, primeExpVec n k = 0) :
-    @adaptedSpectrum J (Fin r → Circle) _ _ (fun n : J ↦ Real.log (n.1 : ℝ))
+    @adaptedSpectrum J (Fin r → Circle) _ _ (fun n : J ↦ Real.log (n.val : ℝ))
         (finitePrimeKroneckerMap r) (isAdaptedDirichletMap_ordinary_finitePrime hJ hr) Finset.univ =
       PontryaginDual.torusSpectrum (ordinaryDelta r J) := by
   let inst := isAdaptedDirichletMap_ordinary_finitePrime hJ hr
   ext χ; rw [mem_adaptedSpectrum_iff, PontryaginDual.mem_torusSpectrum_iff]
-  exact ⟨fun ⟨n, _, h⟩ ↦ ⟨ordinaryPrimeExpTrunc r n.1, mem_ordinaryDelta_iff.mpr ⟨n.1, n.2, rfl⟩,
+  exact ⟨fun ⟨n, _, h⟩ ↦ ⟨ordinaryPrimeExpTrunc r n.val,
+      mem_ordinaryDelta_iff.mpr ⟨n.val, n.property, rfl⟩,
       (adaptedChar_ordinary_finitePrime hJ hr n).symm.trans h⟩,
     fun ⟨_, hα, h⟩ ↦ let ⟨n, hn, hnα⟩ := mem_ordinaryDelta_iff.mp hα
       ⟨⟨n, hn⟩, Finset.mem_univ _, (adaptedChar_ordinary_finitePrime hJ hr ⟨n, hn⟩).trans
@@ -764,7 +771,7 @@ private lemma adaptedSpectrum_ordinary_finitePrime {r : ℕ} {J : Finset ℕ}
 
 private def ordinarySubmoduleEquivSubtype (J : Finset ℕ) :
     DirichletPolynomial.ordinarySubmodule J ≃ₗᵢ[ℂ]
-      DirichletPolynomial.submodule (fun n : J ↦ Real.log (n.1 : ℝ)) Finset.univ :=
+      DirichletPolynomial.submodule (fun n : J ↦ Real.log (n.val : ℝ)) Finset.univ :=
   LinearIsometryEquiv.ofEq _ _ <| by
     rw [DirichletPolynomial.ordinarySubmodule_def, DirichletPolynomial.submodule_def,
       DirichletPolynomial.submodule_def]
@@ -781,7 +788,7 @@ def ordinaryBohrTorusEquiv {r : ℕ} {J : Finset ℕ}
         (PontryaginDual.torusSpectrum (ordinaryDelta r J)) := by
   let inst := isAdaptedDirichletMap_ordinary_finitePrime hJ hr
   exact (ordinarySubmoduleEquivSubtype J).trans <|
-    (bohrEquiv (fun n : J ↦ Real.log (n.1 : ℝ)) (finitePrimeKroneckerMap r) Finset.univ).trans <|
+    (bohrEquiv (fun n : J ↦ Real.log (n.val : ℝ)) (finitePrimeKroneckerMap r) Finset.univ).trans <|
       LinearIsometryEquiv.ofEq _ _ (congrArg PaperLib.PontryaginDual.trigPolySubmodule
         (adaptedSpectrum_ordinary_finitePrime hJ hr))
 
@@ -805,8 +812,8 @@ theorem ordinaryBohrTorusEquiv_apply_sum {r : ℕ} {J : Finset ℕ}
       exact DirichletPolynomial.sum_smul_expChar_mem_submodule _ J a⟩ :
       DirichletPolynomial.ordinarySubmodule J) =
     (ordinarySubmoduleEquivSubtype J).symm
-      ⟨∑ n : J, a n.1 • DirichletPolynomial.expChar (Real.log (n.1 : ℝ)),
-        DirichletPolynomial.sum_smul_expChar_mem_submodule _ Finset.univ (fun n : J ↦ a n.1)⟩ :=
+      ⟨∑ n : J, a n.val • DirichletPolynomial.expChar (Real.log (n.val : ℝ)),
+        DirichletPolynomial.sum_smul_expChar_mem_submodule _ Finset.univ (fun n : J ↦ a n.val)⟩ :=
     Subtype.ext
       (Finset.sum_attach J fun n ↦ a n • DirichletPolynomial.expChar (Real.log (n : ℝ))).symm
   rw [hsum, ordinaryBohrTorusEquiv]
@@ -858,11 +865,11 @@ theorem projectionConstant_ordinarySubmodule_eq_countTorus_integral {J : Finset 
         ∂TauCeti.haarProb (ℕ → Circle)) := by
   classical
   let emb : J ↪ {n : ℕ // 1 ≤ n} :=
-    ⟨fun x ↦ ⟨x.1, hJ x.1 x.2⟩,
+    ⟨fun x ↦ ⟨x.val, hJ x.val x.property⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {n : ℕ // 1 ≤ n} → ℕ) h)⟩
   let Jpos : Finset {n : ℕ // 1 ≤ n} := J.attach.map emb
   have hsub : DirichletPolynomial.ordinarySubmodule J =
-      DirichletPolynomial.submodule (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.1 : ℝ)) Jpos := by
+      DirichletPolynomial.submodule (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.val : ℝ)) Jpos := by
     rw [DirichletPolynomial.ordinarySubmodule_def, DirichletPolynomial.submodule_def,
       DirichletPolynomial.submodule_def]; congr 1; ext f
     simp only [Jpos, emb, Set.mem_image, Finset.mem_coe, Finset.mem_map, Finset.mem_attach,
@@ -878,24 +885,26 @@ theorem projectionConstant_ordinarySubmodule_eq_countTorus_integral {J : Finset 
 /-- **Finite-prime Sidon-constant identity for ordinary Dirichlet polynomials**:
 $\chi_{\mathrm{mon}}(\mathcal{H}_\infty^J((\log n))) = \mathrm{Sid}(\Delta_r(J))$. -/
 theorem monomialBasisConstant_ordinary_eq_torus_sidonConstant {r : ℕ}
-    {J : Finset {n : ℕ // 1 ≤ n}} (hr : ∀ n ∈ J, ∀ k ≥ r, primeExpVec n.1 k = 0) :
+    {J : Finset {n : ℕ // 1 ≤ n}} (hr : ∀ n ∈ J, ∀ k ≥ r, primeExpVec n.val k = 0) :
     DirichletPolynomial.monomialBasisConstant injective_log_posNat J =
       PontryaginDual.sidonConstant
         (PontryaginDual.torusSpectrum (ordinaryDelta r (J.image Subtype.val))) := by
   classical
   let Jnat : Finset ℕ := J.image Subtype.val
-  have hJnat : ∀ n ∈ Jnat, 1 ≤ n := fun _ hn ↦ let ⟨m, _, h⟩ := Finset.mem_image.mp hn; h ▸ m.2
+  have hJnat : ∀ n ∈ Jnat, 1 ≤ n := fun _ hn ↦
+    let ⟨m, _, h⟩ := Finset.mem_image.mp hn; h ▸ m.property
   have hrnat : ∀ n ∈ Jnat, ∀ k ≥ r, primeExpVec n k = 0 := fun _ hn ↦
     let ⟨m, hm, h⟩ := Finset.mem_image.mp hn; h ▸ hr m hm
   let inst := isAdaptedDirichletMap_ordinary_finitePrime hJnat hrnat
-  let hlogJ : Function.Injective (fun n : Jnat ↦ Real.log (n.1 : ℝ)) := fun a b h ↦
-    Subtype.ext (DirichletPolynomial.injOn_log_Ici_one (hJnat a.1 a.2) (hJnat b.1 b.2) h)
+  let hlogJ : Function.Injective (fun n : Jnat ↦ Real.log (n.val : ℝ)) := fun a b h ↦
+    Subtype.ext
+      (DirichletPolynomial.injOn_log_Ici_one (hJnat a.val a.property) (hJnat b.val b.property) h)
   have hre : ∀ {M : Type} [AddCommMonoid M] (g : {n : ℕ // 1 ≤ n} → M),
-      ∑ n ∈ J, g n = ∑ m : Jnat, g ⟨m.1, hJnat m.1 m.2⟩ := fun g ↦
-    Finset.sum_bij (fun n hn ↦ (⟨n.1, Finset.mem_image_of_mem Subtype.val hn⟩ : Jnat))
+      ∑ n ∈ J, g n = ∑ m : Jnat, g ⟨m.val, hJnat m.val m.property⟩ := fun g ↦
+    Finset.sum_bij (fun n hn ↦ (⟨n.val, Finset.mem_image_of_mem Subtype.val hn⟩ : Jnat))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : Jnat → ℕ) h))
-      (fun m _ ↦ let ⟨k, hk, hkm⟩ := Finset.mem_image.mp m.2; ⟨k, hk, Subtype.ext hkm⟩)
+      (fun m _ ↦ let ⟨k, hk, hkm⟩ := Finset.mem_image.mp m.property; ⟨k, hk, Subtype.ext hkm⟩)
       (fun _ _ ↦ rfl)
   have hmon_eq : DirichletPolynomial.monomialBasisConstant injective_log_posNat J =
       DirichletPolynomial.monomialBasisConstant hlogJ Finset.univ := by
@@ -903,18 +912,19 @@ theorem monomialBasisConstant_ordinary_eq_torus_sidonConstant {r : ℕ}
     · rw [DirichletPolynomial.monomialBasisConstant_le_iff injective_log_posNat
         (DirichletPolynomial.monomialBasisConstant_nonneg hlogJ Finset.univ)]
       intro a; rw [hre (fun n ↦ ‖a n‖),
-        hre (fun n ↦ a n • DirichletPolynomial.expChar (Real.log (n.1 : ℝ)))]
+        hre (fun n ↦ a n • DirichletPolynomial.expChar (Real.log (n.val : ℝ)))]
       exact DirichletPolynomial.sum_norm_le_monomialBasisConstant_mul_norm hlogJ Finset.univ
-        (fun m ↦ a ⟨m.1, hJnat m.1 m.2⟩)
+        (fun m ↦ a ⟨m.val, hJnat m.val m.property⟩)
     · rw [DirichletPolynomial.monomialBasisConstant_le_iff hlogJ
         (DirichletPolynomial.monomialBasisConstant_nonneg injective_log_posNat J)]
-      intro b; let a : {n : ℕ // 1 ≤ n} → ℂ := fun n ↦ if hn : n.1 ∈ Jnat then b ⟨n.1, hn⟩ else 0
+      intro b
+      let a : {n : ℕ // 1 ≤ n} → ℂ := fun n ↦ if hn : n.val ∈ Jnat then b ⟨n.val, hn⟩ else 0
       have h1 : ∑ m : Jnat, ‖b m‖ = ∑ n ∈ J, ‖a n‖ := by
-        rw [hre (fun n ↦ ‖a n‖)]; exact Finset.sum_congr rfl fun m _ ↦ by simp [a, m.2]
-      have h2 : ∑ m : Jnat, b m • DirichletPolynomial.expChar (Real.log (m.1 : ℝ)) =
-          ∑ n ∈ J, a n • DirichletPolynomial.expChar (Real.log (n.1 : ℝ)) := by
-        rw [hre (fun n ↦ a n • DirichletPolynomial.expChar (Real.log (n.1 : ℝ)))]
-        exact Finset.sum_congr rfl fun m _ ↦ by simp [a, m.2]
+        rw [hre (fun n ↦ ‖a n‖)]; exact Finset.sum_congr rfl fun m _ ↦ by simp [a, m.property]
+      have h2 : ∑ m : Jnat, b m • DirichletPolynomial.expChar (Real.log (m.val : ℝ)) =
+          ∑ n ∈ J, a n • DirichletPolynomial.expChar (Real.log (n.val : ℝ)) := by
+        rw [hre (fun n ↦ a n • DirichletPolynomial.expChar (Real.log (n.val : ℝ)))]
+        exact Finset.sum_congr rfl fun m _ ↦ by simp [a, m.property]
       rw [h1, h2]
       exact DirichletPolynomial.sum_norm_le_monomialBasisConstant_mul_norm injective_log_posNat J a
   rw [hmon_eq, monomialBasisConstant_eq_sidonConstant (finitePrimeKroneckerMap r) hlogJ Finset.univ,
@@ -1058,7 +1068,7 @@ theorem ordinarySubmodule_one_two_witness :
     intro a; rw [one_mul]
     have hne12 : (⟨1, le_rfl⟩ : {n : ℕ // 1 ≤ n}) ≠ ⟨2, by omega⟩ := fun h ↦ by cases h
     rw [show ∑ j ∈ Jpos, ‖a j‖ = ‖a ⟨1, le_rfl⟩‖ + ‖a ⟨2, by omega⟩‖ from Finset.sum_pair hne12,
-      show ∑ j ∈ Jpos, a j • DirichletPolynomial.expChar (Real.log (j.1 : ℝ)) =
+      show ∑ j ∈ Jpos, a j • DirichletPolynomial.expChar (Real.log (j.val : ℝ)) =
         a ⟨1, le_rfl⟩ • DirichletPolynomial.expChar (Real.log ((1 : ℕ) : ℝ)) +
           a ⟨2, by omega⟩ • DirichletPolynomial.expChar (Real.log ((2 : ℕ) : ℝ)) from
         Finset.sum_pair hne12]

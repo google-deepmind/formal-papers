@@ -41,6 +41,11 @@ $n \in \mathbb{Z}$ (`LeftBrace.torsionLeftIdeal`) built on `AddSubgroup.torsionB
   `LeftBrace.exists_nontrivial_isIdeal`, `LeftBrace.exists_nontrivial_not_isIdeal`,
   `LeftBrace.exists_nontrivial_isSimple`, `LeftBrace.exists_nontrivial_not_isSimple`: concrete
   structural results and nontrivial separation witnesses.
+
+## References
+
+* Nishant, Manoj K. Yadav, *Cohomology, Extensions and Automorphisms of Skew Braces*,
+  arXiv:2102.12235 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -390,15 +395,15 @@ instance instLeftBraceQuotient (I : Subgroup A) [IsLeftIdeal I] [hN : I.Normal] 
     have heq : a⁻¹⁻¹ * b⁻¹ = b * (a⁻¹ * b)⁻¹ * b⁻¹ := by group
     rw [heq]
     exact hN.conj_mem _ (I.inv_mem hab) b
-  mul_assoc x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  mul_assoc x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (mul_assoc a b c)
-  one_mul x := Quotient.inductionOn' x fun a ↦
+  one_mul x := Quotient.inductionOn x fun a ↦
     congr_arg QuotientAddGroup.mk (one_mul a)
-  mul_one x := Quotient.inductionOn' x fun a ↦
+  mul_one x := Quotient.inductionOn x fun a ↦
     congr_arg QuotientAddGroup.mk (mul_one a)
-  inv_mul_cancel x := Quotient.inductionOn' x fun a ↦
+  inv_mul_cancel x := Quotient.inductionOn x fun a ↦
     congr_arg QuotientAddGroup.mk (inv_mul_cancel a)
-  mul_add_add_self x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  mul_add_add_self x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (mul_add_add_self a b c)
 
 /-- Canonical surjective left brace homomorphism $A \to A / I_{\mathrm{add}}$ onto the quotient
@@ -574,7 +579,7 @@ namespace LeftBrace
 the integer $n$-torsion subgroup `AddSubgroup.torsionBy` $G$ $n$. -/
 theorem addEquiv_mem_torsionBy {G : Type*} [AddCommGroup G] (e : G ≃+ G) (n : ℤ) {a : G}
     (ha : a ∈ AddSubgroup.torsionBy G n) : e a ∈ AddSubgroup.torsionBy G n :=
-  e.torsionByCongr_apply_coe n ⟨a, ha⟩ ▸ (e.torsionByCongr n ⟨a, ha⟩).2
+  e.torsionByCongr_apply_coe n ⟨a, ha⟩ ▸ (e.torsionByCongr n ⟨a, ha⟩).property
 
 section BraceTorsion
 

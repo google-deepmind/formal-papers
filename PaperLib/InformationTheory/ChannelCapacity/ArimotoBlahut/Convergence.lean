@@ -55,6 +55,12 @@ alphabets:
 - `InformationTheory.tendsto_channelMutualInfo_arimotoBlahutSeq`,
   `InformationTheory.exists_mem_optimalInputSet_tendsto_arimotoBlahutSeq`,
   `InformationTheory.tendsto_arimotoBlahutSeq_of_unique`.
+
+## References
+
+* Michail Fasoulakis, Konstantinos Varsos, Apostolos Traganitis, *Revisit the Arimoto-Blahut
+  algorithm: New Analysis with Approximation*, arXiv:2407.06013 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

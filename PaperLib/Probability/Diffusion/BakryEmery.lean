@@ -61,6 +61,12 @@ Langevin integral equation for the one-dimensional Ornstein–Uhlenbeck diffusio
   `ProbabilityTheory.existsUnique_continuous_langevin_integral_eq`,
   `ProbabilityTheory.stronglyAdapted_ornsteinUhlenbeckPathwise`: Doob's global pathwise Langevin
   process, pathwise integral SDE existence and uniqueness, and strong filtration adaptedness.
+
+## References
+
+* Aurelien Lucchi, Frank Proske, Antonio Orvieto, Francis Bach, Hans Kersting, *On the
+  Theoretical Properties of Noise Correlation in Stochastic Optimization*, arXiv:2209.09162
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

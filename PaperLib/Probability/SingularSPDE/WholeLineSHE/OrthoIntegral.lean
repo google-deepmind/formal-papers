@@ -130,7 +130,7 @@ lemma denseRange_orthoGen_linearCombination (hZ : IsPosTimeSheMartingale μ ℱ 
   intro x r hr
   have hx_cl : (x : Lp ℝ 2 (posHalfLineSpaceTimeMeasure.prod μ)) ∈
       closure (Submodule.span ℝ (Set.range (OrthoGen.toLp hZ)) :
-        Set (Lp ℝ 2 (posHalfLineSpaceTimeMeasure.prod μ))) := x.2
+        Set (Lp ℝ 2 (posHalfLineSpaceTimeMeasure.prod μ))) := x.property
   obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp hx_cl r hr
   rw [← Finsupp.range_linearCombination] at hy_span
   obtain ⟨c, hc⟩ := hy_span
@@ -173,11 +173,11 @@ lemma orthoIntegralIsometry_coeFn_gen (hZ : IsPosTimeSheMartingale μ ℱ T α l
 theorem orthoIntegralIsometry_inner_eq (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     (u v : orthoSubspace hZ) :
     ∫ om, (orthoIntegralIsometry hZ u) om * (orthoIntegralIsometry hZ v) om ∂μ =
-      ∫ p, (u.1 : (ℝ × ℝ) × Ω → ℝ) p * (v.1 : (ℝ × ℝ) × Ω → ℝ) p
+      ∫ p, (u.val : (ℝ × ℝ) × Ω → ℝ) p * (v.val : (ℝ × ℝ) × Ω → ℝ) p
         ∂(posHalfLineSpaceTimeMeasure.prod μ) := by
   have h1 := (orthoIntegralIsometry hZ).inner_map_map u v
   change inner ℝ (orthoIntegralIsometry hZ u) (orthoIntegralIsometry hZ v) =
-    inner ℝ (u.1 : Lp ℝ 2 (posHalfLineSpaceTimeMeasure.prod μ)) v.1 at h1
+    inner ℝ (u.val : Lp ℝ 2 (posHalfLineSpaceTimeMeasure.prod μ)) v.val at h1
   rw [L2.inner_def, L2.inner_def] at h1
   simpa [real_inner_eq_re_inner, RCLike.inner_apply, RCLike.conj_to_real, RCLike.re_to_real,
     mul_comm] using h1
@@ -357,41 +357,41 @@ private lemma walshMulBddL2_Ioi_mul_gen_pos (hZ : IsPosTimeSheMartingale μ ℱ 
 /-- `orthoSubspace hZ` is stable under multiplying by $\mathbf{1}_{\{r \le t\}}$. -/
 lemma walshMulBddL2_Iic_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     (t : ℝ) (u : orthoSubspace hZ) :
-    walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.1 ∈ orthoSubspace hZ := by
+    walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.val ∈ orthoSubspace hZ := by
   let M := walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t)
   let K : Submodule ℝ (orthoSubspace hZ) :=
     (orthoSubspace hZ).comap (M.comp (orthoSubspace hZ).subtypeL).toLinearMap
   have hK_closed : IsClosed (K : Set (orthoSubspace hZ)) :=
-    (Submodule.isClosed_topologicalClosure _).preimage (M.continuous.comp continuous_subtype_val)
+    (Submodule.isClosed_topologicalClosure _).preimage (M.continuous.comp continuous_subtypeVal)
   refine mem_orthoSubspace_closed_submodule hZ hK_closed (fun g ↦ ?_) u
   change walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) (g.toLp hZ) ∈ orthoSubspace hZ
   by_cases hta : t ≤ g.a
   · rw [walshMulBddL2_Iic_gen_zero hZ hta]; exact (orthoSubspace hZ).zero_mem
-  · rw [walshMulBddL2_Iic_gen_pos hZ (not_le.mp hta)]; exact (OrthoGen.toSub hZ _).2
+  · rw [walshMulBddL2_Iic_gen_pos hZ (not_le.mp hta)]; exact (OrthoGen.toSub hZ _).property
 
 /-- `orthoSubspace hZ` is stable under multiplying by $\mathbf{1}_{\{s < r\}} W(\omega)$ for any
 bounded $\mathcal{F}_s$-measurable $W$. -/
 lemma walshMulBddL2_Ioi_mul_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     {s : ℝ} {W : Ω → ℝ} (hWm : Measurable[ℱ s] W) (hWinf : MemLp W ⊤ μ) (u : orthoSubspace hZ) :
-    walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.1 ∈
+    walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.val ∈
       orthoSubspace hZ := by
   let M := walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf)
   let K : Submodule ℝ (orthoSubspace hZ) :=
     (orthoSubspace hZ).comap (M.comp (orthoSubspace hZ).subtypeL).toLinearMap
   have hK_closed : IsClosed (K : Set (orthoSubspace hZ)) :=
-    (Submodule.isClosed_topologicalClosure _).preimage (M.continuous.comp continuous_subtype_val)
+    (Submodule.isClosed_topologicalClosure _).preimage (M.continuous.comp continuous_subtypeVal)
   refine mem_orthoSubspace_closed_submodule hZ hK_closed (fun g ↦ ?_) u
   change walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf)
       (g.toLp hZ) ∈ orthoSubspace hZ
   by_cases hbs : g.b ≤ s
   · rw [walshMulBddL2_Ioi_mul_gen_zero hZ hWinf hbs]; exact (orthoSubspace hZ).zero_mem
   · rw [walshMulBddL2_Ioi_mul_gen_pos hZ hWm hWinf (not_le.mp hbs)]
-    exact (OrthoGen.toSub hZ _).2
+    exact (OrthoGen.toSub hZ _).property
 
 /-- `orthoSubspace hZ` is stable under multiplying by $\mathbf{1}_{\{s < r\}}$. -/
 lemma walshMulBddL2_Ioi_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     (s : ℝ) (u : orthoSubspace hZ) :
-    walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1 ∈ orthoSubspace hZ := by
+    walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val ∈ orthoSubspace hZ := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   exact walshMulBddL2_Ioi_mul_mem_orthoSubspace hZ (s := s) (W := fun _ ↦ (1 : ℝ))
     measurable_const (memLp_const 1) u
@@ -402,10 +402,10 @@ $I(\mathbf{1}_{\{s < r\}} W u) = W \cdot I(\mathbf{1}_{\{s < r\}} u)$ in $L^2(\m
 theorem orthoIntegralIsometry_Ioi_mul (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     {s : ℝ} {W : Ω → ℝ} (hWm : Measurable[ℱ s] W) (hWinf : MemLp W ⊤ μ) (u : orthoSubspace hZ) :
     orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.val,
           walshMulBddL2_Ioi_mul_mem_orthoSubspace hZ hWm hWinf u⟩ =
       walshMulBddL2 hWinf (orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val,
           walshMulBddL2_Ioi_mem_orthoSubspace hZ s u⟩) := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   let hW_prod := memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf
@@ -465,7 +465,7 @@ theorem orthoIntegralIsometry_adapted_Iic (hZ : IsPosTimeSheMartingale μ ℱ T 
     (t : ℝ) (u : orthoSubspace hZ) :
     ∃ Y : Ω → ℝ, Measurable[ℱ t] Y ∧
       (orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.1,
+        ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.val,
           walshMulBddL2_Iic_mem_orthoSubspace hZ t u⟩ : Ω → ℝ) =ᵐ[μ] Y := by
   let h1 := memLp_top_Iic_spaceTime (μ := μ) t
   let Rt : orthoSubspace hZ →L[ℝ] orthoSubspace hZ :=
@@ -511,11 +511,11 @@ theorem orthoIntegralIsometry_adapted_Iic (hZ : IsPosTimeSheMartingale μ ℱ T 
 theorem condExp_orthoIntegralIsometry_Ioi_eq_zero (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     (s : ℝ) (u : orthoSubspace hZ) :
     μ[(orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val,
           walshMulBddL2_Ioi_mem_orthoSubspace hZ s u⟩ : Ω → ℝ) | ℱ s] =ᵐ[μ] 0 := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   let v := orthoIntegralIsometry hZ
-    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val,
       walshMulBddL2_Ioi_mem_orthoSubspace hZ s u⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) ((Lp.memLp v).integrable one_le_two)
     (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_)
@@ -539,13 +539,13 @@ theorem condExp_orthoIntegralIsometry_Ioi_eq_zero (hZ : IsPosTimeSheMartingale �
 theorem setIntegral_orthoIntegralIsometry_Ioi_mul (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     {s : ℝ} {A : Set Ω} (hA : MeasurableSet[ℱ s] A) (u v : orthoSubspace hZ) :
     ∫ om in A, (orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val,
           walshMulBddL2_Ioi_mem_orthoSubspace hZ s u⟩) om *
       (orthoIntegralIsometry hZ
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
           walshMulBddL2_Ioi_mem_orthoSubspace hZ s v⟩) om ∂μ =
       ∫ p, ({p : (ℝ × ℝ) × Ω | s < p.1.1 ∧ p.2 ∈ A}).indicator
-        (fun p ↦ (u.1 : (ℝ × ℝ) × Ω → ℝ) p * (v.1 : (ℝ × ℝ) × Ω → ℝ) p) p
+        (fun p ↦ (u.val : (ℝ × ℝ) × Ω → ℝ) p * (v.val : (ℝ × ℝ) × Ω → ℝ) p) p
         ∂(posHalfLineSpaceTimeMeasure.prod μ) := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   let W : Ω → ℝ := A.indicator fun _ ↦ (1 : ℝ)
@@ -554,13 +554,13 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul (hZ : IsPosTimeSheMartingale �
     memLp_top_of_bound (hWm.mono (ℱ.le s) le_rfl).aestronglyMeasurable 1
       (.of_forall fun om ↦ by dsimp only [W]; by_cases h : om ∈ A <;> simp [h])
   let uW : orthoSubspace hZ :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.val,
       walshMulBddL2_Ioi_mul_mem_orthoSubspace hZ hWm hWinf u⟩
   let v1 : orthoSubspace hZ :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
       walshMulBddL2_Ioi_mem_orthoSubspace hZ s v⟩
   let u1 : orthoSubspace hZ :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) u.val,
       walshMulBddL2_Ioi_mem_orthoSubspace hZ s u⟩
   have hpull : orthoIntegralIsometry hZ uW = walshMulBddL2 hWinf (orthoIntegralIsometry hZ u1) :=
     orthoIntegralIsometry_Ioi_mul hZ hWm hWinf u
@@ -573,10 +573,10 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul (hZ : IsPosTimeSheMartingale �
     by_cases h : om ∈ A <;> simp [h]
   rw [hl, orthoIntegralIsometry_inner_eq hZ uW v1]
   refine integral_congr_ae ?_
-  filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.1,
-    walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.1] with p hu hv
-  change (walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.1) p *
-      (walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1) p = _
+  filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.val,
+    walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.val] with p hu hv
+  change (walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μ) s hWinf) u.val) p *
+      (walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val) p = _
   rw [hu, hv]; dsimp only [W]
   by_cases hs : s < p.1.1 <;> by_cases hA' : p.2 ∈ A
   · have hm : p ∈ {p : (ℝ × ℝ) × Ω | s < p.1.1 ∧ p.2 ∈ A} := ⟨hs, hA'⟩
@@ -831,7 +831,7 @@ theorem integral_orthoIntegralIsometry_mul_walsh_eq_zero [IsProbabilityMeasure �
         exact orthoGen_integral_val_mul_bounded_whiteNoise_eq_zero hZ hW' hW'm hcausal' hind' g
           ha hYm hYinf (memLp_two_rect_spaceTime hφ) fun z hz ↦
             ite_eq_right fun h ↦ not_lt.mpr hz h.1
-    exact (hP_le w.2).2
+    exact (hP_le w.property).2
   have hinner0 : inner ℝ (orthoIntegralIsometry hZp u) (hJ'.toLpIsometry v) = 0 := by
     let Lu : orthoSubspace hZp →L[ℝ] ℝ :=
       (innerSL ℝ (hJ'.toLpIsometry v)).comp (orthoIntegralIsometry hZp).toContinuousLinearMap
@@ -914,7 +914,7 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul_walsh_eq_zero [IsProbabilityMe
     (v : lineWalshPredictableSubspace (μ.prod μ') (prodFiltration ℱ ℱ') T) :
     ∫ p in A,
       (orthoIntegralIsometry (hZ.prod_fst (μ' := μ') (ℱ' := ℱ'))
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ.prod μ') s) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ.prod μ') s) u.val,
           walshMulBddL2_Ioi_mem_orthoSubspace (hZ.prod_fst (μ' := μ') (ℱ' := ℱ')) s u⟩) p *
       (hJ'.toLpIsometry v) p ∂(μ.prod μ') = 0 := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
@@ -927,10 +927,10 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul_walsh_eq_zero [IsProbabilityMe
     memLp_top_of_bound (hWm.mono (ℱp.le s) le_rfl).aestronglyMeasurable 1
       (.of_forall fun p ↦ by dsimp only [W]; by_cases h : p ∈ A <;> simp [h])
   let u1 : orthoSubspace hZp :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) s) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) s) u.val,
       walshMulBddL2_Ioi_mem_orthoSubspace hZp s u⟩
   let uW : orthoSubspace hZp :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) s hWinf) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) s hWinf) u.val,
       walshMulBddL2_Ioi_mul_mem_orthoSubspace hZp hWm hWinf u⟩
   rw [← integral_indicator (ℱp.le s A hA)]
   have hae : A.indicator (fun p ↦ (orthoIntegralIsometry hZp u1) p * (hJ'.toLpIsometry v) p) =ᵐ[μp]
@@ -958,7 +958,7 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul_whiteNoise_future_eq_zero
     (hψ_fut : ∀ z : ℝ × ℝ, z.1 ≤ T → ψ z = 0) :
     ∫ p in A,
       (orthoIntegralIsometry (hZ.prod_fst (μ' := μ') (ℱ' := ℱ'))
-        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ.prod μ') s) u.1,
+        ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ.prod μ') s) u.val,
           walshMulBddL2_Ioi_mem_orthoSubspace (hZ.prod_fst (μ' := μ') (ℱ' := ℱ')) s u⟩) p *
       W' ψ p.2 ∂(μ.prod μ') = 0 := by
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
@@ -971,10 +971,10 @@ theorem setIntegral_orthoIntegralIsometry_Ioi_mul_whiteNoise_future_eq_zero
     memLp_top_of_bound (hWm.mono (ℱp.le s) le_rfl).aestronglyMeasurable 1
       (.of_forall fun p ↦ by dsimp only [W]; by_cases h : p ∈ A <;> simp [h])
   let u1 : orthoSubspace hZp :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) s) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) s) u.val,
       walshMulBddL2_Ioi_mem_orthoSubspace hZp s u⟩
   let uW : orthoSubspace hZp :=
-    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) s hWinf) u.1,
+    ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) s hWinf) u.val,
       walshMulBddL2_Ioi_mul_mem_orthoSubspace hZp hWm hWinf u⟩
   rw [← integral_indicator (ℱp.le s A hA)]
   have hae : A.indicator (fun p ↦ (orthoIntegralIsometry hZp u1) p * W' ψ p.2) =ᵐ[μp]

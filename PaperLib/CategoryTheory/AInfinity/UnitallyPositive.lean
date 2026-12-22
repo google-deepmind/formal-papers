@@ -26,6 +26,11 @@ together with their functoriality and isomorphism preservation.
   `unitallyPositiveAlgebra`, `unitallyPositiveInclusion`,
   `TauCeti.AInfinityHom.IsStrictlyUnital.restrictUnitallyPositive`,
   `TauCeti.AInfinityHom.IsStrictlyUnital.isIso_restrictUnitallyPositive`.
+
+## References
+
+* Michael Wemyss, *The taming of 3-fold flops*, arXiv:2610.31079 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -60,14 +65,15 @@ private theorem unit_mem_piece_zero (hA : 𝒜.StrictUnit eA) (hi : c.incl eH = 
   rw [← 𝒜.proj_unit_eq c hi]; simpa only [add_zero] using hproj.map_mem hA.degree_zero
 
 private noncomputable def transferUnitP (eA : A) : Submodule R (ReducedTensorWords R A) :=
-  Submodule.span R {z | ∃ (n : {n : ℕ // 0 < n}) (x : Fin n.1 → A), 2 ≤ n.1 ∧
-    (∃ k j : Fin n.1, k ≠ j ∧ x j = eA ∧ x k ∈ LinearMap.range c.homotopy ∧
-      ∀ s : Fin n.1, k < s → x s ∈ LinearMap.range c.incl) ∧
+  Submodule.span R {z | ∃ (n : {n : ℕ // 0 < n}) (x : Fin n.val → A), 2 ≤ n.val ∧
+    (∃ k j : Fin n.val, k ≠ j ∧ x j = eA ∧ x k ∈ LinearMap.range c.homotopy ∧
+      ∀ s : Fin n.val, k < s → x s ∈ LinearMap.range c.incl) ∧
     z = of R A n (PiTensorProduct.tprod R x)}
 
 private noncomputable def transferUnitQ (eA : A) : Submodule R (ReducedTensorWords R A) :=
   Submodule.span R {z | (∃ y ∈ LinearMap.range c.homotopy, z = ofLetter R A y) ∨
-    (∃ (n : {n : ℕ // 0 < n}) (x : Fin n.1 → A), 2 ≤ n.1 ∧ ((∀ s, x s ∈ LinearMap.range c.incl) ∨
+    (∃ (n : {n : ℕ // 0 < n}) (x : Fin n.val →
+      A), 2 ≤ n.val ∧ ((∀ s, x s ∈ LinearMap.range c.incl) ∨
       (∃ k, x k ∈ LinearMap.range c.homotopy ∧ ∀ s, k < s → x s ∈ LinearMap.range c.incl) ∨
       (∃ j, x j = eA)) ∧ z = of R A n (PiTensorProduct.tprod R x))}
 
@@ -86,10 +92,10 @@ private theorem homotopy_mem_transferUnitP_of_mem_transferUnitQ (hA : 𝒜.Stric
       rw [(PiTensorProduct.tprod R).map_coord_zero ⟨m, Finset.mem_range.mp hm⟩ (by simp [← hy]),
         map_zero]; exact Submodule.zero_mem _
     · rw [c.reducedTensorWordsHomotopy_of_tprod]; refine Submodule.sum_mem _ fun m hm ↦ ?_
-      have hm' : m < n.1 := Finset.mem_range.mp hm; obtain ⟨a, ha⟩ := hk
-      rcases lt_trichotomy m k.1 with hmk | rfl | hmk
+      have hm' : m < n.val := Finset.mem_range.mp hm; obtain ⟨a, ha⟩ := hk
+      rcases lt_trichotomy m k.val with hmk | rfl | hmk
       · rw [(PiTensorProduct.tprod R).map_coord_zero k
-          (by simp [show ¬ k.1 < m by omega, show k.1 ≠ m by omega, ← ha]), map_zero]
+          (by simp [show ¬ k.val < m by omega, show k.val ≠ m by omega, ← ha]), map_zero]
         exact Submodule.zero_mem _
       · rw [(PiTensorProduct.tprod R).map_coord_zero k (by simp [← ha]), map_zero]
         exact Submodule.zero_mem _
@@ -97,9 +103,9 @@ private theorem homotopy_mem_transferUnitP_of_mem_transferUnitQ (hA : 𝒜.Stric
         rw [(PiTensorProduct.tprod R).map_coord_zero ⟨m, hm'⟩ (by simp [← hy]), map_zero]
         exact Submodule.zero_mem _
     · rw [c.reducedTensorWordsHomotopy_of_tprod]; refine Submodule.sum_mem _ fun m hm ↦ ?_
-      have hm' : m < n.1 := Finset.mem_range.mp hm
-      rcases lt_trichotomy j.1 m with hjm | hjm | hjm
-      · set y : Fin n.1 → A := fun i ↦ if i.val < m then (𝒜.grading.shift 1).koszulTwist 1 (x i)
+      have hm' : m < n.val := Finset.mem_range.mp hm
+      rcases lt_trichotomy j.val m with hjm | hjm | hjm
+      · set y : Fin n.val → A := fun i ↦ if i.val < m then (𝒜.grading.shift 1).koszulTwist 1 (x i)
           else if i.val = m then c.homotopy (x i) else c.incl (c.proj (x i))
         have hyj : y j = (-1 : R) • eA := by
           simp only [y, hjm, ite_true, hj, InternalGrading.koszulTwist_one_shift_one,
@@ -110,31 +116,32 @@ private theorem homotopy_mem_transferUnitP_of_mem_transferUnitQ (hA : 𝒜.Stric
         exact Submodule.smul_mem _ (-1 : R) (Submodule.subset_span ⟨n, _, hn,
           ⟨⟨m, hm'⟩, j, Fin.ne_of_val_ne hjm.ne', by simp, by
             rw [Function.update_of_ne (Fin.ne_of_val_ne hjm.ne')]; simp [y], fun s hs ↦ by
-              have hms : m < s.1 := hs
+              have hms : m < s.val := hs
               rw [Function.update_of_ne (fun h ↦ by subst h; omega)]
-              simp [y, show ¬ s.1 < m by omega, show s.1 ≠ m by omega]⟩, rfl⟩)
+              simp [y, show ¬ s.val < m by omega, show s.val ≠ m by omega]⟩, rfl⟩)
       · rw [(PiTensorProduct.tprod R).map_coord_zero j
           (by simp [hjm, hj, show c.homotopy eA = 0 by rw [← hi, c.homotopy_incl_apply]]), map_zero]
         exact Submodule.zero_mem _
       · exact Submodule.subset_span ⟨n, _, hn, ⟨⟨m, hm'⟩, j, Fin.ne_of_val_ne hjm.ne,
-          by simp [show ¬ j.1 < m by omega, show j.1 ≠ m by omega, hj, 𝒜.proj_unit_eq c hi, hi],
+          by simp [show ¬ j.val < m by omega, show j.val ≠ m by omega, hj, 𝒜.proj_unit_eq c hi, hi],
           by simp, fun s hs ↦ by
-            have hms : m < s.1 := hs
-            simp [show ¬ s.1 < m by omega, show s.1 ≠ m by omega]⟩, rfl⟩
+            have hms : m < s.val := hs
+            simp [show ¬ s.val < m by omega, show s.val ≠ m by omega]⟩, rfl⟩
 
 private theorem higherBarDifferential_of_tprod_mem_transferUnitQ_of_ge_three
     (hA : 𝒜.StrictUnit eA) {n : ℕ} (hn : 3 ≤ n) (x : Fin n → A) (j : Fin n) (hj : x j = eA)
-    (h0 : j.1 = 0 → of R A ⟨n - 1, by omega⟩
-      (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩) ∈ 𝒜.transferUnitQ c eA)
-    (hlast : j.1 + 1 = n → of R A ⟨n - 1, by omega⟩ (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦
-      (𝒜.grading.shift 1).koszulTwist 1 (x ⟨i.1, by omega⟩)) ∈ 𝒜.transferUnitQ c eA) :
+    (h0 : j.val = 0 → of R A ⟨n - 1, by omega⟩
+      (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦ x ⟨i.val +
+        1, by omega⟩) ∈ 𝒜.transferUnitQ c eA)
+    (hlast : j.val + 1 = n → of R A ⟨n - 1, by omega⟩ (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦
+      (𝒜.grading.shift 1).koszulTwist 1 (x ⟨i.val, by omega⟩)) ∈ 𝒜.transferUnitQ c eA) :
     𝒜.higherBarDifferential (of R A ⟨n, by omega⟩ (PiTensorProduct.tprod R x)) ∈
       𝒜.transferUnitQ c eA := by
   set G := 𝒜.grading.shift 1
   rw [𝒜.isGradedCoderivation_higherBarDifferential.eq_of_letter_comp_eq
     (isGradedCoderivation_gradedCoderiv G 𝒜.higherTaylor 1) (𝒜.letter_comp_higherBarDifferential
       |>.trans (letter_comp_gradedCoderiv G 𝒜.higherTaylor 1).symm), gradedCoderiv_of_tprod]
-  have hterm (p d) (hnot : ¬(d = 2 ∧ p ≤ j.1 ∧ j.1 < p + d)) :
+  have hterm (p d) (hnot : ¬(d = 2 ∧ p ≤ j.val ∧ j.val < p + d)) :
       splice R (G.twistedTuple 1 x 0 p) 0 n p d (𝒜.higherTaylor (subword R x p d)) ∈
         𝒜.transferUnitQ c eA := by
     by_cases hfit : 0 < d ∧ p + d ≤ n
@@ -143,18 +150,18 @@ private theorem higherBarDifferential_of_tprod_mem_transferUnitQ_of_ge_three
     by_cases hd1 : d = 1
     · subst hd1; rw [subword_one R A x (by omega), ← LinearMap.comp_apply 𝒜.higherTaylor,
         𝒜.higherTaylor_comp_ofLetter, LinearMap.zero_apply, splice_zero]; exact Submodule.zero_mem _
-    by_cases hjblk : p ≤ j.1 ∧ j.1 < p + d
+    by_cases hjblk : p ≤ j.val ∧ j.val < p + d
     · rw [subword_eq_of_tprod R x hdpos hpdn, 𝒜.higherTaylor_of ⟨d, hdpos⟩ (by dsimp; omega),
         hA.taylor_of_tprod_eq_zero ⟨d, hdpos⟩ (fun h ↦ hnot ⟨h, hjblk.1, hjblk.2⟩) _
-          ⟨⟨j.1 - p, Nat.sub_lt_left_of_lt_add hjblk.1 hjblk.2⟩,
+          ⟨⟨j.val - p, Nat.sub_lt_left_of_lt_add hjblk.1 hjblk.2⟩,
             by convert hj using 1; congr 1; exact Fin.ext (by dsimp; omega)⟩, splice_zero]
       exact Submodule.zero_mem _
     · have hdn : d < n := by by_contra hge; exact hjblk ⟨by omega, by omega⟩
       obtain ⟨y, ⟨m, hm⟩, hy⟩ := exists_splice_eq_of_tprod R (G.twistedTuple 1 x 0 p) hpdn
         (𝒜.higherTaylor (subword R x p d)) hjblk
-      let r : R := if j.1 < p then -1 else 1
+      let r : R := if j.val < p then -1 else 1
       have hmy : y m = r • eA := by
-        rw [hm]; by_cases hjp : j.1 < p
+        rw [hm]; by_cases hjp : j.val < p
         · rw [InternalGrading.twistedTuple_apply_of_mem_Ico _ _ _ _ _ _ ⟨by omega, by omega⟩]
           simp [r, hjp, hj, G, InternalGrading.koszulTwist_one_shift_one,
             𝒜.grading.koszulTwist_apply_of_mem_zero hA.degree_zero]
@@ -165,68 +172,73 @@ private theorem higherBarDifferential_of_tprod_mem_transferUnitQ_of_ge_three
       exact Submodule.smul_mem _ r (Submodule.subset_span (Or.inr ⟨⟨n + 1 - d, by omega⟩,
         Function.update y m eA, by dsimp; omega, Or.inr (Or.inr ⟨m, by simp⟩), rfl⟩))
   have hcol (p : ℕ) (hp : p + 2 ≤ n) (a : A)
-      (ha : a = if p < j.1 then G.koszulTwist 1 (x ⟨p, by omega⟩) else x ⟨p + 1, by omega⟩)
-      (hpj : p = j.1 ∨ p + 1 = j.1) : splice R (G.twistedTuple 1 x 0 p) 0 n p 2 a =
+      (ha : a = if p < j.val then G.koszulTwist 1 (x ⟨p, by omega⟩) else x ⟨p + 1, by omega⟩)
+      (hpj : p = j.val ∨ p + 1 = j.val) : splice R (G.twistedTuple 1 x 0 p) 0 n p 2 a =
         of R A ⟨n - 1, by omega⟩ (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦
-          if i.1 < j.1 then G.koszulTwist 1 (x ⟨i.1, by omega⟩) else x ⟨i.1 + 1, by omega⟩) := by
+          if i.val < j.val then G.koszulTwist 1 (x ⟨i.val, by omega⟩) else x ⟨i.val +
+            1, by omega⟩) := by
     rw [splice_eq_of_tprod R _ _ two_pos hp (by omega)]
     refine of_tprod_congr R A (by omega) (by omega) fun i ↦ ?_
-    have hi_lt : i.1 < n - 1 := i.isLt; simp only [Fin.val_cast]
-    obtain hip | hip | hip := lt_trichotomy i.1 p
-    · simp only [hip, show i.1 < j.1 by omega, ↓reduceDIte, ↓reduceIte]
+    have hi_lt : i.val < n - 1 := i.isLt; simp only [Fin.val_cast]
+    obtain hip | hip | hip := lt_trichotomy i.val p
+    · simp only [hip, show i.val < j.val by omega, ↓reduceDIte, ↓reduceIte]
       rw [InternalGrading.twistedTuple_apply_of_mem_Ico _ _ _ _ _ _
         ⟨by dsimp; omega, by dsimp; omega⟩]; congr 2; exact Fin.ext (by dsimp; omega)
     · simp only [hip, lt_irrefl, ↓reduceDIte, ha]
-    · simp only [show ¬i.1 < p by omega, show i.1 ≠ p by omega, show ¬i.1 < j.1 by omega,
+    · simp only [show ¬i.val < p by omega, show i.val ≠ p by omega, show ¬i.val < j.val by omega,
         ↓reduceDIte, ↓reduceIte]
       rw [InternalGrading.twistedTuple_apply_of_not_mem_Ico _ _ _ _ _ _ (by dsimp; omega)]
       congr 1; exact Fin.ext (by dsimp; omega)
-  have hright (hjn : j.1 + 1 < n) :
-      splice R (G.twistedTuple 1 x 0 j.1) 0 n j.1 2 (𝒜.higherTaylor (subword R x j.1 2)) =
+  have hright (hjn : j.val + 1 < n) :
+      splice R (G.twistedTuple 1 x 0 j.val) 0 n j.val 2 (𝒜.higherTaylor (subword R x j.val 2)) =
         of R A ⟨n - 1, by omega⟩ (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦
-          if i.1 < j.1 then G.koszulTwist 1 (x ⟨i.1, by omega⟩) else x ⟨i.1 + 1, by omega⟩) := by
-    rw [show subword R x j.1 2 = of R A (2 : ℕ+) (PiTensorProduct.tprod R ![eA, x ⟨j.1 + 1, hjn⟩])
+          if i.val < j.val then G.koszulTwist 1 (x ⟨i.val, by omega⟩) else x ⟨i.val +
+            1, by omega⟩) := by
+    rw [show subword R x j.val 2 =
+      of R A (2 : ℕ+) (PiTensorProduct.tprod R ![eA, x ⟨j.val + 1, hjn⟩])
         by rw [subword_eq_of_tprod R x two_pos (by omega)]
            exact of_tprod_congr R A two_pos rfl fun ⟨k, hk⟩ ↦ by
              rcases k with _ | _ | k <;> [simpa using hj; rfl; omega],
       𝒜.higherTaylor_of (2 : ℕ+) (by decide), hA.taylor_of_two_unit_left]
-    exact hcol j.1 (by omega) _ (by simp) (Or.inl rfl)
-  have hleft (hj0 : 0 < j.1) :
-      splice R (G.twistedTuple 1 x 0 (j.1 - 1)) 0 n (j.1 - 1) 2
-          (𝒜.higherTaylor (subword R x (j.1 - 1) 2)) =
+    exact hcol j.val (by omega) _ (by simp) (Or.inl rfl)
+  have hleft (hj0 : 0 < j.val) :
+      splice R (G.twistedTuple 1 x 0 (j.val - 1)) 0 n (j.val - 1) 2
+          (𝒜.higherTaylor (subword R x (j.val - 1) 2)) =
         -of R A ⟨n - 1, by omega⟩ (PiTensorProduct.tprod R fun i : Fin (n - 1) ↦
-          if i.1 < j.1 then G.koszulTwist 1 (x ⟨i.1, by omega⟩) else x ⟨i.1 + 1, by omega⟩) := by
-    rw [show subword R x (j.1 - 1) 2 =
-          of R A (2 : ℕ+) (PiTensorProduct.tprod R ![x ⟨j.1 - 1, by omega⟩, eA])
+          if i.val < j.val then G.koszulTwist 1 (x ⟨i.val, by omega⟩) else x ⟨i.val +
+            1, by omega⟩) := by
+    rw [show subword R x (j.val - 1) 2 =
+          of R A (2 : ℕ+) (PiTensorProduct.tprod R ![x ⟨j.val - 1, by omega⟩, eA])
         by rw [subword_eq_of_tprod R x two_pos (by omega)]
            exact of_tprod_congr R A two_pos rfl fun ⟨k, hk⟩ ↦ by
              rcases k with _ | _ | k
              · rfl
-             · exact (congrArg x (Fin.ext (show j.1 - 1 + 1 = j.1 by omega))).trans hj
+             · exact (congrArg x (Fin.ext (show j.val - 1 + 1 = j.val by omega))).trans hj
              · omega,
       𝒜.higherTaylor_of (2 : ℕ+) (by decide), hA.taylor_of_two_unit_right,
-      show 𝒜.grading.koszulTwist 1 (x ⟨j.1 - 1, by omega⟩) =
-          -G.koszulTwist 1 (x ⟨j.1 - 1, by omega⟩) by
+      show 𝒜.grading.koszulTwist 1 (x ⟨j.val - 1, by omega⟩) =
+          -G.koszulTwist 1 (x ⟨j.val - 1, by omega⟩) by
         simp [G, InternalGrading.koszulTwist_one_shift_one], splice_neg]
-    exact congrArg Neg.neg (hcol (j.1 - 1) (by omega) _ (by simp [show j.1 - 1 < j.1 by omega])
+    exact congrArg Neg.neg (hcol (j.val - 1) (by omega) _ (by simp [show j.val -
+      1 < j.val by omega])
       (Or.inr (by omega)))
   rw [Finset.sum_comm, ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : 2 < n + 1))]
   refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun d hd ↦ Submodule.sum_mem _ fun p _ ↦
     hterm p d fun ⟨h, _, _⟩ ↦ (Finset.mem_erase.mp hd).1 h)
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr j.isLt)]
     refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun p hp ↦
       hterm p 2 fun ⟨_, _, _⟩ ↦ (Finset.mem_erase.mp hp).1 (by omega))
     rw [hright (by omega)]; convert h0 hj0 using 3; funext i; simp [hj0]
-  · by_cases hjn : j.1 + 1 = n
-    · rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : j.1 - 1 < n))]
+  · by_cases hjn : j.val + 1 = n
+    · rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : j.val - 1 < n))]
       refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun p hp ↦ ?_)
       · rw [hleft (by omega)]; refine Submodule.neg_mem _ ?_
-        convert hlast hjn using 3; funext i; simp [show i.1 < j.1 by omega]
-      · by_cases hpj : p = j.1
+        convert hlast hjn using 3; funext i; simp [show i.val < j.val by omega]
+      · by_cases hpj : p = j.val
         · rw [hpj, splice_eq_zero_of_not_fits R _ _ (by omega)]; exact Submodule.zero_mem _
         · have := (Finset.mem_erase.mp hp).1; exact hterm p 2 fun ⟨_, _, _⟩ ↦ by omega
-    · have hpmem : j.1 - 1 ∈ (Finset.range n).erase j.1 :=
+    · have hpmem : j.val - 1 ∈ (Finset.range n).erase j.val :=
         Finset.mem_erase.mpr ⟨by omega, Finset.mem_range.mpr (by omega)⟩
       rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr j.isLt),
         ← Finset.add_sum_erase _ _ hpmem, ← add_assoc, hright (by omega), hleft (by omega),
@@ -253,24 +265,24 @@ private theorem higherBarDifferential_mem_transferUnitQ_of_mem_transferUnitP
   | mem _ hz =>
     obtain ⟨⟨n, _⟩, x, hn2, ⟨k, j, hkj, hj, hk, hs⟩, rfl⟩ := hz
     by_cases hn3 : 3 ≤ n
-    · have hkn : k.1 < n := k.isLt
+    · have hkn : k.val < n := k.isLt
       refine 𝒜.higherBarDifferential_of_tprod_mem_transferUnitQ_of_ge_three c hA hn3 x j hj
         (fun hj0 ↦ ?_) (fun hjn ↦ ?_)
-      · have hkpos : 0 < k.1 := by by_contra h; exact hkj (Fin.ext (by omega))
+      · have hkpos : 0 < k.val := by by_contra h; exact hkj (Fin.ext (by omega))
         refine Submodule.subset_span (Or.inr ⟨⟨n - 1, by omega⟩, _, by dsimp; omega,
-          Or.inr (Or.inl ⟨⟨k.1 - 1, by dsimp; omega⟩, ?_, fun s hks ↦ ?_⟩), rfl⟩)
+          Or.inr (Or.inl ⟨⟨k.val - 1, by dsimp; omega⟩, ?_, fun s hks ↦ ?_⟩), rfl⟩)
         · convert hk using 2; exact Fin.ext (by dsimp; omega)
-        · have hks' : k.1 - 1 < s.1 := hks
-          have hsn : s.1 < n - 1 := s.isLt
-          exact hs ⟨s.1 + 1, by dsimp; omega⟩ (Fin.lt_def.mpr (by dsimp; omega))
-      · have hklt : k.1 < n - 1 := by by_contra h; exact hkj (Fin.ext (by omega))
+        · have hks' : k.val - 1 < s.val := hks
+          have hsn : s.val < n - 1 := s.isLt
+          exact hs ⟨s.val + 1, by dsimp; omega⟩ (Fin.lt_def.mpr (by dsimp; omega))
+      · have hklt : k.val < n - 1 := by by_contra h; exact hkj (Fin.ext (by omega))
         refine Submodule.subset_span (Or.inr ⟨⟨n - 1, by omega⟩, _, by dsimp; omega,
-          Or.inr (Or.inl ⟨⟨k.1, hklt⟩, ?_, fun s hks ↦ ?_⟩), rfl⟩)
+          Or.inr (Or.inl ⟨⟨k.val, hklt⟩, ?_, fun s hks ↦ ?_⟩), rfl⟩)
         · rw [InternalGrading.koszulTwist_one_shift_one, LinearMap.neg_apply]
           exact Submodule.neg_mem _ (htw_h (by convert hk using 2))
-        · have hks' : k.1 < s.1 := hks
-          have hsn : s.1 < n - 1 := s.isLt
-          exact htw_i (hs ⟨s.1, by dsimp; omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
+        · have hks' : k.val < s.val := hks
+          have hsn : s.val < n - 1 := s.isLt
+          exact htw_i (hs ⟨s.val, by dsimp; omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
     · have hn : n = 2 := by have : 2 ≤ n := hn2; omega
       subst hn; rw [show x = ![x 0, x 1] from funext fun i ↦ by fin_cases i <;> rfl]
       change 𝒜.higherBarDifferential
@@ -344,7 +356,7 @@ private theorem letter_eq_zero_of_mem_transferUnitP {z : ReducedTensorWords R A}
   | mem _ hz =>
     obtain ⟨m, _, hm, _, rfl⟩ := hz
     exact letter_of_of_ne_one R A
-      (fun h ↦ by have := congrArg Subtype.val h; change m.1 = 1 at this; omega) _
+      (fun h ↦ by have := congrArg Subtype.val h; change m.val = 1 at this; omega) _
 
 include hh hincl hproj in
 /-- **Strictly unital homological transfer.** If `eA` is a strict unit of `𝒜` and `c.incl eH = eA`,
@@ -453,21 +465,21 @@ variable {R : Type uR} {A : Type uA} {B : Type uB} [CommRing R]
 
 private theorem coalgHom_subword_mem_degenerateWords_of_lt {g : ReducedTensorWords R B →ₗ[R] A}
     (hg1 : g (ofLetter R B eB) = eA) {N : ℕ}
-    (hgn : ∀ (m : {m : ℕ // 0 < m}), m.1 < N → m.1 ≠ 1 → ∀ y : Fin m.1 → B,
+    (hgn : ∀ (m : {m : ℕ // 0 < m}), m.val < N → m.val ≠ 1 → ∀ y : Fin m.val → B,
       (∃ i, y i = eB) → g (of R B m (PiTensorProduct.tprod R y)) = 0)
     {n : ℕ} (x : Fin n → B) {a b : ℕ} (hbN : b < N) (hab : a + b ≤ n)
-    (hx : ∃ i : Fin n, a ≤ i.1 ∧ i.1 < a + b ∧ x i = eB) :
+    (hx : ∃ i : Fin n, a ≤ i.val ∧ i.val < a + b ∧ x i = eB) :
     coalgHom R g (subword R x a b) ∈ degenerateWords R A eA := by
   suffices ∀ b (a n : ℕ) (x : Fin n → B), b < N → a + b ≤ n →
-      (∃ i : Fin n, a ≤ i.1 ∧ i.1 < a + b ∧ x i = eB) →
+      (∃ i : Fin n, a ≤ i.val ∧ i.val < a + b ∧ x i = eB) →
       coalgHom R g (subword R x a b) ∈ degenerateWords R A eA from this b a n x hbN hab hx
   intro b; induction b using Nat.strong_induction_on with
   | ind b ih =>
     intro a n x hbN hab ⟨i, hai, hib, hi⟩
-    have hvan (c) (hc : 1 < c) (hcN : c < N) (hac : a + c ≤ n) (hic : i.1 < a + c) :
+    have hvan (c) (hc : 1 < c) (hcN : c < N) (hac : a + c ≤ n) (hic : i.val < a + c) :
         g (subword R x a c) = 0 := by
       rw [subword_eq_of_tprod R x (by omega) hac]
-      exact hgn ⟨c, by omega⟩ hcN (by dsimp; omega) _ ⟨⟨i.1 - a, by dsimp; omega⟩, by
+      exact hgn ⟨c, by omega⟩ hcN (by dsimp; omega) _ ⟨⟨i.val - a, by dsimp; omega⟩, by
         convert hi using 1; congr 1; exact Fin.ext (by dsimp; omega)⟩
     rw [coalgHom_subword]; refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun d hd ↦ ?_)
     · by_cases hb1 : b = 1
@@ -476,7 +488,7 @@ private theorem coalgHom_subword_mem_degenerateWords_of_lt {g : ReducedTensorWor
         exact ofLetter_mem_degenerateWords eA
       · rw [hvan b (by omega) hbN hab hib, map_zero]; exact Submodule.zero_mem _
     · have hdlt : d < b := Finset.mem_range.mp hd
-      by_cases hid : i.1 < a + d
+      by_cases hid : i.val < a + d
       · by_cases hd1 : d = 1
         · rw [hd1, subword_one R B x (by omega), show x ⟨a, by omega⟩ = eB by
             convert hi using 1; congr 1; exact Fin.ext (by dsimp; omega), hg1]
@@ -514,17 +526,17 @@ theorem IsStrictlyUnital.inverse {f : AInfinityHom AA BB} (hf : f.IsStrictlyUnit
           · simp [hd0]
           have hdeg : prepend R A (g.taylor (subword R x 0 d))
               (coalgHom R g.taylor (subword R x d (n - d))) ∈ degenerateWords R A eA := by
-            by_cases hid : i.1 < d
+            by_cases hid : i.val < d
             · by_cases hd1 : d = 1
               · rw [hd1, subword_one R B x (by omega), show x ⟨0, by omega⟩ = eB by
                     convert hi using 1; congr 1; exact Fin.ext (by dsimp; omega),
                   ← linearPart_apply, hg1]
                 exact prepend_distinguished_mem_degenerateWords _ _
               · rw [subword_eq_of_tprod R x (by omega) (by omega), ih d hdlt (by omega) hd1 _
-                    ⟨⟨i.1, hid⟩, by convert hi using 1; congr 1; exact Fin.ext (by simp)⟩,
+                    ⟨⟨i.val, hid⟩, by convert hi using 1; congr 1; exact Fin.ext (by simp)⟩,
                   LinearMap.map_zero]; exact Submodule.zero_mem _
             · exact prepend_mem_degenerateWords _ (coalgHom_subword_mem_degenerateWords_of_lt
-                (by rwa [← linearPart_apply]) (fun m hm hm1 y hy ↦ ih m.1 hm m.2 hm1 y hy)
+                (by rwa [← linearPart_apply]) (fun m hm hm1 y hy ↦ ih m.val hm m.property hm1 y hy)
                 x (by omega) (by omega) ⟨i, by omega, by omega, hi⟩)
           rw [hf.taylor_eq_linearPart_letter hdeg, letter_prepend, map_zero]
       rw [hsum, add_zero, ← of_tprod_eq_subword R hn x] at hfg
@@ -822,7 +834,7 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- The unitally positive submodule `R · e ⊕ ⨁_{p > 0} A^p` of a graded `A∞` algebra. -/
 def unitallyPositiveSubmodule (e : A) : Submodule R A :=
-  Submodule.span R {e} ⊔ ⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.1
+  Submodule.span R {e} ⊔ ⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.val
 
 /-- The distinguished element belongs to `unitallyPositiveSubmodule`. -/
 theorem mem_unitallyPositiveSubmodule_self (e : A) : e ∈ 𝒜.unitallyPositiveSubmodule e :=
@@ -831,7 +843,7 @@ theorem mem_unitallyPositiveSubmodule_self (e : A) : e ∈ 𝒜.unitallyPositive
 /-- Every strictly positive homogeneous piece lies in `unitallyPositiveSubmodule`. -/
 theorem piece_le_unitallyPositiveSubmodule (e : A) {p : ℤ} (hp : 0 < p) :
     𝒜.grading.piece p ≤ 𝒜.unitallyPositiveSubmodule e :=
-  le_sup_of_le_right (le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.1) ⟨p, hp⟩)
+  le_sup_of_le_right (le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.val) ⟨p, hp⟩)
 
 /-- For `e ∈ A^0`, the unitally positive submodule is homogeneous. -/
 theorem isHomogeneous_unitallyPositiveSubmodule (he : e ∈ 𝒜.grading.piece 0) :
@@ -839,12 +851,12 @@ theorem isHomogeneous_unitallyPositiveSubmodule (he : e ∈ 𝒜.grading.piece 0
   have hspan : DirectSum.SetLike.IsHomogeneous 𝒜.grading.piece (Submodule.span R {e}) :=
     𝒜.grading.isHomogeneous_span {e} fun x hx ↦ ⟨0, by rw [Set.mem_singleton_iff.mp hx]; exact he⟩
   have hpos : DirectSum.SetLike.IsHomogeneous 𝒜.grading.piece
-      (⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.1) := fun q x hx ↦ by
+      (⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.val) := fun q x hx ↦ by
     induction hx using Submodule.iSup_induction' with
     | mem p y hy =>
-      by_cases hpq : p.1 = q
+      by_cases hpq : p.val = q
       · subst hpq; rw [DirectSum.decompose_of_mem_same 𝒜.grading.piece hy]
-        exact le_iSup (fun p : {p : ℤ // 0 < p} ↦ 𝒜.grading.piece p.1) p hy
+        exact le_iSup (fun p : {p : ℤ // 0 < p} ↦ 𝒜.grading.piece p.val) p hy
       · rw [DirectSum.decompose_of_mem_ne 𝒜.grading.piece hy hpq]; exact Submodule.zero_mem _
     | zero => simp
     | add _ _ _ _ hu hv => simpa using Submodule.add_mem _ hu hv
@@ -864,10 +876,11 @@ noncomputable def unitallyPositiveGrading (hA : 𝒜.StrictUnit e) :
   InternalGrading.mem_submodule_piece ..
 
 private theorem decompose_pos_eq_zero {q : ℤ} (hq : q ≤ 0) {v : A}
-    (hv : v ∈ ⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.1) :
+    (hv : v ∈ ⨆ (p : {p : ℤ // 0 < p}), 𝒜.grading.piece p.val) :
     (DirectSum.decompose 𝒜.grading.piece v q : A) = 0 := by
   induction hv using Submodule.iSup_induction' with
-  | mem p y hy => exact DirectSum.decompose_of_mem_ne 𝒜.grading.piece hy (by have := p.2; omega)
+  | mem p y hy =>
+    exact DirectSum.decompose_of_mem_ne 𝒜.grading.piece hy (by have := p.property; omega)
   | zero => simp
   | add _ _ _ _ ha hb => simpa using congrArg₂ (· + ·) ha hb
 
@@ -899,17 +912,17 @@ private theorem multilinear_mem_of_unitallyPositive {B : Type uB} [AddCommGroup 
     {GB : InternalGrading R B ℤ} {n : ℕ} (M : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) B)
     (hkill : ∀ x : Fin n → A, (∃ i, x i = e) → M x = 0)
     (hpos : ∀ (d : Fin n → ℤ) (x : Fin n → A), (∀ i, 0 < d i) →
-      (∀ i, x i ∈ 𝒜.grading.piece (d i)) → M x ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.1)
+      (∀ i, x i ∈ 𝒜.grading.piece (d i)) → M x ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.val)
     (x : Fin n → A) (hx : ∀ i, x i ∈ 𝒜.unitallyPositiveSubmodule e) :
-    M x ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.1 := by
+    M x ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.val := by
   have hkill_span (y : Fin n → A) : (∃ i, y i ∈ Submodule.span R {e}) → M y = 0 := fun ⟨i, hi⟩ ↦ by
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hi
     rw [show y = Function.update y i (r • e) by rw [hr, Function.update_eq_self],
       M.map_update_smul, hkill _ ⟨i, by simp⟩, smul_zero]
   have hstep : ∀ (m : ℕ) (y : Fin n → A), m ≤ n →
-      (∀ i : Fin n, i.1 < n - m → ∃ d > 0, y i ∈ 𝒜.grading.piece d) →
-      (∀ i : Fin n, n - m ≤ i.1 → y i ∈ 𝒜.unitallyPositiveSubmodule e) →
-      M y ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.1 := by
+      (∀ i : Fin n, i.val < n - m → ∃ d > 0, y i ∈ 𝒜.grading.piece d) →
+      (∀ i : Fin n, n - m ≤ i.val → y i ∈ 𝒜.unitallyPositiveSubmodule e) →
+      M y ∈ ⨆ (q : {q : ℤ // 0 < q}), GB.piece q.val := by
     intro m; induction m with
     | zero =>
       intro y _ hy _; choose d hd hmem using fun i : Fin n ↦ hy i (by have := i.isLt; omega)
@@ -923,9 +936,9 @@ private theorem multilinear_mem_of_unitallyPositive {B : Type uB} [AddCommGroup 
       | mem p w hw =>
         refine ih (Function.update y idx w) (by omega) (fun i hi ↦ ?_) (fun i hi ↦ ?_)
         · by_cases hEq : i = idx
-          · subst hEq; exact ⟨p.1, p.2, by simpa⟩
+          · subst hEq; exact ⟨p.val, p.property, by simpa⟩
           · rw [Function.update_of_ne hEq]
-            exact hlo i (by have : i.1 ≠ n - (m + 1) := fun h ↦ hEq (Fin.ext h); omega)
+            exact hlo i (by have : i.val ≠ n - (m + 1) := fun h ↦ hEq (Fin.ext h); omega)
         · rw [Function.update_of_ne (fun h ↦ by subst h; dsimp [idx] at hi; omega)]
           exact hhi i (by omega)
       | zero => rw [M.map_update_zero]; exact Submodule.zero_mem _
@@ -943,7 +956,7 @@ theorem m_mem_unitallyPositiveSubmodule (hA : 𝒜.StrictUnit e) (n : ℕ) (x : 
       (fun y ⟨i, hi⟩ ↦ by
         rw [show y = ![e] from funext fun j ↦ by fin_cases i; fin_cases j; exact hi,
           ← 𝒜.differential_apply, hA.differential_eq_zero])
-      (fun d y hd hy ↦ le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.1)
+      (fun d y hd hy ↦ le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.val)
         ⟨∑ i, d i + (2 - 1), by have := hd 0; simp at *; omega⟩
         ((𝒜.m_degree 1 one_pos).map_mem d y hy)) x hx)
   · obtain ⟨u0, hu0, v0, hv0, h0⟩ := Submodule.mem_sup.mp (hx 0)
@@ -963,10 +976,11 @@ theorem m_mem_unitallyPositiveSubmodule (hA : 𝒜.StrictUnit e) (n : ℕ) (x : 
       | mem p w hw =>
         induction hv1 using Submodule.iSup_induction' with
         | mem q z hz =>
-          refine 𝒜.piece_le_unitallyPositiveSubmodule e (p := p.1 + q.1)
-            (by have := p.2; have := q.2; omega) ?_
+          refine 𝒜.piece_le_unitallyPositiveSubmodule e (p := p.val + q.val)
+            (by have := p.property; have := q.property; omega) ?_
           rw [𝒜.mul_apply]; simpa [Fin.sum_univ_two] using
-            (𝒜.m_degree 2 two_pos).map_mem ![p.1, q.1] ![w, z] fun i ↦ by fin_cases i <;> assumption
+            (𝒜.m_degree 2 two_pos).map_mem ![p.val, q.val] ![w,
+              z] fun i ↦ by fin_cases i <;> assumption
         | zero => simp
         | add _ _ _ _ hb1 hb2 => simpa only [map_add] using Submodule.add_mem _ hb1 hb2
       | zero => simp
@@ -977,14 +991,14 @@ theorem m_mem_unitallyPositiveSubmodule (hA : 𝒜.StrictUnit e) (n : ℕ) (x : 
     have hsum : (n + 3 : ℤ) ≤ ∑ i : Fin (n + 3), d i :=
       (by simp : (n + 3 : ℤ) = ∑ _ : Fin (n + 3), (1 : ℤ)).trans_le
         (Finset.sum_le_sum fun i _ ↦ by linarith [hd i])
-    exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.1) ⟨_, by omega⟩
+    exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ 𝒜.grading.piece q.val) ⟨_, by omega⟩
       ((𝒜.m_degree (n + 3) (by omega)).map_mem d y hy)
 
 private def unitallyPositiveM (hA : 𝒜.StrictUnit e) (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ 𝒜.unitallyPositiveSubmodule e)
       (𝒜.unitallyPositiveSubmodule e) :=
   ((𝒜.m n).compLinearMap fun _ ↦ (𝒜.unitallyPositiveSubmodule e).subtype).codRestrict _ fun x ↦
-    𝒜.m_mem_unitallyPositiveSubmodule hA n (fun i ↦ (x i : A)) fun i ↦ (x i).2
+    𝒜.m_mem_unitallyPositiveSubmodule hA n (fun i ↦ (x i : A)) fun i ↦ (x i).property
 
 /-- The unitally positive `A∞` subalgebra `R · e ⊕ ⨁_{p > 0} A^p` of a strictly unital `A∞`
 algebra. -/
@@ -1097,7 +1111,7 @@ theorem IsStrictlyUnital.component_mem_unitallyPositiveSubmodule {f : AInfinityH
       (Submodule.mem_sup_right ?_)
     clear h1 huv hx; induction hv using Submodule.iSup_induction' with
     | mem p w hw =>
-      exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ BB.grading.piece q.1) p
+      exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ BB.grading.piece q.val) p
         (by simpa using f.isHomogeneous_linearPart.map_mem hw)
     | zero => simp
     | add _ _ _ _ ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
@@ -1107,7 +1121,7 @@ theorem IsStrictlyUnital.component_mem_unitallyPositiveSubmodule {f : AInfinityH
     have hsum : (n + 2 : ℤ) ≤ ∑ i : Fin (n + 2), d i :=
       (by simp : (n + 2 : ℤ) = ∑ _ : Fin (n + 2), (1 : ℤ)).trans_le
         (Finset.sum_le_sum fun i _ ↦ by linarith [hd i])
-    exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ BB.grading.piece q.1) ⟨_, by omega⟩
+    exact le_iSup (fun q : {q : ℤ // 0 < q} ↦ BB.grading.piece q.val) ⟨_, by omega⟩
       ((f.isHomogeneous_component (n + 2)).map_mem d y hy)
 
 private theorem IsStrictlyUnital.taylor_map_mem_unitallyPositiveSubmodule {f : AInfinityHom AA BB}
@@ -1123,20 +1137,21 @@ private theorem IsStrictlyUnital.taylor_map_mem_unitallyPositiveSubmodule {f : A
     change f.taylor (ReducedTensorWords.map (R := R) (AA.unitallyPositiveSubmodule eA).subtype
       (of R _ n (PiTensorProduct.tprod R x))) ∈ BB.unitallyPositiveSubmodule eB
     rw [map_of_tprod]
-    let y : Fin n.1 → A := fun i ↦ AA.grading.koszulTwist ((n.1 : ℤ) - 1 - i) (x i : A)
-    have hy (i : Fin n.1) : y i ∈ AA.unitallyPositiveSubmodule eA := by
+    let y : Fin n.val → A := fun i ↦ AA.grading.koszulTwist ((n.val : ℤ) - 1 - i) (x i : A)
+    have hy (i : Fin n.val) : y i ∈ AA.unitallyPositiveSubmodule eA := by
       rw [show y i = ∑ q ∈ (DirectSum.decompose AA.grading.piece (x i : A)).support,
-          AA.grading.koszulTwist ((n.1 : ℤ) - 1 - i)
+          AA.grading.koszulTwist ((n.val : ℤ) - 1 - i)
             (DirectSum.decompose AA.grading.piece (x i : A) q : A) by
         rw [← map_sum, DirectSum.sum_support_decompose]]
       refine Submodule.sum_mem _ fun q _ ↦ ?_
-      rw [AA.grading.koszulTwist_apply_of_mem (DirectSum.decompose AA.grading.piece (x i : A) q).2]
+      rw [AA.grading.koszulTwist_apply_of_mem (DirectSum.decompose AA.grading.piece
+        (x i : A) q).property]
       exact Submodule.smul_mem _ _
-        (AA.isHomogeneous_unitallyPositiveSubmodule hA.degree_zero q (x i).2)
-    have hcomp := hf.component_mem_unitallyPositiveSubmodule n.1 y hy
-    rw [component_apply f n.1 n.2] at hcomp
-    rwa [show (fun i : Fin n.1 ↦ (AA.unitallyPositiveSubmodule eA).subtype (x i)) =
-        fun i : Fin n.1 ↦ AA.grading.koszulTwist ((n.1 : ℤ) - 1 - i) (y i) from
+        (AA.isHomogeneous_unitallyPositiveSubmodule hA.degree_zero q (x i).property)
+    have hcomp := hf.component_mem_unitallyPositiveSubmodule n.val y hy
+    rw [component_apply f n.val n.property] at hcomp
+    rwa [show (fun i : Fin n.val ↦ (AA.unitallyPositiveSubmodule eA).subtype (x i)) =
+        fun i : Fin n.val ↦ AA.grading.koszulTwist ((n.val : ℤ) - 1 - i) (y i) from
       funext fun i ↦ by simp [y, AA.grading.koszulTwist_koszulTwist]]
   have hz0 := LinearMap.congr_fun hspan z
   rwa [Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero] at hz0

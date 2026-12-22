@@ -57,6 +57,11 @@ positive-bottom-row matrices in $\mathrm{SL}_2(\mathbb{Z})$, Euclidean Ford circ
   `Rat.between_iff_pos_barycentric`, `Rat.AreFareyNeighbors.add_den_le_of_between`,
   `Rat.AreFareyNeighbors.den_eq_add_den_iff_eq_mediant`: Cauchy--Haros denominator minimality and
   mediant uniqueness on Farey intervals.
+
+## References
+
+* Boris Springborn, *The worst approximable rational numbers*, arXiv:2209.15542 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,9 +556,9 @@ and matrices in `Matrix.SpecialLinearGroup (Fin 2) ℤ` with strictly positive b
 def areFareyNeighborsEquivPosSL2Z :
     {pq : ℚ × ℚ // AreFareyNeighbors pq.1 pq.2} ≃
       {γ : Matrix.SpecialLinearGroup (Fin 2) ℤ // 0 < γ 1 0 ∧ 0 < γ 1 1} where
-  toFun pq := ⟨pq.2.toSL2Z, pq.2.toSL2Z_pos_one_zero, pq.2.toSL2Z_pos_one_one⟩
-  invFun γ := ⟨((γ.1 0 1 : ℚ) / (γ.1 1 1 : ℚ), (γ.1 0 0 : ℚ) / (γ.1 1 0 : ℚ)),
-    areFareyNeighbors_of_sl2z γ.1 γ.2.1 γ.2.2⟩
+  toFun pq := ⟨pq.property.toSL2Z, pq.property.toSL2Z_pos_one_zero, pq.property.toSL2Z_pos_one_one⟩
+  invFun γ := ⟨((γ.val 0 1 : ℚ) / (γ.val 1 1 : ℚ), (γ.val 0 0 : ℚ) / (γ.val 1 0 : ℚ)),
+    areFareyNeighbors_of_sl2z γ.val γ.property.1 γ.property.2⟩
   left_inv := by
     rintro ⟨⟨p, q⟩, h⟩
     ext <;> simp [Rat.num_div_den]
@@ -571,7 +576,7 @@ def areFareyNeighborsEquivPosSL2Z :
 lemma areFareyNeighborsEquivPosSL2Z_apply
     (pq : {pq : ℚ × ℚ // AreFareyNeighbors pq.1 pq.2}) :
     areFareyNeighborsEquivPosSL2Z pq =
-      ⟨pq.2.toSL2Z, pq.2.toSL2Z_pos_one_zero, pq.2.toSL2Z_pos_one_one⟩ := by
+      ⟨pq.property.toSL2Z, pq.property.toSL2Z_pos_one_zero, pq.property.toSL2Z_pos_one_one⟩ := by
   rfl
 
 /-- Inverse evaluation of `Rat.areFareyNeighborsEquivPosSL2Z`. -/
@@ -579,21 +584,21 @@ lemma areFareyNeighborsEquivPosSL2Z_apply
 lemma areFareyNeighborsEquivPosSL2Z_symm_apply
     (γ : {γ : Matrix.SpecialLinearGroup (Fin 2) ℤ // 0 < γ 1 0 ∧ 0 < γ 1 1}) :
     areFareyNeighborsEquivPosSL2Z.symm γ =
-      ⟨((γ.1 0 1 : ℚ) / (γ.1 1 1 : ℚ), (γ.1 0 0 : ℚ) / (γ.1 1 0 : ℚ)),
-        areFareyNeighbors_of_sl2z γ.1 γ.2.1 γ.2.2⟩ := by
+      ⟨((γ.val 0 1 : ℚ) / (γ.val 1 1 : ℚ), (γ.val 0 0 : ℚ) / (γ.val 1 0 : ℚ)),
+        areFareyNeighbors_of_sl2z γ.val γ.property.1 γ.property.2⟩ := by
   rfl
 
 /-- Underlying $\mathrm{SL}_2(\mathbb{Z})$ matrix of `Rat.areFareyNeighborsEquivPosSL2Z pq`. -/
 lemma coe_areFareyNeighborsEquivPosSL2Z_apply
     (pq : {pq : ℚ × ℚ // AreFareyNeighbors pq.1 pq.2}) :
-    (areFareyNeighborsEquivPosSL2Z pq).1 = pq.2.toSL2Z := by
+    (areFareyNeighborsEquivPosSL2Z pq).val = pq.property.toSL2Z := by
   rfl
 
 /-- Underlying rational pair of `Rat.areFareyNeighborsEquivPosSL2Z.symm γ`. -/
 lemma coe_areFareyNeighborsEquivPosSL2Z_symm_apply
     (γ : {γ : Matrix.SpecialLinearGroup (Fin 2) ℤ // 0 < γ 1 0 ∧ 0 < γ 1 1}) :
-    (areFareyNeighborsEquivPosSL2Z.symm γ).1 =
-      ((γ.1 0 1 : ℚ) / (γ.1 1 1 : ℚ), (γ.1 0 0 : ℚ) / (γ.1 1 0 : ℚ)) := by
+    (areFareyNeighborsEquivPosSL2Z.symm γ).val =
+      ((γ.val 0 1 : ℚ) / (γ.val 1 1 : ℚ), (γ.val 0 0 : ℚ) / (γ.val 1 0 : ℚ)) := by
   rfl
 
 /-- Rational Ford circle tangency bridge: for distinct rationals `p ≠ q`, the Euclidean Ford

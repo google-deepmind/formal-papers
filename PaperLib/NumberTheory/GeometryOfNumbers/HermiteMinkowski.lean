@@ -2,9 +2,9 @@ module
 
 public import PaperLib.NumberTheory.GeometryOfNumbers.HermiteConstant
 public import TauCeti.Algebra.Module.ZLattice.Covolume
+public import TauCeti.Analysis.Convex.Body
 
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
 /-!
@@ -29,9 +29,7 @@ determinant volume and Euclidean successive minima for general-rank discrete sub
   `ZLattice.sublatticeCovolume_pos`, `ZLattice.sublatticeCovolume_eq_covolume`,
   `ZLattice.sublatticeCovolume_le_prod_norm`, `ZLattice.sublatticeCovolume_eq_mul_of_le_same_rank`,
   `ZLattice.sublatticeCovolume_le_of_le_same_rank`, `ZLattice.sublatticeSuccessiveMin`,
-  `ZLattice.sublatticeSuccessiveMin_def`, `ZLattice.subspaceUnitBall`,
-  `ZLattice.subspaceUnitBall_def`, `ZLattice.coe_subspaceUnitBall`,
-  `ZLattice.mem_subspaceUnitBall`, `ZLattice.sublatticeSuccessiveMin_eq_span_successiveMin`,
+  `ZLattice.sublatticeSuccessiveMin_def`, `ZLattice.sublatticeSuccessiveMin_eq_span_successiveMin`,
   `ZLattice.sublatticeSuccessiveMin_eq_successiveMin`, `ZLattice.sublatticeSuccessiveMin_pos`,
   `ZLattice.monotone_sublatticeSuccessiveMin`, `ZLattice.sublatticeSuccessiveMin_le_of_le`,
   `ZLattice.sublatticeSuccessiveMin_zero_le_norm`,
@@ -44,6 +42,11 @@ determinant volume and Euclidean successive minima for general-rank discrete sub
 ## Formalization notes
 
 None.
+
+## References
+
+* Luca Notarnicola, Gabor Wiese, *The Hidden Lattice Problem*, arXiv:2111.05436 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +248,7 @@ private noncomputable abbrev spanLattice {m : ℕ} (L : Submodule ℤ (Euclidean
 private lemma discreteTopology_spanLattice {m : ℕ}
     (L : Submodule ℤ (EuclideanSpace ℝ (Fin m))) [DiscreteTopology L] :
     DiscreteTopology (spanLattice L) :=
-  ZLattice.comap_discreteTopology ℝ L continuous_subtype_val (realSpanSubmodule L).injective_subtype
+  ZLattice.comap_discreteTopology ℝ L continuous_subtypeVal (realSpanSubmodule L).injective_subtype
 
 private lemma isZLattice_spanLattice {m : ℕ}
     (L : Submodule ℤ (EuclideanSpace ℝ (Fin m))) [DiscreteTopology L] :
@@ -260,10 +263,10 @@ private lemma isZLattice_spanLattice {m : ℕ}
 /-- Auxiliary `ℤ`-linear equivalence between `L` and `spanLattice L`. -/
 private noncomputable def equivSpanLattice {m : ℕ}
     (L : Submodule ℤ (EuclideanSpace ℝ (Fin m))) : L ≃ₗ[ℤ] spanLattice L where
-  toFun x := ⟨⟨x.1, Submodule.subset_span x.2⟩, x.2⟩
+  toFun x := ⟨⟨x.val, Submodule.subset_span x.property⟩, x.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨y.1.1, y.2⟩
+  invFun y := ⟨y.val.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -273,7 +276,7 @@ private lemma coe_equivSpanLattice {m : ℕ} (L : Submodule ℤ (EuclideanSpace 
 
 private lemma coe_equivSpanLattice_symm {m : ℕ} (L : Submodule ℤ (EuclideanSpace ℝ (Fin m)))
     (y : spanLattice L) :
-    (equivSpanLattice L).symm y = ⟨(y.1 : EuclideanSpace ℝ (Fin m)), y.2⟩ :=
+    (equivSpanLattice L).symm y = ⟨(y.val : EuclideanSpace ℝ (Fin m)), y.property⟩ :=
   rfl
 
 private lemma finrank_realSpanSubmodule {m : ℕ} (L : Submodule ℤ (EuclideanSpace ℝ (Fin m)))
@@ -419,13 +422,13 @@ theorem sublatticeCovolume_eq_mul_of_le_same_rank {m : ℕ}
   let M₁ : Submodule ℤ F := ZLattice.comap ℝ L₁ F.subtype
   let M₂ : Submodule ℤ F := spanLattice L₂
   have : DiscreteTopology M₁ :=
-    ZLattice.comap_discreteTopology ℝ L₁ continuous_subtype_val F.injective_subtype
+    ZLattice.comap_discreteTopology ℝ L₁ continuous_subtypeVal F.injective_subtype
   have : DiscreteTopology M₂ := discreteTopology_spanLattice L₂
   have : IsZLattice ℝ M₂ := isZLattice_spanLattice L₂
   have : IsZLattice ℝ M₁ := ⟨by
     apply eq_top_iff.mpr
     intro x _
-    have hx : (x : EuclideanSpace ℝ (Fin m)) ∈ realSpanSubmodule L₁ := hspan_eq.symm ▸ x.2
+    have hx : (x : EuclideanSpace ℝ (Fin m)) ∈ realSpanSubmodule L₁ := hspan_eq.symm ▸ x.property
     have hmap : Submodule.map F.subtype (Submodule.span ℝ (M₁ : Set F)) =
         realSpanSubmodule L₁ := by
       rw [Submodule.map_span]
@@ -439,10 +442,10 @@ theorem sublatticeCovolume_eq_mul_of_le_same_rank {m : ℕ}
   have hM₁_vol : sublatticeCovolume L₁ = ZLattice.covolume M₁ volume := by
     classical
     let e₁ : L₁ ≃ₗ[ℤ] M₁ :=
-      { toFun := fun x ↦ ⟨⟨x.1, hspan_le (Submodule.subset_span x.2)⟩, x.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, hspan_le (Submodule.subset_span x.property)⟩, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨y.1.1, y.2⟩
+        invFun := fun y ↦ ⟨y.val.val, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have he₁_coe (x : L₁) : ((e₁ x : F) : EuclideanSpace ℝ (Fin m)) = (x : _) := rfl
@@ -512,41 +515,6 @@ theorem sublatticeSuccessiveMin_def {m : ℕ} (L : Submodule ℤ (EuclideanSpace
     sublatticeSuccessiveMin L i =
       (MeasureTheory.successiveMin L (Metric.closedBall 0 1) i : ℝ) := (rfl)
 
-/-- Closed Euclidean unit ball in any `ℝ`-subspace `F` of `EuclideanSpace ℝ (Fin m)`, bundled as a
-`ConvexBody F`. -/
-noncomputable def subspaceUnitBall {m : ℕ}
-    (F : Submodule ℝ (EuclideanSpace ℝ (Fin m))) : ConvexBody F where
-  carrier := Metric.closedBall 0 1
-  convex' := convex_closedBall 0 1
-  isCompact' := isCompact_closedBall 0 1
-  nonempty' := Metric.nonempty_closedBall.mpr zero_le_one
-
-/-- Definitional unfolding of `ZLattice.subspaceUnitBall`. -/
-theorem subspaceUnitBall_def {m : ℕ} (F : Submodule ℝ (EuclideanSpace ℝ (Fin m))) :
-    subspaceUnitBall F = ⟨Metric.closedBall 0 1, convex_closedBall 0 1,
-      isCompact_closedBall 0 1, Metric.nonempty_closedBall.mpr zero_le_one⟩ := (rfl)
-
-@[simp, grind =]
-theorem coe_subspaceUnitBall {m : ℕ} (F : Submodule ℝ (EuclideanSpace ℝ (Fin m))) :
-    (subspaceUnitBall F : Set F) = Metric.closedBall 0 1 := (rfl)
-
-@[simp, grind =]
-theorem mem_subspaceUnitBall {m : ℕ} {F : Submodule ℝ (EuclideanSpace ℝ (Fin m))} {x : F} :
-    x ∈ subspaceUnitBall F ↔ ‖x‖ ≤ 1 := by
-  change x ∈ Metric.closedBall (0 : F) 1 ↔ ‖x‖ ≤ 1
-  rw [Metric.mem_closedBall, dist_zero_right]
-
-private lemma zero_mem_interior_subspaceUnitBall {m : ℕ}
-    (F : Submodule ℝ (EuclideanSpace ℝ (Fin m))) :
-    (0 : F) ∈ interior (subspaceUnitBall F : Set F) :=
-  mem_interior.mpr ⟨Metric.ball 0 1, Metric.ball_subset_closedBall,
-    Metric.isOpen_ball, Metric.mem_ball_self zero_lt_one⟩
-
-private lemma gauge_subspaceUnitBall {m : ℕ}
-    (F : Submodule ℝ (EuclideanSpace ℝ (Fin m))) (x : F) :
-    gauge (subspaceUnitBall F : Set F) x = ‖x‖ := by
-  rw [coe_subspaceUnitBall, gauge_closedBall zero_le_one, div_one]
-
 /-- Auxiliary lemma: `Set.finrank ℝ ((r • closedBall 0 1) ∩ L)` in the ambient space equals
 `Set.finrank ℝ ((r • closedBall 0 1) ∩ spanLattice L)` inside `realSpanSubmodule L`. -/
 private lemma setFinrank_smul_closedBall_inter_eq {m : ℕ}
@@ -572,7 +540,7 @@ private lemma setFinrank_smul_closedBall_inter_eq {m : ℕ}
       have hux' : (r : ℝ) • u = x := hux
       have hxF : x ∈ F := Submodule.subset_span hxL
       refine ⟨⟨x, hxF⟩, ⟨?_, hxL⟩, rfl⟩
-      rcases eq_or_lt_of_le (show (0 : ℝ) ≤ (r : ℝ) from r.2) with hr0 | hr_pos
+      rcases eq_or_lt_of_le (show (0 : ℝ) ≤ (r : ℝ) from r.val_nonneg) with hr0 | hr_pos
       · rw [← hr0, zero_smul] at hux'
         exact ⟨0, Metric.mem_closedBall_self zero_le_one, Subtype.ext (by simp [← hux'])⟩
       · have huF : u ∈ F := by
@@ -591,7 +559,7 @@ private lemma setFinrank_smul_closedBall_inter_eq {m : ℕ}
 `ℤ`-submodule `L` in `EuclideanSpace ℝ (Fin m)` and `i : Fin (finrank ℤ L)` with matching index `j`,
 `sublatticeSuccessiveMin L i` equals `ZLattice.successiveMin` of `L` restricted to
 `span ℝ (L : Set (EuclideanSpace ℝ (Fin m)))` with respect to
-`subspaceUnitBall (span ℝ (L : Set (EuclideanSpace ℝ (Fin m))))`. -/
+`ConvexBody.closedUnitBall (span ℝ (L : Set (EuclideanSpace ℝ (Fin m))))`. -/
 theorem sublatticeSuccessiveMin_eq_span_successiveMin {m : ℕ}
     (L : Submodule ℤ (EuclideanSpace ℝ (Fin m)))
     (i : Fin (finrank ℤ L))
@@ -600,16 +568,18 @@ theorem sublatticeSuccessiveMin_eq_span_successiveMin {m : ℕ}
     sublatticeSuccessiveMin L i =
       ZLattice.successiveMin
         (ZLattice.comap ℝ L (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m)))).subtype)
-        (subspaceUnitBall (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m))))) j := by
+        (ConvexBody.closedUnitBall (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m))))) j := by
   have heq : MeasureTheory.successiveMin L (Metric.closedBall 0 1) i =
-      MeasureTheory.successiveMin (spanLattice L) (subspaceUnitBall (realSpanSubmodule L)) j := by
+      MeasureTheory.successiveMin (spanLattice L)
+        (ConvexBody.closedUnitBall (realSpanSubmodule L)) j := by
     rw [MeasureTheory.successiveMin_def, MeasureTheory.successiveMin_def, hij,
-      coe_subspaceUnitBall]
+      ConvexBody.coe_closedUnitBall]
     congr 1
     ext r
     simp only [Set.mem_ofPred_eq, setFinrank_smul_closedBall_inter_eq]
   rw [sublatticeSuccessiveMin_def, heq]
-  exact MeasureTheory.coe_successiveMin (spanLattice L) (subspaceUnitBall (realSpanSubmodule L)) j
+  exact MeasureTheory.coe_successiveMin (spanLattice L)
+    (ConvexBody.closedUnitBall (realSpanSubmodule L)) j
 
 private lemma sublatticeSuccessiveMin_eq_model {m : ℕ}
     (L : Submodule ℤ (EuclideanSpace ℝ (Fin m))) [DiscreteTopology L]
@@ -623,12 +593,12 @@ private lemma sublatticeSuccessiveMin_eq_model {m : ℕ}
   rw [sublatticeSuccessiveMin_eq_span_successiveMin L i₀ (j := jSpan) rfl]
   let e : EuclideanSpace ℝ (Fin (finrank ℤ L)) ≃L[ℝ] realSpanSubmodule L :=
     (realSpanOrthonormalEquiv L).symm.toContinuousLinearEquiv
-  have hK_map : (subspaceUnitBall (realSpanSubmodule L)).map
+  have hK_map : (ConvexBody.closedUnitBall (realSpanSubmodule L)).map
       (e.symm : realSpanSubmodule L →L[ℝ] _) = ConvexBody.euclideanUnitBall (finrank ℤ L) := by
     refine SetLike.coe_injective ?_
     ext x
     rw [ConvexBody.coe_map, Set.mem_image, SetLike.mem_coe, ConvexBody.mem_euclideanUnitBall]
-    simp only [SetLike.mem_coe, mem_subspaceUnitBall]
+    simp only [ConvexBody.coe_closedUnitBall, Metric.mem_closedBall, dist_zero_right]
     constructor
     · rintro ⟨y, hy, rfl⟩
       have hy_eq : (e.symm : realSpanSubmodule L →L[ℝ] _) y = (realSpanOrthonormalEquiv L) y := rfl
@@ -639,7 +609,7 @@ private lemma sublatticeSuccessiveMin_eq_model {m : ℕ}
         (realSpanOrthonormalEquiv L).apply_symm_apply x⟩
       rwa [(realSpanOrthonormalEquiv L).symm.norm_map]
   have hcomap := ZLattice.successiveMin_comap (spanLattice L)
-    (subspaceUnitBall (realSpanSubmodule L)) e
+    (ConvexBody.closedUnitBall (realSpanSubmodule L)) e
     (i := jSpan) (j := ⟨i₀.val, by rw [finrank_euclideanSpace_fin]; exact i₀.isLt⟩) rfl
   rw [hK_map] at hcomap
   exact hcomap.symm
@@ -686,15 +656,16 @@ theorem exists_linearIndependent_norm_eq_sublatticeSuccessiveMin {m : ℕ}
   have : DiscreteTopology (spanLattice L) := discreteTopology_spanLattice L
   have : IsZLattice ℝ (spanLattice L) := isZLattice_spanLattice L
   set F := realSpanSubmodule L
-  set K_F := subspaceUnitBall F
-  have h0K : (0 : F) ∈ interior (K_F : Set F) := zero_mem_interior_subspaceUnitBall F
+  set K_F := ConvexBody.closedUnitBall F
+  have h0K : (0 : F) ∈ interior (K_F : Set F) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
   obtain ⟨a₀, ha₀_li, ha₀⟩ :=
     ZLattice.exists_linearIndependent_gauge_eq_successiveMin (spanLattice L) h0K
   let σ : Fin (finrank ℤ L) ≃ Fin (finrank ℝ F) := finCongr (finrank_realSpanSubmodule L).symm
   refine ⟨fun i ↦ (a₀ (σ i) : EuclideanSpace ℝ (Fin m)),
     (ha₀_li.comp σ σ.injective).map' F.subtype F.ker_subtype, fun i ↦ ⟨(ha₀ (σ i)).1, ?_⟩⟩
   rw [sublatticeSuccessiveMin_eq_span_successiveMin L i (j := σ i) rfl, ← (ha₀ (σ i)).2,
-    gauge_subspaceUnitBall]
+    ConvexBody.coe_closedUnitBall, gauge_closedBall zero_le_one, div_one]
   rfl
 
 /-- **Threshold upper bound on `ZLattice.sublatticeSuccessiveMin`**: if `i + 1` `ℝ`-linearly
@@ -707,7 +678,7 @@ theorem sublatticeSuccessiveMin_le_of_linearIndependent {m : ℕ}
     sublatticeSuccessiveMin L i ≤ t := by
   have ht0 : 0 ≤ t := (norm_nonneg (v 0)).trans (hvt 0)
   set F := realSpanSubmodule L
-  set K_F := subspaceUnitBall F
+  set K_F := ConvexBody.closedUnitBall F
   let jSpan : Fin (finrank ℝ F) := ⟨i.val, by rw [finrank_realSpanSubmodule]; exact i.isLt⟩
   rw [sublatticeSuccessiveMin_eq_span_successiveMin L i (j := jSpan) rfl]
   let w : Fin (jSpan.val + 1) → F := fun j ↦ ⟨v j, Submodule.subset_span (hvL j)⟩
@@ -715,14 +686,9 @@ theorem sublatticeSuccessiveMin_le_of_linearIndependent {m : ℕ}
     rw [← F.subtype.linearIndependent_iff F.ker_subtype]
     exact hv_li
   have hwL (j : Fin (jSpan.val + 1)) : w j ∈ spanLattice L := hvL j
-  have hwK (j : Fin (jSpan.val + 1)) : w j ∈ t • (K_F : Set F) := by
-    rcases eq_or_lt_of_le ht0 with rfl | ht_pos
-    · have hv0 : v j = 0 := norm_le_zero_iff.mp (hvt j)
-      exact ⟨0, Metric.mem_closedBall_self zero_le_one,
-        Subtype.ext (by simp [w, hv0])⟩
-    · rw [← ConvexBody.gauge_le_iff_mem_smul (zero_mem_interior_subspaceUnitBall F) ht_pos,
-        gauge_subspaceUnitBall]
-      exact hvt j
+  have hwK (j : Fin (jSpan.val + 1)) : w j ∈ t • (K_F : Set F) :=
+    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+      ConvexBody.coe_closedUnitBall ht0).mpr (hvt j)
   exact ZLattice.successiveMin_le ht0 hw_li hwL hwK
 
 /-- **Antitonicity of `ZLattice.sublatticeSuccessiveMin` in the sublattice**: if `L₁ ≤ L₂` are
@@ -755,7 +721,7 @@ theorem sublatticeSuccessiveMin_zero_le_norm {m : ℕ}
     (hpos : 0 < finrank ℤ L :=
       have : DiscreteTopology (ZLattice.comap ℝ L
           (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m)))).subtype) :=
-        ZLattice.comap_discreteTopology ℝ L continuous_subtype_val
+        ZLattice.comap_discreteTopology ℝ L continuous_subtypeVal
           (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m)))).injective_subtype
       have : IsZLattice ℝ (ZLattice.comap ℝ L
           (Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin m)))).subtype) :=
@@ -767,10 +733,10 @@ theorem sublatticeSuccessiveMin_zero_le_norm {m : ℕ}
           ((ZLattice.rank ℝ (ZLattice.comap ℝ L (Submodule.span ℝ
             (L : Set (EuclideanSpace ℝ (Fin m)))).subtype)).symm.trans
             (LinearEquiv.finrank_eq
-              ({ toFun := fun y ↦ ⟨y.1.1, y.2⟩
+              ({ toFun := fun y ↦ ⟨y.val.val, y.property⟩
                  map_add' := fun _ _ ↦ rfl
                  map_smul' := fun _ _ ↦ rfl
-                 invFun := fun y ↦ ⟨⟨y.1, Submodule.subset_span y.2⟩, y.2⟩
+                 invFun := fun y ↦ ⟨⟨y.val, Submodule.subset_span y.property⟩, y.property⟩
                  left_inv := fun _ ↦ rfl
                  right_inv := fun _ ↦ rfl } :
                 ZLattice.comap ℝ L

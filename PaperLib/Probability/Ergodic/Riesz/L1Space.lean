@@ -66,6 +66,11 @@ J. Math. Anal. Appl. 303 (2005), 509–521):
   `VectorLattice.ConditionalRieszTriple.extCondExp_of_nonneg`,
   `VectorLattice.ConditionalRieszTriple.extCondExp_l1Embed`,
   `VectorLattice.ConditionalRieszTriple.conditionalRieszTriple_extCondExp`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,41 +145,41 @@ private lemma isLUB_of_directedOn_of_isOrderContinuous
   let Δ := ↥(Set.range z)
   have hneΔ : Nonempty Δ := ⟨⟨z i₀, i₀, rfl⟩⟩
   have hdirΔ : IsDirectedOrder Δ := ⟨fun d₁ d₂ ↦ by
-    obtain ⟨x₃, hx₃, h₁, h₂⟩ := hdir d₁.1 d₁.2 d₂.1 d₂.2
+    obtain ⟨x₃, hx₃, h₁, h₂⟩ := hdir d₁.val d₁.property d₂.val d₂.property
     exact ⟨⟨x₃, hx₃⟩, h₁, h₂⟩⟩
-  let S : Set X := {s : X | ∃ d : Δ, s = y - d.1}
+  let S : Set X := {s : X | ∃ d : Δ, s = y - d.val}
   have hS_ne : S.Nonempty := ⟨y - z i₀, ⟨z i₀, i₀, rfl⟩, rfl⟩
   have hS_dir : DirectedOn (· ≥ ·) S := by
     rintro _ ⟨d₁, rfl⟩ _ ⟨d₂, rfl⟩
     obtain ⟨d₃, h₁, h₂⟩ := directed_of (· ≤ ·) d₁ d₂
-    exact ⟨y - d₃.1, ⟨d₃, rfl⟩,
-      sub_le_sub_left (show d₁.1 ≤ d₃.1 from h₁) y,
-      sub_le_sub_left (show d₂.1 ≤ d₃.1 from h₂) y⟩
+    exact ⟨y - d₃.val, ⟨d₃, rfl⟩,
+      sub_le_sub_left (show d₁.val ≤ d₃.val from h₁) y,
+      sub_le_sub_left (show d₂.val ≤ d₃.val from h₂) y⟩
   have hS_glb : IsGLB S 0 := by
     refine ⟨?_, fun v hv ↦ ?_⟩
     · rintro _ ⟨d, rfl⟩
-      exact sub_nonneg.mpr (hlub.1 d.2)
+      exact sub_nonneg.mpr (hlub.1 d.property)
     · have hy_le : y ≤ y - v := hlub.2 (by
         rintro _ ⟨i, rfl⟩
         exact le_sub_comm.mp (hv ⟨⟨z i, i, rfl⟩, rfl⟩))
       exact sub_nonpos.mp ((sub_le_iff_le_add'.mpr (by simpa [sub_eq_add_neg] using hy_le)).trans_eq
         (sub_self y))
-  have hnet : OrderTendsto (fun d : Δ ↦ d.1) y := by
+  have hnet : OrderTendsto (fun d : Δ ↦ d.val) y := by
     refine orderTendsto_iff.mpr ⟨S, hS_ne, hS_dir, hS_glb, ?_⟩
     rintro _ ⟨d, rfl⟩
     refine ⟨d, fun t ht ↦ ?_⟩
-    rw [abs_of_nonpos (sub_nonpos.mpr (hlub.1 t.2)), neg_sub]
-    exact sub_le_sub_left (show d.1 ≤ t.1 from ht) y
+    rw [abs_of_nonpos (sub_nonpos.mpr (hlub.1 t.property)), neg_sub]
+    exact sub_le_sub_left (show d.val ≤ t.val from ht) y
   obtain ⟨U, ⟨u₀, hu₀⟩, _, hglbU, hboundU⟩ := orderTendsto_iff.mp (hf.orderTendsto hnet)
   have hfy_le : f y - w ∈ lowerBounds U := by
     intro u hu
     obtain ⟨d, hd⟩ := hboundU u hu
-    obtain ⟨i, hi⟩ := d.2
-    have hfd_le_w : f d.1 ≤ w := hi ▸ hw ⟨i, rfl⟩
-    have hdiff : f y - f d.1 ≤ u := by
+    obtain ⟨i, hi⟩ := d.property
+    have hfd_le_w : f d.val ≤ w := hi ▸ hw ⟨i, rfl⟩
+    have hdiff : f y - f d.val ≤ u := by
       have h1 := hd d le_rfl
       dsimp only [Function.comp_apply] at h1
-      rw [abs_of_nonpos (sub_nonpos.mpr (hmono (hlub.1 d.2))), neg_sub] at h1
+      rw [abs_of_nonpos (sub_nonpos.mpr (hmono (hlub.1 d.property))), neg_sub] at h1
       exact h1
     exact (sub_le_sub_left hfd_le_w (f y)).trans hdiff
   exact sub_nonpos.mp (hglbU.2 hfy_le)
@@ -273,16 +278,16 @@ private lemma univEmbed_map_le_extCondExpPos (hT : ConditionalRieszTriple E e T)
       (univEmbed e z) := by
     have h1 := isLUB_image_inf_left hlu (univEmbed e z)
     rwa [← ConditionalRieszTriple.extCondExpPos_def hT u, inf_eq_left.mpr hzu] at h1
-  have hz_dir : DirectedOn (· ≤ ·) (Set.range fun y : I ↦ z ⊓ T y.1) := by
+  have hz_dir : DirectedOn (· ≤ ·) (Set.range fun y : I ↦ z ⊓ T y.val) := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    have hij : i.1 ⊔ j.1 ∈ I := ⟨le_sup_of_le_left i.2.1, by
-      rw [(isLatticeHom_univEmbed e).map_sup]; exact sup_le i.2.2 j.2.2⟩
-    refine ⟨z ⊓ T (i.1 ⊔ j.1), ⟨⟨i.1 ⊔ j.1, hij⟩, rfl⟩, ?_, ?_⟩
+    have hij : i.val ⊔ j.val ∈ I := ⟨le_sup_of_le_left i.property.1, by
+      rw [(isLatticeHom_univEmbed e).map_sup]; exact sup_le i.property.2 j.property.2⟩
+    refine ⟨z ⊓ T (i.val ⊔ j.val), ⟨⟨i.val ⊔ j.val, hij⟩, rfl⟩, ?_, ?_⟩
     · exact inf_le_inf_left z
         (LinearMap.IsStrictlyPositive.monotone hT.isStrictlyPositive le_sup_left)
     · exact inf_le_inf_left z
         (LinearMap.IsStrictlyPositive.monotone hT.isStrictlyPositive le_sup_right)
-  have hz_lub : IsLUB (Set.range fun y : I ↦ z ⊓ T y.1) z := by
+  have hz_lub : IsLUB (Set.range fun y : I ↦ z ⊓ T y.val) z := by
     refine ⟨fun _ ⟨_, hy⟩ ↦ hy ▸ inf_le_left, fun w hw ↦ ?_⟩
     have hw_u : univEmbed e z ≤ univEmbed e w := by
       refine hinf_lub.2 ?_
@@ -299,11 +304,11 @@ private lemma univEmbed_map_le_extCondExpPos (hT : ConditionalRieszTriple E e T)
       (LinearMap.IsStrictlyPositive.monotone hT.isStrictlyPositive)
   refine (isLUB_of_directedOn_of_isOrderContinuous hoc_comp hmono_comp hz_dir hz_lub).2 ?_
   rintro _ ⟨y, rfl⟩
-  have hle_Ty : T (z ⊓ T y.1) ≤ T y.1 := by
-    calc T (z ⊓ T y.1) ≤ T (T y.1) :=
+  have hle_Ty : T (z ⊓ T y.val) ≤ T y.val := by
+    calc T (z ⊓ T y.val) ≤ T (T y.val) :=
           LinearMap.IsStrictlyPositive.monotone hT.isStrictlyPositive inf_le_right
-      _ = T y.1 := hT.idem y.1
-  exact ((isLatticeHom_univEmbed e).monotone hle_Ty).trans (hlu.1 ⟨y.1, y.2, rfl⟩)
+      _ = T y.val := hT.idem y.val
+  exact ((isLatticeHom_univEmbed e).monotone hle_Ty).trans (hlu.1 ⟨y.val, y.property, rfl⟩)
 
 /-- For `u ∈ hT.l1Cone`, `hT.extCondExpPos u` belongs again to `hT.l1Cone`. -/
 theorem ConditionalRieszTriple.extCondExpPos_mem_l1Cone (hT : ConditionalRieszTriple E e T)
@@ -708,21 +713,21 @@ instance ConditionalRieszTriple.instIsDedekindCompleteL1Space (hT : ConditionalR
     obtain ⟨s₀, hs₀⟩ := hne
     obtain ⟨b, hb⟩ := hbdd
     obtain ⟨u, hu⟩ := IsDedekindComplete.exists_isLUB (S := Subtype.val '' S)
-      ⟨s₀.1, s₀, hs₀, rfl⟩ ⟨b.1, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
-    have hu_abs : |u| ≤ |s₀.1| + |b.1| := by
+      ⟨s₀.val, s₀, hs₀, rfl⟩ ⟨b.val, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
+    have hu_abs : |u| ≤ |s₀.val| + |b.val| := by
       refine abs_le'.mpr ⟨?_, ?_⟩
       · exact (hu.2 (by
             rintro _ ⟨s, hs, rfl⟩
-            exact (Subtype.mk_le_mk.mp (hb hs)).trans (le_abs_self b.1))).trans
-          (le_add_of_nonneg_left (abs_nonneg s₀.1))
-      · have hs₀_le : s₀.1 ≤ u := hu.1 ⟨s₀, hs₀, rfl⟩
-        calc -u ≤ -s₀.1 := neg_le_neg hs₀_le
-          _ ≤ |s₀.1| := neg_le_abs s₀.1
-          _ ≤ |s₀.1| + |b.1| := le_add_of_nonneg_right (abs_nonneg b.1)
-    have hsum_mem : |s₀.1| + |b.1| ∈ hT.l1Space := by
+            exact (Subtype.mk_le_mk.mp (hb hs)).trans (le_abs_self b.val))).trans
+          (le_add_of_nonneg_left (abs_nonneg s₀.val))
+      · have hs₀_le : s₀.val ≤ u := hu.1 ⟨s₀, hs₀, rfl⟩
+        calc -u ≤ -s₀.val := neg_le_neg hs₀_le
+          _ ≤ |s₀.val| := neg_le_abs s₀.val
+          _ ≤ |s₀.val| + |b.val| := le_add_of_nonneg_right (abs_nonneg b.val)
+    have hsum_mem : |s₀.val| + |b.val| ∈ hT.l1Space := by
       rw [ConditionalRieszTriple.mem_l1Space_iff,
         abs_of_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _))]
-      exact (ConditionalRieszTriple.extCondExpPos_add hT s₀.2 b.2).1
+      exact (ConditionalRieszTriple.extCondExpPos_add hT s₀.property b.property).1
     have hu_mem : u ∈ hT.l1Space :=
       isOrderIdeal_iff.mp (ConditionalRieszTriple.isOrderIdeal_l1Space hT)
         (hu_abs.trans_eq (abs_of_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _))).symm)
@@ -807,9 +812,9 @@ theorem ConditionalRieszTriple.isOrderIdeal_range_l1Embed (hT : ConditionalRiesz
   refine isOrderIdeal_iff.mpr fun {f g} hfg hg ↦ ?_
   obtain ⟨x, hx⟩ := LinearMap.mem_range.mp hg
   dsimp only [ConditionalRieszTriple.l1Embed, LinearMap.coe_mk, AddHom.coe_mk] at hx
-  have hval : |f.1| ≤ |univEmbed e x| := by
-    have h1 : |f.1| ≤ |g.1| := Subtype.mk_le_mk.mp hfg
-    have hx1 : univEmbed e x = g.1 := congrArg Subtype.val hx
+  have hval : |f.val| ≤ |univEmbed e x| := by
+    have h1 : |f.val| ≤ |g.val| := Subtype.mk_le_mk.mp hfg
+    have hx1 : univEmbed e x = g.val := congrArg Subtype.val hx
     rwa [hx1]
   obtain ⟨y, hy⟩ := (isOrderIdeal_iff.mp (isOrderIdeal_range_univEmbed e)) hval
     (LinearMap.mem_range.mpr ⟨x, rfl⟩)
@@ -824,7 +829,7 @@ theorem ConditionalRieszTriple.isOrderDense_range_l1Embed (hT : ConditionalRiesz
   rw [isOrderDense_iff]
   intro f hf
   obtain ⟨u, hu_mem, hu_pos, hu_le⟩ :=
-    (isOrderDense_iff.mp (isOrderDense_range_univEmbed e)) (x := f.1) hf
+    (isOrderDense_iff.mp (isOrderDense_range_univEmbed e)) (x := f.val) hf
   obtain ⟨y, hy⟩ := LinearMap.mem_range.mp hu_mem
   refine ⟨hT.l1Embed y, LinearMap.mem_range.mpr ⟨y, rfl⟩,
     Subtype.mk_lt_mk.mpr (by simpa [ConditionalRieszTriple.l1Embed, hy] using hu_pos),
@@ -853,27 +858,27 @@ theorem ConditionalRieszTriple.isOrderContinuous_l1Embed (hT : ConditionalRieszT
   let DownS := OrderDual ↥S
   have hneS : Nonempty DownS := ⟨OrderDual.toDual ⟨s₀, hs₀⟩⟩
   have hdirS : IsDirectedOrder DownS := ⟨fun s₁ s₂ ↦ by
-    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir (OrderDual.ofDual s₁).1 (OrderDual.ofDual s₁).2
-      (OrderDual.ofDual s₂).1 (OrderDual.ofDual s₂).2
+    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir (OrderDual.ofDual s₁).val (OrderDual.ofDual s₁).property
+      (OrderDual.ofDual s₂).val (OrderDual.ofDual s₂).property
     exact ⟨OrderDual.toDual ⟨s₃, hs₃⟩, h₁, h₂⟩⟩
-  let y : DownS → E := fun s ↦ (OrderDual.ofDual s).1
+  let y : DownS → E := fun s ↦ (OrderDual.ofDual s).val
   have hy : OrderTendsto y 0 := by
     refine orderTendsto_iff.mpr
       ⟨S, ⟨s₀, hs₀⟩, hdir, hglb, fun s hs ↦ ⟨OrderDual.toDual ⟨s, hs⟩, fun t ht ↦ ?_⟩⟩
     dsimp only [y]
-    rw [sub_zero, abs_of_nonneg (hglb.1 (OrderDual.ofDual t).2)]
+    rw [sub_zero, abs_of_nonneg (hglb.1 (OrderDual.ofDual t).property)]
     exact ht
   obtain ⟨U, _, _, hglbU, hboundU⟩ :=
     orderTendsto_iff.mp ((isOrderContinuous_iff.mp (isOrderContinuous_univEmbed e)) y 0 hy)
   rw [map_zero] at hboundU
-  have hwU : w.1 ∈ lowerBounds U := by
+  have hwU : w.val ∈ lowerBounds U := by
     intro u hu
     obtain ⟨s, hs⟩ := hboundU u hu
-    have hle_s : univEmbed e (OrderDual.ofDual s).1 ≤ u := by
+    have hle_s : univEmbed e (OrderDual.ofDual s).val ≤ u := by
       simpa [y, abs_of_nonneg ((isLatticeHom_univEmbed e).nonneg_of_nonneg
-        (hglb.1 (OrderDual.ofDual s).2))] using hs s le_rfl
-    have hws : w.1 ≤ (hT.l1Embed (OrderDual.ofDual s).1).1 :=
-      Subtype.mk_le_mk.mp (hw ⟨(OrderDual.ofDual s).1, (OrderDual.ofDual s).2, rfl⟩)
+        (hglb.1 (OrderDual.ofDual s).property))] using hs s le_rfl
+    have hws : w.val ≤ (hT.l1Embed (OrderDual.ofDual s).val).val :=
+      Subtype.mk_le_mk.mp (hw ⟨(OrderDual.ofDual s).val, (OrderDual.ofDual s).property, rfl⟩)
     dsimp only [ConditionalRieszTriple.l1Embed, LinearMap.coe_mk, AddHom.coe_mk] at hws
     exact hws.trans hle_s
   exact hglbU.2 hwU
@@ -882,87 +887,87 @@ theorem ConditionalRieszTriple.isOrderContinuous_l1Embed (hT : ConditionalRieszT
 noncomputable def ConditionalRieszTriple.extCondExp (hT : ConditionalRieszTriple E e T) :
     ↥hT.l1Space →ₗ[ℝ] ↥hT.l1Space where
   toFun f :=
-    ⟨hT.extCondExpPos f.1⁺ - hT.extCondExpPos f.1⁻,
+    ⟨hT.extCondExpPos f.val⁺ - hT.extCondExpPos f.val⁻,
       (ConditionalRieszTriple.mem_l1Space_iff_sub_l1Cone hT).mpr
-        ⟨hT.extCondExpPos f.1⁺,
+        ⟨hT.extCondExpPos f.val⁺,
           ConditionalRieszTriple.extCondExpPos_mem_l1Cone hT
             (ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-              (posPart_nonneg f.1) (sup_le (le_abs_self f.1) (abs_nonneg f.1)) f.2),
-          hT.extCondExpPos f.1⁻,
+              (posPart_nonneg f.val) (sup_le (le_abs_self f.val) (abs_nonneg f.val)) f.property),
+          hT.extCondExpPos f.val⁻,
           ConditionalRieszTriple.extCondExpPos_mem_l1Cone hT
             (ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-              (negPart_nonneg f.1) (sup_le (neg_le_abs f.1) (abs_nonneg f.1)) f.2),
+              (negPart_nonneg f.val) (sup_le (neg_le_abs f.val) (abs_nonneg f.val)) f.property),
           rfl⟩⟩
   map_add' f g := by
     apply Subtype.ext
-    have hf := f.2; have hg := g.2; have hfg := (f + g).2
+    have hf := f.property; have hg := g.property; have hfg := (f + g).property
     have hfp := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (posPart_nonneg f.1) (posPart_le_abs' f.1) hf
+      (posPart_nonneg f.val) (posPart_le_abs' f.val) hf
     have hfn := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (negPart_nonneg f.1) (negPart_le_abs' f.1) hf
+      (negPart_nonneg f.val) (negPart_le_abs' f.val) hf
     have hgp := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (posPart_nonneg g.1) (posPart_le_abs' g.1) hg
+      (posPart_nonneg g.val) (posPart_le_abs' g.val) hg
     have hgn := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (negPart_nonneg g.1) (negPart_le_abs' g.1) hg
+      (negPart_nonneg g.val) (negPart_le_abs' g.val) hg
     have hfgp := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (posPart_nonneg (f + g).1) (posPart_le_abs' (f + g).1) hfg
+      (posPart_nonneg (f + g).val) (posPart_le_abs' (f + g).val) hfg
     have hfgn := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (negPart_nonneg (f + g).1) (negPart_le_abs' (f + g).1) hfg
-    have hdecomp : (f + g).1⁺ + (f.1⁻ + g.1⁻) = (f.1⁺ + g.1⁺) + (f + g).1⁻ := by
-      have h1 : (f + g).1⁺ - (f + g).1⁻ = (f.1⁺ - f.1⁻) + (g.1⁺ - g.1⁻) := by
+      (negPart_nonneg (f + g).val) (negPart_le_abs' (f + g).val) hfg
+    have hdecomp : (f + g).val⁺ + (f.val⁻ + g.val⁻) = (f.val⁺ + g.val⁺) + (f + g).val⁻ := by
+      have h1 : (f + g).val⁺ - (f + g).val⁻ = (f.val⁺ - f.val⁻) + (g.val⁺ - g.val⁻) := by
         rw [posPart_sub_negPart, posPart_sub_negPart, posPart_sub_negPart]; rfl
       exact sub_eq_sub_iff_add_eq_add.mp (by
-        calc (f + g).1⁺ - (f + g).1⁻ = (f.1⁺ - f.1⁻) + (g.1⁺ - g.1⁻) := h1
-          _ = (f.1⁺ + g.1⁺) - (f.1⁻ + g.1⁻) := by abel)
+        calc (f + g).val⁺ - (f + g).val⁻ = (f.val⁺ - f.val⁻) + (g.val⁺ - g.val⁻) := h1
+          _ = (f.val⁺ + g.val⁺) - (f.val⁻ + g.val⁻) := by abel)
     have hsum1 := (ConditionalRieszTriple.extCondExpPos_add hT hfgp
       (ConditionalRieszTriple.extCondExpPos_add hT hfn hgn).1).2
     have hsum2 := (ConditionalRieszTriple.extCondExpPos_add hT
       (ConditionalRieszTriple.extCondExpPos_add hT hfp hgp).1 hfgn).2
     rw [hdecomp, hsum2, (ConditionalRieszTriple.extCondExpPos_add hT hfp hgp).2] at hsum1
     rw [(ConditionalRieszTriple.extCondExpPos_add hT hfn hgn).2] at hsum1
-    change hT.extCondExpPos (f + g).1⁺ - hT.extCondExpPos (f + g).1⁻ =
-      (hT.extCondExpPos f.1⁺ - hT.extCondExpPos f.1⁻) +
-        (hT.extCondExpPos g.1⁺ - hT.extCondExpPos g.1⁻)
+    change hT.extCondExpPos (f + g).val⁺ - hT.extCondExpPos (f + g).val⁻ =
+      (hT.extCondExpPos f.val⁺ - hT.extCondExpPos f.val⁻) +
+        (hT.extCondExpPos g.val⁺ - hT.extCondExpPos g.val⁻)
     rw [sub_eq_iff_eq_add]
-    calc hT.extCondExpPos (f + g).1⁺
-        = (hT.extCondExpPos (f + g).1⁺ + (hT.extCondExpPos f.1⁻ + hT.extCondExpPos g.1⁻)) -
-            (hT.extCondExpPos f.1⁻ + hT.extCondExpPos g.1⁻) := (add_sub_cancel_right _ _).symm
-      _ = (hT.extCondExpPos f.1⁺ + hT.extCondExpPos g.1⁺ + hT.extCondExpPos (f + g).1⁻) -
-            (hT.extCondExpPos f.1⁻ + hT.extCondExpPos g.1⁻) := by rw [hsum1]
-      _ = (hT.extCondExpPos f.1⁺ - hT.extCondExpPos f.1⁻) +
-            (hT.extCondExpPos g.1⁺ - hT.extCondExpPos g.1⁻) +
-              hT.extCondExpPos (f + g).1⁻ := by abel
+    calc hT.extCondExpPos (f + g).val⁺
+        = (hT.extCondExpPos (f + g).val⁺ + (hT.extCondExpPos f.val⁻ + hT.extCondExpPos g.val⁻)) -
+            (hT.extCondExpPos f.val⁻ + hT.extCondExpPos g.val⁻) := (add_sub_cancel_right _ _).symm
+      _ = (hT.extCondExpPos f.val⁺ + hT.extCondExpPos g.val⁺ + hT.extCondExpPos (f + g).val⁻) -
+            (hT.extCondExpPos f.val⁻ + hT.extCondExpPos g.val⁻) := by rw [hsum1]
+      _ = (hT.extCondExpPos f.val⁺ - hT.extCondExpPos f.val⁻) +
+            (hT.extCondExpPos g.val⁺ - hT.extCondExpPos g.val⁻) +
+              hT.extCondExpPos (f + g).val⁻ := by abel
   map_smul' r f := by
     apply Subtype.ext
     rw [RingHom.id_apply]
-    have hf := f.2
+    have hf := f.property
     have hfp := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (posPart_nonneg f.1) (posPart_le_abs' f.1) hf
+      (posPart_nonneg f.val) (posPart_le_abs' f.val) hf
     have hfn := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (negPart_nonneg f.1) (negPart_le_abs' f.1) hf
-    change hT.extCondExpPos (r • f).1⁺ - hT.extCondExpPos (r • f).1⁻ =
-      r • (hT.extCondExpPos f.1⁺ - hT.extCondExpPos f.1⁻)
+      (negPart_nonneg f.val) (negPart_le_abs' f.val) hf
+    change hT.extCondExpPos (r • f).val⁺ - hT.extCondExpPos (r • f).val⁻ =
+      r • (hT.extCondExpPos f.val⁺ - hT.extCondExpPos f.val⁻)
     rcases le_total 0 r with hr | hr
-    · have hpos : (r • f).1⁺ = r • f.1⁺ := posPart_smul_of_nonneg hr f.1
-      have hneg : (r • f).1⁻ = r • f.1⁻ := negPart_smul_of_nonneg hr f.1
+    · have hpos : (r • f).val⁺ = r • f.val⁺ := posPart_smul_of_nonneg hr f.val
+      have hneg : (r • f).val⁻ = r • f.val⁻ := negPart_smul_of_nonneg hr f.val
       rw [hpos, hneg, (ConditionalRieszTriple.extCondExpPos_smul hT hr hfp).2,
         (ConditionalRieszTriple.extCondExpPos_smul hT hr hfn).2, ← smul_sub]
     · have hr' : 0 ≤ -r := neg_nonneg.mpr hr
-      have hpos : (r • f).1⁺ = (-r) • f.1⁻ := by
-        rw [show (r • f).1 = -((-r) • f.1) by simp [neg_smul], posPart_neg]
-        exact negPart_smul_of_nonneg hr' f.1
-      have hneg : (r • f).1⁻ = (-r) • f.1⁺ := by
-        rw [show (r • f).1 = -((-r) • f.1) by simp [neg_smul], negPart_neg]
-        exact posPart_smul_of_nonneg hr' f.1
+      have hpos : (r • f).val⁺ = (-r) • f.val⁻ := by
+        rw [show (r • f).val = -((-r) • f.val) by simp [neg_smul], posPart_neg]
+        exact negPart_smul_of_nonneg hr' f.val
+      have hneg : (r • f).val⁻ = (-r) • f.val⁺ := by
+        rw [show (r • f).val = -((-r) • f.val) by simp [neg_smul], negPart_neg]
+        exact posPart_smul_of_nonneg hr' f.val
       rw [hpos, hneg, (ConditionalRieszTriple.extCondExpPos_smul hT hr' hfn).2,
         (ConditionalRieszTriple.extCondExpPos_smul hT hr' hfp).2]
       simp [neg_smul, sub_eq_add_neg]; abel
 
-/-- Formula for `(hT.extCondExp f).1` on nonnegative `f : ↥hT.l1Space`. -/
+/-- Formula for `(hT.extCondExp f).val` on nonnegative `f : ↥hT.l1Space`. -/
 theorem ConditionalRieszTriple.extCondExp_of_nonneg (hT : ConditionalRieszTriple E e T)
     {f : ↥hT.l1Space} (hf : 0 ≤ f) :
-    (hT.extCondExp f).1 = hT.extCondExpPos f.1 := by
-  have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.1 := hf
+    (hT.extCondExp f).val = hT.extCondExpPos f.val := by
+  have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.val := hf
   dsimp only [ConditionalRieszTriple.extCondExp, LinearMap.coe_mk, AddHom.coe_mk]
   rw [posPart_eq_self.mpr hf0, negPart_eq_zero.mpr hf0,
     ConditionalRieszTriple.extCondExpPos_zero hT, sub_zero]
@@ -1000,12 +1005,12 @@ theorem ConditionalRieszTriple.conditionalRieszTriple_extCondExp
       (congrArg Subtype.val hf)
   have hstrict : PaperLib.LinearMap.IsStrictlyPositive hT.extCondExp :=
     LinearMap.isStrictlyPositive_iff_pos.mpr fun f hf ↦ by
-    have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.1 := hf.le
-    have hf1 : f.1 ∈ hT.l1Cone := by
-      have h2 := f.2
+    have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.val := hf.le
+    have hf1 : f.val ∈ hT.l1Cone := by
+      have h2 := f.property
       rw [ConditionalRieszTriple.mem_l1Space_iff, abs_of_nonneg hf0] at h2
       exact h2
-    have hpos_val : 0 < hT.extCondExpPos f.1 :=
+    have hpos_val : 0 < hT.extCondExpPos f.val :=
       lt_of_le_of_ne (ConditionalRieszTriple.extCondExpPos_nonneg hT hf1) fun h0 ↦
         hf.ne' (Subtype.ext ((ConditionalRieszTriple.extCondExpPos_eq_zero_iff hT hf1).mp h0.symm))
     rw [← ConditionalRieszTriple.extCondExp_of_nonneg hT hf.le] at hpos_val
@@ -1029,54 +1034,55 @@ theorem ConditionalRieszTriple.conditionalRieszTriple_extCondExp
          exact habs_le.trans (LinearMap.IsStrictlyPositive.monotone hstrict (hα₀ α hα))⟩
     have hglb_val : IsGLB (Subtype.val '' S) (0 : UniversalCompletion e hT.nonneg_unit) :=
       (ConditionalRieszTriple.isRegularSublattice_l1Space hT).isGLB ⟨s₀, hs₀⟩ hglb
-    let J := {s : S | s.1 ≤ s₀}
+    let J := {s : S | s.val ≤ s₀}
     have hneJ : Nonempty ↥J := ⟨⟨⟨s₀, hs₀⟩, show s₀ ≤ s₀ from le_rfl⟩⟩
-    have hdir_sub : DirectedOn (· ≤ ·) (Set.range fun j : J ↦ (s₀ - j.1.1).1) := by
+    have hdir_sub : DirectedOn (· ≤ ·) (Set.range fun j : J ↦ (s₀ - j.val.val).val) := by
       rintro _ ⟨⟨i, hi⟩, rfl⟩ _ ⟨⟨j, hj⟩, rfl⟩
-      obtain ⟨k, hk, hki, hkj⟩ := hdir i.1 i.2 j.1 j.2
-      refine ⟨(s₀ - k).1, ⟨⟨⟨k, hk⟩, hki.trans hi⟩, rfl⟩,
+      obtain ⟨k, hk, hki, hkj⟩ := hdir i.val i.property j.val j.property
+      refine ⟨(s₀ - k).val, ⟨⟨⟨k, hk⟩, hki.trans hi⟩, rfl⟩,
         sub_le_sub_left hki _, sub_le_sub_left hkj _⟩
-    have hlub_sub : IsLUB (Set.range fun j : J ↦ (s₀ - j.1.1).1) s₀.1 := by
-      refine ⟨by rintro _ ⟨⟨j, hj⟩, rfl⟩; exact sub_le_self _ (hglb.1 j.2), fun v hv ↦ ?_⟩
-      have hlb : s₀.1 - v ∈ lowerBounds (Subtype.val '' S) := by
+    have hlub_sub : IsLUB (Set.range fun j : J ↦ (s₀ - j.val.val).val) s₀.val := by
+      refine ⟨by rintro _ ⟨⟨j, hj⟩, rfl⟩; exact sub_le_self _ (hglb.1 j.property), fun v hv ↦ ?_⟩
+      have hlb : s₀.val - v ∈ lowerBounds (Subtype.val '' S) := by
         rintro _ ⟨s, hs, rfl⟩
         obtain ⟨k, hk, hks, hks₀⟩ := hdir s hs s₀ hs₀
-        have hvk : (s₀ - k).1 ≤ v := hv ⟨⟨⟨k, hk⟩, hks₀⟩, rfl⟩
+        have hvk : (s₀ - k).val ≤ v := hv ⟨⟨⟨k, hk⟩, hks₀⟩, rfl⟩
         exact (sub_le_iff_le_add.mpr (sub_le_iff_le_add'.mp hvk)).trans hks
       exact sub_nonpos.mp (hglb_val.2 hlb)
-    have hmem_sub : ∀ j : J, (s₀ - j.1.1).1 ∈ hT.l1Cone := fun j ↦ by
-      rw [← abs_of_nonneg (sub_nonneg.mpr j.2)]; exact (s₀ - j.1).2
-    have hbdd_sub : BddAbove (Set.range fun j : J ↦ hT.extCondExpPos (s₀ - j.1.1).1) :=
-      ⟨hT.extCondExpPos s₀.1, by
+    have hmem_sub : ∀ j : J, (s₀ - j.val.val).val ∈ hT.l1Cone := fun j ↦ by
+      rw [← abs_of_nonneg (sub_nonneg.mpr j.property)]; exact (s₀ - j.val.val).property
+    have hbdd_sub : BddAbove (Set.range fun j : J ↦ hT.extCondExpPos (s₀ - j.val.val).val) :=
+      ⟨hT.extCondExpPos s₀.val, by
         rintro _ ⟨⟨j, hj⟩, rfl⟩
         exact ConditionalRieszTriple.extCondExpPos_mono hT (sub_nonneg.mpr hj)
-          (sub_le_self _ (hglb.1 j.2)) (by rw [← abs_of_nonneg (hglb.1 hs₀)]; exact s₀.2)⟩
+          (sub_le_self _ (hglb.1 j.property))
+          (by rw [← abs_of_nonneg (hglb.1 hs₀)]; exact s₀.property)⟩
     have hconv := (ConditionalRieszTriple.extCondExpPos_orderContinuous_below hT
       hdir_sub hmem_sub hlub_sub hbdd_sub).2
     have hle_s₀ : hT.extCondExp s₀ ≤ hT.extCondExp s₀ - w := by
-      change (hT.extCondExp s₀).1 ≤ (hT.extCondExp s₀ - w).1
+      change (hT.extCondExp s₀).val ≤ (hT.extCondExp s₀ - w).val
       rw [ConditionalRieszTriple.extCondExp_of_nonneg hT (hglb.1 hs₀)]
       refine hconv.2 ?_
       rintro _ ⟨j, rfl⟩
       dsimp only
-      rw [← ConditionalRieszTriple.extCondExp_of_nonneg hT (sub_nonneg.mpr j.2)]
-      have hle_j : hT.extCondExp (s₀ - j.1.1) ≤ hT.extCondExp s₀ - w := by
+      rw [← ConditionalRieszTriple.extCondExp_of_nonneg hT (sub_nonneg.mpr j.property)]
+      have hle_j : hT.extCondExp (s₀ - j.val.val) ≤ hT.extCondExp s₀ - w := by
         rw [map_sub]
-        exact sub_le_sub_left (hw ⟨j.1.1, j.1.2, rfl⟩) _
+        exact sub_le_sub_left (hw ⟨j.val.val, j.val.property, rfl⟩) _
       exact hle_j
     have hw_le := add_le_add_left hle_s₀ (-hT.extCondExp s₀)
     simpa [sub_eq_add_neg] using hw_le
   have hidem : ∀ f : ↥hT.l1Space, hT.extCondExp (hT.extCondExp f) = hT.extCondExp f := by
     intro f
     have hfp := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (posPart_nonneg f.1) (posPart_le_abs' f.1) f.2
+      (posPart_nonneg f.val) (posPart_le_abs' f.val) f.property
     have hfn := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-      (negPart_nonneg f.1) (negPart_le_abs' f.1) f.2
+      (negPart_nonneg f.val) (negPart_le_abs' f.val) f.property
     have hTp := ConditionalRieszTriple.extCondExpPos_mem_l1Cone hT hfp
     have hTn := ConditionalRieszTriple.extCondExpPos_mem_l1Cone hT hfn
-    let u₁ : ↥hT.l1Space := ⟨hT.extCondExpPos f.1⁺, by
+    let u₁ : ↥hT.l1Space := ⟨hT.extCondExpPos f.val⁺, by
       rw [ConditionalRieszTriple.mem_l1Space_iff, abs_of_nonneg hTp.1]; exact hTp⟩
-    let u₂ : ↥hT.l1Space := ⟨hT.extCondExpPos f.1⁻, by
+    let u₂ : ↥hT.l1Space := ⟨hT.extCondExpPos f.val⁻, by
       rw [ConditionalRieszTriple.mem_l1Space_iff, abs_of_nonneg hTn.1]; exact hTn⟩
     have hu₁_eq : hT.extCondExp u₁ = u₁ := by
       apply Subtype.ext
@@ -1097,13 +1103,13 @@ theorem ConditionalRieszTriple.conditionalRieszTriple_extCondExp
     obtain ⟨s₀, hs₀⟩ := hne
     obtain ⟨b, hb⟩ := hbdd
     obtain ⟨u, hu⟩ := IsDedekindComplete.exists_isLUB (S := Subtype.val '' S)
-      ⟨s₀.1, s₀, hs₀, rfl⟩ ⟨b.1, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
-    have hfix : ∀ s ∈ S, hT.extCondExp s.1 = s.1 := fun s _ ↦ by
-      obtain ⟨g, hg⟩ := s.2
+      ⟨s₀.val, s₀, hs₀, rfl⟩ ⟨b.val, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
+    have hfix : ∀ s ∈ S, hT.extCondExp s.val = s.val := fun s _ ↦ by
+      obtain ⟨g, hg⟩ := s.property
       rw [← hg, hidem]
     have hub_Tu : hT.extCondExp u ∈ upperBounds (Subtype.val '' S) := by
       rintro _ ⟨s, hs, rfl⟩
-      calc s.1 = hT.extCondExp s.1 := (hfix s hs).symm
+      calc s.val = hT.extCondExp s.val := (hfix s hs).symm
         _ ≤ hT.extCondExp u :=
           LinearMap.IsStrictlyPositive.monotone hstrict (hu.1 ⟨s, hs, rfl⟩)
     have hu_le_Tu : u ≤ hT.extCondExp u := hu.2 hub_Tu

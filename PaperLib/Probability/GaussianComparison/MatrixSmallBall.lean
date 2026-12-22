@@ -458,23 +458,23 @@ private lemma gordonPrimalVal_le_ellOne_of_mem {m p : ℕ} (hm : 1 ≤ m) (hp : 
     ⟨0, fun i ↦ by simp [inv_nonneg.mpr hm_pos.le]⟩
   obtain ⟨h, hh, hlt⟩ := hG
   have hbd_y (x : S_x) : BddAbove (Set.range fun y : S_y ↦
-      gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G x.1 y.1) := by
-    refine ⟨(m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin x.1) i|, ?_⟩
+      gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G x.val y.val) := by
+    refine ⟨(m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin x.val) i|, ?_⟩
     rintro _ ⟨y, rfl⟩
     dsimp only
     rw [gordonPrimalKernel_def, add_zero, PiLp.inner_apply]
     simp only [RCLike.inner_apply, starRingEnd_apply, star_trivial, Matrix.toLpLin_apply]
-    calc ∑ i : Fin m, (G *ᵥ x.1.ofLp) i * y.1 i
-        ≤ ∑ i : Fin m, |(G *ᵥ x.1.ofLp) i * y.1 i| :=
+    calc ∑ i : Fin m, (G *ᵥ x.val.ofLp) i * y.val i
+        ≤ ∑ i : Fin m, |(G *ᵥ x.val.ofLp) i * y.val i| :=
           Finset.sum_le_sum fun i _ ↦ le_abs_self _
-      _ = ∑ i : Fin m, |y.1 i| * |(G *ᵥ x.1.ofLp) i| := by
+      _ = ∑ i : Fin m, |y.val i| * |(G *ᵥ x.val.ofLp) i| := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [abs_mul, mul_comm]
-      _ ≤ ∑ i : Fin m, (m : ℝ)⁻¹ * |(G *ᵥ x.1.ofLp) i| := Finset.sum_le_sum fun i _ ↦
-          mul_le_mul_of_nonneg_right (y.2 i) (abs_nonneg _)
-      _ = (m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin x.1) i| := by
+      _ ≤ ∑ i : Fin m, (m : ℝ)⁻¹ * |(G *ᵥ x.val.ofLp) i| := Finset.sum_le_sum fun i _ ↦
+          mul_le_mul_of_nonneg_right (y.property i) (abs_nonneg _)
+      _ = (m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin x.val) i| := by
           rw [← Finset.mul_sum]; rfl
   have hbd_x : BddBelow (Set.range fun x : S_x ↦
-      ⨆ y : S_y, gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G x.1 y.1) := by
+      ⨆ y : S_y, gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G x.val y.val) := by
     have : Nonempty S_y := hSy_ne.to_subtype
     refine ⟨-((m : ℝ)⁻¹ * ∑ i : Fin m, ∑ j : Fin p, |G i j|), ?_⟩
     rintro _ ⟨x, rfl⟩
@@ -484,19 +484,19 @@ private lemma gordonPrimalVal_le_ellOne_of_mem {m p : ℕ} (hm : 1 ≤ m) (hp : 
     exact neg_nonpos.mpr (mul_nonneg (inv_nonneg.mpr hm_pos.le)
       (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _))
   have hsup_le :
-      (⨆ y : S_y, gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G h y.1) ≤
+      (⨆ y : S_y, gordonPrimalKernel (fun _ _ ↦ (0 : ℝ)) G h y.val) ≤
         (m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin h) i| := by
     have : Nonempty S_y := hSy_ne.to_subtype
     refine ciSup_le fun y ↦ ?_
     rw [gordonPrimalKernel_def, add_zero, PiLp.inner_apply]
     simp only [RCLike.inner_apply, starRingEnd_apply, star_trivial, Matrix.toLpLin_apply]
-    calc ∑ i : Fin m, (G *ᵥ h.ofLp) i * y.1 i
-        ≤ ∑ i : Fin m, |(G *ᵥ h.ofLp) i * y.1 i| :=
+    calc ∑ i : Fin m, (G *ᵥ h.ofLp) i * y.val i
+        ≤ ∑ i : Fin m, |(G *ᵥ h.ofLp) i * y.val i| :=
           Finset.sum_le_sum fun i _ ↦ le_abs_self _
-      _ = ∑ i : Fin m, |y.1 i| * |(G *ᵥ h.ofLp) i| := by
+      _ = ∑ i : Fin m, |y.val i| * |(G *ᵥ h.ofLp) i| := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [abs_mul, mul_comm]
       _ ≤ ∑ i : Fin m, (m : ℝ)⁻¹ * |(G *ᵥ h.ofLp) i| := Finset.sum_le_sum fun i _ ↦
-          mul_le_mul_of_nonneg_right (y.2 i) (abs_nonneg _)
+          mul_le_mul_of_nonneg_right (y.property i) (abs_nonneg _)
       _ = (m : ℝ)⁻¹ * ∑ i : Fin m, |(G.toEuclideanLin h) i| := by
           rw [← Finset.mul_sum]; rfl
   rw [gordonPrimalVal_def, gordonMinMax_def]
@@ -590,35 +590,36 @@ private lemma gordonAuxVal_gt_of_good {m p : ℕ} (hm : 1 ≤ m) (hp : 1 ≤ p)
       _ ≤ ⟪y₀, WithLp.toLp 2 g⟫ + ‖y₀‖ * ⟪x, WithLp.toLp 2 h_p⟫ := by
           linarith [hterm1, hterm2]
   have hbd_y (x : S_x) : BddAbove (Set.range fun y : S_y ↦
-      gordonAuxKernel (fun _ _ ↦ (0 : ℝ)) g h_p x.1 y.1) := by
-    have hx_norm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+      gordonAuxKernel (fun _ _ ↦ (0 : ℝ)) g h_p x.val y.val) := by
+    have hx_norm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     refine ⟨(∑ i : Fin m, (m : ℝ)⁻¹ * |g i|) + (√(m : ℝ) * (m : ℝ)⁻¹) * ‖WithLp.toLp 2 h_p‖, ?_⟩
     rintro _ ⟨y, rfl⟩
     dsimp only
     rw [gordonAuxKernel_def, add_zero, hx_norm, one_mul, PiLp.inner_apply]
     simp only [RCLike.inner_apply, starRingEnd_apply, star_trivial]
-    have h1 : ∑ i : Fin m, g i * y.1 i ≤ ∑ i : Fin m, (m : ℝ)⁻¹ * |g i| :=
+    have h1 : ∑ i : Fin m, g i * y.val i ≤ ∑ i : Fin m, (m : ℝ)⁻¹ * |g i| :=
       Finset.sum_le_sum fun i _ ↦ (le_abs_self _).trans <| by
-        rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right (y.2 i) (abs_nonneg _)
-    have hy_norm : ‖y.1‖ ≤ √(m : ℝ) * (m : ℝ)⁻¹ := by
-      have hsq : ‖y.1‖ ^ 2 ≤ (√(m : ℝ) * (m : ℝ)⁻¹) ^ 2 := by
+        rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right (y.property i) (abs_nonneg _)
+    have hy_norm : ‖y.val‖ ≤ √(m : ℝ) * (m : ℝ)⁻¹ := by
+      have hsq : ‖y.val‖ ^ 2 ≤ (√(m : ℝ) * (m : ℝ)⁻¹) ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq]
-        calc ∑ i : Fin m, ‖y.1 i‖ ^ 2
+        calc ∑ i : Fin m, ‖y.val i‖ ^ 2
             ≤ ∑ _ : Fin m, ((m : ℝ)⁻¹) ^ 2 := Finset.sum_le_sum fun i _ ↦ by
               rw [Real.norm_eq_abs]
-              exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).mpr (y.2 i)
+              exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).mpr (y.property i)
           _ = (√(m : ℝ) * (m : ℝ)⁻¹) ^ 2 := by
               simp [mul_pow, Real.sq_sqrt hm_pos.le]
-      nlinarith [norm_nonneg y.1, mul_nonneg (Real.sqrt_nonneg m) (inv_nonneg.mpr hm_pos.le)]
-    have h2 : ‖y.1‖ * ⟪x.1, WithLp.toLp 2 h_p⟫ ≤ (√(m : ℝ) * (m : ℝ)⁻¹) * ‖WithLp.toLp 2 h_p‖ := by
-      have hinner : ⟪x.1, WithLp.toLp 2 h_p⟫ ≤ ‖WithLp.toLp 2 h_p‖ :=
+      nlinarith [norm_nonneg y.val, mul_nonneg (Real.sqrt_nonneg m) (inv_nonneg.mpr hm_pos.le)]
+    have h2 : ‖y.val‖ * ⟪x.val, WithLp.toLp 2 h_p⟫ ≤
+        (√(m : ℝ) * (m : ℝ)⁻¹) * ‖WithLp.toLp 2 h_p‖ := by
+      have hinner : ⟪x.val, WithLp.toLp 2 h_p⟫ ≤ ‖WithLp.toLp 2 h_p‖ :=
         (real_inner_le_norm _ _).trans_eq (by rw [hx_norm, one_mul])
-      exact (mul_le_mul_of_nonneg_left hinner (norm_nonneg y.1)).trans
+      exact (mul_le_mul_of_nonneg_left hinner (norm_nonneg y.val)).trans
         (mul_le_mul_of_nonneg_right hy_norm (norm_nonneg _))
     exact add_le_add h1 h2
   rw [gordonAuxVal_def, gordonMinMax_def]
   refine lt_of_lt_of_le hc₀ (le_ciInf fun x ↦ ?_)
-  exact (hpt x.1 x.2).trans (le_ciSup (hbd_y x) ⟨y₀, hy₀_mem⟩)
+  exact (hpt x.val x.property).trans (le_ciSup (hbd_y x) ⟨y₀, hy₀_mem⟩)
 
 private lemma measureReal_pi_norm_div_sqrt_gt_le {m p : ℕ} (hm : 1 ≤ m) {θ η : ℝ}
     (hθ0 : 0 ≤ θ) (hη : 0 < η) (hmp : (p : ℝ) ≤ θ * (m : ℝ)) :
@@ -866,12 +867,12 @@ private lemma measurableSet_ellOne_smallBall (m p : ℕ) (c : ℝ) :
     let F : Matrix (Fin m) (Fin p) ℝ → EuclideanSpace ℝ (Fin p) → ℝ :=
       fun G h ↦ (m : ℝ)⁻¹ * ∑ j : Fin m, |(G.toEuclideanLin h) j|
     let mInf : Matrix (Fin m) (Fin p) ℝ → ℝ := fun G ↦ ⨅ h : S_x, F G h
-    have hF_nonneg (G : Matrix (Fin m) (Fin p) ℝ) (h : S_x) : 0 ≤ F G h.1 := by
+    have hF_nonneg (G : Matrix (Fin m) (Fin p) ℝ) (h : S_x) : 0 ≤ F G h.val := by
       dsimp only [F]
       exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg m))
         (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
     have hF_bdd (G : Matrix (Fin m) (Fin p) ℝ) :
-        BddBelow (Set.range fun h : S_x ↦ F G h.1) :=
+        BddBelow (Set.range fun h : S_x ↦ F G h.val) :=
       ⟨0, Set.forall_mem_range.mpr (hF_nonneg G)⟩
     have hset :
         {G : Matrix (Fin m) (Fin p) ℝ |
@@ -880,33 +881,33 @@ private lemma measurableSet_ellOne_smallBall (m p : ℕ) (c : ℝ) :
       ext G
       simp only [mem_ofPred_eq, mem_preimage, mem_Iio, mInf]
       rw [ciInf_lt_iff (hF_bdd G)]
-      exact ⟨fun ⟨h, hh, hlt⟩ ↦ ⟨⟨h, hh⟩, hlt⟩, fun ⟨h, hlt⟩ ↦ ⟨h.1, h.2, hlt⟩⟩
+      exact ⟨fun ⟨h, hh, hlt⟩ ↦ ⟨⟨h, hh⟩, hlt⟩, fun ⟨h, hlt⟩ ↦ ⟨h.val, h.property, hlt⟩⟩
     have hmInf_cont : Continuous mInf := by
       refine continuous_iff_continuousAt.mpr fun G₀ ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
       have hδ_cont : Continuous (fun G : Matrix (Fin m) (Fin p) ℝ ↦
           (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r|) := by fun_prop
       refine ((hδ_cont.tendsto G₀).eventually (by simpa using gt_mem_nhds hε)).mono fun G hG ↦ ?_
       have hpt (h : S_x) :
-          |F G h.1 - F G₀ h.1| ≤ (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r| := by
-        have hnorm : ‖h.1‖ = 1 := mem_sphere_zero_iff_norm.mp h.2
+          |F G h.val - F G₀ h.val| ≤ (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r| := by
+        have hnorm : ‖h.val‖ = 1 := mem_sphere_zero_iff_norm.mp h.property
         dsimp only [F]
         rw [← mul_sub, abs_mul, abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg m))]
         refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg m))
         rw [← Finset.sum_sub_distrib]
         refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
         refine (abs_abs_sub_abs_le_abs_sub _ _).trans ?_
-        have hdiff : (G.toEuclideanLin h.1) j - (G₀.toEuclideanLin h.1) j =
-            ∑ r : Fin p, (G j r - G₀ j r) * h.1 r := by
+        have hdiff : (G.toEuclideanLin h.val) j - (G₀.toEuclideanLin h.val) j =
+            ∑ r : Fin p, (G j r - G₀ j r) * h.val r := by
           simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, ← Finset.sum_sub_distrib,
             sub_mul]
         rw [hdiff]
         refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r _ ↦ ?_)
         rw [abs_mul]
-        have hr : |h.1 r| ≤ 1 := by
-          simpa [Real.norm_eq_abs, hnorm] using PiLp.norm_apply_le h.1 r
+        have hr : |h.val r| ≤ 1 := by
+          simpa [Real.norm_eq_abs, hnorm] using PiLp.norm_apply_le h.val r
         exact mul_le_of_le_one_right (abs_nonneg _) hr
       have hle (A B : Matrix (Fin m) (Fin p) ℝ)
-          (hAB : ∀ h : S_x, F A h.1 ≤ F B h.1 +
+          (hAB : ∀ h : S_x, F A h.val ≤ F B h.val +
             (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r|) :
           mInf A - mInf B ≤ (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r| := by
         have hlow : mInf A - (m : ℝ)⁻¹ * ∑ j : Fin m, ∑ r : Fin p, |G j r - G₀ j r| ≤ mInf B :=

@@ -58,6 +58,12 @@ interpolation, continuous surrogate maximization, and concrete three-anchor shar
   `Optimization.not_isSOS2Weights_nonadjacent_midpoint`,
   `Optimization.sos2_lp_relaxation_gap_witness`,
   `Optimization.sos2_quadratic_strict_interior_improvement_witness`.
+
+## References
+
+* Kayla Cummings, Vikrant Vaze, Özlem Ergun, Cynthia Barnhart, *Multimodal Transportation
+  Pricing Alliance Design: Large-Scale Optimization for Rapid Gains*, arXiv:2301.03414 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

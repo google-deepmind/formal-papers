@@ -6,10 +6,14 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weakly Continuous Hilbert Realizations and Countable Haagerup Expansions
@@ -46,7 +50,7 @@ extension, countable orthonormal series expansions, and closed-subspace lifting:
   `InnerProductSpace.exists_weaklyContinuous_dense_inner_eq`,
   `InnerProductSpace.exists_weakLimit_left`, `InnerProductSpace.exists_weakLimit_right`,
   `InnerProductSpace.exists_tendsto_toWeakSpace_of_dense_span`.
-* `InnerProductSpace.countable_of_orthonormal`, `InnerProductSpace.exists_nat_orthonormal_or_zero`,
+* `InnerProductSpace.exists_nat_orthonormal_or_zero`,
   `InnerProductSpace.exists_nat_series_of_hilbert_inner_eq`,
   `InnerProductSpace.inner_left_mem_of_dense_span`,
   `InnerProductSpace.inner_right_mem_of_dense_span`,
@@ -58,6 +62,11 @@ extension, countable orthonormal series expansions, and closed-subspace lifting:
   `InnerProductSpace.witness_unbounded_no_weakLimit_of_dense_span`,
   `InnerProductSpace.witness_unbounded_not_mem_c0_of_dense_span`,
   `InnerProductSpace.witness_nonseparable_lp_setNat_no_nat_parseval`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -161,8 +170,7 @@ theorem continuous_toWeakSpace_iff_forall_eval [CommSemiring 𝕜] [TopologicalS
     [TopologicalSpace E] [TopologicalSpace α] {f : α → E} :
     Continuous (fun x ↦ toWeakSpace 𝕜 E (f x)) ↔
       ∀ φ : StrongDual 𝕜 E, Continuous (fun x ↦ φ (f x)) :=
-  ⟨fun hf φ ↦ (WeakBilin.eval_continuous _ φ).comp hf,
-    fun h ↦ WeakBilin.continuous_of_continuous_eval _ h⟩
+  (WeakSpace.isWeak (𝕜 := 𝕜) (E := E)).continuous_iff
 
 section Hilbert
 
@@ -334,7 +342,7 @@ theorem exists_weaklyContinuous_dense_inner_eq_of_norm_le
     intro h hh
     exact Subtype.ext (inner_self_eq_zero.mp (inner_eq_zero_of_mem_topologicalClosure_span
       (f := v₁) (fun y ↦ (Submodule.mem_orthogonal _ h).mp hh (v' y)
-        (Submodule.subset_span ⟨y, rfl⟩)) h.2))
+        (Submodule.subset_span ⟨y, rfl⟩)) h.property))
   have hu'_dense : Dense (Submodule.span 𝕜 (Set.range u') : Set H') := by
     rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
       Submodule.eq_bot_iff]
@@ -344,7 +352,7 @@ theorem exists_weaklyContinuous_dense_inner_eq_of_norm_le
         (Submodule.mem_orthogonal _ h).mp hh (u' x) (Submodule.subset_span ⟨x, rfl⟩)
       simpa only [u', Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right] using h1
     exact Subtype.ext (inner_self_eq_zero.mp
-      (inner_eq_zero_of_mem_topologicalClosure_span hu_zero (hH'_le h.2)))
+      (inner_eq_zero_of_mem_topologicalClosure_span hu_zero (hH'_le h.property)))
   have hu'_cont : Continuous (fun x ↦ toWeakSpace 𝕜 H' (u' x)) := by
     refine continuous_toWeakSpace_of_bounded_of_dense_span
       (fun x ↦ (hu'_norm x).trans (hu x)) hv'_dense ?_
@@ -427,17 +435,19 @@ theorem exists_weakLimit_left {l : Filter ι} [l.NeBot] {u : ι → H} {M : ℝ}
       obtain ⟨cx, hcx⟩ := hx
       exact ⟨c * cx, by simpa only [inner_smul_right] using hcx.const_mul c⟩
   let L₀ : D →ₗ[𝕜] 𝕜 :=
-    { toFun := fun w ↦ Classical.choose (hD w.1 w.2)
-      map_add' := fun x y ↦ tendsto_nhds_unique (Classical.choose_spec (hD (x + y).1 (x + y).2))
+    { toFun := fun w ↦ Classical.choose (hD w.val w.property)
+      map_add' := fun x y ↦ tendsto_nhds_unique (Classical.choose_spec (hD (x + y).val (x +
+        y).property))
         (by simpa only [Submodule.coe_add, inner_add_right] using
-          (Classical.choose_spec (hD x.1 x.2)).add (Classical.choose_spec (hD y.1 y.2)))
+          (Classical.choose_spec (hD x.val x.property)).add (Classical.choose_spec
+            (hD y.val y.property)))
       map_smul' := fun c x ↦ by
         simpa only [RingHom.id_apply, smul_eq_mul] using tendsto_nhds_unique
-          (Classical.choose_spec (hD (c • x).1 (c • x).2))
+          (Classical.choose_spec (hD (c • x).val (c • x).property))
           (by simpa only [Submodule.coe_smul, inner_smul_right] using
-            (Classical.choose_spec (hD x.1 x.2)).const_mul c) }
+            (Classical.choose_spec (hD x.val x.property)).const_mul c) }
   have hL₀_bound : ∀ w : D, ‖L₀ w‖ ≤ M * ‖D.subtype w‖ := fun w ↦ by
-    refine le_of_tendsto (Classical.choose_spec (hD w.1 w.2)).norm ?_
+    refine le_of_tendsto (Classical.choose_spec (hD w.val w.property)).norm ?_
     filter_upwards [hu] with i hi
     exact (norm_inner_le_norm (u i) (w : H)).trans (mul_le_mul_of_nonneg_right hi (norm_nonneg _))
   have hd_sub : DenseRange (D.subtype : D →ₗ[𝕜] H) := by
@@ -490,28 +500,6 @@ end WeakLimit
 
 section CountableExpansion
 
-/-- Every orthonormal family in a separable inner product space has a countable index type. -/
-theorem countable_of_orthonormal {ι 𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
-    [InnerProductSpace 𝕜 H] [TopologicalSpace.SeparableSpace H] {v : ι → H}
-    (hv : Orthonormal 𝕜 v) : Countable ι := by
-  refine Pairwise.countable_of_isOpen_disjoint
-    (s := fun i ↦ Metric.ball (v i) (1 / 2)) ?_
-    (fun _ ↦ Metric.isOpen_ball) (fun _ ↦ Metric.nonempty_ball.mpr (by norm_num))
-  intro i j hij
-  dsimp only [Function.onFun]
-  rw [Set.disjoint_left]
-  intro z hzi hzj
-  have hzi' : dist z (v i) < 1 / 2 := by simpa only [Metric.mem_ball, dist_comm] using hzi
-  have hzj' : dist z (v j) < 1 / 2 := by simpa only [Metric.mem_ball] using hzj
-  have hdist_lt : dist (v i) (v j) < 1 :=
-    (dist_triangle _ z _).trans_lt (by rw [dist_comm (v i) z]; linarith)
-  have hdist_sq : dist (v i) (v j) ^ 2 = 2 := by
-    rw [dist_eq_norm, sub_eq_add_neg, sq,
-      norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜) (v i) (-v j)
-        (by rw [inner_neg_right, hv.2 hij, neg_zero]), norm_neg, hv.1 i, hv.1 j]
-    norm_num
-  nlinarith [dist_nonneg (x := v i) (y := v j)]
-
 /-- Every separable Hilbert space admits a `ℕ`-indexed sequence `e : ℕ → H` consisting of a
 countable orthonormal basis (padded with `0` if finite-dimensional) satisfying the unconditional
 inner-product and Parseval series identities. -/
@@ -526,7 +514,7 @@ theorem exists_nat_orthonormal_or_zero (𝕜 H : Type*) [RCLike 𝕜]
       (∀ x : H, HasSum (fun n ↦ ‖⟪x, e n⟫_𝕜‖ ^ 2) (‖x‖ ^ 2)) := by
   classical
   obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 H
-  have hw_count : Countable w := countable_of_orthonormal b.orthonormal
+  have hw_count : Countable w := b.orthonormal.countable_of_separableSpace
   obtain ⟨g, hg⟩ := Countable.exists_injective_nat w
   let e : ℕ → H := Function.extend g b (fun _ ↦ 0)
   have he_apply (i : w) : e (g i) = b i := hg.extend_apply b (fun _ ↦ 0) i
@@ -551,7 +539,7 @@ theorem exists_nat_orthonormal_or_zero (𝕜 H : Type*) [RCLike 𝕜]
     · simpa only [Function.comp_def, he_apply] using b.hasSum_inner_mul_inner x y
   · refine (hg.hasSum_iff (f := fun n ↦ ‖⟪x, e n⟫_𝕜‖ ^ 2) ?_).mp ?_
     · intro n hn; simp only [he_off hn, inner_zero_right, norm_zero, sq, mul_zero]
-    · simpa only [Function.comp_def, he_apply, norm_inner_symm] using b.hasSum_norm_sq_inner x
+    · simpa only [Function.comp_def, he_apply, norm_inner_symm] using b.hasSum_norm_inner_sq x
 
 /-- **Countable ONB / Haagerup series expansion**: on a separable complex Hilbert space `H`, any
 two families `u : α → H` and `v : β → H` admit sequences `φ : ℕ → α → ℂ` and `ψ : ℕ → β → ℂ`

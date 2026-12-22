@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.Lie.Abelianization
 public import PaperLib.Algebra.Lie.Generation
+public import PaperLib.Algebra.Lie.Homology.Capability
 public import PaperLib.Algebra.Lie.NilpotentGeneration
 public import PaperLib.Algebra.Lie.OuterAction
 public import PaperLib.Algebra.Lie.SchurMultiplier.Heisenberg
@@ -34,11 +35,12 @@ algebras:
    `d` elements together with finite-dimensionality of `derivedSeries K L 1` forces
    `L ⧸ center K L` to be finite-dimensional with
    `finrank K (L ⧸ center K L) ≤ d * finrank K (derivedSeries K L 1)`.
-3. **Capable Lie algebras (`LieAlgebra.IsCapable'`) and Heisenberg capability**:
-   The class `LieAlgebra.IsCapable' R L` (`∃ E, Nonempty ((E ⧸ center R E) ≃ₗ⁅R⁆ L)`), invariance
-   under `LieEquiv`, non-capability of nontrivial one-generated Lie algebras, and the capability
-   criterion for `SymplecticHeisenbergLie R m × AbelianLie M` (`1 ≤ m`): capable if and only if
-   `m = 1`.
+3. **Capable Lie algebras and Heisenberg capability**:
+   Using the canonical capability class `LieAlgebra.IsCapable` from
+   `PaperLib.Algebra.Lie.Homology.Capability` (re-exported via the compatibility alias
+   `LieAlgebra.IsCapable'`), proves non-capability of nontrivial one-generated Lie algebras and the
+   capability criterion for `SymplecticHeisenbergLie R m × AbelianLie M` (`1 ≤ m`): capable if and
+   only if `m = 1`.
 
 ## Main declarations
 
@@ -52,7 +54,8 @@ algebras:
   `LieAlgebra.finiteDimensional_quotient_center_of_derived`,
   `LieAlgebra.finrank_quotient_center_le_mul_finrank_derived`,
   `LieAlgebra.finrank_quotient_center_le_minGen_mul_finrank_derived`.
-* `LieAlgebra.IsCapable'`, `LieAlgebra.isCapable_congr`,
+* `LieAlgebra.IsCapable'` (compatibility alias for `LieAlgebra.IsCapable`),
+  `LieAlgebra.not_isCapable_of_nontrivial_of_isGeneratedByCard_one`,
   `LieAlgebra.not_isCapable_heisenberg_prod_of_two_le`,
   `LieAlgebra.isCapable_heisenberg_one_prod_abelianLie`,
   `LieAlgebra.isCapable_heisenberg_prod_abelianLie_iff`.
@@ -331,9 +334,9 @@ private lemma derived_le_span_strict_pairs {m : ℕ}
     (g : Fin m → L) (hg : ∀ i, (center K L).mkQ (g i) = b i) :
     (derivedSeries K L 1).toSubmodule ≤
       Submodule.span K
-        (Set.range fun p : {ij : Fin m × Fin m // ij.1 < ij.2} ↦ ⁅g p.1.1, g p.1.2⁆) := by
+        (Set.range fun p : {ij : Fin m × Fin m // ij.1 < ij.2} ↦ ⁅g p.val.1, g p.val.2⁆) := by
   let P := Submodule.span K
-    (Set.range fun p : {ij : Fin m × Fin m // ij.1 < ij.2} ↦ ⁅g p.1.1, g p.1.2⁆)
+    (Set.range fun p : {ij : Fin m × Fin m // ij.1 < ij.2} ↦ ⁅g p.val.1, g p.val.2⁆)
   have hpair : ∀ i j : Fin m, ⁅g i, g j⁆ ∈ P := by
     intro i j
     rcases lt_trichotomy i j with hij | rfl | hji
@@ -394,24 +397,25 @@ private lemma two_mul_card_strict_pairs (m : ℕ) :
       classical
       let emb1 : {ij : Fin n × Fin n // ij.1 < ij.2} ↪
           {ij : Fin (n + 1) × Fin (n + 1) // ij.1 < ij.2} :=
-        ⟨fun p ↦ ⟨(p.1.1.castSucc, p.1.2.castSucc), Fin.castSucc_lt_castSucc_iff.mpr p.2⟩,
+        ⟨fun p ↦ ⟨(p.val.1.castSucc, p.val.2.castSucc), Fin.castSucc_lt_castSucc_iff.mpr
+            p.property⟩,
           fun p q h ↦ by
             apply Subtype.ext
             apply Prod.ext
-            · exact Fin.castSucc_injective _ (congrArg (fun z ↦ z.1.1) h)
-            · exact Fin.castSucc_injective _ (congrArg (fun z ↦ z.1.2) h)⟩
+            · exact Fin.castSucc_injective _ (congrArg (fun z ↦ z.val.1) h)
+            · exact Fin.castSucc_injective _ (congrArg (fun z ↦ z.val.2) h)⟩
       let emb2 : Fin n ↪ {ij : Fin (n + 1) × Fin (n + 1) // ij.1 < ij.2} :=
         ⟨fun i ↦ ⟨(i.castSucc, Fin.last n), Fin.castSucc_lt_last i⟩,
-          fun i j h ↦ Fin.castSucc_injective _ (congrArg (fun z ↦ z.1.1) h)⟩
+          fun i j h ↦ Fin.castSucc_injective _ (congrArg (fun z ↦ z.val.1) h)⟩
       let eSum : {ij : Fin n × Fin n // ij.1 < ij.2} ⊕ Fin n ≃
           {ij : Fin (n + 1) × Fin (n + 1) // ij.1 < ij.2} :=
         Equiv.ofBijective (Sum.elim emb1 emb2) ⟨by
           rintro (p | i) (q | j) h
           · exact congrArg Sum.inl (emb1.injective h)
           · exfalso
-            exact (Fin.castSucc_lt_last p.1.2).ne (congrArg (fun z ↦ z.1.2) h)
+            exact (Fin.castSucc_lt_last p.val.2).ne (congrArg (fun z ↦ z.val.2) h)
           · exfalso
-            exact (Fin.castSucc_lt_last q.1.2).ne (congrArg (fun z ↦ z.1.2) h).symm
+            exact (Fin.castSucc_lt_last q.val.2).ne (congrArg (fun z ↦ z.val.2) h).symm
           · exact congrArg Sum.inr (emb2.injective h), by
           rintro ⟨⟨a, b⟩, hab⟩
           rcases Fin.eq_castSucc_or_eq_last b with ⟨b', rfl⟩ | rfl
@@ -443,7 +447,7 @@ theorem finiteDimensional_derived_of_quotient_center
   have hle := derived_le_span_strict_pairs b g hg
   let S : Finset L := Finset.univ.image
     (fun p : {ij : Fin (Module.finrank K (L ⧸ center K L)) ×
-        Fin (Module.finrank K (L ⧸ center K L)) // ij.1 < ij.2} ↦ ⁅g p.1.1, g p.1.2⁆)
+        Fin (Module.finrank K (L ⧸ center K L)) // ij.1 < ij.2} ↦ ⁅g p.val.1, g p.val.2⁆)
   have hfg : (Submodule.span K (S : Set L)).FG := Submodule.fg_span (Finset.finite_toSet S)
   have hfin : FiniteDimensional K (Submodule.span K (S : Set L)) :=
     Module.Finite.iff_fg.mpr hfg
@@ -466,7 +470,7 @@ theorem two_mul_finrank_derived_le_finrank_quotient_center
   have hle := derived_le_span_strict_pairs b g hg
   let idx := {ij : Fin (Module.finrank K (L ⧸ center K L)) ×
       Fin (Module.finrank K (L ⧸ center K L)) // ij.1 < ij.2}
-  let S : Finset L := Finset.univ.image (fun p : idx ↦ ⁅g p.1.1, g p.1.2⁆)
+  let S : Finset L := Finset.univ.image (fun p : idx ↦ ⁅g p.val.1, g p.val.2⁆)
   have hsub : (derivedSeries K L 1).toSubmodule ≤ Submodule.span K (S : Set L) := by
     simpa [S] using hle
   have hfd : FiniteDimensional K (Submodule.span K (S : Set L)) :=
@@ -489,7 +493,7 @@ theorem two_mul_finrank_derived_le_finrank_quotient_center
 private noncomputable def commutatorTupleFromQuotient
     (S : Finset (L ⧸ center K L)) :
     (L ⧸ center K L) →ₗ[K] (S → derivedSeries K L 1) := by
-  let g : S → L := fun s ↦ Function.surjInv (center K L).surjective_mkQ s.1
+  let g : S → L := fun s ↦ Function.surjInv (center K L).surjective_mkQ s.val
   let Φ : L →ₗ[K] (S → derivedSeries K L 1) :=
     { toFun := fun y s ↦ ⟨⁅y, g s⁆, by
         rw [derivedSeries_one_eq_lowerCentralSeries_one, LieModule.lowerCentralSeries_succ]
@@ -510,7 +514,7 @@ private lemma commutatorTupleFromQuotient_injective
   rw [← LinearMap.ker_eq_bot, eq_bot_iff]
   intro q hq
   obtain ⟨y, rfl⟩ := (center K L).toSubmodule.mkQ_surjective q
-  have hy_ker : ∀ s : S, ⁅y, Function.surjInv (center K L).surjective_mkQ s.1⁆ = 0 := by
+  have hy_ker : ∀ s : S, ⁅y, Function.surjInv (center K L).surjective_mkQ s.val⁆ = 0 := by
     intro s
     exact Subtype.ext_iff.mp (congrFun hq s)
   let C : LieSubalgebra K (L ⧸ center K L) :=
@@ -579,41 +583,32 @@ section Capability
 
 universe u v
 
-/-- A Lie algebra `L` over `R` is **capable** if it is isomorphic to the central quotient
-`E ⧸ center R E` of some `R`-Lie algebra `E` in the same universe. -/
-class IsCapable' (R : Type u) (L : Type v) [CommRing R] [LieRing L] [LieAlgebra R L] : Prop where
-  /-- Existence of a Lie algebra `E` whose central quotient is isomorphic to `L`. -/
-  exists_quotient_center :
-    ∃ (E : Type v) (_ : LieRing E) (_ : LieAlgebra R E), Nonempty ((E ⧸ center R E) ≃ₗ⁅R⁆ L)
+/-- Compatibility alias for `LieAlgebra.IsCapable`. -/
+abbrev IsCapable' (R : Type u) (L : Type v) [CommRing R] [LieRing L] [LieAlgebra R L] : Prop :=
+  IsCapable R L
 
-/-- Unfolding characterization of `LieAlgebra.IsCapable`. -/
-private theorem isCapable_iff (R : Type u) (L : Type v) [CommRing R] [LieRing L] [LieAlgebra R L] :
-    IsCapable' R L ↔
-      ∃ (E : Type v) (_ : LieRing E) (_ : LieAlgebra R E), Nonempty ((E ⧸ center R E) ≃ₗ⁅R⁆ L) :=
-  ⟨fun h ↦ h.exists_quotient_center, fun h ↦ ⟨h⟩⟩
+/-- Compatibility alias for `LieAlgebra.IsCapable.exists_quotient_center`. -/
+theorem IsCapable'.exists_quotient_center {R : Type u} {L : Type v}
+    {instR : CommRing R} {instL : LieRing L} {instA : LieAlgebra R L}
+    [self : IsCapable' R L] :
+    ∃ (E : Type v) (_ : LieRing E) (_ : LieAlgebra R E), Nonempty ((E ⧸ center R E) ≃ₗ⁅R⁆ L) :=
+  IsCapable.exists_quotient_center (self := self)
 
-/-- Capability is transported forward along Lie algebra equivalences within the same universe. -/
+/-- Compatibility alias for `LieAlgebra.IsCapable.of_lieEquiv`. -/
 theorem IsCapable'.of_lieEquiv {R : Type u} {L L' : Type v} [CommRing R]
     [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
-    (h : IsCapable' R L) (e : L ≃ₗ⁅R⁆ L') : IsCapable' R L' := by
-  obtain ⟨E, i1, i2, ⟨φ⟩⟩ := h.exists_quotient_center
-  exact ⟨⟨E, i1, i2, ⟨φ.trans e⟩⟩⟩
+    (h : IsCapable' R L) (e : L ≃ₗ⁅R⁆ L') : IsCapable' R L' :=
+  IsCapable.of_lieEquiv h e
 
-/-- Capability is invariant under Lie algebra equivalences within the same universe. -/
-theorem isCapable_congr {R : Type u} {L L' : Type v} [CommRing R]
-    [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') :
-    IsCapable' R L ↔ IsCapable' R L' :=
-  ⟨fun h ↦ h.of_lieEquiv e, fun h ↦ h.of_lieEquiv e.symm⟩
-
-/-- For every Lie algebra `L`, its central quotient `L ⧸ center R L` is capable. -/
+/-- Compatibility alias for `LieAlgebra.IsCapable.quotient_center`. -/
 theorem IsCapable'.quotient_center (R : Type u) (L : Type v) [CommRing R] [LieRing L]
     [LieAlgebra R L] : IsCapable' R (L ⧸ center R L) :=
-  ⟨⟨L, inferInstance, inferInstance, ⟨LieEquiv.refl⟩⟩⟩
+  IsCapable.quotient_center R L
 
 /-- No nontrivial one-generated Lie algebra is capable. -/
 theorem not_isCapable_of_nontrivial_of_isGeneratedByCard_one
     {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L] [Nontrivial L]
-    (hg : IsGeneratedByCard R L 1) : ¬ IsCapable' R L := by
+    (hg : IsGeneratedByCard R L 1) : ¬ IsCapable R L := by
   rintro ⟨⟨E, _, _, ⟨φ⟩⟩⟩
   have hgE : IsGeneratedByCard R (E ⧸ center R E) 1 :=
     (isGeneratedByCard_congr φ.symm).mp hg
@@ -677,7 +672,7 @@ ring `R`, `SymplecticHeisenbergLie R m × A` is not capable for any `2 ≤ m` an
 `R`-Lie algebra `A`. -/
 theorem not_isCapable_heisenberg_prod_of_two_le {R : Type u} [CommRing R] [Nontrivial R]
     {m : ℕ} (hm : 2 ≤ m) (A : Type v) [LieRing A] [LieAlgebra R A] [IsLieAbelian A] :
-    ¬ IsCapable' R (SymplecticHeisenbergLie R m × A) := by
+    ¬ IsCapable R (SymplecticHeisenbergLie R m × A) := by
   classical
   rintro ⟨⟨E, _, _, ⟨φ⟩⟩⟩
   let i0 : Fin (2 * m) := ⟨0, by omega⟩
@@ -699,10 +694,10 @@ theorem not_isCapable_heisenberg_prod_of_two_le {R : Type u} [CommRing R] [Nontr
     rw [SymplecticHeisenbergLie.sympForm_def, Finset.sum_eq_single ⟨0, by omega⟩]
     · simp [i0, i1]
     · intro k _ hk
-      have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
-      have hne0 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i0 := by
+      have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
+      have hne0 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i0 := by
         intro h; have := congrArg Fin.val h; dsimp [i0] at this; omega
-      have hne1 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i1 := by
+      have hne1 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i1 := by
         intro h; have := congrArg Fin.val h; dsimp [i1] at this; omega
       simp [hne0, hne1]
     · intro h; exact absurd (Finset.mem_univ _) h
@@ -711,10 +706,10 @@ theorem not_isCapable_heisenberg_prod_of_two_le {R : Type u} [CommRing R] [Nontr
     rw [SymplecticHeisenbergLie.sympForm_def, Finset.sum_eq_single ⟨1, by omega⟩]
     · simp [i2, i3]
     · intro k _ hk
-      have hk1 : k.1 ≠ 1 := fun h ↦ hk (Fin.ext h)
-      have hne2 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i2 := by
+      have hk1 : k.val ≠ 1 := fun h ↦ hk (Fin.ext h)
+      have hne2 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i2 := by
         intro h; have := congrArg Fin.val h; dsimp [i2] at this; omega
-      have hne3 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i3 := by
+      have hne3 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i3 := by
         intro h; have := congrArg Fin.val h; dsimp [i3] at this; omega
       simp [hne2, hne3]
     · intro h; exact absurd (Finset.mem_univ _) h
@@ -725,24 +720,24 @@ theorem not_isCapable_heisenberg_prod_of_two_le {R : Type u} [CommRing R] [Nontr
     constructor
     · rw [SymplecticHeisenbergLie.sympForm_def]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : k.1 = 0
-      · have h0 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) = i0 := Fin.ext (by dsimp [i0]; omega)
-        have h1 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) = i1 := Fin.ext (by dsimp [i1]; omega)
+      by_cases hk : k.val = 0
+      · have h0 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) = i0 := Fin.ext (by dsimp [i0]; omega)
+        have h1 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) = i1 := Fin.ext (by dsimp [i1]; omega)
         rw [h0, h1, hu0, hu1]; simp
-      · have hne0 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i0 := by
+      · have hne0 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i0 := by
           intro h; have := congrArg Fin.val h; dsimp [i0] at this; omega
-        have hne1 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) ≠ i0 := by
+        have hne1 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) ≠ i0 := by
           intro h; have := congrArg Fin.val h; dsimp [i0] at this; omega
         simp [hne0, hne1]
     · rw [SymplecticHeisenbergLie.sympForm_def]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : k.1 = 0
-      · have h0 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) = i0 := Fin.ext (by dsimp [i0]; omega)
-        have h1 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) = i1 := Fin.ext (by dsimp [i1]; omega)
+      by_cases hk : k.val = 0
+      · have h0 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) = i0 := Fin.ext (by dsimp [i0]; omega)
+        have h1 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) = i1 := Fin.ext (by dsimp [i1]; omega)
         rw [h0, h1, hu0, hu1]; simp
-      · have hne0 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i1 := by
+      · have hne0 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i1 := by
           intro h; have := congrArg Fin.val h; dsimp [i1] at this; omega
-        have hne1 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) ≠ i1 := by
+        have hne1 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) ≠ i1 := by
           intro h; have := congrArg Fin.val h; dsimp [i1] at this; omega
         simp [hne0, hne1]
   have hsymp_orth1 : ∀ u : Fin (2 * m) → R, u i2 = 0 → u i3 = 0 →
@@ -752,24 +747,24 @@ theorem not_isCapable_heisenberg_prod_of_two_le {R : Type u} [CommRing R] [Nontr
     constructor
     · rw [SymplecticHeisenbergLie.sympForm_def]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : k.1 = 1
-      · have h2 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) = i2 := Fin.ext (by dsimp [i2]; omega)
-        have h3 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) = i3 := Fin.ext (by dsimp [i3]; omega)
+      by_cases hk : k.val = 1
+      · have h2 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) = i2 := Fin.ext (by dsimp [i2]; omega)
+        have h3 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) = i3 := Fin.ext (by dsimp [i3]; omega)
         rw [h2, h3, hu2, hu3]; simp
-      · have hne2 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i2 := by
+      · have hne2 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i2 := by
           intro h; have := congrArg Fin.val h; dsimp [i2] at this; omega
-        have hne3 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) ≠ i2 := by
+        have hne3 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) ≠ i2 := by
           intro h; have := congrArg Fin.val h; dsimp [i2] at this; omega
         simp [hne2, hne3]
     · rw [SymplecticHeisenbergLie.sympForm_def]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : k.1 = 1
-      · have h2 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) = i2 := Fin.ext (by dsimp [i2]; omega)
-        have h3 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) = i3 := Fin.ext (by dsimp [i3]; omega)
+      by_cases hk : k.val = 1
+      · have h2 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) = i2 := Fin.ext (by dsimp [i2]; omega)
+        have h3 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) = i3 := Fin.ext (by dsimp [i3]; omega)
         rw [h2, h3, hu2, hu3]; simp
-      · have hne2 : (⟨2 * k.1, by omega⟩ : Fin (2 * m)) ≠ i3 := by
+      · have hne2 : (⟨2 * k.val, by omega⟩ : Fin (2 * m)) ≠ i3 := by
           intro h; have := congrArg Fin.val h; dsimp [i3] at this; omega
-        have hne3 : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) ≠ i3 := by
+        have hne3 : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) ≠ i3 := by
           intro h; have := congrArg Fin.val h; dsimp [i3] at this; omega
         simp [hne2, hne3]
   obtain ⟨x₀, hx₀⟩ := (center R E).surjective_mkQ (φ.symm p₀)
@@ -982,7 +977,7 @@ commutative ring `R` and any `R`-module `M`, `SymplecticHeisenbergLie R 1 × Abe
 capable `R`-Lie algebra. -/
 theorem isCapable_heisenberg_one_prod_abelianLie (R : Type u) [CommRing R] (M : Type v)
     [AddCommGroup M] [Module R M] :
-    IsCapable' R (SymplecticHeisenbergLie R 1 × AbelianLie M) := by
+    IsCapable R (SymplecticHeisenbergLie R 1 × AbelianLie M) := by
   let E := HeisenbergCapableCover R M
   let π : E →ₗ⁅R⁆ SymplecticHeisenbergLie R 1 × AbelianLie M :=
     { toFun := fun p ↦ (⟨![p.s, p.v0], p.v1⟩, ⟨p.m1⟩)
@@ -1056,7 +1051,7 @@ any `R`-module `M`, `SymplecticHeisenbergLie R m × AbelianLie M` is capable if 
 -/
 theorem isCapable_heisenberg_prod_abelianLie_iff {R : Type u} [CommRing R] [Nontrivial R]
     {m : ℕ} (hm : 1 ≤ m) (M : Type v) [AddCommGroup M] [Module R M] :
-    IsCapable' R (SymplecticHeisenbergLie R m × AbelianLie M) ↔ m = 1 := by
+    IsCapable R (SymplecticHeisenbergLie R m × AbelianLie M) ↔ m = 1 := by
   constructor
   · intro hcap
     by_contra hne

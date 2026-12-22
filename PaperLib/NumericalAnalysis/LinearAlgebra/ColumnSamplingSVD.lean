@@ -3,7 +3,8 @@ module
 public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 public import TauCeti.Analysis.Matrix.Frobenius
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -195,7 +196,7 @@ theorem colSampleApprox_eq_svd_form {n : Type*} (H : Matrix m (Fin k) ℝ) (A : 
     _ = H * diagonal σ * (diagonal (fun t ↦ (σ t)⁻¹) * (Hᵀ * A)) := by simp only [Matrix.mul_assoc]
 
 /-- The projected approximation `H * Hᵀ * A` has matrix rank at most `k`. -/
-theorem rank_colSampleApprox_le {n : Type*} [Fintype n] (H : Matrix m (Fin k) ℝ)
+theorem rank_colSampleApprox_le {n : Type*} [Finite n] (H : Matrix m (Fin k) ℝ)
     (A : Matrix m n ℝ) : (colSampleApprox H A).rank ≤ k := by
   classical
   rw [colSampleApprox_def, Matrix.mul_assoc]

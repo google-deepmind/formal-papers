@@ -37,6 +37,11 @@ criteria, and non-tautology / non-vacuity witnesses, building on
   `Computability.computableInPolyTime_linearOrderTournamentFinDigraph`,
   `Computability.linearOrderTournamentFinDigraph_not_poly_lowerBound`,
   `Computability.directedCliqueNum_rpow_witnesses`.
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,21 +208,21 @@ Aboulker, Aubian, Charbit, and Lopes 2023 and the $\sqrt{2n}$ upper bound). -/
 def TournamentPolyDirectedCliqueConjecture : Prop :=
   ∃ α c : ℝ, 0 < α ∧ 0 < c ∧
     ∀ N : ℕ, ∃ T : Digraph.TournamentFinDigraph,
-      N ≤ T.1.1 ∧ c * (T.1.1 : ℝ) ^ α ≤ (T.1.2.directedCliqueNum : ℝ)
+      N ≤ T.val.1 ∧ c * (T.val.1 : ℝ) ^ α ≤ (T.val.2.directedCliqueNum : ℝ)
 
 /-- Definitional unfolding of `Computability.TournamentPolyDirectedCliqueConjecture`. -/
 lemma tournamentPolyDirectedCliqueConjecture_def :
     TournamentPolyDirectedCliqueConjecture =
       (∃ α c : ℝ, 0 < α ∧ 0 < c ∧
         ∀ N : ℕ, ∃ T : Digraph.TournamentFinDigraph,
-          N ≤ T.1.1 ∧ c * (T.1.1 : ℝ) ^ α ≤ (T.1.2.directedCliqueNum : ℝ)) := rfl
+          N ≤ T.val.1 ∧ c * (T.val.1 : ℝ) ^ α ≤ (T.val.2.directedCliqueNum : ℝ)) := rfl
 
 /-- Equivalence characterization of `Computability.TournamentPolyDirectedCliqueConjecture`. -/
 @[simp, grind =] lemma tournamentPolyDirectedCliqueConjecture_iff :
     TournamentPolyDirectedCliqueConjecture ↔
       ∃ α c : ℝ, 0 < α ∧ 0 < c ∧
         ∀ N : ℕ, ∃ T : Digraph.TournamentFinDigraph,
-          N ≤ T.1.1 ∧ c * (T.1.1 : ℝ) ^ α ≤ (T.1.2.directedCliqueNum : ℝ) := Iff.rfl
+          N ≤ T.val.1 ∧ c * (T.val.1 : ℝ) ^ α ≤ (T.val.2.directedCliqueNum : ℝ) := Iff.rfl
 
 /-- **Explicit Polynomial Directed Clique Lower-Bound Conjecture (Exponent `1 / 100`)**:
 there exists a polynomial-time constructible sequence `T : ℕ → Digraph.TournamentFinDigraph` of
@@ -232,8 +237,8 @@ def ExplicitTournamentPolyDirectedCliqueConjecture : Prop :=
     ComputableInPolyTime unaryUnit Digraph.encodeTournamentFinDigraph T ∧
     ∃ c₁ c₂ c : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ 0 < c ∧
       ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →
-        c₁ * (n : ℝ) ≤ ((T n).1.1 : ℝ) ∧ ((T n).1.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
-          c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).1.2.directedCliqueNum : ℝ)
+        c₁ * (n : ℝ) ≤ ((T n).val.1 : ℝ) ∧ ((T n).val.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
+          c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).val.2.directedCliqueNum : ℝ)
 
 /-- Definitional unfolding of `Computability.ExplicitTournamentPolyDirectedCliqueConjecture`. -/
 lemma explicitTournamentPolyDirectedCliqueConjecture_def :
@@ -242,8 +247,8 @@ lemma explicitTournamentPolyDirectedCliqueConjecture_def :
         ComputableInPolyTime unaryUnit Digraph.encodeTournamentFinDigraph T ∧
         ∃ c₁ c₂ c : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ 0 < c ∧
           ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →
-            c₁ * (n : ℝ) ≤ ((T n).1.1 : ℝ) ∧ ((T n).1.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
-              c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).1.2.directedCliqueNum : ℝ)) :=
+            c₁ * (n : ℝ) ≤ ((T n).val.1 : ℝ) ∧ ((T n).val.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
+              c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).val.2.directedCliqueNum : ℝ)) :=
   rfl
 
 /-- Equivalence characterization of
@@ -254,8 +259,8 @@ lemma explicitTournamentPolyDirectedCliqueConjecture_def :
         ComputableInPolyTime unaryUnit Digraph.encodeTournamentFinDigraph T ∧
         ∃ c₁ c₂ c : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ 0 < c ∧
           ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →
-            c₁ * (n : ℝ) ≤ ((T n).1.1 : ℝ) ∧ ((T n).1.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
-              c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).1.2.directedCliqueNum : ℝ) :=
+            c₁ * (n : ℝ) ≤ ((T n).val.1 : ℝ) ∧ ((T n).val.1 : ℝ) ≤ c₂ * (n : ℝ) ∧
+              c * (n : ℝ) ^ ((1 : ℝ) / 100) ≤ ((T n).val.2.directedCliqueNum : ℝ) :=
   Iff.rfl
 
 private def embedBit (b : List Bool) (i j : ℕ) : Bool :=
@@ -267,27 +272,27 @@ private def embedBit (b : List Bool) (i j : ℕ) : Bool :=
   else decide (i < j)
 
 private def embedBoolListToTournament (b : List Bool) : Digraph.TournamentFinDigraph :=
-  let D : Digraph (Fin (b.length + 2)) := ⟨fun i j ↦ embedBit b i.1 j.1 = true⟩
+  let D : Digraph (Fin (b.length + 2)) := ⟨fun i j ↦ embedBit b i.val j.val = true⟩
   have hT : D.IsTournament := by
     rw [Digraph.isTournament_iff_isLoopless_and_forall_ne, Digraph.isLoopless_iff]
     refine ⟨fun i h ↦ by simp [D, embedBit] at h, fun i j hne ↦ ?_⟩
-    have hij : i.1 ≠ j.1 := Fin.ext_iff.not.mp hne
+    have hij : i.val ≠ j.val := Fin.ext_iff.not.mp hne
     dsimp only [D, embedBit]
     simp only [beq_iff_eq, hij, ↓reduceIte, hij.symm]
-    by_cases hi0 : i.1 = 0
-    · have hj0 : j.1 ≠ 0 := by omega
+    by_cases hi0 : i.val = 0
+    · have hj0 : j.val ≠ 0 := by omega
       simp only [hi0, hj0, ↓reduceIte]
-      by_cases hjb : j.1 ≤ b.length <;> simp [hjb]
-    · by_cases hj0 : j.1 = 0
+      by_cases hjb : j.val ≤ b.length <;> simp [hjb]
+    · by_cases hj0 : j.val = 0
       · simp only [hi0, hj0, ↓reduceIte]
-        by_cases hib : i.1 ≤ b.length <;> simp [hib]
+        by_cases hib : i.val ≤ b.length <;> simp [hib]
       · simp only [hi0, hj0, ↓reduceIte, decide_eq_true_eq]
         omega
   ⟨⟨b.length + 2, D⟩, hT⟩
 
 private noncomputable def retractTournamentToBoolList (T : Digraph.TournamentFinDigraph) :
     List Bool :=
-  let n := T.1.1
+  let n := T.val.1
   (List.range (n - 2)).map fun r ↦ (Digraph.encodeTournamentFinDigraph T).getD ((r + 1) * n) false
 
 private lemma retractTournamentToBoolList_embedBoolListToTournament (b : List Bool) :
@@ -300,7 +305,7 @@ private lemma retractTournamentToBoolList_embedBoolListToTournament (b : List Bo
     List.getElem_range]
   have hr1 : r + 1 < b.length + 2 := by omega
   have h0 : 0 < b.length + 2 := by omega
-  have hget := Digraph.encodeFinDigraph_getD (embedBoolListToTournament b).1 ⟨r + 1, hr1⟩ ⟨0, h0⟩
+  have hget := Digraph.encodeFinDigraph_getD (embedBoolListToTournament b).val ⟨r + 1, hr1⟩ ⟨0, h0⟩
   dsimp only [embedBoolListToTournament] at hget
   simp only [Digraph.encodeTournamentFinDigraph_def]
   change (Digraph.encodeFinDigraph ⟨b.length + 2, _⟩).getD
@@ -344,14 +349,14 @@ private lemma computableInPolyTime_embedBoolListToTournament :
       rw [mul_comm, Nat.div_add_mod]
     have hi_lt : idx / (b.length + 2) < b.length + 2 := Nat.div_lt_of_lt_mul hidx
     have hj_lt : idx % (b.length + 2) < b.length + 2 := Nat.mod_lt _ (by omega)
-    have hget := Digraph.encodeFinDigraph_getElem (embedBoolListToTournament b).1
+    have hget := Digraph.encodeFinDigraph_getElem (embedBoolListToTournament b).val
       ⟨idx / (b.length + 2), hi_lt⟩ ⟨idx % (b.length + 2), hj_lt⟩
     have helem : (Digraph.encodeTournamentFinDigraph (embedBoolListToTournament b))[idx]'h1 =
-        (Digraph.encodeFinDigraph (embedBoolListToTournament b).1)[
-          (⟨idx / (b.length + 2), hi_lt⟩ : Fin (embedBoolListToTournament b).1.1).1 *
-            (embedBoolListToTournament b).1.1 +
-          (⟨idx % (b.length + 2), hj_lt⟩ : Fin (embedBoolListToTournament b).1.1).1]'(
-            Digraph.encodeFinDigraph_index_lt (embedBoolListToTournament b).1
+        (Digraph.encodeFinDigraph (embedBoolListToTournament b).val)[
+          (⟨idx / (b.length + 2), hi_lt⟩ : Fin (embedBoolListToTournament b).val.1).val *
+            (embedBoolListToTournament b).val.1 +
+          (⟨idx % (b.length + 2), hj_lt⟩ : Fin (embedBoolListToTournament b).val.1).val]'(
+            Digraph.encodeFinDigraph_index_lt (embedBoolListToTournament b).val
               ⟨idx / (b.length + 2), hi_lt⟩ ⟨idx % (b.length + 2), hj_lt⟩) := by
       simp only [Digraph.encodeTournamentFinDigraph_def]
       congr 1; exact hdm.symm
@@ -363,7 +368,7 @@ private lemma computableInPolyTime_embedBoolListToTournament :
 private lemma computableInPolyTime_retractTournamentToBoolList :
     ComputableInPolyTime Digraph.encodeTournamentFinDigraph (id : List Bool → List Bool)
       retractTournamentToBoolList := by
-  have hn : ComputableInPolyTime Digraph.encodeTournamentFinDigraph unaryUnit (fun T ↦ T.1.1) :=
+  have hn : ComputableInPolyTime Digraph.encodeTournamentFinDigraph unaryUnit (fun T ↦ T.val.1) :=
     computableInPolyTime_tournamentToFinDigraph.comp computableInPolyTime_numVertices_finDigraph
   have hbits : ComputableInPolyTime Digraph.encodeTournamentFinDigraph (id : List Bool → List Bool)
       Digraph.encodeTournamentFinDigraph :=
@@ -376,7 +381,7 @@ private lemma computableInPolyTime_retractTournamentToBoolList :
 
 private noncomputable def decodeFinDigraph (L : List Bool) : Digraph.FinDigraph :=
   let n := Nat.sqrt L.length
-  if n * n = L.length then ⟨n, ⟨fun i j ↦ L.getD (i.1 * n + j.1) false = true⟩⟩
+  if n * n = L.length then ⟨n, ⟨fun i j ↦ L.getD (i.val * n + j.val) false = true⟩⟩
   else ⟨0, ⊥⟩
 
 private lemma encodeFinDigraph_decodeFinDigraph (L : List Bool) :
@@ -396,17 +401,17 @@ private lemma encodeFinDigraph_decodeFinDigraph (L : List Bool) :
     have hdm : (idx / Nat.sqrt L.length) * Nat.sqrt L.length + idx % Nat.sqrt L.length = idx := by
       rw [mul_comm, Nat.div_add_mod]
     have hget := Digraph.encodeFinDigraph_getElem
-      (⟨Nat.sqrt L.length, ⟨fun i j ↦ L.getD (i.1 * Nat.sqrt L.length + j.1) false = true⟩⟩ :
+      (⟨Nat.sqrt L.length, ⟨fun i j ↦ L.getD (i.val * Nat.sqrt L.length + j.val) false = true⟩⟩ :
         Digraph.FinDigraph)
       ⟨idx / Nat.sqrt L.length, hi⟩ ⟨idx % Nat.sqrt L.length, hj⟩
     dsimp only at hget
     have helem : (Digraph.encodeFinDigraph
         (⟨Nat.sqrt L.length,
-          ⟨fun i j ↦ L.getD (i.1 * Nat.sqrt L.length + j.1) false = true⟩⟩ :
+          ⟨fun i j ↦ L.getD (i.val * Nat.sqrt L.length + j.val) false = true⟩⟩ :
           Digraph.FinDigraph))[idx]'h1 =
         (Digraph.encodeFinDigraph
         (⟨Nat.sqrt L.length,
-          ⟨fun i j ↦ L.getD (i.1 * Nat.sqrt L.length + j.1) false = true⟩⟩ :
+          ⟨fun i j ↦ L.getD (i.val * Nat.sqrt L.length + j.val) false = true⟩⟩ :
           Digraph.FinDigraph))[
           (idx / Nat.sqrt L.length) * Nat.sqrt L.length + idx % Nat.sqrt L.length]'(by
             rw [hdm]; exact h1) := by
@@ -459,7 +464,7 @@ theorem twoTournamentCliqueNPCompleteConjecture_imp_twoDirectedClique
       (fixedTournamentCliqueLanguage 2) (fixedDirectedCliqueLanguage 2) := by
     refine polyTimeManyOneReducible_iff.mpr
       ⟨Subtype.val, computableInPolyTime_tournamentToFinDigraph, fun T ↦ ?_⟩
-    simp [T.2.isLoopless]
+    simp [T.property.isLoopless]
   exact hHard.of_retract_manyOneReducible hred embedFinDigraphToTournament
     retractTournamentToFinDigraph
     (computableInPolyTime_finDigraph_bits.comp computableInPolyTime_embedBoolListToTournament)
@@ -476,12 +481,12 @@ theorem isSigma2PComplete_directedCliqueLanguage_of_tournamentCliqueSigma2PCompl
   refine isSigma2PComplete_iff.mpr ⟨directedCliqueLanguage_inSigma2P, ?_⟩
   have hred : PolyTimeManyOneReducible encodeTournamentClique encodeDirectedClique
       tournamentCliqueLanguage directedCliqueLanguage := by
-    refine polyTimeManyOneReducible_iff.mpr ⟨fun I ↦ (I.1.1, I.2),
+    refine polyTimeManyOneReducible_iff.mpr ⟨fun I ↦ (I.1.val, I.2),
       (computableInPolyTime_id (id : List (Bool ⊕ Unit) → List (Bool ⊕ Unit))).reencode
         fun ⟨T, t⟩ ↦ by
           simp [Digraph.encodeTournamentFinDigraph_def],
       fun I ↦ ?_⟩
-    simp [I.1.2.isLoopless]
+    simp [I.1.property.isLoopless]
   have hembed : ComputableInPolyTime encodeDirectedClique encodeTournamentClique
       (fun I : DirectedCliqueInstance ↦ (embedFinDigraphToTournament I.1, I.2)) :=
     (computableInPolyTime_digraph_directedClique.comp
@@ -540,22 +545,22 @@ theorem explicitTournamentPolyDirectedCliqueConjecture_imp
     calc
       (N : ℝ) = c₁ * ((N : ℝ) / c₁) := by field_simp [ne_of_gt hc₁]
       _ ≤ c₁ * (n : ℝ) := mul_le_mul_of_nonneg_left hNn hc₁.le
-  have hTn_ge : N ≤ (T n).1.1 := by
+  have hTn_ge : N ≤ (T n).val.1 := by
     exact_mod_cast hN_le_R.trans hbounds.1
-  have hTn_le : ((T n).1.1 : ℝ) ≤ c₂ * (n : ℝ) := hbounds.2.1
-  have hrpow : ((T n).1.1 : ℝ) ^ ((1 : ℝ) / 100) ≤
+  have hTn_le : ((T n).val.1 : ℝ) ≤ c₂ * (n : ℝ) := hbounds.2.1
+  have hrpow : ((T n).val.1 : ℝ) ^ ((1 : ℝ) / 100) ≤
       (c₂ ^ ((1 : ℝ) / 100)) * (n : ℝ) ^ ((1 : ℝ) / 100) := by
-    have h1 : ((T n).1.1 : ℝ) ^ ((1 : ℝ) / 100) ≤ (c₂ * (n : ℝ)) ^ ((1 : ℝ) / 100) :=
+    have h1 : ((T n).val.1 : ℝ) ^ ((1 : ℝ) / 100) ≤ (c₂ * (n : ℝ)) ^ ((1 : ℝ) / 100) :=
       Real.rpow_le_rpow (by positivity) hTn_le (by norm_num)
     rwa [Real.mul_rpow hc₂.le (by positivity)] at h1
   refine ⟨T n, hTn_ge, ?_⟩
   calc
-    (c / c₂ ^ ((1 : ℝ) / 100)) * ((T n).1.1 : ℝ) ^ ((1 : ℝ) / 100)
+    (c / c₂ ^ ((1 : ℝ) / 100)) * ((T n).val.1 : ℝ) ^ ((1 : ℝ) / 100)
       ≤ (c / c₂ ^ ((1 : ℝ) / 100)) * (c₂ ^ ((1 : ℝ) / 100) * (n : ℝ) ^ ((1 : ℝ) / 100)) :=
         mul_le_mul_of_nonneg_left hrpow (by positivity)
     _ = c * (n : ℝ) ^ ((1 : ℝ) / 100) := by
         field_simp [ne_of_gt (Real.rpow_pos_of_pos hc₂ _)]
-    _ ≤ ((T n).1.2.directedCliqueNum : ℝ) := hbounds.2.2
+    _ ≤ ((T n).val.2.directedCliqueNum : ℝ) := hbounds.2.2
 
 /-- The canonical transitive tournament family `Digraph.linearOrderTournamentFinDigraph` is
 computable in polynomial time from unary `n`. -/
@@ -582,21 +587,21 @@ theorem computableInPolyTime_linearOrderTournamentFinDigraph :
     have hi_lt : idx / n < n := Nat.div_lt_of_lt_mul hidx_lt
     have hj_lt : idx % n < n := Nat.mod_lt _ hn_pos
     have hdm : (idx / n) * n + idx % n = idx := by rw [mul_comm, Nat.div_add_mod]
-    have hget := Digraph.encodeFinDigraph_getElem (Digraph.linearOrderTournamentFinDigraph n).1
+    have hget := Digraph.encodeFinDigraph_getElem (Digraph.linearOrderTournamentFinDigraph n).val
       ⟨idx / n, hi_lt⟩ ⟨idx % n, hj_lt⟩
     have helem : (Digraph.encodeTournamentFinDigraph
         (Digraph.linearOrderTournamentFinDigraph n))[idx]'h1 =
-        (Digraph.encodeFinDigraph (Digraph.linearOrderTournamentFinDigraph n).1)[
-          (⟨idx / n, hi_lt⟩ : Fin (Digraph.linearOrderTournamentFinDigraph n).1.1).1 *
-            (Digraph.linearOrderTournamentFinDigraph n).1.1 +
-          (⟨idx % n, hj_lt⟩ : Fin (Digraph.linearOrderTournamentFinDigraph n).1.1).1]'(
-            Digraph.encodeFinDigraph_index_lt (Digraph.linearOrderTournamentFinDigraph n).1
+        (Digraph.encodeFinDigraph (Digraph.linearOrderTournamentFinDigraph n).val)[
+          (⟨idx / n, hi_lt⟩ : Fin (Digraph.linearOrderTournamentFinDigraph n).val.1).val *
+            (Digraph.linearOrderTournamentFinDigraph n).val.1 +
+          (⟨idx % n, hj_lt⟩ : Fin (Digraph.linearOrderTournamentFinDigraph n).val.1).val]'(
+            Digraph.encodeFinDigraph_index_lt (Digraph.linearOrderTournamentFinDigraph n).val
               ⟨idx / n, hi_lt⟩ ⟨idx % n, hj_lt⟩) := by
       simp only [Digraph.encodeTournamentFinDigraph_def]
       congr 1; exact hdm.symm
     rw [helem, hget]
     apply Bool.eq_iff_iff.mpr
-    let _ := Classical.decRel (Digraph.linearOrderTournamentFinDigraph n).1.2.Adj
+    let _ := Classical.decRel (Digraph.linearOrderTournamentFinDigraph n).val.2.Adj
     rw [decide_eq_true_iff]
     simp only [Digraph.linearOrderTournamentFinDigraph_def, Digraph.ofLinearOrder_adj,
       Fin.lt_def, List.getElem_map, List.getElem_range, id_eq, decide_eq_true_eq]
@@ -606,7 +611,7 @@ theorem computableInPolyTime_linearOrderTournamentFinDigraph :
 `n`, yet fails the `Ω(n ^ (1 / 100))` directed-clique lower bound. -/
 theorem linearOrderTournamentFinDigraph_not_poly_lowerBound :
     ∀ c : ℝ, 0 < c → ∀ N₀ : ℕ, ∃ n : ℕ, N₀ ≤ n ∧
-      (((Digraph.linearOrderTournamentFinDigraph n).1.2.directedCliqueNum : ℝ) <
+      (((Digraph.linearOrderTournamentFinDigraph n).val.2.directedCliqueNum : ℝ) <
         c * (n : ℝ) ^ ((1 : ℝ) / 100)) := by
   intro c hc N₀
   obtain ⟨m, hm⟩ := exists_nat_gt ((1 : ℝ) / c)
@@ -641,11 +646,12 @@ while `Digraph.cycTournamentFinThreeInst` satisfies
 `(3 : ℝ) ^ ((1 : ℝ) / 100) ≤ (Digraph.cycTournamentFinThreeInst.1.2.directedCliqueNum : ℝ)`. -/
 theorem directedCliqueNum_rpow_witnesses :
     (∀ T : Digraph.TournamentFinDigraph,
-      (T.1.2.directedCliqueNum : ℝ) ≤ (T.1.1 : ℝ) ^ (1 : ℝ)) ∧
-    (3 : ℝ) ^ ((1 : ℝ) / 100) ≤ (Digraph.cycTournamentFinThreeInst.1.2.directedCliqueNum : ℝ) := by
+      (T.val.2.directedCliqueNum : ℝ) ≤ (T.val.1 : ℝ) ^ (1 : ℝ)) ∧
+    (3 : ℝ) ^ ((1 : ℝ) / 100) ≤
+        (Digraph.cycTournamentFinThreeInst.val.2.directedCliqueNum : ℝ) := by
   refine ⟨fun T ↦ ?_, ?_⟩
-  · have hle : T.1.2.directedCliqueNum ≤ T.1.1 := by
-      simpa [Nat.card_fin] using T.1.2.directedCliqueNum_le_natCard
+  · have hle : T.val.2.directedCliqueNum ≤ T.val.1 := by
+      simpa [Nat.card_fin] using T.val.2.directedCliqueNum_le_natCard
     rw [Real.rpow_one]
     exact_mod_cast hle
   · rw [Digraph.cycTournamentFinThreeInst_def, Digraph.directedCliqueNum_cycTournamentFinThree]

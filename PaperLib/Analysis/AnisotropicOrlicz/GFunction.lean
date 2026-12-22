@@ -46,6 +46,12 @@ anisotropic $\Delta_2$-condition, and canonical radial and quadratic witnesses.
 * Witnesses: `IsNFunction.isRealGFunction_comp_norm`, `isRealGFunction_half_norm_sq`,
   `differentiable_half_norm_sq`, `gConj_half_norm_sq`, `realGConj_half_norm_sq`,
   `satisfiesGlobalAnisoDelta2_half_norm_sq`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -567,8 +573,8 @@ theorem IsRealGFunction.gConj_ne_top_iff_superlinear [FiniteDimensional ℝ E] {
       _ ≤ φ x := by linarith
   · intro htend y
     rw [Metric.cobounded_eq_cocompact] at htend
-    obtain ⟨x, hx⟩ := TauCeti.exists_fenchelConjugate_eq_of_superlinear hφ.continuous htend y
-    rw [gConj_apply, hx]; exact EReal.coe_ne_top _
+    rw [gConj_apply]
+    exact hφ.continuous.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear htend y
 
 /-- When `φ` is superlinear in finite dimensions, `realGConj φ` agrees with `gConj φ` everywhere. -/
 theorem IsRealGFunction.coe_realGConj_of_superlinear [FiniteDimensional ℝ E] {φ : E → ℝ}

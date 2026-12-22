@@ -46,6 +46,8 @@ for `2`-cycles and `3`-cycles under standard Lean axioms.
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. 10, AMS, 1972.
 - I. N. Shnurnikov, *A $t_k$ inequality for arrangements of pseudolines*, Discrete Comput. Geom. 55
   (2016), 284–296, Section 2.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +218,7 @@ theorem geomEdgeOtherEnd_eq_iff_of_incident {n : ℕ} (W : WiringDiagram n)
 `W.lineEquiv (geomEdgeLine W g)`. -/
 theorem mem_lineEquiv_of_incident {n : ℕ} (W : WiringDiagram n)
     {g : WiringGeomEdge W} {v : W.VertexIndex} (hv : geomEdgeIncident W g v) :
-    (W.vertexEquiv v).1 ∈ (W.lineEquiv (geomEdgeLine W g)).1 := by
+    (W.vertexEquiv v).val ∈ (W.lineEquiv (geomEdgeLine W g)).val := by
   cases g with
   | initSeg i =>
     rw [geomEdgeLine_initSeg]
@@ -282,7 +284,7 @@ private lemma card_subtype_eq_two_of_pair {α : Type*} {P : α → Prop} (x₁ x
     Nat.card {x : α // P x} = 2 := by
   classical
   let eqv : {x : α // P x} ≃ Bool :=
-    { toFun := fun x ↦ decide (x.1 = x₁)
+    { toFun := fun x ↦ decide (x.val = x₁)
       invFun := fun
         | true => ⟨x₁, (h x₁).mpr (Or.inl rfl)⟩
         | false => ⟨x₂, (h x₂).mpr (Or.inr rfl)⟩
@@ -332,7 +334,7 @@ theorem LineAdj.symm {n : ℕ} (W : WiringDiagram n) {a : Fin (n + 1)}
 line `a`. -/
 theorem card_incident_geomEdge_on_line {n : ℕ} (W : WiringDiagram n)
     {a : Fin (n + 1)} {v : W.VertexIndex}
-    (hv : (W.vertexEquiv v).1 ∈ (W.lineEquiv a).1) :
+    (hv : (W.vertexEquiv v).val ∈ (W.lineEquiv a).val) :
     Nat.card {g : WiringGeomEdge W // geomEdgeLine W g = a ∧ geomEdgeIncident W g v} = 2 := by
   cases a using Fin.lastCases with
   | last =>
@@ -340,9 +342,9 @@ theorem card_incident_geomEdge_on_line {n : ℕ} (W : WiringDiagram n)
     · exfalso
       obtain ⟨i, hi, _⟩ := (W.mem_vertexEquiv_iff (Sum.inl t) (Fin.last n)).mp hv
       exact (Fin.castSucc_lt_last i).ne hi.symm
-    · let k₀ : Fin (slopeFinset W).card := slopeIndex W s.1
+    · let k₀ : Fin (slopeFinset W).card := slopeIndex W s.val
       let k₁ : Fin (slopeFinset W).card := (finRotate (slopeFinset W).card).symm k₀
-      have hk₀ : slopeFun W k₀ = s := slopeFun_slopeIndex W s.2
+      have hk₀ : slopeFun W k₀ = s := slopeFun_slopeIndex W s.property
       have hk₁ : slopeFun W (finRotate (slopeFinset W).card k₁) = s := by
         dsimp only [k₁]
         rw [Equiv.apply_symm_apply, hk₀]
@@ -430,7 +432,7 @@ theorem card_incident_geomEdge_on_line {n : ℕ} (W : WiringDiagram n)
         · exact ⟨geomEdgeLine_wireIncomingGeomEdge W t i hi_ev,
             Or.inr (wireIncomingGeomEdge_tgt W t i hi_ev)⟩
         · exact ⟨geomEdgeLine_eventSeg W t i hi_ev, Or.inl rfl⟩
-    · have hi_sl : W.slope i = s.1 := by
+    · have hi_sl : W.slope i = s.val := by
         rcases (W.mem_vertexEquiv_iff (Sum.inr s) i.castSucc).mp hv with hlast | ⟨j, hj, hj_sl⟩
         · exact False.elim ((Fin.castSucc_lt_last i).ne hlast)
         · exact Fin.castSucc_injective n hj ▸ hj_sl
@@ -472,7 +474,7 @@ theorem card_incident_geomEdge_on_line {n : ℕ} (W : WiringDiagram n)
 line `a`. -/
 theorem card_incident_geomEdge_on_line_of_notMem {n : ℕ} (W : WiringDiagram n)
     {a : Fin (n + 1)} {v : W.VertexIndex}
-    (hv : (W.vertexEquiv v).1 ∉ (W.lineEquiv a).1) :
+    (hv : (W.vertexEquiv v).val ∉ (W.lineEquiv a).val) :
     Nat.card {g : WiringGeomEdge W // geomEdgeLine W g = a ∧ geomEdgeIncident W g v} = 0 := by
   have : IsEmpty {g : WiringGeomEdge W // geomEdgeLine W g = a ∧ geomEdgeIncident W g v} :=
     ⟨fun ⟨g, hl, hinc⟩ ↦ hv (hl ▸ mem_lineEquiv_of_incident W hinc)⟩
@@ -489,13 +491,13 @@ private lemma reflTransGen_lineAdj_symm {n : ℕ} (W : WiringDiagram n) (a : Fin
 geometric edges belonging to line `a`. -/
 theorem lineAdj_connected {n : ℕ} (W : WiringDiagram n) (a : Fin (n + 1))
     {u v : W.VertexIndex}
-    (hu : (W.vertexEquiv u).1 ∈ (W.lineEquiv a).1)
-    (hv : (W.vertexEquiv v).1 ∈ (W.lineEquiv a).1) :
+    (hu : (W.vertexEquiv u).val ∈ (W.lineEquiv a).val)
+    (hv : (W.vertexEquiv v).val ∈ (W.lineEquiv a).val) :
     Relation.ReflTransGen (LineAdj W a) u v := by
   cases a using Fin.lastCases with
   | last =>
     let v₀ : W.VertexIndex := Sum.inr (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩)
-    have hreach : ∀ w : W.VertexIndex, (W.vertexEquiv w).1 ∈ (W.lineEquiv (Fin.last n)).1 →
+    have hreach : ∀ w : W.VertexIndex, (W.vertexEquiv w).val ∈ (W.lineEquiv (Fin.last n)).val →
         Relation.ReflTransGen (LineAdj W (Fin.last n)) v₀ w := by
       intro w hw
       rcases w with t | s
@@ -554,7 +556,7 @@ theorem lineAdj_connected {n : ℕ} (W : WiringDiagram n) (a : Fin (n + 1))
           have hgs : wiringSegSrc W g = Sum.inl t' := by rw [hg_eq, wiringSegSrc_eventSeg]
           have hp := ih t'.val (ht_eq ▸ hspec.2.1) t' rfl hstep
           exact .tail hp ⟨g, hgl, Or.inl ⟨hgs, hgt⟩⟩
-    have hreach : ∀ w : W.VertexIndex, (W.vertexEquiv w).1 ∈ (W.lineEquiv i.castSucc).1 →
+    have hreach : ∀ w : W.VertexIndex, (W.vertexEquiv w).val ∈ (W.lineEquiv i.castSucc).val →
         Relation.ReflTransGen (LineAdj W i.castSucc) v₀ w := by
       intro w hw
       rcases w with t | s
@@ -575,10 +577,10 @@ theorem mem_of_closed_line_edges {n : ℕ} (W : WiringDiagram n)
     (hS_ne : S.Nonempty)
     (hE₀_line : ∀ g ∈ E₀, geomEdgeLine W g = a ∧ wiringSegSrc W g ∈ S ∧ wiringSegTgt W g ∈ S)
     (hS_two : ∀ v ∈ S, 2 ≤ (E₀.filter (fun g ↦ geomEdgeIncident W g v)).card)
-    {w : W.VertexIndex} (hw : (W.vertexEquiv w).1 ∈ (W.lineEquiv a).1) :
+    {w : W.VertexIndex} (hw : (W.vertexEquiv w).val ∈ (W.lineEquiv a).val) :
     w ∈ S := by
   classical
-  have hS_on_line : ∀ u ∈ S, (W.vertexEquiv u).1 ∈ (W.lineEquiv a).1 := by
+  have hS_on_line : ∀ u ∈ S, (W.vertexEquiv u).val ∈ (W.lineEquiv a).val := by
     intro u hu
     have hpos : 0 < (E₀.filter (fun g ↦ geomEdgeIncident W g u)).card :=
       lt_of_lt_of_le (by decide) (hS_two u hu)
@@ -624,14 +626,14 @@ section MultiplicityLowerBounds
 private lemma lineMultiplicity_eq_natCard {n : ℕ} (W : WiringDiagram n)
     (v : W.VertexIndex) :
     (wiringSurfaceModel W).lineMultiplicity v =
-      Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} := by
+      Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv c).val} := by
   classical
   refine ((wiringSurfaceModel W).lineMultiplicity_def v).trans ?_
   change (wiringGraph W).vertexDegree v / 2 = _
   refine (congrArg (· / 2) ((wiringGraph W).vertexDegree_def v)).trans ?_
   let eDart : {d : WiringDart W // (wiringGraph W).src d = v} ≃
-      Σ c : {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1},
-        {g : WiringGeomEdge W // geomEdgeLine W g = c.1 ∧ geomEdgeIncident W g v} :=
+      Σ c : {c : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv c).val},
+        {g : WiringGeomEdge W // geomEdgeLine W g = c.val ∧ geomEdgeIncident W g v} :=
     { toFun := fun ⟨d, hd⟩ ↦
         ⟨⟨geomEdgeLine W d.1, mem_lineEquiv_of_incident W (incident_geomEdge_of_dart_src W hd)⟩,
           ⟨d.1, rfl, incident_geomEdge_of_dart_src W hd⟩⟩
@@ -656,13 +658,13 @@ private lemma lineMultiplicity_eq_natCard {n : ℕ} (W : WiringDiagram n)
         · dsimp only
           rw [dite_eq_right h] }
   have hdeg : Nat.card {d : WiringDart W // (wiringGraph W).src d = v} =
-      2 * Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} := by
+      2 * Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv c).val} := by
     rw [Nat.card_congr eDart, Nat.card_eq_fintype_card, Fintype.card_sigma]
-    have hsum : ∀ c : {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1},
-        Fintype.card {g : WiringGeomEdge W // geomEdgeLine W g = c.1 ∧ geomEdgeIncident W g v} =
+    have hsum : ∀ c : {c : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv c).val},
+        Fintype.card {g : WiringGeomEdge W // geomEdgeLine W g = c.val ∧ geomEdgeIncident W g v} =
           2 := fun c ↦ by
       rw [← Nat.card_eq_fintype_card]
-      exact card_incident_geomEdge_on_line W c.2
+      exact card_incident_geomEdge_on_line W c.property
     simp_rw [hsum, Finset.sum_const, smul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card]
     omega
   change Nat.card {d : WiringDart W // (wiringGraph W).src d = v} / 2 = _
@@ -671,16 +673,16 @@ private lemma lineMultiplicity_eq_natCard {n : ℕ} (W : WiringDiagram n)
 private lemma exists_vertex_on_two_lines {n : ℕ} (W : WiringDiagram n)
     {a c : Fin (n + 1)} (hca : c ≠ a) :
     ∃ u : W.VertexIndex,
-      (W.vertexEquiv u).1 ∈ (W.lineEquiv c).1 ∧
-        (W.vertexEquiv u).1 ∈ (W.lineEquiv a).1 := by
+      (W.vertexEquiv u).val ∈ (W.lineEquiv c).val ∧
+        (W.vertexEquiv u).val ∈ (W.lineEquiv a).val := by
   have harr := W.isCrossingPseudolineArrangement.isTopologicalLineArrangement
-  have hne : (W.lineEquiv c).1 ≠ (W.lineEquiv a).1 := fun h ↦
+  have hne : (W.lineEquiv c).val ≠ (W.lineEquiv a).val := fun h ↦
     hca (W.lineEquiv.injective (Subtype.ext h))
   obtain ⟨p, ⟨hpc, hpa⟩, -⟩ :=
-    harr.existsUnique_inter (W.lineEquiv c).2 (W.lineEquiv a).2 hne
+    harr.existsUnique_inter (W.lineEquiv c).property (W.lineEquiv a).property hne
   have hp_vert : p ∈ vertices W.arrangement :=
-    (mem_vertices_iff).mpr ⟨(W.lineEquiv c).1, (W.lineEquiv c).2,
-      (W.lineEquiv a).1, (W.lineEquiv a).2, hne, hpc, hpa⟩
+    (mem_vertices_iff).mpr ⟨(W.lineEquiv c).val, (W.lineEquiv c).property,
+      (W.lineEquiv a).val, (W.lineEquiv a).property, hne, hpc, hpa⟩
   refine ⟨W.vertexEquiv.symm ⟨p, hp_vert⟩, ?_, ?_⟩
   · simpa using hpc
   · simpa using hpa
@@ -734,12 +736,12 @@ theorem exists_high_multiplicity_of_two_cycle_on_line {n : ℕ} (W : WiringDiagr
           exact hg₂_b
     rw [hfilt]
     exact (Finset.card_pair hg_ne).ge
-  have hmem_S : ∀ w : W.VertexIndex, (W.vertexEquiv w).1 ∈ (W.lineEquiv a).1 → w ∈ S :=
+  have hmem_S : ∀ w : W.VertexIndex, (W.vertexEquiv w).val ∈ (W.lineEquiv a).val → w ∈ S :=
     fun w hw ↦ mem_of_closed_line_edges W S E₀ a hS_ne hE₀_line hS_two hw
   let Lv : Finset (Fin (n + 1)) :=
-    Finset.univ.filter (fun c ↦ (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1)
+    Finset.univ.filter (fun c ↦ (W.vertexEquiv v).val ∈ (W.lineEquiv c).val)
   let Lb : Finset (Fin (n + 1)) :=
-    Finset.univ.filter (fun c ↦ (W.vertexEquiv b).1 ∈ (W.lineEquiv c).1)
+    Finset.univ.filter (fun c ↦ (W.vertexEquiv b).val ∈ (W.lineEquiv c).val)
   have ha_v : a ∈ Lv := Finset.mem_filter.mpr
     ⟨Finset.mem_univ a, hg₁_line ▸ mem_lineEquiv_of_incident W hg₁_v⟩
   have ha_b : a ∈ Lb := Finset.mem_filter.mpr
@@ -757,11 +759,13 @@ theorem exists_high_multiplicity_of_two_cycle_on_line {n : ℕ} (W : WiringDiagr
       · obtain rfl := Finset.mem_singleton.mp hub
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ c, huc⟩
   have hLv_card : Lv.card = 2 := by
-    have hc : Lv.card = Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} := by
+    have hc : Lv.card =
+        Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv c).val} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact hc.trans ((lineMultiplicity_eq_natCard W v).symm.trans hmul)
   have hLb_card : Lb.card = (wiringSurfaceModel W).lineMultiplicity b := by
-    have hc : Lb.card = Nat.card {c : Fin (n + 1) // (W.vertexEquiv b).1 ∈ (W.lineEquiv c).1} := by
+    have hc : Lb.card =
+        Nat.card {c : Fin (n + 1) // (W.vertexEquiv b).val ∈ (W.lineEquiv c).val} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact hc.trans (lineMultiplicity_eq_natCard W b).symm
   have hsdiff : (Finset.univ \ Lv).card + Lv.card = n + 1 := by
@@ -799,21 +803,21 @@ theorem exists_high_multiplicity_of_three_cycle_on_line {n : ℕ} (W : WiringDia
       · exact hv₂_two
       · obtain rfl := Finset.mem_singleton.mp hx''
         exact hA_two
-  have hmem_S : ∀ w : W.VertexIndex, (W.vertexEquiv w).1 ∈ (W.lineEquiv a).1 → w ∈ S :=
+  have hmem_S : ∀ w : W.VertexIndex, (W.vertexEquiv w).val ∈ (W.lineEquiv a).val → w ∈ S :=
     fun w hw ↦ mem_of_closed_line_edges W S E₀ a hS_ne hE₀_line hS_two hw
   have hon_line : ∀ x : W.VertexIndex,
       2 ≤ (E₀.filter (fun g ↦ geomEdgeIncident W g x)).card →
-        (W.vertexEquiv x).1 ∈ (W.lineEquiv a).1 := by
+        (W.vertexEquiv x).val ∈ (W.lineEquiv a).val := by
     intro x hx
     obtain ⟨g, hg⟩ := Finset.card_pos.mp (lt_of_lt_of_le (by decide) hx)
     rw [Finset.mem_filter] at hg
     exact (hE₀_line g hg.1).1 ▸ mem_lineEquiv_of_incident W hg.2
   let Lv₁ : Finset (Fin (n + 1)) :=
-    Finset.univ.filter (fun c ↦ (W.vertexEquiv v₁).1 ∈ (W.lineEquiv c).1)
+    Finset.univ.filter (fun c ↦ (W.vertexEquiv v₁).val ∈ (W.lineEquiv c).val)
   let Lv₂ : Finset (Fin (n + 1)) :=
-    Finset.univ.filter (fun c ↦ (W.vertexEquiv v₂).1 ∈ (W.lineEquiv c).1)
+    Finset.univ.filter (fun c ↦ (W.vertexEquiv v₂).val ∈ (W.lineEquiv c).val)
   let LA : Finset (Fin (n + 1)) :=
-    Finset.univ.filter (fun c ↦ (W.vertexEquiv A).1 ∈ (W.lineEquiv c).1)
+    Finset.univ.filter (fun c ↦ (W.vertexEquiv A).val ∈ (W.lineEquiv c).val)
   have ha_v₁ : a ∈ Lv₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ a, hon_line v₁ hv₁_two⟩
   have ha_v₂ : a ∈ Lv₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ a, hon_line v₂ hv₂_two⟩
   have ha_A : a ∈ LA := Finset.mem_filter.mpr ⟨Finset.mem_univ a, hon_line A hA_two⟩
@@ -835,17 +839,17 @@ theorem exists_high_multiplicity_of_three_cycle_on_line {n : ℕ} (W : WiringDia
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ c, huc⟩
   have hLv₁_card : Lv₁.card = 2 := by
     have hc : Lv₁.card =
-        Nat.card {c : Fin (n + 1) // (W.vertexEquiv v₁).1 ∈ (W.lineEquiv c).1} := by
+        Nat.card {c : Fin (n + 1) // (W.vertexEquiv v₁).val ∈ (W.lineEquiv c).val} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact hc.trans ((lineMultiplicity_eq_natCard W v₁).symm.trans hmul₁)
   have hLv₂_card : Lv₂.card = 2 := by
     have hc : Lv₂.card =
-        Nat.card {c : Fin (n + 1) // (W.vertexEquiv v₂).1 ∈ (W.lineEquiv c).1} := by
+        Nat.card {c : Fin (n + 1) // (W.vertexEquiv v₂).val ∈ (W.lineEquiv c).val} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact hc.trans ((lineMultiplicity_eq_natCard W v₂).symm.trans hmul₂)
   have hLA_card : LA.card = (wiringSurfaceModel W).lineMultiplicity A := by
     have hc : LA.card =
-        Nat.card {c : Fin (n + 1) // (W.vertexEquiv A).1 ∈ (W.lineEquiv c).1} := by
+        Nat.card {c : Fin (n + 1) // (W.vertexEquiv A).val ∈ (W.lineEquiv c).val} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact hc.trans (lineMultiplicity_eq_natCard W A).symm
   have hinter_pos : 1 ≤ (Lv₁ ∩ Lv₂).card :=
@@ -872,8 +876,8 @@ example :
   change Nat.card {g : WiringGeomEdge triangleWiringDiagram //
       geomEdgeLine triangleWiringDiagram g = 0 ∧
         geomEdgeIncident triangleWiringDiagram g v0} = 2
-  have hm : (triangleWiringDiagram.vertexEquiv v0).1 ∈
-      (triangleWiringDiagram.lineEquiv 0).1 := by
+  have hm : (triangleWiringDiagram.vertexEquiv v0).val ∈
+      (triangleWiringDiagram.lineEquiv 0).val := by
     rw [triangleWiringDiagram.mem_vertexEquiv_iff]
     dsimp only [v0]
     refine ⟨0, rfl, ?_⟩

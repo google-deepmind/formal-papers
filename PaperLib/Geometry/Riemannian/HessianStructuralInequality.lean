@@ -5,6 +5,7 @@ public import PaperLib.Geometry.Riemannian.PLaplaceBochner
 
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Regularity
@@ -60,6 +61,12 @@ weighted Riemannian manifolds $(M, g, e^{-h}\,dV_g)$:
   `TauCeti.Manifold.integral_weightedDivergence_eq_zero_of_contMDiffOn`,
   `TauCeti.Manifold.integral_hessianSqNorm_mul_weighted_eq`,
   `TauCeti.Manifold.integral_hessianSqNorm_add_bakryEmeryRicci_eq_of_weightedLaplacian_eq_sub`
+
+## References
+
+* Jiayin Liu, Shijin Zhang, Yuan Zhou, *A quantitative second order estimate for (weighted)
+  $p$-harmonic functions in manifolds under curvature-dimension condition*, arXiv:2112.07470
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,20 +95,10 @@ private lemma sum_inner_sq_basis_independent {V : Type*} [NormedAddCommGroup V]
     {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     (b₁ : OrthonormalBasis ι₁ ℝ V) (b₂ : OrthonormalBasis ι₂ ℝ V) :
     ∑ i, ∑ j, inner ℝ (A (b₁ i)) (b₁ j) ^ 2 = ∑ i, ∑ j, inner ℝ (A (b₂ i)) (b₂ j) ^ 2 := by
-  have hcol (w v : V) : inner ℝ (A v) w = inner ℝ (A.adjoint w) v := by
-    rw [← ContinuousLinearMap.adjoint_inner_right A v w, real_inner_comm (A.adjoint w)]
-  calc
-    ∑ i, ∑ j, inner ℝ (A (b₁ i)) (b₁ j) ^ 2
-        = ∑ i, ∑ j, inner ℝ (A (b₁ i)) (b₂ j) ^ 2 :=
-          Finset.sum_congr rfl fun i _ ↦
-            (sum_inner_sq_norm_sq b₁ (A (b₁ i))).trans (sum_inner_sq_norm_sq b₂ (A (b₁ i))).symm
-    _ = ∑ j, ∑ i, inner ℝ (A (b₁ i)) (b₂ j) ^ 2 := Finset.sum_comm
-    _ = ∑ j, ∑ i, inner ℝ (A (b₂ i)) (b₂ j) ^ 2 :=
-          Finset.sum_congr rfl fun j _ ↦ by
-            simp_rw [hcol]
-            exact (sum_inner_sq_norm_sq b₁ (A.adjoint (b₂ j))).trans
-              (sum_inner_sq_norm_sq b₂ (A.adjoint (b₂ j))).symm
-    _ = ∑ i, ∑ j, inner ℝ (A (b₂ i)) (b₂ j) ^ 2 := Finset.sum_comm
+  have h1 := ContinuousLinearMap.hilbertSchmidtInner_eq_sum_sum_inner_mul_inner A A b₁ b₁
+  have h2 := ContinuousLinearMap.hilbertSchmidtInner_eq_sum_sum_inner_mul_inner A A b₂ b₂
+  simp_rw [← sq] at h1 h2
+  exact h1.symm.trans h2
 
 /-! ### 1. Hessian-gradient vector, $\infty$-Laplacian, and $(1,1)$-tensor Hilbert–Schmidt norm -/
 
@@ -172,7 +169,7 @@ $\langle \nabla^2 f\,\nabla f, v\rangle = \mathrm{Hess}\,f(\nabla f, v)$. -/
 @[simp]
 theorem inner_hessianGrad (f : M → ℝ) (x : M) (v : TangentSpace I x) :
     inner ℝ (hessianGrad I f x) v = hessian I f x (mgradient I f x) v := by
-  rw [hessianGrad_def, hessian_def]
+  rw [hessianGrad_def, I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- The Hessian-gradient vector of a constant function vanishes identically. -/
 @[simp]
@@ -205,7 +202,8 @@ theorem mgradient_norm_sq_mgradient_eq_two_smul_hessianGrad {f : M → ℝ} {x :
   have hmc := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
     (FiberBundle.extend E v) hgrad_md hgrad_md
   dsimp only at hmc
-  rw [FiberBundle.extend_apply_self, ← real_inner_comm (mgradient I f x), ← hessian_def,
+  rw [FiberBundle.extend_apply_self, ← real_inner_comm (mgradient I f x),
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
     hessian_symm x hf v (mgradient I f x)] at hmc
   linarith
 
@@ -222,7 +220,7 @@ theorem norm_hessianGrad_sq_le_hessianSqNorm_mul_norm_sq (f : M → ℝ) (x : M)
     conv_lhs => rw [hg_repr, map_sum]
     rw [sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, real_inner_smul_left, hessian_def]
+    rw [map_smul, real_inner_smul_left, I.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hcs (j) : inner ℝ (A g) (b j) ^ 2 ≤
       (∑ i, inner ℝ g (b i) ^ 2) * ∑ i, hessian I f x (b i) (b j) ^ 2 := by
     rw [hcoord j]
@@ -301,7 +299,7 @@ theorem tensorSqNorm_leviCivita_mgradient_eq_hessianSqNorm (u : M → ℝ) (x : 
         (fun y ↦ (leviCivitaConnection I M (mgradient I u) y).toLinearMap) x =
       hessianSqNorm I u x := by
   rw [tensorSqNorm_def, hessianSqNorm_def]
-  simp_rw [ContinuousLinearMap.coe_coe, hessian_def]
+  simp_rw [ContinuousLinearMap.coe_coe, I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 variable {I} in
 private lemma leviCivitaConnection_sq_add_rpow_smul_mgradient_apply_of_pos
@@ -342,7 +340,10 @@ private lemma leviCivitaConnection_sq_add_rpow_smul_mgradient_apply_of_pos
     ring
   change leviCivitaConnection I M
     ((fun z ↦ (‖mgradient I u z‖ ^ 2 + ε) ^ a) • mgradient I u) x v = _
-  rw [(leviCivitaConnection I M).covariantDerivative_smul_section_apply hφ_md hgrad_md v, hφ_mv]
+  rw [(leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply hgrad_md hφ_md v]
+  change (‖mgradient I u x‖ ^ 2 + ε) ^ a • leviCivitaConnection I M (mgradient I u) x v +
+      mvfderiv I (fun z ↦ (‖mgradient I u z‖ ^ 2 + ε) ^ a) x v • mgradient I u x = _
+  rw [hφ_mv]
 
 variable {I} in
 private lemma tensorSqNorm_leviCivita_sq_add_rpow_smul_mgradient_eq_of_pos
@@ -380,18 +381,21 @@ private lemma tensorSqNorm_leviCivita_sq_add_rpow_smul_mgradient_eq_of_pos
         W ^ a * hessian I u x (b i) (b j) +
           2 * a * W ^ (a - 1) * inner ℝ hg (b i) * inner ℝ g (b j) := by
     rw [leviCivitaConnection_sq_add_rpow_smul_mgradient_apply_of_pos a ε hpos hu (b i),
-      inner_add_left, real_inner_smul_left, real_inner_smul_left, ← hessian_def]
+      inner_add_left, real_inner_smul_left, real_inner_smul_left,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hsum_j (i) : ∑ j, hessian I u x (b i) (b j) * inner ℝ g (b j) = inner ℝ hg (b i) := by
     calc
       ∑ j, hessian I u x (b i) (b j) * inner ℝ g (b j)
           = ∑ j, inner ℝ (T₀ (b i)) (b j) * inner ℝ g (b j) := by
-            dsimp only [T₀]; simp_rw [hessian_def]
+            dsimp only [T₀]
+            simp_rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
       _ = ∑ j, inner ℝ (T₀ (b i)) (inner ℝ (b j) g • b j) :=
             Finset.sum_congr rfl fun j _ ↦ by
               rw [real_inner_smul_right, real_inner_comm (b j) g, mul_comm]
       _ = inner ℝ (T₀ (b i)) (∑ j, inner ℝ (b j) g • b j) := (inner_sum _ _ _).symm
       _ = inner ℝ (T₀ (b i)) g := by rw [b.sum_repr' g]
-      _ = hessian I u x (b i) g := (hessian_def I u x (b i) g).symm
+      _ = hessian I u x (b i) g :=
+            (I.hessian_eq_inner_leviCivitaConnection_mgradient u x (b i) g).symm
       _ = hessian I u x g (b i) := hessian_symm x hu (b i) g
       _ = inner ℝ hg (b i) := (inner_hessianGrad I u x (b i)).symm
   have hsq (i j) :
@@ -790,7 +794,8 @@ private lemma leviCivita_mgradient_isSymmetric {f : M → ℝ} {x : M}
   intro u v
   change inner ℝ (leviCivitaConnection I M (mgradient I f) x u) v =
     inner ℝ u (leviCivitaConnection I M (mgradient I f) x v)
-  rw [← hessian_def, hessian_symm x hf u v, hessian_def, real_inner_comm]
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hf u v,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
 
 /-- **Riemannian Hessian structural inequality**: on a manifold of dimension $n \ge 2$, for any
 function $f$ that is $C^2$ at $x$,
@@ -811,7 +816,7 @@ theorem hessianSqNorm_mul_norm_mgradient_pow_four_ge (hdim : 2 ≤ Module.finran
     (leviCivita_mgradient_isSymmetric hf) b (mgradient I f x)
   rw [hessianSqNorm_def, laplaceBeltrami_def, divergence_def,
     infinityLaplacian_eq_inner_hessianGrad, hessianGrad_def]
-  simp_rw [hessian_def]
+  simp_rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   exact h
 
 /-- **Two-dimensional Riemannian Hessian structural identity**: when $\dim M = 2$ and $f$ is $C^2$
@@ -829,7 +834,7 @@ theorem hessianSqNorm_mul_norm_mgradient_pow_four_eq_of_finrank_eq_two
     (leviCivita_mgradient_isSymmetric hf) b (mgradient I f x)
   rw [hessianSqNorm_def, laplaceBeltrami_def, divergence_def,
     infinityLaplacian_eq_inner_hessianGrad, hessianGrad_def]
-  simp_rw [hessian_def]
+  simp_rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   exact h
 
 end RiemannianStructural
@@ -947,7 +952,8 @@ theorem weightedLaplacian_norm_sq_mgradient_of_contMDiffAt_three [T2Space M] [Is
       hessian I h x (mgradient I u x) (mgradient I u x) +
         hessian I u x (mgradient I u x) (mgradient I h x) := by
     have hmc := hcov.mvfderiv_inner_eq (mgradient I u) hHd hUd
-    simpa only [hessian_def, real_inner_comm (mgradient I h x)] using hmc
+    simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      real_inner_comm (mgradient I h x)] using hmc
   have hdUU : mvfderiv I (fun y ↦ ‖mgradient I u y‖ ^ 2) x (mgradient I h x) =
       2 * hessian I u x (mgradient I u x) (mgradient I h x) := by
     have hfun : (fun y ↦ ‖mgradient I u y‖ ^ 2) =
@@ -956,7 +962,8 @@ theorem weightedLaplacian_norm_sq_mgradient_of_contMDiffAt_three [T2Space M] [Is
     have hmc := hcov.mvfderiv_inner_eq (mgradient I h) hUd hUd
     rw [hfun, hmc]
     dsimp only
-    rw [real_inner_comm _ (mgradient I u x), ← two_mul, ← hessian_def, hessian_symm x hu2]
+    rw [real_inner_comm _ (mgradient I u x), ← two_mul,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hu2]
   have hu3 : ContMDiffAt I 𝓘(ℝ) ((1 : ℕ∞ω) + 2) u x := by
     simpa only [show (1 : ℕ∞ω) + 2 = 3 by norm_num] using hu
   have hLdiff : MDiffAt (laplaceBeltrami I u) x :=

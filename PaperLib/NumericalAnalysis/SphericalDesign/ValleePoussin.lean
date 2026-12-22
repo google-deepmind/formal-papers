@@ -91,6 +91,8 @@ the delayed de la Vallée Poussin kernel $V_m = 2 K_{2m} - K_m$ under standard L
   of the circle*, Pacific J. Math. **8** (1958), 295–334, doi:10.2140/pjm.1958.8.295.
 * P. L. Butzer and R. J. Nessel, *Fourier Analysis and Approximation*, Birkhäuser (1971),
   doi:10.1007/978-3-0348-7448-9.
+* Ruigang Zheng, Xiaosheng Zhuang, *On the existence and estimates of nested spherical designs*,
+  arXiv:2405.10607 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

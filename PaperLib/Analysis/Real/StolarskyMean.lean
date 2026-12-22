@@ -47,6 +47,12 @@ This module develops the real-analytic theory of the **Stolarsky power-differenc
   `Real.stolarskyDiffMean_three_halves_one_four_lt`, `Real.stolarskyDiffMean_three_one_two`,
   `Real.arithMean_lt_stolarskyDiffMean_three_one_two`,
   `Real.stolarskyDiffMean_domain_guard_witness`.
+
+## References
+
+* Marco Artiano, Oswald Knoth, Peter Spichtinger, Hendrik Ranocha, *Structure-Preserving
+  High-Order Methods for the Compressible Euler Equations in Potential Temperature Formulation
+  for Atmospheric Flows*, arXiv:2509.10311 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

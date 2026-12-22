@@ -2,9 +2,9 @@ module
 
 public import PaperLib.LinearAlgebra.QuantumInformation.Defs
 public import PaperLib.LinearAlgebra.QuantumInformation.MultiQubitPauli
-public import PaperLib.LinearAlgebra.QuantumInformation.StabilizerState
 
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -16,12 +16,14 @@ normalizer of the $n$-qubit Pauli group `pauliQubitGroup n` (Gottesman, *Phys. R
 finiteness of the projective Clifford group via the conjugation automorphism homomorphism
 `cliffordConjAut`, constructs multi-qubit quarter-turn Pauli rotations
 $\exp(-i\frac{\pi}{4} P_{q_x, q_z})$ with computable symplectic Heisenberg conjugation codes, and
-establishes phase/Clifford invariance and canonical realizations for pure $n$-qubit stabilizer
-states (`IsStabilizerState`) on `QubitSpace n`.
+establishes the canonical stabilizer subgroup and pure stabilizer state predicates
+(`pauliStabilizer`, `IsStabilizerState`) on `QubitSpace n` along with phase/Clifford invariance and
+stabilizer sign and commutativity laws.
 
 ## Main declarations
 
-- `QuantumInformation.cliffordGroup`, `QuantumInformation.mem_cliffordGroup_iff`,
+- `QuantumInformation.IsCliffordUnitary`, `QuantumInformation.isCliffordUnitary_of_pauliSite`,
+  `QuantumInformation.cliffordGroup`, `QuantumInformation.mem_cliffordGroup_iff`,
   `QuantumInformation.pauliQubitGroup_le_cliffordGroup`, `QuantumInformation.phaseUnitary`,
   `QuantumInformation.phaseUnitary_mem_cliffordGroup`: the $n$-qubit Clifford group and global
   phase unitaries.
@@ -38,12 +40,20 @@ states (`IsStabilizerState`) on `QubitSpace n`.
   `QuantumInformation.pauliPiQuarterUnitary_conj_eq_code`,
   `QuantumInformation.pauliPiQuarterUnitary_mem_cliffordGroup`: symplectic commutation dichotomy,
   quarter-turn and half-turn Pauli rotations, and computable Heisenberg tracking.
-- `QuantumInformation.unitaryAct`, `QuantumInformation.isStabilizerState_smul_iff`,
+- `QuantumInformation.pauliStabilizer`, `QuantumInformation.IsStabilizerState`,
+  `QuantumInformation.unitaryAct`, `QuantumInformation.isStabilizerState_smul_iff`,
   `QuantumInformation.isStabilizerState_unitaryAct_iff_of_mem_cliffordGroup`,
   `QuantumInformation.isStabilizerState_ket`, `QuantumInformation.plusProductState`,
-  `QuantumInformation.isStabilizerState_plusProductState`: Hilbert-space unitary action, global
-  phase and Clifford invariance of pure $n$-qubit stabilizer states, computational basis kets, and
-  the uniform product state $|+\rangle^{\otimes n}$.
+  `QuantumInformation.isStabilizerState_plusProductState`,
+  `QuantumInformation.IsNormalizedState.pauliStabilizer_mem_iff_sign`,
+  `QuantumInformation.IsNormalizedState.isMulCommutative_pauliStabilizer`: Pauli stabilizer
+  subgroups, unitary action, invariance, canonical examples, and stabilizer sign/commutativity laws.
+
+## References
+
+* Amit Anand, Dinesh Valluri, Shohini Ghose, *Cyclotomic Structure and Exact Recurrences in
+  Floquet Many-Body Quantum Dynamics*, arXiv:2610.17137 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -61,16 +71,103 @@ theorem finite_pauliQubitGroup (n : ℕ) : Finite ↥(pauliQubitGroup n) :=
 local instance instFinitePauliQubitGroup (n : ℕ) : Finite ↥(pauliQubitGroup n) :=
   finite_pauliQubitGroup n
 
-/-- The $n$-qubit Clifford group $\mathrm{Cl}_n \le \mathrm{U}(2^n)$, reusing the canonical
-`cliffordQubitGroup n` subgroup of `Matrix.unitaryGroup (Fin n → Bool) ℂ`. -/
-abbrev cliffordGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n → Bool) ℂ) :=
-  cliffordQubitGroup n
+/-- Every element of the $n$-qubit Pauli group `pauliQubitGroup n` has order dividing $4$. -/
+theorem pow_four_eq_one_of_mem_pauliQubitGroup {n : ℕ}
+    {P : Matrix.unitaryGroup (Fin n → Bool) ℂ} (hP : P ∈ pauliQubitGroup n) : P ^ 4 = 1 := by
+  obtain ⟨k, x, z, rfl⟩ := mem_pauliQubitGroup_iff.mp hP
+  have hsq : ∀ m : ZMod 4, ∀ x' z' : Fin n → Bool,
+      pauliNUnitary m x' z' ^ 2 = pauliNUnitary (m + m) (fun _ ↦ false) (fun _ ↦ false) := by
+    intro m x' z'; rw [sq, pauliNUnitary_mul]
+    simp_rw [pauliMulPhase_self, Finset.sum_const_zero, add_zero, Bool.xor_self]
+  have h4 : (k + k) + (k + k) = (0 : ZMod 4) := by
+    match k with | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => rfl
+  rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hsq, hsq, h4, pauliNUnitary_zero_false_false]
+
+/-- A unitary matrix $U \in \mathrm{U}(2^n)$ is a *Clifford unitary* if conjugation by $U$
+normalizes `pauliQubitGroup n`. -/
+@[expose] def IsCliffordUnitary {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) : Prop :=
+  ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n
+
+/-- Definitional expansion of `IsCliffordUnitary`. -/
+lemma isCliffordUnitary_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
+    IsCliffordUnitary U = ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n := rfl
+
+/-- Logical equivalence characterization of `IsCliffordUnitary`. -/
+lemma isCliffordUnitary_iff {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
+    IsCliffordUnitary U ↔ ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n := Iff.rfl
+
+/-- Sitewise generator criterion for Clifford unitaries via conjugation of $X_i$ and $Z_i$. -/
+theorem isCliffordUnitary_of_pauliSite {n : ℕ} {U : Matrix.unitaryGroup (Fin n → Bool) ℂ}
+    (hX : ∀ i : Fin n, U * pauliSiteX i * U⁻¹ ∈ pauliQubitGroup n)
+    (hZ : ∀ i : Fin n, U * pauliSiteZ i * U⁻¹ ∈ pauliQubitGroup n) : IsCliffordUnitary U := by
+  have hscalar : ∀ m : ZMod 4,
+      U * pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) * U⁻¹ ∈ pauliQubitGroup n := fun m ↦ by
+    have hmat : pauliNMat (n := n) m (fun _ ↦ false) (fun _ ↦ false) =
+        pauliPhase m • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
+      rw [← pauliNMat_zero_false_false]
+      ext a b
+      rw [pauliNMat_def, Matrix.smul_apply, pauliNMat_def, pauliPhase_zero, one_mul, smul_eq_mul]
+    have hcomm : U * pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) * U⁻¹ =
+        pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) := Subtype.ext (by
+      change (U : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) * pauliNMat m _ _ *
+        ((U⁻¹ : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
+          Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = pauliNMat m _ _
+      rw [hmat, Matrix.mul_smul, Matrix.smul_mul, mul_one,
+        show (U : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) *
+          ((U⁻¹ : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
+            Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = 1 from
+          congrArg Subtype.val (mul_inv_cancel U)])
+    rw [hcomm]
+    exact pauliNUnitary_mem_pauliQubitGroup _ _ _
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · intro P hP; obtain ⟨k, x, z, rfl⟩ := mem_pauliQubitGroup_iff.mp hP
+    rw [show x = fun _ ↦ false from funext fun i ↦ i.elim0,
+      show z = fun _ ↦ false from funext fun i ↦ i.elim0]
+    exact hscalar k
+  · change pauliQubitGroup n ≤ (pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom
+    conv_lhs => rw [pauliQubitGroup_eq_closure_sites hn]
+    rw [Subgroup.closure_le]
+    rintro g ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩)
+    · exact hX i
+    · have hY : pauliSiteY i =
+          pauliNUnitary 3 (fun _ ↦ false) (fun _ ↦ false) * pauliSiteZ i * pauliSiteX i := by
+        simp only [pauliSiteY_def, pauliSiteZ_def, pauliSiteX_def, pauliNUnitary_mul,
+          pauliMulPhase_false_false_left, Finset.sum_const_zero, add_zero, Bool.false_xor]
+        have hph : ∀ j : Fin n,
+            pauliMulPhase false (Function.update (fun _ ↦ false) i true j)
+              (Function.update (fun _ ↦ false) i true j) false =
+              if j = i then (1 : ZMod 4) else 0 := fun j ↦ by by_cases hj : j = i <;> simp [hj]
+        simp_rw [hph, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+        rw [show (3 : ZMod 4) + 1 = 0 from rfl]
+        congr 1; funext j; by_cases hj : j = i <;> simp [hj]
+      rw [hY]
+      exact ((pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom).mul_mem
+        (((pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom).mul_mem (hscalar 3) (hZ i)) (hX i)
+    · exact hZ i
+
+/-- The $n$-qubit Clifford group $\mathrm{Cl}_n = N_{\mathrm{U}(2^n)}(P_n) \le \mathrm{U}(2^n)$. -/
+@[expose] def cliffordGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n → Bool) ℂ) where
+  carrier := {U | IsCliffordUnitary U}
+  one_mem' P hP := by simpa using hP
+  mul_mem' {U V} hU hV P hP := by simpa [mul_assoc] using hU (V * P * V⁻¹) (hV P hP)
+  inv_mem' {U} hU P hP := by
+    let f : ↥(pauliQubitGroup n) → ↥(pauliQubitGroup n) :=
+        fun Q ↦ ⟨U * Q.val * U⁻¹, hU Q.val Q.property⟩
+    have hinj : Function.Injective f := fun Q₁ Q₂ h ↦ Subtype.ext (by
+      have hval : U * Q₁.val * U⁻¹ = U * Q₂.val * U⁻¹ := congrArg Subtype.val h
+      calc Q₁.val = U⁻¹ * (U * Q₁.val * U⁻¹) * U := by group
+        _ = U⁻¹ * (U * Q₂.val * U⁻¹) * U := by rw [hval]
+        _ = Q₂.val := by group)
+    obtain ⟨Q, hQ⟩ := Finite.surjective_of_injective hinj ⟨P, hP⟩
+    have hUP : U * Q.val * U⁻¹ = P := congrArg Subtype.val hQ
+    have hinv : U⁻¹ * P * (U⁻¹)⁻¹ = Q.val := by rw [← hUP]; group
+    exact hinv ▸ Q.property
 
 /-- Forward conjugation criterion for membership in `cliffordGroup n`. -/
 @[grind =]
 theorem mem_cliffordGroup_iff {n : ℕ} {U : Matrix.unitaryGroup (Fin n → Bool) ℂ} :
-    U ∈ cliffordGroup n ↔ ∀ g ∈ pauliQubitGroup n, U * g * U⁻¹ ∈ pauliQubitGroup n := by
-  rw [mem_cliffordQubitGroup_iff, isCliffordUnitary_iff]
+    U ∈ cliffordGroup n ↔ ∀ g ∈ pauliQubitGroup n, U * g * U⁻¹ ∈ pauliQubitGroup n :=
+  Iff.rfl
 
 /-- Because `pauliQubitGroup n` is finite and conjugation on `Matrix.unitaryGroup` is injective,
 `cliffordGroup n` coincides with the subgroup normalizer of `pauliQubitGroup n`. -/
@@ -80,21 +177,22 @@ theorem cliffordGroup_eq_normalizer (n : ℕ) :
   ext U
   rw [mem_cliffordGroup_iff, Subgroup.mem_normalizer_iff]
   refine ⟨fun hfwd ↦ ?_, fun h g hg ↦ (h g).mp hg⟩
-  let f : ↥(pauliQubitGroup n) → ↥(pauliQubitGroup n) := fun g ↦ ⟨U * g.1 * U⁻¹, hfwd g.1 g.2⟩
+  let f : ↥(pauliQubitGroup n) → ↥(pauliQubitGroup n) :=
+      fun g ↦ ⟨U * g.val * U⁻¹, hfwd g.val g.property⟩
   have hfinj : Function.Injective f := fun g₁ g₂ hfg ↦ Subtype.ext <| by
-    have hval : U * g₁.1 * U⁻¹ = U * g₂.1 * U⁻¹ := congrArg Subtype.val hfg
-    calc g₁.1 = U⁻¹ * (U * g₁.1 * U⁻¹) * U := by group
-      _ = U⁻¹ * (U * g₂.1 * U⁻¹) * U := by rw [hval]
-      _ = g₂.1 := by group
+    have hval : U * g₁.val * U⁻¹ = U * g₂.val * U⁻¹ := congrArg Subtype.val hfg
+    calc g₁.val = U⁻¹ * (U * g₁.val * U⁻¹) * U := by group
+      _ = U⁻¹ * (U * g₂.val * U⁻¹) * U := by rw [hval]
+      _ = g₂.val := by group
   intro h
   refine ⟨hfwd h, fun hh ↦ ?_⟩
   obtain ⟨g, hg⟩ := Finite.surjective_of_injective hfinj ⟨U * h * U⁻¹, hh⟩
-  have hval : U * g.1 * U⁻¹ = U * h * U⁻¹ := congrArg Subtype.val hg
-  have heq : h = g.1 := by
+  have hval : U * g.val * U⁻¹ = U * h * U⁻¹ := congrArg Subtype.val hg
+  have heq : h = g.val := by
     calc h = U⁻¹ * (U * h * U⁻¹) * U := by group
-      _ = U⁻¹ * (U * g.1 * U⁻¹) * U := by rw [hval]
-      _ = g.1 := by group
-  exact heq ▸ g.2
+      _ = U⁻¹ * (U * g.val * U⁻¹) * U := by rw [hval]
+      _ = g.val := by group
+  exact heq ▸ g.property
 
 /-- Forward conjugation closure of `pauliQubitGroup n` under elements of `cliffordGroup n`. -/
 lemma conj_mem_pauliQubitGroup_of_mem_cliffordGroup {n : ℕ}
@@ -112,13 +210,14 @@ lemma inv_conj_mem_pauliQubitGroup_of_mem_cliffordGroup {n : ℕ}
 
 /-- Every $n$-qubit Pauli unitary belongs to the $n$-qubit Clifford group. -/
 lemma pauliQubitGroup_le_cliffordGroup (n : ℕ) : pauliQubitGroup n ≤ cliffordGroup n :=
-  pauliQubitGroup_le_cliffordQubitGroup n
+  fun _ hU _ hP ↦ (pauliQubitGroup n).mul_mem ((pauliQubitGroup n).mul_mem hU hP)
+    ((pauliQubitGroup n).inv_mem hU)
 
 private lemma smul_one_mem_unitaryGroup (n : ℕ) (τ : unitary ℂ) :
     ((τ : ℂ) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)) ∈
       Matrix.unitaryGroup (Fin n → Bool) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff, star_smul, star_one, Algebra.smul_mul_assoc,
-    Algebra.mul_smul_comm, mul_one, smul_smul, (Unitary.mem_iff.mp τ.2).2, one_smul]
+    Algebra.mul_smul_comm, mul_one, smul_smul, (Unitary.mem_iff.mp τ.property).2, one_smul]
 
 /-- The global scalar phase unitary $\tau \cdot I_{2^n} \in \mathrm{U}(2^n)$ associated with a unit
 complex number $\tau \in \mathrm{U}(1)$. -/
@@ -299,7 +398,7 @@ theorem commutes_pauliSite_unitary_iff {n : ℕ} (U : Matrix.unitaryGroup (Fin n
         (U : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)).mp fun i ↦
       ⟨congrArg Subtype.val (mul_inv_eq_iff_eq_mul.mp (h i).1),
        congrArg Subtype.val (mul_inv_eq_iff_eq_mul.mp (h i).2)⟩
-    have hU := Matrix.mem_unitaryGroup_iff.mp U.2
+    have hU := Matrix.mem_unitaryGroup_iff.mp U.property
     rw [hc, star_smul, star_one, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, mul_one,
       smul_smul] at hU
     have hc1 : c * star c = 1 := by
@@ -314,36 +413,40 @@ unitary $U \in \mathrm{Cl}_n$ to the group automorphism $g \mapsto U g U^{-1}$ o
 noncomputable def cliffordConjAut (n : ℕ) :
     cliffordGroup n →* MulAut ↥(pauliQubitGroup n) where
   toFun U :=
-    { toFun := fun g ↦ ⟨U.1 * g.1 * U.1⁻¹, conj_mem_pauliQubitGroup_of_mem_cliffordGroup U.2 g.2⟩
+    { toFun := fun g ↦ ⟨U.val * g.val * U.val⁻¹, conj_mem_pauliQubitGroup_of_mem_cliffordGroup
+        U.property g.property⟩
       invFun := fun g ↦
-        ⟨U.1⁻¹ * g.1 * U.1, inv_conj_mem_pauliQubitGroup_of_mem_cliffordGroup U.2 g.2⟩
+        ⟨U.val⁻¹ * g.val * U.val, inv_conj_mem_pauliQubitGroup_of_mem_cliffordGroup U.property
+            g.property⟩
       left_inv := fun g ↦ Subtype.ext (by group)
       right_inv := fun g ↦ Subtype.ext (by group)
       map_mul' := fun g₁ g₂ ↦ Subtype.ext (by
-        change U.1 * (g₁.1 * g₂.1) * U.1⁻¹ = (U.1 * g₁.1 * U.1⁻¹) * (U.1 * g₂.1 * U.1⁻¹); group) }
+        change U.val * (g₁.val * g₂.val) * U.val⁻¹ =
+            (U.val * g₁.val * U.val⁻¹) * (U.val * g₂.val * U.val⁻¹); group) }
   map_one' := MulEquiv.ext fun g ↦ Subtype.ext (by simp)
   map_mul' U V := MulEquiv.ext fun g ↦ Subtype.ext (by
-    change (U.1 * V.1) * g.1 * (U.1 * V.1)⁻¹ = U.1 * (V.1 * g.1 * V.1⁻¹) * U.1⁻¹; group)
+    change (U.val * V.val) * g.val * (U.val * V.val)⁻¹ =
+        U.val * (V.val * g.val * V.val⁻¹) * U.val⁻¹; group)
 
 @[simp, grind =]
 lemma cliffordConjAut_apply_coe {n : ℕ} (U : cliffordGroup n) (g : pauliQubitGroup n) :
     ((cliffordConjAut n U g : pauliQubitGroup n) :
-      Matrix.unitaryGroup (Fin n → Bool) ℂ) = U.1 * g.1 * U.1⁻¹ := by
+      Matrix.unitaryGroup (Fin n → Bool) ℂ) = U.val * g.val * U.val⁻¹ := by
   rfl
 
 @[simp, grind =]
 lemma cliffordConjAut_symm_apply_coe {n : ℕ} (U : cliffordGroup n) (g : pauliQubitGroup n) :
     (((cliffordConjAut n U).symm g : pauliQubitGroup n) :
-      Matrix.unitaryGroup (Fin n → Bool) ℂ) = U.1⁻¹ * g.1 * U.1 := by
+      Matrix.unitaryGroup (Fin n → Bool) ℂ) = U.val⁻¹ * g.val * U.val := by
   rfl
 
 /-- The kernel of the Clifford conjugation action `cliffordConjAut n` consists precisely of the
 global phase unitaries `phaseUnitary n τ`. -/
 @[grind =]
 theorem mem_ker_cliffordConjAut_iff {n : ℕ} (U : cliffordGroup n) :
-    U ∈ (cliffordConjAut n).ker ↔ ∃ τ : unitary ℂ, U.1 = phaseUnitary n τ := by
+    U ∈ (cliffordConjAut n).ker ↔ ∃ τ : unitary ℂ, U.val = phaseUnitary n τ := by
   rw [MonoidHom.mem_ker, MulEquiv.ext_iff]
-  refine ⟨fun h ↦ (commutes_pauliSite_unitary_iff U.1).mp fun i ↦
+  refine ⟨fun h ↦ (commutes_pauliSite_unitary_iff U.val).mp fun i ↦
     ⟨congrArg Subtype.val (h ⟨pauliSiteX i, pauliSiteX_mem_pauliQubitGroup i⟩),
      congrArg Subtype.val (h ⟨pauliSiteZ i, pauliSiteZ_mem_pauliQubitGroup i⟩)⟩, ?_⟩
   rintro ⟨τ, hτ⟩ g
@@ -457,7 +560,8 @@ private lemma sum_pauliMulPhase_swap {n : ℕ} (x₁ z₁ x₂ z₂ : Fin n → 
   simp_rw [hhom, ← map_sum]
   rfl
 
-private lemma pauliNMat_smul_zero {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
+/-- Factoring a `ZMod 4` phase out of `pauliNMat k x z`. -/
+lemma pauliNMat_smul_zero {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
     pauliNMat k x z = pauliPhase k • pauliNMat 0 x z := by
   ext a b; simp [pauliNMat_def]
 
@@ -822,13 +926,53 @@ lemma unitaryAct_pauliSiteY {n : ℕ} (i : Fin n) : unitaryAct (pauliSiteY i) = 
 lemma unitaryAct_pauliSiteZ {n : ℕ} (i : Fin n) : unitaryAct (pauliSiteZ i) = pauliZOp i :=
   toEuclideanLin_pauliSiteZ i
 
-private lemma isStabilizerState_iff_unitaryAct {n : ℕ} (ψ : QubitSpace n) :
+/-- The Pauli stabilizer subgroup $\{g \in P_n \mid g\psi = \psi\} \le P_n$ of $\psi$. -/
+@[expose] noncomputable def pauliStabilizer {n : ℕ} (ψ : QubitSpace n) :
+    Subgroup (pauliQubitGroup n) where
+  carrier := {g : pauliQubitGroup n | Matrix.toEuclideanLin g.val.val ψ = ψ}
+  one_mem' := by ext a; exact congrFun (Matrix.one_mulVec ψ.ofLp) a
+  mul_mem' {g h} hg hh := by
+    change unitaryAct (g.val * h.val) ψ = ψ
+    rw [unitaryAct_mul_apply]
+    exact congrArg (unitaryAct g.val) (by simpa [unitaryAct_def] using hh) |>.trans hg
+  inv_mem' {g} hg := by
+    change unitaryAct (g⁻¹).val ψ = ψ
+    have h1 : unitaryAct g.val ψ = ψ := by simpa [unitaryAct_def] using hg
+    calc unitaryAct (g⁻¹).val ψ = unitaryAct g.val⁻¹ (unitaryAct g.val ψ) := by
+          rw [show (g⁻¹).val = g.val⁻¹ from rfl, h1]
+      _ = ψ := unitaryAct_inv_apply_unitaryAct g.val ψ
+
+/-- Membership characterization of `pauliStabilizer ψ`. -/
+@[simp, grind =] theorem mem_pauliStabilizer_iff {n : ℕ} {ψ : QubitSpace n}
+    {g : pauliQubitGroup n} : g ∈ pauliStabilizer ψ ↔ Matrix.toEuclideanLin g.val.val ψ = ψ :=
+  Iff.rfl
+
+/-- An $n$-qubit state $\psi$ is a *stabilizer state* if $\|\psi\| = 1$ and $\psi$ is fixed by a
+commutative subgroup $S \le P_n$ of cardinality $2^n$. -/
+@[expose] def IsStabilizerState {n : ℕ} (ψ : QubitSpace n) : Prop :=
+  IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
+    IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧ ∀ g ∈ S, Matrix.toEuclideanLin g.val.val ψ = ψ
+
+/-- Definitional expansion of `IsStabilizerState`. -/
+lemma isStabilizerState_def {n : ℕ} (ψ : QubitSpace n) :
+    IsStabilizerState ψ = (IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
+      IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧
+          ∀ g ∈ S, Matrix.toEuclideanLin g.val.val ψ = ψ) := rfl
+
+/-- Logical equivalence characterization of `IsStabilizerState`. -/
+lemma isStabilizerState_iff {n : ℕ} (ψ : QubitSpace n) :
+    IsStabilizerState ψ ↔ IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
+      IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧ ∀ g ∈ S, Matrix.toEuclideanLin g.val.val ψ = ψ :=
+  Iff.rfl
+
+/-- Characterization of `IsStabilizerState` in terms of `unitaryAct` and pointwise commutation. -/
+lemma isStabilizerState_iff_unitaryAct {n : ℕ} (ψ : QubitSpace n) :
     IsStabilizerState ψ ↔
       IsNormalizedState ψ ∧
         ∃ S : Subgroup ↥(pauliQubitGroup n),
           (∀ a ∈ S, ∀ b ∈ S, a * b = b * a) ∧
           Nat.card ↥S = 2 ^ n ∧
-          ∀ g : ↥(pauliQubitGroup n), g ∈ S → unitaryAct g.1 ψ = ψ := by
+          ∀ g : ↥(pauliQubitGroup n), g ∈ S → unitaryAct g.val ψ = ψ := by
   rw [isStabilizerState_iff]
   refine and_congr_right fun _ ↦ exists_congr fun S ↦ ?_
   refine and_congr_left fun _ ↦ ?_
@@ -848,7 +992,7 @@ theorem isStabilizerState_smul_iff {n : ℕ} {c : ℂ} (hc : ‖c‖ = 1) (ψ : 
   have hnorm : IsNormalizedState (c • ψ) ↔ IsNormalizedState ψ := by
     simp [isNormalizedState_iff, norm_smul, hc]
   have hfix : ∀ g : ↥(pauliQubitGroup n),
-      unitaryAct g.1 (c • ψ) = c • ψ ↔ unitaryAct g.1 ψ = ψ := fun g ↦ by
+      unitaryAct g.val (c • ψ) = c • ψ ↔ unitaryAct g.val ψ = ψ := fun g ↦ by
     rw [map_smul]
     exact ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hcne] using congrArg (c⁻¹ • ·) h,
       fun h ↦ by rw [h]⟩
@@ -867,15 +1011,15 @@ theorem IsStabilizerState.unitaryAct_of_mem_cliffordGroup {n : ℕ} {ψ : QubitS
   · rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
     change φ a * φ b = φ b * φ a; rw [← map_mul, hab a ha b hb, map_mul]
   · let e : ↥S ≃ ↥S' :=
-      { toFun := fun x ↦ ⟨φ x.1, x.1, x.2, rfl⟩
-        invFun := fun y ↦ ⟨φ.symm y.1, by
-          rcases y.2 with ⟨x, hx, hxy⟩
+      { toFun := fun x ↦ ⟨φ x.val, x.val, x.property, rfl⟩
+        invFun := fun y ↦ ⟨φ.symm y.val, by
+          rcases y.property with ⟨x, hx, hxy⟩
           exact (φ.symm_apply_eq.mpr hxy.symm) ▸ hx⟩
-        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
     rw [← Nat.card_congr e, hcard]
   · rintro _ ⟨g, hg, rfl⟩
-    change unitaryAct (U * g.1 * U⁻¹) (unitaryAct U ψ) = unitaryAct U ψ
+    change unitaryAct (U * g.val * U⁻¹) (unitaryAct U ψ) = unitaryAct U ψ
     rw [← unitaryAct_mul_apply, mul_assoc, inv_mul_cancel, mul_one, unitaryAct_mul_apply,
       hfix g hg]
 
@@ -1054,6 +1198,78 @@ theorem isStabilizerState_plusProductState (n : ℕ) : IsStabilizerState (plusPr
     simp_rw [pauliNMat_pureX_apply, plusProductState_apply]
     rw [Finset.sum_eq_single (fun i ↦ xor (x i) (a i)) (fun b _ hb ↦ by simp [hb]) (by simp)]
     simp
+
+private lemma smul_eq_self_of_isNormalizedState {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) {c : ℂ} (hc : c • ψ = ψ) : c = 1 := by
+  rcases smul_eq_zero.mp (by rw [sub_smul, one_smul, hc, sub_self] : (c - 1) • ψ = 0) with
+    h0 | hψ0
+  · exact sub_eq_zero.mp h0
+  · have hn : ‖ψ‖ = 1 := (isNormalizedState_iff ψ).mp hψ
+    rw [hψ0, norm_zero] at hn; exact absurd hn zero_ne_one
+
+private lemma IsNormalizedState.pauliStabilizer_mem_iff_k {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) {g : pauliQubitGroup n} (hg : g ∈ pauliStabilizer ψ) :
+    ∃ (k : ZMod 4) (x z : Fin n → Bool), (k = 0 ∨ k = 2) ∧ g.val = pauliNUnitary k x z := by
+  obtain ⟨k, x, z, hgk⟩ := mem_pauliQubitGroup_iff.mp g.property
+  have hg2 : unitaryAct (g.val * g.val) ψ = ψ := (pauliStabilizer ψ).mul_mem hg hg
+  have hsq : g.val * g.val = pauliNUnitary (k + k) (fun _ ↦ false) (fun _ ↦ false) := by
+    rw [hgk, pauliNUnitary_mul]
+    simp_rw [pauliMulPhase_self, Finset.sum_const_zero, add_zero, Bool.xor_self]
+  have hact : unitaryAct (pauliNUnitary (k + k) (fun _ ↦ false) (fun _ ↦ false)) ψ =
+      pauliPhase (k + k) • ψ := by
+    ext a; change (pauliNMat (k + k) _ _ *ᵥ ψ.ofLp) a = pauliPhase (k + k) * ψ.ofLp a
+    rw [pauliNMat_smul_zero, pauliNMat_zero_false_false, Matrix.smul_mulVec, Matrix.one_mulVec]; rfl
+  rw [hsq, hact] at hg2
+  have hph1 : pauliPhase (k + k) = 1 := smul_eq_self_of_isNormalizedState hψ hg2
+  refine ⟨k, x, z, ?_, hgk⟩
+  match k with
+  | ⟨0, _⟩ => exact Or.inl rfl
+  | ⟨1, _⟩ =>
+    exfalso
+    have h2 : pauliPhase (2 : ZMod 4) = 1 := hph1
+    rw [pauliPhase_two] at h2; norm_num at h2
+  | ⟨2, _⟩ => exact Or.inr rfl
+  | ⟨3, _⟩ =>
+    exfalso
+    have h2 : pauliPhase (2 : ZMod 4) = 1 := hph1
+    rw [pauliPhase_two] at h2; norm_num at h2
+
+/-- Every element of `pauliStabilizer ψ` for a normalized pure state $\psi$ has real sign
+$s \in \{1, -1\}$ (no $\pm i$ phase appears). -/
+theorem IsNormalizedState.pauliStabilizer_mem_iff_sign {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) {g : pauliQubitGroup n} (hg : g ∈ pauliStabilizer ψ) :
+    ∃ (s : ℤ) (x z : Fin n → Bool), (s = 1 ∨ s = -1) ∧
+      (g.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = (s : ℂ) • pauliNMat 0 x z := by
+  obtain ⟨k, x, z, hk | hk, hgk⟩ := hψ.pauliStabilizer_mem_iff_k hg <;> subst hk
+  · exact ⟨1, x, z, Or.inl rfl, by
+      rw [hgk, coe_pauliNUnitary, pauliNMat_smul_zero, pauliPhase_zero]; simp⟩
+  · exact ⟨-1, x, z, Or.inr rfl, by
+      rw [hgk, coe_pauliNUnitary, pauliNMat_smul_zero, pauliPhase_two]; simp⟩
+
+/-- For every normalized pure state $\psi$, `pauliStabilizer ψ` is commutative. -/
+theorem IsNormalizedState.isMulCommutative_pauliStabilizer {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) : IsMulCommutative (pauliStabilizer ψ) where
+  is_comm := ⟨fun g h ↦ by
+    obtain ⟨s₁, x₁, z₁, _, hg⟩ := hψ.pauliStabilizer_mem_iff_sign g.property
+    obtain ⟨s₂, x₂, z₂, _, hh⟩ := hψ.pauliStabilizer_mem_iff_sign h.property
+    rcases pauliNMat_zero_comm_or_anticomm x₁ z₁ x₂ z₂ with hcomm | hanti
+    · apply Subtype.ext; apply Subtype.ext; apply Subtype.ext
+      change g.val.val.val * h.val.val.val = h.val.val.val * g.val.val.val
+      rw [hg, hh, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, hcomm]
+    · exfalso
+      have hgh : unitaryAct (g.val.val * h.val.val) ψ = ψ :=
+          (pauliStabilizer ψ).mul_mem g.property h.property
+      have hhg : unitaryAct (h.val.val * g.val.val) ψ = ψ :=
+          (pauliStabilizer ψ).mul_mem h.property g.property
+      have hneg : unitaryAct (g.val.val * h.val.val) ψ = -unitaryAct (h.val.val * g.val.val) ψ := by
+        ext a; change ((g.val.val.val * h.val.val.val) *ᵥ ψ.ofLp) a =
+            -((h.val.val.val * g.val.val.val) *ᵥ ψ.ofLp) a
+        rw [hg, hh, Matrix.smul_mul, Matrix.mul_smul, hanti]
+        simp [Matrix.neg_mulVec, Matrix.smul_mulVec]
+      rw [hgh, hhg] at hneg
+      have hneg1 : (-1 : ℂ) • ψ = ψ := by
+        ext a; simpa using congrArg (fun φ : QubitSpace n ↦ φ.ofLp a) hneg.symm
+      have hc := smul_eq_self_of_isNormalizedState hψ hneg1; norm_num at hc⟩
 
 end StabilizerStates
 

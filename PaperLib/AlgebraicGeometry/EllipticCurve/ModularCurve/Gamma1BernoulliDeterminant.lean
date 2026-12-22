@@ -84,21 +84,21 @@ while `Sum.inr a` is `!![1, 0; a + 1, 1]`. -/
 def gamma1CuspRep {p : ℕ} (hp : p.Prime) :
     Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2) → SL(2, ℤ)
   | Sum.inl a =>
-    ⟨!![(a.1 + 1 : ℤ), -Int.gcdB (a.1 + 1 : ℤ) (p : ℤ);
-        (p : ℤ), Int.gcdA (a.1 + 1 : ℤ) (p : ℤ)], by
-      have hbez := Int.gcd_eq_gcd_ab (a.1 + 1 : ℤ) (p : ℤ)
-      rw [coprime_succ_of_lt_prime hp a.2] at hbez
+    ⟨!![(a.val + 1 : ℤ), -Int.gcdB (a.val + 1 : ℤ) (p : ℤ);
+        (p : ℤ), Int.gcdA (a.val + 1 : ℤ) (p : ℤ)], by
+      have hbez := Int.gcd_eq_gcd_ab (a.val + 1 : ℤ) (p : ℤ)
+      rw [coprime_succ_of_lt_prime hp a.isLt] at hbez
       simp only [Nat.cast_one] at hbez
       simp only [Matrix.det_fin_two_of]
       linarith⟩
   | Sum.inr a =>
-    ⟨!![(1 : ℤ), 0; (a.1 + 1 : ℤ), 1], by simp [Matrix.det_fin_two_of]⟩
+    ⟨!![(1 : ℤ), 0; (a.val + 1 : ℤ), 1], by simp [Matrix.det_fin_two_of]⟩
 
 /-- The `(0, 0)` entry of `gamma1CuspRep hp (Sum.inl a)` is `a + 1`. -/
 @[simp]
 theorem gamma1CuspRep_inl_zero_zero {p : ℕ} (hp : p.Prime)
     (a : Fin ((p - 1) / 2)) :
-    (gamma1CuspRep hp (Sum.inl a)) 0 0 = (a.1 + 1 : ℤ) := by rfl
+    (gamma1CuspRep hp (Sum.inl a)) 0 0 = (a.val + 1 : ℤ) := by rfl
 
 /-- The `(1, 0)` entry of `gamma1CuspRep hp (Sum.inl a)` is `p`. -/
 @[simp]
@@ -116,7 +116,7 @@ theorem gamma1CuspRep_inl_dvd {p : ℕ} (hp : p.Prime)
 @[simp]
 theorem gamma1CuspRep_inr_one_zero {p : ℕ} (hp : p.Prime)
     (a : Fin ((p - 1) / 2)) :
-    (gamma1CuspRep hp (Sum.inr a)) 1 0 = (a.1 + 1 : ℤ) := by rfl
+    (gamma1CuspRep hp (Sum.inr a)) 1 0 = (a.val + 1 : ℤ) := by rfl
 
 /-- For `Sum.inr a`, `p` does not divide the `(1, 0)` entry of `gamma1CuspRep`. -/
 theorem gamma1CuspRep_inr_not_dvd {p : ℕ} (hp : p.Prime)
@@ -124,24 +124,24 @@ theorem gamma1CuspRep_inr_not_dvd {p : ℕ} (hp : p.Prime)
     ¬ (p : ℤ) ∣ (gamma1CuspRep hp (Sum.inr a)) 1 0 := by
   rw [gamma1CuspRep_inr_one_zero]
   intro hdvd
-  have hdvd' : p ∣ a.1 + 1 := Int.ofNat_dvd.mp (by push_cast; exact hdvd)
-  exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos a.1) (by omega) hdvd'
+  have hdvd' : p ∣ a.val + 1 := Int.ofNat_dvd.mp (by push_cast; exact hdvd)
+  exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos a.val) (by omega) hdvd'
 
 private lemma zmod_succ_ne_zero {p : ℕ} (hp5 : 5 ≤ p) (a : Fin ((p - 1) / 2)) :
-    ((a.1 + 1 : ℕ) : ZMod p) ≠ 0 := fun hz ↦
-  Nat.not_dvd_of_pos_of_lt (Nat.succ_pos a.1) (by omega) ((ZMod.natCast_eq_zero_iff _ _).mp hz)
+    ((a.val + 1 : ℕ) : ZMod p) ≠ 0 := fun hz ↦
+  Nat.not_dvd_of_pos_of_lt (Nat.succ_pos a.val) (by omega) ((ZMod.natCast_eq_zero_iff _ _).mp hz)
 
 private lemma zmod_succ_ne_neg {p : ℕ} (hp5 : 5 ≤ p)
     {a b : Fin ((p - 1) / 2)}
-    (hneg : ((b.1 + 1 : ℕ) : ZMod p) = -((a.1 + 1 : ℕ) : ZMod p)) : False := by
-  have hsum : (((a.1 + 1 + (b.1 + 1) : ℕ) : ZMod p)) = 0 := by
+    (hneg : ((b.val + 1 : ℕ) : ZMod p) = -((a.val + 1 : ℕ) : ZMod p)) : False := by
+  have hsum : (((a.val + 1 + (b.val + 1) : ℕ) : ZMod p)) = 0 := by
     rw [Nat.cast_add, hneg, add_neg_cancel]
   exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) ((ZMod.natCast_eq_zero_iff _ _).mp hsum)
 
 private lemma zmod_succ_eq_or_neg_eq {p : ℕ} (hp5 : 5 ≤ p)
     {a b : Fin ((p - 1) / 2)}
-    (h : ((b.1 + 1 : ℕ) : ZMod p) = ((a.1 + 1 : ℕ) : ZMod p) ∨
-         ((b.1 + 1 : ℕ) : ZMod p) = -((a.1 + 1 : ℕ) : ZMod p)) :
+    (h : ((b.val + 1 : ℕ) : ZMod p) = ((a.val + 1 : ℕ) : ZMod p) ∨
+         ((b.val + 1 : ℕ) : ZMod p) = -((a.val + 1 : ℕ) : ZMod p)) :
     a = b := by
   rcases h with heq | hneg
   · have hval := congrArg ZMod.val heq
@@ -151,13 +151,13 @@ private lemma zmod_succ_eq_or_neg_eq {p : ℕ} (hp5 : 5 ≤ p)
 
 private lemma gamma1CuspRep_inl_one_one_mul {p : ℕ} (hp : p.Prime)
     (a : Fin ((p - 1) / 2)) :
-    ((a.1 + 1 : ℕ) : ZMod p) * (((gamma1CuspRep hp (Sum.inl a)) 1 1 : ℤ) : ZMod p) = 1 := by
-  have hbez := Int.gcd_eq_gcd_ab (a.1 + 1 : ℤ) (p : ℤ)
-  rw [coprime_succ_of_lt_prime hp a.2] at hbez
+    ((a.val + 1 : ℕ) : ZMod p) * (((gamma1CuspRep hp (Sum.inl a)) 1 1 : ℤ) : ZMod p) = 1 := by
+  have hbez := Int.gcd_eq_gcd_ab (a.val + 1 : ℤ) (p : ℤ)
+  rw [coprime_succ_of_lt_prime hp a.isLt] at hbez
   have hcast := congrArg (Int.cast (R := ZMod p)) hbez
   simp only [Nat.cast_one, Int.cast_one, Int.cast_add, Int.cast_mul, Int.cast_natCast,
     ZMod.natCast_self, zero_mul, add_zero] at hcast
-  change ((a.1 + 1 : ℕ) : ZMod p) * ((Int.gcdA (a.1 + 1 : ℤ) (p : ℤ) : ℤ) : ZMod p) = 1
+  change ((a.val + 1 : ℕ) : ZMod p) * ((Int.gcdA (a.val + 1 : ℤ) (p : ℤ) : ℤ) : ZMod p) = 1
   push_cast at hcast ⊢
   exact hcast.symm
 
@@ -182,29 +182,29 @@ private lemma gamma1CuspRep_orbit_injective {p : ℕ} [NeZero p] (hp : p.Prime) 
         · right; simp only [h10_inl a, mul_zero, sub_zero] at h; exact h
       have ha := gamma1CuspRep_inl_one_one_mul hp a
       have hb := gamma1CuspRep_inl_one_one_mul hp b
-      have hab : ((b.1 + 1 : ℕ) : ZMod p) = ((a.1 + 1 : ℕ) : ZMod p) ∨
-          ((b.1 + 1 : ℕ) : ZMod p) = -((a.1 + 1 : ℕ) : ZMod p) := by
+      have hab : ((b.val + 1 : ℕ) : ZMod p) = ((a.val + 1 : ℕ) : ZMod p) ∨
+          ((b.val + 1 : ℕ) : ZMod p) = -((a.val + 1 : ℕ) : ZMod p) := by
         rcases h11 with h11 | h11
         · left
-          calc ((b.1 + 1 : ℕ) : ZMod p)
-              = ((b.1 + 1 : ℕ) : ZMod p) *
-                  (((a.1 + 1 : ℕ) : ZMod p) *
+          calc ((b.val + 1 : ℕ) : ZMod p)
+              = ((b.val + 1 : ℕ) : ZMod p) *
+                  (((a.val + 1 : ℕ) : ZMod p) *
                     (((gamma1CuspRep hp (Sum.inl a)) 1 1 : ℤ) : ZMod p)) := by rw [ha, mul_one]
-            _ = ((a.1 + 1 : ℕ) : ZMod p) *
-                  (((b.1 + 1 : ℕ) : ZMod p) *
+            _ = ((a.val + 1 : ℕ) : ZMod p) *
+                  (((b.val + 1 : ℕ) : ZMod p) *
                     (((gamma1CuspRep hp (Sum.inl b)) 1 1 : ℤ) : ZMod p)) := by
                   rw [← h11]; ring
-            _ = ((a.1 + 1 : ℕ) : ZMod p) := by rw [hb, mul_one]
+            _ = ((a.val + 1 : ℕ) : ZMod p) := by rw [hb, mul_one]
         · right
-          calc ((b.1 + 1 : ℕ) : ZMod p)
-              = ((b.1 + 1 : ℕ) : ZMod p) *
-                  (((a.1 + 1 : ℕ) : ZMod p) *
+          calc ((b.val + 1 : ℕ) : ZMod p)
+              = ((b.val + 1 : ℕ) : ZMod p) *
+                  (((a.val + 1 : ℕ) : ZMod p) *
                     (((gamma1CuspRep hp (Sum.inl a)) 1 1 : ℤ) : ZMod p)) := by rw [ha, mul_one]
-            _ = -(((a.1 + 1 : ℕ) : ZMod p) *
-                  (((b.1 + 1 : ℕ) : ZMod p) *
+            _ = -(((a.val + 1 : ℕ) : ZMod p) *
+                  (((b.val + 1 : ℕ) : ZMod p) *
                     (((gamma1CuspRep hp (Sum.inl b)) 1 1 : ℤ) : ZMod p))) := by
                   rw [h11]; ring
-            _ = -((a.1 + 1 : ℕ) : ZMod p) := by rw [hb, mul_one]
+            _ = -((a.val + 1 : ℕ) : ZMod p) := by rw [hb, mul_one]
       exact congrArg Sum.inl (zmod_succ_eq_or_neg_eq hp5 hab)
     | inr b =>
       exfalso
@@ -225,8 +225,8 @@ private lemma gamma1CuspRep_orbit_injective {p : ℕ} [NeZero p] (hp : p.Prime) 
       rw [gamma1CuspRep_inr_one_zero] at h10a
       exact zmod_succ_ne_zero hp5 a (by simpa using h10a)
     | inr b =>
-      have hab : ((b.1 + 1 : ℕ) : ZMod p) = ((a.1 + 1 : ℕ) : ZMod p) ∨
-          ((b.1 + 1 : ℕ) : ZMod p) = -((a.1 + 1 : ℕ) : ZMod p) := by
+      have hab : ((b.val + 1 : ℕ) : ZMod p) = ((a.val + 1 : ℕ) : ZMod p) ∨
+          ((b.val + 1 : ℕ) : ZMod p) = -((a.val + 1 : ℕ) : ZMod p) := by
         rcases hj with ⟨h, _⟩ | ⟨h, _⟩
         · left; rw [gamma1CuspRep_inr_one_zero, gamma1CuspRep_inr_one_zero] at h; simpa using h
         · right; rw [gamma1CuspRep_inr_one_zero, gamma1CuspRep_inr_one_zero] at h; simpa using h
@@ -266,29 +266,30 @@ def gamma1BernoulliMatrix (p : ℕ) :
       (Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2)) ℝ :=
   Matrix.of fun
     | Sum.inl b, Sum.inl a =>
-      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p))
+      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p))
     | Sum.inl _, Sum.inr _ => 1 / 12
     | Sum.inr _, Sum.inl _ => 1 / 12
     | Sum.inr b, Sum.inr a =>
-      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p))
+      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p))
 
 /-- Unfolding definition of `CongruenceSubgroup.gamma1BernoulliMatrix`. -/
 theorem gamma1BernoulliMatrix_def (p : ℕ) :
     gamma1BernoulliMatrix p =
       Matrix.of fun
         | Sum.inl b, Sum.inl a =>
-          (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p))
+          (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p))
         | Sum.inl _, Sum.inr _ => 1 / 12
         | Sum.inr _, Sum.inl _ => 1 / 12
         | Sum.inr b, Sum.inr a =>
-          (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) := by
+          (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val +
+              1 : ℤ) : ℝ) / p)) := by
   rfl
 
 /-- Top-left block entry of `CongruenceSubgroup.gamma1BernoulliMatrix`. -/
 @[simp]
 theorem gamma1BernoulliMatrix_inl_inl (p : ℕ) (b a : Fin ((p - 1) / 2)) :
     gamma1BernoulliMatrix p (Sum.inl b) (Sum.inl a) =
-      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) := by
+      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p)) := by
   rfl
 
 /-- Top-right block entry of `CongruenceSubgroup.gamma1BernoulliMatrix`. -/
@@ -305,7 +306,7 @@ theorem gamma1BernoulliMatrix_inr_inl (p : ℕ) (b a : Fin ((p - 1) / 2)) :
 @[simp]
 theorem gamma1BernoulliMatrix_inr_inr (p : ℕ) (b a : Fin ((p - 1) / 2)) :
     gamma1BernoulliMatrix p (Sum.inr b) (Sum.inr a) =
-      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) := by
+      (p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p)) := by
   rfl
 
 /-- The `(2h - 1)`-element index subtype obtained by removing `Sum.inr ⟨0, _⟩`. -/
@@ -326,7 +327,7 @@ theorem gamma1BernoulliMinor_def {p : ℕ} (hp5 : 5 ≤ p) :
 /-- Entrywise evaluation of `CongruenceSubgroup.gamma1BernoulliMinor`. -/
 @[simp]
 theorem gamma1BernoulliMinor_apply {p : ℕ} (hp5 : 5 ≤ p) (i j : gamma1MinorIdx p hp5) :
-    gamma1BernoulliMinor hp5 i j = gamma1BernoulliMatrix p i.1 j.1 := by rfl
+    gamma1BernoulliMinor hp5 i j = gamma1BernoulliMatrix p i.val j.val := by rfl
 
 /-! ### Zero-sum matrix determinant perturbation -/
 
@@ -352,7 +353,7 @@ private lemma det_add_ones_of_sum_eq_zero {α : Type*} [Fintype α] [DecidableEq
   have hsum_col : ∀ j : α, ∑ i : α, (M + J) i j = n := fun j ↦ by
     simp only [Matrix.add_apply, J, Matrix.of_apply, Finset.sum_add_distrib, hcol j, zero_add,
       Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, n]
-  have hsum_e : ∀ f : α → ℂ, f x₀ + ∑ y : β, f y.1 = ∑ x : α, f x := fun f ↦ by
+  have hsum_e : ∀ f : α → ℂ, f x₀ + ∑ y : β, f y.val = ∑ x : α, f x := fun f ↦ by
     have := Fintype.sum_equiv e (fun u ↦ f (e u)) f (fun _ ↦ rfl)
     rw [Fintype.sum_sum_type, Fintype.sum_unique] at this
     exact this
@@ -364,9 +365,10 @@ private lemma det_add_ones_of_sum_eq_zero {α : Type*} [Fintype α] [DecidableEq
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique]
     simp only [E, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂, Matrix.one_apply_eq,
       Matrix.of_apply, one_mul, A, Matrix.submatrix_apply]
-    change (M + J) x₀ (e j) + ∑ y : β, (M + J) y.1 (e j) = n
+    change (M + J) x₀ (e j) + ∑ y : β, (M + J) y.val (e j) = n
     rw [hsum_e (fun x ↦ (M + J) x (e j)), hsum_col]
-  have hEA_inr : ∀ (y : β) (j : Unit ⊕ β), (E * A) (Sum.inr y) j = (M + J) y.1 (e j) := fun y j ↦ by
+  have hEA_inr : ∀ (y : β) (j : Unit ⊕ β), (E * A) (Sum.inr y) j = (M + J) y.val (e j) :=
+      fun y j ↦ by
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique]
     simp only [E, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply,
       zero_mul, zero_add, Matrix.one_apply, ite_mul, one_mul, Finset.sum_ite_eq,
@@ -392,9 +394,9 @@ private lemma det_add_ones_of_sum_eq_zero {α : Type*} [Fintype α] [DecidableEq
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique]
     simp only [Matrix.transpose_apply, E, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
       Matrix.one_apply_eq, Matrix.of_apply, mul_one, hEA_inr]
-    change (M + J) y.1 x₀ + ∑ z : β, (M + J) y.1 z.1 = n
-    rw [hsum_e (fun x ↦ (M + J) y.1 x), hsum_row]
-  have hEAE_rr : ∀ y z : β, (E * A * Eᵀ) (Sum.inr y) (Sum.inr z) = M y.1 z.1 + 1 := fun y z ↦ by
+    change (M + J) y.val x₀ + ∑ z : β, (M + J) y.val z.val = n
+    rw [hsum_e (fun x ↦ (M + J) y.val x), hsum_row]
+  have hEAE_rr : ∀ y z : β, (E * A * Eᵀ) (Sum.inr y) (Sum.inr z) = M y.val z.val + 1 := fun y z ↦ by
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique]
     simp only [Matrix.transpose_apply, E, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
       Matrix.zero_apply, mul_zero, zero_add, Matrix.one_apply, mul_ite, mul_one, hEA_inr,
@@ -454,12 +456,12 @@ private lemma fract_mul_div_eq_zmod_val_div {p : ℕ} [NeZero p] (a b : ℕ) :
 
 private lemma two_mul_sum_fin_half_eq_sum_zmod {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p)
     (g : ZMod p → ℂ) (hg0 : g 0 = 0) (heven : ∀ x : ZMod p, g (-x) = g x) :
-    2 * ∑ a : Fin ((p - 1) / 2), g ((a.1 + 1 : ℕ) : ZMod p) = ∑ x : ZMod p, g x := by
+    2 * ∑ a : Fin ((p - 1) / 2), g ((a.val + 1 : ℕ) : ZMod p) = ∑ x : ZMod p, g x := by
   obtain ⟨k, hk⟩ := hp.odd_of_ne_two (by omega)
   let φ : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2) → {x : ZMod p // x ≠ 0} :=
     Sum.elim
-      (fun a ↦ ⟨((a.1 + 1 : ℕ) : ZMod p), zmod_succ_ne_zero hp5 a⟩)
-      (fun a ↦ ⟨-((a.1 + 1 : ℕ) : ZMod p), neg_ne_zero.mpr (zmod_succ_ne_zero hp5 a)⟩)
+      (fun a ↦ ⟨((a.val + 1 : ℕ) : ZMod p), zmod_succ_ne_zero hp5 a⟩)
+      (fun a ↦ ⟨-((a.val + 1 : ℕ) : ZMod p), neg_ne_zero.mpr (zmod_succ_ne_zero hp5 a)⟩)
   have hφ_inj : Function.Injective φ := by
     intro u v huv
     have hval := congrArg Subtype.val huv
@@ -479,14 +481,14 @@ private lemma two_mul_sum_fin_half_eq_sum_zmod {p : ℕ} [NeZero p] (hp : p.Prim
       Fintype.card_subtype_eq, ZMod.card]
     omega
   let e := Equiv.ofBijective φ ((Fintype.bijective_iff_injective_and_card φ).mpr ⟨hφ_inj, hcard⟩)
-  have hsum_ne : ∑ x : {x : ZMod p // x ≠ 0}, g x.1 = ∑ x : ZMod p, g x := by
+  have hsum_ne : ∑ x : {x : ZMod p // x ≠ 0}, g x.val = ∑ x : ZMod p, g x := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : ZMod p ↦ x ≠ 0) g]
     have h0 : ∑ x ∈ Finset.univ.filter (fun x : ZMod p ↦ ¬ x ≠ 0), g x = 0 :=
       Finset.sum_eq_zero fun x hx ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hx
         rw [hx, hg0]
     rw [h0, add_zero, ← Finset.sum_subtype (Finset.univ.filter fun x : ZMod p ↦ x ≠ 0) (by simp)]
-  rw [← hsum_ne, ← Fintype.sum_equiv e (fun u ↦ g (e u).1) (fun x ↦ g x.1) (fun _ ↦ rfl),
+  rw [← hsum_ne, ← Fintype.sum_equiv e (fun u ↦ g (e u).val) (fun x ↦ g x.val) (fun _ ↦ rfl),
     Fintype.sum_sum_type]
   simp only [e, Equiv.ofBijective_apply, φ, Sum.elim_inl, Sum.elim_inr, heven]
   ring
@@ -511,11 +513,11 @@ private lemma sum_bernoulliFun_two_zmod {p : ℕ} [NeZero p] :
       ∑ i ∈ Finset.range p, bernoulliFun 2 ((i : ℝ) / p) := by
     rw [← Fin.sum_univ_eq_sum_range (fun i ↦ bernoulliFun 2 ((i : ℝ) / p)) p]
     let e : Fin p ≃ ZMod p :=
-      { toFun := fun i ↦ (i.1 : ZMod p), invFun := fun x ↦ ⟨x.val, x.val_lt⟩
-        left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.2)
+      { toFun := fun i ↦ (i.val : ZMod p), invFun := fun x ↦ ⟨x.val, x.val_lt⟩
+        left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.isLt)
         right_inv := fun x ↦ ZMod.natCast_zmod_val x }
     refine (Fintype.sum_equiv e _ _ fun i ↦ ?_).symm
-    have hval : (e i).val = i.1 := ZMod.val_natCast_of_lt i.2
+    have hval : (e i).val = i.val := ZMod.val_natCast_of_lt i.isLt
     rw [hval]
   rw [hsum]; rw [bernoulliFun_two] at hmul
   have hmul' : (1 / 6 : ℝ) = (p : ℝ) * ∑ i ∈ Finset.range p, bernoulliFun 2 ((i : ℝ) / p) := by
@@ -532,7 +534,7 @@ private lemma gamma1BernoulliMatrix_row_sum {p : ℕ} [NeZero p] (hp : p.Prime) 
   have hdiag : ∀ b : Fin ((p - 1) / 2),
       ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
         -(((p - 1) / 2 : ℕ) : ℂ) / 12 := fun b ↦ by
     have hb_ne := zmod_succ_ne_zero hp5 b
     let g : ZMod p → ℂ := fun x ↦
@@ -544,20 +546,20 @@ private lemma gamma1BernoulliMatrix_row_sum {p : ℕ} [NeZero p] (hp : p.Prime) 
       · simp only [g, neg_eq_zero, hx, ↓reduceIte, bernoulliFun_two_zmod_even]
     have hcongr : ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
-        ∑ a : Fin ((p - 1) / 2), g (((a.1 + 1 : ℕ) : ZMod p) * ((b.1 + 1 : ℕ) : ZMod p)) := by
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
+        ∑ a : Fin ((p - 1) / 2), g (((a.val + 1 : ℕ) : ZMod p) * ((b.val + 1 : ℕ) : ZMod p)) := by
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      have hab_ne : ((a.1 + 1 : ℕ) : ZMod p) * ((b.1 + 1 : ℕ) : ZMod p) ≠ 0 :=
+      have hab_ne : ((a.val + 1 : ℕ) : ZMod p) * ((b.val + 1 : ℕ) : ZMod p) ≠ 0 :=
         mul_ne_zero (zmod_succ_ne_zero hp5 a) hb_ne
       simp only [g, hab_ne, ↓reduceIte]
       congr 2
-      have hfr := fract_mul_div_eq_zmod_val_div (p := p) (a.1 + 1) (b.1 + 1)
+      have hfr := fract_mul_div_eq_zmod_val_div (p := p) (a.val + 1) (b.val + 1)
       push_cast at hfr ⊢; rw [hfr]
     have h2 := two_mul_sum_fin_half_eq_sum_zmod hp hp5
-      (fun x ↦ g (x * ((b.1 + 1 : ℕ) : ZMod p))) (by simp [g])
+      (fun x ↦ g (x * ((b.val + 1 : ℕ) : ZMod p))) (by simp [g])
       (fun x ↦ by rw [neg_mul]; exact hg_even _)
-    have hsum_g : ∑ x : ZMod p, g (x * ((b.1 + 1 : ℕ) : ZMod p)) = ∑ y : ZMod p, g y :=
-      Fintype.sum_equiv (Equiv.mulRight₀ ((b.1 + 1 : ℕ) : ZMod p) hb_ne) _ _ (fun _ ↦ rfl)
+    have hsum_g : ∑ x : ZMod p, g (x * ((b.val + 1 : ℕ) : ZMod p)) = ∑ y : ZMod p, g y :=
+      Fintype.sum_equiv (Equiv.mulRight₀ ((b.val + 1 : ℕ) : ZMod p) hb_ne) _ _ (fun _ ↦ rfl)
     have hsum_y : ∑ y : ZMod p, g y =
         ((p : ℂ) / 2) * ((1 / (6 * (p : ℝ)) : ℝ) : ℂ) - ((p : ℂ) / 2) * ((1 / 6 : ℝ) : ℂ) := by
       have htot : ∑ y : ZMod p,
@@ -583,7 +585,7 @@ private lemma gamma1BernoulliMatrix_row_sum {p : ℕ} [NeZero p] (hp : p.Prime) 
       push_cast at h1; linear_combination h1
     have hfinal : (2 : ℂ) * ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (b.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (b.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) =
         -((p : ℂ) - 1) / 12 := by
       rw [hcongr, h2, hsum_g, hsum_y]; push_cast
       have hp0' : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
@@ -698,7 +700,7 @@ private lemma takagiCuspidalFormula_eq_ofReal_norm {p : ℕ} [NeZero p] :
   let T := {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1}
   have : Fintype T := Fintype.ofFinite T
   rw [finprod_eq_prod_of_fintype]
-  let z : ℂ := (p : ℂ) * ∏ χ : T, (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2
+  let z : ℂ := (p : ℂ) * ∏ χ : T, (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2
   let invT : T ≃ T :=
     { toFun := fun ⟨χ, hev, hne⟩ ↦
         ⟨χ⁻¹, (DirichletCharacter.even_inv_iff χ).mpr hev, inv_ne_one.mpr hne⟩
@@ -723,17 +725,17 @@ private lemma sum_fin_half_bernoulli_mul_one {p : ℕ} [NeZero p] (hp : p.Prime)
     (c : Fin ((p - 1) / 2)) :
     ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-          (1 : DirichletCharacter ℂ p) ((a.1 + 1 : ℕ) : ZMod p) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+          (1 : DirichletCharacter ℂ p) ((a.val + 1 : ℕ) : ZMod p) =
       -((((p - 1) / 2 : ℕ) : ℂ) / 12) := by
   have : Fact p.Prime := ⟨hp⟩
   have h1 : ∑ a : Fin ((p - 1) / 2),
       (((p : ℝ) / 2 *
-        bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-        (1 : DirichletCharacter ℂ p) ((a.1 + 1 : ℕ) : ZMod p) =
+        bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+        (1 : DirichletCharacter ℂ p) ((a.val + 1 : ℕ) : ZMod p) =
       ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) :=
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) :=
     Finset.sum_congr rfl fun a _ ↦ by
       rw [MulChar.one_apply (isUnit_iff_ne_zero.mpr (zmod_succ_ne_zero hp5 a)), mul_one]
   rw [h1]
@@ -747,13 +749,13 @@ private lemma sum_fin_half_bernoulli_mul_char {p : ℕ} [NeZero p] (hp : p.Prime
     (χ : DirichletCharacter ℂ p) (hχ : χ.Even) (c : Fin ((p - 1) / 2)) :
     ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-          χ ((a.1 + 1 : ℕ) : ZMod p) =
-      (1 / 4 : ℂ) * χ.generalizedBernoulli 2 * χ⁻¹ ((c.1 + 1 : ℕ) : ZMod p) := by
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+          χ ((a.val + 1 : ℕ) : ZMod p) =
+      (1 / 4 : ℂ) * χ.generalizedBernoulli 2 * χ⁻¹ ((c.val + 1 : ℕ) : ZMod p) := by
   have : Fact p.Prime := ⟨hp⟩
   have hc_ne := zmod_succ_ne_zero hp5 c
   let g : ZMod p → ℂ := fun x ↦
-    (((p : ℝ) / 2 * bernoulliFun 2 (((x * ((c.1 + 1 : ℕ) : ZMod p)).val : ℝ) / p) : ℝ) : ℂ) *
+    (((p : ℝ) / 2 * bernoulliFun 2 (((x * ((c.val + 1 : ℕ) : ZMod p)).val : ℝ) / p) : ℝ) : ℂ) *
       χ x
   have hg0 : g 0 = 0 := by simp [g, MulChar.map_nonunit _ (not_isUnit_zero (M₀ := ZMod p))]
   have hg_even : ∀ x : ZMod p, g (-x) = g x := fun x ↦ by
@@ -761,9 +763,9 @@ private lemma sum_fin_half_bernoulli_mul_char {p : ℕ} [NeZero p] (hp : p.Prime
   have h2 := two_mul_sum_fin_half_eq_sum_zmod hp hp5 g hg0 hg_even
   have hchg : ∑ x : ZMod p, g x =
       (∑ y : ZMod p, (((p : ℝ) / 2 * bernoulliFun 2 ((y.val : ℝ) / p) : ℝ) : ℂ) * χ y) *
-        χ⁻¹ ((c.1 + 1 : ℕ) : ZMod p) := by
+        χ⁻¹ ((c.val + 1 : ℕ) : ZMod p) := by
     rw [Finset.sum_mul]
-    refine Fintype.sum_equiv (Equiv.mulRight₀ ((c.1 + 1 : ℕ) : ZMod p) hc_ne) g _ fun x ↦ ?_
+    refine Fintype.sum_equiv (Equiv.mulRight₀ ((c.val + 1 : ℕ) : ZMod p) hc_ne) g _ fun x ↦ ?_
     simp only [g, Equiv.mulRight₀_apply]
     obtain ⟨u, hu⟩ := isUnit_iff_ne_zero.mpr hc_ne
     have hmul_inv : χ (x * (u : ZMod p)) * χ⁻¹ (u : ZMod p) = χ x := by
@@ -774,22 +776,22 @@ private lemma sum_fin_half_bernoulli_mul_char {p : ℕ} [NeZero p] (hp : p.Prime
       bernoulliFun 2 (((x * (u : ZMod p)).val : ℝ) / p) : ℝ) : ℂ) * hmul_inv.symm
   have hcongr : ∑ a : Fin ((p - 1) / 2),
       (((p : ℝ) / 2 *
-        bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-        χ ((a.1 + 1 : ℕ) : ZMod p) =
-      ∑ a : Fin ((p - 1) / 2), g ((a.1 + 1 : ℕ) : ZMod p) :=
+        bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+        χ ((a.val + 1 : ℕ) : ZMod p) =
+      ∑ a : Fin ((p - 1) / 2), g ((a.val + 1 : ℕ) : ZMod p) :=
     Finset.sum_congr rfl fun a _ ↦ by
       simp only [g]; congr 3
-      have hfr := fract_mul_div_eq_zmod_val_div (p := p) (a.1 + 1) (c.1 + 1)
+      have hfr := fract_mul_div_eq_zmod_val_div (p := p) (a.val + 1) (c.val + 1)
       push_cast at hfr ⊢; rw [hfr]
   rw [hcongr]
   rw [sum_zmod_bernoulliFun_two_mul_char χ] at hchg
   linear_combination (h2 + hchg) / 2
 
 private lemma sum_fin_half_char_one {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
-    ∑ a : Fin ((p - 1) / 2), (1 : DirichletCharacter ℂ p) ((a.1 + 1 : ℕ) : ZMod p) =
+    ∑ a : Fin ((p - 1) / 2), (1 : DirichletCharacter ℂ p) ((a.val + 1 : ℕ) : ZMod p) =
       (((p - 1) / 2 : ℕ) : ℂ) := by
   have : Fact p.Prime := ⟨hp⟩
-  have h1 : ∑ a : Fin ((p - 1) / 2), (1 : DirichletCharacter ℂ p) ((a.1 + 1 : ℕ) : ZMod p) =
+  have h1 : ∑ a : Fin ((p - 1) / 2), (1 : DirichletCharacter ℂ p) ((a.val + 1 : ℕ) : ZMod p) =
       ∑ _a : Fin ((p - 1) / 2), (1 : ℂ) :=
     Finset.sum_congr rfl fun a _ ↦
       MulChar.one_apply (isUnit_iff_ne_zero.mpr (zmod_succ_ne_zero hp5 a))
@@ -797,7 +799,7 @@ private lemma sum_fin_half_char_one {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
 
 private lemma sum_fin_half_char_ne_one {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p)
     (χ : DirichletCharacter ℂ p) (hχ : χ.Even) (hχ1 : χ ≠ 1) :
-    ∑ a : Fin ((p - 1) / 2), χ ((a.1 + 1 : ℕ) : ZMod p) = 0 := by
+    ∑ a : Fin ((p - 1) / 2), χ ((a.val + 1 : ℕ) : ZMod p) = 0 := by
   have : Fact p.Prime := ⟨hp⟩
   have h2 := two_mul_sum_fin_half_eq_sum_zmod hp hp5 (fun x ↦ χ x)
     (MulChar.map_nonunit _ (not_isUnit_zero (M₀ := ZMod p))) (even_eval_neg χ hχ)
@@ -812,21 +814,21 @@ private def charMat (p : ℕ) :
     Matrix (Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2))
       ({χ : DirichletCharacter ℂ p // χ.Even} × Bool) ℂ :=
   Matrix.of fun
-    | Sum.inl a, (χ, _) => χ.1 ((a.1 + 1 : ℕ) : ZMod p)
-    | Sum.inr a, (χ, b) => charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)
+    | Sum.inl a, (χ, _) => χ.val ((a.val + 1 : ℕ) : ZMod p)
+    | Sum.inr a, (χ, b) => charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)
 
 private def charInvPerm (p : ℕ) :
     Equiv.Perm ({χ : DirichletCharacter ℂ p // χ.Even} × Bool) where
-  toFun := fun (χ, b) ↦ (⟨χ.1⁻¹, (DirichletCharacter.even_inv_iff χ.1).mpr χ.2⟩, b)
-  invFun := fun (χ, b) ↦ (⟨χ.1⁻¹, (DirichletCharacter.even_inv_iff χ.1).mpr χ.2⟩, b)
+  toFun := fun (χ, b) ↦ (⟨χ.val⁻¹, (DirichletCharacter.even_inv_iff χ.val).mpr χ.property⟩, b)
+  invFun := fun (χ, b) ↦ (⟨χ.val⁻¹, (DirichletCharacter.even_inv_iff χ.val).mpr χ.property⟩, b)
   left_inv := fun (⟨_, _⟩, _) ↦ by simp
   right_inv := fun (⟨_, _⟩, _) ↦ by simp
 
 private def charEig (p : ℕ) [NeZero p] [DecidableEq (DirichletCharacter ℂ p)] :
     ({χ : DirichletCharacter ℂ p // χ.Even} × Bool) → ℂ
   | (χ, b) =>
-    if χ.1 = 1 then (if b then (p - 1 : ℂ) else -(p - 1 : ℂ) / 12)
-    else (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2
+    if χ.val = 1 then (if b then (p - 1 : ℂ) else -(p - 1 : ℂ) / 12)
+    else (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2
 
 private lemma conjTranspose_charMat_mul {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p)
     [DecidableEq {χ : DirichletCharacter ℂ p // χ.Even}] :
@@ -840,26 +842,27 @@ private lemma conjTranspose_charMat_mul {p : ℕ} [NeZero p] (hp : p.Prime) (hp5
   have heps_star : star (charEps b₁) = charEps b₁ := by cases b₁ <;> simp [charEps]
   have hcombine :
       ∑ a : Fin ((p - 1) / 2),
-          star (χ₁.1 ((a.1 + 1 : ℕ) : ZMod p)) * χ₂.1 ((a.1 + 1 : ℕ) : ZMod p) +
+          star (χ₁.val ((a.val + 1 : ℕ) : ZMod p)) * χ₂.val ((a.val + 1 : ℕ) : ZMod p) +
         ∑ a : Fin ((p - 1) / 2),
-          star (charEps b₁) * star (χ₁.1 ((a.1 + 1 : ℕ) : ZMod p)) *
-            (charEps b₂ * χ₂.1 ((a.1 + 1 : ℕ) : ZMod p)) =
+          star (charEps b₁) * star (χ₁.val ((a.val + 1 : ℕ) : ZMod p)) *
+            (charEps b₂ * χ₂.val ((a.val + 1 : ℕ) : ZMod p)) =
         (1 + charEps b₁ * charEps b₂) *
-          ∑ a : Fin ((p - 1) / 2), (χ₁.1⁻¹ * χ₂.1) ((a.1 + 1 : ℕ) : ZMod p) := by
+          ∑ a : Fin ((p - 1) / 2), (χ₁.val⁻¹ * χ₂.val) ((a.val + 1 : ℕ) : ZMod p) := by
     rw [heps_star, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hst : star (χ₁.1 ((a.1 + 1 : ℕ) : ZMod p)) = χ₁.1⁻¹ ((a.1 + 1 : ℕ) : ZMod p) :=
-      star_dirichletCharacter_apply χ₁.1 _
+    have hst : star (χ₁.val ((a.val + 1 : ℕ) : ZMod p)) = χ₁.val⁻¹ ((a.val + 1 : ℕ) : ZMod p) :=
+      star_dirichletCharacter_apply χ₁.val _
     rw [hst, MulChar.mul_apply]; ring
   rw [hcombine]
   by_cases hb : b₁ = b₂
   · subst hb
     have heps2 : 1 + charEps b₁ * charEps b₁ = 2 := by cases b₁ <;> simp [charEps] <;> norm_num
     rw [heps2]
-    have hprod_even : (χ₁.1⁻¹ * χ₂.1).Even := by
-      change (χ₁.1⁻¹ * χ₂.1) (-1) = 1
-      rw [MulChar.mul_apply, (DirichletCharacter.even_inv_iff χ₁.1).mpr χ₁.2, χ₂.2, mul_one]
-    rw [two_mul_sum_fin_half_eq_sum_zmod hp hp5 (fun x ↦ (χ₁.1⁻¹ * χ₂.1) x)
+    have hprod_even : (χ₁.val⁻¹ * χ₂.val).Even := by
+      change (χ₁.val⁻¹ * χ₂.val) (-1) = 1
+      rw [MulChar.mul_apply,
+          (DirichletCharacter.even_inv_iff χ₁.val).mpr χ₁.property, χ₂.property, mul_one]
+    rw [two_mul_sum_fin_half_eq_sum_zmod hp hp5 (fun x ↦ (χ₁.val⁻¹ * χ₂.val) x)
       (MulChar.map_nonunit _ (not_isUnit_zero (M₀ := ZMod p))) (even_eval_neg _ hprod_even)]
     by_cases hχ : χ₁ = χ₂
     · subst hχ
@@ -872,7 +875,7 @@ private lemma conjTranspose_charMat_mul {p : ℕ} [NeZero p] (hp : p.Prime) (hp5
         rw [hcast] at this
         exact mul_left_cancel₀ (inv_ne_zero hp0) this
       rw [h1, Nat.totient_prime hp, Nat.cast_sub (by omega), Nat.cast_one]
-    · have hne1 : χ₁.1⁻¹ * χ₂.1 ≠ 1 := fun h1 ↦ hχ (Subtype.ext (inv_mul_eq_one.mp h1))
+    · have hne1 : χ₁.val⁻¹ * χ₂.val ≠ 1 := fun h1 ↦ hχ (Subtype.ext (inv_mul_eq_one.mp h1))
       rw [MulChar.sum_eq_zero_of_ne_one hne1]
       simp [hχ]
   · have heps0 : 1 + charEps b₁ * charEps b₂ = 0 := by cases b₁ <;> cases b₂ <;> simp_all [charEps]
@@ -898,71 +901,73 @@ private lemma bernoulliMatrix_add_ones_mul_charMat {p : ℕ} [NeZero p] (hp : p.
       gamma1BernoulliMatrix_inl_inl, gamma1BernoulliMatrix_inl_inr, charMat, charInvPerm,
       Equiv.coe_fn_mk, add_mul, one_mul, Finset.sum_add_distrib]
     have ht1 : ∑ a : Fin ((p - 1) / 2),
-        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * (charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) =
-        (1 / 12 : ℂ) * charEps b * ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) := by
+        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * (charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) =
+        (1 / 12 : ℂ) * charEps b * ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by push_cast; ring
-    have ht2 : ∑ a : Fin ((p - 1) / 2), charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p) =
-        charEps b * ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) := by rw [Finset.mul_sum]
+    have ht2 : ∑ a : Fin ((p - 1) / 2), charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p) =
+        charEps b * ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) := by
+            rw [Finset.mul_sum]
     change ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-          χ.1 ((a.1 + 1 : ℕ) : ZMod p) +
-        ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) +
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+          χ.val ((a.val + 1 : ℕ) : ZMod p) +
+        ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) +
         (∑ a : Fin ((p - 1) / 2),
-          (algebraMap ℝ ℂ (1 / 12 : ℝ)) * (charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) +
-          ∑ a : Fin ((p - 1) / 2), charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) =
-        χ.1⁻¹ ((c.1 + 1 : ℕ) : ZMod p) * charEig p (χ, b)
+          (algebraMap ℝ ℂ (1 / 12 : ℝ)) * (charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) +
+          ∑ a : Fin ((p - 1) / 2), charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) =
+        χ.val⁻¹ ((c.val + 1 : ℕ) : ZMod p) * charEig p (χ, b)
     rw [ht1, ht2]
-    by_cases hχ1 : χ.1 = 1
-    · have hc1 : (1 : DirichletCharacter ℂ p)⁻¹ ((c.1 + 1 : ℕ) : ZMod p) = 1 := by
+    by_cases hχ1 : χ.val = 1
+    · have hc1 : (1 : DirichletCharacter ℂ p)⁻¹ ((c.val + 1 : ℕ) : ZMod p) = 1 := by
         rw [inv_one, MulChar.one_apply (isUnit_iff_ne_zero.mpr (zmod_succ_ne_zero hp5 c))]
       simp only [charEig, hχ1, ↓reduceIte, hc1, sum_fin_half_bernoulli_mul_one hp hp5 c,
         sum_fin_half_char_one hp hp5]
       cases b
       · simp only [charEps, Bool.false_eq_true, ↓reduceIte]; linear_combination -h2h / 12
       · simp only [charEps, ↓reduceIte]; linear_combination h2h
-    · rw [sum_fin_half_bernoulli_mul_char hp hp5 χ.1 χ.2 c,
-        sum_fin_half_char_ne_one hp hp5 χ.1 χ.2 hχ1]
+    · rw [sum_fin_half_bernoulli_mul_char hp hp5 χ.val χ.property c,
+        sum_fin_half_char_ne_one hp hp5 χ.val χ.property hχ1]
       simp only [charEig, hχ1, ↓reduceIte]; ring
   | inr c =>
     simp only [Matrix.add_apply, Matrix.map_apply, Matrix.of_apply,
       gamma1BernoulliMatrix_inr_inl, gamma1BernoulliMatrix_inr_inr, charMat, charInvPerm,
       Equiv.coe_fn_mk, add_mul, one_mul, Finset.sum_add_distrib]
     have ht1 : ∑ a : Fin ((p - 1) / 2),
-        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * χ.1 ((a.1 + 1 : ℕ) : ZMod p) =
-        (1 / 12 : ℂ) * ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) := by
+        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * χ.val ((a.val + 1 : ℕ) : ZMod p) =
+        (1 / 12 : ℂ) * ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by push_cast; ring
     have ht2 : ∑ a : Fin ((p - 1) / 2),
         (((p : ℝ) / 2 *
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-          (charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+          (charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) =
         charEps b * ∑ a : Fin ((p - 1) / 2),
           (((p : ℝ) / 2 *
-            bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-            χ.1 ((a.1 + 1 : ℕ) : ZMod p) := by
+            bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+            χ.val ((a.val + 1 : ℕ) : ZMod p) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    have ht3 : ∑ a : Fin ((p - 1) / 2), charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p) =
-        charEps b * ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) := by rw [Finset.mul_sum]
+    have ht3 : ∑ a : Fin ((p - 1) / 2), charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p) =
+        charEps b * ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) := by
+            rw [Finset.mul_sum]
     change ∑ a : Fin ((p - 1) / 2),
-        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * χ.1 ((a.1 + 1 : ℕ) : ZMod p) +
-        ∑ a : Fin ((p - 1) / 2), χ.1 ((a.1 + 1 : ℕ) : ZMod p) +
+        (algebraMap ℝ ℂ (1 / 12 : ℝ)) * χ.val ((a.val + 1 : ℕ) : ZMod p) +
+        ∑ a : Fin ((p - 1) / 2), χ.val ((a.val + 1 : ℕ) : ZMod p) +
         (∑ a : Fin ((p - 1) / 2),
           (((p : ℝ) / 2 *
-            bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * (c.1 + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
-            (charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) +
-          ∑ a : Fin ((p - 1) / 2), charEps b * χ.1 ((a.1 + 1 : ℕ) : ZMod p)) =
-        charEps b * χ.1⁻¹ ((c.1 + 1 : ℕ) : ZMod p) * charEig p (χ, b)
+            bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * (c.val + 1 : ℤ) : ℝ) / p)) : ℝ) : ℂ) *
+            (charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) +
+          ∑ a : Fin ((p - 1) / 2), charEps b * χ.val ((a.val + 1 : ℕ) : ZMod p)) =
+        charEps b * χ.val⁻¹ ((c.val + 1 : ℕ) : ZMod p) * charEig p (χ, b)
     rw [ht1, ht2, ht3]
-    by_cases hχ1 : χ.1 = 1
-    · have hc1 : (1 : DirichletCharacter ℂ p)⁻¹ ((c.1 + 1 : ℕ) : ZMod p) = 1 := by
+    by_cases hχ1 : χ.val = 1
+    · have hc1 : (1 : DirichletCharacter ℂ p)⁻¹ ((c.val + 1 : ℕ) : ZMod p) = 1 := by
         rw [inv_one, MulChar.one_apply (isUnit_iff_ne_zero.mpr (zmod_succ_ne_zero hp5 c))]
       simp only [charEig, hχ1, ↓reduceIte, hc1, sum_fin_half_bernoulli_mul_one hp hp5 c,
         sum_fin_half_char_one hp hp5]
       cases b
       · simp only [charEps, Bool.false_eq_true, ↓reduceIte]; linear_combination h2h / 12
       · simp only [charEps, ↓reduceIte]; linear_combination h2h
-    · rw [sum_fin_half_bernoulli_mul_char hp hp5 χ.1 χ.2 c,
-        sum_fin_half_char_ne_one hp hp5 χ.1 χ.2 hχ1]
+    · rw [sum_fin_half_bernoulli_mul_char hp hp5 χ.val χ.property c,
+        sum_fin_half_char_ne_one hp hp5 χ.val χ.property hχ1]
       simp only [charEig, hχ1, ↓reduceIte]; ring
 
 private lemma prod_charEig {p : ℕ} [NeZero p] [DecidableEq (DirichletCharacter ℂ p)]
@@ -971,13 +976,13 @@ private lemma prod_charEig {p : ℕ} [NeZero p] [DecidableEq (DirichletCharacter
     ∏ s : {χ : DirichletCharacter ℂ p // χ.Even} × Bool, charEig p s =
       -((p - 1 : ℂ) ^ 2) / 12 *
         (∏ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-          (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2 := by
+          (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2 := by
   rw [Fintype.prod_prod_type]
   have hbool : ∀ χ : {χ : DirichletCharacter ℂ p // χ.Even}, ∏ b : Bool, charEig p (χ, b) =
-      if χ.1 = 1 then -((p - 1 : ℂ) ^ 2) / 12
-      else ((1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2 := fun χ ↦ by
+      if χ.val = 1 then -((p - 1 : ℂ) ^ 2) / 12
+      else ((1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2 := fun χ ↦ by
     rw [Fintype.prod_bool]
-    by_cases hχ1 : χ.1 = 1
+    by_cases hχ1 : χ.val = 1
     · simp only [charEig, hχ1, ↓reduceIte, Bool.false_eq_true]; ring
     · simp only [charEig, hχ1, ↓reduceIte]; ring
   simp_rw [hbool]
@@ -1092,7 +1097,7 @@ theorem abs_det_gamma1BernoulliMinor_mul_twelve_mul_sq {p : ℕ} [NeZero p]
     have hcancel : ((gamma1BernoulliMinor hp5).det : ℂ) =
         -(ε : ℂ) / 12 *
           (∏ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-            (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2 := by
+            (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2 := by
       apply mul_left_cancel₀ (pow_ne_zero 2 hp1_ne)
       linear_combination -hpert
     rw [hcancel]; ring

@@ -42,6 +42,11 @@ inclusion) with `CompleteLattice` and complete Heyting algebra (`Order.Frame`) s
   `Topology.exists_not_sup_compl_eq_top_compactSaturateds_prop`,
   `Topology.exists_not_sup_compl_eq_top_nonemptyCompactSaturateds_set_nat`: `[Nontrivial]`
   positive and non-Boolean sharpness witnesses.
+
+## References
+
+* Zhengmao He, Bin Zhao, *Some problems about co-consonance of topological spaces*,
+  arXiv:2211.10202 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,7 +346,7 @@ namespace IsScott
 section CompleteLatticeInter
 
 private lemma scottContinuous_sup_left {L : Type*} [CompleteLattice L] (a : L) :
-    ScottContinuous (fun x : L ↦ a ⊔ x) := by
+    UpperScottContinuous (fun x : L ↦ a ⊔ x) := by
   intro D hDne _ u hDlub
   refine ⟨?_, fun b hb ↦ sup_le ?_ (hDlub.2 fun d hdD ↦ le_sup_right.trans (hb ⟨d, hdD, rfl⟩))⟩
   · rintro _ ⟨d, hdD, rfl⟩
@@ -352,8 +357,8 @@ private lemma scottContinuous_sup_left {L : Type*} [CompleteLattice L] (a : L) :
 private lemma continuous_sup_left {L : Type*} [CompleteLattice L] [TopologicalSpace L]
     [IsScott L Set.univ] (a : L) :
     Continuous (fun x : L ↦ a ⊔ x) := by
-  rw [← scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-    scottContinuousOn_univ]
+  rw [← upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+    upperScottContinuousOn_univ]
   exact scottContinuous_sup_left a
 
 private lemma continuous_sup_right {L : Type*} [CompleteLattice L] [TopologicalSpace L]
@@ -370,7 +375,7 @@ private lemma isOpen_setOf_forall_sup_mem {L : Type*} [CompleteLattice L] [Topol
   have hUup : IsUpperSet U := isUpperSet_of_isOpen (D := Set.univ) hU
   refine ⟨fun y₁ y₂ hy₁₂ hy₁ x hxK ↦ hUup (sup_le_sup_left hy₁₂ x) (hy₁ x hxK), ?_⟩
   intro D hDne hDdir u hDlub huW
-  have hcov : K ⊆ ⋃ d : D, (fun x : L ↦ x ⊔ d.1) ⁻¹' U := by
+  have hcov : K ⊆ ⋃ d : D, (fun x : L ↦ x ⊔ d.val) ⁻¹' U := by
     intro x hxK
     have hLubx : IsLUB ((fun d : L ↦ x ⊔ d) '' D) (x ⊔ u) :=
       scottContinuous_sup_left x hDne hDdir hDlub
@@ -381,7 +386,7 @@ private lemma isOpen_setOf_forall_sup_mem {L : Type*} [CompleteLattice L] [Topol
     obtain ⟨_, ⟨d, hdD, rfl⟩, hxdU⟩ := hUinacc (hDne.image _) hdirx hLubx (huW x hxK)
     exact Set.mem_iUnion.mpr ⟨⟨d, hdD⟩, hxdU⟩
   classical
-  have hex : ∀ t : Finset D, ∃ d₀ ∈ D, ∀ d ∈ t, d.1 ≤ d₀ := by
+  have hex : ∀ t : Finset D, ∃ d₀ ∈ D, ∀ d ∈ t, d.val ≤ d₀ := by
     intro t
     induction t using Finset.induction_on with
     | empty =>
@@ -389,13 +394,13 @@ private lemma isOpen_setOf_forall_sup_mem {L : Type*} [CompleteLattice L] [Topol
       exact ⟨d₀, hd₀D, fun _ hmem ↦ False.elim (Finset.notMem_empty _ hmem)⟩
     | insert a s _ ih =>
       obtain ⟨d₁, hd₁D, hd₁⟩ := ih
-      obtain ⟨d₀, hd₀D, ha₀, hd₁₀⟩ := hDdir a.1 a.2 d₁ hd₁D
+      obtain ⟨d₀, hd₀D, ha₀, hd₁₀⟩ := hDdir a.val a.property d₁ hd₁D
       refine ⟨d₀, hd₀D, fun d hdmem ↦ ?_⟩
       rcases Finset.mem_insert.mp hdmem with rfl | hds
       · exact ha₀
       · exact (hd₁ d hds).trans hd₁₀
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun d : D ↦ (fun x : L ↦ x ⊔ d.1) ⁻¹' U)
-    (fun d ↦ hU.preimage (continuous_sup_right d.1)) hcov
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun d : D ↦ (fun x : L ↦ x ⊔ d.val) ⁻¹' U)
+    (fun d ↦ hU.preimage (continuous_sup_right d.val)) hcov
   obtain ⟨d₀, hd₀D, hd₀⟩ := hex t
   refine ⟨d₀, hd₀D, fun x hxK ↦ ?_⟩
   obtain ⟨d, hdt, hxdU⟩ := Set.mem_iUnion₂.mp (ht hxK)
@@ -586,12 +591,12 @@ theorem isCompactSaturated_sInter {L : Type*} [CompleteLattice L] [TopologicalSp
         exact ⟨fun h ↦ ⟨h K (Or.inl rfl), fun M hM ↦ h M (Or.inr hM)⟩,
           fun ⟨h₁, h₂⟩ M hM ↦ hM.elim (fun hMK ↦ hMK ▸ h₁) (h₂ M)⟩
       rw [heq]
-      exact isCompactSaturated_inter (h𝒮 K.1 K.2) ih
+      exact isCompactSaturated_inter (h𝒮 K.val K.property) ih
   have hℱeq : ⋂₀ ℱ = ⋂₀ 𝒮 := by
     refine Set.Subset.antisymm (fun x hx K hK ↦ ?_) (fun x hx M hM ↦ ?_)
     · exact hx K ⟨{⟨K, hK⟩}, by simp⟩
     · obtain ⟨F, rfl⟩ := hM
-      exact Set.mem_iInter₂.mpr fun K _ ↦ hx K.1 K.2
+      exact Set.mem_iInter₂.mpr fun K _ ↦ hx K.val K.property
   have hwf : IsWellFilteredSpace L := isWellFilteredSpace
   obtain ⟨M, hMℱ, hMU⟩ :=
     hwf.exists_subset_of_sInter_subset hℱ hℱcs (isOpen_iUnion hUo) (hℱeq ▸ hcov)

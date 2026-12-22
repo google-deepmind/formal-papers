@@ -92,6 +92,8 @@ nontrivial maximal planar arcs and the non-power-of-two upper bound on `maxProje
   Press, 1998, `doi:10.1093/oso/9780198502951.001.0001`.
 * S. Ball, *Finite Geometry and Combinatorial Applications*, Cambridge University Press, 2015,
   `doi:10.1017/cbo9781316257449`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +316,7 @@ theorem maxProjectiveArcSize_fin_three_eq_zero_of_le {F : Type*} [Field F] [Fini
       (Set.toFinite (H : Set (ℙ F (Fin 3 → F))))
     rw [hsec, ncard_hyperplane_fin_three hH] at hle
     omega
-  rw [hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [hempty, sSup_empty, Nat.bot_eq_zero]
 
 /-- **Sharpness of `s + 2 < Nat.card F` in the Ball–Blokhuis–Mazzocca theorem**: over `ZMod 3`
 (`ringChar (ZMod 3) = 3 ≠ 2`), at the boundary `s = 1` where `s + 2 = 3 = Nat.card (ZMod 3)`, an
@@ -381,8 +383,8 @@ private theorem coeff_derivInner {E : Type*} [CommRing E]
   have hterm : ∀ b : ℕ, ∀ c : Polynomial E,
       (Polynomial.monomial b (Polynomial.derivative c)).coeff k =
         if b = k then Polynomial.derivative c else 0 := fun b c ↦ by
-    rw [Polynomial.coeff_monomial]
-    exact Finsupp.single_apply
+    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   simp_rw [hterm]
   by_cases hk : k ∈ Q.support
   · rw [Finset.sum_eq_single k (fun b _ hbk ↦ ite_eq_right hbk) (fun h' ↦ absurd hk h'),

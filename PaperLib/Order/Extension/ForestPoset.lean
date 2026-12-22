@@ -53,6 +53,12 @@ decompositions of forest posets and dual forest posets:
   canonical rooted-cone decomposition $P \simeq_o \bigsqcup_{r \in \min(P)} P_{\ge r}$.
 - `Order.IsDualForestPoset.maxRoot`, `Order.IsDualForestPoset.orderIsoSigmaIsMax`: maximal-root map
   and canonical rooted-cone decomposition $P \simeq_o \bigsqcup_{u \in \max(P)} P_{\le u}$.
+
+## References
+
+* Tommaso Flaminio, Lluis Godo, Paula Menchón, Ricardo O. Rodriguez, *Algebras and relational
+  frames for G\"{o}del modal logic and some of its extensions*, arXiv:2110.02528 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -462,12 +468,13 @@ theorem IsForestPoset.minRoot_of_isMin (hP : IsForestPoset P) {r : P} (hr : IsMi
 @[simp, grind =]
 theorem IsForestPoset.minRoot_idem (hP : IsForestPoset P) (x : P) :
     hP.minRoot (hP.minRoot x) = hP.minRoot x :=
-  hP.minRoot_of_isMin (hP.minRoot x).2
+  hP.minRoot_of_isMin (hP.minRoot x).property
 
 /-- Comparable elements `x ≤ y` in a finite forest poset have the same minimal root. -/
 theorem IsForestPoset.minRoot_eq_of_le (hP : IsForestPoset P) {x y : P} (hxy : x ≤ y) :
     hP.minRoot x = hP.minRoot y :=
-  Subtype.ext (hP.minRoot_eq_of_isMin_of_le (hP.minRoot x).2 ((hP.minRoot_le x).trans hxy)).symm
+  Subtype.ext (hP.minRoot_eq_of_isMin_of_le (hP.minRoot x).property
+    ((hP.minRoot_le x).trans hxy)).symm
 
 /-- Canonical order isomorphism decomposing a finite forest poset `P` into the disjoint union of
 the principal upper cones of its minimal elements:
@@ -478,7 +485,7 @@ noncomputable def IsForestPoset.orderIsoSigmaIsMin (hP : IsForestPoset P) :
   invFun s := s.2
   left_inv _ := rfl
   right_inv := fun ⟨r, ⟨x, hrx⟩⟩ ↦ by
-    have heq : hP.minRoot x = r := Subtype.ext (hP.minRoot_eq_of_isMin_of_le r.2 hrx)
+    have heq : hP.minRoot x = r := Subtype.ext (hP.minRoot_eq_of_isMin_of_le r.property hrx)
     cases heq
     rfl
   map_rel_iff' := by
@@ -553,12 +560,12 @@ theorem IsDualForestPoset.maxRoot_of_isMax (hP : IsDualForestPoset P) {u : P} (h
 @[simp, grind =]
 theorem IsDualForestPoset.maxRoot_idem (hP : IsDualForestPoset P) (x : P) :
     hP.maxRoot (hP.maxRoot x) = hP.maxRoot x :=
-  hP.maxRoot_of_isMax (hP.maxRoot x).2
+  hP.maxRoot_of_isMax (hP.maxRoot x).property
 
 /-- Comparable elements `x ≤ y` in a finite dual forest poset have the same maximal root. -/
 theorem IsDualForestPoset.maxRoot_eq_of_le (hP : IsDualForestPoset P) {x y : P} (hxy : x ≤ y) :
     hP.maxRoot x = hP.maxRoot y :=
-  Subtype.ext (hP.maxRoot_eq_of_isMax_of_ge (hP.maxRoot y).2 (hxy.trans (hP.le_maxRoot y)))
+  Subtype.ext (hP.maxRoot_eq_of_isMax_of_ge (hP.maxRoot y).property (hxy.trans (hP.le_maxRoot y)))
 
 /-- Canonical order isomorphism decomposing a finite dual forest poset `P` into the disjoint union
 of the principal lower cones of its maximal elements:
@@ -569,7 +576,7 @@ noncomputable def IsDualForestPoset.orderIsoSigmaIsMax (hP : IsDualForestPoset P
   invFun s := s.2
   left_inv _ := rfl
   right_inv := fun ⟨u, ⟨x, hxu⟩⟩ ↦ by
-    have heq : hP.maxRoot x = u := Subtype.ext (hP.maxRoot_eq_of_isMax_of_ge u.2 hxu)
+    have heq : hP.maxRoot x = u := Subtype.ext (hP.maxRoot_eq_of_isMax_of_ge u.property hxu)
     cases heq
     rfl
   map_rel_iff' := by

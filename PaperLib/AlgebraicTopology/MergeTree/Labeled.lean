@@ -43,6 +43,11 @@ geodesic realization in $\mathrm{MT}_{n+m}$ (Gasparovic et al. 2025).
   `AlgebraicTopology.MergeTree.exists_labeled_eq_interleavingDist`
 - `AlgebraicTopology.intrinsicDist_eq_dist_MT`,
   `AlgebraicTopology.exists_isIntrinsicGeodesic_MT_subspace`
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -489,7 +494,7 @@ local instance instDecidableEqClusterVertex {n : ℕ} (M : Matrix (Fin n) (Fin n
 noncomputable instance instFintypeClusterVertex {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
     Fintype (ClusterVertex M) :=
   Fintype.ofEquiv ↥(clusterFinset M)
-    { toFun := fun u ↦ ⟨u.1, u.2⟩
+    { toFun := fun u ↦ ⟨u.val, u.property⟩
       invFun := fun u ↦ ⟨u.carrier, u.mem_clusterFinset⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -680,16 +685,16 @@ private lemma clusterGraph_isTree {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (hn
       nonempty := ⟨clusterRoot M hn⟩ }
   refine SimpleGraph.isTree_iff_connected_and_card.mpr ⟨hconn, ?_⟩
   let f : {w : ClusterVertex M // w ≠ clusterRoot M hn} → (clusterGraph M hn).edgeSet :=
-    fun w ↦ ⟨s(w.1, clusterParent M hn w.1), Or.inl ⟨w.2, rfl⟩⟩
+    fun w ↦ ⟨s(w.val, clusterParent M hn w.val), Or.inl ⟨w.property, rfl⟩⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun w₁ w₂ h ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
     · rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with ⟨h1, _⟩ | ⟨h1, h2⟩
       · exact Subtype.ext h1
       · exfalso
-        have hlt1 := Finset.card_lt_card (clusterParent_ssubset (M := M) (hn := hn) w₁.2)
-        have hlt2 := Finset.card_lt_card (clusterParent_ssubset (M := M) (hn := hn) w₂.2)
-        have heq1 : w₁.1.carrier.card = (clusterParent M hn w₂.1).carrier.card := by rw [h1]
-        have heq2 : (clusterParent M hn w₁.1).carrier.card = w₂.1.carrier.card := by rw [h2]
+        have hlt1 := Finset.card_lt_card (clusterParent_ssubset (M := M) (hn := hn) w₁.property)
+        have hlt2 := Finset.card_lt_card (clusterParent_ssubset (M := M) (hn := hn) w₂.property)
+        have heq1 : w₁.val.carrier.card = (clusterParent M hn w₂.val).carrier.card := by rw [h1]
+        have heq2 : (clusterParent M hn w₁.val).carrier.card = w₂.val.carrier.card := by rw [h2]
         omega
     · induction e using Sym2.ind with | _ u v =>
       cases he with
@@ -811,14 +816,14 @@ private lemma exists_clusterVertex_le {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
     | edge e s =>
       let G := T.graph.toUnitMetricGraph
       let u := G.src e; let v := G.tgt e
-      have hs1 : s.1 ∈ Set.Icc (0 : ℝ) 1 := ⟨s.2.1.le, s.2.2.le⟩
+      have hs1 : s.val ∈ Set.Icc (0 : ℝ) 1 := ⟨s.property.1.le, s.property.2.le⟩
       have hadj : (clusterGraph M hn).Adj u v := T.graph.toUnitMetricGraph_adj e
-      have hdu : dist (MetricGraph.Point.vertex u : G.Point) (.edge e s) ≤ s.1 := by
-        simpa [G.edgeMap_zero, G.edgeMap_coe_Ioo, abs_of_pos s.2.1] using
-          G.dist_edgeMap_le e 0 s.1
-      have hdv : dist (MetricGraph.Point.edge e s : G.Point) (.vertex v) ≤ 1 - s.1 := by
+      have hdu : dist (MetricGraph.Point.vertex u : G.Point) (.edge e s) ≤ s.val := by
+        simpa [G.edgeMap_zero, G.edgeMap_coe_Ioo, abs_of_pos s.property.1] using
+          G.dist_edgeMap_le e 0 s.val
+      have hdv : dist (MetricGraph.Point.edge e s : G.Point) (.vertex v) ≤ 1 - s.val := by
         have h1e : G.edgeMap e 1 = .vertex v := by simpa [G, v] using G.edgeMap_edgeLen e
-        have h := G.dist_edgeMap_le e s.1 1
+        have h := G.dist_edgeMap_le e s.val 1
         simp only [h1e, G.edgeMap_coe_Ioo] at h
         rwa [abs_of_nonneg (sub_nonneg.mpr hs1.2)] at h
       have hseg : ∀ {a b : ClusterVertex M} {d₁ d₂ : ℝ},
@@ -1109,8 +1114,8 @@ theorem exists_lip_path_toMT_subspace_of_labeled (L₁ : LabeledMergeTree V₁ n
   have hA_diag : ∀ (u : unitInterval) (i j : Fin n), A u i i ≤ A u i j := fun u i j ↦ by
     simp only [A, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     exact add_le_add
-      (mul_le_mul_of_nonneg_left (hM₁.diag_le i j) (sub_nonneg.mpr u.2.2))
-      (mul_le_mul_of_nonneg_left (hM₂.diag_le i j) u.2.1)
+      (mul_le_mul_of_nonneg_left (hM₁.diag_le i j) (sub_nonneg.mpr u.property.2))
+      (mul_le_mul_of_nonneg_left (hM₂.diag_le i j) u.property.1)
   let M : unitInterval → Matrix (Fin n) (Fin n) ℝ := fun u ↦ (A u).subdominantUltrametric
   have hM : ∀ u : unitInterval, (M u).IsCopheneticMatrix := fun u ↦
     Matrix.isCopheneticMatrix_subdominantUltrametric (hA_symm u) (hA_diag u)
@@ -1214,8 +1219,8 @@ theorem IsGoodMap.monotone {T₁ : MergeTree V₁} {T₂ : MergeTree V₂} {δ :
 
 private lemma exists_min_range_above {T₁ : MergeTree V₁} {T₂ : MergeTree V₂} {δ : ℝ}
     {α : C(T₁, T₂)} (hα : T₁.IsGoodMap T₂ δ α) (l₂ : T₂) :
-    ∃ w : Set.range α, l₂ ≤ w.1 ∧ T₂ w.1 - T₂ l₂ ≤ 2 * δ ∧
-      ∀ y ∈ Set.range α, l₂ ≤ y → w.1 ≤ y := by
+    ∃ w : Set.range α, l₂ ≤ w.val ∧ T₂ w.val - T₂ l₂ ≤ 2 * δ ∧
+      ∀ y ∈ Set.range α, l₂ ≤ y → w.val ≤ y := by
   classical
   have hex : ∃ w₀ ∈ Set.range α, l₂ ≤ w₀ ∧ T₂ w₀ - T₂ l₂ ≤ 2 * δ := by
     by_cases hmem : l₂ ∈ Set.range α
@@ -1261,16 +1266,16 @@ theorem exists_labeled_of_isGoodMap (T₁ : MergeTree V₁) (T₂ : MergeTree V�
     Fintype.equivFinOfCardEq (Fintype.card_coe T₂.leaves)
   let eSum : Fin T₁.leaves.card ⊕ Fin T₂.leaves.card ≃ Fin (T₁.leaves.card + T₂.leaves.card) :=
     finSumFinEquiv
-  let rep : Set.range α → T₁ := fun w ↦ w.2.choose
-  have hrep : ∀ w : Set.range α, α (rep w) = w.1 := fun w ↦ w.2.choose_spec
+  let rep : Set.range α → T₁ := fun w ↦ w.property.choose
+  have hrep : ∀ w : Set.range α, α (rep w) = w.val := fun w ↦ w.property.choose_spec
   let minImg : T₂ → Set.range α := fun l₂ ↦ (exists_min_range_above hα l₂).choose
-  have hminImg : ∀ l₂ : T₂, l₂ ≤ (minImg l₂).1 ∧ T₂ (minImg l₂).1 - T₂ l₂ ≤ 2 * δ ∧
-      ∀ y ∈ Set.range α, l₂ ≤ y → (minImg l₂).1 ≤ y :=
+  have hminImg : ∀ l₂ : T₂, l₂ ≤ (minImg l₂).val ∧ T₂ (minImg l₂).val - T₂ l₂ ≤ 2 * δ ∧
+      ∀ y ∈ Set.range α, l₂ ≤ y → (minImg l₂).val ≤ y :=
     fun l₂ ↦ (exists_min_range_above hα l₂).choose_spec
   let lbl₁Sum : Fin T₁.leaves.card ⊕ Fin T₂.leaves.card → T₁ :=
-    Sum.elim (fun i ↦ (e₁.symm i).1) (fun j ↦ rep (minImg (e₂.symm j).1))
+    Sum.elim (fun i ↦ (e₁.symm i).val) (fun j ↦ rep (minImg (e₂.symm j).val))
   let lbl₂Sum : Fin T₁.leaves.card ⊕ Fin T₂.leaves.card → T₂ :=
-    Sum.elim (fun i ↦ α (e₁.symm i).1) (fun j ↦ (e₂.symm j).1)
+    Sum.elim (fun i ↦ α (e₁.symm i).val) (fun j ↦ (e₂.symm j).val)
   let L₁ : LabeledMergeTree V₁ (T₁.leaves.card + T₂.leaves.card) :=
     { tree := T₁, label := lbl₁Sum ∘ eSum.symm
       leaves_subset := fun l hl ↦ ⟨eSum (.inl (e₁ ⟨l, hl⟩)), by simp [lbl₁Sum]⟩ }

@@ -43,6 +43,11 @@ and linear Berge saturation consequences.
 - `TauCeti.UniformHypergraph.card_edges_sdiff_le_of_not_exists_bergeCopy_outside`
 - `TauCeti.UniformHypergraph.bergeSaturationNumber_isBigO_of_extension_degeneracy`
 - `TauCeti.UniformHypergraph.exists_nontrivial_bergeTreeDegeneracy_witnesses`
+
+## References
+
+* Tianying Xie, *A linear upper bound for Berge saturation numbers*, arXiv:2610.11409 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,8 +167,8 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
     have hSne : S.Nonempty := card_pos.mp (by omega)
     have : Nonempty ↥S := hSne.to_subtype
     rcases exists_degree_le_one_of_isAcyclic (hT.induce (S : Set R)) with ⟨v₀, hv₀_deg⟩
-    let v : R := v₀.1
-    have hvS : v ∈ S := v₀.2
+    let v : R := v₀.val
+    have hvS : v ∈ S := v₀.property
     let S' : Finset R := S.erase v
     have hS'card : #S' = m := by rw [card_erase_of_mem hvS, hSn, Nat.add_sub_cancel]
     rcases ih S' hS'card with ⟨b', hb'W, hb'Z, hb'inj⟩
@@ -187,53 +192,53 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
             gcongr
             simpa [Fintype.card_coe] using card_le_univ S'
     let inclV : ↥S' ↪ ↥S :=
-      ⟨fun u ↦ ⟨u.1, mem_of_mem_erase u.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      ⟨fun u ↦ ⟨u.val, mem_of_mem_erase u.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     let inclE : (T.induce (S' : Set R)).edgeSet ↪ (T.induce (S : Set R)).edgeSet :=
       ⟨fun ⟨e, he⟩ ↦ ⟨e.map inclV, by
           revert he
           refine Sym2.ind (fun x y hxy ↦ ?_) e
           exact hxy⟩,
         fun _ _ h ↦ Subtype.ext (Sym2.map.injective inclV.injective (Subtype.mk.inj h))⟩
-    have hexists_inclE : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∉ f.1 →
+    have hexists_inclE : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∉ f.val →
         ∃ f' : (T.induce (S' : Set R)).edgeSet, inclE f' = f := by
       intro ⟨e, he⟩ hnot
       revert he hnot
       refine Sym2.ind (fun x y hxy hnot ↦ ?_) e
-      have hxv : x.1 ≠ v := fun hx ↦ hnot (by
+      have hxv : x.val ≠ v := fun hx ↦ hnot (by
         have hEq : x = v₀ := Subtype.ext hx
         simp [hEq])
-      have hyv : y.1 ≠ v := fun hy ↦ hnot (by
+      have hyv : y.val ≠ v := fun hy ↦ hnot (by
         have hEq : y = v₀ := Subtype.ext hy
         simp [hEq])
-      let x' : ↥S' := ⟨x.1, mem_erase.mpr ⟨hxv, x.2⟩⟩
-      let y' : ↥S' := ⟨y.1, mem_erase.mpr ⟨hyv, y.2⟩⟩
+      let x' : ↥S' := ⟨x.val, mem_erase.mpr ⟨hxv, x.property⟩⟩
+      let y' : ↥S' := ⟨y.val, mem_erase.mpr ⟨hyv, y.property⟩⟩
       exact ⟨⟨s(x', y'), hxy⟩, Subtype.ext rfl⟩
     have hmem_lift : ∀ {f : (T.induce (S : Set R)).edgeSet}
         {f' : (T.induce (S' : Set R)).edgeSet}, inclE f' = f →
-        ∀ {r : ↥S} (hr : r ∈ f.1) (hr0 : r ≠ v₀),
-        (⟨r.1, mem_erase.mpr ⟨fun h ↦ hr0 (Subtype.ext h), r.2⟩⟩ : ↥S') ∈ f'.1 := by
+        ∀ {r : ↥S} (hr : r ∈ f.val) (hr0 : r ≠ v₀),
+        (⟨r.val, mem_erase.mpr ⟨fun h ↦ hr0 (Subtype.ext h), r.property⟩⟩ : ↥S') ∈ f'.val := by
       intro f f' hEq r hr hr0
-      have hr' : inclV ⟨r.1, mem_erase.mpr ⟨fun h ↦ hr0 (Subtype.ext h), r.2⟩⟩ ∈
-          f'.1.map inclV := by
-        change r ∈ (inclE f').1
+      have hr' : inclV ⟨r.val, mem_erase.mpr ⟨fun h ↦ hr0 (Subtype.ext h), r.property⟩⟩ ∈
+          f'.val.map inclV := by
+        change r ∈ (inclE f').val
         rw [hEq]
         exact hr
       rcases Sym2.mem_map.mp hr' with ⟨u, hu, hu_eq⟩
       rwa [← inclV.injective hu_eq]
     have hne_of_notMem : ∀ {f : (T.induce (S : Set R)).edgeSet},
-        v₀ ∉ f.1 → ∀ {r : ↥S}, r ∈ f.1 → r ≠ v₀ := fun hnot _ hr hEq ↦ hnot (hEq ▸ hr)
+        v₀ ∉ f.val → ∀ {r : ↥S}, r ∈ f.val → r ≠ v₀ := fun hnot _ hr hEq ↦ hnot (hEq ▸ hr)
     have mkVert_props : ∀ (y : V), y ∈ W → y ∉ Y →
         ∃ (toVert : ↥S ↪ V),
           (toVert v₀ = y) ∧
           (∀ {r : ↥S} (hr : r ≠ v₀),
-            toVert r = b'.toVert ⟨r.1, mem_erase.mpr ⟨fun h ↦ hr (Subtype.ext h), r.2⟩⟩) ∧
+            toVert r = b'.toVert ⟨r.val, mem_erase.mpr ⟨fun h ↦ hr (Subtype.ext h), r.property⟩⟩) ∧
           (∀ r : ↥S, toVert r ∈ W) ∧
           (∀ r : ↥S, toVert r ∉ Z) ∧
           Function.Injective (fun r : ↥S ↦ partOf (toVert r)) := by
       intro y hyW hyY
       let toVertFun (r : ↥S) : V :=
         if hr : r = v₀ then y
-        else b'.toVert ⟨r.1, mem_erase.mpr ⟨fun h ↦ hr (Subtype.ext h), r.2⟩⟩
+        else b'.toVert ⟨r.val, mem_erase.mpr ⟨fun h ↦ hr (Subtype.ext h), r.property⟩⟩
       let toVert : ↥S ↪ V :=
         ⟨toVertFun, fun r₁ r₂ hEq ↦ by
           dsimp only [toVertFun] at hEq
@@ -276,7 +281,7 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
       rcases hWY with ⟨y, hy⟩
       rcases mem_sdiff.mp hy with ⟨hyW, hyY⟩
       rcases mkVert_props y hyW hyY with ⟨toVert, _, htoVert_ne, hW_all, hZ_all, hinj_all⟩
-      have hv_notMem : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∉ f.1 := by
+      have hv_notMem : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∉ f.val := by
         intro ⟨e, he⟩ hmem
         revert he hmem
         refine Sym2.ind (fun a b hab hmem ↦ ?_) e
@@ -303,13 +308,13 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
       exact b'.mem_toEdge (lift f) (hmem_lift (hlift_spec f) hr hr0)
     · rcases SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hdeg1 with ⟨p, hvp, hp_uniq⟩
       have hp_ne : p ≠ v₀ := hvp.ne.symm
-      let p' : ↥S' := ⟨p.1, mem_erase.mpr ⟨fun h ↦ hp_ne (Subtype.ext h), p.2⟩⟩
+      let p' : ↥S' := ⟨p.val, mem_erase.mpr ⟨fun h ↦ hp_ne (Subtype.ext h), p.property⟩⟩
       let x : V := b'.toVert p'
       have hxW : x ∈ W := hb'W p'
       have hxY : x ∈ Y := hb'Y p'
       let f₀ : (T.induce (S : Set R)).edgeSet :=
         ⟨s(v₀, p), (T.induce (S : Set R)).mem_edgeSet.mpr hvp⟩
-      have hf₀_uniq : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∈ f.1 → f = f₀ := by
+      have hf₀_uniq : ∀ f : (T.induce (S : Set R)).edgeSet, v₀ ∈ f.val → f = f₀ := by
         intro ⟨e, he⟩ hmem
         revert he hmem
         refine Sym2.ind (fun a b hab hmem ↦ ?_) e
@@ -319,10 +324,10 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
         · have ha : a = p := hp_uniq a hab.symm
           exact Subtype.ext (by subst ha; exact Sym2.eq_swap)
       let E_used : Finset (Finset V) :=
-        (univ : Finset (T.induce (S' : Set R)).edgeSet).image (fun g ↦ (b'.toEdge g).1)
+        (univ : Finset (T.induce (S' : Set R)).edgeSet).image (fun g ↦ (b'.toEdge g).val)
       have hE_used_lt : #E_used < Fintype.card R := by
         have h1 : #E_used ≤ Fintype.card (T.induce (S' : Set R)).edgeSet :=
-          (card_image_le (f := fun g ↦ (b'.toEdge g).1)).trans_eq card_univ
+          (card_image_le (f := fun g ↦ (b'.toEdge g).val)).trans_eq card_univ
         have h2 : Fintype.card (T.induce (S' : Set R)).edgeSet < Fintype.card R := by
           by_cases hS'ne : S'.Nonempty
           · have : Nonempty ↥S' := hS'ne.to_subtype
@@ -395,14 +400,14 @@ private lemma exists_bergeCopy_induce_outside {k : ℕ} {V ι R : Type*}
             rw [← hlift_spec f₁ h1, ← hlift_spec f₂ h3, hl]⟩
       refine ⟨{ toVert := toVert, toEdge := toEdge, mem_toEdge := fun f r hr ↦ ?_ },
         hW_all, hZ_all, hinj_all⟩
-      change toVert r ∈ (toEdgeFun f).1
+      change toVert r ∈ (toEdgeFun f).val
       dsimp only [toEdgeFun]
       split_ifs with hf
       · subst hf
         rcases Sym2.mem_iff.mp hr with rfl | rfl
         · rwa [htoVert_v0]
         · rwa [htoVert_ne hp_ne]
-      · have hv_not : v₀ ∉ f.1 := fun hv ↦ hf (hf₀_uniq f hv)
+      · have hv_not : v₀ ∉ f.val := fun hv ↦ hf (hf₀_uniq f hv)
         have hr0 : r ≠ v₀ := hne_of_notMem hv_not hr
         rw [htoVert_ne hr0]
         exact b'.mem_toEdge (lift f hf) (hmem_lift (hlift_spec f hf) hr hr0)
@@ -446,8 +451,8 @@ theorem exists_bergeCopy_outside_of_not_isSubhypergraphDegenerate
     { toVert := toUniv.trans bW.toVert
       toEdge :=
         ⟨fun ⟨e, he⟩ ↦
-            ⟨(bW.toEdge ⟨e.map toUniv, hEdgeMap e he⟩).1,
-              (mem_induce_edges_iff.mp (bW.toEdge _).2).1⟩,
+            ⟨(bW.toEdge ⟨e.map toUniv, hEdgeMap e he⟩).val,
+              (mem_induce_edges_iff.mp (bW.toEdge _).property).1⟩,
           fun ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hEq ↦ by
             have hE : bW.toEdge ⟨e₁.map toUniv, hEdgeMap e₁ he₁⟩ =
                 bW.toEdge ⟨e₂.map toUniv, hEdgeMap e₂ he₂⟩ :=

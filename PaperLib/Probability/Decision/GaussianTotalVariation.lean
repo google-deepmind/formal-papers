@@ -8,8 +8,9 @@ public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 
@@ -47,6 +48,12 @@ This module provides two foundational tools for asymptotic hypothesis testing in
 * `ProbabilityTheory.kraft_minimax_tvDist_of_isFiniteMeasure` and
   `ProbabilityTheory.kraft_minimax_tvDist`: Kraft's convex-hull total-variation minimax theorem
   for dominated probability families over finite and $\sigma$-finite measure spaces.
+
+## References
+
+* Marcelo J. Moreira, Geert Ridder, Mahrad Sharifvaghefi, *Power Bounds and Efficiency Loss for
+  Asymptotically Optimal Tests in IV Regression*, arXiv:2603.21004 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -264,52 +271,6 @@ private lemma map_inner_unit_multivariateGaussian {ι : Type*} [Fintype ι] [Dec
     (μ := L.toEuclideanLin m) (S := (1 : Matrix Unit Unit ℝ)) Matrix.PosSemidef.one (i := ())
   simpa [hL_apply m] using hmp.map_eq
 
-private lemma etvDist_map_equiv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (e : α ≃ᵐ β) (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    etvDist (μ.map e) (ν.map e) = etvDist μ ν := by
-  have hsup : ∀ μ₁ μ₂ : Measure α,
-      (⨆ (B : Set β) (_ : MeasurableSet B), (μ₁.map e) B - (μ₂.map e) B) =
-        ⨆ (A : Set α) (_ : MeasurableSet A), μ₁ A - μ₂ A := by
-    intro μ₁ μ₂
-    refine le_antisymm (iSup₂_le fun B hB ↦ ?_) (iSup₂_le fun A hA ↦ ?_)
-    · rw [Measure.map_apply e.measurable hB, Measure.map_apply e.measurable hB]
-      exact le_iSup₂ (f := fun (A : Set α) (_ : MeasurableSet A) ↦ μ₁ A - μ₂ A)
-        (e ⁻¹' B) (hB.preimage e.measurable)
-    · have hpre : e ⁻¹' (e.symm ⁻¹' A) = A := by ext x; simp
-      have hB : MeasurableSet (e.symm ⁻¹' A) := hA.preimage e.symm.measurable
-      have hle := le_iSup₂ (f := fun (B : Set β) (_ : MeasurableSet B) ↦
-        (μ₁.map e) B - (μ₂.map e) B) (e.symm ⁻¹' A) hB
-      rwa [Measure.map_apply e.measurable hB, Measure.map_apply e.measurable hB, hpre] at hle
-  rw [etvDist_eq_iSup_sub_add_iSup_sub, etvDist_eq_iSup_sub_add_iSup_sub, hsup μ ν, hsup ν μ]
-
-private lemma integrable_multivariateGaussianPDFReal {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
-    Integrable (TauCeti.Probability.multivariateGaussianPDFReal m S) volume := by
-  have hdens := TauCeti.Probability.multivariateGaussian_eq_withDensity hS m
-  have hprob : IsProbabilityMeasure (volume.withDensity
-      (TauCeti.Probability.multivariateGaussianPDF m S)) := by
-    rw [← hdens]
-    infer_instance
-  have hlt : ∫⁻ x, TauCeti.Probability.multivariateGaussianPDF m S x ∂volume ≠ ⊤ := by
-    rw [← setLIntegral_univ, ← withDensity_apply _ .univ]
-    exact measure_ne_top _ _
-  have hint := integrable_toReal_of_lintegral_ne_top
-    (TauCeti.Probability.measurable_multivariateGaussianPDF m S).aemeasurable hlt
-  simpa only [TauCeti.Probability.toReal_multivariateGaussianPDF] using hint
-
-private lemma integral_multivariateGaussianPDFReal_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
-    ∫ x, TauCeti.Probability.multivariateGaussianPDFReal m S x ∂volume = 1 := by
-  have hdens := TauCeti.Probability.multivariateGaussian_eq_withDensity hS m
-  have h1 : (volume.withDensity (TauCeti.Probability.multivariateGaussianPDF m S)).real univ =
-      1 := by
-    rw [← hdens, probReal_univ]
-  rw [withDensity_real_apply_eq_integral
-    (TauCeti.Probability.measurable_multivariateGaussianPDF m S).aemeasurable
-    (ae_of_all _ fun x _ ↦ TauCeti.Probability.multivariateGaussianPDF_lt_top m S x)
-    MeasurableSet.univ.nullMeasurableSet, setIntegral_univ] at h1
-  simpa only [TauCeti.Probability.toReal_multivariateGaussianPDF] using h1
-
 private lemma tvDist_multivariateGaussian_zero_one {ι : Type*} [Fintype ι] [DecidableEq ι]
     (v : EuclideanSpace ℝ ι) :
     (1 / 2 : ℝ) * tvDist (multivariateGaussian (0 : EuclideanSpace ℝ ι) 1)
@@ -342,12 +303,13 @@ private lemma tvDist_multivariateGaussian_zero_one {ι : Type*} [Fintype ι] [De
     have htv_star := (tvDist_withDensity_ofReal_eq volume
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal 0 1)
       (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 1)
-      (integrable_multivariateGaussianPDFReal 0 Matrix.PosDef.one)
+      (TauCeti.Probability.integrable_multivariateGaussianPDFReal Matrix.PosDef.one 0)
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal v 1)
       (TauCeti.Probability.multivariateGaussianPDFReal_nonneg v 1)
-      (integrable_multivariateGaussianPDFReal v Matrix.PosDef.one)
-      ((integral_multivariateGaussianPDFReal_eq_one 0 Matrix.PosDef.one).trans
-        (integral_multivariateGaussianPDFReal_eq_one v Matrix.PosDef.one).symm)).1
+      (TauCeti.Probability.integrable_multivariateGaussianPDFReal Matrix.PosDef.one v)
+      ((TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one Matrix.PosDef.one 0).trans
+        (TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one Matrix.PosDef.one
+          v).symm)).1
     rw [← hP₀_dens, ← hP₁_dens] at htv_star
     let AStar : Set (EuclideanSpace ℝ ι) := {y | δ / 2 < ⟪u, y⟫}
     have hset_eq : {y : EuclideanSpace ℝ ι | p₀ y < p₁ y} = AStar := by
@@ -439,14 +401,10 @@ theorem tvDist_multivariateGaussian_eq_cdf_gaussianReal {ι : Type*} [Fintype ι
         fun x ↦ Rinv.toEuclideanLin x + (-Rinv.toEuclideanLin m₀) := funext hT_apply
     rw [hfn, TauCeti.Probability.map_affine_multivariateGaussian m₁ hS.posSemidef Rinv _, hcov,
       map_sub, ← sub_eq_add_neg]
-  have hetv : etvDist (multivariateGaussian m₀ S) (multivariateGaussian m₁ S) =
-      etvDist (multivariateGaussian (0 : EuclideanSpace ℝ ι) 1)
-        (multivariateGaussian (Rinv.toEuclideanLin (m₁ - m₀)) 1) := by
-    rw [← hmap₀, ← hmap₁, etvDist_map_equiv T]
   have htv : tvDist (multivariateGaussian m₀ S) (multivariateGaussian m₁ S) =
       tvDist (multivariateGaussian (0 : EuclideanSpace ℝ ι) 1)
         (multivariateGaussian (Rinv.toEuclideanLin (m₁ - m₀)) 1) := by
-    simp only [tvDist, hetv]
+    rw [← hmap₀, ← hmap₁, T.tvDist_map]
   rw [htv, tvDist_multivariateGaussian_zero_one, ← gaussianMahalanobisDist_eq_norm hS m₀ m₁]
 
 /-- **Exact Total Variation Distance Between Homoscedastic Multivariate Gaussians** ($\chi^2_1$
@@ -681,7 +639,7 @@ theorem kraft_minimax_tvDist_of_isFiniteMeasure {X : Type*} [MeasurableSpace X]
             exact habs_mul
           have hur : u * ‖a‖ < r * |Λ a| := (div_lt_iff₀ hΛ_pos).1 hlow_r
           linarith
-      let φInf : Lp ℝ ∞ μ := (MeasureTheory.Lp.dualOneEquiv ℝ μ).symm Λ
+      let φInf : Lp ℝ ∞ μ := (MeasureTheory.Lp.dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).symm Λ
       have hφInf_norm : ‖φInf‖ ≤ u / (2 * q) := by
         simpa [φInf] using hΛ_norm
       have hφ_ae : ∀ᵐ x ∂μ, |φInf x| ≤ u / (2 * q) := by
@@ -739,7 +697,8 @@ theorem kraft_minimax_tvDist_of_isFiniteMeasure {X : Type*} [MeasurableSpace X]
         ⟨hg_mem.toLp g, ⟨g, hg, rfl⟩, hf_mem.toLp f, ⟨f, hf, rfl⟩, rfl⟩
       have hΛ_ge : u ≤ Λ (hg_mem.toLp g - hf_mem.toLp f) := hΛ_K _ hmem_K
       have hdual_eq : ∫ x, φInf x * (g x - f x) ∂μ = Λ (hg_mem.toLp g - hf_mem.toLp f) := by
-        rw [← MeasureTheory.Lp.integral_dualOneEquiv_symm_mul Λ (hg_mem.toLp g - hf_mem.toLp f)]
+        rw [← MeasureTheory.Lp.integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top Λ
+          (hg_mem.toLp g - hf_mem.toLp f)]
         refine integral_congr_ae ?_
         filter_upwards [Lp.coeFn_sub (hg_mem.toLp g) (hf_mem.toLp f),
           hg_mem.coeFn_toLp, hf_mem.coeFn_toLp] with x hsub hg_c hf_c
@@ -834,7 +793,7 @@ theorem kraft_minimax_tvDist {X : Type*} [MeasurableSpace X]
       exact ENNReal.mul_lt_top (by norm_num) (ENNReal.inv_lt_top.mpr (by norm_num))
     exact hsum_le.trans_lt hsum_lt
   let wNN : X → ℝ≥0 := fun x ↦ ⟨w x, (hw_pos x).le⟩
-  have hwNN_meas : Measurable wNN := hw_meas.subtype_mk
+  have hwNN_meas : Measurable wNN := hw_meas.nnreal_mk
   let ν : Measure X := μ.withDensity (fun x ↦ (wNN x : ℝ≥0∞))
   have hν_eq : ν = μ.withDensity (fun x ↦ ENNReal.ofReal (w x)) :=
     withDensity_congr_ae (ae_of_all _ fun x ↦ (ENNReal.ofReal_eq_coe_nnreal (hw_pos x).le).symm)

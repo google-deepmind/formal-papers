@@ -66,13 +66,13 @@ theory of left and right saturated morphism properties
   `epimorphisms (Type u)`, and non-vacuity and non-tautology witnesses.
 
 ## Source correspondence (inside `namespace PaperLib.CategoryTheory`)
-- `\label{subsec:ordinary-lifting-galois-saturation}`: module overview and scope.
-- `\label{def:lifting-classes-and-saturation}`: `MorphismProperty.llp_def`,
+- module overview and scope.
+- `MorphismProperty.llp_def`,
   `MorphismProperty.rlp_def`, `MorphismProperty.mem_llp_iff`, `MorphismProperty.mem_rlp_iff`,
   `MorphismProperty.IsLeftSaturated`, `MorphismProperty.isLeftSaturated_iff`,
   `MorphismProperty.isLeftSaturated_def`, `MorphismProperty.IsRightSaturated`,
   `MorphismProperty.isRightSaturated_iff`, `MorphismProperty.isRightSaturated_def`.
-- `\label{prop:ordinary-lifting-galois}`: `hasLiftingProperty_self_iff`,
+- `hasLiftingProperty_self_iff`,
   `MorphismProperty.isomorphisms_le_llp`, `MorphismProperty.isomorphisms_le_rlp`,
   `MorphismProperty.inf_rlp_le_isomorphisms`, `MorphismProperty.llp_inf_le_isomorphisms`,
   `MorphismProperty.llp_inf_rlp_llp`, `MorphismProperty.rlp_llp_inf_rlp`,
@@ -87,7 +87,7 @@ theory of left and right saturated morphism properties
   `MorphismProperty.llp_map_of_isEquivalence`, `MorphismProperty.rlp_map_of_isEquivalence`,
   `MorphismProperty.llp_inverseImage_of_isEquivalence`,
   `MorphismProperty.rlp_inverseImage_of_isEquivalence`.
-- `\label{prop:saturated-classes}`: `MorphismProperty.IsLeftSaturated.llp_rlp`,
+- `MorphismProperty.IsLeftSaturated.llp_rlp`,
   `MorphismProperty.isLeftSaturated_iff_llp_rlp_le`,
   `MorphismProperty.isLeftSaturated_iff_exists_eq_llp`, `MorphismProperty.IsRightSaturated.rlp_llp`,
   `MorphismProperty.isRightSaturated_iff_rlp_llp_le`,
@@ -642,37 +642,37 @@ saturated morphism properties and right saturated morphism properties on `C`, gi
 def saturatedOrderIso (C : Type u) [Category.{v} C] :
     {S : MorphismProperty C // IsLeftSaturated S} ≃o
       ({T : MorphismProperty C // IsRightSaturated T})ᵒᵈ where
-  toFun S := OrderDual.toDual ⟨S.1.rlp, inferInstance⟩
-  invFun T := ⟨(OrderDual.ofDual T).1.llp, inferInstance⟩
-  left_inv S := Subtype.ext S.2.llp_rlp_eq
-  right_inv T := OrderDual.toDual.injective (Subtype.ext (OrderDual.ofDual T).2.rlp_llp_eq)
+  toFun S := OrderDual.toDual ⟨S.val.rlp, inferInstance⟩
+  invFun T := ⟨(OrderDual.ofDual T).val.llp, inferInstance⟩
+  left_inv S := Subtype.ext S.property.llp_rlp_eq
+  right_inv T := OrderDual.toDual.injective (Subtype.ext (OrderDual.ofDual T).property.rlp_llp_eq)
   map_rel_iff' {S₁ S₂} :=
-    ⟨fun (h : S₂.1.rlp ≤ S₁.1.rlp) ↦
-      S₁.2.llp_rlp_eq.symm.le.trans ((antitone_llp h).trans S₂.2.llp_rlp_eq.le),
+    ⟨fun (h : S₂.val.rlp ≤ S₁.val.rlp) ↦
+      S₁.property.llp_rlp_eq.symm.le.trans ((antitone_llp h).trans S₂.property.llp_rlp_eq.le),
       fun h ↦ antitone_rlp h⟩
 
 /-- Definitional unfolding of `saturatedOrderIso`. -/
 lemma saturatedOrderIso_def (C : Type u) [Category.{v} C] :
     saturatedOrderIso C =
-      { toFun := fun S ↦ OrderDual.toDual ⟨S.1.rlp, inferInstance⟩
-        invFun := fun T ↦ ⟨(OrderDual.ofDual T).1.llp, inferInstance⟩
-        left_inv := fun S ↦ Subtype.ext S.2.llp_rlp_eq
+      { toFun := fun S ↦ OrderDual.toDual ⟨S.val.rlp, inferInstance⟩
+        invFun := fun T ↦ ⟨(OrderDual.ofDual T).val.llp, inferInstance⟩
+        left_inv := fun S ↦ Subtype.ext S.property.llp_rlp_eq
         right_inv := fun T ↦
-          OrderDual.toDual.injective (Subtype.ext (OrderDual.ofDual T).2.rlp_llp_eq)
+          OrderDual.toDual.injective (Subtype.ext (OrderDual.ofDual T).property.rlp_llp_eq)
         map_rel_iff' := fun {S₁ S₂} ↦
-          ⟨fun (h : S₂.1.rlp ≤ S₁.1.rlp) ↦
-            S₁.2.llp_rlp_eq.symm.le.trans ((antitone_llp h).trans S₂.2.llp_rlp_eq.le),
+          ⟨fun (h : S₂.val.rlp ≤ S₁.val.rlp) ↦
+            S₁.property.llp_rlp_eq.symm.le.trans ((antitone_llp h).trans S₂.property.llp_rlp_eq.le),
             fun h ↦ antitone_rlp h⟩ } := rfl
 
 /-- Forward evaluation of `saturatedOrderIso`. -/
 @[simp, grind =]
 lemma saturatedOrderIso_apply (S : {S : MorphismProperty C // IsLeftSaturated S}) :
-    saturatedOrderIso C S = OrderDual.toDual ⟨S.1.rlp, inferInstance⟩ := rfl
+    saturatedOrderIso C S = OrderDual.toDual ⟨S.val.rlp, inferInstance⟩ := rfl
 
 /-- Inverse evaluation of `saturatedOrderIso`. -/
 @[simp, grind =]
 lemma saturatedOrderIso_symm_apply (T : ({T : MorphismProperty C // IsRightSaturated T})ᵒᵈ) :
-    (saturatedOrderIso C).symm T = ⟨(OrderDual.ofDual T).1.llp, inferInstance⟩ := rfl
+    (saturatedOrderIso C).symm T = ⟨(OrderDual.ofDual T).val.llp, inferInstance⟩ := rfl
 
 /-- On any nonempty category `C`, the empty morphism property `⊥` is not left saturated. -/
 theorem not_isLeftSaturated_bot [Nonempty C] :

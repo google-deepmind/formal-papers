@@ -5,23 +5,22 @@ public import PaperLib.AlgebraicTopology.SingularHomology.SphereDegree.CoeffChan
 import PaperLib.AlgebraicTopology.Disk.Symmetry
 
 /-!
-# Algebraic Mapping Degree on Spheres: Orthogonal Parity, Coincidence, and Hairy Ball Theorems
+# Algebraic Mapping Degree on Spheres: Orthogonal Parity, Coincidence, and Free Actions
 
 Building on `PaperLib.AlgebraicTopology.SingularHomology.SphereDegree.CoeffChange`, this module
-develops the geometric and topological applications of algebraic mapping degree on spheres:
+develops geometric and topological applications of algebraic mapping degree on spheres:
 
 1. **Orthogonal determinant and antipodal parity**: for every linear isometry equivalence `L` of
    `ℝ^{n+1}`, `sphereIntDegree L.diskBoundaryMap.hom = SignType.sign (det L)`; hyperplane
    reflections have degree `-1`; and the antipodal involution `diskBoundaryNeg (n + 1)` has degree
    `(-1) ^ (n + 1)`.
-2. **Fixed-point, antipodal-coincidence, Hairy Ball, and free-action theorems**: fixed-point-free
-   self-maps are homotopic to the antipodal map (degree `(-1) ^ (n + 1)`), maps avoiding `-x` are
-   homotopic to the identity (degree `1`), every self-map of `S^{2m}` fixes or negates a point,
-   every continuous tangent vector field on `S^{2m}` vanishes somewhere (Hairy Ball Theorem), and
-   every group acting freely by homeomorphisms on `S^{2m}` embeds via degree into `ℤˣ` and hence
-   has cardinality at most `2`.
-3. **Even vs. odd sphere dichotomy witnesses**: explicit degree, fixed-point-free, and
-   nowhere-zero tangent vector field witnesses on `S^2` versus `S^1`.
+2. **Fixed-point, antipodal-coincidence, and free-action theorems**: fixed-point-free self-maps are
+   homotopic to the antipodal map (degree `(-1) ^ (n + 1)`), maps avoiding `-x` are homotopic to
+   the identity (degree `1`), every self-map of `S^{2m}` fixes or negates a point, and every group
+   acting freely by homeomorphisms on `S^{2m}` embeds via degree into `ℤˣ` and hence has
+   cardinality at most `2`.
+3. **Even vs. odd sphere dichotomy witnesses**: explicit degree and fixed-point-free witnesses on
+   `S^2` versus `S^1`.
 
 ## Main declarations
 
@@ -41,10 +40,8 @@ develops the geometric and topological applications of algebraic mapping degree 
   `TauCeti.sphereDegree_eq_neg_one_pow_of_forall_ne`,
   `TauCeti.exists_fixed_of_sphereIntDegree_ne_neg_one_pow`: homotopy, antipodal-coincidence, and
   fixed-point criteria on `S^n`.
-- `TauCeti.exists_fixed_or_diskBoundaryNeg_even`, `TauCeti.exists_fixed_or_neg_sphere_even`,
-  `TauCeti.exists_zero_of_inner_eq_zero_sphere_of_finrank_even`,
-  `TauCeti.exists_zero_of_inner_eq_zero_sphere_even`: fixed-or-antipodal and Hairy Ball theorems
-  on even-dimensional spheres.
+- `TauCeti.exists_fixed_or_diskBoundaryNeg_even`, `TauCeti.exists_fixed_or_neg_sphere_even`:
+  fixed-or-antipodal theorems on even-dimensional spheres.
 - `TauCeti.homeomorphSphereIntDegreeUnitsHom`, `TauCeti.homeomorphSphereIntDegreeUnitsHom_def`,
   `TauCeti.coe_homeomorphSphereIntDegreeUnitsHom_apply`,
   `TauCeti.injective_homeomorphSphereIntDegreeUnitsHom_comp_of_free`,
@@ -54,8 +51,8 @@ develops the geometric and topological applications of algebraic mapping degree 
   degree homomorphism on `Homeomorph` and cardinality bound `≤ 2` for free actions on `S^{2m}`.
 - `TauCeti.sphereIntDegree_id_two`, `TauCeti.sphereIntDegree_diskBoundaryNeg_three`,
   `TauCeti.forall_diskBoundaryNeg_three_ne_self`, `TauCeti.sphereIntDegree_diskBoundaryNeg_two`,
-  `TauCeti.forall_diskBoundaryNeg_two_ne_self`, `TauCeti.exists_nowhere_zero_tangent_circle`:
-  non-vacuity and sharpness witnesses on `S^2` and `S^1`.
+  `TauCeti.forall_diskBoundaryNeg_two_ne_self`: non-vacuity and sharpness witnesses on `S^2` and
+  `S^1`.
 -/
 
 public section
@@ -114,7 +111,7 @@ theorem sphereIntDegree_diskBoundaryMap_eq_one_or_neg_one {n : ℕ}
       sphereIntDegree (n := n) (LinearIsometryEquiv.diskBoundaryMap.{w} L).hom = -1 := by
   let hL : TopCat.sphere.{w} n ≃ₜ TopCat.sphere.{w} n :=
     TopCat.homeoOfIso (L.diskBoundaryIso.{w} : TopCat.sphere.{w} n ≅ TopCat.sphere.{w} n)
-  have heq : (hL : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) =
+  have heq : hL.toContinuousMap =
       (LinearIsometryEquiv.diskBoundaryMap.{w} L).hom := by
     ext s
     exact ULift.ext (Subtype.ext ((L.coe_diskBoundaryIso_hom_apply_down s).trans
@@ -169,9 +166,9 @@ theorem sphereDegree_diskBoundaryNeg (R : Type u) [Ring R] (n : ℕ) :
 
 end Orthogonal
 
-/-! ### Fixed-point, antipodal-coincidence, Hairy Ball, and free-action theorems -/
+/-! ### Fixed-point, antipodal-coincidence, and free-action theorems -/
 
-section CoincidenceAndHairyBall
+section CoincidenceAndFreeActions
 
 private lemma segment_ne_zero_of_ne_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : v ≠ -u) (t : unitInterval) :
@@ -182,7 +179,7 @@ private lemma segment_ne_zero_of_ne_neg {E : Type*} [NormedAddCommGroup E] [Norm
     simpa [sub_eq_add_neg] using h0
   have hnorm : |1 - (t : ℝ)| = |(t : ℝ)| := by
     simpa [norm_smul, hu, hv, Real.norm_eq_abs] using congrArg norm h1
-  rw [abs_of_nonneg (sub_nonneg.mpr t.2.2), abs_of_nonneg t.2.1] at hnorm
+  rw [abs_of_nonneg (sub_nonneg.mpr t.property.2), abs_of_nonneg t.property.1] at hnorm
   have ht : (t : ℝ) = 1 / 2 := by linarith
   have h2 := congrArg ((2 : ℝ) • ·) h1
   rw [smul_smul, smul_smul, ht] at h2
@@ -196,17 +193,17 @@ theorem nonempty_homotopy_id_of_forall_ne_diskBoundaryNeg {n : ℕ}
     (hf : ∀ x, f x ≠ diskBoundaryNeg.{w} (n + 1) x) :
     Nonempty (f.Homotopy (ContinuousMap.id (TopCat.sphere.{w} n))) := by
   let seg : unitInterval × TopCat.sphere.{w} n → EuclideanSpace ℝ (Fin (n + 1)) :=
-    fun p ↦ (1 - (p.1 : ℝ)) • (f p.2).down.1 + (p.1 : ℝ) • p.2.down.1
+    fun p ↦ (1 - (p.1 : ℝ)) • (f p.2).down.val + (p.1 : ℝ) • p.2.down.val
   have hseg_cont : Continuous seg :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_subtype_val.comp
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_subtypeVal.comp
         (continuous_uliftDown.comp (f.continuous.comp continuous_snd)))).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        (continuous_subtype_val.comp (continuous_uliftDown.comp continuous_snd)))
+      ((continuous_subtypeVal.comp continuous_fst).smul
+        (continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_snd)))
   have hseg_ne (p : unitInterval × TopCat.sphere.{w} n) : seg p ≠ 0 :=
     segment_ne_zero_of_ne_neg
-      (mem_sphere_zero_iff_norm.1 p.2.down.2)
-      (mem_sphere_zero_iff_norm.1 (f p.2).down.2)
+      (mem_sphere_zero_iff_norm.1 p.2.down.property)
+      (mem_sphere_zero_iff_norm.1 (f p.2).down.property)
       (fun h ↦ hf p.2 <| ULift.ext <|
         (Subtype.ext h).trans (diskBoundaryNeg_apply_down p.2).symm)
       p.1
@@ -217,11 +214,11 @@ theorem nonempty_homotopy_id_of_forall_ne_diskBoundaryNeg {n : ℕ}
       map_zero_left := fun x ↦ ULift.ext <| Subtype.ext <| by
         rw [coe_normalizeToSphere_apply]
         simp [seg, NormedSpace.normalize_eq_self_of_norm_eq_one
-          (mem_sphere_zero_iff_norm.1 (f x).down.2)]
+          (mem_sphere_zero_iff_norm.1 (f x).down.property)]
       map_one_left := fun x ↦ ULift.ext <| Subtype.ext <| by
         rw [coe_normalizeToSphere_apply]
         simp [seg, NormedSpace.normalize_eq_self_of_norm_eq_one
-          (mem_sphere_zero_iff_norm.1 x.down.2)] }⟩
+          (mem_sphere_zero_iff_norm.1 x.down.property)] }⟩
 
 /-- If `f x ≠ -x` for all `x ∈ S^n`, then `sphereIntDegree f = 1`. -/
 theorem sphereIntDegree_eq_one_of_forall_ne_diskBoundaryNeg {n : ℕ}
@@ -312,7 +309,7 @@ theorem exists_fixed_or_neg_sphere_even {m : ℕ}
   let e : TopCat.sphere.{0} (2 * m) ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1 :=
     Homeomorph.ulift
   let g : C(TopCat.sphere.{0} (2 * m), TopCat.sphere.{0} (2 * m)) :=
-    (e.symm : C(_, _)).comp (f.comp (e : C(_, _)))
+    e.symm.toContinuousMap.comp (f.comp e.toContinuousMap)
   obtain ⟨y, hy | hy⟩ := exists_fixed_or_diskBoundaryNeg_even g
   · exact ⟨e y, Or.inl (e.symm.injective hy)⟩
   · refine ⟨e y, Or.inr ?_⟩
@@ -320,54 +317,6 @@ theorem exists_fixed_or_neg_sphere_even {m : ℕ}
       have h' := congrArg e hy
       exact (e.apply_symm_apply (f (e y))).symm.trans h'
     exact h1.trans (diskBoundaryNeg_apply_down y)
-
-/-- **Hairy Ball Theorem (general inner product space form).** On the unit sphere of any real inner
-product space `E` of odd vector-space dimension `2 * m + 1`, every continuous tangent vector field
-`v : C(sphere (0 : E) 1, E)` satisfying `⟪v x, x⟫_ℝ = 0` everywhere vanishes at some point. -/
-theorem exists_zero_of_inner_eq_zero_sphere_of_finrank_even
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m : ℕ}
-    (hE : Module.finrank ℝ E = 2 * m + 1)
-    (v : C(sphere (0 : E) 1, E))
-    (hv : ∀ x : sphere (0 : E) 1, inner ℝ (v x) (x : E) = 0) :
-    ∃ x : sphere (0 : E) 1, v x = 0 := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  let L : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (2 * m + 1)) :=
-    (stdOrthonormalBasis ℝ E).repr.trans
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fintype.equivOfCardEq (by simp [hE])))
-  let eS : sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1 ≃ₜ sphere (0 : E) 1 :=
-    (L.symm.toHomeomorph.subtype fun x ↦ by simp)
-  by_contra! hne
-  let w : C(sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1,
-      EuclideanSpace ℝ (Fin (2 * m + 1))) :=
-    ⟨fun y ↦ L (v (eS y)), L.continuous.comp (v.continuous.comp eS.continuous)⟩
-  have hw0 (y) : w y ≠ 0 := fun h0 ↦ hne (eS y) (L.injective (h0.trans L.map_zero.symm))
-  let g := normalizeToSphere w w.continuous hw0
-  obtain ⟨y, hy⟩ := exists_fixed_or_neg_sphere_even g
-  have horth : inner ℝ ((g y : sphere _ 1) : EuclideanSpace ℝ (Fin (2 * m + 1))) y = 0 := by
-    rw [coe_normalizeToSphere_apply, NormedSpace.normalize, real_inner_smul_left]
-    have hinner : inner ℝ (w y) (y : EuclideanSpace ℝ (Fin (2 * m + 1))) = 0 := by
-      have hyE : (y : EuclideanSpace ℝ (Fin (2 * m + 1))) = L (eS y) :=
-        (L.apply_symm_apply y).symm
-      rw [hyE, show w y = L (v (eS y)) from rfl, L.inner_map_map]
-      exact hv (eS y)
-    rw [hinner, mul_zero]
-  rcases hy with hy | hy
-  · rw [hy, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.1 y.2, one_pow] at horth
-    norm_num at horth
-  · rw [hy, coe_neg_sphere, inner_neg_left, real_inner_self_eq_norm_sq,
-      mem_sphere_zero_iff_norm.1 y.2, one_pow] at horth
-    norm_num at horth
-
-/-- **Hairy Ball Theorem on `S^{2m} ⊆ ℝ^{2m+1}`.** Every continuous tangent vector field
-`v : C(sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1, EuclideanSpace ℝ (Fin (2 * m + 1)))`
-satisfying `⟪v x, x⟫_ℝ = 0` for all `x` admits some `x` with `v x = 0`. -/
-theorem exists_zero_of_inner_eq_zero_sphere_even {m : ℕ}
-    (v : C(sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1,
-      EuclideanSpace ℝ (Fin (2 * m + 1))))
-    (hv : ∀ x : sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1,
-      inner ℝ (v x) (x : EuclideanSpace ℝ (Fin (2 * m + 1))) = 0) :
-    ∃ x : sphere (0 : EuclideanSpace ℝ (Fin (2 * m + 1))) 1, v x = 0 :=
-  exists_zero_of_inner_eq_zero_sphere_of_finrank_even finrank_euclideanSpace_fin v hv
 
 /-- The group homomorphism `(TopCat.sphere n ≃ₜ TopCat.sphere n) →* ℤˣ` sending each
 self-homeomorphism of `S^n` to its integral mapping degree in `ℤˣ = {1, -1}`. -/
@@ -387,8 +336,7 @@ def homeomorphSphereIntDegreeUnitsHom {n : ℕ} :
       (isUnit_sphereDegree_homotopyEquiv ℤ e₂.toHomotopyEquiv).unit_spec]
     have hmul : ((e₁ * e₂ : TopCat.sphere.{w} n ≃ₜ TopCat.sphere.{w} n).toHomotopyEquiv.toFun :
         C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) =
-        (e₁ : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)).comp
-          (e₂ : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) := rfl
+        e₁.toContinuousMap.comp e₂.toContinuousMap := rfl
     exact (congrArg (sphereDegree ℤ) hmul).trans (sphereDegree_comp_comm ℤ _ _)
 
 /-- Explicit definition of `TauCeti.homeomorphSphereIntDegreeUnitsHom`. -/
@@ -398,12 +346,13 @@ theorem homeomorphSphereIntDegreeUnitsHom_def {n : ℕ}
       (isUnit_sphereDegree_homotopyEquiv ℤ e.toHomotopyEquiv).unit :=
   (rfl)
 
-/-- Coercing `TauCeti.homeomorphSphereIntDegreeUnitsHom e` to `ℤ` recovers `sphereIntDegree e`. -/
+/-- Coercing `TauCeti.homeomorphSphereIntDegreeUnitsHom e` to `ℤ` recovers
+`sphereIntDegree e.toContinuousMap`. -/
 @[simp]
 theorem coe_homeomorphSphereIntDegreeUnitsHom_apply {n : ℕ}
     (e : TopCat.sphere.{w} n ≃ₜ TopCat.sphere.{w} n) :
     (homeomorphSphereIntDegreeUnitsHom e : ℤ) =
-      sphereIntDegree (e : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) :=
+      sphereIntDegree e.toContinuousMap :=
   ((isUnit_sphereDegree_homotopyEquiv ℤ e.toHomotopyEquiv).unit_spec).trans
     (sphereIntDegree_def _).symm
 
@@ -417,12 +366,10 @@ theorem injective_homeomorphSphereIntDegreeUnitsHom_comp_of_free {G : Type*} [Gr
   rw [injective_iff_map_eq_one]
   intro g hg
   by_contra hg1
-  have hdeg1 : sphereIntDegree (ρ g : C(TopCat.sphere.{w} (2 * m), TopCat.sphere.{w} (2 * m))) =
-      1 := by
+  have hdeg1 : sphereIntDegree (ρ g).toContinuousMap = 1 := by
     have hv := congrArg Units.val hg
     rwa [MonoidHom.comp_apply, coe_homeomorphSphereIntDegreeUnitsHom_apply, Units.val_one] at hv
-  have hdeg_neg : sphereIntDegree (ρ g : C(TopCat.sphere.{w} (2 * m), TopCat.sphere.{w} (2 * m))) =
-      (-1 : ℤ) ^ (2 * m + 1) :=
+  have hdeg_neg : sphereIntDegree (ρ g).toContinuousMap = (-1 : ℤ) ^ (2 * m + 1) :=
     sphereIntDegree_eq_neg_one_pow_of_forall_ne (hfree g hg1)
   have hodd : (-1 : ℤ) ^ (2 * m + 1) = -1 := by rw [pow_add, pow_mul]; norm_num
   linarith
@@ -473,7 +420,7 @@ theorem natCard_le_two_of_free_action_even_sphere {G : Type*} [Group G] {m : ℕ
       map_mul' g₁ g₂ := Homeomorph.ext (mul_smul g₁ g₂) }
   natCard_le_two_of_free_homeomorph_even_sphere (ρ := ρ) hfree
 
-end CoincidenceAndHairyBall
+end CoincidenceAndFreeActions
 
 /-! ### Non-vacuity and sharpness witnesses on `S^2` vs. `S^1` -/
 
@@ -507,37 +454,6 @@ even-dimension hypothesis on `S^{2m}` is sharp. -/
 theorem forall_diskBoundaryNeg_two_ne_self (x : TopCat.sphere.{w} 1) :
     diskBoundaryNeg.{w} 2 x ≠ x :=
   not_isFixedPt_diskBoundaryNeg x
-
-/-- Odd-sphere sharpness witness for the Hairy Ball Theorem: on `S^1 ⊆ ℝ^2`, the quarter-turn
-rotation `(x₀, x₁) ↦ (-x₁, x₀)` defines a continuous nowhere-zero tangent vector field. -/
-theorem exists_nowhere_zero_tangent_circle :
-    ∃ v : C(sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, EuclideanSpace ℝ (Fin 2)),
-      (∀ x, inner ℝ (v x) (x : EuclideanSpace ℝ (Fin 2)) = 0) ∧ ∀ x, v x ≠ 0 := by
-  let rot : (Fin 2 → ℝ) → EuclideanSpace ℝ (Fin 2) :=
-    fun f ↦ WithLp.toLp 2 fun i : Fin 2 ↦ if i = 0 then -f 1 else f 0
-  have hrot : Continuous rot :=
-    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ by
-      fin_cases i
-      · exact (continuous_apply 1).neg
-      · exact continuous_apply 0)
-  let v : C(sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, EuclideanSpace ℝ (Fin 2)) :=
-    ⟨fun x ↦ rot (WithLp.ofLp x.1),
-      hrot.comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)⟩
-  refine ⟨v, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · have hv0 : (v x).ofLp 0 = -(x.1.ofLp 1) := rfl
-    have hv1 : (v x).ofLp 1 = x.1.ofLp 0 := rfl
-    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two,
-      star_trivial, hv0, hv1]
-    ring
-  · have hx1 : ‖(x : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by
-      rw [mem_sphere_zero_iff_norm.1 x.2, one_pow]
-    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs,
-      sq_abs, sq_abs] at hx1
-    have hv0 : v x 0 = -(x.1 1) := rfl
-    have hv1 : v x 1 = x.1 0 := rfl
-    rw [hx] at hv0 hv1
-    simp only [PiLp.zero_apply] at hv0 hv1
-    nlinarith
 
 end Witnesses
 

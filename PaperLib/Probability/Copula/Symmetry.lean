@@ -43,6 +43,12 @@ equivariance and full `D₄` closure of Nelsen's shuffles of `M`.
   `ProbabilityTheory.Copula.exists_shuffleM_smul_dihedral`: the ordinal-sum copula `C_{(a)}` of `M`
   and `W`, its `2`-piece shuffle recovery, horizontal and vertical reflection formulas for
   `Copula.shuffleM`, and closure of `n`-piece shuffles of `M` under `DihedralGroup 4`.
+
+## References
+
+* Damjana Kokol Bukovšek, Tomaž Košir, Blaž Mojškerc, Matjaž Omladič, *The relation between
+  non-exchangeability and radial asymmetry of copulas*, arXiv:2610.16631 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -666,7 +672,7 @@ theorem convex_range_toContinuousMap : Convex ℝ (Set.range Copula.toContinuous
   let t : unitInterval := ⟨b, hb, by linarith⟩
   refine ⟨Copula.mix t C₁ C₂, ?_⟩
   ext ⟨u, v⟩
-  simp only [toContinuousMap_apply, mix_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+  simp only [toContinuousMap_apply, mix_apply, add_apply, smul_apply,
     smul_eq_mul, t]
   rw [show 1 - b = a by linarith]
 

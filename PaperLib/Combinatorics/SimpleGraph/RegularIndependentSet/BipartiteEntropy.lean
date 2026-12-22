@@ -430,12 +430,12 @@ private lemma polymatroid_shearer_subset {V : Type*} [DecidableEq V]
     (d : ℝ) * f O ≤ ∑ e ∈ E, f (N_O e) := by
   let fO : Finset ↥O → ℝ := fun S ↦ f (S.image Subtype.val)
   have hfO : InformationTheory.IsPolymatroidRank fO := hf.subtype O
-  let SO : V → Finset ↥O := fun e ↦ Finset.univ.filter fun u : ↥O ↦ u.1 ∈ N_O e
+  let SO : V → Finset ↥O := fun e ↦ Finset.univ.filter fun u : ↥O ↦ u.val ∈ N_O e
   have hcovO : ∀ u : ↥O, d ≤ (E.filter fun e ↦ u ∈ SO e).card := fun u ↦ by
-    have heq : (E.filter fun e ↦ u ∈ SO e) = E.filter (fun e ↦ u.1 ∈ N_O e) := by
+    have heq : (E.filter fun e ↦ u ∈ SO e) = E.filter (fun e ↦ u.val ∈ N_O e) := by
       ext e; simp [SO]
     rw [heq]
-    exact hcov u.1 u.2
+    exact hcov u.val u.property
   have hsh := hfO.natCast_mul_univ_le_sum E SO hcovO
   have huniv : fO Finset.univ = f O := by
     dsimp only [fO]; congr 1; ext x; simp
@@ -692,7 +692,7 @@ private lemma edge_neighborhood_entropy_le_log_ZK [Fintype V] [DecidableEq V] [F
   intro N_O ZK
   have hcard_d : Fintype.card ↥N_O = d := (Fintype.card_coe _).trans hN_card
   let φ : Fin d ≃ ↥N_O := (Fintype.equivFinOfCardEq hcard_d).symm
-  let proj : (V → W) → (Fin d → W) := fun f i ↦ f (φ i).1
+  let proj : (V → W) → (Fin d → W) := fun f i ↦ f (φ i).val
   let q1 : (Fin d → W) → ℝ := fun y ↦ ∑ f ∈ Finset.univ.filter (fun f ↦ proj f = y), p f
   let q2 : ((Fin d → W) × W) → ℝ := fun yz ↦
     ∑ f ∈ Finset.univ.filter (fun f ↦ proj f = yz.1 ∧ f e = yz.2), p f
@@ -708,11 +708,12 @@ private lemma edge_neighborhood_entropy_le_log_ZK [Fintype V] [DecidableEq V] [F
       exact Finset.disjoint_filter.mpr fun f _ h1 h2 ↦ hne (h1.2.symm.trans h2.2)
   have htrunc_NO_iff : ∀ f g : V → W,
       coordTrunc w₀ N_O f = coordTrunc w₀ N_O g ↔ proj f = proj g := fun f g ↦ by
-    refine ⟨fun h ↦ funext fun i ↦ by simpa [coordTrunc, (φ i).2, proj] using congrFun h (φ i).1,
+    refine ⟨fun h ↦ funext fun i ↦ by
+        simpa [coordTrunc, (φ i).property, proj] using congrFun h (φ i).val,
       fun h ↦ funext fun v ↦ ?_⟩
     by_cases hv : v ∈ N_O
     · let i := φ.symm ⟨v, hv⟩
-      have hi : (φ i).1 = v := congrArg Subtype.val (φ.apply_symm_apply ⟨v, hv⟩)
+      have hi : (φ i).val = v := congrArg Subtype.val (φ.apply_symm_apply ⟨v, hv⟩)
       have hfg := congrFun h i
       dsimp only [proj] at hfg; rw [hi] at hfg; simp [coordTrunc, hv, hfg]
     · simp [coordTrunc, hv]
@@ -756,9 +757,9 @@ private lemma edge_neighborhood_entropy_le_log_ZK [Fintype V] [DecidableEq V] [F
   have hL1_NO : ∑ u ∈ N_O, ∑ f : V → W, p f * Real.log (Λ₁ (f u)) =
       ∑ y : Fin d → W, q1 y * ∑ i : Fin d, Real.log (Λ₁ (y i)) := by
     have hphi_sum : ∑ u ∈ N_O, ∑ f : V → W, p f * Real.log (Λ₁ (f u)) =
-        ∑ i : Fin d, ∑ f : V → W, p f * Real.log (Λ₁ (f (φ i).1)) := by
+        ∑ i : Fin d, ∑ f : V → W, p f * Real.log (Λ₁ (f (φ i).val)) := by
       rw [← Finset.sum_coe_sort N_O]
-      exact (Equiv.sum_comp φ fun u : ↥N_O ↦ ∑ f : V → W, p f * Real.log (Λ₁ (f u.1))).symm
+      exact (Equiv.sum_comp φ fun u : ↥N_O ↦ ∑ f : V → W, p f * Real.log (Λ₁ (f u.val))).symm
     rw [hphi_sum, Finset.sum_comm]
     simp_rw [← Finset.mul_sum]
     rw [← Finset.sum_fiberwise_of_maps_to (g := proj) (t := Finset.univ)
@@ -785,8 +786,8 @@ private lemma edge_neighborhood_entropy_le_log_ZK [Fintype V] [DecidableEq V] [F
     obtain ⟨f, hf_mem, hpf⟩ := hex
     rcases (Finset.mem_filter.mp hf_mem).2 with ⟨rfl, rfl⟩
     obtain ⟨hhom, hpos1, hpos2⟩ := hp_hom f hpf
-    refine ⟨fun i ↦ ?_, hpos2 e he, fun i ↦ hpos1 (φ i).1 (Finset.mem_filter.mp (φ i).2).1⟩
-    have hadj : G.Adj (φ i).1 e := (Finset.mem_filter.mp (φ i).2).2
+    refine ⟨fun i ↦ ?_, hpos2 e he, fun i ↦ hpos1 (φ i).val (Finset.mem_filter.mp (φ i).property).1⟩
+    have hadj : G.Adj (φ i).val e := (Finset.mem_filter.mp (φ i).property).2
     exact ⟨hhom hadj, hhom hadj.symm⟩
   obtain ⟨hZK_pos, hbound⟩ :=
     two_stage_gibbs_bound d R hΛ₁ hΛ₂ hq1_nn hq1_sum hq2_nn hq2_sum_z hq2_supp

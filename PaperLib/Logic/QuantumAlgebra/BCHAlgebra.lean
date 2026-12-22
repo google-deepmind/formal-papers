@@ -38,6 +38,13 @@ first-order language `FirstOrder.Language.bch`.
   `FirstOrder.Language.bchQuasivariety`, `BCHAlgebra.toBchStructure`,
   `BCHAlgebra.equivBchQuasivariety`: first-order signature and quasivariety representation of
   BCH-algebras.
+
+## References
+
+* Dudek, W. A. and Thomys, J. (1990), On decompositions of BCH-algebras, Math. Japonica 35,
+  1131-1138 (relevant for basic BCH calculus and proper BCH examples)
+* Mahesh Ramani, Shlok Kumar, *An Optimal 14-Symbol Hybrid Basis for BCH-Algebras*,
+  arXiv:2603.29137 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,20 +301,21 @@ def equivBCKAlgebra (X : Type*) :
     BCKAlgebra X ≃ { A : BCHAlgebra X // @IsBCI X A ∧ @IsBCK X A } where
   toFun A := ⟨@BCKAlgebra.toBCHAlgebra X A,
     ⟨@BCKAlgebra.isBCI_toBCHAlgebra X A, @BCKAlgebra.isBCK_toBCHAlgebra X A⟩⟩
-  invFun A := @toBCKAlgebraOfIsBCIOfIsBCK X A.1 A.2.1 A.2.2
+  invFun A := @toBCKAlgebraOfIsBCIOfIsBCK X A.val A.property.1 A.property.2
   left_inv _ := BCKAlgebra.ext rfl (fun _ _ ↦ rfl)
   right_inv _ := Subtype.ext (BCHAlgebra.ext rfl (fun _ _ ↦ rfl))
 
 /-- Forward evaluation of `BCHAlgebra.equivBCKAlgebra`. -/
 @[simp]
 theorem equivBCKAlgebra_apply (X : Type*) (A : BCKAlgebra X) :
-    (equivBCKAlgebra X A).1 = @BCKAlgebra.toBCHAlgebra X A := by rfl
+    (equivBCKAlgebra X A).val = @BCKAlgebra.toBCHAlgebra X A := by rfl
 
 /-- Inverse evaluation of `BCHAlgebra.equivBCKAlgebra`. -/
 @[simp]
 theorem equivBCKAlgebra_symm_apply (X : Type*)
     (A : { A : BCHAlgebra X // @IsBCI X A ∧ @IsBCK X A }) :
-    (equivBCKAlgebra X).symm A = @toBCKAlgebraOfIsBCIOfIsBCK X A.1 A.2.1 A.2.2 := by rfl
+    (equivBCKAlgebra X).symm A =
+        @toBCKAlgebraOfIsBCIOfIsBCK X A.val A.property.1 A.property.2 := by rfl
 
 /-! ### Proper Four-Element BCH-Algebra Witness -/
 
@@ -631,10 +639,10 @@ def equivBchQuasivariety (X : Type w) :
       { S : Language.bch.Structure X // @Quasivariety.Models Language.bch bchQuasivariety X S }
     where
   toFun A := ⟨@toBchStructure X A, @models_bchQuasivariety X A⟩
-  invFun S := @ofBchQuasivariety X S.1 S.2
+  invFun S := @ofBchQuasivariety X S.val S.property
   left_inv _ := BCHAlgebra.ext rfl (fun _ _ ↦ rfl)
   right_inv S := Subtype.ext <| by
-    let _ : Language.bch.Structure X := S.1
+    let _ : Language.bch.Structure X := S.val
     apply Language.Structure.ext
     · funext _ f x
       cases f with
@@ -655,14 +663,14 @@ def equivBchQuasivariety (X : Type w) :
 /-- Forward action of `BCHAlgebra.equivBchQuasivariety`. -/
 @[simp]
 theorem equivBchQuasivariety_apply (X : Type w) (A : BCHAlgebra X) :
-    (equivBchQuasivariety X A).1 = @toBchStructure X A := by rfl
+    (equivBchQuasivariety X A).val = @toBchStructure X A := by rfl
 
 /-- Inverse action of `BCHAlgebra.equivBchQuasivariety`. -/
 @[simp]
 theorem equivBchQuasivariety_symm_apply (X : Type w)
     (S :
       { S : Language.bch.Structure X // @Quasivariety.Models Language.bch bchQuasivariety X S }) :
-    (equivBchQuasivariety X).symm S = @ofBchQuasivariety X S.1 S.2 := by rfl
+    (equivBchQuasivariety X).symm S = @ofBchQuasivariety X S.val S.property := by rfl
 
 end BCHAlgebra
 

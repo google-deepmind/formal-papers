@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.Analysis.Holder.Localization
 public import TauCeti.Analysis.Holder.Normed
-public import PaperLib.Geometry.ComplexGeometricAnalysis.ManifoldPoisson
+public import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -67,7 +67,7 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace E]
   have hM_bd : ∀ x ∈ K, ‖τ x‖ ≤ M := fun x hx ↦
     (hM₀ ⟨x, hx, rfl⟩).trans (le_max_right _ _)
   have hball : ∀ x : K, ∃ r > 0, ∃ L : ℝ≥0,
-      closedBall x.1 (2 * r) ⊆ U ∧ LipschitzOnWith L τ (closedBall x.1 (2 * r)) := by
+      closedBall x.val (2 * r) ⊆ U ∧ LipschitzOnWith L τ (closedBall x.val (2 * r)) := by
     intro ⟨x, hx⟩
     obtain ⟨ρ, hρ, hcl⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds (hKU hx))
     have hcomp : IsCompact (closedBall x ρ) := isCompact_closedBall x ρ
@@ -86,12 +86,12 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace E]
     · simpa [mul_div_cancel₀] using hcl
     · simpa [mul_div_cancel₀] using hlip
   choose r hr L hcl hlip using hball
-  have hcov : K ⊆ ⋃ x : K, ball x.1 (r x) := fun x hx ↦
+  have hcov : K ⊆ ⋃ x : K, ball x.val (r x) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hr ⟨x, hx⟩)⟩
-  obtain ⟨t, htcov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨t, htcov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) hcov
   have htne : t.Nonempty := by
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.2 hKe
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.1 hKe
     obtain ⟨y, hy, _⟩ := mem_iUnion₂.1 (htcov hx)
     exact ⟨y, hy⟩
   let δ : ℝ := t.inf' htne r
@@ -102,13 +102,13 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace E]
   rcases lt_or_ge (dist x y) δ with hxy | hxy
   · obtain ⟨z, hzt, hxz⟩ := mem_iUnion₂.1 (htcov hx)
     have hδz : δ ≤ r z := Finset.inf'_le r hzt
-    have hxz' : x ∈ closedBall z.1 (2 * r z) := by
+    have hxz' : x ∈ closedBall z.val (2 * r z) := by
       rw [mem_closedBall]
       exact (mem_ball.1 hxz).le.trans (by linarith [hr z])
-    have hyz' : y ∈ closedBall z.1 (2 * r z) := by
+    have hyz' : y ∈ closedBall z.val (2 * r z) := by
       rw [mem_closedBall]
-      calc dist y z.1 ≤ dist y x + dist x z.1 := dist_triangle y x z.1
-        _ = dist x y + dist x z.1 := by rw [dist_comm]
+      calc dist y z.val ≤ dist y x + dist x z.val := dist_triangle y x z.val
+        _ = dist x y + dist x z.val := by rw [dist_comm]
         _ ≤ r z + r z := add_le_add (hxy.le.trans hδz) (mem_ball.1 hxz).le
         _ = 2 * r z := by ring
     have h1 := (hlip z).dist_le_mul x hxz' y hyz'
@@ -303,8 +303,9 @@ structure ManifoldAtlas (I : ModelWithCorners ℝ E H) (M : Type*)
   radius_pos : ∀ i, 0 < radius i
   /-- The tripled closed coordinate ball maps into the extended chart target. -/
   closedBall_subset_target : ∀ i,
-    MapsTo (finBasisToEuclidean E).symm
-      (closedBall (finBasisToEuclidean E (extChartAt I (center i) (center i))) (3 * radius i))
+    MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (closedBall ((Module.finBasis ℝ E).euclideanEquivL (extChartAt I (center i) (center i)))
+        (3 * radius i))
       (extChartAt I (center i)).target
   /-- Smooth partition of unity subordinate to the base coordinate balls. -/
   partition : Fin count → C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯
@@ -315,8 +316,9 @@ structure ManifoldAtlas (I : ModelWithCorners ℝ E H) (M : Type*)
   /-- Each partition function has topological support inside the corresponding base chart ball. -/
   tsupport_partition_subset : ∀ i,
     tsupport (partition i : M → ℝ) ⊆
-      chartInv (I := I) (center i) ''
-        ball (finBasisToEuclidean E (extChartAt I (center i) (center i))) (radius i)
+      chartInvMap (I := I) (center i) ''
+        ball ((Module.finBasis ℝ E).euclideanEquivL (extChartAt I (center i) (center i)))
+          (radius i)
   /-- Each partition function has compact topological support. -/
   isCompact_tsupport_partition : ∀ i, IsCompact (tsupport (partition i : M → ℝ))
 
@@ -328,7 +330,7 @@ variable (A : ManifoldAtlas I M)
 
 /-- The Euclidean coordinate of the `i`-th chart center. -/
 def chartOrigin (i : Fin A.count) : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
-  finBasisToEuclidean E (extChartAt I (A.center i) (A.center i))
+  (Module.finBasis ℝ E).euclideanEquivL (extChartAt I (A.center i) (A.center i))
 
 /-- The base open coordinate ball of radius `r_i`. -/
 def chartBall (i : Fin A.count) : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
@@ -356,19 +358,19 @@ def chartClosedBall3 (i : Fin A.count) : Set (EuclideanSpace ℝ (Fin (Module.fi
 
 /-- The forward Euclidean coordinate map of the `i`-th chart. -/
 def chartCoord (i : Fin A.count) (x : M) : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
-  finBasisToEuclidean E (extChartAt I (A.center i) x)
+  (Module.finBasis ℝ E).euclideanEquivL (extChartAt I (A.center i) x)
 
 /-- The base chart open set on `M`. -/
 def chartOpen (i : Fin A.count) : Set M :=
-  chartInv (I := I) (A.center i) '' A.chartBall i
+  chartInvMap (I := I) (A.center i) '' A.chartBall i
 
 /-- The doubled chart open set on `M`. -/
 def chartOpen2 (i : Fin A.count) : Set M :=
-  chartInv (I := I) (A.center i) '' A.chartBall2 i
+  chartInvMap (I := I) (A.center i) '' A.chartBall2 i
 
 /-- The tripled chart open set on `M`. -/
 def chartOpen3 (i : Fin A.count) : Set M :=
-  chartInv (I := I) (A.center i) '' A.chartBall3 i
+  chartInvMap (I := I) (A.center i) '' A.chartBall3 i
 
 /-- The compact coordinate image of `tsupport (A.partition i)`. -/
 def chartSupport (i : Fin A.count) : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
@@ -377,7 +379,7 @@ def chartSupport (i : Fin A.count) : Set (EuclideanSpace ℝ (Fin (Module.finran
 /-- The `i`-th partition function pulled back into its own Euclidean chart and extended by `0`. -/
 def partitionChart (i : Fin A.count) :
     EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ :=
-  (A.chartBall i).indicator fun y ↦ A.partition i (chartInv (I := I) (A.center i) y)
+  (A.chartBall i).indicator fun y ↦ A.partition i (chartInvMap (I := I) (A.center i) y)
 
 lemma mem_chartBall (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} :
@@ -440,48 +442,48 @@ lemma chartClosedBall2_subset_chartBall3 (i : Fin A.count) :
   closedBall_subset_ball (by linarith [A.radius_pos i])
 
 lemma mapsTo_chartClosedBall3 (i : Fin A.count) :
-    MapsTo (finBasisToEuclidean E).symm (A.chartClosedBall3 i) (extChartAt I (A.center i)).target :=
+    MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (A.chartClosedBall3 i) (extChartAt I (A.center i)).target :=
   A.closedBall_subset_target i
 
 lemma mapsTo_chartBall3 (i : Fin A.count) :
-    MapsTo (finBasisToEuclidean E).symm (A.chartBall3 i) (extChartAt I (A.center i)).target :=
+    MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (A.chartBall3 i) (extChartAt I (A.center i)).target :=
   (A.mapsTo_chartClosedBall3 i).mono_left (A.chartBall3_subset_chartClosedBall3 i)
 
 lemma mapsTo_chartBall2 (i : Fin A.count) :
-    MapsTo (finBasisToEuclidean E).symm (A.chartBall2 i) (extChartAt I (A.center i)).target :=
+    MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (A.chartBall2 i) (extChartAt I (A.center i)).target :=
   (A.mapsTo_chartBall3 i).mono_left (A.chartBall2_subset_chartBall3 i)
 
 lemma mapsTo_chartBall (i : Fin A.count) :
-    MapsTo (finBasisToEuclidean E).symm (A.chartBall i) (extChartAt I (A.center i)).target :=
+    MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm
+      (A.chartBall i) (extChartAt I (A.center i)).target :=
   (A.mapsTo_chartBall2 i).mono_left (A.chartBall_subset_chartBall2 i)
 
 lemma chartCoord_chartInv (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartClosedBall3 i) :
-    A.chartCoord i (chartInv (I := I) (A.center i) y) = y := by
-  dsimp only [chartCoord]
-  rw [extChartAt_chartInv (A.mapsTo_chartClosedBall3 i hy),
-    ContinuousLinearEquiv.apply_symm_apply]
+    A.chartCoord i (chartInvMap (I := I) (A.center i) y) = y :=
+  euclideanEquivL_extChartAt_chartInvMap (A.mapsTo_chartClosedBall3 i hy)
 
 lemma chartInv_mem_source_of_mem (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartClosedBall3 i) :
-    chartInv (I := I) (A.center i) y ∈ (extChartAt I (A.center i)).source := by
-  rw [extChartAt_source]
-  exact chartInv_mem_source (A.mapsTo_chartClosedBall3 i hy)
+    chartInvMap (I := I) (A.center i) y ∈ (extChartAt I (A.center i)).source := by
+  rw [chartInvMap_apply]
+  exact (extChartAt I (A.center i)).map_target (A.mapsTo_chartClosedBall3 i hy)
 
 lemma chartInv_image_eq_inter (i : Fin A.count)
     {s : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))} (hs : s ⊆ A.chartClosedBall3 i) :
-    chartInv (I := I) (A.center i) '' s =
+    chartInvMap (I := I) (A.center i) '' s =
       (extChartAt I (A.center i)).source ∩ A.chartCoord i ⁻¹' s := by
   ext x
   constructor
   · rintro ⟨y, hy, rfl⟩
     refine ⟨A.chartInv_mem_source_of_mem i (hs hy), ?_⟩
-    simpa [A.chartCoord_chartInv i (hs hy)] using hy
+    rw [mem_preimage, A.chartCoord_chartInv i (hs hy)]
+    exact hy
   · rintro ⟨hx, hxs⟩
-    refine ⟨A.chartCoord i x, hxs, ?_⟩
-    dsimp only [chartCoord]
-    rw [chartInv_apply, ContinuousLinearEquiv.symm_apply_apply,
-      (extChartAt I (A.center i)).left_inv hx]
+    exact ⟨A.chartCoord i x, hxs, chartInvMap_euclideanEquivL_extChartAt hx⟩
 
 lemma chartOpen_eq_inter (i : Fin A.count) :
     A.chartOpen i = (extChartAt I (A.center i)).source ∩ A.chartCoord i ⁻¹' A.chartBall i :=
@@ -509,11 +511,8 @@ lemma chartOpen3_subset_source (i : Fin A.count) :
   exact inter_subset_left
 
 lemma chartInv_chartCoord (i : Fin A.count) {x : M} (hx : x ∈ A.chartOpen3 i) :
-    chartInv (I := I) (A.center i) (A.chartCoord i x) = x := by
-  have hsrc : x ∈ (extChartAt I (A.center i)).source := A.chartOpen3_subset_source i hx
-  dsimp only [chartCoord]
-  rw [chartInv_apply, ContinuousLinearEquiv.symm_apply_apply,
-    (extChartAt I (A.center i)).left_inv hsrc]
+    chartInvMap (I := I) (A.center i) (A.chartCoord i x) = x :=
+  chartInvMap_euclideanEquivL_extChartAt (A.chartOpen3_subset_source i hx)
 
 lemma chartCoord_mem_chartBall (i : Fin A.count) {x : M} (hx : x ∈ A.chartOpen i) :
     A.chartCoord i x ∈ A.chartBall i := by
@@ -533,30 +532,33 @@ lemma chartCoord_mem_chartBall3 (i : Fin A.count) {x : M} (hx : x ∈ A.chartOpe
 lemma isOpen_chartOpen (i : Fin A.count) : IsOpen (A.chartOpen i) := by
   rw [A.chartOpen_eq_inter]
   have hpre : A.chartCoord i ⁻¹' A.chartBall i =
-      extChartAt I (A.center i) ⁻¹' ((finBasisToEuclidean E) ⁻¹' A.chartBall i) := rfl
+      extChartAt I (A.center i) ⁻¹'
+        ((Module.finBasis ℝ E).euclideanEquivL ⁻¹' A.chartBall i) := rfl
   rw [hpre]
   exact isOpen_extChartAt_preimage' (A.center i)
-    (isOpen_ball.preimage (finBasisToEuclidean E).continuous)
+    (isOpen_ball.preimage (Module.finBasis ℝ E).euclideanEquivL.continuous)
 
 lemma isOpen_chartOpen2 (i : Fin A.count) : IsOpen (A.chartOpen2 i) := by
   rw [A.chartOpen2_eq_inter]
   have hpre : A.chartCoord i ⁻¹' A.chartBall2 i =
-      extChartAt I (A.center i) ⁻¹' ((finBasisToEuclidean E) ⁻¹' A.chartBall2 i) := rfl
+      extChartAt I (A.center i) ⁻¹'
+        ((Module.finBasis ℝ E).euclideanEquivL ⁻¹' A.chartBall2 i) := rfl
   rw [hpre]
   exact isOpen_extChartAt_preimage' (A.center i)
-    (isOpen_ball.preimage (finBasisToEuclidean E).continuous)
+    (isOpen_ball.preimage (Module.finBasis ℝ E).euclideanEquivL.continuous)
 
 lemma isOpen_chartOpen3 (i : Fin A.count) : IsOpen (A.chartOpen3 i) := by
   rw [A.chartOpen3_eq_inter]
   have hpre : A.chartCoord i ⁻¹' A.chartBall3 i =
-      extChartAt I (A.center i) ⁻¹' ((finBasisToEuclidean E) ⁻¹' A.chartBall3 i) := rfl
+      extChartAt I (A.center i) ⁻¹'
+        ((Module.finBasis ℝ E).euclideanEquivL ⁻¹' A.chartBall3 i) := rfl
   rw [hpre]
   exact isOpen_extChartAt_preimage' (A.center i)
-    (isOpen_ball.preimage (finBasisToEuclidean E).continuous)
+    (isOpen_ball.preimage (Module.finBasis ℝ E).euclideanEquivL.continuous)
 
 lemma continuousOn_chartCoord (i : Fin A.count) :
     ContinuousOn (A.chartCoord i) (A.chartOpen3 i) :=
-  (finBasisToEuclidean E).continuous.comp_continuousOn
+  (Module.finBasis ℝ E).euclideanEquivL.continuous.comp_continuousOn
     ((continuousOn_extChartAt (A.center i)).mono (A.chartOpen3_subset_source i))
 
 lemma contMDiffOn_chartCoord [IsManifold I ∞ M] (i : Fin A.count) :
@@ -564,16 +566,16 @@ lemma contMDiffOn_chartCoord [IsManifold I ∞ M] (i : Fin A.count) :
       (A.chartCoord i) (A.chartOpen3 i) := by
   have hsub : A.chartOpen3 i ⊆ (chartAt H (A.center i)).source := by
     simpa [extChartAt_source] using A.chartOpen3_subset_source i
-  exact (finBasisToEuclidean E).contDiff.contMDiff.comp_contMDiffOn
+  exact (Module.finBasis ℝ E).euclideanEquivL.contDiff.contMDiff.comp_contMDiffOn
     ((contMDiffOn_extChartAt (I := I) (x := A.center i)).mono hsub)
 
 lemma contDiffOn_chartTransition [IsManifold I ∞ M] (i j : Fin A.count) :
-    ContDiffOn ℝ ∞ (fun y ↦ A.chartCoord j (chartInv (I := I) (A.center i) y))
-      (A.chartBall3 i ∩ chartInv (I := I) (A.center i) ⁻¹' A.chartOpen3 j) := by
+    ContDiffOn ℝ ∞ (fun y ↦ A.chartCoord j (chartInvMap (I := I) (A.center i) y))
+      (A.chartBall3 i ∩ chartInvMap (I := I) (A.center i) ⁻¹' A.chartOpen3 j) := by
   have hinv : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) I ∞
-      (chartInv (I := I) (A.center i))
-      (A.chartBall3 i ∩ chartInv (I := I) (A.center i) ⁻¹' A.chartOpen3 j) :=
-    contMDiffOn_chartInv ((A.mapsTo_chartBall3 i).mono_left inter_subset_left)
+      (chartInvMap (I := I) (A.center i))
+      (A.chartBall3 i ∩ chartInvMap (I := I) (A.center i) ⁻¹' A.chartOpen3 j) :=
+    contMDiffOn_chartInvMap (A.center i) ((A.mapsTo_chartBall3 i).mono_left inter_subset_left)
   exact ((A.contMDiffOn_chartCoord j).comp hinv inter_subset_right).contDiffOn
 
 lemma chartSupport_subset_chartBall (i : Fin A.count) :
@@ -592,14 +594,14 @@ lemma isClosed_chartSupport (i : Fin A.count) : IsClosed (A.chartSupport i) :=
 
 lemma chartInv_mem_tsupport_iff (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartBall i) :
-    chartInv (I := I) (A.center i) y ∈ tsupport (A.partition i : M → ℝ) ↔
+    chartInvMap (I := I) (A.center i) y ∈ tsupport (A.partition i : M → ℝ) ↔
       y ∈ A.chartSupport i := by
   have hy3 : y ∈ A.chartClosedBall3 i :=
     (A.chartBall_subset_chartBall2 i).trans
       ((A.chartBall2_subset_chartBall3 i).trans (A.chartBall3_subset_chartClosedBall3 i)) hy
   constructor
   · intro h
-    exact ⟨chartInv (I := I) (A.center i) y, h, A.chartCoord_chartInv i hy3⟩
+    exact ⟨chartInvMap (I := I) (A.center i) y, h, A.chartCoord_chartInv i hy3⟩
   · rintro ⟨x, hx, rfl⟩
     have hx3 : x ∈ A.chartOpen3 i :=
       (A.chartOpen_subset_chartOpen2 i).trans (A.chartOpen2_subset_chartOpen3 i)
@@ -608,7 +610,7 @@ lemma chartInv_mem_tsupport_iff (i : Fin A.count)
 
 lemma partitionChart_of_mem (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartBall i) :
-    A.partitionChart i y = A.partition i (chartInv (I := I) (A.center i) y) :=
+    A.partitionChart i y = A.partition i (chartInvMap (I := I) (A.center i) y) :=
   indicator_of_mem hy _
 
 lemma partitionChart_eq_zero_of_notMem (i : Fin A.count)
@@ -616,7 +618,7 @@ lemma partitionChart_eq_zero_of_notMem (i : Fin A.count)
     A.partitionChart i y = 0 := by
   by_cases hball : y ∈ A.chartBall i
   · rw [A.partitionChart_of_mem i hball]
-    have hnot : chartInv (I := I) (A.center i) y ∉ tsupport (A.partition i : M → ℝ) := by
+    have hnot : chartInvMap (I := I) (A.center i) y ∉ tsupport (A.partition i : M → ℝ) := by
       rwa [A.chartInv_mem_tsupport_iff i hball]
     exact image_eq_zero_of_notMem_tsupport hnot
   · exact indicator_of_notMem hball _
@@ -638,8 +640,8 @@ lemma partitionChart_le_one (i : Fin A.count)
     (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : A.partitionChart i y ≤ 1 := by
   by_cases hy : y ∈ A.chartBall i
   · rw [A.partitionChart_of_mem i hy]
-    have hle : A.partition i (chartInv (I := I) (A.center i) y) ≤
-        ∑ j, A.partition j (chartInv (I := I) (A.center i) y) :=
+    have hle : A.partition i (chartInvMap (I := I) (A.center i) y) ≤
+        ∑ j, A.partition j (chartInvMap (I := I) (A.center i) y) :=
       Finset.single_le_sum (fun j _ ↦ A.partition_nonneg j _) (Finset.mem_univ i)
     rwa [A.partition_sum_eq_one] at hle
   · rw [partitionChart, indicator_of_notMem hy]
@@ -649,10 +651,10 @@ lemma contDiff_partitionChart [IsManifold I ∞ M] (i : Fin A.count) :
     ContDiff ℝ ∞ (A.partitionChart i) := by
   refine contDiff_of_contDiffOn_of_eq_zero_of_notMem isOpen_ball (A.isClosed_chartSupport i)
     (A.chartSupport_subset_chartBall i) ?_ (fun y hy ↦ A.partitionChart_eq_zero_of_notMem i hy)
-  have hcomp : ContDiffOn ℝ ∞ (fun y ↦ A.partition i (chartInv (I := I) (A.center i) y))
+  have hcomp : ContDiffOn ℝ ∞ (fun y ↦ A.partition i (chartInvMap (I := I) (A.center i) y))
       (A.chartBall i) :=
     ((A.partition i).contMDiff.comp_contMDiffOn
-      (contMDiffOn_chartInv (A.mapsTo_chartBall i))).contDiffOn
+      (contMDiffOn_chartInvMap (A.center i) (A.mapsTo_chartBall i))).contDiffOn
   exact hcomp.congr fun y hy ↦ A.partitionChart_of_mem i hy
 
 lemma exists_bound_iteratedFDeriv_partitionChart [IsManifold I ∞ M] (i : Fin A.count) (k : ℕ) :
@@ -695,48 +697,42 @@ end ManifoldAtlas
 /-- Every compact Hausdorff smooth manifold without boundary admits a `ManifoldAtlas`. -/
 theorem exists_manifoldAtlas [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [CompactSpace M] :
     Nonempty (ManifoldAtlas I M) := by
+  let L := (Module.finBasis ℝ E).euclideanEquivL
   have hrad : ∀ p : M, ∃ r > 0,
-      MapsTo (finBasisToEuclidean E).symm
-        (closedBall (finBasisToEuclidean E (extChartAt I p p)) (3 * r))
-        (extChartAt I p).target := fun p ↦ by
-    have hopen : IsOpen ((finBasisToEuclidean E).symm ⁻¹' (extChartAt I p).target) :=
-      (isOpen_extChartAt_target p).preimage (finBasisToEuclidean E).symm.continuous
-    have hmem : finBasisToEuclidean E (extChartAt I p p) ∈
-        (finBasisToEuclidean E).symm ⁻¹' (extChartAt I p).target := by
-      simp
-    obtain ⟨ρ, hρ, hcl⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hopen.mem_nhds hmem)
-    refine ⟨ρ / 3, by positivity, fun y hy ↦ ?_⟩
-    exact hcl (by simpa [mul_div_cancel₀] using hy)
+      MapsTo L.symm (closedBall (L (extChartAt I p p)) (3 * r)) (extChartAt I p).target :=
+    fun p ↦ by
+      have hopen : IsOpen (L.symm ⁻¹' (extChartAt I p).target) :=
+        (isOpen_extChartAt_target p).preimage L.symm.continuous
+      have hmem : L (extChartAt I p p) ∈ L.symm ⁻¹' (extChartAt I p).target := by
+        simp [L]
+      obtain ⟨ρ, hρ, hcl⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hopen.mem_nhds hmem)
+      refine ⟨ρ / 3, by positivity, fun y hy ↦ ?_⟩
+      exact hcl (by simpa [mul_div_cancel₀] using hy)
   choose r hr_pos hr_maps using hrad
   let U : M → Set M := fun p ↦
-    chartInv (I := I) p '' ball (finBasisToEuclidean E (extChartAt I p p)) (r p)
+    chartInvMap (I := I) p '' ball (L (extChartAt I p p)) (r p)
   have hU_eq : ∀ p : M, U p = (extChartAt I p).source ∩
-      extChartAt I p ⁻¹' ((finBasisToEuclidean E) ⁻¹'
-        ball (finBasisToEuclidean E (extChartAt I p p)) (r p)) := fun p ↦ by
+      extChartAt I p ⁻¹' (L ⁻¹' ball (L (extChartAt I p p)) (r p)) := fun p ↦ by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
-      have hy3 : y ∈ closedBall (finBasisToEuclidean E (extChartAt I p p)) (3 * r p) :=
+      have hy3 : y ∈ closedBall (L (extChartAt I p p)) (3 * r p) :=
         (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith [hr_pos p]))) hy
-      refine ⟨?_, ?_⟩
-      · rw [extChartAt_source]
-        exact chartInv_mem_source (hr_maps p hy3)
-      · simp only [mem_preimage]
-        rw [extChartAt_chartInv (hr_maps p hy3), ContinuousLinearEquiv.apply_symm_apply]
-        exact hy
+      refine ⟨by rw [chartInvMap_apply]; exact (extChartAt I p).map_target (hr_maps p hy3), ?_⟩
+      simp only [mem_preimage]
+      simpa only [L, euclideanEquivL_extChartAt_chartInvMap (hr_maps p hy3)] using hy
     · rintro ⟨hx, hxb⟩
-      refine ⟨finBasisToEuclidean E (extChartAt I p x), hxb, ?_⟩
-      rw [chartInv_apply, ContinuousLinearEquiv.symm_apply_apply, (extChartAt I p).left_inv hx]
+      exact ⟨L (extChartAt I p x), hxb, chartInvMap_euclideanEquivL_extChartAt hx⟩
   have hU_open : ∀ p : M, IsOpen (U p) := fun p ↦ by
     rw [hU_eq p]
-    exact isOpen_extChartAt_preimage' p (isOpen_ball.preimage (finBasisToEuclidean E).continuous)
+    exact isOpen_extChartAt_preimage' p (isOpen_ball.preimage L.continuous)
   have hcov : (univ : Set M) ⊆ ⋃ p : M, U p := fun p _ ↦ by
     refine mem_iUnion.2 ⟨p, ?_⟩
     rw [hU_eq p]
     exact ⟨mem_extChartAt_source p, mem_ball_self (hr_pos p)⟩
   obtain ⟨t, htcov⟩ := isCompact_univ.elim_finite_subcover U hU_open hcov
   let e : Fin t.card ≃ {p // p ∈ t} := t.equivFin.symm
-  let c : Fin t.card → M := fun i ↦ (e i).1
+  let c : Fin t.card → M := fun i ↦ (e i).val
   have hcov' : (univ : Set M) ⊆ ⋃ i : Fin t.card, U (c i) := fun x hx ↦ by
     obtain ⟨p, hpt, hxp⟩ := mem_iUnion₂.1 (htcov hx)
     refine mem_iUnion.2 ⟨e.symm ⟨p, hpt⟩, ?_⟩
@@ -768,7 +764,7 @@ extended by `0` outside `A.chartBall i`. -/
 def loc (f : M → ℝ) (i : Fin A.count) :
     EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ :=
   (A.chartBall i).indicator fun y ↦
-    A.partition i (chartInv (I := I) (A.center i) y) * f (chartInv (I := I) (A.center i) y)
+    A.partition i (chartInvMap (I := I) (A.center i) y) * f (chartInvMap (I := I) (A.center i) y)
 
 /-- Push a Euclidean function on the `j`-th tripled chart ball forward to `M`, extended by `0`
 outside `A.chartOpen3 j`. -/
@@ -787,12 +783,13 @@ lemma reassemble_apply (v : Fin A.count → EuclideanSpace ℝ (Fin (Module.finr
 lemma loc_of_mem (f : M → ℝ) (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartBall i) :
     A.loc f i y =
-      A.partition i (chartInv (I := I) (A.center i) y) * f (chartInv (I := I) (A.center i) y) :=
+      A.partition i (chartInvMap (I := I) (A.center i) y) *
+        f (chartInvMap (I := I) (A.center i) y) :=
   indicator_of_mem hy _
 
 lemma loc_eq_partitionChart_mul (f : M → ℝ) (i : Fin A.count)
     (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :
-    A.loc f i y = A.partitionChart i y * f (chartInv (I := I) (A.center i) y) := by
+    A.loc f i y = A.partitionChart i y * f (chartInvMap (I := I) (A.center i) y) := by
   by_cases hy : y ∈ A.chartBall i
   · rw [A.loc_of_mem f i hy, A.partitionChart_of_mem i hy]
   · rw [loc, indicator_of_notMem hy, partitionChart, indicator_of_notMem hy, zero_mul]
@@ -845,10 +842,10 @@ lemma pushforward_contMDiff [IsManifold I ∞ M] [T2Space M] {k : WithTop ℕ∞
     (hSc : IsCompact S) (hS : S ⊆ A.chartBall3 j) (hg : ContDiff ℝ k g)
     (hzero : ∀ y ∉ S, g y = 0) :
     ContMDiff I 𝓘(ℝ, ℝ) k (A.pushforward j g) := by
-  have hS_img_comp : IsCompact (chartInv (I := I) (A.center j) '' S) :=
+  have hS_img_comp : IsCompact (chartInvMap (I := I) (A.center j) '' S) :=
     hSc.image_of_continuousOn
-      (continuousOn_chartInv ((A.mapsTo_chartBall3 j).mono_left hS))
-  have hS_img_closed : IsClosed (chartInv (I := I) (A.center j) '' S) := hS_img_comp.isClosed
+      (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall3 j).mono_left hS))
+  have hS_img_closed : IsClosed (chartInvMap (I := I) (A.center j) '' S) := hS_img_comp.isClosed
   intro x
   by_cases hx : x ∈ A.chartOpen3 j
   · have hmd : ContMDiffOn I 𝓘(ℝ, ℝ) k (fun z ↦ g (A.chartCoord j z)) (A.chartOpen3 j) :=
@@ -857,7 +854,7 @@ lemma pushforward_contMDiff [IsManifold I ∞ M] [T2Space M] {k : WithTop ℕ∞
       filter_upwards [(A.isOpen_chartOpen3 j).mem_nhds hx] with z hz
       exact A.pushforward_of_mem j g hz
     exact (hmd.contMDiffAt ((A.isOpen_chartOpen3 j).mem_nhds hx)).congr_of_eventuallyEq hcongr
-  · have hnot : x ∉ chartInv (I := I) (A.center j) '' S :=
+  · have hnot : x ∉ chartInvMap (I := I) (A.center j) '' S :=
       fun h ↦ hx (image_mono hS h)
     have h0 : A.pushforward j g =ᶠ[𝓝 x] 0 := by
       filter_upwards [hS_img_closed.isOpen_compl.mem_nhds hnot] with z hz
@@ -879,19 +876,21 @@ def chartTransferCLM [IsManifold I ∞ M] [T2Space M] (i j : Fin A.count)
     supportedHolderSubmodule (Y := ℝ) α S →L[ℝ] HolderSpace α
       (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ := by
   let E_d := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
-  let U : Set E_d := A.chartBall i ∩ chartInv (I := I) (A.center i) ⁻¹' A.chartOpen3 j
+  let U : Set E_d := A.chartBall i ∩ chartInvMap (I := I) (A.center i) ⁻¹' A.chartOpen3 j
   have hU_open : IsOpen U := by
-    have hcont : ContinuousOn (chartInv (I := I) (A.center i)) (A.chartBall i) :=
-      continuousOn_chartInv (A.mapsTo_chartBall i)
+    have hcont : ContinuousOn (chartInvMap (I := I) (A.center i)) (A.chartBall i) :=
+      continuousOn_chartInvMap (A.center i) (A.mapsTo_chartBall i)
     exact hcont.isOpen_inter_preimage isOpen_ball (A.isOpen_chartOpen3 j)
-  let T : Set M := chartInv (I := I) (A.center j) '' S
+  let T : Set M := chartInvMap (I := I) (A.center j) '' S
   have hT_comp : IsCompact T :=
-    hSc.image_of_continuousOn (continuousOn_chartInv ((A.mapsTo_chartBall3 j).mono_left hS))
+    hSc.image_of_continuousOn
+      (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall3 j).mono_left hS))
   have hT_closed : IsClosed T := hT_comp.isClosed
-  let K : Set E_d := A.chartSupport i ∩ chartInv (I := I) (A.center i) ⁻¹' T
+  let K : Set E_d := A.chartSupport i ∩ chartInvMap (I := I) (A.center i) ⁻¹' T
   have hK_closed : IsClosed K := by
-    have hcont : ContinuousOn (chartInv (I := I) (A.center i)) (A.chartSupport i) :=
-      continuousOn_chartInv ((A.mapsTo_chartBall i).mono_left (A.chartSupport_subset_chartBall i))
+    have hcont : ContinuousOn (chartInvMap (I := I) (A.center i)) (A.chartSupport i) :=
+      continuousOn_chartInvMap (A.center i)
+        ((A.mapsTo_chartBall i).mono_left (A.chartSupport_subset_chartBall i))
     exact hcont.preimage_isClosed_of_isClosed (A.isClosed_chartSupport i) hT_closed
   have hK_comp : IsCompact K := (A.isCompact_chartSupport i).of_isClosed_subset hK_closed
     inter_subset_left
@@ -902,7 +901,7 @@ def chartTransferCLM [IsManifold I ∞ M] [T2Space M] (i j : Fin A.count)
   have hδ_pos : 0 < δ := (Classical.choose_spec hthick).1
   have hδ_sub : cthickening δ K ⊆ U := (Classical.choose_spec hthick).2
   have hW_comp : IsCompact (cthickening δ K) := hK_comp.cthickening
-  let τ : E_d → E_d := fun y ↦ A.chartCoord j (chartInv (I := I) (A.center i) y)
+  let τ : E_d → E_d := fun y ↦ A.chartCoord j (chartInvMap (I := I) (A.center i) y)
   have hτ_cd : ContDiffOn ℝ 1 τ U :=
     ((A.contDiffOn_chartTransition i j).mono
       (inter_subset_inter_left _ ((A.chartBall_subset_chartBall2 i).trans
@@ -938,15 +937,15 @@ def chartTransferCLM [IsManifold I ∞ M] [T2Space M] (i j : Fin A.count)
       rw [A.loc_eq_partitionChart_mul, A.pushforward_of_mem j _ hy.2]
   have hF_zero : ∀ g y, y ∉ K → Ffun g y = 0 := fun g y hy ↦ by
     by_cases hs : y ∈ A.chartSupport i
-    · have hnotT : chartInv (I := I) (A.center i) y ∉ T := fun hT ↦ hy ⟨hs, hT⟩
+    · have hnotT : chartInvMap (I := I) (A.center i) y ∉ T := fun hT ↦ hy ⟨hs, hT⟩
       dsimp only [Ffun]
       rw [A.loc_eq_partitionChart_mul]
-      by_cases h3 : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+      by_cases h3 : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
       · rw [A.pushforward_of_mem j _ h3]
-        have hnotS : A.chartCoord j (chartInv (I := I) (A.center i) y) ∉ S := by
+        have hnotS : A.chartCoord j (chartInvMap (I := I) (A.center i) y) ∉ S := by
           intro hmem
           exact hnotT ⟨_, hmem, A.chartInv_chartCoord j h3⟩
-        rw [mem_supportedHolderSubmodule_iff.1 g.2 _ hnotS, mul_zero]
+        rw [mem_supportedHolderSubmodule_iff.1 g.property _ hnotS, mul_zero]
       · rw [A.pushforward_of_notMem j _ h3, mul_zero]
     · exact A.loc_eq_zero_of_notMem _ i hs
   have hF_bd : ∀ g y, ‖Ffun g y‖ ≤ ‖g‖ := fun g y ↦ by
@@ -1060,13 +1059,13 @@ def chartTransferCLM [IsManifold I ∞ M] [T2Space M] (i j : Fin A.count)
         dsimp only [Ffun]
         by_cases hy : y ∈ A.chartBall i
         · rw [A.loc_of_mem _ i hy, A.loc_of_mem _ i hy, A.loc_of_mem _ i hy]
-          by_cases h3 : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+          by_cases h3 : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
           · rw [A.pushforward_of_mem j _ h3, A.pushforward_of_mem j _ h3,
               A.pushforward_of_mem j _ h3]
             change A.partition i _ * ((g₁ : HolderSpace α E_d ℝ) _ + (g₂ : HolderSpace α E_d ℝ) _) =
               _
             ring
-          · simp [A.pushforward_of_notMem j _ h3]
+          · simp only [A.pushforward_of_notMem j _ h3, mul_zero, add_zero]
         · simp [loc, indicator_of_notMem hy]
       map_smul' := fun c g ↦ HolderSpace.ext fun y ↦ by
         rw [RingHom.id_apply, HolderSpace.smul_apply, smul_eq_mul,
@@ -1074,11 +1073,11 @@ def chartTransferCLM [IsManifold I ∞ M] [T2Space M] (i j : Fin A.count)
         dsimp only [Ffun]
         by_cases hy : y ∈ A.chartBall i
         · rw [A.loc_of_mem _ i hy, A.loc_of_mem _ i hy]
-          by_cases h3 : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+          by_cases h3 : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
           · rw [A.pushforward_of_mem j _ h3, A.pushforward_of_mem j _ h3]
             change A.partition i _ * (c * (g : HolderSpace α E_d ℝ) _) = _
             ring
-          · simp [A.pushforward_of_notMem j _ h3]
+          · simp only [A.pushforward_of_notMem j _ h3, mul_zero]
         · simp [loc, indicator_of_notMem hy] }
     (1 + (C_H : ℝ)) fun g ↦ by
       change ‖toHolder g‖ ≤ (1 + (C_H : ℝ)) * ‖g‖

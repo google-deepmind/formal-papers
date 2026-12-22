@@ -41,6 +41,11 @@ its metrization, and the notion of (locally) uniformly $\psi$-integrating sets.
   `MeasureTheory.IsUniformlyPsiIntegrating`,
   `MeasureTheory.isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak`: local/metric/global
   uniform $\psi$-integrability and uniform $\psi$-integrability of convergent sequences.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ lemma IsPsiBounded.mul_boundedContinuousFunction_nnreal (hψ : Continuous ψ) (h
   refine ⟨(NNReal.continuous_coe.comp g.continuous).mul hψ, dist g 0, fun x ↦ ?_⟩
   have hg : (g x : ℝ) ≤ dist g 0 := by
     simpa [NNReal.dist_eq] using BoundedContinuousFunction.dist_coe_le_dist (f := g) (g := 0) x
-  exact (abs_of_nonneg (mul_nonneg (g x).2 (hψ0 x))).le.trans
+  exact (abs_of_nonneg (mul_nonneg (g x).val_nonneg (hψ0 x))).le.trans
     (mul_le_mul_of_nonneg_right hg (hψ0 x))
 
 /-- Every `ψ`-bounded function is integrable with respect to any `ψ`-integrable measure. -/
@@ -150,12 +155,13 @@ lemma psiProbSet_mono {E : Type*} [MeasurableSpace E] {ψ₁ ψ₂ : E → ℝ}
 def psiWeakTopology {E : Type*} [TopologicalSpace E] [MeasurableSpace E] (ψ : E → ℝ) :
     TopologicalSpace (psiProbSet ψ) :=
   ⨅ f : {f : E → ℝ // IsPsiBounded ψ f},
-    TopologicalSpace.induced (fun μ : psiProbSet ψ ↦ ∫ x, f.1 x ∂(μ.1 : Measure E)) inferInstance
+    TopologicalSpace.induced
+        (fun μ : psiProbSet ψ ↦ ∫ x, f.val x ∂(μ.val : Measure E)) inferInstance
 
 /-- Definitional expansion of `MeasureTheory.psiWeakTopology`. -/
 lemma psiWeakTopology_def {E : Type*} [TopologicalSpace E] [MeasurableSpace E] (ψ : E → ℝ) :
     psiWeakTopology ψ = ⨅ f : {f : E → ℝ // IsPsiBounded ψ f},
-      TopologicalSpace.induced (fun μ : psiProbSet ψ ↦ ∫ x, f.1 x ∂(μ.1 : Measure E))
+      TopologicalSpace.induced (fun μ : psiProbSet ψ ↦ ∫ x, f.val x ∂(μ.val : Measure E))
         inferInstance := by
   rfl
 
@@ -164,7 +170,7 @@ theorem continuous_psiWeakTopology_iff {E γ : Type*} [TopologicalSpace E] [Meas
     [TopologicalSpace γ] {ψ : E → ℝ} {F : γ → psiProbSet ψ} :
     @Continuous γ (psiProbSet ψ) inferInstance (psiWeakTopology ψ) F ↔
       ∀ f : E → ℝ, IsPsiBounded ψ f →
-        Continuous (fun i ↦ ∫ x, f x ∂((F i).1 : Measure E)) := by
+        Continuous (fun i ↦ ∫ x, f x ∂((F i).val : Measure E)) := by
   let _ : TopologicalSpace (psiProbSet ψ) := psiWeakTopology ψ
   rw [psiWeakTopology_def, continuous_iInf_rng]
   simp only [continuous_induced_rng, Subtype.forall, Function.comp_def]
@@ -174,13 +180,13 @@ theorem continuous_psiWeakTopology_iff {E γ : Type*} [TopologicalSpace E] [Meas
 def psiWeakOnSetTopology {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     (ψ : E → ℝ) (Θ₀ : Set (ProbabilityMeasure E)) : TopologicalSpace Θ₀ :=
   ⨅ f : {f : E → ℝ // IsPsiBounded ψ f},
-    TopologicalSpace.induced (fun μ : Θ₀ ↦ ∫ x, f.1 x ∂(μ.1 : Measure E)) inferInstance
+    TopologicalSpace.induced (fun μ : Θ₀ ↦ ∫ x, f.val x ∂(μ.val : Measure E)) inferInstance
 
 /-- Definitional expansion of `MeasureTheory.psiWeakOnSetTopology`. -/
 lemma psiWeakOnSetTopology_def {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     (ψ : E → ℝ) (Θ₀ : Set (ProbabilityMeasure E)) :
     psiWeakOnSetTopology ψ Θ₀ = ⨅ f : {f : E → ℝ // IsPsiBounded ψ f},
-      TopologicalSpace.induced (fun μ : Θ₀ ↦ ∫ x, f.1 x ∂(μ.1 : Measure E)) inferInstance := by
+      TopologicalSpace.induced (fun μ : Θ₀ ↦ ∫ x, f.val x ∂(μ.val : Measure E)) inferInstance := by
   rfl
 
 /-- Characterization of continuity into `psiWeakOnSetTopology ψ Θ₀`. -/
@@ -189,7 +195,7 @@ theorem continuous_psiWeakOnSetTopology_iff {E γ : Type*} [TopologicalSpace E]
     {F : γ → Θ₀} :
     @Continuous γ Θ₀ inferInstance (psiWeakOnSetTopology ψ Θ₀) F ↔
       ∀ f : E → ℝ, IsPsiBounded ψ f →
-        Continuous (fun i ↦ ∫ x, f x ∂((F i).1 : Measure E)) := by
+        Continuous (fun i ↦ ∫ x, f x ∂((F i).val : Measure E)) := by
   let _ : TopologicalSpace Θ₀ := psiWeakOnSetTopology ψ Θ₀
   rw [psiWeakOnSetTopology_def, continuous_iInf_rng]
   simp only [continuous_induced_rng, Subtype.forall, Function.comp_def]
@@ -307,19 +313,19 @@ private def bcfTrunc {E : Type*} [TopologicalSpace E] (f : E → ℝ) (hf : Cont
 private lemma bcfTrunc_diff_integral_le {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {ψ f : E → ℝ} (hψ : Continuous ψ) (hf : IsPsiBounded ψ f)
     {C a : ℝ} (hC : 0 < C) (ha : 0 < a) (hfC : ∀ x, |f x| ≤ C * ψ x) (ν : psiProbSet ψ) :
-    |∫ x, f x ∂(ν.1 : Measure E) -
-        ∫ x, bcfTrunc f hf.1 (mul_pos hC ha).le x ∂(ν.1 : Measure E)| ≤
-      C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.1 : Measure E) := by
+    |∫ x, f x ∂(ν.val : Measure E) -
+        ∫ x, bcfTrunc f hf.1 (mul_pos hC ha).le x ∂(ν.val : Measure E)| ≤
+      C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.val : Measure E) := by
   have hs_m : MeasurableSet {x | a ≤ ψ x} := (isClosed_le continuous_const hψ).measurableSet
-  have hf_int := hf.integrable ν.2
-  have hfR_int := (bcfTrunc f hf.1 (mul_pos hC ha).le).integrable (ν.1 : Measure E)
+  have hf_int := hf.integrable ν.property
+  have hfR_int := (bcfTrunc f hf.1 (mul_pos hC ha).le).integrable (ν.val : Measure E)
   rw [← integral_sub hf_int hfR_int]
   refine abs_integral_le_integral_abs.trans ?_
-  calc ∫ x, |f x - bcfTrunc f hf.1 (mul_pos hC ha).le x| ∂(ν.1 : Measure E)
-      ≤ ∫ x, Set.indicator {x | a ≤ ψ x} (fun x ↦ C * ψ x) x ∂(ν.1 : Measure E) :=
-        integral_mono (hf_int.sub hfR_int).abs ((ν.2.const_mul C).indicator hs_m)
+  calc ∫ x, |f x - bcfTrunc f hf.1 (mul_pos hC ha).le x| ∂(ν.val : Measure E)
+      ≤ ∫ x, Set.indicator {x | a ≤ ψ x} (fun x ↦ C * ψ x) x ∂(ν.val : Measure E) :=
+        integral_mono (hf_int.sub hfR_int).abs ((ν.property.const_mul C).indicator hs_m)
           (trunc_diff_le_indicator hC ha hfC)
-    _ = C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.1 : Measure E) := by
+    _ = C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(ν.val : Measure E) := by
         rw [integral_indicator hs_m, integral_const_mul]
 
 /-- Filter convergence in `psiWeakTopology ψ` holds iff integrals of all `ψ`-bounded continuous
@@ -329,7 +335,8 @@ theorem tendsto_nhds_psiWeakTopology_iff_forall_integral_tendsto {E γ : Type*}
     {μs : γ → psiProbSet ψ} {μ : psiProbSet ψ} :
     Tendsto μs L (@nhds (psiProbSet ψ) (psiWeakTopology ψ) μ) ↔
       ∀ f : E → ℝ, IsPsiBounded ψ f →
-        Tendsto (fun i ↦ ∫ x, f x ∂((μs i).1 : Measure E)) L (𝓝 (∫ x, f x ∂(μ.1 : Measure E))) := by
+        Tendsto (fun i ↦ ∫ x, f x ∂((μs i).val : Measure E)) L (𝓝
+            (∫ x, f x ∂(μ.val : Measure E))) := by
   change Tendsto μs L (@nhds (psiProbSet ψ) (⨅ f, _) μ) ↔ _
   rw [nhds_iInf, tendsto_iInf]
   simp only [nhds_induced, tendsto_comap_iff, Subtype.forall, Function.comp_def]
@@ -341,7 +348,8 @@ theorem tendsto_nhds_psiWeakOnSetTopology_iff_forall_integral_tendsto {E γ : Ty
     {L : Filter γ} {μs : γ → Θ₀} {μ : Θ₀} :
     Tendsto μs L (@nhds Θ₀ (psiWeakOnSetTopology ψ Θ₀) μ) ↔
       ∀ f : E → ℝ, IsPsiBounded ψ f →
-        Tendsto (fun i ↦ ∫ x, f x ∂((μs i).1 : Measure E)) L (𝓝 (∫ x, f x ∂(μ.1 : Measure E))) := by
+        Tendsto (fun i ↦ ∫ x, f x ∂((μs i).val : Measure E)) L (𝓝
+            (∫ x, f x ∂(μ.val : Measure E))) := by
   change Tendsto μs L (@nhds Θ₀ (⨅ f, _) μ) ↔ _
   rw [nhds_iInf, tendsto_iInf]
   simp only [nhds_induced, tendsto_comap_iff, Subtype.forall, Function.comp_def]
@@ -371,9 +379,9 @@ theorem tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi {E γ : Type*}
     {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, 1 ≤ ψ x)
     {L : Filter γ} {μs : γ → psiProbSet ψ} {μ : psiProbSet ψ} :
     Tendsto μs L (@nhds (psiProbSet ψ) (psiWeakTopology ψ) μ) ↔
-      Tendsto (fun i ↦ (μs i).1) L (𝓝 μ.1) ∧
-        Tendsto (fun i ↦ ∫ x, ψ x ∂((μs i).1 : Measure E)) L
-          (𝓝 (∫ x, ψ x ∂(μ.1 : Measure E))) := by
+      Tendsto (fun i ↦ (μs i).val) L (𝓝 μ.val) ∧
+        Tendsto (fun i ↦ ∫ x, ψ x ∂((μs i).val : Measure E)) L
+          (𝓝 (∫ x, ψ x ∂(μ.val : Measure E))) := by
   have hψ0 : ∀ x, 0 ≤ ψ x := fun x ↦ zero_le_one.trans (hψ1 x)
   refine ⟨fun h ↦ ?_, fun ⟨hw, hlim⟩ ↦ ?_⟩
   · rw [tendsto_nhds_psiWeakTopology_iff_forall_integral_tendsto] at h
@@ -387,23 +395,23 @@ theorem tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi {E γ : Type*}
       (hfC x).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hψ0 x))
     let g : E → ℝ≥0 := fun x ↦ Real.toNNReal (ψ x)
     have hg_coe : ∀ x, (g x : ℝ≥0∞) = ENNReal.ofReal (ψ x) := fun _ ↦ rfl
-    have hμ_int : ∫⁻ x, (g x : ℝ≥0∞) ∂(μ.1.toFiniteMeasure : Measure E) ≠ ∞ := by
+    have hμ_int : ∫⁻ x, (g x : ℝ≥0∞) ∂(μ.val.toFiniteMeasure : Measure E) ≠ ∞ := by
       simp_rw [ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, hg_coe]
-      rw [← ofReal_integral_psi_eq_lintegral hψ0 μ.2]; exact ENNReal.ofReal_ne_top
+      rw [← ofReal_integral_psi_eq_lintegral hψ0 μ.property]; exact ENNReal.ofReal_ne_top
     have hlim_nn :
-        Tendsto (fun i ↦ ∫⁻ x, (g x : ℝ≥0∞) ∂((μs i).1.toFiniteMeasure : Measure E)) L
-          (𝓝 (∫⁻ x, (g x : ℝ≥0∞) ∂(μ.1.toFiniteMeasure : Measure E))) := by
+        Tendsto (fun i ↦ ∫⁻ x, (g x : ℝ≥0∞) ∂((μs i).val.toFiniteMeasure : Measure E)) L
+          (𝓝 (∫⁻ x, (g x : ℝ≥0∞) ∂(μ.val.toFiniteMeasure : Measure E))) := by
       simp_rw [ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, hg_coe]
-      have h1 : (fun i ↦ ∫⁻ x, ENNReal.ofReal (ψ x) ∂((μs i).1 : Measure E)) =
-          fun i ↦ ENNReal.ofReal (∫ x, ψ x ∂((μs i).1 : Measure E)) := by
-        ext i; exact (ofReal_integral_psi_eq_lintegral hψ0 (μs i).2).symm
-      rw [h1, ← ofReal_integral_psi_eq_lintegral hψ0 μ.2]
+      have h1 : (fun i ↦ ∫⁻ x, ENNReal.ofReal (ψ x) ∂((μs i).val : Measure E)) =
+          fun i ↦ ENNReal.ofReal (∫ x, ψ x ∂((μs i).val : Measure E)) := by
+        ext i; exact (ofReal_integral_psi_eq_lintegral hψ0 (μs i).property).symm
+      rw [h1, ← ofReal_integral_psi_eq_lintegral hψ0 μ.property]
       exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp hlim
     obtain ⟨R0, hR0⟩ := TauCeti.exists_setLIntegral_le_of_tendsto_lintegral
       (continuous_real_toNNReal.comp hψ)
       ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 hw)
       hμ_int hlim_nn (ENNReal.ofReal_pos.2 (div_pos hε (mul_pos (by norm_num : (0 : ℝ) < 6) hC)))
-    obtain ⟨n1, hn1⟩ := ((tendsto_tail_psi_zero hψ hψ0 μ.2).eventually
+    obtain ⟨n1, hn1⟩ := ((tendsto_tail_psi_zero hψ hψ0 μ.property).eventually
       (gt_mem_nhds (div_pos hε (mul_pos (by norm_num : (0 : ℝ) < 6) hC)))).exists
     let a : ℝ := max (max (R0 : ℝ) (n1 : ℝ)) 1
     have ha_pos : 0 < a := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
@@ -413,36 +421,36 @@ theorem tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi {E γ : Type*}
     have hfR_near := Metric.tendsto_nhds.1
       (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hw fR) (ε / 3) (by positivity)
     have hs_m : MeasurableSet {x | a ≤ ψ x} := (isClosed_le continuous_const hψ).measurableSet
-    have hμ_diff : |∫ x, f x ∂(μ.1 : Measure E) - ∫ x, fR x ∂(μ.1 : Measure E)| ≤ ε / 6 := by
+    have hμ_diff : |∫ x, f x ∂(μ.val : Measure E) - ∫ x, fR x ∂(μ.val : Measure E)| ≤ ε / 6 := by
       have hset_mono := setIntegral_mono_set (s := {x | a ≤ ψ x}) (t := {x | (n1 : ℝ) ≤ ψ x})
-        μ.2.integrableOn (Eventually.of_forall hψ0)
+        μ.property.integrableOn (Eventually.of_forall hψ0)
         (Eventually.of_forall fun _ (hx : a ≤ ψ _) ↦ ha_n1.trans hx)
-      calc |∫ x, f x ∂(μ.1 : Measure E) - ∫ x, fR x ∂(μ.1 : Measure E)|
-          ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ.1 : Measure E) :=
+      calc |∫ x, f x ∂(μ.val : Measure E) - ∫ x, fR x ∂(μ.val : Measure E)|
+          ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ.val : Measure E) :=
             bcfTrunc_diff_integral_le hψ hf hC ha_pos hfC' μ
         _ ≤ C * (ε / (6 * C)) := mul_le_mul_of_nonneg_left (hset_mono.trans hn1.le) hC.le
         _ = ε / 6 := by field
     filter_upwards [hR0, hfR_near] with i hRi hfi_near
     have hi_diff :
-        |∫ x, f x ∂((μs i).1 : Measure E) - ∫ x, fR x ∂((μs i).1 : Measure E)| ≤ ε / 6 := by
+        |∫ x, f x ∂((μs i).val : Measure E) - ∫ x, fR x ∂((μs i).val : Measure E)| ≤ ε / 6 := by
       have hsub : {x | a ≤ ψ x} ⊆ {x | R0 ≤ g x} := fun x (hx : a ≤ ψ x) ↦
         (Real.le_toNNReal_iff_coe_le (hψ0 x)).2 (ha_R0.trans hx)
-      have hlt_enn : ∫⁻ x in {x | a ≤ ψ x}, ENNReal.ofReal (ψ x) ∂((μs i).1 : Measure E) ≤
+      have hlt_enn : ∫⁻ x in {x | a ≤ ψ x}, ENNReal.ofReal (ψ x) ∂((μs i).val : Measure E) ≤
           ENNReal.ofReal (ε / (6 * C)) :=
         (setLIntegral_mono' hs_m fun _ _ ↦ le_rfl).trans ((lintegral_mono_set hsub).trans hRi)
       have hset_le := ((integrableOn_and_setIntegral_le_iff_setLIntegral_le hψ.measurable hs_m
         (fun x _ ↦ hψ0 x) (by positivity)).2 hlt_enn).2
-      calc |∫ x, f x ∂((μs i).1 : Measure E) - ∫ x, fR x ∂((μs i).1 : Measure E)|
-          ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂((μs i).1 : Measure E) :=
+      calc |∫ x, f x ∂((μs i).val : Measure E) - ∫ x, fR x ∂((μs i).val : Measure E)|
+          ≤ C * ∫ x in {x | a ≤ ψ x}, ψ x ∂((μs i).val : Measure E) :=
             bcfTrunc_diff_integral_le hψ hf hC ha_pos hfC' (μs i)
         _ ≤ C * (ε / (6 * C)) := mul_le_mul_of_nonneg_left hset_le hC.le
         _ = ε / 6 := by field
     rw [Real.dist_eq] at hfi_near ⊢
-    have htri := abs_sub_le (∫ x, f x ∂((μs i).1 : Measure E))
-      (∫ x, fR x ∂((μs i).1 : Measure E)) (∫ x, f x ∂(μ.1 : Measure E))
-    have htri2 := abs_sub_le (∫ x, fR x ∂((μs i).1 : Measure E))
-      (∫ x, fR x ∂(μ.1 : Measure E)) (∫ x, f x ∂(μ.1 : Measure E))
-    rw [abs_sub_comm (∫ x, f x ∂(μ.1 : Measure E)) (∫ x, fR x ∂(μ.1 : Measure E))] at hμ_diff
+    have htri := abs_sub_le (∫ x, f x ∂((μs i).val : Measure E))
+      (∫ x, fR x ∂((μs i).val : Measure E)) (∫ x, f x ∂(μ.val : Measure E))
+    have htri2 := abs_sub_le (∫ x, fR x ∂((μs i).val : Measure E))
+      (∫ x, fR x ∂(μ.val : Measure E)) (∫ x, f x ∂(μ.val : Measure E))
+    rw [abs_sub_comm (∫ x, f x ∂(μ.val : Measure E)) (∫ x, fR x ∂(μ.val : Measure E))] at hμ_diff
     linarith
 
 /-- Whenever `dw` satisfies the metric axioms on `ProbabilityMeasure E`, `psiWeakDist dw ψ`
@@ -450,19 +458,19 @@ satisfies the metric axioms on `psiProbSet ψ`. -/
 theorem isMetricFun_psiWeakDist {E : Type*} [MeasurableSpace E]
     {dw : ProbabilityMeasure E → ProbabilityMeasure E → ℝ} (hdw : Metric.IsMetricFun dw)
     (ψ : E → ℝ) :
-    Metric.IsMetricFun (fun μ ν : psiProbSet ψ ↦ psiWeakDist dw ψ μ.1 ν.1) := by
-  refine Metric.isMetricFun_iff.2 ⟨fun μ ν ↦ add_nonneg (hdw.nonneg μ.1 ν.1) (abs_nonneg _),
-    fun μ ↦ by simp [psiWeakDist_apply, hdw.self μ.1],
+    Metric.IsMetricFun (fun μ ν : psiProbSet ψ ↦ psiWeakDist dw ψ μ.val ν.val) := by
+  refine Metric.isMetricFun_iff.2 ⟨fun μ ν ↦ add_nonneg (hdw.nonneg μ.val ν.val) (abs_nonneg _),
+    fun μ ↦ by simp [psiWeakDist_apply, hdw.self μ.val],
     fun μ ν h ↦ Subtype.ext (hdw.eq_of_eq_zero
-      (le_antisymm ((le_add_of_nonneg_right (abs_nonneg _)).trans h.le) (hdw.nonneg μ.1 ν.1))),
-    fun μ ν ↦ by simp [psiWeakDist_apply, hdw.comm μ.1 ν.1, abs_sub_comm],
+      (le_antisymm ((le_add_of_nonneg_right (abs_nonneg _)).trans h.le) (hdw.nonneg μ.val ν.val))),
+    fun μ ν ↦ by simp [psiWeakDist_apply, hdw.comm μ.val ν.val, abs_sub_comm],
     fun μ ν κ ↦ ?_⟩
-  calc psiWeakDist dw ψ μ.1 κ.1
-      ≤ (dw μ.1 ν.1 + dw ν.1 κ.1) +
-          (|∫ x, ψ x ∂(μ.1 : Measure E) - ∫ x, ψ x ∂(ν.1 : Measure E)| +
-           |∫ x, ψ x ∂(ν.1 : Measure E) - ∫ x, ψ x ∂(κ.1 : Measure E)|) :=
+  calc psiWeakDist dw ψ μ.val κ.val
+      ≤ (dw μ.val ν.val + dw ν.val κ.val) +
+          (|∫ x, ψ x ∂(μ.val : Measure E) - ∫ x, ψ x ∂(ν.val : Measure E)| +
+           |∫ x, ψ x ∂(ν.val : Measure E) - ∫ x, ψ x ∂(κ.val : Measure E)|) :=
         add_le_add (hdw.triangle _ _ _) (abs_sub_le _ _ _)
-    _ = psiWeakDist dw ψ μ.1 ν.1 + psiWeakDist dw ψ ν.1 κ.1 := by
+    _ = psiWeakDist dw ψ μ.val ν.val + psiWeakDist dw ψ ν.val κ.val := by
         simp only [psiWeakDist_apply]; ring
 
 /-- Whenever `dw` metrizes the weak topology on `ProbabilityMeasure E`, `psiWeakDist dw ψ`
@@ -471,28 +479,28 @@ theorem metrizesTopology_psiWeakDist {E : Type*} [TopologicalSpace E] [Measurabl
     [OpensMeasurableSpace E] {dw : ProbabilityMeasure E → ProbabilityMeasure E → ℝ}
     (hdw : Topology.MetrizesTopology dw) {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, 1 ≤ ψ x) :
     @Topology.MetrizesTopology (psiProbSet ψ) (psiWeakTopology ψ)
-      (fun μ ν : psiProbSet ψ ↦ psiWeakDist dw ψ μ.1 ν.1) := by
+      (fun μ ν : psiProbSet ψ ↦ psiWeakDist dw ψ μ.val ν.val) := by
   let _ : TopologicalSpace (psiProbSet ψ) := psiWeakTopology ψ
-  let d : psiProbSet ψ → psiProbSet ψ → ℝ := fun μ ν ↦ psiWeakDist dw ψ μ.1 ν.1
+  let d : psiProbSet ψ → psiProbSet ψ → ℝ := fun μ ν ↦ psiWeakDist dw ψ μ.val ν.val
   refine Topology.metrizesTopology_iff.2 ⟨isMetricFun_psiWeakDist hdw.isMetricFun ψ,
     fun μ s ↦ ⟨fun hs ↦ ?_, ?_⟩⟩
   · let B : Filter (psiProbSet ψ) :=
-      ⨅ ε : {ε : ℝ // 0 < ε}, Filter.principal {ν : psiProbSet ψ | d μ ν < ε.1}
-    have hB_dw : ∀ ε : ℝ, 0 < ε → ∀ᶠ ν in B, dw μ.1 ν.1 < ε := fun ε hε ↦ by
+      ⨅ ε : {ε : ℝ // 0 < ε}, Filter.principal {ν : psiProbSet ψ | d μ ν < ε.val}
+    have hB_dw : ∀ ε : ℝ, 0 < ε → ∀ᶠ ν in B, dw μ.val ν.val < ε := fun ε hε ↦ by
       refine Filter.mem_iInf_of_mem ⟨ε, hε⟩ (Filter.mem_principal.2 ?_)
       intro ν (hν : d μ ν < ε)
       exact (le_add_of_nonneg_right (abs_nonneg _)).trans_lt hν
-    have hB_int : Tendsto (fun ν : psiProbSet ψ ↦ ∫ x, ψ x ∂(ν.1 : Measure E)) B
-        (𝓝 (∫ x, ψ x ∂(μ.1 : Measure E))) := by
+    have hB_int : Tendsto (fun ν : psiProbSet ψ ↦ ∫ x, ψ x ∂(ν.val : Measure E)) B
+        (𝓝 (∫ x, ψ x ∂(μ.val : Measure E))) := by
       rw [Metric.tendsto_nhds]; intro ε hε
       refine Filter.mem_iInf_of_mem ⟨ε, hε⟩ (Filter.mem_principal.2 ?_)
       intro ν (hν : d μ ν < ε)
       rw [Set.mem_ofPred_eq, Real.dist_eq, abs_sub_comm]
-      exact (le_add_of_nonneg_left (hdw.isMetricFun.nonneg μ.1 ν.1)).trans_lt hν
+      exact (le_add_of_nonneg_left (hdw.isMetricFun.nonneg μ.val ν.val)).trans_lt hν
     have hsB : s ∈ B := ((tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi hψ hψ1).2
       ⟨hdw.tendsto_iff.2 hB_dw, hB_int⟩) hs
     have hbasis : B.HasBasis (fun _ : {ε : ℝ // 0 < ε} ↦ True)
-        (fun ε ↦ {ν : psiProbSet ψ | d μ ν < ε.1}) :=
+        (fun ε ↦ {ν : psiProbSet ψ | d μ ν < ε.val}) :=
       Filter.hasBasis_iInf_principal fun ⟨ε₁, hε₁⟩ ⟨ε₂, hε₂⟩ ↦
         ⟨⟨min ε₁ ε₂, lt_min hε₁ hε₂⟩,
           fun _ (hν : d μ _ < min ε₁ ε₂) ↦ hν.trans_le (min_le_left _ _),
@@ -513,7 +521,7 @@ theorem metrizesTopology_psiWeakDist_levyProkhorov {E : Type*} [PseudoMetricSpac
     {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, 1 ≤ ψ x) :
     @Topology.MetrizesTopology (psiProbSet ψ) (psiWeakTopology ψ)
       (fun μ ν : psiProbSet ψ ↦ psiWeakDist
-        (fun μ₁ ν₁ ↦ levyProkhorovDist (μ₁ : Measure E) (ν₁ : Measure E)) ψ μ.1 ν.1) :=
+        (fun μ₁ ν₁ ↦ levyProkhorovDist (μ₁ : Measure E) (ν₁ : Measure E)) ψ μ.val ν.val) :=
   metrizesTopology_psiWeakDist metrizesTopology_levyProkhorovDist hψ hψ1
 
 /-- The canonical inclusion from `(psiProbSet ψ, psiWeakTopology ψ)` into `ProbabilityMeasure E`
@@ -597,13 +605,13 @@ theorem psiWeakTopology_eq_subtype_iff_bdd {E : Type*} [TopologicalSpace E] [Mea
         ((integrable_dirac' hψ.measurable.stronglyMeasurable (by simp)).smul_measure
         ENNReal.ofReal_ne_top)⟩
     let μ₀ : psiProbSet ψ := ⟨diracProba x₀, diracProba_mem_psiProbSet hψ.measurable x₀⟩
-    have hw : Tendsto (fun n ↦ (μs n).1) atTop (𝓝 μ₀.1) := by
+    have hw : Tendsto (fun n ↦ (μs n).val) atTop (𝓝 μ₀.val) := by
       rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]; intro f
-      have heq_f : (fun n ↦ ∫ x, f x ∂((μs n).1 : Measure E)) =
+      have heq_f : (fun n ↦ ∫ x, f x ∂((μs n).val : Measure E)) =
           fun n ↦ (1 - p n) * f x₀ + p n * f (xs n) := by
         ext n; exact integral_twoDiracProba x₀ (xs n) (hp0 n) (hp1 n)
           f.continuous.stronglyMeasurable
-      have hμ0_f : ∫ x, f x ∂(μ₀.1 : Measure E) = (1 - 0) * f x₀ + 0 := by
+      have hμ0_f : ∫ x, f x ∂(μ₀.val : Measure E) = (1 - 0) * f x₀ + 0 := by
         change ∫ x, f x ∂Measure.dirac x₀ = _
         rw [integral_dirac' _ _ f.continuous.stronglyMeasurable]; ring
       rw [heq_f, hμ0_f]
@@ -611,17 +619,17 @@ theorem psiWeakTopology_eq_subtype_iff_bdd {E : Type*} [TopologicalSpace E] [Mea
         (squeeze_zero_norm (fun n ↦ ?_) (by simpa using hp_lim.mul_const ‖f‖))
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hp0 n), ← Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (hp0 n)
-    have hψ_lim : Tendsto (fun n ↦ ∫ x, ψ x ∂((μs n).1 : Measure E)) atTop
-        (𝓝 (∫ x, ψ x ∂(μ₀.1 : Measure E))) :=
+    have hψ_lim : Tendsto (fun n ↦ ∫ x, ψ x ∂((μs n).val : Measure E)) atTop
+        (𝓝 (∫ x, ψ x ∂(μ₀.val : Measure E))) :=
       ((tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi hψ hψ1).1
         (by rw [heq, tendsto_subtype_rng]; exact hw)).2
-    have heval : (fun n ↦ ∫ x, ψ x ∂((μs n).1 : Measure E)) = fun n ↦ (1 - p n) * ψ x₀ + 1 := by
+    have heval : (fun n ↦ ∫ x, ψ x ∂((μs n).val : Measure E)) = fun n ↦ (1 - p n) * ψ x₀ + 1 := by
       ext n; rw [integral_twoDiracProba _ _ _ _ hψ.measurable.stronglyMeasurable,
         inv_mul_cancel₀ (zero_lt_one.trans_le (hψ1 (xs n))).ne']
     rw [heval] at hψ_lim
     have hcontra := tendsto_nhds_unique hψ_lim
       (((tendsto_const_nhds.sub hp_lim).mul_const (ψ x₀)).add (tendsto_const_nhds (x := (1 : ℝ))))
-    have h0_val : ∫ x, ψ x ∂(μ₀.1 : Measure E) = ψ x₀ := by
+    have h0_val : ∫ x, ψ x ∂(μ₀.val : Measure E) = ψ x₀ := by
       change ∫ x, ψ x ∂Measure.dirac x₀ = ψ x₀
       exact integral_dirac' _ _ hψ.measurable.stronglyMeasurable
     linarith
@@ -630,9 +638,9 @@ theorem psiWeakTopology_eq_subtype_iff_bdd {E : Type*} [TopologicalSpace E] [Mea
     rw [← continuous_id_iff_le]
     rw [continuous_psiWeakTopology_iff]; intro f hf
     obtain ⟨C, hC, hfC⟩ := hf.exists_nonneg_bound hψ0
-    exact (ProbabilityMeasure.continuous_integral_boundedContinuousFunction (bcfOfAbsBound f hf.1
+    exact (ProbabilityMeasure.continuous_integral (bcfOfAbsBound f hf.1
       fun x ↦ (hfC x).trans (mul_le_mul_of_nonneg_left (hM ⟨x, rfl⟩) hC))).comp
-      continuous_subtype_val
+      continuous_subtypeVal
 
 end ConvergenceAndMetrization
 
@@ -673,16 +681,16 @@ def IsLocallyUniformlyPsiIntegratingWithMetric {E : Type*} [MeasurableSpace E]
     (Θ₀ : Set (ProbabilityMeasure E)) (dΘ₀ : Θ₀ → Θ₀ → ℝ) (ψ : E → ℝ) : Prop :=
   ∀ μ₁ : Θ₀, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∃ a : ℝ, 0 < a ∧
     ∀ μ₂ : Θ₀, dΘ₀ μ₁ μ₂ ≤ δ →
-      IntegrableOn ψ {x | a ≤ ψ x} (μ₂.1 : Measure E) ∧
-        ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.1 : Measure E) ≤ ε
+      IntegrableOn ψ {x | a ≤ ψ x} (μ₂.val : Measure E) ∧
+        ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.val : Measure E) ≤ ε
 
 /-- Definitional expansion of `MeasureTheory.IsLocallyUniformlyPsiIntegratingWithMetric`. -/
 lemma isLocallyUniformlyPsiIntegratingWithMetric_def {E : Type*} [MeasurableSpace E]
     (Θ₀ : Set (ProbabilityMeasure E)) (dΘ₀ : Θ₀ → Θ₀ → ℝ) (ψ : E → ℝ) :
     IsLocallyUniformlyPsiIntegratingWithMetric Θ₀ dΘ₀ ψ =
       (∀ μ₁ : Θ₀, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∃ a : ℝ, 0 < a ∧
-        ∀ μ₂ : Θ₀, dΘ₀ μ₁ μ₂ ≤ δ → IntegrableOn ψ {x | a ≤ ψ x} (μ₂.1 : Measure E) ∧
-          ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.1 : Measure E) ≤ ε) := by
+        ∀ μ₂ : Θ₀, dΘ₀ μ₁ μ₂ ≤ δ → IntegrableOn ψ {x | a ≤ ψ x} (μ₂.val : Measure E) ∧
+          ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.val : Measure E) ≤ ε) := by
   rfl
 
 /-- Characterization of `MeasureTheory.IsLocallyUniformlyPsiIntegratingWithMetric`. -/
@@ -691,8 +699,8 @@ theorem isLocallyUniformlyPsiIntegratingWithMetric_iff {E : Type*} [MeasurableSp
     {Θ₀ : Set (ProbabilityMeasure E)} {dΘ₀ : Θ₀ → Θ₀ → ℝ} {ψ : E → ℝ} :
     IsLocallyUniformlyPsiIntegratingWithMetric Θ₀ dΘ₀ ψ ↔
       ∀ μ₁ : Θ₀, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∃ a : ℝ, 0 < a ∧
-        ∀ μ₂ : Θ₀, dΘ₀ μ₁ μ₂ ≤ δ → IntegrableOn ψ {x | a ≤ ψ x} (μ₂.1 : Measure E) ∧
-          ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.1 : Measure E) ≤ ε := by
+        ∀ μ₂ : Θ₀, dΘ₀ μ₁ μ₂ ≤ δ → IntegrableOn ψ {x | a ≤ ψ x} (μ₂.val : Measure E) ∧
+          ∫ x in {x | a ≤ ψ x}, ψ x ∂(μ₂.val : Measure E) ≤ ε := by
   rfl
 
 /-- For any metric `dΘ₀` metrizing the subspace weak topology on `Θ₀`, topological and
@@ -703,11 +711,11 @@ theorem isLocallyUniformlyPsiIntegrating_iff_metric {E : Type*} [TopologicalSpac
     IsLocallyUniformlyPsiIntegrating ψ Θ₀ ↔
       IsLocallyUniformlyPsiIntegratingWithMetric Θ₀ dΘ₀ ψ := by
   constructor
-  · intro h μ₁ ε hε; obtain ⟨U, hU, a, ha, hbound⟩ := h μ₁.1 μ₁.2 ε hε
-    rw [nhdsWithin_eq_map_subtype_coe μ₁.2] at hU
+  · intro h μ₁ ε hε; obtain ⟨U, hU, a, ha, hbound⟩ := h μ₁.val μ₁.property ε hε
+    rw [nhdsWithin_eq_map_subtypeVal μ₁.property] at hU
     obtain ⟨δ, hδ, hsub⟩ := hd.mem_nhds_iff.1 hU
     exact ⟨δ / 2, half_pos hδ, a, ha, fun μ₂ hμ₂ ↦
-      hbound μ₂.1 (hsub μ₂ (hμ₂.trans_lt (half_lt_self hδ)))⟩
+      hbound μ₂.val (hsub μ₂ (hμ₂.trans_lt (half_lt_self hδ)))⟩
   · intro h μ₁ hμ₁ ε hε; obtain ⟨δ, hδ, a, ha, hbound⟩ := h ⟨μ₁, hμ₁⟩ ε hε
     obtain ⟨V, hV, hsub⟩ := (mem_nhds_subtype _ _ _).1
       ((hd.mem_nhds_iff (s := {μ₂ : Θ₀ | dΘ₀ ⟨μ₁, hμ₁⟩ μ₂ < δ})).2 ⟨δ, hδ, fun _ hy ↦ hy⟩)
@@ -802,16 +810,16 @@ theorem isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak {E : Type*}
     {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, 1 ≤ ψ x)
     {μs : ℕ → psiProbSet ψ} {μ : psiProbSet ψ}
     (hlim : Tendsto μs atTop (@nhds (psiProbSet ψ) (psiWeakTopology ψ) μ)) :
-    IsUniformlyPsiIntegrating ψ ({μ.1} ∪ Set.range (fun n ↦ (μs n).1)) := by
+    IsUniformlyPsiIntegrating ψ ({μ.val} ∪ Set.range (fun n ↦ (μs n).val)) := by
   have hψ0 : ∀ x, 0 ≤ ψ x := fun x ↦ zero_le_one.trans (hψ1 x)
   obtain ⟨hw, hψ_lim⟩ := (tendsto_nhds_psiWeakTopology_iff_tendsto_and_integral_psi hψ hψ1).1 hlim
   intro ε hε
-  obtain ⟨N1, hN1⟩ := ((tendsto_tail_psi_zero hψ hψ0 μ.2).eventually
+  obtain ⟨N1, hN1⟩ := ((tendsto_tail_psi_zero hψ hψ0 μ.property).eventually
     (gt_mem_nhds (div_pos hε (by norm_num : (0 : ℝ) < 4)))).exists
   let a₁ : ℝ := max (N1 : ℝ) 1
   have ha₁_pos : 0 < a₁ := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  have ha₁_tail : ∫ x in {x | a₁ ≤ ψ x}, ψ x ∂(μ.1 : Measure E) < ε / 4 :=
-    (setIntegral_mono_set μ.2.integrableOn (Eventually.of_forall hψ0)
+  have ha₁_tail : ∫ x in {x | a₁ ≤ ψ x}, ψ x ∂(μ.val : Measure E) < ε / 4 :=
+    (setIntegral_mono_set μ.property.integrableOn (Eventually.of_forall hψ0)
       (Eventually.of_forall fun _ (hx : a₁ ≤ ψ _) ↦ (le_max_left _ _).trans hx)).trans_lt hN1
   let gfn : ℕ → E → ℝ := fun k x ↦ ψ x * max 0 (min 1 ((a₁ - ψ x) * ((k : ℝ) + 1)))
   have hg_cont : ∀ k, Continuous (gfn k) := fun k ↦
@@ -827,11 +835,11 @@ theorem isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak {E : Type*}
       rw [Set.indicator_of_notMem hx]
       simp [gfn, min_eq_right (hle.trans zero_le_one), max_eq_left hle]
   have hlt_m : MeasurableSet {x | ψ x < a₁} := (isOpen_lt hψ continuous_const).measurableSet
-  have hg_lim : Tendsto (fun k ↦ ∫ x, gfn k x ∂(μ.1 : Measure E)) atTop
-      (𝓝 (∫ x in {x | ψ x < a₁}, ψ x ∂(μ.1 : Measure E))) := by
+  have hg_lim : Tendsto (fun k ↦ ∫ x, gfn k x ∂(μ.val : Measure E)) atTop
+      (𝓝 (∫ x in {x | ψ x < a₁}, ψ x ∂(μ.val : Measure E))) := by
     rw [← integral_indicator hlt_m]
     refine tendsto_integral_of_dominated_convergence (fun x ↦ ψ x)
-      (fun k ↦ (hg_cont k).measurable.aestronglyMeasurable) μ.2
+      (fun k ↦ (hg_cont k).measurable.aestronglyMeasurable) μ.property
       (fun k ↦ Eventually.of_forall fun x ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (hg_nn k x)]
         exact (hg_le_ind k x).trans (by by_cases hx : ψ x < a₁ <;> simp [hx, hψ0 x]))
@@ -850,7 +858,7 @@ theorem isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak {E : Type*}
           exact tendsto_atTop_of_eventually_const (i₀ := 0) fun k _ ↦ by
             simp [gfn, min_eq_right ((hle k).trans zero_le_one), max_eq_left (hle k)])
   obtain ⟨k, hk⟩ := (hg_lim.eventually (lt_mem_nhds (sub_lt_self
-    (∫ x in {x | ψ x < a₁}, ψ x ∂(μ.1 : Measure E))
+    (∫ x in {x | ψ x < a₁}, ψ x ∂(μ.val : Measure E))
     (div_pos hε (by norm_num : (0 : ℝ) < 4))))).exists
   let gk : E →ᵇ ℝ := bcfOfAbsBound (gfn k) (hg_cont k) fun z ↦ by
     rw [abs_of_nonneg (hg_nn k z)]
@@ -860,20 +868,21 @@ theorem isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak {E : Type*}
     · exact (hg_le_ind k z).trans (by
         simpa [Set.indicator_of_notMem (show z ∉ {x | ψ x < a₁} from hz)] using ha₁_pos.le)
   have hgk_near := ((ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hw gk).eventually
-      (lt_mem_nhds (sub_lt_self (∫ x, gk x ∂(μ.1 : Measure E))
+      (lt_mem_nhds (sub_lt_self (∫ x, gk x ∂(μ.val : Measure E))
         (div_pos hε (by norm_num : (0 : ℝ) < 4))))).and
     (hψ_lim.eventually (gt_mem_nhds (lt_add_of_pos_right
-      (∫ x, ψ x ∂(μ.1 : Measure E)) (div_pos hε (by norm_num : (0 : ℝ) < 4)))))
+      (∫ x, ψ x ∂(μ.val : Measure E)) (div_pos hε (by norm_num : (0 : ℝ) < 4)))))
   obtain ⟨n0, hn0⟩ := eventually_atTop.1 hgk_near
   have hfin_tail : ∀ n ∈ Finset.range n0, ∃ b : ℝ, 0 < b ∧
-      ∫ x in {x | b ≤ ψ x}, ψ x ∂((μs n).1 : Measure E) ≤ ε := fun n _ ↦ by
-    obtain ⟨N, hN⟩ := ((tendsto_tail_psi_zero hψ hψ0 (μs n).2).eventually (gt_mem_nhds hε)).exists
+      ∫ x in {x | b ≤ ψ x}, ψ x ∂((μs n).val : Measure E) ≤ ε := fun n _ ↦ by
+    obtain ⟨N, hN⟩ :=
+        ((tendsto_tail_psi_zero hψ hψ0 (μs n).property).eventually (gt_mem_nhds hε)).exists
     exact ⟨max (N : ℝ) 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _),
-      (setIntegral_mono_set (μs n).2.integrableOn (Eventually.of_forall hψ0)
+      (setIntegral_mono_set (μs n).property.integrableOn (Eventually.of_forall hψ0)
         (Eventually.of_forall fun _ (hx : max (N : ℝ) 1 ≤ ψ _) ↦
           (le_max_left _ _).trans hx)).trans hN.le⟩
   have hfin_tail_all : ∀ n : ℕ, ∃ b : ℝ, 0 < b ∧
-      (n < n0 → ∫ x in {x | b ≤ ψ x}, ψ x ∂((μs n).1 : Measure E) ≤ ε) := fun n ↦ by
+      (n < n0 → ∫ x in {x | b ≤ ψ x}, ψ x ∂((μs n).val : Measure E) ≤ ε) := fun n ↦ by
     by_cases hn : n < n0
     · obtain ⟨b, hb0, hble⟩ := hfin_tail n (Finset.mem_range.2 hn)
       exact ⟨b, hb0, fun _ ↦ hble⟩
@@ -886,33 +895,34 @@ theorem isUniformlyPsiIntegrating_insert_range_of_tendsto_psiWeak {E : Type*}
       (Finset.mem_range.2 (Nat.lt_succ_self n0))
   refine ⟨a, ha₁_pos.trans_le ha_ge_a1, ?_⟩
   rintro ν (rfl | ⟨n, rfl⟩)
-  · refine ⟨μ.2.integrableOn, ?_⟩
-    exact ((setIntegral_mono_set (s := {x | a ≤ ψ x}) μ.2.integrableOn (Eventually.of_forall hψ0)
+  · refine ⟨μ.property.integrableOn, ?_⟩
+    exact ((setIntegral_mono_set (s :=
+        {x | a ≤ ψ x}) μ.property.integrableOn (Eventually.of_forall hψ0)
       (Eventually.of_forall fun _ (hx : a ≤ ψ _) ↦ ha_ge_a1.trans hx)).trans ha₁_tail.le).trans
       (by linarith)
-  · refine ⟨(μs n).2.integrableOn, ?_⟩
+  · refine ⟨(μs n).property.integrableOn, ?_⟩
     by_cases hn : n < n0
     · have ha_ge_bn : bs n ≤ a := by
         simpa [hn.ne] using Finset.le_sup' (fun m ↦ if m = n0 then a₁ else bs m)
           (Finset.mem_range.2 (Nat.lt_succ_of_lt hn))
-      have hbs_spec : ∫ x in {x | bs n ≤ ψ x}, ψ x ∂((μs n).1 : Measure E) ≤ ε := hbs_le n hn
-      exact (setIntegral_mono_set (s := {x | a ≤ ψ x}) (μs n).2.integrableOn
+      have hbs_spec : ∫ x in {x | bs n ≤ ψ x}, ψ x ∂((μs n).val : Measure E) ≤ ε := hbs_le n hn
+      exact (setIntegral_mono_set (s := {x | a ≤ ψ x}) (μs n).property.integrableOn
         (Eventually.of_forall hψ0)
         (Eventually.of_forall fun _ (hx : a ≤ ψ _) ↦ ha_ge_bn.trans hx)).trans hbs_spec
     · obtain ⟨hgk_n, hψ_n⟩ := hn0 n (not_lt.1 hn)
       have hs_m : MeasurableSet {x | a₁ ≤ ψ x} := (isClosed_le continuous_const hψ).measurableSet
       have hcompl_eq : {x | a₁ ≤ ψ x}ᶜ = {x | ψ x < a₁} := by ext; simp
-      have hdecomp := integral_add_compl hs_m (μs n).2
-      have hdecomp_μ := integral_add_compl hs_m μ.2
+      have hdecomp := integral_add_compl hs_m (μs n).property
+      have hdecomp_μ := integral_add_compl hs_m μ.property
       rw [hcompl_eq] at hdecomp hdecomp_μ
-      have hgk_eq : ∫ x, gk x ∂(μ.1 : Measure E) = ∫ x, gfn k x ∂(μ.1 : Measure E) := rfl
-      have hgk_le_n : ∫ x, gk x ∂((μs n).1 : Measure E) ≤
-          ∫ x in {x | ψ x < a₁}, ψ x ∂((μs n).1 : Measure E) := by
+      have hgk_eq : ∫ x, gk x ∂(μ.val : Measure E) = ∫ x, gfn k x ∂(μ.val : Measure E) := rfl
+      have hgk_le_n : ∫ x, gk x ∂((μs n).val : Measure E) ≤
+          ∫ x in {x | ψ x < a₁}, ψ x ∂((μs n).val : Measure E) := by
         rw [← integral_indicator hlt_m]
-        exact integral_mono (gk.integrable _) ((μs n).2.indicator hlt_m) (hg_le_ind k)
-      have htail_n : ∫ x in {x | a₁ ≤ ψ x}, ψ x ∂((μs n).1 : Measure E) ≤ ε := by
+        exact integral_mono (gk.integrable _) ((μs n).property.indicator hlt_m) (hg_le_ind k)
+      have htail_n : ∫ x in {x | a₁ ≤ ψ x}, ψ x ∂((μs n).val : Measure E) ≤ ε := by
         linarith [ha₁_tail, hk, hgk_eq, hgk_n, hψ_n, hdecomp, hdecomp_μ, hgk_le_n]
-      exact (setIntegral_mono_set (s := {x | a ≤ ψ x}) (μs n).2.integrableOn
+      exact (setIntegral_mono_set (s := {x | a ≤ ψ x}) (μs n).property.integrableOn
         (Eventually.of_forall hψ0)
         (Eventually.of_forall fun _ (hx : a ≤ ψ _) ↦ ha_ge_a1.trans hx)).trans htail_n
 

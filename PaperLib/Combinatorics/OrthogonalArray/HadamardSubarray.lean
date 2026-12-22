@@ -35,6 +35,11 @@ Hadamard orthogonal-subarray conjecture of F. Rahim and N. J. Cavenagh (*Linear 
   `OrthogonalArray.exists_hadamardOrthogonalSubarray_five`,
   `OrthogonalArray.not_existsOA_four_eight_two_two`,
   `OrthogonalArray.HadamardOrthogonalSubarrayConjecture.exists_oa_hasOrthogonalColSumPair`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,18 +55,18 @@ namespace Matrix
 the factor set `{c : C // c ≠ c₀}` obtained by deleting a reference column `c₀ : C`. -/
 def hadamardSubarrayOA {R C : Type*} (H : Matrix R C ℤ) (c₀ : C)
     (i : R) (c : {c : C // c ≠ c₀}) : ZMod 2 :=
-  if H i c.1 = 1 then 1 else 0
+  if H i c.val = 1 then 1 else 0
 
 /-- Unapplied definitional equation for `Matrix.hadamardSubarrayOA`. -/
 lemma hadamardSubarrayOA_def {R C : Type*} (H : Matrix R C ℤ) (c₀ : C) :
     H.hadamardSubarrayOA c₀ =
-      fun i (c : {c : C // c ≠ c₀}) ↦ if H i c.1 = 1 then (1 : ZMod 2) else 0 := by rfl
+      fun i (c : {c : C // c ≠ c₀}) ↦ if H i c.val = 1 then (1 : ZMod 2) else 0 := by rfl
 
 /-- Pointwise evaluation rule for `Matrix.hadamardSubarrayOA`. -/
 @[simp, grind =]
 lemma hadamardSubarrayOA_apply {R C : Type*} (H : Matrix R C ℤ) (c₀ : C)
     (i : R) (c : {c : C // c ≠ c₀}) :
-    H.hadamardSubarrayOA c₀ i c = if H i c.1 = 1 then 1 else 0 := by rfl
+    H.hadamardSubarrayOA c₀ i c = if H i c.val = 1 then 1 else 0 := by rfl
 
 private def bitToSign (b : ZMod 2) : ℤ := if b = 1 then 1 else -1
 
@@ -88,9 +93,9 @@ theorem IsHadamard.isStrengthOA_hadamardSubarrayOA {n : Type*} [Fintype n] [Deci
   rw [OrthogonalArray.subtupleFiberCount_eq_card_filter]
   have hpt : ∀ i : n,
       (if ∀ j : Fin 2, H.hadamardSubarrayOA c₀ i (e j) = w j then (4 : ℤ) else 0) =
-        (1 + bitToSign (w 0) * H i (e 0).1) * (1 + bitToSign (w 1) * H i (e 1).1) := fun i ↦ by
+        (1 + bitToSign (w 0) * H i (e 0).val) * (1 + bitToSign (w 1) * H i (e 1).val) := fun i ↦ by
     simp only [Fin.forall_fin_two]
-    rcases hpm i (e 0).1 with h0 | h0 <;> rcases hpm i (e 1).1 with h1 | h1 <;>
+    rcases hpm i (e 0).val with h0 | h0 <;> rcases hpm i (e 1).val with h1 | h1 <;>
       rcases zmod_two_cases (w 0) with hw0 | hw0 <;>
       rcases zmod_two_cases (w 1) with hw1 | hw1 <;>
       simp [hadamardSubarrayOA_apply, bitToSign, h0, h1, hw0, hw1]
@@ -100,17 +105,17 @@ theorem IsHadamard.isStrengthOA_hadamardSubarrayOA {n : Type*} [Fintype n] [Deci
         (fun i : n ↦ ∀ j : Fin 2, H.hadamardSubarrayOA c₀ i (e j) = w j)).card : ℤ) * 4 := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   have hexp : ∀ i : n,
-      (1 + bitToSign (w 0) * H i (e 0).1) * (1 + bitToSign (w 1) * H i (e 1).1) =
-        1 + bitToSign (w 0) * H i (e 0).1 + bitToSign (w 1) * H i (e 1).1 +
-          (bitToSign (w 0) * bitToSign (w 1)) * (H i (e 0).1 * H i (e 1).1) := fun _ ↦ by ring
-  have hne01 : (e 0).1 ≠ (e 1).1 := fun h ↦
+      (1 + bitToSign (w 0) * H i (e 0).val) * (1 + bitToSign (w 1) * H i (e 1).val) =
+        1 + bitToSign (w 0) * H i (e 0).val + bitToSign (w 1) * H i (e 1).val +
+          (bitToSign (w 0) * bitToSign (w 1)) * (H i (e 0).val * H i (e 1).val) := fun _ ↦ by ring
+  have hne01 : (e 0).val ≠ (e 1).val := fun h ↦
     (e.injective (Subtype.ext h) : (0 : Fin 2) = 1) |> absurd <| by decide
   have hsum_int : ((Finset.univ.filter
       (fun i : n ↦ ∀ j : Fin 2, H.hadamardSubarrayOA c₀ i (e j) = w j)).card : ℤ) * 4 =
       Fintype.card n := by
     rw [← hsum_ite]
     simp_rw [hpt, hexp, Finset.sum_add_distrib, ← Finset.mul_sum,
-      hcol_sum (e 0).2, hcol_sum (e 1).2, hcol_orth hne01]
+      hcol_sum (e 0).property, hcol_sum (e 1).property, hcol_orth hne01]
     simp
   have hnat : (Finset.univ.filter
       (fun i : n ↦ ∀ j : Fin 2, H.hadamardSubarrayOA c₀ i (e j) = w j)).card * 4 =
@@ -341,17 +346,17 @@ theorem exists_subarray_hasOrthogonalColSumPair_of_le {R C : Type*} [Fintype R] 
   let g : Fin (k - d) ↪ {c : C // c ∉ S} :=
     (Fin.castLEEmb hrem).trans (Fintype.equivFin {c : C // c ∉ S}).symm.toEmbedding
   let f : Fin k → C := fun j ↦
-    if hj : j.val < d then e₀ ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).1
+    if hj : j.val < d then e₀ ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).val
   have hf_inj : Function.Injective f := fun j₁ j₂ heq ↦ by
     by_cases hj₁ : j₁.val < d <;> by_cases hj₂ : j₂.val < d
     · simp only [f, hj₁, hj₂, ↓reduceDIte, EmbeddingLike.apply_eq_iff_eq, Fin.mk.injEq] at heq
       exact Fin.ext heq
     · simp only [f, hj₁, hj₂, ↓reduceDIte] at heq
       have hmem : e₀ ⟨j₁.val, hj₁⟩ ∈ S := Finset.mem_map.mpr ⟨⟨j₁.val, hj₁⟩, Finset.mem_univ _, rfl⟩
-      exact ((g ⟨j₂.val - d, by omega⟩).2 (heq ▸ hmem)).elim
+      exact ((g ⟨j₂.val - d, by omega⟩).property (heq ▸ hmem)).elim
     · simp only [f, hj₁, hj₂, ↓reduceDIte] at heq
       have hmem : e₀ ⟨j₂.val, hj₂⟩ ∈ S := Finset.mem_map.mpr ⟨⟨j₂.val, hj₂⟩, Finset.mem_univ _, rfl⟩
-      exact ((g ⟨j₁.val - d, by omega⟩).2 (heq.symm ▸ hmem)).elim
+      exact ((g ⟨j₁.val - d, by omega⟩).property (heq.symm ▸ hmem)).elim
     · simp only [f, hj₁, hj₂, ↓reduceDIte] at heq
       have hg_eq := g.injective (Subtype.ext heq)
       have hval := Fin.mk.inj hg_eq

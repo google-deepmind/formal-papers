@@ -676,7 +676,7 @@ theorem subsingleton_of_chartedSpace_zero (M : Type*) [TopologicalSpace M] [Prec
       rintro w rfl; exact hz
     have hclopen : IsClopen ({x} : Set M) := ⟨isOpen_compl_iff.mp hy_open, hx_open⟩
     rcases isClopen_iff.mp hclopen with hempty | huniv
-    · exact (Set.singleton_ne_empty x hempty).elim
+    · exact ((Set.singleton_nonempty x).ne_empty hempty).elim
     · exact (Set.mem_singleton_iff.mp (huniv ▸ Set.mem_univ y)).symm
 
 /-- **Unconditional Zero-Dimensional Toral Rigidity**: every connected topological `0`-manifold

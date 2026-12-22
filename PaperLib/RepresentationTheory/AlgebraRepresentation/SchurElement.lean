@@ -5,6 +5,7 @@ public import PaperLib.RepresentationTheory.AlgebraRepresentation.SymmetrizingTr
 public import PaperLib.RepresentationTheory.BrauerBlock.SchurSplit
 
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.RingTheory.Semisimple.Wedderburn.Blocks
 
 /-!
@@ -60,6 +61,11 @@ develops the characteristic-free representation theory of symmetric algebras $(A
   `LinearMap.IsSymmetrizingTrace.exists_completeOrthogonalIdempotents_of_isSchurSplit`.
 * `Matrix.schurElem_and_primitiveCentralIdempotent_fin_two_rat`,
   `DualNumber.not_projective_and_schurElem_eq_zero_rat`.
+
+## References
+
+* Yanbo Li, *Centers of symmetric cellular algebras*, arXiv:0911.4576 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -344,7 +350,7 @@ private theorem end_trace_functional_eq_mul_trace {m : Type*} [Finite m]
       Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
     by_cases hqr : q = r
     · subst hqr; simp
-    · have hrq : r ≠ q := Ne.symm hqr; simp [hqr, hrq]
+    · simp [hqr]
   have hc_off : ∀ p q : m, p ≠ q → c (E p q) = 0 := fun p q hpq ↦ by
     have h1 : E p p ∘ₗ E p q = E p q := by rw [hcomp, ite_eq_left rfl]
     have h2 : E p q ∘ₗ E p p = 0 := by rw [hcomp, ite_eq_right hpq.symm]
@@ -363,7 +369,7 @@ private theorem end_trace_functional_eq_mul_trace {m : Type*} [Finite m]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [Finset.sum_eq_single r]
     · simp
-    · intro q _ hqr; have hrq : r ≠ q := Ne.symm hqr; simp [hrq]
+    · intro q _ hqr; simp [hqr]
     · intro hr; exact (hr (Finset.mem_univ r)).elim
   have : Module.Free K V := Module.Free.of_basis e
   have : Module.Finite K V := Module.Finite.of_basis e
@@ -629,7 +635,7 @@ theorem mul_primitiveCentralIdempotent_eq_centralCharacter_smul (b : Module.Basi
       hV.centralCharacter z • hτ.primitiveCentralIdempotent b hV := by
   have := hV.isSimpleModule
   refine sub_eq_zero.mp (eq_zero_of_forall_simple_ideal_smul_eq_zero (K := K)
-    (Subalgebra.sub_mem _ (Subalgebra.mul_mem _ z.2
+    (Subalgebra.sub_mem _ (Subalgebra.mul_mem _ z.property
       (hτ.primitiveCentralIdempotent_mem_center b hV))
       (Subalgebra.smul_mem _ (hτ.primitiveCentralIdempotent_mem_center b hV) _)) fun S hS m ↦ ?_)
   have : IsScalarTower K A S := Submodule.isScalarTower S

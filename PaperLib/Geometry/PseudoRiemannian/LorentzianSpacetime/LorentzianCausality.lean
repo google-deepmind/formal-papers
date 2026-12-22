@@ -12,6 +12,7 @@ public import PaperLib.Geometry.PseudoRiemannian.LorentzianSpacetime.CausalHiera
 
 import PaperLib.Geometry.Lorentzian.NullWickComparison
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -39,6 +40,11 @@ concrete `2`-dimensional Minkowski spacetime witnesses.
 * `PaperLib.LorentzianSpacetime.chronoLt_minkowski2_iff`,
   `PaperLib.LorentzianSpacetime.isStronglyCausal_minkowski2`,
   `PaperLib.LorentzianSpacetime.le_timeSeparation_minkowski2`.
+
+## References
+
+* I. A. Galyaev, Yu. L. Sachkov, *Lorentzian problems on the Heisenberg group*, arXiv:2407.07379
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,18 +365,18 @@ private theorem exists_subinterval_futureTimelike_of_contMDiffOn {τ : TimeOrien
 def timeSeparation (τ : TimeOrientation g) (x y : X) : ℝ≥0∞ :=
   ⨆ c : {c : (ℝ → X) × ℝ × ℝ //
       IsFutureCausalCurveOn τ c.1 c.2.1 c.2.2 ∧ c.1 c.2.1 = x ∧ c.1 c.2.2 = y},
-    lorentzianELength g c.1.1 c.1.2.1 c.1.2.2
+    lorentzianELength g c.val.1 c.val.2.1 c.val.2.2
 
 theorem timeSeparation_def (τ : TimeOrientation g) (x y : X) :
     timeSeparation τ x y = ⨆ c : {c : (ℝ → X) × ℝ × ℝ //
         IsFutureCausalCurveOn τ c.1 c.2.1 c.2.2 ∧ c.1 c.2.1 = x ∧ c.1 c.2.2 = y},
-      lorentzianELength g c.1.1 c.1.2.1 c.1.2.2 := by rfl
+      lorentzianELength g c.val.1 c.val.2.1 c.val.2.2 := by rfl
 
 theorem timeSeparation_eq_zero_of_not_causalLe {τ : TimeOrientation g} {x y : X}
     (h : ¬ CausalLe τ x y) : timeSeparation τ x y = 0 := by
   have : IsEmpty {c : (ℝ → X) × ℝ × ℝ //
       IsFutureCausalCurveOn τ c.1 c.2.1 c.2.2 ∧ c.1 c.2.1 = x ∧ c.1 c.2.2 = y} :=
-    ⟨fun c ↦ h ((causalLe_iff τ x y).mpr (Or.inr ⟨c.1.1, c.1.2.1, c.1.2.2, c.2⟩))⟩
+    ⟨fun c ↦ h ((causalLe_iff τ x y).mpr (Or.inr ⟨c.val.1, c.val.2.1, c.val.2.2, c.property⟩))⟩
   rw [timeSeparation_def, iSup_of_empty, bot_eq_zero]
 
 theorem le_timeSeparation {τ : TimeOrientation g} {γ : ℝ → X} {a b : ℝ} {x y : X}
@@ -378,7 +384,7 @@ theorem le_timeSeparation {τ : TimeOrientation g} {γ : ℝ → X} {a b : ℝ} 
     lorentzianELength g γ a b ≤ timeSeparation τ x y :=
   le_iSup (fun c : {c : (ℝ → X) × ℝ × ℝ //
       IsFutureCausalCurveOn τ c.1 c.2.1 c.2.2 ∧ c.1 c.2.1 = x ∧ c.1 c.2.2 = y} ↦
-    lorentzianELength g c.1.1 c.1.2.1 c.1.2.2) ⟨(γ, a, b), hγ, ha, hb⟩
+    lorentzianELength g c.val.1 c.val.2.1 c.val.2.2) ⟨(γ, a, b), hγ, ha, hb⟩
 
 /-- Time separation `timeSeparation τ x y` is strictly positive iff `x ≪ y`. -/
 theorem timeSeparation_pos_iff_chronoLt [I.Boundaryless] {τ : TimeOrientation g} {x y : X} :

@@ -38,6 +38,11 @@ of $\lambda$-homomorphic skew left braces (Bardakov--Neshchadim--Yadav), buildin
 - `LeftBrace.IntSign`, `LeftBrace.IntSign.not_isTrivial`,
   `LeftBrace.IntSign.instIsLambdaHomomorphic`, `ZMod4LeftBrace.instIsLambdaHomomorphic`,
   `ZMod8TwoSidedBrace.not_isLambdaHomomorphic`: positive and negative witnesses.
+
+## References
+
+* T. Nasybullov, I. Novikov, *Classification of $\lambda$-homomorphic braces on $\mathbb{Z}^2$*,
+  arXiv:2408.06589 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -54,7 +59,7 @@ noncomputable def equivRegularSubgroup :
   toFun B := ⟨B.regularSubgroup, B.isRegularSubgroup_regularSubgroup⟩
   invFun H :=
     SkewLeftBraceOn.ofAddEquiv
-      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2))
+      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property))
   left_inv B := by
     apply SkewLeftBraceOn.ext
     apply Group.ext
@@ -106,7 +111,7 @@ end RegularSubgroupBijection
 /-- Evaluating `SkewLeftBraceOn.equivRegularSubgroup` yields `B.regularSubgroup`. -/
 @[simp, grind =]
 theorem equivRegularSubgroup_apply {G : Type*} [AddGroup G] (B : SkewLeftBraceOn G) :
-    (equivRegularSubgroup G B).1 = B.regularSubgroup := rfl
+    (equivRegularSubgroup G B).val = B.regularSubgroup := rfl
 
 /-- Evaluating `(SkewLeftBraceOn.equivRegularSubgroup G).symm` reconstructs `SkewLeftBraceOn` via
 `RegularSubgroupBrace.addEquiv`. -/
@@ -114,7 +119,7 @@ theorem equivRegularSubgroup_apply {G : Type*} [AddGroup G] (B : SkewLeftBraceOn
 theorem equivRegularSubgroup_symm_apply {G : Type*} [AddGroup G] (H : Holomorph.RegularSubgroup G) :
     (equivRegularSubgroup G).symm H =
       SkewLeftBraceOn.ofAddEquiv
-        (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2)) := rfl
+        (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property)) := rfl
 
 end SkewLeftBraceOn
 
@@ -169,8 +174,8 @@ theorem isRegularSubgroup_of_coe_eq_graphSet {φ : G →* MulAut G} {H : Subgrou
   rw [isRegularSubgroup_iff_bijective_projLeft]
   refine ⟨fun u v huv ↦ Subtype.ext ?_, fun g ↦
     ⟨⟨SemidirectProduct.mk g (φ g), by rw [← SetLike.mem_coe, hH]; exact ⟨g, rfl⟩⟩, rfl⟩⟩
-  have hu := (mem_graphSet_iff φ u.1).mp (hH ▸ u.2)
-  have hv := (mem_graphSet_iff φ v.1).mp (hH ▸ v.2)
+  have hu := (mem_graphSet_iff φ u.val).mp (hH ▸ u.property)
+  have hv := (mem_graphSet_iff φ v.val).mp (hH ▸ v.property)
   exact SemidirectProduct.ext huv (hu.trans ((congrArg φ huv).trans hv.symm))
 
 /-- The subgroup `graphSubgroup φ hφ` is regular in `Holomorph G`. -/
@@ -450,8 +455,8 @@ def ofAddGroupHom {A : Type*} [inst : AddGroup A]
 section GeneratorBuilder
 variable {A : Type*} [inst : AddGroup A] {X : Set A} (hX : AddSubgroup.closure X = ⊤)
   (α : X → AddAut A) (φ : Multiplicative A →* Multiplicative (AddAut A))
-  (hφ_ext : ∀ x : X, (φ (Multiplicative.ofAdd x.1)).toAdd = α x)
-  (hφ_ker : ∀ x y : X, Multiplicative.ofAdd (-x.1 + α y x.1) ∈ φ.ker)
+  (hφ_ext : ∀ x : X, (φ (Multiplicative.ofAdd x.val)).toAdd = α x)
+  (hφ_ker : ∀ x y : X, Multiplicative.ofAdd (-x.val + α y x.val) ∈ φ.ker)
 
 /-- **Bardakov--Neshchadim--Yadav generating-set builder**: constructs a `SkewLeftBrace A`
 extending `[inst : AddGroup A]` from generator automorphisms `α : X → AddAut A` and an extending
@@ -482,8 +487,8 @@ theorem mul_ofLambdaHomOnGenerators (a b : A) :
 
 /-- On every generator `x : X`, `lambdaAddAut x.1` in `ofLambdaHomOnGenerators` equals `α x`. -/
 theorem lambdaAddAut_ofLambdaHomOnGenerators_gen (x : X) :
-    @lambdaAddAut A (ofLambdaHomOnGenerators hX α φ hφ_ext hφ_ker) x.1 = α x :=
-  (lambdaAddAut_ofLambdaHomOnGenerators hX α φ hφ_ext hφ_ker x.1).trans (hφ_ext x)
+    @lambdaAddAut A (ofLambdaHomOnGenerators hX α φ hφ_ext hφ_ker) x.val = α x :=
+  (lambdaAddAut_ofLambdaHomOnGenerators hX α φ hφ_ext hφ_ker x.val).trans (hφ_ext x)
 
 /-- Every skew left brace constructed via `ofLambdaHomOnGenerators` is $\lambda$-homomorphic. -/
 theorem isLambdaHomomorphic_ofLambdaHomOnGenerators :
@@ -502,7 +507,7 @@ end GeneratorBuilder
 theorem eq_lambdaAddGroupHom_of_generators {A : Type*} [SkewLeftBrace A] [IsLambdaHomomorphic A]
     {X : Set A} (hX : AddSubgroup.closure X = ⊤)
     {φ : Multiplicative A →* Multiplicative (AddAut A)}
-    (hφ : ∀ x : X, (φ (Multiplicative.ofAdd x.1)).toAdd = lambdaAddAut x.1) :
+    (hφ : ∀ x : X, (φ (Multiplicative.ofAdd x.val)).toAdd = lambdaAddAut x.val) :
     φ = lambdaAddGroupHom A := by
   have hS := subgroup_closure_ofAdd_image_eq_top hX; refine MonoidHom.ext fun g ↦ ?_
   let E : Subgroup (Multiplicative A) := MonoidHom.eqLocus φ (lambdaAddGroupHom A)
@@ -519,16 +524,17 @@ with `lambdaAddAut` on `X`, and this `φ` equals `lambdaAddGroupHom A` and satis
 theorem existsUnique_lambdaHom_of_isLambdaHomomorphic {A : Type*} [SkewLeftBrace A]
     [IsLambdaHomomorphic A] {X : Set A} (hX : AddSubgroup.closure X = ⊤) :
     (∃! φ : Multiplicative A →* Multiplicative (AddAut A),
-        ∀ x : X, (φ (Multiplicative.ofAdd x.1)).toAdd = lambdaAddAut x.1) ∧
+        ∀ x : X, (φ (Multiplicative.ofAdd x.val)).toAdd = lambdaAddAut x.val) ∧
       ∀ φ : Multiplicative A →* Multiplicative (AddAut A),
-        (∀ x : X, (φ (Multiplicative.ofAdd x.1)).toAdd = lambdaAddAut x.1) →
+        (∀ x : X, (φ (Multiplicative.ofAdd x.val)).toAdd = lambdaAddAut x.val) →
           φ = lambdaAddGroupHom A ∧
             ∀ x y : X,
-              Multiplicative.ofAdd (-x.1 + (φ (Multiplicative.ofAdd y.1)).toAdd x.1) ∈ φ.ker := by
+              Multiplicative.ofAdd (-x.val +
+                  (φ (Multiplicative.ofAdd y.val)).toAdd x.val) ∈ φ.ker := by
   refine ⟨⟨lambdaAddGroupHom A, fun _ ↦ rfl,
     fun φ hφ ↦ eq_lambdaAddGroupHom_of_generators hX hφ⟩, fun φ hφ ↦ ?_⟩
   have heq := eq_lambdaAddGroupHom_of_generators hX hφ
-  exact ⟨heq, fun x y ↦ heq ▸ mem_ker_lambdaAddGroupHom x.1 y.1⟩
+  exact ⟨heq, fun x y ↦ heq ▸ mem_ker_lambdaAddGroupHom x.val y.val⟩
 
 end AdditiveGraphAndGenerators
 end SkewLeftBrace
@@ -537,8 +543,8 @@ namespace LeftBrace
 section GeneratorBuilder
 variable {A : Type*} [inst : AddCommGroup A] {X : Set A} (hX : AddSubgroup.closure X = ⊤)
   (α : X → AddAut A) (φ : Multiplicative A →* Multiplicative (AddAut A))
-  (hφ_ext : ∀ x : X, (φ (Multiplicative.ofAdd x.1)).toAdd = α x)
-  (hφ_ker : ∀ x y : X, Multiplicative.ofAdd (-x.1 + α y x.1) ∈ φ.ker)
+  (hφ_ext : ∀ x : X, (φ (Multiplicative.ofAdd x.val)).toAdd = α x)
+  (hφ_ker : ∀ x y : X, Multiplicative.ofAdd (-x.val + α y x.val) ∈ φ.ker)
 
 /-- **Bardakov--Neshchadim--Yadav generating-set builder for left braces**: constructs a
 `LeftBrace A` extending `[inst : AddCommGroup A]` from generator automorphisms `α : X → AddAut A`

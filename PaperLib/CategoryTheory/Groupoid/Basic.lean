@@ -16,35 +16,35 @@ thin, skeletal, and discrete groupoids, and constructs the skeletal component de
 arbitrary groupoid:
 
 1. **Vertex group comparisons, conjugation transport, and abelian isotropy**
-   (`\label{prop:groupoid-vertex-comparisons}`): at each object `x` of a groupoid `G`, we construct
-   the canonical multiplicative equivalences `Groupoid.autMulEquivEnd x : Aut x ≃* End x`,
-   `Groupoid.endMulEquivVertexGroupOp x : End x ≃* (x ⟶ x)ᵐᵒᵖ`, and
-   `Groupoid.autMulEquivVertexGroupOp x : Aut x ≃* (x ⟶ x)ᵐᵒᵖ`, together with the conjugation
-   isomorphism `Groupoid.endConjOfHom f : End x ≃* End y` along `f : x ⟶ y`, its functoriality laws,
+: at each object `x` of a groupoid `G`, we construct
+   the canonical multiplicative equivalences `Groupoid.autMulEquivEnd x: Aut x ≃* End x`,
+   `Groupoid.endMulEquivVertexGroupOp x: End x ≃* (x ⟶ x)ᵐᵒᵖ`, and
+   `Groupoid.autMulEquivVertexGroupOp x: Aut x ≃* (x ⟶ x)ᵐᵒᵖ`, together with the conjugation
+   isomorphism `Groupoid.endConjOfHom f: End x ≃* End y` along `f: x ⟶ y`, its functoriality laws,
    its compatibility with `Groupoid.vertexGroupIsomOfMap` and `Aut.autMulEquivOfIso`, and the exact
    characterization `Groupoid.forall_comm_vertexGroup_iff` of vertexwise commutativity by arrow
    independence of conjugation (with `[Nontrivial]` witnesses on `SingleObj (Multiplicative ℤ)` and
    `SingleObj (Equiv.Perm (Fin 3))`).
-2. **Two-sided hom-bitorsor structure and equicardinality** (`\label{thm:groupoid-hom-bitorsor}`):
+2. **Two-sided hom-bitorsor structure and equicardinality**:
    for any category `C`, the left `(End x)ᵐᵒᵖ`-action by precomposition and right `End y`-action by
    postcomposition on `x ⟶ y` commute (`End.instSMulCommClassLeftRight`). In a groupoid `G`, we
    complement `TauCeti`'s right torsor `End.torsorRight` with left division `End.sdivLeft` and left
    torsor `End.torsorLeft`, construct explicit equivariant bijections `Groupoid.homEquivEndLeft f₀`
-   and `Groupoid.homEquivEndRight f₀` for any `f₀ : x ⟶ y`, prove their conjugation intertwining
+   and `Groupoid.homEquivEndRight f₀` for any `f₀: x ⟶ y`, prove their conjugation intertwining
    identity `Groupoid.homEquivEndLeft_eq_homEquivEndRight_endConjOfHom`, and establish `Cardinal.mk`
    and `Nat.card` equicardinality across `x ⟶ y`, `x ⟶ x`, `End x`, `Aut x`, `y ⟶ y`, `End y`, and
    `Aut y` whenever `Nonempty (x ⟶ y)`.
 3. **Connectedness, skeletality, discreteness, and skeletal component decomposition**
-   (`\label{thm:groupoid-connected-skeletal}`): we characterize preconnected groupoids via nonempty
+: we characterize preconnected groupoids via nonempty
    hom-sets and object isomorphisms, establish the five-way `List.TFAE` characterization
    `Groupoid.isConnected_tfae` of connected groupoids bridging directly to
    `TauCeti.Groupoid.singleObjEquivalence`,
    prove `Skeletal G ↔ Groupoid.IsTotallyDisconnected G` and the equivalence between
    `Quiver.IsThin G ∧ Skeletal G`, `IsDiscrete G`, and invertibility of
-   `Groupoid.fromDiscrete G : Discrete G ⥤ G` in `Grpd` (with `[Nontrivial]` separation witnesses on
+   `Groupoid.fromDiscrete G: Discrete G ⥤ G` in `Grpd` (with `[Nontrivial]` separation witnesses on
    `Discrete Bool`, `Codiscrete Bool`, and `SingleObj (Multiplicative (ZMod 2))`), and construct the
    explicit skeletal component equivalence
-   `(Σ c : ConnectedComponents G, SingleObj (End (rep c).obj)) ≌ G`.
+   `(Σ c: ConnectedComponents G, SingleObj (End (rep c).obj)) ≌ G`.
 
 ## Main declarations
 
@@ -84,7 +84,7 @@ arbitrary groupoid:
   `CategoryTheory.Groupoid.skeletalComponentEquivalence`,
   `CategoryTheory.Groupoid.skeletal_sigma_singleObj_end`,
   `CategoryTheory.Groupoid.isTotallyDisconnected_sigma_singleObj_end`: skeletal component
-  decomposition `(Σ c : ConnectedComponents G, SingleObj (End (rep c).obj)) ≌ G`.
+  decomposition `(Σ c: ConnectedComponents G, SingleObj (End (rep c).obj)) ≌ G`.
 -/
 
 @[expose] public section

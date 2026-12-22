@@ -42,6 +42,11 @@ operators on complex Hilbert spaces, adjoint/normality/numerical-radius/shift-no
 - `ContinuousLinearMap.jordanShiftFinTwo_sSup_norm_add_smul_one_lt`, `lp.skewUnattainedSeq`,
   `lp.norm_skewUnattainedSeq_lt_one`, `lp.norm_skewUnattainedSeq`, `lp.skewUnattained_witness`:
   concrete finite- and infinite-dimensional witnesses.
+
+## References
+
+* Abderrahim Baghdad, Mohamed Chraibi Kaadoud, *An application of normaloid operators*,
+  arXiv:1805.09939 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -769,15 +774,14 @@ theorem skewUnattained_witness :
   have hadj : D.adjoint = -D := by
     rw [show D = diagonalCLM (p := 2) skewUnattainedSeq from rfl, adjoint_diagonalCLM]
     ext x n
-    simp only [diagonalCLM_apply, lp.star_apply, skewUnattainedSeq_apply,
-      neg_apply, lp.coeFn_neg, Pi.neg_apply]
+    simp only [diagonalCLM_apply, lp.star_apply, skewUnattainedSeq_apply, neg_apply]
     simp
   have hadj_ne : D.adjoint ≠ D := by
     intro h
     have h1 := congrArg (fun T : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ) ↦
       (T (lp.single 2 1 (1 : ℂ))) 1) h
     rw [hadj] at h1
-    simp only [D, neg_apply, lp.coeFn_neg, Pi.neg_apply,
+    simp only [D, neg_apply,
       diagonalCLM_apply, skewUnattainedSeq_apply, lp.single_apply, Nat.cast_one] at h1
     have him := congrArg Complex.im h1
     norm_num at him
@@ -861,8 +865,8 @@ theorem skewUnattained_witness :
         _ = 2 := by rw [norm_skewUnattainedSeq, norm_smul, norm_one, Complex.norm_I]; norm_num
     · have hval : ∀ n : ℕ, ‖(skewUnattainedSeq + Complex.I • (1 : ℓ^∞(ℕ, ℂ))) n‖ =
           (n : ℝ) / ((n : ℝ) + 1) + 1 := fun n ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-          lp.infty_coeFn_one, Pi.one_apply, mul_one, skewUnattainedSeq_apply]
+        simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+          FunLike.coe_one, Pi.one_apply, mul_one, skewUnattainedSeq_apply]
         rw [show Complex.I * ((n : ℂ) / ((n : ℂ) + 1)) + Complex.I =
             Complex.I * (((((n : ℝ) / ((n : ℝ) + 1) + 1 : ℝ)) : ℂ)) by push_cast; ring,
           norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,

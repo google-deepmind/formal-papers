@@ -33,6 +33,11 @@ linear-removal, polynomial-removal, and popular-edge thresholds on canonical `Si
   `SimpleGraph.linRemovalThreshold_le_popularEdgeThreshold`: universal comparison inequalities
   $\delta_{\mathrm{poly\text{-}rem}}(H) \le \delta_{\mathrm{lin\text{-}rem}}(H) \le
   \delta_{\mathrm{pop\text{-}edge}}(H)$.
+
+## References
+
+* Lior Gishboliner, Asaf Shapira, Yuval Wigderson, *An efficient asymmetric removal lemma and
+  its limitations*, arXiv:2301.07693 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -714,19 +719,19 @@ theorem copyCountContainingEdge_le_copyCount {W V : Type*} [Fintype V]
       copyCountContainingEdge H G e =
         @Fintype.card {S : G.Subgraph // Nonempty (S.coe ≃g H) ∧ e ∈ S.edgeSet} inferInstance :=
     Nat.card_eq_fintype_card
-  rw [hcard, copyCount, ← Fintype.card_subtype]
+  rw [hcard, copyCount]
   let φ : {S : G.Subgraph // Nonempty (S.coe ≃g H) ∧ e ∈ S.edgeSet} →
       {S : G.Subgraph // Nonempty (H ≃g S.coe)} :=
-    fun S ↦ ⟨S.1, ⟨S.2.1.some.symm⟩⟩
+    fun S ↦ ⟨S.val, ⟨S.property.1.some.symm⟩⟩
   refine Fintype.card_le_of_injective φ fun S₁ S₂ h ↦ ?_
-  have hval : (φ S₁).1 = (φ S₂).1 := congrArg Subtype.val h
+  have hval : (φ S₁).val = (φ S₂).val := congrArg Subtype.val h
   exact Subtype.ext hval
 
 private lemma copyCount_eq_natCard {W V : Type*} [Fintype V]
     (G : SimpleGraph V) (H : SimpleGraph W) :
     G.copyCount H = Nat.card {S : G.Subgraph // Nonempty (H ≃g S.coe)} := by
   classical
-  rw [copyCount, ← Fintype.card_subtype, Nat.card_eq_fintype_card]
+  rw [copyCount, Nat.card_eq_fintype_card]
 
 /-- Double-counting identity: summing `copyCountContainingEdge H G e` over all edges `e` of a
 finite host graph `G` yields `H.edgeFinset.card * G.copyCount H`. -/
@@ -737,7 +742,7 @@ theorem sum_copyCountContainingEdge_eq {W V : Type*} [Fintype W] [Fintype V]
   let copies : Type _ := {S : G.Subgraph // Nonempty (H ≃g S.coe)}
   have hterm : ∀ e ∈ G.edgeFinset,
       copyCountContainingEdge H G e =
-        ∑ S : copies, if e ∈ S.1.edgeSet then 1 else 0 := by
+        ∑ S : copies, if e ∈ S.val.edgeSet then 1 else 0 := by
     intro e _
     have hcard :
         copyCountContainingEdge H G e =
@@ -745,30 +750,32 @@ theorem sum_copyCountContainingEdge_eq {W V : Type*} [Fintype W] [Fintype V]
       Nat.card_eq_fintype_card
     rw [hcard, Finset.sum_boole, Nat.cast_id]
     let eqv : {S : G.Subgraph // Nonempty (S.coe ≃g H) ∧ e ∈ S.edgeSet} ≃
-        {S : copies // S ∈ (Finset.univ : Finset copies).filter fun S ↦ e ∈ S.1.edgeSet} :=
+        {S : copies // S ∈ (Finset.univ : Finset copies).filter fun S ↦ e ∈ S.val.edgeSet} :=
       { toFun := fun S ↦
-          ⟨⟨S.1, ⟨S.2.1.some.symm⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, S.2.2⟩⟩
-        invFun := fun S ↦ ⟨S.1.1, ⟨S.1.2.some.symm⟩, (Finset.mem_filter.mp S.2).2⟩
+          ⟨⟨S.val, ⟨S.property.1.some.symm⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            S.property.2⟩⟩
+        invFun := fun S ↦ ⟨S.val.val, ⟨S.val.property.some.symm⟩,
+          (Finset.mem_filter.mp S.property).2⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
     exact (Fintype.card_congr eqv).trans (Fintype.card_coe _)
   rw [Finset.sum_congr rfl hterm, Finset.sum_comm]
   have hcard_S : ∀ S : copies,
-      (∑ e ∈ G.edgeFinset, if e ∈ S.1.edgeSet then 1 else 0) = H.edgeFinset.card := by
+      (∑ e ∈ G.edgeFinset, if e ∈ S.val.edgeSet then 1 else 0) = H.edgeFinset.card := by
     intro S
     rw [Finset.sum_boole, Nat.cast_id]
-    obtain ⟨f⟩ := S.2
+    obtain ⟨f⟩ := S.property
     rw [f.card_edgeFinset_eq]
     symm
     refine Finset.card_bij (fun e' _ ↦ Sym2.map Subtype.val e') ?_ ?_ ?_
     · intro e' he'
-      have heS : Sym2.map Subtype.val e' ∈ S.1.edgeSet := by
+      have heS : Sym2.map Subtype.val e' ∈ S.val.edgeSet := by
         rw [← Subgraph.image_coe_edgeSet_coe]
         exact ⟨e', mem_edgeFinset.mp he', rfl⟩
-      exact Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr (S.1.edgeSet_subset heS), heS⟩
+      exact Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr (S.val.edgeSet_subset heS), heS⟩
     · exact fun _ _ _ _ heq ↦ Sym2.map.injective Subtype.val_injective heq
     · intro e he
-      have heS : e ∈ S.1.edgeSet := (Finset.mem_filter.mp he).2
+      have heS : e ∈ S.val.edgeSet := (Finset.mem_filter.mp he).2
       rw [← Subgraph.image_coe_edgeSet_coe] at heS
       obtain ⟨e', he'_set, rfl⟩ := heS
       exact ⟨e', mem_edgeFinset.mpr he'_set, rfl⟩

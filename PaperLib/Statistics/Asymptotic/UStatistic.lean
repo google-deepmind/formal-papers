@@ -146,10 +146,9 @@ private lemma measurePreserving_update_zero :
 private lemma measurePreserving_finCons :
     MeasurePreserving (fun p : α × (Fin r → α) ↦ Fin.cons p.1 p.2)
       (μ.prod (Measure.pi fun _ : Fin r ↦ μ)) (Measure.pi fun _ : Fin (r + 1) ↦ μ) := by
-  rw [show (fun p : α × (Fin r → α) ↦ Fin.cons p.1 p.2) =
-      ⇑(MeasurableEquiv.piFinSuccAbove (fun _ : Fin (r + 1) ↦ α) 0).symm from
-    funext fun p ↦ (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2).symm]
-  exact (measurePreserving_piFinSuccAbove (fun _ : Fin (r + 1) ↦ μ) 0).symm
+  simpa only [show Fin.cons μ (fun _ : Fin r ↦ μ) = fun _ : Fin (r + 1) ↦ μ from
+    funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i] using
+    Measure.measurePreserving_finCons (α := fun _ : Fin (r + 1) ↦ α) μ (fun _ : Fin r ↦ μ)
 
 /-- The first-order projection `uStatProj1` equals the integral over the remaining $r$ coordinates
 via `Fin.cons` minus `uStatMean`. -/
@@ -824,8 +823,10 @@ theorem tendsto_measureReal_abs_sqrt_mul_sub_uStatHajekProj_ge {h : (Fin (r + 1)
       (memLp_two_uStatHajekProj μ hh2)).const_mul _
   refine ENNReal.toReal_le_of_le_ofReal
     (div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)) ?_
-  simpa only [Real.norm_eq_abs, sq_abs] using TauCeti.meas_ge_le_integral_norm_sq_div_sq
-    ((memLp_two_iff_integrable_sq_norm hmem.aestronglyMeasurable).mp hmem) hε
+  simpa only [sq_abs] using TauCeti.meas_ge_le_integral_sq_div_sq
+    (Y := fun x : Fin n → α ↦
+      |√(n : ℝ) * (orderedUStatistic h x - uStatMean μ h - uStatHajekProj μ h x)|)
+    (by simpa only [sq_abs] using hmem.integrable_sq) hε
 
 end HajekRemainder
 
@@ -934,11 +935,11 @@ private lemma tendstoInDistribution_pi_sum_multivariateGaussian
       hmp.measurable.aemeasurable]
     congr 1; funext ω; exact congrArg _ (Fin.sum_univ_eq_sum_range (fun k ↦ V (ω k)) n)
   have hpm (n : ℕ) :
-      (⟨(Measure.pi fun _ : Fin n ↦ μ).map
-          (fun x : Fin n → α ↦ (√(n : ℝ))⁻¹ • ∑ i : Fin n, V (x i)), inferInstance⟩ :
-          ProbabilityMeasure (EuclideanSpace ℝ (Fin 2))) =
-      ⟨Pinf.map (fun ω : ℕ → α ↦ (√(n : ℝ))⁻¹ • ∑ k ∈ Finset.range n, V (ω k)), inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hlaw n)
+      ((Measure.pi fun _ : Fin n ↦ μ).map
+          (fun x : Fin n → α ↦ (√(n : ℝ))⁻¹ • ∑ i : Fin n, V (x i))).toProbabilityMeasure =
+      (Pinf.map (fun ω : ℕ → α ↦
+          (√(n : ℝ))⁻¹ • ∑ k ∈ Finset.range n, V (ω k))).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hlaw n)
   simpa only [hpm] using hclt_inf.tendsto
 
 private lemma memLp_two_uStatScoreVec {h : (Fin (r + 1) → α) → ℝ}

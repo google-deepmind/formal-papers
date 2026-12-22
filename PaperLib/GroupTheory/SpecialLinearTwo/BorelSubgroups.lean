@@ -48,6 +48,12 @@ This module establishes the characteristic-uniform Borel and `p`-element foundat
   `Matrix.ProjectiveSpecialLinearGroup.existsUnique_fixedPoint_of_pow_char_eq_one`,
   `Matrix.ProjectiveSpecialLinearGroup.exists_conj_le_upperUnipotent_of_isPGroup_anyChar`,
   `Matrix.ProjectiveSpecialLinearGroup.natCard_fixedBy_algClosure_of_charP`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -134,15 +140,15 @@ private lemma nat_gcd_two_pred_prime {p : ℕ} [hp : Fact p.Prime] :
     (p = 2 ∧ Nat.gcd 2 (p - 1) = 1) ∨ (p ≠ 2 ∧ 3 ≤ p ∧ Odd p ∧ Nat.gcd 2 (p - 1) = 2) := by
   rcases eq_or_ne p 2 with rfl | hp2
   · exact Or.inl ⟨rfl, by decide⟩
-  · have hodd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp2)
+  · have hodd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp2)
     have ⟨r, hr⟩ := hodd
-    have hp3 : 3 ≤ p := by have := hp.1.two_le; omega
+    have hp3 : 3 ≤ p := by have := hp.out.two_le; omega
     exact Or.inr ⟨hp2, hp3, hodd, Nat.gcd_eq_left ⟨r, by omega⟩⟩
 
 private noncomputable def borelDiagSqHom (k : Type*) [Field k] [DecidableEq k] :
     MulAction.stabilizer PSL(2, k) (∞ : OnePoint k) →* kˣ where
   toFun g :=
-    Quotient.liftOn' g.1
+    Quotient.liftOn' g.val
       (fun M : SL(2, k) ↦ if h : (M : Matrix (Fin 2) (Fin 2) k) 0 0 = 0 then 1
         else Units.mk0 ((M : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2) (pow_ne_zero 2 h))
       fun M₁ M₂ hEq ↦ by
@@ -156,44 +162,44 @@ private noncomputable def borelDiagSqHom (k : Type*) [Field k] [DecidableEq k] :
       else Units.mk0 _ (pow_ne_zero 2 h)) = 1
     simp
   map_mul' g₁ g₂ := by
-    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective g₁.1
-    obtain ⟨M₂, hM₂⟩ := QuotientGroup.mk_surjective g₂.1
+    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective g₁.val
+    obtain ⟨M₂, hM₂⟩ := QuotientGroup.mk_surjective g₂.val
     have hc₁ : (M₁ : Matrix (Fin 2) (Fin 2) k) 1 0 = 0 :=
-      (mk_smul_infty_eq_infty_iff M₁).mp (hM₁.symm ▸ g₁.2)
+      (mk_smul_infty_eq_infty_iff M₁).mp (hM₁.symm ▸ g₁.property)
     have hc₂ : (M₂ : Matrix (Fin 2) (Fin 2) k) 1 0 = 0 :=
-      (mk_smul_infty_eq_infty_iff M₂).mp (hM₂.symm ▸ g₂.2)
+      (mk_smul_infty_eq_infty_iff M₂).mp (hM₂.symm ▸ g₂.property)
     have ha₁ : (M₁ : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := by
       have hd := M₁.det_coe; rw [Matrix.det_fin_two, hc₁, mul_zero, sub_zero] at hd
       exact left_ne_zero_of_mul_eq_one hd
     have ha₂ : (M₂ : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := by
       have hd := M₂.det_coe; rw [Matrix.det_fin_two, hc₂, mul_zero, sub_zero] at hd
       exact left_ne_zero_of_mul_eq_one hd
-    have hmul_eq : g₁.1 * g₂.1 = ((M₁ * M₂ : SL(2, k)) : PSL(2, k)) := by
+    have hmul_eq : g₁.val * g₂.val = ((M₁ * M₂ : SL(2, k)) : PSL(2, k)) := by
       rw [QuotientGroup.mk_mul, hM₁, hM₂]
     have ha₁₂ : ((M₁ * M₂ : SL(2, k)) : Matrix (Fin 2) (Fin 2) k) 0 0 =
         (M₁ : Matrix (Fin 2) (Fin 2) k) 0 0 * (M₂ : Matrix (Fin 2) (Fin 2) k) 0 0 := by
       simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hc₂]
     have ha₁₂_ne : ((M₁ * M₂ : SL(2, k)) : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 :=
       ha₁₂ ▸ mul_ne_zero ha₁ ha₂
-    change Quotient.liftOn' (g₁.1 * g₂.1) _ _ =
-      Quotient.liftOn' g₁.1 _ _ * Quotient.liftOn' g₂.1 _ _
+    change Quotient.liftOn' (g₁.val * g₂.val) _ _ =
+      Quotient.liftOn' g₁.val _ _ * Quotient.liftOn' g₂.val _ _
     rw [hmul_eq, ← hM₁, ← hM₂]
     simp only [Quotient.liftOn'_mk'', ha₁₂_ne, ha₁, ha₂, ↓reduceDIte]
     apply Units.ext; simp [ha₁₂, mul_pow]
 
 private lemma mem_ker_borelDiagSqHom_iff {k : Type*} [Field k] [DecidableEq k]
     {g : MulAction.stabilizer PSL(2, k) (∞ : OnePoint k)} :
-    g ∈ (borelDiagSqHom k).ker ↔ ∃ x : k, g.1 = upperRightHom x := by
+    g ∈ (borelDiagSqHom k).ker ↔ ∃ x : k, g.val = upperRightHom x := by
   rw [MonoidHom.mem_ker]
-  obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective g.1
+  obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective g.val
   have hc : (M : Matrix (Fin 2) (Fin 2) k) 1 0 = 0 :=
-    (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ g.2)
+    (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ g.property)
   have hdet : (M : Matrix (Fin 2) (Fin 2) k) 0 0 * (M : Matrix (Fin 2) (Fin 2) k) 1 1 = 1 := by
     have hd := M.det_coe; rwa [Matrix.det_fin_two, hc, mul_zero, sub_zero] at hd
   have ha : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
   constructor
   · intro hg
-    change Quotient.liftOn' g.1 _ _ = 1 at hg
+    change Quotient.liftOn' g.val _ _ = 1 at hg
     rw [← hM, Quotient.liftOn'_mk''] at hg
     simp only [ha, ↓reduceDIte] at hg
     have hsq : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 = 1 := congrArg Units.val hg
@@ -205,7 +211,7 @@ private lemma mem_ker_borelDiagSqHom_iff {k : Type*} [Field k] [DecidableEq k]
   · rintro ⟨x, hx⟩
     rw [upperRightHom_apply] at hx
     have hMx := hM.trans hx
-    change Quotient.liftOn' g.1 _ _ = 1
+    change Quotient.liftOn' g.val _ _ = 1
     rw [← hM, hMx, Quotient.liftOn'_mk'']
     simp [Matrix.SpecialLinearGroup.transvection_coe]
 
@@ -290,7 +296,7 @@ theorem borel_structure {k : Type*} [Field k] [Finite k] [DecidableEq k]
     let e : k ≃ U := Equiv.ofBijective
       (fun x : k ↦ ⟨⟨upperRightHom x, upperRightHom_smul_infty x⟩,
         mem_ker_borelDiagSqHom_iff.mpr ⟨x, rfl⟩⟩)
-      ⟨fun x y h ↦ upperRightHom_injective (congrArg (fun z : U ↦ z.1.1) h),
+      ⟨fun x y h ↦ upperRightHom_injective (congrArg (fun z : U ↦ z.val.val) h),
        fun ⟨g, hg⟩ ↦ by
         obtain ⟨x, hx⟩ := mem_ker_borelDiagSqHom_iff.mp hg
         exact ⟨x, Subtype.ext (Subtype.ext hx.symm)⟩⟩
@@ -310,25 +316,25 @@ theorem borel_structure {k : Type*} [Field k] [Finite k] [DecidableEq k]
     have hp_1 : p ∣ 1 := by
       have h1 : p ^ s - (p ^ s - 1) = 1 := Nat.sub_sub_self (by omega)
       rw [← h1]; exact Nat.dvd_sub hp_pow hp_sub
-    exact hp.1.not_dvd_one hp_1
+    exact hp.out.not_dvd_one hp_1
   have hfact : (Nat.card K).factorization p = s := by
     rw [hK_card, hmul_div,
-      Nat.factorization_mul (pow_ne_zero s hp.1.ne_zero) hquot_pos.ne',
-      Finsupp.add_apply, hp.1.factorization_pow, Finsupp.single_eq_same,
+      Nat.factorization_mul (pow_ne_zero s hp.out.ne_zero) hquot_pos.ne',
+      add_apply, hp.out.factorization_pow, Finsupp.single_eq_same,
       Nat.factorization_eq_zero_of_not_dvd hnot_dvd, add_zero]
   let Q : Sylow p K := Sylow.ofCard U (by rw [hU_card, hfact])
   have hQ_eq : (Q : Subgroup K) = U := rfl
   have hQ_comm : IsMulCommutative Q := by
     refine ⟨⟨fun a b ↦ ?_⟩⟩
-    obtain ⟨x, hx⟩ := mem_ker_borelDiagSqHom_iff.mp a.2
-    obtain ⟨y, hy⟩ := mem_ker_borelDiagSqHom_iff.mp b.2
+    obtain ⟨x, hx⟩ := mem_ker_borelDiagSqHom_iff.mp a.property
+    obtain ⟨y, hy⟩ := mem_ker_borelDiagSqHom_iff.mp b.property
     apply Subtype.ext; apply Subtype.ext
-    change a.1.1 * b.1.1 = b.1.1 * a.1.1
+    change a.val.val * b.val.val = b.val.val * a.val.val
     rw [hx, hy, ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul, add_comm]
   have hQ_exp : ∀ x : Q, x ^ p = 1 := fun x ↦ by
-    obtain ⟨c, hc⟩ := mem_ker_borelDiagSqHom_iff.mp x.2
+    obtain ⟨c, hc⟩ := mem_ker_borelDiagSqHom_iff.mp x.property
     apply Subtype.ext; apply Subtype.ext
-    change x.1.1 ^ p = 1
+    change x.val.val ^ p = 1
     rw [hc, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, CharP.cast_eq_zero k p, zero_mul,
       AddChar.map_zero_eq_one]
   have hquot_cyc : ∀ [(Q : Subgroup K).Normal], IsCyclic (K ⧸ (Q : Subgroup K)) := by

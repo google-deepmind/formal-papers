@@ -33,6 +33,11 @@ autoequivalences, linear pseudonatural isomorphisms, and invertible modification
   pseudonatural isomorphisms to `Mat_ C`.
 * `CategoryTheory.MonoidalCategory.InvertibleModification.mapMat`: lifting invertible
   modifications to `Mat_ C`.
+
+## References
+
+* Noah Lanier, *Anomalous Actions of Groups on Tensor Categories*, arXiv:2505.01826 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

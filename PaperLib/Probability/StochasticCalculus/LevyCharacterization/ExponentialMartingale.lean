@@ -135,7 +135,7 @@ process `levyComplexExp θ W` is a complex `ℱ`-martingale for every `θ : ℝ`
 theorem martingale_levyComplexExp (hW : IsFilteredPreBrownianReal ℱ W P) (θ : ℝ) :
     Martingale (levyComplexExp θ W) ℱ P := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  refine ⟨hW.adapted.stronglyAdapted_levyComplexExp θ, fun s t hst ↦ ?_⟩
+  refine ⟨hW.adapted.stronglyAdapted_levyComplexExp θ, fun {s t} hst ↦ ?_⟩
   let D : Ω → ℝ := W t - W s
   have hDm : Measurable D := hW.adapted.measurable.sub hW.adapted.measurable
   let Y : Ω → ℂ := fun ω ↦
@@ -242,9 +242,13 @@ private lemma isFilteredPreBrownianReal_of_forall_martingale_levyComplexExp
     simp only [Measure.real, NNReal.coe_sub hst, Complex.ofReal_zero, mul_zero, zero_mul,
       zero_sub, Complex.ofReal_sub]
     congr 2; ring
-  refine hadp.isFilteredPreBrownianReal h0 (fun s t hst ↦ ?_) (fun s t hst ↦ ?_)
-  · exact ⟨(hadp.measurable.sub hadp.measurable).aemeasurable,
-      by simpa using hmeas_key hst MeasurableSet.univ⟩
+  have hlaw : ∀ t : ℝ≥0, HasLaw (W t) (gaussianReal 0 t) P := fun t ↦ by
+    refine ⟨hadp.measurable.aemeasurable, ?_⟩
+    have hsub := hmeas_key (by simp : (0 : ℝ≥0) ≤ t) MeasurableSet.univ
+    simp only [Measure.restrict_univ, measure_univ, one_smul, tsub_zero] at hsub
+    have hae : (W t - W 0) =ᵐ[P] W t := h0.mono fun ω hω ↦ by simp [hω]
+    exact (Measure.map_congr hae.symm).trans hsub
+  refine hadp.isFilteredPreBrownianReal hlaw (fun s t hst ↦ ?_)
   · rw [Indep_iff]
     intro B' A hB' hA
     obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp hB'
@@ -308,7 +312,7 @@ theorem exists_nontrivial_levyComplexExp_witness :
   refine ⟨inferInstance, ?_, ?_, ?_⟩
   · rw [levyComplexExp_zero_left]
     exact ⟨fun _ ↦ stronglyMeasurable_const,
-      fun _ _ _ ↦ (condExp_const bot_le (1 : ℂ)).eventuallyEq⟩
+      fun _ ↦ (condExp_const bot_le (1 : ℂ)).eventuallyEq⟩
   · intro hmart
     have heq := hmart.setIntegral_eq (zero_le_one : (0 : ℝ≥0) ≤ 1) MeasurableSet.univ
     simp only [levyComplexExp_apply, Pi.zero_apply, Complex.ofReal_zero, mul_zero, zero_add,

@@ -67,6 +67,12 @@ arborescent degree sequences, and the internal-vertex upper bound on tree distan
   `SimpleGraph.dist_pathGraph_three_zero_two`,
   `SimpleGraph.not_exists_laplacian_dist_eq_top_fin_three`,
   `SimpleGraph.laplacian_dist_eq_zero_top_fin_three`
+
+## References
+
+* Alexander Veremyev, Mikhail Goubko, *Mixed-Integer Approaches to Constrained Optimum
+  Communication Spanning Tree Problem*, arXiv:2101.03872 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -315,18 +321,18 @@ private lemma sum_degree_supp_toFinset_eq {V : Type*} [Fintype V]
     [DecidablePred (· ∈ C.supp)] :
     ∑ i ∈ C.supp.toFinset, G.degree i = 2 * C.toSimpleGraph.edgeSet.ncard := by
   classical
-  have hdeg_eq : ∀ x : C, C.toSimpleGraph.degree x = G.degree x.1 := fun x ↦ by
+  have hdeg_eq : ∀ x : C, C.toSimpleGraph.degree x = G.degree x.val := fun x ↦ by
     rw [← C.toSimpleGraph.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun y _ ↦ y.1)
+    refine Finset.card_bij (fun y _ ↦ y.val)
       (fun y hy ↦ (G.mem_neighborFinset _ _).mpr ((C.toSimpleGraph.mem_neighborFinset _ _).mp hy))
       (fun _ _ _ _ h ↦ Subtype.ext h) fun u hu ↦ ?_
-    have hadj : G.Adj x.1 u := (G.mem_neighborFinset _ _).mp hu
-    have huC : u ∈ C.supp := C.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val u := (G.mem_neighborFinset _ _).mp hu
+    have huC : u ∈ C.supp := C.mem_supp_of_adj_mem_supp x.property hadj
     exact ⟨⟨u, huC⟩, (C.toSimpleGraph.mem_neighborFinset _ _).mpr hadj, rfl⟩
   have hbij : ∑ i ∈ C.supp.toFinset, G.degree i = ∑ x : C, C.toSimpleGraph.degree x := by
     symm
-    refine Finset.sum_bij (fun (x : C) _ ↦ x.1)
-      (fun x _ ↦ Set.mem_toFinset.mpr x.2)
+    refine Finset.sum_bij (fun (x : C) _ ↦ x.val)
+      (fun x _ ↦ Set.mem_toFinset.mpr x.property)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun i hi ↦ ⟨⟨i, Set.mem_toFinset.mp hi⟩, Finset.mem_univ _, rfl⟩)
       (fun x _ ↦ hdeg_eq x)
@@ -338,8 +344,8 @@ private lemma card_supp_toFinset_eq {V : Type*} [Fintype V] (G : SimpleGraph V)
     C.supp.toFinset.card = Nat.card C := by
   rw [← Set.ncard_coe_finset, Set.coe_toFinset, ← Nat.card_coe_set_eq]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -562,23 +568,23 @@ theorem IsTree.dist_le_card_internal_add_one {V : Type*} [Fintype V] {T : Simple
   · rw [hp0]; exact Nat.zero_le _
   have hcard : p.length - 1 ≤ (Finset.univ.filter (fun w : V ↦ 1 < T.degree w)).card := by
     rw [← Fintype.card_fin (p.length - 1)]
-    refine Finset.card_le_card_of_injOn (fun k : Fin (p.length - 1) ↦ p.getVert (k.1 + 1))
+    refine Finset.card_le_card_of_injOn (fun k : Fin (p.length - 1) ↦ p.getVert (k.val + 1))
       (fun k _ ↦ ?_) (fun k₁ _ k₂ _ heq ↦ ?_)
     · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
-      let w := p.getVert (k.1 + 1)
-      let a := p.getVert k.1
-      let b := p.getVert (k.1 + 2)
-      have ha : T.Adj w a := (p.adj_getVert_succ (by omega : k.1 < p.length)).symm
-      have hb : T.Adj w b := p.adj_getVert_succ (by omega : k.1 + 1 < p.length)
+      let w := p.getVert (k.val + 1)
+      let a := p.getVert k.val
+      let b := p.getVert (k.val + 2)
+      have ha : T.Adj w a := (p.adj_getVert_succ (by omega : k.val < p.length)).symm
+      have hb : T.Adj w b := p.adj_getVert_succ (by omega : k.val + 1 < p.length)
       have hab : a ≠ b := fun h ↦ by
-        have hidx := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; omega) h
+        have hidx := hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+          (Set.mem_Iic.mpr (by omega)) h
         omega
       rw [← T.card_neighborFinset_eq_degree]
       exact Finset.one_lt_card.mpr
         ⟨a, (T.mem_neighborFinset w a).mpr ha, b, (T.mem_neighborFinset w b).mpr hb, hab⟩
-    · have hidx := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) heq
+    · have hidx := hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+        (Set.mem_Iic.mpr (by omega)) heq
       exact Fin.ext (by omega)
   omega
 

@@ -28,6 +28,12 @@ Lemma 4; Bai–Silverstein fourth-moment bound).
   finite sums of mutually independent centered `L⁴` complex random variables.
 * `ProbabilityTheory.integral_norm_star_dotProduct_mulVec_sub_trace_pow_four_le`: deterministic
   Frobenius fourth-moment Hanson–Wright inequality for centered `L⁸` independent vectors.
+
+## References
+
+* Zehua Li, Raviraj Adve, Israfil Bahceci, Yahia Ahmed, *Scalable Distortion-Aware Clustering
+  for Fronthaul-Limited Cell-Free MIMO Networks*, arXiv:2610.04776 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -95,15 +101,15 @@ private lemma integral_four_factor_eq_zero {Ω α : Type*} [MeasurableSpace Ω]
   have hcase : ∀ (S : Finset α) (t : α), t ∉ S →
       ∀ (g : (S → ℂ) → ℂ), Measurable g → ∀ (f : ℂ → ℂ), Measurable f →
       ∫ ω, f (Y t ω) ∂P = 0 →
-      ∫ ω, g (fun k : S ↦ Y k.1 ω) * f (Y t ω) ∂P = 0 := by
+      ∫ ω, g (fun k : S ↦ Y k.val ω) * f (Y t ω) ∂P = 0 := by
     intro S t ht g hg f hf hf0
     have hf_proj : Measurable (fun u : ({t} : Finset α) → ℂ ↦
         f (u ⟨t, Finset.mem_singleton_self t⟩)) := hf.comp (measurable_pi_apply _)
-    have hind : IndepFun (fun ω ↦ g (fun k : S ↦ Y k.1 ω)) (fun ω ↦ f (Y t ω)) P :=
+    have hind : IndepFun (fun ω ↦ g (fun k : S ↦ Y k.val ω)) (fun ω ↦ f (Y t ω)) P :=
       (hindep.indepFun_finset₀ S {t} (Finset.disjoint_singleton_right.mpr ht) hY_meas).comp
         hg hf_proj
     rw [hind.integral_fun_mul_eq_mul_integral
-      (hg.aestronglyMeasurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun k ↦ hY_meas k.1))
+      (hg.aestronglyMeasurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun k ↦ hY_meas k.val))
       (hf.aestronglyMeasurable.comp_aemeasurable (hY_meas t)), hf0, mul_zero]
   have hstar_zero (t : α) : ∫ ω, star (Y t ω) ∂P = 0 := by
     simp_rw [RCLike.star_def, integral_conj, hmean t, map_zero]
@@ -111,27 +117,27 @@ private lemma integral_four_factor_eq_zero {Ω α : Type*} [MeasurableSpace Ω]
   · let g : (({b, c, e} : Finset α) → ℂ) → ℂ := fun u ↦
       u ⟨b, by simp⟩ * star (u ⟨c, by simp⟩) * u ⟨e, by simp⟩
     rw [show (fun ω ↦ star (Y a ω) * Y b ω * star (Y c ω) * Y e ω) =
-        fun ω ↦ g (fun k : ({b, c, e} : Finset α) ↦ Y k.1 ω) * star (Y a ω) from
+        fun ω ↦ g (fun k : ({b, c, e} : Finset α) ↦ Y k.val ω) * star (Y a ω) from
       funext fun ω ↦ by dsimp only [g]; ring]
     exact hcase {b, c, e} a ha' g (by dsimp only [g]; fun_prop) star
       continuous_star.measurable (hstar_zero a)
   · let g : (({a, c, e} : Finset α) → ℂ) → ℂ := fun u ↦
       star (u ⟨a, by simp⟩) * star (u ⟨c, by simp⟩) * u ⟨e, by simp⟩
     rw [show (fun ω ↦ star (Y a ω) * Y b ω * star (Y c ω) * Y e ω) =
-        fun ω ↦ g (fun k : ({a, c, e} : Finset α) ↦ Y k.1 ω) * id (Y b ω) from
+        fun ω ↦ g (fun k : ({a, c, e} : Finset α) ↦ Y k.val ω) * id (Y b ω) from
       funext fun ω ↦ by dsimp only [g, id_eq]; ring]
     exact hcase {a, c, e} b hb' g (by dsimp only [g]; fun_prop) id measurable_id (hmean b)
   · let g : (({a, b, e} : Finset α) → ℂ) → ℂ := fun u ↦
       star (u ⟨a, by simp⟩) * u ⟨b, by simp⟩ * u ⟨e, by simp⟩
     rw [show (fun ω ↦ star (Y a ω) * Y b ω * star (Y c ω) * Y e ω) =
-        fun ω ↦ g (fun k : ({a, b, e} : Finset α) ↦ Y k.1 ω) * star (Y c ω) from
+        fun ω ↦ g (fun k : ({a, b, e} : Finset α) ↦ Y k.val ω) * star (Y c ω) from
       funext fun ω ↦ by dsimp only [g]; ring]
     exact hcase {a, b, e} c hc' g (by dsimp only [g]; fun_prop) star
       continuous_star.measurable (hstar_zero c)
   · let g : (({a, b, c} : Finset α) → ℂ) → ℂ := fun u ↦
       star (u ⟨a, by simp⟩) * u ⟨b, by simp⟩ * star (u ⟨c, by simp⟩)
     rw [show (fun ω ↦ star (Y a ω) * Y b ω * star (Y c ω) * Y e ω) =
-        fun ω ↦ g (fun k : ({a, b, c} : Finset α) ↦ Y k.1 ω) * id (Y e ω) from
+        fun ω ↦ g (fun k : ({a, b, c} : Finset α) ↦ Y k.val ω) * id (Y e ω) from
       funext fun ω ↦ by dsimp only [g, id_eq]]
     exact hcase {a, b, c} e he' g (by dsimp only [g]; fun_prop) id measurable_id (hmean e)
 
@@ -526,7 +532,7 @@ private lemma offDiag_eq_bool_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
       (∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (1 : ℂ) else 0) =
         (2 : ℂ) ^ (Fintype.card ι - 2) := by
     let e : (ι → Bool) ≃ Bool × Bool × ({k : ι // k ≠ i ∧ k ≠ j} → Bool) :=
-      { toFun := fun δ ↦ (δ i, δ j, fun k ↦ δ k.1)
+      { toFun := fun δ ↦ (δ i, δ j, fun k ↦ δ k.val)
         invFun := fun p k ↦
           if hk1 : k = i then p.1 else if hk2 : k = j then p.2.1 else p.2.2 ⟨k, hk1, hk2⟩
         left_inv := fun δ ↦ by
@@ -634,8 +640,8 @@ private lemma offDiag_bool_inner_le {Ω ι : Type*} [MeasurableSpace Ω] {P : Me
     (hindep : iIndepFun X P) (hmem4 : ∀ i, MemLp (X i) 4 P) (hmean : ∀ i, ∫ ω, X i ω ∂P = 0)
     (hvar : ∀ i, ∫ ω, ‖X i ω‖ ^ 2 ∂P = s) (hm4 : ∀ i, ∫ ω, ‖X i ω‖ ^ 4 ∂P ≤ M4)
     (hM4 : 0 ≤ M4) (S T : Finset ι) (B : Matrix ι ι ℂ) (yT : T → ℂ) :
-    let YS : Ω → S → ℂ := fun ω i ↦ X i.1 ω
-    let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.1 j.1 * yT j
+    let YS : Ω → S → ℂ := fun ω i ↦ X i.val ω
+    let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.val j.val * yT j
     let Φ_enn : (T → ℂ) × (S → ℂ) → ℝ≥0∞ := fun p ↦
       ENNReal.ofReal (‖∑ i : S, star (p.2 i) * v p.1 i‖ ^ 4)
     ∫⁻ yS, Φ_enn (yT, yS) ∂(P.map YS) ≤
@@ -643,25 +649,25 @@ private lemma offDiag_bool_inner_le {Ω ι : Type*} [MeasurableSpace Ω] {P : Me
   classical
   intro YS v Φ_enn
   have hX_meas (i : ι) : AEMeasurable (X i) P := (hmem4 i).aestronglyMeasurable.aemeasurable
-  have hYS_meas : AEMeasurable YS P := aemeasurable_pi_iff.2 fun i ↦ hX_meas i.1
+  have hYS_meas : AEMeasurable YS P := aemeasurable_pi_iff.2 fun i ↦ hX_meas i.val
   have hΦ_meas : Measurable Φ_enn := by dsimp only [Φ_enn, v]; fun_prop
   have h_meas_yS : Measurable (fun yS : S → ℂ ↦ Φ_enn (yT, yS)) :=
     hΦ_meas.comp (measurable_const.prodMk measurable_id)
   rw [lintegral_map' h_meas_yS.aemeasurable hYS_meas]
-  have hU_indep : iIndepFun (fun i : S ↦ fun ω ↦ star (X i.1 ω)) P :=
+  have hU_indep : iIndepFun (fun i : S ↦ fun ω ↦ star (X i.val ω)) P :=
     (hindep.precomp Subtype.coe_injective).comp (fun _ z ↦ star z) (fun _ ↦ by fun_prop)
-  have hU_mean (i : S) : ∫ ω, star (X i.1 ω) ∂P = 0 := by
-    simp_rw [RCLike.star_def, integral_conj, hmean i.1, map_zero]
+  have hU_mean (i : S) : ∫ ω, star (X i.val ω) ∂P = 0 := by
+    simp_rw [RCLike.star_def, integral_conj, hmean i.val, map_zero]
   have h_comb := integral_norm_weightedSum_pow_four_le (s := s) (M4 := M4) hU_indep
-    (fun i ↦ (hmem4 i.1).star) hU_mean (fun i ↦ by simp only [norm_star]; exact hvar i.1)
-    (fun i ↦ by simp only [norm_star]; exact hm4 i.1) hM4 (fun i ↦ v yT i)
-  have hZ_int : Integrable (fun ω ↦ ‖∑ i : S, v yT i * star (X i.1 ω)‖ ^ 4) P :=
+    (fun i ↦ (hmem4 i.val).star) hU_mean (fun i ↦ by simp only [norm_star]; exact hvar i.val)
+    (fun i ↦ by simp only [norm_star]; exact hm4 i.val) hM4 (fun i ↦ v yT i)
+  have hZ_int : Integrable (fun ω ↦ ‖∑ i : S, v yT i * star (X i.val ω)‖ ^ 4) P :=
     integrable_norm_pow_four_of_memLp_four
       ((memLp_finsetSum' (Finset.univ : Finset S) fun i _ ↦
-        (hmem4 i.1).star.const_mul (v yT i)).ae_eq
+        (hmem4 i.val).star.const_mul (v yT i)).ae_eq
         (.of_forall fun ω ↦ by simp [Finset.sum_apply]))
   have h_lhs_eq : (∫⁻ a : Ω, Φ_enn (yT, YS a) ∂P) =
-      ∫⁻ ω : Ω, ENNReal.ofReal (‖∑ i : S, v yT i * star (X i.1 ω)‖ ^ 4) ∂P := by
+      ∫⁻ ω : Ω, ENNReal.ofReal (‖∑ i : S, v yT i * star (X i.val ω)‖ ^ 4) ∂P := by
     refine lintegral_congr fun ω ↦ ?_
     dsimp only [Φ_enn, YS]
     congr 3
@@ -676,8 +682,8 @@ private lemma offDiag_bool_outer_sq_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
     (hindep : iIndepFun X P) (hmem4 : ∀ i, MemLp (X i) 4 P) (hmean : ∀ i, ∫ ω, X i ω ∂P = 0)
     (hvar : ∀ i, ∫ ω, ‖X i ω‖ ^ 2 ∂P = s) (hm4 : ∀ i, ∫ ω, ‖X i ω‖ ^ 4 ∂P ≤ M4)
     (hM4 : 0 ≤ M4) (S T : Finset ι) (B : Matrix ι ι ℂ) :
-    let YT : Ω → T → ℂ := fun ω j ↦ X j.1 ω
-    let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.1 j.1 * yT j
+    let YT : Ω → T → ℂ := fun ω j ↦ X j.val ω
+    let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.val j.val * yT j
     ∫ ω, (M4 + 3 * s ^ 2) * (∑ i : S, ‖v (YT ω) i‖ ^ 2) ^ 2 ∂P ≤
       (M4 + 3 * s ^ 2) ^ 2 * ‖B‖ ^ 4 := by
   classical
@@ -686,24 +692,24 @@ private lemma offDiag_bool_outer_sq_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
     rw [Matrix.frobenius_norm_sq_eq_sum_normSq]; simp_rw [Complex.normSq_eq_norm_sq]
   have hv_mem (i : S) : MemLp (fun ω ↦ v (YT ω) i) 4 P :=
     (memLp_finsetSum' (Finset.univ : Finset T) fun (j : T) _ ↦
-      (hmem4 j.1).const_mul (B i.1 j.1)).ae_eq
+      (hmem4 j.val).const_mul (B i.val j.val)).ae_eq
       (.of_forall fun ω ↦ by
         dsimp only [v, YT]
         exact Finset.sum_apply ω (Finset.univ : Finset T)
-          (fun (j : T) ω ↦ B i.1 j.1 * X j.1 ω))
+          (fun (j : T) ω ↦ B i.val j.val * X j.val ω))
   have hv_sq_mem (i : S) : MemLp (fun ω ↦ ‖v (YT ω) i‖ ^ 2) 2 P := by
     simpa only [sq] using memLp_two_mul_of_memLp_four (hv_mem i).norm (hv_mem i).norm
   have h_vi4 (i : S) : ∫ ω, ‖v (YT ω) i‖ ^ 4 ∂P ≤
-      (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i.1 j.1‖ ^ 2) ^ 2 := by
-    have h_eq : (fun ω ↦ ‖v (YT ω) i‖ ^ 4) = fun ω ↦ ‖∑ j : T, B i.1 j.1 * X j.1 ω‖ ^ 4 :=
+      (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i.val j.val‖ ^ 2) ^ 2 := by
+    have h_eq : (fun ω ↦ ‖v (YT ω) i‖ ^ 4) = fun ω ↦ ‖∑ j : T, B i.val j.val * X j.val ω‖ ^ 4 :=
       funext fun ω ↦ by dsimp only [v, YT]
     rw [h_eq]
     exact integral_norm_weightedSum_pow_four_le (hindep.precomp Subtype.coe_injective)
-      (fun j ↦ hmem4 j.1) (fun j ↦ hmean j.1) (fun j ↦ hvar j.1) (fun j ↦ hm4 j.1)
-      hM4 (fun j ↦ B i.1 j.1)
+      (fun j ↦ hmem4 j.val) (fun j ↦ hmean j.val) (fun j ↦ hvar j.val) (fun j ↦ hm4 j.val)
+      hM4 (fun j ↦ B i.val j.val)
   have h_each (i1 i2 : S) :
       ∫ ω, ‖v (YT ω) i1‖ ^ 2 * ‖v (YT ω) i2‖ ^ 2 ∂P ≤
-        (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.1 j.1‖ ^ 2) * (∑ j : T, ‖B i2.1 j.1‖ ^ 2) := by
+        (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.val j.val‖ ^ 2) * (∑ j : T, ‖B i2.val j.val‖ ^ 2) := by
     have hcs : ∫ ω, ‖v (YT ω) i1‖ ^ 2 * ‖v (YT ω) i2‖ ^ 2 ∂P ≤
         Real.sqrt (∫ ω, (‖v (YT ω) i1‖ ^ 2) ^ 2 ∂P) *
           Real.sqrt (∫ ω, (‖v (YT ω) i2‖ ^ 2) ^ 2 ∂P) := by
@@ -711,7 +717,7 @@ private lemma offDiag_bool_outer_sq_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
       exact Real.le_sqrt_of_sq_le <|
         TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (hv_sq_mem i1) (hv_sq_mem i2)
     have hsq4 (i : S) : Real.sqrt (∫ ω, (‖v (YT ω) i‖ ^ 2) ^ 2 ∂P) ≤
-        Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i.1 j.1‖ ^ 2 := by
+        Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i.val j.val‖ ^ 2 := by
       have h_int_eq : ∫ ω, (‖v (YT ω) i‖ ^ 2) ^ 2 ∂P = ∫ ω, ‖v (YT ω) i‖ ^ 4 ∂P :=
         integral_congr_ae (μ := P) (.of_forall fun ω ↦ by ring)
       rw [h_int_eq]
@@ -720,21 +726,21 @@ private lemma offDiag_bool_outer_sq_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
     calc ∫ ω, ‖v (YT ω) i1‖ ^ 2 * ‖v (YT ω) i2‖ ^ 2 ∂P
         ≤ Real.sqrt (∫ ω, (‖v (YT ω) i1‖ ^ 2) ^ 2 ∂P) *
             Real.sqrt (∫ ω, (‖v (YT ω) i2‖ ^ 2) ^ 2 ∂P) := hcs
-      _ ≤ (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i1.1 j.1‖ ^ 2) *
-            (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i2.1 j.1‖ ^ 2) :=
+      _ ≤ (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i1.val j.val‖ ^ 2) *
+            (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i2.val j.val‖ ^ 2) :=
           mul_le_mul (hsq4 i1) (hsq4 i2) (Real.sqrt_nonneg _) (by positivity)
-      _ = (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.1 j.1‖ ^ 2) * (∑ j : T, ‖B i2.1 j.1‖ ^ 2) := by
-          rw [show (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i1.1 j.1‖ ^ 2) *
-              (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i2.1 j.1‖ ^ 2) =
+      _ = (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.val j.val‖ ^ 2) * (∑ j : T, ‖B i2.val j.val‖ ^ 2) := by
+          rw [show (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i1.val j.val‖ ^ 2) *
+              (Real.sqrt (M4 + 3 * s ^ 2) * ∑ j : T, ‖B i2.val j.val‖ ^ 2) =
               (Real.sqrt (M4 + 3 * s ^ 2) ^ 2) *
-              (∑ j : T, ‖B i1.1 j.1‖ ^ 2) * (∑ j : T, ‖B i2.1 j.1‖ ^ 2) by ring,
+              (∑ j : T, ‖B i1.val j.val‖ ^ 2) * (∑ j : T, ‖B i2.val j.val‖ ^ 2) by ring,
             Real.sq_sqrt (by positivity)]
-  have h_sub : ∑ i : S, ∑ j : T, ‖B i.1 j.1‖ ^ 2 ≤ ‖B‖ ^ 2 := by
+  have h_sub : ∑ i : S, ∑ j : T, ‖B i.val j.val‖ ^ 2 ≤ ‖B‖ ^ 2 := by
     rw [hfrob]
-    calc ∑ i : S, ∑ j : T, ‖B i.1 j.1‖ ^ 2
+    calc ∑ i : S, ∑ j : T, ‖B i.val j.val‖ ^ 2
         = ∑ i ∈ S, ∑ j ∈ T, ‖B i j‖ ^ 2 := by
-          have hS_eq : ∑ i : S, ∑ j : T, ‖B i.1 j.1‖ ^ 2 = ∑ i ∈ S, ∑ j : T, ‖B i j.1‖ ^ 2 :=
-            (Finset.sum_subtype S (fun _ ↦ by simp) (fun i ↦ ∑ j : T, ‖B i j.1‖ ^ 2)).symm
+          have hS_eq : ∑ i : S, ∑ j : T, ‖B i.val j.val‖ ^ 2 = ∑ i ∈ S, ∑ j : T, ‖B i j.val‖ ^ 2 :=
+            (Finset.sum_subtype S (fun _ ↦ by simp) (fun i ↦ ∑ j : T, ‖B i j.val‖ ^ 2)).symm
           rw [hS_eq]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           exact (Finset.sum_subtype T (fun _ ↦ by simp) (fun j ↦ ‖B i j‖ ^ 2)).symm
@@ -758,9 +764,9 @@ private lemma offDiag_bool_outer_sq_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
         = ∑ i1 : S, ∑ i2 : S, ∫ ω, ‖v (YT ω) i1‖ ^ 2 * ‖v (YT ω) i2‖ ^ 2 ∂P :=
           Finset.sum_congr rfl fun i1 _ ↦ integral_finsetSum _ fun i2 _ ↦ h_each_int i1 i2
       _ ≤ ∑ i1 : S, ∑ i2 : S,
-            (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.1 j.1‖ ^ 2) * (∑ j : T, ‖B i2.1 j.1‖ ^ 2) :=
+            (M4 + 3 * s ^ 2) * (∑ j : T, ‖B i1.val j.val‖ ^ 2) * (∑ j : T, ‖B i2.val j.val‖ ^ 2) :=
           Finset.sum_le_sum fun i1 _ ↦ Finset.sum_le_sum fun i2 _ ↦ h_each i1 i2
-      _ = (M4 + 3 * s ^ 2) * (∑ i : S, ∑ j : T, ‖B i.1 j.1‖ ^ 2) ^ 2 := by
+      _ = (M4 + 3 * s ^ 2) * (∑ i : S, ∑ j : T, ‖B i.val j.val‖ ^ 2) ^ 2 := by
           simp_rw [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]; ring
       _ ≤ (M4 + 3 * s ^ 2) * (‖B‖ ^ 2) ^ 2 :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀
@@ -797,17 +803,17 @@ private lemma offDiag_bool_fourth_moment_le {Ω ι : Type*} [MeasurableSpace Ω]
     have h1 := (Finset.mem_filter.mp hS).2
     have h2 := (Finset.mem_filter.mp hT).2
     rw [h1] at h2; cases h2
-  let YS : Ω → S → ℂ := fun ω i ↦ X i.1 ω
-  let YT : Ω → T → ℂ := fun ω j ↦ X j.1 ω
-  have hYS_meas : AEMeasurable YS P := aemeasurable_pi_iff.2 fun i ↦ hX_meas i.1
-  have hYT_meas : AEMeasurable YT P := aemeasurable_pi_iff.2 fun j ↦ hX_meas j.1
+  let YS : Ω → S → ℂ := fun ω i ↦ X i.val ω
+  let YT : Ω → T → ℂ := fun ω j ↦ X j.val ω
+  have hYS_meas : AEMeasurable YS P := aemeasurable_pi_iff.2 fun i ↦ hX_meas i.val
+  have hYT_meas : AEMeasurable YT P := aemeasurable_pi_iff.2 fun j ↦ hX_meas j.val
   have hind_ST : IndepFun YT YS P := hindep.indepFun_finset₀ T S hdisj.symm hX_meas
-  let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.1 j.1 * yT j
+  let v : (T → ℂ) → S → ℂ := fun yT i ↦ ∑ j : T, B i.val j.val * yT j
   have hv_eq (ω : Ω) : Oδ ω = ∑ i : S, star (YS ω i) * v (YT ω) i := by
     dsimp only [Oδ, v, YS, YT]
     rw [← Finset.sum_coe_sort S (fun i ↦ star (X i ω) * ∑ j ∈ T, B i j * X j ω)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    congr 1; exact (Finset.sum_coe_sort T (fun j ↦ B i.1 j * X j ω)).symm
+    congr 1; exact (Finset.sum_coe_sort T (fun j ↦ B i.val j * X j ω)).symm
   let Φ_enn : (T → ℂ) × (S → ℂ) → ℝ≥0∞ := fun p ↦
     ENNReal.ofReal (‖∑ i : S, star (p.2 i) * v p.1 i‖ ^ 4)
   have hΦ_meas : Measurable Φ_enn := by dsimp only [Φ_enn, v]; fun_prop
@@ -822,11 +828,11 @@ private lemma offDiag_bool_fourth_moment_le {Ω ι : Type*} [MeasurableSpace Ω]
       lintegral_prod _ hΦ_meas.aemeasurable]
   have hv_mem (i : S) : MemLp (fun ω ↦ v (YT ω) i) 4 P :=
     (memLp_finsetSum' (Finset.univ : Finset T) fun (j : T) _ ↦
-      (hmem4 j.1).const_mul (B i.1 j.1)).ae_eq
+      (hmem4 j.val).const_mul (B i.val j.val)).ae_eq
       (.of_forall fun ω ↦ by
         dsimp only [v, YT]
         exact Finset.sum_apply ω (Finset.univ : Finset T)
-          (fun (j : T) ω ↦ B i.1 j.1 * X j.1 ω))
+          (fun (j : T) ω ↦ B i.val j.val * X j.val ω))
   have hv_sq_mem (i : S) : MemLp (fun ω ↦ ‖v (YT ω) i‖ ^ 2) 2 P := by
     simpa only [sq] using memLp_two_mul_of_memLp_four (hv_mem i).norm (hv_mem i).norm
   have hv_sum_int :

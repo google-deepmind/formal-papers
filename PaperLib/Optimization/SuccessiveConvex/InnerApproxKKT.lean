@@ -46,6 +46,12 @@ inequality-constrained nonlinear programs (Marks and Wright, *Operations Researc
 - `Optimization.NonlinearProgram.exists_isKKTPoint_of_innerApprox_subseq`
 - `Optimization.exists_nonconvex_innerApprox_isKKTPoint_fin2`
 - `Optimization.exists_concave_min_no_slater_not_isKKTPoint_fin1`
+
+## References
+
+* Jaehyup Seong, Juha Park, Juhwan Lee, Jungwoo Lee, Jung-Bin Kim, et al., *Rate-Matching
+  Framework for RSMA-Enabled Multibeam LEO Satellite Communications*, arXiv:2502.05535 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section

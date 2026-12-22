@@ -71,6 +71,11 @@ edge-distance and unique-nearest-point niceness predicates:
   `EuclideanGeometry.PlanarBox.isNice_iff_existsUnique`,
   `EuclideanGeometry.exists_isNoncrossingTour_unitCube`,
   `EuclideanGeometry.exists_isNice_unitSquareBox`.
+
+## References
+
+* Bodo Manthey, Jesse van Rhijn, *Approximation Ineffectiveness of a Tour-Untangling Heuristic*,
+  arXiv:2302.11264 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,17 +141,17 @@ private lemma dist_add_lt_of_planarCross_ne_zero {u v : EuclideanSpace ℝ (Fin 
   nlinarith [norm_nonneg (u + v), norm_nonneg u, norm_nonneg v]
 
 private def cyclicNext {n : ℕ} (i : Fin n) : Fin n :=
-  ⟨(i.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
+  ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
 
 private lemma cyclicNext_injective {n : ℕ} : Function.Injective (cyclicNext (n := n)) := by
   intro i j hij
-  have hmod : (i.1 + 1) % n = (j.1 + 1) % n := congrArg Fin.val hij
+  have hmod : (i.val + 1) % n = (j.val + 1) % n := congrArg Fin.val hij
   ext
-  by_cases hi : i.1 + 1 < n <;> by_cases hj : j.1 + 1 < n
+  by_cases hi : i.val + 1 < n <;> by_cases hj : j.val + 1 < n
   · rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at hmod; omega
-  · have hj' : j.1 + 1 = n := by omega
+  · have hj' : j.val + 1 = n := by omega
     rw [Nat.mod_eq_of_lt hi, hj', Nat.mod_self] at hmod; omega
-  · have hi' : i.1 + 1 = n := by omega
+  · have hi' : i.val + 1 = n := by omega
     rw [hi', Nat.mod_self, Nat.mod_eq_of_lt hj] at hmod; omega
   · omega
 
@@ -472,9 +477,9 @@ def IsNoncrossingTour {n : ℕ} (x : Fin n → EuclideanSpace ℝ (Fin 2))
   Function.Injective x ∧
     ∀ i j : Fin n, i ≠ j →
       SegmentsNoncrossing (x (σ i))
-        (x (σ ⟨(i.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩))
+        (x (σ ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩))
         (x (σ j))
-        (x (σ ⟨(j.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.2)⟩))
+        (x (σ ⟨(j.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt)⟩))
 
 /-- Definitional unfolding of `EuclideanGeometry.IsNoncrossingTour`. -/
 theorem isNoncrossingTour_def {n : ℕ} (x : Fin n → EuclideanSpace ℝ (Fin 2))
@@ -483,9 +488,9 @@ theorem isNoncrossingTour_def {n : ℕ} (x : Fin n → EuclideanSpace ℝ (Fin 2
       Function.Injective x ∧
         ∀ i j : Fin n, i ≠ j →
           SegmentsNoncrossing (x (σ i))
-            (x (σ ⟨(i.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩))
+            (x (σ ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩))
             (x (σ j))
-            (x (σ ⟨(j.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.2)⟩)) :=
+            (x (σ ⟨(j.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt)⟩)) :=
   Iff.rfl
 
 /-- Characterization of `EuclideanGeometry.IsNoncrossingTour`. -/
@@ -496,9 +501,9 @@ theorem isNoncrossingTour_iff {n : ℕ} {x : Fin n → EuclideanSpace ℝ (Fin 2
       Function.Injective x ∧
         ∀ i j : Fin n, i ≠ j →
           SegmentsNoncrossing (x (σ i))
-            (x (σ ⟨(i.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩))
+            (x (σ ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩))
             (x (σ j))
-            (x (σ ⟨(j.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.2)⟩)) :=
+            (x (σ ⟨(j.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt)⟩)) :=
   Iff.rfl
 
 /-- The supremum of Euclidean lengths over all noncrossing Hamiltonian tours on `x` (defaulting
@@ -545,7 +550,7 @@ theorem worstNoncrossingTourLength_le_mul_sqrt_two {n : ℕ}
     rintro _ ⟨σ, _, rfl⟩
     rw [ProbabilityTheory.cycleTourLength_def]
     calc
-      ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.1 + 1) % n, _⟩))
+      ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.val + 1) % n, _⟩))
           ≤ ∑ _i : Fin n, Real.sqrt 2 := by
             refine Finset.sum_le_sum fun i _ ↦ ?_
             simpa using EuclideanSpace.dist_le_sqrt_of_mem_unitCube (hx _) (hx _)
@@ -596,7 +601,7 @@ private lemma segImg_disjoint_iff {u₁ v₁ u₂ v₂ : EuclideanSpace ℝ (Fin
     let q : ℝ × ℝ := ((q₁ : ℝ), (q₂ : ℝ))
     have hmin' : ∀ a ∈ K, dist ((1 - s₀) • u₁ + s₀ • v₁) ((1 - t₀) • u₂ + t₀ • v₂) ≤
         dist ((1 - a.1) • u₁ + a.1 • v₁) ((1 - a.2) • u₂ + a.2 • v₂) := hmin
-    exact hm.trans_le (hmin' q ⟨q₁.2, q₂.2⟩)
+    exact hm.trans_le (hmin' q ⟨q₁.property, q₂.property⟩)
   · rintro ⟨m, hm⟩
     ext p
     simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
@@ -752,8 +757,8 @@ theorem measurableSet_isNoncrossingTour (n : ℕ) (σ : Equiv.Perm (Fin n)) :
         rintro ⟨hx, hnc⟩
         let i₀ : Fin 2 := ⟨0, by omega⟩; let i₁ : Fin 2 := ⟨1, by omega⟩
         have hnc01 := hnc i₀ i₁ (by decide)
-        have hc0 : (⟨(i₀.1 + 1) % 2, Nat.mod_lt _ (by omega)⟩ : Fin 2) = i₁ := by decide
-        have hc1 : (⟨(i₁.1 + 1) % 2, Nat.mod_lt _ (by omega)⟩ : Fin 2) = i₀ := by decide
+        have hc0 : (⟨(i₀.val + 1) % 2, Nat.mod_lt _ (by omega)⟩ : Fin 2) = i₁ := by decide
+        have hc1 : (⟨(i₁.val + 1) % 2, Nat.mod_lt _ (by omega)⟩ : Fin 2) = i₀ := by decide
         rw [hc0, hc1] at hnc01
         have hmid : midpoint ℝ (x (σ i₀)) (x (σ i₁)) ∈
             segment ℝ (x (σ i₀)) (x (σ i₁)) ∩ segment ℝ (x (σ i₁)) (x (σ i₀)) :=
@@ -842,7 +847,7 @@ theorem measurable_worstNoncrossingTourLength (n : ℕ) :
         let S : Finset (Equiv.Perm (Fin n)) :=
           Finset.univ.filter (fun σ ↦ IsNoncrossingTour x σ)
         have hSne : S.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hemp
           have himg_emp : {σ | IsNoncrossingTour x σ} = ∅ := by
             ext σ; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -873,8 +878,8 @@ theorem measurable_worstNoncrossingTourLength (n : ℕ) :
 /-! #### Existence of noncrossing Hamiltonian paths via 2-opt uncrossing -/
 
 private def subsegRev {m : ℕ} (L R : ℕ) (hR : R < m) : Equiv.Perm (Fin m) where
-  toFun k := if h : L ≤ k.1 ∧ k.1 ≤ R then ⟨L + R - k.1, by omega⟩ else k
-  invFun k := if h : L ≤ k.1 ∧ k.1 ≤ R then ⟨L + R - k.1, by omega⟩ else k
+  toFun k := if h : L ≤ k.val ∧ k.val ≤ R then ⟨L + R - k.val, by omega⟩ else k
+  invFun k := if h : L ≤ k.val ∧ k.val ≤ R then ⟨L + R - k.val, by omega⟩ else k
   left_inv k := by
     dsimp only; split_ifs with h1 h2
     · ext; dsimp only; omega
@@ -887,8 +892,8 @@ private def subsegRev {m : ℕ} (L R : ℕ) (hR : R < m) : Equiv.Perm (Fin m) wh
     · rfl
 
 private def edgeFlip {m : ℕ} (L R : ℕ) (hR : R ≤ m) : Equiv.Perm (Fin m) where
-  toFun e := if h : L ≤ e.1 ∧ e.1 < R then ⟨L + R - 1 - e.1, by omega⟩ else e
-  invFun e := if h : L ≤ e.1 ∧ e.1 < R then ⟨L + R - 1 - e.1, by omega⟩ else e
+  toFun e := if h : L ≤ e.val ∧ e.val < R then ⟨L + R - 1 - e.val, by omega⟩ else e
+  invFun e := if h : L ≤ e.val ∧ e.val < R then ⟨L + R - 1 - e.val, by omega⟩ else e
   left_inv e := by
     dsimp only; split_ifs with h1 h2
     · ext; dsimp only; omega
@@ -901,19 +906,19 @@ private def edgeFlip {m : ℕ} (L R : ℕ) (hR : R ≤ m) : Equiv.Perm (Fin m) w
     · rfl
 
 private lemma subsegRev_apply_of_not_mem {m L R : ℕ} {hR : R < m} {k : Fin m}
-    (hk : ¬ (L ≤ k.1 ∧ k.1 ≤ R)) : subsegRev L R hR k = k := by
+    (hk : ¬ (L ≤ k.val ∧ k.val ≤ R)) : subsegRev L R hR k = k := by
   simp only [subsegRev, Equiv.coe_fn_mk]; split_ifs; rfl
 
 private lemma subsegRev_apply_of_mem {m L R : ℕ} {hR : R < m} {k : Fin m}
-    (hk : L ≤ k.1 ∧ k.1 ≤ R) : subsegRev L R hR k = ⟨L + R - k.1, by omega⟩ := by
+    (hk : L ≤ k.val ∧ k.val ≤ R) : subsegRev L R hR k = ⟨L + R - k.val, by omega⟩ := by
   simp only [subsegRev, Equiv.coe_fn_mk]; split_ifs; rfl
 
 private lemma edgeFlip_apply_of_not_mem {m L R : ℕ} {hR : R ≤ m} {e : Fin m}
-    (he : ¬ (L ≤ e.1 ∧ e.1 < R)) : edgeFlip L R hR e = e := by
+    (he : ¬ (L ≤ e.val ∧ e.val < R)) : edgeFlip L R hR e = e := by
   simp only [edgeFlip, Equiv.coe_fn_mk]; split_ifs; rfl
 
 private lemma edgeFlip_apply_of_mem {m L R : ℕ} {hR : R ≤ m} {e : Fin m}
-    (he : L ≤ e.1 ∧ e.1 < R) : edgeFlip L R hR e = ⟨L + R - 1 - e.1, by omega⟩ := by
+    (he : L ≤ e.val ∧ e.val < R) : edgeFlip L R hR e = ⟨L + R - 1 - e.val, by omega⟩ := by
   simp only [edgeFlip, Equiv.coe_fn_mk]; split_ifs; rfl
 
 private lemma exists_perm_endpoints {n : ℕ} {s t : Fin (n + 2)} (hst : s ≠ t) :
@@ -933,8 +938,8 @@ private lemma exists_perm_endpoints {n : ℕ} {s t : Fin (n + 2)} (hst : s ≠ t
 private lemma pathLength_subsegRev_eq {n : ℕ}
     (x : Fin (n + 2) → EuclideanSpace ℝ (Fin 2))
     (σ : Equiv.Perm (Fin (n + 2)))
-    {e₁ e₂ : Fin (n + 1)} (hadj : e₁.1 + 1 < e₂.1) :
-    let rev := subsegRev (e₁.1 + 1) e₂.1 (Nat.lt_succ_of_lt e₂.2)
+    {e₁ e₂ : Fin (n + 1)} (hadj : e₁.val + 1 < e₂.val) :
+    let rev := subsegRev (e₁.val + 1) e₂.val (Nat.lt_succ_of_lt e₂.isLt)
     let τ := σ * rev
     pathLength x τ +
         (dist (x (σ e₁.castSucc)) (x (σ e₁.succ)) +
@@ -944,8 +949,8 @@ private lemma pathLength_subsegRev_eq {n : ℕ}
           dist (x (σ e₁.succ)) (x (σ e₂.succ))) := by
   intro rev τ
   have he12 : e₁ ≠ e₂ := fun h ↦ by omega
-  let L := e₁.1 + 1; let R := e₂.1
-  let φ := edgeFlip L R e₂.2.le
+  let L := e₁.val + 1; let R := e₂.val
+  let φ := edgeFlip L R e₂.isLt.le
   let f : Fin (n + 1) → ℝ := fun e ↦ dist (x (σ e.castSucc)) (x (σ e.succ))
   let g : Fin (n + 1) → ℝ := fun e ↦ dist (x (τ e.castSucc)) (x (τ e.succ))
   have hge₁ : g e₁ = dist (x (σ e₁.castSucc)) (x (σ e₂.castSucc)) := by
@@ -966,10 +971,10 @@ private lemma pathLength_subsegRev_eq {n : ℕ}
     intro e he
     have he2 : e ≠ e₂ := (Finset.mem_erase.mp he).1
     have he1 : e ≠ e₁ := (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1
-    have hval1 : e.1 ≠ e₁.1 := fun h ↦ he1 (Fin.ext h)
-    have hval2 : e.1 ≠ e₂.1 := fun h ↦ he2 (Fin.ext h)
-    by_cases hmid : L ≤ e.1 ∧ e.1 < R
-    · have hφe : φ e = ⟨L + R - 1 - e.1, by omega⟩ := edgeFlip_apply_of_mem hmid
+    have hval1 : e.val ≠ e₁.val := fun h ↦ he1 (Fin.ext h)
+    have hval2 : e.val ≠ e₂.val := fun h ↦ he2 (Fin.ext h)
+    by_cases hmid : L ≤ e.val ∧ e.val < R
+    · have hφe : φ e = ⟨L + R - 1 - e.val, by omega⟩ := edgeFlip_apply_of_mem hmid
       have hc1 : rev e.castSucc = (φ e).succ := by
         rw [subsegRev_apply_of_mem (by dsimp [L, R]; omega), hφe]; ext; dsimp; omega
       have hc2 : rev e.succ = (φ e).castSucc := by
@@ -1010,14 +1015,14 @@ private lemma path_minimizer_edges_noncrossing_of_lt {n : ℕ}
     {e₁ e₂ : Fin (n + 1)} (hlt : e₁ < e₂) :
     SegmentsNoncrossing (x (σ e₁.castSucc)) (x (σ e₁.succ))
       (x (σ e₂.castSucc)) (x (σ e₂.succ)) := by
-  by_cases hadj : e₁.1 + 1 = e₂.1
+  by_cases hadj : e₁.val + 1 = e₂.val
   · have hsuc : e₁.succ = e₂.castSucc := by ext; simp [hadj]
     rw [← hsuc]
     have h12 : σ e₁.succ ≠ σ e₁.castSucc := σ.injective.ne (by simp [Fin.ext_iff])
     have h13 : σ e₁.succ ≠ σ e₂.succ := σ.injective.ne (by simp [Fin.ext_iff]; omega)
     have h23 : σ e₁.castSucc ≠ σ e₂.succ := σ.injective.ne (by simp [Fin.ext_iff]; omega)
     exact (segmentsNoncrossing_of_not_collinear_shared (hcol _ _ _ h12 h13 h23)).2.swap_left
-  · have hadj' : e₁.1 + 1 < e₂.1 := by omega
+  · have hadj' : e₁.val + 1 < e₂.val := by omega
     by_contra hcross
     let a := x (σ e₁.castSucc); let b := x (σ e₁.succ)
     let c := x (σ e₂.castSucc); let d := x (σ e₂.succ)
@@ -1033,7 +1038,7 @@ private lemma path_minimizer_edges_noncrossing_of_lt {n : ℕ}
     have h2opt := not_segmentsNoncrossing_swap_and_dist_lt
       (hcol _ _ _ hi12 hi13 hi23) (hcol _ _ _ hi12 hi14 hi24)
       (hcol _ _ _ hi13 hi14 hi34) (hcol _ _ _ hi23 hi24 hi34) hinter
-    let rev := subsegRev (e₁.1 + 1) e₂.1 (Nat.lt_succ_of_lt e₂.2)
+    let rev := subsegRev (e₁.val + 1) e₂.val (Nat.lt_succ_of_lt e₂.isLt)
     let τ := σ * rev
     have hτ0 : τ 0 = σ 0 := by
       have hr0 : rev 0 = 0 := subsegRev_apply_of_not_mem (by dsimp; omega)
@@ -1388,8 +1393,8 @@ theorem exists_isNoncrossingTour_unitCube :
   let fx : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] ℝ := (EuclideanSpace.proj (0 : Fin 2)).toLinearMap
   let fy : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] ℝ := (EuclideanSpace.proj (1 : Fin 2)).toLinearMap
   have hlt : ∀ {i j : Fin 4}, i < j →
-      SegmentsNoncrossing (x i) (x ⟨(i.1 + 1) % 4, Nat.mod_lt _ (by omega)⟩)
-        (x j) (x ⟨(j.1 + 1) % 4, Nat.mod_lt _ (by omega)⟩) := by
+      SegmentsNoncrossing (x i) (x ⟨(i.val + 1) % 4, Nat.mod_lt _ (by omega)⟩)
+        (x j) (x ⟨(j.val + 1) % 4, Nat.mod_lt _ (by omega)⟩) := by
     rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
     simp only [Fin.lt_def] at hij
     interval_cases i <;> interval_cases j <;> try omega

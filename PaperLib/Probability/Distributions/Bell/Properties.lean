@@ -78,6 +78,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   & Sons, 2005, §4.10.1, `doi:10.1002/0471715816`, `ISBN 978-0-471-27246-5`.
 - J. Grandell, *Mixed Poisson Processes*, Chapman & Hall, 1997,
   `doi:10.1007/978-1-4899-3117-7`, `ISBN 978-0-412-78700-3`.
+* Ying Wang, Shuang Chen, Lianyong Qian, *Bell-INGARCH Model*, arXiv:2311.11352 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -275,7 +277,7 @@ theorem bellMeanInv_zero : bellMeanInv 0 = 0 := by
 theorem bellMeanInv_pos_iff {m : ℝ≥0} : 0 < bellMeanInv m ↔ 0 < m := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · by_contra hm
-    have hm0 : m = 0 := le_zero_iff.mp (not_lt.mp hm)
+    have hm0 : m = 0 := nonpos_iff_eq_zero.mp (not_lt.mp hm)
     subst hm0
     simp at h
   · rw [← bellMeanInv_zero, bellMeanInv_def, bellMeanInv_def]
@@ -724,7 +726,7 @@ theorem tendsto_pgf_bellMeasure_convolutionPower (lam : ℝ≥0) (s : ℝ) :
         Real.exp ((n : ℝ) * (Real.exp (s * ((lam : ℝ) / (n : ℝ))) -
           Real.exp ((lam : ℝ) / (n : ℝ)))) := by
     rw [pgf_id_convolutionPower _ s (integrable_pow_bellMeasure _ s) n, pgf_id_bellMeasure,
-      ← Real.exp_nat_mul]
+      ← exp_natCast_mul]
     simp [NNReal.coe_div]
   simp_rw [hpgf]
   let f : ℝ → ℝ := fun u ↦ Real.exp (s * (lam : ℝ) * u) - Real.exp ((lam : ℝ) * u)

@@ -39,6 +39,11 @@ convergence of the uniform part $Y_A$ at $z = 0$ when all eigenvalues of $A(0)$ 
   base and non-constant unipotent witnesses proved under standard Lean axioms.
 - `LaurentSeries.DiscAnalyticElement.not_hasGenericDiscSolution_inv_natCast_prime`: sharpness
   counterexample proved under standard Lean axioms when nilpotency of $A(0)$ is omitted.
+
+## References
+
+* Daniel Vargas-Montoya, *On the Algebraic Independence of $E$- and $G$-Functions, I: A $p$-adic
+  Criterion*, arXiv:2502.00768 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +220,7 @@ private lemma amiceScaledHasse_ofPolynomial_mem_range (k : ℕ) (P : L[X]) :
   split_ifs with hn
   · simp only [Pk, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply]
     by_cases hle : n.toNat < P.natDegree + 1
-    · rw [Finset.sum_eq_single n.toNat (fun b _ hb ↦ ite_eq_right_iff.mpr fun h ↦ (hb h).elim)
+    · rw [Finset.sum_eq_single n.toNat (fun b _ hb ↦ ite_eq_right_iff.mpr fun h ↦ (hb h.symm).elim)
         (fun h ↦ (h (Finset.mem_range.mpr hle)).elim), ite_eq_left_iff.mpr fun h ↦ (h rfl).elim]
       have hcast : (intBinomAux n k : L) = ((n.toNat).choose k : L) := by
         conv_lhs => rw [← Int.toNat_of_nonneg hn, intBinomAux_natCast, Int.cast_natCast]
@@ -272,7 +277,8 @@ noncomputable def scaledHasse (k : ℕ) : AnalyticElement L →L[L] AnalyticElem
         closure_mono (by
           rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
           exact amiceScaledHasse_ofRatFunc_mem_range k r)
-          (image_closure_subset_closure_image (amiceScaledHasse k).continuous ⟨f.val, f.2, rfl⟩)⟩
+          (image_closure_subset_closure_image (amiceScaledHasse k).continuous
+            ⟨f.val, f.property, rfl⟩)⟩
       map_add' := fun f g ↦ AnalyticElement.ext (map_add (amiceScaledHasse k) f.val g.val)
       map_smul' := fun c f ↦ AnalyticElement.ext (map_smul (amiceScaledHasse k) c f.val) }
     1 fun f ↦ by rw [one_mul]; exact norm_amiceScaledHasse_le k f.val
@@ -363,21 +369,21 @@ theorem genericDiscHom_injective : Function.Injective (genericDiscHom (L := L)) 
 noncomputable def genericDiscEulerDeriv :
     Derivation ℤ (PowerSeries.OnOpenDisc.subring (AnalyticElement L) 1)
       (PowerSeries.OnOpenDisc.subring (AnalyticElement L) 1) where
-  toFun g := ⟨psShiftedAux (AnalyticElement L) g.1,
+  toFun g := ⟨psShiftedAux (AnalyticElement L) g.val,
     PowerSeries.OnOpenDisc.mem_subring.mpr <| by
       rw [psShiftedAux_eq]
       exact (PowerSeries.onOpenDisc_one.add PowerSeries.onOpenDisc_X).mul
-        (PowerSeries.OnOpenDisc.mem_subring.mp g.2).derivative⟩
-  map_add' f g := Subtype.ext <| map_add (psShiftedAux (AnalyticElement L)) f.1 g.1
-  map_smul' c f := Subtype.ext <| map_zsmul (psShiftedAux (AnalyticElement L)) c f.1
+        (PowerSeries.OnOpenDisc.mem_subring.mp g.property).derivative⟩
+  map_add' f g := Subtype.ext <| map_add (psShiftedAux (AnalyticElement L)) f.val g.val
+  map_smul' c f := Subtype.ext <| map_zsmul (psShiftedAux (AnalyticElement L)) c f.val
   map_one_eq_zero' := Subtype.ext <| (psShiftedAux (AnalyticElement L)).map_one_eq_zero
-  leibniz' f g := Subtype.ext <| (psShiftedAux (AnalyticElement L)).leibniz f.1 g.1
+  leibniz' f g := Subtype.ext <| (psShiftedAux (AnalyticElement L)).leibniz f.val g.val
 
 @[simp] theorem coe_genericDiscEulerDeriv
     (g : PowerSeries.OnOpenDisc.subring (AnalyticElement L) 1) :
     (genericDiscEulerDeriv g : (AnalyticElement L)⟦X⟧) =
-      (1 + PowerSeries.X) * PowerSeries.derivative g.1 :=
-  psShiftedAux_eq (AnalyticElement L) g.1
+      (1 + PowerSeries.X) * PowerSeries.derivative g.val :=
+  psShiftedAux_eq (AnalyticElement L) g.val
 
 /-- Intertwining identity $(1 + X)\frac{d}{dX}(\iota_1(f)) = \iota_1(\delta f)$. -/
 @[simp] theorem genericDiscEulerDeriv_genericDiscHom (f : AnalyticElement L) :
@@ -437,12 +443,12 @@ section DiscHasse
 variable {L : Type u} [NormedField L] [IsUltrametricDist L] [CompleteSpace L] [IsAlgClosed L]
 
 private lemma scaledHasse_mem_discAnalyticElement (g : DiscAnalyticElement L L) (k : ℕ) :
-    AnalyticElement.scaledHasse k g.1 ∈ DiscAnalyticElement L L := by
+    AnalyticElement.scaledHasse k g.val ∈ DiscAnalyticElement L L := by
   rw [mem_discAnalyticElement_iff (fun _ : L ↦ rfl)]
   intro m hm
-  have hgm : g.1.val.coeff m = 0 :=
-    (mem_discAnalyticElement_iff (fun _ : L ↦ rfl) g.1).mp g.2 m hm
-  change (AnalyticElement.intBinomAux m k : L) * g.1.val.coeff m = 0
+  have hgm : g.val.val.coeff m = 0 :=
+    (mem_discAnalyticElement_iff (fun _ : L ↦ rfl) g.val).mp g.property m hm
+  change (AnalyticElement.intBinomAux m k : L) * g.val.val.coeff m = 0
   rw [hgm, mul_zero]
 
 end DiscHasse
@@ -482,8 +488,8 @@ theorem hasGenericDiscSolution_iff_exists_onOpenDisc_uniformPart
       exact scaledHasse_mem_discAnalyticElement g k)
     (fun g k m ↦ by
       rw [AnalyticElement.coeff_genericDiscHom]
-      change (AnalyticElement.intBinomAux (m : ℤ) k : L) * g.1.val.coeff (m : ℤ) =
-        (m.choose k : L) * g.1.val.coeff (m : ℤ)
+      change (AnalyticElement.intBinomAux (m : ℤ) k : L) * g.val.val.coeff (m : ℤ) =
+        (m.choose k : L) * g.val.val.coeff (m : ℤ)
       rw [AnalyticElement.intBinomAux_natCast, Int.cast_natCast])
     A hnil
   refine Iff.trans ?_ hcore
@@ -604,14 +610,14 @@ theorem hasGenericDiscSolution_unipotent_monomial {L : Type u}
           A.map (DiscAnalyticElement.toPowerSeries fun _ ↦ rfl) * Y -
             Y * (A.map (fun g ↦ PowerSeries.C ((g : AnalyticElement L).val.coeff 0))) := by
   intro zE0 A
-  let zE : AnalyticElement L := zE0.1
+  let zE : AnalyticElement L := zE0.val
   have hz_coeff : ∀ n : ℤ, zE.val.coeff n = if n = 1 then 1 else 0 := fun n ↦ by
     change (AmiceRing.ofRatFunc (RatFunc.X : RatFunc L)).coeff n = _
     rw [← RatFunc.algebraMap_X, AmiceRing.ofRatFunc_algebraMap, AmiceRing.coeff_ofPolynomial]
     split_ifs with hn h1 h1
     · obtain rfl : n = 1 := h1; simp
     · have hne : n.toNat ≠ 1 := fun h ↦ h1 (by omega)
-      simp [Polynomial.coeff_X, hne.symm]
+      simp [Polynomial.coeff_X, hne]
     · omega
     · rfl
   have hz0 : zE.val.coeff 0 = 0 := by rw [hz_coeff 0]; simp
@@ -744,11 +750,11 @@ theorem not_hasGenericDiscSolution_inv_natCast_prime
       split_ifs with hm h0 <;> first | rfl | omega
     simp [A, pinvE0, hps]
   · rintro ⟨U, hU⟩
-    let u : (AnalyticElement L)⟦X⟧ := (U.val 0 0).1
-    have hu_disc : u.OnOpenDisc 1 := PowerSeries.OnOpenDisc.mem_subring.mp (U.val 0 0).2
+    let u : (AnalyticElement L)⟦X⟧ := (U.val 0 0).val
+    have hu_disc : u.OnOpenDisc 1 := PowerSeries.OnOpenDisc.mem_subring.mp (U.val 0 0).property
     have hu0_ne : u.coeff 0 ≠ 0 := by
       have hmul := congrArg (fun M : Matrix (Fin 1) (Fin 1) _ ↦
-        PowerSeries.constantCoeff (M 0 0).1) (Units.mul_inv U)
+        PowerSeries.constantCoeff (M 0 0).val) (Units.mul_inv U)
       simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.one_apply_eq, Subring.coe_mul,
         Subring.coe_one, map_mul, map_one, ← PowerSeries.coeff_zero_eq_constantCoeff_apply] at hmul
       exact left_ne_zero_of_mul_eq_one hmul
@@ -856,7 +862,7 @@ theorem not_mem_discAnalyticElement_inv_X_of_eulerDeriv_neg_one {L : Type u}
     split_ifs with hn h1 h1
     · obtain rfl : n = 1 := h1; simp
     · have hne : n.toNat ≠ 1 := fun h ↦ h1 (by omega)
-      simp [Polynomial.coeff_X, hne.symm]
+      simp [Polynomial.coeff_X, hne]
     · omega
     · rfl
   have hprod : AnalyticElement.ofRatFunc (RatFunc.X : RatFunc L) *

@@ -46,6 +46,11 @@ corollaries.
   `BooleanFunction.park_pham_kahn_kalai_sandwich`,
   `BooleanFunction.one_half_le_pBiasedMeasure_of_park_pham`,
   `BooleanFunction.park_pham_cliqueFamily`
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *A Proof of the Kahn-Kalai Conjecture*, arXiv:2203.17207 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,7 +174,7 @@ lemma isPSmall_zero_of_empty_notMem [Finite X] {ℱ : Set (Finset X)} (hE : ∅ 
     ⟨A, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hA⟩, subset_rfl⟩, ?_⟩
   rw [Finset.sum_eq_zero]; · norm_num
   intro S hS
-  exact zero_pow (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr
+  exact zero_pow (Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp
     fun hEq ↦ hE (hEq ▸ (Finset.mem_filter.mp hS).2)))
 end UpperClosureAndPSmall
 
@@ -185,7 +190,7 @@ lemma exists_pos_isPSmall (hℱ : IsNontrivialUpperSet ℱ) :
   refine ⟨1 / (2 * (Fintype.card X : ℝ)), by positivity,
     (div_le_one (by positivity)).mpr (by linarith),
     ⟨Finset.univ.image (fun x : X ↦ ({x} : Finset X)), fun A hA ↦ ?_, ?_⟩⟩
-  · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr fun hEq ↦ hℱ.empty_notMem (hEq ▸ hA)
+  · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp fun hEq ↦ hℱ.empty_notMem (hEq ▸ hA)
     exact ⟨{x}, Finset.mem_image_of_mem _ (Finset.mem_univ x), Finset.singleton_subset_iff.mpr hx⟩
   · rw [Finset.sum_image (fun _ _ _ _ hEq ↦ Finset.singleton_injective hEq)]
     simp only [Finset.card_singleton, pow_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -761,7 +766,7 @@ private lemma card_filter_subset_graphOf_le {n m : ℕ} (hm : 1 ≤ m) (S : Fins
     have hDCard : D.card = n - S.card := by rw [Finset.card_compl, Fintype.card_fin, hImgCard]
     have hSLen : S.card ≤ n := by
       rw [← hImgCard]; exact (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
-    let φ : (Fin n → Fin m) → (D → Fin m) := fun f i ↦ f i.1
+    let φ : (Fin n → Fin m) → (D → Fin m) := fun f i ↦ f i.val
     have hφInj : Set.InjOn φ (F : Set (Fin n → Fin m)) := fun f₁ hf₁ f₂ hf₂ hEq ↦ by
       funext i
       by_cases hi : i ∈ S.image Prod.fst
@@ -840,7 +845,7 @@ theorem le_criticalProb_couponCollectorFamily {n m : ℕ} (hn : 2 ≤ n) (hnm : 
     (1 : ℝ) / (n : ℝ) = Real.exp (-Real.log (n : ℝ)) := by
       rw [Real.exp_neg, Real.exp_log hnPos, one_div]
     _ = Real.exp ((m : ℝ) * (-2 * p₀)) := by congr 1; dsimp only [p₀]; field_simp
-    _ = (Real.exp (-2 * p₀)) ^ m := by rw [Real.exp_nat_mul]
+    _ = (Real.exp (-2 * p₀)) ^ m := by rw [Real.exp_natCast_mul]
     _ ≤ (1 - p₀) ^ m :=
       pow_le_pow_left₀ (Real.exp_pos _).le (exp_neg_two_mul_le_one_sub hp₀0 hp₀Half) m
   have hBaseNonneg : 0 ≤ 1 - (1 - p₀) ^ m := by
@@ -849,7 +854,7 @@ theorem le_criticalProb_couponCollectorFamily {n m : ℕ} (hn : 2 ≤ n) (hnm : 
     rw [pBiasedMeasure_couponCollectorFamily]
     calc (1 - (1 - p₀) ^ m) ^ n ≤ (Real.exp (-(1 / (n : ℝ)))) ^ n :=
           pow_le_pow_left₀ hBaseNonneg (by linarith [Real.add_one_le_exp (-(1 / (n : ℝ)))]) n
-      _ = Real.exp ((n : ℝ) * (-(1 / (n : ℝ)))) := (Real.exp_nat_mul _ n).symm
+      _ = Real.exp ((n : ℝ) * (-(1 / (n : ℝ)))) := (Real.exp_natCast_mul n _).symm
       _ = (Real.exp 1)⁻¹ := by
         rw [show (n : ℝ) * (-(1 / (n : ℝ))) = -1 by field_simp, Real.exp_neg]
       _ ≤ 1 / 2 := by
@@ -921,7 +926,7 @@ theorem not_exists_criticalProb_of_not_isUpperSet :
     ℱ.Nonempty ∧ ∅ ∉ ℱ ∧ ¬ IsUpperSet ℱ ∧
       ∀ p ∈ Set.Icc (0 : ℝ) 1, pBiasedMeasure p ℱ < 1 / 2 := by
   refine ⟨⟨{0}, Set.mem_singleton _⟩, ?_, ?_, fun p _ ↦ ?_⟩
-  · simp [Set.mem_singleton_iff, (Finset.singleton_ne_empty (0 : Fin 2)).symm]
+  · exact (Finset.singleton_nonempty (0 : Fin 2)).ne_empty.symm
   · intro hUp
     have hUniv :
         (Finset.univ : Finset (Fin 2)) ∈ ({({0} : Finset (Fin 2))} : Set (Finset (Fin 2))) :=

@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.Polynomial.SymmetricLaurent
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 public import PaperLib.NumberTheory.Supercongruence.PadicCongruence
+public import PaperLib.NumberTheory.Supercongruence.RationalCongruence
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 
@@ -69,6 +70,11 @@ specialization to $p$-adic rational congruences (`Rat.QModEq`):
   `RatFunc.qModEq_prime_sq_of_modEqInt_cyclotomic_sq`,
   `RatFunc.qModEq_prime_sq_of_modEqInt_cyclotomic_sq_eq_div`,
   `RatFunc.not_qModEq_nine_cyclotomic_three_sq_div_X_add_two`
+
+## References
+
+* Mohamed El Bachraoui, *A $q$-microscope for mock-theta denominator patterns*, arXiv:2609.05961
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,234 +206,279 @@ end LaurentPolynomial
 
 namespace RatFunc
 
+/-- Scoped `Polynomial ℤ`-algebra structure on `RatFunc ℚ` induced by `Polynomial.toRatFuncInt`. -/
+noncomputable scoped instance instAlgebraPolynomialIntRatFuncRat :
+    Algebra (Polynomial ℤ) (RatFunc ℚ) :=
+  Polynomial.toRatFuncInt.toRingHom.toAlgebra
+
+private lemma polynomial_rat_exists_int_div (p : Polynomial ℚ) :
+    ∃ (a : Polynomial ℤ) (c : ℕ), c ≠ 0 ∧
+      algebraMap (Polynomial ℚ) (RatFunc ℚ) p =
+        Polynomial.toRatFuncInt a / Polynomial.toRatFuncInt (c : Polynomial ℤ) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨ap, cp, hcp, hEqp⟩ := hp
+    obtain ⟨aq, cq, hcq, hEqq⟩ := hq
+    refine ⟨ap * (cq : Polynomial ℤ) + (cp : Polynomial ℤ) * aq, cp * cq, mul_ne_zero hcp hcq, ?_⟩
+    rw [map_add, hEqp, hEqq, div_add_div _ _
+      (Polynomial.toRatFuncInt_ne_zero (Nat.cast_ne_zero.mpr hcp))
+      (Polynomial.toRatFuncInt_ne_zero (Nat.cast_ne_zero.mpr hcq)),
+      ← map_mul, ← map_mul, ← map_add, ← map_mul, Nat.cast_mul]
+  | monomial n q =>
+    refine ⟨Polynomial.C q.num * Polynomial.X ^ n, q.den, q.den_ne_zero, ?_⟩
+    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, RatFunc.algebraMap_C,
+      RatFunc.algebraMap_X, map_mul, map_pow, Polynomial.toRatFuncInt_C,
+      Polynomial.toRatFuncInt_X, Polynomial.toRatFuncInt_natCast]
+    conv_lhs => rw [← Rat.num_div_den q]
+    rw [map_div₀, map_intCast, map_natCast, div_mul_eq_mul_div]
+
+/-- Scoped `IsFractionRing (Polynomial ℤ) (RatFunc ℚ)` instance via
+`Polynomial.toRatFuncInt`. -/
+noncomputable scoped instance instIsFractionRingPolynomialIntRatFuncRat :
+    IsFractionRing (Polynomial ℤ) (RatFunc ℚ) := by
+  have : FaithfulSMul (Polynomial ℤ) (RatFunc ℚ) :=
+    (faithfulSMul_iff_algebraMap_injective (Polynomial ℤ) (RatFunc ℚ)).mpr
+      Polynomial.toRatFuncInt_injective
+  refine IsFractionRing.of_field (R := Polynomial ℤ) (K := RatFunc ℚ) fun z ↦ ?_
+  obtain ⟨a₁, c₁, hc₁, hNum⟩ := polynomial_rat_exists_int_div z.num
+  obtain ⟨a₂, c₂, hc₂, hDen⟩ := polynomial_rat_exists_int_div z.denom
+  refine ⟨a₁ * (c₂ : Polynomial ℤ), a₂ * (c₁ : Polynomial ℤ), ?_⟩
+  change z = Polynomial.toRatFuncInt (a₁ * (c₂ : Polynomial ℤ)) /
+    Polynomial.toRatFuncInt (a₂ * (c₁ : Polynomial ℤ))
+  have hc₁0 : Polynomial.toRatFuncInt (c₁ : Polynomial ℤ) ≠ 0 :=
+    Polynomial.toRatFuncInt_ne_zero (Nat.cast_ne_zero.mpr hc₁)
+  have hc₂0 : Polynomial.toRatFuncInt (c₂ : Polynomial ℤ) ≠ 0 :=
+    Polynomial.toRatFuncInt_ne_zero (Nat.cast_ne_zero.mpr hc₂)
+  have ha₂0 : Polynomial.toRatFuncInt a₂ ≠ 0 := fun ha₂ ↦ by
+    have hDen0 : algebraMap (Polynomial ℚ) (RatFunc ℚ) z.denom = 0 := by
+      rw [hDen, ha₂, zero_div]
+    exact algebraMap_ne_zero z.denom_ne_zero hDen0
+  conv_lhs => rw [← num_div_denom z, hNum, hDen]
+  rw [map_mul, map_mul]
+  field_simp [hc₁0, hc₂0, ha₂0]
+
 /-- A rational function `R : RatFunc ℚ` is $P(X)$-integral over `ℤ[X]` (`IsModIntegralInt P R`) if
 `R = A₁ / A₂` for integer polynomials `A₁, A₂ : Polynomial ℤ` with `A₂ ≠ 0` and
 `IsRelPrime P A₂`. -/
 @[expose]
 def IsModIntegralInt (P : Polynomial ℤ) (R : RatFunc ℚ) : Prop :=
-  ∃ A₁ A₂ : Polynomial ℤ,
-    A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧ IsRelPrime P A₂
+  IsFractionRing.IsModIntegral (Polynomial ℤ) P R
 
 /-- Definitional unfolding of `RatFunc.IsModIntegralInt`. -/
 theorem isModIntegralInt_def (P : Polynomial ℤ) (R : RatFunc ℚ) :
     IsModIntegralInt P R = (∃ A₁ A₂ : Polynomial ℤ,
       A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧ IsRelPrime P A₂) :=
-  rfl
+  propext ⟨fun ⟨a, b, hb0, hbRel, hR⟩ ↦ ⟨a, b, hb0, hR, hbRel.symm⟩,
+    fun ⟨A₁, A₂, hA₂, hR, hCop⟩ ↦ ⟨A₁, A₂, hA₂, hCop.symm, hR⟩⟩
 
 theorem isModIntegralInt_iff {P : Polynomial ℤ} {R : RatFunc ℚ} :
     IsModIntegralInt P R ↔ ∃ A₁ A₂ : Polynomial ℤ,
       A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧ IsRelPrime P A₂ :=
+  ⟨fun ⟨a, b, hb0, hbRel, hR⟩ ↦ ⟨a, b, hb0, hR, hbRel.symm⟩,
+    fun ⟨A₁, A₂, hA₂, hR, hCop⟩ ↦ ⟨A₁, A₂, hA₂, hCop.symm, hR⟩⟩
+
+/-- Bridge equivalence between `RatFunc.IsModIntegralInt` and `IsFractionRing.IsModIntegral`. -/
+theorem isModIntegralInt_iff_isFractionRing {P : Polynomial ℤ} {R : RatFunc ℚ} :
+    IsModIntegralInt P R ↔ IsFractionRing.IsModIntegral (Polynomial ℤ) P R :=
   Iff.rfl
+
+/-- Two rational functions `A, B : RatFunc ℚ` are congruent modulo `P : Polynomial ℤ` over `ℤ[X]`
+(`ModEqInt P A B`) if `A - B = P * A₁ / A₂` with `A₂ ≠ 0` and `IsRelPrime A₂ P`. -/
+@[expose]
+def ModEqInt (P : Polynomial ℤ) (A B : RatFunc ℚ) : Prop :=
+  IsFractionRing.ModEq (Polynomial ℤ) P A B
 
 /-- A rational function `R : RatFunc ℚ` vanishes modulo `P : Polynomial ℤ` over `ℤ[X]`
 (`IsModZeroInt P R`) if `R = A₁ / A₂` for `A₁, A₂ : Polynomial ℤ` with `A₂ ≠ 0`, `P ∣ A₁`, and
 `IsRelPrime P A₂`. -/
 @[expose]
 def IsModZeroInt (P : Polynomial ℤ) (R : RatFunc ℚ) : Prop :=
-  ∃ A₁ A₂ : Polynomial ℤ,
-    A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧
-      P ∣ A₁ ∧ IsRelPrime P A₂
+  ModEqInt P R 0
 
 /-- Definitional unfolding of `RatFunc.IsModZeroInt`. -/
 theorem isModZeroInt_def (P : Polynomial ℤ) (R : RatFunc ℚ) :
     IsModZeroInt P R = (∃ A₁ A₂ : Polynomial ℤ,
       A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧
-        P ∣ A₁ ∧ IsRelPrime P A₂) := rfl
+        P ∣ A₁ ∧ IsRelPrime P A₂) :=
+  propext ⟨fun ⟨a, b, hb0, hbRel, hR⟩ ↦
+      ⟨P * a, b, hb0, sub_zero R ▸ hR, dvd_mul_right P a, hbRel.symm⟩,
+    fun ⟨_, A₂, hA₂, hR, ⟨a, ha⟩, hCop⟩ ↦
+      ⟨a, A₂, hA₂, hCop.symm, by rw [sub_zero, hR, ha]; rfl⟩⟩
 
 theorem isModZeroInt_iff {P : Polynomial ℤ} {R : RatFunc ℚ} :
     IsModZeroInt P R ↔ ∃ A₁ A₂ : Polynomial ℤ,
       A₂ ≠ 0 ∧ R = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂ ∧
-        P ∣ A₁ ∧ IsRelPrime P A₂ := Iff.rfl
+        P ∣ A₁ ∧ IsRelPrime P A₂ :=
+  ⟨fun ⟨a, b, hb0, hbRel, hR⟩ ↦
+      ⟨P * a, b, hb0, sub_zero R ▸ hR, dvd_mul_right P a, hbRel.symm⟩,
+    fun ⟨_, A₂, hA₂, hR, ⟨a, ha⟩, hCop⟩ ↦
+      ⟨a, A₂, hA₂, hCop.symm, by rw [sub_zero, hR, ha]; rfl⟩⟩
 
-/-- Two rational functions `A, B : RatFunc ℚ` are congruent modulo `P : Polynomial ℤ` over `ℤ[X]`
-(`ModEqInt P A B`) if `A - B` satisfies `IsModZeroInt P (A - B)`. -/
-@[expose]
-def ModEqInt (P : Polynomial ℤ) (A B : RatFunc ℚ) : Prop :=
-  IsModZeroInt P (A - B)
+/-- Bridge equivalence between `RatFunc.IsModZeroInt` and `IsFractionRing.ModEq`. -/
+theorem isModZeroInt_iff_isFractionRing {P : Polynomial ℤ} {R : RatFunc ℚ} :
+    IsModZeroInt P R ↔ IsFractionRing.ModEq (Polynomial ℤ) P R 0 :=
+  Iff.rfl
 
 /-- Definitional unfolding of `RatFunc.ModEqInt`. -/
 theorem modEqInt_def (P : Polynomial ℤ) (A B : RatFunc ℚ) :
-    ModEqInt P A B = IsModZeroInt P (A - B) := rfl
+    ModEqInt P A B = IsModZeroInt P (A - B) :=
+  propext ⟨fun ⟨a, b, hb0, hbRel, hAB⟩ ↦ ⟨a, b, hb0, hbRel, by simpa only [sub_zero] using hAB⟩,
+    fun ⟨a, b, hb0, hbRel, hAB⟩ ↦ ⟨a, b, hb0, hbRel, by simpa only [sub_zero] using hAB⟩⟩
 
 theorem modEqInt_iff {P : Polynomial ℤ} {A B : RatFunc ℚ} :
-    ModEqInt P A B ↔ IsModZeroInt P (A - B) := Iff.rfl
+    ModEqInt P A B ↔ IsModZeroInt P (A - B) :=
+  ⟨fun ⟨a, b, hb0, hbRel, hAB⟩ ↦ ⟨a, b, hb0, hbRel, by simpa only [sub_zero] using hAB⟩,
+    fun ⟨a, b, hb0, hbRel, hAB⟩ ↦ ⟨a, b, hb0, hbRel, by simpa only [sub_zero] using hAB⟩⟩
+
+/-- Bridge equivalence between `RatFunc.ModEqInt` and `IsFractionRing.ModEq`. -/
+theorem modEqInt_iff_isFractionRing {P : Polynomial ℤ} {A B : RatFunc ℚ} :
+    ModEqInt P A B ↔ IsFractionRing.ModEq (Polynomial ℤ) P A B :=
+  Iff.rfl
 
 /-- Every rational function vanishing modulo `P` over `ℤ[X]` is `P`-integral over `ℤ[X]`. -/
 theorem IsModZeroInt.isModIntegralInt {P : Polynomial ℤ} {R : RatFunc ℚ}
     (h : IsModZeroInt P R) : IsModIntegralInt P R :=
-  let ⟨A₁, A₂, hA₂, hR, _, hCop⟩ := h; ⟨A₁, A₂, hA₂, hR, hCop⟩
+  IsFractionRing.ModEq.isModIntegral_left h (IsFractionRing.isModIntegral_zero P)
 
 /-- Every embedded integer polynomial `Polynomial.toRatFuncInt A` is `P`-integral over `ℤ[X]`. -/
 theorem isModIntegralInt_toRatFuncInt (P A : Polynomial ℤ) :
     IsModIntegralInt P (Polynomial.toRatFuncInt A) :=
-  ⟨A, 1, one_ne_zero, by simp, isRelPrime_one_right⟩
+  IsFractionRing.isModIntegral_algebraMap P A
 
 /-- `0 : RatFunc ℚ` is `P`-integral over `ℤ[X]` for every `P`. -/
-theorem isModIntegralInt_zero (P : Polynomial ℤ) : IsModIntegralInt P 0 := by
-  simpa using isModIntegralInt_toRatFuncInt P 0
+theorem isModIntegralInt_zero (P : Polynomial ℤ) : IsModIntegralInt P 0 :=
+  IsFractionRing.isModIntegral_zero P
 
 /-- `1 : RatFunc ℚ` is `P`-integral over `ℤ[X]` for every `P`. -/
-theorem isModIntegralInt_one (P : Polynomial ℤ) : IsModIntegralInt P 1 := by
-  simpa using isModIntegralInt_toRatFuncInt P 1
+theorem isModIntegralInt_one (P : Polynomial ℤ) : IsModIntegralInt P 1 :=
+  IsFractionRing.isModIntegral_one P
 
 /-- Negation preserves `RatFunc.IsModIntegralInt`. -/
 theorem IsModIntegralInt.neg {P : Polynomial ℤ} {R : RatFunc ℚ}
     (h : IsModIntegralInt P R) : IsModIntegralInt P (-R) :=
-  let ⟨A₁, A₂, hA₂, hR, hCop⟩ := h
-  ⟨-A₁, A₂, hA₂, by rw [hR, map_neg, neg_div], hCop⟩
+  IsFractionRing.IsModIntegral.neg h
 
 /-- Addition preserves `RatFunc.IsModIntegralInt`. -/
 theorem IsModIntegralInt.add {P : Polynomial ℤ} {R S : RatFunc ℚ}
-    (hR : IsModIntegralInt P R) (hS : IsModIntegralInt P S) : IsModIntegralInt P (R + S) := by
-  obtain ⟨A₁, A₂, hA₂, rfl, hCopA⟩ := hR
-  obtain ⟨B₁, B₂, hB₂, rfl, hCopB⟩ := hS
-  refine ⟨A₁ * B₂ + B₁ * A₂, A₂ * B₂, mul_ne_zero hA₂ hB₂, ?_, hCopA.mul_right hCopB⟩
-  rw [div_add_div _ _ (Polynomial.toRatFuncInt_ne_zero hA₂)
-    (Polynomial.toRatFuncInt_ne_zero hB₂), map_add, map_mul, map_mul, map_mul]; ring
+    (hR : IsModIntegralInt P R) (hS : IsModIntegralInt P S) : IsModIntegralInt P (R + S) :=
+  IsFractionRing.IsModIntegral.add hR hS
 
 /-- Subtraction preserves `RatFunc.IsModIntegralInt`. -/
 theorem IsModIntegralInt.sub {P : Polynomial ℤ} {R S : RatFunc ℚ}
     (hR : IsModIntegralInt P R) (hS : IsModIntegralInt P S) : IsModIntegralInt P (R - S) :=
-  sub_eq_add_neg R S ▸ hR.add hS.neg
+  IsFractionRing.IsModIntegral.sub hR hS
 
 /-- Multiplication preserves `RatFunc.IsModIntegralInt`. -/
 theorem IsModIntegralInt.mul {P : Polynomial ℤ} {R S : RatFunc ℚ}
-    (hR : IsModIntegralInt P R) (hS : IsModIntegralInt P S) : IsModIntegralInt P (R * S) := by
-  obtain ⟨A₁, A₂, hA₂, rfl, hCopA⟩ := hR; obtain ⟨B₁, B₂, hB₂, rfl, hCopB⟩ := hS
-  exact ⟨A₁ * B₁, A₂ * B₂, mul_ne_zero hA₂ hB₂, by rw [div_mul_div_comm, map_mul, map_mul],
-    hCopA.mul_right hCopB⟩
+    (hR : IsModIntegralInt P R) (hS : IsModIntegralInt P S) : IsModIntegralInt P (R * S) :=
+  IsFractionRing.IsModIntegral.mul hR hS
 
 /-- Natural powers preserve `RatFunc.IsModIntegralInt`. -/
 theorem IsModIntegralInt.pow {P : Polynomial ℤ} {R : RatFunc ℚ}
-    (hR : IsModIntegralInt P R) (n : ℕ) : IsModIntegralInt P (R ^ n) := by
-  induction n with
-  | zero => rw [pow_zero]; exact isModIntegralInt_one P
-  | succ n ih => rw [pow_succ]; exact ih.mul hR
+    (hR : IsModIntegralInt P R) (n : ℕ) : IsModIntegralInt P (R ^ n) :=
+  IsFractionRing.IsModIntegral.pow hR n
 
 /-- Finite sums preserve `RatFunc.IsModIntegralInt`. -/
 theorem isModIntegralInt_sum {ι : Type*} {P : Polynomial ℤ} (s : Finset ι) (f : ι → RatFunc ℚ)
-    (hf : ∀ i ∈ s, IsModIntegralInt P (f i)) : IsModIntegralInt P (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.sum_empty]; exact isModIntegralInt_zero P
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).add (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+    (hf : ∀ i ∈ s, IsModIntegralInt P (f i)) : IsModIntegralInt P (∑ i ∈ s, f i) :=
+  IsFractionRing.isModIntegral_sum s f hf
 
 /-- Finite products preserve `RatFunc.IsModIntegralInt`. -/
 theorem isModIntegralInt_prod {ι : Type*} {P : Polynomial ℤ} (s : Finset ι) (f : ι → RatFunc ℚ)
-    (hf : ∀ i ∈ s, IsModIntegralInt P (f i)) : IsModIntegralInt P (∏ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.prod_empty]; exact isModIntegralInt_one P
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).mul (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+    (hf : ∀ i ∈ s, IsModIntegralInt P (f i)) : IsModIntegralInt P (∏ i ∈ s, f i) :=
+  IsFractionRing.isModIntegral_prod s f hf
 
 /-- `0 : RatFunc ℚ` vanishes modulo `P` over `ℤ[X]` for every `P`. -/
 theorem isModZeroInt_zero (P : Polynomial ℤ) : IsModZeroInt P 0 :=
-  ⟨0, 1, one_ne_zero, by simp, dvd_zero P, isRelPrime_one_right⟩
+  IsFractionRing.ModEq.refl P 0
 
 /-- Negation preserves `RatFunc.IsModZeroInt`. -/
 theorem IsModZeroInt.neg {P : Polynomial ℤ} {R : RatFunc ℚ}
-    (h : IsModZeroInt P R) : IsModZeroInt P (-R) :=
-  let ⟨A₁, A₂, hA₂, hR, hDvd, hCop⟩ := h
-  ⟨-A₁, A₂, hA₂, by rw [hR, map_neg, neg_div], dvd_neg.mpr hDvd, hCop⟩
+    (h : IsModZeroInt P R) : IsModZeroInt P (-R) := by
+  simpa only [IsModZeroInt, ModEqInt, neg_zero] using IsFractionRing.ModEq.neg h
 
 /-- Addition preserves `RatFunc.IsModZeroInt`. -/
 theorem IsModZeroInt.add {P : Polynomial ℤ} {R S : RatFunc ℚ}
     (hR : IsModZeroInt P R) (hS : IsModZeroInt P S) : IsModZeroInt P (R + S) := by
-  obtain ⟨A₁, A₂, hA₂, rfl, hDvdA, hCopA⟩ := hR; obtain ⟨B₁, B₂, hB₂, rfl, hDvdB, hCopB⟩ := hS
-  refine ⟨A₁ * B₂ + B₁ * A₂, A₂ * B₂, mul_ne_zero hA₂ hB₂, ?_,
-    dvd_add (dvd_mul_of_dvd_left hDvdA B₂) (dvd_mul_of_dvd_left hDvdB A₂),
-    hCopA.mul_right hCopB⟩
-  rw [div_add_div _ _ (Polynomial.toRatFuncInt_ne_zero hA₂)
-    (Polynomial.toRatFuncInt_ne_zero hB₂), map_add, map_mul, map_mul, map_mul]; ring
+  simpa only [IsModZeroInt, ModEqInt, add_zero] using IsFractionRing.ModEq.add hR hS
 
 /-- Subtraction preserves `RatFunc.IsModZeroInt`. -/
 theorem IsModZeroInt.sub {P : Polynomial ℤ} {R S : RatFunc ℚ}
-    (hR : IsModZeroInt P R) (hS : IsModZeroInt P S) : IsModZeroInt P (R - S) :=
-  sub_eq_add_neg R S ▸ hR.add hS.neg
+    (hR : IsModZeroInt P R) (hS : IsModZeroInt P S) : IsModZeroInt P (R - S) := by
+  simpa only [IsModZeroInt, ModEqInt, sub_zero] using IsFractionRing.ModEq.sub hR hS
 
 /-- Left multiplication by a `P`-integral rational function preserves `RatFunc.IsModZeroInt`. -/
 theorem IsModZeroInt.mul_left {P : Polynomial ℤ} {C R : RatFunc ℚ}
     (hC : IsModIntegralInt P C) (hR : IsModZeroInt P R) : IsModZeroInt P (C * R) := by
-  obtain ⟨C₁, C₂, hC₂, rfl, hCopC⟩ := hC; obtain ⟨A₁, A₂, hA₂, rfl, hDvdA, hCopA⟩ := hR
-  exact ⟨C₁ * A₁, C₂ * A₂, mul_ne_zero hC₂ hA₂, by rw [div_mul_div_comm, map_mul, map_mul],
-    dvd_mul_of_dvd_right hDvdA C₁, hCopC.mul_right hCopA⟩
+  simpa only [IsModZeroInt, ModEqInt, mul_zero] using IsFractionRing.ModEq.mul_left hC hR
 
 /-- Right multiplication by a `P`-integral rational function preserves `RatFunc.IsModZeroInt`. -/
 theorem IsModZeroInt.mul_right {P : Polynomial ℤ} {C R : RatFunc ℚ}
-    (hC : IsModIntegralInt P C) (hR : IsModZeroInt P R) : IsModZeroInt P (R * C) :=
-  mul_comm R C ▸ hR.mul_left hC
+    (hC : IsModIntegralInt P C) (hR : IsModZeroInt P R) : IsModZeroInt P (R * C) := by
+  simpa only [IsModZeroInt, ModEqInt, zero_mul] using IsFractionRing.ModEq.mul_right hC hR
 
 /-- `RatFunc.ModEqInt P` is reflexive. -/
 @[refl]
-theorem ModEqInt.refl (P : Polynomial ℤ) (A : RatFunc ℚ) : ModEqInt P A A := by
-  rw [modEqInt_def, sub_self]; exact isModZeroInt_zero P
+theorem ModEqInt.refl (P : Polynomial ℤ) (A : RatFunc ℚ) : ModEqInt P A A :=
+  IsFractionRing.ModEq.refl P A
 
 /-- `RatFunc.ModEqInt P` is symmetric. -/
 @[symm]
 theorem ModEqInt.symm {P : Polynomial ℤ} {A B : RatFunc ℚ} (h : ModEqInt P A B) :
-    ModEqInt P B A := by rw [modEqInt_def, ← neg_sub]; exact h.neg
+    ModEqInt P B A :=
+  IsFractionRing.ModEq.symm h
 
 /-- `RatFunc.ModEqInt P` is transitive. -/
 @[trans]
 theorem ModEqInt.trans {P : Polynomial ℤ} {A B C : RatFunc ℚ}
-    (h₁ : ModEqInt P A B) (h₂ : ModEqInt P B C) : ModEqInt P A C := by
-  rw [modEqInt_def, show A - C = (A - B) + (B - C) by ring]; exact h₁.add h₂
+    (h₁ : ModEqInt P A B) (h₂ : ModEqInt P B C) : ModEqInt P A C :=
+  IsFractionRing.ModEq.trans h₁ h₂
 
 /-- Negation preserves `RatFunc.ModEqInt P`. -/
 theorem ModEqInt.neg {P : Polynomial ℤ} {A B : RatFunc ℚ} (h : ModEqInt P A B) :
-    ModEqInt P (-A) (-B) := by
-  rw [modEqInt_def, show -A - -B = -(A - B) by ring]; exact IsModZeroInt.neg h
+    ModEqInt P (-A) (-B) :=
+  IsFractionRing.ModEq.neg h
 
 /-- Addition preserves `RatFunc.ModEqInt P`. -/
 theorem ModEqInt.add {P : Polynomial ℤ} {A₁ B₁ A₂ B₂ : RatFunc ℚ}
-    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ + A₂) (B₁ + B₂) := by
-  rw [modEqInt_def, show (A₁ + A₂) - (B₁ + B₂) = (A₁ - B₁) + (A₂ - B₂) by ring]
-  exact IsModZeroInt.add h₁ h₂
+    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ + A₂) (B₁ + B₂) :=
+  IsFractionRing.ModEq.add h₁ h₂
 
 /-- Subtraction preserves `RatFunc.ModEqInt P`. -/
 theorem ModEqInt.sub {P : Polynomial ℤ} {A₁ B₁ A₂ B₂ : RatFunc ℚ}
-    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ - A₂) (B₁ - B₂) := by
-  rw [modEqInt_def, show (A₁ - A₂) - (B₁ - B₂) = (A₁ - B₁) - (A₂ - B₂) by ring]
-  exact IsModZeroInt.sub h₁ h₂
+    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ - A₂) (B₁ - B₂) :=
+  IsFractionRing.ModEq.sub h₁ h₂
 
 /-- Product of `RatFunc.ModEqInt P` congruences between `P`-integral rational functions. -/
 theorem ModEqInt.mul {P : Polynomial ℤ} {A₁ B₁ A₂ B₂ : RatFunc ℚ}
     (hA₁ : IsModIntegralInt P A₁) (hB₂ : IsModIntegralInt P B₂)
-    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ * A₂) (B₁ * B₂) := by
-  rw [modEqInt_def, show A₁ * A₂ - B₁ * B₂ = A₁ * (A₂ - B₂) + (A₁ - B₁) * B₂ by ring]
-  exact (IsModZeroInt.mul_left hA₁ h₂).add (IsModZeroInt.mul_right hB₂ h₁)
+    (h₁ : ModEqInt P A₁ B₁) (h₂ : ModEqInt P A₂ B₂) : ModEqInt P (A₁ * A₂) (B₁ * B₂) :=
+  IsFractionRing.ModEq.mul hA₁ hB₂ h₁ h₂
 
 /-- Finite sums preserve `RatFunc.ModEqInt P`. -/
 theorem ModEqInt.sum {ι : Type*} {P : Polynomial ℤ} (s : Finset ι) {f g : ι → RatFunc ℚ}
-    (h : ∀ i ∈ s, ModEqInt P (f i) (g i)) : ModEqInt P (∑ i ∈ s, f i) (∑ i ∈ s, g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.sum_empty, Finset.sum_empty]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (h a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+    (h : ∀ i ∈ s, ModEqInt P (f i) (g i)) : ModEqInt P (∑ i ∈ s, f i) (∑ i ∈ s, g i) :=
+  IsFractionRing.ModEq.sum s h
 
 /-- Congruence to `0` modulo `P` over `ℤ[X]` coincides with `RatFunc.IsModZeroInt P`. -/
 theorem modEqInt_zero_iff {P : Polynomial ℤ} {A : RatFunc ℚ} :
-    ModEqInt P A 0 ↔ IsModZeroInt P A := by rw [modEqInt_def, sub_zero]
+    ModEqInt P A 0 ↔ IsModZeroInt P A :=
+  Iff.rfl
 
 /-- Explicit fractional constructor for `RatFunc.ModEqInt P A B`. -/
 theorem modEqInt_of_eq_div {P A₁ A₂ : Polynomial ℤ} {A B : RatFunc ℚ}
     (hA₂ : A₂ ≠ 0) (hEq : A - B = Polynomial.toRatFuncInt A₁ / Polynomial.toRatFuncInt A₂)
-    (hDvd : P ∣ A₁) (hCop : IsRelPrime P A₂) : ModEqInt P A B := ⟨A₁, A₂, hA₂, hEq, hDvd, hCop⟩
+    (hDvd : P ∣ A₁) (hCop : IsRelPrime P A₂) : ModEqInt P A B :=
+  let ⟨a, ha⟩ := hDvd; ⟨a, A₂, hA₂, hCop.symm, ha ▸ hEq⟩
 
 /-- Non-degeneracy: for any non-unit modulus `P : Polynomial ℤ`, `1` does not vanish modulo `P`
 over `ℤ[X]`. -/
 theorem not_isModZeroInt_one_of_not_isUnit {P : Polynomial ℤ} (hP : ¬ IsUnit P) :
-    ¬ RatFunc.IsModZeroInt P 1 := fun ⟨_, A₂, hA₂, hEq, hDvd, hCop⟩ ↦
-  have hMul : Polynomial.toRatFuncInt A₂ = Polynomial.toRatFuncInt _ := by
+    ¬ RatFunc.IsModZeroInt P 1 := fun h ↦ by
+  obtain ⟨A₁, A₂, hA₂, hEq, hDvd, hCop⟩ := isModZeroInt_iff.mp h
+  have hMul : Polynomial.toRatFuncInt A₂ = Polynomial.toRatFuncInt A₁ := by
     simpa using (eq_div_iff (Polynomial.toRatFuncInt_ne_zero hA₂)).mp hEq
-  hP (hCop.isUnit_of_dvd (Polynomial.toRatFuncInt_injective hMul ▸ hDvd))
+  exact hP (hCop.isUnit_of_dvd (Polynomial.toRatFuncInt_injective hMul ▸ hDvd))
 
 /-- Non-degeneracy modulo squared cyclotomic polynomials: for every `n ≥ 1`,
 `1` is not congruent to `0` modulo `Φ_n(X)^2` in `RatFunc ℚ`. -/
@@ -763,8 +814,8 @@ theorem isModZeroInt_cyclotomic_three_sq_div_one_add_X_sq :
         Polynomial.toRatFuncInt (1 + Polynomial.X ^ 2)) := by
   have hne : (1 + Polynomial.X ^ 2 : Polynomial ℤ) ≠ 0 := by
     intro h0; have hev := congrArg (Polynomial.eval 0) h0; simp at hev
-  exact ⟨Polynomial.cyclotomic 3 ℤ ^ 2, 1 + Polynomial.X ^ 2, hne, rfl, dvd_rfl,
-    (Polynomial.isRelPrime_cyclotomic_one_add_X_pow ⟨1, rfl⟩ 2).pow_left⟩
+  exact isModZeroInt_iff.mpr ⟨Polynomial.cyclotomic 3 ℤ ^ 2, 1 + Polynomial.X ^ 2, hne, rfl,
+    dvd_rfl, (Polynomial.isRelPrime_cyclotomic_one_add_X_pow ⟨1, rfl⟩ 2).pow_left⟩
 
 /-- Creative-microscoping descent to `Φ_n(q)²`: if `F : (ℤ[q, q⁻¹])[a, a⁻¹]` is divisible by
 `microscopeModulus (q^n)` and `D ∈ ℤ[q]` is nonzero and coprime to `Φ_n(q)`, then `F(1) / D(q)`
@@ -799,7 +850,7 @@ theorem isModZeroInt_cyclotomic_sq_of_microscope {n : ℕ} (hn : 1 ≤ n)
     exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd h1 2) PG
   have hCycCop : IsRelPrime (Polynomial.cyclotomic n ℤ ^ 2) A₂ :=
     ((Polynomial.isRelPrime_cyclotomic_X hn).pow_right.mul_right hDcop).pow_left
-  exact ⟨A₁, A₂, hA₂0, hFracEq, hCycDvd, hCycCop⟩
+  exact isModZeroInt_iff.mpr ⟨A₁, A₂, hA₂0, hFracEq, hCycDvd, hCycCop⟩
 
 /-- Two-sided congruence wrapper for `isModZeroInt_cyclotomic_sq_of_microscope` when
 `A - B = F(1) / D(q)` in `RatFunc ℚ`. -/
@@ -812,6 +863,13 @@ theorem modEqInt_cyclotomic_sq_of_microscope {n : ℕ} (hn : 1 ≤ n)
   rw [modEqInt_iff, hAB]
   exact isModZeroInt_cyclotomic_sq_of_microscope hn hD0 hDcop hdvd
 
+private lemma isRelPrime_eval_one_sq_of_coprime {p : ℕ} (hp : p.Prime)
+    {D : Polynomial ℤ} (hD : (D.eval 1).natAbs.Coprime p) :
+    D.eval 1 ≠ 0 ∧ IsRelPrime (D.eval 1) ((p ^ 2 : ℕ) : ℤ) := by
+  have hDeval0 : D.eval 1 ≠ 0 := fun h0 ↦ hp.ne_one (by simpa [h0] using hD)
+  refine ⟨hDeval0, isRelPrime_iff_isCoprime.mpr (Int.isCoprime_iff_nat_coprime.mpr ?_)⟩
+  simpa using hD.pow_right 2
+
 /-- Prime $q \to 1$ specialization: if `R ≡ S (mod Φ_p(q)²)` over `ℤ[q]` for a prime `p` and
 `R - S = N(q) / D(q)` with `gcd(|D(1)|, p) = 1`, then `N(1) / D(1) ≡ 0 (mod p²)` in `ℚ`. -/
 theorem qModEq_prime_sq_of_modEqInt_cyclotomic_sq {p : ℕ} (hp : p.Prime)
@@ -819,41 +877,25 @@ theorem qModEq_prime_sq_of_modEqInt_cyclotomic_sq {p : ℕ} (hp : p.Prime)
     {N D : Polynomial ℤ} (hD : (D.eval 1).natAbs.Coprime p)
     (hRS : R - S = Polynomial.toRatFuncInt N / Polynomial.toRatFuncInt D) :
     Rat.QModEq (p ^ 2) ((↑(N.eval 1) : ℚ) / (↑(D.eval 1) : ℚ)) 0 := by
-  have hDeval0 : D.eval 1 ≠ 0 := fun h0 ↦
-    hp.ne_one (by simpa [h0] using hD)
-  have hD0 : D ≠ 0 := fun h0 ↦ hDeval0 (by simp [h0])
-  obtain ⟨A₁, A₂, hA₂0, hEq, hDvdA₁, hCopA₂⟩ := hcong
-  have hCrossRat : Polynomial.toRatFuncInt (N * A₂) = Polynomial.toRatFuncInt (A₁ * D) := by
-    rw [map_mul, map_mul]
-    exact (div_eq_div_iff (Polynomial.toRatFuncInt_ne_zero hD0)
-      (Polynomial.toRatFuncInt_ne_zero hA₂0)).mp (hRS.symm.trans hEq)
-  have hDvdN : Polynomial.cyclotomic p ℤ ^ 2 ∣ N :=
-    hCopA₂.dvd_of_dvd_mul_right
-      (Polynomial.toRatFuncInt_injective hCrossRat ▸ dvd_mul_of_dvd_left hDvdA₁ D)
-  obtain ⟨K, hK⟩ := hDvdN
+  have ⟨hDeval0, hDRel⟩ := isRelPrime_eval_one_sq_of_coprime hp hD
   have hpFact : Fact p.Prime := ⟨hp⟩
-  have hDvdEval : ((p ^ 2 : ℕ) : ℤ) ∣ N.eval 1 :=
-    ⟨K.eval 1, by rw [hK, Polynomial.eval_mul, Polynomial.eval_pow,
-      Polynomial.eval_one_cyclotomic_prime, Nat.cast_pow]⟩
-  set d := D.eval 1
-  have hb0 : d.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hDeval0
-  have hbC : d.natAbs.Coprime (p ^ 2) := hD.pow_right 2
-  have hSignSq : Int.sign d * Int.sign d = 1 := by
-    rcases Int.sign_trichotomy d with hs | hs | hs
-    · rw [hs]; rfl
-    · exact (hDeval0 (Int.sign_eq_zero_iff_zero.mp hs)).elim
-    · rw [hs]; rfl
-  have hRatEq : (↑(N.eval 1) : ℚ) / (d : ℚ) - 0 =
-      ((Int.sign d * N.eval 1 : ℤ) : ℚ) / (d.natAbs : ℚ) := by
-    rw [sub_zero, div_eq_div_iff (Int.cast_ne_zero.mpr hDeval0) (Nat.cast_ne_zero.mpr hb0)]
-    have hZ : N.eval 1 * (d.natAbs : ℤ) = Int.sign d * N.eval 1 * d := by
-      calc N.eval 1 * (d.natAbs : ℤ)
-          = (Int.sign d * Int.sign d) * N.eval 1 * (d.natAbs : ℤ) := by rw [hSignSq, one_mul]
-        _ = Int.sign d * N.eval 1 * (Int.sign d * (d.natAbs : ℤ)) := by ring
-        _ = Int.sign d * N.eval 1 * d := by rw [Int.sign_mul_natAbs]
-    simpa only [Int.cast_mul, Int.cast_natCast] using congrArg (Int.cast : ℤ → ℚ) hZ
-  have hPair := Rat.isModIntegral_and_dvd_num_of_eq_div hb0 hbC hRatEq
-  exact Rat.qModEq_iff.mpr ⟨hPair.1, hPair.2 (dvd_mul_of_dvd_right hDvdEval (Int.sign d))⟩
+  have hModFrac : IsFractionRing.ModEq (Polynomial ℤ) (Polynomial.cyclotomic p ℤ ^ 2)
+      (algebraMap (Polynomial ℤ) (RatFunc ℚ) N / algebraMap (Polynomial ℤ) (RatFunc ℚ) D)
+      (algebraMap (Polynomial ℤ) (RatFunc ℚ) 0 / algebraMap (Polynomial ℤ) (RatFunc ℚ) 1) := by
+    obtain ⟨a, b, hb0, hbRel, hEq⟩ := hcong
+    refine ⟨a, b, hb0, hbRel, ?_⟩
+    change Polynomial.toRatFuncInt N / Polynomial.toRatFuncInt D -
+      Polynomial.toRatFuncInt 0 / Polynomial.toRatFuncInt 1 = _
+    simpa [map_zero, map_one, div_one, sub_zero, hRS] using hEq
+  have hN : ((p ^ 2 : ℕ) : ℤ) ∣ Polynomial.evalRingHom 1 (Polynomial.cyclotomic p ℤ ^ 2) := by
+    simp [Polynomial.eval_one_cyclotomic_prime]
+  have hSpec := IsFractionRing.ModEq.map_div (S := ℤ) (L := ℚ) (Polynomial.evalRingHom (1 : ℤ))
+    hN hModFrac hDeval0 (by simp : (Polynomial.evalRingHom (1 : ℤ)) 1 ≠ 0)
+    hDRel (by simp [isRelPrime_one_left])
+  have hSpec' : IsFractionRing.ModEq ℤ ((p ^ 2 : ℕ) : ℤ)
+      ((↑(N.eval 1) : ℚ) / (↑(D.eval 1) : ℚ)) 0 := by
+    simpa using hSpec
+  exact IsFractionRing.modEq_int_natCast_iff.mp hSpec'
 
 /-- Two-sided prime $q \to 1$ specialization: if `R = N₁ / D₁` and `S = N₂ / D₂` are congruent
 modulo `Φ_p(q)²` over `ℤ[q]` with `gcd(|D₁(1)|, p) = gcd(|D₂(1)|, p) = 1`, then
@@ -866,25 +908,18 @@ theorem qModEq_prime_sq_of_modEqInt_cyclotomic_sq_eq_div {p : ℕ} (hp : p.Prime
     (hD₁ : (D₁.eval 1).natAbs.Coprime p) (hD₂ : (D₂.eval 1).natAbs.Coprime p) :
     Rat.QModEq (p ^ 2) ((↑(N₁.eval 1) : ℚ) / (↑(D₁.eval 1) : ℚ))
       ((↑(N₂.eval 1) : ℚ) / (↑(D₂.eval 1) : ℚ)) := by
-  have hD₁eval0 : D₁.eval 1 ≠ 0 := fun h0 ↦ hp.ne_one (by simpa [h0] using hD₁)
-  have hD₂eval0 : D₂.eval 1 ≠ 0 := fun h0 ↦ hp.ne_one (by simpa [h0] using hD₂)
-  have hD₁0 : D₁ ≠ 0 := fun h0 ↦ hD₁eval0 (by simp [h0])
-  have hD₂0 : D₂ ≠ 0 := fun h0 ↦ hD₂eval0 (by simp [h0])
-  have hDprod : ((D₁ * D₂).eval 1).natAbs.Coprime p := by
-    rw [Polynomial.eval_mul, Int.natAbs_mul]; exact hD₁.mul_left hD₂
-  have hRS : R - S =
-      Polynomial.toRatFuncInt (N₁ * D₂ - N₂ * D₁) / Polynomial.toRatFuncInt (D₁ * D₂) := by
-    rw [hR, hS, div_sub_div _ _ (Polynomial.toRatFuncInt_ne_zero hD₁0)
-      (Polynomial.toRatFuncInt_ne_zero hD₂0), map_sub, map_mul, map_mul, map_mul]
-    ring
-  have hZero := qModEq_prime_sq_of_modEqInt_cyclotomic_sq hp hcong hDprod hRS
-  have hEvalSub : (↑((N₁ * D₂ - N₂ * D₁).eval 1) : ℚ) / (↑((D₁ * D₂).eval 1) : ℚ) =
-      (↑(N₁.eval 1) : ℚ) / (↑(D₁.eval 1) : ℚ) - (↑(N₂.eval 1) : ℚ) / (↑(D₂.eval 1) : ℚ) := by
-    rw [div_sub_div _ _ (Int.cast_ne_zero.mpr hD₁eval0) (Int.cast_ne_zero.mpr hD₂eval0)]
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Int.cast_sub, Int.cast_mul]
-    ring
-  rw [hEvalSub, Rat.qModEq_iff, sub_zero] at hZero
-  exact Rat.qModEq_iff.mpr hZero
+  have ⟨hD₁eval0, hD₁Rel⟩ := isRelPrime_eval_one_sq_of_coprime hp hD₁
+  have ⟨hD₂eval0, hD₂Rel⟩ := isRelPrime_eval_one_sq_of_coprime hp hD₂
+  have hpFact : Fact p.Prime := ⟨hp⟩
+  have hModFrac : IsFractionRing.ModEq (Polynomial ℤ) (Polynomial.cyclotomic p ℤ ^ 2)
+      (algebraMap (Polynomial ℤ) (RatFunc ℚ) N₁ / algebraMap (Polynomial ℤ) (RatFunc ℚ) D₁)
+      (algebraMap (Polynomial ℤ) (RatFunc ℚ) N₂ / algebraMap (Polynomial ℤ) (RatFunc ℚ) D₂) :=
+    hR ▸ hS ▸ hcong
+  have hN : ((p ^ 2 : ℕ) : ℤ) ∣ Polynomial.evalRingHom 1 (Polynomial.cyclotomic p ℤ ^ 2) := by
+    simp [Polynomial.eval_one_cyclotomic_prime]
+  have hSpec := IsFractionRing.ModEq.map_div (S := ℤ) (L := ℚ) (Polynomial.evalRingHom 1)
+    hN hModFrac hD₁eval0 hD₂eval0 hD₁Rel hD₂Rel
+  exact IsFractionRing.modEq_int_natCast_iff.mp (by simpa using hSpec)
 
 /-- Hypothesis-sharpness counterexample for `qModEq_prime_sq_of_modEqInt_cyclotomic_sq`:
 at `p = 3`, `Φ₃(q)² / (q + 2) ≡ 0 (mod Φ₃(q)²)` holds over `ℤ[q]`, yet evaluating numerator and
@@ -907,8 +942,7 @@ theorem not_qModEq_nine_cyclotomic_three_sq_div_X_add_two :
     have hdegLin : (Polynomial.X + 2 : Polynomial ℤ).natDegree = 1 := by
       simpa using Polynomial.natDegree_X_add_C (2 : ℤ)
     omega
-  refine ⟨⟨Polynomial.cyclotomic 3 ℤ ^ 2, Polynomial.X + 2, hDenNe, by rw [sub_zero],
-    dvd_rfl, hCop.pow_left⟩, ?_⟩
+  refine ⟨modEqInt_of_eq_div hDenNe (by rw [sub_zero]) dvd_rfl hCop.pow_left, ?_⟩
   have h3 : Fact (Nat.Prime 3) := ⟨by decide⟩
   rw [Polynomial.eval_pow, Polynomial.eval_one_cyclotomic_prime]
   norm_num [Rat.qModEq_iff]

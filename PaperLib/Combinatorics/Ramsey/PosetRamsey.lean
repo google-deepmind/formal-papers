@@ -5,10 +5,10 @@ public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Sum
 public import Mathlib.Order.Lattice.Nat
-public import Mathlib.Tactic.DeriveFintype
 
 import Mathlib.Combinatorics.HalesJewett
 import Mathlib.Data.Fintype.Sigma
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Induced Poset Ramsey Numbers in Boolean Lattices, Fan Posets, and Diamond Posets
@@ -55,9 +55,14 @@ general bounded-order level-block coloring lower bound.
 - Concrete nontrivial positive and negative witnesses, including
   `Order.posetRamseyDiag_two_fanPoset_one`, `Order.nonemptyPosetRamseyDiag_two_fanPoset_one`, and
   `Order.four_le_posetRamseyDiag_two_diamondPoset_two`.
+
+## References
+
+* Maria Axenovich, Christian Winter, *Poset Ramsey numbers: large Boolean lattice versus a fixed
+  poset*, arXiv:2110.07648 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Order
 
@@ -88,7 +93,8 @@ instance instPartialOrder (j : ℕ) : PartialOrder (FanPoset j) where
     · rcases hyx with rfl | rfl <;> rfl
 
 /-- Decidability of `(· ≤ ·)` on `FanPoset j`. -/
-instance instDecidableLE (j : ℕ) : DecidableRel (· ≤ · : FanPoset j → FanPoset j → Prop) :=
+instance instDecidableLE (j : ℕ) :
+    DecidableRel (· ≤ · : FanPoset j → FanPoset j → Prop) :=
   fun x y ↦ inferInstanceAs (Decidable (x = y ∨ y = .top))
 
 /-- Unique top element `FanPoset.top` on `FanPoset j`. -/
@@ -122,7 +128,7 @@ lemma not_top_le_leaf {j : ℕ} (i : Fin j) :
   simp [lt_iff]
 
 /-- Equivalence identifying `FanPoset j` with `Option (Fin j)`. -/
-def equivOption (j : ℕ) : FanPoset j ≃ Option (Fin j) where
+@[expose] def equivOption (j : ℕ) : FanPoset j ≃ Option (Fin j) where
   toFun | .leaf i => some i | .top => none
   invFun | some i => .leaf i | none => .top
   left_inv x := by cases x <;> rfl
@@ -140,7 +146,7 @@ theorem isAntichain_leaves (j : ℕ) :
   exact hne (congrArg FanPoset.leaf (leaf_le_leaf_iff.mp hle))
 
 /-- Monotonicity order embedding `FanPoset j₁ ↪o FanPoset j₂` for `j₁ ≤ j₂`. -/
-def castLE {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) : FanPoset j₁ ↪o FanPoset j₂ :=
+@[expose] def castLE {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) : FanPoset j₁ ↪o FanPoset j₂ :=
   OrderEmbedding.ofMapLEIff (fun | .leaf i => .leaf (Fin.castLE h i) | .top => .top)
     (fun x y ↦ by cases x <;> cases y <;> simp [Fin.ext_iff])
 
@@ -176,12 +182,12 @@ theorem nonempty_orderEmbedding_iff {j : ℕ} {P : Type*} [PartialOrder P] :
       cases y with
       | leaf k =>
         simp only [leaf_le_leaf_iff]
-        refine ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).2 (e k).2
+        refine ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).property (e k).property
           (fun h ↦ hik (e.injective (Subtype.ext h))) hle, fun h ↦ h ▸ le_rfl⟩
-      | top => exact iff_of_true (hlt _ (e i).2).le (le_top_ctor _)
+      | top => exact iff_of_true (hlt _ (e i).property).le (le_top_ctor _)
     | top =>
       cases y with
-      | leaf k => exact iff_of_false (hlt _ (e k).2).not_ge (not_top_le_leaf k)
+      | leaf k => exact iff_of_false (hlt _ (e k).property).not_ge (not_top_le_leaf k)
       | top => exact iff_of_true le_rfl le_rfl
 
 /-- A partial order `P` contains an induced `FanPoset j`-pattern iff some element `t : P` lies
@@ -282,7 +288,7 @@ lemma not_top_le_bot (j : ℕ) : ¬ (DiamondPoset.top : DiamondPoset j) ≤ .bot
   simp [le_iff]
 
 /-- Equivalence identifying `DiamondPoset j` with `Fin j ⊕ Bool`. -/
-def equivSumBool (j : ℕ) : DiamondPoset j ≃ Fin j ⊕ Bool where
+@[expose] def equivSumBool (j : ℕ) : DiamondPoset j ≃ Fin j ⊕ Bool where
   toFun | .bot => Sum.inr false | .mid i => Sum.inl i | .top => Sum.inr true
   invFun | Sum.inl i => .mid i | Sum.inr false => .bot | Sum.inr true => .top
   left_inv x := by cases x <;> rfl
@@ -300,7 +306,7 @@ theorem isAntichain_mids (j : ℕ) :
   exact hne (congrArg DiamondPoset.mid (mid_le_mid_iff.mp hle))
 
 /-- Monotonicity order embedding `DiamondPoset j₁ ↪o DiamondPoset j₂` for `j₁ ≤ j₂`. -/
-def castLE {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) : DiamondPoset j₁ ↪o DiamondPoset j₂ :=
+@[expose] def castLE {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) : DiamondPoset j₁ ↪o DiamondPoset j₂ :=
   OrderEmbedding.ofMapLEIff
     (fun | .bot => .bot | .mid i => .mid (Fin.castLE h i) | .top => .top)
     (fun x y ↦ by cases x <;> cases y <;> simp [Fin.ext_iff])
@@ -341,20 +347,20 @@ theorem nonempty_orderEmbedding_iff {j : ℕ} {P : Type*} [PartialOrder P] :
     | bot =>
       cases y with
       | bot => exact iff_of_true le_rfl le_rfl
-      | mid k => exact iff_of_true (hmid _ (e k).2).1.le (bot_le_ctor _)
+      | mid k => exact iff_of_true (hmid _ (e k).property).1.le (bot_le_ctor _)
       | top => exact iff_of_true hbt.le (bot_le_ctor _)
     | mid i =>
       cases y with
-      | bot => exact iff_of_false (hmid _ (e i).2).1.not_ge (not_mid_le_bot i)
+      | bot => exact iff_of_false (hmid _ (e i).property).1.not_ge (not_mid_le_bot i)
       | mid k =>
         simp only [mid_le_mid_iff]
-        refine ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).2 (e k).2
+        refine ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).property (e k).property
           (fun h ↦ hik (e.injective (Subtype.ext h))) hle, fun h ↦ h ▸ le_rfl⟩
-      | top => exact iff_of_true (hmid _ (e i).2).2.le (le_top_ctor _)
+      | top => exact iff_of_true (hmid _ (e i).property).2.le (le_top_ctor _)
     | top =>
       cases y with
       | bot => exact iff_of_false hbt.not_ge (not_top_le_bot j)
-      | mid k => exact iff_of_false (hmid _ (e k).2).2.not_ge (not_top_le_mid k)
+      | mid k => exact iff_of_false (hmid _ (e k).property).2.not_ge (not_top_le_mid k)
       | top => exact iff_of_true le_rfl le_rfl
 
 /-- A partial order `P` contains an induced `DiamondPoset j`-pattern iff some pair `b < t` in `P`
@@ -383,7 +389,7 @@ private lemma diamond_two_cases (x : DiamondPoset 2) :
 
 /-- Exact order isomorphism `DiamondPoset 2 ≃o Finset (Fin 2)` sending `bot ↦ ∅`, `mid 0 ↦ {0}`,
 `mid 1 ↦ {1}`, and `top ↦ {0, 1}`. -/
-def orderIsoFinsetFinTwo : DiamondPoset 2 ≃o Finset (Fin 2) where
+@[expose] def orderIsoFinsetFinTwo : DiamondPoset 2 ≃o Finset (Fin 2) where
   toFun
     | .bot => ∅
     | .mid ⟨0, _⟩ => {0}
@@ -425,7 +431,7 @@ end DiamondPoset
 
 /-- Canonical order embedding of `FanPoset j` into the upper part of `DiamondPoset j`, sending
 `leaf i ↦ mid i` and `top ↦ top`. -/
-def FanPoset.toDiamondPoset (j : ℕ) : FanPoset j ↪o DiamondPoset j :=
+@[expose] def FanPoset.toDiamondPoset (j : ℕ) : FanPoset j ↪o DiamondPoset j :=
   OrderEmbedding.ofMapLEIff (fun | .leaf i => .mid i | .top => .top)
     (fun x y ↦ by cases x <;> cases y <;> simp)
 
@@ -443,7 +449,8 @@ section PosetRamseyDefs
 
 /-- A coloring `χ : Q → κ` contains a monochromatic induced copy of `P` in color `c : κ` if there
 exists an order embedding `f : P ↪o Q` whose image is constantly colored `c`. -/
-def HasMonoPosetCopy (P : Type*) [LE P] {Q κ : Type*} [LE Q] (χ : Q → κ) (c : κ) : Prop :=
+@[expose] def HasMonoPosetCopy (P : Type*) [LE P] {Q κ : Type*} [LE Q] (χ : Q → κ) (c : κ) :
+    Prop :=
   ∃ f : P ↪o Q, ∀ x, χ (f x) = c
 
 /-- Definitional equality for `Order.HasMonoPosetCopy`. -/
@@ -462,7 +469,7 @@ theorem hasMonoPosetCopy_iff_hasPosetPattern {P Q κ : Type*} [LE P] [LE Q]
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨⟨⟨fun x ↦ ⟨f x, hf x⟩,
       fun _ _ h ↦ f.injective (congrArg Subtype.val h)⟩, fun {_ _} ↦ f.map_rel_iff⟩⟩,
     fun ⟨g⟩ ↦ ⟨⟨⟨fun x ↦ (g x : Q), fun _ _ h ↦ g.injective (Subtype.ext h)⟩,
-      fun {_ _} ↦ g.map_rel_iff⟩, fun x ↦ (g x).2⟩⟩
+      fun {_ _} ↦ g.map_rel_iff⟩, fun x ↦ (g x).property⟩⟩
 
 /-- Pullback of `HasMonoPosetCopy` along an order embedding on the pattern poset. -/
 theorem HasMonoPosetCopy.of_orderEmbedding_left {P₁ P₂ Q κ : Type*} [LE P₁] [LE P₂] [LE Q]
@@ -499,7 +506,8 @@ theorem HasMonoPosetCopy.comp_equiv {P Q κ κ' : Type*} [LE P] [LE Q]
 
 /-- A host relational type `Q` is poset-Ramsey for a `κ`-indexed family of target posets `P` if
 every coloring `χ : Q → κ` yields a color `c : κ` with a monochromatic induced copy of `P c`. -/
-def IsPosetRamseyOn (Q : Type*) [LE Q] {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : Prop :=
+@[expose] def IsPosetRamseyOn (Q : Type*) [LE Q] {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] :
+    Prop :=
   ∀ χ : Q → κ, ∃ c : κ, HasMonoPosetCopy (P c) χ c
 
 /-- Definitional equality for `Order.IsPosetRamseyOn`. -/
@@ -511,7 +519,7 @@ lemma isPosetRamseyOn_def (Q : Type*) [LE Q] {κ : Type*} (P : κ → Type*) [�
     IsPosetRamseyOn Q P ↔ ∀ χ : Q → κ, ∃ c : κ, HasMonoPosetCopy (P c) χ c := Iff.rfl
 
 /-- The `n`-dimensional Boolean lattice `Finset (Fin n)` is poset-Ramsey for the family `P`. -/
-def IsPosetRamsey (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : Prop :=
+@[expose] def IsPosetRamsey (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : Prop :=
   IsPosetRamseyOn (Finset (Fin n)) P
 
 /-- Definitional equality for `Order.IsPosetRamsey`. -/
@@ -523,7 +531,7 @@ lemma isPosetRamsey_def (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c, LE (P 
 
 /-- The nonempty `n`-dimensional Boolean lattice `{A : Finset (Fin n) // A ≠ ∅}` is poset-Ramsey
 for the family `P`. -/
-def IsNonemptyPosetRamsey (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : Prop :=
+@[expose] def IsNonemptyPosetRamsey (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : Prop :=
   IsPosetRamseyOn {A : Finset (Fin n) // A ≠ ∅} P
 
 /-- Definitional equality for `Order.IsNonemptyPosetRamsey`. -/
@@ -536,7 +544,7 @@ lemma isNonemptyPosetRamsey_def (n : ℕ) {κ : Type*} (P : κ → Type*) [∀ c
 
 /-- The multicolor Boolean-lattice poset Ramsey number `posetRamsey P`: the least `n : ℕ` such that
 `Finset (Fin n)` is poset-Ramsey for `P`. -/
-noncomputable def posetRamsey {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : ℕ :=
+@[expose] noncomputable def posetRamsey {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : ℕ :=
   sInf {n : ℕ | IsPosetRamsey n P}
 
 /-- Definitional equality for `Order.posetRamsey`. -/
@@ -545,7 +553,7 @@ lemma posetRamsey_def {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] :
 
 /-- The multicolor nonempty-Boolean-lattice poset Ramsey number `nonemptyPosetRamsey P`: the least
 `n : ℕ` such that `{A : Finset (Fin n) // A ≠ ∅}` is poset-Ramsey for `P`. -/
-noncomputable def nonemptyPosetRamsey {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : ℕ :=
+@[expose] noncomputable def nonemptyPosetRamsey {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] : ℕ :=
   sInf {n : ℕ | IsNonemptyPosetRamsey n P}
 
 /-- Definitional equality for `Order.nonemptyPosetRamsey`. -/
@@ -553,7 +561,7 @@ lemma nonemptyPosetRamsey_def {κ : Type*} (P : κ → Type*) [∀ c, LE (P c)] 
     nonemptyPosetRamsey P = sInf {n : ℕ | IsNonemptyPosetRamsey n P} := rfl
 
 /-- The `k`-color diagonal Boolean-lattice poset Ramsey number of `P`. -/
-noncomputable def posetRamseyDiag (k : ℕ) (P : Type*) [LE P] : ℕ :=
+@[expose] noncomputable def posetRamseyDiag (k : ℕ) (P : Type*) [LE P] : ℕ :=
   posetRamsey (fun _ : Fin k ↦ P)
 
 /-- Definitional equality for `Order.posetRamseyDiag`. -/
@@ -561,7 +569,7 @@ lemma posetRamseyDiag_def (k : ℕ) (P : Type*) [LE P] :
     posetRamseyDiag k P = posetRamsey (fun _ : Fin k ↦ P) := rfl
 
 /-- The `k`-color diagonal nonempty-Boolean-lattice poset Ramsey number of `P`. -/
-noncomputable def nonemptyPosetRamseyDiag (k : ℕ) (P : Type*) [LE P] : ℕ :=
+@[expose] noncomputable def nonemptyPosetRamseyDiag (k : ℕ) (P : Type*) [LE P] : ℕ :=
   nonemptyPosetRamsey (fun _ : Fin k ↦ P)
 
 /-- Definitional equality for `Order.nonemptyPosetRamseyDiag`. -/
@@ -614,7 +622,7 @@ theorem isPosetRamseyOn_congr_poset {Q κ : Type*} [LE Q]
    isPosetRamseyOn_of_orderEmbedding_poset (fun c ↦ (e c).toOrderEmbedding)⟩
 
 /-- Canonical order isomorphism `Finset α ≃o Finset β` induced by an equivalence `α ≃ β`. -/
-def finsetOrderIsoOfEquiv {α β : Type*} (e : α ≃ β) : Finset α ≃o Finset β where
+@[expose] def finsetOrderIsoOfEquiv {α β : Type*} (e : α ≃ β) : Finset α ≃o Finset β where
   toFun s := s.map e.toEmbedding
   invFun t := t.map e.symm.toEmbedding
   left_inv s := by ext x; simp
@@ -629,10 +637,10 @@ def finsetOrderIsoOfEquiv {α β : Type*} (e : α ≃ β) : Finset α ≃o Finse
 
 /-- Canonical order isomorphism `{A : Finset α // A ≠ ∅} ≃o {B : Finset β // B ≠ ∅}` induced by
 an equivalence `α ≃ β`. -/
-def nonemptyFinsetOrderIsoOfEquiv {α β : Type*} (e : α ≃ β) :
+@[expose] def nonemptyFinsetOrderIsoOfEquiv {α β : Type*} (e : α ≃ β) :
     {A : Finset α // A ≠ ∅} ≃o {B : Finset β // B ≠ ∅} where
-  toFun A := ⟨A.1.map e.toEmbedding, by simpa using A.2⟩
-  invFun B := ⟨B.1.map e.symm.toEmbedding, by simpa using B.2⟩
+  toFun A := ⟨A.val.map e.toEmbedding, by simpa using A.property⟩
+  invFun B := ⟨B.val.map e.symm.toEmbedding, by simpa using B.property⟩
   left_inv A := by apply Subtype.ext; ext x; simp
   right_inv B := by apply Subtype.ext; ext y; simp
   map_rel_iff' := Finset.map_subset_map
@@ -652,7 +660,7 @@ theorem isNonemptyPosetRamsey_iff_finset_card {α κ : Type*} [Fintype α] {n : 
   (nonemptyFinsetOrderIsoOfEquiv (Fintype.equivFinOfCardEq h)).isPosetRamseyOn_iff
 
 /-- Canonical order embedding `Finset (Fin m) ↪o Finset (Fin n)` induced by `m ≤ n`. -/
-def finsetFinCastLE {m n : ℕ} (hmn : m ≤ n) : Finset (Fin m) ↪o Finset (Fin n) where
+@[expose] def finsetFinCastLE {m n : ℕ} (hmn : m ≤ n) : Finset (Fin m) ↪o Finset (Fin n) where
   toFun s := s.map (Fin.castLEEmb hmn)
   inj' _ _ h := Finset.map_injective (Fin.castLEEmb hmn) h
   map_rel_iff' := Finset.map_subset_map
@@ -669,7 +677,7 @@ theorem IsPosetRamsey.mono {m n : ℕ} {κ : Type*} {P : κ → Type*} [∀ c, L
 theorem IsNonemptyPosetRamsey.mono {m n : ℕ} {κ : Type*} {P : κ → Type*} [∀ c, LE (P c)]
     (hmn : m ≤ n) (h : IsNonemptyPosetRamsey m P) : IsNonemptyPosetRamsey n P := by
   let g : {A : Finset (Fin m) // A ≠ ∅} ↪o {B : Finset (Fin n) // B ≠ ∅} :=
-    ⟨⟨fun A ↦ ⟨A.1.map (Fin.castLEEmb hmn), by simpa using A.2⟩,
+    ⟨⟨fun A ↦ ⟨A.val.map (Fin.castLEEmb hmn), by simpa using A.property⟩,
       fun _ _ heq ↦ Subtype.ext (Finset.map_injective _ (congrArg Subtype.val heq))⟩,
       fun {_ _} ↦ Finset.map_subset_map⟩
   exact IsPosetRamseyOn.of_orderEmbedding g h
@@ -734,7 +742,7 @@ theorem nonemptyPosetRamsey_of_isEmpty {κ : Type*} [IsEmpty κ]
     (P : κ → Type*) [∀ c, LE (P c)] : nonemptyPosetRamsey P = 1 := by
   have h1 : IsNonemptyPosetRamsey 1 P := fun χ ↦ (IsEmpty.false (χ ⟨{0}, by simp⟩)).elim
   have hnot0 : ¬ IsNonemptyPosetRamsey 0 P := fun h ↦ by
-    obtain ⟨c, -⟩ := h (fun A ↦ (A.2 (Finset.eq_empty_of_isEmpty A.1)).elim)
+    obtain ⟨c, -⟩ := h (fun A ↦ (A.property (Finset.eq_empty_of_isEmpty A.val)).elim)
     exact IsEmpty.false c
   apply le_antisymm (Nat.sInf_le h1)
   have hmem : IsNonemptyPosetRamsey (nonemptyPosetRamsey P) P :=
@@ -797,12 +805,12 @@ lemma mem_principalIdealEmbedding_iff {P : Type*} [PartialOrder P] [Fintype P] {
 
 /-- Nonempty universal principal-ideal embedding `P ↪o {A : Finset (Option P) // A ≠ ∅}` sending
 `x ↦ insert none ((principalIdealEmbedding P x).map some)`. -/
-noncomputable def nonemptyPrincipalIdealEmbedding (P : Type*) [PartialOrder P] [Fintype P] :
-    P ↪o {A : Finset (Option P) // A ≠ ∅} := by
+@[expose] noncomputable def nonemptyPrincipalIdealEmbedding (P : Type*) [PartialOrder P]
+    [Fintype P] : P ↪o {A : Finset (Option P) // A ≠ ∅} := by
   classical
   refine OrderEmbedding.ofMapLEIff (fun x : P ↦
     ⟨insert none ((principalIdealEmbedding P x).map ⟨some, Option.some_injective P⟩),
-      Finset.insert_ne_empty _ _⟩) fun x y ↦ ?_
+      (Finset.insert_nonempty _ _).ne_empty⟩) fun x y ↦ ?_
   change insert none ((principalIdealEmbedding P x).map ⟨some, Option.some_injective P⟩) ⊆
       insert none ((principalIdealEmbedding P y).map ⟨some, Option.some_injective P⟩) ↔ x ≤ y
   constructor
@@ -822,7 +830,7 @@ noncomputable def nonemptyPrincipalIdealEmbedding (P : Type*) [PartialOrder P] [
 
 @[simp]
 lemma none_mem_nonemptyPrincipalIdealEmbedding (P : Type*) [PartialOrder P] [Fintype P] (x : P) :
-    none ∈ (nonemptyPrincipalIdealEmbedding P x).1 := by
+    none ∈ (nonemptyPrincipalIdealEmbedding P x).val := by
   classical
   change none ∈ insert none _
   simp
@@ -830,7 +838,7 @@ lemma none_mem_nonemptyPrincipalIdealEmbedding (P : Type*) [PartialOrder P] [Fin
 @[simp, grind =]
 lemma some_mem_nonemptyPrincipalIdealEmbedding_iff {P : Type*} [PartialOrder P] [Fintype P]
     {x y : P} :
-    some y ∈ (nonemptyPrincipalIdealEmbedding P x).1 ↔ y ≤ x := by
+    some y ∈ (nonemptyPrincipalIdealEmbedding P x).val ↔ y ≤ x := by
   classical
   change some y ∈ insert none
     ((principalIdealEmbedding P x).map ⟨some, Option.some_injective P⟩) ↔ y ≤ x
@@ -860,9 +868,9 @@ private def subspaceToFinsetEmbedding {η : Type*} [DecidableEq η] {n : ℕ}
 private lemma subspaceToFinsetEmbedding_ne_empty {η : Type*} [DecidableEq η] {n : ℕ}
     (l : Combinatorics.Subspace η Bool (Fin n)) {s : Finset η} (hs : s ≠ ∅) :
     subspaceToFinsetEmbedding l s ≠ ∅ := by
-  obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+  obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hs
   obtain ⟨i, hi⟩ := l.proper e
-  exact Finset.nonempty_iff_ne_empty.mp ⟨i, Finset.mem_filter.mpr
+  exact Finset.ne_empty_iff_nonempty.mpr ⟨i, Finset.mem_filter.mpr
     ⟨Finset.mem_univ i, by rw [l.apply_inr hi, decide_eq_true he]⟩⟩
 
 /-- General finiteness of multicolor nonempty-Boolean-lattice poset Ramsey numbers via the
@@ -884,19 +892,20 @@ theorem exists_isNonemptyPosetRamsey {κ : Type*} [Finite κ]
     let liftOpt : Option (P c) ↪ η :=
       ⟨Option.map (Sigma.mk c), Option.map_injective (fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2)⟩
     let embOpt : {A : Finset (Option (P c)) // A ≠ ∅} ↪o {A : Finset η // A ≠ ∅} :=
-      ⟨⟨fun A ↦ ⟨A.1.map liftOpt, by simpa using A.2⟩,
+      ⟨⟨fun A ↦ ⟨A.val.map liftOpt, by simpa using A.property⟩,
         fun _ _ heq ↦ Subtype.ext (Finset.map_injective liftOpt (congrArg Subtype.val heq))⟩,
         fun {_ _} ↦ Finset.map_subset_map⟩
     let embSub : {s : Finset η // s ≠ ∅} ↪o {A : Finset (Fin n) // A ≠ ∅} :=
-      ⟨⟨fun s ↦ ⟨subspaceToFinsetEmbedding l s.1, subspaceToFinsetEmbedding_ne_empty l s.2⟩,
+      ⟨⟨fun s ↦ ⟨subspaceToFinsetEmbedding l s.val, subspaceToFinsetEmbedding_ne_empty l
+          s.property⟩,
         fun _ _ heq ↦ Subtype.ext ((subspaceToFinsetEmbedding l).injective
           (congrArg Subtype.val heq))⟩,
         fun {_ _} ↦ (subspaceToFinsetEmbedding l).map_rel_iff⟩
     let f : P c ↪o {A : Finset (Fin n) // A ≠ ∅} :=
       ((nonemptyPrincipalIdealEmbedding (P c)).trans embOpt).trans embSub
     refine ⟨c, f, fun x ↦ ?_⟩
-    let s : Finset η := (embOpt (nonemptyPrincipalIdealEmbedding (P c) x)).1
-    have hsne : s ≠ ∅ := (embOpt (nonemptyPrincipalIdealEmbedding (P c) x)).2
+    let s : Finset η := (embOpt (nonemptyPrincipalIdealEmbedding (P c) x)).val
+    have hsne : s ≠ ∅ := (embOpt (nonemptyPrincipalIdealEmbedding (P c) x)).property
     let v : η → Bool := fun e ↦ decide (e ∈ s)
     have hne : (Finset.univ.filter fun i : Fin n ↦ l v i = true) ≠ ∅ :=
       subspaceToFinsetEmbedding_ne_empty l hsne
@@ -998,43 +1007,43 @@ section BooleanIntervalAndLevelLowerBound
 
 /-- Canonical order isomorphism identifying a closed Boolean interval `Set.Icc A B` (for `A ⊆ B`
 in `Finset α`) with the powerset lattice `Finset {x : α // x ∈ B \ A}`. -/
-def booleanIccOrderIso {α : Type*} [DecidableEq α] {A B : Finset α} (hAB : A ⊆ B) :
+@[expose] def booleanIccOrderIso {α : Type*} [DecidableEq α] {A B : Finset α} (hAB : A ⊆ B) :
     Set.Icc A B ≃o Finset {x : α // x ∈ B \ A} where
-  toFun C := (B \ A).attach.filter fun x ↦ x.1 ∈ C.1
+  toFun C := (B \ A).attach.filter fun x ↦ x.val ∈ C.val
   invFun S := ⟨A ∪ S.image Subtype.val, Finset.subset_union_left,
     Finset.union_subset hAB fun y hy ↦ by
       obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hy
-      exact (Finset.mem_sdiff.mp x.2).1⟩
+      exact (Finset.mem_sdiff.mp x.property).1⟩
   left_inv C := by
     apply Subtype.ext; ext y
     simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and]
-    refine ⟨fun h ↦ h.elim (fun hy ↦ C.2.1 hy) (fun ⟨_, hxC, hxy⟩ ↦ hxy ▸ hxC), fun hyC ↦ ?_⟩
+    refine ⟨fun h ↦ h.elim (fun hy ↦ C.property.1 hy) (fun ⟨_, hxC, hxy⟩ ↦ hxy ▸ hxC), fun hyC ↦ ?_⟩
     by_cases hyA : y ∈ A
     · exact Or.inl hyA
-    · exact Or.inr ⟨⟨y, Finset.mem_sdiff.mpr ⟨C.2.2 hyC, hyA⟩⟩, hyC, rfl⟩
+    · exact Or.inr ⟨⟨y, Finset.mem_sdiff.mpr ⟨C.property.2 hyC, hyA⟩⟩, hyC, rfl⟩
   right_inv S := by
     ext x
     simp only [Finset.mem_filter, Finset.mem_attach, true_and, Finset.mem_union, Finset.mem_image]
-    have hxA : x.1 ∉ A := (Finset.mem_sdiff.mp x.2).2
+    have hxA : x.val ∉ A := (Finset.mem_sdiff.mp x.property).2
     exact ⟨fun h ↦ h.elim (fun hx ↦ (hxA hx).elim) (fun ⟨_, hyS, hyx⟩ ↦ Subtype.ext hyx ▸ hyS),
       fun hxS ↦ Or.inr ⟨x, hxS, rfl⟩⟩
   map_rel_iff' := by
     intro C₁ C₂
-    change (B \ A).attach.filter (fun x ↦ x.1 ∈ C₁.1) ⊆
-        (B \ A).attach.filter (fun x ↦ x.1 ∈ C₂.1) ↔ C₁.1 ⊆ C₂.1
+    change (B \ A).attach.filter (fun x ↦ x.val ∈ C₁.val) ⊆
+        (B \ A).attach.filter (fun x ↦ x.val ∈ C₂.val) ↔ C₁.val ⊆ C₂.val
     refine ⟨fun h y hy₁ ↦ ?_, fun h x hx ↦
       Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1, h (Finset.mem_filter.mp hx).2⟩⟩
     by_cases hyA : y ∈ A
-    · exact C₂.2.1 hyA
+    · exact C₂.property.1 hyA
     · exact (Finset.mem_filter.mp (h (by
         simp [hy₁] :
-          ⟨y, Finset.mem_sdiff.mpr ⟨C₁.2.2 hy₁, hyA⟩⟩ ∈
-            (B \ A).attach.filter (fun x ↦ x.1 ∈ C₁.1)))).2
+          ⟨y, Finset.mem_sdiff.mpr ⟨C₁.property.2 hy₁, hyA⟩⟩ ∈
+            (B \ A).attach.filter (fun x ↦ x.val ∈ C₁.val)))).2
 
 @[simp, grind =]
 lemma mem_booleanIccOrderIso_iff {α : Type*} [DecidableEq α] {A B : Finset α} (hAB : A ⊆ B)
     (C : Set.Icc A B) (x : {x : α // x ∈ B \ A}) :
-    x ∈ booleanIccOrderIso hAB C ↔ x.1 ∈ C.1 := by
+    x ∈ booleanIccOrderIso hAB C ↔ x.val ∈ C.val := by
   simp [booleanIccOrderIso]
 
 @[simp, grind =]
@@ -1044,7 +1053,7 @@ lemma booleanIccOrderIso_symm_apply_coe {α : Type*} [DecidableEq α] {A B : Fin
 
 /-- Order isomorphism identifying `Set.Icc A B` (for `A ⊆ B`) with the canonical Boolean lattice
 `Finset (Fin (B.card - A.card))`. -/
-noncomputable def booleanIccOrderIsoFin {α : Type*} [DecidableEq α] {A B : Finset α}
+@[expose] noncomputable def booleanIccOrderIsoFin {α : Type*} [DecidableEq α] {A B : Finset α}
     (hAB : A ⊆ B) : Set.Icc A B ≃o Finset (Fin (B.card - A.card)) :=
   (booleanIccOrderIso hAB).trans
     (finsetOrderIsoOfEquiv (Fintype.equivFinOfCardEq (by
@@ -1052,7 +1061,7 @@ noncomputable def booleanIccOrderIsoFin {α : Type*} [DecidableEq α] {A B : Fin
 
 /-- Order embedding of a closed Boolean interval `Set.Icc A B` (with `A ⊆ B` and
 `B.card - A.card ≤ r`) into `Finset (Fin r)`. -/
-noncomputable def booleanIccOrderEmbeddingFin {α : Type*} [DecidableEq α] {A B : Finset α}
+@[expose] noncomputable def booleanIccOrderEmbeddingFin {α : Type*} [DecidableEq α] {A B : Finset α}
     (hAB : A ⊆ B) {r : ℕ} (hr : B.card - A.card ≤ r) : Set.Icc A B ↪o Finset (Fin r) :=
   (booleanIccOrderIsoFin hAB).toOrderEmbedding.trans (finsetFinCastLE hr)
 
@@ -1200,7 +1209,7 @@ theorem not_isPosetRamsey_one_fin_two_fanPoset_one :
   have hcard := Finset.card_lt_card (f.lt_iff_lt.mpr (FanPoset.leaf_lt_top 0))
   have hle : (f .top).card ≤ 1 := by simpa using Finset.card_le_univ (f .top)
   have h0 : f (.leaf 0) = ∅ := Finset.card_eq_zero.mp (by omega)
-  have h1 : f .top ≠ ∅ := Finset.nonempty_iff_ne_empty.mp (Finset.card_pos.mp (by omega))
+  have h1 : f .top ≠ ∅ := Finset.ne_empty_iff_nonempty.mpr (Finset.card_pos.mp (by omega))
   have hcol := (hf (.leaf 0)).trans (hf .top).symm
   simp [h0, h1] at hcol
 
@@ -1217,23 +1226,23 @@ theorem isNonemptyPosetRamsey_three_fin_two_fanPoset_one :
   let b : {A : Finset (Fin 3) // A ≠ ∅} := ⟨{0, 1}, by decide⟩
   let d : {A : Finset (Fin 3) // A ≠ ∅} := ⟨{0, 1, 2}, by decide⟩
   by_cases hab : χ a = χ b
-  · exact ⟨χ a, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : a.1 < b.1) hab⟩
+  · exact ⟨χ a, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : a.val < b.val) hab⟩
   · by_cases hbd : χ b = χ d
-    · exact ⟨χ b, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : b.1 < d.1) hbd⟩
-    · exact ⟨χ a, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : a.1 < d.1) (by omega)⟩
+    · exact ⟨χ b, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : b.val < d.val) hbd⟩
+    · exact ⟨χ a, hasMonoPosetCopy_fanPoset_one_of_lt (by decide : a.val < d.val) (by omega)⟩
 
 /-- Negative witness for `IsNonemptyPosetRamsey`: `{A : Finset (Fin 2) // A ≠ ∅}` is not 2-color
 poset-Ramsey for `FanPoset 1`. -/
 theorem not_isNonemptyPosetRamsey_two_fin_two_fanPoset_one :
     ¬ IsNonemptyPosetRamsey 2 (fun _ : Fin 2 ↦ FanPoset 1) := by
   intro h
-  obtain ⟨c, f, hf⟩ := h (fun A : {A : Finset (Fin 2) // A ≠ ∅} ↦ if A.1.card = 1 then 0 else 1)
+  obtain ⟨c, f, hf⟩ := h (fun A : {A : Finset (Fin 2) // A ≠ ∅} ↦ if A.val.card = 1 then 0 else 1)
   have hcard := Finset.card_lt_card (f.lt_iff_lt.mpr (FanPoset.leaf_lt_top 0))
-  have hpos : 0 < (f (.leaf 0)).1.card :=
-    Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr (f (.leaf 0)).2)
-  have hle : (f .top).1.card ≤ 2 := by simpa using Finset.card_le_univ (f .top).1
-  have h1 : (f (.leaf 0)).1.card = 1 := by omega
-  have h2 : (f .top).1.card = 2 := by omega
+  have hpos : 0 < (f (.leaf 0)).val.card :=
+    Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp (f (.leaf 0)).property)
+  have hle : (f .top).val.card ≤ 2 := by simpa using Finset.card_le_univ (f .top).val
+  have h1 : (f (.leaf 0)).val.card = 1 := by omega
+  have h2 : (f .top).val.card = 2 := by omega
   have hcol := (hf (.leaf 0)).trans (hf .top).symm
   simp [h1, h2] at hcol
 

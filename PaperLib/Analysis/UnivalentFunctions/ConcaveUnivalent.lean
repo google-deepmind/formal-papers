@@ -10,6 +10,7 @@ import PaperLib.Analysis.UnivalentFunctions.ConcaveCoeffBound
 import PaperLib.Analysis.UnivalentFunctions.ExteriorConcave
 import PaperLib.Geometry.Euclidean.DirectionalCone
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -40,6 +41,12 @@ including the full Avkhadiev--Pommerenke--Wirths (2004) coefficient theorem and 
    majorant corollaries, proved unconditionally under standard Lean axioms via exterior analytic
    concavity (`PaperLib.Analysis.UnivalentFunctions.ExteriorConcave`) and the Schur--Wiener
    coefficient bound (`PaperLib.Analysis.UnivalentFunctions.ConcaveCoeffBound`).
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

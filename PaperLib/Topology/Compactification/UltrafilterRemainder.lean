@@ -89,6 +89,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Math. Soc. **41** (1937), 375–481, `doi:10.1090/s0002-9947-1937-1501905-7`.
 * R. C. Walker, *The Stone-Čech Compactification*, Springer-Verlag, Berlin, 1974,
   `doi:10.1007/978-3-642-61935-9`.
+* Klaas Pieter Hart, *Many subalgebras of $\mathcal{P}(ω)/\mathit{fin}$*, arXiv:2303.08491
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -167,15 +169,15 @@ discrete space `α` and the subspace `{U : Ultrafilter α // U.IsFree}` of free 
   have hmap : ∀ z ∈ compactificationRemainder (stoneCechUnit : α → StoneCech α),
       (g z).IsFree := fun _ hz ↦ (himg ▸ hz :)
   have hinv : ∀ U : {U : Ultrafilter α // U.IsFree},
-      g.symm U.1 ∈ compactificationRemainder (stoneCechUnit : α → StoneCech α) := fun U ↦ by
+      g.symm U.val ∈ compactificationRemainder (stoneCechUnit : α → StoneCech α) := fun U ↦ by
     rw [← himg, mem_preimage, g.apply_symm_apply]
-    exact U.2
-  { toFun := fun z ↦ ⟨g z.1, hmap z.1 z.2⟩
-    invFun := fun U ↦ ⟨g.symm U.1, hinv U⟩
-    left_inv := fun z ↦ Subtype.ext (g.symm_apply_apply z.1)
-    right_inv := fun U ↦ Subtype.ext (g.apply_symm_apply U.1)
-    continuous_toFun := (g.continuous.comp continuous_subtype_val).subtype_mk _
-    continuous_invFun := (g.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+    exact U.property
+  { toFun := fun z ↦ ⟨g z.val, hmap z.val z.property⟩
+    invFun := fun U ↦ ⟨g.symm U.val, hinv U⟩
+    left_inv := fun z ↦ Subtype.ext (g.symm_apply_apply z.val)
+    right_inv := fun U ↦ Subtype.ext (g.apply_symm_apply U.val)
+    continuous_toFun := (g.continuous.comp continuous_subtypeVal).subtype_mk _
+    continuous_invFun := (g.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
 
 /-- Underlying ultrafilter of `stoneCechRemainderHomeomorphFreeUltrafilter α z`. -/
 @[simp, grind =]
@@ -183,14 +185,14 @@ theorem coe_stoneCechRemainderHomeomorphFreeUltrafilter (α : Type*)
     [TopologicalSpace α] [DiscreteTopology α]
     (z : compactificationRemainder (stoneCechUnit : α → StoneCech α)) :
     (stoneCechRemainderHomeomorphFreeUltrafilter α z : Ultrafilter α) =
-      (compactificationEquivStoneCechOfDiscrete (I := α)).symm.toHomeomorph z.1 := rfl
+      (compactificationEquivStoneCechOfDiscrete (I := α)).symm.toHomeomorph z.val := rfl
 
 /-- Underlying `StoneCech` point of `(stoneCechRemainderHomeomorphFreeUltrafilter α).symm U`. -/
 @[simp, grind =]
 theorem coe_stoneCechRemainderHomeomorphFreeUltrafilter_symm (α : Type*)
     [TopologicalSpace α] [DiscreteTopology α] (U : {U : Ultrafilter α // U.IsFree}) :
     ((stoneCechRemainderHomeomorphFreeUltrafilter α).symm U : StoneCech α) =
-      (compactificationEquivStoneCechOfDiscrete (I := α)).toHomeomorph U.1 := rfl
+      (compactificationEquivStoneCechOfDiscrete (I := α)).toHomeomorph U.val := rfl
 
 end StoneCechRemainder
 
@@ -251,11 +253,11 @@ theorem symmDiff_mem_finiteIdeal_iff_forall_isFree {s t : Set α} :
     (finiteIdeal α).BooleanQuotient → TopologicalSpace.Clopens {U : Ultrafilter α // U.IsFree} :=
   Quotient.lift
     (fun s : Set α ↦
-      ⟨{U : {U : Ultrafilter α // U.IsFree} | s ∈ U.1},
-        ⟨(ultrafilter_isClosed_basic s).preimage continuous_subtype_val,
-          (ultrafilter_isOpen_basic s).preimage continuous_subtype_val⟩⟩)
+      ⟨{U : {U : Ultrafilter α // U.IsFree} | s ∈ U.val},
+        ⟨(ultrafilter_isClosed_basic s).preimage continuous_subtypeVal,
+          (ultrafilter_isOpen_basic s).preimage continuous_subtypeVal⟩⟩)
     fun _ _ h ↦ TopologicalSpace.Clopens.ext <| Set.ext fun U ↦
-      symmDiff_mem_finiteIdeal_iff_forall_isFree.mp h U.1 U.2
+      symmDiff_mem_finiteIdeal_iff_forall_isFree.mp h U.val U.property
 
 private lemma mem_biUnion_ultrafilter_iff {ι : Type*} (t : Finset ι) (s : ι → Set α)
     (U : Ultrafilter α) : (⋃ i ∈ t, s i) ∈ U ↔ ∃ i ∈ t, s i ∈ U := by
@@ -280,14 +282,14 @@ theorem finiteQuotientBasicClopen_bijective (α : Type*) :
     rw [mkBooleanQuotient_eq_iff, symmDiff_mem_finiteIdeal_iff_forall_isFree]
     intro U hU
     exact SetLike.ext_iff.mp h ⟨U, hU⟩
-  · have hex : ∀ U : K, ∃ s : Set α, U.1.1 ∈ {w : Ultrafilter α | s ∈ w} ∧
-        {w : {w : Ultrafilter α // w.IsFree} | s ∈ w.1} ⊆ K := by
+  · have hex : ∀ U : K, ∃ s : Set α, U.val.val ∈ {w : Ultrafilter α | s ∈ w} ∧
+        {w : {w : Ultrafilter α // w.IsFree} | s ∈ w.val} ⊆ K := by
       intro U
       obtain ⟨V, hVo, hVpre⟩ := isOpen_induced_iff.mp K.isOpen
-      have hUV : U.1.1 ∈ V := by
-        change U.1 ∈ Subtype.val ⁻¹' V
+      have hUV : U.val.val ∈ V := by
+        change U.val ∈ Subtype.val ⁻¹' V
         rw [hVpre]
-        exact U.2
+        exact U.property
       obtain ⟨_, ⟨s, rfl⟩, hUs, hsV⟩ :=
         ultrafilterBasis_is_basis.exists_subset_of_mem_open hUV hVo
       refine ⟨s, hUs, fun w hw ↦ ?_⟩
@@ -295,12 +297,12 @@ theorem finiteQuotientBasicClopen_bijective (α : Type*) :
       exact hsV hw
     choose s hs_mem hs_sub using hex
     obtain ⟨t, ht⟩ := K.isClosed.isCompact.elim_finite_subcover
-      (fun u : K ↦ {w : {w : Ultrafilter α // w.IsFree} | s u ∈ w.1})
-      (fun u ↦ (ultrafilter_isOpen_basic (s u)).preimage continuous_subtype_val)
+      (fun u : K ↦ {w : {w : Ultrafilter α // w.IsFree} | s u ∈ w.val})
+      (fun u ↦ (ultrafilter_isOpen_basic (s u)).preimage continuous_subtypeVal)
       fun U hU ↦ Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hs_mem ⟨U, hU⟩⟩
     refine ⟨(finiteIdeal α).mkBooleanQuotient (⋃ u ∈ t, s u),
       TopologicalSpace.Clopens.ext <| Set.ext fun w ↦ ?_⟩
-    change (⋃ u ∈ t, s u) ∈ w.1 ↔ w ∈ (K : Set _)
+    change (⋃ u ∈ t, s u) ∈ w.val ↔ w ∈ (K : Set _)
     rw [mem_biUnion_ultrafilter_iff]
     refine ⟨fun ⟨u, _, hwu⟩ ↦ hs_sub u hwu, fun hwK ↦ ?_⟩
     simpa only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop] using ht hwK
@@ -316,11 +318,11 @@ TopologicalSpace.Clopens {U : Ultrafilter α // U.IsFree}` sending `[s]` to the 
   map_rel_iff' {q₁ q₂} := by
     induction q₁ using BooleanQuotient.ind with | h s =>
     induction q₂ using BooleanQuotient.ind with | h t =>
-    change ({U : {U : Ultrafilter α // U.IsFree} | s ∈ U.1} : Set _) ⊆
-        {U : {U : Ultrafilter α // U.IsFree} | t ∈ U.1} ↔
+    change ({U : {U : Ultrafilter α // U.IsFree} | s ∈ U.val} : Set _) ⊆
+        {U : {U : Ultrafilter α // U.IsFree} | t ∈ U.val} ↔
       (finiteIdeal α).mkBooleanQuotient s ≤ (finiteIdeal α).mkBooleanQuotient t
     rw [mkBooleanQuotient_le_iff, sdiff_mem_finiteIdeal_iff_forall_isFree]
-    exact ⟨fun h U hU hs ↦ @h ⟨U, hU⟩ hs, fun h U hs ↦ h U.1 U.2 hs⟩
+    exact ⟨fun h U hU hs ↦ @h ⟨U, hU⟩ hs, fun h U hs ↦ h U.val U.property hs⟩
 
 /-- Definitional equality between `finiteQuotientOrderIsoClopens α` and
 `finiteQuotientBasicClopen α`. -/
@@ -335,14 +337,14 @@ theorem finiteQuotientOrderIsoClopens_def :
 @[simp, grind =]
 theorem coe_finiteQuotientOrderIsoClopens_apply_mk (s : Set α) :
     (finiteQuotientOrderIsoClopens α ((finiteIdeal α).mkBooleanQuotient s) :
-      Set {U : Ultrafilter α // U.IsFree}) = {U | s ∈ U.1} := rfl
+      Set {U : Ultrafilter α // U.IsFree}) = {U | s ∈ U.val} := rfl
 
 /-- Membership characterization for
 `finiteQuotientOrderIsoClopens α ((finiteIdeal α).mkBooleanQuotient s)`. -/
 @[simp, grind =]
 theorem mem_finiteQuotientOrderIsoClopens_apply_mk (s : Set α)
     (U : {U : Ultrafilter α // U.IsFree}) :
-    U ∈ finiteQuotientOrderIsoClopens α ((finiteIdeal α).mkBooleanQuotient s) ↔ s ∈ U.1 :=
+    U ∈ finiteQuotientOrderIsoClopens α ((finiteIdeal α).mkBooleanQuotient s) ↔ s ∈ U.val :=
   Iff.rfl
 
 /-- Membership characterization along the inverse of `finiteQuotientOrderIsoClopens α`. -/
@@ -350,7 +352,7 @@ theorem mem_finiteQuotientOrderIsoClopens_symm_iff
     {K : TopologicalSpace.Clopens {U : Ultrafilter α // U.IsFree}}
     {U : {U : Ultrafilter α // U.IsFree}} {s : Set α}
     (hs : (finiteQuotientOrderIsoClopens α).symm K = (finiteIdeal α).mkBooleanQuotient s) :
-    s ∈ U.1 ↔ U ∈ K := by
+    s ∈ U.val ↔ U ∈ K := by
   have hK : finiteQuotientOrderIsoClopens α ((finiteIdeal α).mkBooleanQuotient s) = K := by
     rw [← hs, OrderIso.apply_symm_apply]
   rw [← hK, mem_finiteQuotientOrderIsoClopens_apply_mk]
@@ -410,12 +412,12 @@ the free ultrafilter `stoneSpectrumFiniteQuotientHomeomorph α U` if and only if
 @[simp, grind =]
 theorem mem_stoneSpectrumFiniteQuotientHomeomorph_iff {α : Type*}
     (U : StoneSpectrum (Order.Ideal.finiteIdeal α).BooleanQuotient) (s : Set α) :
-    s ∈ (stoneSpectrumFiniteQuotientHomeomorph α U).1 ↔
+    s ∈ (stoneSpectrumFiniteQuotientHomeomorph α U).val ↔
       (Order.Ideal.finiteIdeal α).mkBooleanQuotient s ∈ U := by
   let w := stoneSpectrumFiniteQuotientHomeomorph α U
   have hw : StoneSpectrum.evalPoint {U : Ultrafilter α // U.IsFree} w =
       (StoneSpectrum.evalHomeomorph {U : Ultrafilter α // U.IsFree}) w := rfl
-  change s ∈ w.1 ↔ (Order.Ideal.finiteIdeal α).mkBooleanQuotient s ∈ U
+  change s ∈ w.val ↔ (Order.Ideal.finiteIdeal α).mkBooleanQuotient s ∈ U
   rw [← Order.Ideal.mem_finiteQuotientOrderIsoClopens_apply_mk s w]
   change Order.Ideal.finiteQuotientOrderIsoClopens α
       ((Order.Ideal.finiteIdeal α).mkBooleanQuotient s) ∈
@@ -438,7 +440,7 @@ classes `[s]`. -/
 theorem mem_stoneSpectrumFiniteQuotientHomeomorph_symm_mk_iff {α : Type*}
     (w : {U : Ultrafilter α // U.IsFree}) (s : Set α) :
     (Order.Ideal.finiteIdeal α).mkBooleanQuotient s ∈
-        (stoneSpectrumFiniteQuotientHomeomorph α).symm w ↔ s ∈ w.1 := by
+        (stoneSpectrumFiniteQuotientHomeomorph α).symm w ↔ s ∈ w.val := by
   rw [← mem_stoneSpectrumFiniteQuotientHomeomorph_iff, Homeomorph.apply_symm_apply]
 
 end StoneSpectrumRemainder
@@ -457,8 +459,8 @@ theorem exists_continuous_surjective_ultrafilterRemainder_nat {K : Type*} [Topol
   let x : ℕ → K := TopologicalSpace.denseSeq K
   have hx_dense : DenseRange x := TopologicalSpace.denseRange_denseSeq K
   let y : ℕ → K := fun n ↦ x n.unpair.1
-  refine ⟨⟨fun U ↦ ultrafilterPointLim y U.1,
-    (continuous_ultrafilterPointLim y).comp continuous_subtype_val⟩, fun k ↦ ?_⟩
+  refine ⟨⟨fun U ↦ ultrafilterPointLim y U.val,
+    (continuous_ultrafilterPointLim y).comp continuous_subtypeVal⟩, fun k ↦ ?_⟩
   let F : Filter ℕ := Filter.atTop ⊓ Filter.comap y (𝓝 k)
   have hne : F.NeBot := Filter.inf_neBot_iff.mpr fun A hA B hB ↦ by
     obtain ⟨N, hN⟩ := Filter.mem_atTop_sets.mp hA
@@ -494,8 +496,10 @@ theorem exists_injective_boundedLatticeHom_finiteQuotient {K : Type*} [Topologic
       map_inf' := map_inf eIso
       map_top' := map_top eIso
       map_bot' := map_bot eIso }
-  refine ⟨psi.comp (TopologicalSpace.Clopens.comap p), eIso.injective.comp fun U V hUV ↦ ?_⟩
-  exact TopologicalSpace.Clopens.ext <| Set.preimage_injective.mpr hp (congrArg SetLike.coe hUV)
+  refine ⟨psi.comp (TopologicalSpace.Clopens.comapHom p), eIso.injective.comp fun U V hUV ↦ ?_⟩
+  exact TopologicalSpace.Clopens.ext <| Set.preimage_injective.mpr hp <|
+    (TopologicalSpace.Clopens.coe_comap p U).symm.trans <|
+      (congrArg SetLike.coe hUV).trans (TopologicalSpace.Clopens.coe_comap p V)
 
 end BooleanAlgebra
 
@@ -510,8 +514,10 @@ theorem exists_continuous_surjective_iff_exists_injective_boundedLatticeHom {X Y
     (∃ s : C(X, Y), Function.Surjective s) ↔
       ∃ f : BoundedLatticeHom (TopologicalSpace.Clopens Y) (TopologicalSpace.Clopens X),
         Function.Injective f := by
-  refine ⟨fun ⟨s, hs⟩ ↦ ⟨TopologicalSpace.Clopens.comap s, fun U V hUV ↦ ?_⟩, fun ⟨f, hf⟩ ↦ ?_⟩
-  · exact TopologicalSpace.Clopens.ext <| Set.preimage_injective.mpr hs (congrArg SetLike.coe hUV)
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨TopologicalSpace.Clopens.comapHom s, fun U V hUV ↦ ?_⟩, fun ⟨f, hf⟩ ↦ ?_⟩
+  · exact TopologicalSpace.Clopens.ext <| Set.preimage_injective.mpr hs <|
+      (TopologicalSpace.Clopens.coe_comap s U).symm.trans <|
+        (congrArg SetLike.coe hUV).trans (TopologicalSpace.Clopens.coe_comap s V)
   · let eX := evalHomeomorph X
     let eY := evalHomeomorph Y
     let sY : C(StoneSpectrum (TopologicalSpace.Clopens Y), Y) :=

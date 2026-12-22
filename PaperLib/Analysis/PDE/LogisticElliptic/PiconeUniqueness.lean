@@ -55,6 +55,12 @@ boundary conditions, proved under standard Lean axioms:
   `SemilinearElliptic.unique_pos_neumann_logistic_elliptic`,
   `SemilinearElliptic.unique_pos_robin_logistic_elliptic`.
 * `SemilinearElliptic.logistic_ball3_witness`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -840,7 +846,7 @@ theorem logistic_ball3_witness :
   have h0_pde : ∀ x ∈ D.interiorSet,
       -(1 : ℝ) * Δ (fun _ : EuclideanSpace ℝ (Fin 3) ↦ (0 : ℝ)) x =
         (1 : ℝ) * 0 - (1 : ℝ) * (0 : ℝ) ^ 2 := fun x _ ↦ by
-    simp [laplacian_const]
+    simp
   have h1_bc : ∀ x ∈ D.boundarySet,
       ⟪∇ (fun _ : EuclideanSpace ℝ (Fin 3) ↦ (1 : ℝ)) x, D.outwardNormal x⟫_ℝ = 0 :=
     fun x _ ↦ by simp only [gradient_fun_const, inner_zero_left]

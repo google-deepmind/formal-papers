@@ -43,6 +43,11 @@ witnesses and unweighted-mean-zero counterexamples.
   `rankOneTurnAdjoint_neg_inv_ne_of_mean_zero_witness`,
   `rankOneTurnOp_nonUniform_even_witness`,
   `rankOneTurnOp_const_and_adjoint_self_ne_zero_witness`.
+
+## References
+
+* Thomas Hillen, Maria R. D'Orsogna, Jacob C. Mantooth, Alan E. Lindsay, *Mean First Passage
+  Times for Transport Equations*, arXiv:2404.00400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,6 +4,8 @@ public import PaperLib.Optimization.MonotoneOperator.Halpern
 public import PaperLib.Optimization.ScaledRelativeGraph.Classes
 
 import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Dynamics.FixedPoints.Topology
+import PaperLib.Optimization.MonotoneOperator.PreconditionedForwardBackward
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
@@ -39,11 +41,12 @@ operator splitting:
 
 ## Main declarations
 
-- `peacemanRachfordOp`, `peacemanRachfordOp_def`, `peacemanRachfordOp_apply`,
-  `drOperator`, `drOperator_def`, `drOperator_apply`, `drOperator_eq_add_smul_sub`,
-  `lipschitzWith_one_peacemanRachfordOp`, `isAveraged_drOperator`, `lipschitzWith_one_drOperator`,
-  `isClosed_fixedPoints_drOperator`, `convex_fixedPoints_drOperator`, `infDist_drOperator_le`,
-  `mem_fixedPoints_drOperator_iff`, `mem_zeroSet_opAdd_iff_exists_fixedPoint_drOperator`.
+- `resolvent_ofFun_zero`, `peacemanRachfordOp`, `peacemanRachfordOp_def`,
+  `peacemanRachfordOp_apply`, `drOperator`, `drOperator_def`, `drOperator_apply`,
+  `drOperator_eq_add_smul_sub`, `lipschitzWith_one_peacemanRachfordOp`, `isAveraged_drOperator`,
+  `lipschitzWith_one_drOperator`, `isClosed_fixedPoints_drOperator`,
+  `convex_fixedPoints_drOperator`, `infDist_drOperator_le`, `mem_fixedPoints_drOperator_iff`,
+  `mem_zeroSet_opAdd_iff_exists_fixedPoint_drOperator`.
 - `IsMaximalMonotone.exists_unique_mem_of_isSetCocoercive`,
   `IsMaximalMonotone.eq_ofFun_of_isSetCocoercive`,
   `IsMaximalMonotone.opAdd_of_isSetCocoercive`, `isClosed_zeroSet_opAdd_of_isSetCocoercive`,
@@ -54,12 +57,17 @@ operator splitting:
   `infDist_fixedPoints_drSeq_succ_le_of_hasErrorBoundOn_notMem`,
   `hasErrorBoundOn_of_infDist_drOperator_le`, `IsRestrictedStronglyMonotone`,
   `hasErrorBoundOn_of_isRestrictedStronglyMonotone`.
-- `exists_nontrivial_drOperator_witness`, `fixedPoints_drOperator_zero_eq_univ`,
+- `fixedPoints_drOperator_zero_eq_univ`,
   `exists_nontrivial_drOperator_zero_fixedPoints_not_zeroSet`,
   `exists_nontrivial_errorBound_lt_two_div_sub_one`.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Moslem Zamani, *On the convergence rate of the Douglas-Rachford
+  splitting algorithm*, arXiv:2509.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Set Topology
 open scoped InnerProductSpace NNReal
@@ -69,11 +77,21 @@ namespace MonotoneOperator
 /-! ### Peaceman–Rachford and Douglas–Rachford Splitting Operators -/
 
 section DROperatorsAlgebra
+
+/-- The resolvent of the constant zero operator `ofFun 0` is the identity map. -/
+@[simp]
+theorem resolvent_ofFun_zero {H : Type*} [AddCommMonoid H] [Module ℝ H] (γ : ℝ) (y : H) :
+    resolvent (ofFun (0 : H → H)) γ y = y := by
+  obtain ⟨u, hu, heq⟩ := resolvent_spec_of_exists (A := ofFun (0 : H → H)) (γ := γ) (y := y)
+    ⟨y, 0, rfl, by simp⟩
+  rw [mem_ofFun_iff] at hu
+  simpa [hu] using heq
+
 variable {H : Type*} [AddCommGroup H] [Module ℝ H]
 
 /-- Peaceman–Rachford operator $R_{\gamma A} \circ R_{\gamma B} = (2 J_{\gamma A} - I) \circ
 (2 J_{\gamma B} - I)$. -/
-noncomputable def peacemanRachfordOp (A B : H → Set H) (γ : ℝ) (w : H) : H :=
+@[expose] noncomputable def peacemanRachfordOp (A B : H → Set H) (γ : ℝ) (w : H) : H :=
   reflectedOp (resolvent A γ) (reflectedOp (resolvent B γ) w)
 
 theorem peacemanRachfordOp_def (A B : H → Set H) (γ : ℝ) :
@@ -86,7 +104,7 @@ theorem peacemanRachfordOp_def (A B : H → Set H) (γ : ℝ) :
 
 /-- Douglas–Rachford splitting operator $T_{\mathrm{DR}} = (1 - \lambda/2) I +
 (\lambda/2) R_{\gamma A} \circ R_{\gamma B}$. -/
-noncomputable def drOperator (A B : H → Set H) (γ lam : ℝ) (w : H) : H :=
+@[expose] noncomputable def drOperator (A B : H → Set H) (γ lam : ℝ) (w : H) : H :=
   (1 - lam / 2) • w + (lam / 2) • peacemanRachfordOp A B γ w
 
 theorem drOperator_def (A B : H → Set H) (γ lam : ℝ) :
@@ -291,43 +309,6 @@ end DROperatorsHilbert
 section CocoerciveMaximalSum
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-private lemma opAdd_ofFun_of_lipschitzWith {A : H → Set H} (hA : IsMaximalMonotone A)
-    {G : H → H} {K : ℝ≥0} (hG_mono : IsMonotoneOperator G) (hG_lip : LipschitzWith K G) :
-    IsMaximalMonotone (opAdd A (ofFun G)) := by
-  have hmono : IsSetMonotone (opAdd A (ofFun G)) :=
-    isSetMonotone_opAdd hA.isSetMonotone (isSetMonotone_ofFun_iff.mpr hG_mono)
-  let γ : ℝ := ((K : ℝ) + 1)⁻¹
-  have hγ_pos : 0 < γ := inv_pos.mpr (by positivity)
-  have hγK_lt : γ * (K : ℝ) < 1 := by
-    dsimp only [γ]; rw [inv_mul_lt_iff₀ (by positivity)]; linarith
-  let q : ℝ≥0 := ⟨γ * (K : ℝ), mul_nonneg hγ_pos.le K.coe_nonneg⟩
-  have hsurj : ∀ y : H, ∃ x : H, y - x ∈ MonotoneOperator.opSmul γ (opAdd A (ofFun G)) x := by
-    intro y
-    let Φ : H → H := fun x ↦ resolvent A γ (y - γ • G x)
-    have hΦ_lip : LipschitzWith q Φ := LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ by
-      have hres := (hA.isFirmlyNonexpansive_resolvent hγ_pos).lipschitzWith_one.dist_le_mul
-        (y - γ • G x₁) (y - γ • G x₂)
-      simp only [NNReal.coe_one, one_mul, dist_eq_norm] at hres
-      rw [show (y - γ • G x₁) - (y - γ • G x₂) = -(γ • (G x₁ - G x₂)) by rw [smul_sub]; abel,
-        norm_neg, norm_smul, Real.norm_of_nonneg hγ_pos.le] at hres
-      have hG := hG_lip.dist_le_mul x₁ x₂
-      rw [dist_eq_norm, dist_eq_norm] at hG ⊢
-      calc ‖Φ x₁ - Φ x₂‖ ≤ γ * ‖G x₁ - G x₂‖ := hres
-        _ ≤ γ * ((K : ℝ) * ‖x₁ - x₂‖) := mul_le_mul_of_nonneg_left hG hγ_pos.le
-        _ = (q : ℝ) * ‖x₁ - x₂‖ := by dsimp only [q]; rw [← mul_assoc]; rfl
-    have hcontr : ContractingWith q Φ := ⟨by exact_mod_cast hγK_lt, hΦ_lip⟩
-    let x : H := hcontr.fixedPoint Φ
-    have hmemA : γ⁻¹ • ((y - γ • G x) - x) ∈ A x := by
-      have h := hA.sub_resolvent_mem hγ_pos (y - γ • G x)
-      change γ⁻¹ • ((y - γ • G x) - Φ x) ∈ A (Φ x) at h
-      rwa [hcontr.fixedPoint_isFixedPt] at h
-    refine ⟨x, γ⁻¹ • ((y - γ • G x) - x) + G x,
-      ⟨γ⁻¹ • ((y - γ • G x) - x), hmemA, G x, rfl, rfl⟩, ?_⟩
-    dsimp only; rw [smul_add, smul_inv_smul₀ hγ_pos.ne']; abel
-  have hback := ((isSetMonotone_opSmul hγ_pos.le hmono).isMaximalMonotone_of_surjective_id_add
-    hsurj).opSmul (inv_pos.mpr hγ_pos)
-  rwa [opSmul_smul, inv_mul_cancel₀ hγ_pos.ne', opSmul_one] at hback
-
 /-- Every maximally monotone, set-valued $\beta$-cocoercive ($\beta > 0$) operator on a real
 Hilbert space is everywhere single-valued: `∀ x, ∃! u, u ∈ B x`. -/
 theorem IsMaximalMonotone.exists_unique_mem_of_isSetCocoercive {B : H → Set H}
@@ -417,7 +398,7 @@ theorem IsMaximalMonotone.opAdd_of_isSetCocoercive {A B : H → Set H}
     IsMaximalMonotone (opAdd A B) := by
   obtain ⟨b, hb_coc, hB_eq⟩ := hB.eq_ofFun_of_isSetCocoercive hcoc hβ
   rw [hB_eq]
-  exact opAdd_ofFun_of_lipschitzWith hA (hb_coc.isMonotoneOperator hβ.le) (hb_coc.lipschitzWith hβ)
+  exact hA.opAdd_ofFun_of_lipschitzWith (hb_coc.isMonotoneOperator hβ.le) (hb_coc.lipschitzWith hβ)
 
 /-- Under the hypotheses of `IsMaximalMonotone.opAdd_of_isSetCocoercive`, `zeroSet (opAdd A B)`
 is closed. -/
@@ -667,8 +648,8 @@ section ErrorBoundAndLinearRate
 
 /-- Fixed-point error bound with modulus $\mu \ge 0$ on $W \subseteq E$:
 $\mathrm{dist}(w, \mathrm{Fix}(T)) \le \mu \|w - T(w)\|$ for all $w \in W$. -/
-def HasErrorBoundOn {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (W : Set E) (μ : ℝ) :
-    Prop :=
+@[expose] def HasErrorBoundOn {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (W : Set E)
+    (μ : ℝ) : Prop :=
   0 ≤ μ ∧ ∀ w ∈ W, Metric.infDist w (Function.fixedPoints T) ≤ μ * ‖w - T w‖
 
 theorem hasErrorBoundOn_def {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (W : Set E)
@@ -682,7 +663,8 @@ theorem hasErrorBoundOn_def {E : Type*} [SeminormedAddCommGroup E] (T : E → E)
       0 ≤ μ ∧ ∀ w ∈ W, Metric.infDist w (Function.fixedPoints T) ≤ μ * ‖w - T w‖ := Iff.rfl
 
 /-- Existence of a fixed-point error bound modulus $\mu \ge 0$ on $W \subseteq E$. -/
-def SatisfiesErrorBoundOn {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (W : Set E) : Prop :=
+@[expose] def SatisfiesErrorBoundOn {E : Type*} [SeminormedAddCommGroup E] (T : E → E)
+    (W : Set E) : Prop :=
   ∃ μ : ℝ, HasErrorBoundOn T W μ
 
 theorem satisfiesErrorBoundOn_def {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (W : Set E) :
@@ -846,8 +828,8 @@ theorem hasErrorBoundOn_of_infDist_drOperator_le {E : Type*} [SeminormedAddCommG
 \mathrm{gra}(A)$ and $(x, v) \in \mathrm{gra}(B)$,
 $\mu_f \|x - \pi_{\mathrm{zer}(A + B)}(x)\|^2 \le
 \langle u + v, x - \pi_{\mathrm{zer}(A + B)}(x) \rangle$. -/
-def IsRestrictedStronglyMonotone {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (A B : H → Set H) (μ_f : ℝ) : Prop :=
+@[expose] def IsRestrictedStronglyMonotone {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] (A B : H → Set H) (μ_f : ℝ) : Prop :=
   0 < μ_f ∧ ∀ ⦃x u v : H⦄, u ∈ A x → v ∈ B x →
     μ_f * ‖x - Metric.nearestPointProj (zeroSet (opAdd A B)) x‖ ^ 2 ≤
       ⟪u + v, x - Metric.nearestPointProj (zeroSet (opAdd A B)) x⟫_ℝ
@@ -1123,13 +1105,6 @@ end ErrorBoundAndLinearRate
 
 section Witnesses
 
-private lemma resolvent_ofFun_zero {H : Type*} [AddCommGroup H] [Module ℝ H] (γ : ℝ) (w : H) :
-    resolvent (ofFun (0 : H → H)) γ w = w := by
-  have hex : ∃ x : H, ∃ u ∈ ofFun (0 : H → H) x, x + γ • u = w :=
-    ⟨w, 0, rfl, by simp⟩
-  obtain ⟨u, hu, heq⟩ := resolvent_spec_of_exists hex
-  rw [mem_ofFun_iff] at hu; rwa [hu, Pi.zero_apply, smul_zero, add_zero] at heq
-
 private lemma resolvent_ofFun_id {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] {γ : ℝ} (hγ : 0 < γ) (w : H) :
     resolvent (ofFun (id : H → H)) γ w = (1 + γ)⁻¹ • w := by
@@ -1153,7 +1128,7 @@ private lemma infDist_singleton_zero {H : Type*} [NormedAddCommGroup H] (x : H) 
 
 /-- Positive `[Nontrivial H]` witness for Douglas–Rachford splitting with $\lambda = 1$,
 $A = \mathrm{Id}$, $B = 0$: `drOperator (ofFun id) (ofFun 0) 1 1 w = (1/2) • w`. -/
-theorem exists_nontrivial_drOperator_witness (H : Type*) [NormedAddCommGroup H]
+private theorem exists_nontrivial_drOperator_witness (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] [Nontrivial H] :
     ∃ (A B : H → Set H) (w₁ : H),
       IsMaximalMonotone A ∧ IsMaximalMonotone B ∧ w₁ ≠ 0 ∧

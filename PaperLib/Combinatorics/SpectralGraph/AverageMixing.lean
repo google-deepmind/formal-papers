@@ -41,6 +41,11 @@ API and prior-literature positivity and eigenvalue-multiplicity trace results.
   `SimpleGraph.mixingMatrix_eq_sum_cos`, `SimpleGraph.spectralProj_posSemidef`,
   `SimpleGraph.hadamard_spectralProj_posSemidef`, `SimpleGraph.stdAvgMixingMatrix_posSemidef`,
   `SimpleGraph.trace_stdAvgMixingMatrix`, `SimpleGraph.sum_sq_count_roots_div_card_le_trace_std`.
+
+## References
+
+* Pedro Baptista, Gabriel Coutinho, Vitor Marques, *Unexpected Averages of Mixing Matrices*,
+  arXiv:2308.16378 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

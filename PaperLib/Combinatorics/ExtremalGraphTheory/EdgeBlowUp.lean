@@ -68,6 +68,11 @@ for critical graphs and forbidden edge blow-ups (Simonovits 1974; Liu 2013; Yuan
   `SimpleGraph.IsAcyclic.vertexSplit`,
   `SimpleGraph.edgeBlowUp_isContained_vertexSplit_join_turanGraph_of_le`,
   `SimpleGraph.edgeBlowUp_isContained_vertexSplit_join_turanGraph`
+
+## References
+
+* Cheng Chi, Long-Tu Yuan, *The Tur\'an number for the edge blow-up of trees: the missing case*,
+  arXiv:2206.05162 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,17 +364,17 @@ theorem IsContained.edgeBlowUp {V W : Type*} {G : SimpleGraph V} {H : SimpleGrap
 
 private def edgeBlowUpCliqueFun {V : Type*} {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
     {r : ℕ} (hr : 2 ≤ r) (k : Fin r) : V ⊕ (G.edgeSet × Fin (r - 2)) :=
-  if hk0 : k.1 = 0 then .inl u
-  else if hk1 : k.1 = 1 then .inl v
-  else .inr (⟨s(u, v), huv⟩, ⟨k.1 - 2, by omega⟩)
+  if hk0 : k.val = 0 then .inl u
+  else if hk1 : k.val = 1 then .inl v
+  else .inr (⟨s(u, v), huv⟩, ⟨k.val - 2, by omega⟩)
 
 private theorem edgeBlowUpCliqueFun_cases {V : Type*} {G : SimpleGraph V} {u v : V}
     (huv : G.Adj u v) {r : ℕ} (hr : 2 ≤ r) (k : Fin r) :
-    (k.1 = 0 ∧ edgeBlowUpCliqueFun huv hr k = .inl u) ∨
-      (k.1 = 1 ∧ edgeBlowUpCliqueFun huv hr k = .inl v) ∨
-      ∃ hk : k.1 ≠ 0 ∧ k.1 ≠ 1,
+    (k.val = 0 ∧ edgeBlowUpCliqueFun huv hr k = .inl u) ∨
+      (k.val = 1 ∧ edgeBlowUpCliqueFun huv hr k = .inl v) ∨
+      ∃ hk : k.val ≠ 0 ∧ k.val ≠ 1,
         edgeBlowUpCliqueFun huv hr k =
-          .inr (⟨s(u, v), huv⟩, ⟨k.1 - 2, by omega⟩) := by
+          .inr (⟨s(u, v), huv⟩, ⟨k.val - 2, by omega⟩) := by
   unfold edgeBlowUpCliqueFun
   split_ifs with hk0 hk1
   · exact Or.inl ⟨hk0, rfl⟩
@@ -393,7 +398,7 @@ def edgeBlowUpCliqueEmbedding {V : Type*} {G : SimpleGraph V} {u v : V} (huv : G
     · cases hab
     · cases hab
     · cases hab
-    · have hsub : a.1 - 2 = b.1 - 2 := by
+    · have hsub : a.val - 2 = b.val - 2 := by
         simpa [Prod.mk.injEq, Fin.ext_iff] using Sum.inr.inj hab
       exact Fin.ext (by omega)
   map_rel_iff' {a b} := by
@@ -442,7 +447,7 @@ theorem Colorable.edgeBlowUp {V : Type*} {G : SimpleGraph V} {r : ℕ}
     intro e
     have hadj : G.Adj (Quot.out (e : Sym2 V)).1 (Quot.out (e : Sym2 V)).2 := by
       rw [← mem_edgeSet, sym2_out_mk_eq]
-      exact e.2
+      exact e.property
     have hne : c (Quot.out (e : Sym2 V)).1 ≠ c (Quot.out (e : Sym2 V)).2 := c.valid hadj
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_fin,
       Finset.card_pair hne]
@@ -451,7 +456,7 @@ theorem Colorable.edgeBlowUp {V : Type*} {G : SimpleGraph V} {r : ℕ}
     | .inr (e, i) =>
         (((Finset.univ : Finset (Fin r)) \
           {c (Quot.out (e : Sym2 V)).1, c (Quot.out (e : Sym2 V)).2}).equivFinOfCardEq
-            (hcard e) |>.symm i).1)
+            (hcard e) |>.symm i).val)
     ?_⟩
   intro x y hxy
   cases x with
@@ -467,7 +472,7 @@ theorem Colorable.edgeBlowUp {V : Type*} {G : SimpleGraph V} {r : ℕ}
       have hmem_sdiff :=
         (((Finset.univ : Finset (Fin r)) \
           {c (Quot.out (e : Sym2 V)).1, c (Quot.out (e : Sym2 V)).2}).equivFinOfCardEq
-            (hcard e) |>.symm i).2
+            (hcard e) |>.symm i).property
       simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hmem_sdiff
       rcases hu with rfl | rfl
       · exact Ne.symm hmem_sdiff.2.1
@@ -483,7 +488,7 @@ theorem Colorable.edgeBlowUp {V : Type*} {G : SimpleGraph V} {r : ℕ}
       have hmem_sdiff :=
         (((Finset.univ : Finset (Fin r)) \
           {c (Quot.out (e₁ : Sym2 V)).1, c (Quot.out (e₁ : Sym2 V)).2}).equivFinOfCardEq
-            (hcard e₁) |>.symm i₁).2
+            (hcard e₁) |>.symm i₁).property
       simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hmem_sdiff
       rcases hv with rfl | rfl
       · exact hmem_sdiff.2.1
@@ -641,8 +646,8 @@ theorem colorable_turanApexJoin (n : ℕ) {p q : ℕ} (hp : 1 ≤ p) (hq : 1 ≤
   have hp0 : NeZero p := ⟨by omega⟩
   let ct := Coloring.turanGraph (n - (q - 1)) p
   refine ⟨Coloring.mk (fun x ↦ match x with
-    | .inl u => ⟨p + u.1, by omega⟩
-    | .inr v => ⟨(ct v).1, by omega⟩) ?_⟩
+    | .inl u => ⟨p + u.val, by omega⟩
+    | .inr v => ⟨(ct v).val, by omega⟩) ?_⟩
   intro x y hxy
   cases x with
   | inl u =>
@@ -651,18 +656,18 @@ theorem colorable_turanApexJoin (n : ℕ) {p q : ℕ} (hp : 1 ≤ p) (hq : 1 ≤
       simp only [turanApexJoin_def, join_adj_inl, top_adj, ne_eq, Fin.ext_iff] at hxy ⊢
       omega
     | inr v =>
-      have hlt : (ct v).1 < p := (ct v).2
+      have hlt : (ct v).val < p := (ct v).isLt
       simp only [ne_eq, Fin.ext_iff]
       omega
   | inr u =>
     cases y with
     | inl v =>
-      have hlt : (ct u).1 < p := (ct u).2
+      have hlt : (ct u).val < p := (ct u).isLt
       simp only [ne_eq, Fin.ext_iff]
       omega
     | inr v =>
       simp only [turanApexJoin_def, join_adj_inr] at hxy
-      have hne : (ct u).1 ≠ (ct v).1 := fun h ↦ ct.valid hxy (Fin.ext h)
+      have hne : (ct u).val ≠ (ct v).val := fun h ↦ ct.valid hxy (Fin.ext h)
       simp only [ne_eq, Fin.ext_iff]
       exact hne
 
@@ -681,22 +686,22 @@ abbrev VertexSplitVert {V : Type*} (G : SimpleGraph V) (U : Set V) : Type _ :=
 vertices. -/
 def vertexSplitProj {V : Type*} {G : SimpleGraph V} {U : Set V} :
     VertexSplitVert G U → V :=
-  Sum.elim Subtype.val (fun p ↦ p.1.1)
+  Sum.elim Subtype.val (fun p ↦ p.val.1)
 
 /-- Definitional unfolding of `SimpleGraph.vertexSplitProj`. -/
 theorem vertexSplitProj_def {V : Type*} {G : SimpleGraph V} {U : Set V} :
-    (vertexSplitProj (G := G) (U := U)) = Sum.elim Subtype.val (fun p ↦ p.1.1) := by
+    (vertexSplitProj (G := G) (U := U)) = Sum.elim Subtype.val (fun p ↦ p.val.1) := by
   rw [vertexSplitProj]
 
 @[simp, grind =]
 theorem vertexSplitProj_inl {V : Type*} {G : SimpleGraph V} {U : Set V}
-    (u : {v : V // v ∉ U}) : vertexSplitProj (G := G) (.inl u) = u.1 := by
+    (u : {v : V // v ∉ U}) : vertexSplitProj (G := G) (.inl u) = u.val := by
   rw [vertexSplitProj]; rfl
 
 @[simp, grind =]
 theorem vertexSplitProj_inr {V : Type*} {G : SimpleGraph V} {U : Set V}
     (p : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}) :
-    vertexSplitProj (U := U) (.inr p) = p.1.1 := by
+    vertexSplitProj (U := U) (.inr p) = p.val.1 := by
   rw [vertexSplitProj]; rfl
 
 /-- Relational specification of the canonical lift in `VertexSplitVert G U` of an endpoint `v`
@@ -716,18 +721,18 @@ theorem vertexSplitEndpointRel_def {V : Type*} (G : SimpleGraph V) (U : Set V)
 @[simp, grind =]
 theorem vertexSplitEndpointRel_inl {V : Type*} {G : SimpleGraph V} {U : Set V}
     {e : G.edgeSet} {v : V} {u : {w : V // w ∉ U}} :
-    vertexSplitEndpointRel G U e v (.inl u) ↔ u.1 = v := by
+    vertexSplitEndpointRel G U e v (.inl u) ↔ u.val = v := by
   simp only [vertexSplitEndpointRel, Sum.inl.injEq, Subtype.ext_iff, reduceCtorEq, exists_false,
     or_false]
-  exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h ▸ u.2, h⟩⟩
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h ▸ u.property, h⟩⟩
 
 @[simp, grind =]
 theorem vertexSplitEndpointRel_inr {V : Type*} {G : SimpleGraph V} {U : Set V}
     {e : G.edgeSet} {v : V} {p : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}} :
-    vertexSplitEndpointRel G U e v (.inr p) ↔ p.1.1 = v ∧ p.1.2 = e := by
+    vertexSplitEndpointRel G U e v (.inr p) ↔ p.val.1 = v ∧ p.val.2 = e := by
   simp only [vertexSplitEndpointRel, reduceCtorEq, exists_false, false_or, Sum.inr.injEq,
     Subtype.ext_iff, Prod.ext_iff]
-  exact ⟨fun ⟨_, h⟩ ↦ h, fun ⟨h1, h2⟩ ↦ ⟨⟨h1 ▸ p.2.1, h1 ▸ h2 ▸ p.2.2⟩, h1, h2⟩⟩
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun ⟨h1, h2⟩ ↦ ⟨⟨h1 ▸ p.property.1, h1 ▸ h2 ▸ p.property.2⟩, h1, h2⟩⟩
 
 private theorem vertexSplitEndpointRel_proj {V : Type*} {G : SimpleGraph V} {U : Set V}
     {e : G.edgeSet} {v : V} {x : VertexSplitVert G U}
@@ -778,44 +783,44 @@ theorem vertexSplit_def {V : Type*} (G : SimpleGraph V) (U : Set V) :
 @[simp, grind =]
 theorem vertexSplit_adj_inl_inl {V : Type*} {G : SimpleGraph V} {U : Set V}
     {u v : {w : V // w ∉ U}} :
-    (G.vertexSplit U).Adj (.inl u) (.inl v) ↔ G.Adj u.1 v.1 := by
+    (G.vertexSplit U).Adj (.inl u) (.inl v) ↔ G.Adj u.val v.val := by
   simp only [vertexSplit_def, vertexSplitEndpointRel_inl]
-  exact ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ ha ▸ hb ▸ hab, fun huv ↦ ⟨u.1, v.1, huv, rfl, rfl⟩⟩
+  exact ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ ha ▸ hb ▸ hab, fun huv ↦ ⟨u.val, v.val, huv, rfl, rfl⟩⟩
 
 @[simp, grind =]
 theorem vertexSplit_adj_inl_inr {V : Type*} {G : SimpleGraph V} {U : Set V}
     {u : {w : V // w ∉ U}} {p : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}} :
-    (G.vertexSplit U).Adj (.inl u) (.inr p) ↔ (p.1.2 : Sym2 V) = s(u.1, p.1.1) := by
+    (G.vertexSplit U).Adj (.inl u) (.inr p) ↔ (p.val.2 : Sym2 V) = s(u.val, p.val.1) := by
   simp only [vertexSplit_def, vertexSplitEndpointRel_inl, vertexSplitEndpointRel_inr,
     Subtype.ext_iff]
   constructor
   · rintro ⟨a, b, _, rfl, rfl, hp⟩
     exact hp
   · intro hp
-    have huv : G.Adj u.1 p.1.1 := by
+    have huv : G.Adj u.val p.val.1 := by
       rw [← mem_edgeSet, ← hp]
-      exact p.1.2.2
-    exact ⟨u.1, p.1.1, huv, rfl, rfl, hp⟩
+      exact p.val.2.property
+    exact ⟨u.val, p.val.1, huv, rfl, rfl, hp⟩
 
 @[simp, grind =]
 theorem vertexSplit_adj_inr_inl {V : Type*} {G : SimpleGraph V} {U : Set V}
     {p : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}} {u : {w : V // w ∉ U}} :
-    (G.vertexSplit U).Adj (.inr p) (.inl u) ↔ (p.1.2 : Sym2 V) = s(p.1.1, u.1) := by
+    (G.vertexSplit U).Adj (.inr p) (.inl u) ↔ (p.val.2 : Sym2 V) = s(p.val.1, u.val) := by
   rw [adj_comm, vertexSplit_adj_inl_inr, Sym2.eq_swap]
 
 @[simp, grind =]
 theorem vertexSplit_adj_inr_inr {V : Type*} {G : SimpleGraph V} {U : Set V}
     {p q : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}} :
-    (G.vertexSplit U).Adj (.inr p) (.inr q) ↔ p.1.2 = q.1.2 ∧ p.1.1 ≠ q.1.1 := by
+    (G.vertexSplit U).Adj (.inr p) (.inr q) ↔ p.val.2 = q.val.2 ∧ p.val.1 ≠ q.val.1 := by
   simp only [vertexSplit_def, vertexSplitEndpointRel_inr]
   constructor
   · rintro ⟨a, b, hab, ⟨rfl, hp⟩, ⟨rfl, hq⟩⟩
     exact ⟨hp.trans hq.symm, hab.ne⟩
   · rintro ⟨he, hne⟩
-    have hp_mem : p.1.1 ∈ (p.1.2 : Sym2 V) := p.2.2
-    have hq_mem : q.1.1 ∈ (p.1.2 : Sym2 V) := he ▸ q.2.2
-    have hsym : (p.1.2 : Sym2 V) = s(p.1.1, q.1.1) := by
-      have hout := sym2_out_mk_eq (p.1.2 : Sym2 V)
+    have hp_mem : p.val.1 ∈ (p.val.2 : Sym2 V) := p.property.2
+    have hq_mem : q.val.1 ∈ (p.val.2 : Sym2 V) := he ▸ q.property.2
+    have hsym : (p.val.2 : Sym2 V) = s(p.val.1, q.val.1) := by
+      have hout := sym2_out_mk_eq (p.val.2 : Sym2 V)
       rw [← hout, Sym2.mem_iff] at hp_mem hq_mem
       rw [← hout, Sym2.eq_iff]
       rcases hp_mem with hp1 | hp2 <;> rcases hq_mem with hq1 | hq2
@@ -823,11 +828,11 @@ theorem vertexSplit_adj_inr_inr {V : Type*} {G : SimpleGraph V} {U : Set V}
       · exact Or.inl ⟨hp1.symm, hq2.symm⟩
       · exact Or.inr ⟨hq1.symm, hp2.symm⟩
       · exact False.elim (hne (hp2.trans hq2.symm))
-    have hadj : G.Adj p.1.1 q.1.1 := by
+    have hadj : G.Adj p.val.1 q.val.1 := by
       rw [← mem_edgeSet, ← hsym]
-      exact p.1.2.2
-    have he_eq : p.1.2 = ⟨s(p.1.1, q.1.1), hadj⟩ := Subtype.ext hsym
-    exact ⟨p.1.1, q.1.1, hadj, ⟨rfl, he_eq⟩, ⟨rfl, he.symm.trans he_eq⟩⟩
+      exact p.val.2.property
+    have he_eq : p.val.2 = ⟨s(p.val.1, q.val.1), hadj⟩ := Subtype.ext hsym
+    exact ⟨p.val.1, q.val.1, hadj, ⟨rfl, he_eq⟩, ⟨rfl, he.symm.trans he_eq⟩⟩
 
 /-- Decidability of adjacency in `G.vertexSplit U` when `V` has decidable equality and `G.Adj` is
 decidable. -/
@@ -883,15 +888,15 @@ theorem exists_neighborSet_vertexSplit_inr_eq_singleton {V : Type*} (G : SimpleG
     (U : Set V) (p : {p : V × G.edgeSet // p.1 ∈ U ∧ p.1 ∈ (p.2 : Sym2 V)}) :
     ∃ z : VertexSplitVert G U, (G.vertexSplit U).neighborSet (.inr p) = {z} := by
   classical
-  let w : V := Sym2.Mem.other p.2.2
-  have hw_eq : s(p.1.1, w) = (p.1.2 : Sym2 V) := Sym2.other_spec p.2.2
-  have hw_mem : w ∈ (p.1.2 : Sym2 V) := by
+  let w : V := Sym2.Mem.other p.property.2
+  have hw_eq : s(p.val.1, w) = (p.val.2 : Sym2 V) := Sym2.other_spec p.property.2
+  have hw_mem : w ∈ (p.val.2 : Sym2 V) := by
     rw [← hw_eq]
     exact Sym2.mem_mk_right _ _
-  have hpw_adj : G.Adj p.1.1 w := by
+  have hpw_adj : G.Adj p.val.1 w := by
     rw [← mem_edgeSet, hw_eq]
-    exact p.1.2.2
-  obtain ⟨z, hz⟩ := exists_vertexSplitEndpointRel G U p.1.2 hw_mem
+    exact p.val.2.property
+  obtain ⟨z, hz⟩ := exists_vertexSplitEndpointRel G U p.val.2 hw_mem
   refine ⟨z, Set.ext fun y ↦ ?_⟩
   simp only [mem_neighborSet, Set.mem_singleton_iff]
   constructor
@@ -899,7 +904,7 @@ theorem exists_neighborSet_vertexSplit_inr_eq_singleton {V : Type*} (G : SimpleG
     rw [vertexSplitEndpointRel_inr] at hp_rel
     rcases hp_rel with ⟨rfl, hp_e⟩
     have hb_eq : b = w := by
-      have hsym : s(p.1.1, w) = s(p.1.1, b) := hw_eq.trans (congrArg Subtype.val hp_e)
+      have hsym : s(p.val.1, w) = s(p.val.1, b) := hw_eq.trans (congrArg Subtype.val hp_e)
       rcases Sym2.eq_iff.mp hsym with ⟨_, hbw⟩ | ⟨_, hwp⟩
       · exact hbw.symm
       · exact False.elim (hpw_adj.ne hwp.symm)
@@ -907,8 +912,8 @@ theorem exists_neighborSet_vertexSplit_inr_eq_singleton {V : Type*} (G : SimpleG
     rw [← hp_e] at hy_rel
     exact vertexSplitEndpointRel_unique hy_rel hz
   · rintro rfl
-    have he_eq : (⟨s(p.1.1, w), hpw_adj⟩ : G.edgeSet) = p.1.2 := Subtype.ext hw_eq
-    refine ⟨p.1.1, w, hpw_adj, ?_, he_eq.symm ▸ hz⟩
+    have he_eq : (⟨s(p.val.1, w), hpw_adj⟩ : G.edgeSet) = p.val.2 := Subtype.ext hw_eq
+    refine ⟨p.val.1, w, hpw_adj, ?_, he_eq.symm ▸ hz⟩
     rw [vertexSplitEndpointRel_inr]
     exact ⟨rfl, he_eq.symm⟩
 
@@ -933,49 +938,50 @@ theorem ncard_neighborSet_vertexSplit_univ {V : Type*} (G : SimpleGraph V)
 between `(G.vertexSplit U).neighborSet (.inl u)` and `G.neighborSet u.1`. -/
 noncomputable def vertexSplitNeighborEquivInl {V : Type*} (G : SimpleGraph V) (U : Set V)
     (u : {v : V // v ∉ U}) :
-    (G.vertexSplit U).neighborSet (.inl u) ≃ G.neighborSet u.1 := by
+    (G.vertexSplit U).neighborSet (.inl u) ≃ G.neighborSet u.val := by
   refine Equiv.ofBijective
-    (fun x ↦ ⟨vertexSplitProj x.1, (G.vertexSplitProjHom U).map_rel x.2⟩) ⟨?_, ?_⟩
+    (fun x ↦ ⟨vertexSplitProj x.val, (G.vertexSplitProjHom U).map_rel x.property⟩) ⟨?_, ?_⟩
   · rintro ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ h
     apply Subtype.ext
     have hval : vertexSplitProj x₁ = vertexSplitProj x₂ := congrArg Subtype.val h
-    have he₁ : ∃ huw : G.Adj u.1 (vertexSplitProj x₁),
-        vertexSplitEndpointRel G U ⟨s(u.1, vertexSplitProj x₁), huw⟩ (vertexSplitProj x₁) x₁ := by
+    have he₁ : ∃ huw : G.Adj u.val (vertexSplitProj x₁),
+        vertexSplitEndpointRel G U ⟨s(u.val, vertexSplitProj x₁), huw⟩ (vertexSplitProj x₁) x₁ := by
       rcases x₁ with v₁ | p₁
       · rw [vertexSplitProj_inl]
         exact ⟨vertexSplit_adj_inl_inl.mp hx₁, vertexSplitEndpointRel_inl.mpr rfl⟩
       · rw [vertexSplitProj_inr]
         have hp₁ := vertexSplit_adj_inl_inr.mp hx₁
-        have hadj : G.Adj u.1 p₁.1.1 := by
-          rw [← mem_edgeSet, ← hp₁]; exact p₁.1.2.2
+        have hadj : G.Adj u.val p₁.val.1 := by
+          rw [← mem_edgeSet, ← hp₁]; exact p₁.val.2.property
         exact ⟨hadj, vertexSplitEndpointRel_inr.mpr ⟨rfl, Subtype.ext hp₁⟩⟩
-    have he₂ : ∃ huw : G.Adj u.1 (vertexSplitProj x₂),
-        vertexSplitEndpointRel G U ⟨s(u.1, vertexSplitProj x₂), huw⟩ (vertexSplitProj x₂) x₂ := by
+    have he₂ : ∃ huw : G.Adj u.val (vertexSplitProj x₂),
+        vertexSplitEndpointRel G U ⟨s(u.val, vertexSplitProj x₂), huw⟩ (vertexSplitProj x₂) x₂ := by
       rcases x₂ with v₂ | p₂
       · rw [vertexSplitProj_inl]
         exact ⟨vertexSplit_adj_inl_inl.mp hx₂, vertexSplitEndpointRel_inl.mpr rfl⟩
       · rw [vertexSplitProj_inr]
         have hp₂ := vertexSplit_adj_inl_inr.mp hx₂
-        have hadj : G.Adj u.1 p₂.1.1 := by
-          rw [← mem_edgeSet, ← hp₂]; exact p₂.1.2.2
+        have hadj : G.Adj u.val p₂.val.1 := by
+          rw [← mem_edgeSet, ← hp₂]; exact p₂.val.2.property
         exact ⟨hadj, vertexSplitEndpointRel_inr.mpr ⟨rfl, Subtype.ext hp₂⟩⟩
     obtain ⟨huw₁, hr₁⟩ := he₁
     obtain ⟨huw₂, hr₂⟩ := he₂
-    have hr₂' : vertexSplitEndpointRel G U ⟨s(u.1, vertexSplitProj x₁), huw₁⟩
+    have hr₂' : vertexSplitEndpointRel G U ⟨s(u.val, vertexSplitProj x₁), huw₁⟩
         (vertexSplitProj x₁) x₂ := by
       convert hr₂ using 2
-      exact Subtype.ext (congrArg (fun z ↦ s(u.1, z)) hval)
+      exact Subtype.ext (congrArg (fun z ↦ s(u.val, z)) hval)
     exact vertexSplitEndpointRel_unique hr₁ hr₂'
   · rintro ⟨w, huw⟩
-    obtain ⟨x, hx⟩ := exists_vertexSplitEndpointRel G U ⟨s(u.1, w), huw⟩ (Sym2.mem_mk_right u.1 w)
+    obtain ⟨x, hx⟩ :=
+        exists_vertexSplitEndpointRel G U ⟨s(u.val, w), huw⟩ (Sym2.mem_mk_right u.val w)
     have hadj : (G.vertexSplit U).Adj (.inl u) x :=
-      ⟨u.1, w, huw, vertexSplitEndpointRel_inl.mpr rfl, hx⟩
+      ⟨u.val, w, huw, vertexSplitEndpointRel_inl.mpr rfl, hx⟩
     exact ⟨⟨x, hadj⟩, Subtype.ext (vertexSplitEndpointRel_proj hx)⟩
 
 @[simp]
 theorem vertexSplitNeighborEquivInl_apply_coe {V : Type*} (G : SimpleGraph V) (U : Set V)
     (u : {v : V // v ∉ U}) (x : (G.vertexSplit U).neighborSet (.inl u)) :
-    (G.vertexSplitNeighborEquivInl U u x : V) = vertexSplitProj x.1 := by
+    (G.vertexSplitNeighborEquivInl U u x : V) = vertexSplitProj x.val := by
   dsimp only [vertexSplitNeighborEquivInl]
   exact congrArg Subtype.val (Equiv.ofBijective_apply _ _ x)
 
@@ -983,7 +989,7 @@ theorem vertexSplitNeighborEquivInl_apply_coe {V : Type*} (G : SimpleGraph V) (U
 @[simp]
 theorem ncard_neighborSet_vertexSplit_inl {V : Type*} (G : SimpleGraph V) (U : Set V)
     (u : {v : V // v ∉ U}) :
-    ((G.vertexSplit U).neighborSet (.inl u)).ncard = (G.neighborSet u.1).ncard := by
+    ((G.vertexSplit U).neighborSet (.inl u)).ncard = (G.neighborSet u.val).ncard := by
   simp only [← Nat.card_coe_set_eq]
   exact Nat.card_congr (G.vertexSplitNeighborEquivInl U u)
 
@@ -992,9 +998,9 @@ theorem exists_adj_vertexSplit {V : Type*} {G : SimpleGraph V} (U : Set V)
     (hno : ∀ v : V, ∃ w : V, G.Adj v w) (x : VertexSplitVert G U) :
     ∃ y : VertexSplitVert G U, (G.vertexSplit U).Adj x y := by
   rcases x with u | p
-  · obtain ⟨w, huw⟩ := hno u.1
+  · obtain ⟨w, huw⟩ := hno u.val
     let y := (G.vertexSplitNeighborEquivInl U u).symm ⟨w, huw⟩
-    exact ⟨y.1, y.2⟩
+    exact ⟨y.val, y.property⟩
   · obtain ⟨z, hz⟩ := exists_neighborSet_vertexSplit_inr_eq_singleton G U p
     have hz_mem : z ∈ (G.vertexSplit U).neighborSet (.inr p) := by simp [hz]
     exact ⟨z, hz_mem⟩
@@ -1045,7 +1051,7 @@ noncomputable def vertexSplitEdgeEquiv {V : Type*} (G : SimpleGraph V) (U : Set 
     have huv_sym : s(u, v) = (e : Sym2 V) := sym2_out_mk_eq (e : Sym2 V)
     have huv : G.Adj u v := by
       rw [← mem_edgeSet, huv_sym]
-      exact e.2
+      exact e.property
     have he_mk : (⟨s(u, v), huv⟩ : G.edgeSet) = e := Subtype.ext huv_sym
     have hu_mem : u ∈ (e : Sym2 V) := by
       rw [← huv_sym]; exact Sym2.mem_mk_left u v
@@ -1167,7 +1173,7 @@ theorem edgeBlowUp_isContained_vertexSplit_join_turanGraph_of_le {V : Type*} [Fi
   have hb_mem : ∀ e : G.edgeSet, b e ∈ (e : Sym2 V) := fun e ↦ by
     rw [← hab_eq e]; exact Sym2.mem_mk_right _ _
   have hab_adj : ∀ e : G.edgeSet, G.Adj (a e) (b e) := fun e ↦ by
-    rw [← mem_edgeSet, hab_eq e]; exact e.2
+    rw [← mem_edgeSet, hab_eq e]; exact e.property
   let φInr : G.edgeSet → Fin ((p + 1) - 2) →
       VertexSplitVert G U ⊕ (Fin (p - 1) × Fin N) := fun e i ↦
     if ha : a e ∈ U ∧ i.cast hp_eq = c (a e) then .inl (.inr ⟨(a e, e), ⟨ha.1, ha_mem e⟩⟩)

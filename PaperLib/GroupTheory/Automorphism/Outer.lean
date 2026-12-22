@@ -5,6 +5,7 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+public import TauCeti.Algebra.Group.End
 
 /-!
 # Outer Automorphisms, Characteristic Quotients, Outer Isomorphism Torsors, and Mapping Classes
@@ -20,7 +21,7 @@ mapping class subgroups, extending `TauCeti.GroupTheory.QuotientGroup.MulAut`,
 
 - `MulAut.mapQuotient_symm_mk`, `MulAut.mapQuotient_symm`,
   `MulAut.mem_ker_mapQuotient_iff_inv_mul_mem`: inverse evaluation and kernel of `mapQuotient`.
-- `MulAut.mul_conj_mul_inv`, `MulAut.ker_conj_eq_center`,
+- `MulAut.ker_conj_eq_center`,
   `MulAut.quotientCenterMulEquivInnerAut`, `MulAut.outAutMk`, `MulAut.outAutMk_eq_iff`,
   `MulAut.outAutMulEquivOfCommGroup`, `MulAut.abelianizationHom`: exact sequence and abelian case.
 - `MulAut.OutAut.congr`, `MulAut.OutAut.toCenterAut`, `MulAut.OutAut.toAbelianizationAut`,
@@ -33,6 +34,11 @@ mapping class subgroups, extending `TauCeti.GroupTheory.QuotientGroup.MulAut`,
   `MulAut.innerAut_le_familyPreservingSubgroup`, `MulAut.OutAut.familyPreservingSubgroup`,
   `MulEquiv.preservesFamilyUpToConj_iff`, `MulAut.exists_nontrivial_preservesFamilyUpToConj`,
   `MulAut.exists_nontrivial_not_preservesFamilyUpToConj`: peripheral mapping class subgroups.
+
+## References
+
+* Shiv Narain, Sunil Kumar, Sandeep Kumar, Gaurav Mittal, *Fuzzy Generalizations Of Automorphism
+  and Inner Automorphism of Groups*, arXiv:1909.11184 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,10 +78,6 @@ end CharacteristicQuotient
 /-! ### 2. Exact sequence and induced actions of `MulAut.innerAut` and `MulAut.OutAut` -/
 
 section ExactSequence
-
-/-- Conjugating `MulAut.conj g` by `φ : MulAut G` in `MulAut G` yields `MulAut.conj (φ g)`. -/
-theorem mul_conj_mul_inv {G : Type*} [Group G] (φ : MulAut G) (g : G) :
-    φ * MulAut.conj g * φ⁻¹ = MulAut.conj (φ g) := by ext x; simp
 
 /-- The kernel of `MulAut.conj : G →* MulAut G` is the center `Subgroup.center G`. -/
 @[simp]
@@ -802,31 +804,31 @@ def OutAut.familyPreservingSubgroupCongr {G G' : Type*} [Group G] [Group G']
     (e : G ≃* G') (ℬ : Set (Subgroup G)) :
     OutAut.familyPreservingSubgroup ℬ ≃*
       OutAut.familyPreservingSubgroup ((Subgroup.map (e : G →* G')) '' ℬ) where
-  toFun x := ⟨OutAut.congr e x.1, by
-    rcases QuotientGroup.mk_surjective x.1 with ⟨Φ, hΦ⟩
-    have hx := x.2; rw [← hΦ, OutAut.mk_mem_familyPreservingSubgroup_iff] at hx
+  toFun x := ⟨OutAut.congr e x.val, by
+    rcases QuotientGroup.mk_surjective x.val with ⟨Φ, hΦ⟩
+    have hx := x.property; rw [← hΦ, OutAut.mk_mem_familyPreservingSubgroup_iff] at hx
     rw [← hΦ, OutAut.congr_mk, OutAut.mk_mem_familyPreservingSubgroup_iff]
     exact (e.preservesFamilyUpToConj_iff ℬ Φ).mpr hx⟩
-  invFun y := ⟨OutAut.congr e.symm y.1, by
-    rcases QuotientGroup.mk_surjective y.1 with ⟨Ψ, hΨ⟩
-    have hy := y.2; rw [← hΨ, OutAut.mk_mem_familyPreservingSubgroup_iff] at hy
+  invFun y := ⟨OutAut.congr e.symm y.val, by
+    rcases QuotientGroup.mk_surjective y.val with ⟨Ψ, hΨ⟩
+    have hy := y.property; rw [← hΨ, OutAut.mk_mem_familyPreservingSubgroup_iff] at hy
     rw [← hΨ, OutAut.congr_mk, OutAut.mk_mem_familyPreservingSubgroup_iff]
     have htr : e.symm.trans ((MulAut.congr e.symm Ψ).trans e) = Ψ := by
       ext z; simp [MulAut.congr_apply]
     exact (e.preservesFamilyUpToConj_iff ℬ (MulAut.congr e.symm Ψ)).mp (htr.symm ▸ hy)⟩
   left_inv x := Subtype.ext <| by
-    change OutAut.congr e.symm (OutAut.congr e x.1) = x.1
-    rw [← OutAut.congr_symm]; exact (OutAut.congr e).symm_apply_apply x.1
+    change OutAut.congr e.symm (OutAut.congr e x.val) = x.val
+    rw [← OutAut.congr_symm]; exact (OutAut.congr e).symm_apply_apply x.val
   right_inv y := Subtype.ext <| by
-    change OutAut.congr e (OutAut.congr e.symm y.1) = y.1
-    rw [← OutAut.congr_symm]; exact (OutAut.congr e).apply_symm_apply y.1
-  map_mul' x₁ x₂ := Subtype.ext (map_mul (OutAut.congr e) x₁.1 x₂.1)
+    change OutAut.congr e (OutAut.congr e.symm y.val) = y.val
+    rw [← OutAut.congr_symm]; exact (OutAut.congr e).apply_symm_apply y.val
+  map_mul' x₁ x₂ := Subtype.ext (map_mul (OutAut.congr e) x₁.val x₂.val)
 
 /-- Evaluating `MulAut.OutAut.familyPreservingSubgroupCongr` coerces via `OutAut.congr e`. -/
 @[simp, grind =]
 theorem OutAut.coe_familyPreservingSubgroupCongr_apply {G G' : Type*} [Group G] [Group G']
     (e : G ≃* G') (ℬ : Set (Subgroup G)) (x : OutAut.familyPreservingSubgroup ℬ) :
-    (OutAut.familyPreservingSubgroupCongr e ℬ x : MulAut.OutAut G') = OutAut.congr e x.1 := rfl
+    (OutAut.familyPreservingSubgroupCongr e ℬ x : MulAut.OutAut G') = OutAut.congr e x.val := rfl
 
 /-- In a nontrivial group `G`, the left factor `(MonoidHom.inl G G).range` is nontrivial. -/
 theorem inl_range_ne_bot (G : Type*) [Group G] [Nontrivial G] :

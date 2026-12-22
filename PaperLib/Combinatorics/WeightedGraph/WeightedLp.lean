@@ -47,12 +47,16 @@ exponents $0 < p < \infty$ and the supremum exponent $p = \infty$ without case s
 - **Finitely supported functions, cones, lattice truncations, and embeddings**:
   `WeightedGraph.WeightedLp.ofFinsupp`, `WeightedGraph.WeightedLp.single`,
   `WeightedGraph.WeightedLp.hasSum_single`, `WeightedGraph.WeightedLp.denseRange_ofFinsupp`,
+  `WeightedGraph.WeightedLp.norm_two_sq_ofFinsupp`,
+  `WeightedGraph.WeightedLp.inner_two_ofFinsupp_left`,
+  `WeightedGraph.WeightedLp.inner_two_ofFinsupp_right`,
   `WeightedGraph.WeightedLp.nonnegCone`, `WeightedGraph.WeightedLp.nonposCone`,
   `WeightedGraph.WeightedLp.convex_nonnegCone`, `WeightedGraph.WeightedLp.convex_nonposCone`,
   `WeightedGraph.WeightedLp.isClosed_nonnegCone`, `WeightedGraph.WeightedLp.isClosed_nonposCone`,
   `WeightedGraph.WeightedLp.closure_image_nonneg_ofFinsupp`,
   `WeightedGraph.WeightedLp.posPart`, `WeightedGraph.WeightedLp.negPart`,
-  `WeightedGraph.WeightedLp.abs`, `WeightedGraph.WeightedLp.ofOneOfLowerBoundCLM`,
+  `WeightedGraph.WeightedLp.abs`, `WeightedGraph.WeightedLp.norm_abs_sub_le`,
+  `WeightedGraph.WeightedLp.continuous_abs`, `WeightedGraph.WeightedLp.ofOneOfLowerBoundCLM`,
   `WeightedGraph.WeightedLp.toTopOfLowerBound`.
 - **Measure-normalized formal Schrödinger operator and $\ell^1(X, \mu)$ boundedness**:
   `WeightedGraph.weightedLaplacian`, `WeightedGraph.weightedSchrodinger`,
@@ -75,9 +79,12 @@ exponents $0 < p < \infty$ and the supremum exponent $p = \infty$ without case s
   in *Random Walks, Boundaries and Spectra*, Progr. Probab. 64, Birkhäuser, 2011, 181–199.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ENNReal InnerProductSpace Topology
 
@@ -130,7 +137,7 @@ variable {X : Type*} {μ : X → ℝ} {p : ℝ≥0∞}
 /-- A function $u : X \to \mathbb{R}$ belongs to the vertex-weighted space $\ell^p(X, \mu)$ if its
 rescaled image $x \mapsto \mu(x)^{p^{-1}} u(x)$ belongs to $\ell^p(X; \mathbb{R})$ (with
 $\mu(x)^0 = 1$ at $p = \infty$). -/
-def MemWeightedLp (μ : X → ℝ) (p : ℝ≥0∞) (u : X → ℝ) : Prop :=
+@[expose] def MemWeightedLp (μ : X → ℝ) (p : ℝ≥0∞) (u : X → ℝ) : Prop :=
   Memℓp (fun x ↦ (μ x) ^ p.toReal⁻¹ * u x) p
 
 lemma memWeightedLp_def (μ : X → ℝ) (p : ℝ≥0∞) (u : X → ℝ) :
@@ -243,8 +250,7 @@ noncomputable instance instFunLike : FunLike (WeightedLp μ hμ p) X ℝ where
     cases u; cases v; congr 1; ext x
     exact (div_left_inj₀ (Real.rpow_pos_of_pos (hμ x) _).ne').mp (congrFun h x)
 
-@[simp, grind =]
-lemma coe_mk (v : lp (fun _ : X ↦ ℝ) p) (x : X) :
+@[simp, grind =] lemma coe_mk (v : lp (fun _ : X ↦ ℝ) p) (x : X) :
     (⟨v⟩ : WeightedLp μ hμ p) x = v x / (μ x) ^ p.toReal⁻¹ := rfl
 
 /-- Pointwise relation $u.\mathrm{toLp}(x) = \mu(x)^{p^{-1}} u(x)$. -/
@@ -252,22 +258,17 @@ lemma toLp_apply (u : WeightedLp μ hμ p) (x : X) :
     u.toLp x = (μ x) ^ p.toReal⁻¹ * u x :=
   (mul_div_cancel₀ (u.toLp x) (Real.rpow_pos_of_pos (hμ x) _).ne').symm
 
-lemma toLp_apply_one (u : WeightedLp μ hμ 1) (x : X) :
-    u.toLp x = μ x * u x := by
+lemma toLp_apply_one (u : WeightedLp μ hμ 1) (x : X) : u.toLp x = μ x * u x := by
   simpa using u.toLp_apply x
 
-lemma toLp_apply_two (u : WeightedLp μ hμ 2) (x : X) :
-    u.toLp x = Real.sqrt (μ x) * u x := by
+lemma toLp_apply_two (u : WeightedLp μ hμ 2) (x : X) : u.toLp x = Real.sqrt (μ x) * u x := by
   rw [u.toLp_apply, ENNReal.toReal_ofNat, Real.sqrt_eq_rpow, one_div]
 
-lemma toLp_apply_top (u : WeightedLp μ hμ ⊤) (x : X) :
-    u.toLp x = u x := by
+lemma toLp_apply_top (u : WeightedLp μ hμ ⊤) (x : X) : u.toLp x = u x := by
   simpa using u.toLp_apply x
 
 /-- Two elements of `WeightedLp μ hμ p` are equal if they agree at every vertex. -/
-@[ext]
-theorem ext {u v : WeightedLp μ hμ p} (h : ∀ x : X, u x = v x) : u = v :=
-  DFunLike.ext u v h
+@[ext] theorem ext {u v : WeightedLp μ hμ p} (h : ∀ x : X, u x = v x) : u = v := DFunLike.ext u v h
 
 lemma toLp_injective :
     Function.Injective (WeightedLp.toLp (μ := μ) (hμ := hμ) (p := p)) := fun u v h ↦ by
@@ -314,54 +315,35 @@ noncomputable instance instNorm : Norm (WeightedLp μ hμ p) where
 lemma norm_def (u : WeightedLp μ hμ p) : ‖u‖ = ‖u.toLp‖ := rfl
 
 @[simp] lemma toLp_zero : (0 : WeightedLp μ hμ p).toLp = 0 := rfl
-
 @[simp] lemma toLp_add (u v : WeightedLp μ hμ p) : (u + v).toLp = u.toLp + v.toLp := rfl
-
 @[simp] lemma toLp_neg (u : WeightedLp μ hμ p) : (-u).toLp = -u.toLp := rfl
-
 @[simp] lemma toLp_sub (u v : WeightedLp μ hμ p) : (u - v).toLp = u.toLp - v.toLp := rfl
-
 @[simp] lemma toLp_smul (c : ℝ) (u : WeightedLp μ hμ p) : (c • u).toLp = c • u.toLp := rfl
 
-@[simp, grind =]
-lemma zero_apply (x : X) : (0 : WeightedLp μ hμ p) x = 0 := by
+@[simp, grind =] lemma zero_apply (x : X) : (0 : WeightedLp μ hμ p) x = 0 := by
   change (0 : lp (fun _ : X ↦ ℝ) p) x / _ = 0; simp
 
-@[simp, grind =]
-lemma add_apply (u v : WeightedLp μ hμ p) (x : X) : (u + v) x = u x + v x := by
-  change (u.toLp + v.toLp) x / _ = _; rw [lp.coeFn_add, Pi.add_apply, add_div]; rfl
+@[simp, grind =] lemma add_apply (u v : WeightedLp μ hμ p) (x : X) : (u + v) x = u x + v x := by
+  change (u.toLp + v.toLp) x / _ = _; rw [FunLike.coe_add, Pi.add_apply, add_div]; rfl
 
-@[simp, grind =]
-lemma neg_apply (u : WeightedLp μ hμ p) (x : X) : (-u) x = -u x := by
-  change (-u.toLp) x / _ = _; rw [lp.coeFn_neg, Pi.neg_apply, neg_div]; rfl
+@[simp, grind =] lemma neg_apply (u : WeightedLp μ hμ p) (x : X) : (-u) x = -u x := by
+  change (-u.toLp) x / _ = _; rw [FunLike.coe_neg, Pi.neg_apply, neg_div]; rfl
 
-@[simp, grind =]
-lemma sub_apply (u v : WeightedLp μ hμ p) (x : X) : (u - v) x = u x - v x := by
-  change (u.toLp - v.toLp) x / _ = _; rw [lp.coeFn_sub, Pi.sub_apply, sub_div]; rfl
+@[simp, grind =] lemma sub_apply (u v : WeightedLp μ hμ p) (x : X) : (u - v) x = u x - v x := by
+  change (u.toLp - v.toLp) x / _ = _; rw [FunLike.coe_sub, Pi.sub_apply, sub_div]; rfl
 
-@[simp, grind =]
-lemma smul_apply (c : ℝ) (u : WeightedLp μ hμ p) (x : X) : (c • u) x = c * u x := by
+@[simp, grind =] lemma smul_apply (c : ℝ) (u : WeightedLp μ hμ p) (x : X) :
+    (c • u) x = c * u x := by
   change (c • u.toLp) x / _ = _
-  rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]; rfl
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]; rfl
 
-@[simp]
-lemma coeFn_add (u v : WeightedLp μ hμ p) : ⇑(u + v) = ⇑u + ⇑v :=
-  funext (add_apply u v)
-
-@[simp]
-lemma coeFn_neg (u : WeightedLp μ hμ p) : ⇑(-u) = -⇑u :=
-  funext (neg_apply u)
-
-@[simp]
-lemma coeFn_sub (u v : WeightedLp μ hμ p) : ⇑(u - v) = ⇑u - ⇑v :=
-  funext (sub_apply u v)
-
-@[simp]
-lemma coeFn_smul (c : ℝ) (u : WeightedLp μ hμ p) : ⇑(c • u) = c • ⇑u :=
+@[simp] lemma coeFn_add (u v : WeightedLp μ hμ p) : ⇑(u + v) = ⇑u + ⇑v := funext (add_apply u v)
+@[simp] lemma coeFn_neg (u : WeightedLp μ hμ p) : ⇑(-u) = -⇑u := funext (neg_apply u)
+@[simp] lemma coeFn_sub (u v : WeightedLp μ hμ p) : ⇑(u - v) = ⇑u - ⇑v := funext (sub_apply u v)
+@[simp] lemma coeFn_smul (c : ℝ) (u : WeightedLp μ hμ p) : ⇑(c • u) = c • ⇑u :=
   funext (smul_apply c u)
 
-@[simp, grind =]
-lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → WeightedLp μ hμ p) (x : X) :
+@[simp, grind =] lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → WeightedLp μ hμ p) (x : X) :
     (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
   classical
   induction s using Finset.induction_on with
@@ -377,25 +359,21 @@ theorem coe_memWeightedLp (u : WeightedLp μ hμ p) : MemWeightedLp μ p u := by
 
 /-- Construct an element of `WeightedLp μ hμ p` from $u : X \to \mathbb{R}$ satisfying
 `MemWeightedLp μ p u`. -/
-noncomputable def ofMem (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u) :
+@[expose] noncomputable def ofMem (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u) :
     WeightedLp μ hμ p :=
   ⟨⟨fun x ↦ (μ x) ^ p.toReal⁻¹ * u x, hu⟩⟩
 
 lemma ofMem_def (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u) :
     ofMem hμ u hu = ⟨⟨fun x ↦ (μ x) ^ p.toReal⁻¹ * u x, hu⟩⟩ := rfl
 
-@[simp, grind =]
-lemma coe_ofMem (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u) (x : X) :
-    ofMem hμ u hu x = u x :=
+@[simp, grind =] lemma coe_ofMem (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u)
+    (x : X) : ofMem hμ u hu x = u x :=
   mul_div_cancel_left₀ (u x) (Real.rpow_pos_of_pos (hμ x) _).ne'
 
 lemma coeFn_ofMem (hμ : ∀ x, 0 < μ x) (u : X → ℝ) (hu : MemWeightedLp μ p u) :
-    ⇑(ofMem hμ u hu) = u :=
-  funext (coe_ofMem hμ u hu)
+    ⇑(ofMem hμ u hu) = u := funext (coe_ofMem hμ u hu)
 
-@[simp]
-lemma ofMem_coe (u : WeightedLp μ hμ p) (hu : MemWeightedLp μ p u) :
-    ofMem hμ u hu = u := by
+@[simp] lemma ofMem_coe (u : WeightedLp μ hμ p) (hu : MemWeightedLp μ p u) : ofMem hμ u hu = u := by
   ext x; exact coe_ofMem hμ u hu x
 
 end Basic
@@ -437,7 +415,7 @@ variable {X : Type*} {μ : X → ℝ} {hμ : ∀ x : X, 0 < μ x} {p : ℝ≥0�
 /-- Canonical linear isometric equivalence
 $\ell^p(X, \mu) \simeq_{\mathrm{li}} \ell^p(X; \mathbb{R})$ sending $u \mapsto u.\mathrm{toLp}$
 (`x ↦ μ(x)^{p⁻¹} u(x)`). -/
-noncomputable def toLpLinearIsometryEquiv (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞)
+@[expose] noncomputable def toLpLinearIsometryEquiv (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] : WeightedLp μ hμ p ≃ₗᵢ[ℝ] lp (fun _ : X ↦ ℝ) p where
   toFun := WeightedLp.toLp
   invFun := WeightedLp.mk
@@ -447,24 +425,22 @@ noncomputable def toLpLinearIsometryEquiv (μ : X → ℝ) (hμ : ∀ x, 0 < μ 
   map_smul' _ _ := rfl
   norm_map' _ := rfl
 
-@[simp, grind =]
-lemma toLpLinearIsometryEquiv_apply (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (u : WeightedLp μ hμ p) :
-    toLpLinearIsometryEquiv μ hμ p u = u.toLp := rfl
+@[simp, grind =] lemma toLpLinearIsometryEquiv_apply (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (u : WeightedLp μ hμ p) : toLpLinearIsometryEquiv μ hμ p u = u.toLp := rfl
 
-@[simp, grind =]
-lemma toLpLinearIsometryEquiv_symm_apply (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞)
-    [Fact (1 ≤ p)] (v : lp (fun _ : X ↦ ℝ) p) :
+@[simp, grind =] lemma toLpLinearIsometryEquiv_symm_apply (μ : X → ℝ) (hμ : ∀ x, 0 < μ x)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (v : lp (fun _ : X ↦ ℝ) p) :
     (toLpLinearIsometryEquiv μ hμ p).symm v = ⟨v⟩ := rfl
 
 /-- Completeness of `WeightedLp μ hμ p` for $1 \le p \le \infty$, transferred across
 `toLpLinearIsometryEquiv` from `lp (fun _ : X ↦ ℝ) p`. -/
-noncomputable instance instCompleteSpace [Fact (1 ≤ p)] : CompleteSpace (WeightedLp μ hμ p) :=
+@[expose] noncomputable instance instCompleteSpace [Fact (1 ≤ p)] :
+    CompleteSpace (WeightedLp μ hμ p) :=
   (toLpLinearIsometryEquiv μ hμ p).toIsometryEquiv.completeSpace_iff.mpr inferInstance
 
 /-- Bundled continuous coordinate evaluation $u \mapsto u(x)$ on `WeightedLp μ hμ p`. -/
-noncomputable def evalCLM (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : X) :
-    WeightedLp μ hμ p →L[ℝ] ℝ :=
+@[expose] noncomputable def evalCLM (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (x : X) : WeightedLp μ hμ p →L[ℝ] ℝ :=
   ((μ x) ^ p.toReal⁻¹)⁻¹ •
     ((lp.evalCLM ℝ (fun _ : X ↦ ℝ) p x).comp
       (toLpLinearIsometryEquiv μ hμ p).toLinearIsometry.toContinuousLinearMap)
@@ -475,8 +451,7 @@ lemma evalCLM_def (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) [Fac
         ((lp.evalCLM ℝ (fun _ : X ↦ ℝ) p x).comp
           (toLpLinearIsometryEquiv μ hμ p).toLinearIsometry.toContinuousLinearMap) := rfl
 
-@[simp, grind =]
-lemma evalCLM_apply [Fact (1 ≤ p)] (x : X) (u : WeightedLp μ hμ p) :
+@[simp, grind =] lemma evalCLM_apply [Fact (1 ≤ p)] (x : X) (u : WeightedLp μ hμ p) :
     evalCLM μ hμ p x u = u x := by
   change ((μ x) ^ p.toReal⁻¹)⁻¹ * u.toLp x = u x
   exact inv_mul_eq_div ((μ x) ^ p.toReal⁻¹) (u.toLp x)
@@ -544,8 +519,7 @@ theorem summable_abs_mul (u : WeightedLp μ hμ 1) : Summable (fun x ↦ |u x| *
 
 /-- For $u \in \ell^1(X, \mu)$, $x \mapsto u(x) \mu(x)$ is summable. -/
 theorem summable_mul (u : WeightedLp μ hμ 1) : Summable (fun x ↦ u x * μ x) :=
-  Summable.of_abs (u.summable_abs_mul.congr fun x ↦ by
-    rw [abs_mul, abs_of_pos (hμ x)])
+  Summable.of_abs (u.summable_abs_mul.congr fun x ↦ by rw [abs_mul, abs_of_pos (hμ x)])
 
 /-- For $u \in \ell^1(X, \mu)$, $\sum_{x \in X} |u(x)| \mu(x)$ converges to
 $\|u\|_{\ell^1(X, \mu)}$. -/
@@ -604,7 +578,8 @@ lemma inner_def (u v : WeightedLp μ hμ 2) : ⟪u, v⟫_ℝ = ⟪u.toLp, v.toLp
 
 /-- Hilbert space structure on $\ell^2(X, \mu)$, extending `instNormedSpace` and `instInner`
 definitionally without diamonds. -/
-noncomputable instance instInnerProductSpace : InnerProductSpace ℝ (WeightedLp μ hμ 2) where
+noncomputable instance instInnerProductSpace :
+    InnerProductSpace ℝ (WeightedLp μ hμ 2) where
   toNormedSpace := instNormedSpace
   toInner := instInner
   norm_sq_eq_re_inner u := norm_sq_eq_re_inner (𝕜 := ℝ) u.toLp
@@ -647,7 +622,7 @@ variable {X : Type*} {μ : X → ℝ} {hμ : ∀ x : X, 0 < μ x} {p : ℝ≥0�
 
 /-- Canonical linear embedding of finitely supported functions $C_c(X) = (X \to_0 \mathbb{R})$
 into `WeightedLp μ hμ p` for any $p \in [0, \infty]$. -/
-noncomputable def ofFinsupp (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) :
+@[expose] noncomputable def ofFinsupp (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) :
     (X →₀ ℝ) →ₗ[ℝ] WeightedLp μ hμ p where
   toFun φ := ofMem hμ φ (memWeightedLp_finsupp μ p φ)
   map_add' φ ψ := by ext x; simp
@@ -668,7 +643,7 @@ theorem ofFinsupp_injective : Function.Injective (ofFinsupp μ hμ p) := fun φ 
   Finsupp.ext fun x ↦ by simpa using DFunLike.congr_fun h x
 
 /-- Single-vertex Dirac indicator $c \mathbf{1}_{\{x\}}$ in `WeightedLp μ hμ p`. -/
-noncomputable def single (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) (x : X) (c : ℝ) :
+@[expose] noncomputable def single (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) (x : X) (c : ℝ) :
     WeightedLp μ hμ p :=
   ofFinsupp μ hμ p (Finsupp.single x c)
 
@@ -725,8 +700,31 @@ theorem denseRange_ofFinsupp [Fact (1 ≤ p)] (hp : p ≠ ⊤) : DenseRange (ofF
   rw [map_sum]
   rfl
 
+/-- Squared $\ell^2(X, \mu)$ norm of a finitely supported function $\varphi \in C_c(X)$ as a finite
+sum over `φ.support`. -/
+theorem norm_two_sq_ofFinsupp (φ : X →₀ ℝ) :
+    ‖ofFinsupp μ hμ 2 φ‖ ^ 2 = ∑ x ∈ φ.support, (φ x) ^ 2 * μ x := by
+  rw [norm_two_sq_eq_tsum, tsum_eq_sum (s := φ.support)]
+  · exact Finset.sum_congr rfl fun x _ ↦ by rw [coe_ofFinsupp]
+  · intro x hx
+    rw [coe_ofFinsupp, Finsupp.notMem_support_iff.mp hx, sq, zero_mul, zero_mul]
+
+/-- Inner product of `ofFinsupp μ hμ 2 φ` with $u \in \ell^2(X, \mu)$ as a finite sum. -/
+theorem inner_two_ofFinsupp_left (φ : X →₀ ℝ) (u : WeightedLp μ hμ 2) :
+    ⟪ofFinsupp μ hμ 2 φ, u⟫_ℝ = ∑ x ∈ φ.support, φ x * u x * μ x := by
+  rw [inner_two_eq_tsum, tsum_eq_sum (s := φ.support)]
+  · exact Finset.sum_congr rfl fun x _ ↦ by rw [coe_ofFinsupp]
+  · intro x hx
+    rw [coe_ofFinsupp, Finsupp.notMem_support_iff.mp hx, zero_mul, zero_mul]
+
+/-- Inner product of $u \in \ell^2(X, \mu)$ with `ofFinsupp μ hμ 2 φ` as a finite sum. -/
+theorem inner_two_ofFinsupp_right (u : WeightedLp μ hμ 2) (φ : X →₀ ℝ) :
+    ⟪u, ofFinsupp μ hμ 2 φ⟫_ℝ = ∑ x ∈ φ.support, u x * φ x * μ x := by
+  rw [real_inner_comm, inner_two_ofFinsupp_left]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
 /-- The nonnegative cone $\{u \in \ell^p(X, \mu) \mid \forall x,\, 0 \le u(x)\}$. -/
-def nonnegCone (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) : Set (WeightedLp μ hμ p) :=
+@[expose] def nonnegCone (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) : Set (WeightedLp μ hμ p) :=
   {u | ∀ x, 0 ≤ u x}
 
 lemma nonnegCone_def (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) :
@@ -737,7 +735,7 @@ lemma mem_nonnegCone_iff {u : WeightedLp μ hμ p} :
     u ∈ nonnegCone μ hμ p ↔ ∀ x, 0 ≤ u x := Iff.rfl
 
 /-- The nonpositive cone $\{u \in \ell^p(X, \mu) \mid \forall x,\, u(x) \le 0\}$. -/
-def nonposCone (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) : Set (WeightedLp μ hμ p) :=
+@[expose] def nonposCone (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) : Set (WeightedLp μ hμ p) :=
   {u | ∀ x, u x ≤ 0}
 
 lemma nonposCone_def (μ : X → ℝ) (hμ : ∀ x, 0 < μ x) (p : ℝ≥0∞) :
@@ -791,18 +789,18 @@ theorem closure_image_nonneg_ofFinsupp [Fact (1 ≤ p)] (hp : p ≠ ⊤) :
     · simp [Finsupp.single_eq_of_ne hyx]
 
 /-- Pointwise positive part $u^+(x) = \max(u(x), 0)$ in `WeightedLp μ hμ p`. -/
-noncomputable def posPart (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
+@[expose] noncomputable def posPart (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
   ofMem hμ (fun x ↦ max (u x) 0) (u.coe_memWeightedLp.mono fun x ↦ by
     rcases le_total 0 (u x) with h | h
     · rw [max_eq_left h]
     · rw [max_eq_right h, abs_zero]; exact abs_nonneg _)
 
 /-- Pointwise negative part $u^-(x) = \max(-u(x), 0)$ in `WeightedLp μ hμ p`. -/
-noncomputable def negPart (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
+@[expose] noncomputable def negPart (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
   (-u).posPart
 
 /-- Pointwise absolute value $|u|(x) = |u(x)|$ in `WeightedLp μ hμ p`. -/
-noncomputable def abs (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
+@[expose] noncomputable def abs (u : WeightedLp μ hμ p) : WeightedLp μ hμ p :=
   ofMem hμ (fun x ↦ |u x|) u.coe_memWeightedLp.abs
 
 @[simp, grind =]
@@ -868,6 +866,23 @@ lemma norm_negPart_le (hp : p ≠ 0) (u : WeightedLp μ hμ p) : ‖u.negPart‖
   change ‖(-u).toLp‖ = ‖u.toLp‖
   rw [toLp_neg, lp.norm_neg]
 
+/-- The pointwise absolute value map $u \mapsto |u|$ on `WeightedLp μ hμ p` is $1$-Lipschitz for
+$1 \le p \le \infty$. -/
+theorem norm_abs_sub_le [Fact (1 ≤ p)] (u v : WeightedLp μ hμ p) :
+    ‖u.abs - v.abs‖ ≤ ‖u - v‖ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  refine lp.norm_mono hp0 fun x ↦ ?_
+  rw [toLp_sub, FunLike.coe_sub, Pi.sub_apply, u.abs.toLp_apply x, v.abs.toLp_apply x,
+    abs_apply, abs_apply, (u - v).toLp_apply x, sub_apply, Real.norm_eq_abs,
+    Real.norm_eq_abs, ← mul_sub, abs_mul, abs_mul]
+  exact mul_le_mul_of_nonneg_left (abs_abs_sub_abs_le_abs_sub (u x) (v x)) (abs_nonneg _)
+
+/-- The pointwise absolute value map $u \mapsto |u|$ is continuous on `WeightedLp μ hμ p` for
+$1 \le p \le \infty$. -/
+theorem continuous_abs [Fact (1 ≤ p)] : Continuous (abs (μ := μ) (hμ := hμ) (p := p)) :=
+  (LipschitzWith.of_dist_le_mul (K := 1) fun u v ↦ by
+    simpa [dist_eq_norm] using norm_abs_sub_le u v).continuous
+
 /-- Under $\mu(x) \ge c > 0$, every $u \in \ell^1(X, \mu)$ satisfies $|u(x)| \le \|u\| / c$. -/
 theorem abs_apply_le_div_of_lowerBound {c : ℝ} (hc : 0 < c) (hμ_ge : ∀ x, c ≤ μ x)
     (u : WeightedLp μ hμ 1) (x : X) : |u x| ≤ ‖u‖ / c := by
@@ -877,7 +892,7 @@ theorem abs_apply_le_div_of_lowerBound {c : ℝ} (hc : 0 < c) (hμ_ge : ∀ x, c
 
 /-- Continuous linear embedding $\ell^1(X, \mu) \to \ell^p(X, \mu)$ for any $1 \le p \le \infty$
 when $\mu(x) \ge c > 0$, with operator norm bounded by $c^{p^{-1} - 1}$. -/
-noncomputable def ofOneOfLowerBoundCLM [Fact (1 ≤ p)] {c : ℝ} (hc : 0 < c)
+@[expose] noncomputable def ofOneOfLowerBoundCLM [Fact (1 ≤ p)] {c : ℝ} (hc : 0 < c)
     (hμ_ge : ∀ x, c ≤ μ x) : WeightedLp μ hμ 1 →L[ℝ] WeightedLp μ hμ p :=
   LinearMap.mkContinuous
     { toFun u := ofMem (p := p) hμ u
@@ -886,9 +901,9 @@ noncomputable def ofOneOfLowerBoundCLM [Fact (1 ≤ p)] {c : ℝ} (hc : 0 < c)
       map_smul' a u := by ext x; simp }
     (c ^ (p.toReal⁻¹ - 1))
     fun u ↦ by
-      let v : lp (fun _ : X ↦ ℝ) p := lp.linearMapOfLE ℝ (fun _ : X ↦ ℝ) (Fact.out : 1 ≤ p) u.toLp
+      let v : lp (fun _ : X ↦ ℝ) p := lp.inclusion (Fact.out : 1 ≤ p) u.toLp
       have hv : ‖v‖ ≤ ‖u.toLp‖ :=
-        lp.norm_le_norm_of_exponent_le (p := 1) (q := p) one_ne_zero Fact.out fun _ ↦ rfl
+        lp.norm_le_norm_of_exponent_le (p := 1) (q := p) one_ne_zero Fact.out fun _ ↦ le_rfl
       have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
       have hdom : ‖(ofMem (p := p) hμ u
           (memWeightedLp_of_memWeightedLp_one_of_le (p := p) hμ hc hμ_ge Fact.out
@@ -897,7 +912,8 @@ noncomputable def ofOneOfLowerBoundCLM [Fact (1 ≤ p)] {c : ℝ} (hc : 0 < c)
         have hux : ((ofMem (p := p) hμ u
             (memWeightedLp_of_memWeightedLp_one_of_le (p := p) hμ hc hμ_ge Fact.out
               u.coe_memWeightedLp)).toLp) x = (μ x) ^ p.toReal⁻¹ * u x := rfl
-        rw [hux, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.coe_linearMapOfLE_apply,
+        have hvx : v x = u.toLp x := lp.inclusion_apply (Fact.out : 1 ≤ p) u.toLp x
+        rw [hux, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hvx,
           u.toLp_apply_one x, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, abs_mul,
           abs_of_pos (Real.rpow_pos_of_pos (hμ x) _), abs_of_pos (Real.rpow_pos_of_pos hc _),
           abs_of_pos (hμ x), ← mul_assoc]
@@ -920,7 +936,7 @@ lemma coe_ofOneOfLowerBoundCLM [Fact (1 ≤ p)] {c : ℝ} (hc : 0 < c) (hμ_ge :
 
 /-- Continuous linear embedding $\ell^1(X, \mu) \to \ell^\infty(X, \mu)$ under $\mu(x) \ge c > 0$,
 satisfying $\|u\|_{\ell^\infty(X, \mu)} \le c^{-1} \|u\|_{\ell^1(X, \mu)}$. -/
-noncomputable def toTopOfLowerBound {c : ℝ} (hc : 0 < c) (hμ_ge : ∀ x, c ≤ μ x) :
+@[expose] noncomputable def toTopOfLowerBound {c : ℝ} (hc : 0 < c) (hμ_ge : ∀ x, c ≤ μ x) :
     WeightedLp μ hμ 1 →L[ℝ] WeightedLp μ hμ ⊤ :=
   ofOneOfLowerBoundCLM (p := ⊤) hc hμ_ge
 
@@ -962,7 +978,8 @@ variable {X : Type*} {b : X → X → ℝ} {κ μ : X → ℝ}
 /-- The measure-normalized formal Laplacian
 $(\Delta_{b, \mu} u)(x) = \mu(x)^{-1} (L_b u)(x)
 = \mu(x)^{-1} \sum_{y \in X} b(x, y) (u(x) - u(y))$. -/
-noncomputable def weightedLaplacian (b : X → X → ℝ) (μ : X → ℝ) (u : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def weightedLaplacian (b : X → X → ℝ) (μ : X → ℝ) (u : X → ℝ)
+    (x : X) : ℝ :=
   formalLaplacian b u x / μ x
 
 lemma weightedLaplacian_def (b : X → X → ℝ) (μ : X → ℝ) (u : X → ℝ) (x : X) :
@@ -971,7 +988,8 @@ lemma weightedLaplacian_def (b : X → X → ℝ) (μ : X → ℝ) (u : X → �
 /-- The measure-normalized formal Schrödinger operator
 $(\mathcal{H}_{b, \kappa, \mu} u)(x) = \mu(x)^{-1} ((L_b u)(x) + \kappa(x) u(x))
 = \mu(x)^{-1} (H_{b, \kappa} u)(x)$. -/
-noncomputable def weightedSchrodinger (b : X → X → ℝ) (κ μ : X → ℝ) (u : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def weightedSchrodinger (b : X → X → ℝ) (κ μ : X → ℝ) (u : X → ℝ)
+    (x : X) : ℝ :=
   formalSchrodinger b κ u x / μ x
 
 lemma weightedSchrodinger_def (b : X → X → ℝ) (κ μ : X → ℝ) (u : X → ℝ) (x : X) :
@@ -1205,7 +1223,7 @@ theorem memWeightedLp_one_weightedSchrodinger (hb : IsGraphWeight b) (hκ : ∀ 
 /-- The globally defined bounded linear Schrödinger operator
 $\mathcal{H}_{b, \kappa, \mu} : \ell^1(X, \mu) \to \ell^1(X, \mu)$ under the uniform bound
 $(\deg_b(x) + \kappa(x)) / \mu(x) \le M$, with operator norm at most $2 M$ when $M \ge 0$. -/
-noncomputable def boundedSchrodingerCLM (hb : IsGraphWeight b) (hκ : ∀ x, 0 ≤ κ x)
+@[expose] noncomputable def boundedSchrodingerCLM (hb : IsGraphWeight b) (hκ : ∀ x, 0 ≤ κ x)
     (hμ : ∀ x, 0 < μ x) {M : ℝ} (hM : ∀ x, (weightedDegree b x + κ x) / μ x ≤ M) :
     WeightedLp μ hμ 1 →L[ℝ] WeightedLp μ hμ 1 :=
   LinearMap.mkContinuous

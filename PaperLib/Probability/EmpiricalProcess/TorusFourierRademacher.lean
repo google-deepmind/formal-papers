@@ -15,6 +15,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -41,6 +42,11 @@ Lipschitz function classes on compact unit additive tori `UnitAddTorus d = (ℝ 
   $O((B + L\sqrt{1 + \log n}) / \sqrt{n})$ for
   `Metric.lipschitzBoundedBySet (UnitAddTorus (Fin 2)) L B`, together with one-sided corollaries
   and a `[Nontrivial]` non-vacuity witness on `UnitAddTorus (Fin 2)`.
+
+## References
+
+* Krisanu Sarkar, *Learning Beyond Euclid: Curvature-Adaptive Generalization for Neural Networks
+  on Manifolds*, arXiv:2507.02999 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,7 +369,7 @@ theorem sum_sq_mul_norm_mFourierCoeff_sq_le {d : Type*} [Fintype d] {L : ℝ} (h
   have he_mFourier (k : d → ℤ) (h : ℝ) :
       mFourier k (e h) = Complex.exp (2 * Real.pi * Complex.I * (k r : ℂ) * h) := by
     rw [mFourier, ContinuousMap.coe_mk, Finset.prod_eq_single r]
-    · simp only [e, Pi.single_eq_same, fourier_coe_apply, Complex.ofReal_one, div_one]
+    · simp only [e, Pi.single_eq_same, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
     · intro i _ hir
       simp [e, Pi.single_eq_of_ne hir]
     · intro hr

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+public import PaperLib.InformationTheory.Coding.TannerGraph
 public import TauCeti.InformationTheory.Coding.Matrix
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 
@@ -14,11 +15,12 @@ import TauCeti.InformationTheory.Coding.Binary.Basic
 This module develops bipartite Tanner graph infrastructure for binary parity-check matrices
 $H \in \mathbb{F}_2^{C \times V}$, vertex and check expansion, unique-neighbor bounds, dangling
 checks and bits, stopping sets, and the Sipser–Spielman minimum distance lower bound on canonical
-`Mathlib` and `TauCeti` carriers.
+`Mathlib`, `TauCeti`, and `PaperLib` (`PaperLib.InformationTheory.Coding.TannerGraph`) carriers.
 
 ## Main definitions
 
-* `PaperLib.ExpanderCode.tannerGraph`: the bipartite Tanner graph of a binary parity-check matrix.
+* `PaperLib.ExpanderCode.tannerGraph`: abbreviation for the canonical bipartite Tanner graph
+  `InformationTheory.tannerGraph` of a binary parity-check matrix.
 * `PaperLib.Matrix.varNeighbors`, `PaperLib.Matrix.checkNeighbors`,
   `PaperLib.Matrix.tannerNeighbors`, `PaperLib.Matrix.checkSetNeighbors`: single-node and subset
   neighborhood operators in the Tanner graph.
@@ -52,6 +54,9 @@ checks and bits, stopping sets, and the Sipser–Spielman minimum distance lower
 * C. Di, D. Proietti, I. E. Telatar, T. J. Richardson, and R. L. Urbanke, *Finite-length analysis
   of low-density parity-check codes on the binary erasure channel*, IEEE Transactions on
   Information Theory **48** (2002), 1570–1579, `https://doi.org/10.1109/tit.2002.1003839`.
+* Jefrin Sharmitha Prabhu, Abhinav Vaishya, Shobhit Bhatnagar, Aryaman Manish Kolhe, V. Lalitha,
+  et al., *On the Efficacy of the Peeling Decoder for the Quantum Expander Code*,
+  arXiv:2504.21845 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,52 +71,46 @@ section TannerGraph
 
 variable {C V : Type*}
 
-/-- The bipartite Tanner graph of a binary parity-check matrix `H : Matrix C V (ZMod 2)`. -/
-@[expose] def tannerGraph (H : Matrix C V (ZMod 2)) : SimpleGraph (V ⊕ C) where
-  Adj x y := match x, y with
-    | Sum.inl v, Sum.inr c => H c v ≠ 0
-    | Sum.inr c, Sum.inl v => H c v ≠ 0
-    | _, _ => False
-  symm := ⟨fun x y h ↦ by cases x <;> cases y <;> exact h⟩
-  loopless := ⟨fun x h ↦ by cases x <;> exact h⟩
+/-- The bipartite Tanner graph of a binary parity-check matrix `H : Matrix C V (ZMod 2)`,
+delegating to the canonical `InformationTheory.tannerGraph`. -/
+abbrev tannerGraph (H : Matrix C V (ZMod 2)) : SimpleGraph (V ⊕ C) :=
+  _root_.InformationTheory.tannerGraph H
 
 theorem tannerGraph_def (H : Matrix C V (ZMod 2)) :
     (tannerGraph H).Adj = fun x y ↦ match x, y with
       | Sum.inl v, Sum.inr c => H c v ≠ 0
       | Sum.inr c, Sum.inl v => H c v ≠ 0
-      | _, _ => False := rfl
+      | _, _ => False := by
+  funext x y; rcases x with v | c <;> rcases y with v' | c' <;> rfl
 
-/-- Decidability of adjacency in `tannerGraph H`. -/
-instance instDecidableRelTannerGraphAdj (H : Matrix C V (ZMod 2)) :
-    DecidableRel (tannerGraph H).Adj
-  | Sum.inl v, Sum.inr c => inferInstanceAs (Decidable (H c v ≠ 0))
-  | Sum.inr c, Sum.inl v => inferInstanceAs (Decidable (H c v ≠ 0))
-  | Sum.inl _, Sum.inl _ => Decidable.isFalse False.elim
-  | Sum.inr _, Sum.inr _ => Decidable.isFalse False.elim
+@[grind =] theorem tannerGraph_adj_inl_inr (H : Matrix C V (ZMod 2)) (v : V) (c : C) :
+    (tannerGraph H).Adj (Sum.inl v) (Sum.inr c) ↔ H c v ≠ 0 :=
+  _root_.InformationTheory.tannerGraph_adj_inl_inr H v c
 
-@[simp, grind =] theorem tannerGraph_adj_inl_inr (H : Matrix C V (ZMod 2)) (v : V) (c : C) :
-    (tannerGraph H).Adj (Sum.inl v) (Sum.inr c) ↔ H c v ≠ 0 := Iff.rfl
+@[grind =] theorem tannerGraph_adj_inr_inl (H : Matrix C V (ZMod 2)) (c : C) (v : V) :
+    (tannerGraph H).Adj (Sum.inr c) (Sum.inl v) ↔ H c v ≠ 0 :=
+  _root_.InformationTheory.tannerGraph_adj_inr_inl H c v
 
-@[simp, grind =] theorem tannerGraph_adj_inr_inl (H : Matrix C V (ZMod 2)) (c : C) (v : V) :
-    (tannerGraph H).Adj (Sum.inr c) (Sum.inl v) ↔ H c v ≠ 0 := Iff.rfl
+theorem tannerGraph_adj_inl_inl (H : Matrix C V (ZMod 2)) (v₁ v₂ : V) :
+    ¬ (tannerGraph H).Adj (Sum.inl v₁) (Sum.inl v₂) :=
+  _root_.InformationTheory.not_tannerGraph_adj_inl_inl H v₁ v₂
 
-@[simp] theorem tannerGraph_adj_inl_inl (H : Matrix C V (ZMod 2)) (v₁ v₂ : V) :
-    ¬ (tannerGraph H).Adj (Sum.inl v₁) (Sum.inl v₂) := not_false
-
-@[simp] theorem tannerGraph_adj_inr_inr (H : Matrix C V (ZMod 2)) (c₁ c₂ : C) :
-    ¬ (tannerGraph H).Adj (Sum.inr c₁) (Sum.inr c₂) := not_false
+theorem tannerGraph_adj_inr_inr (H : Matrix C V (ZMod 2)) (c₁ c₂ : C) :
+    ¬ (tannerGraph H).Adj (Sum.inr c₁) (Sum.inr c₂) :=
+  _root_.InformationTheory.not_tannerGraph_adj_inr_inr H c₁ c₂
 
 theorem tannerGraph_adj_iff (H : Matrix C V (ZMod 2)) (x y : V ⊕ C) :
     (tannerGraph H).Adj x y ↔ (∃ v c, x = Sum.inl v ∧ y = Sum.inr c ∧ H c v ≠ 0) ∨
-      (∃ v c, x = Sum.inr c ∧ y = Sum.inl v ∧ H c v ≠ 0) := by cases x <;> cases y <;> simp
+      (∃ v c, x = Sum.inr c ∧ y = Sum.inl v ∧ H c v ≠ 0) := by
+  rw [_root_.InformationTheory.tannerGraph_def]
+  exact or_congr Iff.rfl ⟨fun ⟨c, v, h⟩ ↦ ⟨v, c, h⟩, fun ⟨v, c, h⟩ ↦ ⟨c, v, h⟩⟩
 
 theorem isBipartiteWith_tannerGraph (H : Matrix C V (ZMod 2)) :
-    (tannerGraph H).IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr) where
-  disjoint := Set.disjoint_iff.mpr fun _ ⟨⟨_, hv⟩, ⟨_, hc⟩⟩ ↦ by cases hv.trans hc.symm
-  mem_of_adj x y h := by cases x <;> cases y <;> simp_all
+    (tannerGraph H).IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr) :=
+  _root_.InformationTheory.tannerGraph_isBipartiteWith H
 
 theorem isBipartite_tannerGraph (H : Matrix C V (ZMod 2)) : (tannerGraph H).IsBipartite :=
-  (isBipartiteWith_tannerGraph H).isBipartite
+  _root_.InformationTheory.tannerGraph_isBipartite H
 
 end TannerGraph
 

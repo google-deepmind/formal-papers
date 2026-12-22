@@ -39,6 +39,11 @@ possibilities with Maslov action/rate costs and the max-tropical and min-tropica
   two-sided complete-lattice anti-isomorphism `ℝ≥0∞ ≃o ERealᵒᵈ`.
 * `ProbabilityTheory.nnrealMulEquivMinTropical`, `ProbabilityTheory.nnrealMulEquivMaxTropical`,
   `ProbabilityTheory.negRingEquivMinTropical_nnrealToMaxTropical`: tropical semifield equivalences.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,9 +382,9 @@ theorem ennrealMaslovCost_sSup (S : Set ℝ≥0∞) :
 noncomputable def nnrealMaslovOrderIso : ℝ≥0 ≃o (WithTop ℝ)ᵒᵈ where
   toFun u := OrderDual.toDual (maslovCostVal (u : ℝ))
   invFun c := ⟨maslovExpVal (OrderDual.ofDual c), maslovExpVal_nonneg _⟩
-  left_inv u := NNReal.eq (maslovExpVal_maslovCostVal u.2)
+  left_inv u := NNReal.eq (maslovExpVal_maslovCostVal u.val_nonneg)
   right_inv c := OrderDual.toDual_inj.mpr (maslovCostVal_maslovExpVal (OrderDual.ofDual c))
-  map_rel_iff' {u v} := maslovCostVal_le_maslovCostVal_iff u.2 v.2
+  map_rel_iff' {u v} := maslovCostVal_le_maslovCostVal_iff u.val_nonneg v.val_nonneg
 
 /-- Forward evaluation of `nnrealMaslovOrderIso`. -/
 @[simp, grind =] theorem nnrealMaslovOrderIso_apply (u : ℝ≥0) :
@@ -393,9 +398,9 @@ noncomputable def nnrealMaslovOrderIso : ℝ≥0 ≃o (WithTop ℝ)ᵒᵈ where
 noncomputable def nnrealLogOrderIso : ℝ≥0 ≃o WithBot ℝ where
   toFun u := maslovLogVal (u : ℝ)
   invFun c := ⟨maslovLogExpVal c, maslovLogExpVal_nonneg c⟩
-  left_inv u := NNReal.eq (maslovLogExpVal_maslovLogVal u.2)
+  left_inv u := NNReal.eq (maslovLogExpVal_maslovLogVal u.val_nonneg)
   right_inv := maslovLogVal_maslovLogExpVal
-  map_rel_iff' {u v} := maslovLogVal_le_maslovLogVal_iff u.2 v.2
+  map_rel_iff' {u v} := maslovLogVal_le_maslovLogVal_iff u.val_nonneg v.val_nonneg
 
 /-- Forward evaluation of `nnrealLogOrderIso`. -/
 @[simp, grind =] theorem nnrealLogOrderIso_apply (u : ℝ≥0) :
@@ -419,9 +424,9 @@ with `(0, 1, +, *, ⁻¹)`. -/
 noncomputable def nnrealMulEquivMinTropical : ℝ≥0 ≃* MinTropical (WithTop ℝ) where
   toFun := nnrealToMinTropical
   invFun := minTropicalToNNReal
-  left_inv u := NNReal.eq (maslovExpVal_maslovCostVal u.2)
+  left_inv u := NNReal.eq (maslovExpVal_maslovCostVal u.val_nonneg)
   right_inv x := MinTropical.untrop_injective (maslovCostVal_maslovExpVal (MinTropical.untrop x))
-  map_mul' u v := MinTropical.untrop_injective (maslovCostVal_mul u.2 v.2)
+  map_mul' u v := MinTropical.untrop_injective (maslovCostVal_mul u.val_nonneg v.val_nonneg)
 
 /-- Forward evaluation of `nnrealMulEquivMinTropical`. -/
 @[simp, grind =] theorem nnrealMulEquivMinTropical_apply (u : ℝ≥0) :
@@ -435,7 +440,7 @@ noncomputable def nnrealMulEquivMinTropical : ℝ≥0 ≃* MinTropical (WithTop 
 `MinTropical (WithTop ℝ)`. -/
 @[simp] theorem nnrealToMinTropical_max (u v : ℝ≥0) :
     nnrealToMinTropical (max u v) = nnrealToMinTropical u + nnrealToMinTropical v :=
-  MinTropical.untrop_injective (maslovCostVal_max u.2 v.2)
+  MinTropical.untrop_injective (maslovCostVal_max u.val_nonneg v.val_nonneg)
 
 /-- `nnrealToMinTropical` intertwines `⁻¹` on `ℝ≥0` with semifield inversion on
 `MinTropical (WithTop ℝ)`. -/
@@ -463,9 +468,9 @@ with `(0, 1, +, *, ⁻¹)`. -/
 noncomputable def nnrealMulEquivMaxTropical : ℝ≥0 ≃* MaxTropical (WithBot ℝ) where
   toFun := nnrealToMaxTropical
   invFun := maxTropicalToNNReal
-  left_inv u := NNReal.eq (maslovLogExpVal_maslovLogVal u.2)
+  left_inv u := NNReal.eq (maslovLogExpVal_maslovLogVal u.val_nonneg)
   right_inv x := MaxTropical.untrop_injective (maslovLogVal_maslovLogExpVal (MaxTropical.untrop x))
-  map_mul' u v := MaxTropical.untrop_injective (maslovLogVal_mul u.2 v.2)
+  map_mul' u v := MaxTropical.untrop_injective (maslovLogVal_mul u.val_nonneg v.val_nonneg)
 
 /-- Forward evaluation of `nnrealMulEquivMaxTropical`. -/
 @[simp, grind =] theorem nnrealMulEquivMaxTropical_apply (u : ℝ≥0) :
@@ -479,7 +484,7 @@ noncomputable def nnrealMulEquivMaxTropical : ℝ≥0 ≃* MaxTropical (WithBot 
 `MaxTropical (WithBot ℝ)`. -/
 @[simp] theorem nnrealToMaxTropical_max (u v : ℝ≥0) :
     nnrealToMaxTropical (max u v) = nnrealToMaxTropical u + nnrealToMaxTropical v :=
-  MaxTropical.untrop_injective (maslovLogVal_max u.2 v.2)
+  MaxTropical.untrop_injective (maslovLogVal_max u.val_nonneg v.val_nonneg)
 
 /-- `nnrealToMaxTropical` intertwines `⁻¹` on `ℝ≥0` with semifield inversion on
 `MaxTropical (WithBot ℝ)`. -/

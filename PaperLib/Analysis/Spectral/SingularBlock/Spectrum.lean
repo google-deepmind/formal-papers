@@ -6,8 +6,10 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Singular Cut-Cell Block Matrices: Asymptotic Eigenvalue Perturbation
@@ -34,8 +36,13 @@ matrices
   `(fun α : ℝ ↦ μ α k + ((α ^ (-p) : ℝ) : ℂ) * γ k) =O[𝓝[>] 0] (fun _ ↦ (1 : ℝ))`.
 * `Matrix.SingularBlockFamily.unboundedSubspace`: the Riesz invariant subspace outside the disk
   `‖z‖ < r * α ^ (-p)`, together with shared asymptotic scaling helpers `scaledMat`,
-  `scaledMat_def`, `complex_rpow_mul_neg_rpow`, `norm_complex_rpow`, `tendsto_rpow_nhdsGT_zero`,
-  and `det_add_ne_zero_and_norm_inv_le`.
+  `scaledMat_def`, `complex_rpow_mul_neg_rpow`, `norm_complex_rpow`, and
+  `det_add_ne_zero_and_norm_inv_le`.
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,13 +73,6 @@ private lemma complex_neg_rpow_mul_rpow {α : ℝ} (hα : 0 < α) (a : ℝ) :
 lemma norm_complex_rpow {α : ℝ} (hα : 0 < α) (a : ℝ) :
     ‖((α ^ a : ℝ) : ℂ)‖ = α ^ a := by
   rw [Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hα.le a)]
-
-/-- Decay `α ^ q → 0` as `α → 0⁺` for `q > 0`. -/
-lemma tendsto_rpow_nhdsGT_zero {q : ℝ} (hq : 0 < q) :
-    Filter.Tendsto (fun α : ℝ ↦ α ^ q) (𝓝[>] 0) (𝓝 0) := by
-  have h := (Real.continuousAt_rpow_const (0 : ℝ) q (Or.inr hq.le)).tendsto
-  rw [Real.zero_rpow hq.ne'] at h
-  exact h.mono_left nhdsWithin_le_nhds
 
 /-- Rescaled matrix `((α ^ p : ℝ) : ℂ) • S.matrix α` used to analyze the unbounded spectrum. -/
 def scaledMat {m n : ℕ} {p : ℝ} (S : SingularBlockFamily m n p) (α : ℝ) :
@@ -207,13 +207,13 @@ private lemma tendsto_balancedMat {m n : ℕ} {p : ℝ} {S : SingularBlockFamily
   have hB : Filter.Tendsto (fun α : ℝ ↦ ‖((α ^ (3 * p / 2) : ℝ) : ℂ) • S.B α‖) (𝓝[>] 0) (𝓝 0) :=
     ((isBigO_rpow_smul S.B hS.isBigO_B).congr_right fun α ↦ by
       rw [show 3 * p / 2 + -p = p / 2 by ring]).trans_tendsto
-      (tendsto_rpow_nhdsGT_zero (half_pos hS.p_pos))
+      (TauCeti.tendsto_rpow_nhdsGT_zero (half_pos hS.p_pos))
   have hC : Filter.Tendsto (fun α : ℝ ↦ ‖((α ^ (p / 2) : ℝ) : ℂ) • S.C α‖) (𝓝[>] 0) (𝓝 0) :=
     ((isBigO_rpow_smul S.C ((isBigO_norm_one_iff_rpow_zero _).mp hS.isBigO_C)).congr_right
-      fun α ↦ by rw [add_zero]).trans_tendsto (tendsto_rpow_nhdsGT_zero (half_pos hS.p_pos))
+      fun α ↦ by rw [add_zero]).trans_tendsto (TauCeti.tendsto_rpow_nhdsGT_zero (half_pos hS.p_pos))
   have hQ : Filter.Tendsto (fun α : ℝ ↦ ‖((α ^ p : ℝ) : ℂ) • S.Q α‖) (𝓝[>] 0) (𝓝 0) :=
     ((isBigO_rpow_smul S.Q ((isBigO_norm_one_iff_rpow_zero _).mp hS.isBigO_Q)).congr_right
-      fun α ↦ by rw [add_zero]).trans_tendsto (tendsto_rpow_nhdsGT_zero hS.p_pos)
+      fun α ↦ by rw [add_zero]).trans_tendsto (TauCeti.tendsto_rpow_nhdsGT_zero hS.p_pos)
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
     (g := fun α : ℝ ↦ ‖((α ^ p : ℝ) : ℂ) • S.R α‖ +
       ‖((α ^ (3 * p / 2) : ℝ) : ℂ) • S.B α‖ +
@@ -234,7 +234,7 @@ private lemma tendsto_diagApproxMat {m n : ℕ} {p : ℝ} {S : SingularBlockFami
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hQ : Filter.Tendsto (fun α : ℝ ↦ ‖((α ^ p : ℝ) : ℂ) • S.Q α‖) (𝓝[>] 0) (𝓝 0) :=
     ((isBigO_rpow_smul S.Q ((isBigO_norm_one_iff_rpow_zero _).mp hS.isBigO_Q)).congr_right
-      fun α ↦ by rw [add_zero]).trans_tendsto (tendsto_rpow_nhdsGT_zero hS.p_pos)
+      fun α ↦ by rw [add_zero]).trans_tendsto (TauCeti.tendsto_rpow_nhdsGT_zero hS.p_pos)
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
     (g := fun α : ℝ ↦ ‖((α ^ p : ℝ) : ℂ) • S.R α‖ + ‖((α ^ p : ℝ) : ℂ) • S.Q α‖)
     (Eventually.of_forall fun α ↦ ?_) ?_
@@ -907,11 +907,11 @@ theorem exists_unboundedEigenvalues_sub_isBigO (hS : S.IsAsymptoticCutCell)
   have hC₁ : 0 < C₁ := by positivity
   have h_rpow_Q : ∀ᶠ α in 𝓝[>] 0, α ^ p * (2 * M_Q + 2) ≤ r₀ := by
     have ht : Filter.Tendsto (fun α : ℝ ↦ α ^ p * (2 * M_Q + 2)) (𝓝[>] 0) (𝓝 0) := by
-      simpa using (tendsto_rpow_nhdsGT_zero hS.p_pos).mul_const (2 * M_Q + 2)
+      simpa using (TauCeti.tendsto_rpow_nhdsGT_zero hS.p_pos).mul_const (2 * M_Q + 2)
     exact (ht.eventually (gt_mem_nhds hr₀_pos)).mono fun _ h ↦ h.le
   have h_rpow_C₁ : ∀ᶠ α in 𝓝[>] 0, α ^ p * C₁ < δ₁ := by
     have ht : Filter.Tendsto (fun α : ℝ ↦ α ^ p * C₁) (𝓝[>] 0) (𝓝 0) := by
-      simpa using (tendsto_rpow_nhdsGT_zero hS.p_pos).mul_const C₁
+      simpa using (TauCeti.tendsto_rpow_nhdsGT_zero hS.p_pos).mul_const C₁
     exact ht.eventually (gt_mem_nhds hδ₁_pos)
   have hk_close : ∀ᶠ α in 𝓝[>] 0, ‖((α ^ p : ℝ) : ℂ) * μ α k - (-γ k)‖ < min r₀ δ₁ := by
     simpa only [dist_eq_norm] using

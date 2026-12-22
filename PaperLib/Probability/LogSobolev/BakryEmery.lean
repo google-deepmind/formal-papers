@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Probability.LogSobolev.HolleyStroock
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import PaperLib.Probability.LogSobolev.Herbst
@@ -57,6 +58,11 @@ using `TauCeti.hasPrekopaLeindler_volume` and `MeasureTheory.Measure.LogSobolevI
   `logSobolevInequality_tilted_doubleWell`, `isProbabilityMeasure_tilted_sqrt_one_add_sq`,
   `not_logSobolevInequality_tilted_sqrt_one_add_sq`,
   `exists_nontrivial_bakryEmery_doubleWell_and_not`.
+
+## References
+
+* Patrick Chao, Edgar Dobriban, *Minimax Statistical Estimation under Wasserstein
+  Contamination*, arXiv:2308.01853 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

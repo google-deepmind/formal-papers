@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Periodic Distributions, Fourier Duality, and Regularity
@@ -59,6 +60,12 @@ distributions `TorusDistribution d T := SmoothTorusFun d T →L[ℂ] ℂ`.
   `TorusDistribution.ofSmooth_const_one_ne_zero`,
   `TorusDistribution.dirac_zero_not_mem_range_ofSmooth`: Dirac delta distribution and
   regular-versus-singular separation witnesses.
+
+## References
+
+* Maria V. Bartmeyer, Paulo L. Dattori da Silva, Rafael B. Gonzalez, *Global hypoellipticity for
+  perturbations of complex vector fields on the torus*, arXiv:2602.21159 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -179,10 +186,12 @@ private lemma fourierCoeff_def (f : SmoothTorusFun d T) (n : d → ℤ) :
   rfl
 
 private lemma fourier_equivAddCircle (k : ℤ) (z : AddCircle T) :
-    fourier k (AddCircle.equivAddCircle T (1 : ℝ) hT.out.ne' one_ne_zero z) = fourier k z := by
+    AddCircle.fourier k (AddCircle.equivAddCircle T (1 : ℝ) hT.out.ne' one_ne_zero z) =
+        AddCircle.fourier k z := by
   induction z using QuotientAddGroup.induction_on with
   | H x =>
-    rw [AddCircle.equivAddCircle_apply_mk, fourier_coe_apply, fourier_coe_apply]
+    rw [AddCircle.equivAddCircle_apply_mk, AddCircle.fourier_coe_apply,
+      AddCircle.fourier_coe_apply]
     congr 1
     have hT0 : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT.out.ne'
     push_cast
@@ -196,12 +205,12 @@ theorem toUnitTorusEquiv_fourierMode (m : d → ℤ) :
   rw [toUnitTorusEquiv_apply, fourierMode_apply, fourierMode_apply]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hinv := (AddCircle.equivAddCircle T (1 : ℝ) hT.out.ne' one_ne_zero).apply_symm_apply (z i)
-  calc fourier (m i) ((AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero).symm (z i))
-      = fourier (m i)
+  calc AddCircle.fourier (m i) ((AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero).symm (z i))
+      = AddCircle.fourier (m i)
           (AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero
             ((AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero).symm (z i))) :=
         (fourier_equivAddCircle (m i) _).symm
-    _ = fourier (m i) (z i) := by rw [hinv]
+    _ = AddCircle.fourier (m i) (z i) := by rw [hinv]
 
 private lemma toTauCetiEquiv_toUnitTorusCLE_fourierMode (m : d → ℤ) :
     toTauCetiEquiv (toUnitTorusCLE (fourierMode m : SmoothTorusFun d T)) =
@@ -213,8 +222,10 @@ theorem fourierCoeff_add (f g : SmoothTorusFun d T) (n : d → ℤ) :
     (f + g).fourierCoeff n = f.fourierCoeff n + g.fourierCoeff n := by
   rw [fourierCoeff_def, fourierCoeff_def, fourierCoeff_def, map_add, map_add]
   exact _root_.UnitAddTorus.mFourierCoeff_add
-    (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions (toTauCetiEquiv (toUnitTorusCLE f)).2)
-    (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions (toTauCetiEquiv (toUnitTorusCLE g)).2)
+    (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions
+      (toTauCetiEquiv (toUnitTorusCLE f)).property)
+    (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions
+      (toTauCetiEquiv (toUnitTorusCLE g)).property)
     n
 
 @[simp, grind =]
@@ -335,25 +346,27 @@ normalized period integral over `[0, T]`. -/
 theorem fourierCoeff_eq_intervalIntegral [Unique d] (f : SmoothTorusFun d T) (n : d → ℤ) :
     f.fourierCoeff n =
       (T⁻¹ : ℂ) * ∫ x in (0 : ℝ)..T,
-        fourier (-n default) (x : AddCircle T) * f.lift (fun _ ↦ x) := by
+        AddCircle.fourier (-n default) (x : AddCircle T) * f.lift (fun _ ↦ x) := by
   rw [fourierCoeff_eq_integral]
   have hpi : @Measure.pi d (fun _ ↦ AddCircle T) _ _ (fun _ ↦ AddCircle.haarAddCircle) =
       @Measure.pi d (fun _ ↦ AddCircle T) Unique.fintype _ (fun _ ↦ AddCircle.haarAddCircle) := by
     congr!
   have huniq := MeasureTheory.measurePreserving_funUnique (AddCircle.haarAddCircle (T := T)) d
-  have hint := huniq.integral_comp' (fun t : AddCircle T ↦ fourier (-n default) t * f (fun _ ↦ t))
+  have hint := huniq.integral_comp' (fun t : AddCircle T ↦ AddCircle.fourier (-n default) t * f
+      (fun _ ↦ t))
   rw [← hpi, ← torusHaarMeasure_def] at hint
   refine (integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)).trans (hint.trans ?_)
   · have hz : (fun _ : d ↦ z default) = z := funext fun i ↦ congrArg z (Unique.eq_default i).symm
-    have hmode : fourierMode (-n) z = fourier (-n default) (z default) := by
+    have hmode : fourierMode (-n) z = AddCircle.fourier (-n default) (z default) := by
       rw [fourierMode_apply, Fintype.prod_unique]
       rfl
-    change fourierMode (-n) z * f z = fourier (-n default) (z default) * f (fun _ ↦ z default)
+    change fourierMode (-n) z * f z =
+        AddCircle.fourier (-n default) (z default) * f (fun _ ↦ z default)
     rw [hmode, hz]
   · rw [AddCircle.integral_haarAddCircle, Complex.real_smul, Complex.ofReal_inv]
     congr 1
     rw [← AddCircle.intervalIntegral_preimage T 0
-      (fun t : AddCircle T ↦ fourier (-n default) t * f (fun _ ↦ t))]
+      (fun t : AddCircle T ↦ AddCircle.fourier (-n default) t * f (fun _ ↦ t))]
     simp [lift_apply]
 
 /-- For any singleton index type `[Unique d]`, the zero-frequency Fourier coefficient equals the
@@ -416,7 +429,7 @@ theorem exists_bound_one_add_norm_pow_mul_norm_fourierCoeff (k : ℕ) :
   let g : UnitAddTorus d → ℂ := (toTauCetiEquiv (toUnitTorusCLE f) : UnitAddTorus d → ℂ)
   have hg_cd : ContDiff ℝ k fun x : d → ℝ ↦ g fun i ↦ (x i : UnitAddCircle) := by
     have hmem : g ∈ TauCeti.UnitAddTorus.smoothFunctions d :=
-      (toTauCetiEquiv (toUnitTorusCLE f)).2
+      (toTauCetiEquiv (toUnitTorusCLE f)).property
     exact (TauCeti.UnitAddTorus.mem_smoothFunctions.1 hmem).of_le (mod_cast le_top)
   have hT_le : ∀ {j : ℕ}, j ≤ k → T ^ j ≤ (max 1 T) ^ k := fun {j} hj ↦
     (pow_le_pow_left₀ hT.out.le (le_max_right 1 T) j).trans
@@ -471,7 +484,7 @@ theorem hasSum_fourierCoeff_smul_fourierMode (f : SmoothTorusFun d T) :
   intro k ε hε
   let g : UnitAddTorus d → ℂ := (toTauCetiEquiv (toUnitTorusCLE f) : UnitAddTorus d → ℂ)
   have hg_mem : g ∈ TauCeti.UnitAddTorus.smoothFunctions d :=
-    (toTauCetiEquiv (toUnitTorusCLE f)).2
+    (toTauCetiEquiv (toUnitTorusCLE f)).property
   have hTpos : 0 < (T⁻¹) ^ k := pow_pos (inv_pos.2 hT.out) k
   have hδ : 0 < ε / (2 * (T⁻¹) ^ k) := by positivity
   filter_upwards [TauCeti.UnitAddTorus.eventually_derivBound_sub_sum hg_mem k hδ] with s hs
@@ -531,7 +544,7 @@ theorem exists_smoothTorusFun_fourierCoeff_eq_of_rapidDecay {c : (d → ℤ) →
     obtain ⟨C₀, hC₀⟩ := hc 0
     obtain ⟨C₁, hC₁⟩ := hc (Fintype.card d + 1)
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-      (TauCeti.summable_pi_int_inv_one_add_norm_pow.mul_left
+      ((TauCeti.summable_pi_int_one_add_norm_pow_inv (Nat.lt_succ_self _)).mul_left
         (2 ^ (Fintype.card d + 1) * (C₀ + C₁)))
     have h0 : ‖c n‖ ≤ C₀ := by simpa only [pow_zero, one_mul] using hC₀ n
     have hpow : (1 + ‖n‖) ^ (Fintype.card d + 1) ≤
@@ -760,7 +773,7 @@ private lemma summable_and_bound_ofFourierCoeffs (c : (d → ℤ) → ℂ)
   obtain ⟨C₁, hC₁, hdecay⟩ :=
     SmoothTorusFun.exists_bound_one_add_norm_pow_mul_norm_fourierCoeff (d := d) (T := T) m
   have hs : Summable fun n : d → ℤ ↦ ((1 + ‖n‖) ^ (Fintype.card d + 1))⁻¹ :=
-    TauCeti.summable_pi_int_inv_one_add_norm_pow
+    TauCeti.summable_pi_int_one_add_norm_pow_inv (Nat.lt_succ_self _)
   have hterm : ∀ (φ : SmoothTorusFun d T) (n : d → ℤ), ‖c n * φ.fourierCoeff (-n)‖ ≤
       (C * C₁ * SmoothTorusFun.seminorm m φ) * ((1 + ‖n‖) ^ (Fintype.card d + 1))⁻¹ :=
     fun φ n ↦ by

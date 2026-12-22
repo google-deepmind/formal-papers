@@ -7,37 +7,31 @@ public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realiz
 
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.Tactic.NormNum.Prime
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Zeros
-import TauCeti.NumberTheory.LSeries.MellinGrowth
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 
 /-!
-# Even Primitive Dirichlet Finite Order and the Level-$1600$ Triple Quadratic Witness
+# The Level-$1600$ Triple Quadratic Witness
 
 Under standard Lean axioms, analytic and arithmetic building blocks for the triple product of
-positive
-fundamental-discriminant quadratic Dirichlet characters modulo $5$, $8$, and $40$, realizing an
-explicit degree-$3$ self-dual level-$1600$ $L$-function record with unit determinant, Ramanujan
-Satake parameters, cubic Schur Euler coefficients, and prime-power logarithmic derivative:
+positive fundamental-discriminant quadratic Dirichlet characters modulo $5$, $8$, and $40$,
+realizing an explicit degree-$3$ self-dual level-$1600$ $L$-function record with unit determinant,
+Ramanujan Satake parameters, cubic Schur Euler coefficients, and prime-power logarithmic
+derivative:
 
-1. **Finite order of even nonprincipal primitive Dirichlet cards**:
-   `AutomorphicForm.dirichletData_isFiniteOrder_of_even` proves growth order $\le 1$ for
-   `TauCeti.LFunctions.dirichletData χ hχ` whenever $\chi$ is primitive, nonprincipal, and even.
-2. **Positive fundamental-discriminant characters $\chi_5, \chi_8, \chi_{40}$**:
+1. **Positive fundamental-discriminant characters $\chi_5, \chi_8, \chi_{40}$**:
    `AutomorphicForm.quadChar5`, `AutomorphicForm.quadChar8`, and `AutomorphicForm.quadChar40`
    realize the primitive even quadratic characters for $D = 5, 8, 40$, satisfying
    $\chi_5(q)\chi_8(q)\chi_{40}(q) = 1$ at every prime $q \nmid 1600$.
-3. **Triple quadratic Satake parameters and level-$1600$ direct-product card**:
+2. **Triple quadratic Satake parameters and level-$1600$ direct-product card**:
    `AutomorphicForm.tripleQuadSatake` and `AutomorphicForm.tripleQuadCard` package
    $L(s, \chi_5) L(s, \chi_8) L(s, \chi_{40})$ with conductor $1600$, gamma shifts $\{0, 0, 0\}$,
    `polarOrder = 0`, all analytic card predicates, cubic Schur coefficients, and $-\frac{L'}{L}$.
 
 ## Main declarations
 
-- `AutomorphicForm.orderLE_hurwitzEvenFEPair_Λ₀`,
-  `AutomorphicForm.orderLE_dirichletData_entireCompletion_of_even`,
-  `AutomorphicForm.dirichletData_isFiniteOrder_of_even`
 - `AutomorphicForm.quadChar5`, `AutomorphicForm.quadChar8`, `AutomorphicForm.quadChar40`,
   `AutomorphicForm.quadChar_mul_eq_one_of_prime`
 - `AutomorphicForm.tripleQuadSatake`, `AutomorphicForm.tripleQuadSatake_prod_eq_one`,
@@ -45,6 +39,11 @@ Satake parameters, cubic Schur Euler coefficients, and prime-power logarithmic d
   `AutomorphicForm.norm_tripleQuadSatake_eq_one`
 - `AutomorphicForm.tripleQuadCard`, `AutomorphicForm.tripleQuadCard_coeff_eq`,
   `AutomorphicForm.tripleQuadCard_lSeriesHasSum_neg_logDeriv`
+
+## References
+
+* Qingfeng Sun, Hui Wang, *A $\mathrm{GL}_3$ level analog of Selberg's result for $S(t)$*,
+  arXiv:2610.23201 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,98 +53,7 @@ open PaperLib.LSeries TauCeti.LFunctions TauCeti.Multiquadratic
 
 namespace AutomorphicForm
 
-/-! ### 1. Finite Order of Even Nonprincipal Primitive Dirichlet Cards -/
-
-private lemma exists_exp_bound_on_Ioi_one {g : ℝ → ℝ} {g₀ p : ℝ}
-    (hcont : ContinuousOn g (Set.Ioi 0))
-    (hbigO : (fun u ↦ g u - g₀) =O[atTop] fun u ↦ Real.exp (-p * u)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ Set.Ioi (1 : ℝ),
-      ‖(g u : ℂ) - (g₀ : ℂ)‖ ≤ C * Real.exp (-p * u ^ (1 : ℝ)) := by
-  obtain ⟨C₀, hR⟩ := Asymptotics.isBigO_iff.mp hbigO
-  obtain ⟨R₀, hR₀⟩ := Filter.eventually_atTop.mp hR
-  have hsub : Set.Icc (1 : ℝ) (max 1 R₀) ⊆ Set.Ioi 0 := fun _ hu ↦ lt_of_lt_of_le zero_lt_one hu.1
-  have hcont_sub : ContinuousOn (fun u ↦ |g u - g₀| * Real.exp (p * u)) (Set.Icc 1 (max 1 R₀)) :=
-    ((hcont.mono hsub).sub continuousOn_const).abs.mul
-      (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont_sub
-  refine ⟨max 0 (max C₀ M), le_max_left _ _, fun u hu ↦ ?_⟩
-  have hu1 : 1 < u := hu
-  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, Real.rpow_one]
-  by_cases huR : u ≤ max 1 R₀
-  · have hbd : ‖|g u - g₀| * Real.exp (p * u)‖ ≤ M := hM u ⟨hu1.le, huR⟩
-    rw [Real.norm_eq_abs] at hbd
-    have hleM : |g u - g₀| * Real.exp (p * u) ≤ max 0 (max C₀ M) :=
-      ((le_abs_self _).trans hbd).trans ((le_max_right C₀ M).trans (le_max_right 0 _))
-    have hexp : Real.exp (p * u) * Real.exp (-p * u) = 1 := by
-      rw [← Real.exp_add]; ring_nf; exact Real.exp_zero
-    calc |g u - g₀| = (|g u - g₀| * Real.exp (p * u)) * Real.exp (-p * u) := by
-          rw [mul_assoc, hexp, mul_one]
-      _ ≤ max 0 (max C₀ M) * Real.exp (-p * u) :=
-          mul_le_mul_of_nonneg_right hleM (Real.exp_pos _).le
-  · have h1 := hR₀ u ((le_max_right 1 R₀).trans (le_of_not_ge huR))
-    simp only [Real.norm_eq_abs, Real.abs_exp] at h1
-    exact h1.trans (mul_le_mul_of_nonneg_right
-      ((le_max_left C₀ M).trans (le_max_right 0 _)) (Real.exp_pos _).le)
-
-/-- The entire Mellin completion `(HurwitzZeta.hurwitzEvenFEPair a).Λ₀` of the even Hurwitz kernel
-has growth order at most $1$ for every shift $a \in \mathbb{R}/\mathbb{Z}$. -/
-theorem orderLE_hurwitzEvenFEPair_Λ₀ (a : UnitAddCircle) :
-    TauCeti.OrderLE (HurwitzZeta.hurwitzEvenFEPair a).Λ₀ 1 := by
-  obtain ⟨p₁, hp₁, hb₁⟩ := HurwitzZeta.isBigO_atTop_evenKernel_sub a
-  obtain ⟨p₂, hp₂, hb₂⟩ := HurwitzZeta.isBigO_atTop_cosKernel_sub a
-  obtain ⟨C₁, hC₁, hf⟩ := exists_exp_bound_on_Ioi_one (HurwitzZeta.continuousOn_evenKernel a) hb₁
-  obtain ⟨C₂, hC₂, hg⟩ := exists_exp_bound_on_Ioi_one (HurwitzZeta.continuousOn_cosKernel a) hb₂
-  refine (HurwitzZeta.hurwitzEvenFEPair a).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow
-    hC₁ hp₁ zero_lt_one hC₂ hp₂ zero_lt_one (fun u hu ↦ ?_) (fun u hu ↦ ?_)
-  · have h0 : ((if a = 0 then (1 : ℝ) else 0 : ℝ) : ℂ) = if a = 0 then 1 else 0 := by
-      split_ifs <;> simp
-    simpa only [HurwitzZeta.hurwitzEvenFEPair, Function.comp_apply, h0] using hf u hu
-  · simpa only [HurwitzZeta.hurwitzEvenFEPair, Function.comp_apply, Complex.ofReal_one]
-      using hg u hu
-
-private lemma orderLE_natCast_cpow_mul {N : ℕ} [NeZero N] (c : ℂ) :
-    TauCeti.OrderLE (fun s : ℂ ↦ (N : ℂ) ^ (c * s)) 1 := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [show (fun s : ℂ ↦ (N : ℂ) ^ (c * s)) =
-    fun s : ℂ ↦ Complex.exp ((Complex.log (N : ℂ) * c) * s) from
-    funext fun s ↦ by rw [Complex.cpow_def_of_ne_zero hN, mul_assoc]]
-  exact TauCeti.orderLE_cexp_mul (Complex.log (N : ℂ) * c)
-
-/-- The entire completion of an even nonprincipal primitive Dirichlet $L$-function record has
-growth order at most $1$. -/
-theorem orderLE_dirichletData_entireCompletion_of_even {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) (hne : χ ≠ 1) (heven : χ.Even) :
-    TauCeti.OrderLE (dirichletData χ hχ).entireCompletion 1 := by
-  have hχ0 : χ 0 = 0 := χ.map_zero' (fun h ↦ hne (hχ.eq_one_iff.mpr h))
-  have hsum : ∑ j : ZMod N, χ j = 0 := χ.sum_eq_zero_of_ne_one hne
-  have hodds (s : ℂ) : ∑ j : ZMod N,
-      χ j * HurwitzZeta.completedHurwitzZetaOdd (ZMod.toAddCircle j) s = 0 :=
-    (heven.to_fun.mul_odd fun j ↦ by
-      rw [map_neg, HurwitzZeta.completedHurwitzZetaOdd_neg]).sum_eq_zero
-  have hcomp : (dirichletData χ hχ).entireCompletion =
-      fun s : ℂ ↦ (N : ℂ) ^ ((1 / 2 : ℂ) * s) * ((N : ℂ) ^ ((-1 : ℂ) * s) *
-        ∑ j : ZMod N, (χ j / 2) *
-          (HurwitzZeta.hurwitzEvenFEPair (ZMod.toAddCircle j)).Λ₀ ((1 / 2 : ℂ) * s + 0)) := by
-    rw [dirichletData_entireCompletion_eq χ hχ hne]; funext s
-    rw [DirichletCharacter.completedLFunction, ZMod.completedLFunction_eq, hχ0, hsum, mul_zero,
-      zero_div, sub_zero, zero_div, sub_zero, ZMod.completedLFunction₀, hodds s, mul_zero,
-      add_zero, show (s / 2 : ℂ) = (1 / 2 : ℂ) * s by ring,
-      show (-s : ℂ) = (-1 : ℂ) * s by ring]
-    congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [HurwitzZeta.completedHurwitzZetaEven₀, show ((1 / 2 : ℂ) * s + 0) = s / 2 by ring]; ring
-  rw [hcomp]
-  exact (orderLE_natCast_cpow_mul (1 / 2)).mul ((orderLE_natCast_cpow_mul (-1)).mul
-    (TauCeti.OrderLE.sum fun j _ ↦
-      ((orderLE_hurwitzEvenFEPair_Λ₀ (ZMod.toAddCircle j)).comp_mul_add (1 / 2) 0).const_mul
-        (χ j / 2)))
-
-/-- Every even nonprincipal primitive Dirichlet $L$-function record has finite order. -/
-theorem dirichletData_isFiniteOrder_of_even {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) (hne : χ ≠ 1) (heven : χ.Even) :
-    (dirichletData χ hχ).IsFiniteOrder :=
-  (orderLE_dirichletData_entireCompletion_of_even χ hχ hne heven).isFiniteOrder
-
-/-! ### 2. Positive Fundamental-Discriminant Characters $\chi_5, \chi_8, \chi_{40}$ -/
+/-! ### 1. Positive Fundamental-Discriminant Characters $\chi_5, \chi_8, \chi_{40}$ -/
 
 /-- The integer $5$ is a fundamental discriminant. -/
 theorem isFundamentalDiscr_five : Int.IsFundamentalDiscr 5 :=
@@ -319,7 +227,7 @@ theorem quadChar_ramified_vanishing :
   exact ⟨h82, by rw [quadChar40_natCast_eq_mul 2, h82, mul_zero],
     h55, by rw [quadChar40_natCast_eq_mul 5, h55, zero_mul]⟩
 
-/-! ### 3. Triple Quadratic Satake Parameters and Unramified Properties -/
+/-! ### 2. Triple Quadratic Satake Parameters and Unramified Properties -/
 
 /-- Local Satake parameter triple $\alpha_q \in \mathbb{C}^3$ of the triple quadratic packet:
 `![quadChar5 2, 0, 0]` at $q = 2$, `![quadChar8 5, 0, 0]` at $q = 5$, and
@@ -395,7 +303,7 @@ theorem tripleQuadSatake_inv_list_multiset_eq_star {q : ℕ} (hq : q.Prime) (hnd
   simpa only [huniv, Multiset.map_coe, List.map_cons, List.map_nil] using
     tripleQuadSatake_inv_multiset_eq_star hq hnd
 
-/-! ### 4. Direct-Product Analytic Card `tripleQuadCard` of Conductor $1600$ -/
+/-! ### 3. Direct-Product Analytic Card `tripleQuadCard` of Conductor $1600$ -/
 
 /-- The degree-$3$, level-$1600$ direct-product analytic $L$-function record
 $L(s, \chi_5) L(s, \chi_8) L(s, \chi_{40})$. -/
@@ -477,14 +385,12 @@ theorem tripleQuadCard_hasFunctionalEquation : tripleQuadCard.HasFunctionalEquat
 
 /-- `tripleQuadCard` has finite order (`IsFiniteOrder`). -/
 theorem tripleQuadCard_isFiniteOrder : tripleQuadCard.IsFiniteOrder :=
-  ((dirichletData_isFiniteOrder_of_even quadChar5 isPrimitive_quadChar5 quadChar5_ne_one
-    even_quadChar5).mul (dirichletData_hasMeromorphicContinuation quadChar5 isPrimitive_quadChar5)
+  ((dirichletData_isFiniteOrder quadChar5 isPrimitive_quadChar5).mul
+    (dirichletData_hasMeromorphicContinuation quadChar5 isPrimitive_quadChar5)
     (dirichletData_hasMeromorphicContinuation quadChar8 isPrimitive_quadChar8)
-    (dirichletData_isFiniteOrder_of_even quadChar8 isPrimitive_quadChar8 quadChar8_ne_one
-      even_quadChar8)).mul hm_quadCard58
+    (dirichletData_isFiniteOrder quadChar8 isPrimitive_quadChar8)).mul hm_quadCard58
     (dirichletData_hasMeromorphicContinuation quadChar40 isPrimitive_quadChar40)
-    (dirichletData_isFiniteOrder_of_even quadChar40 isPrimitive_quadChar40 quadChar40_ne_one
-      even_quadChar40)
+    (dirichletData_isFiniteOrder quadChar40 isPrimitive_quadChar40)
 
 /-- Nonvanishing of the completed triple quadratic $L$-function on $\mathrm{Re}(s) \ge 1$. -/
 theorem tripleQuadCard_completed_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
@@ -500,7 +406,7 @@ theorem tripleQuadCard_completed_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re
       (hne quadChar8 isPrimitive_quadChar8 quadChar8_ne_one))
     (hne quadChar40 isPrimitive_quadChar40 quadChar40_ne_one)
 
-/-! ### 5. Exact Cubic Schur Coefficients and Prime-Power Logarithmic Derivative -/
+/-! ### 4. Exact Cubic Schur Coefficients and Prime-Power Logarithmic Derivative -/
 
 private lemma sum_completeSatakePoly_mul_pow_eq_cubicSchurEval {R : Type*} [CommSemiring R]
     (l : ℕ) (α β γ : R) :

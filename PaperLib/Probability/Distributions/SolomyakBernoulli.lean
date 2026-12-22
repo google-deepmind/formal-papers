@@ -50,6 +50,12 @@ universal (`∀ c`) absolute continuity on `(1 / 2, 1)` witnessed by the recipro
   `ProbabilityTheory.not_ae_bernoulliConvolution_ac_Ioo_zero_half`,
   `ProbabilityTheory.not_forall_mem_Ioo_half_one_bernoulliConvolution_ac`: boundary and
   hypothesis-sharpness theorems.
+
+## References
+
+* Delia Coculescu, Médéric Motte, Huyên Pham, *Opinion dynamics in communities with major
+  influencers and implicit social influence via mean-field approximation*, arXiv:2306.16553
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -530,7 +536,7 @@ private lemma ae_bernoulliConvolution_ac_memLp_two_Icc_mod3 :
           (two_mul_div_three_le_countTrueBefore_mod3 k).trans (Nat.le_succ _)
         have hpow_le : (2 : ℝ≥0∞)⁻¹ ^ (countTrueBefore P3 k + 1) ≤
             (2 : ℝ≥0∞)⁻¹ ^ (2 * (k / 3)) :=
-          pow_le_pow_right_of_le_one' (by norm_num) hcnt
+          pow_le_pow_right_of_le_one (by norm_num) hcnt
         have hpow_a : a ^ (3 * (k / 3) + 3) ≤ a ^ (k + 1) :=
           pow_le_pow_of_le_one ha0.le (by norm_num [a]) (by omega)
         have hdiv_le : (20 / a ^ 6) / (2 * a ^ (k + 1)) ≤
@@ -558,7 +564,7 @@ private lemma ae_bernoulliConvolution_ac_memLp_two_Icc_mod3 :
               field_simp [ha_ne]
       · exact bot_le
     let e : ℕ × Fin 3 ≃ ℕ :=
-      { toFun := fun p ↦ 3 * p.1 + p.2.1
+      { toFun := fun p ↦ 3 * p.1 + p.2.val
         invFun := fun k ↦ (k / 3, ⟨k % 3, Nat.mod_lt k (by norm_num)⟩)
         left_inv := fun ⟨m, ⟨r, hr⟩⟩ ↦ by
           ext <;> dsimp <;> omega

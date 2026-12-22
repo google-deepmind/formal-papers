@@ -43,6 +43,11 @@ matrices `T_{(k)}^{(n)} = (n; k; σ, δ, σ)`:
   `Matrix.tendsto_mean_eval_eigenvalues₀_bandedToeplitz`,
   `Matrix.tendsto_mean_symbol_grid`,
   `Matrix.tendsto_mean_eval_eigenvalues₀_sub_symbol_grid`.
+
+## References
+
+* Silvia Noschese, Lothar Reichel, *On the banded Toeplitz structured distance to symmetric
+  positive semidefiniteness*, arXiv:2204.05812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,11 +66,11 @@ section SymbolDef
 /-- Generating trigonometric symbol `g(θ) = δ + 2 ∑_{j=1}^k σ_j cos(j θ)` associated with the
 symmetric `(2k + 1)`-banded Toeplitz matrix `(n; k; σ, δ, σ)`. -/
 def bandedToeplitzSymbol {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (θ : ℝ) : ℝ :=
-  δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ)
+  δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.val + 1 : ℕ) : ℝ) * θ)
 
 theorem bandedToeplitzSymbol_def {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (θ : ℝ) :
     bandedToeplitzSymbol σ δ θ =
-      δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ) := rfl
+      δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.val + 1 : ℕ) : ℝ) * θ) := rfl
 
 @[simp] theorem bandedToeplitzSymbol_neg {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (θ : ℝ) :
     bandedToeplitzSymbol σ δ (-θ) = bandedToeplitzSymbol σ δ θ := by
@@ -79,7 +84,7 @@ theorem bandedToeplitzSymbol_def {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (θ :
 theorem continuous_bandedToeplitzSymbol {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) :
     Continuous (bandedToeplitzSymbol σ δ) := by
   change Continuous fun θ : ℝ ↦
-    δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ)
+    δ + 2 * ∑ j : Fin k, σ j * Real.cos (((j.val + 1 : ℕ) : ℝ) * θ)
   fun_prop
 
 /-- Uniform bound `|g(θ)| ≤ |δ| + 2 ∑ |σ_j|` for `bandedToeplitzSymbol`. -/
@@ -117,7 +122,7 @@ private lemma symCoeff_zero {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) :
   simp [symCoeff]
 
 private lemma symCoeff_succ {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (j : Fin k) :
-    symCoeff σ δ ((j.1 : ℤ) + 1) = σ j := by
+    symCoeff σ δ ((j.val : ℤ) + 1) = σ j := by
   dsimp only [symCoeff]
   split_ifs <;> try omega
   exact congrArg σ (Fin.ext (by dsimp; omega))
@@ -126,18 +131,18 @@ private lemma bandedToeplitz_eq_symCoeff {n k : ℕ} (σ : Fin k → ℝ) (δ : 
     bandedToeplitz n k σ δ σ i j = symCoeff σ δ ((i : ℤ) - j) := by
   by_cases h0 : i = j
   · subst h0; simp [symCoeff]
-  · by_cases hup : i.1 < j.1 ∧ j.1 - i.1 ≤ k
+  · by_cases hup : i.val < j.val ∧ j.val - i.val ≤ k
     · rw [bandedToeplitz_apply_upper _ _ _ hup.1 hup.2]
       dsimp only [symCoeff]
       split_ifs <;> try omega
       exact congrArg σ (Fin.ext (by dsimp; omega))
-    · by_cases hlo : j.1 < i.1 ∧ i.1 - j.1 ≤ k
+    · by_cases hlo : j.val < i.val ∧ i.val - j.val ≤ k
       · rw [bandedToeplitz_apply_lower _ _ _ hlo.1 hlo.2]
         dsimp only [symCoeff]
         split_ifs <;> try omega
         exact congrArg σ (Fin.ext (by dsimp; omega))
-      · have hgt : i.1 + k < j.1 ∨ j.1 + k < i.1 := by
-          have hne : i.1 ≠ j.1 := Fin.val_ne_of_ne h0; omega
+      · have hgt : i.val + k < j.val ∨ j.val + k < i.val := by
+          have hne : i.val ≠ j.val := Fin.val_ne_of_ne h0; omega
         rw [bandedToeplitz_apply_of_dist_gt _ _ _ hgt]
         dsimp only [symCoeff]
         split_ifs <;> try omega
@@ -145,14 +150,14 @@ private lemma bandedToeplitz_eq_symCoeff {n k : ℕ} (σ : Fin k → ℝ) (δ : 
 
 private lemma sum_Icc_sym_split {M : Type*} [AddCommMonoid M] (k : ℕ) (f : ℤ → M) :
     ∑ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), f d =
-      f 0 + ∑ j : Fin k, (f ((j.1 : ℤ) + 1) + f (-((j.1 : ℤ) + 1))) := by
+      f 0 + ∑ j : Fin k, (f ((j.val : ℤ) + 1) + f (-((j.val : ℤ) + 1))) := by
   have h0 : (0 : ℤ) ∈ Finset.Icc (-(k : ℤ)) (k : ℤ) := by
     simp only [Finset.mem_Icc]; omega
   rw [← Finset.add_sum_erase _ _ h0]
   congr 1
   have hsub : (Finset.Icc (-(k : ℤ)) (k : ℤ)).erase 0 =
-      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ ((j.1 : ℤ) + 1))) ∪
-      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ -((j.1 : ℤ) + 1))) := by
+      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ ((j.val : ℤ) + 1))) ∪
+      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ -((j.val : ℤ) + 1))) := by
     ext d
     simp only [Finset.mem_erase, Finset.mem_Icc, Finset.mem_union, Finset.mem_image,
       Finset.mem_univ, true_and]
@@ -163,8 +168,8 @@ private lemma sum_Icc_sym_split {M : Type*} [AddCommMonoid M] (k : ℕ) (f : ℤ
       · exact Or.inr ⟨⟨d.natAbs - 1, by omega⟩, by dsimp; omega⟩
     · rintro (⟨j, hj⟩ | ⟨j, hj⟩) <;> have hjlt := j.isLt <;> omega
   have hdisj : Disjoint
-      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ ((j.1 : ℤ) + 1)))
-      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ -((j.1 : ℤ) + 1))) := by
+      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ ((j.val : ℤ) + 1)))
+      ((Finset.univ : Finset (Fin k)).image (fun j : Fin k ↦ -((j.val : ℤ) + 1))) := by
     rw [Finset.disjoint_left]
     intro d hd1 hd2
     simp only [Finset.mem_image, Finset.mem_univ, true_and] at hd1 hd2
@@ -186,24 +191,24 @@ private lemma bandedToeplitzSymbol_eq_sum_exp {k : ℕ} (σ : Fin k → ℝ) (δ
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [symCoeff_neg, symCoeff_succ]
-  have hcos : (2 : ℂ) * (Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ) : ℂ) =
-      Complex.exp (Complex.I * (((j.1 : ℤ) + 1 : ℤ) : ℂ) * θ) +
-        Complex.exp (Complex.I * ((-((j.1 : ℤ) + 1) : ℤ) : ℂ) * θ) := by
-    have h1 : Complex.I * (((j.1 : ℤ) + 1 : ℤ) : ℂ) * θ =
-        ((((j.1 + 1 : ℕ) : ℝ) * θ : ℝ) : ℂ) * Complex.I := by
+  have hcos : (2 : ℂ) * (Real.cos (((j.val + 1 : ℕ) : ℝ) * θ) : ℂ) =
+      Complex.exp (Complex.I * (((j.val : ℤ) + 1 : ℤ) : ℂ) * θ) +
+        Complex.exp (Complex.I * ((-((j.val : ℤ) + 1) : ℤ) : ℂ) * θ) := by
+    have h1 : Complex.I * (((j.val : ℤ) + 1 : ℤ) : ℂ) * θ =
+        ((((j.val + 1 : ℕ) : ℝ) * θ : ℝ) : ℂ) * Complex.I := by
       push_cast; ring
-    have h2 : Complex.I * ((-((j.1 : ℤ) + 1) : ℤ) : ℂ) * θ =
-        ((-((((j.1 + 1 : ℕ) : ℝ) * θ) : ℝ) : ℝ) : ℂ) * Complex.I := by
+    have h2 : Complex.I * ((-((j.val : ℤ) + 1) : ℤ) : ℂ) * θ =
+        ((-((((j.val + 1 : ℕ) : ℝ) * θ) : ℝ) : ℝ) : ℂ) * Complex.I := by
       push_cast; ring
     rw [h1, h2, Complex.exp_mul_I, Complex.exp_mul_I]
     simp only [Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg, Complex.ofReal_cos]
     ring
-  calc (2 : ℂ) * ((σ j : ℂ) * (Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ) : ℂ))
-      = (σ j : ℂ) * ((2 : ℂ) * (Real.cos (((j.1 + 1 : ℕ) : ℝ) * θ) : ℂ)) := by ring
-    _ = (σ j : ℂ) * (Complex.exp (Complex.I * (((j.1 : ℤ) + 1 : ℤ) : ℂ) * θ) +
-          Complex.exp (Complex.I * ((-((j.1 : ℤ) + 1) : ℤ) : ℂ) * θ)) := by rw [hcos]
-    _ = (σ j : ℂ) * Complex.exp (Complex.I * (((j.1 : ℤ) + 1 : ℤ) : ℂ) * θ) +
-          (σ j : ℂ) * Complex.exp (Complex.I * ((-((j.1 : ℤ) + 1) : ℤ) : ℂ) * θ) := by ring
+  calc (2 : ℂ) * ((σ j : ℂ) * (Real.cos (((j.val + 1 : ℕ) : ℝ) * θ) : ℂ))
+      = (σ j : ℂ) * ((2 : ℂ) * (Real.cos (((j.val + 1 : ℕ) : ℝ) * θ) : ℂ)) := by ring
+    _ = (σ j : ℂ) * (Complex.exp (Complex.I * (((j.val : ℤ) + 1 : ℤ) : ℂ) * θ) +
+          Complex.exp (Complex.I * ((-((j.val : ℤ) + 1) : ℤ) : ℂ) * θ)) := by rw [hcos]
+    _ = (σ j : ℂ) * Complex.exp (Complex.I * (((j.val : ℤ) + 1 : ℤ) : ℂ) * θ) +
+          (σ j : ℂ) * Complex.exp (Complex.I * ((-((j.val : ℤ) + 1) : ℤ) : ℂ) * θ) := by ring
 
 private lemma integral_exp_int_mul_I_eq (m : ℤ) :
     ∫ θ in (-Real.pi)..Real.pi, Complex.exp (Complex.I * (m : ℂ) * θ) =
@@ -242,11 +247,11 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
     dotProduct x (bandedToeplitz n k σ δ σ *ᵥ x) =
       (1 / (2 * Real.pi)) * ∫ θ in (-Real.pi)..Real.pi,
         bandedToeplitzSymbol σ δ θ *
-          ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)‖ ^ 2 := by
-  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)
+          ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)‖ ^ 2 := by
+  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)
   have hP_cont : Continuous P := by dsimp [P]; fun_prop
   have hPconj : ∀ θ : ℝ, star (P θ) =
-      ∑ s : Fin n, (x s : ℂ) * Complex.exp (Complex.I * (-(s.1 : ℤ) : ℂ) * θ) := fun θ ↦ by
+      ∑ s : Fin n, (x s : ℂ) * Complex.exp (Complex.I * (-(s.val : ℤ) : ℂ) * θ) := fun θ ↦ by
     simp only [P, star_sum, Complex.star_def]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, map_mul,
@@ -255,26 +260,27 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
   have hprod : ∀ θ : ℝ, (bandedToeplitzSymbol σ δ θ : ℂ) * (P θ * star (P θ)) =
       ∑ r : Fin n, ∑ s : Fin n, ∑ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ),
         ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-          Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ) := by
+          Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ) := by
     intro θ
     have hPQ : P θ * star (P θ) =
         ∑ r : Fin n, ∑ s : Fin n,
-          (x r : ℂ) * (x s : ℂ) * Complex.exp (Complex.I * (((r.1 : ℤ) - s.1 : ℤ) : ℂ) * θ) := by
+          (x r : ℂ) * (x s : ℂ) * Complex.exp (Complex.I * (((r.val : ℤ) -
+              s.val : ℤ) : ℂ) * θ) := by
       rw [hPconj]
       dsimp only [P]
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      have hex : Complex.exp (Complex.I * (r.1 : ℝ) * θ) *
-          Complex.exp (Complex.I * (-(s.1 : ℤ) : ℂ) * θ) =
-          Complex.exp (Complex.I * (((r.1 : ℤ) - s.1 : ℤ) : ℂ) * θ) := by
+      have hex : Complex.exp (Complex.I * (r.val : ℝ) * θ) *
+          Complex.exp (Complex.I * (-(s.val : ℤ) : ℂ) * θ) =
+          Complex.exp (Complex.I * (((r.val : ℤ) - s.val : ℤ) : ℂ) * θ) := by
         rw [← Complex.exp_add]; congr 1; push_cast; ring
-      calc (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ) *
-            ((x s : ℂ) * Complex.exp (Complex.I * (-(s.1 : ℤ) : ℂ) * θ))
+      calc (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ) *
+            ((x s : ℂ) * Complex.exp (Complex.I * (-(s.val : ℤ) : ℂ) * θ))
           = (x r : ℂ) * (x s : ℂ) *
-              (Complex.exp (Complex.I * (r.1 : ℝ) * θ) *
-                Complex.exp (Complex.I * (-(s.1 : ℤ) : ℂ) * θ)) := by ring
+              (Complex.exp (Complex.I * (r.val : ℝ) * θ) *
+                Complex.exp (Complex.I * (-(s.val : ℤ) : ℂ) * θ)) := by ring
         _ = _ := by rw [hex]
     rw [bandedToeplitzSymbol_eq_sum_exp, hPQ, Finset.sum_mul]
     simp_rw [Finset.mul_sum]
@@ -283,15 +289,15 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
     have hex2 : Complex.exp (Complex.I * (d : ℂ) * θ) *
-        Complex.exp (Complex.I * (((r.1 : ℤ) - s.1 : ℤ) : ℂ) * θ) =
-        Complex.exp (Complex.I * (((d + (r.1 : ℤ) - s.1 : ℤ)) : ℂ) * θ) := by
+        Complex.exp (Complex.I * (((r.val : ℤ) - s.val : ℤ) : ℂ) * θ) =
+        Complex.exp (Complex.I * (((d + (r.val : ℤ) - s.val : ℤ)) : ℂ) * θ) := by
       rw [← Complex.exp_add]; congr 1; push_cast; ring
     calc (symCoeff σ δ d : ℂ) * Complex.exp (Complex.I * (d : ℂ) * θ) *
           ((x r : ℂ) * (x s : ℂ) *
-            Complex.exp (Complex.I * (((r.1 : ℤ) - s.1 : ℤ) : ℂ) * θ))
+            Complex.exp (Complex.I * (((r.val : ℤ) - s.val : ℤ) : ℂ) * θ))
         = ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
             (Complex.exp (Complex.I * (d : ℂ) * θ) *
-              Complex.exp (Complex.I * (((r.1 : ℤ) - s.1 : ℤ) : ℂ) * θ)) := by
+              Complex.exp (Complex.I * (((r.val : ℤ) - s.val : ℤ) : ℂ) * θ)) := by
             push_cast; ring
       _ = _ := by rw [hex2]
   have hint_c :
@@ -303,7 +309,7 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
           (∫ θ in (-Real.pi)..Real.pi,
             ∑ s : Fin n, ∑ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ),
               ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-                Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ)) =
+                Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ)) =
           ∑ s : Fin n,
             (2 * Real.pi : ℂ) * ((x r * bandedToeplitz n k σ δ σ r s * x s : ℝ) : ℂ) := by
         intro r
@@ -312,8 +318,8 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
           rw [intervalIntegral.integral_finsetSum]
           · have hterm_d : ∀ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ),
                 ∫ θ in (-Real.pi)..Real.pi, ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-                  Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ) =
-                if d = (s.1 : ℤ) - r.1 then
+                  Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ) =
+                if d = (s.val : ℤ) - r.val then
                   (2 * Real.pi : ℂ) * ((symCoeff σ δ d * x r * x s : ℝ) : ℂ)
                 else 0 := fun d _ ↦ by
               rw [intervalIntegral.integral_const_mul, integral_exp_int_mul_I_eq]
@@ -325,23 +331,23 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
             rw [Finset.sum_congr rfl hterm_d, Finset.sum_ite_eq']
             split_ifs with hmem
             · rw [bandedToeplitz_eq_symCoeff]
-              have hneg : -((s.1 : ℤ) - r.1) = (r.1 : ℤ) - s.1 := by omega
+              have hneg : -((s.val : ℤ) - r.val) = (r.val : ℤ) - s.val := by omega
               rw [← symCoeff_neg, hneg]
               push_cast; ring
-            · have hgt : k < ((r.1 : ℤ) - s.1).natAbs := by
+            · have hgt : k < ((r.val : ℤ) - s.val).natAbs := by
                 simp only [Finset.mem_Icc] at hmem; omega
               rw [bandedToeplitz_eq_symCoeff, symCoeff_eq_zero_of_gt σ δ hgt]
               simp
           · intro d _
             exact (by fun_prop : Continuous fun θ : ℝ ↦
               ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-                Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ)
+                Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ)
               ).intervalIntegrable _ _
         · intro s _
           exact (by fun_prop : Continuous fun θ : ℝ ↦
             ∑ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ),
               ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-                Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ)
+                Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ)
             ).intervalIntegrable _ _
       simp_rw [hinner]
       have hquad : dotProduct x (bandedToeplitz n k σ δ σ *ᵥ x) =
@@ -354,7 +360,7 @@ theorem dotProduct_bandedToeplitz_eq_integral_symbol {n k : ℕ} (σ : Fin k →
       exact (by fun_prop : Continuous fun θ : ℝ ↦
         ∑ s : Fin n, ∑ d ∈ Finset.Icc (-(k : ℤ)) (k : ℤ),
           ((symCoeff σ δ d * x r * x s : ℝ) : ℂ) *
-            Complex.exp (Complex.I * (((d + (r.1 : ℤ) - (s.1 : ℤ) : ℤ)) : ℂ) * θ)
+            Complex.exp (Complex.I * (((d + (r.val : ℤ) - (s.val : ℤ) : ℤ)) : ℂ) * θ)
         ).intervalIntegrable _ _
   have hreal_integrand : ∀ θ : ℝ,
       ((bandedToeplitzSymbol σ δ θ : ℂ) * (P θ * star (P θ))).re =
@@ -508,31 +514,31 @@ theorem posDef_bandedToeplitz_of_symbol_nonneg_of_not_vanish_on_Ioo {n k : ℕ} 
   · simp only [star_trivial]
     rw [dotProduct_bandedToeplitz_eq_integral_symbol]
     refine mul_pos (by positivity) ?_
-    let Q : Polynomial ℂ := ∑ r : Fin n, Polynomial.C (x r : ℂ) * Polynomial.X ^ r.1
+    let Q : Polynomial ℂ := ∑ r : Fin n, Polynomial.C (x r : ℂ) * Polynomial.X ^ r.val
     have hQ_ne : Q ≠ 0 := by
       have hx' : ∃ r : Fin n, x r ≠ 0 := Function.ne_iff.mp hx
       obtain ⟨r₀, hr₀⟩ := hx'
       intro hQ0
-      have hcoeff : Q.coeff r₀.1 = (x r₀ : ℂ) := by
+      have hcoeff : Q.coeff r₀.val = (x r₀ : ℂ) := by
         simp only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
         rw [Finset.sum_eq_single r₀]
         · simp
         · intro r _ hne
-          have hrne : r₀.1 ≠ r.1 := Fin.val_ne_of_ne (Ne.symm hne)
+          have hrne : r₀.val ≠ r.val := Fin.val_ne_of_ne (Ne.symm hne)
           simp [hrne]
         · intro hmem; exact absurd (Finset.mem_univ r₀) hmem
       rw [hQ0, Polynomial.coeff_zero] at hcoeff
       exact hr₀ (Complex.ofReal_eq_zero.mp hcoeff.symm)
     have hP_eval : ∀ θ : ℝ,
-        ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ) =
+        ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ) =
           Q.eval (Complex.exp (Complex.I * θ)) := fun θ ↦ by
       simp only [Q, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_pow, Polynomial.eval_X, ← Complex.exp_nat_mul]
+        Polynomial.eval_pow, Polynomial.eval_X, ← Complex.exp_natCast_mul]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       congr 2; push_cast; ring
-    let fExp : Set.Ioo (-Real.pi) Real.pi → ℂ := fun θ ↦ Complex.exp (Complex.I * (θ.1 : ℂ))
+    let fExp : Set.Ioo (-Real.pi) Real.pi → ℂ := fun θ ↦ Complex.exp (Complex.I * (θ.val : ℂ))
     have hfExp_inj : Set.InjOn fExp (fExp ⁻¹' ↑Q.roots.toFinset) :=
-      fun a _ b _ h ↦ Subtype.ext (injOn_exp_I_mul_Ioo a.2 b.2 h)
+      fun a _ b _ h ↦ Subtype.ext (injOn_exp_I_mul_Ioo a.property b.property h)
     let S : Finset ℝ := (Q.roots.toFinset.preimage fExp hfExp_inj).image Subtype.val
     obtain ⟨a', b', ha', hab', hb', hdisj⟩ :=
       exists_Ioo_disjoint_of_finite S (by linarith [Real.pi_pos] : -Real.pi < Real.pi)
@@ -549,7 +555,7 @@ theorem posDef_bandedToeplitz_of_symbol_nonneg_of_not_vanish_on_Ioo {n k : ℕ} 
         exact Finset.mem_preimage.mpr (Multiset.mem_toFinset.mpr hmem_roots)
       exact hdisj θ₀ hmem_S hθ₀
     have hP_norm_pos :
-        0 < ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ₀)‖ ^ 2 := by
+        0 < ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ₀)‖ ^ 2 := by
       rw [hP_eval]
       exact sq_pos_of_pos (norm_pos_iff.mpr hP_nz)
     have hnonneg_Icc : ∀ θ ∈ Set.Icc (-Real.pi) Real.pi, 0 ≤ bandedToeplitzSymbol σ δ θ := by
@@ -561,7 +567,7 @@ theorem posDef_bandedToeplitz_of_symbol_nonneg_of_not_vanish_on_Ioo {n k : ℕ} 
       rw [← hclo] at hθ
       exact hclosed.closure_subset_iff.mpr hnonneg hθ
     have hf_cont : Continuous (fun θ : ℝ ↦ bandedToeplitzSymbol σ δ θ *
-        ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)‖ ^ 2) := by
+        ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)‖ ^ 2) := by
       have hcs := continuous_bandedToeplitzSymbol σ δ
       fun_prop
     exact intervalIntegral_pos_of_nonneg_of_pos_at hf_cont
@@ -616,7 +622,7 @@ theorem abs_eigenvalues_bandedToeplitz_le {n k : ℕ} (σ : Fin k → ℝ) (δ :
   have heig : hT.eigenvalues i = dotProduct v (T *ᵥ v) := by
     have hmul : T *ᵥ v = hT.eigenvalues i • v := hT.mulVec_eigenvectorBasis i
     rw [hmul, dotProduct_smul, smul_eq_mul, hv_norm, mul_one]
-  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (v r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)
+  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (v r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)
   have hnorm_int : (1 / (2 * Real.pi)) * ∫ θ in (-Real.pi)..Real.pi, ‖P θ‖ ^ 2 = 1 := by
     have h1 := dotProduct_bandedToeplitz_eq_integral_symbol (σ := (0 : Fin 0 → ℝ)) (δ := 1) v
     simp only [bandedToeplitz_zero_k, one_smul, one_mulVec, hv_norm, bandedToeplitzSymbol_zero_k,
@@ -672,7 +678,7 @@ private lemma laurentPow_band {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) :
     rw [symCoeff_eq_zero_of_gt σ δ hgt, mul_zero]
 
 private lemma bandedToeplitz_pow_interior {n k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) :
-    ∀ m : ℕ, ∀ i j : Fin n, m * k ≤ i.1 → i.1 + m * k < n →
+    ∀ m : ℕ, ∀ i j : Fin n, m * k ≤ i.val → i.val + m * k < n →
       (bandedToeplitz n k σ δ σ ^ m) i j = laurentPow σ δ m ((i : ℤ) - j) := by
   intro m
   induction m with
@@ -687,8 +693,8 @@ private lemma bandedToeplitz_pow_interior {n k : ℕ} (σ : Fin k → ℝ) (δ :
     intro i j hi1 hi2
     rw [pow_succ, Matrix.mul_apply, laurentPow]
     have hmk : m * k ≤ (m + 1) * k := Nat.mul_le_mul_right k (Nat.le_succ m)
-    have hi1' : m * k ≤ i.1 := hmk.trans hi1
-    have hi2' : i.1 + m * k < n := lt_of_le_of_lt (Nat.add_le_add_left hmk _) hi2
+    have hi1' : m * k ≤ i.val := hmk.trans hi1
+    have hi2' : i.val + m * k < n := lt_of_le_of_lt (Nat.add_le_add_left hmk _) hi2
     have hsum_eq : ∑ r : Fin n, (bandedToeplitz n k σ δ σ ^ m) i r *
           bandedToeplitz n k σ δ σ r j =
         ∑ r : Fin n, laurentPow σ δ m ((i : ℤ) - r) * symCoeff σ δ ((r : ℤ) - j) := by
@@ -730,7 +736,7 @@ private lemma bandedToeplitz_pow_interior {n k : ℕ} (σ : Fin k → ℝ) (δ :
     · intro r hr
       simp only [Rint, Finset.mem_filter, Finset.mem_univ, true_and] at hr
       refine ⟨(i : ℤ) - r, Finset.mem_Icc.mpr (by omega), Fin.ext ?_⟩
-      have htr : ((i : ℤ) - ((i : ℤ) - r)) = (r.1 : ℤ) := by ring
+      have htr : ((i : ℤ) - ((i : ℤ) - r)) = (r.val : ℤ) := by ring
       dsimp
       rw [htr, Int.toNat_natCast]
     · intro s hs
@@ -1002,17 +1008,17 @@ private lemma tendsto_mean_trace_bandedToeplitz_pow {k : ℕ} (σ : Fin k → �
   have hnN : N₀ ≤ n := le_trans (le_max_right 1 N₀) hn
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn1
   let Sint : Finset (Fin n) :=
-    Finset.univ.filter (fun i : Fin n ↦ m * k ≤ i.1 ∧ i.1 + m * k < n)
+    Finset.univ.filter (fun i : Fin n ↦ m * k ≤ i.val ∧ i.val + m * k < n)
   let Sbdy : Finset (Fin n) := Finset.univ \ Sint
   have hcard_bdy : Sbdy.card ≤ 2 * (m * k) := by
-    let Sleft : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 < m * k)
-    let Sright : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ n ≤ i.1 + m * k)
+    let Sleft : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val < m * k)
+    let Sright : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ n ≤ i.val + m * k)
     have hsub : Sbdy ⊆ Sleft ∪ Sright := by
       intro i hi
       simp only [Sbdy, Sint, Finset.mem_sdiff, Finset.mem_univ, Finset.mem_filter, true_and,
         not_and, not_lt] at hi
       simp only [Finset.mem_union, Sleft, Sright, Finset.mem_filter, Finset.mem_univ, true_and]
-      by_cases h1 : i.1 < m * k
+      by_cases h1 : i.val < m * k
       · exact Or.inl h1
       · exact Or.inr (hi (Nat.le_of_not_lt h1))
     have hcard_l : Sleft.card ≤ m * k := by
@@ -1023,13 +1029,13 @@ private lemma tendsto_mean_trace_bandedToeplitz_pow {k : ℕ} (σ : Fin k → �
         (Finset.card_range (m * k)).le
       simpa [Sleft] using hi
     have hcard_r : Sright.card ≤ m * k := by
-      have hinj : Function.Injective (fun i : Fin n ↦ n - 1 - i.1) := by
+      have hinj : Function.Injective (fun i : Fin n ↦ n - 1 - i.val) := by
         intro i₁ i₂ hEq
         dsimp only at hEq
-        have h1 : i₁.1 < n := i₁.isLt
-        have h2 : i₂.1 < n := i₂.isLt
+        have h1 : i₁.val < n := i₁.isLt
+        have h2 : i₂.val < n := i₂.isLt
         exact Fin.ext (by omega)
-      have himg : Sright.card = (Sright.image (fun i : Fin n ↦ n - 1 - i.1)).card :=
+      have himg : Sright.card = (Sright.image (fun i : Fin n ↦ n - 1 - i.val)).card :=
         (Finset.card_image_of_injective Sright hinj).symm
       rw [himg]
       refine (Finset.card_le_card (Finset.image_subset_iff.mpr fun i hi ↦ ?_)).trans
@@ -1232,7 +1238,7 @@ theorem tendsto_mean_eval_eigenvalues₀_bandedToeplitz {k : ℕ} (σ : Fin k �
 theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
     {F : ℝ → ℝ} (hF : Continuous F) :
     Tendsto (fun n : ℕ ↦ (1 / (n : ℝ)) * ∑ h : Fin n,
-        F (bandedToeplitzSymbol σ δ (((h.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2))))
+        F (bandedToeplitzSymbol σ δ (((h.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2))))
       atTop (𝓝 ((1 / Real.pi) * ∫ θ in (0 : ℝ)..Real.pi, F (bandedToeplitzSymbol σ δ θ))) := by
   let φ : ℝ → ℝ := fun θ ↦ F (bandedToeplitzSymbol σ δ θ)
   have hφ_cont : Continuous φ := hF.comp (continuous_bandedToeplitzSymbol σ δ)
@@ -1253,9 +1259,9 @@ theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
     rw [div_lt_iff₀ hn_pos]
     linarith
   let a : ℕ → ℝ := fun j ↦ (j : ℝ) * Real.pi / (n : ℝ)
-  let θ : Fin n → ℝ := fun h ↦ ((h.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2)
+  let θ : Fin n → ℝ := fun h ↦ ((h.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2)
   have hint_split :
-      ∫ t in (0 : ℝ)..Real.pi, φ t = ∑ h : Fin n, ∫ t in (a h.1)..(a (h.1 + 1)), φ t := by
+      ∫ t in (0 : ℝ)..Real.pi, φ t = ∑ h : Fin n, ∫ t in (a h.val)..(a (h.val + 1)), φ t := by
     have ha0 : a 0 = 0 := by simp [a]
     have han : a n = Real.pi := by dsimp [a]; field_simp [hn_pos.ne']
     rw [← ha0, ← han, ← intervalIntegral.sum_integral_adjacent_intervals
@@ -1263,56 +1269,56 @@ theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ ∫ t in (a j)..(a (j + 1)), φ t)]
   have hsum_pt :
       (1 / (n : ℝ)) * ∑ h : Fin n, φ (θ h) =
-        (1 / Real.pi) * ∑ h : Fin n, ∫ t in (a h.1)..(a (h.1 + 1)), φ (θ h) := by
+        (1 / Real.pi) * ∑ h : Fin n, ∫ t in (a h.val)..(a (h.val + 1)), φ (θ h) := by
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun h _ ↦ ?_
     rw [intervalIntegral.integral_const, smul_eq_mul]
-    have hdiff : a (h.1 + 1) - a h.1 = Real.pi / (n : ℝ) := by
+    have hdiff : a (h.val + 1) - a h.val = Real.pi / (n : ℝ) := by
       dsimp [a]; push_cast; ring
     rw [hdiff]
     field_simp [Real.pi_ne_zero, hn_pos.ne']
   have hdiff_eq :
       (1 / (n : ℝ)) * ∑ h : Fin n, φ (θ h) - (1 / Real.pi) * ∫ t in (0 : ℝ)..Real.pi, φ t =
-        (1 / Real.pi) * ∑ h : Fin n, ∫ t in (a h.1)..(a (h.1 + 1)), (φ (θ h) - φ t) := by
+        (1 / Real.pi) * ∑ h : Fin n, ∫ t in (a h.val)..(a (h.val + 1)), (φ (θ h) - φ t) := by
     rw [hsum_pt, hint_split, ← mul_sub, ← Finset.sum_sub_distrib]
     congr 1
     refine Finset.sum_congr rfl fun h _ ↦ ?_
     exact (intervalIntegral.integral_sub intervalIntegrable_const
       (hφ_cont.intervalIntegrable _ _)).symm
   have hsub_bd : ∀ h : Fin n,
-      |∫ t in (a h.1)..(a (h.1 + 1)), (φ (θ h) - φ t)| ≤ (Real.pi / (n : ℝ)) * (ε / 2) := by
+      |∫ t in (a h.val)..(a (h.val + 1)), (φ (θ h) - φ t)| ≤ (Real.pi / (n : ℝ)) * (ε / 2) := by
     intro h
-    have hab : a h.1 ≤ a (h.1 + 1) := by
+    have hab : a h.val ≤ a (h.val + 1) := by
       dsimp [a]
       gcongr
-      exact_mod_cast Nat.le_succ h.1
+      exact_mod_cast Nat.le_succ h.val
     have hθ_mem : θ h ∈ Set.Icc 0 Real.pi := by
       refine ⟨by dsimp [θ]; positivity, ?_⟩
       dsimp [θ]
       rw [div_le_iff₀ (by positivity)]
-      have hle : ((h.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
+      have hle : ((h.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
       nlinarith [Real.pi_pos]
-    have hdist_end : ∀ t ∈ Set.Icc (a h.1) (a (h.1 + 1)),
+    have hdist_end : ∀ t ∈ Set.Icc (a h.val) (a (h.val + 1)),
         t ∈ Set.Icc 0 Real.pi ∧ dist (θ h) t < δ₀ := fun t ht ↦ by
-      have ha0 : 0 ≤ a h.1 := by dsimp [a]; positivity
-      have hb_pi : a (h.1 + 1) ≤ Real.pi := by
+      have ha0 : 0 ≤ a h.val := by dsimp [a]; positivity
+      have hb_pi : a (h.val + 1) ≤ Real.pi := by
         dsimp [a]
         rw [div_le_iff₀ hn_pos]
-        have hle : ((h.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
+        have hle : ((h.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
         nlinarith [Real.pi_pos]
       have ht_mem : t ∈ Set.Icc 0 Real.pi := ⟨ha0.trans ht.1, ht.2.trans hb_pi⟩
       have hn2_pos : (0 : ℝ) < (n : ℝ) + 2 := by positivity
-      have h_a : |a h.1 - θ h| ≤ 2 * Real.pi / (n : ℝ) := by
-        have hnum : a h.1 - θ h =
-            Real.pi * (2 * (h.1 : ℝ) - n) / ((n : ℝ) * ((n : ℝ) + 2)) := by
+      have h_a : |a h.val - θ h| ≤ 2 * Real.pi / (n : ℝ) := by
+        have hnum : a h.val - θ h =
+            Real.pi * (2 * (h.val : ℝ) - n) / ((n : ℝ) * ((n : ℝ) + 2)) := by
           dsimp [a, θ]; push_cast; field_simp; ring
         rw [hnum, abs_div, abs_of_pos (mul_pos hn_pos hn2_pos), abs_mul,
           abs_of_pos Real.pi_pos]
-        have hbn : |2 * (h.1 : ℝ) - n| ≤ (n : ℝ) := by
+        have hbn : |2 * (h.val : ℝ) - n| ≤ (n : ℝ) := by
           rw [abs_le]
-          have hle : (h.1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt.le
+          have hle : (h.val : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt.le
           constructor <;> linarith
-        have hle1 : Real.pi * |2 * (h.1 : ℝ) - n| ≤ Real.pi * n :=
+        have hle1 : Real.pi * |2 * (h.val : ℝ) - n| ≤ Real.pi * n :=
           mul_le_mul_of_nonneg_left hbn Real.pi_pos.le
         have hle2 : Real.pi * n / ((n : ℝ) * ((n : ℝ) + 2)) ≤ 2 * Real.pi / (n : ℝ) := by
           rw [div_le_div_iff₀ (mul_pos hn_pos hn2_pos) hn_pos]
@@ -1323,13 +1329,13 @@ theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
                 mul_le_mul_of_nonneg_left hnn Real.pi_pos.le
             _ = 2 * Real.pi * ((n : ℝ) * ((n : ℝ) + 2)) := by ring
         exact (div_le_div_of_nonneg_right hle1 (mul_pos hn_pos hn2_pos).le).trans hle2
-      have h_b : |a (h.1 + 1) - θ h| ≤ 2 * Real.pi / (n : ℝ) := by
-        have hnum : a (h.1 + 1) - θ h =
-            2 * ((h.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) * ((n : ℝ) + 2)) := by
+      have h_b : |a (h.val + 1) - θ h| ≤ 2 * Real.pi / (n : ℝ) := by
+        have hnum : a (h.val + 1) - θ h =
+            2 * ((h.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) * ((n : ℝ) + 2)) := by
           dsimp [a, θ]; push_cast; field_simp; ring
         rw [hnum, abs_of_nonneg (by positivity)]
-        have hle : ((h.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
-        have hle1 : 2 * ((h.1 + 1 : ℕ) : ℝ) * Real.pi ≤ 2 * (n : ℝ) * Real.pi := by
+        have hle : ((h.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h.isLt
+        have hle1 : 2 * ((h.val + 1 : ℕ) : ℝ) * Real.pi ≤ 2 * (n : ℝ) * Real.pi := by
           gcongr
         have hle2 : 2 * (n : ℝ) * Real.pi / ((n : ℝ) * ((n : ℝ) + 2)) ≤ 2 * Real.pi / (n : ℝ) := by
           rw [div_le_div_iff₀ (mul_pos hn_pos hn2_pos) hn_pos]
@@ -1340,10 +1346,10 @@ theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
         rw [abs_le] at h_a h_b
         constructor <;> linarith [ht.1, ht.2]
       exact ⟨ht_mem, lt_of_le_of_lt (by simpa [Real.dist_eq] using ht_bd) hstep_lt⟩
-    calc |∫ t in (a h.1)..(a (h.1 + 1)), (φ (θ h) - φ t)|
-        ≤ ∫ t in (a h.1)..(a (h.1 + 1)), |φ (θ h) - φ t| :=
+    calc |∫ t in (a h.val)..(a (h.val + 1)), (φ (θ h) - φ t)|
+        ≤ ∫ t in (a h.val)..(a (h.val + 1)), |φ (θ h) - φ t| :=
           intervalIntegral.abs_integral_le_integral_abs hab
-      _ ≤ ∫ _t in (a h.1)..(a (h.1 + 1)), (ε / 2) := by
+      _ ≤ ∫ _t in (a h.val)..(a (h.val + 1)), (ε / 2) := by
           refine intervalIntegral.integral_mono_on hab ?_ intervalIntegrable_const fun t ht ↦ ?_
           · exact ((continuous_const.sub hφ_cont).abs).intervalIntegrable _ _
           · have hdt := hdist_end t ht
@@ -1352,15 +1358,15 @@ theorem tendsto_mean_symbol_grid {k : ℕ} (σ : Fin k → ℝ) (δ : ℝ)
             exact hlt.le
       _ = (Real.pi / (n : ℝ)) * (ε / 2) := by
           rw [intervalIntegral.integral_const, smul_eq_mul]
-          have hdiff : a (h.1 + 1) - a h.1 = Real.pi / (n : ℝ) := by
+          have hdiff : a (h.val + 1) - a h.val = Real.pi / (n : ℝ) := by
             dsimp [a]; push_cast; ring
           rw [hdiff]
   rw [Real.dist_eq]
   change |(1 / (n : ℝ)) * ∑ h : Fin n, φ (θ h) -
     (1 / Real.pi) * ∫ t in (0 : ℝ)..Real.pi, φ t| < ε
   rw [hdiff_eq, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / Real.pi)]
-  calc (1 / Real.pi) * |∑ h : Fin n, ∫ t in (a h.1)..(a (h.1 + 1)), (φ (θ h) - φ t)|
-      ≤ (1 / Real.pi) * ∑ h : Fin n, |∫ t in (a h.1)..(a (h.1 + 1)), (φ (θ h) - φ t)| :=
+  calc (1 / Real.pi) * |∑ h : Fin n, ∫ t in (a h.val)..(a (h.val + 1)), (φ (θ h) - φ t)|
+      ≤ (1 / Real.pi) * ∑ h : Fin n, |∫ t in (a h.val)..(a (h.val + 1)), (φ (θ h) - φ t)| :=
         mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)
     _ ≤ (1 / Real.pi) * ∑ _h : Fin n, ((Real.pi / (n : ℝ)) * (ε / 2)) := by
         refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun h _ ↦ hsub_bd h) (by positivity)
@@ -1378,7 +1384,7 @@ theorem tendsto_mean_eval_eigenvalues₀_sub_symbol_grid {k : ℕ} (σ : Fin k �
         (1 / (n : ℝ)) * ∑ h : Fin (Fintype.card (Fin n)),
             F ((isHermitian_bandedToeplitz_symm (n := n) σ δ).eigenvalues₀ h) -
           (1 / (n : ℝ)) * ∑ h : Fin n,
-            F (bandedToeplitzSymbol σ δ (((h.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2))))
+            F (bandedToeplitzSymbol σ δ (((h.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 2))))
       atTop (𝓝 0) := by
   simpa only [sub_self] using
     (tendsto_mean_eval_eigenvalues₀_bandedToeplitz σ δ hF).sub

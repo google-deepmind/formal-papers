@@ -47,6 +47,11 @@ to undirected multigraph distance and to simple-graph oriented diameter:
   `Digraph.diam_ofGraphOrientation`,
   `SimpleGraph.IsEdgeConnected.orientedDiam_le_graphOrientation_diam`,
   `Graph.exists_banana_orientation_diam_one`.
+
+## References
+
+* Jiangdong Ai, Yaojun Chen, Yaokun Feng, Hui Lei, Jifu Lin, et al., *An asymptotically tight
+  bound on oriented diameter*, arXiv:2610.09648 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,12 +210,12 @@ theorem edist_le_restrict (o : G.Orientation) (h : H ≤ G) (u v : V(H)) :
       (o.restrict h).edist u v := by
   rw [edist_def]
   refine le_iInf fun p ↦ ?_
-  let p' : G.Walk u.1 v.1 := ((o.restrict h).forgetWalk p).mapLe h
+  let p' : G.Walk u.val v.val := ((o.restrict h).forgetWalk p).mapLe h
   have hp' : p'.FollowsOrientation o :=
     followsOrientation_mapLe_of_restrict h ((o.restrict h).followsOrientation_forgetWalk p)
-  have hlen : (p'.toOriented hp' (h.vertexSet_mono u.2)).length = p.length := by
+  have hlen : (p'.toOriented hp' (h.vertexSet_mono u.property)).length = p.length := by
     simp [p']
-  exact hlen ▸ edist_le_length (p'.toOriented hp' (h.vertexSet_mono u.2))
+  exact hlen ▸ edist_le_length (p'.toOriented hp' (h.vertexSet_mono u.property))
 
 /-- The `ℕ`-valued directed distance in `o : G.Orientation`, defined as `(o.edist u v).toNat`. -/
 @[expose]
@@ -392,11 +397,11 @@ end Orientation
 /-- The undirected extended distance in `G` is at most the directed extended distance in any
 orientation `o : G.Orientation`. -/
 theorem edist_le_orientation_edist {α : Type u} {β : Type v} {G : Graph α β}
-    (o : G.Orientation) (u v : V(G)) : G.edist u.1 v.1 ≤ o.edist u v := by
+    (o : G.Orientation) (u v : V(G)) : G.edist u.val v.val ≤ o.edist u v := by
   rw [Orientation.edist_def]
   refine le_iInf fun p ↦ ?_
   rw [← o.length_forgetWalk p]
-  exact edist_le u.2 (o.forgetWalk p)
+  exact edist_le u.property (o.forgetWalk p)
 
 end Graph
 
@@ -408,19 +413,19 @@ variable {V : Type u}
 
 private theorem nonempty_hom_iff_ofGraphOrientation_adj {H : SimpleGraph V}
     (o : (Graph.ofSimpleGraph H).Orientation) (x y : V(Graph.ofSimpleGraph H)) :
-    Nonempty (o.Hom x y) ↔ (Digraph.ofGraphOrientation o).Adj x.1 y.1 := by
+    Nonempty (o.Hom x y) ↔ (Digraph.ofGraphOrientation o).Adj x.val y.val := by
   rw [Digraph.ofGraphOrientation_adj]
   refine ⟨fun ⟨a⟩ ↦ ?_, fun ⟨hadj, htail, hhead⟩ ↦ ?_⟩
-  · have hadj : H.Adj x.1 y.1 := a.adj
-    have hedge : a.edge = ⟨s(x.1, y.1), H.mem_edgeSet.mpr hadj⟩ := Subtype.ext a.isLink.1
+  · have hadj : H.Adj x.val y.val := a.adj
+    have hedge : a.edge = ⟨s(x.val, y.val), H.mem_edgeSet.mpr hadj⟩ := Subtype.ext a.isLink.1
     exact ⟨hadj, by simpa only [hedge] using congrArg Subtype.val a.tail_eq,
       by simpa only [hedge] using congrArg Subtype.val a.head_eq⟩
-  · exact ⟨⟨⟨s(x.1, y.1), H.mem_edgeSet.mpr hadj⟩, Subtype.ext htail, Subtype.ext hhead⟩⟩
+  · exact ⟨⟨⟨s(x.val, y.val), H.mem_edgeSet.mpr hadj⟩, Subtype.ext htail, Subtype.ext hhead⟩⟩
 
 private def mapArrowWalkToDigraph {H : SimpleGraph V}
     (o : (Graph.ofSimpleGraph H).Orientation) :
     ∀ {u v : V(Graph.ofSimpleGraph H)}, TauCeti.ArrowWalk o.Hom u v →
-      TauCeti.ArrowWalk (Digraph.ofGraphOrientation o).AdjHom u.1 v.1
+      TauCeti.ArrowWalk (Digraph.ofGraphOrientation o).AdjHom u.val v.val
   | _, _, @Quiver.Path.nil _ .(_) _ => TauCeti.ArrowWalk.nil _
   | _, _, @Quiver.Path.cons _ .(_) _ x y p a =>
     (mapArrowWalkToDigraph o p).cons
@@ -505,7 +510,7 @@ theorem eccent_ofGraphOrientation {H : SimpleGraph V} (o : (Graph.ofSimpleGraph 
   · rw [Graph.Orientation.eccent_def]
     refine iSup_le fun v ↦ ?_
     rw [← edist_ofGraphOrientation]
-    exact le_iSup (fun w : V ↦ (ofGraphOrientation o).edist u w) v.1
+    exact le_iSup (fun w : V ↦ (ofGraphOrientation o).edist u w) v.val
 
 /-- Extended diameter in `Digraph.ofGraphOrientation o` agrees with `o.ediam`. -/
 @[simp]
@@ -519,7 +524,7 @@ theorem ediam_ofGraphOrientation {H : SimpleGraph V} (o : (Graph.ofSimpleGraph H
   · rw [Graph.Orientation.ediam_def]
     refine iSup_le fun u ↦ ?_
     rw [← eccent_ofGraphOrientation]
-    exact le_iSup (ofGraphOrientation o).eccent u.1
+    exact le_iSup (ofGraphOrientation o).eccent u.val
 
 /-- Finite diameter in `Digraph.ofGraphOrientation o` agrees with `o.diam`. -/
 @[simp]
@@ -559,8 +564,8 @@ theorem exists_banana_orientation_diam_one :
   have h01 : G.IsLink false false true := by simp [G]
   have h10 : G.IsLink true true false := by simp [G]
   let o : G.Orientation :=
-    { tail := fun e ↦ if e.1 = false then ⟨false, h01.left_mem⟩ else ⟨true, h10.left_mem⟩
-      head := fun e ↦ if e.1 = false then ⟨true, h01.right_mem⟩ else ⟨false, h10.right_mem⟩
+    { tail := fun e ↦ if e.val = false then ⟨false, h01.left_mem⟩ else ⟨true, h10.left_mem⟩
+      head := fun e ↦ if e.val = false then ⟨true, h01.right_mem⟩ else ⟨false, h10.right_mem⟩
       isLink := fun e ↦ by
         rcases e with ⟨b, hb⟩
         cases b

@@ -6,7 +6,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import PaperLib.Analysis.Fourier.BandLimited
 import Mathlib.Analysis.Complex.JensenFormula
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 
 /-!

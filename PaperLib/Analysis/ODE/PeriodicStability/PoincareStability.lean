@@ -21,6 +21,11 @@ boundaries for `T`-periodic `C¹` planar vector fields, proved under standard Le
   `|M₀.det| < 1` and `|M₀.trace| < 1 + M₀.det`.
 - `ODE.not_isNonautLyapunovStableOn_of_monodromy_not_schurCohn`: nonlinear planar Poincaré orbital
   Lyapunov instability when `1 + M₀.trace + M₀.det < 0` or `1 - M₀.trace + M₀.det < 0`.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,8 +88,8 @@ private lemma prodMatrixCLM_isInvertible_of_det_ne_zero {M : Matrix (Fin 2) (Fin
     ext <;> simp only [prodMatrixCLM_apply]
     · linear_combination p.1 * h00 + p.2 * h01
     · linear_combination p.1 * h10 + p.2 * h11
-  refine ⟨ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM M) (prodMatrixCLM Minv)
-    (hmul hm2) (hmul hm1), rfl⟩
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap (prodMatrixCLM M) (prodMatrixCLM Minv)
+    (ContinuousLinearMap.ext (hmul hm1)) (ContinuousLinearMap.ext (hmul hm2)), rfl⟩
 
 private lemma continuousOn_fderiv_snd_uncurry {P E F : Type*} [NormedAddCommGroup P]
     [NormedSpace ℝ P] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
@@ -244,16 +249,17 @@ private lemma exists_smooth_periodic_extension {T : ℝ} (hT : 0 < T) {U : Set (
     exact ContinuousAt.comp (g := Function.uncurry f) (f := fun τ : ℝ ↦ (τ - (k : ℝ) * T, xStar τ))
       hf_at hshift.continuousAt
   have hpoint : ∀ t : Icc (0 : ℝ) T, ∃ r : ℝ, 0 < r ∧
-      Metric.ball (t.1, xStar t.1) (6 * r) ⊆ U := fun t ↦ by
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hU (t.1, xStar t.1) (hxStar_U t.1 t.2)
+      Metric.ball (t.val, xStar t.val) (6 * r) ⊆ U := fun t ↦ by
+    obtain ⟨δ, hδ, hball⟩ :=
+        Metric.isOpen_iff.mp hU (t.val, xStar t.val) (hxStar_U t.val t.property)
     exact ⟨δ / 12, by positivity, fun q hq ↦ hball (by simpa [Metric.mem_ball] using
-      (show dist q (t.1, xStar t.1) < 6 * (δ / 12) from hq).trans (by linarith))⟩
+      (show dist q (t.val, xStar t.val) < 6 * (δ / 12) from hq).trans (by linarith))⟩
   choose rad hrad_pos hrad_sub using hpoint
   let V_cov : Icc (0 : ℝ) T → Set (Icc (0 : ℝ) T) := fun t ↦
-    {s : Icc (0 : ℝ) T | dist (s.1, xStar s.1) (t.1, xStar t.1) < 2 * rad t}
+    {s : Icc (0 : ℝ) T | dist (s.val, xStar s.val) (t.val, xStar t.val) < 2 * rad t}
   obtain ⟨S, hS⟩ := (isCompact_univ : IsCompact (univ : Set (Icc (0 : ℝ) T))).elim_finite_subcover
-    V_cov (fun t ↦ isOpen_ball.preimage (continuous_subtype_val.prodMk
-      (hxStar.continuous.comp continuous_subtype_val)))
+    V_cov (fun t ↦ isOpen_ball.preimage (continuous_subtypeVal.prodMk
+      (hxStar.continuous.comp continuous_subtypeVal)))
     fun t _ ↦ mem_iUnion.mpr ⟨t, by simp [V_cov, hrad_pos t]⟩
   have hSne : S.Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
@@ -271,13 +277,13 @@ private lemma exists_smooth_periodic_extension {T : ℝ} (hT : 0 < T) {U : Set (
     have hwn : ‖w‖ ≤ 3 * r := max_le hw1 hw2
     refine hrad_sub t ?_
     rw [Metric.mem_ball]
-    have htri : dist (s, xStar s + w) (t.1, xStar t.1) ≤
-        dist (s, xStar s) (t.1, xStar t.1) + ‖w‖ := by
+    have htri : dist (s, xStar s + w) (t.val, xStar t.val) ≤
+        dist (s, xStar s) (t.val, xStar t.val) + ‖w‖ := by
       simpa only [Prod.dist_eq] using max_le
         ((le_max_left _ _).trans (le_add_of_nonneg_right (norm_nonneg w)))
-        (((dist_triangle (xStar s + w) (xStar s) (xStar t.1)).trans
+        (((dist_triangle (xStar s + w) (xStar s) (xStar t.val)).trans
           (add_le_add (by simp [dist_eq_norm]) (le_max_right _ _))).trans_eq (add_comm _ _))
-    have hst' : dist (s, xStar s) (t.1, xStar t.1) < 2 * rad t := hst
+    have hst' : dist (s, xStar s) (t.val, xStar t.val) < 2 * rad t := hst
     linarith
   let ψ : ℝ × (ℝ × ℝ) → ℝ := fun q ↦ diskCutoff r (2 * r) (q.2 - xStar q.1)
   have hψ_c1 : ContDiff ℝ 1 ψ :=
@@ -402,7 +408,7 @@ private lemma exists_smooth_periodic_extension {T : ℝ} (hT : 0 < T) {U : Set (
     rw [← NNReal.coe_le_coe, coe_nnNorm]
     have hd2 := (hv_c1.differentiable one_ne_zero q).hasFDerivAt
     rw [((hasFDerivAt_const (1 : ℝ) q).prodMk hd2).fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _ K_lip.2 fun w ↦ ?_
+    refine ContinuousLinearMap.opNorm_le_bound _ K_lip.val_nonneg fun w ↦ ?_
     simp only [ContinuousLinearMap.prod_apply, zero_apply, K_lip]
     rw [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _)]
     calc ‖fderiv ℝ (Function.uncurry v) q w‖
@@ -582,7 +588,7 @@ private lemma norm_timeDependentFlow_sub_le {v : ℝ → (ℝ × ℝ) → (ℝ �
     s ⟨hs0, hsT⟩
   rw [sub_zero, gronwallBound_ε0, mul_comm ‖y₁ - y₂‖] at hgr
   exact hgr.trans (mul_le_mul_of_nonneg_right
-    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hsT K_lip.2)) (norm_nonneg _))
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hsT K_lip.val_nonneg)) (norm_nonneg _))
 
 private lemma hasFDerivAt_timeDependentFlow_period_eq_monodromy {T : ℝ} (hT : 0 < T)
     {W : Set (ℝ × (ℝ × ℝ))} (hW : IsOpen W) {f v : ℝ → (ℝ × ℝ) → (ℝ × ℝ)}
@@ -632,8 +638,8 @@ private lemma hasFDerivAt_timeDependentFlow_period_eq_monodromy {T : ℝ} (hT : 
       exact hevr.fderiv_eq.symm
     have hpath : Continuous (fun r : ℝ ↦
         ((projIcc 0 T hT.le r : ℝ), xStar (projIcc 0 T hT.le r))) :=
-      (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).prodMk
-        (hxStar.continuous.comp (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))))
+      (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).prodMk
+        (hxStar.continuous.comp (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))))
     have hcomp_ev := (ContinuousLinearMap.apply ℝ (ℝ × ℝ)
       (if j = 0 then (1, 0) else (0, 1))).continuous.comp
       (hcont_dz.comp_continuous hpath fun _ ↦ mem_univ _)
@@ -763,21 +769,21 @@ private lemma norm_timeDependentFlow_sub_le_interval {v : ℝ → (ℝ × ℝ) �
     t ⟨hat, htb⟩
   rw [gronwallBound_ε0, mul_comm ‖y₁ - y₂‖] at hgr
   exact hgr.trans (mul_le_mul_of_nonneg_right
-    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (sub_le_sub_right htb a) K_lip.2))
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (sub_le_sub_right htb a) K_lip.val_nonneg))
     (norm_nonneg _))
 
 private lemma exists_uniform_tube {W : Set (ℝ × (ℝ × ℝ))} (hW : IsOpen W)
     {xStar : ℝ → ℝ × ℝ} (hxStar_cont : Continuous xStar)
     (hxStar_W : ∀ t : ℝ, (t, xStar t) ∈ W) {a b : ℝ} (hab : a ≤ b) :
     ∃ ε_tube > 0, ∀ t ∈ Icc a b, ∀ y : ℝ × ℝ, ‖y - xStar t‖ < ε_tube → (t, y) ∈ W := by
-  have hex : ∀ t : Icc a b, ∃ rad > 0, Metric.ball (t.1, xStar t.1) rad ⊆ W := fun t ↦
-    Metric.nhds_basis_ball.mem_iff.mp (hW.mem_nhds (hxStar_W t.1))
+  have hex : ∀ t : Icc a b, ∃ rad > 0, Metric.ball (t.val, xStar t.val) rad ⊆ W := fun t ↦
+    Metric.nhds_basis_ball.mem_iff.mp (hW.mem_nhds (hxStar_W t.val))
   choose rad hrad_pos hrad_sub using hex
   let V : Icc a b → Set (Icc a b) := fun t ↦
-    {u : Icc a b | dist (u.1, xStar u.1) (t.1, xStar t.1) < rad t / 2}
+    {u : Icc a b | dist (u.val, xStar u.val) (t.val, xStar t.val) < rad t / 2}
   obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover V
-    (fun t ↦ isOpen_ball.preimage (continuous_subtype_val.prodMk
-      (hxStar_cont.comp continuous_subtype_val)))
+    (fun t ↦ isOpen_ball.preimage (continuous_subtypeVal.prodMk
+      (hxStar_cont.comp continuous_subtypeVal)))
     fun x _ ↦ mem_iUnion.mpr ⟨x, by simp [V, half_pos (hrad_pos x)]⟩
   have hSne : S.Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
@@ -789,13 +795,13 @@ private lemma exists_uniform_tube {W : Set (ℝ × (ℝ × ℝ))} (hW : IsOpen W
   refine hrad_sub s ?_; rw [Metric.mem_ball]
   have h1 : ‖y - xStar t‖ < rad s / 2 :=
     hy.trans_le (Finset.inf'_le (fun u : Icc a b ↦ rad u / 2) hsS)
-  have htri : dist (t, y) (s.1, xStar s.1) ≤
-      dist (t, xStar t) (s.1, xStar s.1) + ‖y - xStar t‖ := by
+  have htri : dist (t, y) (s.val, xStar s.val) ≤
+      dist (t, xStar t) (s.val, xStar s.val) + ‖y - xStar t‖ := by
     simpa only [Prod.dist_eq] using max_le
       ((le_max_left _ _).trans (le_add_of_nonneg_right (norm_nonneg _)))
-      (((dist_triangle y (xStar t) (xStar s.1)).trans
+      (((dist_triangle y (xStar t) (xStar s.val)).trans
         (add_le_add (by simp [dist_eq_norm]) (le_max_right _ _))).trans_eq (add_comm _ _))
-  have hts' : dist (t, xStar t) (s.1, xStar s.1) < rad s / 2 := hts
+  have hts' : dist (t, xStar t) (s.val, xStar s.val) < rad s / 2 := hts
   linarith
 
 private lemma isNonautLyapunovStableOn_of_le
@@ -1234,13 +1240,13 @@ theorem not_isNonautLyapunovStableOn_of_monodromy_not_schurCohn {T : ℝ} (hT : 
       map_add' := fun z w ↦ by ext <;> simp <;> ring
       map_smul' := fun c z ↦ by ext <;> simp <;> ring }
   let e : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       { e_fwd with cont := by dsimp [e_fwd]; fun_prop }
       { e_inv with cont := by dsimp [e_inv]; fun_prop }
-      (fun u ↦ by
+      (ContinuousLinearMap.ext fun z ↦ by
         ext <;> simp [e_fwd, e_inv, b₁, b₂, e₂] <;>
           dsimp [nsq] <;> field_simp [hnsq_ne, hscale.ne'] <;> ring)
-      (fun z ↦ by
+      (ContinuousLinearMap.ext fun u ↦ by
         ext <;> simp [e_fwd, e_inv, b₁, b₂, e₂] <;>
           dsimp [nsq] <;> field_simp [hnsq_ne, hscale.ne'] <;> ring)
   let Mtilde0 : Matrix (Fin 2) (Fin 2) ℝ := ![![ρ, scale * γ], ![0, μ]]

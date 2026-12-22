@@ -58,6 +58,8 @@ $T_f \in \mathcal{L}(\mathcal{G}_v(U), F)$ (`BieSum-93`; `BonDomLin-01`; `GupBaw
   233–248.
 * M. Gupta and D. Baweja, *Weighted spaces of holomorphic functions on Banach spaces and the
   approximation property*, Extracta Math. **31** (2016), 123–144.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, A. Keten Çopur, *On p-summability in weighted Banach
+  spaces of holomorphic functions*, arXiv:2501.15863 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,33 +655,35 @@ def compHolomorphic {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {V : Opens H} {U : Opens E} (w : HolomorphicWeight V)
     (v : HolomorphicWeight U) (h : H → E) (hh : DifferentiableOn ℂ h V)
     (hUV : Set.MapsTo h V U) (C : ℝ) (hC0 : 0 ≤ C)
-    (hC : ∀ x : V, w x / v ⟨h x.1, hUV x.2⟩ ≤ C) :
+    (hC : ∀ x : V, w x / v ⟨h x.val, hUV x.property⟩ ≤ C) :
     WeightedHolomorphic v F →L[ℂ] WeightedHolomorphic w F :=
   LinearMap.mkContinuous
     { toFun f :=
         WeightedHolomorphic.of w (f.extend ∘ h) (f.differentiableOn_extend.comp hh hUV)
           (C * ‖f‖) fun x ↦ by
-            rw [Function.comp_apply, f.extend_apply ⟨h x.1, hUV x.2⟩]
-            have hvpos := v.pos ⟨h x.1, hUV x.2⟩
-            calc w x * ‖f ⟨h x.1, hUV x.2⟩‖
-                = (w x / v ⟨h x.1, hUV x.2⟩) * (v ⟨h x.1, hUV x.2⟩ * ‖f ⟨h x.1, hUV x.2⟩‖) := by
+            rw [Function.comp_apply, f.extend_apply ⟨h x.val, hUV x.property⟩]
+            have hvpos := v.pos ⟨h x.val, hUV x.property⟩
+            calc w x * ‖f ⟨h x.val, hUV x.property⟩‖
+                = (w x / v ⟨h x.val, hUV x.property⟩) * (v ⟨h x.val, hUV x.property⟩ * ‖f ⟨h x.val,
+                  hUV x.property⟩‖) := by
                   field_simp [hvpos.ne']
               _ ≤ C * ‖f‖ :=
                   mul_le_mul (hC x) (f.weighted_norm_apply_le _)
                     (mul_nonneg hvpos.le (_root_.norm_nonneg _)) hC0
       map_add' _ _ := WeightedHolomorphic.ext fun x ↦ by
-        simp [WeightedHolomorphic.extend_apply _ ⟨h x.1, hUV x.2⟩]
+        simp [WeightedHolomorphic.extend_apply _ ⟨h x.val, hUV x.property⟩]
       map_smul' _ _ := WeightedHolomorphic.ext fun x ↦ by
-        simp [WeightedHolomorphic.extend_apply _ ⟨h x.1, hUV x.2⟩] }
+        simp [WeightedHolomorphic.extend_apply _ ⟨h x.val, hUV x.property⟩] }
     C fun f ↦ by
       rw [LinearMap.coe_mk, AddHom.coe_mk,
         WeightedHolomorphic.norm_le_iff (mul_nonneg hC0 f.norm_nonneg)]
       intro x
       simp only [WeightedHolomorphic.of_apply, Function.comp_apply,
-        WeightedHolomorphic.extend_apply _ ⟨h x.1, hUV x.2⟩]
-      have hvpos := v.pos ⟨h x.1, hUV x.2⟩
-      calc w x * ‖f ⟨h x.1, hUV x.2⟩‖
-          = (w x / v ⟨h x.1, hUV x.2⟩) * (v ⟨h x.1, hUV x.2⟩ * ‖f ⟨h x.1, hUV x.2⟩‖) := by
+        WeightedHolomorphic.extend_apply _ ⟨h x.val, hUV x.property⟩]
+      have hvpos := v.pos ⟨h x.val, hUV x.property⟩
+      calc w x * ‖f ⟨h x.val, hUV x.property⟩‖
+          = (w x / v ⟨h x.val, hUV x.property⟩) * (v ⟨h x.val, hUV x.property⟩ * ‖f ⟨h x.val,
+            hUV x.property⟩‖) := by
             field_simp [hvpos.ne']
         _ ≤ C * ‖f‖ :=
             mul_le_mul (hC x) (f.weighted_norm_apply_le _)
@@ -690,16 +694,16 @@ theorem compHolomorphic_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     {V : Opens H} {U : Opens E} (w : HolomorphicWeight V)
     (v : HolomorphicWeight U) (h : H → E) (hh : DifferentiableOn ℂ h V)
     (hUV : Set.MapsTo h V U) (C : ℝ) (hC0 : 0 ≤ C)
-    (hC : ∀ x : V, w x / v ⟨h x.1, hUV x.2⟩ ≤ C) (f : WeightedHolomorphic v F) (x : V) :
-    compHolomorphic w v h hh hUV C hC0 hC f x = f ⟨h x.1, hUV x.2⟩ := by
-  simp [compHolomorphic, f.extend_apply ⟨h x.1, hUV x.2⟩]
+    (hC : ∀ x : V, w x / v ⟨h x.val, hUV x.property⟩ ≤ C) (f : WeightedHolomorphic v F) (x : V) :
+    compHolomorphic w v h hh hUV C hC0 hC f x = f ⟨h x.val, hUV x.property⟩ := by
+  simp [compHolomorphic, f.extend_apply ⟨h x.val, hUV x.property⟩]
 
 /-- Operator norm bound for `compHolomorphic`. -/
 theorem norm_compHolomorphic_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {V : Opens H} {U : Opens E} (w : HolomorphicWeight V)
     (v : HolomorphicWeight U) (h : H → E) (hh : DifferentiableOn ℂ h V)
     (hUV : Set.MapsTo h V U) (C : ℝ) (hC0 : 0 ≤ C)
-    (hC : ∀ x : V, w x / v ⟨h x.1, hUV x.2⟩ ≤ C) :
+    (hC : ∀ x : V, w x / v ⟨h x.val, hUV x.property⟩ ≤ C) :
     ‖compHolomorphic (F := F) w v h hh hUV C hC0 hC‖ ≤ C :=
   LinearMap.mkContinuous_norm_le _ hC0 _
 
@@ -1040,7 +1044,7 @@ private lemma differentiableOn_canonicalAmbient (v : HolomorphicWeight U) :
       rw [Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩,
         Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩]
       rfl
-    · have hn : ¬ ∃ y : U, (y : E) = x := fun ⟨y, hy⟩ ↦ hx (hy ▸ y.2)
+    · have hn : ¬ ∃ y : U, (y : E) = x := fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
       simp only [canAmb, evalAmb]
       rw [Function.extend_apply' _ _ _ hn, Function.extend_apply' _ _ _ hn]
       rfl
@@ -1128,19 +1132,19 @@ variable {U : Opens E}
 private def predualDualCLM (v : HolomorphicWeight U) (g : WeightedHolomorphic v ℂ) :
     StrongDual ℂ (geometricPredual v) :=
   LinearMap.mkContinuous
-    { toFun γ := γ.1 g
+    { toFun γ := γ.val g
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
     ‖g‖ fun γ ↦ by
       rw [LinearMap.coe_mk, AddHom.coe_mk, mul_comm ‖g‖]
-      exact γ.1.le_opNorm g
+      exact γ.val.le_opNorm g
 
 private lemma norm_predualDualCLM_le (v : HolomorphicWeight U) (g : WeightedHolomorphic v ℂ) :
     ‖predualDualCLM v g‖ ≤ ‖g‖ :=
   ContinuousLinearMap.opNorm_le_bound _ g.norm_nonneg fun γ ↦ by
-    change ‖γ.1 g‖ ≤ ‖g‖ * ‖γ‖
+    change ‖γ.val g‖ ≤ ‖g‖ * ‖γ‖
     rw [mul_comm ‖g‖]
-    exact γ.1.le_opNorm g
+    exact γ.val.le_opNorm g
 
 private lemma norm_predualDualCLM_eq (v : HolomorphicWeight U) (g : WeightedHolomorphic v ℂ) :
     ‖predualDualCLM v g‖ = ‖g‖ := by
@@ -1179,7 +1183,7 @@ def predualDualEquiv (v : HolomorphicWeight U) :
 
 @[simp]
 theorem predualDualEquiv_apply (v : HolomorphicWeight U) (g : WeightedHolomorphic v ℂ)
-    (γ : geometricPredual v) : predualDualEquiv v g γ = γ.1 g := by
+    (γ : geometricPredual v) : predualDualEquiv v g γ = γ.val g := by
   simp [predualDualEquiv, predualDualLinearIsometry, predualDualCLM]
 
 @[simp]
@@ -1216,15 +1220,15 @@ theorem exists_norm_attaining_evalFunctional (v : HolomorphicWeight U) (x : U) :
 /-- Formula `‖δ_x‖ = ⨆ g : closedBall (0 : WeightedHolomorphic v ℂ) 1, ‖g.1 x‖`. -/
 theorem norm_evalFunctional_eq_iSup (v : HolomorphicWeight U) (x : U) :
     ‖evalFunctional v x‖ =
-      ⨆ g : Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1, ‖g.1 x‖ := by
+      ⨆ g : Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1, ‖g.val x‖ := by
   have hbdd : BddAbove (Set.range fun g : Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1 ↦
-      ‖g.1 x‖) := by
+      ‖g.val x‖) := by
     refine ⟨‖evalFunctional v x‖, ?_⟩
     rintro _ ⟨g, rfl⟩
-    calc ‖g.1 x‖ = ‖evalFunctional v x g.1‖ := rfl
-      _ ≤ ‖evalFunctional v x‖ * ‖g.1‖ := (evalFunctional v x).le_opNorm g.1
+    calc ‖g.val x‖ = ‖evalFunctional v x g.val‖ := rfl
+      _ ≤ ‖evalFunctional v x‖ * ‖g.val‖ := (evalFunctional v x).le_opNorm g.val
       _ ≤ ‖evalFunctional v x‖ * 1 :=
-          mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 g.2) (_root_.norm_nonneg _)
+          mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 g.property) (_root_.norm_nonneg _)
       _ = ‖evalFunctional v x‖ := mul_one _
   have : Nonempty (Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1) :=
     ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
@@ -1233,13 +1237,13 @@ theorem norm_evalFunctional_eq_iSup (v : HolomorphicWeight U) (x : U) :
     calc ‖evalFunctional v x‖
         = ‖(‖evalFunctional v x‖ : ℂ)‖ := by simp
       _ = ‖g x‖ := congrArg norm hg_val.symm
-      _ ≤ ⨆ g' : Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1, ‖g'.1 x‖ :=
+      _ ≤ ⨆ g' : Metric.closedBall (0 : WeightedHolomorphic v ℂ) 1, ‖g'.val x‖ :=
           le_ciSup hbdd ⟨g, hg_mem⟩
   · exact ciSup_le fun g ↦ by
-      calc ‖g.1 x‖ = ‖evalFunctional v x g.1‖ := rfl
-        _ ≤ ‖evalFunctional v x‖ * ‖g.1‖ := (evalFunctional v x).le_opNorm g.1
+      calc ‖g.val x‖ = ‖evalFunctional v x g.val‖ := rfl
+        _ ≤ ‖evalFunctional v x‖ * ‖g.val‖ := (evalFunctional v x).le_opNorm g.val
         _ ≤ ‖evalFunctional v x‖ * 1 :=
-            mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 g.2) (_root_.norm_nonneg _)
+            mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 g.property) (_root_.norm_nonneg _)
         _ = ‖evalFunctional v x‖ := mul_one _
 
 private lemma finsupp_eval_linearCombination {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]

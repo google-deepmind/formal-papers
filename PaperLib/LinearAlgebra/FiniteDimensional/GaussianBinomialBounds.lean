@@ -54,6 +54,11 @@ specializations for $q \ge 2$):
   dimension-decrement ratio bound and middle-layer asymptotic ratio.
 - `two_pow_four_le_qBinom_two_four_two`, `one_lt_qBinomConst_two`,
   `qBinomConst_two_le_exp_two`: concrete witnesses at $q = 2$.
+
+## References
+
+* Simon R. Blackburn, Jessica Claridge, *The Capacity of a Finite Field Matrix Channel*,
+  arXiv:2210.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -8,6 +8,8 @@ public import PaperLib.Analysis.ODE.LocalStability
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 
 import PaperLib.Analysis.ODE.FirstInstability
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Global Lyapunov Stability and Local Exponential Stability
@@ -46,6 +48,12 @@ For Lyapunov's First Instability Theorem, see `PaperLib.Analysis.ODE.FirstInstab
   `ODE.not_isLyapunovStable_nonlinearUnstable_finThree_witness`,
   `ODE.not_isGloballyAsymptoticallyStableIn_without_cobounded_witness`,
   `ODE.not_isGloballyAsymptoticallyStableIn_zero_without_strictDissipation_witness`.
+
+## References
+
+* Iasson Karafyllis, Epiphane Loko, Miroslav Krstić, Antoine Chaillet, *Global Stabilization of
+  Chemostats with Nonzero Mortality and Substrate Dynamics*, arXiv:2502.09310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

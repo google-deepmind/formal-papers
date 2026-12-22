@@ -135,7 +135,7 @@ def linearInflation (hβ : β ≠ 0) : d.historyGroup →+ d.historyGroup :=
     apply d.denseRange_historyRotation.induction_on
       (p := fun v => phaseAdvance σ v.val ∈ d.historyGroup) g
     · exact d.historyDirection.range.isClosed_topologicalClosure.preimage
-        ((continuous_phaseAdvance σ).comp continuous_subtype_val)
+        ((continuous_phaseAdvance σ).comp continuous_subtypeVal)
     · intro t
       rw [d.coe_historyRotation, d.phaseAdvance_direction hβ]
       exact d.historyDirection.range.le_topologicalClosure ⟨_,rfl⟩
@@ -146,16 +146,16 @@ def linearDeflation : d.historyGroup →+ d.historyGroup :=
     apply d.denseRange_historyRotation.induction_on
       (p := fun v => phaseDrop v.val ∈ d.historyGroup) g
     · exact d.historyDirection.range.isClosed_topologicalClosure.preimage
-        (continuous_phaseDrop.comp continuous_subtype_val)
+        (continuous_phaseDrop.comp continuous_subtypeVal)
     · intro t
       rw [d.coe_historyRotation, d.phaseDrop_direction]
       exact d.historyDirection.range.le_topologicalClosure ⟨_,rfl⟩
 
 theorem continuous_linearInflation (hβ : β ≠ 0) : Continuous (d.linearInflation hβ) :=
-  ((continuous_phaseAdvance σ).comp continuous_subtype_val).subtype_mk _
+  ((continuous_phaseAdvance σ).comp continuous_subtypeVal).subtype_mk _
 
 theorem continuous_linearDeflation : Continuous d.linearDeflation :=
-  (continuous_phaseDrop.comp continuous_subtype_val).subtype_mk _
+  (continuous_phaseDrop.comp continuous_subtypeVal).subtype_mk _
 
 theorem linearInflation_rotation (hβ : β ≠ 0) (t : ℝ) :
     d.linearInflation hβ (d.historyRotation t) = d.historyRotation (β*t) :=

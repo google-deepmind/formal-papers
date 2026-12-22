@@ -49,6 +49,12 @@ witnesses on `Bool`.
   `InformationTheory.exists_bernoulliMeasure_klDiv_gt_mul_hellingerSq`,
   `InformationTheory.exists_bernoulliMeasure_variance_llr_gt_mul_hellingerSq_mul_log`:
   non-vacuity and sharpness witnesses on `Bool` showing necessity of the logarithmic factors.
+
+## References
+
+* Sunrit Chakraborty, Rayleigh Lei, XuanLong Nguyen, *Learning topic hierarchies by
+  tree-directed latent variable models*, arXiv:2408.14327 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ private lemma two_le_exp_one : (2 : ℝ) ≤ Real.exp 1 := by
 
 private lemma four_le_exp_two : (4 : ℝ) ≤ Real.exp 2 := by
   have h : (2 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := by nlinarith [two_le_exp_one]
-  rw [← Real.exp_nat_mul] at h
+  rw [← exp_natCast_mul] at h
   norm_num at h
   exact h
 
@@ -256,7 +262,7 @@ private lemma klFun_le_four_mul_sq_sqrt_sub_one_of_le_exp_two {r : ℝ}
   have hu1 : 1 ≤ u := by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt hr1
   have hue : u ≤ Real.exp 1 := by
     have h : √(Real.exp 2) = Real.exp 1 := by
-      rw [show Real.exp 2 = (Real.exp 1) ^ 2 by rw [← Real.exp_nat_mul]; norm_num,
+      rw [show Real.exp 2 = (Real.exp 1) ^ 2 by rw [← exp_natCast_mul]; norm_num,
         Real.sqrt_sq (Real.exp_pos 1).le]
     exact (Real.sqrt_le_sqrt hrE).trans_eq h
   have hru : r = u ^ 2 := (Real.sq_sqrt (by linarith)).symm
@@ -336,7 +342,7 @@ theorem klFun_le_four_mul_log_mul_sq_sqrt_sub_one {r T : ℝ}
   · have hu2 : 2 ≤ √r := by
       calc (2 : ℝ) ≤ Real.exp 1 := two_le_exp_one
         _ = √(Real.exp 2) := by
-          rw [show Real.exp 2 = (Real.exp 1) ^ 2 by rw [← Real.exp_nat_mul]; norm_num,
+          rw [show Real.exp 2 = (Real.exp 1) ^ 2 by rw [← exp_natCast_mul]; norm_num,
             Real.sqrt_sq (Real.exp_pos 1).le]
         _ ≤ √r := Real.sqrt_le_sqrt hEr
     have hr_sq : r ≤ 4 * (√r - 1) ^ 2 := by
@@ -762,8 +768,8 @@ private lemma hellingerSq_bernoulli (p : unitInterval) {q : unitInterval}
     bernoulli_rnDeriv_toReal p hq0 hq1 true, bernoulli_rnDeriv_toReal p hq0 hq1 false,
     bernoulliMeasure_true_real, bernoulliMeasure_true_real,
     bernoulliMeasure_false_real, bernoulliMeasure_false_real]
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   have hq1_pos : 0 < 1 - (q : ℝ) := sub_pos.mpr hq1
   rw [Real.sqrt_div hp0, Real.sqrt_div hp1]
   have hsq1 : (q : ℝ) * (√(p : ℝ) / √(q : ℝ) - 1) ^ 2 = (√(p : ℝ) - √(q : ℝ)) ^ 2 := by
@@ -892,7 +898,7 @@ theorem exists_bernoulliMeasure_klDiv_gt_mul_hellingerSq (C : ℝ) :
       have h2 : (4 : ℝ) ≤ Real.exp 2 := four_le_exp_two
       have h4 : (16 : ℝ) ≤ Real.exp 4 := by
         have h : (4 : ℝ) ^ 2 ≤ (Real.exp 2) ^ 2 := by nlinarith [h2]
-        rw [← Real.exp_nat_mul] at h
+        rw [← exp_natCast_mul] at h
         norm_num at h
         exact h
       exact h4.trans (Real.exp_le_exp.mpr ht4)
@@ -979,7 +985,7 @@ theorem exists_bernoulliMeasure_variance_llr_gt_mul_hellingerSq_mul_log (C : ℝ
     have h16 : (16 : ℝ) ≤ Real.exp t := by
       have h4 : (16 : ℝ) ≤ Real.exp 4 := by
         have h : (4 : ℝ) ^ 2 ≤ (Real.exp 2) ^ 2 := by nlinarith [four_le_exp_two]
-        rw [← Real.exp_nat_mul] at h
+        rw [← exp_natCast_mul] at h
         norm_num at h
         exact h
       exact h4.trans (Real.exp_le_exp.mpr ht4)

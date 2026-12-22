@@ -39,6 +39,12 @@ All results are proved under standard Lean axioms without auxiliary axioms.
   for `ν > 0` and `x > 0`.
 * `Real.abs_besselJ_sub_integral_cos_le`: uniform tail estimate between `J_ν(x)` and its
   finite oscillatory integral `(1 / π) ∫_0^π cos(x sin θ - ν θ) dθ`.
+
+## References
+
+* Mohamed Jebalia, Abderrazek Karoui, *A Stable Jacobi polynomials based least squares
+  regression estimator associated with an ANOVA decomposition model*, arXiv:2208.02891 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

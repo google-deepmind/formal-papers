@@ -39,16 +39,14 @@ Pisano order `pisanoOrder K 1 m` on odd prime powers and general odd moduli:
   `LinearRecurrence.padicValInt_two_horadam_mul_pisanoRank_of_eq_one_even`: odd-prime and dyadic
   Lifting the Exponent formulas for `horadam 0 1 a b`.
 * `LinearRecurrence.pisanoPeriod_prime_pow_succ_cases`,
-  `LinearRecurrence.pisanoPeriod_prime_pow_eq_pow_mul`,
-  `LinearRecurrence.pisanoRank_prime_pow_succ_cases`,
-  `LinearRecurrence.pisanoRank_prime_pow_eq_pow_mul`,
-  `LinearRecurrence.pisanoPeriod_odd_prime_pow_eq`,
-  `LinearRecurrence.pisanoPeriod_four_cases`,
-  `LinearRecurrence.pisanoPeriod_two_pow_eq`: prime-power lifting laws.
-* `LinearRecurrence.pisanoPeriod_two_pow_eq_max`,
-  `LinearRecurrence.pisanoRank_two_pow_eq_max`,
-  `LinearRecurrence.pisanoPeriod_kFib_two_pow_eq_max`,
-  `LinearRecurrence.pisanoRank_kFib_two_pow_eq_max`: Renault's dyadic stabilization laws.
+`LinearRecurrence.pisanoPeriod_prime_pow_eq_pow_mul`,
+`LinearRecurrence.pisanoRank_prime_pow_succ_cases`,
+`LinearRecurrence.pisanoRank_prime_pow_eq_pow_mul`,
+`LinearRecurrence.pisanoPeriod_odd_prime_pow_eq`, `LinearRecurrence.pisanoPeriod_four_cases`,
+`LinearRecurrence.pisanoPeriod_two_pow_eq`: prime-power lifting laws.
+* `LinearRecurrence.pisanoPeriod_two_pow_eq_max`, `LinearRecurrence.pisanoRank_two_pow_eq_max`,
+`LinearRecurrence.pisanoPeriod_kFib_two_pow_eq_max`,
+`LinearRecurrence.pisanoRank_kFib_two_pow_eq_max`: Renault's dyadic stabilization laws.
 * `LinearRecurrence.pisanoOrder_kFib_odd_prime_pow`,
   `LinearRecurrence.pisanoOrder_kFib_eq_four_iff_odd_rank`,
   `LinearRecurrence.pisanoOrder_kFib_eq_four_iff`,
@@ -57,9 +55,11 @@ Pisano order `pisanoOrder K 1 m` on odd prime powers and general odd moduli:
   `LinearRecurrence.pisanoOrder_kFib_eq_one_iff_forall_primeFactors_of_odd`,
   `LinearRecurrence.pisanoOrder_kFib_eq_four_iff_forall_primeFactors_of_odd`: odd prime-power
   order invariance and odd-modulus order classification.
-* `LinearRecurrence.pisano_fib_twentyfive_witness`,
-  `LinearRecurrence.pisano_fib_dyadic_witness`,
-  `LinearRecurrence.pisano_fib_odd_order_witnesses`: non-vacuity and concrete witnesses.
+* `LinearRecurrence.pisano_fib_twentyfive_witness`, `LinearRecurrence.pisano_fib_dyadic_witness`,
+`LinearRecurrence.pisano_fib_odd_order_witnesses`: non-vacuity and concrete witnesses.
+## References
+- Brennan Benfield, Oliver Lippard, *Connecting Zeros in Pisano Periods to Prime
+  Factors of $K$-Fibonacci Numbers*, arXiv:2407.20048 (2024) (CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1121,7 +1121,7 @@ theorem pisanoOrder_kFib_odd_prime_pow (K : ℤ) {p e : ℕ} (hp : p.Prime) (hp2
   have hord2_pos : pisanoOrder K 1 (p ^ e) ≠ 0 := (pisanoOrder_pos hpe_pos (by simp)).ne'
   rw [Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hord1_pos,
     Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hord2_pos,
-    Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
+    FunLike.coe_add, FunLike.coe_add, Pi.add_apply, Pi.add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, hp.factorization_pow, Finsupp.single_eq_same,
     Nat.factorization_eq_zero_of_not_dvd (not_prime_dvd_pisanoOrder_kFib hp hp2 hp_pos),
     Nat.factorization_eq_zero_of_not_dvd (not_prime_dvd_pisanoOrder_kFib hp hp2 hpe_pos),
@@ -1161,7 +1161,7 @@ private lemma kFib_two_factorization_eq_iff {K : ℤ} {m : ℕ} (hm : 1 ≤ m) :
       (pisanoRank K 1 m).factorization 2 + (pisanoOrder K 1 m).factorization 2 := by
     rw [pisanoPeriod_eq_pisanoRank_mul_pisanoOrder,
       Nat.factorization_mul (pisanoRank_pos hm (by simp)).ne' (pisanoOrder_pos hm (by simp)).ne',
-      Finsupp.coe_add, Pi.add_apply]
+      FunLike.coe_add, Pi.add_apply]
   have hf1 : (1 : ℕ).factorization 2 = 0 := by simp
   have hf2 : (2 : ℕ).factorization 2 = 1 := Nat.Prime.factorization_self Nat.prime_two
   have hf4 : (4 : ℕ).factorization 2 = 2 := by
@@ -1366,7 +1366,7 @@ section Witnesses
 private lemma pisanoRank_eq_of_witness {a b : ℤ} {m k : ℕ} (hm : 1 ≤ m)
     (hb : Nat.Coprime b.natAbs m) (hk : 1 ≤ k)
     (h0 : (horadam (0 : ℤ) 1 a b k : ZMod m) = 0)
-    (hneq : ∀ j : Fin k, 1 ≤ j.1 → (horadam (0 : ℤ) 1 a b j.1 : ZMod m) ≠ 0) :
+    (hneq : ∀ j : Fin k, 1 ≤ j.val → (horadam (0 : ℤ) 1 a b j.val : ZMod m) ≠ 0) :
     pisanoRank a b m = k := by
   refine le_antisymm (pisanoRank_le_of_eq_zero hm hb hk h0) ?_
   by_contra! hlt
@@ -1375,8 +1375,8 @@ private lemma pisanoRank_eq_of_witness {a b : ℤ} {m k : ℕ} (hm : 1 ≤ m)
 private lemma pisanoPeriod_eq_of_witness {a b : ℤ} {m k : ℕ} (hm : 1 ≤ m)
     (hb : Nat.Coprime b.natAbs m) (hk : 1 ≤ k)
     (hmat : abFibMatrix (a : ZMod m) (b : ZMod m) ^ k = 1)
-    (hneq : ∀ j : Fin k, 1 ≤ j.1 → j.1 ∣ k →
-      abFibMatrix (a : ZMod m) (b : ZMod m) ^ j.1 ≠ 1) :
+    (hneq : ∀ j : Fin k, 1 ≤ j.val → j.val ∣ k →
+      abFibMatrix (a : ZMod m) (b : ZMod m) ^ j.val ≠ 1) :
     pisanoPeriod a b m = k := by
   have hdvd : pisanoPeriod a b m ∣ k := (abFibMatrix_pow_eq_one_iff hm hb k).mp hmat
   have hle : pisanoPeriod a b m ≤ k := Nat.le_of_dvd hk hdvd

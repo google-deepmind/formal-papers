@@ -74,6 +74,8 @@ unconditionally under standard Lean axioms.
   Elsevier/North-Holland, Amsterdam, 2008, pp. 87–140, §2.
 * J. P. May, *The Geometry of Iterated Loop Spaces*, Lecture Notes in Mathematics 271,
   Springer-Verlag, Berlin, 1972, Ch. 1, §1.
+* Markus Linckelmann, *The operad of Latin hypercubes*, arXiv:2402.19077 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -203,18 +205,18 @@ theorem ext_arity {S₁ S₂ : Suboperad O} (h : ∀ n : ℕ, S₁.arity n = S�
 @[expose] def toOperad (S : Suboperad O) : Operad.{v} where
   Op I := S.carrier I
   unit := ⟨O.unit, S.unit_mem⟩
-  reindex e θ := ⟨O.reindex e θ.1, S.reindex_mem e θ.2⟩
-  comp θ φ := ⟨O.comp θ.1 (fun i ↦ (φ i).1), S.comp_mem θ.2 (fun i ↦ (φ i).2)⟩
-  reindex_refl θ := Subtype.ext (O.reindex_refl θ.1)
-  reindex_trans e₁ e₂ θ := Subtype.ext (O.reindex_trans e₁ e₂ θ.1)
+  reindex e θ := ⟨O.reindex e θ.val, S.reindex_mem e θ.property⟩
+  comp θ φ := ⟨O.comp θ.val (fun i ↦ (φ i).val), S.comp_mem θ.property (fun i ↦ (φ i).property)⟩
+  reindex_refl θ := Subtype.ext (O.reindex_refl θ.val)
+  reindex_trans e₁ e₂ θ := Subtype.ext (O.reindex_trans e₁ e₂ θ.val)
   comp_assoc θ φ ψ := Subtype.ext
-    (O.comp_assoc θ.1 (fun i ↦ (φ i).1) (fun i j ↦ (ψ i j).1))
-  unit_comp φ := Subtype.ext (O.unit_comp φ.1)
-  comp_unit θ := Subtype.ext (O.comp_unit θ.1)
+    (O.comp_assoc θ.val (fun i ↦ (φ i).val) (fun i j ↦ (ψ i j).val))
+  unit_comp φ := Subtype.ext (O.unit_comp φ.val)
+  comp_unit θ := Subtype.ext (O.comp_unit θ.val)
   reindex_comp := fun {_ _ _ _} σ {_ _} θ φ ↦ Subtype.ext
-    (O.reindex_comp σ θ.1 (fun i ↦ (φ i).1))
+    (O.reindex_comp σ θ.val (fun i ↦ (φ i).val))
   comp_reindex τ θ φ := Subtype.ext
-    (O.comp_reindex τ θ.1 (fun i ↦ (φ i).1))
+    (O.comp_reindex τ θ.val (fun i ↦ (φ i).val))
 
 /-- Unfolding of the operation types of `S.toOperad`. -/
 lemma toOperad_op (S : Suboperad O) (I : Type) [Finite I] :
@@ -229,7 +231,7 @@ lemma toOperad_unit (S : Suboperad O) :
 @[simp, grind =]
 lemma toOperad_reindex (S : Suboperad O) {I I' : Type} [Finite I] [Finite I']
     (e : I' ≃ I) (θ : S.toOperad.Op I) :
-    S.toOperad.reindex e θ = ⟨O.reindex e θ.1, S.reindex_mem e θ.2⟩ := rfl
+    S.toOperad.reindex e θ = ⟨O.reindex e θ.val, S.reindex_mem e θ.property⟩ := rfl
 
 /-- Simultaneous composition in `S.toOperad` restricts `O.comp` to `S.carrier`. -/
 @[simp, grind =]
@@ -237,32 +239,32 @@ lemma toOperad_comp (S : Suboperad O) {I : Type} [Finite I]
     {J : I → Type} [∀ i, Finite (J i)] (θ : S.toOperad.Op I)
     (φ : ∀ i, S.toOperad.Op (J i)) :
     S.toOperad.comp θ φ =
-      ⟨O.comp θ.1 (fun i ↦ (φ i).1), S.comp_mem θ.2 (fun i ↦ (φ i).2)⟩ := rfl
+      ⟨O.comp θ.val (fun i ↦ (φ i).val), S.comp_mem θ.property (fun i ↦ (φ i).property)⟩ := rfl
 
 /-- Canonical faithful inclusion operad morphism `S.toOperad ⟶ O` projecting subtypes to
 `O.Op I`. -/
 @[expose] def subtype (S : Suboperad O) : S.toOperad ⟶ O where
-  app θ := θ.1
+  app θ := θ.val
   map_unit := rfl
   map_reindex _ _ := rfl
   map_comp _ _ := rfl
 
 /-- Unfolding definition of `Suboperad.subtype`. -/
 lemma subtype_def (S : Suboperad O) :
-    S.subtype = ⟨fun θ ↦ θ.1, rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ := rfl
+    S.subtype = ⟨fun θ ↦ θ.val, rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ := rfl
 
 /-- Component evaluation of `S.subtype` sends an operation in `S.toOperad` to its underlying
 element of `O.Op I`. -/
 @[simp, grind =]
 lemma subtype_app (S : Suboperad O) {I : Type} [Finite I] (θ : S.toOperad.Op I) :
-    S.subtype.app θ = θ.1 := rfl
+    S.subtype.app θ = θ.val := rfl
 
 /-- Partial composition in `S.toOperad` restricts `O.partialComp` to `S.carrier`. -/
 @[simp, grind =]
 theorem toOperad_partialComp (S : Suboperad O) {I J : Type} [Finite I] [Finite J]
     (θ : S.toOperad.Op I) (i₀ : I) (φ : S.toOperad.Op J) :
     S.toOperad.partialComp θ i₀ φ =
-      ⟨O.partialComp θ.1 i₀ φ.1, S.partialComp_mem θ.2 i₀ φ.2⟩ :=
+      ⟨O.partialComp θ.val i₀ φ.val, S.partialComp_mem θ.property i₀ φ.property⟩ :=
   Subtype.ext (S.subtype.map_partialComp θ i₀ φ)
 
 /-- Every component of `S.subtype` on a finite input set `I` is injective. -/
@@ -285,7 +287,7 @@ theorem isIso_subtype_iff (S : Suboperad O) :
     ext I _ θ
     simp only [topSuboperad_carrier, Set.mem_univ, iff_true]
     obtain ⟨x, rfl⟩ := (h I).2 θ
-    exact x.2
+    exact x.property
   · rintro rfl I _
     exact ⟨(topSuboperad O).subtype_app_injective I, fun θ ↦ ⟨⟨θ, trivial⟩, rfl⟩⟩
 
@@ -580,7 +582,7 @@ lemma mem_commPosSuboperad_iff {I : Type} [Finite I] (θ : comm.{v}.Op I) :
 @[expose] def commPosSuboperadIso : commPosSuboperad.{v}.toOperad ≅ commPos.{v} :=
   isoMk
     (fun {_} [_] ↦
-      { toFun := fun x ↦ ULift.up (PLift.up ((mem_commPosSuboperad_iff x.1).mp x.2))
+      { toFun := fun x ↦ ULift.up (PLift.up ((mem_commPosSuboperad_iff x.val).mp x.property))
         invFun := fun y ↦ ⟨PUnit.unit, (mem_commPosSuboperad_iff PUnit.unit).mpr y.down.down⟩
         left_inv := fun _ ↦ Subtype.ext (Subsingleton.elim _ _)
         right_inv := fun _ ↦ Subsingleton.elim _ _ })

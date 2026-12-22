@@ -42,6 +42,11 @@ of `M` lies on a permutation diagonal of nonzero entries
   `Matrix.exists_pos_diagonal_mul_self_isDoublyStochastic_finTwo_witness`,
   `Matrix.not_exists_isDoublyStochastic_zero_finTwo_witness`,
   `Matrix.not_exists_pos_diagonal_mul_self_isDoublyStochastic_finTwo_witness`.
+
+## References
+
+* Matthew Kwan, Yuval Wigderson, *The inertia bound is far from tight*, arXiv:2312.04925 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +143,7 @@ section CsimaDatta
 private lemma exists_perm_of_exists_injective {V : Type*} [Finite V]
     (P : V → V → Prop) {a b : V} (hab : P a b)
     (hf : ∃ f : {x : V // x ≠ a} → {y : V // y ≠ b},
-      Function.Injective f ∧ ∀ x, P x.1 (f x).1) :
+      Function.Injective f ∧ ∀ x, P x.val (f x).val) :
     ∃ π : Equiv.Perm V, π a = b ∧ ∀ i, P i (π i) := by
   classical
   have : Fintype V := Fintype.ofFinite V
@@ -149,17 +154,17 @@ private lemma exists_perm_of_exists_injective {V : Type*} [Finite V]
     (Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard⟩
   let e : {x : V // x ≠ a} ≃ {y : V // y ≠ b} := Equiv.ofBijective f hf_bij
   refine ⟨{
-    toFun := fun x ↦ if hx : x = a then b else (e ⟨x, hx⟩).1
-    invFun := fun y ↦ if hy : y = b then a else (e.symm ⟨y, hy⟩).1
+    toFun := fun x ↦ if hx : x = a then b else (e ⟨x, hx⟩).val
+    invFun := fun y ↦ if hy : y = b then a else (e.symm ⟨y, hy⟩).val
     left_inv := fun x ↦ by
       by_cases hx : x = a
       · simp [hx]
-      · have hne : (e ⟨x, hx⟩).1 ≠ b := (e ⟨x, hx⟩).2
+      · have hne : (e ⟨x, hx⟩).val ≠ b := (e ⟨x, hx⟩).property
         simp [hx, hne]
     right_inv := fun y ↦ by
       by_cases hy : y = b
       · simp [hy]
-      · have hne : (e.symm ⟨y, hy⟩).1 ≠ a := (e.symm ⟨y, hy⟩).2
+      · have hne : (e.symm ⟨y, hy⟩).val ≠ a := (e.symm ⟨y, hy⟩).property
         simp [hy, hne]
   }, by simp, fun i ↦ ?_⟩
   by_cases hi : i = a
@@ -172,7 +177,7 @@ private lemma exists_perm_ne_zero_of_isDoublyStochastic {V : Type*} [Fintype V]
   classical
   have hPab_pos : 0 < P a b := lt_of_le_of_ne (hP.nonneg a b) (Ne.symm hab)
   let t : {x : V // x ≠ a} → Finset {y : V // y ≠ b} :=
-    fun x ↦ Finset.univ.filter fun y ↦ 0 < P x.1 y.1
+    fun x ↦ Finset.univ.filter fun y ↦ 0 < P x.val y.val
   have hhall : ∀ s : Finset {x : V // x ≠ a}, s.card ≤ (s.biUnion t).card := by
     intro s
     let S : Finset V := s.map ⟨Subtype.val, Subtype.val_injective⟩
@@ -182,11 +187,11 @@ private lemma exists_perm_ne_zero_of_isDoublyStochastic {V : Type*} [Fintype V]
     have ha_not_S : a ∉ S := by
       simp only [S, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro x _ hx
-      exact x.2 hx
+      exact x.property hx
     have hb_not_T : b ∉ T := by
       simp only [T, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro y _ hy
-      exact y.2 hy
+      exact y.property hy
     have hrow_le : ∑ i ∈ S, P i b ≤ 1 - P a b := by
       have hsub : S ⊆ Finset.univ.erase a := by
         intro i hi
@@ -215,7 +220,7 @@ private lemma exists_perm_ne_zero_of_isDoublyStochastic {V : Type*} [Fintype V]
           have hjT : j ∈ T := by
             simp only [T, Finset.mem_map, Function.Embedding.coeFn_mk]
             obtain ⟨x, hx, hxi⟩ := Finset.mem_map.mp hi
-            have hxi' : x.1 = i := hxi
+            have hxi' : x.val = i := hxi
             refine ⟨⟨j, hjb⟩, Finset.mem_biUnion.mpr ⟨x, hx, ?_⟩, rfl⟩
             simp only [t, Finset.mem_filter, Finset.mem_univ, true_and]
             rw [hxi']
@@ -593,7 +598,7 @@ theorem exists_pos_diagonal_mul_self_isDoublyStochastic_of_card_add_lt {V : Type
   rw [exists_pos_diagonal_mul_self_isDoublyStochastic_iff hSymm hNonneg hNe]
   intro a b hab
   let t : {x : V // x ≠ a} → Finset {y : V // y ≠ b} :=
-    fun x ↦ Finset.univ.filter fun y ↦ M x.1 y.1 ≠ 0
+    fun x ↦ Finset.univ.filter fun y ↦ M x.val y.val ≠ 0
   have hhall_cond : ∀ s : Finset {x : V // x ≠ a}, s.card ≤ (s.biUnion t).card := by
     intro s
     by_contra hlt
@@ -608,11 +613,11 @@ theorem exists_pos_diagonal_mul_self_isDoublyStochastic_of_card_add_lt {V : Type
     have hS_sub : S ⊆ Finset.univ.erase a := by
       intro i hi
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hi
-      exact Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩
+      exact Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩
     have hNS_sub : NS ⊆ Finset.univ.erase b := by
       intro j hj
       obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hj
-      exact Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩
+      exact Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩
     have hS_le : S.card ≤ Fintype.card V - 1 := by
       calc S.card ≤ (Finset.univ.erase a).card := Finset.card_le_card hS_sub
         _ = Fintype.card V - 1 := by simp [Finset.card_erase_of_mem]
@@ -628,7 +633,7 @@ theorem exists_pos_diagonal_mul_self_isDoublyStochastic_of_card_add_lt {V : Type
       intro s' hs' t' ht'
       by_contra hnz
       obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hs'
-      change M x.1 t' ≠ 0 at hnz
+      change M x.val t' ≠ 0 at hnz
       have ht'_mem := Finset.mem_sdiff.mp ht'
       have ht'_ne : t' ≠ b := (Finset.mem_erase.mp ht'_mem.1).1
       apply ht'_mem.2

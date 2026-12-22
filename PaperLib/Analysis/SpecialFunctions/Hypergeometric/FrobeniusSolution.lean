@@ -715,7 +715,8 @@ private lemma tendsto_zero_of_exp_linear_comb {ι : Type*} (J : Finset ι) (c : 
     intro N
     have hexp : ∀ j : ι, ∀ m : ℕ, E j (((N + m : ℕ) : ℝ) * h) = E j ((N : ℝ) * h) * u j ^ m :=
       fun j m ↦ by
-        dsimp only [E, u]; rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+        dsimp only [E, u]; rw [← Complex.exp_natCast_mul,
+          ← Complex.exp_add]; congr 1; push_cast; ring
     calc ∑ m ∈ range (P.natDegree + 1), P.coeff m * F (((N + m : ℕ) : ℝ) * h)
         = ∑ m ∈ range (P.natDegree + 1),
             ∑ j ∈ J, P.coeff m * (c j * (E j ((N : ℝ) * h) * u j ^ m)) :=
@@ -752,7 +753,7 @@ open unit disk `{w : ℂ // w ∈ Complex.slitPlane ∧ ‖w‖ < 1}`. -/
 theorem linearIndependent_frobeniusBranch {n : ℕ} (α β : Fin (n + 1) → ℂ)
     (hβ : NonResonantDiff β) :
     LinearIndependent ℂ (fun j : Fin (n + 1) ↦
-      (fun z : {w : ℂ // w ∈ Complex.slitPlane ∧ ‖w‖ < 1} ↦ frobeniusBranch α β j z.1)) := by
+      (fun z : {w : ℂ // w ∈ Complex.slitPlane ∧ ‖w‖ < 1} ↦ frobeniusBranch α β j z.val)) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro c hc; by_contra hnot; push Not at hnot
   let S : Finset (Fin (n + 1)) := Finset.univ.filter fun j ↦ c j ≠ 0
@@ -796,12 +797,12 @@ theorem linearIndependent_frobeniusBranch {n : ℕ} (α β : Fin (n + 1) → ℂ
         exact Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ht)⟩
     have hz_eq := congrFun hc z
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hz_eq
-    have hS_eq : ∑ j ∈ S, c j * frobeniusBranch α β j z.1 = 0 := by
+    have hS_eq : ∑ j ∈ S, c j * frobeniusBranch α β j z.val = 0 := by
       rw [← hz_eq]; refine Finset.sum_subset (subset_univ S) fun j _ hjS ↦ ?_
       have hc0 : c j = 0 := by by_contra hne; exact hjS (mem_filter.mpr ⟨mem_univ j, hne⟩)
       rw [hc0, zero_mul]
     calc ∑ j ∈ S, c j * (Complex.exp ((μ * t : ℝ) : ℂ) * x t ^ lam j * g j (x t))
-        = Complex.exp ((μ * t : ℝ) : ℂ) * ∑ j ∈ S, c j * frobeniusBranch α β j z.1 := by
+        = Complex.exp ((μ * t : ℝ) : ℂ) * ∑ j ∈ S, c j * frobeniusBranch α β j z.val := by
           rw [mul_sum]
           exact sum_congr rfl fun j _ ↦ by dsimp only [z, frobeniusBranch, lam, g]; ring
       _ = 0 := by rw [hS_eq, mul_zero]

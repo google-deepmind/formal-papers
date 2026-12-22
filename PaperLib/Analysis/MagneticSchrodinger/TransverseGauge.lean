@@ -49,6 +49,11 @@ magnetic Poincaré inequality `periodic_magnetic_poincare` and complete orthonor
   `MagneticSchrodinger.angularEigenfunLp`, `MagneticSchrodinger.angularHilbertBasis`.
 * `MagneticSchrodinger.radialTentField`, `MagneticSchrodinger.scaledRadialTentField`,
   `MagneticSchrodinger.exists_compactSupport_fluxDist_witnesses`.
+
+## References
+
+* Jean-Pierre Gazeau, Tomoi Koide, Romain Murenzi, Aidan Zlotak, *A purely geometrical
+  Aharonov-Bohm effect*, arXiv:2412.13919 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,7 +185,7 @@ theorem polarAngle_smul_pos {c : ℝ} (hc : 0 < c) (x : EuclideanSpace ℝ (Fin 
   have h : ((c • x) 0 : ℂ) + ((c • x) 1 : ℂ) * Complex.I =
       ((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) * (c : ℂ) := by
     simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul]; ring
-  rw [h, Complex.arg_mul_real hc]
+  rw [h, Complex.arg_mul_ofReal _ hc]
 
 /-! ### Magnetic flux and distance to the flux-quantum lattice -/
 
@@ -716,7 +721,7 @@ theorem exists_rescaledPotential_hardy_bound {B : EuclideanSpace ℝ (Fin 2) →
       change (polarAlpha B ρ (polarAngle y) / ‖y‖ ^ 2) ^ 2 * ‖y‖ ^ 2 = _
       field_simp [hy_pos.ne']
     have hexp_ident : Real.exp (-s) * ρ ^ 2 = ‖y‖ ^ 2 := by
-      dsimp [ρ]; rw [mul_pow, ← mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add,
+      dsimp [ρ]; rw [mul_pow, ← mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add,
         show -s + (2 : ℕ) * (s / 2) = 0 by push_cast; ring, Real.exp_zero, one_mul]
     have hden_eq : (Real.exp (-s) + ‖y‖ ^ 2) / ‖y‖ ^ 2 = (1 + ρ ^ 2) / ρ ^ 2 := by
       rw [← hexp_ident]; field_simp [hρ_pos.ne', (Real.exp_pos (-s)).ne']
@@ -868,19 +873,21 @@ theorem periodic_magnetic_poincare {α : ℝ → ℝ} (hα_cont : Continuous α)
     rw [show h θ = Complex.exp (Complex.I * (ψ θ : ℂ)) *
       (deriv f θ - Complex.I * (α θ : ℂ) * f θ) by dsimp [h, g', g]; push_cast; ring,
       norm_mul, Complex.norm_exp_I_mul_ofReal, one_mul]
-  have hc_rel : ∀ n : ℤ, fourierCoeffOn h2pi h n =
-      Complex.I * (((n : ℝ) - Φ : ℝ) : ℂ) * fourierCoeffOn h2pi g n := fun n ↦ by
+  have hc_rel : ∀ n : ℤ, AddCircle.fourierCoeffOn h2pi h n =
+      Complex.I * (((n : ℝ) - Φ : ℝ) : ℂ) * AddCircle.fourierCoeffOn h2pi g n := fun n ↦ by
     have hfc_cont : ∀ u : ℝ → ℂ, Continuous u → IntervalIntegrable
-        (fun θ : ℝ ↦ fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * u θ) volume 0 (2 * Real.pi) :=
-      fun u hu ↦ (((map_continuous (fourier (-n))).comp (AddCircle.continuous_mk' _)).mul
+        (fun θ : ℝ ↦ AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi -
+          0)) * u θ) volume 0 (2 * Real.pi) :=
+      fun u hu ↦ (((map_continuous (AddCircle.fourier (-n))).comp (AddCircle.continuous_mk' _)).mul
         hu).intervalIntegrable _ _
-    have hsub_fc : fourierCoeffOn h2pi h n =
-        fourierCoeffOn h2pi g' n - Complex.I * (Φ : ℂ) * fourierCoeffOn h2pi g n := by
-      simp only [fourierCoeffOn_eq_integral _ n h2pi, sub_zero, one_div, smul_eq_mul,
+    have hsub_fc : AddCircle.fourierCoeffOn h2pi h n =
+        AddCircle.fourierCoeffOn h2pi g' n -
+          Complex.I * (Φ : ℂ) * AddCircle.fourierCoeffOn h2pi g n := by
+      simp only [AddCircle.fourierCoeffOn_eq_integral _ n h2pi, sub_zero, one_div, smul_eq_mul,
         Complex.real_smul]
-      rw [show (fun θ : ℝ ↦ fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * h θ) =
-        fun θ : ℝ ↦ fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * g' θ -
-          Complex.I * (Φ : ℂ) * (fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * g θ) by
+      rw [show (fun θ : ℝ ↦ AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * h θ) =
+        fun θ : ℝ ↦ AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * g' θ -
+          Complex.I * (Φ : ℂ) * (AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * g θ) by
         ext θ; dsimp [h]; ring,
         intervalIntegral.integral_sub (hfc_cont g' hg'_cont) ((hfc_cont g hg_cont).const_mul _),
         intervalIntegral.integral_const_mul]
@@ -889,21 +896,22 @@ theorem periodic_magnetic_poincare {α : ℝ → ℝ} (hα_cont : Continuous α)
     have hg_per0 : g (2 * Real.pi) = g 0 := by simpa using hg_per 0
     by_cases hn : n = 0
     · subst hn
-      rw [fourierCoeffOn_eq_integral g' 0 h2pi,
-        show (fun x : ℝ ↦ fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • g' x) = g' by
+      rw [AddCircle.fourierCoeffOn_eq_integral g' 0 h2pi,
+        show (fun x : ℝ ↦ AddCircle.fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • g' x) = g' by
           ext x; simp,
         intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hg_hasDeriv x)
           (hg'_cont.intervalIntegrable _ _), hg_per0, sub_self, smul_zero]
       push_cast; ring
-    · have hibp := fourierCoeffOn_of_hasDerivAt h2pi hn
+    · have hibp := AddCircle.fourierCoeffOn_of_hasDerivAt h2pi hn
         (fun x _ ↦ hg_hasDeriv x) (hg'_cont.intervalIntegrable 0 (2 * Real.pi))
       simp only [hg_per0, sub_self, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at hibp
       have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       have hn_ne : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
-      have hmul : (-2 * (Real.pi : ℂ) * Complex.I * (n : ℂ)) * fourierCoeffOn h2pi g n =
-          -(2 * (Real.pi : ℂ)) * fourierCoeffOn h2pi g' n := by
+      have hmul : (-2 * (Real.pi : ℂ) * Complex.I * (n : ℂ)) * AddCircle.fourierCoeffOn h2pi g n =
+          -(2 * (Real.pi : ℂ)) * AddCircle.fourierCoeffOn h2pi g' n := by
         rw [hibp]; push_cast; field_simp [hpi_ne, hn_ne, Complex.I_ne_zero]
-      have hg'_eq : fourierCoeffOn h2pi g' n = Complex.I * (n : ℂ) * fourierCoeffOn h2pi g n :=
+      have hg'_eq : AddCircle.fourierCoeffOn h2pi g' n =
+        Complex.I * (n : ℂ) * AddCircle.fourierCoeffOn h2pi g n :=
         mul_left_cancel₀ (mul_ne_zero two_ne_zero hpi_ne) (by linear_combination hmul)
       rw [hg'_eq]; push_cast; ring
   have hmemLp : ∀ u : ℝ → ℂ, Continuous u →
@@ -912,10 +920,11 @@ theorem periodic_magnetic_poincare {α : ℝ → ℝ} (hα_cont : Continuous α)
     refine MemLp.of_bound hu.aestronglyMeasurable C ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     exact hC ⟨x, Set.Ioc_subset_Icc_self hx, rfl⟩
-  have hg_sum := hasSum_sq_fourierCoeffOn h2pi (hmemLp g hg_cont)
-  have hh_sum := hasSum_sq_fourierCoeffOn h2pi (hmemLp h hh_cont)
+  have hg_sum := AddCircle.hasSum_sq_fourierCoeffOn h2pi (hmemLp g hg_cont)
+  have hh_sum := AddCircle.hasSum_sq_fourierCoeffOn h2pi (hmemLp h hh_cont)
   have hterm_le : ∀ n : ℤ,
-      β ^ 2 * ‖fourierCoeffOn h2pi g n‖ ^ 2 ≤ ‖fourierCoeffOn h2pi h n‖ ^ 2 := fun n ↦ by
+      β ^ 2 * ‖AddCircle.fourierCoeffOn h2pi g n‖ ^ 2 ≤ ‖AddCircle.fourierCoeffOn h2pi h n‖ ^ 2 :=
+        fun n ↦ by
     rw [hc_rel n, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
       Real.norm_eq_abs, mul_pow, sq_abs]
     have hβ_le : β ≤ |(n : ℝ) - Φ| := by
@@ -923,8 +932,8 @@ theorem periodic_magnetic_poincare {α : ℝ → ℝ} (hα_cont : Continuous α)
       rwa [Int.cast_neg, show -(n : ℝ) + Φ = -((n : ℝ) - Φ) by ring, abs_neg] at h1
     exact mul_le_mul_of_nonneg_right
       (by simpa [sq_abs] using pow_le_pow_left₀ Metric.infDist_nonneg hβ_le 2) (sq_nonneg _)
-  have htsum_le : β ^ 2 * ∑' n : ℤ, ‖fourierCoeffOn h2pi g n‖ ^ 2 ≤
-      ∑' n : ℤ, ‖fourierCoeffOn h2pi h n‖ ^ 2 := by
+  have htsum_le : β ^ 2 * ∑' n : ℤ, ‖AddCircle.fourierCoeffOn h2pi g n‖ ^ 2 ≤
+      ∑' n : ℤ, ‖AddCircle.fourierCoeffOn h2pi h n‖ ^ 2 := by
     rw [← hg_sum.summable.tsum_mul_left]
     exact (hg_sum.summable.const_smul (β ^ 2)).tsum_le_tsum hterm_le hh_sum.summable
   have hint_g_eq : (∫ x in (0 : ℝ)..(2 * Real.pi), ‖g x‖ ^ 2) =
@@ -1162,7 +1171,8 @@ def angularHilbertBasis (B : EuclideanSpace ℝ (Fin 2) → ℝ)
         (volume.restrict (Set.Ioc 0 (2 * Real.pi))) :=
       hf_Ioc.of_le (hu_cont.aestronglyMeasurable.mul hf_Ioc.aestronglyMeasurable)
         (ae_of_all _ fun θ ↦ by rw [norm_mul, hu_norm θ, one_mul])
-    have hfc_zero : ∀ n : ℤ, fourierCoeffOn h2pi (fun θ ↦ u θ * (f : ℝ → ℂ) θ) n = 0 := fun n ↦ by
+    have hfc_zero : ∀ n : ℤ, AddCircle.fourierCoeffOn h2pi (fun θ ↦ u θ * (f : ℝ → ℂ) θ) n = 0 :=
+      fun n ↦ by
       have horth := hf (angularEigenfunLp B hB hsupp (-n)) (Submodule.subset_span ⟨-n, rfl⟩)
       rw [MeasureTheory.L2.inner_def] at horth
       have hint_zero : ∫ θ in (0 : ℝ)..(2 * Real.pi),
@@ -1173,9 +1183,9 @@ def angularHilbertBasis (B : EuclideanSpace ℝ (Fin 2) → ℝ)
         filter_upwards [coeFn_angularEigenfunLp B hB hsupp (-n)] with θ hφ
         rw [hφ, RCLike.inner_apply']
       have hpoint : ∀ θ : ℝ,
-          fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • (u θ * (f : ℝ → ℂ) θ) =
+          AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • (u θ * (f : ℝ → ℂ) θ) =
           (c₁ : ℂ) * (conj (angularEigenfun B (-n) θ) * (f : ℝ → ℂ) θ) := fun θ ↦ by
-        rw [smul_eq_mul, fourier_coe_apply, conj_angularEigenfun]
+        rw [smul_eq_mul, AddCircle.fourier_coe_apply, conj_angularEigenfun]
         dsimp [u]
         have hexp_eq : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((-n : ℤ) : ℂ) * (θ : ℂ) /
               ((2 * Real.pi - 0 : ℝ) : ℂ)) *
@@ -1190,10 +1200,10 @@ def angularHilbertBasis (B : EuclideanSpace ℝ (Fin 2) → ℝ)
         rw [← mul_assoc, hexp_eq]
         linear_combination (-(Complex.exp (Complex.I * (((((-n : ℤ) : ℝ) + totalFlux B) * θ -
           ∫ τ in (0 : ℝ)..θ, polarAlphaInf B τ : ℝ) : ℂ)) * (f : ℝ → ℂ) θ)) * hc_prod
-      rw [fourierCoeffOn_eq_integral _ n h2pi,
+      rw [AddCircle.fourierCoeffOn_eq_integral _ n h2pi,
         intervalIntegral.integral_congr fun θ _ ↦ hpoint θ,
         intervalIntegral.integral_const_mul, hint_zero, mul_zero, smul_zero]
-    have hparseval := tsum_sq_fourierCoeffOn h2pi huf_Ioc
+    have hparseval := AddCircle.tsum_sq_fourierCoeffOn h2pi huf_Ioc
     simp only [hfc_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
       tsum_zero, sub_zero, smul_eq_mul] at hparseval
     have h1 : (∫ θ in (0 : ℝ)..(2 * Real.pi), ‖u θ * (f : ℝ → ℂ) θ‖ ^ 2) = 0 := by

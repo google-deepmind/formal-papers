@@ -61,6 +61,11 @@ The proof proceeds without external black boxes via:
   inequality for the Fourier integral of integrable functions on $\mathbb{R}$.
 * `MeasureTheory.eLpNorm_fourier_gaussian_pi_eq_becknerYoungConst`: exact Gaussian extremizer
   witness for all $1 \le p \le 2$.
+
+## References
+
+* Bivek Gupta, Amit K. Verma, *Short time quaternion quadratic phase Fourier transform and its
+  uncertainty principles*, arXiv:2204.09017 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +174,7 @@ private lemma integrable_poly_mul_gaussianPi (q : Polynomial ℝ) :
     Integrable (fun x : ℝ ↦ q.eval x * Real.exp (-Real.pi * x ^ 2)) volume := by
   have hw : (2 * Real.pi)⁻¹ ≠ 0 := inv_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero)
   have h := TauCeti.integrable_eval_mul_gaussianEnvelope 0 q
-    (w := ⟨(2 * Real.pi)⁻¹, by positivity⟩) (ne_of_apply_ne Subtype.val hw)
+    (w := ⟨(2 * Real.pi)⁻¹, by positivity⟩) (ne_of_apply_ne ((↑) : ℝ≥0 → ℝ) hw)
   refine h.congr (ae_of_all _ fun x ↦ ?_)
   simp only [sub_zero]
   change Polynomial.eval x q * Real.exp (-x ^ 2 / (2 * (2 * Real.pi)⁻¹)) =
@@ -238,7 +243,7 @@ private lemma hasDerivAt_hermiteScaled (b : ℝ) (d : ℕ) (ξ : ℝ) :
     have hder_eq : (TauCeti.hermiteℝ d).derivative =
         (d : ℝ) • TauCeti.hermiteℝ (d - 1) := by
       rw [herm_eq d, herm_eq (d - 1), Polynomial.derivative_map, Polynomial.derivative_hermite]
-      rw [nsmul_eq_mul, Polynomial.map_mul, Polynomial.map_natCast, Algebra.smul_def,
+      rw [Polynomial.map_mul, Polynomial.map_natCast, Algebra.smul_def,
         Polynomial.algebraMap_eq, map_natCast]
     rw [hcomp, hder_eq, Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_smul,
       Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, smul_eq_mul,
@@ -273,10 +278,10 @@ private lemma hermite_real_recurrence (a x : ℝ) (d : ℕ) :
       (a : ℂ) * (x : ℂ) * (Polynomial.aeval (a * x) (Polynomial.hermite d) : ℂ) -
         (d : ℂ) * (Polynomial.aeval (a * x) (Polynomial.hermite (d - 1)) : ℂ) := by
   have h1 : Polynomial.hermite (d + 1) =
-      Polynomial.X * Polynomial.hermite d - d • Polynomial.hermite (d - 1) := by
+      Polynomial.X * Polynomial.hermite d - (d : Polynomial ℤ) * Polynomial.hermite (d - 1) := by
     rw [Polynomial.hermite_succ, Polynomial.derivative_hermite]
   have h2 := congrArg (Polynomial.aeval (a * x)) h1
-  simp only [map_sub, map_mul, Polynomial.aeval_X, nsmul_eq_mul, map_natCast] at h2
+  simp only [map_sub, map_mul, Polynomial.aeval_X, map_natCast] at h2
   have h2c := congrArg (fun r : ℝ ↦ (r : ℂ)) h2
   push_cast at h2c
   simpa only [mul_assoc] using h2c
@@ -856,10 +861,10 @@ private lemma eLpNorm_hermiteCombination {b : ℝ} (hb : 1 ≤ b) (s : Finset �
     simp only [sum_apply, smul_apply, smul_eq_mul,
       hermiteGaussianSchwartz_apply, Finset.sum_mul, f, P]
     refine Finset.sum_congr rfl fun d _ ↦ by ring
+  have hb_ne0 : ENNReal.ofReal b ≠ 0 := by simp [hb_pos]
   have hf_mem : MemLp f (ENNReal.ofReal b) volume := by
     rw [hf_schwartz]
-    exact SchwartzMap.memLp _ _ volume
-  have hb_ne0 : ENNReal.ofReal b ≠ 0 := by simp [hb_pos]
+    exact SchwartzMap.memLp _ _ hb_ne0 volume
   have hf_int : Integrable (fun x : ℝ ↦ ‖f x‖ ^ b) volume := by
     have h :=
       (integrable_norm_rpow_iff hf_mem.aestronglyMeasurable hb_ne0 ENNReal.ofReal_ne_top).mpr hf_mem
@@ -1029,6 +1034,7 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
         Set (Lp ℂ p (volume : Measure ℝ))) := by
   let q_enn : ℝ≥0∞ := p.conjExponent
   have hp_top : p ≠ ∞ := (hp2.trans ENNReal.ofNat_lt_top).ne
+  have hp_ne0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hp_real_1 : 1 < p.toReal := by
     simpa using ENNReal.toReal_strict_mono hp_top hp1
   have hp_pos : 0 < p.toReal := zero_lt_one.trans hp_real_1
@@ -1044,16 +1050,16 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
     topDualPairing_apply]
   refine ⟨fun hΛ ↦ ?_, fun hΛ _ _ ↦ by simp [hΛ]⟩
   let g : Lp ℂ q_enn (volume : Measure ℝ) :=
-    (Lp.dualEquiv ℂ volume q_enn p hp1 hp_top).symm Λ
+    (Lp.dualEquiv ℂ volume q_enn p hp_top).symm Λ
   have hg_pairing : ∀ u : Lp ℂ p (volume : Measure ℝ), ∫ x : ℝ, g x * u x = Λ u :=
-    fun u ↦ Lp.integral_dualEquiv_symm_mul hp1 hp_top Λ u
+    fun u ↦ Lp.integral_dualEquiv_symm_mul hp_top Λ u
   have hg_herm : ∀ d : ℕ, ∫ x : ℝ, (g : ℝ → ℂ) x * hermiteGaussianSchwartz p.toReal d x = 0 := by
     intro d
     have h0 : Λ ((hermiteGaussianSchwartz p.toReal d).toLp p volume) = 0 :=
       hΛ _ (Submodule.subset_span ⟨d, rfl⟩)
     rw [← hg_pairing] at h0
     refine (integral_congr_ae ?_).symm.trans h0
-    filter_upwards [SchwartzMap.coeFn_toLp (hermiteGaussianSchwartz p.toReal d) p volume]
+    filter_upwards [SchwartzMap.coeFn_toLp (hermiteGaussianSchwartz p.toReal d) hp_ne0 volume]
       with x hx
     rw [hx]
   have hc_pos : 0 < Real.sqrt (2 * Real.pi * p.toReal) := Real.sqrt_pos.mpr (by positivity)
@@ -1086,7 +1092,7 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
       intro d _
       have hmem1 : MemLp (g : ℝ → ℂ) q_enn volume := Lp.memLp g
       have hmem2 : MemLp (hermiteGaussianSchwartz p.toReal d : ℝ → ℂ) p volume :=
-        (hermiteGaussianSchwartz p.toReal d).memLp p volume
+        (hermiteGaussianSchwartz p.toReal d).memLp p hp_ne0 volume
       have hmul : Integrable (fun x : ℝ ↦ (g : ℝ → ℂ) x * hermiteGaussianSchwartz p.toReal d x)
           volume :=
         memLp_one_iff_integrable.mp ((ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1 hmem1 hmem2)
@@ -1115,7 +1121,7 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
       exact hle x
     exact (integrable_norm_rpow_iff
       (Real.continuous_exp.comp (by fun_prop)).aestronglyMeasurable
-      (zero_lt_one.trans hp1).ne' hp_top).mp hint_rpow
+      hp_ne0 hp_top).mp hint_rpow
   have hcomp_zero : ∀ comp : ℂ →L[ℝ] ℝ,
       (fun x : ℝ ↦ Real.exp (-Real.pi * x ^ 2) * comp ((g : ℝ → ℂ) x)) =ᵐ[volume] 0 := by
     intro comp
@@ -1139,7 +1145,7 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
         let φ : 𝓢(ℝ, ℂ) := SchwartzMap.smulLeftCLM ℂ (fun x : ℝ ↦ (x : ℂ) ^ k)
           (SchwartzMap.gaussian (V := ℝ) (b := (Real.pi : ℂ)) (by simpa using Real.pi_pos))
         have hmul := memLp_one_iff_integrable.mp ((ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1
-          (φ.memLp p volume) (Lp.memLp g))
+          (φ.memLp p hp_ne0 volume) (Lp.memLp g))
         refine hmul.congr (ae_of_all _ fun x ↦ ?_)
         simp only [φ, ContinuousLinearMap.mul_apply', SchwartzMap.smulLeftCLM_apply_apply hmon,
           SchwartzMap.gaussian_apply, smul_eq_mul, Real.norm_eq_abs]
@@ -1168,7 +1174,7 @@ private lemma dense_span_hermiteGaussianSchwartz {p : ℝ≥0∞} [hp : Fact (1 
       (mul_eq_zero.mp hxim).resolve_left (Real.exp_pos _).ne'
     rw [hz0]
     exact Complex.ext hre0 him0
-  simpa [g] using (Lp.dualEquiv ℂ volume q_enn p hp1 hp_top).symm.injective
+  simpa [g] using (Lp.dualEquiv ℂ volume q_enn p hp_top).symm.injective
     (by simp [g, hg_zero])
 
 end ScalingAndDensity
@@ -1226,10 +1232,11 @@ theorem norm_fourierTransformLp_oneDim_le_becknerYoungConst {p : ℝ≥0∞} [hp
     simp_rw [map_smul]
   rw [← hφ_toLp, fourierTransformLp_toLp_schwartz hp₂ φ, Lp.norm_def, Lp.norm_def]
   have hφ_lp : eLpNorm (φ.toLp p volume : ℝ → ℂ) p volume = eLpNorm (φ : ℝ → ℂ) p volume :=
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ p volume)
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ (zero_lt_one.trans hp1).ne' volume)
   have hFφ_lp : eLpNorm ((𝓕 φ).toLp p.conjExponent volume : ℝ → ℂ) p.conjExponent volume =
       eLpNorm (𝓕 (φ : ℝ → ℂ)) p.conjExponent volume := by
-    rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) p.conjExponent volume)]
+    have hq_ne0 : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
+    rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) hq_ne0 volume)]
     exact eLpNorm_congr_ae (ae_of_all _ fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ)
   rw [hφ_lp, hFφ_lp]
   have hφ_coe : (φ : ℝ → ℂ) = fun x : ℝ ↦
@@ -1347,7 +1354,8 @@ theorem Integrable.eLpNorm_fourier_oneDim_le_becknerYoungConst {f : ℝ → ℂ}
       · exact becknerYoungConst_pos h
     rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC_pos).ne']
     exact le_top
-  · have hfp : MemLp f p volume := memLp_iff.mpr (lt_top_iff_ne_top.mpr htop)
+  · have hfp : MemLp f p volume :=
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁)).mpr (lt_top_iff_ne_top.mpr htop)
     have : Fact (1 ≤ p) := ⟨hp₁⟩
     rw [← eLpNorm_congr_ae (fourierTransformLp_eq_fourier_ae hp₂ hf hfp),
       ← eLpNorm_congr_ae hfp.coeFn_toLp]

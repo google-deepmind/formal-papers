@@ -49,6 +49,8 @@ All results are stated directly on `NicholsAlgebra.GeneralizedDynkinDiagram.mkFi
   Algebr. Represent. Theory **11** (2008), 115–132.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table 1.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +210,7 @@ private lemma mkFin2_of_spec (C M : ℕ) (spec : SignedChamberSpec)
     (mkFin2 d₀ e₀₁ d₁).IsArithmetic := by
   have heq : spec.toGDD 2 C q ⟨0, hC⟩ = mkFin2 d₀ e₀₁ d₁ := by
     rw [eq_mkFin2 (spec.toGDD 2 C q ⟨0, hC⟩), SignedChamberSpec.toGDD_vertexLabel,
-      SignedChamberSpec.toGDD_edgeLabel_of_lt 2 C spec q ⟨0, hC⟩ (by decide : (0 : Fin 2).1 < 1),
+      SignedChamberSpec.toGDD_edgeLabel_of_lt 2 C spec q ⟨0, hC⟩ (by decide : (0 : Fin 2).val < 1),
       SignedChamberSpec.toGDD_vertexLabel]
     change mkFin2 ((spec.getDiag 0 0).eval q) ((spec.getEdge 0 0 1).eval q)
       ((spec.getDiag 0 1).eval q) = mkFin2 d₀ e₀₁ d₁

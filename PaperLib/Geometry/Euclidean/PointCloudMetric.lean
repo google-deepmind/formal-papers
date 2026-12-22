@@ -59,6 +59,12 @@ Reusable Euclidean and metric geometry infrastructure for finite point-cloud com
   `Metric.exists_pointCloudFScore_disjoint_eq_zero_euclideanSpace_fin_three`,
   `EuclideanGeometry.exists_m3c2Dist_parallel_planes_pos_euclideanSpace_fin_three`,
   `EuclideanGeometry.exists_m3c2Dist_transverse_orth_eq_zero_euclideanSpace_fin_three`.
+
+## References
+
+* Muhammad Hanif, Reiji Terunuma, Takumi Sumino, Kelvin Cheng, Takeshi Hatanaka,
+  *Coverage-Recon: Coordinated Multi-Drone Image Sampling with Online Map Feedback*,
+  arXiv:2510.18347 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,6 +52,11 @@ boundary witnesses.
   `SimpleGraph.harmonicCentrality_top_fin_four`,
   `SimpleGraph.harmonicCentrality_disconnected_witness`,
   `SimpleGraph.harmonicCentrality_unit_witness`.
+
+## References
+
+* Jose Mari E. Ortega, Rolito G. Eballe, *Harmonic Centrality in Some Graph Families*,
+  arXiv:2111.12239 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

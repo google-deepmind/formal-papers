@@ -13,7 +13,7 @@ cospectralities for finite simple graphs on arbitrary `Fintype` vertex types, bu
 ## Main declarations
 
 - **Decidability invariance and spectral moments**:
-  `SimpleGraph.adjEigenvalues_congr_decidable`, `SimpleGraph.adjEigenvalues_bot`,
+  `SimpleGraph.adjEigenvalues_congr_decidable`,
   `SimpleGraph.spectralMoment`, `SimpleGraph.spectralMoment_def`,
   `SimpleGraph.spectralMoment_congr_decidable`, `SimpleGraph.spectralMoment_zero`,
   `SimpleGraph.spectralMoment_one`, `SimpleGraph.spectralMoment_two`,
@@ -80,18 +80,6 @@ theorem adjEigenvalues_congr_decidable (G : SimpleGraph V) (d₁ d₂ : Decidabl
     @adjEigenvalues V _ _ G d₁ = @adjEigenvalues V _ _ G d₂ := by
   cases Subsingleton.elim d₁ d₂
   rfl
-
-/-- Every real adjacency eigenvalue of the edgeless graph `⊥` is `0`. -/
-@[simp, grind =]
-theorem adjEigenvalues_bot [DecidableRel (⊥ : SimpleGraph V).Adj] (i : Fin (Fintype.card V)) :
-    (⊥ : SimpleGraph V).adjEigenvalues i = 0 := by
-  have hsum :
-      ∑ j : Fin (Fintype.card V), (⊥ : SimpleGraph V).adjEigenvalues j ^ 2 = 0 := by
-    rw [(⊥ : SimpleGraph V).sum_adjEigenvalues_sq_eq_two_mul_card_edgeFinset]
-    simp
-  have hsq : (⊥ : SimpleGraph V).adjEigenvalues i ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsum i (Finset.mem_univ i)
-  exact sq_eq_zero_iff.mp hsq
 
 /-- The `k`-th **spectral moment** `M_k(G) = ∑ i, λᵢ(G) ^ k` of a finite simple graph `G`. -/
 noncomputable def spectralMoment (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) : ℝ :=

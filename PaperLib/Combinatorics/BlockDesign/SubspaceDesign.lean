@@ -78,6 +78,12 @@ finite-dimensional modules over division rings and finite fields under standard 
   `Submodule.exists_isSymmetricBIBD_projectiveBlockFamily_fin_three_zmod_two`,
   `Submodule.not_isSubspaceDesign_empty_fin_three_zmod_two`: concrete positive and negative
   benchmarks over `ZMod 2` on `Fin 3 → ZMod 2`.
+
+## References
+
+* Michael Braun, Dean Crnković, Maarten De Boeck, Vedrana Mikulić Crnković, Andrea Švob,
+  *$q$-Analogs of strongly regular graphs*, arXiv:2105.14525 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -461,12 +467,14 @@ theorem card_projectiveBlock [Fintype F] [FiniteDimensional F W] (K : Submodule 
   have : Finite W := Module.finite_of_finite F
   cases nonempty_fintype W
   let e : ↥(K.projectiveBlock) ≃ { H : Submodule F W // H ≤ K ∧ Module.finrank F H = 1 } :=
-    { toFun := fun p ↦ ⟨p.1.submodule, mem_projectiveBlock_iff.mp p.2, p.1.finrank_submodule⟩
+    { toFun := fun p ↦ ⟨p.val.submodule, mem_projectiveBlock_iff.mp p.property,
+        p.val.finrank_submodule⟩
       invFun := fun H ↦
-        ⟨Projectivization.mk'' H.1 H.2.2,
-          mem_projectiveBlock_iff.mpr (by simpa [Projectivization.submodule_mk''] using H.2.1)⟩
-      left_inv := fun p ↦ Subtype.ext (Projectivization.mk''_submodule p.1)
-      right_inv := fun H ↦ Subtype.ext (Projectivization.submodule_mk'' H.1 H.2.2) }
+        ⟨Projectivization.mk'' H.val H.property.2,
+          mem_projectiveBlock_iff.mpr
+              (by simpa [Projectivization.submodule_mk''] using H.property.1)⟩
+      left_inv := fun p ↦ Subtype.ext (Projectivization.mk''_submodule p.val)
+      right_inv := fun H ↦ Subtype.ext (Projectivization.submodule_mk'' H.val H.property.2) }
   rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card (α := F),
     Nat.card_congr e, natCard_le_and_finrank_eq K 1]
 

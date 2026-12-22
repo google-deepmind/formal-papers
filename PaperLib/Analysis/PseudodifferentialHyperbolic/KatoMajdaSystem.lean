@@ -25,10 +25,10 @@ This module provides the structural building blocks for quasilinear symmetric hy
   `TauCeti.contDiff_one_toZeroAtInftyCLM`, `TauCeti.fderiv_toZeroAtInftyCLM_apply`,
   `TauCeti.exists_kmGradBound_besselCompS_le`: `C¹` Fréchet differentiability of `H^s`
   representatives (`dim E < 2 (s - 1)`) and gradient-controlled `kmGradBound` of compositions.
-* `TauCeti.KmQuasilinearData`, `TauCeti.KmGlobalCoeff`, `TauCeti.exists_kmGlobalCoeff`,
-  `TauCeti.KmGlobalCoeff.timeReverse`: uniform coercivity on compact `K ⊆ 𝒪`, smooth matrix
-  inversion, and global convex-cutoff localization preserving Hermiticity and coercivity everywhere
-  on `ℂ^M`.
+* `TauCeti.IsSmoothQuasilinearSymmetricHyperbolic`, `TauCeti.KmGlobalCoeff`,
+  `TauCeti.exists_kmGlobalCoeff`, `TauCeti.KmGlobalCoeff.timeReverse`: uniform coercivity on
+  compact `K ⊆ 𝒪`, smooth matrix inversion, and global convex-cutoff localization preserving
+  Hermiticity and coercivity everywhere on `ℂ^M`.
 * `TauCeti.kmMatMulLp`, `TauCeti.kmWeightedEnergy`, `TauCeti.kmMollLiftToH1`,
   `TauCeti.km_hermitian_ibp`: weighted `L²` matrix energies, coercivity, symmetry, `H¹` lift of
   mollified Bessel potentials, and variable-coefficient Hermitian integration by parts.
@@ -83,7 +83,7 @@ theorem continuous_besselFDerivCand {s : ℝ} (hs1 : Module.finrank ℝ E < 2 * 
       have h1 : Continuous (fun x : E ↦
           toZeroAtInftyCLM hs1 (besselLineDerivCLM s (stdOrthonormalBasis ℝ E a) u) x) :=
         (toZeroAtInftyCLM hs1 _).continuous
-      exact (((ContinuousLinearMap.smulRightL ℝ E ℂ
+      exact (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E ℂ
         (innerSL ℝ (stdOrthonormalBasis ℝ E a))).continuous).comp h1).add ih
   exact hsum Finset.univ
 
@@ -375,9 +375,10 @@ end C1Sobolev
 
 section QuasilinearGlobalLoc
 
-/-- Smooth quasilinear Friedrichs symmetric hyperbolic system hypotheses (matching
-`IsSmoothQuasilinearSymmetricHyperbolic` verbatim). -/
-@[expose] def KmQuasilinearData {d M : ℕ} (𝒪 : Set (Fin M → ℂ))
+/-- Smooth quasilinear Friedrichs symmetric hyperbolic system `(𝒜₀, 𝒜, ℱ)` on an open state
+domain `𝒪 ⊆ ℂ^M` containing `0` with `ℱ 0 = 0`, Hermitian `𝒜₀, 𝒜 j`, and positive definite
+`𝒜₀`. -/
+@[expose] def IsSmoothQuasilinearSymmetricHyperbolic {d M : ℕ} (𝒪 : Set (Fin M → ℂ))
     (𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ)
     (𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ)
     (ℱ : (Fin M → ℂ) → (Fin M → ℂ)) : Prop :=
@@ -385,14 +386,6 @@ section QuasilinearGlobalLoc
   (∀ j α β, ContDiffOn ℝ ∞ (fun w ↦ 𝒜 j w α β) 𝒪) ∧ ContDiffOn ℝ ∞ ℱ 𝒪 ∧ ℱ 0 = 0 ∧
   ∀ w ∈ 𝒪, (𝒜₀ w).IsHermitian ∧ (∀ j, (𝒜 j w).IsHermitian) ∧
     ∀ v : Fin M → ℂ, v ≠ 0 → 0 < (dotProduct (star v) ((𝒜₀ w).mulVec v)).re
-
-/-- Openness of the state domain from `KmQuasilinearData`. -/
-theorem kmQuasilinearData_isOpen {d M : ℕ} {𝒪 𝒜₀ 𝒜 ℱ}
-    (h : @KmQuasilinearData d M 𝒪 𝒜₀ 𝒜 ℱ) : IsOpen 𝒪 := h.1
-
-/-- Membership `0 ∈ 𝒪` from `KmQuasilinearData`. -/
-theorem kmQuasilinearData_zero_mem {d M : ℕ} {𝒪 𝒜₀ 𝒜 ℱ}
-    (h : @KmQuasilinearData d M 𝒪 𝒜₀ 𝒜 ℱ) : (0 : Fin M → ℂ) ∈ 𝒪 := h.2.1
 
 /-- Uniform coercivity and upper bound of a positive-definite smooth matrix `𝒜₀` on a compact
 subset `K ⊆ 𝒪`. -/
@@ -413,7 +406,7 @@ theorem exists_coercivity_on_compact {M : ℕ} {𝒪 : Set (Fin M → ℂ)}
   · subst hKe
     exact ⟨1, 1, one_pos, le_rfl, fun _ hw ↦ False.elim hw⟩
   have hM_pos : 0 < M := Nat.pos_of_ne_zero hM
-  have hK_ne : K.Nonempty := Set.nonempty_iff_ne_empty.mpr hKe
+  have hK_ne : K.Nonempty := Set.ne_empty_iff_nonempty.mp hKe
   let S : Set (Fin M → ℂ) := {v | ∑ α : Fin M, ‖v α‖ ^ 2 = 1}
   have hS_cont : Continuous (fun v : Fin M → ℂ ↦ ∑ α : Fin M, ‖v α‖ ^ 2) := by
     have hsum : ∀ (T : Finset (Fin M)), Continuous (fun v : Fin M → ℂ ↦ ∑ α ∈ T, ‖v α‖ ^ 2) := by
@@ -738,8 +731,8 @@ compact subset `K ⊆ 𝒪`: constructs `S : KmGlobalCoeff d M` agreeing with `(
 theorem exists_kmGlobalCoeff {d M : ℕ} {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {K : Set (Fin M → ℂ)} (hK : IsCompact K)
-    (hK_sub : K ⊆ 𝒪) :
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {K : Set (Fin M → ℂ)}
+    (hK : IsCompact K) (hK_sub : K ⊆ 𝒪) :
     ∃ S : KmGlobalCoeff d M, ∀ w ∈ K,
       S.mat₀ w = 𝒜₀ w ∧ (∀ j, S.mat j w = 𝒜 j w) ∧ S.vecF w = ℱ w := by
   obtain ⟨h𝒪, h0, hA₀_sm, hA_sm, hF_sm, hF0, hPoint⟩ := hSys
@@ -1339,9 +1332,9 @@ theorem km_scalar_ibp {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ 
         ∫ x : E, star (a x) * (c x * d x) := by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [a.coeFn_toLp 2 volume, coeFn_c0MulLp
+      filter_upwards [a.coeFn_toLp (p := 2) (by simp) volume, coeFn_c0MulLp
           (toZeroAtInftyCLM hr (SchwartzMap.toBesselPotentialSpaceCLM r 2 c))
-          (d.toLp 2 volume), d.coeFn_toLp 2 volume] with x ha hc hd
+          (d.toLp 2 volume), d.coeFn_toLp (p := 2) (by simp) volume] with x ha hc hd
       rw [ha, hc, hd, toZeroAtInftyCLM_toBesselPotentialSpaceCLM_apply]
       change (c x * d x) * (starRingEnd ℂ) (a x) = _
       rw [← Complex.star_def]; ring

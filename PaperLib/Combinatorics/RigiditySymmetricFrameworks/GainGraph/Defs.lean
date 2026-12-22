@@ -27,6 +27,11 @@ without finiteness or connectedness assumptions:
 * `TauCeti.SerreGraph.IsGainAssignment`, `TauCeti.SerreGraph.switchGain`,
   `TauCeti.SerreGraph.IsGainAssignment.switchGain`, `TauCeti.SerreGraph.IsSwitchingEquiv`,
   `TauCeti.SerreGraph.isSwitchingEquiv_equivalence`.
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,36 +97,36 @@ variable (Γ : SerreGraph.{u, v}) {G : Type w} [Monoid G]
 /-- Ordered multiplicative gain `ψ(e₁) ⋯ ψ(eₘ)` of a directed path `p` in `Γ` under a dart
 labelling `ψ : Γ.E → G`, with the empty path having gain `1`. -/
 def pathGain (ψ : Γ.E → G) {a b : Γ.V} (p : Γ.Path a b) : G :=
-  p.weight fun {i j : Γ.V} (e : i ⟶ j) ↦ ψ e.1
+  p.weight fun {i j : Γ.V} (e : i ⟶ j) ↦ ψ e.val
 
 /-- Definitional unfolding of `TauCeti.SerreGraph.pathGain`. -/
 theorem pathGain_def (ψ : Γ.E → G) {a b : Γ.V} (p : Γ.Path a b) :
-    Γ.pathGain ψ p = p.weight fun {i j : Γ.V} (e : i ⟶ j) ↦ ψ e.1 := rfl
+    Γ.pathGain ψ p = p.weight fun {i j : Γ.V} (e : i ⟶ j) ↦ ψ e.val := rfl
 
 /-- The empty path has path gain `1`. -/
 @[simp, grind =]
 theorem pathGain_nil (ψ : Γ.E → G) (a : Γ.V) :
     Γ.pathGain ψ (Quiver.Path.nil : Γ.Path a a) = 1 :=
-  Quiver.Path.weight_nil (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.1) a
+  Quiver.Path.weight_nil (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.val) a
 
 /-- Appending a dart `e` to a path `p` multiplies its path gain on the right by `ψ e.1`. -/
 @[simp, grind =]
 theorem pathGain_cons (ψ : Γ.E → G) {a b c : Γ.V} (p : Γ.Path a b) (e : b ⟶ c) :
-    Γ.pathGain ψ (p.cons e) = Γ.pathGain ψ p * ψ e.1 :=
-  Quiver.Path.weight_cons (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.1) p e
+    Γ.pathGain ψ (p.cons e) = Γ.pathGain ψ p * ψ e.val :=
+  Quiver.Path.weight_cons (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.val) p e
 
 /-- The path gain of a single-dart path `e.toPath` is `ψ e.1`. -/
 @[simp, grind =]
 theorem pathGain_toPath (ψ : Γ.E → G) {a b : Γ.V} (e : a ⟶ b) :
-    Γ.pathGain ψ e.toPath = ψ e.1 := by
-  change Γ.pathGain ψ (Quiver.Path.nil.cons e) = ψ e.1
+    Γ.pathGain ψ e.toPath = ψ e.val := by
+  change Γ.pathGain ψ (Quiver.Path.nil.cons e) = ψ e.val
   rw [pathGain_cons, pathGain_nil, one_mul]
 
 /-- Path gain is multiplicative with respect to path concatenation `p.comp q`. -/
 @[simp, grind =]
 theorem pathGain_comp (ψ : Γ.E → G) {a b c : Γ.V} (p : Γ.Path a b) (q : Γ.Path b c) :
     Γ.pathGain ψ (p.comp q) = Γ.pathGain ψ p * Γ.pathGain ψ q :=
-  Quiver.Path.weight_comp (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.1) p q
+  Quiver.Path.weight_comp (fun {i j : Γ.V} (f : i ⟶ j) ↦ ψ f.val) p q
 
 /-- Casting endpoints of a path preserves its path gain. -/
 @[simp, grind =]

@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 
-import PaperLib.Analysis.Convex.KreinMilman
+import PaperLib.Analysis.LocallyConvex.ConeSeparation
 import PaperLib.Topology.ContinuousMap.ExtremePoints
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -13,7 +13,8 @@ import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
@@ -36,10 +37,10 @@ and `Y` are nontrivial real normed spaces:
    point `f` of the dual unit ball of `K(X, Y)` extends to an extreme face in `B_{C(K₀, ℝ)*}`
    whose Krein--Milman extreme point has Arens--Kelley form `σ • eval p`; testing on rank-one
    operators proves that the induced factors belong to `ext B_{X**}` and `ext B_{Y*}`.
-3. **Converse (`⊇`, measure-free via Milman's converse)**: any elementary functional
+3. **Converse (`⊇`, measure-free via open half-space slices)**: any elementary functional
    `S ↦ x₀** (y₀* ∘ S)` with `x₀** ∈ ext B_{X**}` and `y₀* ∈ ext B_{Y*}` is proved extreme by a
-   direct weak* cutoff-vanishing argument using Milman's converse
-   (`Convex.extremePoints_subset_of_isCompact_of_closure_convexHull_eq`), Hahn--Banach separation
+   direct weak* cutoff-vanishing argument using open half-space slices at extreme points
+   (`IsCompact.exists_strongDual_slice_subset`), Hahn--Banach separation
    in `WeakDual`, and Urysohn bump partitions around `(±x₀**, ±y₀*)`.
 
 ## Main declarations
@@ -58,6 +59,11 @@ and `Y` are nontrivial real normed spaces:
 * `ContinuousLinearMap.ruess_stegall_extremePoints_compactOperator_dual_of_nontrivial`:
   Ruess--Stegall characterization of extreme points of the dual closed unit ball of compact
   operators for nontrivial real normed spaces `X` and `Y` under standard Lean axioms.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,42 +122,42 @@ instance instCompactSpaceCompactOperatorDualUnitBallProd :
 private lemma continuous_compactOperatorCMapEmbedding_toFun
     (S : ↥(compactOperator (RingHom.id ℝ) X Y)) :
     Continuous (fun p : ↥(compactOperatorDualUnitBallProd X Y) ↦
-      WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1)) := by
+      WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val)) := by
   rw [continuous_iff_continuousAt]
   intro p₀
   rw [Metric.continuousAt_iff']
   intro ε hε
-  obtain ⟨M, hM_comp, hM_sub⟩ := S.2.image_closedBall_subset_compact 1
+  obtain ⟨M, hM_comp, hM_sub⟩ := S.property.image_closedBall_subset_compact 1
   obtain ⟨F, hF_cov⟩ := hM_comp.elim_finite_subcover_image (fun y _ ↦ Metric.isOpen_ball)
     fun y hy ↦ Set.mem_iUnion₂.mpr ⟨y, hy, Metric.mem_ball_self (by positivity : 0 < ε / 12)⟩
-  let u₀ := p₀.1.1
-  let v₀ := p₀.1.2
+  let u₀ := p₀.val.1
+  let v₀ := p₀.val.2
   let U₁ : Set ↥(compactOperatorDualUnitBallProd X Y) :=
-    {p | |p.1.1 ((WeakDual.toStrongDual v₀).comp S.1) -
-        u₀ ((WeakDual.toStrongDual v₀).comp S.1)| < ε / 2}
+    {p | |p.val.1 ((WeakDual.toStrongDual v₀).comp S.val) -
+        u₀ ((WeakDual.toStrongDual v₀).comp S.val)| < ε / 2}
   let U₂ : Set ↥(compactOperatorDualUnitBallProd X Y) :=
-    ⋂ y ∈ F, {p | |p.1.2 y - v₀ y| < ε / 4}
+    ⋂ y ∈ F, {p | |p.val.2 y - v₀ y| < ε / 4}
   have hU₁ : IsOpen U₁ := isOpen_lt
-    (((WeakDual.eval_continuous _).comp (continuous_fst.comp continuous_subtype_val)).sub
+    ((WeakDual.continuous_eval (continuous_fst.comp continuous_subtypeVal) _).sub
       continuous_const).abs continuous_const
   have hU₂ : IsOpen U₂ := hF_cov.2.1.isOpen_biInter fun y _ ↦ isOpen_lt
-    (((WeakDual.eval_continuous y).comp (continuous_snd.comp continuous_subtype_val)).sub
+    ((WeakDual.continuous_eval (continuous_snd.comp continuous_subtypeVal) y).sub
       continuous_const).abs continuous_const
   refine Filter.mem_of_superset ((hU₁.inter hU₂).mem_nhds ⟨by simp [U₁, u₀, hε],
     Set.mem_iInter₂.mpr fun y _ ↦ by simpa [v₀] using show (0 : ℝ) < ε / 4 by positivity⟩) ?_
   intro p hp
   change dist _ _ < ε
   rw [Real.dist_eq]
-  have hp_mem := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
-  have hp₀_mem := (mem_compactOperatorDualUnitBallProd X Y p₀.1).mp p₀.2
-  let dv := WeakDual.toStrongDual p.1.2 - WeakDual.toStrongDual v₀
+  have hp_mem := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
+  have hp₀_mem := (mem_compactOperatorDualUnitBallProd X Y p₀.val).mp p₀.property
+  let dv := WeakDual.toStrongDual p.val.2 - WeakDual.toStrongDual v₀
   have hdv_norm : ‖dv‖ ≤ 2 :=
     (norm_sub_le _ _).trans ((add_le_add hp_mem.2 hp₀_mem.2).trans_eq (by norm_num))
-  have hcomp_bound : ‖dv.comp S.1‖ ≤ 5 / 12 * ε := by
+  have hcomp_bound : ‖dv.comp S.val‖ ≤ 5 / 12 * ε := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     by_cases hx0 : ‖x‖ = 0
-    · have h1 := S.1.le_opNorm x
-      have h2 := dv.le_opNorm (S.1 x)
+    · have h1 := S.val.le_opNorm x
+      have h2 := dv.le_opNorm (S.val x)
       rw [hx0, mul_zero] at h1
       rw [le_antisymm h1 (norm_nonneg _), mul_zero] at h2
       rw [ContinuousLinearMap.comp_apply, le_antisymm h2 (norm_nonneg _), hx0, mul_zero]
@@ -162,32 +168,34 @@ private lemma continuous_compactOperatorCMapEmbedding_toFun
           inv_mul_cancel₀ hx_pos.ne']
       obtain ⟨y, hyF, hy_ball⟩ := Set.mem_iUnion₂.mp
         (hF_cov.2.2 (hM_sub ⟨x', mem_closedBall_zero_iff.mpr hx'_norm.le, rfl⟩))
-      have hy_dist : ‖S.1 x' - y‖ < ε / 12 := by simpa [Metric.mem_ball, dist_eq_norm] using hy_ball
-      have hpU₂ : |p.1.2 y - v₀ y| < ε / 4 := Set.mem_iInter₂.mp hp.2 y hyF
-      have hdv_x' : ‖dv (S.1 x')‖ ≤ 5 / 12 * ε := by
+      have hy_dist : ‖S.val x' - y‖ < ε / 12 := by
+        simpa [Metric.mem_ball, dist_eq_norm] using hy_ball
+      have hpU₂ : |p.val.2 y - v₀ y| < ε / 4 := Set.mem_iInter₂.mp hp.2 y hyF
+      have hdv_x' : ‖dv (S.val x')‖ ≤ 5 / 12 * ε := by
         rw [Real.norm_eq_abs]
-        calc |dv (S.1 x')| = |dv (S.1 x' - y) + dv y| := by congr 1; rw [← map_add, sub_add_cancel]
-          _ ≤ |dv (S.1 x' - y)| + |dv y| := abs_add_le _ _
-          _ ≤ ‖dv‖ * ‖S.1 x' - y‖ + |p.1.2 y - v₀ y| :=
+        calc |dv (S.val x')| = |dv (S.val x' - y) + dv y| := by
+              congr 1; rw [← map_add, sub_add_cancel]
+          _ ≤ |dv (S.val x' - y)| + |dv y| := abs_add_le _ _
+          _ ≤ ‖dv‖ * ‖S.val x' - y‖ + |p.val.2 y - v₀ y| :=
             add_le_add (dv.le_opNorm _) (by simp [dv])
           _ ≤ 2 * (ε / 12) + ε / 4 :=
             add_le_add (mul_le_mul hdv_norm hy_dist.le (norm_nonneg _) (by positivity)) hpU₂.le
           _ = 5 / 12 * ε := by ring
-      have hscale : (dv.comp S.1) x = ‖x‖ * (dv.comp S.1) x' := by
+      have hscale : (dv.comp S.val) x = ‖x‖ * (dv.comp S.val) x' := by
         simp only [ContinuousLinearMap.comp_apply, x', map_smul, smul_eq_mul, ← mul_assoc,
           mul_inv_cancel₀ hx_pos.ne', one_mul]
       rw [hscale, norm_mul, Real.norm_of_nonneg hx_pos.le, mul_comm]
       exact mul_le_mul_of_nonneg_right hdv_x' hx_pos.le
   have hsplit :
-      WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1) -
-        WeakDual.toStrongDual p₀.1.1 ((WeakDual.toStrongDual p₀.1.2).comp S.1) =
-        WeakDual.toStrongDual p.1.1 (dv.comp S.1) +
-          (p.1.1 ((WeakDual.toStrongDual v₀).comp S.1) -
-            u₀ ((WeakDual.toStrongDual v₀).comp S.1)) := by
+      WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val) -
+        WeakDual.toStrongDual p₀.val.1 ((WeakDual.toStrongDual p₀.val.2).comp S.val) =
+        WeakDual.toStrongDual p.val.1 (dv.comp S.val) +
+          (p.val.1 ((WeakDual.toStrongDual v₀).comp S.val) -
+            u₀ ((WeakDual.toStrongDual v₀).comp S.val)) := by
     rw [ContinuousLinearMap.sub_comp, map_sub]
     simp only [WeakDual.toStrongDual_apply, u₀, v₀]; ring
-  have hterm1 : |WeakDual.toStrongDual p.1.1 (dv.comp S.1)| ≤ 5 / 12 * ε :=
-    ((WeakDual.toStrongDual p.1.1).le_opNorm _).trans
+  have hterm1 : |WeakDual.toStrongDual p.val.1 (dv.comp S.val)| ≤ 5 / 12 * ε :=
+    ((WeakDual.toStrongDual p.val.1).le_opNorm _).trans
       ((mul_le_mul hp_mem.1 hcomp_bound (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
   rw [hsplit]
   have htri := (abs_add_le _ _).trans_lt (add_lt_add_of_le_of_lt hterm1 hp.1)
@@ -208,7 +216,7 @@ private noncomputable def rankOneCompact
 
 private lemma comp_rankOneCompact
     (yStar : StrongDual ℝ Y) (xStar : StrongDual ℝ X) (y : Y) :
-    yStar.comp (rankOneCompact X Y xStar y).1 = yStar y • xStar := by
+    yStar.comp (rankOneCompact X Y xStar y).val = yStar y • xStar := by
   ext x; simp [rankOneCompact, mul_comm]
 
 private lemma norm_rankOneCompact_le
@@ -224,31 +232,31 @@ noncomputable def compactOperatorCMapEmbedding :
     ↥(compactOperator (RingHom.id ℝ) X Y) →ₗᵢ[ℝ]
       C(↥(compactOperatorDualUnitBallProd X Y), ℝ) where
   toFun S :=
-    ⟨fun p ↦ WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1),
+    ⟨fun p ↦ WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val),
       continuous_compactOperatorCMapEmbedding_toFun X Y S⟩
   map_add' S T := by ext p; simp [ContinuousLinearMap.comp_add]
   map_smul' c S := by ext p; simp
   norm_map' S := by
     let ΦS : C(↥(compactOperatorDualUnitBallProd X Y), ℝ) :=
-      ⟨fun p ↦ WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1),
+      ⟨fun p ↦ WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val),
         continuous_compactOperatorCMapEmbedding_toFun X Y S⟩
     refine le_antisymm ?_ ?_
     · rw [ContinuousMap.norm_le _ (norm_nonneg S)]
       intro p
-      have hp := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
-      calc ‖WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1)‖
-          ≤ ‖WeakDual.toStrongDual p.1.1‖ * ‖(WeakDual.toStrongDual p.1.2).comp S.1‖ :=
-            (WeakDual.toStrongDual p.1.1).le_opNorm _
-        _ ≤ 1 * (‖WeakDual.toStrongDual p.1.2‖ * ‖S.1‖) :=
-            mul_le_mul hp.1 ((WeakDual.toStrongDual p.1.2).opNorm_comp_le S.1)
+      have hp := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
+      calc ‖WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val)‖
+          ≤ ‖WeakDual.toStrongDual p.val.1‖ * ‖(WeakDual.toStrongDual p.val.2).comp S.val‖ :=
+            (WeakDual.toStrongDual p.val.1).le_opNorm _
+        _ ≤ 1 * (‖WeakDual.toStrongDual p.val.2‖ * ‖S.val‖) :=
+            mul_le_mul hp.1 ((WeakDual.toStrongDual p.val.2).opNorm_comp_le S.val)
               (norm_nonneg _) zero_le_one
         _ ≤ 1 * (1 * ‖S‖) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hp.2 (norm_nonneg _)) zero_le_one
         _ = ‖S‖ := by ring
-    · change ‖S.1‖ ≤ ‖ΦS‖
+    · change ‖S.val‖ ≤ ‖ΦS‖
       refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg ΦS) fun x ↦ ?_
       by_cases hx0 : ‖x‖ = 0
-      · have hle := S.1.le_opNorm x
+      · have hle := S.val.le_opNorm x
         rw [hx0, mul_zero] at hle
         rw [le_antisymm hle (norm_nonneg _), hx0, mul_zero]
       · have hx_pos : 0 < ‖x‖ := lt_of_le_of_ne (norm_nonneg x) (Ne.symm hx0)
@@ -256,7 +264,7 @@ noncomputable def compactOperatorCMapEmbedding :
         have hx'_norm : ‖x'‖ = 1 := by
           simp [x', norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hx_pos.le),
             inv_mul_cancel₀ hx_pos.ne']
-        obtain ⟨yStar, hyStar_norm, hyStar_val⟩ := exists_dual_vector'' ℝ (S.1 x')
+        obtain ⟨yStar, hyStar_norm, hyStar_val⟩ := exists_dual_vector'' ℝ (S.val x')
         let u : WeakDual ℝ (StrongDual ℝ X) :=
           StrongDual.toWeakDual (NormedSpace.inclusionInDoubleDual ℝ X x')
         let v : WeakDual ℝ Y := StrongDual.toWeakDual yStar
@@ -266,11 +274,11 @@ noncomputable def compactOperatorCMapEmbedding :
         have hv_norm : ‖WeakDual.toStrongDual v‖ ≤ 1 := by simpa [v] using hyStar_norm
         let p : ↥(compactOperatorDualUnitBallProd X Y) :=
           ⟨(u, v), (mem_compactOperatorDualUnitBallProd X Y (u, v)).mpr ⟨hu_norm, hv_norm⟩⟩
-        have hle_x' : ‖S.1 x'‖ ≤ ‖ΦS‖ := by
-          have hval : ΦS p = ‖S.1 x'‖ := hyStar_val
+        have hle_x' : ‖S.val x'‖ ≤ ‖ΦS‖ := by
+          have hval : ΦS p = ‖S.val x'‖ := hyStar_val
           rw [← hval]
           exact (le_abs_self _).trans (by rw [← Real.norm_eq_abs]; exact ΦS.norm_coe_le_norm p)
-        have hSx_eq : S.1 x = ‖x‖ • S.1 x' := by
+        have hSx_eq : S.val x = ‖x‖ • S.val x' := by
           simp only [x', map_smul, smul_smul, mul_inv_cancel₀ hx_pos.ne', one_smul]
         rw [hSx_eq, norm_smul, Real.norm_of_nonneg hx_pos.le, mul_comm]
         exact mul_le_mul_of_nonneg_right hle_x' hx_pos.le
@@ -279,7 +287,7 @@ noncomputable def compactOperatorCMapEmbedding :
 theorem compactOperatorCMapEmbedding_def (S : ↥(compactOperator (RingHom.id ℝ) X Y)) :
     (compactOperatorCMapEmbedding X Y S :
       ↥(compactOperatorDualUnitBallProd X Y) → ℝ) =
-      fun p ↦ WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1) := by
+      fun p ↦ WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val) := by
   rfl
 
 /-- Evaluation formula for `ContinuousLinearMap.compactOperatorCMapEmbedding`. -/
@@ -288,7 +296,7 @@ theorem compactOperatorCMapEmbedding_apply
     (S : ↥(compactOperator (RingHom.id ℝ) X Y))
     (p : ↥(compactOperatorDualUnitBallProd X Y)) :
     compactOperatorCMapEmbedding X Y S p =
-      WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1) := by
+      WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val) := by
   rfl
 
 end Embedding
@@ -312,7 +320,7 @@ private lemma nontrivial_compactOperator_of_nontrivial
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
   obtain ⟨xStar, _, hxStar_val⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.mpr hx)
   refine ⟨⟨rankOneCompact X Y xStar y, 0, fun h0 ↦ ?_⟩⟩
-  have hval := congrArg (fun S : ↥(compactOperator (RingHom.id ℝ) X Y) ↦ S.1 x) h0
+  have hval := congrArg (fun S : ↥(compactOperator (RingHom.id ℝ) X Y) ↦ S.val x) h0
   simp only [rankOneCompact, ContinuousLinearMap.smulRight_apply, hxStar_val,
     ZeroMemClass.coe_zero, zero_apply, smul_eq_zero] at hval
   exact hval.elim (norm_ne_zero_iff.mpr hx) hy
@@ -471,7 +479,7 @@ private lemma weakDual_mem_closure_convexHull_sdiff_of_cutoff
     (hψ_vanish : ∀ v : ↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1),
       (v : WeakDual ℝ E) ∈ W ∪ -W → ψ v = 0)
     (L_op : E →L[ℝ] C(↥(compactOperatorDualUnitBallProd X Y), ℝ))
-    (hL_bound : ∀ (e : E) (p : ↥(compactOperatorDualUnitBallProd X Y)), |L_op e p| ≤ |(π p).1 e|)
+    (hL_bound : ∀ (e : E) (p : ↥(compactOperatorDualUnitBallProd X Y)), |L_op e p| ≤ |(π p).val e|)
     {A_W : Set (WeakDual ℝ E)}
     (hA_eq : A_W = (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1) \ (W ∪ -W))
     (hAW_neg : ∀ w ∈ A_W, -w ∈ A_W)
@@ -512,11 +520,11 @@ private lemma weakDual_mem_closure_convexHull_sdiff_of_cutoff
     abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
   have hm_eq : m * h = m * L_op e := by
     ext p
-    by_cases hpW : (π p).1 ∈ W ∪ -W
+    by_cases hpW : (π p).val ∈ W ∪ -W
     · change ψ (π p) * h p = ψ (π p) * L_op e p
       rw [hψ_vanish (π p) hpW, zero_mul, zero_mul]
-    · have hp_AW : (π p).1 ∈ A_W := by rw [hA_eq]; exact ⟨(π p).2, hpW⟩
-      have hL_Icc := abs_le.mp ((hL_bound e p).trans (hAW_bound (π p).1 hp_AW))
+    · have hp_AW : (π p).val ∈ A_W := by rw [hA_eq]; exact ⟨(π p).property, hpW⟩
+      have hL_Icc := abs_le.mp ((hL_bound e p).trans (hAW_bound (π p).val hp_AW))
       change m p * max (-M) (min M (L_op e p)) = m p * L_op e p
       rw [min_eq_right hL_Icc.2, max_eq_right hL_Icc.1]
   have hz_bound : |z e| ≤ M := by
@@ -617,7 +625,7 @@ private lemma mulLeft_eq_zero_of_cutoff_vanishing
     (c : ℕ → ℝ)
     (hL_norm : ∀ n, ‖L n‖ ≤ 1)
     (hL_bound : ∀ n (e : E) (p : ↥(compactOperatorDualUnitBallProd X Y)),
-      |L n e p| ≤ |(π p).1 e|)
+      |L n e p| ≤ |(π p).val e|)
     (hL_eval : ∀ n (e : E), Λ (L n e) = c n * z₀ e)
     (hc_tendsto : Filter.Tendsto c Filter.atTop (𝓝 1)) :
     mulLeftCMapCLM Λ (ψ.comp π) = 0 := by
@@ -644,7 +652,6 @@ private lemma mulLeft_eq_zero_of_cutoff_vanishing
     rw [← himg, ← image_extremePoints]
     exact ⟨z₀, hz₀_ext, rfl⟩
   let A_W : Set (WeakDual ℝ E) := K_E \ (W ∪ -W)
-  have hAW_comp : IsCompact A_W := hKE_comp.diff (hW_open.union hW_open.neg)
   have hAW_neg : ∀ w ∈ A_W, -w ∈ A_W := fun w hw ↦ ⟨by
     simpa [K_E, Metric.mem_closedBall, dist_zero_right] using hw.1,
     fun hmem ↦ hw.2 (hmem.elim (fun h ↦ Or.inr (by simpa using Set.neg_mem_neg.mpr h))
@@ -653,17 +660,18 @@ private lemma mulLeft_eq_zero_of_cutoff_vanishing
   have hCW_sub_KE : C_W ⊆ K_E :=
     closure_minimal (convexHull_min Set.sdiff_subset hKE_conv) hKE_comp.isClosed
   have hCW_comp : IsCompact C_W := hKE_comp.of_isClosed_subset isClosed_closure hCW_sub_KE
-  have hCW_conv : Convex ℝ C_W := (convex_convexHull ℝ A_W).closure
   have hw₀_not_CW : w₀ ∉ C_W := fun hw₀_CW ↦ by
-    have hw₀_ext_CW : w₀ ∈ C_W.extremePoints ℝ :=
-      ⟨hw₀_CW, fun x₁ hx₁ x₂ hx₂ hx ↦ hw₀_ext_KE.2 (hCW_sub_KE hx₁) (hCW_sub_KE hx₂) hx⟩
-    exact ((Convex.extremePoints_subset_of_isCompact_of_closure_convexHull_eq
-      hCW_comp hCW_conv hAW_comp (subset_closure.trans' (subset_convexHull ℝ A_W)) rfl)
-      hw₀_ext_CW).2 (Or.inl hz₀_W)
+    obtain ⟨l, α, hl_lt, hl_gt⟩ := hKE_comp.exists_strongDual_slice_subset hKE_conv hw₀_ext_KE
+      (hW_open.union hW_open.neg) (Or.inl hz₀_W)
+    have hCW_sub : C_W ⊆ {w | α ≤ l w} :=
+      closure_minimal (convexHull_min (fun y hy ↦ (hl_gt y hy).le)
+        ((convex_Ici α).linear_preimage l.toLinearMap))
+        (isClosed_le continuous_const l.continuous)
+    exact hl_lt.not_ge (hCW_sub hw₀_CW)
   have hAW_ne : A_W.Nonempty := by
     by_contra hAW_emp
     have hKE_sub : K_E ⊆ W ∪ -W := Set.sdiff_eq_empty.mp (Set.not_nonempty_iff_eq_empty.mp hAW_emp)
-    have hm0 : m = 0 := by ext p; exact hψ_vanish (π p) (hKE_sub (π p).2)
+    have hm0 : m = 0 := by ext p; exact hψ_vanish (π p) (hKE_sub (π p).property)
     have hΛ₁0 : Λ₁ = 0 := by ext g; simp [Λ₁, mulLeftCMapCLM_apply, hm0]
     exact hr₁_ne (by simp [hΛ₁0])
   have hzero_CW : (0 : WeakDual ℝ E) ∈ C_W := by
@@ -734,16 +742,16 @@ private lemma exists_cutoff_pair_around_extreme
     simp [K_E, w₀, Metric.mem_closedBall, dist_zero_right, hz₀_norm]
   let w₀_K : ↥K_E := ⟨w₀, hw₀_KE⟩
   obtain ⟨C, ⟨hC_nhds, hC_closed⟩, hC_sub⟩ := (closed_nhds_basis w₀_K).mem_iff.mp
-    ((hWPos_open.preimage continuous_subtype_val).mem_nhds hw₀_WPos)
+    ((hWPos_open.preimage continuous_subtypeVal).mem_nhds hw₀_WPos)
   obtain ⟨psiPos, hpsiPos_zero, hpsiPos_one, hpsiPos_range⟩ :=
     exists_continuous_zero_one_of_isClosed
-      (hWPos_open.preimage continuous_subtype_val).isClosed_compl hC_closed
+      (hWPos_open.preimage continuous_subtypeVal).isClosed_compl hC_closed
       (disjoint_compl_left.mono_right hC_sub)
-  let negK : ↥K_E → ↥K_E := fun v ↦ ⟨-v.1, by
-    change WeakDual.toStrongDual (-v.1) ∈ Metric.closedBall (0 : StrongDual ℝ E) 1
+  let negK : ↥K_E → ↥K_E := fun v ↦ ⟨-v.val, by
+    change WeakDual.toStrongDual (-v.val) ∈ Metric.closedBall (0 : StrongDual ℝ E) 1
     rw [mem_closedBall_zero_iff, map_neg, norm_neg]
-    exact mem_closedBall_zero_iff.mp v.2⟩
-  let psiNeg : C(↥K_E, ℝ) := psiPos.comp ⟨negK, continuous_subtype_val.neg.subtype_mk _⟩
+    exact mem_closedBall_zero_iff.mp v.property⟩
+  let psiNeg : C(↥K_E, ℝ) := psiPos.comp ⟨negK, continuous_subtypeVal.neg.subtype_mk _⟩
   obtain ⟨W₁, hW₁_open, hW₁_eq⟩ := isOpen_induced_iff.mp (isOpen_interior (s := C))
   have hw₀_W₁ : w₀ ∈ W₁ := by
     have : w₀_K ∈ interior C := mem_interior_iff_mem_nhds.mpr hC_nhds
@@ -786,16 +794,16 @@ private noncomputable def elemTensorCLM
     (a : StrongDual ℝ (StrongDual ℝ X)) (b : StrongDual ℝ Y) :
     StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y) :=
   LinearMap.mkContinuous
-    { toFun := fun S ↦ a (b.comp S.1)
+    { toFun := fun S ↦ a (b.comp S.val)
       map_add' := fun S T ↦ by
-        change a (b.comp (S.1 + T.1)) = a (b.comp S.1) + a (b.comp T.1)
+        change a (b.comp (S.val + T.val)) = a (b.comp S.val) + a (b.comp T.val)
         rw [ContinuousLinearMap.comp_add, map_add]
       map_smul' := fun c S ↦ by
-        change a (b.comp (c • S.1)) = c * a (b.comp S.1)
+        change a (b.comp (c • S.val)) = c * a (b.comp S.val)
         rw [ContinuousLinearMap.comp_smul, map_smul, smul_eq_mul] }
     (‖a‖ * ‖b‖)
     fun S ↦ (a.le_opNorm _).trans <|
-      (mul_le_mul_of_nonneg_left (b.opNorm_comp_le S.1) (norm_nonneg a)).trans_eq
+      (mul_le_mul_of_nonneg_left (b.opNorm_comp_le S.val) (norm_nonneg a)).trans_eq
         (mul_assoc _ _ _).symm
 
 private lemma elemTensorCLM_apply
@@ -803,7 +811,7 @@ private lemma elemTensorCLM_apply
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
     (a : StrongDual ℝ (StrongDual ℝ X)) (b : StrongDual ℝ Y)
     (S : ↥(compactOperator (RingHom.id ℝ) X Y)) :
-    elemTensorCLM a b S = a (b.comp S.1) :=
+    elemTensorCLM a b S = a (b.comp S.val) :=
   rfl
 
 private lemma norm_elemTensorCLM_le
@@ -821,7 +829,7 @@ private lemma mem_extremePoints_compactOperator_dual_subset_of_nontrivial
       (0 : StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) 1).extremePoints ℝ) :
     ∃ xStar2 ∈ (Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1).extremePoints ℝ,
       ∃ yStar ∈ (Metric.closedBall (0 : StrongDual ℝ Y) 1).extremePoints ℝ,
-      ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.1) := by
+      ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.val) := by
   have : Nontrivial ↥(compactOperator (RingHom.id ℝ) X Y) :=
     nontrivial_compactOperator_of_nontrivial
   have : Nontrivial (StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) :=
@@ -843,7 +851,8 @@ private lemma mem_extremePoints_compactOperator_dual_subset_of_nontrivial
         ⋂ S : ↥(compactOperator (RingHom.id ℝ) X Y), {Λ | Λ (Φ S) = f S} := by
       ext Λ; simp [ContinuousLinearMap.ext_iff]
     rw [heq]
-    exact isClosed_iInter fun S ↦ isClosed_singleton.preimage (WeakDual.eval_continuous (Φ S))
+    exact isClosed_iInter fun S ↦
+      isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id (Φ S))
   have hFw_comp : IsCompact F_w := (WeakDual.isCompact_closedBall 0 1).inter_right hFw_closed
   have hball_comp : ∀ M ∈ B_w, (WeakDual.toStrongDual M).comp Φ.toContinuousLinearMap ∈
       Metric.closedBall (0 : StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) 1 := by
@@ -879,15 +888,15 @@ private lemma mem_extremePoints_compactOperator_dual_subset_of_nontrivial
   have : Nonempty ↥K₀ := (compactOperatorDualUnitBallProd_nonempty X Y).to_subtype
   obtain ⟨p, σ, hσ_norm, hΛ₀_eq⟩ :=
     ContinuousMap.mem_extremePoints_dual_closedBall_one_iff.mp hΛ₀_strong
-  let xStar2 : StrongDual ℝ (StrongDual ℝ X) := σ • WeakDual.toStrongDual p.1.1
-  let yStar : StrongDual ℝ Y := WeakDual.toStrongDual p.1.2
-  have hf_eval : ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.1) := by
+  let xStar2 : StrongDual ℝ (StrongDual ℝ X) := σ • WeakDual.toStrongDual p.val.1
+  let yStar : StrongDual ℝ Y := WeakDual.toStrongDual p.val.2
+  have hf_eval : ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.val) := by
     intro S
     calc
       f S = (WeakDual.toStrongDual Λ₀) (Φ S) := by rw [← hΛ₀.1.2]; rfl
       _ = (σ • ContinuousMap.evalCLM ℝ p) (Φ S) := by rw [hΛ₀_eq]
-      _ = xStar2 (yStar.comp S.1) := rfl
-  have hp_mem := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
+      _ = xStar2 (yStar.comp S.val) := rfl
+  have hp_mem := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
   have hxStar2_le : ‖xStar2‖ ≤ 1 := by rw [norm_smul, hσ_norm, one_mul]; exact hp_mem.1
   have hyStar_le : ‖yStar‖ ≤ 1 := hp_mem.2
   have hnorm_prod : ‖xStar2‖ * ‖yStar‖ = 1 := by
@@ -896,7 +905,7 @@ private lemma mem_extremePoints_compactOperator_dual_subset_of_nontrivial
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun S ↦ ?_
     rw [hf_eval S, Real.norm_eq_abs, ← Real.norm_eq_abs]
     exact (xStar2.le_opNorm _).trans
-      ((mul_le_mul_of_nonneg_left (yStar.opNorm_comp_le S.1) (norm_nonneg _)).trans_eq
+      ((mul_le_mul_of_nonneg_left (yStar.opNorm_comp_le S.val) (norm_nonneg _)).trans_eq
         (mul_assoc _ _ _).symm)
   have hxStar2_norm : ‖xStar2‖ = 1 := by
     refine le_antisymm hxStar2_le ?_
@@ -936,9 +945,9 @@ private lemma mem_extremePoints_compactOperator_dual_subset_of_nontrivial
     have hg_comb : t₁ • elemTensorCLM xStar2 b₁ + t₂ • elemTensorCLM xStar2 b₂ = f := by
       ext S
       rw [hf_eval S, ← hcomb]
-      change t₁ * xStar2 (b₁.comp S.1) + t₂ * xStar2 (b₂.comp S.1) =
-        xStar2 ((t₁ • b₁ + t₂ • b₂).comp S.1)
-      have hcomp : (t₁ • b₁ + t₂ • b₂).comp S.1 = t₁ • b₁.comp S.1 + t₂ • b₂.comp S.1 := by
+      change t₁ * xStar2 (b₁.comp S.val) + t₂ * xStar2 (b₂.comp S.val) =
+        xStar2 ((t₁ • b₁ + t₂ • b₂).comp S.val)
+      have hcomp : (t₁ • b₁ + t₂ • b₂).comp S.val = t₁ • b₁.comp S.val + t₂ • b₂.comp S.val := by
         ext x; simp
       rw [hcomp, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
     have hg₁_eq := hf.2 (hg_ball b₁ hb₁) (hg_ball b₂ hb₂) ⟨t₁, t₂, ht₁, ht₂, hsum, hg_comb⟩
@@ -958,11 +967,11 @@ private lemma abs_evalProd_le
     {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
     {p : ↥(compactOperatorDualUnitBallProd X Y)} (xStar : StrongDual ℝ X) (y : Y) :
-    |p.1.1 xStar * p.1.2 y| ≤ ‖xStar‖ * ‖y‖ := by
-  have hp := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
-  have h1 : |p.1.1 xStar| ≤ ‖xStar‖ := ((WeakDual.toStrongDual p.1.1).le_opNorm xStar).trans
+    |p.val.1 xStar * p.val.2 y| ≤ ‖xStar‖ * ‖y‖ := by
+  have hp := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
+  have h1 : |p.val.1 xStar| ≤ ‖xStar‖ := ((WeakDual.toStrongDual p.val.1).le_opNorm xStar).trans
     ((mul_le_mul_of_nonneg_right hp.1 (norm_nonneg _)).trans_eq (one_mul _))
-  have h2 : |p.1.2 y| ≤ ‖y‖ := ((WeakDual.toStrongDual p.1.2).le_opNorm y).trans
+  have h2 : |p.val.2 y| ≤ ‖y‖ := ((WeakDual.toStrongDual p.val.2).le_opNorm y).trans
     ((mul_le_mul_of_nonneg_right hp.2 (norm_nonneg _)).trans_eq (one_mul _))
   rw [abs_mul]
   exact mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg _)
@@ -974,11 +983,9 @@ private noncomputable def evalProdYCLM
     Y →L[ℝ] C(↥(compactOperatorDualUnitBallProd X Y), ℝ) :=
   LinearMap.mkContinuous
     { toFun := fun y ↦
-        ⟨fun p ↦ p.1.1 xStar * p.1.2 y,
-          ((WeakDual.eval_continuous xStar).comp
-              (continuous_fst.comp continuous_subtype_val)).mul
-            ((WeakDual.eval_continuous y).comp
-              (continuous_snd.comp continuous_subtype_val))⟩
+        ⟨fun p ↦ p.val.1 xStar * p.val.2 y,
+          (WeakDual.continuous_eval (continuous_fst.comp continuous_subtypeVal) xStar).mul
+            (WeakDual.continuous_eval (continuous_snd.comp continuous_subtypeVal) y)⟩
       map_add' := fun _ _ ↦ by ext p; simp [mul_add]
       map_smul' := fun _ _ ↦ by ext p; simp [mul_left_comm] }
     ‖xStar‖
@@ -992,11 +999,9 @@ private noncomputable def evalProdXCLM
     StrongDual ℝ X →L[ℝ] C(↥(compactOperatorDualUnitBallProd X Y), ℝ) :=
   LinearMap.mkContinuous
     { toFun := fun xStar ↦
-        ⟨fun p ↦ p.1.1 xStar * p.1.2 y,
-          ((WeakDual.eval_continuous xStar).comp
-              (continuous_fst.comp continuous_subtype_val)).mul
-            ((WeakDual.eval_continuous y).comp
-              (continuous_snd.comp continuous_subtype_val))⟩
+        ⟨fun p ↦ p.val.1 xStar * p.val.2 y,
+          (WeakDual.continuous_eval (continuous_fst.comp continuous_subtypeVal) xStar).mul
+            (WeakDual.continuous_eval (continuous_snd.comp continuous_subtypeVal) y)⟩
       map_add' := fun _ _ ↦ by ext p; simp [add_mul]
       map_smul' := fun _ _ ↦ by ext p; simp [mul_assoc] }
     ‖y‖
@@ -1057,7 +1062,7 @@ private lemma cutoff_vanish_Y_of_extreme
       elemTensorCLM x₀Star2 y₀Star)
     (π_Y : C(↥(compactOperatorDualUnitBallProd X Y),
       ↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ Y) 1)))
-    (hπ_Y : ∀ p, (π_Y p).1 = p.1.2)
+    (hπ_Y : ∀ p, (π_Y p).val = p.val.2)
     (W : Set (WeakDual ℝ Y)) (hW_open : IsOpen W) (hy₀_W : StrongDual.toWeakDual y₀Star ∈ W)
     (ψ : C(↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ Y) 1), ℝ))
     (hψ_range : ∀ v, ψ v ∈ Set.Icc (0 : ℝ) 1)
@@ -1074,21 +1079,21 @@ private lemma cutoff_vanish_Y_of_extreme
     (fun n y p ↦ ?_) (fun n y ↦ ?_)
     (tendsto_norming_seq_one hx₀_norm xStar_seq (fun n ↦ (hchoose n).choose_spec.1)
       (fun n ↦ (hchoose n).choose_spec.2))
-  · have hp := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
-    have hx : |p.1.1 (xStar_seq n)| ≤ 1 := ((WeakDual.toStrongDual p.1.1).le_opNorm _).trans
+  · have hp := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
+    have hx : |p.val.1 (xStar_seq n)| ≤ 1 := ((WeakDual.toStrongDual p.val.1).le_opNorm _).trans
       ((mul_le_mul hp.1 (hchoose n).choose_spec.1 (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
-    change |p.1.1 (xStar_seq n) * p.1.2 y| ≤ |(π_Y p).1 y|
+    change |p.val.1 (xStar_seq n) * p.val.2 y| ≤ |(π_Y p).val y|
     rw [abs_mul, hπ_Y p]
     exact (mul_le_mul_of_nonneg_right hx (abs_nonneg _)).trans_eq (one_mul _)
   · let S := rankOneCompact X Y (xStar_seq n) y
     have hPhi : evalProdYCLM (xStar_seq n) y = compactOperatorCMapEmbedding X Y S := by
       ext p
-      change p.1.1 (xStar_seq n) * p.1.2 y =
-        WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1)
+      change p.val.1 (xStar_seq n) * p.val.2 y =
+        WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val)
       rw [comp_rankOneCompact, map_smul, smul_eq_mul, WeakDual.toStrongDual_apply, mul_comm]; rfl
     rw [hPhi]
     have hΛS := DFunLike.congr_fun hΛ_comp S
-    change Λ (compactOperatorCMapEmbedding X Y S) = x₀Star2 (y₀Star.comp S.1) at hΛS
+    change Λ (compactOperatorCMapEmbedding X Y S) = x₀Star2 (y₀Star.comp S.val) at hΛS
     rw [hΛS, comp_rankOneCompact, map_smul, smul_eq_mul, mul_comm]
 
 private lemma cutoff_vanish_X_of_extreme
@@ -1103,7 +1108,7 @@ private lemma cutoff_vanish_X_of_extreme
       elemTensorCLM x₀Star2 y₀Star)
     (π_X : C(↥(compactOperatorDualUnitBallProd X Y),
       ↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1)))
-    (hπ_X : ∀ p, (π_X p).1 = p.1.1)
+    (hπ_X : ∀ p, (π_X p).val = p.val.1)
     (U : Set (WeakDual ℝ (StrongDual ℝ X))) (hU_open : IsOpen U)
     (hx₀_U : StrongDual.toWeakDual x₀Star2 ∈ U)
     (φ : C(↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1), ℝ))
@@ -1122,21 +1127,21 @@ private lemma cutoff_vanish_X_of_extreme
     (fun n xStar p ↦ ?_) (fun n xStar ↦ ?_)
     (tendsto_norming_seq_one hy₀_norm y_seq (fun n ↦ (hchoose n).choose_spec.1)
       (fun n ↦ (hchoose n).choose_spec.2))
-  · have hp := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
-    have hy : |p.1.2 (y_seq n)| ≤ 1 := ((WeakDual.toStrongDual p.1.2).le_opNorm _).trans
+  · have hp := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
+    have hy : |p.val.2 (y_seq n)| ≤ 1 := ((WeakDual.toStrongDual p.val.2).le_opNorm _).trans
       ((mul_le_mul hp.2 (hchoose n).choose_spec.1 (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
-    change |p.1.1 xStar * p.1.2 (y_seq n)| ≤ |(π_X p).1 xStar|
+    change |p.val.1 xStar * p.val.2 (y_seq n)| ≤ |(π_X p).val xStar|
     rw [abs_mul, hπ_X p]
     exact (mul_le_mul_of_nonneg_left hy (abs_nonneg _)).trans_eq (mul_one _)
   · let S := rankOneCompact X Y xStar (y_seq n)
     have hPhi : evalProdXCLM (y_seq n) xStar = compactOperatorCMapEmbedding X Y S := by
       ext p
-      change p.1.1 xStar * p.1.2 (y_seq n) =
-        WeakDual.toStrongDual p.1.1 ((WeakDual.toStrongDual p.1.2).comp S.1)
+      change p.val.1 xStar * p.val.2 (y_seq n) =
+        WeakDual.toStrongDual p.val.1 ((WeakDual.toStrongDual p.val.2).comp S.val)
       rw [comp_rankOneCompact, map_smul, smul_eq_mul, WeakDual.toStrongDual_apply, mul_comm]; rfl
     rw [hPhi]
     have hΛS := DFunLike.congr_fun hΛ_comp S
-    change Λ (compactOperatorCMapEmbedding X Y S) = x₀Star2 (y₀Star.comp S.1) at hΛS
+    change Λ (compactOperatorCMapEmbedding X Y S) = x₀Star2 (y₀Star.comp S.val) at hΛS
     rw [hΛS, comp_rankOneCompact, map_smul, smul_eq_mul]
 
 private lemma abs_prod_cutoff_osc_le
@@ -1145,7 +1150,7 @@ private lemma abs_prod_cutoff_osc_le
     {T : ↥(compactOperator (RingHom.id ℝ) X Y)} {fT ε : ℝ}
     {Gₓ : Set (WeakDual ℝ (StrongDual ℝ X))} {Gᵧ : Set (WeakDual ℝ Y)}
     (hT_G : ∀ p : ↥(compactOperatorDualUnitBallProd X Y),
-      p.1.1 ∈ Gₓ ∧ p.1.2 ∈ Gᵧ → |compactOperatorCMapEmbedding X Y T p - fT| < ε)
+      p.val.1 ∈ Gₓ ∧ p.val.2 ∈ Gᵧ → |compactOperatorCMapEmbedding X Y T p - fT| < ε)
     {U : Set (WeakDual ℝ (StrongDual ℝ X))} {V : Set (WeakDual ℝ Y)}
     (s₁ s₂ : ℝ) (hs₁ : s₁ = 1 ∨ s₁ = -1) (hs₂ : s₂ = 1 ∨ s₂ = -1)
     (hU : ∀ u ∈ U, s₁ • u ∈ Gₓ) (hV : ∀ v ∈ V, s₂ • v ∈ Gᵧ)
@@ -1159,29 +1164,30 @@ private lemma abs_prod_cutoff_osc_le
       (v : WeakDual ℝ Y) ∉ V → ψ v = 0)
     (u : ↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1))
     (v : ↥(WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ Y) 1))
-    (p : ↥(compactOperatorDualUnitBallProd X Y)) (hu_eq : u.1 = p.1.1) (hv_eq : v.1 = p.1.2) :
+    (p : ↥(compactOperatorDualUnitBallProd X Y))
+    (hu_eq : u.val = p.val.1) (hv_eq : v.val = p.val.2) :
     |φ u * ψ v * (compactOperatorCMapEmbedding X Y T p - (s₁ * s₂) * fT)| ≤ φ u * ψ v * ε := by
   by_cases hu : (u : WeakDual ℝ (StrongDual ℝ X)) ∈ U
   · by_cases hv : (v : WeakDual ℝ Y) ∈ V
-    · have hp := (mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2
+    · have hp := (mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property
       have hs1_abs : |s₁| = 1 := hs₁.elim (fun h ↦ by simp [h]) (fun h ↦ by simp [h])
       have hs2_abs : |s₂| = 1 := hs₂.elim (fun h ↦ by simp [h]) (fun h ↦ by simp [h])
-      let q : ↥(compactOperatorDualUnitBallProd X Y) := ⟨(s₁ • p.1.1, s₂ • p.1.2),
-        (mem_compactOperatorDualUnitBallProd X Y (s₁ • p.1.1, s₂ • p.1.2)).mpr
+      let q : ↥(compactOperatorDualUnitBallProd X Y) := ⟨(s₁ • p.val.1, s₂ • p.val.2),
+        (mem_compactOperatorDualUnitBallProd X Y (s₁ • p.val.1, s₂ • p.val.2)).mpr
           ⟨by simpa [WeakDual.real_smul_apply, norm_smul, hs1_abs] using hp.1,
            by simpa [WeakDual.real_smul_apply, norm_smul, hs2_abs] using hp.2⟩⟩
       have hΦq : compactOperatorCMapEmbedding X Y T q =
           (s₁ * s₂) * compactOperatorCMapEmbedding X Y T p := by
         simp only [compactOperatorCMapEmbedding_apply, q]
-        have h1 : WeakDual.toStrongDual (s₁ • p.1.1) = s₁ • WeakDual.toStrongDual p.1.1 := by
+        have h1 : WeakDual.toStrongDual (s₁ • p.val.1) = s₁ • WeakDual.toStrongDual p.val.1 := by
           ext g; rfl
-        have h2 : (WeakDual.toStrongDual (s₂ • p.1.2)).comp T.1 =
-            s₂ • ((WeakDual.toStrongDual p.1.2).comp T.1) := by ext x; rfl
+        have h2 : (WeakDual.toStrongDual (s₂ • p.val.2)).comp T.val =
+            s₂ • ((WeakDual.toStrongDual p.val.2).comp T.val) := by ext x; rfl
         rw [h1, h2, map_smul, smul_apply, smul_eq_mul, smul_eq_mul]; ring
       have hlt_q : |(s₁ * s₂) * compactOperatorCMapEmbedding X Y T p - fT| < ε := by
         rw [← hΦq]; refine hT_G q ⟨?_, ?_⟩
-        · dsimp only [q]; rw [← hu_eq]; exact hU u.1 hu
-        · dsimp only [q]; rw [← hv_eq]; exact hV v.1 hv
+        · dsimp only [q]; rw [← hu_eq]; exact hU u.val hu
+        · dsimp only [q]; rw [← hv_eq]; exact hV v.val hv
       have hlt : |compactOperatorCMapEmbedding X Y T p - (s₁ * s₂) * fT| < ε := by
         have hrew : compactOperatorCMapEmbedding X Y T p - (s₁ * s₂) * fT =
             (s₁ * s₂) * ((s₁ * s₂) * compactOperatorCMapEmbedding X Y T p - fT) := by
@@ -1229,7 +1235,7 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
     {y₀Star : StrongDual ℝ Y}
     (hy₀_ext : y₀Star ∈ (Metric.closedBall (0 : StrongDual ℝ Y) 1).extremePoints ℝ)
     {f : StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)}
-    (hf_eq : ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = x₀Star2 (y₀Star.comp S.1)) :
+    (hf_eq : ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = x₀Star2 (y₀Star.comp S.val)) :
     f ∈ (Metric.closedBall
       (0 : StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) 1).extremePoints ℝ := by
   have : Nontrivial (StrongDual ℝ X) := nontrivial_strongDual_of_nontrivial
@@ -1240,9 +1246,9 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
   have hf_le : ‖f‖ ≤ 1 := by
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun S ↦ ?_
     rw [one_mul, hf_eq S, Real.norm_eq_abs, ← Real.norm_eq_abs]
-    calc ‖x₀Star2 (y₀Star.comp S.1)‖ ≤ ‖x₀Star2‖ * ‖y₀Star.comp S.1‖ := x₀Star2.le_opNorm _
+    calc ‖x₀Star2 (y₀Star.comp S.val)‖ ≤ ‖x₀Star2‖ * ‖y₀Star.comp S.val‖ := x₀Star2.le_opNorm _
       _ ≤ 1 * (‖y₀Star‖ * ‖S‖) := by
-        rw [hx₀_norm]; exact mul_le_mul_of_nonneg_left (y₀Star.opNorm_comp_le S.1) zero_le_one
+        rw [hx₀_norm]; exact mul_le_mul_of_nonneg_left (y₀Star.opNorm_comp_le S.val) zero_le_one
       _ = ‖S‖ := by rw [hy₀_norm, one_mul, one_mul]
   have hf_norm : ‖f‖ = 1 := by
     refine le_antisymm hf_le (le_of_forall_pos_lt_add fun ε hε ↦ ?_)
@@ -1289,13 +1295,13 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
   let K_Y : Set (WeakDual ℝ Y) :=
     WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ Y) 1
   let π_X : C(↥K₀, ↥K_X) :=
-    ⟨fun p ↦ ⟨p.1.1, mem_closedBall_zero_iff.mpr
-        ((mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2).1⟩,
-      (continuous_fst.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun p ↦ ⟨p.val.1, mem_closedBall_zero_iff.mpr
+        ((mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property).1⟩,
+      (continuous_fst.comp continuous_subtypeVal).subtype_mk _⟩
   let π_Y : C(↥K₀, ↥K_Y) :=
-    ⟨fun p ↦ ⟨p.1.2, mem_closedBall_zero_iff.mpr
-        ((mem_compactOperatorDualUnitBallProd X Y p.1).mp p.2).2⟩,
-      (continuous_snd.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun p ↦ ⟨p.val.2, mem_closedBall_zero_iff.mpr
+        ((mem_compactOperatorDualUnitBallProd X Y p.val).mp p.property).2⟩,
+      (continuous_snd.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨xStar₀, _, hxStar₀_val⟩ := exists_closedBall_apply_gt hx₀_norm (r := 3 / 4) (by norm_num)
   obtain ⟨y₀, _, hy₀_val⟩ := exists_closedBall_apply_gt hy₀_norm (r := 3 / 4) (by norm_num)
   let S₀ := rankOneCompact X Y xStar₀ y₀
@@ -1356,8 +1362,8 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
       ∀ g : C(↥K₀, ℝ), μ ((pPos + pNeg) * g) = μ g := fun μ hμX hμY g ↦ by
     let sX := phiPos.comp π_X + phiNeg.comp π_X
     have hdec : g - (pPos + pNeg) * g = phiRem.comp π_X * g + psiRem.comp π_Y * (sX * g) := by
-      ext p; simp only [ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.mul_apply,
-        ContinuousMap.comp_apply, phiRem, psiRem, sX, pPos, pNeg, ContinuousMap.coe_one,
+      ext p; simp only [_root_.sub_apply, _root_.add_apply, _root_.mul_apply,
+        ContinuousMap.comp_apply, phiRem, psiRem, sX, pPos, pNeg, FunLike.coe_one,
         Pi.one_apply]; ring
     have h1 : μ (phiRem.comp π_X * g) = 0 := DFunLike.congr_fun hμX g
     have h2 : μ (psiRem.comp π_Y * (sX * g)) = 0 := DFunLike.congr_fun hμY (sX * g)
@@ -1366,8 +1372,8 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
     change |(pPos - pNeg) p| ≤ 1
     have hfac : (pPos - pNeg) p = (phiPos (π_X p) - phiNeg (π_X p)) *
         (psiPos (π_Y p) - psiNeg (π_Y p)) := by
-      simp only [pPos, pNeg, ContinuousMap.sub_apply, ContinuousMap.add_apply,
-        ContinuousMap.mul_apply, ContinuousMap.comp_apply]; ring
+      simp only [pPos, pNeg, _root_.sub_apply, _root_.add_apply,
+        _root_.mul_apply, ContinuousMap.comp_apply]; ring
     have hX : |phiPos (π_X p) - phiNeg (π_X p)| ≤ 1 := abs_le.mpr
       ⟨by linarith [(hphiPos_range (π_X p)).1, (hphiNeg_range (π_X p)).2],
        by linarith [(hphiPos_range (π_X p)).2, (hphiNeg_range (π_X p)).1]⟩
@@ -1376,7 +1382,7 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
        by linarith [(hpsiPos_range (π_Y p)).2, (hpsiNeg_range (π_Y p)).1]⟩
     rw [hfac, abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hX).trans hY
   have hosc : ∀ T : ↥(compactOperator (RingHom.id ℝ) X Y),
-      (∀ p : ↥K₀, p.1.1 ∈ Gₓ ∧ p.1.2 ∈ Gᵧ → |Φ T p - f T| < ε) →
+      (∀ p : ↥K₀, p.val.1 ∈ Gₓ ∧ p.val.2 ∈ Gᵧ → |Φ T p - f T| < ε) →
       ‖(pPos + pNeg) * Φ T - f T • (pPos - pNeg)‖ ≤ ε := fun T hT_G ↦
     (ContinuousMap.norm_le _ hε.le).mpr fun p ↦ by
       change |(pPos + pNeg) p * Φ T p - f T * (pPos - pNeg) p| ≤ ε
@@ -1386,8 +1392,8 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
           phiNeg u * psiNeg v * (Φ T p - ((-1) * (-1)) * f T) +
           phiPos u * psiNeg v * (Φ T p - (1 * (-1)) * f T) +
           phiNeg u * psiPos v * (Φ T p - ((-1) * 1) * f T) := by
-        simp only [pPos, pNeg, u, v, ContinuousMap.add_apply, ContinuousMap.sub_apply,
-          ContinuousMap.mul_apply, ContinuousMap.comp_apply]; ring
+        simp only [pPos, pNeg, u, v, _root_.add_apply, _root_.sub_apply,
+          _root_.mul_apply, ContinuousMap.comp_apply]; ring
       have hU₁ : ∀ x ∈ UPos, (1 : ℝ) • x ∈ Gₓ := fun x hx ↦ by rw [one_smul]; exact hUPos_Gₓ hx
       have hU₂ : ∀ x ∈ -UPos, (-1 : ℝ) • x ∈ Gₓ :=
         fun x hx ↦ by rw [neg_one_smul]; exact hUPos_Gₓ (Set.mem_neg.mp hx)
@@ -1414,9 +1420,9 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
       have h1234 := (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans
         (add_le_add ((abs_add_le _ _).trans (add_le_add hpp hmm)) hpm)) hmp)
       exact h1234.trans (le_trans (le_of_eq (by ring)) hsum_le)
-  have hS_G : ∀ p : ↥K₀, p.1.1 ∈ Gₓ ∧ p.1.2 ∈ Gᵧ → |Φ S p - f S| < ε := fun p hp ↦
+  have hS_G : ∀ p : ↥K₀, p.val.1 ∈ Gₓ ∧ p.val.2 ∈ Gᵧ → |Φ S p - f S| < ε := fun p hp ↦
     ((hO_eq ▸ hG_sub hp : p ∈ O_sub)).1
-  have hS₀_G : ∀ p : ↥K₀, p.1.1 ∈ Gₓ ∧ p.1.2 ∈ Gᵧ → |Φ S₀ p - f S₀| < ε := fun p hp ↦
+  have hS₀_G : ∀ p : ↥K₀, p.val.1 ∈ Gₓ ∧ p.val.2 ∈ Gᵧ → |Φ S₀ p - f S₀| < ε := fun p hp ↦
     ((hO_eq ▸ hG_sub hp : p ∈ O_sub)).2
   let α₁ : ℝ := Λ₁ (pPos - pNeg); let α₂ : ℝ := Λ₂ (pPos - pNeg)
   have hα₁_le : |α₁| ≤ 1 := (Λ₁.le_opNorm _).trans
@@ -1427,7 +1433,7 @@ private lemma compactOperator_dual_mem_extremePoints_of_nontrivial
       (μ : StrongDual ℝ C(↥K₀, ℝ)), μ.comp Φ.toContinuousLinearMap = g → ‖μ‖ ≤ 1 →
       (∀ h : C(↥K₀, ℝ), μ ((pPos + pNeg) * h) = μ h) →
       ∀ (T : ↥(compactOperator (RingHom.id ℝ) X Y)),
-      (∀ p : ↥K₀, p.1.1 ∈ Gₓ ∧ p.1.2 ∈ Gᵧ → |Φ T p - f T| < ε) →
+      (∀ p : ↥K₀, p.val.1 ∈ Gₓ ∧ p.val.2 ∈ Gᵧ → |Φ T p - f T| < ε) →
       |g T - μ (pPos - pNeg) * f T| ≤ ε := fun g μ hμ_comp hμ_le hμ_cut T hT_G ↦ by
     have hEq : g T - μ (pPos - pNeg) * f T = μ ((pPos + pNeg) * Φ T - f T • (pPos - pNeg)) := by
       have hgT : g T = μ (Φ T) := by
@@ -1448,7 +1454,7 @@ nontrivial real normed spaces `X` and `Y`, a continuous linear functional
 `(Metric.closedBall 0 1).extremePoints ℝ` if and only if there exist extreme points
 `xStar2 ∈ (Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1).extremePoints ℝ` and
 `yStar ∈ (Metric.closedBall (0 : StrongDual ℝ Y) 1).extremePoints ℝ` such that
-`f S = xStar2 (yStar.comp S.1)` for all compact operators `S`. -/
+`f S = xStar2 (yStar.comp S.val)` for all compact operators `S`. -/
 theorem ruess_stegall_extremePoints_compactOperator_dual_of_nontrivial
     {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [Nontrivial X]
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] [Nontrivial Y]
@@ -1457,7 +1463,7 @@ theorem ruess_stegall_extremePoints_compactOperator_dual_of_nontrivial
       (0 : StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) 1).extremePoints ℝ ↔
       ∃ xStar2 ∈ (Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1).extremePoints ℝ,
         ∃ yStar ∈ (Metric.closedBall (0 : StrongDual ℝ Y) 1).extremePoints ℝ,
-        ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.1) :=
+        ∀ S : ↥(compactOperator (RingHom.id ℝ) X Y), f S = xStar2 (yStar.comp S.val) :=
   ⟨mem_extremePoints_compactOperator_dual_subset_of_nontrivial,
     fun ⟨_, hx, _, hy, heq⟩ ↦ compactOperator_dual_mem_extremePoints_of_nontrivial hx hy heq⟩
 

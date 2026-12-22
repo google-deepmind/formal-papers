@@ -7,8 +7,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Algebra.Field.ZMod
 
-import PaperLib.Combinatorics.LasonNullstellensatz
 import Mathlib.Algebra.BigOperators.Finsupp.Basic
+import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.Data.Sym.Card
@@ -22,7 +22,7 @@ import Mathlib.Tactic
 
 This module defines the point--hyperplane orthogonality incidence matrix over arbitrary index
 and coefficient semirings, establishes linear independence of bounded-degree monomial evaluations
-over prime fields `ZMod p` via Lasoń's generalized Combinatorial Nullstellensatz, and proves the
+over prime fields `ZMod p` via the Combinatorial Nullstellensatz, and proves the
 Goethals--Delsarte / MacWilliams--Mann / Smith rank formula for the point--hyperplane incidence
 matrix over `ZMod p` (`p` prime, `1 ≤ n`) using standard Lean axioms.
 
@@ -40,6 +40,11 @@ matrix over `ZMod p` (`p` prime, `1 ≤ n`) using standard Lean axioms.
 - `Matrix.rank_pointHyperplane_zero`: exact rank `1` when `n = 0`, showing necessity of `1 ≤ n`.
 - `Matrix.rank_pointHyperplane_zmod_two_one`, `Matrix.rank_pointHyperplane_zmod_two_two`,
   `Matrix.rank_pointHyperplane_zmod_three_two`: concrete rank witnesses over `ZMod 2` and `ZMod 3`.
+
+## References
+
+* Manik Dhar, Zeev Dvir, *Proof of the Kakeya set conjecture over rings of integers modulo
+  square-free $N$*, arXiv:2011.11225 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,19 +113,19 @@ section MonomialEvaluation
 tuples `m : Fin n → ℕ` with `∀ i, m i < p` are linearly independent. -/
 theorem linearIndependent_monomialEval_zmod (p : ℕ) [Fact p.Prime] (n : ℕ) :
     LinearIndependent (ZMod p)
-      (fun (m : {m : Fin n → ℕ // ∀ i, m i < p}) (x : Fin n → ZMod p) ↦ ∏ i, x i ^ (m.1 i)) := by
+      (fun (m : {m : Fin n → ℕ // ∀ i, m i < p}) (x : Fin n → ZMod p) ↦ ∏ i, x i ^ (m.val i)) := by
   classical
   rw [linearIndependent_iff']
   intro s c hsum m hm
   let toFinsupp : {m : Fin n → ℕ // ∀ i, m i < p} → (Fin n →₀ ℕ) :=
-    fun k ↦ Finsupp.equivFunOnFinite.symm k.1
+    fun k ↦ Finsupp.equivFunOnFinite.symm k.val
   have h_inj : Function.Injective toFinsupp :=
     Finsupp.equivFunOnFinite.symm.injective.comp Subtype.val_injective
   let f : MvPolynomial (Fin n) (ZMod p) := ∑ k ∈ s, MvPolynomial.monomial (toFinsupp k) (c k)
   have hf_eval (x : Fin n → ZMod p) : MvPolynomial.eval x f = 0 := by
     have hx := congrArg (fun (F : (Fin n → ZMod p) → ZMod p) ↦ F x) hsum
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx
-    have hev : MvPolynomial.eval x f = ∑ k ∈ s, c k * ∏ i : Fin n, x i ^ (k.1 i) := by
+    have hev : MvPolynomial.eval x f = ∑ k ∈ s, c k * ∏ i : Fin n, x i ^ (k.val i) := by
       simp only [f, map_sum, MvPolynomial.eval_monomial]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       congr 1
@@ -132,10 +137,10 @@ theorem linearIndependent_monomialEval_zmod (p : ℕ) [Fact p.Prime] (n : ℕ) :
       f.coeff (toFinsupp k) = if k ∈ s then c k else 0 := by
     simp only [f, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
     have hsum_ite :
-        (∑ x ∈ s, if toFinsupp x = toFinsupp k then c x else 0) =
-          ∑ x ∈ s, if x = k then c x else 0 :=
+        (∑ x ∈ s, if toFinsupp k = toFinsupp x then c x else 0) =
+          ∑ x ∈ s, if k = x then c x else 0 :=
       Finset.sum_congr rfl fun x _ ↦ by simp only [h_inj.eq_iff]
-    rw [hsum_ite, Finset.sum_ite_eq']
+    rw [hsum_ite, Finset.sum_ite_eq]
   by_contra hc
   have hfm : f.coeff (toFinsupp m) ≠ 0 := by
     simpa [hf_coeff m, hm] using hc
@@ -146,20 +151,18 @@ theorem linearIndependent_monomialEval_zmod (p : ℕ) [Fact p.Prime] (n : ℕ) :
     refine le_antisymm ?_ (MvPolynomial.le_totalDegree ht_supp)
     rw [MvPolynomial.totalDegree]
     exact Finset.sup_le fun u hu ↦ ht_max u hu
-  have ht_max_mon : f.IsMaximalMonomial t :=
-    MvPolynomial.isMaximalMonomial_of_totalDegree_eq ht_coeff hdeg
   have ht_mem_range : ∃ k ∈ s, toFinsupp k = t := by
     by_contra hnone
     push Not at hnone
     apply ht_coeff
     simp only [f, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-    exact Finset.sum_eq_zero fun k hk ↦ ite_eq_right (fun hkt ↦ absurd hkt (hnone k hk))
+    exact Finset.sum_eq_zero fun k hk ↦ ite_eq_right (fun htk ↦ absurd htk.symm (hnone k hk))
   obtain ⟨k, _, hkt⟩ := ht_mem_range
   have htS : ∀ i : Fin n, t i < #(Finset.univ : Finset (ZMod p)) := fun i ↦ by
     rw [Finset.card_univ, ZMod.card, ← hkt]
-    exact k.2 i
-  obtain ⟨x, _, hx_ne⟩ := MvPolynomial.exists_eval_ne_zero_of_isMaximalMonomial
-    ht_max_mon (fun _ ↦ Finset.univ) htS
+    exact k.property i
+  obtain ⟨x, _, hx_ne⟩ := MvPolynomial.combinatorial_nullstellensatz_exists_eval_ne_zero
+    f t ht_coeff hdeg (fun _ ↦ Finset.univ) htS
   exact hx_ne (hf_eval x)
 
 end MonomialEvaluation
@@ -230,12 +233,12 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
       omega
   have hD_lt : ∀ m ∈ D, ∀ i : Fin n, m i < p :=
     fun m hmD ↦ hM_lt m (Finset.mem_insert_of_mem hmD)
-  have h_li_M : LinearIndependent (ZMod p) (fun m : M ↦ mon m.1) := by
-    let emb : M → {m : Fin n → ℕ // ∀ i, m i < p} := fun m ↦ ⟨m.1, hM_lt m.1 m.2⟩
+  have h_li_M : LinearIndependent (ZMod p) (fun m : M ↦ mon m.val) := by
+    let emb : M → {m : Fin n → ℕ // ∀ i, m i < p} := fun m ↦ ⟨m.val, hM_lt m.val m.property⟩
     have hemb : Function.Injective emb := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
     exact (linearIndependent_monomialEval_zmod p n).comp emb hemb
-  have h_li_D : LinearIndependent (ZMod p) (fun m : D ↦ mon m.1) := by
-    let emb : D → {m : Fin n → ℕ // ∀ i, m i < p} := fun m ↦ ⟨m.1, hD_lt m.1 m.2⟩
+  have h_li_D : LinearIndependent (ZMod p) (fun m : D ↦ mon m.val) := by
+    let emb : D → {m : Fin n → ℕ // ∀ i, m i < p} := fun m ↦ ⟨m.val, hD_lt m.val m.property⟩
     have hemb : Function.Injective emb := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
     exact (linearIndependent_monomialEval_zmod p n).comp emb hemb
   have hM_card : Fintype.card M = (p + n - 2).choose (n - 1) + 1 := by
@@ -244,7 +247,7 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
     have heq : p - 1 + n - 1 = p + n - 2 := by omega
     rw [heq]
   let V : Submodule (ZMod p) ((Fin n → ZMod p) → ZMod p) :=
-    Submodule.span (ZMod p) (Set.range fun m : M ↦ mon m.1)
+    Submodule.span (ZMod p) (Set.range fun m : M ↦ mon m.val)
   let C : Submodule (ZMod p) ((Fin n → ZMod p) → ZMod p) :=
     Submodule.span (ZMod p) (Set.range W.col)
   have hfinrank_V : Module.finrank (ZMod p) V = (p + n - 2).choose (n - 1) + 1 := by
@@ -256,7 +259,8 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
       pow_zero, Finset.prod_const_one, g, ZMod.pow_card_sub_one]
     by_cases hxy : x ⬝ᵥ y = 0 <;> simp [hxy]
   have hg_expand (y : Fin n → ZMod p) :
-      g y = ∑ m : D, ((Nat.multinomial Finset.univ m.1 : ZMod p) * ∏ i, y i ^ m.1 i) • mon m.1 := by
+      g y = ∑ m : D, ((Nat.multinomial Finset.univ m.val : ZMod p) * ∏ i,
+        y i ^ m.val i) • mon m.val := by
     ext x
     simp only [g, dotProduct_pow_pred_eq_sum_piAntidiag, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, mon]
@@ -271,7 +275,7 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
     · exact Submodule.subset_span ⟨⟨0, Finset.mem_insert_self 0 D⟩, rfl⟩
     · rw [hg_expand y]
       refine Submodule.sum_mem V fun m _ ↦ Submodule.smul_mem V _ ?_
-      exact Submodule.subset_span ⟨⟨m.1, Finset.mem_insert_of_mem m.2⟩, rfl⟩
+      exact Submodule.subset_span ⟨⟨m.val, Finset.mem_insert_of_mem m.property⟩, rfl⟩
   have hmon0_mem_C : mon 0 ∈ C := by
     have h0 : W.col 0 = mon 0 := by
       ext x
@@ -284,7 +288,7 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
     rw [hgy]
     exact Submodule.sub_mem C hmon0_mem_C (Submodule.subset_span ⟨y, rfl⟩)
   let V₀ : Submodule (ZMod p) ((Fin n → ZMod p) → ZMod p) :=
-    Submodule.span (ZMod p) (Set.range fun m : D ↦ mon m.1)
+    Submodule.span (ZMod p) (Set.range fun m : D ↦ mon m.val)
   let U₀ : Submodule (ZMod p) ((Fin n → ZMod p) → ZMod p) :=
     Submodule.span (ZMod p) (Set.range g)
   have hU₀_le_C : U₀ ≤ C := by
@@ -309,7 +313,7 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
         trivial
       exact hmem
     obtain ⟨ψ, hψ_ne, hψ_ker⟩ := Submodule.exists_le_ker_of_lt_top (U₀.comap V₀.subtype) hlt
-    let c : D → ZMod p := fun m ↦ ψ ⟨mon m.1, Submodule.subset_span ⟨m, rfl⟩⟩
+    let c : D → ZMod p := fun m ↦ ψ ⟨mon m.val, Submodule.subset_span ⟨m, rfl⟩⟩
     have hc_ne : ∃ m₀ : D, c m₀ ≠ 0 := by
       by_contra hall
       push Not at hall
@@ -332,42 +336,43 @@ theorem rank_pointHyperplane_zmod_prime (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
         rw [map_smul, ihx', smul_zero]
     obtain ⟨m₀, hm₀⟩ := hc_ne
     have hψ_eval (y : Fin n → ZMod p) :
-        ∑ m : D, (c m * (Nat.multinomial Finset.univ m.1 : ZMod p)) * (∏ i, y i ^ m.1 i) = 0 := by
+        ∑ m : D, (c m * (Nat.multinomial Finset.univ m.val : ZMod p)) * (∏ i, y i ^ m.val i) =
+          0 := by
       have hg_sub : (⟨g y, hU₀_le_V₀ (Submodule.subset_span ⟨y, rfl⟩)⟩ : V₀) ∈
           U₀.comap V₀.subtype := Submodule.subset_span ⟨y, rfl⟩
       have hψg : ψ ⟨g y, hU₀_le_V₀ (Submodule.subset_span ⟨y, rfl⟩)⟩ = 0 :=
         LinearMap.mem_ker.mp (hψ_ker hg_sub)
       have hvec : (⟨g y, hU₀_le_V₀ (Submodule.subset_span ⟨y, rfl⟩)⟩ : V₀) =
-          ∑ m : D, ((Nat.multinomial Finset.univ m.1 : ZMod p) * ∏ i, y i ^ m.1 i) •
-            (⟨mon m.1, Submodule.subset_span ⟨m, rfl⟩⟩ : V₀) := by
+          ∑ m : D, ((Nat.multinomial Finset.univ m.val : ZMod p) * ∏ i, y i ^ m.val i) •
+            (⟨mon m.val, Submodule.subset_span ⟨m, rfl⟩⟩ : V₀) := by
         apply Subtype.ext
         simpa only [Submodule.coe_sum, SetLike.val_smul] using hg_expand y
       rw [hvec, map_sum] at hψg
       simp_rw [map_smul, smul_eq_mul] at hψg
       rw [← hψg]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      change (c m * (Nat.multinomial Finset.univ m.1 : ZMod p)) * (∏ i, y i ^ m.1 i) =
-        ((Nat.multinomial Finset.univ m.1 : ZMod p) * ∏ i, y i ^ m.1 i) * c m
+      change (c m * (Nat.multinomial Finset.univ m.val : ZMod p)) * (∏ i, y i ^ m.val i) =
+        ((Nat.multinomial Finset.univ m.val : ZMod p) * ∏ i, y i ^ m.val i) * c m
       ring
-    have hcomb : ∑ m : D, (c m * (Nat.multinomial Finset.univ m.1 : ZMod p)) • mon m.1 = 0 := by
+    have hcomb : ∑ m : D, (c m * (Nat.multinomial Finset.univ m.val : ZMod p)) • mon m.val = 0 := by
       ext y
       simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mon] using
         hψ_eval y
     have hcoeff_zero := Fintype.linearIndependent_iff.mp h_li_D
-      (fun m ↦ c m * (Nat.multinomial Finset.univ m.1 : ZMod p)) hcomb m₀
-    have hmult_ne : (Nat.multinomial Finset.univ m₀.1 : ZMod p) ≠ 0 :=
-      multinomial_zmod_ne_zero p (Finset.mem_piAntidiag.mp m₀.2).1
+      (fun m ↦ c m * (Nat.multinomial Finset.univ m.val : ZMod p)) hcomb m₀
+    have hmult_ne : (Nat.multinomial Finset.univ m₀.val : ZMod p) ≠ 0 :=
+      multinomial_zmod_ne_zero p (Finset.mem_piAntidiag.mp m₀.property).1
     exact hm₀ ((mul_eq_zero.mp hcoeff_zero).resolve_right hmult_ne)
   have hV_le_C : V ≤ C := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨m, rfl⟩
     dsimp only
-    rcases Finset.mem_insert.mp m.2 with hm0 | hmD
+    rcases Finset.mem_insert.mp m.property with hm0 | hmD
     · rw [hm0]
       exact hmon0_mem_C
-    · exact hU₀_le_C (hV₀_le_U₀ (Submodule.subset_span ⟨⟨m.1, hmD⟩, rfl⟩))
+    · exact hU₀_le_C (hV₀_le_U₀ (Submodule.subset_span ⟨⟨m.val, hmD⟩, rfl⟩))
   have hC_eq_V : C = V := le_antisymm hC_le_V hV_le_C
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [← finrank_span_range_col]
   change Module.finrank (ZMod p) C = _
   rw [hC_eq_V, hfinrank_V]
 

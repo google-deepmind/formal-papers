@@ -55,6 +55,11 @@ difference equations $x(n + 2) = p(n)\,x(n + 1) + q(n)\,x(n)$:
 * `DifferenceEquation.exists_variation_backward`,
   `DifferenceEquation.exists_variation_subdominant`,
   `DifferenceEquation.exists_variation_dominant`
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -109,7 +109,7 @@ private lemma mem_neighborInKW {G : SimpleGraph V} {u w : V} {B : Finset V} :
 
 private lemma induce_neighborSet_ncard_eq_kw (G : SimpleGraph V) (S : Finset V)
     (v : (S : Set V)) :
-    ((G.induce (S : Set V)).neighborSet v).ncard = (neighborInKW G v.1 S).card := by
+    ((G.induce (S : Set V)).neighborSet v).ncard = (neighborInKW G v.val S).card := by
   classical
   rw [← Set.ncard_image_of_injective _ Subtype.val_injective, ← Set.ncard_coe_finset]
   congr 1; ext w
@@ -187,18 +187,18 @@ private lemma card_indepSetsIn_le (G : SimpleGraph V) {δ : ℝ} (hδ1 : δ ≤ 
             (Finset.card_filter_le _ _).trans (by simp)
           simpa using h1
         · obtain ⟨w, hw_deg⟩ := hdeg T Finset.Subset.rfl hTm.le
-          let T' := T.erase w.1
-          let N_w := neighborInKW G w.1 T
-          have hw_not_Nw : w.1 ∉ N_w := fun h ↦ G.loopless.irrefl w.1 (mem_neighborInKW.mp h).2
-          have hins_sub : insert w.1 N_w ⊆ T :=
-            Finset.insert_subset w.2 fun _ h ↦ (mem_neighborInKW.mp h).1
-          let U := T \ insert w.1 N_w
+          let T' := T.erase w.val
+          let N_w := neighborInKW G w.val T
+          have hw_not_Nw : w.val ∉ N_w := fun h ↦ G.loopless.irrefl w.val (mem_neighborInKW.mp h).2
+          have hins_sub : insert w.val N_w ⊆ T :=
+            Finset.insert_subset w.property fun _ h ↦ (mem_neighborInKW.mp h).1
+          let U := T \ insert w.val N_w
           have hUT' : U ⊆ T' := fun x hx ↦ by
             simp only [U, Finset.mem_sdiff, Finset.mem_insert, not_or] at hx
             exact Finset.mem_erase.mpr ⟨hx.2.1, hx.1⟩
-          have hT'T : T' ⊆ T := Finset.erase_subset w.1 T
+          have hT'T : T' ⊆ T := Finset.erase_subset w.val T
           have hT'c : T'.card + 1 = T.card := by
-            rw [Finset.card_erase_of_mem w.2]; omega
+            rw [Finset.card_erase_of_mem w.property]; omega
           have hUc_nat : U.card + (1 + N_w.card) = T.card := by
             have h := Finset.card_sdiff_add_card_eq_card hins_sub
             rw [Finset.card_insert_of_notMem hw_not_Nw, add_comm N_w.card 1] at h
@@ -221,23 +221,23 @@ private lemma card_indepSetsIn_le (G : SimpleGraph V) {δ : ℝ} (hδ1 : δ ≤ 
             (fun S hSU ↦ hdeg S (hSU.trans (hUT'.trans hT'T))) hU_decay
           have hihT' := ih T'.card (by omega) T' (r' + 1) (k' + 1) rfl
             (fun S hST' ↦ hdeg S (hST'.trans hT'T)) hT'_decay
-          let A := (indepSetsIn G T (k' + 1)).filter (fun I ↦ w.1 ∈ I)
-          let B := (indepSetsIn G T (k' + 1)).filter (fun I ↦ w.1 ∉ I)
+          let A := (indepSetsIn G T (k' + 1)).filter (fun I ↦ w.val ∈ I)
+          let B := (indepSetsIn G T (k' + 1)).filter (fun I ↦ w.val ∉ I)
           have hAB : A.card + B.card = (indepSetsIn G T (k' + 1)).card :=
-            Finset.card_filter_add_card_filter_not (fun I ↦ w.1 ∈ I)
+            Finset.card_filter_add_card_filter_not (fun I ↦ w.val ∈ I)
           have hB_le : B.card ≤ (indepSetsIn G T' (k' + 1)).card :=
             Finset.card_le_card fun I hI ↦ by
               simp only [B, indepSetsIn, Finset.mem_filter, Finset.mem_powersetCard] at hI ⊢
               exact ⟨⟨fun x hx ↦ Finset.mem_erase.mpr ⟨fun h ↦ hI.2 (h ▸ hx), hI.1.1.1 hx⟩,
                 hI.1.1.2⟩, hI.1.2⟩
           have hA_le : A.card ≤ (indepSetsIn G U k').card := by
-            refine Finset.card_le_card_of_injOn (fun I ↦ I.erase w.1) (fun I hI ↦ ?_)
+            refine Finset.card_le_card_of_injOn (fun I ↦ I.erase w.val) (fun I hI ↦ ?_)
               (fun I₁ hI₁ I₂ hI₂ heq ↦ ?_)
             · simp only [Finset.mem_coe, A, indepSetsIn, Finset.mem_filter,
                 Finset.mem_powersetCard] at hI ⊢
               obtain ⟨⟨⟨hIT, hIc⟩, hIind⟩, hwI⟩ := hI
               refine ⟨⟨fun x hx ↦ ?_, by rw [Finset.card_erase_of_mem hwI, hIc]; omega⟩,
-                hIind.mono (fun x hx ↦ Finset.erase_subset w.1 I hx)⟩
+                hIind.mono (fun x hx ↦ Finset.erase_subset w.val I hx)⟩
               obtain ⟨hxw, hxI⟩ := Finset.mem_erase.mp hx
               simp only [U, N_w, Finset.mem_sdiff, Finset.mem_insert, mem_neighborInKW, not_or]
               exact ⟨hIT hxI, hxw, fun h ↦ hIind hwI hxI hxw.symm h.2⟩
@@ -287,7 +287,7 @@ theorem kleitman_winston_container_bound [Fintype V] (G : SimpleGraph V)
     have h2 : (1 - δ) ^ r ≤ Real.exp (-(δ * (r : ℝ))) := by
       calc (1 - δ) ^ r
           ≤ (Real.exp (-δ)) ^ r := pow_le_pow_left₀ (by linarith) h1 r
-        _ = Real.exp (-(δ * (r : ℝ))) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-(δ * (r : ℝ))) := by rw [← Real.exp_natCast_mul]; congr 1; ring
     have h3 : Real.exp (-(δ * (r : ℝ))) ≤ (m : ℝ) / (n : ℝ) := by
       calc Real.exp (-(δ * (r : ℝ)))
           ≤ Real.exp (-Real.log ((n : ℝ) / m)) := Real.exp_le_exp.mpr (by linarith)

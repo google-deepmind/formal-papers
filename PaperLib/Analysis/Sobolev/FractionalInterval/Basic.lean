@@ -67,7 +67,7 @@ private lemma ennreal_add_sq_le (p q : ℝ≥0∞) : (p + q) ^ 2 ≤ 2 * p ^ 2 +
 
 private lemma enorm_add_sq_le {H : Type*} [SeminormedAddCommGroup H] (x y : H) :
     ‖x + y‖ₑ ^ 2 ≤ 2 * ‖x‖ₑ ^ 2 + 2 * ‖y‖ₑ ^ 2 :=
-  (pow_le_pow_left' (eNorm_add_le x y) 2).trans (ennreal_add_sq_le ‖x‖ₑ ‖y‖ₑ)
+  (pow_le_pow_left (eNorm_add_le x y) 2).trans (ennreal_add_sq_le ‖x‖ₑ ‖y‖ₑ)
 
 private lemma measurable_prod_slice {α : Type*} [MeasurableSpace α] {f : ℝ → ℝ → α}
     (hf : Measurable fun p : ℝ × ℝ ↦ f p.1 p.2) (t : ℝ) : Measurable (f t) :=
@@ -400,7 +400,8 @@ theorem memLp_two_of_leftHardyEnergy_ne_top {a b : ℝ} {v : ℝ → H}
     (hv : AEStronglyMeasurable v (volume.restrict (Ioo a b)))
     (hfin : leftHardyEnergy a b v ≠ ⊤) :
     MemLp v 2 (volume.restrict (Ioo a b)) := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hv]
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hv]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
     ((lintegral_enorm_sq_le_of_leftHardyEnergy v).trans_lt
@@ -742,7 +743,8 @@ theorem memLp_extendZeroLeft_Iio {a b : ℝ} (hab : a < b) {v : ℝ → H}
       measurableSet_Iic fun _ ht ↦ (extendZeroLeft_of_le ht v).symm)).add_measure
       (hv.aestronglyMeasurable.congr (ae_restrict_of_forall_mem measurableSet_Ioo fun _ ht ↦
         (extendZeroLeft_of_lt ht.1 v).symm))
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hmeas]
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hmeas]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   have hint : ∫⁻ t in Iio b, ‖extendZeroLeft a v t‖ₑ ^ 2 = ∫⁻ t in Ioo a b, ‖v t‖ₑ ^ 2 := by
     rw [Iio_eq_Iic_union_Ioo hab, lintegral_union measurableSet_Ioo (disjoint_Iic_Ioo a b),

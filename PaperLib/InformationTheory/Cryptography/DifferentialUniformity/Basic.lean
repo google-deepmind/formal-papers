@@ -35,6 +35,11 @@ specializes at $c = 1$ to classical differential uniformity.
   ${}_c \Delta_{x^d}$ for $c \ne 1$ to
   $\max(\max_{b \in F} {}_c \Delta_{x^d}(1, b), \gcd(d, |F| - 1))$, together with the $c = 1$
   comparison and concrete witnesses on `ZMod 3`.
+
+## References
+
+* Haode Yan, *On $-1$-differential uniformity of ternary APN power functions*, arXiv:2101.10543
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,8 +260,8 @@ theorem cDiffCount_le_of_ringHom {K L : Type*} [Field K] [Field L] [Finite L]
       cDiffCount L (fun y ↦ y ^ d) (φ c) (φ a) (φ b) := by
   rw [cDiffCount, cDiffCount]
   refine Nat.card_le_card_of_injective
-    (fun x ↦ ⟨φ x.1, by
-      have hx := x.2
+    (fun x ↦ ⟨φ x.val, by
+      have hx := x.property
       have hmap := congrArg φ hx
       simpa only [map_sub, map_add, map_mul, map_pow] using hmap⟩) ?_
   intro x₁ x₂ h
@@ -278,24 +283,24 @@ private lemma card_pow_eq_of_ne_zero {F : Type*} [Field F] [Finite F]
     let u₀' : Fˣ := Units.mk0 u₀ hu₀_ne
     have hinj : Function.Injective
         (fun x : {x : F // x ^ d = y} ↦
-          (⟨Units.mk0 x.1 (fun hx0 ↦ by
-            have hx := x.2
+          (⟨Units.mk0 x.val (fun hx0 ↦ by
+            have hx := x.property
             rw [hx0, zero_pow hd.ne'] at hx
             exact hy hx.symm) * u₀'⁻¹, by
             rw [MonoidHom.mem_ker, powMonoidHom_apply, mul_pow, inv_pow]
             ext
             simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
-              Units.val_mk0, u₀', x.2, hu₀, mul_inv_cancel₀ hy, Units.val_one]⟩ :
+              Units.val_mk0, u₀', x.property, hu₀, mul_inv_cancel₀ hy, Units.val_one]⟩ :
             (powMonoidHom d : Fˣ →* Fˣ).ker)) := by
       intro x₁ x₂ h
-      have h' : (Units.mk0 x₁.1 _ * u₀'⁻¹ : Fˣ) = Units.mk0 x₂.1 _ * u₀'⁻¹ :=
+      have h' : (Units.mk0 x₁.val _ * u₀'⁻¹ : Fˣ) = Units.mk0 x₂.val _ * u₀'⁻¹ :=
         Subtype.ext_iff.mp h
       have h'' := mul_right_cancel h'
       exact Subtype.ext (Units.ext_iff.mp h'')
     have hle := Nat.card_le_card_of_injective _ hinj
     rw [IsCyclic.card_powMonoidHom_ker, Nat.card_units, Nat.gcd_comm] at hle
     exact hle
-  · have hempty : IsEmpty {x : F // x ^ d = y} := ⟨fun x ↦ hex ⟨x.1, x.2⟩⟩
+  · have hempty : IsEmpty {x : F // x ^ d = y} := ⟨fun x ↦ hex ⟨x.val, x.property⟩⟩
     simp
 
 private lemma cDiffCount_zero_pow_le {F : Type*} [Field F] [Finite F]
@@ -304,16 +309,16 @@ private lemma cDiffCount_zero_pow_le {F : Type*} [Field F] [Finite F]
   have h1c : (1 - c) ≠ 0 := sub_ne_zero.mpr hc.symm
   let y : F := b / (1 - c)
   have heq : {x : F // (x + 0) ^ d - c * x ^ d = b} ≃ {x : F // x ^ d = y} :=
-    { toFun := fun x ↦ ⟨x.1, by
-        have hx : (1 - c) * x.1 ^ d = b := by
+    { toFun := fun x ↦ ⟨x.val, by
+        have hx : (1 - c) * x.val ^ d = b := by
           calc
-            (1 - c) * x.1 ^ d = (x.1 + 0) ^ d - c * x.1 ^ d := by ring
-            _ = b := x.2
+            (1 - c) * x.val ^ d = (x.val + 0) ^ d - c * x.val ^ d := by ring
+            _ = b := x.property
         exact (eq_div_iff_mul_eq h1c).mpr (by rw [mul_comm]; exact hx)⟩
-      invFun := fun x ↦ ⟨x.1, by
+      invFun := fun x ↦ ⟨x.val, by
         calc
-          (x.1 + 0) ^ d - c * x.1 ^ d = (1 - c) * x.1 ^ d := by ring
-          _ = (1 - c) * (b / (1 - c)) := by rw [x.2]
+          (x.val + 0) ^ d - c * x.val ^ d = (1 - c) * x.val ^ d := by ring
+          _ = (1 - c) * (b / (1 - c)) := by rw [x.property]
           _ = b := mul_div_cancel₀ b h1c⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -322,7 +327,7 @@ private lemma cDiffCount_zero_pow_le {F : Type*} [Field F] [Finite F]
   · rw [hy0]
     have hsub : Subsingleton {x : F // x ^ d = 0} :=
       ⟨fun x₁ x₂ ↦ Subtype.ext
-        ((eq_zero_of_pow_eq_zero x₁.2).trans (eq_zero_of_pow_eq_zero x₂.2).symm)⟩
+        ((eq_zero_of_pow_eq_zero x₁.property).trans (eq_zero_of_pow_eq_zero x₂.property).symm)⟩
     let _ : Fintype {x : F // x ^ d = 0} := Fintype.ofFinite _
     have hcard_le : Nat.card {x : F // x ^ d = 0} ≤ 1 := by
       rw [Nat.card_eq_fintype_card]
@@ -338,19 +343,19 @@ private lemma cDiffCount_ne_zero_pow_eq {F : Type*} [Field F]
   have had : a ^ d ≠ 0 := pow_ne_zero d ha
   let e : {x : F // (x + a) ^ d - c * x ^ d = b} ≃
       {y : F // (y + 1) ^ d - c * y ^ d = b / a ^ d} :=
-    { toFun := fun x ↦ ⟨x.1 / a, by
-        have h1 : x.1 / a + 1 = (x.1 + a) / a := div_add_one ha
-        rw [h1, div_pow, div_pow, mul_div_assoc', ← sub_div, x.2]⟩
-      invFun := fun y ↦ ⟨y.1 * a, by
-        have h1 : y.1 * a + a = (y.1 + 1) * a := by ring
+    { toFun := fun x ↦ ⟨x.val / a, by
+        have h1 : x.val / a + 1 = (x.val + a) / a := div_add_one ha
+        rw [h1, div_pow, div_pow, mul_div_assoc', ← sub_div, x.property]⟩
+      invFun := fun y ↦ ⟨y.val * a, by
+        have h1 : y.val * a + a = (y.val + 1) * a := by ring
         rw [h1, mul_pow, mul_pow]
         calc
-          (y.1 + 1) ^ d * a ^ d - c * (y.1 ^ d * a ^ d) =
-              ((y.1 + 1) ^ d - c * y.1 ^ d) * a ^ d := by ring
-          _ = (b / a ^ d) * a ^ d := by rw [y.2]
+          (y.val + 1) ^ d * a ^ d - c * (y.val ^ d * a ^ d) =
+              ((y.val + 1) ^ d - c * y.val ^ d) * a ^ d := by ring
+          _ = (b / a ^ d) * a ^ d := by rw [y.property]
           _ = b := div_mul_cancel₀ b had⟩
-      left_inv := fun x ↦ Subtype.ext (div_mul_cancel₀ x.1 ha)
-      right_inv := fun y ↦ Subtype.ext (mul_div_cancel_right₀ y.1 ha) }
+      left_inv := fun x ↦ Subtype.ext (div_mul_cancel₀ x.val ha)
+      right_inv := fun y ↦ Subtype.ext (mul_div_cancel_right₀ y.val ha) }
   rw [cDiffCount, cDiffCount, Nat.card_congr e]
 
 /-- **Yan--Mesnager--Zhou power reduction theorem**: for any finite field `F`, `c ≠ 1`, and
@@ -376,7 +381,7 @@ theorem cDiffUniformity_pow {F : Type*} [Field F] [Finite F] {c : F} (hc : c ≠
     · rw [Nat.gcd_zero_left]
       have hcard0 : Nat.card {x : F // (x + 1) ^ 0 - c * x ^ 0 = 1 - c} = Nat.card F := by
         let e : {x : F // (x + 1) ^ 0 - c * x ^ 0 = 1 - c} ≃ F :=
-          { toFun := fun x ↦ x.1
+          { toFun := fun x ↦ x.val
             invFun := fun x ↦ ⟨x, by simp⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
@@ -394,25 +399,25 @@ theorem cDiffUniformity_pow {F : Type*} [Field F] [Finite F] {c : F} (hc : c ≠
         let e : {x : F // (x + 0) ^ d - c * x ^ d = 1 - c} ≃
             (powMonoidHom d : Fˣ →* Fˣ).ker :=
           { toFun := fun x ↦
-              have hx1 : x.1 ^ d = 1 := by
-                have hx : (1 - c) * x.1 ^ d = (1 - c) * 1 := by
+              have hx1 : x.val ^ d = 1 := by
+                have hx : (1 - c) * x.val ^ d = (1 - c) * 1 := by
                   calc
-                    (1 - c) * x.1 ^ d = (x.1 + 0) ^ d - c * x.1 ^ d := by ring
-                    _ = 1 - c := x.2
+                    (1 - c) * x.val ^ d = (x.val + 0) ^ d - c * x.val ^ d := by ring
+                    _ = 1 - c := x.property
                     _ = (1 - c) * 1 := by ring
                 exact mul_left_cancel₀ h1c hx
-              have hx0 : x.1 ≠ 0 := by
+              have hx0 : x.val ≠ 0 := by
                 intro hx0
                 rw [hx0, zero_pow hd.ne'] at hx1
                 exact zero_ne_one hx1
-              ⟨Units.mk0 x.1 hx0, by
+              ⟨Units.mk0 x.val hx0, by
                 rw [MonoidHom.mem_ker, powMonoidHom_apply]
                 exact Units.ext (by simpa using hx1)⟩
-            invFun := fun u ↦ ⟨u.1.1, by
-              have hu : u.1.1 ^ d = 1 := by
-                simpa [powMonoidHom_apply] using Units.ext_iff.mp u.2
+            invFun := fun u ↦ ⟨u.val.val, by
+              have hu : u.val.val ^ d = 1 := by
+                simpa [powMonoidHom_apply] using Units.ext_iff.mp u.property
               calc
-                (u.1.1 + 0) ^ d - c * u.1.1 ^ d = (1 - c) * u.1.1 ^ d := by ring
+                (u.val.val + 0) ^ d - c * u.val.val ^ d = (1 - c) * u.val.val ^ d := by ring
                 _ = 1 - c := by rw [hu, mul_one]⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ Subtype.ext (Units.ext rfl) }

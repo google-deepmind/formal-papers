@@ -71,6 +71,11 @@ is finite:
 * `ProfiniteGrp.strongConciseness_nat_fun_zmodThree_prod_perm_fin_five`,
   `ProfiniteGrp.strongConciseness_nat_fun_zmodThree_prod_perm_fin_three_power`,
   `ProfiniteGrp.infinite_closedVerbalSubgroup_nat_fun_perm_fin_three`
+
+## References
+
+* Pavel Shumyatsky, *On profinite groups admitting a word with only few values*,
+  arXiv:2401.15707 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -657,15 +662,15 @@ private lemma finite_closedVerbalSubgroup_commutatorWord_of_local_const
     Finite ↥(Group.closedVerbalSubgroup G {w}) := by
   classical
   let F : Finset G := S.image a ∪ T
-  let HF : ↥F → Subgroup G := fun x ↦ ⁅(⊤ : Subgroup G), Subgroup.zpowers x.1⁆
-  have hHFnorm : ∀ x : ↥F, (HF x).Normal := fun x ↦ normal_commutator_zpowers x.1
+  let HF : ↥F → Subgroup G := fun x ↦ ⁅(⊤ : Subgroup G), Subgroup.zpowers x.val⁆
+  have hHFnorm : ∀ x : ↥F, (HF x).Normal := fun x ↦ normal_commutator_zpowers x.val
   have hHFfin : ∀ x : ↥F, Finite ↥(HF x) := fun x ↦ by
     apply hG.finite_commutator_zpowers
-    rcases Finset.mem_union.mp x.2 with hxS | hxT
+    rcases Finset.mem_union.mp x.property with hxS | hxT
     · obtain ⟨i, -, hi_eq⟩ := Finset.mem_image.mp hxS
       rw [← hi_eq]
       exact ha_fc i
-    · exact hT_fc x.1 hxT
+    · exact hT_fc x.val hxT
   let V : Subgroup G := (Finset.univ : Finset ↥F).sup HF
   have hVres := finite_sup_of_normal (Finset.univ : Finset ↥F) HF hHFnorm hHFfin
   have _ : V.Normal := hVres.1
@@ -764,16 +769,16 @@ private lemma finite_closedVerbalSubgroup_nonCommutatorWord_of_local_const
     rw [← hb₀_eq]
     exact evalWord_mem_fcCenter_of_mk_range_lt_continuum hlt a
   let F : Finset G := insert b₀ (S.image a ∪ T)
-  let HU : ↥F → Subgroup G := fun x ↦ Subgroup.normalClosure ({x.1} : Set G)
+  let HU : ↥F → Subgroup G := fun x ↦ Subgroup.normalClosure ({x.val} : Set G)
   have hHUnorm : ∀ x : ↥F, (HU x).Normal := fun _ ↦ inferInstance
   have hHUfin : ∀ x : ↥F, Finite ↥(HU x) := fun x ↦ by
-    refine hG.finite_normalClosure_singleton ?_ (htor x.1)
-    rcases Finset.mem_insert.mp x.2 with hx0 | hxST
+    refine hG.finite_normalClosure_singleton ?_ (htor x.val)
+    rcases Finset.mem_insert.mp x.property with hx0 | hxST
     · rw [hx0]; exact hb₀_fc
     · rcases Finset.mem_union.mp hxST with hxS | hxT
       · obtain ⟨i, -, hi_eq⟩ := Finset.mem_image.mp hxS
         rw [← hi_eq]; exact ha_fc i
-      · exact hT_fc x.1 hxT
+      · exact hT_fc x.val hxT
   let Usub : Subgroup G := (Finset.univ : Finset ↥F).sup HU
   have hUres := finite_sup_of_normal (Finset.univ : Finset ↥F) HU hHUnorm hHUfin
   have _ : Usub.Normal := hUres.1
@@ -960,11 +965,11 @@ theorem finite_second_closedVerbalSubgroup_of_lt_continuum
   have hltK : #(Set.range (FreeGroup.evalWord w : (α → K) → K)) < 𝔠 := by
     let ι : Set.range (FreeGroup.evalWord w : (α → K) → K) →
         Set.range (FreeGroup.evalWord w : (α → G) → G) := fun y ↦
-      ⟨(y.1 : G), by
-        obtain ⟨g, hg⟩ := y.2
+      ⟨(y.val : G), by
+        obtain ⟨g, hg⟩ := y.property
         exact ⟨K.subtype ∘ g, by rw [← FreeGroup.map_evalWord K.subtype w g, hg]; rfl⟩⟩
     have hinj : Function.Injective ι := fun y₁ y₂ h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun p ↦ (p.1 : G)) h))
+      Subtype.ext (Subtype.ext (congrArg (fun p ↦ (p.val : G)) h))
     exact (Cardinal.mk_le_of_injective hinj).trans_lt hlt
   exact hKfc.finite_closedVerbalSubgroup_of_lt_continuum w hltK
 
@@ -1004,7 +1009,7 @@ theorem finite_second_closedPowerSubgroup_of_lt_continuum
   let e : K₁ ≃* K₂ :=
     MulEquiv.subgroupCongr (Group.closedPowerSubgroup_eq_closedVerbalSubgroup G n)
   have he_cont : Continuous (e : K₁ →* K₂) :=
-    Continuous.subtype_mk continuous_subtype_val _
+    Continuous.subtype_mk continuous_subtypeVal _
   have hmap_le :
       (Group.closedVerbalSubgroup K₁ {FreeGroup.exponentWord n}).map (e : K₁ →* K₂) ≤
         Group.closedVerbalSubgroup K₂ {FreeGroup.exponentWord n} :=

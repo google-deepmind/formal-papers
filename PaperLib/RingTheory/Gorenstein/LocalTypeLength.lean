@@ -17,6 +17,11 @@ This module records two general utilities for local rings:
    `k`-dimension.
 2. `IsLocalRing.moduleType_eq_of_ringEquiv_of_ringKrullDim_eq_one`: ring isomorphisms between
    `1`-dimensional Cohen–Macaulay local rings preserve Cohen–Macaulay type.
+
+## References
+
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ theorem length_eq_finrank_of_residue_surjective
         exact hq
       let _ : Module k (M ⧸ S) := Submodule.Quotient.module (S.restrictScalars k)
       have instTower : IsScalarTower k R (M ⧸ S) :=
-        ⟨fun c r x ↦ Quotient.inductionOn' x fun m ↦
+        ⟨fun c r x ↦ Quotient.inductionOn x fun m ↦
           congrArg Submodule.Quotient.mk (smul_assoc c r m)⟩
       have hq_equiv : (M ⧸ S.restrictScalars k) ≃ₗ[k] (M ⧸ S) :=
         { toFun := id, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
@@ -207,42 +212,42 @@ theorem moduleType_eq_of_ringEquiv_of_ringKrullDim_eq_one
   let σ : ResidueField R ≃+* ResidueField T := IsLocalRing.ResidueField.mapEquiv e
   have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
   let φ : TauCeti.socle R (R ⧸ I) →ₛₗ[σ.toRingHom] TauCeti.socle T (T ⧸ J) :=
-    { toFun := fun u ↦ ⟨qEquiv u.1, by
+    { toFun := fun u ↦ ⟨qEquiv u.val, by
         simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
         rintro ⟨t, ht⟩
-        have hu := u.2
+        have hu := u.property
         simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff] at hu
         have h0 := hu ⟨e.symm t, hm_pre t ht⟩
         dsimp only at h0 ⊢
         rw [← e.apply_symm_apply t, ← hq_smul, h0, map_zero]⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add qEquiv u.1 v.1)
+      map_add' := fun u v ↦ Subtype.ext (map_add qEquiv u.val v.val)
       map_smul' := fun κ u ↦ Subtype.ext <| by
         obtain ⟨r, rfl⟩ := residue_surjective κ
-        have hresL : (residue R r • u : TauCeti.socle R (R ⧸ I)).1 = r • u.1 := by
+        have hresL : (residue R r • u : TauCeti.socle R (R ⧸ I)).val = r • u.val := by
           rw [TauCeti.residue_smul_socle]
           rfl
         have hσ_res : σ.toRingHom (residue R r) = residue T (e r) :=
           IsLocalRing.ResidueField.map_residue e.toRingHom r
-        have hresR : (σ.toRingHom (residue R r) • (⟨qEquiv u.1, by
+        have hresR : (σ.toRingHom (residue R r) • (⟨qEquiv u.val, by
             simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
             rintro ⟨t, ht⟩
-            have hu := u.2
+            have hu := u.property
             simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal,
               Submodule.mem_torsionBySet_iff] at hu
             have h0 := hu ⟨e.symm t, hm_pre t ht⟩
             dsimp only at h0 ⊢
             rw [← e.apply_symm_apply t, ← hq_smul, h0, map_zero]⟩ :
-              TauCeti.socle T (T ⧸ J))).1 = e r • qEquiv u.1 := by
+              TauCeti.socle T (T ⧸ J))).val = e r • qEquiv u.val := by
           rw [hσ_res, TauCeti.residue_smul_socle]
           rfl
-        change qEquiv (residue R r • u).1 = _
+        change qEquiv (residue R r • u).val = _
         rw [hresL, hresR, hq_smul] }
   have hφ_bij : Function.Bijective φ := by
     refine ⟨fun u v huv ↦ Subtype.ext (qEquiv.injective (congrArg Subtype.val huv)), fun v ↦ ?_⟩
-    refine ⟨⟨qEquiv.symm v.1, ?_⟩, Subtype.ext (qEquiv.apply_symm_apply v.1)⟩
+    refine ⟨⟨qEquiv.symm v.val, ?_⟩, Subtype.ext (qEquiv.apply_symm_apply v.val)⟩
     simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
     rintro ⟨r, hr⟩
-    have hv := v.2
+    have hv := v.property
     simp only [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff] at hv
     have h0 := hv ⟨e r, hm_img r hr⟩
     dsimp only at h0 ⊢

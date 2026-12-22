@@ -655,7 +655,7 @@ theorem finite_dihedral (cs : CoxeterSystem (CoxeterMatrix.I k) W) : Finite W :=
     (fun w : W ↦ (⟨cs.length w, Nat.lt_succ_of_le (cs.length_le_dihedral w)⟩,
       cs.dihedralEndBit w) : W → Fin (k + 3) × Fin 2) ?_
   intro u v huv
-  have h1 : cs.length u = cs.length v := congrArg (fun p : Fin (k + 3) × Fin 2 ↦ p.1.1) huv
+  have h1 : cs.length u = cs.length v := congrArg (fun p : Fin (k + 3) × Fin 2 ↦ p.1.val) huv
   have h2 : cs.dihedralEndBit u = cs.dihedralEndBit v := congrArg Prod.snd huv
   exact (cs.eq_iff_length_and_dihedralEndBit u v).mpr ⟨h1, h2⟩
 

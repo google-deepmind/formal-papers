@@ -8,6 +8,7 @@ import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Iterated Derivatives of `ₚF_q` and Unit-Circle Convergence of `_{q+1}F_q`
@@ -57,6 +58,11 @@ coefficient asymptotic, unit-circle absolute convergence, and radial Abel limit 
   `Hypergeometric.generalized_three_two_one_witness`,
   `Hypergeometric.iteratedDeriv_three_two_witness`,
   `Hypergeometric.not_summable_generalizedCoeff_one_sharp`.
+
+## References
+
+* Luis Verde-Star, *Discrete orthogonality of hypergeometric polynomial sequences on linear and
+  quadratic lattices*, arXiv:2202.06456 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +90,7 @@ theorem hasFPowerSeriesOnBall_generalized {p q : ℕ} (hpq : p ≤ q + 1) (a : F
     refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
     have hr' : (r : ℝ) < 1 := ENNReal.coe_lt_one_iff.mp hr
     have hr1 : ‖((r : ℝ) : ℂ)‖ < 1 := by
-      simpa [Real.norm_of_nonneg r.2] using hr'
+      simpa [Real.norm_of_nonneg r.val_nonneg] using hr'
     have hs := (summable_generalizedCoeff_of_norm_lt_one hpq a hb hr1).tendsto_atTop_zero.norm
     refine (FormalMultilinearSeries.ofScalars ℂ (generalizedCoeff a b 1)).le_radius_of_tendsto
       (l := 0) ?_
@@ -164,13 +170,13 @@ theorem iteratedDeriv_generalized_of_norm_lt_one {p q : ℕ} (hpq : p ≤ q + 1)
             ∏ i : Fin p, (ascPochhammer ℂ r).eval (a i + (k : ℂ)) := by
         rw [← prod_mul_distrib]
         refine prod_congr rfl fun i _ ↦ ?_
-        rw [add_comm r k, ascPochhammer_eval_add]
+        rw [add_comm r k, TauCeti.ascPochhammer_add_eval]
       have hpoch_b_split : ∏ j : Fin q, (ascPochhammer ℂ (r + k)).eval (b j) =
           (∏ j : Fin q, (ascPochhammer ℂ k).eval (b j)) *
             ∏ j : Fin q, (ascPochhammer ℂ r).eval (b j + (k : ℂ)) := by
         rw [← prod_mul_distrib]
         refine prod_congr rfl fun j _ ↦ ?_
-        rw [add_comm r k, ascPochhammer_eval_add]
+        rw [add_comm r k, TauCeti.ascPochhammer_add_eval]
       have hpoch_br : (∏ j : Fin q, (ascPochhammer ℂ r).eval (b j + (k : ℂ))) ≠ 0 :=
         prod_ne_zero_iff.mpr fun j _ ↦
           ascPochhammer_eval_ne_zero_of_nonResonantLower hb_shift r j
@@ -405,7 +411,7 @@ private lemma ascPochhammer_eval_two_eq_factorial_succ (n : ℕ) :
   have h1 : (ascPochhammer ℂ (n + 1)).eval (1 : ℂ) =
       (1 : ℂ) * (ascPochhammer ℂ n).eval (2 : ℂ) := by
     simpa [one_add_one_eq_two] using
-      ascPochhammer_eval_succ_left (R := ℂ) n (1 : ℂ)
+      TauCeti.ascPochhammer_succ_eval_left (R := ℂ) n (1 : ℂ)
   rw [ascPochhammer_eval_one, one_mul] at h1
   exact h1.symm
 

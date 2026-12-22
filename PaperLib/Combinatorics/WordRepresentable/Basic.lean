@@ -42,6 +42,11 @@ representation number $\mathcal{R}^p(G)$ on arbitrary (finite or infinite) `Simp
   `SimpleGraph.Iso.permRepNumENat_eq`, `SimpleGraph.Iso.repNum_eq`,
   `SimpleGraph.Iso.permRepNum_eq`, `SimpleGraph.permRepNum_bot_fin_two`,
   `SimpleGraph.permRepNum_top_fin_three`.
+
+## References
+
+* Khyodeno Mozhui, K. V. Krishna, *On the Representation Number of Bipartite Graphs*,
+  arXiv:2109.03458 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -352,12 +357,12 @@ theorem isKUniform_iff_count [DecidableEq V] {k : ℕ} {w : List V} :
     rw [← hS, hmap, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   · have hcard : Fintype.card S = k := (Fintype.card_coe S).trans (hS.trans hcnt)
     let e : Fin k ≃ S := (Fintype.equivFinOfCardEq hcard).symm
-    refine ⟨⟨fun j ↦ (e j).1, fun j₁ j₂ h ↦ e.injective (Subtype.ext h)⟩, fun i ↦ ?_⟩
+    refine ⟨⟨fun j ↦ (e j).val, fun j₁ j₂ h ↦ e.injective (Subtype.ext h)⟩, fun i ↦ ?_⟩
     simp only [Set.mem_range]
     refine ⟨fun hi ↦ ?_, fun ⟨j, hj⟩ ↦ ?_⟩
     · have hiS : i ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
       exact ⟨e.symm ⟨i, hiS⟩, congrArg Subtype.val (e.apply_symm_apply ⟨i, hiS⟩)⟩
-    · have hmem := (Finset.mem_filter.mp (e j).2).2
+    · have hmem := (Finset.mem_filter.mp (e j).property).2
       exact hj ▸ hmem
 
 /-- In a `k`-uniform word with `1 ≤ k`, every element of `V` appears at least once. -/
@@ -408,7 +413,7 @@ theorem isKUniform_one_iff_isPermWord {w : List V} : w.IsKUniform 1 ↔ w.IsPerm
   refine ⟨fun hw ↦ ⟨?_, hw.mem le_rfl⟩, IsPermWord.isKUniform_one⟩
   rw [List.nodup_iff_injective_getElem]
   intro i j hij
-  obtain ⟨f, hf⟩ := hw w[i.1]
+  obtain ⟨f, hf⟩ := hw w[i.val]
   obtain ⟨a, ha⟩ := (hf i).mp rfl
   obtain ⟨b, hb⟩ := (hf j).mp hij.symm
   rw [← ha, ← hb, Subsingleton.elim a b]

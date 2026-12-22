@@ -32,6 +32,11 @@ planar Euclidean Killing symbol benchmark following D. C. Spencer, *Bull. Amer. 
   `LinearMap.ker_prolongSymbol2_planarKillingSymbol`, `LinearMap.surjective_planarKillingSymbol`,
   `LinearMap.finrank_quotient_prolongSymbol3_planarKillingSymbol`: planar Euclidean Killing
   benchmark with 1-dimensional kernel $\mathfrak{so}(2)$.
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 section PrivateHelpers
@@ -69,46 +74,49 @@ theorem ker_le_ker_of_comp_eq {p₁ : R₁ →ₗ[R] T} {p₀ : R₀ →ₗ[R] T
 `p₀.comp π = p₁`. -/
 def jetKerRestrict (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T) (π : R₁ →ₗ[R] R₀)
     (hcomp : p₀.comp π = p₁) : LinearMap.ker p₁ →ₗ[R] LinearMap.ker p₀ where
-  toFun x := ⟨π x.1, by rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hcomp]; exact x.2⟩
-  map_add' x y := Subtype.ext (map_add π x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul π c x.1)
+  toFun x := ⟨π x.val, by rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hcomp]; exact x.property⟩
+  map_add' x y := Subtype.ext (map_add π x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul π c x.val)
 
 /-- Definitional unfolding of `LinearMap.jetKerRestrict`. -/
 theorem jetKerRestrict_def (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T) (π : R₁ →ₗ[R] R₀)
     (hcomp : p₀.comp π = p₁) (x : LinearMap.ker p₁) :
-    (jetKerRestrict p₁ p₀ π hcomp x : R₀) = π x.1 := by rfl
+    (jetKerRestrict p₁ p₀ π hcomp x : R₀) = π x.val := by rfl
 
 /-- Underlying value of `LinearMap.jetKerRestrict`. -/
 @[simp, grind =] theorem coe_jetKerRestrict_apply (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T)
     (π : R₁ →ₗ[R] R₀) (hcomp : p₀.comp π = p₁) (x : LinearMap.ker p₁) :
-    (jetKerRestrict p₁ p₀ π hcomp x : R₀) = π x.1 := by rfl
+    (jetKerRestrict p₁ p₀ π hcomp x : R₀) = π x.val := by rfl
 
 /-- Canonical `R`-linear equivalence identifying `ker (jetKerRestrict ...)` with `ker π`. -/
 def jetKerRestrictKerEquiv (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T) (π : R₁ →ₗ[R] R₀)
     (hcomp : p₀.comp π = p₁) :
     LinearMap.ker (jetKerRestrict p₁ p₀ π hcomp) ≃ₗ[R] LinearMap.ker π where
-  toFun x := ⟨x.1.1, by have hx := x.2; rw [LinearMap.mem_ker, Subtype.ext_iff] at hx; exact hx⟩
+  toFun x := ⟨x.val.val, by
+    have hx := x.property
+    rw [LinearMap.mem_ker, Subtype.ext_iff] at hx
+    exact hx⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨⟨y.1, ker_le_ker_of_comp_eq hcomp y.2⟩, Subtype.ext y.2⟩
+  invFun y := ⟨⟨y.val, ker_le_ker_of_comp_eq hcomp y.property⟩, Subtype.ext y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Definitional unfolding of `LinearMap.jetKerRestrictKerEquiv`. -/
 theorem jetKerRestrictKerEquiv_def (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T) (π : R₁ →ₗ[R] R₀)
     (hcomp : p₀.comp π = p₁) (x : LinearMap.ker (jetKerRestrict p₁ p₀ π hcomp)) :
-    (jetKerRestrictKerEquiv p₁ p₀ π hcomp x : R₁) = x.1.1 := by rfl
+    (jetKerRestrictKerEquiv p₁ p₀ π hcomp x : R₁) = x.val.val := by rfl
 
 /-- Underlying value of `LinearMap.jetKerRestrictKerEquiv`. -/
 @[simp, grind =] theorem coe_jetKerRestrictKerEquiv_apply (p₁ : R₁ →ₗ[R] T) (p₀ : R₀ →ₗ[R] T)
     (π : R₁ →ₗ[R] R₀) (hcomp : p₀.comp π = p₁)
     (x : LinearMap.ker (jetKerRestrict p₁ p₀ π hcomp)) :
-    (jetKerRestrictKerEquiv p₁ p₀ π hcomp x : R₁) = x.1.1 := by rfl
+    (jetKerRestrictKerEquiv p₁ p₀ π hcomp x : R₁) = x.val.val := by rfl
 
 /-- Underlying value of `(LinearMap.jetKerRestrictKerEquiv ...).symm`. -/
 @[simp, grind =] theorem coe_jetKerRestrictKerEquiv_symm_apply (p₁ : R₁ →ₗ[R] T)
     (p₀ : R₀ →ₗ[R] T) (π : R₁ →ₗ[R] R₀) (hcomp : p₀.comp π = p₁) (y : LinearMap.ker π) :
-    (((jetKerRestrictKerEquiv p₁ p₀ π hcomp).symm y : LinearMap.ker p₁) : R₁) = y.1 := by rfl
+    (((jetKerRestrictKerEquiv p₁ p₀ π hcomp).symm y : LinearMap.ker p₁) : R₁) = y.val := by rfl
 
 /-- **Jet-projection epimorphism criterion**: for `p₀.comp π = p₁` with `p₀` surjective, `π` is
 surjective if and only if both `jetKerRestrict p₁ p₀ π hcomp` and `p₁` are surjective. -/
@@ -126,8 +134,8 @@ theorem jetProjection_surjective_iff {p₁ : R₁ →ₗ[R] T} {p₀ : R₀ →�
     obtain ⟨z₁, hz₁⟩ := hp₁ (p₀ y₀)
     obtain ⟨w₁, hw₁⟩ := hπ₀ ⟨y₀ - π z₁, by
       rw [LinearMap.mem_ker, map_sub, ← LinearMap.comp_apply, hcomp, hz₁, sub_self]⟩
-    refine ⟨w₁.1 + z₁, ?_⟩
-    rw [map_add, show π w₁.1 = y₀ - π z₁ from congrArg Subtype.val hw₁, sub_add_cancel]
+    refine ⟨w₁.val + z₁, ?_⟩
+    rw [map_add, show π w₁.val = y₀ - π z₁ from congrArg Subtype.val hw₁, sub_add_cancel]
 
 end JetProjection
 
@@ -150,12 +158,12 @@ def prolongSymbol2 (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁) :
 /-- Definitional unfolding of `LinearMap.prolongSymbol2`. -/
 theorem prolongSymbol2_def (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁)
     (B : MultilinearMap.symmetricSubmodule K (Fin 2) V W) :
-    prolongSymbol2 σ₁ B = σ₁.comp B.1.toBilinMap := by rfl
+    prolongSymbol2 σ₁ B = σ₁.comp B.val.toBilinMap := by rfl
 
 /-- Pointwise evaluation of `LinearMap.prolongSymbol2`. -/
 @[simp, grind =] theorem prolongSymbol2_apply (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁)
     (B : MultilinearMap.symmetricSubmodule K (Fin 2) V W) (u : V) :
-    prolongSymbol2 σ₁ B u = σ₁ (B.1.toBilinMap u) := by rfl
+    prolongSymbol2 σ₁ B u = σ₁ (B.val.toBilinMap u) := by rfl
 
 /-- Second prolongation
 `prolongSymbol3 σ₁ : symmetricSubmodule K (Fin 3) V W →ₗ[K] symmetricSubmodule K (Fin 2) V F₁`
@@ -164,32 +172,34 @@ def prolongSymbol3 (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁) :
     MultilinearMap.symmetricSubmodule K (Fin 3) V W →ₗ[K]
       MultilinearMap.symmetricSubmodule K (Fin 2) V F₁ where
   toFun C :=
-    ⟨σ₁.compMultilinearMap C.1.curryRight,
+    ⟨σ₁.compMultilinearMap C.val.curryRight,
       MultilinearMap.mem_symmetricSubmodule_finTwo_iff.mpr fun u v ↦ by
         simp only [compMultilinearMap_apply]; congr 1; ext w
         rw [MultilinearMap.curryRight_apply, MultilinearMap.curryRight_apply,
           snoc_pair_eq_vec3, snoc_pair_eq_vec3]
-        exact ((MultilinearMap.mem_symmetricSubmodule_finThree_iff.mp C.2) u v w).1⟩
+        exact ((MultilinearMap.mem_symmetricSubmodule_finThree_iff.mp C.property) u v w).1⟩
   map_add' C₁ C₂ := by
     ext m
-    change σ₁ (((C₁.1 + C₂.1).curryRight) m) = σ₁ (C₁.1.curryRight m) + σ₁ (C₂.1.curryRight m)
-    have h : (C₁.1 + C₂.1).curryRight m = C₁.1.curryRight m + C₂.1.curryRight m := by ext w; rfl
+    change σ₁ (((C₁.val + C₂.val).curryRight) m) =
+        σ₁ (C₁.val.curryRight m) + σ₁ (C₂.val.curryRight m)
+    have h : (C₁.val + C₂.val).curryRight m = C₁.val.curryRight m + C₂.val.curryRight m := by
+        ext w; rfl
     rw [h, map_add]
   map_smul' c C := by
     ext m
-    change σ₁ (((c • C.1).curryRight) m) = c • σ₁ (C.1.curryRight m)
-    have h : (c • C.1).curryRight m = c • (C.1.curryRight m) := by ext w; rfl
+    change σ₁ (((c • C.val).curryRight) m) = c • σ₁ (C.val.curryRight m)
+    have h : (c • C.val).curryRight m = c • (C.val.curryRight m) := by ext w; rfl
     rw [h, map_smul]
 
 /-- Definitional unfolding of `LinearMap.prolongSymbol3`. -/
 theorem prolongSymbol3_def (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁)
     (C : MultilinearMap.symmetricSubmodule K (Fin 3) V W) :
-    (prolongSymbol3 σ₁ C).1 = σ₁.compMultilinearMap C.1.curryRight := by rfl
+    (prolongSymbol3 σ₁ C).val = σ₁.compMultilinearMap C.val.curryRight := by rfl
 
 /-- Pointwise evaluation of `LinearMap.prolongSymbol3` on `![u, v]`. -/
 @[simp, grind =] theorem prolongSymbol3_apply_vec (σ₁ : (V →ₗ[K] W) →ₗ[K] F₁)
     (C : MultilinearMap.symmetricSubmodule K (Fin 3) V W) (u v : V) :
-    (prolongSymbol3 σ₁ C).1 ![u, v] = σ₁ (C.1.curryRight ![u, v]) := by rfl
+    (prolongSymbol3 σ₁ C).val ![u, v] = σ₁ (C.val.curryRight ![u, v]) := by rfl
 
 /-- Vanishing of `ker (prolongSymbol2 σ₁)` implies vanishing of `ker (prolongSymbol3 σ₁)`. -/
 theorem ker_prolongSymbol3_eq_bot_of_ker_prolongSymbol2_eq_bot
@@ -201,7 +211,7 @@ theorem ker_prolongSymbol3_eq_bot_of_ker_prolongSymbol2_eq_bot
     have hmem : (MultilinearMap.covSymTwoEquivLinearSymTwo K V W
         (MultilinearMap.spencerDelta31 K V W C)) u ∈ LinearMap.ker (prolongSymbol2 σ₁) := by
       rw [LinearMap.mem_ker]; ext v
-      have h0 : (prolongSymbol3 σ₁ C).1 ![u, v] = 0 := by rw [hC]; rfl
+      have h0 : (prolongSymbol3 σ₁ C).val ![u, v] = 0 := by rw [hC]; rfl
       rw [prolongSymbol3_apply_vec] at h0; rw [prolongSymbol2_apply, LinearMap.zero_apply, ← h0]
       congr 1; ext w
       rw [MultilinearMap.toBilinMap_apply, MultilinearMap.curryRight_apply, snoc_pair_eq_vec3,
@@ -233,7 +243,7 @@ theorem surjective_of_ker_prolongSymbol2_eq_bot (hV : 0 < Module.finrank K V)
     MultilinearMap.finite_symmetricSubmodule K V W 2
   let f : MultilinearMap.symmetricSubmodule K (Fin 2) V W →ₗ[K] (V →ₗ[K] LinearMap.range σ₁) :=
     { toFun := fun B ↦
-        { toFun := fun u ↦ ⟨prolongSymbol2 σ₁ B u, ⟨B.1.toBilinMap u, rfl⟩⟩
+        { toFun := fun u ↦ ⟨prolongSymbol2 σ₁ B u, ⟨B.val.toBilinMap u, rfl⟩⟩
           map_add' := fun u₁ u₂ ↦ Subtype.ext ((prolongSymbol2 σ₁ B).map_add u₁ u₂)
           map_smul' := fun c u ↦ Subtype.ext ((prolongSymbol2 σ₁ B).map_smul c u) }
       map_add' := fun B₁ B₂ ↦ by
@@ -302,7 +312,7 @@ theorem covSymTwoToMultilinearEquiv_def :
 /-- Pointwise evaluation of `LinearMap.covSymTwoToMultilinearEquiv` on `![u, v]`. -/
 @[simp, grind =] theorem covSymTwoToMultilinearEquiv_apply_vec
     (A : MultilinearMap.covSymTwoSubmodule K V W) (u v : V) :
-    covSymTwoToMultilinearEquiv hker hdim A ![u, v] = σ₁ (A.1.curryRight ![u, v]) := by
+    covSymTwoToMultilinearEquiv hker hdim A ![u, v] = σ₁ (A.val.curryRight ![u, v]) := by
   simp only [covSymTwoToMultilinearEquiv, LinearEquiv.trans_apply, LinearEquiv.arrowCongr_apply,
     LinearEquiv.refl_symm, LinearEquiv.refl_apply, prolongSymbol2Equiv_apply,
     MultilinearMap.bilinMapEquiv_symm_apply, LinearMap.BilinMap.toMultilinearMap_apply,
@@ -314,7 +324,7 @@ theorem covSymTwoToMultilinearEquiv_def :
 
 private lemma prolongSymbol3_comm_top (C : MultilinearMap.symmetricSubmodule K (Fin 3) V W) :
     covSymTwoToMultilinearEquiv hker hdim (MultilinearMap.spencerDelta31 K V W C) =
-      (prolongSymbol3 σ₁ C).1 := by
+      (prolongSymbol3 σ₁ C).val := by
   ext m
   rw [← alternating_fin2_eta m, covSymTwoToMultilinearEquiv_apply_vec, prolongSymbol3_apply_vec,
     MultilinearMap.coe_spencerDelta31_apply]
@@ -337,10 +347,10 @@ theorem prolongSymbol3_snake_mem_ker
     (Q : MultilinearMap.symmetricSubmodule K (Fin 2) V F₁) (m : Fin 2 → V) :
     (MultilinearMap.skewTwoCovOneEquivAltLinear K V W
       (MultilinearMap.spencerDelta32 K V W
-        ((covSymTwoToMultilinearEquiv hker hdim).symm Q.1))) m ∈ LinearMap.ker σ₁ := by
+        ((covSymTwoToMultilinearEquiv hker hdim).symm Q.val))) m ∈ LinearMap.ker σ₁ := by
   rw [LinearMap.mem_ker, prolongSymbol3_comm_bot hker hdim, LinearEquiv.apply_symm_apply]
-  have hQ : Q.1 ∈ LinearMap.ker (MultilinearMap.spencerDelta2Vec K V F₁) := by
-    rw [MultilinearMap.ker_spencerDelta2Vec_eq_symmetricSubmodule]; exact Q.2
+  have hQ : Q.val ∈ LinearMap.ker (MultilinearMap.spencerDelta2Vec K V F₁) := by
+    rw [MultilinearMap.ker_spencerDelta2Vec_eq_symmetricSubmodule]; exact Q.property
   rw [LinearMap.mem_ker.mp hQ, zero_apply]
 
 /-- Connecting homomorphism
@@ -351,7 +361,7 @@ noncomputable def prolongSymbol3SnakeMap :
       AlternatingMap K V (LinearMap.ker σ₁) (Fin 2) where
   toFun Q :=
     let Ω := MultilinearMap.skewTwoCovOneEquivAltLinear K V W
-      (MultilinearMap.spencerDelta32 K V W ((covSymTwoToMultilinearEquiv hker hdim).symm Q.1))
+      (MultilinearMap.spencerDelta32 K V W ((covSymTwoToMultilinearEquiv hker hdim).symm Q.val))
     { toFun := fun m ↦ ⟨Ω m, prolongSymbol3_snake_mem_ker hker hdim Q m⟩
       map_update_add' := fun m i x y ↦ Subtype.ext (Ω.map_update_add m i x y)
       map_update_smul' := fun m i c x ↦ Subtype.ext (Ω.map_update_smul m i c x)
@@ -360,13 +370,13 @@ noncomputable def prolongSymbol3SnakeMap :
     ext m w
     change (MultilinearMap.skewTwoCovOneEquivAltLinear K V W
       (MultilinearMap.spencerDelta32 K V W
-        ((covSymTwoToMultilinearEquiv hker hdim).symm (Q₁ + Q₂).1)) m) w = _
+        ((covSymTwoToMultilinearEquiv hker hdim).symm (Q₁ + Q₂).val)) m) w = _
     rw [Submodule.coe_add, map_add, map_add, map_add, add_apply, LinearMap.add_apply]; rfl
   map_smul' c Q := by
     ext m w
     change (MultilinearMap.skewTwoCovOneEquivAltLinear K V W
       (MultilinearMap.spencerDelta32 K V W
-        ((covSymTwoToMultilinearEquiv hker hdim).symm (c • Q).1)) m) w = _
+        ((covSymTwoToMultilinearEquiv hker hdim).symm (c • Q).val)) m) w = _
     rw [SetLike.val_smul, map_smul, map_smul, map_smul, smul_apply, LinearMap.smul_apply]; rfl
 
 /-- Underlying linear map of `prolongSymbol3SnakeMap hker hdim Q m`. -/
@@ -375,7 +385,7 @@ noncomputable def prolongSymbol3SnakeMap :
     (prolongSymbol3SnakeMap hker hdim Q m : V →ₗ[K] W) =
       MultilinearMap.skewTwoCovOneEquivAltLinear K V W
         (MultilinearMap.spencerDelta32 K V W
-          ((covSymTwoToMultilinearEquiv hker hdim).symm Q.1)) m := by rfl
+          ((covSymTwoToMultilinearEquiv hker hdim).symm Q.val)) m := by rfl
 
 /-- The kernel of `prolongSymbol3SnakeMap hker hdim` equals
 `LinearMap.range (prolongSymbol3 σ₁)`. -/
@@ -385,19 +395,19 @@ theorem ker_prolongSymbol3SnakeMap :
   ext Q; rw [LinearMap.mem_ker, LinearMap.mem_range]
   constructor
   · intro hQ
-    have hΩ : MultilinearMap.spencerDelta32 K V W (Φ₂.symm Q.1) = 0 := by
+    have hΩ : MultilinearMap.spencerDelta32 K V W (Φ₂.symm Q.val) = 0 := by
       apply (MultilinearMap.skewTwoCovOneEquivAltLinear K V W).injective
       ext m w
-      have hm := congrArg (fun f : AlternatingMap K V (LinearMap.ker σ₁) (Fin 2) ↦ (f m).1 w) hQ
+      have hm := congrArg (fun f : AlternatingMap K V (LinearMap.ker σ₁) (Fin 2) ↦ (f m).val w) hQ
       rw [coe_prolongSymbol3SnakeMap_apply] at hm; simpa using hm
-    have hmem : Φ₂.symm Q.1 ∈ LinearMap.range (MultilinearMap.spencerDelta31 K V W) := by
+    have hmem : Φ₂.symm Q.val ∈ LinearMap.range (MultilinearMap.spencerDelta31 K V W) := by
       rw [MultilinearMap.range_spencerDelta31_eq_ker_spencerDelta32]; exact hΩ
     obtain ⟨C, hC⟩ := hmem
     exact ⟨C, Subtype.ext (by rw [← prolongSymbol3_comm_top hker hdim C, hC, Φ₂.apply_symm_apply])⟩
   · rintro ⟨C, rfl⟩
-    have hsymm : Φ₂.symm (prolongSymbol3 σ₁ C).1 = MultilinearMap.spencerDelta31 K V W C :=
+    have hsymm : Φ₂.symm (prolongSymbol3 σ₁ C).val = MultilinearMap.spencerDelta31 K V W C :=
       Φ₂.injective (by rw [Φ₂.apply_symm_apply, prolongSymbol3_comm_top hker hdim C])
-    have h0 : MultilinearMap.spencerDelta32 K V W (Φ₂.symm (prolongSymbol3 σ₁ C).1) = 0 := by
+    have h0 : MultilinearMap.spencerDelta32 K V W (Φ₂.symm (prolongSymbol3 σ₁ C).val) = 0 := by
       rw [hsymm, ← LinearMap.mem_ker, ← MultilinearMap.range_spencerDelta31_eq_ker_spencerDelta32]
       exact ⟨C, rfl⟩
     ext m w; rw [coe_prolongSymbol3SnakeMap_apply, h0, map_zero, zero_apply]; rfl
@@ -419,11 +429,11 @@ theorem surjective_prolongSymbol3SnakeMap [CharZero K] (hV : Module.finrank K V 
     rw [← MultilinearMap.ker_spencerDelta2Vec_eq_symmetricSubmodule, LinearMap.mem_ker]
     ext m; rw [← prolongSymbol3_comm_bot hker hdim A m, hA]
     change σ₁ ((MultilinearMap.skewTwoCovOneEquivAltLinear K V W R) m) = 0
-    rw [LinearEquiv.apply_symm_apply]; exact (ω m).2
+    rw [LinearEquiv.apply_symm_apply]; exact (ω m).property
   refine ⟨⟨Φ₂ A, hΦA⟩, ?_⟩
   ext m w; rw [coe_prolongSymbol3SnakeMap_apply]
   change (MultilinearMap.skewTwoCovOneEquivAltLinear K V W
-    (MultilinearMap.spencerDelta32 K V W (Φ₂.symm (Φ₂ A))) m) w = (ω m).1 w
+    (MultilinearMap.spencerDelta32 K V W (Φ₂.symm (Φ₂ A))) m) w = (ω m).val w
   rw [Φ₂.symm_apply_apply, hA, LinearEquiv.apply_symm_apply]; rfl
 
 end WithProlongIso
@@ -541,10 +551,10 @@ theorem ker_prolongSymbol2_planarKillingSymbol :
   simp only [prolongSymbol2_apply, planarKillingSymbol_apply, he0, he1,
     MultilinearMap.toBilinMap_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val] at h00 h01 h02 h10 h11 h12
-  have hs0 : B.1 ![e 0, e 1] 0 = B.1 ![e 1, e 0] 0 :=
-    congrFun ((MultilinearMap.mem_symmetricSubmodule_finTwo_iff.mp B.2) (e 0) (e 1)) 0
-  have hs1 : B.1 ![e 0, e 1] 1 = B.1 ![e 1, e 0] 1 :=
-    congrFun ((MultilinearMap.mem_symmetricSubmodule_finTwo_iff.mp B.2) (e 0) (e 1)) 1
+  have hs0 : B.val ![e 0, e 1] 0 = B.val ![e 1, e 0] 0 :=
+    congrFun ((MultilinearMap.mem_symmetricSubmodule_finTwo_iff.mp B.property) (e 0) (e 1)) 0
+  have hs1 : B.val ![e 0, e 1] 1 = B.val ![e 1, e 0] 1 :=
+    congrFun ((MultilinearMap.mem_symmetricSubmodule_finTwo_iff.mp B.property) (e 0) (e 1)) 1
   apply Subtype.ext
   refine Module.Basis.ext_multilinear (fun _ : Fin 2 ↦ e) fun idx ↦ ?_
   have hidx : (fun s : Fin 2 ↦ e (idx s)) = ![e (idx 0), e (idx 1)] := by

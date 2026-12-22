@@ -41,6 +41,11 @@ Every declaration in this module is proved strictly under standard Lean axioms (
   `Int.half_primeCounting_le_artinOrderRecipSum_neg_one`,
   `Int.not_artinOrderRecipSum_isBigO_quarter_one`,
   `Int.not_artinOrderRecipSum_isBigO_quarter_neg_one`.
+
+## References
+
+* Sankar Sitaraman, *Note on Artin's Conjecture on Primitive Roots*, arXiv:2105.14012 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,7 +286,7 @@ theorem half_primeCounting_le_artinOrderRecipSum_neg_one (x : ℝ) :
             refine orderOf_dvd_of_pow_eq_one ?_
             simp
           have hpos : 0 < orderOf ((-1 : ℤ) : ZMod p) :=
-            orderOf_pos_iff.mpr (isUnit_neg_one.map (Int.castRingHom (ZMod p))).isOfFinOrder
+            orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, by simp⟩)
           have hle2 : (orderOf ((-1 : ℤ) : ZMod p) : ℝ) ≤ 2 := by
             exact_mod_cast Nat.le_of_dvd (by decide) hdvd
           exact one_div_le_one_div_of_le (Nat.cast_pos.mpr hpos) hle2

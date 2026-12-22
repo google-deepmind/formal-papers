@@ -526,16 +526,16 @@ private lemma card_zeroSecondBlockPositions_eq {d₁ d₂ : ℕ}
     have hunion : Z ∪ Zc = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ Z)
     rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
   have hZc_le : Zc.card ≤ d₂ := by
-    have hex : ∀ p : Zc, ∃ g : Fin d₂, spernerVec (F₂ (v p.1 ∘ Fin.natAdd d₁)) = Pi.single g 1 :=
+    have hex : ∀ p : Zc, ∃ g : Fin d₂, spernerVec (F₂ (v p.val ∘ Fin.natAdd d₁)) = Pi.single g 1 :=
       fun p ↦ (spernerVec_eq_zero_or_exists_single _).resolve_left
-        (mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p.2).2)
+        (mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p.property).2)
     choose g hg using hex
     have hinj : Function.Injective g := fun p₁ p₂ hgp ↦ by
       by_contra hne
-      have hz₁ : spernerVec (F₂ (v p₁.1 ∘ Fin.natAdd d₁)) ≠ 0 :=
-        mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p₁.2).2
-      have hz₂ : spernerVec (F₂ (v p₂.1 ∘ Fin.natAdd d₁)) ≠ 0 :=
-        mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p₂.2).2
+      have hz₁ : spernerVec (F₂ (v p₁.val ∘ Fin.natAdd d₁)) ≠ 0 :=
+        mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p₁.property).2
+      have hz₂ : spernerVec (F₂ (v p₂.val ∘ Fin.natAdd d₁)) ≠ 0 :=
+        mem_zeroSecondBlockPositions_iff.not.mp (Finset.mem_sdiff.mp p₂.property).2
       refine spernerVec_finAppend_kuhnVertex_ne hdet (Subtype.coe_ne_coe.mpr hne) ?_
       rw [spernerVec_finAppend, spernerVec_finAppend,
         ite_eq_right_iff.mpr (fun h ↦ absurd h hz₁),
@@ -543,18 +543,18 @@ private lemma card_zeroSecondBlockPositions_eq {d₁ d₂ : ℕ}
     simpa using Fintype.card_le_of_injective g hinj
   have hZ_le : Z.card ≤ d₁ + 1 := by
     have hex : ∀ p : Z, ∃ o : Option (Fin d₁),
-        spernerVec (F₁ (v p.1 ∘ Fin.castAdd d₂)) = Option.elim o 0 (fun g ↦ Pi.single g 1) :=
+        spernerVec (F₁ (v p.val ∘ Fin.castAdd d₂)) = Option.elim o 0 (fun g ↦ Pi.single g 1) :=
       fun p ↦ by
-        rcases spernerVec_eq_zero_or_exists_single (F₁ (v p.1 ∘ Fin.castAdd d₂)) with h0 | ⟨g, hg⟩
+        rcases spernerVec_eq_zero_or_exists_single (F₁ (v p.val ∘ Fin.castAdd d₂)) with h0 | ⟨g, hg⟩
         · exact ⟨none, h0⟩
         · exact ⟨some g, hg⟩
     choose o ho using hex
     have hinj : Function.Injective o := fun p₁ p₂ hop ↦ by
       by_contra hne
-      have hz₁ : spernerVec (F₂ (v p₁.1 ∘ Fin.natAdd d₁)) = 0 :=
-        mem_zeroSecondBlockPositions_iff.mp p₁.2
-      have hz₂ : spernerVec (F₂ (v p₂.1 ∘ Fin.natAdd d₁)) = 0 :=
-        mem_zeroSecondBlockPositions_iff.mp p₂.2
+      have hz₁ : spernerVec (F₂ (v p₁.val ∘ Fin.natAdd d₁)) = 0 :=
+        mem_zeroSecondBlockPositions_iff.mp p₁.property
+      have hz₂ : spernerVec (F₂ (v p₂.val ∘ Fin.natAdd d₁)) = 0 :=
+        mem_zeroSecondBlockPositions_iff.mp p₂.property
       refine spernerVec_finAppend_kuhnVertex_ne hdet (Subtype.coe_ne_coe.mpr hne) ?_
       rw [spernerVec_finAppend, spernerVec_finAppend,
         ite_eq_left_iff.mpr (fun h ↦ absurd hz₁ h),
@@ -610,7 +610,7 @@ private lemma exists_min_eq_Icc_of_card_succ {n d₁ : ℕ} (hd₁ : 0 < d₁)
       ⟨⟨(p_min : ℕ) + (t : ℕ), by have := t.isLt; have := p_max.isLt; omega⟩,
         hmem_range (t : ℕ) (by have := t.isLt; omega)⟩
     have hemb_inj : Function.Injective emb := fun t₁ t₂ ht ↦ by
-      have hval := congrArg (fun z : Z ↦ (z.1 : ℕ)) ht
+      have hval := congrArg (fun z : Z ↦ (z.val : ℕ)) ht
       dsimp [emb] at hval; exact Fin.ext (Nat.add_left_cancel hval)
     have hle := Fintype.card_le_of_injective emb hemb_inj
     simp [hZ_card] at hle

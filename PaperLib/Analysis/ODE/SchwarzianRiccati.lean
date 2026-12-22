@@ -47,6 +47,12 @@ $S(u) - \frac{\alpha^2}{2}(u')^2 = -\frac{\alpha^2}{2}$.
   `Dynamics.schwarzian_log_exp_add_one_sub_half_deriv_sq`,
   `Dynamics.exists_schwarzian_eq_zero_not_eqOn_moebius_disconnected`: non-vacuity and
   connectedness-sharpness witnesses.
+
+## References
+
+* Rakesh K Jha, Akhil U Nair, Prasant Samantray, Sashideep Gutti, *Generation and purification
+  of excited spacetimes using Schwarzian derivative*, arXiv:2607.26693 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

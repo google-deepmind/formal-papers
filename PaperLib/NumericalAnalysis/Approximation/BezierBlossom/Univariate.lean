@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.Approximation.BezierCurve
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Data.Nat.Choose.Basic
@@ -8,32 +9,36 @@ public import Mathlib.RingTheory.Polynomial.Bernstein
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.Interval.Set.Infinite
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # Univariate Bernstein–Bézier Curves, Polar Forms (Blossoms), and Subdivision
 
-Develops univariate Bernstein basis polynomials (bridged to `Polynomial.bernsteinPolynomial`),
-Bézier curves, their derivatives, de Casteljau polar forms (blossoms), multiaffine expansion,
-symmetry, multiaffinity, the diagonal identity, linear independence, and affine subdivision
-reproduction over arbitrary real vector spaces.
+Develops univariate Bernstein basis polynomials (factored onto `NumericalAnalysis.bezierBasis` and
+`Polynomial.bernsteinPolynomial`), Bézier curves (`NumericalAnalysis.bezierEval`), their
+derivatives, de Casteljau polar forms (blossoms), multiaffine expansion, symmetry, multiaffinity,
+the diagonal identity, linear independence, and affine subdivision reproduction over arbitrary real
+vector spaces.
 
 ## Main declarations
 
 - `Bezier.bernsteinEval`, `Bezier.bernsteinEval_eq_eval_bernsteinPolynomial`,
   `Bezier.bernsteinEval_nonneg`, `Bezier.sum_bernsteinEval`, `Bezier.bernsteinEval_mul`,
   `Bezier.hasDerivAt_bernsteinEval_succ`, `Bezier.eq_zero_of_sum_bernsteinEval_eq_zero_on_Ioo`
-- `Bezier.evalCurve`, `Bezier.hasDerivAt_evalCurve_succ`
+- `Bezier.evalCurve`, `Bezier.evalCurve_eq_bezierEval`, `Bezier.hasDerivAt_evalCurve_succ`
 - `Bezier.blossom`, `Bezier.finset_card_lt_succ`, `Bezier.blossom_eq_sum_finset`,
   `Bezier.blossom_perm`, `Bezier.blossom_update_affine`, `Bezier.blossom_const_eq_evalCurve`
 - `Bezier.subdivideControl`, `Bezier.evalCurve_subdivideControl`
+
+## References
+
+* Yingying Yu, Yashu Liu, Jiaxuan Li, Xin Li, Ye Ji, et al., *Regularity analysis and
+  verification of Coons volume mappings*, arXiv:2512.21656 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -42,21 +47,23 @@ namespace Bezier
 
 section Univariate
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
-/-- Univariate degree-`d` Bernstein basis polynomial evaluated at `t : ℝ`. -/
-def bernsteinEval (d i : ℕ) (t : ℝ) : ℝ :=
-  (d.choose i : ℝ) * t ^ i * (1 - t) ^ (d - i)
+/-- Univariate degree-`d` Bernstein basis polynomial evaluated at `t : ℝ`, factored onto
+`NumericalAnalysis.bezierBasis`. -/
+noncomputable def bernsteinEval (d i : ℕ) (t : ℝ) : ℝ :=
+  NumericalAnalysis.bezierBasis d i t
 
 /-- Definitional formula for `Bezier.bernsteinEval`. -/
 theorem bernsteinEval_def (d i : ℕ) (t : ℝ) :
-    bernsteinEval d i t = (d.choose i : ℝ) * t ^ i * (1 - t) ^ (d - i) := by rfl
+    bernsteinEval d i t = (d.choose i : ℝ) * t ^ i * (1 - t) ^ (d - i) :=
+  NumericalAnalysis.bezierBasis_apply d i t
 
 /-- Bridge linking `Bezier.bernsteinEval` to evaluation of Mathlib's
 `bernsteinPolynomial`. -/
 theorem bernsteinEval_eq_eval_bernsteinPolynomial (d i : ℕ) (t : ℝ) :
-    bernsteinEval d i t = (bernsteinPolynomial ℝ d i).eval t := by
-  simp [bernsteinEval_def, bernsteinPolynomial]
+    bernsteinEval d i t = (bernsteinPolynomial ℝ d i).eval t :=
+  congrFun (NumericalAnalysis.bezierBasis_def d i) t
 
 @[simp, grind =]
 theorem bernsteinEval_zero_degree (i : ℕ) (t : ℝ) :
@@ -85,38 +92,21 @@ theorem bernsteinEval_at_one (d i : ℕ) :
 
 /-- Nonnegativity of `bernsteinEval d i t` for `t ∈ [0, 1]`. -/
 theorem bernsteinEval_nonneg (d i : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
-    0 ≤ bernsteinEval d i t := by
-  have h1 : 0 ≤ 1 - t := sub_nonneg.mpr ht1
-  simp only [bernsteinEval_def]
-  positivity
+    0 ≤ bernsteinEval d i t :=
+  NumericalAnalysis.bezierBasis_nonneg ht0 ht1
 
 /-- Partition of unity `∑ i : Fin (d + 1), bernsteinEval d i t = 1` for all `t : ℝ`. -/
 @[simp]
 theorem sum_bernsteinEval (d : ℕ) (t : ℝ) :
-    ∑ i : Fin (d + 1), bernsteinEval d i t = 1 := by
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ bernsteinEval d i t)]
-  have h := (add_pow t (1 - t) d).symm
-  rw [add_sub_cancel, one_pow] at h
-  exact (Finset.sum_congr rfl fun i _ ↦ by simp only [bernsteinEval_def]; ring).trans h
+    ∑ i : Fin (d + 1), bernsteinEval d i t = 1 :=
+  NumericalAnalysis.sum_bezierBasis d t
 
 /-- Product identity for univariate Bernstein basis polynomials. -/
 theorem bernsteinEval_mul (m n i j : ℕ) (hi : i ≤ m) (hj : j ≤ n) (t : ℝ) :
     bernsteinEval m i t * bernsteinEval n j t =
       (((m.choose i * n.choose j : ℕ) : ℝ) / (((m + n).choose (i + j) : ℕ) : ℝ)) *
         bernsteinEval (m + n) (i + j) t := by
-  have hne : (((m + n).choose (i + j) : ℕ) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.choose_pos (add_le_add hi hj)).ne'
-  simp only [bernsteinEval_def]
-  have hp1 : t ^ i * t ^ j = t ^ (i + j) := (pow_add t i j).symm
-  have hp2 : (1 - t) ^ (m - i) * (1 - t) ^ (n - j) = (1 - t) ^ (m + n - (i + j)) := by
-    rw [← pow_add, show m - i + (n - j) = m + n - (i + j) by omega]
-  rw [show (m.choose i : ℝ) * t ^ i * (1 - t) ^ (m - i) *
-        ((n.choose j : ℝ) * t ^ j * (1 - t) ^ (n - j)) =
-      (m.choose i : ℝ) * (n.choose j : ℝ) * (t ^ i * t ^ j) *
-        ((1 - t) ^ (m - i) * (1 - t) ^ (n - j)) by ring, hp1, hp2]
-  field_simp [hne]
-  push_cast
-  ring
+  simpa [bernsteinEval] using NumericalAnalysis.bezierBasis_mul_bezierBasis m n i j hi hj t
 
 /-- Derivative of a Bernstein basis polynomial of degree `d + 1` in terms of degree-`d` Bernstein
 basis polynomials:
@@ -126,107 +116,45 @@ theorem hasDerivAt_bernsteinEval_succ (d i : ℕ) (hi : i ≤ d + 1) (t : ℝ) :
       (((d + 1 : ℕ) : ℝ) *
         ((if i = 0 then 0 else bernsteinEval d (i - 1) t) -
           if i = d + 1 then 0 else bernsteinEval d i t)) t := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ x ^ i) ((i : ℝ) * t ^ (i - 1)) t := by
-    cases i with
-    | zero => simpa using hasDerivAt_const t (1 : ℝ)
-    | succ k => simpa [Nat.cast_succ] using hasDerivAt_pow (k + 1) t
-  have h2 : HasDerivAt (fun x : ℝ ↦ (1 - x) ^ (d + 1 - i))
-      (-(((d + 1 - i : ℕ) : ℝ) * (1 - t) ^ (d + 1 - i - 1))) t := by
-    have hsub : HasDerivAt (fun x : ℝ ↦ 1 - x) (-1) t := by
-      simpa using (hasDerivAt_const t (1 : ℝ)).fun_sub (hasDerivAt_id t)
-    cases h : d + 1 - i with
-    | zero => simpa [h] using hasDerivAt_const t (1 : ℝ)
-    | succ k =>
-      have hp : HasDerivAt (fun x : ℝ ↦ (1 - x) ^ (k + 1))
-          (((k + 1 : ℕ) : ℝ) * (1 - t) ^ k * (-1)) t := by
-        simpa [Nat.cast_succ] using hsub.fun_pow (k + 1)
-      simpa [Nat.cast_succ] using hp
-  have hprod : HasDerivAt (fun x : ℝ ↦ ((d + 1).choose i : ℝ) * x ^ i * (1 - x) ^ (d + 1 - i))
-      ((((d + 1).choose i : ℝ) * ((i : ℝ) * t ^ (i - 1))) * (1 - t) ^ (d + 1 - i) +
-        ((d + 1).choose i : ℝ) * t ^ i *
-          (-(((d + 1 - i : ℕ) : ℝ) * (1 - t) ^ (d + 1 - i - 1)))) t :=
-    (h1.const_mul _).mul h2
-  have hfun : bernsteinEval (d + 1) i =
-      fun x : ℝ ↦ ((d + 1).choose i : ℝ) * x ^ i * (1 - x) ^ (d + 1 - i) := rfl
-  rw [hfun]
-  convert hprod using 1
-  have hterm1 : ((d + 1).choose i : ℝ) * ((i : ℝ) * t ^ (i - 1)) * (1 - t) ^ (d + 1 - i) =
-      ((d + 1 : ℕ) : ℝ) * (if i = 0 then 0 else bernsteinEval d (i - 1) t) := by
-    cases i with
-    | zero => simp
-    | succ k =>
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, bernsteinEval_def]
-      have hc : ((d + 1).choose (k + 1) * (k + 1) : ℕ) = (d + 1) * d.choose k := by
-        have := Nat.add_one_mul_choose_eq d k
-        omega
-      have hcR : (((d + 1).choose (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ)) =
-          ((d + 1 : ℕ) : ℝ) * (d.choose k : ℝ) := by exact_mod_cast hc
-      have hexp : d + 1 - (k + 1) = d - k := by omega
-      rw [hexp]
-      calc
-        ((d + 1).choose (k + 1) : ℝ) * (((k + 1 : ℕ) : ℝ) * t ^ k) * (1 - t) ^ (d - k)
-            = (((d + 1).choose (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ)) * t ^ k * (1 - t) ^ (d - k) := by
-              ring
-        _ = ((d + 1 : ℕ) : ℝ) * (d.choose k : ℝ) * t ^ k * (1 - t) ^ (d - k) := by rw [hcR]
-        _ = ((d + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * t ^ k * (1 - t) ^ (d - k)) := by ring
-  have hterm2 : ((d + 1).choose i : ℝ) * t ^ i *
-        (-(((d + 1 - i : ℕ) : ℝ) * (1 - t) ^ (d + 1 - i - 1))) =
-      -(((d + 1 : ℕ) : ℝ) * (if i = d + 1 then 0 else bernsteinEval d i t)) := by
+  have _ := hi
+  have h := NumericalAnalysis.hasDerivAt_bezierBasis (d + 1) i t
+  simp only [Nat.add_sub_cancel] at h
+  have h1 : (if i = 0 then 0 else bernsteinEval d (i - 1) t) =
+      if 0 < i then NumericalAnalysis.bezierBasis d (i - 1) t else 0 := by
+    cases i <;> rfl
+  have h2 : (if i = d + 1 then 0 else bernsteinEval d i t) =
+      NumericalAnalysis.bezierBasis d i t := by
     by_cases hid : i = d + 1
-    · subst hid; simp
-    · have hilt : i ≤ d := by omega
-      simp only [hid, ↓reduceIte, bernsteinEval_def]
-      have hc : (d + 1).choose i * (d + 1 - i) = (d + 1) * d.choose i := by
-        have h1 := Nat.choose_mul_succ_eq d i
-        have h2 : (d + 1).choose i * (d + 1 - i) = (d + 1).choose (d + 1 - i) * (d + 1 - i) := by
-          rw [Nat.choose_symm hi]
-        have h3 : d + 1 - i = (d - i) + 1 := by omega
-        rw [h2, h3]
-        have h4 := Nat.add_one_mul_choose_eq d (d - i)
-        have h5 : d.choose (d - i) = d.choose i := Nat.choose_symm hilt
-        rw [h5] at h4
-        omega
-      have hcR : (((d + 1).choose i : ℝ) * ((d + 1 - i : ℕ) : ℝ)) =
-          ((d + 1 : ℕ) : ℝ) * (d.choose i : ℝ) := by exact_mod_cast hc
-      have hexp : d + 1 - i - 1 = d - i := by omega
-      rw [hexp]
-      calc
-        ((d + 1).choose i : ℝ) * t ^ i * (-(((d + 1 - i : ℕ) : ℝ) * (1 - t) ^ (d - i)))
-            = -((((d + 1).choose i : ℝ) * ((d + 1 - i : ℕ) : ℝ)) * t ^ i * (1 - t) ^ (d - i)) := by
-              ring
-        _ = -(((d + 1 : ℕ) : ℝ) * (d.choose i : ℝ) * t ^ i * (1 - t) ^ (d - i)) := by rw [hcR]
-        _ = -(((d + 1 : ℕ) : ℝ) * ((d.choose i : ℝ) * t ^ i * (1 - t) ^ (d - i))) := by ring
-  rw [hterm1, hterm2]
-  ring
+    · subst hid
+      simp
+    · simp [hid, bernsteinEval]
+  rw [h1, h2]
+  exact h
 
 /-- Evaluate a univariate degree-`d` Bézier curve with control polygon `P : Fin (d + 1) → E` at
-`t : ℝ`. -/
-def evalCurve : (d : ℕ) → (Fin (d + 1) → E) → ℝ → E
-  | d, P, t => ∑ i : Fin (d + 1), bernsteinEval d i t • P i
+`t : ℝ`, factored onto `NumericalAnalysis.bezierEval`. -/
+noncomputable def evalCurve (d : ℕ) (P : Fin (d + 1) → E) (t : ℝ) : E :=
+  NumericalAnalysis.bezierEval d P t
 
 /-- Definitional formula for `Bezier.evalCurve`. -/
 theorem evalCurve_def (d : ℕ) (P : Fin (d + 1) → E) (t : ℝ) :
-    evalCurve d P t = ∑ i : Fin (d + 1), bernsteinEval d i t • P i := by rfl
+    evalCurve d P t = ∑ i : Fin (d + 1), bernsteinEval d i t • P i :=
+  NumericalAnalysis.bezierEval_apply d P t
+
+/-- Bridge identifying `Bezier.evalCurve` with `NumericalAnalysis.bezierEval`. -/
+theorem evalCurve_eq_bezierEval (d : ℕ) (P : Fin (d + 1) → E) (t : ℝ) :
+    evalCurve d P t = NumericalAnalysis.bezierEval d P t := by
+  rw [evalCurve]
 
 @[simp, grind =]
 theorem evalCurve_at_zero (d : ℕ) (P : Fin (d + 1) → E) :
-    evalCurve d P 0 = P 0 := by
-  rw [evalCurve_def, Finset.sum_eq_single (0 : Fin (d + 1))]
-  · simp
-  · intro i _ hi
-    have hval : (i : ℕ) ≠ 0 := fun h ↦ hi (Fin.ext h)
-    simp [hval]
-  · intro h; exact absurd (Finset.mem_univ _) h
+    evalCurve d P 0 = P 0 :=
+  NumericalAnalysis.bezierEval_zero d P
 
 @[simp, grind =]
 theorem evalCurve_at_one (d : ℕ) (P : Fin (d + 1) → E) :
-    evalCurve d P 1 = P (Fin.last d) := by
-  rw [evalCurve_def, Finset.sum_eq_single (Fin.last d)]
-  · simp
-  · intro i _ hi
-    have hval : (i : ℕ) ≠ d := fun h ↦ hi (Fin.ext h)
-    simp [hval]
-  · intro h; exact absurd (Finset.mem_univ _) h
+    evalCurve d P 1 = P (Fin.last d) :=
+  NumericalAnalysis.bezierEval_one d P
 
 /-- Univariate polar form (blossom) defined recursively via de Casteljau affine combinations. -/
 def blossom : (d : ℕ) → (Fin (d + 1) → E) → (Fin d → ℝ) → E
@@ -614,12 +542,12 @@ private theorem blossom_indicator_eq_subdivideControl (d : ℕ) (P : Fin (d + 1)
         by_cases hx : x ∈ T <;> by_cases hy : y ∈ T <;> simp only [hx, hy, ↓reduceDIte] at hxy
         · exact congrArg Subtype.val (eT.injective (Subtype.ext hxy))
         · exfalso
-          have hxmem : (eT ⟨x, hx⟩).val ∉ A_ref := (Finset.mem_sdiff.mp (eT ⟨x, hx⟩).2).2
-          have hymem : (eC ⟨y, by simp [hy]⟩).val ∈ A_ref := (eC ⟨y, by simp [hy]⟩).2
+          have hxmem : (eT ⟨x, hx⟩).val ∉ A_ref := (Finset.mem_sdiff.mp (eT ⟨x, hx⟩).property).2
+          have hymem : (eC ⟨y, by simp [hy]⟩).val ∈ A_ref := (eC ⟨y, by simp [hy]⟩).property
           exact hxmem (hxy ▸ hymem)
         · exfalso
-          have hymem : (eT ⟨y, hy⟩).val ∉ A_ref := (Finset.mem_sdiff.mp (eT ⟨y, hy⟩).2).2
-          have hxmem : (eC ⟨x, by simp [hx]⟩).val ∈ A_ref := (eC ⟨x, by simp [hx]⟩).2
+          have hymem : (eT ⟨y, hy⟩).val ∉ A_ref := (Finset.mem_sdiff.mp (eT ⟨y, hy⟩).property).2
+          have hxmem : (eC ⟨x, by simp [hx]⟩).val ∈ A_ref := (eC ⟨x, by simp [hx]⟩).property
           exact hymem (hxy ▸ hxmem)
         · exact congrArg Subtype.val (eC.injective (Subtype.ext hxy)),
       fun y ↦ by
@@ -640,7 +568,7 @@ private theorem blossom_indicator_eq_subdivideControl (d : ℕ) (P : Fin (d + 1)
             (eT ⟨k, hk⟩).val
           split_ifs; rfl
         rw [hσ]
-        exact (eT ⟨k, hk⟩).2
+        exact (eT ⟨k, hk⟩).property
       have hnot : ¬((σ k : ℕ) < d - T.card) := by
         simpa [A_ref] using (Finset.mem_sdiff.mp hmem).2
       simp [hk, hnot]
@@ -651,7 +579,7 @@ private theorem blossom_indicator_eq_subdivideControl (d : ℕ) (P : Fin (d + 1)
             (eC ⟨k, hkm⟩).val
           split_ifs; rfl
         rw [hσ]
-        exact (eC ⟨k, hkm⟩).2
+        exact (eC ⟨k, hkm⟩).property
       have hlt : (σ k : ℕ) < d - T.card := by simpa [A_ref] using hmem
       simp [hk, hlt]
   rw [subdivideControl_def, ← hfn, blossom_perm]

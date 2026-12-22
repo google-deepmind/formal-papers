@@ -452,7 +452,7 @@ private lemma lintegral_ofReal_norm_rpow_le_of_hasSubexpTail [IsProbabilityMeasu
 /-- Every `AEMeasurable` variable with `HasSubexpTail` lies in `L^p(P)` for all real `p > 0`. -/
 theorem HasSubexpTail.memLp_of_pos [IsProbabilityMeasure P] (h : HasSubexpTail X P ϑ B)
     (hX : AEMeasurable X P) {p : ℝ} (hp : 0 < p) : MemLp X (ENNReal.ofReal p) P := by
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp).ne'
     ENNReal.ofReal_ne_top hX.aestronglyMeasurable]
   simp_rw [ENNReal.toReal_ofReal hp.le,
     show ∀ ω : Ω, ‖X ω‖ₑ ^ p = ENNReal.ofReal (‖X ω‖ ^ p) from fun _ ↦ by
@@ -475,7 +475,7 @@ theorem HasSubexpTail.integral_norm_rpow_le [IsProbabilityMeasure P] (h : HasSub
 theorem HasSubexpTail.memLp_of_nat [IsProbabilityMeasure P] (h : HasSubexpTail X P ϑ B)
     (hX : AEMeasurable X P) (p : ℕ) : MemLp X p P := by
   rcases eq_or_ne p 0 with rfl | hp0
-  · simpa using memLp_zero_iff_aestronglyMeasurable.mpr hX.aestronglyMeasurable
+  · simpa using memLp_zero_iff.mpr ⟨hX.aestronglyMeasurable, measure_lt_top P _⟩
   · simpa using h.memLp_of_pos hX (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hp0))
 
 /-- **Quantitative moment bound.** `HasSubexpTail X P ϑ B` yields `∫ ‖X‖^p ≤ B Γ(p/ϑ + 1)`. -/
@@ -512,7 +512,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
 /-- Generalized Wigner matrix predicate with variance bounds `0 < c₁ ≤ c₂` and unit row sums. -/
 def IsGeneralizedWignerMatrix (c₁ c₂ : ℝ) : Prop :=
   0 < c₁ ∧ c₁ ≤ c₂ ∧ (∀ ω, (H ω).IsHermitian) ∧ (∀ i j : Fin N, Measurable fun ω ↦ H ω i j) ∧
-  iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.1.1 p.1.2) P ∧
+  iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.val.1 p.val.2) P ∧
   (∀ i j : Fin N, MemLp (fun ω ↦ H ω i j) 2 P) ∧ (∀ i j : Fin N, ∫ ω, H ω i j ∂P = 0) ∧
   (∀ i : Fin N, ∑ j : Fin N, ∫ ω, ‖H ω i j‖ ^ 2 ∂P = 1) ∧
   (∀ i j : Fin N, i ≠ j → c₁ / N ≤ ∫ ω, ‖H ω i j‖ ^ 2 ∂P) ∧
@@ -522,7 +522,7 @@ def IsGeneralizedWignerMatrix (c₁ c₂ : ℝ) : Prop :=
 theorem isGeneralizedWignerMatrix_def (c₁ c₂ : ℝ) :
     IsGeneralizedWignerMatrix H P c₁ c₂ ↔
       0 < c₁ ∧ c₁ ≤ c₂ ∧ (∀ ω, (H ω).IsHermitian) ∧ (∀ i j : Fin N, Measurable fun ω ↦ H ω i j) ∧
-      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.1.1 p.1.2) P ∧
+      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.val.1 p.val.2) P ∧
       (∀ i j : Fin N, MemLp (fun ω ↦ H ω i j) 2 P) ∧ (∀ i j : Fin N, ∫ ω, H ω i j ∂P = 0) ∧
       (∀ i : Fin N, ∑ j : Fin N, ∫ ω, ‖H ω i j‖ ^ 2 ∂P = 1) ∧
       (∀ i j : Fin N, i ≠ j → c₁ / N ≤ ∫ ω, ‖H ω i j‖ ^ 2 ∂P) ∧
@@ -532,7 +532,7 @@ theorem isGeneralizedWignerMatrix_def (c₁ c₂ : ℝ) :
 def IsAsymptoticWignerMatrix (c₁ c₂ c₃ : ℝ) : Prop :=
   0 < c₁ ∧ c₁ ≤ c₂ ∧ 0 ≤ c₃ ∧ (∀ ω, (H ω).IsHermitian) ∧
   (∀ i j : Fin N, Measurable fun ω ↦ H ω i j) ∧
-  iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.1.1 p.1.2) P ∧
+  iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.val.1 p.val.2) P ∧
   (∀ i j : Fin N, MemLp (fun ω ↦ H ω i j) 2 P) ∧ (∀ i j : Fin N, ∫ ω, H ω i j ∂P = 0) ∧
   (∀ i : Fin N, |∑ j : Fin N, ∫ ω, ‖H ω i j‖ ^ 2 ∂P - 1| ≤ c₃ / N) ∧
   (∀ i j : Fin N, i ≠ j → c₁ / N ≤ ∫ ω, ‖H ω i j‖ ^ 2 ∂P) ∧
@@ -543,7 +543,7 @@ theorem isAsymptoticWignerMatrix_def (c₁ c₂ c₃ : ℝ) :
     IsAsymptoticWignerMatrix H P c₁ c₂ c₃ ↔
       0 < c₁ ∧ c₁ ≤ c₂ ∧ 0 ≤ c₃ ∧ (∀ ω, (H ω).IsHermitian) ∧
       (∀ i j : Fin N, Measurable fun ω ↦ H ω i j) ∧
-      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.1.1 p.1.2) P ∧
+      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.val.1 p.val.2) P ∧
       (∀ i j : Fin N, MemLp (fun ω ↦ H ω i j) 2 P) ∧ (∀ i j : Fin N, ∫ ω, H ω i j ∂P = 0) ∧
       (∀ i : Fin N, |∑ j : Fin N, ∫ ω, ‖H ω i j‖ ^ 2 ∂P - 1| ≤ c₃ / N) ∧
       (∀ i j : Fin N, i ≠ j → c₁ / N ≤ ∫ ω, ‖H ω i j‖ ^ 2 ∂P) ∧
@@ -765,6 +765,7 @@ theorem norm_resolventTransform_spectralMeasure_smul_sub_le [Nonempty n] (hA : A
   have hAc := hA.smul (Complex.conj_ofReal c)
   rw [Matrix.resolventTransform_spectralMeasure _ hAc (hAc.notMem_spectrum_of_im_ne_zero hz.ne'),
     Matrix.resolventTransform_spectralMeasure _ hA (hA.notMem_spectrum_of_im_ne_zero hz.ne'),
+    Matrix.normalizedResolventTrace_def, Matrix.normalizedResolventTrace_def,
     ← mul_sub, ← Matrix.trace_sub]
   exact (Matrix.norm_normalized_trace_le_l2_opNorm _).trans
     (hA.l2_opNorm_inv_smul_sub_smul_one_sub_le hc hz)
@@ -809,8 +810,9 @@ theorem resolventTransform_spectralMeasure_fin_one {A : Matrix (Fin 1) (Fin 1) �
     refine (isUnit_iff_exists.mpr ⟨B, hmul, (by ext i j; rw [Fin.eq_zero i, Fin.eq_zero j,
       Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_one, Fin.sum_univ_one, mul_comm] :
       B * (A - z • 1) = (A - z • 1) * B).trans hmul⟩).neg |> fun h ↦ by simpa [neg_sub] using h
-  rw [Matrix.resolventTransform_spectralMeasure A hA hspec, Fintype.card_fin, Nat.cast_one, inv_one,
-    one_mul, Matrix.inv_eq_right_inv hmul]; simp [Matrix.trace, B]
+  rw [Matrix.resolventTransform_spectralMeasure A hA hspec, Matrix.normalizedResolventTrace_def,
+    Fintype.card_fin, Nat.cast_one, inv_one, one_mul, Matrix.inv_eq_right_inv hmul]
+  simp [Matrix.trace, B]
 
 private lemma eigenvalues₀_fin_two_pair {A : Matrix (Fin 2) (Fin 2) ℂ} (hA : A.IsHermitian) :
     hA.eigenvalues₀ 0 = ((A 0 0).re + (A 1 1).re +
@@ -992,12 +994,12 @@ private lemma hasSubexpTail_gaussianEnsemble_of_le (β N : ℕ) (hN : 0 < N) {B 
     exact (hle hsq hji).star
 
 private def upperTriBlock {N : ℕ} (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
-    Finset (Fin N × Fin N) := if p.1.1 = p.1.2 then {p.1} else {p.1, (p.1.2, p.1.1)}
+    Finset (Fin N × Fin N) := if p.val.1 = p.val.2 then {p.val} else {p.val, (p.val.2, p.val.1)}
 
 private lemma mem_upperTriBlock_iff {N : ℕ} (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2})
-    (x : Fin N × Fin N) : x ∈ upperTriBlock p ↔ x = p.1 ∨ x = (p.1.2, p.1.1) := by
+    (x : Fin N × Fin N) : x ∈ upperTriBlock p ↔ x = p.val ∨ x = (p.val.2, p.val.1) := by
   dsimp only [upperTriBlock]; split_ifs with hp
-  · simp [show (p.1.2, p.1.1) = p.1 from Prod.ext hp.symm hp]
+  · simp [show (p.val.2, p.val.1) = p.val from Prod.ext hp.symm hp]
   · simp
 
 private lemma pairwise_disjoint_upperTriBlock {N : ℕ} :
@@ -1048,11 +1050,12 @@ private lemma gaussianEnsemble_two_entry_moments (N : ℕ) (i j : Fin N) :
 theorem isGeneralizedWignerMatrix_gaussianEnsemble_two (N : ℕ) (hN : 0 < N) :
     IsGeneralizedWignerMatrix (gaussianEnsemble 2 N) (gaussianMatrixMeasure N) 1 1 := by
   let φ : (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) → (upperTriBlock p → ℝ) → ℂ := fun p u ↦
-    if p.1.1 = p.1.2 then
-      ((Real.sqrt N)⁻¹ : ℂ) * (u ⟨p.1, (mem_upperTriBlock_iff p _).mpr (.inl rfl)⟩ : ℂ)
+    if p.val.1 = p.val.2 then
+      ((Real.sqrt N)⁻¹ : ℂ) * (u ⟨p.val, (mem_upperTriBlock_iff p _).mpr (.inl rfl)⟩ : ℂ)
     else ((Real.sqrt N)⁻¹ : ℂ) *
-      (((u ⟨p.1, (mem_upperTriBlock_iff p _).mpr (.inl rfl)⟩ : ℂ) + Complex.I *
-        (u ⟨(p.1.2, p.1.1), (mem_upperTriBlock_iff p _).mpr (.inr rfl)⟩ : ℂ)) / (Real.sqrt 2 : ℝ))
+      (((u ⟨p.val, (mem_upperTriBlock_iff p _).mpr (.inl rfl)⟩ : ℂ) + Complex.I *
+        (u ⟨(p.val.2, p.val.1), (mem_upperTriBlock_iff p _).mpr (.inr rfl)⟩ : ℂ)) /
+            (Real.sqrt 2 : ℝ))
   have hmom := gaussianEnsemble_two_entry_moments N
   refine ⟨zero_lt_one, le_rfl, isHermitian_gaussianEnsemble 2 N, fun i j ↦ (hmom i j).1, ?_,
     fun i j ↦ (hmom i j).2.1, fun i j ↦ (hmom i j).2.2.1, fun i ↦ ?_,
@@ -1234,7 +1237,7 @@ private lemma row_sum_gaussianEnsemble_one (N : ℕ) (hN : 0 < N) (i : Fin N) :
 theorem isAsymptoticWignerMatrix_gaussianEnsemble_one (N : ℕ) (hN : 0 < N) :
     IsAsymptoticWignerMatrix (gaussianEnsemble 1 N) (gaussianMatrixMeasure N) 1 2 1 := by
   let ψ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ → ℂ := fun p x ↦
-    if p.1.1 = p.1.2 then ((Real.sqrt N)⁻¹ : ℂ) * ((Real.sqrt 2 * x : ℝ) : ℂ)
+    if p.val.1 = p.val.2 then ((Real.sqrt N)⁻¹ : ℂ) * ((Real.sqrt 2 * x : ℝ) : ℂ)
     else ((Real.sqrt N)⁻¹ : ℂ) * (x : ℂ)
   have hmom := gaussianEnsemble_one_entry_moments N
   refine ⟨zero_lt_one, by norm_num, zero_le_one, isHermitian_gaussianEnsemble 1 N,

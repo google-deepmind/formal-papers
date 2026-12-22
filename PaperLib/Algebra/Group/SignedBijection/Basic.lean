@@ -60,6 +60,8 @@ and non-commutativity witnesses for `n = 2`. All results are proved under standa
   Mathematics, vol. 231, Springer, New York, 2005, doi:10.1007/3-540-27596-7.
 - James E. Humphreys, *Reflection Groups and Coxeter Groups*, Cambridge Studies in Advanced
   Mathematics, vol. 29, Cambridge University Press, 1990, doi:10.1017/CBO9780511623646.
+* Christopher Hojny, *Detecting and Handling Reflection Symmetries in Mixed-Integer (Nonlinear)
+  Programming*, arXiv:2405.08379 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

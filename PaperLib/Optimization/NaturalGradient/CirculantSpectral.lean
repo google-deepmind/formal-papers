@@ -33,6 +33,11 @@ convolution `ZMod.cyclicConv` (`PaperLib.Analysis.Fourier.CyclicPlancherel`).
 - `ZMod.posDef_conjTranspose_circulant_mul_add`, `ZMod.inv_normalCirculant_add_mulVec_eq_invDFT`:
   positive definiteness and exact DFT-division inverse for regularized circulant normal matrices
   `(Matrix.circulant x)ᴴ * Matrix.circulant x + ε • 1`.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

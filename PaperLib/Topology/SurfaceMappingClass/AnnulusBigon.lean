@@ -81,7 +81,7 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
     have h0 : (γ 0).re - k_max < x₀ + 1 := by
       rw [γ.source, Complex.zero_re]; have : (0 : ℝ) ≤ k_max := by exact_mod_cast hk_max_nn
       linarith [hx₀.1]
-    obtain ⟨s, -, hs⟩ := intermediate_value_Icc (show (0 : I) ≤ t from t.2.1)
+    obtain ⟨s, -, hs⟩ := intermediate_value_Icc (show (0 : I) ≤ t from t.property.1)
       ((Complex.continuous_re.comp hγ_cont).sub continuous_const).continuousOn
       ⟨by change (γ 0).re - k_max ≤ x₀ + 1; exact h0.le,
        by change x₀ + 1 ≤ (γ t).re - k_max; exact hge⟩
@@ -121,18 +121,18 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
       dsimp only [f_re]; rw [γ.target, Complex.I_re]; push_cast; linarith [hx₀.1]
     obtain ⟨a, haS, hamax⟩ :=
       (isCompact_Icc.inter_right (isClosed_Iic.preimage hf_cont)).exists_isMaxOn
-        ⟨0, ⟨le_rfl, t_in.2.1⟩, h0_lt.le⟩ continuous_id.continuousOn
+        ⟨0, ⟨le_rfl, t_in.property.1⟩, h0_lt.le⟩ continuous_id.continuousOn
     obtain ⟨b, hbS, hbmin⟩ :=
       (isCompact_Icc.inter_right (isClosed_Iic.preimage hf_cont)).exists_isMinOn
-        ⟨1, ⟨t_in.2.2, le_rfl⟩, h1_lt.le⟩ continuous_id.continuousOn
+        ⟨1, ⟨t_in.property.2, le_rfl⟩, h1_lt.le⟩ continuous_id.continuousOn
     have ha_le : f_re a ≤ x₀ := haS.2; have hb_le : f_re b ≤ x₀ := hbS.2
     have ha_lt : a < t_in := lt_of_le_of_ne haS.1.2 fun h ↦ by linarith [h ▸ ha_le]
     have hb_gt : t_in < b := lt_of_le_of_ne hbS.1.1 fun h ↦ by linarith [h ▸ hb_le]
     have hgt_ab : ∀ t ∈ Ioo a b, x₀ < f_re t := fun t ht ↦ by
       by_contra hle; push Not at hle
       rcases le_total t t_in with h1 | h2
-      · exact not_le_of_gt ht.1 (hamax ⟨⟨t.2.1, h1⟩, hle⟩)
-      · exact not_le_of_gt ht.2 (hbmin ⟨⟨h2, t.2.2⟩, hle⟩)
+      · exact not_le_of_gt ht.1 (hamax ⟨⟨t.property.1, h1⟩, hle⟩)
+      · exact not_le_of_gt ht.2 (hbmin ⟨⟨h2, t.property.2⟩, hle⟩)
     have ha_eq : f_re a = x₀ := le_antisymm ha_le <| by
       by_contra hlt; push Not at hlt
       obtain ⟨s, hs, hfs⟩ := intermediate_value_Icc ha_lt.le hf_cont.continuousOn
@@ -166,11 +166,13 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
   have hb₀_vc : b₀ ∈ verticalCrossings x₀ γ :=
     (mem_verticalCrossings x₀ γ b₀).mpr ⟨-m₀, by push_cast; linarith⟩
   have ha₀_Ioo : a₀ ∈ Ioo (0 : I) 1 :=
-    ⟨lt_of_le_of_ne a₀.2.1 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).1 (h.symm ▸ ha₀_vc)),
-     lt_of_le_of_ne a₀.2.2 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).2 (h ▸ ha₀_vc))⟩
+    ⟨lt_of_le_of_ne a₀.property.1 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).1
+        (h.symm ▸ ha₀_vc)),
+     lt_of_le_of_ne a₀.property.2 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).2 (h ▸ ha₀_vc))⟩
   have hb₀_Ioo : b₀ ∈ Ioo (0 : I) 1 :=
-    ⟨lt_of_le_of_ne b₀.2.1 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).1 (h.symm ▸ hb₀_vc)),
-     lt_of_le_of_ne b₀.2.2 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).2 (h ▸ hb₀_vc))⟩
+    ⟨lt_of_le_of_ne b₀.property.1 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).1
+        (h.symm ▸ hb₀_vc)),
+     lt_of_le_of_ne b₀.property.2 (fun h ↦ (endpoints_notMem_verticalCrossings hx₀).2 (h ▸ hb₀_vc))⟩
   let pa : ℂ := γ a₀ + (m₀ : ℂ); let pb : ℂ := γ b₀ + (m₀ : ℂ)
   have hpab : pa ≠ pb := fun h ↦ ha₀b₀.ne (hγ.injective (add_right_cancel h))
   let β₀ : Path pa pb :=
@@ -246,9 +248,9 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
   have hβ₀V₀_inter : range β₀ ∩ range (complexSegmentPath pa pb) = {pa, pb} := by
     rw [range_segmentPath]; refine Subset.antisymm ?_ ?_
     · rintro z ⟨⟨s, rfl⟩, hzV⟩
-      rcases eq_or_lt_of_le s.2.1 with hs0 | hs0
+      rcases eq_or_lt_of_le s.property.1 with hs0 | hs0
       · left; simp [show s = 0 from Subtype.ext hs0.symm, β₀.source]
-      · rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+      · rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
         · right; simp [show s = 1 from Subtype.ext hs1, β₀.target]
         · exfalso; linarith [(hβ₀_right s ⟨hs0, hs1⟩).1, hV₀_re _ hzV]
     · rintro z (rfl | rfl)
@@ -260,9 +262,9 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
       hβ₀_inj (injective_segmentPath hpab) hβ₀V₀_inter).1
   have hC₀_re : ∀ z ∈ C₀, x₀ ≤ z.re ∧ z.re < x₀ + 1 := by
     rintro z (⟨s, rfl⟩ | hzV)
-    · rcases eq_or_lt_of_le s.2.1 with hs0 | hs0
+    · rcases eq_or_lt_of_le s.property.1 with hs0 | hs0
       · simp [show s = 0 from Subtype.ext hs0.symm, β₀.source, pa, ha₀_re]
-      · rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+      · rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
         · simp [show s = 1 from Subtype.ext hs1, β₀.target, pb, hb₀_re]
         · exact ⟨(hβ₀_right s ⟨hs0, hs1⟩).1.le, (hβ₀_right s ⟨hs0, hs1⟩).2⟩
     · exact ⟨(hV₀_re z hzV).ge, by linarith [hV₀_re z hzV]⟩
@@ -406,10 +408,12 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
           ⟨t_in, ht, rfl⟩ hsub ⟨e, he, rfl⟩).mpr hqin_in.1)
     obtain ⟨a₁, ha₁S, ha₁_max⟩ := (isCompact_Icc.inter_right
       (hJC₀.isClosed.preimage hg_cont)).exists_isMaxOn
-        (hhit_Icc ⟨le_rfl, t_in.2.1⟩ ⟨t_in.2.1, le_rfl⟩ hg0_out) continuous_id.continuousOn
+        (hhit_Icc ⟨le_rfl, t_in.property.1⟩ ⟨t_in.property.1, le_rfl⟩ hg0_out)
+            continuous_id.continuousOn
     obtain ⟨b₁, hb₁S, hb₁_min⟩ := (isCompact_Icc.inter_right
       (hJC₀.isClosed.preimage hg_cont)).exists_isMinOn
-        (hhit_Icc ⟨t_in.2.2, le_rfl⟩ ⟨le_rfl, t_in.2.2⟩ hg1_out) continuous_id.continuousOn
+        (hhit_Icc ⟨t_in.property.2, le_rfl⟩ ⟨le_rfl, t_in.property.2⟩ hg1_out)
+            continuous_id.continuousOn
     have ha₁C : g a₁ ∈ C₀ := ha₁S.2; have hb₁C : g b₁ ∈ C₀ := hb₁S.2
     have ha₁_lt : a₁ < t_in :=
       lt_of_le_of_ne ha₁S.1.2 fun h ↦ hqin_in.2 (show g t_in ∈ C₀ from h ▸ ha₁C)
@@ -419,8 +423,8 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
       have hdisj : g '' Ioo a₁ b₁ ⊆ C₀ᶜ := by
         rintro _ ⟨w, hw, rfl⟩ hC
         rcases le_total w t_in with h1 | h2
-        · exact not_le_of_gt hw.1 (ha₁_max ⟨⟨w.2.1, h1⟩, hC⟩)
-        · exact not_le_of_gt hw.2 (hb₁_min ⟨⟨h2, w.2.2⟩, hC⟩)
+        · exact not_le_of_gt hw.1 (ha₁_max ⟨⟨w.property.1, h1⟩, hC⟩)
+        · exact not_le_of_gt hw.2 (hb₁_min ⟨⟨h2, w.property.2⟩, hC⟩)
       have hcc := (isPreconnected_Ioo.image g hg_cont.continuousOn).subset_connectedComponentIn
         ⟨t_in, ⟨ha₁_lt, hb₁_gt⟩, rfl⟩ hdisj ⟨s, hs, rfl⟩
       exact ⟨(mem_filledHull_iff_of_mem_connectedComponentIn hcc).mpr hqin_in.1, hdisj ⟨s, hs, rfl⟩⟩
@@ -519,11 +523,12 @@ private lemma exists_innermost_bigon {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 1
         |>.subset_connectedComponentIn ⟨t, ht, rfl⟩ hsub ⟨e, he, rfl⟩
       exact hout ((mem_filledHull_iff_of_mem_connectedComponentIn hcc).mpr hB)
     rcases hne with hm | ht
-    · exact hconn ⟨le_rfl, t.2.1⟩ ⟨t.2.1, le_rfl⟩ hg0_out fun s _ ↦ havoid_pt s (Or.inl hm)
+    · exact hconn ⟨le_rfl, t.property.1⟩ ⟨t.property.1, le_rfl⟩ hg0_out fun s _ ↦ havoid_pt s
+        (Or.inl hm)
     · rcases (by by_contra h; push Not at h; exact ht ⟨h.1, h.2⟩ : t < a₀ ∨ b₀ < t) with hlt | hgt
-      · exact hconn ⟨le_rfl, t.2.1⟩ ⟨t.2.1, le_rfl⟩ hg0_out fun s hs ↦
+      · exact hconn ⟨le_rfl, t.property.1⟩ ⟨t.property.1, le_rfl⟩ hg0_out fun s hs ↦
           havoid_pt s (Or.inr fun h ↦ not_le_of_gt (lt_of_le_of_lt hs.2 hlt) h.1)
-      · exact hconn ⟨t.2.2, le_rfl⟩ ⟨le_rfl, t.2.2⟩ hg1_out fun s hs ↦
+      · exact hconn ⟨t.property.2, le_rfl⟩ ⟨le_rfl, t.property.2⟩ hg1_out fun s hs ↦
           havoid_pt s (Or.inr fun h ↦ not_le_of_gt (lt_of_lt_of_le hgt hs.1) h.2)
   have hC₀_eq : C₀ = ((fun t ↦ γ t + (m₀ : ℂ)) '' Icc a₀ b₀) ∪ segment ℝ pa pb := by
     dsimp only [C₀, V₀]; rw [hβ₀_range]
@@ -779,9 +784,9 @@ private lemma exists_bigon_thickening {x₀ : ℝ} (hx₀ : 0 < x₀ ∧ x₀ < 
     by_cases hnm : -n = m₀
     · rw [show γ t - (n : ℂ) = γ t + (m₀ : ℂ) by rw [← hnm]; push_cast; ring] at hU ⊢
       by_cases hL : t ≤ a_out
-      · exact absurd (Or.inr ⟨t, Or.inl ⟨t.2.1, hL⟩, rfl⟩) hU.2
+      · exact absurd (Or.inr ⟨t, Or.inl ⟨t.property.1, hL⟩, rfl⟩) hU.2
       · by_cases hR : b_out ≤ t
-        · exact absurd (Or.inr ⟨t, Or.inr ⟨hR, t.2.2⟩, rfl⟩) hU.2
+        · exact absurd (Or.inr ⟨t, Or.inr ⟨hR, t.property.2⟩, rfl⟩) hU.2
         · push Not at hL hR; rcases lt_or_ge t a_ε with h1 | h1
           · exact ha_guard_lt t ⟨hL.le, h1⟩
           · exact hb_guard_lt t ⟨lt_of_not_ge fun hle ↦ ht ⟨h1, hle⟩, hR.le⟩
@@ -959,13 +964,13 @@ private theorem exists_bigon_step_of_nonneg_crossing {x₀ : ℝ} (hx₀ : 0 < x
     hJ_re_bd, hJ_im_bd, hΦJ_fix, hΦJ_push, hout_disj⟩ := exists_bigon_push_disk hx₀ hγ hpos
   obtain ⟨Φ, Ψ, hΦbd, hΨcov, hΨin, hΨout⟩ :=
     exists_extend_filledHull_to_annulus hJJ hJ_re_bd hJ_im_bd Φ_J hΦJ_fix
-  have hΨ_end (z : annulusStrip) (hz : z.1.im = 0 ∨ z.1.im = 1) : Ψ.finalHomeomorph z = z := by
+  have hΨ_end (z : annulusStrip) (hz : z.val.im = 0 ∨ z.val.im = 1) : Ψ.finalHomeomorph z = z := by
     rw [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply]
     apply hΨout 1 z; intro n hmem; have := hJ_im_bd _ hmem
     rcases hz with h | h <;> simp [h] at this
   let γ' : Path (0 : ℂ) Complex.I :=
     { toFun := fun t ↦ (Ψ.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩ : ℂ)
-      continuous_toFun := continuous_subtype_val.comp
+      continuous_toFun := continuous_subtypeVal.comp
         (Ψ.finalHomeomorph.continuous.comp (Continuous.subtype_mk γ.continuous _))
       source' := by
         simpa [γ.source] using
@@ -1015,7 +1020,7 @@ private theorem exists_bigon_step_of_nonneg_crossing {x₀ : ℝ} (hx₀ : 0 < x
     have hsc : Continuous (stripShift n) := continuous_induced_rng.mpr (by
       rw [show (Subtype.val ∘ stripShift n : annulusStrip → ℂ) =
         fun w : annulusStrip ↦ (w : ℂ) + (n : ℂ) from funext fun w ↦ stripShift_coe n w]
-      exact continuous_subtype_val.add continuous_const)
+      exact continuous_subtypeVal.add continuous_const)
     have h1 := congrFun (isCoveringMap_stripToAnnulus.eq_of_comp_eq
       (Ψ.continuous.comp (continuous_id.prodMk continuous_const))
       (hsc.comp (Ψ.continuous.comp (continuous_id.prodMk continuous_const)))
@@ -1032,7 +1037,7 @@ private theorem exists_bigon_step_of_nonneg_crossing {x₀ : ℝ} (hx₀ : 0 < x
       { injective := fun s t h ↦ hγ.injective <|
           congrArg Subtype.val (Ψ.finalHomeomorph.injective (Subtype.ext h))
         interior_im := fun t ht ↦ by
-          have him := (Ψ.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩).2
+          have him := (Ψ.finalHomeomorph ⟨γ t, hγ.mem_strip t⟩).property
           refine ⟨lt_of_le_of_ne him.1 fun h0 ↦ ?_, lt_of_le_of_ne him.2 fun h1 ↦ ?_⟩
           · have hEq := congrArg Subtype.val
               (Ψ.finalHomeomorph.injective (hΨ_end _ (Or.inl h0.symm)))
@@ -1107,20 +1112,20 @@ theorem exists_ambientIsotopy_annulus_disjoint_vertical {x₀ : ℝ} (hx₀ : 0 
       rw [AmbientIsotopy.finalHomeomorph_refl, Homeomorph.refl_apply]
       change x₀ - 1 < (γ t).re ∧ (γ t).re < x₀; constructor
       · by_contra hle; push Not at hle
-        obtain ⟨s, -, hs⟩ := intermediate_value_Icc' (show (0 : I) ≤ t from t.2.1)
+        obtain ⟨s, -, hs⟩ := intermediate_value_Icc' (show (0 : I) ≤ t from t.property.1)
           (Complex.continuous_re.comp γ.continuous).continuousOn
           ⟨hle, by change (γ 0).re ≥ _; rw [γ.source, Complex.zero_re]; linarith [hx₀.2]⟩
         change (γ s).re = x₀ - 1 at hs
         exact Set.eq_empty_iff_forall_notMem.mp h0 s
           ((mem_verticalCrossings x₀ γ s).mpr ⟨-1, by push_cast; linarith⟩)
       · by_contra hge; push Not at hge
-        obtain ⟨s, -, hs⟩ := intermediate_value_Icc (show (0 : I) ≤ t from t.2.1)
+        obtain ⟨s, -, hs⟩ := intermediate_value_Icc (show (0 : I) ≤ t from t.property.1)
           (Complex.continuous_re.comp γ.continuous).continuousOn
           ⟨by change (γ 0).re ≤ _; rw [γ.source, Complex.zero_re]; linarith [hx₀.1], hge⟩
         change (γ s).re = x₀ at hs
         exact Set.eq_empty_iff_forall_notMem.mp h0 s
           ((mem_verticalCrossings x₀ γ s).mpr ⟨0, by push_cast; linarith⟩)
-    · obtain ⟨t_c, ht_c⟩ := nonempty_iff_ne_empty.mpr h0
+    · obtain ⟨t_c, ht_c⟩ := ne_empty_iff_nonempty.mp h0
       have hstep : ∃ (Φ₁ : AmbientIsotopy CompactAnnulus) (Ψ₁ : AmbientIsotopy annulusStrip)
           (γ₁ : Path (0 : ℂ) Complex.I),
           (∀ t : I, ∀ p ∈ annulusBoundary, Φ₁.toContinuousMap (t, p) = p) ∧

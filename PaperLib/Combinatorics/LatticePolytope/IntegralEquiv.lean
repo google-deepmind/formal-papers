@@ -75,6 +75,8 @@ standard Lean axioms.
 - B. Grünbaum, *Convex Polytopes*, 2nd ed., Springer, 2003, doi:10.1007/978-1-4613-0019-9.
 - G. Ewald, *Combinatorial Convexity and Algebraic Geometry*, Springer, 1996,
   doi:10.1007/978-1-4612-4044-0.
+* Dylan Heuer, Sara Solhjem, Jessica Striker, *On nu Faces of Partial Alternating Sign Matrix
+  Polytopes*, arXiv:2403.02204 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,25 +262,26 @@ private lemma exists_affine_leftInv_on_affineSpan {ι κ : Type*} {f : (ι → �
     let W : Submodule ℝ (κ → ℝ) := vectorSpan ℝ Q
     have hVW : Submodule.map f.linear V = W := map_vectorSpan_eq_of_bijOn hf
     let phi : V →ₗ[ℝ] W :=
-      { toFun := fun v ↦ ⟨f.linear v.1, hVW ▸ Submodule.mem_map_of_mem v.2⟩
-        map_add' := fun u v ↦ Subtype.ext (map_add f.linear u.1 v.1)
-        map_smul' := fun r v ↦ Subtype.ext (map_smul f.linear r v.1) }
+      { toFun := fun v ↦ ⟨f.linear v.val, hVW ▸ Submodule.mem_map_of_mem v.property⟩
+        map_add' := fun u v ↦ Subtype.ext (map_add f.linear u.val v.val)
+        map_smul' := fun r v ↦ Subtype.ext (map_smul f.linear r v.val) }
     have hphi_inj : Function.Injective phi := fun u v huv ↦ by
       apply Subtype.ext
-      have hsub : f.linear (u.1 - v.1) = 0 := by
+      have hsub : f.linear (u.val - v.val) = 0 := by
         rw [map_sub, sub_eq_zero]
         exact congrArg Subtype.val huv
-      exact sub_eq_zero.mp (linear_eq_zero_of_convex_injOn hconv hf.injOn (V.sub_mem u.2 v.2) hsub)
+      exact sub_eq_zero.mp (linear_eq_zero_of_convex_injOn hconv hf.injOn
+          (V.sub_mem u.property v.property) hsub)
     have hphi_surj : Function.Surjective phi := fun w ↦ by
-      have hw : w.1 ∈ Submodule.map f.linear V := hVW.symm ▸ w.2
+      have hw : w.val ∈ Submodule.map f.linear V := hVW.symm ▸ w.property
       rcases Submodule.mem_map.mp hw with ⟨v, hv, hfv⟩
       exact ⟨⟨v, hv⟩, Subtype.ext hfv⟩
     let e : V ≃ₗ[ℝ] W := LinearEquiv.ofBijective phi ⟨hphi_inj, hphi_surj⟩
     obtain ⟨W', hW'⟩ := Submodule.exists_isCompl W
     let L : (κ → ℝ) →ₗ[ℝ] (ι → ℝ) :=
       (V.subtype.comp e.symm.toLinearMap).comp (W.projectionOnto W' hW')
-    have hL_apply : ∀ w : W, L w.1 = (e.symm w).1 := fun w ↦ by
-      simp only [L, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe]
+    have hL_apply : ∀ w : W, L w.val = (e.symm w).val := fun w ↦ by
+      simp only [L, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
       rw [Submodule.projectionOnto_apply_left]
     have hL_lin : ∀ v : ι → ℝ, v ∈ V → L (f.linear v) = v := fun v hv ↦ by
       have hmem : f.linear v ∈ W := hVW ▸ Submodule.mem_map_of_mem hv
@@ -355,11 +358,12 @@ theorem IsIntegralEquiv.affineDim_eq {ι κ : Type*} {f : (ι → ℝ) →ᵃ[�
   let phi : (vectorSpan ℝ P) →ₗ[ℝ] (κ → ℝ) := f.linear.comp (vectorSpan ℝ P).subtype
   have hphi_inj : Function.Injective phi := fun u v huv ↦ by
     apply Subtype.ext
-    have hsub : f.linear (u.1 - v.1) = 0 := by
+    have hsub : f.linear (u.val - v.val) = 0 := by
       rw [map_sub, sub_eq_zero]
       exact huv
     exact sub_eq_zero.mp
-      (linear_eq_zero_of_convex_injOn hconv hf.1.injOn ((vectorSpan ℝ P).sub_mem u.2 v.2) hsub)
+      (linear_eq_zero_of_convex_injOn hconv hf.1.injOn
+          ((vectorSpan ℝ P).sub_mem u.property v.property) hsub)
   have hrange : LinearMap.range phi = vectorSpan ℝ Q := by
     rw [← hmap]
     ext w
@@ -527,42 +531,44 @@ theorem IsIntegralEquiv.ehrCount_eq {ι κ : Type*} {f : (ι → ℝ) →ᵃ[ℝ
         ∃ z : ι → ℤ, intCast z = g.linear (intCast w) + (q : ℝ) • g 0 :=
       fun _ hw ↦ exists_intCast_dilation_of_isIntegralEquiv hqpos hw₀_aff hgw₀ hg hw
     let toQ : latticeSet P q → latticeSet Q q := fun z ↦
-      ⟨(hmap z.1 z.2).choose, by
-        rcases z.2 with ⟨x, hx, hqx⟩
+      ⟨(hmap z.val z.property).choose, by
+        rcases z.property with ⟨x, hx, hqx⟩
         refine ⟨f x, hf.1.mapsTo hx, ?_⟩
-        change (q : ℝ) • f x = intCast (hmap z.1 z.2).choose
-        rw [(hmap z.1 z.2).choose_spec, affineMap_apply_eq_linear_add f x, smul_add, ← map_smul]
+        change (q : ℝ) • f x = intCast (hmap z.val z.property).choose
+        rw [(hmap z.val z.property).choose_spec, affineMap_apply_eq_linear_add f x, smul_add, ←
+            map_smul]
         exact congrArg (fun u ↦ f.linear u + (q : ℝ) • f 0) hqx⟩
     let toP : latticeSet Q q → latticeSet P q := fun w ↦
-      ⟨(hinv w.1 w.2).choose, by
-        rcases w.2 with ⟨y, hy, hqy⟩
+      ⟨(hinv w.val w.property).choose, by
+        rcases w.property with ⟨y, hy, hqy⟩
         refine ⟨g y, hg.1.mapsTo hy, ?_⟩
-        change (q : ℝ) • g y = intCast (hinv w.1 w.2).choose
-        rw [(hinv w.1 w.2).choose_spec, affineMap_apply_eq_linear_add g y, smul_add, ← map_smul]
+        change (q : ℝ) • g y = intCast (hinv w.val w.property).choose
+        rw [(hinv w.val w.property).choose_spec, affineMap_apply_eq_linear_add g y, smul_add, ←
+            map_smul]
         exact congrArg (fun u ↦ g.linear u + (q : ℝ) • g 0) hqy⟩
     have heq : latticeSet P q ≃ latticeSet Q q :=
       { toFun := toQ, invFun := toP
         left_inv := fun z ↦ by
           apply Subtype.ext; apply intCast_injective
-          rcases z.2 with ⟨x, hx, hqx⟩
-          have hqx' : (q : ℝ) • x = intCast z.1 := hqx
-          have h1 : intCast (toQ z).1 = (q : ℝ) • f x := by
-            change intCast (hmap z.1 z.2).choose = (q : ℝ) • f x
-            rw [(hmap z.1 z.2).choose_spec, ← hqx', affineMap_apply_eq_linear_add f x,
+          rcases z.property with ⟨x, hx, hqx⟩
+          have hqx' : (q : ℝ) • x = intCast z.val := hqx
+          have h1 : intCast (toQ z).val = (q : ℝ) • f x := by
+            change intCast (hmap z.val z.property).choose = (q : ℝ) • f x
+            rw [(hmap z.val z.property).choose_spec, ← hqx', affineMap_apply_eq_linear_add f x,
               smul_add, map_smul]
-          change intCast (hinv (toQ z).1 (toQ z).2).choose = intCast z.1
-          rw [(hinv (toQ z).1 (toQ z).2).choose_spec, h1, map_smul, ← smul_add,
+          change intCast (hinv (toQ z).val (toQ z).property).choose = intCast z.val
+          rw [(hinv (toQ z).val (toQ z).property).choose_spec, h1, map_smul, ← smul_add,
             ← affineMap_apply_eq_linear_add g (f x), hgf x (subset_affineSpan ℝ P hx), hqx']
         right_inv := fun w ↦ by
           apply Subtype.ext; apply intCast_injective
-          rcases w.2 with ⟨y, hy, hqy⟩
-          have hqy' : (q : ℝ) • y = intCast w.1 := hqy
-          have h1 : intCast (toP w).1 = (q : ℝ) • g y := by
-            change intCast (hinv w.1 w.2).choose = (q : ℝ) • g y
-            rw [(hinv w.1 w.2).choose_spec, ← hqy', affineMap_apply_eq_linear_add g y,
+          rcases w.property with ⟨y, hy, hqy⟩
+          have hqy' : (q : ℝ) • y = intCast w.val := hqy
+          have h1 : intCast (toP w).val = (q : ℝ) • g y := by
+            change intCast (hinv w.val w.property).choose = (q : ℝ) • g y
+            rw [(hinv w.val w.property).choose_spec, ← hqy', affineMap_apply_eq_linear_add g y,
               smul_add, map_smul]
-          change intCast (hmap (toP w).1 (toP w).2).choose = intCast w.1
-          rw [(hmap (toP w).1 (toP w).2).choose_spec, h1, map_smul, ← smul_add,
+          change intCast (hmap (toP w).val (toP w).property).choose = intCast w.val
+          rw [(hmap (toP w).val (toP w).property).choose_spec, h1, map_smul, ← smul_add,
             ← affineMap_apply_eq_linear_add f (g y), hfg y (subset_affineSpan ℝ Q hy), hqy'] }
     rw [ehrCount_def, ehrCount_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
       Nat.card_congr heq]
@@ -796,13 +802,13 @@ private def jordanHolderEquivLinearExtension (P : Type*) [PartialOrder P] [Finty
     (ω : P ≃ Fin (Fintype.card P)) :
     jordanHolderSet P ω ≃ {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} where
   toFun σ :=
-    ⟨σ.1.trans ω.symm, by
+    ⟨σ.val.trans ω.symm, by
       rw [Equiv.isLinearExtension_iff_strictMono_symm]
       intro i j hij
-      exact mem_jordanHolderSet.mp σ.2 hij⟩
+      exact mem_jordanHolderSet.mp σ.property hij⟩
   invFun e :=
-    ⟨e.1.trans ω, mem_jordanHolderSet.mpr fun i j hij ↦ by
-      have h := e.2.symm_lt_of_lt hij
+    ⟨e.val.trans ω, mem_jordanHolderSet.mpr fun i j hij ↦ by
+      have h := e.property.symm_lt_of_lt hij
       simpa using h⟩
   left_inv σ := by ext i; simp
   right_inv e := by ext i; simp
@@ -914,21 +920,21 @@ private lemma measure_coord_eq_const_zero {P : Type*} [Fintype P] (p : P) (c : �
 
 private lemma orderPolytope_ae_eq_iUnion_openSimplex (P : Type*) [PartialOrder P] [Fintype P] :
     orderPolytope P =ᵐ[volume]
-      ⋃ e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}, openSimplex e.1 := by
+      ⋃ e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}, openSimplex e.val := by
   classical
   let U : Set (P → ℝ) :=
-    ⋃ e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}, openSimplex e.1
+    ⋃ e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}, openSimplex e.val
   have hU_sub : U ⊆ orderPolytope P :=
-    Set.iUnion_subset fun e ↦ openSimplex_subset_orderPolytope e.2
+    Set.iUnion_subset fun e ↦ openSimplex_subset_orderPolytope e.property
   let B : Set (P → ℝ) :=
     (⋃ p : P, {x : P → ℝ | x p = 0}) ∪ (⋃ p : P, {x : P → ℝ | x p = 1}) ∪
-      ⋃ p : P, ⋃ q : {q : P // p ≠ q}, {x : P → ℝ | x p = x q.1}
+      ⋃ p : P, ⋃ q : {q : P // p ≠ q}, {x : P → ℝ | x p = x q.val}
   have hB_zero : volume B = 0 := by
     refine measure_union_null (measure_union_null ?_ ?_) ?_
     · exact measure_iUnion_null fun p ↦ measure_coord_eq_const_zero p 0
     · exact measure_iUnion_null fun p ↦ measure_coord_eq_const_zero p 1
     · exact measure_iUnion_null fun p ↦ measure_iUnion_null fun q ↦
-        MultipleZeta.measure_diag_eq_zero q.2
+        MultipleZeta.measure_diag_eq_zero q.property
   have hdiff : orderPolytope P \ U ⊆ B := by
     intro x ⟨hxP, hxU⟩
     by_contra hxB
@@ -986,13 +992,13 @@ private lemma volume_orderPolytope_eq_mul_std (P : Type*) [PartialOrder P] [Fint
   classical
   set n := Fintype.card P
   have hvol_union : volume (orderPolytope P) =
-      ∑ e : {e : Fin n ≃ P // e.IsLinearExtension}, volume (openSimplex e.1) := by
+      ∑ e : {e : Fin n ≃ P // e.IsLinearExtension}, volume (openSimplex e.val) := by
     rw [measure_congr (orderPolytope_ae_eq_iUnion_openSimplex P), measure_iUnion]
     · exact tsum_fintype _
     · exact fun _ _ hne ↦ disjoint_openSimplex (fun h ↦ hne (Subtype.ext h))
-    · exact fun e ↦ measurableSet_openSimplex e.1
+    · exact fun e ↦ measurableSet_openSimplex e.val
   rw [hvol_union]
-  simp_rw [fun e : {e : Fin n ≃ P // e.IsLinearExtension} ↦ volume_openSimplex_eq_std e.1]
+  simp_rw [fun e : {e : Fin n ≃ P // e.IsLinearExtension} ↦ volume_openSimplex_eq_std e.val]
   rw [Finset.sum_const, Finset.card_univ, ← linearExtensionCount_eq_card, nsmul_eq_mul]
 
 private lemma volume_stdOpenSimplex (n : ℕ) :

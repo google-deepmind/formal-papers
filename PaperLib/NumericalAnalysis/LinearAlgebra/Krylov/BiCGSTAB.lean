@@ -47,6 +47,11 @@ infinite-dimensional `lp 2` witnesses.
   `NumericalAnalysis.not_finiteDimensional_l2Nat`, `NumericalAnalysis.l2RightShift`,
   `NumericalAnalysis.exists_bicgstab_l2_contraction_witness`,
   `NumericalAnalysis.exists_bicgstab_l2_sharpness_witness`.
+
+## References
+
+* Mohamed Kamel Riahi, *PiTSBiCG: Parallel in Time Stable Bi-Conjugate Gradient Algorithm*,
+  arXiv:2203.10148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1468,14 +1473,14 @@ theorem exists_bicgstab_l2_sharpness_witness (eps0 : ℝ) :
   have hnorm_sub : ‖A - ContinuousLinearMap.id ℝ H‖ ≤ 1 := by
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
     rw [one_mul]; refine lp.norm_mono (by norm_num) fun n ↦ ?_
-    dsimp only [H, A]; rw [sub_apply, ContinuousLinearMap.id_apply, lp.coeFn_sub, Pi.sub_apply,
+    dsimp only [H, A]; rw [sub_apply, ContinuousLinearMap.id_apply, FunLike.coe_sub, Pi.sub_apply,
       l2TailProj_apply]; cases n <;> simp [l2TailProjFun]
   have hr0_eq : st0.r = lp.single 2 0 (1 : ℝ) := by simp [st0, b]
   have hr0_ne : st0.r ≠ 0 := fun h0 ↦ by
     have hn : ‖st0.r‖ = 1 := by rw [hr0_eq, lp.norm_single (by norm_num), norm_one]
     rw [h0, norm_zero] at hn; exact zero_ne_one hn
   have hAe0 : A (lp.single 2 0 (1 : ℝ)) = 0 := by
-    ext n; dsimp only [H, A]; rw [l2TailProj_apply, lp.coeFn_zero, Pi.zero_apply]
+    ext n; dsimp only [H, A]; rw [l2TailProj_apply, FunLike.coe_zero, Pi.zero_apply]
     cases n <;> simp [l2TailProjFun, lp.single_apply]
   have hinner0 : ⟪A st0.r, st0.r⟫_ℝ = 0 := by rw [hr0_eq, hAe0, inner_zero_left]
   have hr1_eq : st1.r = st0.r := by

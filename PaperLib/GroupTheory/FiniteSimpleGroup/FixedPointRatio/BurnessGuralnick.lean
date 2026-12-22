@@ -77,6 +77,8 @@ All public declarations below live in `namespace PaperLib.MulAction`:
 - M. W. Liebeck and J. Saxl, *Minimal degrees of primitive permutation groups, with an application
   to monodromy groups of covers of Riemann surfaces*, Proc. London Math. Soc. (3) **63** (1991),
   no. 2, 266–314, DOI `10.1112/plms/s3-63.2.266`.
+* Benjamin Marsh, *Cyclic Shuffle Groups: Universal Two-Transitivity and Complete
+  Classification*, arXiv:2608.12526 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +254,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
     let i₁ : Fin e := ⟨1, by omega⟩
     have hi₀₁ : i₀ ≠ i₁ := by intro h; have hv := congrArg Fin.val h; simp [i₀, i₁] at hv
     let B₀ : Subgroup K :=
-      { carrier := {w | w.1.right = 1 ∧ ∀ i : Fin e, w.1.left i ∈ alternatingGroup (Fin M)}
+      { carrier := {w | w.val.right = 1 ∧ ∀ i : Fin e, w.val.left i ∈ alternatingGroup (Fin M)}
         one_mem' := ⟨rfl, fun _ ↦ Subgroup.one_mem _⟩
         mul_mem' := fun {a b} ha hb ↦
           ⟨by simp [ha.1, hb.1], fun i ↦ by
@@ -264,22 +266,22 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
             exact Subgroup.inv_mem _ (ha.2 _)⟩ }
     have hB₀_norm : B₀.Normal := by
       refine ⟨fun n hn g ↦ ?_⟩
-      change (g * n * g⁻¹).1.right = 1 ∧ ∀ i, (g * n * g⁻¹).1.left i ∈ alternatingGroup (Fin M)
-      have hn1 : n.1.right = 1 := hn.1
+      change (g * n * g⁻¹).val.right = 1 ∧ ∀ i, (g * n * g⁻¹).val.left i ∈ alternatingGroup (Fin M)
+      have hn1 : n.val.right = 1 := hn.1
       refine ⟨by simp [hn1], fun i ↦ ?_⟩
       rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
         TauCeti.PermutationWreathProduct.mul_left, TauCeti.PermutationWreathProduct.mul_left,
         TauCeti.PermutationWreathProduct.inv_left]
-      have hgn : (g.1 * n.1).right = g.1.right := by
+      have hgn : (g.val * n.val).right = g.val.right := by
         rw [SemidirectProduct.mul_right, hn1, mul_one]
-      have hconj : g.1.left i * n.1.left (g.1.right⁻¹ i) * (g.1.left i)⁻¹ ∈
+      have hconj : g.val.left i * n.val.left (g.val.right⁻¹ i) * (g.val.left i)⁻¹ ∈
           alternatingGroup (Fin M) :=
-        (alternatingGroup.normal (α := Fin M)).conj_mem _ (hn.2 (g.1.right⁻¹ i)) (g.1.left i)
+        (alternatingGroup.normal (α := Fin M)).conj_mem _ (hn.2 (g.val.right⁻¹ i)) (g.val.left i)
       simpa only [hgn, Equiv.Perm.smul_def, Equiv.Perm.inv_def, Equiv.apply_symm_apply,
         mul_assoc] using hconj
     let B₀S : Subgroup S := B₀.subgroupOf S
     have hB₀S_norm : B₀S.Normal := Subgroup.normal_subgroupOf
-    have hS_right : ∀ s ∈ S, s.1.right = 1 := by
+    have hS_right : ∀ s ∈ S, s.val.right = 1 := by
       rcases hNS.eq_bot_or_eq_top_of_normal B₀S with hbot | htop
       · exfalso
         let m₀ : K := ⟨SemidirectProduct.inl (Pi.mulSingle i₀ c), hBaseK i₀ c hc_alt⟩
@@ -301,7 +303,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
             congrArg Subtype.val (Subgroup.mem_bot.mp hmem_bot)
           exact mul_inv_eq_iff_eq_mul.mp (eq_of_mul_inv_eq_one heq1)
         rw [hS.centralizer_eq_bot, Subgroup.mem_bot] at hm₀_cent
-        have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.1.left i₀) hm₀_cent) a0
+        have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.val.left i₀) hm₀_cent) a0
         simp only [m₀, SemidirectProduct.left_inl, Pi.mulSingle_eq_same, OneMemClass.coe_one,
           SemidirectProduct.one_left, Pi.one_apply, Equiv.Perm.one_apply] at hleft
         exact hc_ne hleft
@@ -309,7 +311,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
         have hmem : (⟨s, hs⟩ : S) ∈ B₀S := htop ▸ Subgroup.mem_top _
         exact hmem.1
     let N₀ : Subgroup K :=
-      { carrier := {w | w.1.right = 1 ∧ w.1.left i₁ = 1}
+      { carrier := {w | w.val.right = 1 ∧ w.val.left i₁ = 1}
         one_mem' := ⟨rfl, rfl⟩
         mul_mem' := fun {a b} ha hb ↦ ⟨by simp [ha.1, hb.1], by
           rw [Subgroup.coe_mul, TauCeti.PermutationWreathProduct.mul_left, ha.1]
@@ -320,10 +322,10 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
     let N₀S : Subgroup S := N₀.subgroupOf S
     have hN₀S_norm : N₀S.Normal := by
       refine ⟨fun n hn g ↦ ?_⟩
-      change (g * n * g⁻¹).1.1.right = 1 ∧ (g * n * g⁻¹).1.1.left i₁ = 1
-      have hg1 : g.1.1.right = 1 := hS_right g.1 g.2
-      have hn1 : n.1.1.right = 1 := hn.1
-      have hnl : n.1.1.left i₁ = 1 := hn.2
+      change (g * n * g⁻¹).val.val.right = 1 ∧ (g * n * g⁻¹).val.val.left i₁ = 1
+      have hg1 : g.val.val.right = 1 := hS_right g.val g.property
+      have hn1 : n.val.val.right = 1 := hn.1
+      have hnl : n.val.val.left i₁ = 1 := hn.2
       refine ⟨by simp [hg1, hn1], ?_⟩
       rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
         Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
@@ -336,7 +338,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
       have hm₀_cent : m₀ ∈ Subgroup.centralizer (S : Set K) := by
         rw [Subgroup.mem_centralizer_iff]
         intro s hs
-        have hs1 : s.1.right = 1 := hS_right s hs
+        have hs1 : s.val.right = 1 := hS_right s hs
         have hcommS : s * m₀ * s⁻¹ * m₀⁻¹ ∈ S := by
           have hconj : m₀ * s⁻¹ * m₀⁻¹ ∈ S := hS.normal.conj_mem s⁻¹ (S.inv_mem hs) m₀
           simpa only [mul_assoc] using S.mul_mem hs hconj
@@ -352,7 +354,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
           congrArg Subtype.val (Subgroup.mem_bot.mp hmem_bot)
         exact mul_inv_eq_iff_eq_mul.mp (eq_of_mul_inv_eq_one heq1)
       rw [hS.centralizer_eq_bot, Subgroup.mem_bot] at hm₀_cent
-      have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.1.left i₀) hm₀_cent) a0
+      have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.val.left i₀) hm₀_cent) a0
       simp only [m₀, SemidirectProduct.left_inl, Pi.mulSingle_eq_same, OneMemClass.coe_one,
         SemidirectProduct.one_left, Pi.one_apply, Equiv.Perm.one_apply] at hleft
       exact hc_ne hleft
@@ -363,8 +365,8 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
         have hsN₀ : s ∈ N₀ := by
           have hmem : (⟨s, hs⟩ : S) ∈ N₀S := htop ▸ Subgroup.mem_top _
           exact hmem
-        have hs1 : s.1.right = 1 := hsN₀.1
-        have hsl : s.1.left i₁ = 1 := hsN₀.2
+        have hs1 : s.val.right = 1 := hsN₀.1
+        have hsl : s.val.left i₁ = 1 := hsN₀.2
         apply Subtype.ext
         apply SemidirectProduct.ext
         · funext i
@@ -375,7 +377,7 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
           · simp [m₁, hs1, Pi.mulSingle_eq_of_ne hi]
         · simp [m₁, hs1]
       rw [hS.centralizer_eq_bot, Subgroup.mem_bot] at hm₁_cent
-      have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.1.left i₁) hm₁_cent) a0
+      have hleft := DFunLike.congr_fun (congrArg (fun w : K ↦ w.val.left i₁) hm₁_cent) a0
       simp only [m₁, SemidirectProduct.left_inl, Pi.mulSingle_eq_same, OneMemClass.coe_one,
         SemidirectProduct.one_left, Pi.one_apply, Equiv.Perm.one_apply] at hleft
       exact hc_ne hleft
@@ -386,20 +388,21 @@ private lemma isAltSubsetAction_of_isAlmostSimple_of_isAltProductAction {G Ω : 
   have hAltK₁ : alternatingGroup (Fin M) ≤ K₁ := fun a ha ↦
     ⟨SemidirectProduct.inl (Pi.mulSingle 0 a), hBaseK 0 a ha, by simp [ψ]⟩
   let φK : K ≃* K₁ :=
-    { toFun := fun w ↦ ⟨ψ w.1, ⟨w.1, w.2, rfl⟩⟩
-      invFun := fun k ↦ ⟨ψ.symm k.1, by
-        obtain ⟨w, hw, hψw⟩ := k.2; change ψ w = k.1 at hψw; rwa [← hψw, ψ.symm_apply_apply]⟩
-      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.1)
-      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.1)
-      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.1 w₂.1) }
+    { toFun := fun w ↦ ⟨ψ w.val, ⟨w.val, w.property, rfl⟩⟩
+      invFun := fun k ↦ ⟨ψ.symm k.val, by
+        obtain ⟨w, hw, hψw⟩ :=
+            k.property; change ψ w = k.val at hψw; rwa [← hψw, ψ.symm_apply_apply]⟩
+      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.val)
+      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.val)
+      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.val w₂.val) }
   let eΩ : (Fin 1 → Set.powersetCard (Fin M) ℓ) ≃ Set.powersetCard (Fin M) ℓ :=
     Equiv.funUnique (Fin 1) (Set.powersetCard (Fin M) ℓ)
   have hIsoOne : IsPermActionEquiv G Ω K₁ (Set.powersetCard (Fin M) ℓ) :=
     ⟨φG.trans φK, eΩ0.trans eΩ, fun g ω ↦ by
-      change (eΩ0 (g • ω)) 0 = ψ (φG g).1 • (eΩ0 ω) 0
+      change (eΩ0 (g • ω)) 0 = ψ (φG g).val • (eΩ0 ω) 0
       rw [heq0 g ω]
-      change ((φG g).1 • eΩ0 ω) 0 = ψ (φG g).1 • (eΩ0 ω) 0
-      rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim ((φG g).1.right⁻¹ 0) 0,
+      change ((φG g).val • eΩ0 ω) 0 = ψ (φG g).val • (eΩ0 ω) 0
+      rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim ((φG g).val.right⁻¹ 0) 0,
         TauCeti.WreathProduct.finOneEquiv_apply]⟩
   exact (isAltSubsetAction_iff G Ω).mpr ⟨M, ℓ, hℓ, h2ℓ, hM, K₁, hAltK₁, hIsoOne⟩
 
@@ -825,12 +828,12 @@ theorem burnessGuralnick_sharpness_imprimitive_s2_wr_s3 :
     rcases hprod with ⟨M, e, _, he, _, _, hM, K, hBase, hIso⟩
     let i₀ : Fin e := ⟨0, he⟩
     let f : alternatingGroup (Fin M) → K := fun a ↦
-      ⟨SemidirectProduct.inl (Pi.mulSingle i₀ a.1), hBase i₀ a.1 a.2⟩
+      ⟨SemidirectProduct.inl (Pi.mulSingle i₀ a.val), hBase i₀ a.val a.property⟩
     have hf : Function.Injective f := by
       intro a b hab
-      have h1 : (SemidirectProduct.inl (Pi.mulSingle i₀ a.1) :
+      have h1 : (SemidirectProduct.inl (Pi.mulSingle i₀ a.val) :
           TauCeti.WreathProduct (Equiv.Perm (Fin M)) (Fin e)) =
-          SemidirectProduct.inl (Pi.mulSingle i₀ b.1) := congrArg Subtype.val hab
+          SemidirectProduct.inl (Pi.mulSingle i₀ b.val) := congrArg Subtype.val hab
       have h2 := congrArg (fun w ↦ w.left i₀) h1
       simp only [SemidirectProduct.left_inl, Pi.mulSingle_eq_same] at h2
       exact Subtype.ext h2
@@ -1062,10 +1065,10 @@ private lemma s7WrS2_not_isAlmostSimple : ¬ Group.IsAlmostSimple S7WrS2 := by
   let N₀S : Subgroup S := N₀.subgroupOf S
   have hN₀S_norm : N₀S.Normal := by
     refine ⟨fun n hn g ↦ ?_⟩
-    change (g.1 * n.1 * g.1⁻¹) ∈ N₀
-    have hg1 : g.1.right = 1 := hS_right g.1 g.2
-    have hn1 : n.1.right = 1 := hn.1
-    have hn_l : n.1.left 1 = 1 := hn.2
+    change (g.val * n.val * g.val⁻¹) ∈ N₀
+    have hg1 : g.val.right = 1 := hS_right g.val g.property
+    have hn1 : n.val.right = 1 := hn.1
+    have hn_l : n.val.left 1 = 1 := hn.2
     refine ⟨by simp [hg1, hn1], ?_⟩
     simp [TauCeti.PermutationWreathProduct.inv_left, hg1, hn1, hn_l]
   rcases hS.isNonabelianSimple.eq_bot_or_eq_top_of_normal N₀S with hbot | htop
@@ -1140,7 +1143,7 @@ private lemma s7WrS2_not_isAltSubsetAction : ¬ IsAltSubsetAction S7WrS2 (Fin 2 
       (fun w : S7WrS2 ↦ (w.left, w.right))
       (fun _ _ h ↦ SemidirectProduct.ext (congrArg Prod.fst h) (congrArg Prod.snd h))
     have : Finite K := Finite.of_equiv S7WrS2 φ.toEquiv
-    let f : alternatingGroup (Fin 49) → K := fun a ↦ ⟨a.1, hAltK a.2⟩
+    let f : alternatingGroup (Fin 49) → K := fun a ↦ ⟨a.val, hAltK a.property⟩
     have hf : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : K → _) h)
     have hle : Nat.card (alternatingGroup (Fin 49)) ≤ Nat.card K :=
       Nat.card_le_card_of_injective f hf

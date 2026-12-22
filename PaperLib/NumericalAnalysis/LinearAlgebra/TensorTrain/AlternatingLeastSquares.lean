@@ -22,6 +22,12 @@ sweep monotonicity (`alsStep`, `alsSweep`) for functional tensor trains under st
   `TensorTrain.alsStep`, `TensorTrain.alsSweep`, `TensorTrain.fttEmpiricalRisk_alsSweep_le`,
   `TensorTrain.antitone_fttEmpiricalRisk_iterate_alsSweep`,
   `TensorTrain.exists_strict_descent_fttEmpiricalRisk_fin_two`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,20 +86,22 @@ private lemma fttCoreSlice_updateCore_of_ne {R : Type*} [Semiring R]
 
 private lemma fttPrefixMat_updateCore_of_le {R : Type*} [Semiring R]
     (Φ : (q : Fin d) → Fin (n q) → X q → R) (H : TTDecomposition d n r R) (p : Fin d)
-    (C : Fin (r p.castSucc) → Fin (n p) → Fin (r p.succ) → R) (k : ℕ) (hk : k ≤ d) (hkp : k ≤ p.1)
-    (x : (q : Fin d) → X q) :
+    (C : Fin (r p.castSucc) → Fin (n p) → Fin (r p.succ) → R) (k : ℕ) (hk : k ≤ d)
+    (hkp : k ≤ p.val) (x : (q : Fin d) → X q) :
     fttPrefixMat Φ (updateCore H p C) k hk x = fttPrefixMat Φ H k hk x := by
   induction k with
   | zero => rw [fttPrefixMat_zero, fttPrefixMat_zero]
   | succ k ih =>
-    have hne : (⟨k, hk⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.1 := congr_arg Fin.val h; omega
+    have hne : (⟨k, hk⟩ : Fin d) ≠ p := fun h ↦ by
+      have hv : k = p.val := congr_arg Fin.val h
+      omega
     rw [fttPrefixMat_succ, fttPrefixMat_succ, ih (Nat.le_of_succ_le hk) (Nat.le_of_succ_le hkp),
       fttCoreSlice_updateCore_of_ne Φ H hne C]
 
 private lemma fttSuffixMat_updateCore_of_gt {R : Type*} [Semiring R]
     (Φ : (q : Fin d) → Fin (n q) → X q → R) (H : TTDecomposition d n r R) (p : Fin d)
-    (C : Fin (r p.castSucc) → Fin (n p) → Fin (r p.succ) → R) (k : ℕ) (hk : k ≤ d) (hpk : p.1 < k)
-    (x : (q : Fin d) → X q) :
+    (C : Fin (r p.castSucc) → Fin (n p) → Fin (r p.succ) → R) (k : ℕ) (hk : k ≤ d)
+    (hpk : p.val < k) (x : (q : Fin d) → X q) :
     fttSuffixMat Φ (updateCore H p C) k hk x = fttSuffixMat Φ H k hk x := by
   generalize hm : d - k = m
   induction m generalizing k with
@@ -101,7 +109,9 @@ private lemma fttSuffixMat_updateCore_of_gt {R : Type*} [Semiring R]
             subst hkd; rw [fttSuffixMat_last, fttSuffixMat_last]
   | succ m ih =>
     have hlt : k < d := by omega
-    have hne : (⟨k, hlt⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.1 := congr_arg Fin.val h; omega
+    have hne : (⟨k, hlt⟩ : Fin d) ≠ p := fun h ↦ by
+      have hv : k = p.val := congr_arg Fin.val h
+      omega
     rw [fttSuffixMat_of_lt _ _ k hlt x, fttSuffixMat_of_lt _ _ k hlt x,
       fttCoreSlice_updateCore_of_ne Φ H hne C, ih (k + 1) hlt (Nat.lt_succ_of_lt hpk) (by omega)]
 
@@ -109,13 +119,14 @@ private lemma fttSuffixMat_updateCore_of_gt {R : Type*} [Semiring R]
 def fttCoreFeature {R : Type*} [Semiring R] [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ : (q : Fin d) → Fin (n q) → X q → R) (H : TTDecomposition d n r R) (p : Fin d)
     (x : (q : Fin d) → X q) (α : Fin (r p.castSucc)) (s : Fin (n p)) (β : Fin (r p.succ)) : R :=
-  fttPrefixVec Φ H p.1 p.2.le x α * Φ p s (x p) * fttSuffixVec Φ H (p.1 + 1) p.2 x β
+  fttPrefixVec Φ H p.val p.isLt.le x α * Φ p s (x p) * fttSuffixVec Φ H (p.val + 1) p.isLt x β
 
 /-- Definitional expansion of `TensorTrain.fttCoreFeature`. -/
 theorem fttCoreFeature_def {R : Type*} [Semiring R] [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ : (q : Fin d) → Fin (n q) → X q → R) (H : TTDecomposition d n r R) (p : Fin d)
     (x : (q : Fin d) → X q) : fttCoreFeature Φ H p x = fun α s β ↦
-      fttPrefixVec Φ H p.1 p.2.le x α * Φ p s (x p) * fttSuffixVec Φ H (p.1 + 1) p.2 x β := by rfl
+      fttPrefixVec Φ H p.val p.isLt.le x α * Φ p s (x p) *
+        fttSuffixVec Φ H (p.val + 1) p.isLt x β := by rfl
 
 /-- Entrywise evaluation of `TensorTrain.fttCoreFeature`. -/
 @[simp, grind =] theorem fttCoreFeature_apply {R : Type*} [Semiring R]
@@ -123,7 +134,8 @@ theorem fttCoreFeature_def {R : Type*} [Semiring R] [NeZero (r 0)] [NeZero (r (F
     (H : TTDecomposition d n r R) (p : Fin d) (x : (q : Fin d) → X q)
     (α : Fin (r p.castSucc)) (s : Fin (n p)) (β : Fin (r p.succ)) :
     fttCoreFeature Φ H p x α s β =
-      fttPrefixVec Φ H p.1 p.2.le x α * Φ p s (x p) * fttSuffixVec Φ H (p.1 + 1) p.2 x β := by rfl
+      fttPrefixVec Φ H p.val p.isLt.le x α * Φ p s (x p) *
+        fttSuffixVec Φ H (p.val + 1) p.isLt x β := by rfl
 
 /-- Active-core independence of `fttCoreFeature` under replacing core `p` by `C`. -/
 @[simp] theorem fttCoreFeature_updateCore_self {R : Type*} [Semiring R]
@@ -131,8 +143,8 @@ theorem fttCoreFeature_def {R : Type*} [Semiring R] [NeZero (r 0)] [NeZero (r (F
     (H : TTDecomposition d n r R) (p : Fin d)
     (C : Fin (r p.castSucc) → Fin (n p) → Fin (r p.succ) → R) (x : (q : Fin d) → X q) :
     fttCoreFeature Φ (updateCore H p C) p x = fttCoreFeature Φ H p x := by
-  ext α s β; simp [fttPrefixMat_updateCore_of_le Φ H p C p.1 p.2.le le_rfl x,
-    fttSuffixMat_updateCore_of_gt Φ H p C (p.1 + 1) p.2 (Nat.lt_succ_self p.1) x]
+  ext α s β; simp [fttPrefixMat_updateCore_of_le Φ H p C p.val p.isLt.le le_rfl x,
+    fttSuffixMat_updateCore_of_gt Φ H p C (p.val + 1) p.isLt (Nat.lt_succ_self p.val) x]
 
 /-- **Single-core linearization identity**: over any commutative semiring `R`, `fttEval Φ H x` is
 the Frobenius inner product of core `H.cores p` against `fttCoreFeature Φ H p x`. -/
@@ -141,8 +153,8 @@ theorem fttEval_eq_sum_cores_mul_fttCoreFeature {R : Type*} [CommSemiring R]
     (H : TTDecomposition d n r R) (p : Fin d) (x : (q : Fin d) → X q) :
     fttEval Φ H x = ∑ α : Fin (r p.castSucc), ∑ s : Fin (n p), ∑ β : Fin (r p.succ),
       H.cores p α s β * fttCoreFeature Φ H p x α s β := by
-  let u : Fin (r p.castSucc) → R := fttPrefixVec Φ H p.1 p.2.le x
-  let v : Fin (r p.succ) → R := fttSuffixVec Φ H (p.1 + 1) p.2 x
+  let u : Fin (r p.castSucc) → R := fttPrefixVec Φ H p.val p.isLt.le x
+  let v : Fin (r p.succ) → R := fttSuffixVec Φ H (p.val + 1) p.isLt x
   have hbase : fttEval Φ H x = ∑ β : Fin (r p.succ),
       (∑ α : Fin (r p.castSucc), u α * ∑ s : Fin (n p), Φ p s (x p) * H.cores p α s β) * v β := by
     rw [fttEval_eq_prefix_core_suffix Φ H p x]

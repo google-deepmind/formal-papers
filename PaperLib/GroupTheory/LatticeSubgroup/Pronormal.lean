@@ -58,6 +58,11 @@ $L$-subgroups, maximality, subnormality, and nilpotent rigidity:
   `LSubgroup.IsPronormalIn.isNormalIn_iff_of_isNilpotent`.
 - `LSubgroup.permFinFour_dihedral_ofSubgroup_pronormal_not_normal`,
   `LSubgroup.dihedralFour_zpowers_sr_ofSubgroup_not_pronormal`.
+
+## References
+
+* Iffat Jahan, Ananya Manas, *Pronormal L-subgroups of an L-group*, arXiv:2506.21652 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

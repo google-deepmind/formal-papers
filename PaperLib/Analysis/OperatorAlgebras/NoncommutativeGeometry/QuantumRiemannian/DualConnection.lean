@@ -1,6 +1,7 @@
 module
 public import PaperLib.LinearAlgebra.Projective.DualBasis
-public import PaperLib.Analysis.OperatorAlgebras.NoncommutativeGeometry.QuantumRiemannian.BimoduleConnection
+public import
+  PaperLib.Analysis.OperatorAlgebras.NoncommutativeGeometry.QuantumRiemannian.BimoduleConnection
 
 /-!
 # Bimodule Connection Morphisms, Torsion, and Projective Dual Connections
@@ -566,13 +567,8 @@ noncomputable def leftDual (nablaE : BimoduleConnection d E)
          rightDualTensorHomEquiv_smul_right, LinearEquiv.apply_symm_apply]
        exact congrArg (nablaE.leftDualContract hσ ∘ assoc) (balance k A a x e)
   leibniz_right' a α := (rightDualTensorHomEquiv k A E Ω b).injective <| LinearMap.ext fun e ↦ by
-    change rightDualTensorHomEquiv k A E Ω b
-      ((rightDualTensorHomEquiv k A E Ω b).symm (leftDualNablaHom nablaE hσ (op a • α))) e =
-      rightDualTensorHomEquiv k A E Ω b
-        ((rightDualTensorHomEquiv k A E Ω b).symm
-            (leftDualBraidingHom nablaE hσ (tmul k A α (d a))) +
-          op a • (rightDualTensorHomEquiv k A E Ω b).symm (leftDualNablaHom nablaE hσ α)) e
-    simp only [_root_.map_add, LinearMap.add_apply, rightDualTensorHomEquiv_smul_right,
+    simp only [← LeftConnection.coe_toLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      _root_.map_add, LinearMap.add_apply, rightDualTensorHomEquiv_smul_right,
       LinearEquiv.apply_symm_apply]
     change d (α (a • e)) - nablaE.leftDualContract hσ (tmul k A (op a • α) (nablaE e)) =
       nablaE.leftDualContract hσ (assoc (tmul k A (tmul k A α (d a)) e)) +
@@ -1253,32 +1249,32 @@ namespace TwoPointForm1
 variable {k : Type u} [CommRing k]
 @[ext] theorem ext {x y : TwoPointForm1 k} (h : x.val = y.val) : x = y := by cases x; cases y; congr
 instance instAddCommGroup : AddCommGroup (TwoPointForm1 k) where
-  zero := ⟨0⟩; add x y := ⟨x.1 + y.1⟩; neg x := ⟨-x.1⟩; sub x y := ⟨x.1 - y.1⟩
-  nsmul n x := ⟨n • x.1⟩; zsmul n x := ⟨n • x.1⟩; add_assoc _ _ _ := ext (add_assoc _ _ _)
+  zero := ⟨0⟩; add x y := ⟨x.val + y.val⟩; neg x := ⟨-x.val⟩; sub x y := ⟨x.val - y.val⟩
+  nsmul n x := ⟨n • x.val⟩; zsmul n x := ⟨n • x.val⟩; add_assoc _ _ _ := ext (add_assoc _ _ _)
   zero_add _ := ext (zero_add _); add_zero _ := ext (add_zero _); add_comm _ _ := ext (add_comm _ _)
   neg_add_cancel _ := ext (neg_add_cancel _); sub_eq_add_neg _ _ := ext (sub_eq_add_neg _ _)
   nsmul_zero _ := ext (zero_nsmul _); nsmul_succ _ _ := ext (succ_nsmul _ _)
   zsmul_zero' _ := ext (zero_zsmul _); zsmul_succ' _ _ := ext (SubNegMonoid.zsmul_succ' _ _)
   zsmul_neg' _ _ := ext (SubNegMonoid.zsmul_neg' _ _)
 instance instModuleBase : Module k (TwoPointForm1 k) where
-  smul r x := ⟨r • x.1⟩; one_smul _ := ext (one_smul _ _); mul_smul _ _ _ := ext (mul_smul _ _ _)
+  smul r x := ⟨r • x.val⟩; one_smul _ := ext (one_smul _ _); mul_smul _ _ _ := ext (mul_smul _ _ _)
   smul_zero _ := ext (smul_zero _); zero_smul _ := ext (zero_smul _ _)
   smul_add _ _ _ := ext (smul_add _ _ _); add_smul _ _ _ := ext (add_smul _ _ _)
 instance instModuleLeft : Module (k × k) (TwoPointForm1 k) where
-  smul a x := ⟨a * x.1⟩; one_smul _ := ext (one_mul _); mul_smul _ _ _ := ext (mul_assoc _ _ _)
+  smul a x := ⟨a * x.val⟩; one_smul _ := ext (one_mul _); mul_smul _ _ _ := ext (mul_assoc _ _ _)
   smul_zero _ := ext (mul_zero _); zero_smul _ := ext (zero_mul _)
   smul_add _ _ _ := ext (mul_add _ _ _); add_smul _ _ _ := ext (add_mul _ _ _)
 instance instModuleRight : Module (k × k)ᵐᵒᵖ (TwoPointForm1 k) where
-  smul a x := ⟨x.1 * a.unop.swap⟩; one_smul _ := ext (mul_one _); smul_zero _ := ext (zero_mul _)
+  smul a x := ⟨x.val * a.unop.swap⟩; one_smul _ := ext (mul_one _); smul_zero _ := ext (zero_mul _)
   mul_smul _ _ _ := ext <| Prod.ext (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
   zero_smul _ := ext (mul_zero _); smul_add _ _ _ := ext (add_mul _ _ _)
   add_smul _ _ _ := ext <| Prod.ext (mul_add _ _ _) (mul_add _ _ _)
 instance instSMulCommLeftBase : SMulCommClass (k × k) k (TwoPointForm1 k) :=
-  ⟨fun a r x ↦ ext (mul_smul_comm r a x.1)⟩
+  ⟨fun a r x ↦ ext (mul_smul_comm r a x.val)⟩
 instance instSMulCommRightBase : SMulCommClass (k × k)ᵐᵒᵖ k (TwoPointForm1 k) :=
-  ⟨fun a r x ↦ ext (smul_mul_assoc r x.1 a.unop.swap)⟩
+  ⟨fun a r x ↦ ext (smul_mul_assoc r x.val a.unop.swap)⟩
 instance instSMulCommLeftRight : SMulCommClass (k × k) (k × k)ᵐᵒᵖ (TwoPointForm1 k) :=
-  ⟨fun a b x ↦ ext (mul_assoc a x.1 b.unop.swap).symm⟩
+  ⟨fun a b x ↦ ext (mul_assoc a x.val b.unop.swap).symm⟩
 end TwoPointForm1
 private abbrev PolyBTP (k : Type u) [CommRing k] :=
   BalancedTensorProduct k (Polynomial k) (Polynomial k) (Polynomial k)
@@ -1291,8 +1287,8 @@ local notation "θ₂" => TwoPointForm1.mk ((1 : k), (1 : k))
 noncomputable local instance instTwoPointBTPModuleLeft : Module (k × k) Ω₁₂ := leftModule _
 /-- Right `k × k`-module structure on `Ω₁₂`. -/
 noncomputable local instance instTwoPointBTPModuleRight : Module (k × k)ᵐᵒᵖ Ω₁₂ := rightModule _
-noncomputable local instance : SMulCommClass (k × k) k Ω₁₂ := leftSMulCommClass _
-noncomputable local instance : SMulCommClass (k × k)ᵐᵒᵖ k Ω₁₂ := rightSMulCommClass _
+noncomputable local instance instTwoPtSMulL : SMulCommClass (k × k) k Ω₁₂ := leftSMulCommClass _
+noncomputable local instance instTwoPtSMulR : SMulCommClass (k × k)ᵐᵒᵖ k Ω₁₂ := rightSMulCommClass _
 /-- Left `Polynomial k`-module structure on `P⊗P`. -/
 noncomputable local instance instPolyBTPModuleLeft : Module (Polynomial k) P⊗P := leftModule _
 /-- Right `Polynomial k`-module structure on `P⊗P`. -/
@@ -1313,10 +1309,10 @@ def twoPointDerivation : BimoduleDerivation k (k × k) (TwoPointForm1 k) where
 /-- The two-point universal differential calculus `twoPointDerivation k` is surjective. -/
 theorem isSurjective_twoPointDerivation : (twoPointDerivation k).IsSurjective := by
   rw [BimoduleDerivation.isSurjective_iff]; intro ω
-  have hω : ω = ((ω.1.1, (0 : k)) : k × k) • twoPointDerivation k (0, 1) +
-      (((0 : k), ω.1.2) : k × k) • twoPointDerivation k (1, 0) :=
-    TwoPointForm1.ext <| Prod.ext (by change ω.1.1 = ω.1.1 * (1 - 0) + 0 * (0 - 1); ring)
-      (by change ω.1.2 = 0 * (0 - 1) + ω.1.2 * (1 - 0); ring)
+  have hω : ω = ((ω.val.1, (0 : k)) : k × k) • twoPointDerivation k (0, 1) +
+      (((0 : k), ω.val.2) : k × k) • twoPointDerivation k (1, 0) :=
+    TwoPointForm1.ext <| Prod.ext (by change ω.val.1 = ω.val.1 * (1 - 0) + 0 * (0 - 1); ring)
+      (by change ω.val.2 = 0 * (0 - 1) + ω.val.2 * (1 - 0); ring)
   rw [hω]; exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(0, 1), rfl⟩))
     (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(1, 0), rfl⟩))
 /-- Universal `SecondOrderCalculus` on `k × k`: `wedge (ω₁ ⊗ ω₂) = ω₁.val * ω₂.val.swap`,
@@ -1324,7 +1320,7 @@ theorem isSurjective_twoPointDerivation : (twoPointDerivation k).IsSurjective :=
 noncomputable def twoPointSecondOrderCalculus :
     SecondOrderCalculus (twoPointDerivation k) (k × k) :=
   let w : Ω₁₂ →ₗ[k] (k × k) := lift
-    { toFun := fun ω₁ ↦ { toFun := fun ω₂ ↦ ω₁.1 * ω₂.1.swap
+    { toFun := fun ω₁ ↦ { toFun := fun ω₂ ↦ ω₁.val * ω₂.val.swap
                           map_add' := fun _ _ ↦ Prod.ext (mul_add _ _ _) (mul_add _ _ _)
                           map_smul' := fun _ _ ↦ Prod.ext (mul_left_comm _ _ _)
                             (mul_left_comm _ _ _) }
@@ -1340,21 +1336,25 @@ noncomputable def twoPointSecondOrderCalculus :
                  dsimp only [w]; rw [lift_tmul, lift_tmul]
                  exact Prod.ext (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm)
                  fun _ _ h₁ h₂ ↦ by simp only [smul_add, map_add, h₁, h₂] }
-    d₁ := { toFun := fun ω ↦ ω.1 + ω.1.swap
+    d₁ := { toFun := fun ω ↦ ω.val + ω.val.swap
             map_add' := fun _ _ ↦ Prod.ext (add_add_add_comm _ _ _ _) (add_add_add_comm _ _ _ _)
             map_smul' := fun _ _ ↦ Prod.ext (smul_add _ _ _).symm (smul_add _ _ _).symm }
     d₁_d := fun a ↦ Prod.ext (by change (a.2 - a.1) + (a.1 - a.2) = 0; ring)
       (by change (a.1 - a.2) + (a.2 - a.1) = 0; ring)
     d₁_smul_left := fun a ω ↦ by
       change _ = w (tmul k (k × k) _ _) + _; rw [lift_tmul]; exact Prod.ext
-        (by change a.1 * ω.1.1 + a.2 * ω.1.2 = (a.2 - a.1) * ω.1.2 + a.1 * (ω.1.1 + ω.1.2); ring)
-        (by change a.2 * ω.1.2 + a.1 * ω.1.1 = (a.1 - a.2) * ω.1.1 + a.2 * (ω.1.2 + ω.1.1); ring)
+        (by change a.1 * ω.val.1 + a.2 * ω.val.2 =
+            (a.2 - a.1) * ω.val.2 + a.1 * (ω.val.1 + ω.val.2); ring)
+        (by change a.2 * ω.val.2 + a.1 * ω.val.1 =
+            (a.1 - a.2) * ω.val.1 + a.2 * (ω.val.2 + ω.val.1); ring)
     d₁_smul_right := fun a ω ↦ by
       change _ = _ - w (tmul k (k × k) _ _); rw [lift_tmul]; exact Prod.ext
-        (by change ω.1.1 * a.2 + ω.1.2 * a.1 = (ω.1.1 + ω.1.2) * a.1 - ω.1.1 * (a.1 - a.2); ring)
-        (by change ω.1.2 * a.1 + ω.1.1 * a.2 = (ω.1.2 + ω.1.1) * a.2 - ω.1.2 * (a.2 - a.1); ring) }
+        (by change ω.val.1 * a.2 + ω.val.2 * a.1 =
+            (ω.val.1 + ω.val.2) * a.1 - ω.val.1 * (a.1 - a.2); ring)
+        (by change ω.val.2 * a.1 + ω.val.1 * a.2 =
+            (ω.val.2 + ω.val.1) * a.2 - ω.val.2 * (a.2 - a.1); ring) }
 @[simp] theorem twoPointSecondOrderCalculus_wedge_tmul (ω₁ ω₂ : TwoPointForm1 k) :
-    (twoPointSecondOrderCalculus k).wedge (tmul k (k × k) ω₁ ω₂) = ω₁.1 * ω₂.1.swap := by
+    (twoPointSecondOrderCalculus k).wedge (tmul k (k × k) ω₁ ω₂) = ω₁.val * ω₂.val.swap := by
   dsimp only [twoPointSecondOrderCalculus]; exact lift_tmul _ _ ω₁ ω₂
 /-- Positive `[Nontrivial]` witness: `twoPointSecondOrderCalculus` has nonzero wedge. -/
 theorem twoPointSecondOrderCalculus_wedge_ne_zero [Nontrivial k] :
@@ -1392,11 +1392,11 @@ theorem twoPointConnection_torsion_eq_zero :
   LinearMap.ext fun ω ↦ by
     let f : TwoPointForm1 k →ₗ[k] Ω₁₂ := mk k (k × k) θ₂ + (1 : k) • (mk k (k × k)).flip θ₂
     rw [LeftConnection.torsion_apply, LinearMap.zero_apply]
-    change (twoPointSecondOrderCalculus k).wedge (f ω) - (ω.1 + ω.1.swap) = 0
+    change (twoPointSecondOrderCalculus k).wedge (f ω) - (ω.val + ω.val.swap) = 0
     simp only [f, LinearMap.add_apply, LinearMap.flip_apply, mk_apply, one_smul, _root_.map_add,
       twoPointSecondOrderCalculus_wedge_tmul]
-    exact Prod.ext (by change 1 * ω.1.2 + ω.1.1 * 1 - (ω.1.1 + ω.1.2) = 0; ring)
-      (by change 1 * ω.1.1 + ω.1.2 * 1 - (ω.1.2 + ω.1.1) = 0; ring)
+    exact Prod.ext (by change 1 * ω.val.2 + ω.val.1 * 1 - (ω.val.1 + ω.val.2) = 0; ring)
+      (by change 1 * ω.val.1 + ω.val.2 * 1 - (ω.val.2 + ω.val.1) = 0; ring)
 /-- Positive witness: `twoPointConnection k 1` is torsion-compatible on `twoPointDerivation k`. -/
 theorem isTorsionCompatible_twoPointConnection_one :
     IsTorsionCompatible (twoPointSecondOrderCalculus k) (twoPointConnection k 1) :=

@@ -48,6 +48,11 @@ coordinate-tensor CP-rank bridge, and supplies rational non-vacuity and sharpnes
   `Matrix.kruskal_uniqueness_cpDecomp`.
 - `Matrix.exists_kruskal_uniqueness_witness_rat`,
   `Matrix.exists_kruskal_rank_sharpness_witness_rat`.
+
+## References
+
+* William T. Redman, *On Koopman Mode Decomposition and Tensor Component Analysis*,
+  arXiv:2101.00555 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ theorem slotContractTransport_tprod (π : Equiv.Perm (Fin 3)) (i₀ i₁ i₂ : 
     slotContractTransport π i₀ i₁ i₂ h0 h1 h2 (⨂ₜ[R] j, v j) f =
       f (v i₂) • (v i₀ ⊗ₜ[R] v i₁) := by
   dsimp only [slotContractTransport]
-  simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.coe_toLinearMap,
     slotContractByPerm_tprod, LinearMap.dualMap_apply, map_smul, TensorProduct.congr_tmul]
   have hid : ∀ {a b : Fin 3} (hab : a = b),
       slotFiberEquivOfEq (R := R) (V := V) hab (v a) = v b := by
@@ -298,13 +303,13 @@ theorem tmulRank_slotTwoContract_le_card_support {r : ℕ}
     rw [← Set.ncard_coe_finset]; congr 1; ext b; simp [Sf]
   rw [hnc, TensorProduct.tmulRank_le_iff, TensorProduct.hasTmulRankAtMost_iff]
   let e : Fin Sf.card ≃ Sf := (Fintype.equivFinOfCardEq (Fintype.card_coe Sf)).symm
-  refine ⟨fun c ↦ f (y (e c).1 2) • y (e c).1 0, fun c ↦ y (e c).1 1, ?_⟩
+  refine ⟨fun c ↦ f (y (e c).val 2) • y (e c).val 0, fun c ↦ y (e c).val 1, ?_⟩
   simp only [map_sum, LinearMap.sum_apply, slotTwoContract_tprod]
-  calc ∑ c : Fin Sf.card, (f (y (e c).1 2) • y (e c).1 0) ⊗ₜ[K] y (e c).1 1
-      = ∑ c : Fin Sf.card, f (y (e c).1 2) • (y (e c).1 0 ⊗ₜ[K] y (e c).1 1) :=
+  calc ∑ c : Fin Sf.card, (f (y (e c).val 2) • y (e c).val 0) ⊗ₜ[K] y (e c).val 1
+      = ∑ c : Fin Sf.card, f (y (e c).val 2) • (y (e c).val 0 ⊗ₜ[K] y (e c).val 1) :=
         Finset.sum_congr rfl fun c _ ↦ (TensorProduct.smul_tmul' _ _ _).symm
     _ = ∑ b ∈ Sf, f (y b 2) • (y b 0 ⊗ₜ[K] y b 1) := by
-        rw [e.sum_comp (fun b : Sf ↦ f (y b.1 2) • (y b.1 0 ⊗ₜ[K] y b.1 1)),
+        rw [e.sum_comp (fun b : Sf ↦ f (y b.val 2) • (y b.val 0 ⊗ₜ[K] y b.val 1)),
           Finset.sum_coe_sort Sf (fun b : Fin r ↦ f (y b 2) • (y b 0 ⊗ₜ[K] y b 1))]
     _ = ∑ b : Fin r, f (y b 2) • (y b 0 ⊗ₜ[K] y b 1) :=
         Finset.sum_subset (Finset.subset_univ Sf) fun b _ hb ↦ by
@@ -465,7 +470,7 @@ private lemma exists_supset_linearIndepOn_card_eq_finrank_span {W : Type*}
       rw [Finset.coe_insert] at hnot
       exact (hB_prop.2.mem_span_iff).mpr (fun hli ↦ absurd hli hnot)
   have hcard : B.card = Module.finrank K (Submodule.span K (u '' (B : Set (Fin R)))) := by
-    have hli : LinearIndependent K (fun i : ↥(B : Set (Fin R)) ↦ u i.1) := hB_prop.2
+    have hli : LinearIndependent K (fun i : ↥(B : Set (Fin R)) ↦ u i.val) := hB_prop.2
     rw [Set.image_eq_range]
     simpa [Set.finrank] using linearIndependent_iff_card_eq_finrank_span.mp hli
   exact ⟨B, hB_prop.1, hB_prop.2, hspan ▸ hcard⟩
@@ -537,7 +542,7 @@ private lemma linearIndepOn_comp_perm {W : Type*} [AddCommGroup W] [Module K W] 
     LinearIndepOn K (fun b ↦ u (τ b)) (T : Set (Fin R)) := by
   rw [LinearIndepOn]
   let φ : ↥(T : Set (Fin R)) → ↥((T.image τ : Finset (Fin R)) : Set (Fin R)) :=
-    fun b ↦ ⟨τ b.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem τ b.2)⟩
+    fun b ↦ ⟨τ b.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem τ b.property)⟩
   have hφ : Function.Injective φ := fun _ _ hxy ↦
     Subtype.ext (τ.injective (congrArg Subtype.val hxy))
   exact h.linearIndependent.comp φ hφ
@@ -797,15 +802,15 @@ theorem exists_perm_segreScaleEquiv_of_kruskal {R r : ℕ} (hr : r ≤ R)
   let S : Finset (Fin r) := Finset.univ.filter fun b ↦ (⨂ₜ[K] j, y b j) ≠ 0
   let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   have hS_le : S.card ≤ R := (Finset.card_le_univ S).trans (by simpa using hr)
-  have hyS : ∀ c : Fin S.card, (⨂ₜ[K] j, y (eS c).1 j) ∈ puncturedSegreCone K V := fun c ↦ by
+  have hyS : ∀ c : Fin S.card, (⨂ₜ[K] j, y (eS c).val j) ∈ puncturedSegreCone K V := fun c ↦ by
     rw [puncturedSegreCone_eq_diff_zero]
-    exact ⟨⟨y (eS c).1, rfl⟩, (Finset.mem_filter.mp (eS c).2).2⟩
-  have hsumS : ∑ c : Fin S.card, (⨂ₜ[K] j, y (eS c).1 j) = ∑ a : Fin R, (⨂ₜ[K] j, x a j) := by
-    rw [eS.sum_comp (fun b : S ↦ ⨂ₜ[K] j, y b.1 j),
+    exact ⟨⟨y (eS c).val, rfl⟩, (Finset.mem_filter.mp (eS c).property).2⟩
+  have hsumS : ∑ c : Fin S.card, (⨂ₜ[K] j, y (eS c).val j) = ∑ a : Fin R, (⨂ₜ[K] j, x a j) := by
+    rw [eS.sum_comp (fun b : S ↦ ⨂ₜ[K] j, y b.val j),
       Finset.sum_coe_sort S (fun b : Fin r ↦ ⨂ₜ[K] j, y b j)]
     refine (Finset.sum_subset (Finset.subset_univ S) fun b _ hb ↦ ?_).trans hsum
     simpa [S] using hb
-  obtain ⟨τ, hτ⟩ := huniq.2 S.card (fun c ↦ ⨂ₜ[K] j, y (eS c).1 j)
+  obtain ⟨τ, hτ⟩ := huniq.2 S.card (fun c ↦ ⨂ₜ[K] j, y (eS c).val j)
     (by simpa using hS_le) hyS hsumS
   have hS_eq : S.card = R := by simpa using Fintype.card_congr τ
   have hr_eq : r = R := by
@@ -813,7 +818,7 @@ theorem exists_perm_segreScaleEquiv_of_kruskal {R r : ℕ} (hr : r ≤ R)
     omega
   have hS_univ : S = Finset.univ := Finset.eq_univ_of_card S (by simp [hS_eq, hr_eq])
   let eS_univ : S ≃ Fin r :=
-    { toFun := fun z ↦ z.1
+    { toFun := fun z ↦ z.val
       invFun := fun b ↦ ⟨b, hS_univ ▸ Finset.mem_univ b⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ rfl }
@@ -870,7 +875,7 @@ theorem kRank_le_card {m n K : Type*} [DivisionRing K] [Fintype n] (A : Matrix m
 `A.rank`. -/
 theorem kRank_le_rank {m n K : Type*} [Field K] [Fintype n] (A : Matrix m n K) :
     A.kRank ≤ A.rank := by
-  rw [kRank_def, Matrix.rank_eq_finrank_span_cols]
+  rw [kRank_def, ← finrank_span_range_col]
   exact Module.kruskalRank_le_finrank_span A.col
 
 /-- Lower-bound characterization of `Matrix.kRank`: `k ≤ A.kRank` iff `k ≤ Fintype.card n` and
@@ -891,7 +896,7 @@ theorem kRank_eq_card_iff_linearIndependent {m n K : Type*} [DivisionRing K] [Fi
 theorem kRank_eq_card_iff_rank_eq_card {m n K : Type*} [Field K] [Fintype n]
     {A : Matrix m n K} :
     A.kRank = Fintype.card n ↔ A.rank = Fintype.card n := by
-  rw [kRank_eq_card_iff_linearIndependent, Matrix.rank_eq_finrank_span_cols,
+  rw [kRank_eq_card_iff_linearIndependent, ← finrank_span_range_col,
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 /-- Over a nonempty column index type `n`, `1 ≤ A.kRank` iff every column of `A` is nonzero. -/
@@ -921,9 +926,9 @@ theorem kRank_mul_diagonal {m n K : Type*} [Field K] [Fintype n] [DecidableEq n]
 zero. -/
 theorem kRank_vandermonde_pow {m R : ℕ} {K : Type*} [Field K] (hm : R ≤ m)
     {lam : Fin R → K} (hinj : Function.Injective lam) (hnz : ∀ r, lam r ≠ 0) :
-    (Matrix.of fun (k : Fin m) (r : Fin R) ↦ lam r ^ (k.1 + 1)).kRank = R := by
+    (Matrix.of fun (k : Fin m) (r : Fin R) ↦ lam r ^ (k.val + 1)).kRank = R := by
   let V : Matrix (Fin m) (Fin R) K := Matrix.of fun k r ↦ TauCeti.vandermondeVec m (lam r) k
-  have hfac : Matrix.of (fun (k : Fin m) (r : Fin R) ↦ lam r ^ (k.1 + 1)) = V * diagonal lam := by
+  have hfac : Matrix.of (fun (k : Fin m) (r : Fin R) ↦ lam r ^ (k.val + 1)) = V * diagonal lam := by
     ext k r; simp [V, TauCeti.vandermondeVec_apply, mul_diagonal, pow_succ]
   have hV_col : V.col = fun r ↦ TauCeti.vandermondeVec m (lam r) := by ext r k; simp [V]
   rw [hfac, kRank_mul_diagonal V hnz, kRank_def, hV_col,
@@ -1140,13 +1145,13 @@ theorem exists_kruskal_uniqueness_witness_rat :
         (fun a : Fin 3 ↦ ⨂ₜ[ℚ] k : Fin 3, tripleCols A B C a k) := by
   let A : Matrix (Fin 3) (Fin 3) ℚ := 1
   let B : Matrix (Fin 3) (Fin 3) ℚ :=
-    Matrix.of fun (k : Fin 3) (r : Fin 3) ↦ ((r.1 : ℚ) + 1) ^ (k.1 + 1)
+    Matrix.of fun (k : Fin 3) (r : Fin 3) ↦ ((r.val : ℚ) + 1) ^ (k.val + 1)
   let C : Matrix (Fin 2) (Fin 3) ℚ :=
     Matrix.of fun i j ↦ if j = 0 then (if i = 0 then 1 else 0)
       else if j = 1 then (if i = 1 then 1 else 0) else 1
   have hA : A.kRank = 3 := kRank_one_fin
   have hB : B.kRank = 3 := by
-    let lam : Fin 3 → ℚ := fun r ↦ (r.1 : ℚ) + 1
+    let lam : Fin 3 → ℚ := fun r ↦ (r.val : ℚ) + 1
     have hinj : Function.Injective lam := fun r₁ r₂ h ↦ by
       fin_cases r₁ <;> fin_cases r₂ <;> first | rfl | exact absurd h (by norm_num [lam])
     have hnz : ∀ r, lam r ≠ 0 := fun r ↦ by fin_cases r <;> norm_num [lam]
@@ -1184,9 +1189,9 @@ private lemma cpRank_sharpness_tensor_eq_three :
   have hunf : (modeUnfold (0 : Fin 3) T).rank = 3 := by
     refine le_antisymm ((modeUnfold (0 : Fin 3) T).rank_le_card_height.trans_eq
       (Fintype.card_fin 3)) ?_
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [← finrank_span_range_col]
     let mkCol (a b : ℕ) (ha : a < 3) (hb : b < 2) :
-        (x : {j : Fin 3 // j ≠ 0}) → Fin (![3, 3, 2] x.1) :=
+        (x : {j : Fin 3 // j ≠ 0}) → Fin (![3, 3, 2] x.val) :=
       fun ⟨j, hj⟩ ↦ ⟨if j = 1 then a else b, by
         rcases j with ⟨j, hjlt⟩
         match j with
@@ -1197,13 +1202,13 @@ private lemma cpRank_sharpness_tensor_eq_three :
     let cols := ![mkCol 0 0 (by decide) (by decide), mkCol 1 0 (by decide) (by decide),
       mkCol 2 1 (by decide) (by decide)]
     have h1v : ∀ (k : Fin 3) (h : (1 : Fin 3) ≠ 0),
-        @Fin.val (![3, 3, 2] 1) (cols k ⟨1, h⟩) = k.1 := fun k _ ↦ by
+        @Fin.val (![3, 3, 2] 1) (cols k ⟨1, h⟩) = k.val := fun k _ ↦ by
       fin_cases k <;> simp [cols, mkCol]
     have h2v : ∀ (k : Fin 3) (h : (2 : Fin 3) ≠ 0),
-        @Fin.val (![3, 3, 2] 2) (cols k ⟨2, h⟩) = if k.1 = 2 then 1 else 0 := fun k _ ↦ by
+        @Fin.val (![3, 3, 2] 2) (cols k ⟨2, h⟩) = if k.val = 2 then 1 else 0 := fun k _ ↦ by
       fin_cases k <;> simp [cols, mkCol]
     have hc : ∀ (i : Fin (![3, 3, 2] 0)) (k : Fin 3),
-        (modeUnfold (0 : Fin 3) T).col (cols k) i = if i.1 = k.1 then 1 else 0 := fun i k ↦ by
+        (modeUnfold (0 : Fin 3) T).col (cols k) i = if i.val = k.val then 1 else 0 := fun i k ↦ by
       rw [col_apply, modeUnfold_apply]
       have hT_simp : ∀ p, T p =
           outerProd (tripleCols (1 : Matrix (Fin 3) (Fin 3) ℚ)
@@ -1217,32 +1222,33 @@ private lemma cpRank_sharpness_tensor_eq_three :
       have hne2 : (2 : Fin 3) ≠ 0 := by decide
       simp only [outerProd_tripleCols_apply, eq_false hne2, ↓reduceDIte]
       have hone : ∀ x y : Fin 3,
-          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.1 = y.1 then 1 else 0 :=
+          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.val = y.val then 1 else 0 :=
         fun x y ↦ by simp [Matrix.one_apply, Fin.ext_iff]
       have hid0 : ∀ (x : Fin (![3, 3, 2] 0)) (y : Fin 3),
-          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.1 = y.1 then 1 else 0 :=
-        fun x y ↦ hone ⟨x.1, x.isLt⟩ y
+          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.val = y.val then 1 else 0 :=
+        fun x y ↦ hone ⟨x.val, x.isLt⟩ y
       have hid1 : ∀ (x : Fin (![3, 3, 2] 1)) (y : Fin 3),
-          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.1 = y.1 then 1 else 0 :=
-        fun x y ↦ hone ⟨x.1, x.isLt⟩ y
+          (1 : Matrix (Fin 3) (Fin 3) ℚ) x y = if x.val = y.val then 1 else 0 :=
+        fun x y ↦ hone ⟨x.val, x.isLt⟩ y
       have hC2 : ∀ (x : Fin (![3, 3, 2] 2)) (y : Fin 3),
-          C x y = if y.1 = 2 then (if x.1 = 1 then 1 else 0) else (if x.1 = 0 then 1 else 0) :=
+          C x y = if y.val = 2 then (if x.val = 1 then 1 else 0)
+            else (if x.val = 0 then 1 else 0) :=
         fun x y ↦ by
-          change (if y = 2 then (if (⟨x.1, x.isLt⟩ : Fin 2) = 1 then 1 else 0)
-            else (if (⟨x.1, x.isLt⟩ : Fin 2) = 0 then 1 else 0)) = _
+          change (if y = 2 then (if (⟨x.val, x.isLt⟩ : Fin 2) = 1 then 1 else 0)
+            else (if (⟨x.val, x.isLt⟩ : Fin 2) = 0 then 1 else 0)) = _
           simp only [Fin.ext_iff, Fin.val_zero, Fin.val_one, show ((2 : Fin 3) : ℕ) = 2 from rfl]
       have hv2 : ((2 : Fin 3) : ℕ) = 2 := rfl
       simp only [hid0, hid1, hC2, Fin.val_zero, Fin.val_one, hv2]
-      have hiv3 : i.1 < 3 := i.isLt
-      have hiv : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 := by omega
-      have hkv : k.1 = 0 ∨ k.1 = 1 ∨ k.1 = 2 := by omega
+      have hiv3 : i.val < 3 := i.isLt
+      have hiv : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 := by omega
+      have hkv : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 := by omega
       rcases hiv with hi | hi | hi <;> rcases hkv with hk | hk | hk <;>
         simp [hi, hk, h1v, h2v]
     have hli : LinearIndependent ℚ (fun k : Fin 3 ↦ (modeUnfold (0 : Fin 3) T).col (cols k)) := by
       rw [Fintype.linearIndependent_iff]; intro g hg k
-      have hi := congrFun hg ⟨k.1, k.isLt⟩
+      have hi := congrFun hg ⟨k.val, k.isLt⟩
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, hc] at hi
-      have hite : ∀ x : Fin 3, (if k.1 = x.1 then (1 : ℚ) else 0) = if x = k then 1 else 0 :=
+      have hite : ∀ x : Fin 3, (if k.val = x.val then (1 : ℚ) else 0) = if x = k then 1 else 0 :=
         fun x ↦ if_congr ⟨fun h ↦ (Fin.ext h).symm, fun h ↦ congrArg Fin.val h.symm⟩ rfl rfl
       simp only [hite, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
         ↓reduceIte] at hi
@@ -1297,7 +1303,7 @@ theorem exists_kruskal_rank_sharpness_witness_rat :
   have hC01 : C.col 0 = C.col 1 := by ext i; fin_cases i <;> simp [C]
   have hCr : C.rank = 2 := by
     refine le_antisymm (by simpa using C.rank_le_card_height) ?_
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [← finrank_span_range_col]
     let e : Fin 2 → Fin 3 := ![0, 2]
     have hli : LinearIndependent ℚ (C.col ∘ e) := by
       rw [Fintype.linearIndependent_iff]; intro g hg

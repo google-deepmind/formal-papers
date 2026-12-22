@@ -60,6 +60,11 @@ exponent recurrence, and Sandstede's twisted heteroclinic loop hypotheses with i
   `Dynamics.strictAntiOn_sandstedeReturnRatio`.
 * `Dynamics.paramMelnikovVec`, `Dynamics.twoByTwoDet`, `Dynamics.IsSandstedeTwistedLoop`,
   `Dynamics.IsSandstedeTwistedLoop.symm`.
+
+## References
+
+* Christian Kuehn, Pascal Sedlmeier, *Stability of N-front and N-back solutions in the Barkley
+  model*, arXiv:2502.08349 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

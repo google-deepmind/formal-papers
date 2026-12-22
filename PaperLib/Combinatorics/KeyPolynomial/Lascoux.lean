@@ -31,6 +31,11 @@ concrete cardinality examples for $\alpha = (0, 2, 1)$.
   `KeyPolynomial.card_rssytOfComp_zero_two_one`, `KeyPolynomial.card_rsvtOfComp_zero_two_one`:
   tableau formulas for key and Lascoux polynomials, specialization at $\beta = 0$, antitone
   evaluation, and concrete cardinality examples for `![0, 2, 1]`.
+
+## References
+
+* Jianping Pan, Tianyi Yu, *A bijection between $K$-Kohnert diagrams and reverse set-valued
+  tableaux*, arXiv:2206.08993 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,13 +201,13 @@ private lemma colSet_keyTableau_subset_succ (α : Fin n → ℕ) (j : ℕ) :
 /-- The composition weight of `keyTableau α` recovers `α`. -/
 @[simp] theorem compWeight_keyTableau (α : Fin n → ℕ) : (keyTableau α).compWeight n = α := by
   ext r; rw [ReverseSemistandardTableau.compWeight_apply]
-  have hiff : ∀ j : ℕ, j < (keyTableau α).weight r.1 ↔ j < α r := fun j ↦ by
+  have hiff : ∀ j : ℕ, j < (keyTableau α).weight r.val ↔ j < α r := fun j ↦ by
     rw [← ReverseSemistandardTableau.mem_colSet_iff_lt_weight_of_nested
       (colSet_keyTableau_subset_succ α), colSet_keyTableau]
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Fin.valEmbedding_apply]
     exact ⟨fun ⟨r', hj, hrr'⟩ ↦ (Fin.ext hrr' : r' = r) ▸ hj, fun hj ↦ ⟨r, hj, rfl⟩⟩
-  have h₁ := hiff ((keyTableau α).weight r.1); have h₂ := hiff (α r); omega
+  have h₁ := hiff ((keyTableau α).weight r.val); have h₂ := hiff (α r); omega
 
 /-- `keyTableau` is injective on weak compositions `Fin n → ℕ`. -/
 theorem keyTableau_injective : Function.Injective (keyTableau (n := n)) := fun α β h ↦ by
@@ -286,7 +291,7 @@ theorem rssyt_entry_lt_of_leftKey_le {α : Fin n → ℕ} {T : ReverseSemistanda
     ReverseSemistandardTableau.mem_colSet_iff.mpr ⟨i, hij', rfl⟩
   rw [colSet_keyTableau] at hmem
   rcases Finset.mem_map.mp hmem with ⟨r, _, hval⟩
-  exact ((ReverseSemistandardTableau.le_def.mp hle).2 i j).trans_lt (hval ▸ r.2)
+  exact ((ReverseSemistandardTableau.le_def.mp hle).2 i j).trans_lt (hval ▸ r.isLt)
 
 theorem shape_eq_compShape_of_leftKey_le {α : Fin n → ℕ} {T : ReverseSetValuedTableau}
     (h : T.leftKey ≤ keyTableau α) : T.shape = compShape α :=
@@ -350,8 +355,8 @@ private def rssytCandidates (α : Fin n → ℕ) : Finset ReverseSemistandardTab
   let μ := compShapeRaw α
   let raw := (Finset.range (μ.row 0).card).pi fun j ↦
     (Finset.range n).powersetCard (μ.col j).card
-  (raw.attach.subtype fun x ↦ IsRowWeakPi μ x.1).image
-    fun x ↦ mkRssytOfPi μ n x.1.1 x.1.2 x.2
+  (raw.attach.subtype fun x ↦ IsRowWeakPi μ x.val).image
+    fun x ↦ mkRssytOfPi μ n x.val.val x.val.property x.property
 
 private lemma shape_and_entry_lt_of_mem_rssytCandidates {α : Fin n → ℕ}
     {T : ReverseSemistandardTableau} (hT : T ∈ rssytCandidates α) :
@@ -477,7 +482,7 @@ private def mkRsvtOfPi (L : ReverseSemistandardTableau)
 
 private def rsvtWithLeading (L : ReverseSemistandardTableau) : Finset ReverseSetValuedTableau :=
   (L.shape.cells.pi fun p ↦ cellSetChoices L p.1 p.2).attach.image fun x ↦
-    mkRsvtOfPi L x.1 x.2
+    mkRsvtOfPi L x.val x.property
 
 private lemma mem_rsvtWithLeading_iff {L : ReverseSemistandardTableau}
     {T : ReverseSetValuedTableau} :
@@ -695,11 +700,11 @@ theorem lascouxPolynomial_of_antitone (R : Type*) [CommSemiring R] (β : R) {α 
 /-! #### Concrete Cardinality Examples -/
 
 private lemma descGet_leftKeyStep_finThree :
-    ∀ a b c : Fin 3, b.1 < a.1 → c.1 ≤ a.1 →
+    ∀ a b c : Fin 3, b.val < a.val → c.val ≤ a.val →
       (ReverseSemistandardTableau.descGet
-        (if h : (({a.1, b.1} : Finset ℕ).filter (c.1 ≤ ·)).Nonempty then
-          {(({a.1, b.1} : Finset ℕ).filter (c.1 ≤ ·)).min' h} else ∅) 0 ≤ 1 ↔
-        c.1 ≤ b.1 ∨ a.1 ≤ 1) := by decide
+        (if h : (({a.val, b.val} : Finset ℕ).filter (c.val ≤ ·)).Nonempty then
+          {(({a.val, b.val} : Finset ℕ).filter (c.val ≤ ·)).min' h} else ∅) 0 ≤ 1 ↔
+        c.val ≤ b.val ∨ a.val ≤ 1) := by decide
 
 private lemma leftKey_le_keyTableau_zero_two_one_iff {T : ReverseSemistandardTableau}
     (hsh : T.shape = compShape (![0, 2, 1] : Fin 3 → ℕ))

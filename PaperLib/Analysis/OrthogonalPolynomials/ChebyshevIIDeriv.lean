@@ -19,6 +19,11 @@ at `cos α`.
   commutative ring `R : Type*`.
 * `Polynomial.Chebyshev.derivative_U_natCast_eval_cos`: trigonometric evaluation of
   `(U ℝ m).derivative.eval (Real.cos α)` when `Real.sin α ≠ 0`.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

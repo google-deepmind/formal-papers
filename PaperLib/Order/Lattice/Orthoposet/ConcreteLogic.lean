@@ -227,7 +227,7 @@ instance instTopCoe (L : ConcreteLogic P) : Top L where top := ⟨Set.univ, L.un
 
 /-- Set complementation `Aᶜ = Set.univ \ A` as an operation on a concrete logic `L`. -/
 instance instComplCoe (L : ConcreteLogic P) : Compl L where
-  compl A := ⟨(A : Set P)ᶜ, L.compl_mem A.2⟩
+  compl A := ⟨(A : Set P)ᶜ, L.compl_mem A.property⟩
 
 /-- Bounded-order structure `(∅, Set.univ)` on a concrete logic `L`. -/
 instance instBoundedOrderCoe (L : ConcreteLogic P) : BoundedOrder L where
@@ -254,7 +254,7 @@ instance instBoundedOrderCoe (L : ConcreteLogic P) : BoundedOrder L where
 
 /-- Disjoint binary union `A ∪ B` of two disjoint elements `A, B` in a concrete logic `L`. -/
 def disjointUnion (L : ConcreteLogic P) (A B : L) (h : Disjoint (A : Set P) B) : L :=
-  ⟨(A : Set P) ∪ B, L.union_mem_of_disjoint A.2 B.2 h⟩
+  ⟨(A : Set P) ∪ B, L.union_mem_of_disjoint A.property B.property h⟩
 
 /-- Coercion of `L.disjointUnion A B h` to `Set P` is `(A : Set P) ∪ B`. -/
 @[simp, norm_cast, grind =] theorem coe_disjointUnion (L : ConcreteLogic P) (A B : L)
@@ -297,7 +297,7 @@ instance instOrthomodularPosetCoe (L : ConcreteLogic P) : OrthomodularPoset L :=
   OrthomodularPoset.ofOrthogonalExists
     (fun h ↦ ⟨L.disjointUnion _ _ (orthogonal_iff_disjoint.mp h), L.isLUB_disjointUnion _⟩)
     (fun {A B} h ↦
-      let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.2 B.2 h⟩
+      let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.property B.property h⟩
       have hAD : Disjoint (A : Set P) D := disjoint_sdiff_self_right
       have heq : L.disjointUnion A D hAD = B :=
         Subtype.ext (by rw [coe_disjointUnion]; exact Set.union_sdiff_cancel h)
@@ -316,7 +316,7 @@ theorem disjointUnion_eq_orthJoin (L : ConcreteLogic P) (A B : L) (h : Disjoint 
 /-- Underlying set of the relative orthogonal difference `orthDiff h` (`h : A ≤ B`) is `B \ A`. -/
 @[simp, norm_cast, grind =] theorem coe_orthDiff {A B : L} (h : A ≤ B) :
     ((OrthomodularPoset.orthDiff h : L) : Set P) = (B : Set P) \ A := by
-  let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.2 B.2 h⟩
+  let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.property B.property h⟩
   have hAD : Disjoint (A : Set P) D := disjoint_sdiff_self_right
   have heq : L.disjointUnion A D hAD = B := Subtype.ext (Set.union_sdiff_cancel h)
   exact congrArg Subtype.val (OrthomodularPoset.eq_orthDiff_of_orthogonal_isLUB h
@@ -408,7 +408,7 @@ theorem coe_map_compl (f : ConcreteLogicHom L₁ L₂) (A : L₁) :
 theorem map_disjoint (f : ConcreteLogicHom L₁ L₂) {A B : L₁} (h : Disjoint (A : Set P₁) B) :
     Disjoint (f A : Set P₂) (f B) := by
   have hABc : (A : Set P₁) ⊆ (B : Set P₁)ᶜ := Set.subset_compl_iff_disjoint_right.mpr h
-  let D : L₁ := ⟨(B : Set P₁)ᶜ \ A, L₁.diff_mem_of_subset A.2 (Bᶜ).2 hABc⟩
+  let D : L₁ := ⟨(B : Set P₁)ᶜ \ A, L₁.diff_mem_of_subset A.property (Bᶜ).property hABc⟩
   have hAD : Disjoint (A : Set P₁) D := disjoint_sdiff_self_right
   have hunion : L₁.disjointUnion A D hAD = Bᶜ := Subtype.ext (Set.union_sdiff_cancel hABc)
   have hcompl : (f B : Set P₂)ᶜ = (f A : Set P₂) ∪ (f D : Set P₂) := by
@@ -478,9 +478,9 @@ theorem mono (f : ConcreteLogicHom L₁ L₂) : Monotone f := f.toOrthoposetHom.
 
 /-- Every concrete morphism preserves set differences `B \ A` of nested pairs `A ≤ B`. -/
 theorem coe_map_diff_of_le (f : ConcreteLogicHom L₁ L₂) {A B : L₁} (h : A ≤ B) :
-    ((f ⟨(B : Set P₁) \ A, L₁.diff_mem_of_subset A.2 B.2 h⟩ : L₂) : Set P₂) =
+    ((f ⟨(B : Set P₁) \ A, L₁.diff_mem_of_subset A.property B.property h⟩ : L₂) : Set P₂) =
       (f B : Set P₂) \ (f A : Set P₂) := by
-  have hdiff : (⟨(B : Set P₁) \ A, L₁.diff_mem_of_subset A.2 B.2 h⟩ : L₁) =
+  have hdiff : (⟨(B : Set P₁) \ A, L₁.diff_mem_of_subset A.property B.property h⟩ : L₁) =
       OrthomodularPoset.orthDiff h := Subtype.ext (ConcreteLogic.coe_orthDiff h).symm
   rw [hdiff, ← f.toOrthoposetHom_apply, f.toOrthoposetHom.map_orthDiff h,
     ConcreteLogic.coe_orthDiff]
@@ -488,7 +488,7 @@ theorem coe_map_diff_of_le (f : ConcreteLogicHom L₁ L₂) {A B : L₁} (h : A 
 
 /-- Preimage concrete morphism `φ^* : A ↦ φ ⁻¹' A` induced by a point map `φ : P₂ → P₁`. -/
 def comap (φ : P₂ → P₁) (hφ : ∀ ⦃A : Set P₁⦄, A ∈ L₁ → φ ⁻¹' A ∈ L₂) : ConcreteLogicHom L₁ L₂ :=
-  ⟨fun A ↦ ⟨φ ⁻¹' (A : Set P₁), hφ A.2⟩, Subtype.ext Set.preimage_univ,
+  ⟨fun A ↦ ⟨φ ⁻¹' (A : Set P₁), hφ A.property⟩, Subtype.ext Set.preimage_univ,
     fun A ↦ Subtype.ext (Set.preimage_compl (s := (A : Set P₁))), fun _ ↦ Set.preimage_union⟩
 
 /-- Set-level evaluation of the preimage concrete morphism `ConcreteLogicHom.comap`. -/
@@ -705,7 +705,7 @@ def mkTwoValuedState (L : ConcreteLogic P) (toFun : L → ℕ)
   apply_eq_zero_or_one' := h01
   map_top' := htop
   monotone' A B hAB := by
-    let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.2 B.2 hAB⟩
+    let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.property B.property hAB⟩
     have hAD : Disjoint (A : Set P) D := disjoint_sdiff_self_right
     have heq : L.disjointUnion A D hAD = B :=
       Subtype.ext (by rw [coe_disjointUnion]; exact Set.union_sdiff_cancel hAB)
@@ -856,7 +856,8 @@ lemma isSymmDiffClosed_def (L : ConcreteLogic P) :
     L.IsSymmDiffClosed ↔ ∀ ⦃A B : Set P⦄, A ∈ L → B ∈ L → symmDiff A B ∈ L := Iff.rfl
 
 /-- Bundled symmetric-difference operation on a symmetric-difference-closed concrete logic. -/
-def symmDiffElem (h : L.IsSymmDiffClosed) (A B : L) : L := ⟨symmDiff (A : Set P) B, h A.2 B.2⟩
+def symmDiffElem (h : L.IsSymmDiffClosed) (A B : L) : L :=
+    ⟨symmDiff (A : Set P) B, h A.property B.property⟩
 
 /-- Coercion of `L.symmDiffElem h A B` to `Set P` is `symmDiff (A : Set P) B`. -/
 @[simp, norm_cast, grind =] theorem coe_symmDiffElem (h : L.IsSymmDiffClosed) (A B : L) :
@@ -925,7 +926,7 @@ def toBooleanSubalgebra (h : L.IsBooleanSetAlgebra) : _root_.BooleanSubalgebra (
 /-- Order isomorphism between concrete Boolean set-algebras and `BooleanSubalgebra (Set P)`. -/
 def booleanSetAlgebraOrderIso :
     {L : ConcreteLogic P // L.IsBooleanSetAlgebra} ≃o _root_.BooleanSubalgebra (Set P) where
-  toFun L := L.1.toBooleanSubalgebra L.2
+  toFun L := L.val.toBooleanSubalgebra L.property
   invFun B := ⟨BooleanSubalgebra.toConcreteLogic B, isBooleanSetAlgebra_toConcreteLogic B⟩
   left_inv _ := Subtype.ext <| by ext; rfl
   right_inv _ := _root_.BooleanSubalgebra.ext fun _ ↦ Iff.rfl
@@ -934,20 +935,20 @@ def booleanSetAlgebraOrderIso :
 /-- Forward evaluation of `ConcreteLogic.booleanSetAlgebraOrderIso`. -/
 @[simp, grind =] theorem booleanSetAlgebraOrderIso_apply
     (S : {L : ConcreteLogic P // L.IsBooleanSetAlgebra}) :
-    booleanSetAlgebraOrderIso S = S.1.toBooleanSubalgebra S.2 := by rfl
+    booleanSetAlgebraOrderIso S = S.val.toBooleanSubalgebra S.property := by rfl
 
 /-- Inverse evaluation of `ConcreteLogic.booleanSetAlgebraOrderIso`. -/
 @[simp, grind =] theorem booleanSetAlgebraOrderIso_symm_apply
     (B : _root_.BooleanSubalgebra (Set P)) :
-    (booleanSetAlgebraOrderIso.symm B).1 = BooleanSubalgebra.toConcreteLogic B := by rfl
+    (booleanSetAlgebraOrderIso.symm B).val = BooleanSubalgebra.toConcreteLogic B := by rfl
 
 /-- Every concrete Boolean set-algebra is lattice-ordered, with suprema `∪` and infima `∩`. -/
 theorem IsBooleanSetAlgebra.isLatticeOrdered (h : L.IsBooleanSetAlgebra) :
     L.IsLatticeOrdered := fun A B ↦
-  ⟨⟨⟨(A : Set P) ∪ B, (h A.2 B.2).1⟩,
+  ⟨⟨⟨(A : Set P) ∪ B, (h A.property B.property).1⟩,
     ⟨by rintro X (rfl | rfl); exacts [Set.subset_union_left, Set.subset_union_right],
       fun _ hC ↦ Set.union_subset (hC (Set.mem_insert A {B})) (hC (Set.mem_insert_of_mem A rfl))⟩⟩,
-   ⟨⟨(A : Set P) ∩ B, (h A.2 B.2).2⟩,
+   ⟨⟨(A : Set P) ∩ B, (h A.property B.property).2⟩,
     ⟨by rintro X (rfl | rfl); exacts [Set.inter_subset_left, Set.inter_subset_right],
       fun _ hD ↦ Set.subset_inter (hD (Set.mem_insert A {B})) (hD (Set.mem_insert_of_mem A rfl))⟩⟩⟩
 
@@ -962,18 +963,19 @@ given by `∪` and meets given by `∩`. -/
 @[instance_reducible, expose]
 def IsBooleanSetAlgebra.toBooleanAlgebra (h : L.IsBooleanSetAlgebra) : BooleanAlgebra L where
   __ := (inferInstance : BoundedOrder L)
-  sup A B := ⟨(A : Set P) ∪ B, (h A.2 B.2).1⟩
+  sup A B := ⟨(A : Set P) ∪ B, (h A.property B.property).1⟩
   le_sup_left _ _ := Set.subset_union_left
   le_sup_right _ _ := Set.subset_union_right
   sup_le _ _ _ := Set.union_subset
-  inf A B := ⟨(A : Set P) ∩ B, (h A.2 B.2).2⟩
+  inf A B := ⟨(A : Set P) ∩ B, (h A.property B.property).2⟩
   inf_le_left _ _ := Set.inter_subset_left
   inf_le_right _ _ := Set.inter_subset_right
   le_inf _ _ _ := Set.subset_inter
   le_sup_inf A B C := (Set.union_inter_distrib_left (A : Set P) B C).ge
   compl := Compl.compl
-  sdiff A B := ⟨(A : Set P) \ B, Set.sdiff_eq (A : Set P) B ▸ (h A.2 (L.compl_mem B.2)).2⟩
-  himp A B := ⟨(B : Set P) ∪ (A : Set P)ᶜ, (h B.2 (L.compl_mem A.2)).1⟩
+  sdiff A B := ⟨(A : Set P) \ B, Set.sdiff_eq (A : Set P) B ▸ (h A.property
+      (L.compl_mem B.property)).2⟩
+  himp A B := ⟨(B : Set P) ∪ (A : Set P)ᶜ, (h B.property (L.compl_mem A.property)).1⟩
   sdiff_eq _ _ := Subtype.ext (Set.sdiff_eq _ _)
   himp_eq _ _ := rfl
   inf_compl_le_bot A := (Set.inter_compl_self (A : Set P)).le
@@ -981,11 +983,13 @@ def IsBooleanSetAlgebra.toBooleanAlgebra (h : L.IsBooleanSetAlgebra) : BooleanAl
 
 /-- Binary join in `IsBooleanSetAlgebra.toBooleanAlgebra` is set-theoretic union. -/
 @[simp, grind =] theorem IsBooleanSetAlgebra.toBooleanAlgebra_sup (h : L.IsBooleanSetAlgebra)
-    (A B : L) : @Max.max L h.toBooleanAlgebra.toMax A B = ⟨(A : Set P) ∪ B, (h A.2 B.2).1⟩ := rfl
+    (A B : L) : @Max.max L h.toBooleanAlgebra.toMax A B =
+        ⟨(A : Set P) ∪ B, (h A.property B.property).1⟩ := rfl
 
 /-- Binary meet in `IsBooleanSetAlgebra.toBooleanAlgebra` is set-theoretic intersection. -/
 @[simp, grind =] theorem IsBooleanSetAlgebra.toBooleanAlgebra_inf (h : L.IsBooleanSetAlgebra)
-    (A B : L) : @Min.min L h.toBooleanAlgebra.toMin A B = ⟨(A : Set P) ∩ B, (h A.2 B.2).2⟩ := rfl
+    (A B : L) : @Min.min L h.toBooleanAlgebra.toMin A B =
+        ⟨(A : Set P) ∩ B, (h A.property B.property).2⟩ := rfl
 
 /-- If `(L, ⊆)` carries a compatible `DistribLattice` structure, then `L.IsBooleanSetAlgebra`. -/
 theorem isBooleanSetAlgebra_of_distribLattice (inst : DistribLattice L)
@@ -1019,7 +1023,7 @@ theorem isBooleanSetAlgebra_of_distribLattice (inst : DistribLattice L)
   have hcoe_eq : ((supFn A B : L) : Set P) = (C : Set P) ∪ B := by
     rw [← hdistrib, hsup_CB, coe_orthJoin]
   exact Set.Subset.antisymm (union_subset_of_isLUB (hsup_lub A B))
-    (hcoe_eq ▸ Set.union_subset_union_left B_set hCA) ▸ (supFn A B).2
+    (hcoe_eq ▸ Set.union_subset_union_left B_set hCA) ▸ (supFn A B).property
 
 /-- Distributivity criterion: `(L, ⊆)` carries a compatible `DistribLattice` structure iff
 `(P, L)` is a concrete Boolean set-algebra. -/

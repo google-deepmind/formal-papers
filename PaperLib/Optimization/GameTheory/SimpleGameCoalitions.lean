@@ -52,6 +52,11 @@ universe-polymorphic finite player types `ι` under standard Lean axioms.
   `GameTheory.Coalition.SimpleGame.publicGoodIndex_le_publicGoodIndex_iff`,
   `GameTheory.Coalition.SimpleGame.deeganPackelIndex`,
   `GameTheory.Coalition.SimpleGame.sum_deeganPackelIndex`.
+
+## References
+
+* Michele Aleandri, Vito Fragnelli, Stefano Moretti, *Lexicographic Ranking based on Minimal
+  Winning Coalitions*, arXiv:2207.07302 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ theorem SimpleGame.winning_of_mem_minWinningCoalitions
 theorem SimpleGame.nonempty_of_mem_minWinningCoalitions
     {ι : Type*} [Fintype ι] [DecidableEq ι] {G : SimpleGame ι} {S : Finset ι}
     (hS : S ∈ G.minWinningCoalitions) : S.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   rintro rfl
   exact G.empty_notMem (G.winning_of_mem_minWinningCoalitions hS)
 

@@ -38,6 +38,9 @@ over `ℝ × ℝ × ℝ` with coordinates `(x, t, u)`:
 
 * P. J. Olver, *Applications of Lie Groups to Differential Equations*, 2nd ed.,
   Graduate Texts in Mathematics 107, Springer, 1993 (Chapters 2–3).
+* Sradharam Swain, Bikash Sahoo, Manjit Singh, *Group invariant solutions and Conservation laws
+  of the nonlinear Gardner-Kawahara equation*, arXiv:2104.01427 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

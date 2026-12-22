@@ -6,6 +6,7 @@ public import TauCeti.Topology.Path.Extend.Ioo
 public import TauCeti.Topology.Path.Map
 
 import TauCeti.Topology.Homotopy.Path
+public import TauCeti.Topology.Path.Basic
 
 /-!
 # Simple Arcs, Endpoint Rigidity, and Open-Interval Extensions
@@ -45,7 +46,7 @@ open-interval curve extensions (`TauCeti.Path.ofContinuousOnIoo`) to simple arcs
 
 ## Main declarations
 
-- `Path.source_ne_target_of_injective`, `Path.injective_symm_iff`, `Path.injective_subpath_iff`,
+- `Path.source_ne_target_of_injective`, `Path.injective_subpath_iff`,
   `Path.injective_reparam_iff`, `Path.injective_map'_iff`, `Path.injective_map'_of_injOn`,
   `Path.injective_map_iff_of_injective`, `Path.injective_map_of_injective`: algebraic permanence of
   path injectivity.
@@ -68,6 +69,11 @@ open-interval curve extensions (`TauCeti.Path.ofContinuousOnIoo`) to simple arcs
   curves defined on open real intervals.
 - `Path.unitArcPath`, `Path.quadArcPath`, `Path.tentLoopPath`,
   `Path.exists_tentLoop_range_eq_unitArc_endpoints_ne`: nontrivial witnesses and sharpness on `ℝ`.
+
+## References
+
+* Jacob Fox, Janos Pach, Andrew Suk, *Sunflowers in set systems of bounded dimension*,
+  arXiv:2103.10497 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,17 +93,6 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x y : X}
 theorem source_ne_target_of_injective {γ : Path x y} (hγ : Injective γ) : x ≠ y := by
   rintro rfl
   exact zero_ne_one (hγ (γ.source.trans γ.target.symm))
-
-/-- Reversing a path preserves and reflects injectivity. -/
-@[simp]
-theorem injective_symm_iff (γ : Path x y) : Injective γ.symm ↔ Injective γ := by
-  constructor
-  · intro h s t hst
-    have hσ : γ.symm (σ s) = γ.symm (σ t) := by
-      simpa only [Path.symm_apply, comp_apply, unitInterval.symm_symm] using hst
-    exact unitInterval.symm_bijective.injective (h hσ)
-  · intro h s t hst
-    exact unitInterval.symm_bijective.injective (h hst)
 
 /-- Casting the endpoints of a path preserves and reflects injectivity. -/
 @[simp]
@@ -174,7 +169,8 @@ theorem range_sdiff_endpoints_eq_image_Ioo {γ : Path x y} (hγ : Injective γ) 
   constructor
   · rintro ⟨⟨t, rfl⟩, hnot⟩
     rw [apply_mem_endpoints_iff hγ, not_or] at hnot
-    exact ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm hnot.1), lt_of_le_of_ne t.2.2 hnot.2⟩, rfl⟩
+    exact ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm hnot.1), lt_of_le_of_ne t.property.2 hnot.2⟩,
+      rfl⟩
   · rintro ⟨t, ht, rfl⟩
     refine ⟨mem_range_self t, ?_⟩
     rw [apply_mem_endpoints_iff hγ]
@@ -376,7 +372,7 @@ theorem isOpen_preimage_image_Ioi_range_sdiff {γ : Path x y} (hγ : Injective �
     have hp : (e p : X) = (p : X) := rfl
     rw [hp, hsymm]
   rw [heq]
-  exact (isOpen_preimage_image_Iio_range_sdiff ((injective_symm_iff γ).mpr hγ) (σ t)).preimage
+  exact (isOpen_preimage_image_Iio_range_sdiff (injective_symm_iff.mpr hγ) (σ t)).preimage
     e.continuous
 
 /-- In a Hausdorff space, the prefix piece `γ '' [0, t)` is clopen in the punctured subspace
@@ -427,7 +423,7 @@ theorem connectedComponentIn_target_eq_image_Ioi_of_mem_Ioo {γ : Path x y} (hγ
   have hσt : σ t ∈ Ioo (0 : I) 1 :=
     ⟨by simpa using unitInterval.strictAnti_symm ht.2,
       by simpa using unitInterval.strictAnti_symm ht.1⟩
-  have h := connectedComponentIn_source_eq_image_Iio_of_mem_Ioo ((injective_symm_iff γ).mpr hγ) hσt
+  have h := connectedComponentIn_source_eq_image_Iio_of_mem_Ioo (injective_symm_iff.mpr hγ) hσt
   have hset : range γ.symm \ {γ.symm (σ t)} = range γ \ {γ t} := by
     simp [Path.symm_range, Path.symm_apply]
   have himg : γ.symm '' Iio (σ t) = γ '' Ioi t := by
@@ -475,7 +471,7 @@ theorem isPreconnected_range_sdiff_singleton_iff {γ : Path x y} (hγ : Injectiv
   obtain ⟨t, rfl⟩ := hz
   constructor
   · intro hpre
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · exact Or.inl γ.source
     · exact Or.inr γ.target
     · exact (not_isPreconnected_range_sdiff_of_mem_Ioo hγ ht hpre).elim
@@ -514,20 +510,20 @@ theorem mem_endpoints_iff_of_homeomorph_range {x₁ y₁ : X} {x₂ y₂ : Y}
     (e : range γ₁ ≃ₜ range γ₂) (z : range γ₁) :
     (z : X) ∈ ({x₁, y₁} : Set X) ↔ (e z : Y) ∈ ({x₂, y₂} : Set Y) := by
   simp only [mem_insert_iff, mem_singleton_iff]
-  rw [← isPreconnected_range_sdiff_singleton_iff hγ₁ z.2,
-    ← isPreconnected_range_sdiff_singleton_iff hγ₂ (e z).2]
+  rw [← isPreconnected_range_sdiff_singleton_iff hγ₁ z.property,
+    ← isPreconnected_range_sdiff_singleton_iff hγ₂ (e z).property]
   have himg₁ : ((↑) : range γ₁ → X) '' ({z}ᶜ : Set (range γ₁)) = range γ₁ \ {(z : X)} := by
     ext p
     constructor
     · rintro ⟨q, hqz, rfl⟩
-      exact ⟨q.2, fun h ↦ hqz (Subtype.ext h)⟩
+      exact ⟨q.property, fun h ↦ hqz (Subtype.ext h)⟩
     · rintro ⟨hp, hpz⟩
       exact ⟨⟨p, hp⟩, fun h ↦ hpz (congrArg Subtype.val h), rfl⟩
   have himg₂ : ((↑) : range γ₂ → Y) '' ({e z}ᶜ : Set (range γ₂)) = range γ₂ \ {(e z : Y)} := by
     ext p
     constructor
     · rintro ⟨q, hqz, rfl⟩
-      exact ⟨q.2, fun h ↦ hqz (Subtype.ext h)⟩
+      exact ⟨q.property, fun h ↦ hqz (Subtype.ext h)⟩
     · rintro ⟨hp, hpz⟩
       exact ⟨⟨p, hp⟩, fun h ↦ hpz (congrArg Subtype.val h), rfl⟩
   have he : e '' ({z}ᶜ : Set (range γ₁)) = ({e z}ᶜ : Set (range γ₂)) := by
@@ -709,7 +705,7 @@ space with `Set.range γ₁ = Set.range γ₂` satisfy `γ₁.Homotopic γ₂.sy
 theorem homotopic_symm_of_injective_of_range_eq {γ₁ : Path x y} {γ₂ : Path y x}
     (hγ₁ : Injective γ₁) (hγ₂ : Injective γ₂) (hrange : range γ₁ = range γ₂) :
     γ₁.Homotopic γ₂.symm :=
-  homotopic_of_injective_of_range_eq hγ₁ ((injective_symm_iff γ₂).mpr hγ₂)
+  homotopic_of_injective_of_range_eq hγ₁ (injective_symm_iff.mpr hγ₂)
     (hrange.trans γ₂.symm_range.symm)
 
 end ReparamRigidity
@@ -753,9 +749,9 @@ theorem eq_or_eq_endpoints_ofContinuousOnIoo (hab : a < b)
     exact Subtype.ext (AffineMap.lineMap_injective ℝ hab.ne
       (hginj (hline_mem r₁ hr₁) (hline_mem r₂ hr₂) heq))
   have htrich : ∀ r : I, r = 0 ∨ r = 1 ∨ r ∈ Ioo (0 : I) 1 := fun r ↦ by
-    rcases eq_or_lt_of_le r.2.1 with h0 | h0
+    rcases eq_or_lt_of_le r.property.1 with h0 | h0
     · exact Or.inl (Subtype.ext h0.symm)
-    · rcases eq_or_lt_of_le r.2.2 with h1 | h1
+    · rcases eq_or_lt_of_le r.property.2 with h1 | h1
       · exact Or.inr (Or.inl (Subtype.ext h1))
       · exact Or.inr (Or.inr ⟨h0, h1⟩)
   change γ s = γ t at hst
@@ -852,7 +848,7 @@ namespace Path
 /-- The standard injective linear arc `t ↦ (t : ℝ)` on `ℝ` from `0` to `1`. -/
 def unitArcPath : Path (0 : ℝ) 1 where
   toFun t := (t : ℝ)
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   source' := rfl
   target' := rfl
 
@@ -885,7 +881,7 @@ theorem quadArcPath_apply (t : I) : quadArcPath t = (t : ℝ) ^ 2 :=
 /-- `Path.quadArcPath` is injective on `I`. -/
 theorem injective_quadArcPath : Injective quadArcPath := by
   intro s t hst
-  exact Subtype.ext ((sq_eq_sq₀ s.2.1 t.2.1).mp hst)
+  exact Subtype.ext ((sq_eq_sq₀ s.property.1 t.property.1).mp hst)
 
 /-- The trace of `Path.quadArcPath` is the closed unit interval `Set.Icc (0 : ℝ) 1`. -/
 @[simp]
@@ -893,7 +889,7 @@ theorem range_quadArcPath : range quadArcPath = Icc (0 : ℝ) 1 := by
   apply Subset.antisymm
   · rintro _ ⟨t, rfl⟩
     rw [quadArcPath_apply]
-    exact ⟨sq_nonneg (t : ℝ), by nlinarith [t.2.1, t.2.2]⟩
+    exact ⟨sq_nonneg (t : ℝ), by nlinarith [t.property.1, t.property.2]⟩
   · intro r hr
     refine ⟨⟨Real.sqrt r, Real.sqrt_nonneg r, Real.sqrt_le_one.mpr hr.2⟩, ?_⟩
     rw [quadArcPath_apply]
@@ -937,7 +933,8 @@ theorem range_tentLoopPath : range tentLoopPath = Icc (0 : ℝ) 1 := by
   apply Subset.antisymm
   · rintro _ ⟨t, rfl⟩
     rw [tentLoopPath_apply]
-    have habs : |2 * (t : ℝ) - 1| ≤ 1 := abs_le.mpr ⟨by linarith [t.2.1], by linarith [t.2.2]⟩
+    have habs : |2 * (t : ℝ) - 1| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
     exact ⟨by linarith, by linarith [abs_nonneg (2 * (t : ℝ) - 1)]⟩
   · intro r hr
     refine ⟨⟨r / 2, by linarith [hr.1], by linarith [hr.2]⟩, ?_⟩

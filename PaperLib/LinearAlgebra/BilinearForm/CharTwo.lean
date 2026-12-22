@@ -57,6 +57,11 @@ of characteristic `2`).
   `LinearMap.BilinForm.exists_orthonormal_basis_extending_charTwoIsotropicVec₁`: explicit
   `[Nontrivial]` counterexample on `Fin 4 → ZMod 2` refuting unrestricted global orthonormal
   extension when `charVector ∈ W`, paired with a positive extension witness.
+
+## References
+
+* Stéphane Bijakowski, Valentin Hernandez, *On the geometry of the Pappas-Rapoport models in the
+  (AR) case*, arXiv:2302.08295 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,34 +73,34 @@ namespace Matrix
 /-- Reindexing equivalence `Fin m ⊕ Fin m ≃ Fin (2 * m)` pairing `inl k` with `2 * k` and
 `inr k` with `2 * k + 1`. -/
 def finSumEquivTwoMul (m : ℕ) : Fin m ⊕ Fin m ≃ Fin (2 * m) where
-  toFun := Sum.elim (fun k ↦ ⟨2 * k.1, by omega⟩) (fun k ↦ ⟨2 * k.1 + 1, by omega⟩)
-  invFun i := if i.1 % 2 = 0 then Sum.inl ⟨i.1 / 2, by omega⟩ else Sum.inr ⟨i.1 / 2, by omega⟩
+  toFun := Sum.elim (fun k ↦ ⟨2 * k.val, by omega⟩) (fun k ↦ ⟨2 * k.val + 1, by omega⟩)
+  invFun i := if i.val % 2 = 0 then Sum.inl ⟨i.val / 2, by omega⟩ else Sum.inr ⟨i.val / 2, by omega⟩
   left_inv x := by
     rcases x with k | k
     · simp
     · simp only [Sum.elim_inr]
-      have hmod : (2 * k.1 + 1) % 2 = 1 := by omega
+      have hmod : (2 * k.val + 1) % 2 = 1 := by omega
       simp [hmod, Fin.ext_iff]; omega
   right_inv i := by
-    by_cases h : i.1 % 2 = 0
+    by_cases h : i.val % 2 = 0
     · simp [h, Fin.ext_iff]; omega
     · simp [h, Fin.ext_iff]; omega
 
 @[simp, grind =]
 theorem finSumEquivTwoMul_inl (m : ℕ) (k : Fin m) :
-    finSumEquivTwoMul m (Sum.inl k) = ⟨2 * k.1, by omega⟩ := rfl
+    finSumEquivTwoMul m (Sum.inl k) = ⟨2 * k.val, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem finSumEquivTwoMul_inr (m : ℕ) (k : Fin m) :
-    finSumEquivTwoMul m (Sum.inr k) = ⟨2 * k.1 + 1, by omega⟩ := rfl
+    finSumEquivTwoMul m (Sum.inr k) = ⟨2 * k.val + 1, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem finSumEquivTwoMul_symm_apply (m : ℕ) (i : Fin (2 * m)) :
     (finSumEquivTwoMul m).symm i =
-      if i.1 % 2 = 0 then Sum.inl ⟨i.1 / 2, by omega⟩ else Sum.inr ⟨i.1 / 2, by omega⟩ := rfl
+      if i.val % 2 = 0 then Sum.inl ⟨i.val / 2, by omega⟩ else Sum.inr ⟨i.val / 2, by omega⟩ := rfl
 
 private def flipParity {m : ℕ} (i : Fin (2 * m)) : Fin (2 * m) :=
-  ⟨2 * (i.1 / 2) + (1 - i.1 % 2), by omega⟩
+  ⟨2 * (i.val / 2) + (1 - i.val % 2), by omega⟩
 
 private lemma flipParity_involutive {m : ℕ} (i : Fin (2 * m)) :
     flipParity (flipParity i) = i := by
@@ -175,8 +180,8 @@ theorem toBilin'_blockHyperbolic_apply {R : Type*} [CommSemiring R] (m : ℕ)
     (x y : Fin (2 * m) → R) :
     (blockHyperbolic R m).toBilin' x y =
       ∑ k : Fin m,
-        (x ⟨2 * k.1, by omega⟩ * y ⟨2 * k.1 + 1, by omega⟩ +
-         x ⟨2 * k.1 + 1, by omega⟩ * y ⟨2 * k.1, by omega⟩) := by
+        (x ⟨2 * k.val, by omega⟩ * y ⟨2 * k.val + 1, by omega⟩ +
+         x ⟨2 * k.val + 1, by omega⟩ * y ⟨2 * k.val, by omega⟩) := by
   rw [toBilin'_apply']
   simp only [dotProduct, mulVec]
   have hrow (i : Fin (2 * m)) :
@@ -186,9 +191,9 @@ theorem toBilin'_blockHyperbolic_apply {R : Type*} [CommSemiring R] (m : ℕ)
   simp_rw [hrow]
   rw [← Equiv.sum_comp (finSumEquivTwoMul m), Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have h1 : flipParity (⟨2 * k.1, by omega⟩ : Fin (2 * m)) = ⟨2 * k.1 + 1, by omega⟩ := by
+  have h1 : flipParity (⟨2 * k.val, by omega⟩ : Fin (2 * m)) = ⟨2 * k.val + 1, by omega⟩ := by
     ext; dsimp [flipParity]; omega
-  have h2 : flipParity (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) = ⟨2 * k.1, by omega⟩ := by
+  have h2 : flipParity (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) = ⟨2 * k.val, by omega⟩ := by
     ext; dsimp [flipParity]; omega
   simp [h1, h2]
 
@@ -199,7 +204,7 @@ theorem isAlt_toBilin'_blockHyperbolic {R : Type*} [CommSemiring R] (h2 : (2 : R
   intro x
   rw [toBilin'_blockHyperbolic_apply]
   refine Finset.sum_eq_zero fun k _ ↦ ?_
-  rw [mul_comm (x ⟨2 * k.1 + 1, _⟩), ← two_mul, h2, zero_mul]
+  rw [mul_comm (x ⟨2 * k.val + 1, _⟩), ← two_mul, h2, zero_mul]
 
 /-- Over any field, `Matrix.toBilin' (blockHyperbolic K m)` is nondegenerate. -/
 theorem nondegenerate_toBilin'_blockHyperbolic (K : Type*) [Field K] (m : ℕ) :
@@ -506,7 +511,7 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
       ∃ u : Fin (2 * h) → V,
         (∀ i j, B (u i) (u j) = if i = j then 1 else 0) ∧
         W = Submodule.span K (Set.range fun k : Fin h ↦
-          u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩) := by
+          u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩) := by
   induction h with
   | zero =>
     intro V _ _ _ B _ _ _ _ W _ hWdim
@@ -536,7 +541,7 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
           have : c⁻¹ • f ∈ W := W.smul_mem c⁻¹ hfW
           rwa [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul] at this
         exact ⟨w, hwW, hw0, Or.inr ⟨hh'0, rfl⟩⟩
-      · obtain ⟨f, hfW, hfnot⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+      · obtain ⟨f, hfW, hfnot⟩ := not_le_iff_exists_mem_notMem.mp hle
         exact ⟨f, hfW, fun h0 ↦ hfnot (h0 ▸ Submodule.zero_mem _), Or.inl hfnot⟩
     obtain ⟨f, hfW, hf0, hfw⟩ := hf_choice
     have hff : B f f = 0 := mem_orthogonal_iff.mp (hW hfW) f hfW
@@ -562,7 +567,7 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
       B.isCompl_orthogonal_of_restrict_nondegenerate hB.isRefl hPnd
     let V' : Submodule K V := B.orthogonal P
     have hV'nd : (B.restrict V').Nondegenerate :=
-      B.nondegenerate_restrict_orthogonal_of_isCompl hB.isRefl hnd hcomplP
+      B.nondegenerate_restrict_orthogonal_of_sup_eq_top hB.isRefl hnd.2 hcomplP.sup_eq_top
     have hV'symm : (B.restrict V').IsSymm := hB.restrict V'
     let W' : Submodule K V' := (W ⊓ V').comap V'.subtype
     have hW'_iso : W' ≤ (B.restrict V').orthogonal W' := by
@@ -656,7 +661,7 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
       obtain ⟨u', hu', hW'span⟩ :=
         ih V' (B.restrict V') hV'symm hV'nd hV'nalt hsq W' hW'_iso hW'dim
       let u : Fin (2 * (h' + 1)) → V := fun i ↦
-        if i.1 = 0 then u₀ else if i.1 = 1 then u₁ else (u' ⟨i.1 - 2, by omega⟩ : V)
+        if i.val = 0 then u₀ else if i.val = 1 then u₁ else (u' ⟨i.val - 2, by omega⟩ : V)
       have hu0 : ∀ h0 : 0 < 2 * (h' + 1), u ⟨0, h0⟩ = u₀ := fun _ ↦ rfl
       have hu1 : ∀ h1 : 1 < 2 * (h' + 1), u ⟨1, h1⟩ = u₁ := fun _ ↦ by
         dsimp only [u]
@@ -676,7 +681,7 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
         · have hij : (⟨0, hi⟩ : Fin (2 * (h' + 1))) ≠ ⟨kj + 2, hj⟩ :=
             Fin.ne_of_val_ne (by simp)
           rw [hu0, hu_rest, ite_eq_right hij]
-          exact mem_orthogonal_iff.mp (u' ⟨kj, by omega⟩).2 u₀ hu₀_P
+          exact mem_orthogonal_iff.mp (u' ⟨kj, by omega⟩).property u₀ hu₀_P
         · have hij : (⟨1, hi⟩ : Fin (2 * (h' + 1))) ≠ ⟨0, hj⟩ :=
             Fin.ne_of_val_ne (by simp)
           rw [hu1, hu0, ite_eq_right hij, hu₁₀]
@@ -684,15 +689,15 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
         · have hij : (⟨1, hi⟩ : Fin (2 * (h' + 1))) ≠ ⟨kj + 2, hj⟩ :=
             Fin.ne_of_val_ne (by simp)
           rw [hu1, hu_rest, ite_eq_right hij]
-          exact mem_orthogonal_iff.mp (u' ⟨kj, by omega⟩).2 u₁ hu₁_P
+          exact mem_orthogonal_iff.mp (u' ⟨kj, by omega⟩).property u₁ hu₁_P
         · have hij : (⟨ki + 2, hi⟩ : Fin (2 * (h' + 1))) ≠ ⟨0, hj⟩ :=
             Fin.ne_of_val_ne (by simp)
           rw [hu_rest, hu0, ite_eq_right hij]
-          exact hB.isRefl.eq_zero (mem_orthogonal_iff.mp (u' ⟨ki, by omega⟩).2 u₀ hu₀_P)
+          exact hB.isRefl.eq_zero (mem_orthogonal_iff.mp (u' ⟨ki, by omega⟩).property u₀ hu₀_P)
         · have hij : (⟨ki + 2, hi⟩ : Fin (2 * (h' + 1))) ≠ ⟨1, hj⟩ :=
             Fin.ne_of_val_ne (by simp)
           rw [hu_rest, hu1, ite_eq_right hij]
-          exact hB.isRefl.eq_zero (mem_orthogonal_iff.mp (u' ⟨ki, by omega⟩).2 u₁ hu₁_P)
+          exact hB.isRefl.eq_zero (mem_orthogonal_iff.mp (u' ⟨ki, by omega⟩).property u₁ hu₁_P)
         · have hsub := hu' ⟨ki, by omega⟩ ⟨kj, by omega⟩
           have hfin : (⟨ki, by omega⟩ : Fin (2 * h')) = ⟨kj, by omega⟩ ↔
               (⟨ki + 2, hi⟩ : Fin (2 * (h' + 1))) = ⟨kj + 2, hj⟩ := by
@@ -704,27 +709,27 @@ private lemma exists_orthonormal_pair_spanning_isotropic_aux (h : ℕ) :
         rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_comm V', inf_right_idem]
       have hmap_span : W'.map V'.subtype =
           Submodule.span K (Set.range fun k : Fin h' ↦
-            u ⟨2 * k.succ.1, by omega⟩ + u ⟨2 * k.succ.1 + 1, by omega⟩) := by
+            u ⟨2 * k.succ.val, by omega⟩ + u ⟨2 * k.succ.val + 1, by omega⟩) := by
         rw [hW'span, Submodule.map_span, ← Set.range_comp]
         refine congrArg (Submodule.span K) (congrArg Set.range (funext fun k ↦ ?_))
-        have h1 : 2 * k.succ.1 = 2 * k.1 + 2 := by simp [Fin.val_succ]; omega
-        have h2 : 2 * k.succ.1 + 1 = (2 * k.1 + 1) + 2 := by simp [Fin.val_succ]; omega
-        have h01 : u ⟨2 * k.succ.1, by omega⟩ = (u' ⟨2 * k.1, by omega⟩ : V) := by
-          have : (⟨2 * k.succ.1, by omega⟩ : Fin (2 * (h' + 1))) = ⟨2 * k.1 + 2, by omega⟩ := by
+        have h1 : 2 * k.succ.val = 2 * k.val + 2 := by simp [Fin.val_succ]; omega
+        have h2 : 2 * k.succ.val + 1 = (2 * k.val + 1) + 2 := by simp [Fin.val_succ]; omega
+        have h01 : u ⟨2 * k.succ.val, by omega⟩ = (u' ⟨2 * k.val, by omega⟩ : V) := by
+          have : (⟨2 * k.succ.val, by omega⟩ : Fin (2 * (h' + 1))) = ⟨2 * k.val + 2, by omega⟩ := by
             ext; exact h1
           rw [this, hu_rest]
-        have h02 : u ⟨2 * k.succ.1 + 1, by omega⟩ = (u' ⟨2 * k.1 + 1, by omega⟩ : V) := by
-          have : (⟨2 * k.succ.1 + 1, by omega⟩ : Fin (2 * (h' + 1))) =
-              ⟨(2 * k.1 + 1) + 2, by omega⟩ := by
+        have h02 : u ⟨2 * k.succ.val + 1, by omega⟩ = (u' ⟨2 * k.val + 1, by omega⟩ : V) := by
+          have : (⟨2 * k.succ.val + 1, by omega⟩ : Fin (2 * (h' + 1))) =
+              ⟨(2 * k.val + 1) + 2, by omega⟩ := by
             ext; exact h2
           rw [this, hu_rest]
         rw [h01, h02]
         rfl
-      have h0 : u ⟨2 * (0 : Fin (h' + 1)).1, by omega⟩ = u₀ := rfl
-      have h1 : u ⟨2 * (0 : Fin (h' + 1)).1 + 1, by omega⟩ = u₁ := hu1 (by omega)
+      have h0 : u ⟨2 * (0 : Fin (h' + 1)).val, by omega⟩ = u₀ := rfl
+      have h1 : u ⟨2 * (0 : Fin (h' + 1)).val + 1, by omega⟩ = u₁ := hu1 (by omega)
       have hkf : K ∙ f = Submodule.span K
-          {u ⟨2 * (0 : Fin (h' + 1)).1, by omega⟩ +
-            u ⟨2 * (0 : Fin (h' + 1)).1 + 1, by omega⟩} := by
+          {u ⟨2 * (0 : Fin (h' + 1)).val, by omega⟩ +
+            u ⟨2 * (0 : Fin (h' + 1)).val + 1, by omega⟩} := by
         rw [h0, h1, hsum]
       rw [hW_split, hW_map, hmap_span, hkf, ← Submodule.span_union]
       congr 1
@@ -752,7 +757,7 @@ theorem IsSymm.exists_orthonormal_pair_spanning_isotropic [FiniteDimensional K V
       LinearIndependent K u ∧
       (∀ i j, B (u i) (u j) = if i = j then 1 else 0) ∧
       W = Submodule.span K (Set.range fun k : Fin (Module.finrank K W) ↦
-        u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩) := by
+        u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩) := by
   obtain ⟨u, hu, hWspan⟩ := exists_orthonormal_pair_spanning_isotropic_aux
     (Module.finrank K W) V B hB hnd hnalt hsq W hW rfl
   exact ⟨u, linearIndependent_of_orthonormal hu, hu, hWspan⟩
@@ -763,7 +768,7 @@ private lemma orthonormal_subspace_facts [FiniteDimensional K V]
     (hu : ∀ i j, B (u i) (u j) = if i = j then 1 else 0) :
     let U := Submodule.span K (Set.range u)
     let W := Submodule.span K (Set.range fun k : Fin h ↦
-      u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩)
+      u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩)
     (B.restrict U).Nondegenerate ∧ IsCompl U (B.orthogonal U) ∧
       (B.restrict (B.orthogonal U)).Nondegenerate ∧
       Module.finrank K U = 2 * h ∧
@@ -783,7 +788,7 @@ private lemma orthonormal_subspace_facts [FiniteDimensional K V]
   have hcompl : IsCompl U (B.orthogonal U) :=
     B.isCompl_orthogonal_of_restrict_nondegenerate hB.isRefl hUnd
   have hOthnd : (B.restrict (B.orthogonal U)).Nondegenerate :=
-    B.nondegenerate_restrict_orthogonal_of_isCompl hB.isRefl hnd hcompl
+    B.nondegenerate_restrict_orthogonal_of_sup_eq_top hB.isRefl hnd.2 hcompl.sup_eq_top
   have hUdim : Module.finrank K U = 2 * h := by
     rw [Module.finrank_eq_card_basis bU, Fintype.card_fin]
   have hOthdim : Module.finrank K (B.orthogonal U) = Module.finrank K V - 2 * h := by
@@ -792,8 +797,8 @@ private lemma orthonormal_subspace_facts [FiniteDimensional K V]
   have hWU : W ≤ U := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨k, rfl⟩
-    exact U.add_mem (Submodule.subset_span ⟨⟨2 * k.1, by omega⟩, rfl⟩)
-      (Submodule.subset_span ⟨⟨2 * k.1 + 1, by omega⟩, rfl⟩)
+    exact U.add_mem (Submodule.subset_span ⟨⟨2 * k.val, by omega⟩, rfl⟩)
+      (Submodule.subset_span ⟨⟨2 * k.val + 1, by omega⟩, rfl⟩)
   have hchar_iff : hB.charVector hnd hsq ∈ U ↔ hB.charVector hnd hsq ∈ W := by
     refine ⟨fun hwU ↦ ?_, fun hwW ↦ hWU hwW⟩
     set w := hB.charVector hnd hsq
@@ -812,12 +817,12 @@ private lemma orthonormal_subspace_facts [FiniteDimensional K V]
           _ = B (bU i) w := rfl
       have hsum_i :
           (∑ x : Fin (2 * h), bU.repr (bU x)) i = ∑ x : Fin (2 * h), bU.repr (bU x) i := by
-        change (Finsupp.applyAddHom (M := K) i) (∑ x : Fin (2 * h), bU.repr (bU x)) = _
+        change (FunLike.evalAddMonoidHom _ i) (∑ x : Fin (2 * h), bU.repr (bU x)) = _
         rw [map_sum]
         rfl
       rw [map_sum, hsum_i]
       simp only [Basis.repr_self, Finsupp.single_apply,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
       rw [hcoord, hbU, hB.eq (u i) w]
       apply sq_inj_charTwo.mp
       rw [← hB.charVector_spec hnd hsq (u i), hu i i, ite_eq_left rfl, one_pow]
@@ -825,7 +830,7 @@ private lemma orthonormal_subspace_facts [FiniteDimensional K V]
       have := congrArg Subtype.val hwU_eq
       simpa only [wU, Submodule.coe_sum, hbU] using this
     have hsum_pairs : (∑ i : Fin (2 * h), u i) =
-        ∑ k : Fin h, (u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩) := by
+        ∑ k : Fin h, (u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩) := by
       rw [← Equiv.sum_comp (Matrix.finSumEquivTwoMul h), Fintype.sum_sum_type,
         ← Finset.sum_add_distrib]
       rfl
@@ -857,7 +862,7 @@ theorem IsSymm.isAlt_and_even_finrank_orthogonal_of_charVector_mem [FiniteDimens
     {W : Submodule K V} (u : Fin (2 * Module.finrank K W) → V)
     (hu : ∀ i j, B (u i) (u j) = if i = j then 1 else 0)
     (hWspan : W = Submodule.span K (Set.range fun k : Fin (Module.finrank K W) ↦
-      u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩))
+      u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩))
     (hwW : hB.charVector hnd hsq ∈ W) (hlt : 2 * Module.finrank K W < Module.finrank K V) :
     let U := Submodule.span K (Set.range u)
     (B.restrict (B.orthogonal U)).IsAlt ∧
@@ -882,16 +887,16 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
     {W : Submodule K V} (u : Fin (2 * Module.finrank K W) → V)
     (hu : ∀ i j, B (u i) (u j) = if i = j then 1 else 0)
     (hWspan : W = Submodule.span K (Set.range fun k : Fin (Module.finrank K W) ↦
-      u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩))
+      u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩))
     (hcrit : hB.charVector hnd hsq ∉ W ∨ 2 * Module.finrank K W = Module.finrank K V) :
     ∃ e : Basis (Fin (Module.finrank K V)) K V,
       B.toMatrix e = 1 ∧
       W = Submodule.span K (Set.range fun k : Fin (Module.finrank K W) ↦
-        e ⟨2 * k.1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
+        e ⟨2 * k.val, lt_of_lt_of_le (b := 2 * Module.finrank K W)
           (by have := k.isLt; omega)
           (by simpa [Fintype.card_fin] using
             (linearIndependent_of_orthonormal hu).fintype_card_le_finrank)⟩ +
-        e ⟨2 * k.1 + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
+        e ⟨2 * k.val + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
           (by have := k.isLt; omega)
           (by simpa [Fintype.card_fin] using
             (linearIndependent_of_orthonormal hu).fintype_card_le_finrank)⟩) := by
@@ -906,24 +911,24 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
       Submodule.eq_top_of_finrank_eq (by rw [hUdim, heq])
     let e : Basis (Fin (Module.finrank K V)) K V :=
       (Basis.mk (linearIndependent_of_orthonormal hu) htop.ge).reindex (finCongr heq)
-    have he_apply : ∀ i : Fin (2 * h), e ⟨i.1, by omega⟩ = u i := fun i ↦ by
-      have hidx : (finCongr heq).symm ⟨i.1, by omega⟩ = i := by ext; rfl
+    have he_apply : ∀ i : Fin (2 * h), e ⟨i.val, by omega⟩ = u i := fun i ↦ by
+      have hidx : (finCongr heq).symm ⟨i.val, by omega⟩ = i := by ext; rfl
       dsimp only [e]
       rw [Basis.reindex_apply, hidx, Basis.coe_mk]
     refine ⟨e, ?_, ?_⟩
     · ext i j
-      have hi : e i = u ⟨i.1, by omega⟩ := by
-        simpa [Fin.ext_iff] using he_apply ⟨i.1, by omega⟩
-      have hj : e j = u ⟨j.1, by omega⟩ := by
-        simpa [Fin.ext_iff] using he_apply ⟨j.1, by omega⟩
-      have hij : (⟨i.1, by omega⟩ : Fin (2 * h)) = ⟨j.1, by omega⟩ ↔ i = j := by
+      have hi : e i = u ⟨i.val, by omega⟩ := by
+        simpa [Fin.ext_iff] using he_apply ⟨i.val, by omega⟩
+      have hj : e j = u ⟨j.val, by omega⟩ := by
+        simpa [Fin.ext_iff] using he_apply ⟨j.val, by omega⟩
+      have hij : (⟨i.val, by omega⟩ : Fin (2 * h)) = ⟨j.val, by omega⟩ ↔ i = j := by
         simp [Fin.ext_iff]
       simp [toMatrix_apply, hi, hj, hu, hij, Matrix.one_apply]
     · refine Eq.trans hWspan ?_
       congr 1; ext x
       simp only [Set.mem_range]
       refine exists_congr fun k ↦ ?_
-      rw [he_apply ⟨2 * k.1, by omega⟩, he_apply ⟨2 * k.1 + 1, by omega⟩]
+      rw [he_apply ⟨2 * k.val, by omega⟩, he_apply ⟨2 * k.val + 1, by omega⟩]
   · have hnotW : hB.charVector hnd hsq ∉ W := hcrit.resolve_right heq
     have hOth_nalt : ¬ (B.restrict (B.orthogonal U)).IsAlt := fun hA ↦ hnotW (halt_iff.mp hA)
     obtain ⟨c, hc⟩ := (hB.restrict (B.orthogonal U)).exists_basis_toMatrix_eq_one hsq hOthnd
@@ -938,8 +943,8 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
         Fin (Module.finrank K V) :=
       finSumFinEquiv.trans (finCongr hsum_dim)
     let e : Basis (Fin (Module.finrank K V)) K V := ((bU.prod c).map pEquiv).reindex idxEquiv
-    have he_inl : ∀ i : Fin (2 * h), e ⟨i.1, by omega⟩ = u i := fun i ↦ by
-      have hidx : idxEquiv.symm ⟨i.1, by omega⟩ = Sum.inl i := by
+    have he_inl : ∀ i : Fin (2 * h), e ⟨i.val, by omega⟩ = u i := fun i ↦ by
+      have hidx : idxEquiv.symm ⟨i.val, by omega⟩ = Sum.inl i := by
         apply idxEquiv.injective
         simp [idxEquiv, Fin.ext_iff]
       simp only [e, Basis.reindex_apply, hidx, Basis.map_apply, pEquiv,
@@ -959,7 +964,7 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
       · have hij : idxEquiv (Sum.inl si) ≠ idxEquiv (Sum.inr sj) :=
           idxEquiv.injective.ne (by simp)
         have h0 : B (u si) (c sj : V) = 0 :=
-          mem_orthogonal_iff.mp (c sj).2 (u si) (Submodule.subset_span ⟨si, rfl⟩)
+          mem_orthogonal_iff.mp (c sj).property (u si) (Submodule.subset_span ⟨si, rfl⟩)
         simp only [e, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.map_apply, pEquiv,
           Submodule.coe_prodEquivOfIsCompl', Basis.prod_apply_inl_fst, Basis.prod_apply_inl_snd,
           Basis.prod_apply_inr_fst, Basis.prod_apply_inr_snd, ZeroMemClass.coe_zero, add_zero,
@@ -968,7 +973,7 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
           idxEquiv.injective.ne (by simp)
         have h0 : B (c si : V) (u sj) = 0 :=
           hB.isRefl.eq_zero
-            (mem_orthogonal_iff.mp (c si).2 (u sj) (Submodule.subset_span ⟨sj, rfl⟩))
+            (mem_orthogonal_iff.mp (c si).property (u sj) (Submodule.subset_span ⟨sj, rfl⟩))
         simp only [e, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.map_apply, pEquiv,
           Submodule.coe_prodEquivOfIsCompl', Basis.prod_apply_inr_fst, Basis.prod_apply_inr_snd,
           Basis.prod_apply_inl_fst, Basis.prod_apply_inl_snd, ZeroMemClass.coe_zero, add_zero,
@@ -986,7 +991,7 @@ private lemma exists_orthonormal_basis_extending_of_orthonormal [FiniteDimension
     congr 1; ext x
     simp only [Set.mem_range]
     refine exists_congr fun k ↦ ?_
-    rw [he_inl ⟨2 * k.1, by omega⟩, he_inl ⟨2 * k.1 + 1, by omega⟩]
+    rw [he_inl ⟨2 * k.val, by omega⟩, he_inl ⟨2 * k.val + 1, by omega⟩]
 
 /-- **Sharp global orthonormal extension criterion for totally isotropic subspaces in
 characteristic `2`.** Over a field `K` of characteristic `2` where every element is a square, let
@@ -1000,9 +1005,9 @@ theorem IsSymm.exists_orthonormal_basis_extending_isotropic_iff [FiniteDimension
     (∃ e : Basis (Fin (Module.finrank K V)) K V,
       B.toMatrix e = 1 ∧
       W = Submodule.span K (Set.range fun k : Fin (Module.finrank K W) ↦
-        e ⟨2 * k.1, lt_of_lt_of_le (b := 2 * Module.finrank K W) (by have := k.isLt; omega)
+        e ⟨2 * k.val, lt_of_lt_of_le (b := 2 * Module.finrank K W) (by have := k.isLt; omega)
           (two_mul_finrank_le_finrank_of_le_orthogonal hnd hW)⟩ +
-        e ⟨2 * k.1 + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W) (by have := k.isLt; omega)
+        e ⟨2 * k.val + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W) (by have := k.isLt; omega)
           (two_mul_finrank_le_finrank_of_le_orthogonal hnd hW)⟩)) ↔
       hB.charVector hnd hsq ∉ W ∨ 2 * Module.finrank K W = Module.finrank K V := by
   have hle : 2 * Module.finrank K W ≤ Module.finrank K V :=
@@ -1014,16 +1019,16 @@ theorem IsSymm.exists_orthonormal_basis_extending_isotropic_iff [FiniteDimension
       have hw_sum : hB.charVector hnd hsq = ∑ i : Fin (Module.finrank K V), e i :=
         hB.charVector_eq_sum_of_toMatrix_eq_one hnd hsq e heM
       have hzero_tail : ∀ z ∈ W, ∀ j : Fin (Module.finrank K V),
-          2 * Module.finrank K W ≤ j.1 → e.repr z j = 0 := by
+          2 * Module.finrank K W ≤ j.val → e.repr z j = 0 := by
         intro z hz j hj
         rw [hWspan] at hz
         induction hz using Submodule.span_induction with
         | mem y hy =>
           obtain ⟨k, rfl⟩ := hy
-          have hk0 : (⟨2 * k.1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
+          have hk0 : (⟨2 * k.val, lt_of_lt_of_le (b := 2 * Module.finrank K W)
               (by have := k.isLt; omega) hle⟩ : Fin (Module.finrank K V)) ≠ j := by
             intro h; have := congrArg Fin.val h; dsimp at this; have := k.isLt; omega
-          have hk1 : (⟨2 * k.1 + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
+          have hk1 : (⟨2 * k.val + 1, lt_of_lt_of_le (b := 2 * Module.finrank K W)
               (by have := k.isLt; omega) hle⟩ : Fin (Module.finrank K V)) ≠ j := by
             intro h; have := congrArg Fin.val h; dsimp at this; have := k.isLt; omega
           simp [map_add, Basis.repr_self, hk0, hk1]
@@ -1091,17 +1096,17 @@ theorem not_exists_orthonormal_basis_extending_charTwoIsotropicVec₂ :
         LinearIndependent (ZMod 2) u ∧
         (∀ i j, charTwoDotForm (u i) (u j) = if i = j then 1 else 0) ∧
         W = Submodule.span (ZMod 2) (Set.range fun k : Fin (Module.finrank (ZMod 2) W) ↦
-          u ⟨2 * k.1, by omega⟩ + u ⟨2 * k.1 + 1, by omega⟩)) ∧
+          u ⟨2 * k.val, by omega⟩ + u ⟨2 * k.val + 1, by omega⟩)) ∧
       ¬ ∃ e : Basis (Fin (Module.finrank (ZMod 2) (Fin 4 → ZMod 2))) (ZMod 2) (Fin 4 → ZMod 2),
         charTwoDotForm.toMatrix e = 1 ∧
         W = Submodule.span (ZMod 2) (Set.range fun k : Fin (Module.finrank (ZMod 2) W) ↦
-          e ⟨2 * k.1, by
-              have hk : k.1 < 1 :=
+          e ⟨2 * k.val, by
+              have hk : k.val < 1 :=
                 (finrank_span_singleton (K := ZMod 2) charTwoIsotropicVec₂_ne_zero) ▸ k.isLt
               rw [Module.finrank_fin_fun]
               omega⟩ +
-          e ⟨2 * k.1 + 1, by
-              have hk : k.1 < 1 :=
+          e ⟨2 * k.val + 1, by
+              have hk : k.val < 1 :=
                 (finrank_span_singleton (K := ZMod 2) charTwoIsotropicVec₂_ne_zero) ▸ k.isLt
               rw [Module.finrank_fin_fun]
               omega⟩) := by
@@ -1121,9 +1126,9 @@ theorem not_exists_orthonormal_basis_extending_charTwoIsotropicVec₂ :
   have hnoext : ¬ ∃ e : Basis (Fin (Module.finrank (ZMod 2) (Fin 4 → ZMod 2))) (ZMod 2)
       (Fin 4 → ZMod 2), charTwoDotForm.toMatrix e = 1 ∧
       W = Submodule.span (ZMod 2) (Set.range fun k : Fin (Module.finrank (ZMod 2) W) ↦
-        e ⟨2 * k.1, by have hk : k.1 < 1 := hdim ▸ k.isLt; rw [Module.finrank_fin_fun]; omega⟩ +
-        e ⟨2 * k.1 + 1, by
-            have hk : k.1 < 1 := hdim ▸ k.isLt; rw [Module.finrank_fin_fun]; omega⟩) := by
+        e ⟨2 * k.val, by have hk : k.val < 1 := hdim ▸ k.isLt; rw [Module.finrank_fin_fun]; omega⟩ +
+        e ⟨2 * k.val + 1, by
+            have hk : k.val < 1 := hdim ▸ k.isLt; rw [Module.finrank_fin_fun]; omega⟩) := by
     have hiff := isSymm_charTwoDotForm.exists_orthonormal_basis_extending_isotropic_iff
       nondegenerate_charTwoDotForm not_isAlt_charTwoDotForm (fun a ↦ isSquare_of_charTwo' a) hW
     intro hex
@@ -1148,13 +1153,13 @@ theorem exists_orthonormal_basis_extending_charTwoIsotropicVec₁ :
       ∃ e : Basis (Fin (Module.finrank (ZMod 2) (Fin 4 → ZMod 2))) (ZMod 2) (Fin 4 → ZMod 2),
         charTwoDotForm.toMatrix e = 1 ∧
         W' = Submodule.span (ZMod 2) (Set.range fun k : Fin (Module.finrank (ZMod 2) W') ↦
-          e ⟨2 * k.1, by
-              have hk : k.1 < 1 :=
+          e ⟨2 * k.val, by
+              have hk : k.val < 1 :=
                 (finrank_span_singleton (K := ZMod 2) charTwoIsotropicVec₁_ne_zero) ▸ k.isLt
               rw [Module.finrank_fin_fun]
               omega⟩ +
-          e ⟨2 * k.1 + 1, by
-              have hk : k.1 < 1 :=
+          e ⟨2 * k.val + 1, by
+              have hk : k.val < 1 :=
                 (finrank_span_singleton (K := ZMod 2) charTwoIsotropicVec₁_ne_zero) ▸ k.isLt
               rw [Module.finrank_fin_fun]
               omega⟩) := by

@@ -777,7 +777,8 @@ theorem isAdditiveJordanDecomposition_unique_of_separable_of_isNilpotent_aeval
       have hval := congrArg Subtype.val hm
       rw [Subalgebra.coe_pow, Polynomial.coe_aeval_mk_apply, Subalgebra.coe_zero] at hval
       rwa [map_pow]
-    rw [← RingHom.mem_ker, ← Module.AEval.annihilator_eq_ker_aeval (M := V)] at hm' ⊢
+    rw [← AlgHom.coe_toRingHom, ← RingHom.mem_ker] at hm' ⊢
+    erw [← Module.AEval.annihilator_eq_ker_aeval (M := V)] at hm' ⊢
     exact h.isSemisimple.annihilator_isRadical _ _ ⟨m, hm'⟩
   have hssP : Polynomial.aeval ss P = 0 := Subtype.ext (by
     rw [Polynomial.coe_aeval_mk_apply, hsP, Subalgebra.coe_zero])

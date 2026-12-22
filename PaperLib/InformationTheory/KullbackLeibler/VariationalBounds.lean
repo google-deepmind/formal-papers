@@ -53,6 +53,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - M. J. Wainwright and M. I. Jordan, "Graphical Models, Exponential Families, and Variational
   Inference", *Foundations and Trends in Machine Learning* **1** (2008), no. 1–2, 1–305,
   `doi:10.1561/9781601981851`.
+* Fangfang Liu, Wanjie Tong, Yang Yang, Zhengfen Sun, Caili Guo, *Task-Oriented Image Semantic
+  Communication Based on Rate-Distortion Theory*, arXiv:2201.10929 (2022) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

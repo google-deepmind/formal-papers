@@ -66,6 +66,8 @@ groups over `Mathlib`, `TauCeti`, and `PaperLib`:
   De Gruyter, 1992, DOI `10.1515/9783110870138`.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, Graduate Texts in Mathematics **80**,
   Springer, 1982, DOI `10.1007/978-1-4684-0128-8`.
+* Ting Gong, Yuan Lu, Yong Yang, Michael Ruofan Zeng, *On Intersections of System Normalizers*,
+  arXiv:2609.22764 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -532,15 +534,15 @@ theorem le_minSystemNormalizerInterCount_of_forall_family {m : ℕ}
   refine le_minSystemNormalizerInterCount_of_forall ⟨F₀, hF₀_ne, hF₀_sys, hF₀_int⟩ ?_
   intro F _ hsys hinter
   let e := F.equivFin
-  let D : Fin F.card → _root_.Subgroup G := fun i ↦ (e.symm i).1
+  let D : Fin F.card → _root_.Subgroup G := fun i ↦ (e.symm i).val
   have hinterD : (⨅ i, D i) = _root_.Subgroup.hypercenter G := by
     rw [← hinter]
     apply le_antisymm
     · refine le_iInf fun d ↦ le_iInf fun hd ↦ ?_
       exact iInf_le_of_le (e ⟨d, hd⟩) (by simp [D])
     · refine le_iInf fun i ↦ ?_
-      exact iInf_le_of_le (e.symm i).1 (iInf_le _ (e.symm i).2)
-  exact hlb F.card D (fun i ↦ hsys _ (e.symm i).2) hinterD
+      exact iInf_le_of_le (e.symm i).val (iInf_le _ (e.symm i).property)
+  exact hlb F.card D (fun i ↦ hsys _ (e.symm i).property) hinterD
 
 /-- Indexed-family upper bound for `PaperLib.Group.minSystemNormalizerInterCount` when
 `Subgroup.hypercenter G ≠ ⊤`. -/

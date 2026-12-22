@@ -51,6 +51,12 @@ truncation.
   examples and counterexamples illustrating oscillation without pointwise convergence, escape to
   infinity on $(\mathbb{N}, \mathrm{count})$, necessity of the $[0, 1]$ upper bound, and
   necessity of $\mu$-integrability of $\eta$.
+
+## References
+
+* Yanglei Song, Berkan Dulek, Sinan Gezici, *Optimal Decision Rules for Composite Binary
+  Hypothesis Testing under Neyman-Pearson Framework*, arXiv:2505.17851 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +94,7 @@ private lemma exists_subseq_tendsto_inner_of_norm_le
   let vStar : H₀ := (InnerProductSpace.toDual ℝ H₀).symm (WeakDual.toStrongDual L)
   have hH₀ : ∀ z : H₀, Tendsto (fun j ↦ ⟪v (σ j), z⟫) atTop (𝓝 ⟪vStar, z⟫) := fun z ↦ by
     have heval : Tendsto (fun j ↦ (ξ (σ j)) z) atTop (𝓝 (L z)) :=
-      ((WeakDual.eval_continuous z).tendsto L).comp hL
+      ((WeakDual.continuous_eval continuous_id z).tendsto L).comp hL
     have hfun : (fun j ↦ (ξ (σ j)) z) = fun j ↦ ⟪v (σ j), z⟫ := by
       ext j
       change (WeakDual.toStrongDual (ξ (σ j))) z = ⟪v (σ j), z⟫
@@ -96,12 +102,12 @@ private lemma exists_subseq_tendsto_inner_of_norm_le
     have hlim : L z = ⟪vStar, z⟫ :=
       (InnerProductSpace.toDual_symm_apply (x := z) (y := WeakDual.toStrongDual L)).symm
     rwa [hfun, hlim] at heval
-  refine ⟨σ, vStar.1, hσ, fun g ↦ ?_⟩
+  refine ⟨σ, vStar.val, hσ, fun g ↦ ?_⟩
   let z : H₀ := ⟨H₀.starProjection g, H₀.starProjection_apply_mem g⟩
   have hproj : ∀ w : H₀, ⟪(w : H), g⟫ = ⟪w, z⟫ := fun w ↦ by
     have horth : ⟪(w : H), g - H₀.starProjection g⟫ = 0 := by
       rw [real_inner_comm]
-      exact H₀.starProjection_inner_eq_zero g w.1 w.2
+      exact H₀.starProjection_inner_eq_zero g w.val w.property
     calc
       ⟪(w : H), g⟫ = ⟪(w : H), H₀.starProjection g + (g - H₀.starProjection g)⟫ := by
         rw [add_sub_cancel]

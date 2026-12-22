@@ -30,6 +30,11 @@ Marcus–Tardos theorem, proved under standard Lean axioms.
 - `Equiv.Perm.card_avoidsPattern_mul_le`, `PatternPerm.card_avoidsPattern_mul_le`,
   `PatternPerm.exists_card_avoidsPattern_le_pow`: Arratia supermultiplicativity and integer
   exponential bound.
+
+## References
+
+* Neal Madras, Lerna Pehlivan, *Large Deviations for Permutations Avoiding Monotone Patterns*,
+  arXiv:1606.07906 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,6 +112,30 @@ theorem directSumPerm_injective (m n : ℕ) :
     Function.Injective (fun p : Perm (Fin m) × Perm (Fin n) ↦ p.1.directSumPerm p.2) :=
   fun _ _ h ↦ Prod.ext (directSumPerm_inj.mp h).1 (directSumPerm_inj.mp h).2
 
+/-- The direct sum of two identity permutations is the identity permutation. -/
+@[simp, grind =] theorem directSumPerm_one (m n : ℕ) :
+    (1 : Perm (Fin m)).directSumPerm (1 : Perm (Fin n)) = 1 := by
+  ext x; induction x using Fin.addCases <;> simp
+
+/-- Direct sum commutes with permutation multiplication. -/
+@[simp, grind =] theorem directSumPerm_mul {m n : ℕ} (α₁ α₂ : Perm (Fin m))
+    (β₁ β₂ : Perm (Fin n)) :
+    (α₁.directSumPerm β₁) * (α₂.directSumPerm β₂) = (α₁ * α₂).directSumPerm (β₁ * β₂) := by
+  ext x; induction x using Fin.addCases <;> simp [Equiv.Perm.mul_apply]
+
+/-- Direct sum commutes with natural-number powers. -/
+@[simp, grind =] theorem directSumPerm_pow {m n : ℕ} (α : Perm (Fin m)) (β : Perm (Fin n))
+    (k : ℕ) : (α.directSumPerm β) ^ k = (α ^ k).directSumPerm (β ^ k) := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, pow_succ, pow_succ, ih, directSumPerm_mul]
+
+/-- Direct sum commutes with permutation inversion. -/
+@[simp, grind =] theorem directSumPerm_inv {m n : ℕ} (α : Perm (Fin m)) (β : Perm (Fin n)) :
+    (α.directSumPerm β)⁻¹ = α⁻¹.directSumPerm β⁻¹ := by
+  symm; refine eq_inv_of_mul_eq_one_left ?_
+  rw [directSumPerm_mul, inv_mul_cancel, inv_mul_cancel, directSumPerm_one]
+
 /-- The skew sum `α ⊖ β` on `Equiv.Perm`, shifting `α` up by `n` on `< m` and placing `β` on
 `≥ m`. -/
 def skewSumPerm {m n : ℕ} (α : Perm (Fin m)) (β : Perm (Fin n)) : Perm (Fin (m + n)) :=
@@ -180,6 +209,13 @@ theorem val_skewSumPerm {m n : ℕ} (α : Perm (Fin m)) (β : Perm (Fin n)) (x :
 theorem skewSumPerm_injective (m n : ℕ) :
     Function.Injective (fun p : Perm (Fin m) × Perm (Fin n) ↦ p.1.skewSumPerm p.2) :=
   fun _ _ h ↦ Prod.ext (skewSumPerm_inj.mp h).1 (skewSumPerm_inj.mp h).2
+
+/-- Skew sum of order-reversing involutions `Fin.revPerm` is `Fin.revPerm`. -/
+@[simp, grind =] theorem skewSumPerm_fin_revPerm (m n : ℕ) :
+    (Fin.revPerm : Perm (Fin m)).skewSumPerm (Fin.revPerm : Perm (Fin n)) = Fin.revPerm := by
+  ext x; induction x using Fin.addCases with
+  | left i => simp [Fin.revPerm_apply]; omega
+  | right j => simp [Fin.revPerm_apply]; omega
 
 end BinarySums
 
@@ -375,7 +411,7 @@ dimension profile `dims`. -/
 theorem directSumList_injective (dims : List ℕ) :
     Function.Injective
       (fun bs : {bs : List (Σ k, Perm (Fin k)) // bs.map Sigma.fst = dims} ↦
-        Equiv.permCongr (finCongr (congrArg List.sum bs.2)) (directSumList bs.1)) := by
+        Equiv.permCongr (finCongr (congrArg List.sum bs.property)) (directSumList bs.val)) := by
   rintro ⟨bs₁, h₁⟩ ⟨bs₂, h₂⟩ heq
   apply Subtype.ext
   have hdim : bs₁.map Sigma.fst = bs₂.map Sigma.fst := h₁.trans h₂.symm
@@ -444,7 +480,7 @@ dimension profile `dims`. -/
 theorem skewSumList_injective (dims : List ℕ) :
     Function.Injective
       (fun bs : {bs : List (Σ k, Perm (Fin k)) // bs.map Sigma.fst = dims} ↦
-        Equiv.permCongr (finCongr (congrArg List.sum bs.2)) (skewSumList bs.1)) := by
+        Equiv.permCongr (finCongr (congrArg List.sum bs.property)) (skewSumList bs.val)) := by
   rintro ⟨bs₁, h₁⟩ ⟨bs₂, h₂⟩ heq
   apply Subtype.ext
   have hdim : bs₁.map Sigma.fst = bs₂.map Sigma.fst := h₁.trans h₂.symm

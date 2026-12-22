@@ -1,24 +1,27 @@
 module
 
 public import Mathlib.ModelTheory.Satisfiability
-public import PaperLib.ModelTheory.UniversalAlgebra.PolymorphismClone
+public import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
+public import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
 public import PaperLib.ModelTheory.Fraisse.GenericCombination
-public import CslibFrontier.Logics.Propositional.CSP
-public import CslibFrontier.Computability.PolyTime.CSP.Boolean
-public import CslibFrontier.Computability.Complexity.Classes.P
-public import CslibFrontier.Computability.Complexity.Reduction
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
+public import PaperLib.ModelTheory.UniversalAlgebra.PolymorphismClone
+
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.FinCases
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Constraint Satisfaction Problems for First-Order Theories
 
 This module defines constraint satisfaction problems `StructureCSP` and `TheoryCSP` over arbitrary
 relational first-order languages (with `⊥`, `=`, and relation symbols packaged in `AtomSym L`)
-using `Cslib.Logic.PL.CSP`, and establishes their fundamental model-theoretic properties:
+using self-contained relational `Constraint` / `CSP` instances, and establishes their fundamental
+model-theoretic properties:
 
 1. **First-order semantics and generic combinations**: `instanceSentence` translates every
    `CSP (AtomSym L) ℕ` instance to an existential positive first-order sentence, identifying
@@ -68,14 +71,77 @@ using `Cslib.Logic.PL.CSP`, and establishes their fundamental model-theoretic pr
 
 public section
 
+namespace PaperLib.Computability
+
+/-- A single relational constraint consisting of a relation symbol and a variable scope. -/
+@[ext]
+structure Constraint (Rel V : Type*) where
+  /-- Relation symbol. -/
+  rel : Rel
+  /-- Ordered list of variable occurrences. -/
+  scope : List V
+  deriving DecidableEq
+
+/-- Relabel the variables in a constraint's scope. -/
+@[expose] def Constraint.relabel {Rel V W : Type*} (f : V → W) (c : Constraint Rel V) :
+    Constraint Rel W :=
+  ⟨c.rel, c.scope.map f⟩
+
+/-- A finite constraint satisfaction problem instance: a list of constraints. -/
+abbrev CSP (Rel V : Type*) := List (Constraint Rel V)
+
+namespace CSP
+
+/-- All variable occurrences across the constraints of a CSP instance. -/
+@[expose] def vars {Rel V : Type*} (F : CSP Rel V) : List V :=
+  F.flatMap Constraint.scope
+
+/-- Relabel every constraint in a CSP instance. -/
+@[expose] def relabel {Rel V W : Type*} (f : V → W) (F : CSP Rel V) : CSP Rel W :=
+  F.map (Constraint.relabel f)
+
+/-- Every constraint in `F` has scope length equal to its relation's declared arity. -/
+@[expose] def WellFormed {Rel V : Type*} (arity : Rel → ℕ) (F : CSP Rel V) : Prop :=
+  ∀ c ∈ F, c.scope.length = arity c.rel
+
+end CSP
+
+end PaperLib.Computability
+
 namespace PaperLib.CSP
 
-open FirstOrder FirstOrder.Language Cslib.Logic Cslib.Logic.PL Cslib.Complexity
-open Turing.MultiTapeTM PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 universe u v u₁ v₁ u₂ v₂ w w₁ w₂
 
 section CSPSemantics
+
+/-- Canonical LSB-first binary embedding of natural numbers. -/
+def encNat : ℕ ↪ List Bool where
+  toFun := encodeBinaryNat
+  inj' := encodeBinaryNat_injective
+
+@[simp]
+theorem encNat_apply (n : ℕ) : encNat n = encodeBinaryNat n := by rfl
+
+/-- Canonical framed binary encoding of a `Constraint`. -/
+def encConstraint {Rel V : Type} (encRel : Rel ↪ List Bool) (encV : V ↪ List Bool) :
+    Constraint Rel V ↪ List Bool where
+  toFun c := encPair encRel (encList encV) (c.rel, c.scope)
+  inj' c₁ c₂ h := by
+    have hp := (encPair encRel (encList encV)).injective h
+    exact Constraint.ext (congrArg Prod.fst hp) (congrArg Prod.snd hp)
+
+@[simp]
+theorem encConstraint_apply {Rel V : Type} (encRel : Rel ↪ List Bool) (encV : V ↪ List Bool)
+    (c : Constraint Rel V) :
+    encConstraint encRel encV c = encPair encRel (encList encV) (c.rel, c.scope) := by rfl
+
+/-- Canonical framed binary encoding of a `CSP` instance. -/
+@[expose] def encCSP {Rel V : Type} (encRel : Rel ↪ List Bool) (encV : V ↪ List Bool) :
+    CSP Rel V ↪ List Bool :=
+  encList (encConstraint encRel encV)
 
 /-- Atomic constraint symbols of a language `L`: falsity `⊥` (arity 0), equality `=` (arity 2),
 or a `k`-ary relation symbol `r : L.Relations k`. -/
@@ -109,7 +175,7 @@ relation). -/
   | .eq => ∃ (h : c.scope.length = 2),
       σ (c.scope[0]'(by omega)) = σ (c.scope[1]'(by omega))
   | .rel k r => ∃ (h : c.scope.length = k),
-      Structure.RelMap r (fun i : Fin k => σ (c.scope[i.1]'(h ▸ i.2)))
+      Structure.RelMap r (fun i : Fin k => σ (c.scope[i.val]'(h ▸ i.isLt)))
 
 @[simp] theorem constraintHolds_falsum {L : Language.{u, v}} {M : Type w} [L.Structure M]
     (σ : ℕ → M) (sc : List ℕ) :
@@ -124,7 +190,7 @@ theorem constraintHolds_rel_iff {L : Language.{u, v}} {M : Type w} [L.Structure 
     (σ : ℕ → M) {k : ℕ} (r : L.Relations k) (sc : List ℕ) :
     ConstraintHolds σ (⟨.rel k r, sc⟩ : Constraint (AtomSym L) ℕ) ↔
       ∃ (h : sc.length = k),
-        Structure.RelMap r (fun i : Fin k => σ (sc[i.1]'(h ▸ i.2))) := Iff.rfl
+        Structure.RelMap r (fun i : Fin k => σ (sc[i.val]'(h ▸ i.isLt))) := Iff.rfl
 
 theorem constraintHolds_of_rel_falsum {L : Language.{u, v}} {M : Type w} [L.Structure M]
     {σ : ℕ → M} {c : Constraint (AtomSym L) ℕ} (hr : c.rel = .falsum) :
@@ -142,7 +208,7 @@ theorem constraintHolds_of_rel_rel {L : Language.{u, v}} {M : Type w} [L.Structu
     (hr : c.rel = .rel k r) :
     ConstraintHolds σ c ↔
       ∃ (h : c.scope.length = k),
-        Structure.RelMap r (fun i : Fin k => σ (c.scope[i.1]'(h ▸ i.2))) := by
+        Structure.RelMap r (fun i : Fin k => σ (c.scope[i.val]'(h ▸ i.isLt))) := by
   cases c; cases hr; rfl
 
 /-- A CSP instance `F` is satisfied in `M` by `σ : ℕ → M` if every constraint in `F` holds. -/
@@ -238,9 +304,9 @@ noncomputable def constraintFormula {L : Language.{u, v}} (N : ℕ)
     else ⊥
   | .rel k r =>
     if h : c.scope.length = k then
-      if hall : ∀ i : Fin k, c.scope[i.1]'(h ▸ i.2) < N then
+      if hall : ∀ i : Fin k, c.scope[i.val]'(h ▸ i.isLt) < N then
         Relations.boundedFormula r fun i =>
-          Term.var (Sum.inr (⟨c.scope[i.1]'(h ▸ i.2), hall i⟩ : Fin N))
+          Term.var (Sum.inr (⟨c.scope[i.val]'(h ▸ i.isLt), hall i⟩ : Fin N))
       else ⊥
     else ⊥
 
@@ -275,13 +341,13 @@ theorem realize_constraintFormula_iff {L : Language.{u, v}} {M : Type w} [L.Stru
     rw [hr]
     dsimp only
     by_cases hlen : c.scope.length = k
-    · have hall : ∀ i : Fin k, c.scope[i.1]'(hlen ▸ i.2) < N := fun i =>
+    · have hall : ∀ i : Fin k, c.scope[i.val]'(hlen ▸ i.isLt) < N := fun i =>
         hvars _ (List.getElem_mem _)
       rw [dite_eq_left_of_eq_true (eq_true hlen), dite_eq_left_of_eq_true (eq_true hall)]
       simp only [Relations.boundedFormula, BoundedFormula.Realize, Term.realize_var,
         Sum.elim_inr, hlen, exists_true_left]
-      have hfun : (fun i : Fin k => xs ⟨c.scope[i.1]'(hlen ▸ i.2), hall i⟩) =
-          fun i : Fin k => σ (c.scope[i.1]'(hlen ▸ i.2)) := by
+      have hfun : (fun i : Fin k => xs ⟨c.scope[i.val]'(hlen ▸ i.isLt), hall i⟩) =
+          fun i : Fin k => σ (c.scope[i.val]'(hlen ▸ i.isLt)) := by
         ext i; exact (hσ _ (hall i)).symm
       rw [hfun]
     · simp [hlen]
@@ -312,7 +378,7 @@ theorem realize_instanceSentence_iff {L : Language.{u, v}} {M : Type w} [Nonempt
     exact ⟨σ, (realize_instanceFormula_iff F (fun c hc v hv => lt_maxVar_add_one hc hv)
       xs σ (fun v hv => by simp only [σ, hv, ↓reduceDIte])).mp hxs⟩
   · rintro ⟨σ, hσ⟩
-    let xs : Fin (maxVar F + 1) → M := fun i => σ i.1
+    let xs : Fin (maxVar F + 1) → M := fun i => σ i.val
     exact ⟨xs, (realize_instanceFormula_iff F (fun c hc v hv => lt_maxVar_add_one hc hv)
       xs σ (fun _ _ => rfl)).mpr hσ⟩
 
@@ -629,13 +695,13 @@ private theorem exists_injective_in_completeTheory_model {L : Language.{u, v}}
     ∃ a : Fin k → M, Function.Injective a ∧
       InstanceSatisfied (fun v => a (idx v)) G := by
   classical
-  let G' : CSP (AtomSym L) ℕ := G.relabel fun v => (idx v).1
+  let G' : CSP (AtomSym L) ℕ := G.relabel fun v => (idx v).val
   let φ : L.Sentence := (neqAllFormula L k ⊓ instanceFormula k G').exs
   have hG'_vars : ∀ c ∈ G', ∀ v ∈ c.scope, v < k := by
     intro c hc v hv
     obtain ⟨c₀, _, rfl⟩ := List.mem_map.mp hc
     obtain ⟨v₀, _, rfl⟩ := List.mem_map.mp hv
-    exact (idx v₀).2
+    exact (idx v₀).isLt
   have hN_sat : N ⊨ φ := by
     rw [Sentence.Realize, BoundedFormula.realize_exs]
     have hemp : (default : Empty → N) = Empty.elim := Subsingleton.elim _ _
@@ -705,7 +771,7 @@ theorem structureCSP_genericCombination_eq_union
     · let k := V.card
       have hk : 0 < k := hV.card_pos
       let eV : Fin k ≃ V := (Fintype.equivFinOfCardEq (Fintype.card_coe V)).symm
-      let vals : Fin k → N := fun i => (eV i).1
+      let vals : Fin k → N := fun i => (eV i).val
       have hvals_inj : Function.Injective vals := fun i j hij => eV.injective (Subtype.ext hij)
       let idx : ℕ → Fin k := fun v =>
         if h : σ v ∈ V then eV.symm ⟨σ v, h⟩ else ⟨0, hk⟩
@@ -853,7 +919,7 @@ private theorem realize_instanceAndNeqSentence_iff {L : Language.{u, v}}
     exact ((hneq P.val.toList (fun q hq => hP_vars q (Multiset.mem_toList.mp hq)) xs σ
       (fun v hv => by simp [σ, hv])).mp hxs.2) p (Multiset.mem_toList.mpr hp)
   · rintro ⟨σ, hσF, hσP⟩
-    let xs : Fin Nmax → A := fun i => σ i.1
+    let xs : Fin Nmax → A := fun i => σ i.val
     refine ⟨xs, ?_⟩
     rw [BoundedFormula.realize_inf]
     exact ⟨(realize_instanceFormula_iff F hF_vars xs σ fun _ _ => rfl).mpr hσF,
@@ -906,8 +972,8 @@ theorem isDiseqIndependent_of_hasBinaryInjectivePolymorphism {L : Language.{u, v
       obtain ⟨_, hrel2⟩ := by simpa [ConstraintHolds, hr] using h2 c hc
       simp only [ConstraintHolds, hr]
       refine ⟨hlen, ?_⟩
-      let rows : Fin 2 → Fin k → M := ![fun i => σ₁ (c.scope[i.1]'(hlen ▸ i.2)),
-        fun i => σ₂ (c.scope[i.1]'(hlen ▸ i.2))]
+      let rows : Fin 2 → Fin k → M := ![fun i => σ₁ (c.scope[i.val]'(hlen ▸ i.isLt)),
+        fun i => σ₂ (c.scope[i.val]'(hlen ▸ i.isLt))]
       have hrows : ∀ j : Fin 2, Structure.RelMap r (rows j) := fun j => by
         fin_cases j
         · exact hrel1
@@ -983,8 +1049,8 @@ section PPInstantiation
 
 /-- Variable index assigned to a free or existentially quantified variable in `Fin n ⊕ Fin m`. -/
 @[expose] def ppVarIndex {n m : ℕ} (args : List ℕ) (base : ℕ) : Fin n ⊕ Fin m → ℕ
-  | Sum.inl i => args.getD i.1 0
-  | Sum.inr j => base + j.1
+  | Sum.inl i => args.getD i.val 0
+  | Sum.inr j => base + j.val
 
 /-- Instantiate a single `PPAtom L (Fin n ⊕ Fin m)` under free-variable vector `args` and fresh
 existential variable offset `base`. -/
@@ -1015,15 +1081,15 @@ theorem instanceSatisfied_instPPFormula_iff {L : Language.{u, v}} {M : Type w}
     (base : ℕ) (σ : ℕ → M) :
     InstanceSatisfied σ (instPPFormula φ args base) ↔
       ∀ at_ ∈ φ.atoms,
-        at_.Realize M (Sum.elim (fun i : Fin n => σ (args[i.1]'(hlen ▸ i.2)))
-          (fun j : Fin φ.numQuant => σ (base + j.1))) := by
+        at_.Realize M (Sum.elim (fun i : Fin n => σ (args[i.val]'(hlen ▸ i.isLt)))
+          (fun j : Fin φ.numQuant => σ (base + j.val))) := by
   have hvar : ∀ (v : Fin n ⊕ Fin φ.numQuant),
       σ (ppVarIndex args base v) =
-        Sum.elim (fun a : Fin n => σ (args[a.1]'(hlen ▸ a.2)))
-          (fun j : Fin φ.numQuant => σ (base + j.1)) v := by
+        Sum.elim (fun a : Fin n => σ (args[a.val]'(hlen ▸ a.isLt)))
+          (fun j : Fin φ.numQuant => σ (base + j.val)) v := by
     rintro (i | j)
     · dsimp only [ppVarIndex, Sum.elim_inl]
-      have hi : i.1 < args.length := hlen.symm ▸ i.2
+      have hi : i.val < args.length := hlen.symm ▸ i.isLt
       simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
     · rfl
   simp only [InstanceSatisfied, instPPFormula, List.mem_map, forall_exists_index, and_imp,
@@ -1040,8 +1106,8 @@ theorem instanceSatisfied_instPPFormula_iff {L : Language.{u, v}} {M : Type w}
     simp only [instPPAtom, ConstraintHolds, PPAtom.realize_rel, List.length_ofFn,
       exists_true_left, List.getElem_ofFn]
     have hfun : (fun idx => σ (ppVarIndex args base (tup idx))) =
-        (Sum.elim (fun a : Fin n => σ (args[a.1]'(hlen ▸ a.2)))
-          (fun j : Fin φ.numQuant => σ (base + j.1))) ∘ tup :=
+        (Sum.elim (fun a : Fin n => σ (args[a.val]'(hlen ▸ a.isLt)))
+          (fun j : Fin φ.numQuant => σ (base + j.val))) ∘ tup :=
       funext fun idx => hvar (tup idx)
     rw [hfun]
 
@@ -1057,7 +1123,7 @@ theorem mem_vars_instPPFormula_lt {L : Language.{u, v}} {n : ℕ}
     rintro (i | j)
     · left
       dsimp only [ppVarIndex]
-      by_cases hlen : i.1 < args.length
+      by_cases hlen : i.val < args.length
       · left
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]
         exact List.getElem_mem hlen
@@ -1077,89 +1143,353 @@ theorem mem_vars_instPPFormula_lt {L : Language.{u, v}} {n : ℕ}
     rcases hvc with ⟨idx, rfl⟩
     exact hvarOf (tup idx)
 
+section FramedPolyHelpers
+
+private def encodeFramed {α : Type} (enc : α ↪ List Bool) (xs : List α) : List Bool :=
+  xs.flatMap fun x => (enc x).flatMap (fun b => [true, b]) ++ [false, false]
+
+private theorem length_pairFlatMap (w : List Bool) :
+    (w.flatMap fun b => [true, b]).length = 2 * w.length := by
+  have h2 : ∀ b : Bool, ([true, b] : List Bool).length = 2 := fun _ => rfl
+  simp [length_flatMap_const h2, Nat.mul_comm]
+
+private theorem encodeFramed_pair_props {α : Type} (enc : α ↪ List Bool) (x : α) (xs : List α) :
+    let m := (enc x).length; let L := encodeFramed enc (x :: xs)
+    (encodeFramed enc xs).length % 2 = 0 ∧
+    L.length / 2 = m + 1 + (encodeFramed enc xs).length / 2 ∧
+    (∀ (q : ℕ) (hq : q < m), L.getD (2 * q) false = true ∧
+      L.getD (2 * q + 1) false = (enc x)[q]'hq) ∧
+    L.getD (2 * m) false = false ∧
+    (∀ q, L.getD (2 * (m + 1 + q)) false = (encodeFramed enc xs).getD (2 * q) false ∧
+          L.getD (2 * (m + 1 + q) + 1) false = (encodeFramed enc xs).getD (2 * q + 1) false) := by
+  have heven : ∀ (ys : List α), (encodeFramed enc ys).length % 2 = 0 := fun ys => by
+    induction ys with
+    | nil => simp [encodeFramed]
+    | cons y ys ih =>
+      simp only [encodeFramed, List.flatMap_cons, List.length_append, length_pairFlatMap,
+        List.length_cons, List.length_nil] at ih ⊢; omega
+  have hblk_len : ((enc x).flatMap (fun b => [true, b]) ++ [false, false]).length =
+      2 * (enc x).length + 2 := by rw [List.length_append, length_pairFlatMap]; rfl
+  have hL : encodeFramed enc (x :: xs) =
+      (enc x).flatMap (fun b => [true, b]) ++ ([false, false] ++ encodeFramed enc xs) := by
+    simp [encodeFramed, List.append_assoc]
+  refine ⟨heven xs, ?_, ?_, ?_, ?_⟩
+  · simp only [encodeFramed, List.flatMap_cons, List.length_append, hblk_len]
+    have := heven xs; omega
+  · intro q hq
+    have h2 : ∀ b : Bool, ([true, b] : List Bool).length = 2 := fun _ => rfl
+    have h0 := getD_flatMap_const h2 (enc x) false hq (j := 0) (by omega)
+    have h1 := getD_flatMap_const h2 (enc x) false hq (j := 1) (by omega)
+    simp only [Nat.mul_comm q 2, Nat.add_zero] at h0 h1
+    have hlt : 2 * q + 1 < ((enc x).flatMap fun b => [true, b]).length := by
+      rw [length_pairFlatMap]; omega
+    rw [hL]
+    exact ⟨by rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega),
+        ← List.getD_eq_getElem?_getD, h0]; rfl,
+      by rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt,
+        ← List.getD_eq_getElem?_getD, h1]; rfl⟩
+  · rw [hL, List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by rw [length_pairFlatMap]), length_pairFlatMap,
+      Nat.sub_self]; rfl
+  · intro q; simp only [encodeFramed, List.flatMap_cons]
+    exact ⟨by rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by rw [hblk_len]; omega), hblk_len,
+        show 2 * ((enc x).length + 1 + q) - (2 * (enc x).length + 2) = 2 * q by omega],
+      by rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by rw [hblk_len]; omega), hblk_len,
+        show 2 * ((enc x).length + 1 + q) + 1 - (2 * (enc x).length + 2) = 2 * q + 1 by omega]⟩
+
+private theorem rawDelimCount_encodeFramed_length {α : Type} (enc : α ↪ List Bool) (xs : List α) :
+    rawDelimCount (encodeFramed enc xs) ((encodeFramed enc xs).length / 2) = xs.length := by
+  induction xs with
+  | nil => simp [encodeFramed, rawDelimCount]
+  | cons x xs ih =>
+    obtain ⟨_, hdiv, hbit, hdel, hrest⟩ := encodeFramed_pair_props enc x xs
+    set m := (enc x).length; set L := encodeFramed enc (x :: xs)
+    have hpre : ((List.range m).filter fun q => !(L.getD (2 * q) false)).length = 0 := by
+      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro q hq; rw [(hbit q (List.mem_range.mp hq)).1]; decide
+    have hmid : ([m].filter fun q => !(L.getD (2 * q) false)).length = 1 := by
+      rw [List.filter_cons, List.filter_nil, hdel]; rfl
+    have hpost : (((List.range ((encodeFramed enc xs).length / 2)).map (m + 1 + ·)).filter
+        fun q => !(L.getD (2 * q) false)).length = xs.length := by
+      rw [List.filter_map, List.length_map, ← ih]; congr 1
+      exact List.filter_congr fun q _ => by rw [Function.comp_apply, (hrest q).1]
+    simp only [rawDelimCount]
+    rw [hdiv, List.range_add, List.range_succ, List.filter_append, List.filter_append,
+      List.length_append, List.length_append, hpre, hmid, hpost, List.length_cons]; omega
+
+private theorem rawExtractBits_encodeFramed {α : Type} (enc : α ↪ List Bool) (xs : List α) (k : ℕ) :
+    rawExtractBits (encodeFramed enc xs) k =
+      match xs[k]? with | some x => enc x | none => [] := by
+  induction xs generalizing k with
+  | nil => simp [encodeFramed, rawExtractBits]
+  | cons x xs ih =>
+    obtain ⟨_, hdiv, hbit, hdel, hrest⟩ := encodeFramed_pair_props enc x xs
+    set m := (enc x).length; set L := encodeFramed enc (x :: xs)
+    have hdc_pre : ∀ p ≤ m, rawDelimCount L p = 0 := fun p hp => by
+      rw [rawDelimCount, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro q hq; rw [(hbit q (lt_of_lt_of_le (List.mem_range.mp hq) hp)).1]; decide
+    have hdc_post : ∀ q, rawDelimCount L (m + 1 + q) =
+        1 + rawDelimCount (encodeFramed enc xs) q := fun q => by
+      simp only [rawDelimCount]
+      rw [List.range_add, List.range_succ, List.filter_append, List.filter_append,
+        List.length_append, List.length_append]
+      have h0 : ((List.range m).filter fun r => !(L.getD (2 * r) false)).length = 0 := by
+        simpa [rawDelimCount] using hdc_pre m le_rfl
+      have h1 : ([m].filter fun r => !(L.getD (2 * r) false)).length = 1 := by
+        rw [List.filter_cons, List.filter_nil, hdel]; rfl
+      have h2 : (((List.range q).map (m + 1 + ·)).filter
+          fun r => !(L.getD (2 * r) false)).length = rawDelimCount (encodeFramed enc xs) q := by
+        rw [List.filter_map, List.length_map]; simp only [rawDelimCount]; congr 1
+        exact List.filter_congr fun r _ => by rw [Function.comp_apply, (hrest r).1]
+      rw [h0, h1, h2, Nat.zero_add]; rfl
+    rw [rawExtractBits, hdiv, List.range_add, List.range_succ, List.flatMap_append,
+      List.flatMap_append, List.flatMap_singleton, List.flatMap_map]
+    have hmid : (if L.getD (2 * m) false && decide (rawDelimCount L m = k) then
+        [L.getD (2 * m + 1) false] else []) = [] := by rw [hdel]; simp
+    rw [hmid, List.append_nil]
+    cases k with
+    | zero =>
+      have hpre : ((List.range m).flatMap fun p =>
+          if L.getD (2 * p) false && decide (rawDelimCount L p = 0) then
+            [L.getD (2 * p + 1) false] else []) = enc x := by
+        have hmap : ∀ p ∈ List.range m,
+            (if L.getD (2 * p) false && decide (rawDelimCount L p = 0) then
+              [L.getD (2 * p + 1) false] else []) = [(enc x).getD p false] := by
+          intro p hp; have hpm : p < m := List.mem_range.mp hp
+          rcases hbit p hpm with ⟨hb0, hb1⟩
+          rw [hb0, hdc_pre p hpm.le, hb1, List.getD_eq_getElem _ _ hpm]; rfl
+        rw [List.flatMap_congr hmap]
+        have hrec : ∀ w : List Bool,
+            (List.range w.length).flatMap (fun p => [w.getD p false]) = w := by
+          intro w; induction w with
+          | nil => simp
+          | cons b bs ihw =>
+            rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map]
+            simpa using ihw
+        exact hrec (enc x)
+      have hpost : ((List.range ((encodeFramed enc xs).length / 2)).flatMap fun q =>
+          if L.getD (2 * (m + 1 + q)) false && decide (rawDelimCount L (m + 1 + q) = 0) then
+            [L.getD (2 * (m + 1 + q) + 1) false] else []) = [] := by
+        rw [List.flatMap_eq_nil_iff]; intro q _; rw [hdc_post q]; simp
+      rw [hpre, hpost, List.append_nil]; rfl
+    | succ k' =>
+      have hpre : ((List.range m).flatMap fun p =>
+          if L.getD (2 * p) false && decide (rawDelimCount L p = k' + 1) then
+            [L.getD (2 * p + 1) false] else []) = [] := by
+        rw [List.flatMap_eq_nil_iff]
+        intro p hp; rw [hdc_pre p (Nat.le_of_lt (List.mem_range.mp hp))]; simp
+      have hpost : ((List.range ((encodeFramed enc xs).length / 2)).flatMap fun q =>
+          if L.getD (2 * (m + 1 + q)) false && decide (rawDelimCount L (m + 1 + q) = k' + 1) then
+            [L.getD (2 * (m + 1 + q) + 1) false] else []) =
+          rawExtractBits (encodeFramed enc xs) k' := by
+        rw [rawExtractBits]; refine List.flatMap_congr fun q _ => ?_
+        rw [(hrest q).1, (hrest q).2, hdc_post q]
+        have hpred : (1 + rawDelimCount (encodeFramed enc xs) q = k' + 1) ↔
+            (rawDelimCount (encodeFramed enc xs) q = k') := by omega
+        simp [hpred]
+      rw [hpre, hpost, List.nil_append, ih k']; rfl
+
+private theorem computableInPolyTime_frameBits_raw :
+    ComputableInPolyTime (id : List Bool → List Bool) id frameBits := by
+  have hblk : ComputableInPolyTime (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool) (fun q : List Bool × ℕ => [true, q.1.getD q.2 false]) :=
+    polyTime_list_cons (pconst true) (polyTime_list_cons (pget_d pfst psnd) (pconst []))
+  have hbuild := (plen (computableInPolyTime_id _)).build_flatMap_bool hblk
+  exact (papp hbuild (pconst [false])).of_eq fun w => by
+    simp only [frameBits, id_eq]; congr 1
+    induction w with
+    | nil => simp
+    | cons b bs ih =>
+      rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map,
+        List.flatMap_cons]
+      simpa using congrArg ([true, b] ++ ·) ih
+
+private theorem encList_length_poly {α : Type} (enc : α ↪ List Bool) :
+    ComputableInPolyTime (encList enc) unaryUnit List.length := by
+  have hbr : HasCslibEncoding (encodeFramed enc) (encList enc) :=
+    HasCslibEncoding.of_framedList fun _ => rfl
+  have hraw : ComputableInPolyTime (id : List Bool → List Bool) unaryUnit
+      (fun L : List Bool => rawDelimCount L (L.length / 2)) :=
+    ((computableInPolyTime_id _).prodMk
+      (pdiv (plen (computableInPolyTime_id _)) (pconst 2))).comp computableInPolyTime_rawDelimCount
+  exact hbr.of_cslib.comp
+    (computableInPolyTime_reencode_along hraw (encodeFramed enc) (fun _ => rfl)
+      fun xs => congrArg unaryUnit (rawDelimCount_encodeFramed_length enc xs).symm)
+
+private theorem encList_getD_poly {α : Type} (enc : α ↪ List Bool) (d : α) :
+    ComputableInPolyTime (encodeProdList (encList enc) unaryUnit) enc
+      (fun p : List α × ℕ => p.1.getD p.2 d) := by
+  have hbr : HasCslibEncoding (encodeFramed enc) (encList enc) :=
+    HasCslibEncoding.of_framedList fun _ => rfl
+  have hpair : ComputableInPolyTime (encodeProdList (encList enc) unaryUnit)
+      (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (fun p : List α × ℕ => (encodeFramed enc p.1, p.2)) :=
+    (pfst.comp (hbr.of_cslib.comp (computableInPolyTime_encode_raw _))).prodMk psnd
+  have hcond : ComputableInPolyTime (encodeProdList (encList enc) unaryUnit) encodeBool
+      (fun p : List α × ℕ => decide (p.2 < p.1.length)) :=
+    plt psnd (pfst.comp (encList_length_poly enc))
+  have hite := ComputableInPolyTime.ite hcond (hpair.comp computableInPolyTime_rawExtractBits)
+    (pconst (enc d))
+  exact computableInPolyTime_of_encode_eq hite fun p => by
+    dsimp only [Function.comp_apply, id_eq]
+    by_cases h : p.2 < p.1.length
+    · simp only [h, decide_true, ↓reduceIte, rawExtractBits_encodeFramed,
+        List.getElem?_eq_getElem h, List.getD_eq_getElem _ _ h]
+    · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte,
+        List.getD_eq_default _ _ (Nat.le_of_not_lt h)]
+
+private theorem encList_mapConst_poly {α β γ : Type} {encIn : γ ↪ List Bool}
+    {encB : β ↪ List Bool} (xs : List α) {f : α → γ → β}
+    (hf : ∀ a ∈ xs, MultiTapePolyTime (f a) encIn encB) :
+    MultiTapePolyTime (fun x => xs.map fun a => f a x) encIn (encList encB) := by
+  induction xs with
+  | nil => exact (pconst ([] : List β)).of_eq fun _ => rfl
+  | cons a as ih =>
+    have ha : ComputableInPolyTime encIn (id : List Bool → List Bool)
+        (fun x => frameBits (encB (f a x))) :=
+      ((hf a List.mem_cons_self).comp (computableInPolyTime_encode_raw encB)).comp
+        computableInPolyTime_frameBits_raw
+    have htl : ComputableInPolyTime encIn (id : List Bool → List Bool)
+        (fun x => encList encB (as.map fun b => f b x)) :=
+      (ih fun b hb => hf b (List.mem_cons_of_mem a hb)).comp
+        (computableInPolyTime_encode_raw (encList encB))
+    exact computableInPolyTime_of_encode_eq (papp ha htl) fun x => by
+      simp [encList_cons]
+
+private theorem encConstraint_mk_poly {γ Rel V : Type} {encIn : γ ↪ List Bool}
+    {encRel : Rel ↪ List Bool} {encV : V ↪ List Bool}
+    {r : γ → Rel} {sc : γ → List V}
+    (hr : MultiTapePolyTime r encIn encRel) (hsc : MultiTapePolyTime sc encIn (encList encV)) :
+    MultiTapePolyTime (fun x => (⟨r x, sc x⟩ : Constraint Rel V))
+      encIn (encConstraint encRel encV) := by
+  have hpair := (hr.prodMk hsc).comp
+    (instHasCslibEncodingProd (ea := fun a => encRel a) (eb := fun b => encList encV b)).to_cslib
+  exact computableInPolyTime_of_encode_eq hpair fun _ => rfl
+
+private theorem encList_eq_flatMap {α : Type} (enc : α ↪ List Bool) (xs : List α) :
+    encList enc xs = xs.flatMap fun x => frameBits (enc x) := by
+  induction xs with | nil => simp | cons x xs ih => simp [encList_cons, ih]
+
+private theorem foldl_max_eq_sup_range (xs : List ℕ) :
+    xs.foldl max 0 = (Finset.range xs.length).sup fun i => xs.getD i 0 := by
+  have hfold : ∀ (l : List ℕ) (acc : ℕ), acc ≤ l.foldl max acc ∧
+      ∀ x ∈ l, x ≤ l.foldl max acc := fun l => by
+    induction l with
+    | nil => intro acc; exact ⟨le_rfl, fun _ h => nomatch h⟩
+    | cons a l ih =>
+      intro acc; obtain ⟨h1, h2⟩ := ih (max acc a)
+      refine ⟨(le_max_left _ _).trans h1, fun x hx => ?_⟩
+      rcases List.mem_cons.mp hx with rfl | hx'
+      · exact (le_max_right _ _).trans h1
+      · exact h2 x hx'
+  apply le_antisymm
+  · have hle : ∀ (l : List ℕ) (acc : ℕ),
+        acc ≤ (Finset.range xs.length).sup (fun i => xs.getD i 0) → (∀ a ∈ l, a ∈ xs) →
+        l.foldl max acc ≤ (Finset.range xs.length).sup (fun i => xs.getD i 0) := fun l => by
+      induction l with
+      | nil => intro acc ha _; exact ha
+      | cons a l ih =>
+        intro acc ha hsub
+        obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp (hsub a List.mem_cons_self)
+        refine ih _ (max_le ha ?_) fun b hb => hsub b (List.mem_cons_of_mem _ hb)
+        rw [← List.getD_eq_getElem xs 0 hi]
+        exact Finset.le_sup (f := fun j => xs.getD j 0) (Finset.mem_range.mpr hi)
+    exact hle xs 0 (Nat.zero_le _) fun _ h => h
+  · refine Finset.sup_le fun i hi => ?_
+    have hi' := Finset.mem_range.mp hi
+    rw [List.getD_eq_getElem _ _ hi']; exact (hfold xs 0).2 _ (List.getElem_mem hi')
+
+end FramedPolyHelpers
+
 /-- Polynomial-time computability of `CSP.vars`. -/
 theorem computableInPolyTime_cspVars {Rel : Type} (encRel : Rel ↪ List Bool) :
-    ComputableInPolyTime (CSP.vars (Rel := Rel) (V := ℕ))
+    MultiTapePolyTime (CSP.vars (Rel := Rel) (V := ℕ))
       (encCSP encRel encNat) (encList encNat) := by
-  unfold CSP.vars
-  exact ComputableInPolyTime.flatMapWithInput ComputableInPolyTime.id'
-    (encConstraint_scope_polyTime (ComputableInPolyTime.snd (encCSP encRel encNat)
-      (encConstraint encRel encNat)))
+  by_cases hne : Nonempty Rel
+  · rcases hne with ⟨r₀⟩
+    let c₀ : Constraint Rel ℕ := ⟨r₀, []⟩
+    have hlen := encList_length_poly (encConstraint encRel encNat)
+    have hget := encList_getD_poly (encConstraint encRel encNat) c₀
+    have hsndC : ComputableInPolyTime (encConstraint encRel encNat) (encList encNat)
+        (Constraint.scope : Constraint Rel ℕ → List ℕ) :=
+      computableInPolyTime_reencode_along
+        ((instHasCslibEncodingProd (ea := fun a => encRel a)
+          (eb := fun b => encList encNat b)).of_cslib.comp psnd)
+        (fun c : Constraint Rel ℕ => (c.rel, c.scope)) (fun _ => rfl) (fun _ => rfl)
+    have hbody : ComputableInPolyTime (encodeProdList (encCSP encRel encNat) unaryUnit)
+        (id : List Bool → List Bool)
+        (fun p : CSP Rel ℕ × ℕ => encList encNat (p.1.getD p.2 c₀).scope) :=
+      (hget.comp hsndC).comp (computableInPolyTime_encode_raw (encList encNat))
+    refine computableInPolyTime_of_encode_eq (hlen.build_flatMap_bool hbody) fun F => ?_
+    have hrange : (List.range F.length).flatMap (fun i => encList encNat (F.getD i c₀).scope) =
+        F.flatMap fun c => encList encNat c.scope := by
+      induction F with
+      | nil => simp
+      | cons c cs ih =>
+        rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map,
+          List.flatMap_cons]
+        simpa using congrArg (encList encNat c.scope ++ ·) ih
+    dsimp only [id_eq]
+    rw [hrange, CSP.vars, encList_eq_flatMap]
+    simp only [encList_eq_flatMap, List.flatMap_assoc]
+  · refine (pconst ([] : List ℕ)).of_eq fun F => ?_
+    cases F with | nil => rfl | cons c _ => exact False.elim (hne ⟨c.rel⟩)
 
-/-- Polynomial-time computability of `maxVar` via a prefix-bounded left fold. -/
+/-- Polynomial-time computability of `maxVar` via bounded binary-nat supremum. -/
 theorem computableInPolyTime_maxVar {Rel : Type} (encRel : Rel ↪ List Bool) :
-    ComputableInPolyTime (maxVar (Rel := Rel)) (encCSP encRel encNat) encNat := by
-  have hstep : ComputableInPolyTime (fun p : ℕ × ℕ => max p.1 p.2)
-      (encPair encNat encNat) encNat := by
-    have hle : ComputableInPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2))
-        (encPair encNat encNat) encBool := by fun_prop
-    have hite := hle.ite (ComputableInPolyTime.snd encNat encNat)
-      (ComputableInPolyTime.fst encNat encNat)
-    refine hite.of_enc_eq fun p => ?_
-    by_cases h : p.1 ≤ p.2
-    · simp [h]
-    · simp [h, le_of_not_ge h]
-  have hvars := computableInPolyTime_cspVars encRel
-  have hbound : PolyBounded (fun F : CSP Rel ℕ => (encCSP encRel encNat F).length)
-      (fun F : CSP Rel ℕ => (encList encNat F.vars).length) :=
-    hvars.polyBounded_length
-  have hfold_mem : ∀ (l : List ℕ) (acc : ℕ),
-      l.foldl max acc = acc ∨ l.foldl max acc ∈ l := by
-    intro l
-    induction l with
-    | nil => intro acc; exact Or.inl rfl
-    | cons a l ih =>
-      intro acc
-      rcases ih (max acc a) with h | h
-      · rw [List.foldl_cons, h]
-        rcases le_total acc a with hle | hle
-        · right; rw [max_eq_right hle]; exact List.mem_cons_self
-        · left; exact max_eq_left hle
-      · right; rw [List.foldl_cons]; exact List.mem_cons_of_mem a h
-  unfold maxVar
-  exact ComputableInPolyTime.foldl' hvars (ComputableInPolyTime.const 0) hstep hbound
-    (fun F i _ => by
-      rcases hfold_mem (F.vars.take i) 0 with h0 | hmem
-      · rw [h0]; exact Nat.zero_le _
-      · exact (SizedListEncoding.length_elem_le (encA := encNat) (encL := encList encNat)
-          F.vars _ (List.mem_of_mem_take hmem)))
+    MultiTapePolyTime (maxVar (Rel := Rel)) (encCSP encRel encNat) encNat := by
+  have hbr : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
+    HasCslibEncoding.of_framedList fun xs => encodeBinaryNatList_def xs
+  have hvars : ComputableInPolyTime (encCSP encRel encNat) encodeBinaryNatList
+      (CSP.vars (Rel := Rel) (V := ℕ)) :=
+    (computableInPolyTime_cspVars encRel).comp hbr.of_cslib
+  have hN : ComputableInPolyTime (encCSP encRel encNat) unaryUnit
+      (fun F : CSP Rel ℕ => F.vars.length) :=
+    hvars.comp computableInPolyTime_length_binNatList
+  have hterm : ComputableInPolyTime (encodeProdList (encCSP encRel encNat) unaryUnit)
+      encodeBinaryNat (fun p : CSP Rel ℕ × ℕ => p.1.vars.getD p.2 0) :=
+    ((pfst.comp hvars).prodMk psnd).comp computableInPolyTime_getD_binNatList
+  exact (computableInPolyTime_max_range_bin hN hterm).of_eq fun F =>
+    (foldl_max_eq_sup_range F.vars).symm
 
 /-- Polynomial-time computability of instantiating a fixed `PPFormula L (Fin n)` on computed
 arguments and fresh variable offset. -/
 theorem computableInPolyTime_instPPFormula {L : Language.{0, 0}} {γ : Type} {n : ℕ}
     {encIn : γ ↪ List Bool} (encL : AtomSym L ↪ List Bool) (φ : PPFormula L (Fin n))
     {args : γ → List ℕ} {base : γ → ℕ}
-    (hargs : ComputableInPolyTime args encIn (encList encNat))
-    (hbase : ComputableInPolyTime base encIn encNat) :
-    ComputableInPolyTime (fun x => instPPFormula φ (args x) (base x))
+    (hargs : MultiTapePolyTime args encIn (encList encNat))
+    (hbase : MultiTapePolyTime base encIn encNat) :
+    MultiTapePolyTime (fun x => instPPFormula φ (args x) (base x))
       encIn (encCSP encL encNat) := by
+  have hbr : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
+    HasCslibEncoding.of_framedList fun xs => encodeBinaryNatList_def xs
   have hvar : ∀ v : Fin n ⊕ Fin φ.numQuant,
-      ComputableInPolyTime (fun x => ppVarIndex (args x) (base x) v) encIn encNat := by
+      MultiTapePolyTime (fun x => ppVarIndex (args x) (base x) v) encIn encNat := by
     rintro (i | j)
-    · exact (ComputableInPolyTime.listGetD (encA := encNat) (encL := encList encNat) 0).comp
-        (hargs.prod (ComputableInPolyTime.const i.1))
-    · exact ComputableInPolyTime.binary_add' hbase (ComputableInPolyTime.const j.1)
+    · exact ((hargs.comp hbr.of_cslib).prodMk (pconst i.val)).comp
+        computableInPolyTime_getD_binNatList
+    · exact (hbase.prodMk (pconst j.val)).comp computableInPolyTime_add_binNat
   unfold instPPFormula
-  refine ComputableInPolyTime.mapConst φ.atoms fun at_ _ => ?_
+  refine encList_mapConst_poly φ.atoms fun at_ _ => ?_
   cases at_ with
-  | falsum =>
-    exact ComputableInPolyTime.const (⟨AtomSym.falsum, []⟩ : Constraint (AtomSym L) ℕ)
+  | falsum => exact pconst (⟨AtomSym.falsum, []⟩ : Constraint (AtomSym L) ℕ)
   | varEq x y =>
     unfold instPPAtom
-    exact encConstraint_mk_polyTime (ComputableInPolyTime.const (AtomSym.eq : AtomSym L))
-      ((ComputableInPolyTime.cons encNat).comp
-        ((hvar x).prod ((ComputableInPolyTime.cons encNat).comp
-          ((hvar y).prod (ComputableInPolyTime.const [])))))
+    have hsc : MultiTapePolyTime (fun z => [ppVarIndex (args z) (base z) x,
+        ppVarIndex (args z) (base z) y]) encIn (encList encNat) :=
+      encList_mapConst_poly [x, y] fun v _ => hvar v
+    exact encConstraint_mk_poly (pconst (AtomSym.eq : AtomSym L)) hsc
   | @rel k r tup =>
     unfold instPPAtom
-    have hscope : ComputableInPolyTime
+    have hscope : MultiTapePolyTime
         (fun x => (List.finRange k).map fun idx => ppVarIndex (args x) (base x) (tup idx))
         encIn (encList encNat) :=
-      ComputableInPolyTime.mapConst (List.finRange k) fun idx _ => hvar (tup idx)
-    refine encConstraint_mk_polyTime (ComputableInPolyTime.const (AtomSym.rel k r)) ?_
-    refine hscope.of_enc_eq fun x => ?_
-    congr 1
-    exact List.ofFn_eq_map (f := fun idx : Fin k => ppVarIndex (args x) (base x) (tup idx))
+      encList_mapConst_poly (List.finRange k) fun idx _ => hvar (tup idx)
+    refine encConstraint_mk_poly (pconst (AtomSym.rel k r)) ?_
+    exact hscope.of_eq fun x =>
+      (List.ofFn_eq_map (f := fun idx : Fin k => ppVarIndex (args x) (base x) (tup idx))).symm
 
 end PPInstantiation
 

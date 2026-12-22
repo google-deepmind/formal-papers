@@ -57,6 +57,11 @@ corollaries on `L^p(E)` (`1 ≤ p ≤ ∞`), bounded measurable functions, 1D ha
 * `TauCeti.RealFracSobolev.exists_nonzero_const_isFracLaplacianZeroOn`,
   `TauCeti.RealFracSobolev.exists_nonzero_memWeightedLs_ae_zero_on_ball`:
   hypothesis-sharpness witnesses showing both UCP hypotheses are essential.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

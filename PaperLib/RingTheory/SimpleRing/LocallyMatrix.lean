@@ -42,6 +42,11 @@ over `F` (`Algebra.IsLocallyMatrix F A`) if every finite subset of `A` is contai
   `Algebra.IsLocallyMatrix.steinitzNumber_centralizer`,
   `Algebra.IsLocallyMatrix.isLocallyMatrix_corner`,
   `Algebra.IsLocallyMatrix.steinitzNumber_corner`
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,26 +110,16 @@ theorem isLocallyMatrix_of_nonunital {A : Type*} [Ring A] [Algebra F A]
   intro S
   obtain ⟨n, hn, B, hS1, ⟨φ⟩⟩ := h (insert 1 S)
   have h1B : (1 : A) ∈ B := hS1 (by simp)
-  let e1 : B := ⟨1, h1B⟩
-  let u : B := φ.symm 1
-  have hu1 : u = e1 := by
-    have hmul : u * e1 = e1 := by
-      apply φ.injective; change φ (u * e1) = φ e1; rw [map_mul, φ.apply_symm_apply, one_mul]
-    exact (Subtype.ext (mul_one (u : A)) : u * e1 = u).symm.trans hmul
   let B' : Subalgebra F A := B.toSubalgebra h1B
   let ψ : B' ≃ₐ[F] Matrix (Fin n) (Fin n) F :=
-    { toFun := fun x ↦ φ ⟨x.1, x.2⟩
-      invFun := fun M ↦ ⟨(φ.symm M).1, (φ.symm M).2⟩
-      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val (φ.symm_apply_apply ⟨x.1, x.2⟩))
+    { toFun := fun x ↦ φ ⟨x.val, x.property⟩
+      invFun := fun M ↦ ⟨(φ.symm M).val, (φ.symm M).property⟩
+      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val
+          (φ.symm_apply_apply ⟨x.val, x.property⟩))
       right_inv := fun M ↦ φ.apply_symm_apply M
-      map_mul' := fun x y ↦ φ.map_mul ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-      map_add' := fun x y ↦ φ.map_add ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-      commutes' := fun r ↦ by
-        have hsmul : (⟨((algebraMap F B' r : B') : A), (algebraMap F B' r).2⟩ : B) = r • e1 :=
-          Subtype.ext (Algebra.algebraMap_eq_smul_one r)
-        change φ ⟨((algebraMap F B' r : B') : A), (algebraMap F B' r).2⟩ =
-          algebraMap F (Matrix (Fin n) (Fin n) F) r
-        rw [hsmul, ← hu1, map_smul, φ.apply_symm_apply, Algebra.algebraMap_eq_smul_one] }
+      map_mul' := fun x y ↦ φ.map_mul ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+      map_add' := fun x y ↦ φ.map_add ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+      map_smul' := fun r x ↦ map_smul φ r ⟨x.val, x.property⟩ }
   exact ⟨n, hn, B', fun x hx ↦ hS1 (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hx)), ⟨ψ⟩⟩
 
 end Basic
@@ -143,7 +138,7 @@ private theorem finsupp_finset_sum_apply {α β M : Type*} [AddCommMonoid M]
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, Finsupp.add_apply, ih]
+  | insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, add_apply, ih]
 
 private theorem matrix_eq_sum_smul_single {n : ℕ} (M : Matrix (Fin n) (Fin n) F) :
     M = ∑ i : Fin n, ∑ j : Fin n, M i j • Matrix.single i j (1 : F) := by
@@ -166,7 +161,7 @@ private theorem basis_toMatrix_conj_apply {m : ℕ} (b : Module.Basis (Fin m) F 
   have hrepr : b.repr (A *ᵥ b c) = ∑ l : Fin m, (A *ᵥ b c) l • b.repr (b₀ l) := by
     conv_lhs => rw [hexp, map_sum]; simp [map_smul]
   rw [hrepr, finsupp_finset_sum_apply]
-  simp only [Finsupp.smul_apply, smul_eq_mul, Module.Basis.toMatrix_apply]
+  simp only [smul_apply, smul_eq_mul, Module.Basis.toMatrix_apply]
   exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
 
 private theorem rank_kronecker_one {n k : ℕ} (M : Matrix (Fin n) (Fin n) F) :
@@ -185,7 +180,7 @@ private theorem rank_kronecker_one {n k : ℕ} (M : Matrix (Fin n) (Fin n) F) :
   have hrange : Submodule.map φ.toLinearMap (LinearMap.range K.mulVecLin) =
       Submodule.pi Set.univ (fun _ : Fin k ↦ LinearMap.range M.mulVecLin) := by
     ext w; simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.mem_pi, Set.mem_univ,
-      forall_true_left, LinearEquiv.coe_coe]
+      forall_true_left, LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨_, ⟨v, rfl⟩, hvw⟩ j ↦ ⟨φ v j, by rw [← hvw]; exact (congrFun (hcomm v) j).symm⟩,
       fun hw ↦ ?_⟩
     choose u hu using hw
@@ -193,12 +188,12 @@ private theorem rank_kronecker_one {n k : ℕ} (M : Matrix (Fin n) (Fin n) F) :
     ext j i; exact (congrFun (congrFun (hcomm (φ.symm u)) j) i).trans (congrFun (hu j) i)
   let piEquiv : (Submodule.pi Set.univ (fun _ : Fin k ↦ LinearMap.range M.mulVecLin)) ≃ₗ[F]
       (Fin k → LinearMap.range M.mulVecLin) :=
-    { toFun := fun w j ↦ ⟨w.1 j, w.2 j trivial⟩, map_add' := fun _ _ ↦ rfl,
-      map_smul' := fun _ _ ↦ rfl, invFun := fun u ↦ ⟨fun j ↦ (u j).1, fun j _ ↦ (u j).2⟩,
+    { toFun := fun w j ↦ ⟨w.val j, w.property j trivial⟩, map_add' := fun _ _ ↦ rfl,
+      map_smul' := fun _ _ ↦ rfl, invFun := fun u ↦ ⟨fun j ↦ (u j).val, fun j _ ↦ (u j).property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  rw [Matrix.rank, ← LinearEquiv.finrank_map_eq φ, hrange, piEquiv.finrank_eq,
+  rw [← Matrix.finrank_range_mulVecLin, ← LinearEquiv.finrank_map_eq φ, hrange, piEquiv.finrank_eq,
     Module.finrank_pi_fintype]
-  simp [Matrix.rank]
+  simp [Matrix.finrank_range_mulVecLin]
 
 /-- Every unital `F`-algebra homomorphism
 `ι : Matrix (Fin n) (Fin n) F →ₐ[F] Matrix (Fin m) (Fin m) F` (`0 < n`, `0 < m`) is
@@ -287,15 +282,15 @@ theorem exists_conj_kronecker_one_of_algHom {n m : ℕ} (hn : 0 < n) (hm_pos : 0
     Matrix.kroneckerMap (· * ·) M (1 : Matrix (Fin k) (Fin k) F) (e.symm r) (e.symm s)
   rw [basis_toMatrix_conj_apply b' (ι M) r s, Module.Basis.reindex_apply b e s, hact (e.symm s),
     map_sum, finsupp_finset_sum_apply]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_smul, smul_apply, smul_eq_mul]
   have hrepr_b' : ∀ a : Fin n, b'.repr (b (a, (e.symm s).2)) r =
       if a = (e.symm r).1 ∧ (e.symm s).2 = (e.symm r).2 then 1 else 0 := by
     intro a
     have hb_eq : b (a, (e.symm s).2) = b' (e (a, (e.symm s).2)) := by simp [b']
     rw [hb_eq, Module.Basis.repr_self, Finsupp.single_apply]
-    have heq : e (a, (e.symm s).2) = r ↔ a = (e.symm r).1 ∧ (e.symm s).2 = (e.symm r).2 := by
-      rw [e.eq_symm_apply.symm, Prod.ext_iff]
-    by_cases h1 : e (a, (e.symm s).2) = r
+    have heq : r = e (a, (e.symm s).2) ↔ a = (e.symm r).1 ∧ (e.symm s).2 = (e.symm r).2 := by
+      rw [eq_comm, e.eq_symm_apply.symm, Prod.ext_iff]
+    by_cases h1 : r = e (a, (e.symm s).2)
     · rw [ite_eq_left_of_eq_true _ _ (eq_true h1),
         ite_eq_left_of_eq_true _ _ (eq_true (heq.mp h1))]
     · rw [ite_eq_right_of_eq_false _ _ (eq_false h1),
@@ -563,7 +558,7 @@ theorem isSimpleRing (hA : IsLocallyMatrix F A) : IsSimpleRing A := by
       obtain ⟨n, hn, B, hxB, ⟨e⟩⟩ := hA {x}
       have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
       let J : Ideal B := I.comap B.val.toRingHom
-      have hJ_two : J.IsTwoSided := ⟨fun {b₁ b₂} hb₁ ↦ hI.mul_mem_of_left b₂.1 hb₁⟩
+      have hJ_two : J.IsTwoSided := ⟨fun {b₁ b₂} hb₁ ↦ hI.mul_mem_of_left b₂.val hb₁⟩
       have hJ_ne : J ≠ ⊥ := (Submodule.ne_bot_iff J).mpr
         ⟨⟨x, hxB (by simp)⟩, hxI, fun h ↦ hx0 (congrArg Subtype.val h)⟩
       have hB_simple : IsSimpleRing B := IsSimpleRing.of_ringEquiv e.symm.toRingEquiv inferInstance
@@ -579,11 +574,11 @@ private def cornerAlgEquivCentralizer {n : ℕ} (hn : 0 < n) (B : Subalgebra F A
     (hE.isIdempotentElem_diag ⟨0, hn⟩).Corner ≃ₐ[F] Subalgebra.centralizer F (B : Set A) := by
   intro E hE
   let i₀ : Fin n := ⟨0, hn⟩
-  have hE_mem : ∀ i j, E i j ∈ B := fun i j ↦ (e.symm (Matrix.single i j 1)).2
+  have hE_mem : ∀ i j, E i j ∈ B := fun i j ↦ (e.symm (Matrix.single i j 1)).property
   have hcent : ∀ c : (hE.isIdempotentElem_diag i₀).Corner,
-      (∑ i : Fin n, E i i₀ * c.1 * E i₀ i) ∈ Subalgebra.centralizer F (B : Set A) := by
+      (∑ i : Fin n, E i i₀ * c.val * E i₀ i) ∈ Subalgebra.centralizer F (B : Set A) := by
     intro c; rw [Subalgebra.mem_centralizer_iff]; intro b hb
-    let z : A := ∑ i : Fin n, E i i₀ * c.1 * E i₀ i
+    let z : A := ∑ i : Fin n, E i i₀ * c.val * E i₀ i
     let M : Matrix (Fin n) (Fin n) F := e ⟨b, hb⟩
     have h1 : B.val ⟨b, hb⟩ = B.val (e.symm (e ⟨b, hb⟩)) :=
       congrArg B.val (e.symm_apply_apply ⟨b, hb⟩).symm
@@ -609,10 +604,10 @@ private def cornerAlgEquivCentralizer {n : ℕ} (hn : 0 < n) (B : Subalgebra F A
       _ = z * ∑ r : Fin n, ∑ s : Fin n, M r s • E r s := by
             simp only [Finset.mul_sum, mul_smul_comm]
   exact
-    { toFun := fun c ↦ ⟨∑ i : Fin n, E i i₀ * c.1 * E i₀ i, hcent c⟩
-      invFun := fun z ↦ hE.cornerEntry i₀ i₀ i₀ z.1
+    { toFun := fun c ↦ ⟨∑ i : Fin n, E i i₀ * c.val * E i₀ i, hcent c⟩
+      invFun := fun z ↦ hE.cornerEntry i₀ i₀ i₀ z.val
       left_inv := fun c ↦ Subtype.ext (by
-        change E i₀ i₀ * (∑ i : Fin n, E i i₀ * c.1 * E i₀ i) * E i₀ i₀ = c.1
+        change E i₀ i₀ * (∑ i : Fin n, E i i₀ * c.val * E i₀ i) * E i₀ i₀ = c.val
         rw [Finset.mul_sum, Finset.sum_mul,
           Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ i₀) (fun i _ hii₀ ↦ by
             rw [← mul_assoc, ← mul_assoc, hE.mul_of_ne i₀ i₀ hii₀.symm,
@@ -621,18 +616,18 @@ private def cornerAlgEquivCentralizer {n : ℕ} (hn : 0 < n) (B : Subalgebra F A
           (hE.isIdempotentElem_diag i₀).mul_corner_val, mul_assoc, hE.mul_same]
         exact (hE.isIdempotentElem_diag i₀).corner_val_mul c)
       right_inv := fun z ↦ Subtype.ext (by
-        change ∑ i : Fin n, E i i₀ * (E i₀ i₀ * z.1 * E i₀ i₀) * E i₀ i = z.1
-        have hz_comm : ∀ r s, E r s * z.1 = z.1 * E r s := fun r s ↦
-          (Subalgebra.mem_centralizer_iff F).mp z.2 (E r s) (hE_mem r s)
+        change ∑ i : Fin n, E i i₀ * (E i₀ i₀ * z.val * E i₀ i₀) * E i₀ i = z.val
+        have hz_comm : ∀ r s, E r s * z.val = z.val * E r s := fun r s ↦
+          (Subalgebra.mem_centralizer_iff F).mp z.property (E r s) (hE_mem r s)
         calc
-          (∑ i : Fin n, E i i₀ * (E i₀ i₀ * z.1 * E i₀ i₀) * E i₀ i)
-            = ∑ i : Fin n, (E i i₀ * E i₀ i) * z.1 := Finset.sum_congr rfl fun i _ ↦ by
+          (∑ i : Fin n, E i i₀ * (E i₀ i₀ * z.val * E i₀ i₀) * E i₀ i)
+            = ∑ i : Fin n, (E i i₀ * E i₀ i) * z.val := Finset.sum_congr rfl fun i _ ↦ by
                 rw [← mul_assoc, ← mul_assoc, hE.mul_same, mul_assoc, mul_assoc, hE.mul_same,
                   ← hz_comm i₀ i, ← mul_assoc]
-          _ = z.1 := by simp_rw [hE.mul_same, ← Finset.sum_mul, hE.sum_diag, one_mul])
+          _ = z.val := by simp_rw [hE.mul_same, ← Finset.sum_mul, hE.sum_diag, one_mul])
       map_mul' := fun c d ↦ Subtype.ext (by
-        change (∑ i : Fin n, E i i₀ * (c.1 * d.1) * E i₀ i) =
-          (∑ i : Fin n, E i i₀ * c.1 * E i₀ i) * (∑ j : Fin n, E j i₀ * d.1 * E i₀ j)
+        change (∑ i : Fin n, E i i₀ * (c.val * d.val) * E i₀ i) =
+          (∑ i : Fin n, E i i₀ * c.val * E i₀ i) * (∑ j : Fin n, E j i₀ * d.val * E i₀ j)
         rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i) (fun j _ hji ↦ by
           simp only [mul_assoc, ← mul_assoc (E i₀ i), hE.mul_of_ne i₀ i₀ hji.symm, zero_mul,
@@ -641,15 +636,14 @@ private def cornerAlgEquivCentralizer {n : ℕ} (hn : 0 < n) (B : Subalgebra F A
         congr 1; congr 1
         rw [← mul_assoc (E i₀ i₀), (hE.isIdempotentElem_diag i₀).mul_corner_val d])
       map_add' := fun c d ↦ Subtype.ext (by
-        change (∑ i : Fin n, E i i₀ * (c.1 + d.1) * E i₀ i) =
-          (∑ i : Fin n, E i i₀ * c.1 * E i₀ i) + (∑ i : Fin n, E i i₀ * d.1 * E i₀ i)
+        change (∑ i : Fin n, E i i₀ * (c.val + d.val) * E i₀ i) =
+          (∑ i : Fin n, E i i₀ * c.val * E i₀ i) + (∑ i : Fin n, E i i₀ * d.val * E i₀ i)
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_add, add_mul])
-      commutes' := fun r ↦ Subtype.ext (by
-        change (∑ i : Fin n, E i i₀ * (r • E i₀ i₀) * E i₀ i) = algebraMap F A r
-        have hterm : ∀ i : Fin n, E i i₀ * (r • E i₀ i₀) * E i₀ i = r • E i i := fun i ↦ by
-          rw [mul_smul_comm, smul_mul_assoc, hE.mul_same, hE.mul_same]
-        simp_rw [hterm, ← Finset.smul_sum, hE.sum_diag, Algebra.algebraMap_eq_smul_one]) }
+      map_smul' := fun r c ↦ Subtype.ext (by
+        change (∑ i : Fin n, E i i₀ * (r • c.val) * E i₀ i) =
+          r • (∑ i : Fin n, E i i₀ * c.val * E i₀ i)
+        simp_rw [mul_smul_comm, smul_mul_assoc, ← Finset.smul_sum]) }
 
 /-- Relative matrix factorization: if `B` is a unital `F`-subalgebra of `A` isomorphic to
 `Matrix (Fin n) (Fin n) F` (`0 < n`), then `A` is canonically `F`-algebra isomorphic to
@@ -678,8 +672,7 @@ private def conjMatrixAlgEquiv {m : ℕ} (P : (Matrix (Fin m) (Fin m) F)ˣ) :
       _ = (P.val * X * (↑P⁻¹ : Matrix (Fin m) (Fin m) F)) *
             (P.val * Y * (↑P⁻¹ : Matrix (Fin m) (Fin m) F)) := by simp only [mul_assoc]
   map_add' X Y := by rw [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, Units.mul_inv]
+  map_smul' r X := by rw [mul_smul_comm, smul_mul_assoc]
 
 private def centralizerKroneckerOneAlgEquiv {n k : ℕ} (hn : 0 < n) :
     Subalgebra.centralizer F
@@ -721,19 +714,19 @@ private def centralizerKroneckerOneAlgEquiv {n k : ℕ} (hn : 0 < n) :
         at h0
       simpa [hij] using h0
   exact
-    { toFun := fun X p q ↦ X.1 (i₀, p) (i₀, q),
+    { toFun := fun X p q ↦ X.val (i₀, p) (i₀, q),
       invFun := fun Y ↦
         ⟨Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) F) Y, hcomm_Y Y⟩,
-      left_inv := fun X ↦ Subtype.ext (hX_form X.1 X.2).symm,
+      left_inv := fun X ↦ Subtype.ext (hX_form X.val X.property).symm,
       right_inv := fun Y ↦ by ext p q; simp [Matrix.kroneckerMap_apply],
       map_mul' := fun X₁ X₂ ↦ by
         ext p q
-        let Y₁ : Matrix (Fin k) (Fin k) F := fun a b ↦ X₁.1 (i₀, a) (i₀, b)
-        let Y₂ : Matrix (Fin k) (Fin k) F := fun a b ↦ X₂.1 (i₀, a) (i₀, b)
-        have h12 : (X₁.1 * X₂.1) (i₀, p) (i₀, q) =
+        let Y₁ : Matrix (Fin k) (Fin k) F := fun a b ↦ X₁.val (i₀, a) (i₀, b)
+        let Y₂ : Matrix (Fin k) (Fin k) F := fun a b ↦ X₂.val (i₀, a) (i₀, b)
+        have h12 : (X₁.val * X₂.val) (i₀, p) (i₀, q) =
             (Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) F) Y₁ *
               Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) F) Y₂) (i₀, p) (i₀, q) := by
-          rw [← hX_form X₁.1 X₁.2, ← hX_form X₂.1 X₂.2]
+          rw [← hX_form X₁.val X₁.property, ← hX_form X₂.val X₂.property]
         rw [Subalgebra.coe_mul, h12]
         simp only [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
           Matrix.one_apply]
@@ -742,7 +735,7 @@ private def centralizerKroneckerOneAlgEquiv {n k : ℕ} (hn : 0 < n) :
         simp only [↓reduceIte, one_mul, Y₁, Y₂]
         rfl
       map_add' := fun _ _ ↦ rfl,
-      commutes' := fun r ↦ by ext p q; simp [Matrix.algebraMap_eq_diagonal, Matrix.diagonal] }
+      map_smul' := fun _ _ ↦ rfl }
 
 /-- If `A` is locally matrix over `F` and `B` is a unital `F`-subalgebra isomorphic to
 `Matrix (Fin n) (Fin n) F` (`0 < n`), then `Subalgebra.centralizer F (B : Set A)` is also locally
@@ -780,7 +773,7 @@ theorem isLocallyMatrix_centralizer (hA : IsLocallyMatrix F A) {n : ℕ} (hn : 0
       Set.range fun X : Matrix (Fin n) (Fin n) F ↦
         Matrix.kroneckerMap (· * ·) X (1 : Matrix (Fin k) (Fin k) F) := by
     ext Y; simp only [Set.mem_image, Set.mem_range]
-    refine ⟨?_, fun ⟨X, hX⟩ ↦ ⟨(e_M.symm X : M), (e_M.symm X).2, (hψ_conj X).trans hX⟩⟩
+    refine ⟨?_, fun ⟨X, hX⟩ ↦ ⟨(e_M.symm X : M), (e_M.symm X).property, (hψ_conj X).trans hX⟩⟩
     rintro ⟨x, hx, rfl⟩; refine ⟨e_M ⟨x, hx⟩, ?_⟩
     have hval : x = (e_M.symm (e_M ⟨x, hx⟩) : M) :=
       congrArg Subtype.val (e_M.symm_apply_apply ⟨x, hx⟩).symm
@@ -799,9 +792,10 @@ theorem isLocallyMatrix_centralizer (hA : IsLocallyMatrix F A) {n : ℕ} (hn : 0
     (C_M.equivMapOfInjective ψ.toAlgHom ψ.injective).trans
       ((Subalgebra.equivOfEq _ _ hcent_eq).trans (centralizerKroneckerOneAlgEquiv hn))
   let toC : C_M →ₐ[F] C :=
-    { toFun := fun x ↦ ⟨(x.1 : A), by
+    { toFun := fun x ↦ ⟨(x.val : A), by
         rw [Subalgebra.mem_centralizer_iff]; intro b hb
-        exact congrArg Subtype.val ((Subalgebra.mem_centralizer_iff F).mp x.2 ⟨b, hBM hb⟩ hb)⟩,
+        exact congrArg Subtype.val
+            ((Subalgebra.mem_centralizer_iff F).mp x.property ⟨b, hBM hb⟩ hb)⟩,
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
       map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
   have htoC_inj : Function.Injective toC := fun x y hxy ↦
@@ -813,7 +807,7 @@ theorem isLocallyMatrix_centralizer (hA : IsLocallyMatrix F A) {n : ℕ} (hn : 0
     (Finset.mem_image_of_mem _ (Finset.mem_coe.mp hc))))
   have hc_CM : (⟨(c : A), hc_val⟩ : M) ∈ C_M := by
     rw [Subalgebra.mem_centralizer_iff]; intro b hb
-    exact Subtype.ext ((Subalgebra.mem_centralizer_iff F).mp c.2 (b : A) hb)
+    exact Subtype.ext ((Subalgebra.mem_centralizer_iff F).mp c.property (b : A) hb)
   exact ⟨⟨⟨(c : A), hc_val⟩, hc_CM⟩, trivial, Subtype.ext rfl⟩
 
 private def matrixMatrixAlgEquiv (n k : ℕ) :
@@ -844,17 +838,7 @@ private def matrixMatrixAlgEquiv (n k : ℕ) :
           (Fintype.sum_prod_type (fun p : Fin n × Fin k ↦ g (finProdFinEquiv p))).symm
       _ = ∑ x : Fin (n * k), g x := Equiv.sum_comp finProdFinEquiv g
   map_add' A B := by ext; simp
-  commutes' r := by
-    ext a b
-    simp only [Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
-      mul_ite, mul_one, mul_zero, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.of_apply]
-    by_cases hab : a = b
-    · subst hab; simp
-    · by_cases h1 : a.divNat = b.divNat
-      · have h2 : a.modNat ≠ b.modNat :=
-          fun h2 ↦ hab (finProdFinEquiv.symm.injective (Prod.ext h1 h2))
-        simp [hab, h1, h2]
-      · simp [hab, h1]
+  map_smul' r A := by ext; simp
 
 private theorem mapMatrix_val_injective {C : Type*} [Ring C] [Algebra F C]
     (D : Subalgebra F C) (r : ℕ) :
@@ -968,8 +952,8 @@ private def cornerIsoMatrixCentralizerOfDiagPrefix {n r : ℕ} (hn : 0 < n) (hr 
       fun i j m l hjm ↦ Subtype.ext (hE.mul_of_ne _ _ (hι_inj.ne hjm)),
       Subtype.ext ?_⟩
     classical
-    change (∑ i ∈ (Finset.univ : Finset (Fin r)), E' i i).1 = p
-    have hsum : ∀ s : Finset (Fin r), (∑ i ∈ s, E' i i).1 = ∑ i ∈ s, E (ι i) (ι i) := by
+    change (∑ i ∈ (Finset.univ : Finset (Fin r)), E' i i).val = p
+    have hsum : ∀ s : Finset (Fin r), (∑ i ∈ s, E' i i).val = ∑ i ∈ s, E (ι i) (ι i) := by
       intro s; induction s using Finset.induction_on with
       | empty => rfl
       | insert a s ha ih =>
@@ -981,21 +965,21 @@ private def cornerIsoMatrixCentralizerOfDiagPrefix {n r : ℕ} (hn : 0 < n) (hr 
   have h0p : E ⟨0, hn⟩ ⟨0, hn⟩ * p = E ⟨0, hn⟩ ⟨0, hn⟩ := by simpa [hι_r₀] using hE_mul_p r₀
   let corner0 : (hE'.isIdempotentElem_diag r₀).Corner ≃ₐ[F]
       (hE.isIdempotentElem_diag ⟨0, hn⟩).Corner :=
-    { toFun := fun x ↦ ⟨x.1.1, by
+    { toFun := fun x ↦ ⟨x.val.val, by
         rw [Subsemigroup.mem_corner_iff (hE.isIdempotentElem_diag ⟨0, hn⟩)]
-        have hx1 := (Subsemigroup.mem_corner_iff (hE'.isIdempotentElem_diag r₀)).mp x.2
+        have hx1 := (Subsemigroup.mem_corner_iff (hE'.isIdempotentElem_diag r₀)).mp x.property
         have h1 := congrArg Subtype.val hx1.1
         have h2 := congrArg Subtype.val hx1.2
         rw [IsIdempotentElem.Corner.val_mul] at h1 h2
         exact ⟨by simpa [E', hι_r₀] using h1, by simpa [E', hι_r₀] using h2⟩⟩
       invFun := fun y ↦
-        let y' : hp.Corner := ⟨y.1, by
+        let y' : hp.Corner := ⟨y.val, by
           rw [Subsemigroup.mem_corner_iff hp]
-          have hy1 := (Subsemigroup.mem_corner_iff (hE.isIdempotentElem_diag ⟨0, hn⟩)).mp y.2
+          have hy1 := (Subsemigroup.mem_corner_iff (hE.isIdempotentElem_diag ⟨0, hn⟩)).mp y.property
           exact ⟨by rw [← hy1.1, ← mul_assoc, hp0], by rw [← hy1.2, mul_assoc, h0p]⟩⟩
         ⟨y', by
           rw [Subsemigroup.mem_corner_iff (hE'.isIdempotentElem_diag r₀)]
-          have hy1 := (Subsemigroup.mem_corner_iff (hE.isIdempotentElem_diag ⟨0, hn⟩)).mp y.2
+          have hy1 := (Subsemigroup.mem_corner_iff (hE.isIdempotentElem_diag ⟨0, hn⟩)).mp y.property
           refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
           · rw [IsIdempotentElem.Corner.val_mul]; exact hy1.1
           · rw [IsIdempotentElem.Corner.val_mul]; exact hy1.2⟩
@@ -1003,8 +987,7 @@ private def cornerIsoMatrixCentralizerOfDiagPrefix {n r : ℕ} (hn : 0 < n) (hr 
       right_inv := fun _ ↦ Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl
-      commutes' := fun r_sc ↦ Subtype.ext (by
-        change r_sc • E (ι r₀) (ι r₀) = r_sc • E ⟨0, hn⟩ ⟨0, hn⟩; rw [hι_r₀]) }
+      map_smul' := fun _ _ ↦ Subtype.ext rfl }
   exact (hE'.algEquivMatrixCorner (k := F) r₀).trans
     ((corner0.trans (cornerAlgEquivCentralizer hn B e)).mapMatrix)
 
@@ -1012,7 +995,7 @@ private theorem exists_conj_diag_prefix_of_idem {n r : ℕ} {P : Matrix (Fin n) 
     (hP : IsIdempotentElem P) (hr : P.rank = r) :
     ∃ U : (Matrix (Fin n) (Fin n) F)ˣ,
       U.val * P * (↑U⁻¹ : Matrix (Fin n) (Fin n) F) =
-        Matrix.diagonal (fun i : Fin n ↦ if i.1 < r then (1 : F) else 0) := by
+        Matrix.diagonal (fun i : Fin n ↦ if i.val < r then (1 : F) else 0) := by
   classical
   let V₁ := LinearMap.range P.mulVecLin
   let V₂ := LinearMap.ker P.mulVecLin
@@ -1023,13 +1006,14 @@ private theorem exists_conj_diag_prefix_of_idem {n r : ℕ} {P : Matrix (Fin n) 
     · rw [codisjoint_iff, Submodule.eq_top_iff']; intro x
       rw [← add_sub_cancel (P *ᵥ x) x]; refine Submodule.add_mem_sup ⟨x, rfl⟩ ?_
       change P *ᵥ (x - P *ᵥ x) = 0; rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hP.eq, sub_self]
+  have hr' : Module.finrank F V₁ = r := (Matrix.finrank_range_mulVecLin P).trans hr
   have hdim_sum : r + Module.finrank F V₂ = n := by
     have h := LinearMap.finrank_range_add_finrank_ker P.mulVecLin
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
     change Module.finrank F V₁ + Module.finrank F V₂ = n at h
-    have hr' : Module.finrank F V₁ = r := hr; omega
+    omega
   have hrn : r ≤ n := by omega
-  let b₁ : Module.Basis (Fin r) F V₁ := Module.finBasisOfFinrankEq F V₁ hr
+  let b₁ : Module.Basis (Fin r) F V₁ := Module.finBasisOfFinrankEq F V₁ hr'
   let b₂ : Module.Basis (Fin (n - r)) F V₂ := Module.finBasisOfFinrankEq F V₂ (by omega)
   let e_idx : Fin r ⊕ Fin (n - r) ≃ Fin n := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hrn))
   let b : Module.Basis (Fin n) F (Fin n → F) :=
@@ -1037,51 +1021,51 @@ private theorem exists_conj_diag_prefix_of_idem {n r : ℕ} {P : Matrix (Fin n) 
   let b₀ : Module.Basis (Fin n) F (Fin n → F) := Pi.basisFun F (Fin n)
   refine ⟨⟨b.toMatrix b₀, b₀.toMatrix b,
     b.toMatrix_mul_toMatrix_flip b₀, b₀.toMatrix_mul_toMatrix_flip b⟩, ?_⟩
-  have hact : ∀ i : Fin n, P *ᵥ (b i) = (if i.1 < r then (1 : F) else 0) • b i := by
+  have hact : ∀ i : Fin n, P *ᵥ (b i) = (if i.val < r then (1 : F) else 0) • b i := by
     intro i; cases hs : e_idx.symm i with
     | inl j =>
-        have hi_lt : i.1 < r := by rw [← e_idx.eq_symm_apply.mp hs.symm]; simp [e_idx]
+        have hi_lt : i.val < r := by rw [← e_idx.eq_symm_apply.mp hs.symm]; simp [e_idx]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hi_lt h), one_smul]
         have hb : b i = (b₁ j : Fin n → F) := by simp [b, Module.Basis.reindex_apply, hs]
-        rw [hb]; rcases (b₁ j).2 with ⟨y, hy⟩; rw [← hy]
+        rw [hb]; rcases (b₁ j).property with ⟨y, hy⟩; rw [← hy]
         change P *ᵥ (P *ᵥ y) = P *ᵥ y; rw [Matrix.mulVec_mulVec, hP.eq]
     | inr j =>
-        have hi_nlt : ¬ i.1 < r := by rw [← e_idx.eq_symm_apply.mp hs.symm]; simp [e_idx]
+        have hi_nlt : ¬ i.val < r := by rw [← e_idx.eq_symm_apply.mp hs.symm]; simp [e_idx]
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hi_nlt), zero_smul]
         have hb : b i = (b₂ j : Fin n → F) := by simp [b, Module.Basis.reindex_apply, hs]
-        rw [hb]; exact (b₂ j).2
+        rw [hb]; exact (b₂ j).property
   ext a c
   change (b.toMatrix b₀ * P * b₀.toMatrix b) a c =
-    Matrix.diagonal (fun i : Fin n ↦ if i.1 < r then (1 : F) else 0) a c
-  rw [Matrix.basis_toMatrix_conj_apply b P a c, hact c, map_smul, Finsupp.smul_apply,
+    Matrix.diagonal (fun i : Fin n ↦ if i.val < r then (1 : F) else 0) a c
+  rw [Matrix.basis_toMatrix_conj_apply b P a c, hact c, map_smul, smul_apply,
     Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
   by_cases hac : a = c
   · subst hac; simp
-  · simp [hac, Ne.symm hac]
+  · simp [hac]
 
 private def cornerAlgEquivOfConj {p q : A} (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
     (u : Aˣ) (hu : u.val * p * (↑u⁻¹ : A) = q) : hp.Corner ≃ₐ[F] hq.Corner := by
   have hmem : ∀ {p' q' : A} (hp' : IsIdempotentElem p') (hq' : IsIdempotentElem q') (v : Aˣ),
       v.val * p' * (↑v⁻¹ : A) = q' → ∀ x : hp'.Corner,
-      v.val * x.1 * (↑v⁻¹ : A) ∈ Subsemigroup.corner q' := by
+      v.val * x.val * (↑v⁻¹ : A) ∈ Subsemigroup.corner q' := by
     intro p' q' hp' hq' v hv x; rw [Subsemigroup.mem_corner_iff hq']
     refine ⟨?_, ?_⟩
     · rw [← hv]
-      calc v.val * p' * (↑v⁻¹ : A) * (v.val * x.1 * (↑v⁻¹ : A))
-          = v.val * (p' * ((↑v⁻¹ : A) * v.val) * x.1) * (↑v⁻¹ : A) := by simp only [mul_assoc]
-        _ = v.val * (p' * x.1) * (↑v⁻¹ : A) := by simp only [Units.inv_mul, mul_one]
-        _ = v.val * x.1 * (↑v⁻¹ : A) := by rw [hp'.mul_corner_val]
+      calc v.val * p' * (↑v⁻¹ : A) * (v.val * x.val * (↑v⁻¹ : A))
+          = v.val * (p' * ((↑v⁻¹ : A) * v.val) * x.val) * (↑v⁻¹ : A) := by simp only [mul_assoc]
+        _ = v.val * (p' * x.val) * (↑v⁻¹ : A) := by simp only [Units.inv_mul, mul_one]
+        _ = v.val * x.val * (↑v⁻¹ : A) := by rw [hp'.mul_corner_val]
     · rw [← hv]
-      calc v.val * x.1 * (↑v⁻¹ : A) * (v.val * p' * (↑v⁻¹ : A))
-          = v.val * (x.1 * ((↑v⁻¹ : A) * v.val) * p') * (↑v⁻¹ : A) := by simp only [mul_assoc]
-        _ = v.val * (x.1 * p') * (↑v⁻¹ : A) := by simp only [Units.inv_mul, mul_one]
-        _ = v.val * x.1 * (↑v⁻¹ : A) := by rw [hp'.corner_val_mul]
+      calc v.val * x.val * (↑v⁻¹ : A) * (v.val * p' * (↑v⁻¹ : A))
+          = v.val * (x.val * ((↑v⁻¹ : A) * v.val) * p') * (↑v⁻¹ : A) := by simp only [mul_assoc]
+        _ = v.val * (x.val * p') * (↑v⁻¹ : A) := by simp only [Units.inv_mul, mul_one]
+        _ = v.val * x.val * (↑v⁻¹ : A) := by rw [hp'.corner_val_mul]
   have hu' : (↑u⁻¹ : A) * q * (↑(u⁻¹)⁻¹ : A) = p := by
     rw [inv_inv, ← hu]; simp only [← mul_assoc, Units.inv_mul, one_mul]
     simp only [mul_assoc, Units.inv_mul, mul_one]
   exact
-    { toFun := fun x ↦ ⟨u.val * x.1 * (↑u⁻¹ : A), hmem hp hq u hu x⟩
-      invFun := fun y ↦ ⟨(↑u⁻¹ : A) * y.1 * u.val, by simpa using hmem hq hp u⁻¹ hu' y⟩
+    { toFun := fun x ↦ ⟨u.val * x.val * (↑u⁻¹ : A), hmem hp hq u hu x⟩
+      invFun := fun y ↦ ⟨(↑u⁻¹ : A) * y.val * u.val, by simpa using hmem hq hp u⁻¹ hu' y⟩
       left_inv := fun _ ↦ Subtype.ext (by
         simp only [← mul_assoc, Units.inv_mul, one_mul]
         simp only [mul_assoc, Units.inv_mul, mul_one])
@@ -1089,22 +1073,22 @@ private def cornerAlgEquivOfConj {p q : A} (hp : IsIdempotentElem p) (hq : IsIde
         simp only [← mul_assoc, Units.mul_inv, one_mul]
         simp only [mul_assoc, Units.mul_inv, mul_one])
       map_mul' := fun x₁ x₂ ↦ Subtype.ext (by
-        change u.val * (x₁ * x₂ : hp.Corner).1 * (↑u⁻¹ : A) =
-          (u.val * x₁.1 * (↑u⁻¹ : A)) * (u.val * x₂.1 * (↑u⁻¹ : A))
+        change u.val * (x₁ * x₂ : hp.Corner).val * (↑u⁻¹ : A) =
+          (u.val * x₁.val * (↑u⁻¹ : A)) * (u.val * x₂.val * (↑u⁻¹ : A))
         rw [IsIdempotentElem.Corner.val_mul]
         calc
-          u.val * (x₁.1 * x₂.1) * (↑u⁻¹ : A)
-            = u.val * x₁.1 * ((↑u⁻¹ : A) * u.val) * x₂.1 * (↑u⁻¹ : A) := by
+          u.val * (x₁.val * x₂.val) * (↑u⁻¹ : A)
+            = u.val * x₁.val * ((↑u⁻¹ : A) * u.val) * x₂.val * (↑u⁻¹ : A) := by
                 simp only [Units.inv_mul, mul_one, mul_assoc]
-          _ = (u.val * x₁.1 * (↑u⁻¹ : A)) * (u.val * x₂.1 * (↑u⁻¹ : A)) := by simp only [mul_assoc])
+          _ = (u.val * x₁.val * (↑u⁻¹ : A)) * (u.val * x₂.val * (↑u⁻¹ : A)) := by
+              simp only [mul_assoc])
       map_add' := fun x₁ x₂ ↦ Subtype.ext (by
-        change u.val * (x₁ + x₂).1 * (↑u⁻¹ : A) =
-          (u.val * x₁.1 * (↑u⁻¹ : A)) + (u.val * x₂.1 * (↑u⁻¹ : A))
+        change u.val * (x₁ + x₂).val * (↑u⁻¹ : A) =
+          (u.val * x₁.val * (↑u⁻¹ : A)) + (u.val * x₂.val * (↑u⁻¹ : A))
         rw [IsIdempotentElem.Corner.val_add, mul_add, add_mul])
-      commutes' := fun r ↦ Subtype.ext (by
-        change u.val * (algebraMap F hp.Corner r).1 * (↑u⁻¹ : A) = (algebraMap F hq.Corner r).1
-        rw [IsIdempotentElem.Corner.val_algebraMap, IsIdempotentElem.Corner.val_algebraMap,
-          mul_smul_comm, smul_mul_assoc, hu]) }
+      map_smul' := fun r x ↦ Subtype.ext (by
+        change u.val * (r • x.val) * (↑u⁻¹ : A) = r • (u.val * x.val * (↑u⁻¹ : A))
+        rw [mul_smul_comm, smul_mul_assoc]) }
 
 private noncomputable def cornerAlgEquivMatrixCentralizerOfRank {n r : ℕ} (hn : 0 < n) (hr : 0 < r)
     (B : Subalgebra F A) (e : B ≃ₐ[F] Matrix (Fin n) (Fin n) F)
@@ -1114,7 +1098,7 @@ private noncomputable def cornerAlgEquivMatrixCentralizerOfRank {n r : ℕ} (hn 
     rw [IsIdempotentElem, ← map_mul]; exact congrArg e (Subtype.ext hp.eq)
   let U := Classical.choose (exists_conj_diag_prefix_of_idem (F := F) hp_mat hrank)
   have hU : U.val * e ⟨p, hpB⟩ * (↑U⁻¹ : Matrix (Fin n) (Fin n) F) =
-      Matrix.diagonal (fun i : Fin n ↦ if i.1 < r then (1 : F) else 0) :=
+      Matrix.diagonal (fun i : Fin n ↦ if i.val < r then (1 : F) else 0) :=
     Classical.choose_spec (exists_conj_diag_prefix_of_idem (F := F) hp_mat hrank)
   have hrn : r ≤ n := by rw [← hrank]; exact Matrix.rank_le_width _
   let uB : Bˣ :=
@@ -1125,20 +1109,20 @@ private noncomputable def cornerAlgEquivMatrixCentralizerOfRank {n r : ℕ} (hn 
   let E : Fin n → Fin n → A := fun i j ↦ (e.symm (Matrix.single i j 1) : A)
   let p' : A := ∑ i : Fin r, E (Fin.castLE hrn i) (Fin.castLE hrn i)
   have hdiag_eq :
-      Matrix.diagonal (fun i : Fin n ↦ if i.1 < r then (1 : F) else 0) =
+      Matrix.diagonal (fun i : Fin n ↦ if i.val < r then (1 : F) else 0) =
         ∑ i : Fin r, Matrix.single (Fin.castLE hrn i) (Fin.castLE hrn i) (1 : F) := by
     ext a b; simp only [Matrix.diagonal_apply, Matrix.sum_apply, Matrix.single_apply]
     by_cases hab : a = b
     · subst hab; simp only [↓reduceIte]
-      by_cases ha : a.1 < r
+      by_cases ha : a.val < r
       · simp only [ha, ↓reduceIte]
-        rw [Finset.sum_eq_single_of_mem (⟨a.1, ha⟩ : Fin r) (Finset.mem_univ _) (fun j _ hja ↦ by
+        rw [Finset.sum_eq_single_of_mem (⟨a.val, ha⟩ : Fin r) (Finset.mem_univ _) (fun j _ hja ↦ by
           have hne : Fin.castLE hrn j ≠ a :=
-            fun h ↦ hja (Fin.ext (congrArg Fin.val h : (Fin.castLE hrn j).1 = a.1))
+            fun h ↦ hja (Fin.ext (congrArg Fin.val h : (Fin.castLE hrn j).val = a.val))
           simp [hne])]
         simp
       · simp only [ha, ↓reduceIte]; refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
-        have hne : Fin.castLE hrn j ≠ a := fun h ↦ ha (h ▸ j.2)
+        have hne : Fin.castLE hrn j ≠ a := fun h ↦ ha (h ▸ j.isLt)
         simp [hne]
     · simp only [hab, ↓reduceIte]; refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
       split_ifs with h1
@@ -1146,7 +1130,7 @@ private noncomputable def cornerAlgEquivMatrixCentralizerOfRank {n r : ℕ} (hn 
       · rfl
   have hconj : uA.val * p * (↑uA⁻¹ : A) = p' := by
     have hB_eq : uB.val * ⟨p, hpB⟩ * (↑uB⁻¹ : B) =
-        e.symm (Matrix.diagonal (fun i : Fin n ↦ if i.1 < r then (1 : F) else 0)) := by
+        e.symm (Matrix.diagonal (fun i : Fin n ↦ if i.val < r then (1 : F) else 0)) := by
       apply e.injective; rw [map_mul, map_mul, e.apply_symm_apply]
       change U.val * e ⟨p, hpB⟩ * e (e.symm (↑U⁻¹ : Matrix (Fin n) (Fin n) F)) = _
       rw [e.apply_symm_apply, hU, e.apply_symm_apply]
@@ -1170,7 +1154,7 @@ theorem isLocallyMatrix_corner (hA : IsLocallyMatrix F A) {n r : ℕ} (hn : 0 < 
     classical
     intro S
     let S_C : Finset C := Finset.univ.image fun q : S × (Fin r × Fin r) ↦
-      (q.1.1 : Matrix (Fin r) (Fin r) C) q.2.1 q.2.2
+      (q.1.val : Matrix (Fin r) (Fin r) C) q.2.1 q.2.2
     obtain ⟨k, hk, D, hSD, ⟨φ⟩⟩ := hC S_C
     let inclD : Matrix (Fin r) (Fin r) D →ₐ[F] Matrix (Fin r) (Fin r) C := D.val.mapMatrix
     refine ⟨r * k, Nat.mul_pos hr hk, inclD.range, fun X hxX ↦ ?_,

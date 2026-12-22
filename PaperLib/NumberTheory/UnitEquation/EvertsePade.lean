@@ -1114,7 +1114,7 @@ private lemma truncThird_arch_error {z : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1 / 2
         Finset.sum_le_sum fun j _ ↦ mul_le_mul (by
             rw [show G.coeff (M + 1 + j) = (S * S * S).coeff (M + 1 + j) by
               simp [G, pow_succ, Polynomial.coeff_one, Polynomial.coeff_X,
-                show 1 ≠ M + 1 + j by omega]]
+                show M + 1 + j ≠ 1 by omega]]
             simpa [sq] using abs_coeff_mul_le (by positivity) hSdeg (fun k _ ↦ hS2 _)
               (abs_coeff_truncThird_le M) (m := M + 1 + j))
           (by rw [abs_of_nonneg hz0, pow_add]; gcongr) (by positivity) (by positivity)
@@ -1310,7 +1310,7 @@ private lemma padicNorm_pade_approx_core {p : ℕ} [Fact p.Prime] (r : ℕ) {z �
               cases k <;> simp
             rw [hm1, show G.coeff 1 = 1 by simp [G, hS1], padicNorm.one]; exact hf1 1
           · rw [show G.coeff m = (S ^ 3).coeff m by
-              simp [G, Polynomial.coeff_one, Polynomial.coeff_X, show m ≠ 0 by omega, Ne.symm hm1]]
+              simp [G, Polynomial.coeff_one, Polynomial.coeff_X, show m ≠ 0 by omega, hm1]]
             exact padicNorm_coeff_truncThird_pow_le f hf0 (hf1 0) hfmul hfc N 3 m
         calc padicNorm p (G.coeff m) * padicNorm p z ^ m
             ≤ f m * (padicNorm p z ^ (N + 1) * padicNorm p z ^ (m - (N + 1))) := by

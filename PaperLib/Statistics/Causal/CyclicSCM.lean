@@ -48,6 +48,11 @@ $\mathrm{do}$-interventions, twin networks, and counterfactual distributions.
   solution map and Fubini non-parent coordinate reduction under product exogenous measures.
 - `ProbabilityTheory.exists_cyclicSCM_isSimple_witness`: concrete two-variable cyclic structural
   causal model on $\mathbb{R}^2$ witnessing simplicity and solution existence.
+
+## References
+
+* Saptarshi Saha, Dhruv Vansraj Rathore, Utpal Garain, *Cyclic Counterfactuals under Shift-Scale
+  Interventions*, arXiv:2510.25005 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,40 +88,40 @@ section ProjectionMaps
 variable {ι J : Type*} {Val : ι → Type*} {Ex : J → Type*}
 
 /-- Drops the `k`-th endogenous coordinate from `x : ∀ i, Val i`. -/
-def dropEndo (Val : ι → Type*) (k : ι) (x : ∀ i, Val i) : ∀ i : {i : ι // i ≠ k}, Val i.1 :=
-  fun i ↦ x i.1
+def dropEndo (Val : ι → Type*) (k : ι) (x : ∀ i, Val i) : ∀ i : {i : ι // i ≠ k}, Val i.val :=
+  fun i ↦ x i.val
 
 /-- Evaluation of `dropEndo`. -/
 @[simp, grind =]
 theorem dropEndo_apply (k : ι) (x : ∀ i, Val i) (i : {i : ι // i ≠ k}) :
-    dropEndo Val k x i = x i.1 := by rfl
+    dropEndo Val k x i = x i.val := by rfl
 
 /-- Drops the `k`-th exogenous coordinate from `e : ∀ j, Ex j`. -/
-def dropExo (Ex : J → Type*) (k : J) (e : ∀ j, Ex j) : ∀ j : {j : J // j ≠ k}, Ex j.1 :=
-  fun j ↦ e j.1
+def dropExo (Ex : J → Type*) (k : J) (e : ∀ j, Ex j) : ∀ j : {j : J // j ≠ k}, Ex j.val :=
+  fun j ↦ e j.val
 
 /-- Evaluation of `dropExo`. -/
 @[simp, grind =]
 theorem dropExo_apply (k : J) (e : ∀ j, Ex j) (j : {j : J // j ≠ k}) :
-    dropExo Ex k e j = e j.1 := by rfl
+    dropExo Ex k e j = e j.val := by rfl
 
 /-- Restricts an endogenous vector `x` to a subset `O : Set ι`. -/
-def restrictEndo (Val : ι → Type*) (O : Set ι) (x : ∀ i, Val i) : ∀ i : O, Val i.1 :=
-  fun i ↦ x i.1
+def restrictEndo (Val : ι → Type*) (O : Set ι) (x : ∀ i, Val i) : ∀ i : O, Val i.val :=
+  fun i ↦ x i.val
 
 /-- Evaluation of `restrictEndo`. -/
 @[simp, grind =]
 theorem restrictEndo_apply (O : Set ι) (x : ∀ i, Val i) (i : O) :
-    restrictEndo Val O x i = x i.1 := by rfl
+    restrictEndo Val O x i = x i.val := by rfl
 
 /-- Restricts an exogenous vector `e` to a subset `S : Set J`. -/
-def restrictExo (Ex : J → Type*) (S : Set J) (e : ∀ j, Ex j) : ∀ j : S, Ex j.1 :=
-  fun j ↦ e j.1
+def restrictExo (Ex : J → Type*) (S : Set J) (e : ∀ j, Ex j) : ∀ j : S, Ex j.val :=
+  fun j ↦ e j.val
 
 /-- Evaluation of `restrictExo`. -/
 @[simp, grind =]
 theorem restrictExo_apply (S : Set J) (e : ∀ j, Ex j) (j : S) :
-    restrictExo Ex S e j = e j.1 := by rfl
+    restrictExo Ex S e j = e j.val := by rfl
 
 section Measurable
 variable [∀ i, MeasurableSpace (Val i)] [∀ j, MeasurableSpace (Ex j)]
@@ -124,22 +129,22 @@ variable [∀ i, MeasurableSpace (Val i)] [∀ j, MeasurableSpace (Ex j)]
 /-- Measurability of `dropEndo`. -/
 @[fun_prop]
 theorem measurable_dropEndo (k : ι) : Measurable (dropEndo Val k) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
 
 /-- Measurability of `dropExo`. -/
 @[fun_prop]
 theorem measurable_dropExo (k : J) : Measurable (dropExo Ex k) :=
-  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
 
 /-- Measurability of `restrictEndo`. -/
 @[fun_prop]
 theorem measurable_restrictEndo (O : Set ι) : Measurable (restrictEndo Val O) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
 
 /-- Measurability of `restrictExo`. -/
 @[fun_prop]
 theorem measurable_restrictExo (S : Set J) : Measurable (restrictExo Ex S) :=
-  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
 
 end Measurable
 
@@ -367,7 +372,7 @@ theorem IsSolution.iIndepFun_exogenous_of_isProductExogenous {M : CyclicSCM ι J
 map $\tilde{f}_i$ depending only on `(dropEndo Val k x, e)` such that for `M.exMeasure`-almost
 every `e` and all `x`, `x i = M.mech x e i ↔ x i = ftilde (dropEndo Val k x) e`. -/
 def IsEndoParent (M : CyclicSCM ι J Val Ex) (k i : ι) : Prop :=
-  ¬ ∃ ftilde : (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) → (∀ j, Ex j) → Val i,
+  ¬ ∃ ftilde : (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) → (∀ j, Ex j) → Val i,
     Measurable (Function.uncurry ftilde) ∧
     ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i', Val i',
       x i = M.mech x e i ↔ x i = ftilde (dropEndo Val k x) e
@@ -376,7 +381,7 @@ def IsEndoParent (M : CyclicSCM ι J Val Ex) (k i : ι) : Prop :=
 map $\tilde{f}_i$ depending only on `(x, dropExo Ex k e)` such that for `M.exMeasure`-almost
 every `e` and all `x`, `x i = M.mech x e i ↔ x i = ftilde x (dropExo Ex k e)`. -/
 def IsExoParent (M : CyclicSCM ι J Val Ex) (k : J) (i : ι) : Prop :=
-  ¬ ∃ ftilde : (∀ i', Val i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) → Val i,
+  ¬ ∃ ftilde : (∀ i', Val i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) → Val i,
     Measurable (Function.uncurry ftilde) ∧
     ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i', Val i',
       x i = M.mech x e i ↔ x i = ftilde x (dropExo Ex k e)
@@ -425,8 +430,8 @@ function `g : (∀ i : ↥(M.endoParents O \ O), Val i.1) → (∀ j : ↥(M.exo
   (restrictExo Ex (M.exoParents O) e) ↔ restrictEndo Val O x = restrictEndo Val O (M.mech x e)`.
 -/
 def IsUniquelySolvable (M : CyclicSCM ι J Val Ex) (O : Set ι) : Prop :=
-  ∃ g : (∀ i : ↥(M.endoParents O \ O), Val i.1) →
-      (∀ j : ↥(M.exoParents O), Ex j.1) → (∀ i : O, Val i.1),
+  ∃ g : (∀ i : ↥(M.endoParents O \ O), Val i.val) →
+      (∀ j : ↥(M.exoParents O), Ex j.val) → (∀ i : O, Val i.val),
     Measurable (Function.uncurry g) ∧
     ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i, Val i,
       restrictEndo Val O x =
@@ -436,8 +441,8 @@ def IsUniquelySolvable (M : CyclicSCM ι J Val Ex) (O : Set ι) : Prop :=
 /-- Definitional equation for `CyclicSCM.IsUniquelySolvable`. -/
 theorem isUniquelySolvable_def (M : CyclicSCM ι J Val Ex) (O : Set ι) :
     M.IsUniquelySolvable O =
-      (∃ g : (∀ i : ↥(M.endoParents O \ O), Val i.1) →
-          (∀ j : ↥(M.exoParents O), Ex j.1) → (∀ i : O, Val i.1),
+      (∃ g : (∀ i : ↥(M.endoParents O \ O), Val i.val) →
+          (∀ j : ↥(M.exoParents O), Ex j.val) → (∀ i : O, Val i.val),
         Measurable (Function.uncurry g) ∧
         ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i, Val i,
           restrictEndo Val O x =
@@ -463,8 +468,8 @@ theorem nonempty_val_of_isUniquelySolvable_univ {M : CyclicSCM ι J Val Ex}
     (h : M.IsUniquelySolvable Set.univ) : Nonempty (∀ i, Val i) := by
   obtain ⟨g, _, _⟩ := h
   obtain ⟨e₀⟩ := M.nonempty_ex
-  let x_emp : ∀ i : ↥(M.endoParents Set.univ \ Set.univ), Val i.1 :=
-    fun i ↦ False.elim (i.2.2 (Set.mem_univ i.1))
+  let x_emp : ∀ i : ↥(M.endoParents Set.univ \ Set.univ), Val i.val :=
+    fun i ↦ False.elim (i.property.2 (Set.mem_univ i.val))
   exact ⟨fun i ↦ g x_emp (restrictExo Ex (M.exoParents Set.univ) e₀) ⟨i, Set.mem_univ i⟩⟩
 
 /-- Simplicity of `M` guarantees that `∀ i, Val i` is nonempty. -/
@@ -639,62 +644,63 @@ theorem isSimple_doIntervene (M : CyclicSCM ι J Val Ex) (hM : M.IsSimple)
   set M' := M.doIntervene A ξ
   set O' := O \ A
   obtain ⟨g', hg'_meas, hg'_eq⟩ := hM O'
-  let liftEndo : (∀ i : ↥(M'.endoParents O \ O), Val i.1) →
-      (∀ i : ↥(M.endoParents O' \ O'), Val i.1) := fun x₁ k ↦
-    if hkO : k.1 ∈ O then ξ k.1
-    else x₁ ⟨k.1, ⟨by rw [doIntervene_endoParents_eq]; exact k.2.1, hkO⟩⟩
+  let liftEndo : (∀ i : ↥(M'.endoParents O \ O), Val i.val) →
+      (∀ i : ↥(M.endoParents O' \ O'), Val i.val) := fun x₁ k ↦
+    if hkO : k.val ∈ O then ξ k.val
+    else x₁ ⟨k.val, ⟨by rw [doIntervene_endoParents_eq]; exact k.property.1, hkO⟩⟩
   have hliftEndo_meas : Measurable liftEndo := measurable_pi_iff.mpr fun k ↦ by
-    by_cases hkO : k.1 ∈ O
+    by_cases hkO : k.val ∈ O
     · simp only [liftEndo, hkO, ↓reduceDIte]; exact measurable_const
     · simp only [liftEndo, hkO, ↓reduceDIte]; exact measurable_pi_apply _
-  let liftExo : (∀ j : ↥(M'.exoParents O), Ex j.1) → (∀ j : ↥(M.exoParents O'), Ex j.1) :=
-    fun e₁ j ↦ e₁ ⟨j.1, by rw [doIntervene_exoParents_eq]; exact j.2⟩
-  let g : (∀ i : ↥(M'.endoParents O \ O), Val i.1) → (∀ j : ↥(M'.exoParents O), Ex j.1) →
-      (∀ i : O, Val i.1) := fun x₁ e₁ i ↦
-    if hiA : i.1 ∈ A then ξ i.1 else g' (liftEndo x₁) (liftExo e₁) ⟨i.1, ⟨i.2, hiA⟩⟩
+  let liftExo : (∀ j : ↥(M'.exoParents O), Ex j.val) → (∀ j : ↥(M.exoParents O'), Ex j.val) :=
+    fun e₁ j ↦ e₁ ⟨j.val, by rw [doIntervene_exoParents_eq]; exact j.property⟩
+  let g : (∀ i : ↥(M'.endoParents O \ O), Val i.val) → (∀ j : ↥(M'.exoParents O), Ex j.val) →
+      (∀ i : O, Val i.val) := fun x₁ e₁ i ↦
+    if hiA : i.val ∈ A then ξ i.val else g' (liftEndo x₁) (liftExo e₁) ⟨i.val, ⟨i.property, hiA⟩⟩
   refine ⟨g, measurable_pi_iff.mpr fun i ↦ ?_, ?_⟩
   · dsimp only [Function.uncurry, g]
-    by_cases hiA : i.1 ∈ A
+    by_cases hiA : i.val ∈ A
     · simp only [hiA, ↓reduceDIte]; exact measurable_const
     · simp only [hiA, ↓reduceDIte]
-      have hpair : Measurable (fun p : (∀ i' : ↥(M'.endoParents O \ O), Val i'.1) ×
-          (∀ j : ↥(M'.exoParents O), Ex j.1) ↦ (liftEndo p.1, liftExo p.2)) :=
+      have hpair : Measurable (fun p : (∀ i' : ↥(M'.endoParents O \ O), Val i'.val) ×
+          (∀ j : ↥(M'.exoParents O), Ex j.val) ↦ (liftEndo p.1, liftExo p.2)) :=
         (hliftEndo_meas.comp measurable_fst).prodMk
           ((measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).comp measurable_snd)
       exact (measurable_pi_apply _).comp (hg'_meas.comp hpair)
   · filter_upwards [hg'_eq] with e he x
     have hsplit : (restrictEndo Val O x = restrictEndo Val O (M'.mech x e)) ↔
-        (∀ i : O, i.1 ∈ A → x i.1 = ξ i.1) ∧
+        (∀ i : O, i.val ∈ A → x i.val = ξ i.val) ∧
         (restrictEndo Val O' x = restrictEndo Val O' (M.mech x e)) := by
       rw [funext_iff]
       refine ⟨fun hx ↦ ⟨fun i hiA ↦ by
           simpa [M', doIntervene_mech_apply, hiA, restrictEndo] using hx i,
         funext fun i ↦ by
-          simpa [M', doIntervene_mech_apply, i.2.2, restrictEndo] using hx ⟨i.1, i.2.1⟩⟩,
+          simpa [M', doIntervene_mech_apply, i.property.2, restrictEndo] using hx ⟨i.val,
+            i.property.1⟩⟩,
         fun ⟨hxA, hxO'⟩ i ↦ ?_⟩
-      by_cases hiA : i.1 ∈ A
+      by_cases hiA : i.val ∈ A
       · simpa [M', doIntervene_mech_apply, hiA, restrictEndo] using hxA i hiA
       · simpa [M', doIntervene_mech_apply, hiA, restrictEndo] using
-          congr_fun hxO' ⟨i.1, ⟨i.2, hiA⟩⟩
+          congr_fun hxO' ⟨i.val, ⟨i.property, hiA⟩⟩
     have hsplit_g : (restrictEndo Val O x = g (restrictEndo Val (M'.endoParents O \ O) x)
           (restrictExo Ex (M'.exoParents O) e)) ↔
-        (∀ i : O, i.1 ∈ A → x i.1 = ξ i.1) ∧
+        (∀ i : O, i.val ∈ A → x i.val = ξ i.val) ∧
         (restrictEndo Val O' x = g' (liftEndo (restrictEndo Val (M'.endoParents O \ O) x))
           (liftExo (restrictExo Ex (M'.exoParents O) e))) := by
       rw [funext_iff]
       refine ⟨fun hx ↦ ⟨fun i hiA ↦ by
           simpa [g, hiA, restrictEndo] using hx i,
         funext fun i ↦ by
-          simpa [g, i.2.2, restrictEndo] using hx ⟨i.1, i.2.1⟩⟩,
+          simpa [g, i.property.2, restrictEndo] using hx ⟨i.val, i.property.1⟩⟩,
         fun ⟨hxA, hxO'⟩ i ↦ ?_⟩
-      by_cases hiA : i.1 ∈ A
+      by_cases hiA : i.val ∈ A
       · simpa [g, hiA, restrictEndo] using hxA i hiA
-      · simpa [g, hiA, restrictEndo] using congr_fun hxO' ⟨i.1, ⟨i.2, hiA⟩⟩
-    have hlift_eq_fn : (∀ i : O, i.1 ∈ A → x i.1 = ξ i.1) →
+      · simpa [g, hiA, restrictEndo] using congr_fun hxO' ⟨i.val, ⟨i.property, hiA⟩⟩
+    have hlift_eq_fn : (∀ i : O, i.val ∈ A → x i.val = ξ i.val) →
         liftEndo (restrictEndo Val (M'.endoParents O \ O) x) =
           restrictEndo Val (M.endoParents O' \ O') x := fun hxA ↦ by
       ext k; dsimp only [liftEndo, restrictEndo]; split_ifs with hkO
-      · exact (hxA ⟨k.1, hkO⟩ (by by_contra hnot; exact k.2.2 ⟨hkO, hnot⟩)).symm
+      · exact (hxA ⟨k.val, hkO⟩ (by by_contra hnot; exact k.property.2 ⟨hkO, hnot⟩)).symm
       · rfl
     have hlift_exo : liftExo (restrictExo Ex (M'.exoParents O) e) =
         restrictExo Ex (M.exoParents O') e := rfl
@@ -720,9 +726,9 @@ private theorem measurable_twinJoin_right {ι : Type*} {Val : ι → Type*}
 private theorem twin_not_isEndoParent_inl_inr (M : CyclicSCM ι J Val Ex) (k i : ι) :
     ¬ M.twin.IsEndoParent (Sum.inr k) (Sum.inl i) := by
   intro h; apply h
-  let ft : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.1) → (∀ j, Ex j) → Val i :=
+  let ft : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.val) → (∀ j, Ex j) → Val i :=
     fun u' e ↦ M.mech (fun i' ↦ u' ⟨Sum.inl i', by simp⟩) e i
-  have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.1) ×
+  have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.val) ×
       (∀ j, Ex j) ↦ ((fun i' ↦ p.1 ⟨Sum.inl i', by simp⟩), p.2)) :=
     (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
       measurable_snd
@@ -732,9 +738,9 @@ private theorem twin_not_isEndoParent_inl_inr (M : CyclicSCM ι J Val Ex) (k i :
 private theorem twin_not_isEndoParent_inr_inl (M : CyclicSCM ι J Val Ex) (k i : ι) :
     ¬ M.twin.IsEndoParent (Sum.inl k) (Sum.inr i) := by
   intro h; apply h
-  let ft : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.1) → (∀ j, Ex j) → Val i :=
+  let ft : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.val) → (∀ j, Ex j) → Val i :=
     fun u' e ↦ M.mech (fun i' ↦ u' ⟨Sum.inr i', by simp⟩) e i
-  have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.1) ×
+  have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.val) ×
       (∀ j, Ex j) ↦ ((fun i' ↦ p.1 ⟨Sum.inr i', by simp⟩), p.2)) :=
     (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
       measurable_snd
@@ -747,19 +753,20 @@ private theorem twin_isEndoParent_inl_inl (M : CyclicSCM ι J Val Ex)
   obtain ⟨x₀⟩ := hval
   constructor
   · intro h ⟨ft, hftm, hfta⟩; apply h
-    have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.1) ×
-        (∀ j, Ex j) ↦ ((fun i' : {i' : ι // i' ≠ k} ↦ p.1 ⟨.inl i'.1, by simp [i'.2]⟩), p.2)) :=
+    have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.val) ×
+        (∀ j, Ex j) ↦ ((fun i' : {i' : ι // i' ≠
+          k} ↦ p.1 ⟨.inl i'.val, by simp [i'.property]⟩), p.2)) :=
       (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
         measurable_snd
-    refine ⟨fun u' e ↦ ft (fun i' ↦ u' ⟨.inl i'.1, by simp [i'.2]⟩) e, hftm.comp hcomp, ?_⟩
+    refine ⟨fun u' e ↦ ft (fun i' ↦ u' ⟨.inl i'.val, by simp [i'.property]⟩) e, hftm.comp hcomp, ?_⟩
     filter_upwards [hfta] with e he u
     exact he (fun i' ↦ u (.inl i'))
   · intro h ⟨ft', hftm, hfta⟩; apply h
-    let lift : (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) →
-        ∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.1 := fun x' m ↦ match m with
+    let lift : (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) →
+        ∀ m : {m : ι ⊕ ι // m ≠ Sum.inl k}, twinVal Val m.val := fun x' m ↦ match m with
       | ⟨.inl i', hi'⟩ => x' ⟨i', fun h' ↦ hi' (congrArg Sum.inl h')⟩
       | ⟨.inr i', _⟩ => x₀ i'
-    have hlift : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) × (∀ j, Ex j) ↦
+    have hlift : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) × (∀ j, Ex j) ↦
         (lift p.1, p.2)) := by
       refine Measurable.prodMk (measurable_pi_iff.mpr ?_) measurable_snd
       rintro ⟨(i' | i'), hi'⟩
@@ -778,19 +785,20 @@ private theorem twin_isEndoParent_inr_inr (M : CyclicSCM ι J Val Ex)
   obtain ⟨x₀⟩ := hval
   constructor
   · intro h ⟨ft, hftm, hfta⟩; apply h
-    have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.1) ×
-        (∀ j, Ex j) ↦ ((fun i' : {i' : ι // i' ≠ k} ↦ p.1 ⟨.inr i'.1, by simp [i'.2]⟩), p.2)) :=
+    have hcomp : Measurable (fun p : (∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.val) ×
+        (∀ j, Ex j) ↦ ((fun i' : {i' : ι // i' ≠
+          k} ↦ p.1 ⟨.inr i'.val, by simp [i'.property]⟩), p.2)) :=
       (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
         measurable_snd
-    refine ⟨fun u' e ↦ ft (fun i' ↦ u' ⟨.inr i'.1, by simp [i'.2]⟩) e, hftm.comp hcomp, ?_⟩
+    refine ⟨fun u' e ↦ ft (fun i' ↦ u' ⟨.inr i'.val, by simp [i'.property]⟩) e, hftm.comp hcomp, ?_⟩
     filter_upwards [hfta] with e he u
     exact he (fun i' ↦ u (.inr i'))
   · intro h ⟨ft', hftm, hfta⟩; apply h
-    let lift : (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) →
-        ∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.1 := fun x' m ↦ match m with
+    let lift : (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) →
+        ∀ m : {m : ι ⊕ ι // m ≠ Sum.inr k}, twinVal Val m.val := fun x' m ↦ match m with
       | ⟨.inl i', _⟩ => x₀ i'
       | ⟨.inr i', hi'⟩ => x' ⟨i', fun h' ↦ hi' (congrArg Sum.inr h')⟩
-    have hlift : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) × (∀ j, Ex j) ↦
+    have hlift : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) × (∀ j, Ex j) ↦
         (lift p.1, p.2)) := by
       refine Measurable.prodMk (measurable_pi_iff.mpr ?_) measurable_snd
       rintro ⟨(i' | i'), hi'⟩
@@ -810,7 +818,7 @@ private theorem twin_isExoParent_inl (M : CyclicSCM ι J Val Ex)
   constructor
   · intro h ⟨ft, hftm, hfta⟩; apply h
     have hcomp : Measurable (fun p : (∀ m : ι ⊕ ι, twinVal Val m) ×
-        (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) ↦ ((fun i' ↦ p.1 (.inl i')), p.2)) :=
+        (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) ↦ ((fun i' ↦ p.1 (.inl i')), p.2)) :=
       (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
         measurable_snd
     refine ⟨fun u e' ↦ ft (fun i' ↦ u (.inl i')) e', hftm.comp hcomp, ?_⟩
@@ -829,7 +837,7 @@ private theorem twin_isExoParent_inr (M : CyclicSCM ι J Val Ex)
   constructor
   · intro h ⟨ft, hftm, hfta⟩; apply h
     have hcomp : Measurable (fun p : (∀ m : ι ⊕ ι, twinVal Val m) ×
-        (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) ↦ ((fun i' ↦ p.1 (.inr i')), p.2)) :=
+        (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) ↦ ((fun i' ↦ p.1 (.inr i')), p.2)) :=
       (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
         measurable_snd
     refine ⟨fun u e' ↦ ft (fun i' ↦ u (.inr i')) e', hftm.comp hcomp, ?_⟩
@@ -874,30 +882,30 @@ theorem isSimple_twin (M : CyclicSCM ι J Val Ex) (hM : M.IsSimple) :
     ⟨Sum.inl i, hi, (twin_isExoParent_inl M hval j i).mpr hpar⟩
   have hexo_sub₂ : M.exoParents O₂ ⊆ M.twin.exoParents O := fun j ⟨i, hi, hpar⟩ ↦
     ⟨Sum.inr i, hi, (twin_isExoParent_inr M hval j i).mpr hpar⟩
-  let split₁ : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.1) →
-      (∀ i : ↥(M.endoParents O₁ \ O₁), Val i.1) :=
-    fun u i ↦ u ⟨Sum.inl i.1, (hendo_inl i.1).mpr i.2⟩
-  let split₂ : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.1) →
-      (∀ i : ↥(M.endoParents O₂ \ O₂), Val i.1) :=
-    fun u i ↦ u ⟨Sum.inr i.1, (hendo_inr i.1).mpr i.2⟩
-  let splitE₁ : (∀ j : ↥(M.twin.exoParents O), Ex j.1) → (∀ j : ↥(M.exoParents O₁), Ex j.1) :=
-    fun e j ↦ e ⟨j.1, hexo_sub₁ j.2⟩
-  let splitE₂ : (∀ j : ↥(M.twin.exoParents O), Ex j.1) → (∀ j : ↥(M.exoParents O₂), Ex j.1) :=
-    fun e j ↦ e ⟨j.1, hexo_sub₂ j.2⟩
-  let g : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.1) →
-      (∀ j : ↥(M.twin.exoParents O), Ex j.1) → (∀ m : O, twinVal Val m.1) :=
+  let split₁ : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.val) →
+      (∀ i : ↥(M.endoParents O₁ \ O₁), Val i.val) :=
+    fun u i ↦ u ⟨Sum.inl i.val, (hendo_inl i.val).mpr i.property⟩
+  let split₂ : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.val) →
+      (∀ i : ↥(M.endoParents O₂ \ O₂), Val i.val) :=
+    fun u i ↦ u ⟨Sum.inr i.val, (hendo_inr i.val).mpr i.property⟩
+  let splitE₁ : (∀ j : ↥(M.twin.exoParents O), Ex j.val) → (∀ j : ↥(M.exoParents O₁), Ex j.val) :=
+    fun e j ↦ e ⟨j.val, hexo_sub₁ j.property⟩
+  let splitE₂ : (∀ j : ↥(M.twin.exoParents O), Ex j.val) → (∀ j : ↥(M.exoParents O₂), Ex j.val) :=
+    fun e j ↦ e ⟨j.val, hexo_sub₂ j.property⟩
+  let g : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.val) →
+      (∀ j : ↥(M.twin.exoParents O), Ex j.val) → (∀ m : O, twinVal Val m.val) :=
     fun u e ↦ fun | ⟨Sum.inl i, hi⟩ => g₁ (split₁ u) (splitE₁ e) ⟨i, hi⟩
                   | ⟨Sum.inr i, hi⟩ => g₂ (split₂ u) (splitE₂ e) ⟨i, hi⟩
   refine ⟨g, ?_, ?_⟩
   · rw [measurable_pi_iff]
     rintro ⟨(i | i), hi⟩
-    · have hp : Measurable (fun p : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.1) ×
-          (∀ j : ↥(M.twin.exoParents O), Ex j.1) ↦ (split₁ p.1, splitE₁ p.2)) :=
+    · have hp : Measurable (fun p : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.val) ×
+          (∀ j : ↥(M.twin.exoParents O), Ex j.val) ↦ (split₁ p.1, splitE₁ p.2)) :=
         (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
           (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_snd)
       exact (measurable_pi_apply ⟨i, hi⟩).comp (hg₁_meas.comp hp)
-    · have hp : Measurable (fun p : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.1) ×
-          (∀ j : ↥(M.twin.exoParents O), Ex j.1) ↦ (split₂ p.1, splitE₂ p.2)) :=
+    · have hp : Measurable (fun p : (∀ m : ↥(M.twin.endoParents O \ O), twinVal Val m.val) ×
+          (∀ j : ↥(M.twin.exoParents O), Ex j.val) ↦ (split₂ p.1, splitE₂ p.2)) :=
         (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
           (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_snd)
       exact (measurable_pi_apply ⟨i, hi⟩).comp (hg₂_meas.comp hp)
@@ -908,8 +916,8 @@ theorem isSimple_twin (M : CyclicSCM ι J Val Ex) (hM : M.IsSimple) :
         restrictEndo (twinVal Val) O u = restrictEndo (twinVal Val) O (M.twin.mech u e) ↔
         restrictEndo Val O₁ x₁ = restrictEndo Val O₁ (M.mech x₁ e) ∧
         restrictEndo Val O₂ x₂ = restrictEndo Val O₂ (M.mech x₂ e) := by
-      refine ⟨fun h ↦ ⟨funext fun i ↦ congr_fun h ⟨Sum.inl i.1, i.2⟩,
-        funext fun i ↦ congr_fun h ⟨Sum.inr i.1, i.2⟩⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+      refine ⟨fun h ↦ ⟨funext fun i ↦ congr_fun h ⟨Sum.inl i.val, i.property⟩,
+        funext fun i ↦ congr_fun h ⟨Sum.inr i.val, i.property⟩⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
       funext m; rcases m with ⟨(i | i), hi⟩
       · exact congr_fun h1 ⟨i, hi⟩
       · exact congr_fun h2 ⟨i, hi⟩
@@ -922,8 +930,8 @@ theorem isSimple_twin (M : CyclicSCM ι J Val Ex) (hM : M.IsSimple) :
         restrictEndo Val O₂ x₂ =
           g₂ (restrictEndo Val (M.endoParents O₂ \ O₂) x₂) (restrictExo Ex (M.exoParents O₂) e) :=
       by
-      refine ⟨fun h ↦ ⟨funext fun i ↦ congr_fun h ⟨Sum.inl i.1, i.2⟩,
-        funext fun i ↦ congr_fun h ⟨Sum.inr i.1, i.2⟩⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+      refine ⟨fun h ↦ ⟨funext fun i ↦ congr_fun h ⟨Sum.inl i.val, i.property⟩,
+        funext fun i ↦ congr_fun h ⟨Sum.inr i.val, i.property⟩⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
       funext m; rcases m with ⟨(i | i), hi⟩
       · exact congr_fun h1 ⟨i, hi⟩
       · exact congr_fun h2 ⟨i, hi⟩
@@ -937,12 +945,12 @@ private theorem isEndoParent_imp_of_measurableEquiv {Val₁ Val₂ : ι → Type
     {k i : ι} (h : M₂.IsEndoParent k i) : M₁.IsEndoParent k i := by
   rintro ⟨ft₁, hft₁_meas, hft₁_ae⟩
   apply h
-  let ft₂ : (∀ i' : {i' : ι // i' ≠ k}, Val₂ i'.1) → (∀ j, Ex j) → Val₂ i :=
-    fun x' e ↦ eVal i (ft₁ (fun i' ↦ (eVal i'.1).symm (x' i')) e)
-  have hcomp : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val₂ i'.1) × (∀ j, Ex j) ↦
-      ((fun i' : {i' : ι // i' ≠ k} ↦ (eVal i'.1).symm (p.1 i')), p.2)) :=
+  let ft₂ : (∀ i' : {i' : ι // i' ≠ k}, Val₂ i'.val) → (∀ j, Ex j) → Val₂ i :=
+    fun x' e ↦ eVal i (ft₁ (fun i' ↦ (eVal i'.val).symm (x' i')) e)
+  have hcomp : Measurable (fun p : (∀ i' : {i' : ι // i' ≠ k}, Val₂ i'.val) × (∀ j, Ex j) ↦
+      ((fun i' : {i' : ι // i' ≠ k} ↦ (eVal i'.val).symm (p.1 i')), p.2)) :=
     (measurable_pi_iff.mpr fun i' ↦
-      (eVal i'.1).symm.measurable.comp ((measurable_pi_apply i').comp measurable_fst)).prodMk
+      (eVal i'.val).symm.measurable.comp ((measurable_pi_apply i').comp measurable_fst)).prodMk
       measurable_snd
   refine ⟨ft₂, (eVal i).measurable.comp (hft₁_meas.comp hcomp), ?_⟩
   rw [hex]
@@ -950,7 +958,7 @@ private theorem isEndoParent_imp_of_measurableEquiv {Val₁ Val₂ : ι → Type
   let x : ∀ i', Val₁ i' := fun i' ↦ (eVal i').symm (y i')
   have hy_eq : y = fun i' ↦ eVal i' (x i') := by funext i'; simp [x]
   have hdrop : (fun i' : {i' : ι // i' ≠ k} ↦
-      (eVal i'.1).symm (dropEndo Val₂ k (fun i' ↦ eVal i' (x i')) i')) = dropEndo Val₁ k x := by
+      (eVal i'.val).symm (dropEndo Val₂ k (fun i' ↦ eVal i' (x i')) i')) = dropEndo Val₁ k x := by
     ext i'; simp [dropEndo]
   rw [hy_eq, hmech x e i]
   dsimp only [ft₂]
@@ -965,9 +973,9 @@ private theorem isExoParent_imp_of_measurableEquiv {Val₁ Val₂ : ι → Type*
     {k : J} {i : ι} (h : M₂.IsExoParent k i) : M₁.IsExoParent k i := by
   rintro ⟨ft₁, hft₁_meas, hft₁_ae⟩
   apply h
-  let ft₂ : (∀ i', Val₂ i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) → Val₂ i :=
+  let ft₂ : (∀ i', Val₂ i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) → Val₂ i :=
     fun y e' ↦ eVal i (ft₁ (fun i' ↦ (eVal i').symm (y i')) e')
-  have hcomp : Measurable (fun p : (∀ i', Val₂ i') × (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) ↦
+  have hcomp : Measurable (fun p : (∀ i', Val₂ i') × (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) ↦
       ((fun i' ↦ (eVal i').symm (p.1 i')), p.2)) :=
     (measurable_pi_iff.mpr fun i' ↦
       (eVal i').symm.measurable.comp ((measurable_pi_apply i').comp measurable_fst)).prodMk
@@ -1011,24 +1019,24 @@ theorem IsSimple.of_measurableEquiv {Val₁ Val₂ : ι → Type*}
   have hX_set : M₂.exoParents O = M₁.exoParents O := by
     ext k; simp only [mem_exoParents_iff, hexo_iff]
   obtain ⟨g₁, hg₁_meas, hg₁_eq⟩ := hM₁ O
-  let lift₁ : (∀ i : ↥(M₂.endoParents O \ O), Val₂ i.1) →
-      (∀ i : ↥(M₁.endoParents O \ O), Val₁ i.1) :=
-    fun y₁ k ↦ (eVal k.1).symm (y₁ ⟨k.1, ⟨by rw [hE_set]; exact k.2.1, k.2.2⟩⟩)
-  let liftE₁ : (∀ j : ↥(M₂.exoParents O), Ex j.1) → (∀ j : ↥(M₁.exoParents O), Ex j.1) :=
-    fun e₁ j ↦ e₁ ⟨j.1, by rw [hX_set]; exact j.2⟩
-  let g₂ : (∀ i : ↥(M₂.endoParents O \ O), Val₂ i.1) →
-      (∀ j : ↥(M₂.exoParents O), Ex j.1) → (∀ i : O, Val₂ i.1) :=
-    fun y₁ e₁ i ↦ eVal i.1 (g₁ (lift₁ y₁) (liftE₁ e₁) i)
+  let lift₁ : (∀ i : ↥(M₂.endoParents O \ O), Val₂ i.val) →
+      (∀ i : ↥(M₁.endoParents O \ O), Val₁ i.val) :=
+    fun y₁ k ↦ (eVal k.val).symm (y₁ ⟨k.val, ⟨by rw [hE_set]; exact k.property.1, k.property.2⟩⟩)
+  let liftE₁ : (∀ j : ↥(M₂.exoParents O), Ex j.val) → (∀ j : ↥(M₁.exoParents O), Ex j.val) :=
+    fun e₁ j ↦ e₁ ⟨j.val, by rw [hX_set]; exact j.property⟩
+  let g₂ : (∀ i : ↥(M₂.endoParents O \ O), Val₂ i.val) →
+      (∀ j : ↥(M₂.exoParents O), Ex j.val) → (∀ i : O, Val₂ i.val) :=
+    fun y₁ e₁ i ↦ eVal i.val (g₁ (lift₁ y₁) (liftE₁ e₁) i)
   refine ⟨g₂, ?_, ?_⟩
   · have hcomp : Measurable (fun p :
-        (∀ i' : ↥(M₂.endoParents O \ O), Val₂ i'.1) × (∀ j : ↥(M₂.exoParents O), Ex j.1) ↦
+        (∀ i' : ↥(M₂.endoParents O \ O), Val₂ i'.val) × (∀ j : ↥(M₂.exoParents O), Ex j.val) ↦
         (lift₁ p.1, liftE₁ p.2)) :=
-      (measurable_pi_iff.mpr fun k ↦ (eVal k.1).symm.measurable.comp
-        ((measurable_pi_apply (⟨k.1, ⟨by rw [hE_set]; exact k.2.1, k.2.2⟩⟩ :
+      (measurable_pi_iff.mpr fun k ↦ (eVal k.val).symm.measurable.comp
+        ((measurable_pi_apply (⟨k.val, ⟨by rw [hE_set]; exact k.property.1, k.property.2⟩⟩ :
           ↥(M₂.endoParents O \ O))).comp measurable_fst)).prodMk
         (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_snd)
     rw [measurable_pi_iff]; intro i
-    exact (eVal i.1).measurable.comp ((measurable_pi_apply i).comp (hg₁_meas.comp hcomp))
+    exact (eVal i.val).measurable.comp ((measurable_pi_apply i).comp (hg₁_meas.comp hcomp))
   · rw [hex]
     filter_upwards [hg₁_eq] with e he y
     let x : ∀ i, Val₁ i := fun i ↦ (eVal i).symm (y i)
@@ -1037,17 +1045,17 @@ theorem IsSimple.of_measurableEquiv {Val₁ Val₂ : ι → Type*}
         restrictEndo Val₁ (M₁.endoParents O \ O) x := by ext k; simp [lift₁, restrictEndo, x]
     have hg₂_eq : g₂ (restrictEndo Val₂ (M₂.endoParents O \ O) y)
           (restrictExo Ex (M₂.exoParents O) e) =
-        fun i ↦ eVal i.1 (g₁ (restrictEndo Val₁ (M₁.endoParents O \ O) x)
+        fun i ↦ eVal i.val (g₁ (restrictEndo Val₁ (M₁.endoParents O \ O) x)
           (restrictExo Ex (M₁.exoParents O) e) i) := by ext i; dsimp only [g₂]; rw [hlift_eq]; rfl
     rw [hg₂_eq, hy, funext_iff, funext_iff]
     have he_x := he x; rw [funext_iff, funext_iff] at he_x
     exact ⟨fun hL i ↦ by
-      simpa [restrictEndo, hmech x e i.1] using
-        congrArg (eVal i.1) (he_x.mp (fun k ↦ (eVal k.1).injective (hL k)) i),
+      simpa [restrictEndo, hmech x e i.val] using
+        congrArg (eVal i.val) (he_x.mp (fun k ↦ (eVal k.val).injective (hL k)) i),
       fun hR i ↦ by
       simpa [restrictEndo] using
-        congrArg (eVal i.1) (he_x.mpr (fun k ↦ (eVal k.1).injective
-          (by simpa [restrictEndo, hmech x e k.1] using hR k)) i)⟩
+        congrArg (eVal i.val) (he_x.mpr (fun k ↦ (eVal k.val).injective
+          (by simpa [restrictEndo, hmech x e k.val] using hR k)) i)⟩
 
 /-- **Closure of constant-fiber simple cyclic SCMs under `twinConst`**: if `M` is simple,
 then `M.twinConst` is simple. -/
@@ -1068,8 +1076,8 @@ theorem exists_solutionMap_of_isUniquelySolvable_univ {M : CyclicSCM ι J Val Ex
       Measurable g ∧
       ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i, Val i, x = g e ↔ x = M.mech x e := by
   obtain ⟨g₀, hg₀_meas, hg₀_eq⟩ := h
-  let x_emp : ∀ i : ↥(M.endoParents Set.univ \ Set.univ), Val i.1 :=
-    fun i ↦ False.elim (i.2.2 (Set.mem_univ i.1))
+  let x_emp : ∀ i : ↥(M.endoParents Set.univ \ Set.univ), Val i.val :=
+    fun i ↦ False.elim (i.property.2 (Set.mem_univ i.val))
   let g : (∀ j, Ex j) → (∀ i, Val i) :=
     fun e i ↦ g₀ x_emp (restrictExo Ex (M.exoParents Set.univ) e) ⟨i, Set.mem_univ i⟩
   have hcomp : Measurable (fun e : ∀ j, Ex j ↦
@@ -1081,15 +1089,15 @@ theorem exists_solutionMap_of_isUniquelySolvable_univ {M : CyclicSCM ι J Val Ex
   filter_upwards [hg₀_eq] with e he x
   have he' := he x
   have he_emp : restrictEndo Val (M.endoParents Set.univ \ Set.univ) x = x_emp := by
-    ext i; exact False.elim (i.2.2 (Set.mem_univ i.1))
+    ext i; exact False.elim (i.property.2 (Set.mem_univ i.val))
   rw [he_emp] at he'
   constructor <;> intro hx
   · have hLHS : restrictEndo Val Set.univ x =
         g₀ x_emp (restrictExo Ex (M.exoParents Set.univ) e) := by
-      ext i; simpa [g, restrictEndo] using congr_fun hx i.1
+      ext i; simpa [g, restrictEndo] using congr_fun hx i.val
     ext i; exact congr_fun (he'.mp hLHS) ⟨i, Set.mem_univ i⟩
   · have hRHS : restrictEndo Val Set.univ x = restrictEndo Val Set.univ (M.mech x e) := by
-      ext i; exact congr_fun hx i.1
+      ext i; exact congr_fun hx i.val
     ext i; simpa [g, restrictEndo] using congr_fun (he'.mpr hRHS) ⟨i, Set.mem_univ i⟩
 
 /-- Any solution `(X, E)` of an SCM admitting a global solution map `g` satisfies
@@ -1142,7 +1150,7 @@ private theorem endo_nonparent_finset_reduction (M : CyclicSCM ι J Val Ex) (O :
     intro hF
     have hk_notO : k ∉ O := (hF k (Finset.mem_insert_self k F)).1
     have h_step : ∀ i ∈ O, ∃ ftilde :
-        (∀ i' : {i' : ι // i' ≠ k}, Val i'.1) → (∀ j, Ex j) → Val i,
+        (∀ i' : {i' : ι // i' ≠ k}, Val i'.val) → (∀ j, Ex j) → Val i,
         Measurable (Function.uncurry ftilde) ∧
         ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i', Val i',
           x i = M.mech x e i ↔ x i = ftilde (dropEndo Val k x) e := fun i hi ↦ by
@@ -1150,12 +1158,12 @@ private theorem endo_nonparent_finset_reduction (M : CyclicSCM ι J Val Ex) (O :
       unfold IsEndoParent at hnp; push Not at hnp; exact hnp
     choose ftilde _ hftilde_ae using h_step
     have h_all : ∀ᵐ e ∂M.exMeasure, ∀ i : O, ∀ x : ∀ i', Val i',
-        x i.1 = M.mech x e i.1 ↔ x i.1 = ftilde i.1 i.2 (dropEndo Val k x) e :=
-      ae_all_iff.mpr fun i ↦ hftilde_ae i.1 i.2
+        x i.val = M.mech x e i.val ↔ x i.val = ftilde i.val i.property (dropEndo Val k x) e :=
+      ae_all_iff.mpr fun i ↦ hftilde_ae i.val i.property
     filter_upwards [ih fun k' hk' ↦ hF k' (Finset.mem_insert_of_mem hk'), h_all] with e he_ih he_k x
     have hdrop_eq : ∀ y : ∀ i', Val i',
         dropEndo Val k (Function.update y k (x₀ k)) = dropEndo Val k y := fun y ↦ by
-      ext i'; simp [dropEndo, Function.update_of_ne i'.2]
+      ext i'; simp [dropEndo, Function.update_of_ne i'.property]
     have hpatch_eq : patchFinsetEndo (insert k F) x x₀ =
         Function.update (patchFinsetEndo F x x₀) k (x₀ k) := by
       ext i; by_cases hik : i = k
@@ -1178,9 +1186,9 @@ private theorem ae_update_of_measure_pi_full (P : ∀ j, Measure (Ex j))
     (hS_meas : MeasurableSet S) (hS_full : Measure.pi P Sᶜ = 0) :
     ∀ᵐ a ∂(P k), Measure.pi P {e | Function.update e k a ∉ S} = 0 := by
   let eqv := MeasurableEquiv.piEquivPiSubtypeProd Ex (fun j ↦ j = k)
-  let eqk : (∀ j : {j : J // j = k}, Ex j.1) ≃ᵐ Ex k :=
+  let eqk : (∀ j : {j : J // j = k}, Ex j.val) ≃ᵐ Ex k :=
     { toFun := fun v ↦ v ⟨k, rfl⟩
-      invFun := fun a j ↦ j.2.symm ▸ a
+      invFun := fun a j ↦ j.property.symm ▸ a
       left_inv := fun v ↦ by ext ⟨j, hj⟩; subst hj; rfl
       right_inv := fun _ ↦ rfl
       measurable_toFun := measurable_pi_apply (⟨k, rfl⟩ : {j : J // j = k})
@@ -1189,12 +1197,12 @@ private theorem ae_update_of_measure_pi_full (P : ∀ j, Measure (Ex j))
   have hmp := measurePreserving_piEquivPiSubtypeProd P (fun j ↦ j = k)
   have hmeas_fst := measurePreserving_fst.comp hmp
   have hmeas_snd := measurePreserving_snd.comp hmp
-  let μ₁ : Measure (∀ j : {j : J // j = k}, Ex j.1) := (Measure.pi P).map (Prod.fst ∘ eqv)
-  let μ₂ : Measure (∀ j : {j : J // ¬ j = k}, Ex j.1) := (Measure.pi P).map (Prod.snd ∘ eqv)
+  let μ₁ : Measure (∀ j : {j : J // j = k}, Ex j.val) := (Measure.pi P).map (Prod.fst ∘ eqv)
+  let μ₂ : Measure (∀ j : {j : J // ¬ j = k}, Ex j.val) := (Measure.pi P).map (Prod.snd ∘ eqv)
   have : IsProbabilityMeasure μ₂ := by
     change IsProbabilityMeasure ((Measure.pi P).map (Prod.snd ∘ eqv))
     rw [hmeas_snd.map_eq]; infer_instance
-  let T : Set ((∀ j : {j : J // j = k}, Ex j.1) × (∀ j : {j : J // ¬ j = k}, Ex j.1)) :=
+  let T : Set ((∀ j : {j : J // j = k}, Ex j.val) × (∀ j : {j : J // ¬ j = k}, Ex j.val)) :=
     eqv.symm ⁻¹' Sᶜ
   have hT_meas : MeasurableSet T := hS_meas.compl.preimage eqv.symm.measurable
   have hT_null : (μ₁.prod μ₂) T = 0 := by
@@ -1250,7 +1258,7 @@ private theorem exo_nonparent_finset_reduction (M : CyclicSCM ι J Val Ex)
     obtain ⟨e₀_F, G_F, hGF_meas, hGF_null, hGF_eq⟩ :=
       ih fun k' hk' ↦ hF k' (Finset.mem_insert_of_mem hk')
     have h_step : ∀ i ∈ O, ∃ ftilde :
-        (∀ i', Val i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.1) → Val i,
+        (∀ i', Val i') → (∀ j' : {j' : J // j' ≠ k}, Ex j'.val) → Val i,
         Measurable (Function.uncurry ftilde) ∧
         ∀ᵐ e ∂M.exMeasure, ∀ x : ∀ i', Val i',
           x i = M.mech x e i ↔ x i = ftilde x (dropExo Ex k e) := fun i hi ↦ by
@@ -1258,8 +1266,8 @@ private theorem exo_nonparent_finset_reduction (M : CyclicSCM ι J Val Ex)
       unfold IsExoParent at hnp; push Not at hnp; exact hnp
     choose ftilde _ hftilde_ae using h_step
     have h_all : ∀ᵐ e ∂(Measure.pi P), ∀ i : O, ∀ x : ∀ i', Val i',
-        x i.1 = M.mech x e i.1 ↔ x i.1 = ftilde i.1 i.2 x (dropExo Ex k e) := by
-      rw [← hex, ae_all_iff]; exact fun i ↦ hftilde_ae i.1 i.2
+        x i.val = M.mech x e i.val ↔ x i.val = ftilde i.val i.property x (dropExo Ex k e) := by
+      rw [← hex, ae_all_iff]; exact fun i ↦ hftilde_ae i.val i.property
     obtain ⟨N_k, hNk_sub, hNk_meas, hNk_null⟩ :=
       exists_measurable_superset_of_null (ae_iff.mp h_all)
     let W : Set (∀ j, Ex j) := G_F ∩ N_kᶜ
@@ -1280,14 +1288,14 @@ private theorem exo_nonparent_finset_reduction (M : CyclicSCM ι J Val Ex)
     let e₀ : ∀ j, Ex j := Function.update e₀_F k a₀
     refine ⟨e₀, G, hW_meas.inter (hW_meas.preimage hupd_meas), hG_null, fun e heG x ↦ ?_⟩
     have h_drop : dropExo Ex k (upd e) = dropExo Ex k e := by
-      ext j'; simp [dropExo, upd, Function.update_of_ne j'.2]
+      ext j'; simp [dropExo, upd, Function.update_of_ne j'.property]
     have h_step_k :
         (∀ i ∈ O, x i = M.mech x e i) ↔ (∀ i ∈ O, x i = M.mech x (upd e) i) := by
-      have he_char : ∀ i : O, x i.1 = M.mech x e i.1 ↔
-          x i.1 = ftilde i.1 i.2 x (dropExo Ex k e) := by
+      have he_char : ∀ i : O, x i.val = M.mech x e i.val ↔
+          x i.val = ftilde i.val i.property x (dropExo Ex k e) := by
         by_contra hcon; exact heG.1.2 (hNk_sub fun h ↦ hcon fun i ↦ h i x)
-      have he1_char : ∀ i : O, x i.1 = M.mech x (upd e) i.1 ↔
-          x i.1 = ftilde i.1 i.2 x (dropExo Ex k (upd e)) := by
+      have he1_char : ∀ i : O, x i.val = M.mech x (upd e) i.val ↔
+          x i.val = ftilde i.val i.property x (dropExo Ex k (upd e)) := by
         by_contra hcon; exact heG.2.2 (hNk_sub fun h ↦ hcon fun i ↦ h i x)
       constructor <;> intro h i hi
       · have h1 := (he_char ⟨i, hi⟩).mp (h i hi); rw [← h_drop] at h1
@@ -1427,10 +1435,10 @@ theorem exists_cyclicSCM_isSimple_witness :
         constructor <;> intro hx <;> ext i <;> fin_cases i <;> simp_all [twoVarCyclicSolMap]
       constructor <;> intro hx
       · have hx0 : x = 0 := by ext i; fin_cases i <;> exact congr_fun hx ⟨_, by simp⟩
-        ext i; simpa [twoVarCyclicSCM_mech] using congr_fun (hsol.mp hx0) i.1
+        ext i; simpa [twoVarCyclicSCM_mech] using congr_fun (hsol.mp hx0) i.val
       · have hx0 : x = twoVarCyclicMech x 0 := by
           ext i; fin_cases i <;> simpa [twoVarCyclicSCM_mech] using congr_fun hx ⟨_, by simp⟩
-        ext i; exact congr_fun (hsol.mpr hx0) i.1
+        ext i; exact congr_fun (hsol.mpr hx0) i.val
     · have hO : O = ({0} : Set (Fin 2)) := by ext i; fin_cases i <;> simp [h0, h1]
       subst hO
       refine ⟨fun x₁ _ _ ↦ (1 / 2 : ℝ) * x₁ ⟨1, h1_in_endo0, by simp⟩,
@@ -1447,7 +1455,8 @@ theorem exists_cyclicSCM_isSimple_witness :
       simp [funext_iff, twoVarCyclicSCM_mech, twoVarCyclicMech]
     · have hO : O = ∅ := by ext i; fin_cases i <;> simp [h0, h1]
       subst hO
-      refine ⟨fun _ _ i ↦ False.elim i.2, measurable_pi_iff.mpr fun i ↦ False.elim i.2,
+      refine ⟨fun _ _ i ↦ False.elim i.property,
+        measurable_pi_iff.mpr fun i ↦ False.elim i.property,
         Filter.Eventually.of_forall fun _ _ ↦ by simp only [funext_iff, IsEmpty.forall_iff]⟩
   · refine ⟨measurable_pi_iff.mpr fun i ↦ ?_, ⟨aemeasurable_id, Measure.map_id⟩,
       Filter.Eventually.of_forall fun e ↦ (twoVarCyclic_fixed_iff (twoVarCyclicSolMap e) e).mp rfl⟩

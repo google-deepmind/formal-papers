@@ -128,17 +128,17 @@ theorem implicitMidpointTableau_isSpecialSymplecticTableau :
 
 /-- The 2-stage, 4th-order Gauss–Legendre Runge–Kutta Butcher tableau. -/
 noncomputable def gaussLegendreTwoTableau : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 1 / 4 | 0, 1 => 1 / 4 - Real.sqrt 3 / 6
     | 1, 0 => 1 / 4 + Real.sqrt 3 / 6 | _, _ => 1 / 4
   weights := fun _ ↦ 1 / 2
-  nodes := fun i ↦ match i.1 with | 0 => 1 / 2 - Real.sqrt 3 / 6 | _ => 1 / 2 + Real.sqrt 3 / 6
+  nodes := fun i ↦ match i.val with | 0 => 1 / 2 - Real.sqrt 3 / 6 | _ => 1 / 2 + Real.sqrt 3 / 6
 
 lemma gaussLegendreTwoTableau_def : gaussLegendreTwoTableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => 1 / 4 | 0, 1 => 1 / 4 - Real.sqrt 3 / 6
       | 1, 0 => 1 / 4 + Real.sqrt 3 / 6 | _, _ => 1 / 4, fun _ ↦ 1 / 2,
-    fun i ↦ match i.1 with | 0 => 1 / 2 - Real.sqrt 3 / 6 | _ => 1 / 2 + Real.sqrt 3 / 6⟩ := rfl
+    fun i ↦ match i.val with | 0 => 1 / 2 - Real.sqrt 3 / 6 | _ => 1 / 2 + Real.sqrt 3 / 6⟩ := rfl
 
 @[simp, grind =] lemma gaussLegendreTwoTableau_matrix_zero_zero :
     gaussLegendreTwoTableau.matrix 0 0 = 1 / 4 := rfl
@@ -263,17 +263,17 @@ theorem gaussLegendreTwoTableau_nodes_ne :
 /-- Two-parameter family of 2-stage symplectic Butcher tableaus with equal stage nodes
 $c_0 = c_1 = \frac{1}{2}$ and weights $b = (w, 1 - w)$. -/
 noncomputable def equalNodeSymplecticTwoTableau (d w : ℝ) : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => w / 2 | 0, 1 => (1 - w) / 2 + d * (1 - w)
     | 1, 0 => w / 2 - d * w | _, _ => (1 - w) / 2
-  weights := fun i ↦ match i.1 with | 0 => w | _ => 1 - w
+  weights := fun i ↦ match i.val with | 0 => w | _ => 1 - w
   nodes := fun _ ↦ 1 / 2
 
 lemma equalNodeSymplecticTwoTableau_def (d w : ℝ) : equalNodeSymplecticTwoTableau d w =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => w / 2 | 0, 1 => (1 - w) / 2 + d * (1 - w)
       | 1, 0 => w / 2 - d * w | _, _ => (1 - w) / 2,
-    fun i ↦ match i.1 with | 0 => w | _ => 1 - w, fun _ ↦ 1 / 2⟩ := rfl
+    fun i ↦ match i.val with | 0 => w | _ => 1 - w, fun _ ↦ 1 / 2⟩ := rfl
 
 @[simp, grind =] lemma equalNodeSymplecticTwoTableau_matrix_zero_zero (d w : ℝ) :
     (equalNodeSymplecticTwoTableau d w).matrix 0 0 = w / 2 := rfl
@@ -348,8 +348,8 @@ section LinearMulVecDiff
 variable {n : Type*} [Fintype n]
 /-- Linear matrix multiplication `y ↦ A *ᵥ y` is globally differentiable on `n → ℝ`. -/
 theorem differentiable_mulVec (A : Matrix n n ℝ) :
-    Differentiable ℝ (fun y : n → ℝ ↦ A *ᵥ y) := by
-  classical exact (LinearMap.toContinuousLinearMap (Matrix.toLin' A)).differentiable
+    Differentiable ℝ (fun y : n → ℝ ↦ A *ᵥ y) :=
+  (LinearMap.toContinuousLinearMap A.mulVecLin).differentiable
 
 /-- Linear matrix multiplication `z ↦ A *ᵥ z` is differentiable at every point `y : n → ℝ`. -/
 theorem differentiableAt_mulVec (A : Matrix n n ℝ) (y : n → ℝ) :
@@ -392,9 +392,9 @@ theorem jacobianMatrix_of_hasFDerivAt {f : (n → ℝ) → (n → ℝ)} {L : (n 
 @[simp, grind =] theorem jacobianMatrix_mulVec_map (A : Matrix n n ℝ) (y : n → ℝ) :
     jacobianMatrix (fun z : n → ℝ ↦ A *ᵥ z) y = A := by
   have h : HasFDerivAt (fun z : n → ℝ ↦ A *ᵥ z)
-      (LinearMap.toContinuousLinearMap (Matrix.toLin' A)) y :=
-    (LinearMap.toContinuousLinearMap (Matrix.toLin' A)).hasFDerivAt
-  rw [jacobianMatrix_of_hasFDerivAt h]; exact LinearMap.toMatrix'_toLin' A
+      (LinearMap.toContinuousLinearMap A.mulVecLin) y :=
+    (LinearMap.toContinuousLinearMap A.mulVecLin).hasFDerivAt
+  rw [jacobianMatrix_of_hasFDerivAt h]; exact Matrix.toMatrix'_mulVecLin A
 
 /-- Additivity of `jacobianMatrix` at a point of differentiability. -/
 theorem jacobianMatrix_add {f g : (n → ℝ) → (n → ℝ)} {y : n → ℝ}
@@ -1043,10 +1043,10 @@ theorem not_isHamiltonianVectorField_of_odd_card {n : Type*} [Fintype n] [Decida
 
 /-- Canonical $3 \times 3$ skew-symmetric rotation generator on `Fin 3 → ℝ`. -/
 def threeDimRotationMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
+  Matrix.of fun i j ↦ match i.val, j.val with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
 
 lemma threeDimRotationMatrix_def : threeDimRotationMatrix =
-    Matrix.of fun i j ↦ match i.1, j.1 with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0 := rfl
+    Matrix.of fun i j ↦ match i.val, j.val with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0 := rfl
 
 /-- `threeDimRotationMatrix` is skew-symmetric (`Aᵀ = -A`). -/
 theorem transpose_threeDimRotationMatrix : threeDimRotationMatrixᵀ = -threeDimRotationMatrix := by
@@ -1065,10 +1065,10 @@ theorem not_isHamiltonianVectorField_threeDimRotation :
 
 /-- The traceless $3 \times 3$ diagonal matrix $\mathrm{diag}(1, 2, -3)$ on `Fin 3 → ℝ`. -/
 def diagOneTwoNegThreeMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
-  Matrix.diagonal fun i : Fin 3 ↦ match i.1 with | 0 => 1 | 1 => 2 | _ => -3
+  Matrix.diagonal fun i : Fin 3 ↦ match i.val with | 0 => 1 | 1 => 2 | _ => -3
 
 lemma diagOneTwoNegThreeMatrix_def : diagOneTwoNegThreeMatrix =
-    Matrix.diagonal fun i : Fin 3 ↦ match i.1 with | 0 => 1 | 1 => 2 | _ => -3 := rfl
+    Matrix.diagonal fun i : Fin 3 ↦ match i.val with | 0 => 1 | 1 => 2 | _ => -3 := rfl
 
 /-- The linear vector field `y ↦ diagOneTwoNegThreeMatrix *ᵥ y` is divergence-free. -/
 theorem isDivergenceFree_diagOneTwoNegThree :
@@ -1100,7 +1100,7 @@ theorem not_isInClassS_diagOneTwoNegThree :
 theorem exists_isHamiltonianVectorField_fin2 :
     ∃ f : (Fin 2 → ℝ) → (Fin 2 → ℝ), IsHamiltonianVectorField f := by
   let J : Matrix (Fin 2) (Fin 2) ℝ :=
-    Matrix.of fun i j ↦ match i.1, j.1 with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
+    Matrix.of fun i j ↦ match i.val, j.val with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
   have hJdet : J.det = 1 := by rw [Matrix.det_fin_two]; norm_num [J]
   have hJskew : Jᵀ = -J := by ext i j; fin_cases i <;> fin_cases j <;> simp [J]
   exact ⟨fun y ↦ J⁻¹ *ᵥ y, J, hJdet ▸ isUnit_one, hJskew, id, differentiable_id,
@@ -1108,7 +1108,7 @@ theorem exists_isHamiltonianVectorField_fin2 :
 
 /-- Canonical 2D saddle witness: `y ↦ diag(1, -1) *ᵥ y` lies in class $\mathcal{S}$ on `Fin 2`. -/
 theorem exists_isInClassS_fin2 : ∃ f : (Fin 2 → ℝ) → (Fin 2 → ℝ), IsInClassS f := by
-  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal fun i : Fin 2 ↦ if i.1 = 0 then 1 else -1
+  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal fun i : Fin 2 ↦ if i.val = 0 then 1 else -1
   let P : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 0 else 1
   have hPsq : P * P = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [P, Matrix.mul_apply, Fin.sum_univ_two]

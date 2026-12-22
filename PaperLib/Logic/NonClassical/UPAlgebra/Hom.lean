@@ -179,13 +179,13 @@ end Hom
 
 /-- The canonical inclusion UP-homomorphism of a UP-subalgebra `S ⊆ A`. -/
 def Subalgebra.subtypeHom {A : Type u} [UPAlgebra A] (S : Subalgebra A) : Hom S A where
-  toFun x := x.1
+  toFun x := x.val
   map_upOp' _ _ := rfl
 
 /-- Pointwise evaluation of the inclusion homomorphism `Subalgebra.subtypeHom`. -/
 @[simp]
 theorem Subalgebra.subtypeHom_apply {A : Type u} [UPAlgebra A] (S : Subalgebra A) (x : S) :
-    S.subtypeHom x = x.1 := by
+    S.subtypeHom x = x.val := by
   rfl
 
 /-- The inclusion homomorphism of a UP-subalgebra is injective. -/

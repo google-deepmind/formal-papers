@@ -43,6 +43,11 @@ boundary compatibility, and simultaneously satisfies all constraints in both coo
   `FunctionalConnections.apply_twoCoord_left`, `FunctionalConnections.apply_twoCoord_right`,
   `FunctionalConnections.twoCoord_eq_self`, `FunctionalConnections.twoCoord_idempotent`,
   `FunctionalConnections.range_twoCoord_eq`.
+
+## References
+
+* Carl Leake, *The Theory of Functional Connections on Vector Spaces*, arXiv:2302.10223 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

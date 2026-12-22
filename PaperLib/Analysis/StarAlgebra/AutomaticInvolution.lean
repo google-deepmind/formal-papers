@@ -9,9 +9,9 @@ public import PaperLib.Analysis.StarAlgebra.SymmetricBanach
 public import TauCeti.Analysis.Normed.Algebra.SeparatingIdeal.Semisimple
 public import TauCeti.Analysis.Normed.Ring.TwoSidedIdeal
 
-import TauCeti.Analysis.Normed.Algebra.Jacobson
-import TauCeti.Analysis.Normed.Ring.Units
+import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 
 /-!
 # Automatic Involution Continuity on Semisimple Banach `⋆`-Algebras and Jacobson Quotients
@@ -32,6 +32,11 @@ complex Banach `⋆`-algebras and transfers spectra and Hermiticity to `A ⧸ ra
    (`StarAlgebra.IsHermitianStarAlgebra.norm_le_ptakRadius_of_mem_spectrum`,
    `StarAlgebra.IsHermitianStarAlgebra.spectralRadius_le_ofReal_ptakRadius`) without
    `[ContinuousStar A]`.
+
+## References
+
+* Rudi Brits, Muhammad Hassen, Cheick Toure, *The Multiplicative Kowalski-Slodkowski Theorem for
+  Hermitian Algebras*, arXiv:2509.03663 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -457,7 +462,7 @@ section NormedAlgQuot
 local instance instIsClosedJacobsonTwoSided {A : Type*} [NormedRing A]
     [CompleteSpace A] : IsClosed ((Ring.jacobson A).toTwoSided : Set A) := by
   rw [Ideal.coe_toTwoSided]
-  exact TauCeti.Ring.isClosed_jacobson A
+  exact Ring.isClosed_jacobson_of_isOpen_isUnit Units.isOpen
 
 noncomputable instance instNormedRing {A : Type*} [NormedRing A]
     [CompleteSpace A] : NormedRing (JacobsonQuotient A) where
@@ -675,7 +680,7 @@ theorem sSup_norm_quasispectrum_le_ptakRadius (a : A) :
 theorem spectralRadius_le_ofReal_ptakRadius (a : A) :
     spectralRadius ℂ a ≤ ENNReal.ofReal (ptakRadius a) := by
   refine iSup₂_le fun z hz ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (norm_le_ptakRadius_of_mem_quasispectrum a hz)
 
 end IsHermitianStarAlgebra

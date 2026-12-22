@@ -163,29 +163,29 @@ private lemma analyticSet_exists_compact_nat_rect {α : Type*} [TopologicalSpace
     {f : (ℕ → ℕ) → α} (hf_cont : Continuous f) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ b : ℕ → ℕ, μ (Set.range f) ≤ μ (f '' {α : ℕ → ℕ | ∀ i : ℕ, α i ≤ b i}) + ε := by
   have hstep : ∀ (n : ℕ) (b : Fin n → ℕ) (δ : ℝ≥0∞), 0 < δ →
-      μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) ≤
-        ⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k}) →
-      ∃ k : ℕ, μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) ≤
-        μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k}) + δ := by
+      μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) ≤
+        ⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k}) →
+      ∃ k : ℕ, μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) ≤
+        μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k}) + δ := by
     intro n b δ hδ hsup
     by_contra hnot
     push Not at hnot
-    have hle : ∀ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k}) + δ ≤
-        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) := fun k ↦ (hnot k).le
-    have hfin : μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) ≠ ⊤ := (measure_lt_top μ _).ne
-    have h1 : (⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k})) + δ ≤
-        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) := by
+    have hle : ∀ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k}) + δ ≤
+        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) := fun k ↦ (hnot k).le
+    have hfin : μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) ≠ ⊤ := (measure_lt_top μ _).ne
+    have h1 : (⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k})) + δ ≤
+        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) := by
       rw [ENNReal.iSup_add]
       exact iSup_le hle
-    have h4 : μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) + δ ≤
-        (⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k})) + δ :=
+    have h4 : μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) + δ ≤
+        (⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k})) + δ :=
       add_le_add hsup le_rfl
     exact (ENNReal.lt_add_right hfin hδ.ne').not_ge (h4.trans h1)
-  have htree : ∀ (n : ℕ) (b : Fin n → ℕ), μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) =
-        ⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k}) :=
+  have htree : ∀ (n : ℕ) (b : Fin n → ℕ), μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) =
+        ⨆ k : ℕ, μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k}) :=
     fun n b ↦ by
-    have hunion : f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i} =
-        ⋃ k : ℕ, f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k} := by
+    have hunion : f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i} =
+        ⋃ k : ℕ, f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k} := by
       ext x
       simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_iUnion]
       constructor
@@ -194,7 +194,7 @@ private lemma analyticSet_exists_compact_nat_rect {α : Type*} [TopologicalSpace
       · rintro ⟨k, α, ⟨hα, _⟩, rfl⟩
         exact ⟨α, hα, rfl⟩
     have hmono : Monotone fun k : ℕ ↦
-        f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k} := by
+        f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k} := by
       intro k₁ k₂ hk x hx
       rcases hx with ⟨α, ⟨hα, hk₁⟩, rfl⟩
       exact ⟨α, ⟨hα, hk₁.trans hk⟩, rfl⟩
@@ -205,36 +205,36 @@ private lemma analyticSet_exists_compact_nat_rect {α : Type*} [TopologicalSpace
     simp only [Set.mem_iUnion]
     exact ⟨fun ⟨j, hj, hx⟩ ↦ hmono hj hx, fun hx ↦ ⟨k, le_rfl, hx⟩⟩
   let nextB : ∀ (n : ℕ) (b : Fin n → ℕ),
-      {k : ℕ // μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ b i}) ≤
-        μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.1 ≤ b i) ∧ α n ≤ k}) +
+      {k : ℕ // μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ b i}) ≤
+        μ (f '' {α : ℕ → ℕ | (∀ i : Fin n, α i.val ≤ b i) ∧ α n ≤ k}) +
           ε / 2 ^ (n + 1)} := fun n b ↦ by
       classical
       have hex := hstep n b (ε / 2 ^ (n + 1)) (ENNReal.div_pos hε.ne' (by simp))
         (htree n b).le
       exact ⟨Classical.choose hex, Classical.choose_spec hex⟩
-  let pref : ∀ n : ℕ, Fin n → ℕ := Nat.rec Fin.elim0 fun n p ↦ Fin.snoc p (nextB n p).1
+  let pref : ∀ n : ℕ, Fin n → ℕ := Nat.rec Fin.elim0 fun n p ↦ Fin.snoc p (nextB n p).val
   have hb_all : ∀ n : ℕ,
       μ (Set.range f) ≤
-        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.1 ≤ pref n i}) +
+        μ (f '' {α : ℕ → ℕ | ∀ i : Fin n, α i.val ≤ pref n i}) +
           ∑ j ∈ Finset.range n, ε / 2 ^ (j + 1) := by
     intro n
     induction n with
     | zero =>
-        have huniv : {α : ℕ → ℕ | ∀ i : Fin 0, α i.1 ≤ pref 0 i} = Set.univ := by
+        have huniv : {α : ℕ → ℕ | ∀ i : Fin 0, α i.val ≤ pref 0 i} = Set.univ := by
           ext α; simp
         rw [huniv, Set.image_univ, Finset.range_zero, Finset.sum_empty, add_zero]
     | succ n ih =>
-        have hstep_n := (nextB n (pref n)).2
-        have hsnoc : {α : ℕ → ℕ | ∀ i : Fin (n + 1), α i.1 ≤ pref (n + 1) i} =
+        have hstep_n := (nextB n (pref n)).property
+        have hsnoc : {α : ℕ → ℕ | ∀ i : Fin (n + 1), α i.val ≤ pref (n + 1) i} =
             {α : ℕ → ℕ |
-              (∀ i : Fin n, α i.1 ≤ pref n i) ∧ α n ≤ (nextB n (pref n)).1} := by
+              (∀ i : Fin n, α i.val ≤ pref n i) ∧ α n ≤ (nextB n (pref n)).val} := by
           ext α
           simp only [Set.mem_ofPred_eq, Fin.forall_fin_succ', Fin.val_castSucc, Fin.val_last,
             pref, Fin.snoc_castSucc, Fin.snoc_last]
         rw [hsnoc, Finset.sum_range_succ, ← add_assoc]
         exact ih.trans ((add_le_add hstep_n le_rfl).trans_eq (by ring))
   let bseq : ℕ → ℕ := fun n ↦ (pref (n + 1)) (Fin.last n)
-  have hpref_eq : ∀ (n : ℕ) (i : Fin n), pref n i = bseq i.1 := by
+  have hpref_eq : ∀ (n : ℕ) (i : Fin n), pref n i = bseq i.val := by
     intro n
     induction n with
     | zero => intro i; exact Fin.elim0 i
@@ -270,12 +270,12 @@ private lemma analyticSet_exists_compact_nat_rect {α : Type*} [TopologicalSpace
         Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Finset.le_sup (f := (· + 1)) hi)
       rw [hγ i him]
       exact (hI_mem i hi).2
-    choose m hm using fun α : K₀ ↦ hcyl α.1 α.2
+    choose m hm using fun α : K₀ ↦ hcyl α.val α.property
     let C : K₀ → Set (ℕ → ℕ) :=
-      fun α ↦ {γ : ℕ → ℕ | ∀ i < m α, γ i = α.1 i}
+      fun α ↦ {γ : ℕ → ℕ | ∀ i < m α, γ i = α.val i}
     have hC_open : ∀ α : K₀, IsOpen (C α) := fun α ↦ by
       have : C α =
-          {γ : ℕ → ℕ | ∀ i ∈ Finset.range (m α), γ i ∈ ({α.1 i} : Set ℕ)} := by
+          {γ : ℕ → ℕ | ∀ i ∈ Finset.range (m α), γ i ∈ ({α.val i} : Set ℕ)} := by
         ext γ; simp [C, Finset.mem_range]
       rw [this]
       exact isOpen_set_pi (Finset.finite_toSet _) fun _ _ ↦ isOpen_discrete _
@@ -294,7 +294,7 @@ private lemma analyticSet_exists_compact_nat_rect {α : Type*} [TopologicalSpace
     have hiN : i < N := lt_of_lt_of_le hi (Finset.le_sup hαt)
     simpa [γ', hiN] using hγ'C i hi
   obtain ⟨N, hN⟩ := hN_exists
-  have hsub_N : f '' {α : ℕ → ℕ | ∀ i : Fin N, α i.1 ≤ pref N i} ⊆ U := by
+  have hsub_N : f '' {α : ℕ → ℕ | ∀ i : Fin N, α i.val ≤ pref N i} ⊆ U := by
     rintro _ ⟨α, hα, rfl⟩
     refine hN fun i hi ↦ ?_
     simpa [hpref_eq N ⟨i, hi⟩] using hα ⟨i, hi⟩
@@ -402,15 +402,15 @@ private lemma measurable_selector_compact_rect (b : ℕ → ℕ)
     rw [heq]
     exact isCompact_univ_pi fun i ↦ Set.Finite.isCompact (Set.finite_le_nat (b i))
   let slice : ∀ n : ℕ, (Fin n → ℕ) → Set (ℕ → ℕ) := fun n p ↦
-    {α : ℕ → ℕ | α ∈ K₀ ∧ ∀ i : Fin n, α i.1 = p i}
+    {α : ℕ → ℕ | α ∈ K₀ ∧ ∀ i : Fin n, α i.val = p i}
   let C : ∀ n : ℕ, (Fin n → ℕ) → Set CantorSpace := fun n p ↦ π '' slice n p
   have hC_meas : ∀ (n : ℕ) (p : Fin n → ℕ), MeasurableSet (C n p) := fun n p ↦ by
-    have hsl_cl : IsClosed {α : ℕ → ℕ | ∀ i : Fin n, α i.1 = p i} := by
-      have heq : {α : ℕ → ℕ | ∀ i : Fin n, α i.1 = p i} =
-          ⋂ i : Fin n, (fun α : ℕ → ℕ ↦ α i.1) ⁻¹' {p i} := by
+    have hsl_cl : IsClosed {α : ℕ → ℕ | ∀ i : Fin n, α i.val = p i} := by
+      have heq : {α : ℕ → ℕ | ∀ i : Fin n, α i.val = p i} =
+          ⋂ i : Fin n, (fun α : ℕ → ℕ ↦ α i.val) ⁻¹' {p i} := by
         ext α; simp
       rw [heq]
-      exact isClosed_iInter fun i ↦ (isClosed_discrete {p i}).preimage (continuous_apply i.1)
+      exact isClosed_iInter fun i ↦ (isClosed_discrete {p i}).preimage (continuous_apply i.val)
     have hsl_comp : IsCompact (slice n p) := hK₀_comp.inter_right hsl_cl
     exact (hsl_comp.image hπ).isClosed.measurableSet
   let step : CantorSpace → ∀ n : ℕ, (Fin n → ℕ) → Fin (n + 1) → ℕ := fun x n p ↦
@@ -519,15 +519,15 @@ private lemma measurable_selector_compact_rect (b : ℕ → ℕ)
     refine measurable_to_countable' fun k ↦ ?_
     have heq : (fun x : CantorSpace ↦ s x n) ⁻¹' {k} =
         ⋃ (q : {q : Fin (n + 1) → ℕ // q (Fin.last n) = k}),
-          {x : CantorSpace | pref x (n + 1) = q.1} := by
+          {x : CantorSpace | pref x (n + 1) = q.val} := by
       ext x
       simp only [Set.mem_preimage, Set.mem_iUnion, Subtype.exists]
       exact ⟨fun hk ↦ ⟨pref x (n + 1), hk, rfl⟩, fun ⟨q, hq, hxq⟩ ↦ by
         dsimp only [s]; rw [hxq]; exact hq⟩
     rw [heq]
-    exact MeasurableSet.iUnion fun q ↦ hpref_meas (n + 1) q.1
+    exact MeasurableSet.iUnion fun q ↦ hpref_meas (n + 1) q.val
   have hpref_ext : ∀ (x : CantorSpace) (n : ℕ) (i : Fin n),
-      pref x n i = s x i.1 := fun x n ↦ by
+      pref x n i = s x i.val := fun x n ↦ by
     induction n with
     | zero => intro i; exact Fin.elim0 i
     | succ n ih =>
@@ -538,7 +538,7 @@ private lemma measurable_selector_compact_rect (b : ℕ → ℕ)
           rw [Fin.snoc_castSucc, Fin.val_castSucc]
           exact ih j
   have hpref_bdd : ∀ (x : CantorSpace) (n : ℕ) (i : Fin n),
-      pref x n i ≤ b i.1 := fun x n ↦ by
+      pref x n i ≤ b i.val := fun x n ↦ by
     induction n with
     | zero => intro i; exact Fin.elim0 i
     | succ n ih =>
@@ -766,7 +766,7 @@ lemma countable_centralProj_seq {H : Type*} [NormedAddCommGroup H] [InnerProduct
   have : SecondCountableTopology Y := inferInstance
   have : SeparableSpace Y := inferInstance
   let d : ℕ → Y := TopologicalSpace.denseSeq Y
-  have hz_ex : ∀ n : ℕ, ∃ p ∈ Z, Φ p = (d n).1 := fun n ↦ (d n).2
+  have hz_ex : ∀ n : ℕ, ∃ p ∈ Z, Φ p = (d n).val := fun n ↦ (d n).property
   choose z hzZ hzΦ using hz_ex
   refine ⟨z, fun n ↦ (hzZ n).1, fun n ↦ (hzZ n).2.1, fun n ↦ (hzZ n).2.2,
     fun i j ↦ (hzZ i).2.2 (z j) (hzZ j).1, fun p hpN hpProj hpCent ↦ ?_⟩
@@ -778,11 +778,11 @@ lemma countable_centralProj_seq {H : Type*} [NormedAddCommGroup H] [InnerProduct
   choose nk hnk_eq using hyk_mem
   have hnk_coord : ∀ m : ℕ, Tendsto (fun k ↦ z (nk k) (TopologicalSpace.denseSeq H m)) atTop
       (𝓝 (p (TopologicalSpace.denseSeq H m))) := fun m ↦ by
-    have hcont : Continuous (fun y : Y ↦ y.1 m) :=
-      (continuous_apply m).comp continuous_subtype_val
+    have hcont : Continuous (fun y : Y ↦ y.val m) :=
+      (continuous_apply m).comp continuous_subtypeVal
     have hcomp := (hcont.tendsto yp).comp hyk_tend
     refine hcomp.congr' (Eventually.of_forall fun k ↦ ?_)
-    have hm_eq := congrArg (fun y : Y ↦ y.1 m) (hnk_eq k)
+    have hm_eq := congrArg (fun y : Y ↦ y.val m) (hnk_eq k)
     exact ((congrFun (hzΦ (nk k)) m).trans hm_eq).symm
   refine ⟨nk, fun w ↦ Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨m, hm⟩ := Metric.denseRange_iff.mp (TopologicalSpace.denseRange_denseSeq H) w (ε / 3)
@@ -1209,7 +1209,7 @@ lemma fiberDensity_centralProj {H : Type*} [NormedAddCommGroup H] [InnerProductS
           obtain ⟨K, hK⟩ := Metric.tendsto_atTop.mp (hnk (domWeightVec (H := H) m))
             (Real.sqrt (((ε / 2).toReal) / (2 * M)) / 2) hδ
           exact ⟨K, fun i hi ↦ by simpa [dist_eq_norm] using hK i hi⟩
-        choose Km hKm using fun m : Finset.range M ↦ hK_each m.1 m.2
+        choose Km hKm using fun m : Finset.range M ↦ hK_each m.val m.property
         let K := Finset.univ.sup (fun m : Finset.range M ↦ Km m)
         refine ⟨K, fun i j hi hj ↦ ?_⟩
         have hsum_real : ∑ m ∈ Finset.range M,

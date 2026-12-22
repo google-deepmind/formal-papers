@@ -278,7 +278,7 @@ theorem exists_isLocallyDOptimal_of_compact [TopologicalSpace X] [CompactSpace X
       rw [Set.range_eq_empty _, Submodule.span_empty, Submodule.mem_bot] at hv_top
       rw [hv_top]; exact Submodule.zero_mem _
     | inr hs_ne =>
-      choose x_s hx_s using fun u : s ↦ hs_sub u.2
+      choose x_s hx_s using fun u : s ↦ hs_sub u.property
       let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
       refine ⟨DiscreteDesign.empiricalFin Fintype.card_pos (fun i ↦ x_s (e i)), ?_⟩
       rw [infoMatrix_posDef_iff_span_eq_top, DiscreteDesign.empiricalFin_support, eq_top_iff]
@@ -330,7 +330,7 @@ theorem exists_norm_le_and_quadForm_ge_of_compact {X Θ : Type*} [TopologicalSpa
   rcases ‹Nonempty Θ› with ⟨θ₀⟩
   have hprod_cpt : IsCompact (S ×ˢ (Set.univ : Set Θ)) := (isCompact_sphere 0 1).prod isCompact_univ
   let U : {xc : X × ℝ // 0 < xc.2} → Set (EuclideanSpace ℝ (Fin p) × Θ) :=
-    fun i ↦ {r | i.1.2 < ⟪r.1, f r.2 i.1.1⟫_ℝ ^ 2}
+    fun i ↦ {r | i.val.2 < ⟪r.1, f r.2 i.val.1⟫_ℝ ^ 2}
   have hU_open : ∀ i, IsOpen (U i) := fun i ↦
     isOpen_lt continuous_const
       ((Continuous.inner continuous_fst (hf.comp (continuous_snd.prodMk continuous_const))).pow 2)
@@ -356,14 +356,14 @@ theorem exists_norm_le_and_quadForm_ge_of_compact {X Θ : Type*} [TopologicalSpa
     have hmem : (v₀, θ₀) ∈ ⋃ i ∈ t, U i := ht_cov (Set.mk_mem_prod hv₀S (Set.mem_univ θ₀))
     rcases Set.mem_iUnion₂.mp hmem with ⟨i, hi, _⟩
     exact ⟨i, hi⟩
-  let κ : ℝ := t.inf' ht_ne fun i ↦ i.1.2
-  have hκ_pos : 0 < κ := (Finset.lt_inf'_iff ht_ne).mpr fun i _ ↦ i.2
-  have hκ_le : ∀ i ∈ t, κ ≤ i.1.2 := fun i hi ↦ Finset.inf'_le (fun j ↦ j.1.2) hi
+  let κ : ℝ := t.inf' ht_ne fun i ↦ i.val.2
+  have hκ_pos : 0 < κ := (Finset.lt_inf'_iff ht_ne).mpr fun i _ ↦ i.property
+  have hκ_le : ∀ i ∈ t, κ ≤ i.val.2 := fun i hi ↦ Finset.inf'_le (fun j ↦ j.val.2) hi
   have hunit : ∀ (u : EuclideanSpace ℝ (Fin p)) (θ : Θ), u ∈ S →
       ∃ x : X, κ ≤ ⟪u, f θ x⟫_ℝ ^ 2 := fun u θ huS ↦ by
     have hmem : (u, θ) ∈ ⋃ i ∈ t, U i := ht_cov (Set.mk_mem_prod huS (Set.mem_univ θ))
     rcases Set.mem_iUnion₂.mp hmem with ⟨i, hi, hUi⟩
-    exact ⟨i.1.1, (hκ_le i hi).trans hUi.le⟩
+    exact ⟨i.val.1, (hκ_le i hi).trans hUi.le⟩
   have hκ_le_γ2 : κ ≤ γ ^ 2 := by
     rcases hunit v₀ θ₀ hv₀S with ⟨x, hx⟩
     have hcs : |⟪v₀, f θ₀ x⟫_ℝ| ≤ γ := by

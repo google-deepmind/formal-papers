@@ -208,9 +208,9 @@ theorem IsFσ.normalSpace [NormalSpace X] {s : Set X} (hs : IsFσ s) : NormalSpa
       normal_exists_closure_subset (hCA.inter (hFc n)) hCB.isOpen_compl
         (hdisj n).subset_compl_right
     refine ⟨fun n ↦ ((↑) : s → X) ⁻¹' U n, ?_,
-      fun n ↦ ⟨(hUo n).preimage continuous_subtype_val, ?_⟩⟩
+      fun n ↦ ⟨(hUo n).preimage continuous_subtypeVal, ?_⟩⟩
     · intro z hzA
-      have hzs : (z : X) ∈ ⋃ n, F n := hs_eq ▸ z.2
+      have hzs : (z : X) ∈ ⋃ n, F n := hs_eq ▸ z.property
       obtain ⟨n, hzn⟩ := mem_iUnion.mp hzs
       exact mem_iUnion.mpr ⟨n, hFU n ⟨hzA, hzn⟩⟩
     · rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.disjoint_left]
@@ -298,7 +298,7 @@ ambient interior `interior (A ∩ S)`. -/
 theorem subspaceInterior_eq_interior_inter {S : Set X} (hS : IsOpen S)
     {A : Set X} : subspaceInterior S A = interior (A ∩ S) := by
   apply Subset.antisymm
-  · refine interior_maximal ?_ (hS.isOpenMap_subtype_val _ isOpen_interior)
+  · refine interior_maximal ?_ (hS.isOpenMap_subtypeVal _ isOpen_interior)
     calc
       ((↑) : S → X) '' interior (((↑) : S → X) ⁻¹' A)
         ⊆ ((↑) : S → X) '' (((↑) : S → X) ⁻¹' A) := image_mono interior_subset
@@ -307,7 +307,7 @@ theorem subspaceInterior_eq_interior_inter {S : Set X} (hS : IsOpen S)
     have hxS : x ∈ S := (interior_subset hx).2
     refine ⟨⟨x, hxS⟩, ?_, rfl⟩
     refine mem_interior.mpr ⟨((↑) : S → X) ⁻¹' interior (A ∩ S), ?_,
-      isOpen_interior.preimage continuous_subtype_val, hx⟩
+      isOpen_interior.preimage continuous_subtypeVal, hx⟩
     intro z hz
     exact (interior_subset hz).1
 
@@ -353,24 +353,24 @@ theorem isOpen_preimage_subtype_iff_subspaceInterior_eq {S A : Set X} (hAS : A �
 
 /-- The restriction `f_O : f ⁻¹' O → O` of a map `f : X → Y` over a subset `O ⊆ Y` of the base. -/
 def baseRestrict {X Y : Type*} (f : X → Y) (O : Set Y) : f ⁻¹' O → O :=
-  fun x ↦ ⟨f x.1, x.2⟩
+  fun x ↦ ⟨f x.val, x.property⟩
 
 /-- Unfolding equation for `PaperLib.TopologicalSpace.baseRestrict`. -/
 theorem baseRestrict_def {X Y : Type*} (f : X → Y) (O : Set Y) :
-    baseRestrict f O = fun x ↦ ⟨f x.1, x.2⟩ := by
+    baseRestrict f O = fun x ↦ ⟨f x.val, x.property⟩ := by
   rfl
 
 /-- Coercing `baseRestrict f O x` to `Y` evaluates `f` at `(x : X)`. -/
 @[simp, grind =]
 theorem baseRestrict_coe_apply {X Y : Type*} (f : X → Y) (O : Set Y) (x : f ⁻¹' O) :
-    (baseRestrict f O x : Y) = f x.1 := by
+    (baseRestrict f O x : Y) = f x.val := by
   rfl
 
 /-- Restricting a continuous map `f : X → Y` over a subset `O ⊆ Y` yields a continuous map
 `baseRestrict f O : f ⁻¹' O → O`. -/
 theorem continuous_baseRestrict {f : X → Y} {O : Set Y} (hf : Continuous f) :
     Continuous (baseRestrict f O) :=
-  (hf.comp continuous_subtype_val).subtype_mk fun x ↦ x.2
+  (hf.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property
 
 end SubspaceAndBaseRestrict
 
@@ -463,7 +463,7 @@ theorem isMapSeparatedNhds_iff_exists_isOpen {f : X → Y} {A B : Set X} (hf : C
     obtain ⟨Oy, hOy, hy, U₀, V₀, hU₀, hV₀, hAU₀, hBV₀, hUV₀⟩ := h y
     have hOy' : IsOpen (f ⁻¹' Oy) := hOy.preimage hf
     refine ⟨Oy, ((↑) : f ⁻¹' Oy → X) '' U₀, ((↑) : f ⁻¹' Oy → X) '' V₀, hOy, hy,
-      hOy'.isOpenMap_subtype_val _ hU₀, hOy'.isOpenMap_subtype_val _ hV₀,
+      hOy'.isOpenMap_subtypeVal _ hU₀, hOy'.isOpenMap_subtypeVal _ hV₀,
       Subtype.coe_image_subset _ _, Subtype.coe_image_subset _ _, ?_, ?_,
       disjoint_image_of_injective Subtype.coe_injective hUV₀⟩
     · intro x hx
@@ -473,46 +473,48 @@ theorem isMapSeparatedNhds_iff_exists_isOpen {f : X → Y} {A B : Set X} (hf : C
   · intro h y
     obtain ⟨Oy, U, V, hOy, hy, hU, hV, _, _, hAU, hBV, hUV⟩ := h y
     refine ⟨Oy, hOy, hy, ((↑) : f ⁻¹' Oy → X) ⁻¹' U, ((↑) : f ⁻¹' Oy → X) ⁻¹' V,
-      hU.preimage continuous_subtype_val, hV.preimage continuous_subtype_val, ?_, ?_,
+      hU.preimage continuous_subtypeVal, hV.preimage continuous_subtypeVal, ?_, ?_,
       hUV.preimage _⟩
     · intro z hz
-      exact hAU ⟨hz, z.2⟩
+      exact hAU ⟨hz, z.property⟩
     · intro z hz
-      exact hBV ⟨hz, z.2⟩
+      exact hBV ⟨hz, z.property⟩
 
 private def preimageBaseRestrictHomeomorph (f : X → Y) {O Oy : Set Y} (hOyO : Oy ⊆ O) :
     baseRestrict f O ⁻¹' (((↑) : O → Y) ⁻¹' Oy) ≃ₜ f ⁻¹' Oy where
-  toFun z := ⟨z.1.1, z.2⟩
-  invFun w := ⟨⟨w.1, hOyO w.2⟩, w.2⟩
+  toFun z := ⟨z.val.val, z.property⟩
+  invFun w := ⟨⟨w.val, hOyO w.property⟩, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_subtype_val.comp continuous_subtype_val).subtype_mk fun z ↦ z.2
+    (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk fun z ↦ z.property
   continuous_invFun :=
     Continuous.subtype_mk
-      (Continuous.subtype_mk continuous_subtype_val fun w : f ⁻¹' Oy ↦ hOyO w.2)
-      fun w : f ⁻¹' Oy ↦ w.2
+      (Continuous.subtype_mk continuous_subtypeVal fun w : f ⁻¹' Oy ↦ hOyO w.property)
+      fun w : f ⁻¹' Oy ↦ w.property
 
 private def preimageBaseRestrictImageHomeomorph (f : X → Y) (O : Set Y) (Oy₀ : Set O) :
     baseRestrict f O ⁻¹' Oy₀ ≃ₜ f ⁻¹' (((↑) : O → Y) '' Oy₀) where
-  toFun z := ⟨z.1.1, ⟨baseRestrict f O z.1, z.2, rfl⟩⟩
+  toFun z := ⟨z.val.val, ⟨baseRestrict f O z.val, z.property, rfl⟩⟩
   invFun w :=
-    ⟨⟨w.1, Subtype.coe_image_subset O Oy₀ w.2⟩, by
-      obtain ⟨u, hu, hwu⟩ := w.2
-      have hEq : (⟨f w.1, Subtype.coe_image_subset O Oy₀ w.2⟩ : O) = u := Subtype.ext hwu.symm
+    ⟨⟨w.val, Subtype.coe_image_subset O Oy₀ w.property⟩, by
+      obtain ⟨u, hu, hwu⟩ := w.property
+      have hEq : (⟨f w.val, Subtype.coe_image_subset O Oy₀ w.property⟩ : O) = u :=
+        Subtype.ext hwu.symm
       exact hEq ▸ hu⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val)
-      fun z ↦ ⟨baseRestrict f O z.1, z.2, rfl⟩
+    Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal)
+      fun z ↦ ⟨baseRestrict f O z.val, z.property, rfl⟩
   continuous_invFun :=
     Continuous.subtype_mk
-      (Continuous.subtype_mk continuous_subtype_val
-        fun w : f ⁻¹' (((↑) : O → Y) '' Oy₀) ↦ Subtype.coe_image_subset O Oy₀ w.2)
+      (Continuous.subtype_mk continuous_subtypeVal
+        fun w : f ⁻¹' (((↑) : O → Y) '' Oy₀) ↦ Subtype.coe_image_subset O Oy₀ w.property)
       fun w : f ⁻¹' (((↑) : O → Y) '' Oy₀) ↦ by
-        obtain ⟨u, hu, hwu⟩ := w.2
-        have hEq : (⟨f w.1, Subtype.coe_image_subset O Oy₀ w.2⟩ : O) = u := Subtype.ext hwu.symm
+        obtain ⟨u, hu, hwu⟩ := w.property
+        have hEq : (⟨f w.val, Subtype.coe_image_subset O Oy₀ w.property⟩ : O) = u :=
+          Subtype.ext hwu.symm
         exact hEq ▸ hu
 
 private theorem isPrenormalMap_congr_homeomorph {f : X → Y} {f' : X' → Y'}
@@ -524,56 +526,56 @@ private theorem isPrenormalMap_congr_homeomorph {f : X → Y} {f' : X' → Y'}
   have hAB : Disjoint (eX '' A') (eX '' B') := disjoint_image_of_injective eX.injective hAB'
   obtain ⟨Oy, hOy, hy, hsep⟩ := hf (eX '' A') (eX '' B') hA hB hAB (eY.symm y')
   refine ⟨eY '' Oy, eY.isOpenMap _ hOy, ⟨eY.symm y', hy, eY.apply_symm_apply y'⟩, ?_⟩
-  have hmem : ∀ z : f' ⁻¹' (eY '' Oy), eX z.1 ∈ f ⁻¹' Oy := by
+  have hmem : ∀ z : f' ⁻¹' (eY '' Oy), eX z.val ∈ f ⁻¹' Oy := by
     intro z
-    have hz : f' z.1 ∈ eY '' Oy := z.2
-    rw [hcomm z.1] at hz
+    have hz : f' z.val ∈ eY '' Oy := z.property
+    rw [hcomm z.val] at hz
     exact eY.injective.mem_set_image.mp hz
-  let g : f' ⁻¹' (eY '' Oy) → f ⁻¹' Oy := fun z ↦ ⟨eX z.1, hmem z⟩
-  have hg : Continuous g := (eX.continuous.comp continuous_subtype_val).subtype_mk hmem
+  let g : f' ⁻¹' (eY '' Oy) → f ⁻¹' Oy := fun z ↦ ⟨eX z.val, hmem z⟩
+  have hg : Continuous g := (eX.continuous.comp continuous_subtypeVal).subtype_mk hmem
   refine (hsep.preimage hg).mono ?_ ?_
   · intro z hz
-    exact ⟨z.1, hz, rfl⟩
+    exact ⟨z.val, hz, rfl⟩
   · intro z hz
-    exact ⟨z.1, hz, rfl⟩
+    exact ⟨z.val, hz, rfl⟩
 
 private theorem isNormalMap_congr_homeomorph {f : X → Y} {f' : X' → Y'}
     (eX : X' ≃ₜ X) (eY : Y ≃ₜ Y') (hcomm : ∀ x', f' x' = eY (f (eX x')))
     (hf : IsNormalMap f) : IsNormalMap f' := by
   intro O' hO'
   have hO : IsOpen (eY ⁻¹' O') := hO'.preimage eY.continuous
-  have hgX_to : ∀ z : f' ⁻¹' O', eX z.1 ∈ f ⁻¹' (eY ⁻¹' O') := by
+  have hgX_to : ∀ z : f' ⁻¹' O', eX z.val ∈ f ⁻¹' (eY ⁻¹' O') := by
     intro z
-    change eY (f (eX z.1)) ∈ O'
-    rw [← hcomm z.1]
-    exact z.2
-  have hgX_inv : ∀ w : f ⁻¹' (eY ⁻¹' O'), eX.symm w.1 ∈ f' ⁻¹' O' := by
+    change eY (f (eX z.val)) ∈ O'
+    rw [← hcomm z.val]
+    exact z.property
+  have hgX_inv : ∀ w : f ⁻¹' (eY ⁻¹' O'), eX.symm w.val ∈ f' ⁻¹' O' := by
     intro w
-    change f' (eX.symm w.1) ∈ O'
-    rw [hcomm (eX.symm w.1), eX.apply_symm_apply]
-    exact w.2
+    change f' (eX.symm w.val) ∈ O'
+    rw [hcomm (eX.symm w.val), eX.apply_symm_apply]
+    exact w.property
   let gX : f' ⁻¹' O' ≃ₜ f ⁻¹' (eY ⁻¹' O') :=
-    { toFun := fun z ↦ ⟨eX z.1, hgX_to z⟩
-      invFun := fun w ↦ ⟨eX.symm w.1, hgX_inv w⟩
-      left_inv := fun z ↦ Subtype.ext (eX.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (eX.apply_symm_apply w.1)
-      continuous_toFun := (eX.continuous.comp continuous_subtype_val).subtype_mk hgX_to
-      continuous_invFun := (eX.symm.continuous.comp continuous_subtype_val).subtype_mk hgX_inv }
-  have hgY_inv : ∀ y' : O', eY.symm y'.1 ∈ eY ⁻¹' O' := by
+    { toFun := fun z ↦ ⟨eX z.val, hgX_to z⟩
+      invFun := fun w ↦ ⟨eX.symm w.val, hgX_inv w⟩
+      left_inv := fun z ↦ Subtype.ext (eX.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (eX.apply_symm_apply w.val)
+      continuous_toFun := (eX.continuous.comp continuous_subtypeVal).subtype_mk hgX_to
+      continuous_invFun := (eX.symm.continuous.comp continuous_subtypeVal).subtype_mk hgX_inv }
+  have hgY_inv : ∀ y' : O', eY.symm y'.val ∈ eY ⁻¹' O' := by
     intro y'
-    change eY (eY.symm y'.1) ∈ O'
+    change eY (eY.symm y'.val) ∈ O'
     rw [eY.apply_symm_apply]
-    exact y'.2
+    exact y'.property
   let gY : eY ⁻¹' O' ≃ₜ O' :=
-    { toFun := fun y ↦ ⟨eY y.1, y.2⟩
-      invFun := fun y' ↦ ⟨eY.symm y'.1, hgY_inv y'⟩
-      left_inv := fun y ↦ Subtype.ext (eY.symm_apply_apply y.1)
-      right_inv := fun y' ↦ Subtype.ext (eY.apply_symm_apply y'.1)
-      continuous_toFun := (eY.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ y.2
-      continuous_invFun := (eY.symm.continuous.comp continuous_subtype_val).subtype_mk hgY_inv }
+    { toFun := fun y ↦ ⟨eY y.val, y.property⟩
+      invFun := fun y' ↦ ⟨eY.symm y'.val, hgY_inv y'⟩
+      left_inv := fun y ↦ Subtype.ext (eY.symm_apply_apply y.val)
+      right_inv := fun y' ↦ Subtype.ext (eY.apply_symm_apply y'.val)
+      continuous_toFun := (eY.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ y.property
+      continuous_invFun := (eY.symm.continuous.comp continuous_subtypeVal).subtype_mk hgY_inv }
   refine isPrenormalMap_congr_homeomorph gX gY (fun z ↦ ?_) (hf (eY ⁻¹' O') hO)
   ext
-  exact hcomm z.1
+  exact hcomm z.val
 
 /-- Every normal map is prenormal (obtained by specializing `IsNormalMap` to `O = Set.univ`). -/
 theorem IsNormalMap.isPrenormalMap {f : X → Y} (hf : IsNormalMap f) : IsPrenormalMap f :=
@@ -596,7 +598,7 @@ theorem isNormalMap_iff_forall_isOpen {f : X → Y} :
       hf O hO (((↑) : f ⁻¹' O → X) ⁻¹' A) (((↑) : f ⁻¹' O → X) ⁻¹' B) hA hB hAB ⟨y, hyO⟩
     let e := preimageBaseRestrictImageHomeomorph f O Oy₀
     refine ⟨((↑) : O → Y) '' Oy₀, Subtype.coe_image_subset O Oy₀,
-      hO.isOpenMap_subtype_val _ hOy₀, ⟨⟨y, hyO⟩, hy₀, rfl⟩, ?_⟩
+      hO.isOpenMap_subtypeVal _ hOy₀, ⟨⟨y, hyO⟩, hy₀, rfl⟩, ?_⟩
     exact (hsep.preimage e.symm.continuous).mono (fun _ hz ↦ hz) (fun _ hz ↦ hz)
   · intro h O hO A₀ B₀ hA₀ hB₀ hAB₀ y₀
     let A : Set X := ((↑) : f ⁻¹' O → X) '' A₀
@@ -605,14 +607,14 @@ theorem isNormalMap_iff_forall_isOpen {f : X → Y} :
     have hB_pre : ((↑) : f ⁻¹' O → X) ⁻¹' B = B₀ := preimage_image_eq _ Subtype.coe_injective
     obtain ⟨Oy, hOyO, hOy, hyOy, hsep⟩ :=
       h O hO A B (hA_pre.symm ▸ hA₀) (hB_pre.symm ▸ hB₀)
-        (by rwa [hA_pre, hB_pre]) y₀.1 y₀.2
-    refine ⟨((↑) : O → Y) ⁻¹' Oy, hOy.preimage continuous_subtype_val, hyOy, ?_⟩
+        (by rwa [hA_pre, hB_pre]) y₀.val y₀.property
+    refine ⟨((↑) : O → Y) ⁻¹' Oy, hOy.preimage continuous_subtypeVal, hyOy, ?_⟩
     let e := preimageBaseRestrictHomeomorph f hOyO
     refine (hsep.preimage e.continuous).mono ?_ ?_
     · intro z hz
-      exact ⟨z.1, hz, rfl⟩
+      exact ⟨z.val, hz, rfl⟩
     · intro z hz
-      exact ⟨z.1, hz, rfl⟩
+      exact ⟨z.val, hz, rfl⟩
 
 /-- Ambient open-set characterization of `IsNormalMap f` for a continuous map `f : X → Y`: at each
 `y ∈ O`, the separating neighborhoods in `f ⁻¹' Oy` can be chosen as disjoint open subsets of the
@@ -633,7 +635,7 @@ theorem isNormalMap_iff_forall_exists_isOpen {f : X → Y} (hf : Continuous f) :
       h O hO A B hA hB hAB y hyO
     have hOy' : IsOpen (f ⁻¹' Oy) := hOy.preimage hf
     refine ⟨Oy, hOyO, ((↑) : f ⁻¹' Oy → X) '' U₀, ((↑) : f ⁻¹' Oy → X) '' V₀, hOy, hyOy,
-      hOy'.isOpenMap_subtype_val _ hU₀, hOy'.isOpenMap_subtype_val _ hV₀,
+      hOy'.isOpenMap_subtypeVal _ hU₀, hOy'.isOpenMap_subtypeVal _ hV₀,
       Subtype.coe_image_subset _ _, Subtype.coe_image_subset _ _, ?_, ?_,
       disjoint_image_of_injective Subtype.coe_injective hUV₀⟩
     · intro x hx
@@ -644,12 +646,12 @@ theorem isNormalMap_iff_forall_exists_isOpen {f : X → Y} (hf : Continuous f) :
     obtain ⟨Oy, hOyO, U, V, hOy, hyOy, hU, hV, _, _, hAU, hBV, hUV⟩ :=
       h O hO A B hA hB hAB y hyO
     refine ⟨Oy, hOyO, hOy, hyOy, ((↑) : f ⁻¹' Oy → X) ⁻¹' U, ((↑) : f ⁻¹' Oy → X) ⁻¹' V,
-      hU.preimage continuous_subtype_val, hV.preimage continuous_subtype_val, ?_, ?_,
+      hU.preimage continuous_subtypeVal, hV.preimage continuous_subtypeVal, ?_, ?_,
       hUV.preimage _⟩
     · intro z hz
-      exact hAU ⟨hz, z.2⟩
+      exact hAU ⟨hz, z.property⟩
     · intro z hz
-      exact hBV ⟨hz, z.2⟩
+      exact hBV ⟨hz, z.property⟩
 
 /-- Small Urysohn shrinking characterization of prenormal mappings (Liseev): a map `f : X → Y` is
 prenormal if and only if for every closed set `F ⊆ X`, every open neighborhood `U` of `F` in `X`,
@@ -694,19 +696,19 @@ theorem IsNormalMap.exists_isOpen_subspaceClosure_subset
       hF hW (preimage_mono hFW) ⟨y, hyO⟩
   let Oy : Set Y := ((↑) : O → Y) '' Oy₀
   have hOyO : Oy ⊆ O := Subtype.coe_image_subset O Oy₀
-  have hOy_open : IsOpen Oy := hO.isOpenMap_subtype_val _ hOy₀
+  have hOy_open : IsOpen Oy := hO.isOpenMap_subtypeVal _ hOy₀
   let e := preimageBaseRestrictImageHomeomorph f O Oy₀
   let V₁ : Set (f ⁻¹' Oy) := e.symm ⁻¹' V₀
   have hV₁_open : IsOpen V₁ := hV₀.preimage e.symm.continuous
   let V : Set X := ((↑) : f ⁻¹' Oy → X) '' V₁
   have hOy_f : IsOpen (f ⁻¹' Oy) := hOy_open.preimage hfc
   refine ⟨Oy, hOyO, V, Subtype.coe_image_subset _ _, hOy_open, ⟨⟨y, hyO⟩, hy₀, rfl⟩,
-    hOy_f.isOpenMap_subtype_val _ hV₁_open, ?_, ?_⟩
+    hOy_f.isOpenMap_subtypeVal _ hV₁_open, ?_, ?_⟩
   · intro x hx
     exact ⟨⟨x, hx.2⟩, hFV₀ hx.1, rfl⟩
   · rw [subspaceClosure, preimage_image_eq _ Subtype.coe_injective]
     rintro _ ⟨w, hw, rfl⟩
-    refine ⟨?_, w.2⟩
+    refine ⟨?_, w.property⟩
     have hw' : e.symm w ∈ closure V₀ := e.symm.continuous.closure_preimage_subset V₀ hw
     exact hclV₀ hw'
 
@@ -717,29 +719,29 @@ theorem isHereditarilyNormalMap_iff_forall_isPrenormalMap {f : X → Y} :
   refine ⟨fun hf X₀ ↦ (hf X₀).isPrenormalMap, fun h X₀ O hO A₀ B₀ hA₀ hB₀ hAB₀ y₀ ↦ ?_⟩
   let X₁ : Set X := X₀ ∩ f ⁻¹' O
   let e : (X₀.domRestrict f) ⁻¹' O ≃ₜ X₁ :=
-    { toFun := fun z ↦ ⟨z.1.1, z.1.2, z.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, w.2.2⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.val.property, z.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, w.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val)
-          fun z : (X₀.domRestrict f) ⁻¹' O ↦ ⟨z.1.2, z.2⟩
+        Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal)
+          fun z : (X₀.domRestrict f) ⁻¹' O ↦ ⟨z.val.property, z.property⟩
       continuous_invFun :=
         Continuous.subtype_mk
-          (Continuous.subtype_mk continuous_subtype_val fun w : X₁ ↦ w.2.1)
-          fun w : X₁ ↦ w.2.2 }
+          (Continuous.subtype_mk continuous_subtypeVal fun w : X₁ ↦ w.property.1)
+          fun w : X₁ ↦ w.property.2 }
   obtain ⟨Oy', hOy', hyOy', hsep⟩ :=
     h X₁ (e.symm ⁻¹' A₀) (e.symm ⁻¹' B₀)
       (hA₀.preimage e.symm.continuous) (hB₀.preimage e.symm.continuous)
-      (hAB₀.preimage e.symm) y₀.1
+      (hAB₀.preimage e.symm) y₀.val
   let Oy : Set Y := Oy' ∩ O
-  refine ⟨((↑) : O → Y) ⁻¹' Oy, (hOy'.inter hO).preimage continuous_subtype_val,
-    ⟨hyOy', y₀.2⟩, ?_⟩
+  refine ⟨((↑) : O → Y) ⁻¹' Oy, (hOy'.inter hO).preimage continuous_subtypeVal,
+    ⟨hyOy', y₀.property⟩, ?_⟩
   let g : baseRestrict (X₀.domRestrict f) O ⁻¹' (((↑) : O → Y) ⁻¹' Oy) →
       (X₁.domRestrict f) ⁻¹' Oy' :=
-    fun z ↦ ⟨e z.1, z.2.1⟩
+    fun z ↦ ⟨e z.val, z.property.1⟩
   have hg : Continuous g :=
-    Continuous.subtype_mk (e.continuous.comp continuous_subtype_val) fun z ↦ z.2.1
+    Continuous.subtype_mk (e.continuous.comp continuous_subtypeVal) fun z ↦ z.property.1
   refine (hsep.preimage hg).mono ?_ ?_
   · intro z hz
     exact hz
@@ -758,22 +760,22 @@ theorem IsHereditarilyNormalMap.domRestrict {f : X → Y} (hf : IsHereditarilyNo
   rw [isHereditarilyNormalMap_iff_forall_isPrenormalMap] at hf ⊢
   intro S
   let X₁ : Set X := ((↑) : X₀ → X) '' S
-  have hmemX₀ : ∀ w : X₁, w.1 ∈ X₀ := fun w ↦ Subtype.coe_image_subset X₀ S w.2
-  have hmemS : ∀ w : X₁, (⟨w.1, hmemX₀ w⟩ : X₀) ∈ S := by
+  have hmemX₀ : ∀ w : X₁, w.val ∈ X₀ := fun w ↦ Subtype.coe_image_subset X₀ S w.property
+  have hmemS : ∀ w : X₁, (⟨w.val, hmemX₀ w⟩ : X₀) ∈ S := by
     intro w
-    obtain ⟨u, hu, hwu⟩ := w.2
-    have hEq : (⟨w.1, hmemX₀ w⟩ : X₀) = u := Subtype.ext hwu.symm
+    obtain ⟨u, hu, hwu⟩ := w.property
+    have hEq : (⟨w.val, hmemX₀ w⟩ : X₀) = u := Subtype.ext hwu.symm
     exact hEq ▸ hu
   let e : S ≃ₜ X₁ :=
-    { toFun := fun z ↦ ⟨z.1.1, ⟨z.1, z.2, rfl⟩⟩
-      invFun := fun w ↦ ⟨⟨w.1, hmemX₀ w⟩, hmemS w⟩
+    { toFun := fun z ↦ ⟨z.val.val, ⟨z.val, z.property, rfl⟩⟩
+      invFun := fun w ↦ ⟨⟨w.val, hmemX₀ w⟩, hmemS w⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val)
-          fun z : S ↦ ⟨z.1, z.2, rfl⟩
+        Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal)
+          fun z : S ↦ ⟨z.val, z.property, rfl⟩
       continuous_invFun :=
-        Continuous.subtype_mk (Continuous.subtype_mk continuous_subtype_val hmemX₀) hmemS }
+        Continuous.subtype_mk (Continuous.subtype_mk continuous_subtypeVal hmemX₀) hmemS }
   exact isPrenormalMap_congr_homeomorph e (Homeomorph.refl Y) (fun _ ↦ rfl) (hf X₁)
 
 /-! ### 4. Identity, normal-domain, and constant-mapping bridges -/
@@ -792,7 +794,7 @@ theorem IsPrenormalMap.of_isClosedEmbedding {f : X → Y}
       ext z
       simp only [mem_preimage, mem_empty_iff_false, iff_false]
       intro hzB
-      exact z.2 ⟨z.1, hzB, rfl⟩
+      exact z.property ⟨z.val, hzB, rfl⟩
     rw [hEmpty]
     exact SeparatedNhds.empty_right _
   · refine ⟨(f '' A)ᶜ, (hf.isClosedMap A hA).isOpen_compl, hyA, ?_⟩
@@ -800,7 +802,7 @@ theorem IsPrenormalMap.of_isClosedEmbedding {f : X → Y}
       ext z
       simp only [mem_preimage, mem_empty_iff_false, iff_false]
       intro hzA
-      exact z.2 ⟨z.1, hzA, rfl⟩
+      exact z.property ⟨z.val, hzA, rfl⟩
     rw [hEmpty]
     exact SeparatedNhds.empty_left _
 
@@ -821,17 +823,17 @@ theorem IsNormalMap.of_isClosedEmbedding {f : X → Y}
       have hxO : x ∈ f ⁻¹' O := by
         change f x ∈ O
         rw [hxy]
-        exact y.2
+        exact y.property
       exact ⟨⟨x, hxO⟩, hxC, Subtype.ext hxy⟩
     · rintro ⟨x, hxC, rfl⟩
-      exact ⟨x.1, hxC, rfl⟩
+      exact ⟨x.val, hxC, rfl⟩
   exact IsPrenormalMap.of_isClosedEmbedding hClosed
 
 /-- Every map `f : X → Y` out of a normal topological space `X` is prenormal. -/
 theorem IsPrenormalMap.of_normalSpace [NormalSpace X] {f : X → Y} : IsPrenormalMap f := by
   intro A B hA hB hAB y
   exact ⟨Set.univ, isOpen_univ, mem_univ y,
-    (normal_separation hA hB hAB).preimage continuous_subtype_val⟩
+    (normal_separation hA hB hAB).preimage continuous_subtypeVal⟩
 
 /-- Every continuous map `f : X → Y` from a normal space `X` into a perfectly normal space `Y` is a
 normal map (since every open subset of `Y` is an $F_\sigma$-set, hence its preimage in `X` is an
@@ -879,7 +881,7 @@ theorem isNormalMap_const_iff_normalSpace [Unique Y] {f : X → Y} :
   refine ⟨fun hf ↦ isPrenormalMap_const_iff_normalSpace.mp hf.isPrenormalMap, fun _ O _ ↦ ?_⟩
   rcases eq_empty_or_nonempty O with rfl | ⟨y₀, hy₀⟩
   · intro _ _ _ _ _ y
-    exact False.elim (notMem_empty y.1 y.2)
+    exact False.elim (notMem_empty y.val y.property)
   · have hO : O = Set.univ := eq_univ_of_forall fun y ↦ Subsingleton.elim y₀ y ▸ hy₀
     subst hO
     have : NormalSpace (f ⁻¹' (Set.univ : Set Y)) := (Homeomorph.Set.univ X).symm.normalSpace
@@ -906,7 +908,7 @@ theorem isFsigmaSubmap_const_iff_isFσ [Unique Y] {f : X → Y} {X₀ : Set X} :
     change IsFσ (g ⁻¹' (((↑) : f ⁻¹' (Set.univ : Set Y) → X) ⁻¹' X₀))
     exact IsFσ.preimage hg hFσ
   · intro hX₀ y
-    exact ⟨Set.univ, isOpen_univ, mem_univ y, IsFσ.preimage continuous_subtype_val hX₀⟩
+    exact ⟨Set.univ, isOpen_univ, mem_univ y, IsFσ.preimage continuous_subtypeVal hX₀⟩
 
 end FiberwiseNormalMaps
 
@@ -1062,7 +1064,7 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
         have hz_notA : z ∉ A := hAB.notMem_of_mem_right hzB
         rw [← hAW] at hz_notA h1A
         have h1_notW : ThreePointVeeSpace.p1 ∈ Wᶜ :=
-          isOpen_threePointVeeSpace_iff.mp hW.isOpen_compl z.1 hz_notA
+          isOpen_threePointVeeSpace_iff.mp hW.isOpen_compl z.val hz_notA
         exact h1_notW h1A
       rw [hB_empty]
       refine ⟨Set.univ, isOpen_univ, mem_univ y, ?_⟩
@@ -1077,7 +1079,7 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
           have hz_notB : z ∉ B := hAB.notMem_of_mem_left hzA
           rw [← hBW] at hz_notB h1B
           have h1_notW : ThreePointVeeSpace.p1 ∈ Wᶜ :=
-            isOpen_threePointVeeSpace_iff.mp hW.isOpen_compl z.1 hz_notB
+            isOpen_threePointVeeSpace_iff.mp hW.isOpen_compl z.val hz_notB
           exact h1_notW h1B
         rw [hA_empty]
         refine ⟨Set.univ, isOpen_univ, mem_univ y, ?_⟩
@@ -1087,7 +1089,7 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
         have hOy : IsOpen Oy := isOpen_threePointVeeSpace_iff.mpr fun _ _ ↦ Or.inr rfl
         by_cases hyA : y ∈ ((↑) : X₀ → ThreePointVeeSpace) '' A
         · obtain ⟨z₀, hz₀A, rfl⟩ := hyA
-          have hyB : z₀.1 ∉ ((↑) : X₀ → ThreePointVeeSpace) '' B := by
+          have hyB : z₀.val ∉ ((↑) : X₀ → ThreePointVeeSpace) '' B := by
             rintro ⟨z₁, hz₁B, hEq⟩
             exact hAB.notMem_of_mem_left hz₀A (Subtype.ext hEq ▸ hz₁B)
           refine ⟨Oy, hOy, Or.inl rfl, ?_⟩
@@ -1095,10 +1097,10 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
             ext w
             simp only [mem_preimage, mem_empty_iff_false, iff_false]
             intro hwB
-            have hwOy : w.1.1 = z₀.1 ∨ w.1.1 = ThreePointVeeSpace.p1 := w.2
+            have hwOy : w.val.val = z₀.val ∨ w.val.val = ThreePointVeeSpace.p1 := w.property
             rcases hwOy with hw_eq | hw_eq
-            · exact hyB ⟨w.1, hwB, hw_eq⟩
-            · have hw1 : w.1 = ⟨ThreePointVeeSpace.p1, h1⟩ := Subtype.ext hw_eq
+            · exact hyB ⟨w.val, hwB, hw_eq⟩
+            · have hw1 : w.val = ⟨ThreePointVeeSpace.p1, h1⟩ := Subtype.ext hw_eq
               exact h1B (hw1 ▸ hwB)
           rw [hEmpty]
           exact SeparatedNhds.empty_right _
@@ -1107,10 +1109,10 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
             ext w
             simp only [mem_preimage, mem_empty_iff_false, iff_false]
             intro hwA
-            have hwOy : w.1.1 = y ∨ w.1.1 = ThreePointVeeSpace.p1 := w.2
+            have hwOy : w.val.val = y ∨ w.val.val = ThreePointVeeSpace.p1 := w.property
             rcases hwOy with hw_eq | hw_eq
-            · exact hyA ⟨w.1, hwA, hw_eq⟩
-            · have hw1 : w.1 = ⟨ThreePointVeeSpace.p1, h1⟩ := Subtype.ext hw_eq
+            · exact hyA ⟨w.val, hwA, hw_eq⟩
+            · have hw1 : w.val = ⟨ThreePointVeeSpace.p1, h1⟩ := Subtype.ext hw_eq
               exact h1A (hw1 ▸ hwA)
           rw [hEmpty]
           exact SeparatedNhds.empty_left _
@@ -1119,21 +1121,21 @@ theorem isHereditarilyNormalMap_id_threePointVeeSpace :
     refine ⟨Oy, hOy, Or.inl rfl, ?_⟩
     by_cases hA_ne : (((↑) : (X₀.domRestrict id) ⁻¹' Oy → X₀) ⁻¹' A).Nonempty
     · obtain ⟨w₀, hw₀A⟩ := hA_ne
-      have hw₀_eq : w₀.1.1 = y := by
-        have hw₀Oy : w₀.1.1 = y ∨ w₀.1.1 = ThreePointVeeSpace.p1 := w₀.2
+      have hw₀_eq : w₀.val.val = y := by
+        have hw₀Oy : w₀.val.val = y ∨ w₀.val.val = ThreePointVeeSpace.p1 := w₀.property
         rcases hw₀Oy with hEq | hEq
         · exact hEq
-        · exact False.elim (h1 (hEq ▸ w₀.1.2))
+        · exact False.elim (h1 (hEq ▸ w₀.val.property))
       have hEmpty : ((↑) : (X₀.domRestrict id) ⁻¹' Oy → X₀) ⁻¹' B = ∅ := by
         ext w
         simp only [mem_preimage, mem_empty_iff_false, iff_false]
         intro hwB
-        have hw_eq : w.1.1 = y := by
-          have hwOy : w.1.1 = y ∨ w.1.1 = ThreePointVeeSpace.p1 := w.2
+        have hw_eq : w.val.val = y := by
+          have hwOy : w.val.val = y ∨ w.val.val = ThreePointVeeSpace.p1 := w.property
           rcases hwOy with hEq | hEq
           · exact hEq
-          · exact False.elim (h1 (hEq ▸ w.1.2))
-        have hw_eq_w₀ : w.1 = w₀.1 := Subtype.ext (hw_eq.trans hw₀_eq.symm)
+          · exact False.elim (h1 (hEq ▸ w.val.property))
+        have hw_eq_w₀ : w.val = w₀.val := Subtype.ext (hw_eq.trans hw₀_eq.symm)
         exact hAB.notMem_of_mem_left hw₀A (hw_eq_w₀ ▸ hwB)
       rw [hEmpty]
       exact SeparatedNhds.empty_right _
@@ -1219,7 +1221,7 @@ instance instNormalSpaceFourPointTopExtSpace : NormalSpace FourPointTopExtSpace 
         · exact not_not.mp htop
       have hB_empty : B = ∅ := by
         by_contra hB_ne
-        obtain ⟨y, hyB⟩ := nonempty_iff_ne_empty.mpr hB_ne
+        obtain ⟨y, hyB⟩ := ne_empty_iff_nonempty.mp hB_ne
         have htopB : FourPointTopExtSpace.top ∈ B := by
           rcases isOpen_fourPointTopExtSpace_iff.mp hB.isOpen_compl with hEq | ⟨htop, _⟩
           · have hy_compl : y ∈ Bᶜ := hEq ▸ mem_univ y
@@ -1237,7 +1239,7 @@ private def fourPointRetract : FourPointTopExtSpace → ThreePointVeeSpace
 
 private def homeomorphRangeInl : ThreePointVeeSpace ≃ₜ range FourPointTopExtSpace.inl where
   toFun x := ⟨FourPointTopExtSpace.inl x, x, rfl⟩
-  invFun z := fourPointRetract z.1
+  invFun z := fourPointRetract z.val
   left_inv _ := rfl
   right_inv z := by
     rcases z with ⟨_, ⟨x, rfl⟩⟩
@@ -1256,13 +1258,13 @@ private def homeomorphRangeInl : ThreePointVeeSpace ≃ₜ range FourPointTopExt
       · rintro ⟨x, _, hx⟩
         exact FourPointTopExtSpace.inl_ne_top x hx
       · rwa [preimage_image_eq V FourPointTopExtSpace.inl_injective]
-    have hEq : (fun z : range FourPointTopExtSpace.inl ↦ fourPointRetract z.1) ⁻¹' V =
+    have hEq : (fun z : range FourPointTopExtSpace.inl ↦ fourPointRetract z.val) ⁻¹' V =
         ((↑) : range FourPointTopExtSpace.inl → FourPointTopExtSpace) ⁻¹'
           (FourPointTopExtSpace.inl '' V) := by
       ext ⟨_, ⟨x, rfl⟩⟩
       exact FourPointTopExtSpace.inl_injective.mem_set_image.symm
     rw [hEq]
-    exact hOpenImg.preimage continuous_subtype_val
+    exact hOpenImg.preimage continuous_subtypeVal
 
 private theorem not_normalSpace_range_inl_fourPointTopExtSpace :
     ¬ NormalSpace (range FourPointTopExtSpace.inl) := fun _ ↦
@@ -1330,7 +1332,7 @@ theorem not_isNormalMap_fourPointCollapse : ¬ IsNormalMap fourPointCollapse := 
   have hO : IsOpen O := isOpen_threePointVeeSpace_iff.mpr fun _ _ ↦ mem_singleton _
   have : Unique O :=
     { default := ⟨ThreePointVeeSpace.p1, mem_singleton _⟩
-      uniq := fun y ↦ Subtype.ext y.2 }
+      uniq := fun y ↦ Subtype.ext y.property }
   have hNorm : NormalSpace (fourPointCollapse ⁻¹' O) :=
     isPrenormalMap_const_iff_normalSpace.mp (hf O hO)
   have hPre : fourPointCollapse ⁻¹' O = range FourPointTopExtSpace.inl := by

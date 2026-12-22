@@ -45,14 +45,14 @@ public lemma measurableSet_isStrictPositivePath {T : ℝ} (hT : 0 < T) :
   rw [heq_set]
   let A : ℕ → Set (Ioc (0 : ℝ) T) := fun k ↦
     Set.range (fun s : Icc (T / (k + 1 : ℝ)) T ↦
-      (⟨s.1, ⟨(div_pos hT (by positivity)).trans_le s.2.1, s.2.2⟩⟩ : Ioc (0 : ℝ) T))
+      (⟨s.val, ⟨(div_pos hT (by positivity)).trans_le s.property.1, s.property.2⟩⟩ : Ioc (0 : ℝ) T))
   have hA_cpt : ∀ k, IsCompact (A k) := fun k ↦ isCompact_range (by fun_prop)
   have hA_cov : ⋃ k, A k = univ := by
     refine eq_univ_iff_forall.mpr fun t ↦ mem_iUnion.mpr ?_
-    obtain ⟨k, hk⟩ := exists_nat_gt (T / t.1)
-    refine ⟨k, ⟨t.1, ?_, t.2.2⟩, Subtype.ext rfl⟩
+    obtain ⟨k, hk⟩ := exists_nat_gt (T / t.val)
+    refine ⟨k, ⟨t.val, ?_, t.property.2⟩, Subtype.ext rfl⟩
     rw [div_le_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
-    have h1 := (div_lt_iff₀ t.2.1).mp (hk.trans (lt_add_one (k : ℝ)))
+    have h1 := (div_lt_iff₀ t.property.1).mp (hk.trans (lt_add_one (k : ℝ)))
     linarith
   let K : ℕ × ℕ → Set (Ioc (0 : ℝ) T × ℝ) := fun kj ↦
     A kj.1 ×ˢ Icc (-(kj.2 + 1 : ℝ)) (kj.2 + 1)
@@ -63,23 +63,23 @@ public lemma measurableSet_isStrictPositivePath {T : ℝ} (hT : 0 < T) :
     · obtain ⟨Q, hQ_cnt, hQ_dense⟩ := TopologicalSpace.exists_countable_dense (K kj)
       have heq : {F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) | ∀ p ∈ K kj, 0 < F p.1 p.2} =
           ⋃ m : ℕ, ⋂ q ∈ Q, {F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) |
-            ((m : ℝ) + 1)⁻¹ ≤ F q.1.1 q.1.2} := by
+            ((m : ℝ) + 1)⁻¹ ≤ F q.val.1 q.val.2} := by
         ext F; simp only [mem_ofPred, mem_iUnion, mem_iInter]; constructor
         · intro hF
           obtain ⟨p₀, hp₀, hmin⟩ := ((hA_cpt kj.1).prod isCompact_Icc).exists_isMinOn
             h_ne F.uncurry.continuous.continuousOn
           obtain ⟨m, hm⟩ := exists_nat_gt (F p₀.1 p₀.2)⁻¹
           exact ⟨m, fun q _ ↦ ((inv_le_comm₀ (by positivity) (hF p₀ hp₀)).mpr
-            (hm.le.trans (by linarith))).trans (hmin q.2)⟩
+            (hm.le.trans (by linarith))).trans (hmin q.property)⟩
         · rintro ⟨m, hm⟩ p hp
-          have hcl : IsClosed {q : K kj | ((m : ℝ) + 1)⁻¹ ≤ F q.1.1 q.1.2} :=
-            isClosed_le continuous_const (F.uncurry.continuous.comp continuous_subtype_val)
+          have hcl : IsClosed {q : K kj | ((m : ℝ) + 1)⁻¹ ≤ F q.val.1 q.val.2} :=
+            isClosed_le continuous_const (F.uncurry.continuous.comp continuous_subtypeVal)
           have hall : (⟨p, hp⟩ : K kj) ∈ closure Q := by rw [hQ_dense.closure_eq]; trivial
           exact (show 0 < ((m : ℝ) + 1)⁻¹ by positivity).trans_le
             (hcl.closure_subset_iff.mpr (fun q hq ↦ hm q hq) hall)
       rw [heq]; refine MeasurableSet.iUnion fun m ↦ MeasurableSet.biInter hQ_cnt fun q _ ↦ ?_
       exact (isClosed_le continuous_const
-        ((continuous_eval_const q.1.2).comp (continuous_eval_const q.1.1))).measurableSet
+        ((continuous_eval_const q.val.2).comp (continuous_eval_const q.val.1))).measurableSet
   have hcov : {F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) | ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), 0 < F t x} =
       ⋂ kj : ℕ × ℕ, {F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) | ∀ p ∈ K kj, 0 < F p.1 p.2} := by
     ext F; simp only [mem_ofPred_eq, mem_iInter]
@@ -294,7 +294,7 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsWholeLineMildSheSolution μ ℱ T J α lam z₀ Z)
     {t₀ L : ℝ} (ht₀ : 0 < t₀) (hL : 0 < L) :
-    μ {om | ∃ t : Icc (0 : ℝ) T, t₀ ≤ t.1 ∧ ∃ x ∈ Icc (-L) L, Z om t x ≤ 0} = 0 := by
+    μ {om | ∃ t : Icc (0 : ℝ) T, t₀ ≤ t.val ∧ ∃ x ∈ Icc (-L) L, Z om t x ≤ 0} = 0 := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   -- From continuity of z₀ at x₀, find a > 0, r > 0 with z₀ ≥ a on [x₀ - r, x₀ + r]
   let a : ℝ := z₀ x₀ / 2
@@ -320,7 +320,7 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
   let Ctot : ℝ := (r₀ + 6 * √(α * T) + 3) * (1 / T + 1) * Cbox * (√T * T ^ 3)
   have hCtot_nn : 0 ≤ Ctot := by positivity
   let BadBox : Set Ω :=
-    {om | ∃ t : Icc (0 : ℝ) T, t₀ ≤ t.1 ∧ ∃ x ∈ Icc (-L) L, Z om t x ≤ 0}
+    {om | ∃ t : Icc (0 : ℝ) T, t₀ ≤ t.val ∧ ∃ x ∈ Icc (-L) L, Z om t x ≤ 0}
   -- Show μ BadBox ≤ ENNReal.ofReal (Ctot / n) for all sufficiently large n
   have hbound_n : ∀ n : ℕ, 1 ≤ n →
       4 * α * T / r₀ ^ 2 ≤ (n : ℝ) →
@@ -365,9 +365,10 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
     let Pos : ℕ → Set Ω := fun k ↦
       if hk : k < n then
         {om | ∀ (s : Icc (0 : ℝ) Δ), ∀ x ∈ Icc (x₀ - Rk k) (x₀ + Rk k),
-          0 < Z om ⟨tk k + s.1, by linarith [mul_nonneg (Nat.cast_nonneg k) hΔ_pos.le, s.2.1],
-            by have h1 : tk k + s.1 ≤ tk (k + 1) := by
-                 dsimp only [tk]; push_cast; linarith [s.2.2]
+          0 < Z om ⟨tk k + s.val,
+            by linarith [mul_nonneg (Nat.cast_nonneg k) hΔ_pos.le, s.property.1],
+            by have h1 : tk k + s.val ≤ tk (k + 1) := by
+                 dsimp only [tk]; push_cast; linarith [s.property.2]
                exact h1.trans (htk_le hk)⟩ x}
       else univ
     have hF0 : F 0 = univ := by
@@ -454,7 +455,7 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
         have hZr := hZ.toRandomInit.restrict hα hΔ_le hJ
         have hZr_nn : ∀ᵐ om ∂μ, ∀ (s : Icc (0 : ℝ) Δ) (x : ℝ),
             0 ≤ restrictPathIcc hΔ_le (Z om) s x :=
-          hZ_nn.mono fun om hom s x ↦ hom ⟨s.1, s.2.1, s.2.2.trans hΔ_le⟩ x
+          hZ_nn.mono fun om hom s x ↦ hom ⟨s.val, s.property.1, s.property.2.trans hΔ_le⟩ x
         have hms := mueller_single_step (x₀ := x₀) hα hΔ_pos hB hR_ge hmk_pos hJr
           (fun {z} hz ↦ hB_all hΔ_pos hΔ_le hJr hz) hZr hZr_nn
         have hEq_in : F 0 = {om | ∀ x : ℝ, mk 0 * trapFun x₀ (Rk 0) δ x ≤
@@ -476,10 +477,12 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
             0 < restrictPathIcc hΔ_le (Z om) s x} := by
           ext om; simp only [Pos, dite_eq_left hk, mem_ofPred_eq]
           refine forall_congr' fun s ↦ forall_congr' fun x ↦ imp_congr_right fun _ ↦ ?_
-          have ht : (⟨tk 0 + s.1, by linarith [mul_nonneg (Nat.cast_nonneg 0) hΔ_pos.le, s.2.1],
-              by have h1 : tk 0 + s.1 ≤ tk 1 := by dsimp only [tk]; push_cast; linarith [s.2.2]
+          have ht : (⟨tk 0 + s.val,
+              by linarith [mul_nonneg (Nat.cast_nonneg 0) hΔ_pos.le, s.property.1],
+              by have h1 : tk 0 + s.val ≤ tk 1 := by
+                   dsimp only [tk]; push_cast; linarith [s.property.2]
                  exact h1.trans (htk_le hk)⟩ : Icc (0 : ℝ) T) =
-              ⟨s.1, s.2.1, s.2.2.trans hΔ_le⟩ := Subtype.ext (by simp [tk])
+              ⟨s.val, s.property.1, s.property.2.trans hΔ_le⟩ := Subtype.ext (by simp [tk])
           rw [ht]; rfl
         rw [hEq_in, hEq_out, hEq_pos]
         exact hms.trans (ENNReal.ofReal_le_ofReal (hstep_bd 0 hk))
@@ -502,8 +505,8 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
         let Zk : Ω → C(Icc (0 : ℝ) Δ, C(ℝ, ℝ)) :=
           fun om ↦ restrictPathIcc hΔ_le_sub (shiftPathIcc htk_pos.le (Z om))
         have hZk_app : ∀ (om : Ω) (s : Icc (0 : ℝ) Δ) (x : ℝ),
-            Zk om s x = Z om ⟨tk k + s.1, by linarith [htk_pos, s.2.1],
-              by linarith [s.2.2]⟩ x := fun om s x ↦ rfl
+            Zk om s x = Z om ⟨tk k + s.val, by linarith [htk_pos, s.property.1],
+              by linarith [s.property.2]⟩ x := fun om s x ↦ rfl
         have hZr_nn : ∀ᵐ om ∂μ, ∀ (s : Icc (0 : ℝ) Δ) (x : ℝ), 0 ≤ Zk om s x :=
           hZ_nn.mono fun om hom s x ↦ hom _ x
         have hms := mueller_single_step (x₀ := x₀) hα hΔ_pos hB hR_ge hmk_pos hJr
@@ -538,22 +541,22 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
       rintro om ⟨t, ht_ge, x, hx_in, hle0⟩
       refine ⟨trivial, fun hgood ↦ ?_⟩
       -- Choose k < n with t ∈ [tk k, tk (k + 1)]
-      let k : ℕ := min (n - 1) ⌊t.1 / Δ⌋₊
+      let k : ℕ := min (n - 1) ⌊t.val / Δ⌋₊
       have hk_lt : k < n := by
         have : k ≤ n - 1 := min_le_left _ _
         omega
-      have hk_lo : tk k ≤ t.1 := by
+      have hk_lo : tk k ≤ t.val := by
         dsimp only [tk]
-        have h1 : (k : ℝ) ≤ t.1 / Δ := by
-          have : (k : ℝ) ≤ (⌊t.1 / Δ⌋₊ : ℝ) := by exact_mod_cast min_le_right (n - 1) ⌊t.1 / Δ⌋₊
-          exact this.trans (Nat.floor_le (div_nonneg t.2.1 hΔ_pos.le))
+        have h1 : (k : ℝ) ≤ t.val / Δ := by
+          have : (k : ℝ) ≤ (⌊t.val / Δ⌋₊ : ℝ) := by exact_mod_cast min_le_right (n - 1) ⌊t.val / Δ⌋₊
+          exact this.trans (Nat.floor_le (div_nonneg t.property.1 hΔ_pos.le))
         exact (le_div_iff₀ hΔ_pos).mp h1
-      have hk_hi : t.1 ≤ tk k + Δ := by
-        by_cases hfl : ⌊t.1 / Δ⌋₊ ≤ n - 1
-        · have hk_eq : k = ⌊t.1 / Δ⌋₊ := min_eq_right hfl
+      have hk_hi : t.val ≤ tk k + Δ := by
+        by_cases hfl : ⌊t.val / Δ⌋₊ ≤ n - 1
+        · have hk_eq : k = ⌊t.val / Δ⌋₊ := min_eq_right hfl
           rw [hk_eq]
           dsimp only [tk]
-          have h1 : t.1 / Δ < (⌊t.1 / Δ⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one (t.1 / Δ)
+          have h1 : t.val / Δ < (⌊t.val / Δ⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one (t.val / Δ)
           have h2 := (div_lt_iff₀ hΔ_pos).mp h1
           linarith
         · have hk_eq : k = n - 1 := min_eq_left (by omega)
@@ -565,7 +568,7 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
                 = (((n - 1 : ℕ) : ℝ) + 1) * (T / (n : ℝ)) := by ring
               _ = (n : ℝ) * (T / (n : ℝ)) := by rw [h1]
               _ = T := mul_div_cancel₀ T hn_pos.ne'
-          rw [hk_eq, hsum]; exact t.2.2
+          rw [hk_eq, hsum]; exact t.property.2
       -- Verify k is large enough that Rk k ≥ |x₀| + L, so x ∈ [x₀ - Rk k, x₀ + Rk k]
       have htk_ge : t₀ / 2 ≤ tk k := by linarith
       have hRk_big : |x₀| + L ≤ Rk k := by
@@ -602,10 +605,12 @@ private lemma wholeLineMildShe_pos_on_box.{u} {Ω : Type u} [mΩ : MeasurableSpa
         exact ⟨by linarith, by linarith⟩
       have hPos_k := mem_iInter₂.mp hgood.2 k (Finset.mem_range.mpr hk_lt)
       simp only [Pos, dite_eq_left hk_lt, mem_ofPred_eq] at hPos_k
-      let s : Icc (0 : ℝ) Δ := ⟨t.1 - tk k, sub_nonneg.mpr hk_lo, by linarith⟩
+      let s : Icc (0 : ℝ) Δ := ⟨t.val - tk k, sub_nonneg.mpr hk_lo, by linarith⟩
       have hgt0 := hPos_k s x hx_in_Rk
-      have hts : (⟨tk k + s.1, by linarith [mul_nonneg (Nat.cast_nonneg k) hΔ_pos.le, s.2.1],
-          by have h1 : tk k + s.1 ≤ tk (k + 1) := by dsimp only [tk]; push_cast; linarith [s.2.2]
+      have hts : (⟨tk k + s.val,
+          by linarith [mul_nonneg (Nat.cast_nonneg k) hΔ_pos.le, s.property.1],
+          by have h1 : tk k + s.val ≤ tk (k + 1) := by
+               dsimp only [tk]; push_cast; linarith [s.property.2]
              exact h1.trans (htk_le hk_lt)⟩ : Icc (0 : ℝ) T) = t :=
         Subtype.ext (by dsimp only [s]; ring)
       rw [hts] at hgt0
@@ -654,7 +659,7 @@ public theorem wholeLineMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Measu
     ∀ᵐ om ∂μ, IsStrictPositivePath (restrictContinuousToPos T (Z om)) := by
   obtain ⟨x₀, hx₀⟩ := hz₀_pos
   let Bad : ℕ × ℕ → Set Ω := fun kj ↦
-    {om | ∃ t : Icc (0 : ℝ) T, T / (kj.1 + 1 : ℝ) ≤ t.1 ∧
+    {om | ∃ t : Icc (0 : ℝ) T, T / (kj.1 + 1 : ℝ) ≤ t.val ∧
       ∃ x ∈ Icc (-(kj.2 + 1 : ℝ)) (kj.2 + 1 : ℝ), Z om t x ≤ 0}
   have hBad_null : ∀ kj : ℕ × ℕ, μ (Bad kj) = 0 := fun kj ↦
     wholeLineMildShe_pos_on_box hα hT hJ hz₀_nn hx₀ hZ
@@ -668,14 +673,14 @@ public theorem wholeLineMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Measu
   filter_upwards [hae] with om hom
   rw [isStrictPositivePath_iff_forall_pos]
   intro t x
-  change 0 < Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x
+  change 0 < Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x
   by_contra hle
-  have hle' : Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x ≤ 0 := le_of_not_gt hle
-  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.1)
+  have hle' : Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x ≤ 0 := le_of_not_gt hle
+  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.val)
   obtain ⟨j, hj⟩ := exists_nat_gt |x|
-  refine hom (mem_iUnion.mpr ⟨(k, j), ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩, ?_, x, ?_, hle'⟩)
+  refine hom (mem_iUnion.mpr ⟨(k, j), ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩, ?_, x, ?_, hle'⟩)
   · rw [div_le_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
-    have h1 := (div_lt_iff₀ t.2.1).mp (hk.trans (lt_add_one (k : ℝ)))
+    have h1 := (div_lt_iff₀ t.property.1).mp (hk.trans (lt_add_one (k : ℝ)))
     linarith
   · exact abs_le.mp (hj.le.trans (by linarith))
 

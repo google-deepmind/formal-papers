@@ -12,7 +12,10 @@ import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -39,6 +42,12 @@ smooth ambient covariant derivative `cov` on `TN`.
   equations for metric-compatible ambient connections (with or without torsion).
 - `TauCeti.Manifold.lorentzianSliceImmersion_witness`: concrete Lorentzian product-slice isometric
   immersion witness.
+
+## References
+
+* Shyamal Kumar Hui, Laurian-Ioan Piscoran, Tanumoy Pal, *Invariant submanifolds of
+  (LCS)n-Manifolds with respect to quarter symmetric metric connection*, arXiv:1706.09159 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,8 +158,8 @@ private lemma normalConn_slot_props (T : Π y : M, TangentSpace I y → TangentS
     dsimp only [Φ]
     rw [hsm, normalConn_smul_section cov gM gN f (hφ.mdifferentiable (by simp) x)
         ((hT_smooth hS).mdifferentiable (by simp) x) (hT_nor x (S x)) u,
-      (inducedConn cov gM gN f hf).covariantDerivative_smul_section_apply
-        (hφ.mdifferentiable (by simp) x) (hS.mdifferentiable (by simp) x) u,
+      (inducedConn cov gM gN f hf).isCovariantDerivativeOnUniv.leibniz_apply
+        (hS.mdifferentiable (by simp) x) (hφ.mdifferentiable (by simp) x) u,
       hT_add, hT_smul, hT_smul, smul_sub]; abel
   exact ⟨fun hS₁ hS₂ hSeq ↦ eq_of_contMDiff_tensorial Φ x hadd hsmul hS₁ hS₂ hSeq,
     hadd, fun c hS ↦ hsmul contMDiff_const hS⟩
@@ -702,9 +711,12 @@ theorem lorentzianSliceImmersion_witness :
       (TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) : (ℝ × ℝ × ℝ) → Type _) :=
     { toFun := fun Y z ↦ fderiv ℝ (fun q : ℝ × ℝ × ℝ ↦ (Y q : ℝ × ℝ × ℝ)) z
       isCovariantDerivativeOnUniv :=
-        { add := fun {Y₁ Y₂ z} hY₁ hY₂ _ ↦
-            fderiv_add (TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.1 hY₁)
-              (TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.1 hY₂)
+        { add := fun {Y₁ Y₂ z} hY₁ hY₂ _ ↦ by
+            have hd₁ : DifferentiableAt ℝ (fun q : ℝ × ℝ × ℝ ↦ (Y₁ q : ℝ × ℝ × ℝ)) z :=
+              TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.1 hY₁
+            have hd₂ : DifferentiableAt ℝ (fun q : ℝ × ℝ × ℝ ↦ (Y₂ q : ℝ × ℝ × ℝ)) z :=
+              TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.1 hY₂
+            exact fderiv_add hd₁ hd₂
           leibniz := fun {Y φ z} hY hφ _ ↦ by
             let Y0 : (ℝ × ℝ × ℝ) → (ℝ × ℝ × ℝ) := Y
             have hdY : DifferentiableAt ℝ Y0 z :=

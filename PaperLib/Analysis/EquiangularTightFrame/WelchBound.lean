@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.EquiangularTightFrame.Basic
+public import PaperLib.Analysis.EquiangularTightFrame.CoherenceBounds
 public import PaperLib.Analysis.InnerProductSpace.FiniteFrame
 public import PaperLib.LinearAlgebra.Matrix.Spark
 public import PaperLib.LinearAlgebra.Projectivization.AngularMetricExt
@@ -19,10 +20,10 @@ and an icosahedral four-vector equiangular non-tight frame witness
 ## Main declarations & source correspondence
 
 - `def:etf-welch-coherence` / `prop:etf-welch-coherence-angular`: `maxCoherence`,
-  `maxCoherence_def`, `maxCoherence_eq_zero_of_card_le_one`, `isGreatest_norm_inner_maxCoherence`,
-  `exists_ne_norm_inner_eq_maxCoherence`, `norm_inner_le_maxCoherence`, `maxCoherence_nonneg`,
-  `maxCoherence_le_iff`, `maxCoherence_eq_of_hasConstantCoherence`,
-  `cos_minPairwiseDist_eq_maxCoherence`.
+  `maxCoherence_eq_mutualCoherence`, `maxCoherence_def`, `maxCoherence_eq_zero_of_card_le_one`,
+  `isGreatest_norm_inner_maxCoherence`, `exists_ne_norm_inner_eq_maxCoherence`,
+  `norm_inner_le_maxCoherence`, `maxCoherence_nonneg`, `maxCoherence_le_iff`,
+  `maxCoherence_eq_of_hasConstantCoherence`, `cos_minPairwiseDist_eq_maxCoherence`.
 - `thm:etf-welch-strohmer-heath`: `IsTight.bound_eq_card_div_finrank`, `welch_bound_sq`,
   `welch_bound`, `maxCoherence_sq_eq_welch_iff`, `maxCoherence_eq_welch_iff`,
   `maxCoherence_sq_eq_welch_iff_exists`, `maxCoherence_eq_welch_iff_exists`,
@@ -36,6 +37,12 @@ and an icosahedral four-vector equiangular non-tight frame witness
   `maxCoherence_icosahedralEquiangularFrame_ne_inv_three`,
   `inGeneralLinearPosition_icosahedralEquiangularFrame`, `isFrame_icosahedralEquiangularFrame`,
   `not_isTight_icosahedralEquiangularFrame`.
+
+## References
+
+* Wedad Alharbi, Daniel Freeman, Dorsa Ghoreishi, Brody Johnson, N. Lovasoa Randrianarivony,
+  *Declipping and the recovery of vectors from saturated measurements*, arXiv:2402.03237 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,64 +56,49 @@ namespace FiniteFrame
 section MutualCoherence
 
 variable {𝕜 ι E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-private lemma offDiag_image_eq (Φ : ι → E) :
-    (fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2} =
-      {t : ℝ | ∃ i j : ι, i ≠ j ∧ t = ‖⟪Φ i, Φ j⟫_𝕜‖} := by
-  ext t; simp only [Set.mem_image, Set.mem_ofPred_eq, Prod.exists]
-  exact ⟨fun ⟨a, b, hab, h⟩ ↦ ⟨a, b, hab, h.symm⟩, fun ⟨a, b, hab, h⟩ ↦ ⟨a, b, hab, h.symm⟩⟩
-
 variable [Fintype ι] (𝕜)
 
 /-- Mutual coherence `max_{i ≠ j} ‖⟪Φ i, Φ j⟫_𝕜‖` of `Φ : ι → E`, or `0` when `card ι ≤ 1`. -/
-noncomputable def maxCoherence (Φ : ι → E) : ℝ :=
-  if 1 < Fintype.card ι then
-    sSup ((fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}) else 0
+@[expose] noncomputable def maxCoherence (Φ : ι → E) : ℝ :=
+  InnerProductSpace.mutualCoherence 𝕜 Φ
+
+theorem maxCoherence_eq_mutualCoherence (Φ : ι → E) :
+    maxCoherence 𝕜 Φ = InnerProductSpace.mutualCoherence 𝕜 Φ := rfl
 
 /-- Definitional equation for `FiniteFrame.maxCoherence`. -/
 theorem maxCoherence_def (Φ : ι → E) :
     maxCoherence 𝕜 Φ = if 1 < Fintype.card ι then
-      sSup ((fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}) else 0 := by rfl
+      sSup ((fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}) else 0 :=
+  InnerProductSpace.mutualCoherence_def 𝕜 Φ
 
 /-- When `Fintype.card ι ≤ 1`, `FiniteFrame.maxCoherence 𝕜 Φ = 0`. -/
 theorem maxCoherence_eq_zero_of_card_le_one (hι : Fintype.card ι ≤ 1) (Φ : ι → E) :
-    maxCoherence 𝕜 Φ = 0 := by
-  rw [maxCoherence_def, ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hι)]
+    maxCoherence 𝕜 Φ = 0 :=
+  InnerProductSpace.mutualCoherence_eq_zero_of_card_le_one 𝕜 hι Φ
 
 /-- When `1 < Fintype.card ι`, `maxCoherence 𝕜 Φ` is the greatest off-diagonal inner norm. -/
 theorem isGreatest_norm_inner_maxCoherence (hι : 1 < Fintype.card ι) (Φ : ι → E) :
-    IsGreatest {t : ℝ | ∃ i j : ι, i ≠ j ∧ t = ‖⟪Φ i, Φ j⟫_𝕜‖} (maxCoherence 𝕜 Φ) := by
-  set S : Set ℝ := (fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}
-  obtain ⟨i₀, j₀, hij₀⟩ := Fintype.exists_pair_of_one_lt_card hι
-  have hfin : S.Finite := Set.toFinite S
-  rw [maxCoherence_def, ite_eq_left_iff.mpr fun h ↦ absurd hι h, ← offDiag_image_eq (𝕜 := 𝕜) Φ]
-  exact ⟨hfin.isCompact.sSup_mem ⟨_, (i₀, j₀), hij₀, rfl⟩, fun _ ht ↦ le_csSup hfin.bddAbove ht⟩
+    IsGreatest {t : ℝ | ∃ i j : ι, i ≠ j ∧ t = ‖⟪Φ i, Φ j⟫_𝕜‖} (maxCoherence 𝕜 Φ) :=
+  InnerProductSpace.isGreatest_norm_inner_mutualCoherence 𝕜 hι Φ
 
 /-- When `1 < Fintype.card ι`, `FiniteFrame.maxCoherence 𝕜 Φ` is attained on some `i ≠ j`. -/
 theorem exists_ne_norm_inner_eq_maxCoherence (hι : 1 < Fintype.card ι) (Φ : ι → E) :
-    ∃ i j : ι, i ≠ j ∧ ‖⟪Φ i, Φ j⟫_𝕜‖ = maxCoherence 𝕜 Φ := by
-  obtain ⟨i, j, hij, heq⟩ := (isGreatest_norm_inner_maxCoherence 𝕜 hι Φ).1
-  exact ⟨i, j, hij, heq.symm⟩
+    ∃ i j : ι, i ≠ j ∧ ‖⟪Φ i, Φ j⟫_𝕜‖ = maxCoherence 𝕜 Φ :=
+  InnerProductSpace.exists_ne_norm_inner_eq_mutualCoherence 𝕜 hι Φ
 
 /-- For any distinct indices `i ≠ j`, `‖⟪Φ i, Φ j⟫_𝕜‖ ≤ FiniteFrame.maxCoherence 𝕜 Φ`. -/
 theorem norm_inner_le_maxCoherence (Φ : ι → E) {i j : ι} (hij : i ≠ j) :
     ‖⟪Φ i, Φ j⟫_𝕜‖ ≤ maxCoherence 𝕜 Φ :=
-  (isGreatest_norm_inner_maxCoherence 𝕜 (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩) Φ).2
-    ⟨i, j, hij, rfl⟩
+  InnerProductSpace.norm_inner_le_mutualCoherence 𝕜 Φ hij
 
 /-- `FiniteFrame.maxCoherence 𝕜 Φ` is always nonnegative. -/
-theorem maxCoherence_nonneg (Φ : ι → E) : 0 ≤ maxCoherence 𝕜 Φ := by
-  by_cases hι : 1 < Fintype.card ι
-  · obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card hι
-    exact (norm_nonneg _).trans (norm_inner_le_maxCoherence 𝕜 Φ hij)
-  · rw [maxCoherence_eq_zero_of_card_le_one 𝕜 (not_lt.mp hι)]
+theorem maxCoherence_nonneg (Φ : ι → E) : 0 ≤ maxCoherence 𝕜 Φ :=
+  InnerProductSpace.mutualCoherence_nonneg 𝕜 Φ
 
 /-- When `1 < Fintype.card ι`, `maxCoherence 𝕜 Φ ≤ r` iff `‖⟪Φ i, Φ j⟫_𝕜‖ ≤ r` for `i ≠ j`. -/
 theorem maxCoherence_le_iff (hι : 1 < Fintype.card ι) (Φ : ι → E) {r : ℝ} :
-    maxCoherence 𝕜 Φ ≤ r ↔ ∀ i j : ι, i ≠ j → ‖⟪Φ i, Φ j⟫_𝕜‖ ≤ r := by
-  refine ⟨fun hr i j hij ↦ (norm_inner_le_maxCoherence 𝕜 Φ hij).trans hr, fun hr ↦ ?_⟩
-  obtain ⟨i, j, hij, heq⟩ := exists_ne_norm_inner_eq_maxCoherence 𝕜 hι Φ
-  exact heq ▸ hr i j hij
+    maxCoherence 𝕜 Φ ≤ r ↔ ∀ i j : ι, i ≠ j → ‖⟪Φ i, Φ j⟫_𝕜‖ ≤ r :=
+  InnerProductSpace.mutualCoherence_le_iff 𝕜 hι Φ
 
 variable {𝕜}
 
@@ -548,14 +540,14 @@ theorem isTight_simplexETF (n : ℕ) [NeZero n] :
   rw [isTight_iff]; refine ⟨div_pos hn1 hn, fun y ↦ ?_⟩
   set x : zeroSumSubspace n := (zeroSumIso n).symm y
   have hy : y = zeroSumIso n x := ((zeroSumIso n).apply_symm_apply y).symm
-  have hinner (j : Fin (n + 1)) : ⟪simplexETF n j, y⟫_ℝ = √(((n : ℝ) + 1) / n) * x.1 j := by
+  have hinner (j : Fin (n + 1)) : ⟪simplexETF n j, y⟫_ℝ = √(((n : ℝ) + 1) / n) * x.val j := by
     rw [hy, simplexETF, LinearIsometryEquiv.inner_map_map, simplexSubspaceVec,
-      real_inner_smul_left, Submodule.coe_inner, inner_simplexRawVec_of_mem j x.2]
+      real_inner_smul_left, Submodule.coe_inner, inner_simplexRawVec_of_mem j x.property]
   simp_rw [hinner, Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt (div_nonneg hn1.le hn.le),
     ← Finset.mul_sum]
-  rw [← show ‖x.1‖ ^ 2 = ∑ i : Fin (n + 1), (x.1 i) ^ 2 by
-        simpa [Real.norm_eq_abs, sq_abs] using EuclideanSpace.norm_sq_eq x.1,
-    show ‖x.1‖ = ‖y‖ by rw [hy, LinearIsometryEquiv.norm_map]; rfl]
+  rw [← show ‖x.val‖ ^ 2 = ∑ i : Fin (n + 1), (x.val i) ^ 2 by
+        simpa [Real.norm_eq_abs, sq_abs] using EuclideanSpace.norm_sq_eq x.val,
+    show ‖x.val‖ = ‖y‖ by rw [hy, LinearIsometryEquiv.norm_map]; rfl]
 
 /-- `FiniteFrame.simplexETF n` is a finite frame on `EuclideanSpace ℝ (Fin n)`. -/
 theorem isFrame_simplexETF (n : ℕ) [NeZero n] : IsFrame ℝ (simplexETF n) :=
@@ -683,7 +675,7 @@ theorem isFrame_icosahedralEquiangularFrame : IsFrame ℝ icosahedralEquiangular
   have hf : Function.Injective f := fun a b h ↦ Fin.castSucc_inj.mp (Subtype.ext_iff.mp h)
   have hli : LinearIndependent ℝ (fun r : Fin 3 ↦ icosahedralEquiangularFrame r.castSucc) := by
     rw [show (fun r : Fin 3 ↦ icosahedralEquiangularFrame r.castSucc) =
-        e.toLinearMap ∘ ((fun j : S ↦ M.col j.1) ∘ f) from funext fun r ↦ PiLp.ext fun i ↦ rfl]
+        e.toLinearMap ∘ ((fun j : S ↦ M.col j.val) ∘ f) from funext fun r ↦ PiLp.ext fun i ↦ rfl]
     exact (hli_S.comp f hf).map' e.toLinearMap e.ker
   have h3 : 3 = Module.finrank ℝ (Submodule.span ℝ
       (Set.range fun r : Fin 3 ↦ icosahedralEquiangularFrame r.castSucc)) := by

@@ -65,6 +65,12 @@ graphs (`Digraph V` with `Digraph.IsAcyclic`):
   `Digraph.IsAcyclic.exists_pos_weightedAdjMatrix_det_submatrix_ne_zero_real`,
   `Digraph.bipartiteDigraph`,
   `Digraph.submatrix_bipartiteDigraph_symbolicTransfer_map_eq_edmondsMatrix`
+
+## References
+
+* Renato Vizuete, Julien M. Hendrickx, *Nonlinear identifiability of directed acyclic graphs
+  with partial excitation and measurement*, arXiv:2409.03559 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -641,11 +647,11 @@ private lemma arrow_mem_of_arrowWalkMonomial_pos {s t x y : V}
   | nil => simp at hpos
   | @cons u v q e' ih =>
     simp only [TauCeti.ArrowWalk.arrows_cons, List.map_append, List.map_cons, List.map_nil,
-      List.sum_append, List.sum_cons, List.sum_nil, add_zero, Finsupp.coe_add, Pi.add_apply] at hpos
+      List.sum_append, List.sum_cons, List.sum_nil, add_zero, FunLike.coe_add, Pi.add_apply] at hpos
     by_cases hxy : (u, v) = (x, y)
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy; exact ⟨e', by simp⟩
     · have hsingle : (Finsupp.single (u, v) 1) (x, y) = 0 := by
-        rw [Finsupp.single_apply, ite_eq_right_iff]; exact fun h ↦ absurd h hxy
+        rw [Finsupp.single_apply, ite_eq_right_iff]; exact fun h ↦ absurd h.symm hxy
       rw [hsingle, add_zero] at hpos
       obtain ⟨e, he⟩ := ih (by simpa [arrowWalkMonomial_def] using hpos)
       exact ⟨e, by simp [he]⟩
@@ -659,7 +665,7 @@ private lemma arrowWalkMonomial_pos_of_mem_arrows {s t x y : V}
   | @cons u v q e' ih =>
     rw [TauCeti.ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at he
     simp only [TauCeti.ArrowWalk.arrows_cons, List.map_append, List.map_cons, List.map_nil,
-      List.sum_append, List.sum_cons, List.sum_nil, add_zero, Finsupp.coe_add, Pi.add_apply]
+      List.sum_append, List.sum_cons, List.sum_nil, add_zero, FunLike.coe_add, Pi.add_apply]
     rcases he with he | he
     · exact Nat.add_pos_left (ih he) _
     · obtain ⟨rfl, he'⟩ := Sigma.mk.inj_iff.mp he
@@ -673,10 +679,10 @@ private lemma arrow_mem_of_pathTupleMonomial_eq {r : ℕ} {A B : Fin r → V}
     {k : Fin r} {x y : V} {e : D.AdjHom x y} (he : ⟨x, y, e⟩ ∈ (P k).arrows) :
     ∃ k' : Fin r, ⟨x, y, e⟩ ∈ (P₀ k').arrows := by
   have hpos : 0 < pathTupleMonomial P (x, y) := by
-    rw [pathTupleMonomial_def, Finset.sum_apply']
+    rw [pathTupleMonomial_def, sum_apply]
     exact Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
       ⟨k, Finset.mem_univ k, arrowWalkMonomial_pos_of_mem_arrows he⟩
-  rw [hm, pathTupleMonomial_def, Finset.sum_apply'] at hpos
+  rw [hm, pathTupleMonomial_def, sum_apply] at hpos
   obtain ⟨k', -, hk'⟩ := Finset.sum_pos_iff.mp hpos
   obtain ⟨e', he'⟩ := arrow_mem_of_arrowWalkMonomial_pos hk'
   exact ⟨k', by simpa only [Subsingleton.elim e e'] using he'⟩
@@ -830,7 +836,7 @@ theorem coeff_det_submatrix_symbolicTransfer_of_isNonIntersecting {D : Digraph V
     intro σ
     have hsmul : ∀ (u : ℤˣ) (p : MvPolynomial (V × V) R),
         (u • p).coeff (pathTupleMonomial P₀) = (u : ℤ) • (p.coeff (pathTupleMonomial P₀)) :=
-      fun u p ↦ by rw [Units.smul_def, MvPolynomial.coeff_smul]
+      fun u p ↦ by rw [Units.smul_def, AddMonoidAlgebra.coeff_smul_apply]
     rw [hsmul, MvPolynomial.coeff_sum]
     by_cases hσ : σ = σ₀
     · subst hσ
@@ -842,7 +848,7 @@ theorem coeff_det_submatrix_symbolicTransfer_of_isNonIntersecting {D : Digraph V
         rw [pathTupleWeight_symbolic_eq_monomial, MvPolynomial.coeff_monomial]
         split_ifs with hm
         · have hEq := eq_of_pathTupleMonomial_eq hD
-            ((TauCeti.mem_nonIntersectingFinset hacyc).mp hP) hP₀ hm
+            ((TauCeti.mem_nonIntersectingFinset hacyc).mp hP) hP₀ hm.symm
           exact (hne (eq_of_heq (Sigma.ext_iff.mp hEq).2)).elim
         · rfl
       · exact fun hnot ↦ absurd ((TauCeti.mem_nonIntersectingFinset hacyc).mpr hP₀) hnot
@@ -853,7 +859,7 @@ theorem coeff_det_submatrix_symbolicTransfer_of_isNonIntersecting {D : Digraph V
         rw [pathTupleWeight_symbolic_eq_monomial, MvPolynomial.coeff_monomial]
         split_ifs with hm
         · have hEq := eq_of_pathTupleMonomial_eq hD
-            ((TauCeti.mem_nonIntersectingFinset hacyc).mp hP) hP₀ hm
+            ((TauCeti.mem_nonIntersectingFinset hacyc).mp hP) hP₀ hm.symm
           exact (hσ (Sigma.ext_iff.mp hEq).1).elim
         · rfl
       rw [hzero, smul_zero]
@@ -956,7 +962,7 @@ namespace Matrix
 
 /-- Full row rank `M.rank = Fintype.card m` from a nonsingular square column submatrix. -/
 theorem rank_eq_card_rows_of_submatrix_det_ne_zero {K m n : Type*} [Field K]
-    [Fintype m] [DecidableEq m] [Fintype n] {M : Matrix m n K}
+    [Fintype m] [DecidableEq m] [Finite n] {M : Matrix m n K}
     {c : m → n} (hdet : (M.submatrix id c).det ≠ 0) : M.rank = Fintype.card m := by
   apply le_antisymm (Matrix.rank_le_card_height M)
   rw [← Matrix.rank_of_det_ne_zero hdet]; exact Matrix.rank_submatrix_le M id c
@@ -965,7 +971,7 @@ theorem rank_eq_card_rows_of_submatrix_det_ne_zero {K m n : Type*} [Field K]
 theorem rank_eq_card_cols_of_submatrix_det_ne_zero {K m n : Type*} [Field K]
     [Finite m] [Fintype n] [DecidableEq n] {M : Matrix m n K}
     {r : n → m} (hdet : (M.submatrix r id).det ≠ 0) : M.rank = Fintype.card n := by
-  cases nonempty_fintype m; rw [← Matrix.rank_transpose]
+  rw [← Matrix.rank_transpose]
   refine rank_eq_card_rows_of_submatrix_det_ne_zero (M := Mᵀ) (c := r) ?_
   have hT : (Mᵀ).submatrix id r = (M.submatrix r id)ᵀ := rfl
   rwa [hT, Matrix.det_transpose]
@@ -973,13 +979,13 @@ theorem rank_eq_card_cols_of_submatrix_det_ne_zero {K m n : Type*} [Field K]
 /-- If an `m × n` matrix `M` over a field `K` has full row rank `M.rank = Fintype.card m`, then
 there exists an injective column selection `c : m → n` with `(M.submatrix id c).det ≠ 0`. -/
 theorem exists_submatrix_col_det_ne_zero_of_rank_eq_card_rows {K m n : Type*} [Field K]
-    [Fintype m] [DecidableEq m] [Fintype n] {M : Matrix m n K}
+    [Fintype m] [DecidableEq m] [Finite n] {M : Matrix m n K}
     (hrank : M.rank = Fintype.card m) :
     ∃ c : m → n, Function.Injective c ∧ (M.submatrix id c).det ≠ 0 := by
   classical
   have hspan_top : Submodule.span K (Set.range (Mᵀ).row) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [← Matrix.rank_eq_finrank_span_row, Matrix.rank_transpose, hrank, Module.finrank_pi K]
+    rw [Matrix.finrank_span_range_row, Matrix.rank_transpose, hrank, Module.finrank_pi K]
   obtain ⟨κ, r, hr_inj, hr_span, hr_li⟩ := exists_linearIndependent' K (Mᵀ).row
   rw [hspan_top] at hr_span
   have : Finite κ := Finite.of_injective r hr_inj

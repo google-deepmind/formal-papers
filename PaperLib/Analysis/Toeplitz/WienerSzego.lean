@@ -56,6 +56,12 @@ module `PaperLib.Analysis.Toeplitz.SzegoLimit`.
   `Matrix.tendsto_div_card_trace_eq_of_isAsympEquiv`,
   `Matrix.isAsympEquiv_symmToeplitz_circulantOfGrid`,
   `Matrix.isAsympEquiv_symmToeplitz_inv_circulantOfGrid_inv`.
+
+## References
+
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,11 +218,11 @@ theorem abs_wienerSymbol_le {f : ℕ → ℝ} (hf : Summable (fun k ↦ |f k|)) 
 `n ≤ K`. -/
 theorem symmToeplitz_eq_bandedToeplitz_of_le {n K : ℕ} (hnK : n ≤ K) (f : ℕ → ℝ) :
     symmToeplitz n f =
-      bandedToeplitz n K (fun j : Fin K ↦ f (j.1 + 1)) (f 0) (fun j : Fin K ↦ f (j.1 + 1)) := by
+      bandedToeplitz n K (fun j : Fin K ↦ f (j.val + 1)) (f 0) (fun j : Fin K ↦ f (j.val + 1)) := by
   ext r s
   rw [symmToeplitz_apply]
-  rcases lt_trichotomy r.1 s.1 with hlt | heq | hgt
-  · have hle : s.1 - r.1 ≤ K := by omega
+  rcases lt_trichotomy r.val s.val with hlt | heq | hgt
+  · have hle : s.val - r.val ≤ K := by omega
     rw [bandedToeplitz_apply_upper _ _ _ hlt hle]
     congr 1
     dsimp only
@@ -224,7 +230,7 @@ theorem symmToeplitz_eq_bandedToeplitz_of_le {n K : ℕ} (hnK : n ≤ K) (f : �
   · have hrs : r = s := Fin.ext heq
     subst hrs
     simp
-  · have hle : r.1 - s.1 ≤ K := by omega
+  · have hle : r.val - s.val ≤ K := by omega
     rw [bandedToeplitz_apply_lower _ _ _ hgt hle]
     congr 1
     dsimp only
@@ -237,10 +243,10 @@ theorem dotProduct_symmToeplitz_eq_integral_wienerSymbol {n : ℕ} {f : ℕ → 
     dotProduct x (symmToeplitz n f *ᵥ x) =
       (1 / (2 * Real.pi)) * ∫ θ in (-Real.pi)..Real.pi,
         wienerSymbol f θ *
-          ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)‖ ^ 2 := by
-  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)
+          ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)‖ ^ 2 := by
+  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)
   let gK : ℕ → ℝ → ℝ := fun K θ ↦
-    bandedToeplitzSymbol (fun j : Fin K ↦ f (j.1 + 1)) (f 0) θ
+    bandedToeplitzSymbol (fun j : Fin K ↦ f (j.val + 1)) (f 0) θ
   let M : ℝ := |f 0| + 2 * ∑' k : ℕ, |f (k + 1)|
   have hsum_abs : Summable (fun k : ℕ ↦ |f (k + 1)|) := (summable_nat_add_iff 1).mpr hf
   have hP_cont : Continuous (fun θ : ℝ ↦ ‖P θ‖ ^ 2) := by
@@ -261,9 +267,9 @@ theorem dotProduct_symmToeplitz_eq_integral_wienerSymbol {n : ℕ} {f : ℕ → 
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg ‖P θ‖)]
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
     have hle : |gK K θ| ≤ M := by
-      have h1 : |gK K θ| ≤ |f 0| + 2 * ∑ j : Fin K, |f (j.1 + 1)| :=
-        abs_bandedToeplitzSymbol_le (fun j : Fin K ↦ f (j.1 + 1)) (f 0) θ
-      have h2 : ∑ j : Fin K, |f (j.1 + 1)| ≤ ∑' k : ℕ, |f (k + 1)| := by
+      have h1 : |gK K θ| ≤ |f 0| + 2 * ∑ j : Fin K, |f (j.val + 1)| :=
+        abs_bandedToeplitzSymbol_le (fun j : Fin K ↦ f (j.val + 1)) (f 0) θ
+      have h2 : ∑ j : Fin K, |f (j.val + 1)| ≤ ∑' k : ℕ, |f (k + 1)| := by
         rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ |f (k + 1)|) K]
         exact hsum_abs.sum_le_tsum (Finset.range K) (fun k _ ↦ abs_nonneg _)
       dsimp only [M]
@@ -308,7 +314,7 @@ theorem mul_dotProduct_le_dotProduct_symmToeplitz {n : ℕ} {f : ℕ → ℝ}
       simp [fm, hne, Matrix.one_apply_ne hrs]
   have hid_m : m * dotProduct x x =
       (1 / (2 * Real.pi)) * ∫ θ in (-Real.pi)..Real.pi,
-        m * ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)‖ ^ 2 := by
+        m * ‖∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)‖ ^ 2 := by
     have h := dotProduct_symmToeplitz_eq_integral_wienerSymbol hfm_summ x
     simp only [fm, wienerSymbol_single_zero, hfm_mat, smul_mulVec, dotProduct_smul,
       one_mulVec, smul_eq_mul] at h
@@ -316,7 +322,7 @@ theorem mul_dotProduct_le_dotProduct_symmToeplitz {n : ℕ} {f : ℕ → ℝ}
   rw [hid_m, dotProduct_symmToeplitz_eq_integral_wienerSymbol hf x]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hpi : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
-  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.1 : ℝ) * θ)
+  let P : ℝ → ℂ := fun θ ↦ ∑ r : Fin n, (x r : ℂ) * Complex.exp (Complex.I * (r.val : ℝ) * θ)
   have hP_cont : Continuous (fun θ : ℝ ↦ ‖P θ‖ ^ 2) := by
     dsimp [P]; fun_prop
   refine intervalIntegral.integral_mono_on hpi
@@ -348,13 +354,13 @@ theorem l2OpNorm_symmToeplitz_le (n : ℕ) {f : ℕ → ℝ} (hf : Summable (fun
   have hM0 : 0 ≤ |f 0| + 2 * ∑' k : ℕ, |f (k + 1)| := by positivity
   refine l2OpNorm_le_of_symm_rowSum (symmToeplitz_transpose n f) hM0 fun r ↦ ?_
   have hsum_abs : Summable (fun k : ℕ ↦ |f (k + 1)|) := (summable_nat_add_iff 1).mpr hf
-  let slo : Finset (Fin n) := Finset.univ.filter (fun s : Fin n ↦ s.1 < r.1)
-  let shi : Finset (Fin n) := Finset.univ.filter (fun s : Fin n ↦ r.1 < s.1)
+  let slo : Finset (Fin n) := Finset.univ.filter (fun s : Fin n ↦ s.val < r.val)
+  let shi : Finset (Fin n) := Finset.univ.filter (fun s : Fin n ↦ r.val < s.val)
   have hsplit : (Finset.univ : Finset (Fin n)) = insert r (slo ∪ shi) := by
     ext s
     simp only [Finset.mem_univ, true_iff, Finset.mem_insert, Finset.mem_union, slo, shi,
       Finset.mem_filter]
-    rcases lt_trichotomy s.1 r.1 with h1 | h2 | h3
+    rcases lt_trichotomy s.val r.val with h1 | h2 | h3
     · exact Or.inr (Or.inl ⟨trivial, h1⟩)
     · exact Or.inl (Fin.ext h2)
     · exact Or.inr (Or.inr ⟨trivial, h3⟩)
@@ -366,13 +372,13 @@ theorem l2OpNorm_symmToeplitz_le (n : ℕ) {f : ℕ → ℝ} (hf : Summable (fun
     simp only [slo, shi, Finset.mem_filter] at hs1 hs2
     omega
   have hlo_le : ∑ s ∈ slo, |symmToeplitz n f r s| ≤ ∑' k : ℕ, |f (k + 1)| := by
-    have hinj : Set.InjOn (fun s : Fin n ↦ r.1 - s.1 - 1) (slo : Set (Fin n)) := by
+    have hinj : Set.InjOn (fun s : Fin n ↦ r.val - s.val - 1) (slo : Set (Fin n)) := by
       intro s₁ hs₁ s₂ hs₂ hEq
       dsimp only at hEq
       simp only [Finset.mem_coe, slo, Finset.mem_filter, Finset.mem_univ, true_and] at hs₁ hs₂
       exact Fin.ext (by omega)
     have hcongr : ∑ s ∈ slo, |symmToeplitz n f r s| =
-        ∑ s ∈ slo, |f ((r.1 - s.1 - 1) + 1)| := by
+        ∑ s ∈ slo, |f ((r.val - s.val - 1) + 1)| := by
       refine Finset.sum_congr rfl fun s hs ↦ ?_
       simp only [slo, Finset.mem_filter, Finset.mem_univ, true_and] at hs
       rw [symmToeplitz_apply]
@@ -381,13 +387,13 @@ theorem l2OpNorm_symmToeplitz_le (n : ℕ) {f : ℕ → ℝ} (hf : Summable (fun
     rw [hcongr, ← Finset.sum_image (f := fun k : ℕ ↦ |f (k + 1)|) hinj]
     exact hsum_abs.sum_le_tsum _ (fun k _ ↦ abs_nonneg _)
   have hhi_le : ∑ s ∈ shi, |symmToeplitz n f r s| ≤ ∑' k : ℕ, |f (k + 1)| := by
-    have hinj : Set.InjOn (fun s : Fin n ↦ s.1 - r.1 - 1) (shi : Set (Fin n)) := by
+    have hinj : Set.InjOn (fun s : Fin n ↦ s.val - r.val - 1) (shi : Set (Fin n)) := by
       intro s₁ hs₁ s₂ hs₂ hEq
       dsimp only at hEq
       simp only [Finset.mem_coe, shi, Finset.mem_filter, Finset.mem_univ, true_and] at hs₁ hs₂
       exact Fin.ext (by omega)
     have hcongr : ∑ s ∈ shi, |symmToeplitz n f r s| =
-        ∑ s ∈ shi, |f ((s.1 - r.1 - 1) + 1)| := by
+        ∑ s ∈ shi, |f ((s.val - r.val - 1) + 1)| := by
       refine Finset.sum_congr rfl fun s hs ↦ ?_
       simp only [shi, Finset.mem_filter, Finset.mem_univ, true_and] at hs
       rw [symmToeplitz_apply]
@@ -722,7 +728,7 @@ private def halfCosSum (n : ℕ) (m : ℤ) : ℝ :=
     if Even n then Real.cos ((m : ℝ) * Real.pi) else 0
 
 private lemma halfCosSum_eq_sum_cos_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
-    halfCosSum n m = ∑ t : Fin n, Real.cos (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+    halfCosSum n m = ∑ t : Fin n, Real.cos (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
   let g : ℕ → ℝ := fun t ↦ Real.cos (2 * Real.pi * (m : ℝ) * (t : ℝ) / (n : ℝ))
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hg_symm : ∀ j : ℕ, j ≤ n → g (n - j) = g j := fun j hj ↦ by
@@ -937,12 +943,12 @@ private lemma frobeniusNormSq_circulantOfGrid_cos_mode_sub_basisToeplitz_le
       if (r : ℤ) - s = (k : ℤ) - n then (1 : ℝ) else 0) ≤ k := by
     have hrow : ∀ r : Fin n,
         (∑ s : Fin n, if (r : ℤ) - s = (k : ℤ) - n then (1 : ℝ) else 0) ≤
-          if r.1 < k then (1 : ℝ) else 0 := fun r ↦ by
+          if r.val < k then (1 : ℝ) else 0 := fun r ↦ by
       have hilt := r.isLt
-      by_cases hr : r.1 < k
+      by_cases hr : r.val < k
       · rw [ite_eq_left hr]
-        let s₀ : Fin n := ⟨r.1 + n - k, by omega⟩
-        have hs₀ : (s₀ : ℤ) = (r.1 : ℤ) + n - k := by dsimp [s₀]; omega
+        let s₀ : Fin n := ⟨r.val + n - k, by omega⟩
+        have hs₀ : (s₀ : ℤ) = (r.val : ℤ) + n - k := by dsimp [s₀]; omega
         rw [Finset.sum_eq_single s₀]
         · rw [hs₀]
           have hdiff : (r : ℤ) - ((r : ℤ) + n - k) = (k : ℤ) - n := by ring
@@ -959,7 +965,7 @@ private lemma frobeniusNormSq_circulantOfGrid_cos_mode_sub_basisToeplitz_le
         simp [hne]
     refine (Finset.sum_le_sum fun r _ ↦ hrow r).trans ?_
     rw [Finset.sum_boole]
-    have hle : (Finset.univ.filter (fun r : Fin n ↦ r.1 < k)).card ≤ k := by
+    have hle : (Finset.univ.filter (fun r : Fin n ↦ r.val < k)).card ≤ k := by
       rw [← Finset.card_image_of_injective _ Fin.val_injective]
       exact (Finset.card_le_card (Finset.image_subset_iff.mpr fun r hr ↦
         Finset.mem_range.mpr (Finset.mem_filter.mp hr).2)).trans (Finset.card_range k).le
@@ -968,12 +974,12 @@ private lemma frobeniusNormSq_circulantOfGrid_cos_mode_sub_basisToeplitz_le
       if (r : ℤ) - s = (n : ℤ) - k then (1 : ℝ) else 0) ≤ k := by
     have hrow : ∀ r : Fin n,
         (∑ s : Fin n, if (r : ℤ) - s = (n : ℤ) - k then (1 : ℝ) else 0) ≤
-          if n - k ≤ r.1 then (1 : ℝ) else 0 := fun r ↦ by
+          if n - k ≤ r.val then (1 : ℝ) else 0 := fun r ↦ by
       have hilt := r.isLt
-      by_cases hr : n - k ≤ r.1
+      by_cases hr : n - k ≤ r.val
       · rw [ite_eq_left hr]
-        let s₀ : Fin n := ⟨r.1 - (n - k), by omega⟩
-        have hs₀ : (s₀ : ℤ) = (r.1 : ℤ) - ((n : ℤ) - k) := by dsimp [s₀]; omega
+        let s₀ : Fin n := ⟨r.val - (n - k), by omega⟩
+        have hs₀ : (s₀ : ℤ) = (r.val : ℤ) - ((n : ℤ) - k) := by dsimp [s₀]; omega
         rw [Finset.sum_eq_single s₀]
         · rw [hs₀]
           have hdiff : (r : ℤ) - ((r : ℤ) - ((n : ℤ) - k)) = (n : ℤ) - k := by ring
@@ -990,9 +996,9 @@ private lemma frobeniusNormSq_circulantOfGrid_cos_mode_sub_basisToeplitz_le
         simp [hne]
     refine (Finset.sum_le_sum fun r _ ↦ hrow r).trans ?_
     rw [Finset.sum_boole]
-    have hle : (Finset.univ.filter (fun r : Fin n ↦ n - k ≤ r.1)).card ≤ k := by
-      have hinj : Set.InjOn (fun r : Fin n ↦ r.1 - (n - k))
-          (Finset.univ.filter (fun r : Fin n ↦ n - k ≤ r.1) : Set (Fin n)) := by
+    have hle : (Finset.univ.filter (fun r : Fin n ↦ n - k ≤ r.val)).card ≤ k := by
+      have hinj : Set.InjOn (fun r : Fin n ↦ r.val - (n - k))
+          (Finset.univ.filter (fun r : Fin n ↦ n - k ≤ r.val) : Set (Fin n)) := by
         intro r₁ hr₁ r₂ hr₂ hEq
         dsimp only at hEq
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hr₁ hr₂

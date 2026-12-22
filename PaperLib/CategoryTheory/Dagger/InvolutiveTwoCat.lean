@@ -34,6 +34,11 @@ pseudofunctors.
   `CategoryTheory.DaggerTwoCat.toInvolutiveCat`, `CategoryTheory.DaggerTwoCat.homEquivInvolutive`:
   strict 2-category of dagger categories and locally isomorphic strict 2-functor into
   `InvolutiveCat`.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,9 +163,9 @@ noncomputable def equivDualTethered {C : Type u₁} [Category.{v₁} C] [Involut
       (e.toAchiralTrans.isIso_iff_dualTether).mp
         (show IsIso e.toNatIso.hom from inferInstance)⟩
   invFun s :=
-    let hIso : IsIso s.1.toNatTrans := (s.1.isIso_iff_dualTether).mpr s.2
-    { toNatIso := @asIso _ _ _ _ s.1.toNatTrans hIso
-      tether := s.1.tether }
+    let hIso : IsIso s.val.toNatTrans := (s.val.isIso_iff_dualTether).mpr s.property
+    { toNatIso := @asIso _ _ _ _ s.val.toNatTrans hIso
+      tether := s.val.tether }
   left_inv e := by
     ext : 2
     rfl

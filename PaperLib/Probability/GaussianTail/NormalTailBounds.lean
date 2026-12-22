@@ -54,6 +54,12 @@ independent coordinates on general probability spaces and product spaces.
   `ProbabilityTheory.gaussianReal_conv_infinitePi`: finite-sum Gaussian convolution under mutual
   independence, finite product measures `Measure.pi`, and arbitrary product measures
   `Measure.infinitePi`.
+
+## References
+
+* Luca Corinzia, Paolo Penna, Wojciech Szpankowski, Joachim M. Buhmann, *Statistical and
+  computational thresholds for the planted $k$-densest sub-hypergraph problem*, arXiv:2011.11500
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

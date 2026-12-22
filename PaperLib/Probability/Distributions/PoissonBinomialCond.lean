@@ -46,6 +46,12 @@ and leave-two-out Poisson–binomial polynomials, collapsing to `Ξ / |ι|` and
   `ProbabilityTheory.integral_mul_bernoulli_of_sum_const`,
   `ProbabilityTheory.integral_mul_bernoulli_mul_of_sum_const`: expectation formulas against
   arbitrary observables `g : ℕ → ℝ` of the total count `Ξ`.
+
+## References
+
+* Fanchen Bu, Hyeonsoo Jo, Soo Yong Lee, Sungsoo Ahn, Kijung Shin, *Tackling Prevalent
+  Conditions in Unsupervised Combinatorial Optimization: Cardinality, Minimum, Covering, and
+  More*, arXiv:2405.08424 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,12 +175,12 @@ theorem sum_filter_mem_poissonBinomialElemPoly (i : ι) {s : ℕ} (hs : 1 ≤ s)
     ext ⟨k, hk⟩; simp [emb, hk]
   · intro A hA
     simp only [Finset.mem_filter, Finset.mem_powersetCard] at hA
-    have hprodA : ∏ k ∈ A, r k = r i * ∏ k ∈ A.subtype (· ≠ i), r k.1 := by
+    have hprodA : ∏ k ∈ A, r k = r i * ∏ k ∈ A.subtype (· ≠ i), r k.val := by
       rw [← Finset.mul_prod_erase A r hA.2]
       congr 1
       rw [Finset.prod_subtype_eq_prod_filter]
       congr 1; ext k; simp [and_comm]
-    have hprodAc : ∏ k ∈ Aᶜ, (1 - r k) = ∏ k ∈ (A.subtype (· ≠ i))ᶜ, (1 - r k.1) := by
+    have hprodAc : ∏ k ∈ Aᶜ, (1 - r k) = ∏ k ∈ (A.subtype (· ≠ i))ᶜ, (1 - r k.val) := by
       refine Finset.prod_bij (fun k hk ↦ ⟨k, fun hki ↦ ?_⟩) ?_ ?_ ?_ ?_
       · subst hki; exact (Finset.mem_compl.mp hk) hA.2
       · intro k hk
@@ -233,14 +239,14 @@ theorem sum_filter_mem_mem_poissonBinomialElemPoly {i j : ι} (hij : i ≠ j) {s
   · intro A hA
     simp only [Finset.mem_filter, Finset.mem_powersetCard] at hA
     have hj_mem : j ∈ A.erase i := Finset.mem_erase.mpr ⟨hij.symm, hA.2.2⟩
-    have hprodA : ∏ k ∈ A, r k = r i * r j * ∏ k ∈ A.subtype (fun k ↦ k ≠ i ∧ k ≠ j), r k.1 := by
+    have hprodA : ∏ k ∈ A, r k = r i * r j * ∏ k ∈ A.subtype (fun k ↦ k ≠ i ∧ k ≠ j), r k.val := by
       rw [← Finset.mul_prod_erase A r hA.2.1, ← Finset.mul_prod_erase (A.erase i) r hj_mem,
         ← mul_assoc]
       congr 1
       rw [Finset.prod_subtype_eq_prod_filter]
       congr 1; ext k; simp only [Finset.mem_erase, Finset.mem_filter]; tauto
     have hprodAc :
-        ∏ k ∈ Aᶜ, (1 - r k) = ∏ k ∈ (A.subtype (fun k ↦ k ≠ i ∧ k ≠ j))ᶜ, (1 - r k.1) := by
+        ∏ k ∈ Aᶜ, (1 - r k) = ∏ k ∈ (A.subtype (fun k ↦ k ≠ i ∧ k ≠ j))ᶜ, (1 - r k.val) := by
       refine Finset.prod_bij (fun k hk ↦ ⟨k, ⟨fun hki ↦ ?_, fun hkj ↦ ?_⟩⟩) ?_ ?_ ?_ ?_
       · subst hki; exact (Finset.mem_compl.mp hk) hA.2.1
       · subst hkj; exact (Finset.mem_compl.mp hk) hA.2.2
@@ -504,7 +510,7 @@ theorem ae_poissonBinomialElemPoly_sum_pos (hindep : iIndepFun ξ P)
       intro s hs
       simp only [mem_ofPred_eq, not_lt] at hs
       have hge : 0 ≤ poissonBinomialElemPoly s (fun k ↦ (p k : ℝ)) :=
-        poissonBinomialElemPoly_nonneg (fun k ↦ (p k).2) s
+        poissonBinomialElemPoly_nonneg (fun k ↦ (p k).property) s
       have heq0 : poissonBinomialElemPoly s (fun k ↦ (p k : ℝ)) = 0 := le_antisymm hs hge
       rw [← poissonBinomialMeasure_singleton_toReal_eq_elemPoly] at heq0
       exact (ENNReal.toReal_eq_zero_iff _).mp heq0 |>.resolve_right (measure_ne_top _ _)
@@ -622,13 +628,13 @@ theorem integral_mul_bernoulli_eq_integral_ratio (hindep : iIndepFun ξ P)
       have hex := sum_filter_mem_poissonBinomialElemPoly i hs1 (fun k : ι ↦ (p k : ℝ))
       rw [← hex, poissonBinomialElemPoly_def]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun A _ _ ↦
-        mul_nonneg (Finset.prod_nonneg fun k _ ↦ (p k).2.1)
-          (Finset.prod_nonneg fun k _ ↦ sub_nonneg.mpr (p k).2.2)
+        mul_nonneg (Finset.prod_nonneg fun k _ ↦ (p k).property.1)
+          (Finset.prod_nonneg fun k _ ↦ sub_nonneg.mpr (p k).property.2)
     have hnum0 : (p i : ℝ) *
         poissonBinomialElemPoly (s - 1) (fun k : {k : ι // k ≠ i} ↦ (p k : ℝ)) = 0 :=
       le_antisymm (hle.trans_eq hden)
-        (mul_nonneg (p i).2.1
-          (poissonBinomialElemPoly_nonneg (fun k : {k : ι // k ≠ i} ↦ (p k.1).2) _))
+        (mul_nonneg (p i).property.1
+          (poissonBinomialElemPoly_nonneg (fun k : {k : ι // k ≠ i} ↦ (p k.val).property) _))
     simp [hden, hnum0]
   · field_simp [hden]
 
@@ -773,13 +779,14 @@ theorem integral_mul_bernoulli_mul_eq_integral_ratio (hindep : iIndepFun ξ P)
       have hex := sum_filter_mem_mem_poissonBinomialElemPoly hij hs2 (fun k : ι ↦ (p k : ℝ))
       rw [← hex, poissonBinomialElemPoly_def]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun A _ _ ↦
-        mul_nonneg (Finset.prod_nonneg fun k _ ↦ (p k).2.1)
-          (Finset.prod_nonneg fun k _ ↦ sub_nonneg.mpr (p k).2.2)
+        mul_nonneg (Finset.prod_nonneg fun k _ ↦ (p k).property.1)
+          (Finset.prod_nonneg fun k _ ↦ sub_nonneg.mpr (p k).property.2)
     have hnum0 : (p i : ℝ) * (p j : ℝ) *
         poissonBinomialElemPoly (s - 2) (fun k : {k : ι // k ≠ i ∧ k ≠ j} ↦ (p k : ℝ)) = 0 :=
       le_antisymm (hle.trans_eq hden)
-        (mul_nonneg (mul_nonneg (p i).2.1 (p j).2.1)
-          (poissonBinomialElemPoly_nonneg (fun k : {k : ι // k ≠ i ∧ k ≠ j} ↦ (p k.1).2) _))
+        (mul_nonneg (mul_nonneg (p i).property.1 (p j).property.1)
+          (poissonBinomialElemPoly_nonneg (fun k : {k : ι // k ≠ i ∧
+            k ≠ j} ↦ (p k.val).property) _))
     simp [hden, hnum0]
   · field_simp [hden]
 
@@ -887,7 +894,7 @@ private lemma ratio_one_of_const [DecidableEq ι] {q : unitInterval} (hp : ∀ k
       else 0) = (s : ℝ) / (Fintype.card ι : ℝ) := by
   have hp_fun : (fun k : ι ↦ (p k : ℝ)) = fun _ ↦ (q : ℝ) := funext fun k ↦ by rw [hp k]
   have hp_sub : (fun k : {k : ι // k ≠ i} ↦ (p k : ℝ)) = fun _ ↦ (q : ℝ) :=
-    funext fun k ↦ by rw [hp k.1]
+    funext fun k ↦ by rw [hp k.val]
   rw [hp_fun] at hpos ⊢; rw [hp_sub]
   by_cases hs : 1 ≤ s
   · rw [ite_eq_left hs, hp i, poissonBinomialElemPoly_const_ratio_one i hs hpos.ne']
@@ -903,7 +910,7 @@ private lemma ratio_two_of_const [DecidableEq ι] {q : unitInterval} (hp : ∀ k
       (s : ℝ) * ((s : ℝ) - 1) / ((Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ) - 1)) := by
   have hp_fun : (fun k : ι ↦ (p k : ℝ)) = fun _ ↦ (q : ℝ) := funext fun k ↦ by rw [hp k]
   have hp_sub : (fun k : {k : ι // k ≠ i ∧ k ≠ j} ↦ (p k : ℝ)) = fun _ ↦ (q : ℝ) :=
-    funext fun k ↦ by rw [hp k.1]
+    funext fun k ↦ by rw [hp k.val]
   rw [hp_fun] at hpos ⊢; rw [hp_sub]
   by_cases hs : 2 ≤ s
   · rw [ite_eq_left hs, hp i, hp j, poissonBinomialElemPoly_const_ratio_two hij hs hpos.ne']

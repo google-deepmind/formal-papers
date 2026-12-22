@@ -65,6 +65,8 @@ unconditionally under standard Lean axioms:
   Systems & Control Letters **8** (1986), no. 2, 97–103.
 - P. A. Ioannou and J. Sun, *Robust Adaptive Control*, Prentice-Hall, 1996
   (discrete-time Kreisselmeier LTV stability lemma and Schur recurrence decay).
+* Mohamad T. Shahab, *Adaptive Control with Set-Point Tracking and Linear-like Closed-loop
+  Behavior*, arXiv:2508.12225 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

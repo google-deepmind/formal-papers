@@ -10,7 +10,8 @@ public import PaperLib.Dynamics.Ergodic.KolmogorovSinai.WeightedJoin
 import PaperLib.Analysis.LectureErgodicTransformations.PointwiseErgodic
 import PaperLib.Dynamics.Ergodic.KolmogorovSinai.Bernoulli
 import PaperLib.Dynamics.Ergodic.KolmogorovSinai.WeightedBlock
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Weighted Shannon–McMillan–Breiman Theorem
@@ -47,6 +48,8 @@ for finitely many nonnegative weights on an arbitrary probability-preserving dyn
   `doi:10.1017/cbo9780511976155`.
 * P. C. Shields, *The Ergodic Theory of Discrete Sample Paths*, Graduate Studies in Mathematics,
   Vol. 13, Amer. Math. Soc., 1996, `doi:10.1090/gsm/013`.
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +93,7 @@ private lemma generateFrom_parts_finsetInf_le {ι : Type*} (S : Finset ι)
 
 private lemma sum_filter_lt_le_filter_le {k : ℕ} {a : Fin k → ℝ} (ha : ∀ i, 0 ≤ a i)
     (i : Fin k) :
-    ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1), a j ≤
+    ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val), a j ≤
       ∑ j ∈ Finset.univ.filter (· ≤ i), a j :=
   Finset.sum_le_sum_of_subset_of_nonneg
     (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ j, by
@@ -101,14 +104,14 @@ private lemma sum_filter_lt_le_filter_le {k : ℕ} {a : Fin k → ℝ} (ha : ∀
 
 private lemma sum_filter_le_sub_lt {k : ℕ} (a : Fin k → ℝ) (i : Fin k) :
     (∑ j ∈ Finset.univ.filter (· ≤ i), a j) -
-      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1), a j = a i := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val), a j = a i := by
   have hf : Finset.univ.filter (· ≤ i) =
-      insert i (Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1)) := by
+      insert i (Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val)) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.ext_iff, Fin.le_def]
     omega
-  have hnot : i ∉ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1) := by
+  have hnot : i ∉ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val) := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, lt_irrefl, not_false_eq_true]
   rw [hf, Finset.sum_insert hnot]
   ring
@@ -150,7 +153,7 @@ private lemma ae_tendsto_tailBlocks_infoFun_div {μ : Measure Ω} [IsProbability
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.sub_zero,
         Finset.notMem_empty, iff_false, not_le]
-      exact i.2
+      exact i.isLt
     simp only [hfilt, Finset.inf_empty, Finset.sum_empty]
     have htop : infoFun μ (⊤ : Finpartition (Set.univ : Set Ω)) =ᵐ[μ] fun _ ↦ 0 := by
       have huniv : (Set.univ : Set Ω) ≠ ⊥ := fun h ↦
@@ -176,7 +179,7 @@ private lemma ae_tendsto_tailBlocks_infoFun_div {μ : Measure Ω} [IsProbability
     have hidx_notMem : idx ∉ S_tail := by
       simp only [S_tail, idx, Finset.mem_filter, Finset.mem_univ, true_and]
       omega
-    let c₁ : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < idx.1), a j
+    let c₁ : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < idx.val), a j
     let c₂ : ℝ := ∑ j ∈ Finset.univ.filter (· ≤ idx), a j
     have hc₁ : 0 ≤ c₁ := Finset.sum_nonneg fun j _ ↦ ha j
     have hc : c₁ ≤ c₂ := sum_filter_lt_le_filter_le ha idx
@@ -336,7 +339,7 @@ private lemma tendsto_div_sub_ceil_div {k : ℕ} {a : Fin k → ℝ} (ha : ∀ i
         if (i : ℕ) = 0 then 0
         else ⌈(∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i), a j) * (N : ℝ)⌉₊) /
         M : ℕ) : ℝ) / (N : ℝ))) atTop (𝓝 (a i / (M : ℝ))) := by
-  let c₁ : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1), a j
+  let c₁ : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val), a j
   let c₂ : ℝ := ∑ j ∈ Finset.univ.filter (· ≤ i), a j
   have hc₁ : 0 ≤ c₁ := Finset.sum_nonneg fun j _ ↦ ha j
   have hc₂ : 0 ≤ c₂ := Finset.sum_nonneg fun j _ ↦ ha j
@@ -701,10 +704,10 @@ theorem exists_nontrivial_weightedDynJoin_pos :
         have hs (x : Ω) : (T^[j] x) 0 = x j := by
           change (TauCeti.Probability.shift Bool)^[j] x 0 = x j; simp
         ext B; simp only [Finpartition.mem_parts_preimage_iff, Finpartition.mem_ofFibers_parts, P₀]
-        refine ⟨?_, fun ⟨ω, hω⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨ω, hω ▸ rfl⟩,
+        refine ⟨?_, fun ⟨ω, hω⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨ω, hω ▸ rfl⟩,
           _, ⟨T^[j] ω, rfl⟩, ?_⟩⟩
         · rintro ⟨hB, -, ⟨ω, rfl⟩, rfl⟩
-          obtain ⟨η, hη⟩ := Set.nonempty_iff_ne_empty.mpr hB
+          obtain ⟨η, hη⟩ := Set.ne_empty_iff_nonempty.mp hB
           exact ⟨η, by
             ext z; simp only [Set.mem_preimage, Set.mem_singleton_iff] at hη ⊢
             rw [hs η] at hη; rw [hη, hs z]⟩

@@ -77,6 +77,8 @@ of cocycles:
 - J.-P. Conze and K. Frączek, partial rigidity criterion for essential values of cocycles over
   ergodic measure-preserving transformations.
 - K. Schmidt, theory of essential values of cocycles on ergodic transformation groups.
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

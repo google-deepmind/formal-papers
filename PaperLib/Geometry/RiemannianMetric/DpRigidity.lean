@@ -41,7 +41,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Measure
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Integral.Average
@@ -77,6 +78,11 @@ boundaryless manifolds.
 ## Formalization notes
 
 None.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +134,7 @@ private lemma zero_mem_dpDist_set
     intro z
     have h0 : mvfderiv I (fun _ : M ↦ (0 : ℝ)) z = 0 := by
       ext v
-      rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_const]; rfl
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_const]; rfl
     rw [h0, g.cotangentNorm_zero, Real.zero_rpow hp.ne']
   refine ⟨fun _ ↦ 0, contMDiff_const, ?_, ?_, by simp⟩
   · simp_rw [hz]; exact integrable_zero M ℝ g.volume
@@ -607,7 +613,8 @@ theorem exists_contDiff_hasCompactSupport_abs_sub_gt {n : ℕ} {p : ℝ} (hn : 0
     have hpNN_ne : (ENNReal.ofReal p : ℝ≥0∞) ≠ (⊤ : ℝ≥0∞) := ENNReal.ofReal_ne_top
     have hpNN_pos : (ENNReal.ofReal p : ℝ≥0∞) ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
     have hmem_fd₀ : MemLp (fderiv ℝ f₀) (ENNReal.ofReal p) μ :=
-      (eLpNorm_fderiv_le_one_of_integral_le_one hp1 hf₀ hcpt₀ hE₀).trans_lt ENNReal.one_lt_top
+      (memLp_iff_eLpNorm_of_ne_zero hpNN_pos).mpr
+        ((eLpNorm_fderiv_le_one_of_integral_le_one hp1 hf₀ hcpt₀ hE₀).trans_lt ENNReal.one_lt_top)
     have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp1⟩
     have heLp_le := TauCeti.eLpNorm_normed_convolution_le (mu := μ) hpNN_ne (φ j) hmem_fd₀
     rw [← hf₁_fd] at heLp_le
@@ -991,7 +998,7 @@ private lemma exists_dpDist_le_mul_rpow_of_edist_lt [CompactSpace M] [T3Space M]
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun z ↦ Metric.ball z (η z))
     (fun z ↦ Metric.isOpen_ball) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (hη x)⟩)
   obtain ⟨δ₀, hδ₀, hleb⟩ := CompactSpace.lebesgue_number_lemma
-    (fun z : {z : M // z ∈ t} ↦ Metric.ball z.1 (η z.1)) (fun _ ↦ Metric.isOpen_ball) (by
+    (fun z : {z : M // z ∈ t} ↦ Metric.ball z.val (η z.val)) (fun _ ↦ Metric.isOpen_ball) (by
       ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true, Subtype.exists]
       simpa using ht (Set.mem_univ x))
   have htne : t.Nonempty := by
@@ -1068,7 +1075,8 @@ theorem dpDist_pos_of_ne [CompactSpace M] [T3Space M] [PreconnectedSpace M] [I.B
   classical
   have hp0 : 0 < p := lt_of_le_of_lt (Nat.cast_nonneg _) hp
   obtain ⟨ρ, hρtgt, hρsub⟩ :=
-    TauCeti.exists_contDiffBump_extChartAt_subset (I := I) isOpen_compl_singleton hxy
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I)
+      BoundarylessManifold.isInteriorPoint (isOpen_compl_singleton.mem_nhds hxy)
   obtain ⟨u, hu, _, hutsupp, hu_eq⟩ := TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_eq
     (n := (1 : ℕ∞ω)) ((ρ.contDiff (n := 1)).of_le le_rfl) ρ.hasCompactSupport
     (ρ.tsupport_eq.symm ▸ hρtgt)

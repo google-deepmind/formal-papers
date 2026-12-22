@@ -675,17 +675,17 @@ noncomputable def gradeBasis (i : Fin t.rank) (k : ℤ) :
   let b := (chevalleyLieBasis t ht).baseChange K
   Module.Basis.mk
     (v := fun idx : GradeIdx t ht i k ↦
-      ⟨b idx.1, Submodule.subset_span ⟨idx.1, idx.2, rfl⟩⟩)
+      ⟨b idx.val, Submodule.subset_span ⟨idx.val, idx.property, rfl⟩⟩)
     (by
-      have hind := b.linearIndependent.comp (fun idx : GradeIdx t ht i k ↦ idx.1)
+      have hind := b.linearIndependent.comp (fun idx : GradeIdx t ht i k ↦ idx.val)
         Subtype.val_injective
       exact LinearIndependent.of_comp (gradeSubmodule t ht i k K).subtype hind)
     (by
       intro ⟨x, hx⟩ _
       obtain ⟨hinl, hinr⟩ := (mem_gradeSubmodule_iff K i k x).mp hx
       have hxsum : (⟨x, hx⟩ : gradeSubmodule t ht i k K) =
-          ∑ idx : GradeIdx t ht i k, b.repr x idx.1 •
-            (⟨b idx.1, Submodule.subset_span ⟨idx.1, idx.2, rfl⟩⟩ :
+          ∑ idx : GradeIdx t ht i k, b.repr x idx.val •
+            (⟨b idx.val, Submodule.subset_span ⟨idx.val, idx.property, rfl⟩⟩ :
               gradeSubmodule t ht i k K) := by
         apply Subtype.ext
         rw [Submodule.coe_sum]
@@ -707,7 +707,7 @@ noncomputable def gradeBasis (i : Fin t.rank) (k : ℤ) :
 /-- The underlying Lie algebra element of `gradeBasis K i k idx` is the Chevalley basis vector. -/
 @[simp]
 theorem gradeBasis_apply_val (i : Fin t.rank) (k : ℤ) (idx : GradeIdx t ht i k) :
-    (gradeBasis K i k idx).1 = ((chevalleyLieBasis t ht).baseChange K) idx.1 := by
+    (gradeBasis K i k idx).val = ((chevalleyLieBasis t ht).baseChange K) idx.val := by
   simp [gradeBasis]
 
 /-- Coordinates of `z ∈ 𝔤_k` in `gradeBasis` agree with its ambient Chevalley coordinates. -/
@@ -715,13 +715,13 @@ theorem gradeBasis_apply_val (i : Fin t.rank) (k : ℤ) (idx : GradeIdx t ht i k
 theorem gradeBasis_repr_apply (i : Fin t.rank) (k : ℤ)
     (z : gradeSubmodule t ht i k K) (idx : GradeIdx t ht i k) :
     (gradeBasis K i k).repr z idx =
-      ((chevalleyLieBasis t ht).baseChange K).repr z.1 idx.1 := by
+      ((chevalleyLieBasis t ht).baseChange K).repr z.val idx.val := by
   let b := (chevalleyLieBasis t ht).baseChange K
   have hsum := congrArg Subtype.val ((gradeBasis K i k).sum_repr z)
   rw [Submodule.coe_sum] at hsum
-  have hc := congrArg (fun v ↦ b.repr v idx.1) hsum
-  simp only [Submodule.coe_smul_of_tower, map_sum, map_smul, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul] at hc
+  have hc := congrArg (fun v ↦ b.repr v idx.val) hsum
+  simp only [Submodule.coe_smul_of_tower, map_sum, map_smul, FunLike.coe_sum,
+    Finset.sum_apply, smul_apply, smul_eq_mul] at hc
   rw [Finset.sum_eq_single idx] at hc
   · rw [gradeBasis_apply_val, b.repr_self, Finsupp.single_eq_same, mul_one] at hc
     exact hc
@@ -739,7 +739,7 @@ theorem gradeSubmodule_eq_bot_of_forall_ne {i : Fin t.rank} {k : ℤ}
   obtain ⟨hinl, hinr⟩ := (mem_gradeSubmodule_iff K i k x).mp hx
   apply ((chevalleyLieBasis t ht).baseChange K).repr.injective
   ext idx
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   cases idx with
   | inl j => exact hinl hk j
   | inr γ => exact hinr γ (hall γ)
@@ -940,12 +940,12 @@ theorem mem_leviSubalgebra_iff (i : Fin t.rank) (x : K ⊗[ℚ] t.lieAlgebra ht)
 /-- The projection `gradeProj` acts as the identity on elements of `𝔤_k`. -/
 @[simp]
 theorem gradeProj_apply_mem (i : Fin t.rank) (k : ℤ) (x : gradeSubmodule t ht i k K) :
-    gradeProj t ht i k K x.1 = x := by
+    gradeProj t ht i k K x.val = x := by
   let b := (chevalleyLieBasis t ht).baseChange K
-  obtain ⟨hinl, hinr⟩ := (mem_gradeSubmodule_iff K i k x.1).mp x.2
+  obtain ⟨hinl, hinr⟩ := (mem_gradeSubmodule_iff K i k x.val).mp x.property
   apply Subtype.ext
-  change ∑ idx ∈ Finset.univ.filter (gradePred t ht i k), b.repr x.1 idx • b idx = x.1
-  conv_rhs => rw [← b.sum_repr x.1]
+  change ∑ idx ∈ Finset.univ.filter (gradePred t ht i k), b.repr x.val idx • b idx = x.val
+  conv_rhs => rw [← b.sum_repr x.val]
   refine Finset.sum_subset (Finset.filter_subset _ _) fun idx _ hidx ↦ ?_
   have hnot : ¬ gradePred t ht i k idx := by simpa using hidx
   cases idx with
@@ -973,11 +973,11 @@ theorem gradeProj_apply_mem_ne (i : Fin t.rank) {a k : ℤ} (hne : a ≠ k)
 /-- Ambient Chevalley coordinates of `gradeProj t ht i k K x`. -/
 theorem gradeProj_repr_apply (i : Fin t.rank) (k : ℤ) (x : K ⊗[ℚ] t.lieAlgebra ht)
     (idx : Fin t.rank ⊕ Fin t.numRoots) :
-    ((chevalleyLieBasis t ht).baseChange K).repr (gradeProj t ht i k K x).1 idx =
+    ((chevalleyLieBasis t ht).baseChange K).repr (gradeProj t ht i k K x).val idx =
       if gradePred t ht i k idx then ((chevalleyLieBasis t ht).baseChange K).repr x idx else 0 := by
   let b := (chevalleyLieBasis t ht).baseChange K
   change b.repr (∑ idx' ∈ Finset.univ.filter (gradePred t ht i k), b.repr x idx' • b idx') idx = _
-  rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+  rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
   by_cases hp : gradePred t ht i k idx
   · simp only [hp, ↓reduceIte]
     rw [Finset.sum_eq_single idx]
@@ -994,10 +994,10 @@ theorem gradeProj_repr_apply (i : Fin t.rank) (k : ℤ) (x : K ⊗[ℚ] t.lieAlg
 theorem gradeProj_lie_of_mem_levi (i : Fin t.rank) (k : ℤ)
     {h : K ⊗[ℚ] t.lieAlgebra ht} (hh : h ∈ gradeSubmodule t ht i 0 K)
     (x : K ⊗[ℚ] t.lieAlgebra ht) :
-    (gradeProj t ht i k K ⁅h, x⁆).1 = ⁅h, (gradeProj t ht i k K x).1⁆ := by
+    (gradeProj t ht i k K ⁅h, x⁆).val = ⁅h, (gradeProj t ht i k K x).val⁆ := by
   let b := (chevalleyLieBasis t ht).baseChange K
   have hgen : ∀ idx : Fin t.rank ⊕ Fin t.numRoots,
-      (gradeProj t ht i k K ⁅h, b idx⁆).1 = ⁅h, (gradeProj t ht i k K (b idx)).1⁆ := by
+      (gradeProj t ht i k K ⁅h, b idx⁆).val = ⁅h, (gradeProj t ht i k K (b idx)).val⁆ := by
     intro idx
     cases idx with
     | inl j =>
@@ -1107,7 +1107,7 @@ private theorem chevalley_bracket_root_neg_repr_inl_eq_zero
   by_cases hbot : LieModule.genWeightSpace (t.lieAlgebra ht) (α + β) = ⊥
   · rw [hbot, LieSubmodule.mem_bot] at hmem
     rw [show rootNeg t ht γ = δ from rfl, hmem, TensorProduct.tmul_zero, map_zero,
-      Finsupp.zero_apply]
+      zero_apply]
   · let w : LieModule.Weight ℚ (t.cartanSubalgebra ht) (t.lieAlgebra ht) := ⟨α + β, hbot⟩
     let ξ : Fin t.numRoots := (t.rootEquiv ht).symm
       ⟨w, by
@@ -1130,7 +1130,7 @@ private theorem chevalley_bracket_root_neg_repr_inl_eq_zero
     rw [show rootNeg t ht γ = δ from rfl, ← hq, show (1 : K) ⊗ₜ[ℚ] (q • t.chevalleySystem ht ξ) =
         (algebraMap ℚ K q) • ((chevalleyLieBasis t ht).baseChange K) (.inr ξ) by
       simp [Module.Basis.baseChange_apply, TensorProduct.smul_tmul', Algebra.smul_def],
-      map_smul, Finsupp.smul_apply, ((chevalleyLieBasis t ht).baseChange K).repr_self,
+      map_smul, smul_apply, ((chevalleyLieBasis t ht).baseChange K).repr_self,
       Finsupp.single_eq_of_ne Sum.inl_ne_inr, smul_zero]
 
 private theorem one_tmul_cartan_repr_inl (h : t.cartanSubalgebra ht) (m : Fin t.rank) :
@@ -1154,10 +1154,10 @@ private theorem one_tmul_cartan_repr_inl (h : t.cartanSubalgebra ht) (m : Fin t.
     congr 1
     simp only [b, Module.Basis.baseChange_apply, chevalleyLieBasis_inl]
   change b.repr ((1 : K) ⊗ₜ[ℚ] (h : t.lieAlgebra ht)) (.inl m) = _
-  rw [htmul, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single m]
-  · rw [map_smul, Finsupp.smul_apply, b.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+  rw [htmul, map_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single m]
+  · rw [map_smul, smul_apply, b.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
   · intro m' _ hne
-    rw [map_smul, Finsupp.smul_apply, b.repr_self,
+    rw [map_smul, smul_apply, b.repr_self,
       Finsupp.single_eq_of_ne (fun h ↦ hne (Sum.inl.inj h).symm), smul_zero]
   · intro hnot; exact absurd (Finset.mem_univ m) hnot
 
@@ -1194,7 +1194,7 @@ private theorem lieEquiv_cartan_repr_inr_eq_zero
     have h2 := smul_right_injective _ hc0 h1
     simpa [b, Module.Basis.baseChange_apply] using h2
   have hbr_cartan_zero (m : Fin t.rank) : b.repr ⁅z, b (.inr δ)⁆ (.inl m) = 0 := by
-    rw [hbr_eig, map_smul, Finsupp.smul_apply, b.repr_self,
+    rw [hbr_eig, map_smul, smul_apply, b.repr_self,
       Finsupp.single_eq_of_ne Sum.inl_ne_inr, smul_zero]
   have hbr_inl_zero (m' m : Fin t.rank) : b.repr ⁅b (.inl m'), b (.inr δ)⁆ (.inl m) = 0 := by
     simp only [b, Module.Basis.baseChange_apply, chevalleyLieBasis_inl, chevalleyLieBasis_inr,
@@ -1204,17 +1204,17 @@ private theorem lieEquiv_cartan_repr_inr_eq_zero
         ((((t.simplyConnectedRootDatum ht).root δ m' : ℤ) : K) •
           ((chevalleyLieBasis t ht).baseChange K) (.inr δ)) by
         simp [Module.Basis.baseChange_apply, TensorProduct.smul_tmul', Algebra.smul_def],
-      map_smul, Finsupp.smul_apply, ((chevalleyLieBasis t ht).baseChange K).repr_self,
+      map_smul, smul_apply, ((chevalleyLieBasis t ht).baseChange K).repr_self,
       Finsupp.single_eq_of_ne Sum.inl_ne_inr, smul_zero]
   have hprod_zero (m : Fin t.rank) :
       b.repr z (.inr γ) * b.repr ⁅b (.inr γ), b (.inr δ)⁆ (.inl m) = 0 := by
     have h0 := hbr_cartan_zero m
     conv_lhs at h0 =>
-      rw [← b.sum_repr z, sum_lie, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+      rw [← b.sum_repr z, sum_lie, map_sum, FunLike.coe_sum, Finset.sum_apply]
     rw [Finset.sum_eq_single (Sum.inr γ)] at h0
-    · simpa only [smul_lie, map_smul, Finsupp.smul_apply, smul_eq_mul] using h0
+    · simpa only [smul_lie, map_smul, smul_apply, smul_eq_mul] using h0
     · intro idx _ hne
-      rw [smul_lie, map_smul, Finsupp.smul_apply, smul_eq_mul]
+      rw [smul_lie, map_smul, smul_apply, smul_eq_mul]
       cases idx with
       | inl m' => rw [hbr_inl_zero m' m, mul_zero]
       | inr η =>
@@ -1304,7 +1304,7 @@ theorem mem_parabolicIntersectOpp_iff_of_opp [IsAlgClosed K]
       · change 0 ≤ rootCoord t ht δ i at hidx
         simp only [b, Module.Basis.baseChange_apply, chevalleyLieBasis_inr]
         obtain ⟨ε, hε⟩ := adjointLieEquiv_longestWeylPoint_chevalleySystem D K δ
-        rw [hε, map_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [hε, map_smul, smul_apply, smul_eq_mul]
         have hne : longestRootPerm t ht δ ≠ γ := by
           intro heq
           have h1 := hopp' δ

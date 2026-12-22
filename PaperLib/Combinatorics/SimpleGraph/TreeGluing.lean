@@ -198,8 +198,8 @@ theorem isClawTree_iff_exists_eq_starGraph [Finite V] :
   subst hc; have : Fintype V := Fintype.ofFinite V; let eSub := Fintype.equivFin {v : V // v ≠ c}
   let eVert : V ≃ Option (Fin (Fintype.card {v : V // v ≠ c})) :=
     ⟨fun v ↦ if hv : v = c then none else some (eSub ⟨v, hv⟩),
-     fun | none => c | some i => (eSub.symm i).1, fun v ↦ by by_cases hv : v = c <;> simp [hv],
-     fun | none => by simp | some i => by simp [(eSub.symm i).2]⟩
+     fun | none => c | some i => (eSub.symm i).val, fun v ↦ by by_cases hv : v = c <;> simp [hv],
+     fun | none => by simp | some i => by simp [(eSub.symm i).property]⟩
   have hn : ∀ z : V, eVert z = none ↔ z = c := fun z ↦ by dsimp [eVert]; split_ifs <;> simp_all
   exact ⟨_, ⟨⟨eVert, fun {x y} ↦ by
     rw [clawGraph_adj, starGraph_adj, eVert.injective.ne_iff, hn, hn]⟩⟩⟩
@@ -420,15 +420,16 @@ instance instDecidableRelSplitTreeAdj (hT : T.IsTree) [DecidableEq V] [Decidable
   (DecidableRel ((T.induce (hT.splitSide u v)).adjoinLeaf ⟨u, hT.self_mem_splitSide u v⟩).Adj)
 
 @[simp, grind =] theorem IsTree.splitTree_adj_none_some (hT : T.IsTree) (u v : V)
-    (x : hT.splitSide u v) : (hT.splitTree u v).Adj none (some x) ↔ x.1 = u := by
+    (x : hT.splitSide u v) : (hT.splitTree u v).Adj none (some x) ↔ x.val = u := by
   simp [IsTree.splitTree, Subtype.ext_iff]
 
 @[simp, grind =] theorem IsTree.splitTree_adj_some_none (hT : T.IsTree) (u v : V)
-    (x : hT.splitSide u v) : (hT.splitTree u v).Adj (some x) none ↔ x.1 = u := by
+    (x : hT.splitSide u v) : (hT.splitTree u v).Adj (some x) none ↔ x.val = u := by
   simp [IsTree.splitTree, Subtype.ext_iff]
 
 @[simp, grind =] theorem IsTree.splitTree_adj_some_some (hT : T.IsTree) (u v : V)
-    (x y : hT.splitSide u v) : (hT.splitTree u v).Adj (some x) (some y) ↔ T.Adj x.1 y.1 := Iff.rfl
+    (x y : hT.splitSide u v) : (hT.splitTree u v).Adj (some x) (some y) ↔ T.Adj x.val y.val :=
+        Iff.rfl
 
 /-- Splitting a tree along any edge produces a tree on each side. -/
 theorem IsTree.isTree_splitTree (hT : T.IsTree) {u v : V} (hadj : T.Adj u v) :
@@ -437,13 +438,14 @@ theorem IsTree.isTree_splitTree (hT : T.IsTree) {u v : V} (hadj : T.Adj u v) :
     hT.isAcyclic.induce _⟩ ⟨u, hT.self_mem_splitSide u v⟩
   have hreach : ∀ x : hT.splitSide u v,
       (T.induce (hT.splitSide u v)).Reachable ⟨u, hT.self_mem_splitSide u v⟩ x := fun x ↦
-    ⟨(hT.uniquePath u x.1).induce (hT.splitSide u v) fun z hz ↦ by
-      have := hT.dist_add_dist_eq_of_mem_uniquePath_support (show z ∈ (hT.uniquePath v x.1).support
-        by rw [← hT.uniquePath_append_of_mem_support x.2]
+    ⟨(hT.uniquePath u x.val).induce (hT.splitSide u v) fun z hz ↦ by
+      have := hT.dist_add_dist_eq_of_mem_uniquePath_support (show z ∈
+          (hT.uniquePath v x.val).support
+        by rw [← hT.uniquePath_append_of_mem_support x.property]
            exact (Walk.mem_support_append_iff _ _).mpr (Or.inr hz))
       have := hT.dist_add_dist_eq_of_mem_uniquePath_support hz
-      have h3 : T.dist x.1 u < T.dist x.1 v := (hT.mem_splitSide_iff_dist_lt hadj).mp x.2
-      rw [T.dist_comm (u := x.1), T.dist_comm (u := x.1)] at h3
+      have h3 : T.dist x.val u < T.dist x.val v := (hT.mem_splitSide_iff_dist_lt hadj).mp x.property
+      rw [T.dist_comm (u := x.val), T.dist_comm (u := x.val)] at h3
       rw [hT.mem_splitSide_iff_dist_lt hadj, T.dist_comm (u := z), T.dist_comm (u := z)]; omega⟩
   exact fun x y ↦ (hreach x).symm.trans (hreach y)
 
@@ -457,9 +459,9 @@ theorem IsTree.isTerminalVertex_splitTree_none (hT : T.IsTree) (u v : V) :
 /-- Every original vertex on the `u`-side preserves its exact degree in `hT.splitTree u v`. -/
 theorem IsTree.degree_splitTree_some (hT : T.IsTree) [Fintype V] [DecidableEq V]
     [DecidableRel T.Adj] {u v : V} (hadj : T.Adj u v) [Fintype (hT.splitSide u v)]
-    (x : hT.splitSide u v) : (hT.splitTree u v).degree (some x) = T.degree x.1 := by
+    (x : hT.splitSide u v) : (hT.splitTree u v).degree (some x) = T.degree x.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun z _ ↦ match z with | none => v | some y => y.1)
+  refine Finset.card_bij (fun z _ ↦ match z with | none => v | some y => y.val)
     (fun z hz ↦ ?_) (fun z₁ _ z₂ _ heq ↦ ?_) (fun w hw ↦ ?_)
   · rw [mem_neighborFinset] at hz ⊢; cases z with
     | none => simpa [(hT.splitTree_adj_some_none u v x).mp hz] using hadj | some _ => exact hz
@@ -470,20 +472,20 @@ theorem IsTree.degree_splitTree_some (hT : T.IsTree) [Fintype V] [DecidableEq V]
     · exact congrArg Option.some (Subtype.ext heq)
   · rw [mem_neighborFinset] at hw; by_cases hwm : w ∈ hT.splitSide u v
     · exact ⟨some ⟨w, hwm⟩, (mem_neighborFinset _ _ _).mpr hw, rfl⟩
-    · obtain ⟨hxu, hwv⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide hadj hw x.2
+    · obtain ⟨hxu, hwv⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide hadj hw x.property
         (by rwa [← hT.compl_splitSide hadj])
       exact ⟨none, (mem_neighborFinset _ _ _).mpr ((hT.splitTree_adj_some_none u v x).mpr hxu),
         hwv.symm⟩
 
 theorem IsTree.mem_leaves_splitTree_some_iff (hT : T.IsTree) [Fintype V] [DecidableEq V]
     [DecidableRel T.Adj] {u v : V} (hadj : T.Adj u v) [Fintype (hT.splitSide u v)]
-    (x : hT.splitSide u v) : some x ∈ (hT.splitTree u v).leaves ↔ x.1 ∈ T.leaves := by
+    (x : hT.splitSide u v) : some x ∈ (hT.splitTree u v).leaves ↔ x.val ∈ T.leaves := by
   simp [hT.degree_splitTree_some hadj x]
 
 theorem IsTree.mem_internalNodes_splitTree_some_iff (hT : T.IsTree) [Fintype V]
     [DecidableEq V] [DecidableRel T.Adj] {u v : V} (hadj : T.Adj u v) [Fintype (hT.splitSide u v)]
     (x : hT.splitSide u v) :
-    some x ∈ (hT.splitTree u v).internalNodes ↔ x.1 ∈ T.internalNodes := by
+    some x ∈ (hT.splitTree u v).internalNodes ↔ x.val ∈ T.internalNodes := by
   simp [hT.degree_splitTree_some hadj x]
 
 theorem IsTree.two_le_card_splitSide_of_two_le_degree (hT : T.IsTree) [Fintype V]
@@ -524,18 +526,18 @@ variable {V₁ V₂ : Type*} {T₁ : SimpleGraph V₁} {T₂ : SimpleGraph V₂}
 every neighbor of `l₁` in `T₁` to every neighbor of `l₂` in `T₂`. -/
 def glueTrees (T₁ : SimpleGraph V₁) (T₂ : SimpleGraph V₂) (l₁ : V₁) (l₂ : V₂) :
     SimpleGraph ({v : V₁ // v ≠ l₁} ⊕ {v : V₂ // v ≠ l₂}) where
-  Adj | .inl x, .inl y => T₁.Adj x.1 y.1 | .inr x, .inr y => T₂.Adj x.1 y.1
-      | .inl x, .inr y => T₁.Adj l₁ x.1 ∧ T₂.Adj l₂ y.1
-      | .inr x, .inl y => T₂.Adj l₂ x.1 ∧ T₁.Adj l₁ y.1
+  Adj | .inl x, .inl y => T₁.Adj x.val y.val | .inr x, .inr y => T₂.Adj x.val y.val
+      | .inl x, .inr y => T₁.Adj l₁ x.val ∧ T₂.Adj l₂ y.val
+      | .inr x, .inl y => T₂.Adj l₂ x.val ∧ T₁.Adj l₁ y.val
   symm := ⟨fun x y h ↦ by cases x <;> cases y <;> exact h.symm⟩
-  loopless := ⟨fun | .inl a => T₁.loopless.irrefl a.1 | .inr b => T₂.loopless.irrefl b.1⟩
+  loopless := ⟨fun | .inl a => T₁.loopless.irrefl a.val | .inr b => T₂.loopless.irrefl b.val⟩
 
 theorem glueTrees_def (T₁ : SimpleGraph V₁) (T₂ : SimpleGraph V₂) (l₁ : V₁) (l₂ : V₂)
     (a b : {v : V₁ // v ≠ l₁} ⊕ {v : V₂ // v ≠ l₂}) :
     (glueTrees T₁ T₂ l₁ l₂).Adj a b ↔ match a, b with
-      | .inl x, .inl y => T₁.Adj x.1 y.1 | .inr x, .inr y => T₂.Adj x.1 y.1
-      | .inl x, .inr y => T₁.Adj l₁ x.1 ∧ T₂.Adj l₂ y.1
-      | .inr x, .inl y => T₂.Adj l₂ x.1 ∧ T₁.Adj l₁ y.1 := Iff.rfl
+      | .inl x, .inl y => T₁.Adj x.val y.val | .inr x, .inr y => T₂.Adj x.val y.val
+      | .inl x, .inr y => T₁.Adj l₁ x.val ∧ T₂.Adj l₂ y.val
+      | .inr x, .inl y => T₂.Adj l₂ x.val ∧ T₁.Adj l₁ y.val := Iff.rfl
 
 /-- Decidability of adjacency in `glueTrees T₁ T₂ l₁ l₂`. -/
 instance instDecidableRelGlueTreesAdj (T₁ : SimpleGraph V₁) (T₂ : SimpleGraph V₂)
@@ -544,18 +546,18 @@ instance instDecidableRelGlueTreesAdj (T₁ : SimpleGraph V₁) (T₂ : SimpleGr
   cases x <;> cases y <;> dsimp [glueTrees] <;> infer_instance
 
 @[simp, grind =] theorem glueTrees_adj_inl_inl (l₁ : V₁) (l₂ : V₂) (x y : {v : V₁ // v ≠ l₁}) :
-    (glueTrees T₁ T₂ l₁ l₂).Adj (.inl x) (.inl y) ↔ T₁.Adj x.1 y.1 := Iff.rfl
+    (glueTrees T₁ T₂ l₁ l₂).Adj (.inl x) (.inl y) ↔ T₁.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem glueTrees_adj_inr_inr (l₁ : V₁) (l₂ : V₂) (x y : {v : V₂ // v ≠ l₂}) :
-    (glueTrees T₁ T₂ l₁ l₂).Adj (.inr x) (.inr y) ↔ T₂.Adj x.1 y.1 := Iff.rfl
+    (glueTrees T₁ T₂ l₁ l₂).Adj (.inr x) (.inr y) ↔ T₂.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem glueTrees_adj_inl_inr (l₁ : V₁) (l₂ : V₂) (x : {v : V₁ // v ≠ l₁})
     (y : {v : V₂ // v ≠ l₂}) :
-    (glueTrees T₁ T₂ l₁ l₂).Adj (.inl x) (.inr y) ↔ T₁.Adj l₁ x.1 ∧ T₂.Adj l₂ y.1 := Iff.rfl
+    (glueTrees T₁ T₂ l₁ l₂).Adj (.inl x) (.inr y) ↔ T₁.Adj l₁ x.val ∧ T₂.Adj l₂ y.val := Iff.rfl
 
 @[simp, grind =] theorem glueTrees_adj_inr_inl (l₁ : V₁) (l₂ : V₂) (x : {v : V₂ // v ≠ l₂})
     (y : {v : V₁ // v ≠ l₁}) :
-    (glueTrees T₁ T₂ l₁ l₂).Adj (.inr x) (.inl y) ↔ T₂.Adj l₂ x.1 ∧ T₁.Adj l₁ y.1 := Iff.rfl
+    (glueTrees T₁ T₂ l₁ l₂).Adj (.inr x) (.inl y) ↔ T₂.Adj l₂ x.val ∧ T₁.Adj l₁ y.val := Iff.rfl
 
 /-- Symmetry isomorphism swapping the two sides of `glueTrees`. -/
 def glueTreesSymmIso (T₁ : SimpleGraph V₁) (T₂ : SimpleGraph V₂) (l₁ : V₁) (l₂ : V₂) :
@@ -567,11 +569,11 @@ private theorem connected_induce_ne {V : Type*} {T : SimpleGraph V} (hT : T.IsTr
     (hl : T.IsTerminalVertex l) : (T.induce {v : V | v ≠ l}).Connected := by
   obtain ⟨u, hlu, huniq⟩ := hl; refine (connected_iff _).mpr ⟨?_, ⟨⟨u, hlu.ne'⟩⟩⟩
   have hreach : ∀ x : {v : V // v ≠ l}, (T.induce {v : V | v ≠ l}).Reachable ⟨u, hlu.ne'⟩ x :=
-    fun x ↦ ⟨(hT.uniquePath u x.1).induce {v : V | v ≠ l} fun z hz hzl ↦ by
-      subst hzl; have hpath := hT.uniquePath_isPath u x.1
+    fun x ↦ ⟨(hT.uniquePath u x.val).induce {v : V | v ≠ l} fun z hz hzl ↦ by
+      subst hzl; have hpath := hT.uniquePath_isPath u x.val
       obtain ⟨p₁, p₂, -, -, happ⟩ := hpath.mem_support_iff_exists_append.mp hz
       have h1 := huniq _ (p₁.adj_penultimate (Walk.not_nil_of_ne hlu.ne')).symm
-      have h2 := huniq _ (p₂.adj_snd (Walk.not_nil_of_ne x.2.symm))
+      have h2 := huniq _ (p₂.adj_snd (Walk.not_nil_of_ne x.property.symm))
       have hpm₁ : p₁.penultimate ∈ p₁.support := p₁.getVert_mem_support (p₁.length - 1)
       have hpm₂ : p₂.snd ∈ p₂.support := p₂.getVert_mem_support 1
       rw [h1] at hpm₁; rw [h2] at hpm₂
@@ -579,15 +581,15 @@ private theorem connected_induce_ne {V : Type*} {T : SimpleGraph V} (hT : T.IsTr
   exact fun x y ↦ (hreach x).symm.trans (hreach y)
 
 private theorem isBridge_glueTrees_inl (hT₁ : T₁.IsTree) {l₁ : V₁} {l₂ : V₂}
-    {x y : {v : V₁ // v ≠ l₁}} (hxy : T₁.Adj x.1 y.1) :
+    {x y : {v : V₁ // v ≠ l₁}} (hxy : T₁.Adj x.val y.val) :
     (glueTrees T₁ T₂ l₁ l₂).IsBridge s(.inl x, .inl y) := by
   rw [isBridge_iff]; rintro ⟨p⟩
   let r : {v : V₁ // v ≠ l₁} ⊕ {v : V₂ // v ≠ l₂} → V₁ := Sum.elim Subtype.val (fun _ ↦ l₁)
-  have hnot : ∀ z : V₁, s(l₁, z) ≠ s(x.1, y.1) := fun z h ↦ by
+  have hnot : ∀ z : V₁, s(l₁, z) ≠ s(x.val, y.val) := fun z h ↦ by
     rcases Sym2.mem_iff.mp (h ▸ Sym2.mem_mk_left l₁ z) with h1 | h2 <;>
-      [exact x.2 h1.symm; exact y.2 h2.symm]
+      [exact x.property h1.symm; exact y.property h2.symm]
   have hproj : ∀ {a b} (q : ((glueTrees T₁ T₂ l₁ l₂).deleteEdges {s(.inl x, .inl y)}).Walk a b),
-      (T₁.deleteEdges {s(x.1, y.1)}).Reachable (r a) (r b) := by
+      (T₁.deleteEdges {s(x.val, y.val)}).Reachable (r a) (r b) := by
     intro a b q; induction q with
     | nil => exact Reachable.rfl
     | @cons a b _ hab _ ih =>
@@ -617,10 +619,10 @@ theorem isTree_glueTrees (hT₁ : T₁.IsTree) (hT₂ : T₂.IsTree) {l₁ : V�
         refine Iff.trans ?_ ih; rw [deleteEdges_adj] at hcd
         rcases c with c₁ | c₂ <;> rcases d with d₁ | d₂
         · simp
-        · exact (hcd.2 (by simp [Subtype.ext ((hq₁ c₁.1 hcd.1.1).trans (hq₁ x.1 hab.1).symm),
-            Subtype.ext ((hq₂ d₂.1 hcd.1.2).trans (hq₂ y.1 hab.2).symm)])).elim
-        · exact (hcd.2 (by simp [Subtype.ext ((hq₂ c₂.1 hcd.1.1).trans (hq₂ y.1 hab.2).symm),
-            Subtype.ext ((hq₁ d₁.1 hcd.1.2).trans (hq₁ x.1 hab.1).symm), Sym2.eq_swap])).elim
+        · exact (hcd.2 (by simp [Subtype.ext ((hq₁ c₁.val hcd.1.1).trans (hq₁ x.val hab.1).symm),
+            Subtype.ext ((hq₂ d₂.val hcd.1.2).trans (hq₂ y.val hab.2).symm)])).elim
+        · exact (hcd.2 (by simp [Subtype.ext ((hq₂ c₂.val hcd.1.1).trans (hq₂ y.val hab.2).symm),
+            Subtype.ext ((hq₁ d₁.val hcd.1.2).trans (hq₁ x.val hab.1).symm), Sym2.eq_swap])).elim
         · simp
     simpa using hpres p
   have hconn : G.Connected := by
@@ -648,46 +650,46 @@ theorem isTree_glueTrees (hT₁ : T₁.IsTree) (hT₂ : T₂.IsTree) {l₁ : V�
 /-- Left-side neighbor bijection under `glueTrees` when `l₂` is terminal. -/
 def glueTreesNeighborEquivLeft [DecidableEq V₁] {l₁ : V₁} {l₂ u₂ : V₂}
     (hl₂ : T₂.IsTerminalVertex l₂) (hu₂ : T₂.Adj l₂ u₂) (x : {v : V₁ // v ≠ l₁}) :
-    T₁.neighborSet x.1 ≃ (glueTrees T₁ T₂ l₁ l₂).neighborSet (.inl x) where
-  toFun w := if hwl : w.1 = l₁ then
-      ⟨.inr ⟨u₂, hu₂.ne'⟩, ⟨by have hw := w.2.symm; rwa [hwl] at hw, hu₂⟩⟩
-    else ⟨.inl ⟨w.1, hwl⟩, w.2⟩
-  invFun | ⟨.inl y, hy⟩ => ⟨y.1, hy⟩ | ⟨.inr _, hy⟩ => ⟨l₁, hy.1.symm⟩
-  left_inv w := by by_cases hwl : w.1 = l₁ <;> simp [hwl, Subtype.ext_iff]
+    T₁.neighborSet x.val ≃ (glueTrees T₁ T₂ l₁ l₂).neighborSet (.inl x) where
+  toFun w := if hwl : w.val = l₁ then
+      ⟨.inr ⟨u₂, hu₂.ne'⟩, ⟨by have hw := w.property.symm; rwa [hwl] at hw, hu₂⟩⟩
+    else ⟨.inl ⟨w.val, hwl⟩, w.property⟩
+  invFun | ⟨.inl y, hy⟩ => ⟨y.val, hy⟩ | ⟨.inr _, hy⟩ => ⟨l₁, hy.1.symm⟩
+  left_inv w := by by_cases hwl : w.val = l₁ <;> simp [hwl, Subtype.ext_iff]
   right_inv := fun ⟨z, hz⟩ ↦ by
     obtain ⟨_, -, hq₂⟩ := hl₂; cases z with
-    | inl y => simp [y.2]
+    | inl y => simp [y.property]
     | inr y =>
-      simp [(Subtype.ext ((hq₂ y.1 hz.2).trans (hq₂ u₂ hu₂).symm) : y = ⟨u₂, hu₂.ne'⟩)]
+      simp [(Subtype.ext ((hq₂ y.val hz.2).trans (hq₂ u₂ hu₂).symm) : y = ⟨u₂, hu₂.ne'⟩)]
 
 section GlueFinite
 variable [Fintype V₁] [Fintype V₂] [DecidableEq V₁] [DecidableEq V₂]
 variable [DecidableRel T₁.Adj] [DecidableRel T₂.Adj]
 theorem glueTrees_degree_inl {l₁ : V₁} {l₂ : V₂} (hl₂ : T₂.IsTerminalVertex l₂)
-    (x : {v : V₁ // v ≠ l₁}) : (glueTrees T₁ T₂ l₁ l₂).degree (.inl x) = T₁.degree x.1 := by
+    (x : {v : V₁ // v ≠ l₁}) : (glueTrees T₁ T₂ l₁ l₂).degree (.inl x) = T₁.degree x.val := by
   obtain ⟨u₂, hu₂, hq₂⟩ := hl₂; rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   exact (Fintype.card_congr (glueTreesNeighborEquivLeft ⟨u₂, hu₂, hq₂⟩ hu₂ x)).symm
 
 theorem glueTrees_degree_inr {l₁ : V₁} {l₂ : V₂} (hl₁ : T₁.IsTerminalVertex l₁)
-    (y : {v : V₂ // v ≠ l₂}) : (glueTrees T₁ T₂ l₁ l₂).degree (.inr y) = T₂.degree y.1 := by
+    (y : {v : V₂ // v ≠ l₂}) : (glueTrees T₁ T₂ l₁ l₂).degree (.inr y) = T₂.degree y.val := by
   rw [← (glueTreesSymmIso T₁ T₂ l₁ l₂).degree_eq (.inr y)]; exact glueTrees_degree_inl hl₁ y
 
 theorem mem_leaves_glueTrees_inl_iff {l₁ : V₁} {l₂ : V₂} (hl₂ : T₂.IsTerminalVertex l₂)
-    (x : {v : V₁ // v ≠ l₁}) : Sum.inl x ∈ (glueTrees T₁ T₂ l₁ l₂).leaves ↔ x.1 ∈ T₁.leaves := by
+    (x : {v : V₁ // v ≠ l₁}) : Sum.inl x ∈ (glueTrees T₁ T₂ l₁ l₂).leaves ↔ x.val ∈ T₁.leaves := by
   simp [glueTrees_degree_inl hl₂ x]
 
 theorem mem_leaves_glueTrees_inr_iff {l₁ : V₁} {l₂ : V₂} (hl₁ : T₁.IsTerminalVertex l₁)
-    (y : {v : V₂ // v ≠ l₂}) : Sum.inr y ∈ (glueTrees T₁ T₂ l₁ l₂).leaves ↔ y.1 ∈ T₂.leaves := by
+    (y : {v : V₂ // v ≠ l₂}) : Sum.inr y ∈ (glueTrees T₁ T₂ l₁ l₂).leaves ↔ y.val ∈ T₂.leaves := by
   simp [glueTrees_degree_inr hl₁ y]
 
 theorem mem_internalNodes_glueTrees_inl_iff {l₁ : V₁} {l₂ : V₂}
     (hl₂ : T₂.IsTerminalVertex l₂) (x : {v : V₁ // v ≠ l₁}) :
-    Sum.inl x ∈ (glueTrees T₁ T₂ l₁ l₂).internalNodes ↔ x.1 ∈ T₁.internalNodes := by
+    Sum.inl x ∈ (glueTrees T₁ T₂ l₁ l₂).internalNodes ↔ x.val ∈ T₁.internalNodes := by
   simp [glueTrees_degree_inl hl₂ x]
 
 theorem mem_internalNodes_glueTrees_inr_iff {l₁ : V₁} {l₂ : V₂}
     (hl₁ : T₁.IsTerminalVertex l₁) (y : {v : V₂ // v ≠ l₂}) :
-    Sum.inr y ∈ (glueTrees T₁ T₂ l₁ l₂).internalNodes ↔ y.1 ∈ T₂.internalNodes := by
+    Sum.inr y ∈ (glueTrees T₁ T₂ l₁ l₂).internalNodes ↔ y.val ∈ T₂.internalNodes := by
   simp [glueTrees_degree_inr hl₁ y]
 
 theorem card_internalNodes_glueTrees {l₁ : V₁} {l₂ : V₂} (hl₁ : T₁.IsTerminalVertex l₁)
@@ -699,8 +701,8 @@ theorem card_internalNodes_glueTrees {l₁ : V₁} {l₂ : V₂} (hl₁ : T₁.I
     (mem_leaves_iff.mp (mem_leaves_iff_isTerminalVertex.mpr hl₂))
   have h := Fintype.card_congr (α := {z // z ∈ (glueTrees T₁ T₂ l₁ l₂).internalNodes})
     (β := {x // x ∈ T₁.internalNodes} ⊕ {y // y ∈ T₂.internalNodes})
-    ⟨fun | ⟨.inl x, hx⟩ => .inl ⟨x.1, (mem_internalNodes_glueTrees_inl_iff hl₂ x).mp hx⟩
-         | ⟨.inr y, hy⟩ => .inr ⟨y.1, (mem_internalNodes_glueTrees_inr_iff hl₁ y).mp hy⟩,
+    ⟨fun | ⟨.inl x, hx⟩ => .inl ⟨x.val, (mem_internalNodes_glueTrees_inl_iff hl₂ x).mp hx⟩
+         | ⟨.inr y, hy⟩ => .inr ⟨y.val, (mem_internalNodes_glueTrees_inr_iff hl₁ y).mp hy⟩,
      fun | .inl ⟨x, hx⟩ => ⟨.inl ⟨x, fun e ↦ h1 (e ▸ hx)⟩,
              (mem_internalNodes_glueTrees_inl_iff hl₂ _).mpr hx⟩
          | .inr ⟨y, hy⟩ => ⟨.inr ⟨y, fun e ↦ h2 (e ▸ hy)⟩,
@@ -728,7 +730,7 @@ end GlueFinite
 bridge edge `s(inl u₁, inr u₂)`. -/
 def glueTreesMapLeft [DecidableEq V₁] {l₁ : V₁} {l₂ u₂ : V₂} (hu₂ : T₂.Adj l₂ u₂)
     (e : T₁.edgeSet) : (glueTrees T₁ T₂ l₁ l₂).edgeSet :=
-  ⟨Sym2.map (fun v ↦ if hv : v = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨v, hv⟩) e.1, by
+  ⟨Sym2.map (fun v ↦ if hv : v = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨v, hv⟩) e.val, by
     rcases e with ⟨⟨a, b⟩, hab⟩
     change (glueTrees T₁ T₂ l₁ l₂).Adj (if ha : a = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨a, ha⟩)
       (if hb : b = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨b, hb⟩)
@@ -739,8 +741,8 @@ def glueTreesMapLeft [DecidableEq V₁] {l₁ : V₁} {l₂ u₂ : V₂} (hu₂ 
     · exact hab⟩
 
 theorem glueTreesMapLeft_def [DecidableEq V₁] {l₁ : V₁} {l₂ u₂ : V₂} (hu₂ : T₂.Adj l₂ u₂)
-    (e : T₁.edgeSet) : (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e).1 =
-      Sym2.map (fun v ↦ if hv : v = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨v, hv⟩) e.1 := rfl
+    (e : T₁.edgeSet) : (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e).val =
+      Sym2.map (fun v ↦ if hv : v = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨v, hv⟩) e.val := rfl
 
 /-- Canonical edge map `T₂.edgeSet → (glueTrees T₁ T₂ l₁ l₂).edgeSet` sending `s(l₂, u₂)` to the
 bridge edge `s(inl u₁, inr u₂)`. -/
@@ -769,40 +771,41 @@ theorem glueTreesMapRight_injective [DecidableEq V₂] {l₁ u₁ : V₁} {l₂ 
 
 @[simp] theorem glueTreesMapLeft_leafEdge [DecidableEq V₁] {l₁ u₁ : V₁} {l₂ u₂ : V₂}
     (hu₁ : T₁.Adj l₁ u₁) (hu₂ : T₂.Adj l₂ u₂) :
-    (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ ⟨s(l₁, u₁), hu₁⟩).1 =
+    (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ ⟨s(l₁, u₁), hu₁⟩).val =
       s(.inl ⟨u₁, hu₁.ne'⟩, .inr ⟨u₂, hu₂.ne'⟩) := by simp [glueTreesMapLeft, hu₁.ne', Sym2.eq_swap]
 
 @[simp] theorem glueTreesMapRight_leafEdge [DecidableEq V₂] {l₁ u₁ : V₁} {l₂ u₂ : V₂}
     (hu₁ : T₁.Adj l₁ u₁) (hu₂ : T₂.Adj l₂ u₂) :
-    (glueTreesMapRight (T₁ := T₁) (T₂ := T₂) (l₂ := l₂) hu₁ ⟨s(l₂, u₂), hu₂⟩).1 =
+    (glueTreesMapRight (T₁ := T₁) (T₂ := T₂) (l₂ := l₂) hu₁ ⟨s(l₂, u₂), hu₂⟩).val =
       s(.inl ⟨u₁, hu₁.ne'⟩, .inr ⟨u₂, hu₂.ne'⟩) := by
   simp [glueTreesMapRight, glueTreesSymmIso, Iso.mapEdgeSet, glueTreesMapLeft, hu₂.ne']
 
 /-- Incidence bijection at every vertex `x ≠ l₁` of `T₁`. -/
 noncomputable def glueTreesIncidenceEquivLeft {l₁ : V₁} {l₂ u₂ : V₂}
     (hl₂ : T₂.IsTerminalVertex l₂) (hu₂ : T₂.Adj l₂ u₂) (x : {v : V₁ // v ≠ l₁}) :
-    T₁.incidenceSet x.1 ≃ (glueTrees T₁ T₂ l₁ l₂).incidenceSet (.inl x) := by
+    T₁.incidenceSet x.val ≃ (glueTrees T₁ T₂ l₁ l₂).incidenceSet (.inl x) := by
   classical
-  exact ((T₁.incidenceSetEquivNeighborSet x.1).trans (glueTreesNeighborEquivLeft hl₂ hu₂ x)).trans
+  exact ((T₁.incidenceSetEquivNeighborSet x.val).trans (glueTreesNeighborEquivLeft hl₂ hu₂ x)).trans
     ((glueTrees T₁ T₂ l₁ l₂).incidenceSetEquivNeighborSet (.inl x)).symm
 
 /-- Incidence bijection at every vertex `y ≠ l₂` of `T₂`. -/
 noncomputable def glueTreesIncidenceEquivRight {l₁ u₁ : V₁} {l₂ : V₂}
     (hl₁ : T₁.IsTerminalVertex l₁) (hu₁ : T₁.Adj l₁ u₁) (y : {v : V₂ // v ≠ l₂}) :
-    T₂.incidenceSet y.1 ≃ (glueTrees T₁ T₂ l₁ l₂).incidenceSet (.inr y) := by
+    T₂.incidenceSet y.val ≃ (glueTrees T₁ T₂ l₁ l₂).incidenceSet (.inr y) := by
   classical
   let e := glueTreesSymmIso T₁ T₂ l₁ l₂
-  exact ((T₂.incidenceSetEquivNeighborSet y.1).trans
+  exact ((T₂.incidenceSetEquivNeighborSet y.val).trans
     ((glueTreesNeighborEquivLeft (T₁ := T₂) (T₂ := T₁) hl₁ hu₁ y).trans
-      ⟨fun z ↦ ⟨e.symm z.1, e.symm.map_rel_iff.mpr z.2⟩,
-       fun z ↦ ⟨e z.1, e.map_rel_iff.mpr z.2⟩, fun z ↦ Subtype.ext (e.apply_symm_apply z.1),
-       fun z ↦ Subtype.ext (e.symm_apply_apply z.1)⟩)).trans
+      ⟨fun z ↦ ⟨e.symm z.val, e.symm.map_rel_iff.mpr z.property⟩,
+       fun z ↦ ⟨e z.val, e.map_rel_iff.mpr z.property⟩, fun z ↦ Subtype.ext
+           (e.apply_symm_apply z.val),
+       fun z ↦ Subtype.ext (e.symm_apply_apply z.val)⟩)).trans
     ((glueTrees T₁ T₂ l₁ l₂).incidenceSetEquivNeighborSet (.inr y)).symm
 
 theorem isLeft_mem_glueTreesMapLeft [DecidableEq V₁] {l₁ u₁ : V₁} {l₂ u₂ : V₂}
     (hl₁ : T₁.IsTerminalVertex l₁) (hu₁ : T₁.Adj l₁ u₁) (hu₂ : T₂.Adj l₂ u₂)
-    {e : T₁.edgeSet} (hne : e.1 ≠ s(l₁, u₁)) {z : {v : V₁ // v ≠ l₁} ⊕ {v : V₂ // v ≠ l₂}}
-    (hz : z ∈ (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e).1) : z.isLeft := by
+    {e : T₁.edgeSet} (hne : e.val ≠ s(l₁, u₁)) {z : {v : V₁ // v ≠ l₁} ⊕ {v : V₂ // v ≠ l₂}}
+    (hz : z ∈ (glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e).val) : z.isLeft := by
   rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ a b =>
   dsimp only at hne; rw [mem_edgeSet] at he; obtain ⟨_, -, hq⟩ := hl₁
   have ha : a ≠ l₁ := fun h ↦ hne (by rw [h, (hq b (h ▸ he)).trans (hq u₁ hu₁).symm])
@@ -816,31 +819,32 @@ theorem isLeft_mem_glueTreesMapLeft [DecidableEq V₁] {l₁ u₁ : V₁} {l₂ 
 noncomputable def glueTreesEdgeEquiv {l₁ u₁ : V₁} {l₂ u₂ : V₂}
     (hl₁ : T₁.IsTerminalVertex l₁) (hl₂ : T₂.IsTerminalVertex l₂)
     (hu₁ : T₁.Adj l₁ u₁) (hu₂ : T₂.Adj l₂ u₂) :
-    Option ({e : T₁.edgeSet // e.1 ≠ s(l₁, u₁)} ⊕ {e : T₂.edgeSet // e.1 ≠ s(l₂, u₂)}) ≃
+    Option ({e : T₁.edgeSet // e.val ≠ s(l₁, u₁)} ⊕ {e : T₂.edgeSet // e.val ≠ s(l₂, u₂)}) ≃
       (glueTrees T₁ T₂ l₁ l₂).edgeSet := by
   classical
-  let f : Option ({e : T₁.edgeSet // e.1 ≠ s(l₁, u₁)} ⊕ {e : T₂.edgeSet // e.1 ≠ s(l₂, u₂)}) →
+  let f : Option ({e : T₁.edgeSet // e.val ≠ s(l₁, u₁)} ⊕ {e : T₂.edgeSet // e.val ≠ s(l₂, u₂)}) →
       (glueTrees T₁ T₂ l₁ l₂).edgeSet
     | none => ⟨s(.inl ⟨u₁, hu₁.ne'⟩, .inr ⟨u₂, hu₂.ne'⟩), ⟨hu₁, hu₂⟩⟩
-    | some (.inl e) => glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e.1
-    | some (.inr e) => glueTreesMapRight (T₁ := T₁) (T₂ := T₂) (l₂ := l₂) hu₁ e.1
-  have hR : ∀ (e : {e : T₂.edgeSet // e.1 ≠ s(l₂, u₂)}) z,
-      z ∈ (f (some (.inr e))).1 → z.isRight := fun e z hz ↦ by
+    | some (.inl e) => glueTreesMapLeft (T₁ := T₁) (T₂ := T₂) (l₁ := l₁) hu₂ e.val
+    | some (.inr e) => glueTreesMapRight (T₁ := T₁) (T₂ := T₂) (l₂ := l₂) hu₁ e.val
+  have hR : ∀ (e : {e : T₂.edgeSet // e.val ≠ s(l₂, u₂)}) z,
+      z ∈ (f (some (.inr e))).val → z.isRight := fun e z hz ↦ by
     rcases Sym2.mem_map.mp (hz : z ∈ Sym2.map (glueTreesSymmIso T₁ T₂ l₁ l₂).symm _) with
       ⟨w, hw, rfl⟩
-    have := isLeft_mem_glueTreesMapLeft hl₂ hu₂ hu₁ e.2 hw; cases w <;> simp_all [glueTreesSymmIso]
+    have := isLeft_mem_glueTreesMapLeft hl₂ hu₂ hu₁ e.property hw; cases w <;> simp_all
+        [glueTreesSymmIso]
   have hNL : ∀ e, f none ≠ f (some (.inl e)) := fun e h ↦ by
-    have hm : Sum.inr ⟨u₂, hu₂.ne'⟩ ∈ (f (some (.inl e))).1 := by
+    have hm : Sum.inr ⟨u₂, hu₂.ne'⟩ ∈ (f (some (.inl e))).val := by
       rw [← congrArg Subtype.val h]; simp [f]
-    simpa using isLeft_mem_glueTreesMapLeft hl₁ hu₁ hu₂ e.2 hm
+    simpa using isLeft_mem_glueTreesMapLeft hl₁ hu₁ hu₂ e.property hm
   have hNR : ∀ e, f none ≠ f (some (.inr e)) := fun e h ↦ by
-    have hm : Sum.inl ⟨u₁, hu₁.ne'⟩ ∈ (f (some (.inr e))).1 := by
+    have hm : Sum.inl ⟨u₁, hu₁.ne'⟩ ∈ (f (some (.inr e))).val := by
       rw [← congrArg Subtype.val h]; simp [f]
     simpa using hR e _ hm
   have hLR : ∀ e₁ e₂, f (some (.inl e₁)) ≠ f (some (.inr e₂)) := by
     rintro ⟨⟨e₁, he₁⟩, hne₁⟩ e₂ h; induction e₁ using Sym2.ind with | _ a b =>
     have hz : (if ha : a = l₁ then .inr ⟨u₂, hu₂.ne'⟩ else .inl ⟨a, ha⟩) ∈
-        (f (some (.inl ⟨⟨s(a, b), he₁⟩, hne₁⟩))).1 := by
+        (f (some (.inl ⟨⟨s(a, b), he₁⟩, hne₁⟩))).val := by
       dsimp [f]; rw [glueTreesMapLeft_def]; exact Sym2.mem_map.mpr ⟨a, by simp, rfl⟩
     exact Sum.not_isRight.mpr (isLeft_mem_glueTreesMapLeft hl₁ hu₁ hu₂ hne₁ hz)
       (hR e₂ _ (congrArg Subtype.val h ▸ hz))
@@ -858,28 +862,28 @@ noncomputable def glueTreesEdgeEquiv {l₁ u₁ : V₁} {l₂ u₂ : V₂}
   · induction e using Sym2.ind with | _ a b =>
     rw [mem_edgeSet] at he; obtain ⟨_, -, hq₁⟩ := hl₁; obtain ⟨_, -, hq₂⟩ := hl₂
     rcases a with x | x <;> rcases b with y | y
-    · have hne : s(x.1, y.1) ≠ s(l₁, u₁) := fun h ↦ by
+    · have hne : s(x.val, y.val) ≠ s(l₁, u₁) := fun h ↦ by
         rcases Sym2.mem_iff.mp (h.symm ▸ Sym2.mem_mk_left l₁ u₁) with h1 | h2 <;>
-          [exact x.2 h1.symm; exact y.2 h2.symm]
-      exact ⟨some (.inl ⟨⟨s(x.1, y.1), he⟩, hne⟩),
-        Subtype.ext (by simp [f, glueTreesMapLeft, x.2, y.2])⟩
+          [exact x.property h1.symm; exact y.property h2.symm]
+      exact ⟨some (.inl ⟨⟨s(x.val, y.val), he⟩, hne⟩),
+        Subtype.ext (by simp [f, glueTreesMapLeft, x.property, y.property])⟩
     · exact ⟨none, Subtype.ext (by
-        simp [f, (Subtype.ext ((hq₁ x.1 he.1).trans (hq₁ u₁ hu₁).symm) : x = ⟨u₁, hu₁.ne'⟩),
-          (Subtype.ext ((hq₂ y.1 he.2).trans (hq₂ u₂ hu₂).symm) : y = ⟨u₂, hu₂.ne'⟩)])⟩
+        simp [f, (Subtype.ext ((hq₁ x.val he.1).trans (hq₁ u₁ hu₁).symm) : x = ⟨u₁, hu₁.ne'⟩),
+          (Subtype.ext ((hq₂ y.val he.2).trans (hq₂ u₂ hu₂).symm) : y = ⟨u₂, hu₂.ne'⟩)])⟩
     · exact ⟨none, Subtype.ext (by
-        simp [f, (Subtype.ext ((hq₂ x.1 he.1).trans (hq₂ u₂ hu₂).symm) : x = ⟨u₂, hu₂.ne'⟩),
-          (Subtype.ext ((hq₁ y.1 he.2).trans (hq₁ u₁ hu₁).symm) : y = ⟨u₁, hu₁.ne'⟩),
+        simp [f, (Subtype.ext ((hq₂ x.val he.1).trans (hq₂ u₂ hu₂).symm) : x = ⟨u₂, hu₂.ne'⟩),
+          (Subtype.ext ((hq₁ y.val he.2).trans (hq₁ u₁ hu₁).symm) : y = ⟨u₁, hu₁.ne'⟩),
           Sym2.eq_swap])⟩
-    · have hne : s(x.1, y.1) ≠ s(l₂, u₂) := fun h ↦ by
+    · have hne : s(x.val, y.val) ≠ s(l₂, u₂) := fun h ↦ by
         rcases Sym2.mem_iff.mp (h.symm ▸ Sym2.mem_mk_left l₂ u₂) with h1 | h2 <;>
-          [exact x.2 h1.symm; exact y.2 h2.symm]
-      exact ⟨some (.inr ⟨⟨s(x.1, y.1), he⟩, hne⟩), Subtype.ext
+          [exact x.property h1.symm; exact y.property h2.symm]
+      exact ⟨some (.inr ⟨⟨s(x.val, y.val), he⟩, hne⟩), Subtype.ext
         (by simp [f, glueTreesMapRight, glueTreesSymmIso, Iso.mapEdgeSet, glueTreesMapLeft,
-          x.2, y.2])⟩
+          x.property, y.property])⟩
 
 @[simp] theorem glueTreesEdgeEquiv_none {l₁ u₁ : V₁} {l₂ u₂ : V₂} (hl₁ : T₁.IsTerminalVertex l₁)
     (hl₂ : T₂.IsTerminalVertex l₂) (hu₁ : T₁.Adj l₁ u₁) (hu₂ : T₂.Adj l₂ u₂) :
-    (glueTreesEdgeEquiv hl₁ hl₂ hu₁ hu₂ none).1 = s(.inl ⟨u₁, hu₁.ne'⟩, .inr ⟨u₂, hu₂.ne'⟩) := by
+    (glueTreesEdgeEquiv hl₁ hl₂ hu₁ hu₂ none).val = s(.inl ⟨u₁, hu₁.ne'⟩, .inr ⟨u₂, hu₂.ne'⟩) := by
   unfold glueTreesEdgeEquiv; rfl
 
 /-- **Split-gluing isomorphism**: splitting `T` along `u ~ v` into `hT.splitTree u v` and
@@ -890,13 +894,14 @@ noncomputable def IsTree.glueTreesSplitTreeIso {V : Type*} {T : SimpleGraph V} (
   classical
   let eVert : ({x : Option (hT.splitSide u v) // x ≠ none} ⊕
       {y : Option (hT.splitSide v u) // y ≠ none}) ≃ V :=
-    ⟨fun | .inl x => (x.1.get (Option.isSome_iff_ne_none.mpr x.2)).1
-         | .inr y => (y.1.get (Option.isSome_iff_ne_none.mpr y.2)).1,
+    ⟨fun | .inl x => (x.val.get (Option.isSome_iff_ne_none.mpr x.property)).val
+         | .inr y => (y.val.get (Option.isSome_iff_ne_none.mpr y.property)).val,
      fun w ↦ if hw : w ∈ hT.splitSide u v then .inl ⟨some ⟨w, hw⟩, Option.some_ne_none _⟩
        else .inr ⟨some ⟨w, by rwa [← hT.compl_splitSide hadj]⟩, Option.some_ne_none _⟩,
-     fun | .inl ⟨none, hx⟩ => (hx rfl).elim | .inl ⟨some a, _⟩ => by simp [a.2]
+     fun | .inl ⟨none, hx⟩ => (hx rfl).elim | .inl ⟨some a, _⟩ => by simp [a.property]
          | .inr ⟨none, hy⟩ => (hy rfl).elim
-         | .inr ⟨some b, _⟩ => by simp [Set.disjoint_left.mp (hT.disjoint_splitSide hadj).symm b.2],
+         | .inr ⟨some b, _⟩ => by simp [Set.disjoint_left.mp
+             (hT.disjoint_splitSide hadj).symm b.property],
      fun w ↦ by by_cases hw : w ∈ hT.splitSide u v <;> simp [hw]⟩
   refine ⟨eVert, fun {a b} ↦ ?_⟩
   rcases a with ⟨_ | x₀, hx⟩ | ⟨_ | x₀, hx⟩ <;> rcases b with ⟨_ | y₀, hy⟩ | ⟨_ | y₀, hy⟩
@@ -905,22 +910,22 @@ noncomputable def IsTree.glueTreesSplitTreeIso {V : Type*} {T : SimpleGraph V} (
   · simp [eVert]
   · simp only [eVert, Equiv.coe_fn_mk, Option.get_some, glueTrees_adj_inl_inr,
       IsTree.splitTree_adj_none_some]
-    exact ⟨fun h ↦ hT.eq_endpoints_of_adj_of_mem_splitSide hadj h x₀.2 y₀.2,
+    exact ⟨fun h ↦ hT.eq_endpoints_of_adj_of_mem_splitSide hadj h x₀.property y₀.property,
       fun ⟨h1, h2⟩ ↦ by rw [h1, h2]; exact hadj⟩
   · simp only [eVert, Equiv.coe_fn_mk, Option.get_some, glueTrees_adj_inr_inl,
       IsTree.splitTree_adj_none_some]
-    exact ⟨fun h ↦ hT.eq_endpoints_of_adj_of_mem_splitSide hadj.symm h x₀.2 y₀.2,
+    exact ⟨fun h ↦ hT.eq_endpoints_of_adj_of_mem_splitSide hadj.symm h x₀.property y₀.property,
       fun ⟨h1, h2⟩ ↦ by rw [h1, h2]; exact hadj.symm⟩
   · simp [eVert]
 
 @[simp] theorem IsTree.glueTreesSplitTreeIso_apply_inl {V : Type*} {T : SimpleGraph V}
     (hT : T.IsTree) {u v : V} (hadj : T.Adj u v) (x : hT.splitSide u v) :
-    hT.glueTreesSplitTreeIso hadj (.inl ⟨some x, Option.some_ne_none x⟩) = x.1 := by
+    hT.glueTreesSplitTreeIso hadj (.inl ⟨some x, Option.some_ne_none x⟩) = x.val := by
   simp [IsTree.glueTreesSplitTreeIso]
 
 @[simp] theorem IsTree.glueTreesSplitTreeIso_apply_inr {V : Type*} {T : SimpleGraph V}
     (hT : T.IsTree) {u v : V} (hadj : T.Adj u v) (y : hT.splitSide v u) :
-    hT.glueTreesSplitTreeIso hadj (.inr ⟨some y, Option.some_ne_none y⟩) = y.1 := by
+    hT.glueTreesSplitTreeIso hadj (.inr ⟨some y, Option.some_ne_none y⟩) = y.val := by
   simp [IsTree.glueTreesSplitTreeIso]
 
 theorem IsTree.glueTreesSplitTreeIso_map_bridgeEdge {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
@@ -933,8 +938,9 @@ theorem IsTree.glueTreesSplitTreeIso_map_bridgeEdge {V : Type*} {T : SimpleGraph
 of `hT.splitTree u v` and `hT.splitTree v u`. -/
 noncomputable def IsTree.splitTreeEdgeEquiv {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {u v : V} (hadj : T.Adj u v) :
-    Option ({e : (hT.splitTree u v).edgeSet // e.1 ≠ s(none, some ⟨u, hT.self_mem_splitSide u v⟩)} ⊕
-      {e : (hT.splitTree v u).edgeSet // e.1 ≠ s(none, some ⟨v, hT.self_mem_splitSide v u⟩)}) ≃
+    Option ({e : (hT.splitTree u v).edgeSet // e.val ≠ s(none, some ⟨u, hT.self_mem_splitSide u
+        v⟩)} ⊕
+      {e : (hT.splitTree v u).edgeSet // e.val ≠ s(none, some ⟨v, hT.self_mem_splitSide v u⟩)}) ≃
       T.edgeSet :=
   (glueTreesEdgeEquiv (hT.isTerminalVertex_splitTree_none u v)
     (hT.isTerminalVertex_splitTree_none v u)
@@ -943,7 +949,7 @@ noncomputable def IsTree.splitTreeEdgeEquiv {V : Type*} {T : SimpleGraph V} (hT 
     (hT.glueTreesSplitTreeIso hadj).mapEdgeSet
 
 @[simp] theorem IsTree.splitTreeEdgeEquiv_none {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
-    {u v : V} (hadj : T.Adj u v) : (hT.splitTreeEdgeEquiv hadj none).1 = s(u, v) := by
+    {u v : V} (hadj : T.Adj u v) : (hT.splitTreeEdgeEquiv hadj none).val = s(u, v) := by
   simp [IsTree.splitTreeEdgeEquiv, Iso.mapEdgeSet]
 
 /-- Canonical partition of `T.internalNodes` across `hT.splitTree u v` and `hT.splitTree v u`. -/
@@ -955,17 +961,18 @@ noncomputable def IsTree.splitTreeInternalNodesEquiv {V : Type*} {T : SimpleGrap
       {w : V // w ∈ T.internalNodes} := by
   classical
   exact ⟨fun | .inl ⟨none, h⟩ => by simp at h
-             | .inl ⟨some x, hx⟩ => ⟨x.1, (hT.mem_internalNodes_splitTree_some_iff hadj x).mp hx⟩
+             | .inl ⟨some x, hx⟩ => ⟨x.val, (hT.mem_internalNodes_splitTree_some_iff hadj x).mp hx⟩
              | .inr ⟨none, h⟩ => by simp at h
              | .inr ⟨some y, hy⟩ =>
-                 ⟨y.1, (hT.mem_internalNodes_splitTree_some_iff hadj.symm y).mp hy⟩,
+                 ⟨y.val, (hT.mem_internalNodes_splitTree_some_iff hadj.symm y).mp hy⟩,
     fun ⟨w, hw⟩ ↦ if hwm : w ∈ hT.splitSide u v then
         .inl ⟨some ⟨w, hwm⟩, (hT.mem_internalNodes_splitTree_some_iff hadj ⟨w, hwm⟩).mpr hw⟩
       else .inr ⟨some ⟨w, by rwa [← hT.compl_splitSide hadj]⟩,
         (hT.mem_internalNodes_splitTree_some_iff hadj.symm _).mpr hw⟩,
-    fun | .inl ⟨none, h⟩ => by simp at h | .inl ⟨some a, _⟩ => by simp [a.2]
+    fun | .inl ⟨none, h⟩ => by simp at h | .inl ⟨some a, _⟩ => by simp [a.property]
         | .inr ⟨none, h⟩ => by simp at h
-        | .inr ⟨some b, _⟩ => by simp [Set.disjoint_left.mp (hT.disjoint_splitSide hadj).symm b.2],
+        | .inr ⟨some b, _⟩ => by simp [Set.disjoint_left.mp
+            (hT.disjoint_splitSide hadj).symm b.property],
     fun ⟨w, _⟩ ↦ by by_cases hwm : w ∈ hT.splitSide u v <;> simp [hwm]⟩
 end GlueTrees
 
@@ -1084,7 +1091,7 @@ private theorem splitTree_quartetTree_iso_clawGraph_three {u v : Fin 6}
     (Finset.card_le_card (t := {some ⟨u, isTree_quartetTree.self_mem_splitSide u v⟩})
       fun | none, hx => by simp at hx
           | some w, hx => Finset.mem_singleton.mpr (congrArg Option.some (Subtype.ext
-              (hint w.1 ((hside w.1).mp w.2)
+              (hint w.val ((hside w.val).mp w.property)
                 ((isTree_quartetTree.mem_internalNodes_splitTree_some_iff hadj w).mp hx))))).trans
       (by simp)
   obtain ⟨n, ⟨e⟩⟩ :=

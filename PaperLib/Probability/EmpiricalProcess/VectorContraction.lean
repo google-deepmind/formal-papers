@@ -45,6 +45,11 @@ $\iota = \mathrm{Fin}\,1$, $\kappa = \mathrm{Fin}\,2$ attaining the sharp $\sqrt
   `ProbabilityTheory.not_forall_vector_contraction_lt_sqrt_two`: nontrivial witness on
   $\mathrm{Fin}\,1 \to \mathrm{Fin}\,2 \to \mathbb{R}$ attaining exact equality in Maurer's bound
   with positive complexities, proving sharpness of the $\sqrt{2}$ constant.
+
+## References
+
+* Vicky Kouni, Yannis Panagakis, *Generalization analysis of an unfolding network for
+  analysis-based Compressed Sensing*, arXiv:2303.05582 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

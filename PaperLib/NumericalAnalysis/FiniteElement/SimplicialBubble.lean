@@ -112,8 +112,8 @@ theorem comp_affineMap_mem_polyFunSubmodule {F : Type*} [AddCommGroup F] [Module
     exact (MvPolynomial.totalDegree_mul _ _).trans <| by
       rw [MvPolynomial.totalDegree_C, zero_add]; exact (MvPolynomial.totalDegree_X i).le
   refine (Module.mem_polyFunSubmodule_iff_of_affineEquiv eF).mpr
-    ⟨MvPolynomial.aeval coordPoly rp, MvPolynomial.aeval_mem_restrictTotalDegree hdeg hrp,
-      fun y ↦ ?_⟩
+    ⟨MvPolynomial.aeval coordPoly rp,
+      MvPolynomial.aeval_mem_restrictTotalDegree rp (fun j _ ↦ hdeg j) hrp, fun y ↦ ?_⟩
   have hcoord : (fun j ↦ MvPolynomial.eval (eF y) (coordPoly j)) = eE (A y) := by
     ext j
     have hy : y = ∑ i, eF y i • bF i := by simp [eF]
@@ -175,32 +175,32 @@ theorem exists_weighted_sq_coercive_compact {E : Type*} [NormedAddCommGroup E]
     rw [show n = Module.finrank ℝ (Module.polyFunSubmodule E k) from rfl,
       Module.finrank_polyFunSubmodule]
     exact Nat.choose_pos (Nat.le_add_left k (Module.finrank ℝ E))
-  let Φw : (Fin n → ℝ) → ℝ := fun v ↦ ∫ x in K, w x * ((e v).1 x) ^ 2
-  let Φ1 : (Fin n → ℝ) → ℝ := fun v ↦ ∫ x in K, ((e v).1 x) ^ 2
+  let Φw : (Fin n → ℝ) → ℝ := fun v ↦ ∫ x in K, w x * ((e v).val x) ^ 2
+  let Φ1 : (Fin n → ℝ) → ℝ := fun v ↦ ∫ x in K, ((e v).val x) ^ 2
   let ιVal : (Fin n → ℝ) →ₗ[ℝ] C(K, ℝ) := (polyFunRestrictLM k K).comp e.toLinearMap
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   obtain ⟨M, _, hM_bound⟩ := ιVal.toContinuousLinearMap.bound
   have hΦw_eq_sum : ∀ v : Fin n → ℝ, Φw v = ∑ i : Fin n, ∑ j : Fin n,
-      (v i * v j) * ∫ x in K, w x * (b i).1 x * (b j).1 x := fun v ↦ by
-    have hv_sum : (e v).1 = fun x ↦ ∑ i : Fin n, v i * (b i).1 x := by
+      (v i * v j) * ∫ x in K, w x * (b i).val x * (b j).val x := fun v ↦ by
+    have hv_sum : (e v).val = fun x ↦ ∑ i : Fin n, v i * (b i).val x := by
       ext x; rw [Module.Basis.equivFun_symm_apply b v, Submodule.coe_sum, Finset.sum_apply]
       exact Finset.sum_congr rfl fun i _ ↦ by simp [smul_eq_mul]
     have hint_ij : ∀ i j : Fin n,
-        IntegrableOn (fun x ↦ (v i * v j) * (w x * (b i).1 x * (b j).1 x)) K volume := fun i j ↦
+        IntegrableOn (fun x ↦ (v i * v j) * (w x * (b i).val x * (b j).val x)) K volume := fun i j ↦
       ((hw_cont.mul ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-        (b i).2).1.continuous.continuousOn)).mul
+        (b i).property).1.continuous.continuousOn)).mul
         (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          (b j).2).1.continuous.continuousOn).const_mul (v i * v j) |>.integrableOn_compact
+          (b j).property).1.continuous.continuousOn).const_mul (v i * v j) |>.integrableOn_compact
         hK_comp
-    have hfun : (fun x ↦ w x * ((e v).1 x) ^ 2) =
-        fun x ↦ ∑ i : Fin n, ∑ j : Fin n, (v i * v j) * (w x * (b i).1 x * (b j).1 x) := by
+    have hfun : (fun x ↦ w x * ((e v).val x) ^ 2) =
+        fun x ↦ ∑ i : Fin n, ∑ j : Fin n, (v i * v j) * (w x * (b i).val x * (b j).val x) := by
       ext x; rw [hv_sum, sq, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     dsimp only [Φw]; rw [hfun]
     have hint_outer : ∀ i ∈ (Finset.univ : Finset (Fin n)),
-        IntegrableOn (fun x ↦ ∑ j : Fin n, (v i * v j) * (w x * (b i).1 x * (b j).1 x))
+        IntegrableOn (fun x ↦ ∑ j : Fin n, (v i * v j) * (w x * (b i).val x * (b j).val x))
           K volume := fun i _ ↦ by
       induction (Finset.univ : Finset (Fin n)) using Finset.induction_on with
       | empty => simp
@@ -211,29 +211,29 @@ theorem exists_weighted_sq_coercive_compact {E : Type*} [NormedAddCommGroup E]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [integral_const_mul]
   have hΦw_cont : Continuous Φw := by
     rw [show Φw = fun v ↦ ∑ i : Fin n, ∑ j : Fin n,
-        (v i * v j) * ∫ x in K, w x * (b i).1 x * (b j).1 x from funext hΦw_eq_sum]
+        (v i * v j) * ∫ x in K, w x * (b i).val x * (b j).val x from funext hΦw_eq_sum]
     fun_prop
   let v₀ : Fin n → ℝ := Pi.single ⟨0, hn_pos⟩ 1
   obtain ⟨v_min, hv_sphere, hv_min⟩ := (isCompact_sphere (0 : Fin n → ℝ) 1).exists_isMinOn
     ⟨v₀, by simp [v₀, Pi.norm_single]⟩ hΦw_cont.continuousOn
   have hv_norm : ‖v_min‖ = 1 := by simpa [Metric.mem_sphere] using hv_sphere
-  have hp_ne : (e v_min).1 ≠ 0 := fun h0 ↦ by
+  have hp_ne : (e v_min).val ≠ 0 := fun h0 ↦ by
     have : v_min = 0 := e.injective (Subtype.ext (by simpa using h0))
     simp [this] at hv_norm
-  have hm_pos : 0 < Φw v_min := hpos (e v_min).1 (e v_min).2 hp_ne
+  have hm_pos : 0 < Φw v_min := hpos (e v_min).val (e v_min).property hp_ne
   let M1 : ℝ := M ^ 2 * volume.real K + 1
   have hM1_pos : 0 < M1 := by positivity
   have hΦ1_le : ∀ v : Fin n → ℝ, Φ1 v ≤ M1 * ‖v‖ ^ 2 := fun v ↦ by
-    have hpt : ∀ x ∈ K, ((e v).1 x) ^ 2 ≤ M ^ 2 * ‖v‖ ^ 2 := fun x hx ↦ by
-      have h1 : |(e v).1 x| ≤ M * ‖v‖ :=
-        (by simp [ιVal, Real.norm_eq_abs] : |(e v).1 x| = ‖ιVal v ⟨x, hx⟩‖) ▸
+    have hpt : ∀ x ∈ K, ((e v).val x) ^ 2 ≤ M ^ 2 * ‖v‖ ^ 2 := fun x hx ↦ by
+      have h1 : |(e v).val x| ≤ M * ‖v‖ :=
+        (by simp [ιVal, Real.norm_eq_abs] : |(e v).val x| = ‖ιVal v ⟨x, hx⟩‖) ▸
           (ContinuousMap.norm_coe_le_norm _ _).trans (hM_bound v)
-      calc ((e v).1 x) ^ 2 = |(e v).1 x| ^ 2 := (sq_abs _).symm
-        _ ≤ (M * ‖v‖) ^ 2 := sq_le_sq' (by linarith [abs_nonneg ((e v).1 x)]) h1
+      calc ((e v).val x) ^ 2 = |(e v).val x| ^ 2 := (sq_abs _).symm
+        _ ≤ (M * ‖v‖) ^ 2 := sq_le_sq' (by linarith [abs_nonneg ((e v).val x)]) h1
         _ = M ^ 2 * ‖v‖ ^ 2 := by ring
-    have hint_sq : IntegrableOn (fun x ↦ ((e v).1 x) ^ 2) K volume :=
+    have hint_sq : IntegrableOn (fun x ↦ ((e v).val x) ^ 2) K volume :=
       ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-        (e v).2).1.continuous.pow 2).continuousOn.integrableOn_compact hK_comp
+        (e v).property).1.continuous.pow 2).continuousOn.integrableOn_compact hK_comp
     calc Φ1 v ≤ ∫ _ in K, M ^ 2 * ‖v‖ ^ 2 :=
           setIntegral_mono_on hint_sq (integrableOn_const hK_comp.measure_lt_top.ne)
             hK_comp.measurableSet hpt
@@ -242,7 +242,7 @@ theorem exists_weighted_sq_coercive_compact {E : Type*} [NormedAddCommGroup E]
   let c : ℝ := Φw v_min / M1
   refine ⟨c, div_pos hm_pos hM1_pos, fun p hp ↦ ?_⟩
   let v := e.symm ⟨p, hp⟩
-  have hev : (e v).1 = p := congrArg Subtype.val (e.apply_symm_apply ⟨p, hp⟩)
+  have hev : (e v).val = p := congrArg Subtype.val (e.apply_symm_apply ⟨p, hp⟩)
   by_cases hv0 : v = 0
   · have hp0 : p = 0 := by rw [← hev, hv0, map_zero]; rfl
     subst hp0; simp
@@ -251,7 +251,7 @@ theorem exists_weighted_sq_coercive_compact {E : Type*} [NormedAddCommGroup E]
     have hwv_ge : Φw v_min ≤ Φw wv :=
       hv_min (by simp [wv, norm_smul, inv_mul_cancel₀ hvn.ne'])
     have hscale : Φw wv = (‖v‖ ^ 2)⁻¹ * Φw v := by
-      have hlin : (e wv).1 = ‖v‖⁻¹ • p := by rw [← hev, map_smul]; rfl
+      have hlin : (e wv).val = ‖v‖⁻¹ • p := by rw [← hev, map_smul]; rfl
       dsimp only [Φw]; rw [hlin, hev]
       have hfun : (fun x ↦ w x * ((‖v‖⁻¹ • p) x) ^ 2) =
           fun x ↦ (‖v‖ ^ 2)⁻¹ * (w x * (p x) ^ 2) := by

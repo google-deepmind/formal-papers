@@ -44,6 +44,12 @@ satisfying `i ^ 2 = -1` (specializing immediately to `ℂ` with `Complex.I`):
 * `ODE.stokesInvPairs`, `ODE.stokesChainPlus_one_zero_one_eq_zero_iff`,
   `ODE.stokesChainPlus_two_zero_one_eq_zero_iff`, `ODE.stokesChainMinus_two_zero_one_eq_zero_iff`,
   `ODE.stokesMonodromy_complex_witness`.
+
+## References
+
+* Syo Kamata, Tatsuhiro Misumi, Naohisa Sueishi, Mithat Ünsal, *Exact-WKB analysis for SUSY and
+  quantum deformed potentials: Quantum mechanics with Grassmann fields and Wess-Zumino terms*,
+  arXiv:2111.05922 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +423,7 @@ def stokesChainPlusCore (i : R) :
     (m : ℕ) → (Fin (2 * (m + 1)) → R × R) → Matrix (Fin 2) (Fin 2) R
   | 0, d => airyStokesPlus i * stokesNormMat (d 0).1 (d 0).2 * airyStokesPlus i
   | m + 1, d =>
-    stokesChainPlusCore i m (fun j ↦ d ⟨j.1, by omega⟩) *
+    stokesChainPlusCore i m (fun j ↦ d ⟨j.val, by omega⟩) *
       stokesStepPlus i (d ⟨2 * m + 1, by omega⟩).1 (d ⟨2 * m + 1, by omega⟩).2
         (d ⟨2 * m + 2, by omega⟩).1 (d ⟨2 * m + 2, by omega⟩).2
 
@@ -427,7 +433,7 @@ def stokesChainMinusCore (i : R) :
     (m : ℕ) → (Fin (2 * (m + 1)) → R × R) → Matrix (Fin 2) (Fin 2) R
   | 0, d => airyStokesPlus i * stokesNormMat (d 0).1 (d 0).2 * airyStokesPlus i
   | m + 1, d =>
-    stokesChainMinusCore i m (fun j ↦ d ⟨j.1, by omega⟩) *
+    stokesChainMinusCore i m (fun j ↦ d ⟨j.val, by omega⟩) *
       stokesStepMinus i (d ⟨2 * m + 1, by omega⟩).1 (d ⟨2 * m + 1, by omega⟩).2
         (d ⟨2 * m + 2, by omega⟩).1 (d ⟨2 * m + 2, by omega⟩).2
 
@@ -467,7 +473,7 @@ private theorem det_stokesChainPlusCore {i : R} (hi : i ^ 2 = -1) :
     simp only [Matrix.det_mul, det_airyStokesPlus, det_stokesNormMat, hd 0, mul_one]
   | m + 1, d, hd => by
     rw [stokesChainPlusCore, Matrix.det_mul]
-    have hcore := det_stokesChainPlusCore hi m (fun j ↦ d ⟨j.1, by omega⟩) (fun j ↦ hd _)
+    have hcore := det_stokesChainPlusCore hi m (fun j ↦ d ⟨j.val, by omega⟩) (fun j ↦ hd _)
     have hstep := det_stokesStepPlus hi (d ⟨2 * m + 1, by omega⟩).1 (d ⟨2 * m + 1, by omega⟩).2
       (d ⟨2 * m + 2, by omega⟩).1 (d ⟨2 * m + 2, by omega⟩).2
     rw [hd ⟨2 * m + 1, by omega⟩, hd ⟨2 * m + 2, by omega⟩, mul_one] at hstep
@@ -481,7 +487,7 @@ private theorem det_stokesChainMinusCore {i : R} (hi : i ^ 2 = -1) :
     simp only [Matrix.det_mul, det_airyStokesPlus, det_stokesNormMat, hd 0, mul_one]
   | m + 1, d, hd => by
     rw [stokesChainMinusCore, Matrix.det_mul]
-    have hcore := det_stokesChainMinusCore hi m (fun j ↦ d ⟨j.1, by omega⟩) (fun j ↦ hd _)
+    have hcore := det_stokesChainMinusCore hi m (fun j ↦ d ⟨j.val, by omega⟩) (fun j ↦ hd _)
     have hstep := det_stokesStepMinus hi (d ⟨2 * m + 1, by omega⟩).1 (d ⟨2 * m + 1, by omega⟩).2
       (d ⟨2 * m + 2, by omega⟩).1 (d ⟨2 * m + 2, by omega⟩).2
     rw [hd ⟨2 * m + 1, by omega⟩, hd ⟨2 * m + 2, by omega⟩, mul_one] at hstep
@@ -550,7 +556,7 @@ theorem stokesChainPlus_two (i : R) (d : Fin (2 * 2) → R × R) :
         stokesNormMat (d 3).1 (d 3).2 := by
   rw [stokesChainPlus, stokesChainPlusCore, stokesChainPlusCore,
     stokesBarrierStepPlus_eq_mul]
-  have hd0 : (⟨(0 : Fin 2).1, by omega⟩ : Fin 4) = 0 := rfl
+  have hd0 : (⟨(0 : Fin 2).val, by omega⟩ : Fin 4) = 0 := rfl
   simp only [hd0, Nat.mul_zero, Nat.zero_add, mul_assoc]
   rfl
 
@@ -563,7 +569,7 @@ theorem stokesChainMinus_two (i : R) (d : Fin (2 * 2) → R × R) :
         stokesNormMat (d 3).1 (d 3).2 := by
   rw [stokesChainMinus, stokesChainMinusCore, stokesChainMinusCore,
     stokesBarrierStepMinus_eq_mul]
-  have hd0 : (⟨(0 : Fin 2).1, by omega⟩ : Fin 4) = 0 := rfl
+  have hd0 : (⟨(0 : Fin 2).val, by omega⟩ : Fin 4) = 0 := rfl
   simp only [hd0, Nat.mul_zero, Nat.zero_add, mul_assoc]
   rfl
 

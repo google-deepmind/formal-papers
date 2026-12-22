@@ -5,12 +5,14 @@ public import PaperLib.Topology.Homeomorph.Homogeneous
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Boundary Bumping, Sierpiński's Continuum Theorem, and Component Decompositions
 
-This module develops three foundational pillars of continuum theory and point-set topology
-together with positive witnesses and sharpness counterexamples:
+This module develops continuum theory and point-set connectedness results under standard Lean
+axioms (`propext`, `Classical.choice`, `Quot.sound`), together with positive witnesses and
+sharpness counterexamples:
 
 1. **Janiszewski–Kuratowski Boundary Bumping Theorem**:
    On a compact Hausdorff connected space `X`, for any proper open subset `U ⊆ X` and `x ∈ U`,
@@ -21,20 +23,36 @@ together with positive witnesses and sharpness counterexamples:
    intrinsic subcontinuum forms (`TopologicalSpace.IsContinuum.boundary_bumping`,
    `TopologicalSpace.IsContinuum.boundary_bumping_inter_closure`).
 
-2. **Sierpiński's Continuum Theorem (1918)**:
+2. **Sierpiński's Continuum Theorem (1918) and Countable-Target Constancy**:
    A compact Hausdorff connected space `X` cannot be partitioned into countably many ($> 1$)
    nonempty pairwise disjoint closed subsets
    (`TopologicalSpace.sierpinski_continuum_partition`,
    `TopologicalSpace.existsUnique_eq_univ_of_sierpinski_continuum_partition`,
-   `TopologicalSpace.exists_eq_univ_of_sierpinski_continuum_partition`), and any continuum
-   `K ⊆ X` in a Hausdorff space covered by countably many pairwise `K`-disjoint closed sets is
-   contained in a single member (`TopologicalSpace.IsContinuum.sierpinski_partition`).
+   `TopologicalSpace.exists_eq_univ_of_sierpinski_continuum_partition`), and any continuum `K ⊆ X`
+   in a Hausdorff space covered by countably many pairwise `K`-disjoint (or globally pairwise
+   disjoint) closed sets indexed by `ℕ` or any countable type `ι` is contained in a single member
+   (`TopologicalSpace.IsContinuum.sierpinski_partition`,
+   `TopologicalSpace.IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint`,
+   `TopologicalSpace.exists_eq_univ_of_iUnion_isClosed_pairwise_disjoint`,
+   `TopologicalSpace.exists_subset_Icc_of_iUnion_isClosed_pairwise_disjoint`,
+   `TopologicalSpace.exists_eq_univ_unitInterval_of_iUnion_isClosed_pairwise_disjoint`).
+   Consequently, maps from continua with closed point fibers or continuous maps into countable
+   $T_1$ spaces are constant
+   (`TopologicalSpace.IsContinuum.exists_eqOn_const_of_isClosed_preimage_singleton`,
+   `TopologicalSpace.IsContinuum.exists_eqOn_const_of_continuousOn`,
+   `TopologicalSpace.exists_eq_const_of_continuous`,
+   `TopologicalSpace.exists_eqOn_Icc_const_of_continuousOn`).
 
-3. **Component Decomposition Spaces and Countably Infinite Continuum Partitions**:
+3. **Connected Unions, Dugundji's Complement Theorem, and Subcontinuum Enlargement**:
+   Unions of connected sets meeting a connected core (`IsConnected.sUnion_of_forall_inter_nonempty`,
+   `IsConnected.iUnion_of_forall_inter_nonempty`), Dugundji's complement-of-component
+   connectedness theorem (`IsConnected.isConnected_compl_connectedComponentIn_compl`), and proper
+   enlargement of a subcontinuum avoiding a closed set
+   (`IsContinuum.exists_strict_superset_subcontinuum_disjoint`).
+
+4. **Component Decomposition Spaces and Countably Infinite Continuum Partitions**:
    For a compact Hausdorff space `Y`, the component quotient `ConnectedComponents Y` is Hausdorff
-   (Mathlib provides `instance ConnectedComponents.t2`; we also record the Šura–Bura proof via
-   `TopologicalSpace.exists_isClopen_bipartition_of_connectedComponent_ne` as
-   `TopologicalSpace.t2Space_connectedComponents_of_compact_t2`), singletons
+   (`TopologicalSpace.t2Space_connectedComponents_of_compact_t2`), singletons
    `{ConnectedComponents.mk y}` are open iff `connectedComponent y` is clopen
    (`TopologicalSpace.isOpen_singleton_connectedComponents_mk_iff_isClopen`), and every countable
    infinite $T_1$ Baire space has infinitely many isolated points
@@ -55,32 +73,35 @@ together with positive witnesses and sharpness counterexamples:
 - `TopologicalSpace.sierpinski_continuum_partition`,
   `TopologicalSpace.existsUnique_eq_univ_of_sierpinski_continuum_partition`,
   `TopologicalSpace.exists_eq_univ_of_sierpinski_continuum_partition`,
-  `TopologicalSpace.IsContinuum.sierpinski_partition`.
+  `TopologicalSpace.IsContinuum.sierpinski_partition`,
+  `TopologicalSpace.IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint`,
+  `TopologicalSpace.exists_eq_univ_of_iUnion_isClosed_pairwise_disjoint`,
+  `TopologicalSpace.exists_subset_Icc_of_iUnion_isClosed_pairwise_disjoint`,
+  `TopologicalSpace.exists_eq_univ_unitInterval_of_iUnion_isClosed_pairwise_disjoint`,
+  `TopologicalSpace.IsContinuum.exists_eqOn_const_of_isClosed_preimage_singleton`,
+  `TopologicalSpace.IsContinuum.exists_eqOn_const_of_continuousOn`,
+  `TopologicalSpace.exists_eq_const_of_continuous`,
+  `TopologicalSpace.exists_eqOn_Icc_const_of_continuousOn`.
+- `TopologicalSpace.IsConnected.sUnion_of_forall_inter_nonempty`,
+  `TopologicalSpace.IsConnected.iUnion_of_forall_inter_nonempty`,
+  `TopologicalSpace.IsConnected.isConnected_compl_connectedComponentIn_compl`,
+  `TopologicalSpace.IsContinuum.exists_strict_superset_subcontinuum_disjoint`.
 - `TopologicalSpace.t2Space_connectedComponents_of_compact_t2`,
   `TopologicalSpace.isOpen_singleton_connectedComponents_mk_iff_isClopen`,
   `TopologicalSpace.infinite_isolatedPoints_of_countable_infinite_baire`,
   `TopologicalSpace.connectedComponent_eq_of_continuum_partition`,
   `TopologicalSpace.infinite_isClopen_of_continuum_partition`,
   `TopologicalSpace.not_exists_continuum_partition_of_compact_homogeneous`.
-- Positive witnesses (`TopologicalSpace.exists_boundary_bumping_unitInterval`,
-  `TopologicalSpace.exists_continuum_partition_onePoint_nat_prod_unitInterval`,
-  `TopologicalSpace.infinite_isClopen_onePoint_nat_prod_unitInterval`,
-  `TopologicalSpace.not_isTopologicallyHomogeneous_onePoint_nat_prod_unitInterval`) and
-  sharpness counterexamples (`TopologicalSpace.exists_not_connected_boundary_bumping_empty`,
-  `TopologicalSpace.exists_univ_boundary_bumping_empty`,
-  `TopologicalSpace.exists_not_compact_boundary_bumping_empty`,
-  `TopologicalSpace.exists_not_compact_sierpinski_partition`,
-  `TopologicalSpace.exists_not_connected_sierpinski_partition`,
-  `TopologicalSpace.exists_not_closed_sierpinski_partition`,
-  `TopologicalSpace.exists_not_disjoint_sierpinski_partition`,
-  `TopologicalSpace.exists_not_compact_continuum_partition_not_isClopen`,
-  `TopologicalSpace.exists_homogeneous_t2_not_compact_continuum_partition`,
-  `TopologicalSpace.not_infinite_isolatedPoints_rat`,
-  `TopologicalSpace.not_infinite_isolatedPoints_real`,
-  `TopologicalSpace.exists_not_t1_countable_infinite_baire_no_isolated`).
+- Positive witnesses and sharpness counterexamples on `unitInterval`, `ℝ`, `Bool`,
+  `CofiniteTopology ℕ`, `OnePoint ℕ × unitInterval`, `ℤ × UnitAddCircle`, `ℚ`, and `ℕ+`.
+
+## References
+
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace TopologicalSpace
 
@@ -106,7 +127,7 @@ theorem boundary_bumping_connectedComponentIn [CompactSpace X] [T2Space X] [Conn
   let A₀ : Set K := connectedComponent (⟨x, hxK⟩ : K)
   let B₀ : Set K := (Subtype.val : K → X) ⁻¹' frontier U
   have hA₀_closed : IsClosed A₀ := isClosed_connectedComponent
-  have hB₀_closed : IsClosed B₀ := isClosed_frontier.preimage continuous_subtype_val
+  have hB₀_closed : IsClosed B₀ := isClosed_frontier.preimage continuous_subtypeVal
   have hAB_disj : Disjoint A₀ B₀ := by
     refine disjoint_left.mpr fun z hzA hzB ↦ ?_
     have hz_comp : (z : X) ∈ connectedComponentIn K x := by
@@ -126,7 +147,7 @@ theorem boundary_bumping_connectedComponentIn [CompactSpace X] [T2Space X] [Conn
     by_contra hzU
     have hz_fr : (z : X) ∈ frontier U := by
       rw [hU.frontier_eq]
-      exact ⟨z.2, hzU⟩
+      exact ⟨z.property, hzU⟩
     exact disjoint_left.mp hKAB_disj hzKA (hB_sub hz_fr)
   have hM_open : IsOpen M := by
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hKA.isOpen
@@ -192,7 +213,7 @@ theorem IsContinuum.boundary_bumping [T2Space X] {K : Set X} (hK : IsContinuum K
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
   have : ConnectedSpace K := isConnected_iff_connectedSpace.mp hK.isConnected
   let U_K : Set K := (Subtype.val : K → X) ⁻¹' U
-  have hU_K_open : IsOpen U_K := hU.preimage continuous_subtype_val
+  have hU_K_open : IsOpen U_K := hU.preimage continuous_subtypeVal
   have hU_K_ne : U_K ≠ Set.univ := by
     intro heq
     apply hKU
@@ -202,19 +223,19 @@ theorem IsContinuum.boundary_bumping [T2Space X] {K : Set X} (hK : IsContinuum K
   obtain ⟨z, hz_comp, hz_fr⟩ :=
     boundary_bumping_connectedComponentIn hU_K_open hU_K_ne (x := ⟨x, hxK⟩) hxU
   have himg_cl : Subtype.val '' closure U_K ⊆ closure (K ∩ U) := by
-    refine (image_closure_subset_closure_image continuous_subtype_val).trans ?_
+    refine (image_closure_subset_closure_image continuous_subtypeVal).trans ?_
     rw [Subtype.image_preimage_coe, inter_comm]
   have hz_comp_X : (z : X) ∈ connectedComponentIn (closure (K ∩ U)) x := by
     have hz_img : (z : X) ∈ Subtype.val '' connectedComponentIn (closure U_K) ⟨x, hxK⟩ :=
       ⟨z, hz_comp, rfl⟩
-    have hsub := (continuous_subtype_val.continuousOn.image_connectedComponentIn_subset
+    have hsub := (continuous_subtypeVal.continuousOn.image_connectedComponentIn_subset
       (s := closure U_K) (a := ⟨x, hxK⟩) (subset_closure hxU))
     exact (hsub.trans (connectedComponentIn_mono x himg_cl)) hz_img
   have hz_fr_X : (z : X) ∈ frontier U := by
     rw [hU_K_open.frontier_eq] at hz_fr
     rw [hU.frontier_eq]
     exact ⟨(himg_cl.trans (closure_mono inter_subset_right)) ⟨z, hz_fr.1, rfl⟩, hz_fr.2⟩
-  exact ⟨z.1, hz_comp_X, hz_fr_X⟩
+  exact ⟨z.val, hz_comp_X, hz_fr_X⟩
 
 /-- Corollary of `TopologicalSpace.IsContinuum.boundary_bumping` using `K ∩ closure U`. -/
 theorem IsContinuum.boundary_bumping_inter_closure [T2Space X] {K : Set X} (hK : IsContinuum K)
@@ -259,10 +280,7 @@ private lemma exists_subcontinuum_disjoint_and_two_pieces [CompactSpace X] [T2Sp
     have hK'_sub_S : K' ⊆ S := connectedComponentIn_subset S x
     have hS_sub_K : S ⊆ K := hK.isClosed.closure_subset_iff.mpr inter_subset_left
     have hK'_sub_K : K' ⊆ K := hK'_sub_S.trans hS_sub_K
-    have hK'_closed : IsClosed K' := by
-      change IsClosed (connectedComponentIn S x)
-      rw [connectedComponentIn_eq_image hxS]
-      exact isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_connectedComponent
+    have hK'_closed : IsClosed K' := isClosed_closure.connectedComponentIn
     have hK'_cont : IsContinuum K' :=
       ⟨⟨x, mem_connectedComponentIn hxS⟩, hK'_closed.isCompact,
         isConnected_connectedComponentIn_iff.mpr hxS⟩
@@ -297,18 +315,19 @@ theorem sierpinski_continuum_partition [CompactSpace X] [T2Space X] [ConnectedSp
     · simpa using hm
     · simpa using hn
   have hstep : ∀ (k : ℕ) (s : { K : Set X // P K }),
-      ∃ s' : { K : Set X // P K }, s'.1 ⊆ s.1 ∧ Disjoint s'.1 (F k) := by
+      ∃ s' : { K : Set X // P K }, s'.val ⊆ s.val ∧ Disjoint s'.val (F k) := by
     intro k s
     obtain ⟨K', hK'_sub, hK'_cont, hK'_disj, hK'_two⟩ :=
-      exists_subcontinuum_disjoint_and_two_pieces hF_closed hF_disj hF_cov s.2.1 s.2.2 k
+      exists_subcontinuum_disjoint_and_two_pieces hF_closed hF_disj hF_cov s.property.1
+          s.property.2 k
     exact ⟨⟨K', hK'_cont, hK'_two⟩, hK'_sub, hK'_disj⟩
   choose next hnext_sub hnext_disj using hstep
   let seq : ℕ → { K : Set X // P K } := Nat.rec (next 0 ⟨Set.univ, hP_univ⟩) fun k s ↦
     next (k + 1) s
-  have hseq_anti : Antitone fun k ↦ (seq k).1 :=
+  have hseq_anti : Antitone fun k ↦ (seq k).val :=
     antitone_nat_of_succ_le fun k ↦ hnext_sub (k + 1) (seq k)
-  have hseq_cont : ∀ k, IsContinuum (seq k).1 := fun k ↦ (seq k).2.1
-  have hseq_disj : ∀ k, Disjoint (seq k).1 (F k) := fun k ↦ by
+  have hseq_cont : ∀ k, IsContinuum (seq k).val := fun k ↦ (seq k).property.1
+  have hseq_disj : ∀ k, Disjoint (seq k).val (F k) := fun k ↦ by
     cases k with
     | zero => exact hnext_disj 0 ⟨Set.univ, hP_univ⟩
     | succ k => exact hnext_disj (k + 1) (seq k)
@@ -352,20 +371,334 @@ theorem IsContinuum.sierpinski_partition [T2Space X] {K : Set X} (hK : IsContinu
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
   have : ConnectedSpace K := isConnected_iff_connectedSpace.mp hK.isConnected
   let G : ℕ → Set K := fun n ↦ (Subtype.val : K → X) ⁻¹' F n
-  have hG_closed : ∀ n, IsClosed (G n) := fun n ↦ (hF_closed n).preimage continuous_subtype_val
+  have hG_closed : ∀ n, IsClosed (G n) := fun n ↦ (hF_closed n).preimage continuous_subtypeVal
   have hG_disj : Pairwise (Disjoint on G) := fun m n hmn ↦ by
     refine disjoint_left.mpr fun z hzGm hzGn ↦ ?_
-    exact disjoint_left.mp (hF_disj hmn) ⟨z.2, hzGm⟩ ⟨z.2, hzGn⟩
+    exact disjoint_left.mp (hF_disj hmn) ⟨z.property, hzGm⟩ ⟨z.property, hzGn⟩
   have hG_cov : (⋃ n, G n) = Set.univ := by
     refine eq_univ_iff_forall.mpr fun z ↦ ?_
-    obtain ⟨n, hzn⟩ := mem_iUnion.mp (hF_cov z.2)
+    obtain ⟨n, hzn⟩ := mem_iUnion.mp (hF_cov z.property)
     exact mem_iUnion.mpr ⟨n, hzn⟩
   obtain ⟨n, hn⟩ := exists_eq_univ_of_sierpinski_continuum_partition hG_closed hG_disj hG_cov
   refine ⟨n, fun y hyK ↦ ?_⟩
   have hyG : (⟨y, hyK⟩ : K) ∈ G n := hn ▸ mem_univ _
   exact hyG
 
+/-- **Sierpiński's continuum partition theorem** (countable-index form): if a continuum `K` in a
+Hausdorff space `X` is covered by a countable pairwise disjoint family `(F i)` of closed sets, then
+`K ⊆ F i` for some index `i`. -/
+theorem IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint [T2Space X]
+    {ι : Type*} [Countable ι] {K : Set X} (hK : IsContinuum K) {F : ι → Set X}
+    (hclosed : ∀ i, IsClosed (F i)) (hdisj : Pairwise (Disjoint on F))
+    (hcov : K ⊆ ⋃ i, F i) : ∃ i, K ⊆ F i := by
+  classical
+  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
+  let G : ℕ → Set X := fun n ↦ if h : ∃ i, e i = n then F h.choose else ∅
+  have hG_eq : ∀ i : ι, G (e i) = F i := fun i ↦ by
+    have h : ∃ j, e j = e i := ⟨i, rfl⟩
+    simp only [G, dite_eq_left h]
+    rw [he h.choose_spec]
+  have hG_closed : ∀ n, IsClosed (G n) := fun n ↦ by
+    by_cases h : ∃ i, e i = n
+    · simp only [G, dite_eq_left h]; exact hclosed h.choose
+    · simp only [G, dite_eq_right h]; exact isClosed_empty
+  have hG_disj : Pairwise fun m n ↦ Disjoint (K ∩ G m) (K ∩ G n) := fun m n hmn ↦ by
+    by_cases hm : ∃ i, e i = m
+    · by_cases hn : ∃ j, e j = n
+      · simp only [G, dite_eq_left hm, dite_eq_left hn]
+        exact (hdisj fun hij ↦
+          hmn (hm.choose_spec.symm.trans ((congr_arg e hij).trans hn.choose_spec))).mono
+          inter_subset_right inter_subset_right
+      · simp only [G, dite_eq_right hn, inter_empty]; exact disjoint_empty _
+    · simp only [G, dite_eq_right hm, inter_empty]; exact empty_disjoint _
+  have hG_cov : K ⊆ ⋃ n, G n := fun x hxK ↦ by
+    obtain ⟨i, hxi⟩ := mem_iUnion.mp (hcov hxK)
+    exact mem_iUnion.mpr ⟨e i, hG_eq i ▸ hxi⟩
+  obtain ⟨n, hKGn⟩ := hK.sierpinski_partition hG_closed hG_disj hG_cov
+  by_cases hn : ∃ i, e i = n
+  · refine ⟨hn.choose, ?_⟩
+    simpa only [G, dite_eq_left hn] using hKGn
+  · exfalso
+    obtain ⟨x, hxK⟩ := hK.nonempty
+    exact (by simpa only [G, dite_eq_right hn] using hKGn hxK : x ∈ (∅ : Set X))
+
+/-- **Sierpiński's continuum partition theorem** (countable-index space form): any countable
+pairwise disjoint closed cover `(F i)` of a compact connected Hausdorff space `X` has some member
+equal to `Set.univ`. -/
+theorem exists_eq_univ_of_iUnion_isClosed_pairwise_disjoint
+    [CompactSpace X] [ConnectedSpace X] [T2Space X] {ι : Type*} [Countable ι]
+    {F : ι → Set X} (hclosed : ∀ i, IsClosed (F i))
+    (hdisj : Pairwise (Disjoint on F)) (hcov : ⋃ i, F i = Set.univ) :
+    ∃ i, F i = Set.univ := by
+  obtain ⟨i, hi⟩ :=
+    IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint isContinuum_univ
+      hclosed hdisj hcov.symm.subset
+  exact ⟨i, univ_subset_iff.mp hi⟩
+
+/-- Specialization of Sierpiński's continuum partition theorem to a closed real interval
+`Set.Icc a b` (`a ≤ b`). -/
+theorem exists_subset_Icc_of_iUnion_isClosed_pairwise_disjoint {ι : Type*} [Countable ι]
+    {a b : ℝ} (hab : a ≤ b) {F : ι → Set ℝ} (hclosed : ∀ i, IsClosed (F i))
+    (hdisj : Pairwise (Disjoint on F)) (hcov : Icc a b ⊆ ⋃ i, F i) :
+    ∃ i, Icc a b ⊆ F i :=
+  IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint (isContinuum_Icc_real hab)
+    hclosed hdisj hcov
+
+/-- Specialization of Sierpiński's continuum partition theorem to `unitInterval`. -/
+theorem exists_eq_univ_unitInterval_of_iUnion_isClosed_pairwise_disjoint
+    {ι : Type*} [Countable ι] {F : ι → Set unitInterval}
+    (hclosed : ∀ i, IsClosed (F i)) (hdisj : Pairwise (Disjoint on F))
+    (hcov : ⋃ i, F i = Set.univ) : ∃ i, F i = Set.univ :=
+  exists_eq_univ_of_iUnion_isClosed_pairwise_disjoint hclosed hdisj hcov
+
+/-- Any function from a continuum `K` in a Hausdorff space to a countable type `Y` whose point
+preimages are closed is constant on `K`. -/
+theorem IsContinuum.exists_eqOn_const_of_isClosed_preimage_singleton [T2Space X]
+    {Y : Type*} [Countable Y] {K : Set X} (hK : IsContinuum K) {f : X → Y}
+    (hclosed : ∀ y, IsClosed (f ⁻¹' {y})) : ∃ c : Y, ∀ x ∈ K, f x = c := by
+  have hdisj : Pairwise (Disjoint on fun y : Y ↦ f ⁻¹' {y}) := fun y₁ y₂ hne ↦
+    disjoint_left.mpr fun _ hx₁ hx₂ ↦ hne (hx₁.symm.trans hx₂)
+  have hcov : K ⊆ ⋃ y : Y, f ⁻¹' {y} := fun x _ ↦ mem_iUnion.mpr ⟨f x, rfl⟩
+  obtain ⟨c, hc⟩ :=
+    IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint hK hclosed hdisj hcov
+  exact ⟨c, fun x hxK ↦ hc hxK⟩
+
+/-- Every map continuous on a continuum `K` in a Hausdorff space into a countable `T₁` space is
+constant on `K`. -/
+theorem IsContinuum.exists_eqOn_const_of_continuousOn [T2Space X]
+    {Y : Type*} [TopologicalSpace Y] [T1Space Y] [Countable Y]
+    {K : Set X} (hK : IsContinuum K) {f : X → Y} (hf : ContinuousOn f K) :
+    ∃ c : Y, ∀ x ∈ K, f x = c := by
+  have hclosed : ∀ y : Y, IsClosed (K ∩ f ⁻¹' {y}) := fun y ↦
+    hf.preimage_isClosed_of_isClosed hK.isClosed isClosed_singleton
+  have hdisj : Pairwise (Disjoint on fun y : Y ↦ K ∩ f ⁻¹' {y}) := fun y₁ y₂ hne ↦
+    disjoint_left.mpr fun _ hx₁ hx₂ ↦ hne (hx₁.2.symm.trans hx₂.2)
+  have hcov : K ⊆ ⋃ y : Y, K ∩ f ⁻¹' {y} := fun x hxK ↦ mem_iUnion.mpr ⟨f x, hxK, rfl⟩
+  obtain ⟨c, hc⟩ :=
+    IsContinuum.exists_subset_of_iUnion_isClosed_pairwise_disjoint hK hclosed hdisj hcov
+  exact ⟨c, fun x hxK ↦ (hc hxK).2⟩
+
+/-- Every continuous map from a compact connected Hausdorff space to a countable `T₁` space is
+constant. -/
+theorem exists_eq_const_of_continuous [CompactSpace X] [ConnectedSpace X] [T2Space X]
+    {Y : Type*} [TopologicalSpace Y] [T1Space Y] [Countable Y]
+    {f : X → Y} (hf : Continuous f) : ∃ c : Y, ∀ x : X, f x = c := by
+  obtain ⟨c, hc⟩ :=
+    IsContinuum.exists_eqOn_const_of_continuousOn isContinuum_univ hf.continuousOn
+  exact ⟨c, fun x ↦ hc x trivial⟩
+
+/-- Every map continuous on a closed real interval `[a, b]` (`a ≤ b`) into a countable `T₁` space
+is constant on `[a, b]`. -/
+theorem exists_eqOn_Icc_const_of_continuousOn
+    {Y : Type*} [TopologicalSpace Y] [T1Space Y] [Countable Y]
+    {a b : ℝ} (hab : a ≤ b) {f : ℝ → Y} (hf : ContinuousOn f (Icc a b)) :
+    ∃ c : Y, ∀ x ∈ Icc a b, f x = c :=
+  IsContinuum.exists_eqOn_const_of_continuousOn (isContinuum_Icc_real hab) hf
+
 end SierpinskiContinuum
+
+section DugundjiAndEnlargement
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- If `B` is connected and every set `S ∈ ℱ` is connected and meets `B`, then `B ∪ ⋃₀ ℱ` is
+connected. -/
+theorem IsConnected.sUnion_of_forall_inter_nonempty {B : Set X} {ℱ : Set (Set X)}
+    (hB : IsConnected B) (hℱ : ∀ S ∈ ℱ, IsConnected S)
+    (hinter : ∀ S ∈ ℱ, (B ∩ S).Nonempty) :
+    IsConnected (B ∪ ⋃₀ ℱ) := by
+  obtain ⟨x₀, hx₀B⟩ := hB.nonempty
+  have heq : B ∪ ⋃₀ ℱ = ⋃₀ (insert B ((fun S ↦ B ∪ S) '' ℱ)) := by
+    ext x
+    simp only [mem_union, mem_sUnion, mem_insert_iff, mem_image, exists_eq_or_imp,
+      exists_exists_and_eq_and]
+    exact ⟨Or.imp_right fun ⟨S, hS, hxS⟩ ↦ ⟨S, hS, Or.inr hxS⟩,
+      fun h ↦ h.elim Or.inl fun ⟨S, hS, hxBS⟩ ↦ hxBS.elim Or.inl fun hxS ↦ Or.inr ⟨S, hS, hxS⟩⟩
+  rw [heq]
+  refine ⟨⟨x₀, mem_sUnion_of_mem hx₀B (mem_insert B _)⟩,
+    isPreconnected_sUnion x₀ (insert B ((fun S ↦ B ∪ S) '' ℱ)) ?_ ?_⟩
+  · rintro _ (rfl | ⟨S, _, rfl⟩)
+    · exact hx₀B
+    · exact Or.inl hx₀B
+  · rintro _ (rfl | ⟨S, hS, rfl⟩)
+    · exact hB.isPreconnected
+    · obtain ⟨y, hyB, hyS⟩ := hinter S hS
+      exact hB.isPreconnected.union y hyB hyS (hℱ S hS).isPreconnected
+
+/-- Indexed union form of `TopologicalSpace.IsConnected.sUnion_of_forall_inter_nonempty`: if `B` is
+connected and every `S i` is connected and meets `B`, then `B ∪ ⋃ i, S i` is connected. -/
+theorem IsConnected.iUnion_of_forall_inter_nonempty {ι : Type*} {B : Set X} {S : ι → Set X}
+    (hB : IsConnected B) (hS : ∀ i, IsConnected (S i))
+    (hinter : ∀ i, (B ∩ S i).Nonempty) :
+    IsConnected (B ∪ ⋃ i, S i) := by
+  rw [← sUnion_range]
+  exact IsConnected.sUnion_of_forall_inter_nonempty hB (forall_mem_range.mpr hS)
+    (forall_mem_range.mpr hinter)
+
+/-- **Dugundji's complement-of-component connectedness theorem** (Dugundji, *Topology*, Ch. V,
+§3.3, p. 118): in a connected Hausdorff space `X`, if `Q ⊆ X` is open and connected with compact
+complement `Qᶜ`, then for every `x ∈ Qᶜ` the complement `(connectedComponentIn Qᶜ x)ᶜ` is
+connected. -/
+theorem IsConnected.isConnected_compl_connectedComponentIn_compl
+    [ConnectedSpace X] [T2Space X] {Q : Set X}
+    (hQo : IsOpen Q) (hQc : IsConnected Q) (hQcomp : IsCompact Qᶜ)
+    {x : X} (hx : x ∈ Qᶜ) :
+    IsConnected (connectedComponentIn Qᶜ x)ᶜ := by
+  let K : Set X := Qᶜ
+  let C : Set X := connectedComponentIn K x
+  have hKc : IsClosed K := hQo.isClosed_compl
+  have hC_sub_K : C ⊆ K := connectedComponentIn_subset K x
+  have hQ_sub_Cc : Q ⊆ Cᶜ := fun y hyQ hyC ↦ hC_sub_K hyC hyQ
+  have hCc_ne : Cᶜ.Nonempty := hQc.nonempty.mono hQ_sub_Cc
+  have hC_closed : IsClosed C := hKc.connectedComponentIn
+  have hK_compact : CompactSpace K := isCompact_iff_compactSpace.mp hQcomp
+  have hsymm : ∀ {U V : Set X}, IsOpen U → IsOpen V → Cᶜ ⊆ U ∪ V →
+      (Cᶜ ∩ V).Nonempty → Cᶜ ∩ (U ∩ V) = ∅ → Q ⊆ U → False := by
+    intro U V hU hV hsub hCV hdisj hQU
+    let W : Set X := Cᶜ ∩ V
+    have hWo : IsOpen W := hC_closed.isOpen_compl.inter hV
+    have hW_sub_Ucompl : W ⊆ Uᶜ := fun y ⟨hyCc, hyV⟩ hyU ↦ by
+      have : y ∈ Cᶜ ∩ (U ∩ V) := ⟨hyCc, hyU, hyV⟩
+      rw [hdisj] at this
+      exact this
+    have hW_sub_K : W ⊆ K := hW_sub_Ucompl.trans (compl_subset_compl.mpr hQU)
+    have hclW_sub_Ucompl : closure W ⊆ Uᶜ :=
+      hU.isClosed_compl.closure_subset_iff.mpr hW_sub_Ucompl
+    have hfrW_sub_C : closure W \ W ⊆ C := by
+      intro y ⟨hy_clW, hy_nW⟩
+      by_contra hy_nC
+      have hy_U : y ∈ U := (hsub hy_nC).resolve_right fun hyV ↦ hy_nW ⟨hy_nC, hyV⟩
+      exact hclW_sub_Ucompl hy_clW hy_U
+    obtain ⟨w, hwW⟩ := hCV
+    have hwK : w ∈ K := hW_sub_K hwW
+    let D : Set X := connectedComponentIn K w
+    have hwD : w ∈ D := mem_connectedComponentIn hwK
+    have hD_conn : IsConnected D := isConnected_connectedComponentIn_iff.mpr hwK
+    have hD_closed : IsClosed D := hKc.connectedComponentIn
+    have hD_disj_C : Disjoint D C := by
+      rw [disjoint_left]
+      intro z hzD hzC
+      have hDC : D = C :=
+        (connectedComponentIn_eq hzD).trans (connectedComponentIn_eq hzC).symm
+      exact hwW.1 (hDC ▸ hwD)
+    by_cases hDW : D ⊆ W
+    · let D' : Set K := Subtype.val ⁻¹' D
+      let W' : Set K := Subtype.val ⁻¹' W
+      have hD'_closed : IsClosed D' := hD_closed.preimage continuous_subtypeVal
+      have hW'_open : IsOpen W' := hWo.preimage continuous_subtypeVal
+      have hD'_disj : Disjoint D' W'ᶜ := disjoint_compl_right.mono_left fun _ hp ↦ hDW hp
+      have hD'_sat : ∀ p ∈ D', connectedComponent p ⊆ D' := by
+        intro p hp q hq
+        have hpD : (p : X) ∈ D := hp
+        have hq_pre : IsPreconnected (Subtype.val '' connectedComponent p) :=
+          isPreconnected_connectedComponent.image _ continuous_subtypeVal.continuousOn
+        have hq_sub_K : Subtype.val '' connectedComponent p ⊆ K := Subtype.coe_image_subset K _
+        have hp_mem : (p : X) ∈ Subtype.val '' connectedComponent p :=
+          ⟨p, mem_connectedComponent, rfl⟩
+        have hsub_D : Subtype.val '' connectedComponent p ⊆ D :=
+          (hq_pre.subset_connectedComponentIn hp_mem hq_sub_K).trans
+            (le_of_eq (connectedComponentIn_eq hpD).symm)
+        exact hsub_D ⟨q, hq, rfl⟩
+      obtain ⟨A, _, hA_clopen, _, hAB_disj, _, hD'A, hW'cB⟩ :=
+        exists_isClopen_bipartition_of_saturated_isClosed hD'_closed hW'_open.isClosed_compl
+          hD'_disj hD'_sat
+      have hAW' : A ⊆ W' := fun p hpA ↦ by_contra fun hpW' ↦
+        disjoint_left.mp hAB_disj hpA (hW'cB hpW')
+      let A_X : Set X := Subtype.val '' A
+      have hAX_closed : IsClosed A_X := hKc.isClosedMap_subtypeVal A hA_clopen.isClosed
+      obtain ⟨O, hOo, hOA⟩ := isOpen_induced_iff.mp hA_clopen.isOpen
+      have hAX_eq_OW : A_X = O ∩ W := by
+        ext y
+        refine ⟨fun ⟨k, hkA, hkx⟩ ↦ ⟨?_, hkx ▸ hAW' hkA⟩, fun ⟨hyO, hyW⟩ ↦ ?_⟩
+        · exact hkx ▸ (hOA ▸ hkA : k ∈ Subtype.val ⁻¹' O)
+        · exact ⟨⟨y, hW_sub_K hyW⟩, (hOA ▸ hyO : (⟨y, hW_sub_K hyW⟩ : K) ∈ A), rfl⟩
+      have hAX_clopen : IsClopen A_X := ⟨hAX_closed, hAX_eq_OW ▸ hOo.inter hWo⟩
+      have hAX_univ : A_X = Set.univ := hAX_clopen.eq_univ ⟨w, ⟨w, hwK⟩, hD'A hwD, rfl⟩
+      obtain ⟨k, hkA, hkx⟩ := hAX_univ ▸ mem_univ x
+      have hxW : (k : X) ∈ W := hAW' hkA
+      rw [hkx] at hxW
+      exact hxW.1 (mem_connectedComponentIn (F := K) hx)
+    · have hcov : D ⊆ W ∪ (closure W)ᶜ := fun y hy ↦ by_contra fun hy' ↦ by
+        simp only [mem_union, mem_compl_iff, not_or, not_not] at hy'
+        exact disjoint_left.mp hD_disj_C hy (hfrW_sub_C ⟨hy'.2, hy'.1⟩)
+      have hdisj_W : D ∩ (W ∩ (closure W)ᶜ) = ∅ :=
+        eq_empty_iff_forall_notMem.mpr fun _ ⟨_, hyW, hyc⟩ ↦ hyc (subset_closure hyW)
+      rcases isPreconnected_iff_subset_of_disjoint.mp hD_conn.isPreconnected W (closure W)ᶜ
+        hWo isClosed_closure.isOpen_compl hcov hdisj_W with hsub1 | hsub2
+      · exact hDW hsub1
+      · exact hsub2 hwD (subset_closure hwW)
+  refine ⟨hCc_ne, fun U V hU hV hsub hCU hCV ↦ ?_⟩
+  by_contra hdisj_ne
+  have hdisj : Cᶜ ∩ (U ∩ V) = ∅ := not_nonempty_iff_eq_empty.mp hdisj_ne
+  have hQ_cov : Q ⊆ U ∪ V := hQ_sub_Cc.trans hsub
+  have hQ_disj : Q ∩ (U ∩ V) = ∅ :=
+    eq_empty_of_subset (inter_subset_inter_left (U ∩ V) hQ_sub_Cc) hdisj
+  rcases isPreconnected_iff_subset_of_disjoint.mp hQc.isPreconnected U V hU hV hQ_cov hQ_disj with
+    hQU | hQV
+  · exact False.elim (hsymm hU hV hsub hCV hdisj hQU)
+  · have hdisj' : Cᶜ ∩ (V ∩ U) = ∅ := by rwa [inter_comm V U]
+    exact False.elim (hsymm hV hU (union_comm U V ▸ hsub) hCU hdisj' hQV)
+
+/-- **Proper subcontinuum enlargement avoiding a closed set**: in a Hausdorff space `X`, if
+`A₀ ⊆ E` are continua and `F ⊆ X` is a closed set disjoint from `A₀` that meets `E`, then there
+exists a continuum `B ⊆ E` strictly containing `A₀` and disjoint from `F`. -/
+theorem IsContinuum.exists_strict_superset_subcontinuum_disjoint [T2Space X]
+    {E A₀ F : Set X} (hE : IsContinuum E) (hA₀ : IsContinuum A₀) (hsub : A₀ ⊆ E)
+    (hFc : IsClosed F) (hdisj : Disjoint A₀ F) (hEF : (E ∩ F).Nonempty) :
+    ∃ B : Set X, IsContinuum B ∧ A₀ ⊂ B ∧ B ⊆ E ∧ Disjoint B F := by
+  have hE_compact : CompactSpace E := isCompact_iff_compactSpace.mp hE.isCompact
+  have hE_connected : ConnectedSpace E := isConnected_iff_connectedSpace.mp hE.isConnected
+  let A₀' : Set E := Subtype.val ⁻¹' A₀
+  let F' : Set E := Subtype.val ⁻¹' F
+  have hA₀'_closed : IsClosed A₀' := hA₀.isClosed.preimage continuous_subtypeVal
+  have hF'_closed : IsClosed F' := hFc.preimage continuous_subtypeVal
+  have hdisj' : Disjoint A₀' F' := hdisj.preimage Subtype.val
+  obtain ⟨y_F, hy_FE, hy_FF⟩ := hEF
+  have hF'_ne : F'.Nonempty := ⟨⟨y_F, hy_FE⟩, hy_FF⟩
+  obtain ⟨x₀, hx₀A₀⟩ := hA₀.nonempty
+  let p₀ : E := ⟨x₀, hsub hx₀A₀⟩
+  have hp₀A₀' : p₀ ∈ A₀' := hx₀A₀
+  have hA₀'_conn : IsConnected A₀' := by
+    refine ⟨⟨p₀, hp₀A₀'⟩, Topology.IsInducing.subtypeVal.isPreconnected_image.mp ?_⟩
+    have himg : Subtype.val '' A₀' = A₀ :=
+      (Subtype.image_preimage_val E A₀).trans (inter_eq_right.mpr hsub)
+    rw [himg]
+    exact hA₀.isPreconnected
+  obtain ⟨W, U, hWo, hUo, hA₀'W, hF'U, hWU⟩ :=
+    normal_separation hA₀'_closed hF'_closed hdisj'
+  have hclW_sub_Ucompl : closure W ⊆ Uᶜ :=
+    hUo.isClosed_compl.closure_subset_iff.mpr hWU.subset_compl_right
+  have hF'_sub_Wc : F' ⊆ Wᶜ := fun p hpF hpW ↦ disjoint_left.mp hWU hpW (hF'U hpF)
+  have hW_ne : W ≠ Set.univ := by
+    obtain ⟨p_F, hp_F⟩ := hF'_ne
+    intro hW_univ
+    exact hF'_sub_Wc hp_F (hW_univ ▸ mem_univ p_F)
+  have hp₀W : p₀ ∈ W := hA₀'W hp₀A₀'
+  let V : Set E := connectedComponentIn W p₀
+  obtain ⟨q, hq_clV, hq_frW⟩ :=
+    closure_connectedComponentIn_inter_frontier_nonempty hWo hW_ne hp₀W
+  have hq_nW : q ∉ W := (hWo.frontier_eq.symm ▸ hq_frW).2
+  have hA₀'_sub_V : A₀' ⊆ V := hA₀'_conn.isPreconnected.subset_connectedComponentIn hp₀A₀' hA₀'W
+  have hA₀'_sub_clV : A₀' ⊆ closure V := hA₀'_sub_V.trans subset_closure
+  have hV_conn : IsConnected V := isConnected_connectedComponentIn_iff.mpr hp₀W
+  have hclV_cont : IsContinuum (closure V) := IsContinuum.of_closure hV_conn
+  let B : Set X := Subtype.val '' closure V
+  refine ⟨B, hclV_cont.image continuous_subtypeVal.continuousOn, ?_,
+    Subtype.coe_image_subset E (closure V), ?_⟩
+  · rw [ssubset_iff_subset_ne]
+    refine ⟨?_, fun h_eq ↦ ?_⟩
+    · calc
+        A₀ = Subtype.val '' A₀' :=
+          ((Subtype.image_preimage_val E A₀).trans (inter_eq_right.mpr hsub)).symm
+        _ ⊆ Subtype.val '' closure V := image_mono hA₀'_sub_clV
+    · have hqB : (q : X) ∈ B := mem_image_of_mem Subtype.val hq_clV
+      have hqA₀ : (q : X) ∈ A₀ := h_eq ▸ hqB
+      exact hq_nW (hA₀'W hqA₀)
+  · rw [disjoint_left]
+    rintro _ ⟨p, hp_clV, rfl⟩ hpF
+    exact hclW_sub_Ucompl (closure_mono (connectedComponentIn_subset W p₀) hp_clV) (hF'U hpF)
+
+end DugundjiAndEnlargement
 
 section ComponentDecomposition
 
@@ -661,26 +994,26 @@ theorem exists_not_compact_boundary_bumping_empty :
   have hS_conn : IsConnected S :=
     hB_conn.subset_closure (subset_insert ((0 : ℝ), (0 : ℝ)) B) hS_sub_cl
   have : ConnectedSpace S := isConnected_iff_connectedSpace.mp hS_conn
-  let U : Set S := {p : S | p.1.2 < 1 / 2}
+  let U : Set S := {p : S | p.val.2 < 1 / 2}
   let x₀ : S := ⟨((0 : ℝ), (0 : ℝ)), mem_insert _ _⟩
   let x₁ : S := ⟨((0 : ℝ), (1 : ℝ)), mem_insert_of_mem _
     (mem_iUnion.mpr ⟨0, Or.inl ⟨⟨le_rfl, zero_le_one⟩, rfl⟩⟩)⟩
-  have hU_open : IsOpen U := isOpen_Iio.preimage (continuous_snd.comp continuous_subtype_val)
+  have hU_open : IsOpen U := isOpen_Iio.preimage (continuous_snd.comp continuous_subtypeVal)
   have hU_ne : U ≠ Set.univ := fun heq ↦ by
     have h1 : x₁ ∈ U := heq ▸ mem_univ x₁
     exact absurd h1 (by norm_num [x₁, U])
   have hx₀U : x₀ ∈ U := by norm_num [x₀, U]
-  have hcl_sub : closure U ⊆ {p : S | p.1.2 ≤ 1 / 2} :=
-    (isClosed_Iic.preimage (continuous_snd.comp continuous_subtype_val)).closure_subset_iff.mpr
+  have hcl_sub : closure U ⊆ {p : S | p.val.2 ≤ 1 / 2} :=
+    (isClosed_Iic.preimage (continuous_snd.comp continuous_subtypeVal)).closure_subset_iff.mpr
       fun p hp ↦ le_of_lt hp
   have hcomp_eq : connectedComponentIn (closure U) x₀ = {x₀} := by
     refine Subset.antisymm (fun p hp ↦ ?_)
       (singleton_subset_iff.mpr (mem_connectedComponentIn (subset_closure hx₀U)))
-    have hp_le : p.1.2 ≤ 1 / 2 := hcl_sub (connectedComponentIn_subset (closure U) x₀ hp)
-    rcases p.2 with hp0 | hpB
+    have hp_le : p.val.2 ≤ 1 / 2 := hcl_sub (connectedComponentIn_subset (closure U) x₀ hp)
+    rcases p.property with hp0 | hpB
     · exact mem_singleton_iff.mpr (Subtype.ext hp0)
     · obtain ⟨n, hn_spine | hn_tooth⟩ := mem_iUnion.mp hpB
-      · exfalso; have hp2 : p.1.2 = 1 := mem_singleton_iff.mp hn_spine.2; linarith
+      · exfalso; have hp2 : p.val.2 = 1 := mem_singleton_iff.mp hn_spine.2; linarith
       · exfalso
         let c : ℝ := (1 / ((n : ℝ) + 1) + 1 / ((n : ℝ) + 2)) / 2
         have hpos₁ : (0 : ℝ) < (n : ℝ) + 1 := by positivity
@@ -689,28 +1022,28 @@ theorem exists_not_compact_boundary_bumping_empty :
           one_div_lt_one_div_of_lt hpos₁ (by linarith)
         have hc_gt : (1 / ((n : ℝ) + 2) : ℝ) < c := by dsimp [c]; linarith
         have hc_lt : c < 1 / ((n : ℝ) + 1) := by dsimp [c]; linarith
-        have hcov : closure U ⊆ {q : S | q.1.1 < c} ∪ {q : S | c < q.1.1} := by
+        have hcov : closure U ⊆ {q : S | q.val.1 < c} ∪ {q : S | c < q.val.1} := by
           intro q hq
-          have hq_le : q.1.2 ≤ 1 / 2 := hcl_sub hq
-          rcases q.2 with hq0 | hqB
+          have hq_le : q.val.2 ≤ 1 / 2 := hcl_sub hq
+          rcases q.property with hq0 | hqB
           · left
-            change q.1.1 < c
+            change q.val.1 < c
             rw [hq0]
             dsimp [c]
             positivity
           · obtain ⟨m, hm_sp | hm_th⟩ := mem_iUnion.mp hqB
-            · exfalso; have hq2 : q.1.2 = 1 := mem_singleton_iff.mp hm_sp.2; linarith
-            · have hq1 : q.1.1 = 1 / ((m : ℝ) + 1) := mem_singleton_iff.mp hm_th.1
+            · exfalso; have hq2 : q.val.2 = 1 := mem_singleton_iff.mp hm_sp.2; linarith
+            · have hq1 : q.val.1 = 1 / ((m : ℝ) + 1) := mem_singleton_iff.mp hm_th.1
               by_cases hmn : m ≤ n
               · right
-                change c < q.1.1
+                change c < q.val.1
                 rw [hq1]
                 have hle : (1 / ((n : ℝ) + 1) : ℝ) ≤ 1 / ((m : ℝ) + 1) := by
                   refine one_div_le_one_div_of_le (by positivity) ?_
                   exact_mod_cast Nat.succ_le_succ hmn
                 exact lt_of_lt_of_le hc_lt hle
               · left
-                change q.1.1 < c
+                change q.val.1 < c
                 rw [hq1]
                 have hlt : n + 1 ≤ m := Nat.lt_of_not_ge hmn
                 have hle : (1 / ((m : ℝ) + 1) : ℝ) ≤ 1 / ((n : ℝ) + 2) := by
@@ -718,14 +1051,14 @@ theorem exists_not_compact_boundary_bumping_empty :
                   have : (n + 2 : ℝ) ≤ (m + 1 : ℝ) := by exact_mod_cast Nat.succ_le_succ hlt
                   linarith
                 exact lt_of_le_of_lt hle hc_gt
-        have hleft : connectedComponentIn (closure U) x₀ ⊆ {q : S | q.1.1 < c} :=
+        have hleft : connectedComponentIn (closure U) x₀ ⊆ {q : S | q.val.1 < c} :=
           isPreconnected_connectedComponentIn.subset_left_of_subset_union
-            (isOpen_Iio.preimage (continuous_fst.comp continuous_subtype_val))
-            (isOpen_Ioi.preimage (continuous_fst.comp continuous_subtype_val))
+            (isOpen_Iio.preimage (continuous_fst.comp continuous_subtypeVal))
+            (isOpen_Ioi.preimage (continuous_fst.comp continuous_subtypeVal))
             (disjoint_left.mpr fun _ h1 h2 ↦ lt_asymm h1 h2)
             ((connectedComponentIn_subset _ _).trans hcov)
             ⟨x₀, mem_connectedComponentIn (subset_closure hx₀U), by dsimp [x₀, c]; positivity⟩
-        have hp_lt : p.1.1 < c := hleft hp
+        have hp_lt : p.val.1 < c := hleft hp
         rw [hn_tooth.1] at hp_lt
         exact lt_asymm hp_lt hc_lt
   refine ⟨S, inferInstance, inferInstance, inferInstance, U, x₀, hU_open, hU_ne, hx₀U, ?_⟩
@@ -782,7 +1115,7 @@ private lemma golomb_isTopologicalBasis_and_t2_and_connected :
     refine ⟨inferInstance, fun U hU_clopen ↦ ?_⟩
     by_contra hneither
     rw [not_or] at hneither
-    obtain ⟨x, hxU⟩ := nonempty_iff_ne_empty.mpr hneither.1
+    obtain ⟨x, hxU⟩ := ne_empty_iff_nonempty.mp hneither.1
     obtain ⟨y, hyUc⟩ := nonempty_compl.mpr hneither.2
     obtain ⟨_, ⟨a₁, b₁, ha₁, hb₁, hc₁, rfl⟩, _, hsub₁⟩ :=
       hB.isOpen_iff.mp hU_clopen.isOpen x hxU
@@ -883,16 +1216,8 @@ theorem exists_not_connected_sierpinski_partition :
     | _ + 2 => ∅
   refine ⟨Bool, inferInstance, inferInstance, inferInstance, F, fun n ↦ isClosed_discrete _,
     fun m n hmn ↦ ?_, eq_univ_iff_forall.mpr fun b ↦ ?_, ⟨false, rfl⟩, ⟨true, rfl⟩⟩
-  · rcases m with _ | _ | m <;> rcases n with _ | _ | n
-    · exact (hmn rfl).elim
-    · exact disjoint_singleton.mpr Bool.false_ne_true
-    · exact disjoint_empty _
-    · exact disjoint_singleton.mpr Bool.false_ne_true.symm
-    · exact (hmn rfl).elim
-    · exact disjoint_empty _
-    · exact empty_disjoint _
-    · exact empty_disjoint _
-    · exact disjoint_empty _
+  · rcases m with _ | _ | m <;> rcases n with _ | _ | n <;>
+      first | exact (hmn rfl).elim | simp [F]
   · cases b
     · exact mem_iUnion.mpr ⟨0, rfl⟩
     · exact mem_iUnion.mpr ⟨1, rfl⟩
@@ -908,16 +1233,8 @@ theorem exists_not_closed_sierpinski_partition :
     | _ + 2 => ∅
   refine ⟨F, fun m n hmn ↦ ?_, eq_univ_iff_forall.mpr fun t ↦ ?_, ⟨0, rfl⟩,
     ⟨1, zero_lt_one, le_rfl⟩⟩
-  · rcases m with _ | _ | m <;> rcases n with _ | _ | n
-    · exact (hmn rfl).elim
-    · exact disjoint_singleton_left.mpr fun h ↦ lt_irrefl (0 : unitInterval) h.1
-    · exact disjoint_empty _
-    · exact disjoint_singleton_right.mpr fun h ↦ lt_irrefl (0 : unitInterval) h.1
-    · exact (hmn rfl).elim
-    · exact disjoint_empty _
-    · exact empty_disjoint _
-    · exact empty_disjoint _
-    · exact disjoint_empty _
+  · rcases m with _ | _ | m <;> rcases n with _ | _ | n <;>
+      first | exact (hmn rfl).elim | simp [F]
   · rcases eq_or_ne t 0 with rfl | ht0
     · exact mem_iUnion.mpr ⟨0, rfl⟩
     · exact mem_iUnion.mpr ⟨1, lt_of_le_of_ne unitInterval.nonneg' ht0.symm, unitInterval.le_one'⟩
@@ -1037,11 +1354,136 @@ theorem exists_not_t1_countable_infinite_baire_no_isolated :
     simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
     intro ho
     rcases (@TopologicalSpace.isOpen_top_iff ℕ ({q} : Set ℕ)).mp ho with h | h
-    · exact singleton_ne_empty q h
+    · exact (singleton_nonempty q).ne_empty h
     · have hmem : q + 1 ∈ ({q} : Set ℕ) := h ▸ mem_univ (q + 1)
       simp at hmem
   rw [heq]
   exact Set.finite_empty.not_infinite
+
+/-- Sharpness of `T2Space` in `exists_eq_univ_of_iUnion_isClosed_pairwise_disjoint`:
+`CofiniteTopology ℕ` is compact, connected, and `T₁`, yet admits a countable pairwise disjoint
+partition into proper nonempty closed singletons. -/
+theorem exists_isClosed_partition_cofiniteTopology_nat_not_univ :
+    CompactSpace (CofiniteTopology ℕ) ∧
+    ConnectedSpace (CofiniteTopology ℕ) ∧
+    T1Space (CofiniteTopology ℕ) ∧
+    ∃ F : ℕ → Set (CofiniteTopology ℕ),
+      (∀ n, IsClosed (F n)) ∧ Pairwise (Disjoint on F) ∧
+      (⋃ n, F n) = Set.univ ∧ (∀ n, F n ≠ Set.univ) := by
+  have hcomp : CompactSpace (CofiniteTopology ℕ) := by
+    refine ⟨isCompact_iff_finite_subcover.mpr fun {ι} U hUo hUcov ↦ ?_⟩
+    obtain ⟨i₀, hi₀⟩ := mem_iUnion.mp (hUcov (mem_univ (CofiniteTopology.of 0)))
+    have hfin : (U i₀)ᶜ.Finite := (CofiniteTopology.isOpen_iff.mp (hUo i₀)) ⟨_, hi₀⟩
+    choose g hg using fun x (_ : x ∈ (U i₀)ᶜ) ↦ mem_iUnion.mp (hUcov (mem_univ x))
+    classical
+    refine ⟨insert i₀ (hfin.toFinset.attach.image fun x ↦ g x.val
+        (hfin.mem_toFinset.mp x.property)),
+      fun x _ ↦ ?_⟩
+    by_cases hx : x ∈ U i₀
+    · exact mem_iUnion₂.mpr ⟨i₀, Finset.mem_insert_self _ _, hx⟩
+    · exact mem_iUnion₂.mpr ⟨g x hx, Finset.mem_insert_of_mem
+        (Finset.mem_image.mpr ⟨⟨x, hfin.mem_toFinset.mpr hx⟩, Finset.mem_attach _ _, rfl⟩),
+        hg x hx⟩
+  have hconn : ConnectedSpace (CofiniteTopology ℕ) := by
+    refine connectedSpace_iff_univ.mpr ⟨⟨CofiniteTopology.of 0, trivial⟩, ?_⟩
+    intro U V hUo hVo _ ⟨u, _, hu⟩ ⟨v, _, hv⟩
+    have hfin : (U ∩ V)ᶜ.Finite := compl_inter U V ▸
+      ((CofiniteTopology.isOpen_iff.mp hUo) ⟨u, hu⟩).union
+        ((CofiniteTopology.isOpen_iff.mp hVo) ⟨v, hv⟩)
+    have hinf : (Set.univ : Set (CofiniteTopology ℕ)).Infinite :=
+      Set.infinite_univ_iff.mpr ((Equiv.infinite_iff CofiniteTopology.of).mp inferInstance)
+    obtain ⟨w, _, hw⟩ := (hinf.sdiff hfin).nonempty
+    exact ⟨w, trivial, by_contra fun h ↦ hw h⟩
+  refine ⟨hcomp, hconn, ⟨fun x ↦ CofiniteTopology.isClosed_iff.mpr (Or.inr (finite_singleton x))⟩,
+    fun n ↦ {CofiniteTopology.of n},
+    fun _ ↦ CofiniteTopology.isClosed_iff.mpr (Or.inr (finite_singleton _)),
+    fun _ _ hmn ↦ disjoint_singleton.mpr (fun h ↦ hmn (CofiniteTopology.of.injective h)),
+    by ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ mem_iUnion.mpr ⟨CofiniteTopology.of.symm x, by simp⟩⟩,
+    fun n hn ↦ by
+      have hmem : CofiniteTopology.of (n + 1) ∈ ({CofiniteTopology.of n} : Set _) := by
+        dsimp only at hn; rw [hn]; trivial
+      have hne := CofiniteTopology.of.injective (mem_singleton_iff.mp hmem)
+      omega⟩
+
+/-- Positive witness on `ℝ` for `IsConnected.sUnion_of_forall_inter_nonempty`. -/
+theorem isConnected_Icc_union_Icc_real :
+    IsConnected (Icc (0 : ℝ) 1 ∪ ⋃₀ {Icc (1 : ℝ) 2, Icc (0 : ℝ) 3}) := by
+  refine IsConnected.sUnion_of_forall_inter_nonempty (isConnected_Icc zero_le_one) ?_ ?_
+  · rintro S (rfl | rfl) <;> exact isConnected_Icc (by norm_num)
+  · rintro S (rfl | rfl)
+    · exact ⟨1, ⟨zero_le_one, le_rfl⟩, ⟨le_rfl, by norm_num⟩⟩
+    · exact ⟨0, ⟨le_rfl, zero_le_one⟩, ⟨le_rfl, by norm_num⟩⟩
+
+/-- Negative witness on `ℝ` for `IsConnected.sUnion_of_forall_inter_nonempty`. -/
+theorem not_isConnected_Icc_union_Icc_disjoint_real :
+    ¬ IsConnected (Icc (0 : ℝ) 1 ∪ ⋃₀ {Icc (2 : ℝ) 3}) := by
+  intro h
+  obtain ⟨_, _, hx_lt, hx_gt⟩ := h.isPreconnected (Iio (3 / 2 : ℝ)) (Ioi (3 / 2 : ℝ))
+    isOpen_Iio isOpen_Ioi
+    (by rintro y (⟨_, hy1⟩ | ⟨S, rfl, hy2, _⟩)
+        · exact Or.inl (lt_of_le_of_lt hy1 (by norm_num))
+        · exact Or.inr (lt_of_lt_of_le (by norm_num) hy2))
+    ⟨0, Or.inl ⟨le_rfl, zero_le_one⟩, by norm_num⟩
+    ⟨2, Or.inr ⟨Icc 2 3, rfl, ⟨le_rfl, by norm_num⟩⟩, by norm_num⟩
+  exact lt_asymm hx_lt hx_gt
+
+/-- Positive witness on `unitInterval` for
+`IsConnected.isConnected_compl_connectedComponentIn_compl`. -/
+theorem isConnected_compl_connectedComponentIn_Ioo_compl_unitInterval :
+    IsConnected (connectedComponentIn (Ioo (0 : unitInterval) 1)ᶜ (0 : unitInterval))ᶜ :=
+  IsConnected.isConnected_compl_connectedComponentIn_compl (Q := Ioo (0 : unitInterval) 1)
+    isOpen_Ioo (isConnected_Ioo zero_lt_one) isOpen_Ioo.isClosed_compl.isCompact
+    fun h0 ↦ lt_irrefl (0 : unitInterval) h0.1
+
+/-- Negative witness on `ℝ` showing connectedness of `Q` cannot be dropped in
+`IsConnected.isConnected_compl_connectedComponentIn_compl`. -/
+theorem not_isConnected_compl_connectedComponentIn_union_Ioo_compl_real :
+    ¬ IsConnected (connectedComponentIn (Ioo (0 : ℝ) 1 ∪ Ioo 1 2)ᶜ (1 : ℝ))ᶜ := by
+  have h1_mem : (1 : ℝ) ∈ (Ioo (0 : ℝ) 1 ∪ Ioo 1 2)ᶜ := by simp
+  have hcomp_eq : connectedComponentIn (Ioo (0 : ℝ) 1 ∪ Ioo 1 2)ᶜ (1 : ℝ) = {1} := by
+    refine Subset.antisymm (fun x hx ↦ by_contra fun hx1 ↦ ?_)
+      (singleton_subset_iff.mpr (mem_connectedComponentIn h1_mem))
+    have hconn := (isConnected_connectedComponentIn_iff.mpr h1_mem).isPreconnected
+    have hsub := connectedComponentIn_subset (Ioo (0 : ℝ) 1 ∪ Ioo 1 2)ᶜ (1 : ℝ)
+    rcases lt_or_gt_of_ne hx1 with hlt | hgt
+    · obtain ⟨_, _, h1, h2⟩ := hconn (Ioi (1 / 2 : ℝ)) (Iio (1 / 2 : ℝ)) isOpen_Ioi isOpen_Iio
+        (fun y hy ↦ if hyh : y = 1 / 2 then
+          ((hsub hy) (Or.inl ⟨by norm_num [hyh], by norm_num [hyh]⟩)).elim
+          else (lt_or_gt_of_ne hyh).symm)
+        ⟨1, mem_connectedComponentIn h1_mem, by norm_num⟩
+        ⟨x, hx, by_contra fun hge ↦
+          (hsub hx) (Or.inl ⟨lt_of_lt_of_le (by norm_num) (not_lt.mp hge), hlt⟩)⟩
+      exact lt_asymm h1 h2
+    · obtain ⟨_, _, h1, h2⟩ := hconn (Iio (3 / 2 : ℝ)) (Ioi (3 / 2 : ℝ)) isOpen_Iio isOpen_Ioi
+        (fun y hy ↦ if hyh : y = 3 / 2 then
+          ((hsub hy) (Or.inr ⟨by norm_num [hyh], by norm_num [hyh]⟩)).elim
+          else lt_or_gt_of_ne hyh)
+        ⟨1, mem_connectedComponentIn h1_mem, by norm_num⟩
+        ⟨x, hx, by_contra fun hle ↦
+          (hsub hx) (Or.inr ⟨hgt, lt_of_le_of_lt (not_lt.mp hle) (by norm_num)⟩)⟩
+      exact lt_asymm h1 h2
+  rw [hcomp_eq]
+  intro h
+  obtain ⟨_, _, hlt, hgt⟩ := h.isPreconnected (Iio (1 : ℝ)) (Ioi (1 : ℝ)) isOpen_Iio isOpen_Ioi
+    (fun _ hy ↦ lt_or_gt_of_ne hy) ⟨0, zero_ne_one, zero_lt_one⟩ ⟨2, by norm_num, one_lt_two⟩
+  exact lt_asymm hlt hgt
+
+/-- Positive witness on `ℝ` for `IsContinuum.exists_strict_superset_subcontinuum_disjoint`. -/
+theorem exists_strict_superset_subcontinuum_disjoint_Icc_real :
+    ∃ B : Set ℝ, IsContinuum B ∧ Icc (0 : ℝ) 1 ⊂ B ∧ B ⊆ Icc 0 2 ∧ Disjoint B {2} :=
+  (isContinuum_Icc_real (by norm_num)).exists_strict_superset_subcontinuum_disjoint
+    (isContinuum_Icc_real zero_le_one) (Icc_subset_Icc_right (by norm_num))
+    isClosed_singleton (disjoint_singleton_right.mpr (by norm_num)) ⟨2, ⟨by norm_num, le_rfl⟩, rfl⟩
+
+/-- Negative witness on `ℝ` showing closedness of `F` cannot be dropped in
+`IsContinuum.exists_strict_superset_subcontinuum_disjoint`. -/
+theorem not_exists_strict_superset_subcontinuum_disjoint_Ioi_real :
+    ¬ ∃ B : Set ℝ, IsContinuum B ∧ Icc (0 : ℝ) 1 ⊂ B ∧ B ⊆ Icc 0 2 ∧ Disjoint B (Ioi 1) := by
+  rintro ⟨B, _, hsub_strict, hB_E, hB_disj⟩
+  obtain ⟨b, hbB, hb_not⟩ := exists_of_ssubset hsub_strict
+  have hb_gt1 : 1 < b := by_contra fun hb_le1 ↦
+    hb_not ⟨(hB_E hbB).1, not_lt.mp hb_le1⟩
+  exact disjoint_left.mp hB_disj hbB hb_gt1
 
 end WitnessesAndSharpness
 

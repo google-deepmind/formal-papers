@@ -48,6 +48,11 @@ conservation law forcing `θ'(τ₀) = ±2` at zeros of the off-diagonal traject
   `ODE.deriv_eq_two_or_neg_two_of_tendsto_inverseHillPotential`,
   `ODE.deriv_eq_two_or_neg_two_of_tendsto_limit`: exact differential conservation law and
   necessary slope condition `θ'(τ₀) = ±2` at zeros.
+
+## References
+
+* Bogdan Mielnik, Jesús Fuentes, *Conceptual Problems in Quantum Squeezing*, arXiv:2406.06529
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

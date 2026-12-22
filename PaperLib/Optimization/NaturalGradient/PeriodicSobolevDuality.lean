@@ -31,6 +31,11 @@ band-limited Fourier truncation error bounds, and concrete nonzero periodic witn
   `UnitAddTorus.periodicConstant_ne_zero`,
   `UnitAddTorus.periodicBesselDualEquiv_symm_toL2`: `[0, 2π]^d` wavenumber specialization,
   nonzero constant periodic Sobolev witness, and Fourier synthesis of `(I - Δ)^{-s} v`.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

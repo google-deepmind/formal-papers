@@ -67,6 +67,12 @@ collapsing to real supremum junk defaults:
   `Multiobjective.meritU0_univ_biobjective_quad_eq_zero_iff`,
   `Multiobjective.paretoCriticalSet_biobjective_quad`,
   `Multiobjective.exists_isParetoCritical_not_isWeaklyEfficient_nonconvex`.
+
+## References
+
+* Konstantin Sonntag, Sebastian Peitz, *Fast Multiobjective Gradient Methods with Nesterov
+  Acceleration via Inertial Gradient-like Systems*, arXiv:2207.12707 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

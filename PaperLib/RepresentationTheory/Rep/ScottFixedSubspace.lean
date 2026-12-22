@@ -135,20 +135,20 @@ theorem dispMap_conj (ρ : Representation R G V) (h g : G) :
 $\rho(h) : V^g \xrightarrow{\sim} V^{h g h^{-1}}$. -/
 def fixedSubspaceConjEquiv (ρ : Representation R G V) (g h : G) :
     ρ.fixedSubspace g ≃ₗ[R] ρ.fixedSubspace (h * g * h⁻¹) where
-  toFun x := ⟨ρ h x.1, by
-    have hx : ρ g x.1 = x.1 := (mem_fixedSubspace_iff ρ g x.1).mp x.2
+  toFun x := ⟨ρ h x.val, by
+    have hx : ρ g x.val = x.val := (mem_fixedSubspace_iff ρ g x.val).mp x.property
     rw [mem_fixedSubspace_iff, map_mul, mul_apply_eq_comp, map_mul, mul_apply_eq_comp,
       inv_self_apply, hx]⟩
-  invFun y := ⟨ρ h⁻¹ y.1, by
-    have hy : ρ (h * g * h⁻¹) y.1 = y.1 := (mem_fixedSubspace_iff ρ _ y.1).mp y.2
+  invFun y := ⟨ρ h⁻¹ y.val, by
+    have hy : ρ (h * g * h⁻¹) y.val = y.val := (mem_fixedSubspace_iff ρ _ y.val).mp y.property
     rw [mem_fixedSubspace_iff]
-    calc ρ g (ρ h⁻¹ y.1) = ρ h⁻¹ (ρ h (ρ g (ρ h⁻¹ y.1))) := (ρ.inv_self_apply h _).symm
-      _ = ρ h⁻¹ (ρ (h * g * h⁻¹) y.1) := by simp [map_mul, mul_apply_eq_comp]
-      _ = ρ h⁻¹ y.1 := by rw [hy]⟩
+    calc ρ g (ρ h⁻¹ y.val) = ρ h⁻¹ (ρ h (ρ g (ρ h⁻¹ y.val))) := (ρ.inv_self_apply h _).symm
+      _ = ρ h⁻¹ (ρ (h * g * h⁻¹) y.val) := by simp [map_mul, mul_apply_eq_comp]
+      _ = ρ h⁻¹ y.val := by rw [hy]⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
-  left_inv x := Subtype.ext (ρ.inv_self_apply h x.1)
-  right_inv y := Subtype.ext (ρ.self_inv_apply h y.1)
+  left_inv x := Subtype.ext (ρ.inv_self_apply h x.val)
+  right_inv y := Subtype.ext (ρ.self_inv_apply h y.val)
 
 @[simp, grind =] theorem coe_fixedSubspaceConjEquiv_apply (ρ : Representation R G V) (g h : G)
     (x : ρ.fixedSubspace g) : (ρ.fixedSubspaceConjEquiv g h x : V) = ρ h x := rfl
@@ -455,7 +455,7 @@ theorem range_scottSumMap_comp_subtype_eq_coinvariantsKer [CommRing R] [Group G]
   · rintro _ ⟨w, rfl⟩
     rw [LinearMap.comp_apply, Submodule.subtype_apply, scottSumMap_apply]
     refine Submodule.sum_mem _ fun j _ ↦ ?_
-    obtain ⟨x, hx⟩ := w.2 j (Set.mem_univ j)
+    obtain ⟨x, hx⟩ := w.property j (Set.mem_univ j)
     refine Submodule.mem_iSup_of_mem _
       (Submodule.mem_iSup_of_mem ⟨j, rfl⟩ ⟨ρ (scottPrefixProd t j) x, ?_⟩)
     change ρ.dispMap (scottPrefixProd t j * t j * (scottPrefixProd t j)⁻¹)
@@ -482,8 +482,8 @@ variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V] [Modu
 private def piRangeLinearEquiv (ρ : Representation K G V) {s : ℕ} (t : Fin s → G) :
     (Submodule.pi Set.univ fun j ↦ LinearMap.range (ρ.dispMap (t j))) ≃ₗ[K]
       ((j : Fin s) → LinearMap.range (ρ.dispMap (t j))) where
-  toFun x j := ⟨x.1 j, x.2 j (Set.mem_univ j)⟩
-  invFun y := ⟨fun j ↦ (y j).1, fun j _ ↦ (y j).2⟩
+  toFun x j := ⟨x.val j, x.property j (Set.mem_univ j)⟩
+  invFun y := ⟨fun j ↦ (y j).val, fun j _ ↦ (y j).property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := Subtype.ext rfl
@@ -770,7 +770,8 @@ theorem fixedSubspace_finRotate_permFinThreeStdRep {K : Type*} [Field K] (h3 : (
   have hi2 : (finRotate 3)⁻¹ 2 = 1 := by decide
   simp only [coe_permFinThreeStdRep_apply, hi0, hi1, hi2] at h0 h1 h2
   have hsum : (v : Fin 3 → K) 0 + (v : Fin 3 → K) 1 + (v : Fin 3 → K) 2 = 0 := by
-    simpa [Fin.sum_univ_three, add_assoc] using (mem_permFinThreeTraceZero_iff K v.1).mp v.2
+    simpa [Fin.sum_univ_three, add_assoc] using
+        (mem_permFinThreeTraceZero_iff K v.val).mp v.property
   have h3v : (3 : K) * (v : Fin 3 → K) 0 = 0 := by
     calc (3 : K) * (v : Fin 3 → K) 0 =
         (v : Fin 3 → K) 0 + (v : Fin 3 → K) 0 + (v : Fin 3 → K) 0 := by ring
@@ -830,18 +831,18 @@ theorem fixedCodim_swap_zero_one_permFinThreeStdRep (K : Type*) [Field K] :
     have hc : (v₀ : Fin 3 → K) 0 = 0 := congrFun (congrArg Subtype.val (congrArg Subtype.val h0)) 0
     simp [v₀] at hc
   have hfin1 : Module.finrank K ((permFinThreeStdRep K).fixedSubspace (Equiv.swap 0 1)) = 1 := by
-    refine finrank_eq_one ⟨v₀, hv₀_mem⟩ hv₀_ne fun w ↦ ⟨(w.1 : Fin 3 → K) 0, ?_⟩
+    refine finrank_eq_one ⟨v₀, hv₀_mem⟩ hv₀_ne fun w ↦ ⟨(w.val : Fin 3 → K) 0, ?_⟩
     apply Subtype.ext; apply Subtype.ext; funext i
-    have hw_fix := (mem_fixedSubspace_iff _ _ _).mp w.2
-    have h01 : (w.1 : Fin 3 → K) 1 = (w.1 : Fin 3 → K) 0 := by
+    have hw_fix := (mem_fixedSubspace_iff _ _ _).mp w.property
+    have h01 : (w.val : Fin 3 → K) 1 = (w.val : Fin 3 → K) 0 := by
       simpa using congrFun (congrArg Subtype.val hw_fix) 0
-    have htr : (w.1 : Fin 3 → K) 0 + (w.1 : Fin 3 → K) 1 + (w.1 : Fin 3 → K) 2 = 0 := by
+    have htr : (w.val : Fin 3 → K) 0 + (w.val : Fin 3 → K) 1 + (w.val : Fin 3 → K) 2 = 0 := by
       simpa [Fin.sum_univ_three, add_assoc] using
-        (mem_permFinThreeTraceZero_iff K (w.1 : Fin 3 → K)).mp w.1.2
-    have h02 : (w.1 : Fin 3 → K) 2 = -((2 : K) * (w.1 : Fin 3 → K) 0) := by
-      calc (w.1 : Fin 3 → K) 2 = -((w.1 : Fin 3 → K) 0 + (w.1 : Fin 3 → K) 1) :=
+        (mem_permFinThreeTraceZero_iff K (w.val : Fin 3 → K)).mp w.val.property
+    have h02 : (w.val : Fin 3 → K) 2 = -((2 : K) * (w.val : Fin 3 → K) 0) := by
+      calc (w.val : Fin 3 → K) 2 = -((w.val : Fin 3 → K) 0 + (w.val : Fin 3 → K) 1) :=
           eq_neg_of_add_eq_zero_right (by simpa [add_assoc] using htr)
-        _ = -((2 : K) * (w.1 : Fin 3 → K) 0) := by rw [h01, two_mul]
+        _ = -((2 : K) * (w.val : Fin 3 → K) 0) := by rw [h01, two_mul]
     fin_cases i
     · simp [v₀]
     · simp [v₀, h01]
@@ -1165,11 +1166,11 @@ theorem scott_two_mul_finrank_counterexample_reducible :
     have hc : diagVec 0 = 0 := congrFun (congrArg Subtype.val h0) 0
     exact one_ne_zero hc
   have hfix_dim : Module.finrank ℂ (permTwoComplexRep.fixedSubspace s) = 1 := by
-    refine finrank_eq_one ⟨diagVec, hdiag_mem⟩ hdiag_ne fun w ↦ ⟨w.1 0, ?_⟩
+    refine finrank_eq_one ⟨diagVec, hdiag_mem⟩ hdiag_ne fun w ↦ ⟨w.val 0, ?_⟩
     apply Subtype.ext
     ext i
-    have hw := (mem_fixedSubspace_iff _ _ _).mp w.2
-    have h01 : w.1 1 = w.1 0 := by
+    have hw := (mem_fixedSubspace_iff _ _ _).mp w.property
+    have h01 : w.val 1 = w.val 0 := by
       have h1 := congrFun hw 1
       simpa [permTwoComplexRep, s] using h1.symm
     fin_cases i

@@ -13,7 +13,6 @@ import TauCeti.Probability.ProbabilityMassFunction.Marginal
 
 /-!
 # Entropic Ruzsa Distance, Entropic Doubling, and Energy–Entropy–Doubling Bounds
-
 This module develops finite-support discrete Shannon entropy, discrete Kullback–Leibler divergence,
 entropic Ruzsa distance, maximal entropic Ruzsa distance, and entropic doubling for finitely
 supported probability mass functions on arbitrary (not necessarily finite) abelian groups, following
@@ -21,14 +20,16 @@ Ruzsa, Tao, and Green–Manners–Tao.
 
 ## Main declarations
 
-- `PMF.uniformFinset`, `PMF.addConv`, `PMF.subConv`: uniform probability mass functions on nonempty
+- `PMF.uniformFinset`, `PMF.addConv`, `PMF.subConv`, `PMF.addConv_assoc`,
+  `PMF.addConv_eq_subConv_of_add_self_eq_zero`: uniform probability mass functions on nonempty
   finsets and independent additive/difference convolutions on arbitrary groups.
 - `InformationTheory.pmfEntropy`, `InformationTheory.pmfEntropy_eq_sum_finset`,
   `InformationTheory.pmfEntropy_le_log_card`, `InformationTheory.exists_exp_neg_pmfEntropy_le`,
   `InformationTheory.pmfEntropy_uniformFinset`, `InformationTheory.pmfEntropy_map_equiv`,
   `InformationTheory.pmfEntropy_map_of_injOn`, `InformationTheory.pmfEntropy_grouping`,
   `InformationTheory.pmfEntropy_map_le`, `InformationTheory.pmfEntropy_prod`,
-  `InformationTheory.pmfEntropy_submodularity`, `InformationTheory.pmfEntropy_le_add_map_fst_snd`.
+  `InformationTheory.pmfEntropy_submodularity`, `InformationTheory.pmfEntropy_submodularity_of_eq`,
+  `InformationTheory.pmfEntropy_le_add_map_fst_snd`.
 - `InformationTheory.pmfKLDiv`, `InformationTheory.pmfKLDiv_eq_sum_finset`,
   `InformationTheory.pmfKLDiv_uniformFinset`,
   `InformationTheory.sum_abs_sub_le_sqrt_two_mul_pmfKLDiv`,
@@ -39,12 +40,15 @@ Ruzsa, Tao, and Green–Manners–Tao.
   `InformationTheory.entropicDoublingFinset`, `InformationTheory.maxEntropicRuzsaDist`,
   `InformationTheory.entropicDoubling_eq_exp_entropicRuzsaDist_neg`,
   `InformationTheory.entropicRuzsaDist_comm`, `InformationTheory.entropicRuzsaDist_map_add_right`,
-  `InformationTheory.entropicRuzsaDist_map_neg`,
+  `InformationTheory.entropicRuzsaDist_map_neg`, `InformationTheory.entropicRuzsaDist_map_addEquiv`,
   `InformationTheory.abs_pmfEntropy_sub_le_two_mul_entropicRuzsaDist`,
   `InformationTheory.entropicRuzsaDist_nonneg`, `InformationTheory.maxEntropicRuzsaDist_le_add`,
   `InformationTheory.entropicRuzsaDist_triangle`,
-  `InformationTheory.maxEntropicRuzsaDist_le_three_mul`.
-- `InformationTheory.pmfEntropy_addConv_uniformOfSubgroup`,
+  `InformationTheory.maxEntropicRuzsaDist_le_three_mul`,
+  `InformationTheory.entropicRuzsaDist_addConv_sub_le`.
+- `InformationTheory.subConv_uniformFinset_subgroup`,
+  `InformationTheory.addConv_uniformFinset_subgroup`,
+  `InformationTheory.pmfEntropy_addConv_uniformOfSubgroup`,
   `InformationTheory.entropicRuzsaDist_uniformOfSubgroup`,
   `InformationTheory.pmfEntropy_quotient_le_two_mul_entropicRuzsaDist_subgroup`,
   `InformationTheory.entropicRuzsaDist_uniformOfSubgroup_self`,
@@ -54,9 +58,13 @@ Ruzsa, Tao, and Green–Manners–Tao.
   `InformationTheory.entropicRuzsaDist_uniformFinset_le_addRuzsaDist`,
   `InformationTheory.entropicDoublingFinset_singleton_zero_int`,
   `InformationTheory.entropicRuzsaDist_pair_int_pos`.
--/
 
-@[expose] public section
+## References
+
+* Ben Green, Freddie Manners, Terence Tao, *Sumsets and entropy revisited*, arXiv:2306.13403
+  (2023) (source licensed under CC BY 4.0). -/
+
+public section
 
 noncomputable section
 
@@ -71,7 +79,7 @@ variable {α β γ δ : Type*}
 
 /-- Uniform probability mass function on a nonempty finset `s : Finset α`, assigning mass `(#s)⁻¹`
 to every element of `s` and `0` outside `s`. -/
-def uniformFinset (s : Finset α) (hs : s.Nonempty) : PMF α :=
+@[expose] def uniformFinset (s : Finset α) (hs : s.Nonempty) : PMF α :=
   PMF.ofFinset ((s : Set α).indicator fun _ ↦ (#s : ℝ≥0∞)⁻¹) s
     (by
       rw [Finset.sum_congr rfl fun a ha ↦ Set.indicator_of_mem (Finset.mem_coe.mpr ha) _,
@@ -139,6 +147,14 @@ lemma prod_comm (p : PMF α) (q : PMF β) : (p.prod q).map Prod.swap = q.prod p 
       simp [show (y, x) ≠ z.swap from fun h ↦ hz (by cases z; cases h; rfl)]]
   simp [mul_comm]
 
+private lemma prod_assoc (p : PMF α) (q : PMF β) (r : PMF γ) :
+    ((p.prod q).prod r).map (Equiv.prodAssoc α β γ) = p.prod (q.prod r) := by
+  classical
+  ext ⟨x, y, z⟩
+  rw [PMF.map_apply, tsum_eq_single ((x, y), z) fun w hw ↦ by
+    rw [ite_eq_right]; intro h; exact hw (by rcases w with ⟨⟨a, b⟩, c⟩; cases h; rfl)]
+  simp [PMF.prod_apply, mul_assoc]
+
 /-- Any coupling of two finitely supported `PMF`s has finite support. -/
 lemma finite_support_of_map_fst_snd {π : PMF (α × β)}
     (h₁ : (π.map Prod.fst).support.Finite) (h₂ : (π.map Prod.snd).support.Finite) :
@@ -154,7 +170,7 @@ section Convolution
 variable {G H : Type*}
 
 /-- Independent additive convolution `X + Y` of two `PMF`s on an additive magma `G`. -/
-def addConv [Add G] (p q : PMF G) : PMF G := (p.prod q).map fun xy ↦ xy.1 + xy.2
+@[expose] def addConv [Add G] (p q : PMF G) : PMF G := (p.prod q).map fun xy ↦ xy.1 + xy.2
 
 /-- Definitional unfolding of `PMF.addConv`. -/
 lemma addConv_def [Add G] (p q : PMF G) :
@@ -178,7 +194,7 @@ lemma map_addConv_hom [Add G] [Add H] {f : G → H} (hf : ∀ x y, f (x + y) = f
   congr 1; funext ⟨x, y⟩; exact hf x y
 
 /-- Independent difference convolution `X - Y` of two `PMF`s on a type with subtraction `G`. -/
-def subConv [Sub G] (p q : PMF G) : PMF G := (p.prod q).map fun xy ↦ xy.1 - xy.2
+@[expose] def subConv [Sub G] (p q : PMF G) : PMF G := (p.prod q).map fun xy ↦ xy.1 - xy.2
 
 /-- Definitional unfolding of `PMF.subConv`. -/
 lemma subConv_def [Sub G] (p q : PMF G) :
@@ -206,6 +222,17 @@ lemma addConv_comm [AddCommMagma G] (p q : PMF G) : p.addConv q = q.addConv p :=
   rw [addConv_def, addConv_def, ← prod_comm p q, PMF.map_comp]
   congr 1; funext ⟨x, y⟩; exact add_comm x y
 
+/-- Additive convolution is associative on an additive semigroup. -/
+lemma addConv_assoc [AddSemigroup G] (p q r : PMF G) :
+    (p.addConv q).addConv r = p.addConv (q.addConv r) := by
+  rw [addConv_def (p.addConv q), addConv_def p (q.addConv r),
+    show (p.addConv q).prod r = ((p.prod q).prod r).map (Prod.map (fun xy ↦ xy.1 + xy.2) id) by
+      rw [prod_map, addConv_def, PMF.map_id],
+    show p.prod (q.addConv r) = (p.prod (q.prod r)).map (Prod.map id fun xy ↦ xy.1 + xy.2) by
+      rw [prod_map, addConv_def, PMF.map_id],
+    ← prod_assoc p q r, PMF.map_comp, PMF.map_comp, PMF.map_comp]
+  congr 1; funext ⟨⟨x, y⟩, z⟩; exact add_assoc x y z
+
 /-- Convolving on the right with `PMF.pure a` translates by `+ a`. -/
 lemma addConv_pure_right [Add G] (p : PMF G) (a : G) :
     p.addConv (PMF.pure a) = p.map (· + a) := by
@@ -220,6 +247,12 @@ lemma subConv_eq_addConv_neg [SubNegMonoid G] (p q : PMF G) :
   rw [subConv_def, addConv_def, show p = p.map id from (PMF.map_id p).symm, ← prod_map,
     PMF.map_comp, PMF.map_id]
   congr 1; funext ⟨x, y⟩; exact sub_eq_add_neg x y
+
+/-- In an elementary abelian 2-group, additive and difference convolutions coincide. -/
+lemma addConv_eq_subConv_of_add_self_eq_zero [AddCommGroup G] (h2 : ∀ x : G, x + x = 0)
+    (p q : PMF G) : p.addConv q = p.subConv q := by
+  rw [addConv_def, subConv_def]
+  congr 1; funext xy; rw [sub_eq_add_neg, neg_eq_of_add_eq_zero_left (h2 xy.2)]
 
 /-- Right difference convolution with a point mass translates by `- a`. -/
 lemma subConv_pure_right [Sub G] (p : PMF G) (a : G) :
@@ -283,7 +316,7 @@ variable {α β γ : Type*}
 
 /-- Real-valued discrete Shannon entropy $H(p) = (H_1(p))_{\mathbb{R}} \in [0, \infty)$ of a
 probability mass function $p$ on an arbitrary type $\alpha$. -/
-def pmfEntropy (p : PMF α) : ℝ := (pmfShannonEntropy p).toReal
+@[expose] def pmfEntropy (p : PMF α) : ℝ := (pmfShannonEntropy p).toReal
 
 /-- Definitional unfolding of `pmfEntropy`. -/
 lemma pmfEntropy_def (p : PMF α) : pmfEntropy p = (pmfShannonEntropy p).toReal := rfl
@@ -404,8 +437,8 @@ theorem pmfEntropy_map_of_injOn {p : PMF α} {f : α → β} (hf : Set.InjOn f p
   classical
   let e : p.support ≃ (p.map f).support :=
     Equiv.ofBijective
-      (fun x ↦ ⟨f x.1, (PMF.mem_support_map_iff f p (f x.1)).2 ⟨x.1, x.2, rfl⟩⟩)
-      ⟨fun x y h ↦ Subtype.ext (hf x.2 y.2 (congrArg Subtype.val h)),
+      (fun x ↦ ⟨f x.val, (PMF.mem_support_map_iff f p (f x.val)).2 ⟨x.val, x.property, rfl⟩⟩)
+      ⟨fun x y h ↦ Subtype.ext (hf x.property y.property (congrArg Subtype.val h)),
        fun ⟨y, hy⟩ ↦ by
          obtain ⟨x, hx, rfl⟩ := (PMF.mem_support_map_iff f p y).1 hy; exact ⟨⟨x, hx⟩, rfl⟩⟩
   have hmap : p.restrictSupport.map e = (p.map f).restrictSupport := by
@@ -434,43 +467,46 @@ theorem pmfEntropy_grouping {p : PMF α} (hp : p.support.Finite) (f : α → β)
   classical
   let _ : Fintype p.support := hp.fintype
   let f' : p.support → s :=
-    fun x ↦ ⟨f x.1, hs ((PMF.mem_support_map_iff f p (f x.1)).2 ⟨x.1, x.2, rfl⟩)⟩
-  have hmap_apply : ∀ y : s, (p.restrictSupport.map f') y = p.map f y.1 := fun y ↦ by
+    fun x ↦ ⟨f x.val, hs ((PMF.mem_support_map_iff f p (f x.val)).2 ⟨x.val, x.property, rfl⟩)⟩
+  have hmap_apply : ∀ y : s, (p.restrictSupport.map f') y = p.map f y.val := fun y ↦ by
     rw [PMF.map_apply, PMF.map_apply]
     rw [← tsum_subtype_eq_of_support_subset (s := p.support)
-      (f := fun a : α ↦ if y.1 = f a then p a else 0) fun a ha ↦ by
+      (f := fun a : α ↦ if y.val = f a then p a else 0) fun a ha ↦ by
         rw [Function.mem_support] at ha
         exact (p.mem_support_iff a).2 fun h0 ↦ ha (by simp [h0])]
     exact tsum_congr fun x ↦ by simp only [PMF.restrictSupport_apply, f', Subtype.ext_iff]
   have hmap_eq : (p.restrictSupport.map f').map Subtype.val = p.map f := by
     ext b; by_cases hbs : b ∈ s
     · rw [PMF.map_apply, tsum_eq_single (⟨b, hbs⟩ : s) fun z hz ↦ by
-        simp [show b ≠ z.1 from fun h ↦ hz (Subtype.ext h.symm)]]; simpa using hmap_apply ⟨b, hbs⟩
+        simp [show b ≠ z.val from fun h ↦ hz (Subtype.ext h.symm)]]; simpa using hmap_apply ⟨b, hbs⟩
     · rw [(PMF.apply_eq_zero_iff (p.map f) b).2 fun h ↦ hbs (hs h), PMF.map_apply]
-      exact (tsum_congr fun z ↦ by simp [show b ≠ z.1 from fun h ↦ hbs (h ▸ z.2)]).trans tsum_zero
+      exact (tsum_congr fun z ↦ by simp [show b ≠ z.val from fun h ↦ hbs
+          (h ▸ z.property)]).trans tsum_zero
   have hgroup := pmfShannonEntropyReal_grouping p.restrictSupport f'
   rw [← pmfEntropy_eq_pmfShannonEntropyReal, pmfEntropy_restrictSupport,
     ← pmfEntropy_eq_pmfShannonEntropyReal,
     ← pmfEntropy_map_of_injOn (f := Subtype.val) Subtype.val_injective.injOn, hmap_eq] at hgroup
   rw [hgroup]; congr 1; rw [← Finset.sum_attach s]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  have hiff : p.restrictSupport.map f' y ≠ 0 ↔ p.map f y.1 ≠ 0 := by rw [hmap_apply]
-  by_cases hy : p.map f y.1 ≠ 0
+  have hiff : p.restrictSupport.map f' y ≠ 0 ↔ p.map f y.val ≠ 0 := by rw [hmap_apply]
+  by_cases hy : p.map f y.val ≠ 0
   · have hy' : p.restrictSupport.map f' y ≠ 0 := hiff.2 hy
     rw [dite_eq_left hy', dite_eq_left hy, hmap_apply y, ← pmfEntropy_eq_pmfShannonEntropyReal]
-    have hfib : (p.restrictSupport.fiberCond f' y hy').map Subtype.val = p.fiberCond f y.1 hy := by
+    have hfib : (p.restrictSupport.fiberCond f' y hy').map Subtype.val =
+        p.fiberCond f y.val hy := by
       ext a; by_cases ha : a ∈ p.support
       · rw [PMF.map_apply, tsum_eq_single (⟨a, ha⟩ : p.support) fun z hz ↦ by
-            simp [show a ≠ z.1 from fun h ↦ hz (Subtype.ext h.symm)]]
+            simp [show a ≠ z.val from fun h ↦ hz (Subtype.ext h.symm)]]
         simp only [ite_true, PMF.fiberCond_apply, hmap_apply y]
-        by_cases hfa : f a = y.1
+        by_cases hfa : f a = y.val
         · have hf' : f' ⟨a, ha⟩ = y := Subtype.ext hfa
           simp [Set.mem_preimage, Set.mem_singleton_iff, hfa, hf']
         · have hf' : f' ⟨a, ha⟩ ≠ y := fun h ↦ hfa (congrArg Subtype.val h)
           simp [Set.mem_preimage, Set.mem_singleton_iff, hfa, hf']
       · rw [PMF.map_apply, PMF.fiberCond_apply,
-          (tsum_congr fun z ↦ by simp [show a ≠ z.1 from fun h ↦ ha (h ▸ z.2)]).trans tsum_zero]
-        by_cases hfa : f a = y.1 <;>
+          (tsum_congr fun z ↦ by simp [show a ≠ z.val from fun h ↦ ha
+              (h ▸ z.property)]).trans tsum_zero]
+        by_cases hfa : f a = y.val <;>
           simp [Set.mem_preimage, Set.mem_singleton_iff, hfa, (p.apply_eq_zero_iff a).2 ha]
     rw [← pmfEntropy_map_of_injOn (f := Subtype.val) Subtype.val_injective.injOn, hfib]
   · rw [dite_eq_right (mt hiff.1 hy), dite_eq_right hy]
@@ -497,7 +533,7 @@ theorem pmfEntropy_prod {p : PMF α} {q : PMF β}
 private lemma shannonEntropyRVReal_eq_pmfEntropy_map {α δ ε : Type*} {π : PMF α}
     [MeasurableSpace π.support] [Fintype δ] [MeasurableSpace δ] [MeasurableSingletonClass δ]
     (g : π.support → δ) (hg : Measurable g) (ι : δ → ε) (hι : Function.Injective ι)
-    (h : α → ε) (hcomp : ∀ ω : π.support, ι (g ω) = h ω.1) :
+    (h : α → ε) (hcomp : ∀ ω : π.support, ι (g ω) = h ω.val) :
     shannonEntropyRVReal g π.restrictSupport.toMeasure = pmfEntropy (π.map h) := by
   rw [shannonEntropyRVReal_def, PMF.toMeasure_map _ _ hg, shannonEntropyReal_toMeasure,
     ← pmfEntropy_eq_pmfShannonEntropyReal, ← pmfEntropy_map_of_injOn hι.injOn, PMF.map_comp]
@@ -534,24 +570,24 @@ theorem pmfEntropy_submodularity {π : PMF (α × β × γ)} (hπ : π.support.F
   have _ : MeasurableSingletonClass (π.map fun x ↦ x.2.2).support := ⟨fun _ ↦ trivial⟩
   let P : Measure π.support := π.restrictSupport.toMeasure
   let U : π.support → (π.map fun x ↦ x.1).support :=
-    fun ω ↦ ⟨ω.1.1, (PMF.mem_support_map_iff _ π _).2 ⟨ω.1, ω.2, rfl⟩⟩
+    fun ω ↦ ⟨ω.val.1, (PMF.mem_support_map_iff _ π _).2 ⟨ω.val, ω.property, rfl⟩⟩
   let V : π.support → (π.map fun x ↦ x.2.1).support :=
-    fun ω ↦ ⟨ω.1.2.1, (PMF.mem_support_map_iff _ π _).2 ⟨ω.1, ω.2, rfl⟩⟩
+    fun ω ↦ ⟨ω.val.2.1, (PMF.mem_support_map_iff _ π _).2 ⟨ω.val, ω.property, rfl⟩⟩
   let W : π.support → (π.map fun x ↦ x.2.2).support :=
-    fun ω ↦ ⟨ω.1.2.2, (PMF.mem_support_map_iff _ π _).2 ⟨ω.1, ω.2, rfl⟩⟩
+    fun ω ↦ ⟨ω.val.2.2, (PMF.mem_support_map_iff _ π _).2 ⟨ω.val, ω.property, rfl⟩⟩
   have hU : AEMeasurable U P := (show Measurable U from fun _ _ ↦ trivial).aemeasurable
   have hV : AEMeasurable V P := (show Measurable V from fun _ _ ↦ trivial).aemeasurable
   have hW : AEMeasurable W P := (show Measurable W from fun _ _ ↦ trivial).aemeasurable
   have hnn := condMutualInfoRVReal_nonneg hU hV hW
   rw [condMutualInfoRVReal_eq_joint hU hV hW] at hnn
   have hUW := shannonEntropyRVReal_eq_pmfEntropy_map (fun ω ↦ (U ω, W ω)) (fun _ _ ↦ trivial)
-    (fun z ↦ (z.1.1, z.2.1)) (fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ⟨⟨_, _⟩, ⟨_, _⟩⟩ h ↦ by cases h; rfl)
+    (fun z ↦ (z.1.val, z.2.val)) (fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ⟨⟨_, _⟩, ⟨_, _⟩⟩ h ↦ by cases h; rfl)
     (fun x ↦ (x.1, x.2.2)) (fun _ ↦ rfl)
   have hVW := shannonEntropyRVReal_eq_pmfEntropy_map (fun ω ↦ (V ω, W ω)) (fun _ _ ↦ trivial)
-    (fun z ↦ (z.1.1, z.2.1)) (fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ⟨⟨_, _⟩, ⟨_, _⟩⟩ h ↦ by cases h; rfl)
+    (fun z ↦ (z.1.val, z.2.val)) (fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ⟨⟨_, _⟩, ⟨_, _⟩⟩ h ↦ by cases h; rfl)
     (fun x ↦ (x.2.1, x.2.2)) (fun _ ↦ rfl)
   have hUVW := shannonEntropyRVReal_eq_pmfEntropy_map (fun ω ↦ ((U ω, V ω), W ω))
-    (fun _ _ ↦ trivial) (fun z ↦ (z.1.1.1, z.1.2.1, z.2.1))
+    (fun _ _ ↦ trivial) (fun z ↦ (z.1.1.val, z.1.2.val, z.2.val))
     (fun ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩⟩ ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩⟩ h ↦ by cases h; rfl)
     id (fun _ ↦ rfl)
   have hW_eq := shannonEntropyRVReal_eq_pmfEntropy_map W (fun _ _ ↦ trivial)
@@ -575,6 +611,37 @@ theorem pmfEntropy_le_add_map_fst_snd {π : PMF (α × β)} (hπ : π.support.Fi
     ← PMF.map_comp, pmfEntropy_map_equiv e₁, pmfEntropy_map_equiv e₂] at hsub
   exact hsub
 
+/-- **Common-function submodularity**: if `h₁ (f₁ ω) = h₂ (f₂ ω)` on `p.support` and `p.map f₁`,
+`p.map f₂` have finite support, then $H(f_1, f_2) + H(h_1 \circ f_1) \le H(f_1) + H(f_2)$. -/
+theorem pmfEntropy_submodularity_of_eq {δ : Type*} (p : PMF α) (f₁ : α → β) (f₂ : α → γ)
+    (h₁ : β → δ) (h₂ : γ → δ) (h1 : (p.map f₁).support.Finite) (h2 : (p.map f₂).support.Finite)
+    (heq : ∀ ω ∈ p.support, h₁ (f₁ ω) = h₂ (f₂ ω)) :
+    pmfEntropy (p.map fun ω ↦ (f₁ ω, f₂ ω)) + pmfEntropy (p.map (h₁ ∘ f₁)) ≤
+      pmfEntropy (p.map f₁) + pmfEntropy (p.map f₂) := by
+  let ρ : PMF (β × γ × δ) := p.map fun ω ↦ (f₁ ω, f₂ ω, h₁ (f₁ ω))
+  have hsub := pmfEntropy_submodularity (π := ρ) <|
+    (h1.prod (h2.prod (h1.image h₁))).subset fun t ht ↦ by
+      obtain ⟨ω, hω, rfl⟩ := (PMF.mem_support_map_iff _ p t).1 ht
+      exact ⟨(PMF.mem_support_map_iff f₁ p _).2 ⟨ω, hω, rfl⟩,
+        (PMF.mem_support_map_iff f₂ p _).2 ⟨ω, hω, rfl⟩,
+        ⟨f₁ ω, (PMF.mem_support_map_iff f₁ p _).2 ⟨ω, hω, rfl⟩, rfl⟩⟩
+  have hρ : pmfEntropy ρ = pmfEntropy (p.map fun ω ↦ (f₁ ω, f₂ ω)) :=
+    (show ρ = (p.map fun ω ↦ (f₁ ω, f₂ ω)).map fun q ↦ (q.1, q.2, h₁ q.1) by
+      rw [PMF.map_comp]; rfl) ▸ pmfEntropy_map_of_injOn fun _ _ _ _ h ↦
+        Prod.ext (Prod.mk.inj h).1 (Prod.mk.inj (Prod.mk.inj h).2).1
+  have hf1 : pmfEntropy (ρ.map fun x ↦ (x.1, x.2.2)) = pmfEntropy (p.map f₁) :=
+    (show ρ.map (fun x ↦ (x.1, x.2.2)) = (p.map f₁).map fun b ↦ (b, h₁ b) by
+      rw [PMF.map_comp, PMF.map_comp]; rfl) ▸
+      pmfEntropy_map_of_injOn fun _ _ _ _ h ↦ (Prod.mk.inj h).1
+  have hf2 : pmfEntropy (ρ.map fun x ↦ (x.2.1, x.2.2)) = pmfEntropy (p.map f₂) :=
+    (show ρ.map (fun x ↦ (x.2.1, x.2.2)) = (p.map f₂).map fun c ↦ (c, h₂ c) by
+      classical
+      rw [PMF.map_comp, PMF.map_comp]; ext y; rw [PMF.map_apply, PMF.map_apply]
+      refine tsum_congr fun ω ↦ ?_
+      by_cases hω : p ω = 0 <;> [simp [hω]; simp [heq ω ((p.mem_support_iff ω).2 hω)]]) ▸
+      pmfEntropy_map_of_injOn fun _ _ _ _ h ↦ (Prod.mk.inj h).1
+  rwa [hρ, show ρ.map (fun x ↦ x.2.2) = p.map (h₁ ∘ f₁) by rw [PMF.map_comp]; rfl, hf1, hf2] at hsub
+
 end PMFEntropy
 
 section PMFKLDiv
@@ -584,7 +651,7 @@ variable {α : Type*}
 /-- Real-valued Kullback–Leibler divergence $D_{\mathrm{KL}}(p \Vert q) \in [0, \infty)$ between
 two probability mass functions on an arbitrary type $\alpha$, defined via Mathlib's
 `InformationTheory.klDiv` with the discrete measurable space `⊤`. -/
-def pmfKLDiv (p q : PMF α) : ℝ :=
+@[expose] def pmfKLDiv (p q : PMF α) : ℝ :=
   (@klDiv α ⊤ (@PMF.toMeasure α ⊤ p) (@PMF.toMeasure α ⊤ q)).toReal
 
 /-- Definitional unfolding of `pmfKLDiv`. -/
@@ -682,15 +749,15 @@ theorem sum_abs_sub_le_sqrt_two_mul_pmfKLDiv {p q : PMF α} {s : Finset α}
     ∑ x ∈ s, |(p x).toReal - (q x).toReal| ≤ Real.sqrt (2 * pmfKLDiv p q) := by
   let _ : MeasurableSpace s := ⊤
   have _ : MeasurableSingletonClass s := ⟨fun _ ↦ trivial⟩
-  let p' : PMF s := PMF.ofFintype (fun x : s ↦ p x.1) (by
+  let p' : PMF s := PMF.ofFintype (fun x : s ↦ p x.val) (by
     rw [← p.tsum_coe, tsum_eq_sum (s := s) fun x hx ↦ (p.apply_eq_zero_iff x).2 fun h ↦ hx (hp h),
       ← Finset.sum_attach s]; rfl)
-  let q' : PMF s := PMF.ofFintype (fun x : s ↦ q x.1) (by
+  let q' : PMF s := PMF.ofFintype (fun x : s ↦ q x.val) (by
     rw [← q.tsum_coe, tsum_eq_sum (s := s) fun x hx ↦ (q.apply_eq_zero_iff x).2 fun h ↦ hx (hq h),
       ← Finset.sum_attach s]; rfl)
   have hp'_sub : p'.support ⊆ q'.support := fun x hx ↦ by
     simpa [p', q', PMF.mem_support_iff] using
-      hsub ((p.mem_support_iff x.1).2 (by simpa [p'] using hx))
+      hsub ((p.mem_support_iff x.val).2 (by simpa [p'] using hx))
   have hp'_univ : p'.support ⊆ ((Finset.univ : Finset s) : Set s) := by simp
   have hkl_eq : pmfKLDiv p' q' = pmfKLDiv p q := by
     rw [pmfKLDiv_eq_sum_finset hp'_univ hp'_sub, pmfKLDiv_eq_sum_finset hp hsub,
@@ -795,7 +862,7 @@ variable {G : Type*}
 
 /-- **Entropic Ruzsa distance** $d_{\mathrm{ent}}(p, q) = H(X - Y) - \frac{1}{2}(H(X) + H(Y))$
 for independent $X \sim p$ and $Y \sim q$. -/
-def entropicRuzsaDist [Sub G] (p q : PMF G) : ℝ :=
+@[expose] def entropicRuzsaDist [Sub G] (p q : PMF G) : ℝ :=
   pmfEntropy (p.subConv q) - (pmfEntropy p + pmfEntropy q) / 2
 
 /-- Definitional unfolding of `entropicRuzsaDist`. -/
@@ -804,7 +871,7 @@ lemma entropicRuzsaDist_def [Sub G] (p q : PMF G) :
 
 /-- **Entropic doubling constant** $\sigma_{\mathrm{ent}}[p] = \exp(H(X_1 + X_2) - H(X))$ for
 independent copies $X_1, X_2 \sim p$. -/
-def entropicDoubling [Add G] (p : PMF G) : ℝ :=
+@[expose] def entropicDoubling [Add G] (p : PMF G) : ℝ :=
   Real.exp (pmfEntropy (p.addConv p) - pmfEntropy p)
 
 /-- Definitional unfolding of `entropicDoubling`. -/
@@ -813,7 +880,7 @@ lemma entropicDoubling_def [Add G] (p : PMF G) :
 
 /-- **Entropic doubling constant of a nonempty finset**
 $\sigma_{\mathrm{ent}}[A] = \sigma_{\mathrm{ent}}[U_A]$. -/
-def entropicDoublingFinset [Add G] (A : Finset G) (hA : A.Nonempty) : ℝ :=
+@[expose] def entropicDoublingFinset [Add G] (A : Finset G) (hA : A.Nonempty) : ℝ :=
   entropicDoubling (PMF.uniformFinset A hA)
 
 /-- Definitional unfolding of `entropicDoublingFinset`. -/
@@ -822,7 +889,7 @@ lemma entropicDoublingFinset_def [Add G] (A : Finset G) (hA : A.Nonempty) :
 
 /-- **Maximal entropic Ruzsa distance** $d^*_{\mathrm{ent}}(p, q)$, taking the supremum of
 $H(X' - Y') - \frac{1}{2}(H(X') + H(Y'))$ over all couplings $(X', Y')$ with marginals $p, q$. -/
-def maxEntropicRuzsaDist [Sub G] (p q : PMF G) : ℝ :=
+@[expose] def maxEntropicRuzsaDist [Sub G] (p q : PMF G) : ℝ :=
   sSup {r : ℝ | ∃ π : PMF (G × G), π.map Prod.fst = p ∧ π.map Prod.snd = q ∧
     r = pmfEntropy (π.map fun xy ↦ xy.1 - xy.2) - (pmfEntropy p + pmfEntropy q) / 2}
 
@@ -1030,6 +1097,44 @@ theorem maxEntropicRuzsaDist_le_three_mul {p q : PMF G}
   have h2 := entropicRuzsaDist_triangle hq hp hq
   rw [entropicRuzsaDist_comm q p] at h2; linarith
 
+/-- Entropic Ruzsa distance is invariant under additive group isomorphisms. -/
+theorem entropicRuzsaDist_map_addEquiv {H : Type*} [AddCommGroup H] (e : G ≃+ H) (p q : PMF G) :
+    entropicRuzsaDist (p.map e) (q.map e) = entropicRuzsaDist p q := by
+  rw [entropicRuzsaDist_def, entropicRuzsaDist_def, ← PMF.map_subConv_hom (map_sub e),
+    pmfEntropy_map_of_injOn e.injective.injOn, pmfEntropy_map_of_injOn e.injective.injOn,
+    pmfEntropy_map_of_injOn e.injective.injOn]
+
+/-- **Kaimanovich–Vershik sum perturbation bound**: for finitely supported `p, q, r : PMF G`,
+$d_{\mathrm{ent}}(p, q + r) - d_{\mathrm{ent}}(p, q) \le \frac{1}{2}(H(q + r) - H(q))$. -/
+theorem entropicRuzsaDist_addConv_sub_le {p q r : PMF G}
+    (hp : p.support.Finite) (hq : q.support.Finite) (hr : r.support.Finite) :
+    entropicRuzsaDist p (q.addConv r) - entropicRuzsaDist p q ≤
+      (pmfEntropy (q.addConv r) - pmfEntropy q) / 2 := by
+  let P : PMF ((G × G) × G) := (p.prod q).prod r
+  have h1 : P.map (fun t ↦ (t.1.1 - t.1.2, t.2)) = (p.subConv q).prod r := by
+    change P.map (Prod.map (fun u : G × G ↦ u.1 - u.2) id) = _; rw [PMF.prod_map, PMF.map_id]; rfl
+  have h2 : P.map (fun t ↦ (t.1.1, t.1.2 + t.2)) = p.prod (q.addConv r) := by
+    rw [PMF.addConv_def, ← PMF.map_id p, ← PMF.prod_map, ← PMF.prod_assoc p q r, PMF.map_comp]; rfl
+  have hsub := pmfEntropy_submodularity_of_eq P
+    (fun t ↦ (t.1.1 - t.1.2, t.2)) (fun t ↦ (t.1.1, t.1.2 + t.2))
+    (fun u ↦ u.1 - u.2) (fun v ↦ v.1 - v.2)
+    (by rw [h1, PMF.support_prod]; exact (PMF.finite_support_subConv hp hq).prod hr)
+    (by rw [h2, PMF.support_prod]; exact hp.prod (PMF.finite_support_addConv hq hr))
+    (fun t _ ↦ by dsimp; abel)
+  have hinj : Function.Injective fun t : (G × G) × G ↦
+      ((t.1.1 - t.1.2, t.2), (t.1.1, t.1.2 + t.2)) := by
+    rintro ⟨⟨x₁, y₁⟩, z₁⟩ ⟨⟨x₂, y₂⟩, z₂⟩ h
+    obtain ⟨⟨hxy, rfl⟩, ⟨rfl, _⟩⟩ := by simpa [Prod.ext_iff] using h
+    exact Prod.ext (Prod.ext rfl (sub_right_inj.1 hxy)) rfl
+  have hcom : P.map ((fun u : G × G ↦ u.1 - u.2) ∘ fun t ↦ (t.1.1 - t.1.2, t.2)) =
+      p.subConv (q.addConv r) := by
+    rw [PMF.subConv_def, ← h2, PMF.map_comp]; congr 1; funext t; dsimp; abel
+  have hpq : (p.prod q).support.Finite := by rw [PMF.support_prod]; exact hp.prod hq
+  rw [pmfEntropy_map_of_injOn hinj.injOn, pmfEntropy_prod hpq hr, pmfEntropy_prod hp hq,
+    h1, h2, hcom, pmfEntropy_prod (PMF.finite_support_subConv hp hq) hr,
+    pmfEntropy_prod hp (PMF.finite_support_addConv hq hr)] at hsub
+  rw [entropicRuzsaDist_def, entropicRuzsaDist_def]; linarith
+
 end EntropicRuzsaProperties
 
 section SubgroupFormulas
@@ -1040,33 +1145,73 @@ private lemma uniformFinset_subgroup_map_neg (H : AddSubgroup G) (H_fin : Finset
     (hH : (H : Set G) = (H_fin : Set G)) (hHne : H_fin.Nonempty) :
     (PMF.uniformFinset H_fin hHne).map Neg.neg = PMF.uniformFinset H_fin hHne := by
   classical
-  ext g
-  rw [PMF.map_apply, tsum_eq_single (-g) fun x hx ↦ by
+  ext g; rw [PMF.map_apply, tsum_eq_single (-g) fun x hx ↦ by
     simp [show g ≠ -x from fun h ↦ hx (by rw [h, neg_neg])]]
-  simp only [neg_neg, ite_true, PMF.uniformFinset_apply]
   have hmem : -g ∈ H_fin ↔ g ∈ H_fin := by
-    rw [← Finset.mem_coe, ← Finset.mem_coe, ← hH, SetLike.mem_coe, SetLike.mem_coe]
-    exact H.neg_mem_iff
+    simp_rw [← Finset.mem_coe, ← hH, SetLike.mem_coe]; exact H.neg_mem_iff
   by_cases hg : g ∈ H_fin <;> simp [hg, hmem]
+
+/-- Difference convolution of uniform laws on finite subgroups `H₁, H₂ ≤ G` is uniform on
+`H₁ ⊔ H₂`. -/
+theorem subConv_uniformFinset_subgroup (H₁ H₂ : AddSubgroup G) (H₁_fin H₂_fin Hsup_fin : Finset G)
+    (h1 : (H₁ : Set G) = H₁_fin) (h2 : (H₂ : Set G) = H₂_fin)
+    (hsup : ((H₁ ⊔ H₂ : AddSubgroup G) : Set G) = Hsup_fin)
+    (h1ne : H₁_fin.Nonempty) (h2ne : H₂_fin.Nonempty) (hsupne : Hsup_fin.Nonempty) :
+    (PMF.uniformFinset H₁_fin h1ne).subConv (PMF.uniformFinset H₂_fin h2ne) =
+      PMF.uniformFinset Hsup_fin hsupne := by
+  classical
+  set p := (PMF.uniformFinset H₁_fin h1ne).subConv (PMF.uniformFinset H₂_fin h2ne)
+  have hzero : ∀ x ∉ Hsup_fin, p x = 0 := fun x hx ↦ (p.apply_eq_zero_iff x).2 fun hm ↦ hx <| by
+    rw [PMF.support_subConv, PMF.support_uniformFinset, PMF.support_uniformFinset] at hm
+    obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_sub.1 hm
+    rw [← Finset.mem_coe, ← hsup, SetLike.mem_coe]
+    exact sub_mem ((le_sup_left : H₁ ≤ H₁ ⊔ H₂) (by rwa [← SetLike.mem_coe, h1]))
+      ((le_sup_right : H₂ ≤ H₁ ⊔ H₂) (by rwa [← SetLike.mem_coe, h2]))
+  have hconst : ∀ x ∈ Hsup_fin, p x = p 0 := fun x hx ↦ by
+    obtain ⟨a₁, ha₁, a₂, ha₂, rfl⟩ := AddSubgroup.mem_sup.1 (by rwa [← SetLike.mem_coe, hsup])
+    rw [PMF.subConv_apply, PMF.subConv_apply, ← (Equiv.addRight a₁).tsum_eq]
+    refine tsum_congr fun y ↦ ?_
+    have h1i : y + a₁ ∈ H₁_fin ↔ y ∈ H₁_fin := by
+      simp_rw [← Finset.mem_coe, ← h1, SetLike.mem_coe]; exact H₁.add_mem_cancel_right ha₁
+    have h2i : y + a₁ - (a₁ + a₂) ∈ H₂_fin ↔ y ∈ H₂_fin := by
+      rw [show y + a₁ - (a₁ + a₂) = y - a₂ by abel, sub_eq_add_neg]
+      simp_rw [← Finset.mem_coe, ← h2, SetLike.mem_coe]
+      exact H₂.add_mem_cancel_right (H₂.neg_mem ha₂)
+    rw [sub_zero]; by_cases hy1 : y ∈ H₁_fin <;> by_cases hy2 : y ∈ H₂_fin <;>
+      simp [hy1, hy2, h1i, h2i, PMF.uniformFinset_apply]
+  have hp0 : p 0 = (#Hsup_fin : ℝ≥0∞)⁻¹ := by
+    have hsum : (#Hsup_fin : ℝ≥0∞) * p 0 = 1 := by
+      rw [← p.tsum_coe, tsum_eq_sum (s := Hsup_fin) hzero, Finset.sum_congr rfl hconst,
+        Finset.sum_const, nsmul_eq_mul]
+    have hne : (#Hsup_fin : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hsupne.card_pos.ne'
+    exact (ENNReal.mul_right_inj hne (ENNReal.natCast_ne_top _)).1
+      (hsum.trans (ENNReal.mul_inv_cancel hne (ENNReal.natCast_ne_top _)).symm)
+  ext x; by_cases hx : x ∈ Hsup_fin
+  · rw [hconst x hx, hp0, PMF.uniformFinset_apply_of_mem hsupne hx]
+  · rw [hzero x hx, PMF.uniformFinset_apply_of_notMem hsupne hx]
+
+/-- Additive convolution of uniform laws on finite subgroups `H₁, H₂ ≤ G` is uniform on
+`H₁ ⊔ H₂`. -/
+theorem addConv_uniformFinset_subgroup (H₁ H₂ : AddSubgroup G) (H₁_fin H₂_fin Hsup_fin : Finset G)
+    (h1 : (H₁ : Set G) = H₁_fin) (h2 : (H₂ : Set G) = H₂_fin)
+    (hsup : ((H₁ ⊔ H₂ : AddSubgroup G) : Set G) = Hsup_fin)
+    (h1ne : H₁_fin.Nonempty) (h2ne : H₂_fin.Nonempty) (hsupne : Hsup_fin.Nonempty) :
+    (PMF.uniformFinset H₁_fin h1ne).addConv (PMF.uniformFinset H₂_fin h2ne) =
+      PMF.uniformFinset Hsup_fin hsupne := by
+  rw [← uniformFinset_subgroup_map_neg H₂ H₂_fin h2 h2ne, ← PMF.subConv_eq_addConv_neg,
+    subConv_uniformFinset_subgroup H₁ H₂ H₁_fin H₂_fin Hsup_fin h1 h2 hsup h1ne h2ne hsupne]
 
 private lemma uniformFinset_subgroup_map_mk (H : AddSubgroup G) (H_fin : Finset G)
     (hH : (H : Set G) = (H_fin : Set G)) (hHne : H_fin.Nonempty) :
     (PMF.uniformFinset H_fin hHne).map (QuotientAddGroup.mk' H) = PMF.pure 0 := by
-  have hsub : (PMF.uniformFinset H_fin hHne).support ⊆
-      {g : G | QuotientAddGroup.mk' H g = 0} := fun g hg ↦ by
-    rw [PMF.support_uniformFinset, ← hH] at hg; exact (QuotientAddGroup.eq_zero_iff g).2 hg
   classical
-  ext y; rw [PMF.map_apply, PMF.pure_apply]
-  by_cases hy : y = 0
-  · subst hy; rw [ite_eq_left rfl, ← (PMF.uniformFinset H_fin hHne).tsum_coe]
-    refine tsum_congr fun g ↦ ?_
-    by_cases hg : g ∈ (PMF.uniformFinset H_fin hHne).support
-    · have h0 : QuotientAddGroup.mk' H g = 0 := hsub hg; simp [h0]
-    · simp [(PMF.apply_eq_zero_iff _ g).2 hg]
-  · rw [ite_eq_right hy]; refine (tsum_congr fun g ↦ ?_).trans tsum_zero
-    by_cases hg : g ∈ (PMF.uniformFinset H_fin hHne).support
-    · have h0 : QuotientAddGroup.mk' H g = 0 := hsub hg; simp [h0, hy]
-    · simp [(PMF.apply_eq_zero_iff _ g).2 hg]
+  rw [← PMF.map_const (PMF.uniformFinset H_fin hHne) (0 : G ⧸ H)]; ext y
+  simp only [PMF.map_apply]; refine tsum_congr fun g ↦ ?_
+  by_cases hg : g ∈ H_fin
+  · have h0 : QuotientAddGroup.mk' H g = 0 :=
+      (QuotientAddGroup.eq_zero_iff g).2 (by rwa [← SetLike.mem_coe, hH])
+    rw [h0]; rfl
+  · simp [PMF.uniformFinset_apply_of_notMem hHne hg]
 
 /-- Adding an independent uniform random variable on a finite subgroup `H` gives
 $H(p + U_H) = H(\pi(p)) + \log |H|$, where $\pi : G \to G / H$ is the quotient homomorphism. -/
@@ -1323,48 +1468,31 @@ theorem entropicRuzsaDist_pair_int_pos :
       Set.mem_singleton_iff] at ha hb
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
   have hval : ∀ z : ℤ, (u.subConv u z).toReal =
-      ((if z = -1 then (1 : ℝ) else 0) + (if z = 0 then 2 else 0) +
-        (if z = 1 then 1 else 0)) / 4 := fun z ↦ by
-    have htsum : u.subConv u z = u 0 * u (0 - z) + u 1 * u (1 - z) := by
-      rw [PMF.subConv_apply, tsum_eq_sum (s := A) fun x hx ↦ by
-          simp [(u.apply_eq_zero_iff x).2 (by simpa [u] using hx)],
-        Finset.sum_pair (by decide : (0 : ℤ) ≠ 1)]
-    have hu : ∀ t : ℤ, (u t).toReal = if t = 0 ∨ t = 1 then (2 : ℝ)⁻¹ else 0 := fun t ↦ by
-      by_cases ht : t ∈ A
-      · have h01 : t = 0 ∨ t = 1 := by simpa [A] using ht
-        rw [PMF.uniformFinset_apply_of_mem hA ht, hAcard, ENNReal.toReal_inv,
-          ENNReal.toReal_natCast, ite_eq_left h01]; norm_num
-      · have h01 : ¬ (t = 0 ∨ t = 1) := by simpa [A] using ht
-        rw [PMF.uniformFinset_apply_of_notMem hA ht, ENNReal.toReal_zero, ite_eq_right h01]
-    rw [htsum, ENNReal.toReal_add (ENNReal.mul_ne_top (u.apply_ne_top _) (u.apply_ne_top _))
+      (u 0).toReal * (u (-z)).toReal + (u 1).toReal * (u (1 - z)).toReal := fun z ↦ by
+    rw [PMF.subConv_apply, tsum_eq_sum (s := A) fun x hx ↦ by
+        simp [(u.apply_eq_zero_iff x).2 (by simpa [u] using hx)],
+      Finset.sum_pair (by decide : (0 : ℤ) ≠ 1), zero_sub,
+      ENNReal.toReal_add (ENNReal.mul_ne_top (u.apply_ne_top _) (u.apply_ne_top _))
         (ENNReal.mul_ne_top (u.apply_ne_top _) (u.apply_ne_top _)),
-      ENNReal.toReal_mul, ENNReal.toReal_mul, hu 0, hu 1, hu (0 - z), hu (1 - z),
-      ite_eq_left (Or.inl rfl), ite_eq_left (Or.inr rfl)]
-    rcases eq_or_ne z (-1) with rfl | hz1
-    · norm_num
-    · rcases eq_or_ne z 0 with rfl | hz0
-      · norm_num
-      · rcases eq_or_ne z 1 with rfl | hzp1
-        · norm_num
-        · have hmz : ¬ (-z = 1) := by omega
-          have h1z : ¬ (1 - z = 0) := by omega
-          have h1z1 : ¬ (1 - z = 1) := by omega
-          simp [hz1, hz0, hzp1, hmz, h1z, h1z1]
+      ENNReal.toReal_mul, ENNReal.toReal_mul]
+  have hu : ∀ t : ℤ, (u t).toReal = if t = 0 ∨ t = 1 then (2 : ℝ)⁻¹ else 0 := fun t ↦ by
+    by_cases ht : t ∈ A
+    · rw [PMF.uniformFinset_apply_of_mem hA ht, hAcard, ENNReal.toReal_inv,
+        ENNReal.toReal_natCast, ite_eq_left (by simpa [A] using ht)]; norm_num
+    · rw [PMF.uniformFinset_apply_of_notMem hA ht, ENNReal.toReal_zero,
+        ite_eq_right (by simpa [A] using ht)]
   have hHsub : pmfEntropy (u.subConv u) = (3 / 2 : ℝ) * Real.log 2 := by
     rw [pmfEntropy_eq_sum_finset hsupp,
       Finset.sum_insert (by decide : (-1 : ℤ) ∉ ({0, 1} : Finset ℤ)),
       Finset.sum_pair (by decide : (0 : ℤ) ≠ 1), hval (-1), hval 0, hval 1]
+    simp only [hu, Real.negMulLog]; norm_num
     have h4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
-    simp only [Real.negMulLog]; norm_num
     rw [Real.log_div (by norm_num) (by norm_num), Real.log_div (by norm_num) (by norm_num),
       Real.log_one, h4]; ring
   rw [entropicRuzsaDist_def, hHsub, pmfEntropy_uniformFinset A hA, hAcard]
   have hlog2 : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
   push_cast; linarith
-
 end Witnesses
-
 end InformationTheory
-
 end

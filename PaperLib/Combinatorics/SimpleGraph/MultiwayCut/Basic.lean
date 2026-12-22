@@ -76,6 +76,8 @@ This module develops foundational graph-cut infrastructure on finite undirected 
   DOI `10.1002/net.3230210106`.
 - G. Călinescu, H. Karloff, and Y. Rabani, *An Improved Approximation Algorithm for Multiway Cut*,
   J. Comput. System Sci. 60 (2000), no. 3, 564–574, DOI `10.1006/jcss.1999.1687`.
+* Sihong Shao, Chuan Yang, *A Parallel Evolutionary Algorithm Framework for Graph $k$-CUT
+  Problems*, arXiv:2607.17158 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -822,10 +824,10 @@ theorem cutEdgeDist_triangle (G : SimpleGraph V) [Fintype V] [DecidableEq V]
 `S : Set V`. -/
 @[expose]
 def induceLabel (S : Set V) (label : V → Fin k) (v : S) : Fin k :=
-  label v.1
+  label v.val
 
 lemma induceLabel_def (S : Set V) (label : V → Fin k) (v : S) :
-    induceLabel S label v = label v.1 := rfl
+    induceLabel S label v = label v.val := rfl
 
 /-- Induced pair weight on `Sym2 S` pulled back along `Subtype.val`. -/
 @[expose]
@@ -837,7 +839,7 @@ lemma induceWeight_def (S : Set V) (w : Sym2 V → R) (e : Sym2 S) :
 
 @[simp, grind =]
 lemma induceWeight_mk (S : Set V) (w : Sym2 V → R) (u v : S) :
-    induceWeight S w s(u, v) = w s(u.1, v.1) := rfl
+    induceWeight S w s(u, v) = w s(u.val, v.val) := rfl
 
 lemma cutValue_induce_eq [DecidableEq V] (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
     (w : Sym2 V → R) [AddCommMonoid R] (S : Finset V) (label : V → Fin k) :
@@ -854,8 +856,8 @@ lemma cutValue_induce_eq [DecidableEq V] (G : SimpleGraph V) [Fintype V] [Decida
       simp only [Finset.mem_filter, Sym2.map_mk, mem_multiCutEdges_mk_iff]
       refine ⟨he, fun x hx ↦ ?_⟩
       rcases Sym2.mem_iff.mp hx with rfl | rfl
-      · exact u.2
-      · exact v.2
+      · exact u.property
+      · exact v.property
   · intro e₁ _ e₂ _ heq
     exact Sym2.map.injective Subtype.val_injective heq
   · intro e he
@@ -883,7 +885,7 @@ theorem exists_cutValue_identity_finFour :
     ∃ (G : SimpleGraph (Fin 4)) (_ : DecidableRel G.Adj) (l : Fin 4 → Fin 2),
       IsProperCut l ∧ cutValue G (fun _ ↦ (1 : ℕ)) l = 4 ∧
       ∑ p : Fin 2, cutBoundary G (fun _ ↦ (1 : ℕ)) (segment l p) = 8 := by
-  let l : Fin 4 → Fin 2 := fun v ↦ if v.1 < 2 then 0 else 1
+  let l : Fin 4 → Fin 2 := fun v ↦ if v.val < 2 then 0 else 1
   have hval : cutValue (⊤ : SimpleGraph (Fin 4)) (fun _ ↦ (1 : ℕ)) l = 4 := by decide
   refine ⟨⊤, inferInstance, l, ?_, hval, ?_⟩
   · rw [isProperCut_iff_surjective]

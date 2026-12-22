@@ -81,6 +81,8 @@ objectives over finite sets:
   Applications* (2nd ed.), Springer, 2011, doi:10.1007/978-0-387-68276-1.
 - George L. Nemhauser, Laurence A. Wolsey, *Integer and Combinatorial Optimization*, Wiley, 1988,
   doi:10.1002/9781118627372.
+* Douglas Alem, Aakil M. Caunhye, Alfredo Moreno, *Revisiting Gini for equitable humanitarian
+  logistics*, arXiv:2106.12686 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,15 +110,16 @@ theorem sortedOnFinset_def (S : Finset α) (c : α → ℝ) :
 /-- Enumeration invariance on `Fin S.card`: sorting along any `e : Fin S.card ≃ S` yields
 `sortedOnFinset S c`. -/
 theorem incSort_comp_equiv_card (S : Finset α) (c : α → ℝ) (e : Fin S.card ≃ S) :
-    TauCeti.incSort (fun i ↦ c (e i).1) = sortedOnFinset S c := by
-  have hcomp : (fun i ↦ c (e i).1) = (fun k ↦ c (S.equivFin.symm k).1) ∘ e.trans S.equivFin := by
+    TauCeti.incSort (fun i ↦ c (e i).val) = sortedOnFinset S c := by
+  have hcomp : (fun i ↦ c (e i).val) =
+    (fun k ↦ c (S.equivFin.symm k).val) ∘ e.trans S.equivFin := by
     ext i; simp
   rw [hcomp, TauCeti.incSort_comp_perm, sortedOnFinset_def]
 
 /-- Enumeration invariance for `hm : S.card = m`: sorting along any `e : Fin m ≃ S` equals
 `sortedOnFinset S c ∘ finCongr hm.symm`. -/
 theorem incSort_comp_equiv {m : ℕ} (S : Finset α) (c : α → ℝ) (hm : S.card = m) (e : Fin m ≃ S) :
-    TauCeti.incSort (fun i ↦ c (e i).1) = sortedOnFinset S c ∘ finCongr hm.symm := by
+    TauCeti.incSort (fun i ↦ c (e i).val) = sortedOnFinset S c ∘ finCongr hm.symm := by
   cases hm; rw [finCongr_refl, Equiv.coe_refl, Function.comp_id]
   exact incSort_comp_equiv_card S c e
 
@@ -129,19 +132,19 @@ theorem sortedOnFinset_monotone (S : Finset α) (c : α → ℝ) : Monotone (sor
 theorem sum_sortedOnFinset (S : Finset α) (c : α → ℝ) :
     ∑ j : Fin S.card, sortedOnFinset S c j = ∑ a ∈ S, c a := by
   rw [sortedOnFinset_def, TauCeti.sum_incSort,
-    Fintype.sum_equiv S.equivFin.symm _ (fun a : S ↦ c a.1) fun _ ↦ rfl, Finset.sum_coe_sort]
+    Fintype.sum_equiv S.equivFin.symm _ (fun a : S ↦ c a.val) fun _ ↦ rfl, Finset.sum_coe_sort]
 
 /-- Every coordinate of `sortedOnFinset S c` equals `c a` for some `a ∈ S`. -/
 theorem sortedOnFinset_mem_image (S : Finset α) (c : α → ℝ) (j : Fin S.card) :
     ∃ a ∈ S, sortedOnFinset S c j = c a := by
   rw [sortedOnFinset_def, TauCeti.incSort_def]
-  exact ⟨(S.equivFin.symm (Tuple.sort (fun i ↦ c (S.equivFin.symm i).1) j)).1,
-    (S.equivFin.symm _).2, rfl⟩
+  exact ⟨(S.equivFin.symm (Tuple.sort (fun i ↦ c (S.equivFin.symm i).val) j)).val,
+    (S.equivFin.symm _).property, rfl⟩
 
 /-- Every value `c a` for `a ∈ S` appears in `sortedOnFinset S c`. -/
 theorem exists_eq_sortedOnFinset_of_mem (S : Finset α) (c : α → ℝ) {a : α} (ha : a ∈ S) :
     ∃ j : Fin S.card, sortedOnFinset S c j = c a := by
-  refine ⟨(Tuple.sort (fun i ↦ c (S.equivFin.symm i).1)).symm (S.equivFin ⟨a, ha⟩), ?_⟩
+  refine ⟨(Tuple.sort (fun i ↦ c (S.equivFin.symm i).val)).symm (S.equivFin ⟨a, ha⟩), ?_⟩
   rw [sortedOnFinset_def, TauCeti.incSort_def]; simp
 
 /-- Uniform lower bounds on `S` transfer to every coordinate of `sortedOnFinset S c`. -/
@@ -275,7 +278,7 @@ theorem IsBinaryRankMatrix.eq_zero_of_rank_ne {S : Finset α} {O : α → Fin m 
 
 /-- Every rank `j : Fin m` is assigned to a unique element `a : S` with `O a.1 j = 1`. -/
 theorem IsBinaryRankMatrix.existsUnique_elem {S : Finset α} {O : α → Fin m → ℝ}
-    (hO : IsBinaryRankMatrix S O) (j : Fin m) : ∃! a : S, O a.1 j = 1 := by
+    (hO : IsBinaryRankMatrix S O) (j : Fin m) : ∃! a : S, O a.val j = 1 := by
   classical
   have hex : ∃ a ∈ S, O a j = 1 := by
     by_contra hnone; push Not at hnone
@@ -309,74 +312,74 @@ unique element `a ∈ S` with `O a j = 1`. -/
 noncomputable def rankEquivOfBinaryMatrix {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) : Fin m ≃ S where
   toFun j := (hO.existsUnique_elem j).choose
-  invFun a := (hO.existsUnique_rank a.2).choose
-  left_inv j := ((hO.existsUnique_rank ((hO.existsUnique_elem j).choose).2).choose_spec.2 j
+  invFun a := (hO.existsUnique_rank a.property).choose
+  left_inv j := ((hO.existsUnique_rank ((hO.existsUnique_elem j).choose).property).choose_spec.2 j
     (hO.existsUnique_elem j).choose_spec.1).symm
   right_inv a := ((hO.existsUnique_elem _).choose_spec.2 a
-    (hO.existsUnique_rank a.2).choose_spec.1).symm
+    (hO.existsUnique_rank a.property).choose_spec.1).symm
 
 /-- For every `j : Fin m`, `O (rankEquivOfBinaryMatrix hO j).1 j = 1`. -/
 theorem rankEquivOfBinaryMatrix_apply_eq_one {S : Finset α} {O : α → Fin m → ℝ}
-    (hO : IsBinaryRankMatrix S O) (j : Fin m) : O (rankEquivOfBinaryMatrix hO j).1 j = 1 :=
+    (hO : IsBinaryRankMatrix S O) (j : Fin m) : O (rankEquivOfBinaryMatrix hO j).val j = 1 :=
   (hO.existsUnique_elem j).choose_spec.1
 
 /-- For `a ∈ S`, `O a j = 1 ↔ (rankEquivOfBinaryMatrix hO j).1 = a`. -/
 theorem matrix_eq_one_iff_rankEquiv {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) {a : α} (ha : a ∈ S) (j : Fin m) :
-    O a j = 1 ↔ (rankEquivOfBinaryMatrix hO j).1 = a :=
+    O a j = 1 ↔ (rankEquivOfBinaryMatrix hO j).val = a :=
   ⟨fun h1 ↦ congrArg Subtype.val ((hO.existsUnique_elem j).choose_spec.2 ⟨a, ha⟩ h1).symm,
     fun heq ↦ heq ▸ rankEquivOfBinaryMatrix_apply_eq_one hO j⟩
 
 /-- For `a ∈ S`, `O a j = 0 ↔ (rankEquivOfBinaryMatrix hO j).1 ≠ a`. -/
 theorem matrix_eq_zero_iff_rankEquiv {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) {a : α} (ha : a ∈ S) (j : Fin m) :
-    O a j = 0 ↔ (rankEquivOfBinaryMatrix hO j).1 ≠ a :=
+    O a j = 0 ↔ (rankEquivOfBinaryMatrix hO j).val ≠ a :=
   ⟨fun h0 heq ↦ by linarith [(matrix_eq_one_iff_rankEquiv hO ha j).mpr heq],
-    fun hne ↦ hO.eq_zero_of_elem_ne (rankEquivOfBinaryMatrix hO j).2 ha
+    fun hne ↦ hO.eq_zero_of_elem_ne (rankEquivOfBinaryMatrix hO j).property ha
       (rankEquivOfBinaryMatrix_apply_eq_one hO j) (Ne.symm hne)⟩
 
 /-- For every `a : S`, `O a.1 ((rankEquivOfBinaryMatrix hO).symm a) = 1`. -/
 theorem matrix_apply_symm_rankEquiv {S : Finset α} {O : α → Fin m → ℝ}
-    (hO : IsBinaryRankMatrix S O) (a : S) : O a.1 ((rankEquivOfBinaryMatrix hO).symm a) = 1 :=
-  (matrix_eq_one_iff_rankEquiv hO a.2 _).mpr (by simp)
+    (hO : IsBinaryRankMatrix S O) (a : S) : O a.val ((rankEquivOfBinaryMatrix hO).symm a) = 1 :=
+  (matrix_eq_one_iff_rankEquiv hO a.property _).mpr (by simp)
 
 /-- For `a : S` and `j : Fin m`, `(rankEquivOfBinaryMatrix hO).symm a = j ↔ O a.1 j = 1`. -/
 theorem rankEquiv_symm_eq_iff {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (a : S) (j : Fin m) :
-    (rankEquivOfBinaryMatrix hO).symm a = j ↔ O a.1 j = 1 := by
-  rw [Equiv.symm_apply_eq, matrix_eq_one_iff_rankEquiv hO a.2 j, Subtype.ext_iff, eq_comm]
+    (rankEquivOfBinaryMatrix hO).symm a = j ↔ O a.val j = 1 := by
+  rw [Equiv.symm_apply_eq, matrix_eq_one_iff_rankEquiv hO a.property j, Subtype.ext_iff, eq_comm]
 
 /-- Binary rank assignment matrix constructed from any bijection `e : Fin m ≃ S`. -/
 noncomputable def binaryRankMatrixOfEquiv {S : Finset α} (e : Fin m ≃ S) : α → Fin m → ℝ := by
   classical
-  exact fun a j ↦ if (e j).1 = a then 1 else 0
+  exact fun a j ↦ if (e j).val = a then 1 else 0
 
 /-- Definitional unfolding of `binaryRankMatrixOfEquiv`. -/
 theorem binaryRankMatrixOfEquiv_def {S : Finset α} (e : Fin m ≃ S) (a : α) (j : Fin m) :
-    binaryRankMatrixOfEquiv e a j = @ite ℝ ((e j).1 = a) (Classical.propDecidable _) 1 0 := by
+    binaryRankMatrixOfEquiv e a j = @ite ℝ ((e j).val = a) (Classical.propDecidable _) 1 0 := by
   rw [binaryRankMatrixOfEquiv]
 
 @[simp, grind =]
 theorem binaryRankMatrixOfEquiv_apply_self {S : Finset α} (e : Fin m ≃ S) (j : Fin m) :
-    binaryRankMatrixOfEquiv e (e j).1 j = 1 := by
+    binaryRankMatrixOfEquiv e (e j).val j = 1 := by
   classical
   simp [binaryRankMatrixOfEquiv]
 
 @[simp]
 theorem binaryRankMatrixOfEquiv_apply_of_ne {S : Finset α} (e : Fin m ≃ S) {a : α} {j : Fin m}
-    (hne : (e j).1 ≠ a) : binaryRankMatrixOfEquiv e a j = 0 := by
+    (hne : (e j).val ≠ a) : binaryRankMatrixOfEquiv e a j = 0 := by
   classical
   simp [binaryRankMatrixOfEquiv, hne]
 
 @[simp, grind =]
 theorem binaryRankMatrixOfEquiv_eq_one_iff {S : Finset α} (e : Fin m ≃ S) (a : α) (j : Fin m) :
-    binaryRankMatrixOfEquiv e a j = 1 ↔ (e j).1 = a := by
+    binaryRankMatrixOfEquiv e a j = 1 ↔ (e j).val = a := by
   classical
   simp [binaryRankMatrixOfEquiv]
 
 @[simp, grind =]
 theorem binaryRankMatrixOfEquiv_eq_zero_iff {S : Finset α} (e : Fin m ≃ S) (a : α) (j : Fin m) :
-    binaryRankMatrixOfEquiv e a j = 0 ↔ (e j).1 ≠ a := by
+    binaryRankMatrixOfEquiv e a j = 0 ↔ (e j).val ≠ a := by
   classical
   simp [binaryRankMatrixOfEquiv]
 
@@ -385,18 +388,18 @@ theorem binaryRankMatrixOfEquiv_isBinaryRankMatrix {S : Finset α} (e : Fin m �
     IsBinaryRankMatrix S (binaryRankMatrixOfEquiv e) := by
   classical
   refine ⟨fun a _ j ↦ ?_, fun a ha ↦ ?_, fun j ↦ ?_⟩
-  · by_cases h : (e j).1 = a <;> simp [binaryRankMatrixOfEquiv, h]
+  · by_cases h : (e j).val = a <;> simp [binaryRankMatrixOfEquiv, h]
   · have hrow : ∀ j : Fin m, binaryRankMatrixOfEquiv e a j =
         if j = e.symm ⟨a, ha⟩ then (1 : ℝ) else 0 := fun j ↦ by
       by_cases hj : j = e.symm ⟨a, ha⟩
       · subst hj; simp
-      · have hne : (e j).1 ≠ a := fun h ↦ hj ((e.symm_apply_eq.mpr (Subtype.ext h.symm)).symm)
+      · have hne : (e j).val ≠ a := fun h ↦ hj ((e.symm_apply_eq.mpr (Subtype.ext h.symm)).symm)
         simp [hj, hne]
     simp_rw [hrow]; simp
   · have hcol : ∀ a ∈ S, binaryRankMatrixOfEquiv e a j =
-        if (e j).1 = a then (1 : ℝ) else 0 := fun _ _ ↦ rfl
-    rw [Finset.sum_congr rfl hcol, Finset.sum_ite_eq S (e j).1 (fun _ ↦ (1 : ℝ))]
-    simp [(e j).2]
+        if (e j).val = a then (1 : ℝ) else 0 := fun _ _ ↦ rfl
+    rw [Finset.sum_congr rfl hcol, Finset.sum_ite_eq S (e j).val (fun _ ↦ (1 : ℝ))]
+    simp [(e j).property]
 
 @[simp, grind =]
 theorem rankEquivOfBinaryMatrix_binaryRankMatrixOfEquiv {S : Finset α} (e : Fin m ≃ S) :
@@ -409,7 +412,7 @@ theorem rankEquivOfBinaryMatrix_binaryRankMatrixOfEquiv {S : Finset α} (e : Fin
 theorem binaryRankMatrixOfEquiv_rankEquivOfBinaryMatrix {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) {a : α} (ha : a ∈ S) (j : Fin m) :
     binaryRankMatrixOfEquiv (rankEquivOfBinaryMatrix hO) a j = O a j := by
-  by_cases h : (rankEquivOfBinaryMatrix hO j).1 = a
+  by_cases h : (rankEquivOfBinaryMatrix hO j).val = a
   · rw [(binaryRankMatrixOfEquiv_eq_one_iff _ a j).mpr h,
       (matrix_eq_one_iff_rankEquiv hO ha j).mpr h]
   · rw [binaryRankMatrixOfEquiv_apply_of_ne _ h, (matrix_eq_zero_iff_rankEquiv hO ha j).mpr h]
@@ -418,29 +421,29 @@ theorem binaryRankMatrixOfEquiv_rankEquivOfBinaryMatrix {S : Finset α} {O : α 
 -/
 theorem IsBinaryRankMatrix.sum_mul_eq_apply_rankEquiv {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (c : α → ℝ) (j : Fin m) :
-    ∑ a ∈ S, c a * O a j = c (rankEquivOfBinaryMatrix hO j).1 := by
+    ∑ a ∈ S, c a * O a j = c (rankEquivOfBinaryMatrix hO j).val := by
   classical
-  rw [← Finset.add_sum_erase S (fun a ↦ c a * O a j) (rankEquivOfBinaryMatrix hO j).2]
-  have h1 : O (rankEquivOfBinaryMatrix hO j).1 j = 1 := rankEquivOfBinaryMatrix_apply_eq_one hO j
-  have hrest : ∑ a ∈ S.erase (rankEquivOfBinaryMatrix hO j).1, c a * O a j = 0 :=
+  rw [← Finset.add_sum_erase S (fun a ↦ c a * O a j) (rankEquivOfBinaryMatrix hO j).property]
+  have h1 : O (rankEquivOfBinaryMatrix hO j).val j = 1 := rankEquivOfBinaryMatrix_apply_eq_one hO j
+  have hrest : ∑ a ∈ S.erase (rankEquivOfBinaryMatrix hO j).val, c a * O a j = 0 :=
     Finset.sum_eq_zero fun a ha ↦ by
       have ha' := Finset.mem_erase.mp ha
-      rw [hO.eq_zero_of_elem_ne (rankEquivOfBinaryMatrix hO j).2 ha'.2 h1 ha'.1, mul_zero]
+      rw [hO.eq_zero_of_elem_ne (rankEquivOfBinaryMatrix hO j).property ha'.2 h1 ha'.1, mul_zero]
   rw [h1, mul_one, hrest, add_zero]
 
 /-- Under a binary rank matrix `O`, for `a ∈ S`,
 `∑ j : Fin m, c (rankEquivOfBinaryMatrix hO j).1 * O a j = c a`. -/
 theorem IsBinaryRankMatrix.sum_rank_mul_eq {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (c : α → ℝ) {a : α} (ha : a ∈ S) :
-    ∑ j : Fin m, c (rankEquivOfBinaryMatrix hO j).1 * O a j = c a := by
+    ∑ j : Fin m, c (rankEquivOfBinaryMatrix hO j).val * O a j = c a := by
   let j₀ : Fin m := (rankEquivOfBinaryMatrix hO).symm ⟨a, ha⟩
   rw [← Finset.add_sum_erase Finset.univ
-    (fun j ↦ c (rankEquivOfBinaryMatrix hO j).1 * O a j) (Finset.mem_univ j₀)]
+    (fun j ↦ c (rankEquivOfBinaryMatrix hO j).val * O a j) (Finset.mem_univ j₀)]
   have h1 : O a j₀ = 1 := matrix_apply_symm_rankEquiv hO ⟨a, ha⟩
   have hrest : ∑ j ∈ Finset.univ.erase j₀,
-      c (rankEquivOfBinaryMatrix hO j).1 * O a j = 0 := Finset.sum_eq_zero fun j hj ↦ by
+      c (rankEquivOfBinaryMatrix hO j).val * O a j = 0 := Finset.sum_eq_zero fun j hj ↦ by
     rw [hO.eq_zero_of_rank_ne ha h1 (Finset.mem_erase.mp hj).1, mul_zero]
-  have heq : (rankEquivOfBinaryMatrix hO j₀).1 = a := by simp [j₀]
+  have heq : (rankEquivOfBinaryMatrix hO j₀).val = a := by simp [j₀]
   rw [h1, heq, mul_one, hrest, add_zero]
 
 end RankMatrix
@@ -517,7 +520,7 @@ theorem isSummedRanked_iff (S : Finset α) (c : α → ℝ) (O : α → Fin m �
 `j ↦ c (rankEquivOfBinaryMatrix hO j).1` is monotone. -/
 theorem IsBinaryRankMatrix.isSummedRanked_iff_monotone {S : Finset α} {O : α → Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (c : α → ℝ) :
-    IsSummedRanked S c O ↔ Monotone (fun j : Fin m ↦ c (rankEquivOfBinaryMatrix hO j).1) := by
+    IsSummedRanked S c O ↔ Monotone (fun j : Fin m ↦ c (rankEquivOfBinaryMatrix hO j).val) := by
   rw [isSummedRanked_iff]
   simp_rw [hO.sum_mul_eq_apply_rankEquiv]
   rcases m with _ | n
@@ -536,10 +539,10 @@ theorem IsBinaryRankMatrix.isSummedRanked_iff_monotone {S : Finset α} {O : α �
 theorem IsBigMSorted.eq_apply_rankEquiv {S : Finset α} {M : ℝ} {c : α → ℝ}
     {O : α → Fin m → ℝ} {Z : Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (hZ : IsBigMSorted S M c O Z) (j : Fin m) :
-    Z j = c (rankEquivOfBinaryMatrix hO j).1 := by
-  have h1 : O (rankEquivOfBinaryMatrix hO j).1 j = 1 := rankEquivOfBinaryMatrix_apply_eq_one hO j
-  have hle := hZ.1 _ (rankEquivOfBinaryMatrix hO j).2 j
-  have hge := hZ.2.1 _ (rankEquivOfBinaryMatrix hO j).2 j
+    Z j = c (rankEquivOfBinaryMatrix hO j).val := by
+  have h1 : O (rankEquivOfBinaryMatrix hO j).val j = 1 := rankEquivOfBinaryMatrix_apply_eq_one hO j
+  have hle := hZ.1 _ (rankEquivOfBinaryMatrix hO j).property j
+  have hge := hZ.2.1 _ (rankEquivOfBinaryMatrix hO j).property j
   rw [h1, sub_self, mul_zero] at hle hge; linarith
 
 /-- **Uniqueness (rearrangement identification):** under `IsBinaryRankMatrix S O` and
@@ -547,8 +550,8 @@ theorem IsBigMSorted.eq_apply_rankEquiv {S : Finset α} {M : ℝ} {c : α → �
 theorem IsBigMSorted.eq_incSort_rankEquiv {S : Finset α} {M : ℝ} {c : α → ℝ}
     {O : α → Fin m → ℝ} {Z : Fin m → ℝ}
     (hO : IsBinaryRankMatrix S O) (hZ : IsBigMSorted S M c O Z) :
-    Z = TauCeti.incSort (fun j ↦ c (rankEquivOfBinaryMatrix hO j).1) := by
-  have hfun : (fun j ↦ c (rankEquivOfBinaryMatrix hO j).1) = Z :=
+    Z = TauCeti.incSort (fun j ↦ c (rankEquivOfBinaryMatrix hO j).val) := by
+  have hfun : (fun j ↦ c (rankEquivOfBinaryMatrix hO j).val) = Z :=
     funext fun j ↦ (hZ.eq_apply_rankEquiv hO j).symm
   rw [hfun, TauCeti.incSort_eq_self_of_monotone hZ.2.2.1]
 
@@ -579,15 +582,17 @@ theorem IsBigMSorted.sum_eq {S : Finset α} {M : ℝ} {c : α → ℝ}
 
 private lemma isBigMSorted_of_equiv_sort {S : Finset α} {M : ℝ} {c : α → ℝ}
     (e' : Fin m ≃ S) (hc : ∀ a ∈ S, 0 ≤ c a ∧ c a ≤ M)
-    (hmono : Monotone (fun j ↦ c (e' j).1)) :
-    IsBigMSorted S M c (binaryRankMatrixOfEquiv e') (fun j ↦ c (e' j).1) := by
-  refine ⟨fun a ha j ↦ ?_, fun a ha j ↦ ?_, hmono, fun j ↦ (hc _ (e' j).2).1⟩
-  · dsimp only; by_cases h : (e' j).1 = a
+    (hmono : Monotone (fun j ↦ c (e' j).val)) :
+    IsBigMSorted S M c (binaryRankMatrixOfEquiv e') (fun j ↦ c (e' j).val) := by
+  refine ⟨fun a ha j ↦ ?_, fun a ha j ↦ ?_, hmono, fun j ↦ (hc _ (e' j).property).1⟩
+  · dsimp only; by_cases h : (e' j).val = a
     · rw [h, (binaryRankMatrixOfEquiv_eq_one_iff e' a j).mpr h]; linarith
-    · rw [binaryRankMatrixOfEquiv_apply_of_ne e' h]; linarith [(hc a ha).1, (hc _ (e' j).2).2]
-  · dsimp only; by_cases h : (e' j).1 = a
+    · rw [binaryRankMatrixOfEquiv_apply_of_ne e' h]; linarith [(hc a ha).1,
+      (hc _ (e' j).property).2]
+  · dsimp only; by_cases h : (e' j).val = a
     · rw [h, (binaryRankMatrixOfEquiv_eq_one_iff e' a j).mpr h]; linarith
-    · rw [binaryRankMatrixOfEquiv_apply_of_ne e' h]; linarith [(hc a ha).2, (hc _ (e' j).2).1]
+    · rw [binaryRankMatrixOfEquiv_apply_of_ne e' h]; linarith [(hc a ha).2,
+      (hc _ (e' j).property).1]
 
 /-- **Existence (arbitrary enumeration):** for any bijection `e : Fin m ≃ S` and `0 ≤ c a ≤ M` on
 `S`, there exists `O` with `IsBinaryRankMatrix S O` and
@@ -595,10 +600,11 @@ private lemma isBigMSorted_of_equiv_sort {S : Finset α} {M : ℝ} {c : α → �
 theorem exists_isBinaryRankMatrix_isBigMSorted {S : Finset α} {M : ℝ} {c : α → ℝ}
     (e : Fin m ≃ S) (hc : ∀ a ∈ S, 0 ≤ c a ∧ c a ≤ M) :
     ∃ O : α → Fin m → ℝ, IsBinaryRankMatrix S O ∧
-      IsBigMSorted S M c O (TauCeti.incSort (fun i ↦ c (e i).1)) := by
-  let x : Fin m → ℝ := fun i ↦ c (e i).1
+      IsBigMSorted S M c O (TauCeti.incSort (fun i ↦ c (e i).val)) := by
+  let x : Fin m → ℝ := fun i ↦ c (e i).val
   let e' : Fin m ≃ S := (Tuple.sort x).trans e
-  have he' : (fun j ↦ c (e' j).1) = TauCeti.incSort x := by ext j; simp [e', x, TauCeti.incSort_def]
+  have he' : (fun j ↦ c (e' j).val) = TauCeti.incSort x := by
+    ext j; simp [e', x, TauCeti.incSort_def]
   refine ⟨binaryRankMatrixOfEquiv e', binaryRankMatrixOfEquiv_isBinaryRankMatrix e', ?_⟩
   rw [← he']
   exact isBigMSorted_of_equiv_sort e' hc (he'.symm ▸ TauCeti.incSort_monotone x)
@@ -619,18 +625,18 @@ theorem exists_isBigMSorted_iff_isSummedRanked {S : Finset α} {M : ℝ} {c : α
   rw [hO.isSummedRanked_iff_monotone c]
   constructor
   · rintro ⟨Z, hZ⟩
-    have hfun : (fun j ↦ c (rankEquivOfBinaryMatrix hO j).1) = Z :=
+    have hfun : (fun j ↦ c (rankEquivOfBinaryMatrix hO j).val) = Z :=
       funext fun j ↦ (hZ.eq_apply_rankEquiv hO j).symm
     exact hfun ▸ hZ.2.2.1
   · intro hmono
     let e := rankEquivOfBinaryMatrix hO
-    let Z : Fin m → ℝ := fun j ↦ c (e j).1
-    refine ⟨Z, fun a ha j ↦ ?_, fun a ha j ↦ ?_, hmono, fun j ↦ (hc _ (e j).2).1⟩
+    let Z : Fin m → ℝ := fun j ↦ c (e j).val
+    refine ⟨Z, fun a ha j ↦ ?_, fun a ha j ↦ ?_, hmono, fun j ↦ (hc _ (e j).property).1⟩
     · rcases hO.1 a ha j with h0 | h1
-      · rw [h0]; linarith [(hc a ha).1, (hc _ (e j).2).2]
+      · rw [h0]; linarith [(hc a ha).1, (hc _ (e j).property).2]
       · rw [h1]; dsimp [Z]; rw [(matrix_eq_one_iff_rankEquiv hO ha j).mp h1]; linarith
     · rcases hO.1 a ha j with h0 | h1
-      · rw [h0]; linarith [(hc a ha).2, (hc _ (e j).2).1]
+      · rw [h0]; linarith [(hc a ha).2, (hc _ (e j).property).1]
       · rw [h1]; dsimp [Z]; rw [(matrix_eq_one_iff_rankEquiv hO ha j).mp h1]; linarith
 
 end BigMSorting
@@ -939,7 +945,7 @@ private theorem bigMSorted_fin3_witness :
     let c : Fin 3 → ℝ := ![4, 1, 2]
     let e : Fin 3 ≃ S :=
       { toFun := fun j ↦ ⟨![1, 2, 0] j, Finset.mem_univ _⟩
-        invFun := fun a ↦ ![2, 0, 1] a.1
+        invFun := fun a ↦ ![2, 0, 1] a.val
         left_inv := fun j ↦ by fin_cases j <;> rfl
         right_inv := fun ⟨a, _⟩ ↦ by fin_cases a <;> rfl }
     let O := binaryRankMatrixOfEquiv e
@@ -947,7 +953,7 @@ private theorem bigMSorted_fin3_witness :
       sortedOnFinset S c = ![1, 2, 4] := by
   intro S c e O
   have hO : IsBinaryRankMatrix S O := binaryRankMatrixOfEquiv_isBinaryRankMatrix e
-  have hZeq : (fun j : Fin 3 ↦ c (e j).1) = ![1, 2, 4] := by ext j; fin_cases j <;> rfl
+  have hZeq : (fun j : Fin 3 ↦ c (e j).val) = ![1, 2, 4] := by ext j; fin_cases j <;> rfl
   have hZ : IsBigMSorted S 4 c O ![1, 2, 4] := by
     rw [← hZeq]
     exact isBigMSorted_of_equiv_sort e (fun a _ ↦ by fin_cases a <;> norm_num [c])
@@ -973,11 +979,11 @@ theorem not_exists_isBigMSorted_of_unsorted :
     have h01 := hsr 0 (by decide)
     have h0 : ∑ a ∈ S, c a * O a 0 = 3 := by
       rw [hO.sum_mul_eq_apply_rankEquiv]
-      change c (rankEquivOfBinaryMatrix (binaryRankMatrixOfEquiv_isBinaryRankMatrix e) 0).1 = 3
+      change c (rankEquivOfBinaryMatrix (binaryRankMatrixOfEquiv_isBinaryRankMatrix e) 0).val = 3
       rw [rankEquivOfBinaryMatrix_binaryRankMatrixOfEquiv]; rfl
     have h1 : ∑ a ∈ S, c a * O a 1 = 1 := by
       rw [hO.sum_mul_eq_apply_rankEquiv]
-      change c (rankEquivOfBinaryMatrix (binaryRankMatrixOfEquiv_isBinaryRankMatrix e) 1).1 = 1
+      change c (rankEquivOfBinaryMatrix (binaryRankMatrixOfEquiv_isBinaryRankMatrix e) 1).val = 1
       rw [rankEquivOfBinaryMatrix_binaryRankMatrixOfEquiv]; rfl
     have hidx : (⟨(0 : Fin 2).val + 1, by decide⟩ : Fin 2) = 1 := rfl
     rw [hidx] at h01; linarith

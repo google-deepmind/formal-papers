@@ -31,6 +31,11 @@ only on `(d, ρ, Λ)`.
 * `MeasureTheory.iSup_norm_bandlimited_integral_le_div_cos`
 * `InnerProductSpace.exists_isHilbertFrame_expBasisLp_closedBall_one`
 * `InnerProductSpace.exists_isHilbertFrame_expBasisLp_of_hasCoveringRadiusLe`
+
+## References
+
+* Benjamin Aaron Bailey, *Sampling and Recovery of Multidimensional Bandlimited Functions via
+  Frames*, arXiv:1009.2043 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -361,7 +366,7 @@ theorem exists_isBesselFamily_expBasisLp_closedBall {d : ℕ} {R : ℝ} (hR : 0 
         (fun x : Λ ↦ Metric.ball (x : EuclideanSpace ℝ (Fin d)) r₀) := by
       intro x _ y _ hxy
       have hne : (x : EuclideanSpace ℝ (Fin d)) ≠ y := Subtype.coe_ne_coe.mpr hxy
-      exact Metric.ball_disjoint_ball (by linarith [hpair x.2 y.2 hne])
+      exact Metric.ball_disjoint_ball (by linarith [hpair x.property y.property hne])
     have hsum_balls : ∑ x ∈ F,
         (∫ z in Metric.ball (x : EuclideanSpace ℝ (Fin d)) r₀,
           ‖MeasureTheory.bochnerFourier v z‖ ^ 2) ≤ ∫ ξ, ‖v ξ‖ ^ 2 := by
@@ -450,19 +455,19 @@ private lemma szego_beta_ne_zero {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) (k 
 
 private lemma exp_int_pi_I (k : ℤ) :
     Complex.exp ((k : ℂ) * Real.pi * Complex.I) = (-1 : ℂ) ^ k := by
-  rw [mul_assoc, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+  rw [mul_assoc, Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma neg_one_zpow_neg (k : ℤ) : (-1 : ℂ) ^ (-k) = (-1 : ℂ) ^ k := by
   rw [zpow_neg, ← inv_zpow, inv_neg, inv_one]
 
 private lemma fourierCoeff_szegoCircleMap {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) (k : ℤ) :
-    fourierCoeff (szegoCircleMap α) k =
+    AddCircle.fourierCoeff (szegoCircleMap α) k =
       (-1 : ℂ) ^ k * (((Real.sin α / (α + (k : ℝ) * Real.pi)) ^ 2 : ℝ) : ℂ) := by
   let β : ℝ := α + (k : ℝ) * Real.pi
   have hβ : β ≠ 0 := szego_beta_ne_zero hα k
   have hβc : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hβ
-  change fourierCoeff (AddCircle.liftIoc (1 : ℝ) (-1 / 2) (szegoPeriodFun α)) k = _
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
+  change AddCircle.fourierCoeff (AddCircle.liftIoc (1 : ℝ) (-1 / 2) (szegoPeriodFun α)) k = _
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
   have hlen : (-1 / 2 + (1 : ℝ)) - (-1 / 2) = 1 := by norm_num
   have hend : (-1 / 2 : ℝ) + (1 : ℝ) = 1 / 2 := by norm_num
   rw [hlen, div_one, one_smul, hend]
@@ -474,9 +479,9 @@ private lemma fourierCoeff_szegoCircleMap {α : ℝ} (hα : α ∈ Set.Ioo 0 Rea
     ((Real.cos α : ℂ) + 2 * Complex.I * (v : ℂ) * (Real.sin α : ℂ)) *
       Complex.exp (-2 * Complex.I * (β : ℂ) * (v : ℂ))
   have hint_eq : ∀ v : ℝ,
-      fourier (-k) (v : UnitAddCircle) • szegoPeriodFun α v = f v := by
+      AddCircle.fourier (-k) (v : UnitAddCircle) • szegoPeriodFun α v = f v := by
     intro v
-    rw [fourier_coe_apply, smul_eq_mul]
+    rw [AddCircle.fourier_coe_apply, smul_eq_mul]
     dsimp only [szegoPeriodFun, f, β]
     rw [Complex.ofReal_one, div_one, ← mul_assoc (Complex.exp _),
       mul_comm (Complex.exp _) (_ + _), mul_assoc, ← Complex.exp_add]
@@ -570,14 +575,14 @@ private lemma summable_szego_weight {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) 
     simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hquot 2
 
 private lemma summable_fourierCoeff_szegoCircleMap {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) :
-    Summable (fourierCoeff (szegoCircleMap α)) := by
+    Summable (AddCircle.fourierCoeff (szegoCircleMap α)) := by
   refine .of_norm ((summable_szego_weight hα).congr fun k ↦ ?_)
   rw [fourierCoeff_szegoCircleMap hα k, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow,
     one_mul, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg _)]
 
 private lemma hasSum_szego_weight {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) :
     HasSum (fun k : ℤ ↦ (Real.sin α / (α + (k : ℝ) * Real.pi)) ^ 2) 1 := by
-  have hp := has_pointwise_sum_fourier_series_of_summable
+  have hp := AddCircle.hasSum_fourier_series_apply_of_summable
     (summable_fourierCoeff_szegoCircleMap hα) ((1 / 2 : ℝ) : UnitAddCircle)
   have hval : szegoCircleMap α ((1 / 2 : ℝ) : UnitAddCircle) = 1 := by
     change AddCircle.liftIoc (1 : ℝ) (-1 / 2) (szegoPeriodFun α) ((1 / 2 : ℝ) : UnitAddCircle) = 1
@@ -585,8 +590,8 @@ private lemma hasSum_szego_weight {α : ℝ} (hα : α ∈ Set.Ioo 0 Real.pi) :
   rw [hval] at hp
   have hp' : HasSum (fun k : ℤ ↦ (((Real.sin α / (α + (k : ℝ) * Real.pi)) ^ 2 : ℝ) : ℂ)) 1 := by
     refine hp.congr_fun fun k ↦ ?_
-    rw [fourierCoeff_szegoCircleMap hα k, fourier_coe_apply, smul_eq_mul, Complex.ofReal_one,
-      div_one]
+    rw [fourierCoeff_szegoCircleMap hα k, AddCircle.fourier_coe_apply, smul_eq_mul,
+      Complex.ofReal_one, div_one]
     have he : Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * ((1 / 2 : ℝ) : ℂ)) =
         (-1 : ℂ) ^ k := by
       have harg : 2 * Real.pi * Complex.I * (k : ℂ) * ((1 / 2 : ℝ) : ℂ) =
@@ -621,7 +626,7 @@ private lemma hasSum_szego_kernel {σ α s : ℝ} (hσ : 0 < σ) (hα : α ∈ S
       rw [hper, AddCircle.liftIoc_coe_apply ⟨by norm_num, by norm_num⟩,
         szegoPeriodFun_pos_half, szegoPeriodFun_neg_half]
     · exact AddCircle.liftIoc_coe_apply ⟨hv_gt, by linarith [hv_mem.2]⟩
-  have hp := has_pointwise_sum_fourier_series_of_summable
+  have hp := AddCircle.hasSum_fourier_series_apply_of_summable
     (summable_fourierCoeff_szegoCircleMap hα) (v : UnitAddCircle)
   rw [hval] at hp
   have hmul := hp.mul_left ((σ : ℂ) * Complex.exp (2 * Complex.I * (α : ℂ) * (v : ℂ)))
@@ -649,7 +654,8 @@ private lemma hasSum_szego_kernel {σ α s : ℝ} (hσ : 0 < σ) (hα : α ∈ S
           push_cast; field_simp [hσc]
   rw [hrhs] at hmul
   refine hmul.congr_fun fun k ↦ ?_
-  rw [fourierCoeff_szegoCircleMap hα k, fourier_coe_apply, smul_eq_mul, Complex.ofReal_one, div_one]
+  rw [fourierCoeff_szegoCircleMap hα k, AddCircle.fourier_coe_apply, smul_eq_mul,
+    Complex.ofReal_one, div_one]
   have hexp_eq : Complex.exp (2 * Complex.I * (α : ℂ) * (v : ℂ)) *
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (v : ℂ)) =
       Complex.exp (Complex.I * (((α + (k : ℝ) * Real.pi) / σ : ℝ) : ℂ) * (s : ℂ)) := by
@@ -1098,7 +1104,7 @@ theorem norm_bandlimited_integral_le_div_cos_of_hasCoveringRadiusLe {d : ℕ}
         _ ≤ C := hhL_le
 
 /-- Supremum formulation of the multidimensional cosine sampling bound
-(`\label{lem:beurling-szego-cosine-bound}`(ii)). -/
+( (ii)). -/
 theorem iSup_norm_bandlimited_integral_le_div_cos {d : ℕ}
     {P : Type*} [MeasurableSpace P] {ν : Measure P}
     {σ ρ : ℝ} (hσ : 0 < σ) (hσρ : σ * ρ < Real.pi / 2)
@@ -1132,7 +1138,7 @@ namespace InnerProductSpace
 section BeurlingMultidimFrame
 
 /-- **Beurling's Multidimensional Exponential Frame Theorem on the Closed Unit Ball**
-(`\label{thm:beurling-multidim-frame}`):
+:
 if `Λ ⊆ EuclideanSpace ℝ (Fin d)` is uniformly discrete and has covering radius `ρ < π / 2`, then
 `{expBasisLp (closedBall 0 1) _ ((2π)⁻¹ • x)}_{x ∈ Λ}` is a Hilbert frame for
 `L²(closedBall 0 1)`. -/
@@ -1442,7 +1448,7 @@ theorem exists_isHilbertFrame_expBasisLp_closedBall_one {d : ℕ} {ρ : ℝ}
   exact le_of_mul_le_mul_left hmul hpos_2pi
 
 /-- **Beurling's Multidimensional Exponential Frame Theorem**
-(`\label{thm:beurling-multidim-frame}`):
+:
 if `Λ ⊆ EuclideanSpace ℝ (Fin d)` is uniformly discrete and has covering radius `ρ < π / 2`, then
 there exist uniform constants `0 < A ≤ B` depending only on `(d, ρ, Λ)` such that for every
 measurable subset `E ⊆ Metric.closedBall 0 1`, `{expBasisLp E _ ((2π)⁻¹ • x)}_{x ∈ Λ}` is an

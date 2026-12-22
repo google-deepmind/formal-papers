@@ -48,6 +48,11 @@ families of characteristic-free formal $q$-series identities over arbitrary comm
   `PowerSeries.dissect_three_two_ramanujanPhi`.
 * `PowerSeries.xThetaSeries_low_coeffs`, `PowerSeries.sexticPentagonalSeries_low_coeffs`,
   `PowerSeries.loPsiOddSeries_low_coeffs`, `PowerSeries.loLegendreThreeSeries_low_coeffs`.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

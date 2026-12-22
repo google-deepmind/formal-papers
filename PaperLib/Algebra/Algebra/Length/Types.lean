@@ -24,6 +24,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Markova's Five Length-One Associative Algebra Types, Disjointness, and Isomorphism Classes
@@ -53,8 +54,12 @@ types.
   algebras up to `F`-algebra isomorphism by `Module.finrank F`.
 - `Algebra.isLengthOneAssocType1_prod_self`, `Algebra.isLengthOneAssocType2_real_complex`,
   `Algebra.isLengthOneAssocType3_zmod2`, `Algebra.isLengthOneAssocType4_trivSqZeroExt`,
-  `Algebra.upperTriTwoSubalgebra`, `Algebra.isLengthOneAssocType5_upperTriTwo`: concrete
-  non-vacuity witnesses for all five types.
+  `Algebra.isLengthOneAssocType5_upperTriTwo`: concrete non-vacuity witnesses for all five types.
+
+## References
+
+* O. V. Markova, C. Martínez, R. L. Rodrigues, *Algebras of length one*, arXiv:2108.04109 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,17 +185,6 @@ theorem comm_of_isLengthOneAssocType2 (h : IsLengthOneAssocType2 F A) :
   have hfd : FiniteDimensional F A := Module.finite_of_finrank_pos (by omega)
   exact (NonAssocAlgebra.isAssociative_comm_of_finrank_le_two (F := F) (A := A) (by omega)).1
 
-/-- Any 1-dimensional unital `F`-algebra is canonically isomorphic to `F`. -/
-noncomputable def algEquivSelfOfFinrankEqOne {E : Type*} [Ring E] [Algebra F E]
-    (hdim : Module.finrank F E = 1) : E ≃ₐ[F] F := by
-  have hfd : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega)
-  have hnt : Nontrivial E := Module.nontrivial_of_finrank_pos (R := F) (by omega)
-  have hinj : Function.Injective (Algebra.ofId F E) := RingHom.injective (algebraMap F E)
-  have hsurj : Function.Surjective (Algebra.ofId F E) :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := (Algebra.ofId F E).toLinearMap) (by rw [Module.finrank_self, hdim])).mp hinj
-  exact (AlgEquiv.ofBijective (Algebra.ofId F E) ⟨hinj, hsurj⟩).symm
-
 /-- Ring equivalences transport `Ring.jacobson` via `Ideal.map`. -/
 private theorem map_jacobson_ringEquiv {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
     (Ring.jacobson R).map (e : R →+* S) = Ring.jacobson S := by
@@ -200,29 +194,29 @@ private theorem map_jacobson_ringEquiv {R S : Type*} [Ring R] [Ring S] (e : R �
 /-- Transport of `TauCeti.cornerSubmodule` as a linear equivalence along `φ : A ≃ₐ[F] B`. -/
 def cornerSubmoduleLinearEquiv (φ : A ≃ₐ[F] B) (e f : A) :
     TauCeti.cornerSubmodule F e f ≃ₗ[F] TauCeti.cornerSubmodule F (φ e) (φ f) where
-  toFun x := ⟨φ x.1, by
-    have hx : x.1 ∈ LinearMap.range (LinearMap.mulLeftRight F (e, f)) :=
-      TauCeti.cornerSubmodule_def F e f ▸ x.2
+  toFun x := ⟨φ x.val, by
+    have hx : x.val ∈ LinearMap.range (LinearMap.mulLeftRight F (e, f)) :=
+      TauCeti.cornerSubmodule_def F e f ▸ x.property
     rcases hx with ⟨a, ha⟩
     rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range]
     refine ⟨φ a, ?_⟩
-    change φ e * φ a * φ f = φ x.1
+    change φ e * φ a * φ f = φ x.val
     rw [← map_mul, ← map_mul, ← ha]
     rfl⟩
-  invFun y := ⟨φ.symm y.1, by
-    have hy : y.1 ∈ LinearMap.range (LinearMap.mulLeftRight F (φ e, φ f)) :=
-      TauCeti.cornerSubmodule_def F (φ e) (φ f) ▸ y.2
+  invFun y := ⟨φ.symm y.val, by
+    have hy : y.val ∈ LinearMap.range (LinearMap.mulLeftRight F (φ e, φ f)) :=
+      TauCeti.cornerSubmodule_def F (φ e) (φ f) ▸ y.property
     rcases hy with ⟨b, hb⟩
     rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range]
     refine ⟨φ.symm b, ?_⟩
-    change e * φ.symm b * f = φ.symm y.1
+    change e * φ.symm b * f = φ.symm y.val
     apply φ.injective
     rw [map_mul, map_mul, φ.apply_symm_apply, φ.apply_symm_apply, ← hb]
     rfl⟩
-  left_inv x := Subtype.ext (φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (map_add φ x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul φ r x.1)
+  left_inv x := Subtype.ext (φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (φ.apply_symm_apply y.val)
+  map_add' x y := Subtype.ext (map_add φ x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul φ r x.val)
 
 private theorem coe_cornerSubmoduleLinearEquiv_apply_aux (φ : A ≃ₐ[F] B) (e f : A)
     (x : TauCeti.cornerSubmodule F e f) :
@@ -306,7 +300,7 @@ private theorem isLengthOneAssocType5_map (φ : A ≃ₐ[F] B) (h : IsLengthOneA
   · rw [eq_bot_iff]
     intro y hy
     rcases (cornerSubmoduleLinearEquiv φ f e).surjective ⟨y, hy⟩ with ⟨x, hx⟩
-    have hx_mem : x.1 ∈ (⊥ : Submodule F A) := hfe0 ▸ x.2
+    have hx_mem : x.val ∈ (⊥ : Submodule F A) := hfe0 ▸ x.property
     have hx0 : x = 0 := Subtype.ext ((Submodule.mem_bot F).mp hx_mem)
     rw [hx0, map_zero] at hx
     exact congrArg Subtype.val hx.symm
@@ -314,8 +308,8 @@ private theorem isLengthOneAssocType5_map (φ : A ≃ₐ[F] B) (h : IsLengthOneA
     apply hef0
     rw [eq_bot_iff]
     intro x hx
-    have hy_mem : ((cornerSubmoduleLinearEquiv φ e f) ⟨x, hx⟩).1 ∈ (⊥ : Submodule F B) :=
-      hbot ▸ ((cornerSubmoduleLinearEquiv φ e f) ⟨x, hx⟩).2
+    have hy_mem : ((cornerSubmoduleLinearEquiv φ e f) ⟨x, hx⟩).val ∈ (⊥ : Submodule F B) :=
+      hbot ▸ ((cornerSubmoduleLinearEquiv φ e f) ⟨x, hx⟩).property
     have hy0 : φ x = 0 := (Submodule.mem_bot F).mp hy_mem
     exact φ.injective (hy0.trans (map_zero φ).symm)
 
@@ -676,13 +670,16 @@ variable {F B C : Type*} [Field F] [Ring B] [Ring C] [Algebra F B] [Algebra F C]
 
 private noncomputable def type4ScalarProj {E : Type*} [Ring E] [Algebra F E]
     (h : IsLengthOneAssocType4 F E) : E →ₐ[F] F :=
-  (algEquivSelfOfFinrankEqOne h.1).toAlgHom.comp (Ideal.Quotient.mkₐ F (Ring.jacobson E))
+  (((Algebra.ofId F (E ⧸ Ring.jacobson E)).algEquivOfFinrankEq
+    ((Module.finrank_self F).trans h.1.symm)).symm).toAlgHom.comp
+    (Ideal.Quotient.mkₐ F (Ring.jacobson E))
 
 private theorem type4ScalarProj_ker {E : Type*} [Ring E] [Algebra F E]
     (h : IsLengthOneAssocType4 F E) (x : E) :
     x - (type4ScalarProj h x) • (1 : E) ∈ Ring.jacobson E ∧
       (x ∈ Ring.jacobson E ↔ type4ScalarProj h x = 0) := by
-  let e1 := algEquivSelfOfFinrankEqOne h.1
+  let e1 := ((Algebra.ofId F (E ⧸ Ring.jacobson E)).algEquivOfFinrankEq
+    ((Module.finrank_self F).trans h.1.symm)).symm
   have hker : ∀ y : E, type4ScalarProj h y = 0 ↔ y ∈ Ring.jacobson E := fun y ↦ by
     change e1 (Ideal.Quotient.mk (Ring.jacobson E) y) = 0 ↔ y ∈ Ring.jacobson E
     rw [← map_zero e1, e1.injective.eq_iff, Ideal.Quotient.eq_zero_iff_mem]
@@ -717,35 +714,35 @@ theorem nonempty_algEquiv_of_isLengthOneAssocType4 [FiniteDimensional F B] [Fini
   let ψ : JB ≃ₗ[F] JC := LinearEquiv.ofFinrankEq _ _ hdimJ
   let σB := type4ScalarProj hB; let σC := type4ScalarProj hC
   let ρB := type4RemLinearMap hB; let ρC := type4RemLinearMap hC
-  let toFun : B → C := fun x ↦ (σB x) • (1 : C) + (ψ (ρB x)).1
-  let invFun : C → B := fun y ↦ (σC y) • (1 : B) + (ψ.symm (ρC y)).1
+  let toFun : B → C := fun x ↦ (σB x) • (1 : C) + (ψ (ρB x)).val
+  let invFun : C → B := fun y ↦ (σC y) • (1 : B) + (ψ.symm (ρC y)).val
   have hσC_toFun : ∀ x : B, σC (toFun x) = σB x := fun x ↦ by
     simp only [toFun, map_add, map_smul, map_one, smul_eq_mul, mul_one]
-    have hmem : (ψ (ρB x)).1 ∈ Ring.jacobson C := (ψ (ρB x)).2
+    have hmem : (ψ (ρB x)).val ∈ Ring.jacobson C := (ψ (ρB x)).property
     rw [(type4ScalarProj_ker hC _).2.mp hmem, add_zero]
   have hσB_invFun : ∀ y : C, σB (invFun y) = σC y := fun y ↦ by
     simp only [invFun, map_add, map_smul, map_one, smul_eq_mul, mul_one]
-    have hmem : (ψ.symm (ρC y)).1 ∈ Ring.jacobson B := (ψ.symm (ρC y)).2
+    have hmem : (ψ.symm (ρC y)).val ∈ Ring.jacobson B := (ψ.symm (ρC y)).property
     rw [(type4ScalarProj_ker hB _).2.mp hmem, add_zero]
   have hρC_toFun : ∀ x : B, ρC (toFun x) = ψ (ρB x) := fun x ↦ by
     ext
-    change toFun x - σC (toFun x) • (1 : C) = (ψ (ρB x)).1
+    change toFun x - σC (toFun x) • (1 : C) = (ψ (ρB x)).val
     rw [hσC_toFun x]
     simp [toFun]
   have hρB_invFun : ∀ y : C, ρB (invFun y) = ψ.symm (ρC y) := fun y ↦ by
     ext
-    change invFun y - σB (invFun y) • (1 : B) = (ψ.symm (ρC y)).1
+    change invFun y - σB (invFun y) • (1 : B) = (ψ.symm (ρC y)).val
     rw [hσB_invFun y]
     simp [invFun]
   refine ⟨{
     toFun := toFun, invFun := invFun
     left_inv := fun x ↦ by
-      change σC (toFun x) • (1 : B) + (ψ.symm (ρC (toFun x))).1 = x
+      change σC (toFun x) • (1 : B) + (ψ.symm (ρC (toFun x))).val = x
       rw [hσC_toFun x, hρC_toFun x, ψ.symm_apply_apply]
       change σB x • (1 : B) + (x - σB x • 1) = x
       abel
     right_inv := fun y ↦ by
-      change σB (invFun y) • (1 : C) + (ψ (ρB (invFun y))).1 = y
+      change σB (invFun y) • (1 : C) + (ψ (ρB (invFun y))).val = y
       rw [hσB_invFun y, hρB_invFun y, ψ.apply_symm_apply]
       change σC y • (1 : C) + (y - σC y • 1) = y
       abel
@@ -753,48 +750,43 @@ theorem nonempty_algEquiv_of_isLengthOneAssocType4 [FiniteDimensional F B] [Fini
       simp only [toFun, map_add, Submodule.coe_add, add_smul]
       abel
     map_mul' := fun x y ↦ by
-      have hjxy_B : (ρB x).1 * (ρB y).1 = 0 := by
-        have hxJ : (ρB x).1 ∈ Ring.jacobson B := (ρB x).2
-        have hyJ : (ρB y).1 ∈ Ring.jacobson B := (ρB y).2
-        have hm : (ρB x).1 * (ρB y).1 ∈ Ring.jacobson B * Ring.jacobson B :=
+      have hjxy_B : (ρB x).val * (ρB y).val = 0 := by
+        have hxJ : (ρB x).val ∈ Ring.jacobson B := (ρB x).property
+        have hyJ : (ρB y).val ∈ Ring.jacobson B := (ρB y).property
+        have hm : (ρB x).val * (ρB y).val ∈ Ring.jacobson B * Ring.jacobson B :=
           Ideal.mul_mem_mul hxJ hyJ
         have hsqB : Ring.jacobson B * Ring.jacobson B = ⊥ := by
           have h := hB.2.2; rwa [Submodule.pow_succ, Submodule.pow_one] at h
         rwa [hsqB, Ideal.mem_bot] at hm
-      have hjxy_C : (ψ (ρB x)).1 * (ψ (ρB y)).1 = 0 := by
-        have hxJ : (ψ (ρB x)).1 ∈ Ring.jacobson C := (ψ (ρB x)).2
-        have hyJ : (ψ (ρB y)).1 ∈ Ring.jacobson C := (ψ (ρB y)).2
-        have hm : (ψ (ρB x)).1 * (ψ (ρB y)).1 ∈ Ring.jacobson C * Ring.jacobson C :=
+      have hjxy_C : (ψ (ρB x)).val * (ψ (ρB y)).val = 0 := by
+        have hxJ : (ψ (ρB x)).val ∈ Ring.jacobson C := (ψ (ρB x)).property
+        have hyJ : (ψ (ρB y)).val ∈ Ring.jacobson C := (ψ (ρB y)).property
+        have hm : (ψ (ρB x)).val * (ψ (ρB y)).val ∈ Ring.jacobson C * Ring.jacobson C :=
           Ideal.mul_mem_mul hxJ hyJ
         have hsqC : Ring.jacobson C * Ring.jacobson C = ⊥ := by
           have h := hC.2.2; rwa [Submodule.pow_succ, Submodule.pow_one] at h
         rwa [hsqC, Ideal.mem_bot] at hm
       have hρ_mul : ρB (x * y) = σB x • ρB y + σB y • ρB x := by
         ext
-        change x * y - σB (x * y) • (1 : B) = σB x • (ρB y).1 + σB y • (ρB x).1
+        change x * y - σB (x * y) • (1 : B) = σB x • (ρB y).val + σB y • (ρB x).val
         rw [map_mul]
-        have hx_eq : x = σB x • (1 : B) + (ρB x).1 := by
+        have hx_eq : x = σB x • (1 : B) + (ρB x).val := by
           change x = σB x • 1 + (x - σB x • 1); abel
-        have hy_eq : y = σB y • (1 : B) + (ρB y).1 := by
+        have hy_eq : y = σB y • (1 : B) + (ρB y).val := by
           change y = σB y • 1 + (y - σB y • 1); abel
         calc x * y - (σB x * σB y) • (1 : B)
-            = (σB x • (1 : B) + (ρB x).1) * (σB y • (1 : B) + (ρB y).1) -
+            = (σB x • (1 : B) + (ρB x).val) * (σB y • (1 : B) + (ρB y).val) -
                 (σB x * σB y) • 1 := by rw [← hx_eq, ← hy_eq]
-          _ = σB x • (ρB y).1 + σB y • (ρB x).1 := by
+          _ = σB x • (ρB y).val + σB y • (ρB x).val := by
               simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, hjxy_B]
               module
       simp only [toFun, map_mul, hρ_mul, map_add, map_smul, Submodule.coe_add,
         Submodule.coe_smul_of_tower, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
         one_mul, mul_one, hjxy_C]
       module
-    commutes' := fun r ↦ by
-      have hσr : σB (algebraMap F B r) = r := AlgHom.commutes σB r
-      have hρr : ρB (algebraMap F B r) = 0 := by
-        ext
-        change algebraMap F B r - σB (algebraMap F B r) • (1 : B) = 0
-        rw [hσr, Algebra.algebraMap_eq_smul_one, sub_self]
-      change σB (algebraMap F B r) • (1 : C) + (ψ (ρB (algebraMap F B r))).1 = algebraMap F C r
-      rw [hσr, hρr, map_zero, Submodule.coe_zero, add_zero, Algebra.algebraMap_eq_smul_one] }⟩
+    map_smul' := fun r x ↦ by
+      simp only [toFun, map_smul, smul_eq_mul, Submodule.coe_smul_of_tower, smul_add,
+        mul_smul] }⟩
 
 /-- Two finite-dimensional Type 4 `F`-algebras are isomorphic if and only if they have the same
 `F`-dimension. -/
@@ -850,7 +842,7 @@ private noncomputable def type5PeirceLinearEquiv {E : Type*} [Ring E] [Algebra F
     (hdff : Module.finrank F (TauCeti.cornerSubmodule F f f) = 1)
     (hfe0 : TauCeti.cornerSubmodule F f e = ⊥) :
     ((F × F) × TauCeti.cornerSubmodule F e f) ≃ₗ[F] E where
-  toFun t := t.1.1 • e + t.1.2 • f + t.2.1
+  toFun t := t.1.1 • e + t.1.2 • f + t.2.val
   invFun x :=
     let hd := type5_diagonal_spans he hf hdee hdff
     ((singleSpanCoord hd.1 hd.2.2.1 x, singleSpanCoord hd.2.1 hd.2.2.2 x),
@@ -859,26 +851,26 @@ private noncomputable def type5PeirceLinearEquiv {E : Type*} [Ring E] [Algebra F
     let hd := type5_diagonal_spans he hf hdee hdff
     rcases singleSpanCoord_spec he hd.1 hd.2.2.1 with ⟨hce_eq, hce_add, hce_smul, hce_self, hce_o⟩
     rcases singleSpanCoord_spec hf hd.2.1 hd.2.2.2 with ⟨hcf_eq, hcf_add, hcf_smul, hcf_self, hcf_o⟩
-    have heu : e * u.1 = u.1 := TauCeti.mul_eq_self_of_mem_cornerSubmodule he u.2
-    have huf : u.1 * f = u.1 := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf u.2
-    have hue : u.1 * e = 0 := by rw [← huf, mul_assoc, hfe, mul_zero]
-    have hfu : f * u.1 = 0 := by rw [← heu, ← mul_assoc, hfe, zero_mul]
-    have hce_u : singleSpanCoord hd.1 hd.2.2.1 u.1 = 0 := by
+    have heu : e * u.val = u.val := TauCeti.mul_eq_self_of_mem_cornerSubmodule he u.property
+    have huf : u.val * f = u.val := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf u.property
+    have hue : u.val * e = 0 := by rw [← huf, mul_assoc, hfe, mul_zero]
+    have hfu : f * u.val = 0 := by rw [← heu, ← mul_assoc, hfe, zero_mul]
+    have hce_u : singleSpanCoord hd.1 hd.2.2.1 u.val = 0 := by
       refine smul_left_injective F hd.1 ?_
-      change singleSpanCoord hd.1 hd.2.2.1 u.1 • e = (0 : F) • e
+      change singleSpanCoord hd.1 hd.2.2.1 u.val • e = (0 : F) • e
       rw [zero_smul, hce_eq, heu, hue]
-    have hcf_u : singleSpanCoord hd.2.1 hd.2.2.2 u.1 = 0 := by
+    have hcf_u : singleSpanCoord hd.2.1 hd.2.2.2 u.val = 0 := by
       refine smul_left_injective F hd.2.1 ?_
-      change singleSpanCoord hd.2.1 hd.2.2.2 u.1 • f = (0 : F) • f
+      change singleSpanCoord hd.2.1 hd.2.2.2 u.val • f = (0 : F) • f
       rw [zero_smul, hcf_eq, hfu, zero_mul]
     refine Prod.ext (Prod.ext ?_ ?_) (Subtype.ext ?_)
-    · change singleSpanCoord hd.1 hd.2.2.1 (α • e + β • f + u.1) = α
+    · change singleSpanCoord hd.1 hd.2.2.1 (α • e + β • f + u.val) = α
       rw [hce_add, hce_add, hce_smul, hce_smul, hce_self, hce_o f hef, hce_u]
       ring
-    · change singleSpanCoord hd.2.1 hd.2.2.2 (α • e + β • f + u.1) = β
+    · change singleSpanCoord hd.2.1 hd.2.2.2 (α • e + β • f + u.val) = β
       rw [hcf_add, hcf_add, hcf_smul, hcf_smul, hcf_self, hcf_o e hfe, hcf_u]
       ring
-    · change e * (α • e + β • f + u.1) * f = u.1
+    · change e * (α • e + β • f + u.val) * f = u.val
       simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
         he.eq, hef, heu, huf, smul_zero, add_zero, zero_add]
   right_inv x := by
@@ -910,19 +902,19 @@ private theorem type5PeirceLinearEquiv_apply {E : Type*} [Ring E] [Algebra F E]
     (hfe0 : TauCeti.cornerSubmodule F f e = ⊥)
     (t : (F × F) × TauCeti.cornerSubmodule F e f) :
     type5PeirceLinearEquiv he hf hef hfe hsum hdee hdff hfe0 t =
-      t.1.1 • e + t.1.2 • f + t.2.1 := rfl
+      t.1.1 • e + t.1.2 • f + t.2.val := rfl
 
 private theorem type5_peirce_mul {E : Type*} [Ring E] [Algebra F E] {e f : E}
     (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (hef : e * f = 0) (hfe : f * e = 0)
     (α₁ β₁ α₂ β₂ : F) (u v : TauCeti.cornerSubmodule F e f) :
-    (α₁ • e + β₁ • f + u.1) * (α₂ • e + β₂ • f + v.1) =
-      (α₁ * α₂) • e + (β₁ * β₂) • f + (α₁ • v + β₂ • u).1 := by
-  have huf : u.1 * f = u.1 := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf u.2
-  have hev : e * v.1 = v.1 := TauCeti.mul_eq_self_of_mem_cornerSubmodule he v.2
-  have hue : u.1 * e = 0 := by rw [← huf, mul_assoc, hfe, mul_zero]
-  have hfv : f * v.1 = 0 := by rw [← hev, ← mul_assoc, hfe, zero_mul]
-  have huv : u.1 * v.1 = 0 := by rw [← huf, mul_assoc, hfv, mul_zero]
+    (α₁ • e + β₁ • f + u.val) * (α₂ • e + β₂ • f + v.val) =
+      (α₁ * α₂) • e + (β₁ * β₂) • f + (α₁ • v + β₂ • u).val := by
+  have huf : u.val * f = u.val := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf u.property
+  have hev : e * v.val = v.val := TauCeti.mul_eq_self_of_mem_cornerSubmodule he v.property
+  have hue : u.val * e = 0 := by rw [← huf, mul_assoc, hfe, mul_zero]
+  have hfv : f * v.val = 0 := by rw [← hev, ← mul_assoc, hfe, zero_mul]
+  have huv : u.val * v.val = 0 := by rw [← huf, mul_assoc, hfv, mul_zero]
   simp only [Submodule.coe_add, Submodule.coe_smul_of_tower,
     add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
     he.eq, hf.eq, hef, hfe, huf, hev, hue, hfv, huv]
@@ -949,27 +941,20 @@ theorem nonempty_algEquiv_of_isLengthOneAssocType5 [FiniteDimensional F B] [Fini
     LinearEquiv.ofFinrankEq _ _ hdim_ef
   let Φ : B ≃ₗ[F] C :=
     LB.symm.trans ((LinearEquiv.refl F (F × F)).prodCongr ψ |>.trans LC)
-  refine ⟨AlgEquiv.ofLinearEquiv Φ ?_ ?_⟩
-  · have h1B : (1 : B) = LB ((1, 1), 0) := by
-      rw [type5PeirceLinearEquiv_apply, Submodule.coe_zero, one_smul, one_smul, add_zero, hsumB]
-    have h1C : (1 : C) = LC ((1, 1), 0) := by
-      rw [type5PeirceLinearEquiv_apply, Submodule.coe_zero, one_smul, one_smul, add_zero, hsumC]
-    rw [h1B, h1C]
-    simp [Φ]
-  · intro x y
-    obtain ⟨⟨⟨α₁, β₁⟩, u⟩, rfl⟩ := LB.surjective x
-    obtain ⟨⟨⟨α₂, β₂⟩, v⟩, rfl⟩ := LB.surjective y
-    have hLB_mul : LB ((α₁, β₁), u) * LB ((α₂, β₂), v) =
-        LB ((α₁ * α₂, β₁ * β₂), α₁ • v + β₂ • u) := by
-      simp only [LB, type5PeirceLinearEquiv_apply]
-      exact type5_peirce_mul heB hfB hefB hfeB α₁ β₁ α₂ β₂ u v
-    have hLC_mul : LC ((α₁, β₁), ψ u) * LC ((α₂, β₂), ψ v) =
-        LC ((α₁ * α₂, β₁ * β₂), α₁ • ψ v + β₂ • ψ u) := by
-      simp only [LC, type5PeirceLinearEquiv_apply]
-      exact type5_peirce_mul heC hfC hefC hfeC α₁ β₁ α₂ β₂ (ψ u) (ψ v)
-    rw [hLB_mul]
-    simp only [Φ, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-      LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, map_add, map_smul, hLC_mul]
+  refine ⟨AlgEquiv.ofLinearEquiv Φ fun x y ↦ ?_⟩
+  obtain ⟨⟨⟨α₁, β₁⟩, u⟩, rfl⟩ := LB.surjective x
+  obtain ⟨⟨⟨α₂, β₂⟩, v⟩, rfl⟩ := LB.surjective y
+  have hLB_mul : LB ((α₁, β₁), u) * LB ((α₂, β₂), v) =
+      LB ((α₁ * α₂, β₁ * β₂), α₁ • v + β₂ • u) := by
+    simp only [LB, type5PeirceLinearEquiv_apply]
+    exact type5_peirce_mul heB hfB hefB hfeB α₁ β₁ α₂ β₂ u v
+  have hLC_mul : LC ((α₁, β₁), ψ u) * LC ((α₂, β₂), ψ v) =
+      LC ((α₁ * α₂, β₁ * β₂), α₁ • ψ v + β₂ • ψ u) := by
+    simp only [LC, type5PeirceLinearEquiv_apply]
+    exact type5_peirce_mul heC hfC hefC hfeC α₁ β₁ α₂ β₂ (ψ u) (ψ v)
+  rw [hLB_mul]
+  simp only [Φ, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, map_add, map_smul, hLC_mul]
 
 /-- Two finite-dimensional Type 5 `F`-algebras are isomorphic if and only if they have the same
 `F`-dimension. -/
@@ -1086,10 +1071,16 @@ theorem isLengthOneAssocType4_trivSqZeroExt (F : Type*) [Field F] :
           = -((y * x) * (y * x)) := by noncomm_ring
         _ = 0 := by rw [hyx_sq, neg_zero]
   refine ⟨?_, ?_, ?_⟩
-  · let eQ : (TrivSqZeroExt F F ⧸ Ring.jacobson (TrivSqZeroExt F F)) ≃ₐ[F] F :=
-      (Ideal.quotientEquivAlgOfEq F hker_eq_jac).trans
-        (Ideal.quotientKerAlgEquivOfSurjective hfst_surj)
-    rw [LinearEquiv.finrank_eq eQ.toLinearEquiv, Module.finrank_self]
+  · let Jsub : Submodule F (TrivSqZeroExt F F) :=
+      (Ring.jacobson (TrivSqZeroExt F F)).restrictScalars F
+    have hker_lin : Jsub = LinearMap.ker fstAlg.toLinearMap := by
+      ext x
+      exact SetLike.ext_iff.mp hker_eq_jac x
+    let eQ : (TrivSqZeroExt F F ⧸ Jsub) ≃ₗ[F] F :=
+      (Submodule.quotEquivOfEq _ _ hker_lin).trans
+        (fstAlg.toLinearMap.quotKerEquivOfSurjective hfst_surj)
+    change Module.finrank F (TrivSqZeroExt F F ⧸ Jsub) = 1
+    rw [LinearEquiv.finrank_eq eQ, Module.finrank_self]
   · intro hbot
     have hm : (TrivSqZeroExt.inr (1 : F) : TrivSqZeroExt F F) ∈
         Ring.jacobson (TrivSqZeroExt F F) := by
@@ -1114,41 +1105,17 @@ theorem isLengthOneAssocType4_trivSqZeroExt (F : Type*) [Field F] :
             rw [hy, TrivSqZeroExt.inl_zero, zero_add]
     rw [hx_inr, hy_inr, TrivSqZeroExt.inr_mul_inr]
 
-/-- The $F$-subalgebra of upper-triangular $2 \times 2$ matrices over a commutative semiring $F$. -/
-@[expose]
-def upperTriTwoSubalgebra (F : Type*) [CommSemiring F] :
-    Subalgebra F (Matrix (Fin 2) (Fin 2) F) where
-  carrier := { M : Matrix (Fin 2) (Fin 2) F | M.IsUpperTriangular }
-  zero_mem' := Matrix.blockTriangular_zero
-  one_mem' := Matrix.blockTriangular_one
-  add_mem' hM hN := hM.add hN
-  mul_mem' hM hN := hM.mul hN
-  algebraMap_mem' r := Matrix.blockTriangular_algebraMap r
-
-/-- Definitional unfolding of `upperTriTwoSubalgebra`. -/
-theorem upperTriTwoSubalgebra_def (F : Type*) [CommSemiring F] :
-    (upperTriTwoSubalgebra F : Set (Matrix (Fin 2) (Fin 2) F)) =
-      { M : Matrix (Fin 2) (Fin 2) F | M.IsUpperTriangular } := rfl
-
-/-- Membership in `upperTriTwoSubalgebra F` holds iff the `(1, 0)` entry vanishes. -/
-@[simp, grind =]
-theorem mem_upperTriTwoSubalgebra_iff {F : Type*} [CommSemiring F]
-    {M : Matrix (Fin 2) (Fin 2) F} :
-    M ∈ upperTriTwoSubalgebra F ↔ M 1 0 = 0 := by
-  refine ⟨fun h ↦ h (by decide : (0 : Fin 2) < 1), fun h i j hij ↦ ?_⟩
-  fin_cases i <;> fin_cases j
-  · exact absurd hij (lt_irrefl _)
-  · exact absurd hij (by decide)
-  · exact h
-  · exact absurd hij (lt_irrefl _)
-
 /-- Concrete Type 5 witness: the upper-triangular $2 \times 2$ matrix algebra
-`upperTriTwoSubalgebra F` over any field `F` (e.g., `F = ℚ`). -/
+`Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2)` over any field `F`
+(e.g., `F = ℚ`). -/
 theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
-    IsLengthOneAssocType5 F (upperTriTwoSubalgebra F) := by
-  let e : upperTriTwoSubalgebra F := ⟨Matrix.single 0 0 1, by simp⟩
-  let f : upperTriTwoSubalgebra F := ⟨Matrix.single 1 1 1, by simp⟩
-  let u12 : upperTriTwoSubalgebra F := ⟨Matrix.single 0 1 1, by simp⟩
+    IsLengthOneAssocType5 F (Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2)) := by
+  let e : Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2) :=
+    ⟨Matrix.single 0 0 1, Matrix.blockTriangular_single le_rfl _⟩
+  let f : Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2) :=
+    ⟨Matrix.single 1 1 1, Matrix.blockTriangular_single le_rfl _⟩
+  let u12 : Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2) :=
+    ⟨Matrix.single 0 1 1, Matrix.blockTriangular_single (by decide : (0 : Fin 2) ≤ 1) _⟩
   have he : IsIdempotentElem e := by
     rw [IsIdempotentElem]; apply Subtype.ext
     change Matrix.single (0 : Fin 2) (0 : Fin 2) (1 : F) *
@@ -1172,12 +1139,12 @@ theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
   have hsum : e + f = 1 := Subtype.ext (by
     ext i j; fin_cases i <;> fin_cases j <;> simp [e, f])
   have he0 : e ≠ 0 := fun h ↦ by
-    have hval : e.1 (0 : Fin 2) (0 : Fin 2) = 0 := by rw [h]; rfl
-    have hval1 : e.1 (0 : Fin 2) (0 : Fin 2) = (1 : F) := by simp [e]
+    have hval : e.val (0 : Fin 2) (0 : Fin 2) = 0 := by rw [h]; rfl
+    have hval1 : e.val (0 : Fin 2) (0 : Fin 2) = (1 : F) := by simp [e]
     exact one_ne_zero (hval1.symm.trans hval)
   have hf0 : f ≠ 0 := fun h ↦ by
-    have hval : f.1 (1 : Fin 2) (1 : Fin 2) = 0 := by rw [h]; rfl
-    have hval1 : f.1 (1 : Fin 2) (1 : Fin 2) = (1 : F) := by simp [f]
+    have hval : f.val (1 : Fin 2) (1 : Fin 2) = 0 := by rw [h]; rfl
+    have hval1 : f.val (1 : Fin 2) (1 : Fin 2) = (1 : F) := by simp [f]
     exact one_ne_zero (hval1.symm.trans hval)
   have hspan_e : TauCeti.cornerSubmodule F e e = Submodule.span F {e} := by
     apply le_antisymm
@@ -1185,7 +1152,7 @@ theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
       have hy' : y ∈ LinearMap.range (LinearMap.mulLeftRight F (e, e)) :=
         TauCeti.cornerSubmodule_def F e e ▸ hy
       rcases hy' with ⟨x, rfl⟩
-      have hx_eq : e * x * e = (x.1 0 0) • e := Subtype.ext (by
+      have hx_eq : e * x * e = (x.val 0 0) • e := Subtype.ext (by
         ext i j; fin_cases i <;> fin_cases j <;> simp [e, Matrix.mul_apply])
       change e * x * e ∈ Submodule.span F {e}
       rw [hx_eq]; exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)
@@ -1197,7 +1164,7 @@ theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
       have hy' : y ∈ LinearMap.range (LinearMap.mulLeftRight F (f, f)) :=
         TauCeti.cornerSubmodule_def F f f ▸ hy
       rcases hy' with ⟨x, rfl⟩
-      have hx_eq : f * x * f = (x.1 1 1) • f := Subtype.ext (by
+      have hx_eq : f * x * f = (x.val 1 1) • f := Subtype.ext (by
         ext i j; fin_cases i <;> fin_cases j <;> simp [f, Matrix.mul_apply])
       change f * x * f ∈ Submodule.span F {f}
       rw [hx_eq]; exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f)
@@ -1215,7 +1182,7 @@ theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
     rcases hy' with ⟨x, rfl⟩
     rw [Submodule.mem_bot]
     apply Subtype.ext
-    have hx10 : x.1 1 0 = 0 := mem_upperTriTwoSubalgebra_iff.mp x.2
+    have hx10 : x.val 1 0 = 0 := x.property (by decide : (0 : Fin 2) < 1)
     ext i j; fin_cases i <;> fin_cases j <;> simp [e, f, Matrix.mul_apply, hx10]
   have hef0 : TauCeti.cornerSubmodule F e f ≠ ⊥ := by
     intro hbot
@@ -1225,10 +1192,12 @@ theorem isLengthOneAssocType5_upperTriTwo (F : Type*) [Field F] :
         Matrix.single (0 : Fin 2) (1 : Fin 2) 1 *
         Matrix.single (1 : Fin 2) (1 : Fin 2) 1 = Matrix.single (0 : Fin 2) (1 : Fin 2) 1
       simp
-    have hm0 : u12 ∈ (⊥ : Submodule F (upperTriTwoSubalgebra F)) := hbot ▸ hm
+    have hm0 : u12 ∈
+        (⊥ : Submodule F (Matrix.blockTriangularSubalgebra F F (_root_.id : Fin 2 → Fin 2))) :=
+      hbot ▸ hm
     have hu0 : u12 = 0 := (Submodule.mem_bot F).mp hm0
-    have hval : u12.1 (0 : Fin 2) (1 : Fin 2) = 0 := by rw [hu0]; rfl
-    have hval1 : u12.1 (0 : Fin 2) (1 : Fin 2) = (1 : F) := by simp [u12]
+    have hval : u12.val (0 : Fin 2) (1 : Fin 2) = 0 := by rw [hu0]; rfl
+    have hval1 : u12.val (0 : Fin 2) (1 : Fin 2) = (1 : F) := by simp [u12]
     exact one_ne_zero (hval1.symm.trans hval)
   exact ⟨e, f, he, hf, hef, hfe, hsum, hdee, hdff, hfe0, hef0⟩
 

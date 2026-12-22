@@ -30,6 +30,11 @@ $t \ge \lceil \log_2 n \rceil + \ell + 1$.
   $|R_\alpha(n, \ell, t)| \ge 2^{n - 1}$.
 * `List.isBoundedPeriodFree_bool_witness`, `Set.ncard_boundedPeriodFreeSet_ge_sharpness`:
   positive, negative, and threshold-sharpness `Bool` witnesses.
+
+## References
+
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,23 +135,23 @@ private lemma badWindow_card_le {α : Type*} [Fintype α] [DecidableEq α] (hα 
       (((List.ofFn x).drop i).take (t + 1)).HasBoundedPeriod p).card ≤
       2 ^ (p - 1) * 2 ^ (n - t) := by
   let emb : (Fin n → α) → (Fin p → α) × (Fin (n - (t + 1)) → α) := fun x ↦
-    (fun k ↦ x ⟨i + k.1, by omega⟩,
-     fun j ↦ if j.1 < i then x ⟨j.1, by omega⟩ else x ⟨j.1 + (t + 1), by omega⟩)
+    (fun k ↦ x ⟨i + k.val, by omega⟩,
+     fun j ↦ if j.val < i then x ⟨j.val, by omega⟩ else x ⟨j.val + (t + 1), by omega⟩)
   have hinj : Set.InjOn emb ((Finset.univ : Finset (Fin n → α)).filter fun x ↦
       (((List.ofFn x).drop i).take (t + 1)).HasBoundedPeriod p) := fun x hx y hy hxy ↦ by
     have hpx := (Finset.mem_filter.mp hx).2; have hpy := (Finset.mem_filter.mp hy).2
     have ha := congrArg Prod.fst hxy; have hb := congrArg Prod.snd hxy; ext m
-    by_cases hm1 : m.1 < i
-    · have h1 := congrFun hb ⟨m.1, by omega⟩
+    by_cases hm1 : m.val < i
+    · have h1 := congrFun hb ⟨m.val, by omega⟩
       dsimp only [emb] at h1; simp only [hm1, ↓reduceIte] at h1; exact h1
-    · by_cases hm2 : i + (t + 1) ≤ m.1
-      · have hmeq : (⟨m.1 - (t + 1) + (t + 1), by omega⟩ : Fin n) = m :=
+    · by_cases hm2 : i + (t + 1) ≤ m.val
+      · have hmeq : (⟨m.val - (t + 1) + (t + 1), by omega⟩ : Fin n) = m :=
           Fin.ext (by dsimp; omega)
-        have h1 := congrFun hb ⟨m.1 - (t + 1), by omega⟩
+        have h1 := congrFun hb ⟨m.val - (t + 1), by omega⟩
         dsimp only [emb] at h1
-        have hneg : ¬ (m.1 - (t + 1) < i) := by omega
+        have hneg : ¬ (m.val - (t + 1) < i) := by omega
         simp only [hneg, ↓reduceIte, hmeq] at h1; exact h1
-      · let r := m.1 - i; have hr : r < t + 1 := by omega
+      · let r := m.val - i; have hr : r < t + 1 := by omega
         have hlen (z : Fin n → α) : (((List.ofFn z).drop i).take (t + 1)).length = t + 1 := by
           simp only [List.length_take, List.length_drop, List.length_ofFn]; omega
         have hget (z : Fin n → α) {k : ℕ} (hk : k < t + 1)

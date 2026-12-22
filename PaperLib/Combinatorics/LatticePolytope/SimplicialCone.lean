@@ -48,6 +48,11 @@ All geometric constructions are completely computable and proved exact under sta
 - Standard literature: M. Benson, *Growth series of finite extensions of $\mathbb{Z}^n$ are
   rational*, Invent. Math. 73 (1983), 251–269; R. P. Stanley, *Enumerative Combinatorics*, Vol. 1,
   §4.6 (rational cones and simplicial subdivisions).
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

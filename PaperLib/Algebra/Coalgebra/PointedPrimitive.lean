@@ -166,7 +166,7 @@ theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
 variable (R) in
 /-- Coordinate `R`-linear functional extracting the `some i` coefficient. -/
 noncomputable def coordPrim (i : I) : PointedPrimitive R I →ₗ[R] R :=
-  Finsupp.lapply (some i) ∘ₗ (toFinsuppLinearEquiv R I).toLinearMap
+  FunLike.evalLinearMap R (Option I →₀ R) (some i) ∘ₗ (toFinsuppLinearEquiv R I).toLinearMap
 
 @[simp, grind =] theorem coordPrim_apply (i : I) (x : PointedPrimitive R I) :
     coordPrim R i x = x.toFinsupp (some i) := (rfl)
@@ -208,7 +208,7 @@ variable {R : Type u} {I : Type v} [CommSemiring R]
 noncomputable instance instCoalgebraStruct : CoalgebraStruct R (PointedPrimitive R I) where
   comul := (basis R I).constr R
     (Option.elim' (g R I ⊗ₜ[R] g R I) fun i ↦ prim R i ⊗ₜ[R] g R I + g R I ⊗ₜ[R] prim R i)
-  counit := Finsupp.lapply none ∘ₗ (toFinsuppLinearEquiv R I).toLinearMap
+  counit := FunLike.evalLinearMap R (Option I →₀ R) none ∘ₗ (toFinsuppLinearEquiv R I).toLinearMap
 
 @[simp, grind =] theorem counit_apply (x : PointedPrimitive R I) :
     Coalgebra.counit (R := R) x = x.toFinsupp none := (rfl)
@@ -234,7 +234,7 @@ noncomputable instance instCoalgebra : Coalgebra R (PointedPrimitive R I) where
   coassoc := linearMap_ext (by simp) fun i ↦ by
     simp only [LinearMap.comp_apply, comul_prim, map_add, LinearMap.rTensor_tmul,
       LinearMap.lTensor_tmul, comul_g, _root_.TensorProduct.add_tmul,
-      _root_.TensorProduct.tmul_add, LinearEquiv.coe_coe]
+      _root_.TensorProduct.tmul_add, LinearEquiv.coe_toLinearMap]
     exact add_assoc _ _ _
   rTensor_counit_comp_comul := linearMap_ext (by simp) fun _ ↦ by simp
   lTensor_counit_comp_comul := linearMap_ext (by simp) fun _ ↦ by simp
@@ -242,7 +242,7 @@ noncomputable instance instCoalgebra : Coalgebra R (PointedPrimitive R I) where
 /-- `Coalgebra.PointedPrimitive R I` is cocommutative over any commutative semiring `R`. -/
 instance instIsCocomm : Coalgebra.IsCocomm R (PointedPrimitive R I) where
   comm_comp_comul := linearMap_ext (by simp) fun i ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, comul_prim, map_add,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, comul_prim, map_add,
       _root_.TensorProduct.comm_tmul]
     exact add_comm _ _
 
@@ -329,15 +329,7 @@ noncomputable def convDualAlgEquivTrivSqZeroExt :
   map_mul' _ _ := TrivSqZeroExt.ext (by simp [LinearMap.convMul_apply])
     (funext fun _ ↦ by simp [LinearMap.convMul_apply, mul_comm, add_comm])
   map_add' _ _ := TrivSqZeroExt.ext (by simp) (funext fun _ ↦ by simp)
-  commutes' r := TrivSqZeroExt.ext
-    (by change (algebraMap R (TauCeti.ConvolutionDual R (PointedPrimitive R I)) r).ofConv (g R I) +
-          0 = (TrivSqZeroExt.inl r : TrivSqZeroExt R (I → R)).fst
-        simp [LinearMap.convAlgebraMap_apply])
-    (funext fun i ↦ by
-        change (0 : R) +
-          (algebraMap R (TauCeti.ConvolutionDual R (PointedPrimitive R I)) r).ofConv (prim R i) =
-          (TrivSqZeroExt.inl r : TrivSqZeroExt R (I → R)).snd i
-        simp [LinearMap.convAlgebraMap_apply])
+  map_smul' r φ := TrivSqZeroExt.ext (by simp) (funext fun i ↦ by simp)
 
 theorem convDualAlgEquivTrivSqZeroExt_def
     (φ : TauCeti.ConvolutionDual R (PointedPrimitive R I)) :
@@ -426,7 +418,7 @@ variable (K I) in
 /-- Over a field `K`, `Ring.jacobson (C*) = RingHom.ker (evalGAlgHom K I)`. -/
 theorem jacobson_convDual_eq_ker_evalGAlgHom :
     Ring.jacobson (TauCeti.ConvolutionDual K (PointedPrimitive K I)) =
-      RingHom.ker (evalGAlgHom K I) :=
+      RingHom.ker (RingHomClass.toRingHom (evalGAlgHom K I)) :=
   (IsLocalRing.ringJacobson_eq_maximalIdeal _).trans
     (IsLocalRing.ker_eq_maximalIdeal (evalGAlgHom K I).toRingHom (evalGAlgHom_surjective K I)).symm
 
@@ -434,7 +426,8 @@ theorem jacobson_convDual_eq_ker_evalGAlgHom :
     {φ : TauCeti.ConvolutionDual K (PointedPrimitive K I)} :
     φ ∈ Ring.jacobson (TauCeti.ConvolutionDual K (PointedPrimitive K I)) ↔
       φ.ofConv (g K I) = 0 := by
-  rw [jacobson_convDual_eq_ker_evalGAlgHom, RingHom.mem_ker, evalGAlgHom_apply]
+  rw [jacobson_convDual_eq_ker_evalGAlgHom, RingHom.mem_ker]
+  exact Iff.rfl
 
 variable (K I) in
 /-- Over a field `K`, the Jacobson radical of `C*` has square zero (`J ^ 2 = ⊥`). -/
@@ -480,7 +473,8 @@ private lemma lid_rTensor_comul_mem_subcoalgebra
   obtain ⟨t, ht⟩ := D.comul_mem hx
   rw [← ht]; clear ht
   induction t using _root_.TensorProduct.inductionOn with
-  | tmul a b => simpa [_root_.TensorProduct.map_tmul] using SMulMemClass.smul_mem (f a.1) b.2
+  | tmul a b => simpa [_root_.TensorProduct.map_tmul] using
+      SMulMemClass.smul_mem (f a.val) b.property
   | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
 
 /-- Over a field `K`, every nonzero subcoalgebra of `PointedPrimitive K I` contains `g K I`. -/
@@ -541,21 +535,21 @@ variable (K I) in
 noncomputable def jacobsonLinearEquivPi :
     (Ring.jacobson (TauCeti.ConvolutionDual K (PointedPrimitive K I))).restrictScalars K ≃ₗ[K]
       (I → K) where
-  toFun ψ i := ψ.1.ofConv (prim K i)
+  toFun ψ i := ψ.val.ofConv (prim K i)
   invFun v := ⟨(convDualAlgEquivTrivSqZeroExt K I).symm (TrivSqZeroExt.inr v),
     mem_jacobson_convDual_iff.mpr (by simp)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv ψ := Subtype.ext <| WithConv.ofConv_injective <| linearMap_ext
-    (by simp [mem_jacobson_convDual_iff.mp ψ.2]) (fun _ ↦ by simp)
+    (by simp [mem_jacobson_convDual_iff.mp ψ.property]) (fun _ ↦ by simp)
   right_inv _ := funext fun _ ↦ by simp
 
 @[simp, grind =] theorem jacobsonLinearEquivPi_apply
     (ψ : (Ring.jacobson (TauCeti.ConvolutionDual K (PointedPrimitive K I))).restrictScalars K)
-    (i : I) : jacobsonLinearEquivPi K I ψ i = ψ.1.ofConv (prim K i) := (rfl)
+    (i : I) : jacobsonLinearEquivPi K I ψ i = ψ.val.ofConv (prim K i) := (rfl)
 
 @[simp, grind =] theorem jacobsonLinearEquivPi_symm_apply_val (v : I → K) :
-    ((jacobsonLinearEquivPi K I).symm v).1 =
+    ((jacobsonLinearEquivPi K I).symm v).val =
       (convDualAlgEquivTrivSqZeroExt K I).symm (TrivSqZeroExt.inr v) := (rfl)
 
 private lemma not_finite_pi_of_infinite [Infinite I] : ¬ Module.Finite K (I → K) := by

@@ -26,6 +26,11 @@ boundary complex $(\partial_k)$ on `TauCeti.indexedJoin X` for `X : Fin n → Ty
   boundary homomorphisms satisfying $\partial_m \circ \partial_{m+1} = 0$.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Peter Frankl, Janos Pach, *On well-connected sets of strings*, arXiv:2102.10704 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,29 +53,30 @@ theorem mem_indexedJoin_or_eq_empty_iff {A : Finset (Σ i : Fin n, X i)} :
   rcases A.eq_empty_or_nonempty with rfl | hne <;> simp [*, Finset.Nonempty.ne_empty]
 
 @[ext]
-theorem IndexedJoinSimplex.ext {A B : IndexedJoinSimplex X k} (h : A.1 = B.1) : A = B :=
+theorem IndexedJoinSimplex.ext {A B : IndexedJoinSimplex X k} (h : A.val = B.val) : A = B :=
   Subtype.ext h
 
 @[simp, grind =]
-theorem IndexedJoinSimplex.card_val (A : IndexedJoinSimplex X k) : A.1.card = k := A.2.1
+theorem IndexedJoinSimplex.card_val (A : IndexedJoinSimplex X k) : A.val.card = k := A.property.1
 
 /-- First-coordinate projection is injective on every augmented join simplex. -/
 theorem IndexedJoinSimplex.injOn_fst (A : IndexedJoinSimplex X k) :
-    Set.InjOn Sigma.fst (A.1 : Set (Σ i : Fin n, X i)) := mem_indexedJoin_or_eq_empty_iff.mp A.2.2
+    Set.InjOn Sigma.fst (A.val : Set (Σ i : Fin n, X i)) :=
+      mem_indexedJoin_or_eq_empty_iff.mp A.property.2
 
 /-- Two vertices of an augmented join simplex sharing the same coordinate index are equal. -/
 theorem IndexedJoinSimplex.eq_of_fst_eq (A : IndexedJoinSimplex X k) {v w : Σ i : Fin n, X i}
-    (hv : v ∈ A.1) (hw : w ∈ A.1) (h : v.1 = w.1) : v = w := A.injOn_fst hv hw h
+    (hv : v ∈ A.val) (hw : w ∈ A.val) (h : v.1 = w.1) : v = w := A.injOn_fst hv hw h
 
 /-- Every subset of an augmented join simplex is empty or a face of `TauCeti.indexedJoin X`. -/
 theorem IndexedJoinSimplex.mem_or_eq_empty_of_subset (A : IndexedJoinSimplex X k)
-    {B : Finset (Σ i : Fin n, X i)} (hBA : B ⊆ A.1) : B = ∅ ∨ B ∈ TauCeti.indexedJoin X :=
+    {B : Finset (Σ i : Fin n, X i)} (hBA : B ⊆ A.val) : B = ∅ ∨ B ∈ TauCeti.indexedJoin X :=
   mem_indexedJoin_or_eq_empty_iff.mpr (A.injOn_fst.mono (Finset.coe_subset.mpr hBA))
 
 /-- Adjoin a vertex `⟨i, a⟩` over a fresh coordinate `i` to `B : IndexedJoinSimplex X k`. -/
 def IndexedJoinSimplex.cons (B : IndexedJoinSimplex X k) (i : Fin n) (a : X i)
-    (hi : ∀ v ∈ B.1, v.1 ≠ i) : IndexedJoinSimplex X (k + 1) :=
-  ⟨B.1.cons ⟨i, a⟩ (fun hmem ↦ hi ⟨i, a⟩ hmem rfl), by rw [Finset.card_cons, B.card_val],
+    (hi : ∀ v ∈ B.val, v.1 ≠ i) : IndexedJoinSimplex X (k + 1) :=
+  ⟨B.val.cons ⟨i, a⟩ (fun hmem ↦ hi ⟨i, a⟩ hmem rfl), by rw [Finset.card_cons, B.card_val],
     mem_indexedJoin_or_eq_empty_iff.mpr fun v hv w hw hfst ↦ by
       simp only [Finset.coe_cons, Set.mem_insert_iff, Finset.mem_coe] at hv hw
       rcases hv with rfl | hv <;> rcases hw with rfl | hw
@@ -81,23 +87,24 @@ def IndexedJoinSimplex.cons (B : IndexedJoinSimplex X k) (i : Fin n) (a : X i)
 
 @[simp, grind =]
 theorem IndexedJoinSimplex.mem_cons_iff {B : IndexedJoinSimplex X k} {i : Fin n} {a : X i}
-    {hi : ∀ v ∈ B.1, v.1 ≠ i} {v : Σ j : Fin n, X j} :
-    v ∈ (B.cons i a hi).1 ↔ v = ⟨i, a⟩ ∨ v ∈ B.1 := by rw [IndexedJoinSimplex.cons, Finset.mem_cons]
+    {hi : ∀ v ∈ B.val, v.1 ≠ i} {v : Σ j : Fin n, X j} :
+    v ∈ (B.cons i a hi).val ↔ v = ⟨i, a⟩ ∨ v ∈ B.val := by
+      rw [IndexedJoinSimplex.cons, Finset.mem_cons]
 
 /-- Each coordinate fiber `X i` meets an augmented join simplex `A` in at most one vertex. -/
 theorem ncard_indexedJoin_fiber_le_one (A : IndexedJoinSimplex X k) (i : Fin n) :
-    {v ∈ (A.1 : Set (Σ j : Fin n, X j)) | v.1 = i}.ncard ≤ 1 := by
-  have hfin : {v ∈ (A.1 : Set (Σ j : Fin n, X j)) | v.1 = i}.Finite :=
-    A.1.finite_toSet.subset fun _ hv ↦ hv.1
+    {v ∈ (A.val : Set (Σ j : Fin n, X j)) | v.1 = i}.ncard ≤ 1 := by
+  have hfin : {v ∈ (A.val : Set (Σ j : Fin n, X j)) | v.1 = i}.Finite :=
+    A.val.finite_toSet.subset fun _ hv ↦ hv.1
   exact (Set.ncard_le_one_iff hfin).mpr fun {_ _} hv hw ↦
     A.injOn_fst hv.1 hw.1 (hv.2.trans hw.2.symm)
 
 /-- Every `k`-element join simplex over `Fin n` satisfies `k ≤ n`. -/
 theorem IndexedJoinSimplex.le_of_simplex (A : IndexedJoinSimplex X k) : k ≤ n := by
   classical
-  have hcard : (A.1.image Sigma.fst).card = k := by
+  have hcard : (A.val.image Sigma.fst).card = k := by
     rw [Finset.card_image_of_injOn A.injOn_fst, A.card_val]
-  simpa [hcard] using Finset.card_le_card (Finset.subset_univ (A.1.image Sigma.fst))
+  simpa [hcard] using Finset.card_le_card (Finset.subset_univ (A.val.image Sigma.fst))
 
 /-- The unique `0`-element join simplex is the empty vertex set. -/
 instance instUniqueIndexedJoinSimplexZero (X : Fin n → Type*) :
@@ -106,7 +113,7 @@ instance instUniqueIndexedJoinSimplexZero (X : Fin n → Type*) :
   uniq A := IndexedJoinSimplex.ext (Finset.card_eq_zero.mp A.card_val)
 
 @[simp]
-theorem IndexedJoinSimplex.val_eq_empty_of_zero (A : IndexedJoinSimplex X 0) : A.1 = ∅ :=
+theorem IndexedJoinSimplex.val_eq_empty_of_zero (A : IndexedJoinSimplex X 0) : A.val = ∅ :=
   Finset.card_eq_zero.mp A.card_val
 
 /-- There are no `k`-element join simplices over `Fin n` when `n < k`. -/
@@ -122,9 +129,9 @@ instance instFiniteIndexedJoinSimplex (X : Fin n → Type*) [∀ i, Finite (X i)
 
 /-- Every top-dimensional join simplex contains a unique vertex over each coordinate `i`. -/
 theorem IndexedJoinSimplex.existsUnique_mem_of_top (A : IndexedJoinSimplex X n) (i : Fin n) :
-    ∃! a : X i, (⟨i, a⟩ : Σ j : Fin n, X j) ∈ A.1 := by
+    ∃! a : X i, (⟨i, a⟩ : Σ j : Fin n, X j) ∈ A.val := by
   classical
-  have himg : A.1.image Sigma.fst = Finset.univ := Finset.eq_univ_of_card _ (by
+  have himg : A.val.image Sigma.fst = Finset.univ := Finset.eq_univ_of_card _ (by
     rw [Finset.card_image_of_injOn A.injOn_fst, A.card_val, Fintype.card_fin])
   obtain ⟨⟨j, a⟩, hmem, hji⟩ := Finset.mem_image.mp (himg ▸ Finset.mem_univ i)
   cases hji
@@ -155,12 +162,12 @@ noncomputable def piEquivIndexedJoinSimplex (X : Fin n → Type*) :
     obtain ⟨i, rfl⟩ := hv; exact (A.existsUnique_mem_of_top i).choose_spec.1) (by simp [A.card_val])
 
 theorem piEquivIndexedJoinSimplex_apply_val (x : (i : Fin n) → X i) :
-    (piEquivIndexedJoinSimplex X x).1 =
+    (piEquivIndexedJoinSimplex X x).val =
       Finset.univ.map ⟨fun i ↦ ⟨i, x i⟩, fun _ _ h ↦ (Sigma.mk.inj h).1⟩ := (rfl)
 
 @[simp, grind =]
 theorem mem_piEquivIndexedJoinSimplex_iff {x : (i : Fin n) → X i} {v : Σ i : Fin n, X i} :
-    v ∈ (piEquivIndexedJoinSimplex X x).1 ↔ x v.1 = v.2 := by
+    v ∈ (piEquivIndexedJoinSimplex X x).val ↔ x v.1 = v.2 := by
   rw [piEquivIndexedJoinSimplex_apply_val]; rcases v with ⟨i, a⟩
   simp only [Finset.mem_map, Finset.mem_univ, true_and]
   exact ⟨fun ⟨_, hj⟩ ↦ by obtain ⟨rfl, h⟩ := Sigma.mk.inj hj; exact eq_of_heq h,
@@ -169,14 +176,14 @@ theorem mem_piEquivIndexedJoinSimplex_iff {x : (i : Fin n) → X i} {v : Σ i : 
 @[simp]
 theorem piEquivIndexedJoinSimplex_symm_apply_eq {A : IndexedJoinSimplex X n} {i : Fin n}
     {a : X i} : (piEquivIndexedJoinSimplex X).symm A i = a ↔
-      (⟨i, a⟩ : Σ j : Fin n, X j) ∈ A.1 := by
+      (⟨i, a⟩ : Σ j : Fin n, X j) ∈ A.val := by
   nth_rw 2 [← (piEquivIndexedJoinSimplex X).apply_symm_apply A]
   rw [mem_piEquivIndexedJoinSimplex_iff]
 
 /-- The vertex at coordinate `i` recovered via `(piEquivIndexedJoinSimplex X).symm A` lies in
 `A`. -/
 theorem sigma_mk_symm_mem_indexedJoinSimplex (A : IndexedJoinSimplex X n) (i : Fin n) :
-    (⟨i, (piEquivIndexedJoinSimplex X).symm A i⟩ : Σ j : Fin n, X j) ∈ A.1 :=
+    (⟨i, (piEquivIndexedJoinSimplex X).symm A i⟩ : Σ j : Fin n, X j) ∈ A.val :=
   piEquivIndexedJoinSimplex_symm_apply_eq.mp rfl
 
 end IndexedJoinSimplex
@@ -194,13 +201,13 @@ def eraseCoordIndexedJoinSimplex (x : (j : Fin (m + 1)) → X j) (i : Fin (m + 1
       obtain ⟨_, _, rfl⟩ := hv; obtain ⟨_, _, rfl⟩ := hw; cases hfst; rfl⟩
 
 theorem eraseCoordIndexedJoinSimplex_def (x : (j : Fin (m + 1)) → X j) (i : Fin (m + 1)) :
-    (eraseCoordIndexedJoinSimplex x i).1 =
+    (eraseCoordIndexedJoinSimplex x i).val =
       (Finset.univ.erase i).map ⟨fun j ↦ ⟨j, x j⟩, fun _ _ h ↦ (Sigma.mk.inj h).1⟩ := (rfl)
 
 @[simp, grind =]
 theorem mem_eraseCoordIndexedJoinSimplex_iff {x : (j : Fin (m + 1)) → X j} {i : Fin (m + 1)}
     {v : Σ j : Fin (m + 1), X j} :
-    v ∈ (eraseCoordIndexedJoinSimplex x i).1 ↔ v.1 ≠ i ∧ x v.1 = v.2 := by
+    v ∈ (eraseCoordIndexedJoinSimplex x i).val ↔ v.1 ≠ i ∧ x v.1 = v.2 := by
   rw [eraseCoordIndexedJoinSimplex_def]; rcases v with ⟨j, a⟩
   simp only [Finset.mem_map, Finset.mem_erase, Finset.mem_univ, and_true]
   exact ⟨fun ⟨k, hk_ne, hk_eq⟩ ↦ by
@@ -212,7 +219,7 @@ agrees with `x` away from `i`. -/
 @[simp, grind =]
 theorem eraseCoordIndexedJoinSimplex_subset_piEquiv_iff {x x' : (j : Fin (m + 1)) → X j}
     {i : Fin (m + 1)} :
-    (eraseCoordIndexedJoinSimplex x i).1 ⊆ (piEquivIndexedJoinSimplex X x').1 ↔
+    (eraseCoordIndexedJoinSimplex x i).val ⊆ (piEquivIndexedJoinSimplex X x').val ↔
       ∀ j : Fin (m + 1), j ≠ i → x' j = x j :=
   ⟨fun hsub j hj ↦ mem_piEquivIndexedJoinSimplex_iff.mp
       (hsub (mem_eraseCoordIndexedJoinSimplex_iff (v := ⟨j, x j⟩).mpr ⟨hj, rfl⟩)),
@@ -224,17 +231,17 @@ theorem eraseCoordIndexedJoinSimplex_subset_piEquiv_iff {x x' : (j : Fin (m + 1)
 theorem eraseCoordIndexedJoinSimplex_injective (x : (j : Fin (m + 1)) → X j) :
     Function.Injective (eraseCoordIndexedJoinSimplex x) := by
   intro i₁ i₂ h; by_contra hne
-  have hmem : (⟨i₂, x i₂⟩ : Σ j : Fin (m + 1), X j) ∈ (eraseCoordIndexedJoinSimplex x i₁).1 := by
+  have hmem : (⟨i₂, x i₂⟩ : Σ j : Fin (m + 1), X j) ∈ (eraseCoordIndexedJoinSimplex x i₁).val := by
     simp [Ne.symm hne]
   rw [h, mem_eraseCoordIndexedJoinSimplex_iff] at hmem; exact hmem.1 rfl
 
 /-- Every `m`-element subsimplex `B` of `piEquivIndexedJoinSimplex X x` equals
 `eraseCoordIndexedJoinSimplex x i` for a unique `i : Fin (m + 1)`. -/
 theorem existsUnique_eraseCoordIndexedJoinSimplex_eq_of_subset {x : (j : Fin (m + 1)) → X j}
-    {B : IndexedJoinSimplex X m} (hB : B.1 ⊆ (piEquivIndexedJoinSimplex X x).1) :
+    {B : IndexedJoinSimplex X m} (hB : B.val ⊆ (piEquivIndexedJoinSimplex X x).val) :
     ∃! i : Fin (m + 1), B = eraseCoordIndexedJoinSimplex x i := by
   classical
-  let J : Finset (Fin (m + 1)) := B.1.image Sigma.fst
+  let J : Finset (Fin (m + 1)) := B.val.image Sigma.fst
   have hJ_card : J.card = m := by rw [Finset.card_image_of_injOn B.injOn_fst, B.card_val]
   have hsdiff : (Finset.univ \ J).card = 1 := by
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ J), Finset.card_univ, Fintype.card_fin,
@@ -253,7 +260,7 @@ theorem existsUnique_eraseCoordIndexedJoinSimplex_eq_of_subset {x : (j : Fin (m 
 `B = eraseCoordIndexedJoinSimplex x i` for some `i : Fin (m + 1)`. -/
 theorem subset_piEquiv_iff_exists_eraseCoordIndexedJoinSimplex {x : (j : Fin (m + 1)) → X j}
     {B : IndexedJoinSimplex X m} :
-    B.1 ⊆ (piEquivIndexedJoinSimplex X x).1 ↔
+    B.val ⊆ (piEquivIndexedJoinSimplex X x).val ↔
       ∃ i : Fin (m + 1), B = eraseCoordIndexedJoinSimplex x i :=
   ⟨fun hB ↦ ⟨(existsUnique_eraseCoordIndexedJoinSimplex_eq_of_subset hB).choose,
       (existsUnique_eraseCoordIndexedJoinSimplex_eq_of_subset hB).choose_spec.1⟩,
@@ -363,36 +370,36 @@ theorem natCard_indexedJoinSimplex [∀ i, Fintype (X i)] (k : ℕ) :
     Nat.card (IndexedJoinSimplex X k) =
       ∑ J ∈ (Finset.univ : Finset (Fin n)).powersetCard k, ∏ j ∈ J, Fintype.card (X j) := by
   classical
-  let mkS : (Σ J : (Finset.univ : Finset (Fin n)).powersetCard k, ((j : J.1) → X j.1)) →
+  let mkS : (Σ J : (Finset.univ : Finset (Fin n)).powersetCard k, ((j : J.val) → X j.val)) →
       IndexedJoinSimplex X k :=
     fun ⟨⟨J, hJ⟩, f⟩ ↦
-      ⟨J.attach.map ⟨fun j ↦ ⟨j.1, f j⟩, fun _ _ h ↦ Subtype.ext (Sigma.mk.inj h).1⟩,
+      ⟨J.attach.map ⟨fun j ↦ ⟨j.val, f j⟩, fun _ _ h ↦ Subtype.ext (Sigma.mk.inj h).1⟩,
         by rw [Finset.card_map, Finset.card_attach, (Finset.mem_powersetCard.mp hJ).2],
         mem_indexedJoin_or_eq_empty_iff.mpr fun v hv w hw hfst ↦ by
           simp only [Finset.mem_coe, Finset.mem_map, Finset.mem_attach, true_and] at hv hw
           obtain ⟨⟨j₁, hj₁⟩, rfl⟩ := hv; obtain ⟨⟨j₂, hj₂⟩, rfl⟩ := hw; cases hfst; rfl⟩
   have himg : ∀ (J : Finset (Fin n)) (hJ : J ∈ (Finset.univ : Finset (Fin n)).powersetCard k)
-      (f : (j : J) → X j.1), (mkS ⟨⟨J, hJ⟩, f⟩).1.image Sigma.fst = J := by
+      (f : (j : J) → X j.val), (mkS ⟨⟨J, hJ⟩, f⟩).val.image Sigma.fst = J := by
     intro J hJ f; ext i
     simp only [mkS, Finset.mem_image, Finset.mem_map, Finset.mem_attach, true_and]
-    exact ⟨by rintro ⟨_, ⟨j, rfl⟩, rfl⟩; exact j.2,
+    exact ⟨by rintro ⟨_, ⟨j, rfl⟩, rfl⟩; exact j.property,
       fun hi ↦ ⟨⟨i, f ⟨i, hi⟩⟩, ⟨⟨i, hi⟩, rfl⟩, rfl⟩⟩
   have hbij : Function.Bijective mkS := by
     refine ⟨?_, fun A ↦ ?_⟩
     · rintro ⟨⟨J₁, hJ₁⟩, f₁⟩ ⟨⟨J₂, hJ₂⟩, f₂⟩ heq
       have hJ_eq : J₁ = J₂ := by rw [← himg J₁ hJ₁ f₁, heq, himg J₂ hJ₂ f₂]
       subst hJ_eq; congr 1; funext j
-      have hmem : (⟨j.1, f₁ j⟩ : Σ i : Fin n, X i) ∈ (mkS ⟨⟨J₁, hJ₁⟩, f₂⟩).1 := by
+      have hmem : (⟨j.val, f₁ j⟩ : Σ i : Fin n, X i) ∈ (mkS ⟨⟨J₁, hJ₁⟩, f₂⟩).val := by
         rw [← heq]; exact Finset.mem_map.mpr ⟨j, Finset.mem_attach _ j, rfl⟩
       simp only [mkS, Finset.mem_map, Finset.mem_attach, true_and] at hmem
       obtain ⟨j', hj'⟩ := hmem; obtain ⟨hidx, hval⟩ := Sigma.mk.inj hj'
       have hj_eq : j' = j := Subtype.ext hidx
       subst hj_eq; exact (eq_of_heq hval).symm
-    · let J : Finset (Fin n) := A.1.image Sigma.fst
+    · let J : Finset (Fin n) := A.val.image Sigma.fst
       have hJ : J ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
         Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
           rw [Finset.card_image_of_injOn A.injOn_fst, A.card_val]⟩
-      have hex : ∀ j : J, ∃ a : X j.1, (⟨j.1, a⟩ : Σ i : Fin n, X i) ∈ A.1 := fun ⟨i, hi⟩ ↦ by
+      have hex : ∀ j : J, ∃ a : X j.val, (⟨j.val, a⟩ : Σ i : Fin n, X i) ∈ A.val := fun ⟨i, hi⟩ ↦ by
         obtain ⟨⟨i', a⟩, hmem, hii'⟩ := Finset.mem_image.mp hi; cases hii'; exact ⟨a, hmem⟩
       refine ⟨⟨⟨J, hJ⟩, fun j ↦ (hex j).choose⟩, IndexedJoinSimplex.ext <|
         Finset.eq_of_subset_of_card_le (fun v hv ↦ by
@@ -467,9 +474,9 @@ theorem finrank_indexedJoinPrevChain_zero :
 private noncomputable def boundaryOnSimplex (A : IndexedJoinSimplex X (m + 1)) :
     IndexedJoinChain X m :=
   let _ : DecidableEq (Σ i : Fin n, X i) := Classical.decEq _
-  ∑ s ∈ (A.1.powersetCard m).attach, indexedJoinBasisVec
-    ⟨s.1, (Finset.mem_powersetCard.mp s.2).2,
-      A.mem_or_eq_empty_of_subset (Finset.mem_powersetCard.mp s.2).1⟩
+  ∑ s ∈ (A.val.powersetCard m).attach, indexedJoinBasisVec
+    ⟨s.val, (Finset.mem_powersetCard.mp s.property).2,
+      A.mem_or_eq_empty_of_subset (Finset.mem_powersetCard.mp s.property).1⟩
 
 /-- The mod-$2$ simplicial boundary homomorphism $\partial_k$, vanishing at $k = 0$ and sending
 $e_A$ ($|A| = m + 1$) to $\sum_{B \subset A,\,|B|=m} e_B$. -/
@@ -482,15 +489,15 @@ noncomputable def indexedJoinBoundary (X : Fin n → Type*) :
 theorem indexedJoinBoundary_zero : indexedJoinBoundary X 0 = 0 := (rfl)
 
 theorem indexedJoinBoundary_succ_basisVec_apply_of_subset
-    {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} (h : B.1 ⊆ A.1) :
+    {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} (h : B.val ⊆ A.val) :
     indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 1 := by
   classical
   rw [indexedJoinBoundary, indexedJoinBasisVec_def, Finsupp.linearCombination_single, one_smul]
   unfold boundaryOnSimplex
-  let s₀ : {s // s ∈ A.1.powersetCard m} := ⟨B.1, Finset.mem_powersetCard.mpr ⟨h, B.card_val⟩⟩
+  let s₀ : {s // s ∈ A.val.powersetCard m} := ⟨B.val, Finset.mem_powersetCard.mpr ⟨h, B.card_val⟩⟩
   change evalChainAt B _ = 1; rw [map_sum, Finset.sum_eq_single s₀]
-  · have hs₀ : (⟨s₀.1, (Finset.mem_powersetCard.mp s₀.2).2,
-        A.mem_or_eq_empty_of_subset (Finset.mem_powersetCard.mp s₀.2).1⟩ :
+  · have hs₀ : (⟨s₀.val, (Finset.mem_powersetCard.mp s₀.property).2,
+        A.mem_or_eq_empty_of_subset (Finset.mem_powersetCard.mp s₀.property).1⟩ :
           IndexedJoinSimplex X m) = B := IndexedJoinSimplex.ext rfl
     change indexedJoinBasisVec _ B = 1; rw [hs₀, indexedJoinBasisVec_apply_self]
   · exact fun s _ hs ↦ indexedJoinBasisVec_apply_of_ne fun heq ↦
@@ -498,35 +505,35 @@ theorem indexedJoinBoundary_succ_basisVec_apply_of_subset
   · exact fun hs₀ ↦ absurd (Finset.mem_attach _ s₀) hs₀
 
 theorem indexedJoinBoundary_succ_basisVec_apply_of_not_subset
-    {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} (h : ¬ B.1 ⊆ A.1) :
+    {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} (h : ¬ B.val ⊆ A.val) :
     indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 0 := by
   classical
   rw [indexedJoinBoundary, indexedJoinBasisVec_def, Finsupp.linearCombination_single, one_smul]
   unfold boundaryOnSimplex; change evalChainAt B _ = 0; rw [map_sum]
   exact Finset.sum_eq_zero fun s _ ↦ indexedJoinBasisVec_apply_of_ne fun heq ↦
-    h ((congrArg Subtype.val heq) ▸ (Finset.mem_powersetCard.mp s.2).1)
+    h ((congrArg Subtype.val heq) ▸ (Finset.mem_powersetCard.mp s.property).1)
 
 @[grind =]
 theorem indexedJoinBoundary_succ_basisVec_apply_eq_one_iff
     {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} :
-    indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 1 ↔ B.1 ⊆ A.1 := by
-  by_cases h : B.1 ⊆ A.1
+    indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 1 ↔ B.val ⊆ A.val := by
+  by_cases h : B.val ⊆ A.val
   · simp [indexedJoinBoundary_succ_basisVec_apply_of_subset h, h]
   · simp [indexedJoinBoundary_succ_basisVec_apply_of_not_subset h, h]
 
 @[grind =]
 theorem indexedJoinBoundary_succ_basisVec_apply_eq_zero_iff
     {A : IndexedJoinSimplex X (m + 1)} {B : IndexedJoinSimplex X m} :
-    indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 0 ↔ ¬ B.1 ⊆ A.1 := by
-  by_cases h : B.1 ⊆ A.1
+    indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 0 ↔ ¬ B.val ⊆ A.val := by
+  by_cases h : B.val ⊆ A.val
   · simp [indexedJoinBoundary_succ_basisVec_apply_of_subset h, h]
   · simp [indexedJoinBoundary_succ_basisVec_apply_of_not_subset h, h]
 
 /-- Any `(m + 1)`-element join simplex contains only finitely many `m`-element subsimplices. -/
 theorem finite_indexedJoinSimplex_subset (A : IndexedJoinSimplex X (m + 1)) :
-    {B : IndexedJoinSimplex X m | B.1 ⊆ A.1}.Finite := by
+    {B : IndexedJoinSimplex X m | B.val ⊆ A.val}.Finite := by
   classical
-  exact ((A.1.powersetCard m).finite_toSet.preimage
+  exact ((A.val.powersetCard m).finite_toSet.preimage
     (f := (Subtype.val : IndexedJoinSimplex X m → _)) Subtype.val_injective.injOn).subset
     fun B hB ↦ Finset.mem_coe.mpr (Finset.mem_powersetCard.mpr ⟨hB, IndexedJoinSimplex.card_val B⟩)
 
@@ -534,14 +541,14 @@ theorem finite_indexedJoinSimplex_subset (A : IndexedJoinSimplex X (m + 1)) :
 `m`-element subsimplices `B` of `A`. -/
 theorem indexedJoinBoundary_succ_basisVec (A : IndexedJoinSimplex X (m + 1)) :
     indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) =
-      ∑ᶠ B ∈ {B : IndexedJoinSimplex X m | B.1 ⊆ A.1}, indexedJoinBasisVec B := by
+      ∑ᶠ B ∈ {B : IndexedJoinSimplex X m | B.val ⊆ A.val}, indexedJoinBasisVec B := by
   classical
   have hfin := finite_indexedJoinSimplex_subset A
   rw [finsum_mem_eq_finite_toFinset_sum _ hfin]; ext B
   change indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B =
     evalChainAt B (∑ C ∈ hfin.toFinset, indexedJoinBasisVec C)
   rw [map_sum]
-  by_cases hBA : B.1 ⊆ A.1
+  by_cases hBA : B.val ⊆ A.val
   · rw [indexedJoinBoundary_succ_basisVec_apply_of_subset hBA, Finset.sum_eq_single B]
     · exact (indexedJoinBasisVec_apply_self B).symm
     · exact fun C _ hCB ↦ indexedJoinBasisVec_apply_of_ne hCB
@@ -555,18 +562,18 @@ $B$. -/
 theorem indexedJoinBoundary_succ_apply_eq_ncard
     (v : IndexedJoinChain X (m + 1)) (B : IndexedJoinSimplex X m) :
     indexedJoinBoundary X (m + 1) v B =
-      ({A : IndexedJoinSimplex X (m + 1) | v A ≠ 0 ∧ B.1 ⊆ A.1}.ncard : ZMod 2) := by
+      ({A : IndexedJoinSimplex X (m + 1) | v A ≠ 0 ∧ B.val ⊆ A.val}.ncard : ZMod 2) := by
   classical
   conv_lhs => rw [← sum_indexedJoinBasisVec v]
   change evalChainAt B
     (indexedJoinBoundary X (m + 1) (v.sum fun A c ↦ c • indexedJoinBasisVec A)) = _
   rw [Finsupp.sum, map_sum, map_sum]
-  let S : Finset (IndexedJoinSimplex X (m + 1)) := v.support.filter fun A ↦ B.1 ⊆ A.1
-  have hset : {A : IndexedJoinSimplex X (m + 1) | v A ≠ 0 ∧ B.1 ⊆ A.1} = (S : Set _) := by
+  let S : Finset (IndexedJoinSimplex X (m + 1)) := v.support.filter fun A ↦ B.val ⊆ A.val
+  have hset : {A : IndexedJoinSimplex X (m + 1) | v A ≠ 0 ∧ B.val ⊆ A.val} = (S : Set _) := by
     ext A; simp [S]
   rw [hset, Set.ncard_coe_finset, Finset.card_eq_sum_ones, Nat.cast_sum,
-    ← Finset.sum_filter_add_sum_filter_not v.support (fun A ↦ B.1 ⊆ A.1),
-    Finset.sum_eq_zero (s := v.support.filter (fun A ↦ ¬ B.1 ⊆ A.1)) (fun A hA ↦ by
+    ← Finset.sum_filter_add_sum_filter_not v.support (fun A ↦ B.val ⊆ A.val),
+    Finset.sum_eq_zero (s := v.support.filter (fun A ↦ ¬ B.val ⊆ A.val)) (fun A hA ↦ by
       rw [map_smul, map_smul, smul_eq_mul]
       change v A * indexedJoinBoundary X (m + 1) (indexedJoinBasisVec A) B = 0
       rw [indexedJoinBoundary_succ_basisVec_apply_of_not_subset (Finset.mem_filter.mp hA).2,
@@ -585,49 +592,50 @@ theorem indexedJoinBoundary_comp_indexedJoinBoundary (X : Fin n → Type*) (m : 
   rcases m with _ | ℓ
   · rw [indexedJoinBoundary_zero, LinearMap.zero_comp]
   · refine indexedJoinChain_hom_ext fun A ↦ Finsupp.ext fun C ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
     rw [indexedJoinBoundary_succ_apply_eq_ncard]
     have hset :
         {B : IndexedJoinSimplex X (ℓ + 1) |
-            indexedJoinBoundary X (ℓ + 2) (indexedJoinBasisVec A) B ≠ 0 ∧ C.1 ⊆ B.1} =
-          {B : IndexedJoinSimplex X (ℓ + 1) | B.1 ⊆ A.1 ∧ C.1 ⊆ B.1} := by
+            indexedJoinBoundary X (ℓ + 2) (indexedJoinBasisVec A) B ≠ 0 ∧ C.val ⊆ B.val} =
+          {B : IndexedJoinSimplex X (ℓ + 1) | B.val ⊆ A.val ∧ C.val ⊆ B.val} := by
       ext B; rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ne_eq,
         indexedJoinBoundary_succ_basisVec_apply_eq_zero_iff (m := ℓ + 1), not_not]
     rw [hset]
-    by_cases hCA : C.1 ⊆ A.1
+    by_cases hCA : C.val ⊆ A.val
     · classical
-      obtain ⟨u, w, huw, hsdiff⟩ := Finset.card_eq_two.mp (show (A.1 \ C.1).card = 2 by
+      obtain ⟨u, w, huw, hsdiff⟩ := Finset.card_eq_two.mp (show (A.val \ C.val).card = 2 by
         rw [Finset.card_sdiff_of_subset hCA, A.card_val, C.card_val]; omega)
       obtain ⟨huA, huC⟩ := Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_insert_self u {w})
       obtain ⟨hwA, hwC⟩ := Finset.mem_sdiff.mp
         (hsdiff ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self w))
       let B₁ : IndexedJoinSimplex X (ℓ + 1) :=
-        ⟨insert u C.1, by rw [Finset.card_insert_of_notMem huC, C.card_val],
+        ⟨insert u C.val, by rw [Finset.card_insert_of_notMem huC, C.card_val],
           A.mem_or_eq_empty_of_subset (Finset.insert_subset huA hCA)⟩
       let B₂ : IndexedJoinSimplex X (ℓ + 1) :=
-        ⟨insert w C.1, by rw [Finset.card_insert_of_notMem hwC, C.card_val],
+        ⟨insert w C.val, by rw [Finset.card_insert_of_notMem hwC, C.card_val],
           A.mem_or_eq_empty_of_subset (Finset.insert_subset hwA hCA)⟩
       have hB₁₂ : B₁ ≠ B₂ := fun heq ↦ by
-        have hu_in : u ∈ insert w C.1 := by
-          change u ∈ B₂.1; rw [← heq]; exact Finset.mem_insert_self u C.1
+        have hu_in : u ∈ insert w C.val := by
+          change u ∈ B₂.val; rw [← heq]; exact Finset.mem_insert_self u C.val
         exact (Finset.mem_insert.mp hu_in).elim huw huC
-      have hpair : {B : IndexedJoinSimplex X (ℓ + 1) | B.1 ⊆ A.1 ∧ C.1 ⊆ B.1} = {B₁, B₂} := by
+      have hpair : {B : IndexedJoinSimplex X (ℓ + 1) | B.val ⊆ A.val ∧
+        C.val ⊆ B.val} = {B₁, B₂} := by
         ext B; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
         refine ⟨fun ⟨hBA, hCB⟩ ↦ ?_, fun h ↦ h.elim
-          (fun h ↦ h ▸ ⟨Finset.insert_subset huA hCA, Finset.subset_insert u C.1⟩)
-          (fun h ↦ h ▸ ⟨Finset.insert_subset hwA hCA, Finset.subset_insert w C.1⟩)⟩
-        obtain ⟨z, hz⟩ := Finset.card_pos.mp (show 0 < (B.1 \ C.1).card by
+          (fun h ↦ h ▸ ⟨Finset.insert_subset huA hCA, Finset.subset_insert u C.val⟩)
+          (fun h ↦ h ▸ ⟨Finset.insert_subset hwA hCA, Finset.subset_insert w C.val⟩)⟩
+        obtain ⟨z, hz⟩ := Finset.card_pos.mp (show 0 < (B.val \ C.val).card by
           rw [Finset.card_sdiff_of_subset hCB, B.card_val, C.card_val]; omega)
         obtain ⟨hzB, hzC⟩ := Finset.mem_sdiff.mp hz
-        have hB_eq : B.1 = insert z C.1 := (Finset.eq_of_subset_of_card_le
+        have hB_eq : B.val = insert z C.val := (Finset.eq_of_subset_of_card_le
           (Finset.insert_subset hzB hCB)
           (by rw [Finset.card_insert_of_notMem hzC, C.card_val, B.card_val])).symm
-        have hz_sdiff : z ∈ A.1 \ C.1 := Finset.mem_sdiff.mpr ⟨hBA hzB, hzC⟩
+        have hz_sdiff : z ∈ A.val \ C.val := Finset.mem_sdiff.mpr ⟨hBA hzB, hzC⟩
         rw [hsdiff, Finset.mem_insert, Finset.mem_singleton] at hz_sdiff
         exact hz_sdiff.elim (fun h ↦ Or.inl <| IndexedJoinSimplex.ext <| hB_eq.trans (h ▸ rfl))
           (fun h ↦ Or.inr <| IndexedJoinSimplex.ext <| hB_eq.trans (h ▸ rfl))
       rw [hpair, Set.ncard_pair hB₁₂]; exact ZMod.natCast_self 2
-    · have hempty : {B : IndexedJoinSimplex X (ℓ + 1) | B.1 ⊆ A.1 ∧ C.1 ⊆ B.1} = ∅ := by
+    · have hempty : {B : IndexedJoinSimplex X (ℓ + 1) | B.val ⊆ A.val ∧ C.val ⊆ B.val} = ∅ := by
         ext B; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
         exact fun hBA hCB ↦ hCA (hCB.trans hBA)
       rw [hempty, Set.ncard_empty, Nat.cast_zero]

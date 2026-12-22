@@ -61,6 +61,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   **102** (1988), 143–168, doi:10.1016/0024-3795(88)90324-2.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   doi:10.1017/cbo9781139020411.
+* Sandipan Dutta, Krishnendu Gongopadhyay, Rahul Mondal, *On the Product of Coninvolutory Affine
+  Transformations*, arXiv:2603.10719 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -203,17 +205,17 @@ theorem isNilpotent_jordanMatrix_zero {r m : ℕ} (s : Fin r → ℕ)
   rw [hzero, Matrix.blockDiagonal'_zero, map_zero]
 
 /-- **Fitting eigenvalue-$1$ block decomposition**: every invertible matrix `A ∈ GL n ℂ` is
-conjugate in `GL n ℂ` to a block-diagonal matrix `fromBlocks T.1 0 0 U.1` (reindexed along an
+conjugate in `GL n ℂ` to a block-diagonal matrix `fromBlocks T.val 0 0 U.val` (reindexed along an
 equivalence `(Fin m₁ ⊕ Fin m₂) ≃ Fin n`) where `T - 1` is invertible and `U - 1` is nilpotent. -/
 theorem exists_isConj_fromBlocks_no_eig_one_unipotent {n : ℕ}
     (A : GeneralLinearGroup (Fin n) ℂ) :
     ∃ (m₁ m₂ : ℕ) (e : (Fin m₁ ⊕ Fin m₂) ≃ Fin n)
       (T : GeneralLinearGroup (Fin m₁) ℂ) (U : GeneralLinearGroup (Fin m₂) ℂ)
       (P : GeneralLinearGroup (Fin n) ℂ),
-      IsUnit (T.1 - 1) ∧ IsNilpotent (U.1 - 1) ∧
-      P.1 * A.1 * P⁻¹.1 = (Matrix.fromBlocks T.1 0 0 U.1).reindex e e := by
+      IsUnit (T.val - 1) ∧ IsNilpotent (U.val - 1) ∧
+      P.val * A.val * P⁻¹.val = (Matrix.fromBlocks T.val 0 0 U.val).reindex e e := by
   -- Step 1: Conjugate `A.1` into Jordan normal form with all block eigenvalues nonzero.
-  obtain ⟨r, μ, s, e₀, P, hs, hP⟩ := exists_isConj_jordanMatrix A.1
+  obtain ⟨r, μ, s, e₀, P, hs, hP⟩ := exists_isConj_jordanMatrix A.val
   have hJunit : IsUnit (jordanMatrix μ s e₀) := by
     rw [← hP]
     exact (P.isUnit.mul A.isUnit).mul P⁻¹.isUnit
@@ -227,13 +229,13 @@ theorem exists_isConj_fromBlocks_no_eig_one_unipotent {n : ℕ}
   let σ₁ : Fin r₁ ≃ I₁ := (Fintype.equivFin I₁).symm
   let σ₂ : Fin r₂ ≃ I₂ := (Fintype.equivFin I₂).symm
   let ePart : (Fin r₁ ⊕ Fin r₂) ≃ Fin r :=
-    { toFun := Sum.elim (fun b ↦ (σ₁ b).1) (fun b ↦ (σ₂ b).1)
+    { toFun := Sum.elim (fun b ↦ (σ₁ b).val) (fun b ↦ (σ₂ b).val)
       invFun := fun b ↦
         if h : μ b = 1 then Sum.inr (σ₂.symm ⟨b, h⟩) else Sum.inl (σ₁.symm ⟨b, h⟩)
       left_inv := fun x ↦ by
         rcases x with b | b
-        · simp [(σ₁ b).2]
-        · simp [(σ₂ b).2]
+        · simp [(σ₁ b).property]
+        · simp [(σ₂ b).property]
       right_inv := fun b ↦ by
         by_cases h : μ b = 1 <;> simp [h] }
   -- Step 3: Build invertible Jordan blocks `T` (eigenvalues `≠ 1`) and `U` (eigenvalues `= 1`).
@@ -256,19 +258,19 @@ theorem exists_isConj_fromBlocks_no_eig_one_unipotent {n : ℕ}
   let T : GeneralLinearGroup (Fin m₁) ℂ := hTunit.unit
   let U : GeneralLinearGroup (Fin m₂) ℂ := hUunit.unit
   -- Step 4: Verify `IsUnit (T - 1)`, `IsNilpotent (U - 1)`, and split the Jordan matrix.
-  have hTsub : IsUnit (T.1 - 1) := by
+  have hTsub : IsUnit (T.val - 1) := by
     change IsUnit (Tmat - 1)
     rw [show Tmat - (1 : Matrix (Fin m₁) (Fin m₁) ℂ) = Tmat - (1 : ℂ) • 1 by simp,
       jordanMatrix_sub_smul_one, isUnit_jordanMatrix_iff (fun b ↦ hs (ePart (Sum.inl b))) e₁]
     intro b
-    exact sub_ne_zero.mpr (σ₁ b).2
-  have hUsub : IsNilpotent (U.1 - 1) := by
+    exact sub_ne_zero.mpr (σ₁ b).property
+  have hUsub : IsNilpotent (U.val - 1) := by
     change IsNilpotent (Umat - 1)
     rw [show Umat - (1 : Matrix (Fin m₂) (Fin m₂) ℂ) = Umat - (1 : ℂ) • 1 by simp,
       jordanMatrix_sub_smul_one]
     have hzero : (fun b : Fin r₂ ↦ μ₂ b - 1) = fun _ ↦ 0 := by
       funext b
-      exact sub_eq_zero.mpr (σ₂ b).2
+      exact sub_eq_zero.mpr (σ₂ b).property
     rw [hzero]
     exact isNilpotent_jordanMatrix_zero s₂ e₂
   obtain ⟨e, he⟩ := jordanMatrix_split μ s e₀ ePart e₁ e₂
@@ -353,8 +355,10 @@ private lemma finrank_ker_pow_reindex {α β : Type*} [Fintype α] [DecidableEq 
   have hmem (v : β → ℂ) :
       v ∈ LinearMap.ker (Matrix.toLin' (M.reindex e e) ^ k) ↔
         v ∘ e ∈ LinearMap.ker (Matrix.toLin' M ^ k) := by
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Matrix.toLin'_pow, ← Matrix.toLin'_pow, hpow,
-      Matrix.toLin'_apply, Matrix.toLin'_apply]
+    change v ∈ LinearMap.ker ((M.reindex e e).mulVecLin ^ k) ↔
+      v ∘ e ∈ LinearMap.ker (M.mulVecLin ^ k)
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow, hpow,
+      Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
     constructor
     · intro hv
       ext x
@@ -367,11 +371,11 @@ private lemma finrank_ker_pow_reindex {α β : Type*} [Fintype α] [DecidableEq 
       rfl
   let ψ : LinearMap.ker (Matrix.toLin' (M.reindex e e) ^ k) ≃ₗ[ℂ]
       LinearMap.ker (Matrix.toLin' M ^ k) :=
-    { toFun := fun v ↦ ⟨v.1 ∘ e, (hmem v.1).mp v.2⟩
-      invFun := fun w ↦ ⟨w.1 ∘ e.symm, (hmem _).mpr (by
-        have hcomp : (w.1 ∘ e.symm) ∘ e = w.1 := by ext x; simp
+    { toFun := fun v ↦ ⟨v.val ∘ e, (hmem v.val).mp v.property⟩
+      invFun := fun w ↦ ⟨w.val ∘ e.symm, (hmem _).mpr (by
+        have hcomp : (w.val ∘ e.symm) ∘ e = w.val := by ext x; simp
         rw [hcomp]
-        exact w.2)⟩
+        exact w.property)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ Subtype.ext (funext fun y ↦ by simp)
@@ -404,7 +408,9 @@ theorem finrank_ker_pow_jordanMatrix_sub_smul_one {r m : ℕ} (μ : Fin r → �
   have hmem (v : (Σ b : Fin r, Fin (s b)) → ℂ) :
       v ∈ LinearMap.ker (Matrix.toLin' (Matrix.blockDiagonal' D) ^ k) ↔
         ∀ b : Fin r, (fun p ↦ v ⟨b, p⟩) ∈ LinearMap.ker (Matrix.toLin' (D b) ^ k) := by
-    simp only [LinearMap.mem_ker, ← Matrix.toLin'_pow, Matrix.toLin'_apply]
+    change v ∈ LinearMap.ker ((Matrix.blockDiagonal' D).mulVecLin ^ k) ↔
+      ∀ b : Fin r, (fun p ↦ v ⟨b, p⟩) ∈ LinearMap.ker ((D b).mulVecLin ^ k)
+    simp only [LinearMap.mem_ker, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
     constructor
     · intro hv b
       ext i
@@ -416,8 +422,8 @@ theorem finrank_ker_pow_jordanMatrix_sub_smul_one {r m : ℕ} (μ : Fin r → �
       rfl
   let θ : LinearMap.ker (Matrix.toLin' (Matrix.blockDiagonal' D) ^ k) ≃ₗ[ℂ]
       (∀ b : Fin r, LinearMap.ker (Matrix.toLin' (D b) ^ k)) :=
-    { toFun := fun v b ↦ ⟨fun p ↦ v.1 ⟨b, p⟩, (hmem v.1).mp v.2 b⟩
-      invFun := fun w ↦ ⟨fun x ↦ (w x.1).1 x.2, (hmem _).mpr fun b ↦ (w b).2⟩
+    { toFun := fun v b ↦ ⟨fun p ↦ v.val ⟨b, p⟩, (hmem v.val).mp v.property b⟩
+      invFun := fun w ↦ ⟨fun x ↦ (w x.1).val x.2, (hmem _).mpr fun b ↦ (w b).property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
@@ -436,9 +442,9 @@ theorem finrank_ker_pow_jordanMatrix_sub_smul_one {r m : ℕ} (μ : Fin r → �
     have hdet : IsUnit (D b).det := by
       rw [det_jordanBlock, isUnit_iff_ne_zero]
       exact pow_ne_zero (s b) (sub_ne_zero.mpr hμ)
-    have hunit : IsUnit (Matrix.toLin' (D b) ^ k) := by
-      rw [← Matrix.toLin'_pow]
-      exact Matrix.isUnit_toLin'_iff.mpr (((Matrix.isUnit_iff_isUnit_det _).mpr hdet).pow k)
+    have hunit : IsUnit ((D b).mulVecLin ^ k) := by
+      rw [← Matrix.mulVecLin_pow]
+      exact Matrix.isUnit_mulVecLin_iff.mpr (((Matrix.isUnit_iff_isUnit_det _).mpr hdet).pow k)
     have hinj : Function.Injective (Matrix.toLin' (D b) ^ k) :=
       ((Module.End.isUnit_iff _).mp hunit).1
     rw [LinearMap.ker_eq_bot.mpr hinj, finrank_bot]
@@ -449,24 +455,24 @@ theorem finrank_ker_pow_jordanMatrix_sub_smul_one {r m : ℕ} (μ : Fin r → �
 theorem exists_isConj_inv_map_star_jordanMatrix {r m : ℕ} {μ : Fin r → ℂ} {s : Fin r → ℕ}
     (hμ : ∀ b, μ b ≠ 0) (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) :
     ∃ P : GeneralLinearGroup (Fin m) ℂ,
-      P.1 * (jordanMatrix μ s e)⁻¹.map star * P⁻¹.1 =
+      P.val * (jordanMatrix μ s e)⁻¹.map star * P⁻¹.val =
         jordanMatrix (fun b ↦ (star (μ b))⁻¹) s e := by
   -- Step 1: Assemble the block-diagonal conjugator `P` from blockwise conjugators `Q b`.
   choose Q hQ using fun b : Fin r ↦ exists_isConj_inv_map_star_jordanBlock (hμ b) (s b)
   let φ := Matrix.reindexAlgEquiv ℂ ℂ e
-  let Pmat : Matrix (Fin m) (Fin m) ℂ := φ (Matrix.blockDiagonal' fun b ↦ (Q b).1)
-  let Pinv : Matrix (Fin m) (Fin m) ℂ := φ (Matrix.blockDiagonal' fun b ↦ (Q b)⁻¹.1)
+  let Pmat : Matrix (Fin m) (Fin m) ℂ := φ (Matrix.blockDiagonal' fun b ↦ (Q b).val)
+  let Pinv : Matrix (Fin m) (Fin m) ℂ := φ (Matrix.blockDiagonal' fun b ↦ (Q b)⁻¹.val)
   have hPP : Pmat * Pinv = 1 := by
     dsimp only [Pmat, Pinv]
     rw [← map_mul, ← Matrix.blockDiagonal'_mul]
-    have h1 : (fun b : Fin r ↦ (Q b).1 * (Q b)⁻¹.1) = 1 := by
+    have h1 : (fun b : Fin r ↦ (Q b).val * (Q b)⁻¹.val) = 1 := by
       funext b
       exact Units.mul_inv (Q b)
     rw [h1, Matrix.blockDiagonal'_one, map_one]
   have hPP' : Pinv * Pmat = 1 := by
     dsimp only [Pmat, Pinv]
     rw [← map_mul, ← Matrix.blockDiagonal'_mul]
-    have h1 : (fun b : Fin r ↦ (Q b)⁻¹.1 * (Q b).1) = 1 := by
+    have h1 : (fun b : Fin r ↦ (Q b)⁻¹.val * (Q b).val) = 1 := by
       funext b
       exact Units.inv_mul (Q b)
     rw [h1, Matrix.blockDiagonal'_one, map_one]
@@ -501,7 +507,7 @@ theorem exists_isConj_inv_map_star_jordanMatrix {r m : ℕ} {μ : Fin r → ℂ}
   rw [hJinv, jordanMatrix_eq_reindex_blockDiagonal']
   dsimp only [Pmat, Pinv]
   rw [← map_mul, ← map_mul, ← Matrix.blockDiagonal'_mul, ← Matrix.blockDiagonal'_mul]
-  change φ (Matrix.blockDiagonal' fun b ↦ (Q b).1 * (D b)⁻¹.map star * (Q b)⁻¹.1) =
+  change φ (Matrix.blockDiagonal' fun b ↦ (Q b).val * (D b)⁻¹.map star * (Q b)⁻¹.val) =
     φ (Matrix.blockDiagonal' fun b ↦ jordanBlock (star (μ b))⁻¹ (s b))
   congr 1
   congr 1
@@ -586,14 +592,14 @@ theorem isStronglyConjReversible_fromBlocks_jordanBlock_pair {lam : ℂ} (hlam :
     simp [Qmat, Matrix.fromBlocks_multiply]
   -- Step 3: Conjugate the bottom-right block `Y` to `jordanBlock (star lam)⁻¹ m`.
   obtain ⟨P, hP⟩ := exists_isConj_inv_map_star_jordanBlock hlam m
-  let Rmat : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ := Matrix.fromBlocks 1 0 0 P.1
-  let Rinv : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ := Matrix.fromBlocks 1 0 0 P⁻¹.1
+  let Rmat : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ := Matrix.fromBlocks 1 0 0 P.val
+  let Rinv : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ := Matrix.fromBlocks 1 0 0 P⁻¹.val
   have hRR : Rmat * Rinv = 1 := by
     simp [Rmat, Rinv, Matrix.fromBlocks_multiply, Matrix.fromBlocks_one]
   have hRR' : Rinv * Rmat = 1 := by
     simp [Rmat, Rinv, Matrix.fromBlocks_multiply, Matrix.fromBlocks_one]
   let R : GeneralLinearGroup (Fin m ⊕ Fin m) ℂ := ⟨Rmat, Rinv, hRR, hRR'⟩
-  have hconj : R.1 * Matrix.fromBlocks X 0 0 Y * R⁻¹.1 =
+  have hconj : R.val * Matrix.fromBlocks X 0 0 Y * R⁻¹.val =
       Matrix.fromBlocks (jordanBlock lam m) 0 0 (jordanBlock (star lam)⁻¹ m) := by
     change Rmat * Matrix.fromBlocks X 0 0 Y * Rinv = _
     simp only [Rmat, Rinv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
@@ -610,34 +616,36 @@ section AbaraMerinoParas
 
 private lemma finrank_ker_pow_conj_eq {n : ℕ} (B : GeneralLinearGroup (Fin n) ℂ)
     (A : Matrix (Fin n) (Fin n) ℂ) (lam : ℂ) (k : ℕ) :
-    Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (B.1 * A * B⁻¹.1 - lam • 1) ^ k)) =
+    Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (B.val * A * B⁻¹.val - lam • 1) ^ k)) =
       Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A - lam • 1) ^ k)) := by
-  have hshift : B.1 * A * B⁻¹.1 - lam • (1 : Matrix (Fin n) (Fin n) ℂ) =
-      B.1 * (A - lam • 1) * B⁻¹.1 := by
+  have hshift : B.val * A * B⁻¹.val - lam • (1 : Matrix (Fin n) (Fin n) ℂ) =
+      B.val * (A - lam • 1) * B⁻¹.val := by
     simp [mul_sub, sub_mul]
   rw [hshift]
   let X := A - lam • (1 : Matrix (Fin n) (Fin n) ℂ)
   have hmem (v : Fin n → ℂ) :
-      v ∈ LinearMap.ker (Matrix.toLin' (B.1 * X * B⁻¹.1) ^ k) ↔
-        B⁻¹.1.mulVec v ∈ LinearMap.ker (Matrix.toLin' X ^ k) := by
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Matrix.toLin'_pow, ← Matrix.toLin'_pow,
-      Units.conj_pow B X k, Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec,
+      v ∈ LinearMap.ker (Matrix.toLin' (B.val * X * B⁻¹.val) ^ k) ↔
+        B⁻¹.val.mulVec v ∈ LinearMap.ker (Matrix.toLin' X ^ k) := by
+    change v ∈ LinearMap.ker ((B.val * X * B⁻¹.val).mulVecLin ^ k) ↔
+      B⁻¹.val.mulVec v ∈ LinearMap.ker (X.mulVecLin ^ k)
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow,
+      Units.conj_pow B X k, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec,
       ← Matrix.mulVec_mulVec]
     constructor
     · intro hv
-      have h1 := congrArg (B⁻¹.1.mulVec) hv
+      have h1 := congrArg (B⁻¹.val.mulVec) hv
       rw [Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec, Matrix.mulVec_zero] at h1
       exact h1
     · intro hv
       rw [hv, Matrix.mulVec_zero]
-  let ψ : LinearMap.ker (Matrix.toLin' (B.1 * X * B⁻¹.1) ^ k) ≃ₗ[ℂ]
+  let ψ : LinearMap.ker (Matrix.toLin' (B.val * X * B⁻¹.val) ^ k) ≃ₗ[ℂ]
       LinearMap.ker (Matrix.toLin' X ^ k) :=
-    { toFun := fun v ↦ ⟨B⁻¹.1.mulVec v.1, (hmem v.1).mp v.2⟩
-      invFun := fun w ↦ ⟨B.1.mulVec w.1, (hmem _).mpr (by
+    { toFun := fun v ↦ ⟨B⁻¹.val.mulVec v.val, (hmem v.val).mp v.property⟩
+      invFun := fun w ↦ ⟨B.val.mulVec w.val, (hmem _).mpr (by
         rw [Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
-        exact w.2)⟩
-      map_add' := fun u v ↦ Subtype.ext (Matrix.mulVec_add B⁻¹.1 u.1 v.1)
-      map_smul' := fun c u ↦ Subtype.ext (Matrix.mulVec_smul B⁻¹.1 c u.1)
+        exact w.property)⟩
+      map_add' := fun u v ↦ Subtype.ext (Matrix.mulVec_add B⁻¹.val u.val v.val)
+      map_smul' := fun c u ↦ Subtype.ext (Matrix.mulVec_smul B⁻¹.val c u.val)
       left_inv := fun v ↦ Subtype.ext (by
         dsimp only
         rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec])
@@ -678,7 +686,7 @@ theorem card_jordanBlock_eq_of_isConjReversible {n r : ℕ} {A : Matrix (Fin n) 
     {μ : Fin r → ℂ} {s : Fin r → ℕ} {e : (Σ b : Fin r, Fin (s b)) ≃ Fin n}
     {P : GeneralLinearGroup (Fin n) ℂ}
     (hA : A.IsConjReversible) (hs : ∀ b, 1 ≤ s b)
-    (hP : P.1 * A * P⁻¹.1 = jordanMatrix μ s e)
+    (hP : P.val * A * P⁻¹.val = jordanMatrix μ s e)
     (lam : ℂ) {m : ℕ} (hm : 1 ≤ m) :
     (Finset.univ.filter fun b : Fin r ↦ μ b = lam ∧ s b = m).card =
       (Finset.univ.filter fun b : Fin r ↦ μ b = (star lam)⁻¹ ∧ s b = m).card := by
@@ -691,13 +699,13 @@ theorem card_jordanBlock_eq_of_isConjReversible {n r : ℕ} {A : Matrix (Fin n) 
   have hμ : ∀ b, μ b ≠ 0 := (isUnit_jordanMatrix_iff hs e).mp hJrev.isUnit
   rcases hJrev with ⟨_, B, hB⟩
   obtain ⟨Q, hQ⟩ := exists_isConj_inv_map_star_jordanMatrix hμ e
-  have hQB : (Q * B).1 * J * (Q * B)⁻¹.1 = jordanMatrix (fun b ↦ (star (μ b))⁻¹) s e := by
-    have hinv : ((Q * B)⁻¹ : GeneralLinearGroup (Fin n) ℂ).1 = B⁻¹.1 * Q⁻¹.1 := by
+  have hQB : (Q * B).val * J * (Q * B)⁻¹.val = jordanMatrix (fun b ↦ (star (μ b))⁻¹) s e := by
+    have hinv : ((Q * B)⁻¹ : GeneralLinearGroup (Fin n) ℂ).val = B⁻¹.val * Q⁻¹.val := by
       simp
     rw [Units.val_mul, hinv]
-    calc Q.1 * B.1 * J * (B⁻¹.1 * Q⁻¹.1)
-        = Q.1 * (B.1 * J * B⁻¹.1) * Q⁻¹.1 := by simp only [Matrix.mul_assoc]
-      _ = Q.1 * J⁻¹.map star * Q⁻¹.1 := by rw [hB]
+    calc Q.val * B.val * J * (B⁻¹.val * Q⁻¹.val)
+        = Q.val * (B.val * J * B⁻¹.val) * Q⁻¹.val := by simp only [Matrix.mul_assoc]
+      _ = Q.val * J⁻¹.map star * Q⁻¹.val := by rw [hB]
       _ = jordanMatrix (fun b ↦ (star (μ b))⁻¹) s e := hQ
   -- Step 2: Equate kernel-power sums at `lam` and `(star lam)⁻¹`.
   have hsum (k : ℕ) :
@@ -815,7 +823,7 @@ private lemma peel_paired_blocks {r' n : ℕ} (μ : Fin (r' + 1) → ℂ) (s : F
   let r'' : ℕ := Fintype.card Rest
   let eRest : Fin r'' ≃ Rest := (Fintype.equivFin Rest).symm
   let ePart : (Fin 2 ⊕ Fin r'') ≃ Fin (r' + 1) :=
-    { toFun := Sum.elim (fun i : Fin 2 ↦ if i = 0 then 0 else b₁) (fun j ↦ (eRest j).1)
+    { toFun := Sum.elim (fun i : Fin 2 ↦ if i = 0 then 0 else b₁) (fun j ↦ (eRest j).val)
       invFun := fun b ↦
         if h0 : b = 0 then Sum.inl 0
         else if h1 : b = b₁ then Sum.inl 1
@@ -823,7 +831,7 @@ private lemma peel_paired_blocks {r' n : ℕ} (μ : Fin (r' + 1) → ℂ) (s : F
       left_inv := fun x ↦ by
         rcases x with i | j
         · fin_cases i <;> simp [hb₁_ne]
-        · simp [(eRest j).2.1, (eRest j).2.2]
+        · simp [(eRest j).property.1, (eRest j).property.2]
       right_inv := fun b ↦ by
         by_cases h0 : b = 0
         · subst h0; simp

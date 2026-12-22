@@ -48,6 +48,11 @@ generated free algebras and the dual upper-set algebras of `FreePAlgebraPoset`:
   `FirstOrder.Language.freePAlgLift`, `FirstOrder.Language.freePAlgebraEquivFreeObj`
 - `FirstOrder.Language.leeFreeFinEquiv`, `FirstOrder.Language.leeFreeFinEquiv_leeFreeVar`,
   `FirstOrder.Language.freePAlgFinEquiv`, `FirstOrder.Language.freePAlgFinEquiv_freePAlgVar`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,18 +84,18 @@ theorem models_leeVariety_of_card_maxAboveFinset_le {X : Type*} [PartialOrder X]
       rw [Fintype.card_coe]
       exact hcard x
     let e : S ≃ Fin (Fintype.card S) := Fintype.equivFin S
-    refine ⟨fun j ↦ (e.symm ⟨j.1 % Fintype.card S, Nat.mod_lt j.1 hpos⟩).1, ?_⟩
+    refine ⟨fun j ↦ (e.symm ⟨j.val % Fintype.card S, Nat.mod_lt j.val hpos⟩).val, ?_⟩
     rw [← Order.coe_maxAboveFinset]
     ext y
     simp only [Set.mem_range, Finset.mem_coe]
     refine ⟨?_, fun hy ↦ ?_⟩
     · rintro ⟨j, rfl⟩
-      exact (e.symm _).2
+      exact (e.symm _).property
     · let k := e ⟨y, hy⟩
-      refine ⟨⟨k.1, k.2.trans_le hle⟩, ?_⟩
-      have hmod : (⟨k.1 % Fintype.card S, Nat.mod_lt k.1 hpos⟩ : Fin (Fintype.card S)) = k := by
+      refine ⟨⟨k.val, k.isLt.trans_le hle⟩, ?_⟩
+      have hmod : (⟨k.val % Fintype.card S, Nat.mod_lt k.val hpos⟩ : Fin (Fintype.card S)) = k := by
         ext
-        exact Nat.mod_eq_of_lt k.2
+        exact Nat.mod_eq_of_lt k.isLt
       rw [hmod]
       exact congrArg Subtype.val (e.symm_apply_apply ⟨y, hy⟩)
   choose σ hσ using hsurj_max
@@ -416,14 +421,14 @@ theorem exists_fin_factorization_of_finite (Q : pAlgLanguage.Quasivariety)
     let S : Finset X := insert x₀ (Finset.univ.biUnion fun b : B ↦ (t b).varFinset)
     let k := Fintype.card S
     let e : Fin k ≃ S := (Fintype.equivFin S).symm
-    let j : Fin k → X := fun i ↦ (e i).1
+    let j : Fin k → X := fun i ↦ (e i).val
     let r : X → Fin k := fun x ↦
       if hx : x ∈ S then e.symm ⟨x, hx⟩ else e.symm ⟨x₀, Finset.mem_insert_self _ _⟩
     have hrj : Function.LeftInverse r j := fun i ↦ by
       dsimp only [j, r]
       split_ifs
       · exact e.symm_apply_apply i
-      · exact absurd (e i).2 ‹_›
+      · exact absurd (e i).property ‹_›
     refine ⟨k, (freeMap Q r).comp φ, freeMap Q j, freeMap_injective_of_leftInverse Q hrj, ?_⟩
     ext b
     change freeMap Q j (freeMap Q r (φ b)) = φ b

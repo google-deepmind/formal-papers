@@ -36,6 +36,11 @@ series witness attaining equality.
   `Complex.dixitPalExtremal_zero`, `Complex.isDixitPalClass_dixitPalExtremal`,
   `Complex.taylorCoeffZero_dixitPalExtremal`, `Complex.norm_taylorCoeffZero_dixitPalExtremal`,
   and `Complex.exists_isDixitPalClass_norm_taylorCoeffZero_eq`.
+
+## References
+
+* K. Chandrasekran, D. J. Prabhakaran, *Univalent Functions involving Generalized Hypergeometric
+  Series*, arXiv:2308.04165 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,8 +270,8 @@ private lemma integral_norm_sq_sum_circleMap (c : ℕ → ℂ) (N : ℕ) (r : �
     have hcm_c : starRingEnd ℂ (circleMap 0 r θ) = (r : ℂ) * Complex.exp (-((θ : ℂ) * I)) := by
       simp [circleMap, map_mul, Complex.conj_ofReal, ← Complex.exp_conj]
     have hcm : circleMap 0 r θ = (r : ℂ) * Complex.exp ((θ : ℂ) * I) := by simp [circleMap]
-    rw [map_mul, map_pow, hcm_c, hcm, mul_pow, mul_pow, ← Complex.exp_nat_mul,
-      ← Complex.exp_nat_mul]
+    rw [map_mul, map_pow, hcm_c, hcm, mul_pow, mul_pow, ← exp_natCast_mul,
+      ← exp_natCast_mul]
     have hexp : Complex.exp ((j : ℕ) * -((θ : ℂ) * I)) * Complex.exp ((k : ℕ) * ((θ : ℂ) * I)) =
         Complex.exp ((Int.cast ((k : ℤ) - (j : ℤ)) : ℂ) * ((θ : ℂ) * I)) := by
       rw [← Complex.exp_add]; congr 1; push_cast; ring
@@ -431,7 +436,7 @@ theorem norm_taylorCoeffZero_le_of_isDixitPalClass {τ : ℂ} {A B : ℝ} {f : �
           (circleMap_ne_center hr0.ne')).smul hH_cont)).intervalIntegrable 0 (2 * Real.pi)]
       exact Finset.sum_eq_zero fun k hk ↦ by
         rw [intervalIntegral.integral_const_mul, hH_dc.intervalIntegral_circleMap_zpow_smul_eq_zero
-          hr0 (by have := Finset.mem_range.mp hk; omega), mul_zero]
+          hr0.le (by have := Finset.mem_range.mp hk; omega), mul_zero]
     have hcross_re : (∫ θ in (0 : ℝ)..(2 * Real.pi),
         (starRingEnd ℂ (P (ζ θ)) * (ζ θ ^ (m + 1) * H (ζ θ))).re) = 0 := by
       have hre := Complex.reCLM.intervalIntegral_comp_comm (μ := volume)

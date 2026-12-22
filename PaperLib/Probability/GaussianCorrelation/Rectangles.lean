@@ -40,6 +40,11 @@ $$
 
 - `ProbabilityTheory.multivariateGaussian_rect_mul_le_inter`: coordinate-rectangle Gaussian
   correlation inequality for arbitrary positive-semidefinite covariance matrices `S`.
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,7 @@ private lemma deriv_principalMinor_blockInterp_nonpos {ι₁ ι₂ : Type*}
       (fun t ↦ ((blockInterp S t).submatrix (Subtype.val : J → ι₁ ⊕ ι₂) Subtype.val).det) d τ := by
   let J₁ : Finset ι₁ := J.preimage Sum.inl Sum.inl_injective.injOn
   let J₂ : Finset ι₂ := J.preimage Sum.inr Sum.inr_injective.injOn
-  let emb : J₁ ⊕ J₂ → ι₁ ⊕ ι₂ := Sum.elim (fun x ↦ Sum.inl x.1) (fun y ↦ Sum.inr y.1)
+  let emb : J₁ ⊕ J₂ → ι₁ ⊕ ι₂ := Sum.elim (fun x ↦ Sum.inl x.val) (fun y ↦ Sum.inr y.val)
   have hemb_inj : Function.Injective emb := by
     rintro (⟨x₁, hx₁⟩ | ⟨y₁, hy₁⟩) (⟨x₂, hx₂⟩ | ⟨y₂, hy₂⟩) h
     · injection h with h'; subst h'; rfl
@@ -324,7 +329,7 @@ private lemma contDiff_principalMinor_blockInterp {ι₁ ι₂ : Type*}
       (fun t ↦ ((blockInterp S t).submatrix (Subtype.val : J → ι₁ ⊕ ι₂) Subtype.val).det) := by
   have hfun : (fun t ↦ ((blockInterp S t).submatrix (Subtype.val : J → ι₁ ⊕ ι₂) Subtype.val).det) =
       fun t ↦ ∑ σ : Equiv.Perm J, ((Equiv.Perm.sign σ : ℤ) : ℝ) *
-        ∏ j : J, ((blockInterp S 0) (σ j).1 j.1 + t * (blockDerivDir S) (σ j).1 j.1) := by
+        ∏ j : J, ((blockInterp S 0) (σ j).val j.val + t * (blockDerivDir S) (σ j).val j.val) := by
     ext t
     rw [Matrix.det_apply]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -703,7 +708,7 @@ private lemma measurable_multivariateGaussianPDF_blockInterp {ι₁ ι₂ : Type
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hli : (((blockInterp S p.1)⁻¹.toEuclideanLin p.2).ofLp i) =
           ∑ j, (blockInterp S p.1)⁻¹ i j * p.2.ofLp j := by
-        rw [Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+        rw [Matrix.ofLp_toLpLin]
         rfl
       rw [hli, Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ by ring

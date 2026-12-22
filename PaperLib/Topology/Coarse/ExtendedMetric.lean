@@ -76,6 +76,8 @@ axioms.
   London Math. Soc. Lecture Note Ser. 182, Cambridge Univ. Press, 1993, Section 1.E.
 * J. Roe, *Lectures on Coarse Geometry*, University Lecture Series 31, Amer. Math. Soc., 2003,
   Chapters 1 and 9.
+* Ruijun Wang, *Finite Borel asymptotic dimension of bounded-to-one commutative monoid actions*,
+  arXiv:2609.17177 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

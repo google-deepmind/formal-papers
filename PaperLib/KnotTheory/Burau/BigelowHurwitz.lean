@@ -36,6 +36,11 @@ $(\mathfrak{S}_3)^5$ on which `bigelowLeftConj` and `bigelowRightConj` fail to c
 - `KnotTheory.bigelowLeftConj_mul_bigelowRightConj_ne`, `KnotTheory.bigelowCore_ne_one`,
   `KnotTheory.bigelowBraid_ne_one`: noncommutativity of `bigelowLeftConj` and `bigelowRightConj` and
   nontriviality of `bigelowCore` and `bigelowBraid` in `BraidGroup 5`.
+
+## References
+
+* Yangzhou Liu, *The nontrivial kernel of Manturov-Nikonov map from classical braids to virtual
+  braids*, arXiv:2603.26851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -367,11 +372,11 @@ private def evalHurwitzS3 : List (Fin 4 × Bool) → Tup5 S3Code → Tup5 S3Code
   | [], t => t
   | (i, s) :: w, t => stepHurwitzS3 i s (evalHurwitzS3 w t)
 
-private lemma strand5_eq (i : Fin 4) : BraidGroup.strand (n := 5) i = ⟨i.1, by omega⟩ :=
+private lemma strand5_eq (i : Fin 4) : BraidGroup.strand (n := 5) i = ⟨i.val, by omega⟩ :=
   Fin.ext (BraidGroup.val_strand (n := 5) i)
 
 private lemma strandSucc5_eq (i : Fin 4) :
-    BraidGroup.strandSucc (n := 5) i = ⟨i.1 + 1, by omega⟩ :=
+    BraidGroup.strandSucc (n := 5) i = ⟨i.val + 1, by omega⟩ :=
   Fin.ext (BraidGroup.val_strandSucc (n := 5) i)
 
 private lemma hurwitzGenFun_evalGen5_apply (i : Fin 4) (s : Bool) (t : Tup5 S3Code)

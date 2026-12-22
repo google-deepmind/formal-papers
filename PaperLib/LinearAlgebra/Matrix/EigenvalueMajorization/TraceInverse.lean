@@ -10,6 +10,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.BasisSpan
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Simultaneous Aligned Unitary Diagonalization and Trace-of-Inverse Bounds
@@ -34,6 +35,12 @@ and `Matrix.PosSemidef`.
 * `Matrix.PosSemidef.trace_add_inv_ge_sum_eigenvalues₀`
 * `Matrix.PosSemidef.trace_add_inv_eq_iff`
 * `Matrix.PosSemidef.eq_conj_diagonal_of_trace_add_inv_eq_of_strictAnti`
+
+## References
+
+* Yuanhao Cui, Fan Liu, Weijie Yuan, Junsheng Mu, Xiaojun Jing, et al., *Optimal Precoding
+  Design for Monostatic ISAC Systems: MSE Lower Bound and DoF Completion*, arXiv:2203.06409
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -710,7 +717,7 @@ private lemma ruhe_trace_and_rigidity {n : ℕ} {A B : Matrix (Fin n) (Fin n) �
       rw [hblock_finrank i]; have := hkLo_le i; have := hkHi_gt i; omega
     let w : Fin (m + 1) → E := fun i ↦
       ((bBlock (kLo i) (kHi i) ⟨(i : ℕ) - kLo i, hr i⟩ : blockSub (kLo i) (kHi i)) : E)
-    have hw_mem : ∀ i, w i ∈ blockSub (kLo i) (kHi i) := fun i ↦ (bBlock _ _ _).2
+    have hw_mem : ∀ i, w i ∈ blockSub (kLo i) (kHi i) := fun i ↦ (bBlock _ _ _).property
     have hblock_inner : ∀ {a₁ b₁ a₂ b₂ : ℕ} (ha : a₁ = a₂) (hb : b₁ = b₂)
         (r₁ : Fin (Module.finrank ℂ (blockSub a₁ b₁)))
         (r₂ : Fin (Module.finrank ℂ (blockSub a₂ b₂))),

@@ -390,20 +390,20 @@ instance instIsNilpotent : LieRing.IsNilpotent (Engel R) :=
 
 /-- The first derived ideal of `Engel R` is linearly isomorphic to `Fin 2 → R`. -/
 def derivedSeriesOneEquivFun : (derivedSeries R (Engel R) 1) ≃ₗ[R] (Fin 2 → R) where
-  toFun x := ![x.1.c1, x.1.c2]
+  toFun x := ![x.val.c1, x.val.c2]
   invFun v := ⟨⟨v 0, v 1, 0, 0⟩, (mem_derivedSeries_one_iff _).mpr ⟨rfl, rfl⟩⟩
   left_inv x := Subtype.ext (by
-    obtain ⟨hc3, hc4⟩ := (mem_derivedSeries_one_iff x.1).mp x.2; ext <;> simp [hc3, hc4])
+    obtain ⟨hc3, hc4⟩ := (mem_derivedSeries_one_iff x.val).mp x.property; ext <;> simp [hc3, hc4])
   right_inv v := by ext i; fin_cases i <;> rfl
   map_add' _ _ := by ext i; fin_cases i <;> rfl
   map_smul' _ _ := by ext i; fin_cases i <;> rfl
 
 /-- The center of `Engel R` is linearly isomorphic to `R`. -/
 def centerEquiv : (center R (Engel R)) ≃ₗ[R] R where
-  toFun x := x.1.c1
+  toFun x := x.val.c1
   invFun r := ⟨⟨r, 0, 0, 0⟩, (mem_center_iff _).mpr ⟨rfl, rfl, rfl⟩⟩
   left_inv x := Subtype.ext (by
-    obtain ⟨hc2, hc3, hc4⟩ := (mem_center_iff x.1).mp x.2; ext <;> simp [hc2, hc3, hc4])
+    obtain ⟨hc2, hc3, hc4⟩ := (mem_center_iff x.val).mp x.property; ext <;> simp [hc2, hc3, hc4])
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -723,9 +723,9 @@ theorem not_isNilpotent [Nontrivial R] : ¬ LieRing.IsNilpotent (JordanSolvable3
 
 /-- The first derived ideal of `JordanSolvable3 R` is linearly isomorphic to `Fin 2 → R`. -/
 def derivedSeriesOneEquivFun : (derivedSeries R (JordanSolvable3 R) 1) ≃ₗ[R] (Fin 2 → R) where
-  toFun x := ![x.1.c1, x.1.c2]
+  toFun x := ![x.val.c1, x.val.c2]
   invFun v := ⟨⟨v 0, v 1, 0⟩, (mem_derivedSeries_one_iff _).mpr rfl⟩
-  left_inv x := Subtype.ext (by ext <;> simp [(mem_derivedSeries_one_iff x.1).mp x.2])
+  left_inv x := Subtype.ext (by ext <;> simp [(mem_derivedSeries_one_iff x.val).mp x.property])
   right_inv v := by ext i; fin_cases i <;> rfl
   map_add' _ _ := by ext i; fin_cases i <;> rfl
   map_smul' _ _ := by ext i; fin_cases i <;> rfl
@@ -1072,20 +1072,20 @@ theorem not_isNilpotent [Nontrivial R] : ¬ LieRing.IsNilpotent (JordanSolvable3
 /-- The first derived ideal of `JordanSolvable3Ext R` is linearly isomorphic to `Fin 2 → R`. -/
 def derivedSeriesOneEquivFun :
     (derivedSeries R (JordanSolvable3Ext R) 1) ≃ₗ[R] (Fin 2 → R) where
-  toFun x := ![x.1.c1, x.1.c2]
+  toFun x := ![x.val.c1, x.val.c2]
   invFun v := ⟨⟨v 0, v 1, 0, 0⟩, (mem_derivedSeries_one_iff _).mpr ⟨rfl, rfl⟩⟩
   left_inv x := Subtype.ext (by
-    obtain ⟨hc3, hc4⟩ := (mem_derivedSeries_one_iff x.1).mp x.2; ext <;> simp [hc3, hc4])
+    obtain ⟨hc3, hc4⟩ := (mem_derivedSeries_one_iff x.val).mp x.property; ext <;> simp [hc3, hc4])
   right_inv v := by ext i; fin_cases i <;> rfl
   map_add' _ _ := by ext i; fin_cases i <;> rfl
   map_smul' _ _ := by ext i; fin_cases i <;> rfl
 
 /-- The center of `JordanSolvable3Ext R` is linearly isomorphic to `R`. -/
 def centerEquiv : (center R (JordanSolvable3Ext R)) ≃ₗ[R] R where
-  toFun x := x.1.c4
+  toFun x := x.val.c4
   invFun r := ⟨⟨0, 0, 0, r⟩, (mem_center_iff _).mpr ⟨rfl, rfl, rfl⟩⟩
   left_inv x := Subtype.ext (by
-    obtain ⟨hc1, hc2, hc3⟩ := (mem_center_iff x.1).mp x.2; ext <;> simp [hc1, hc2, hc3])
+    obtain ⟨hc1, hc2, hc3⟩ := (mem_center_iff x.val).mp x.property; ext <;> simp [hc1, hc2, hc3])
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl

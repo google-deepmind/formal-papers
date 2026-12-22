@@ -59,13 +59,17 @@ Big-$M$ reformulation of scalar and finite-dimensional complementarity constrain
   `Optimization.exists_isBinary_satisfiesComplBigM_hi_sub_iff`,
   `Optimization.box_kkt_complBigM_add_binary_le_one`,
   `Optimization.box_kkt_complBigM_mul_multipliers_eq_zero`.
-- **Sharpness and counterexample witnesses**:
+- **Sharpness and relaxation-gap results**:
   `Optimization.not_exists_satisfiesComplBigM_of_lt`,
   `Optimization.SatisfiesComplBigM.mul_le_quarter_of_mem_Icc`,
   `Optimization.exists_lp_relaxation_complBigM_mul_pos`,
-  `Optimization.exists_sign_inverted_complBigM_mul_pos`,
-  `Optimization.not_exists_satisfiesComplBigM_cutoff_witness`,
-  `Optimization.exists_satisfiesVecComplBigM_fin_two_lcp_witness`.
+  `Optimization.exists_sign_inverted_complBigM_mul_pos`.
+
+## References
+
+* Amir Noori, Babak Tavassoli, Alireza Fereidunian, *Evaluation of Prosumer Networks for Peak
+  Load Management in Iran: A Distributed Contextual Stochastic Optimization Approach*,
+  arXiv:2409.00493 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -561,7 +565,7 @@ theorem not_exists_satisfiesComplBigM_of_lt_right {M₁ M₂ u v : ℝ} (hv : 0 
 
 /-- Concrete cutoff witness: `(u, v) = (2, 0)` is a valid complementary pair (`0 ≤ 2`, `0 ≤ 0`,
 `2 * 0 = 0`), yet choosing `M₁ = 1 < 2` and `M₂ = 1` cuts it off completely. -/
-theorem not_exists_satisfiesComplBigM_cutoff_witness :
+private theorem not_exists_satisfiesComplBigM_cutoff_witness :
     (0 : ℝ) ≤ 2 ∧ (0 : ℝ) ≤ 0 ∧ (2 : ℝ) * 0 = 0 ∧
       ¬ ∃ b, IsBinary b ∧ SatisfiesComplBigM 1 1 2 0 b :=
   ⟨by norm_num, le_rfl, mul_zero 2,
@@ -570,7 +574,7 @@ theorem not_exists_satisfiesComplBigM_cutoff_witness :
 /-- Sharpness of `0 < u` (or `0 ≤ M₁`) in `not_exists_satisfiesComplBigM_of_lt`: at
 `(u, v) = (0, 0)` with `M₁ = -1 < 0 = u` and `M₂ = 1`, the binary choice `b = 0` remains
 feasible. -/
-theorem exists_satisfiesComplBigM_neg_const_zero_witness :
+private theorem exists_satisfiesComplBigM_neg_const_zero_witness :
     (-1 : ℝ) < 0 ∧ ∃ b, IsBinary b ∧ SatisfiesComplBigM (-1) 1 0 0 b :=
   ⟨by norm_num, 0, isBinary_zero, satisfiesComplBigM_zero_zero_zero (by norm_num)⟩
 
@@ -625,7 +629,7 @@ theorem exists_sign_inverted_complBigM_mul_pos {M₁ M₂ : ℝ} (hM₁ : 0 < M�
 /-- Concrete two-dimensional `LCP(M, q)` Big-$M$ witness: for `M = 1` and `q = ![-1, 1]` on
 `Fin 2`, the solution `x = ![1, 0]` with primal box `M₁ = ![2, 2]` and natural slack bound
 `lcpSlackBigM M q M₁ = ![1, 3]` is certified by the unique binary vector `b = ![1, 0]`. -/
-theorem exists_satisfiesVecComplBigM_fin_two_lcp_witness :
+private theorem exists_satisfiesVecComplBigM_fin_two_lcp_witness :
     ∃ (M : Matrix (Fin 2) (Fin 2) ℝ) (q M₁ x b : Fin 2 → ℝ),
       (∀ i, IsBinary (b i)) ∧
         SatisfiesVecComplBigM M₁ (lcpSlackBigM M q M₁) x (M *ᵥ x + q) b ∧

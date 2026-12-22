@@ -35,6 +35,12 @@ Proofs under standard Lean axioms of classical lower bounds on the Turán system
 - `TauCeti.UniformHypergraph.inv_add_odd_le_turanSystemDensity`
 - `TauCeti.UniformHypergraph.inv_add_inv_sq_sub_le_turanSystemDensity_odd`
 - `TauCeti.UniformHypergraph.turanSystemDensity_four_three_ge_356`
+
+## References
+
+* Oleg Pikhurko, Oleg Verbitsky, Maksim Zhukovskii, *New Bounds for the Optimal Density of
+  Covering Single-Insertion Codes via the Turán Density*, arXiv:2409.06425 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

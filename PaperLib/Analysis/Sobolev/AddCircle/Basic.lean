@@ -39,6 +39,11 @@ with `ℓ²(ℤ, ℝ)` (`toRealℓ2ₗᵢ`) so that its inner product equals the
   `AddCircle.Sobolev.inner_eq_sum_integral_iterDeriv`,
   `AddCircle.Sobolev.norm_sq_eq_sum_integral_iterDeriv`,
   `AddCircle.Sobolev.inner_two_eq_integral`, `AddCircle.Sobolev.norm_sq_two_eq_integral`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Lyapunov Unstable Motion Bifurcating from a Circular Vortex
+  Filament*, arXiv:2604.15655 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -525,7 +530,7 @@ def toRealℓ2 (T : ℝ) [hT : Fact (0 < T)] (m : ℕ) :
   toFun u := ⟨toRealℓ2Seq T m u, memℓp_toRealℓ2Seq T m u⟩
   map_add' u v := by
     ext n
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     match n with
     | (0 : ℤ) =>
       change toRealℓ2Seq T m (u + v) 0 = toRealℓ2Seq T m u 0 + toRealℓ2Seq T m v 0
@@ -543,7 +548,7 @@ def toRealℓ2 (T : ℝ) [hT : Fact (0 < T)] (m : ℕ) :
         Pi.add_apply, Complex.add_im]; ring
   map_smul' r u := by
     ext n
-    rw [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    rw [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     match n with
     | (0 : ℤ) =>
       change toRealℓ2Seq T m (r • u) 0 = r * toRealℓ2Seq T m u 0

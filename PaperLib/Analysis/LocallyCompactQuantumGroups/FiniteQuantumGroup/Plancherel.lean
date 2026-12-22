@@ -70,6 +70,11 @@ $C^*$-Hopf algebras:
   `WeakDual.re_haarState_star_rieszDensity_convPow_sub_one`,
   `WeakDual.fourierTransform_of_rieszDensity_eq_sum_irrepChar`,
   `WeakDual.re_haarState_star_rieszDensity_convPow_sub_one_of_central`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,8 @@ private lemma coefficientMatrix_transport {V W ι : Type*} [AddCommGroup V] [Mod
       (c.coord i).comp (Comodule.transportToHom (R := ℂ) (C := A) e).toLinearMap = b.coord i :=
     b.ext fun k ↦ by
       classical
-      rw [Comodule.transportToHom_toLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe, he k,
+      rw [Comodule.transportToHom_toLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          he k,
         Module.Basis.coord_apply, Module.Basis.coord_apply, c.repr_self_apply, b.repr_self_apply]
   rw [hcj, Comodule.matrixCoefficient_map, hcoord]
 
@@ -169,13 +175,13 @@ instance instDecidableEqIrreducible : DecidableEq (Irreducible A) := Classical.d
 variable {A}
 
 /-- Every simple matrix-coefficient subspace $\alpha \in \mathrm{Irr}(A)$ is nonzero. -/
-theorem val_irreducible_ne_bot (α : Irreducible A) : α.1 ≠ ⊥ := fun h ↦
-  Comodule.bot_notMem_simpleCoefficientSubmodules (h ▸ α.2)
+theorem val_irreducible_ne_bot (α : Irreducible A) : α.val ≠ ⊥ := fun h ↦
+  Comodule.bot_notMem_simpleCoefficientSubmodules (h ▸ α.property)
 
 private lemma exists_simple_comodule_irrep (α : Irreducible A) :
     ∃ M : ComoduleCat.{0, u, u} ℂ A, IsSimpleOrder (Subcomodule ℂ A M) ∧
-      α.1 = Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := M) :=
-  Comodule.mem_simpleCoefficientSubmodules.mp α.2
+      α.val = Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := M) :=
+  Comodule.mem_simpleCoefficientSubmodules.mp α.property
 
 private def irrepComodule (α : Irreducible A) : ComoduleCat.{0, u, u} ℂ A :=
   Classical.choose (exists_simple_comodule_irrep α)
@@ -185,7 +191,7 @@ private instance instIsSimpleOrderIrrepComodule (α : Irreducible A) :
   (Classical.choose_spec (exists_simple_comodule_irrep α)).1
 
 private lemma matrixCoefficientSubmodule_irrepComodule (α : Irreducible A) :
-    Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := irrepComodule α) = α.1 :=
+    Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := irrepComodule α) = α.val :=
   (Classical.choose_spec (exists_simple_comodule_irrep α)).2.symm
 
 private instance instModuleFiniteIrrepComodule (α : Irreducible A) :
@@ -216,7 +222,7 @@ instance instNeZeroIrrepDim (α : Irreducible A) : NeZero (irrepDim α) := ⟨(i
 
 /-- Burnside's theorem identifies $\dim_{\mathbb{C}} \alpha = d_\alpha^2$ for every
 $\alpha \in \mathrm{Irr}(A)$. -/
-theorem irrepDim_sq (α : Irreducible A) : irrepDim α ^ 2 = Module.finrank ℂ α.1 := by
+theorem irrepDim_sq (α : Irreducible A) : irrepDim α ^ 2 = Module.finrank ℂ α.val := by
   let _ : AddCommGroup (irrepComodule α) := Module.addCommMonoidToAddCommGroup ℂ
   have hfin := Comodule.finrank_matrixCoefficientSubcoalgebra
     (k := ℂ) (C := A) (M := irrepComodule α)
@@ -226,7 +232,7 @@ theorem irrepDim_sq (α : Irreducible A) : irrepDim α ^ 2 = Module.finrank ℂ 
 
 /-- Every simple coefficient subspace $\alpha \in \mathrm{Irr}(A)$ is finite-dimensional over
 $\mathbb{C}$. -/
-instance instFiniteDimensionalIrreducibleVal (α : Irreducible A) : FiniteDimensional ℂ α.1 := by
+instance instFiniteDimensionalIrreducibleVal (α : Irreducible A) : FiniteDimensional ℂ α.val := by
   let _ : AddCommGroup (irrepComodule α) := Module.addCommMonoidToAddCommGroup ℂ
   let _ : Module.Projective ℂ (irrepComodule α) :=
     Module.Projective.of_basis (Module.Free.chooseBasis ℂ (irrepComodule α))
@@ -237,10 +243,10 @@ instance instFiniteDimensionalIrreducibleVal (α : Irreducible A) : FiniteDimens
 whose matrix coefficients span $\alpha$. -/
 theorem irrepDim_eq_finrank_of_matrixCoefficientSubmodule {M : Type*} [AddCommGroup M]
     [Module ℂ M] [Comodule ℂ A M] [IsSimpleOrder (Subcomodule ℂ A M)] {α : Irreducible A}
-    (hα : Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := M) = α.1) :
+    (hα : Comodule.matrixCoefficientSubmodule (R := ℂ) (C := A) (M := M) = α.val) :
     irrepDim α = Module.finrank ℂ M := by
   have _ : Module.Finite ℂ M := finite_of_isSimpleOrder_subcomodule A
-  have hsq : Module.finrank ℂ α.1 = Module.finrank ℂ M ^ 2 := by
+  have hsq : Module.finrank ℂ α.val = Module.finrank ℂ M ^ 2 := by
     rw [← hα, ← Comodule.matrixCoefficientSubcoalgebra_toSubmodule]
     exact Comodule.finrank_matrixCoefficientSubcoalgebra (k := ℂ) (C := A) (M := M)
   exact Nat.pow_left_injective (by decide : 2 ≠ 0) ((irrepDim_sq α).trans hsq)
@@ -289,22 +295,22 @@ theorem isLinearlyReductive : TauCeti.Coalgebra.IsLinearlyReductive.{0, u, w} �
 /-- **Algebraic Peter--Weyl internal direct sum**: $A$ is the internal direct sum of its simple
 matrix-coefficient subspaces $\alpha \in \mathrm{Irr}(A)$. -/
 theorem isInternal_irreducible :
-    DirectSum.IsInternal (fun α : Irreducible A ↦ (α.1 : Submodule ℂ A)) := by
+    DirectSum.IsInternal (fun α : Irreducible A ↦ (α.val : Submodule ℂ A)) := by
   apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
   · exact (sSupIndep_iff _).mp Comodule.sSupIndep_simpleCoefficientSubmodules
-  · change ⨆ P : Comodule.simpleCoefficientSubmodules ℂ A, (P.1 : Submodule ℂ A) = ⊤
+  · change ⨆ P : Comodule.simpleCoefficientSubmodules ℂ A, (P.val : Submodule ℂ A) = ⊤
     rw [← sSup_eq_iSup',
       (isLinearlyReductive_zero (A := A)).sSup_simpleCoefficientSubmodules_eq_top]
 
 /-- The set of irreducible comodule classes $\mathrm{Irr}(A)$ of a finite-dimensional complex
 $C^*$-Hopf algebra is finite. -/
 instance instFiniteIrreducible : Finite (Irreducible A) := by
-  have hex : ∀ α : Irreducible A, ∃ x : A, x ∈ α.1 ∧ x ≠ 0 :=
-    fun α ↦ (Submodule.ne_bot_iff α.1).mp (val_irreducible_ne_bot α)
+  have hex : ∀ α : Irreducible A, ∃ x : A, x ∈ α.val ∧ x ≠ 0 :=
+    fun α ↦ (Submodule.ne_bot_iff α.val).mp (val_irreducible_ne_bot α)
   let v : Irreducible A → A := fun α ↦ Classical.choose (hex α)
-  have hv_mem : ∀ α : Irreducible A, v α ∈ α.1 := fun α ↦ (Classical.choose_spec (hex α)).1
+  have hv_mem : ∀ α : Irreducible A, v α ∈ α.val := fun α ↦ (Classical.choose_spec (hex α)).1
   have hv_ne : ∀ α : Irreducible A, v α ≠ 0 := fun α ↦ (Classical.choose_spec (hex α)).2
-  have hind : iSupIndep (fun α : Irreducible A ↦ (α.1 : Submodule ℂ A)) :=
+  have hind : iSupIndep (fun α : Irreducible A ↦ (α.val : Submodule ℂ A)) :=
     (sSupIndep_iff _).mp Comodule.sSupIndep_simpleCoefficientSubmodules
   exact LinearIndependent.finite (hind.linearIndependent _ hv_mem hv_ne)
 
@@ -314,8 +320,8 @@ instance instFintypeIrreducible : Fintype (Irreducible A) := Fintype.ofFinite (I
 /-- **Peter--Weyl dimension formula**: $\sum_{\alpha \in \mathrm{Irr}(A)} d_\alpha^2 =
 \dim_{\mathbb{C}} A$. -/
 theorem sum_irrepDim_sq : ∑ α : Irreducible A, irrepDim α ^ 2 = Module.finrank ℂ A := by
-  let eDS : (⨁ α : Irreducible A, α.1) ≃ₗ[ℂ] A :=
-    LinearEquiv.ofBijective (DirectSum.coeLinearMap fun α : Irreducible A ↦ α.1)
+  let eDS : (⨁ α : Irreducible A, α.val) ≃ₗ[ℂ] A :=
+    LinearEquiv.ofBijective (DirectSum.coeLinearMap fun α : Irreducible A ↦ α.val)
       isInternal_irreducible
   rw [← eDS.finrank_eq, Module.finrank_directSum]
   exact Finset.sum_congr rfl fun α _ ↦ irrepDim_sq α
@@ -391,13 +397,13 @@ theorem comul_irrepMatrix (α : Irreducible A) (i j : Fin (irrepDim α)) :
 
 /-- Every entry $u^\alpha_{i,j}$ belongs to the simple coefficient subspace $\alpha$. -/
 theorem irrepMatrix_mem (α : Irreducible A) (i j : Fin (irrepDim α)) :
-    irrepMatrix α i j ∈ α.1 := by
+    irrepMatrix α i j ∈ α.val := by
   rw [← matrixCoefficientSubmodule_irrepComodule α, irrepMatrix, Comodule.coefficientMatrix_apply]
   exact Comodule.matrixCoefficient_mem_submodule (R := ℂ) (C := A) _ _
 
 /-- The $d_\alpha^2$ entries of `irrepMatrix α` span the simple coefficient subspace $\alpha$. -/
 theorem span_range_irrepMatrix (α : Irreducible A) :
-    Submodule.span ℂ (Set.range (Function.uncurry (irrepMatrix α))) = α.1 := by
+    Submodule.span ℂ (Set.range (Function.uncurry (irrepMatrix α))) = α.val := by
   let _ : AddCommGroup (irrepComodule α) := Module.addCommMonoidToAddCommGroup ℂ
   exact (span_range_uncurry_coefficientMatrix (irrepBasis α)).trans
     (matrixCoefficientSubmodule_irrepComodule α)
@@ -408,8 +414,8 @@ theorem span_irrepMatrix_eq_top :
     Submodule.span ℂ
         (Set.range fun s : Σ α : Irreducible A, Fin (irrepDim α) × Fin (irrepDim α) ↦
           irrepMatrix s.1 s.2.1 s.2.2) = ⊤ := by
-  have htop : ⨆ α : Irreducible A, (α.1 : Submodule ℂ A) = ⊤ := by
-    change ⨆ x : Comodule.simpleCoefficientSubmodules ℂ A, (x.1 : Submodule ℂ A) = ⊤
+  have htop : ⨆ α : Irreducible A, (α.val : Submodule ℂ A) = ⊤ := by
+    change ⨆ x : Comodule.simpleCoefficientSubmodules ℂ A, (x.val : Submodule ℂ A) = ⊤
     rw [← sSup_eq_iSup']
     exact (isLinearlyReductive_zero (A := A)).sSup_simpleCoefficientSubmodules_eq_top
   rw [eq_top_iff, ← htop]
@@ -462,11 +468,11 @@ theorem trivialIrreducible_def :
       range_algebraLinearMap_mem_simpleCoefficientSubmodules A⟩ := rfl
 
 @[simp, grind =] theorem val_trivialIrreducible :
-    (trivialIrreducible A).1 = LinearMap.range (Algebra.linearMap ℂ A) := rfl
+    (trivialIrreducible A).val = LinearMap.range (Algebra.linearMap ℂ A) := rfl
 
 /-- The underlying subspace of `trivialIrreducible A` equals $\mathbb{C} 1_A$. -/
 theorem val_trivialIrreducible_eq_span_one :
-    (trivialIrreducible A).1 = Submodule.span ℂ ({1} : Set A) := by
+    (trivialIrreducible A).val = Submodule.span ℂ ({1} : Set A) := by
   ext x
   simp only [val_trivialIrreducible, LinearMap.mem_range, Algebra.linearMap_apply,
     Algebra.algebraMap_eq_smul_one, Submodule.mem_span_singleton]
@@ -881,7 +887,7 @@ theorem comul_irrepChar (α : Irreducible A) :
   (map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ comul_irrepMatrix α i i)
 
 /-- Every irreducible character $\chi_\alpha$ belongs to its coefficient subspace $\alpha$. -/
-theorem irrepChar_mem (α : Irreducible A) : irrepChar α ∈ α.1 :=
+theorem irrepChar_mem (α : Irreducible A) : irrepChar α ∈ α.val :=
   Submodule.sum_mem _ fun i _ ↦ irrepMatrix_mem α i i
 
 /-- **Orthonormality of irreducible characters**:

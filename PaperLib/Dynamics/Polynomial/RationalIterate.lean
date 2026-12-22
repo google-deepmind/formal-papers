@@ -5,7 +5,11 @@ public import PaperLib.Dynamics.Polynomial.ProjectiveLine
 public import Mathlib.Algebra.Polynomial.Homogenize
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.Algebra.Polynomial.Homogenize.Roots
+import TauCeti.Algebra.Polynomial.Homogenize.SignVariations
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 
 /-!
 # Dehomogenized Univariate Rational Iterates on the Projective Line
@@ -39,8 +43,8 @@ and iterated projective and affine preimage fibers (`Polynomial.iteratedPreimage
   preimage-tree parent map.
 
 ## Source correspondence
-- Section `\label{sec:projective-line-rational-iterate}`
-- Definition `\label{def:dehomogenized-iterates}`: `Polynomial.homComp`, `Polynomial.homComp_def`,
+- Section
+- Definition: `Polynomial.homComp`, `Polynomial.homComp_def`,
   `Polynomial.natDegree_homComp_le`, `Polynomial.homComp_zero`, `Polynomial.homComp_add`,
   `Polynomial.homComp_sub`, `Polynomial.homComp_sum`, `Polynomial.homComp_C_mul`,
   `Polynomial.homComp_C`, `Polynomial.homComp_one`, `Polynomial.homComp_one_X`,
@@ -74,7 +78,7 @@ and iterated projective and affine preimage fibers (`Polynomial.iteratedPreimage
   `Polynomial.coe_iteratedPreimageParentP1`, `Polynomial.iteratedPreimage`,
   `Polynomial.iteratedPreimage_def`, `Polynomial.mem_iteratedPreimage_iff`,
   `Polynomial.iteratedPreimage_zero`
-- Proposition `\label{prop:dehomogenized-iterates-properties}`:
+- Proposition:
   `Polynomial.aeval_homogenize_eq_homComp`, `Polynomial.homogenize_homComp`,
   `Polynomial.homogenize_iterateP`, `Polynomial.homogenize_iterateQ`,
   `Polynomial.aeval_X_one_homIterateP`, `Polynomial.aeval_X_one_homIterateQ`,
@@ -711,20 +715,20 @@ variable (L) in
 level $n$ of `Polynomial.iteratedPreimageP1`. -/
 noncomputable def iteratedPreimageParentP1 (d : ℕ) (p q : R[X]) (n : ℕ) (α : P1 L)
     (β : iteratedPreimageP1 L d p q (n + 1) α) : iteratedPreimageP1 L d p q n α :=
-  ⟨evalP1 L d p q β.1, evalP1_mem_iteratedPreimageP1 β.2⟩
+  ⟨evalP1 L d p q β.val, evalP1_mem_iteratedPreimageP1 β.property⟩
 
 variable (L) in
 /-- Definitional unfolding of `Polynomial.iteratedPreimageParentP1`. -/
 lemma iteratedPreimageParentP1_def (d : ℕ) (p q : R[X]) (n : ℕ) (α : P1 L)
     (β : iteratedPreimageP1 L d p q (n + 1) α) :
     iteratedPreimageParentP1 L d p q n α β =
-      ⟨evalP1 L d p q β.1, evalP1_mem_iteratedPreimageP1 β.2⟩ := rfl
+      ⟨evalP1 L d p q β.val, evalP1_mem_iteratedPreimageP1 β.property⟩ := rfl
 
 /-- Coercing `Polynomial.iteratedPreimageParentP1` to $\mathbb{P}^1(L)$ evaluates
 `Polynomial.evalP1`. -/
 @[simp, grind =] lemma coe_iteratedPreimageParentP1 (d : ℕ) (p q : R[X]) (n : ℕ) (α : P1 L)
     (β : iteratedPreimageP1 L d p q (n + 1) α) :
-    (iteratedPreimageParentP1 L d p q n α β : P1 L) = evalP1 L d p q β.1 := rfl
+    (iteratedPreimageParentP1 L d p q n α β : P1 L) = evalP1 L d p q β.val := rfl
 
 variable (L) in
 /-- The $n$-th affine iterated preimage fiber

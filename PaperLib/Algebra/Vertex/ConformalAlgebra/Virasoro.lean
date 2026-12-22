@@ -31,6 +31,11 @@ conformal algebras over an arbitrary commutative ring `R`.
   `ConformalAlgebra.isLieConformal_wabBracket`,
   `ConformalAlgebra.isFiniteLieConformal_wabBracket`: universal rank-`2` conformal products and the
   rank-`2` finite Lie conformal algebra `W(a, b)`.
+
+## References
+
+* Lamei Yuan, Hao Fang, *On transposed Poisson conformal algebras*, arXiv:2603.14735 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,16 +466,16 @@ private lemma coeff_paramEnd_ofVal_one (Q : (MvPolynomial σ R)[X]) (m : σ →�
   classical
   induction Q using Polynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, LinearMap.add_apply, ConformalSpace.coeff_add, Finsupp.add_apply,
+    simp only [map_add, LinearMap.add_apply, ConformalSpace.coeff_add, add_apply,
       Polynomial.coeff_add]
     rw [hp, hq]
     simp only [← MvPolynomial.lcoeff_apply, map_add]
   | monomial j s =>
-    rw [ConformalSpace.paramEnd_monomial, ConformalSpace.coeff_smul_poly, Finsupp.smul_apply,
+    rw [ConformalSpace.paramEnd_monomial, ConformalSpace.coeff_smul_poly, smul_apply,
       smul_eq_mul, Polynomial.coeff_monomial_apply]
     induction s using MvPolynomial.induction_on' with
     | add s₁ s₂ hs₁ hs₂ =>
-      simp only [ConformalSpace.specSMul_add, ConformalSpace.coeff_add, Finsupp.add_apply,
+      simp only [ConformalSpace.specSMul_add, ConformalSpace.coeff_add, add_apply,
         mul_add, Polynomial.coeff_add]
       rw [hs₁, hs₂]
       split_ifs
@@ -483,12 +488,11 @@ private lemma coeff_paramEnd_ofVal_one (Q : (MvPolynomial σ R)[X]) (m : σ →�
         rw [Algebra.smul_def, mul_one]
         rfl
       rw [hr]
-      by_cases hm : m₀ = m <;> by_cases hj : j = k
+      by_cases hm : m = m₀ <;> by_cases hj : k = j
       · subst hm; subst hj
         simp [mul_comm (X ^ _ : R[X])]
       · subst hm
-        have hjk : k ≠ j := Ne.symm hj
-        simp [hj, hjk, mul_comm (X ^ _ : R[X])]
+        simp [hj, mul_comm (X ^ _ : R[X])]
       · simp [hm, hj]
       · simp [hm, hj]
 

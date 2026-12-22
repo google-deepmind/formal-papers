@@ -57,6 +57,11 @@ causal-state block codes (`CausalStateBlockCode`) with deterministic specializat
   `InformationTheory.isDetCausalStateAmpAchievable_of_eps`,
   `InformationTheory.isCausalStateMaskAchievable_of_eps`,
   `InformationTheory.isDetCausalStateMaskAchievable_of_eps`.
+
+## References
+
+* Omur Ozel, Aylin Yener, Sennur Ulukus, *State Amplification and Masking While Timely
+  Updating*, arXiv:2202.11682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,12 +708,12 @@ end SingleLetterModel
 section OperationalBlockCodes
 
 /-- Prefix slice `(s₀, ..., s_t)` extracted from `s : Fin n → S` at slot `t : Fin n`. -/
-def statePrefix {S : Type*} {n : ℕ} (t : Fin n) (s : Fin n → S) : Fin (t.1 + 1) → S :=
-  fun j ↦ s ⟨j.1, Nat.lt_of_lt_of_le j.2 t.2⟩
+def statePrefix {S : Type*} {n : ℕ} (t : Fin n) (s : Fin n → S) : Fin (t.val + 1) → S :=
+  fun j ↦ s ⟨j.val, Nat.lt_of_lt_of_le j.isLt t.isLt⟩
 
 /-- Definitional unfolding of `statePrefix`. -/
 lemma statePrefix_def {S : Type*} {n : ℕ} (t : Fin n) (s : Fin n → S) :
-    statePrefix t s = fun j ↦ s ⟨j.1, Nat.lt_of_lt_of_le j.2 t.2⟩ := by rfl
+    statePrefix t s = fun j ↦ s ⟨j.val, Nat.lt_of_lt_of_le j.isLt t.isLt⟩ := by rfl
 
 /-- Operational `(n, M, K)` causal-state block code for a state-dependent discrete channel. The
 encoder holds private randomness `k : Fin K` independent of `(m, s^n)` and chooses symbol `x_t`
@@ -718,7 +723,7 @@ structure CausalStateBlockCode (S X Y : Type*) (n M K : ℕ) where
   /-- Encoder private randomness probability mass function on `Fin K`. -/
   pK : PMF (Fin K)
   /-- Causal encoder mapping `(t, m, k, s^t) ↦ x_t`. -/
-  encoder : (t : Fin n) → Fin M → Fin K → (Fin (t.1 + 1) → S) → X
+  encoder : (t : Fin n) → Fin M → Fin K → (Fin (t.val + 1) → S) → X
   /-- Block decoder mapping the received channel output `y^n` to a message estimate. -/
   decoder : (Fin n → Y) → Fin M
 

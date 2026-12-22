@@ -43,6 +43,8 @@ axioms without Hahn–Banach separation.
 - C. W. Scherer (1999), *A full block S-procedure with applications*, in *Advances in Linear
   Matrix Inequality Methods in Control*, SIAM, pp. 187–207.
 - C. W. Scherer (2001), *LPV control and full block multipliers*, *Automatica* 37(3), 361–375.
+* Andrej Jokić, Ivica Nakić, *On Structured Lyapunov Functions and Dissipativity in
+  Interconnected LTI Systems*, arXiv:1905.05854 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +69,7 @@ private lemma isCompact_sep_of_continuousOn {K : Type*} [TopologicalSpace K] {S 
     ext x
     simp [and_comm]
   rw [← heq]
-  exact hT.image continuous_subtype_val
+  exact hT.image continuous_subtypeVal
 
 /-- **Compact Finsler Lemma**: if `f`, `g`, `h` are continuous on a compact set `S`, with
 `g ≥ 0` and `h ≥ 0` on `S`, and `f > 0` wherever `g = 0` on `S`, then there exist `ε > 0` and

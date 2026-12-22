@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -411,18 +412,10 @@ private lemma integral_cpow_div_pow_four {z : ℝ} (hz : 0 < z) :
         exact disjoint_left.1 disjoint_interior_frontier hint
       have hcont_fr : ContinuousOn f (frontier (Rectangle a b)) :=
         fun s hs ↦ (hdiff_ne s (fun h ↦ h0_not_fr (h ▸ hs))).continuousAt.continuousWithinAt
-      have hmero0 : MeromorphicAt f 0 := by
-        have hfun : f = fun w : ℂ ↦ Complex.exp ((Real.log z : ℂ) * w) / w ^ 4 := funext hfeq
-        rw [hfun]
-        have han : AnalyticAt ℂ (fun w : ℂ ↦ Complex.exp ((Real.log z : ℂ) * w)) 0 :=
-          (by fun_prop : Differentiable ℂ
-            (fun w : ℂ ↦ Complex.exp ((Real.log z : ℂ) * w))).analyticAt 0
-        exact han.meromorphicAt.div (analyticAt_id.meromorphicAt.pow 4)
       have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous (f := f) (S := {0})
         (U := Set.univ) isOpen_univ
         (fun s hs ↦ (hdiff_ne s (by simpa using hs.2)).differentiableWithinAt)
-        (fun s hs _ ↦ by simpa [Finset.mem_singleton.mp hs] using hmero0)
-        (isPiecewiseC1On_rectBoundary a b) (fun _ _ ↦ trivial)
+        (isPiecewiseC1On_rectBoundary a b).absolutelyContinuousOnInterval (fun _ _ ↦ trivial)
         (by simp)
         (fun t _ ht ↦ h0_not_fr (by
           have ht0 : a.rectBoundary b t = 0 := by simpa using ht
@@ -434,7 +427,7 @@ private lemma integral_cpow_div_pow_four {z : ℝ} (hz : 0 < z) :
           exact ⟨⟨by linarith, by norm_num⟩, ⟨by linarith, by linarith⟩⟩)
       have hsplit := Complex.integral_rectBoundary (z := a) (w := b) hcont_fr
       rw [ha_re, ha_im, hb_re, hb_im] at hsplit
-      rw [hsplit, Finset.sum_singleton, hwind, one_mul, residue_cpow_div_pow_four hz] at hres
+      rw [hsplit, Finset.sum_singleton, hwind, one_smul, residue_cpow_div_pow_four hz] at hres
       simpa using hres
     have hbot : Tendsto (fun T : ℝ ↦ ∫ x in (-T)..2, f ((x : ℂ) + (-T : ℂ) * I)) atTop (𝓝 0) := by
       refine squeeze_zero_norm' (a := fun T : ℝ ↦ (T + 2) * z ^ 2 / T ^ 4) ?_ ?_
@@ -577,15 +570,14 @@ private lemma integral_cpow_div_pow_four {z : ℝ} (hz : 0 < z) :
         (U := {s : ℂ | 0 < s.re}) (isOpen_lt continuous_const Complex.continuous_re)
         (fun s hs ↦ (hdiff_ne s
           (fun h ↦ by have := hs.1; rw [h] at this; simp at this)).differentiableWithinAt)
-        (fun _ hs ↦ by simp at hs)
-        (isPiecewiseC1On_rectBoundary a b)
+        (isPiecewiseC1On_rectBoundary a b).absolutelyContinuousOnInterval
         (fun t _ ↦ hU_sub (rectBoundary_mem_rectangle t))
         (by simp)
         (fun _ _ ↦ by simp)
         (TauCeti.Contour.isNullHomologous_rectBoundary hU_sub)
       have hsplit := Complex.integral_rectBoundary (z := a) (w := b) hcont_fr
       rw [ha_re, ha_im, hb_re, hb_im] at hsplit
-      rw [hsplit, Finset.sum_empty, mul_zero] at hres
+      rw [hsplit, Finset.sum_empty, smul_zero] at hres
       simpa using hres
     have hbot : Tendsto (fun T : ℝ ↦ ∫ x in (2 : ℝ)..(2 + T), f ((x : ℂ) + (-T : ℂ) * I))
         atTop (𝓝 0) := by
@@ -711,9 +703,9 @@ private lemma integral_cpow_div_mul_boxcarKernel {η y : ℝ} (hη : 0 < η) (hy
     have h1 := hcpow_mul 1 s
     simp only [one_mul] at h1
     have he3 : Complex.exp (((3 * η : ℝ) : ℂ) * s) = (Complex.exp ((η : ℂ) * s)) ^ 3 := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring
     have he2 : Complex.exp (((2 * η : ℝ) : ℂ) * s) = (Complex.exp ((η : ℂ) * s)) ^ 2 := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring
     rw [h3, h2, h1, he3, he2]
     simp only [boxcarKernel, boxcarFactor, hs0, ↓reduceIte]
     field_simp [hs0, hη0]
@@ -906,10 +898,8 @@ public theorem riemannZeta_ne_zero_of_re_le_zero {s : ℂ} (hre : s.re ≤ 0)
     (hnp : ∀ n : ℕ, s ≠ -(2 * n)) :
     riemannZeta s ≠ 0 := by
   have hs1 : s ≠ 1 := by intro h; rw [h, one_re] at hre; linarith
-  have h1s_re : 1 ≤ (1 - s).re := by simp; linarith
-  have hξ_ne : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 := by
-    rw [← TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-    exact zetaEntireCompletion_ne_zero_of_one_le_re h1s_re
+  have hξ_ne : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_re_nonpos hre
   intro hζ
   rw [zetaEntireCompletion_eq_mul_riemannZeta hnp hs1, hζ, mul_zero] at hξ_ne
   exact hξ_ne rfl

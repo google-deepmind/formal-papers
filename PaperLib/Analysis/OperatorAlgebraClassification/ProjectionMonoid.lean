@@ -54,19 +54,19 @@ namespace MatrixProjection
 section Basic
 variable {A : Type*} [Mul A] [AddCommMonoid A] [Star A]
 /-- Matrix dimension $n \in \mathbb{N}$ of a matrix projection $P = (n, p)$. -/
-def size (P : MatrixProjection A) : ℕ := P.1.1
+def size (P : MatrixProjection A) : ℕ := P.val.1
 
 /-- Definitional equation for `MatrixProjection.size`. -/
-lemma size_def (P : MatrixProjection A) : P.size = P.1.1 := rfl
+lemma size_def (P : MatrixProjection A) : P.size = P.val.1 := rfl
 
 /-- Underlying square $*$-projection matrix $p \in \mathrm{M}_n(A)$ of $P = (n, p)$. -/
-def proj (P : MatrixProjection A) : Matrix (Fin P.size) (Fin P.size) A := P.1.2
+def proj (P : MatrixProjection A) : Matrix (Fin P.size) (Fin P.size) A := P.val.2
 
 /-- Definitional equation for `MatrixProjection.proj`. -/
-lemma proj_def (P : MatrixProjection A) : P.proj = P.1.2 := rfl
+lemma proj_def (P : MatrixProjection A) : P.proj = P.val.2 := rfl
 
 /-- The underlying square matrix `P.proj` of $P$ is a $*$-projection. -/
-lemma isStarProjection (P : MatrixProjection A) : IsStarProjection P.proj := P.2
+lemma isStarProjection (P : MatrixProjection A) : IsStarProjection P.proj := P.property
 
 /-- The underlying matrix of a `MatrixProjection` is conjugate-transpose invariant. -/
 @[simp] lemma conjTranspose_proj (P : MatrixProjection A) : P.projᴴ = P.proj :=
@@ -116,9 +116,10 @@ lemma ext_iff {P Q : MatrixProjection A} :
 /-- Reindexing a square $*$-projection matrix along an equivalence preserves `IsStarProjection`. -/
 lemma isStarProjection_reindex {m n : ℕ} (e : Fin m ≃ Fin n) {p : Matrix (Fin m) (Fin m) A}
     (hp : IsStarProjection p) : IsStarProjection (Matrix.reindex e e p) :=
-  ⟨by rw [IsIdempotentElem, Matrix.reindex_apply, Matrix.submatrix_mul_equiv, hp.1.eq],
+  ⟨by rw [IsIdempotentElem, Matrix.reindex_apply, Matrix.submatrix_mul_equiv,
+      hp.isIdempotentElem.eq],
    by rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_reindex,
-        ← Matrix.star_eq_conjTranspose, hp.2.star_eq]⟩
+        ← Matrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq]⟩
 
 /-- Reindex a matrix projection along an equality `P.size = N` of dimensions. -/
 def castSize (P : MatrixProjection A) {N : ℕ} (h : P.size = N) : MatrixProjection A :=
@@ -147,8 +148,8 @@ lemma isStarProjection_finOne {p : A} (hp : IsStarProjection p) :
     IsStarProjection (Matrix.of fun _ _ : Fin 1 ↦ p) :=
   ⟨Matrix.ext fun i j ↦ by
      rw [Subsingleton.elim i 0, Subsingleton.elim j 0, Matrix.mul_apply, Fin.sum_univ_one]
-     exact hp.1.eq,
-   Matrix.ext fun _ _ ↦ hp.2.star_eq⟩
+     exact hp.isIdempotentElem.eq,
+   Matrix.ext fun _ _ ↦ hp.isSelfAdjoint.star_eq⟩
 
 /-- Embed $p \in \mathcal{P}(A)$ as the $1 \times 1$ matrix projection $(1, \mathrm{diag}(p))$. -/
 def ofLevelOne (p : A) (hp : IsStarProjection p) : MatrixProjection A :=
@@ -209,9 +210,11 @@ lemma zeroOfSize_def (n : ℕ) :
 lemma isStarProjection_finBlockDiag {m n : ℕ} {p : Matrix (Fin m) (Fin m) A}
     {q : Matrix (Fin n) (Fin n) A} (hp : IsStarProjection p) (hq : IsStarProjection q) :
     IsStarProjection (Matrix.finBlockDiag p q) :=
-  ⟨by rw [IsIdempotentElem, Matrix.finBlockDiag_mul, hp.1.eq, hq.1.eq],
+  ⟨by rw [IsIdempotentElem, Matrix.finBlockDiag_mul, hp.isIdempotentElem.eq,
+      hq.isIdempotentElem.eq],
    by rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_finBlockDiag,
-        ← Matrix.star_eq_conjTranspose, ← Matrix.star_eq_conjTranspose, hp.2.star_eq, hq.2.star_eq]⟩
+        ← Matrix.star_eq_conjTranspose, ← Matrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq,
+            hq.isSelfAdjoint.star_eq]⟩
 
 /-- Orthogonal block-diagonal direct sum $(m + n, p \oplus q)$ of $P = (m, p)$ and $Q = (n, q)$. -/
 def blockSum (P Q : MatrixProjection A) : MatrixProjection A :=
@@ -274,9 +277,9 @@ lemma padTo_def (P : MatrixProjection A) (N : ℕ) (h : P.size ≤ N) :
 lemma isStarProjection_map_matrix {F : Type*} [FunLike F A B] [NonUnitalRingHomClass F A B]
     [StarHomClass F A B] (φ : F) {n : ℕ} {p : Matrix (Fin n) (Fin n) A} (hp : IsStarProjection p) :
     IsStarProjection (p.map φ) :=
-  ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.1.eq],
+  ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.isIdempotentElem.eq],
    by rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose, ← Matrix.conjTranspose_map φ (map_star φ),
-        ← Matrix.star_eq_conjTranspose, hp.2.star_eq]⟩
+        ← Matrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq]⟩
 
 /-- Entrywise pushforward of a matrix projection along $\varphi : A \to B$. -/
 def map {F : Type*} [FunLike F A B] [NonUnitalRingHomClass F A B] [StarHomClass F A B]
@@ -746,17 +749,17 @@ private lemma rowPair_conjTranspose_mul_self {n : ℕ} {p q : Matrix (Fin n) (Fi
     (hp : IsStarProjection p) (hq : IsStarProjection q) (hpq : p * q = 0) :
     (rowPair p q)ᴴ * rowPair p q = Matrix.finBlockDiag p q := by
   have hqp : q * p = 0 := mul_eq_zero_symm_of_isStarProjection hp hq hpq
-  have hp' : pᴴ = p := hp.2.star_eq; have hq' : qᴴ = q := hq.2.star_eq
+  have hp' : pᴴ = p := hp.isSelfAdjoint.star_eq; have hq' : qᴴ = q := hq.isSelfAdjoint.star_eq
   refine Matrix.ext fun i j ↦ Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) j)
     (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) j) i <;>
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, rowPair, Matrix.of_apply,
       Fin.addCases_left, Fin.addCases_right, Matrix.finBlockDiag_castAdd_castAdd,
       Matrix.finBlockDiag_castAdd_natAdd, Matrix.finBlockDiag_natAdd_castAdd,
       Matrix.finBlockDiag_natAdd_natAdd]
-  · exact congrFun (congrFun (hp'.symm ▸ hp.1.eq : pᴴ * p = p) i₁) j₁
+  · exact congrFun (congrFun (hp'.symm ▸ hp.isIdempotentElem.eq : pᴴ * p = p) i₁) j₁
   · exact congrFun (congrFun (hp'.symm ▸ hpq : pᴴ * q = 0) i₁) j₂
   · exact congrFun (congrFun (hq'.symm ▸ hqp : qᴴ * p = 0) i₂) j₁
-  · exact congrFun (congrFun (hq'.symm ▸ hq.1.eq : qᴴ * q = q) i₂) j₂
+  · exact congrFun (congrFun (hq'.symm ▸ hq.isIdempotentElem.eq : qᴴ * q = q) i₂) j₂
 
 private lemma rowPair_mul_conjTranspose_self {n : ℕ} {p q : Matrix (Fin n) (Fin n) A}
     (hp : IsStarProjection p) (hq : IsStarProjection q) :
@@ -1191,7 +1194,7 @@ theorem eq_zero_of_isStarProjection_matrix_evenStarSubalgebra {n : ℕ}
       rw [← Matrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
     simpa [Matrix.mul_apply] using congrArg Subtype.val (congrFun (congrFun hmul i) i)
   have hdiag : ∀ i : Fin n, (p i i : ℤ) = 0 := fun i ↦ by
-    obtain ⟨m, hm⟩ := (p i i).2
+    obtain ⟨m, hm⟩ := (p i i).property
     have hsq_le : (p i i : ℤ) * (p i i : ℤ) ≤ ∑ k : Fin n, (p k i : ℤ) * (p k i : ℤ) :=
       Finset.single_le_sum (fun k _ ↦ mul_self_nonneg (p k i : ℤ)) (Finset.mem_univ i)
     rw [hcol i, ← hm] at hsq_le

@@ -37,8 +37,12 @@ All results are proved under standard Lean axioms.
   `InformationTheory.hasSingletonDefect_iff`, `InformationTheory.not_hasSingletonDefect_bot`,
   `InformationTheory.hasSingletonDefect_zero_iff_isMDS`: basic API for `A^s MDS` codes.
 * `InformationTheory.isAlmostMDS_def`, `InformationTheory.isAlmostMDS_iff`,
-  `InformationTheory.IsAlmostMDS.ne_bot`, `InformationTheory.IsAlmostMDS.hammingMinDist_eq`:
-  Almost MDS characterizations and distance formula.
+  `InformationTheory.isAlmostMDS_iff_of_ne_bot`, `InformationTheory.not_isAlmostMDS_bot`,
+  `InformationTheory.not_isAlmostMDS_top`, `InformationTheory.IsAlmostMDS.ne_bot`,
+  `InformationTheory.IsAlmostMDS.ne_top`,
+  `InformationTheory.IsAlmostMDS.finrank_add_hammingMinDist`,
+  `InformationTheory.IsAlmostMDS.hammingMinDist_eq`, `InformationTheory.IsAlmostMDS.not_isMDS`:
+  Almost MDS characterizations, distance formula, boundary rejections, and non-MDS property.
 * `InformationTheory.isNearMDS_def`, `InformationTheory.IsNearMDS.isAlmostMDS`,
   `InformationTheory.IsNearMDS.isAlmostMDS_euclideanDual`,
   `InformationTheory.IsNearMDS.euclideanDual`, `InformationTheory.isNearMDS_euclideanDual_iff`,
@@ -49,6 +53,8 @@ All results are proved under standard Lean axioms.
 * `InformationTheory.singletonDefect_eq_of_isMonomialEquivalent`,
   `InformationTheory.hasSingletonDefect_iff_of_isMonomialEquivalent`,
   `InformationTheory.isAlmostMDS_iff_of_isMonomialEquivalent`,
+  `InformationTheory.isAlmostMDS_iff_of_isPermutationEquivalent`,
+  `InformationTheory.isAlmostMDS_reindex_iff`,
   `InformationTheory.isNearMDS_iff_of_isMonomialEquivalent`,
   `InformationTheory.isNearMDS_iff_of_isPermutationEquivalent`: monomial and permutation invariance.
 * `InformationTheory.surjective_restrict_of_card_lt_hammingMinDist_euclideanDual`,
@@ -91,6 +97,8 @@ All results are proved under standard Lean axioms.
   Press, 2003, `ISBN 978-0-521-78280-7`.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library, Vol. 16, 1977, `ISBN 0-444-85193-3`.
+* Qianqian Yan, Junling Zhou, *Infinite Families of Linear Codes Supporting More t-Designs*,
+  arXiv:2106.10903 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,16 +176,56 @@ theorem isAlmostMDS_iff {C : LinearCode F ι} :
   rw [isAlmostMDS_def, hasSingletonDefect_iff]
   exact and_congr_right fun _ ↦ by omega
 
+/-- For a nonzero linear code `C`, `IsAlmostMDS C` holds if and only if
+`Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`. -/
+@[simp, grind =]
+theorem isAlmostMDS_iff_of_ne_bot {C : LinearCode F ι} (hC : C ≠ ⊥) :
+    IsAlmostMDS C ↔ Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι :=
+  isAlmostMDS_iff.trans (and_iff_right hC)
+
+/-- The zero code is never Almost MDS. -/
+@[simp]
+theorem not_isAlmostMDS_bot : ¬ IsAlmostMDS (⊥ : LinearCode F ι) :=
+  not_hasSingletonDefect_bot 1
+
+/-- The ambient word space is never Almost MDS. -/
+@[simp]
+theorem not_isAlmostMDS_top : ¬ IsAlmostMDS (⊤ : LinearCode F ι) := by
+  intro h
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have hbot : (⊤ : LinearCode F ι) = ⊥ := Subsingleton.elim _ _
+    exact not_isAlmostMDS_bot (hbot ▸ h)
+  · have hsum := (isAlmostMDS_iff.mp h).2
+    rw [finrank_top, Module.finrank_fintype_fun_eq_card, hammingMinDist_top] at hsum
+    omega
+
 /-- Every Almost MDS code is nonzero. -/
 theorem IsAlmostMDS.ne_bot {C : LinearCode F ι} (h : IsAlmostMDS C) : C ≠ ⊥ :=
   (isAlmostMDS_iff.mp h).1
+
+/-- Every Almost MDS code is a proper subcode of the ambient space. -/
+theorem IsAlmostMDS.ne_top {C : LinearCode F ι} (h : IsAlmostMDS C) : C ≠ ⊤ := by
+  rintro rfl
+  exact not_isAlmostMDS_top h
+
+/-- Every Almost MDS code satisfies `Module.finrank F C + d = Fintype.card ι`. -/
+theorem IsAlmostMDS.finrank_add_hammingMinDist {C : LinearCode F ι} (h : IsAlmostMDS C) :
+    Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι :=
+  (isAlmostMDS_iff.mp h).2
 
 /-- Exact minimum distance formula `Fintype.card ι - Module.finrank F C` for an Almost MDS code. -/
 theorem IsAlmostMDS.hammingMinDist_eq {C : LinearCode F ι} (h : IsAlmostMDS C) :
     (C : Set (ι → F)).hammingMinDist = Fintype.card ι - Module.finrank F C := by
   have hle : Module.finrank F C ≤ Fintype.card ι := by
     simpa only [Module.finrank_fintype_fun_eq_card] using Submodule.finrank_le C
-  have hsum := (isAlmostMDS_iff.mp h).2
+  have hsum := h.finrank_add_hammingMinDist
+  omega
+
+/-- An Almost MDS code is never MDS. -/
+theorem IsAlmostMDS.not_isMDS {C : LinearCode F ι} (h : IsAlmostMDS C) : ¬ IsMDS C := by
+  intro hMDS
+  have h1 := h.finrank_add_hammingMinDist
+  have h2 := hMDS.finrank_add_hammingMinDist
   omega
 
 /-- A linear code `C ≤ ι → F` is **Near Maximum Distance Separable** (`IsNearMDS`) if both `C` and
@@ -281,6 +329,18 @@ theorem isAlmostMDS_iff_of_isMonomialEquivalent
     IsAlmostMDS C ↔ IsAlmostMDS D :=
   hasSingletonDefect_iff_of_isMonomialEquivalent h 1
 
+/-- Permutation equivalence preserves `IsAlmostMDS`. -/
+theorem isAlmostMDS_iff_of_isPermutationEquivalent
+    {C : LinearCode F ι} {D : LinearCode F κ} (h : IsPermutationEquivalent C D) :
+    IsAlmostMDS C ↔ IsAlmostMDS D :=
+  isAlmostMDS_iff_of_isMonomialEquivalent h.isMonomialEquivalent
+
+/-- Reindexing coordinates preserves `IsAlmostMDS`. -/
+@[simp]
+theorem isAlmostMDS_reindex_iff (C : LinearCode F ι) (e : κ ≃ ι) :
+    IsAlmostMDS (reindex C e) ↔ IsAlmostMDS C :=
+  isAlmostMDS_iff_of_isPermutationEquivalent (isPermutationEquivalent_reindex C e)
+
 /-- Monomial equivalence preserves `IsNearMDS`. -/
 theorem isNearMDS_iff_of_isMonomialEquivalent
     {C : LinearCode F ι} {D : LinearCode F κ} (h : IsMonomialEquivalent C D) :
@@ -327,7 +387,7 @@ theorem surjective_restrict_of_card_lt_hammingMinDist_euclideanDual
     have hdot : c ⬝ᵥ yExt = f ⟨c, hc⟩ ⬝ᵥ y := by
       simp only [dotProduct, yExt]
       rw [← sum_subset (subset_univ S) fun i _ hi ↦ by simp [hi], ← sum_coe_sort S]
-      exact sum_congr rfl fun i _ ↦ by simp only [i.2, ↓reduceDIte]; rfl
+      exact sum_congr rfl fun i _ ↦ by simp only [i.property, ↓reduceDIte]; rfl
     rw [hdot]
     exact Submodule.mem_euclideanDual.mp hy (f ⟨c, hc⟩) (LinearMap.mem_range_self f ⟨c, hc⟩)
   have hyExt_wt : hammingNorm yExt ≤ #S := by
@@ -345,7 +405,7 @@ theorem surjective_restrict_of_card_lt_hammingMinDist_euclideanDual
         (Set.nontrivial_coe_sort.mp (Submodule.nontrivial_iff_ne_bot.mpr hCperp))
     omega
   ext i
-  simpa [yExt, i.2] using congrFun hyExt_zero i.1
+  simpa [yExt, i.property] using congrFun hyExt_zero i.val
 
 /-- Any coordinate subset `S` with `#S < (C.euclideanDual : Set (ι → F)).hammingMinDist` has
 cardinality at most `Module.finrank F C`. -/
@@ -376,7 +436,7 @@ theorem finrank_inf_pi_bot_of_card_lt_hammingMinDist_euclideanDual
       Submodule.mem_pi, mem_coe, Submodule.mem_bot, f]
     exact ⟨fun ⟨⟨y, hyC⟩, hyker, hxy⟩ ↦
         ⟨hxy ▸ hyC, fun i hi ↦ hxy ▸ congrFun hyker ⟨i, hi⟩⟩,
-      fun ⟨hxC, hx0⟩ ↦ ⟨⟨x, hxC⟩, funext fun i ↦ hx0 i.1 i.2, rfl⟩⟩
+      fun ⟨hxC, hx0⟩ ↦ ⟨⟨x, hxC⟩, funext fun i ↦ hx0 i.val i.property, rfl⟩⟩
   rw [← hker, Submodule.finrank_map_subtype_eq]
   omega
 

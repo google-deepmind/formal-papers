@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.MvPolynomial.ComplexSphericalHarmonic.SphericalBasis
+public import TauCeti.Analysis.Matrix.EuclideanLin
 
 import PaperLib.Analysis.SeveralComplexVariables.InvariantHarmonic.SphericalIntegrals
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
@@ -27,11 +28,8 @@ complex Laplacian and leaving every bihomogeneous and biharmonic spherical subsp
   `MvPolynomial.iSupIndep_biharmonicSphereSubmodule`,
   `MvPolynomial.iSupIndep_biharmonicSphere_decomp`,
   `MvPolynomial.dense_iSup_biharmonicSphereSubmodule`
-* `MvPolynomial.unitaryEuclideanEquiv`, `MvPolynomial.unitarySphereHomeomorph`,
-  `MvPolynomial.instMulActionUnitaryGroupSphere`,
-  `MvPolynomial.instContinuousSMulUnitaryGroupSphere`,
-  `MvPolynomial.isPretransitive_unitaryGroup_sphere`,
-  `MvPolynomial.measurePreserving_unitarySphereHomeomorph`,
+* `MvPolynomial.isPretransitive_unitaryGroup_sphere`,
+  `MvPolynomial.measurePreserving_unitaryGroup_smul`,
   `MvPolynomial.unitaryPolyComp`, `MvPolynomial.evalComplexConj_unitaryPolyComp`,
   `MvPolynomial.complexSphereEval_unitaryPolyComp`,
   `MvPolynomial.unitaryPolyComp_mem_bihomogeneousSubmodule`,
@@ -41,6 +39,12 @@ complex Laplacian and leaving every bihomogeneous and biharmonic spherical subsp
   `MvPolynomial.biharmonicSphereSubmodule_unitary_invariant`
 * `MvPolynomial.integral_complexSphere_coord_one_two`,
   `MvPolynomial.unitaryInvariance_nontrivial_witness`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Ryll-Wojtaszczyk Formulas for bihomogeneous polynomials on the sphere*, arXiv:2411.12579
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,9 +244,9 @@ theorem integral_complexSphere_coord_eq {n : ℕ} (hn : 2 ≤ n)
       (inner ℂ (ξ : EuclideanSpace ℂ (Fin n)) (η : EuclideanSpace ℂ (Fin n))).im)
   have hobs_meas : Measurable obs :=
     (Complex.continuous_re.comp ((innerSL ℂ (ξ : EuclideanSpace ℂ (Fin n))).continuous.comp
-      continuous_subtype_val)).measurable.prodMk
+      continuous_subtypeVal)).measurable.prodMk
       (Complex.continuous_im.comp ((innerSL ℂ (ξ : EuclideanSpace ℂ (Fin n))).continuous.comp
-        continuous_subtype_val)).measurable
+        continuous_subtypeVal)).measurable
   let ρ : ℝ × ℝ → ℝ≥0∞ := fun q ↦
     if q.1 ^ 2 + q.2 ^ 2 < 1 then
       ENNReal.ofReal ((((n : ℝ) - 1) / Real.pi) * (1 - q.1 ^ 2 - q.2 ^ 2) ^ (n - 2))
@@ -316,7 +320,7 @@ theorem integral_complexSphere_firstCoord_eq {n : ℕ} (hn : 2 ≤ n)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℂ → E} (hf : Continuous f) :
     ∫ η : sphere (0 : EuclideanSpace ℂ (Fin n)) 1,
-        f (η.1 ⟨0, by omega⟩)
+        f (η.val ⟨0, by omega⟩)
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin n)) =
       (((n : ℝ) - 1) / Real.pi) •
         ∫ r in (0 : ℝ)..1, ∫ θ in (-Real.pi)..Real.pi,
@@ -324,7 +328,7 @@ theorem integral_complexSphere_firstCoord_eq {n : ℕ} (hn : 2 ≤ n)
   let i0 : Fin n := ⟨0, by omega⟩
   let ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 := ⟨EuclideanSpace.single i0 1, by simp⟩
   have hinner : ∀ η : sphere (0 : EuclideanSpace ℂ (Fin n)) 1,
-      inner ℂ (ξ : EuclideanSpace ℂ (Fin n)) (η : EuclideanSpace ℂ (Fin n)) = η.1 i0 := fun η ↦ by
+      inner ℂ (ξ : EuclideanSpace ℂ (Fin n)) (η : EuclideanSpace ℂ (Fin n)) = η.val i0 := fun η ↦ by
     simp [ξ, EuclideanSpace.inner_single_left]
   simpa only [hinner] using integral_complexSphere_coord_eq hn ξ hf
 
@@ -456,12 +460,12 @@ theorem iSupIndep_biharmonicSphereSubmodule (n : ℕ) :
 /-- The orthogonal bigraded harmonic summands `j ↦ biharmonicSphereSubmodule n (p - j) (q - j)`
 for `j : Fin (min p q + 1)` are independent in `C(S^{2n-1}, ℂ)`. -/
 theorem iSupIndep_biharmonicSphere_decomp (n p q : ℕ) :
-    iSupIndep (fun j : Fin (min p q + 1) ↦ biharmonicSphereSubmodule n (p - j.1) (q - j.1)) :=
+    iSupIndep (fun j : Fin (min p q + 1) ↦ biharmonicSphereSubmodule n (p - j.val) (q - j.val)) :=
   (iSupIndep_biharmonicSphereSubmodule n).comp
-    (f := fun j : Fin (min p q + 1) ↦ (p - j.1, q - j.1)) fun j k h ↦ by
-      have hj : j.1 ≤ p := Nat.le_trans (Nat.le_of_lt_succ j.2) (min_le_left p q)
-      have hk : k.1 ≤ p := Nat.le_trans (Nat.le_of_lt_succ k.2) (min_le_left p q)
-      have hf : p - j.1 = p - k.1 := congrArg Prod.fst h
+    (f := fun j : Fin (min p q + 1) ↦ (p - j.val, q - j.val)) fun j k h ↦ by
+      have hj : j.val ≤ p := Nat.le_trans (Nat.le_of_lt_succ j.isLt) (min_le_left p q)
+      have hk : k.val ≤ p := Nat.le_trans (Nat.le_of_lt_succ k.isLt) (min_le_left p q)
+      have hf : p - j.val = p - k.val := congrArg Prod.fst h
       exact Fin.ext (by omega)
 
 /-- **Uniform density of complex spherical harmonics**: for `n ≥ 1`, the `ℂ`-linear span
@@ -475,7 +479,7 @@ theorem dense_iSup_biharmonicSphereSubmodule {n : ℕ} [NeZero n] :
       star_mem' := by rintro _ ⟨P, rfl⟩; exact ⟨conjPoly n P, by ext ζ; simp⟩ }
   have hsep : A.SeparatesPoints := by
     intro ζ₁ ζ₂ hne
-    obtain ⟨r, hr⟩ : ∃ r : Fin n, ζ₁.1 r ≠ ζ₂.1 r := by
+    obtain ⟨r, hr⟩ : ∃ r : Fin n, ζ₁.val r ≠ ζ₂.val r := by
       by_contra h; push Not at h
       exact hne (Subtype.ext (by ext r; exact h r))
     exact ⟨_, ⟨complexSphereEval n (X (Sum.inl r)), ⟨X (Sum.inl r), rfl⟩, rfl⟩, by simpa using hr⟩
@@ -514,95 +518,6 @@ end BihomogeneousSphere
 
 section UnitaryAction
 
-/-- Complex linear isometry equivalence of `EuclideanSpace ℂ (Fin n)` induced by a unitary
-matrix `U ∈ Matrix.unitaryGroup (Fin n) ℂ`. -/
-def unitaryEuclideanEquiv {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    EuclideanSpace ℂ (Fin n) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin n) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv U
-
-/-- Unfolding equation for `unitaryEuclideanEquiv`. -/
-theorem unitaryEuclideanEquiv_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    unitaryEuclideanEquiv U = Matrix.UnitaryGroup.toLinearIsometryEquiv U := by rfl
-
-@[simp, grind =]
-theorem unitaryEuclideanEquiv_apply {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
-    (z : EuclideanSpace ℂ (Fin n)) (r : Fin n) :
-    unitaryEuclideanEquiv U z r = ∑ s : Fin n, U.1 r s * z s := by
-  simp [unitaryEuclideanEquiv_def, Matrix.mulVec, dotProduct]
-
-@[simp, grind =]
-theorem unitaryEuclideanEquiv_one (n : ℕ) :
-    unitaryEuclideanEquiv (1 : Matrix.unitaryGroup (Fin n) ℂ) = 1 :=
-  map_one Matrix.UnitaryGroup.toLinearIsometryEquiv
-
-@[simp, grind =]
-theorem unitaryEuclideanEquiv_mul {n : ℕ} (U V : Matrix.unitaryGroup (Fin n) ℂ) :
-    unitaryEuclideanEquiv (U * V) = unitaryEuclideanEquiv U * unitaryEuclideanEquiv V :=
-  map_mul Matrix.UnitaryGroup.toLinearIsometryEquiv U V
-
-@[simp, grind =]
-theorem unitaryEuclideanEquiv_symm {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    (unitaryEuclideanEquiv U).symm = unitaryEuclideanEquiv U⁻¹ :=
-  (map_inv Matrix.UnitaryGroup.toLinearIsometryEquiv U).symm
-
-/-- Homeomorphism of the complex unit sphere `S^{2n-1}` induced by a unitary matrix
-`U ∈ Matrix.unitaryGroup (Fin n) ℂ`. -/
-def unitarySphereHomeomorph {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ≃ₜ sphere (0 : EuclideanSpace ℂ (Fin n)) 1 :=
-  (unitaryEuclideanEquiv U).unitSphereIsometryEquiv.toHomeomorph
-
-/-- Unfolding equation for `unitarySphereHomeomorph`. -/
-theorem unitarySphereHomeomorph_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    unitarySphereHomeomorph U = (unitaryEuclideanEquiv U).unitSphereIsometryEquiv.toHomeomorph := by
-  rfl
-
-@[simp, grind =]
-theorem coe_unitarySphereHomeomorph_apply {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
-    (ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :
-    (unitarySphereHomeomorph U ζ : EuclideanSpace ℂ (Fin n)) = unitaryEuclideanEquiv U ζ :=
-  (unitaryEuclideanEquiv U).coe_unitSphereIsometryEquiv_apply ζ
-
-@[simp, grind =]
-theorem unitarySphereHomeomorph_one (n : ℕ) :
-    unitarySphereHomeomorph (1 : Matrix.unitaryGroup (Fin n) ℂ) = Homeomorph.refl _ := by
-  ext ζ r; simp
-
-@[simp, grind =]
-theorem unitarySphereHomeomorph_mul {n : ℕ} (U V : Matrix.unitaryGroup (Fin n) ℂ) :
-    unitarySphereHomeomorph (U * V) =
-      (unitarySphereHomeomorph V).trans (unitarySphereHomeomorph U) := by
-  ext ζ r; simp
-
-@[simp, grind =]
-theorem unitarySphereHomeomorph_symm {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    (unitarySphereHomeomorph U).symm = unitarySphereHomeomorph U⁻¹ := by
-  ext ζ r
-  change ((unitaryEuclideanEquiv U).unitSphereIsometryEquiv.symm ζ : EuclideanSpace ℂ (Fin n)) r = _
-  simp
-
-/-- Left scalar multiplication of `Matrix.unitaryGroup (Fin n) ℂ` on `S^{2n-1}`. -/
-scoped instance instSMulUnitaryGroupSphere (n : ℕ) :
-    SMul (Matrix.unitaryGroup (Fin n) ℂ) (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) where
-  smul U ζ := unitarySphereHomeomorph U ζ
-
-@[simp, grind =]
-theorem unitaryGroup_smul_sphere_eq {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
-    (ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :
-    U • ζ = unitarySphereHomeomorph U ζ := by rfl
-
-/-- Left `MulAction` of `Matrix.unitaryGroup (Fin n) ℂ` on the complex unit sphere `S^{2n-1}`. -/
-scoped instance instMulActionUnitaryGroupSphere (n : ℕ) :
-    MulAction (Matrix.unitaryGroup (Fin n) ℂ) (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) where
-  one_smul ζ := by simp
-  mul_smul U V ζ := by simp
-
-/-- Continuity of the unitary group action on the complex unit sphere `S^{2n-1}`. -/
-scoped instance instContinuousSMulUnitaryGroupSphere (n : ℕ) :
-    ContinuousSMul (Matrix.unitaryGroup (Fin n) ℂ) (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) where
-  continuous_smul := by
-    refine Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_smul_unitSphere.congr fun p ↦ ?_
-    exact Subtype.ext (by simp [unitaryEuclideanEquiv_def])
-
 /-- **Transitivity of the unitary action on `S^{2n-1}`**: for any two points on the complex unit
 sphere, there is a unitary matrix mapping one to the other. -/
 theorem isPretransitive_unitaryGroup_sphere (n : ℕ) :
@@ -611,9 +526,8 @@ theorem isPretransitive_unitaryGroup_sphere (n : ℕ) :
   exists_smul_eq x y := by
     obtain ⟨e, he⟩ := MulAction.exists_smul_eq
       (EuclideanSpace ℂ (Fin n) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin n)) x y
-    obtain ⟨U, hU⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective e
-    refine ⟨U, Subtype.ext ?_⟩
-    simpa [unitaryEuclideanEquiv_def, hU] using congrArg Subtype.val he
+    exact ⟨Matrix.UnitaryGroup.ofLinearIsometryEquiv e, by
+      rw [Matrix.UnitaryGroup.ofLinearIsometryEquiv_smul_unitSphere, he]⟩
 
 /-- Scoped pretransitivity instance for the unitary group action on `S^{2n-1}`. -/
 scoped instance instIsPretransitiveUnitaryGroupSphere (n : ℕ) :
@@ -621,21 +535,24 @@ scoped instance instIsPretransitiveUnitaryGroupSphere (n : ℕ) :
       (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :=
   isPretransitive_unitaryGroup_sphere n
 
-/-- **Unitary invariance of uniform spherical probability measure**: every
-`unitarySphereHomeomorph U` preserves `TauCeti.Probability.uniformSphereMeasure`. -/
-theorem measurePreserving_unitarySphereHomeomorph {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    MeasurePreserving (unitarySphereHomeomorph U)
+/-- **Unitary invariance of uniform spherical probability measure**: left multiplication by every
+`U ∈ Matrix.unitaryGroup (Fin n) ℂ` preserves `TauCeti.Probability.uniformSphereMeasure`. -/
+theorem measurePreserving_unitaryGroup_smul {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
+    MeasurePreserving (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦ U • ζ)
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin n)))
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin n))) := by
-  refine ⟨(unitarySphereHomeomorph U).continuous.measurable, ?_⟩
+  refine ⟨(continuous_const_smul U).measurable, ?_⟩
+  let eℂ := Matrix.UnitaryGroup.toLinearIsometryEquiv U
   let eℝ : EuclideanSpace ℂ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin n) :=
-    { toLinearEquiv := (unitaryEuclideanEquiv U).toLinearEquiv.restrictScalars ℝ
-      norm_map' := (unitaryEuclideanEquiv U).norm_map }
-  have hfn : ⇑(unitarySphereHomeomorph U) =
+    { toLinearEquiv := eℂ.toLinearEquiv.restrictScalars ℝ
+      norm_map' := eℂ.norm_map }
+  have hfn : (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦ U • ζ) =
       Subtype.map eℝ (fun x hx ↦ by simpa using hx) := by
     ext ζ r
-    exact congrArg (fun v : EuclideanSpace ℂ (Fin n) ↦ v r)
-      (coe_unitarySphereHomeomorph_apply U ζ)
+    change ((U • ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1) : EuclideanSpace ℂ (Fin n)) r =
+      eℂ (ζ : EuclideanSpace ℂ (Fin n)) r
+    simp [eℂ, Matrix.UnitaryGroup.coe_smul_unitSphere,
+      Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
   rw [hfn]
   exact eℝ.map_uniformSphereMeasure
 
@@ -644,23 +561,23 @@ by `U` and antiholomorphic coordinates by `conj U`. -/
 def unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
     MvPolynomial (Fin n ⊕ Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Fin n) ℂ :=
   aeval (Sum.elim
-    (fun r ↦ ∑ s : Fin n, C (U.1 r s) * X (Sum.inl s))
-    (fun r ↦ ∑ s : Fin n, C (star (U.1 r s)) * X (Sum.inr s)))
+    (fun r ↦ ∑ s : Fin n, C (U.val r s) * X (Sum.inl s))
+    (fun r ↦ ∑ s : Fin n, C (star (U.val r s)) * X (Sum.inr s)))
 
 /-- Unfolding equation for `unitaryPolyComp`. -/
 theorem unitaryPolyComp_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
     unitaryPolyComp U = aeval (Sum.elim
-      (fun r ↦ ∑ s : Fin n, C (U.1 r s) * X (Sum.inl s))
-      (fun r ↦ ∑ s : Fin n, C (star (U.1 r s)) * X (Sum.inr s))) := by rfl
+      (fun r ↦ ∑ s : Fin n, C (U.val r s) * X (Sum.inl s))
+      (fun r ↦ ∑ s : Fin n, C (star (U.val r s)) * X (Sum.inr s))) := by rfl
 
 @[simp, grind =]
 theorem unitaryPolyComp_X_inl {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) (r : Fin n) :
-    unitaryPolyComp U (X (Sum.inl r)) = ∑ s : Fin n, C (U.1 r s) * X (Sum.inl s) := by
+    unitaryPolyComp U (X (Sum.inl r)) = ∑ s : Fin n, C (U.val r s) * X (Sum.inl s) := by
   simp [unitaryPolyComp_def]
 
 @[simp, grind =]
 theorem unitaryPolyComp_X_inr {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) (r : Fin n) :
-    unitaryPolyComp U (X (Sum.inr r)) = ∑ s : Fin n, C (star (U.1 r s)) * X (Sum.inr s) := by
+    unitaryPolyComp U (X (Sum.inr r)) = ∑ s : Fin n, C (star (U.val r s)) * X (Sum.inr s) := by
   simp [unitaryPolyComp_def]
 
 @[simp, grind =]
@@ -693,7 +610,8 @@ theorem unitaryPolyComp_mul {n : ℕ} (U V : Matrix.unitaryGroup (Fin n) ℂ) :
 /-- Pointwise evaluation of `unitaryPolyComp U P` at `z` equals evaluation of `P` at `U z`. -/
 theorem evalComplexConj_unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
     (z : EuclideanSpace ℂ (Fin n)) (P : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
-    evalComplexConj z (unitaryPolyComp U P) = evalComplexConj (unitaryEuclideanEquiv U z) P := by
+    evalComplexConj z (unitaryPolyComp U P) =
+      evalComplexConj (Matrix.UnitaryGroup.toLinearIsometryEquiv U z) P := by
   have hC (c : ℂ) : evalComplexConj z (C c) = c := by rw [← algebraMap_eq, AlgHom.commutes]; rfl
   induction P using MvPolynomial.induction_on with
   | C c => simp
@@ -703,18 +621,21 @@ theorem evalComplexConj_unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin 
     cases i with
     | inl r =>
       simp only [unitaryPolyComp_X_inl, map_sum, map_mul, hC, evalComplexConj_X_inl,
-        unitaryEuclideanEquiv_apply]
+        Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.mulVec, dotProduct]
     | inr r =>
       simp only [unitaryPolyComp_X_inr, map_sum, map_mul, hC, evalComplexConj_X_inr,
-        unitaryEuclideanEquiv_apply, star_sum, star_mul']
+        Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.mulVec, dotProduct,
+        star_sum, star_mul']
 
 /-- Spherical restriction intertwines `unitaryPolyComp U` with composition by
-`unitarySphereHomeomorph U`. -/
+`Homeomorph.smul U`. -/
 theorem complexSphereEval_unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
     (P : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
     complexSphereEval n (unitaryPolyComp U P) =
-      (complexSphereEval n P).comp (ContinuousMap.ofClass (unitarySphereHomeomorph U)) := by
-  ext ζ; simp [evalComplexConj_unitaryPolyComp]
+      (complexSphereEval n P).comp (ContinuousMap.ofClass (Homeomorph.smul U)) := by
+  ext ζ
+  simp [evalComplexConj_unitaryPolyComp, Matrix.UnitaryGroup.coe_smul_unitSphere,
+    Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 
 private lemma isBihomogeneous_pow {n j k : ℕ} {Q : MvPolynomial (Fin n ⊕ Fin n) ℂ}
     (hQ : IsBihomogeneous j k Q) : ∀ e : ℕ, IsBihomogeneous (e * j) (e * k) (Q ^ e)
@@ -743,11 +664,11 @@ theorem unitaryPolyComp_mem_bihomogeneousSubmodule {n p q : ℕ}
   have hX_inl (r : Fin n) : IsBihomogeneous 1 0 (unitaryPolyComp U (X (Sum.inl r))) := by
     rw [unitaryPolyComp_X_inl, ← mem_bihomogeneousSubmodule_iff]
     refine Submodule.sum_mem _ fun s _ ↦ mem_bihomogeneousSubmodule_iff.mpr ?_
-    simpa using (isBihomogeneous_C n (U.1 r s)).mul (isBihomogeneous_X_inl s)
+    simpa using (isBihomogeneous_C n (U.val r s)).mul (isBihomogeneous_X_inl s)
   have hX_inr (r : Fin n) : IsBihomogeneous 0 1 (unitaryPolyComp U (X (Sum.inr r))) := by
     rw [unitaryPolyComp_X_inr, ← mem_bihomogeneousSubmodule_iff]
     refine Submodule.sum_mem _ fun s _ ↦ mem_bihomogeneousSubmodule_iff.mpr ?_
-    simpa using (isBihomogeneous_C n (star (U.1 r s))).mul (isBihomogeneous_X_inr s)
+    simpa using (isBihomogeneous_C n (star (U.val r s))).mul (isBihomogeneous_X_inr s)
   rw [P.as_sum, map_sum]
   refine Submodule.sum_mem _ fun s hs ↦ mem_bihomogeneousSubmodule_iff.mpr ?_
   obtain ⟨hp, hq⟩ := (mem_bihomogeneousSubmodule_iff.mp hP) s hs
@@ -801,9 +722,10 @@ theorem complexLaplacian_unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin
     complexLaplacian n (unitaryPolyComp U P) = unitaryPolyComp U (complexLaplacian n P) := by
   have hp_inl (s : Fin n) (Q : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
       pderiv (Sum.inl s) (unitaryPolyComp U Q) =
-        ∑ r : Fin n, C (U.1 r s) * unitaryPolyComp U (pderiv (Sum.inl r) Q) := by
+        ∑ r : Fin n, C (U.val r s) * unitaryPolyComp U (pderiv (Sum.inl r) Q) := by
     rw [pderiv_unitaryPolyComp_eq, Fintype.sum_sum_type]
-    have h1 (r : Fin n) : pderiv (Sum.inl s) (unitaryPolyComp U (X (Sum.inl r))) = C (U.1 r s) := by
+    have h1 (r : Fin n) : pderiv (Sum.inl s) (unitaryPolyComp U (X (Sum.inl r))) =
+        C (U.val r s) := by
       rw [unitaryPolyComp_X_inl, map_sum,
         Finset.sum_eq_single s
           (fun t _ hne ↦ by rw [pderiv_C_mul, pderiv_X_of_ne (by simpa using hne), mul_zero])
@@ -814,33 +736,33 @@ theorem complexLaplacian_unitaryPolyComp {n : ℕ} (U : Matrix.unitaryGroup (Fin
     simp only [h1, h2, zero_mul, Finset.sum_const_zero, add_zero]
   have hp_inr (s : Fin n) (Q : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
       pderiv (Sum.inr s) (unitaryPolyComp U Q) =
-        ∑ r : Fin n, C (star (U.1 r s)) * unitaryPolyComp U (pderiv (Sum.inr r) Q) := by
+        ∑ r : Fin n, C (star (U.val r s)) * unitaryPolyComp U (pderiv (Sum.inr r) Q) := by
     rw [pderiv_unitaryPolyComp_eq, Fintype.sum_sum_type]
     have h1 (r : Fin n) : pderiv (Sum.inr s) (unitaryPolyComp U (X (Sum.inl r))) = 0 := by
       rw [unitaryPolyComp_X_inl, map_sum]
       exact Finset.sum_eq_zero fun t _ ↦ by rw [pderiv_C_mul, pderiv_X_of_ne (by simp), mul_zero]
     have h2 (r : Fin n) : pderiv (Sum.inr s) (unitaryPolyComp U (X (Sum.inr r))) =
-        C (star (U.1 r s)) := by
+        C (star (U.val r s)) := by
       rw [unitaryPolyComp_X_inr, map_sum,
         Finset.sum_eq_single s
           (fun t _ hne ↦ by rw [pderiv_C_mul, pderiv_X_of_ne (by simpa using hne), mul_zero])
           (by simp), pderiv_C_mul, pderiv_X_self, mul_one]
     simp only [h1, h2, zero_mul, Finset.sum_const_zero, zero_add]
   have hunit (r₁ r₂ : Fin n) :
-      ∑ s : Fin n, U.1 r₁ s * star (U.1 r₂ s) = if r₁ = r₂ then 1 else 0 := by
-    have hUU := Matrix.mem_unitaryGroup_iff.mp U.2
+      ∑ s : Fin n, U.val r₁ s * star (U.val r₂ s) = if r₁ = r₂ then 1 else 0 := by
+    have hUU := Matrix.mem_unitaryGroup_iff.mp U.property
     have hentry := congrArg (fun M : Matrix (Fin n) (Fin n) ℂ ↦ M r₁ r₂) hUU
     simpa [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply] using hentry
   rw [complexLaplacian_apply, complexLaplacian_apply, map_sum]
   calc ∑ s : Fin n, pderiv (Sum.inl s) (pderiv (Sum.inr s) (unitaryPolyComp U P))
     _ = ∑ s : Fin n, ∑ r₂ : Fin n, ∑ r₁ : Fin n,
-          C (U.1 r₁ s * star (U.1 r₂ s)) *
+          C (U.val r₁ s * star (U.val r₂ s)) *
             unitaryPolyComp U (pderiv (Sum.inl r₁) (pderiv (Sum.inr r₂) P)) := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_; rw [hp_inr, map_sum]
         refine Finset.sum_congr rfl fun r₂ _ ↦ ?_; rw [pderiv_C_mul, hp_inl, Finset.mul_sum]
         exact Finset.sum_congr rfl fun r₁ _ ↦ by rw [map_mul]; ring
     _ = ∑ r₁ : Fin n, ∑ r₂ : Fin n,
-          C (∑ s : Fin n, U.1 r₁ s * star (U.1 r₂ s)) *
+          C (∑ s : Fin n, U.val r₁ s * star (U.val r₂ s)) *
             unitaryPolyComp U (pderiv (Sum.inl r₁) (pderiv (Sum.inr r₂) P)) := by
         rw [Finset.sum_comm]; conv_lhs => arg 2; ext r₂; rw [Finset.sum_comm]
         rw [Finset.sum_comm]
@@ -867,7 +789,7 @@ and `U ∈ U(n)`, the pullback `f ∘ U` remains in `P_{p,q}(S^{2n-1})`. -/
 theorem bihomogeneousSphereSubmodule_unitary_invariant {n p q : ℕ}
     {f : C(sphere (0 : EuclideanSpace ℂ (Fin n)) 1, ℂ)}
     (hf : f ∈ bihomogeneousSphereSubmodule n p q) (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    f.comp (ContinuousMap.ofClass (unitarySphereHomeomorph U)) ∈
+    f.comp (ContinuousMap.ofClass (Homeomorph.smul U)) ∈
       bihomogeneousSphereSubmodule n p q := by
   rcases mem_bihomogeneousSphereSubmodule_iff.mp hf with ⟨P, hP, rfl⟩
   exact ⟨unitaryPolyComp U P, unitaryPolyComp_mem_bihomogeneousSubmodule U hP,
@@ -878,7 +800,7 @@ theorem bihomogeneousSphereSubmodule_unitary_invariant {n p q : ℕ}
 theorem biharmonicSphereSubmodule_unitary_invariant {n p q : ℕ}
     {f : C(sphere (0 : EuclideanSpace ℂ (Fin n)) 1, ℂ)}
     (hf : f ∈ biharmonicSphereSubmodule n p q) (U : Matrix.unitaryGroup (Fin n) ℂ) :
-    f.comp (ContinuousMap.ofClass (unitarySphereHomeomorph U)) ∈
+    f.comp (ContinuousMap.ofClass (Homeomorph.smul U)) ∈
       biharmonicSphereSubmodule n p q := by
   rcases mem_biharmonicSphereSubmodule_iff.mp hf with ⟨P, hP, rfl⟩
   exact ⟨unitaryPolyComp U P, unitaryPolyComp_mem_biharmonicSubmodule U hP,
@@ -932,7 +854,7 @@ theorem unitaryInvariance_nontrivial_witness :
     complexSphereEval 2 P ∈ biharmonicSphereSubmodule 2 1 1 ∧
       complexSphereEval 2 P ≠ 0 ∧
       (∀ U : Matrix.unitaryGroup (Fin 2) ℂ,
-        (complexSphereEval 2 P).comp (ContinuousMap.ofClass (unitarySphereHomeomorph U)) ∈
+        (complexSphereEval 2 P).comp (ContinuousMap.ofClass (Homeomorph.smul U)) ∈
           biharmonicSphereSubmodule 2 1 1) ∧
       Module.finrank ℂ (bihomogeneousSphereSubmodule 2 1 1) = 4 := by
   intro P
@@ -954,7 +876,7 @@ theorem unitaryInvariance_nontrivial_witness :
           EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
         simp [hc_norm]; norm_num⟩
     have hv := congrArg (fun f ↦ f ζ) h0
-    rw [ContinuousMap.zero_apply, show complexSphereEval 2 P ζ = c * star c by simp [P, ζ]] at hv
+    rw [zero_apply, show complexSphereEval 2 P ζ = c * star c by simp [P, ζ]] at hv
     have hc_ne : c ≠ 0 :=
       inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr zero_lt_two).ne')
     exact mul_ne_zero hc_ne (star_ne_zero.mpr hc_ne) hv

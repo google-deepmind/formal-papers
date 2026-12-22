@@ -42,6 +42,12 @@ diagonalization (`Matrix.tFftReal`, `Matrix.tConjSymmLift`) and proven under sta
   `Matrix.tSqrtFDiag_isTPSD`, `Matrix.tSqrtFDiag_tMul_tSqrtFDiag`,
   `Matrix.tEig_cholesky_factorization`.
 - `Matrix.exists_thinTQR_pos_fourier_diag_fin_three_two`.
+
+## References
+
+* Salman Ahmadi-Asl, Naeim Rezaeian, Cesar F. Caiafa, Andre L. F. de Almeidad, *Efficient
+  Techniques for Low-Rank Tensor Approximation and Applications in Robust Object Detection*,
+  arXiv:2412.02598 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,19 +316,19 @@ theorem exists_tQR {m n p : ℕ} [NeZero p] (X : Fin p → Matrix (Fin m) (Fin n
   refine ⟨Q, R, ⟨?_, ?_, ?_⟩, ?_⟩
   · rw [isTOrthogonal_iff_tFftReal_mem_unitaryGroup, hQ_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le Q₀ hξ]; exact hQ₀_u ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul Q₀ (not_le.mp hξ)]
       exact map_star_mem_unitaryGroup (hQ₀_u (-ξ))
   · rw [isFUpperTrapezoidal_iff_tFftReal, hR_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le R₀ hξ]; exact hR₀_trap ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ)]
       exact map_star_isUpperTrapezoidal (hR₀_trap (-ξ))
   · refine tFftReal_injective (funext fun ξ ↦ ?_)
     rw [tFftReal_tMul, hQ_fft, hR_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le Q₀ hξ, tConjSymmLift_apply_of_two_mul_le R₀ hξ, hX₀ ξ]
     · rw [tConjSymmLift_apply_of_lt_two_mul Q₀ (not_le.mp hξ),
         tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ), ← map_star_mul, ← hX₀ (-ξ),
@@ -330,7 +336,7 @@ theorem exists_tQR {m n p : ℕ} [NeZero p] (X : Fin p → Matrix (Fin m) (Fin n
       ext i j; simp
   · intro ξ i j hij
     rw [hR_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le R₀ hξ]; exact hR₀_diag ξ i j hij
     · rw [tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ)]
       simpa using hR₀_diag (-ξ) i j hij
@@ -400,19 +406,19 @@ theorem exists_thinTQR {m n p : ℕ} [NeZero p] (hmn : n ≤ m)
   refine ⟨Q₁, R₁, ⟨?_, ?_, ?_⟩, ?_, fun hfull ξ j ↦ ?_⟩
   · rw [isTOrthonormalCols_iff_tFftReal, hQ_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le Q₀ hξ]; exact isUnitaryCols_iff.mp (hQ₀_c ξ)
     · rw [tConjSymmLift_apply_of_lt_two_mul Q₀ (not_le.mp hξ)]
       exact isUnitaryCols_iff.mp (map_star_isUnitaryCols (hQ₀_c (-ξ)))
   · rw [isFUpperTrapezoidal_iff_tFftReal, hR_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le R₀ hξ]; exact hR₀_tri ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ)]
       exact map_star_isUpperTrapezoidal (hR₀_tri (-ξ))
   · refine tFftReal_injective (funext fun ξ ↦ ?_)
     rw [tFftReal_tMul, hQ_fft, hR_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le Q₀ hξ, tConjSymmLift_apply_of_two_mul_le R₀ hξ, hX₀ ξ]
     · rw [tConjSymmLift_apply_of_lt_two_mul Q₀ (not_le.mp hξ),
         tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ), ← map_star_mul, ← hX₀ (-ξ),
@@ -420,12 +426,12 @@ theorem exists_thinTQR {m n p : ℕ} [NeZero p] (hmn : n ≤ m)
       ext i j; simp
   · intro ξ j
     rw [hR_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le R₀ hξ]; exact hR₀_nn ξ j
     · rw [tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ)]
       simpa using hR₀_nn (-ξ) j
   · rw [hR_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le R₀ hξ]; exact hR₀_pos ξ (hfull ξ) j
     · rw [tConjSymmLift_apply_of_lt_two_mul R₀ (not_le.mp hξ)]
       simpa using hR₀_pos (-ξ) (hfull (-ξ)) j
@@ -606,7 +612,7 @@ theorem exists_tEig_of_isTSymmetric {n p : ℕ} [NeZero p]
   have hD_diag : IsFDiagonal D := by
     rw [isFDiagonal_iff_tFftReal, hD_fft]
     intro ξ i j hij
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le D₀ hξ]; exact hD₀_diag ξ i j hij
     · rw [tConjSymmLift_apply_of_lt_two_mul D₀ (not_le.mp hξ)]; simp [hD₀_diag (-ξ) i j hij]
   have hD_symm : IsTSymmetric D := by
@@ -614,7 +620,7 @@ theorem exists_tEig_of_isTSymmetric {n p : ℕ} [NeZero p]
     intro ξ
     ext i j
     rcases eq_or_ne i j with rfl | hij
-    · by_cases hξ : 2 * ξ.1 ≤ p
+    · by_cases hξ : 2 * ξ.val ≤ p
       · rw [tConjSymmLift_apply_of_two_mul_le D₀ hξ, conjTranspose_apply, Complex.star_def,
           Complex.conj_eq_iff_im]
         exact hD₀_im ξ i
@@ -622,7 +628,7 @@ theorem exists_tEig_of_isTSymmetric {n p : ℕ} [NeZero p]
           star_star]
         exact (Complex.conj_eq_iff_im.mpr (hD₀_im (-ξ) i)).symm
     · have hne : (j : ℕ) ≠ (i : ℕ) := Fin.val_ne_of_ne hij.symm
-      by_cases hξ : 2 * ξ.1 ≤ p
+      by_cases hξ : 2 * ξ.val ≤ p
       · rw [tConjSymmLift_apply_of_two_mul_le D₀ hξ, conjTranspose_apply,
           hD₀_diag ξ j i hne, hD₀_diag ξ i j (Fin.val_ne_of_ne hij), star_zero]
       · rw [tConjSymmLift_apply_of_lt_two_mul D₀ (not_le.mp hξ), conjTranspose_apply, map_apply,
@@ -631,13 +637,13 @@ theorem exists_tEig_of_isTSymmetric {n p : ℕ} [NeZero p]
   refine ⟨V, D, ⟨?_, hD_diag, hD_symm, ?_⟩, fun ξ i j hij ↦ ?_⟩
   · rw [isTOrthogonal_iff_tFftReal_mem_unitaryGroup, hV_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le V₀ hξ]; exact hV₀_u ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul V₀ (not_le.mp hξ)]
       exact map_star_mem_unitaryGroup (hV₀_u (-ξ))
   · refine tFftReal_injective (funext fun ξ ↦ ?_)
     rw [tFftReal_tMul, tFftReal_tMul, tFftReal_tTranspose, hV_fft, hD_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le V₀ hξ, tConjSymmLift_apply_of_two_mul_le D₀ hξ,
         hX₀ ξ]
     · rw [tConjSymmLift_apply_of_lt_two_mul V₀ (not_le.mp hξ),
@@ -645,7 +651,7 @@ theorem exists_tEig_of_isTSymmetric {n p : ℕ} [NeZero p]
         ← map_star_mul, ← map_star_mul, ← hX₀ (-ξ), isConjSymmFreq_tFftReal X ξ]
       ext i j; simp
   · rw [hD_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le D₀ hξ]; exact hD₀_anti ξ hij
     · rw [tConjSymmLift_apply_of_lt_two_mul D₀ (not_le.mp hξ)]
       simpa using hD₀_anti (-ξ) hij

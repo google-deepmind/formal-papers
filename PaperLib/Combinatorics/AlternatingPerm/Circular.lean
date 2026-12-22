@@ -26,6 +26,12 @@ recurrence, and records concrete examples on `Perm (Fin 4)` and emptiness on `Pe
 * `Equiv.Perm.exists_isCircularDownUp`, `Equiv.Perm.exists_not_isCircularDownUp`,
   `Equiv.Perm.not_isCircularDownUp_fin_one`, `Equiv.Perm.circularDownUpPerms_one`: concrete
   examples on `Perm (Fin 4)` and emptiness on `Perm (Fin 1)`.
+
+## References
+
+* Ömer Eğecioğlu, Elif Saygı, Zülfükar Saygı, *Euler numbers and diametral paths in Fibonacci
+  cubes, Lucas cubes and Alternate Lucas cubes*, arXiv:2210.13849 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 namespace Equiv.Perm

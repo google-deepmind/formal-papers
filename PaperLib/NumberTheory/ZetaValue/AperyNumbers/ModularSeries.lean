@@ -3,12 +3,12 @@ module
 public import PaperLib.NumberTheory.ZetaValue.AperyNumbers.Basic
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Hypergeometric
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Landen
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Relation
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
 # Apéry Generating Series, Picard–Fuchs Equation, Modular Pullback, and the Chan–Zudilin Series
@@ -63,6 +63,8 @@ This module develops the analytic and modular theory of $F_A(z) = \sum_{n=0}^\in
   doi:10.1017/cbo9781107325937.
 - T. M. Apostol, *Modular Functions and Dirichlet Series in Number Theory*, Springer, 1990,
   doi:10.1007/978-1-4612-0999-7.
+* Wadim Zudilin, *A supercongruence fantasy on Fibonacci and Lucas (after Guillera)*,
+  arXiv:2602.06679 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -759,8 +761,11 @@ private lemma eulerOp_aperyPhi1 {u : ℝ} (hu_lo : -1 / 64 < u) (hu_hi : u < 1 /
   have hPhi1_an := (hPhi_an (aperyModW u) (by
     rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs]; exact hw')).deriv
   have hcomp := hPhi1_an.differentiableAt.hasDerivAt.comp u (hasDerivAt_aperyModW hu_lo hu_hi)
-  have hode := ordinaryHypergeometric_ode (1 / 2 : ℝ) (1 / 2) (c := (1 : ℝ))
-    (fun n ↦ by positivity) (z := aperyModW u) (by rw [Real.norm_eq_abs]; exact hw')
+  have hode := TauCeti.ordinaryHypergeometric_gaussEquation (1 / 2 : ℝ) (1 / 2) 1
+    (fun n hn ↦ by linarith [Nat.cast_nonneg (α := ℝ) n]) (x := aperyModW u) (by
+      rw [← ofReal_norm, Real.norm_eq_abs]
+      exact (ENNReal.ofReal_lt_one.mpr hw').trans_le
+        (TauCeti.one_le_radius_ordinaryHypergeometricSeries ℝ (1 / 2 : ℝ) (1 / 2) 1))
   obtain ⟨h2u, h1u, h1mu, h12u⟩ := aperyModT_pos_den hu_lo hu_hi
   have h1mw : 1 - aperyModW u = (1 - u) ^ 3 * (1 + u) / (1 + 2 * u) ^ 3 := by
     rw [aperyModW, one_sub_div (pow_ne_zero 3 h12u.ne')]

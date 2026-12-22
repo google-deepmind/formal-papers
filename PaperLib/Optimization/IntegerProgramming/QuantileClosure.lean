@@ -66,6 +66,12 @@ chance-constrained sets over `ℝ`, following Xie and Ahmed, *Mathematical Progr
   `Optimization.tendsto_hausdorffDist_iteratedQuantileClosure`,
   `Optimization.exists_fin2_nonconvex_saa_quantileClosure_convergence`,
   `Optimization.exists_fin2_nonconvex_compact_iInter_ne_convexHull`.
+
+## References
+
+* Álvaro Porras, Concepción Domínguez, Juan M. Morales, Salvador Pineda, *Tight and Compact
+  Sample Average Approximation for Joint Chance-constrained Problems with Applications to
+  Optimal Power Flow*, arXiv:2205.03370 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -745,7 +751,7 @@ theorem iInter_iteratedQuantileClosure_subset_convexHull {n S : Type*} [Fintype 
     linarith [hub y (subset_convexHull ℝ _ (Set.mem_biUnion hs ⟨hy_inf, (hy 0).2.1⟩)),
       (hy 0).2.2]
   choose r_of hr_of using hex_empty
-  let R : ℕ := S''.attach.sup fun s ↦ r_of s.1 s.2
+  let R : ℕ := S''.attach.sup fun s ↦ r_of s.val s.property
   have hxR1 : x ∈ iteratedQuantileClosure 𝒳 p (R + 1) X := Set.mem_iInter.mp hx (R + 1)
   rw [iteratedQuantileClosure_succ_eq_iInter_convexHull hp hX_comp h𝒳_cl R] at hxR1
   have hxC : x ∈ convexHull ℝ (⋃ s ∈ S'', (Xr R ∩ 𝒳 s)) := Set.mem_iInter₂.mp hxR1 S'' hS''
@@ -753,7 +759,7 @@ theorem iInter_iteratedQuantileClosure_subset_convexHull {n S : Type*} [Fintype 
     rintro y hy
     simp only [Set.mem_iUnion, exists_prop] at hy
     obtain ⟨s, hs, hyR, hys⟩ := hy
-    have hleR : r_of s hs ≤ R := Finset.le_sup (f := fun t : {t // t ∈ S''} ↦ r_of t.1 t.2)
+    have hleR : r_of s hs ≤ R := Finset.le_sup (f := fun t : {t // t ∈ S''} ↦ r_of t.val t.property)
       (Finset.mem_attach S'' ⟨s, hs⟩)
     simp only [Set.mem_ofPred_eq]
     by_contra hlt

@@ -10,6 +10,7 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Formal Hessian Forms, Convexity–SOS Equivalence, and Cone Closedness
@@ -58,7 +59,6 @@ equivalence and closedness theorems linking polynomial convexity, SOS-convexity,
 * `Optimization.SumOfSquares.isClosed_bidegreeSOSCone`,
   `Optimization.SumOfSquares.isClosed_convexFormCone`,
   `Optimization.SumOfSquares.isClosed_sosConvexFormCone`,
-  `Optimization.SumOfSquares.isT2TVS_moduleTopology_of_finiteDimensional`,
   `Optimization.SumOfSquares.isClosed_bidegreeSOSCone_moduleTopology`,
   `Optimization.SumOfSquares.isClosed_convexFormCone_moduleTopology`,
   `Optimization.SumOfSquares.isClosed_sosConvexFormCone_moduleTopology`.
@@ -69,6 +69,11 @@ equivalence and closedness theorems linking polynomial convexity, SOS-convexity,
   `Optimization.SumOfSquares.degree_zero_convex_not_nonneg_not_isSumSq`,
   `Optimization.SumOfSquares.degree_one_convex_not_nonneg_not_isSumSq`,
   `Optimization.SumOfSquares.fin_two_quartic_hessianForm_witness`.
+
+## References
+
+* Amir Ali Ahmadi, Grigoriy Blekherman, Pablo A. Parrilo, *Convex Ternary Quartics Are
+  SOS-Convex*, arXiv:2404.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -367,22 +372,22 @@ theorem hessianQuarticSubmodule_le_symBiquadraticSubmodule :
 `homogeneousSubmodule σ K 4 ≃ₗ[K] hessianQuarticSubmodule σ K`. -/
 noncomputable def hessianQuarticEquiv (K : Type*) [Field K] (h12 : (12 : K) ≠ 0) :
     MvPolynomial.homogeneousSubmodule σ K 4 ≃ₗ[K] hessianQuarticSubmodule σ K where
-  toFun p := ⟨hessianForm p.1, ⟨p.1, p.2, rfl⟩⟩
-  map_add' p q := Subtype.ext (hessianForm_add p.1 q.1)
-  map_smul' c p := Subtype.ext (hessianForm_smul c p.1)
-  invFun h := ⟨(12 : K)⁻¹ • diagonalRestrictAlgHom σ K h.1, by
-    obtain ⟨p, hp, hph⟩ := h.2
+  toFun p := ⟨hessianForm p.val, ⟨p.val, p.property, rfl⟩⟩
+  map_add' p q := Subtype.ext (hessianForm_add p.val q.val)
+  map_smul' c p := Subtype.ext (hessianForm_smul c p.val)
+  invFun h := ⟨(12 : K)⁻¹ • diagonalRestrictAlgHom σ K h.val, by
+    obtain ⟨p, hp, hph⟩ := h.property
     rw [hessianFormLinearMap_apply] at hph
     rw [← hph, diagonalRestrictAlgHom_hessianForm hp, ← Nat.cast_smul_eq_nsmul K]
     exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ hp)⟩
   left_inv p := by
     ext1; dsimp only
-    rw [diagonalRestrictAlgHom_hessianForm p.2, ← Nat.cast_smul_eq_nsmul K, smul_smul,
+    rw [diagonalRestrictAlgHom_hessianForm p.property, ← Nat.cast_smul_eq_nsmul K, smul_smul,
       show ((4 * (4 - 1) : ℕ) : K) = 12 by norm_num, inv_mul_cancel₀ h12, one_smul]
   right_inv h := by
     ext1
     dsimp only
-    obtain ⟨p, hp, hph⟩ := h.2
+    obtain ⟨p, hp, hph⟩ := h.property
     rw [hessianFormLinearMap_apply] at hph
     have h12p : hessianForm ((4 * (4 - 1)) • p) = (12 : K) • hessianForm p := by
       rw [← Nat.cast_smul_eq_nsmul K (4 * (4 - 1)) p, hessianForm_smul]
@@ -755,7 +760,7 @@ variable (σ)
 /-- The pointed cone `𝒞_d` of globally convex degree-`d` homogeneous polynomials. -/
 noncomputable def convexFormCone (d : ℕ) :
     PointedCone ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d) where
-  carrier := {p | ConvexOn ℝ Set.univ (fun x : σ → ℝ ↦ eval x p.1)}
+  carrier := {p | ConvexOn ℝ Set.univ (fun x : σ → ℝ ↦ eval x p.val)}
   zero_mem' := by
     change ConvexOn ℝ Set.univ (fun _ : σ → ℝ ↦ (0 : ℝ))
     exact convexOn_const 0 convex_univ
@@ -767,10 +772,11 @@ noncomputable def convexFormCone (d : ℕ) :
     linarith
   smul_mem' c {p} hp := by
     refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-    have hp2 := mul_le_mul_of_nonneg_left (hp.2 (Set.mem_univ x) (Set.mem_univ y) ha hb hab) c.2
-    have hsm : ∀ z : σ → ℝ, eval z (c • p).1 = (c : ℝ) * eval z p.1 := fun z ↦ by
+    have hp2 :=
+      mul_le_mul_of_nonneg_left (hp.2 (Set.mem_univ x) (Set.mem_univ y) ha hb hab) c.val_nonneg
+    have hsm : ∀ z : σ → ℝ, eval z (c • p).val = (c : ℝ) * eval z p.val := fun z ↦ by
       rw [Submodule.coe_smul_of_tower]
-      change eval z ((c : ℝ) • p.1) = (c : ℝ) * eval z p.1
+      change eval z ((c : ℝ) • p.val) = (c : ℝ) * eval z p.val
       rw [smul_eq_C_mul, map_mul, eval_C]
     simp only [smul_eq_mul, hsm] at hp2 ⊢
     linarith
@@ -778,20 +784,20 @@ noncomputable def convexFormCone (d : ℕ) :
 /-- The pointed cone `𝒮_d` of SOS-convex degree-`d` homogeneous polynomials. -/
 noncomputable def sosConvexFormCone (d : ℕ) :
     PointedCone ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d) where
-  carrier := {p | IsSOSConvex p.1}
+  carrier := {p | IsSOSConvex p.val}
   zero_mem' := isSOSConvex_zero
   add_mem' hp hq := hp.add hq
-  smul_mem' c _ hp := hp.smul c.2
+  smul_mem' c _ hp := hp.smul c.val_nonneg
 
 variable {σ}
 
 @[simp, grind =]
 theorem mem_convexFormCone_iff (d : ℕ) (p : MvPolynomial.homogeneousSubmodule σ ℝ d) :
-    p ∈ convexFormCone σ d ↔ ConvexOn ℝ Set.univ (fun x : σ → ℝ ↦ eval x p.1) := Iff.rfl
+    p ∈ convexFormCone σ d ↔ ConvexOn ℝ Set.univ (fun x : σ → ℝ ↦ eval x p.val) := Iff.rfl
 
 @[simp, grind =]
 theorem mem_sosConvexFormCone_iff (d : ℕ) (p : MvPolynomial.homogeneousSubmodule σ ℝ d) :
-    p ∈ sosConvexFormCone σ d ↔ IsSOSConvex p.1 := Iff.rfl
+    p ∈ sosConvexFormCone σ d ↔ IsSOSConvex p.val := Iff.rfl
 
 theorem sosConvexFormCone_le_convexFormCone [Finite σ] (d : ℕ) :
     sosConvexFormCone σ d ≤ convexFormCone σ d :=
@@ -944,32 +950,32 @@ private lemma isClosed_bidegreeSOSCone_coord {σ ρ : Type*} [Fintype σ] [Finty
     rw [hS0]; exact isClosed_singleton
   · rw [not_isEmpty_iff] at hEmpty
     let sqMap : EW → EV := fun c v ↦
-      ∑ i : ιW, ∑ j : ιW, c i * c j * ((bW i).1 * (bW j).1).coeff v.1
+      ∑ i : ιW, ∑ j : ιW, c i * c j * ((bW i).val * (bW j).val).coeff v.val
     have hsqMap_eq : ∀ c : EW,
-        sqMap c = eV ⟨(eW.symm c).1 ^ 2, (mem_bihomogeneousSubmodule_iff _ _ _).mpr <| by
-          have hcB : IsBihomogeneous a b (eW.symm c).1 :=
-            (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm c).2
+        sqMap c = eV ⟨(eW.symm c).val ^ 2, (mem_bihomogeneousSubmodule_iff _ _ _).mpr <| by
+          have hcB : IsBihomogeneous a b (eW.symm c).val :=
+            (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm c).property
           simpa only [mul_comm 2] using hcB.pow 2⟩ := fun c ↦ by
       ext v
-      have hW_exp : (eW.symm c).1 = ∑ i : ιW, c i • (bW i).1 := by
+      have hW_exp : (eW.symm c).val = ∑ i : ιW, c i • (bW i).val := by
         have hrepr := (bW.sum_repr (eW.symm c)).symm
         have hcoe : ∀ i : ιW, bW.repr (eW.symm c) i = c i :=
           fun i ↦ congrFun (eW.apply_symm_apply c) i
         simp_rw [hcoe] at hrepr
         simpa [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val hrepr
-      have hsq : (eW.symm c).1 ^ 2 =
-          ∑ i : ιW, ∑ j : ιW, (c i * c j) • ((bW i).1 * (bW j).1) := by
+      have hsq : (eW.symm c).val ^ 2 =
+          ∑ i : ιW, ∑ j : ιW, (c i * c j) • ((bW i).val * (bW j).val) := by
         rw [sq, hW_exp, Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by simp only [smul_eq_C_mul]; rw [map_mul]; ring
-      have hev : eV ⟨(eW.symm c).1 ^ 2, (mem_bihomogeneousSubmodule_iff _ _ _).mpr <| by
-          have hcB : IsBihomogeneous a b (eW.symm c).1 :=
-            (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm c).2
-          simpa only [mul_comm 2] using hcB.pow 2⟩ v = ((eW.symm c).1 ^ 2).coeff v.1 := by
+      have hev : eV ⟨(eW.symm c).val ^ 2, (mem_bihomogeneousSubmodule_iff _ _ _).mpr <| by
+          have hcB : IsBihomogeneous a b (eW.symm c).val :=
+            (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm c).property
+          simpa only [mul_comm 2] using hcB.pow 2⟩ v = ((eW.symm c).val ^ 2).coeff v.val := by
         simp [eV, bihomCoordEquiv]
       rw [hev, hsq, coeff_sum]
-      simp only [sqMap, coeff_sum, coeff_smul, smul_eq_mul]
+      simp only [sqMap, coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
     have hsq_cont : Continuous sqMap := by
       rw [continuous_pi_iff]; intro v; dsimp only [sqMap]; fun_prop
     let U : Set EW := Metric.sphere (0 : EW) 1
@@ -989,7 +995,7 @@ private lemma isClosed_bidegreeSOSCone_coord {σ ρ : Type*} [Fintype σ] [Finty
         by_contra hκ; simp [not_nonempty_iff.1 hκ] at hwsum
       obtain ⟨k₀⟩ := hne_κ
       choose c hcU hcz using fun k ↦ hzK (Set.mem_range_self k)
-      have hpoly0 : ∑ k : κ, w k • (eW.symm (c k)).1 ^ 2 = 0 := by
+      have hpoly0 : ∑ k : κ, w k • (eW.symm (c k)).val ^ 2 = 0 := by
         have hz_eq : ∑ k : κ, w k • eV.symm (z k) = 0 :=
           eV.injective (by simpa [map_sum, map_smul, eV.apply_symm_apply] using hzsum)
         have hval := congrArg Subtype.val hz_eq
@@ -997,7 +1003,7 @@ private lemma isClosed_bidegreeSOSCone_coord {σ ρ : Type*} [Fintype σ] [Finty
         refine hval.symm.trans ?_ |>.symm
         exact Finset.sum_congr rfl fun k _ ↦ by
           congr 1; rw [← hcz k, hsqMap_eq (c k), eV.symm_apply_apply]
-      have hg_zero : (eW.symm (c k₀)).1 = 0 := MvPolynomial.funext fun x ↦ by
+      have hg_zero : (eW.symm (c k₀)).val = 0 := MvPolynomial.funext fun x ↦ by
         have hev := congrArg (eval x) hpoly0
         simp only [map_sum, smul_eq_C_mul, map_mul, eval_C, map_pow, map_zero] at hev
         exact sq_eq_zero_iff.mp ((mul_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
@@ -1049,16 +1055,16 @@ private lemma isClosed_bidegreeSOSCone_coord {σ ρ : Type*} [Fintype σ] [Finty
           rw [eV.symm_apply_apply, map_smul, Submodule.coe_smul]
           simp only [cComb, map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
             Finset.smul_sum]
-          have hterm : ∀ k ∈ sPos, (R • (rK k / R) • eV.symm (sqMap (uK k))).1 = g k ^ 2 :=
+          have hterm : ∀ k ∈ sPos, (R • (rK k / R) • eV.symm (sqMap (uK k))).val = g k ^ 2 :=
             fun k hk ↦ by
               have hnk := norm_ne_zero_iff.mpr (hcVec_ne k hk)
-              have hval1 : (R • (rK k / R) • eV.symm (sqMap (uK k))).1 =
-                  rK k • (eW.symm (uK k)).1 ^ 2 := by
+              have hval1 : (R • (rK k / R) • eV.symm (sqMap (uK k))).val =
+                  rK k • (eW.symm (uK k)).val ^ 2 := by
                 rw [Submodule.coe_smul, Submodule.coe_smul, smul_smul, mul_div_cancel₀ _ hR_pos.ne',
                   hsqMap_eq (uK k), eV.symm_apply_apply]
-              have hu_eq : (eW.symm (uK k)).1 = (‖cVec k‖⁻¹) • g k := by
+              have hu_eq : (eW.symm (uK k)).val = (‖cVec k‖⁻¹) • g k := by
                 have hsm : eW.symm (uK k) = (‖cVec k‖⁻¹) • eW.symm (cVec k) := map_smul eW.symm _ _
-                have hval := congrArg (fun x : bihomogeneousSubmodule σ ρ ℝ a b ↦ x.1) hsm
+                have hval := congrArg (fun x : bihomogeneousSubmodule σ ρ ℝ a b ↦ x.val) hsm
                 simpa [cVec, eW.symm_apply_apply] using hval
               rw [hval1, hu_eq, smul_pow, smul_smul, show rK k * (‖cVec k‖⁻¹) ^ 2 = 1 by
                 dsimp [rK]; rw [inv_pow, mul_inv_cancel₀ (pow_ne_zero 2 hnk)], one_smul]
@@ -1073,8 +1079,8 @@ private lemma isClosed_bidegreeSOSCone_coord {σ ρ : Type*} [Fintype σ] [Finty
           have hsub : K ⊆ S := by
             rintro _ ⟨u, -, rfl⟩
             rw [hsqMap_eq u]
-            have huB : IsBihomogeneous a b (eW.symm u).1 :=
-              (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm u).2
+            have huB : IsBihomogeneous a b (eW.symm u).val :=
+              (mem_bihomogeneousSubmodule_iff _ _ _).mp (eW.symm u).property
             exact ⟨_, (mem_bidegreeSOSCone_iff a b _).mpr (isBidegreeSOS_sq huB), rfl⟩
           have hS_conv : Convex ℝ S := by
             intro v₁ hv₁ v₂ hv₂ t₁ t₂ ht₁ ht₂ _
@@ -1121,12 +1127,12 @@ theorem isClosed_convexFormCone {σ : Type*} [Finite σ] (d : ℕ)
   have heq : (convexFormCone σ d : Set (MvPolynomial.homogeneousSubmodule σ ℝ d)) =
       ⋂ x : σ → ℝ, ⋂ y : σ → ℝ,
         {p : MvPolynomial.homogeneousSubmodule σ ℝ d |
-          0 ≤ eval (Sum.elim x y) (hessianForm p.1)} := by
+          0 ≤ eval (Sum.elim x y) (hessianForm p.val)} := by
     ext p; simp [convexOn_iff_forall_eval_hessianForm_nonneg]
   rw [heq]
   refine isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ ?_
   let L : MvPolynomial.homogeneousSubmodule σ ℝ d →ₗ[ℝ] ℝ :=
-    { toFun := fun p ↦ eval (Sum.elim x y) (hessianForm p.1)
+    { toFun := fun p ↦ eval (Sum.elim x y) (hessianForm p.val)
       map_add' := fun p q ↦ by simp [hessianForm_add]
       map_smul' := fun c p ↦ by simp [hessianForm_smul] }
   exact isClosed_le continuous_const L.continuous_of_finiteDimensional
@@ -1145,41 +1151,45 @@ theorem isClosed_sosConvexFormCone {σ : Type*} [Finite σ] (d : ℕ)
         Set.univ := by
       ext p
       simp only [SetLike.mem_coe, mem_sosConvexFormCone_iff, Set.mem_univ, iff_true]
-      rw [isSOSConvex_iff_isSumSq_hessianForm, hessianForm_eq_zero_of_isHomogeneous_zero p.2]
+      rw [isSOSConvex_iff_isSumSq_hessianForm,
+        hessianForm_eq_zero_of_isHomogeneous_zero p.property]
       exact IsSumSq.zero
     rw [htop]; exact isClosed_univ
   · have htop : (sosConvexFormCone σ 1 : Set (MvPolynomial.homogeneousSubmodule σ ℝ 1)) =
         Set.univ := by
       ext p
       simp only [SetLike.mem_coe, mem_sosConvexFormCone_iff, Set.mem_univ, iff_true]
-      rw [isSOSConvex_iff_isSumSq_hessianForm, hessianForm_eq_zero_of_isHomogeneous_one p.2]
+      rw [isSOSConvex_iff_isSumSq_hessianForm,
+        hessianForm_eq_zero_of_isHomogeneous_one p.property]
       exact IsSumSq.zero
     rw [htop]; exact isClosed_univ
   · rcases Nat.even_or_odd (d' + 2) with ⟨m, hm⟩ | hodd
     · obtain ⟨m', rfl⟩ : ∃ m', d' = 2 * m' := ⟨m - 1, by omega⟩
       have hmem : ∀ p : MvPolynomial.homogeneousSubmodule σ ℝ (2 * m' + 2),
-          hessianForm p.1 ∈ bihomogeneousSubmodule σ σ ℝ (2 * m') 2 := fun p ↦
-        (mem_bihomogeneousSubmodule_iff _ _ _).mpr (isBihomogeneous_hessianForm_add_two p.2)
+          hessianForm p.val ∈ bihomogeneousSubmodule σ σ ℝ (2 * m') 2 := fun p ↦
+        (mem_bihomogeneousSubmodule_iff _ _ _).mpr
+          (isBihomogeneous_hessianForm_add_two p.property)
       let L : MvPolynomial.homogeneousSubmodule σ ℝ (2 * m' + 2) →ₗ[ℝ]
           ({e : σ ⊕ σ →₀ ℕ // degLeft e = 2 * m' ∧ degRight e = 2} → ℝ) :=
-        { toFun := fun p ↦ bihomCoordEquiv (σ := σ) (ρ := σ) (2 * m') 2 ⟨hessianForm p.1, hmem p⟩
+        { toFun := fun p ↦
+            bihomCoordEquiv (σ := σ) (ρ := σ) (2 * m') 2 ⟨hessianForm p.val, hmem p⟩
           map_add' := fun p q ↦ by
-            rw [← map_add]; exact congrArg _ (Subtype.ext (hessianForm_add p.1 q.1))
+            rw [← map_add]; exact congrArg _ (Subtype.ext (hessianForm_add p.val q.val))
           map_smul' := fun c p ↦ by
-            rw [← map_smul]; exact congrArg _ (Subtype.ext (hessianForm_smul c p.1)) }
+            rw [← map_smul]; exact congrArg _ (Subtype.ext (hessianForm_smul c p.val)) }
       have hpre : (sosConvexFormCone σ (2 * m' + 2) :
           Set (MvPolynomial.homogeneousSubmodule σ ℝ (2 * m' + 2))) =
           L ⁻¹' (bihomCoordEquiv (σ := σ) (ρ := σ) (2 * m') 2 ''
             (bidegreeSOSCone σ σ m' 1 :
               Set (bihomogeneousSubmodule σ σ ℝ (2 * m') (2 * 1)))) := by
         ext p
-        change IsSOSConvex p.1 ↔ _
-        rw [isSOSConvex_iff_isBidegreeSOS_hessianForm (m := m') p.2]
+        change IsSOSConvex p.val ↔ _
+        rw [isSOSConvex_iff_isBidegreeSOS_hessianForm (m := m') p.property]
         constructor
         · intro h
-          exact ⟨⟨hessianForm p.1, hmem p⟩, (mem_bidegreeSOSCone_iff m' 1 _).mpr h, rfl⟩
+          exact ⟨⟨hessianForm p.val, hmem p⟩, (mem_bidegreeSOSCone_iff m' 1 _).mpr h, rfl⟩
         · rintro ⟨F, hF, hFeq⟩
-          have heq : F = ⟨hessianForm p.1, hmem p⟩ :=
+          have heq : F = ⟨hessianForm p.val, hmem p⟩ :=
             (bihomCoordEquiv (σ := σ) (ρ := σ) (2 * m') 2).injective hFeq
           rw [SetLike.mem_coe, mem_bidegreeSOSCone_iff] at hF
           rw [heq] at hF
@@ -1196,26 +1206,8 @@ theorem isClosed_sosConvexFormCone {σ : Type*} [Finite σ] (d : ℕ)
         ext p
         simp only [SetLike.mem_coe, mem_sosConvexFormCone_iff, Set.mem_singleton_iff]
         exact ⟨fun hp ↦ Subtype.ext (eq_zero_of_isHomogeneous_odd_of_convexOn hd3 hodd
-          p.2 hp.convexOn), fun h0 ↦ by subst h0; exact isSOSConvex_zero⟩
+          p.property hp.convexOn), fun h0 ↦ by subst h0; exact isSOSConvex_zero⟩
       rw [hbot]; exact isClosed_singleton
-
-/-- For any finite-dimensional real vector space `V`, `moduleTopology ℝ V` makes `V` a Hausdorff
-topological vector space. -/
-theorem isT2TVS_moduleTopology_of_finiteDimensional (V : Type*) [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] :
-    @IsTopologicalAddGroup V (moduleTopology ℝ V) _ ∧
-      @ContinuousSMul ℝ V _ _ (moduleTopology ℝ V) ∧
-      @T2Space V (moduleTopology ℝ V) := by
-  let _ : TopologicalSpace V := moduleTopology ℝ V
-  have : IsModuleTopology ℝ V := ⟨rfl⟩
-  have hadd : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup ℝ V
-  have hsmul : ContinuousSMul ℝ V := inferInstance
-  let b := Module.Basis.ofVectorSpace ℝ V
-  have hlin : Continuous (b.equivFun : V → Module.Basis.ofVectorSpaceIndex ℝ V → ℝ) :=
-    IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
-  have ht2 : T2Space V :=
-    ⟨fun {x y} hxy ↦ separated_by_continuous hlin (b.equivFun.injective.ne hxy)⟩
-  exact ⟨hadd, hsmul, ht2⟩
 
 theorem isClosed_bidegreeSOSCone_moduleTopology {σ ρ : Type*} [Finite σ] [Finite ρ] (a b : ℕ) :
     @IsClosed (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))
@@ -1223,30 +1215,32 @@ theorem isClosed_bidegreeSOSCone_moduleTopology {σ ρ : Type*} [Finite σ] [Fin
       (bidegreeSOSCone σ ρ a b : Set (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))) := by
   let _ : TopologicalSpace (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b)) :=
     moduleTopology ℝ (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))
-  obtain ⟨_, _, _⟩ := isT2TVS_moduleTopology_of_finiteDimensional
-    (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))
+  have : IsModuleTopology ℝ (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b)) := ⟨rfl⟩
+  have := IsModuleTopology.isTopologicalAddGroup ℝ (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))
+  have := TauCeti.t2Space_moduleTopology (R := ℝ)
+    (V := bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b))
   exact isClosed_bidegreeSOSCone a b
 
 theorem isClosed_convexFormCone_moduleTopology {σ : Type*} [Finite σ] (d : ℕ) :
     @IsClosed (MvPolynomial.homogeneousSubmodule σ ℝ d)
       (moduleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d))
       (convexFormCone σ d : Set (MvPolynomial.homogeneousSubmodule σ ℝ d)) := by
-  cases nonempty_fintype σ
   let _ : TopologicalSpace (MvPolynomial.homogeneousSubmodule σ ℝ d) :=
     moduleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d)
-  obtain ⟨_, _, _⟩ := isT2TVS_moduleTopology_of_finiteDimensional
-    (MvPolynomial.homogeneousSubmodule σ ℝ d)
+  have : IsModuleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d) := ⟨rfl⟩
+  have := IsModuleTopology.isTopologicalAddGroup ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d)
+  have := TauCeti.t2Space_moduleTopology (R := ℝ) (V := MvPolynomial.homogeneousSubmodule σ ℝ d)
   exact isClosed_convexFormCone d
 
 theorem isClosed_sosConvexFormCone_moduleTopology {σ : Type*} [Finite σ] (d : ℕ) :
     @IsClosed (MvPolynomial.homogeneousSubmodule σ ℝ d)
       (moduleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d))
       (sosConvexFormCone σ d : Set (MvPolynomial.homogeneousSubmodule σ ℝ d)) := by
-  cases nonempty_fintype σ
   let _ : TopologicalSpace (MvPolynomial.homogeneousSubmodule σ ℝ d) :=
     moduleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d)
-  obtain ⟨_, _, _⟩ := isT2TVS_moduleTopology_of_finiteDimensional
-    (MvPolynomial.homogeneousSubmodule σ ℝ d)
+  have : IsModuleTopology ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d) := ⟨rfl⟩
+  have := IsModuleTopology.isTopologicalAddGroup ℝ (MvPolynomial.homogeneousSubmodule σ ℝ d)
+  have := TauCeti.t2Space_moduleTopology (R := ℝ) (V := MvPolynomial.homogeneousSubmodule σ ℝ d)
   exact isClosed_sosConvexFormCone d
 
 end Closedness

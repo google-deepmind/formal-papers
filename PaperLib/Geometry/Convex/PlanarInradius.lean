@@ -53,6 +53,11 @@ coordinates and planar determinants.
 - `Convex.closedBall_triangle_witness_subset`
 - `Convex.volume_real_thinRect_witness`
 - `Convex.ball_openUnitSquare_witness`
+
+## References
+
+* Andrey Kupavskii, János Pach, *Non-dissective coverings by planks*, arXiv:2511.20047 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

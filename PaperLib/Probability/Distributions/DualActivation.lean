@@ -34,6 +34,12 @@ Gaussian dual activation power series `ProbabilityTheory.dualActivation` on top 
   `dualActivation_normHermite_ne`): dual activation power series
   $g_{\sigma, \sigma'}(u) = \sum_{p=0}^\infty a_p(\sigma) a_p(\sigma') u^p$, two-point
   standard Gaussian correlation identity, and term-by-term differentiability.
+
+## References
+
+* Berfin Şimşek, Amire Bendjeddou, Daniel Hsu, *Learning Gaussian Multi-Index Models with
+  Gradient Flow: Time Complexity and Directional Convergence*, arXiv:2411.08798 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

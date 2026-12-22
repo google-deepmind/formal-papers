@@ -42,6 +42,11 @@ $\Gamma_{\mathrm{sym}}(\mathbb{C}^k)$:
   `SymmetricFock.eq_prod_inner_fockOccupationBasis_of_expVec`,
   `SymmetricFock.hasSum_fockOccupationBasis_prod_of_expVec`: real-coordinate mode embedding,
   multi-mode Fock matrix-element factorization, and product trace summation.
+
+## References
+
+* Gökhan Elmas, Janis Nötzel, *Deterministic Multi-User Identification over Bosonic Channels*,
+  arXiv:2604.22804 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -499,7 +504,7 @@ private lemma hockey_stick_choose (r n : ℕ) :
       Nat.choose_succ_succ (r + n + 1) r]
 
 private def natSigmaEquivProd : (Σ m : ℕ, Fin (m + 1)) ≃ ℕ × ℕ where
-  toFun p := (p.2.1, p.1 - p.2.1)
+  toFun p := (p.2.val, p.1 - p.2.val)
   invFun q := ⟨q.1 + q.2, ⟨q.1, Nat.lt_succ_of_le (Nat.le_add_right q.1 q.2)⟩⟩
   left_inv := fun ⟨m, ⟨r, hr⟩⟩ ↦ by
     have hgen : ∀ (m' : ℕ) (hm' : r + (m - r) = m') (hr' : r < m' + 1),
@@ -721,14 +726,12 @@ section ProductFactorization
 
 private lemma lp_norm_sq_summable {ι : Type*} (f : lp (fun _ : ι ↦ ℂ) 2) :
     Summable (fun i : ι ↦ ‖f i‖ ^ 2) := by
-  have hm : Memℓp (fun i ↦ f i) 2 := f.2
-  rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at hm
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hm
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
+    (lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
 
 private def lpExtendZeroFun (k n₀ : ℕ)
     (f : lp (fun _ : (Fin k → ℕ) ↦ ℂ) 2) : lp (fun _ : (Fin (k + 1) → ℕ) ↦ ℂ) 2 :=
   ⟨fun n ↦ if n 0 = n₀ then f (fun j ↦ n j.succ) else 0, by
-    change Memℓp _ 2
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
     simp only [ENNReal.toReal_ofNat, Real.rpow_two]
     rw [← (finFunSuccEquiv k).symm.summable_iff]
@@ -748,10 +751,12 @@ private def lpExtendZero (k n₀ : ℕ) :
   toFun := lpExtendZeroFun k n₀
   map_add' f g := by
     refine lp.ext (funext fun n ↦ ?_)
-    simp only [lpExtendZeroFun, lp.coeFn_add, Pi.add_apply]; split_ifs <;> simp
+    simp only [lpExtendZeroFun, lp.coe_mk, FunLike.coe_add, Pi.add_apply]
+    split_ifs <;> simp
   map_smul' c f := by
     refine lp.ext (funext fun n ↦ ?_)
-    simp only [lpExtendZeroFun, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp
+    simp only [lpExtendZeroFun, lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
+    split_ifs <;> simp
   norm_map' f := by
     change ‖lpExtendZeroFun k n₀ f‖ = ‖f‖
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
@@ -806,7 +811,7 @@ private lemma modeEmbed_basis (k n₀ : ℕ) (n' : Fin k → ℕ) :
   congr 1
   refine lp.ext (funext fun n ↦ ?_)
   simp only [lpExtendZero, lpExtendZeroFun, LinearIsometry.coe_mk, LinearMap.coe_mk,
-    AddHom.coe_mk, lp.coeFn_single, Pi.single_apply]
+    AddHom.coe_mk, lp.coe_mk, lp.coeFn_single, Pi.single_apply]
   by_cases h0 : n 0 = n₀
   · simp only [h0, ↓reduceIte]
     by_cases htail : (fun j : Fin k ↦ n j.succ) = n'

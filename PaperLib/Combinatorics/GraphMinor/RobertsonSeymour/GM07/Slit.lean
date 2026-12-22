@@ -162,7 +162,7 @@ theorem exists_ball_chart {T : Type} [TopologicalSpace T] (hT : IsClosedSurface 
     intro x
     constructor
     · rintro ⟨t, rfl⟩
-      have hin : θ t ∈ Icc α β := ⟨hθm.monotone t.2.1, hθm.monotone t.2.2⟩
+      have hin : θ t ∈ Icc α β := ⟨hθm.monotone t.property.1, hθm.monotone t.property.2⟩
       set z := A.symm (θ t) with hz
       have h1 : A z = θ t := A.apply_symm_apply _
       have h2 : z.im = 0 := by
@@ -303,21 +303,21 @@ theorem exists_slit_aux {M : Type} [TopologicalSpace M] (hM : IsSurface M) {L : 
   obtain ⟨O, K, s, hK, hs0, hs1, hBO, hBW, hKm, hKp, hrange⟩ := exists_ball_chart hT ha hW haW
   let B : Set ℂ := closedBall 0 1
   have hBc : IsCompact B := isCompact_closedBall _ _
-  let Φ : 𝕀 × ℂ → ℂ := fun q => ((1 - q.1.1 : ℝ) : ℂ) * q.2 + ((q.1.1 : ℝ) : ℂ) * slitMap s q.2
+  let Φ : 𝕀 × ℂ → ℂ := fun q => ((1 - q.1.val : ℝ) : ℂ) * q.2 + ((q.1.val : ℝ) : ℂ) * slitMap s q.2
   have hsl := continuous_slitMap hs0
   have hΦc : Continuous Φ := by
-    have h1 : Continuous fun q : 𝕀 × ℂ => ((q.1.1 : ℝ) : ℂ) :=
-        continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)
-    have h2 : Continuous fun q : 𝕀 × ℂ => ((1 - q.1.1 : ℝ) : ℂ) :=
+    have h1 : Continuous fun q : 𝕀 × ℂ => ((q.1.val : ℝ) : ℂ) :=
+        continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)
+    have h2 : Continuous fun q : 𝕀 × ℂ => ((1 - q.1.val : ℝ) : ℂ) :=
         continuous_ofReal.comp (by fun_prop)
     exact (h2.mul continuous_snd).add (h1.mul (hsl.comp continuous_snd))
   have hslB : ∀ z ∈ B, slitMap s z ∈ B := fun z hz => by
     have h1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp hz
     exact mem_closedBall_zero_iff.mpr (norm_slitMap_le hs0 hs1 h1)
   have hΦm : ∀ p, ∀ z ∈ B, Φ (p, z) ∈ B := fun p z hz => by
-    have h1 := (convex_closedBall (0 : ℂ) 1) hz (hslB z hz) (a := 1 - p.1) (b := p.1)
-        (by linarith [p.2.2]) p.2.1 (by ring)
-    have h2 : Φ (p, z) = (1 - p.1) • z + p.1 • slitMap s z := by simp [Φ, Complex.real_smul]
+    have h1 := (convex_closedBall (0 : ℂ) 1) hz (hslB z hz) (a := 1 - p.val) (b := p.val)
+        (by linarith [p.property.2]) p.property.1 (by ring)
+    have h2 : Φ (p, z) = (1 - p.val) • z + p.val • slitMap s z := by simp [Φ, Complex.real_smul]
     rw [h2]
     exact h1
   have hΦid : ∀ p, ∀ z ∈ frontier B, Φ (p, z) = z := fun p z hz => by

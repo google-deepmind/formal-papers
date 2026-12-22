@@ -25,7 +25,7 @@ Baire category reductions, and radial ball contractions:
 3. **Global radial contraction `Φ_R` and `s₀`-band gluing**: explicit nearest-point projection
    `closedBallProj` onto `closedBall c₀ R` in a real inner product space, firm nonexpansiveness,
    global `1`-Lipschitzness and local `(1 - δ)`-contraction of `radialBallContraction c₀ R δ`,
-   outside-the-ball contraction gap, and `1`-Lipschitz `s₀`-band gluing `bandGlue`.
+   outside-the-ball contraction gap, and `1`-Lipschitz `s₀`-band gluing via `Set.piecewise`.
 
 ## Main declarations
 
@@ -41,7 +41,12 @@ Baire category reductions, and radial ball contractions:
   `MeasureTheory.lipschitzOnWith_radialBallContraction`,
   `MeasureTheory.norm_radialBallContraction_sub_le`,
   `MeasureTheory.norm_radialBallContraction_sub_le_of_not_mem_closedBall`,
-  `MeasureTheory.bandGlue`, `MeasureTheory.lipschitzOnWith_bandGlue`.
+  `MeasureTheory.lipschitzOnWith_piecewise_radialBallContraction`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,20 +278,20 @@ theorem hausdorffContent_le_sum_finset {Y ι : Type*} [EMetricSpace Y] (d : ℝ)
     hausdorffContent d S ≤ ∑ i ∈ I, ⨆ _ : (U i).Nonempty, ediam (U i) ^ d := by
   classical
   let e : Fin I.card ≃ I := I.equivFin.symm
-  let t : ℕ → Set Y := fun n ↦ if hn : n < I.card then U (e ⟨n, hn⟩).1 else ∅
+  let t : ℕ → Set Y := fun n ↦ if hn : n < I.card then U (e ⟨n, hn⟩).val else ∅
   have ht_cov : S ⊆ ⋃ n, t n := hcov.trans <| iUnion₂_subset fun i hi ↦
-    subset_iUnion_of_subset (I.equivFin ⟨i, hi⟩).1 (by simp [t, e])
+    subset_iUnion_of_subset (I.equivFin ⟨i, hi⟩).val (by simp [t, e])
   refine (iInf₂_le t ht_cov).trans_eq ?_
   rw [tsum_eq_sum (s := Finset.range I.card) fun n hn ↦ by
     have hnot : ¬ n < I.card := by simpa [Finset.mem_range] using hn
     simp [t, hnot]]
   have hsum : ∑ n ∈ Finset.range I.card, (⨆ _ : (t n).Nonempty, ediam (t n) ^ d) =
-      ∑ k : Fin I.card, ⨆ _ : (U (e k).1).Nonempty, ediam (U (e k).1) ^ d :=
-    (Finset.sum_bij (fun k _ ↦ k.1) (fun k _ ↦ Finset.mem_range.mpr k.2)
+      ∑ k : Fin I.card, ⨆ _ : (U (e k).val).Nonempty, ediam (U (e k).val) ^ d :=
+    (Finset.sum_bij (fun k _ ↦ k.val) (fun k _ ↦ Finset.mem_range.mpr k.isLt)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun n hn ↦ ⟨⟨n, Finset.mem_range.mp hn⟩, Finset.mem_univ _, rfl⟩)
-      (fun k _ ↦ by simp [t, k.2])).symm
-  rw [hsum, Fintype.sum_equiv e _ (fun i ↦ ⨆ _ : (U i.1).Nonempty, ediam (U i.1) ^ d)
+      (fun k _ ↦ by simp [t, k.isLt])).symm
+  rw [hsum, Fintype.sum_equiv e _ (fun i ↦ ⨆ _ : (U i.val).Nonempty, ediam (U i.val) ^ d)
     (fun _ ↦ rfl), Finset.univ_eq_attach,
     Finset.sum_attach I (fun i ↦ ⨆ _ : (U i).Nonempty, ediam (U i) ^ d)]
 
@@ -570,9 +575,9 @@ theorem exists_isCompact_subset_toMeasurable_hausdorffMeasure {n : ℕ} {S : Set
   have : CompleteSpace (closure S) := isClosed_closure.completeSpace_coe
   let ν : Measure (closure S) := (μH[n]).comap Subtype.val
   let T₀ : Set (closure S) := Subtype.val ⁻¹' T
-  have hT₀_meas : MeasurableSet T₀ := hT_meas.preimage measurable_subtype_coe
+  have hT₀_meas : MeasurableSet T₀ := hT_meas.preimage measurable_subtypeVal
   have hme : MeasurableEmbedding (Subtype.val : closure S → X) :=
-    MeasurableEmbedding.subtype_coe isClosed_closure.measurableSet
+    MeasurableEmbedding.subtypeVal isClosed_closure.measurableSet
   have hν_eq : ν T₀ = μH[n] T := by
     rw [Measure.comap_apply Subtype.val Subtype.coe_injective
       (fun _ hs ↦ hme.measurableSet_image' hs) _ hT₀_meas]
@@ -585,13 +590,13 @@ theorem exists_isCompact_subset_toMeasurable_hausdorffMeasure {n : ℕ} {S : Set
       MeasurableSet.exists_lt_isCompact_of_ne_top
         hT₀_meas hν_fin (ENNReal.sub_lt_self hν_fin hν_pos hε.ne')
     let K : Set X := Subtype.val '' K₀
-    refine ⟨K, hK₀_comp.image continuous_subtype_val, image_subset_iff.mpr hK₀T₀, ?_⟩
+    refine ⟨K, hK₀_comp.image continuous_subtypeVal, image_subset_iff.mpr hK₀T₀, ?_⟩
     have hK_eq : μH[n] K = ν K₀ := by
       rw [Measure.comap_apply Subtype.val Subtype.coe_injective
         (fun _ hs ↦ hme.measurableSet_image' hs) _ hK₀_comp.measurableSet]
     have hTK_lt : μH[n] (T \ K) < ε := by
       have hadd := measure_inter_add_sdiff (μ := μH[n]) T
-        (hK₀_comp.image continuous_subtype_val).measurableSet
+        (hK₀_comp.image continuous_subtypeVal).measurableSet
       rw [inter_eq_right.mpr (image_subset_iff.mpr hK₀T₀), hK_eq, ← hν_eq] at hadd
       have hK_fin : ν K₀ ≠ ⊤ := ne_top_of_le_ne_top hν_fin (measure_mono hK₀T₀)
       rw [show μH[n] (T \ K) = ν T₀ - ν K₀ by
@@ -655,7 +660,7 @@ theorem ae_lowerBallDensity_restrict_pos_of_subset_toMeasurable {n : ℕ} {S K :
   have hT_fin : μH[n] T ≠ ⊤ := by simpa [T, measure_toMeasurable] using hS_fin
   have hdiff_fin : μH[n] (T \ K) ≠ ⊤ := ne_top_of_le_ne_top hT_fin (measure_mono sdiff_subset)
   have hzero := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div
-    (Nat.cast_nonneg n) (hT_meas.diff hK_meas).nullMeasurableSet hdiff_fin
+    (hT_meas.diff hK_meas).nullMeasurableSet hdiff_fin
   have hposK : ∀ᵐ x ∂((μH[n]).restrict K), 0 < lowerBallDensity ((μH[n]).restrict T) n x :=
     (Measure.absolutelyContinuous_of_le (Measure.restrict_mono hKT le_rfl)).ae_le
       (Measure.restrict_toMeasurable hS_fin ▸ hpos)
@@ -868,27 +873,11 @@ theorem norm_radialBallContraction_sub_le_of_not_mem_closedBall {c₀ : V} {r R 
     mul_le_mul_of_nonneg_left (by linarith) hδ0
   linarith
 
-/-- Glue `h` on `K` with `φ` on `Kᶜ`. -/
-noncomputable def bandGlue {X V : Type*} (K : Set X) (h φ : X → V) (x : X) : V :=
-  by classical exact if x ∈ K then h x else φ x
-
-/-- Definitional formula for `bandGlue`. -/
-theorem bandGlue_def {X V : Type*} (K : Set X) (h φ : X → V) (x : X) :
-    bandGlue K h φ x = by classical exact if x ∈ K then h x else φ x := rfl
-
-@[simp]
-theorem bandGlue_of_mem {X V : Type*} {K : Set X} {h φ : X → V} {x : X} (hx : x ∈ K) :
-    bandGlue K h φ x = h x := by classical simp [bandGlue, hx]
-
-@[simp]
-theorem bandGlue_of_notMem {X V : Type*} {K : Set X} {h φ : X → V} {x : X} (hx : x ∉ K) :
-    bandGlue K h φ x = φ x := by classical simp [bandGlue, hx]
-
 /-- `s₀`-band gluing lemma (for an arbitrary metric space `X`): gluing a `(1 - δ / 2)`-Lipschitz
-map `h` on `K` (within `r₀` of `φ = Φ_R ∘ f₀`) with `φ` on `{x | s₀ ≤ infDist x K}`
-yields a `1`-Lipschitz map on `K ∪ {x | s₀ ≤ infDist x K}`. -/
-theorem lipschitzOnWith_bandGlue {X : Type*} [MetricSpace X]
-    {K : Set X} (hK_bdd : Bornology.IsBounded K) {x₀ : X} (hx₀ : x₀ ∈ K)
+map `h` on `K` (within `r₀` of `φ = Φ_R ∘ f₀`) with `φ` on `{x | s₀ ≤ infDist x K}` via
+`Set.piecewise` yields a `1`-Lipschitz map on `K ∪ {x | s₀ ≤ infDist x K}`. -/
+theorem lipschitzOnWith_piecewise_radialBallContraction {X : Type*} [MetricSpace X]
+    {K : Set X} [∀ x, Decidable (x ∈ K)] (hK_bdd : Bornology.IsBounded K) {x₀ : X} (hx₀ : x₀ ∈ K)
     {δ s₀ r₀ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) (hs₀ : 0 < s₀)
     (hr₀ : r₀ ≤ min (δ * s₀ / 8) (δ * (10 * (Metric.diam K + 1)) / 4))
     (f₀ : OneLipschitzMap X V) {h : X → V}
@@ -898,8 +887,7 @@ theorem lipschitzOnWith_bandGlue {X : Type*} [MetricSpace X]
         ≤ r₀) :
     let R := 10 * (Metric.diam K + 1)
     let φ : X → V := fun x ↦ radialBallContraction (f₀ x₀) R δ (f₀ x)
-    LipschitzOnWith 1 (bandGlue K h φ) (K ∪ {x : X | s₀ ≤ infDist x K}) := by
-  classical
+    LipschitzOnWith 1 (K.piecewise h φ) (K ∪ {x : X | s₀ ≤ infDist x K}) := by
   intro R φ
   have hr_nn : 0 ≤ Metric.diam K + 1 := add_nonneg Metric.diam_nonneg zero_le_one
   have hR_nn : 0 ≤ R := by dsimp [R]; linarith
@@ -955,12 +943,14 @@ theorem lipschitzOnWith_bandGlue {X : Type*} [MetricSpace X]
   refine LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ ?_
   rw [NNReal.coe_one, one_mul]
   by_cases haK : a ∈ K <;> by_cases hbK : b ∈ K
-  · rw [bandGlue_of_mem haK, bandGlue_of_mem hbK]; exact hh1 a haK b hbK
-  · rw [bandGlue_of_mem haK, bandGlue_of_notMem hbK]
+  · rw [Set.piecewise_eq_of_mem _ _ _ haK, Set.piecewise_eq_of_mem _ _ _ hbK]
+    exact hh1 a haK b hbK
+  · rw [Set.piecewise_eq_of_mem _ _ _ haK, Set.piecewise_eq_of_notMem _ _ _ hbK]
     exact h_cross a haK b (hb.resolve_left hbK)
-  · rw [bandGlue_of_notMem haK, bandGlue_of_mem hbK, dist_comm, dist_comm a b]
+  · rw [Set.piecewise_eq_of_notMem _ _ _ haK, Set.piecewise_eq_of_mem _ _ _ hbK,
+      dist_comm, dist_comm a b]
     exact h_cross b hbK a (ha.resolve_left haK)
-  · rw [bandGlue_of_notMem haK, bandGlue_of_notMem hbK]
+  · rw [Set.piecewise_eq_of_notMem _ _ _ haK, Set.piecewise_eq_of_notMem _ _ _ hbK]
     simpa using hφ_lip.dist_le_mul a b
 
 end RadialContraction

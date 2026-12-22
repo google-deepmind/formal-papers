@@ -40,6 +40,11 @@ boundary-separated bi-Lipschitz gluing.
 - `Metric.symmBiLipschitzWith_anisotropicStretch`,
   `Metric.not_symmBiLipschitzWith_one_anisotropicStretch`,
   `Metric.not_symmBiLipschitzWith_const`: nontrivial positive and negative planar witnesses.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -759,7 +764,7 @@ private lemma dist_le_mul_on_Icc_of_finset_closed_cover {E β : Type*}
           have hF'_ne : F'.Nonempty := ⟨j 0, hjF' 0⟩
           have : Finite F' := Finset.finite_toSet F'
           obtain ⟨j₀, hj₀_inf⟩ := Finite.exists_infinite_fiber (fun k : ℕ ↦ (⟨j k, hjF' k⟩ : F'))
-          have hj₀F' : (j₀ : ι) ∈ F' := j₀.2
+          have hj₀F' : (j₀ : ι) ∈ F' := j₀.property
           rw [mem_iUnion₂]
           refine ⟨j₀, hj₀F', ?_⟩
           have htend : Tendsto (fun k : ℕ ↦ c + (b - c) / (k + 1 : ℝ)) atTop (𝓝 c) := by
@@ -824,8 +829,8 @@ theorem dist_le_mul_of_locallyFinite_isClosed_cover_convex {E β ι : Type*}
     choose V hVopen htV hVfin using hnhds
     obtain ⟨G, hGcov⟩ := isCompact_Icc.elim_nhds_subcover' V
       fun t ht ↦ (hVopen t ht).mem_nhds (htV t ht)
-    have hunion_fin : (⋃ s ∈ G, {i : ι | ((γ '' V s.1 s.2) ∩ A i).Nonempty}).Finite :=
-      G.finite_toSet.biUnion fun s _ ↦ hVfin s.1 s.2
+    have hunion_fin : (⋃ s ∈ G, {i : ι | ((γ '' V s.val s.property) ∩ A i).Nonempty}).Finite :=
+      G.finite_toSet.biUnion fun s _ ↦ hVfin s.val s.property
     refine hunion_fin.subset ?_
     rintro i ⟨_, ⟨t, ht, rfl⟩, hzAi⟩
     have htU := hGcov ht

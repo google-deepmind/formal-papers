@@ -1012,7 +1012,7 @@ theorem classicalEntails_iff_exists_finset_subset {X : Set (RelevantFormula α)}
     (PropForm.hilbertProves_iff_semanticEntails _ _).mpr
       (classicalEntails_iff_semanticEntails_toPropForm.mp h)
   obtain ⟨Δ, hΔ, hpΔ⟩ := (PropForm.hilbertProves_iff_exists_finset_subset _ _).mp hHP
-  choose g hgX hgEq using fun θ : Δ ↦ hΔ θ.2
+  choose g hgX hgEq using fun θ : Δ ↦ hΔ θ.property
   let Y : Finset (RelevantFormula α) := Δ.attach.image g
   refine ⟨Y, ?_, ?_⟩
   · intro ψ hψ

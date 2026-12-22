@@ -53,14 +53,14 @@ variable {V : Type*} {T : SimpleGraph V}
 
 private theorem treeEdgeEquivNeRoot_bijective (hT : T.IsTree) (x : V) :
     Function.Bijective (fun v : {v : V // v ≠ x} ↦
-      (⟨s(v.1, hT.treeParent x v.1), T.mem_edgeSet.mpr (hT.adj_treeParent v.2).symm⟩ :
+      (⟨s(v.val, hT.treeParent x v.val), T.mem_edgeSet.mpr (hT.adj_treeParent v.property).symm⟩ :
         {e : Sym2 V // e ∈ T.edgeSet})) := by
   constructor
   · intro u v huv
     rcases Sym2.eq_iff.mp (congrArg Subtype.val huv) with ⟨h1, _⟩ | ⟨h1, h2⟩
     · exact Subtype.ext h1
-    · have hu := hT.vertexLength_treeParent_add_one u.2
-      have hv := hT.vertexLength_treeParent_add_one v.2
+    · have hu := hT.vertexLength_treeParent_add_one u.property
+      have hv := hT.vertexLength_treeParent_add_one v.property
       rw [h2] at hu; rw [← h1] at hv; omega
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
@@ -79,23 +79,25 @@ noncomputable def treeEdgeEquivNeRoot (hT : T.IsTree) (x : V) :
 
 theorem treeEdgeEquivNeRoot_def (hT : T.IsTree) (x : V) (v : {v : V // v ≠ x}) :
     treeEdgeEquivNeRoot hT x v =
-      ⟨s(v.1, hT.treeParent x v.1), T.mem_edgeSet.mpr (hT.adj_treeParent v.2).symm⟩ := by rfl
+      ⟨s(v.val, hT.treeParent x v.val), T.mem_edgeSet.mpr
+          (hT.adj_treeParent v.property).symm⟩ := by rfl
 
 @[simp, grind =]
 theorem treeEdgeEquivNeRoot_apply_coe (hT : T.IsTree) (x : V) (v : {v : V // v ≠ x}) :
-    (treeEdgeEquivNeRoot hT x v).1 = s(v.1, hT.treeParent x v.1) := by rfl
+    (treeEdgeEquivNeRoot hT x v).val = s(v.val, hT.treeParent x v.val) := by rfl
 
 @[simp]
 theorem treeEdgeEquivNeRoot_symm_apply_parent (hT : T.IsTree) (x : V) (v : {v : V // v ≠ x}) :
     (treeEdgeEquivNeRoot hT x).symm
-      ⟨s(v.1, hT.treeParent x v.1), T.mem_edgeSet.mpr (hT.adj_treeParent v.2).symm⟩ = v :=
+      ⟨s(v.val, hT.treeParent x v.val), T.mem_edgeSet.mpr (hT.adj_treeParent v.property).symm⟩ =
+          v :=
   (treeEdgeEquivNeRoot hT x).symm_apply_apply v
 
 /-- If `v` is a child of `u` in `(T, x)`, `(treeEdgeEquivNeRoot hT x).symm` maps `s(u, v)` back
 to `v`. -/
 theorem treeEdgeEquivNeRoot_symm_apply_of_isChild (hT : T.IsTree) {x u v : V}
     (h : hT.IsChild x u v) :
-    ((treeEdgeEquivNeRoot hT x).symm ⟨s(u, v), T.mem_edgeSet.mpr h.adj⟩).1 = v := by
+    ((treeEdgeEquivNeRoot hT x).symm ⟨s(u, v), T.mem_edgeSet.mpr h.adj⟩).val = v := by
   have heq : (⟨s(u, v), T.mem_edgeSet.mpr h.adj⟩ : {e : Sym2 V // e ∈ T.edgeSet}) =
       treeEdgeEquivNeRoot hT x ⟨v, h.ne_root⟩ := Subtype.ext <| by
     rw [treeEdgeEquivNeRoot_apply_coe, hT.isAncestor_treeParent_of_isChild h]; exact Sym2.eq_swap
@@ -131,8 +133,8 @@ theorem extendZeroAt_of_ne (x : V) (τ : {v : V // v ≠ x} → ℝ) {v : V} (hv
 
 @[simp, grind =]
 theorem extendZeroAt_coe (x : V) (τ : {v : V // v ≠ x} → ℝ) (v : {v : V // v ≠ x}) :
-    extendZeroAt x τ v.1 = τ v :=
-  extendZeroAt_of_ne x τ v.2
+    extendZeroAt x τ v.val = τ v :=
+  extendZeroAt_of_ne x τ v.property
 
 @[simp]
 theorem extendZeroAt_zero (x : V) : extendZeroAt x (0 : {v : V // v ≠ x} → ℝ) = 0 :=
@@ -181,9 +183,9 @@ theorem treePathSum_sub_parent (hT : T.IsTree) (x : V) (g : {v : V // v ≠ x} �
 /-- Fundamental theorem of calculus on a rooted tree: summing parent-differences along the geodesic
 from `x` to `v` telescopes to `f v - f x`. -/
 theorem add_treePathSum_gradient (hT : T.IsTree) (x : V) (f : V → ℝ) (v : V) :
-    f x + treePathSum hT x (fun u ↦ f u.1 - f (hT.treeParent x u.1)) v = f v := by
+    f x + treePathSum hT x (fun u ↦ f u.val - f (hT.treeParent x u.val)) v = f v := by
   suffices h : ∀ n (w : V), T.vertexLength x w = n →
-      f x + treePathSum hT x (fun u ↦ f u.1 - f (hT.treeParent x u.1)) w = f w from h _ v rfl
+      f x + treePathSum hT x (fun u ↦ f u.val - f (hT.treeParent x u.val)) w = f w from h _ v rfl
   intro n; induction n with
   | zero => intro w hw; have hwx := hT.vertexLength_eq_zero_iff.mp hw; subst hwx; simp
   | succ n ih =>
@@ -205,7 +207,7 @@ variable {V : Type*} {T : SimpleGraph V}
 `f ↦ (f x, fun v ↦ f v.1 - f x)`. -/
 noncomputable def anchorShiftLinearEquiv (x : V) :
     (V → ℝ) ≃ₗ[ℝ] ℝ × ({v : V // v ≠ x} → ℝ) where
-  toFun f := (f x, fun v ↦ f v.1 - f x)
+  toFun f := (f x, fun v ↦ f v.val - f x)
   map_add' f g := Prod.ext rfl (funext fun v ↦ by simp only [Prod.snd_add, Pi.add_apply]; ring)
   map_smul' c f := Prod.ext rfl (funext fun v ↦ by
     simp only [Prod.smul_snd, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring)
@@ -215,7 +217,7 @@ noncomputable def anchorShiftLinearEquiv (x : V) :
     ext v; rcases eq_or_ne v x with rfl | hv <;> simp [*]
   right_inv p := by
     classical
-    exact Prod.ext (by simp) (funext fun v ↦ by simp [v.2])
+    exact Prod.ext (by simp) (funext fun v ↦ by simp [v.property])
 
 @[simp, grind =]
 theorem anchorShiftLinearEquiv_apply_fst (x : V) (f : V → ℝ) :
@@ -223,7 +225,7 @@ theorem anchorShiftLinearEquiv_apply_fst (x : V) (f : V → ℝ) :
 
 @[simp, grind =]
 theorem anchorShiftLinearEquiv_apply_snd (x : V) (f : V → ℝ) (v : {v : V // v ≠ x}) :
-    (anchorShiftLinearEquiv x f).2 v = f v.1 - f x := by rfl
+    (anchorShiftLinearEquiv x f).2 v = f v.val - f x := by rfl
 
 @[simp]
 theorem anchorShiftLinearEquiv_symm_apply_self (x : V) (p : ℝ × ({v : V // v ≠ x} → ℝ)) :
@@ -240,21 +242,21 @@ theorem anchorShiftLinearEquiv_symm_apply_of_ne (x : V) (p : ℝ × ({v : V // v
 @[simp]
 theorem anchorShiftLinearEquiv_symm_apply_coe (x : V) (p : ℝ × ({v : V // v ≠ x} → ℝ))
     (v : {v : V // v ≠ x}) :
-    (anchorShiftLinearEquiv x).symm p v.1 = p.1 + p.2 v :=
-  anchorShiftLinearEquiv_symm_apply_of_ne x p v.2
+    (anchorShiftLinearEquiv x).symm p v.val = p.1 + p.2 v :=
+  anchorShiftLinearEquiv_symm_apply_of_ne x p v.property
 
 /-- The tree-gradient linear equivalence `(V → ℝ) ≃ₗ[ℝ] ℝ × ({v : V // v ≠ x} → ℝ)` on `(T, x)`,
 sending `f ↦ (f x, fun v ↦ f v.1 - f (hT.treeParent x v.1))`. -/
 noncomputable def treeGradientLinearEquiv (hT : T.IsTree) (x : V) :
     (V → ℝ) ≃ₗ[ℝ] ℝ × ({v : V // v ≠ x} → ℝ) where
-  toFun f := (f x, fun v ↦ f v.1 - f (hT.treeParent x v.1))
+  toFun f := (f x, fun v ↦ f v.val - f (hT.treeParent x v.val))
   map_add' f g := Prod.ext rfl (funext fun v ↦ by simp only [Prod.snd_add, Pi.add_apply]; ring)
   map_smul' c f := Prod.ext rfl (funext fun v ↦ by
     simp only [Prod.smul_snd, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring)
   invFun p v := p.1 + treePathSum hT x p.2 v
   left_inv f := funext (add_treePathSum_gradient hT x f)
   right_inv p := Prod.ext (by simp) (funext fun v ↦ by
-    dsimp only; rw [add_sub_add_left_eq_sub]; exact treePathSum_sub_parent hT x p.2 v.2)
+    dsimp only; rw [add_sub_add_left_eq_sub]; exact treePathSum_sub_parent hT x p.2 v.property)
 
 @[simp, grind =]
 theorem treeGradientLinearEquiv_apply_fst (hT : T.IsTree) (x : V) (f : V → ℝ) :
@@ -263,7 +265,7 @@ theorem treeGradientLinearEquiv_apply_fst (hT : T.IsTree) (x : V) (f : V → ℝ
 @[simp, grind =]
 theorem treeGradientLinearEquiv_apply_snd (hT : T.IsTree) (x : V) (f : V → ℝ)
     (v : {v : V // v ≠ x}) :
-    (treeGradientLinearEquiv hT x f).2 v = f v.1 - f (hT.treeParent x v.1) := by rfl
+    (treeGradientLinearEquiv hT x f).2 v = f v.val - f (hT.treeParent x v.val) := by rfl
 
 @[simp]
 theorem treeGradientLinearEquiv_symm_apply (hT : T.IsTree) (x : V)
@@ -274,38 +276,38 @@ theorem treeGradientLinearEquiv_symm_apply (hT : T.IsTree) (x : V)
 `fun v ↦ τ v - (if h : hT.treeParent x v.1 = x then 0 else τ ⟨hT.treeParent x v.1, h⟩)`. -/
 noncomputable def anchoredTreeGradientEquiv (hT : T.IsTree) (x : V) :
     ({v : V // v ≠ x} → ℝ) ≃ₗ[ℝ] ({v : V // v ≠ x} → ℝ) where
-  toFun τ v := extendZeroAt x τ v.1 - extendZeroAt x τ (hT.treeParent x v.1)
+  toFun τ v := extendZeroAt x τ v.val - extendZeroAt x τ (hT.treeParent x v.val)
   map_add' τ₁ τ₂ := funext fun v ↦ by simp only [Pi.add_apply, extendZeroAt_add]; ring
   map_smul' c τ := funext fun v ↦ by
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, extendZeroAt_smul]; ring
-  invFun g v := treePathSum hT x g v.1
+  invFun g v := treePathSum hT x g v.val
   left_inv τ := funext fun v ↦ by
-    have h := add_treePathSum_gradient hT x (extendZeroAt x τ) v.1
+    have h := add_treePathSum_gradient hT x (extendZeroAt x τ) v.val
     rwa [extendZeroAt_self, zero_add, extendZeroAt_coe] at h
   right_inv g := funext fun v ↦ by
     dsimp only
-    have hext : extendZeroAt x (fun u ↦ treePathSum hT x g u.1) = treePathSum hT x g :=
+    have hext : extendZeroAt x (fun u ↦ treePathSum hT x g u.val) = treePathSum hT x g :=
       funext fun w ↦ by rcases eq_or_ne w x with rfl | hw <;> simp [extendZeroAt_of_ne, *]
-    rw [hext]; exact treePathSum_sub_parent hT x g v.2
+    rw [hext]; exact treePathSum_sub_parent hT x g v.property
 
 @[simp, grind =]
 theorem anchoredTreeGradientEquiv_apply (hT : T.IsTree) (x : V) (τ : {v : V // v ≠ x} → ℝ)
     (v : {v : V // v ≠ x}) :
     anchoredTreeGradientEquiv hT x τ v =
-      extendZeroAt x τ v.1 - extendZeroAt x τ (hT.treeParent x v.1) := by rfl
+      extendZeroAt x τ v.val - extendZeroAt x τ (hT.treeParent x v.val) := by rfl
 
 /-- Explicit `dite` expansion of `anchoredTreeGradientEquiv` matching the anchored root
 condition. -/
 theorem anchoredTreeGradientEquiv_apply_eq_dite (hT : T.IsTree) (x : V)
-    (τ : {v : V // v ≠ x} → ℝ) (v : {v : V // v ≠ x}) [Decidable (hT.treeParent x v.1 = x)] :
+    (τ : {v : V // v ≠ x} → ℝ) (v : {v : V // v ≠ x}) [Decidable (hT.treeParent x v.val = x)] :
     anchoredTreeGradientEquiv hT x τ v =
-      τ v - if h : hT.treeParent x v.1 = x then 0 else τ ⟨hT.treeParent x v.1, h⟩ := by
+      τ v - if h : hT.treeParent x v.val = x then 0 else τ ⟨hT.treeParent x v.val, h⟩ := by
   rw [anchoredTreeGradientEquiv_apply, extendZeroAt_coe, extendZeroAt_def]
 
 @[simp]
 theorem anchoredTreeGradientEquiv_symm_apply (hT : T.IsTree) (x : V) (g : {v : V // v ≠ x} → ℝ)
     (v : {v : V // v ≠ x}) :
-    (anchoredTreeGradientEquiv hT x).symm g v = treePathSum hT x g v.1 := by rfl
+    (anchoredTreeGradientEquiv hT x).symm g v = treePathSum hT x g v.val := by rfl
 
 /-- Factorization of `treeGradientLinearEquiv` through `anchorShiftLinearEquiv` and
 `anchoredTreeGradientEquiv`. -/
@@ -336,11 +338,12 @@ private theorem det_eq_one_of_rank_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
   refine Finset.prod_eq_one fun a _ ↦ ?_
   have hblock : M.toSquareBlock b a = (1 : Matrix {i : ι // b i = a} {i : ι // b i = a} ℝ) := by
     ext u v; rcases eq_or_ne u v with rfl | huv
-    · simp [Matrix.toSquareBlock_def, hdiag]
-    · simp only [Matrix.toSquareBlock_def, Matrix.of_apply, Matrix.one_apply, huv, ↓reduceIte]
+    · simp [hdiag]
+    · simp only [Matrix.toSquareBlock_def, Matrix.one_apply, huv, ↓reduceIte]
       by_contra hne
-      have hlt : rank v.1 < rank u.1 := hoff u.1 v.1 (fun h ↦ huv (Subtype.ext h)) hne
-      have heq : rank u.1 = rank v.1 := congrArg OrderDual.ofDual (u.2.trans v.2.symm)
+      have hlt : rank v.val < rank u.val := hoff u.val v.val (fun h ↦ huv (Subtype.ext h)) hne
+      have heq : rank u.val = rank v.val :=
+          congrArg OrderDual.ofDual (u.property.trans v.property.symm)
       omega
   rw [hblock, Matrix.det_one]
 
@@ -361,30 +364,30 @@ theorem det_anchoredTreeGradientEquiv {V : Type*} [Finite V] {T : SimpleGraph V}
   classical
   have := Fintype.ofFinite V
   rw [← LinearMap.det_toMatrix']
-  refine det_eq_one_of_rank_lt _ (fun v ↦ T.vertexLength x v.1) ?_ ?_
+  refine det_eq_one_of_rank_lt _ (fun v ↦ T.vertexLength x v.val) ?_ ?_
   · intro i
     rw [LinearMap.toMatrix'_apply]
-    change extendZeroAt x (Pi.single i (1 : ℝ)) i.1 -
-        extendZeroAt x (Pi.single i (1 : ℝ)) (hT.treeParent x i.1) = 1
+    change extendZeroAt x (Pi.single i (1 : ℝ)) i.val -
+        extendZeroAt x (Pi.single i (1 : ℝ)) (hT.treeParent x i.val) = 1
     rw [extendZeroAt_coe, Pi.single_eq_same]
-    by_cases hp : hT.treeParent x i.1 = x
+    by_cases hp : hT.treeParent x i.val = x
     · rw [hp, extendZeroAt_self, sub_zero]
     · rw [extendZeroAt_of_ne x _ hp, Pi.single_eq_of_ne]
       · simp
-      · intro hpi; have hlen := hT.vertexLength_treeParent_add_one i.2
-        rw [show hT.treeParent x i.1 = i.1 from congrArg Subtype.val hpi] at hlen; omega
+      · intro hpi; have hlen := hT.vertexLength_treeParent_add_one i.property
+        rw [show hT.treeParent x i.val = i.val from congrArg Subtype.val hpi] at hlen; omega
   · intro i j hij hne
     rw [LinearMap.toMatrix'_apply] at hne
-    change extendZeroAt x (Pi.single j (1 : ℝ)) i.1 -
-        extendZeroAt x (Pi.single j (1 : ℝ)) (hT.treeParent x i.1) ≠ 0 at hne
+    change extendZeroAt x (Pi.single j (1 : ℝ)) i.val -
+        extendZeroAt x (Pi.single j (1 : ℝ)) (hT.treeParent x i.val) ≠ 0 at hne
     rw [extendZeroAt_coe, Pi.single_eq_of_ne hij, zero_sub] at hne
-    by_cases hp : hT.treeParent x i.1 = x
+    by_cases hp : hT.treeParent x i.val = x
     · rw [hp, extendZeroAt_self, neg_zero] at hne; exact absurd rfl hne
     · rw [extendZeroAt_of_ne x _ hp] at hne
-      have hjeq : (⟨hT.treeParent x i.1, hp⟩ : {v : V // v ≠ x}) = j := by
+      have hjeq : (⟨hT.treeParent x i.val, hp⟩ : {v : V // v ≠ x}) = j := by
         by_contra hne'; rw [Pi.single_eq_of_ne hne', neg_zero] at hne; exact hne rfl
-      have hlen := hT.vertexLength_treeParent_add_one i.2
-      rw [show hT.treeParent x i.1 = j.1 from congrArg Subtype.val hjeq] at hlen; omega
+      have hlen := hT.vertexLength_treeParent_add_one i.property
+      rw [show hT.treeParent x i.val = j.val from congrArg Subtype.val hjeq] at hlen; omega
 
 private def anchorShiftEndEquiv {V : Type*} [DecidableEq V] (x : V) : (V → ℝ) ≃ₗ[ℝ] (V → ℝ) where
   toFun f v := if v = x then f x else f v - f x
@@ -439,7 +442,8 @@ theorem measurePreserving_anchorShiftLinearEquiv (x : V) :
     funext fun f ↦ Prod.ext
       (by change f x = (anchorShiftEndEquiv x f) x; simp [anchorShiftEndEquiv])
       (funext fun v ↦ by
-        change f v.1 - f x = (anchorShiftEndEquiv x f) v.1; simp [anchorShiftEndEquiv, v.2])
+        change f v.val - f x =
+            (anchorShiftEndEquiv x f) v.val; simp [anchorShiftEndEquiv, v.property])
   rw [hcomp]
   exact (measurePreserving_splitAtMeasurableEquiv x).comp
     (measurePreserving_of_det_eq_one (anchorShiftEndEquiv x) (det_anchorShiftEndEquiv x))
@@ -565,7 +569,7 @@ private noncomputable def linearEquivToMeasurableEquiv {E F : Type*}
 private theorem exp_neg_half_tree_quad_eq (hT : T.IsTree) (x : V) (a_x : ℝ)
     (w : {v : V // v ≠ x} → ℝ) (s : V → ℝ) :
     Real.exp (-(1 / 2) * (a_x * (s x) ^ 2 +
-        ∑ v : {v : V // v ≠ x}, w v * (s v.1 - s (hT.treeParent x v.1)) ^ 2)) =
+        ∑ v : {v : V // v ≠ x}, w v * (s v.val - s (hT.treeParent x v.val)) ^ 2)) =
       Real.exp (-(a_x / 2) * (treeGradientLinearEquiv hT x s).1 ^ 2) *
         ∏ v : {v : V // v ≠ x},
           Real.exp (-(w v / 2) * ((treeGradientLinearEquiv hT x s).2 v) ^ 2) := by
@@ -581,7 +585,7 @@ theorem integrable_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (h
     {w : {v : V // v ≠ x} → ℝ} (hw : ∀ v, 0 < w v) :
     Integrable (fun s : V → ℝ ↦
       Real.exp (-(1 / 2) * (a_x * (s x) ^ 2 +
-        ∑ v : {v : V // v ≠ x}, w v * (s v.1 - s (hT.treeParent x v.1)) ^ 2))) volume := by
+        ∑ v : {v : V // v ≠ x}, w v * (s v.val - s (hT.treeParent x v.val)) ^ 2))) volume := by
   let e := linearEquivToMeasurableEquiv (treeGradientLinearEquiv hT x)
   have hmp : MeasurePreserving e volume (volume.prod volume) :=
     measurePreserving_treeGradientLinearEquiv hT x
@@ -598,7 +602,7 @@ theorem integrable_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (h
 theorem integral_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (ha : 0 < a_x)
     {w : {v : V // v ≠ x} → ℝ} (hw : ∀ v, 0 < w v) :
     ∫ s : V → ℝ, Real.exp (-(1 / 2) * (a_x * (s x) ^ 2 +
-        ∑ v : {v : V // v ≠ x}, w v * (s v.1 - s (hT.treeParent x v.1)) ^ 2)) =
+        ∑ v : {v : V // v ≠ x}, w v * (s v.val - s (hT.treeParent x v.val)) ^ 2)) =
       Real.sqrt (2 * Real.pi / a_x) *
         ∏ v : {v : V // v ≠ x}, Real.sqrt (2 * Real.pi / w v) := by
   let e := linearEquivToMeasurableEquiv (treeGradientLinearEquiv hT x)
@@ -608,7 +612,7 @@ theorem integral_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (ha 
   let f2 : ({v : V // v ≠ x} → ℝ) → ℝ := fun y ↦
     ∏ v : {v : V // v ≠ x}, Real.exp (-(w v / 2) * (y v) ^ 2)
   rw [show (fun s : V → ℝ ↦ Real.exp (-(1 / 2) * (a_x * (s x) ^ 2 +
-        ∑ v : {v : V // v ≠ x}, w v * (s v.1 - s (hT.treeParent x v.1)) ^ 2))) =
+        ∑ v : {v : V // v ≠ x}, w v * (s v.val - s (hT.treeParent x v.val)) ^ 2))) =
       fun s ↦ f1 (e s).1 * f2 (e s).2 from funext (exp_neg_half_tree_quad_eq hT x a_x w),
     hmp.integral_comp' (g := fun p ↦ f1 p.1 * f2 p.2), MeasureTheory.integral_prod_mul f1 f2]
   dsimp only [f1, f2]
@@ -623,7 +627,7 @@ theorem integral_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (ha 
 theorem lintegral_ofReal_exp_neg_half_tree_quad (hT : T.IsTree) (x : V) {a_x : ℝ} (ha : 0 < a_x)
     {w : {v : V // v ≠ x} → ℝ} (hw : ∀ v, 0 < w v) :
     ∫⁻ s : V → ℝ, ENNReal.ofReal (Real.exp (-(1 / 2) * (a_x * (s x) ^ 2 +
-        ∑ v : {v : V // v ≠ x}, w v * (s v.1 - s (hT.treeParent x v.1)) ^ 2))) =
+        ∑ v : {v : V // v ≠ x}, w v * (s v.val - s (hT.treeParent x v.val)) ^ 2))) =
       ENNReal.ofReal (Real.sqrt (2 * Real.pi / a_x) *
         ∏ v : {v : V // v ≠ x}, Real.sqrt (2 * Real.pi / w v)) := by
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_half_tree_quad hT x ha hw)
@@ -637,7 +641,7 @@ theorem integrable_exp_linear_mul_prod_exp_neg_cosh_tree (hT : T.IsTree) (x : V)
     Integrable (fun τ : {v : V // v ≠ x} → ℝ ↦
       Real.exp (∑ v, c v * τ v) *
         ∏ v, Real.exp (-β v *
-          (Real.cosh (extendZeroAt x τ v.1 - extendZeroAt x τ (hT.treeParent x v.1)) - 1)))
+          (Real.cosh (extendZeroAt x τ v.val - extendZeroAt x τ (hT.treeParent x v.val)) - 1)))
       volume := by
   let L := anchoredTreeGradientEquiv hT x
   let e := linearEquivToMeasurableEquiv L
@@ -684,7 +688,7 @@ theorem treeParent_pathGraph_two_one : (isTree_pathGraph_add_one 1).treeParent 0
 
 /-- Witness for `treeEdgeEquivNeRoot` on the nontrivial tree `pathGraph 2` rooted at `0`. -/
 theorem witness_treeEdgeEquivNeRoot_pathGraph_two :
-    (treeEdgeEquivNeRoot (isTree_pathGraph_add_one 1) 0 ⟨1, by decide⟩).1 =
+    (treeEdgeEquivNeRoot (isTree_pathGraph_add_one 1) 0 ⟨1, by decide⟩).val =
       s((1 : Fin 2), 0) := by
   rw [treeEdgeEquivNeRoot_apply_coe, treeParent_pathGraph_two_one]
 
@@ -709,7 +713,7 @@ Gaussian tree integral evaluates to `π`. -/
 theorem witness_integral_exp_neg_half_tree_quad_pathGraph_two :
     ∫ s : Fin 2 → ℝ, Real.exp (-(1 / 2) * (2 * (s 0) ^ 2 +
         ∑ v : {v : Fin 2 // v ≠ 0},
-          2 * (s v.1 - s ((isTree_pathGraph_add_one 1).treeParent 0 v.1)) ^ 2)) = Real.pi := by
+          2 * (s v.val - s ((isTree_pathGraph_add_one 1).treeParent 0 v.val)) ^ 2)) = Real.pi := by
   rw [integral_exp_neg_half_tree_quad (isTree_pathGraph_add_one 1) 0
     (a_x := 2) (by norm_num) (w := fun _ ↦ 2) (fun _ ↦ by norm_num)]
   have hcard : (Finset.univ : Finset {v : Fin 2 // v ≠ 0}) = {⟨1, by decide⟩} := by
@@ -723,8 +727,8 @@ theorem witness_integral_exp_neg_half_tree_quad_pathGraph_two :
 theorem witness_integrable_cosh_tree_pathGraph_two :
     Integrable (fun τ : {v : Fin 2 // v ≠ 0} → ℝ ↦
       Real.exp (∑ v : {v : Fin 2 // v ≠ 0}, (1 : ℝ) * τ v) *
-        ∏ v : {v : Fin 2 // v ≠ 0}, Real.exp (-(1 : ℝ) * (Real.cosh (extendZeroAt 0 τ v.1 -
-          extendZeroAt 0 τ ((isTree_pathGraph_add_one 1).treeParent 0 v.1)) - 1))) volume :=
+        ∏ v : {v : Fin 2 // v ≠ 0}, Real.exp (-(1 : ℝ) * (Real.cosh (extendZeroAt 0 τ v.val -
+          extendZeroAt 0 τ ((isTree_pathGraph_add_one 1).treeParent 0 v.val)) - 1))) volume :=
   integrable_exp_linear_mul_prod_exp_neg_cosh_tree (isTree_pathGraph_add_one 1) 0
     (β := fun _ ↦ 1) (fun _ ↦ by norm_num) (fun _ ↦ 1)
 

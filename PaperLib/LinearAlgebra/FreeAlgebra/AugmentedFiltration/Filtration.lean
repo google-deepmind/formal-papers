@@ -71,22 +71,24 @@ theorem algebraMapInv_eq_coeff_one (x : FreeAlgebra R X) :
 /-- The augmentation ideal of `FreeAlgebra R X`, defined as the kernel of the augmentation counit
 `FreeAlgebra.algebraMapInv : FreeAlgebra R X →ₐ[R] R`. -/
 def augIdeal : Ideal (FreeAlgebra R X) :=
-  RingHom.ker (algebraMapInv : FreeAlgebra R X →ₐ[R] R)
+  RingHom.ker ((algebraMapInv : FreeAlgebra R X →ₐ[R] R) : FreeAlgebra R X →+* R)
 
 theorem augIdeal_def :
-    augIdeal R X = RingHom.ker (algebraMapInv : FreeAlgebra R X →ₐ[R] R) :=
+    augIdeal R X =
+      RingHom.ker ((algebraMapInv : FreeAlgebra R X →ₐ[R] R) : FreeAlgebra R X →+* R) :=
   rfl
 
 /-- `FreeAlgebra.augIdeal R X` is a two-sided ideal of `FreeAlgebra R X`. -/
 instance instIsTwoSidedAugIdeal : (augIdeal R X).IsTwoSided :=
-  inferInstanceAs (RingHom.ker (algebraMapInv : FreeAlgebra R X →ₐ[R] R)).IsTwoSided
+  inferInstanceAs
+    (RingHom.ker ((algebraMapInv : FreeAlgebra R X →ₐ[R] R) : FreeAlgebra R X →+* R)).IsTwoSided
 
 variable {R X}
 
 @[simp, grind =]
 theorem mem_augIdeal_iff {x : FreeAlgebra R X} :
     x ∈ augIdeal R X ↔ coeff (1 : FreeMonoid X) x = 0 := by
-  rw [augIdeal_def, RingHom.mem_ker, algebraMapInv_eq_coeff_one]
+  rw [augIdeal_def, RingHom.mem_ker, RingHom.coe_coe, algebraMapInv_eq_coeff_one]
 
 @[simp, grind =]
 theorem coeff_one_ι (a : X) :
@@ -282,7 +284,7 @@ noncomputable def equivDegreeLeProdAugFiltration (n : ℕ) :
      ⟨truncGtLinearMap R X n x, fun w hw ↦ by
         rw [coeff_truncGtLinearMap]
         exact ite_eq_right_iff.mpr fun _ ↦ False.elim (by omega)⟩)
-  invFun p := p.1.1 + p.2.1
+  invFun p := p.1.val + p.2.val
   map_add' x y := by ext <;> simp
   map_smul' r x := by ext <;> simp
   left_inv x := truncLeLinearMap_add_truncGtLinearMap n x
@@ -310,7 +312,7 @@ noncomputable def equivDegreeLeProdAugFiltration (n : ℕ) :
 @[simp, grind =]
 theorem equivDegreeLeProdAugFiltration_symm_apply (n : ℕ)
     (p : degreeLeSubmodule R X n × ↥(augFiltration R X (n + 1))) :
-    (equivDegreeLeProdAugFiltration R X n).symm p = p.1.1 + p.2.1 :=
+    (equivDegreeLeProdAugFiltration R X n).symm p = p.1.val + p.2.val :=
   rfl
 
 @[simp, grind =]

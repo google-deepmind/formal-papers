@@ -44,6 +44,11 @@ determined by `E`.
   `witnessAltFormInt4_nondegenerate`, `witnessAltFormInt4_toMatrix`, `witnessAltFormInt4_det`,
   `witnessAltFormInt4_invariantFactors`, `exists_nontrivial_frobenius_normal_form_witness`:
   concrete `[Nontrivial]` rank-`4` witness on `ℤ × ℤ × ℤ × ℤ` with invariant factors `![2, 6]`.
+
+## References
+
+* Juliana Coelho, *Type of homomorphisms of complex tori*, arXiv:2608.28655 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,7 +338,7 @@ private lemma nondegenerate_restrict_orthogonal_of_isCompl {L : Type*} [AddCommG
   refine (IsRefl.nondegenerate_iff_separatingLeft hRefl).mpr fun z hz ↦ ?_
   refine Subtype.ext (hND.1 z fun w ↦ ?_)
   obtain ⟨s, hs, t, ht, rfl⟩ := Submodule.mem_sup.mp (hc.sup_eq_top ▸ Submodule.mem_top (x := w))
-  have hzs : E (z : L) s = 0 := hAlt.isRefl s z (z.2 s hs)
+  have hzs : E (z : L) s = 0 := hAlt.isRefl s z (z.property s hs)
   have hzt : E (z : L) t = 0 := hz ⟨t, ht⟩
   rw [map_add, hzs, hzt, add_zero]
 
@@ -430,9 +435,9 @@ private theorem exists_frobenius_normal_form_aux :
       · exact hd'_dvd _ _ (Fin.succ_le_succ_iff.mp hij)
     have hfe : E f e = -(d₀ : ℤ) := by rw [← hAlt.neg_eq e f, hef]
     have he_orth (z : S') : E e (z : L) = 0 :=
-      (mem_orthogonal_iff.mp z.2) e (Submodule.subset_span (Set.mem_insert _ _))
+      (mem_orthogonal_iff.mp z.property) e (Submodule.subset_span (Set.mem_insert _ _))
     have hf_orth (z : S') : E f (z : L) = 0 :=
-      (mem_orthogonal_iff.mp z.2) f (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
+      (mem_orthogonal_iff.mp z.property) f (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
     have h_orth_e (z : S') : E (z : L) e = 0 := by rw [← hAlt.neg_eq e z, he_orth, neg_zero]
     have h_orth_f (z : S') : E (z : L) f = 0 := by rw [← hAlt.neg_eq f z, hf_orth, neg_zero]
     have hmat'_pts := (toMatrix_eq_frobeniusBlock_iff b' (E.restrict S') d').mp hmat'

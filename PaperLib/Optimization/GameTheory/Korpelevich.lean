@@ -41,6 +41,12 @@ Unless prefixed by a root namespace, declarations live in namespace `GameTheory`
   `tendsto_extragradientSeq_closedBall_planarSkew_zero`,
   `mintyGap_ergodicExtragradient_closedBall_planarSkew_le`,
   `norm_projectedForward_closedBall_planarSkew_eq_one`.
+
+## References
+
+* Alberto Bemporad, Tatiana Tatarenko, *Solving Monotone Linear-Quadratic Generalized Nash
+  Equilibrium Problems via Quadratic Programming*, arXiv:2608.07336 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

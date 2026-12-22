@@ -507,7 +507,7 @@ section RankInvariance
 /-- Prime-field `p`-rank identity: for any integer/natural matrix `O : Matrix S J ℕ` and any field
 `F` of prime characteristic `p`,
 `(O.map (Nat.cast : ℕ → F)).rank = (O.map (Nat.cast : ℕ → ZMod p)).rank`. -/
-theorem Matrix.rank_map_natCast_eq_zmod {S J : Type*} [Finite S] [Fintype J] {p : ℕ}
+theorem Matrix.rank_map_natCast_eq_zmod {S J : Type*} [Finite S] [Finite J] {p : ℕ}
     [Fact p.Prime] (F : Type*) [Field F] [CharP F p] (O : Matrix S J ℕ) :
     (O.map (Nat.cast : ℕ → F)).rank = (O.map (Nat.cast : ℕ → ZMod p)).rank := by
   have hmap : O.map (Nat.cast : ℕ → F) =
@@ -517,7 +517,7 @@ theorem Matrix.rank_map_natCast_eq_zmod {S J : Type*} [Finite S] [Fintype J] {p 
 
 /-- Dimension of `(O.map (Nat.cast : ℕ → F)).generatedBy` over any characteristic-`p` field `F`
 equals the prime-field `p`-rank `(O.map (Nat.cast : ℕ → ZMod p)).rank`. -/
-theorem Matrix.finrank_generatedBy_map_natCast_eq_rank_zmod {S J : Type*} [Fintype S] [Fintype J]
+theorem Matrix.finrank_generatedBy_map_natCast_eq_rank_zmod {S J : Type*} [Fintype S] [Finite J]
     {p : ℕ} [Fact p.Prime] (F : Type*) [Field F] [CharP F p] (O : Matrix S J ℕ) :
     Module.finrank F (O.map (Nat.cast : ℕ → F)).generatedBy =
       (O.map (Nat.cast : ℕ → ZMod p)).rank := by
@@ -575,35 +575,35 @@ block orbit `fun B : orbitBlocks G Δ ↦ B.1` forms a `1`-design with
 theorem isOneDesign_orbitBlocks (G : Type*) [Group G] [Fintype G] {X : Type*} [Fintype X]
     [DecidableEq X] [MulAction G X] [MulAction.IsPretransitive G X] {Δ : Finset X}
     (hΔ : Δ.Nonempty) :
-    IsOneDesign (fun B : orbitBlocks G Δ ↦ B.1) (Fintype.card X) Δ.card
+    IsOneDesign (fun B : orbitBlocks G Δ ↦ B.val) (Fintype.card X) Δ.card
       ((orbitBlocks G Δ).card * Δ.card / Fintype.card X) ∧
       0 < (orbitBlocks G Δ).card * Δ.card / Fintype.card X := by
-  have hcard_B : ∀ B : orbitBlocks G Δ, B.1.card = Δ.card := fun ⟨B, hB⟩ ↦ by
+  have hcard_B : ∀ B : orbitBlocks G Δ, B.val.card = Δ.card := fun ⟨B, hB⟩ ↦ by
     rcases (mem_orbitBlocks_iff G).mp hB with ⟨g, rfl⟩
     exact Finset.card_smul_finset g Δ
   have hpencil_const : ∀ x y : X,
-      (pointPencil (fun B : orbitBlocks G Δ ↦ B.1) x).card =
-        (pointPencil (fun B : orbitBlocks G Δ ↦ B.1) y).card := by
+      (pointPencil (fun B : orbitBlocks G Δ ↦ B.val) x).card =
+        (pointPencil (fun B : orbitBlocks G Δ ↦ B.val) y).card := by
     intro x y
     obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
     refine Finset.card_bij
-      (fun B _ ↦ ⟨g • B.1, (mem_orbitBlocks_iff G).mpr
-        (let ⟨h, hh⟩ := (mem_orbitBlocks_iff G).mp B.2; ⟨g * h, by rw [mul_smul, hh]⟩)⟩)
+      (fun B _ ↦ ⟨g • B.val, (mem_orbitBlocks_iff G).mpr
+        (let ⟨h, hh⟩ := (mem_orbitBlocks_iff G).mp B.property; ⟨g * h, by rw [mul_smul, hh]⟩)⟩)
       (fun B hB ↦ (mem_pointPencil _).mpr
         (Finset.smul_mem_smul_finset ((mem_pointPencil _).mp hB)))
       (fun B₁ _ B₂ _ heq ↦ Subtype.ext (by
-        have hval : g • B₁.1 = g • B₂.1 := congrArg Subtype.val heq
+        have hval : g • B₁.val = g • B₂.val := congrArg Subtype.val heq
         simpa using congrArg (g⁻¹ • ·) hval))
-      (fun B hB ↦ ⟨⟨g⁻¹ • B.1, (mem_orbitBlocks_iff G).mpr
-        (let ⟨h, hh⟩ := (mem_orbitBlocks_iff G).mp B.2; ⟨g⁻¹ * h, by rw [mul_smul, hh]⟩)⟩,
+      (fun B hB ↦ ⟨⟨g⁻¹ • B.val, (mem_orbitBlocks_iff G).mpr
+        (let ⟨h, hh⟩ := (mem_orbitBlocks_iff G).mp B.property; ⟨g⁻¹ * h, by rw [mul_smul, hh]⟩)⟩,
         (mem_pointPencil _).mpr (by
           have hx' := Finset.smul_mem_smul_finset (a := g⁻¹) ((mem_pointPencil _).mp hB)
           rwa [inv_smul_smul] at hx'),
-        Subtype.ext (smul_inv_smul g B.1)⟩)
+        Subtype.ext (smul_inv_smul g B.val)⟩)
   have hpencil_eq : ∀ x : X,
-      (pointPencil (fun B : orbitBlocks G Δ ↦ B.1) x).card =
+      (pointPencil (fun B : orbitBlocks G Δ ↦ B.val) x).card =
         (orbitBlocks G Δ).card * Δ.card / Fintype.card X := fun x ↦ by
-    have hsum := sum_card_blocks_eq_sum_card_pointPencil (fun B : orbitBlocks G Δ ↦ B.1)
+    have hsum := sum_card_blocks_eq_sum_card_pointPencil (fun B : orbitBlocks G Δ ↦ B.val)
     rw [Finset.sum_congr rfl (fun B _ ↦ hcard_B B), Finset.sum_const, Finset.card_univ,
       Fintype.card_coe, smul_eq_mul,
       Finset.sum_congr rfl (fun y _ ↦ hpencil_const y x), Finset.sum_const, Finset.card_univ,
@@ -653,8 +653,8 @@ theorem card_stabilizerOrbit_mul_natCard_inf_stabilizer (G : Type*) [Group G] [F
       simp [H, MulAction.mem_orbit_iff, MulAction.mem_stabilizer_iff]
   have : Fintype (MulAction.orbit H δ) := Fintype.ofEquiv _ e
   have hstab : MulAction.stabilizer H δ ≃ ↥(H ⊓ MulAction.stabilizer G δ) :=
-    { toFun := fun g ↦ ⟨g.1.1, g.1.2, g.2⟩
-      invFun := fun g ↦ ⟨⟨g.1, g.2.1⟩, g.2.2⟩
+    { toFun := fun g ↦ ⟨g.val.val, g.val.property, g.property⟩
+      invFun := fun g ↦ ⟨⟨g.val, g.property.1⟩, g.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Fintype.card_coe, Fintype.card_congr e, Nat.card_eq_fintype_card,

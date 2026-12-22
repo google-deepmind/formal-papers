@@ -54,6 +54,12 @@ function.
   `Polynomial.hasLaguerreTransform_exp_mul`, `Polynomial.laguerreTransformCoeff_exp_mul`,
   `Polynomial.hasSum_genLaguerre_mul_pow`, `Polynomial.laguerreInvTransform_geom_pochhammer`,
   `Polynomial.laguerreInvTransform_geom_ascPochhammer`.
+
+## References
+
+* Gabriel López Garza, *Applications of Laguerre transform to solve Schr\"{o}dinger-type
+  equations and Differential Equations of order four*, arXiv:2308.02428 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

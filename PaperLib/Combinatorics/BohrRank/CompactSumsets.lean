@@ -46,6 +46,11 @@ and (4) the compact triple sumset Bohr theorem.
   `TopologicalAddGroup.not_containsBohrSetOfRank_singleton_one_zmodTwo`,
   `TopologicalAddGroup.exists_containsBohrSetOfRank_haarRealConv_threefold_zmodTwo`:
   concrete positive and negative witnesses on `ZMod 2`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ theorem isOpenMap_of_finiteIndex [IsTopologicalAddGroup K] [IsTopologicalAddGrou
       (f := e.toEquiv)
   rw [show (φ : K → L) = (Subtype.val : φ.toAddMonoidHom.range → L) ∘ hhomeo ∘
       (QuotientAddGroup.mk : K → K ⧸ φ.toAddMonoidHom.ker) from rfl]
-  exact ((isOpen_range_of_finiteIndex φ).isOpenMap_subtype_val.comp hhomeo.isOpenMap).comp
+  exact ((isOpen_range_of_finiteIndex φ).isOpenMap_subtypeVal.comp hhomeo.isOpenMap).comp
     QuotientAddGroup.isOpenMap_coe
 
 end FiniteIndexTopology
@@ -158,7 +163,7 @@ theorem map_addHaarProb_eq_index_smul_restrict (φ : K →ₜ+ L)
       continuous_toFun := φ.continuous.subtype_mk fun x ↦ ⟨x, rfl⟩ }
   let μH : Measure H := Measure.comap ((↑) : H → L) ((H.index : ℝ≥0∞) • addHaarProb L)
   have hcomap : ∀ t : Set H, μH t = ((H.index : ℝ≥0∞) • addHaarProb L) (((↑) : H → L) '' t) :=
-    fun t ↦ (MeasurableEmbedding.subtype_coe hHmeas).comap_apply _ t
+    fun t ↦ (MeasurableEmbedding.subtypeVal hHmeas).comap_apply _ t
   have _ : IsProbabilityMeasure μH := ⟨by
     rw [hcomap, Set.image_univ, Subtype.range_coe, smul_apply, smul_eq_mul,
       addHaarProb_range_eq_inv_index φ,
@@ -172,15 +177,16 @@ theorem map_addHaarProb_eq_index_smul_restrict (φ : K →ₜ+ L)
       ext y; constructor
       · rintro ⟨x, hx, rfl⟩; exact ⟨a + x, hx, rfl⟩
       · rintro ⟨z, hz, hzy⟩
-        have hyH : y ∈ H := by rw [eq_sub_of_add_eq' hzy.symm]; exact H.sub_mem z.2 a.2
+        have hyH : y ∈ H := by
+            rw [eq_sub_of_add_eq' hzy.symm]; exact H.sub_mem z.property a.property
         exact ⟨⟨y, hyH⟩, by simpa [show a + ⟨y, hyH⟩ = z from Subtype.ext hzy.symm] using hz, rfl⟩,
       measure_preimage_add]
   calc Measure.map φ (addHaarProb K)
       = Measure.map ((↑) : H → L) (Measure.map φ_range (addHaarProb K)) :=
-        (Measure.map_map measurable_subtype_coe (map_continuous φ_range).measurable).symm
+        (Measure.map_map measurable_subtypeVal (map_continuous φ_range).measurable).symm
     _ = ((H.index : ℝ≥0∞) • addHaarProb L).restrict (H : Set L) := by
         rw [map_addHaarProb_eq φ_range φ.toAddMonoidHom.rangeRestrict_surjective, ← hμH_eq]
-        exact map_comap_subtype_coe hHmeas _
+        exact map_comap_subtypeVal hHmeas _
     _ = (H.index : ℝ≥0∞) • (addHaarProb L).restrict (H : Set L) := Measure.restrict_smul _ _ _
 
 /-- Any finite-index continuous homomorphism is quasi-measure-preserving for `addHaarProb`. -/
@@ -473,7 +479,7 @@ theorem containsBohrSetOfRank_fourfold_haarRealConv {f : K → ℝ}
   let a : PontryaginDual (Multiplicative K) → ℝ :=
     fun γ ↦ ‖haarFourierCoeff fC γ‖ ^ 4 * (γ (Multiplicative.ofAdd x) : ℂ).re
   have hsplit : (∑' γ, a γ) =
-      (∑ γ ∈ Λ, a γ) + ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.1 :=
+      (∑ γ ∈ Λ, a γ) + ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.val :=
     (hP_sum.summable.sum_add_tsum_compl (s := Λ)).symm
   have hmain_ge : α ^ 4 ≤ ∑ γ ∈ Λ, a γ := by
     have h1_val : a 1 = α ^ 4 := by
@@ -487,32 +493,32 @@ theorem containsBohrSetOfRank_fourfold_haarRealConv {f : K → ℝ}
         (Real.sq_sqrt zero_le_two)
     rw [circle_re_eq_one_sub_half_norm_sq]; linarith
   have htail_ge : -(α ^ 4 / 2) ≤
-      ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.1 := by
+      ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.val := by
     have h1 : (∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ,
-          -(‖haarFourierCoeff fC γ.1‖ ^ 4)) ≤
-        ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.1 :=
+          -(‖haarFourierCoeff fC γ.val‖ ^ 4)) ≤
+        ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, a γ.val :=
       (h4_sum.subtype _).neg.tsum_le_tsum (fun γ ↦ by
-        have hre_ge : -1 ≤ (γ.1 (Multiplicative.ofAdd x) : ℂ).re :=
+        have hre_ge : -1 ≤ (γ.val (Multiplicative.ofAdd x) : ℂ).re :=
           (abs_le.mp (by simpa [Circle.norm_coe] using
-            Complex.abs_re_le_norm (γ.1 (Multiplicative.ofAdd x) : ℂ))).1
-        nlinarith [pow_nonneg (norm_nonneg (haarFourierCoeff fC γ.1)) 4])
+            Complex.abs_re_le_norm (γ.val (Multiplicative.ofAdd x) : ℂ))).1
+        nlinarith [pow_nonneg (norm_nonneg (haarFourierCoeff fC γ.val)) 4])
         (hP_sum.summable.subtype _)
     have hsub_le : (∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ,
-          ‖haarFourierCoeff fC γ.1‖ ^ 2) ≤ ∑' γ, ‖haarFourierCoeff fC γ‖ ^ 2 := by
+          ‖haarFourierCoeff fC γ.val‖ ^ 2) ≤ ∑' γ, ‖haarFourierCoeff fC γ‖ ^ 2 := by
       have hsp := (summable_norm_haarFourierCoeff_sq hfC_memLp).sum_add_tsum_compl (s := Λ)
       linarith [Finset.sum_nonneg (s := Λ) fun γ _ ↦ sq_nonneg ‖haarFourierCoeff fC γ‖]
     have h2 : (∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ,
-          ‖haarFourierCoeff fC γ.1‖ ^ 4) ≤ α ^ 4 / 2 := calc
-      (∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖haarFourierCoeff fC γ.1‖ ^ 4)
+          ‖haarFourierCoeff fC γ.val‖ ^ 4) ≤ α ^ 4 / 2 := calc
+      (∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖haarFourierCoeff fC γ.val‖ ^ 4)
           ≤ ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ,
-              θ ^ 2 * ‖haarFourierCoeff fC γ.1‖ ^ 2 :=
+              θ ^ 2 * ‖haarFourierCoeff fC γ.val‖ ^ 2 :=
             (h4_sum.subtype _).tsum_le_tsum (fun γ ↦ by
               have hsq := pow_le_pow_left₀ (norm_nonneg _)
-                (not_le.mp ((mem_largeSpectrumFinset hfC_memLp hθ_pos).not.mp γ.2)).le 2
-              nlinarith [sq_nonneg ‖haarFourierCoeff fC γ.1‖])
+                (not_le.mp ((mem_largeSpectrumFinset hfC_memLp hθ_pos).not.mp γ.property)).le 2
+              nlinarith [sq_nonneg ‖haarFourierCoeff fC γ.val‖])
               (((summable_norm_haarFourierCoeff_sq hfC_memLp).subtype _).mul_left (θ ^ 2))
       _ = θ ^ 2 * ∑' γ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ,
-            ‖haarFourierCoeff fC γ.1‖ ^ 2 := tsum_mul_left
+            ‖haarFourierCoeff fC γ.val‖ ^ 2 := tsum_mul_left
       _ ≤ θ ^ 2 * ∫ y, ‖fC y‖ ^ 2 ∂(addHaarProb K) := by
           rw [← tsum_norm_haarFourierCoeff_sq hfC_memLp]
           exact mul_le_mul_of_nonneg_left hsub_le (sq_nonneg _)
@@ -843,7 +849,7 @@ section ZModTwoWitnesses
 
 private lemma zeroEnd_range_index_zmodTwo :
     (0 : ZMod 2 →ₜ+ ZMod 2).toAddMonoidHom.range.index = 2 := by
-  rw [show (0 : ZMod 2 →ₜ+ ZMod 2).toAddMonoidHom.range = ⊥ by ext x; simp [eq_comm],
+  rw [show (0 : ZMod 2 →ₜ+ ZMod 2).toAddMonoidHom.range = ⊥ by ext x; simp,
     AddSubgroup.index_bot, Nat.card_zmod]
 
 /-- Concrete `[Nontrivial]` witness: `0 : ZMod 2 →ₜ+ ZMod 2` has range Haar probability `2⁻¹`. -/
@@ -906,7 +912,7 @@ theorem exists_containsBohrSetOfRank_haarRealConv_threefold_zmodTwo :
         (haarRealConv
           (haarRealConv (Set.indicator {(1 : ZMod 2)} (1 : ZMod 2 → ℝ))
             (Set.indicator {(1 : ZMod 2)} (1 : ZMod 2 → ℝ)))
-          (fun x ↦ Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) x))) := by
+          (fun x ↦ Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) x))) := by
   have hIcc : ∀ a : ZMod 2, ∀ᵐ x ∂(addHaarProb (ZMod 2)),
       Set.indicator ({a} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) x ∈ Set.Icc (0 : ℝ) 1 := fun a ↦
     Eventually.of_forall fun x ↦ by
@@ -918,20 +924,21 @@ theorem exists_containsBohrSetOfRank_haarRealConv_threefold_zmodTwo :
     rw [integral_indicator_one (MeasurableSet.singleton _)]
     simp [Measure.real, addHaarProb_singleton_zmodTwo]
   have hsum : ∀ᵐ x ∂(addHaarProb (ZMod 2)),
-      (∑ i : Fin 2, Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) x) = 1 :=
+      (∑ i : Fin 2, Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) x) = 1 :=
     Eventually.of_forall fun x ↦ by
       rw [Fin.sum_univ_two]
       rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) x with rfl | rfl
-      · rw [Set.indicator_of_mem (by simp : (0 : ZMod 2) ∈ {((0 : Fin 2).1 : ZMod 2)}),
-          Set.indicator_of_notMem (by decide : (0 : ZMod 2) ∉ {((1 : Fin 2).1 : ZMod 2)})]; norm_num
-      · rw [Set.indicator_of_notMem (by decide : (1 : ZMod 2) ∉ {((0 : Fin 2).1 : ZMod 2)}),
-          Set.indicator_of_mem (by simp : (1 : ZMod 2) ∈ {((1 : Fin 2).1 : ZMod 2)})]; norm_num
+      · rw [Set.indicator_of_mem (by simp : (0 : ZMod 2) ∈ {((0 : Fin 2).val : ZMod 2)}),
+          Set.indicator_of_notMem (by decide :
+              (0 : ZMod 2) ∉ {((1 : Fin 2).val : ZMod 2)})]; norm_num
+      · rw [Set.indicator_of_notMem (by decide : (1 : ZMod 2) ∉ {((0 : Fin 2).val : ZMod 2)}),
+          Set.indicator_of_mem (by simp : (1 : ZMod 2) ∈ {((1 : Fin 2).val : ZMod 2)})]; norm_num
   have hind_m : ∀ a : ZMod 2, AEStronglyMeasurable
       (Set.indicator ({a} : Set (ZMod 2)) (1 : ZMod 2 → ℝ)) (addHaarProb (ZMod 2)) :=
     fun _ ↦ aestronglyMeasurable_const.indicator (MeasurableSet.singleton _)
   exact exists_containsBohrSetOfRank_haarRealConv_threefold_of_sum_eq_one (by norm_num : 0 < 2)
     (by norm_num) (by norm_num) (hind_m 1) (hIcc 1) hmean (hind_m 1) (hIcc 1) hmean
-    (fun i ↦ hind_m (i.1 : ZMod 2)) (fun i ↦ hIcc (i.1 : ZMod 2)) hsum
+    (fun i ↦ hind_m (i.val : ZMod 2)) (fun i ↦ hIcc (i.val : ZMod 2)) hsum
 
 end ZModTwoWitnesses
 end TopologicalAddGroup

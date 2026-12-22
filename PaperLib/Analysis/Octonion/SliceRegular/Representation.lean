@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Octonion.SliceRegular.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Liouville
 
 /-!
@@ -50,6 +51,11 @@ $\mathbb{O} = \mathrm{CayleyDickson}(\mathbb{H})$:
   `TauCeti.DivisionOctonionReal.leftSliceRegular_representation_formula`,
   `TauCeti.DivisionOctonionReal.isLeftSliceRegularOn_iff_isSliceRegularOn`,
   `TauCeti.DivisionOctonionReal.isSliceRegularOn_tsum_pow_mul`.
+
+## References
+
+* Sabir Ahammed, Molla Basir Ahamed, *Improved and Refined Bohr-Type Inequalities for Slice
+  Regular Functions over Octonions*, arXiv:2507.01981 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,11 @@ polynomial-time token extractors, and unconditional $\Sigma_2^{\mathrm{P}}$ memb
   `Computability.computableInPolyTime_isDistinctVar_sigma2`,
   `Computability.sigma2ThreeSATLanguage_inSigma2P`,
   `Computability.sigma2DistinctThreeSATLanguage_inSigma2P`.
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,28 +199,28 @@ namespace Sigma2ThreeSATInstance
 no `Y : Fin Φ.numY → Bool` satisfies every clause of `Φ` under `qbfAssign X Y`. -/
 def Holds (Φ : Sigma2ThreeSATInstance) : Prop :=
   ∃ X : Fin Φ.numX → Bool, ¬ ∃ Y : Fin Φ.numY → Bool,
-    ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)
+    ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)
 
 /-- Definitional unfolding of `Sigma2ThreeSATInstance.Holds`. -/
 lemma holds_def (Φ : Sigma2ThreeSATInstance) :
     Φ.Holds = (∃ X : Fin Φ.numX → Bool, ¬ ∃ Y : Fin Φ.numY → Bool,
-      ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)) := rfl
+      ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)) := rfl
 
 /-- Equivalence characterization of `Sigma2ThreeSATInstance.Holds`. -/
 @[simp, grind =] lemma holds_iff {Φ : Sigma2ThreeSATInstance} :
     Φ.Holds ↔ ∃ X : Fin Φ.numX → Bool, ¬ ∃ Y : Fin Φ.numY → Bool,
-      ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1) := Iff.rfl
+      ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val) := Iff.rfl
 
 /-- Universal-inner characterization of `Sigma2ThreeSATInstance.Holds`. -/
 lemma holds_iff_forall {Φ : Sigma2ThreeSATInstance} :
     Φ.Holds ↔ ∃ X : Fin Φ.numX → Bool, ∀ Y : Fin Φ.numY → Bool,
-      ¬ ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1) := by
+      ¬ ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val) := by
   simp only [holds_iff, not_exists]
 
 /-- Decidability of `Sigma2ThreeSATInstance.Holds`. -/
 instance instDecidableHolds (Φ : Sigma2ThreeSATInstance) : Decidable Φ.Holds :=
   inferInstanceAs (Decidable (∃ X : Fin Φ.numX → Bool, ¬ ∃ Y : Fin Φ.numY → Bool,
-    ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)))
+    ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)))
 
 /-- Predicate asserting that every clause of `Φ` has three pairwise distinct variable indices. -/
 def IsDistinctVar (Φ : Sigma2ThreeSATInstance) : Prop := ∀ c ∈ Φ.clauses, c.IsDistinctVar
@@ -282,11 +287,12 @@ theorem satWitnessSigma2DistinctThreeSAT_mem :
     satWitnessSigma2DistinctThreeSAT ∈ sigma2DistinctThreeSATLanguage := by
   let xTrue : Fin satWitnessSigma2DistinctThreeSAT.numX → Bool := fun _ ↦ true
   refine ⟨⟨xTrue, fun ⟨Y, hY⟩ ↦ ?_⟩, fun c hc ↦ ?_, by simp [satWitnessSigma2DistinctThreeSAT]⟩
-  · let Y' : Fin 3 → Bool := fun k ↦ Y ⟨k.1, k.2⟩
+  · let Y' : Fin 3 → Bool := fun k ↦ Y ⟨k.val, k.isLt⟩
     have hq0 : qbfAssign xTrue Y 0 = true := qbfAssign_left xTrue Y ⟨0, by decide⟩
-    have hq (k : Fin 3) (n : ℕ) (hn : n = 1 + k.1) :
-        qbfAssign xTrue Y n = Y' k := hn ▸ qbfAssign_right xTrue Y ⟨k.1, k.2⟩
-    have hc (i : Fin 8) := ThreeSATClause.satisfies_iff.mp (hY _ (List.getElem_mem (i.2 : i.1 < 8)))
+    have hq (k : Fin 3) (n : ℕ) (hn : n = 1 + k.val) :
+        qbfAssign xTrue Y n = Y' k := hn ▸ qbfAssign_right xTrue Y ⟨k.val, k.isLt⟩
+    have hc (i : Fin 8) :=
+        ThreeSATClause.satisfies_iff.mp (hY _ (List.getElem_mem (i.isLt : i.val < 8)))
     dsimp only [satWitnessSigma2DistinctThreeSAT] at hq0 hq
     rcases h0 : Y' 0 <;> rcases h1 : Y' 1 <;> rcases h2 : Y' 2
     · simpa [satWitnessSigma2DistinctThreeSAT, hq0, hq 1 2 rfl, hq 2 3 rfl, h1, h2] using hc 0
@@ -307,17 +313,17 @@ theorem unsatWitnessSigma2DistinctThreeSAT_not_mem :
     unsatWitnessSigma2DistinctThreeSAT ∉ sigma2ThreeSATLanguage := by
   rintro ⟨X, hX⟩
   refine hX ⟨fun _ ↦ true, fun c hc ↦ ?_⟩
-  have hq (k : Fin 3) (n : ℕ) (hn : n = 1 + k.1) :
+  have hq (k : Fin 3) (n : ℕ) (hn : n = 1 + k.val) :
       qbfAssign X (fun _ : Fin unsatWitnessSigma2DistinctThreeSAT.numY ↦ true) n = true :=
-    hn ▸ qbfAssign_right X _ ⟨k.1, k.2⟩
+    hn ▸ qbfAssign_right X _ ⟨k.val, k.isLt⟩
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
   have hj7 : j < 7 := hj
   rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     · simp only [unsatWitnessSigma2DistinctThreeSAT, ThreeSATClause.satisfies_iff,
         List.getElem_cons_zero, List.getElem_cons_succ,
-        show (1 : Fin 4).1 = 1 from rfl, show (2 : Fin 4).1 = 2 from rfl,
-        show (3 : Fin 4).1 = 3 from rfl]
+        show (1 : Fin 4).val = 1 from rfl, show (2 : Fin 4).val = 2 from rfl,
+        show (3 : Fin 4).val = 3 from rfl]
       dsimp only [unsatWitnessSigma2DistinctThreeSAT] at hq
       simp only [hq 0 1 rfl, hq 1 2 rfl, hq 2 3 rfl, or_true, true_or]
 
@@ -543,72 +549,73 @@ theorem sigma2ThreeSATLanguage_inSigma2P :
   simp only [mem_sigma2ThreeSATLanguage_iff, Sigma2ThreeSATInstance.holds_iff_forall,
     Polynomial.eval_X, Function.comp_apply, Bool.not_eq_true']
   have hgetW : ∀ (u v : List Bool) (k : Fin (Φ.numX + Φ.numY)),
-      ((List.range Φ.numX).map (fun i ↦ u.getD i false) ++ v).getD k.1 false =
-        qbfAssign (fun i : Fin Φ.numX ↦ u.getD i.1 false)
-          (fun j : Fin Φ.numY ↦ v.getD j.1 false) k.1 := by
+      ((List.range Φ.numX).map (fun i ↦ u.getD i false) ++ v).getD k.val false =
+        qbfAssign (fun i : Fin Φ.numX ↦ u.getD i.val false)
+          (fun j : Fin Φ.numY ↦ v.getD j.val false) k.val := by
     intro u v k
-    by_cases hk : k.1 < Φ.numX
-    · have hk' : k.1 < ((List.range Φ.numX).map fun i ↦ u.getD i false).length := by simpa using hk
+    by_cases hk : k.val < Φ.numX
+    · have hk' : k.val < ((List.range Φ.numX).map fun i ↦ u.getD i false).length := by
+        simpa using hk
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hk',
         List.getElem?_map, List.getElem?_range hk]
       simp [qbfAssign_def, hk]
-    · have hk' : ((List.range Φ.numX).map fun i ↦ u.getD i false).length ≤ k.1 := by
+    · have hk' : ((List.range Φ.numX).map fun i ↦ u.getD i false).length ≤ k.val := by
         simpa using hk
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right hk', List.length_map,
         List.length_range, ← List.getD_eq_getElem?_getD]
-      simp [qbfAssign_def, hk, show k.1 - Φ.numX < Φ.numY by omega]
+      simp [qbfAssign_def, hk, show k.val - Φ.numX < Φ.numY by omega]
   constructor
   · rintro ⟨X, hX⟩
     refine ⟨(List.finRange Φ.numX).map X,
       by simpa using numX_le_length_encodeSigma2ThreeSAT Φ, fun v _ ↦ ?_⟩
     rw [← Bool.not_eq_true, List.all_eq_true]
     intro hall
-    apply hX (fun j ↦ v.getD j.1 false)
+    apply hX (fun j ↦ v.getD j.val false)
     intro c hc
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
     have hcj := hall j (List.mem_range.mpr hj)
-    have hu : ∀ i : Fin Φ.numX, ((List.finRange Φ.numX).map X).getD i.1 false = X i := by
+    have hu : ∀ i : Fin Φ.numX, ((List.finRange Φ.numX).map X).getD i.val false = X i := by
       intro i; rw [List.getD_eq_getElem?_getD, List.getElem?_map]; simp
     have hval : ∀ k : Fin (Φ.numX + Φ.numY),
         ((List.range Φ.numX).map (fun i ↦ ((List.finRange Φ.numX).map X).getD i false) ++
-          v).getD k.1 false = qbfAssign X (fun j : Fin Φ.numY ↦ v.getD j.1 false) k.1 := by
+          v).getD k.val false = qbfAssign X (fun j : Fin Φ.numY ↦ v.getD j.val false) k.val := by
       intro k; rw [hgetW]; simp only [hu]
     have hj' : j < (sigma2ToThreeSAT Φ).clauses.length := hj
     simp only [Bool.or_eq_true, beq_iff_eq, clauseLit1Var_of_lt hj', clauseLit1Pol_of_lt hj',
       clauseLit2Var_of_lt hj', clauseLit2Pol_of_lt hj', clauseLit3Var_of_lt hj',
       clauseLit3Pol_of_lt hj'] at hcj
     have hcj' : (((List.range Φ.numX).map (fun i ↦ ((List.finRange Φ.numX).map X).getD i false) ++
-        v).getD (Φ.clauses[j]'hj).1.1.1 false = (Φ.clauses[j]'hj).1.2 ∨
+        v).getD (Φ.clauses[j]'hj).1.1.val false = (Φ.clauses[j]'hj).1.2 ∨
       ((List.range Φ.numX).map (fun i ↦ ((List.finRange Φ.numX).map X).getD i false) ++
-        v).getD (Φ.clauses[j]'hj).2.1.1.1 false = (Φ.clauses[j]'hj).2.1.2) ∨
+        v).getD (Φ.clauses[j]'hj).2.1.1.val false = (Φ.clauses[j]'hj).2.1.2) ∨
       ((List.range Φ.numX).map (fun i ↦ ((List.finRange Φ.numX).map X).getD i false) ++
-        v).getD (Φ.clauses[j]'hj).2.2.1.1 false = (Φ.clauses[j]'hj).2.2.2 := hcj
+        v).getD (Φ.clauses[j]'hj).2.2.1.val false = (Φ.clauses[j]'hj).2.2.2 := hcj
     rw [hval (Φ.clauses[j]'hj).1.1, hval (Φ.clauses[j]'hj).2.1.1,
       hval (Φ.clauses[j]'hj).2.2.1] at hcj'
     exact ThreeSATClause.satisfies_iff.mpr (hcj'.elim (Or.imp id Or.inl) (Or.inr ∘ Or.inr))
   · rintro ⟨u, _, hu⟩
-    refine ⟨fun i ↦ u.getD i.1 false, fun Y hY ↦ ?_⟩
+    refine ⟨fun i ↦ u.getD i.val false, fun Y hY ↦ ?_⟩
     have hfalse := hu ((List.finRange Φ.numY).map Y)
       (by simpa using numY_le_length_encodeSigma2ThreeSAT Φ)
     rw [← Bool.not_eq_true, List.all_eq_true] at hfalse
     apply hfalse
     intro j hj
     have hjl := List.mem_range.mp hj
-    have hv : ∀ j' : Fin Φ.numY, ((List.finRange Φ.numY).map Y).getD j'.1 false = Y j' := by
+    have hv : ∀ j' : Fin Φ.numY, ((List.finRange Φ.numY).map Y).getD j'.val false = Y j' := by
       intro j'; rw [List.getD_eq_getElem?_getD, List.getElem?_map]; simp
     have hval : ∀ k : Fin (Φ.numX + Φ.numY),
         ((List.range Φ.numX).map (fun i ↦ u.getD i false) ++
-          (List.finRange Φ.numY).map Y).getD k.1 false =
-          qbfAssign (fun i : Fin Φ.numX ↦ u.getD i.1 false) Y k.1 := by
+          (List.finRange Φ.numY).map Y).getD k.val false =
+          qbfAssign (fun i : Fin Φ.numX ↦ u.getD i.val false) Y k.val := by
       intro k; rw [hgetW]; simp only [hv]
     have hc := ThreeSATClause.satisfies_iff.mp (hY (Φ.clauses[j]'hjl) (List.getElem_mem hjl))
     have hjl' : j < (sigma2ToThreeSAT Φ).clauses.length := hjl
     simp only [Bool.or_eq_true, beq_iff_eq, clauseLit1Var_of_lt hjl', clauseLit1Pol_of_lt hjl',
       clauseLit2Var_of_lt hjl', clauseLit2Pol_of_lt hjl', clauseLit3Var_of_lt hjl',
       clauseLit3Pol_of_lt hjl']
-    rw [show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').1.1.1 = (Φ.clauses[j]'hjl).1.1.1 from rfl,
-      show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').2.1.1.1 = (Φ.clauses[j]'hjl).2.1.1.1 from rfl,
-      show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').2.2.1.1 = (Φ.clauses[j]'hjl).2.2.1.1 from rfl,
+    rw [show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').1.1.val = (Φ.clauses[j]'hjl).1.1.val from rfl,
+      show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').2.1.1.val = (Φ.clauses[j]'hjl).2.1.1.val from rfl,
+      show ((sigma2ToThreeSAT Φ).clauses[j]'hjl').2.2.1.val = (Φ.clauses[j]'hjl).2.2.1.val from rfl,
       hval (Φ.clauses[j]'hjl).1.1, hval (Φ.clauses[j]'hjl).2.1.1, hval (Φ.clauses[j]'hjl).2.2.1]
     exact hc.elim (Or.inl ∘ Or.inl) (Or.imp Or.inr id)
 

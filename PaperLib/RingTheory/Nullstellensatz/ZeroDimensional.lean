@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Zero-Dimensional Polynomial Ideals, Seidenberg's Lemma, and Hillar--Windfeldt Criterion
@@ -30,7 +31,7 @@ criterion together with its Gröbner / standard-monomial specialization, and con
   `Ideal.isRadical_of_forall_prod_X_sub_C_mem`
 * `Ideal.isRadical_of_forall_exists_separable_mem`,
   `MvPolynomial.vanishingIdeal_zeroLocus_eq_self_of_forall_exists_separable_mem`
-* `MvPolynomial.linearIndependent_eval_zeroLocus`, `MvPolynomial.finite_zeroLocus_of_finite`,
+* `MvPolynomial.linearIndependent_eval_zeroLocus`,
   `MvPolynomial.natCard_zeroLocus_le_finrank_quotient`
 * `MvPolynomial.isRadical_of_finrank_quotient_le_card`,
   `MvPolynomial.zeroLocus_eq_of_finrank_quotient_le_card`,
@@ -42,6 +43,11 @@ criterion together with its Gröbner / standard-monomial specialization, and con
   `MvPolynomial.isRadical_of_natCard_standardMonomials_le_card`,
   `MvPolynomial.zeroLocus_eq_of_natCard_standardMonomials_le_card`,
   `MvPolynomial.natCard_zeroLocus_eq_natCard_standardMonomials_of_le_card`
+
+## References
+
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -61,7 +67,7 @@ private lemma comap_map_algebraMap_eq_self {k K σ : Type*} [Field k] [Field K] 
   have hcoeff : ∀ q e, (coeffProj q).coeff e = φ (q.coeff e) := by
     intro q e
     simp only [coeffProj, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-      Finset.sum_ite_eq']
+      Finset.sum_ite_eq]
     split_ifs with he
     · rfl
     · simp [MvPolynomial.notMem_support_iff.mp he]
@@ -72,7 +78,8 @@ private lemma comap_map_algebraMap_eq_self {k K σ : Type*} [Field k] [Field K] 
       coeffProj (MvPolynomial.C c * MvPolynomial.map (algebraMap k K) g) = φ c • g := fun c g ↦ by
     ext e
     rw [hcoeff, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, mul_comm c,
-      ← Algebra.smul_def, map_smul, smul_eq_mul, MvPolynomial.coeff_smul, smul_eq_mul, mul_comm]
+      ← Algebra.smul_def, map_smul, smul_eq_mul, AddMonoidAlgebra.coeff_smul, smul_apply,
+      smul_eq_mul, mul_comm]
   have hmap : ∀ g : MvPolynomial σ k, coeffProj (MvPolynomial.map (algebraMap k K) g) = g :=
     fun g ↦ by simpa [hφ1] using hcmul 1 g
   have hmem : ∀ x ∈ I.map (MvPolynomial.map (algebraMap k K)),
@@ -377,25 +384,23 @@ theorem linearIndependent_eval_zeroLocus {k K σ : Type*} [Field k] [Field K] [A
     (I : Ideal (MvPolynomial σ k)) :
     LinearIndependent K
       (fun x : zeroLocus K I ↦
-        (Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ x.2 p hp).toLinearMap) := by
-  have hli := linearIndependent_algHom_toLinearMap k (MvPolynomial σ k ⧸ I) K
-  exact hli.comp (fun x : zeroLocus K I ↦ (algHomQuotientEquivZeroLocus K I).symm x)
-    (algHomQuotientEquivZeroLocus K I).symm.injective
-
-/-- Whenever `MvPolynomial σ k ⧸ I` is finite-dimensional over `k`, the affine zero locus
-`zeroLocus K I` is finite over every field extension `K / k`. -/
-theorem finite_zeroLocus_of_finite {k K σ : Type*} [Field k] [Field K] [Algebra k K]
-    (I : Ideal (MvPolynomial σ k)) [Module.Finite k (MvPolynomial σ k ⧸ I)] :
-    (zeroLocus K I).Finite := by
-  have : Finite ((MvPolynomial σ k ⧸ I) →ₐ[k] K) := inferInstance
-  exact Finite.of_equiv _ (algHomQuotientEquivZeroLocus K I)
+        (Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ x.property p hp).toLinearMap) := by
+  have heq : (fun x : zeroLocus K I ↦
+      (Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ x.property p hp).toLinearMap) =
+      AlgHom.toLinearMap ∘ I.zeroLocusEquivAlgHom (K := K) := by
+    ext x q
+    rcases Ideal.Quotient.mk_surjective q with ⟨p, rfl⟩
+    exact (I.zeroLocusEquivAlgHom_apply_mk x p).symm
+  rw [heq]
+  exact (linearIndependent_algHom_toLinearMap k (MvPolynomial σ k ⧸ I) K).comp
+    (I.zeroLocusEquivAlgHom (K := K)) (I.zeroLocusEquivAlgHom (K := K)).injective
 
 /-- **Dedekind's cardinality bound**: if `Module.Finite k (MvPolynomial σ k ⧸ I)`, then
 `Nat.card (zeroLocus K I) ≤ Module.finrank k (MvPolynomial σ k ⧸ I)` for every extension `K / k`. -/
 theorem natCard_zeroLocus_le_finrank_quotient {k K σ : Type*} [Field k] [Field K] [Algebra k K]
     (I : Ideal (MvPolynomial σ k)) [Module.Finite k (MvPolynomial σ k ⧸ I)] :
     Nat.card (zeroLocus K I) ≤ Module.finrank k (MvPolynomial σ k ⧸ I) := by
-  rw [Nat.card_congr (algHomQuotientEquivZeroLocus K I).symm]
+  rw [Nat.card_congr (I.zeroLocusEquivAlgHom (K := K))]
   exact card_algHom_le_finrank k (MvPolynomial σ k ⧸ I) K
 
 /-- **Hillar--Windfeldt Lemma 2.1 (radicality)**: over any field `K`, if
@@ -407,12 +412,12 @@ theorem isRadical_of_finrank_quotient_le_card {K σ : Type*} [Field K]
     (hle : Module.finrank K (MvPolynomial σ K ⧸ I) ≤ S.card) :
     I.IsRadical := by
   let ev : S → Module.Dual K (MvPolynomial σ K ⧸ I) := fun x ↦
-    (Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ hS x.2 p hp).toLinearMap
+    (Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ hS x.property p hp).toLinearMap
   have hev : LinearIndependent K ev := by
     refine (linearIndependent_eval_zeroLocus (k := K) (K := K) I).comp
-      (fun x : S ↦ (⟨x.1, hS x.2⟩ : zeroLocus K I)) ?_
+      (fun x : S ↦ (⟨x.val, hS x.property⟩ : zeroLocus K I)) ?_
     intro x y hxy
-    exact Subtype.ext (congrArg (fun z : zeroLocus K I ↦ z.1) hxy)
+    exact Subtype.ext (congrArg (fun z : zeroLocus K I ↦ z.val) hxy)
   have hdual_fin : Module.finrank K (Module.Dual K (MvPolynomial σ K ⧸ I)) =
       Module.finrank K (MvPolynomial σ K ⧸ I) := Subspace.dual_finrank_eq
   have hcard_le : Fintype.card S ≤ Module.finrank K (Module.Dual K (MvPolynomial σ K ⧸ I)) :=
@@ -426,7 +431,7 @@ theorem isRadical_of_finrank_quotient_le_card {K σ : Type*} [Field K]
   intro f ⟨n, hn⟩
   have hmk_ev : ∀ x : S, ev x (Ideal.Quotient.mk I f) = 0 := fun x ↦ by
     change aeval (x : σ → K) f = 0
-    have hfn : aeval (x : σ → K) (f ^ n) = 0 := hS x.2 _ hn
+    have hfn : aeval (x : σ → K) (f ^ n) = 0 := hS x.property _ hn
     rw [map_pow] at hfn
     exact eq_zero_of_pow_eq_zero hfn
   have hmk_dual : ∀ φ : Module.Dual K (MvPolynomial σ K ⧸ I),
@@ -445,7 +450,7 @@ theorem zeroLocus_eq_of_finrank_quotient_le_card {K σ : Type*} [Field K]
     {S : Finset (σ → K)} (hS : (S : Set (σ → K)) ⊆ zeroLocus K I)
     (hle : Module.finrank K (MvPolynomial σ K ⧸ I) ≤ S.card) :
     zeroLocus K I = (S : Set (σ → K)) := by
-  have hfin := finite_zeroLocus_of_finite (K := K) I
+  have hfin := I.finite_zeroLocus K
   have hcard := (natCard_zeroLocus_le_finrank_quotient (K := K) I).trans hle
   let T : Finset (σ → K) := hfin.toFinset
   have hTcard : T.card ≤ S.card := by

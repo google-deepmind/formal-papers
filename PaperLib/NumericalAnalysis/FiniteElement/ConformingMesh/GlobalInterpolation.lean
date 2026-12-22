@@ -37,6 +37,11 @@ with concrete `(0, 1)²` uniform-mesh instantiations and sharpness counterexampl
   pointwise evaluation continuity in 2D).
 * `FiniteElement.exists_polyFunSubmodule_succ_ne_simplexLagrangeInterpFun_refTriangle2D`:
   sharpness of the polynomial interpolation degree `k` vs `k + 1`.
+
+## References
+
+* Xuejun Xu, Shangyou Zhang, *A family of stabilizer-free virtual elements on triangular
+  meshes*, arXiv:2309.09660 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -701,7 +706,7 @@ private lemma sum_norm_iteratedGradient_restrictL_sq {Ω : Set Euc[2]}
     {k : ℕ} (u : Wkp volume ⟨Ω, hmesh.isOpen⟩ 2 (k + 1)) :
     ∑ T ∈ mesh.attach,
         ‖Wkp.iteratedGradient k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 =
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 =
       ‖Wkp.iteratedGradient k u‖ ^ 2 := by
   have hint_ig : IntegrableOn (fun x ↦ ‖Wkp.iteratedGradient k u x‖ ^ 2) Ω volume :=
     (Lp.memLp (Wkp.iteratedGradient k u)).norm.integrable_sq
@@ -711,10 +716,11 @@ private lemma sum_norm_iteratedGradient_restrictL_sq {Ω : Set Euc[2]}
     hmesh.setIntegral_eq_sum_closedInterior hint_ig, ← Finset.sum_attach (s := mesh)]
   refine Finset.sum_congr rfl fun T _ ↦ ?_
   rw [← Lp.integral_norm_sq_eq_norm_sq,
-    ← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.1),
+    ← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.val),
     ← coe_triangleOpens]
   refine integral_congr_ae ?_
-  filter_upwards [Wkp.iteratedGradient_restrictL_ae (triangleOpens_le hmesh T.2) k u] with x hx
+  filter_upwards [Wkp.iteratedGradient_restrictL_ae (triangleOpens_le hmesh T.property) k u]
+    with x hx
   rw [hx]
 
 private lemma global_error_L2_le_of_local {Ω : Set Euc[2]} {mesh : Finset MeshSimplex[2]}
@@ -734,69 +740,70 @@ private lemma global_error_L2_le_of_local {Ω : Set Euc[2]} {mesh : Finset MeshS
   have hsum_e : ‖W1p.value e‖ ^ 2 =
       ∑ T ∈ mesh.attach,
         ‖W1p.value (Wkp.firstOrder k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-          triangleNodalInterpW1pL T.1 hk
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2 := by
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+          triangleNodalInterpW1pL T.val hk
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2 := by
     have hset : (∫ x in ↑(⟨Ω, hmesh.isOpen⟩ : Opens Euc[2]), (W1p.value e x) ^ 2) =
         ∫ x in Ω, (W1p.value e x) ^ 2 := rfl
     rw [← W1p.integral_value_sq_eq_norm_value_sq, hset,
       hmesh.setIntegral_eq_sum_closedInterior hint_e, ← Finset.sum_attach (s := mesh)]
     refine Finset.sum_congr rfl fun T _ ↦ ?_
-    have he_res : W1p.restrictL (triangleOpens_le hmesh T.2) e =
-        Wkp.firstOrder k (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) :=
-      (map_sub (W1p.restrictL (triangleOpens_le hmesh T.2)) (Wkp.firstOrder k u)
+    have he_res : W1p.restrictL (triangleOpens_le hmesh T.property) e =
+        Wkp.firstOrder k (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) :=
+      (map_sub (W1p.restrictL (triangleOpens_le hmesh T.property)) (Wkp.firstOrder k u)
         (scalarFEToW1p hmesh q)).trans
-        (congrArg₂ (· - ·) (restrictL_firstOrder (triangleOpens_le hmesh T.2) u) (hres T.1 T.2))
+        (congrArg₂ (· - ·) (restrictL_firstOrder (triangleOpens_le hmesh T.property) u)
+          (hres T.val T.property))
     conv_lhs =>
-      rw [← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.1),
-        ← coe_triangleOpens T.1]
+      rw [← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.val),
+        ← coe_triangleOpens T.val]
     conv_rhs => rw [← he_res, ← W1p.integral_value_sq_eq_norm_value_sq]
     refine integral_congr_ae ?_
-    filter_upwards [W1p.value_restrictL_ae (triangleOpens_le hmesh T.2) e] with x hx
+    filter_upwards [W1p.value_restrictL_ae (triangleOpens_le hmesh T.property) e] with x hx
     rw [hx]
   have hbh_nn := (brambleHilbertRefConst_pos k hk).le
   have hh_nn := simplexMeshDiam_nonneg mesh
   rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), hsum_e]
   have hterm : ∀ T ∈ mesh.attach,
       ‖W1p.value (Wkp.firstOrder k
-        (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2 ≤
+        (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2 ≤
       (brambleHilbertRefConst k hk * (2 * simplexMeshDiam mesh) ^ (k + 1)) ^ 2 *
         ‖Wkp.iteratedGradient k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 := by
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 := by
     intro T _
-    have hloc := norm_value_sub_triangleNodalInterpW1pL_le hk T.1
-      (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)
-    have hdiam : (2 * Metric.diam T.1.closedInterior) ^ (k + 1) ≤
+    have hloc := norm_value_sub_triangleNodalInterpW1pL_le hk T.val
+      (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)
+    have hdiam : (2 * Metric.diam T.val.closedInterior) ^ (k + 1) ≤
         (2 * simplexMeshDiam mesh) ^ (k + 1) :=
       pow_le_pow_left₀ (by positivity)
-        (mul_le_mul_of_nonneg_left (le_simplexMeshDiam T.2) zero_le_two) _
+        (mul_le_mul_of_nonneg_left (le_simplexMeshDiam T.property) zero_le_two) _
     have hloc' : ‖W1p.value (Wkp.firstOrder k
-        (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ≤
+        (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ≤
         (brambleHilbertRefConst k hk * (2 * simplexMeshDiam mesh) ^ (k + 1)) *
           ‖Wkp.iteratedGradient k
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ :=
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ :=
       hloc.trans (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hdiam hbh_nn) (norm_nonneg _))
     exact ((sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hloc').trans_eq (by ring)
   calc ∑ T ∈ mesh.attach,
         ‖W1p.value (Wkp.firstOrder k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-          triangleNodalInterpW1pL T.1 hk
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+          triangleNodalInterpW1pL T.val hk
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2
       ≤ ∑ T ∈ mesh.attach,
           (brambleHilbertRefConst k hk * (2 * simplexMeshDiam mesh) ^ (k + 1)) ^ 2 *
             ‖Wkp.iteratedGradient k
-              (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 :=
+              (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 :=
         Finset.sum_le_sum hterm
     _ = (brambleHilbertRefConst k hk * (2 * simplexMeshDiam mesh) ^ (k + 1)) ^ 2 *
           ∑ T ∈ mesh.attach, ‖Wkp.iteratedGradient k
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 := by
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 := by
         rw [← Finset.mul_sum]
     _ = (brambleHilbertRefConst k hk * (2 * simplexMeshDiam mesh) ^ (k + 1) *
           ‖Wkp.iteratedGradient k u‖) ^ 2 := by
@@ -818,27 +825,28 @@ private lemma global_error_H1_le_of_local {Ω : Set Euc[2]} {mesh : Finset MeshS
   have hsum_e : ‖W1p.gradient e‖ ^ 2 =
       ∑ T ∈ mesh.attach,
         ‖W1p.gradient (Wkp.firstOrder k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-          triangleNodalInterpW1pL T.1 hk
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2 := by
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+          triangleNodalInterpW1pL T.val hk
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2 := by
     have hset : (∫ x in ↑(⟨Ω, hmesh.isOpen⟩ : Opens Euc[2]), ‖W1p.gradient e x‖ ^ 2) =
         ∫ x in Ω, ‖W1p.gradient e x‖ ^ 2 := rfl
     rw [← W1p.integral_norm_gradient_sq_eq_norm_gradient_sq, hset,
       hmesh.setIntegral_eq_sum_closedInterior hint_e, ← Finset.sum_attach (s := mesh)]
     refine Finset.sum_congr rfl fun T _ ↦ ?_
-    have he_res : W1p.restrictL (triangleOpens_le hmesh T.2) e =
-        Wkp.firstOrder k (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) :=
-      (map_sub (W1p.restrictL (triangleOpens_le hmesh T.2)) (Wkp.firstOrder k u)
+    have he_res : W1p.restrictL (triangleOpens_le hmesh T.property) e =
+        Wkp.firstOrder k (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) :=
+      (map_sub (W1p.restrictL (triangleOpens_le hmesh T.property)) (Wkp.firstOrder k u)
         (scalarFEToW1p hmesh q)).trans
-        (congrArg₂ (· - ·) (restrictL_firstOrder (triangleOpens_le hmesh T.2) u) (hres T.1 T.2))
+        (congrArg₂ (· - ·) (restrictL_firstOrder (triangleOpens_le hmesh T.property) u)
+          (hres T.val T.property))
     conv_lhs =>
-      rw [← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.1),
-        ← coe_triangleOpens T.1]
+      rw [← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T.val),
+        ← coe_triangleOpens T.val]
     conv_rhs => rw [← he_res, ← W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
     refine integral_congr_ae ?_
-    filter_upwards [W1p.gradient_restrictL_ae (triangleOpens_le hmesh T.2) e] with x hx
+    filter_upwards [W1p.gradient_restrictL_ae (triangleOpens_le hmesh T.property) e] with x hx
     rw [hx]
   obtain ⟨T₀, hT₀⟩ := hmesh.nonempty
   have hσ_pos : 0 < σ := by
@@ -850,43 +858,43 @@ private lemma global_error_H1_le_of_local {Ω : Set Euc[2]} {mesh : Finset MeshS
   rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), hsum_e]
   have hterm : ∀ T ∈ mesh.attach,
       ‖W1p.gradient (Wkp.firstOrder k
-        (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2 ≤
+        (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2 ≤
       (brambleHilbertRefConst k hk * σ * (2 * simplexMeshDiam mesh) ^ k * 2) ^ 2 *
         ‖Wkp.iteratedGradient k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 := by
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 := by
     intro T _
-    have hloc := norm_gradient_sub_triangleNodalInterpW1pL_le hk T.1
-      (hmesh.isShapeRegularSimplex T.2)
-      (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)
-    have hdiam : (2 * Metric.diam T.1.closedInterior) ^ k ≤ (2 * simplexMeshDiam mesh) ^ k :=
+    have hloc := norm_gradient_sub_triangleNodalInterpW1pL_le hk T.val
+      (hmesh.isShapeRegularSimplex T.property)
+      (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)
+    have hdiam : (2 * Metric.diam T.val.closedInterior) ^ k ≤ (2 * simplexMeshDiam mesh) ^ k :=
       pow_le_pow_left₀ (by positivity)
-        (mul_le_mul_of_nonneg_left (le_simplexMeshDiam T.2) zero_le_two) _
+        (mul_le_mul_of_nonneg_left (le_simplexMeshDiam T.property) zero_le_two) _
     have hloc' : ‖W1p.gradient (Wkp.firstOrder k
-        (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-        triangleNodalInterpW1pL T.1 hk
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ≤
+        (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+        triangleNodalInterpW1pL T.val hk
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ≤
         (brambleHilbertRefConst k hk * σ * (2 * simplexMeshDiam mesh) ^ k * 2) *
           ‖Wkp.iteratedGradient k
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ := by
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ := by
       refine hloc.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
       exact mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hdiam (mul_nonneg hbh_nn hσ_pos.le)) zero_le_two
     exact ((sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hloc').trans_eq (by ring)
   calc ∑ T ∈ mesh.attach,
         ‖W1p.gradient (Wkp.firstOrder k
-          (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u) -
-          triangleNodalInterpW1pL T.1 hk
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u))‖ ^ 2
+          (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u) -
+          triangleNodalInterpW1pL T.val hk
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u))‖ ^ 2
       ≤ ∑ T ∈ mesh.attach,
           (brambleHilbertRefConst k hk * σ * (2 * simplexMeshDiam mesh) ^ k * 2) ^ 2 *
             ‖Wkp.iteratedGradient k
-              (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 :=
+              (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 :=
         Finset.sum_le_sum hterm
     _ = (brambleHilbertRefConst k hk * σ * (2 * simplexMeshDiam mesh) ^ k * 2) ^ 2 *
           ∑ T ∈ mesh.attach, ‖Wkp.iteratedGradient k
-            (Wkp.restrictL (triangleOpens_le hmesh T.2) (k + 1) u)‖ ^ 2 := by
+            (Wkp.restrictL (triangleOpens_le hmesh T.property) (k + 1) u)‖ ^ 2 := by
         rw [← Finset.mul_sum]
     _ = (brambleHilbertRefConst k hk * σ * (2 * simplexMeshDiam mesh) ^ k * 2 *
           ‖Wkp.iteratedGradient k u‖) ^ 2 := by
@@ -1216,8 +1224,8 @@ theorem not_exists_pointEval_bound_w12_unitSquare :
     intro N
     rw [map_sum]
     have hsum_val : W1p.value (∑ j ∈ Finset.range N, W1p.ofTestFunctionₗ volume Ωo 2 (φ_j j)) =
-        ∑ j ∈ Finset.range N, W1p.value (W1p.ofTestFunctionₗ volume Ωo 2 (φ_j j)) := by
-      simp only [← W1p.valueL_apply, map_sum]
+        ∑ j ∈ Finset.range N, W1p.value (W1p.ofTestFunctionₗ volume Ωo 2 (φ_j j)) :=
+      map_sum _ _ _
     rw [hsum_val]
     refine (norm_sum_le _ _).trans ?_
     have hterm_val : ∀ j ∈ Finset.range N,
@@ -1426,7 +1434,7 @@ theorem exists_polyFunSubmodule_succ_ne_simplexLagrangeInterpFun_refTriangle2D
       p (refTriangle2D.principalNode α) = 0 := by
     intro α
     have hkpos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-    have h0 : (refTriangle2D.principalNode α).ofLp 0 = ((α.1 1 : ℕ) : ℝ) / k := by
+    have h0 : (refTriangle2D.principalNode α).ofLp 0 = ((α.val 1 : ℕ) : ℝ) / k := by
       rw [Affine.Simplex.principalNode_eq_sum_smul, Fin.sum_univ_three]
       change (Affine.Simplex.principalWeights 2 k α (Fin.castSucc 0) •
             refTriangle2D.points 0 +
@@ -1438,10 +1446,10 @@ theorem exists_polyFunSubmodule_succ_ne_simplexLagrangeInterpFun_refTriangle2D
         Affine.Simplex.principalWeights_castSucc_of_pos hk,
         Affine.Simplex.principalWeights_last_of_pos hk]
       simp
-    have hα_le : α.1 1 ≤ k := by
-      have hsum := α.2
+    have hα_le : α.val 1 ≤ k := by
+      have hsum := α.property
       rw [Fin.sum_univ_two] at hsum; omega
-    let j₀ : Fin (k + 1) := ⟨α.1 1, Nat.lt_succ_of_le hα_le⟩
+    let j₀ : Fin (k + 1) := ⟨α.val 1, Nat.lt_succ_of_le hα_le⟩
     refine Finset.prod_eq_zero (Finset.mem_univ j₀) ?_
     rw [h0]; simp [j₀]
   have hinterp_zero : simplexLagrangeInterpFun refTriangle2D k p = 0 := by

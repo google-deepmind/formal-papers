@@ -104,6 +104,8 @@ $3$-semi-symmetric information measures for all $\alpha \in \mathbb{R} \setminus
   `ISBN 978-0-471-24195-9`
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless
   Systems*, Cambridge University Press, 2011. `ISBN 978-0-521-19681-9`
+* Eszter Gselmann, *Hyperstability of a functional equation*, arXiv:1307.0631 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

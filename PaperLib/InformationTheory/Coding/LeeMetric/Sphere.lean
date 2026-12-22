@@ -453,7 +453,7 @@ theorem exists_sdiff_leeSphereOne_of_leeNorm_le_two {ι : Type*} [Fintype ι] [D
 every nonzero codeword of `C` has Lee weight at least `3`. -/
 theorem three_le_leeNorm_of_leeSphereOne_add_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
     {q : ℕ} (hq : 2 ≤ q) (C : AddSubgroup (ι → ZMod q))
-    (hinj : Function.Injective (fun p : C × leeSphereOne ι q ↦ p.1.1 + p.2.1))
+    (hinj : Function.Injective (fun p : C × leeSphereOne ι q ↦ p.1.val + p.2.val))
     {c : ι → ZMod q} (hc : c ∈ C) (hc0 : c ≠ 0) :
     3 ≤ leeNorm c := by
   by_contra hlt
@@ -469,7 +469,7 @@ theorem three_le_leeNorm_of_leeSphereOne_add_injective {ι : Type*} [Fintype ι]
 private lemma leeSphereOne_add_injective_of_three_le_leeNorm {ι : Type*} [Fintype ι]
     [DecidableEq ι] {q : ℕ} (hq : 2 ≤ q) (C : AddSubgroup (ι → ZMod q))
     (hmin : ∀ c ∈ C, c ≠ 0 → 3 ≤ leeNorm c) :
-    Function.Injective (fun p : C × leeSphereOne ι q ↦ p.1.1 + p.2.1) := by
+    Function.Injective (fun p : C × leeSphereOne ι q ↦ p.1.val + p.2.val) := by
   have : NeZero q := ⟨by omega⟩
   rintro ⟨⟨c₁, hc1⟩, ⟨s₁, hs1⟩⟩ ⟨⟨c₂, hc2⟩, ⟨s₂, hs2⟩⟩ heq
   dsimp only at heq
@@ -519,7 +519,7 @@ noncomputable def leeSphereOneTilingEquiv {ι : Type*} [Fintype ι] [DecidableEq
     (hpack : Fintype.card C * (leeSphereOne ι q).card = q ^ Fintype.card ι) :
     C × leeSphereOne ι q ≃ (ι → ZMod q) :=
   have : NeZero q := ⟨by omega⟩
-  Equiv.ofBijective (fun p : C × leeSphereOne ι q ↦ p.1.1 + p.2.1)
+  Equiv.ofBijective (fun p : C × leeSphereOne ι q ↦ p.1.val + p.2.val)
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨leeSphereOne_add_injective_of_three_le_leeNorm hq C hmin, by
         simpa [Fintype.card_prod, Fintype.card_coe, Fintype.card_fun, ZMod.card] using hpack⟩)
@@ -531,7 +531,7 @@ theorem leeSphereOneTilingEquiv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hmin : ∀ c ∈ C, c ≠ 0 → 3 ≤ leeNorm c)
     (hpack : Fintype.card C * (leeSphereOne ι q).card = q ^ Fintype.card ι)
     (p : C × leeSphereOne ι q) :
-    leeSphereOneTilingEquiv hq C hmin hpack p = p.1.1 + p.2.1 := by
+    leeSphereOneTilingEquiv hq C hmin hpack p = p.1.val + p.2.val := by
   rw [leeSphereOneTilingEquiv, Equiv.ofBijective_apply]
 
 end SpherePacking

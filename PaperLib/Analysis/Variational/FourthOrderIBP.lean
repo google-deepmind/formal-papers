@@ -45,6 +45,11 @@ trigonometric-hyperbolic eigenmode calculus for `u'''' = μ⁴ u`.
 * `TauCeti.exists_smooth_hinged_piecewiseC4_witness`,
   `TauCeti.exists_hinged_piecewiseC4_shearJump_witness`,
   `TauCeti.exists_not_isPiecewiseC4On_and_not_isHingedOn`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Alexander Zuyev, Julia Kalosha, *Observer Design for a Flexible Structure with Distributed and
+  Point Sensors*, arXiv:2112.08737 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

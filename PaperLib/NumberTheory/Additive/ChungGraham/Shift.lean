@@ -56,6 +56,8 @@ All results are proved under standard Lean axioms.
   doi:10.1017/cbo9781107326019.
 * Jean-Paul Allouche and Jeffrey Shallit, *Automatic Sequences: Theory, Applications,
   Generalizations*, Cambridge University Press (2003), doi:10.1017/cbo9780511546563.
+* Rob Burns, *Shifting Zeckendorf and Chung-Graham representations*, arXiv:2507.06162 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

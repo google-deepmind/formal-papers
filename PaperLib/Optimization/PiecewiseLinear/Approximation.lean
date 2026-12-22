@@ -32,6 +32,12 @@ uniform $\delta$-approximation by `IntervalSubdivision.piecewiseLinear` and `Tau
   `Optimization.exists_intervalSubdivision_isAbsApproxOn_Icc`,
   `Optimization.exists_pwl_isAbsApproxOn_Icc`,
   `Optimization.exists_separable_pwl_isAbsApproxOn_box`.
+
+## References
+
+* Aloïs Duguet, Margarida Carvalho, Gabriele Dragotto, Sandra Ulrich Ngueveu, *Computing
+  Approximate Nash Equilibria for Integer Programming Games*, arXiv:2402.04250 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,8 @@ on `Set.Ici t₀` for every initial time `t₀ : ℝ`.
   `ISBN 978-1-4612-7020-1`.
 - Lawrence Perko, *Differential Equations and Dynamical Systems*, Springer-Verlag, New York, 2001,
   `doi:10.1007/978-1-4613-0003-8`, `ISBN 978-1-4612-6526-9`.
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -82,13 +84,9 @@ private lemma prodMatrixCLM_isInvertible_of_det_ne_zero {M : Matrix (Fin 2) (Fin
     (hdet : M.det ≠ 0) : (prodMatrixCLM M).IsInvertible := by
   have hm1 : M * M⁻¹ = 1 := Matrix.mul_nonsing_inv M (isUnit_iff_ne_zero.mpr hdet)
   have hm2 : M⁻¹ * M = 1 := Matrix.nonsing_inv_mul M (isUnit_iff_ne_zero.mpr hdet)
-  refine ⟨ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM M) (prodMatrixCLM M⁻¹)
-    (fun p ↦ by
-      change ((prodMatrixCLM M⁻¹).comp (prodMatrixCLM M)) p = p
-      rw [← prodMatrixCLM_mul, hm2, prodMatrixCLM_one, ContinuousLinearMap.id_apply])
-    (fun p ↦ by
-      change ((prodMatrixCLM M).comp (prodMatrixCLM M⁻¹)) p = p
-      rw [← prodMatrixCLM_mul, hm1, prodMatrixCLM_one, ContinuousLinearMap.id_apply]), rfl⟩
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap (prodMatrixCLM M) (prodMatrixCLM M⁻¹)
+    (by rw [← prodMatrixCLM_mul, hm1, prodMatrixCLM_one])
+    (by rw [← prodMatrixCLM_mul, hm2, prodMatrixCLM_one]), rfl⟩
 
 private lemma det_sub_one_ne_zero_of_abs_trace_lt {M : Matrix (Fin 2) (Fin 2) ℝ}
     (htr : |M.trace| < 1 + M.det) : (M - 1).det ≠ 0 := by
@@ -222,25 +220,25 @@ theorem exists_analyticOnNhd_asymptoticallyStable_periodic_branch
   -- Step 1: Picard flow around the reference periodic orbit on `[0, T]`.
   let F : ℝ × P × (ℝ × ℝ) → (ℝ × ℝ) := fun q ↦ f q.1 q.2.1 q.2.2
   let γ₀ : C(Icc (0 : ℝ) T, ℝ × ℝ) :=
-    ⟨fun t : Icc (0 : ℝ) T ↦ xStar t, hxStar_per.continuous.comp continuous_subtype_val⟩
+    ⟨fun t : Icc (0 : ℝ) T ↦ xStar t, hxStar_per.continuous.comp continuous_subtypeVal⟩
   have hγ₀_int : ∀ t : Icc (0 : ℝ) T,
       γ₀ t = xStar 0 + ∫ s in (0 : ℝ)..(t : ℝ), F (s, p₀, γ₀ (projIcc 0 T hT.le s)) := fun t ↦ by
     have hcont : ContinuousOn (fun s : ℝ ↦ F (s, p₀, xStar s)) (Icc 0 (t : ℝ)) :=
       hf_an.continuousOn.comp
         (continuous_id.prodMk (continuous_const.prodMk hxStar_per.continuous)).continuousOn
-        fun s hs ↦ hxStar_U s ⟨hs.1, hs.2.trans t.2.2⟩
+        fun s hs ↦ hxStar_U s ⟨hs.1, hs.2.trans t.property.2⟩
     have hcongr : ∫ s in (0 : ℝ)..(t : ℝ), F (s, p₀, γ₀ (projIcc 0 T hT.le s)) =
         ∫ s in (0 : ℝ)..(t : ℝ), F (s, p₀, xStar s) :=
       intervalIntegral.integral_congr fun s hs ↦ by
         dsimp [γ₀]
-        rw [projIcc_of_mem hT.le (uIcc_subset_Icc (left_mem_Icc.mpr hT.le) t.2 hs)]
+        rw [projIcc_of_mem hT.le (uIcc_subset_Icc (left_mem_Icc.mpr hT.le) t.property hs)]
     rw [hcongr, intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun s _ ↦ hxStar_per.2 s) (hcont.intervalIntegrable_of_Icc t.2.1)]
+      (fun s _ ↦ hxStar_per.2 s) (hcont.intervalIntegrable_of_Icc t.property.1)]
     simp [γ₀]
   obtain ⟨W, hW_open, hbase_W, Φ, hΦ_an, hΦ_eq_γ₀, hΦ_U, hΦ_int, hΦ_deriv, hΦ_uniq,
       hΦ_eval_an, hspatial_var, _⟩ :=
     exists_analyticOnNhd_nonaut_picard_flow hT.le (left_mem_Icc.mpr hT.le) hU hf_an
-      p₀ (xStar 0) γ₀ (fun t ↦ hxStar_U t.1 t.2) hγ₀_int
+      p₀ (xStar 0) γ₀ (fun t ↦ hxStar_U t.val t.property) hγ₀_int
   -- Step 2: Period-`T` displacement map `G` and invertibility of `D_z G(p₀, xStar 0) = M₀ - I`.
   let Tpt : Icc (0 : ℝ) T := ⟨T, right_mem_Icc.mpr hT.le⟩
   let G : P × (ℝ × ℝ) → (ℝ × ℝ) := fun q ↦ Φ q Tpt - q.2
@@ -260,16 +258,7 @@ theorem exists_analyticOnNhd_asymptoticallyStable_periodic_branch
       (fun q : (ℝ × P) × (ℝ × ℝ) ↦ fderiv ℝ (fun z ↦ f q.1.1 q.1.2 z) q.2)
       {q : (ℝ × P) × (ℝ × ℝ) | (q.1.1, q.1.2, q.2) ∈ U} := by
     let e : ((ℝ × P) × (ℝ × ℝ)) ≃L[ℝ] (ℝ × P × (ℝ × ℝ)) :=
-      ContinuousLinearEquiv.equivOfInverse
-        { toFun := fun q ↦ (q.1.1, q.1.2, q.2)
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl
-          cont := by fun_prop }
-        { toFun := fun q ↦ ((q.1, q.2.1), q.2.2)
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl
-          cont := by fun_prop }
-        (fun ⟨⟨_, _⟩, _⟩ ↦ rfl) (fun ⟨_, _, _⟩ ↦ rfl)
+      ContinuousLinearEquiv.prodAssoc ℝ ℝ P (ℝ × ℝ)
     have hU' : IsOpen {q : (ℝ × P) × (ℝ × ℝ) | (q.1.1, q.1.2, q.2) ∈ U} := hU.preimage e.continuous
     have hg : ContDiffOn ℝ 1
         (Function.uncurry fun a : ℝ × P ↦ fun z : ℝ × ℝ ↦ f a.1 a.2 z)
@@ -278,11 +267,11 @@ theorem exists_analyticOnNhd_asymptoticallyStable_periodic_branch
     exact continuousOn_fderiv_snd_uncurry hU' hg
   have hA₀_cont : Continuous A₀ :=
     continuous_variationalMatrix hcont_dz
-      (((continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).prodMk
+      (((continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).prodMk
         continuous_const).prodMk
         (hxStar_per.continuous.comp
-          (continuous_subtype_val.comp (continuous_projIcc (h := hT.le)))))
-      fun t ↦ hxStar_U _ (projIcc 0 T hT.le t).2
+          (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le)))))
+      fun t ↦ hxStar_U _ (projIcc 0 T hT.le t).property
   have hpartial_G : fderiv ℝ G (p₀, xStar 0) ∘L ContinuousLinearMap.inr ℝ P (ℝ × ℝ) =
       prodMatrixCLM (TauCeti.monodromyOp A₀ T 0 - 1) := by
     have hdiff_Φ : DifferentiableAt ℝ (fun z ↦ Φ (p₀, z) Tpt) (xStar 0) :=
@@ -349,22 +338,24 @@ theorem exists_analyticOnNhd_asymptoticallyStable_periodic_branch
       let vec := fderiv ℝ (fun z ↦ f (projIcc 0 T hT.le t) p z)
         (Φ (p, z₀ p) (projIcc 0 T hT.le t)) (if j = 0 then (1, 0) else (0, 1))
       if i = 0 then vec.1 else vec.2
-  have hA_branch_cont : Continuous (Function.uncurry fun p : W₀ ↦ A_branch p.1) := by
+  have hA_branch_cont : Continuous (Function.uncurry fun p : W₀ ↦ A_branch p.val) := by
     have hz_cont_W₀ : ContinuousOn z₀ W₀ :=
       fun p hp ↦ (hW₀_sub hp).1.continuousAt.continuousWithinAt
     have hΦ_cont_W₀ : ContinuousOn (fun p : P ↦ Φ (p, z₀ p)) W₀ :=
       hΦ_an.continuousOn.comp (continuousOn_id.prodMk hz_cont_W₀) fun p hp ↦ (hW₀_sub hp).2
     have heval_cont : Continuous (fun q : W₀ × ℝ ↦
-        (((projIcc 0 T hT.le q.2 : ℝ), q.1.1), Φ (q.1.1, z₀ q.1.1) (projIcc 0 T hT.le q.2))) :=
-      ((continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).comp continuous_snd |>.prodMk
-        (continuous_subtype_val.comp continuous_fst)).prodMk
+        (((projIcc 0 T hT.le q.2 : ℝ), q.1.val), Φ (q.1.val, z₀ q.1.val)
+            (projIcc 0 T hT.le q.2))) :=
+      ((continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).comp continuous_snd |>.prodMk
+        (continuous_subtypeVal.comp continuous_fst)).prodMk
         (Continuous.eval
-          (hΦ_cont_W₀.comp_continuous (continuous_subtype_val.comp continuous_fst) fun q ↦ q.1.2)
+          (hΦ_cont_W₀.comp_continuous
+              (continuous_subtypeVal.comp continuous_fst) fun q ↦ q.1.property)
           ((continuous_projIcc (h := hT.le)).comp continuous_snd))
     exact continuous_variationalMatrix hcont_dz heval_cont fun q ↦
-      hΦ_U (q.1.1, z₀ q.1.1) (hW₀_sub q.1.2).2 (projIcc 0 T hT.le q.2)
+      hΦ_U (q.1.val, z₀ q.1.val) (hW₀_sub q.1.property).2 (projIcc 0 T hT.le q.2)
   have hmon_cont : ContinuousAt (fun p : P ↦ TauCeti.monodromyOp (A_branch p) T 0) p₀ := by
-    have hdys : Continuous (fun p : W₀ ↦ TauCeti.dysonSeriesLeft (A_branch p.1) T) :=
+    have hdys : Continuous (fun p : W₀ ↦ TauCeti.dysonSeriesLeft (A_branch p.val) T) :=
       (TauCeti.continuous_parametric_dysonSeriesLeft hA_branch_cont).comp
         (continuous_id.prodMk continuous_const)
     have hcont_on : ContinuousOn (fun p : P ↦ TauCeti.dysonSeriesLeft (A_branch p) T) W₀ :=
@@ -440,7 +431,7 @@ theorem exists_analyticOnNhd_asymptoticallyStable_periodic_branch
         if i = 0 then vec.1 else vec.2) = A_branch p := by
       ext t i j
       have hxp_t : x p (projIcc 0 T hT.le t) = Φ (p, z₀ p) (projIcc 0 T hT.le t) := by
-        simpa using hx_eq (projIcc 0 T hT.le t).2
+        simpa using hx_eq (projIcc 0 T hT.le t).property
       simp [A_branch, hxp_t]
     have hstab_p : ∀ t₀ : ℝ, IsNonautAsymptoticallyStableOn (fun t ↦ f t p) (x p) t₀ :=
       fun t₀ ↦ isNonautAsymptoticallyStableOn_of_monodromy_schurCohn hT hUp_open hfp_c1

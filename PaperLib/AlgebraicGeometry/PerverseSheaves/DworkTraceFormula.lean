@@ -801,9 +801,9 @@ theorem sum_teichLift_pow_finFieldUnits {p r : ℕ} [hp : Fact p.Prime] (hr : 1 
       if (p ^ r - 1) ∣ k then ((p ^ r - 1 : ℕ) : ℂ_[p]) else 0 := by
   classical
   have hpr : 2 ≤ p ^ r := by
-    calc 2 ≤ p := hp.1.two_le
+    calc 2 ≤ p := hp.out.two_le
       _ = p ^ 1 := (pow_one p).symm
-      _ ≤ p ^ r := Nat.pow_le_pow_right hp.1.pos hr
+      _ ≤ p ^ r := Nat.pow_le_pow_right hp.out.pos hr
   have hpos : 0 < p ^ r - 1 := by omega
   split_ifs with hdvd
   · rcases hdvd with ⟨m, rfl⟩
@@ -940,11 +940,11 @@ theorem pow_mul_torusHypersurfaceCount_eq {p a m n : ℕ} [hp : Fact p.Prime]
   have hcard_N : torusHypersurfaceCount p a f m = U0.card := by
     let e : {x : Fin n → ResField p //
         (∀ i, x i ∈ finFieldUnits p (a * m)) ∧ MvPolynomial.eval x f = 0} ≃ U0 :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr
-          ⟨Fintype.mem_piFinset.mpr x.2.1, x.2.2⟩⟩
-        invFun := fun x ↦ ⟨x.1,
-          ⟨Fintype.mem_piFinset.mp (Finset.mem_filter.mp x.2).1,
-            (Finset.mem_filter.mp x.2).2⟩⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr
+          ⟨Fintype.mem_piFinset.mpr x.property.1, x.property.2⟩⟩
+        invFun := fun x ↦ ⟨x.val,
+          ⟨Fintype.mem_piFinset.mp (Finset.mem_filter.mp x.property).1,
+            (Finset.mem_filter.mp x.property).2⟩⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl }
     rw [torusHypersurfaceCount, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -991,7 +991,7 @@ theorem pow_mul_torusHypersurfaceCount_eq {p a m n : ℕ} [hp : Fact p.Prime]
       rw [Finset.sum_congr rfl h2, Finset.sum_const, nsmul_eq_mul]
   have hcard_add : U0.card + (U.filter fun x ↦ ¬ MvPolynomial.eval x f = 0).card = U.card :=
     Finset.card_filter_add_card_filter_not _
-  have h1_le : 1 ≤ p ^ (a * m) := Nat.one_le_pow _ _ hp.1.pos
+  have h1_le : 1 ≤ p ^ (a * m) := Nat.one_le_pow _ _ hp.out.pos
   have hqm_cast : ((p ^ (a * m) - 1 : ℕ) : ℂ_[p]) = (p ^ a : ℂ_[p]) ^ m - 1 := by
     rw [Nat.cast_sub h1_le, Nat.cast_one, pow_mul, Nat.cast_pow, Nat.cast_pow]
   have hU_cast : (U.card : ℂ_[p]) = ((p ^ a : ℂ_[p]) ^ m - 1) ^ n := by
@@ -1144,7 +1144,7 @@ theorem dworkExpSum_eq_trace {p a m n : ℕ} [hp : Fact p.Prime] (ha : 1 ≤ a) 
           rowFinPow (dworkMatrix (p ^ a) (dworkPolySeries p a f))
             (fun u ↦ mvBox ((p ^ a) • u)) m u u := by
   have ham : 1 ≤ a * m := Nat.mul_pos ha hm
-  have hq : 1 ≤ p ^ a := Nat.one_le_pow a p hp.1.pos
+  have hq : 1 ≤ p ^ a := Nat.one_le_pow a p hp.out.pos
   have hσ₀ := dworkPolyDecay_pos p a f
   have hσ₁ := dworkPolyDecay_lt_one p a f
   have hF := norm_dworkPolySeries_le p a f
@@ -1175,9 +1175,9 @@ theorem dworkExpSum_eq_trace {p a m n : ℕ} [hp : Fact p.Prime] (ha : 1 ≤ a) 
     rw [← Finset.mul_sum, sum_mvMonomial_teichLift_units ham w]
   rw [hfactor]
   have hQ_ge : 2 ≤ p ^ (a * m) := by
-    calc 2 ≤ p := hp.1.two_le
+    calc 2 ≤ p := hp.out.two_le
       _ = p ^ 1 := (pow_one p).symm
-      _ ≤ p ^ (a * m) := Nat.pow_le_pow_right hp.1.pos ham
+      _ ≤ p ^ (a * m) := Nat.pow_le_pow_right hp.out.pos ham
   have hQm1_pos : 0 < p ^ (a * m) - 1 := by omega
   let g : (Fin (n + 1) → ℕ) → (Fin (n + 1) → ℕ) := fun u ↦ (p ^ (a * m) - 1) • u
   have hg_inj : Function.Injective g := fun u₁ u₂ h ↦ by
@@ -1195,7 +1195,7 @@ theorem dworkExpSum_eq_trace {p a m n : ℕ} [hp : Fact p.Prime] (ha : 1 ≤ a) 
     ext i; exact Nat.mul_div_cancel' (hdvd i))
   rw [← htsum]
   have hqm_cast : ((p ^ (a * m) - 1 : ℕ) : ℂ_[p]) = (p ^ a : ℂ_[p]) ^ m - 1 := by
-    rw [Nat.cast_sub (Nat.one_le_pow _ _ hp.1.pos), Nat.cast_one, pow_mul,
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ hp.out.pos), Nat.cast_one, pow_mul,
       Nat.cast_pow, Nat.cast_pow]
   have hdiag : ∀ u : Fin (n + 1) → ℕ,
       Fm (g u) * (if ∀ i, (p ^ (a * m) - 1) ∣ (g u) i then
@@ -1311,9 +1311,9 @@ theorem exists_entire_quotient_torusHypersurface {p a n : ℕ} [hp : Fact p.Prim
           (Rat.castHom ℂ_[p]) = H := by
   let q : ℕ := p ^ a
   have hq2 : 2 ≤ q := by
-    calc 2 ≤ p := hp.1.two_le
+    calc 2 ≤ p := hp.out.two_le
       _ = p ^ 1 := (pow_one p).symm
-      _ ≤ p ^ a := Nat.pow_le_pow_right hp.1.pos ha
+      _ ≤ p ^ a := Nat.pow_le_pow_right hp.out.pos ha
   let F := dworkPolySeries p a f
   let A := dworkMatrix q F
   let supp : (Fin (n + 1) → ℕ) → Finset (Fin (n + 1) → ℕ) := fun u ↦ mvBox (q • u)
@@ -1445,7 +1445,7 @@ theorem exists_entire_quotient_torusHypersurface {p a n : ℕ} [hp : Fact p.Prim
       ring
   have hqC_ne : qC ≠ 0 := by
     dsimp only [qC]
-    exact pow_ne_zero a (Nat.cast_ne_zero.mpr hp.1.ne_zero)
+    exact pow_ne_zero a (Nat.cast_ne_zero.mpr hp.out.ne_zero)
   refine ⟨PowerSeries.rescale qC⁻¹ G₁, PowerSeries.rescale qC⁻¹ H₁, ?_,
     hG₁_ent.rescale qC⁻¹, hH₁_ent.rescale qC⁻¹, ?_⟩
   · rw [constantCoeff_rescale, hG₁_const]

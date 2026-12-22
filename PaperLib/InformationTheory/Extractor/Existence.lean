@@ -44,6 +44,11 @@ randomness extractors on finite alphabets and bitstring domains:
 - `exists_nontrivial_weakExtractor_witness`, `exists_nontrivial_avgStrongExtractor_witness`,
   `exists_nontrivial_bitstring_strongExtractor_witness`,
   `exists_nontrivial_bitstring_strongExtractor_seed_witness`.
+
+## References
+
+* Swastik Kopparty, Vishvajeet N, *Extracting Mergers and Projections of Partitions*,
+  arXiv:2306.16915 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,9 +140,9 @@ private lemma exists_good_function_of_hoeffding {α β γ ι : Type*}
     refine (measureReal_mono hsub).trans (hhoef.trans_eq ?_)
     rw [hdenom, div_inv_eq_mul]; congr 2; ring
   have hunion : P.real (⋃ p ∈ idx, bad p) < 1 := by
-    have hbi : (⋃ p ∈ idx, bad p) = ⋃ p : idx, bad p.1 := by ext f; simp
-    calc P.real (⋃ p ∈ idx, bad p) = P.real (⋃ p : idx, bad p.1) := by rw [hbi]
-      _ ≤ ∑ p : idx, P.real (bad p.1) := measureReal_iUnion_fintype_le _
+    have hbi : (⋃ p ∈ idx, bad p) = ⋃ p : idx, bad p.val := by ext f; simp
+    calc P.real (⋃ p ∈ idx, bad p) = P.real (⋃ p : idx, bad p.val) := by rw [hbi]
+      _ ≤ ∑ p : idx, P.real (bad p.val) := measureReal_iUnion_fintype_le _
       _ = ∑ p ∈ idx, P.real (bad p) := Finset.sum_attach idx (fun p ↦ P.real (bad p))
       _ ≤ ∑ _p ∈ idx, (2 * Real.exp (-2 * (K : ℝ) * (Fintype.card β : ℝ) * ε ^ 2)) :=
           Finset.sum_le_sum hprob_each
@@ -716,7 +721,7 @@ private lemma sum_choose_sub_ge {γ : Type*} [Fintype γ] {N C : ℕ} (hK : 2 �
   obtain ⟨g, hg_sum, hg_bal, hg_le⟩ :=
     exists_balanced_sum_choose_sub_le (K := Fintype.card γ) (by omega) f hf
   calc Fintype.card γ * N.choose (Fintype.card γ)
-      = ∑ _z : γ, N.choose (Fintype.card γ) := by simp [Finset.sum_const, smul_eq_mul]
+      = ∑ _z : γ, N.choose (Fintype.card γ) := by simp [Finset.sum_const]
     _ ≤ ∑ z : γ, C * (N - g z).choose (Fintype.card γ) :=
         Finset.sum_le_sum fun z _ ↦ hbound g hg_sum hg_bal z
     _ = C * ∑ z : γ, (N - g z).choose (Fintype.card γ) := (Finset.mul_sum _ _ _).symm
@@ -728,7 +733,7 @@ private lemma balanced_part_le_div_of_dvd {γ : Type*} [Fintype γ] {N : ℕ}
   by_contra! hgt
   have hsum_gt : N < ∑ b : γ, g b := calc
     N = Fintype.card γ * (N / Fintype.card γ) := (Nat.mul_div_cancel' hdvd).symm
-    _ = ∑ _b : γ, (N / Fintype.card γ) := by simp [Finset.sum_const, smul_eq_mul]
+    _ = ∑ _b : γ, (N / Fintype.card γ) := by simp [Finset.sum_const]
     _ < ∑ b : γ, g b :=
         Finset.sum_lt_sum (fun b _ ↦ by have := hg_bal z b; omega) ⟨z, Finset.mem_univ z, hgt⟩
   omega
@@ -742,7 +747,7 @@ private lemma balanced_part_le_div_add_one {γ : Type*} [Fintype γ] {N : ℕ}
   have hsum_gt : N < ∑ b : γ, g b := by
     have hmod := Nat.mod_lt N hγ_pos; have hdiv := Nat.div_add_mod N (Fintype.card γ)
     calc N < Fintype.card γ * (N / Fintype.card γ + 1) := by nlinarith
-      _ = ∑ _b : γ, (N / Fintype.card γ + 1) := by simp [Finset.sum_const, smul_eq_mul]
+      _ = ∑ _b : γ, (N / Fintype.card γ + 1) := by simp [Finset.sum_const]
       _ ≤ ∑ b : γ, g b := Finset.sum_le_sum fun b _ ↦ by have := hg_bal z b; omega
   omega
 
@@ -1015,7 +1020,7 @@ private lemma mul_exp_neg_lt_one_of_le_pow {C : ℝ} {n : ℕ} (hn : 1 ≤ n)
     (hC : C ≤ (2.7 : ℝ) ^ n) : C * Real.exp (-(n : ℝ)) < 1 := by
   have hpow : (2.7 : ℝ) ^ n < (Real.exp 1) ^ n :=
     pow_lt_pow_left₀ (lt_trans (by norm_num) Real.exp_one_gt_d9) (by norm_num) (by omega)
-  rw [← Real.exp_nat_mul, mul_one] at hpow
+  rw [← Real.exp_natCast_mul, mul_one] at hpow
   rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos n)]; exact hC.trans_lt hpow
 
 /-- Concrete `[Nontrivial]` witness instantiating `exists_isWeakExtractor_of_exp_lt` on

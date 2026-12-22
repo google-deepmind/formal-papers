@@ -107,11 +107,11 @@ namespace Homotopy
 noncomputable def toHomHomotopy {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) :
     AInfinityHom.Homotopy ℱ.toAInfinityHom (ℱ.toTargetHom hobj) :=
-  H.1
+  H.val
 
 /-- Defining equality of `Homotopy.toHomHomotopy`. -/
 theorem toHomHomotopy_def {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
-    (H : ℱ.Homotopy hobj) : H.toHomHomotopy = H.1 :=
+    (H : ℱ.Homotopy hobj) : H.toHomHomotopy = H.val :=
   (rfl)
 
 /-- The bar homotopy on reduced tensor words. -/
@@ -119,36 +119,36 @@ noncomputable def barHomotopy {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ
     (H : ℱ.Homotopy hobj) :
     ReducedTensorWords R (TotalHom R C) →ₗ[R]
       ReducedTensorWords R (TotalHom R (InducedQuiver D ℱ.obj)) :=
-  H.1.barHomotopy
+  H.val.barHomotopy
 
 /-- Defining equality of `Homotopy.barHomotopy`. -/
 theorem barHomotopy_def {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
-    (H : ℱ.Homotopy hobj) : H.barHomotopy = H.1.barHomotopy :=
+    (H : ℱ.Homotopy hobj) : H.barHomotopy = H.val.barHomotopy :=
   (rfl)
 
 /-- The suspended Taylor map of a functor homotopy. -/
 noncomputable def taylor {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) :
     ReducedTensorWords R (TotalHom R C) →ₗ[R] TotalHom R (InducedQuiver D ℱ.obj) :=
-  H.1.taylor
+  H.val.taylor
 
 /-- Defining equality of `Homotopy.taylor`. -/
 theorem taylor_def {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
-    (H : ℱ.Homotopy hobj) : H.taylor = H.1.taylor :=
+    (H : ℱ.Homotopy hobj) : H.taylor = H.val.taylor :=
   (rfl)
 
 /-- The Taylor map of a functor homotopy is word-path-compatible along `InducedQuiver.mk`. -/
 theorem isWordPathCompatible_taylor {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) :
     IsWordPathCompatible (InducedQuiver.mk (F := ℱ.obj)) H.taylor :=
-  H.2
+  H.property
 
 /-- The Taylor map of a functor homotopy has suspended degree `-1`. -/
 theorem isHomogeneous_taylor {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) :
     LinearMap.IsHomogeneous H.taylor (gradedPiece (ℬ.grading.shift 1))
       ((𝒞.induced ℱ.obj).grading.shift 1).piece (-1) :=
-  H.1.isHomogeneous_taylor
+  H.val.isHomogeneous_taylor
 
 /-- Functor homotopies between the same parallel functors are determined by their Taylor maps. -/
 @[ext]
@@ -160,7 +160,7 @@ private theorem bounding_diff_iff {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj :
     (T : ℱ.reducedTransformationCochains hobj (-1)) :
     ℱ.reducedTransformationDifferential hobj (-1) T = ℱ.barMapSubBarMapCochain hobj ↔
       (AInfinityHom.reducedTransformationDifferential ℱ.toAInfinityHom (ℱ.toTargetHom hobj) (-1)
-          T.1 :
+          T.val :
           ReducedTensorWords R (TotalHom R C) →ₗ[R]
             ReducedTensorWords R (TotalHom R (InducedQuiver D ℱ.obj))) =
         ℱ.toAInfinityHom.barMap - (ℱ.toTargetHom hobj).barMap := by
@@ -174,12 +174,13 @@ noncomputable def equivCochains {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} (hobj : �
       {T : ℱ.reducedTransformationCochains hobj (-1) //
         ℱ.reducedTransformationDifferential hobj (-1) T = ℱ.barMapSubBarMapCochain hobj} :=
   (AInfinityHom.Homotopy.equivCochains.subtypeEquiv
-    (q := fun S ↦ S.1 ∈ ℱ.reducedTransformationCochains hobj (-1)) fun h ↦ by
+    (q := fun S ↦ S.val ∈ ℱ.reducedTransformationCochains hobj (-1)) fun h ↦ by
       rw [mem_reducedTransformationCochains_iff,
         AInfinityHom.reducedTransformationCochains.taylor_def,
         AInfinityHom.Homotopy.coe_equivCochains, ← AInfinityHom.Homotopy.taylor_def]).trans
-    { toFun := fun S ↦ ⟨⟨S.1.1, S.2⟩, (bounding_diff_iff ⟨S.1.1, S.2⟩).2 S.1.2⟩
-      invFun := fun T ↦ ⟨⟨T.1.1, (bounding_diff_iff T.1).1 T.2⟩, T.1.2⟩
+    { toFun := fun S ↦ ⟨⟨S.val.val, S.property⟩,
+        (bounding_diff_iff ⟨S.val.val, S.property⟩).2 S.val.property⟩
+      invFun := fun T ↦ ⟨⟨T.val.val, (bounding_diff_iff T.val).1 T.property⟩, T.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -188,12 +189,12 @@ noncomputable def equivCochains {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} (hobj : �
 @[simp, grind =]
 theorem coe_equivCochains {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) :
-    (((Homotopy.equivCochains hobj H).1 :
+    (((Homotopy.equivCochains hobj H).val :
         AInfinityHom.reducedTransformationCochains ℱ.toAInfinityHom (ℱ.toTargetHom hobj) (-1)) :
       ReducedTensorWords R (TotalHom R C) →ₗ[R]
         ReducedTensorWords R (TotalHom R (InducedQuiver D ℱ.obj))) =
       H.barHomotopy :=
-  AInfinityHom.Homotopy.coe_equivCochains H.1
+  AInfinityHom.Homotopy.coe_equivCochains H.val
 
 /-- The bar homotopy of `(equivCochains hobj).symm T` is the underlying linear map of `T`. -/
 @[simp, grind =]
@@ -201,12 +202,13 @@ theorem barHomotopy_equivCochains_symm {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {h
     (T : {T : ℱ.reducedTransformationCochains hobj (-1) //
       ℱ.reducedTransformationDifferential hobj (-1) T = ℱ.barMapSubBarMapCochain hobj}) :
     ((Homotopy.equivCochains hobj).symm T).barHomotopy =
-      ((T.1 :
+      ((T.val :
           AInfinityHom.reducedTransformationCochains ℱ.toAInfinityHom (ℱ.toTargetHom hobj) (-1)) :
         ReducedTensorWords R (TotalHom R C) →ₗ[R]
           ReducedTensorWords R (TotalHom R (InducedQuiver D ℱ.obj))) := by
   rw [barHomotopy_def]
-  exact AInfinityHom.Homotopy.barHomotopy_equivCochains_symm ⟨T.1.1, (bounding_diff_iff T.1).1 T.2⟩
+  exact AInfinityHom.Homotopy.barHomotopy_equivCochains_symm
+    ⟨T.val.val, (bounding_diff_iff T.val).1 T.property⟩
 
 /-! #### Unary Hom component and chain-homotopy relation -/
 
@@ -215,14 +217,14 @@ noncomputable def homComponent {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : �
     (H : ℱ.Homotopy hobj) (X Y : C) :
     homModule (R := R) X Y →ₗ[R] homModule (R := R) (ℱ.obj X) (ℱ.obj Y) :=
   homProjection (R := R) (C := InducedQuiver D ℱ.obj) ⟨X⟩ ⟨Y⟩ ∘ₗ
-    H.1.linearHomotopy ∘ₗ homInclusion X Y
+    H.val.linearHomotopy ∘ₗ homInclusion X Y
 
 /-- Evaluation formula for the unary Hom component `H.homComponent X Y`. -/
 theorem homComponent_apply {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) (X Y : C) (f : homModule (R := R) X Y) :
     H.homComponent X Y f =
       homProjection (R := R) (C := InducedQuiver D ℱ.obj) ⟨X⟩ ⟨Y⟩
-        (H.1.linearHomotopy (homInclusion X Y f)) :=
+        (H.val.linearHomotopy (homInclusion X Y f)) :=
   (rfl)
 
 /-- Including the unary Hom component of `H` into the induced total module recovers the linear
@@ -231,7 +233,7 @@ homotopy of the underlying `A∞` algebra homotopy. -/
 theorem homInclusion_homComponent {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}
     (H : ℱ.Homotopy hobj) (X Y : C) (f : homModule (R := R) X Y) :
     homInclusion (R := R) (C := InducedQuiver D ℱ.obj) ⟨X⟩ ⟨Y⟩ (H.homComponent X Y f) =
-      H.1.linearHomotopy (homInclusion X Y f) := by
+      H.val.linearHomotopy (homInclusion X Y f) := by
   rw [homComponent_apply, AInfinityHom.Homotopy.linearHomotopy_apply]
   exact homInclusion_homProjection_of_mem_range
     (H.isWordPathCompatible_taylor.mem_range_of_mem_composableWords
@@ -244,7 +246,7 @@ theorem homComponent_mem {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj 
     H.homComponent X Y f ∈ (grading (R := R) (ℱ.obj X) (ℱ.obj Y)).piece (p - 1) := by
   have ha : homInclusion X Y f ∈ ℬ.grading.piece p := by
     rwa [ℬ.grading_eq, homInclusion_mem_totalGrading_piece_iff]
-  have hh := H.1.linearHomotopy_mem ha
+  have hh := H.val.linearHomotopy_mem ha
   rwa [(𝒞.induced ℱ.obj).grading_eq, ← H.homInclusion_homComponent X Y f,
     homInclusion_mem_totalGrading_piece_iff] at hh
 
@@ -261,7 +263,7 @@ theorem map_sub_transportHom_map {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : 
     AInfinityCategory.homInclusion_homDifferential, AInfinityAlgebra.differential_apply,
     H.homInclusion_homComponent, H.homInclusion_homComponent,
     ℬ.homInclusion_homDifferential, AInfinityAlgebra.differential_apply]
-  exact H.1.linearPart_sub_linearPart (homInclusion X Y f)
+  exact H.val.linearPart_sub_linearPart (homInclusion X Y f)
 
 /-- Specialization of the chain-homotopy equation when `ℱ` and `𝒢` share the exact same object map
 `F`. -/
@@ -341,7 +343,7 @@ private noncomputable def liftWordMap {F : C → D} (E₀ : B → C)
     (t : ReducedTensorWords R (TotalHom R C) →ₗ[R] TotalHom R (InducedQuiver D F)) :
     ReducedTensorWords R (TotalHom R (InducedQuiver C E₀)) →ₗ[R]
       TotalHom R (InducedQuiver D (F ∘ E₀)) :=
-  DirectSum.toModule R _ _ fun n ↦ PiTensorProduct.lift (liftWordMapComponent E₀ t n.1)
+  DirectSum.toModule R _ _ fun n ↦ PiTensorProduct.lift (liftWordMapComponent E₀ t n.val)
 
 omit [GradedLinearQuiver.{u₀, v₀, w} R B] in
 private theorem liftWordMap_of_tprod_of_composable {F : C → D} (E₀ : B → C)
@@ -485,34 +487,34 @@ theorem totalHomMap_inducedHom_taylor (ℰ : AInfinityFunctor ℬ 𝒞) (E₀ : 
     (fun r x hx ↦ by simp only [map_smul, hx]) hw
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
   let X_chain : Fin (m + 2) → InducedQuiver C E₀ := fun k ↦
-    if k.1 = 0 then a m else b (m + 1 - k.1)
-  have hcast (i : Fin (m + 1)) : X_chain i.rev.castSucc = a i.1 := by
+    if k.val = 0 then a m else b (m + 1 - k.val)
+  have hcast (i : Fin (m + 1)) : X_chain i.rev.castSucc = a i.val := by
     simp only [X_chain, Fin.val_castSucc, Fin.val_rev]
-    by_cases hi : m + 1 - (i.1 + 1) = 0
+    by_cases hi : m + 1 - (i.val + 1) = 0
     · rw [ite_eq_left hi]
       exact congrArg a (by omega)
     · rw [ite_eq_right hi]
-      have h1 : m + 1 - (m + 1 - (i.1 + 1)) = i.1 + 1 := by omega
-      simpa only [h1] using hab.eq i.1 (by omega)
-  have hsucc (i : Fin (m + 1)) : X_chain i.rev.succ = b i.1 := by
+      have h1 : m + 1 - (m + 1 - (i.val + 1)) = i.val + 1 := by omega
+      simpa only [h1] using hab.eq i.val (by omega)
+  have hsucc (i : Fin (m + 1)) : X_chain i.rev.succ = b i.val := by
     simp only [X_chain, Fin.val_succ, Fin.val_rev]
     rw [ite_eq_right (by omega)]
     exact congrArg b (by omega)
   have hz_twist (i : Fin (m + 1)) :
-      ((ℬ.induced E₀).grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.1) (z i.1)) ∈
+      ((ℬ.induced E₀).grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.val) (z i.val)) ∈
         LinearMap.range (homInclusion (R := R) (X_chain i.rev.castSucc) (X_chain i.rev.succ)) := by
     rw [hcast i, hsucc i, (ℬ.induced E₀).grading_eq]
-    exact koszulTwist_mem_range_homInclusion _ (hz i.1 i.isLt)
+    exact koszulTwist_mem_range_homInclusion _ (hz i.val i.isLt)
   choose g' hg' using hz_twist
   have hword_eq :
       (fun i : Fin (m + 1) ↦ z i) =
-        fun i : Fin (m + 1) ↦ (ℬ.induced E₀).grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.1)
+        fun i : Fin (m + 1) ↦ (ℬ.induced E₀).grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.val)
           (homInclusion (X_chain i.rev.castSucc) (X_chain i.rev.succ) (g' i)) := by
     funext i
     rw [hg' i, InternalGrading.koszulTwist_koszulTwist]
   have hword_map_eq :
       (fun i : Fin (m + 1) ↦ totalHomMap R E₀ (z i)) =
-        fun i : Fin (m + 1) ↦ ℬ.grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.1)
+        fun i : Fin (m + 1) ↦ ℬ.grading.koszulTwist (((m + 1 : ℕ) : ℤ) - 1 - i.val)
           (homInclusion (E₀ (X_chain i.rev.castSucc).obj)
             (E₀ (X_chain i.rev.succ).obj) (g' i)) := by
     funext i
@@ -603,24 +605,24 @@ private noncomputable def inducedHomotopyMk {F : C → D}
     dsimp only [barH]
     rw [(ℬ.induced E₀).grading_eq]
     exact hℱ_t.gradedCoderivAlong_mem_composableWords h𝒢_t htH 1 1 hw
-  have hH_mem : H.1.barHomotopy (ReducedTensorWords.map (R := R) (totalHomMap R E₀) w) ∈
+  have hH_mem : H.val.barHomotopy (ReducedTensorWords.map (R := R) (totalHomMap R E₀) w) ∈
       composableWords R (⟨E₀ X.obj⟩ : InducedQuiver D F) ⟨E₀ Y.obj⟩ :=
     coderivationAlong_mem_composableWords ℱ'.toAInfinityHom.isCoalgHom_barMap
       𝒢'.toAInfinityHom.isCoalgHom_barMap
       (ℱ'.toAInfinityHom.taylor_def ▸ ℱ'.isWordPathCompatible_taylor)
       (𝒢'.toAInfinityHom.taylor_def ▸ 𝒢'.isWordPathCompatible_taylor)
-      (ℬ.grading_eq ▸ H.1.isGradedCoderivationAlong_barHomotopy)
-      (H.1.taylor_def ▸ H.2) hφw
-  have hH_eq : H.1.barHomotopy =
+      (ℬ.grading_eq ▸ H.val.isGradedCoderivationAlong_barHomotopy)
+      (H.val.taylor_def ▸ H.property) hφw
+  have hH_eq : H.val.barHomotopy =
       gradedCoderivAlong (ℬ.grading.shift 1) 1 ℱ'.toAInfinityHom.taylor
         𝒢'.toAInfinityHom.taylor H.taylor := by
-    have h := H.1.isGradedCoderivationAlong_barHomotopy.eq_gradedCoderivAlong
+    have h := H.val.isGradedCoderivationAlong_barHomotopy.eq_gradedCoderivAlong
       ℱ'.toAInfinityHom.isCoalgHom_barMap 𝒢'.toAInfinityHom.isCoalgHom_barMap
     rwa [← AInfinityHom.taylor_def, ← AInfinityHom.taylor_def,
       ← AInfinityHom.Homotopy.taylor_def] at h
   have hmap_barH : ReducedTensorWords.map (R := R) (totalHomMap R (F ∘ E₀)) (barH w) =
       ReducedTensorWords.map (R := R) (totalHomMap R F)
-        (H.1.barHomotopy (ReducedTensorWords.map (R := R) (totalHomMap R E₀) w)) := by
+        (H.val.barHomotopy (ReducedTensorWords.map (R := R) (totalHomMap R E₀) w)) := by
     rw [hH_eq]
     have hΘ : LinearMap.IsHomogeneous (totalHomMap R E₀)
         ((ℬ.induced E₀).grading.shift 1).piece (ℬ.grading.shift 1).piece 0 := by
@@ -640,7 +642,7 @@ private noncomputable def inducedHomotopyMk {F : C → D}
       (t₁ := totalHomMap R F ∘ₗ H.taylor) 1
       (fun U V v hv ↦ totalHomMap_inducedHom_taylor ℱ' E₀ hv)
       (fun U V v hv ↦ totalHomMap_inducedHom_taylor 𝒢' E₀ hv)
-      (fun U V v hv ↦ totalHomMap_liftWordMap E₀ H.2 hv)
+      (fun U V v hv ↦ totalHomMap_liftWordMap E₀ H.property hv)
       hτ_mem hw
     exact hm.trans (LinearMap.congr_fun
       (map_comp_gradedCoderivAlong (ℬ.grading.shift 1) 1 ℱ'.toAInfinityHom.taylor
@@ -651,7 +653,7 @@ private noncomputable def inducedHomotopyMk {F : C → D}
   have hbB : ℬ.barDifferential = gradedCoderiv ((totalGrading R C).shift 1) ℬ.taylor 1 := by
     rw [AInfinityAlgebra.barDifferential_def, ℬ.grading_eq]
   have hcomp_eq := congrArg (totalHomMap R F)
-    (LinearMap.congr_fun H.1.taylor_sub_taylor
+    (LinearMap.congr_fun H.val.taylor_sub_taylor
       (ReducedTensorWords.map (R := R) (totalHomMap R E₀) w))
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, map_sub,
     map_add] at hcomp_eq
@@ -721,9 +723,9 @@ noncomputable def compRight {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.o
   subst G
   let ℱ' := AInfinityFunctor.mk F f hf
   let 𝒢' := AInfinityFunctor.mk F g hG
-  refine ⟨H.1.compRight (𝒦.inducedHom F), ?_⟩
+  refine ⟨H.val.compRight (𝒦.inducedHom F), ?_⟩
   change IsWordPathCompatible (InducedQuiver.mk (F := 𝒦.obj ∘ F))
-    (AInfinityHom.Homotopy.taylor (H.1.compRight (𝒦.inducedHom F)))
+    (AInfinityHom.Homotopy.taylor (H.val.compRight (𝒦.inducedHom F)))
   rw [AInfinityHom.Homotopy.taylor_compRight]
   have h𝒦_t : IsWordPathCompatible
       (fun X : InducedQuiver D F ↦ (⟨X.obj⟩ : InducedQuiver E (𝒦.obj ∘ F)))
@@ -735,8 +737,8 @@ noncomputable def compRight {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.o
     (ℱ'.toAInfinityHom.taylor_def ▸ ℱ'.isWordPathCompatible_taylor)
     (𝒢'.toAInfinityHom.taylor_def ▸ 𝒢'.isWordPathCompatible_taylor)
     (fun _ _ h ↦ congrArg InducedQuiver.obj h)
-    (ℬ.grading_eq ▸ H.1.isGradedCoderivationAlong_barHomotopy)
-    (H.1.taylor_def ▸ H.2)
+    (ℬ.grading_eq ▸ H.val.isGradedCoderivationAlong_barHomotopy)
+    (H.val.taylor_def ▸ H.property)
 
 /-- When `ℱ` and `𝒢` share the exact same object map `F`, the Taylor map of the post-whiskered
 homotopy `H.compRight 𝒦` is `(𝒦.inducedHom F).taylor ∘ₗ H.barHomotopy`. -/
@@ -746,8 +748,8 @@ theorem taylor_compRight_mk {F : C → D} {f g : AInfinityHom ℬ.toAInfinityAlg
     (H : (AInfinityFunctor.mk F f hf).Homotopy (𝒢 := AInfinityFunctor.mk F g hg) rfl)
     (𝒦 : AInfinityFunctor 𝒞 𝒟) :
     (H.compRight 𝒦).taylor = (𝒦.inducedHom F).taylor ∘ₗ H.barHomotopy := by
-  have h1 : (H.compRight 𝒦).taylor = (H.1.compRight (𝒦.inducedHom F)).taylor := rfl
-  exact h1.trans (AInfinityHom.Homotopy.taylor_compRight H.1 (𝒦.inducedHom F))
+  have h1 : (H.compRight 𝒦).taylor = (H.val.compRight (𝒦.inducedHom F)).taylor := rfl
+  exact h1.trans (AInfinityHom.Homotopy.taylor_compRight H.val (𝒦.inducedHom F))
 
 /-! #### Cohomology, unitality, homotopy categories, and quasi-equivalences -/
 
@@ -762,13 +764,13 @@ theorem homCohomologyMap_eq_mk {F : C → D} {f g : AInfinityHom ℬ.toAInfinity
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [homCohomologyMap_mk, homCohomologyMap_mk, Submodule.Quotient.eq]
-  have hu0 : ℬ.homDifferential X Y u.1 = 0 := LinearMap.mem_ker.1 u.2
+  have hu0 : ℬ.homDifferential X Y u.val = 0 := LinearMap.mem_ker.1 u.property
   rw [Submodule.mem_comap]
-  change ((AInfinityFunctor.mk F f hf).map X Y u.1 -
-      (AInfinityFunctor.mk F g hg).map X Y u.1) ∈
+  change ((AInfinityFunctor.mk F f hf).map X Y u.val -
+      (AInfinityFunctor.mk F g hg).map X Y u.val) ∈
     LinearMap.range (𝒞.homDifferential (F X) (F Y))
-  rw [map_sub_map_of_rfl H X Y u.1, hu0, map_zero, add_zero]
-  exact ⟨H.homComponent X Y u.1, rfl⟩
+  rw [map_sub_map_of_rfl H X Y u.val, hu0, map_zero, add_zero]
+  exact ⟨H.homComponent X Y u.val, rfl⟩
 
 /-- Homotopic parallel `A∞` functors induce heterogeneously equal maps on Hom cohomology in all
 degrees. -/
@@ -815,7 +817,7 @@ theorem isQuasiFullyFaithful_iff {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : 
   subst G
   rw [isQuasiFullyFaithful_iff_isQuasiIso_toAInfinityHom,
     isQuasiFullyFaithful_iff_isQuasiIso_toAInfinityHom]
-  exact H.1.isQuasiIso_iff
+  exact H.val.isQuasiIso_iff
 
 /-- Homotopic parallel `A∞` functors are cohomologically unital together. -/
 theorem isUnital_iff {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj}

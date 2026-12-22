@@ -24,6 +24,11 @@ $\mathbb{R}^2$, building on `Convex.maximalBands` and the band intersection refi
   quadratic cutting-size bound.
 - `Convex.exists_weighted_planarLineCutting`: weighted planar $(1/s)$-cutting of size
   $O(s^2)$ covering $\mathbb{R}^2$ by closed bands with nonempty open interiors.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,8 +52,8 @@ private lemma one_add_cube_le_exp {t : ℝ} (ht : 0 ≤ t) :
     (1 + t) ^ 3 ≤ Real.exp (8 * t) := by
   have h1 : 1 + t ≤ Real.exp (8 / 3 * t) := by linarith [Real.add_one_le_exp (8 / 3 * t)]
   calc (1 + t) ^ 3 ≤ Real.exp (8 / 3 * t) ^ 3 := pow_le_pow_left₀ (by positivity) h1 3
-    _ = Real.exp (3 * (8 / 3 * t)) := (Real.exp_nat_mul (8 / 3 * t) 3).symm
-    _ = Real.exp (8 * t) := by ring_nf
+    _ = Real.exp ((3 : ℕ) * (8 / 3 * t)) := (Real.exp_natCast_mul 3 (8 / 3 * t)).symm
+    _ = Real.exp (8 * t) := by push_cast; ring_nf
 
 private lemma add_twelve_sq_le (k : ℕ) : (k + 12) ^ 2 ≤ 144 * 2 ^ k := by
   induction k with
@@ -69,7 +74,7 @@ private lemma add_twelve_sq_le (k : ℕ) : (k + 12) ^ 2 ≤ 144 * 2 ^ k := by
 private lemma two_pow_le_exp (m : ℕ) : (2 : ℝ) ^ m ≤ Real.exp (m : ℝ) := by
   have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   calc (2 : ℝ) ^ m ≤ (Real.exp 1) ^ m := pow_le_pow_left₀ (by norm_num) h2 m
-    _ = Real.exp ((m : ℕ) * (1 : ℝ)) := (Real.exp_nat_mul 1 m).symm
+    _ = Real.exp ((m : ℕ) * (1 : ℝ)) := (Real.exp_natCast_mul m 1).symm
     _ = Real.exp (m : ℝ) := by rw [mul_one]
 
 private lemma sum_powerset_prod_mul_prod {α : Type*} [DecidableEq α]
@@ -838,7 +843,7 @@ theorem exists_weighted_planarLineCutting (S : Finset AffineLine2D) (w : AffineL
           have hcard3 : (FB.card : ℝ) ≤ 3 * (CB.card : ℝ) := by
             have : FB.card ≤ ∑ _B₂ ∈ CB, 3 :=
               hcard.trans (Finset.sum_le_sum fun B₂ _ ↦ card_interBands_le B B₂)
-            exact_mod_cast this.trans_eq (by simp [smul_eq_mul, mul_comm])
+            exact_mod_cast this.trans_eq (by simp [mul_comm])
           have hpow3 : tB B ^ 3 ≤ (1 + tB B) ^ 3 := pow_le_pow_left₀ (htB_nn B) (by linarith) 3
           linarith [show 3 * (2359296 * tB B ^ 3) ≤ 7077888 * (1 + tB B) ^ 3 by linarith]
         · obtain ⟨B₂, hB₂, B', hB'_mem, hne', _, hq'⟩ :=

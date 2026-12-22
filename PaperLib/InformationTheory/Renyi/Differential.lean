@@ -41,6 +41,11 @@ isoperimetric inequality on finite-dimensional real inner product spaces `E`.
   `renyiEntropyPower_div_secondMoment_rpow_eq_exp_renyiVarianceFunctional`,
   `hasDerivAt_renyiDiffEntropy_of_hasDerivAt_integral_rpow`,
   `hasDerivAt_renyiVarianceFunctional`, `renyiEntropyPower_mul_pFisherInfo_ge_iff`.
+
+## References
+
+* Rameesa Jan, T. R. Jan, Peer Bilal Ahmad, *Exponentiated Inverse Power Lindley Distribution
+  and its Applications*, arXiv:1808.07410 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

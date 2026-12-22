@@ -38,6 +38,11 @@ general lower bounds, and exact small-order evaluations (`n ≤ 3`).
   `LatinSquare.scsOrder_two`, `LatinSquare.criticalWitnessFinThree`,
   `LatinSquare.isCriticalSet_criticalWitnessFinThree`, `LatinSquare.scs_add_fin_three`,
   `LatinSquare.scsOrder_three`.
+
+## References
+
+* Richard Bean, *A counting proof for the smallest critical set in a Latin square*,
+  arXiv:2610.18199 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -318,7 +323,8 @@ theorem completionCount_le_completionCount_eraseCell {α : Type*} [Finite α] [D
   rw [completionCount_def, completionCount_def]
   exact Nat.card_le_card_of_injective
     (fun (x : {L : LatinSquare α // PartialExtends P L}) ↦
-      (⟨x.1, x.2.eraseCell r₀ c₀⟩ : {L : LatinSquare α // PartialExtends (eraseCell P r₀ c₀) L}))
+      (⟨x.val, x.property.eraseCell r₀ c₀⟩ : {L : LatinSquare α // PartialExtends
+          (eraseCell P r₀ c₀) L}))
     fun _ _ h ↦ Subtype.ext
       (congrArg (Subtype.val : {L : LatinSquare α // PartialExtends (eraseCell P r₀ c₀) L} → _) h)
 

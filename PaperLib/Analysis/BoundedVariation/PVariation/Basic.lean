@@ -27,6 +27,12 @@ properties.
   monotone and antitone reparametrization invariance.
 - `ePVariationOn.add_le_union`, `ePVariationOn_Icc_add_Icc_le`,
   `pVariationSeminorm_rpow_Icc_add_Icc_le`: ordered-union and adjacent-interval superadditivity.
+
+## References
+
+* Michał Boczek, Ondrej Hutník, Marek Kaluszka, *Choquet-Sugeno-like operator based on relation
+  and conditional aggregation operators*, arXiv:2102.00064 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -51,12 +57,12 @@ variable {M : Type*} [PseudoEMetricSpace M] {E : Type*} [PseudoMetricSpace E]
 supremum of `∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ p` over monotone `u` in `s`. -/
 noncomputable def ePVariationOn (p : ℝ) (f : α → M) (s : Set α) : ℝ≥0∞ :=
   ⨆ q : ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s },
-    ∑ i ∈ Finset.range q.1, edist (f (q.2.1 (i + 1))) (f (q.2.1 i)) ^ p
+    ∑ i ∈ Finset.range q.1, edist (f (q.2.val (i + 1))) (f (q.2.val i)) ^ p
 
 /-- Explicit unfolding of `ePVariationOn`. -/
 theorem ePVariationOn_def (p : ℝ) (f : α → M) (s : Set α) :
     ePVariationOn p f s = ⨆ q : ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s },
-      ∑ i ∈ Finset.range q.1, edist (f (q.2.1 (i + 1))) (f (q.2.1 i)) ^ p := by rfl
+      ∑ i ∈ Finset.range q.1, edist (f (q.2.val (i + 1))) (f (q.2.val i)) ^ p := by rfl
 
 /-- A function `f : α → M` has finite $p$-variation on `s : Set α` if `ePVariationOn p f s ≠ ⊤`. -/
 def HasFinitePVariationOn (p : ℝ) (f : α → M) (s : Set α) : Prop := ePVariationOn p f s ≠ ⊤
@@ -140,7 +146,8 @@ theorem sum_le_of_monotoneOn_Icc {p : ℝ} {f : α → M} {s : Set α} {m n : �
     _ ≤ ∑ i ∈ Finset.range n, edist (f (v (i + 1))) (f (v i)) ^ p :=
         Finset.sum_mono_set _ (Nat.Iio_eq_range n ▸ Finset.Ico_subset_Iio_self)
     _ ≤ ePVariationOn p f s :=
-        sum_le (fun _ _ h ↦ hu (π _).2 (π _).2 (monotone_projIcc hmn h)) fun _ ↦ hus _ (π _).2
+        sum_le (fun _ _ h ↦ hu (π _).property (π _).property (monotone_projIcc hmn h)) fun _ ↦
+          hus _ (π _).property
 
 /-- Monotone chain lower bound over `Finset.range n` for `u` monotone on `Set.Iic n`. -/
 theorem sum_le_of_monotoneOn_Iic {p : ℝ} {f : α → M} {s : Set α} {n : ℕ} {u : ℕ → α}
@@ -234,7 +241,8 @@ theorem ePVariationOn.eq_zero_iff {p : ℝ} (hp : 0 < p) (f : α → M) {s : Set
 
 /-- Extended $p$-variation on the empty set is `0` for every exponent `p : ℝ`. -/
 @[simp, grind =] theorem ePVariationOn_empty (p : ℝ) (f : α → M) : ePVariationOn p f ∅ = 0 := by
-  have : IsEmpty (ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ (∅ : Set α) }) := ⟨fun q ↦ q.2.2.2 0⟩
+  have : IsEmpty (ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ (∅ : Set α) }) :=
+    ⟨fun q ↦ q.2.property.2 0⟩
   simp [ePVariationOn_def]
 
 /-- Every function has finite $p$-variation on the empty set for every `p : ℝ`. -/
@@ -300,7 +308,7 @@ theorem ePVariationOn.congr {p : ℝ} {f g : α → M} {s : Set α} (h : EqOn f 
     ePVariationOn p f s = ePVariationOn p g s := by
   rw [ePVariationOn_def, ePVariationOn_def]
   exact iSup_congr fun q ↦ Finset.sum_congr rfl fun i _ ↦ by
-    rw [h (q.2.2.2 (i + 1)), h (q.2.2.2 i)]
+    rw [h (q.2.property.2 (i + 1)), h (q.2.property.2 i)]
 
 /-- `HasFinitePVariationOn` transfers across `EqOn` on `s`. -/
 theorem HasFinitePVariationOn.congr {p : ℝ} {f g : α → M} {s : Set α}
@@ -342,7 +350,7 @@ theorem ePVariationOn_le_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {p : 
 theorem ePVariationOn_eq_strictMonoOn {p : ℝ} (hp : 0 < p) (f : α → M) (s : Set α) :
     ePVariationOn p f s =
       ⨆ q : (n : ℕ) × { u : ℕ → α // StrictMonoOn u (Iic n) ∧ ∀ i ∈ Iic n, u i ∈ s },
-        ∑ i ∈ Finset.range q.1, edist (f (q.2.1 (i + 1))) (f (q.2.1 i)) ^ p := by
+        ∑ i ∈ Finset.range q.1, edist (f (q.2.val (i + 1))) (f (q.2.val i)) ^ p := by
   apply le_antisymm
   · rw [ePVariationOn_def]
     refine iSup_le fun ⟨n, u, u_mono, u_mem⟩ ↦ ?_
@@ -367,7 +375,7 @@ theorem ePVariationOn_eq_strictMonoOn {p : ℝ} (hp : 0 < p) (f : α → M) (s :
     rcases hex with ⟨q, -, hq⟩
     exact hq ▸ le_iSup
       (fun r : (n : ℕ) × { u : ℕ → α // StrictMonoOn u (Iic n) ∧ ∀ i ∈ Iic n, u i ∈ s } ↦
-        ∑ i ∈ Finset.range r.1, edist (f (r.2.1 (i + 1))) (f (r.2.1 i)) ^ p) q
+        ∑ i ∈ Finset.range r.1, edist (f (r.2.val (i + 1))) (f (r.2.val i)) ^ p) q
   · exact iSup_le fun ⟨_, _, u_mono, u_mem⟩ ↦
       ePVariationOn.sum_le_of_monotoneOn_Iic (by grind [MonotoneOn, StrictMonoOn]) (by grind)
 
@@ -425,11 +433,11 @@ theorem add_le_union {p : ℝ} (f : α → M) {s t : Set α} (h : ∀ x ∈ s, �
   by_cases hs : s = ∅
   · simp [hs]
   have : Nonempty { u // Monotone u ∧ ∀ i : ℕ, u i ∈ s } :=
-    eVariationOn.nonempty_monotone_mem (nonempty_iff_ne_empty.mpr hs)
+    eVariationOn.nonempty_monotone_mem (ne_empty_iff_nonempty.mp hs)
   by_cases ht : t = ∅
   · simp [ht]
   have : Nonempty { u // Monotone u ∧ ∀ i : ℕ, u i ∈ t } :=
-    eVariationOn.nonempty_monotone_mem (nonempty_iff_ne_empty.mpr ht)
+    eVariationOn.nonempty_monotone_mem (ne_empty_iff_nonempty.mp ht)
   rw [ePVariationOn_def p f s, ePVariationOn_def p f t]
   refine ENNReal.iSup_add_iSup_le fun ⟨n, ⟨u, hu, us⟩⟩ ⟨m, ⟨v, hv, vt⟩⟩ ↦ ?_
   let w i := if i ≤ n then u i else v (i - (n + 1))

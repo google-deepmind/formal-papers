@@ -67,6 +67,11 @@ sense of Protasov and Banakh) on top of `CoarseSpace`:
   `CoarseSpace.hasSelector_boundedFamily_real`, `CoarseSpace.hasSelector_pairFamily_real`,
   `CoarseSpace.not_isAsymorphic_int_real`, `CoarseSpace.badSelectorReal`,
   `CoarseSpace.badSelectorReal_mem`, `CoarseSpace.not_isSelector_badSelectorReal`.
+
+## References
+
+* Igor Protasov, *Linearly ordered coarse spaces*, arXiv:2110.01377 (2021) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -719,15 +724,15 @@ section CoarseSelectors
 structure from `Hyperballean X`) is a **coarse selector** if `f` is bornologous and `f A ∈ A`
 for every `A : ℱ`. -/
 def IsSelector {X : Type*} [CoarseSpace X] (ℱ : Set (Hyperballean X)) (f : ℱ → X) : Prop :=
-  IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.1 : Set X)
+  IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.val : Set X)
 
 /-- Definitional unfolding of `CoarseSpace.IsSelector`. -/
 theorem isSelector_def {X : Type*} [CoarseSpace X] (ℱ : Set (Hyperballean X)) (f : ℱ → X) :
-    IsSelector ℱ f ↔ IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.1 : Set X) :=
+    IsSelector ℱ f ↔ IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.val : Set X) :=
   .rfl
 
 theorem isSelector_iff {X : Type*} [CoarseSpace X] {ℱ : Set (Hyperballean X)} {f : ℱ → X} :
-    IsSelector ℱ f ↔ IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.1 : Set X) :=
+    IsSelector ℱ f ↔ IsBornologous f ∧ ∀ A : ℱ, f A ∈ (A.val : Set X) :=
   .rfl
 
 /-- Every coarse selector is bornologous. -/
@@ -737,7 +742,7 @@ theorem IsSelector.isBornologous {X : Type*} [CoarseSpace X] {ℱ : Set (Hyperba
 
 /-- Every coarse selector satisfies `f A ∈ A` for all `A : ℱ`. -/
 theorem IsSelector.mem {X : Type*} [CoarseSpace X] {ℱ : Set (Hyperballean X)}
-    {f : ℱ → X} (hf : IsSelector ℱ f) (A : ℱ) : f A ∈ (A.1 : Set X) :=
+    {f : ℱ → X} (hf : IsSelector ℱ f) (A : ℱ) : f A ∈ (A.val : Set X) :=
   hf.2 A
 
 /-- Characterization of bornologousness of a map `f : ℱ → X` on a family of hyperballean sets in
@@ -763,7 +768,7 @@ theorem isSelector_iff_forall_controlled {X : Type*} [CoarseSpace X]
       (∀ ⦃E : SetRel X X⦄, IsControlled E →
         IsControlled (Prod.map f f '' (Prod.map (Subtype.val : ℱ → Hyperballean X)
           Subtype.val ⁻¹' expRel E))) ∧
-      ∀ A : ℱ, f A ∈ (A.1 : Set X) := by
+      ∀ A : ℱ, f A ∈ (A.val : Set X) := by
   rw [isSelector_iff, isBornologous_subtype_hyperballean_iff]
 
 /-- Predicate asserting that a family `ℱ : Set (Hyperballean X)` admits a coarse selector. -/
@@ -784,7 +789,7 @@ families. -/
 theorem HasSelector.mono {X : Type*} [CoarseSpace X] {ℱ₁ ℱ₂ : Set (Hyperballean X)}
     (hsub : ℱ₁ ⊆ ℱ₂) (h : HasSelector ℱ₂) : HasSelector ℱ₁ := by
   obtain ⟨f, hf⟩ := h
-  refine ⟨f ∘ Set.inclusion hsub, hf.isBornologous.comp ?_, fun A ↦ hf.mem ⟨A.1, hsub A.2⟩⟩
+  refine ⟨f ∘ Set.inclusion hsub, hf.isBornologous.comp ?_, fun A ↦ hf.mem ⟨A.val, hsub A.property⟩⟩
   rw [isBornologous_iff_le_comap]
   intro U hU
   have himg : Prod.map (Subtype.val : ℱ₂ → Hyperballean X) Subtype.val ''
@@ -847,7 +852,7 @@ private theorem hasSelector_of_asymorphism_equiv {X Y : Type*} [CoarseSpace X] [
     {e : X ≃ Y} (he : IsAsymorphism e) {ℱX : Set (Hyperballean X)} {ℱY : Set (Hyperballean Y)}
     (hmap : ∀ A ∈ ℱX, Hyperballean.map e A ∈ ℱY) (hY : HasSelector ℱY) : HasSelector ℱX := by
   obtain ⟨g, hg⟩ := hY
-  let lift : ℱX → ℱY := fun A ↦ ⟨Hyperballean.map e A.1, hmap A.1 A.2⟩
+  let lift : ℱX → ℱY := fun A ↦ ⟨Hyperballean.map e A.val, hmap A.val A.property⟩
   have hlift_born : IsBornologous lift := by
     intro U hU
     rw [isControlled_subtype_iff] at hU ⊢
@@ -858,7 +863,7 @@ private theorem hasSelector_of_asymorphism_equiv {X Y : Type*} [CoarseSpace X] [
       ext p
       refine ⟨?_, ?_⟩
       · rintro ⟨_, ⟨⟨A, B⟩, hAB, rfl⟩, rfl⟩
-        exact ⟨(A.1, B.1), ⟨(A, B), hAB, rfl⟩, rfl⟩
+        exact ⟨(A.val, B.val), ⟨(A, B), hAB, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨⟨A, B⟩, hAB, rfl⟩, rfl⟩
         exact ⟨(lift A, lift B), ⟨(A, B), hAB, rfl⟩, rfl⟩
     rw [himg]
@@ -866,7 +871,7 @@ private theorem hasSelector_of_asymorphism_equiv {X Y : Type*} [CoarseSpace X] [
   refine ⟨e.symm ∘ g ∘ lift, he.isBornologous_symm.comp (hg.isBornologous.comp hlift_born),
     fun A ↦ ?_⟩
   obtain ⟨a, ha, ha_eq⟩ := hg.mem (lift A)
-  change e.symm (g (lift A)) ∈ (A.1 : Set X)
+  change e.symm (g (lift A)) ∈ (A.val : Set X)
   rw [← ha_eq, e.symm_apply_apply]
   exact ha
 
@@ -910,20 +915,20 @@ section SeparationWitnesses
 
 private lemma dist_sSup_le_of_mem_expRel_real
     {A B : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)} {R : ℝ}
-    (hAB : (A.1, B.1) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ R}) :
-    dist (sSup (A.1 : Set ℝ)) (sSup (B.1 : Set ℝ)) ≤ R := by
-  have hA_bdd : BddAbove (A.1 : Set ℝ) :=
-    (isBounded_ofPseudoMetricSpace_iff.mp A.2).bddAbove
-  have hB_bdd : BddAbove (B.1 : Set ℝ) :=
-    (isBounded_ofPseudoMetricSpace_iff.mp B.2).bddAbove
-  have h1 : sSup (A.1 : Set ℝ) ≤ sSup (B.1 : Set ℝ) + R := by
-    refine csSup_le A.1.nonempty fun a ha ↦ ?_
+    (hAB : (A.val, B.val) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ R}) :
+    dist (sSup (A.val : Set ℝ)) (sSup (B.val : Set ℝ)) ≤ R := by
+  have hA_bdd : BddAbove (A.val : Set ℝ) :=
+    (isBounded_ofPseudoMetricSpace_iff.mp A.property).bddAbove
+  have hB_bdd : BddAbove (B.val : Set ℝ) :=
+    (isBounded_ofPseudoMetricSpace_iff.mp B.property).bddAbove
+  have h1 : sSup (A.val : Set ℝ) ≤ sSup (B.val : Set ℝ) + R := by
+    refine csSup_le A.val.nonempty fun a ha ↦ ?_
     obtain ⟨b, hb, hba⟩ := hAB.1 ha
     have hba' : a - b ≤ R := (le_abs_self (a - b)).trans (by
       simpa [Real.dist_eq, abs_sub_comm] using hba)
     linarith [le_csSup hB_bdd hb]
-  have h2 : sSup (B.1 : Set ℝ) ≤ sSup (A.1 : Set ℝ) + R := by
-    refine csSup_le B.1.nonempty fun b hb ↦ ?_
+  have h2 : sSup (B.val : Set ℝ) ≤ sSup (A.val : Set ℝ) + R := by
+    refine csSup_le B.val.nonempty fun b hb ↦ ?_
     obtain ⟨a, ha, hab⟩ := hAB.2 hb
     have hab' : b - a ≤ R := (le_abs_self (b - a)).trans (by
       simpa [Real.dist_eq, abs_sub_comm] using hab)
@@ -934,22 +939,22 @@ private lemma dist_sSup_le_of_mem_expRel_real
 /-- A canonical coarse selector on `boundedFamily ℝ` under `ofPseudoMetricSpace ℝ`, choosing a
 point of `A` within distance `1` below `sSup A`. -/
 noncomputable def realBoundedSelector (A : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)) : ℝ :=
-  (exists_lt_of_lt_csSup A.1.nonempty (sub_one_lt (sSup (A.1 : Set ℝ)))).choose
+  (exists_lt_of_lt_csSup A.val.nonempty (sub_one_lt (sSup (A.val : Set ℝ)))).choose
 
 /-- `CoarseSpace.realBoundedSelector A` belongs to `A` and lies in `(sSup A - 1, sSup A]`. -/
 theorem realBoundedSelector_spec (A : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)) :
-    realBoundedSelector A ∈ (A.1 : Set ℝ) ∧
-      sSup (A.1 : Set ℝ) - 1 < realBoundedSelector A ∧
-      realBoundedSelector A ≤ sSup (A.1 : Set ℝ) := by
+    realBoundedSelector A ∈ (A.val : Set ℝ) ∧
+      sSup (A.val : Set ℝ) - 1 < realBoundedSelector A ∧
+      realBoundedSelector A ≤ sSup (A.val : Set ℝ) := by
   have hspec :=
-    (exists_lt_of_lt_csSup A.1.nonempty (sub_one_lt (sSup (A.1 : Set ℝ)))).choose_spec
-  have hbdd : BddAbove (A.1 : Set ℝ) := (isBounded_ofPseudoMetricSpace_iff.mp A.2).bddAbove
-  change _ ∈ (A.1 : Set ℝ) ∧ _ < realBoundedSelector A ∧ realBoundedSelector A ≤ _
+    (exists_lt_of_lt_csSup A.val.nonempty (sub_one_lt (sSup (A.val : Set ℝ)))).choose_spec
+  have hbdd : BddAbove (A.val : Set ℝ) := (isBounded_ofPseudoMetricSpace_iff.mp A.property).bddAbove
+  change _ ∈ (A.val : Set ℝ) ∧ _ < realBoundedSelector A ∧ realBoundedSelector A ≤ _
   exact ⟨hspec.1, hspec.2, le_csSup hbdd hspec.1⟩
 
 /-- Membership of `CoarseSpace.realBoundedSelector A` in `A`. -/
 theorem realBoundedSelector_mem (A : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)) :
-    realBoundedSelector A ∈ (A.1 : Set ℝ) :=
+    realBoundedSelector A ∈ (A.val : Set ℝ) :=
   (realBoundedSelector_spec A).1
 
 /-- `CoarseSpace.realBoundedSelector` is a coarse selector on `boundedFamily ℝ`. -/
@@ -962,20 +967,20 @@ theorem isSelector_realBoundedSelector :
   obtain ⟨R, hR₀, hR⟩ := isControlled_ofPseudoMetricSpace_iff.mp hE
   refine isControlled_ofPseudoMetricSpace_iff.mpr ⟨R + 2, by linarith, ?_⟩
   rintro _ ⟨⟨A, B⟩, hAB, rfl⟩
-  have hAB_met : (A.1, B.1) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ R} :=
+  have hAB_met : (A.val, B.val) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ R} :=
     (expRel_mono fun p hp ↦ hR p hp) hAB
   have hA := realBoundedSelector_spec A
   have hB := realBoundedSelector_spec B
   have hs := dist_sSup_le_of_mem_expRel_real hAB_met
-  have hdA : dist (realBoundedSelector A) (sSup (A.1 : Set ℝ)) ≤ 1 := by
+  have hdA : dist (realBoundedSelector A) (sSup (A.val : Set ℝ)) ≤ 1 := by
     rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hA.2.2)]
     linarith [hA.2.1]
-  have hdB : dist (sSup (B.1 : Set ℝ)) (realBoundedSelector B) ≤ 1 := by
+  have hdB : dist (sSup (B.val : Set ℝ)) (realBoundedSelector B) ≤ 1 := by
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hB.2.2)]
     linarith [hB.2.1]
   dsimp only [Prod.map_apply]
-  linarith [dist_triangle (realBoundedSelector A) (sSup (A.1 : Set ℝ)) (realBoundedSelector B),
-    dist_triangle (sSup (A.1 : Set ℝ)) (sSup (B.1 : Set ℝ)) (realBoundedSelector B)]
+  linarith [dist_triangle (realBoundedSelector A) (sSup (A.val : Set ℝ)) (realBoundedSelector B),
+    dist_triangle (sSup (A.val : Set ℝ)) (sSup (B.val : Set ℝ)) (realBoundedSelector B)]
 
 /-- Positive witness: `boundedFamily ℝ` admits a coarse selector under `ofPseudoMetricSpace ℝ`. -/
 theorem hasSelector_boundedFamily_real :
@@ -985,7 +990,7 @@ theorem hasSelector_boundedFamily_real :
 /-- On `pairFamily ℝ`, `sSup` itself is directly a coarse selector under
 `ofPseudoMetricSpace ℝ`. -/
 theorem isSelector_sSup_pairFamily_real :
-    @IsSelector ℝ (ofPseudoMetricSpace ℝ) (pairFamily ℝ) (fun A ↦ sSup (A.1 : Set ℝ)) := by
+    @IsSelector ℝ (ofPseudoMetricSpace ℝ) (pairFamily ℝ) (fun A ↦ sSup (A.val : Set ℝ)) := by
   let inst : CoarseSpace ℝ := ofPseudoMetricSpace ℝ
   rw [isSelector_iff_forall_controlled]
   refine ⟨fun E hE ↦ ?_, fun A ↦ ?_⟩
@@ -993,11 +998,11 @@ theorem isSelector_sSup_pairFamily_real :
     refine isControlled_ofPseudoMetricSpace_iff.mpr ⟨R, hR₀, ?_⟩
     rintro _ ⟨⟨A, B⟩, hAB, rfl⟩
     exact dist_sSup_le_of_mem_expRel_real
-      (A := ⟨A.1, pairFamily_subset_boundedFamily A.2⟩)
-      (B := ⟨B.1, pairFamily_subset_boundedFamily B.2⟩)
+      (A := ⟨A.val, pairFamily_subset_boundedFamily A.property⟩)
+      (B := ⟨B.val, pairFamily_subset_boundedFamily B.property⟩)
       ((expRel_mono fun p hp ↦ hR p hp) hAB)
-  · obtain ⟨x, y, _, hxy⟩ := mem_pairFamily_iff_exists_ne.mp A.2
-    rw [hxy, csSup_pair]
+  · obtain ⟨x, y, _, hxy⟩ := mem_pairFamily_iff_exists_ne.mp A.property
+    rw [hxy, sSup_pair]
     rcases le_total x y with h | h
     · rw [sup_of_le_right h]; exact mem_insert_of_mem x (mem_singleton y)
     · rw [sup_of_le_left h]; exact mem_insert x {y}
@@ -1005,7 +1010,7 @@ theorem isSelector_sSup_pairFamily_real :
 /-- Positive witness: `pairFamily ℝ` admits a coarse selector under `ofPseudoMetricSpace ℝ`. -/
 theorem hasSelector_pairFamily_real :
     @HasSelector ℝ (ofPseudoMetricSpace ℝ) (pairFamily ℝ) :=
-  ⟨fun A ↦ sSup (A.1 : Set ℝ), isSelector_sSup_pairFamily_real⟩
+  ⟨fun A ↦ sSup (A.val : Set ℝ), isSelector_sSup_pairFamily_real⟩
 
 /-- No countable coarse space can be asymorphic to an uncountable coarse space. -/
 theorem not_isAsymorphic_of_countable_of_not_countable {X Y : Type*} [CoarseSpace X] [CoarseSpace Y]
@@ -1024,13 +1029,13 @@ theorem not_isAsymorphic_int_real :
 /-- Concrete selector function on `boundedFamily ℝ` preferring `0` when `0 ∈ A` and returning
 `realBoundedSelector A` otherwise. Every output lies in `A`, yet the map is not bornologous. -/
 noncomputable def badSelectorReal (A : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)) : ℝ :=
-  @ite ℝ ((0 : ℝ) ∈ (A.1 : Set ℝ)) (Classical.propDecidable _) 0 (realBoundedSelector A)
+  @ite ℝ ((0 : ℝ) ∈ (A.val : Set ℝ)) (Classical.propDecidable _) 0 (realBoundedSelector A)
 
 /-- `CoarseSpace.badSelectorReal A` always belongs to `A`. -/
 theorem badSelectorReal_mem (A : @boundedFamily ℝ (ofPseudoMetricSpace ℝ)) :
-    badSelectorReal A ∈ (A.1 : Set ℝ) := by
+    badSelectorReal A ∈ (A.val : Set ℝ) := by
   classical
-  by_cases h0 : (0 : ℝ) ∈ (A.1 : Set ℝ)
+  by_cases h0 : (0 : ℝ) ∈ (A.val : Set ℝ)
   · simp only [badSelectorReal, ite_eq_left h0]; exact h0
   · simp only [badSelectorReal, ite_eq_right h0]; exact realBoundedSelector_mem A
 
@@ -1064,7 +1069,7 @@ theorem not_isBornologous_badSelectorReal :
     IsBounded.of_finite ((Set.finite_singleton _).insert _)
   let A : boundedFamily ℝ := ⟨Aset, hA_mem⟩
   let B : boundedFamily ℝ := ⟨Bset, hB_mem⟩
-  have hAB : (A.1, B.1) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ 1} := by
+  have hAB : (A.val, B.val) ∈ expRel {p : ℝ × ℝ | dist p.1 p.2 ≤ 1} := by
     refine mem_expRel_iff.mpr ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
     · rcases ha with rfl | rfl
       · exact ⟨1, Or.inl rfl, by norm_num [Real.dist_eq]⟩
@@ -1074,17 +1079,18 @@ theorem not_isBornologous_badSelectorReal :
       · exact ⟨(n : ℝ), Or.inr rfl, by simp⟩
   have hdist : dist (badSelectorReal A) (badSelectorReal B) ≤ S :=
     hS (badSelectorReal A, badSelectorReal B) ⟨(A, B), hAB, rfl⟩
-  have h0A : (0 : ℝ) ∈ (A.1 : Set ℝ) := Or.inl rfl
+  have h0A : (0 : ℝ) ∈ (A.val : Set ℝ) := Or.inl rfl
   have hbadA : badSelectorReal A = 0 := by simp [badSelectorReal, h0A]
-  have h0B : (0 : ℝ) ∉ (B.1 : Set ℝ) := by
+  have h0B : (0 : ℝ) ∉ (B.val : Set ℝ) := by
     rintro (h01 | h0n)
     · norm_num at h01
     · rw [Set.mem_singleton_iff] at h0n
       have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
       linarith
   have hbadB : badSelectorReal B = realBoundedSelector B := by simp [badSelectorReal, h0B]
-  have hB_bdd : BddAbove (B.1 : Set ℝ) := (isBounded_ofPseudoMetricSpace_iff.mp B.2).bddAbove
-  have hn_le : (n : ℝ) ≤ sSup (B.1 : Set ℝ) := le_csSup hB_bdd (Or.inr rfl)
+  have hB_bdd : BddAbove (B.val : Set ℝ) :=
+      (isBounded_ofPseudoMetricSpace_iff.mp B.property).bddAbove
+  have hn_le : (n : ℝ) ≤ sSup (B.val : Set ℝ) := le_csSup hB_bdd (Or.inr rfl)
   have hlow : (n : ℝ) - 1 < badSelectorReal B := by
     rw [hbadB]
     linarith [(realBoundedSelector_spec B).2.1]

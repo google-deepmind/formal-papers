@@ -58,7 +58,7 @@ contains the corresponding label at `u`. -/
     {α' : ι' → Sym2 ι' → Set β} {α : ι → Sym2 ι → Set β}
     (hα : IsTreeLabelling E κ 𝒜 T α) {u' : ι'} {u : ι}
     (e : {w' // T'.Adj u' w'} ≃ {w // T.Adj u w})
-    (hsub : ∀ w' (hw' : T'.Adj u' w'), α u s(u, (e ⟨w', hw'⟩).1) ⊆ α' u' s(u', w'))
+    (hsub : ∀ w' (hw' : T'.Adj u' w'), α u s(u, (e ⟨w', hw'⟩).val) ⊆ α' u' s(u', w'))
     (hsubE : ∀ w' (_hw' : T'.Adj u' w'), α' u' s(u', w') ⊆ E)
     {f₁' f₂' f₃' : Sym2 ι'}
     (hf₁' : IsTreeIncidence T' u' f₁') (hf₂' : IsTreeIncidence T' u' f₂')
@@ -74,15 +74,15 @@ contains the corresponding label at `u`. -/
   let w₁ := e ⟨w₁', hw₁'⟩
   let w₂ := e ⟨w₂', hw₂'⟩
   let w₃ := e ⟨w₃', hw₃'⟩
-  have hw12 : w₁.1 ≠ w₂.1 := fun h ↦ hne12 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
-  have hw13 : w₁.1 ≠ w₃.1 := fun h ↦ hne13 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
-  have hw23 : w₂.1 ≠ w₃.1 := fun h ↦ hne23 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
-  have hf₁ : IsTreeIncidence T u s(u, w₁.1) := isTreeIncidence_iff_adj.2 w₁.2
-  have hf₂ : IsTreeIncidence T u s(u, w₂.1) := isTreeIncidence_iff_adj.2 w₂.2
-  have hf₃ : IsTreeIncidence T u s(u, w₃.1) := isTreeIncidence_iff_adj.2 w₃.2
-  have he12 : s(u, w₁.1) ≠ s(u, w₂.1) := sym2_mk_eq_left_iff.not.2 hw12
-  have he13 : s(u, w₁.1) ≠ s(u, w₃.1) := sym2_mk_eq_left_iff.not.2 hw13
-  have he23 : s(u, w₂.1) ≠ s(u, w₃.1) := sym2_mk_eq_left_iff.not.2 hw23
+  have hw12 : w₁.val ≠ w₂.val := fun h ↦ hne12 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
+  have hw13 : w₁.val ≠ w₃.val := fun h ↦ hne13 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
+  have hw23 : w₂.val ≠ w₃.val := fun h ↦ hne23 (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
+  have hf₁ : IsTreeIncidence T u s(u, w₁.val) := isTreeIncidence_iff_adj.2 w₁.property
+  have hf₂ : IsTreeIncidence T u s(u, w₂.val) := isTreeIncidence_iff_adj.2 w₂.property
+  have hf₃ : IsTreeIncidence T u s(u, w₃.val) := isTreeIncidence_iff_adj.2 w₃.property
+  have he12 : s(u, w₁.val) ≠ s(u, w₂.val) := sym2_mk_eq_left_iff.not.2 hw12
+  have he13 : s(u, w₁.val) ≠ s(u, w₃.val) := sym2_mk_eq_left_iff.not.2 hw13
+  have he23 : s(u, w₂.val) ≠ s(u, w₃.val) := sym2_mk_eq_left_iff.not.2 hw23
   have hunion := hα.degree_three_union_eq hf₁ hf₂ hf₃ he12 he13 he23
   refine Set.Subset.antisymm
     (Set.union_subset (Set.union_subset (hsubE w₁' hw₁') (hsubE w₂' hw₂')) (hsubE w₃' hw₃')) ?_
@@ -99,7 +99,7 @@ theorem isExactFork_of_neighborEquiv
     {α' : ι' → Sym2 ι' → Set β} {α : ι → Sym2 ι → Set β}
     {u' : ι'} {u : ι}
     (e : {w' // T'.Adj u' w'} ≃ {w // T.Adj u w})
-    (heq : ∀ w' (hw' : T'.Adj u' w'), α' u' s(u', w') = α u s(u, (e ⟨w', hw'⟩).1))
+    (heq : ∀ w' (hw' : T'.Adj u' w'), α' u' s(u', w') = α u s(u, (e ⟨w', hw'⟩).val))
     (hex : ∀ ⦃f₁ f₂ : Sym2 ι⦄, IsFork T u f₁ f₂ → IsExactFork α u f₁ f₂)
     {f₁' f₂' : Sym2 ι'} (hf' : IsFork T' u' f₁' f₂') :
     IsExactFork α' u' f₁' f₂' := by
@@ -108,9 +108,9 @@ theorem isExactFork_of_neighborEquiv
   have hne : w₁' ≠ w₂' := fun h ↦ hf'.2.2 (by rw [h])
   let w₁ := e ⟨w₁', hw₁'⟩
   let w₂ := e ⟨w₂', hw₂'⟩
-  have hw12 : w₁.1 ≠ w₂.1 := fun h ↦ hne (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
-  have hf : IsFork T u s(u, w₁.1) s(u, w₂.1) :=
-    ⟨isTreeIncidence_iff_adj.2 w₁.2, isTreeIncidence_iff_adj.2 w₂.2,
+  have hw12 : w₁.val ≠ w₂.val := fun h ↦ hne (Subtype.ext_iff.1 (e.injective (Subtype.ext h)))
+  have hf : IsFork T u s(u, w₁.val) s(u, w₂.val) :=
+    ⟨isTreeIncidence_iff_adj.2 w₁.property, isTreeIncidence_iff_adj.2 w₂.property,
      sym2_mk_eq_left_iff.not.2 hw12⟩
   dsimp [IsExactFork]
   rw [heq w₁' hw₁', heq w₂' hw₂']
@@ -372,10 +372,10 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
   let G₀ : SimpleGraph S := T.induce S
   let T' : SimpleGraph S := G₀ ⊔ SimpleGraph.edge v₁' v₂'
   have hadj_T'_iff : ∀ u' w' : S,
-      T'.Adj u' w' ↔ T.Adj u'.1 w'.1 ∨ (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁') := by
+      T'.Adj u' w' ↔ T.Adj u'.val w'.val ∨ (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁') := by
     intro u' w'
     simp only [T', G₀, sup_adj, SimpleGraph.edge_adj]
-    change T.Adj u'.1 w'.1 ∨ _ ↔ _
+    change T.Adj u'.val w'.val ∨ _ ↔ _
     constructor
     · rintro (h | ⟨⟨rfl, rfl⟩ | ⟨rfl, rfl⟩, _⟩)
       · exact Or.inl h
@@ -390,8 +390,8 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
     rintro ⟨w⟩
     let q := w.toPath
     let embS : G₀ ↪g T := SimpleGraph.Embedding.induce S
-    let qT := q.1.map embS.toHom
-    have hqT_path : qT.IsPath := q.2.map embS.injective
+    let qT := q.val.map embS.toHom
+    have hqT_path : qT.IsPath := q.property.map embS.injective
     let p₂ : T.Walk v₁ v₂ := Walk.cons hadj₁.symm (Walk.cons hadj₂ Walk.nil)
     have hp₂ : p₂.IsPath := by
       rw [Walk.cons_isPath_iff]
@@ -400,13 +400,13 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
     have heq : qT = p₂ :=
       congrArg Subtype.val
         ((hT.isTree.isAcyclic.subsingleton_path v₁ v₂).elim ⟨qT, hqT_path⟩ ⟨p₂, hp₂⟩)
-    have hv_mem : v ∈ (q.1.map embS.toHom).support := by
+    have hv_mem : v ∈ (q.val.map embS.toHom).support := by
       change v ∈ qT.support
       rw [heq]
       exact List.mem_cons_of_mem _ List.mem_cons_self
     rw [Walk.support_map] at hv_mem
     obtain ⟨u', _, hu'_eq⟩ := List.mem_map.1 hv_mem
-    exact u'.2.2 hu'_eq
+    exact u'.property.2 hu'_eq
   have hT'_acyc : T'.IsAcyclic :=
     (hT.isTree.isAcyclic.induce S).sup_edge_of_not_reachable hnot_reach_G₀
   have hT'_conn : T'.Connected := by
@@ -414,11 +414,11 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
     refine Connected.mk fun u' w' ↦ ?_
     suffices ∀ x' : S, T'.Reachable x' v₁' from (this u').trans (this w').symm
     intro x'
-    obtain ⟨p, hp⟩ := hT.isTree.connected.exists_isPath x'.1 v
-    have hnot_nil : ¬ p.Nil := Walk.not_nil_of_ne x'.2.2
+    obtain ⟨p, hp⟩ := hT.isTree.connected.exists_isPath x'.val v
+    have hnot_nil : ¬ p.Nil := Walk.not_nil_of_ne x'.property.2
     let z := p.penultimate
     have hadj_z : T.Adj z v := p.adj_penultimate hnot_nil
-    let q : T.Walk x'.1 z := p.dropLast
+    let q : T.Walk x'.val z := p.dropLast
     have hp_supp : q.support ++ [v] = p.support := p.support_dropLast_concat hnot_nil
     have hnodup : (q.support ++ [v]).Nodup := hp_supp.symm ▸ hp.support_nodup
     have hv_not_q : v ∉ q.support := fun hv_q ↦
@@ -426,7 +426,7 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
     have hv₀_not_q : v₀ ∉ q.support := by
       intro hv₀_q
       let q₁ := q.takeUntil v₀ hv₀_q
-      have hq₁_not_nil : ¬ q₁.Nil := Walk.not_nil_of_ne x'.2.1
+      have hq₁_not_nil : ¬ q₁.Nil := Walk.not_nil_of_ne x'.property.1
       have hadj_pen : T.Adj q₁.penultimate v₀ := q₁.adj_penultimate hq₁_not_nil
       have hpen_eq_v : q₁.penultimate = v := (hv₀_adj_iff _).1 hadj_pen.symm
       have hv_in_q₁ : v ∈ q₁.support := hpen_eq_v ▸ q₁.getVert_mem_support (q₁.length - 1)
@@ -448,10 +448,10 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
   have hT'_tree : T'.IsTree := ⟨hT'_conn, hT'_acyc⟩
   -- Step 2: Construct the neighbor equivalence at each `u' : S`.
   let origNeighbor (u' w' : S) : ι :=
-    if (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁') then v else w'.1
+    if (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁') then v else w'.val
   let invNeighbor (u' : S) (w : ι) : S :=
     if hw : w ≠ v₀ ∧ w ≠ v then ⟨w, hw⟩ else if u' = v₁' then v₂' else v₁'
-  have horig_adj : ∀ (u' w' : S), T'.Adj u' w' → T.Adj u'.1 (origNeighbor u' w') := by
+  have horig_adj : ∀ (u' w' : S), T'.Adj u' w' → T.Adj u'.val (origNeighbor u' w') := by
     intro u' w' hw'
     dsimp [origNeighbor]
     split_ifs with h
@@ -462,7 +462,7 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
       · exact hadj
       · exact (h (Or.inl h1)).elim
       · exact (h (Or.inr h2)).elim
-  have hinv_adj : ∀ (u' : S) (w : ι), T.Adj u'.1 w → T'.Adj u' (invNeighbor u' w) := by
+  have hinv_adj : ∀ (u' : S) (w : ι), T.Adj u'.val w → T'.Adj u' (invNeighbor u' w) := by
     intro u' w hw
     dsimp [invNeighbor]
     split_ifs with hwS hu1
@@ -473,14 +473,14 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
         apply hwS
         refine ⟨?_, hne_v⟩
         rintro rfl
-        exact u'.2.2 ((hv₀_adj_iff u'.1).1 hw.symm)
+        exact u'.property.2 ((hv₀_adj_iff u'.val).1 hw.symm)
       subst hwv
       refine (hadj_T'_iff _ _).2 (Or.inr (Or.inr ⟨?_, rfl⟩))
-      rcases (hv_adj_iff u'.1).1 hw.symm with h0 | h1 | h2
-      · exact (u'.2.1 h0).elim
+      rcases (hv_adj_iff u'.val).1 hw.symm with h0 | h1 | h2
+      · exact (u'.property.1 h0).elim
       · exact (hu1 (Subtype.ext h1)).elim
       · exact Subtype.ext h2
-  let hneigh_equiv : ∀ u' : S, {w' : S // T'.Adj u' w'} ≃ {w : ι // T.Adj u'.1 w} := fun u' ↦
+  let hneigh_equiv : ∀ u' : S, {w' : S // T'.Adj u' w'} ≃ {w : ι // T.Adj u'.val w} := fun u' ↦
     { toFun := fun ⟨w', hw'⟩ ↦ ⟨origNeighbor u' w', horig_adj u' w' hw'⟩
       invFun := fun ⟨w, hw⟩ ↦ ⟨invNeighbor u' w, hinv_adj u' w hw⟩
       left_inv := by
@@ -491,7 +491,7 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
         · rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · simp
           · simp [hv12'.symm]
-        · simp [hpair, w'.2.1, w'.2.2]
+        · simp [hpair, w'.property.1, w'.property.2]
       right_inv := by
         rintro ⟨w, hw⟩
         ext
@@ -512,13 +512,13 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
             apply hwS
             refine ⟨?_, hne_v⟩
             rintro rfl
-            exact u'.2.2 ((hv₀_adj_iff u'.1).1 hw.symm)
+            exact u'.property.2 ((hv₀_adj_iff u'.val).1 hw.symm)
           subst hwv
           by_cases hu1 : u' = v₁'
           · subst hu1; simp
           · have hu2 : u' = v₂' := by
-              rcases (hv_adj_iff u'.1).1 hw.symm with h0 | h1 | h2
-              · exact (u'.2.1 h0).elim
+              rcases (hv_adj_iff u'.val).1 hw.symm with h0 | h1 | h2
+              · exact (u'.property.1 h0).elim
               · exact (hu1 (Subtype.ext h1)).elim
               · exact Subtype.ext h2
             subst hu2
@@ -528,11 +528,11 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
     if f' = s(v₁', v₂') then
       if u' = v₁' then α v₁ s(v₁, v) else α v₂ s(v₂, v)
     else
-      α u'.1 (Sym2.map Subtype.val f')
+      α u'.val (Sym2.map Subtype.val f')
   have hα'_eq : ∀ (u' w' : S) (hw' : T'.Adj u' w'),
-      α' u' s(u', w') = α u'.1 s(u'.1, (hneigh_equiv u' ⟨w', hw'⟩).1) := by
+      α' u' s(u', w') = α u'.val s(u'.val, (hneigh_equiv u' ⟨w', hw'⟩).val) := by
     intro u' w' hw'
-    change α' u' s(u', w') = α u'.1 s(u'.1, origNeighbor u' w')
+    change α' u' s(u', w') = α u'.val s(u'.val, origNeighbor u' w')
     by_cases hpair : (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁')
     · rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · simp [α', origNeighbor, v₁', v₂']
@@ -548,7 +548,7 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
   have hT'_ternary : IsTernaryTree T' := by
     refine ⟨hT'_tree, fun u' ↦ ?_⟩
     rw [degree_eq_of_neighborEquiv (hneigh_equiv u')]
-    exact hT.degree_eq_one_or_three u'.1
+    exact hT.degree_eq_one_or_three u'.val
   -- Key relation on the suppressed vertex `v`: `α v₁ s(v₁, v) = E \ α v₂ s(v₂, v)`.
   have hα_v1_v2_compl : α v₁ s(v₁, v) = E \ α v₂ s(v₂, v) := by
     have hα_v_e₀ : α v s(v, v₀) = ∅ := by
@@ -585,7 +585,7 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
       obtain ⟨w', hw', rfl⟩ := isTreeIncidence_iff_exists_adj.1 hf'
       rw [hα'_eq u' w' hw']
       exact hα.isTreeLabelling.isEfficient
-        (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).2)
+        (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).property)
     · intro u' w' hw'
       by_cases hpair : (u' = v₁' ∧ w' = v₂') ∨ (u' = v₂' ∧ w' = v₁')
       · rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -600,23 +600,23 @@ theorem exists_smaller_exactTreeLabelling_of_leaf_eq [Fintype ι]
           rcases Sym2.eq_iff.1 heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact hpair (Or.inl ⟨h1, h2⟩)
           · exact hpair (Or.inr ⟨h1, h2⟩)
-        have hadj_u_w : T.Adj u'.1 w'.1 :=
+        have hadj_u_w : T.Adj u'.val w'.val :=
           ((hadj_T'_iff u' w').1 hw').resolve_right hpair
         simp only [α', hne_edge, ↓reduceIte]
         exact hα.isTreeLabelling.compl_eq hadj_u_w
     · intro u' f' hf' hleaf'
       obtain ⟨w', hw', rfl⟩ := isTreeIncidence_iff_exists_adj.1 hf'
       rw [hα'_eq u' w' hw']
-      have hleaf_u : IsLeaf T u'.1 := (isLeaf_iff_of_neighborEquiv (hneigh_equiv u')).1 hleaf'
+      have hleaf_u : IsLeaf T u'.val := (isLeaf_iff_of_neighborEquiv (hneigh_equiv u')).1 hleaf'
       exact hα.isTreeLabelling.leaf_eq_or_union_eq
-        (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).2) hleaf_u
+        (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).property) hleaf_u
     · intro u' f₁' f₂' f₃' hf₁' hf₂' hf₃' h12' h13' h23'
       exact degree_three_union_eq_of_neighborEquiv hα.isTreeLabelling (hneigh_equiv u')
         (fun w' hw' ↦ (hα'_eq u' w' hw').symm.subset)
         (fun w' hw' ↦ by
           rw [hα'_eq u' w' hw']
           exact hα.isTreeLabelling.subset_of_inc
-            (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).2))
+            (isTreeIncidence_iff_adj.2 (hneigh_equiv u' ⟨w', hw'⟩).property))
         hf₁' hf₂' hf₃' h12' h13' h23'
   have hexact' : IsExactTreeLabelling E κ 𝒜 T' α' := by
     refine ⟨htree_lab', fun u' f₁' f₂' hf' ↦ ?_⟩
@@ -638,8 +638,8 @@ private def splicedBaseGraph {ι₂ ι₁ : Type*} (T₂ : SimpleGraph ι₂) (T
     (t₁ : ι₂) (t₀ : ι₁) : SimpleGraph (SplicedVert t₁ t₀) where
   Adj a b :=
     match a, b with
-    | Sum.inl u, Sum.inl v => T₂.Adj u.1 v.1
-    | Sum.inr u, Sum.inr v => T₁.Adj u.1 v.1
+    | Sum.inl u, Sum.inl v => T₂.Adj u.val v.val
+    | Sum.inr u, Sum.inr v => T₁.Adj u.val v.val
     | _, _ => False
   symm := ⟨by
     rintro (u | u) (v | v) h
@@ -649,8 +649,8 @@ private def splicedBaseGraph {ι₂ ι₁ : Type*} (T₂ : SimpleGraph ι₂) (T
     · exact h.symm⟩
   loopless := ⟨by
     rintro (u | u) h
-    · exact T₂.loopless.irrefl u.1 h
-    · exact T₁.loopless.irrefl u.1 h⟩
+    · exact T₂.loopless.irrefl u.val h
+    · exact T₁.loopless.irrefl u.val h⟩
 
 private def splicedTree {ι₂ ι₁ : Type*} (T₂ : SimpleGraph ι₂) (T₁ : SimpleGraph ι₁)
     {t₁ w₁ : ι₂} {t₀ s : ι₁} (hw₁ : w₁ ≠ t₁) (hs : s ≠ t₀) :
@@ -715,13 +715,13 @@ private theorem splicedTree_connected {ι₂ ι₁ : Type*} [Fintype ι₂] [Fin
 private def splicedToNeighbor₂ {ι₂ ι₁ : Type*} (t₁ : ι₂) {t₀ : ι₁}
     (z : SplicedVert t₁ t₀) : ι₂ :=
   match z with
-  | Sum.inl w => w.1
+  | Sum.inl w => w.val
   | Sum.inr _ => t₁
 
 private def splicedToNeighbor₁ {ι₂ ι₁ : Type*} {t₁ : ι₂} (t₀ : ι₁)
     (z : SplicedVert t₁ t₀) : ι₁ :=
   match z with
-  | Sum.inr w => w.1
+  | Sum.inr w => w.val
   | Sum.inl _ => t₀
 
 private theorem exists_spliced_neighborEquiv₂ {ι₂ ι₁ : Type*} [Fintype ι₂]
@@ -731,10 +731,10 @@ private theorem exists_spliced_neighborEquiv₂ {ι₂ ι₁ : Type*} [Fintype �
     (hT₂ : IsTernaryTree T₂) (hw₁ : w₁ ≠ t₁) (hs : s ≠ t₀) :
     ∃ e : ∀ v : {v : ι₂ // v ≠ t₁},
         {z : SplicedVert t₁ t₀ // (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) z} ≃
-          {w : ι₂ // T₂.Adj v.1 w},
+          {w : ι₂ // T₂.Adj v.val w},
       ∀ (v : {v : ι₂ // v ≠ t₁}) (z : SplicedVert t₁ t₀)
         (hz : (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) z),
-        (e v ⟨z, hz⟩).1 = splicedToNeighbor₂ t₁ z := by
+        (e v ⟨z, hz⟩).val = splicedToNeighbor₂ t₁ z := by
   classical
   obtain ⟨_, _, ht₁_uniq⟩ := hT₂.exists_adj_of_isLeaf ht₁_leaf
   have ht₁_adj_iff : ∀ v, T₂.Adj t₁ v ↔ v = w₁ :=
@@ -743,7 +743,7 @@ private theorem exists_spliced_neighborEquiv₂ {ι₂ ι₁ : Type*} [Fintype �
   let invNeighbor₂ (w : ι₂) : SplicedVert t₁ t₀ :=
     if hw : w ≠ t₁ then Sum.inl ⟨w, hw⟩ else Sum.inr ⟨s, hs⟩
   have hto₂_adj : ∀ (v : {v : ι₂ // v ≠ t₁}) (z : SplicedVert t₁ t₀),
-      (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) z → T₂.Adj v.1 (splicedToNeighbor₂ t₁ z) := by
+      (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) z → T₂.Adj v.val (splicedToNeighbor₂ t₁ z) := by
     intro v z hz
     rcases (splicedTree_adj_iff hw₁ hs (Sum.inl v) z).1 hz with hG₀ | ⟨h1, h2⟩ | ⟨h1, _⟩
     · rcases z with w | u
@@ -755,11 +755,11 @@ private theorem exists_spliced_neighborEquiv₂ {ι₂ ι₁ : Type*} [Fintype �
       exact hadj_t₁w₁.symm
     · cases h1
   have hinv₂_adj : ∀ (v : {v : ι₂ // v ≠ t₁}) (w : ι₂),
-      T₂.Adj v.1 w → (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) (invNeighbor₂ w) := by
+      T₂.Adj v.val w → (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) (invNeighbor₂ w) := by
     intro v w hw
     by_cases hwt₁ : w = t₁
     · rw [hwt₁] at hw ⊢
-      have hveq : v = ⟨w₁, hw₁⟩ := Subtype.ext ((ht₁_adj_iff v.1).1 hw.symm)
+      have hveq : v = ⟨w₁, hw₁⟩ := Subtype.ext ((ht₁_adj_iff v.val).1 hw.symm)
       have hinv : invNeighbor₂ t₁ = Sum.inr ⟨s, hs⟩ := by simp [invNeighbor₂]
       rw [hveq, hinv]
       exact (splicedTree_adj_iff hw₁ hs _ _).2 (Or.inr (Or.inl ⟨rfl, rfl⟩))
@@ -776,7 +776,7 @@ private theorem exists_spliced_neighborEquiv₂ {ι₂ ι₁ : Type*} [Fintype �
     dsimp [splicedToNeighbor₂, invNeighbor₂]
     rcases (splicedTree_adj_iff hw₁ hs (Sum.inl v) z).1 hz with hG₀ | ⟨_, rfl⟩ | ⟨h1, _⟩
     · rcases z with w | u
-      · simp [w.2]
+      · simp [w.property]
       · exact hG₀.elim
     · simp
     · cases h1
@@ -796,10 +796,10 @@ private theorem exists_spliced_neighborEquiv₁ {ι₂ ι₁ : Type*} [Fintype �
     (hT₁ : IsTernaryTree T₁) (hw₁ : w₁ ≠ t₁) (hs : s ≠ t₀) :
     ∃ e : ∀ u : {u : ι₁ // u ≠ t₀},
         {z : SplicedVert t₁ t₀ // (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) z} ≃
-          {w : ι₁ // T₁.Adj u.1 w},
+          {w : ι₁ // T₁.Adj u.val w},
       ∀ (u : {u : ι₁ // u ≠ t₀}) (z : SplicedVert t₁ t₀)
         (hz : (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) z),
-        (e u ⟨z, hz⟩).1 = splicedToNeighbor₁ t₀ z := by
+        (e u ⟨z, hz⟩).val = splicedToNeighbor₁ t₀ z := by
   classical
   obtain ⟨_, _, ht₀_uniq⟩ := hT₁.exists_adj_of_isLeaf ht₀_leaf
   have ht₀_adj_iff : ∀ u, T₁.Adj t₀ u ↔ u = s :=
@@ -808,7 +808,7 @@ private theorem exists_spliced_neighborEquiv₁ {ι₂ ι₁ : Type*} [Fintype �
   let invNeighbor₁ (w : ι₁) : SplicedVert t₁ t₀ :=
     if hw : w ≠ t₀ then Sum.inr ⟨w, hw⟩ else Sum.inl ⟨w₁, hw₁⟩
   have hto₁_adj : ∀ (u : {u : ι₁ // u ≠ t₀}) (z : SplicedVert t₁ t₀),
-      (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) z → T₁.Adj u.1 (splicedToNeighbor₁ t₀ z) := by
+      (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) z → T₁.Adj u.val (splicedToNeighbor₁ t₀ z) := by
     intro u z hz
     rcases (splicedTree_adj_iff hw₁ hs (Sum.inr u) z).1 hz with hG₀ | ⟨h1, _⟩ | ⟨h1, h2⟩
     · rcases z with v | w
@@ -820,11 +820,11 @@ private theorem exists_spliced_neighborEquiv₁ {ι₂ ι₁ : Type*} [Fintype �
       subst h2
       exact hadj_t₀s.symm
   have hinv₁_adj : ∀ (u : {u : ι₁ // u ≠ t₀}) (w : ι₁),
-      T₁.Adj u.1 w → (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) (invNeighbor₁ w) := by
+      T₁.Adj u.val w → (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) (invNeighbor₁ w) := by
     intro u w hw
     by_cases hwt₀ : w = t₀
     · rw [hwt₀] at hw ⊢
-      have hueq : u = ⟨s, hs⟩ := Subtype.ext ((ht₀_adj_iff u.1).1 hw.symm)
+      have hueq : u = ⟨s, hs⟩ := Subtype.ext ((ht₀_adj_iff u.val).1 hw.symm)
       have hinv : invNeighbor₁ t₀ = Sum.inl ⟨w₁, hw₁⟩ := by simp [invNeighbor₁]
       rw [hueq, hinv]
       exact (splicedTree_adj_iff hw₁ hs _ _).2 (Or.inr (Or.inr ⟨rfl, rfl⟩))
@@ -842,7 +842,7 @@ private theorem exists_spliced_neighborEquiv₁ {ι₂ ι₁ : Type*} [Fintype �
     rcases (splicedTree_adj_iff hw₁ hs (Sum.inr u) z).1 hz with hG₀ | ⟨h1, _⟩ | ⟨_, rfl⟩
     · rcases z with v | w
       · exact hG₀.elim
-      · simp [w.2]
+      · simp [w.property]
     · cases h1
     · simp
   · rintro ⟨w, hw⟩
@@ -871,16 +871,16 @@ private theorem splicedTree_isTernaryTree {ι₂ ι₁ : Type*} [Fintype ι₂] 
     (hw₁ : w₁ ≠ t₁) (hs : s ≠ t₀)
     (hneigh₂ : ∀ v : {v : ι₂ // v ≠ t₁},
       {z : SplicedVert t₁ t₀ // (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inl v) z} ≃
-        {w : ι₂ // T₂.Adj v.1 w})
+        {w : ι₂ // T₂.Adj v.val w})
     (hneigh₁ : ∀ u : {u : ι₁ // u ≠ t₀},
       {z : SplicedVert t₁ t₀ // (splicedTree T₂ T₁ hw₁ hs).Adj (Sum.inr u) z} ≃
-        {w : ι₁ // T₁.Adj u.1 w}) :
+        {w : ι₁ // T₁.Adj u.val w}) :
     IsTernaryTree (splicedTree T₂ T₁ hw₁ hs) := by
   classical
   let T' := splicedTree T₂ T₁ hw₁ hs
-  have hdeg_inl : ∀ v : {v : ι₂ // v ≠ t₁}, T'.degree (Sum.inl v) = T₂.degree v.1 := fun v ↦
+  have hdeg_inl : ∀ v : {v : ι₂ // v ≠ t₁}, T'.degree (Sum.inl v) = T₂.degree v.val := fun v ↦
     degree_eq_of_neighborEquiv (hneigh₂ v)
-  have hdeg_inr : ∀ u : {u : ι₁ // u ≠ t₀}, T'.degree (Sum.inr u) = T₁.degree u.1 := fun u ↦
+  have hdeg_inr : ∀ u : {u : ι₁ // u ≠ t₀}, T'.degree (Sum.inr u) = T₁.degree u.val := fun u ↦
     degree_eq_of_neighborEquiv (hneigh₁ u)
   have hT'_tree : T'.IsTree := by
     rw [isTree_iff_connected_and_card]
@@ -891,21 +891,23 @@ private theorem splicedTree_isTernaryTree {ι₂ ι₁ : Type*} [Fintype ι₂] 
       T'.sum_degrees_eq_twice_card_edges
     rw [Fintype.sum_sum_type, Finset.sum_congr rfl fun v _ ↦ hdeg_inl v,
       Finset.sum_congr rfl fun u _ ↦ hdeg_inr u] at hsum_T'
-    have hsum₂ : (∑ v : {v : ι₂ // v ≠ t₁}, T₂.degree v.1) + T₂.degree t₁ =
+    have hsum₂ : (∑ v : {v : ι₂ // v ≠ t₁}, T₂.degree v.val) + T₂.degree t₁ =
         2 * T₂.edgeFinset.card := by
       rw [← T₂.sum_degrees_eq_twice_card_edges,
         ← Finset.sum_erase_add _ _ (Finset.mem_univ t₁)]
       congr 1
-      refine Finset.sum_bij (fun v _ ↦ v.1) (fun v _ ↦ Finset.mem_erase.2 ⟨v.2, Finset.mem_univ _⟩)
+      refine Finset.sum_bij (fun v _ ↦ v.val)
+          (fun v _ ↦ Finset.mem_erase.2 ⟨v.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.1 hv).1⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
-    have hsum₁ : (∑ u : {u : ι₁ // u ≠ t₀}, T₁.degree u.1) + T₁.degree t₀ =
+    have hsum₁ : (∑ u : {u : ι₁ // u ≠ t₀}, T₁.degree u.val) + T₁.degree t₀ =
         2 * T₁.edgeFinset.card := by
       rw [← T₁.sum_degrees_eq_twice_card_edges,
         ← Finset.sum_erase_add _ _ (Finset.mem_univ t₀)]
       congr 1
-      refine Finset.sum_bij (fun u _ ↦ u.1) (fun u _ ↦ Finset.mem_erase.2 ⟨u.2, Finset.mem_univ _⟩)
+      refine Finset.sum_bij (fun u _ ↦ u.val)
+          (fun u _ ↦ Finset.mem_erase.2 ⟨u.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun u hu ↦ ⟨⟨u, (Finset.mem_erase.1 hu).1⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -923,10 +925,10 @@ private theorem splicedTree_isTernaryTree {ι₂ ι₁ : Type*} [Fintype ι₂] 
   cases x with
   | inl v =>
     rw [hdeg_inl v]
-    exact hT₂.degree_eq_one_or_three v.1
+    exact hT₂.degree_eq_one_or_three v.val
   | inr u =>
     rw [hdeg_inr u]
-    exact hT₁.degree_eq_one_or_three u.1
+    exact hT₁.degree_eq_one_or_three u.val
 
 /-- Splicing `S = T₁ \ t₀` (where `t₀` is the unique bad leaf of `T₁`, adjacent to a degree-3
 vertex `s` with `α₁(s, e₀) = X`) onto a bad leaf `t₁` of `T₂` (with `X ⊆ α₂(t₁, e₁)`) produces a
@@ -969,13 +971,13 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
     match x with
     | Sum.inl v =>
       if e = s(Sum.inl w₁', Sum.inr s') then α₂ w₁ s(w₁, t₁)
-      else α₂ v.1 (Sym2.map (splicedToNeighbor₂ t₁) e)
+      else α₂ v.val (Sym2.map (splicedToNeighbor₂ t₁) e)
     | Sum.inr u =>
       if e = s(Sum.inl w₁', Sum.inr s') then α₂ t₁ s(t₁, w₁)
-      else α₁ u.1 (Sym2.map (splicedToNeighbor₁ t₀) e)
+      else α₁ u.val (Sym2.map (splicedToNeighbor₁ t₀) e)
   have hα'_inl : ∀ (v : {v : ι₂ // v ≠ t₁}) (z : SplicedVert t₁ t₀)
       (hz : T'.Adj (Sum.inl v) z),
-      α' (Sum.inl v) s(Sum.inl v, z) = α₂ v.1 s(v.1, (hneigh₂ v ⟨z, hz⟩).1) := by
+      α' (Sum.inl v) s(Sum.inl v, z) = α₂ v.val s(v.val, (hneigh₂ v ⟨z, hz⟩).val) := by
     intro v z hz
     rw [hneigh₂_val v z hz]
     rcases (splicedTree_adj_iff hw₁ hs (Sum.inl v) z).1 hz with hG₀ | ⟨h1, rfl⟩ | ⟨h1, _⟩
@@ -991,7 +993,7 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
       simp [α', splicedToNeighbor₂, w₁']
     · cases h1
   have hα'_inr_ne : ∀ (u w : {u : ι₁ // u ≠ t₀}),
-      α' (Sum.inr u) s(Sum.inr u, Sum.inr w) = α₁ u.1 s(u.1, w.1) := by
+      α' (Sum.inr u) s(Sum.inr u, Sum.inr w) = α₁ u.val s(u.val, w.val) := by
     intro u w
     have hne_br : s(Sum.inr u, Sum.inr w) ≠ s(Sum.inl w₁', Sum.inr s') := by
       intro heq
@@ -1000,7 +1002,7 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
     rfl
   have hα'_inr_sub : ∀ (u : {u : ι₁ // u ≠ t₀}) (z : SplicedVert t₁ t₀)
       (hz : T'.Adj (Sum.inr u) z),
-      α₁ u.1 s(u.1, (hneigh₁ u ⟨z, hz⟩).1) ⊆ α' (Sum.inr u) s(Sum.inr u, z) ∧
+      α₁ u.val s(u.val, (hneigh₁ u ⟨z, hz⟩).val) ⊆ α' (Sum.inr u) s(Sum.inr u, z) ∧
       IsEfficient E κ (α' (Sum.inr u) s(Sum.inr u, z)) := by
     intro u z hz
     rw [hneigh₁_val u z hz]
@@ -1026,7 +1028,7 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
       cases x with
       | inl v =>
         rw [hα'_inl v z hz]
-        exact hα₂.isEfficient (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).2)
+        exact hα₂.isEfficient (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).property)
       | inr u =>
         exact (hα'_inr_sub u z hz).2
     · intro x y hxy
@@ -1056,17 +1058,18 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
       cases x with
       | inl v =>
         rw [hα'_inl v z hz]
-        have hleaf_v : IsLeaf T₂ v.1 := (isLeaf_iff_of_neighborEquiv (hneigh₂ v)).1 hleaf'
+        have hleaf_v : IsLeaf T₂ v.val := (isLeaf_iff_of_neighborEquiv (hneigh₂ v)).1 hleaf'
         exact hα₂.leaf_eq_or_union_eq
-          (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).2) hleaf_v
+          (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).property) hleaf_v
       | inr u =>
-        have hleaf_u : IsLeaf T₁ u.1 := (isLeaf_iff_of_neighborEquiv (hneigh₁ u)).1 hleaf'
-        have hu_ne_s : u.1 ≠ s := fun h ↦ hs_not_leaf (h ▸ hleaf_u)
+        have hleaf_u : IsLeaf T₁ u.val := (isLeaf_iff_of_neighborEquiv (hneigh₁ u)).1 hleaf'
+        have hu_ne_s : u.val ≠ s := fun h ↦ hs_not_leaf (h ▸ hleaf_u)
         rcases (splicedTree_adj_iff hw₁ hs (Sum.inr u) z).1 hz with hG₀ | ⟨h1, _⟩ | ⟨h1, _⟩
         · rcases z with v | w
           · exact hG₀.elim
           · rw [hα'_inr_ne u w]
-            rcases ht₀_only_bad u.1 s(u.1, w.1) (isTreeIncidence_iff_adj.2 hG₀) hleaf_u u.2 with
+            rcases ht₀_only_bad u.val s(u.val, w.val)
+                (isTreeIncidence_iff_adj.2 hG₀) hleaf_u u.property with
               heq | ⟨A, hA𝒜, hunion⟩
             · exact Or.inl heq
             · exact Or.inr ⟨A, h𝒜_sub hA𝒜, hunion⟩
@@ -1080,7 +1083,7 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
           (fun z hz ↦ (hα'_inl v z hz).symm.subset)
           (fun z hz ↦ by
             rw [hα'_inl v z hz]
-            exact hα₂.subset_of_inc (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).2))
+            exact hα₂.subset_of_inc (isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).property))
           hf₁ hf₂ hf₃ h12 h13 h23
       | inr u =>
         exact degree_three_union_eq_of_neighborEquiv hα₁ (hneigh₁ u)
@@ -1099,21 +1102,22 @@ theorem exists_spliced_treeLabelling {ι₁ ι₂ : Type} [Fintype ι₁] [Finty
     obtain ⟨z, hz, rfl⟩ := isTreeIncidence_iff_exists_adj.1 he'
     cases x with
     | inl v =>
-      have hleaf_v : IsLeaf T₂ v.1 := (isLeaf_iff_of_neighborEquiv (hneigh₂ v)).1 hleaf_x
+      have hleaf_v : IsLeaf T₂ v.val := (isLeaf_iff_of_neighborEquiv (hneigh₂ v)).1 hleaf_x
       rw [hα'_inl v z hz] at hbad'
-      have hinc_v : IsTreeIncidence T₂ v.1 s(v.1, (hneigh₂ v ⟨z, hz⟩).1) :=
-        isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).2
-      refine ⟨v.1, ⟨⟨hleaf_v, _, hinc_v, hbad'⟩, v.2⟩, ?_⟩
-      simp [ψ, v.2]
+      have hinc_v : IsTreeIncidence T₂ v.val s(v.val, (hneigh₂ v ⟨z, hz⟩).val) :=
+        isTreeIncidence_iff_adj.2 (hneigh₂ v ⟨z, hz⟩).property
+      refine ⟨v.val, ⟨⟨hleaf_v, _, hinc_v, hbad'⟩, v.property⟩, ?_⟩
+      simp [ψ, v.property]
     | inr u =>
       exfalso
-      have hleaf_u : IsLeaf T₁ u.1 := (isLeaf_iff_of_neighborEquiv (hneigh₁ u)).1 hleaf_x
-      have hu_ne_s : u.1 ≠ s := fun h ↦ hs_not_leaf (h ▸ hleaf_u)
+      have hleaf_u : IsLeaf T₁ u.val := (isLeaf_iff_of_neighborEquiv (hneigh₁ u)).1 hleaf_x
+      have hu_ne_s : u.val ≠ s := fun h ↦ hs_not_leaf (h ▸ hleaf_u)
       rcases (splicedTree_adj_iff hw₁ hs (Sum.inr u) z).1 hz with hG₀ | ⟨h1, _⟩ | ⟨h1, _⟩
       · rcases z with v | w
         · exact hG₀.elim
         · rw [hα'_inr_ne u w] at hbad'
-          exact hbad' (ht₀_only_bad u.1 s(u.1, w.1) (isTreeIncidence_iff_adj.2 hG₀) hleaf_u u.2)
+          exact hbad' (ht₀_only_bad u.val s(u.val, w.val)
+              (isTreeIncidence_iff_adj.2 hG₀) hleaf_u u.property)
       · cases h1
       · injection h1 with hu_eq
         exact hu_ne_s (congrArg Subtype.val hu_eq)

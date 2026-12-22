@@ -48,6 +48,11 @@ and non-Jordan separating witnesses.
   `AssociationScheme.isThinRelJordanScheme_finTwoNonregularRainbow`,
   `AssociationScheme.not_isRegularRelRainbow_finTwoNonregularRainbow`,
   `AssociationScheme.exists_relRainbow_not_isRelJordanConfig`: concrete finite witnesses.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,21 +558,21 @@ theorem two_smul_jordanMul_relAdjMatrix (F : Type v) [Field F] [NeZero (2 : F)]
     (hr : r ∈ S) :
     let _ : Fintype S := hS.isRelRainbow.finite.fintype
     (2 : F) • jordanMul (relAdjMatrix F s) (relAdjMatrix F r) =
-      ∑ t : S, (jordanIntersectionNumber s r t.1 : F) • relAdjMatrix F t.1 := by
+      ∑ t : S, (jordanIntersectionNumber s r t.val : F) • relAdjMatrix F t.val := by
   classical
   let _ : Fintype S := hS.isRelRainbow.finite.fintype
   ext x y
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
   change ((2 : F) • jordanMul (relAdjMatrix F s) (relAdjMatrix F r)) x y =
-    ∑ t : S, (jordanIntersectionNumber s r t.1 : F) * relAdjMatrix F t.1 x y
+    ∑ t : S, (jordanIntersectionNumber s r t.val : F) * relAdjMatrix F t.val x y
   rw [jordanMul_relAdjMatrix_apply]
   let t₀ : S := ⟨relAt S x y, hS.isRelRainbow.relAt_mem x y⟩
   rw [Finset.sum_eq_single t₀]
   · rw [relAdjMatrix_apply_of_mem (hS.isRelRainbow.mem_relAt x y), mul_one,
-      hS.jordanInterCount_eq hs hr t₀.2 (hS.isRelRainbow.mem_relAt x y)]
+      hS.jordanInterCount_eq hs hr t₀.property (hS.isRelRainbow.mem_relAt x y)]
   · intro t _ hne
     rw [relAdjMatrix_apply_of_notMem fun hm ↦
-      hne (Subtype.ext (hS.isRelRainbow.relAt_unique t.2 hm)), mul_zero]
+      hne (Subtype.ext (hS.isRelRainbow.relAt_unique t.property hm)), mul_zero]
   · simp
 
 section DecidableBase
@@ -598,7 +603,7 @@ noncomputable def coherentJordanAlgebra (F : Type v) [Field F] [NeZero (2 : F)]
       rw [smul_smul, inv_mul_cancel₀ (NeZero.ne (2 : F)), one_smul]
     rw [h2, hprod]
     exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun t _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨t.1, t.2, rfl⟩))
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨t.val, t.property, rfl⟩))
 
 @[simp] lemma toRainbowAlgebra_coherentJordanAlgebra (F : Type v) [Field F] [NeZero (2 : F)]
     {S : Set (Set (X × X))} (hS : IsRelJordanConfig S) :
@@ -680,10 +685,10 @@ noncomputable def coherentJordanEquiv (X : Type u) (F : Type v) [Fintype X] [Dec
     [Field F] [CharZero F] :
     CoherentJordanAlgebra X F ≃ {S : Set (Set (X × X)) // IsRelJordanConfig S} where
   toFun A := ⟨A.relSet, A.isRelJordanConfig_relSet⟩
-  invFun S := coherentJordanAlgebra F S.2
+  invFun S := coherentJordanAlgebra F S.property
   left_inv A := CoherentJordanAlgebra.ext
     (congrArg RainbowAlgebra.toSubmodule (rainbowAlgebra_relSet A.toRainbowAlgebra))
-  right_inv S := Subtype.ext (relSet_coherentJordanAlgebra F S.2)
+  right_inv S := Subtype.ext (relSet_coherentJordanAlgebra F S.property)
 
 @[simp] lemma coherentJordanEquiv_apply [Fintype X] [DecidableEq X] {F : Type v} [Field F]
     [CharZero F] (A : CoherentJordanAlgebra X F) :
@@ -691,7 +696,7 @@ noncomputable def coherentJordanEquiv (X : Type u) (F : Type v) [Fintype X] [Dec
 
 @[simp] lemma coherentJordanEquiv_symm_apply [Fintype X] [DecidableEq X] {F : Type v} [Field F]
     [CharZero F] (S : {S : Set (Set (X × X)) // IsRelJordanConfig S}) :
-    (coherentJordanEquiv X F).symm S = coherentJordanAlgebra F S.2 := by rfl
+    (coherentJordanEquiv X F).symm S = coherentJordanAlgebra F S.property := by rfl
 
 /-- The relational coherent J-closure $J(S)$ of a family of binary relations $S$ on a finite
 type $X$, defined as the standard basis of the complex coherent J-closure of

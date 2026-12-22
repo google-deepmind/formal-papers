@@ -58,6 +58,11 @@ Gaussian discretization witnesses.
   `ProbabilityTheory.eq_empty_momentEqualitySet_pair_encard_support_le_one`,
   `ProbabilityTheory.gaussianReal_mem_momentInequalitySet_and_support_univ`,
   `ProbabilityTheory.nonempty_momentInequalitySet_gaussian_encard_support_le_three`.
+
+## References
+
+* Adeel Mahmood, Aaron B. Wagner, *Channel Coding for Gaussian Channels with Multifaceted Power
+  Constraints*, arXiv:2511.14849 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -671,7 +676,7 @@ private lemma simplex_kernel_pivot {k₀ m : ℕ} (hk₀_pos : 1 ≤ k₀) (hk�
     let w' : Fin P.card → ℝ := fun r ↦ w₁ (eP r)
     let idx : Fin P.card → Fin k₀ := fun r ↦ (eP r : Fin k₀)
     have hw'_pos : ∀ r, 0 < w' r := fun r ↦
-      (hw₁_nonneg (eP r)).lt_of_ne' (Finset.mem_filter.mp (eP r).2).2
+      (hw₁_nonneg (eP r)).lt_of_ne' (Finset.mem_filter.mp (eP r).property).2
     have hw'_sum : ∑ r, w' r = 1 := by
       calc
         ∑ r : Fin P.card, w' r = ∑ x : P, w₁ x :=

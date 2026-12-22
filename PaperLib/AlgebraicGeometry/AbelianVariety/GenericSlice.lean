@@ -10,7 +10,9 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 import Mathlib.RingTheory.Unramified.Finite
-import TauCeti.AlgebraicGeometry.Birational.RationalMap
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.Hartogs
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
@@ -136,12 +138,12 @@ private lemma exists_etale_mvPolynomial_of_isStandardSmoothOfRelativeDimension
     omega
   let eκ : Fin d ≃ κ := (Fintype.equivFinOfCardEq hcardκ).symm
   let eι : σ ⊕ Fin d ≃ ι :=
-    Equiv.ofBijective (Sum.elim P.map (fun j ↦ (eκ j).1))
+    Equiv.ofBijective (Sum.elim P.map (fun j ↦ (eκ j).val))
       ⟨by
         rintro (s₁ | j₁) (s₂ | j₂) h
         · exact congrArg Sum.inl (P.map_inj h)
-        · exact absurd ⟨s₁, h⟩ (eκ j₂).2
-        · exact absurd ⟨s₂, h.symm⟩ (eκ j₁).2
+        · exact absurd ⟨s₁, h⟩ (eκ j₂).property
+        · exact absurd ⟨s₂, h.symm⟩ (eκ j₁).property
         · exact congrArg Sum.inr (eκ.injective (Subtype.ext h)),
        by
         intro i
@@ -150,12 +152,13 @@ private lemma exists_etale_mvPolynomial_of_isStandardSmoothOfRelativeDimension
           exact ⟨.inl s, rfl⟩
         · exact ⟨.inr (eκ.symm ⟨i, hi⟩), congrArg Subtype.val (eκ.apply_symm_apply ⟨i, hi⟩)⟩⟩
   have heι_inl (s : σ) : eι (.inl s) = P.map s := rfl
-  have heι_inr (j : Fin d) : eι (.inr j) = (eκ j).1 := rfl
+  have heι_inr (j : Fin d) : eι (.inr j) = (eκ j).val := rfl
   let B := MvPolynomial (Fin d) K
-  let α : B →ₐ[K] R := MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).1)
+  let α : B →ₐ[K] R := MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).val)
   let _ : Algebra B R := α.toRingHom.toAlgebra
   have _ : IsScalarTower K B R := IsScalarTower.of_algebraMap_eq fun c ↦ by
-    change algebraMap K R c = MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).1) (MvPolynomial.C c)
+    change algebraMap K R c =
+      MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).val) (MvPolynomial.C c)
     rw [MvPolynomial.aeval_C]
   let Φ : MvPolynomial ι K ≃ₐ[K] MvPolynomial σ B :=
     (MvPolynomial.renameEquiv K eι.symm).trans (MvPolynomial.sumAlgEquiv K σ (Fin d))
@@ -168,7 +171,7 @@ private lemma exists_etale_mvPolynomial_of_isStandardSmoothOfRelativeDimension
           (MvPolynomial.rename eι.symm (MvPolynomial.C c)) = _
         rw [MvPolynomial.rename_C, MvPolynomial.sumAlgEquiv_C_inl]
       rw [hΦC, MvPolynomial.aeval_C, MvPolynomial.aeval_C]
-      change MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).1) (MvPolynomial.C c) =
+      change MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).val) (MvPolynomial.C c) =
         algebraMap K R c
       rw [MvPolynomial.aeval_C]
     | add p q hp hq => simp only [map_add, hp, hq]
@@ -190,8 +193,8 @@ private lemma exists_etale_mvPolynomial_of_isStandardSmoothOfRelativeDimension
             (MvPolynomial.rename eι.symm (MvPolynomial.X (eι (.inr j)))) = _
           rw [MvPolynomial.rename_X, eι.symm_apply_apply, MvPolynomial.sumAlgEquiv_X_inr]
         rw [hΦX, MvPolynomial.aeval_C, MvPolynomial.aeval_X, heι_inr]
-        change MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).1) (MvPolynomial.X j) =
-          P.val (eκ j).1
+        change MvPolynomial.aeval (fun j : Fin d ↦ P.val (eκ j).val) (MvPolynomial.X j) =
+          P.val (eκ j).val
         rw [MvPolynomial.aeval_X]
   let genQ : Algebra.Generators B R σ :=
     Algebra.Generators.ofSurjective (fun s : σ ↦ P.val (P.map s)) fun r ↦ by
@@ -393,6 +396,7 @@ private lemma genericLineHom_injective (K : Type u) [Field K] (m : ℕ) :
     rw [← hcoeff0, map_sum, Finset.sum_filter]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [genericLineHom_monomial, Polynomial.coeff_monomial, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   have hq0 : q = 0 :=
     algebraMap_mvPoly_genericLineField_injective K m (hq_map.trans (map_zero _).symm)
   let e₀' : Fin m →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i : Fin m ↦ e₀ i.succ
@@ -409,7 +413,7 @@ private lemma genericLineHom_injective (K : Type u) [Field K] (m : ℕ) :
       have hdeg : ∑ j : Fin (m + 1), e j = ∑ j : Fin (m + 1), e₀ j := (Finset.mem_filter.mp he).2
       have hsucc : ∀ i : Fin m, e i.succ = e₀ i.succ := fun i ↦ by
         have h := DFunLike.congr_fun heq i
-        simpa [e₀'] using h
+        simpa [e₀'] using h.symm
       have h0 : e 0 = e₀ 0 := by
         rw [Fin.sum_univ_succ, Fin.sum_univ_succ] at hdeg
         have hsum_eq : ∑ i : Fin m, e i.succ = ∑ i : Fin m, e₀ i.succ :=
@@ -484,7 +488,7 @@ private lemma injective_of_etale_of_comp_injective
       (hs (pK.coeff n) (Finset.mem_image_of_mem _ hn)).choose
     else 0
   let pA : Polynomial A := ∑ n ∈ Finset.range (pK.natDegree + 1), Polynomial.monomial n (cA n)
-  have hpA_map : pA.map (algebraMap A K) = Polynomial.C (algebraMap A K s.1) * pK := by
+  have hpA_map : pA.map (algebraMap A K) = Polynomial.C (algebraMap A K s.val) * pK := by
     ext n
     rw [Polynomial.coeff_map, Polynomial.coeff_C_mul]
     dsimp only [pA]
@@ -502,12 +506,13 @@ private lemma injective_of_etale_of_comp_injective
       rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, mul_zero]
   have hpA_ne : pA ≠ 0 := by
     intro h0
-    have h1 : Polynomial.C (algebraMap A K s.1) * pK = 0 := by
+    have h1 : Polynomial.C (algebraMap A K s.val) * pK = 0 := by
       rw [← hpA_map, h0, Polynomial.map_zero]
-    have hs0 : algebraMap A K s.1 ≠ 0 := by
+    have hs0 : algebraMap A K s.val ≠ 0 := by
       intro h
-      exact nonZeroDivisors.ne_zero s.2 (IsFractionRing.injective A K (h.trans (map_zero _).symm))
-    have hC0 : Polynomial.C (algebraMap A K s.1) ≠ 0 := fun h ↦ hs0 (Polynomial.C_eq_zero.mp h)
+      exact nonZeroDivisors.ne_zero s.property (IsFractionRing.injective A K (h.trans
+        (map_zero _).symm))
+    have hC0 : Polynomial.C (algebraMap A K s.val) ≠ 0 := fun h ↦ hs0 (Polynomial.C_eq_zero.mp h)
     exact hpK_monic.ne_zero ((mul_eq_zero.mp h1).resolve_left hC0)
   have hpA_eval : pA.eval₂ (algebraMap A B) r = 0 := by
     apply hincl_inj
@@ -673,7 +678,7 @@ private lemma exists_integral_component_etale
     intro q hq p₁ p₂ hp₁ hp₂ h1q h2q
     have _ : IsDomain (Localization.AtPrime q) := hloc_domain q
     let pker : Ideal Rline := Ideal.comap (algebraMap Rline (Localization.AtPrime q)) ⊥
-    have hpker_prime : pker.IsPrime := Ideal.comap_isPrime _ ⊥
+    have hpker_prime : pker.IsPrime := Ideal.comap_isPrime ⊥ _
     have hle_ker : ∀ p ∈ minimalPrimes Rline, p ≤ q → p = pker := by
       intro p hp hpq
       have _ : p.IsPrime := hp.1.1
@@ -682,7 +687,7 @@ private lemma exists_integral_component_etale
         have hloc0 : algebraMap Rline (Localization.AtPrime q) x = 0 := hx
         rw [IsLocalization.map_eq_zero_iff q.primeCompl] at hloc0
         obtain ⟨s, hs⟩ := hloc0
-        have hs_not : (s : Rline) ∉ p := fun h ↦ s.2 (hpq h)
+        have hs_not : (s : Rline) ∉ p := fun h ↦ s.property (hpq h)
         have hmul0 : (s : Rline) * x ∈ p := hs.symm ▸ p.zero_mem
         exact (‹p.IsPrime›.mem_or_mem hmul0).resolve_left hs_not
       exact le_antisymm (hp.2 ⟨hpker_prime, bot_le⟩ hkp) hkp
@@ -722,7 +727,7 @@ private lemma exists_integral_component_etale
     have hloc0 : algebraMap Rline (Localization.AtPrime 𝔪x) x = 0 := eq_zero_of_pow_eq_zero hpow
     rw [IsLocalization.map_eq_zero_iff 𝔪x.primeCompl] at hloc0
     obtain ⟨s, hs⟩ := hloc0
-    exact s.2 (hle hs)
+    exact s.property (hle hs)
   -- Pick the unique minimal prime `𝔭₀ ≤ 𝔪` and isolate `Rline ⧸ 𝔭₀` via a comaximal idempotent.
   obtain ⟨𝔭₀, h𝔭₀_min, h𝔭₀_le⟩ := Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal Rline))
     (J := 𝔪) bot_le
@@ -857,11 +862,11 @@ theorem exists_genericCurveSlice
   -- Step 1: Pick a standard-smooth affine open chart `W ∋ x₀(ptK)`.
   obtain ⟨W, hxW, hW_sm⟩ :=
     TauCeti.AlgebraicGeometry.exists_isStandardSmoothOfRelativeDimension K (m + 1) (x₀ ptK)
-  have hW : IsAffineOpen W.1 := W.2
-  let R := Γ(A, W.1)
-  have _ : Nonempty W.1 := ⟨⟨x₀ ptK, hxW⟩⟩
+  have hW : IsAffineOpen W.val := W.property
+  let R := Γ(A, W.val)
+  have _ : Nonempty W.val := ⟨⟨x₀ ptK, hxW⟩⟩
   have _ : IsDomain R := inferInstance
-  let _ : Algebra K R := ((A.baseRingToStructurePresheaf K).app (Opposite.op W.1)).hom.toAlgebra
+  let _ : Algebra K R := ((A.baseRingToStructurePresheaf K).app (Opposite.op W.val)).hom.toAlgebra
   have _ : Algebra.IsStandardSmoothOfRelativeDimension (m + 1) K R := hW_sm
   have hW_over : hW.fromSpec ≫ (A ↘ Spec (.of K)) =
       Spec.map (CommRingCat.ofHom (algebraMap K R)) := by
@@ -873,7 +878,7 @@ theorem exists_genericCurveSlice
     apply CommRingCat.hom_ext
     apply RingHom.ext
     intro c
-    exact (Scheme.baseRingToStructurePresheaf_app_eq_appLE K A W.1 ▸ rfl)
+    exact (Scheme.baseRingToStructurePresheaf_app_eq_appLE K A W.val ▸ rfl)
   -- Lift `x₀` into `W` to obtain the `K`-point `ev₀ : R →ₐ[K] K`.
   have _ : IsOpenImmersion hW.fromSpec := hW.isOpenImmersion_fromSpec
   have hx₀_range : Set.range x₀ ⊆ hW.fromSpec.opensRange := by
@@ -1092,7 +1097,7 @@ theorem exists_genericCurveSlice
     have h3 : hW.fromSpec (genericPoint (Spec (.of R))) = genericPoint A := by
       have hgenW : genericPoint A ∈ hW.fromSpec.opensRange := by
         rw [hW.opensRange_fromSpec]
-        exact (genericPoint_specializes (x₀ ptK)).mem_open W.1.isOpen hxW
+        exact (genericPoint_specializes (x₀ ptK)).mem_open W.val.isOpen hxW
       obtain ⟨z, hz⟩ := hgenW
       have hspec : hW.fromSpec (genericPoint (Spec (.of R))) ⤳ genericPoint A :=
         hz ▸ (genericPoint_specializes z).map hW.fromSpec.continuous

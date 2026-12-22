@@ -65,6 +65,11 @@ $1/2$ (`Metric.metricNormalCoeff_isbellHull_of_nontrivial`).
   `Metric.not_isExtremal_const_one_bool`, `Metric.not_isExtremal_zero_real`: concrete witness
   identifying `IsbellHull Bool` (under `discreteBoolMetric`) isometrically with $[0, 1]$, and
   negative extremal benchmarks.
+
+## References
+
+* Rafael Espínola, Maria Japón, Daniel Souza, *Orbital Lipschitzian mappings and semigroup
+  actions on metric spaces*, arXiv:2306.14303 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,43 +385,47 @@ theorem isHyperconvex_isbellHull {X : Type*} [MetricSpace X] :
         (∀ p ∈ S, ∀ x : X, p.1 x - p.2 ≤ h x ∧ h x ≤ p.1 x + p.2) ∧
           ∀ x y : X, dist x y ≤ h x + h y}
       have hS_ne : Nonempty S := ⟨⟨p₀, hp₀⟩⟩
-      let hUpper : X → ℝ := fun x ↦ ⨅ p : S, (p.1.1 x + p.1.2)
-      have hUpper_bdd : ∀ x : X, BddBelow (Set.range fun p : S ↦ p.1.1 x + p.1.2) := fun x ↦
-        ⟨0, by rintro _ ⟨p, rfl⟩; linarith [p.1.1.nonneg x, hSpos p.1 p.2]⟩
+      let hUpper : X → ℝ := fun x ↦ ⨅ p : S, (p.val.1 x + p.val.2)
+      have hUpper_bdd : ∀ x : X, BddBelow (Set.range fun p : S ↦ p.val.1 x + p.val.2) := fun x ↦
+        ⟨0, by rintro _ ⟨p, rfl⟩; linarith [p.val.1.nonneg x, hSpos p.val p.property]⟩
       have hUpper_mem : hUpper ∈ P := by
         refine ⟨fun p hp x ↦ ⟨le_ciInf fun q ↦ ?_, ciInf_le (hUpper_bdd x) ⟨p, hp⟩⟩,
           fun x y ↦ ?_⟩
-        · have hsub : p.1 x - q.1.1 x ≤ dist p.1 q.1.1 :=
-            (le_abs_self (p.1 x - q.1.1 x)).trans (p.1.abs_sub_apply_le_dist q.1.1 x)
-          linarith [hSdist p hp q.1 q.2]
-        · have hpair : ∀ p q : S, dist x y ≤ (p.1.1 x + p.1.2) + (q.1.1 y + q.1.2) :=
+        · have hsub : p.1 x - q.val.1 x ≤ dist p.1 q.val.1 :=
+            (le_abs_self (p.1 x - q.val.1 x)).trans (p.1.abs_sub_apply_le_dist q.val.1 x)
+          linarith [hSdist p hp q.val q.property]
+        · have hpair : ∀ p q : S, dist x y ≤ (p.val.1 x + p.val.2) + (q.val.1 y + q.val.2) :=
             fun p q ↦ by
-              have hp_ext := p.1.1.dist_le_add x y
-              have hpq : p.1.1 y - q.1.1 y ≤ dist p.1.1 q.1.1 :=
-                (le_abs_self _).trans (p.1.1.abs_sub_apply_le_dist q.1.1 y)
-              linarith [hSdist p.1 p.2 q.1 q.2]
-          have hstep : ∀ q : S, dist x y - (q.1.1 y + q.1.2) ≤ hUpper x := fun q ↦
+              have hp_ext := p.val.1.dist_le_add x y
+              have hpq : p.val.1 y - q.val.1 y ≤ dist p.val.1 q.val.1 :=
+                (le_abs_self _).trans (p.val.1.abs_sub_apply_le_dist q.val.1 y)
+              linarith [hSdist p.val p.property q.val q.property]
+          have hstep : ∀ q : S, dist x y - (q.val.1 y + q.val.2) ≤ hUpper x := fun q ↦
             le_ciInf fun p ↦ by linarith [hpair p q]
-          have hstep2 : ∀ q : S, dist x y - hUpper x ≤ q.1.1 y + q.1.2 := fun q ↦ by
+          have hstep2 : ∀ q : S, dist x y - hUpper x ≤ q.val.1 y + q.val.2 := fun q ↦ by
             linarith [hstep q]
           linarith [le_ciInf hstep2]
       have hchain : ∀ c ⊆ P, IsChain (· ≥ ·) c → ∀ y ∈ c,
           ∃ lb ∈ P, ∀ z ∈ c, lb ≤ z := by
         intro c hc hch y hyc
         have hc_ne : Nonempty c := ⟨⟨y, hyc⟩⟩
-        let hInf : X → ℝ := fun x ↦ ⨅ h : c, h.1 x
-        have hInf_bdd : ∀ x : X, BddBelow (Set.range fun h : c ↦ h.1 x) := fun x ↦
-          ⟨0, by rintro _ ⟨h, rfl⟩; have h0 := (hc h.2).2 x x; rw [dist_self] at h0; linarith⟩
-        refine ⟨hInf, ⟨fun p hp x ↦ ⟨le_ciInf fun h ↦ ((hc h.2).1 p hp x).1,
+        let hInf : X → ℝ := fun x ↦ ⨅ h : c, h.val x
+        have hInf_bdd : ∀ x : X, BddBelow (Set.range fun h : c ↦ h.val x) := fun x ↦
+          ⟨0, by
+            rintro _ ⟨h, rfl⟩
+            have h0 := (hc h.property).2 x x
+            rw [dist_self] at h0
+            linarith⟩
+        refine ⟨hInf, ⟨fun p hp x ↦ ⟨le_ciInf fun h ↦ ((hc h.property).1 p hp x).1,
           (ciInf_le (hInf_bdd x) ⟨y, hyc⟩).trans ((hc hyc).1 p hp x).2⟩, fun x u ↦ ?_⟩,
           fun z hzc x ↦ ciInf_le (hInf_bdd x) ⟨z, hzc⟩⟩
-        have hcross : ∀ h₁ h₂ : c, dist x u ≤ h₁.1 x + h₂.1 u := fun h₁ h₂ ↦ by
-          rcases hch.total h₁.2 h₂.2 with h12 | h21
-          · linarith [(hc h₂.2).2 x u, h12 x]
-          · linarith [(hc h₁.2).2 x u, h21 u]
-        have h1 : ∀ h₂ : c, dist x u - h₂.1 u ≤ hInf x := fun h₂ ↦
+        have hcross : ∀ h₁ h₂ : c, dist x u ≤ h₁.val x + h₂.val u := fun h₁ h₂ ↦ by
+          rcases hch.total h₁.property h₂.property with h12 | h21
+          · linarith [(hc h₂.property).2 x u, h12 x]
+          · linarith [(hc h₁.property).2 x u, h21 u]
+        have h1 : ∀ h₂ : c, dist x u - h₂.val u ≤ hInf x := fun h₂ ↦
           le_ciInf fun h₁ ↦ by linarith [hcross h₁ h₂]
-        have h2 : ∀ h₂ : c, dist x u - hInf x ≤ h₂.1 u := fun h₂ ↦ by linarith [h1 h₂]
+        have h2 : ∀ h₂ : c, dist x u - hInf x ≤ h₂.val u := fun h₂ ↦ by linarith [h1 h₂]
         linarith [le_ciInf h2]
       obtain ⟨h, -, hh_mem, hh_min⟩ := zorn_ge_nonempty₀ P hchain hUpper hUpper_mem
       have hh_ext : IsExtremal h := by
@@ -581,15 +590,17 @@ theorem IsHyperconvex.exists_lipschitzWith_extend {Z Y : Type*} [PseudoMetricSpa
     by_contra hne
     obtain ⟨z₀, hz₀⟩ : ∃ z₀ : Z, z₀ ∉ m.dom := by
       by_contra hno; push Not at hno; exact hne (Set.eq_univ_iff_forall.mpr hno)
-    let S : Set (Y × ℝ) := (fun z : m.dom ↦ (m.fn z.1, (K : ℝ) * dist z₀ z.1)) '' Set.univ
+    let S : Set (Y × ℝ) := (fun z : m.dom ↦ (m.fn z.val, (K : ℝ) * dist z₀ z.val)) '' Set.univ
     obtain ⟨y₀, hy₀⟩ := hY S
       (by rintro _ ⟨z, _, rfl⟩; exact mul_nonneg K.coe_nonneg dist_nonneg)
       (by rintro _ ⟨z₁, _, rfl⟩ _ ⟨z₂, _, rfl⟩
-          have h1 := m.lip.dist_le_mul z₁.1 z₁.2 z₂.1 z₂.2
-          have h2 : dist z₁.1 z₂.1 ≤ dist z₀ z₁.1 + dist z₀ z₂.1 := dist_triangle_left _ _ _
-          have hmul : (K : ℝ) * dist z₁.1 z₂.1 ≤
-              (K : ℝ) * dist z₀ z₁.1 + (K : ℝ) * dist z₀ z₂.1 := by
-            calc (K : ℝ) * dist z₁.1 z₂.1 ≤ (K : ℝ) * (dist z₀ z₁.1 + dist z₀ z₂.1) :=
+          have h1 := m.lip.dist_le_mul z₁.val z₁.property z₂.val z₂.property
+          have h2 : dist z₁.val z₂.val ≤ dist z₀ z₁.val + dist z₀ z₂.val :=
+            dist_triangle_left _ _ _
+          have hmul : (K : ℝ) * dist z₁.val z₂.val ≤
+              (K : ℝ) * dist z₀ z₁.val + (K : ℝ) * dist z₀ z₂.val := by
+            calc (K : ℝ) * dist z₁.val z₂.val ≤
+                  (K : ℝ) * (dist z₀ z₁.val + dist z₀ z₂.val) :=
                   mul_le_mul_of_nonneg_left h2 K.coe_nonneg
               _ = _ := mul_add _ _ _
           exact h1.trans hmul)
@@ -811,10 +822,10 @@ noncomputable def isometryEquivIsbellHullBoolIcc :
   { toFun := fun f ↦ ⟨f false, f.nonneg false, by
       have h := bool_extremal_add_eq_one f
       linarith [f.nonneg true]⟩
-    invFun := fun t ↦ ⟨fun b ↦ if b then 1 - t.1 else t.1, by
+    invFun := fun t ↦ ⟨fun b ↦ if b then 1 - t.val else t.val, by
       refine ⟨fun x y ↦ ?_, fun x ε hε ↦ ?_⟩
       · cases x <;> cases y <;> simp only [discreteBoolMetric_dist, Bool.false_eq_true,
-          Bool.true_eq_false, ↓reduceIte] <;> linarith [t.2.1, t.2.2]
+          Bool.true_eq_false, ↓reduceIte] <;> linarith [t.property.1, t.property.2]
       · cases x with
         | false =>
           refine ⟨true, ?_⟩

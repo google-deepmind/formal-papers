@@ -44,6 +44,12 @@ Successive Convex/Concave Approximation (SCA / CSSCA):
   `Optimization.tendsto_ae_quadSurrogate_trackingOn`,
   `Optimization.tendsto_ae_quadSurrogate_tracking`,
   `Optimization.tendsto_ae_quadSurrogate_tracking_of_second_moment`.
+
+## References
+
+* Minjie Tang, Photios A. Stavrou, Marios Kountouris, *CSI-Free Low-Complexity Remote State
+  Estimation over Wireless MIMO Fading Channels using Semantic Analog Aggregation*,
+  arXiv:2501.14358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

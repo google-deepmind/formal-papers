@@ -51,6 +51,8 @@ sketching on discrete product state spaces, proved under standard Lean axioms.
   Problems*, SIAM Review 19(4) (1977), DOI `10.1137/1019104`.
 * P.-Å. Wedin, *Perturbation theory for pseudo-inverses*, BIT Numerical Mathematics 13 (1973),
   DOI `10.1007/bf01933494`.
+* Xun Tang, Yuehaw Khoo, Lexing Ying, *Initialization and training of matrix product state
+  probabilistic models*, arXiv:2505.06419 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -77,7 +79,7 @@ private abbrev stabCoreSliceSub {d : ℕ} {m : Fin d → ℕ} {L R : Fin (d + 1)
 
 private lemma stab_sum_fin_eq_one {n : ℕ} (hn : n = 1) (f : Fin n → ℝ) :
     ∑ i : Fin n, f i = f (Fin.cast hn.symm (0 : Fin 1)) :=
-  Finset.sum_eq_single _ (fun a _ ha ↦ absurd (Fin.ext (by have := a.2; simp; omega)) ha)
+  Finset.sum_eq_single _ (fun a _ ha ↦ absurd (Fin.ext (by have := a.isLt; simp; omega)) ha)
     (fun h ↦ absurd (Finset.mem_univ _) h)
 
 private lemma mul_toEuclideanLin_apply {α β γ : Type*} [Fintype β] [DecidableEq β]
@@ -379,16 +381,16 @@ private lemma duhamel_chain_le {d : ℕ} {R_dim : Fin (d + 1) → ℕ} {γ α : 
 private lemma ttSketch_step_err_le {d : ℕ} {m : Fin d → ℕ} {L R : Fin (d + 1) → ℕ}
     (r : Fin (d + 1) → ℕ) (hrL : ∀ k : Fin (d + 1), r k ≤ L k)
     (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (B_hat : (k : Fin (d + 1)) → Matrix (Fin (L k)) (Fin (R k)) ℝ)
     (C_hat : (p : Fin d) → Fin (m p) → Matrix (Fin (L p.castSucc)) (Fin (R p.succ)) ℝ)
     (x : (q : Fin d) → Fin (m q)) {S τ K_slice σ_min : ℝ} (hS : 0 ≤ S) (hτ : 0 ≤ τ)
     (hSτ_Ks : S * τ ≤ K_slice) (h4Sτ : 4 * (S * τ) ≤ σ_min) (hσ_pos : 0 < σ_min)
     (hL_S : ∀ k, (Fintype.card (Fin (L k)) : ℝ) ≤ S)
     (hR_S : ∀ k, (Fintype.card (Fin (R k)) : ℝ) ≤ S)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
-    (h_sigma : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d →
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
+    (h_sigma : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
       σ_min ≤ (ttSketchPopBond X Φ Ψ k).singularValue (r k - 1))
     {j : ℕ} (hj1 : 1 ≤ j) (hlt : j < d)
     (hC_pop_le : ‖stabCoreSliceSub (ttSketchPopCoreSlice X Φ Ψ) j hlt (x ⟨j, hlt⟩)‖ ≤ K_slice)
@@ -460,20 +462,20 @@ theorem abs_ttSketchFromMoments_eval_sub_le {d : ℕ} {m : Fin d → ℕ} {L R :
     (hrL : ∀ k : Fin (d + 1), r k ≤ L k)
     (hL0 : L 0 = 1) (hRd : R (Fin.last d) = 1) (hd : 1 ≤ d)
     {X : ((q : Fin d) → Fin (m q)) → ℝ} (hX_l1 : ∑ y, |X y| ≤ 1)
-    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ}
-    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ}
+    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ}
+    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ}
     (hΦ0 : ∀ a u, Φ 0 a u = 1) (hΨd : ∀ v b, Ψ (Fin.last d) v b = 1)
     {M_sk : ℝ} (hΦ_le : ∀ k a u, |Φ k a u| ≤ M_sk) (hΨ_le : ∀ k v b, |Ψ k v b| ≤ M_sk)
     {S_max : ℕ} (hL_le : ∀ k, L k ≤ S_max) (hR_le : ∀ k, R k ≤ S_max)
     {σ_min : ℝ} (hσ_pos : 0 < σ_min)
-    (h_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → r k = (prefixUnfolding X k.1).rank)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
-    (h_sigma : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d →
+    (h_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → r k = (prefixUnfolding X k.val).rank)
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
+    (h_sigma : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
       σ_min ≤ (ttSketchPopBond X Φ Ψ k).singularValue (r k - 1))
     {B_hat : (k : Fin (d + 1)) → Matrix (Fin (L k)) (Fin (R k)) ℝ}
     {C_hat : (p : Fin d) → Fin (m p) → Matrix (Fin (L p.castSucc)) (Fin (R p.succ)) ℝ}
     {ε : ℝ} (hε : 0 < ε)
-    (hB_err : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → ∀ a b,
+    (hB_err : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → ∀ a b,
       |B_hat k a b - ttSketchPopBond X Φ Ψ k a b| ≤
         ttSketchAccuracyConst M_sk S_max σ_min * min 1 ε / d)
     (hC_err : ∀ (p : Fin d) (s : Fin (m p)) a b,
@@ -566,7 +568,7 @@ theorem abs_ttSketchFromMoments_eval_sub_le {d : ℕ} {m : Fin d → ℕ} {L R :
     dsimp only [v_pop]; rw [ttSketchChainSuffix_last, frob_sq,
       stab_sum_fin_eq_one ((congrArg R (Fin.ext (by simp))).trans hRd),
       Finset.sum_eq_single ⟨0, NeZero.pos (r (Fin.last d))⟩
-        (fun b _ hb ↦ by simp [show (0 : ℕ) ≠ b.1 from fun h ↦ hb (Fin.ext h.symm)])
+        (fun b _ hb ↦ by simp [show (0 : ℕ) ≠ b.val from fun h ↦ hb (Fin.ext h.symm)])
         (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
   have hPinv_pop_le : ∀ (j : ℕ), 1 ≤ j → ∀ (hlt : j < d), Matrix.spectralNorm
       (B_pop ⟨j, Nat.lt_succ_of_le hlt.le⟩).pinv ≤ 1 / σ_min := fun j hj1 hlt ↦ by
@@ -768,15 +770,16 @@ theorem measureReal_ttSketchEstimator_sup_lt_ge {Ω : Type*} [MeasurableSpace Ω
     (r : Fin (d + 1) → ℕ) [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (hrL : ∀ k : Fin (d + 1), r k ≤ L k) (hL0 : L 0 = 1) (hRd : R (Fin.last d) = 1) (hd : 1 ≤ d)
     {pStar : ((q : Fin d) → Fin (m q)) → ℝ} (hp : ProbabilityTheory.IsProbDist pStar)
-    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ}
-    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ}
+    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ}
+    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ}
     (hΦ0 : ∀ a u, Φ 0 a u = 1) (hΨd : ∀ v b, Ψ (Fin.last d) v b = 1)
     {M_sk : ℝ} (hΦ_le : ∀ k a u, |Φ k a u| ≤ M_sk) (hΨ_le : ∀ k v b, |Ψ k v b| ≤ M_sk)
     {S_max : ℕ} (hL_le : ∀ k, L k ≤ S_max) (hR_le : ∀ k, R k ≤ S_max)
     {σ_min : ℝ} (hσ_pos : 0 < σ_min)
-    (h_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → r k = (prefixUnfolding pStar k.1).rank)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond pStar Φ Ψ k).rank = r k)
-    (h_sigma : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d →
+    (h_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → r k = (prefixUnfolding pStar k.val).rank)
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
+        (ttSketchPopBond pStar Φ Ψ k).rank = r k)
+    (h_sigma : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
       σ_min ≤ (ttSketchPopBond pStar Φ Ψ k).singularValue (r k - 1))
     {samples : Fin B → Ω → ((q : Fin d) → Fin (m q))}
     (hmeas : ∀ i, Measurable (samples i)) (hindep : ProbabilityTheory.iIndepFun samples μ)
@@ -810,12 +813,12 @@ theorem measureReal_ttSketchEstimator_sup_lt_ge {Ω : Type*} [MeasurableSpace Ω
       (lt_of_lt_of_le (Real.log_pos one_lt_two) hlog)) hB_bound))
   -- Step 2: Define bounded sketch observables φ and identify the pushforward measure ν_p.
   let φ : ι → α → ℝ := fun
-    | Sum.inl ⟨k, a, b⟩, x => Φ k a (fun q ↦ x q.1) * Ψ k (fun q ↦ x q.1) b
+    | Sum.inl ⟨k, a, b⟩, x => Φ k a (fun q ↦ x q.val) * Ψ k (fun q ↦ x q.val) b
     | Sum.inr ⟨p, sv, a, b⟩, x =>
-        if x p = sv then Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b else 0
+        if x p = sv then Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b else 0
   let M : ℝ := max 1 M_sk
   have hφ_le : ∀ j : ι, ∀ x : α, |φ j x| ≤ M ^ 2 := fun j x ↦ by
-    have hb {k₁ k₂} (a : Fin (L k₁)) (u : PrefixIdx m k₁.1) (v : SuffixIdx m k₂.1)
+    have hb {k₁ k₂} (a : Fin (L k₁)) (u : PrefixIdx m k₁.val) (v : SuffixIdx m k₂.val)
         (b : Fin (R k₂)) : |Φ k₁ a u * Ψ k₂ v b| ≤ M ^ 2 := by
       rw [abs_mul, sq]; exact mul_le_mul ((hΦ_le k₁ a u).trans (le_max_right _ _))
         ((hΨ_le k₂ v b).trans (le_max_right _ _)) (abs_nonneg _) (by positivity)
@@ -888,7 +891,7 @@ theorem measureReal_ttSketchEstimator_sup_lt_ge {Ω : Type*} [MeasurableSpace Ω
       hL_le hR_le hσ_pos h_rk h_bond_rk h_sigma hε (fun k _ _ a b ↦ by
         simpa only [ttSketchEmpiricalBond_apply, h_int_p, ttSketchPopBond_apply,
           show ∀ y, pStar y * φ (Sum.inl ⟨k, a, b⟩) y =
-            pStar y * Φ k a (fun q ↦ y q.1) * Ψ k (fun q ↦ y q.1) b from
+            pStar y * Φ k a (fun q ↦ y q.val) * Ψ k (fun q ↦ y q.val) b from
               fun y ↦ by dsimp only [φ]; ring] using hj_le (Sum.inl ⟨k, a, b⟩))
       (fun p sv a b ↦ by
         have heq : ∫ y, φ (Sum.inr ⟨p, sv, a, b⟩) y * 1 ∂ν_p =
@@ -908,15 +911,16 @@ theorem measureReal_ttSketchEstimator_sup_lt_ge_of_le_one {Ω : Type*} [Measurab
     (r : Fin (d + 1) → ℕ) [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (hrL : ∀ k : Fin (d + 1), r k ≤ L k) (hL0 : L 0 = 1) (hRd : R (Fin.last d) = 1) (hd : 1 ≤ d)
     {pStar : ((q : Fin d) → Fin (m q)) → ℝ} (hp : ProbabilityTheory.IsProbDist pStar)
-    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ}
-    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ}
+    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ}
+    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ}
     (hΦ0 : ∀ a u, Φ 0 a u = 1) (hΨd : ∀ v b, Ψ (Fin.last d) v b = 1)
     {M_sk : ℝ} (hΦ_le : ∀ k a u, |Φ k a u| ≤ M_sk) (hΨ_le : ∀ k v b, |Ψ k v b| ≤ M_sk)
     {S_max : ℕ} (hL_le : ∀ k, L k ≤ S_max) (hR_le : ∀ k, R k ≤ S_max)
     {σ_min : ℝ} (hσ_pos : 0 < σ_min)
-    (h_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → r k = (prefixUnfolding pStar k.1).rank)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond pStar Φ Ψ k).rank = r k)
-    (h_sigma : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d →
+    (h_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → r k = (prefixUnfolding pStar k.val).rank)
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
+        (ttSketchPopBond pStar Φ Ψ k).rank = r k)
+    (h_sigma : ∀ k : Fin (d + 1), 0 < k.val → k.val < d →
       σ_min ≤ (ttSketchPopBond pStar Φ Ψ k).singularValue (r k - 1))
     {samples : Fin B → Ω → ((q : Fin d) → Fin (m q))}
     (hmeas : ∀ i, Measurable (samples i)) (hindep : ProbabilityTheory.iIndepFun samples μ)

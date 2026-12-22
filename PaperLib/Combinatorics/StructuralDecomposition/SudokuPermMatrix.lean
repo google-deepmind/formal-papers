@@ -192,26 +192,26 @@ section Theta
 variable [NeZero (1 : R)]
 /-- Canonical bijection between permutation matrices over `R` (`1 ≠ 0`) and `Equiv.Perm ι`. -/
 noncomputable def permMatrixTheta : {A : Matrix ι ι R // A.IsPermutationMatrix} ≃ Equiv.Perm ι where
-  toFun A := Classical.choose A.2
+  toFun A := Classical.choose A.property
   invFun σ := ⟨σ.permMatrix R, ⟨σ, rfl⟩⟩
-  left_inv A := Subtype.ext (Classical.choose_spec A.2).symm
+  left_inv A := Subtype.ext (Classical.choose_spec A.property).symm
   right_inv σ := permMatrix_injective
     (Classical.choose_spec (⟨σ, rfl⟩ : (σ.permMatrix R).IsPermutationMatrix)).symm
 
 @[simp, grind =] lemma permMatrix_permMatrixTheta
     (A : {A : Matrix ι ι R // A.IsPermutationMatrix}) :
-    (permMatrixTheta A).permMatrix R = A.1 := (Classical.choose_spec A.2).symm
+    (permMatrixTheta A).permMatrix R = A.val := (Classical.choose_spec A.property).symm
 
 @[simp, grind =] lemma permMatrixTheta_permMatrix (σ : Equiv.Perm ι) :
     permMatrixTheta ⟨σ.permMatrix R, ⟨σ, rfl⟩⟩ = σ :=
   (permMatrixTheta (ι := ι) (R := R)).right_inv σ
 
 @[simp, grind =] lemma permMatrixTheta_symm_apply_coe (σ : Equiv.Perm ι) :
-    ((permMatrixTheta (ι := ι) (R := R)).symm σ).1 = σ.permMatrix R := rfl
+    ((permMatrixTheta (ι := ι) (R := R)).symm σ).val = σ.permMatrix R := rfl
 
 /-- An entry `A.1 i j` of a permutation matrix equals `1` iff `permMatrixTheta A i = j`. -/
 theorem apply_eq_one_iff_permMatrixTheta (A : {A : Matrix ι ι R // A.IsPermutationMatrix})
-    (i j : ι) : A.1 i j = 1 ↔ permMatrixTheta A i = j := by
+    (i j : ι) : A.val i j = 1 ↔ permMatrixTheta A i = j := by
   rw [← permMatrix_permMatrixTheta A, permMatrix_apply]; split_ifs with h <;> simp [h, zero_ne_one]
 
 /-- `Matrix.permMatrixTheta` sends the identity matrix to the identity permutation. -/
@@ -222,19 +222,19 @@ theorem apply_eq_one_iff_permMatrixTheta (A : {A : Matrix ι ι R // A.IsPermuta
 /-- The fixed-point finset of `permMatrixTheta A` consists of diagonal positions `A.1 i i = 1`. -/
 theorem fixedPointFinset_permMatrixTheta [Fintype ι] [DecidableEq R]
     (A : {A : Matrix ι ι R // A.IsPermutationMatrix}) :
-    (permMatrixTheta A).fixedPointFinset = Finset.univ.filter fun i ↦ A.1 i i = 1 := by
+    (permMatrixTheta A).fixedPointFinset = Finset.univ.filter fun i ↦ A.val i i = 1 := by
   ext i; simp [Equiv.Perm.mem_fixedPointFinset_iff, apply_eq_one_iff_permMatrixTheta]
 
 /-- The fixed-point count of `permMatrixTheta A` equals the count of diagonal `1`-entries. -/
 theorem fixedPointCount_permMatrixTheta [Fintype ι] [DecidableEq R]
     (A : {A : Matrix ι ι R // A.IsPermutationMatrix}) :
-    (permMatrixTheta A).fixedPointCount = (Finset.univ.filter fun i ↦ A.1 i i = 1).card := by
+    (permMatrixTheta A).fixedPointCount = (Finset.univ.filter fun i ↦ A.val i i = 1).card := by
   rw [Equiv.Perm.fixedPointCount_def, fixedPointFinset_permMatrixTheta]
 
 /-- `permMatrixTheta A` is a derangement iff `A` is entrywise disjoint from the identity `1`. -/
 theorem permMatrixTheta_mem_derangements_iff_areDisjointBinary_one
     (A : {A : Matrix ι ι R // A.IsPermutationMatrix}) :
-    permMatrixTheta A ∈ derangements ι ↔ AreDisjointBinary A.1 1 := by
+    permMatrixTheta A ∈ derangements ι ↔ AreDisjointBinary A.val 1 := by
   rw [Equiv.Perm.mem_derangements, areDisjointBinary_iff]
   refine ⟨fun h i j ⟨hA, h1⟩ ↦ ?_, fun h i hi ↦
     h i i ⟨(apply_eq_one_iff_permMatrixTheta A i i).mpr hi, Matrix.one_apply_eq i⟩⟩
@@ -273,37 +273,39 @@ def permMatrixSubmonoid : Submonoid (Matrix ι ι R) where
 /-- Multiplicative isomorphism `permMatrixSubmonoid ι R ≃* (Equiv.Perm ι)ᵐᵒᵖ`. -/
 noncomputable def permMatrixMulOpEquiv [NeZero (1 : R)] :
     permMatrixSubmonoid ι R ≃* (Equiv.Perm ι)ᵐᵒᵖ where
-  toFun A := MulOpposite.op (permMatrixTheta ⟨A.1, A.2⟩)
+  toFun A := MulOpposite.op (permMatrixTheta ⟨A.val, A.property⟩)
   invFun σ := ⟨(MulOpposite.unop σ).permMatrix R, ⟨MulOpposite.unop σ, rfl⟩⟩
-  left_inv A := Subtype.ext (permMatrix_permMatrixTheta ⟨A.1, A.2⟩)
+  left_inv A := Subtype.ext (permMatrix_permMatrixTheta ⟨A.val, A.property⟩)
   right_inv σ := by simp [permMatrixTheta_permMatrix]
   map_mul' A B := by
-    change MulOpposite.op (permMatrixTheta ⟨A.1 * B.1, isPermutationMatrix_mul A.2 B.2⟩) = _
-    rw [permMatrixTheta_mul A.2 B.2, MulOpposite.op_mul]
+    change MulOpposite.op
+        (permMatrixTheta ⟨A.val * B.val, isPermutationMatrix_mul A.property B.property⟩) = _
+    rw [permMatrixTheta_mul A.property B.property, MulOpposite.op_mul]
 
 @[simp, grind =] lemma permMatrixMulOpEquiv_apply [NeZero (1 : R)] (A : permMatrixSubmonoid ι R) :
-    permMatrixMulOpEquiv (ι := ι) (R := R) A = MulOpposite.op (permMatrixTheta ⟨A.1, A.2⟩) := rfl
+    permMatrixMulOpEquiv (ι := ι) (R :=
+        R) A = MulOpposite.op (permMatrixTheta ⟨A.val, A.property⟩) := rfl
 
 @[simp, grind =] lemma permMatrixMulOpEquiv_symm_apply_coe [NeZero (1 : R)]
     (σ : (Equiv.Perm ι)ᵐᵒᵖ) :
-    ((permMatrixMulOpEquiv (ι := ι) (R := R)).symm σ).1 = (MulOpposite.unop σ).permMatrix R := rfl
+    ((permMatrixMulOpEquiv (ι := ι) (R := R)).symm σ).val = (MulOpposite.unop σ).permMatrix R := rfl
 
 /-- Multiplicative isomorphism `permMatrixSubmonoid ι R ≃* Equiv.Perm ι` via inverse `θ`. -/
 noncomputable def permMatrixInvMulEquiv [NeZero (1 : R)] :
     permMatrixSubmonoid ι R ≃* Equiv.Perm ι where
-  toFun A := (permMatrixTheta ⟨A.1, A.2⟩)⁻¹
+  toFun A := (permMatrixTheta ⟨A.val, A.property⟩)⁻¹
   invFun σ := ⟨σ⁻¹.permMatrix R, ⟨σ⁻¹, rfl⟩⟩
   left_inv A := Subtype.ext (by simp)
   right_inv σ := by simp [permMatrixTheta_permMatrix]
   map_mul' A B := by
-    change (permMatrixTheta ⟨A.1 * B.1, isPermutationMatrix_mul A.2 B.2⟩)⁻¹ = _
-    rw [permMatrixTheta_mul A.2 B.2, _root_.mul_inv_rev]
+    change (permMatrixTheta ⟨A.val * B.val, isPermutationMatrix_mul A.property B.property⟩)⁻¹ = _
+    rw [permMatrixTheta_mul A.property B.property, _root_.mul_inv_rev]
 
 @[simp, grind =] lemma permMatrixInvMulEquiv_apply [NeZero (1 : R)] (A : permMatrixSubmonoid ι R) :
-    permMatrixInvMulEquiv (ι := ι) (R := R) A = (permMatrixTheta ⟨A.1, A.2⟩)⁻¹ := rfl
+    permMatrixInvMulEquiv (ι := ι) (R := R) A = (permMatrixTheta ⟨A.val, A.property⟩)⁻¹ := rfl
 
 @[simp, grind =] lemma permMatrixInvMulEquiv_symm_apply_coe [NeZero (1 : R)] (σ : Equiv.Perm ι) :
-    ((permMatrixInvMulEquiv (ι := ι) (R := R)).symm σ).1 = σ⁻¹.permMatrix R := rfl
+    ((permMatrixInvMulEquiv (ι := ι) (R := R)).symm σ).val = σ⁻¹.permMatrix R := rfl
 end PermSubmonoid
 /-- The finite set of all $n \times n$ permutation matrices over `R`. -/
 def permMatrixFinset (n : ℕ) (R : Type*) [Zero R] [One R] [DecidableEq R] :
@@ -440,19 +442,20 @@ end SPermPreds
 def sPermFinSqEquiv (n : ℕ) (R : Type*) [Zero R] [One R] :
     {A : Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) R // A.IsSPermMatrixFinSq} ≃
       {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R // A.IsSPermMatrix} where
-  toFun A := ⟨A.1.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n), A.2⟩
-  invFun A := ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) A.1,
-    isSPermMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr A.2⟩
+  toFun A := ⟨A.val.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n), A.property⟩
+  invFun A := ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) A.val,
+    isSPermMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr A.property⟩
   left_inv _ := Subtype.ext (by ext r c; simp)
   right_inv _ := Subtype.ext (by ext r c; simp)
 
 @[simp, grind =] lemma sPermFinSqEquiv_apply_coe {n : ℕ} {R : Type*} [Zero R] [One R]
     (A : {A : Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) R // A.IsSPermMatrixFinSq}) :
-    (sPermFinSqEquiv n R A).1 = A.1.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n) := rfl
+    (sPermFinSqEquiv n R A).val = A.val.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n) := rfl
 
 @[simp, grind =] lemma sPermFinSqEquiv_symm_apply_coe {n : ℕ} {R : Type*} [Zero R] [One R]
     (A : {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R // A.IsSPermMatrix}) :
-    ((sPermFinSqEquiv n R).symm A).1 = reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) A.1 := rfl
+    ((sPermFinSqEquiv n R).symm A).val =
+        reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) A.val := rfl
 
 section SPermParam
 variable {n : ℕ} (R : Type*) [Zero R] [One R]
@@ -549,17 +552,17 @@ noncomputable def sPermParamEquiv [NeZero (1 : R)] :
     ((Fin n → Equiv.Perm (Fin n)) × (Fin n → Equiv.Perm (Fin n))) ≃
       {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R // A.IsSPermMatrix} where
   toFun p := ⟨sPermOfTuple R p.1 p.2, isSPermMatrix_sPermOfTuple R p.1 p.2⟩
-  invFun A := (A.2.rowPermTuple, A.2.colPermTuple)
+  invFun A := (A.property.rowPermTuple, A.property.colPermTuple)
   left_inv p := Prod.ext (rowPermTuple_sPermOfTuple p.1 p.2) (colPermTuple_sPermOfTuple p.1 p.2)
-  right_inv A := Subtype.ext A.2.eq_sPermOfTuple.symm
+  right_inv A := Subtype.ext A.property.eq_sPermOfTuple.symm
 
 @[simp, grind =] lemma sPermParamEquiv_apply_coe [NeZero (1 : R)]
     (p : (Fin n → Equiv.Perm (Fin n)) × (Fin n → Equiv.Perm (Fin n))) :
-    (sPermParamEquiv n R p).1 = sPermOfTuple R p.1 p.2 := rfl
+    (sPermParamEquiv n R p).val = sPermOfTuple R p.1 p.2 := rfl
 
 @[simp, grind =] lemma sPermParamEquiv_symm_apply [NeZero (1 : R)]
     (A : {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R // A.IsSPermMatrix}) :
-    (sPermParamEquiv n R).symm A = (A.2.rowPermTuple, A.2.colPermTuple) := rfl
+    (sPermParamEquiv n R).symm A = (A.property.rowPermTuple, A.property.colPermTuple) := rfl
 
 /-- Finite set of all product-indexed $n^2 \times n^2$ S-permutation matrices over `R`. -/
 def sPermMatrixFinset [DecidableEq R] : Finset (Matrix (Fin n × Fin n) (Fin n × Fin n) R) :=
@@ -731,8 +734,8 @@ noncomputable def sPermMulEquiv {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R}
       {B : Matrix (Fin n × Fin n) (Fin n × Fin n) R // B.IsSPermMatrix} where
   toFun p := ⟨blockDiagProd (fun k ↦ (p.1 k).permMatrix R) * A *
       blockDiagProd (fun l ↦ (p.2 l).permMatrix R), isSPermMatrix_blockDiagProd_mul_mul hA p.1 p.2⟩
-  invFun B := (fun k ↦ hA.rowPermTuple k * (B.2.rowPermTuple k)⁻¹,
-    fun l ↦ B.2.colPermTuple l * (hA.colPermTuple l)⁻¹)
+  invFun B := (fun k ↦ hA.rowPermTuple k * (B.property.rowPermTuple k)⁻¹,
+    fun l ↦ B.property.colPermTuple l * (hA.colPermTuple l)⁻¹)
   left_inv := fun ⟨γ, δ⟩ ↦ by
     have hEq := blockDiagProd_mul_eq_sPermOfTuple (R := R) hA γ δ
     have hSP := isSPermMatrix_blockDiagProd_mul_mul (R := R) hA γ δ
@@ -749,22 +752,22 @@ noncomputable def sPermMulEquiv {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R}
         mul_assoc, mul_inv_cancel, mul_one]
   right_inv B := Subtype.ext (by
     dsimp only; rw [blockDiagProd_mul_eq_sPermOfTuple (R := R) hA]
-    rw [show (fun k ↦ (hA.rowPermTuple k * (B.2.rowPermTuple k)⁻¹)⁻¹ * hA.rowPermTuple k) =
-        B.2.rowPermTuple from funext fun k ↦ by
+    rw [show (fun k ↦ (hA.rowPermTuple k * (B.property.rowPermTuple k)⁻¹)⁻¹ * hA.rowPermTuple k) =
+        B.property.rowPermTuple from funext fun k ↦ by
           rw [_root_.mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel, mul_one],
-      show (fun l ↦ B.2.colPermTuple l * (hA.colPermTuple l)⁻¹ * hA.colPermTuple l) =
-        B.2.colPermTuple from funext fun l ↦ by rw [mul_assoc, inv_mul_cancel, mul_one],
-      ← B.2.eq_sPermOfTuple])
+      show (fun l ↦ B.property.colPermTuple l * (hA.colPermTuple l)⁻¹ * hA.colPermTuple l) =
+        B.property.colPermTuple from funext fun l ↦ by rw [mul_assoc, inv_mul_cancel, mul_one],
+      ← B.property.eq_sPermOfTuple])
 
 @[simp, grind =] lemma sPermMulEquiv_apply_coe {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R}
     (hA : A.IsSPermMatrix) (p : (Fin n → Equiv.Perm (Fin n)) × (Fin n → Equiv.Perm (Fin n))) :
-    (sPermMulEquiv hA p).1 = blockDiagProd (fun k ↦ (p.1 k).permMatrix R) * A *
+    (sPermMulEquiv hA p).val = blockDiagProd (fun k ↦ (p.1 k).permMatrix R) * A *
       blockDiagProd (fun l ↦ (p.2 l).permMatrix R) := rfl
 
 @[simp, grind =] lemma sPermMulEquiv_symm_apply {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R}
     (hA : A.IsSPermMatrix) (B : {B : Matrix (Fin n × Fin n) (Fin n × Fin n) R // B.IsSPermMatrix}) :
-    (sPermMulEquiv hA).symm B = (fun k ↦ hA.rowPermTuple k * (B.2.rowPermTuple k)⁻¹,
-      fun l ↦ B.2.colPermTuple l * (hA.colPermTuple l)⁻¹) := rfl
+    (sPermMulEquiv hA).symm B = (fun k ↦ hA.rowPermTuple k * (B.property.rowPermTuple k)⁻¹,
+      fun l ↦ B.property.colPermTuple l * (hA.colPermTuple l)⁻¹) := rfl
 
 /-- Dahl's unique block-diagonal factorization (product-indexed form). -/
 theorem existsUnique_isPermutationMatrix_eq_blockDiagProd_mul_mul
@@ -813,7 +816,7 @@ are entrywise disjoint iff for every `(k, l)`, either `γ k` moves `hA.rowPermTu
 moves `hA.colPermTuple l k`. -/
 theorem areDisjointBinary_sPermMulEquiv_iff {A : Matrix (Fin n × Fin n) (Fin n × Fin n) R}
     (hA : A.IsSPermMatrix) (γ δ : Fin n → Equiv.Perm (Fin n)) :
-    AreDisjointBinary A (sPermMulEquiv hA (γ, δ)).1 ↔
+    AreDisjointBinary A (sPermMulEquiv hA (γ, δ)).val ↔
       ∀ k l : Fin n, γ k (hA.rowPermTuple k l) ≠ hA.rowPermTuple k l ∨
         δ l (hA.colPermTuple l k) ≠ hA.colPermTuple l k := by
   rw [areDisjointBinary_iff, sPermMulEquiv_apply_coe, blockDiagProd_mul_eq_sPermOfTuple hA]
@@ -902,40 +905,44 @@ noncomputable def sudokuDecompEquiv :
     {M : Matrix (Fin n × Fin n) (Fin n × Fin n) (Fin (n ^ 2)) // M.IsSudokuMatrix} ≃
       {A : Fin (n ^ 2) → Matrix (Fin n × Fin n) (Fin n × Fin n) R //
         (∀ s, (A s).IsSPermMatrix) ∧ Pairwise fun s t ↦ AreDisjointBinary (A s) (A t)} where
-  toFun M := ⟨fun s ↦ M.1.sudokuIndicator (R := R) s, fun s ↦ isSPermMatrix_sudokuIndicator M.2 s,
-    fun _ _ hst ↦ areDisjointBinary_sudokuIndicator M.1 hst⟩
+  toFun M := ⟨fun s ↦ M.val.sudokuIndicator (R :=
+      R) s, fun s ↦ isSPermMatrix_sudokuIndicator M.property s,
+    fun _ _ hst ↦ areDisjointBinary_sudokuIndicator M.val hst⟩
   invFun A :=
-    ⟨Matrix.of fun r c ↦ Classical.choose (existsUnique_sPerm_family_apply_eq_one A.2.1 A.2.2 r c),
+    ⟨Matrix.of fun r c ↦ Classical.choose
+        (existsUnique_sPerm_family_apply_eq_one A.property.1 A.property.2 r c),
       by
-        have hsp : ∀ r c, A.1 (Classical.choose
-            (existsUnique_sPerm_family_apply_eq_one A.2.1 A.2.2 r c)) r c = 1 := fun r c ↦
-          (Classical.choose_spec (existsUnique_sPerm_family_apply_eq_one A.2.1 A.2.2 r c)).1
+        have hsp : ∀ r c, A.val (Classical.choose
+            (existsUnique_sPerm_family_apply_eq_one A.property.1 A.property.2 r c)) r c = 1 :=
+                fun r c ↦
+          (Classical.choose_spec
+              (existsUnique_sPerm_family_apply_eq_one A.property.1 A.property.2 r c)).1
         rw [isSudokuMatrix_iff]
-        refine ⟨fun r c₁ c₂ h ↦ ((A.2.1 _).existsUnique_col r).unique
+        refine ⟨fun r c₁ c₂ h ↦ ((A.property.1 _).existsUnique_col r).unique
             (by dsimp only [Matrix.of_apply] at h; rw [← h]; exact hsp r c₁) (hsp r c₂),
-          fun c r₁ r₂ h ↦ ((A.2.1 _).existsUnique_row c).unique
+          fun c r₁ r₂ h ↦ ((A.property.1 _).existsUnique_row c).unique
             (by dsimp only [Matrix.of_apply] at h; rw [← h]; exact hsp r₁ c) (hsp r₂ c),
-          fun k l ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h ↦ ((A.2.1 _).existsUnique_subblock k l).unique
+          fun k l ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h ↦ ((A.property.1 _).existsUnique_subblock k l).unique
             (by dsimp only [Matrix.of_apply] at h; rw [← h]; exact hsp (k, i₁) (l, j₁))
             (hsp (k, i₂) (l, j₂))⟩⟩
   left_inv M := Subtype.ext (by
     ext r c; dsimp only [Matrix.of_apply]
     have h1 := (Classical.choose_spec (existsUnique_sPerm_family_apply_eq_one
-      (fun s ↦ isSPermMatrix_sudokuIndicator (R := R) M.2 s)
-      (fun _ _ hst ↦ areDisjointBinary_sudokuIndicator (R := R) M.1 hst) r c)).1
+      (fun s ↦ isSPermMatrix_sudokuIndicator (R := R) M.property s)
+      (fun _ _ hst ↦ areDisjointBinary_sudokuIndicator (R := R) M.val hst) r c)).1
     dsimp only at h1; rw [sudokuIndicator_apply] at h1; by_contra hne
     rw [ite_eq_right (fun h ↦ hne (congrArg Fin.val h).symm)] at h1; exact one_ne_zero h1.symm)
   right_inv A := Subtype.ext (funext fun s ↦ by
     ext r c; dsimp only; rw [sudokuIndicator_apply, Matrix.of_apply]
-    have huniq := existsUnique_sPerm_family_apply_eq_one A.2.1 A.2.2 r c
+    have huniq := existsUnique_sPerm_family_apply_eq_one A.property.1 A.property.2 r c
     split_ifs with h
     · rw [← h]; exact (Classical.choose_spec huniq).1.symm
-    · exact ((A.2.1 s).isZeroOneValued r c).resolve_right (fun hs1 ↦
+    · exact ((A.property.1 s).isZeroOneValued r c).resolve_right (fun hs1 ↦
         h (huniq.unique (Classical.choose_spec huniq).1 hs1)) |>.symm)
 
 @[simp, grind =] lemma sudokuDecompEquiv_apply_coe
     (M : {M : Matrix (Fin n × Fin n) (Fin n × Fin n) (Fin (n ^ 2)) // M.IsSudokuMatrix})
-    (s : Fin (n ^ 2)) : (sudokuDecompEquiv n R M).1 s = M.1.sudokuIndicator (R := R) s := rfl
+    (s : Fin (n ^ 2)) : (sudokuDecompEquiv n R M).val s = M.val.sudokuIndicator (R := R) s := rfl
 
 /-- Dahl's bijection (flat $n^2 \times n^2$ form): flat Sudoku matrices correspond bijectively to
 families of $n^2$ pairwise disjoint flat S-permutation matrices over `R` (`1 ≠ 0`). -/
@@ -944,23 +951,24 @@ noncomputable def sudokuFinSqDecompEquiv :
       {A : Fin (n ^ 2) → Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) R //
         (∀ s, (A s).IsSPermMatrixFinSq) ∧ Pairwise fun s t ↦ AreDisjointBinary (A s) (A t)} :=
   Equiv.trans (Equiv.trans
-    ⟨fun M ↦ ⟨M.1.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n), M.2⟩,
-      fun M ↦ ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.1,
-        isSudokuMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr M.2⟩,
+    ⟨fun M ↦ ⟨M.val.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n), M.property⟩,
+      fun M ↦ ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.val,
+        isSudokuMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr M.property⟩,
       fun _ ↦ Subtype.ext (by ext r c; simp), fun _ ↦ Subtype.ext (by ext r c; simp)⟩
     (sudokuDecompEquiv n R))
-    ⟨fun A ↦ ⟨fun s ↦ reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) (A.1 s),
-        fun s ↦ isSPermMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr (A.2.1 s),
-        fun _ _ hst ↦ (areDisjointBinary_reindex_iff _ _).mpr (A.2.2 hst)⟩,
-      fun A ↦ ⟨fun s ↦ (A.1 s).submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n),
-        fun s ↦ A.2.1 s, fun _ _ hst ↦ (areDisjointBinary_submatrix_equiv_iff _ _).mpr (A.2.2 hst)⟩,
+    ⟨fun A ↦ ⟨fun s ↦ reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) (A.val s),
+        fun s ↦ isSPermMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr (A.property.1 s),
+        fun _ _ hst ↦ (areDisjointBinary_reindex_iff _ _).mpr (A.property.2 hst)⟩,
+      fun A ↦ ⟨fun s ↦ (A.val s).submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n),
+        fun s ↦ A.property.1 s, fun _ _ hst ↦ (areDisjointBinary_submatrix_equiv_iff _ _).mpr
+            (A.property.2 hst)⟩,
       fun _ ↦ Subtype.ext (funext fun _ ↦ by ext r c; simp),
       fun _ ↦ Subtype.ext (funext fun _ ↦ by ext r c; simp)⟩
 
 @[simp, grind =] lemma sudokuFinSqDecompEquiv_apply_coe
     (M : {M : Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) (Fin (n ^ 2)) // M.IsSudokuMatrixFinSq})
     (s : Fin (n ^ 2)) :
-    (sudokuFinSqDecompEquiv n R M).1 s = M.1.sudokuIndicatorFinSq (R := R) s := by
+    (sudokuFinSqDecompEquiv n R M).val s = M.val.sudokuIndicatorFinSq (R := R) s := by
   ext r c; simp [sudokuFinSqDecompEquiv, sudokuIndicator_apply, sudokuIndicatorFinSq_apply]
 end DecompEquivs
 /-- Weighted-sum reconstruction of a flat $n^2 \times n^2$ matrix from its symbol indicators. -/
@@ -983,22 +991,22 @@ theorem exists_isSudokuMatrixFinSq_map_succ_iff_existsUnique_sPerm_sum {n : ℕ}
   let e := sudokuFinSqDecompEquiv n ℕ
   refine ⟨fun ⟨M, hM, hN⟩ ↦ ?_, fun ⟨A, ⟨hSP, hDisj, hSum⟩, _⟩ ↦ ?_⟩
   · subst hN
-    refine ⟨(e ⟨M, hM⟩).1, ⟨(e ⟨M, hM⟩).2.1, (e ⟨M, hM⟩).2.2, by
+    refine ⟨(e ⟨M, hM⟩).val, ⟨(e ⟨M, hM⟩).property.1, (e ⟨M, hM⟩).property.2, by
       simp only [e, sudokuFinSqDecompEquiv_apply_coe]; exact (sudokuFinSq_weightedSum_eq M).symm⟩,
       fun A ⟨hSP, hDisj, hSum⟩ ↦ ?_⟩
     let M' := e.symm ⟨A, hSP, hDisj⟩
-    have hAeq : A = (e M').1 := (congrArg Subtype.val (e.apply_symm_apply ⟨A, hSP, hDisj⟩)).symm
-    have hM'eq : M'.1 = M := by
+    have hAeq : A = (e M').val := (congrArg Subtype.val (e.apply_symm_apply ⟨A, hSP, hDisj⟩)).symm
+    have hM'eq : M'.val = M := by
       ext r c; have hrc := congrFun (congrFun hSum r) c; rw [hAeq] at hrc
       simp only [e, sudokuFinSqDecompEquiv_apply_coe, sudokuFinSq_weightedSum_eq,
         Matrix.map_apply] at hrc
       exact Nat.succ.inj hrc.symm
     rw [hAeq, show M' = ⟨M, hM⟩ from Subtype.ext hM'eq]
   · let M := e.symm ⟨A, hSP, hDisj⟩
-    have hAeq : (e M).1 = A := congrArg Subtype.val (e.apply_symm_apply ⟨A, hSP, hDisj⟩)
-    refine ⟨M.1, M.2, by
+    have hAeq : (e M).val = A := congrArg Subtype.val (e.apply_symm_apply ⟨A, hSP, hDisj⟩)
+    refine ⟨M.val, M.property, by
       rw [hSum, ← hAeq]; simp only [e, sudokuFinSqDecompEquiv_apply_coe]
-      exact sudokuFinSq_weightedSum_eq M.1⟩
+      exact sudokuFinSq_weightedSum_eq M.val⟩
 end SudokuDecomposition
 
 /-! ### 5. Non-vacuity and non-tautology witnesses on `[Nontrivial]` `Fin 2` and `Fin 4` -/

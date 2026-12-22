@@ -267,7 +267,7 @@ theorem isHyperbolic_of_cocompact_free (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopo
     have hpar : IsParabolic (A : PSL(2, ℝ)) :=
       (Matrix.ProjectiveSpecialLinearGroup.eq_one_or_isParabolic_of_trace_sq_eq_four
         hsq).resolve_left hne1
-    exact not_isParabolic_of_cocompact_free Γ (hA ▸ γ.2) hpar
+    exact not_isParabolic_of_cocompact_free Γ (hA ▸ γ.property) hpar
   · rw [← hA]
     exact isHyperbolic_of_two_lt_abs_trace hgt
 
@@ -696,7 +696,7 @@ theorem commute_and_eq_fixedPoints_of_shared_fixedPoint (Γ : Subgroup PSL(2, �
     have hpar : IsParabolic ((γ * δ * γ⁻¹ * δ⁻¹ : Γ) : PSL(2, ℝ)) :=
       Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_conj_upperRightHom.2
         ⟨σ, c, hne, hcomm_eq⟩
-    exact not_isParabolic_of_cocompact_free Γ (γ * δ * γ⁻¹ * δ⁻¹).2 hpar
+    exact not_isParabolic_of_cocompact_free Γ (γ * δ * γ⁻¹ * δ⁻¹).property hpar
   have hcomm : γ * δ = δ * γ := by
     have h1 : ((γ * δ * γ⁻¹ * δ⁻¹ : Γ) : PSL(2, ℝ)) = 1 := by
       rw [hcomm_eq, hc0, AddChar.map_zero_eq_one, mul_one, mul_inv_cancel]

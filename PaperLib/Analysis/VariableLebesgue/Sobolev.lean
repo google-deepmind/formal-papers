@@ -59,6 +59,11 @@ flux calculus, proved under standard Lean axioms:
   `MeasureTheory.VariableLebesgue.hasDerivAt_varEnergy_line`,
   `MeasureTheory.VariableLebesgue.tendsto_varEnergy_sub_div_pos`,
   `MeasureTheory.VariableLebesgue.witness_w1px0_nonvacuous`.
+
+## References
+
+* Adriana Aragon, Julian Fernandez Bonder, Diana Rubio, *Effective numerical computation of
+  $p(x)-$Laplace equations in 2D*, arXiv:2204.08054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,13 +122,13 @@ variable {n : ℕ}
 private lemma w1p_value_zero_ae (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))) :
     (TauCeti.W1p.value (0 : TauCeti.W1p volume Ω 1) : _ → ℝ) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))] 0 := by
-  rw [← TauCeti.W1p.valueL_apply, map_zero]
+  rw [map_zero]
   exact Lp.coeFn_zero ℝ 1 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))
 
 private lemma w1p_gradient_zero_ae (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))) :
     (TauCeti.W1p.gradient (0 : TauCeti.W1p volume Ω 1) : _ → EuclideanSpace ℝ (Fin n)) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))] 0 := by
-  rw [← TauCeti.W1p.gradientL_apply, map_zero]
+  rw [map_zero]
   exact Lp.coeFn_zero (EuclideanSpace ℝ (Fin n)) 1
     (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))
 
@@ -131,19 +136,19 @@ private lemma w1p_gradient_neg_ae {Ω : TopologicalSpace.Opens (EuclideanSpace �
     {q : ENNReal} [Fact (1 ≤ q)] (u : TauCeti.W1p volume Ω q) :
     (TauCeti.W1p.gradient (-u) : _ → EuclideanSpace ℝ (Fin n)) =ᵐ[volume.restrict Ω]
       -(TauCeti.W1p.gradient u : _ → EuclideanSpace ℝ (Fin n)) := by
-  rw [TauCeti.W1p.gradient_neg]; exact Lp.coeFn_neg _
+  rw [map_neg]; exact Lp.coeFn_neg _
 
 private lemma w1p_gradient_add_ae {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     {q : ENNReal} [Fact (1 ≤ q)] (u v : TauCeti.W1p volume Ω q) :
     (TauCeti.W1p.gradient (u + v) : _ → EuclideanSpace ℝ (Fin n)) =ᵐ[volume.restrict Ω]
       (TauCeti.W1p.gradient u : _ → _) + (TauCeti.W1p.gradient v : _ → _) := by
-  rw [TauCeti.W1p.gradient_add]; exact Lp.coeFn_add _ _
+  rw [map_add]; exact Lp.coeFn_add _ _
 
 private lemma w1p_gradient_smul_ae {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     {q : ENNReal} [Fact (1 ≤ q)] (c : ℝ) (u : TauCeti.W1p volume Ω q) :
     (TauCeti.W1p.gradient (c • u) : _ → EuclideanSpace ℝ (Fin n)) =ᵐ[volume.restrict Ω]
       c • (TauCeti.W1p.gradient u : _ → EuclideanSpace ℝ (Fin n)) := by
-  rw [← TauCeti.W1p.gradientL_apply (c • u), map_smul, TauCeti.W1p.gradientL_apply u]
+  rw [map_smul]
   exact Lp.coeFn_smul c (TauCeti.W1p.gradient u)
 
 /-- The `ℝ`-submodule of `TauCeti.W1p volume Ω 1` consisting of functions whose value and weak
@@ -191,33 +196,34 @@ variable {p : EuclideanSpace ℝ (Fin n) → ℝ}
   {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
 
 /-- Extensionality for `W1px p Ω` via the underlying `TauCeti.W1p volume Ω 1` element. -/
-@[ext] theorem ext {u v : W1px p Ω} (h : u.1 = v.1) : u = v := Subtype.ext h
+@[ext] theorem ext {u v : W1px p Ω} (h : u.val = v.val) : u = v := Subtype.ext h
 
 /-- Extensionality for `W1px p Ω` via the `L¹` value component. -/
-theorem ext_value {u v : W1px p Ω} (h : TauCeti.W1p.value u.1 = TauCeti.W1p.value v.1) : u = v :=
+theorem ext_value {u v : W1px p Ω}
+    (h : TauCeti.W1p.value u.val = TauCeti.W1p.value v.val) : u = v :=
   Subtype.ext (TauCeti.W1p.ext_value h)
 
 /-- The representative value function of `u : W1px p Ω`. -/
-noncomputable def value (u : W1px p Ω) : EuclideanSpace ℝ (Fin n) → ℝ := TauCeti.W1p.value u.1
+noncomputable def value (u : W1px p Ω) : EuclideanSpace ℝ (Fin n) → ℝ := TauCeti.W1p.value u.val
 
 /-- Definitional unfolding of `W1px.value`. -/
 lemma value_def (u : W1px p Ω) :
-    W1px.value u = (TauCeti.W1p.value u.1 : EuclideanSpace ℝ (Fin n) → ℝ) := rfl
+    W1px.value u = (TauCeti.W1p.value u.val : EuclideanSpace ℝ (Fin n) → ℝ) := rfl
 
 /-- The representative weak-gradient function of `u : W1px p Ω`. -/
 noncomputable def gradient (u : W1px p Ω) : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
-  TauCeti.W1p.gradient u.1
+  TauCeti.W1p.gradient u.val
 
 /-- Definitional unfolding of `W1px.gradient`. -/
 lemma gradient_def (u : W1px p Ω) :
-    W1px.gradient u = (TauCeti.W1p.gradient u.1 : EuclideanSpace ℝ (Fin n) → _) := rfl
+    W1px.gradient u = (TauCeti.W1p.gradient u.val : EuclideanSpace ℝ (Fin n) → _) := rfl
 
 /-- The value component of `u : W1px p Ω` belongs to $L^{p(\cdot)}(\Omega)$. -/
-lemma memVarLpVec_value (u : W1px p Ω) : MemVarLpVec p ↑Ω (W1px.value u) := u.2.1
+lemma memVarLpVec_value (u : W1px p Ω) : MemVarLpVec p ↑Ω (W1px.value u) := u.property.1
 
 /-- The weak-gradient component of `u : W1px p Ω` belongs to
 $L^{p(\cdot)}(\Omega; \mathbb{R}^n)$. -/
-lemma memVarLpVec_gradient (u : W1px p Ω) : MemVarLpVec p ↑Ω (W1px.gradient u) := u.2.2
+lemma memVarLpVec_gradient (u : W1px p Ω) : MemVarLpVec p ↑Ω (W1px.gradient u) := u.property.2
 
 /-- Additive commutative group structure on `W1px p Ω`. -/
 noncomputable instance instAddCommGroup [Fact (MemP1 p)] : AddCommGroup (W1px p Ω) :=
@@ -227,73 +233,73 @@ noncomputable instance instAddCommGroup [Fact (MemP1 p)] : AddCommGroup (W1px p 
 noncomputable instance instModule [Fact (MemP1 p)] : Module ℝ (W1px p Ω) :=
   fast_instance% (w1pxSubmodule p Ω).module
 
-@[simp] lemma coe_zero [Fact (MemP1 p)] : ((0 : W1px p Ω).1 : TauCeti.W1p volume Ω 1) = 0 := rfl
+@[simp] lemma coe_zero [Fact (MemP1 p)] : ((0 : W1px p Ω).val : TauCeti.W1p volume Ω 1) = 0 := rfl
 
-@[simp] lemma coe_neg [Fact (MemP1 p)] (u : W1px p Ω) : (-u).1 = -u.1 := rfl
+@[simp] lemma coe_neg [Fact (MemP1 p)] (u : W1px p Ω) : (-u).val = -u.val := rfl
 
-@[simp] lemma coe_add [Fact (MemP1 p)] (u v : W1px p Ω) : (u + v).1 = u.1 + v.1 := rfl
+@[simp] lemma coe_add [Fact (MemP1 p)] (u v : W1px p Ω) : (u + v).val = u.val + v.val := rfl
 
-@[simp] lemma coe_sub [Fact (MemP1 p)] (u v : W1px p Ω) : (u - v).1 = u.1 - v.1 := rfl
+@[simp] lemma coe_sub [Fact (MemP1 p)] (u v : W1px p Ω) : (u - v).val = u.val - v.val := rfl
 
-@[simp] lemma coe_smul [Fact (MemP1 p)] (c : ℝ) (u : W1px p Ω) : (c • u).1 = c • u.1 := rfl
+@[simp] lemma coe_smul [Fact (MemP1 p)] (c : ℝ) (u : W1px p Ω) : (c • u).val = c • u.val := rfl
 
 /-- Luxemburg Sobolev norm instance on `W1px p Ω`. -/
 noncomputable instance instNorm : Norm (W1px p Ω) where
-  norm u := (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal +
-    (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1)).toReal
+  norm u := (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal +
+    (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val)).toReal
 
 /-- Distance instance on `W1px p Ω`. -/
 noncomputable instance instDist [Fact (MemP1 p)] : Dist (W1px p Ω) where dist u v := ‖-u + v‖
 
 /-- Extended distance instance on `W1px p Ω`. -/
 noncomputable instance instEDist [Fact (MemP1 p)] : EDist (W1px p Ω) where
-  edist u v := varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).1) +
-    varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).1)
+  edist u v := varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).val) +
+    varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).val)
 
 /-- Definitional unfolding of the Luxemburg Sobolev norm on `W1px p Ω`. -/
 lemma norm_def (u : W1px p Ω) :
-    ‖u‖ = (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal +
-      (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1)).toReal := rfl
+    ‖u‖ = (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal +
+      (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val)).toReal := rfl
 
 private lemma value_varVecLpNorm_lt_top [hq : Fact (MemP1 p)] (u : W1px p Ω) :
-    varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1) < ⊤ :=
-  u.2.1.varVecLpNorm_lt_top hq.out.memP0
+    varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val) < ⊤ :=
+  u.property.1.varVecLpNorm_lt_top hq.out.memP0
 
 private lemma gradient_varVecLpNorm_lt_top [hq : Fact (MemP1 p)] (u : W1px p Ω) :
-    varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1) < ⊤ :=
-  u.2.2.varVecLpNorm_lt_top hq.out.memP0
+    varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val) < ⊤ :=
+  u.property.2.varVecLpNorm_lt_top hq.out.memP0
 
 private lemma norm_add_le_aux [hq : Fact (MemP1 p)] (u v : W1px p Ω) :
     ‖u + v‖ ≤ ‖u‖ + ‖v‖ := by
   rw [norm_def, norm_def, norm_def, coe_add]
-  have hv_le : (varVecLpNorm p ↑Ω (TauCeti.W1p.value (u.1 + v.1))).toReal ≤
-      (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal +
-        (varVecLpNorm p ↑Ω (TauCeti.W1p.value v.1)).toReal := by
-    rw [varVecLpNorm_congr_ae (TauCeti.W1p.value_add_ae u.1 v.1), ← ENNReal.toReal_add
+  have hv_le : (varVecLpNorm p ↑Ω (TauCeti.W1p.value (u.val + v.val))).toReal ≤
+      (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal +
+        (varVecLpNorm p ↑Ω (TauCeti.W1p.value v.val)).toReal := by
+    rw [varVecLpNorm_congr_ae (TauCeti.W1p.value_add_ae u.val v.val), ← ENNReal.toReal_add
       (value_varVecLpNorm_lt_top u).ne (value_varVecLpNorm_lt_top v).ne]
     exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
       ⟨(value_varVecLpNorm_lt_top u).ne, (value_varVecLpNorm_lt_top v).ne⟩)
-      (varVecLpNorm_add_le hq.out u.2.1.1)
-  have hg_le : (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (u.1 + v.1))).toReal ≤
-      (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1)).toReal +
-        (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient v.1)).toReal := by
-    rw [varVecLpNorm_congr_ae (w1p_gradient_add_ae u.1 v.1), ← ENNReal.toReal_add
+      (varVecLpNorm_add_le hq.out u.property.1.1)
+  have hg_le : (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (u.val + v.val))).toReal ≤
+      (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val)).toReal +
+        (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient v.val)).toReal := by
+    rw [varVecLpNorm_congr_ae (w1p_gradient_add_ae u.val v.val), ← ENNReal.toReal_add
       (gradient_varVecLpNorm_lt_top u).ne (gradient_varVecLpNorm_lt_top v).ne]
     exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
       ⟨(gradient_varVecLpNorm_lt_top u).ne, (gradient_varVecLpNorm_lt_top v).ne⟩)
-      (varVecLpNorm_add_le hq.out u.2.2.1)
+      (varVecLpNorm_add_le hq.out u.property.2.1)
   linarith
 
 private lemma eq_zero_of_norm_eq_zero_aux [hq : Fact (MemP1 p)] (u : W1px p Ω) (hu : ‖u‖ = 0) :
     u = 0 := by
   rw [norm_def] at hu
-  have hvn : 0 ≤ (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal := ENNReal.toReal_nonneg
-  have hgn : 0 ≤ (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1)).toReal := ENNReal.toReal_nonneg
-  have hv0 : (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal = 0 := by linarith
+  have hvn : 0 ≤ (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal := ENNReal.toReal_nonneg
+  have hgn : 0 ≤ (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val)).toReal := ENNReal.toReal_nonneg
+  have hv0 : (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal = 0 := by linarith
   rw [ENNReal.toReal_eq_zero_iff] at hv0
-  have hv_ae : (TauCeti.W1p.value u.1 : _ → ℝ) =ᵐ[volume.restrict Ω] 0 := by
+  have hv_ae : (TauCeti.W1p.value u.val : _ → ℝ) =ᵐ[volume.restrict Ω] 0 := by
     rcases hv0 with h0 | htop
-    · exact (varVecLpNorm_eq_zero_iff_ae_eq_zero hq.out.memP0 u.2.1.1).mp h0
+    · exact (varVecLpNorm_eq_zero_iff_ae_eq_zero hq.out.memP0 u.property.1.1).mp h0
     · exact absurd htop (value_varVecLpNorm_lt_top u).ne
   apply ext_value; apply Lp.ext
   exact hv_ae.trans (w1p_value_zero_ae Ω).symm
@@ -310,16 +316,16 @@ noncomputable instance instNormedAddCommGroup [hq : Fact (MemP1 p)] :
             varVecLpNorm_zero hq.out.memP0.pos, ENNReal.toReal_zero, add_zero]
         neg' := fun u ↦ by
           rw [norm_def, norm_def, coe_neg,
-            varVecLpNorm_congr_ae (TauCeti.W1p.value_neg_ae u.1), varVecLpNorm_neg,
-            varVecLpNorm_congr_ae (w1p_gradient_neg_ae u.1), varVecLpNorm_neg]
+            varVecLpNorm_congr_ae (TauCeti.W1p.value_neg_ae u.val), varVecLpNorm_neg,
+            varVecLpNorm_congr_ae (w1p_gradient_neg_ae u.val), varVecLpNorm_neg]
         add_le' := fun u v ↦ by exact norm_add_le_aux u v
         eq_zero_of_map_eq_zero' := fun u hu ↦ by exact eq_zero_of_norm_eq_zero_aux u hu } with
     edist := edist
     edist_dist := fun u v ↦ by
-      change varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).1) +
-          varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).1) =
-        ENNReal.ofReal ((varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).1)).toReal +
-          (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).1)).toReal)
+      change varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).val) +
+          varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).val) =
+        ENNReal.ofReal ((varVecLpNorm p ↑Ω (TauCeti.W1p.value (-u + v).val)).toReal +
+          (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient (-u + v).val)).toReal)
       rw [ENNReal.ofReal_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
         ENNReal.ofReal_toReal (value_varVecLpNorm_lt_top (-u + v)).ne,
         ENNReal.ofReal_toReal (gradient_varVecLpNorm_lt_top (-u + v)).ne] }
@@ -329,8 +335,8 @@ noncomputable instance instNormedSpace [hq : Fact (MemP1 p)] :
     NormedSpace ℝ (W1px p Ω) where
   norm_smul_le c u := by
     rw [norm_def, norm_def, coe_smul,
-      varVecLpNorm_congr_ae (TauCeti.W1p.value_smul_ae c u.1),
-      varVecLpNorm_congr_ae (w1p_gradient_smul_ae c u.1),
+      varVecLpNorm_congr_ae (TauCeti.W1p.value_smul_ae c u.val),
+      varVecLpNorm_congr_ae (w1p_gradient_smul_ae c u.val),
       varVecLpNorm_smul hq.out.memP0.pos, varVecLpNorm_smul hq.out.memP0.pos,
       ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg c),
       Real.norm_eq_abs, ← mul_add]
@@ -347,15 +353,15 @@ example [Fact (MemP1 p)] :
 `VarLpVec p Ω ℝ`. -/
 noncomputable def valueL [Fact (MemP1 p)] : W1px p Ω →L[ℝ] VarLpVec p ↑Ω ℝ :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ VarLpVec.mk (TauCeti.W1p.value u.1) u.2.1
+    { toFun := fun u ↦ VarLpVec.mk (TauCeti.W1p.value u.val) u.property.1
       map_add' := fun u v ↦ by
         ext1
-        exact (VarLpVec.coeFn_mk _ _).trans ((TauCeti.W1p.value_add_ae u.1 v.1).trans
+        exact (VarLpVec.coeFn_mk _ _).trans ((TauCeti.W1p.value_add_ae u.val v.val).trans
           ((VarLpVec.coeFn_add _ _).trans
             ((VarLpVec.coeFn_mk _ _).add (VarLpVec.coeFn_mk _ _))).symm)
       map_smul' := fun c u ↦ by
         ext1
-        exact (VarLpVec.coeFn_mk _ _).trans ((TauCeti.W1p.value_smul_ae c u.1).trans
+        exact (VarLpVec.coeFn_mk _ _).trans ((TauCeti.W1p.value_smul_ae c u.val).trans
           ((VarLpVec.coeFn_smul c _).trans ((VarLpVec.coeFn_mk _ _).const_smul c)).symm) }
     1 fun u ↦ by
       dsimp; rw [VarLpVec.norm_mk, one_mul, norm_def]
@@ -379,15 +385,15 @@ lemma norm_valueL_le [Fact (MemP1 p)] (u : W1px p Ω) : ‖valueL u‖ ≤ ‖u�
 noncomputable def gradientL [Fact (MemP1 p)] :
     W1px p Ω →L[ℝ] VarLpVec p ↑Ω (EuclideanSpace ℝ (Fin n)) :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ VarLpVec.mk (TauCeti.W1p.gradient u.1) u.2.2
+    { toFun := fun u ↦ VarLpVec.mk (TauCeti.W1p.gradient u.val) u.property.2
       map_add' := fun u v ↦ by
         ext1
-        exact (VarLpVec.coeFn_mk _ _).trans ((w1p_gradient_add_ae u.1 v.1).trans
+        exact (VarLpVec.coeFn_mk _ _).trans ((w1p_gradient_add_ae u.val v.val).trans
           ((VarLpVec.coeFn_add _ _).trans
             ((VarLpVec.coeFn_mk _ _).add (VarLpVec.coeFn_mk _ _))).symm)
       map_smul' := fun c u ↦ by
         ext1
-        exact (VarLpVec.coeFn_mk _ _).trans ((w1p_gradient_smul_ae c u.1).trans
+        exact (VarLpVec.coeFn_mk _ _).trans ((w1p_gradient_smul_ae c u.val).trans
           ((VarLpVec.coeFn_smul c _).trans ((VarLpVec.coeFn_mk _ _).const_smul c)).symm) }
     1 fun u ↦ by
       dsimp; rw [VarLpVec.norm_mk, one_mul, norm_def]
@@ -413,34 +419,34 @@ noncomputable def toW1p1L [hq : Fact (MemP1 p)]
     (hΩ : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤) :
     W1px p Ω →L[ℝ] TauCeti.W1p volume Ω 1 :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ u.1
+    { toFun := fun u ↦ u.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     ((volume (Ω : Set (EuclideanSpace ℝ (Fin n)))).toReal + 1) fun u ↦ by
       have hΩ1 : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) + 1 ≠ ⊤ :=
         ENNReal.add_ne_top.mpr ⟨hΩ.ne, ENNReal.one_ne_top⟩
-      have hv_le : ‖TauCeti.W1p.value u.1‖ ≤
+      have hv_le : ‖TauCeti.W1p.value u.val‖ ≤
           ((volume (Ω : Set (EuclideanSpace ℝ (Fin n)))).toReal + 1) *
-            (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.1)).toReal := by
+            (varVecLpNorm p ↑Ω (TauCeti.W1p.value u.val)).toReal := by
         rw [Lp.norm_def]
         refine (ENNReal.toReal_mono (ENNReal.mul_ne_top hΩ1 (value_varVecLpNorm_lt_top u).ne)
-          (eLpNorm_one_le_varVecLpNorm hq.out hΩ u.2.1.1)).trans_eq ?_
+          (eLpNorm_one_le_varVecLpNorm hq.out hΩ u.property.1.1)).trans_eq ?_
         rw [ENNReal.toReal_mul, ENNReal.toReal_add hΩ.ne ENNReal.one_ne_top, ENNReal.toReal_one]
-      have hg_le : ‖TauCeti.W1p.gradient u.1‖ ≤
+      have hg_le : ‖TauCeti.W1p.gradient u.val‖ ≤
           ((volume (Ω : Set (EuclideanSpace ℝ (Fin n)))).toReal + 1) *
-            (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.1)).toReal := by
+            (varVecLpNorm p ↑Ω (TauCeti.W1p.gradient u.val)).toReal := by
         rw [Lp.norm_def]
         refine (ENNReal.toReal_mono (ENNReal.mul_ne_top hΩ1 (gradient_varVecLpNorm_lt_top u).ne)
-          (eLpNorm_one_le_varVecLpNorm hq.out hΩ u.2.2.1)).trans_eq ?_
+          (eLpNorm_one_le_varVecLpNorm hq.out hΩ u.property.2.1)).trans_eq ?_
         rw [ENNReal.toReal_mul, ENNReal.toReal_add hΩ.ne ENNReal.one_ne_top, ENNReal.toReal_one]
       dsimp
-      calc ‖u.1‖ ≤ ‖TauCeti.W1p.value u.1‖ + ‖TauCeti.W1p.gradient u.1‖ :=
-            TauCeti.W1p.norm_le_norm_value_add_norm_gradient u.1
+      calc ‖u.val‖ ≤ ‖TauCeti.W1p.value u.val‖ + ‖TauCeti.W1p.gradient u.val‖ :=
+            TauCeti.W1p.norm_le_norm_value_add_norm_gradient u.val
         _ ≤ _ := (add_le_add hv_le hg_le).trans_eq (by rw [norm_def, mul_add])
 
 @[simp] lemma toW1p1L_apply [Fact (MemP1 p)]
     (hΩ : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤) (u : W1px p Ω) :
-    toW1p1L hΩ u = u.1 := by
+    toW1p1L hΩ u = u.val := by
   dsimp only [toW1p1L]; rw [LinearMap.mkContinuous_apply]; rfl
 
 /-- Linear embedding of smooth compactly supported test functions $\mathscr{D}(\Omega)$ into
@@ -546,17 +552,17 @@ variable {p : EuclideanSpace ℝ (Fin n) → ℝ}
   {hΩ : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤}
 
 /-- Extensionality for `W1px0 p Ω hΩ`. -/
-@[ext] theorem ext {u v : W1px0 p Ω hΩ} (h : u.1 = v.1) : u = v := Subtype.ext h
+@[ext] theorem ext {u v : W1px0 p Ω hΩ} (h : u.val = v.val) : u = v := Subtype.ext h
 
 /-- Canonical isometric inclusion $W_0^{1,p(\cdot)}(\Omega) \hookrightarrow
 W^{1,p(\cdot)}(\Omega)$. -/
 noncomputable def coeL : W1px0 p Ω hΩ →L[ℝ] W1px p Ω :=
   (w1px0Submodule p Ω hΩ).subtypeL
 
-@[simp] lemma coeL_apply (u : W1px0 p Ω hΩ) : coeL u = u.1 := rfl
+@[simp] lemma coeL_apply (u : W1px0 p Ω hΩ) : coeL u = u.val := rfl
 
 /-- The inclusion `W1px0 p Ω hΩ → W1px p Ω` preserves norms. -/
-lemma norm_coe (u : W1px0 p Ω hΩ) : ‖u.1‖ = ‖u‖ := rfl
+lemma norm_coe (u : W1px0 p Ω hΩ) : ‖u.val‖ = ‖u‖ := rfl
 
 /-- Compatibility of `W1px0.coeL` with test-function embeddings into $W_0^{1,p(\cdot)}$ and
 $W^{1,p(\cdot)}$. -/
@@ -567,32 +573,35 @@ lemma coeL_ofTestFunctionₗ (φ : 𝓓(Ω, ℝ)) :
 theorem denseRange_ofTestFunctionₗ : DenseRange (ofTestFunctionₗ p Ω hΩ) := by
   rw [Metric.denseRange_iff]
   intro u ε hε
-  have hu : u.1 ∈ closure (Set.range (W1px.ofTestFunctionₗ p Ω hΩ)) := by
-    have hmem : u.1 ∈ (w1px0Submodule p Ω hΩ : Set (W1px p Ω)) := u.2
+  have hu : u.val ∈ closure (Set.range (W1px.ofTestFunctionₗ p Ω hΩ)) := by
+    have hmem : u.val ∈ (w1px0Submodule p Ω hΩ : Set (W1px p Ω)) := u.property
     rwa [w1px0Submodule, Submodule.topologicalClosure_coe, LinearMap.coe_range] at hmem
   obtain ⟨_, ⟨φ, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hu ε hε
-  exact ⟨φ, by change dist u.1 (W1px.ofTestFunctionₗ p Ω hΩ φ) < ε; exact hdist⟩
+  exact ⟨φ, by change dist u.val (W1px.ofTestFunctionₗ p Ω hΩ φ) < ε; exact hdist⟩
 
 /-- Representative value function of `u : W1px0 p Ω hΩ`. -/
-noncomputable def value (u : W1px0 p Ω hΩ) : EuclideanSpace ℝ (Fin n) → ℝ := TauCeti.W1p.value u.1.1
+noncomputable def value (u : W1px0 p Ω hΩ) : EuclideanSpace ℝ (Fin n) → ℝ :=
+  TauCeti.W1p.value u.val.val
 
 /-- Definitional unfolding of `W1px0.value`. -/
 lemma value_def (u : W1px0 p Ω hΩ) :
-    W1px0.value u = (TauCeti.W1p.value u.1.1 : EuclideanSpace ℝ (Fin n) → ℝ) := rfl
+    W1px0.value u = (TauCeti.W1p.value u.val.val : EuclideanSpace ℝ (Fin n) → ℝ) := rfl
 
 /-- Representative weak-gradient function of `u : W1px0 p Ω hΩ`. -/
 noncomputable def gradient (u : W1px0 p Ω hΩ) :
-    EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := TauCeti.W1p.gradient u.1.1
+    EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := TauCeti.W1p.gradient u.val.val
 
 /-- Definitional unfolding of `W1px0.gradient`. -/
 lemma gradient_def (u : W1px0 p Ω hΩ) :
-    W1px0.gradient u = (TauCeti.W1p.gradient u.1.1 : EuclideanSpace ℝ (Fin n) → _) := rfl
+    W1px0.gradient u = (TauCeti.W1p.gradient u.val.val : EuclideanSpace ℝ (Fin n) → _) := rfl
 
 /-- The value of `u : W1px0 p Ω hΩ` belongs to $L^{p(\cdot)}(\Omega)$. -/
-theorem memVarLpVec_value (u : W1px0 p Ω hΩ) : MemVarLpVec p ↑Ω (W1px0.value u) := u.1.2.1
+theorem memVarLpVec_value (u : W1px0 p Ω hΩ) : MemVarLpVec p ↑Ω (W1px0.value u) :=
+  u.val.property.1
 
 /-- The weak gradient of `u : W1px0 p Ω hΩ` belongs to $L^{p(\cdot)}(\Omega; \mathbb{R}^n)$. -/
-theorem memVarLpVec_gradient (u : W1px0 p Ω hΩ) : MemVarLpVec p ↑Ω (W1px0.gradient u) := u.1.2.2
+theorem memVarLpVec_gradient (u : W1px0 p Ω hΩ) : MemVarLpVec p ↑Ω (W1px0.gradient u) :=
+  u.val.property.2
 
 /-- Continuous linear map projecting `u : W1px0 p Ω hΩ` to `VarLpVec p Ω ℝ`. -/
 noncomputable def valueL : W1px0 p Ω hΩ →L[ℝ] VarLpVec p ↑Ω ℝ := W1px.valueL.comp coeL
@@ -632,30 +641,30 @@ noncomputable def W1px.toH1L [hp1 : Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p)
     W1px p Ω →L[ℝ] TauCeti.W1p volume Ω 2 :=
   have hp : MemP p := ⟨hp1.out.1, by linarith, hp1.out.2.2⟩
   let toFun : W1px p Ω → TauCeti.W1p volume Ω 2 := fun u ↦
-    have hu2 : MemLp (TauCeti.W1p.value u.1) 2 (volume.restrict Ω) :=
-      memLp_two_of_memVarLpVec hp hp2 hΩ u.2.1
-    have hg2 : MemLp (TauCeti.W1p.gradient u.1) 2 (volume.restrict Ω) :=
-      memLp_two_of_memVarLpVec hp hp2 hΩ u.2.2
+    have hu2 : MemLp (TauCeti.W1p.value u.val) 2 (volume.restrict Ω) :=
+      memLp_two_of_memVarLpVec hp hp2 hΩ u.property.1
+    have hg2 : MemLp (TauCeti.W1p.gradient u.val) 2 (volume.restrict Ω) :=
+      memLp_two_of_memVarLpVec hp hp2 hΩ u.property.2
     TauCeti.W1p.mk (hu2.toLp _) (hg2.toLp _)
-      (((TauCeti.W1p.hasWeakFDerivOn u.1).congr_ae hu2.coeFn_toLp.symm).congr_ae_deriv (by
+      (((TauCeti.W1p.hasWeakFDerivOn u.val).congr_ae hu2.coeFn_toLp.symm).congr_ae_deriv (by
         filter_upwards [hg2.coeFn_toLp] with x hx; rw [hx]))
   have val_eq : ∀ u : W1px p Ω, TauCeti.W1p.value (toFun u) =
-      (memLp_two_of_memVarLpVec hp hp2 hΩ u.2.1).toLp (TauCeti.W1p.value u.1) :=
+      (memLp_two_of_memVarLpVec hp hp2 hΩ u.property.1).toLp (TauCeti.W1p.value u.val) :=
     fun _ ↦ TauCeti.W1p.value_mk _ _ _
   have grad_eq : ∀ u : W1px p Ω, TauCeti.W1p.gradient (toFun u) =
-      (memLp_two_of_memVarLpVec hp hp2 hΩ u.2.2).toLp (TauCeti.W1p.gradient u.1) :=
+      (memLp_two_of_memVarLpVec hp hp2 hΩ u.property.2).toLp (TauCeti.W1p.gradient u.val) :=
     fun _ ↦ TauCeti.W1p.gradient_mk _ _ _
   LinearMap.mkContinuous
     { toFun := toFun
       map_add' := fun u v ↦ by
         apply TauCeti.W1p.ext
         · rw [val_eq]; apply Lp.ext
-          refine ((MemLp.coeFn_toLp _).trans (TauCeti.W1p.value_add_ae u.1 v.1)).trans
+          refine ((MemLp.coeFn_toLp _).trans (TauCeti.W1p.value_add_ae u.val v.val)).trans
             (Filter.EventuallyEq.trans ?_ (TauCeti.W1p.value_add_ae (toFun u) (toFun v)).symm)
           rw [val_eq, val_eq]
           exact (MemLp.coeFn_toLp _).symm.add (MemLp.coeFn_toLp _).symm
         · rw [grad_eq]; apply Lp.ext
-          refine ((MemLp.coeFn_toLp _).trans (w1p_gradient_add_ae u.1 v.1)).trans
+          refine ((MemLp.coeFn_toLp _).trans (w1p_gradient_add_ae u.val v.val)).trans
             (Filter.EventuallyEq.trans ?_ (w1p_gradient_add_ae (toFun u) (toFun v)).symm)
           rw [grad_eq, grad_eq]
           exact (MemLp.coeFn_toLp _).symm.add (MemLp.coeFn_toLp _).symm
@@ -663,12 +672,12 @@ noncomputable def W1px.toH1L [hp1 : Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p)
         change toFun (c • u) = c • toFun u
         apply TauCeti.W1p.ext
         · rw [val_eq]; apply Lp.ext
-          refine ((MemLp.coeFn_toLp _).trans (TauCeti.W1p.value_smul_ae c u.1)).trans
+          refine ((MemLp.coeFn_toLp _).trans (TauCeti.W1p.value_smul_ae c u.val)).trans
             (Filter.EventuallyEq.trans ?_ (TauCeti.W1p.value_smul_ae c (toFun u)).symm)
           rw [val_eq]
           exact (MemLp.coeFn_toLp _).symm.const_smul c
         · rw [grad_eq]; apply Lp.ext
-          refine ((MemLp.coeFn_toLp _).trans (w1p_gradient_smul_ae c u.1)).trans
+          refine ((MemLp.coeFn_toLp _).trans (w1p_gradient_smul_ae c u.val)).trans
             (Filter.EventuallyEq.trans ?_ (w1p_gradient_smul_ae c (toFun u)).symm)
           rw [grad_eq]
           exact (MemLp.coeFn_toLp _).symm.const_smul c }
@@ -676,8 +685,8 @@ noncomputable def W1px.toH1L [hp1 : Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p)
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
       refine (TauCeti.W1p.norm_le_norm_value_add_norm_gradient (toFun u)).trans ?_
       rw [val_eq, grad_eq]
-      have h1 := norm_toLp_two_le_varVecLpNorm hp hp2 hΩ u.2.1
-      have h2 := norm_toLp_two_le_varVecLpNorm hp hp2 hΩ u.2.2
+      have h1 := norm_toLp_two_le_varVecLpNorm hp hp2 hΩ u.property.1
+      have h2 := norm_toLp_two_le_varVecLpNorm hp hp2 hΩ u.property.2
       exact (add_le_add h1 h2).trans_eq (by rw [W1px.norm_def, mul_add])
 
 /-- Operator norm bound for `W1px.toH1L`. -/
@@ -725,7 +734,7 @@ theorem W1px.gradient_toH1L_ae [Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p)
 `TauCeti.w1p0Submodule volume Ω 2`. -/
 theorem W1px0.toH1L_mem_w1p0Submodule [Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p)
     {hΩ : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤} (u : W1px0 p Ω hΩ) :
-    W1px.toH1L hp2 hΩ u.1 ∈ TauCeti.w1p0Submodule volume Ω 2 := by
+    W1px.toH1L hp2 hΩ u.val ∈ TauCeti.w1p0Submodule volume Ω 2 := by
   have hs : IsClosed ((W1px.toH1L hp2 hΩ) ⁻¹'
       (TauCeti.w1p0Submodule volume Ω 2 : Set (TauCeti.W1p volume Ω 2))) :=
     (TauCeti.w1p0Submodule volume Ω 2).isClosed.preimage (W1px.toH1L hp2 hΩ).continuous
@@ -733,7 +742,7 @@ theorem W1px0.toH1L_mem_w1p0Submodule [Fact (MemP1 p)] (hp2 : 2 ≤ expInfUniv p
     change W1px.toH1L hp2 hΩ (W1px.ofTestFunctionₗ p Ω hΩ φ) ∈ TauCeti.w1p0Submodule volume Ω 2
     rw [W1px.toH1L_ofTestFunctionₗ]
     exact TauCeti.W1p.ofTestFunctionₗ_mem_w1p0Submodule φ
-  exact hsub u.2
+  exact hsub u.property
 
 /-- Continuous linear embedding $W_0^{1,p(\cdot)}(\Omega) \hookrightarrow H_0^1(\Omega)$ on a
 finite-measure open set $\Omega$ when $2 \le p_-$. -/
@@ -750,9 +759,9 @@ lemma W1px0.norm_toH10L_le [Fact (MemP1 p)]
       Real.sqrt ((volume (Ω : Set (EuclideanSpace ℝ (Fin n)))).toReal + 1) := by
   rw [ContinuousLinearMap.opNorm_le_iff (Real.sqrt_nonneg _)]
   intro u
-  change ‖W1px.toH1L hp2 hΩ u.1‖ ≤
+  change ‖W1px.toH1L hp2 hΩ u.val‖ ≤
     Real.sqrt ((volume (Ω : Set (EuclideanSpace ℝ (Fin n)))).toReal + 1) * ‖u‖
-  exact (W1px.toH1L hp2 hΩ).le_opNorm u.1 |>.trans
+  exact (W1px.toH1L hp2 hΩ).le_opNorm u.val |>.trans
     (mul_le_mul_of_nonneg_right (W1px.norm_toH1L_le hp2 hΩ) (norm_nonneg u))
 
 /-- `W1px0.toH10L` maps embedded test functions in `W1px0` to their canonical counterparts in
@@ -771,7 +780,7 @@ theorem W1px0.value_toH10L_ae [Fact (MemP1 p)]
     (TauCeti.W1p.value ((W1px0.toH10L hp2 u : TauCeti.W1p0 volume Ω 2) :
       TauCeti.W1p volume Ω 2) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
       volume.restrict Ω] W1px0.value u :=
-  W1px.value_toH1L_ae hp2 hΩ u.1
+  W1px.value_toH1L_ae hp2 hΩ u.val
 
 /-- Almost-everywhere weak-gradient identity for `W1px0.toH10L`. -/
 theorem W1px0.gradient_toH10L_ae [Fact (MemP1 p)]
@@ -780,7 +789,7 @@ theorem W1px0.gradient_toH10L_ae [Fact (MemP1 p)]
     (TauCeti.W1p.gradient ((W1px0.toH10L hp2 u : TauCeti.W1p0 volume Ω 2) :
       TauCeti.W1p volume Ω 2) : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[
       volume.restrict Ω] W1px0.gradient u :=
-  W1px.gradient_toH1L_ae hp2 hΩ u.1
+  W1px.gradient_toH1L_ae hp2 hΩ u.val
 
 end HilbertEmbeddings
 
@@ -1082,7 +1091,7 @@ theorem witness_w1px0_nonvacuous :
   have hu_ne : u ≠ 0 := fun h0 ↦ hφ_ne <|
     TauCeti.W1p.ofTestFunctionₗ_injective (mu := volume) (Omega := witnessBall) (p := 1) <| by
       rw [map_zero]
-      exact congrArg (fun w : W1px0 witnessExp witnessBall hΩ ↦ w.1.1) h0
+      exact congrArg (fun w : W1px0 witnessExp witnessBall hΩ ↦ w.val.val) h0
   have hH_ne :
       W1px0.toH10L (p := witnessExp) (Ω := witnessBall) (hΩ := hΩ) witnessExp_memP.2 u ≠ 0 :=
     fun h0 ↦ hφ_ne <|

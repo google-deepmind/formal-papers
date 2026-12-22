@@ -10,6 +10,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Dual Semigroups, the Sun-Dual Banach Space, and Phillips' Reflexive Adjoint Theory
@@ -113,7 +114,7 @@ theorem adjointRealOp_eq_adjointOp_toNNReal (S : StronglyContinuousSemigroup X) 
 such that `x ↦ φ (A x)` extends from `S.domain` to a continuous linear functional on `X`. -/
 def dualDomain (S : StronglyContinuousSemigroup X) : Submodule ℝ (StrongDual ℝ X) where
   carrier := {φ : StrongDual ℝ X | ∃ ψ : StrongDual ℝ X,
-    ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = ψ x}
+    ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) = ψ x}
   zero_mem' := ⟨0, fun _ ↦ by simp⟩
   add_mem' := by rintro φ₁ φ₂ ⟨ψ₁, h₁⟩ ⟨ψ₂, h₂⟩; exact ⟨ψ₁ + ψ₂, fun x ↦ by simp [h₁ x, h₂ x]⟩
   smul_mem' := by rintro c φ ⟨ψ, hψ⟩; exact ⟨c • ψ, fun x ↦ by simp [hψ x]⟩
@@ -122,7 +123,7 @@ def dualDomain (S : StronglyContinuousSemigroup X) : Submodule ℝ (StrongDual �
 from `S.domain` to `X`. -/
 theorem dualDomain_def (S : StronglyContinuousSemigroup X) :
     (S.dualDomain : Set (StrongDual ℝ X)) = {φ | ∃ ψ : StrongDual ℝ X,
-      ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = ψ x} := by
+      ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) = ψ x} := by
   rw [dualDomain]; rfl
 
 /-- Membership characterization of `S.dualDomain`: `φ ∈ S.dualDomain` iff `x ↦ φ (A x)` agrees on
@@ -130,7 +131,7 @@ theorem dualDomain_def (S : StronglyContinuousSemigroup X) :
 @[grind =]
 theorem mem_dualDomain_iff (S : StronglyContinuousSemigroup X) (φ : StrongDual ℝ X) :
     φ ∈ S.dualDomain ↔ ∃ ψ : StrongDual ℝ X,
-      ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = ψ x := Iff.rfl
+      ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) = ψ x := Iff.rfl
 
 /-- Phillips' **sun-dual submodule** `X^⊙(S) ≤ StrongDual ℝ X`, consisting of all functionals `φ`
 whose adjoint orbit `t ↦ S.adjointOp t φ` is norm-continuous at `0 : ℝ≥0`. -/
@@ -176,15 +177,17 @@ def dualGenerator (S : StronglyContinuousSemigroup X) :
     StrongDual ℝ X →ₗ.[ℝ] StrongDual ℝ X where
   domain := S.dualDomain
   toFun :=
-    { toFun := fun φ ↦ ((S.mem_dualDomain_iff φ.1).mp φ.2).choose
+    { toFun := fun φ ↦ ((S.mem_dualDomain_iff φ.val).mp φ.property).choose
       map_add' := fun φ₁ φ₂ ↦ S.strongDual_ext_of_eqOn_domain fun x ↦ by
-        rw [add_apply, ← ((S.mem_dualDomain_iff (φ₁ + φ₂).1).mp (φ₁ + φ₂).2).choose_spec x,
-          ← ((S.mem_dualDomain_iff φ₁.1).mp φ₁.2).choose_spec x,
-          ← ((S.mem_dualDomain_iff φ₂.1).mp φ₂.2).choose_spec x, Submodule.coe_add, add_apply]
+        rw [add_apply, ← ((S.mem_dualDomain_iff (φ₁ + φ₂).val).mp (φ₁ + φ₂).property).choose_spec x,
+          ← ((S.mem_dualDomain_iff φ₁.val).mp φ₁.property).choose_spec x,
+          ← ((S.mem_dualDomain_iff φ₂.val).mp φ₂.property).choose_spec x, Submodule.coe_add,
+            add_apply]
       map_smul' := fun c φ ↦ S.strongDual_ext_of_eqOn_domain fun x ↦ by
         rw [RingHom.id_apply, smul_apply,
-          ← ((S.mem_dualDomain_iff (c • φ).1).mp (c • φ).2).choose_spec x,
-          ← ((S.mem_dualDomain_iff φ.1).mp φ.2).choose_spec x, Submodule.coe_smul, smul_apply] }
+          ← ((S.mem_dualDomain_iff (c • φ).val).mp (c • φ).property).choose_spec x,
+          ← ((S.mem_dualDomain_iff φ.val).mp φ.property).choose_spec x, Submodule.coe_smul,
+            smul_apply] }
 
 /-- The domain of the dual generator `S.dualGenerator` is `S.dualDomain`. -/
 @[simp]
@@ -197,13 +200,13 @@ theorem dualGenerator_domain (S : StronglyContinuousSemigroup X) :
 theorem dualGenerator_apply_apply (S : StronglyContinuousSemigroup X)
     (φ : S.dualGenerator.domain) (x : S.domain) :
     S.dualGenerator φ (x : X) =
-      (φ : StrongDual ℝ X) (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) :=
-  (((S.mem_dualDomain_iff φ.1).mp (S.dualGenerator_domain ▸ φ.2)).choose_spec x).symm
+      (φ : StrongDual ℝ X) (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) :=
+  (((S.mem_dualDomain_iff φ.val).mp (S.dualGenerator_domain ▸ φ.property)).choose_spec x).symm
 
 /-- Uniqueness eliminator: if `φ (A x) = ψ x` on `S.domain`, then `S.dualGenerator φ = ψ`. -/
 theorem dualGenerator_eq_of_forall_domain (S : StronglyContinuousSemigroup X)
     {φ : StrongDual ℝ X} (hφ : φ ∈ S.dualDomain) {ψ : StrongDual ℝ X}
-    (h : ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = ψ x) :
+    (h : ∀ x : S.domain, φ (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) = ψ x) :
     S.dualGenerator ⟨φ, S.dualGenerator_domain.symm ▸ hφ⟩ = ψ :=
   S.strongDual_ext_of_eqOn_domain fun x ↦ (S.dualGenerator_apply_apply _ x).trans (h x)
 
@@ -211,7 +214,8 @@ theorem dualGenerator_eq_of_forall_domain (S : StronglyContinuousSemigroup X)
 theorem isClosed_dualGenerator (S : StronglyContinuousSemigroup X) : S.dualGenerator.IsClosed := by
   rw [LinearPMap.IsClosed]
   have hgraph : (S.dualGenerator.graph : Set (StrongDual ℝ X × StrongDual ℝ X)) =
-      ⋂ x : S.domain, {p | p.1 (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = p.2 x} := by
+      ⋂ x : S.domain, {p | p.1 (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) =
+        p.2 x} := by
     ext p; rw [SetLike.mem_coe, LinearPMap.mem_graph_iff, Set.mem_iInter]
     refine ⟨fun ⟨φ, hφ, hAφ⟩ x ↦ by simp [← hφ, ← hAφ], fun h ↦ ?_⟩
     have hp₁ : p.1 ∈ S.dualDomain := (S.mem_dualDomain_iff p.1).mpr ⟨p.2, h⟩
@@ -219,7 +223,7 @@ theorem isClosed_dualGenerator (S : StronglyContinuousSemigroup X) : S.dualGener
   rw [hgraph]
   exact isClosed_iInter fun x ↦ isClosed_eq
     ((NormedSpace.inclusionInDoubleDual ℝ X
-      (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩)).continuous.comp continuous_fst)
+      (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩)).continuous.comp continuous_fst)
     ((NormedSpace.inclusionInDoubleDual ℝ X (x : X)).continuous.comp continuous_snd)
 
 end DualGenerator
@@ -381,7 +385,7 @@ def sunDual (S : StronglyContinuousSemigroup X) :
   toFun t := (S.adjointOp t).restrict (fun _ hφ ↦ S.adjointOp_mem_sunDualSubmodule t hφ)
   map_zero' := by ext; simp
   map_add' s t := by ext; simp
-  continuousAt_zero' φ := Topology.IsInducing.subtypeVal.continuousAt_iff.mpr φ.2
+  continuousAt_zero' φ := Topology.IsInducing.subtypeVal.continuousAt_iff.mpr φ.property
 
 /-- Definitional characterization of `S.sunDual` as the family of restrictions of `S.adjointOp`
 to `S.sunDualSubmodule`. -/
@@ -501,12 +505,12 @@ theorem isResolventAt_dualGenerator_precomp_resolvent (S : StronglyContinuousSem
     {ω M : ℝ} (hb : S.HasGrowthBound ω M) {lam : ℝ} (hlam : ω < lam) :
     LinearPMap.IsResolventAt S.dualGenerator lam
       (ContinuousLinearMap.precomp ℝ (S.generator.resolvent lam)) := by
-  have hres := S.mem_resolventSet_generator hb hlam
+  have hres := S.mem_continuousResolventSet_generator hb hlam
   set R : X →L[ℝ] X := S.generator.resolvent lam
   have hcomm_apply (φ : StrongDual ℝ X) (x : S.domain) :
-      ContinuousLinearMap.precomp ℝ R φ (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) =
+      ContinuousLinearMap.precomp ℝ R φ (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) =
         (lam • ContinuousLinearMap.precomp ℝ R φ - φ) x := by
-    let x' : S.generator.domain := ⟨x, S.generator_domain.symm ▸ x.2⟩
+    let x' : S.generator.domain := ⟨x, S.generator_domain.symm ▸ x.property⟩
     have hRx : R (S.generator x') = lam • R x - x :=
       (LinearPMap.resolvent_apply_comm hres x').trans (LinearPMap.apply_resolvent hres (x : X))
     change φ (R (S.generator x')) = (lam • ContinuousLinearMap.precomp ℝ R φ - φ) x
@@ -525,11 +529,12 @@ theorem isResolventAt_dualGenerator_precomp_resolvent (S : StronglyContinuousSem
             rw [S.dualGenerator_apply_apply φ ⟨R y, hy_dom⟩]; simp [map_sub, map_smul]
       _ = (φ : StrongDual ℝ X) y := by rw [LinearPMap.smul_sub_apply_resolvent hres y]
 
-/-- Every `lam > ω` above a growth exponent of `S` lies in `S.dualGenerator.resolventSet`. -/
-theorem mem_resolventSet_dualGenerator (S : StronglyContinuousSemigroup X)
+/-- Every `lam > ω` above a growth exponent of `S` lies in
+`S.dualGenerator.continuousResolventSet`. -/
+theorem mem_continuousResolventSet_dualGenerator (S : StronglyContinuousSemigroup X)
     {ω M : ℝ} (hb : S.HasGrowthBound ω M) {lam : ℝ} (hlam : ω < lam) :
-    lam ∈ S.dualGenerator.resolventSet :=
-  (S.isResolventAt_dualGenerator_precomp_resolvent hb hlam).mem_resolventSet
+    lam ∈ S.dualGenerator.continuousResolventSet :=
+  (S.isResolventAt_dualGenerator_precomp_resolvent hb hlam).mem_continuousResolventSet
 
 /-- Above any growth exponent `ω < lam`, `R(lam, A*) = R(lam, A)*`. -/
 theorem dualGenerator_resolvent_eq_precomp (S : StronglyContinuousSemigroup X)
@@ -958,7 +963,8 @@ theorem exists_mem_sunDualSubmodule_notMem_dualDomain_lp_two :
   have hsun_top : S.sunDualSubmodule = ⊤ := S.sunDualSubmodule_eq_top_of_reflexive hrefl
   have heval_mem : lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0 ∈ S.dualDomain :=
     (S.mem_dualDomain_iff _).mpr ⟨-lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0, fun x ↦ by
-      change (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩ : lp (fun _ : ℕ ↦ ℝ) 2) 0 = -(x.1 0)
+      change (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩ : lp (fun _ : ℕ ↦ ℝ) 2) 0 =
+        -(x.val 0)
       rw [ContractionSemigroup.ofLpMultiplication_generator_apply_apply]; simp⟩
   have heval_ne : lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0 ≠ 0 := fun h0 ↦ by
     have h1 := congrArg (fun f : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2) ↦ f (lp.single 2 0 (1 : ℝ))) h0

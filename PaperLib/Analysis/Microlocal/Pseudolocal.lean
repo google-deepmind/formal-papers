@@ -25,8 +25,9 @@ Differential Operators I*, §§8.1–8.2; *III*, §18.1).
   * `Distribution.IsLocalOp`: support preservation `∀ T, dsupport (A T) ⊆ dsupport T`, equivalent
     to preserving open vanishing sets (`Distribution.isLocalOp_iff_isVanishingOn`).
   * `Distribution.IsPseudolocalOp`: singular-support preservation
-    `∀ T, (A T).singularSupport ⊆ T.singularSupport`, equivalent to preserving `IsSmoothNear` at
-    every point of `Ω` (`Distribution.isPseudolocalOp_iff_isSmoothNear`).
+    `∀ T, (A T).singularSupport ⊆ T.singularSupport`, equivalent to preserving local `C^∞`
+    integral representations at every point of `Ω`
+    (`Distribution.isPseudolocalOp_iff_exists_contDiffOn_apply_eq_integral`).
   * `Distribution.IsMicrolocalOp`: wave-front preservation
     `∀ T, (A T).waveFrontSet ⊆ T.waveFrontSet`, equivalent to preserving `IsMicrolocallySmoothAt`
     at every nonzero covector over `Ω` (`Distribution.isMicrolocalOp_iff_isMicrolocallySmoothAt`).
@@ -76,6 +77,11 @@ Differential Operators I*, §§8.1–8.2; *III*, §18.1).
     `not_isMicrolocalKernel_delta_diag`).
   * Off-diagonal point-mass kernel `δ_{(x₀, y₀)}` (`x₀ ≠ y₀`) is neither a pseudolocal kernel nor
     disjoint-support smoothing (`not_isPseudolocalKernel_delta_offDiag`).
+
+## References
+
+* Xi Chen, Shuai Lu, Ruochong Zhang, *Stable inversion of potential in nonlinear wave equations
+  with cubic nonlinearity*, arXiv:2501.00748 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -238,39 +244,51 @@ theorem isHypoellipticOp_def (A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)) :
 theorem isHypoellipticOp_iff {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
     IsHypoellipticOp A ↔ ∀ T : 𝓓'(Ω, ℂ), T.singularSupport ⊆ (A T).singularSupport := Iff.rfl
 
-/-- An operator `A` is pseudolocal iff it preserves local smoothness `IsSmoothNear x` at every
+/-- An operator `A` is pseudolocal iff it preserves local `C^∞` integral representations at every
 `x ∈ Ω`. -/
-theorem isPseudolocalOp_iff_isSmoothNear {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
+theorem isPseudolocalOp_iff_exists_contDiffOn_apply_eq_integral
+    {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
     IsPseudolocalOp A ↔
-      ∀ T : 𝓓'(Ω, ℂ), ∀ x ∈ Ω, T.IsSmoothNear x → (A T).IsSmoothNear x := by
+      ∀ T : 𝓓'(Ω, ℂ), ∀ x ∈ Ω,
+        (∃ U, IsOpen U ∧ x ∈ U ∧ ∃ f, ContDiffOn ℝ ∞ f U ∧
+          ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y) →
+        ∃ U, IsOpen U ∧ x ∈ U ∧ ∃ f, ContDiffOn ℝ ∞ f U ∧
+          ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → A T φ = ∫ y, φ y • f y := by
   constructor
   · intro hA T x hxΩ hsmooth
-    by_contra hns
-    exact (mem_singularSupport_iff_not_isSmoothNear.1
-      (hA T (mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, hns⟩))).2 hsmooth
+    rw [← notMem_singularSupport_iff hxΩ] at hsmooth ⊢
+    exact fun hmem ↦ hsmooth (hA T hmem)
   · intro hsmooth T x hx
-    obtain ⟨hxΩ, hns⟩ := mem_singularSupport_iff_not_isSmoothNear.1 hx
-    exact mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, fun hs ↦ hns (hsmooth T x hxΩ hs)⟩
+    have hxΩ : x ∈ Ω := singularSupport_subset (A T) hx
+    by_contra hxT
+    exact ((notMem_singularSupport_iff hxΩ).2
+      (hsmooth T x hxΩ ((notMem_singularSupport_iff hxΩ).1 hxT))) hx
 
-/-- An operator `A` is hypoelliptic iff smoothness of `A T` near `x ∈ Ω` implies smoothness of `T`
-near `x`. -/
-theorem isHypoellipticOp_iff_isSmoothNear {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
+/-- An operator `A` is hypoelliptic iff a local `C^∞` integral representation of `A T` near
+`x ∈ Ω` implies one for `T` near `x`. -/
+theorem isHypoellipticOp_iff_exists_contDiffOn_apply_eq_integral
+    {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
     IsHypoellipticOp A ↔
-      ∀ T : 𝓓'(Ω, ℂ), ∀ x ∈ Ω, (A T).IsSmoothNear x → T.IsSmoothNear x := by
+      ∀ T : 𝓓'(Ω, ℂ), ∀ x ∈ Ω,
+        (∃ U, IsOpen U ∧ x ∈ U ∧ ∃ f, ContDiffOn ℝ ∞ f U ∧
+          ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → A T φ = ∫ y, φ y • f y) →
+        ∃ U, IsOpen U ∧ x ∈ U ∧ ∃ f, ContDiffOn ℝ ∞ f U ∧
+          ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y := by
   constructor
   · intro hA T x hxΩ hsmooth
-    by_contra hns
-    exact (mem_singularSupport_iff_not_isSmoothNear.1
-      (hA T (mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, hns⟩))).2 hsmooth
+    rw [← notMem_singularSupport_iff hxΩ] at hsmooth ⊢
+    exact fun hmem ↦ hsmooth (hA T hmem)
   · intro hsmooth T x hx
-    obtain ⟨hxΩ, hns⟩ := mem_singularSupport_iff_not_isSmoothNear.1 hx
-    exact mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, fun hs ↦ hns (hsmooth T x hxΩ hs)⟩
+    have hxΩ : x ∈ Ω := singularSupport_subset T hx
+    by_contra hxAT
+    exact ((notMem_singularSupport_iff hxΩ).2
+      (hsmooth T x hxΩ ((notMem_singularSupport_iff hxΩ).1 hxAT))) hx
 
 /-- On a finite-dimensional real inner product space, `IsSmoothingOp A` is equivalent to
 `∀ T, (A T).waveFrontSet = ∅`. -/
 theorem isSmoothingOp_iff_waveFrontSet_eq_empty {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)} :
     IsSmoothingOp A ↔ ∀ T : 𝓓'(Ω, ℂ), (A T).waveFrontSet = ∅ :=
-  forall_congr' fun T ↦ (waveFrontSet_eq_empty_iff_singularSupport_eq_empty (A T)).symm
+  forall_congr' fun _ ↦ singularSupport_eq_empty_iff_waveFrontSet_eq_empty
 
 /-- Every smoothing operator is pseudolocal (`∅ ⊆ T.singularSupport`). -/
 theorem IsSmoothingOp.isPseudolocalOp {A : 𝓓'(Ω, ℂ) → 𝓓'(Ω, ℂ)}
@@ -999,10 +1017,8 @@ theorem not_isLocalOp_rankOneSmoothingOp {φ₀ : 𝓓(Ω, ℂ)} {x₀ x₁ : E}
     ¬ IsLocalOp (rankOneSmoothingOp φ₀) := by
   intro hloc
   let δ₀ : 𝓓'(Ω, ℂ) := mapCLM ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ))
-  have hpair : δ₀.complexPairing φ₀ = φ₀ x₀ := by
-    rw [complexPairing_apply]
-    change ((φ₀ x₀).re : ℂ) + Complex.I * ((φ₀ x₀).im : ℂ) = φ₀ x₀
-    simp [mul_comm Complex.I]
+  have hpair : δ₀.complexPairing φ₀ = φ₀ x₀ :=
+    complexPairing_mapCLM_ofRealCLM_delta x₀ φ₀
   have hsupp_δ : dsupport δ₀ ⊆ {x₀} :=
     dsupport_apply_apply_subset ofRealCLM.toLinearMap.toAddMonoidHom
   have hx₁_mem : x₁ ∈ dsupport (rankOneSmoothingOp φ₀ δ₀) := by
@@ -1103,13 +1119,6 @@ end NonHypoellipticDeriv
 
 /-! #### 3d. Point-Mass Schwartz Kernels: Pseudolocal Kernel ⇏ Microlocal Kernel -/
 
-private theorem complexPairing_delta {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {U : Opens V} (z : V) (χ : 𝓓(U, ℂ)) :
-    (mapCLM ofRealCLM (delta z : 𝓓'(U, ℝ))).complexPairing χ = χ z := by
-  rw [complexPairing_apply]
-  change ((χ z).re : ℂ) + Complex.I * ((χ z).im : ℂ) = χ z
-  simp [mul_comm Complex.I]
-
 section PointMassKernels
 
 variable {E D : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -1128,12 +1137,8 @@ theorem isSchwartzKernel_delta_prodLp
     (mapCLM ofRealCLM (delta (WithLp.toLp 2 (x₀, y₀)) : 𝓓'(W, ℝ))).IsSchwartzKernel hW
       (fun ψ ↦ ψ y₀ • mapCLM ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ))) := by
   intro φ ψ
-  have hsmul (c : ℂ) (T : 𝓓'(Ω, ℂ)) : (c • T).complexPairing φ = c * T.complexPairing φ := by
-    rw [complexPairing_apply, complexPairing_apply]
-    change c * T (postcompCLM (𝕜 := ℝ) reCLM φ) +
-      Complex.I * (c * T (postcompCLM (𝕜 := ℝ) imCLM φ)) = _
-    ring
-  rw [hsmul, complexPairing_delta x₀ φ, complexPairing_delta (WithLp.toLp 2 (x₀, y₀)),
+  rw [complexPairing_smul, complexPairing_mapCLM_ofRealCLM_delta x₀ φ,
+    complexPairing_mapCLM_ofRealCLM_delta (WithLp.toLp 2 (x₀, y₀)),
     TestFunction.prodLpMul_apply, WithLp.toLp_fst, WithLp.toLp_snd, mul_comm]
 
 omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D] [BorelSpace D] in
@@ -1250,11 +1255,11 @@ theorem not_mapsTestFunctionsToSmooth_delta_diag [Nontrivial E] {x₀ : E} (hx�
       (fun ψ : 𝓓(Ω, ℂ) ↦ ψ x₀ • mapCLM ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ))) := by
   intro hsm
   obtain ⟨ψ, -, hψx₀⟩ := TestFunction.exists_tsupport_subset_apply_eq (Ω := Ω) (n := ⊤)
-    (Ω.isOpen.mem_nhds hx₀) subset_rfl (1 : ℂ)
+    (Ω.isOpen.mem_nhds hx₀) hx₀ (1 : ℂ)
   have h := hsm ψ
   dsimp only at h
   rw [hψx₀, one_smul, singularSupport_delta hx₀] at h
-  exact singleton_ne_empty x₀ h
+  exact (singleton_nonempty x₀).ne_empty h
 
 /-- **An off-diagonal point-mass kernel `δ_{(x₀, y₀)}` (`x₀ ≠ y₀`) is not a pseudolocal kernel**
 (`¬ IsPseudolocalKernel`), and hence not a microlocal kernel. -/
@@ -1281,7 +1286,7 @@ theorem not_isDisjointSmoothTestOp_delta_offDiag {x₀ y₀ : E}
   intro hdisj
   have hopen : IsOpen ((Ω : Set E) \ {x₀}) := Ω.isOpen.sdiff isClosed_singleton
   obtain ⟨ψ, hψ_supp, hψy₀⟩ := TestFunction.exists_tsupport_subset_apply_eq (Ω := Ω) (n := ⊤)
-    (hopen.mem_nhds ⟨hy₀, hne.symm⟩) sdiff_subset (1 : ℂ)
+    (hopen.mem_nhds ⟨hy₀, hne.symm⟩) hy₀ (1 : ℂ)
   have hsub := hdisj ψ
   dsimp only at hsub
   rw [hψy₀, one_smul, singularSupport_delta hx₀, singleton_subset_iff] at hsub

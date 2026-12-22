@@ -430,7 +430,7 @@ private lemma isCoordLe_zero_two_three_four {n : ℕ} (hn : 8 ≤ n) {A : Finset
       let prefixM : Finset (Fin n) := {x : Fin n | x ≤ m}
       have hfin_le : #prefixM = m.val + 1 := by
         have hbij : prefixM = (range (m.val + 1)).attach.image
-            (fun k ↦ (⟨k.1, by have := mem_range.mp k.2; omega⟩ : Fin n)) := by
+            (fun k ↦ (⟨k.val, by have := mem_range.mp k.property; omega⟩ : Fin n)) := by
           ext x; simp only [prefixM, mem_filter, mem_univ, true_and, mem_image, mem_attach,
             Subtype.exists, mem_range, Fin.le_iff_val_le_val]
           exact ⟨fun hx ↦ ⟨x.val, by omega, rfl⟩, fun ⟨k, hk, hkx⟩ ↦ by subst hkx; dsimp; omega⟩
@@ -508,7 +508,7 @@ private lemma card_filter_not_subset_le_of_leftCompressed {n : ℕ} (hn : 8 ≤ 
   let X6 : Finset (Fin n) := {x : Fin n | 6 ≤ x.val}
   have hX6_card : #X6 = n - 6 := by
     have hbij : X6 = (Ico 6 n).attach.image
-        (fun k ↦ (⟨k.1, (mem_Ico.mp k.2).2⟩ : Fin n)) := by
+        (fun k ↦ (⟨k.val, (mem_Ico.mp k.property).2⟩ : Fin n)) := by
       ext x; simp only [X6, mem_filter, mem_univ, true_and, mem_image, mem_attach,
         Subtype.exists, mem_Ico]
       exact ⟨fun hx ↦ ⟨x.val, ⟨hx, x.isLt⟩, rfl⟩, fun ⟨k, hk, hkx⟩ ↦ by subst hkx; exact hk.1⟩

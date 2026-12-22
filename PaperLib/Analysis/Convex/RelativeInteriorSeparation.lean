@@ -33,6 +33,11 @@ can be properly separated by a hyperplane (Rockafellar, *Convex Analysis*, Theor
   `∃ c ∈ C, ∃ d ∈ D, inner ℝ u c < inner ℝ u d`.
 * `Convex.disjoint_intrinsicInterior_iff_exists_hyperplane_properly_separating`: equivalence
   between disjointness of relative interiors and proper hyperplane separation.
+
+## References
+
+* Matthew S. Scott, *Bilateral facial reduction: qualification-free subdifferential calculus and
+  exact duality*, arXiv:2510.12244 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,16 +79,16 @@ private lemma intrinsicInterior_image_subset (f : E →ₗ[ℝ] F) (s : Set E) :
   let A := affineSpan ℝ s
   let B := affineSpan ℝ (f '' s)
   have hB : B = A.map f.toAffineMap := affineSpan_image_linear f s
-  have hfxB : f (xA : E) ∈ B := hB ▸ ⟨(xA : E), xA.2, rfl⟩
+  have hfxB : f (xA : E) ∈ B := hB ▸ ⟨(xA : E), xA.property, rfl⟩
   let g : A.direction →ₗ[ℝ] B.direction :=
-    { toFun := fun v ↦ ⟨f v.1, by
-        have hv : (v.1 : E) ∈ vectorSpan ℝ s := by
-          simpa [A, direction_affineSpan] using v.2
-        have hfv : f v.1 ∈ vectorSpan ℝ (f '' s) := by
-          rw [vectorSpan_image_linear]; exact ⟨v.1, hv, rfl⟩
+    { toFun := fun v ↦ ⟨f v.val, by
+        have hv : (v.val : E) ∈ vectorSpan ℝ s := by
+          simpa [A, direction_affineSpan] using v.property
+        have hfv : f v.val ∈ vectorSpan ℝ (f '' s) := by
+          rw [vectorSpan_image_linear]; exact ⟨v.val, hv, rfl⟩
         simpa [B, direction_affineSpan] using hfv⟩
-      map_add' := fun u v ↦ by ext; exact map_add f u.1 v.1
-      map_smul' := fun r v ↦ by ext; exact map_smul f r v.1 }
+      map_add' := fun u v ↦ by ext; exact map_add f u.val v.val
+      map_smul' := fun r v ↦ by ext; exact map_smul f r v.val }
   have hg_surj : Function.Surjective g := by
     rintro ⟨w, hw⟩
     have hw' : w ∈ vectorSpan ℝ (f '' s) := by
@@ -99,23 +104,24 @@ private lemma intrinsicInterior_image_subset (f : E →ₗ[ℝ] F) (s : Set E) :
     (g.toContinuousLinearMap.isOpenMap hg_surj) _
       (hW_open.preimage (continuous_const.add (Submodule.subtypeL A.direction).continuous))
   let φ : B.direction → B := fun v ↦ ⟨f (xA : E) + (v : F), by
-    have hv' : (v : F) +ᵥ f (xA : E) ∈ B := AffineSubspace.vadd_mem_of_mem_direction v.2 hfxB
+    have hv' : (v : F) +ᵥ f (xA : E) ∈ B := AffineSubspace.vadd_mem_of_mem_direction v.property hfxB
     simpa [vadd_eq_add, add_comm] using hv'⟩
   have hφ_open : IsOpenMap φ := by
     let ψ : B.direction ≃ₜ B :=
       { toFun := φ
-        invFun := fun y ↦ ⟨(y : F) - f (xA : E), AffineSubspace.vsub_mem_direction y.2 hfxB⟩
+        invFun := fun y ↦ ⟨(y : F) - f (xA : E), AffineSubspace.vsub_mem_direction y.property hfxB⟩
         left_inv := fun v ↦ by ext; simp [φ]
         right_inv := fun y ↦ by ext; simp [φ]
         continuous_toFun :=
           (continuous_const.add (Submodule.subtypeL B.direction).continuous).subtype_mk _
         continuous_invFun :=
-          (continuous_subtype_val.sub continuous_const).subtype_mk _ }
+          (continuous_subtypeVal.sub continuous_const).subtype_mk _ }
     exact ψ.isOpenMap
   have hV_sub : φ '' V0 ⊆ ((↑) : B → F) ⁻¹' (f '' s) := by
     rintro _ ⟨_, ⟨vA, hvW, rfl⟩, rfl⟩
     have hmem_A : (xA : E) + (vA : E) ∈ A := by
-      have hv' : (vA : E) +ᵥ (xA : E) ∈ A := AffineSubspace.vadd_mem_of_mem_direction vA.2 xA.2
+      have hv' : (vA : E) +ᵥ (xA : E) ∈ A :=
+        AffineSubspace.vadd_mem_of_mem_direction vA.property xA.property
       simpa [vadd_eq_add, add_comm] using hv'
     have hmem_int : (⟨(xA : E) + (vA : E), hmem_A⟩ : A) ∈ interior (((↑) : A → E) ⁻¹' s) := by
       rw [← hUW]; exact hvW
@@ -209,7 +215,7 @@ private lemma affineSpan_direction_preimage_eq_top {K : Set E}
       change (p : E) - (0 : E) ∈ K
       simpa using hp
     · intro hv
-      refine ⟨⟨(v : E), by simpa using AffineSubspace.vadd_mem_of_mem_direction v.2 h0A⟩,
+      refine ⟨⟨(v : E), by simpa using AffineSubspace.vadd_mem_of_mem_direction v.property h0A⟩,
         hv, ?_⟩
       ext; simp [e]
   have hKne' : K.Nonempty := by
@@ -241,12 +247,12 @@ private lemma exists_hyperplane_separating_zero_of_notMem_intrinsicInterior
       apply h0
       rw [mem_intrinsicInterior]
       let e : affineSpan ℝ K ≃ₜ (affineSpan ℝ K).direction :=
-        { toFun := fun p ↦ ⟨p.1, (hmemV p.1).2 p.2⟩
-          invFun := fun v ↦ ⟨v.1, (hmemV v.1).1 v.2⟩
+        { toFun := fun p ↦ ⟨p.val, (hmemV p.val).2 p.property⟩
+          invFun := fun v ↦ ⟨v.val, (hmemV v.val).1 v.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
-          continuous_toFun := continuous_subtype_val.subtype_mk _
-          continuous_invFun := continuous_subtype_val.subtype_mk _ }
+          continuous_toFun := continuous_subtypeVal.subtype_mk _
+          continuous_invFun := continuous_subtypeVal.subtype_mk _ }
       refine ⟨⟨0, h0A⟩, ?_, rfl⟩
       have hpre : ((↑) : affineSpan ℝ K → E) ⁻¹' K = e ⁻¹' KV := rfl
       rw [hpre, ← e.preimage_interior]

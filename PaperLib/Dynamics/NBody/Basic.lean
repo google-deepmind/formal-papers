@@ -38,6 +38,11 @@ real normed and inner-product spaces, building directly on `Dynamics.IsCollision
 - `Dynamics.isCentralConfigWith_pair_neg_self`, `Dynamics.isCollisionFree_triple_zero_one_four`,
   `Dynamics.not_isCentralConfig_triple_zero_one_four`, `Dynamics.exists_isCentralConfig_fin_two`,
   `Dynamics.exists_not_isCentralConfig_fin_three`: general non-vacuity and non-tautology witnesses.
+
+## References
+
+* Chunhua Deng, Shiqing Zhang, *Planar Symmetric Concave Central Configurations in Four-body
+  Problem*, arXiv:1207.2372 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

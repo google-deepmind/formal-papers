@@ -5,6 +5,7 @@ public import PaperLib.Analysis.StokesOseenExterior.ExteriorHardy.Radial
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Reich–Strebel Energy Identities, Wolf–Hitchin Monotonicity, and Planar Logarithmic Cutoffs
@@ -32,6 +33,12 @@ second variations of Beltrami rational terms, and planar 2D logarithmic cutoff D
   `smoothAnnulusLogCutoff`, `contDiff_smoothAnnulusLogCutoff`, `smoothTransitionDirichletConst`,
   `dirichletEnergy_smoothAnnulusLogCutoff`, `dirichletEnergy_smoothAnnulusLogCutoff_le`,
   `tendsto_dirichletEnergy_smoothAnnulusLogCutoff`.
+
+## References
+
+* Vladimir Markovic, Nathaniel Sagman, Peter Smillie, *Unstable minimal surfaces in
+  $\mathbb{R}^n$ and in products of hyperbolic surfaces*, arXiv:2206.02938 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -624,7 +631,8 @@ theorem dirichletEnergy_annulusLogCutoff {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ <
   rw [hcongr, setIntegral_congr_set annulus_open_ae_eq_closed,
     show ({z : ℂ | δ ^ 2 ≤ ‖z‖ ∧ ‖z‖ ≤ δ} : Set ℂ) = {z : ℂ | δ ^ 2 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ δ}
       by simp,
-    TauCeti.integral_annulus_eq_integral_circleMap (z₀ := 0) (sq_nonneg δ) hsq.le hcont]
+    TauCeti.integral_annulus_eq_integral_circleMap (z₀ := 0) (sq_nonneg δ) hsq.le
+      (hcont.integrableOn_compact (TauCeti.isCompact_setOf_le_norm_sub_le 0 (δ ^ 2) δ))]
   rw [show ∫ r in (δ ^ 2)..δ, r • ∫ θ in (-Real.pi)..Real.pi, F (circleMap 0 r θ) =
       ∫ r in (δ ^ 2)..δ, (2 * Real.pi) / (r * (Real.log δ⁻¹) ^ 2) from
     intervalIntegral.integral_congr fun r hr ↦ by
@@ -771,7 +779,8 @@ theorem dirichletEnergy_smoothAnnulusLogCutoff {δ : ℝ} (hδ0 : 0 < δ) (hδ1 
     (((contDiff_smoothAnnulusLogCutoff hδ0 hδ1).continuous_fderiv (by simp)).norm).pow 2
   rw [(setIntegral_eq_integral_of_forall_compl_eq_zero hzero_compl).symm,
     TauCeti.integral_annulus_eq_integral_circleMap (z₀ := 0) (sq_nonneg δ) hsq.le
-      hcont_fd.continuousOn]
+      (hcont_fd.continuousOn.integrableOn_compact
+        (TauCeti.isCompact_setOf_le_norm_sub_le 0 (δ ^ 2) δ))]
   let φ : ℝ → ℝ := TauCeti.PDE.planarLogCutoff (δ ^ 2) δ
   let φ' : ℝ → ℝ := fun r ↦ 1 / (r * Real.log δ⁻¹)
   have hinner : ∫ r in (δ ^ 2)..δ,

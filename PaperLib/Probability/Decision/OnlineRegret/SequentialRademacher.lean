@@ -32,22 +32,27 @@ All results hold under standard Lean axioms (`propext`, `Classical.choice`, `Quo
 
 ## Source correspondence
 
-- Section `\label{sec:seqrad-main}`:
-  - `\label{def:seqrad-tree-complexity}`: `ProbabilityTheory.BinaryTree`,
+- Section:
+  - `ProbabilityTheory.BinaryTree`,
     `ProbabilityTheory.sequentialRademacherSum`,
     `ProbabilityTheory.sequentialRademacherComplexity`.
-  - `\label{prop:seqrad-basic-props}`: `ProbabilityTheory.sequentialRademacherSum_zero`,
+  - `ProbabilityTheory.sequentialRademacherSum_zero`,
     `ProbabilityTheory.sequentialRademacherSum_le`,
     `ProbabilityTheory.sequentialRademacherComplexity_zero`,
     `ProbabilityTheory.sequentialRademacherComplexity_le`,
     `ProbabilityTheory.sequentialRademacherComplexity_nonneg`.
-  - `\label{thm:seqrad-minimax-regret}`:
+  -
     `ProbabilityTheory.exists_causal_radonState_strategy_regret_le_two_mul_sequentialRademacher`,
     `ProbabilityTheory.exists_causal_radon_strategy_regret_le_two_mul_sequentialRademacher`.
-  - `\label{cor:seqrad-pmf-regret}`:
+  -
     `ProbabilityTheory.exists_causal_pmf_strategy_regret_le_two_mul_sequentialRademacher`.
-  - `\label{ex:seqrad-witness}`:
+  -
     `ProbabilityTheory.exists_nontrivial_sequentialRademacher_witness`.
+
+## References
+
+* Karthik Sridharan, Seung Won Wilson Yoo, *Online Learning with Unknown Constraints*,
+  arXiv:2403.04033 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,11 +83,11 @@ section SequentialRademacher
 /-- A complete $\alpha$-valued binary tree of depth $T$: at level $t \in \mathrm{Fin}\,T$, the
 node label depends on the prefix of $t$ preceding Boolean signs. -/
 abbrev BinaryTree (α : Type*) (T : ℕ) :=
-  ∀ t : Fin T, (Fin t.1 → Bool) → α
+  ∀ t : Fin T, (Fin t.val → Bool) → α
 
 private abbrev treeAt {α : Type*} {T : ℕ} (tree : BinaryTree α T)
     (ε : Fin T → Bool) (t : Fin T) : α :=
-  tree t fun s ↦ ε ⟨s.1, lt_trans s.2 t.2⟩
+  tree t fun s ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩
 
 /-- The supremum over actions $a \in A$ of the Rademacher-weighted loss sum along the sign path
 $\varepsilon : \mathrm{Fin}\,T \to \mathrm{Bool}$ through trees `xTree` and `yTree`. -/
@@ -90,8 +95,8 @@ noncomputable def sequentialRademacherSum {A X Y : Type*} (ℓ : A → X → Y �
     (xTree : BinaryTree X T) (yTree : BinaryTree Y T) (ε : Fin T → Bool) : ℝ :=
   sSup {r : ℝ | ∃ a : A, r = ∑ t : Fin T,
     rademacherSign (ε t) *
-      ℓ a (xTree t fun s ↦ ε ⟨s.1, lt_trans s.2 t.2⟩)
-          (yTree t fun s ↦ ε ⟨s.1, lt_trans s.2 t.2⟩)}
+      ℓ a (xTree t fun s ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩)
+          (yTree t fun s ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩)}
 
 /-- Definitional equality for `ProbabilityTheory.sequentialRademacherSum`. -/
 theorem sequentialRademacherSum_def {A X Y : Type*} (ℓ : A → X → Y → ℝ) {T : ℕ}
@@ -99,8 +104,8 @@ theorem sequentialRademacherSum_def {A X Y : Type*} (ℓ : A → X → Y → ℝ
     sequentialRademacherSum ℓ xTree yTree ε =
       sSup {r : ℝ | ∃ a : A, r = ∑ t : Fin T,
         rademacherSign (ε t) *
-          ℓ a (xTree t fun s ↦ ε ⟨s.1, lt_trans s.2 t.2⟩)
-              (yTree t fun s ↦ ε ⟨s.1, lt_trans s.2 t.2⟩)} := by
+          ℓ a (xTree t fun s ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩)
+              (yTree t fun s ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩)} := by
   rfl
 
 /-- At horizon $T = 0$, the sequential Rademacher sum vanishes identically. -/
@@ -251,10 +256,10 @@ theorem sequentialRademacherComplexity_nonneg {A X Y : Type*} [Nonempty A]
       set g : (Fin T → Bool) → ℝ := fun ε ↦
         rademacherSign (ε t) * ℓ a₀ (treeAt xTree ε t) (treeAt yTree ε t)
       have hflip : ∀ ε, g (flipSignAt t ε) = -g ε := fun ε ↦ by
-        have hpref : (fun s : Fin t.1 ↦ flipSignAt t ε ⟨s.1, lt_trans s.2 t.2⟩) =
-            fun s : Fin t.1 ↦ ε ⟨s.1, lt_trans s.2 t.2⟩ := by
+        have hpref : (fun s : Fin t.val ↦ flipSignAt t ε ⟨s.val, lt_trans s.isLt t.isLt⟩) =
+            fun s : Fin t.val ↦ ε ⟨s.val, lt_trans s.isLt t.isLt⟩ := by
           ext s
-          have hne : (⟨s.1, lt_trans s.2 t.2⟩ : Fin T) ≠ t := Fin.ne_of_lt s.2
+          have hne : (⟨s.val, lt_trans s.isLt t.isLt⟩ : Fin T) ≠ t := Fin.ne_of_lt s.isLt
           simp [flipSignAt, Function.update_of_ne hne]
         dsimp only [g, treeAt]
         rw [hpref]
@@ -344,10 +349,10 @@ private def glueTree {α : Type*} {k : ℕ} (root : α)
     (left right : BinaryTree α k) : BinaryTree α (k + 1) :=
   fun t ↦ Fin.cases (fun _ ↦ root)
     (fun i p ↦
-      if p ⟨0, Nat.zero_lt_succ i.1⟩ then
-        left i fun s ↦ p ⟨s.1 + 1, Nat.succ_lt_succ s.2⟩
+      if p ⟨0, Nat.zero_lt_succ i.val⟩ then
+        left i fun s ↦ p ⟨s.val + 1, Nat.succ_lt_succ s.isLt⟩
       else
-        right i fun s ↦ p ⟨s.1 + 1, Nat.succ_lt_succ s.2⟩)
+        right i fun s ↦ p ⟨s.val + 1, Nat.succ_lt_succ s.isLt⟩)
     t
 
 private lemma treeAt_glue_zero {α : Type*} {k : ℕ} (root : α)
@@ -360,7 +365,7 @@ private lemma treeAt_glue_succ_true {α : Type*} {k : ℕ} (root : α)
       treeAt left ε' i := by
   dsimp only [treeAt, glueTree, Fin.cases_succ]
   have hcond : Fin.cons (α := fun _ ↦ Bool) true ε'
-      ⟨0, lt_trans (Nat.zero_lt_succ i.1) i.succ.2⟩ = true := by
+      ⟨0, lt_trans (Nat.zero_lt_succ i.val) i.succ.isLt⟩ = true := by
     change Fin.cons (α := fun _ ↦ Bool) true ε' 0 = true
     exact Fin.cons_zero _ _
   simp only [hcond, ↓reduceIte]
@@ -372,7 +377,7 @@ private lemma treeAt_glue_succ_false {α : Type*} {k : ℕ} (root : α)
       treeAt right ε' i := by
   dsimp only [treeAt, glueTree, Fin.cases_succ]
   have hcond : Fin.cons (α := fun _ ↦ Bool) false ε'
-      ⟨0, lt_trans (Nat.zero_lt_succ i.1) i.succ.2⟩ = false := by
+      ⟨0, lt_trans (Nat.zero_lt_succ i.val) i.succ.isLt⟩ = false := by
     change Fin.cons (α := fun _ ↦ Bool) false ε' 0 = false
     exact Fin.cons_zero _ _
   simp only [hcond, Bool.false_eq_true, ↓reduceIte]
@@ -787,13 +792,13 @@ theorem exists_causal_radonState_strategy_regret_le_two_mul_sequentialRademacher
     (hℓ_bdd : ∀ a x y, |ℓ a x y| ≤ B)
     (hℓ_cont : ∀ x y, Continuous fun a ↦ ℓ a x y)
     (T : ℕ) :
-    ∃ φ : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → WeakDual ℝ C(A, ℝ),
+    ∃ φ : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → WeakDual ℝ C(A, ℝ),
       (∀ t h x S, IsClosed S → S.Nonempty → φ t h x S ∈ radonProbStates S) ∧
       ∀ (x : Fin T → X) (A_seq : Fin T → Set A) (y : Fin T → Y),
         (∀ t, IsClosed (A_seq t)) → (⋂ t : Fin T, A_seq t).Nonempty →
         (∑ t : Fin T,
-          φ t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-            A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+          φ t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+            A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
             (x t) (A_seq t) ⟨fun a ↦ ℓ a (x t) (y t), hℓ_cont (x t) (y t)⟩) -
           sInf {r : ℝ | ∃ a ∈ ⋂ t : Fin T, A_seq t, r = ∑ t : Fin T, ℓ a (x t) (y t)} ≤
         2 * sequentialRademacherComplexity ℓ T := by
@@ -810,20 +815,20 @@ theorem exists_causal_radonState_strategy_regret_le_two_mul_sequentialRademacher
         ≤ ∑ s : Fin m, |ℓ a (hist s).1 (hist s).2.2| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _s : Fin m, B := Finset.sum_le_sum fun s _ ↦ hℓ_bdd _ _ _
       _ = m * B := by simp
-  have hex : ∀ (t : Fin T) (hist : Fin t.1 → X × Set A × Y) (x_t : X) (S : Set A),
+  have hex : ∀ (t : Fin T) (hist : Fin t.val → X × Set A × Y) (x_t : X) (S : Set A),
       IsClosed S → (histInter hist ∩ S).Nonempty →
       ∃ φStar ∈ radonProbStates S, ∀ y_t : Y,
         φStar ⟨fun a ↦ ℓ a x_t y_t, hℓ_cont x_t y_t⟩ +
-          minimaxGameValue ℓ (T - 1 - t.1) (histInter hist ∩ S)
+          minimaxGameValue ℓ (T - 1 - t.val) (histInter hist ∩ S)
             (fun a ↦ histLoss hist a + ℓ a x_t y_t) ≤
-        minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.1))
+        minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.val))
           (histInter hist) (histLoss hist) x_t S := fun t hist x_t S _ hIS ↦
     exists_radonProbState_oneStep_minimax (hIS.mono Set.inter_subset_right)
       (fun y_t ↦ hℓ_cont x_t y_t) (fun a y_t ↦ hℓ_bdd a x_t y_t)
-      (Mψ := (t.1 * B + B) + 2 * (T - 1 - t.1 : ℕ) * B) fun y_t ↦
-        abs_minimaxGameValue_le hB hℓ_bdd (T - 1 - t.1) hIS (by positivity) fun a ↦
+      (Mψ := (t.val * B + B) + 2 * (T - 1 - t.val : ℕ) * B) fun y_t ↦
+        abs_minimaxGameValue_le hB hℓ_bdd (T - 1 - t.val) hIS (by positivity) fun a ↦
           (abs_add_le _ _).trans (add_le_add (histLoss_bdd hist a) (hℓ_bdd a x_t y_t))
-  let strat : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → WeakDual ℝ C(A, ℝ) :=
+  let strat : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → WeakDual ℝ C(A, ℝ) :=
     fun t hist x_t S ↦
       if h : IsClosed S ∧ (histInter hist ∩ S).Nonempty then (hex t hist x_t S h.1 h.2).choose
       else if hne : S.Nonempty then evalState hne.some
@@ -836,71 +841,73 @@ theorem exists_causal_radonState_strategy_regret_le_two_mul_sequentialRademacher
     · exact evalState_mem_radonProbStates hSne.some_mem
   · intro x A_seq y hAcl hAinter
     let prefInter : ∀ k : ℕ, k ≤ T → Set A :=
-      fun k hk ↦ ⋂ s : Fin k, A_seq ⟨s.1, lt_of_lt_of_le s.2 hk⟩
+      fun k hk ↦ ⋂ s : Fin k, A_seq ⟨s.val, lt_of_lt_of_le s.isLt hk⟩
     let prefLoss : ∀ k : ℕ, k ≤ T → A → ℝ :=
-      fun k hk a ↦ ∑ s : Fin k, ℓ a (x ⟨s.1, lt_of_lt_of_le s.2 hk⟩)
-        (y ⟨s.1, lt_of_lt_of_le s.2 hk⟩)
+      fun k hk a ↦ ∑ s : Fin k, ℓ a (x ⟨s.val, lt_of_lt_of_le s.isLt hk⟩)
+        (y ⟨s.val, lt_of_lt_of_le s.isLt hk⟩)
     let V : ℕ → ℝ := fun k ↦
       if hk : k ≤ T then minimaxGameValue ℓ (T - k) (prefInter k hk) (prefLoss k hk) else 0
     have hprefInter_succ : ∀ t : Fin T,
-        prefInter (t.1 + 1) t.2 = prefInter t.1 t.2.le ∩ A_seq t := fun t ↦ by
+        prefInter (t.val + 1) t.isLt = prefInter t.val t.isLt.le ∩ A_seq t := fun t ↦ by
       ext a
       simp only [prefInter, Set.mem_iInter, Set.mem_inter_iff]
-      refine ⟨fun h ↦ ⟨fun s ↦ h ⟨s.1, Nat.lt_succ_of_lt s.2⟩, h ⟨t.1, Nat.lt_succ_self t.1⟩⟩,
-        fun ⟨h1, h2⟩ s ↦ ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.mp s.2 with hlt | heq
-      · exact h1 ⟨s.1, hlt⟩
-      · have hs : (⟨s.1, lt_of_lt_of_le s.2 t.2⟩ : Fin T) = t := Fin.ext heq; rwa [hs]
+      refine ⟨fun h ↦ ⟨fun s ↦ h ⟨s.val, Nat.lt_succ_of_lt s.isLt⟩,
+        h ⟨t.val, Nat.lt_succ_self t.val⟩⟩, fun ⟨h1, h2⟩ s ↦ ?_⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp s.isLt with hlt | heq
+      · exact h1 ⟨s.val, hlt⟩
+      · have hs : (⟨s.val, lt_of_lt_of_le s.isLt t.isLt⟩ : Fin T) = t := Fin.ext heq; rwa [hs]
     have hprefLoss_succ : ∀ t : Fin T,
-        prefLoss (t.1 + 1) t.2 = fun a ↦ prefLoss t.1 t.2.le a + ℓ a (x t) (y t) := fun t ↦ by
+        prefLoss (t.val + 1) t.isLt = fun a ↦
+          prefLoss t.val t.isLt.le a + ℓ a (x t) (y t) := fun t ↦ by
       ext a; dsimp only [prefLoss]; rw [Fin.sum_univ_castSucc]; rfl
     have hround : ∀ t : Fin T,
-        strat t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        strat t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t) ⟨fun a ↦ ℓ a (x t) (y t), hℓ_cont (x t) (y t)⟩ ≤
-        V t.1 - V (t.1 + 1) := fun t ↦ by
-      set hist : Fin t.1 → X × Set A × Y := fun s ↦
-        (x ⟨s.1, lt_trans s.2 t.2⟩, A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩)
+        V t.val - V (t.val + 1) := fun t ↦ by
+      set hist : Fin t.val → X × Set A × Y := fun s ↦
+        (x ⟨s.val, lt_trans s.isLt t.isLt⟩, A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          y ⟨s.val, lt_trans s.isLt t.isLt⟩)
       have hIS : (histInter hist ∩ A_seq t).Nonempty := by
-        change (prefInter t.1 t.2.le ∩ A_seq t).Nonempty
+        change (prefInter t.val t.isLt.le ∩ A_seq t).Nonempty
         rw [← hprefInter_succ t]
         exact hAinter.mono fun a ha ↦ Set.mem_iInter.mpr fun s ↦
-          Set.mem_iInter.mp ha ⟨s.1, lt_of_lt_of_le s.2 t.2⟩
+          Set.mem_iInter.mp ha ⟨s.val, lt_of_lt_of_le s.isLt t.isLt⟩
       have hcond : IsClosed (A_seq t) ∧ (histInter hist ∩ A_seq t).Nonempty := ⟨hAcl t, hIS⟩
       have hspec := (hex t hist (x t) (A_seq t) hcond.1 hcond.2).choose_spec.2 (y t)
       have hstrat : strat t hist (x t) (A_seq t) =
           (hex t hist (x t) (A_seq t) hcond.1 hcond.2).choose := by
         dsimp only [strat]; rw [dite_eq_left_of_eq_true (eq_true hcond)]
       rw [← hstrat] at hspec
-      have hk_eq : T - t.1 = (T - 1 - t.1) + 1 := by omega
-      have hk_next : T - (t.1 + 1) = T - 1 - t.1 := by omega
+      have hk_eq : T - t.val = (T - 1 - t.val) + 1 := by omega
+      have hk_next : T - (t.val + 1) = T - 1 - t.val := by omega
       have hbdd_step : BddAbove {r : ℝ | ∃ (x' : X) (S' : Set A),
           IsClosed S' ∧ (histInter hist ∩ S').Nonempty ∧
-          r = minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.1))
+          r = minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.val))
             (histInter hist) (histLoss hist) x' S'} :=
-        ⟨t.1 * B + 2 * ((T - 1 - t.1) + 1 : ℕ) * B, fun r ⟨x', S', _, hIS', hr⟩ ↦ hr ▸
+        ⟨t.val * B + 2 * ((T - 1 - t.val) + 1 : ℕ) * B, fun r ⟨x', S', _, hIS', hr⟩ ↦ hr ▸
           (abs_le.mp (abs_minimaxStepValue_le (hIS'.mono Set.inter_subset_right) fun a y' ↦ by
-            have h1 := abs_minimaxGameValue_le hB hℓ_bdd (T - 1 - t.1) hIS' (by positivity)
-              (L := fun a' ↦ histLoss hist a' + ℓ a' x' y') (M := t.1 * B + B) fun a' ↦
+            have h1 := abs_minimaxGameValue_le hB hℓ_bdd (T - 1 - t.val) hIS' (by positivity)
+              (L := fun a' ↦ histLoss hist a' + ℓ a' x' y') (M := t.val * B + B) fun a' ↦
                 (abs_add_le _ _).trans (add_le_add (histLoss_bdd hist a') (hℓ_bdd a' x' y'))
             have h2 := (abs_add_le _ _).trans (add_le_add (hℓ_bdd a x' y') h1)
             push_cast; linarith)).2⟩
-      have hstep_le : minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.1))
-          (histInter hist) (histLoss hist) (x t) (A_seq t) ≤ V t.1 := by
-        dsimp only [V]; rw [dite_eq_left_of_eq_true (eq_true t.2.le), hk_eq]
+      have hstep_le : minimaxStepValue ℓ (minimaxGameValue ℓ (T - 1 - t.val))
+          (histInter hist) (histLoss hist) (x t) (A_seq t) ≤ V t.val := by
+        dsimp only [V]; rw [dite_eq_left_of_eq_true (eq_true t.isLt.le), hk_eq]
         exact le_csSup hbdd_step ⟨x t, A_seq t, hAcl t, hIS, rfl⟩
-      have ht_succ : t.1 + 1 ≤ T := t.2
-      have hVnext : V (t.1 + 1) =
-          minimaxGameValue ℓ (T - 1 - t.1) (histInter hist ∩ A_seq t)
+      have ht_succ : t.val + 1 ≤ T := t.isLt
+      have hVnext : V (t.val + 1) =
+          minimaxGameValue ℓ (T - 1 - t.val) (histInter hist ∩ A_seq t)
             (fun a ↦ histLoss hist a + ℓ a (x t) (y t)) := by
         dsimp only [V]
         rw [dite_eq_left_of_eq_true (eq_true ht_succ), hk_next, hprefInter_succ t, hprefLoss_succ t]
       linarith
     have htele : (∑ t : Fin T,
-        strat t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        strat t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t) ⟨fun a ↦ ℓ a (x t) (y t), hℓ_cont (x t) (y t)⟩) ≤ V 0 - V T := by
-      calc _ ≤ ∑ t : Fin T, (V t.1 - V (t.1 + 1)) := Finset.sum_le_sum fun t _ ↦ hround t
+      calc _ ≤ ∑ t : Fin T, (V t.val - V (t.val + 1)) := Finset.sum_le_sum fun t _ ↦ hround t
         _ = ∑ i ∈ Finset.range T, (V i - V (i + 1)) :=
             Fin.sum_univ_eq_sum_range (fun i ↦ V i - V (i + 1)) T
         _ = V 0 - V T := Finset.sum_range_sub' V T
@@ -941,21 +948,21 @@ theorem exists_causal_radon_strategy_regret_le_two_mul_sequentialRademacher
     (hℓ_bdd : ∀ a x y, |ℓ a x y| ≤ B)
     (hℓ_cont : ∀ x y, Continuous fun a ↦ ℓ a x y)
     (T : ℕ) :
-    ∃ p : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → Measure A,
+    ∃ p : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → Measure A,
       (∀ t h x S, IsClosed S → S.Nonempty →
         IsProbabilityMeasure (p t h x S) ∧ (p t h x S).Regular ∧ p t h x S Sᶜ = 0) ∧
       ∀ (x : Fin T → X) (A_seq : Fin T → Set A) (y : Fin T → Y),
         (∀ t, IsClosed (A_seq t)) → (⋂ t : Fin T, A_seq t).Nonempty →
         (∑ t : Fin T,
-          ∫ a, ℓ a (x t) (y t) ∂(p t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-            A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+          ∫ a, ℓ a (x t) (y t) ∂(p t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+            A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
             (x t) (A_seq t))) -
           sInf {r : ℝ | ∃ a ∈ ⋂ t : Fin T, A_seq t, r = ∑ t : Fin T, ℓ a (x t) (y t)} ≤
         2 * sequentialRademacherComplexity ℓ T := by
   classical
   obtain ⟨φ, hφ_mem, hφ_regret⟩ :=
     exists_causal_radonState_strategy_regret_le_two_mul_sequentialRademacher hℓ_bdd hℓ_cont T
-  let p : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → Measure A :=
+  let p : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → Measure A :=
     fun t h x S ↦
       if hc : IsClosed S ∧ S.Nonempty then
         (exists_regular_probMeasure_of_mem_radonProbStates (hφ_mem t h x S hc.1 hc.2)).choose
@@ -967,12 +974,12 @@ theorem exists_causal_radon_strategy_regret_le_two_mul_sequentialRademacher
       (hφ_mem t h x S hScl hSne)).choose_spec
     exact ⟨hs.1, hs.2.1, hs.2.2.2 hScl⟩
   · have hsum_eq : (∑ t : Fin T,
-        ∫ a, ℓ a (x t) (y t) ∂(p t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        ∫ a, ℓ a (x t) (y t) ∂(p t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t))) =
       ∑ t : Fin T,
-        φ t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        φ t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t) ⟨fun a ↦ ℓ a (x t) (y t), hℓ_cont (x t) (y t)⟩ :=
       Finset.sum_congr rfl fun t _ ↦ by
         have hc : IsClosed (A_seq t) ∧ (A_seq t).Nonempty :=
@@ -993,13 +1000,13 @@ theorem exists_causal_pmf_strategy_regret_le_two_mul_sequentialRademacher
     {ℓ : A → X → Y → ℝ} {B : ℝ}
     (hℓ_bdd : ∀ a x y, |ℓ a x y| ≤ B)
     (T : ℕ) :
-    ∃ p : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → PMF A,
+    ∃ p : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → PMF A,
       (∀ t h x S, S.Nonempty → (p t h x S).support ⊆ S) ∧
       ∀ (x : Fin T → X) (A_seq : Fin T → Set A) (y : Fin T → Y),
         (⋂ t : Fin T, A_seq t).Nonempty →
         (∑ t : Fin T, ∑ a : A,
-          (p t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-            A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+          (p t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+            A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
             (x t) (A_seq t) a).toReal * ℓ a (x t) (y t)) -
           sInf {r : ℝ | ∃ a ∈ ⋂ t : Fin T, A_seq t, r = ∑ t : Fin T, ℓ a (x t) (y t)} ≤
         2 * sequentialRademacherComplexity ℓ T := by
@@ -1037,7 +1044,7 @@ theorem exists_causal_pmf_strategy_regret_le_two_mul_sequentialRademacher
       exact Finset.sum_congr rfl fun a _ ↦ by
         rw [PMF.ofFintype_apply, ENNReal.toReal_ofReal (hnonneg a),
           map_smul, smul_eq_mul, mul_comm]
-  let p : ∀ t : Fin T, (Fin t.1 → X × Set A × Y) → X → Set A → PMF A :=
+  let p : ∀ t : Fin T, (Fin t.val → X × Set A × Y) → X → Set A → PMF A :=
     fun t h x S ↦
       if hne : S.Nonempty then
         (hstate_pmf S (φ t h x S) (hφ_mem t h x S (isClosed_discrete S) hne)).choose
@@ -1046,12 +1053,12 @@ theorem exists_causal_pmf_strategy_regret_le_two_mul_sequentialRademacher
   · dsimp only [p]; rw [dite_eq_left_of_eq_true (eq_true hSne)]
     exact (hstate_pmf S (φ t h x S) (hφ_mem t h x S (isClosed_discrete S) hSne)).choose_spec.1
   · have hsum_eq : (∑ t : Fin T, ∑ a : A,
-        (p t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        (p t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t) a).toReal * ℓ a (x t) (y t)) =
       ∑ t : Fin T,
-        φ t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-          A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+        φ t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+          A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
           (x t) (A_seq t) ⟨fun a ↦ ℓ a (x t) (y t), hℓ_cont (x t) (y t)⟩ :=
       Finset.sum_congr rfl fun t _ ↦ by
         have hne : (A_seq t).Nonempty := hAinter.mono (Set.iInter_subset A_seq t)
@@ -1076,13 +1083,13 @@ theorem exists_nontrivial_sequentialRademacher_witness :
     (∀ a x y, |ℓ a x y| ≤ 1) ∧
     sequentialRademacherComplexity ℓ 2 = 1 ∧
     0 < sequentialRademacherComplexity ℓ 2 ∧
-    ∃ p : ∀ t : Fin 2, (Fin t.1 → Bool × Set (Fin 2) × Bool) → Bool → Set (Fin 2) → PMF (Fin 2),
+    ∃ p : ∀ t : Fin 2, (Fin t.val → Bool × Set (Fin 2) × Bool) → Bool → Set (Fin 2) → PMF (Fin 2),
       (∀ t h x S, S.Nonempty → (p t h x S).support ⊆ S) ∧
       ∀ (x : Fin 2 → Bool) (A_seq : Fin 2 → Set (Fin 2)) (y : Fin 2 → Bool),
         (⋂ t : Fin 2, A_seq t).Nonempty →
         (∑ t : Fin 2, ∑ a : Fin 2,
-          (p t (fun s ↦ (x ⟨s.1, lt_trans s.2 t.2⟩,
-            A_seq ⟨s.1, lt_trans s.2 t.2⟩, y ⟨s.1, lt_trans s.2 t.2⟩))
+          (p t (fun s ↦ (x ⟨s.val, lt_trans s.isLt t.isLt⟩,
+            A_seq ⟨s.val, lt_trans s.isLt t.isLt⟩, y ⟨s.val, lt_trans s.isLt t.isLt⟩))
             (x t) (A_seq t) a).toReal * ℓ a (x t) (y t)) -
           sInf {r : ℝ | ∃ a ∈ ⋂ t : Fin 2, A_seq t, r = ∑ t : Fin 2, ℓ a (x t) (y t)} ≤
         2 * sequentialRademacherComplexity ℓ 2 := by
@@ -1104,10 +1111,10 @@ theorem exists_nontrivial_sequentialRademacher_witness :
         rademacherSign (ε 0) * rademacherSign (xor (xTree 0 Fin.elim0) (yTree 0 Fin.elim0)) +
         rademacherSign (ε 1) *
           rademacherSign (xor (xTree 1 fun _ ↦ ε 0) (yTree 1 fun _ ↦ ε 0))
-      have h0 :
-          (fun s : Fin (0 : Fin 2).1 ↦ ε ⟨s.1, lt_trans s.2 (0 : Fin 2).2⟩) = Fin.elim0 := by
+      have h0 : (fun s : Fin (0 : Fin 2).val ↦
+          ε ⟨s.val, lt_trans s.isLt (0 : Fin 2).isLt⟩) = Fin.elim0 := by
         ext s; exact Fin.elim0 s
-      have h1 : (fun s : Fin (1 : Fin 2).1 ↦ ε ⟨s.1, lt_trans s.2 (1 : Fin 2).2⟩) =
+      have h1 : (fun s : Fin (1 : Fin 2).val ↦ ε ⟨s.val, lt_trans s.isLt (1 : Fin 2).isLt⟩) =
           fun _ ↦ ε 0 := by ext s; fin_cases s; rfl
       have ha0 : ∑ t : Fin 2, rademacherSign (ε t) * ℓ 0 (treeAt xTree ε t) (treeAt yTree ε t) =
           v := by rw [Fin.sum_univ_two]; dsimp only [treeAt, ℓ, v]; rw [h0, h1]; simp
@@ -1123,7 +1130,7 @@ theorem exists_nontrivial_sequentialRademacher_witness :
             · exact Or.inr (hr.trans ha1),
           fun h ↦ h.elim (fun hr ↦ ⟨0, hr.trans ha0.symm⟩)
             (fun hr ↦ ⟨1, hr.trans ha1.symm⟩)⟩
-      rw [hset, csSup_pair, ← abs_eq_max_neg]
+      rw [hset, sSup_pair, ← abs_eq_max_neg]
     simp_rw [hpair]
     have hcomp := Equiv.sum_comp (Fin.consEquiv fun _ : Fin 2 ↦ Bool)
       (fun ε : Fin 2 → Bool ↦

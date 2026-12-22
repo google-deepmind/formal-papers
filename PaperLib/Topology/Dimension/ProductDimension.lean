@@ -72,6 +72,8 @@ under standard Lean axioms:
   doi:10.2307/2372449.
 - A. R. Pears, *Dimension Theory of General Spaces*, Cambridge University Press, Cambridge, 1975,
   ISBN 0-521-20515-8.
+* Lei Jin, Yixiao Qiao, *Mean dimension of product spaces: a fundamental formula*,
+  arXiv:2102.10358 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

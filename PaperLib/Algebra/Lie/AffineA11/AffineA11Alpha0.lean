@@ -48,6 +48,11 @@ integrability at $\alpha_0$). All proofs use standard Lean axioms only.
   `PaperLib.Algebra.Lie.AffineA11.weightEvenDim_add_weightOddDim_le_card_a11Alpha0Fiber`,
   `PaperLib.Algebra.Lie.AffineA11.hasFiniteWeightSpaces_a11Irred_of_isIntegrableAt_alpha0`:
   weight-space fiber finiteness, dimension upper bounds, and `HasFiniteWeightSpaces`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -527,12 +532,12 @@ theorem a11F0_pow_succ_act_irredGenerator_eq_zero (lam : Cartan) {n : ℕ}
 $\mathfrak{sl}(2\mid 2)$. -/
 def psl22Entry01 : psl22 →ₗ[ℂ] ℂ :=
   sl22Center.liftQ
-    { toFun := fun x ↦ x.1 0 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun x ↦ x.val 0 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     fun x hx ↦ by
       obtain ⟨c, hc⟩ := mem_sl22Center_iff.mp hx
-      change x.1 0 1 = 0; rw [hc, Matrix.smul_apply, Matrix.one_apply_ne (by decide), smul_zero]
+      change x.val 0 1 = 0; rw [hc, Matrix.smul_apply, Matrix.one_apply_ne (by decide), smul_zero]
 
-@[simp, grind =] theorem psl22Entry01_mk (x : sl22) : psl22Entry01 (psl22Mk x) = x.1 0 1 := by
+@[simp, grind =] theorem psl22Entry01_mk (x : sl22) : psl22Entry01 (psl22Mk x) = x.val 0 1 := by
   rw [psl22Mk_def]; exact Submodule.liftQ_apply _ _ x
 
 private lemma psl22Entry01_psl22CartanMap (u : Cartan) : psl22Entry01 (psl22CartanMap u) = 0 := by
@@ -564,10 +569,10 @@ private lemma psl22Entry01_bracket_neg_left {a : psl22} (ha : a ∈ psl22NegSubm
       rw [psl22E_def, psl22_bracket_mk, psl22Entry01_mk,
         sl22_bracket_of_mem (sl22E_mem_grading i j hij) hz, supercommutator_def, sl22E_val,
         Matrix.sub_apply]
-      have hA : (Matrix.single i j (1 : ℂ) * z.1) 0 1 = 0 := by
+      have hA : (Matrix.single i j (1 : ℂ) * z.val) 0 1 = 0 := by
         rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun k _ ↦ by
           rw [Matrix.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h.1 hi0, zero_mul]
-      have hB : (z.1 * Matrix.single i j (1 : ℂ)) 0 1 = 0 := by
+      have hB : (z.val * Matrix.single i j (1 : ℂ)) 0 1 = 0 := by
         rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun k _ ↦ by
           rw [Matrix.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h.2 hj1, mul_zero]
       rcases Int.units_eq_one_or (koszulSign
@@ -613,7 +618,7 @@ theorem isGradedSubmodule_a11UNeg : IsGradedSubmodule affineA11Grading a11UNeg :
   · refine ⟨hN, ?_⟩
     have hsum := congrArg (fun Y : AffineA11Alg ↦ psl22Entry01 (Y.loop (-1)))
       (proj_zero_add_proj_one affineA11Grading X)
-    simp only [add_loop, Finsupp.add_apply, map_add, h1, add_zero, hX.2] at hsum; exact hsum
+    simp only [add_loop, add_apply, map_add, h1, add_zero, hX.2] at hsum; exact hsum
   · exact ⟨hN, h1⟩
 
 private def filtNonpos : (ℤ →₀ psl22) →ₗ[ℂ] (ℤ →₀ psl22) :=
@@ -628,7 +633,7 @@ private lemma filtNonpos_eq_self {f : ℤ →₀ psl22} (hf : ∀ n : ℤ, 0 < n
   have happ : ∀ (g : ℤ →₀ psl22) (k : ℤ), filtNonpos g k = if k ≤ 0 then g k else 0 := fun g k ↦ by
     induction g using Finsupp.induction_linear with
     | zero => simp
-    | add _ _ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]; split_ifs <;> simp
+    | add _ _ h₁ h₂ => simp only [map_add, add_apply, h₁, h₂]; split_ifs <;> simp
     | single m x =>
       rw [filtNonpos_single]; by_cases hmk : m = k
       · subst hmk; split_ifs <;> simp
@@ -643,11 +648,11 @@ private lemma loopBrk_filtNonpos_neg_one (f g : ℤ →₀ psl22) :
         bracket psl22Grading (filtNonpos f (-1)) (filtNonpos g 0) := by
   induction f using Finsupp.induction_linear with
   | zero => simp
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, Finsupp.add_apply, h₁, h₂]; abel
+  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, add_apply, h₁, h₂]; abel
   | single m x =>
     induction g using Finsupp.induction_linear with
     | zero => simp
-    | add _ _ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]; abel
+    | add _ _ h₁ h₂ => simp only [map_add, add_apply, h₁, h₂]; abel
     | single n y =>
       rw [filtNonpos_single, filtNonpos_single]; split_ifs with hm hn
       · rw [loopBrk_single, Finsupp.single_apply, Finsupp.single_apply, Finsupp.single_apply,
@@ -655,14 +660,13 @@ private lemma loopBrk_filtNonpos_neg_one (f g : ℤ →₀ psl22) :
         by_cases hm0 : m = 0
         · subst hm0; by_cases hn1 : n = -1
           · subst hn1; simp
-          · simp [hn1]
+          · simp [Ne.symm hn1]
         · by_cases hm1 : m = -1
           · subst hm1; by_cases hn0 : n = 0
             · subst hn0; simp
-            · have : ¬(-1 + n = -1) := by omega
-              simp [hm0, hn0, this]
-          · have : ¬(m + n = -1) := by omega
-            simp [hm0, hm1, this]
+            · simp [hn0, Ne.symm hn0]
+          · have : -1 ≠ m + n := by omega
+            simp [Ne.symm hm0, Ne.symm hm1, this]
       all_goals simp
 
 theorem bracket_mem_a11UNeg {X Y : AffineA11Alg} (hX : X ∈ a11NNeg) (hY : Y ∈ a11NNeg) :
@@ -947,16 +951,16 @@ theorem finite_uNegWeight_fullFiber (lam : Cartan) (mu : ↥a11Triangular.H →�
       exact Nat.cast_injective (show ((p.2 + p.1.sum fun s m ↦ m * deg s : ℕ) : ℂ) = (N : ℂ) by
         dsimp only [N, deg]; linear_combination h0 - h1)
     let φ : S → (B → Fin (N + 1)) × Fin (N + 1) := fun p ↦
-      (fun s ↦ ⟨p.1.1 s.1, Nat.lt_succ_of_le <| by
-        have hN := hmem_deg p.1 p.2
-        by_cases hs : s.1 ∈ p.1.1.support
-        · have hdeg1 : 1 ≤ deg s.1 := by have := uNegCoeffs_pos s.1; dsimp [deg]; omega
-          have := Nat.le_mul_of_pos_right (p.1.1 s.1) hdeg1
-          have hle2 : p.1.1 s.1 * deg s.1 ≤ p.1.1.sum fun t m ↦ m * deg t :=
-            Finset.single_le_sum (f := fun t ↦ p.1.1 t * deg t) (fun _ _ ↦ Nat.zero_le _) hs
+      (fun s ↦ ⟨p.val.1 s.val, Nat.lt_succ_of_le <| by
+        have hN := hmem_deg p.val p.property
+        by_cases hs : s.val ∈ p.val.1.support
+        · have hdeg1 : 1 ≤ deg s.val := by have := uNegCoeffs_pos s.val; dsimp [deg]; omega
+          have := Nat.le_mul_of_pos_right (p.val.1 s.val) hdeg1
+          have hle2 : p.val.1 s.val * deg s.val ≤ p.val.1.sum fun t m ↦ m * deg t :=
+            Finset.single_le_sum (f := fun t ↦ p.val.1 t * deg t) (fun _ _ ↦ Nat.zero_le _) hs
           omega
         · rw [Finsupp.notMem_support_iff.mp hs]; exact Nat.zero_le N⟩,
-       ⟨p.1.2, Nat.lt_succ_of_le <| by have hN := hmem_deg p.1 p.2; omega⟩)
+       ⟨p.val.2, Nat.lt_succ_of_le <| by have hN := hmem_deg p.val p.property; omega⟩)
     refine Set.finite_coe_iff.mp (Finite.of_injective φ fun p q hpq ↦ ?_)
     have hsup : ∀ r ∈ S, r.1.support ⊆ B := fun r hr s hs ↦ by
       have hN := hmem_deg r hr
@@ -975,8 +979,8 @@ theorem finite_uNegWeight_fullFiber (lam : Cartan) (mu : ↥a11Triangular.H →�
     apply Subtype.ext; apply Prod.ext
     · ext s; by_cases hs : s ∈ B
       · exact congrArg Fin.val (congrFun (Prod.mk.inj hpq).1 ⟨s, hs⟩)
-      · rw [Finsupp.notMem_support_iff.mp fun h ↦ hs (hsup p.1 p.2 h),
-          Finsupp.notMem_support_iff.mp fun h ↦ hs (hsup q.1 q.2 h)]
+      · rw [Finsupp.notMem_support_iff.mp fun h ↦ hs (hsup p.val p.property h),
+          Finsupp.notMem_support_iff.mp fun h ↦ hs (hsup q.val q.property h)]
     · exact congrArg Fin.val (Prod.mk.inj hpq).2
   · rw [Set.not_nonempty_iff_eq_empty.mp hne]; exact Set.finite_empty
 

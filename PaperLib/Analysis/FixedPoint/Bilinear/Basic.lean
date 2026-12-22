@@ -85,6 +85,12 @@ $\mathbb{K}$ (covering both real and complex Banach spaces uniformly).
   `ContinuousLinearMap.exists_two_fixedPts_mul_real_lt_half_add`: concrete scalar realization on
   $\mathbb{R}$ and sharpness witnesses for the smallness constant $4$, strict subcriticality, and
   uniqueness radius $(2\eta)^{-1}$.
+
+## References
+
+* David M. Ambrose, Milton C. Lopes Filho, Helena J. Nussenzveig Lopes, *Improved regularity and
+  analyticity of Cannone-Karch solutions of the three-dimensional Navier-Stokes equations on the
+  torus*, arXiv:2402.01038 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,10 +283,10 @@ theorem contractingWith_bilinearFixedPointMap_closedBall (B : X →L[𝕜] X →
   refine ⟨?_, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   · rw [← NNReal.coe_lt_one, Real.coe_toNNReal _ hK_nonneg]
     exact hx₀
-  · change dist (bilinearFixedPointMap B x₀ x.1) (bilinearFixedPointMap B x₀ y.1) ≤
-      (Real.toNNReal (4 * η * ‖x₀‖) : ℝ) * dist x.1 y.1
+  · change dist (bilinearFixedPointMap B x₀ x.val) (bilinearFixedPointMap B x₀ y.val) ≤
+      (Real.toNNReal (4 * η * ‖x₀‖) : ℝ) * dist x.val y.val
     rw [Real.coe_toNNReal _ hK_nonneg, dist_eq_norm, dist_eq_norm]
-    exact B.norm_bilinearFixedPointMap_sub_le_four_mul hB x₀ x.2 y.2
+    exact B.norm_bilinearFixedPointMap_sub_le_four_mul hB x₀ x.property y.property
 
 /-- Uniqueness of solutions to $z = x_0 + B(z, z)$ inside the open ball $B(0, (2\eta)^{-1})$ on
 any normed space (without requiring completeness): any two solutions of norm strictly less than
@@ -546,20 +552,20 @@ theorem norm_iterate_bilinearFixedPointMap_zero_sub_le (B : X →L[𝕜] X →L[
   have hContr : ContractingWith (Real.toNNReal q) (hMaps.restrict T S S) :=
     B.contractingWith_bilinearFixedPointMap_closedBall hB x₀ hx₀
   let zFix : S := hContr.fixedPoint (hMaps.restrict T S S)
-  have hzFix_eq : zFix.1 = B.bilinearFixedPoint hη hB x₀ hx₀ := by
+  have hzFix_eq : zFix.val = B.bilinearFixedPoint hη hB x₀ hx₀ := by
     have hFixSub : hMaps.restrict T S S zFix = zFix := hContr.fixedPoint_isFixedPt
-    have hTz : T zFix.1 = zFix.1 := congrArg Subtype.val hFixSub
-    have hz_eq_quad : zFix.1 = x₀ + B zFix.1 zFix.1 :=
-      (B.isFixedPt_bilinearFixedPointMap_iff x₀ zFix.1).mp hTz
-    have hz_le : ‖zFix.1‖ ≤ 2 * ‖x₀‖ := by
+    have hTz : T zFix.val = zFix.val := congrArg Subtype.val hFixSub
+    have hz_eq_quad : zFix.val = x₀ + B zFix.val zFix.val :=
+      (B.isFixedPt_bilinearFixedPointMap_iff x₀ zFix.val).mp hTz
+    have hz_le : ‖zFix.val‖ ≤ 2 * ‖x₀‖ := by
       rw [← dist_zero_right, ← Metric.mem_closedBall]
-      exact zFix.2
+      exact zFix.property
     have h2x₀_lt : 2 * ‖x₀‖ < 1 / (2 * η) := by
       rw [lt_div_iff₀ (by positivity)]
       linarith
     exact B.eq_bilinearFixedPoint_of_norm_lt hη hB hx₀ hz_eq_quad (hz_le.trans_lt h2x₀_lt)
   have hapriori := hContr.apriori_dist_iterate_fixedPoint_le z₀ n
-  have hiter_val : ((hMaps.restrict T S S)^[n] z₀).1 = T^[n] 0 := by
+  have hiter_val : ((hMaps.restrict T S S)^[n] z₀).val = T^[n] 0 := by
     simp [z₀, Set.MapsTo.iterate_restrict]
   have hdist_lhs : dist ((hMaps.restrict T S S)^[n] z₀) zFix =
       ‖T^[n] 0 - B.bilinearFixedPoint hη hB x₀ hx₀‖ := by

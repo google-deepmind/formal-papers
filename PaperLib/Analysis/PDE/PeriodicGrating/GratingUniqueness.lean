@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Uniqueness and Well-Posedness for the Two-Dimensional Periodic Grating BVP
@@ -30,6 +30,11 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `gratingSesqForm` for every `φ : H^1_{qp}(Ω_h) →L⋆[ℂ] ℂ`.
 - `PeriodicGrating.existsUnique_gratingBoundaryProblem`: unconditional unique solvability for
   every datum `ρ ∈ H^{-1/2}`.
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,20 +570,20 @@ private lemma integrableOn_shearEnergy_cell {f : ℝ → ℝ} {Λ h : ℝ} (hΛ 
     (u : QuasiPeriodicGratingH1 hf.continuous Λ h α)
     {U : E₂ → ℂ} (hU_cd : ContDiffOn ℝ 2 U (gratingUpperStrip f))
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p)
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p)
     {s₀ : ℝ} (_hs₀ : 0 < s₀) (hhs₀ : ∀ x, 2 * s₀ ≤ h - f x) {δ : ℝ} (hδ : δ ∈ Ioo 0 s₀) :
     IntegrableOn (fun z : ℝ × ℝ ↦ shearEnergy f U z.1 z.2)
       (Ioo 0 δ ×ˢ Ioo 0 Λ) (volume.prod volume) := by
   let Ω := gratingCellOpens hf.continuous Λ h
   have hU_eq' : U =ᵐ[volume.restrict (Ω : Set E₂)]
-      (MagneticSchrodinger.ComplexW12.toLp u.1 : E₂ → ℂ) :=
+      (MagneticSchrodinger.ComplexW12.toLp u.val : E₂ → ℂ) :=
     ae_restrict_of_ae_restrict_of_subset (coe_gratingCellOpens hf.continuous Λ h).le hU_eq
   have hcell_sub : (Ω : Set E₂) ⊆ gratingUpperStrip f := fun _ hp ↦ mem_gratingUpperStrip_iff.mpr
     (mem_gratingCell_iff.mp ((mem_gratingCellOpens_iff hf.continuous Λ h).mp hp)).2.2.1
   have hU_cd1_cell : ContDiffOn ℝ 1 U Ω := (hU_cd.mono hcell_sub).of_le one_le_two
   have hpart_int (L : ℂ →L[ℝ] ℝ) (w : TauCeti.W1p volume Ω 2)
       (hw : TauCeti.W1p.value w =ᵐ[volume.restrict Ω]
-        fun p ↦ L (MagneticSchrodinger.ComplexW12.toLp u.1 p)) :
+        fun p ↦ L (MagneticSchrodinger.ComplexW12.toLp u.val p)) :
       IntegrableOn (fun p : E₂ ↦ ‖∇ (fun q ↦ L (U q)) p‖ ^ 2) (Ω : Set E₂) volume := by
     have hval : TauCeti.W1p.value w =ᵐ[volume.restrict Ω] fun p ↦ L (U p) := by
       filter_upwards [hw, hU_eq'] with p h1 h2; rw [h1, h2]
@@ -590,12 +595,12 @@ private lemma integrableOn_shearEnergy_cell {f : ℝ → ℝ} {Λ h : ℝ} (hΛ 
     exact ((Lp.memLp (TauCeti.W1p.gradient w)).norm.integrable_sq).congr
       (hgr.mono fun _ hp ↦ by simp [hp])
   have hi_u_on : IntegrableOn (fun p : E₂ ↦ ‖U p‖ ^ 2) (Ω : Set E₂) volume :=
-    ((Lp.memLp (MagneticSchrodinger.ComplexW12.toLp u.1)).norm.integrable_sq).congr
+    ((Lp.memLp (MagneticSchrodinger.ComplexW12.toLp u.val)).norm.integrable_sq).congr
       (hU_eq'.symm.mono fun p hp ↦ by simp [hp])
-  have hi_re_on := hpart_int Complex.reCLM u.1.re
-    (MagneticSchrodinger.ComplexW12.toLp_apply_ae u.1 |>.mono fun _ hp ↦ by simp [hp])
-  have hi_im_on := hpart_int Complex.imCLM u.1.im
-    (MagneticSchrodinger.ComplexW12.toLp_apply_ae u.1 |>.mono fun _ hp ↦ by simp [hp])
+  have hi_re_on := hpart_int Complex.reCLM u.val.re
+    (MagneticSchrodinger.ComplexW12.toLp_apply_ae u.val |>.mono fun _ hp ↦ by simp [hp])
+  have hi_im_on := hpart_int Complex.imCLM u.val.im
+    (MagneticSchrodinger.ComplexW12.toLp_apply_ae u.val |>.mono fun _ hp ↦ by simp [hp])
   have hsub_ge := (coe_gratingCellOpens hf.continuous Λ h).ge
   have hcell_int : IntegrableOn (fun p : E₂ ↦
       ‖U p‖ ^ 2 + ‖Elasticity.planarPartial 0 U p‖ ^ 2 + ‖Elasticity.planarPartial 1 U p‖ ^ 2)
@@ -772,7 +777,7 @@ private lemma integrableOn_and_tendsto_collar_Ioo {f : ℝ → ℝ} {Λ h : ℝ}
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p)
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p)
     {γ : TauCeti.CircleSobolev (1 / 2) ℂ}
     (hprop : ∀ n : ℤ, |quasiFreq Λ α n| < κ → γ.coeff n = 0)
     (hU_ray : ∀ p : E₂, h < p 1 → U p = rayleighExpansion Λ α κ h γ p)
@@ -1241,7 +1246,7 @@ private lemma isWeakHelmholtzOn_zeroExtension {f : ℝ → ℝ} {Λ h : ℝ} (h�
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p)
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p)
     {γ : TauCeti.CircleSobolev (1 / 2) ℂ}
     (hprop : ∀ n : ℤ, |quasiFreq Λ α n| < κ → γ.coeff n = 0)
     (hU_ray : ∀ p : E₂, h < p 1 → U p = rayleighExpansion Λ α κ h γ p) :
@@ -1373,7 +1378,7 @@ private lemma isWeakHelmholtzOn_zeroExtension {f : ℝ → ℝ} {Λ h : ℝ} (h�
             dsimp; rw [norm_neg]; exact norm_integral_le_integral_norm _).trans_eq
             (setIntegral_prod (fun z : ℝ × ℝ ↦ ‖g z.1 z.2‖) hg_int.norm).symm))
           (inv_nonneg.mpr hδ.1.le)
-      have hCS := TauCeti.MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+      have hCS := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
         (fun z : ℝ × ℝ ↦ ‖g z.1 z.2‖) (B δ) hbox_ne hg_sq_int
       rw [show (volume.prod volume).real (B δ) = δ * (2 * M) by
         rw [MeasureTheory.measureReal_def, Measure.prod_prod, Real.volume_Ioo, Real.volume_Ioo,
@@ -1434,7 +1439,7 @@ theorem eq_zero_of_gratingSesqForm_eq_zero {f : ℝ → ℝ} {Λ h : ℝ} (hΛ :
       exact ite_eq_right_iff.mpr fun hnot ↦ ((hr_ball hp).asymm hnot).elim
   rw [Opens.coe_top, Measure.restrict_univ] at hzero_univ
   let Ω := gratingCellOpens hf.continuous Λ h
-  have hcell_zero : (MagneticSchrodinger.ComplexW12.toLp u.1 : E₂ → ℂ) =ᵐ[volume.restrict Ω]
+  have hcell_zero : (MagneticSchrodinger.ComplexW12.toLp u.val : E₂ → ℂ) =ᵐ[volume.restrict Ω]
       0 := by
     filter_upwards [ae_restrict_of_ae (s := (Ω : Set E₂)) hzero_univ,
       ae_restrict_of_ae_restrict_of_subset (coe_gratingCellOpens hf.continuous Λ h).le hU_eq,
@@ -1442,7 +1447,7 @@ theorem eq_zero_of_gratingSesqForm_eq_zero {f : ℝ → ℝ} {Λ h : ℝ} (hΛ :
     have hgt : f (p 0) < p 1 :=
       (mem_gratingCell_iff.mp ((mem_gratingCellOpens_iff hf.continuous Λ h).mp hpcell)).2.2.1
     rw [← hpU, ← (ite_eq_left_iff (x := U p) (y := 0)).mpr fun hn ↦ (hn hgt).elim, hp0]
-  have hlp0 : MagneticSchrodinger.ComplexW12.toLp u.1 = 0 := Lp.ext <| by
+  have hlp0 : MagneticSchrodinger.ComplexW12.toLp u.val = 0 := Lp.ext <| by
     filter_upwards [hcell_zero, Lp.coeFn_zero ℂ 2 (volume.restrict (Ω : Set E₂))] with p h1 h2
     rw [h1, h2]
   exact Subtype.ext (MagneticSchrodinger.ComplexW12.toLp_injective (by simpa using hlp0))

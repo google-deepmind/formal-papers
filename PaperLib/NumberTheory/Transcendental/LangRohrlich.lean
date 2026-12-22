@@ -52,6 +52,8 @@ transcendence corollaries under standard Lean axioms.
   doi:10.1017/cbo9780511565977.
 - M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, Springer, 2000,
   doi:10.1007/978-3-662-11569-5.
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -89,7 +91,7 @@ private lemma trdeg_adjoin_range_le {n : ℕ} (v : Fin n → ℂ) :
       rintro _ ⟨i, rfl⟩
       exact ⟨⟨v i, IntermediateField.subset_adjoin ℚ _ ⟨i, rfl⟩⟩,
         IntermediateField.subset_adjoin ℚ T ⟨i, rfl⟩, rfl⟩
-    rcases hKL z.2 with ⟨w, hw, hw_eq⟩
+    rcases hKL z.property with ⟨w, hw, hw_eq⟩
     exact Subtype.val_injective hw_eq ▸ hw
   have : Algebra.IsAlgebraic K₀ K :=
     ⟨fun z ↦ isAlgebraic_algebraMap (⟨z, hK₀ ▸ IntermediateField.mem_top⟩ : K₀)⟩
@@ -109,10 +111,10 @@ private lemma sin_nat_mul_pi_div_five_mem_algebraicClosure (L : IntermediateFiel
   have hu : Complex.exp (θ * Complex.I) ∈ algebraicClosure L ℂ := by
     have huQ : IsAlgebraic ℚ (Complex.exp (θ * Complex.I)) := by
       refine IsAlgebraic.of_pow (by decide : 0 < 10) ?_
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have heq : (10 : ℕ) * (θ * Complex.I) = (k : ℕ) * (2 * (Real.pi : ℂ) * Complex.I) := by
         dsimp only [θ]; push_cast; ring
-      rw [heq, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+      rw [heq, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
       exact isAlgebraic_one
     exact mem_algebraicClosure_iff.mpr (huQ.tower_top L)
   have hv : Complex.exp (-θ * Complex.I) ∈ algebraicClosure L ℂ := by

@@ -44,6 +44,11 @@ characterizations:
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isReverseConservativeWith_one`,
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isPartiallyGreedyWith_one`,
   `ZeroAtInftyContinuousMap.biorthogonalBasis_isReversePartiallyGreedyWith_one`
+
+## References
+
+* Hung Viet Chu, *Larger Greedy Sums for Reverse Partially Greedy Bases*, arXiv:2208.13291
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,7 +464,7 @@ private lemma norm_biorthogonalBasis_unsignedIndicatorSum_le_one (A : Finset ℕ
     ‖biorthogonalBasis.unsignedIndicatorSum A‖ ≤ 1 := by
   refine (norm_le zero_le_one).2 fun i ↦ ?_
   rw [GreedyBasis.BiorthogonalBasis.unsignedIndicatorSum_def]
-  simp only [coe_sum, Finset.sum_apply, biorthogonalBasis_apply, single_apply]
+  simp only [FunLike.coe_sum, Finset.sum_apply, biorthogonalBasis_apply, single_apply]
   classical
   simp only [Finset.sum_ite_eq]
   split_ifs <;> simp
@@ -470,7 +475,7 @@ private lemma norm_biorthogonalBasis_unsignedIndicatorSum_eq_one {B : Finset ℕ
   obtain ⟨i₀, hi₀⟩ := hB
   have hle := norm_coe_le_norm (biorthogonalBasis.unsignedIndicatorSum B) i₀
   rw [GreedyBasis.BiorthogonalBasis.unsignedIndicatorSum_def] at hle ⊢
-  simp only [coe_sum, Finset.sum_apply, biorthogonalBasis_apply, single_apply] at hle ⊢
+  simp only [FunLike.coe_sum, Finset.sum_apply, biorthogonalBasis_apply, single_apply] at hle ⊢
   classical
   simp only [Finset.sum_ite_eq, ite_eq_left hi₀, Real.norm_eq_abs, abs_one] at hle
   exact hle

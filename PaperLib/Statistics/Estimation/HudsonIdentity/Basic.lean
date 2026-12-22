@@ -39,6 +39,11 @@ exponential counterexamples demonstrating the necessity of the Hudson weight $a(
   `HudsonExponentialFamily.integral_pi_sub_mul_eq_integral_weight_mul_fderiv_of_bound`,
   `expMeasure_one_unweighted_ibp_exp_neg_counterexample`,
   `expMeasure_one_unweighted_ibp_sq_counterexample`.
+
+## References
+
+* S. B. Kologrivova, E. A. Pchelintsev, *Improved parameter estimation for a family of
+  exponential distributions*, arXiv:2308.02641 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,8 +62,9 @@ private lemma measurable_indicator_of_continuousOn {s : Set ℝ} (hs : Measurabl
     · rw [Set.indicator_of_mem hx,
         Subtype.val_injective.extend_apply (fun y : s ↦ g y) (fun _ ↦ (0 : ℝ)) ⟨x, hx⟩]
     · rw [Set.indicator_of_notMem hx, Function.extend_apply' (f := Subtype.val)
-        (g := fun y : s ↦ g y) (e' := fun _ ↦ (0 : ℝ)) (b := x) (by rintro ⟨y, rfl⟩; exact hx y.2)]
-  rw [heq]; exact (MeasurableEmbedding.subtype_coe hs).measurable_extend
+        (g := fun y : s ↦ g y) (e' := fun _ ↦ (0 : ℝ)) (b :=
+          x) (by rintro ⟨y, rfl⟩; exact hx y.property)]
+  rw [heq]; exact (MeasurableEmbedding.subtypeVal hs).measurable_extend
     (continuousOn_iff_continuous_domRestrict.mp hg).measurable measurable_const
 
 /-! ### Section 1: Hudson Exponential Families, Score Identity, and Atomlessness -/
@@ -400,7 +406,7 @@ theorem tendsto_weight_mul_density_gaussianHudsonFamily (θ : ℝ) :
   have h_top0 : Tendsto (gaussianPDFReal 0 1) atTop (𝓝 0) := by
     refine tendsto_zero_iff_norm_tendsto_zero.mpr (tendsto_of_tendsto_of_tendsto_of_le_of_le'
       tendsto_const_nhds (tendsto_zero_iff_norm_tendsto_zero.mp
-        (TauCeti.Probability.tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left
+        ((TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left
           atTop_le_cocompact)) (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_)
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (gaussianPDFReal_nonneg 0 1 x),

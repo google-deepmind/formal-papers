@@ -30,6 +30,11 @@ double full-circle `circleIntegral` integration-by-parts representation for
 * `ProbabilityTheory.doubleCircleIntegral_eq_doubleSemicircleLogKernel`,
   `ProbabilityTheory.doubleSemicircleLogKernel_eq_circleIntegral`: full-circle contour integral
   representations of `K_log(q)` for `|q| θ r₁ r₂ < 1`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ estimates and exact Fourier/Gaussian integral identities for `Real.airyAi`:
   Airy product-convolution Fourier integral and its $p = 0$ specialization.
 * `Real.integrable_exp_neg_sq_mul_airyAi_sub`, `Real.integral_exp_neg_sq_mul_airyAi_sub`:
   integrability and exact closed form for the Airy–Gaussian convolution.
+
+## References
+
+* Sergey A. Ponomarenko, Morteza Hajati, *Wigner picture of partially coherent accelerating
+  beams*, arXiv:2601.11416 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

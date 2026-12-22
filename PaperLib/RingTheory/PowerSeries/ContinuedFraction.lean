@@ -51,6 +51,11 @@ unique solution of the tail-sequence recurrence, and is functorial under `PowerS
   `PowerSeries.eq_cfLimit_of_shift`, `PowerSeries.eq_cfLimit_shift_of_shift`,
   `PowerSeries.map_cfLimit`: formal continued-fraction limit, shift equation, tail-sequence
   uniqueness, and functoriality under `PowerSeries.map`.
+
+## References
+
+* Paul Barry, *On the inversion of Riordan arrays*, arXiv:2101.06713 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,7 +4,8 @@ public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Inhomogeneo
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import PaperLib.Probability.Concentration.MultiplicativeChernoff
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Independence and Concentration in Inhomogeneous Random Graphs
@@ -70,6 +71,11 @@ inhomogeneous independent-edge random graph probability measure
 - `SimpleGraph.inhomogeneousRandomMeasure_real_isIsolated`,
   `SimpleGraph.prod_one_sub_le_inhomogeneousRandomMeasure_real_not_connected`,
   `SimpleGraph.exists_nontrivial_inhomogeneousRandomMeasure_concentration_witness`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Linear Eulerian Extensions of Inhomogenous Random Graphs*,
+  arXiv:2305.07137 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,8 +272,8 @@ private lemma measure_inter_eq_mul_of_disjoint_bundles {V : Type*} [Fintype V]
       (Finset.mem_union.mp he).elim (hT₁ e) (hT₂ e)
     have hET₁₂ : E₁ ∪ E₂ ⊆ T₁ ∪ T₂ := Finset.union_subset_union hE₁T hE₂T
     have hnn₁ : 0 ≤ (∏ e ∈ E₁, (p e : ℝ)) * (∏ e ∈ T₁ \ E₁, (1 - (p e : ℝ))) :=
-      mul_nonneg (Finset.prod_nonneg fun e _ ↦ (p e).2.1)
-        (Finset.prod_nonneg fun e _ ↦ sub_nonneg.mpr (p e).2.2)
+      mul_nonneg (Finset.prod_nonneg fun e _ ↦ (p e).property.1)
+        (Finset.prod_nonneg fun e _ ↦ sub_nonneg.mpr (p e).property.2)
     rw [hcyl_eq, measure_bundleCyl p hT₁₂ hET₁₂]
     dsimp only [bundleWeight]
     rw [hsdiff_union, Finset.prod_union hdE, Finset.prod_union hdS,
@@ -330,20 +336,21 @@ family `(edgeMemIndicator e.1)` indexed by `{e : Sym2 V // ¬ e.IsDiag}` is mutu
 under `inhomogeneousRandomMeasure V p`. -/
 theorem iIndepFun_edgeMemIndicator_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
     (p : Sym2 V → unitInterval) :
-    ProbabilityTheory.iIndepFun (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ edgeMemIndicator e.1)
+    ProbabilityTheory.iIndepFun (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ edgeMemIndicator e.val)
       (inhomogeneousRandomMeasure V p) := by
   classical
   have hind := iIndepFun_edgeSet_inter_inhomogeneousRandomMeasure (V := V)
     (ι := {e : Sym2 V // ¬ e.IsDiag}) p
-    (S := fun e ↦ {e.1})
+    (S := fun e ↦ {e.val})
     (fun e₁ e₂ hne ↦ Finset.disjoint_singleton.mpr fun h ↦ hne (Subtype.ext h))
-    (fun e x hx ↦ (Finset.mem_singleton.mp hx) ▸ e.2)
-    (fun e U ↦ @ite _ (e.1 ∈ U) (Classical.propDecidable _) (1 : ℝ) 0)
+    (fun e x hx ↦ (Finset.mem_singleton.mp hx) ▸ e.property)
+    (fun e U ↦ @ite _ (e.val ∈ U) (Classical.propDecidable _) (1 : ℝ) 0)
   have hfun : (fun (e : {e : Sym2 V // ¬ e.IsDiag}) (G : SimpleGraph V) ↦
-      @ite _ (e.1 ∈ G.edgeSet ∩ ({e.1} : Finset (Sym2 V))) (Classical.propDecidable _) (1 : ℝ) 0) =
-      fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ edgeMemIndicator e.1 := by
+      @ite _ (e.val ∈ G.edgeSet ∩ ({e.val} : Finset (Sym2 V))) (Classical.propDecidable _)
+          (1 : ℝ) 0) =
+      fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ edgeMemIndicator e.val := by
     ext e G
-    by_cases hG : e.1 ∈ G.edgeSet <;> simp [hG]
+    by_cases hG : e.val ∈ G.edgeSet <;> simp [hG]
   rwa [hfun] at hind
 
 /-- **Mutual independence of incident edge indicators**: for any fixed vertex `u : V` of a finite
@@ -351,16 +358,16 @@ vertex type `V`, the incident edge indicators `(edgeMemIndicator s(u, v.1))` ind
 `{v : V // v ≠ u}` are mutually independent under `inhomogeneousRandomMeasure V p`. -/
 theorem iIndepFun_incident_edgeMemIndicator_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
     (p : Sym2 V → unitInterval) (u : V) :
-    ProbabilityTheory.iIndepFun (fun v : {v : V // v ≠ u} ↦ edgeMemIndicator s(u, v.1))
+    ProbabilityTheory.iIndepFun (fun v : {v : V // v ≠ u} ↦ edgeMemIndicator s(u, v.val))
       (inhomogeneousRandomMeasure V p) := by
   let emb : {v : V // v ≠ u} → {e : Sym2 V // ¬ e.IsDiag} :=
-    fun v ↦ ⟨s(u, v.1), Sym2.mk_isDiag_iff.not.mpr v.2.symm⟩
+    fun v ↦ ⟨s(u, v.val), Sym2.mk_isDiag_iff.not.mpr v.property.symm⟩
   have hinj : Function.Injective emb := by
     intro v₁ v₂ h
-    have heq : s(u, v₁.1) = s(u, v₂.1) := congrArg Subtype.val h
+    have heq : s(u, v₁.val) = s(u, v₂.val) := congrArg Subtype.val h
     rcases Sym2.eq_iff.mp heq with ⟨_, hv⟩ | ⟨hu, _⟩
     · exact Subtype.ext hv
-    · exact False.elim (v₂.2 hu.symm)
+    · exact False.elim (v₂.property hu.symm)
   exact (iIndepFun_edgeMemIndicator_inhomogeneousRandomMeasure p).precomp hinj
 
 end EdgeBundleIndependence
@@ -385,9 +392,9 @@ private lemma ncard_neighborSet_eq_sum_erase {V : Type*} [Fintype V] [DecidableE
 
 private lemma sum_subtype_ne_eq_sum_erase {V : Type*} [Fintype V] [DecidableEq V]
     (u : V) (f : V → ℝ) :
-    ∑ v : {v : V // v ≠ u}, f v.1 = ∑ v ∈ Finset.univ.erase u, f v := by
-  refine Finset.sum_bij (fun (v : {v : V // v ≠ u}) _ ↦ v.1)
-    (fun v _ ↦ Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ v.1⟩)
+    ∑ v : {v : V // v ≠ u}, f v.val = ∑ v ∈ Finset.univ.erase u, f v := by
+  refine Finset.sum_bij (fun (v : {v : V // v ≠ u}) _ ↦ v.val)
+    (fun v _ ↦ Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ v.val⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.mp hv).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -432,16 +439,16 @@ theorem inhomogeneousRandomMeasure_real_ncard_neighborSet_ge_one_add_mul_le_exp
   have hchern := hind.measureReal_sum_ge_one_add_mul_le_exp_div_three
     (s := (Finset.univ : Finset {v : V // v ≠ u}))
     (fun _ _ ↦ (measurable_of_finite _).aemeasurable)
-    (fun v _ ↦ Filter.Eventually.of_forall (edgeMemIndicator_mem_Icc s(u, v.1))) hδ0 hδ1
+    (fun v _ ↦ Filter.Eventually.of_forall (edgeMemIndicator_mem_Icc s(u, v.val))) hδ0 hδ1
   have hmean : ∑ v : {v : V // v ≠ u},
-      ∫ G, edgeMemIndicator s(u, v.1) G ∂(inhomogeneousRandomMeasure V p) =
+      ∫ G, edgeMemIndicator s(u, v.val) G ∂(inhomogeneousRandomMeasure V p) =
       ∑ v ∈ Finset.univ.erase u, (p s(u, v) : ℝ) := by
     refine (Finset.sum_congr rfl fun v _ ↦
       integral_edgeMemIndicator_inhomogeneousRandomMeasure p
-        (Sym2.mk_isDiag_iff.not.mpr v.2.symm)).trans ?_
+        (Sym2.mk_isDiag_iff.not.mpr v.property.symm)).trans ?_
     exact sum_subtype_ne_eq_sum_erase u (fun v ↦ (p s(u, v) : ℝ))
   have hsum : ∀ G : SimpleGraph V,
-      (∑ v : {v : V // v ≠ u}, edgeMemIndicator s(u, v.1) G) = ((G.neighborSet u).ncard : ℝ) :=
+      (∑ v : {v : V // v ≠ u}, edgeMemIndicator s(u, v.val) G) = ((G.neighborSet u).ncard : ℝ) :=
     fun G ↦ (sum_subtype_ne_eq_sum_erase u (fun v ↦ edgeMemIndicator s(u, v) G)).trans
       (ncard_neighborSet_eq_sum_erase u G).symm
   simpa only [hmean, hsum] using hchern
@@ -458,7 +465,7 @@ theorem inhomogeneousRandomMeasure_real_ncard_neighborSet_ge_le_exp
         {G : SimpleGraph V | (1 + δ) * μ_up ≤ ((G.neighborSet u).ncard : ℝ)} ≤
       Real.exp (-μ_low * δ ^ 2 / 4) :=
   measureReal_ge_le_exp_div_four_of_ge_one_add_mul
-    (Finset.sum_nonneg fun v _ ↦ (p s(u, v)).2.1)
+    (Finset.sum_nonneg fun v _ ↦ (p s(u, v)).property.1)
     (inhomogeneousRandomMeasure_real_ncard_neighborSet_ge_one_add_mul_le_exp p u hδ0 hδ1)
     hlow hup hδ0
 
@@ -526,9 +533,9 @@ theorem inhomogeneousRandomMeasure_real_exists_ncard_neighborSet_gt_le
 
 private lemma sum_subtype_nonDiag_eq_sum_nonDiagSym2Finset {V : Type*} [Fintype V] [DecidableEq V]
     (f : Sym2 V → ℝ) :
-    ∑ e : {e : Sym2 V // ¬ e.IsDiag}, f e.1 = ∑ e ∈ nonDiagSym2Finset V, f e := by
-  refine Finset.sum_bij (fun (e : {e : Sym2 V // ¬ e.IsDiag}) _ ↦ e.1)
-    (fun e _ ↦ mem_nonDiagSym2Finset_iff.mpr e.2)
+    ∑ e : {e : Sym2 V // ¬ e.IsDiag}, f e.val = ∑ e ∈ nonDiagSym2Finset V, f e := by
+  refine Finset.sum_bij (fun (e : {e : Sym2 V // ¬ e.IsDiag}) _ ↦ e.val)
+    (fun e _ ↦ mem_nonDiagSym2Finset_iff.mpr e.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun e he ↦ ⟨⟨e, mem_nonDiagSym2Finset_iff.mp he⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -560,15 +567,15 @@ theorem inhomogeneousRandomMeasure_real_ncard_edgeSet_ge_one_add_mul_le_exp
   have hchern := hind.measureReal_sum_ge_one_add_mul_le_exp_div_three
     (s := (Finset.univ : Finset {e : Sym2 V // ¬ e.IsDiag}))
     (fun _ _ ↦ (measurable_of_finite _).aemeasurable)
-    (fun e _ ↦ Filter.Eventually.of_forall (edgeMemIndicator_mem_Icc e.1)) hδ0 hδ1
+    (fun e _ ↦ Filter.Eventually.of_forall (edgeMemIndicator_mem_Icc e.val)) hδ0 hδ1
   have hmean : ∑ e : {e : Sym2 V // ¬ e.IsDiag},
-      ∫ G, edgeMemIndicator e.1 G ∂(inhomogeneousRandomMeasure V p) =
+      ∫ G, edgeMemIndicator e.val G ∂(inhomogeneousRandomMeasure V p) =
       ∑ e ∈ nonDiagSym2Finset V, (p e : ℝ) := by
     refine (Finset.sum_congr rfl fun e _ ↦
-      integral_edgeMemIndicator_inhomogeneousRandomMeasure p e.2).trans ?_
+      integral_edgeMemIndicator_inhomogeneousRandomMeasure p e.property).trans ?_
     exact sum_subtype_nonDiag_eq_sum_nonDiagSym2Finset (fun e ↦ (p e : ℝ))
   have hsum : ∀ G : SimpleGraph V,
-      (∑ e : {e : Sym2 V // ¬ e.IsDiag}, edgeMemIndicator e.1 G) = (G.edgeSet.ncard : ℝ) :=
+      (∑ e : {e : Sym2 V // ¬ e.IsDiag}, edgeMemIndicator e.val G) = (G.edgeSet.ncard : ℝ) :=
     fun G ↦ (sum_subtype_nonDiag_eq_sum_nonDiagSym2Finset (fun e ↦ edgeMemIndicator e G)).trans
       (ncard_edgeSet_eq_sum_nonDiagSym2Finset G).symm
   simpa only [hmean, hsum] using hchern
@@ -585,7 +592,7 @@ theorem inhomogeneousRandomMeasure_real_ncard_edgeSet_ge_le_exp
         {G : SimpleGraph V | (1 + δ) * μ_up ≤ (G.edgeSet.ncard : ℝ)} ≤
       Real.exp (-μ_low * δ ^ 2 / 4) :=
   measureReal_ge_le_exp_div_four_of_ge_one_add_mul
-    (Finset.sum_nonneg fun e _ ↦ (p e).2.1)
+    (Finset.sum_nonneg fun e _ ↦ (p e).property.1)
     (inhomogeneousRandomMeasure_real_ncard_edgeSet_ge_one_add_mul_le_exp p hδ0 hδ1)
     hlow hup hδ0
 
@@ -688,53 +695,53 @@ finite vertex type `V`, the indicators `(commonNonAdjIndicator u v z.1)` indexed
 theorem iIndepFun_commonNonAdjIndicator_inhomogeneousRandomMeasure
     {V : Type*} [Fintype V] (p : Sym2 V → unitInterval) (u v : V) :
     ProbabilityTheory.iIndepFun
-      (fun z : {z : V // z ≠ u ∧ z ≠ v} ↦ commonNonAdjIndicator u v z.1)
+      (fun z : {z : V // z ≠ u ∧ z ≠ v} ↦ commonNonAdjIndicator u v z.val)
       (inhomogeneousRandomMeasure V p) := by
   classical
-  let S : {z : V // z ≠ u ∧ z ≠ v} → Finset (Sym2 V) := fun z ↦ {s(u, z.1), s(v, z.1)}
+  let S : {z : V // z ≠ u ∧ z ≠ v} → Finset (Sym2 V) := fun z ↦ {s(u, z.val), s(v, z.val)}
   have hS_diag : ∀ z : {z : V // z ≠ u ∧ z ≠ v}, ∀ e ∈ S z, ¬ e.IsDiag := by
     intro z e he
     rcases Finset.mem_insert.mp he with rfl | he'
-    · exact Sym2.mk_isDiag_iff.not.mpr z.2.1.symm
+    · exact Sym2.mk_isDiag_iff.not.mpr z.property.1.symm
     · rw [Finset.mem_singleton.mp he']
-      exact Sym2.mk_isDiag_iff.not.mpr z.2.2.symm
+      exact Sym2.mk_isDiag_iff.not.mpr z.property.2.symm
   have hdisj : Pairwise fun z₁ z₂ : {z : V // z ≠ u ∧ z ≠ v} ↦ Disjoint (S z₁) (S z₂) := by
     intro z₁ z₂ hne
-    have hz_ne : z₁.1 ≠ z₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hz_ne : z₁.val ≠ z₂.val := fun h ↦ hne (Subtype.ext h)
     rw [Finset.disjoint_left]
     intro e he₁ he₂
     rcases Finset.mem_insert.mp he₁ with rfl | he₁' <;>
       rcases Finset.mem_insert.mp he₂ with h | he₂'
     · rcases Sym2.eq_iff.mp h with ⟨_, hz⟩ | ⟨hu, _⟩
       · exact hz_ne hz
-      · exact z₂.2.1 hu.symm
+      · exact z₂.property.1 hu.symm
     · rw [Finset.mem_singleton] at he₂'
       rcases Sym2.eq_iff.mp he₂' with ⟨_, hz⟩ | ⟨_, hz⟩
       · exact hz_ne hz
-      · exact z₁.2.2 hz
+      · exact z₁.property.2 hz
     · rw [Finset.mem_singleton] at he₁'
       rw [he₁'] at h
       rcases Sym2.eq_iff.mp h with ⟨_, hz⟩ | ⟨_, hz⟩
       · exact hz_ne hz
-      · exact z₁.2.1 hz
+      · exact z₁.property.1 hz
     · rw [Finset.mem_singleton] at he₁' he₂'
       rw [he₁'] at he₂'
       rcases Sym2.eq_iff.mp he₂' with ⟨_, hz⟩ | ⟨hv, _⟩
       · exact hz_ne hz
-      · exact z₂.2.2 hv.symm
+      · exact z₂.property.2 hv.symm
   have hind := iIndepFun_edgeSet_inter_inhomogeneousRandomMeasure (V := V)
     (ι := {z : V // z ≠ u ∧ z ≠ v}) p hdisj hS_diag
-    (fun z U ↦ @ite _ (s(u, z.1) ∉ U ∧ s(v, z.1) ∉ U) (Classical.propDecidable _) (1 : ℝ) 0)
+    (fun z U ↦ @ite _ (s(u, z.val) ∉ U ∧ s(v, z.val) ∉ U) (Classical.propDecidable _) (1 : ℝ) 0)
   have hfun : (fun (z : {z : V // z ≠ u ∧ z ≠ v}) (G : SimpleGraph V) ↦
-      @ite _ (s(u, z.1) ∉ G.edgeSet ∩ (S z : Set (Sym2 V)) ∧
-          s(v, z.1) ∉ G.edgeSet ∩ (S z : Set (Sym2 V)))
+      @ite _ (s(u, z.val) ∉ G.edgeSet ∩ (S z : Set (Sym2 V)) ∧
+          s(v, z.val) ∉ G.edgeSet ∩ (S z : Set (Sym2 V)))
         (Classical.propDecidable _) (1 : ℝ) 0) =
-      fun z : {z : V // z ≠ u ∧ z ≠ v} ↦ commonNonAdjIndicator u v z.1 := by
+      fun z : {z : V // z ≠ u ∧ z ≠ v} ↦ commonNonAdjIndicator u v z.val := by
     ext z G
-    have hu_mem : s(u, z.1) ∈ (S z : Set (Sym2 V)) := Finset.mem_insert_self _ _
-    have hv_mem : s(v, z.1) ∈ (S z : Set (Sym2 V)) :=
+    have hu_mem : s(u, z.val) ∈ (S z : Set (Sym2 V)) := Finset.mem_insert_self _ _
+    have hv_mem : s(v, z.val) ∈ (S z : Set (Sym2 V)) :=
       Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-    by_cases hu : G.Adj u z.1 <;> by_cases hv : G.Adj v z.1 <;>
+    by_cases hu : G.Adj u z.val <;> by_cases hv : G.Adj v z.val <;>
       simp [hu, hv, hu_mem, hv_mem, mem_edgeSet]
   rwa [hfun] at hind
 
@@ -775,7 +782,7 @@ theorem integral_commonNonAdjIndicator_inhomogeneousRandomMeasure
   have hcyl := inhomogeneousRandomMeasure_cylinder (V := V) p (A := ∅) (B := B)
     (fun _ h ↦ (Finset.notMem_empty _ h).elim) hB (Finset.disjoint_empty_left B)
   have hnn : 0 ≤ (1 - (p s(u, z) : ℝ)) * (1 - (p s(v, z) : ℝ)) :=
-    mul_nonneg (sub_nonneg.mpr (p s(u, z)).2.2) (sub_nonneg.mpr (p s(v, z)).2.2)
+    mul_nonneg (sub_nonneg.mpr (p s(u, z)).property.2) (sub_nonneg.mpr (p s(v, z)).property.2)
   rw [hpt, integral_indicator_one (Set.toFinite _).measurableSet, measureReal_def, hcyl,
     Finset.prod_empty, one_mul, Finset.prod_pair hne, ENNReal.toReal_ofReal hnn]
 
@@ -797,9 +804,10 @@ private lemma commonNonAdjCount_eq_sum_erase {V : Type*} [Fintype V] [DecidableE
 
 private lemma sum_subtype_ne_two_eq_sum_erase {V : Type*} [Fintype V] [DecidableEq V]
     (u v : V) (f : V → ℝ) :
-    ∑ z : {z : V // z ≠ u ∧ z ≠ v}, f z.1 = ∑ z ∈ (Finset.univ.erase u).erase v, f z := by
-  refine Finset.sum_bij (fun (z : {z : V // z ≠ u ∧ z ≠ v}) _ ↦ z.1)
-    (fun z _ ↦ Finset.mem_erase.mpr ⟨z.2.2, Finset.mem_erase.mpr ⟨z.2.1, Finset.mem_univ z.1⟩⟩)
+    ∑ z : {z : V // z ≠ u ∧ z ≠ v}, f z.val = ∑ z ∈ (Finset.univ.erase u).erase v, f z := by
+  refine Finset.sum_bij (fun (z : {z : V // z ≠ u ∧ z ≠ v}) _ ↦ z.val)
+    (fun z _ ↦ Finset.mem_erase.mpr ⟨z.property.2, Finset.mem_erase.mpr ⟨z.property.1,
+        Finset.mem_univ z.val⟩⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun z hz ↦ ⟨⟨z, (Finset.mem_erase.mp (Finset.mem_erase.mp hz).2).1,
         (Finset.mem_erase.mp hz).1⟩, Finset.mem_univ _, rfl⟩)
@@ -839,16 +847,17 @@ theorem sub_sum_le_integral_commonNonAdjCount_inhomogeneousRandomMeasure
     rw [Finset.card_erase_of_mem hv_mem, Finset.card_erase_of_mem (Finset.mem_univ u),
       Finset.card_univ, Nat.sub_sub, Nat.cast_sub hcardV, Nat.cast_ofNat]
   have hsub_u : ∑ z ∈ R, (p s(u, z) : ℝ) ≤ ∑ z ∈ Finset.univ.erase u, (p s(u, z) : ℝ) :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset v _) fun z _ _ ↦ (p s(u, z)).2.1
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset v _) fun z _ _ ↦
+        (p s(u, z)).property.1
   have hsub_v : ∑ z ∈ R, (p s(v, z) : ℝ) ≤ ∑ z ∈ Finset.univ.erase v, (p s(v, z) : ℝ) :=
     Finset.sum_le_sum_of_subset_of_nonneg
       (fun z hz ↦ Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hz).1, Finset.mem_univ z⟩)
-      fun z _ _ ↦ (p s(v, z)).2.1
+      fun z _ _ ↦ (p s(v, z)).property.1
   have hlin : ∑ z ∈ R, (1 - (p s(u, z) : ℝ) - (p s(v, z) : ℝ)) ≤
       ∑ z ∈ R, (1 - (p s(u, z) : ℝ)) * (1 - (p s(v, z) : ℝ)) :=
     Finset.sum_le_sum fun z _ ↦ by
       have hprod : 0 ≤ (p s(u, z) : ℝ) * (p s(v, z) : ℝ) :=
-        mul_nonneg (p s(u, z)).2.1 (p s(v, z)).2.1
+        mul_nonneg (p s(u, z)).property.1 (p s(v, z)).property.1
       linarith
   have hsplit : ∑ z ∈ R, (1 - (p s(u, z) : ℝ) - (p s(v, z) : ℝ)) =
       (R.card : ℝ) - (∑ z ∈ R, (p s(u, z) : ℝ)) - (∑ z ∈ R, (p s(v, z) : ℝ)) := by
@@ -873,17 +882,18 @@ theorem inhomogeneousRandomMeasure_real_commonNonAdjCount_le_one_sub_mul_le_exp
   have hchern := hind.measureReal_sum_le_one_sub_mul_le_exp
     (s := (Finset.univ : Finset {z : V // z ≠ u ∧ z ≠ v}))
     (fun _ _ ↦ (measurable_of_finite _).aemeasurable)
-    (fun z _ ↦ Filter.Eventually.of_forall (commonNonAdjIndicator_mem_Icc u v z.1)) hδ
+    (fun z _ ↦ Filter.Eventually.of_forall (commonNonAdjIndicator_mem_Icc u v z.val)) hδ
   have hmean : ∑ z : {z : V // z ≠ u ∧ z ≠ v},
-      ∫ G, commonNonAdjIndicator u v z.1 G ∂(inhomogeneousRandomMeasure V p) =
+      ∫ G, commonNonAdjIndicator u v z.val G ∂(inhomogeneousRandomMeasure V p) =
       ∑ z ∈ (Finset.univ.erase u).erase v,
         (1 - (p s(u, z) : ℝ)) * (1 - (p s(v, z) : ℝ)) := by
     refine (Finset.sum_congr rfl fun z _ ↦
-      integral_commonNonAdjIndicator_inhomogeneousRandomMeasure p huv z.2.1 z.2.2).trans ?_
+      integral_commonNonAdjIndicator_inhomogeneousRandomMeasure p huv z.property.1
+          z.property.2).trans ?_
     exact sum_subtype_ne_two_eq_sum_erase u v
       (fun z ↦ (1 - (p s(u, z) : ℝ)) * (1 - (p s(v, z) : ℝ)))
   have hsum : ∀ G : SimpleGraph V,
-      (∑ z : {z : V // z ≠ u ∧ z ≠ v}, commonNonAdjIndicator u v z.1 G) =
+      (∑ z : {z : V // z ≠ u ∧ z ≠ v}, commonNonAdjIndicator u v z.val G) =
         (commonNonAdjCount u v G : ℝ) :=
     fun G ↦ (sum_subtype_ne_two_eq_sum_erase u v (fun z ↦ commonNonAdjIndicator u v z G)).trans
       (commonNonAdjCount_eq_sum_erase u v G).symm
@@ -1034,7 +1044,7 @@ theorem inhomogeneousRandomMeasure_real_isIsolated {V : Type*} [Fintype V] [Deci
   have hcyl := inhomogeneousRandomMeasure_cylinder (V := V) p (A := ∅) (B := B)
     (fun _ h ↦ (Finset.notMem_empty _ h).elim) hB (Finset.disjoint_empty_left B)
   have hnn : 0 ≤ ∏ e ∈ B, (1 - (p e : ℝ)) :=
-    Finset.prod_nonneg fun e _ ↦ sub_nonneg.mpr (p e).2.2
+    Finset.prod_nonneg fun e _ ↦ sub_nonneg.mpr (p e).property.2
   rw [heq, measureReal_def, hcyl, Finset.prod_empty, one_mul, ENNReal.toReal_ofReal hnn,
     Finset.prod_image hinj]
 

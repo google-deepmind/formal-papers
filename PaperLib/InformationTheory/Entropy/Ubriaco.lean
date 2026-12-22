@@ -27,8 +27,10 @@ fractional entropy
 $$H_U^\alpha(\nu) = \sum_{x \in X} \nu(x) (-\log \nu(x))^\alpha$$
 introduced by Ubriaco (2009) for fractional order $\alpha \in [0, 1]$. It establishes the Shannon
 limit at $\alpha = 1$, order monotonicity of $h_U^\alpha(p)$ across the threshold $p = e^{-1}$,
-concavity on $[0, 1]$ via second-derivative analysis, uniform upper bounds via Jensen's inequality,
-and symmetry and peak bounds for binary distributions.
+concavity on $[0, 1]$ via second-derivative analysis, the pointwise maximum bound
+$h_U^\alpha(p) \le \alpha^\alpha e^{-\alpha}$ (attained uniquely at $p = e^{-\alpha}$), uniform
+and cardinality upper bounds via Jensen's inequality and pointwise maximization, and symmetry and
+peak bounds for binary distributions.
 
 ## Main declarations
 
@@ -46,17 +48,25 @@ and symmetry and peak bounds for binary distributions.
   `ubriacoEntropyFn_strictMonoOn_order_of_lt_inv_exp`,
   `ubriacoEntropyFn_monoOn_order_of_le_inv_exp`,
   `ubriacoEntropyFn_strictAntiOn_order_of_inv_exp_lt`,
-  `continuousOn_ubriacoEntropyFn`, `concaveOn_ubriacoEntropyFn`.
+  `continuousOn_ubriacoEntropyFn`, `concaveOn_ubriacoEntropyFn`,
+  `ubriacoEntropyFn_exp_neg`, `ubriacoEntropyFn_le`, `ubriacoEntropyFn_eq_max_iff`.
 - `ubriacoEntropy`, `ubriacoEntropy_def`, `ubriacoEntropy_one`, `ubriacoEntropy_zero_order`,
   `ubriacoEntropy_zero_order_of_isProbDist`, `ubriacoEntropy_zero`, `ubriacoEntropy_pi_single`,
   `ubriacoEntropy_comp_equiv`, `ubriacoEntropy_nonneg`, `ubriacoEntropy_eq_zero_iff`,
-  `ubriacoEntropy_uniform`, `ubriacoEntropy_le_uniform`.
+  `ubriacoEntropy_uniform`, `ubriacoEntropy_le_uniform`, `ubriacoEntropy_le_card_mul`.
 - `ubriacoBinaryEntropy`, `ubriacoBinaryEntropy_def`, `ubriacoBinaryEntropy_one_sub`,
   `ubriacoBinaryEntropy_half`, `ubriacoBinaryEntropy_le_half`,
   `ubriacoBinaryEntropy_strictAntiOn_order`.
+
+## References
+
+- M. R. Ubriaco, *Entropies based on fractional calculus*, Physics Letters A 373 (2009),
+  no. 30, 2516–2519, DOI:10.1016/j.physleta.2009.05.026.
+* Poulami Paul, Chanchal Kundu, *Fractional order entropy-based decision-making models under
+  risk*, arXiv:2507.02683 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -71,7 +81,7 @@ section InfoGain
 
 /-- Ubriaco fractional-order information gain $I_U^\alpha(p) = (-\log p)^\alpha$ of order
 $\alpha \in \mathbb{R}$ at probability $p \in \mathbb{R}$. -/
-def ubriacoInfoGain (α p : ℝ) : ℝ := (-Real.log p) ^ α
+@[expose] def ubriacoInfoGain (α p : ℝ) : ℝ := (-Real.log p) ^ α
 
 /-- Definitional unfolding of `InformationTheory.ubriacoInfoGain`. -/
 lemma ubriacoInfoGain_def (α p : ℝ) : ubriacoInfoGain α p = (-Real.log p) ^ α := rfl
@@ -144,7 +154,7 @@ lemma ubriacoInfoGain_strictAntiOn_order_of_inv_exp_lt {p : ℝ}
 
 /-- Probability elasticity / sensitivity of the Ubriaco information gain function:
 $$\mathcal{E}_\alpha(p) = \left|\frac{d I_U^\alpha(p) / dp}{I_U^\alpha(p) / p}\right|.$$ -/
-def ubriacoInfoGainSensitivity (α p : ℝ) : ℝ :=
+@[expose] def ubriacoInfoGainSensitivity (α p : ℝ) : ℝ :=
   |deriv (ubriacoInfoGain α) p / (ubriacoInfoGain α p / p)|
 
 /-- Definitional unfolding of `InformationTheory.ubriacoInfoGainSensitivity`. -/
@@ -206,7 +216,7 @@ end InfoGain
 section EntropyFn
 
 /-- Scalar Ubriaco entropy function $h_U^\alpha(p) = p (-\log p)^\alpha$. -/
-def ubriacoEntropyFn (α p : ℝ) : ℝ := p * (-Real.log p) ^ α
+@[expose] def ubriacoEntropyFn (α p : ℝ) : ℝ := p * (-Real.log p) ^ α
 
 /-- Definitional unfolding of `InformationTheory.ubriacoEntropyFn`. -/
 lemma ubriacoEntropyFn_def (α p : ℝ) : ubriacoEntropyFn α p = p * (-Real.log p) ^ α := rfl
@@ -388,6 +398,80 @@ theorem concaveOn_ubriacoEntropyFn {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1
       have hfactor2 : 0 ≤ (-Real.log p) + (1 - α) := by linarith
       exact mul_nonpos_of_nonpos_of_nonneg hfactor1 hfactor2
 
+/-- Exact evaluation of `ubriacoEntropyFn` at $t = e^{-q}$ for any $q \in \mathbb{R}$. -/
+theorem ubriacoEntropyFn_exp_neg (q : ℝ) :
+    ubriacoEntropyFn q (Real.exp (-q)) = q ^ q * Real.exp (-q) := by
+  rw [ubriacoEntropyFn_def, Real.log_exp, neg_neg, mul_comm]
+
+/-- Pointwise upper bound on `ubriacoEntropyFn`: for $t \in [0, 1]$ and $q \ge 0$,
+$h_U^q(t) \le q^q e^{-q}$. -/
+theorem ubriacoEntropyFn_le {q t : ℝ} (hq : 0 ≤ q) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    ubriacoEntropyFn q t ≤ q ^ q * Real.exp (-q) := by
+  rcases eq_or_lt_of_le hq with rfl | hq_pos
+  · simpa [ubriacoEntropyFn_zero_order] using ht1
+  · rcases eq_or_lt_of_le ht0 with rfl | ht_pos
+    · rw [ubriacoEntropyFn_zero]
+      exact mul_nonneg (Real.rpow_nonneg hq_pos.le _) (Real.exp_pos _).le
+    · rcases eq_or_lt_of_le ht1 with rfl | ht_lt
+      · rw [ubriacoEntropyFn_one hq_pos.ne']
+        exact mul_nonneg (Real.rpow_nonneg hq_pos.le _) (Real.exp_pos _).le
+      · set u := -Real.log t
+        have hu : 0 < u := neg_pos.mpr (Real.log_neg ht_pos ht_lt)
+        have hterm_pos : 0 < ubriacoEntropyFn q t :=
+          ubriacoEntropyFn_pos q ht_pos ht_lt
+        have hmax_pos : 0 < q ^ q * Real.exp (-q) :=
+          mul_pos (Real.rpow_pos_of_pos hq_pos q) (Real.exp_pos (-q))
+        rw [← Real.log_le_log_iff hterm_pos hmax_pos, ubriacoEntropyFn_def,
+          Real.log_mul ht_pos.ne' (Real.rpow_pos_of_pos hu q).ne',
+          Real.log_rpow hu,
+          Real.log_mul (Real.rpow_pos_of_pos hq_pos q).ne' (Real.exp_pos (-q)).ne',
+          Real.log_rpow hq_pos, Real.log_exp]
+        have hlog := Real.log_le_sub_one_of_pos (div_pos hu hq_pos)
+        rw [Real.log_div hu.ne' hq_pos.ne'] at hlog
+        have hmul := mul_le_mul_of_nonneg_left hlog hq_pos.le
+        have hdiv : q * (u / q - 1) = u - q := by field_simp [hq_pos.ne']
+        linarith
+
+/-- For $q > 0$ and $t \in [0, 1]$, `ubriacoEntropyFn q t = q ^ q * Real.exp (-q)` iff
+$t = e^{-q}$. -/
+theorem ubriacoEntropyFn_eq_max_iff {q t : ℝ} (hq : 0 < q) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    ubriacoEntropyFn q t = q ^ q * Real.exp (-q) ↔ t = Real.exp (-q) := by
+  constructor
+  · intro heq
+    have hmax_pos : 0 < q ^ q * Real.exp (-q) :=
+      mul_pos (Real.rpow_pos_of_pos hq q) (Real.exp_pos (-q))
+    rcases eq_or_lt_of_le ht0 with rfl | ht_pos
+    · rw [ubriacoEntropyFn_zero] at heq; linarith
+    · rcases eq_or_lt_of_le ht1 with rfl | ht_lt
+      · rw [ubriacoEntropyFn_one hq.ne'] at heq; linarith
+      · set u := -Real.log t
+        have hu : 0 < u := neg_pos.mpr (Real.log_neg ht_pos ht_lt)
+        have hlog_eq : Real.log (ubriacoEntropyFn q t) = Real.log (q ^ q * Real.exp (-q)) :=
+          congrArg Real.log heq
+        rw [ubriacoEntropyFn_def,
+          Real.log_mul ht_pos.ne' (Real.rpow_pos_of_pos hu q).ne',
+          Real.log_rpow hu,
+          Real.log_mul (Real.rpow_pos_of_pos hq q).ne' (Real.exp_pos (-q)).ne',
+          Real.log_rpow hq, Real.log_exp] at hlog_eq
+        have huq : u = q := by
+          by_contra hne
+          have hdiv_ne : u / q ≠ 1 := by
+            intro h1
+            apply hne
+            exact (div_eq_one_iff_eq hq.ne').mp h1
+          have hlt := Real.log_lt_sub_one_of_pos (div_pos hu hq) hdiv_ne
+          rw [Real.log_div hu.ne' hq.ne'] at hlt
+          have hmul := mul_lt_mul_of_pos_left hlt hq
+          have hdiv : q * (u / q - 1) = u - q := by field_simp [hq.ne']
+          linarith
+        have hlog_t : Real.log t = -q := by
+          have : -Real.log t = q := huq
+          linarith
+        rw [← Real.exp_log ht_pos, hlog_t]
+  · intro ht_eq
+    rw [ht_eq]
+    exact ubriacoEntropyFn_exp_neg q
+
 end EntropyFn
 
 /-! ### 3. Discrete Ubriaco fractional entropy -/
@@ -399,7 +483,7 @@ variable {X Y : Type*}
 /-- Discrete Ubriaco fractional entropy
 $$H_U^\alpha(\nu) = \sum_{x \in X} \nu(x) (-\log \nu(x))^\alpha$$
 of order $\alpha \in \mathbb{R}$ for a weight vector $\nu : X \to \mathbb{R}$. -/
-def ubriacoEntropy [Fintype X] (α : ℝ) (ν : X → ℝ) : ℝ :=
+@[expose] def ubriacoEntropy [Fintype X] (α : ℝ) (ν : X → ℝ) : ℝ :=
   ∑ x : X, ubriacoEntropyFn α (ν x)
 
 /-- Definitional unfolding of `InformationTheory.ubriacoEntropy`. -/
@@ -514,6 +598,20 @@ theorem ubriacoEntropy_le_uniform [Fintype X] [Nonempty X] {α : ℝ} (hα0 : 0 
       rw [← mul_assoc, mul_inv_cancel₀ hcard_pos.ne', one_mul]
   · simp [ubriacoEntropy_def]
 
+/-- Total upper bound $H_U^\alpha(\nu) \le |X| \alpha^\alpha e^{-\alpha}$ for every discrete
+probability distribution $\nu$ and every $\alpha \ge 0$. -/
+theorem ubriacoEntropy_le_card_mul [Fintype X] {α : ℝ} (hα : 0 ≤ α)
+    {ν : X → ℝ} (hν : IsProbDist ν) :
+    ubriacoEntropy α ν ≤ (Fintype.card X : ℝ) * (α ^ α * Real.exp (-α)) := by
+  rw [ubriacoEntropy_def]
+  calc
+    ∑ x : X, ubriacoEntropyFn α (ν x)
+        ≤ ∑ _x : X, (α ^ α * Real.exp (-α)) :=
+          Finset.sum_le_sum fun x _ ↦
+            ubriacoEntropyFn_le hα (hν.nonneg x) (hν.le_one x)
+    _ = (Fintype.card X : ℝ) * (α ^ α * Real.exp (-α)) := by
+          simp [Finset.sum_const, nsmul_eq_mul]
+
 end DiscreteEntropy
 
 /-! ### 4. Binary Ubriaco fractional entropy -/
@@ -521,7 +619,7 @@ end DiscreteEntropy
 section BinaryEntropy
 
 /-- Binary Ubriaco fractional entropy $H_U^\alpha(p, 1 - p) = h_U^\alpha(p) + h_U^\alpha(1 - p)$. -/
-def ubriacoBinaryEntropy (α p : ℝ) : ℝ :=
+@[expose] def ubriacoBinaryEntropy (α p : ℝ) : ℝ :=
   ubriacoEntropyFn α p + ubriacoEntropyFn α (1 - p)
 
 /-- Definitional unfolding of `InformationTheory.ubriacoBinaryEntropy`. -/

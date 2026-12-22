@@ -41,6 +41,11 @@ inner product space `E`.
   `TauCeti.Hyperboloid.AreIntersectingPolar`, `TauCeti.Hyperboloid.AreAsymptoticPolar`,
   `TauCeti.Hyperboloid.AreUltraparallelPolar`, `TauCeti.Hyperboloid.polar_trichotomy`:
   orthogonal Lorentzian projection, unique foot minimization, polarity trichotomy, and witnesses.
+
+## References
+
+* Sarang Patil, Zeyong Zhang, Yiran Huang, Tengfei Ma, Mengjia Xu, *Hyperbolic Large Language
+  Models*, arXiv:2509.05757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,12 +126,12 @@ theorem time_sq (p : HyperboloidSpace E) :
 /-- Every point of `PaperLib.Geometry.Hyperbolic.HyperboloidSpace E` has unit Minkowski square
   norm. -/
 @[simp, grind =] theorem minkowskiNormSq_eq_one (p : HyperboloidSpace E) :
-    minkowskiNormSq (p.toHyperboloid : ℝ × E) = 1 := (mem_hyperboloid.mp p.toHyperboloid.2).2
+    minkowskiNormSq (p.toHyperboloid : ℝ × E) = 1 := (mem_hyperboloid.mp p.toHyperboloid.property).2
 
 /-- Every point of `PaperLib.Geometry.Hyperbolic.HyperboloidSpace E` lies in the open future light
   cone. -/
 theorem mem_futureCone (p : HyperboloidSpace E) : (p.toHyperboloid : ℝ × E) ∈ futureCone E :=
-  hyperboloid_subset_futureCone p.toHyperboloid.2
+  hyperboloid_subset_futureCone p.toHyperboloid.property
 
 /-- The ambient sum of any two points on the hyperboloid lies in the open future light cone. -/
 theorem add_mem_futureCone (p q : HyperboloidSpace E) :
@@ -241,7 +246,7 @@ theorem isometry_lorentzIsometry {L : (ℝ × E) →L[ℝ] ℝ × E}
 private theorem geodesicLine_mem_hyperboloid (p : HyperboloidSpace E)
     (v : Hyperboloid.tangent p.toHyperboloid) (hv : lorentzForm (v : ℝ × E) v = 1) (t : ℝ) :
     Real.cosh t • (p.toHyperboloid : ℝ × E) + Real.sinh t • (v : ℝ × E) ∈ hyperboloid E := by
-  have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2
+  have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property
   have hvp : lorentzForm (v : ℝ × E) p.toHyperboloid = 0 := by rw [lorentzForm_comm, hpv]
   have hself := lorentzForm_self
     (Real.cosh t • (p.toHyperboloid : ℝ × E) + Real.sinh t • (v : ℝ × E))
@@ -250,7 +255,7 @@ private theorem geodesicLine_mem_hyperboloid (p : HyperboloidSpace E)
   refine mem_hyperboloid.mpr ⟨?_, by linarith [Real.cosh_sq_sub_sinh_sq t]⟩
   have hcs := real_inner_mul_inner_self_le (p.toHyperboloid : ℝ × E).2 (v : ℝ × E).2
   rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
-    (Hyperboloid.mem_tangent p.toHyperboloid v.1).mp v.2] at hcs
+    (Hyperboloid.mem_tangent p.toHyperboloid v.val).mp v.property] at hcs
   have hvv : ‖(v : ℝ × E).2‖ ^ 2 - (v : ℝ × E).1 ^ 2 = 1 := by
     have h := hv; rw [lorentzForm_apply, real_inner_self_eq_norm_sq] at h
     linarith [sq (v : ℝ × E).1]
@@ -285,7 +290,7 @@ theorem lorentzForm_geodesicLine (p : HyperboloidSpace E)
     (v : Hyperboloid.tangent p.toHyperboloid) (hv : lorentzForm (v : ℝ × E) v = 1) (s t : ℝ) :
     lorentzForm ((geodesicLine p v hv s).toHyperboloid : ℝ × E)
       (geodesicLine p v hv t).toHyperboloid = -Real.cosh (s - t) := by
-  have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2
+  have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property
   have hvp : lorentzForm (v : ℝ × E) p.toHyperboloid = 0 := by rw [lorentzForm_comm, hpv]
   rw [val_geodesicLine, val_geodesicLine, Real.cosh_sub]
   simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
@@ -398,9 +403,9 @@ lemma toBall_def : (toBall : KleinBall E ≃ Metric.ball (0 : E) 1) = Equiv.refl
 @[simp] lemma ofBall_symm : (KleinBall.ofBall (E := E)).symm = KleinBall.toBall := rfl
 
 @[grind =] lemma val_toBall_ofBall (u : Metric.ball (0 : E) 1) :
-    (toBall (ofBall u)).1 = u.1 := rfl
+    (toBall (ofBall u)).val = u.val := rfl
 
-@[ext] theorem ext {u v : KleinBall E} (h : u.toBall.1 = v.toBall.1) : u = v :=
+@[ext] theorem ext {u v : KleinBall E} (h : u.toBall.val = v.toBall.val) : u = v :=
   toBall.injective (Subtype.ext h)
 
 /-- The canonical Euclidean center `0` of `PaperLib.Geometry.Hyperbolic.KleinBall E`. -/
@@ -408,16 +413,16 @@ lemma toBall_def : (toBall : KleinBall E ≃ Metric.ball (0 : E) 1) = Equiv.refl
 
 lemma origin_def : (origin : KleinBall E) = ofBall ⟨0, by simp⟩ := rfl
 
-@[simp, grind =] lemma val_origin : (origin : KleinBall E).toBall.1 = 0 := rfl
+@[simp, grind =] lemma val_origin : (origin : KleinBall E).toBall.val = 0 := rfl
 
 /-- Every point of `PaperLib.Geometry.Hyperbolic.KleinBall E` has Euclidean norm strictly less
   than `1`. -/
-theorem norm_lt_one (u : KleinBall E) : ‖u.toBall.1‖ < 1 := mem_ball_zero_iff.mp u.toBall.2
+theorem norm_lt_one (u : KleinBall E) : ‖u.toBall.val‖ < 1 := mem_ball_zero_iff.mp u.toBall.property
 
 /-- On `PaperLib.Geometry.Hyperbolic.KleinBall E`, the projective defect `1 - ‖u‖²` is strictly
   positive. -/
-theorem one_sub_norm_sq_pos (u : KleinBall E) : 0 < 1 - ‖u.toBall.1‖ ^ 2 := by
-  nlinarith [u.norm_lt_one, norm_nonneg u.toBall.1]
+theorem one_sub_norm_sq_pos (u : KleinBall E) : 0 < 1 - ‖u.toBall.val‖ ^ 2 := by
+  nlinarith [u.norm_lt_one, norm_nonneg u.toBall.val]
 end Basic
 
 /-- When `E` is a nontrivial real normed space, `PaperLib.Geometry.Hyperbolic.KleinBall E` has at
@@ -430,7 +435,7 @@ instance instNontrivial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   have hw_norm : ‖w‖ = 2⁻¹ := by
     rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]; field_simp [hnorm.ne']
   refine ⟨origin, ofBall ⟨w, by rw [mem_ball_zero_iff, hw_norm]; norm_num⟩, fun h ↦ ?_⟩
-  have hval : (0 : E) = w := congrArg (fun z : KleinBall E ↦ z.toBall.1) h
+  have hval : (0 : E) = w := congrArg (fun z : KleinBall E ↦ z.toBall.val) h
   rw [← hval, norm_zero] at hw_norm; norm_num at hw_norm
 
 section DistAndRadial
@@ -438,13 +443,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The Cayley–Klein distance `arcosh ((1 - ⟪u, v⟫_ℝ) / √((1 - ‖u‖²) * (1 - ‖v‖²)))` on
 `PaperLib.Geometry.Hyperbolic.KleinBall E`. -/
 noncomputable instance instDist : Dist (KleinBall E) where
-  dist u v := Real.arcosh ((1 - ⟪u.toBall.1, v.toBall.1⟫_ℝ) /
-    Real.sqrt ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2)))
+  dist u v := Real.arcosh ((1 - ⟪u.toBall.val, v.toBall.val⟫_ℝ) /
+    Real.sqrt ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2)))
 
 /-- Explicit Cayley–Klein distance formula on `PaperLib.Geometry.Hyperbolic.KleinBall E`. -/
 @[grind =] theorem dist_eq (u v : KleinBall E) :
-    dist u v = Real.arcosh ((1 - ⟪u.toBall.1, v.toBall.1⟫_ℝ) /
-      Real.sqrt ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2))) := rfl
+    dist u v = Real.arcosh ((1 - ⟪u.toBall.val, v.toBall.val⟫_ℝ) /
+      Real.sqrt ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2))) := rfl
 
 private theorem radialLine_mem_ball {e : E} (he : ‖e‖ = 1) (s : ℝ) :
     Real.tanh s • e ∈ Metric.ball (0 : E) 1 := by
@@ -456,7 +461,7 @@ noncomputable def radialLine {e : E} (he : ‖e‖ = 1) (s : ℝ) : KleinBall E 
   ofBall ⟨Real.tanh s • e, radialLine_mem_ball he s⟩
 
 @[simp, grind =] theorem val_radialLine {e : E} (he : ‖e‖ = 1) (s : ℝ) :
-    (radialLine he s).toBall.1 = Real.tanh s • e := by simp [radialLine]
+    (radialLine he s).toBall.val = Real.tanh s • e := by simp [radialLine]
 
 @[simp, grind =] theorem radialLine_zero {e : E} (he : ‖e‖ = 1) : radialLine he 0 = origin := by
   apply ext; simp
@@ -473,10 +478,10 @@ private lemma gnomonic_mem_ball (p : HyperboloidSpace E) :
   exact TauCeti.mem_futureCone.mp p.mem_futureCone
 
 private lemma kleinLift_mem_hyperboloid (w : KleinBall E) :
-    ((Real.sqrt (1 - ‖w.toBall.1‖ ^ 2))⁻¹,
-      (Real.sqrt (1 - ‖w.toBall.1‖ ^ 2))⁻¹ • w.toBall.1) ∈ hyperboloid E := by
+    ((Real.sqrt (1 - ‖w.toBall.val‖ ^ 2))⁻¹,
+      (Real.sqrt (1 - ‖w.toBall.val‖ ^ 2))⁻¹ • w.toBall.val) ∈ hyperboloid E := by
   have hw := w.one_sub_norm_sq_pos
-  have hs : 0 < Real.sqrt (1 - ‖w.toBall.1‖ ^ 2) := Real.sqrt_pos.mpr hw
+  have hs : 0 < Real.sqrt (1 - ‖w.toBall.val‖ ^ 2) := Real.sqrt_pos.mpr hw
   rw [mem_hyperboloid, minkowskiNormSq_def]
   refine ⟨inv_pos.mpr hs, ?_⟩
   simp only [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hs]
@@ -503,10 +508,12 @@ private lemma gnomonic_kleinLift (w : KleinBall E) :
 
 private lemma neg_lorentzForm_kleinLift (u v : KleinBall E) :
     -lorentzForm
-      ((Real.sqrt (1 - ‖u.toBall.1‖ ^ 2))⁻¹, (Real.sqrt (1 - ‖u.toBall.1‖ ^ 2))⁻¹ • u.toBall.1)
-      ((Real.sqrt (1 - ‖v.toBall.1‖ ^ 2))⁻¹, (Real.sqrt (1 - ‖v.toBall.1‖ ^ 2))⁻¹ • v.toBall.1) =
-      (1 - ⟪u.toBall.1, v.toBall.1⟫_ℝ) /
-        Real.sqrt ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2)) := by
+      ((Real.sqrt (1 - ‖u.toBall.val‖ ^ 2))⁻¹, (Real.sqrt (1 -
+          ‖u.toBall.val‖ ^ 2))⁻¹ • u.toBall.val)
+      ((Real.sqrt (1 - ‖v.toBall.val‖ ^ 2))⁻¹, (Real.sqrt (1 -
+          ‖v.toBall.val‖ ^ 2))⁻¹ • v.toBall.val) =
+      (1 - ⟪u.toBall.val, v.toBall.val⟫_ℝ) /
+        Real.sqrt ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2)) := by
   have hu := u.one_sub_norm_sq_pos; have hv := v.one_sub_norm_sq_pos
   rw [lorentzForm_apply, real_inner_smul_left, real_inner_smul_right, Real.sqrt_mul hu.le]
   field_simp [(Real.sqrt_pos.mpr hu).ne', (Real.sqrt_pos.mpr hv).ne']; ring
@@ -545,13 +552,13 @@ noncomputable def hyperboloidToKlein : HyperboloidSpace E ≃ᵢ KleinBall E whe
     rw [kleinLift_gnomonic p, kleinLift_gnomonic q] at hd; exact hd.symm
 
 @[simp, grind =] theorem val_hyperboloidToKlein (p : HyperboloidSpace E) :
-    (hyperboloidToKlein p).toBall.1 =
+    (hyperboloidToKlein p).toBall.val =
       ((p.toHyperboloid : ℝ × E).1)⁻¹ • (p.toHyperboloid : ℝ × E).2 := by simp [hyperboloidToKlein]
 
 @[simp, grind =] theorem val_hyperboloidToKlein_symm (w : KleinBall E) :
     ((hyperboloidToKlein.symm w).toHyperboloid : ℝ × E) =
-      ((Real.sqrt (1 - ‖w.toBall.1‖ ^ 2))⁻¹,
-        (Real.sqrt (1 - ‖w.toBall.1‖ ^ 2))⁻¹ • w.toBall.1) := by
+      ((Real.sqrt (1 - ‖w.toBall.val‖ ^ 2))⁻¹,
+        (Real.sqrt (1 - ‖w.toBall.val‖ ^ 2))⁻¹ • w.toBall.val) := by
   change ((HyperboloidSpace.ofHyperboloid ⟨_, kleinLift_mem_hyperboloid w⟩).toHyperboloid :
     ℝ × E) = _; rfl
 
@@ -561,8 +568,8 @@ noncomputable def hyperboloidToKlein : HyperboloidSpace E ≃ᵢ KleinBall E whe
 
 /-- Hyperbolic cosine of the Cayley–Klein distance on `PaperLib.Geometry.Hyperbolic.KleinBall E`. -/
 @[simp, grind =] theorem KleinBall.cosh_dist (u v : KleinBall E) :
-    Real.cosh (dist u v) = (1 - ⟪u.toBall.1, v.toBall.1⟫_ℝ) /
-      Real.sqrt ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2)) := by
+    Real.cosh (dist u v) = (1 - ⟪u.toBall.val, v.toBall.val⟫_ℝ) /
+      Real.sqrt ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2)) := by
   rw [← hyperboloidToKlein.symm.isometry.dist_eq u v, HyperboloidSpace.cosh_dist,
     val_hyperboloidToKlein_symm, val_hyperboloidToKlein_symm, neg_lorentzForm_kleinLift]
 
@@ -604,9 +611,9 @@ private lemma stereographic_mem_ball (p : HyperboloidSpace E) :
   exact (sq_lt_sq₀ (norm_nonneg _) h1t.le).mp hsq
 
 private lemma poincareLift_mem_hyperboloid (u : Metric.PoincareBall E) :
-    ((1 + ‖u.toBall.1‖ ^ 2) / (1 - ‖u.toBall.1‖ ^ 2),
-      (2 / (1 - ‖u.toBall.1‖ ^ 2)) • u.toBall.1) ∈ hyperboloid E := by
-  have hu : 0 < 1 - ‖u.toBall.1‖ ^ 2 := by
+    ((1 + ‖u.toBall.val‖ ^ 2) / (1 - ‖u.toBall.val‖ ^ 2),
+      (2 / (1 - ‖u.toBall.val‖ ^ 2)) • u.toBall.val) ∈ hyperboloid E := by
+  have hu : 0 < 1 - ‖u.toBall.val‖ ^ 2 := by
     simpa only [Metric.PoincareBall.val_toBall] using u.one_sub_norm_sq_pos
   rw [mem_hyperboloid, minkowskiNormSq_def]
   refine ⟨div_pos (by positivity) hu, ?_⟩
@@ -640,24 +647,24 @@ noncomputable def hyperboloidToPoincare : HyperboloidSpace E ≃ Metric.Poincare
           (1 + (p.toHyperboloid : ℝ × E).1)⁻¹ = 1 := by field_simp [h1t]
       rw [hc, one_smul]
   right_inv u := by
-    have hu : 0 < 1 - ‖u.toBall.1‖ ^ 2 := by
+    have hu : 0 < 1 - ‖u.toBall.val‖ ^ 2 := by
       simpa only [Metric.PoincareBall.val_toBall] using u.one_sub_norm_sq_pos
     apply Metric.PoincareBall.toBall.injective; apply Subtype.ext
     simp only [Metric.PoincareBall.toBall_ofBall, HyperboloidSpace.val_toHyperboloid_ofHyperboloid,
       smul_smul]
-    have hsum : 1 + (1 + ‖u.toBall.1‖ ^ 2) / (1 - ‖u.toBall.1‖ ^ 2) =
-        2 / (1 - ‖u.toBall.1‖ ^ 2) := by field_simp [hu.ne']; ring
+    have hsum : 1 + (1 + ‖u.toBall.val‖ ^ 2) / (1 - ‖u.toBall.val‖ ^ 2) =
+        2 / (1 - ‖u.toBall.val‖ ^ 2) := by field_simp [hu.ne']; ring
     rw [hsum, inv_mul_cancel₀ (by positivity), one_smul]
 
 @[simp, grind =] theorem val_hyperboloidToPoincare (p : HyperboloidSpace E) :
-    (hyperboloidToPoincare p).1 =
+    (hyperboloidToPoincare p).val =
       (1 + (p.toHyperboloid : ℝ × E).1)⁻¹ • (p.toHyperboloid : ℝ × E).2 := by
   simp [hyperboloidToPoincare]
 
 @[simp, grind =] theorem val_hyperboloidToPoincare_symm (u : Metric.PoincareBall E) :
     ((hyperboloidToPoincare.symm u).toHyperboloid : ℝ × E) =
-      ((1 + ‖u.toBall.1‖ ^ 2) / (1 - ‖u.toBall.1‖ ^ 2),
-        (2 / (1 - ‖u.toBall.1‖ ^ 2)) • u.toBall.1) := by simp [hyperboloidToPoincare]
+      ((1 + ‖u.toBall.val‖ ^ 2) / (1 - ‖u.toBall.val‖ ^ 2),
+        (2 / (1 - ‖u.toBall.val‖ ^ 2)) • u.toBall.val) := by simp [hyperboloidToPoincare]
 
 /-- The **Poincaré-to-Klein radial equivalence** `Φ_PK : Metric.PoincareBall E ≃ KleinBall E`,
 defined as `hyperboloidToPoincare.symm.trans hyperboloidToKlein`. -/
@@ -670,37 +677,38 @@ lemma poincareToKlein_def :
 
 /-- Explicit radial formula `Φ_PK(u) = (2 / (1 + ‖u‖²)) • u` for `TauCeti.poincareToKlein`. -/
 @[simp, grind =] theorem poincareToKlein_apply_eq (u : Metric.PoincareBall E) :
-    (poincareToKlein u).toBall.1 = (2 / (1 + ‖u.toBall.1‖ ^ 2)) • u.toBall.1 := by
-  have hu : 0 < 1 - ‖u.toBall.1‖ ^ 2 := by
+    (poincareToKlein u).toBall.val = (2 / (1 + ‖u.toBall.val‖ ^ 2)) • u.toBall.val := by
+  have hu : 0 < 1 - ‖u.toBall.val‖ ^ 2 := by
     simpa only [Metric.PoincareBall.val_toBall] using u.one_sub_norm_sq_pos
-  change (hyperboloidToKlein (hyperboloidToPoincare.symm u)).toBall.1 = _
+  change (hyperboloidToKlein (hyperboloidToPoincare.symm u)).toBall.val = _
   rw [val_hyperboloidToKlein, val_hyperboloidToPoincare_symm, smul_smul]
-  congr 1; field_simp [hu.ne', (by positivity : (1 + ‖u.toBall.1‖ ^ 2) ≠ 0)]
+  congr 1; field_simp [hu.ne', (by positivity : (1 + ‖u.toBall.val‖ ^ 2) ≠ 0)]
 
 /-- Explicit inverse formula `Φ_PK⁻¹(w) = (1 + √(1 - ‖w‖²))⁻¹ • w` for `TauCeti.poincareToKlein`. -/
 @[simp, grind =] theorem poincareToKlein_symm_apply_eq (w : KleinBall E) :
-    (poincareToKlein.symm w).1 =
-      (1 + Real.sqrt (1 - ‖w.toBall.1‖ ^ 2))⁻¹ • w.toBall.1 := by
-  have hs : 0 < Real.sqrt (1 - ‖w.toBall.1‖ ^ 2) := Real.sqrt_pos.mpr w.one_sub_norm_sq_pos
-  change (hyperboloidToPoincare (hyperboloidToKlein.symm w)).1 = _
+    (poincareToKlein.symm w).val =
+      (1 + Real.sqrt (1 - ‖w.toBall.val‖ ^ 2))⁻¹ • w.toBall.val := by
+  have hs : 0 < Real.sqrt (1 - ‖w.toBall.val‖ ^ 2) := Real.sqrt_pos.mpr w.one_sub_norm_sq_pos
+  change (hyperboloidToPoincare (hyperboloidToKlein.symm w)).val = _
   rw [val_hyperboloidToPoincare, val_hyperboloidToKlein_symm, smul_smul]
-  congr 1; field_simp [hs.ne', (by positivity : 1 + Real.sqrt (1 - ‖w.toBall.1‖ ^ 2) ≠ 0)]; ring
+  congr 1; field_simp [hs.ne', (by positivity : 1 + Real.sqrt (1 - ‖w.toBall.val‖ ^ 2) ≠ 0)]; ring
 
 private lemma dist_hyperboloidToPoincare_symm (u v : Metric.PoincareBall E) :
     dist (hyperboloidToPoincare.symm u) (hyperboloidToPoincare.symm v) = 2 * dist u v := by
-  have hu : 0 < 1 - ‖u.toBall.1‖ ^ 2 := by
+  have hu : 0 < 1 - ‖u.toBall.val‖ ^ 2 := by
     simpa only [Metric.PoincareBall.val_toBall] using u.one_sub_norm_sq_pos
-  have hv : 0 < 1 - ‖v.toBall.1‖ ^ 2 := by
+  have hv : 0 < 1 - ‖v.toBall.val‖ ^ 2 := by
     simpa only [Metric.PoincareBall.val_toBall] using v.one_sub_norm_sq_pos
   have hpair : -lorentzForm ((hyperboloidToPoincare.symm u).toHyperboloid : ℝ × E)
       (hyperboloidToPoincare.symm v).toHyperboloid =
-      1 + 2 * (‖u.toBall.1 - v.toBall.1‖ ^ 2 /
-        ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2))) := by
+      1 + 2 * (‖u.toBall.val - v.toBall.val‖ ^ 2 /
+        ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2))) := by
     rw [val_hyperboloidToPoincare_symm, val_hyperboloidToPoincare_symm, lorentzForm_apply,
       real_inner_smul_left, real_inner_smul_right, norm_sub_sq_real]
     field_simp [hu.ne', hv.ne']; ring
   have hsinh : Real.sinh (dist u v) ^ 2 =
-      ‖u.toBall.1 - v.toBall.1‖ ^ 2 / ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2)) := by
+      ‖u.toBall.val - v.toBall.val‖ ^ 2 / ((1 - ‖u.toBall.val‖ ^ 2) * (1 -
+          ‖v.toBall.val‖ ^ 2)) := by
     rw [Metric.PoincareBall.dist_eq, Real.sinh_arsinh, div_pow, dist_eq_norm,
       ← Metric.PoincareBall.val_toBall u, ← Metric.PoincareBall.val_toBall v,
       Real.sq_sqrt (by positivity)]

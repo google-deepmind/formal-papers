@@ -6,10 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.Lorentzian.Basic
-public import PaperLib.Geometry.PseudoRiemannian.Curvature
+public import PaperLib.Geometry.PseudoRiemannian.Conformal.WeylCurvature
 public import PaperLib.Geometry.PseudoRiemannian.Geodesic
-public import TauCeti.LinearAlgebra.BilinearForm.KulkarniNomizu
 
+import PaperLib.Geometry.PseudoRiemannian.Conformal.LanczosIdentity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.LinearAlgebra.QuadraticForm.Real
@@ -50,8 +50,13 @@ four-dimensional Lorentzian Petrov Type N geometry for smooth nondegenerate symm
 - `PseudoRiemannian.weylTensor_minkowskiMetric3_eq_zero`, `minkowskiMetric4`,
   `weylTensor_minkowskiMetric4_eq_zero`, `not_isPetrovTypeNAt_minkowskiMetric4`,
   `brinkmannMetric`, `isLorentzianMetric_brinkmannMetric`, `ricciTensor_brinkmannMetric_eq_zero`,
-  `weylTensor_brinkmannMetric_apply`, `weylTensor_brinkmannMetric_basis_witness`,
-  `isPetrovTypeN_brinkmannMetric`.
+  `weylTensor_brinkmannMetric_apply`, `isPetrovTypeN_brinkmannMetric`.
+
+## References
+
+* Konstantin Osetrin, Altair Filippov, Evgeny Osetrin, *Exact models of pure radiation in R^2
+  gravity for spatially homogeneous Shapovalov spacetimes type II*, arXiv:2012.08470 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,29 +167,8 @@ theorem exists_pseudoOrthonormalBasis {V : Type*} [AddCommGroup V] [Module ℝ V
     [FiniteDimensional ℝ V] {g : LinearMap.BilinForm ℝ V} (hg : g.IsSymm)
     (hnd : g.Nondegenerate) :
     ∃ (b : Module.Basis (Fin (Module.finrank ℝ V)) ℝ V) (ε : Fin (Module.finrank ℝ V) → ℝ),
-      (∀ i, ε i ^ 2 = 1) ∧ ∀ i j, g (b i) (b j) = if i = j then ε i else 0 := by
-  obtain ⟨v, hv⟩ := exists_orthogonal_basis (LinearMap.BilinForm.isSymm_iff.mp hg)
-  have hnonzero (i : Fin (Module.finrank ℝ V)) : g (v i) (v i) ≠ 0 :=
-    hv.not_isOrtho_basis_self_of_separatingLeft hnd.1 i
-  let w : Fin (Module.finrank ℝ V) → ℝ := fun i ↦ (Real.sqrt |g (v i) (v i)|)⁻¹
-  have hw (i : Fin (Module.finrank ℝ V)) : IsUnit (w i) :=
-    (inv_ne_zero (Real.sqrt_pos.mpr (abs_pos.mpr (hnonzero i))).ne').isUnit
-  let b := v.isUnitSMul hw
-  let ε : Fin (Module.finrank ℝ V) → ℝ := fun i ↦ g (b i) (b i)
-  have hdiag (i : Fin (Module.finrank ℝ V)) : ε i = g (v i) (v i) / |g (v i) (v i)| := by
-    simp only [ε, b, Module.Basis.isUnitSMul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      w]
-    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt (abs_nonneg _), inv_mul_eq_div]
-  refine ⟨b, ε, fun i ↦ ?_, fun i j ↦ ?_⟩
-  · rw [hdiag i]
-    rcases (hnonzero i).lt_or_gt with hlt | hgt
-    · rw [abs_of_neg hlt, div_neg, div_self (hnonzero i)]; norm_num
-    · rw [abs_of_pos hgt, div_self (hnonzero i)]; norm_num
-  · by_cases hij : i = j
-    · subst hij; simp [ε]
-    · simp only [hij, ↓reduceIte, b, Module.Basis.isUnitSMul_apply, map_smul,
-        LinearMap.smul_apply, smul_eq_mul]
-      rw [hv hij, mul_zero, mul_zero]
+      (∀ i, ε i ^ 2 = 1) ∧ ∀ i j, g (b i) (b j) = if i = j then ε i else 0 :=
+  exists_pseudoOrthonormal_basis hg hnd
 
 /-- **Metric trace of a Kulkarni–Nomizu product**: contracting the first and fourth arguments of
 `kulkarniNomizu P g` against a symmetric nondegenerate `g` yields
@@ -194,27 +178,9 @@ theorem metricTrace_kulkarniNomizu {K V : Type*} [Field K] [AddCommGroup V] [Mod
     (hnd : g.Nondegenerate) (P : LinearMap.BilinForm K V) (u v : V) :
     g.metricTrace hnd (((kulkarniNomizu P g).flip u).flip v) =
       ((Module.finrank K V : K) - 2) * P u v + g.metricTrace hnd P * g u v := by
-  have hsplit : (((kulkarniNomizu P g).flip u).flip v) =
-      g u v • P + P u v • g - (P.flip v).smulRight (g u) - (g.flip v).smulRight (P u) := by
-    ext w z
-    simp only [LinearMap.flip_apply, kulkarniNomizu_apply, LinearMap.sub_apply,
-      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.smulRight_apply,
-      LinearMap.BilinForm.flip_apply]
-    ring
-  have h1 : g.metricTrace hnd ((P.flip v).smulRight (g u)) = P u v := by
-    rw [metricTrace_smulRight]
-    have hsharp : g.metricSharp hnd (g u) = u :=
-      (eq_metricSharp_iff hnd u (g u)).2 (fun _ ↦ rfl) |>.symm
-    rw [hsharp, LinearMap.BilinForm.flip_apply]
-  have h2 : g.metricTrace hnd ((g.flip v).smulRight (P u)) = P u v := by
-    rw [metricTrace_smulRight_symm hg hnd]
-    have hsharp : g.metricSharp hnd (g.flip v) = v :=
-      (eq_metricSharp_iff hnd v (g.flip v)).2
-        (fun w ↦ by rw [LinearMap.BilinForm.flip_apply, hg.eq]) |>.symm
-    rw [hsharp]
-  rw [hsplit, metricTrace_sub, metricTrace_sub, metricTrace_add, metricTrace_smul,
-    metricTrace_smul, metricTrace_self, h1, h2]
-  ring
+  have _ := hg
+  rw [metricTrace_eq_sum_dualBasis _ hnd _ (Module.finBasis K V)]
+  exact sum_kulkarniNomizu_dualBasis g hnd P (Module.finBasis K V) u v
 
 end BilinForm
 
@@ -239,95 +205,84 @@ variable [T2Space M]
 
 /-- The `(0, 4)` **Riemann curvature tensor** of `(g, cov)` at `x`, following Lee's convention
 `Rm(u, v, w, z) = g(R(u, v)w, z)`. -/
-def riemannTensor (x : M) :
+@[expose] def riemannTensor (x : M) :
     TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ]
       TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ
-    (fun u v ↦ (g x).toBilinForm.compLeft (cov.curvatureTensor x u v))
-    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
+  ContMDiffNondegenerateMetric.riemannTensor g cov x
 
 theorem riemannTensor_def (x : M) :
     riemannTensor g cov x =
       LinearMap.mk₂ ℝ
         (fun u v ↦ (g x).toBilinForm.compLeft (cov.curvatureTensor x u v))
         (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-        (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp) := by rfl
+        (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp) :=
+  ContMDiffNondegenerateMetric.riemannTensor_def g cov x
 
 @[simp, grind =]
 theorem riemannTensor_apply (x : M) (u v w z : TangentSpace I x) :
-    riemannTensor g cov x u v w z = g x (cov.curvatureTensor x u v w) z := by rfl
+    riemannTensor g cov x u v w z = g x (cov.curvatureTensor x u v w) z :=
+  ContMDiffNondegenerateMetric.riemannTensor_apply g cov x u v w z
 
 /-- The lowered Riemann tensor is antisymmetric in its first pair of arguments. -/
 theorem riemannTensor_antisymm_first (x : M) (u v w z : TangentSpace I x) :
-    riemannTensor g cov x u v w z = -riemannTensor g cov x v u w z := by
-  rw [riemannTensor_apply, riemannTensor_apply, cov.curvatureTensor_antisymm x u v,
-    LinearMap.neg_apply, map_neg, neg_apply]
+    riemannTensor g cov x u v w z = -riemannTensor g cov x v u w z :=
+  ContMDiffNondegenerateMetric.riemannTensor_antisymm_first g cov x u v w z
 
 /-- For a torsion-free connection, the cyclic sum of the first three arguments of `riemannTensor`
 vanishes (first Bianchi identity). -/
 theorem riemannTensor_cyclic_eq_zero (ht : cov.torsion = 0)
     (x : M) (u v w z : TangentSpace I x) :
     riemannTensor g cov x u v w z + riemannTensor g cov x v w u z +
-      riemannTensor g cov x w u v z = 0 := by
-  simpa only [riemannTensor_apply, map_add, add_apply, map_zero, zero_apply] using
-    congrArg (fun q ↦ g x q z) (cov.curvatureTensor_cyclic_eq_zero ht x u v w)
+      riemannTensor g cov x w u v z = 0 :=
+  ContMDiffNondegenerateMetric.riemannTensor_cyclic_eq_zero g cov ht x u v w z
 
 /-- Basis-free Ricci contraction in terms of the `(0, 4)` Riemann tensor:
 `Ric(u, v) = tr_g((w, z) ↦ Rm(w, u, v, z))`. -/
 theorem ricciTensor_eq_metricTrace_riemannTensor (x : M) (u v : TangentSpace I x) :
     cov.ricciTensor x u v =
       (g x).toBilinForm.metricTrace (g.nondegenerate x)
-        (((riemannTensor g cov x).flip u).flip v) :=
-  ricciTensor_eq_metricTrace g cov x u v
+        (((riemannTensor g cov x).flip u).flip v) := by
+  have hflip : (((riemannTensor g cov x).flip u).flip v) =
+      (g x).toBilinForm.compLeft (((cov.curvatureTensor x).flip u).flip v) := by
+    ext a b
+    exact g.riemannTensor_apply cov x a u v b
+  rw [hflip]
+  exact ricciTensor_eq_metricTrace g cov x u v
 
 /-- Pseudo-orthonormal Ricci contraction in terms of `riemannTensor`:
 `Ric(u, v) = ∑ i, ε i * Rm(b i, u, v, b i)`. -/
 theorem ricciTensor_eq_sum_pseudoOrthonormal_riemannTensor {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) (ε : ι → ℝ) (hε : ∀ i, ε i ^ 2 = 1)
     (hb : ∀ i j, g x (b i) (b j) = if i = j then ε i else 0) (u v : TangentSpace I x) :
-    cov.ricciTensor x u v = ∑ i, ε i * riemannTensor g cov x (b i) u v (b i) :=
-  ricciTensor_eq_sum_pseudoOrthonormal g cov x b ε hε hb u v
+    cov.ricciTensor x u v = ∑ i, ε i * riemannTensor g cov x (b i) u v (b i) := by
+  simp_rw [riemannTensor_apply]
+  exact ricciTensor_eq_sum_pseudoOrthonormal g cov x b ε hε hb u v
 
 /-- The **Schouten tensor** `P = (n - 2)⁻¹ (Ric - (Scal / (2 (n - 1))) g)` of `(g, cov)` at `x`,
 where `n = finrank ℝ (TangentSpace I x)`. -/
-def schoutenTensor (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
-  ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 2)⁻¹ •
-    (cov.ricciTensor x - (g.scalarCurvature cov x /
-      (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1))) • (g x).toBilinForm)
+@[expose] def schoutenTensor (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
+  ContMDiffNondegenerateMetric.schoutenTensor g cov x
 
 theorem schoutenTensor_def (x : M) :
     schoutenTensor g cov x =
       ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 2)⁻¹ •
         (cov.ricciTensor x - (g.scalarCurvature cov x /
-          (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1))) • (g x).toBilinForm) := by
-  rfl
+          (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1))) • (g x).toBilinForm) :=
+  ContMDiffNondegenerateMetric.schoutenTensor_def g cov x
 
 @[simp, grind =]
 theorem schoutenTensor_apply (x : M) (u v : TangentSpace I x) :
     schoutenTensor g cov x u v =
       ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 2)⁻¹ *
         (cov.ricciTensor x u v - g.scalarCurvature cov x /
-          (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1)) * g x u v) := by
-  rfl
+          (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1)) * g x u v) :=
+  ContMDiffNondegenerateMetric.schoutenTensor_apply g cov x u v
 
 /-- Away from dimension `2`, the metric trace of the Schouten tensor equals `Scal / (2 (n - 1))`. -/
 theorem metricTrace_schoutenTensor (x : M) (hn : Module.finrank ℝ (TangentSpace I x) ≠ 2) :
     (g x).toBilinForm.metricTrace (g.nondegenerate x) (schoutenTensor g cov x) =
-      g.scalarCurvature cov x / (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1)) := by
-  rw [schoutenTensor_def, LinearMap.BilinForm.metricTrace_smul, LinearMap.BilinForm.metricTrace_sub,
-    LinearMap.BilinForm.metricTrace_smul, LinearMap.BilinForm.metricTrace_self,
-    ← scalarCurvature_def]
-  have hn2 : (Module.finrank ℝ (TangentSpace I x) : ℝ) - 2 ≠ 0 :=
-    sub_ne_zero.mpr (by exact_mod_cast hn)
-  by_cases hn1 : Module.finrank ℝ (TangentSpace I x) = 1
-  · have hs : g.scalarCurvature cov x = 0 :=
-      g.scalarCurvature_eq_zero_of_curvatureTensor_eq_zero cov x
-        (cov.curvatureTensor_eq_zero_of_finrank_le_one x hn1.le)
-    simp [hs]
-  · have hn1' : (Module.finrank ℝ (TangentSpace I x) : ℝ) - 1 ≠ 0 :=
-      sub_ne_zero.mpr (by exact_mod_cast hn1)
-    field_simp; ring
+      g.scalarCurvature cov x / (2 * ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 1)) :=
+  ContMDiffNondegenerateMetric.metricTrace_schoutenTensor g cov x hn
 
 /-- Away from dimension `2`, `Ric = (n - 2) P + tr_g(P) g`. -/
 theorem ricciTensor_eq_smul_schoutenTensor_add (x : M)
@@ -335,21 +290,13 @@ theorem ricciTensor_eq_smul_schoutenTensor_add (x : M)
     cov.ricciTensor x =
       ((Module.finrank ℝ (TangentSpace I x) : ℝ) - 2) • schoutenTensor g cov x +
         (g x).toBilinForm.metricTrace (g.nondegenerate x) (schoutenTensor g cov x) •
-          (g x).toBilinForm := by
-  have hn2 : (Module.finrank ℝ (TangentSpace I x) : ℝ) - 2 ≠ 0 :=
-    sub_ne_zero.mpr (by exact_mod_cast hn)
-  ext u v
-  rw [metricTrace_schoutenTensor g cov x hn]
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, schoutenTensor_apply,
-    ContinuousLinearMap.toBilinForm_apply, smul_eq_mul]
-  rw [← mul_assoc, mul_inv_cancel₀ hn2, one_mul, sub_add_cancel]
+          (g x).toBilinForm :=
+  ContMDiffNondegenerateMetric.ricciTensor_eq_smul_schoutenTensor_add g cov x hn
 
 /-- A point with zero curvature tensor has zero Schouten tensor. -/
 theorem schoutenTensor_eq_zero_of_curvatureTensor_eq_zero (x : M) (h : cov.curvatureTensor x = 0) :
-    schoutenTensor g cov x = 0 := by
-  ext u v
-  simp [cov.ricciTensor_eq_zero_of_curvatureTensor_eq_zero x h,
-    g.scalarCurvature_eq_zero_of_curvatureTensor_eq_zero cov x h]
+    schoutenTensor g cov x = 0 :=
+  ContMDiffNondegenerateMetric.schoutenTensor_eq_zero_of_curvatureTensor_eq_zero g cov x h
 
 /-- In dimension at least `3`, constant-curvature form `R(w, u)v = κ (g(u, v) w - g(w, v) u)`
 gives Schouten tensor `P = (κ / 2) g`. -/
@@ -380,18 +327,10 @@ theorem schoutenTensor_eq_of_curvatureTensor_eq_smul (x : M) (κ : ℝ)
   field_simp; ring
 
 /-- The **Weyl conformal curvature tensor** `W = Rm - P ⊙ g` of `(g, cov)` at `x`. -/
-def weylTensor (x : M) :
+@[expose] def weylTensor (x : M) :
     TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ]
       TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ
-    (fun u v ↦ riemannTensor g cov x u v -
-      LinearMap.BilinForm.kulkarniNomizu (schoutenTensor g cov x) (g x).toBilinForm u v)
-    (fun _ _ _ ↦ by ext; simp only [map_add, LinearMap.add_apply, LinearMap.sub_apply]; ring)
-    (fun _ _ _ ↦ by
-      ext; simp only [map_smul, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul]; ring)
-    (fun _ _ _ ↦ by ext; simp only [map_add, LinearMap.add_apply, LinearMap.sub_apply]; ring)
-    (fun _ _ _ ↦ by
-      ext; simp only [map_smul, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul]; ring)
+  ContMDiffNondegenerateMetric.weylTensor g cov x
 
 theorem weylTensor_def (x : M) :
     weylTensor g cov x =
@@ -405,40 +344,28 @@ theorem weylTensor_def (x : M) :
         (fun _ _ _ ↦ by
           ext; simp only [map_smul, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul]
           ring) := by
-  rfl
+  ext u v w z
+  exact g.weylTensor_apply cov x u v w z
 
 @[simp, grind =]
 theorem weylTensor_apply (x : M) (u v w z : TangentSpace I x) :
     weylTensor g cov x u v w z =
       riemannTensor g cov x u v w z -
-        LinearMap.BilinForm.kulkarniNomizu (schoutenTensor g cov x) (g x).toBilinForm u v w z := by
-  rfl
+        LinearMap.BilinForm.kulkarniNomizu (schoutenTensor g cov x) (g x).toBilinForm u v w z :=
+  ContMDiffNondegenerateMetric.weylTensor_apply g cov x u v w z
 
 /-- The Weyl tensor is antisymmetric in its first pair of arguments. -/
 theorem weylTensor_antisymm_first (x : M) (u v w z : TangentSpace I x) :
-    weylTensor g cov x u v w z = -weylTensor g cov x v u w z := by
-  rw [weylTensor_apply, weylTensor_apply, riemannTensor_antisymm_first g cov x u v,
-    LinearMap.BilinForm.kulkarniNomizu_antisymm_first]
-  ring
+    weylTensor g cov x u v w z = -weylTensor g cov x v u w z :=
+  ContMDiffNondegenerateMetric.weylTensor_antisymm_first g cov x u v w z
 
 /-- Away from dimension `2`, the Weyl tensor is basis-freely trace-free:
 `tr_g((w, z) ↦ W(w, u, v, z)) = 0`. -/
 theorem metricTrace_weylTensor_eq_zero (x : M) (hn : Module.finrank ℝ (TangentSpace I x) ≠ 2)
     (u v : TangentSpace I x) :
     (g x).toBilinForm.metricTrace (g.nondegenerate x)
-      (((weylTensor g cov x).flip u).flip v) = 0 := by
-  have hsplit : (((weylTensor g cov x).flip u).flip v) =
-      (((riemannTensor g cov x).flip u).flip v) -
-        (((LinearMap.BilinForm.kulkarniNomizu (schoutenTensor g cov x)
-          (g x).toBilinForm).flip u).flip v) := by
-    ext w z; rfl
-  have hmk := LinearMap.BilinForm.metricTrace_kulkarniNomizu (g.symm x) (g.nondegenerate x)
-    (schoutenTensor g cov x) u v
-  rw [hsplit, LinearMap.BilinForm.metricTrace_sub, ← ricciTensor_eq_metricTrace_riemannTensor g cov,
-    hmk, ricciTensor_eq_smul_schoutenTensor_add g cov x hn]
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply,
-    smul_eq_mul]
-  ring
+      (((weylTensor g cov x).flip u).flip v) = 0 :=
+  ContMDiffNondegenerateMetric.metricTrace_weylTensor_eq_zero g cov x hn u v
 
 /-- Away from dimension `2`, the Weyl tensor is trace-free in any pseudo-orthonormal basis:
 `∑ i, ε i * W(b i, u, v, b i) = 0`. -/
@@ -447,31 +374,21 @@ theorem sum_pseudoOrthonormal_weylTensor_eq_zero {ι : Type*} [Fintype ι] [Deci
     (b : Module.Basis ι ℝ (TangentSpace I x)) (ε : ι → ℝ) (hε : ∀ i, ε i ^ 2 = 1)
     (hb : ∀ i j, g x (b i) (b j) = if i = j then ε i else 0) (u v : TangentSpace I x) :
     ∑ i, ε i * weylTensor g cov x (b i) u v (b i) = 0 := by
-  have h := metricTrace_weylTensor_eq_zero g cov x hn u v
+  have h := ContMDiffNondegenerateMetric.metricTrace_weylTensor_eq_zero g cov x hn u v
   rw [LinearMap.BilinForm.metricTrace_eq_sum_pseudoOrthonormal _ (g.nondegenerate x) _ b ε hε
     (fun i j ↦ by simpa only [ContinuousLinearMap.toBilinForm_apply] using hb i j)] at h
   exact h
 
 /-- A point with zero curvature tensor has zero Weyl tensor, in every dimension. -/
 theorem weylTensor_eq_zero_of_curvatureTensor_eq_zero (x : M) (h : cov.curvatureTensor x = 0) :
-    weylTensor g cov x = 0 := by
-  have hp := schoutenTensor_eq_zero_of_curvatureTensor_eq_zero g cov x h
-  ext u v w z
-  simp [h, hp]
+    weylTensor g cov x = 0 :=
+  ContMDiffNondegenerateMetric.weylTensor_eq_zero_of_curvatureTensor_eq_zero g cov x h
 
 /-- The curvature tensor vanishes at `x` iff both the Weyl and Schouten tensors vanish at `x`,
 using nondegeneracy of `g x`. -/
 theorem curvatureTensor_eq_zero_iff_weylTensor_eq_zero_and_schoutenTensor_eq_zero (x : M) :
-    cov.curvatureTensor x = 0 ↔ weylTensor g cov x = 0 ∧ schoutenTensor g cov x = 0 := by
-  refine ⟨fun h ↦ ⟨weylTensor_eq_zero_of_curvatureTensor_eq_zero g cov x h,
-    schoutenTensor_eq_zero_of_curvatureTensor_eq_zero g cov x h⟩, fun ⟨hW, hP⟩ ↦ ?_⟩
-  ext u v w
-  rw [LinearMap.zero_apply, LinearMap.zero_apply, LinearMap.zero_apply]
-  refine (g.nondegenerate x).1 (cov.curvatureTensor x u v w) fun z ↦ ?_
-  have hw := congrArg (fun T ↦ T u v w z) hW
-  simp only [weylTensor_apply, riemannTensor_apply, hP, map_zero, LinearMap.zero_apply,
-    sub_zero] at hw
-  exact hw
+    cov.curvatureTensor x = 0 ↔ weylTensor g cov x = 0 ∧ schoutenTensor g cov x = 0 :=
+  g.curvatureTensor_eq_zero_iff_weylTensor_eq_zero_and_schoutenTensor_eq_zero cov x
 
 /-- On a manifold of tangent dimension at most `1`, the Weyl tensor of every smooth connection
 vanishes. -/
@@ -511,53 +428,42 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 arguments. -/
 theorem riemannTensor_antisymm_last (hcov : g.IsMetricCompatible cov)
     (x : M) (u v w z : TangentSpace I x) :
-    riemannTensor g cov x u v w z = -riemannTensor g cov x u v z w := by
-  simpa only [riemannTensor_apply, g.apply_comm x w] using
-    hcov.apply_curvatureTensor_eq_neg x u v w z
+    riemannTensor g cov x u v w z = -riemannTensor g cov x u v z w :=
+  hcov.riemannTensor_antisymm_last x u v w z
 
 /-- For a metric-compatible torsion-free connection, `riemannTensor` is invariant under
 interchanging the two pairs of arguments. -/
 theorem riemannTensor_swap_pairs (hcov : g.IsMetricCompatible cov)
     (ht : cov.torsion = 0) (x : M) (u v w z : TangentSpace I x) :
     riemannTensor g cov x u v w z = riemannTensor g cov x w z u v :=
-  hcov.apply_curvatureTensor_swap_pairs ht x u v w z
+  hcov.riemannTensor_swap_pairs ht x u v w z
 
 /-- For a metric-compatible torsion-free connection, the Schouten tensor is symmetric. -/
 theorem schoutenTensor_isSymm (hcov : g.IsMetricCompatible cov)
     (ht : cov.torsion = 0) (x : M) : (schoutenTensor g cov x).IsSymm :=
-  ⟨fun u v ↦ by
-    rw [schoutenTensor_apply, schoutenTensor_apply, hcov.ricciTensor_comm ht x u v,
-      g.apply_comm x u v]⟩
+  hcov.schoutenTensor_isSymm ht x
 
 /-- For a metric-compatible connection, the Weyl tensor is antisymmetric in its last pair of
 arguments. -/
 theorem weylTensor_antisymm_last (hcov : g.IsMetricCompatible cov)
     (x : M) (u v w z : TangentSpace I x) :
-    weylTensor g cov x u v w z = -weylTensor g cov x u v z w := by
-  rw [weylTensor_apply, weylTensor_apply, riemannTensor_antisymm_last hcov x u v w z,
-    LinearMap.BilinForm.kulkarniNomizu_antisymm_last]
-  ring
+    weylTensor g cov x u v w z = -weylTensor g cov x u v z w :=
+  hcov.weylTensor_antisymm_last x u v w z
 
 /-- For a metric-compatible torsion-free connection, the cyclic sum of the first three arguments of
 the Weyl tensor vanishes. -/
 theorem weylTensor_cyclic_eq_zero (hcov : g.IsMetricCompatible cov)
     (ht : cov.torsion = 0) (x : M) (u v w z : TangentSpace I x) :
     weylTensor g cov x u v w z + weylTensor g cov x v w u z +
-      weylTensor g cov x w u v z = 0 := by
-  have hP := schoutenTensor_isSymm hcov ht x
-  have hR := riemannTensor_cyclic_eq_zero g cov ht x u v w z
-  have hK := hP.kulkarniNomizu_cyclic_eq_zero (g.symm x) u v w z
-  simp only [weylTensor_apply]
-  linear_combination hR - hK
+      weylTensor g cov x w u v z = 0 :=
+  hcov.weylTensor_cyclic_eq_zero ht x u v w z
 
 /-- For a metric-compatible torsion-free connection, the Weyl tensor is invariant under
 interchanging its two pairs of arguments. -/
 theorem weylTensor_swap_pairs (hcov : g.IsMetricCompatible cov)
     (ht : cov.torsion = 0) (x : M) (u v w z : TangentSpace I x) :
-    weylTensor g cov x u v w z = weylTensor g cov x w z u v := by
-  have hP := schoutenTensor_isSymm hcov ht x
-  rw [weylTensor_apply, weylTensor_apply, riemannTensor_swap_pairs hcov ht x u v w z,
-    hP.kulkarniNomizu_swap_pairs (g.symm x)]
+    weylTensor g cov x u v w z = weylTensor g cov x w z u v :=
+  hcov.weylTensor_swap_pairs ht x u v w z
 
 /-- **Three-dimensional Weyl vanishing (indefinite signature)**: in dimension `3`, the Weyl tensor
 of any metric-compatible connection vanishes identically. -/
@@ -611,7 +517,7 @@ theorem weylTensor_eq_zero_of_nonnull_annihilator
     have hkt : B k t = 0 := hperp ⟨t, htK⟩
     simp only [map_add, map_smul, smul_eq_mul]; rw [hkv, hkt]; ring
   obtain ⟨bK, εK, hεK, hbK⟩ :=
-    LinearMap.BilinForm.exists_pseudoOrthonormalBasis ⟨fun a b ↦ (g.symm x).eq a.1 b.1⟩ hgK_nd
+    LinearMap.BilinForm.exists_pseudoOrthonormalBasis ⟨fun a b ↦ (g.symm x).eq a.val b.val⟩ hgK_nd
   let σK : Fin (Module.finrank ℝ K) ≃ Fin 3 :=
     Fintype.equivFinOfCardEq (by simp [hfin_K])
   let bK' : Module.Basis (Fin 3) ℝ K := bK.reindex σK
@@ -643,12 +549,12 @@ theorem weylTensor_eq_zero_of_nonnull_annihilator
     · simp [u4, ε0]
     · simp only [u4, Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero j').symm, ↓reduceIte, e0,
         map_smul]
-      have hp : B v (bK' j') = 0 := (bK' j').2 v (Submodule.mem_span_singleton_self v)
+      have hp : B v (bK' j') = 0 := (bK' j').property v (Submodule.mem_span_singleton_self v)
       change w0 * B v (bK' j') = 0; rw [hp, mul_zero]
     · simp only [u4, Fin.cons_succ, Fin.cons_zero, Fin.succ_ne_zero, ↓reduceIte, e0, map_smul,
         smul_eq_mul]
       have hp : B (bK' i') v = 0 :=
-        (g.symm x).eq v _ ▸ (bK' i').2 v (Submodule.mem_span_singleton_self v)
+        (g.symm x).eq v _ ▸ (bK' i').property v (Submodule.mem_span_singleton_self v)
       change w0 * B (bK' i') v = 0; rw [hp, mul_zero]
     · simp only [u4, Fin.cons_succ, Fin.succ_inj]
       exact hbK' i' j'
@@ -727,8 +633,6 @@ end PseudoRiemannian
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-open PseudoRiemannian
-
 section PetrovTypeN
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -741,18 +645,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- `(g, cov)` is **Petrov Type N at `x`** if the Weyl tensor at `x` is nonzero and admits a
 nonzero null vector `k` (a quadruple principal null direction) annihilating `W(k, ·, ·, ·)`. -/
 def IsPetrovTypeNAt (x : M) : Prop :=
-  weylTensor g cov x ≠ 0 ∧
-    ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧ ∀ u v w, weylTensor g cov x k u v w = 0
+  g.weylTensor cov x ≠ 0 ∧
+    ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧ ∀ u v w, g.weylTensor cov x k u v w = 0
 
 theorem isPetrovTypeNAt_def (x : M) :
-    g.IsPetrovTypeNAt cov x ↔ weylTensor g cov x ≠ 0 ∧
-      ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧ ∀ u v w, weylTensor g cov x k u v w = 0 :=
+    g.IsPetrovTypeNAt cov x ↔ g.weylTensor cov x ≠ 0 ∧
+      ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧
+        ∀ u v w, g.weylTensor cov x k u v w = 0 :=
   Iff.rfl
 
 @[simp, grind =]
 theorem isPetrovTypeNAt_iff (x : M) :
-    g.IsPetrovTypeNAt cov x ↔ weylTensor g cov x ≠ 0 ∧
-      ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧ ∀ u v w, weylTensor g cov x k u v w = 0 :=
+    g.IsPetrovTypeNAt cov x ↔ g.weylTensor cov x ≠ 0 ∧
+      ∃ k : TangentSpace I x, k ≠ 0 ∧ g x k k = 0 ∧
+        ∀ u v w, g.weylTensor cov x k u v w = 0 :=
   Iff.rfl
 
 /-- `(g, cov)` is everywhere **Petrov Type N** on `M` if it is Petrov Type N at every `x : M`. -/
@@ -766,7 +672,7 @@ theorem isPetrovTypeN_iff : g.IsPetrovTypeN cov ↔ ∀ x : M, g.IsPetrovTypeNAt
 variable {g cov}
 
 theorem IsPetrovTypeNAt.weylTensor_ne_zero {x : M} (h : g.IsPetrovTypeNAt cov x) :
-    weylTensor g cov x ≠ 0 := h.1
+    g.weylTensor cov x ≠ 0 := h.1
 
 omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 private theorem pos_of_ortho_timelike_at {n : ℕ} {x : M}
@@ -826,9 +732,9 @@ theorem IsPetrovTypeNAt.exists_smul_eq_of_isLorentzian
     (hN : g.IsPetrovTypeNAt cov x) {n : ℕ} (hsig : g.signature x = (n, 1))
     (hdim : Module.finrank ℝ (TangentSpace I x) = 4)
     {k₁ k₂ : TangentSpace I x} (hk₁0 : k₁ ≠ 0) (hk₁ : g x k₁ k₁ = 0)
-    (hW₁ : ∀ u v w, weylTensor g cov x k₁ u v w = 0)
+    (hW₁ : ∀ u v w, g.weylTensor cov x k₁ u v w = 0)
     (hk₂0 : k₂ ≠ 0) (hk₂ : g x k₂ k₂ = 0)
-    (hW₂ : ∀ u v w, weylTensor g cov x k₂ u v w = 0) :
+    (hW₂ : ∀ u v w, g.weylTensor cov x k₂ u v w = 0) :
     ∃ c : ℝ, c ≠ 0 ∧ k₂ = c • k₁ := by
   by_cases hpair : g x k₁ k₂ = 0
   · have hsig1 : sigNeg (g x).toBilinForm.toQuadraticMap = 1 := by
@@ -861,10 +767,12 @@ theorem IsPetrovTypeNAt.exists_smul_eq_of_isLorentzian
       have hexp : g x (k₁ + k₂) (k₁ + k₂) = 2 * g x k₁ k₂ := by
         simp only [map_add, add_apply, hk₁, hk₂, g.apply_comm x k₂ k₁]; ring
       rw [hexp]; exact mul_ne_zero two_ne_zero hpair
-    have hW_sum : ∀ u v w, weylTensor g cov x (k₁ + k₂) u v w = 0 := fun u v w ↦ by
-      simp only [map_add, LinearMap.add_apply, hW₁ u v w, hW₂ u v w, add_zero]
+    have hW_sum : ∀ u v w, PseudoRiemannian.weylTensor g cov x (k₁ + k₂) u v w = 0 :=
+      fun u v w ↦ by
+        simp only [PseudoRiemannian.weylTensor, map_add, LinearMap.add_apply, hW₁ u v w,
+          hW₂ u v w, add_zero]
     exact hN.weylTensor_ne_zero
-      (weylTensor_eq_zero_of_nonnull_annihilator hcov ht x hdim hnonnull hW_sum)
+      (PseudoRiemannian.weylTensor_eq_zero_of_nonnull_annihilator hcov ht x hdim hnonnull hW_sum)
 
 end PetrovTypeN
 
@@ -875,14 +783,6 @@ end TauCeti.Manifold.ContMDiffNondegenerateMetric
 namespace PseudoRiemannian
 
 open TauCeti TauCeti.Manifold
-
-local instance instContMDiffCovariantDerivativeWeylLeviCivita
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) :
-    ContMDiffCovariantDerivative g.leviCivitaConnection ∞ :=
-  g.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl
 
 section FlatWitnesses
 
@@ -1020,7 +920,7 @@ end FlatWitnesses
 section BrinkmannWitness
 
 /-- Coordinate projection on `Fin 4 → ℝ`. -/
-def projF4 (i : Fin 4) : (Fin 4 → ℝ) →L[ℝ] ℝ :=
+@[expose] def projF4 (i : Fin 4) : (Fin 4 → ℝ) →L[ℝ] ℝ :=
   ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 ↦ ℝ) i
 
 @[simp]
@@ -1151,7 +1051,7 @@ theorem isLorentzianMetric_brinkmannMetric : IsLorentzianMetric 3 brinkmannMetri
   · rw [ContMDiffNondegenerateMetric.signature_snd]; exact hsig.2
 
 /-- Coordinate Christoffel symbols `Γ_x(u, v)` of the 4D Brinkmann pp-wave metric. -/
-def brinkmannGamma (x u v : Fin 4 → ℝ) : Fin 4 → ℝ :=
+@[expose] def brinkmannGamma (x u v : Fin 4 → ℝ) : Fin 4 → ℝ :=
   ![0, (x 2 * u 2 - x 3 * u 3) * v 0 + (x 2 * v 2 - x 3 * v 3) * u 0,
     -(x 2 * u 0 * v 0), x 3 * u 0 * v 0]
 
@@ -1414,7 +1314,7 @@ theorem weylTensor_brinkmannMetric_apply (x : Fin 4 → ℝ)
   ring
 
 /-- Nonvanishing Weyl component witness: `W(e₀, e₂, e₂, e₀) = -1 ≠ 0` at every point `x`. -/
-theorem weylTensor_brinkmannMetric_basis_witness (x : Fin 4 → ℝ) :
+private theorem weylTensor_brinkmannMetric_basis_witness (x : Fin 4 → ℝ) :
     let e (i : Fin 4) : TangentSpace 𝓘(ℝ, Fin 4 → ℝ) x :=
       (tangentSpaceCastModel 𝓘(ℝ, Fin 4 → ℝ) x).symm (Pi.single i 1)
     weylTensor brinkmannMetric brinkmannMetric.leviCivitaConnection x

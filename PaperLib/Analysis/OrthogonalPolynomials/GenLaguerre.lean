@@ -1,21 +1,24 @@
 module
 
-public import PaperLib.Probability.RandomMatrixUniversality.BBP.LaguerrePoly
 public import PaperLib.Analysis.OrthogonalPolynomials.Laguerre
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Binomial
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Generalized Laguerre Polynomials
 
 This module defines the generalized Laguerre polynomials `Polynomial.genLaguerre K α n` in `K[X]`
-over any characteristic-zero field `K` and parameter `α : K`, proves explicit bridges to the
-classical Laguerre polynomials `PaperLib.Polynomial.laguerre` (`α = 0`) and the integer-parameter
-associated
-Laguerre polynomials `ProbabilityTheory.laguerrePolynomial` (`α = (d : ℝ)`), establishes their
+over any characteristic-zero field `K` and parameter `α : K`, proves an explicit bridge to the
+classical Laguerre polynomials `PaperLib.Polynomial.laguerre` (`α = 0`), establishes their
 derivative shift, ladder identity, and second-order differential equation, proves that for real
 `α > -1` all `n` roots are real, strictly positive, and simple via Rodrigues--Rolle induction, and
 develops the ordered-zero and reciprocal-root polynomial APIs.
@@ -28,8 +31,7 @@ develops the ordered-zero and reciprocal-root polynomial APIs.
   `Polynomial.natDegree_genLaguerre`, `Polynomial.leadingCoeff_genLaguerre`,
   `Polynomial.genLaguerre_ne_zero`, `Polynomial.map_genLaguerre`: definition, coefficients, low
   degrees, exact degree, leading coefficient, and functoriality.
-* `Polynomial.genLaguerre_zero_param`, `Polynomial.genLaguerre_natCast_eq_laguerrePolynomial`:
-  bridges to `PaperLib.Polynomial.laguerre` and `ProbabilityTheory.laguerrePolynomial`.
+* `Polynomial.genLaguerre_zero_param`: bridge to `PaperLib.Polynomial.laguerre`.
 * `Polynomial.derivative_genLaguerre_succ`, `Polynomial.X_mul_derivative_genLaguerre_add_mul`,
   `Polynomial.genLaguerre_ode`: derivative shift, Rodrigues ladder identity, and Laguerre ODE.
 * `Polynomial.splits_genLaguerre`, `Polynomial.nodup_roots_genLaguerre`,
@@ -55,10 +57,9 @@ develops the ordered-zero and reciprocal-root polynomial APIs.
   `Polynomial.pos_of_mem_roots_genLaguerreReciprocalPoly`,
   `Polynomial.mem_roots_genLaguerreReciprocalPoly_iff`: monic reciprocal-root polynomial whose
   roots are the reciprocals of the generalized Laguerre zeros.
-* `Polynomial.genLaguerre_witness_one`: non-vacuity witness at `n = 1`.
 -/
 
-@[expose] public section
+public section
 
 open PaperLib.Polynomial
 
@@ -82,7 +83,7 @@ noncomputable def genLaguerre (α : K) (n : ℕ) : K[X] :=
 theorem genLaguerre_def (α : K) (n : ℕ) :
     genLaguerre K α n =
       ∑ k ∈ range (n + 1), C ((-1 : K) ^ k * Ring.choose (α + n) (n - k) / (k ! : K)) * X ^ k :=
-  rfl
+  by rfl
 
 /-- Closed-form `k`-th coefficient of `genLaguerre K α n`. -/
 @[simp, grind =]
@@ -174,18 +175,6 @@ theorem map_genLaguerre {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero
   · rw [ite_eq_left hk, ite_eq_left hk, map_div₀, map_mul, map_pow, map_neg, map_one,
       Ring.map_choose, map_add, map_natCast, map_natCast]
   · rw [ite_eq_right hk, ite_eq_right hk, map_zero]
-
-/-- Bridge to integer-parameter associated Laguerre polynomials
-`ProbabilityTheory.laguerrePolynomial`:
-`genLaguerre ℝ (d : ℝ) n = ProbabilityTheory.laguerrePolynomial d n`. -/
-theorem genLaguerre_natCast_eq_laguerrePolynomial (d n : ℕ) :
-    genLaguerre ℝ (d : ℝ) n = ProbabilityTheory.laguerrePolynomial d n := by
-  ext k
-  rw [coeff_genLaguerre, ProbabilityTheory.coeff_laguerrePolynomial]
-  by_cases hk : k ≤ n
-  · rw [ite_eq_left hk, ite_eq_left hk,
-      show (d : ℝ) + (n : ℝ) = ((n + d : ℕ) : ℝ) by push_cast; ring, Ring.choose_natCast]
-  · rw [ite_eq_right hk, ite_eq_right hk]
 
 /-! ### Section 2: Derivative Shift, Ladder Identity, and Laguerre ODE -/
 
@@ -577,7 +566,7 @@ theorem genLaguerreZero_def (α : ℝ) (n : ℕ) (k : Fin n) :
       if h : (genLaguerre ℝ α n).roots.toFinset.card = n then
         (genLaguerre ℝ α n).roots.toFinset.orderEmbOfFin h k
       else 0 :=
-  rfl
+  by rfl
 
 /-- The smallest real zero of `genLaguerre ℝ α n` for `0 < n` (and `0` for `n = 0`). -/
 noncomputable def genLaguerreSmallestZero (α : ℝ) (n : ℕ) : ℝ :=
@@ -586,7 +575,7 @@ noncomputable def genLaguerreSmallestZero (α : ℝ) (n : ℕ) : ℝ :=
 /-- Definitional expansion of `Polynomial.genLaguerreSmallestZero`. -/
 theorem genLaguerreSmallestZero_def (α : ℝ) (n : ℕ) :
     genLaguerreSmallestZero α n = if h : 0 < n then genLaguerreZero α n ⟨0, h⟩ else 0 :=
-  rfl
+  by rfl
 
 /-- For `-1 < α`, `genLaguerreZero α n` is strictly increasing on `Fin n`. -/
 theorem strictMono_genLaguerreZero {α : ℝ} (hα : -1 < α) (n : ℕ) :
@@ -667,7 +656,7 @@ noncomputable def genLaguerreReciprocalCoeff (α : ℝ) (n i : ℕ) : ℝ :=
 /-- Definitional expansion of `Polynomial.genLaguerreReciprocalCoeff`. -/
 theorem genLaguerreReciprocalCoeff_def (α : ℝ) (n i : ℕ) :
     genLaguerreReciprocalCoeff α n i = (n.choose i : ℝ) / (ascPochhammer ℝ i).eval (α + 1) :=
-  rfl
+  by rfl
 
 @[simp]
 theorem genLaguerreReciprocalCoeff_zero (α : ℝ) (n : ℕ) :
@@ -684,7 +673,7 @@ noncomputable def genLaguerreReciprocalPoly (α : ℝ) (n : ℕ) : ℝ[X] :=
 theorem genLaguerreReciprocalPoly_def (α : ℝ) (n : ℕ) :
     genLaguerreReciprocalPoly α n =
       ∑ i ∈ range (n + 1), C ((-1 : ℝ) ^ i * genLaguerreReciprocalCoeff α n i) * X ^ (n - i) :=
-  rfl
+  by rfl
 
 /-- The reciprocal zero `(genLaguerreZero α n k)⁻¹`. -/
 noncomputable def genLaguerreReciprocalZero (α : ℝ) (n : ℕ) (k : Fin n) : ℝ :=
@@ -693,7 +682,7 @@ noncomputable def genLaguerreReciprocalZero (α : ℝ) (n : ℕ) (k : Fin n) : �
 /-- Definitional expansion of `Polynomial.genLaguerreReciprocalZero`. -/
 theorem genLaguerreReciprocalZero_def (α : ℝ) (n : ℕ) (k : Fin n) :
     genLaguerreReciprocalZero α n k = (genLaguerreZero α n k)⁻¹ :=
-  rfl
+  by rfl
 
 /-- Coefficient of `X ^ (n - i)` in `genLaguerreReciprocalPoly α n` for `i ≤ n`. -/
 theorem coeff_genLaguerreReciprocalPoly_sub (α : ℝ) {n i : ℕ} (hi : i ≤ n) :
@@ -874,7 +863,7 @@ theorem nodup_roots_genLaguerreReciprocalPoly {α : ℝ} (hα : -1 < α) (n : �
 
 /-- Non-vacuity witness at `n = 1` and `α = 1`: `L_1^{(1)}(X) = 2 - X`, its unique zero is `2 > 0`,
 and its monic reciprocal-root polynomial is `X - 1 / 2` with root `1 / 2`. -/
-theorem genLaguerre_witness_one :
+example :
     genLaguerre ℝ 1 1 = C 2 - X ∧
       genLaguerreSmallestZero 1 1 = 2 ∧
       genLaguerreReciprocalPoly 1 1 = X - C (1 / 2 : ℝ) := by

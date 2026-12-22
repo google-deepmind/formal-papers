@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import PaperLib.NumericalAnalysis.FiniteDifference.HermiteInterpolation
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -60,6 +61,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   144–157 (1946), `doi:10.1090/s0002-9904-1946-08526-2`.
 * R. J. LeVeque, *Finite Difference Methods for Ordinary and Partial Differential Equations*,
   SIAM (2007), `doi:10.1137/1.9780898717839`.
+* Xianyi Zeng, *On the Stability Barrier of Hermite Type Discretizations of Advection
+  Equations*, arXiv:2505.05792 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

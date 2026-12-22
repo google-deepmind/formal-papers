@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -384,7 +385,8 @@ theorem isInUnitDiskHardy_def (F : ℂ → E) : IsInUnitDiskHardy F ↔
     IntegrableOn (fun θ : ℝ ↦ ‖F (unitCircleParam θ)‖ ^ 2) (Ioc 0 (2 * π)) volume ∧
     Tendsto (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..(2 * π),
         ‖F ((r : ℂ) * unitCircleParam θ) - F (unitCircleParam θ)‖ ^ 2) (𝓝[<] 1) (𝓝 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.differentiableOn, h.exists_norm_sq_bound, h.aestronglyMeasurable,
+    h.integrableOn_norm_sq, h.tendsto_radial_L2⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 private lemma radial_cont {F : ℂ → E} (hd : DifferentiableOn ℂ F openUnitDisk)
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :

@@ -61,7 +61,82 @@ public section
 
 namespace PaperLib.QueryComplexity
 
-open Cslib Cslib.BitString Cslib.Quantum Finset
+open ExactQuantumQuery Finset
+
+private lemma weight_le_length {n : ℕ} (x : BitString n) : weight x ≤ n := by
+  simpa [weight] using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i => x i = true)
+
+private lemma weight_not {n : ℕ} (x : BitString n) :
+    weight (fun i => !x i) = n - weight x := by
+  have hsum : weight (fun i => !x i) + weight x = n := by
+    unfold weight
+    rw [← Finset.card_union_of_disjoint]
+    · convert Finset.card_fin n
+      ext i; cases x i <;> simp
+    · rw [Finset.disjoint_filter]; intro i _ h1 h2; simp [h2] at h1
+  omega
+
+private theorem const_bitVal_mem_lowDegree {k : ℕ} (b : Bool) :
+    (fun _ : BitString k => bitVal ℂ b) ∈ lowDegree ℂ (Fin k) 1 := by
+  convert bitVal_subcube_mem_lowDegree Fin.castSuccEmb (fun _ => b) (Fin.last k) using 1
+  funext z
+  simp
+
+private theorem bitVal_fin_mem_lowDegree {k : ℕ} (j : Fin k) :
+    (fun z : BitString k => bitVal ℂ (z j)) ∈ lowDegree ℂ (Fin k) 1 := by
+  convert bitVal_subcube_mem_lowDegree (Function.Embedding.refl (Fin k)) (fun _ => false) j using 1
+  funext z
+  have hmem : j ∈ Set.range (Function.Embedding.refl (Fin k)) := ⟨j, rfl⟩
+  have hidx : (Equiv.ofInjective (Function.Embedding.refl (Fin k))
+      (Function.Embedding.refl (Fin k)).injective).symm ⟨j, hmem⟩ = j := by
+    have := (Equiv.ofInjective (Function.Embedding.refl (Fin k))
+      (Function.Embedding.refl (Fin k)).injective).apply_symm_apply ⟨j, hmem⟩
+    exact congrArg Subtype.val this
+  simp [hmem, hidx]
+
+private theorem exists_unitary_extension_single {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] (j : κ ↪ ι)
+    (L : EuclideanSpace ℂ κ →ₗᵢ[ℂ] EuclideanSpace ℂ ι) :
+    ∃ U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι,
+      ∀ k : κ, U (EuclideanSpace.single (j k) 1) = L (EuclideanSpace.single k 1) := by
+  classical
+  set v : ι → EuclideanSpace ℂ ι := fun p =>
+    if h : p ∈ Set.range j then
+      L (EuclideanSpace.single ((Equiv.ofInjective j j.injective).symm ⟨p, h⟩) 1)
+    else 0
+  have hvj : ∀ k : κ, v (j k) = L (EuclideanSpace.single k 1) := fun k => by
+    have hk : j k ∈ Set.range j := Set.mem_range_self k
+    simp only [v, hk, ↓reduceDIte]
+    congr 2
+    exact (Equiv.ofInjective j j.injective).symm_apply_apply k
+  have horth_k : Orthonormal ℂ (fun k : κ => L (EuclideanSpace.single k 1)) := by
+    rw [orthonormal_iff_ite]
+    intro k₁ k₂
+    rw [L.inner_map_map, EuclideanSpace.inner_single_left, PiLp.single_apply]
+    simp
+  have horth : Orthonormal ℂ ((Set.range j).domRestrict v) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩
+    obtain ⟨k₁, rfl⟩ := hp₁
+    obtain ⟨k₂, rfl⟩ := hp₂
+    simp only [Set.domRestrict_apply, hvj]
+    rw [(orthonormal_iff_ite.mp horth_k) k₁ k₂]
+    by_cases hk : k₁ = k₂
+    · subst hk; simp
+    · have hne : (⟨j k₁, Set.mem_range_self k₁⟩ : Set.range j) ≠
+          ⟨j k₂, Set.mem_range_self k₂⟩ := fun h =>
+        hk (j.injective (congrArg Subtype.val h))
+      simp [hk, hne]
+  obtain ⟨b, hb⟩ := horth.exists_orthonormalBasis_extension_of_card_eq
+    (by rw [finrank_euclideanSpace])
+  let U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι :=
+    (EuclideanSpace.basisFun ι ℂ).equiv b (Equiv.refl ι)
+  refine ⟨U, fun k => ?_⟩
+  have hket : EuclideanSpace.single (j k) (1 : ℂ) = EuclideanSpace.basisFun ι ℂ (j k) := by
+    ext p
+    simp [EuclideanSpace.basisFun_apply]
+  rw [hket, OrthonormalBasis.equiv_apply_basis, Equiv.refl_apply]
+  simpa [hvj] using hb (j k) (Set.mem_range_self k)
 
 /-! ### Common modulus, Hamming-weight helpers, and symmetric function families -/
 
@@ -94,20 +169,20 @@ theorem lcmModulus_dvd_of_le {n₁ n₂ : ℕ} (h : n₁ ≤ n₂) : lcmModulus 
   | succ k _ ih => exact ih.trans (Nat.dvd_lcm_left _ _)
 
 /-- Canonical `n`-bit string whose first `k` coordinates are `true` (weight `min k n`). -/
-def prefixString (n k : ℕ) : BitString n := fun i => decide (i.1 < k)
+def prefixString (n k : ℕ) : BitString n := fun i => decide (i.val < k)
 
 @[simp]
 theorem weight_prefixString (n k : ℕ) : weight (prefixString n k) = min k n := by
   unfold weight prefixString
   rw [← Finset.card_fin (min k n)]
   exact Finset.card_bij
-    (fun (i : Fin n) (hi : i ∈ Finset.univ.filter (fun i : Fin n => decide (i.1 < k) = true)) =>
-      (⟨i.1, lt_min (decide_eq_true_eq.mp (Finset.mem_filter.mp hi).2) i.2⟩ : Fin (min k n)))
+    (fun (i : Fin n) (hi : i ∈ Finset.univ.filter (fun i : Fin n => decide (i.val < k) = true)) =>
+      (⟨i.val, lt_min (decide_eq_true_eq.mp (Finset.mem_filter.mp hi).2) i.isLt⟩ : Fin (min k n)))
     (fun _ _ => mem_univ _)
     (fun _ _ _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-    (fun j _ => ⟨⟨j.1, lt_of_lt_of_le j.2 (Nat.min_le_right k n)⟩,
+    (fun j _ => ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.min_le_right k n)⟩,
       Finset.mem_filter.mpr ⟨mem_univ _,
-        decide_eq_true (lt_of_lt_of_le j.2 (Nat.min_le_left k n))⟩,
+        decide_eq_true (lt_of_lt_of_le j.isLt (Nat.min_le_left k n))⟩,
       Fin.ext rfl⟩)
 
 /-- Reindexing coordinates by an equivalence preserves Hamming weight. -/
@@ -148,13 +223,14 @@ theorem weight_eq_weight_succAbove_add {n : ℕ} (i₀ : Fin (n + 1)) (x : BitSt
 
 /-- Weight of a concatenation of a `k`-bit string and an `r`-bit string. -/
 theorem weight_concat {k r : ℕ} (y : BitString k) (z : BitString r) :
-    weight (fun i : Fin (k + r) => if hi : i.1 < k then y ⟨i.1, hi⟩ else z ⟨i.1 - k, by omega⟩) =
+    weight (fun i : Fin (k + r) =>
+        if hi : i.val < k then y ⟨i.val, hi⟩ else z ⟨i.val - k, by omega⟩) =
       weight y + weight z := by
   let x : BitString (k + r) :=
-    fun i => if hi : i.1 < k then y ⟨i.1, hi⟩ else z ⟨i.1 - k, by omega⟩
+    fun i => if hi : i.val < k then y ⟨i.val, hi⟩ else z ⟨i.val - k, by omega⟩
   have hsplit : (Finset.univ.filter (fun i : Fin (k + r) => x i = true)).card =
-      (Finset.univ.filter (fun i : Fin (k + r) => i.1 < k ∧ x i = true)).card +
-        (Finset.univ.filter (fun i : Fin (k + r) => ¬ i.1 < k ∧ x i = true)).card := by
+      (Finset.univ.filter (fun i : Fin (k + r) => i.val < k ∧ x i = true)).card +
+        (Finset.univ.filter (fun i : Fin (k + r) => ¬ i.val < k ∧ x i = true)).card := by
     rw [← Finset.card_union_of_disjoint]
     · congr 1; ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
       tauto
@@ -163,28 +239,28 @@ theorem weight_concat {k r : ℕ} (y : BitString k) (z : BitString r) :
   rw [hsplit]
   congr 1
   · refine Finset.card_bij
-      (fun i hi => (⟨i.1, (Finset.mem_filter.mp hi).2.1⟩ : Fin k))
+      (fun i hi => (⟨i.val, (Finset.mem_filter.mp hi).2.1⟩ : Fin k))
       (fun i hi => by
         have h := (Finset.mem_filter.mp hi).2
         exact Finset.mem_filter.mpr ⟨mem_univ _, by simpa [x, h.1] using h.2⟩)
       (fun _ _ _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-      (fun j hj => ⟨⟨j.1, by omega⟩,
-        Finset.mem_filter.mpr ⟨mem_univ _, j.2, by
-          simpa [x, j.2] using (Finset.mem_filter.mp hj).2⟩,
+      (fun j hj => ⟨⟨j.val, by omega⟩,
+        Finset.mem_filter.mpr ⟨mem_univ _, j.isLt, by
+          simpa [x, j.isLt] using (Finset.mem_filter.mp hj).2⟩,
         Fin.ext rfl⟩)
   · refine Finset.card_bij
-      (fun i hi => (⟨i.1 - k, by have := (Finset.mem_filter.mp hi).2.1; omega⟩ : Fin r))
+      (fun i hi => (⟨i.val - k, by have := (Finset.mem_filter.mp hi).2.1; omega⟩ : Fin r))
       (fun i hi => by
         have h := (Finset.mem_filter.mp hi).2
         exact Finset.mem_filter.mpr ⟨mem_univ _, by simpa [x, h.1] using h.2⟩)
       (fun i₁ hi₁ i₂ hi₂ h => by
         have h1 := (Finset.mem_filter.mp hi₁).2.1
         have h2 := (Finset.mem_filter.mp hi₂).2.1
-        have hv : i₁.1 - k = i₂.1 - k := congrArg Fin.val h
+        have hv : i₁.val - k = i₂.val - k := congrArg Fin.val h
         exact Fin.ext (by omega))
-      (fun j hj => ⟨⟨k + j.1, by omega⟩,
+      (fun j hj => ⟨⟨k + j.val, by omega⟩,
         Finset.mem_filter.mpr ⟨mem_univ _, by dsimp only; omega, by
-          have hnot : ¬ k + j.1 < k := by omega
+          have hnot : ¬ k + j.val < k := by omega
           simpa [x, hnot] using (Finset.mem_filter.mp hj).2⟩,
         Fin.ext (by dsimp; omega)⟩)
 
@@ -330,13 +406,13 @@ theorem exactQuantumQueryComplexity_mod_ge {n m : ℕ} [NeZero m] (hm : 1 < m) (
 
 /-- Subcube map fixing the first `k` coordinates to `true` (when `k ≤ n`). -/
 private def prefixTrueMap {n : ℕ} (k : ℕ) (hk : k ≤ n) : BitString (n - k) → BitString n :=
-  fun z i => if hi : i.1 < k then true else z ⟨i.1 - k, by omega⟩
+  fun z i => if hi : i.val < k then true else z ⟨i.val - k, by omega⟩
 
 private theorem weight_prefixTrueMap {n k : ℕ} (hk : k ≤ n) (z : BitString (n - k)) :
     weight (prefixTrueMap k hk z) = k + weight z := by
   let e : Fin (k + (n - k)) ≃ Fin n := finCongr (Nat.add_sub_of_le hk)
   have hcomp : prefixTrueMap k hk z ∘ e =
-      fun i : Fin (k + (n - k)) => if hi : i.1 < k then true else z ⟨i.1 - k, by omega⟩ := by
+      fun i : Fin (k + (n - k)) => if hi : i.val < k then true else z ⟨i.val - k, by omega⟩ := by
     funext i; rfl
   rw [← weight_comp_equiv e, hcomp, weight_concat (fun _ : Fin k => true) z]
   simp [weight]
@@ -345,19 +421,19 @@ private theorem prefixTrueMap_lowDegree {n k : ℕ} (hk : k ≤ n) (i : Fin n) :
     (fun z : BitString (n - k) => bitVal ℂ (prefixTrueMap k hk z i)) ∈
       lowDegree ℂ (Fin (n - k)) 1 := by
   unfold prefixTrueMap
-  by_cases hi : i.1 < k
-  · simp only [hi, ↓reduceDIte]; exact const_mem_lowDegree 1 _
-  · simp only [hi, ↓reduceDIte]; exact bitVal_mem_lowDegree _
+  by_cases hi : i.val < k
+  · simp only [hi, ↓reduceDIte]; exact const_bitVal_mem_lowDegree true
+  · simp only [hi, ↓reduceDIte]; exact bitVal_fin_mem_lowDegree _
 
 /-- Subcube map fixing coordinates `≥ l` to `false`. -/
 private def suffixFalseMap {n : ℕ} (l : ℕ) : BitString l → BitString n :=
-  fun z i => if hi : i.1 < l then z ⟨i.1, hi⟩ else false
+  fun z i => if hi : i.val < l then z ⟨i.val, hi⟩ else false
 
 private theorem weight_suffixFalseMap {n l : ℕ} (hl : l ≤ n) (z : BitString l) :
     weight (suffixFalseMap (n := n) l z) = weight z := by
   let e : Fin (l + (n - l)) ≃ Fin n := finCongr (Nat.add_sub_of_le hl)
   have hcomp : suffixFalseMap l z ∘ e =
-      fun i : Fin (l + (n - l)) => if hi : i.1 < l then z ⟨i.1, hi⟩ else false := by
+      fun i : Fin (l + (n - l)) => if hi : i.val < l then z ⟨i.val, hi⟩ else false := by
     funext i; rfl
   rw [← weight_comp_equiv e, hcomp, weight_concat z (fun _ : Fin (n - l) => false)]
   simp [weight]
@@ -365,9 +441,9 @@ private theorem weight_suffixFalseMap {n l : ℕ} (hl : l ≤ n) (z : BitString 
 private theorem suffixFalseMap_lowDegree {n l : ℕ} (i : Fin n) :
     (fun z : BitString l => bitVal ℂ (suffixFalseMap l z i)) ∈ lowDegree ℂ (Fin l) 1 := by
   unfold suffixFalseMap
-  by_cases hi : i.1 < l
-  · simp only [hi, ↓reduceDIte]; exact bitVal_mem_lowDegree _
-  · simp only [hi, ↓reduceDIte]; exact const_mem_lowDegree 1 _
+  by_cases hi : i.val < l
+  · simp only [hi, ↓reduceDIte]; exact bitVal_fin_mem_lowDegree _
+  · simp only [hi, ↓reduceDIte]; exact const_bitVal_mem_lowDegree false
 
 /-- **Lower bound for `EXACT_k^n`** (Ambainis–Iraids–Smotrovs 2013):
 `Q_E(EXACT_k^n) ≥ max k (n - k)` for `0 ≤ k ≤ n` (`n ≥ 1`). -/
@@ -455,7 +531,7 @@ section AIS13
 
 /-- Virtual `true`-padding of `x : BitString n` by `padLen` coordinates. -/
 def virtPad {n : ℕ} (padLen : ℕ) (x : BitString n) : BitString (n + padLen) :=
-  fun j => if hj : j.1 < n then x ⟨j.1, hj⟩ else true
+  fun j => if hj : j.val < n then x ⟨j.val, hj⟩ else true
 
 theorem weight_virtPad {n : ℕ} (padLen : ℕ) (x : BitString n) :
     weight (virtPad padLen x) = weight x + padLen := by
@@ -547,10 +623,10 @@ theorem readoutSpecInMod_aisPairFinder (n padLen : ℕ) [NeZero n] :
         field_simp [hmR.ne']
         ring }
   let embM : Fin m ↪ Fin n × ZMod 2 × W :=
-    ⟨fun j => if hj : j.1 < n then (⟨j.1, hj⟩, (1 : ZMod 2), none)
+    ⟨fun j => if hj : j.val < n then (⟨j.val, hj⟩, (1 : ZMod 2), none)
       else (i₀, (0 : ZMod 2), some (j, j)),
       fun j₁ j₂ h => by
-        by_cases h1 : j₁.1 < n <;> by_cases h2 : j₂.1 < n
+        by_cases h1 : j₁.val < n <;> by_cases h2 : j₂.val < n
         · simp only [h1, h2, ↓reduceDIte, Prod.mk.injEq] at h
           exact Fin.ext (by simpa using congrArg Fin.val h.1)
         · simp only [h1, h2, ↓reduceDIte, Prod.mk.injEq] at h
@@ -563,16 +639,16 @@ theorem readoutSpecInMod_aisPairFinder (n padLen : ℕ) [NeZero n] :
     ⟨fun w => (i₀, (0 : ZMod 2), w), fun _ _ h => (Prod.mk.inj (Prod.mk.inj h).2).2⟩
   let L : EuclideanSpace ℂ (Fin m) →ₗᵢ[ℂ] ValueState (Fin n) (ZMod 2) W :=
     (LinearIsometry.piLpExtendByZero 2 ℂ ℂ embOut).comp iso
-  obtain ⟨Uiso, hUiso⟩ := exists_unitary_extension_of_linearIsometry embM L
+  obtain ⟨Uiso, hUiso⟩ := exists_unitary_extension_single embM L
   let initVec : EuclideanSpace ℂ (Fin m) :=
-    WithLp.toLp 2 fun j : Fin m => if j.1 < n then cm else -cm
+    WithLp.toLp 2 fun j : Fin m => if j.val < n then cm else -cm
   have hnorm_initVec : ‖initVec‖ = 1 := by
     apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
     rw [EuclideanSpace.norm_sq_eq, one_pow]
     have hcm : ‖cm‖ ^ 2 = (m : ℝ)⁻¹ := by
       simp [cm, Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow, Real.sq_sqrt hmR.le]
     have hterm : ∀ j : Fin m, ‖initVec.ofLp j‖ ^ 2 = (m : ℝ)⁻¹ := fun j => by
-      by_cases hj : j.1 < n <;> simp [initVec, hj, hcm]
+      by_cases hj : j.val < n <;> simp [initVec, hj, hcm]
     simp [hterm, hmR.ne']
   let initState : ValueState (Fin n) (ZMod 2) W :=
     LinearIsometry.piLpExtendByZero 2 ℂ ℂ embM initVec
@@ -626,30 +702,30 @@ theorem readoutSpecInMod_aisPairFinder (n padLen : ℕ) [NeZero n] :
         change Function.extend embM v_x.ofLp 0 (embM j) = v_x.ofLp j
         exact embM.injective.extend_apply _ _ _
       rw [he1, he2]
-      by_cases hjn : j.1 < n
-      · have hjeq : embM j = (⟨j.1, hjn⟩, (1 : ZMod 2), none) := by
-          change (if hj' : j.1 < n then (⟨j.1, hj'⟩, (1 : ZMod 2), none)
+      by_cases hjn : j.val < n
+      · have hjeq : embM j = (⟨j.val, hjn⟩, (1 : ZMod 2), none) := by
+          change (if hj' : j.val < n then (⟨j.val, hj'⟩, (1 : ZMod 2), none)
             else (i₀, (0 : ZMod 2), some (j, j))) = _
           simp [hjn]
         rw [hjeq] at hj
-        have hi' : i' = ⟨j.1, hjn⟩ := (Prod.mk.inj hj).1.symm
+        have hi' : i' = ⟨j.val, hjn⟩ := (Prod.mk.inj hj).1.symm
         have hb' : b' = 1 := (Prod.mk.inj (Prod.mk.inj hj).2).1.symm
         rw [hi', hb']
-        change (if x ⟨j.1, hjn⟩ then ZMod.stdAddChar (1 : ZMod 2) else 1) *
-            (if j.1 < n then cm else -cm) =
-          (if (if hj' : j.1 < n then x ⟨j.1, hj'⟩ else true) then -1 else 1) * cm
+        change (if x ⟨j.val, hjn⟩ then ZMod.stdAddChar (1 : ZMod 2) else 1) *
+            (if j.val < n then cm else -cm) =
+          (if (if hj' : j.val < n then x ⟨j.val, hj'⟩ else true) then -1 else 1) * cm
         simp only [hjn, ↓reduceDIte, ↓reduceIte]
-        cases x ⟨j.1, hjn⟩ <;> simp [hchar1]
+        cases x ⟨j.val, hjn⟩ <;> simp [hchar1]
       · have hjeq : embM j = (i₀, (0 : ZMod 2), some (j, j)) := by
-          change (if hj' : j.1 < n then (⟨j.1, hj'⟩, (1 : ZMod 2), none)
+          change (if hj' : j.val < n then (⟨j.val, hj'⟩, (1 : ZMod 2), none)
             else (i₀, (0 : ZMod 2), some (j, j))) = _
           simp [hjn]
         rw [hjeq] at hj
         have hb' : b' = 0 := (Prod.mk.inj (Prod.mk.inj hj).2).1.symm
         rw [hb']
         change (if x i' then ZMod.stdAddChar (0 : ZMod 2) else 1) *
-            (if j.1 < n then cm else -cm) =
-          (if (if hj' : j.1 < n then x ⟨j.1, hj'⟩ else true) then -1 else 1) * cm
+            (if j.val < n then cm else -cm) =
+          (if (if hj' : j.val < n then x ⟨j.val, hj'⟩ else true) then -1 else 1) * cm
         simp [hjn]
     · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero hmem,
         LinearIsometry.piLpExtendByZero_apply_eq_zero hmem, mul_zero]
@@ -662,10 +738,10 @@ theorem readoutSpecInMod_aisPairFinder (n padLen : ℕ) [NeZero n] :
       | empty => rfl
       | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons, PiLp.add_apply, ih]
     have hv : LinearIsometry.piLpExtendByZero 2 ℂ ℂ embM v =
-        ∑ j : Fin m, v.ofLp j • ket (embM j) := by
+        ∑ j : Fin m, v.ofLp j • EuclideanSpace.single (embM j) (1 : ℂ) := by
       ext p
       rw [hsum_ofLp (ι := Fin n × ZMod 2 × W) Finset.univ]
-      simp only [PiLp.smul_apply, smul_eq_mul, ket_apply]
+      simp only [PiLp.smul_apply, smul_eq_mul, EuclideanSpace.single, PiLp.single_apply]
       by_cases hp : p ∈ Set.range embM
       · obtain ⟨j, rfl⟩ := hp
         change Function.extend embM v.ofLp 0 (embM j) = _
@@ -677,10 +753,10 @@ theorem readoutSpecInMod_aisPairFinder (n padLen : ℕ) [NeZero n] :
         refine Finset.sum_eq_zero fun j _ => ?_
         have hne : embM j ≠ p := fun h => hp ⟨j, h⟩
         simp [hne.symm]
-    have hv' : v = ∑ j : Fin m, v.ofLp j • ket j := by
+    have hv' : v = ∑ j : Fin m, v.ofLp j • EuclideanSpace.single j (1 : ℂ) := by
       ext j
       rw [hsum_ofLp (ι := Fin m) Finset.univ]
-      simp [ket_apply]
+      simp [EuclideanSpace.single, PiLp.single_apply]
     rw [hv, map_sum]
     simp_rw [map_smul, hUiso]
     conv_rhs => rw [hv']
@@ -784,9 +860,9 @@ theorem readoutComputableInMod_exact {n k : ℕ} [NeZero n] (hk : k ≤ n) :
             have hne : weight x ≠ k := by
               rw [weight_virtPad] at hspec; omega
             simp [exactFun, hne]
-      · by_cases hi : i.1 < n
-        · by_cases hj : j.1 < n
-          · by_cases hij : (⟨i.1, hi⟩ : Fin n) = ⟨j.1, hj⟩
+      · by_cases hi : i.val < n
+        · by_cases hj : j.val < n
+          · by_cases hij : (⟨i.val, hi⟩ : Fin n) = ⟨j.val, hj⟩
             · exact ((readoutComputableInMod_const false).pad (Nat.zero_le _)).weaken
                 fun x _ _ hspec => by
                   exfalso; apply hspec
@@ -797,32 +873,32 @@ theorem readoutComputableInMod_exact {n k : ℕ} [NeZero n] (hk : k ≤ n) :
                 subst hk1
                 exact (readoutComputableInMod_const true).weaken fun x b hb hspec => by
                   rw [hb]
-                  have hi0 : (⟨i.1, hi⟩ : Fin 2) ≠ ⟨j.1, hj⟩ := hij
-                  have hxij : x ⟨i.1, hi⟩ ≠ x ⟨j.1, hj⟩ := by
+                  have hi0 : (⟨i.val, hi⟩ : Fin 2) ≠ ⟨j.val, hj⟩ := hij
+                  have hxij : x ⟨i.val, hi⟩ ≠ x ⟨j.val, hj⟩ := by
                     simpa [virtPad, hi, hj] using hspec
                   have hw1 : weight x = 1 := by
-                    have hsum := weight_eq_weight_succAbove_add ⟨i.1, hi⟩ x
+                    have hsum := weight_eq_weight_succAbove_add ⟨i.val, hi⟩ x
                     obtain ⟨j', hj'⟩ := Fin.exists_succAbove_eq (Ne.symm hi0)
                     have hj0 : j' = 0 := Subsingleton.elim _ _
                     subst hj0
-                    have hw1' : weight (x ∘ (⟨i.1, hi⟩ : Fin 2).succAbove) =
-                        if x ⟨j.1, hj⟩ then 1 else 0 := by
+                    have hw1' : weight (x ∘ (⟨i.val, hi⟩ : Fin 2).succAbove) =
+                        if x ⟨j.val, hj⟩ then 1 else 0 := by
                       rw [← hj']
-                      have hs : weight (x ∘ (⟨i.1, hi⟩ : Fin 2).succAbove) =
-                          ∑ t : Fin 1, if x ((⟨i.1, hi⟩ : Fin 2).succAbove t) then 1 else 0 := by
+                      have hs : weight (x ∘ (⟨i.val, hi⟩ : Fin 2).succAbove) =
+                          ∑ t : Fin 1, if x ((⟨i.val, hi⟩ : Fin 2).succAbove t) then 1 else 0 := by
                         simp [weight, Finset.sum_boole]
                       rw [hs, Fintype.sum_unique]
                       rfl
                     rw [hw1'] at hsum
-                    cases hx1 : x ⟨i.1, hi⟩ <;> cases hx2 : x ⟨j.1, hj⟩ <;> simp_all
+                    cases hx1 : x ⟨i.val, hi⟩ <;> cases hx2 : x ⟨j.val, hj⟩ <;> simp_all
                   simp [exactFun, hw1]
               · have hn3 : 3 ≤ n := by omega
                 obtain ⟨n', hn'⟩ : ∃ n', n = n' + 2 := ⟨n - 2, by omega⟩
                 subst hn'
                 have hne_n' : NeZero n' := ⟨by omega⟩
                 have hne_n'1 : NeZero (n' + 1) := ⟨by omega⟩
-                let i₁ : Fin (n' + 2) := ⟨i.1, hi⟩
-                let j₁ : Fin (n' + 2) := ⟨j.1, hj⟩
+                let i₁ : Fin (n' + 2) := ⟨i.val, hi⟩
+                let j₁ : Fin (n' + 2) := ⟨j.val, hj⟩
                 obtain ⟨j₂, hj₂⟩ := Fin.exists_succAbove_eq (show j₁ ≠ i₁ from Ne.symm hij)
                 let emb : Fin n' ↪ Fin (n' + 2) := j₂.succAboveEmb.trans i₁.succAboveEmb
                 have hrec := (ih n' (by omega) (k - 1) (by omega) (by omega)).subinstance emb
@@ -846,7 +922,7 @@ theorem readoutComputableInMod_exact {n k : ℕ} [NeZero n] (hk : k ≤ n) :
             have hpad_pos : 0 < padLen := by omega
             have h2kn' : 2 * k ≤ n' := by omega
             have hne_n' : NeZero n' := ⟨by omega⟩
-            let i₁ : Fin (n' + 1) := ⟨i.1, hi⟩
+            let i₁ : Fin (n' + 1) := ⟨i.val, hi⟩
             have hrec := (ih n' (by omega) k (by omega) h2kn').subinstance i₁.succAboveEmb
             have hpad : n' - k = n' + 1 - k - 1 := by omega
             rw [hpad] at hrec
@@ -859,12 +935,12 @@ theorem readoutComputableInMod_exact {n k : ℕ} [NeZero n] (hk : k ≤ n) :
                 have h1 := weight_eq_weight_succAbove_add i₁ x
                 simpa [hxi] using h1
               simp only [exactFun, hw]; rfl
-        · by_cases hj : j.1 < n
+        · by_cases hj : j.val < n
           · obtain ⟨n', hn'⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
             subst hn'
             have h2kn' : 2 * k ≤ n' := by omega
             have hne_n' : NeZero n' := ⟨by omega⟩
-            let j₁ : Fin (n' + 1) := ⟨j.1, hj⟩
+            let j₁ : Fin (n' + 1) := ⟨j.val, hj⟩
             have hrec := (ih n' (by omega) k (by omega) h2kn').subinstance j₁.succAboveEmb
             have hpad : n' - k = n' + 1 - k - 1 := by omega
             rw [hpad] at hrec
@@ -956,7 +1032,7 @@ theorem readoutSpecInMod_exactOneFourFive :
     cases b01
     · -- Case `x 0 = x 1`: run `aisPairFinder` on `z = (!x 0, x 2, x 3, x 4)` (1 query)
       let emb4 : Fin 4 ↪ Fin 5 := (1 : Fin 5).succAboveEmb
-      let mask : BitString 4 := fun j => decide (j.1 = 0)
+      let mask : BitString 4 := fun j => decide (j.val = 0)
       have hpair := ((readoutSpecInMod_aisPairFinder 4 0).compXorMask mask).subinstance emb4
       have hsub : ReadoutSpecInMod (n := 5) 2
           (fun (x : BitString 5) (a : Option (Fin 5)) =>

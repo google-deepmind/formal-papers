@@ -61,6 +61,12 @@ rigidity bounds the degree of `Q`.
   `Complex.not_exists_polynomial_cexp_mul_cexp_cexp`: sharpness witness pair
   `F z = Complex.exp (Complex.exp z)` and `G z = 1` showing that the finite-order hypothesis
   cannot be dropped.
+
+## References
+
+* Matthias Wellershoff, *Sampling at twice the Nyquist rate in two frequency bins guarantees
+  uniqueness in Gabor phase retrieval*, arXiv:2206.03946 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

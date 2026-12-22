@@ -31,6 +31,11 @@ $a b^2 = 0$ and $a b a = 0$, and opposite-ring dualization.
 * Opposite-ring transfer: `MulOpposite.isQuasinilpotent_op_iff`,
   `MulOpposite.isGDrazinInvertible_op_iff`, `MulOpposite.gDrazinInverse_op`,
   `MulOpposite.gDrazinSpectralIdempotent_op`.
+
+## References
+
+* Huanyin Chen, Marjan Sheibani, *The g-Drazin invertibility in a Banach algebra*,
+  arXiv:2203.07568 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

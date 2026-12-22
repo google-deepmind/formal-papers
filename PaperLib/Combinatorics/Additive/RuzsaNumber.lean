@@ -50,6 +50,11 @@ Chen's theorem `ZMod.ruzsaNumber (2 * p ^ 2) ≤ 48` for all primes `p`.
 * `ZMod.sum_quadraticChar_mul_sub_one`, `ZMod.exists_not_isSquare_consecutive`,
   `ZMod.ruzsaNumber_two_mul_sq_le_of_prime`:
   Jacobsthal sum, consecutive quadratic non-residues, and Chen's theorem `R_{2p^2} ≤ 48`.
+
+## References
+
+* Yuchen Ding, Lilu Zhao, *A new upper bound on Ruzsa's number on the Erd\H os-Tur\'{a}n
+  conjecture*, arXiv:2307.12311 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Units
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Homogeneous Polynomial Spaces and Bivariate Shift Growth
@@ -38,7 +39,7 @@ public abbrev homSub (n : ℕ) (K : Type*) [Field K] (r : ℕ) :
 
 public lemma finite_homSub (n : ℕ) (K : Type*) [Field K] (r : ℕ) :
     Module.Finite K (homSub n K r) :=
-  Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (Fin n) K r)
+  TauCeti.homogeneousSubmodule_moduleFinite r
 
 /-- Evaluate the last variable `X (Fin.last m)` at `0`. -/
 public noncomputable def dropLast {m : ℕ} {K : Type*} [CommRing K] :
@@ -139,7 +140,7 @@ public lemma dropLast_eq_zero_iff_X_dvd {m : ℕ} {K : Type*} [CommRing K]
             refine Fin.lastCases ?_ (fun j ↦ ?_) i
             · rw [hlast', hlast]
             · have := DFunLike.congr_fun hteq j
-              simpa [t, Finsupp.equivFunOnFinite] using this
+              simpa [t, Finsupp.equivFunOnFinite] using this.symm
           · simp
         · intro hnot; exact absurd hs hnot
       rw [h0, AddMonoidAlgebra.coeff_zero] at hcoeff
@@ -156,7 +157,7 @@ public lemma dropLast_eq_zero_iff_X_dvd {m : ℕ} {K : Type*} [CommRing K]
     ext i
     have hpos : 1 ≤ s (Fin.last m) := Nat.one_le_iff_ne_zero.mpr (hsupp s hs)
     refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+    · simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_eq_same]
       omega
     · simp [Fin.castSucc_ne_last]
@@ -180,20 +181,20 @@ public lemma dropLast_three_eq_planeRestrict {K : Type*} [Field K]
 /-- Linear restriction `dropLast` on homogeneous polynomials of degree `r`. -/
 public noncomputable def dropLastHom (m : ℕ) (K : Type*) [Field K] (r : ℕ) :
     homSub (m + 1) K r →ₗ[K] homSub m K r where
-  toFun p := ⟨dropLast p.1, isHomogeneous_dropLast p.2⟩
+  toFun p := ⟨dropLast p.val, isHomogeneous_dropLast p.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' c p := Subtype.ext (by simp)
 
 public lemma dropLastHom_apply (m : ℕ) (K : Type*) [Field K] (r : ℕ) (p : homSub (m + 1) K r) :
-    (dropLastHom m K r p).1 = dropLast p.1 := by rfl
+    (dropLastHom m K r p).val = dropLast p.val := by rfl
 
 private lemma dropLastHom_surjective (m : ℕ) (K : Type*) [Field K] (r : ℕ) :
     Function.Surjective (dropLastHom m K r) := by
   intro q
-  refine ⟨⟨MvPolynomial.rename Fin.castSucc q.1, ?_⟩,
-    Subtype.ext (dropLast_rename_castSucc q.1)⟩
-  have hq : q.1.IsHomogeneous r := q.2
-  rw [MvPolynomial.mem_homogeneousSubmodule, q.1.as_sum, map_sum]
+  refine ⟨⟨MvPolynomial.rename Fin.castSucc q.val, ?_⟩,
+    Subtype.ext (dropLast_rename_castSucc q.val)⟩
+  have hq : q.val.IsHomogeneous r := q.property
+  rw [MvPolynomial.mem_homogeneousSubmodule, q.val.as_sum, map_sum]
   refine MvPolynomial.IsHomogeneous.sum _ _ _ fun s hs ↦ ?_
   rw [MvPolynomial.rename_monomial]
   refine MvPolynomial.isHomogeneous_monomial _ ?_
@@ -208,18 +209,18 @@ private lemma dropLastHom_surjective (m : ℕ) (K : Type*) [Field K] (r : ℕ) :
 /-- Multiplication by the last variable `X (Fin.last m)` from degree `r` to degree `r + 1`. -/
 public noncomputable def mulLastHom (m : ℕ) (K : Type*) [Field K] (r : ℕ) :
     homSub (m + 1) K r →ₗ[K] homSub (m + 1) K (r + 1) where
-  toFun p := ⟨MvPolynomial.X (Fin.last m) * p.1, by
-    simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (Fin.last m)).mul p.2⟩
+  toFun p := ⟨MvPolynomial.X (Fin.last m) * p.val, by
+    simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (Fin.last m)).mul p.property⟩
   map_add' _ _ := Subtype.ext (mul_add _ _ _)
   map_smul' c p := Subtype.ext (by simp [Algebra.smul_def, mul_left_comm])
 
 public lemma mulLastHom_apply (m : ℕ) (K : Type*) [Field K] (r : ℕ) (p : homSub (m + 1) K r) :
-    (mulLastHom m K r p).1 = MvPolynomial.X (Fin.last m) * p.1 := by rfl
+    (mulLastHom m K r p).val = MvPolynomial.X (Fin.last m) * p.val := by rfl
 
 public lemma mulLastHom_injective (m : ℕ) (K : Type*) [Field K] (r : ℕ) :
     Function.Injective (mulLastHom m K r) := by
   intro p q h
-  have h1 : MvPolynomial.X (Fin.last m) * p.1 = MvPolynomial.X (Fin.last m) * q.1 :=
+  have h1 : MvPolynomial.X (Fin.last m) * p.val = MvPolynomial.X (Fin.last m) * q.val :=
     congrArg Subtype.val h
   exact Subtype.ext (mul_left_cancel₀ (MvPolynomial.X_ne_zero _) h1)
 
@@ -272,72 +273,8 @@ public lemma finrank_map_of_inj {K V W : Type*} [Field K] [AddCommGroup V] [Modu
     (fun a b hab ↦ Subtype.ext (hf hab))
 
 public lemma finrank_homSub_two (K : Type*) [Field K] (r : ℕ) :
-    Module.finrank K (homSub 2 K r) = r + 1 := by
-  classical
-  let e : Fin (r + 1) → homSub 2 K r := fun i ↦
-    ⟨MvPolynomial.monomial (Finsupp.single 0 (r - i.1) + Finsupp.single 1 i.1) 1,
-      MvPolynomial.isHomogeneous_monomial 1 (by
-        rw [Finsupp.degree_eq_sum, Fin.sum_univ_two]; simp; omega)⟩
-  have hli : LinearIndependent K e := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc i
-    have hcoeff := congrArg (fun p : homSub 2 K r ↦
-      p.1.coeff (Finsupp.single 0 (r - i.1) + Finsupp.single 1 i.1)) hc
-    simp only [Submodule.coe_sum, SetLike.val_smul, ZeroMemClass.coe_zero,
-      AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_sum, MvPolynomial.coeff_smul,
-      smul_eq_mul, e, MvPolynomial.coeff_monomial] at hcoeff
-    rw [Finset.sum_eq_single i] at hcoeff
-    · simpa using hcoeff
-    · intro j _ hne
-      have hne_s : Finsupp.single (0 : Fin 2) (r - j.1) + Finsupp.single 1 j.1 ≠
-          Finsupp.single 0 (r - i.1) + Finsupp.single 1 i.1 := by
-        intro hEq
-        have h1 := DFunLike.congr_fun hEq 1
-        simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
-          Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), zero_add] at h1
-        exact hne (Fin.ext h1)
-      rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne_s, mul_zero]
-    · intro hnot; exact absurd (Finset.mem_univ i) hnot
-  have hspan : Submodule.span K (Set.range e) = ⊤ := by
-    rw [eq_top_iff]
-    rintro ⟨f, hf⟩ _
-    have hsum : (⟨f, hf⟩ : homSub 2 K r) =
-        ∑ i : Fin (r + 1), (f.coeff (Finsupp.single 0 (r - i.1) + Finsupp.single 1 i.1)) • e i := by
-      apply Subtype.ext
-      ext s
-      simp only [Submodule.coe_sum, SetLike.val_smul, MvPolynomial.coeff_sum,
-        MvPolynomial.coeff_smul, smul_eq_mul, e, MvPolynomial.coeff_monomial]
-      by_cases hdeg : s.degree = r
-      · rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg
-        have hs1 : s 1 < r + 1 := by omega
-        let i₀ : Fin (r + 1) := ⟨s 1, hs1⟩
-        have hs_eq : Finsupp.single 0 (r - i₀.1) + Finsupp.single 1 i₀.1 = s := by
-          ext j; fin_cases j
-          · simp [i₀]; omega
-          · simp [i₀]
-        rw [Finset.sum_eq_single i₀]
-        · rw [hs_eq, ite_eq_left_iff.mpr fun h ↦ absurd rfl h, mul_one]
-        · intro j _ hne
-          have hne_s : Finsupp.single (0 : Fin 2) (r - j.1) + Finsupp.single 1 j.1 ≠ s := by
-            intro hEq
-            have h1 := DFunLike.congr_fun hEq 1
-            simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
-              Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), zero_add] at h1
-            exact hne (Fin.ext h1)
-          rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne_s, mul_zero]
-        · intro hnot; exact absurd (Finset.mem_univ i₀) hnot
-      · rw [hf.coeff_eq_zero (by simpa [Finsupp.degree_eq_weight_one] using hdeg)]
-        symm
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hne_s : Finsupp.single (0 : Fin 2) (r - j.1) + Finsupp.single 1 j.1 ≠ s := by
-          intro hEq
-          apply hdeg
-          rw [← hEq, Finsupp.degree_eq_sum, Fin.sum_univ_two]; simp; omega
-        rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne_s, mul_zero]
-    rw [hsum]
-    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  let b := Module.Basis.mk hli hspan.ge
-  rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
+    Module.finrank K (homSub 2 K r) = r + 1 :=
+  TauCeti.finrank_homogeneousSubmodule_fin_two K r
 
 public lemma finrank_homSub_three_sub_ge (K : Type*) [Field K] {j a : ℕ} (ha : a ≤ j) :
     a * (j + 1 - a) ≤
@@ -385,13 +322,13 @@ section BivariateSubspace
 /-- Multiplication by variable `X i` (`i : Fin 2`) on homogeneous bivariate polynomials. -/
 public noncomputable def mulVar2 (i : Fin 2) (K : Type*) [Field K] (d : ℕ) :
     homSub 2 K d →ₗ[K] homSub 2 K (d + 1) where
-  toFun p := ⟨MvPolynomial.X i * p.1, by
-    simpa [add_comm] using (MvPolynomial.isHomogeneous_X K i).mul p.2⟩
+  toFun p := ⟨MvPolynomial.X i * p.val, by
+    simpa [add_comm] using (MvPolynomial.isHomogeneous_X K i).mul p.property⟩
   map_add' _ _ := Subtype.ext (mul_add _ _ _)
   map_smul' c p := Subtype.ext (by simp [Algebra.smul_def, mul_left_comm])
 
 public lemma mulVar2_apply (i : Fin 2) (K : Type*) [Field K] (d : ℕ) (p : homSub 2 K d) :
-    (mulVar2 i K d p).1 = MvPolynomial.X i * p.1 := by rfl
+    (mulVar2 i K d p).val = MvPolynomial.X i * p.val := by rfl
 
 private lemma mulVar2_injective (i : Fin 2) (K : Type*) [Field K] (d : ℕ) :
     Function.Injective (mulVar2 i K d) := by
@@ -416,10 +353,10 @@ public lemma finrank_shiftSum_ge {K : Type*} [Field K] {d : ℕ}
     finrank_map_of_inj (mulVar2_injective 0 K d) M
   have hne : M.map (mulVar2 0 K d) ≠ shiftSum M := by
     intro heq
-    have hex : ∃ k : ℕ, ∃ f ∈ M, ∃ s ∈ f.1.support, s 1 = k := by
+    have hex : ∃ k : ℕ, ∃ f ∈ M, ∃ s ∈ f.val.support, s 1 = k := by
       obtain ⟨f, hfM, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hM
-      have hne0 : f.1 ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
-      obtain ⟨s, hs⟩ := Finset.nonempty_iff_ne_empty.mpr
+      have hne0 : f.val ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
+      obtain ⟨s, hs⟩ := Finset.ne_empty_iff_nonempty.mp
         (MvPolynomial.support_eq_empty.not.mpr hne0)
       exact ⟨s 1, f, hfM, s, hs, rfl⟩
     let k := Nat.find hex
@@ -434,20 +371,20 @@ public lemma finrank_shiftSum_ge {K : Type*} [Field K] {d : ℕ}
       rw [hEq01]
       exact Submodule.mem_map_of_mem hfM
     obtain ⟨g, hgM, hfg⟩ := hmem
-    have hfg1 : MvPolynomial.X 1 * g.1 = MvPolynomial.X 0 * f.1 := congrArg Subtype.val hfg
-    have hcoeff_ne : (MvPolynomial.X 0 * f.1).coeff (s + Finsupp.single 0 1) ≠ 0 := by
+    have hfg1 : MvPolynomial.X 1 * g.val = MvPolynomial.X 0 * f.val := congrArg Subtype.val hfg
+    have hcoeff_ne : (MvPolynomial.X 0 * f.val).coeff (s + Finsupp.single 0 1) ≠ 0 := by
       rw [MvPolynomial.X, add_comm s, MvPolynomial.coeff_monomial_mul', one_mul]
       simpa using MvPolynomial.mem_support_iff.mp hs
     rw [← hfg1] at hcoeff_ne
-    have hmem_supp : s + Finsupp.single 0 1 ∈ (MvPolynomial.X 1 * g.1).support :=
+    have hmem_supp : s + Finsupp.single 0 1 ∈ (MvPolynomial.X 1 * g.val).support :=
       MvPolynomial.mem_support_iff.mpr hcoeff_ne
-    have hsupp_sub := MvPolynomial.support_mul (MvPolynomial.X (1 : Fin 2)) g.1 hmem_supp
+    have hsupp_sub := MvPolynomial.support_mul (MvPolynomial.X (1 : Fin 2)) g.val hmem_supp
     rw [Finset.mem_add] at hsupp_sub
     obtain ⟨u, hu, t, ht, hut⟩ := hsupp_sub
     rw [MvPolynomial.support_X, Finset.mem_singleton] at hu
     subst hu
     have h1 := DFunLike.congr_fun hut 1
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), add_zero] at h1
     have hlt : t 1 < k := by omega
     exact Nat.find_min hex hlt ⟨g, hgM, t, ht, rfl⟩
@@ -464,7 +401,7 @@ private lemma X_zero_not_associated_X_one (K : Type*) [Field K] :
 private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
     ∀ {d : ℕ} {M : Submodule K (homSub 2 K d)}, M ≠ ⊥ →
       Module.finrank K (shiftSum M) = Module.finrank K M + 1 →
-      (∀ q : MvPolynomial (Fin 2) K, (∀ f ∈ M, q ∣ f.1) → IsUnit q) →
+      (∀ q : MvPolynomial (Fin 2) K, (∀ f ∈ M, q ∣ f.val) → IsUnit q) →
       M = ⊤ := by
   intro d
   induction d with
@@ -497,38 +434,38 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
     have hN_dim : Module.finrank K N = Module.finrank K M - 1 := by
       let φ : N →ₗ[K] ↥(M.map (mulVar2 0 K (d + 1)) ⊓ M.map (mulVar2 1 K (d + 1))) :=
         { toFun := fun h ↦
-            ⟨mulVar2 0 K (d + 1) (mulVar2 1 K d h.1),
-              ⟨⟨mulVar2 1 K d h.1, h.2.2, rfl⟩,
-                ⟨mulVar2 0 K d h.1, h.2.1, Subtype.ext (by
-                  change MvPolynomial.X 1 * (MvPolynomial.X 0 * h.1.1) =
-                    MvPolynomial.X 0 * (MvPolynomial.X 1 * h.1.1)
+            ⟨mulVar2 0 K (d + 1) (mulVar2 1 K d h.val),
+              ⟨⟨mulVar2 1 K d h.val, h.property.2, rfl⟩,
+                ⟨mulVar2 0 K d h.val, h.property.1, Subtype.ext (by
+                  change MvPolynomial.X 1 * (MvPolynomial.X 0 * h.val.val) =
+                    MvPolynomial.X 0 * (MvPolynomial.X 1 * h.val.val)
                   ring)⟩⟩⟩
           map_add' := fun a b ↦ Subtype.ext (Subtype.ext (by
-            change MvPolynomial.X 0 * (MvPolynomial.X 1 * (a.1.1 + b.1.1)) =
-              MvPolynomial.X 0 * (MvPolynomial.X 1 * a.1.1) +
-                MvPolynomial.X 0 * (MvPolynomial.X 1 * b.1.1)
+            change MvPolynomial.X 0 * (MvPolynomial.X 1 * (a.val.val + b.val.val)) =
+              MvPolynomial.X 0 * (MvPolynomial.X 1 * a.val.val) +
+                MvPolynomial.X 0 * (MvPolynomial.X 1 * b.val.val)
             ring))
           map_smul' := fun c a ↦ Subtype.ext (Subtype.ext (by
-            change MvPolynomial.X 0 * (MvPolynomial.X 1 * (c • a.1.1)) =
-              c • (MvPolynomial.X 0 * (MvPolynomial.X 1 * a.1.1))
+            change MvPolynomial.X 0 * (MvPolynomial.X 1 * (c • a.val.val)) =
+              c • (MvPolynomial.X 0 * (MvPolynomial.X 1 * a.val.val))
             simp [Algebra.smul_def]; ring)) }
       have hφ_inj : Function.Injective φ := fun a b hab ↦ by
-        have hval := congrArg (fun x ↦ x.1.1) hab
-        change MvPolynomial.X 0 * (MvPolynomial.X 1 * a.1.1) =
-          MvPolynomial.X 0 * (MvPolynomial.X 1 * b.1.1) at hval
+        have hval := congrArg (fun x ↦ x.val.val) hab
+        change MvPolynomial.X 0 * (MvPolynomial.X 1 * a.val.val) =
+          MvPolynomial.X 0 * (MvPolynomial.X 1 * b.val.val) at hval
         exact Subtype.ext (Subtype.ext
           (mul_left_cancel₀ (MvPolynomial.X_ne_zero 1)
             (mul_left_cancel₀ (MvPolynomial.X_ne_zero 0) hval)))
       have hφ_surj : Function.Surjective φ := by
         rintro ⟨w, ⟨f, hfM, hwf⟩, ⟨g, hgM, hwg⟩⟩
-        have heq : MvPolynomial.X 0 * f.1 = MvPolynomial.X 1 * g.1 := by
+        have heq : MvPolynomial.X 0 * f.val = MvPolynomial.X 1 * g.val := by
           have h1 := congrArg Subtype.val hwf
           have h2 := congrArg Subtype.val hwg
           exact h1.trans h2.symm
         have hX1_prime : Prime (MvPolynomial.X (1 : Fin 2) : MvPolynomial (Fin 2) K) :=
           MvPolynomial.prime_X
-        have hX1_dvd_f : MvPolynomial.X 1 ∣ f.1 := by
-          rcases hX1_prime.dvd_or_dvd ⟨g.1, heq⟩ with h1 | h2
+        have hX1_dvd_f : MvPolynomial.X 1 ∣ f.val := by
+          rcases hX1_prime.dvd_or_dvd ⟨g.val, heq⟩ with h1 | h2
           · exfalso
             obtain ⟨r, hr⟩ := h1
             have hX0_irr : Irreducible (MvPolynomial.X (0 : Fin 2) : MvPolynomial (Fin 2) K) :=
@@ -542,19 +479,19 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
         have hh_hom : h.IsHomogeneous d := by
           by_cases hh0 : h = 0
           · rw [hh0]; exact MvPolynomial.isHomogeneous_zero _ _ _
-          · have hf_ne : f.1 ≠ 0 := by rw [hh]; exact mul_ne_zero (MvPolynomial.X_ne_zero 1) hh0
-            have h1 := (hh ▸ f.2).of_mul_right (MvPolynomial.X_ne_zero (1 : Fin 2))
+          · have hf_ne : f.val ≠ 0 := by rw [hh]; exact mul_ne_zero (MvPolynomial.X_ne_zero 1) hh0
+            have h1 := (hh ▸ f.property).of_mul_right (MvPolynomial.X_ne_zero (1 : Fin 2))
             have hdeg := MvPolynomial.totalDegree_mul_of_isDomain
               (MvPolynomial.X_ne_zero (1 : Fin 2)) hh0
-            rw [← hh, f.2.totalDegree hf_ne, MvPolynomial.totalDegree_X] at hdeg
+            rw [← hh, f.property.totalDegree hf_ne, MvPolynomial.totalDegree_X] at hdeg
             have hd : h.totalDegree = d := by omega
             exact hd ▸ h1
-        have hX0h : MvPolynomial.X 0 * h = g.1 := by
+        have hX0h : MvPolynomial.X 0 * h = g.val := by
           apply mul_left_cancel₀ (MvPolynomial.X_ne_zero (1 : Fin 2))
           calc MvPolynomial.X 1 * (MvPolynomial.X 0 * h)
               = MvPolynomial.X 0 * (MvPolynomial.X 1 * h) := by ring
-            _ = MvPolynomial.X 0 * f.1 := by rw [← hh]
-            _ = MvPolynomial.X 1 * g.1 := heq
+            _ = MvPolynomial.X 0 * f.val := by rw [← hh]
+            _ = MvPolynomial.X 1 * g.val := heq
         have hhN : (⟨h, hh_hom⟩ : homSub 2 K d) ∈ N := by
           refine ⟨?_, ?_⟩
           · change mulVar2 0 K d ⟨h, hh_hom⟩ ∈ M
@@ -564,7 +501,7 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
             have : mulVar2 1 K d ⟨h, hh_hom⟩ = f := Subtype.ext hh.symm
             rw [this]; exact hfM
         refine ⟨⟨⟨h, hh_hom⟩, hhN⟩, Subtype.ext (Subtype.ext ?_)⟩
-        change MvPolynomial.X 0 * (MvPolynomial.X 1 * h) = w.1
+        change MvPolynomial.X 0 * (MvPolynomial.X 1 * h) = w.val
         rw [← hh]
         exact congrArg Subtype.val hwf
       rw [← hinf_dim]
@@ -581,19 +518,19 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
       have hspan : Submodule.span K ({⟨f, hfM⟩} : Set M) = ⊤ :=
         Submodule.eq_top_of_finrank_eq (by
           rw [hM1, finrank_span_singleton (fun h0 ↦ hf0 (congrArg Subtype.val h0))])
-      have hf_dvd : ∀ g ∈ M, f.1 ∣ g.1 := by
+      have hf_dvd : ∀ g ∈ M, f.val ∣ g.val := by
         intro g hgM
         have hmem : (⟨g, hgM⟩ : M) ∈ Submodule.span K ({⟨f, hfM⟩} : Set M) := by
           rw [hspan]; trivial
         rw [Submodule.mem_span_singleton] at hmem
         obtain ⟨c, hc⟩ := hmem
         refine ⟨MvPolynomial.C c, ?_⟩
-        have hval := congrArg (fun x : M ↦ x.1.1) hc
+        have hval := congrArg (fun x : M ↦ x.val.val) hc
         simpa [Algebra.smul_def, mul_comm] using hval.symm
-      have hf_unit : IsUnit f.1 := hgcd f.1 hf_dvd
-      have hf_ne : f.1 ≠ 0 := fun h0 ↦ hf0 (Subtype.ext h0)
+      have hf_unit : IsUnit f.val := hgcd f.val hf_dvd
+      have hf_ne : f.val ≠ 0 := fun h0 ↦ hf0 (Subtype.ext h0)
       have hdeg0 := (MvPolynomial.isUnit_iff_totalDegree_eq_zero hf_ne).mp hf_unit
-      rw [f.2.totalDegree hf_ne] at hdeg0
+      rw [f.property.totalDegree hf_ne] at hdeg0
       omega
     · have hsub : shiftSum N ≤ M := by
         refine sup_le ?_ ?_
@@ -611,7 +548,7 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
         Submodule.eq_of_le_of_finrank_eq hsub (by omega)
       have hN_shift_dim : Module.finrank K (shiftSum N) = Module.finrank K N + 1 := by
         rw [hshift_eq]; omega
-      have hN_gcd : ∀ q : MvPolynomial (Fin 2) K, (∀ h ∈ N, q ∣ h.1) → IsUnit q := by
+      have hN_gcd : ∀ q : MvPolynomial (Fin 2) K, (∀ h ∈ N, q ∣ h.val) → IsUnit q := by
         intro q hq
         refine hgcd q fun f hfM ↦ ?_
         rw [← hshift_eq] at hfM
@@ -625,23 +562,23 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
       rintro ⟨f, hf⟩ _
       have hsum : (⟨f, hf⟩ : homSub 2 K (d + 1)) =
           ∑ s ∈ f.support.attach,
-            if h0 : 1 ≤ s.1 0 then
-              mulVar2 0 K d ⟨MvPolynomial.monomial (s.1 - Finsupp.single 0 1) (f.coeff s.1),
+            if h0 : 1 ≤ s.val 0 then
+              mulVar2 0 K d ⟨MvPolynomial.monomial (s.val - Finsupp.single 0 1) (f.coeff s.val),
                 MvPolynomial.isHomogeneous_monomial _ (by
-                  have hdeg : s.1.degree = d + 1 := by
+                  have hdeg : s.val.degree = d + 1 := by
                     by_contra hne
-                    exact MvPolynomial.mem_support_iff.mp s.2
+                    exact MvPolynomial.mem_support_iff.mp s.property
                       (hf.coeff_eq_zero (by simpa [Finsupp.degree_eq_weight_one] using hne))
                   rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg ⊢
                   simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_eq_same,
                     Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), tsub_zero]
                   omega)⟩
             else
-              mulVar2 1 K d ⟨MvPolynomial.monomial (s.1 - Finsupp.single 1 1) (f.coeff s.1),
+              mulVar2 1 K d ⟨MvPolynomial.monomial (s.val - Finsupp.single 1 1) (f.coeff s.val),
                 MvPolynomial.isHomogeneous_monomial _ (by
-                  have hdeg : s.1.degree = d + 1 := by
+                  have hdeg : s.val.degree = d + 1 := by
                     by_contra hne
-                    exact MvPolynomial.mem_support_iff.mp s.2
+                    exact MvPolynomial.mem_support_iff.mp s.property
                       (hf.coeff_eq_zero (by simpa [Finsupp.degree_eq_weight_one] using hne))
                   rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg ⊢
                   simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_eq_same,
@@ -652,21 +589,21 @@ private lemma eq_top_of_finrank_shiftSum_eq {K : Type*} [Field K] :
         conv_lhs => rw [f.as_sum, ← Finset.sum_attach]
         rw [Submodule.coe_sum]
         refine Finset.sum_congr rfl fun s _ ↦ ?_
-        have hdeg : s.1.degree = d + 1 := by
+        have hdeg : s.val.degree = d + 1 := by
           by_contra hne
-          exact MvPolynomial.mem_support_iff.mp s.2
+          exact MvPolynomial.mem_support_iff.mp s.property
             (hf.coeff_eq_zero (by simpa [Finsupp.degree_eq_weight_one] using hne))
         rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg
         split_ifs with h0
-        · change MvPolynomial.monomial s.1 (f.coeff s.1) =
-            MvPolynomial.X 0 * MvPolynomial.monomial (s.1 - Finsupp.single 0 1) (f.coeff s.1)
+        · change MvPolynomial.monomial s.val (f.coeff s.val) =
+            MvPolynomial.X 0 * MvPolynomial.monomial (s.val - Finsupp.single 0 1) (f.coeff s.val)
           rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-          refine congrArg (fun d ↦ MvPolynomial.monomial d (f.coeff s.1)) ?_
+          refine congrArg (fun d ↦ MvPolynomial.monomial d (f.coeff s.val)) ?_
           ext j; fin_cases j <;> simp; omega
-        · change MvPolynomial.monomial s.1 (f.coeff s.1) =
-            MvPolynomial.X 1 * MvPolynomial.monomial (s.1 - Finsupp.single 1 1) (f.coeff s.1)
+        · change MvPolynomial.monomial s.val (f.coeff s.val) =
+            MvPolynomial.X 1 * MvPolynomial.monomial (s.val - Finsupp.single 1 1) (f.coeff s.val)
           rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-          refine congrArg (fun d ↦ MvPolynomial.monomial d (f.coeff s.1)) ?_
+          refine congrArg (fun d ↦ MvPolynomial.monomial d (f.coeff s.val)) ?_
           ext j; fin_cases j <;> simp; omega
       rw [hsum]
       refine Submodule.sum_mem _ fun s _ ↦ ?_
@@ -681,37 +618,37 @@ public theorem exists_common_divisor_bivariate {K : Type*} [Field K] {j : ℕ}
     {J : Submodule K (homSub 2 K j)} (hJ : J ≠ ⊥)
     (hdim : Module.finrank K (shiftSum J) = Module.finrank K J + 1) :
     ∃ G : MvPolynomial (Fin 2) K, G ≠ 0 ∧ G.IsHomogeneous ((j + 1) - Module.finrank K J) ∧
-      ∀ f ∈ J, G ∣ f.1 := by
+      ∀ f ∈ J, G ∣ f.val := by
   classical
   have hfin_j : Module.Finite K (homSub 2 K j) := finite_homSub 2 K j
   have hfin_j1 : Module.Finite K (homSub 2 K (j + 1)) := finite_homSub 2 K (j + 1)
   let P : ℕ → Prop := fun b ↦
-    ∃ G : MvPolynomial (Fin 2) K, G ≠ 0 ∧ G.IsHomogeneous b ∧ ∀ f ∈ J, G ∣ f.1
+    ∃ G : MvPolynomial (Fin 2) K, G ≠ 0 ∧ G.IsHomogeneous b ∧ ∀ f ∈ J, G ∣ f.val
   have hP0 : P 0 := ⟨1, one_ne_zero, MvPolynomial.isHomogeneous_one _ _, fun _ _ ↦ one_dvd _⟩
   have hP_le : ∀ b, P b → b ≤ j := by
     rintro b ⟨G, hG0, hGhom, hGdvd⟩
     obtain ⟨f, hfJ, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hJ
     obtain ⟨q, hq⟩ := hGdvd f hfJ
-    have hf_ne : f.1 ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
+    have hf_ne : f.val ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
     have hq_ne : q ≠ 0 := right_ne_zero_of_mul (hq ▸ hf_ne)
     have hmul := MvPolynomial.totalDegree_mul_of_isDomain hG0 hq_ne
-    rw [← hq, f.2.totalDegree hf_ne, hGhom.totalDegree hG0] at hmul
+    rw [← hq, f.property.totalDegree hf_ne, hGhom.totalDegree hG0] at hmul
     omega
   let b := Nat.findGreatest P j
   have hPb : P b := Nat.findGreatest_spec (Nat.zero_le j) hP0
   have hbj : b ≤ j := hP_le b hPb
   obtain ⟨G, hG0, hGhom, hGdvd⟩ := hPb
   let mulG : homSub 2 K (j - b) →ₗ[K] homSub 2 K j :=
-    { toFun := fun q ↦ ⟨G * q.1, by
-        have h := hGhom.mul q.2
+    { toFun := fun q ↦ ⟨G * q.val, by
+        have h := hGhom.mul q.property
         rwa [Nat.add_sub_cancel' hbj] at h⟩
       map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
       map_smul' := fun c _ ↦ Subtype.ext (by simp [Algebra.smul_def, mul_left_comm]) }
   have hmulG_inj : Function.Injective mulG := fun a b hab ↦
     Subtype.ext (mul_left_cancel₀ hG0 (congrArg Subtype.val hab))
   let mulG1 : homSub 2 K (j - b + 1) →ₗ[K] homSub 2 K (j + 1) :=
-    { toFun := fun q ↦ ⟨G * q.1, by
-        have h := hGhom.mul q.2
+    { toFun := fun q ↦ ⟨G * q.val, by
+        have h := hGhom.mul q.property
         have hadd : b + (j - b + 1) = j + 1 := by omega
         rwa [hadd] at h⟩
       map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
@@ -726,10 +663,10 @@ public theorem exists_common_divisor_bivariate {K : Type*} [Field K] {j : ℕ}
     have hq_hom : q.IsHomogeneous (j - b) := by
       by_cases hq0 : q = 0
       · rw [hq0]; exact MvPolynomial.isHomogeneous_zero _ _ _
-      · have hf_ne : f.1 ≠ 0 := by rw [hq]; exact mul_ne_zero hG0 hq0
-        have h1 := (hq ▸ f.2).of_mul_right hG0
+      · have hf_ne : f.val ≠ 0 := by rw [hq]; exact mul_ne_zero hG0 hq0
+        have h1 := (hq ▸ f.property).of_mul_right hG0
         have hmul := MvPolynomial.totalDegree_mul_of_isDomain hG0 hq0
-        rw [← hq, f.2.totalDegree hf_ne, hGhom.totalDegree hG0] at hmul
+        rw [← hq, f.property.totalDegree hf_ne, hGhom.totalDegree hG0] at hmul
         have hqd : q.totalDegree = j - b := by omega
         exact hqd ▸ h1
     refine ⟨⟨q, hq_hom⟩, ?_, Subtype.ext hq.symm⟩
@@ -747,29 +684,29 @@ public theorem exists_common_divisor_bivariate {K : Type*} [Field K] {j : ℕ}
       constructor
       · rintro ⟨_, ⟨q, hqM, rfl⟩, rfl⟩
         exact ⟨mulG q, ⟨q, hqM, rfl⟩, Subtype.ext (by
-          change MvPolynomial.X 0 * (G * q.1) = G * (MvPolynomial.X 0 * q.1); ring)⟩
+          change MvPolynomial.X 0 * (G * q.val) = G * (MvPolynomial.X 0 * q.val); ring)⟩
       · rintro ⟨_, ⟨q, hqM, rfl⟩, rfl⟩
         exact ⟨mulVar2 0 K (j - b) q, ⟨q, hqM, rfl⟩, Subtype.ext (by
-          change G * (MvPolynomial.X 0 * q.1) = MvPolynomial.X 0 * (G * q.1); ring)⟩
+          change G * (MvPolynomial.X 0 * q.val) = MvPolynomial.X 0 * (G * q.val); ring)⟩
     · ext x; simp only [Submodule.mem_map]
       constructor
       · rintro ⟨_, ⟨q, hqM, rfl⟩, rfl⟩
         exact ⟨mulG q, ⟨q, hqM, rfl⟩, Subtype.ext (by
-          change MvPolynomial.X 1 * (G * q.1) = G * (MvPolynomial.X 1 * q.1); ring)⟩
+          change MvPolynomial.X 1 * (G * q.val) = G * (MvPolynomial.X 1 * q.val); ring)⟩
       · rintro ⟨_, ⟨q, hqM, rfl⟩, rfl⟩
         exact ⟨mulVar2 1 K (j - b) q, ⟨q, hqM, rfl⟩, Subtype.ext (by
-          change G * (MvPolynomial.X 1 * q.1) = MvPolynomial.X 1 * (G * q.1); ring)⟩
+          change G * (MvPolynomial.X 1 * q.val) = MvPolynomial.X 1 * (G * q.val); ring)⟩
   have hM_shift_dim : Module.finrank K (shiftSum M) = Module.finrank K M + 1 := by
     rw [hM_dim, ← finrank_map_of_inj hmulG1_inj (shiftSum M), hshift_map, hdim]
-  have hM_gcd : ∀ r : MvPolynomial (Fin 2) K, (∀ q ∈ M, r ∣ q.1) → IsUnit r := by
+  have hM_gcd : ∀ r : MvPolynomial (Fin 2) K, (∀ q ∈ M, r ∣ q.val) → IsUnit r := by
     intro r hr
     by_contra hnu
     obtain ⟨q₀, hq₀M, hq₀0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hM_ne
-    have hq₀_ne : q₀.1 ≠ 0 := fun h ↦ hq₀0 (Subtype.ext h)
+    have hq₀_ne : q₀.val ≠ 0 := fun h ↦ hq₀0 (Subtype.ext h)
     obtain ⟨s, hs⟩ := hr q₀ hq₀M
     have hr_ne : r ≠ 0 := left_ne_zero_of_mul (hs ▸ hq₀_ne)
     have hs_ne : s ≠ 0 := right_ne_zero_of_mul (hs ▸ hq₀_ne)
-    have hr_hom : r.IsHomogeneous r.totalDegree := (hs ▸ q₀.2).of_mul_left hs_ne
+    have hr_hom : r.IsHomogeneous r.totalDegree := (hs ▸ q₀.property).of_mul_left hs_ne
     have hr_pos : 1 ≤ r.totalDegree := by
       by_contra h0
       exact hnu ((MvPolynomial.isUnit_iff_totalDegree_eq_zero hr_ne).mpr (by omega))

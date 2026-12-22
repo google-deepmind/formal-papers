@@ -42,6 +42,12 @@ $\mathbb{S}^{n-1} \times \mathbb{S}^{n-1}$ and satisfies $\sum_{k=0}^\infty a_k 
   `InnerProductSpace.isOrthoInvariantKernel_inner_fin_two`,
   `InnerProductSpace.inner_fin_two_eq_tsum_sphericalGegenbauerPoly`,
   `InnerProductSpace.not_isPosSemidefKernel_neg_inner`: unit-circle sharpness witnesses.
+
+## References
+
+* Fernando Mário de Oliveira Filho, Frank Vallentin, *On the integrality gap of the maximum-cut
+  semidefinite programming relaxation in fixed dimension*, arXiv:1808.02346 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,26 +217,28 @@ theorem isOrthoInvariantKernel_iff {n : ℕ}
 `g ∈ Matrix.orthogonalGroup (Fin n) ℝ`. -/
 def orthogonalGroupLinearIsometryEquiv {n : ℕ} (g : Matrix.orthogonalGroup (Fin n) ℝ) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun v := WithLp.toLp 2 (g.1 *ᵥ v.ofLp)
-  invFun v := WithLp.toLp 2 ((g⁻¹).1 *ᵥ v.ofLp)
+  toFun v := WithLp.toLp 2 (g.val *ᵥ v.ofLp)
+  invFun v := WithLp.toLp 2 ((g⁻¹).val *ᵥ v.ofLp)
   left_inv v := WithLp.ofLp_injective (p := 2) (by
-    change (g⁻¹).1 *ᵥ (g.1 *ᵥ v.ofLp) = v.ofLp
-    rw [Matrix.mulVec_mulVec, show (g⁻¹).1 * g.1 = 1 from congrArg Subtype.val (inv_mul_cancel g),
+    change (g⁻¹).val *ᵥ (g.val *ᵥ v.ofLp) = v.ofLp
+    rw [Matrix.mulVec_mulVec, show (g⁻¹).val * g.val =
+        1 from congrArg Subtype.val (inv_mul_cancel g),
       Matrix.one_mulVec])
   right_inv v := WithLp.ofLp_injective (p := 2) (by
-    change g.1 *ᵥ ((g⁻¹).1 *ᵥ v.ofLp) = v.ofLp
-    rw [Matrix.mulVec_mulVec, show g.1 * (g⁻¹).1 = 1 from congrArg Subtype.val (mul_inv_cancel g),
+    change g.val *ᵥ ((g⁻¹).val *ᵥ v.ofLp) = v.ofLp
+    rw [Matrix.mulVec_mulVec, show g.val * (g⁻¹).val =
+        1 from congrArg Subtype.val (mul_inv_cancel g),
       Matrix.one_mulVec])
-  map_add' u v := WithLp.ofLp_injective (p := 2) (Matrix.mulVec_add g.1 u.ofLp v.ofLp)
-  map_smul' r v := WithLp.ofLp_injective (p := 2) (Matrix.mulVec_smul g.1 r v.ofLp)
+  map_add' u v := WithLp.ofLp_injective (p := 2) (Matrix.mulVec_add g.val u.ofLp v.ofLp)
+  map_smul' r v := WithLp.ofLp_injective (p := 2) (Matrix.mulVec_smul g.val r v.ofLp)
   norm_map' v := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
       ← real_inner_self_eq_norm_sq]
     simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial]
-    change dotProduct (g.1 *ᵥ v.ofLp) (g.1 *ᵥ v.ofLp) = dotProduct v.ofLp v.ofLp
-    have hgt : g.1ᵀ * g.1 = 1 := by
-      have h : (g⁻¹).1 * g.1 = 1 := congrArg Subtype.val (inv_mul_cancel g)
-      change star g.1 * g.1 = 1 at h
+    change dotProduct (g.val *ᵥ v.ofLp) (g.val *ᵥ v.ofLp) = dotProduct v.ofLp v.ofLp
+    have hgt : g.valᵀ * g.val = 1 := by
+      have h : (g⁻¹).val * g.val = 1 := congrArg Subtype.val (inv_mul_cancel g)
+      change star g.val * g.val = 1 at h
       rwa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at h
     rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
       Matrix.mulVec_mulVec, hgt, Matrix.one_mulVec]
@@ -244,18 +252,18 @@ def orthogonalGroupUnitSphereAct {n : ℕ} (g : Matrix.orthogonalGroup (Fin n) �
 /-- Evaluation of `orthogonalGroupLinearIsometryEquiv g` at `v`. -/
 @[simp] theorem orthogonalGroupLinearIsometryEquiv_apply {n : ℕ}
     (g : Matrix.orthogonalGroup (Fin n) ℝ) (v : EuclideanSpace ℝ (Fin n)) :
-    orthogonalGroupLinearIsometryEquiv g v = WithLp.toLp 2 (g.1 *ᵥ v.ofLp) := rfl
+    orthogonalGroupLinearIsometryEquiv g v = WithLp.toLp 2 (g.val *ᵥ v.ofLp) := rfl
 
 /-- Evaluation of `(orthogonalGroupLinearIsometryEquiv g).symm` at `v`. -/
 @[simp] theorem orthogonalGroupLinearIsometryEquiv_symm_apply {n : ℕ}
     (g : Matrix.orthogonalGroup (Fin n) ℝ) (v : EuclideanSpace ℝ (Fin n)) :
-    (orthogonalGroupLinearIsometryEquiv g).symm v = WithLp.toLp 2 ((g⁻¹).1 *ᵥ v.ofLp) := rfl
+    (orthogonalGroupLinearIsometryEquiv g).symm v = WithLp.toLp 2 ((g⁻¹).val *ᵥ v.ofLp) := rfl
 
 /-- Coercion to `EuclideanSpace ℝ (Fin n)` of `orthogonalGroupUnitSphereAct g x`. -/
 @[simp] theorem coe_orthogonalGroupUnitSphereAct {n : ℕ} (g : Matrix.orthogonalGroup (Fin n) ℝ)
     (x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     (orthogonalGroupUnitSphereAct g x : EuclideanSpace ℝ (Fin n)) =
-      WithLp.toLp 2 (g.1 *ᵥ x.1.ofLp) := by
+      WithLp.toLp 2 (g.val *ᵥ x.val.ofLp) := by
   rw [orthogonalGroupUnitSphereAct, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
     orthogonalGroupLinearIsometryEquiv_apply]
 
@@ -304,7 +312,7 @@ theorem isOrthoInvariantKernel_iff_orthogonalGroup {n : ℕ}
     apply Subtype.ext
     rw [orthogonalGroupUnitSphereAct, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
       LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-    exact WithLp.ofLp_injective (p := 2) (hMx z.1)
+    exact WithLp.ofLp_injective (p := 2) (hMx z.val)
   rw [← hact x, ← hact y]
   exact h g x y
 
@@ -343,23 +351,24 @@ theorem exists_continuousOn_profile_of_isOrthoInvariantKernel {n : ℕ} (hn : 2 
   refine ⟨φ, (hK_cont.comp (continuous_const.prodMk hγ_cont)).continuousOn, fun x y ↦ ?_⟩
   set t : ℝ := ⟪(x : EuclideanSpace ℝ (Fin n)), (y : EuclideanSpace ℝ (Fin n))⟫
   have ht_mem : t ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mp <| by
-    simpa [t, norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y] using abs_real_inner_le_norm x.1 y.1
-  let U₁ := (ℝ ∙ (x.1 - e₀))ᗮ.reflection
+    simpa [t, norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y] using abs_real_inner_le_norm x.val
+        y.val
+  let U₁ := (ℝ ∙ (x.val - e₀))ᗮ.reflection
   have hU₁x : U₁.unitSphereEquiv x = x₀ := Subtype.ext <| by
     rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
     exact Submodule.reflection_sub ((norm_eq_of_mem_sphere x).trans he₀.symm)
   let y' : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := U₁.unitSphereEquiv y
-  have hy'_inner : ⟪e₀, y'.1⟫ = t := by
+  have hy'_inner : ⟪e₀, y'.val⟫ = t := by
     have hx₀ : (x₀ : EuclideanSpace ℝ (Fin n)) = e₀ := rfl
     rw [← hx₀, ← hU₁x, LinearIsometryEquiv.coe_unitSphereEquiv_apply]; dsimp only [y']
-    rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply]; exact U₁.inner_map_map x.1 y.1
+    rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply]; exact U₁.inner_map_map x.val y.val
   let z : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := γ t
-  have hz_inner : ⟪e₀, z.1⟫ = t := by
+  have hz_inner : ⟪e₀, z.val⟫ = t := by
     change ⟪e₀, clamp t • e₀ + Real.sqrt (1 - clamp t ^ 2) • e₁⟫ = t
     rw [hclamp_eq ht_mem, inner_add_right, inner_smul_right, inner_smul_right,
       real_inner_self_eq_norm_sq, he₀, he₀₁]; ring
-  set u' : EuclideanSpace ℝ (Fin n) := y'.1 - t • e₀
-  set v' : EuclideanSpace ℝ (Fin n) := z.1 - t • e₀
+  set u' : EuclideanSpace ℝ (Fin n) := y'.val - t • e₀
+  set v' : EuclideanSpace ℝ (Fin n) := z.val - t • e₀
   have horth_u : ⟪u', e₀⟫ = 0 := by
     rw [inner_sub_left, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq, he₀,
       one_pow, mul_one, real_inner_comm, hy'_inner, sub_self]
@@ -367,8 +376,8 @@ theorem exists_continuousOn_profile_of_isOrthoInvariantKernel {n : ℕ} (hn : 2 
     rw [inner_sub_left, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq, he₀,
       one_pow, mul_one, real_inner_comm, hz_inner, sub_self]
   have hnorm_uv : ‖u'‖ = ‖v'‖ := by
-    have hsq (w : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (hw : ⟪e₀, w.1⟫ = t) :
-        ‖w.1 - t • e₀‖ ^ 2 = 1 - t ^ 2 := by
+    have hsq (w : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (hw : ⟪e₀, w.val⟫ = t) :
+        ‖w.val - t • e₀‖ ^ 2 = 1 - t ^ 2 := by
       rw [norm_sub_sq_real, norm_eq_of_mem_sphere w, one_pow, inner_smul_right, real_inner_comm,
         hw, norm_smul, Real.norm_eq_abs, he₀, mul_one, sq_abs]; ring
     nlinarith [norm_nonneg u', norm_nonneg v', hsq y' hy'_inner, hsq z hz_inner]
@@ -376,8 +385,8 @@ theorem exists_continuousOn_profile_of_isOrthoInvariantKernel {n : ℕ} (hn : 2 
   have hU₂e₀ : U₂ e₀ = e₀ := Submodule.reflection_mem_subspace_eq_self <|
     Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
       (by rw [inner_sub_left, horth_u, horth_v, sub_self])
-  have hU₂y' : U₂ y'.1 = z.1 := by
-    rw [show y'.1 = t • e₀ + u' by dsimp only [u']; abel, map_add, map_smul, hU₂e₀,
+  have hU₂y' : U₂ y'.val = z.val := by
+    rw [show y'.val = t • e₀ + u' by dsimp only [u']; abel, map_add, map_smul, hU₂e₀,
       Submodule.reflection_sub hnorm_uv]; dsimp only [v']; abel
   calc K x y = K (U₁.unitSphereEquiv x) (U₁.unitSphereEquiv y) := (hK_inv U₁ x y).symm
     _ = K x₀ y' := by rw [hU₁x]
@@ -398,7 +407,8 @@ section SchoenbergProofHelpers
 private lemma inner_sphere_mem_Icc {n : ℕ} (x y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     ⟪(x : EuclideanSpace ℝ (Fin n)), (y : EuclideanSpace ℝ (Fin n))⟫ ∈ Set.Icc (-1 : ℝ) 1 :=
   abs_le.mp <| by
-    simpa [norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y] using abs_real_inner_le_norm x.1 y.1
+    simpa [norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y] using abs_real_inner_le_norm x.val
+        y.val
 
 private lemma abs_eval_sphericalGegenbauerPoly_le_one {n : ℕ} (hn : 2 ≤ n) (k : ℕ) {t : ℝ}
     (ht : t ∈ Set.Icc (-1 : ℝ) 1) :
@@ -549,7 +559,7 @@ private lemma double_integral_nonneg_of_isPosSemidefKernel {n : ℕ} (hn : 2 ≤
     (S := (Set.univ : Set S)) hρ_pos
   let m : ℕ := C.card
   let e : Fin m ≃ C := C.equivFin.symm
-  let x : Fin m → S := fun i ↦ (e i).1
+  let x : Fin m → S := fun i ↦ (e i).val
   have hx_cov : ∀ u : S, ∃ i : Fin m, u ∈ Metric.closedBall (x i) ρ := fun u ↦ by
     obtain ⟨c, hcC, huc⟩ := Set.mem_iUnion₂.mp (hC_cov.2.1 (Set.mem_univ u))
     exact ⟨C.equivFin ⟨c, hcC⟩, by simpa [x, e] using huc⟩
@@ -565,11 +575,11 @@ private lemma double_integral_nonneg_of_isPosSemidefKernel {n : ℕ} (hn : 2 ≤
   have hA_union : (⋃ i : Fin m, A i) = Set.univ := by
     ext u; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i₀, hi₀⟩ := hx_cov u
-    have hex : ∃ k, ∃ hk : k < m, u ∈ Metric.closedBall (x ⟨k, hk⟩) ρ := ⟨i₀.1, i₀.2, hi₀⟩
+    have hex : ∃ k, ∃ hk : k < m, u ∈ Metric.closedBall (x ⟨k, hk⟩) ρ := ⟨i₀.val, i₀.isLt, hi₀⟩
     obtain ⟨hk₀, hu₀⟩ := Nat.find_spec hex
     refine ⟨⟨Nat.find hex, hk₀⟩, hu₀, fun hu_prev ↦ ?_⟩
     obtain ⟨j, hj_mem, huj⟩ := Set.mem_iUnion₂.mp hu_prev
-    exact Nat.find_min hex (Finset.mem_filter.mp hj_mem).2 ⟨j.2, huj⟩
+    exact Nat.find_min hex (Finset.mem_filter.mp hj_mem).2 ⟨j.isLt, huj⟩
   let w : Fin m → ℝ := fun i ↦ σ.real (A i)
   have hw_sum : ∑ i : Fin m, w i = 1 := by
     have h : σ (⋃ i : Fin m, A i) = ∑' i : Fin m, σ (A i) :=
@@ -667,25 +677,25 @@ private lemma eigenvalue_nonneg_of_isPosSemidefKernel {n : ℕ} (hn : 2 ≤ n)
   let ξ₀ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
     ⟨EuclideanSpace.single ⟨0, by omega⟩ 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
   let Y : sphericalHarmonicSubmodule (Fin n) k := zonalHarmonic k ξ₀
-  have hY_norm_pos : 0 < ∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, Y.1 x * Y.1 x
+  have hY_norm_pos : 0 < ∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, Y.val x * Y.val x
       ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) := by
     have h1 := inner_sphericalHarmonicEquivLp_eq_integral k Y Y
     rw [inner_sphericalHarmonicEquivLp_zonalHarmonic, zonalHarmonic_apply_self] at h1
     rw [← h1]; exact Nat.cast_pos.mpr (finrank_harmonicSubmodule_pos_of_two_le hn k)
-  have hdbl := double_integral_nonneg_of_isPosSemidefKernel hn hK_cont hK_psd Y.1
+  have hdbl := double_integral_nonneg_of_isPosSemidefKernel hn hK_cont hK_psd Y.val
   have heq : (∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.1 x * Y.1 y
+      ∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.val x * Y.val y
       ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n))
       ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n))) =
-      lam * ∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, Y.1 x * Y.1 x
+      lam * ∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, Y.val x * Y.val x
         ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) := by
     rw [← integral_const_mul lam]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    have hinner : (∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.1 x * Y.1 y
+    have hinner : (∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.val x * Y.val y
         ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n))) =
-        Y.1 x * ∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.1 y
+        Y.val x * ∫ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, K x y * Y.val y
           ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) := by
-      rw [← integral_const_mul (Y.1 x)]; exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
+      rw [← integral_const_mul (Y.val x)]; exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
     dsimp only; rw [hinner, hlam x Y]; ring
   rw [heq] at hdbl; exact nonneg_of_mul_nonneg_left hdbl hY_norm_pos
 
@@ -706,8 +716,8 @@ private lemma continuous_sphericalGegenbauerPoly_inner {n : ℕ} (k : ℕ) :
       (Polynomial.sphericalGegenbauerPoly ℝ n k).eval
         ⟪(p.1 : EuclideanSpace ℝ (Fin n)), (p.2 : EuclideanSpace ℝ (Fin n))⟫ :=
   (Polynomial.sphericalGegenbauerPoly ℝ n k).continuous.comp
-    ((continuous_subtype_val.comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd))
+    ((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd))
 
 private def sphereKernelDoubleIntegral {n : ℕ}
     (K : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ)
@@ -760,7 +770,7 @@ private lemma parseval_partial_sum_le_double_integral {n : ℕ} (hn : 2 ≤ n)
   let Yb (k : ℕ) (j : Fin (Module.finrank ℝ (sphericalHarmonicLpSubmodule (Fin n) k))) :
       C(S, ℝ) := (sphericalHarmonicEquivLp k).symm (b k j)
   have hYb_mem (k : ℕ) (j) : Yb k j ∈ sphericalHarmonicSubmodule (Fin n) k :=
-    ((sphericalHarmonicEquivLp k).symm (b k j)).2
+    ((sphericalHarmonicEquivLp k).symm (b k j)).property
   have hYb_lp (k : ℕ) (j) : ContinuousMap.toLp 2 σ ℝ (Yb k j) = (b k j : Lp ℝ 2 σ) := by
     rw [← coe_sphericalHarmonicEquivLp_apply k ((sphericalHarmonicEquivLp k).symm (b k j)),
       congrArg Subtype.val ((sphericalHarmonicEquivLp k).apply_symm_apply (b k j))]
@@ -1127,32 +1137,32 @@ private lemma schoenberg_series_eq_kernel {n : ℕ} (hn : 2 ≤ n)
   have hd_orth : ∀ (k : ℕ) (Y : sphericalHarmonicSubmodule (Fin n) k),
       ∫ z : S, dC z * (Y : C(S, ℝ)) z ∂σ = 0 := fun k Y ↦ by
     have hunif_x : TendstoUniformly
-        (fun N (z : S) ↦ (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z)
-        (fun z : S ↦ (∑' k', term k' (x, z)) * Y.1 z) atTop := by
-      obtain ⟨MY, hMY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+        (fun N (z : S) ↦ (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z)
+        (fun z : S ↦ (∑' k', term k' (x, z)) * Y.val z) atTop := by
+      obtain ⟨MY, hMY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
       have hMY0 : 0 < max MY 0 + 1 := by positivity
       rw [Metric.tendstoUniformly_iff] at hunif ⊢; intro ε hε
       filter_upwards [hunif (ε / (max MY 0 + 1)) (div_pos hε hMY0)] with N hN z
       rw [Real.dist_eq, ← sub_mul, abs_mul]
       have h1 : |(∑' k', term k' (x, z)) - ∑ k' ∈ Finset.range N, term k' (x, z)| <
           ε / (max MY 0 + 1) := by simpa [Real.dist_eq] using hN (x, z)
-      have h2 : |Y.1 z| ≤ max MY 0 + 1 :=
+      have h2 : |Y.val z| ≤ max MY 0 + 1 :=
         ((hMY z (Set.mem_univ _)).trans (le_max_left _ _)).trans (by linarith)
       have h3 := mul_le_mul_of_nonneg_left h2
         (abs_nonneg ((∑' k', term k' (x, z)) - ∑ k' ∈ Finset.range N, term k' (x, z)))
       have h4 := mul_lt_mul_of_pos_right h1 hMY0
       rw [div_mul_cancel₀ ε hMY0.ne'] at h4; exact h3.trans_lt h4
-    have hprod_lim_cont : Continuous fun z : S ↦ (∑' k', term k' (x, z)) * Y.1 z :=
-      (hS_cont.comp (continuous_const.prodMk continuous_id)).mul Y.1.continuous
+    have hprod_lim_cont : Continuous fun z : S ↦ (∑' k', term k' (x, z)) * Y.val z :=
+      (hS_cont.comp (continuous_const.prodMk continuous_id)).mul Y.val.continuous
     have htend_int : Tendsto
-        (fun N ↦ ∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z ∂σ)
-        atTop (𝓝 (∫ z : S, (∑' k', term k' (x, z)) * Y.1 z ∂σ)) := by
+        (fun N ↦ ∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z ∂σ)
+        atTop (𝓝 (∫ z : S, (∑' k', term k' (x, z)) * Y.val z ∂σ)) := by
       rw [Metric.tendsto_nhds]; intro ε hε
       rw [Metric.tendstoUniformly_iff] at hunif_x
       filter_upwards [hunif_x (ε / 2) (half_pos hε)] with N hN
       have hsum_cont : Continuous fun z : S ↦
-          (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z :=
-        (continuous_finset_sum' (Finset.range N) fun k' _ ↦ by fun_prop).mul Y.1.continuous
+          (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z :=
+        (continuous_finset_sum' (Finset.range N) fun k' _ ↦ by fun_prop).mul Y.val.continuous
       rw [Real.dist_eq, ← integral_sub (integrable_of_continuous_compact hsum_cont)
         (integrable_of_continuous_compact hprod_lim_cont)]
       refine abs_integral_le_integral_abs.trans_lt ?_
@@ -1162,21 +1172,21 @@ private lemma schoenberg_series_eq_kernel {n : ℕ} (hn : 2 ≤ n)
       have hconst : (∫ _z : S, (ε / 2) ∂σ) = ε / 2 := by simp [σ]
       rw [hconst] at hmono; exact hmono.trans_lt (half_lt_self hε)
     have hpartial (N : ℕ) (hNk : k < N) :
-        (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z ∂σ) =
-          ∫ z : S, K x z * Y.1 z ∂σ := by
-      have hsum_int : (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z ∂σ) =
-          ∑ k' ∈ Finset.range N, ∫ z : S, term k' (x, z) * Y.1 z ∂σ := by
-        have hpt (z : S) : (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z =
-            ∑ k' ∈ Finset.range N, term k' (x, z) * Y.1 z := Finset.sum_mul _ _ _
+        (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z ∂σ) =
+          ∫ z : S, K x z * Y.val z ∂σ := by
+      have hsum_int : (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z ∂σ) =
+          ∑ k' ∈ Finset.range N, ∫ z : S, term k' (x, z) * Y.val z ∂σ := by
+        have hpt (z : S) : (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z =
+            ∑ k' ∈ Finset.range N, term k' (x, z) * Y.val z := Finset.sum_mul _ _ _
         simp_rw [hpt]
         exact integral_finset_sum' σ (Finset.range N)
-          (f := fun k' (z : S) ↦ term k' (x, z) * Y.1 z) fun k' _ ↦
+          (f := fun k' (z : S) ↦ term k' (x, z) * Y.val z) fun k' _ ↦
           integrable_of_continuous_compact (by fun_prop)
       have hterm_int (k' : ℕ) :
-          (∫ z : S, term k' (x, z) * Y.1 z ∂σ) =
-            if k' = k then ∫ z : S, K x z * Y.1 z ∂σ else 0 := by
-        have hrew : (fun z : S ↦ term k' (x, z) * Y.1 z) =
-            fun z : S ↦ lam k' * ((zonalHarmonic k' x : C(S, ℝ)) z * Y.1 z) := by
+          (∫ z : S, term k' (x, z) * Y.val z ∂σ) =
+            if k' = k then ∫ z : S, K x z * Y.val z ∂σ else 0 := by
+        have hrew : (fun z : S ↦ term k' (x, z) * Y.val z) =
+            fun z : S ↦ lam k' * ((zonalHarmonic k' x : C(S, ℝ)) z * Y.val z) := by
           ext z; dsimp only [term, a]
           have hz := zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hn k' x z
           rw [hz, real_inner_comm (z : EuclideanSpace ℝ (Fin n)) (x : EuclideanSpace ℝ (Fin n))]
@@ -1194,15 +1204,15 @@ private lemma schoenberg_series_eq_kernel {n : ℕ} (hn : 2 ≤ n)
       rw [hsum_int]; simp_rw [hterm_int]
       simp [Finset.sum_ite_eq', Finset.mem_range.mpr hNk]
     have hev : ∀ᶠ N in atTop,
-        (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.1 z ∂σ) =
-          ∫ z : S, K x z * Y.1 z ∂σ :=
+        (∫ z : S, (∑ k' ∈ Finset.range N, term k' (x, z)) * Y.val z ∂σ) =
+          ∫ z : S, K x z * Y.val z ∂σ :=
       eventually_atTop.mpr ⟨k + 1, fun N hN ↦ hpartial N (by omega)⟩
-    have hlim_eq : (∫ z : S, (∑' k', term k' (x, z)) * Y.1 z ∂σ) = ∫ z : S, K x z * Y.1 z ∂σ :=
+    have hlim_eq : (∫ z : S, (∑' k', term k' (x, z)) * Y.val z ∂σ) = ∫ z : S, K x z * Y.val z ∂σ :=
       tendsto_nhds_unique htend_int (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
-    have hsub_eq : (∫ z : S, dC z * Y.1 z ∂σ) =
-        (∫ z : S, (∑' k', term k' (x, z)) * Y.1 z ∂σ) - ∫ z : S, K x z * Y.1 z ∂σ := by
-      have hpt : (fun z : S ↦ dC z * Y.1 z) =
-          fun z : S ↦ (∑' k', term k' (x, z)) * Y.1 z - K x z * Y.1 z := by
+    have hsub_eq : (∫ z : S, dC z * Y.val z ∂σ) =
+        (∫ z : S, (∑' k', term k' (x, z)) * Y.val z ∂σ) - ∫ z : S, K x z * Y.val z ∂σ := by
+      have hpt : (fun z : S ↦ dC z * Y.val z) =
+          fun z : S ↦ (∑' k', term k' (x, z)) * Y.val z - K x z * Y.val z := by
         ext z; dsimp only [dC, ContinuousMap.coe_mk]; ring
       rw [hpt]
       exact integral_sub (integrable_of_continuous_compact hprod_lim_cont)

@@ -1,8 +1,11 @@
 module
 
 public import PaperLib.Optimization.Conic.SProcedure
-public import PaperLib.Optimization.Conic.SymmetricKronecker
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Positive-Definite Block Schur Complements and Scherer's Dualization Lemma
@@ -13,10 +16,11 @@ Dualization Lemma:
 
 1. **Positive-definite block extraction and Schur complements**:
    principal block positivity extraction (`Matrix.posDef_toBlocks₁₁`,
-   `Matrix.posDef_toBlocks₂₂`), block-diagonal `PosDef` characterizations
-   (`Matrix.posDef_fromBlocks_diag_iff`, `Matrix.neg_posDef_fromBlocks_diag_iff`), and symmetric
-   positive-definite block Schur-complement equivalences
-   (`Matrix.fromBlocks_posDef_iff_of_posDef₁₁`, `Matrix.fromBlocks_posDef_iff_of_posDef₂₂`).
+   `Matrix.posDef_toBlocks₂₂`), negated block-diagonal `PosDef` characterization
+   (`Matrix.neg_posDef_fromBlocks_diag_iff`, building on TauCeti's
+   `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`), and symmetric positive-definite block
+   Schur-complement equivalences (`Matrix.fromBlocks_posDef_iff_of_posDef₁₁`,
+   `Matrix.fromBlocks_posDef_iff_of_posDef₂₂`).
 2. **Partitioned `fromRows` / `fromCols` congruence and unitriangular factorizations**:
    general two-column congruence (`Matrix.transpose_fromCols_mul_mul_fromCols`), coordinate-block
    extraction identities (`Matrix.transpose_fromRows_one_zero_mul_mul`,
@@ -36,9 +40,8 @@ Dualization Lemma:
 
 ## Main declarations
 
-- `Matrix.posDef_toBlocks₁₁`, `Matrix.posDef_toBlocks₂₂`, `Matrix.posDef_fromBlocks_diag_iff`,
-  `Matrix.neg_posDef_fromBlocks_diag_iff`, `Matrix.fromBlocks_posDef_iff_of_posDef₁₁`,
-  `Matrix.fromBlocks_posDef_iff_of_posDef₂₂`.
+- `Matrix.posDef_toBlocks₁₁`, `Matrix.posDef_toBlocks₂₂`, `Matrix.neg_posDef_fromBlocks_diag_iff`,
+  `Matrix.fromBlocks_posDef_iff_of_posDef₁₁`, `Matrix.fromBlocks_posDef_iff_of_posDef₂₂`.
 - `Matrix.transpose_fromCols_mul_mul_fromCols`, `Matrix.transpose_fromRows_one_zero_mul_mul`,
   `Matrix.transpose_fromRows_zero_one_mul_mul`,
   `Matrix.transpose_fromRows_one_mul_mul_fromRows_one`,
@@ -54,6 +57,11 @@ Dualization Lemma:
 - `Matrix.exists_scherer_dualization_witness_fin_one_sum`,
   `Matrix.exists_scherer_dualization_sharpness_toBlocks₂₂_fin_one_sum`,
   `Matrix.exists_scherer_dualization_not_isSymm_sharpness_fin_one_sum`.
+
+## References
+
+* Dennis Gramlich, Carsten W. Scherer, Christian Ebenbauer, *Robust Differential Dynamic
+  Programming*, arXiv:2205.12632 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,94 +86,12 @@ theorem posDef_toBlocks₂₂ {m n R : Type*} [Ring R] [PartialOrder R] [StarRin
     {M : Matrix (m ⊕ n) (m ⊕ n) R} (hM : M.PosDef) : M.toBlocks₂₂.PosDef :=
   hM.submatrix Sum.inr_injective
 
-private lemma sum_finsupp_sum_quadForm {m n R : Type*} [Ring R] [StarRing R]
-    (A : Matrix m m R) (D : Matrix n n R) (x : m ⊕ n →₀ R) :
-    (x.sum fun i xi ↦ x.sum fun j xj ↦
-      star xi * fromBlocks A (0 : Matrix m n R) 0 D i j * xj) =
-      ((Finsupp.sumFinsuppAddEquivProdFinsupp x).1.sum fun i xi ↦
-        (Finsupp.sumFinsuppAddEquivProdFinsupp x).1.sum fun j xj ↦ star xi * A i j * xj) +
-      ((Finsupp.sumFinsuppAddEquivProdFinsupp x).2.sum fun i xi ↦
-        (Finsupp.sumFinsuppAddEquivProdFinsupp x).2.sum fun j xj ↦ star xi * D i j * xj) := by
-  let p := Finsupp.sumFinsuppAddEquivProdFinsupp x
-  have hx : x = p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr := by
-    ext (i | j)
-    · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
-        Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨y, h⟩; cases h), add_zero]
-      rfl
-    · rw [Finsupp.add_apply,
-        Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨y, h⟩; cases h),
-        Finsupp.mapDomain_apply_of_injective Sum.inr_injective, zero_add]
-      rfl
-  conv_lhs => rw [hx]
-  have step1 : (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum
-      (fun i xi ↦ (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum fun j xj ↦
-        star xi * fromBlocks A 0 0 D i j * xj) =
-      ((p.1.mapDomain Sum.inl).sum fun i xi ↦
-        (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum fun j xj ↦
-          star xi * fromBlocks A 0 0 D i j * xj) +
-      ((p.2.mapDomain Sum.inr).sum fun i xi ↦
-        (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum fun j xj ↦
-          star xi * fromBlocks A 0 0 D i j * xj) := by
-    refine Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ ?_)
-    simp only [star_add, add_mul]
-    exact Finsupp.sum_add
-  rw [step1]
-  have step2 : ((p.1.mapDomain Sum.inl).sum fun i xi ↦
-      (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum fun j xj ↦
-        star xi * fromBlocks A 0 0 D i j * xj) =
-      p.1.sum fun i xi ↦ p.1.sum fun j xj ↦ star xi * A i j * xj := by
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by
-      simp only [star_add, add_mul]; exact Finsupp.sum_add)]
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    rw [Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    simp
-  have step3 : ((p.2.mapDomain Sum.inr).sum fun i xi ↦
-      (p.1.mapDomain Sum.inl + p.2.mapDomain Sum.inr).sum fun j xj ↦
-        star xi * fromBlocks A 0 0 D i j * xj) =
-      p.2.sum fun i xi ↦ p.2.sum fun j xj ↦ star xi * D i j * xj := by
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by
-      simp only [star_add, add_mul]; exact Finsupp.sum_add)]
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    rw [Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    rw [Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [mul_add])]
-    simp
-  rw [step2, step3]
-
-/-- A `2 × 2` block-diagonal matrix `fromBlocks A 0 0 D` is positive definite if and only if
-both diagonal blocks `A` and `D` are positive definite. -/
-theorem posDef_fromBlocks_diag_iff {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
-    [AddLeftMono R] {A : Matrix m m R} {D : Matrix n n R} :
-    (fromBlocks A (0 : Matrix m n R) 0 D).PosDef ↔ A.PosDef ∧ D.PosDef := by
-  refine ⟨fun h ↦ ⟨by simpa using posDef_toBlocks₁₁ h, by simpa using posDef_toBlocks₂₂ h⟩, ?_⟩
-  rintro ⟨hA, hD⟩
-  refine ⟨?_, fun x hx ↦ ?_⟩
-  · simp only [IsHermitian, fromBlocks_conjTranspose, conjTranspose_zero, hA.1.eq, hD.1.eq]
-  · set x₁ := (Finsupp.sumFinsuppAddEquivProdFinsupp x).1
-    set x₂ := (Finsupp.sumFinsuppAddEquivProdFinsupp x).2
-    have hne : x₁ ≠ 0 ∨ x₂ ≠ 0 := by
-      rw [← not_and_or]
-      rintro ⟨h1, h2⟩
-      apply hx
-      apply Finsupp.sumFinsuppAddEquivProdFinsupp.injective
-      rw [map_zero]
-      exact Prod.ext h1 h2
-    have hq := sum_finsupp_sum_quadForm A D x
-    change _ = (x₁.sum fun i xi ↦ x₁.sum fun j xj ↦ star xi * A i j * xj) +
-      (x₂.sum fun i xi ↦ x₂.sum fun j xj ↦ star xi * D i j * xj) at hq
-    rw [hq]
-    rcases hne with h1 | h2
-    · exact add_pos_of_pos_of_nonneg (hA.2 h1) (hD.posSemidef.2 x₂)
-    · exact add_pos_of_nonneg_of_pos (hA.posSemidef.2 x₁) (hD.2 h2)
-
 /-- The negation `-fromBlocks A 0 0 D` of a `2 × 2` block-diagonal matrix is positive definite
 if and only if both `-A` and `-D` are positive definite. -/
 theorem neg_posDef_fromBlocks_diag_iff {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
     [AddLeftMono R] {A : Matrix m m R} {D : Matrix n n R} :
     (-fromBlocks A (0 : Matrix m n R) 0 D).PosDef ↔ (-A).PosDef ∧ (-D).PosDef := by
-  simp only [fromBlocks_neg, neg_zero, posDef_fromBlocks_diag_iff]
+  simp only [fromBlocks_neg, neg_zero, posDef_fromBlocks_zero₁₂_zero₂₁_iff]
 
 /-- **Positive-definite block Schur complement (top-left pivot)**: for positive definite
 `A : Matrix m m ℝ`, `(fromBlocks A B Bᵀ D).PosDef` if and only if
@@ -186,12 +112,9 @@ theorem fromBlocks_posDef_iff_of_posDef₁₁ {m n : Type*} [Fintype m] [Decidab
 theorem fromBlocks_posDef_iff_of_posDef₂₂ {m n : Type*} [Finite m] [Fintype n] [DecidableEq n]
     (A : Matrix m m ℝ) (B : Matrix m n ℝ) {D : Matrix n n ℝ} (hD : D.PosDef) :
     (fromBlocks A B Bᵀ D).PosDef ↔ (A - B * D⁻¹ * Bᵀ).PosDef := by
-  have hblk : fromBlocks A B Bᵀ D = -fromBlocks (-A) (-B) (-B)ᵀ (-D) := by
-    simp only [fromBlocks_neg, transpose_neg, neg_neg]
-  have hschur : A - B * D⁻¹ * Bᵀ = -(-A + (-B) * D⁻¹ * (-B)ᵀ) := by
-    simp only [transpose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg, neg_add, sub_eq_add_neg]
-  rw [hblk, hschur]
-  exact neg_fromBlocks_posDef_iff_of_posDef₂₂ (-A) (-B) hD
+  let _ := hD.isUnit.invertible
+  rw [← conjTranspose_eq_transpose_of_trivial B]
+  exact posDef_fromBlocks₂₂_iff A B hD
 
 end BlockPosDef
 
@@ -400,18 +323,18 @@ private lemma isUnit_and_inv_blocks_of_symm_posDef {m n : Type*} [Fintype m] [Fi
       simpa only [conjTranspose_eq_transpose_of_trivial] using
         h2.inv.posSemidef.mul_mul_conjTranspose_same B
     exact h1.add_posSemidef hB_psd
-  have hS1u : IsUnit (D - Bᵀ * A⁻¹ * B) := hS1_pos.isUnit
   have hS2u : IsUnit (A - B * D⁻¹ * Bᵀ) := by simpa using hS2_neg_pos.isUnit.neg
   have hXu : IsUnit X := by
     cases hDu.nonempty_invertible
     rw [hX_blk, isUnit_fromBlocks_iff_of_invertible₂₂, invOf_eq_nonsing_inv]
     exact hS2u
+  have hXdet : IsUnit (fromBlocks A B Bᵀ D).det := (isUnit_iff_isUnit_det _).mp (hX_blk ▸ hXu)
   refine ⟨hXu, ?_, ?_⟩
-  · have hinv22 := inv_fromBlocks₂₂_eq (A := A) (B := B) (C := Bᵀ) (D := D) hDu hS2u
+  · have hinv22 := inv_fromBlocks₂₂_eq hXdet ((isUnit_iff_isUnit_det D).mp hDu)
     rw [← hX_blk] at hinv22
     rw [hinv22, toBlocks_fromBlocks₁₁, ← nonsing_inv_neg hS2u]
     exact hS2_neg_pos.inv
-  · have hinv11 := inv_fromBlocks₁₁_eq (A := A) (B := B) (C := Bᵀ) (D := D) hAu hS1u
+  · have hinv11 := inv_fromBlocks₁₁_eq hXdet ((isUnit_iff_isUnit_det A).mp hAu)
     rw [← hX_blk] at hinv11
     rw [hinv11, toBlocks_fromBlocks₂₂]
     exact hS1_pos.inv
@@ -632,19 +555,6 @@ end SchererDualization
 /-! ### Non-Vacuity and Sharpness Witnesses on `Fin 1 ⊕ Fin 1` -/
 
 section Witnesses
-
-private lemma posDef_fin_one_iff {A : Matrix (Fin 1) (Fin 1) ℝ} :
-    A.PosDef ↔ 0 < A 0 0 := by
-  constructor
-  · intro h; exact h.diag_pos
-  · intro h
-    refine PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
-    · rw [isHermitian_iff_isSymm]
-      ext i j; fin_cases i; fin_cases j; rfl
-    · have hx0 : x 0 ≠ 0 := fun h0 ↦ hx (funext fun i ↦ by fin_cases i; exact h0)
-      have hsq : 0 < x 0 * x 0 := mul_self_pos.mpr hx0
-      simp only [star_trivial, dotProduct, mulVec, Fin.sum_univ_one]
-      nlinarith
 
 /-- Nontrivial indefinite symmetric witness on `Fin 1 ⊕ Fin 1` for Scherer's Dualization Lemma:
 taking `P = fromBlocks (-1) 2 2 1` and `W = -1`, `P` is symmetric and indefinite

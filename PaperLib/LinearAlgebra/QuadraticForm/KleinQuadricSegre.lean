@@ -269,10 +269,11 @@ variable (K) in
 def kleinSegreEmbedding (x : ℙ K (Fin 2 → K) × ℙ K (Fin 2 → K)) : ℙ K (Fin 4 → K) :=
   Projectivization.lift
     (fun u ↦ Projectivization.lift
-      (fun v ↦ Projectivization.mk K (kleinSegreVec u.1 v.1) (kleinSegreVec_ne_zero u.2 v.2))
+      (fun v ↦ Projectivization.mk K (kleinSegreVec u.val v.val)
+          (kleinSegreVec_ne_zero u.property v.property))
       (fun ⟨_, _⟩ ⟨v, _⟩ t htv ↦ by
         subst htv; exact (Projectivization.mk_eq_mk_iff' K _ _ _ _).mpr
-          ⟨t, (kleinSegreVec_smul_right t u.1 v).symm⟩) x.2)
+          ⟨t, (kleinSegreVec_smul_right t u.val v).symm⟩) x.2)
     (fun ⟨_, _⟩ ⟨u, _⟩ s hsu ↦ by
       subst hsu; induction x.2 using Projectivization.ind with | h v hv =>
       exact (Projectivization.mk_eq_mk_iff' K _ _ _ _).mpr
@@ -340,8 +341,8 @@ noncomputable def kleinSegreEquiv :
   Equiv.ofBijective
     (fun x ↦ ⟨kleinSegreEmbedding K x, kleinSegreEmbedding_mem_projectiveQuadric x⟩)
     ⟨fun _ _ h ↦ kleinSegreEmbedding_injective (congrArg Subtype.val h), fun z ↦ by
-      have hz : z.1 ∈ Set.range (kleinSegreEmbedding K) := by
-        rw [range_kleinSegreEmbedding]; exact z.2
+      have hz : z.val ∈ Set.range (kleinSegreEmbedding K) := by
+        rw [range_kleinSegreEmbedding]; exact z.property
       obtain ⟨x, hx⟩ := hz; exact ⟨x, Subtype.ext hx⟩⟩
 
 @[simp, grind =]
@@ -352,7 +353,7 @@ theorem coe_kleinSegreEquiv_apply (x : ℙ K (Fin 2 → K) × ℙ K (Fin 2 → K
 @[simp]
 theorem kleinSegreEmbedding_kleinSegreEquiv_symm
     (z : ↥(Projectivization.projectiveQuadric (kleinQuadric K))) :
-    kleinSegreEmbedding K ((kleinSegreEquiv K).symm z) = z.1 :=
+    kleinSegreEmbedding K ((kleinSegreEquiv K).symm z) = z.val :=
   congrArg Subtype.val ((kleinSegreEquiv K).apply_symm_apply z)
 
 /-- **Ruling-line characterization of polar orthogonality on the Klein quadric**. -/
@@ -396,13 +397,13 @@ theorem continuous_kleinSegreEmbedding [ContinuousMul K] : Continuous (kleinSegr
   rw [hprod.continuous_iff]
   have hcomp : kleinSegreEmbedding K ∘ Prod.map (Projectivization.mk' K) (Projectivization.mk' K) =
       fun uv : {u : Fin 2 → K // u ≠ 0} × {v : Fin 2 → K // v ≠ 0} ↦
-        Projectivization.mk K (kleinSegreVec uv.1.1 uv.2.1)
-          (kleinSegreVec_ne_zero uv.1.2 uv.2.2) := by ext ⟨⟨u, hu⟩, ⟨v, hv⟩⟩; rfl
+        Projectivization.mk K (kleinSegreVec uv.1.val uv.2.val)
+          (kleinSegreVec_ne_zero uv.1.property uv.2.property) := by ext ⟨⟨u, hu⟩, ⟨v, hv⟩⟩; rfl
   rw [hcomp]; refine Projectivization.continuous_mk (continuous_pi fun k ↦ ?_) _
   obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := 2) (n := 2)).surjective k
   simp only [kleinSegreVec_finProdFinEquiv]
-  exact ((continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)).mul
-    ((continuous_apply j).comp (continuous_subtype_val.comp continuous_snd))
+  exact ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst)).mul
+    ((continuous_apply j).comp (continuous_subtypeVal.comp continuous_snd))
 
 /-- Continuity of `kleinSegreEquiv K` whenever multiplication on `K` is continuous. -/
 theorem continuous_kleinSegreEquiv [ContinuousMul K] : Continuous (kleinSegreEquiv K) :=
@@ -429,11 +430,11 @@ private lemma indiscrete_proj_of_not_isOpen_compl_zero [IsTopologicalDivisionRin
   · right; rw [← Projectivization.isQuotientMap_mk'.isOpen_preimage] at hVo
     obtain ⟨W, hWo, hW_eq⟩ := isOpen_induced_iff.mp hVo
     obtain ⟨v₀, rfl⟩ := Projectivization.isOpenQuotientMap_mk'.surjective p₀
-    have hv₀W : v₀.1 ∈ W := by
+    have hv₀W : v₀.val ∈ W := by
       have hv₀V : v₀ ∈ Projectivization.mk' K ⁻¹' V := hp₀; rwa [← hW_eq] at hv₀V
-    obtain ⟨I, S, hIS, hSW⟩ := isOpen_pi_iff.mp hWo v₀.1 hv₀W
+    obtain ⟨I, S, hIS, hSW⟩ := isOpen_pi_iff.mp hWo v₀.val hv₀W
     have hW_univ : W = Set.univ := Set.eq_univ_of_forall fun _ ↦ hSW fun i hi ↦ by
-      rw [hindis_K (S i) (hIS i hi).1 ⟨v₀.1 i, (hIS i hi).2⟩]; exact Set.mem_univ _
+      rw [hindis_K (S i) (hIS i hi).1 ⟨v₀.val i, (hIS i hi).2⟩]; exact Set.mem_univ _
     refine Set.eq_univ_of_forall fun p ↦ ?_
     obtain ⟨v, rfl⟩ := Projectivization.isOpenQuotientMap_mk'.surjective p
     change v ∈ Projectivization.mk' K ⁻¹' V; rw [← hW_eq, hW_univ]; exact Set.mem_univ _
@@ -443,15 +444,15 @@ theorem continuous_kleinSegreEquiv_symm [IsTopologicalDivisionRing K] :
     Continuous (kleinSegreEquiv K).symm := by
   by_cases h0 : IsOpen ({(0 : K)}ᶜ : Set K)
   · rw [continuous_iff_continuousAt]; intro z
-    obtain ⟨k, hk⟩ := Projectivization.exists_mem_affineOpen z.1
+    obtain ⟨k, hk⟩ := Projectivization.exists_mem_affineOpen z.val
     obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := 2) (n := 2)).surjective k
     let k₀ : Fin 4 := finProdFinEquiv (i, j)
     have hopen_k₀ : IsOpen (Projectivization.affineOpen (K := K) k₀) := by
       rw [← Projectivization.isQuotientMap_mk'.isOpen_preimage]
       have hpre : Projectivization.mk' K ⁻¹' Projectivization.affineOpen k₀ =
-          (fun v : {v : Fin 4 → K // v ≠ 0} ↦ v.1 k₀) ⁻¹' {0}ᶜ := by
+          (fun v : {v : Fin 4 → K // v ≠ 0} ↦ v.val k₀) ⁻¹' {0}ᶜ := by
         ext v; simp [Projectivization.mk'_eq_mk]
-      rw [hpre]; exact h0.preimage ((continuous_apply k₀).comp continuous_subtype_val)
+      rw [hpre]; exact h0.preimage ((continuous_apply k₀).comp continuous_subtypeVal)
     let φ : ℙ K (Fin 4 → K) → ℙ K (Fin 2 → K) × ℙ K (Fin 2 → K) := fun w ↦
       let c := (Fin.insertNth (α := fun _ ↦ K) k₀ 1 : (Fin 3 → K) → Fin 4 → K)
         (Projectivization.affineChart k₀ w)
@@ -460,10 +461,10 @@ theorem continuous_kleinSegreEquiv_symm [IsTopologicalDivisionRing K] :
     have hc : ContinuousAt
         (fun y : ↥(Projectivization.projectiveQuadric (kleinQuadric K)) ↦
           (Fin.insertNth (α := fun _ ↦ K) k₀ 1 : (Fin 3 → K) → Fin 4 → K)
-            (Projectivization.affineChart k₀ y.1)) z :=
+            (Projectivization.affineChart k₀ y.val)) z :=
       ((continuous_const (y := (1 : K))).finInsertNth (A := fun _ ↦ K) k₀
         continuous_id).continuousAt.comp (((Projectivization.continuousOn_affineChart k₀
-          |>.continuousAt (hopen_k₀.mem_nhds hk))).comp continuous_subtype_val.continuousAt)
+          |>.continuousAt (hopen_k₀.mem_nhds hk))).comp continuous_subtypeVal.continuousAt)
     have hφ : ContinuousAt (φ ∘ Subtype.val) z :=
       ((Projectivization.continuous_affineChart_symm i).continuousAt.comp
         (continuousAt_pi.mpr fun a ↦
@@ -472,7 +473,7 @@ theorem continuous_kleinSegreEquiv_symm [IsTopologicalDivisionRing K] :
         (continuousAt_pi.mpr fun b ↦
           (continuous_apply (finProdFinEquiv (i, j.succAbove b))).continuousAt.comp hc))
     refine hφ.congr_of_eventuallyEq ?_
-    filter_upwards [(hopen_k₀.preimage continuous_subtype_val).mem_nhds hk] with y hy
+    filter_upwards [(hopen_k₀.preimage continuous_subtypeVal).mem_nhds hk] with y hy
     obtain ⟨⟨p, q⟩, rfl⟩ := (kleinSegreEquiv K).surjective y
     rw [(kleinSegreEquiv K).symm_apply_apply]; change (p, q) = φ (kleinSegreEmbedding K (p, q))
     obtain ⟨hp_aff, hq_aff⟩ :=
@@ -672,23 +673,23 @@ theorem transpose_kleinSpinorMatrix_mul_kleinSignatureMatrix_mul
 variable (R) in
 /-- **Kronecker spinor group homomorphism** `SL(2, R) × SL(2, R) →* SL(4, R)`. -/
 def kleinSpinorHom : SL(2, R) × SL(2, R) →* SL(4, R) where
-  toFun g := ⟨kleinSpinorMatrix g.1.1 g.2.1, by
-    rw [det_kleinSpinorMatrix, g.1.2, g.2.2, one_pow, one_mul]⟩
+  toFun g := ⟨kleinSpinorMatrix g.1.val g.2.val, by
+    rw [det_kleinSpinorMatrix, g.1.property, g.2.property, one_pow, one_mul]⟩
   map_one' := Subtype.ext kleinSpinorMatrix_one_one
-  map_mul' g h := Subtype.ext (kleinSpinorMatrix_mul g.1.1 h.1.1 g.2.1 h.2.1)
+  map_mul' g h := Subtype.ext (kleinSpinorMatrix_mul g.1.val h.1.val g.2.val h.2.val)
 
 /-- Definitional unfolding of `QuadraticForm.kleinSpinorHom` on underlying matrices. -/
 theorem kleinSpinorHom_def (g : SL(2, R) × SL(2, R)) :
-    (kleinSpinorHom R g : Matrix (Fin 4) (Fin 4) R) = kleinSpinorMatrix g.1.1 g.2.1 := rfl
+    (kleinSpinorHom R g : Matrix (Fin 4) (Fin 4) R) = kleinSpinorMatrix g.1.val g.2.val := rfl
 
 @[simp, grind =]
 theorem coe_kleinSpinorHom (A₁ A₂ : SL(2, R)) :
-    (kleinSpinorHom R (A₁, A₂) : Matrix (Fin 4) (Fin 4) R) = kleinSpinorMatrix A₁.1 A₂.1 := rfl
+    (kleinSpinorHom R (A₁, A₂) : Matrix (Fin 4) (Fin 4) R) = kleinSpinorMatrix A₁.val A₂.val := rfl
 
 @[simp]
 theorem kleinSpinorHom_smul_kleinSegreVec (A₁ A₂ : SL(2, R)) (u v : Fin 2 → R) :
     kleinSpinorHom R (A₁, A₂) • kleinSegreVec u v = kleinSegreVec (A₁ • u) (A₂ • v) :=
-  kleinSpinorMatrix_mulVec_kleinSegreVec A₁.1 A₂.1 u v
+  kleinSpinorMatrix_mulVec_kleinSegreVec A₁.val A₂.val u v
 
 /-- **Orthogonality of `kleinSpinorHom`**: `Mᵀ * J * M = J`. -/
 @[simp]
@@ -697,15 +698,15 @@ theorem transpose_kleinSpinorHom_mul_kleinSignatureMatrix_mul (g : SL(2, R) × S
       (kleinSpinorHom R g : Matrix (Fin 4) (Fin 4) R) = kleinSignatureMatrix R := by
   rcases g with ⟨A₁, A₂⟩
   rw [coe_kleinSpinorHom, transpose_kleinSpinorMatrix_mul_kleinSignatureMatrix_mul,
-    A₁.2, A₂.2, mul_one, one_smul]
+    A₁.property, A₂.property, mul_one, one_smul]
 
 /-- `kleinSpinorHom R g` preserves `kleinQuadric R` over any commutative ring `R`. -/
 @[grind =]
 theorem kleinQuadric_kleinSpinorHom_smul (g : SL(2, R) × SL(2, R)) (x : Fin 4 → R) :
     kleinQuadric R (kleinSpinorHom R g • x) = kleinQuadric R x := by
   rcases g with ⟨A₁, A₂⟩
-  change kleinQuadric R (kleinSpinorMatrix A₁.1 A₂.1 *ᵥ x) = kleinQuadric R x
-  rw [kleinQuadric_kleinSpinorMatrix_mulVec, A₁.2, A₂.2, mul_one, one_mul]
+  change kleinQuadric R (kleinSpinorMatrix A₁.val A₂.val *ᵥ x) = kleinQuadric R x
+  rw [kleinQuadric_kleinSpinorMatrix_mulVec, A₁.property, A₂.property, mul_one, one_mul]
 
 @[grind =]
 theorem polarBilin_kleinQuadric_kleinSpinorHom_smul (g : SL(2, R) × SL(2, R)) (x y : Fin 4 → R) :
@@ -735,36 +736,36 @@ theorem kleinSpinorHom_neg_one_neg_one : kleinSpinorHom R (-1, -1) = 1 := by
 theorem kleinSpinorHom_eq_one_iff [IsDomain R] {A₁ A₂ : SL(2, R)} :
     kleinSpinorHom R (A₁, A₂) = 1 ↔ (A₁ = 1 ∧ A₂ = 1) ∨ (A₁ = -1 ∧ A₂ = -1) := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hmat : kleinSpinorMatrix A₁.1 A₂.1 = 1 := congrArg Subtype.val h
+  · have hmat : kleinSpinorMatrix A₁.val A₂.val = 1 := congrArg Subtype.val h
     have hentry (i₁ j₁ i₂ j₂ : Fin 2) :
-        A₁.1 i₁ j₁ * A₂.1 i₂ j₂ = (if i₁ = j₁ ∧ i₂ = j₂ then (1 : R) else 0) := by
+        A₁.val i₁ j₁ * A₂.val i₂ j₂ = (if i₁ = j₁ ∧ i₂ = j₂ then (1 : R) else 0) := by
       have hp := congrFun (congrFun hmat (finProdFinEquiv (i₁, i₂))) (finProdFinEquiv (j₁, j₂))
       rw [kleinSpinorMatrix_finProdFinEquiv, Matrix.one_apply] at hp
       simpa [(finProdFinEquiv (m := 2) (n := 2)).injective.eq_iff, Prod.mk.injEq] using hp
-    have ⟨i₀, j₀, hij₀⟩ : ∃ i₀ j₀ : Fin 2, A₁.1 i₀ j₀ ≠ 0 := by
-      by_contra! h0; have hdet := A₁.2; rw [Matrix.det_fin_two] at hdet; simp [h0] at hdet
-    have hA₂_off (i₂ j₂ : Fin 2) (hne : i₂ ≠ j₂) : A₂.1 i₂ j₂ = 0 :=
+    have ⟨i₀, j₀, hij₀⟩ : ∃ i₀ j₀ : Fin 2, A₁.val i₀ j₀ ≠ 0 := by
+      by_contra! h0; have hdet := A₁.property; rw [Matrix.det_fin_two] at hdet; simp [h0] at hdet
+    have hA₂_off (i₂ j₂ : Fin 2) (hne : i₂ ≠ j₂) : A₂.val i₂ j₂ = 0 :=
       (mul_eq_zero.mp (by simpa [hne] using hentry i₀ j₀ i₂ j₂)).resolve_left hij₀
-    have ⟨k₀, hk₀⟩ : ∃ k₀ : Fin 2, A₂.1 k₀ k₀ ≠ 0 := by
-      by_contra! hd; have hdet := A₂.2
+    have ⟨k₀, hk₀⟩ : ∃ k₀ : Fin 2, A₂.val k₀ k₀ ≠ 0 := by
+      by_contra! hd; have hdet := A₂.property
       rw [Matrix.det_fin_two, hd 0, hd 1, hA₂_off 0 1 Fin.zero_ne_one] at hdet; simp at hdet
-    have hA₁_off (i₁ j₁ : Fin 2) (hne : i₁ ≠ j₁) : A₁.1 i₁ j₁ = 0 :=
+    have hA₁_off (i₁ j₁ : Fin 2) (hne : i₁ ≠ j₁) : A₁.val i₁ j₁ = 0 :=
       (mul_eq_zero.mp (by simpa [hne] using hentry i₁ j₁ k₀ k₀)).resolve_right hk₀
-    have h00 : A₁.1 0 0 * A₂.1 0 0 = 1 := by simpa using hentry 0 0 0 0
-    have hA₁_eq : A₁.1 1 1 = A₁.1 0 0 := mul_right_cancel₀ (right_ne_zero_of_mul_eq_one h00)
-      ((by simpa using hentry 1 1 0 0 : A₁.1 1 1 * A₂.1 0 0 = 1).trans h00.symm)
-    have hA₂_11 : A₂.1 1 1 = A₂.1 0 0 := mul_left_cancel₀ (left_ne_zero_of_mul_eq_one h00)
-      ((by simpa using hentry 0 0 1 1 : A₁.1 0 0 * A₂.1 1 1 = 1).trans h00.symm)
-    have hsq : A₁.1 0 0 * A₁.1 0 0 = 1 := by
-      have hdet := A₁.2
+    have h00 : A₁.val 0 0 * A₂.val 0 0 = 1 := by simpa using hentry 0 0 0 0
+    have hA₁_eq : A₁.val 1 1 = A₁.val 0 0 := mul_right_cancel₀ (right_ne_zero_of_mul_eq_one h00)
+      ((by simpa using hentry 1 1 0 0 : A₁.val 1 1 * A₂.val 0 0 = 1).trans h00.symm)
+    have hA₂_11 : A₂.val 1 1 = A₂.val 0 0 := mul_left_cancel₀ (left_ne_zero_of_mul_eq_one h00)
+      ((by simpa using hentry 0 0 1 1 : A₁.val 0 0 * A₂.val 1 1 = 1).trans h00.symm)
+    have hsq : A₁.val 0 0 * A₁.val 0 0 = 1 := by
+      have hdet := A₁.property
       rwa [Matrix.det_fin_two, hA₁_eq, hA₁_off 0 1 Fin.zero_ne_one, zero_mul, sub_zero] at hdet
     rcases mul_self_eq_one_iff.mp hsq with h1 | hm1
-    · left; have hc1 : A₂.1 0 0 = 1 := by simpa [h1] using h00
+    · left; have hc1 : A₂.val 0 0 = 1 := by simpa [h1] using h00
       refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;>
         simp [h1, hc1, hA₁_eq, hA₂_11, hA₁_off 0 1 Fin.zero_ne_one,
           hA₁_off 1 0 Fin.zero_ne_one.symm, hA₂_off 0 1 Fin.zero_ne_one,
           hA₂_off 1 0 Fin.zero_ne_one.symm]
-    · right; have hcm1 : A₂.1 0 0 = -1 := neg_eq_iff_eq_neg.mp (by simpa [hm1] using h00)
+    · right; have hcm1 : A₂.val 0 0 = -1 := neg_eq_iff_eq_neg.mp (by simpa [hm1] using h00)
       refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;>
         simp [hm1, hcm1, hA₁_eq, hA₂_11, hA₁_off 0 1 Fin.zero_ne_one,
           hA₁_off 1 0 Fin.zero_ne_one.symm, hA₂_off 0 1 Fin.zero_ne_one,
@@ -779,9 +780,9 @@ theorem kleinSpinorHom_mem_center_iff [IsDomain R] {A₁ A₂ : SL(2, R)} :
       (A₁ = 1 ∨ A₁ = -1) ∧ (A₂ = 1 ∨ A₂ = -1) := by
   refine ⟨fun hcent ↦ ?_, ?_⟩
   · obtain ⟨r, -, hr_mat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hcent
-    have hmat : kleinSpinorMatrix A₁.1 A₂.1 = Matrix.scalar (Fin 4) r := hr_mat.symm
-    have horth := transpose_kleinSpinorMatrix_mul_kleinSignatureMatrix_mul A₁.1 A₂.1
-    rw [A₁.2, A₂.2, mul_one, one_smul, hmat] at horth
+    have hmat : kleinSpinorMatrix A₁.val A₂.val = Matrix.scalar (Fin 4) r := hr_mat.symm
+    have horth := transpose_kleinSpinorMatrix_mul_kleinSignatureMatrix_mul A₁.val A₂.val
+    rw [A₁.property, A₂.property, mul_one, one_smul, hmat] at horth
     have hr_sq : r * r = 1 := by
       simpa [Matrix.scalar_apply, Matrix.mul_apply, Fin.sum_univ_four, kleinSignatureMatrix_def]
         using congrFun (congrFun horth 0) 3

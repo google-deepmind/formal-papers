@@ -510,7 +510,7 @@ a perturbation $d : F \to \mathbb{R}$ on a finite coordinate set $F \subseteq \i
 first $m$ directional derivatives of `fracHammingDist (x i)`. -/
 def floatingConstraintLinearMap {ι : Type*} (F : Finset ι) (m : ℕ)
     (x : ℕ → ι → Fin 2) : (F → ℝ) →ₗ[ℝ] (Fin m → ℝ) where
-  toFun d i := ∑ j : F, (if x i.1 j.1 = 0 then 1 else -1 : ℝ) * d j
+  toFun d i := ∑ j : F, (if x i.val j.val = 0 then 1 else -1 : ℝ) * d j
   map_add' d₁ d₂ := by ext i; simp [mul_add, sum_add_distrib]
   map_smul' c d := by ext i; simp [mul_sum, mul_left_comm]
 
@@ -518,7 +518,7 @@ def floatingConstraintLinearMap {ι : Type*} (F : Finset ι) (m : ℕ)
 theorem floatingConstraintLinearMap_def {ι : Type*} (F : Finset ι) (m : ℕ)
     (x : ℕ → ι → Fin 2) (d : F → ℝ) :
     floatingConstraintLinearMap F m x d =
-      fun i : Fin m ↦ ∑ j : F, (if x i.1 j.1 = 0 then 1 else -1 : ℝ) * d j :=
+      fun i : Fin m ↦ ∑ j : F, (if x i.val j.val = 0 then 1 else -1 : ℝ) * d j :=
   rfl
 
 /-- Pointwise evaluation formula for `Discrepancy.floatingConstraintLinearMap`. -/
@@ -526,7 +526,7 @@ theorem floatingConstraintLinearMap_def {ι : Type*} (F : Finset ι) (m : ℕ)
 theorem floatingConstraintLinearMap_apply {ι : Type*} (F : Finset ι) (m : ℕ)
     (x : ℕ → ι → Fin 2) (d : F → ℝ) (i : Fin m) :
     floatingConstraintLinearMap F m x d i =
-      ∑ j : F, (if x i.1 j.1 = 0 then 1 else -1 : ℝ) * d j :=
+      ∑ j : F, (if x i.val j.val = 0 then 1 else -1 : ℝ) * d j :=
   rfl
 
 /-- For any finite coordinate subset $F \subseteq \iota$ of cardinality $r = |F| \ge 1$ and any
@@ -536,8 +536,8 @@ having nonnegative pairing with the $(r - 1)$-st functional. -/
 theorem exists_floating_direction {ι : Type*} (F : Finset ι) (hF : 1 ≤ #F)
     (x : ℕ → ι → Fin 2) :
     ∃ d : F → ℝ, d ≠ 0 ∧
-      (∀ i < #F - 1, ∑ j : F, (if x i j.1 = 0 then 1 else -1 : ℝ) * d j = 0) ∧
-      0 ≤ ∑ j : F, (if x (#F - 1) j.1 = 0 then 1 else -1 : ℝ) * d j := by
+      (∀ i < #F - 1, ∑ j : F, (if x i j.val = 0 then 1 else -1 : ℝ) * d j = 0) ∧
+      0 ≤ ∑ j : F, (if x (#F - 1) j.val = 0 then 1 else -1 : ℝ) * d j := by
   let L := floatingConstraintLinearMap F (#F - 1) x
   have hfinrank : Module.finrank ℝ (Fin (#F - 1) → ℝ) < Module.finrank ℝ (F → ℝ) := by
     rw [Module.finrank_fin_fun, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
@@ -546,11 +546,11 @@ theorem exists_floating_direction {ι : Type*} (F : Finset ι) (hF : 1 ≤ #F)
   obtain ⟨d₀, hd₀_ker, hd₀_ne⟩ := (Submodule.ne_bot_iff (LinearMap.ker L)).mp hker
   rw [LinearMap.mem_ker] at hd₀_ker
   have hd₀_orth : ∀ i < #F - 1,
-      ∑ j : F, (if x i j.1 = 0 then 1 else -1 : ℝ) * d₀ j = 0 := by
+      ∑ j : F, (if x i j.val = 0 then 1 else -1 : ℝ) * d₀ j = 0 := by
     intro i hi
     have hi_eq := congr_fun hd₀_ker ⟨i, hi⟩
     rwa [← floatingConstraintLinearMap_apply F (#F - 1) x d₀ ⟨i, hi⟩]
-  let S : (F → ℝ) → ℝ := fun d ↦ ∑ j : F, (if x (#F - 1) j.1 = 0 then 1 else -1 : ℝ) * d j
+  let S : (F → ℝ) → ℝ := fun d ↦ ∑ j : F, (if x (#F - 1) j.val = 0 then 1 else -1 : ℝ) * d j
   by_cases hS : 0 ≤ S d₀
   · exact ⟨d₀, hd₀_ne, hd₀_orth, hS⟩
   · refine ⟨-d₀, neg_ne_zero.mpr hd₀_ne, fun i hi ↦ ?_, ?_⟩
@@ -596,12 +596,12 @@ theorem extendFromFinset_zero {ι : Type*} (F : Finset ι) :
 finite index type $\iota$ reduces to the sum over $F$. -/
 theorem sum_mul_extendFromFinset {ι : Type*} [Fintype ι] (F : Finset ι) (w : ι → ℝ)
     (d : F → ℝ) :
-    (∑ j : ι, w j * extendFromFinset F d j) = ∑ j : F, w j.1 * d j := by
+    (∑ j : ι, w j * extendFromFinset F d j) = ∑ j : F, w j.val * d j := by
   classical
   rw [← sum_subset (subset_univ F)]
   · rw [← sum_coe_sort F]
     refine sum_congr rfl fun j _ ↦ ?_
-    rw [extendFromFinset_of_mem d j.2]
+    rw [extendFromFinset_of_mem d j.property]
   · intro j _ hj
     rw [extendFromFinset_of_notMem d hj, mul_zero]
 
@@ -754,7 +754,7 @@ theorem exists_beck_spencer_rounding_step {ι : Type*} [Fintype ι] {z : ι → 
   have hdist_step : ∀ k : ℕ,
       fracHammingDist (x k) z' =
         fracHammingDist (x k) z +
-          tStar * ∑ j : F, (if x k j.1 = 0 then 1 else -1 : ℝ) * d j := by
+          tStar * ∑ j : F, (if x k j.val = 0 then 1 else -1 : ℝ) * d j := by
     intro k
     rw [fracHammingDist_add]
     congr 1
@@ -767,7 +767,7 @@ theorem exists_beck_spencer_rounding_step {ι : Type*} [Fintype ι] {z : ι → 
   refine ⟨z', hz'_cube, hz'_fixed, hz'_ssub, fun i hi ↦ ?_, ?_⟩
   · rw [hdist_step i, hd_orth i hi, mul_zero, add_zero]
   · rw [hdist_step (#F - 1)]
-    have hnonneg : 0 ≤ tStar * ∑ j : F, (if x (#F - 1) j.1 = 0 then 1 else -1 : ℝ) * d j :=
+    have hnonneg : 0 ≤ tStar * ∑ j : F, (if x (#F - 1) j.val = 0 then 1 else -1 : ℝ) * d j :=
       mul_nonneg htStar_pos.le hd_last
     linarith
 
@@ -883,12 +883,12 @@ $y : \iota \to \mathrm{Fin}\, 2$ such that $b - k \le \mathrm{hammingDist}(x_k, 
 $k \in \mathrm{Fin}\, b$. -/
 theorem exists_hammingDist_ge_of_le_div_two {ι : Type*} [Fintype ι] {b : ℕ}
     (hb : b ≤ (Fintype.card ι + 1) / 2) (x : Fin b → ι → Fin 2) :
-    ∃ y : ι → Fin 2, ∀ k : Fin b, b - k.1 ≤ hammingDist (x k) y := by
+    ∃ y : ι → Fin 2, ∀ k : Fin b, b - k.val ≤ hammingDist (x k) y := by
   let xSeq : ℕ → ι → Fin 2 := fun k ↦ if hk : k < b then x ⟨k, hk⟩ else 0
   obtain ⟨y, hy⟩ := exists_hammingDist_add_ge_div_two ι xSeq
   refine ⟨y, fun k ↦ ?_⟩
-  have hxk : xSeq k.1 = x k := by simp [xSeq, k.isLt]
-  have hle : b ≤ hammingDist (x k) y + k.1 := hxk ▸ hb.trans (hy k.1)
+  have hxk : xSeq k.val = x k := by simp [xSeq, k.isLt]
+  have hle : b ≤ hammingDist (x k) y + k.val := hxk ▸ hb.trans (hy k.val)
   exact Nat.sub_le_of_le_add hle
 
 /-- **Unconditional Beck–Spencer Hypercube Distance-Avoidance Theorem (`[Fintype ι]` Form)**: for
@@ -902,7 +902,7 @@ theorem beck_spencer_hypercube_avoidance_fintype (ι : Type*) [Fintype ι]
     (x : Fin ((Fintype.card ι + 1) / 2) → ι → Fin 2) :
     ∃ y : ι → Fin 2,
       ∀ k : Fin ((Fintype.card ι + 1) / 2),
-        (Fintype.card ι + 1) / 2 - k.1 ≤ hammingDist (x k) y :=
+        (Fintype.card ι + 1) / 2 - k.val ≤ hammingDist (x k) y :=
   exists_hammingDist_ge_of_le_div_two le_rfl x
 
 /-- Specialization of `Discrepancy.exists_hammingDist_add_ge_div_two` to the standard hypercube
@@ -922,7 +922,7 @@ theorem exists_int_ceil_div_two_sub_le_hammingDist_fin (n : ℕ) (x : ℕ → Fi
 `Fin n → Fin 2`. -/
 theorem exists_hammingDist_ge_of_le_div_two_fin (n : ℕ) {b : ℕ} (hb : b ≤ (n + 1) / 2)
     (x : Fin b → Fin n → Fin 2) :
-    ∃ y : Fin n → Fin 2, ∀ k : Fin b, b - k.1 ≤ hammingDist (x k) y :=
+    ∃ y : Fin n → Fin 2, ∀ k : Fin b, b - k.val ≤ hammingDist (x k) y :=
   exists_hammingDist_ge_of_le_div_two (by simpa [Fintype.card_fin] using hb) x
 
 /-- **Unconditional Beck–Spencer Hypercube Distance-Avoidance Theorem (`Fin n` Form)**: for every
@@ -934,7 +934,7 @@ $(n + 1) / 2 - k \le \mathrm{hammingDist}(x_k, y)$ for all $k \in \mathrm{Fin}\,
 theorem beck_spencer_hypercube_avoidance (n : ℕ)
     (x : Fin ((n + 1) / 2) → Fin n → Fin 2) :
     ∃ y : Fin n → Fin 2,
-      ∀ k : Fin ((n + 1) / 2), (n + 1) / 2 - k.1 ≤ hammingDist (x k) y :=
+      ∀ k : Fin ((n + 1) / 2), (n + 1) / 2 - k.val ≤ hammingDist (x k) y :=
   exists_hammingDist_ge_of_le_div_two_fin n le_rfl x
 
 end DistanceAvoidance

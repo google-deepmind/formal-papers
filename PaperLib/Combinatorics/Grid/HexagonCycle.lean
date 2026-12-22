@@ -401,10 +401,10 @@ def triangularHexagonEquiv {r : ℕ} (hr : 1 ≤ r) :
     Fin (6 * r) ≃ {p : ℤ × ℤ // p ∈ triangularSphere 0 r} where
   toFun k := ⟨triangularHexagonVertex r k.val,
     triangularHexagonVertex_mem_triangularSphere r k.val⟩
-  invFun p := ⟨triangularHexagonIndex r p.1,
-    triangularHexagonIndex_lt_six_mul hr p.2⟩
+  invFun p := ⟨triangularHexagonIndex r p.val,
+    triangularHexagonIndex_lt_six_mul hr p.property⟩
   left_inv k := Fin.ext (triangularHexagonIndex_triangularHexagonVertex k.isLt)
-  right_inv p := Subtype.ext (triangularHexagonVertex_triangularHexagonIndex hr p.2)
+  right_inv p := Subtype.ext (triangularHexagonVertex_triangularHexagonIndex hr p.property)
 
 /-- Definitional unfolding of `Combinatorics.Grid.triangularHexagonEquiv`. -/
 lemma triangularHexagonEquiv_def {r : ℕ} (hr : 1 ≤ r) (k : Fin (6 * r)) :
@@ -423,7 +423,7 @@ S^{\mathrm{tri}}_r(0)$ yields `Combinatorics.Grid.triangularHexagonIndex` $r\;p$
 @[simp, grind =]
 lemma triangularHexagonEquiv_symm_apply_val {r : ℕ} (hr : 1 ≤ r)
     (p : {p : ℤ × ℤ // p ∈ triangularSphere 0 r}) :
-    ((triangularHexagonEquiv hr).symm p).val = triangularHexagonIndex r p.1 := rfl
+    ((triangularHexagonEquiv hr).symm p).val = triangularHexagonIndex r p.val := rfl
 
 end Combinatorics.Grid
 

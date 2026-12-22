@@ -298,7 +298,7 @@ theorem oneBodyDensity_adjoint_comp_hilbertSchmidtIntegralCLM
         have hsym_in : (fun i : ι ↦ ‖⟪Ms (φ n), b i⟫_ℂ‖ₑ ^ 2) =
             fun i ↦ ‖⟪b i, Ms (φ n)⟫_ℂ‖ₑ ^ 2 := by
           ext i; rw [← ofReal_norm, ← ofReal_norm, norm_inner_symm]
-        rw [hsym_in, b.tsum_enorm_sq_inner (Ms (φ n)), ← ofReal_norm,
+        rw [hsym_in, b.tsum_eNorm_inner_sq (Ms (φ n)), ← ofReal_norm,
           ← ENNReal.ofReal_pow (norm_nonneg _), ← lintegral_enorm_sq_eq_ofReal_norm_sq (Ms (φ n)),
           ← lintegral_indicator hs]
         refine lintegral_congr_ae ((coeFn_spatialIndicatorCLM s hs (φ n)).mono fun y hy ↦ ?_)

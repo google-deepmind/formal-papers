@@ -30,6 +30,11 @@ $n \ge 1$ (in particular, whenever $P \ge 2$ and $Q = 1$).
   $n \ge 1$.
 * `PaperLib.LucasSequence.isStrongDivisibilitySeq_lucasU_one`:
   `PaperLib.StrongDivisibility.IsStrongDivisibilitySeq` for `lucasU P 1` whenever $P \ge 2$.
+
+## References
+
+* Franco Golfieri, Victor N. Schvöllner, *On the $Δ$-primitive squares conjecture*,
+  arXiv:2611.11574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

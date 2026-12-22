@@ -284,8 +284,8 @@ theorem IsUniversallyRigid.exists_posSemidef_stressMatrix_rank_zero {V : Type*} 
     simp [stressAffineEvalMap_apply, hwalk w]
   have hrn : (stressMatrix ω).rank +
       Module.finrank ℝ (LinearMap.ker (Matrix.mulVecLin (stressMatrix ω))) = Fintype.card V := by
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
-      LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin (stressMatrix ω))
+    rw [← Matrix.finrank_range_mulVecLin, ← Module.finrank_fintype_fun_eq_card ℝ]
+    exact LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin (stressMatrix ω))
   rw [hker_eq, finrank_range_stressAffineEvalMap_of_affineSpan_eq_top hspan] at hrn
   exact ⟨ω, hω, hpsd, by omega⟩
 

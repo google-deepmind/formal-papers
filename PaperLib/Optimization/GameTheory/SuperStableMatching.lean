@@ -53,6 +53,11 @@ all compatible strict linear extensions:
   `GameTheory.superStableMatchings_subset_stableMatchings_of_mem_admissible`,
   `GameTheory.strictToDigraph_mem_admissible`,
   `GameTheory.exists_fin_two_superStable_nonempty_and_empty`.
+
+## References
+
+* Soumya Basu, *Competing Bandits in Matching Markets via Super Stability*, arXiv:2506.15926
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -9,7 +9,11 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
@@ -37,6 +41,12 @@ PDE identity for weak stationary planar KP-II solutions on `E₂ := EuclideanSpa
 
 * `PlanarKP.memLp_g_two_of_weak`, `PlanarKP.exists_anisoW21_and_pde_of_weak`,
   `PlanarKP.exists_weak_kp_regularity_zero`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,8 +446,9 @@ private lemma fourierMultiplierCLM_real_eq {m : E₂ → ℂ} (hm : MemLp m ∞ 
     fun φ ↦ ?_
   let Φ := φ.postcompCLM Complex.ofRealCLM
   have hofR_φ : Complex.ofRealCLM.compLp (φ.toLp 2 volume) = Φ.toLp 2 volume := Lp.ext <| by
-    filter_upwards [Complex.ofRealCLM.coeFn_compLp (φ.toLp 2 volume), φ.coeFn_toLp 2 volume,
-      Φ.coeFn_toLp 2 volume] with z h1 h2 h3
+    filter_upwards [Complex.ofRealCLM.coeFn_compLp (φ.toLp 2 volume),
+      φ.coeFn_toLp (p := 2) (by norm_num) volume,
+      Φ.coeFn_toLp (p := 2) (by norm_num) volume] with z h1 h2 h3
     simp [Φ, h1, h2, h3, SchwartzMap.postcompCLM_apply]
   let H := Lp.fourierMultiplierCLM ℂ (hm.toLp m) (Φ.toLp 2 volume)
   have him0 : Complex.imCLM.compLp H = 0 := by
@@ -451,13 +462,13 @@ private lemma fourierMultiplierCLM_real_eq {m : E₂ → ℂ} (hm : MemLp m ∞ 
         have hψ_coe : (ψs : E₂ → ℝ) = ψ := funext (hψc.toSchwartzMap_toFun hψ)
         have hre_int : ⟪Ψ.toLp 2 volume, H⟫_ℂ = ∫ z : E₂, ψ z * (H : E₂ → ℂ) z := by
           rw [L2.inner_def]; refine integral_congr_ae ?_
-          filter_upwards [Ψ.coeFn_toLp 2 volume] with z h1
+          filter_upwards [Ψ.coeFn_toLp (p := 2) (by norm_num) volume] with z h1
           rw [h1]; simp [Ψ, ψs, RCLike.inner_apply, SchwartzMap.postcompCLM_apply, mul_comm]
         have him_int : (∫ z : E₂, ψ z * (H : E₂ → ℂ) z).im =
             ∫ z : E₂, ψ z * (Complex.imCLM.compLp H : E₂ → ℝ) z := by
           have hint : Integrable (fun z : E₂ ↦ ψ z * (H : E₂ → ℂ) z) volume :=
-            (Complex.ofRealCLM.comp_memLp' (ψs.memLp 2 volume)).integrable_mul (Lp.memLp H) |>.congr
-              (.of_forall fun z ↦ by simp [ψs, hψ_coe])
+            (Complex.ofRealCLM.comp_memLp' (ψs.memLp 2 (by norm_num) volume)).integrable_mul
+              (Lp.memLp H) |>.congr (.of_forall fun z ↦ by simp [ψs, hψ_coe])
           have him_ae : (fun z : E₂ ↦ (ψ z * (H : E₂ → ℂ) z).im) =ᵐ[volume]
               fun z : E₂ ↦ ψ z * (Complex.imCLM.compLp H : E₂ → ℝ) z := by
             filter_upwards [Complex.imCLM.coeFn_compLp H] with z hz
@@ -468,8 +479,8 @@ private lemma fourierMultiplierCLM_real_eq {m : E₂ → ℂ} (hm : MemLp m ∞ 
       have hinner_eq : ⟪Ψ.toLp 2 volume, H⟫_ℂ =
           ∫ ξ : E₂, m ξ * star (𝓕 Ψ ξ) * 𝓕 Φ ξ := by
         rw [Lp.inner_fourierMultiplierCLM_apply]; refine integral_congr_ae ?_
-        filter_upwards [hm.coeFn_toLp, (𝓕 Ψ).coeFn_toLp 2 volume,
-          (𝓕 Φ).coeFn_toLp 2 volume] with ξ h1 h2 h3
+        filter_upwards [hm.coeFn_toLp, (𝓕 Ψ).coeFn_toLp (p := 2) (by norm_num) volume,
+          (𝓕 Φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2 h3
         rw [SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h1, h2, h3,
           RCLike.inner_apply, starRingEnd_apply]
         ring
@@ -529,10 +540,10 @@ private lemma integral_re_fourierMultiplier_schwartz {m : E₂ → ℂ} (hm : Me
         rw [hreal]
       filter_upwards [Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp H), h1] with z ha hb
       rw [← hb, ha, Complex.ofRealCLM_apply]
-    filter_upwards [Φ.coeFn_toLp 2 volume, hH_ae] with z h1 h2
+    filter_upwards [Φ.coeFn_toLp (p := 2) (by norm_num) volume, hH_ae] with z h1 h2
     rw [h1, h2]; simp [Φ, RCLike.inner_apply, SchwartzMap.postcompCLM_apply, mul_comm]
   rw [hLHS, Lp.inner_fourierMultiplierCLM_apply]; refine integral_congr_ae ?_
-  filter_upwards [hm.coeFn_toLp, (𝓕 Φ).coeFn_toLp 2 volume] with ξ h1 h2
+  filter_upwards [hm.coeFn_toLp, (𝓕 Φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2
   rw [SchwartzMap.toLp_fourier_eq, h1, h2, RCLike.inner_apply, starRingEnd_apply]; ring
 
 private lemma fourier_lineDerivOp_postcomp_ofReal (φ : 𝓢(E₂, ℝ)) (v : E₂) (ξ : E₂) :
@@ -541,7 +552,7 @@ private lemma fourier_lineDerivOp_postcomp_ofReal (φ : 𝓢(E₂, ℝ)) (v : E�
         star (𝓕 (φ.postcompCLM Complex.ofRealCLM) ξ) := by
   have hcomm : ((∂_{v} φ : 𝓢(E₂, ℝ))).postcompCLM Complex.ofRealCLM =
       ∂_{v} (φ.postcompCLM Complex.ofRealCLM) := by
-    ext z; simp [TauCeti.lineDerivOp_postcompCLM]
+    ext z; simp [SchwartzMap.lineDerivOp_postcompCLM]
   rw [hcomm, SchwartzMap.fourier_lineDerivOp_apply, smul_eq_mul, star_mul]
   simp only [Complex.star_def, map_mul, Complex.conj_ofReal, Complex.conj_ofNat, Complex.conj_I]
   ring
@@ -560,9 +571,9 @@ private lemma w_eq_antiderivDy_of_weak_eq {u : PlanarKPEnergy}
       (Lp.coeFn_sub w₀ u.antiderivDy).mono fun z hz ↦ by
         dsimp only [d]; rw [hz, Pi.sub_apply, sub_mul]
     have h1 : Integrable (fun z : E₂ ↦ w₀ z * ∂_{e₀} T z) volume :=
-      (Lp.memLp w₀).integrable_mul ((∂_{e₀} T).memLp 2 volume)
+      (Lp.memLp w₀).integrable_mul ((∂_{e₀} T).memLp 2 (by norm_num) volume)
     have h2 : Integrable (fun z : E₂ ↦ u.antiderivDy z * ∂_{e₀} T z) volume :=
-      (Lp.memLp u.antiderivDy).integrable_mul ((∂_{e₀} T).memLp 2 volume)
+      (Lp.memLp u.antiderivDy).integrable_mul ((∂_{e₀} T).memLp 2 (by norm_num) volume)
     rw [integral_congr_ae hae, integral_sub h1 h2, hw₀ T,
       integral_antiderivDy_mul_lineDeriv_schwartz, sub_self]
   have hdist0 : ∂_{e₀} (U : 𝓢'(E₂, ℂ)) = 0 := by
@@ -572,12 +583,13 @@ private lemma w_eq_antiderivDy_of_weak_eq {u : PlanarKPEnergy}
         (((d z * ∂_{e₀} (φ.postcompCLM Complex.reCLM) z : ℝ) : ℂ) +
           Complex.I * ((d z * ∂_{e₀} (φ.postcompCLM Complex.imCLM) z : ℝ) : ℂ)) :=
       funext fun z ↦ by
-        simp only [TauCeti.lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
+        simp only [SchwartzMap.lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
           Complex.reCLM_apply, Complex.imCLM_apply]
         apply Complex.ext <;> simp [mul_comm]
     have hint : ∀ C : ℂ →L[ℝ] ℝ, Integrable (fun z ↦
         ((d z * ∂_{e₀} (φ.postcompCLM C) z : ℝ) : ℂ)) volume := fun C ↦
-      ((Lp.memLp d).integrable_mul ((∂_{e₀} (φ.postcompCLM C)).memLp 2 volume)).ofReal
+      ((Lp.memLp d).integrable_mul
+        ((∂_{e₀} (φ.postcompCLM C)).memLp 2 (by norm_num) volume)).ofReal
     rw [hsplit, integral_add (hint _) ((hint _).const_mul Complex.I), integral_complex_ofReal,
       integral_const_mul, integral_complex_ofReal, hd_zero, hd_zero]
     simp
@@ -843,7 +855,10 @@ theorem exists_anisoW21_and_pde_of_weak {u : PlanarKPEnergy} {lambda_ : ℝ} {f 
     have hG_re : Complex.reCLM.compLpL 2 volume G = g_lp := Lp.ext <| by
       filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.reCLM G,
         Complex.ofRealCLM.coeFn_compLp g_lp] with z h1 h2
-      simp [G, h1, h2]
+      rw [h1]
+      dsimp [G]
+      rw [h2]
+      simp
     exact hre.trans hG_re
   have h_pde_ae : (fun z : E₂ ↦ -uxx z + wzz z - lambda_ * u.val z) =ᵐ[volume]
       fun z : E₂ ↦ f (u.val z) := by

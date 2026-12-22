@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.Algebra.Lie.BigradedCohomology.TrivialWedge
-public import PaperLib.RepresentationTheory.Lie.Restricted
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Lie.Cochain
 public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
+public import TauCeti.Algebra.Lie.Restricted.Jacobson
 
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Coeff
@@ -44,8 +44,8 @@ expansions of Jacobson's commutator sum, `φ`-compatibility and restricted `2`-c
   `LieAlgebra.RestrictedCohomology.wordBracket`,
   `LieAlgebra.RestrictedCohomology.phiCompatWord`,
   `LieAlgebra.RestrictedCohomology.phiCompatSum`,
-  `LieAlgebra.RestrictedCohomology.sum_jacobsonPoly_eq_sum_wordBracket`,
-  `LieAlgebra.RestrictedCohomology.phiCompatSum_eq_snd_sum_jacobsonPoly`,
+  `LieAlgebra.RestrictedCohomology.jacobson_eq_sum_wordBracket`,
+  `LieAlgebra.RestrictedCohomology.phiCompatSum_eq_snd_jacobson`,
   `LieAlgebra.RestrictedCohomology.IsPhiCompatible`,
   `LieAlgebra.RestrictedCohomology.TwoCochain`:
   `φ`-compatibility sums, Jacobson commutator comparison in central extensions, and restricted
@@ -55,6 +55,11 @@ expansions of Jacobson's commutator sum, `φ`-compatibility and restricted `2`-c
   `LieAlgebra.RestrictedCohomology.tildeMap_unique`,
   `LieAlgebra.RestrictedCohomology.exists_isPhiCompatible_of_mem_twoCocycle`:
   PBW existence and uniqueness of normalized `φ`-compatible maps for ordinary `2`-cocycles.
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ abbrev ScalarTwoCochain := LieModule.Cohomology.twoCochain R L (TrivialLieModule
 abbrev ScalarTwoCocycle := LieModule.Cohomology.twoCocycle R L (TrivialLieModule R L R)
 
 /-- Alternating scalar `3`-cochains of `L` over `R`. -/
-abbrev ScalarThreeCochain := LieAlgebra.TrivialCohomology.Cochain R L 3
+abbrev ScalarThreeCochain := L [⋀^Fin 3]→ₗ[R] R
 
 /-- Canonical identification of `ScalarOneCochain R L` with the dual module `Module.Dual R L`. -/
 def toDual : ScalarOneCochain R L ≃ₗ[R] Module.Dual R L where
@@ -199,62 +204,27 @@ theorem scalarTwoCochain_ext {φ₁ φ₂ : ScalarTwoCochain R L}
 
 variable (R L)
 
-/-- Canonical equivalence between alternating `2`-cochains `Cochain R L 2` and
+/-- Canonical equivalence between alternating `2`-cochains `L [⋀^Fin 2]→ₗ[R] R` and
 `ScalarTwoCochain R L`. -/
-def twoCochainEquiv : LieAlgebra.TrivialCohomology.Cochain R L 2 ≃ₗ[R] ScalarTwoCochain R L where
-  toFun ω :=
-    { val :=
-        { toFun x :=
-            { toFun y := (TrivialLieModule.equiv R L R).symm (ω ![x, y])
-              map_add' y₁ y₂ := by
-                rw [LieAlgebra.TrivialCohomology.cochain_two_add_right, map_add]
-              map_smul' a y := by
-                rw [LieAlgebra.TrivialCohomology.cochain_two_smul_right, RingHom.id_apply,
-                  ← smul_eq_mul, map_smul] }
-          map_add' x₁ x₂ := by
-            ext y
-            simp [LieAlgebra.TrivialCohomology.cochain_two_add_left]
-          map_smul' a x := by
-            ext y
-            simp [LieAlgebra.TrivialCohomology.cochain_two_smul_left, ← smul_eq_mul] }
-      property x := by
-        simp [LieAlgebra.TrivialCohomology.cochain_two_diag] }
-  invFun φ :=
-    { toFun v := eval₂ φ (v 0) (v 1)
-      map_update_add' v i x y := by
-        fin_cases i
-        · simp [eval₂_add_left]
-        · simp [eval₂_add_right]
-      map_update_smul' v i a x := by
-        fin_cases i
-        · simp [eval₂_smul_left]
-        · simp [eval₂_smul_right]
-      map_eq_zero_of_eq' v i j hv hij := by
-        fin_cases i <;> fin_cases j
-        · exact absurd rfl hij
-        · simp only [Fin.zero_eta, Fin.mk_one] at hv; rw [hv, eval₂_self]
-        · simp only [Fin.zero_eta, Fin.mk_one] at hv; rw [hv, eval₂_self]
-        · exact absurd rfl hij }
-  map_add' ω₁ ω₂ := scalarTwoCochain_ext fun x y ↦ by
-    simp [eval₂_def, ← LieModule.Cohomology.twoCochain_val_apply]
-  map_smul' a ω := scalarTwoCochain_ext fun x y ↦ by
-    simp [eval₂_def, ← LieModule.Cohomology.twoCochain_val_apply]
-  left_inv ω := by
-    ext v
-    have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
-    conv_rhs => rw [hv]
-    simp [eval₂_def, ← LieModule.Cohomology.twoCochain_val_apply]
-  right_inv φ := scalarTwoCochain_ext fun x y ↦ by
-    simp [eval₂_def, ← LieModule.Cohomology.twoCochain_val_apply]
+def twoCochainEquiv : (L [⋀^Fin 2]→ₗ[R] R) ≃ₗ[R] ScalarTwoCochain R L :=
+  ({ toFun ω := (TrivialLieModule.equiv R L R).symm.toLinearMap.compAlternatingMap ω
+     invFun ω := (TrivialLieModule.equiv R L R).toLinearMap.compAlternatingMap ω
+     map_add' _ _ := by ext v; simp
+     map_smul' _ _ := by ext v; simp
+     left_inv ω := by ext v; simp
+     right_inv ω := by ext v; simp } :
+      (L [⋀^Fin 2]→ₗ[R] R) ≃ₗ[R] (L [⋀^Fin 2]→ₗ[R] TrivialLieModule R L R)).trans
+    (TauCeti.LieModule.Cohomology.twoCochainEquiv R L (TrivialLieModule R L R))
 
 @[simp]
-theorem eval₂_twoCochainEquiv (ω : LieAlgebra.TrivialCohomology.Cochain R L 2) (x y : L) :
+theorem eval₂_twoCochainEquiv (ω : L [⋀^Fin 2]→ₗ[R] R) (x y : L) :
     eval₂ (twoCochainEquiv R L ω) x y = ω ![x, y] := by
-  simp [twoCochainEquiv, eval₂_def, ← LieModule.Cohomology.twoCochain_val_apply]
+  simp [twoCochainEquiv, eval₂_def, TauCeti.LieModule.Cohomology.twoCochainEquiv_apply]
 
 @[simp]
 theorem twoCochainEquiv_symm_apply (φ : ScalarTwoCochain R L) (x y : L) :
-    (twoCochainEquiv R L).symm φ ![x, y] = eval₂ φ x y := (rfl)
+    (twoCochainEquiv R L).symm φ ![x, y] = eval₂ φ x y := by
+  simp [twoCochainEquiv, eval₂_def, TauCeti.LieModule.Cohomology.twoCochainEquiv_symm_apply]
 
 /-- Positive-sign degree-`1` differential `d^1 : C^1(L; R) → C^2(L; R)`, sending `ψ` to
 `(x, y) ↦ ψ([x, y])`. -/
@@ -274,20 +244,37 @@ theorem eval₂_d₁Pos (ψ : ScalarOneCochain R L) (x y : L) :
 /-- Positive-sign degree-`2` differential `d^2 : C^2(L; R) → C^3(L; R)`, sending `φ` to
 `(x, y, z) ↦ φ([x, y], z) - φ([x, z], y) + φ([y, z], x)`. -/
 def d₂Pos : ScalarTwoCochain R L →ₗ[R] ScalarThreeCochain R L :=
-  (-LieAlgebra.TrivialCohomology.ceDiff R L 2) ∘ₗ (twoCochainEquiv R L).symm.toLinearMap
+  ({ toFun ω := (TrivialLieModule.equiv R L R).toLinearMap.compAlternatingMap ω
+     map_add' _ _ := by ext v; simp
+     map_smul' _ _ := by ext v; simp } :
+      (L [⋀^Fin 3]→ₗ[R] TrivialLieModule R L R) →ₗ[R] ScalarThreeCochain R L) ∘ₗ
+    (-TauCeti.LieModule.Cohomology.d R L (TrivialLieModule R L R) 2) ∘ₗ
+    (TauCeti.LieModule.Cohomology.twoCochainEquiv R L (TrivialLieModule R L R)).symm.toLinearMap
 
-/-- Explicit definition of `d₂Pos`. -/
-theorem d₂Pos_def :
-    d₂Pos R L =
-      (-LieAlgebra.TrivialCohomology.ceDiff R L 2) ∘ₗ (twoCochainEquiv R L).symm.toLinearMap :=
-  (rfl)
+/-- Explicit evaluation of `d₂Pos` in terms of `TauCeti.LieModule.Cohomology.d`. -/
+theorem d₂Pos_def (φ : ScalarTwoCochain R L) (v : Fin 3 → L) :
+    d₂Pos R L φ v =
+      -TrivialLieModule.equiv R L R
+        (TauCeti.LieModule.Cohomology.d R L (TrivialLieModule R L R) 2
+          ((TauCeti.LieModule.Cohomology.twoCochainEquiv R L (TrivialLieModule R L R)).symm φ)
+          v) := by
+  simp [d₂Pos]
 
 @[simp]
 theorem d₂Pos_apply (φ : ScalarTwoCochain R L) (x y z : L) :
     d₂Pos R L φ ![x, y, z] =
       eval₂ φ ⁅x, y⁆ z - eval₂ φ ⁅x, z⁆ y + eval₂ φ ⁅y, z⁆ x := by
-  simp only [d₂Pos_def, LinearMap.comp_apply, LinearMap.neg_apply, LinearEquiv.coe_toLinearMap,
-    neg_apply, LieAlgebra.TrivialCohomology.ceDiff_two_apply, twoCochainEquiv_symm_apply]
+  have hd :
+      TauCeti.LieModule.Cohomology.d R L (TrivialLieModule R L R) 2
+          ((TauCeti.LieModule.Cohomology.twoCochainEquiv R L (TrivialLieModule R L R)).symm φ)
+          ![x, y, z] =
+        LieModule.Cohomology.d₂₃ R L (TrivialLieModule R L R) φ x y z := by
+    have h := TauCeti.LieModule.Cohomology.d₂₃_twoCochainEquiv
+      ((TauCeti.LieModule.Cohomology.twoCochainEquiv R L (TrivialLieModule R L R)).symm φ) x y z
+    rw [LinearEquiv.apply_symm_apply] at h
+    exact h.symm
+  rw [d₂Pos_def, hd, LieModule.Cohomology.d₂₃_apply]
+  simp only [trivial_lie_zero, map_sub, map_add, map_zero, ← eval₂_def]
   abel
 
 @[simp]
@@ -558,8 +545,8 @@ private lemma rightWordBracket_eq_neg_one_pow_wordBracket {R : Type u} [CommRing
       ← neg_smul, ← mul_neg_one ((-1 : R) ^ (l.length + 1)), ← pow_succ, List.length_append,
       List.length_singleton, Nat.add_right_comm]
 
-private lemma jacobsonAdIter_succ_eq_sum_rightWordBracket {L : Type v} [LieRing L] (x y : L) :
-    ∀ (r k : ℕ), LieAlgebra.jacobsonAdIter x y (r + 1) k =
+private lemma jacobsonCoeff_succ_eq_sum_rightWordBracket {L : Type v} [LieRing L] (x y : L) :
+    ∀ (r k : ℕ), TauCeti.LieAlgebra.jacobsonCoeff x y (r + 1) k =
       ∑ w ∈ Finset.univ.filter (fun w : Fin r → Bool ↦
         (Finset.univ.filter fun j ↦ w j = true).card = k),
         rightWordBracket x y (List.ofFn w) := by
@@ -572,14 +559,22 @@ private lemma jacobsonAdIter_succ_eq_sum_rightWordBracket {L : Type v} [LieRing 
       exact ⟨fun _ ↦ Finset.mem_singleton.mpr (Subsingleton.elim _ _), fun _ ↦ Finset.mem_univ _⟩
     cases k with
     | zero =>
-      rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def, huniv]
+      rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_zero,
+        TauCeti.LieAlgebra.jacobsonCoeff_zero_zero, huniv]
       simp [rightWordBracket_nil]
     | succ k =>
-      rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def, huniv]
-      cases k <;> simp
+      rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ, huniv]
+      cases k with
+      | zero =>
+        rw [TauCeti.LieAlgebra.jacobsonCoeff_zero_zero,
+          TauCeti.LieAlgebra.jacobsonCoeff_zero_succ]
+        simp
+      | succ k =>
+        rw [TauCeti.LieAlgebra.jacobsonCoeff_zero_succ,
+          TauCeti.LieAlgebra.jacobsonCoeff_zero_succ]
+        simp
   | succ r ih =>
     intro k
-    rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
     let e : (Fin (r + 1) → Bool) ≃ (Fin r → Bool) × Bool :=
       { toFun w := (Fin.init w, w (Fin.last r))
         invFun p := Fin.snoc p.1 p.2
@@ -626,73 +621,52 @@ private lemma jacobsonAdIter_succ_eq_sum_rightWordBracket {L : Type v} [LieRing 
         simp only [Bool.false_eq_true, ↓reduceIte, add_zero, hofFn, Fin.init_snoc, Fin.snoc_last,
           rightWordBracket_concat]
     rw [hsum_split]
-    congr 1
-    · by_cases hk : 0 < k
-      · simp only [hk, ↓reduceIte, ih (k - 1), lie_sum]
-        refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-        ext w'; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      · simp only [hk, ↓reduceIte]
-        symm
+    cases k with
+    | zero =>
+      rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_zero, ih 0, lie_sum]
+      have h0 : ∑ w' ∈ Finset.univ.filter (fun w' : Fin r → Bool ↦
+          (Finset.univ.filter fun j ↦ w' j = true).card + 1 = 0),
+          ⁅x, rightWordBracket x y (List.ofFn w')⁆ = 0 := by
         apply Finset.sum_eq_zero
         intro w' hw'
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw'
         omega
-    · by_cases hkr : k ≤ r + 1
-      · simp only [hkr, ↓reduceIte, ih k, lie_sum]
-      · simp only [hkr, ↓reduceIte]
-        symm
-        apply Finset.sum_eq_zero
-        intro w' hw'
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw'
-        have hle : (Finset.univ.filter fun j : Fin r ↦ w' j = true).card ≤ r := by
-          calc
-            (Finset.univ.filter fun j : Fin r ↦ w' j = true).card
-                ≤ (Finset.univ : Finset (Fin r)).card := Finset.card_filter_le _ _
-            _ = r := Fintype.card_fin r
-        omega
+      rw [h0, zero_add]
+    | succ k =>
+      rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ, ih k, ih (k + 1), lie_sum, lie_sum]
+      congr 1
 
 /-- **Word expansion of Jacobson's commutator sum**: in any Lie algebra over `R` of prime
-characteristic `p`, `∑_{i=1}^{p-1} s_i(x, y)` expands as the sum over all words
+characteristic `p`, `TauCeti.LieAlgebra.jacobson p x y` expands as the sum over all words
 `w : Fin (p - 2) → Bool` of `(#g)⁻¹ • [x, y, g_3, ..., g_p]`. -/
-theorem sum_jacobsonPoly_eq_sum_wordBracket (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R]
+theorem jacobson_eq_sum_wordBracket (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R]
     [CharP R p] {L : Type v} [LieRing L] [LieAlgebra R L] (x y : L) :
-    ∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R x y i =
+    TauCeti.LieAlgebra.jacobson p x y =
       ∑ w : Fin (p - 2) → Bool,
         (((1 + (Finset.univ.filter fun j ↦ w j = true).card : ZMod p)⁻¹.val : ℕ) : R) •
           wordBracket x y (List.ofFn w) := by
   have hp : p.Prime := Fact.out
   have hp2 : 2 ≤ p := hp.two_le
   have hsub : p - 1 = (p - 2) + 1 := by omega
-  have hterm : ∀ i ∈ Finset.Icc 1 (p - 1),
-      LieAlgebra.jacobsonPoly p R x y i =
+  rw [TauCeti.LieAlgebra.jacobson_def]
+  have hterm : ∀ j ∈ Finset.range (p - 1),
+      ((j : ZMod p) + 1)⁻¹.val • TauCeti.LieAlgebra.jacobsonCoeff x y (p - 1) j =
         ∑ w ∈ Finset.univ.filter (fun w : Fin (p - 2) → Bool ↦
-          1 + (Finset.univ.filter fun j ↦ w j = true).card = i),
-          (((1 + (Finset.univ.filter fun j ↦ w j = true).card : ZMod p)⁻¹.val : ℕ) : R) •
+          (Finset.univ.filter fun k ↦ w k = true).card = j),
+          (((1 + (Finset.univ.filter fun k ↦ w k = true).card : ZMod p)⁻¹.val : ℕ) : R) •
             wordBracket x y (List.ofFn w) := by
-    intro i hi
-    rw [Finset.mem_Icc] at hi
-    rw [LieAlgebra.jacobsonPoly_def]
-    simp only [hi]
-    rw [LieAlgebra.jacobsonAdCoeff_def, hsub,
-      jacobsonAdIter_succ_eq_sum_rightWordBracket, Finset.smul_sum]
-    have hfilt :
-        Finset.univ.filter (fun w : Fin (p - 2) → Bool ↦
-          (Finset.univ.filter fun j ↦ w j = true).card = i - 1) =
-        Finset.univ.filter (fun w : Fin (p - 2) → Bool ↦
-          1 + (Finset.univ.filter fun j ↦ w j = true).card = i) := by
-      ext w; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-    rw [hfilt]
+    intro j _
+    rw [hsub, jacobsonCoeff_succ_eq_sum_rightWordBracket, Finset.smul_sum]
     refine Finset.sum_congr rfl fun w hw ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-    have hiw : (1 + (Finset.univ.filter fun j ↦ w j = true).card : ZMod p) = (i : ZMod p) := by
-      rw [← hw]; push_cast; rfl
-    rw [hiw, rightWordBracket_eq_neg_one_pow_wordBracket (R := R), List.length_ofFn, ← hsub,
+    rw [hw, add_comm (j : ZMod p) 1, ← Nat.cast_smul_eq_nsmul R,
+      rightWordBracket_eq_neg_one_pow_wordBracket (R := R), List.length_ofFn, ← hsub,
       neg_one_pow_pred_prime (p := p) R, one_smul]
   rw [Finset.sum_congr rfl hterm]
-  rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.Icc 1 (p - 1))
-    (g := fun w : Fin (p - 2) → Bool ↦ 1 + (Finset.univ.filter fun j ↦ w j = true).card)]
+  rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.range (p - 1))
+    (g := fun w : Fin (p - 2) → Bool ↦ (Finset.univ.filter fun j ↦ w j = true).card)]
   intro w _
-  rw [Finset.mem_Icc]
+  rw [Finset.mem_range]
   have hle : (Finset.univ.filter fun j : Fin (p - 2) ↦ w j = true).card ≤ p - 2 := by
     calc
       (Finset.univ.filter fun j : Fin (p - 2) ↦ w j = true).card ≤
@@ -706,7 +680,7 @@ variable (p : ℕ) (R : Type u) [CommRing R] {L : Type v} [LieRing L] [LieAlgebr
 def phiCompatWord (φ : ScalarTwoCochain R L) (g h : L) (w : Fin (p - 2) → Bool) : R :=
   if h3 : 3 ≤ p then
     let cnt := 1 + (Finset.univ.filter fun j : Fin (p - 2) ↦ w j = true).card
-    let pref := List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩)
+    let pref := List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩)
     let last := if w ⟨p - 3, by omega⟩ then g else h
     (((cnt : ZMod p)⁻¹.val : ℕ) : R) * eval₂ φ (wordBracket g h pref) last
   else
@@ -717,7 +691,7 @@ theorem phiCompatWord_def (φ : ScalarTwoCochain R L) (g h : L) (w : Fin (p - 2)
     phiCompatWord p R φ g h w =
       if h3 : 3 ≤ p then
         let cnt := 1 + (Finset.univ.filter fun j : Fin (p - 2) ↦ w j = true).card
-        let pref := List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩)
+        let pref := List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩)
         let last := if w ⟨p - 3, by omega⟩ then g else h
         (((cnt : ZMod p)⁻¹.val : ℕ) : R) * eval₂ φ (wordBracket g h pref) last
       else
@@ -886,7 +860,7 @@ variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
 private lemma ofTwoCocycle_bracket_eq {c : ScalarTwoCocycle R L}
     (x₁ y₁ : L) (x₂ y₂ : TrivialLieModule R L R) :
     ⁅LieAlgebra.ofProd c (x₁, x₂), LieAlgebra.ofProd c (y₁, y₂)⁆ =
-      LieAlgebra.ofProd c (⁅x₁, y₁⁆, c.1 x₁ y₁) := by
+      LieAlgebra.ofProd c (⁅x₁, y₁⁆, c.val x₁ y₁) := by
   rw [LieAlgebra.bracket_ofTwoCocycle]
   simp [trivial_lie_zero]
 
@@ -921,13 +895,13 @@ private lemma ofTwoCocycle_wordBracket_snd (c : ScalarTwoCocycle R L) (g h : L)
         (wordBracket (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0))
           (List.ofFn w))).2) *
       (((1 + (Finset.univ.filter fun j ↦ w j = true).card : ZMod p)⁻¹.val : ℕ) : R) =
-      phiCompatWord p R c.1 g h w := by
+      phiCompatWord p R c.val g h w := by
   have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
   by_cases h3 : 3 ≤ p
   · rw [phiCompatWord_def]
     simp only [h3, ↓reduceDIte]
     have hsplit : List.ofFn w =
-        List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩) ++ [w ⟨p - 3, by omega⟩] := by
+        List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩) ++ [w ⟨p - 3, by omega⟩] := by
       apply List.ext_getElem
       · simp; omega
       · intro n hn1 hn2
@@ -940,12 +914,12 @@ private lemma ofTwoCocycle_wordBracket_snd (c : ScalarTwoCocycle R L) (g h : L)
           simp
     rw [hsplit, wordBracket_concat]
     set z := wordBracket (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0))
-      (List.ofFn fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩)
+      (List.ofFn fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩)
     have hz : z = LieAlgebra.ofProd c (((LieAlgebra.ofProd c).symm z).1,
         ((LieAlgebra.ofProd c).symm z).2) := by
       simp
     have hfst : ((LieAlgebra.ofProd c).symm z).1 =
-        wordBracket g h (List.ofFn fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩) :=
+        wordBracket g h (List.ofFn fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩) :=
       ofTwoCocycle_wordBracket_fst R g h _
     have hcnt :
         (1 + (Finset.univ.filter fun j ↦ w j = true).card : ZMod p) =
@@ -971,32 +945,30 @@ private lemma ofTwoCocycle_wordBracket_snd (c : ScalarTwoCocycle R L) (g h : L)
     simp [eval₂_def]
 
 /-- In the central extension `LieAlgebra.ofTwoCocycle c`, the second coordinate of the Jacobson
-sum `∑_{i=1}^{p-1} s_i((g, 0), (h, 0))` equals `phiCompatSum p R c.1 g h`. -/
-theorem phiCompatSum_eq_snd_sum_jacobsonPoly (c : ScalarTwoCocycle R L) (g h : L) :
+sum `TauCeti.LieAlgebra.jacobson p (g, 0) (h, 0)` equals `phiCompatSum p R c.1 g h`. -/
+theorem phiCompatSum_eq_snd_jacobson (c : ScalarTwoCocycle R L) (g h : L) :
     TrivialLieModule.equiv R L R
       (((LieAlgebra.ofProd c).symm
-        (∑ i ∈ Finset.Icc 1 (p - 1),
-          LieAlgebra.jacobsonPoly p R
-            (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0)) i)).2) =
-      phiCompatSum p R c.1 g h := by
+        (TauCeti.LieAlgebra.jacobson p
+          (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0)))).2) =
+      phiCompatSum p R c.val g h := by
   let proj₂ : LieAlgebra.ofTwoCocycle c →ₗ[R] R :=
     { toFun x := TrivialLieModule.equiv R L R ((LieAlgebra.ofProd c).symm x).2
       map_add' x y := by simp
       map_smul' a x := by simp }
-  change proj₂ (∑ i ∈ Finset.Icc 1 (p - 1),
-      LieAlgebra.jacobsonPoly p R
-        (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0)) i) = _
-  rw [sum_jacobsonPoly_eq_sum_wordBracket, map_sum, phiCompatSum_def]
+  change proj₂ (TauCeti.LieAlgebra.jacobson p
+      (LieAlgebra.ofProd c (g, 0)) (LieAlgebra.ofProd c (h, 0))) = _
+  rw [jacobson_eq_sum_wordBracket p R, map_sum, phiCompatSum_def]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [map_smul, smul_eq_mul, mul_comm]
   exact ofTwoCocycle_wordBracket_snd p R c g h w
 
 /-- On an exact `2`-cochain `d₁Pos R L ψ`, `phiCompatSum` recovers `ψ` applied to the Jacobson
-commutator sum `∑_{i=1}^{p-1} s_i(g, h)`. -/
+commutator sum `TauCeti.LieAlgebra.jacobson p g h`. -/
 theorem phiCompatSum_d₁Pos (ψ : ScalarOneCochain R L) (g h : L) :
     phiCompatSum p R (d₁Pos R L ψ) g h =
-      toDual R L ψ (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R g h i) := by
-  rw [sum_jacobsonPoly_eq_sum_wordBracket, map_sum, phiCompatSum_def]
+      toDual R L ψ (TauCeti.LieAlgebra.jacobson p g h) := by
+  rw [jacobson_eq_sum_wordBracket p R, map_sum, phiCompatSum_def]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [map_smul, smul_eq_mul]
   have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
@@ -1004,7 +976,7 @@ theorem phiCompatSum_d₁Pos (ψ : ScalarOneCochain R L) (g h : L) :
   · rw [phiCompatWord_def]
     simp only [h3, ↓reduceDIte]
     have hsplit : List.ofFn w =
-        List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.1, by omega⟩) ++ [w ⟨p - 3, by omega⟩] := by
+        List.ofFn (fun j : Fin (p - 3) ↦ w ⟨j.val, by omega⟩) ++ [w ⟨p - 3, by omega⟩] := by
       apply List.ext_getElem
       · simp; omega
       · intro n hn1 _
@@ -1245,14 +1217,13 @@ private lemma coeff_bot_pbwEval_ι {ι : Type w} [LinearOrder ι] (b : Module.Ba
         (Finsupp.single (⊥ : WithBot ι) 1) =
         if k = ⊥ then bE.repr x k else 0 := by
     intro k _
-    rw [map_smul, map_smul, hsingle k, MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial]
+    rw [map_smul, map_smul, hsingle k, AddMonoidAlgebra.coeff_smul_apply,
+      MvPolynomial.coeff_monomial]
     by_cases hk : k = ⊥
     · subst hk; simp
-    · have hne : Finsupp.single k 1 ≠ Finsupp.single (⊥ : WithBot ι) 1 := by
-        intro heq
-        have hval := DFunLike.congr_fun heq ⊥
-        simp [hk] at hval
-      simp [hk, hne]
+    · have hne : Finsupp.single k 1 ≠ Finsupp.single (⊥ : WithBot ι) 1 :=
+        fun heq ↦ hk ((Finsupp.single_left_inj one_ne_zero).mp heq)
+      simp [hk, hne.symm]
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
   by_cases hmem : (⊥ : WithBot ι) ∈ (bE.repr x).support
   · simp [hmem, bE, centralExtBasis_repr_bot]
@@ -1263,12 +1234,29 @@ private lemma coeff_bot_pbwEval_ι {ι : Type w} [LinearOrder ι] (b : Module.Ba
 
 private lemma isPhiCompatible_tildeMapOfOrder {ι : Type w} [LinearOrder ι]
     (b : Module.Basis ι R L) (c : ScalarTwoCocycle R L) :
-    IsPhiCompatible p R c.1 (tildeMapOfOrder p R b c) := by
+    IsPhiCompatible p R c.val (tildeMapOfOrder p R b c) := by
   set bE := centralExtBasis b c
   let ev : _root_.UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c) →ₗ[R] R :=
     (MvPolynomial.lcoeff R (Finsupp.single (⊥ : WithBot ι) 1)).comp bE.pbwEval
   have hev : ∀ u, ev u = (bE.pbwEval u).coeff (Finsupp.single (⊥ : WithBot ι) 1) :=
     fun _ ↦ rfl
+  have hcharU : CharP (_root_.UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)) p :=
+    ⟨fun n ↦ by
+      rw [← CharP.cast_eq_zero_iff R p n]
+      constructor
+      · intro h
+        have hn : (n : _root_.UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)) =
+            (n : R) • (1 : _root_.UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)) := by
+          rw [← map_natCast (algebraMap R _), Algebra.algebraMap_eq_smul_one]
+        have h1 := congrArg (fun u ↦ (MvPolynomial.lcoeff R 0) (bE.pbwEval u)) (hn.symm.trans h)
+        rw [map_smul, map_smul, bE.pbwEval_one, map_zero, map_zero, MvPolynomial.lcoeff_apply,
+          MvPolynomial.coeff_one] at h1
+        simp only [↓reduceIte, smul_eq_mul, mul_one] at h1
+        exact h1
+      · intro h
+        rw [← map_natCast (algebraMap R _), h, map_zero]⟩
+  have _ : ExpChar (_root_.UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)) p :=
+    ExpChar.prime Fact.out
   refine ⟨fun a g ↦ ?_, fun g h ↦ ?_⟩
   · change ev (_root_.UniversalEnvelopingAlgebra.ι R (LieAlgebra.ofProd c (a • g, 0)) ^ p) =
       a ^ p * ev (_root_.UniversalEnvelopingAlgebra.ι R (LieAlgebra.ofProd c (g, 0)) ^ p)
@@ -1282,21 +1270,12 @@ private lemma isPhiCompatible_tildeMapOfOrder {ι : Type w} [LinearOrder ι]
       rw [← LieAlgebra.of_add]; simp
     change ev (_root_.UniversalEnvelopingAlgebra.ι R (LieAlgebra.ofProd c (g + h, 0)) ^ p) =
       ev (_root_.UniversalEnvelopingAlgebra.ι R x ^ p) +
-        ev (_root_.UniversalEnvelopingAlgebra.ι R y ^ p) + phiCompatSum p R c.1 g h
-    rw [hxy, map_add, LieAlgebra.add_pow_prime_eq_add_sum_jacobsonPoly p R, map_add, map_add]
+        ev (_root_.UniversalEnvelopingAlgebra.ι R y ^ p) + phiCompatSum p R c.val g h
+    rw [hxy, map_add, TauCeti.LieAlgebra.add_pow_eq_jacobson p, map_add, map_add]
     congr 1
-    have hjac :
-        ∑ i ∈ Finset.Icc 1 (p - 1),
-          LieAlgebra.jacobsonPoly p R
-            (_root_.UniversalEnvelopingAlgebra.ι R x)
-            (_root_.UniversalEnvelopingAlgebra.ι R y) i =
-        _root_.UniversalEnvelopingAlgebra.ι R
-          (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R x y i) := by
-      rw [map_sum]
-      exact Finset.sum_congr rfl fun i _ ↦
-        (LieAlgebra.map_jacobsonPoly p R (_root_.UniversalEnvelopingAlgebra.ι R) x y i).symm
-    rw [hjac, hev, coeff_bot_pbwEval_ι R b c]
-    exact phiCompatSum_eq_snd_sum_jacobsonPoly p R c g h
+    rw [← LieHom.map_jacobson (_root_.UniversalEnvelopingAlgebra.ι R) p x y, hev,
+      coeff_bot_pbwEval_ι R b c]
+    exact phiCompatSum_eq_snd_jacobson p R c g h
 
 omit [Fact p.Prime] [CharP R p] in
 private lemma tildeMapOfOrder_basis_eq_zero {ι : Type w} [LinearOrder ι]
@@ -1318,7 +1297,7 @@ private lemma tildeMapOfOrder_basis_eq_zero {ι : Type w} [LinearOrder ι]
     intro heq
     have hval := DFunLike.congr_fun heq ⊥
     simp [Multiset.toFinsupp_apply] at hval
-  simp [hne]
+  simp [hne.symm]
 
 /-- The unique `c.1`-compatible map `L → R` attached to a `2`-cocycle `c : ScalarTwoCocycle R L`
 and a basis `b : Module.Basis ι R L` that vanishes on every basis vector `b i`. -/
@@ -1331,7 +1310,7 @@ noncomputable def tildeMap {ι : Type w} (b : Module.Basis ι R L)
 /-- `tildeMap p R b c` is `c.1`-compatible. -/
 theorem isPhiCompatible_tildeMap {ι : Type w} (b : Module.Basis ι R L)
     (c : ScalarTwoCocycle R L) :
-    IsPhiCompatible p R c.1 (tildeMap p R b c) := by
+    IsPhiCompatible p R c.val (tildeMap p R b c) := by
   let : DecidableRel (WellOrderingRel : ι → ι → Prop) := Classical.decRel _
   let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
   exact isPhiCompatible_tildeMapOfOrder p R b c
@@ -1348,7 +1327,7 @@ theorem tildeMap_basis_eq_zero {ι : Type w} (b : Module.Basis ι R L)
 /-- **Uniqueness of `tildeMap`**: any `c.1`-compatible map `ω : L → R` that vanishes on every
 basis vector `b i` equals `tildeMap p R b c`. -/
 theorem tildeMap_unique {ι : Type w} (b : Module.Basis ι R L)
-    (c : ScalarTwoCocycle R L) {ω : L → R} (hω : IsPhiCompatible p R c.1 ω)
+    (c : ScalarTwoCocycle R L) {ω : L → R} (hω : IsPhiCompatible p R c.val ω)
     (hvan : ∀ i : ι, ω (b i) = 0) :
     ω = tildeMap p R b c := by
   obtain ⟨f, hf⟩ := hω.sub_mem_frobeniusHom p R (isPhiCompatible_tildeMap p R b c)
@@ -1389,29 +1368,29 @@ theorem tildeMap_smul {ι : Type w} (b : Module.Basis ι R L)
 
 /-- If `phiCompatSum p R c.1` vanishes identically, then `tildeMap p R b c = 0`. -/
 theorem tildeMap_eq_zero_of_phiCompatSum_eq_zero {ι : Type w} (b : Module.Basis ι R L)
-    (c : ScalarTwoCocycle R L) (hzero : ∀ g h : L, phiCompatSum p R c.1 g h = 0) :
+    (c : ScalarTwoCocycle R L) (hzero : ∀ g h : L, phiCompatSum p R c.val g h = 0) :
     tildeMap p R b c = 0 :=
   (tildeMap_unique p R b c ⟨fun _ _ ↦ by simp, fun g h ↦ by simp [hzero g h]⟩
     (fun _ ↦ rfl)).symm
 
 /-- For `p ≥ 3`, if a `2`-cocycle `c` vanishes on `[L, L] × L`, then `tildeMap p R b c = 0`. -/
 theorem tildeMap_eq_zero_of_eval₂_lie_eq_zero (hp3 : 3 ≤ p) {ι : Type w} (b : Module.Basis ι R L)
-    (c : ScalarTwoCocycle R L) (hc : ∀ x y z : L, eval₂ c.1 ⁅x, y⁆ z = 0) :
+    (c : ScalarTwoCocycle R L) (hc : ∀ x y z : L, eval₂ c.val ⁅x, y⁆ z = 0) :
     tildeMap p R b c = 0 :=
   tildeMap_eq_zero_of_phiCompatSum_eq_zero p R b c
-    (phiCompatSum_eq_zero_of_eval₂_lie_eq_zero p R hp3 c.1 hc)
+    (phiCompatSum_eq_zero_of_eval₂_lie_eq_zero p R hp3 c.val hc)
 
 /-- Existence of a `c.1`-compatible map for any `2`-cocycle on a Lie algebra admitting a basis. -/
 theorem exists_isPhiCompatible_of_basis {ι : Type w} (b : Module.Basis ι R L)
     (c : ScalarTwoCocycle R L) :
-    ∃ ω : L → R, IsPhiCompatible p R c.1 ω :=
+    ∃ ω : L → R, IsPhiCompatible p R c.val ω :=
   ⟨tildeMap p R b c, isPhiCompatible_tildeMap p R b c⟩
 
 /-- **PBW existence of `φ`-compatible maps**: for any free `R`-Lie algebra (in particular any Lie
 algebra over a field of prime characteristic `p`) and any `2`-cocycle `c`, there exists a
 `c.1`-compatible map `ω : L → R`. -/
 theorem exists_isPhiCompatible_of_mem_twoCocycle [Module.Free R L] (c : ScalarTwoCocycle R L) :
-    ∃ ω : L → R, IsPhiCompatible p R c.1 ω :=
+    ∃ ω : L → R, IsPhiCompatible p R c.val ω :=
   exists_isPhiCompatible_of_basis p R (Module.Free.chooseBasis R L) c
 
 end PBWExistence

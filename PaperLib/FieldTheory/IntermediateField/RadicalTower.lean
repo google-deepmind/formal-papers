@@ -417,7 +417,7 @@ theorem comap_val_sup_adjoin_singleton {P M : IntermediateField F E} {x : E}
 
 private lemma comap_val_self_eq_top (M : IntermediateField F E) :
     M.comap M.val = (⊤ : IntermediateField F M) := by
-  ext y; exact ⟨fun _ ↦ trivial, fun _ ↦ y.2⟩
+  ext y; exact ⟨fun _ ↦ trivial, fun _ ↦ y.property⟩
 
 private lemma comap_val_bot_eq_bot (M : IntermediateField F E) :
     (⊥ : IntermediateField F E).comap M.val = ⊥ :=
@@ -658,7 +658,7 @@ theorem isRadicallySolvable_bot_iff_le_solvableByRad {L : IntermediateField F E}
   let b := Module.Free.chooseBasis F L
   have hb : ∀ i, ∃ M : IntermediateField F E, F⟮(b i : E)⟯ ≤ M ∧ IsRadicalTower ⊥ M :=
     fun i ↦ isRadicallySolvable_iff _ _ |>.mp
-      (isRadicallySolvable_adjoin_simple_of_mem_solvableByRad (hL (b i).2))
+      (isRadicallySolvable_adjoin_simple_of_mem_solvableByRad (hL (b i).property))
   choose M hM hTM using hb
   refine isRadicallySolvable_iff _ _ |>.mpr
     ⟨⊥ ⊔ Finset.univ.sup M, fun y hy ↦ ?_,
@@ -707,7 +707,7 @@ theorem exists_algHom_extend_of_finiteDimensional [IsAlgClosed E']
     {K₁ L₁ M : IntermediateField F E} (hKL : K₁ ≤ L₁) (hLM : L₁ ≤ M)
     [FiniteDimensional K₁ ↥(IntermediateField.extendScalars (hKL.trans hLM))]
     (f : L₁ →ₐ[F] E') :
-    ∃ ψ : M →ₐ[F] E', ∀ x : L₁, ψ ⟨x.1, hLM x.2⟩ = f x := by
+    ∃ ψ : M →ₐ[F] E', ∀ x : L₁, ψ ⟨x.val, hLM x.property⟩ = f x := by
   have : FiniteDimensional L₁ ↥(IntermediateField.extendScalars hLM) :=
     finiteDimensional_extendScalars_right hKL hLM
   have : Algebra.IsAlgebraic L₁ ↥(IntermediateField.extendScalars hLM) :=
@@ -731,9 +731,9 @@ private lemma exists_algHom_map_comap_and_le [IsAlgClosed E']
   obtain ⟨ψ, hψ⟩ := exists_algHom_extend_of_finiteDimensional hKL₁ hLM f
   refine ⟨ψ, ?_, ?_⟩
   · rw [← hK]; ext z; simp only [IntermediateField.mem_map]
-    exact ⟨fun ⟨y, hy, hyz⟩ ↦ ⟨⟨y.1, hKL₁ hy⟩, hy, hyz.symm ▸ (hψ ⟨y.1, hKL₁ hy⟩).symm⟩,
-      fun ⟨y, hy, hyz⟩ ↦ ⟨⟨y.1, hLM y.2⟩, hy, hyz.symm ▸ hψ y⟩⟩
-  · rw [← hL]; rintro _ ⟨y, _, rfl⟩; exact ⟨⟨y.1, hLM y.2⟩, trivial, hψ y⟩
+    exact ⟨fun ⟨y, hy, hyz⟩ ↦ ⟨⟨y.val, hKL₁ hy⟩, hy, hyz.symm ▸ (hψ ⟨y.val, hKL₁ hy⟩).symm⟩,
+      fun ⟨y, hy, hyz⟩ ↦ ⟨⟨y.val, hLM y.property⟩, hy, hyz.symm ▸ hψ y⟩⟩
+  · rw [← hL]; rintro _ ⟨y, _, rfl⟩; exact ⟨⟨y.val, hLM y.property⟩, trivial, hψ y⟩
 
 /-- Transport of `IsRadicallySolvable` along `f : L₁ →ₐ[F] E'` into `[IsAlgClosed E']` mapping
 `K₁` onto `K₂` and `L₁` onto `L₂`. -/

@@ -129,8 +129,8 @@ theorem IsNormalCylindricalBrownian.isBrownianReal (hβ : IsNormalCylindricalBro
 theorem IsCylindricalPreBrownian.ambientNullAugmentation (hβ : IsCylindricalPreBrownian ℱ β P) :
     IsCylindricalPreBrownian (ℱ.ambientNullAugmentation P) β P := by
   refine ⟨hβ.isPreBrownianReal,
-    fun k t ↦ (hβ.adapted k t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl, ?_,
-    fun _ _ hkl _ _ hst ↦ hβ.indepFun_sub_of_ne hkl hst⟩
+    fun k t ↦ (hβ.adapted k t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl,
+    ?_, fun _ _ hkl _ _ hst ↦ hβ.indepFun_sub_of_ne hkl hst⟩
   intro s t hst
   rw [Indep_iff]
   intro A B hA hB
@@ -188,7 +188,7 @@ theorem IsCylindricalPreBrownian.rightCont [IsProbabilityMeasure P]
           rfl
         rw [hcomp, ← MeasurableSpace.comap_comp]
         exact MeasurableSpace.comap_mono
-          (measurable_pi_iff.mpr fun x ↦ measurable_pi_apply x.1).comap_le
+          (measurable_pi_iff.mpr fun x ↦ measurable_pi_apply x.val).comap_le
       exact hind_n.setIntegral_eq_mul (ℱ.le (sn n)) hXn_meas.aemeasurable (hA_sn n)
         f.continuous.measurable.aestronglyMeasurable
     have h_pt (ω : Ω) : Tendsto (fun n ↦ f (fun x : I ↦ β x t ω - β x (sn n) ω)) atTop
@@ -237,7 +237,7 @@ private lemma indepFun_infinitePi_gluedWienerProcess_shift {κ : Type*} {s t : �
   let Fk (k : κ) (x : ℕ → C(unitInterval, ℝ)) : ℝ :=
     if h : k ∈ I then f ⟨k, h⟩ (W t x - W s x) else 1
   let Gk (k : κ) (x : ℕ → C(unitInterval, ℝ)) : ℝ :=
-    ∏ j ∈ J.attach.filter (fun j ↦ j.1.2 = k), g j (W j.1.1 x)
+    ∏ j ∈ J.attach.filter (fun j ↦ j.val.2 = k), g j (W j.val.1 x)
   have hFk_meas (k : κ) : Measurable (Fk k) := by
     by_cases hk : k ∈ I
     · simp only [Fk, hk, ↓reduceDIte]
@@ -246,7 +246,7 @@ private lemma indepFun_infinitePi_gluedWienerProcess_shift {κ : Type*} {s t : �
     · simp only [Fk, hk, ↓reduceDIte]; exact measurable_const
   have hGk_meas (k : κ) : Measurable (Gk k) :=
     Finset.measurable_prod _ fun j _ ↦
-      (g j).continuous.measurable.comp (measurable_gluedWienerProcess j.1.1)
+      (g j).continuous.measurable.comp (measurable_gluedWienerProcess j.val.1)
   have hFk_int (k : κ) : Integrable (Fk k) μ := by
     by_cases hk : k ∈ I
     · refine Integrable.of_bound (hFk_meas k).aestronglyMeasurable ‖f ⟨k, hk⟩‖
@@ -254,7 +254,7 @@ private lemma indepFun_infinitePi_gluedWienerProcess_shift {κ : Type*} {s t : �
     · simp only [Fk, hk, ↓reduceDIte]; exact integrable_const 1
   have hGk_int (k : κ) : Integrable (Gk k) μ := by
     refine Integrable.of_bound (hGk_meas k).aestronglyMeasurable
-      (∏ j ∈ J.attach.filter (fun j ↦ j.1.2 = k), ‖g j‖) (Eventually.of_forall fun x ↦ ?_)
+      (∏ j ∈ J.attach.filter (fun j ↦ j.val.2 = k), ‖g j‖) (Eventually.of_forall fun x ↦ ?_)
     rw [norm_prod]
     gcongr with j _
     exact (g j).norm_coe_le_norm _
@@ -263,19 +263,19 @@ private lemma indepFun_infinitePi_gluedWienerProcess_shift {κ : Type*} {s t : �
     rw [Finset.prod_coe_sort K (fun k ↦ Fk k (η k)),
       ← Finset.prod_subset (Finset.subset_union_left (s₂ := J.image Prod.snd))
         (fun k _ hk ↦ by simp [Fk, hk]), ← Finset.prod_attach I]
-    exact Finset.prod_congr rfl fun i _ ↦ by simp [Fk, i.2]
+    exact Finset.prod_congr rfl fun i _ ↦ by simp [Fk, i.property]
   have hprod_G (η : κ → ℕ → C(unitInterval, ℝ)) :
-      (∏ j : J, g j (W j.1.1 (η j.1.2))) = ∏ k : K, Gk k (η k) := by
+      (∏ j : J, g j (W j.val.1 (η j.val.2))) = ∏ k : K, Gk k (η k) := by
     rw [Finset.prod_coe_sort K (fun k ↦ Gk k (η k))]
-    have hmap : ∀ j ∈ J.attach, j.1.2 ∈ K := fun j _ ↦
-      Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j.1, j.2, rfl⟩)
+    have hmap : ∀ j ∈ J.attach, j.val.2 ∈ K := fun j _ ↦
+      Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j.val, j.property, rfl⟩)
     symm
-    calc ∏ k ∈ K, ∏ j ∈ J.attach.filter (fun j ↦ j.1.2 = k), g j (W j.1.1 (η k))
-        = ∏ k ∈ K, ∏ j ∈ J.attach.filter (fun j ↦ j.1.2 = k), g j (W j.1.1 (η j.1.2)) :=
+    calc ∏ k ∈ K, ∏ j ∈ J.attach.filter (fun j ↦ j.val.2 = k), g j (W j.val.1 (η k))
+        = ∏ k ∈ K, ∏ j ∈ J.attach.filter (fun j ↦ j.val.2 = k), g j (W j.val.1 (η j.val.2)) :=
           Finset.prod_congr rfl fun k _ ↦ Finset.prod_congr rfl fun j hj ↦ by
             rw [(Finset.mem_filter.mp hj).2]
-      _ = ∏ j ∈ J.attach, g j (W j.1.1 (η j.1.2)) := Finset.prod_fiberwise_of_maps_to hmap _
-      _ = ∏ j : J, g j (W j.1.1 (η j.1.2)) := by rw [← Finset.univ_eq_attach]
+      _ = ∏ j ∈ J.attach, g j (W j.val.1 (η j.val.2)) := Finset.prod_fiberwise_of_maps_to hmap _
+      _ = ∏ j : J, g j (W j.val.1 (η j.val.2)) := by rw [← Finset.univ_eq_attach]
   have hindK : iIndepFun (fun (k : K) (η : κ → ℕ → C(unitInterval, ℝ)) ↦ η k) P₀ :=
     (iIndepFun_infinitePi (P := fun _ : κ ↦ μ) (X := fun _ x ↦ x) fun _ ↦ measurable_id).precomp
       Subtype.val_injective
@@ -286,38 +286,38 @@ private lemma indepFun_infinitePi_gluedWienerProcess_shift {κ : Type*} {s t : �
     rw [hi.integral_fun_prod_eq_prod_integral
       (fun k ↦ ((hHm k).comp (measurable_pi_apply _)).aestronglyMeasurable)]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    have himg := integral_map (measurable_pi_apply k.1).aemeasurable (hHm k).aestronglyMeasurable
+    have himg := integral_map (measurable_pi_apply k.val).aemeasurable (hHm k).aestronglyMeasurable
       (μ := P₀)
-    rw [(measurePreserving_eval_infinitePi (fun _ : κ ↦ μ) k.1).map_eq] at himg
+    rw [(measurePreserving_eval_infinitePi (fun _ : κ ↦ μ) k.val).map_eq] at himg
     exact himg.symm
   have hsingle_k (k : K) : μ[fun x ↦ Fk k x * Gk k x] = μ[Fk k] * μ[Gk k] := by
     have hind_fg : IndepFun (Fk k) (Gk k) μ := by
-      let φ : ℝ → ℝ := fun r ↦ if h : k.1 ∈ I then f ⟨k.1, h⟩ r else 1
+      let φ : ℝ → ℝ := fun r ↦ if h : k.val ∈ I then f ⟨k.val, h⟩ r else 1
       let ψ : (Set.Iic s → ℝ) → ℝ := fun p ↦
-        ∏ j ∈ J.attach.filter (fun j ↦ j.1.2 = k.1), g j (p j.1.1)
+        ∏ j ∈ J.attach.filter (fun j ↦ j.val.2 = k.val), g j (p j.val.1)
       have hφ : Measurable φ := by
-        by_cases hk : k.1 ∈ I
-        · simp only [φ, hk, ↓reduceDIte]; exact (f ⟨k.1, hk⟩).continuous.measurable
+        by_cases hk : k.val ∈ I
+        · simp only [φ, hk, ↓reduceDIte]; exact (f ⟨k.val, hk⟩).continuous.measurable
         · simp only [φ, hk, ↓reduceDIte]; exact measurable_const
       exact hsingle.comp hφ (Finset.measurable_prod _ fun j _ ↦
-        (g j).continuous.measurable.comp (measurable_pi_apply j.1.1))
+        (g j).continuous.measurable.comp (measurable_pi_apply j.val.1))
     simpa only [ContinuousLinearMap.mul_apply'] using
       hind_fg.integral_bilin (hFk_int k) (hGk_int k) (ContinuousLinearMap.mul ℝ ℝ)
   have hF_eq : (∏ i : I, (f i) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W t (η i) - W s (η i)) =
       fun η ↦ ∏ k : K, Fk k (η k) := by
     ext η; simp only [Finset.prod_apply, Function.comp_apply]; exact hprod_F η
-  have hG_eq : (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.1.1 (η j.1.2)) =
+  have hG_eq : (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.val.1 (η j.val.2)) =
       fun η ↦ ∏ k : K, Gk k (η k) := by
     ext η; simp only [Finset.prod_apply, Function.comp_apply]; exact hprod_G η
   have hlhs_eq :
       ((∏ i : I, (f i) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W t (η i) - W s (η i)) *
-        (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.1.1 (η j.1.2))) =
+        (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.val.1 (η j.val.2))) =
       fun η ↦ ∏ k : K, (Fk k (η k) * Gk k (η k)) := by
     ext η; rw [Pi.mul_apply, hF_eq, hG_eq, Finset.prod_mul_distrib]
   change P₀[(∏ i : I, (f i) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W t (η i) - W s (η i)) *
-      (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.1.1 (η j.1.2))] =
+      (∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.val.1 (η j.val.2))] =
     P₀[∏ i : I, (f i) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W t (η i) - W s (η i)] *
-      P₀[∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.1.1 (η j.1.2)]
+      P₀[∏ j : J, (g j) ∘ fun η : κ → ℕ → C(unitInterval, ℝ) ↦ W j.val.1 (η j.val.2)]
   rw [hlhs_eq, hF_eq, hG_eq,
     hfact_K (fun k x ↦ Fk k x * Gk k x) (fun k ↦ (hFk_meas k).mul (hGk_meas k)),
     hfact_K Fk hFk_meas, hfact_K Gk hGk_meas, ← Finset.prod_mul_distrib]
@@ -565,8 +565,8 @@ theorem IsStronglyProgressiveOn.comp_caratheodory [TopologicalSpace V] [Topologi
     have : MeasurableSingletonClass (un n).range := ⟨fun _ ↦ trivial⟩
     have : Countable (un n).range := Finset.countable_toSet _
     have hunc : StronglyMeasurable[mR.prod m]
-        (Function.uncurry fun (v : (un n).range) (p : Set.Iic t × Ω) ↦ g p.1 p.2 v.1) :=
-      @stronglyMeasurable_uncurry_of_countable _ _ _ mR _ _ m _ _ fun v ↦ hg_prog v.1 t ht
+        (Function.uncurry fun (v : (un n).range) (p : Set.Iic t × Ω) ↦ g p.1 p.2 v.val) :=
+      @stronglyMeasurable_uncurry_of_countable _ _ _ mR _ _ m _ _ fun v ↦ hg_prog v.val t ht
     have hpair : Measurable (fun p : Set.Iic t × Ω ↦
         ((⟨un n p, SimpleFunc.mem_range_self _ _⟩ : (un n).range), p)) := by
       refine Measurable.prodMk ?_ measurable_id
@@ -583,7 +583,8 @@ theorem IsStronglyProgressiveOn.comp_caratheodory [TopologicalSpace V] [Topologi
     exact hunc.comp_measurable hpair
   · rw [tendsto_pi_nhds]
     intro p
-    exact ((hg_cont p.1 (p.1.2.trans ht) p.2).tendsto (u p.1 p.2)).comp (hu_t.tendsto_approx p)
+    exact ((hg_cont p.1 (p.1.property.trans ht) p.2).tendsto (u p.1 p.2)).comp
+        (hu_t.tendsto_approx p)
 
 end StronglyProgressiveOn
 
@@ -654,9 +655,9 @@ theorem measurable_sSup_norm_image_Iic {X : ℝ≥0 → Ω → E}
       ((isCompact_Iic_nnreal T).image_of_continuousOn
         (continuous_norm.comp_continuousOn (hcont ω))).bddAbove
     have hbdd_q : BddAbove (Set.range fun n : ℕ ↦ ‖X (q n) ω‖) :=
-      hbdd.mono (by rintro _ ⟨n, rfl⟩; exact Set.mem_image_of_mem _ (q n).2)
+      hbdd.mono (by rintro _ ⟨n, rfl⟩; exact Set.mem_image_of_mem _ (q n).property)
     refine le_antisymm (csSup_le ((Set.nonempty_Iic (a := T)).image _) ?_)
-      (ciSup_le fun n ↦ le_csSup hbdd (Set.mem_image_of_mem _ (q n).2))
+      (ciSup_le fun n ↦ le_csSup hbdd (Set.mem_image_of_mem _ (q n).property))
     rintro _ ⟨t, ht, rfl⟩
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp (hq_dense ⟨t, ht⟩)
     have hlim : Tendsto (fun k ↦ ‖X (u k) ω‖) atTop (𝓝 ‖X t ω‖) :=
@@ -664,7 +665,7 @@ theorem measurable_sSup_norm_image_Iic {X : ℝ≥0 → Ω → E}
     refine le_of_tendsto hlim (Eventually.of_forall fun k ↦ ?_)
     obtain ⟨n, hn⟩ := hu_mem k; exact hn ▸ le_ciSup hbdd_q n
   simp_rw [heq]
-  exact Measurable.iSup fun n ↦ (hX (q n) (q n).2).norm.measurable
+  exact Measurable.iSup fun n ↦ (hX (q n) (q n).property).norm.measurable
 
 /-- The zero process satisfies `ProbabilityTheory.HasContinuousSupMoment` for every `p`. -/
 theorem hasContinuousSupMoment_zero (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (T : ℝ≥0)
@@ -726,7 +727,7 @@ theorem HasContinuousSupMoment.isStronglyProgressiveOn {X : ℝ≥0 → Ω → E
   @stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable Ω E (Set.Iic t)
     _ _ _ _ _ _ _ (ℱ t) (fun (s : Set.Iic t) ω ↦ X s ω)
     (fun ω ↦ ((hX.2.1 ω).mono (Set.Iic_subset_Iic.mpr ht)).domRestrict)
-    (fun s ↦ (hX.1 s (s.2.trans ht)).mono (ℱ.mono s.2))
+    (fun s ↦ (hX.1 s (s.property.trans ht)).mono (ℱ.mono s.property))
 
 /-- Continuity on `[0, T]` of the expected squared norm `t ↦ ∫ ω, ‖X t.toNNReal ω‖ ^ 2 ∂P` for
 any `HasContinuousSupMoment` process with `p = 2`. -/
@@ -740,13 +741,14 @@ theorem continuousOn_integral_norm_sq_of_hasContinuousSupMoment {X : ℝ≥0 →
   rw [continuousOn_iff_continuous_domRestrict]
   refine MeasureTheory.continuous_of_dominated (bound := fun ω ↦ U ω ^ 2)
     (fun t ↦
-      (hX.memLp_eval (Real.toNNReal_le_iff_le_coe.mpr t.2.2)).aestronglyMeasurable.norm.pow 2)
+      (hX.memLp_eval (Real.toNNReal_le_iff_le_coe.mpr t.property.2)).aestronglyMeasurable.norm.pow
+          2)
     (fun t ↦ Eventually.of_forall fun ω ↦ ?_) hU_int (Eventually.of_forall fun ω ↦ ?_)
   · rw [Real.norm_of_nonneg (sq_nonneg _)]
     have hbdd := ((isCompact_Iic_nnreal T).image_of_continuousOn
       (continuous_norm.comp_continuousOn (hX.2.1 ω))).bddAbove
     exact pow_le_pow_left₀ (norm_nonneg _)
-      (le_csSup hbdd (Set.mem_image_of_mem _ (Real.toNNReal_le_iff_le_coe.mpr t.2.2))) 2
+      (le_csSup hbdd (Set.mem_image_of_mem _ (Real.toNNReal_le_iff_le_coe.mpr t.property.2))) 2
   · have hmaps : Set.MapsTo Real.toNNReal (Set.Icc (0 : ℝ) T) (Set.Iic T) :=
       fun s hs ↦ Real.toNNReal_le_iff_le_coe.mpr hs.2
     exact ((((continuous_pow 2).comp continuous_norm).comp_continuousOn (hX.2.1 ω)).comp
@@ -813,10 +815,9 @@ theorem HasContinuousSupMoment.memLp_prod [SFinite P] {X : ℝ≥0 → Ω → E}
     have hU_asm : AEStronglyMeasurable U (Measure.map Prod.snd (μT.prod P)) := by
       rw [Measure.map_snd_prod]
       exact hX.2.2.aestronglyMeasurable.smul_measure _
-    rw [memLp_iff]
-    change eLpNorm (U ∘ Prod.snd) p (μT.prod P) < ∞
-    rw [← eLpNorm_map_measure hU_asm measurable_snd.aemeasurable, Measure.map_snd_prod]
-    exact (hX.2.2.smul_measure (measure_ne_top μT Set.univ)).eLpNorm_lt_top
+    refine (memLp_map_measure_iff hU_asm measurable_snd.aemeasurable).mp ?_
+    rw [Measure.map_snd_prod]
+    exact hX.2.2.smul_measure (measure_ne_top μT Set.univ)
   refine hU_prod.mono' hsm ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc)]
     with q hq
@@ -944,7 +945,7 @@ theorem integral_hilbertSchmidtNorm_sq_hsStepApprox (e : HilbertBasis κ ℝ U) 
   classical
   let I : ℕ → Set ℝ := fun i ↦ Set.Ioc (τ i : ℝ) (τ (i + 1) : ℝ)
   let T : ℕ → (U →L[ℝ] H) := fun i ↦ ∑ k ∈ F, (innerSL ℝ (e k)).smulRight (Ψ i ω (e k))
-  have hdisj : Pairwise fun i j : Finset.range n ↦ Disjoint (I i.1) (I j.1) := by
+  have hdisj : Pairwise fun i j : Finset.range n ↦ Disjoint (I i.val) (I j.val) := by
     intro a b hab
     have hlt_disj {i j : ℕ} (hij : i < j) (hj : j < n) : Disjoint (I i) (I j) := by
       rw [Set.disjoint_left]
@@ -954,8 +955,8 @@ theorem integral_hilbertSchmidtNorm_sq_hsStepApprox (e : HilbertBasis κ ℝ U) 
           (Nat.succ_le_of_lt hij)
       exact hsj.1.not_ge (hsi.2.trans (NNReal.coe_le_coe.mpr hle))
     rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hab) with h | h
-    · exact hlt_disj h (Finset.mem_range.mp b.2)
-    · exact (hlt_disj h (Finset.mem_range.mp a.2)).symm
+    · exact hlt_disj h (Finset.mem_range.mp b.property)
+    · exact (hlt_disj h (Finset.mem_range.mp a.property)).symm
   have hpt (s : ℝ) : (hsStepApprox e F τ Ψ n s ω).hilbertSchmidtNorm ^ 2 =
       ∑ i ∈ Finset.range n, (I i).indicator (fun _ ↦ ∑ k ∈ F, ‖Ψ i ω (e k)‖ ^ 2) s := by
     by_cases hmem : ∃ i ∈ Finset.range n, s ∈ I i

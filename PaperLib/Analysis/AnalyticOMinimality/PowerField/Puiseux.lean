@@ -15,7 +15,10 @@ import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 /-!
 # Real Puiseux Germs and Root-Splitting at `0⁺`
@@ -619,7 +622,7 @@ private lemma abs_le_one_add_sum_of_monic_root {d : ℕ} {a : Fin d → ℝ} {z 
       rw [Finset.sum_mul]
       refine Finset.sum_le_sum fun i _ ↦ ?_
       rw [abs_mul, abs_pow]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz1.le (Nat.le_sub_one_of_lt i.2))
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz1.le (Nat.le_sub_one_of_lt i.isLt))
         (abs_nonneg _)
     have hpow_pos : 0 < |z| ^ (d - 1) := pow_pos (by linarith) _
     have hmul : |z| * |z| ^ (d - 1) ≤ (∑ i : Fin d, |a i|) * |z| ^ (d - 1) := by
@@ -655,7 +658,7 @@ private lemma abs_lt_of_monic_small_coeffs {d : ℕ} (hd : 0 < d) {ε : ℝ} (h�
       rw [Finset.sum_mul]
       refine Finset.sum_le_sum fun i _ ↦ ?_
       rw [abs_mul, abs_pow]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hlt1 (Nat.le_sub_one_of_lt i.2))
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hlt1 (Nat.le_sub_one_of_lt i.isLt))
         (abs_nonneg _)
     have hpow_pos : 0 < |z| ^ (d - 1) := pow_pos (by linarith) _
     have hle : |z| ≤ ∑ i : Fin d, |a i| :=
@@ -774,7 +777,7 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
             Fin.sum_univ_eq_sum_range (fun j ↦ (if j ≤ (i : ℕ) then
               a i t * ((i : ℕ).choose j : ℝ) * (-s t) ^ ((i : ℕ) - j) else 0) * v ^ j) d]
           have hsub : Finset.range ((i : ℕ) + 1) ⊆ Finset.range d :=
-            Finset.range_mono (Nat.succ_le_of_lt i.2)
+            Finset.range_mono (Nat.succ_le_of_lt i.isLt)
           rw [← Finset.sum_subset hsub]
           · refine Finset.sum_congr rfl fun j hj ↦ ?_
             have hji : j ≤ (i : ℕ) := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
@@ -863,13 +866,13 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
       let slope : Fin d → ℚ := fun j ↦ (m j : ℚ) / ((d - (j : ℕ) : ℕ) : ℚ)
       obtain ⟨j₀, hj₀_act, hj₀_min⟩ := act.exists_min_image slope hact_ne
       let q : ℕ := d - (j₀ : ℕ)
-      have hq_pos : 0 < q := Nat.sub_pos_of_lt j₀.2
+      have hq_pos : 0 < q := Nat.sub_pos_of_lt j₀.isLt
       have hexp_nn :
           ∀ j ∈ act, 0 ≤ (q : ℤ) * m j - ((d - (j : ℕ) : ℕ) : ℤ) * m j₀ := by
         intro j hj
         have hle : slope j₀ ≤ slope j := hj₀_min j hj
         have hdj_pos : (0 : ℚ) < ((d - (j : ℕ) : ℕ) : ℚ) :=
-          Nat.cast_pos.mpr (Nat.sub_pos_of_lt j.2)
+          Nat.cast_pos.mpr (Nat.sub_pos_of_lt j.isLt)
         have hq_pos' : (0 : ℚ) < (q : ℚ) := Nat.cast_pos.mpr hq_pos
         dsimp only [slope] at hle
         rw [div_le_div_iff₀ hq_pos' hdj_pos] at hle
@@ -951,7 +954,7 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
         refine (Finset.sup_lt_iff (by exact_mod_cast WithBot.bot_lt_coe d)).mpr fun j _ ↦ ?_
         split_ifs
         · refine (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt ?_
-          exact_mod_cast j.2
+          exact_mod_cast j.isLt
         · rw [Polynomial.degree_zero]; exact_mod_cast WithBot.bot_lt_coe d
       have hQ₀_monic : Q₀.Monic := (Polynomial.monic_X_pow d).add_of_left hdeg_lt
       have hQ₀_natDeg : Q₀.natDegree = d := by
@@ -1024,10 +1027,10 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
           exact (mul_eq_zero.mp h1).resolve_left hdne
         -- Then Q₀ = X^d, contradicting coeff at j₀ being h j₀ 0 ≠ 0
         rw [hz₀_zero, map_zero, sub_zero] at hQR
-        have hc_j₀ := hQ₀_coeff (j₀ : ℕ) j₀.2
+        have hc_j₀ := hQ₀_coeff (j₀ : ℕ) j₀.isLt
         simp only [hj₀_act, he_j₀, and_self, ↓reduceIte] at hc_j₀
         rw [hQR, Polynomial.coeff_X_pow] at hc_j₀
-        simp only [j₀.2.ne, ↓reduceIte] at hc_j₀
+        simp only [j₀.isLt.ne, ↓reduceIte] at hc_j₀
         exact (hh j₀ hj₀_act).2 hc_j₀.symm
       -- Apply Weierstrass preparation + IH at each real root z₀ of Q₀
       let roots : Finset ℝ := Q₀.roots.toFinset
@@ -1108,7 +1111,7 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
           congr 1
           · simp [cw]
           · refine Finset.sum_congr rfl fun i _ ↦ ?_
-            simp [cw, i.2]
+            simp [cw, i.isLt]
         refine ⟨δ, hδ_pos, M', y, hy_puis', ?_, fun l ↦ ?_⟩
         · have hw_ball_ev : ∀ᶠ w : ℝ in 𝓝[>] 0, w ∈ Metric.ball (0 : ℝ) δ :=
             nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) hδ_pos)
@@ -1211,14 +1214,14 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
         obtain ⟨z₀, hz₀F, hz_ball⟩ := Set.mem_iUnion₂.mp (hF_cov hz)
         exact hr_ne z₀ (hF_mem z₀ hz₀F) w z (hw z₀ hz₀F)
           (by simpa [Metric.mem_ball, Real.dist_eq] using hz_ball)
-      let Idx := Σ z₀ : roots, Fin (M' z₀.1 z₀.2)
+      let Idx := Σ z₀ : roots, Fin (M' z₀.val z₀.property)
       let eIdx : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
       let pq : ℕ := p * q
       have hpq_pos : 0 < pq := Nat.mul_pos hp hq_pos
       let r : Fin (Fintype.card Idx) → ℝ → ℝ := fun k t ↦
         let idx := eIdx.symm k
         (t ^ ((pq : ℝ)⁻¹)) ^ (m j₀) *
-          (idx.1.1 + y idx.1.1 idx.1.2 idx.2 (t ^ ((pq : ℝ)⁻¹))) - s t
+          (idx.1.val + y idx.1.val idx.1.property idx.2 (t ^ ((pq : ℝ)⁻¹))) - s t
       have hr_puis :
           ∀ k : Fin (Fintype.card Idx), IsPuiseuxWith (p * puiseuxRootFactor d) (r k) := fun k ↦ by
         let idx := eIdx.symm k
@@ -1227,8 +1230,8 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
           IsPuiseuxWith.of_dvd (p := 1) ⟨one_pos, m j₀, fun _ ↦ 1, analyticAt_const,
             Eventually.of_forall fun w ↦ by simp⟩ (one_dvd _) hfac_pos
         have hinner : IsPuiseuxWith (puiseuxRootFactor (d - 1))
-            (fun w : ℝ ↦ w ^ (m j₀) * (idx.1.1 + y idx.1.1 idx.1.2 idx.2 w)) :=
-          hzpow.mul ((isPuiseuxWith_const hfac_pos _).add (hy_puis idx.1.1 idx.1.2 idx.2))
+            (fun w : ℝ ↦ w ^ (m j₀) * (idx.1.val + y idx.1.val idx.1.property idx.2 w)) :=
+          hzpow.mul ((isPuiseuxWith_const hfac_pos _).add (hy_puis idx.1.val idx.1.property idx.2))
         have hcomp := hinner.comp_rpow_inv hpq_pos
         have hdvd1 : pq * puiseuxRootFactor (d - 1) ∣ p * puiseuxRootFactor d := by
           have hd_eq : puiseuxRootFactor d = d.factorial * puiseuxRootFactor (d - 1) := by
@@ -1247,14 +1250,15 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
       refine ⟨Fintype.card Idx, r, hr_puis, ?_⟩
       rw [eventually_nhdsGT_zero_iff_pow hpq_pos]
       have hQ_roots : ∀ᶠ w : ℝ in 𝓝[>] 0, ∀ z : ℝ,
-          Q (w, z) = 0 ↔ ∃ idx : Idx, z = idx.1.1 + y idx.1.1 idx.1.2 idx.2 w := by
+          Q (w, z) = 0 ↔ ∃ idx : Idx, z = idx.1.val + y idx.1.val idx.1.property idx.2 w := by
         have hloc_all : ∀ᶠ w : ℝ in 𝓝[>] 0, ∀ z₀ : roots,
-            ∀ z : ℝ, |z - z₀.1| < δ z₀.1 z₀.2 →
-              (Q (w, z) = 0 ↔ ∃ l : Fin (M' z₀.1 z₀.2), z = z₀.1 + y z₀.1 z₀.2 l w) :=
-          Filter.eventually_all.mpr fun z₀ ↦ hy_loc z₀.1 z₀.2
+            ∀ z : ℝ, |z - z₀.val| < δ z₀.val z₀.property →
+              (Q (w, z) = 0 ↔
+                ∃ l : Fin (M' z₀.val z₀.property), z = z₀.val + y z₀.val z₀.property l w) :=
+          Filter.eventually_all.mpr fun z₀ ↦ hy_loc z₀.val z₀.property
         have hsmall_all : ∀ᶠ w : ℝ in 𝓝[>] 0, ∀ idx : Idx,
-            |y idx.1.1 idx.1.2 idx.2 w| < δ idx.1.1 idx.1.2 :=
-          Filter.eventually_all.mpr fun idx ↦ hy_small idx.1.1 idx.1.2 idx.2
+            |y idx.1.val idx.1.property idx.2 w| < δ idx.1.val idx.1.property :=
+          Filter.eventually_all.mpr fun idx ↦ hy_small idx.1.val idx.1.property idx.2
         filter_upwards [hroot_bdd, hK_ev, hloc_all, hsmall_all]
           with w hbdd hK hloc hsmall z
         constructor
@@ -1272,8 +1276,8 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
           obtain ⟨l, hl⟩ := (hloc ⟨z₀, hz₀⟩ z hdist).mp hQz
           exact ⟨⟨⟨z₀, hz₀⟩, l⟩, hl⟩
         · rintro ⟨idx, rfl⟩
-          have hdist : |(idx.1.1 + y idx.1.1 idx.1.2 idx.2 w) - idx.1.1| <
-              δ idx.1.1 idx.1.2 := by
+          have hdist : |(idx.1.val + y idx.1.val idx.1.property idx.2 w) - idx.1.val| <
+              δ idx.1.val idx.1.property := by
             simpa only [add_sub_cancel_left] using hsmall idx
           exact (hloc idx.1 _ hdist).mpr ⟨idx.2, rfl⟩
       have hact_w : ∀ᶠ w : ℝ in 𝓝[>] 0, ∀ j ∈ act,
@@ -1324,7 +1328,7 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
           rw [← zpow_add₀ hw0.ne', ← zpow_natCast w (e j), ← zpow_add₀ hw0.ne',
             he_eq j hj]
           congr 1
-          have hj_le : (j : ℕ) ≤ d := j.2.le
+          have hj_le : (j : ℕ) ≤ d := j.isLt.le
           have hsub : ((d - (j : ℕ) : ℕ) : ℤ) = (d : ℤ) - (j : ℤ) := Int.ofNat_sub hj_le
           rw [hsub]
           ring
@@ -1341,7 +1345,7 @@ theorem exists_finset_puiseux_roots_with (d : ℕ) (hd : 0 < d) (p : ℕ)
         refine ⟨eIdx idx, ?_⟩
         dsimp only [r]
         rw [Equiv.symm_apply_apply, pow_rpow_inv hpq_pos hw0]
-        have : u + s (w ^ pq) = w ^ (m j₀) * (idx.1.1 + y idx.1.1 idx.1.2 idx.2 w) := by
+        have : u + s (w ^ pq) = w ^ (m j₀) * (idx.1.val + y idx.1.val idx.1.property idx.2 w) := by
           rw [← hz_eq]; exact hv_eq
         linarith
       · rintro ⟨k, hk⟩

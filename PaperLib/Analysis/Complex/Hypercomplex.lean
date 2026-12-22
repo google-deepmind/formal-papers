@@ -30,6 +30,11 @@ and proved canonically ring-isomorphic to `Filter.Germ (hyperfilter ℕ : Filter
   `mem_range_ofComplex_of_eval₂_eq_zero`, `isInfinite_eval₂_of_isInfinite`, `stdPartPoly`,
   `isFinite_of_isRoot_of_isFinite`, `not_surjective_ofComplex`,
   `exists_infinite_root_sq_sub_omega`, `exists_nonzero_infinitesimal_root_sq_add_epsilon`.
+
+## References
+
+* Melvyn B. Nathanson, *A nonstandard proof of continuity of affine varieties*, arXiv:2207.06334
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1194,37 +1199,37 @@ theorem star_mem_finiteSubring {z : ℂ*} (hz : z ∈ finiteSubring) : star z �
 
 /-- Standard part restricted to `finiteSubring` as a surjective ring hom `finiteSubring →+* ℂ`. -/
 def finiteSubringStdPartHom : finiteSubring →+* ℂ where
-  toFun z := stdPart z.1
+  toFun z := stdPart z.val
   map_one' := stdPart_one
-  map_mul' z w := stdPart_mul z.2 w.2
+  map_mul' z w := stdPart_mul z.property w.property
   map_zero' := stdPart_zero
-  map_add' z w := stdPart_add z.2 w.2
+  map_add' z w := stdPart_add z.property w.property
 
 @[simp, grind =] theorem coe_finiteSubringStdPartHom (z : finiteSubring) :
-    finiteSubringStdPartHom z = stdPart z.1 := rfl
+    finiteSubringStdPartHom z = stdPart z.val := rfl
 /-- `finiteSubringStdPartHom` commutes with conjugation (`star`). -/
 theorem finiteSubringStdPartHom_star (z : finiteSubring) :
-    finiteSubringStdPartHom ⟨star z.1, star_mem_finiteSubring z.2⟩ =
-      star (finiteSubringStdPartHom z) := stdPart_star z.1
+    finiteSubringStdPartHom ⟨star z.val, star_mem_finiteSubring z.property⟩ =
+      star (finiteSubringStdPartHom z) := stdPart_star z.val
 /-- `finiteSubringStdPartHom : finiteSubring →+* ℂ` is surjective. -/
 theorem finiteSubringStdPartHom_surjective : Function.Surjective finiteSubringStdPartHom :=
   fun c ↦ ⟨⟨c, isFinite_ofComplex c⟩, stdPart_ofComplex c⟩
 
 /-- The ideal of infinitesimal hypercomplex numbers inside `finiteSubring`. -/
 def infinitesimalIdeal : Ideal finiteSubring where
-  carrier := {z : finiteSubring | IsInfinitesimal z.1}
+  carrier := {z : finiteSubring | IsInfinitesimal z.val}
   add_mem' hx hy := hx.add hy
   zero_mem' := isInfinitesimal_zero
-  smul_mem' r _ hx := r.2.mul_of_isInfinitesimal hx
+  smul_mem' r _ hx := r.property.mul_of_isInfinitesimal hx
 
 @[simp, grind =] theorem mem_infinitesimalIdeal_iff {z : finiteSubring} :
-    z ∈ infinitesimalIdeal ↔ IsInfinitesimal z.1 := Iff.rfl
+    z ∈ infinitesimalIdeal ↔ IsInfinitesimal z.val := Iff.rfl
 
 /-- The kernel of `finiteSubringStdPartHom` is `infinitesimalIdeal`. -/
 theorem ker_finiteSubringStdPartHom : RingHom.ker finiteSubringStdPartHom = infinitesimalIdeal := by
   ext z
   rw [RingHom.mem_ker, coe_finiteSubringStdPartHom, mem_infinitesimalIdeal_iff,
-    isInfinitesimal_iff_stdPart_eq_zero z.2]
+    isInfinitesimal_iff_stdPart_eq_zero z.property]
 
 /-- Canonical residue field isomorphism `finiteSubring ⧸ infinitesimalIdeal ≃+* ℂ`. -/
 def finiteSubringQuotientEquiv : (finiteSubring ⧸ infinitesimalIdeal) ≃+* ℂ :=
@@ -1233,7 +1238,7 @@ def finiteSubringQuotientEquiv : (finiteSubring ⧸ infinitesimalIdeal) ≃+* �
       fun c ↦ stdPart_ofComplex c)
 
 @[simp, grind =] theorem finiteSubringQuotientEquiv_mk (z : finiteSubring) :
-    finiteSubringQuotientEquiv (Ideal.Quotient.mk infinitesimalIdeal z) = stdPart z.1 := rfl
+    finiteSubringQuotientEquiv (Ideal.Quotient.mk infinitesimalIdeal z) = stdPart z.val := rfl
 
 /-! ### Fundamental Theorem of Algebra, Relative Algebraic Closedness, and Witnesses -/
 
@@ -1312,7 +1317,7 @@ def stdPartPoly (p : ℂ*[X]) : ℂ[X] :=
 @[simp]
 theorem coeff_stdPartPoly (p : ℂ*[X]) (i : ℕ) : (stdPartPoly p).coeff i = stdPart (p.coeff i) := by
   simp only [stdPartPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
-    Finset.sum_ite_eq', Polynomial.mem_support_iff]
+    Finset.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [Polynomial.notMem_support_iff] at h

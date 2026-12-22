@@ -53,6 +53,11 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.abs_sum_torusUniform_mul_sub_integral_le`,
   `ProbabilityTheory.exists_rpow_torusHeatKernel_sub_one_riemann_le`,
   `ProbabilityTheory.exists_local_clt_torusHeatKernel_sub_one_rpow_integral_le`.
+
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,7 @@ private lemma summable_exp_neg_mul_sum_sq {d : ℕ} {c : ℝ} (hc : 0 < c) :
   have hsum := ((UnitAddTorus.hasSum_torusHeatKernel_mFourier (n := d) hs).map
     (ContinuousMap.evalCLM ℂ 0) (ContinuousMap.evalCLM ℂ 0).continuous).summable.norm
   refine hsum.congr fun k ↦ ?_
-  rw [Function.comp_apply, ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+  rw [Function.comp_apply, ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply,
     norm_smul, norm_mFourier_apply, mul_one, Complex.norm_real,
     Real.norm_of_nonneg (Real.exp_pos _).le]
   congr 1; simp only [s]; field_simp [Real.pi_ne_zero]
@@ -378,13 +383,13 @@ theorem exists_local_clt_torusHeatKernel_sup_le (d : ℕ) {a b : ℝ} (ha : 0 < 
       (ContinuousMap.evalCLM ℂ (torusEmbed x)) (ContinuousMap.evalCLM ℂ (torusEmbed x)).continuous
     refine hpt.congr_fun fun k ↦ ?_
     dsimp only [F]
-    rw [Function.comp_apply, ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    rw [Function.comp_apply, ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul]
     congr 2; ring
   let S : Finset (Fin d → ℤ) := Finset.univ.image (valMinAbsVec (d := d) (N := N))
   let Sc : Set (Fin d → ℤ) := (S : Set (Fin d → ℤ))ᶜ
   have hcont_split : ((UnitAddTorus.torusHeatKernel d (t / 2) (torusEmbed x) : ℝ) : ℂ) =
-      (∑ m : Fin d → ZMod N, F (valMinAbsVec m)) + ∑' k : Sc, F k.1 := by
+      (∑ m : Fin d → ZMod N, F (valMinAbsVec m)) + ∑' k : Sc, F k.val := by
     rw [← hF_hasSum.tsum_eq, ← hF_hasSum.summable.sum_add_tsum_compl (s := S),
       Finset.sum_image (fun _ _ _ _ h ↦ valMinAbsVec_injective h)]
   have hbox : ‖∑ m : Fin d → ZMod N,
@@ -464,15 +469,15 @@ theorem exists_local_clt_torusHeatKernel_sup_le (d : ℕ) {a b : ℝ} (ha : 0 < 
           (hsum4.mul_left _).sum_le_tsum S fun _ _ ↦ by positivity
       _ = (2 * Real.pi ^ 4 * b / 3 * S4) / (N : ℝ) ^ 2 := by
           simp only [w, tsum_mul_left, S4]; ring
-  have htail : ‖∑' k : Sc, F k.1‖ ≤
+  have htail : ‖∑' k : Sc, F k.val‖ ≤
       (4 / (Real.pi ^ 2 * a) * SG) / (N : ℝ) ^ 2 := by
     let g_tail : (Fin d → ℤ) → ℝ := fun k ↦
       (4 / (Real.pi ^ 2 * a * (N : ℝ) ^ 2)) *
         Real.exp (-(Real.pi ^ 2 * a) * ∑ i : Fin d, (k i : ℝ) ^ 2)
     have hgt_sum : Summable g_tail := hsumG.mul_left _
-    have hdom : Summable fun k : Sc ↦ g_tail k.1 :=
+    have hdom : Summable fun k : Sc ↦ g_tail k.val :=
       hgt_sum.comp_injective Subtype.val_injective
-    have hterm : ∀ k : Sc, ‖F k.1‖ ≤ g_tail k.1 := fun ⟨k, hk_compl⟩ ↦ by
+    have hterm : ∀ k : Sc, ‖F k.val‖ ≤ g_tail k.val := fun ⟨k, hk_compl⟩ ↦ by
       have hk : k ∉ S := Finset.mem_coe.not.mp hk_compl
       obtain ⟨i₀, hi₀⟩ := exists_coord_ge_half_of_not_mem_image hk
       have hsq_ge : (N : ℝ) ^ 2 / 4 ≤ ∑ i : Fin d, (k i : ℝ) ^ 2 := by
@@ -506,22 +511,22 @@ theorem exists_local_clt_torusHeatKernel_sup_le (d : ℕ) {a b : ℝ} (ha : 0 < 
           show 4 / (Real.pi ^ 2 * a * (N : ℝ) ^ 2) = 1 / u by simp only [u]; field_simp]
         exact one_div_le_one_div_of_le hu (by linarith [Real.add_one_le_exp u])
       exact hexp_split.trans (mul_le_mul_of_nonneg_right hexp_inv (Real.exp_pos _).le)
-    have hcompl_le : ∑' k : Sc, g_tail k.1 ≤ ∑' k : Fin d → ℤ, g_tail k := by
+    have hcompl_le : ∑' k : Sc, g_tail k.val ≤ ∑' k : Fin d → ℤ, g_tail k := by
       have hsp := hgt_sum.sum_add_tsum_compl (s := S)
       have hnn : 0 ≤ ∑ k ∈ S, g_tail k := Finset.sum_nonneg fun _ _ ↦ by positivity
       linarith
-    calc ‖∑' k : Sc, F k.1‖
-        ≤ ∑' k : Sc, g_tail k.1 := tsum_of_norm_bounded hdom.hasSum hterm
+    calc ‖∑' k : Sc, F k.val‖
+        ≤ ∑' k : Sc, g_tail k.val := tsum_of_norm_bounded hdom.hasSum hterm
       _ ≤ ∑' k : Fin d → ℤ, g_tail k := hcompl_le
       _ = (4 / (Real.pi ^ 2 * a) * SG) / (N : ℝ) ^ 2 := by
           simp only [g_tail, tsum_mul_left, SG]; ring
   rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sub, hdisc_eq, hcont_split,
     show (∑ m : Fin d → ZMod N,
         ((Real.exp (-torusEigenvalue d N m * (t * (N : ℝ) ^ 2)) : ℝ) : ℂ) * ZMod.piAddChar N m x) -
-      ((∑ m : Fin d → ZMod N, F (valMinAbsVec m)) + ∑' k : Sc, F k.1) =
+      ((∑ m : Fin d → ZMod N, F (valMinAbsVec m)) + ∑' k : Sc, F k.val) =
       (∑ m : Fin d → ZMod N,
         (((Real.exp (-torusEigenvalue d N m * (t * (N : ℝ) ^ 2)) : ℝ) : ℂ) * ZMod.piAddChar N m x -
-          F (valMinAbsVec m))) - ∑' k : Sc, F k.1 by
+          F (valMinAbsVec m))) - ∑' k : Sc, F k.val by
       rw [Finset.sum_sub_distrib, sub_add_eq_sub_sub]]
   refine (norm_sub_le _ _).trans ((add_le_add hbox htail).trans ?_)
   simp only [C]; rw [add_div, add_div]; linarith [div_pos one_pos hN2_pos]
@@ -599,7 +604,7 @@ theorem measurableSet_torusGridCube (d N : ℕ) : MeasurableSet (torusGridCube d
         Set.Ico 0 (1 / (N : ℝ)) := by ext u; simp [torusGridCube_def]
   rw [heq]
   exact MeasurableSet.iInter fun i ↦ measurableSet_Ico.preimage
-    (measurable_subtype_coe.comp
+    (measurable_subtypeVal.comp
       ((AddCircle.measurableEquivIco 1 0).measurable.comp (measurable_pi_apply i)))
 
 private def shiftedGridCube {d N : ℕ} (x : Fin d → ZMod N) : Set (UnitAddTorus (Fin d)) :=
@@ -676,7 +681,7 @@ private lemma iUnion_shiftedGridCube {d N : ℕ} [NeZero N] :
   ext z; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
   let k : Fin d → ℕ := fun i ↦ ⌊(N : ℝ) * (AddCircle.equivIco 1 0 (z i) : ℝ)⌋₊
   refine ⟨fun i ↦ (k i : ZMod N), (mem_shiftedGridCube_iff _ z).mpr fun i ↦ ?_⟩
-  have hr := (AddCircle.equivIco 1 0 (z i)).2
+  have hr := (AddCircle.equivIco 1 0 (z i)).property
   have hNr0 : 0 ≤ (N : ℝ) * (AddCircle.equivIco 1 0 (z i) : ℝ) := mul_nonneg hN.le hr.1
   have hk_lt : k i < N := (Nat.floor_lt hNr0).mpr (by nlinarith [hr.2])
   rw [ZMod.val_natCast_of_lt hk_lt, Set.mem_Ico, div_le_iff₀ hN, lt_div_iff₀ hN]
@@ -965,7 +970,7 @@ private lemma exists_lipschitz_torusHeatKernel_of_ge (d : ℕ) {s₀ : ℝ} (hs�
       (ContinuousMap.evalCLM ℂ (fun i ↦ (z.ofLp i : UnitAddCircle)))
       (ContinuousMap.evalCLM ℂ _).continuous).map Complex.reCLM Complex.reCLM.continuous
     refine hC.congr_fun fun k ↦ ?_
-    simp only [Function.comp_apply, ContinuousMap.coe_smul, ContinuousMap.evalCLM_apply,
+    simp only [Function.comp_apply, FunLike.coe_smul, ContinuousMap.evalCLM_apply,
       Pi.smul_apply, smul_eq_mul, TauCeti.UnitAddTorus.mFourier_coe_apply, Complex.reCLM_apply,
       Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
     congr 1

@@ -37,6 +37,12 @@ Lean axioms.
   and normalized cluster marginal recovery and probability distribution validity.
 - `ProbabilityTheory.overlapTreeGraph`, `ProbabilityTheory.brokenRipTreeGraph`: concrete benchmark
   witnesses for exactness with overlapping neighbor scopes and failure without running intersection.
+
+## References
+
+* Nouman Khan, Kangle Mu, Mehrdad Moharrami, Vijay Subramanian, *Backward and Forward Inference
+  in Interacting Independent-Cascade Processes: A Scalable and Convergent Message-Passing
+  Approach*, arXiv:2310.19138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ private lemma mem_nodeScope_sep_of_notMem_nodeSubtree {G : ClusterFactorGraph I 
   classical
   obtain ⟨p, hp⟩ := hTree.connected.exists_isPath u w
   obtain ⟨q, hq⟩ := G.hasRunningIntersection_iff.mp hRIP i u w hu hw
-  have heq : p = q.toPath.1 :=
+  have heq : p = q.toPath.val :=
     congrArg Subtype.val ((hTree.isAcyclic.subsingleton_path u w).elim ⟨p, hp⟩ q.toPath)
   exact hq y (q.support_toPath_subset_support
     (heq ▸ mem_support_of_notMem_nodeSubtree hu_sub hw_out p))
@@ -175,7 +181,7 @@ noncomputable def subtreeFactorMessage [Fintype I] [Fintype F] [∀ i, Fintype (
   classical
   exact ∑ zRest : ScopedCfg α (G.subtreeScope f v \ G.varScope v),
     ∏ h : {h : F // Sum.inr h ∈ G.nodeSubtree (Sum.inr f) (Sum.inl v)},
-      φ h.1 (subRestrictCfg (G.factorScope_subset_subtreeScope h.2) (glueCfg zv zRest))
+      φ h.val (subRestrictCfg (G.factorScope_subset_subtreeScope h.property) (glueCfg zv zRest))
 
 lemma subtreeFactorMessage_def [Fintype I] [Fintype F] [∀ i, Fintype (α i)]
     (G : ClusterFactorGraph I V F) (φ : FactorPotential G α) (f : F) (v : V)
@@ -185,7 +191,8 @@ lemma subtreeFactorMessage_def [Fintype I] [Fintype F] [∀ i, Fintype (α i)]
     subtreeFactorMessage G φ f v zv =
       ∑ zRest : ScopedCfg α (G.subtreeScope f v \ G.varScope v),
         ∏ h : {h : F // Sum.inr h ∈ G.nodeSubtree (Sum.inr f) (Sum.inl v)},
-          φ h.1 (subRestrictCfg (G.factorScope_subset_subtreeScope h.2) (glueCfg zv zRest)) := by
+          φ h.val (subRestrictCfg (G.factorScope_subset_subtreeScope h.property)
+              (glueCfg zv zRest)) := by
   dsimp only [subtreeFactorMessage]
   refine (congrArg (fun inst ↦ @Finset.sum _ ℝ _ (@Finset.univ _ inst) _)
     (Subsingleton.elim _ iZ)).trans (Finset.sum_congr rfl fun _ _ ↦ ?_)
@@ -204,14 +211,14 @@ private lemma branch_scope_subset {β : Type*} {G : ClusterFactorGraph I V F} {S
 
 private def castScopedCfg {S₁ S₂ : Set I} (h : S₁ = S₂) :
     ScopedCfg α S₁ ≃ ScopedCfg α S₂ where
-  toFun w i := w ⟨i.1, h.symm ▸ i.2⟩
-  invFun w i := w ⟨i.1, h ▸ i.2⟩
+  toFun w i := w ⟨i.val, h.symm ▸ i.property⟩
+  invFun w i := w ⟨i.val, h ▸ i.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp] private lemma castScopedCfg_apply {S₁ S₂ : Set I} (h : S₁ = S₂)
     (w : ScopedCfg α S₁) (i : S₂) :
-    castScopedCfg h w i = w ⟨i.1, h.symm ▸ i.2⟩ := rfl
+    castScopedCfg h w i = w ⟨i.val, h.symm ▸ i.property⟩ := rfl
 
 private lemma sum_prod_disjoint_branches [Finite I] [Finite F] [∀ i, Finite (α i)]
     {β : Type*} (G : ClusterFactorGraph I V F) (φ : FactorPotential G α)
@@ -228,14 +235,14 @@ private lemma sum_prod_disjoint_branches [Finite I] [Finite F] [∀ i, Finite (�
     [iH : Fintype {h : F // ∃ b ∈ B, h ∈ Fb b}] :
     (∑ zRest : ScopedCfg α (T \ S₀),
       ∏ h : {h : F // ∃ b ∈ B, h ∈ Fb b},
-        φ h.1 (subRestrictCfg (by
-          obtain ⟨b, hbB, hh⟩ := h.2
-          exact branch_scope_subset hsb hbB (hFscope b hbB h.1 hh) hT) (glueCfg z₀ zRest))) =
+        φ h.val (subRestrictCfg (by
+          obtain ⟨b, hbB, hh⟩ := h.property
+          exact branch_scope_subset hsb hbB (hFscope b hbB h.val hh) hT) (glueCfg z₀ zRest))) =
       ∏ b ∈ B.attach,
-        (∑ w : ScopedCfg α (Tb b.1 \ Sb b.1),
-          ∏ h : {h : F // h ∈ Fb b.1},
-            φ h.1 (subRestrictCfg (hFscope b.1 b.2 h.1 h.2)
-              (glueCfg (subRestrictCfg (hsb b.1 b.2) z₀) w))) := by
+        (∑ w : ScopedCfg α (Tb b.val \ Sb b.val),
+          ∏ h : {h : F // h ∈ Fb b.val},
+            φ h.val (subRestrictCfg (hFscope b.val b.property h.val h.property)
+              (glueCfg (subRestrictCfg (hsb b.val b.property) z₀) w))) := by
   classical
   let _ : Fintype I := Fintype.ofFinite I
   let _ : Fintype F := Fintype.ofFinite F
@@ -244,8 +251,9 @@ private lemma sum_prod_disjoint_branches [Finite I] [Finite F] [∀ i, Finite (�
   | empty =>
     have hdiff : T \ S₀ = ∅ := by simp [hT]
     let uEmpty : Unique (ScopedCfg α (T \ S₀)) :=
-      { default := fun i ↦ (Set.eq_empty_iff_forall_notMem.mp hdiff i.1 i.2).elim
-        uniq := fun _ ↦ funext fun i ↦ (Set.eq_empty_iff_forall_notMem.mp hdiff i.1 i.2).elim }
+      { default := fun i ↦ (Set.eq_empty_iff_forall_notMem.mp hdiff i.val i.property).elim
+        uniq := fun _ ↦ funext fun i ↦
+            (Set.eq_empty_iff_forall_notMem.mp hdiff i.val i.property).elim }
     have hEmpty : IsEmpty {h : F // ∃ b ∈ (∅ : Finset β), h ∈ Fb b} :=
       ⟨fun ⟨_, _, hb, _⟩ ↦ Finset.notMem_empty _ hb⟩
     rw [@Fintype.sum_unique _ _ _ _ uEmpty, @Fintype.prod_empty _ _ _ _ hEmpty,
@@ -289,72 +297,73 @@ private lemma sum_prod_disjoint_branches [Finite I] [Finite F] [∀ i, Finite (�
     let eF : {h : F // h ∈ Fb b₀} ⊕ {h : F // ∃ b ∈ B', h ∈ Fb b} ≃
         {h : F // ∃ b ∈ insert b₀ B', h ∈ Fb b} :=
       { toFun := fun s ↦ match s with
-          | Sum.inl h => ⟨h.1, b₀, Finset.mem_insert_self b₀ B', h.2⟩
-          | Sum.inr h => ⟨h.1, let ⟨b, hb, hh⟩ := h.2; ⟨b, Finset.mem_insert_of_mem hb, hh⟩⟩
-        invFun := fun h ↦ if hh₀ : h.1 ∈ Fb b₀ then Sum.inl ⟨h.1, hh₀⟩
-          else Sum.inr ⟨h.1, by
-            obtain ⟨b, hb, hh⟩ := h.2
+          | Sum.inl h => ⟨h.val, b₀, Finset.mem_insert_self b₀ B', h.property⟩
+          | Sum.inr h => ⟨h.val, let ⟨b, hb, hh⟩ :=
+              h.property; ⟨b, Finset.mem_insert_of_mem hb, hh⟩⟩
+        invFun := fun h ↦ if hh₀ : h.val ∈ Fb b₀ then Sum.inl ⟨h.val, hh₀⟩
+          else Sum.inr ⟨h.val, by
+            obtain ⟨b, hb, hh⟩ := h.property
             rcases Finset.mem_insert.mp hb with rfl | hb'
             · exact absurd hh hh₀
             · exact ⟨b, hb', hh⟩⟩
         left_inv := fun s ↦ by
           cases s with
-          | inl h => simp [h.2]
+          | inl h => simp [h.property]
           | inr h =>
-            obtain ⟨b, hb, hh⟩ := h.2
-            simp [show h.1 ∉ Fb b₀ from fun hh₀ ↦ Set.disjoint_left.mp (hFdisj b hb) hh₀ hh]
-        right_inv := fun h ↦ by by_cases hh₀ : h.1 ∈ Fb b₀ <;> simp [hh₀] }
+            obtain ⟨b, hb, hh⟩ := h.property
+            simp [show h.val ∉ Fb b₀ from fun hh₀ ↦ Set.disjoint_left.mp (hFdisj b hb) hh₀ hh]
+        right_inv := fun h ↦ by by_cases hh₀ : h.val ∈ Fb b₀ <;> simp [hh₀] }
     rw [sum_scopedCfg_eq_sum_glueCfg hsub_diff]
     have hinner (z' : ScopedCfg α (T' \ S₀)) (w₀ : ScopedCfg α ((T \ S₀) \ (T' \ S₀))) :
         (∏ h : {h : F // ∃ b ∈ insert b₀ B', h ∈ Fb b},
-          φ h.1 (subRestrictCfg (by
-            obtain ⟨b, hbB, hh⟩ := h.2
-            exact branch_scope_subset hsb hbB (hFscope b hbB h.1 hh) hT)
+          φ h.val (subRestrictCfg (by
+            obtain ⟨b, hbB, hh⟩ := h.property
+            exact branch_scope_subset hsb hbB (hFscope b hbB h.val hh) hT)
             (glueCfg z₀ (glueCfg z' w₀)))) =
         (∏ h : {h : F // h ∈ Fb b₀},
-          φ h.1 (subRestrictCfg (hFscope₀ h.1 h.2)
+          φ h.val (subRestrictCfg (hFscope₀ h.val h.property)
             (glueCfg (subRestrictCfg hsb₀ z₀) (eW w₀)))) *
         (∏ h : {h : F // ∃ b ∈ B', h ∈ Fb b},
-          φ h.1 (subRestrictCfg (by
-            obtain ⟨b, hbB, hh⟩ := h.2
-            exact branch_scope_subset hsb' hbB (hFscope' b hbB h.1 hh) rfl)
+          φ h.val (subRestrictCfg (by
+            obtain ⟨b, hbB, hh⟩ := h.property
+            exact branch_scope_subset hsb' hbB (hFscope' b hbB h.val hh) rfl)
             (glueCfg z₀ z'))) := by
       rw [← eF.prod_comp, Fintype.prod_sum_type]
       refine congrArg₂ (· * ·) (Finset.prod_congr rfl fun h _ ↦ ?_)
         (Finset.prod_congr rfl fun h _ ↦ ?_)
-      · change φ h.1 (subRestrictCfg (branch_scope_subset hsb
-            (Finset.mem_insert_self b₀ B') (hFscope₀ h.1 h.2) hT)
+      · change φ h.val (subRestrictCfg (branch_scope_subset hsb
+            (Finset.mem_insert_self b₀ B') (hFscope₀ h.val h.property) hT)
             (glueCfg z₀ (glueCfg z' w₀))) =
-          φ h.1 (subRestrictCfg (hFscope₀ h.1 h.2)
+          φ h.val (subRestrictCfg (hFscope₀ h.val h.property)
             (glueCfg (subRestrictCfg hsb₀ z₀) (castScopedCfg hdiff_eq w₀)))
         congr 1; ext i
-        by_cases hiSb₀ : i.1 ∈ Sb b₀
+        by_cases hiSb₀ : i.val ∈ Sb b₀
         · simp [hiSb₀, hsb₀ hiSb₀]
-        · have hib₀ : i.1 ∈ Tb b₀ \ Sb b₀ := ⟨hFscope₀ h.1 h.2 i.2, hiSb₀⟩
-          have hniS₀ : i.1 ∉ S₀ := Set.disjoint_right.mp hdisj₀₀ hib₀
-          have hniT' : i.1 ∉ T' \ S₀ := ((Set.ext_iff.mp hdiff_eq i.1).mpr hib₀).2
+        · have hib₀ : i.val ∈ Tb b₀ \ Sb b₀ := ⟨hFscope₀ h.val h.property i.property, hiSb₀⟩
+          have hniS₀ : i.val ∉ S₀ := Set.disjoint_right.mp hdisj₀₀ hib₀
+          have hniT' : i.val ∉ T' \ S₀ := ((Set.ext_iff.mp hdiff_eq i.val).mpr hib₀).2
           simp [hiSb₀, hniS₀, hniT']
-      · obtain ⟨b, hbB', hh⟩ := h.2
-        change φ h.1 (subRestrictCfg (branch_scope_subset hsb
-            (Finset.mem_insert_of_mem hbB') (hFscope' b hbB' h.1 hh) hT)
+      · obtain ⟨b, hbB', hh⟩ := h.property
+        change φ h.val (subRestrictCfg (branch_scope_subset hsb
+            (Finset.mem_insert_of_mem hbB') (hFscope' b hbB' h.val hh) hT)
             (glueCfg z₀ (glueCfg z' w₀))) =
-          φ h.1 (subRestrictCfg (branch_scope_subset hsb' hbB' (hFscope' b hbB' h.1 hh) rfl)
+          φ h.val (subRestrictCfg (branch_scope_subset hsb' hbB' (hFscope' b hbB' h.val hh) rfl)
             (glueCfg z₀ z'))
         congr 1; ext i
-        by_cases hiS₀ : i.1 ∈ S₀
+        by_cases hiS₀ : i.val ∈ S₀
         · simp [hiS₀]
-        · have hiSb : i.1 ∉ Sb b := fun hs ↦ hiS₀ (hsb' b hbB' hs)
-          have hiT' : i.1 ∈ T' \ S₀ :=
-            ⟨Or.inr (Set.mem_biUnion hbB' ⟨hFscope' b hbB' h.1 hh i.2, hiSb⟩), hiS₀⟩
+        · have hiSb : i.val ∉ Sb b := fun hs ↦ hiS₀ (hsb' b hbB' hs)
+          have hiT' : i.val ∈ T' \ S₀ :=
+            ⟨Or.inr (Set.mem_biUnion hbB' ⟨hFscope' b hbB' h.val hh i.property, hiSb⟩), hiS₀⟩
           simp [hiS₀, hiT']
     simp_rw [hinner, ← Finset.sum_mul, ← Finset.mul_sum]
     have heW : (∑ w₀ : ScopedCfg α ((T \ S₀) \ (T' \ S₀)),
         ∏ h : {h : F // h ∈ Fb b₀},
-          φ h.1 (subRestrictCfg (hFscope₀ h.1 h.2)
+          φ h.val (subRestrictCfg (hFscope₀ h.val h.property)
             (glueCfg (subRestrictCfg hsb₀ z₀) (eW w₀)))) =
       ∑ w : ScopedCfg α (Tb b₀ \ Sb b₀),
         ∏ h : {h : F // h ∈ Fb b₀},
-          φ h.1 (subRestrictCfg (hFscope₀ h.1 h.2)
+          φ h.val (subRestrictCfg (hFscope₀ h.val h.property)
             (glueCfg (subRestrictCfg hsb₀ z₀) w)) := Fintype.sum_equiv eW _ _ fun _ ↦ rfl
     have h_ih := ih (T := T') hsb' hdisj₀' hpair' hFpair' hFscope' rfl
     rw [heW, h_ih, Finset.attach_insert, Finset.prod_insert (by simp [hb₀]), Finset.prod_image]
@@ -473,12 +482,12 @@ theorem rawSumProductFactorStep_subtreeFactorMessage_of_adj
       {h : F // Sum.inr h ∈ G.nodeSubtree (Sum.inr f) (Sum.inl v)} :=
     { toFun := fun s ↦ match s with
         | Sum.inl () => ⟨f, mem_nodeSubtree_self_of_ne (by simp)⟩
-        | Sum.inr h => ⟨h.1, by
-          obtain ⟨p, hp, hh⟩ := h.2; obtain ⟨hfv', hgv'⟩ := (Finset.mem_filter.mp hp).2
-          exact (subtree_decompose_factor hTree.isAcyclic hadj (Sum.inr h.1)).mpr
+        | Sum.inr h => ⟨h.val, by
+          obtain ⟨p, hp, hh⟩ := h.property; obtain ⟨hfv', hgv'⟩ := (Finset.mem_filter.mp hp).2
+          exact (subtree_decompose_factor hTree.isAcyclic hadj (Sum.inr h.val)).mpr
             (Or.inr ⟨p.1, hfv', Or.inr ⟨p.2, hgv', hh⟩⟩)⟩
-      invFun := fun h ↦ if hhf : h.1 = f then Sum.inl () else Sum.inr ⟨h.1, by
-        rcases (subtree_decompose_factor hTree.isAcyclic hadj (Sum.inr h.1)).mp h.2 with
+      invFun := fun h ↦ if hhf : h.val = f then Sum.inl () else Sum.inr ⟨h.val, by
+        rcases (subtree_decompose_factor hTree.isAcyclic hadj (Sum.inr h.val)).mp h.property with
           heq | ⟨v', hfv', heq | ⟨g, hgv', hh⟩⟩
         · exact absurd (Sum.inr.inj heq) hhf
         · exact nomatch heq
@@ -487,21 +496,21 @@ theorem rawSumProductFactorStep_subtreeFactorMessage_of_adj
         cases s with
         | inl u => cases u; simp
         | inr h =>
-          obtain ⟨p, hp, hh⟩ := h.2
-          simp [show h.1 ≠ f from fun heq ↦ hf_notMem p hp (heq ▸ hh)]
-      right_inv := fun h ↦ by by_cases hhf : h.1 = f <;> simp [hhf, Subtype.ext_iff] }
+          obtain ⟨p, hp, hh⟩ := h.property
+          simp [show h.val ≠ f from fun heq ↦ hf_notMem p hp (heq ▸ hh)]
+      right_inv := fun h ↦ by by_cases hhf : h.val = f <;> simp [hhf, Subtype.ext_iff] }
   rw [subtreeFactorMessage_def, sum_scopedCfg_eq_sum_glueCfg hsub_f, rawSumProductFactorStep_def]
   refine Finset.sum_congr rfl fun zRest _ ↦ ?_
   have hsplit (zExt : ScopedCfg α ((G.subtreeScope f v \ G.varScope v) \
       (G.factorScope f \ G.varScope v))) :
       (∏ h : {h : F // Sum.inr h ∈ G.nodeSubtree (Sum.inr f) (Sum.inl v)},
-        φ h.1 (subRestrictCfg (G.factorScope_subset_subtreeScope h.2)
+        φ h.val (subRestrictCfg (G.factorScope_subset_subtreeScope h.property)
           (glueCfg zv (glueCfg zRest zExt)))) =
       φ f (glueCfg zv zRest) *
         ∏ h : {h : F // ∃ p ∈ B, h ∈ Fb p},
-          φ h.1 (subRestrictCfg (by
-            obtain ⟨p, hpB, hh⟩ := h.2
-            exact branch_scope_subset hsb hpB (hFscope p hpB h.1 hh) hT)
+          φ h.val (subRestrictCfg (by
+            obtain ⟨p, hpB, hh⟩ := h.property
+            exact branch_scope_subset hsb hpB (hFscope p hpB h.val hh) hT)
             (glueCfg (glueCfg zv zRest) (eRest zExt))) := by
     rw [← eH.prod_comp, Fintype.prod_sum_type, Fintype.prod_unique]
     refine congrArg₂ (· * ·) ?_ (Finset.prod_congr rfl fun h _ ↦ ?_)
@@ -509,52 +518,52 @@ theorem rawSumProductFactorStep_subtreeFactorMessage_of_adj
           (G.factorScope_subset_subtreeScope (mem_nodeSubtree_self_of_ne (by simp)))
           (glueCfg zv (glueCfg zRest zExt))) =
         φ f (glueCfg zv zRest)
-      congr 1; ext i; by_cases hiv : i.1 ∈ G.varScope v
+      congr 1; ext i; by_cases hiv : i.val ∈ G.varScope v
       · simp [hiv]
-      · simp [hiv, show i.1 ∈ G.factorScope f \ G.varScope v from ⟨i.2, hiv⟩]
-    · obtain ⟨p, hpB, hh⟩ := h.2
-      change φ h.1 (subRestrictCfg (G.factorScope_subset_subtreeScope (eH (Sum.inr h)).2)
+      · simp [hiv, show i.val ∈ G.factorScope f \ G.varScope v from ⟨i.property, hiv⟩]
+    · obtain ⟨p, hpB, hh⟩ := h.property
+      change φ h.val (subRestrictCfg (G.factorScope_subset_subtreeScope (eH (Sum.inr h)).property)
           (glueCfg zv (glueCfg zRest zExt))) =
-        φ h.1 (subRestrictCfg (branch_scope_subset hsb hpB (hFscope p hpB h.1 hh) hT)
+        φ h.val (subRestrictCfg (branch_scope_subset hsb hpB (hFscope p hpB h.val hh) hT)
           (glueCfg (glueCfg zv zRest) (castScopedCfg hdiff_f zExt)))
-      congr 1; ext i; by_cases hif : i.1 ∈ G.factorScope f
-      · by_cases hiv : i.1 ∈ G.varScope v
+      congr 1; ext i; by_cases hif : i.val ∈ G.factorScope f
+      · by_cases hiv : i.val ∈ G.varScope v
         · simp [hif, hiv]
-        · simp [hif, hiv, show i.1 ∈ G.factorScope f \ G.varScope v from ⟨hif, hiv⟩]
-      · have hniv : i.1 ∉ G.varScope v := fun hiv ↦ hif (G.varScope_subset_factorScope hadj hiv)
+        · simp [hif, hiv, show i.val ∈ G.factorScope f \ G.varScope v from ⟨hif, hiv⟩]
+      · have hniv : i.val ∉ G.varScope v := fun hiv ↦ hif (G.varScope_subset_factorScope hadj hiv)
         simp [hif, hniv,
-          show i.1 ∉ G.factorScope f \ G.varScope v from fun hm ↦ hif hm.1]
+          show i.val ∉ G.factorScope f \ G.varScope v from fun hm ↦ hif hm.1]
   simp_rw [hsplit, ← Finset.mul_sum]; congr 1
   have heRest : (∑ zExt : ScopedCfg α ((G.subtreeScope f v \ G.varScope v) \
       (G.factorScope f \ G.varScope v)),
       ∏ h : {h : F // ∃ p ∈ B, h ∈ Fb p},
-        φ h.1 (subRestrictCfg (by
-          obtain ⟨p, hpB, hh⟩ := h.2
-          exact branch_scope_subset hsb hpB (hFscope p hpB h.1 hh) hT)
+        φ h.val (subRestrictCfg (by
+          obtain ⟨p, hpB, hh⟩ := h.property
+          exact branch_scope_subset hsb hpB (hFscope p hpB h.val hh) hT)
           (glueCfg (glueCfg zv zRest) (eRest zExt)))) =
     ∑ w : ScopedCfg α (G.subtreeScope f v \ G.factorScope f),
       ∏ h : {h : F // ∃ p ∈ B, h ∈ Fb p},
-        φ h.1 (subRestrictCfg (by
-          obtain ⟨p, hpB, hh⟩ := h.2
-          exact branch_scope_subset hsb hpB (hFscope p hpB h.1 hh) hT)
+        φ h.val (subRestrictCfg (by
+          obtain ⟨p, hpB, hh⟩ := h.property
+          exact branch_scope_subset hsb hpB (hFscope p hpB h.val hh) hT)
           (glueCfg (glueCfg zv zRest) w)) := Fintype.sum_equiv eRest _ _ fun _ ↦ rfl
   rw [heRest, sum_prod_disjoint_branches G φ (glueCfg zv zRest) B Sb hsb Tb hdisj₀
     hpair Fb hFpair hFscope hT]
   let S_vg := Σ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-    {g : F // g ∈ Finset.univ.filter (fun g : F ↦ G.adj g v'.1 ∧ g ≠ f)}
+    {g : F // g ∈ Finset.univ.filter (fun g : F ↦ G.adj g v'.val ∧ g ≠ f)}
   have hprod_sigma :
       (∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-          subtreeFactorMessage G φ g v'.1
-            (subRestrictCfg (G.varScope_subset_factorScope v'.2.1) (glueCfg zv zRest))) =
-      ∏ s : S_vg, subtreeFactorMessage G φ s.2.1 s.1.1
-        (subRestrictCfg (G.varScope_subset_factorScope s.1.2.1) (glueCfg zv zRest)) := by
+        ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+          subtreeFactorMessage G φ g v'.val
+            (subRestrictCfg (G.varScope_subset_factorScope v'.property.1) (glueCfg zv zRest))) =
+      ∏ s : S_vg, subtreeFactorMessage G φ s.2.val s.1.val
+        (subRestrictCfg (G.varScope_subset_factorScope s.1.property.1) (glueCfg zv zRest)) := by
     rw [Fintype.prod_sigma]; exact Finset.prod_congr rfl fun _ _ ↦ (Finset.prod_attach _ _).symm
   let eB : S_vg ≃ {p // p ∈ B} :=
-    ⟨fun s ↦ ⟨(s.1.1, s.2.1), Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, s.1.2, (Finset.mem_filter.mp s.2.2).2⟩⟩,
-     fun p ↦ ⟨⟨p.1.1, (Finset.mem_filter.mp p.2).2.1⟩,
-      ⟨p.1.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp p.2).2.2⟩⟩⟩,
+    ⟨fun s ↦ ⟨(s.1.val, s.2.val), Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _, s.1.property, (Finset.mem_filter.mp s.2.property).2⟩⟩,
+     fun p ↦ ⟨⟨p.val.1, (Finset.mem_filter.mp p.property).2.1⟩,
+      ⟨p.val.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp p.property).2.2⟩⟩⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hB_att : B.attach = Finset.univ := by ext; simp
   rw [hprod_sigma, hB_att, ← eB.prod_comp]
@@ -573,7 +582,7 @@ private lemma rawSumProductFactorStep_congr_on {G : ClusterFactorGraph I V F}
   rw [rawSumProductFactorStep_def, rawSumProductFactorStep_def]
   refine Finset.sum_congr rfl fun _ _ ↦ congrArg (_ * ·)
     (Finset.prod_congr rfl fun v' _ ↦ Finset.prod_congr rfl fun g hg ↦ ?_)
-  exact congrFun (h v'.1 g v'.2 (Finset.mem_filter.mp hg).2) _
+  exact congrFun (h v'.val g v'.property (Finset.mem_filter.mp hg).2) _
 
 private lemma exists_nonbacktracking_walk_of_iterate_ne {G : ClusterFactorGraph I V F}
     {φ : FactorPotential G α} {m₀ m₁ : FactorMessage G α} :
@@ -685,18 +694,19 @@ private noncomputable def globalFiberEquiv {S : Set I} (zS : ScopedCfg α S) :
   toFun zRest := ⟨fun i ↦ glueCfg zS zRest ⟨i, Set.mem_univ i⟩,
     funext fun i ↦ by
       rw [restrictCfg_apply]
-      exact glueCfg_mem zS zRest (i := ⟨i.1, Set.mem_univ i.1⟩) i.2⟩
-  invFun z i := z.1 i.1
-  left_inv zRest := funext fun i ↦ glueCfg_notMem zS zRest (i := ⟨i.1, Set.mem_univ i.1⟩) i.2.2
+      exact glueCfg_mem zS zRest (i := ⟨i.val, Set.mem_univ i.val⟩) i.property⟩
+  invFun z i := z.val i.val
+  left_inv zRest := funext fun i ↦ glueCfg_notMem zS zRest (i :=
+      ⟨i.val, Set.mem_univ i.val⟩) i.property.2
   right_inv z := Subtype.ext <| funext fun i ↦ by
     by_cases hi : i ∈ S
     · exact (glueCfg_mem zS _ (i := ⟨i, Set.mem_univ i⟩) hi).trans
-        ((congrFun z.2 ⟨i, hi⟩).symm.trans (restrictCfg_apply S z.1 ⟨i, hi⟩))
+        ((congrFun z.property ⟨i, hi⟩).symm.trans (restrictCfg_apply S z.val ⟨i, hi⟩))
     · exact glueCfg_notMem zS _ (i := ⟨i, Set.mem_univ i⟩) hi
 
 @[simp] private lemma globalFiberEquiv_coe_apply {S : Set I} (zS : ScopedCfg α S)
     (zRest : ScopedCfg α (Set.univ \ S)) (i : I) :
-    (globalFiberEquiv zS zRest).1 i = glueCfg zS zRest ⟨i, Set.mem_univ i⟩ := rfl
+    (globalFiberEquiv zS zRest).val i = glueCfg zS zRest ⟨i, Set.mem_univ i⟩ := rfl
 
 variable [Fintype I] [Fintype F] [∀ i, Fintype (α i)]
 
@@ -710,7 +720,7 @@ theorem rawClusterBelief_subtreeFactorMessage_eq_subtype_sum
     [Fintype {z : ∀ i : I, α i // restrictCfg (G.varScope v) z = zv}] :
     rawClusterBelief G (subtreeFactorMessage G φ) v zv =
       ∑ z : {z : ∀ i : I, α i // restrictCfg (G.varScope v) z = zv},
-        globalFactorWeight G φ z.1 := by
+        globalFactorWeight G φ z.val := by
   classical
   let B : Finset F := Finset.univ.filter fun f ↦ G.adj f v
   let Sb (_ : F) : Set I := G.varScope v
@@ -755,10 +765,10 @@ theorem rawClusterBelief_subtreeFactorMessage_eq_subtype_sum
   have hbranches := sum_prod_disjoint_branches G φ zv B Sb hsb Tb hdisj₀ hpair Fb hFpair hFscope hT
   have hrhs :
       (∏ f ∈ B.attach,
-        ∑ w : ScopedCfg α (Tb f.1 \ Sb f.1),
-          ∏ h : {h : F // h ∈ Fb f.1},
-            φ h.1 (subRestrictCfg (hFscope f.1 f.2 h.1 h.2)
-              (glueCfg (subRestrictCfg (hsb f.1 f.2) zv) w))) =
+        ∑ w : ScopedCfg α (Tb f.val \ Sb f.val),
+          ∏ h : {h : F // h ∈ Fb f.val},
+            φ h.val (subRestrictCfg (hFscope f.val f.property h.val h.property)
+              (glueCfg (subRestrictCfg (hsb f.val f.property) zv) w))) =
       rawClusterBelief G (subtreeFactorMessage G φ) v zv := by
     rw [rawClusterBelief_apply, ← Finset.prod_attach B]
     refine Finset.prod_congr rfl fun f _ ↦ ?_
@@ -775,7 +785,7 @@ theorem rawClusterBelief_subtreeFactorMessage_eq_subtype_sum
       right_inv := fun _ ↦ rfl }
   refine Fintype.sum_equiv (globalFiberEquiv zv) _
     (fun z : {z : ∀ i : I, α i // restrictCfg (G.varScope v) z = zv} ↦
-      globalFactorWeight G φ z.1) fun zRest ↦ ?_
+      globalFactorWeight G φ z.val) fun zRest ↦ ?_
   rw [globalFactorWeight_apply, ← eAllF.prod_comp]
   refine Finset.prod_congr rfl fun h _ ↦ congrArg (φ h) ?_
   ext i
@@ -793,7 +803,8 @@ theorem rawClusterBelief_subtreeFactorMessage_eq_sum_ite [Fintype (∀ i : I, α
   classical
   rw [rawClusterBelief_subtreeFactorMessage_eq_subtype_sum hTree hRIP hCover φ v zv,
     ← Finset.sum_filter]
-  exact Finset.sum_bij (fun z _ ↦ z.1) (fun z _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.2⟩)
+  exact Finset.sum_bij (fun z _ ↦ z.val)
+      (fun z _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun z hz ↦ ⟨⟨z, (Finset.mem_filter.mp hz).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -822,7 +833,7 @@ private lemma rawIter_nonneg {G : ClusterFactorGraph I V F} {φ : FactorPotentia
     rw [Function.iterate_succ_apply', rawSumProductFactorStep_def]
     exact Finset.sum_nonneg fun _ _ ↦ mul_nonneg (hφ f _)
       (Finset.prod_nonneg fun (v' : {v' : V // G.adj f v' ∧ v' ≠ v}) _ ↦
-        Finset.prod_nonneg fun g _ ↦ ih g v'.1 _)
+        Finset.prod_nonneg fun g _ ↦ ih g v'.val _)
 
 private lemma rawIter_pos_at_witness {G : ClusterFactorGraph I V F} {φ : FactorPotential G α}
     (hφ : ∀ f zf, 0 ≤ φ f zf) {zStar : ∀ i : I, α i}
@@ -849,7 +860,7 @@ private lemma rawIter_pos_at_witness {G : ClusterFactorGraph I V F} {φ : Factor
       exact glueCfg_subRestrictCfg (G.varScope_subset_factorScope hadj) _
     refine Finset.sum_pos' (fun _ _ ↦ mul_nonneg (hφ f _)
       (Finset.prod_nonneg fun (v' : {v' : V // G.adj f v' ∧ v' ≠ v}) _ ↦
-        Finset.prod_nonneg fun g _ ↦ rawIter_nonneg hφ k g v'.1 _))
+        Finset.prod_nonneg fun g _ ↦ rawIter_nonneg hφ k g v'.val _))
       ⟨zRestStar, Finset.mem_univ _, ?_⟩
     rw [hglue]
     refine mul_pos hφ_pos (Finset.prod_pos fun (v' : {v' : V // G.adj f v' ∧ v' ≠ v}) _ ↦
@@ -863,24 +874,26 @@ private lemma rawSumProductFactorStep_smul_edges {G : ClusterFactorGraph I V F}
       rawSumProductFactorStep G φ m₁ f v = C • rawSumProductFactorStep G φ m₀ f v := by
   classical
   let C : ℝ := ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-    ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f, c g v'.1
+    ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f, c g v'.val
   refine ⟨C, fun hpos ↦ Finset.prod_pos fun v' _ ↦
-    Finset.prod_pos fun g hg ↦ hpos g v'.1 (Finset.mem_filter.mp hg).2.1, ?_⟩
+    Finset.prod_pos fun g hg ↦ hpos g v'.val (Finset.mem_filter.mp hg).2.1, ?_⟩
   ext zv; rw [rawSumProductFactorStep_def, Pi.smul_apply, smul_eq_mul,
     rawSumProductFactorStep_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun zRest _ ↦ ?_
   have hp :
       (∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-          m₁ g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1) (glueCfg zv zRest))) =
+        ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+          m₁ g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
+              (glueCfg zv zRest))) =
       C * ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-          m₀ g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1) (glueCfg zv zRest)) := by
+        ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+          m₀ g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
+              (glueCfg zv zRest)) := by
     dsimp only [C]; rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun v' _ ↦ ?_
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun g hg ↦ ?_
-    rw [hc g v'.1 (Finset.mem_filter.mp hg).2.1, Pi.smul_apply, smul_eq_mul]
+    rw [hc g v'.val (Finset.mem_filter.mp hg).2.1, Pi.smul_apply, smul_eq_mul]
   rw [hp]; ring
 
 /-- Under nonnegative potentials and strictly positive partition function, at every iteration
@@ -1080,7 +1093,7 @@ section BenchmarkWitnesses
 /-- Two-variable, two-factor clustered factor-graph tree on `I = Fin 2` with overlapping scopes
 `varScope 0 = Set.univ` and `varScope 1 = {1}`. -/
 def overlapTreeGraph : ClusterFactorGraph (Fin 2) (Fin 2) (Fin 2) where
-  adj f v := f = 0 ∨ v = 0
+  edges := {p | p.1 = 0 ∨ p.2 = 0}
   varScope v := if v = 0 then Set.univ else {1}
 
 @[simp] private lemma overlapTreeGraph_adj {f v : Fin 2} :
@@ -1201,7 +1214,7 @@ theorem clusterBelief_overlapTreeGraph_eq {k : ℕ}
 /-- Five-node factor-graph tree (`inl 0 — inr 0 — inl 1 — inr 1 — inl 2`) over `I = Unit` whose
 middle cluster `v = 1` has empty scope, violating running intersection. -/
 def brokenRipTreeGraph : ClusterFactorGraph Unit (Fin 3) (Fin 2) where
-  adj f v := (f = 0 ∧ (v = 0 ∨ v = 1)) ∨ (f = 1 ∧ (v = 1 ∨ v = 2))
+  edges := {p | (p.1 = 0 ∧ (p.2 = 0 ∨ p.2 = 1)) ∨ (p.1 = 1 ∧ (p.2 = 1 ∨ p.2 = 2))}
   varScope v := if v = 1 then ∅ else Set.univ
 
 @[simp] private lemma brokenRipTreeGraph_adj {f : Fin 2} {v : Fin 3} :
@@ -1309,7 +1322,7 @@ theorem clusterBelief_brokenRipTreeGraph_ne_marginal :
     let u1 : Unique (ScopedCfg (fun _ : Unit ↦ Bool) (brokenRipTreeGraph.varScope 1)) :=
       { default := z1
         uniq := fun _ ↦ funext fun i ↦
-          False.elim (by have hi := i.2; simp [brokenRipTreeGraph_varScope] at hi) }
+          False.elim (by have hi := i.property; simp [brokenRipTreeGraph_varScope] at hi) }
     have hraw_pos : 0 < rawSumProductFactorStep brokenRipTreeGraph brokenRipPotential
         unitFactorMessage 1 1 z1 := by
       rw [rawSumProductFactorStep_def]
@@ -1331,14 +1344,15 @@ theorem clusterBelief_brokenRipTreeGraph_ne_marginal :
       ext i; simp [brokenRipTreeGraph_varScope]
     let u0 : Unique (ScopedCfg (fun _ : Unit ↦ Bool)
         (brokenRipTreeGraph.factorScope 0 \ brokenRipTreeGraph.varScope 0)) :=
-      { default := fun i ↦ False.elim (Set.notMem_empty i.1 (hdiff0 ▸ i.2))
-        uniq := fun _ ↦ funext fun i ↦ False.elim (Set.notMem_empty i.1 (hdiff0 ▸ i.2)) }
+      { default := fun i ↦ False.elim (Set.notMem_empty i.val (hdiff0 ▸ i.property))
+        uniq := fun _ ↦ funext fun i ↦ False.elim (Set.notMem_empty i.val (hdiff0 ▸ i.property)) }
     rw [@Fintype.sum_unique _ _ _ _ u0]
     have hprod1 (zRest : ScopedCfg (fun _ : Unit ↦ Bool)
         (brokenRipTreeGraph.factorScope 0 \ brokenRipTreeGraph.varScope 0)) :
         (∏ v' : {v' : Fin 3 // brokenRipTreeGraph.adj 0 v' ∧ v' ≠ 0},
-          ∏ g ∈ Finset.univ with brokenRipTreeGraph.adj g v'.1 ∧ g ≠ 0,
-            m1 g v'.1 (subRestrictCfg (brokenRipTreeGraph.varScope_subset_factorScope v'.2.1)
+          ∏ g ∈ Finset.univ with brokenRipTreeGraph.adj g v'.val ∧ g ≠ 0,
+            m1 g v'.val (subRestrictCfg
+                (brokenRipTreeGraph.varScope_subset_factorScope v'.property.1)
               (glueCfg zv zRest))) = 1 := by
       refine Finset.prod_eq_one fun ⟨v', hv'adj, hv'ne⟩ _ ↦ Finset.prod_eq_one fun g hg ↦ ?_
       have hv' : v' = 1 := by

@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.Order.RealNullstellensatz
 public import PaperLib.Optimization.SumOfSquares.FlatTruncation
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -56,6 +57,11 @@ $Z(\Phi) \subseteq \mathbb{R}^\sigma$ is finite, using only standard Lean axioms
   `Optimization.SumOfSquares.exists_finiteVariety_moment_convergence`.
 - `Optimization.SumOfSquares.isMomentOrderRel_finiteBox_fin2`,
   `Optimization.SumOfSquares.not_isFlatMomentMatrix_three_atoms_order_one`.
+
+## References
+
+* Jiyoung Choi, Jiawang Nie, Xindong Tang, Suhan Zhong, *Generalized Nash equilibrium problems
+  with quasi-linear constraints*, arXiv:2405.03926 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +90,7 @@ private lemma exists_peel_exponent_fv {σ : Type*} {m : ℕ} {α : σ →₀ ℕ
     by_contra hall; push Not at hall; exact hne (Finsupp.ext hall)
   have hadd : Finsupp.single s 1 + (α - Finsupp.single s 1) = α := by
     ext t; by_cases hts : t = s
-    · subst hts; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+    · subst hts; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [Finsupp.single_eq_of_ne hts]
   have h := congrArg Finsupp.degree hadd; rw [map_add, Finsupp.degree_single, hdeg] at h
   exact ⟨s, α - Finsupp.single s 1, hadd, by omega⟩
@@ -106,12 +112,6 @@ private lemma exists_add_of_degree_le_two_mul_fv {σ : Type*} {d : ℕ} :
         by rw [map_add, Finsupp.degree_single]; omega, hγ⟩
     · exact ⟨β, γ + Finsupp.single s 1, by rw [← hadd, hEq]; abel,
         hβ, by rw [map_add, Finsupp.degree_single]; omega⟩
-
-private lemma totalDegree_sub_le_fv {σ : Type*} (p q : MvPolynomial σ ℝ) :
-    (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℝ q]
-  exact (MvPolynomial.totalDegree_add _ _).trans
-    (max_le_max le_rfl (MvPolynomial.totalDegree_smul_le (-1 : ℝ) q))
 
 private lemma totalDegree_X_le_fv {σ : Type*} (s : σ) :
     (X s : MvPolynomial σ ℝ).totalDegree ≤ 1 := by
@@ -143,7 +143,7 @@ private lemma totalDegree_finset_prod_le_fv {σ ι : Type*} (s : Finset ι)
 
 private noncomputable def polyOfCoeffsLin {σ : Type*} [Fintype σ] (d : ℕ) :
     (BoundedDegreeIndex σ d → ℝ) →ₗ[ℝ] MvPolynomial σ ℝ where
-  toFun c := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.1 1
+  toFun c := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.val 1
   map_add' c₁ c₂ := by
     simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
   map_smul' r c := by
@@ -156,7 +156,7 @@ private lemma polyOfCoeffsLin_totalDegree_le {σ : Type*} [Fintype σ] (d : ℕ)
   refine totalDegree_finset_sum_le_fv Finset.univ _ fun α _ ↦ ?_
   exact (MvPolynomial.totalDegree_mul _ _).trans <| by
     rw [MvPolynomial.totalDegree_C, zero_add]
-    exact (MvPolynomial.totalDegree_monomial_le α.1 1).trans α.2
+    exact (MvPolynomial.totalDegree_monomial_le α.val 1).trans α.property
 
 private lemma mem_range_polyOfCoeffsLin_iff {σ : Type*} [Fintype σ] (d : ℕ)
     {p : MvPolynomial σ ℝ} :
@@ -165,11 +165,11 @@ private lemma mem_range_polyOfCoeffsLin_iff {σ : Type*} [Fintype σ] (d : ℕ)
   refine ⟨?_, fun hp ↦ ?_⟩
   · rintro ⟨c, rfl⟩
     exact polyOfCoeffsLin_totalDegree_le d c
-  · refine ⟨fun α ↦ p.coeff α.1, ?_⟩
+  · refine ⟨fun α ↦ p.coeff α.val, ?_⟩
     let sEmb : BoundedDegreeIndex σ d ↪ σ →₀ ℕ := ⟨Subtype.val, Subtype.val_injective⟩
     have hsub : p.support ⊆ (Finset.univ : Finset (BoundedDegreeIndex σ d)).map sEmb := fun s hs ↦
       Finset.mem_map.mpr ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans hp⟩, Finset.mem_univ _, rfl⟩
-    calc polyOfCoeffsLin d (fun α ↦ p.coeff α.1)
+    calc polyOfCoeffsLin d (fun α ↦ p.coeff α.val)
         = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ d)).map sEmb,
             monomial s (p.coeff s) := by
           rw [Finset.sum_map]
@@ -288,14 +288,14 @@ theorem localizingMatrix_eq_zero_iff_forall_mul_eq_zero {σ : Type*} {t : ℕ}
   · rw [forall_mul_eq_zero_iff_monomial]
     intro γ
     obtain ⟨α, β, hsum, hα, hβ⟩ :=
-      exists_add_of_degree_le_two_mul_fv γ.1.degree γ.1 rfl γ.2
+      exists_add_of_degree_le_two_mul_fv γ.val.degree γ.val rfl γ.property
     have h0 := congrFun (congrFun hloc ⟨α, hα⟩) ⟨β, hβ⟩
     simpa only [localizingMatrix_apply, Matrix.zero_apply, ← hsum] using h0
   · ext α β
     simp only [localizingMatrix_apply, Matrix.zero_apply]
-    refine hq (monomial (α.1 + β.1) 1) ?_
-    have hdeg : (α.1 + β.1).degree ≤ 2 * t := by
-      rw [map_add]; have := α.2; have := β.2; omega
+    refine hq (monomial (α.val + β.val) 1) ?_
+    have hdeg : (α.val + β.val).degree ≤ 2 * t := by
+      rw [map_add]; have := α.property; have := β.property; omega
     exact (MvPolynomial.totalDegree_monomial_le _ _).trans hdeg
 
 /-- **Weak duality for order-`k` Moment–SOS relaxations**: if `y` is feasible for
@@ -440,7 +440,7 @@ theorem exists_lagrangeInterpolants_of_finite {σ : Type*} {r : ℕ} (z : Fin r 
       simp only [factor, hij, ↓reduceDIte]
       refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       rw [MvPolynomial.totalDegree_C, zero_add]
-      exact (totalDegree_sub_le_fv _ _).trans (max_le (totalDegree_X_le_fv _) (by simp))
+      exact (MvPolynomial.totalDegree_sub _ _).trans (max_le (totalDegree_X_le_fv _) (by simp))
     exact (totalDegree_finset_prod_le_fv _ _ hdeg1).trans (by
       rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin])
   · by_cases hji : j = i
@@ -462,7 +462,7 @@ theorem exists_lagrangeInterpolants_of_finite {σ : Type*} {r : ℕ} (z : Fin r 
 /-- Exact matrix rank of a truncated moment matrix equal to a nonnegative combination of point
 evaluations that admit degree-`d` Lagrange interpolants: the rank equals the number of strictly
 positive weights. -/
-theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Fintype σ] {d r : ℕ}
+theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Finite σ] {d r : ℕ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} {z : Fin r → (σ → ℝ)} {w : Fin r → ℝ}
     (hw : ∀ i, 0 ≤ w i)
     (hrep : ∀ p : MvPolynomial σ ℝ, p.totalDegree ≤ 2 * d → L p = ∑ i, w i * eval (z i) p)
@@ -470,19 +470,21 @@ theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Fintype σ] {d r : �
     (heval : ∀ i j, eval (z j) (interp i) = if j = i then 1 else 0) :
     (momentMatrix d L).rank = (Finset.univ.filter fun i : Fin r ↦ 0 < w i).card := by
   classical
+  let _ : Fintype σ := Fintype.ofFinite σ
   let I : Finset (Fin r) := Finset.univ.filter fun i : Fin r ↦ 0 < w i
   let B : Matrix I (BoundedDegreeIndex σ d) ℝ :=
-    Matrix.of fun i α ↦ Real.sqrt (w i.1) * monomialVec d (z i.1) α
+    Matrix.of fun i α ↦ Real.sqrt (w i.val) * monomialVec d (z i.val) α
   have hM_eq : momentMatrix d L = Bᵀ * B := by
     ext α β
     rw [momentMatrix_apply]
-    have hdeg_ab : (monomial (α.1 + β.1) (1 : ℝ)).totalDegree ≤ 2 * d :=
+    have hdeg_ab : (monomial (α.val + β.val) (1 : ℝ)).totalDegree ≤ 2 * d :=
       (MvPolynomial.totalDegree_monomial_le _ _).trans
-        (show (α.1 + β.1).degree ≤ 2 * d by rw [map_add]; have := α.2; have := β.2; omega)
-    rw [hrep (monomial (α.1 + β.1) 1) hdeg_ab]
+        (show (α.val + β.val).degree ≤ 2 * d by
+          rw [map_add]; have := α.property; have := β.property; omega)
+    rw [hrep (monomial (α.val + β.val) 1) hdeg_ab]
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
-    have hsum_I : (∑ i : Fin r, w i * eval (z i) (monomial (α.1 + β.1) 1)) =
-        ∑ i ∈ I, w i * eval (z i) (monomial (α.1 + β.1) 1) := by
+    have hsum_I : (∑ i : Fin r, w i * eval (z i) (monomial (α.val + β.val) 1)) =
+        ∑ i ∈ I, w i * eval (z i) (monomial (α.val + β.val) 1) := by
       refine (Finset.sum_subset (Finset.filter_subset _ Finset.univ) fun i _ hi ↦ ?_).symm
       have hi0 : w i = 0 := le_antisymm (by
         by_contra hpos
@@ -490,42 +492,44 @@ theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Fintype σ] {d r : �
         exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpos⟩))
         (hw i)
       simp [hi0]
-    rw [hsum_I, ← Finset.sum_coe_sort I fun i ↦ w i * eval (z i) (monomial (α.1 + β.1) 1)]
+    rw [hsum_I, ← Finset.sum_coe_sort I fun i ↦ w i * eval (z i) (monomial (α.val + β.val) 1)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hmul : eval (z i.1) (monomial (α.1 + β.1) 1) =
-        monomialVec d (z i.1) α * monomialVec d (z i.1) β := by
-      rw [← eval_monomial_eq_monomialVec (z i.1) α, ← eval_monomial_eq_monomialVec (z i.1) β,
+    have hmul : eval (z i.val) (monomial (α.val + β.val) 1) =
+        monomialVec d (z i.val) α * monomialVec d (z i.val) β := by
+      rw [← eval_monomial_eq_monomialVec (z i.val) α, ← eval_monomial_eq_monomialVec (z i.val) β,
         ← map_mul, monomial_mul_monomial, one_mul]
     rw [hmul]
     simp only [B, Matrix.of_apply]
-    calc w i.1 * (monomialVec d (z i.1) α * monomialVec d (z i.1) β)
-        = (Real.sqrt (w i.1) * Real.sqrt (w i.1)) *
-            (monomialVec d (z i.1) α * monomialVec d (z i.1) β) := by
-          rw [Real.mul_self_sqrt (hw i.1)]
-      _ = Real.sqrt (w i.1) * monomialVec d (z i.1) α *
-            (Real.sqrt (w i.1) * monomialVec d (z i.1) β) := by ring
+    calc w i.val * (monomialVec d (z i.val) α * monomialVec d (z i.val) β)
+        = (Real.sqrt (w i.val) * Real.sqrt (w i.val)) *
+            (monomialVec d (z i.val) α * monomialVec d (z i.val) β) := by
+          rw [Real.mul_self_sqrt (hw i.val)]
+      _ = Real.sqrt (w i.val) * monomialVec d (z i.val) α *
+            (Real.sqrt (w i.val) * monomialVec d (z i.val) β) := by ring
   let Cmat : Matrix (BoundedDegreeIndex σ d) I ℝ :=
-    Matrix.of fun α j ↦ (interp j.1).coeff α.1 / Real.sqrt (w j.1)
+    Matrix.of fun α j ↦ (interp j.val).coeff α.val / Real.sqrt (w j.val)
   have hBC : B * Cmat = 1 := by
     ext i j
     rw [Matrix.mul_apply, Matrix.one_apply]
-    have hi_pos : 0 < w i.1 := (Finset.mem_filter.mp i.2).2
+    have hi_pos : 0 < w i.val := (Finset.mem_filter.mp i.property).2
     have hcoeff_sum : ∑ α : BoundedDegreeIndex σ d,
-        monomialVec d (z i.1) α * (interp j.1).coeff α.1 = eval (z i.1) (interp j.1) := by
-      have hpeq : interp j.1 = ∑ α : BoundedDegreeIndex σ d,
-          C ((interp j.1).coeff α.1) * monomial α.1 1 := by
+        monomialVec d (z i.val) α * (interp j.val).coeff α.val =
+          eval (z i.val) (interp j.val) := by
+      have hpeq : interp j.val = ∑ α : BoundedDegreeIndex σ d,
+          C ((interp j.val).coeff α.val) * monomial α.val 1 := by
         let sEmb : BoundedDegreeIndex σ d ↪ σ →₀ ℕ := ⟨Subtype.val, Subtype.val_injective⟩
-        have hsub : (interp j.1).support ⊆
+        have hsub : (interp j.val).support ⊆
             (Finset.univ : Finset (BoundedDegreeIndex σ d)).map sEmb := fun s hs ↦
           Finset.mem_map.mpr
-            ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans (hdeg j.1)⟩, Finset.mem_univ _, rfl⟩
-        calc interp j.1 = ∑ s ∈ (interp j.1).support, monomial s ((interp j.1).coeff s) :=
-              (interp j.1).as_sum
+            ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans (hdeg j.val)⟩, Finset.mem_univ _, rfl⟩
+        calc interp j.val = ∑ s ∈ (interp j.val).support, monomial s ((interp j.val).coeff s) :=
+              (interp j.val).as_sum
           _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ d)).map sEmb,
-                monomial s ((interp j.1).coeff s) :=
+                monomial s ((interp j.val).coeff s) :=
               Finset.sum_subset hsub fun s _ hs ↦ by
                 rw [notMem_support_iff.mp hs, monomial_zero]
-          _ = ∑ α : BoundedDegreeIndex σ d, C ((interp j.1).coeff α.1) * monomial α.1 1 := by
+          _ = ∑ α : BoundedDegreeIndex σ d,
+                C ((interp j.val).coeff α.val) * monomial α.val 1 := by
               rw [Finset.sum_map]
               exact Finset.sum_congr rfl fun α _ ↦ by simp [sEmb, C_mul_monomial]
       conv_rhs => rw [hpeq, map_sum]
@@ -533,21 +537,22 @@ theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Fintype σ] {d r : �
       rw [map_mul, eval_C, eval_monomial_eq_monomialVec, mul_comm]
     calc ∑ α : BoundedDegreeIndex σ d, B i α * Cmat α j
         = ∑ α : BoundedDegreeIndex σ d,
-            (Real.sqrt (w i.1) / Real.sqrt (w j.1)) *
-              (monomialVec d (z i.1) α * (interp j.1).coeff α.1) := by
+            (Real.sqrt (w i.val) / Real.sqrt (w j.val)) *
+              (monomialVec d (z i.val) α * (interp j.val).coeff α.val) := by
           refine Finset.sum_congr rfl fun α _ ↦ ?_
           simp only [B, Cmat, Matrix.of_apply]; ring
-      _ = (Real.sqrt (w i.1) / Real.sqrt (w j.1)) *
-            ∑ α : BoundedDegreeIndex σ d, monomialVec d (z i.1) α * (interp j.1).coeff α.1 :=
+      _ = (Real.sqrt (w i.val) / Real.sqrt (w j.val)) *
+            ∑ α : BoundedDegreeIndex σ d,
+              monomialVec d (z i.val) α * (interp j.val).coeff α.val :=
           (Finset.mul_sum _ _ _).symm
-      _ = (Real.sqrt (w i.1) / Real.sqrt (w j.1)) * eval (z i.1) (interp j.1) := by
+      _ = (Real.sqrt (w i.val) / Real.sqrt (w j.val)) * eval (z i.val) (interp j.val) := by
           rw [hcoeff_sum]
       _ = if i = j then 1 else 0 := by
-          rw [heval j.1 i.1]
+          rw [heval j.val i.val]
           by_cases hij : i = j
           · subst hij
             simp only [↓reduceIte, div_self (Real.sqrt_pos.mpr hi_pos).ne', mul_one]
-          · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+          · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
             simp only [hij, hij', ↓reduceIte, mul_zero]
   have hr_eq : (momentMatrix d L).rank = B.rank := by
     rw [hM_eq, Matrix.rank_transpose_mul_self]
@@ -561,16 +566,6 @@ theorem rank_momentMatrix_eq_card_pos_weights {σ : Type*} [Fintype σ] {d r : �
 end LagrangeAndRank
 
 section FiniteVarietyConvergence
-
-private lemma exists_sum_sq_of_isSumSq_fv {σ : Type*} {s : MvPolynomial σ ℝ} (hs : IsSumSq s) :
-    ∃ (n : ℕ) (q : Fin n → MvPolynomial σ ℝ), s = ∑ j, q j ^ 2 := by
-  induction hs with
-  | zero => exact ⟨0, Fin.elim0, by simp⟩
-  | sq_add a _ ih =>
-    obtain ⟨n, q, rfl⟩ := ih
-    refine ⟨n + 1, Fin.cons a q, ?_⟩
-    rw [Fin.sum_univ_succ, Fin.cons_zero, sq]
-    simp only [Fin.cons_succ]
 
 private lemma exists_order_vanishing_single_fv {σ : Type*} [Fintype σ]
     (Φ Ψ : Finset (MvPolynomial σ ℝ))
@@ -588,7 +583,7 @@ private lemma exists_order_vanishing_single_fv {σ : Type*} [Fintype σ]
     exact hh_Z x fun p hp ↦ by simpa only [aeval_eq_eval] using hx p hp
   rw [MvPolynomial.vanishingIdeal_zeroLocus_eq_realRadical, Ideal.mem_realRadical_iff] at hh_van
   obtain ⟨m, s, hs, hmem⟩ := hh_van
-  obtain ⟨nq, q, rfl⟩ := exists_sum_sq_of_isSumSq_fv hs
+  obtain ⟨_, nq, q, -, rfl⟩ := isSumSq_iff_exists_isBoundedDegreeSOS.mp hs
   obtain ⟨u, -, hu_smul⟩ := Submodule.mem_span_finset.mp hmem
   have hu_eq : ∑ p ∈ Φ, u p * p = h ^ (2 * m) + ∑ j : Fin nq, q j ^ 2 := by
     simpa only [smul_eq_mul] using hu_smul
@@ -664,10 +659,10 @@ private lemma exists_order_vanishing_on_subspace_fv {σ : Type*} [Fintype σ]
   let dW := Module.finrank ℝ W
   let b : Module.Basis (Fin dW) ℝ W := Module.finBasis ℝ W
   have hb_ex : ∀ idx : Fin dW, ∃ k₀ : ℕ, ∀ {k : ℕ} {y : BoundedDegreeIndex σ (2 * k) → ℝ},
-      k₀ ≤ k → IsMomentOrderRel Φ Ψ k y → truncatedRieszMap k y (b idx).1.1 = 0 := by
+      k₀ ≤ k → IsMomentOrderRel Φ Ψ k y → truncatedRieszMap k y (b idx).val.val = 0 := by
     intro idx
     refine exists_order_vanishing_single_fv Φ Ψ hZ_ne fun x hx ↦ ?_
-    have hmem : (b idx).1.1 ∈ MvPolynomial.vanishingIdeal ℝ Z := (b idx).2
+    have hmem : (b idx).val.val ∈ MvPolynomial.vanishingIdeal ℝ Z := (b idx).property
     simpa only [aeval_eq_eval] using (MvPolynomial.mem_vanishingIdeal_iff.mp hmem) x hx
   choose kb hkb_van using hb_ex
   refine ⟨Finset.univ.sup kb, fun {k y} hk hy h hh_deg hh_Z ↦ ?_⟩
@@ -679,7 +674,7 @@ private lemma exists_order_vanishing_on_subspace_fv {σ : Type*} [Fintype σ]
     simpa only [aeval_eq_eval] using hh_Z x hx
   have hrepr : (⟨⟨h, hhV⟩, hhW⟩ : W) = ∑ idx : Fin dW, b.repr ⟨⟨h, hhV⟩, hhW⟩ idx • b idx :=
     (b.sum_repr ⟨⟨h, hhV⟩, hhW⟩).symm
-  have hpoly : h = ∑ idx : Fin dW, b.repr ⟨⟨h, hhV⟩, hhW⟩ idx • (b idx).1.1 := by
+  have hpoly : h = ∑ idx : Fin dW, b.repr ⟨⟨h, hhV⟩, hhW⟩ idx • (b idx).val.val := by
     have h1 := congrArg (V.subtype.comp W.subtype) hrepr
     simpa only [map_sum, map_smul, LinearMap.comp_apply, Submodule.coe_subtype] using h1
   rw [hpoly, map_sum]
@@ -733,10 +728,10 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
   by_cases hZ_ne : Z.Nonempty
   · let r := hZ_fin.toFinset.card
     let eFin : Fin r ≃ hZ_fin.toFinset := hZ_fin.toFinset.equivFin.symm
-    let z : Fin r → (σ → ℝ) := fun i ↦ (eFin i).1
+    let z : Fin r → (σ → ℝ) := fun i ↦ (eFin i).val
     have hz_inj : Function.Injective z := fun i j hij ↦
       eFin.injective (Subtype.ext hij)
-    have hz_mem : ∀ i, z i ∈ Z := fun i ↦ (hZ_fin.mem_toFinset).mp (eFin i).2
+    have hz_mem : ∀ i, z i ∈ Z := fun i ↦ (hZ_fin.mem_toFinset).mp (eFin i).property
     have hmem_z : ∀ x ∈ Z, ∃ i, z i = x := fun x hx ↦
       let y : hZ_fin.toFinset := ⟨x, hZ_fin.mem_toFinset.mpr hx⟩
       ⟨eFin.symm y, by simp [z, y]⟩
@@ -775,7 +770,7 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
       have hsum_w : ∑ i : Fin r, w i = 1 := by
         have hvan1 : L (1 - ∑ i : Fin r, interp i ^ 2) = 0 := by
           refine hvan_W _ ?_ fun x hx ↦ ?_
-          · refine (totalDegree_sub_le_fv _ _).trans (max_le (by simp) ?_)
+          · refine (MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp) ?_)
             exact totalDegree_finset_sum_le_fv _ _ fun i _ ↦
               (MvPolynomial.totalDegree_pow _ 2).trans (by have := hinterp_deg i; omega)
           · obtain ⟨i₀, rfl⟩ := hmem_z x hx
@@ -787,7 +782,7 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
         intro p hp
         have hvanp : L (p - ∑ i : Fin r, C (eval (z i) p) * interp i ^ 2) = 0 := by
           refine hvan_W _ ?_ fun x hx ↦ ?_
-          · refine (totalDegree_sub_le_fv _ _).trans (max_le hp ?_)
+          · refine (MvPolynomial.totalDegree_sub _ _).trans (max_le hp ?_)
             refine totalDegree_finset_sum_le_fv _ _ fun i _ ↦ ?_
             exact (MvPolynomial.totalDegree_mul _ _).trans (by
               rw [MvPolynomial.totalDegree_C, zero_add]
@@ -830,10 +825,10 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
       let posIdx : Finset (Fin r) := Finset.univ.filter fun i : Fin r ↦ 0 < w i
       let m := posIdx.card
       let ePos : Fin m ≃ posIdx := posIdx.equivFin.symm
-      let pts_pos : Fin m → (σ → ℝ) := fun i ↦ z (ePos i).1
-      let w_pos : Fin m → ℝ := fun i ↦ w (ePos i).1
+      let pts_pos : Fin m → (σ → ℝ) := fun i ↦ z (ePos i).val
+      let w_pos : Fin m → ℝ := fun i ↦ w (ePos i).val
       have hsum_pos : ∀ (g : Fin r → ℝ),
-          (∑ i : Fin r, w i * g i) = ∑ i : Fin m, w_pos i * g (ePos i).1 := by
+          (∑ i : Fin r, w i * g i) = ∑ i : Fin m, w_pos i * g (ePos i).val := by
         intro g
         have hsub : ∑ i : Fin r, w i * g i = ∑ i ∈ posIdx, w i * g i := by
           refine (Finset.sum_subset (Finset.filter_subset _ Finset.univ) fun i _ hi ↦ ?_).symm
@@ -844,13 +839,14 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
             (hw_nn i)
           simp [hi0]
         rw [hsub, ← Finset.sum_coe_sort posIdx fun i ↦ w i * g i]
-        exact (Equiv.sum_comp ePos fun x ↦ w x.1 * g x.1).symm
+        exact (Equiv.sum_comp ePos fun x ↦ w x.val * g x.val).symm
       have hs1 : ∑ i : Fin m, w_pos i = 1 := by
         have h1 := hsum_pos (fun _ ↦ 1)
         simp only [mul_one] at h1
         exact h1.symm.trans hsum_w
-      refine ⟨⟨m, pts_pos, w_pos, fun i ↦ hpos_feas (ePos i).1 (Finset.mem_filter.mp (ePos i).2).2,
-          fun i ↦ hw_nn (ePos i).1, hs1, fun p hp ↦ ?_⟩,
+      refine ⟨⟨m, pts_pos, w_pos,
+          fun i ↦ hpos_feas (ePos i).val (Finset.mem_filter.mp (ePos i).property).2,
+          fun i ↦ hw_nn (ePos i).val, hs1, fun p hp ↦ ?_⟩,
         fun hfeas_ne ↦ ?_, ?_, fun zStar hzStar_mem hzStar_uniq hLf_le ↦ ?_⟩
       · rw [hrep_T₀ p hp]; exact hsum_pos fun i ↦ eval (z i) p
       · have hbdd : BddBelow ((fun x ↦ eval x f) '' feas) := by
@@ -862,12 +858,12 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
             omega)
         rw [hrep_T₀ f hf_deg, hsum_pos fun i ↦ eval (z i) f]
         have hge : ∀ i : Fin m, sInf ((fun x ↦ eval x f) '' feas) ≤ eval (pts_pos i) f := fun i ↦
-          csInf_le hbdd ⟨pts_pos i, hpos_feas _ (Finset.mem_filter.mp (ePos i).2).2, rfl⟩
+          csInf_le hbdd ⟨pts_pos i, hpos_feas _ (Finset.mem_filter.mp (ePos i).property).2, rfl⟩
         calc sInf ((fun x ↦ eval x f) '' feas)
             = ∑ i : Fin m, w_pos i * sInf ((fun x ↦ eval x f) '' feas) := by
               rw [← Finset.sum_mul, hs1, one_mul]
           _ ≤ ∑ i : Fin m, w_pos i * eval (pts_pos i) f :=
-              Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hge i) (hw_nn (ePos i).1)
+              Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hge i) (hw_nn (ePos i).val)
       · refine ⟨le_max_right _ _, by omega, ?_⟩
         have hdeg_low : ∀ i : Fin r, (interp i).totalDegree ≤ T₀ - max d₀ 1 := fun i ↦
           (hinterp_deg i).trans (by omega)
@@ -891,25 +887,26 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
                 rw [hs1, one_mul, hrep_T₀ f hf_deg, hsum_pos fun i ↦ eval (z i) f]
             _ ≤ 0 := sub_nonpos.mpr hLf_le
         have hterm_nn : ∀ i : Fin m, 0 ≤ w_pos i * (eval (pts_pos i) f - eval zStar f) := fun i ↦
-          mul_nonneg (hw_nn (ePos i).1) <| sub_nonneg.mpr <| by
+          mul_nonneg (hw_nn (ePos i).val) <| sub_nonneg.mpr <| by
             by_cases hiz : pts_pos i = zStar
             · rw [hiz]
             · exact (hzStar_uniq (pts_pos i)
-                (hpos_feas _ (Finset.mem_filter.mp (ePos i).2).2) hiz).le
+                (hpos_feas _ (Finset.mem_filter.mp (ePos i).property).2) hiz).le
         have hterm_zero : ∀ i : Fin m, w_pos i * (eval (pts_pos i) f - eval zStar f) = 0 :=
           fun i ↦ le_antisymm ((Finset.single_le_sum (fun j _ ↦ hterm_nn j)
             (Finset.mem_univ i)).trans hdiff_sum) (hterm_nn i)
         have hall_eq : ∀ i : Fin m, pts_pos i = zStar := fun i ↦ by
           by_contra hne
-          have hw_pos_i : 0 < w_pos i := (Finset.mem_filter.mp (ePos i).2).2
-          have hlt := hzStar_uniq (pts_pos i) (hpos_feas _ (Finset.mem_filter.mp (ePos i).2).2) hne
+          have hw_pos_i : 0 < w_pos i := (Finset.mem_filter.mp (ePos i).property).2
+          have hlt := hzStar_uniq (pts_pos i)
+            (hpos_feas _ (Finset.mem_filter.mp (ePos i).property).2) hne
           have hgt : 0 < w_pos i * (eval (pts_pos i) f - eval zStar f) :=
             mul_pos hw_pos_i (sub_pos.mpr hlt)
           linarith [hterm_zero i]
         have hm_pos : 1 ≤ m := by
           by_contra hm0
           have hempty : (Finset.univ : Finset (Fin m)) = ∅ :=
-            Finset.eq_empty_of_forall_notMem fun i _ ↦ by have := i.2; omega
+            Finset.eq_empty_of_forall_notMem fun i _ ↦ by have := i.isLt; omega
           have h0 : ∑ i : Fin m, w_pos i = 0 := by rw [hempty, Finset.sum_empty]
           linarith
         have hm_le1 : m ≤ 1 := by
@@ -941,7 +938,7 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
     have hm_pos : 1 ≤ m := by
       by_contra hm0
       have hempty : (Finset.univ : Finset (Fin m)) = ∅ :=
-        Finset.eq_empty_of_forall_notMem fun i _ ↦ by have := i.2; omega
+        Finset.eq_empty_of_forall_notMem fun i _ ↦ by have := i.isLt; omega
       have h0 : ∑ i : Fin m, w i = 0 := by rw [hempty, Finset.sum_empty]
       linarith
     have hne_feas : feas.Nonempty := ⟨pts ⟨0, hm_pos⟩, hpts ⟨0, hm_pos⟩⟩
@@ -954,7 +951,7 @@ theorem exists_finiteVariety_moment_convergence {σ : Type*} [Fintype σ]
       exact fun hx ↦ hZ_ne ⟨x, hx⟩
     obtain ⟨s, hs, h1s⟩ :=
       (MvPolynomial.zeroLocus_eq_empty_iff_exists_isSumSq_one_add_mem IΦ).mp hloc_empty
-    obtain ⟨nq, q, hq_eq⟩ := exists_sum_sq_of_isSumSq_fv hs
+    obtain ⟨_, nq, q, -, hq_eq⟩ := isSumSq_iff_exists_isBoundedDegreeSOS.mp hs
     obtain ⟨u, -, hu_smul⟩ := Submodule.mem_span_finset.mp h1s
     have hu_eq : ∑ p ∈ Φ, u p * p = 1 + s := by simpa only [smul_eq_mul] using hu_smul
     let T₀ : ℕ := max d₁ 1
@@ -999,7 +996,7 @@ theorem isMomentOrderRel_finiteBox_fin2 :
     let Φ : Finset (MvPolynomial (Fin 2) ℝ) := {X 0 ^ 2 - 1, X 1 ^ 2 - 1}
     let Ψ : Finset (MvPolynomial (Fin 2) ℝ) := {X 0 + X 1}
     let y : BoundedDegreeIndex (Fin 2) 2 → ℝ :=
-      fun α ↦ eval (![1, -1] : Fin 2 → ℝ) (monomial α.1 1)
+      fun α ↦ eval (![1, -1] : Fin 2 → ℝ) (monomial α.val 1)
     IsMomentOrderRel Φ Ψ 1 y ∧
       truncatedRieszMap 1 y (X 0 + X 1) = 0 ∧
       IsFlatMomentMatrix 1 1 (truncatedRieszMap 1 y) := by
@@ -1013,10 +1010,10 @@ theorem isMomentOrderRel_finiteBox_fin2 :
     have hsub : p.support ⊆ (Finset.univ : Finset (BoundedDegreeIndex (Fin 2) 2)).map sEmb :=
       fun s hs ↦ Finset.mem_map.mpr
         ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans hp⟩, Finset.mem_univ _, rfl⟩
-    have hsum_p : ∑ α : BoundedDegreeIndex (Fin 2) 2, p.coeff α.1 * eval x₀ (monomial α.1 1) =
-        eval x₀ p := by
-      calc ∑ α : BoundedDegreeIndex (Fin 2) 2, p.coeff α.1 * eval x₀ (monomial α.1 1)
-          = ∑ α : BoundedDegreeIndex (Fin 2) 2, eval x₀ (monomial α.1 (p.coeff α.1)) :=
+    have hsum_p : ∑ α : BoundedDegreeIndex (Fin 2) 2,
+        p.coeff α.val * eval x₀ (monomial α.val 1) = eval x₀ p := by
+      calc ∑ α : BoundedDegreeIndex (Fin 2) 2, p.coeff α.val * eval x₀ (monomial α.val 1)
+          = ∑ α : BoundedDegreeIndex (Fin 2) 2, eval x₀ (monomial α.val (p.coeff α.val)) :=
             Finset.sum_congr rfl fun α _ ↦ by simp [eval_monomial]
         _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex (Fin 2) 2)).map sEmb,
               eval x₀ (monomial s (p.coeff s)) := by rw [Finset.sum_map]; rfl
@@ -1035,7 +1032,7 @@ theorem isMomentOrderRel_finiteBox_fin2 :
   have hdeg_q01_ge : 1 ≤ (X (0 : Fin 2) + X 1 : MvPolynomial (Fin 2) ℝ).totalDegree := by
     have hmem : Finsupp.single (0 : Fin 2) 1 ∈
         (X (0 : Fin 2) + X 1 : MvPolynomial (Fin 2) ℝ).support := by
-      have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 1 := by
+      have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 := by
         intro h
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
         simp at this
@@ -1053,7 +1050,7 @@ theorem isMomentOrderRel_finiteBox_fin2 :
     rcases hp with rfl | rfl
     · have hhalf : polyHalfDegree (X (0 : Fin 2) ^ 2 - 1 : MvPolynomial (Fin 2) ℝ) ≤ 1 := by
         rw [polyHalfDegree_le_iff]
-        exact (totalDegree_sub_le_fv _ _).trans (max_le
+        exact (MvPolynomial.totalDegree_sub _ _).trans (max_le
           ((MvPolynomial.totalDegree_pow _ 2).trans (Nat.mul_le_mul_left 2
             (totalDegree_X_le_fv 0))) (by simp))
       refine ⟨hhalf, localizingMatrix_eq_zero_iff_forall_mul_eq_zero.mpr fun q hq ↦ ?_⟩
@@ -1066,7 +1063,7 @@ theorem isMomentOrderRel_finiteBox_fin2 :
       simp [x₀]
     · have hhalf : polyHalfDegree (X (1 : Fin 2) ^ 2 - 1 : MvPolynomial (Fin 2) ℝ) ≤ 1 := by
         rw [polyHalfDegree_le_iff]
-        exact (totalDegree_sub_le_fv _ _).trans (max_le
+        exact (MvPolynomial.totalDegree_sub _ _).trans (max_le
           ((MvPolynomial.totalDegree_pow _ 2).trans (Nat.mul_le_mul_left 2
             (totalDegree_X_le_fv 1))) (by simp))
       refine ⟨hhalf, localizingMatrix_eq_zero_iff_forall_mul_eq_zero.mpr fun q hq ↦ ?_⟩
@@ -1114,7 +1111,7 @@ because `rank M_1(L) = 2 ≠ 1 = rank M_0(L)`. -/
 theorem not_isFlatMomentMatrix_three_atoms_order_one :
     let pts : Fin 3 → (Fin 1 → ℝ) := ![fun _ ↦ 0, fun _ ↦ 1, fun _ ↦ 2]
     let y : BoundedDegreeIndex (Fin 1) 2 → ℝ := fun α ↦
-      ∑ i : Fin 3, (1 / 3 : ℝ) * eval (pts i) (monomial α.1 1)
+      ∑ i : Fin 3, (1 / 3 : ℝ) * eval (pts i) (monomial α.val 1)
     IsMomentOrderRel (∅ : Finset (MvPolynomial (Fin 1) ℝ)) ∅ 1 y ∧
       ¬ IsFlatMomentMatrix 1 1 (truncatedRieszMap 1 y) := by
   classical
@@ -1128,18 +1125,20 @@ theorem not_isFlatMomentMatrix_three_atoms_order_one :
       fun s hs ↦ Finset.mem_map.mpr
         ⟨⟨s, (MvPolynomial.le_totalDegree hs).trans (hp.trans (by omega))⟩, Finset.mem_univ _, rfl⟩
     calc ∑ α : BoundedDegreeIndex (Fin 1) 2,
-            p.coeff α.1 * ∑ i : Fin 3, (1 / 3 : ℝ) * eval (pts i) (monomial α.1 1)
+            p.coeff α.val * ∑ i : Fin 3, (1 / 3 : ℝ) * eval (pts i) (monomial α.val 1)
         = ∑ i : Fin 3, (1 / 3 : ℝ) *
-            ∑ α : BoundedDegreeIndex (Fin 1) 2, p.coeff α.1 * eval (pts i) (monomial α.1 1) := by
+            ∑ α : BoundedDegreeIndex (Fin 1) 2,
+              p.coeff α.val * eval (pts i) (monomial α.val 1) := by
           simp_rw [Finset.mul_sum]
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
       _ = ∑ i : Fin 3, (1 / 3 : ℝ) * eval (pts i) p := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           congr 1
-          calc ∑ α : BoundedDegreeIndex (Fin 1) 2, p.coeff α.1 * eval (pts i) (monomial α.1 1)
+          calc ∑ α : BoundedDegreeIndex (Fin 1) 2,
+                  p.coeff α.val * eval (pts i) (monomial α.val 1)
               = ∑ α : BoundedDegreeIndex (Fin 1) 2,
-                  eval (pts i) (monomial α.1 (p.coeff α.1)) :=
+                  eval (pts i) (monomial α.val (p.coeff α.val)) :=
                 Finset.sum_congr rfl fun α _ ↦ by simp [eval_monomial]
             _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex (Fin 1) 2)).map sEmb,
                   eval (pts i) (monomial s (p.coeff s)) := by rw [Finset.sum_map]; rfl
@@ -1162,15 +1161,15 @@ theorem not_isFlatMomentMatrix_three_atoms_order_one :
       have hsub_det : ((momentMatrix 1 (truncatedRieszMap 1 y)).submatrix
           ![α₀, α₁] ![α₀, α₁]).det ≠ 0 := by
         have hm00 : momentMatrix 1 (truncatedRieszMap 1 y) α₀ α₀ = 1 := by
-          rw [momentMatrix_apply, show monomial (α₀.1 + α₀.1) (1 : ℝ) = 1 by simp [α₀],
+          rw [momentMatrix_apply, show monomial (α₀.val + α₀.val) (1 : ℝ) = 1 by simp [α₀],
             hrep 1 le_rfl 1 (by simp)]; norm_num
         have hm01 : momentMatrix 1 (truncatedRieszMap 1 y) α₀ α₁ = 1 := by
-          rw [momentMatrix_apply, show α₀.1 + α₁.1 = Finsupp.single 0 1 by simp [α₀, α₁],
+          rw [momentMatrix_apply, show α₀.val + α₁.val = Finsupp.single 0 1 by simp [α₀, α₁],
             ← X, hrep 1 le_rfl (X 0) (by simp)]
           simp [pts, Fin.sum_univ_three]; norm_num
         have hm11 : momentMatrix 1 (truncatedRieszMap 1 y) α₁ α₁ = 5 / 3 := by
           rw [momentMatrix_apply,
-            show monomial (α₁.1 + α₁.1) (1 : ℝ) = X 0 ^ 2 by
+            show monomial (α₁.val + α₁.val) (1 : ℝ) = X 0 ^ 2 by
               simp [α₁, X, pow_two, monomial_mul_monomial],
             hrep 1 le_rfl (X 0 ^ 2) (by simp)]
           simp [pts, Fin.sum_univ_three]; norm_num

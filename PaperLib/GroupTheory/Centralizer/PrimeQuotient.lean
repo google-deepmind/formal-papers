@@ -5,6 +5,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 import PaperLib.GroupTheory.Centralizer.Counting
 import PaperLib.GroupTheory.Centralizer.SmallCount
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SemidirectProduct
 import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 import Mathlib.GroupTheory.Sylow
@@ -36,6 +37,11 @@ order $12$, or is isomorphic to the alternating group $A_4$:
   `Group.natCard_commutator_eq_four_of_quotient_center_alternatingGroup_four`:
   CA-property when $|G / Z(G)| = 12$ and $|G'| = 4$ for $6$-centralizer groups with
   $G / Z(G) \cong A_4$.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +112,8 @@ private lemma isMulCommutative_centralizer_of_quotient_card_le {G : Type*} [Grou
       Nat.card ↥(C.map (QuotientGroup.mk' (Subgroup.center G))) :=
     (natCard_map_quotientCenter C).symm
   have hx_ZC : x_C ∈ Subgroup.center C :=
-    Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.2)
+    Subgroup.mem_center_iff.mpr fun y ↦
+      Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.property)
   have hleZ : Z_sub ≤ Subgroup.center C := fun ⟨z, _⟩ hz ↦
     Subgroup.mem_center_iff.mpr fun ⟨y, _⟩ ↦ Subtype.ext (Subgroup.mem_center_iff.mp hz y)
   let φ : C ⧸ Z_sub →* C ⧸ Subgroup.center C := QuotientGroup.map Z_sub (Subgroup.center C)
@@ -186,7 +193,7 @@ private noncomputable def semidirectProductEquivOfNormalCompl {Q : Type*} [Group
     (injective_iff_map_eq_one ψ).mpr fun ⟨n, p⟩ h1 ↦ by
       change (n : Q) * (p : Q) = 1 at h1
       have hp_eq : (p : Q) = (n : Q)⁻¹ := eq_inv_of_mul_eq_one_right h1
-      have hp_mem : (p : Q) ∈ N ⊓ P := ⟨hp_eq ▸ N.inv_mem n.2, p.2⟩
+      have hp_mem : (p : Q) ∈ N ⊓ P := ⟨hp_eq ▸ N.inv_mem n.property, p.property⟩
       rw [hinf, Subgroup.mem_bot] at hp_mem
       have hn1 : (n : Q) = 1 := by simpa [hp_mem] using h1
       exact SemidirectProduct.ext (Subtype.ext hn1) (Subtype.ext hp_mem)
@@ -261,11 +268,11 @@ theorem isCAGroup_and_hasCentralizerCount_of_natCard_quotient_center_eq_prime_mu
     have hcard_pow : Nat.card Q = p ^ 1 * q ^ 1 := by rw [pow_one, pow_one]; exact hcard
     have hfact_q : (Nat.card Q).factorization q = 1 := by
       rw [hcard_pow, Nat.factorization_mul (pow_ne_zero 1 hp.ne_zero) (pow_ne_zero 1 hq.ne_zero),
-        Finsupp.add_apply, hp.factorization_pow, Finsupp.single_eq_of_ne hlt.ne',
+        add_apply, hp.factorization_pow, Finsupp.single_eq_of_ne hlt.ne',
         hq.factorization_pow, Finsupp.single_eq_same, zero_add]
     have hfact_p : (Nat.card Q).factorization p = 1 := by
       rw [hcard_pow, Nat.factorization_mul (pow_ne_zero 1 hp.ne_zero) (pow_ne_zero 1 hq.ne_zero),
-        Finsupp.add_apply, hp.factorization_pow, Finsupp.single_eq_same,
+        add_apply, hp.factorization_pow, Finsupp.single_eq_same,
         hq.factorization_pow, Finsupp.single_eq_of_ne hlt.ne, add_zero]
     have hSq_card : Nat.card ↥(Sq : Subgroup Q) = q := by
       simpa [hfact_q] using Sq.card_eq_multiplicity
@@ -454,7 +461,7 @@ theorem isCAGroup_of_natCard_quotient_center_eq_prime_cube {G : Type*} [Group G]
     let Z_sub := (Subgroup.center G).subgroupOf C
     have hx_ZC : x_C ∈ Subgroup.center C :=
       Subgroup.mem_center_iff.mpr fun y ↦
-        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.2)
+        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.property)
     have hleZ : Z_sub ≤ Subgroup.center C := fun ⟨z, _⟩ hz ↦
       Subgroup.mem_center_iff.mpr fun ⟨y, _⟩ ↦ Subtype.ext (Subgroup.mem_center_iff.mp hz y)
     let φ : C ⧸ Z_sub →* C ⧸ Subgroup.center C := QuotientGroup.map Z_sub (Subgroup.center C)
@@ -507,15 +514,15 @@ theorem hasCentralizerCount_of_natCard_quotient_center_eq_prime_cube {G : Type*}
   have hprop_fin : propCent.Finite := hcent_fin.sdiff
   let _ : Fintype propCent := hprop_fin.fintype
   have hprop_witness : ∀ C : propCent,
-      ∃ x : G, x ∉ Subgroup.center G ∧ Subgroup.centralizer {x} = C.1 := by
+      ∃ x : G, x ∉ Subgroup.center G ∧ Subgroup.centralizer {x} = C.val := by
     rintro ⟨C, ⟨x, hx⟩, hne⟩
     exact ⟨x, fun hz ↦ hne (hx ▸ Subgroup.centralizer_eq_top_iff_subset.mpr
       (Set.singleton_subset_iff.mpr hz)), hx⟩
   have hCbar_dichot : ∀ C : propCent,
-      Nat.card ↥(C.1.map π) = p ∨ Nat.card ↥(C.1.map π) = p ^ 2 := fun C ↦ by
+      Nat.card ↥(C.val.map π) = p ∨ Nat.card ↥(C.val.map π) = p ^ 2 := fun C ↦ by
     obtain ⟨x, hxZ, hxC⟩ := hprop_witness C
-    have hmem_qcent : C.1.map π ∈ quotientCentSet G :=
-      mem_quotientCentSet_iff.mpr ⟨C.1, C.2.1, C.2.2, rfl⟩
+    have hmem_qcent : C.val.map π ∈ quotientCentSet G :=
+      mem_quotientCentSet_iff.mpr ⟨C.val, C.property.1, C.property.2, rfl⟩
     obtain ⟨hge2, hlt, hdvd⟩ := card_bounds_of_mem_quotientCentSet hmem_qcent
     rw [hcard] at hlt hdvd
     obtain ⟨k, hk_le, hk_eq⟩ := (Nat.dvd_prime_pow hp).mp hdvd
@@ -526,7 +533,7 @@ theorem hasCentralizerCount_of_natCard_quotient_center_eq_prime_cube {G : Type*}
     interval_cases k
     · exact Or.inl (hk_eq.trans (pow_one p))
     · exact Or.inr hk_eq
-  let fib (C : propCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.1.map π ∧ q ≠ 1
+  let fib (C : propCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.val.map π ∧ q ≠ 1
   have hfib_disj : Set.PairwiseDisjoint (Finset.univ : Finset propCent) fib :=
     fun C₁ _ C₂ _ hne ↦ Finset.disjoint_left.mpr fun q hq₁ hq₂ ↦ by
       obtain ⟨hqC₁, hq1⟩ := (Finset.mem_filter.mp hq₁).2
@@ -561,29 +568,29 @@ theorem hasCentralizerCount_of_natCard_quotient_center_eq_prime_cube {G : Type*}
     ext C; simp only [propCent, Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
     exact ⟨fun h ↦ or_iff_not_imp_left.mpr fun hne ↦ ⟨h, hne⟩,
       fun h ↦ h.elim (· ▸ top_mem_centSet) And.left⟩
-  by_cases hex_sq : ∃ C₀ : propCent, Nat.card ↥(C₀.1.map π) = p ^ 2
+  by_cases hex_sq : ∃ C₀ : propCent, Nat.card ↥(C₀.val.map π) = p ^ 2
   · left
     obtain ⟨C₀, hC₀⟩ := hex_sq
-    have hunique : ∀ C : propCent, C ≠ C₀ → Nat.card ↥(C.1.map π) = p := fun C hne ↦ by
+    have hunique : ∀ C : propCent, C ≠ C₀ → Nat.card ↥(C.val.map π) = p := fun C hne ↦ by
       rcases hCbar_dichot C with hp_eq | hsq_eq
       · exact hp_eq
       · exfalso
-        have hdisj_inf : (C.1.map π) ⊓ (C₀.1.map π) = ⊥ :=
+        have hdisj_inf : (C.val.map π) ⊓ (C₀.val.map π) = ⊥ :=
           le_bot_iff.mp fun q ⟨hq₁, hq₂⟩ ↦ by
             by_contra hq1
             exact Finset.disjoint_left.mp (hfib_disj (Finset.mem_univ C) (Finset.mem_univ C₀) hne)
               (Finset.mem_filter.mpr ⟨Finset.mem_univ q, hq₁, hq1⟩)
               (Finset.mem_filter.mpr ⟨Finset.mem_univ q, hq₂, hq1⟩)
-        let fprod : ↥(C.1.map π) × ↥(C₀.1.map π) → Q := fun uv ↦ uv.1.1 * uv.2.1
+        let fprod : ↥(C.val.map π) × ↥(C₀.val.map π) → Q := fun uv ↦ uv.1.val * uv.2.val
         have hfinj : Function.Injective fprod := fun ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ heq ↦ by
           change (u₁ : Q) * v₁ = (u₂ : Q) * v₂ at heq
           have hu_eq : (u₂ : Q)⁻¹ * u₁ = v₂ * (v₁ : Q)⁻¹ := by
             calc (u₂ : Q)⁻¹ * u₁ = (u₂ : Q)⁻¹ * (u₁ * v₁) * (v₁ : Q)⁻¹ := by group
               _ = (u₂ : Q)⁻¹ * (u₂ * v₂) * (v₁ : Q)⁻¹ := by rw [heq]
               _ = v₂ * (v₁ : Q)⁻¹ := by group
-          have hmem_inf : (u₂ : Q)⁻¹ * u₁ ∈ (C.1.map π) ⊓ (C₀.1.map π) :=
-            ⟨(C.1.map π).mul_mem ((C.1.map π).inv_mem u₂.2) u₁.2,
-              hu_eq ▸ (C₀.1.map π).mul_mem v₂.2 ((C₀.1.map π).inv_mem v₁.2)⟩
+          have hmem_inf : (u₂ : Q)⁻¹ * u₁ ∈ (C.val.map π) ⊓ (C₀.val.map π) :=
+            ⟨(C.val.map π).mul_mem ((C.val.map π).inv_mem u₂.property) u₁.property,
+              hu_eq ▸ (C₀.val.map π).mul_mem v₂.property ((C₀.val.map π).inv_mem v₁.property)⟩
           rw [hdisj_inf, Subgroup.mem_bot] at hmem_inf
           have hu12 : u₁ = u₂ := Subtype.ext (inv_mul_eq_one.mp hmem_inf).symm
           subst hu12; exact Prod.ext rfl (Subtype.ext (mul_left_cancel heq))
@@ -621,7 +628,7 @@ theorem hasCentralizerCount_of_natCard_quotient_center_eq_prime_cube {G : Type*}
         Nat.card_eq_fintype_card, hprop_card]
     obtain ⟨H, instH, hfinH, hiso⟩ := exists_finite_isIsoclinic_of_finite_centSet hcent_fin
     obtain ⟨eIso⟩ := (isIsoclinic_iff _ _).mp hiso
-    let A₀ : Subgroup Q := C₀.1.map π
+    let A₀ : Subgroup Q := C₀.val.map π
     have hA₀_idx : A₀.index = p := by
       have hmul := A₀.card_mul_index; rw [hC₀, hcard] at hmul
       exact Nat.mul_left_cancel (pow_pos hp.pos 2) (hmul.trans (by ring))
@@ -647,7 +654,7 @@ theorem hasCentralizerCount_of_natCard_quotient_center_eq_prime_cube {G : Type*}
     have : Fact p.Prime := ⟨hp⟩
     have hQNH_cyc : IsCyclic ((H ⧸ Subgroup.center H) ⧸ N_H) := isCyclic_of_prime_card hQNH_card
     obtain ⟨x₀, hx₀Z, hx₀C⟩ := hprop_witness C₀
-    let C₀_cent : centSet G := ⟨C₀.1, C₀.2.1⟩
+    let C₀_cent : centSet G := ⟨C₀.val, C₀.property.1⟩
     have hK_comm : IsMulCommutative ↥(N_H.comap (QuotientGroup.mk' (Subgroup.center H))) := by
       rw [(Isoclinism.coe_centSetOrderIso_apply eIso C₀_cent).symm]
       exact (eIso.isMulCommutative_centSetOrderIso_iff C₀_cent).mpr (hx₀C ▸ hCA x₀ hx₀Z)
@@ -752,15 +759,15 @@ theorem natCard_commutator_eq_four_of_quotient_center_alternatingGroup_four
       rw [Nat.card_congr eKZ.toEquiv, hK_map, hNH_card]; rfl
     have hcntK := (isCAGroup_and_hasCentralizerCount_of_natCard_quotient_center_eq_prime_sq
       Nat.prime_two hKZ_card).2
-    have hwitK : ∀ D : centSet K, ∃ k : K, Subgroup.centralizer ({k} : Set K) = D.1 :=
-      fun D ↦ mem_centSet_iff.mp D.2
+    have hwitK : ∀ D : centSet K, ∃ k : K, Subgroup.centralizer ({k} : Set K) = D.val :=
+      fun D ↦ mem_centSet_iff.mp D.property
     let fK : centSet K → Subgroup H := fun D ↦
       Subgroup.centralizer ({((hwitK D).choose : H)} : Set H)
     have hfK_sub : Set.range fK ⊆ centSetIn H K := by
-      rintro _ ⟨D, rfl⟩; exact ⟨(hwitK D).choose, ((hwitK D).choose).2, rfl⟩
+      rintro _ ⟨D, rfl⟩; exact ⟨(hwitK D).choose, ((hwitK D).choose).property, rfl⟩
     have hfK_inj : Function.Injective fK := fun D₁ D₂ heq ↦ Subtype.ext <| by
       have hsub := congrArg (fun C : Subgroup H ↦ C.subgroupOf K) heq
-      have hsub_eq : ∀ D : centSet K, (fK D).subgroupOf K = D.1 := fun D ↦ by
+      have hsub_eq : ∀ D : centSet K, (fK D).subgroupOf K = D.val := fun D ↦ by
         refine (?_ : (fK D).subgroupOf K =
           Subgroup.centralizer ({(hwitK D).choose} : Set K)).trans (hwitK D).choose_spec
         ext k; simp [fK, Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff]

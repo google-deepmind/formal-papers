@@ -3,7 +3,13 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Normed Riesz Spaces, Abstract M- and L-Norms, and Solid Norm Calculus
@@ -33,6 +39,12 @@ unit-ball operator norm formula for continuous positive linear operators.
   `ContinuousLinearMap.bddAbove_norm_image_nonneg_closedBall`,
   `ContinuousLinearMap.opNorm_eq_sSup_nonneg_closedBall`: positive unit-ball operator norm
   realization for continuous positive linear operators.
+
+## References
+
+* Roger Arnau, Jose M. Calabuig, Ezgi Erdoğan, Enrique A. Sánchez Pérez, *Approximation of
+  almost diagonal non-linear maps by lattice Lipschitz operators*, arXiv:2307.00927 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

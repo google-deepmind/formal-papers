@@ -25,6 +25,12 @@ root decomposition (`ProbabilityTheory.branchSplitRoot`), depth-truncated popula
   `ProbabilityTheory.map_eval_fst_continuousBranchingMeasure`.
 - `ProbabilityTheory.branchAliveCountLe`, `ProbabilityTheory.continuousBranchingCountENN`,
   `ProbabilityTheory.continuousBranchingCount` (with monotonicity and measurability APIs).
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,11 +125,12 @@ private lemma map_consPi_prod_infinitePi {α : Type*} [MeasurableSpace α] (ρ :
     | cons i u =>
       have hw' := Finset.mem_erase.mpr ⟨List.cons_ne_nil i u, hw⟩
       exact hg i (Finset.mem_image.mpr ⟨i :: u, hw', rfl⟩) u (hJ.mpr hw')
-  rw [Measure.map_apply measurable_consPi (MeasurableSet.pi s.countable_toSet fun u _ ↦ ht u),
+  rw [Measure.map_apply measurable_consPi (MeasurableSet.pi s.countable_toSet ht),
     hpre, Measure.prod_prod, Measure.infinitePi_pi _ fun i _ ↦
-      MeasurableSet.pi (J i).countable_toSet fun u _ ↦ ht (i :: u),
-    Finset.prod_congr rfl fun i _ ↦ Measure.infinitePi_pi (fun _ : List ℕ ↦ ρ) fun u _ ↦
-      ht (i :: u)]
+      MeasurableSet.pi (J i).countable_toSet fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu)),
+    Finset.prod_congr rfl fun i _ ↦ Measure.infinitePi_pi (fun _ : List ℕ ↦ ρ) fun u hu ↦
+      ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))]
   have hU : sC = I.biUnion fun i ↦ (J i).image (fun u ↦ i :: u) := by
     ext w; simp only [Finset.mem_biUnion, Finset.mem_image, hJ]
     refine ⟨fun hw ↦ ?_, fun ⟨_, _, _, hu, hw⟩ ↦ hw ▸ hu⟩
@@ -221,10 +228,9 @@ private lemma map_prod_infinitePi {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] 
         ((ht a (Finset.mem_insert_self a s)).preimage hcoord), hpre_ta] at hta
       rw [hta, Finset.prod_insert has]; simp only [μ₂, smul_apply, smul_eq_mul]; ring
   refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  rw [Measure.map_apply hψ (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+  rw [Measure.map_apply hψ (MeasurableSet.pi s.countable_toSet ht)]
   simpa using hind s ∅ (Finset.disjoint_empty_left s) (fun _ ↦ univ) (fun _ ↦ univ) t
-    (fun _ h ↦ (Finset.notMem_empty _ h).elim) (fun _ h ↦ (Finset.notMem_empty _ h).elim)
-    (fun i _ ↦ ht i)
+    (fun _ h ↦ (Finset.notMem_empty _ h).elim) (fun _ h ↦ (Finset.notMem_empty _ h).elim) ht
 
 /-- Root decomposition splitting a tree into root lifetime, offspring count, and child subtrees. -/
 def branchSplitRoot (ω : ContinuousBranchingSample) :

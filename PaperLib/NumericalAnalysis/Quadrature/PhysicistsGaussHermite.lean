@@ -72,6 +72,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   1966.
 * P. J. Davis and P. Rabinowitz, *Methods of Numerical Integration*, 2nd ed., Academic Press,
   Orlando, FL, 1984, `doi:10.1016/c2013-0-10566-1`, ISBN `9780122063602`.
+* Eddy de Leon, Caroline Lasser, *Residual-Based Time Discretization on Nonlinear Approximation
+  Manifolds: Analysis and Gaussian Applications*, arXiv:2607.15086 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

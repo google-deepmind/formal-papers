@@ -55,6 +55,11 @@ mixed graphs:
 - `MixedGraph.hermitianEigenvalues₀_zero_eq_maxDegree_iff`,
   `MixedGraph.hermitianEigenvalues₀_mixedTriangle_I_two`,
   `MixedGraph.mixedTriangle_min_eigenvalue_eq_neg_maxDegree_not_isMonostore`
+
+## References
+
+* Omar Alomari, Mohammad Abudayah, Manal Ghanem, *The $\gamma$-Signless Laplacian Adjacency
+  Matrix of Mixed Graphs*, arXiv:2205.12359 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,7 +322,7 @@ private lemma norm_exp_two_pi_I_div_three :
 
 private lemma exp_two_pi_I_div_three_pow_three :
     Complex.exp (2 * ↑Real.pi * Complex.I / 3) ^ 3 = 1 := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have heq : ((3 : ℕ) : ℂ) * (2 * ↑Real.pi * Complex.I / 3) = 2 * ↑Real.pi * Complex.I := by
     push_cast; ring
   rw [heq, Complex.exp_two_pi_mul_I]

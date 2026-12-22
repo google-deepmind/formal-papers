@@ -26,6 +26,11 @@ middle-permutation invariance, the Type-A alternating-block swap difference
   in `{a, b}` changes `inversionCount` by `v.count b + 2`.
 * `List.inversionCount_bool_witness`: positive evaluation and concrete Type-A / shift-difference
   `Bool` witnesses.
+
+## References
+
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

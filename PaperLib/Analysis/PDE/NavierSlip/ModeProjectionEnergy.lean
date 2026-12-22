@@ -50,6 +50,8 @@ functionals along global periodic Navier-slip solutions (standard Lean axioms).
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -750,7 +752,7 @@ theorem continuous_cellInner_test_of_sol {L μ : ℝ} (hL : 0 < L) {Ξ : ℝ × 
     (hφ_cont : ContinuousOn φ closedChannelStrip) :
     Continuous (fun t : Set.Ici (0 : ℝ) ↦
       ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L), ∫ x₂ in (-1 : ℝ)..1,
-        ⟪u (t.1, pt2 x₁ x₂), φ (pt2 x₁ x₂)⟫_ℝ) := by
+        ⟪u (t.val, pt2 x₁ x₂), φ (pt2 x₁ x₂)⟫_ℝ) := by
   obtain ⟨_, _, _, _, _, ⟨hH2, hcont⟩⟩ := isGlobalPeriodicNavierSlipSolution_iff.1 hsol
   let μL := volume.restrict (periodicCell L : Set E2)
   have hφ_mem (i : Fin 2) : MemLp (fun x ↦ φ x i) 2 μL :=
@@ -758,26 +760,27 @@ theorem continuous_cellInner_test_of_sol {L μ : ℝ} (hL : 0 < L) {Ξ : ℝ × 
   let gLp (i : Fin 2) : Lp ℝ 2 μL := (hφ_mem i).toLp (fun x ↦ φ x i)
   have heq : (fun t : Set.Ici (0 : ℝ) ↦
       ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L), ∫ x₂ in (-1 : ℝ)..1,
-        ⟪u (t.1, pt2 x₁ x₂), φ (pt2 x₁ x₂)⟫_ℝ) =
+        ⟪u (t.val, pt2 x₁ x₂), φ (pt2 x₁ x₂)⟫_ℝ) =
       fun t ↦ ⟪Wkp.valueL 2 (cellH2Vec L (hH2 t) 0), gLp 0⟫_ℝ +
         ⟪Wkp.valueL 2 (cellH2Vec L (hH2 t) 1), gLp 1⟫_ℝ := by
     ext t
     have hi_ae (i : Fin 2) :
-        (Wkp.value 2 (cellH2Vec L (hH2 t) i) : E2 → ℝ) =ᵐ[μL] fun x ↦ u (t.1, x) i := by
+        (Wkp.value 2 (cellH2Vec L (hH2 t) i) : E2 → ℝ) =ᵐ[μL] fun x ↦ u (t.val, x) i := by
       filter_upwards [value_sliceWkp_ae (isInChannelH2_iff.1 (hH2 t) i) 0
         (2 * Real.pi * L)] with x hx
       rw [cellH2Vec_apply, hx]
-    have hi_mul (i : Fin 2) : Integrable (fun x ↦ u (t.1, x) i * φ x i) μL :=
+    have hi_mul (i : Fin 2) : Integrable (fun x ↦ u (t.val, x) i * φ x i) μL :=
       ((Lp.memLp (Wkp.value 2 (cellH2Vec L (hH2 t) i))).ae_eq (hi_ae i)).integrable_mul
         (hφ_mem i)
-    have hi_tot : IntegrableOn (fun x ↦ ⟪u (t.1, x), φ x⟫_ℝ) (periodicCell L : Set E2) volume := by
-      have hfn : (fun x ↦ ⟪u (t.1, x), φ x⟫_ℝ) =
-          fun x ↦ u (t.1, x) 0 * φ x 0 + u (t.1, x) 1 * φ x 1 := funext fun x ↦ by
+    have hi_tot : IntegrableOn (fun x ↦ ⟪u (t.val, x), φ x⟫_ℝ)
+        (periodicCell L : Set E2) volume := by
+      have hfn : (fun x ↦ ⟪u (t.val, x), φ x⟫_ℝ) =
+          fun x ↦ u (t.val, x) 0 * φ x 0 + u (t.val, x) 1 * φ x 1 := funext fun x ↦ by
         rw [PiLp.inner_apply, Fin.sum_univ_two]; simp [mul_comm]
       rw [IntegrableOn, hfn]; exact (hi_mul 0).add (hi_mul 1)
     have hinner_eq (i : Fin 2) :
         ⟪Wkp.valueL 2 (cellH2Vec L (hH2 t) i), gLp i⟫_ℝ =
-          ∫ x in (periodicCell L : Set E2), u (t.1, x) i * φ x i := by
+          ∫ x in (periodicCell L : Set E2), u (t.val, x) i * φ x i := by
       rw [L2.inner_def, Wkp.valueL_apply 2]
       refine integral_congr_ae ?_
       filter_upwards [hi_ae i, MemLp.coeFn_toLp (hφ_mem i)] with x hx1 hx2

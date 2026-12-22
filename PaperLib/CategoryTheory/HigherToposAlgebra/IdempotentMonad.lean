@@ -3,7 +3,6 @@ module
 public import PaperLib.CategoryTheory.Monad.Idempotent.Basic
 public import PaperLib.CategoryTheory.Monad.Idempotent.ClosureOperator
 public import PaperLib.CategoryTheory.Monad.Idempotent.Comonad
-public import Mathlib.Tactic.TFAE
 public import Mathlib.CategoryTheory.Limits.VanKampen
 public import Mathlib.CategoryTheory.Monad.Types
 
@@ -42,9 +41,15 @@ localizations, and nontrivial separation witnesses (`sndTerminalMonad`, `pointed
   `CategoryTheory.Monad.exists_nontrivial_isIdempotent_monad`,
   `CategoryTheory.Monad.exists_nontrivial_not_isIdempotent_monad`:
   left-exact modal localization and non-idempotent separation witnesses.
+
+## References
+
+* Owen Lynch, Markus Lohmayer, *Directories: A Convenient and Well-Behaved Formalism for
+  Hierarchical Organization in Categorical Systems Theory*, arXiv:2504.19389 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe w' w v u
 
@@ -214,7 +219,7 @@ section SeparationWitnesses
 
 /-- The second-factor terminalization monad on `Type u × Type u`, sending `(X, Y)` to
 `(X, PUnit.{u + 1})` with unit `(𝟙 X, fun _ ↦ PUnit.unit)` and identity multiplication. -/
-def sndTerminalMonad : Monad (Type u × Type u) where
+@[expose] def sndTerminalMonad : Monad (Type u × Type u) where
   toFunctor := CategoryTheory.Prod.fst (Type u) (Type u) ⋙
     CategoryTheory.Prod.sectL (Type u) PUnit.{u + 1}
   η := { app := fun X ↦ ⟨𝟙 X.1, TypeCat.ofHom (fun _ ↦ PUnit.unit)⟩ }
@@ -343,7 +348,7 @@ theorem exists_nontrivial_isIdempotent_monad :
     not_isLocalObj_sndTerminalMonad_punit_pempty.{u}⟩
 
 /-- The pointed-extension (`Option`) monad on `Type u`, sending `X ↦ Option X`. -/
-def pointedOptionMonad : Monad (Type u) :=
+@[expose] def pointedOptionMonad : Monad (Type u) :=
   ofTypeMonad Option
 
 /-- Definitional characterization of `Monad.pointedOptionMonad`. -/

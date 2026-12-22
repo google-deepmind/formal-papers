@@ -43,6 +43,16 @@ $C_{\omega, \infty}$.
   `Paraconsistent.ComegaProvable.not_comegaProvable_and_neg_imp`,
   `Paraconsistent.ComegaNProvable.not_comegaNProvable_and_neg_imp`,
   `Paraconsistent.ComegaInftyProvable.not_comegaInftyProvable_and_neg_imp`.
+
+## References
+
+* Aldo Figallo-Orellano and Juan Sebastián Slagter (2022), Paraconsistent models of
+  Zermelo-Fraenkel set theory, arXiv:2210.08070 (originating paper omitted from all three
+  modules and JSONL annotations)
+* N. C. A. da Costa (1974), On the theory of inconsistent formal systems, Notre Dame J. Formal
+  Logic 15, 497-510 (omitted from Syntax.lean, Calculus.lean, and JSONL annotations)
+* M. M. Fidel (1977), The decidability of the calculi C_n, Rep. Math. Logic 8, 31-40 (omitted
+  from Syntax.lean, Calculus.lean, and JSONL annotations)
 -/
 
 universe u v w

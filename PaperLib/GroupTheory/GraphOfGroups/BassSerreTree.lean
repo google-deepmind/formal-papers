@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.GraphOfGroups.ReducedPath
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GTree.Basic
+public import TauCeti.GroupTheory.GraphOfGroups.BassSerre.Torsion
 
 /-!
 # The Bass–Serre Universal Covering Tree of a Graph of Groups
@@ -33,7 +34,7 @@ finite-subgroup and torsion corollaries in both `π₁(𝔸, a)` and `π₁(𝔸
   `TauCeti.GraphOfGroups.orbit_bassSerreVertex_eq_iff`,
   `TauCeti.GraphOfGroups.orbit_bassSerreDart_eq_iff`
 * `TauCeti.SerreGraph.IsTree.exists_fixed_vertex_of_finite`,
-  `TauCeti.GraphOfGroups.π₁.exists_le_range_vertexHom_of_finite`,
+  
   `TauCeti.GraphOfGroups.π₁.exists_injective_to_vertexGroup_of_finite`,
   `TauCeti.GraphOfGroups.π₁.isOfFinOrder_iff`,
   `TauCeti.GraphOfGroups.π₁.isMulTorsionFree_of_vertexGroup`,
@@ -67,12 +68,12 @@ private theorem dist_step_lt_max {Γ : SerreGraph.{u, v}} (hT : Γ.IsTree) {z₁
   · obtain rfl := Quiver.Path.eq_of_length_zero q hq0
     rw [dist_comm z₂ w, hT.isAcyclic.dist_eq_length (hp.of_comp_right Γ)]; omega
   · obtain ⟨u, f, q₁, rfl, hq_len⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp q).mp hq_pos
-    by_cases hfe : f.1 = Γ.rev e.1
-    · have hu : u = z₁ := by rw [← f.2.2, hfe, Γ.tgt_rev, e.2.1]
+    by_cases hfe : f.val = Γ.rev e.val
+    · have hu : u = z₁ := by rw [← f.property.2, hfe, Γ.tgt_rev, e.property.1]
       subst hu; obtain rfl : f = Quiver.reverse e := Subtype.ext (hfe.trans (Γ.reverse_val e).symm)
-      have hnot_head : ∀ g ∈ (Path.darts Γ q₁).head?, g ≠ e.1 := fun g hg ↦ by
+      have hnot_head : ∀ g ∈ (Path.darts Γ q₁).head?, g ≠ e.val := fun g hg ↦ by
         have hcond := ((Path.isReduced_comp_iff Γ (Quiver.reverse e).toPath q₁).mp hq).2.2
-        simpa [Γ.reverse_val, Γ.rev_rev] using hcond (Quiver.reverse e).1 (by simp) g hg
+        simpa [Γ.reverse_val, Γ.rev_rev] using hcond (Quiver.reverse e).val (by simp) g hg
       have hz₂s_red : Path.IsReduced Γ ((e.toPath.comp p').reverse.comp q₁) := by
         rw [Path.isReduced_comp_iff]
         refine ⟨(Path.isReduced_reverse Γ _).mpr hp, hq.of_comp_right Γ, fun d hd g hg ↦ ?_⟩
@@ -152,22 +153,24 @@ theorem IsTree.exists_fixed_vertex_of_finite {Γ : SerreGraph.{u, v}} (hT : Γ.I
       by_contra hne; push Not at hne; rcases hne with ⟨hne0, hne1⟩
       obtain ⟨e₁⟩ := exists_hom_of_dist_eq_one hT (hdist_eq_one hz₁.le hz.le hne1.symm)
       obtain ⟨e₂⟩ := exists_hom_of_dist_eq_one hT (hdist_eq_one hz.le hz₀.le hne0)
-      have he1_ne : e₁.1 ≠ Γ.rev e.1 := fun hrev ↦
-        hne0 (by rw [← e₁.2.2, hrev, Γ.tgt_rev, e.2.1])
-      have he2_ne : e₂.1 ≠ Γ.rev e₁.1 := fun hrev ↦
-        hg₀ ((e₁.2.1.symm.trans (Γ.tgt_rev e₁.1).symm).trans
-          ((congrArg Γ.tgt hrev).symm.trans e₂.2.2))
+      have he1_ne : e₁.val ≠ Γ.rev e.val := fun hrev ↦
+        hne0 (by rw [← e₁.property.2, hrev, Γ.tgt_rev, e.property.1])
+      have he2_ne : e₂.val ≠ Γ.rev e₁.val := fun hrev ↦
+        hg₀ ((e₁.property.1.symm.trans (Γ.tgt_rev e₁.val).symm).trans
+          ((congrArg Γ.tgt hrev).symm.trans e₂.property.2))
       have hloop_red : Path.IsReduced Γ (((Quiver.Path.nil.cons e).cons e₁).cons e₂) := by
         rw [Path.isReduced_cons_cons, Path.isReduced_cons_cons]
         exact ⟨⟨Path.isReduced_toPath Γ e, he1_ne⟩, he2_ne⟩
       cases hT.eq_nil_of_isReduced Γ _ hloop_red
     rcases htri (ρ g₀ • z₁) ((hr_smul g₀ z₁).trans hz₁) with hswap | hfix1
     · let f_im : z₁ ⟶ z₀ :=
-        ⟨ρ g₀ • e.1, by rw [Aut.src_smul, e.2.1], by rw [Aut.tgt_smul, e.2.2, hswap]⟩
+        ⟨ρ g₀ • e.val, by rw [Aut.src_smul, e.property.1], by rw [Aut.tgt_smul, e.property.2,
+            hswap]⟩
       have huniq := hT.isAcyclic.eq_of_isReduced (Path.isReduced_toPath Γ f_im)
         (Path.isReduced_toPath Γ (Quiver.reverse e))
-      have hdart_eq : f_im.1 = (Quiver.reverse e).1 := by simpa using congrArg (Path.darts Γ) huniq
-      exact False.elim (h_no_inv g₀ e.1 (hdart_eq.trans (Γ.reverse_val e)))
+      have hdart_eq : f_im.val = (Quiver.reverse e).val := by
+          simpa using congrArg (Path.darts Γ) huniq
+      exact False.elim (h_no_inv g₀ e.val (hdart_eq.trans (Γ.reverse_val e)))
     · exact False.elim (hg₀ ((ρ g₀).equivV.injective hfix1))
 
 end FiniteFixedPoint
@@ -253,9 +256,11 @@ vertices are right `A_v`-cosets of `𝔸`-paths from `a` to `v`, darts are right
         cast (congrArg (fun d ↦ 𝔸.Path ⟨a⟩ ⟨Γ.src d⟩) he)
           ((p.cons (.dart (revDartArrow e))).cons (.dart f)) =
         (p.cons (.dart (revDartArrow e))).cons
-          (.dart ⟨f.1, f.2.1, f.2.2.trans (congrArg Γ.src he)⟩) := by rintro _ _ rfl _; rfl
-    rw [hcast _ _ (Γ.rev_rev e), show (⟨(revDartArrow (Γ.rev e)).1, (revDartArrow (Γ.rev e)).2.1,
-      (revDartArrow (Γ.rev e)).2.2.trans (congrArg Γ.src (Γ.rev_rev e))⟩ :
+          (.dart ⟨f.val, f.property.1, f.property.2.trans (congrArg Γ.src he)⟩) := by
+              rintro _ _ rfl _; rfl
+    rw [hcast _ _ (Γ.rev_rev e), show (⟨(revDartArrow (Γ.rev e)).val, (revDartArrow
+        (Γ.rev e)).property.1,
+      (revDartArrow (Γ.rev e)).property.2.trans (congrArg Γ.src (Γ.rev_rev e))⟩ :
         Γ.src (Γ.rev e) ⟶ Γ.src e) = Quiver.reverse (revDartArrow e) from
       Subtype.ext (Γ.reverse_val (revDartArrow e)).symm]
     exact (Path.Homotopic.dart_reverse p (revDartArrow e)).symm
@@ -439,14 +444,14 @@ private noncomputable def normalTailOfVertex {a : Γ.V} (x : (𝔸.bassSerrePath
 noncomputable def bassSerreVertexEquivNormalTail (a : Γ.V) :
     (𝔸.bassSerrePathGraph a).V ≃ Σ v : Γ.V, NormalTail hS a v where
   toFun x := ⟨x.vertex, normalTailOfVertex hS x⟩
-  invFun y := 𝔸.bassSerreVertexMk a y.2.1.toPath.reverse
+  invFun y := 𝔸.bassSerreVertexMk a y.2.val.toPath.reverse
   left_inv x := by
     induction x using bassSerreVertex_induction_on with | @h v p =>
-    change 𝔸.bassSerreVertexMk a (hS.toNormalWord p.reverse).2.1.toPath.reverse =
+    change 𝔸.bassSerreVertexMk a (hS.toNormalWord p.reverse).2.val.toPath.reverse =
       𝔸.bassSerreVertexMk a p
     rw [bassSerreVertexMk_eq_iff_same]
     let k := (hS.toNormalWord p.reverse).1; let t := (hS.toNormalWord p.reverse).2
-    have hnf : Path.Homotopic ((Path.ofVertex k).comp t.1.toPath).reverse p :=
+    have hnf : Path.Homotopic ((Path.ofVertex k).comp t.val.toPath).reverse p :=
       (hS.toPath_toNormalWord_homotopic p.reverse).reverse.trans
         (by rw [Quiver.Path.reverse_reverse]; exact .refl _)
     rw [Quiver.Path.reverse_comp, Path.reverse_ofVertex, Path.comp_ofVertex] at hnf
@@ -454,7 +459,7 @@ noncomputable def bassSerreVertexEquivNormalTail (a : Γ.V) :
       (by rw [← inv_mul_cancel k]; exact (Path.Homotopic.mul _ k⁻¹ k).symm)).trans
       (hnf.cons (.vertex k))⟩
   right_inv := fun ⟨v, t⟩ ↦ by
-    change (⟨v, (hS.toNormalWord t.1.toPath.reverse.reverse).2⟩ : Σ u : Γ.V, NormalTail hS a u) =
+    change (⟨v, (hS.toNormalWord t.val.toPath.reverse.reverse).2⟩ : Σ u : Γ.V, NormalTail hS a u) =
       ⟨v, t⟩
     rw [Quiver.Path.reverse_reverse]
     have hnf := hS.toNormalWord_toPath (1, t)
@@ -470,7 +475,7 @@ noncomputable def bassSerreVertexEquivNormalTail (a : Γ.V) :
 @[simp, grind =] theorem bassSerreVertexEquivNormalTail_symm_apply {a v : Γ.V}
     (t : NormalTail hS a v) :
     (𝔸.bassSerreVertexEquivNormalTail hS a).symm ⟨v, t⟩ =
-      𝔸.bassSerreVertexMk a t.1.toPath.reverse := (rfl)
+      𝔸.bassSerreVertexMk a t.val.toPath.reverse := (rfl)
 
 end BassSerreNormalTail
 
@@ -502,7 +507,7 @@ theorem bassSerreGraph_connected : (𝔸.bassSerrePathGraph a).Connected := by
       exact ⟨P.cons ((𝔸.bassSerrePathGraph a).dart (𝔸.bassSerreDartMk a e r))⟩
 
 private noncomputable def normalTailLen (x : (𝔸.bassSerrePathGraph a).V) : ℕ :=
-  (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).1.dartLength
+  (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).val.dartLength
 
 private theorem normalTailLen_mk {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) :
     normalTailLen 𝔸 a (𝔸.bassSerreVertexMk a p) =
@@ -520,26 +525,27 @@ private theorem toNormalWord_tgt_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src 
 private noncomputable def parentDartAux {v : Γ.V} :
     RawTail 𝔸 a v → Option (𝔸.bassSerrePathGraph a).E
   | .nil => none
-  | .cons e' s' t' => some (𝔸.bassSerreDartMk a e'.1
-      (cast (congrArg (fun u ↦ 𝔸.Path ⟨a⟩ ⟨u⟩) e'.2.1.symm) (RawTail.cons e' s' t').toPath.reverse))
+  | .cons e' s' t' => some (𝔸.bassSerreDartMk a e'.val
+      (cast (congrArg (fun u ↦ 𝔸.Path ⟨a⟩ ⟨u⟩) e'.property.1.symm)
+          (RawTail.cons e' s' t').toPath.reverse))
 
 private noncomputable def parentDart (x : (𝔸.bassSerrePathGraph a).V) :
     Option (𝔸.bassSerrePathGraph a).E :=
-  parentDartAux 𝔸 a (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).1
+  parentDartAux 𝔸 a (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).val
 
 private theorem actDart_cons_dartLength {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
     (hS : 𝔸.IsRightTransversal S) {e : Γ.E} {b' : Γ.V} (e' : Γ.src e ⟶ b')
     (s' : 𝔸.vertexGroup b') (t' : RawTail 𝔸 a b') (ht : (RawTail.cons e' s' t').IsNormal hS)
     (g : 𝔸.vertexGroup (Γ.src e)) :
-    (e'.1 = e ∧ hS.cosetRep (Quiver.reverse (Γ.dart e)) g = 1 ∧
+    (e'.val = e ∧ hS.cosetRep (Quiver.reverse (Γ.dart e)) g = 1 ∧
         (hS.actDart (Quiver.reverse (Γ.dart e)) (g, ⟨.cons e' s' t', ht⟩)).dartLength =
           t'.dartLength) ∨
       (hS.actDart (Quiver.reverse (Γ.dart e)) (g, ⟨.cons e' s' t', ht⟩)).dartLength =
         (RawTail.cons e' s' t').dartLength + 1 := by
   let f := Quiver.reverse (Γ.dart e)
-  by_cases h : e'.1 = Γ.rev f.1 ∧ hS.cosetRep f g = 1
-  · have he : e'.1 = e := by have := h.1; rwa [Γ.reverse_val, Γ.dart_val, Γ.rev_rev] at this
-    obtain rfl : b' = Γ.tgt e := by rw [← e'.2.2, he]
+  by_cases h : e'.val = Γ.rev f.val ∧ hS.cosetRep f g = 1
+  · have he : e'.val = e := by have := h.1; rwa [Γ.reverse_val, Γ.dart_val, Γ.rev_rev] at this
+    obtain rfl : b' = Γ.tgt e := by rw [← e'.property.2, he]
     refine Or.inl ⟨he, h.2, by
       rw [hS.actDart_cons_pos f g e' s' t' ht h, CosetNormalWord.dartLength_mk]⟩
   · rw [hS.actDart_cons_neg f g e' s' t' ht h, CosetNormalWord.dartLength_mk,
@@ -571,7 +577,7 @@ private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerrePathGraph a).E)
     toNormalWord_tgt_mk] at hlt
   rw [bassSerreGraph_src_mk]
   change some (𝔸.bassSerreDartMk a e p) =
-    parentDartAux 𝔸 a (𝔸.isRightTransversal_defaultRightTransversal.toNormalWord p.reverse).2.1
+    parentDartAux 𝔸 a (𝔸.isRightTransversal_defaultRightTransversal.toNormalWord p.reverse).2.val
   set hS := 𝔸.isRightTransversal_defaultRightTransversal
   generalize hnf : hS.toNormalWord p.reverse = nw at hlt ⊢
   rcases nw with ⟨g, ⟨_ | @⟨_, b', e', s', t'⟩, ht⟩⟩
@@ -584,7 +590,7 @@ private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerrePathGraph a).E)
       obtain rfl : hs₀ = rfl := Subsingleton.elim _ _
       obtain ⟨c₀, hc₀⟩ := (hS.cosetRep_eq_one_iff (Quiver.reverse (Γ.dart e₀)) g).mp hrep
       rw [𝔸.ωHom_reverse, 𝔸.αHom_dart] at hc₀
-      have hgeom : Γ.toGeomEdge (Quiver.reverse (Γ.dart e₀)).1 = Γ.toGeomEdge e₀ := by
+      have hgeom : Γ.toGeomEdge (Quiver.reverse (Γ.dart e₀)).val = Γ.toGeomEdge e₀ := by
         rw [Γ.reverse_val, Γ.dart_val, Γ.toGeomEdge_rev]
       let c₁ : 𝔸.edgeGroup (Γ.toGeomEdge e₀) := MulEquiv.cast (M := 𝔸.edgeGroup) hgeom c₀
       have hg_eq : g = 𝔸.α e₀ c₁ := by
@@ -626,12 +632,14 @@ private theorem end_len_gt_of_first_increasing :
   | 0, _, _, _, _, P, hlen, _, hxy => Quiver.Path.eq_of_length_zero P hlen ▸ hxy
   | n + 1, _, y, _, e, P, hlen, hred, hxy => by
     obtain ⟨w, f, P', rfl, hP'_len⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp P).mp (by omega)
-    have hf_ne : f.1 ≠ (𝔸.bassSerrePathGraph a).rev e.1 :=
+    have hf_ne : f.val ≠ (𝔸.bassSerrePathGraph a).rev e.val :=
       ((SerreGraph.Path.isReduced_comp_iff (𝔸.bassSerrePathGraph a) e.toPath _).mp hred).2.2
-        e.1 (by simp) f.1 (by rw [SerreGraph.Path.darts_comp, SerreGraph.Path.darts_toPath]; simp)
+        e.val (by simp) f.val
+            (by rw [SerreGraph.Path.darts_comp, SerreGraph.Path.darts_toPath]; simp)
     have hyw : normalTailLen 𝔸 a y < normalTailLen 𝔸 a w := by
-      simpa only [f.2.1, f.2.2] using step_increasing_of_reduced 𝔸 a (e.2.2.trans f.2.1.symm)
-        hf_ne (by rwa [e.2.1, e.2.2])
+      simpa only [f.property.1, f.property.2] using step_increasing_of_reduced 𝔸 a
+          (e.property.2.trans f.property.1.symm)
+        hf_ne (by rwa [e.property.1, e.property.2])
     exact hxy.trans (end_len_gt_of_first_increasing n f P' (by omega)
       (hred.of_comp_right (𝔸.bassSerrePathGraph a)) hyw)
 
@@ -648,34 +656,35 @@ theorem bassSerreGraph_isAcyclic : (𝔸.bassSerrePathGraph a).IsAcyclic := by
     · exact Quiver.Path.eq_nil_of_length_zero P h0
     · exfalso
       obtain ⟨v, e, Q, rfl, hQ_len⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp P).mp hpos
-      rcases step_dart_dichotomy 𝔸 a e.1 with hup | hdown
-      · rw [e.2.1, e.2.2] at hup
+      rcases step_dart_dichotomy 𝔸 a e.val with hup | hdown
+      · rw [e.property.1, e.property.2] at hup
         exact Nat.lt_irrefl _ (end_len_gt_of_first_increasing 𝔸 a Q.length e Q rfl hred (by omega))
-      · rw [e.2.1, e.2.2] at hdown
+      · rw [e.property.1, e.property.2] at hdown
         rcases eq_or_ne Q.length 0 with hQ0 | hQ_pos
         · obtain rfl := Quiver.Path.eq_of_length_zero Q hQ0; omega
         · obtain ⟨w, Q', f, rfl⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons Q).mp hQ_pos
-          rcases step_dart_dichotomy 𝔸 a ((𝔸.bassSerrePathGraph a).rev f.1) with hf_up | hf_down
+          rcases step_dart_dichotomy 𝔸 a ((𝔸.bassSerrePathGraph a).rev f.val) with hf_up | hf_down
           · have hrev_red : SerreGraph.Path.IsReduced (𝔸.bassSerrePathGraph a)
                 ((e.toPath.comp (Q'.cons f)).reverse) :=
               (SerreGraph.Path.isReduced_reverse (𝔸.bassSerrePathGraph a) _).mpr hred
             rw [Quiver.Path.reverse_comp, Quiver.Path.reverse, Quiver.Path.comp_assoc] at hrev_red
             rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev,
-              f.2.2, f.2.1] at hf_up
+              f.property.2, f.property.1] at hf_up
             exact Nat.lt_irrefl _ (end_len_gt_of_first_increasing 𝔸 a _ (Quiver.reverse f)
               (Q'.reverse.comp e.toPath.reverse) rfl hrev_red (by omega))
-          · rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev, f.2.2, f.2.1]
+          · rw [(𝔸.bassSerrePathGraph a).src_rev,
+              (𝔸.bassSerrePathGraph a).tgt_rev, f.property.2, f.property.1]
               at hf_down
-            have he_eq_revf : e.1 = (𝔸.bassSerrePathGraph a).rev f.1 :=
+            have he_eq_revf : e.val = (𝔸.bassSerrePathGraph a).rev f.val :=
               unique_decreasing_dart 𝔸 a
-                (by rw [e.2.1, (𝔸.bassSerrePathGraph a).src_rev, f.2.2])
-                (by rw [e.2.1, e.2.2]; omega)
+                (by rw [e.property.1, (𝔸.bassSerrePathGraph a).src_rev, f.property.2])
+                (by rw [e.property.1, e.property.2]; omega)
                 (by
                   rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev,
-                    f.2.2, f.2.1]
+                    f.property.2, f.property.1]
                   omega)
             obtain rfl : w = v := by
-              rw [← f.2.1, ← (𝔸.bassSerrePathGraph a).tgt_rev, ← he_eq_revf, e.2.2]
+              rw [← f.property.1, ← (𝔸.bassSerrePathGraph a).tgt_rev, ← he_eq_revf, e.property.2]
             rcases eq_or_ne Q'.length 0 with hQ'0 | hQ'_pos
             · obtain rfl := Quiver.Path.eq_nil_of_length_zero Q' hQ'0
               exact ((SerreGraph.Path.isReduced_cons_cons (𝔸.bassSerrePathGraph a) .nil e f).mp
@@ -913,18 +922,6 @@ namespace π₁
 section FiniteSubgroups
 variable {Γ : SerreGraph.{u, v}} {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {a : Γ.V}
 
-/-- **Serre's Finite Subgroup Theorem for Graphs of Groups**: every finite subgroup
-`H ≤ π₁(𝔸, a)` is contained in `(π₁.vertexHom p).range` for some vertex `v : Γ.V` and `𝔸`-path
-`p : 𝔸.Path ⟨a⟩ ⟨v⟩`. -/
-theorem exists_le_range_vertexHom_of_finite (H : Subgroup (π₁ 𝔸 a)) [Finite H] :
-    ∃ (v : Γ.V) (p : 𝔸.Path ⟨a⟩ ⟨v⟩), H ≤ (vertexHom p).range := by
-  let ρ : H →* (𝔸.bassSerrePathGraph a).Aut := (𝔸.bassSerreToAut a).comp H.subtype
-  obtain ⟨x, hx⟩ := (𝔸.bassSerreGraph_isTree a).exists_fixed_vertex_of_finite ρ
-    fun h d ↦ 𝔸.bassSerre_no_inversion a h.1 d
-  induction x using bassSerreVertex_induction_on with | @h v p =>
-  exact ⟨v, p, fun γ hγ ↦ by
-    rw [← 𝔸.stabilizer_bassSerreVertexMk a p, MulAction.mem_stabilizer_iff]; exact hx ⟨γ, hγ⟩⟩
-
 /-- Every finite subgroup `H ≤ π₁(𝔸, a)` embeds injectively into some vertex group `A_v`. -/
 theorem exists_injective_to_vertexGroup_of_finite (H : Subgroup (π₁ 𝔸 a)) [Finite H] :
     ∃ (v : Γ.V) (φ : H →* 𝔸.vertexGroup v), Function.Injective φ :=
@@ -978,7 +975,7 @@ theorem exists_conj_le_range_of_of_finite (T : Γ.SpanningTree)
   obtain ⟨a⟩ := (Γ.connected_iff.mp (Γ.nonempty_spanningTree_iff.mp ⟨T⟩)).1
   let e := T.π₁Equivπ₁Tree a 𝔸
   let H₀ : Subgroup (π₁ 𝔸 a) := H.comap e.toMonoidHom
-  have : Finite H₀ := Finite.of_injective (fun z : H₀ ↦ (⟨e z.1, z.2⟩ : H)) fun _ _ hz ↦
+  have : Finite H₀ := Finite.of_injective (fun z : H₀ ↦ (⟨e z.val, z.property⟩ : H)) fun _ _ hz ↦
     Subtype.ext (e.injective (congrArg Subtype.val hz))
   obtain ⟨v, p, hle⟩ := π₁.exists_le_range_vertexHom_of_finite H₀
   refine ⟨v, (p.toπ₁Tree T.darts)⁻¹, fun h hh ↦ ?_⟩

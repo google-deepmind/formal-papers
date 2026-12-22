@@ -17,6 +17,12 @@ Proves the three-stage variational reduction of `PDE.seqHopfLax`, the rescaled c
 representation over `PDE.unitSimplex3`, its `T = 0` relaxed initial-trace limit, and strict
 interiority of the optimal two-stage duration `s0 + s1 < T` at `v = 0` whenever `0` is the unique
 velocity minimizer.
+
+## References
+
+* Hélène Hivert, Tino Laidin, *Numerical analysis of the large deviation regime of a kinetic
+  equation with a nonlocal Hamilton-Jacobi limit*, arXiv:2509.10323 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 noncomputable section

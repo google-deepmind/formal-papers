@@ -24,6 +24,11 @@ functions via Cayley real-polynomial pairs and a degree-bounded Bézout solver:
 * `RatFunc.exists_unitaryRatSet_imagUniformError_lt_of_separating`: existence of a strictly better
   unitary approximant in `unitaryRatSet n` whenever a polynomial `Q` of degree `≤ n + deg r.num`
   separates the extremal signs of `g(x) - ω x` on `[-1, 1]`.
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

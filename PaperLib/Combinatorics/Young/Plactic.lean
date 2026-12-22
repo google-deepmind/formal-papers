@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Plactic.Knuth
 public import PaperLib.Combinatorics.Young.SemistandardRows
 public import PaperLib.Combinatorics.Young.TableauReading
 
@@ -8,19 +9,22 @@ public import PaperLib.Combinatorics.Young.TableauReading
 
 This module defines the plactic monoid `FreeMonoid.Plactic α` over an arbitrary linearly ordered
 alphabet `α` as the monoid presented by generators `α` modulo the Knuth relations
-`FreeMonoid.KnuthRel α`. It develops the universal property, Schensted normal forms (row and column
-readings, plus bridges to `SemistandardYoungTableau` and `TauCeti.BoundedSSYT`), the commutative
-content homomorphism into `α →₀ ℕ`, functorial embeddings induced by order embeddings (including
-`Fin m ↪ Fin n ↪ ℕ`), finite-rank exhaustion of `FreeMonoid.Plactic ℕ`, and the equivalence
-between `FreeMonoid.Plactic ℕ` and the presentation by the union of all finite-rank Knuth
-relations.
+`FreeMonoid.KnuthRel α`, identifies it via the canonical monoid isomorphism
+`FreeMonoid.Plactic.toPlacticMonoidEquiv` with the canonical `Plactic.PlacticMonoid α` from
+`PaperLib.Combinatorics.Plactic.Knuth`, and develops the universal property, Schensted normal forms
+(row and column readings, plus bridges to `SemistandardYoungTableau` and `TauCeti.BoundedSSYT`),
+the commutative content homomorphism into `α →₀ ℕ`, functorial embeddings induced by order
+embeddings (including `Fin m ↪ Fin n ↪ ℕ`), finite-rank exhaustion of `FreeMonoid.Plactic ℕ`, and
+the equivalence between `FreeMonoid.Plactic ℕ` and the presentation by the union of all finite-rank
+Knuth relations.
 
 ## Main declarations
 
 * `FreeMonoid.Plactic`, `FreeMonoid.Plactic.def_eq`, `FreeMonoid.Plactic.instMonoid`,
   `FreeMonoid.Plactic.mk`, `FreeMonoid.Plactic.of`, `FreeMonoid.Plactic.lift`,
-  `FreeMonoid.Plactic.ext`, `FreeMonoid.Plactic.inductionOn`: definition, monoid structure,
-  presentation quotient maps, and universal property of the plactic monoid.
+  `FreeMonoid.Plactic.ext`, `FreeMonoid.Plactic.inductionOn`,
+  `FreeMonoid.Plactic.toPlacticMonoidEquiv`: definition, monoid structure, presentation quotient
+  maps, universal property, and canonical isomorphism with `Plactic.PlacticMonoid`.
 * `FreeMonoid.Plactic.tableauOf`, `FreeMonoid.Plactic.tableauEquiv`,
   `FreeMonoid.Plactic.existsUnique_rowReading`, `FreeMonoid.Plactic.existsUnique_colReading`,
   `FreeMonoid.Plactic.ssytEquiv`, `FreeMonoid.Plactic.boundedSSYTEquiv`: unique row- and
@@ -44,6 +48,8 @@ relations.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia of Mathematics and its
   Applications 90, Cambridge University Press (2002), Chapter 5.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Chapter 2.
+* Daniel Turaev, *Principal ideals in a plactic monoid always intersect*, arXiv:2410.11047
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,6 +170,52 @@ theorem lift_of_rel {M : Type v} [Monoid M] (f : α → M)
   · simpa only [map_mul, FreeMonoid.lift_eval_of] using h1 x y z hxy hyz
   · simpa only [map_mul, FreeMonoid.lift_eval_of] using h2 x y z hxy hyz
 
+/-- Canonical monoid isomorphism identifying `FreeMonoid.Plactic α` with the canonical
+`Plactic.PlacticMonoid α`. -/
+def toPlacticMonoidEquiv : Plactic α ≃* _root_.Plactic.PlacticMonoid α where
+  toFun x := Quotient.liftOn x
+    (fun w : FreeMonoid α => _root_.Plactic.PlacticMonoid.mk w.toList)
+    (fun _ _ huv => _root_.Plactic.PlacticMonoid.mk_eq_mk_iff.mpr
+      (KnuthRel.knuthCon_iff_knuthEquiv.mp huv))
+  invFun := _root_.Plactic.PlacticMonoid.lift (fun w : List α => mk (FreeMonoid.ofList w))
+    (fun _ _ huv => mk_eq_mk_iff.mpr
+      (KnuthRel.knuthCon_iff_knuthEquiv.mpr (by simpa using huv)))
+  left_inv x := by
+    induction x with
+    | h w =>
+      change mk (FreeMonoid.ofList w.toList) = mk w
+      simp
+  right_inv y := by
+    induction y using _root_.Plactic.PlacticMonoid.ind with
+    | _ w =>
+      change _root_.Plactic.PlacticMonoid.mk (FreeMonoid.ofList w).toList =
+        _root_.Plactic.PlacticMonoid.mk w
+      simp
+  map_mul' x y := by
+    induction x, y using FreeMonoid.Plactic.inductionOn₂ with
+    | h u v =>
+      change _root_.Plactic.PlacticMonoid.mk (u * v).toList =
+        _root_.Plactic.PlacticMonoid.mk u.toList * _root_.Plactic.PlacticMonoid.mk v.toList
+      rw [FreeMonoid.toList_mul, _root_.Plactic.PlacticMonoid.mk_append]
+
+/-- Evaluating `toPlacticMonoidEquiv` on a word representative `mk w`. -/
+@[simp]
+theorem toPlacticMonoidEquiv_mk (w : FreeMonoid α) :
+    toPlacticMonoidEquiv (mk w) = _root_.Plactic.PlacticMonoid.mk w.toList := by
+  rfl
+
+/-- Evaluating `toPlacticMonoidEquiv` on a generator `of a`. -/
+@[simp]
+theorem toPlacticMonoidEquiv_of (a : α) :
+    toPlacticMonoidEquiv (of a) = _root_.Plactic.PlacticMonoid.mk [a] := by
+  rfl
+
+/-- Evaluating `toPlacticMonoidEquiv.symm` on a word representative `Plactic.PlacticMonoid.mk w`. -/
+@[simp]
+theorem toPlacticMonoidEquiv_symm_mk (w : List α) :
+    toPlacticMonoidEquiv.symm (_root_.Plactic.PlacticMonoid.mk w) = mk (FreeMonoid.ofList w) := by
+  rfl
+
 end Presentation
 
 section NormalForms
@@ -172,63 +224,73 @@ variable {α : Type u} [LinearOrder α]
 
 /-- The canonical Schensted insertion tableau `P(x)` associated to an element `x : Plactic α`. -/
 def tableauOf (x : Plactic α) : {T : List (List α) // T.IsTableauRows} :=
-  Quotient.liftOn x
-    (fun w : FreeMonoid α =>
-      ⟨(robinsonSchensted w.toList).1, isTableauRows_robinsonSchensted_fst w.toList⟩)
-    (fun _ _ huv => Subtype.ext (robinsonSchensted_fst_eq_of_knuthCon huv))
+  _root_.Plactic.PlacticMonoid.toInsertionTableau (toPlacticMonoidEquiv x)
 
 /-- The underlying row list of `tableauOf (mk w)` is `(TauCeti.robinsonSchensted w.toList).1`. -/
 @[simp]
 theorem tableauOf_mk (w : FreeMonoid α) :
-    (tableauOf (mk w)).1 = (robinsonSchensted w.toList).1 := by
-  dsimp only [tableauOf, mk]
+    (tableauOf (mk w)).val = (robinsonSchensted w.toList).1 := by
   rfl
 
 /-- The insertion tableau of `1 : Plactic α` is empty. -/
 @[simp]
-theorem tableauOf_one : (tableauOf (1 : Plactic α)).1 = [] := by
-  rw [← map_one mk, tableauOf_mk, FreeMonoid.toList_one, robinsonSchensted_nil]
+theorem tableauOf_one : (tableauOf (1 : Plactic α)).val = [] := by
+  rw [tableauOf, map_one, _root_.Plactic.PlacticMonoid.toInsertionTableau_one]
 
 /-- The insertion tableau of a generator `of a` is the single-cell tableau `[[a]]`. -/
 @[simp]
-theorem tableauOf_of (a : α) : (tableauOf (of a)).1 = [[a]] := by
-  rw [← mk_of, tableauOf_mk, FreeMonoid.toList_of, ← rowInsertWord_nil_eq_robinsonSchensted,
-    rowInsertWord_cons, rowInsert_nil, rowInsertWord_nil]
+theorem tableauOf_of (a : α) : (tableauOf (of a)).val = [[a]] := by
+  rw [← mk_of, tableauOf_mk, FreeMonoid.toList_of]
+  exact _root_.Plactic.insertionTableau_singleton a
+
+/-- Canonical bijection between `Plactic α` and valid row-list tableaux
+`{T : List (List α) // T.IsTableauRows}`. -/
+def tableauEquiv : Plactic α ≃ {T : List (List α) // T.IsTableauRows} :=
+  toPlacticMonoidEquiv.toEquiv.trans _root_.Plactic.PlacticMonoid.equivTableauRows
+
+/-- Evaluating `Plactic.tableauEquiv` coincides with `Plactic.tableauOf`. -/
+@[simp]
+theorem tableauEquiv_apply (x : Plactic α) : tableauEquiv x = tableauOf x := by
+  rfl
+
+/-- The inverse of `Plactic.tableauEquiv` sends a tableau to the plactic class of its row
+reading. -/
+@[simp]
+theorem tableauEquiv_symm_rowReading (T : {T : List (List α) // T.IsTableauRows}) :
+    tableauEquiv.symm T = mk (FreeMonoid.ofList T.val.rowReading) := by
+  rfl
 
 /-- The plactic class of the French row reading of `tableauOf x` equals `x`. -/
 theorem mk_rowReading_tableauOf (x : Plactic α) :
-    mk (FreeMonoid.ofList (tableauOf x).1.rowReading) = x := by
-  induction x with
-  | h w => exact mk_eq_mk_iff.mpr (KnuthRel.knuthCon_rowReading_robinsonSchensted w).symm
+    mk (FreeMonoid.ofList (tableauOf x).val.rowReading) = x :=
+  tableauEquiv.symm_apply_apply x
 
 /-- The plactic class of the French column reading of `tableauOf x` equals `x`. -/
 theorem mk_colReading_tableauOf (x : Plactic α) :
-    mk (FreeMonoid.ofList (tableauOf x).1.colReading) = x := by
-  have hc : knuthCon α (FreeMonoid.ofList (tableauOf x).1.rowReading)
-      (FreeMonoid.ofList (tableauOf x).1.colReading) :=
-    knuthCon_rowReading_colReading (tableauOf x).2
+    mk (FreeMonoid.ofList (tableauOf x).val.colReading) = x := by
+  have hc : knuthCon α (FreeMonoid.ofList (tableauOf x).val.rowReading)
+      (FreeMonoid.ofList (tableauOf x).val.colReading) :=
+    knuthCon_rowReading_colReading (tableauOf x).property
   exact (mk_eq_mk_iff.mpr hc).symm.trans (mk_rowReading_tableauOf x)
 
 /-- Recovering a valid tableau from the row reading inside `Plactic α`. -/
 @[simp]
 theorem tableauOf_mk_rowReading (T : {T : List (List α) // T.IsTableauRows}) :
-    tableauOf (mk (FreeMonoid.ofList T.1.rowReading)) = T := by
-  apply Subtype.ext
-  rw [tableauOf_mk]
-  exact T.2.robinsonSchensted_rowReading
+    tableauOf (mk (FreeMonoid.ofList T.val.rowReading)) = T :=
+  tableauEquiv.apply_symm_apply T
 
 /-- Recovering a valid tableau from the column reading inside `Plactic α`. -/
 @[simp]
 theorem tableauOf_mk_colReading (T : {T : List (List α) // T.IsTableauRows}) :
-    tableauOf (mk (FreeMonoid.ofList T.1.colReading)) = T := by
+    tableauOf (mk (FreeMonoid.ofList T.val.colReading)) = T := by
   apply Subtype.ext
   rw [tableauOf_mk]
-  exact T.2.robinsonSchensted_colReading
+  exact T.property.robinsonSchensted_colReading
 
 /-- Right-multiplying `x : Plactic α` by `mk w` inserts the letters of `w.toList` into
 `tableauOf x` via Schensted row insertion. -/
 theorem tableauOf_mul_mk (x : Plactic α) (w : FreeMonoid α) :
-    (tableauOf (x * mk w)).1 = rowInsertWord (tableauOf x).1 w.toList := by
+    (tableauOf (x * mk w)).val = rowInsertWord (tableauOf x).val w.toList := by
   induction x with
   | h u =>
     rw [← map_mul mk, tableauOf_mk, tableauOf_mk, ← rowInsertWord_nil_eq_robinsonSchensted,
@@ -237,56 +299,34 @@ theorem tableauOf_mul_mk (x : Plactic α) (w : FreeMonoid α) :
 /-- Right-multiplying `x : Plactic α` by a generator `of a` performs a single Schensted row
 insertion `TauCeti.rowInsert a` on `tableauOf x`. -/
 theorem tableauOf_mul_of (x : Plactic α) (a : α) :
-    (tableauOf (x * of a)).1 = rowInsert a (tableauOf x).1 := by
+    (tableauOf (x * of a)).val = rowInsert a (tableauOf x).val := by
   rw [← mk_of, tableauOf_mul_mk, FreeMonoid.toList_of, rowInsertWord_cons, rowInsertWord_nil]
 
 /-- Multiplying two elements of `Plactic α` inserts the row reading of the right factor into the
 insertion tableau of the left factor. -/
 theorem tableauOf_mul (x y : Plactic α) :
-    (tableauOf (x * y)).1 = rowInsertWord (tableauOf x).1 (tableauOf y).1.rowReading := by
+    (tableauOf (x * y)).val = rowInsertWord (tableauOf x).val (tableauOf y).val.rowReading := by
   have hy := mk_rowReading_tableauOf y
   conv_lhs => rw [← hy]
   rw [tableauOf_mul_mk, FreeMonoid.toList_ofList]
 
-/-- Canonical bijection between `Plactic α` and valid row-list tableaux
-`{T : List (List α) // T.IsTableauRows}`. -/
-def tableauEquiv : Plactic α ≃ {T : List (List α) // T.IsTableauRows} where
-  toFun := tableauOf
-  invFun T := mk (FreeMonoid.ofList T.1.rowReading)
-  left_inv := mk_rowReading_tableauOf
-  right_inv := tableauOf_mk_rowReading
-
-/-- Evaluating `Plactic.tableauEquiv` coincides with `Plactic.tableauOf`. -/
-@[simp]
-theorem tableauEquiv_apply (x : Plactic α) : tableauEquiv x = tableauOf x := by
-  dsimp only [tableauEquiv]
-  rfl
-
-/-- The inverse of `Plactic.tableauEquiv` sends a tableau to the plactic class of its row
-reading. -/
-@[simp]
-theorem tableauEquiv_symm_rowReading (T : {T : List (List α) // T.IsTableauRows}) :
-    tableauEquiv.symm T = mk (FreeMonoid.ofList T.1.rowReading) := by
-  dsimp only [tableauEquiv]
-  rfl
-
 /-- The inverse of `Plactic.tableauEquiv` also equals the plactic class of the column reading. -/
 theorem tableauEquiv_symm_colReading (T : {T : List (List α) // T.IsTableauRows}) :
-    tableauEquiv.symm T = mk (FreeMonoid.ofList T.1.colReading) := by
+    tableauEquiv.symm T = mk (FreeMonoid.ofList T.val.colReading) := by
   rw [tableauEquiv_symm_rowReading]
-  exact mk_eq_mk_iff.mpr (knuthCon_rowReading_colReading T.2)
+  exact mk_eq_mk_iff.mpr (knuthCon_rowReading_colReading T.property)
 
 /-- Every element of `Plactic α` has a unique valid tableau whose row reading represents it. -/
 theorem existsUnique_rowReading (x : Plactic α) :
     ∃! T : {T : List (List α) // T.IsTableauRows},
-      mk (FreeMonoid.ofList T.1.rowReading) = x :=
+      mk (FreeMonoid.ofList T.val.rowReading) = x :=
   ⟨tableauOf x, mk_rowReading_tableauOf x, fun _ h => by
     rw [← h, tableauOf_mk_rowReading]⟩
 
 /-- Every element of `Plactic α` has a unique valid tableau whose column reading represents it. -/
 theorem existsUnique_colReading (x : Plactic α) :
     ∃! T : {T : List (List α) // T.IsTableauRows},
-      mk (FreeMonoid.ofList T.1.colReading) = x :=
+      mk (FreeMonoid.ofList T.val.colReading) = x :=
   ⟨tableauOf x, mk_colReading_tableauOf x, fun _ h => by
     rw [← h, tableauOf_mk_colReading]⟩
 
@@ -352,11 +392,11 @@ theorem content_mk_apply (w : FreeMonoid α) (a : α) :
   | nil => simp
   | cons b l ih =>
     change content (of b * mk (FreeMonoid.ofList l)) a = (b :: l).count a
-    rw [content_mul, Finsupp.add_apply, content_of, ih, List.count_cons, Finsupp.single_apply]
+    rw [content_mul, add_apply, content_of, ih, List.count_cons, Finsupp.single_apply]
     by_cases hba : b = a
     · subst hba
       simp [Nat.add_comm]
-    · simp [hba]
+    · simp [hba, Ne.symm hba]
 
 /-- Two words in `FreeMonoid α` have equal plactic content if and only if they are permutations
 of one another. -/
@@ -372,122 +412,85 @@ theorem content_ssytEquiv (x : Plactic ℕ) : (ssytEquiv x).2.content = content 
   ext a
   change (List.tableauRowsEquivSSYT (tableauOf x)).2.content a = content x a
   rw [List.count_flatten_tableauRowsEquivSSYT]
-  have hperm : (tableauOf x).1.flatten.Perm ((tableauOf x).1.rowReading) :=
-    (List.rowReading_perm_flatten (tableauOf x).1).symm
-  rw [hperm.count_eq, ← content_mk_apply (FreeMonoid.ofList (tableauOf x).1.rowReading) a,
+  have hperm : (tableauOf x).val.flatten.Perm ((tableauOf x).val.rowReading) :=
+    (List.rowReading_perm_flatten (tableauOf x).val).symm
+  rw [hperm.count_eq, ← content_mk_apply (FreeMonoid.ofList (tableauOf x).val.rowReading) a,
     mk_rowReading_tableauOf]
 
 /-- For `x : Plactic (Fin n)`, the `SemistandardYoungTableau.content` of `boundedSSYTEquiv n x` at
 `i.val` equals `Plactic.content x i`. -/
 theorem content_boundedSSYTEquiv (n : ℕ) (x : Plactic (Fin n)) (i : Fin n) :
-    (boundedSSYTEquiv n x).2.1.content i.val = content x i := by
+    (boundedSSYTEquiv n x).2.val.content i.val = content x i := by
   classical
   rw [SemistandardYoungTableau.content_apply]
-  have hfst : (boundedSSYTEquiv n x).1 = (tableauOf x).1.tableauShape (tableauOf x).2 := by
+  have hfst : (boundedSSYTEquiv n x).1 = (tableauOf x).val.tableauShape (tableauOf x).property := by
     change (List.tableauRowsEquivBoundedSSYT n (tableauOf x)).1 = _
     exact List.tableauRowsEquivBoundedSSYT_fst n (tableauOf x)
   let Tnat : {T : List (List ℕ) // T.IsTableauRows} :=
-    ⟨(tableauOf x).1.map (List.map Fin.val),
-      (tableauOf x).2.map_orderEmbedding (OrderEmbedding.ofStrictMono Fin.val Fin.val_strictMono)⟩
+    ⟨(tableauOf x).val.map (List.map Fin.val),
+      (tableauOf x).property.map_orderEmbedding
+        (OrderEmbedding.ofStrictMono Fin.val Fin.val_strictMono)⟩
   have hcnt := List.count_flatten_tableauRowsEquivSSYT Tnat i.val
   rw [SemistandardYoungTableau.content_apply] at hcnt
-  have hshape_eq : (tableauOf x).1.tableauShape (tableauOf x).2 = Tnat.1.tableauShape Tnat.2 := by
+  have hshape_eq : (tableauOf x).val.tableauShape (tableauOf x).property =
+      Tnat.val.tableauShape Tnat.property := by
     apply YoungDiagram.rowLen_injective
     funext r
     rw [← YoungDiagram.getD_rowLens, ← YoungDiagram.getD_rowLens,
       List.rowLens_tableauShape, List.rowLens_tableauShape]
-    by_cases hr : r < (tableauOf x).1.length
+    by_cases hr : r < (tableauOf x).val.length
     · rw [List.getD_eq_getElem _ _ (by simp [hr]),
         List.getD_eq_getElem _ _ (by simp [Tnat, hr]),
         List.getElem_map, List.getElem_map]
       simp [Tnat]
-    · have hrle : (tableauOf x).1.length ≤ r := Nat.le_of_not_lt hr
+    · have hrle : (tableauOf x).val.length ≤ r := Nat.le_of_not_lt hr
       rw [List.getD_eq_default _ _ (by simp [hrle]),
         List.getD_eq_default _ _ (by simp [Tnat, hrle])]
   have hcard : ((boundedSSYTEquiv n x).1.cells.filter fun c =>
-      (boundedSSYTEquiv n x).2.1 c.1 c.2 = i.val).card =
-      Tnat.1.flatten.count i.val := by
+      (boundedSSYTEquiv n x).2.val c.1 c.2 = i.val).card =
+      Tnat.val.flatten.count i.val := by
     rw [← hcnt]
     congr 1
     ext ⟨r, c⟩
     simp only [Finset.mem_filter, YoungDiagram.mem_cells]
     by_cases hm : (r, c) ∈ (boundedSSYTEquiv n x).1
-    · have hm1 : (r, c) ∈ (tableauOf x).1.tableauShape (tableauOf x).2 := hfst ▸ hm
-      have hm2 : (r, c) ∈ Tnat.1.tableauShape Tnat.2 := hshape_eq ▸ hm1
+    · have hm1 : (r, c) ∈ (tableauOf x).val.tableauShape (tableauOf x).property := hfst ▸ hm
+      have hm2 : (r, c) ∈ Tnat.val.tableauShape Tnat.property := hshape_eq ▸ hm1
       have hm2' : (r, c) ∈ (List.tableauRowsEquivSSYT Tnat).1 :=
         (List.tableauRowsEquivSSYT_fst Tnat).symm ▸ hm2
       simp only [hm, hm2', true_and]
-      change (List.tableauRowsEquivBoundedSSYT n (tableauOf x)).2.1 r c = i.val ↔
+      change (List.tableauRowsEquivBoundedSSYT n (tableauOf x)).2.val r c = i.val ↔
         (List.tableauRowsEquivSSYT Tnat).2 r c = i.val
       rw [List.tableauRowsEquivBoundedSSYT_entry, ite_eq_left hm1,
         List.tableauRowsEquivSSYT_entry, ite_eq_left hm2]
-      by_cases hr : r < (tableauOf x).1.length
-      · have hrow : Tnat.1.getD r [] = ((tableauOf x).1.getD r []).map Fin.val := by
+      by_cases hr : r < (tableauOf x).val.length
+      · have hrow : Tnat.val.getD r [] = ((tableauOf x).val.getD r []).map Fin.val := by
           rw [List.getD_eq_getElem _ _ (by simp [Tnat, hr]), List.getD_eq_getElem _ _ hr]
           dsimp only [Tnat]
           simp only [List.getElem_map]
         rw [hrow]
-      · have hrle : (tableauOf x).1.length ≤ r := Nat.le_of_not_lt hr
-        have hrow1 : (tableauOf x).1.getD r [] = [] := List.getD_eq_default _ _ hrle
-        have hrow2 : Tnat.1.getD r [] = [] := List.getD_eq_default _ _ (by simp [Tnat, hrle])
+      · have hrle : (tableauOf x).val.length ≤ r := Nat.le_of_not_lt hr
+        have hrow1 : (tableauOf x).val.getD r [] = [] := List.getD_eq_default _ _ hrle
+        have hrow2 : Tnat.val.getD r [] = [] := List.getD_eq_default _ _ (by simp [Tnat, hrle])
         rw [hrow1, hrow2, List.map_nil]
-    · have hm1 : (r, c) ∉ (tableauOf x).1.tableauShape (tableauOf x).2 := by rwa [← hfst]
-      have hm2 : (r, c) ∉ Tnat.1.tableauShape Tnat.2 := by rwa [← hshape_eq]
+    · have hm1 : (r, c) ∉ (tableauOf x).val.tableauShape (tableauOf x).property := by rwa [← hfst]
+      have hm2 : (r, c) ∉ Tnat.val.tableauShape Tnat.property := by rwa [← hshape_eq]
       simp [hm, hm2]
   rw [hcard]
-  have hflat : Tnat.1.flatten = (tableauOf x).1.flatten.map Fin.val := by
-    change ((tableauOf x).1.map (List.map Fin.val)).flatten = _
-    induction (tableauOf x).1 with
+  have hflat : Tnat.val.flatten = (tableauOf x).val.flatten.map Fin.val := by
+    change ((tableauOf x).val.map (List.map Fin.val)).flatten = _
+    induction (tableauOf x).val with
     | nil => rfl
     | cons r rs ih => simp only [List.map_cons, List.flatten_cons, List.map_append, ih]
   rw [hflat, List.count_map_of_injective _ Fin.val Fin.val_injective]
-  have hperm : (tableauOf x).1.flatten.Perm (tableauOf x).1.rowReading :=
-    (List.rowReading_perm_flatten (tableauOf x).1).symm
-  rw [hperm.count_eq, ← content_mk_apply (FreeMonoid.ofList (tableauOf x).1.rowReading) i,
+  have hperm : (tableauOf x).val.flatten.Perm (tableauOf x).val.rowReading :=
+    (List.rowReading_perm_flatten (tableauOf x).val).symm
+  rw [hperm.count_eq, ← content_mk_apply (FreeMonoid.ofList (tableauOf x).val.rowReading) i,
     mk_rowReading_tableauOf]
 
 end Content
 
 section Embeddings
-
-private lemma rowBump_map_orderEmbedding {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β]
-    (e : α ↪o β) (a : α) (row : List α) :
-    rowBump (e a) (row.map e) = ((rowBump a row).1.map e, (rowBump a row).2.map e) := by
-  induction row with
-  | nil => simp [rowBump_nil]
-  | cons y row ih =>
-    rcases lt_or_ge a y with hay | hay
-    · have he : e a < e y := e.lt_iff_lt.mpr hay
-      simp [rowBump_cons_of_lt, hay, he]
-    · have he : e y ≤ e a := e.map_rel_iff.mpr hay
-      simp [rowBump_cons_of_le, hay, he, ih]
-
-private lemma rowInsert_map_orderEmbedding {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β]
-    (e : α ↪o β) (a : α) (T : List (List α)) :
-    rowInsert (e a) (T.map (List.map e)) = (rowInsert a T).map (List.map e) := by
-  induction T generalizing a with
-  | nil => simp [rowInsert_nil]
-  | cons row rows ih =>
-    cases hb : (rowBump a row).2 with
-    | none =>
-      have hb' : (rowBump (e a) (row.map e)).2 = none := by
-        rw [rowBump_map_orderEmbedding, hb]; rfl
-      rw [List.map_cons, rowInsert_cons_of_eq_none _ hb, rowInsert_cons_of_eq_none _ hb',
-        List.map_cons, rowBump_map_orderEmbedding]
-    | some b =>
-      have hb' : (rowBump (e a) (row.map e)).2 = some (e b) := by
-        rw [rowBump_map_orderEmbedding, hb]; rfl
-      rw [List.map_cons, rowInsert_cons_of_eq_some _ hb, rowInsert_cons_of_eq_some _ hb',
-        List.map_cons, rowBump_map_orderEmbedding, ih b]
-
-private lemma robinsonSchensted_fst_map_orderEmbedding {α : Type u} {β : Type v}
-    [LinearOrder α] [LinearOrder β] (e : α ↪o β) (l : List α) :
-    (robinsonSchensted (l.map e)).1 = (robinsonSchensted l).1.map (List.map e) := by
-  induction l using List.reverseRecOn with
-  | nil => simp [robinsonSchensted_nil]
-  | append_singleton l a ih =>
-    rw [List.map_append, List.map_singleton, robinsonSchensted_append_singleton,
-      robinsonSchensted_append_singleton, ih, rowInsert_map_orderEmbedding]
 
 private lemma knuthRel_map_orderEmbedding {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β]
     (e : α ↪o β) {u v : FreeMonoid α} (h : KnuthRel α u v) :
@@ -498,53 +501,42 @@ private lemma knuthRel_map_orderEmbedding {α : Type u} {β : Type v} [LinearOrd
   · simpa only [map_mul, FreeMonoid.map_of] using
       KnuthRel.yxz (e.lt_iff_lt.mpr hxy) (e.map_rel_iff.mpr hyz)
 
-private lemma freeMonoid_lift_of_comp {α : Type u} {β : Type v} [LinearOrder β] (f : α → β)
-    (w : FreeMonoid α) : FreeMonoid.lift (fun a => of (f a)) w = mk (FreeMonoid.map f w) := by
-  induction w with
-  | one => simp
-  | of a => simp [FreeMonoid.lift_eval_of]
-  | mul u v ihu ihv => simp only [map_mul, ihu, ihv]
-
 /-- Functorial monoid homomorphism `Plactic α →* Plactic β` induced by an order embedding
 `e : α ↪o β`. -/
 def mapEmb {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β) :
     Plactic α →* Plactic β :=
-  lift (fun a => of (e a)) fun u v huv => by
-    rw [freeMonoid_lift_of_comp, freeMonoid_lift_of_comp]
-    exact mk_eq_mk_of_rel (knuthRel_map_orderEmbedding e huv)
-
-/-- Evaluating `Plactic.mapEmb e` on a generator `of a`. -/
-@[simp]
-theorem mapEmb_of {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β) (a : α) :
-    mapEmb e (of a) = of (e a) := by
-  dsimp only [mapEmb]
-  exact lift_of _ _ a
+  (toPlacticMonoidEquiv.symm.toMonoidHom.comp
+    (_root_.Plactic.PlacticMonoid.map e.strictMono)).comp
+    toPlacticMonoidEquiv.toMonoidHom
 
 /-- Evaluating `Plactic.mapEmb e` on a word representative `mk w`. -/
 @[simp]
 theorem mapEmb_mk {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β)
     (w : FreeMonoid α) : mapEmb e (mk w) = mk (FreeMonoid.map e w) := by
-  dsimp only [mapEmb]
-  rw [lift_mk, freeMonoid_lift_of_comp]
+  change mk (FreeMonoid.ofList (w.toList.map e)) = mk (FreeMonoid.map e w)
+  congr 1
+
+/-- Evaluating `Plactic.mapEmb e` on a generator `of a`. -/
+@[simp]
+theorem mapEmb_of {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β) (a : α) :
+    mapEmb e (of a) = of (e a) := by
+  rw [← mk_of, mapEmb_mk, FreeMonoid.map_of, mk_of]
 
 /-- Applying `Plactic.mapEmb e` maps `tableauOf` entrywise by `e`. -/
 theorem tableauOf_mapEmb {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β)
-    (x : Plactic α) : (tableauOf (mapEmb e x)).1 = (tableauOf x).1.map (List.map e) := by
+    (x : Plactic α) : (tableauOf (mapEmb e x)).val = (tableauOf x).val.map (List.map e) := by
   induction x with
   | h w =>
     rw [mapEmb_mk, tableauOf_mk, tableauOf_mk, FreeMonoid.toList_map]
-    exact robinsonSchensted_fst_map_orderEmbedding e w.toList
+    exact _root_.Plactic.insertionTableau_map_of_strictMono e.strictMono w.toList
 
 /-- Every order embedding `e : α ↪o β` induces an injective monoid homomorphism
 `Plactic.mapEmb e : Plactic α →* Plactic β`. -/
 theorem mapEmb_injective {α : Type u} {β : Type v} [LinearOrder α] [LinearOrder β] (e : α ↪o β) :
-    Function.Injective (mapEmb e) := by
-  intro x y hxy
-  have htab := congrArg (fun z => (tableauOf z).1) hxy
-  rw [tableauOf_mapEmb, tableauOf_mapEmb] at htab
-  have hlist : (tableauOf x).1 = (tableauOf y).1 :=
-    (List.map_injective_iff.mpr (List.map_injective_iff.mpr e.injective)) htab
-  exact tableauEquiv.injective (Subtype.ext hlist)
+    Function.Injective (mapEmb e) :=
+  toPlacticMonoidEquiv.symm.injective.comp
+    ((_root_.Plactic.PlacticMonoid.map_injective e.strictMono).comp
+      toPlacticMonoidEquiv.injective)
 
 /-- Canonical injective monoid embedding `Plactic (Fin m) →* Plactic (Fin n)` for `m ≤ n`. -/
 def finEmbed {m n : ℕ} (h : m ≤ n) : Plactic (Fin m) →* Plactic (Fin n) :=
@@ -715,6 +707,19 @@ def natUnionPresentationEquiv : Plactic ℕ ≃* PresentedMonoid KnuthUnionRel w
         rw [map_mul, map_mul]
         exact congrArg₂ (· * ·) ihu ihv
   map_mul' := map_mul _
+
+/-- Evaluating `natUnionPresentationEquiv` on a generator `of a`. -/
+@[simp]
+theorem natUnionPresentationEquiv_of (a : ℕ) :
+    natUnionPresentationEquiv (of a) = PresentedMonoid.of KnuthUnionRel a := by
+  dsimp only [natUnionPresentationEquiv, MulEquiv.coe_mk, Equiv.coe_fn_mk]
+  exact lift_of _ _ a
+
+/-- Evaluating `natUnionPresentationEquiv.symm` on a generator `PresentedMonoid.of _ a`. -/
+@[simp]
+theorem natUnionPresentationEquiv_symm_of (a : ℕ) :
+    natUnionPresentationEquiv.symm (PresentedMonoid.of KnuthUnionRel a) = of a :=
+  natUnionPresentationEquiv.symm_apply_eq.mpr (natUnionPresentationEquiv_of a).symm
 
 end Embeddings
 

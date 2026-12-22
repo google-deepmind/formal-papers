@@ -95,6 +95,8 @@ diagonal-dominance inequalities, and alternating lower/upper triangular block sp
 * P. Vabishchevich, *On a new class of additive (splitting) operator-difference schemes*,
   Math. Comp. **81** (2011), no. 277, 267–276, doi:10.1090/s0025-5718-2011-02492-0.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, New York, 1991.
+* Petr N. Vabishchevich, *Subdomain solution decomposition method for nonstationary problems*,
+  arXiv:2206.12143 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,6 +8,7 @@ import PaperLib.Geometry.RandomPolytope.HausdorffAttainment
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.Analysis.BoundedVariation.Ball
+import TauCeti.Analysis.BoundedVariation.ParallelVolume
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
@@ -46,6 +47,12 @@ rate on full-dimensional convex polytopes (`d ≥ 2`), and the exact exponential
   `Convex.exists_polytope_barany_rate_fin_two`,
   `Convex.exists_not_isProbabilityMeasure_boundaryUniformMeasure_fin_two`,
   `Convex.segment_zero_one_rate_and_no_polynomial_lower_bound`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -379,10 +386,10 @@ private lemma one_sub_pow_le_four_div_sq {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
   have hnp : 0 < (n : ℝ) * p := mul_pos (Nat.cast_pos.mpr hn) hp0
   have h2 : (1 - p) ^ n ≤ Real.exp (-((n : ℝ) * p)) :=
     (pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-p)] : 1 - p ≤ Real.exp (-p))
-      n).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; ring)
+      n).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hsq : (((n : ℝ) * p) / 2) ^ 2 ≤ (Real.exp (((n : ℝ) * p) / 2)) ^ 2 := by
     nlinarith [Real.add_one_le_exp (((n : ℝ) * p) / 2)]
-  rw [← Real.exp_nat_mul, show (2 : ℕ) * (((n : ℝ) * p) / 2) = (n : ℝ) * p by
+  rw [← Real.exp_natCast_mul, show (2 : ℕ) * (((n : ℝ) * p) / 2) = (n : ℝ) * p by
     push_cast; ring] at hsq
   rw [Real.exp_neg] at h2
   exact h2.trans ((le_div_iff₀ (sq_pos_of_pos hnp)).mpr
@@ -399,15 +406,12 @@ theorem euclideanHausdorffMeasure_frontier_pos_and_lt_top (hd : 1 ≤ Module.fin
       μHE[Module.finrank ℝ E - 1] (frontier K) < ∞ := by
   rcases hKi with ⟨x₀, hx₀⟩
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (isOpen_interior.mem_nhds hx₀)
-  obtain ⟨R, -, hKR⟩ := hKcp.isBounded.subset_ball_lt 0 x₀
   refine ⟨lt_of_lt_of_le ?_
-    ((convex_ball x₀ r).euclideanHausdorffMeasure_frontier_le_of_isOpen_of_subset
-      isOpen_ball hKc hKcp.isBounded (hball.trans interior_subset)),
-    (hKc.euclideanHausdorffMeasure_frontier_le_of_subset (convex_ball x₀ R) ⟨x₀, hx₀⟩
-      isBounded_ball hKR).trans_lt
-      ((convex_ball x₀ R).euclideanHausdorffMeasure_frontier_lt_top_of_isOpen isOpen_ball
-        isBounded_ball)⟩
-  rw [← (convex_ball x₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier isOpen_ball,
+    ((convex_ball x₀ r).euclideanHausdorffMeasure_frontier_le (hball.trans interior_subset)
+      hKcp.isBounded _),
+    hKc.euclideanHausdorffMeasure_frontier_lt_top hKcp.isBounded⟩
+  rw [← (convex_ball x₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier isBounded_ball
+      ⟨x₀, by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr⟩,
     TauCeti.perimeter_ball hr]
   exact ENNReal.mul_pos (ENNReal.mul_pos (Nat.cast_ne_zero.mpr (by omega))
     (ENNReal.ofReal_pos.mpr (pow_pos hr _)).ne').ne' (measure_ball_pos volume 0 one_pos).ne'
@@ -464,7 +468,7 @@ private lemma single_vertex_frontier_lower_ahlfors (hd : 2 ≤ Module.finrank �
     have hwF : w ∈ F := hδ_sub
       (by rw [dist_eq_norm, add_sub_cancel_right, norm_smul,
             Real.norm_of_nonneg (inv_nonneg.mpr ht0.le)]; exact (inv_mul_lt_iff₀ ht0).mpr hu)
-      (AffineSubspace.vadd_mem_of_mem_direction (s.direction.smul_mem t⁻¹ u.2)
+      (AffineSubspace.vadd_mem_of_mem_direction (s.direction.smul_mem t⁻¹ u.property)
         (subset_affineSpan ℝ F hzF))
     refine ⟨?_, ?_⟩
     · rw [show (u : E) + c = (1 - t) • v + t • w by
@@ -502,7 +506,8 @@ theorem IsPolytope.exists_vertex_frontier_lower_ahlfors (hd : 2 ≤ Module.finra
   let V : Finset E := hQ.extremePoints_finite.toFinset
   have hVne : V.Nonempty := extremePoints_toFinset_nonempty hQ (hQi.mono interior_subset)
   choose r_fun γ_fun hr_pos hγ_pos hbound using fun v : V ↦
-    single_vertex_frontier_lower_ahlfors hd hQ hQi (hQ.extremePoints_finite.mem_toFinset.mp v.2)
+    single_vertex_frontier_lower_ahlfors hd hQ hQi
+        (hQ.extremePoints_finite.mem_toFinset.mp v.property)
   have hVsub_ne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty_iff.mpr hVne.coe_sort
   refine ⟨Finset.univ.inf' hVsub_ne r_fun, Finset.univ.inf' hVsub_ne γ_fun,
     (Finset.lt_inf'_iff hVsub_ne).mpr fun v _ ↦ hr_pos v,
@@ -606,7 +611,7 @@ theorem IsPolytope.exists_barany_hausdorffDist_lower_tail (hd : 2 ≤ Module.fin
   calc ENNReal.ofReal (1 / 2)
       ≤ (boundaryUniformMeasure Q B) ^ n := by
         refine (ENNReal.ofReal_le_ofReal hbern).trans ?_
-        rw [ENNReal.ofReal_pow (by linarith) n]; exact pow_le_pow_left' hB_ge n
+        rw [ENNReal.ofReal_pow (by linarith) n]; exact pow_le_pow_left hB_ge n
     _ = boundarySampleMeasure Q n (Set.univ.pi fun _ : Fin n ↦ B) := by
         rw [boundarySampleMeasure_def, Measure.pi_pi, Finset.prod_const, Finset.card_fin]
     _ ≤ boundarySampleMeasure Q n
@@ -695,7 +700,7 @@ private lemma barany_tail_le_four_div_sq {Q : Set E} (hQ : IsPolytope Q)
       gcongr; exact hcb_ge v (hQ.extremePoints_finite.mem_toFinset.mp hvV) r hr0 hrD
     rw [show μ_n = boundarySampleMeasure Q n from rfl, boundarySampleMeasure_def,
       Measure.pi_pi, Finset.prod_const, Finset.card_fin, ENNReal.ofReal_pow (by linarith) n]
-    exact pow_le_pow_left' hdiff_le n
+    exact pow_le_pow_left hdiff_le n
   have hmeas_le : μ_n {ω | r < Metric.hausdorffDist Q (randomBoundaryHull n ω)} ≤
       ENNReal.ofReal ((V.card : ℝ) * (1 - c' * r ^ m) ^ n) := by
     calc μ_n {ω | r < Metric.hausdorffDist Q (randomBoundaryHull n ω)}

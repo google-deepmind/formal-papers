@@ -38,6 +38,11 @@ All results in this module are proved under standard Lean axioms.
   for $n \ge 2$.
 * `SimpleGraph.dcellGraph_zero_three_witness`, `SimpleGraph.dcellGraph_one_two_witness`:
   concrete non-vacuity witnesses for $D_{0, 3}$ and $D_{1, 2}$.
+
+## References
+
+* Lina Ba, Heping Zhang, *The structure connectivity of Data Center Networks*, arXiv:2212.13003
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,24 +203,24 @@ def dcellUid : (m n : ℕ) → DCellVertex m n ≃ Fin (dcellOrder m n)
   | m + 1, n =>
     let e := dcellUid m n
     { toFun := fun u =>
-        ⟨(e u.2).1 + u.1.1 * dcellOrder m n, by
-          have h1 : (e u.2).1 < dcellOrder m n := (e u.2).2
-          have h2 : u.1.1 ≤ dcellOrder m n := Nat.le_of_lt_succ u.1.2
-          have h3 : u.1.1 * dcellOrder m n ≤ dcellOrder m n * dcellOrder m n :=
+        ⟨(e u.2).val + u.1.val * dcellOrder m n, by
+          have h1 : (e u.2).val < dcellOrder m n := (e u.2).isLt
+          have h2 : u.1.val ≤ dcellOrder m n := Nat.le_of_lt_succ u.1.isLt
+          have h3 : u.1.val * dcellOrder m n ≤ dcellOrder m n * dcellOrder m n :=
             Nat.mul_le_mul_right _ h2
           rw [dcellOrder_succ]
           nlinarith⟩
       invFun := fun k =>
-        have hk : k.1 < dcellOrder m n * (dcellOrder m n + 1) := k.2
+        have hk : k.val < dcellOrder m n * (dcellOrder m n + 1) := k.isLt
         have hpos : 0 < dcellOrder m n := by
           by_contra h0
           have hze : dcellOrder m n = 0 := Nat.eq_zero_of_not_pos h0
           rw [hze] at hk
           omega
-        (⟨k.1 / dcellOrder m n, Nat.div_lt_of_lt_mul hk⟩,
-         e.symm ⟨k.1 % dcellOrder m n, Nat.mod_lt k.1 hpos⟩)
+        (⟨k.val / dcellOrder m n, Nat.div_lt_of_lt_mul hk⟩,
+         e.symm ⟨k.val % dcellOrder m n, Nat.mod_lt k.val hpos⟩)
       left_inv := fun u => by
-        have h1 : (e u.2).1 < dcellOrder m n := (e u.2).2
+        have h1 : (e u.2).val < dcellOrder m n := (e u.2).isLt
         have hpos : 0 < dcellOrder m n := Nat.zero_lt_of_lt h1
         apply Prod.ext
         · apply Fin.ext
@@ -223,7 +228,7 @@ def dcellUid : (m n : ℕ) → DCellVertex m n ≃ Fin (dcellOrder m n)
         · simp only [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt h1, Fin.eta,
             Equiv.symm_apply_apply]
       right_inv := fun k => by
-        have hk : k.1 < dcellOrder m n * (dcellOrder m n + 1) := k.2
+        have hk : k.val < dcellOrder m n * (dcellOrder m n + 1) := k.isLt
         have hpos : 0 < dcellOrder m n := by
           by_contra h0
           have hze : dcellOrder m n = 0 := Nat.eq_zero_of_not_pos h0
@@ -240,8 +245,8 @@ theorem dcellUid_zero (n : ℕ) (u : DCellVertex 0 n) :
 /-- Mixed-radix formula for `dcellUid` at level $m + 1$. -/
 theorem dcellUid_succ (m n : ℕ) (i : Fin (dcellOrder m n + 1))
     (u' : DCellVertex m n) :
-    (dcellUid (m + 1) n (i, u')).1 =
-      (dcellUid m n u').1 + i.1 * dcellOrder m n := by rfl
+    (dcellUid (m + 1) n (i, u')).val =
+      (dcellUid m n u').val + i.val * dcellOrder m n := by rfl
 
 /-- Canonical all-zero vertex in `DCellVertex m n` for $n \ge 1$. -/
 def dcellZero : (m n : ℕ) → (hn : 1 ≤ n) → DCellVertex m n
@@ -258,7 +263,7 @@ def dcellZero : (m n : ℕ) → (hn : 1 ≤ n) → DCellVertex m n
 
 /-- The all-zero vertex has unique identifier $0$. -/
 @[simp] theorem dcellUid_dcellZero (m n : ℕ) (hn : 1 ≤ n) :
-    (dcellUid m n (dcellZero m n hn)).1 = 0 := by
+    (dcellUid m n (dcellZero m n hn)).val = 0 := by
   induction m with
   | zero => rfl
   | succ m ih =>
@@ -321,8 +326,8 @@ def dcellGraph : (m n : ℕ) → SimpleGraph (DCellVertex m n)
   | m + 1, n =>
     { Adj := fun u v =>
         (u.1 = v.1 ∧ (dcellGraph m n).Adj u.2 v.2) ∨
-        (u.1 < v.1 ∧ u.1.1 = (dcellUid m n v.2).1 ∧ v.1.1 = (dcellUid m n u.2).1 + 1) ∨
-        (v.1 < u.1 ∧ v.1.1 = (dcellUid m n u.2).1 ∧ u.1.1 = (dcellUid m n v.2).1 + 1)
+        (u.1 < v.1 ∧ u.1.val = (dcellUid m n v.2).val ∧ v.1.val = (dcellUid m n u.2).val + 1) ∨
+        (v.1 < u.1 ∧ v.1.val = (dcellUid m n u.2).val ∧ u.1.val = (dcellUid m n v.2).val + 1)
       symm := ⟨fun _ _ h => by
         rcases h with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
         · exact Or.inl ⟨h1.symm, h2.symm⟩
@@ -341,8 +346,9 @@ def dcellGraph : (m n : ℕ) → SimpleGraph (DCellVertex m n)
 theorem dcellGraph_succ_adj {m n : ℕ} {u v : DCellVertex (m + 1) n} :
     (dcellGraph (m + 1) n).Adj u v ↔
       (u.1 = v.1 ∧ (dcellGraph m n).Adj u.2 v.2) ∨
-      (u.1 < v.1 ∧ u.1.1 = (dcellUid m n v.2).1 ∧ v.1.1 = (dcellUid m n u.2).1 + 1) ∨
-      (v.1 < u.1 ∧ v.1.1 = (dcellUid m n u.2).1 ∧ u.1.1 = (dcellUid m n v.2).1 + 1) := by rfl
+      (u.1 < v.1 ∧ u.1.val = (dcellUid m n v.2).val ∧ v.1.val = (dcellUid m n u.2).val + 1) ∨
+      (v.1 < u.1 ∧ v.1.val = (dcellUid m n u.2).val ∧ u.1.val = (dcellUid m n v.2).val + 1) := by
+          rfl
 
 /-- Decidable adjacency for `dcellGraph m n`. -/
 instance instDecidableRelDCellGraphAdj : (m n : ℕ) → DecidableRel (dcellGraph m n).Adj
@@ -356,21 +362,21 @@ instance instDecidableRelDCellGraphAdj : (m n : ℕ) → DecidableRel (dcellGrap
 `dcellGraph m n`. -/
 def dcellSubcellIso (m n : ℕ) (i : Fin (dcellOrder m n + 1)) :
     (dcellGraph (m + 1) n).induce (dcellSubcell m n i) ≃g dcellGraph m n where
-  toFun u := u.1.2
+  toFun u := u.val.2
   invFun u' := ⟨(i, u'), rfl⟩
   left_inv u := by
     apply Subtype.ext
     apply Prod.ext
-    · exact u.2.symm
+    · exact u.property.symm
     · rfl
   right_inv _ := rfl
   map_rel_iff' := by
     intro u v
-    change (dcellGraph m n).Adj u.1.2 v.1.2 ↔ (dcellGraph (m + 1) n).Adj u.1 v.1
+    change (dcellGraph m n).Adj u.val.2 v.val.2 ↔ (dcellGraph (m + 1) n).Adj u.val v.val
     rw [dcellGraph_succ_adj]
-    have hu : u.1.1 = i := u.2
-    have hv : v.1.1 = i := v.2
-    have heq : u.1.1 = v.1.1 := hu.trans hv.symm
+    have hu : u.val.1 = i := u.property
+    have hv : v.val.1 = i := v.property
+    have heq : u.val.1 = v.val.1 := hu.trans hv.symm
     constructor
     · intro h
       exact Or.inl ⟨heq, h⟩
@@ -382,41 +388,41 @@ def dcellSubcellIso (m n : ℕ) (i : Fin (dcellOrder m n + 1)) :
 /-- Application formula for `dcellSubcellIso`. -/
 theorem dcellSubcellIso_apply (m n : ℕ) (i : Fin (dcellOrder m n + 1))
     (u : ↥(dcellSubcell m n i)) :
-    dcellSubcellIso m n i u = u.1.2 := by rfl
+    dcellSubcellIso m n i u = u.val.2 := by rfl
 
 /-- Inverse application formula for `dcellSubcellIso`. -/
 theorem dcellSubcellIso_symm_apply (m n : ℕ) (i : Fin (dcellOrder m n + 1))
     (u' : DCellVertex m n) :
-    ((dcellSubcellIso m n i).symm u').1 = (i, u') := by rfl
+    ((dcellSubcellIso m n i).symm u').val = (i, u') := by rfl
 
 /-- The unique neighbor of `u = (i, u')` in `dcellGraph (m + 1) n` lying outside its own
 level-$m$ subcell. -/
 def dcellOutsideNeighbor {m n : ℕ} (u : DCellVertex (m + 1) n) : DCellVertex (m + 1) n :=
-  if h : (dcellUid m n u.2).1 < u.1.1 then
-    (⟨(dcellUid m n u.2).1, lt_trans (dcellUid m n u.2).2 (Nat.lt_succ_self _)⟩,
-     (dcellUid m n).symm ⟨u.1.1 - 1, by
-       have h1 : u.1.1 ≤ dcellOrder m n := Nat.le_of_lt_succ u.1.2
+  if h : (dcellUid m n u.2).val < u.1.val then
+    (⟨(dcellUid m n u.2).val, lt_trans (dcellUid m n u.2).isLt (Nat.lt_succ_self _)⟩,
+     (dcellUid m n).symm ⟨u.1.val - 1, by
+       have h1 : u.1.val ≤ dcellOrder m n := Nat.le_of_lt_succ u.1.isLt
        omega⟩)
   else
-    (⟨(dcellUid m n u.2).1 + 1, Nat.succ_lt_succ (dcellUid m n u.2).2⟩,
-     (dcellUid m n).symm ⟨u.1.1, by
-       have h2 : (dcellUid m n u.2).1 < dcellOrder m n := (dcellUid m n u.2).2
+    (⟨(dcellUid m n u.2).val + 1, Nat.succ_lt_succ (dcellUid m n u.2).isLt⟩,
+     (dcellUid m n).symm ⟨u.1.val, by
+       have h2 : (dcellUid m n u.2).val < dcellOrder m n := (dcellUid m n u.2).isLt
        omega⟩)
 
 /-- Definitional formula for `dcellOutsideNeighbor` when `uid(u') < u_m`. -/
 theorem dcellOutsideNeighbor_of_lt {m n : ℕ} {u : DCellVertex (m + 1) n}
-    (h : (dcellUid m n u.2).1 < u.1.1) :
-    (dcellOutsideNeighbor u).1.1 = (dcellUid m n u.2).1 ∧
-    (dcellUid m n (dcellOutsideNeighbor u).2).1 + 1 = u.1.1 := by
+    (h : (dcellUid m n u.2).val < u.1.val) :
+    (dcellOutsideNeighbor u).1.val = (dcellUid m n u.2).val ∧
+    (dcellUid m n (dcellOutsideNeighbor u).2).val + 1 = u.1.val := by
   unfold dcellOutsideNeighbor
   split_ifs
   exact ⟨rfl, by simp only [Equiv.apply_symm_apply]; omega⟩
 
 /-- Definitional formula for `dcellOutsideNeighbor` when `u_m ≤ uid(u')`. -/
 theorem dcellOutsideNeighbor_of_le {m n : ℕ} {u : DCellVertex (m + 1) n}
-    (h : u.1.1 ≤ (dcellUid m n u.2).1) :
-    (dcellOutsideNeighbor u).1.1 = (dcellUid m n u.2).1 + 1 ∧
-    (dcellUid m n (dcellOutsideNeighbor u).2).1 = u.1.1 := by
+    (h : u.1.val ≤ (dcellUid m n u.2).val) :
+    (dcellOutsideNeighbor u).1.val = (dcellUid m n u.2).val + 1 ∧
+    (dcellUid m n (dcellOutsideNeighbor u).2).val = u.1.val := by
   unfold dcellOutsideNeighbor
   split_ifs with hlt
   · omega
@@ -426,8 +432,8 @@ theorem dcellOutsideNeighbor_of_le {m n : ℕ} {u : DCellVertex (m + 1) n}
 theorem dcellOutsideNeighbor_fst_ne {m n : ℕ} (u : DCellVertex (m + 1) n) :
     (dcellOutsideNeighbor u).1 ≠ u.1 := by
   intro heq
-  have hval : (dcellOutsideNeighbor u).1.1 = u.1.1 := congrArg Fin.val heq
-  by_cases h : (dcellUid m n u.2).1 < u.1.1
+  have hval : (dcellOutsideNeighbor u).1.val = u.1.val := congrArg Fin.val heq
+  by_cases h : (dcellUid m n u.2).val < u.1.val
   · have h1 := (dcellOutsideNeighbor_of_lt h).1
     omega
   · have h1 := (dcellOutsideNeighbor_of_le (not_lt.mp h)).1
@@ -442,29 +448,29 @@ theorem dcellOutsideNeighbor_ne_self {m n : ℕ} (u : DCellVertex (m + 1) n) :
 theorem dcellOutsideNeighbor_adj {m n : ℕ} (u : DCellVertex (m + 1) n) :
     (dcellGraph (m + 1) n).Adj u (dcellOutsideNeighbor u) := by
   rw [dcellGraph_succ_adj]
-  by_cases h : (dcellUid m n u.2).1 < u.1.1
+  by_cases h : (dcellUid m n u.2).val < u.1.val
   · obtain ⟨h1, h2⟩ := dcellOutsideNeighbor_of_lt h
-    exact Or.inr (Or.inr ⟨by change (dcellOutsideNeighbor u).1.1 < u.1.1; omega, h1, h2.symm⟩)
-  · have hle : u.1.1 ≤ (dcellUid m n u.2).1 := not_lt.mp h
+    exact Or.inr (Or.inr ⟨by change (dcellOutsideNeighbor u).1.val < u.1.val; omega, h1, h2.symm⟩)
+  · have hle : u.1.val ≤ (dcellUid m n u.2).val := not_lt.mp h
     obtain ⟨h1, h2⟩ := dcellOutsideNeighbor_of_le hle
-    exact Or.inr (Or.inl ⟨by change u.1.1 < (dcellOutsideNeighbor u).1.1; omega, h2.symm, h1⟩)
+    exact Or.inr (Or.inl ⟨by change u.1.val < (dcellOutsideNeighbor u).1.val; omega, h2.symm, h1⟩)
 
 /-- `dcellOutsideNeighbor` is an involution on `DCellVertex (m + 1) n`. -/
 @[simp] theorem dcellOutsideNeighbor_dcellOutsideNeighbor {m n : ℕ}
     (u : DCellVertex (m + 1) n) :
     dcellOutsideNeighbor (dcellOutsideNeighbor u) = u := by
-  by_cases h : (dcellUid m n u.2).1 < u.1.1
+  by_cases h : (dcellUid m n u.2).val < u.1.val
   · obtain ⟨h1, h2⟩ := dcellOutsideNeighbor_of_lt h
-    have hle : (dcellOutsideNeighbor u).1.1 ≤ (dcellUid m n (dcellOutsideNeighbor u).2).1 := by
+    have hle : (dcellOutsideNeighbor u).1.val ≤ (dcellUid m n (dcellOutsideNeighbor u).2).val := by
       omega
     obtain ⟨h3, h4⟩ := dcellOutsideNeighbor_of_le hle
     apply Prod.ext
     · apply Fin.ext; omega
     · apply (dcellUid m n).injective
       apply Fin.ext; omega
-  · have hle : u.1.1 ≤ (dcellUid m n u.2).1 := not_lt.mp h
+  · have hle : u.1.val ≤ (dcellUid m n u.2).val := not_lt.mp h
     obtain ⟨h1, h2⟩ := dcellOutsideNeighbor_of_le hle
-    have hlt : (dcellUid m n (dcellOutsideNeighbor u).2).1 < (dcellOutsideNeighbor u).1.1 := by
+    have hlt : (dcellUid m n (dcellOutsideNeighbor u).2).val < (dcellOutsideNeighbor u).1.val := by
       omega
     obtain ⟨h3, h4⟩ := dcellOutsideNeighbor_of_lt hlt
     apply Prod.ext
@@ -492,16 +498,16 @@ theorem dcellGraph_adj_of_fst_ne_iff {m n : ℕ} {u v : DCellVertex (m + 1) n}
     rw [dcellGraph_succ_adj] at hadj
     rcases hadj with ⟨heq, _⟩ | ⟨hlt, h1, h2⟩ | ⟨hlt, h1, h2⟩
     · exact absurd heq h
-    · have hle : u.1.1 ≤ (dcellUid m n u.2).1 := by
-        have : u.1.1 < v.1.1 := hlt
+    · have hle : u.1.val ≤ (dcellUid m n u.2).val := by
+        have : u.1.val < v.1.val := hlt
         omega
       obtain ⟨h3, h4⟩ := dcellOutsideNeighbor_of_le hle
       apply Prod.ext
       · apply Fin.ext; omega
       · apply (dcellUid m n).injective
         apply Fin.ext; omega
-    · have hlt' : (dcellUid m n u.2).1 < u.1.1 := by
-        have : v.1.1 < u.1.1 := hlt
+    · have hlt' : (dcellUid m n u.2).val < u.1.val := by
+        have : v.1.val < u.1.val := hlt
         omega
       obtain ⟨h3, h4⟩ := dcellOutsideNeighbor_of_lt hlt'
       apply Prod.ext
@@ -521,10 +527,10 @@ theorem existsUnique_crossEdge_dcellGraph {m n : ℕ}
       ∃! p : DCellVertex (m + 1) n × DCellVertex (m + 1) n,
         p.1.1 = i ∧ p.2.1 = j ∧ (dcellGraph (m + 1) n).Adj p.1 p.2 := by
     intro i j hlt
-    have hj_le : j.1 ≤ dcellOrder m n := Nat.le_of_lt_succ j.2
-    have hi_lt : i.1 < dcellOrder m n := lt_of_lt_of_le hlt hj_le
-    let u : DCellVertex (m + 1) n := (i, (dcellUid m n).symm ⟨j.1 - 1, by omega⟩)
-    let v : DCellVertex (m + 1) n := (j, (dcellUid m n).symm ⟨i.1, hi_lt⟩)
+    have hj_le : j.val ≤ dcellOrder m n := Nat.le_of_lt_succ j.isLt
+    have hi_lt : i.val < dcellOrder m n := lt_of_lt_of_le hlt hj_le
+    let u : DCellVertex (m + 1) n := (i, (dcellUid m n).symm ⟨j.val - 1, by omega⟩)
+    let v : DCellVertex (m + 1) n := (j, (dcellUid m n).symm ⟨i.val, hi_lt⟩)
     refine ⟨(u, v), ⟨rfl, rfl, ?_⟩, ?_⟩
     · rw [dcellGraph_succ_adj]
       refine Or.inr (Or.inl ⟨hlt, ?_, ?_⟩)
@@ -535,8 +541,8 @@ theorem existsUnique_crossEdge_dcellGraph {m n : ℕ}
       rw [dcellGraph_succ_adj] at hadj
       rcases hadj with ⟨heq, _⟩ | ⟨_, h2, h3⟩ | ⟨h1, _, _⟩
       · exact absurd (ha.symm.trans (heq.trans hb)) (ne_of_lt hlt)
-      · have ha' : a.1.1 = i.1 := congrArg Fin.val ha
-        have hb' : b.1.1 = j.1 := congrArg Fin.val hb
+      · have ha' : a.1.val = i.val := congrArg Fin.val ha
+        have hb' : b.1.val = j.val := congrArg Fin.val hb
         refine Prod.ext (Prod.ext ha ?_) (Prod.ext hb ?_)
         · apply (dcellUid m n).injective; apply Fin.ext
           dsimp only [u]; simp only [Equiv.apply_symm_apply]; omega
@@ -657,10 +663,10 @@ private theorem dcell_subcell_reachable {m n : ℕ}
     exact hvS (this ▸ hmem)
   obtain ⟨p⟩ := hpre ⟨u.2, huT⟩ ⟨v.2, hvT⟩
   let f : ((dcellGraph m n).induce Tᶜ) →g ((dcellGraph (m + 1) n).induce Sᶜ) :=
-    { toFun := fun x => ⟨(i, x.1), x.2⟩
+    { toFun := fun x => ⟨(i, x.val), x.property⟩
       map_rel' := by
         intro a b hab
-        change (dcellGraph (m + 1) n).Adj (i, a.1) (i, b.1)
+        change (dcellGraph (m + 1) n).Adj (i, a.val) (i, b.val)
         rw [dcellGraph_succ_adj]
         exact Or.inl ⟨rfl, hab⟩ }
   have hreach := p.map f

@@ -33,6 +33,11 @@ and planar Poincaré orbital stability, proved under standard Lean axioms:
 * `ODE.isNonautAsymptoticallyStableOn_duffing_of_schurCohn`
 * `ODE.exists_asymptoticallyStable_periodic_sol_of_duffingTorres`
 * `ODE.witness_duffingTorres_nonaut`
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,14 +513,14 @@ private lemma exists_minimal_periodic_sol_of_duffingTorres {k : ℝ≥0∞} {c �
   have huSeq_unif : TendstoUniformlyOn uSeq uMin atTop J := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
-    let Uopen : ℕ → Set J := fun n ↦ {t : J | uMin t.1 - uSeq n t.1 < ε}
+    let Uopen : ℕ → Set J := fun n ↦ {t : J | uMin t.val - uSeq n t.val < ε}
     have hUopen : ∀ n, IsOpen (Uopen n) := fun n ↦
-      isOpen_lt ((huMin_cont.sub (huSeq_props n).1.continuous).comp continuous_subtype_val)
+      isOpen_lt ((huMin_cont.sub (huSeq_props n).1.continuous).comp continuous_subtypeVal)
         continuous_const
     have hUcov : (univ : Set J) ⊆ ⋃ n : ℕ, Uopen n := fun t _ ↦ by
-      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (huMin_lim t.1) ε hε
+      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (huMin_lim t.val) ε hε
       refine mem_iUnion.mpr ⟨N, ?_⟩
-      change uMin t.1 - uSeq N t.1 < ε
+      change uMin t.val - uSeq N t.val < ε
       have hd := hN N le_rfl
       rw [Real.dist_eq, abs_sub_comm] at hd
       exact (le_abs_self _).trans_lt hd
@@ -531,15 +536,15 @@ private lemma exists_minimal_periodic_sol_of_duffingTorres {k : ℝ≥0∞} {c �
     linarith
   let vBCF : ℕ → BoundedContinuousFunction J ℝ := fun n ↦
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun t ↦ deriv (uSeq (n + 1)) t.1,
-        (contDiff_one_deriv_of_two (huSeq_props (n + 1)).1).continuous.comp continuous_subtype_val⟩
+      ⟨fun t ↦ deriv (uSeq (n + 1)) t.val,
+        (contDiff_one_deriv_of_two (huSeq_props (n + 1)).1).continuous.comp continuous_subtypeVal⟩
   let A : Set (BoundedContinuousFunction J ℝ) := range vBCF
   have hA_in : ∀ f ∈ A, ∀ t : J, f t ∈ Icc (-D₁) D₁ := by
-    rintro _ ⟨n, rfl⟩ t; exact abs_le.mp (huSeq_d1_bd n t.1)
+    rintro _ ⟨n, rfl⟩ t; exact abs_le.mp (huSeq_d1_bd n t.val)
   have hA_eq : Equicontinuous ((↑) : A → J → ℝ) := by
     refine (Metric.uniformEquicontinuous_iff.mpr fun ε hε ↦ ?_).equicontinuous
     refine ⟨ε / (D₂ + 1), div_pos hε (by linarith), fun x y hxy f ↦ ?_⟩
-    obtain ⟨n, hn⟩ := f.2
+    obtain ⟨n, hn⟩ := f.property
     have hd_lip : ∀ a b : ℝ,
         |deriv (uSeq (n + 1)) b - deriv (uSeq (n + 1)) a| ≤ D₂ * |b - a| := fun a b ↦ by
       have hd1 : Differentiable ℝ (deriv (uSeq (n + 1))) :=
@@ -551,8 +556,8 @@ private lemma exists_minimal_periodic_sol_of_duffingTorres {k : ℝ≥0∞} {c �
     have hdist : dist ((f : BoundedContinuousFunction J ℝ) x)
         ((f : BoundedContinuousFunction J ℝ) y) ≤ D₂ * dist x y := by
       rw [← hn]
-      change |deriv (uSeq (n + 1)) x.1 - deriv (uSeq (n + 1)) y.1| ≤ D₂ * dist x y
-      simpa only [Subtype.dist_eq, Real.dist_eq, abs_sub_comm] using hd_lip y.1 x.1
+      change |deriv (uSeq (n + 1)) x.val - deriv (uSeq (n + 1)) y.val| ≤ D₂ * dist x y
+      simpa only [Subtype.dist_eq, Real.dist_eq, abs_sub_comm] using hd_lip y.val x.val
     rcases eq_or_lt_of_le hD₂_nonneg with h0 | hpos
     · rw [← h0, zero_mul] at hdist; exact hdist.trans_lt hε
     · calc dist ((f : BoundedContinuousFunction J ℝ) x) ((f : BoundedContinuousFunction J ℝ) y)
@@ -1307,12 +1312,12 @@ theorem isNonautAsymptoticallyStableOn_duffing_of_schurCohn {c : ℝ} {U : Set �
       if i = 0 then vec.1 else vec.2
   let q_p : ℝ → ℝ := fun t ↦ q (projIcc 0 (2 * Real.pi) h2pi.le t)
   have hqp_cont : Continuous q_p :=
-    hq_cont_on.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := h2pi.le)))
-      fun t ↦ (projIcc 0 (2 * Real.pi) h2pi.le t).2
+    hq_cont_on.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := h2pi.le)))
+      fun t ↦ (projIcc 0 (2 * Real.pi) h2pi.le t).property
   let A₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ := dampedHillCompanion q_p c
   have hA_eq : ∀ t : ℝ, A₁ t = A₂ t := fun t ↦ by
     let s : ℝ := projIcc 0 (2 * Real.pi) h2pi.le t
-    have hsU : u s ∈ U := hu_U s (projIcc 0 (2 * Real.pi) h2pi.le t).2
+    have hsU : u s ∈ U := hu_U s (projIcc 0 (2 * Real.pi) h2pi.le t).property
     have hdg := (deriv_x_eq_fderiv_uncurry (g := g) (t := s) hU hg_c1 hsU).deriv
     let qs : ℝ := deriv (fun y ↦ g s y) (u s)
     have hdg' : HasDerivAt (fun y ↦ g s y) qs (u s) := by

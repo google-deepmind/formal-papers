@@ -4,6 +4,8 @@ public import PaperLib.Probability.MarkovProcess.IntertwiningDuality
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import PaperLib.Probability.Control.MarkovExpectation
+import PaperLib.Probability.Decision.MarkovDecisionProcess.Basic
+import PaperLib.Probability.Decision.MarkovDecisionProcess.ActionValue
 
 /-!
 # Finite-State Discounted Bellman Contraction, State–Action Duality, and Strategy Optimality
@@ -11,7 +13,10 @@ import PaperLib.Probability.Control.MarkovExpectation
 This module develops infinite-horizon discounted Markov decision processes (MDPs) on finite state
 and action spaces directly over canonical transition families `P : S → A → S → ℝ`, signed one-step
 cost functions `c : S → A → ℝ`, row-stochastic matrices (`Matrix.rowStochastic` and
-`ProbabilityTheory.IsStochasticMatrix`), and nonstationary Markov strategies `ℕ → Matrix S A ℝ`:
+`ProbabilityTheory.IsStochasticMatrix`), and nonstationary Markov strategies `ℕ → Matrix S A ℝ`,
+factored onto the canonical finite `PMF` Bellman contraction operators in
+`PaperLib.Probability.Decision.MarkovDecisionProcess.Basic` and
+`PaperLib.Probability.Decision.MarkovDecisionProcess.ActionValue`:
 
 1. **Row-stochastic MDP kernels, policies, and Markov strategies**: `IsMDPTransitionKernel` bridged
    to `Matrix.rowStochastic` and `ProbabilityTheory.Kernel.toMatrix`, deterministic and uniform
@@ -50,9 +55,15 @@ cost functions `c : S → A → ℝ`, row-stochastic matrices (`Matrix.rowStocha
   `ProbabilityTheory.mdpOptimalValue_eq_sInf_mdpPolicyValue`,
   `ProbabilityTheory.mdpOptimalValue_eq_sInf_mdpStrategyValue`: exact state-value/$Q$-value duality
   and simultaneous greedy deterministic optimality over stationary policies and Markov strategies.
+
+## References
+
+* Zaiwei Chen, Siva Theja Maguluri, Sanjay Shakkottai, Karthikeyan Shanmugam, *A Lyapunov Theory
+  for Finite-Sample Guarantees of Asynchronous Q-Learning and TD-Learning Variants*,
+  arXiv:2102.01567 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section KernelsPoliciesAndStrategies
 
@@ -66,7 +77,7 @@ variable {S A : Type*}
 /-- On a finite state space $S$, a transition family $P : S \to A \to S \to \mathbb{R}$ is an MDP
 transition kernel if for every action $a \in A$, the transition matrix
 $(P(s, a, s'))_{s, s' \in S}$ is row-stochastic. -/
-def IsMDPTransitionKernel [Fintype S] (P : S → A → S → ℝ) : Prop :=
+@[expose] def IsMDPTransitionKernel [Fintype S] (P : S → A → S → ℝ) : Prop :=
   ∀ a : A, IsStochasticMatrix (Matrix.of fun s s' ↦ P s a s')
 
 /-- Entrywise characterization of `IsMDPTransitionKernel` by nonnegativity and unit row sums for
@@ -139,7 +150,7 @@ theorem exists_not_isMDPTransitionKernel :
 
 /-- Deterministic stationary policy matrix $\pi_d \in \mathbb{R}^{S \times A}$ concentrating unit
 mass on action $d(s)$ at each state $s \in S$. -/
-noncomputable def deterministicPolicyMatrix (d : S → A) : Matrix S A ℝ :=
+@[expose] noncomputable def deterministicPolicyMatrix (d : S → A) : Matrix S A ℝ :=
   Matrix.of fun s a ↦ by classical exact if d s = a then 1 else 0
 
 /-- Definitional formula for `deterministicPolicyMatrix d`. -/
@@ -183,7 +194,7 @@ theorem isStochasticMatrix_deterministicPolicyMatrix [Fintype A] (d : S → A) :
 
 /-- Uniform stationary randomized policy matrix $\pi_{\mathrm{unif}}(s, a) = |A|^{-1}$ on a finite
 action space $A$. -/
-noncomputable def uniformPolicyMatrix [Fintype A] : Matrix S A ℝ :=
+@[expose] noncomputable def uniformPolicyMatrix [Fintype A] : Matrix S A ℝ :=
   Matrix.of fun _ _ ↦ (Fintype.card A : ℝ)⁻¹
 
 /-- Definitional formula for `uniformPolicyMatrix`. -/
@@ -204,7 +215,7 @@ theorem isStochasticMatrix_uniformPolicyMatrix [Fintype A] [Nonempty A] :
 
 /-- A sequence $\sigma : \mathbb{N} \to \mathbb{R}^{S \times A}$ is a Markov strategy if every
 stage policy $\sigma_k$ ($k \in \mathbb{N}$) is a row-stochastic policy matrix. -/
-def IsMarkovStrategy [Fintype A] (σ : ℕ → Matrix S A ℝ) : Prop :=
+@[expose] def IsMarkovStrategy [Fintype A] (σ : ℕ → Matrix S A ℝ) : Prop :=
   ∀ k : ℕ, IsStochasticMatrix (σ k)
 
 /-- Characterization of `IsMarkovStrategy` as stagewise row-stochasticity. -/
@@ -238,7 +249,8 @@ theorem exists_not_isMarkovStrategy :
 
 /-- Induced state-transition matrix $P^\pi(s, s') = \sum_{a \in A} P(s, a, s')\,\pi(s, a)$ of a
 stationary randomized policy $\pi \in \mathbb{R}^{S \times A}$. -/
-def mdpPolicyTransitionMatrix [Fintype A] (P : S → A → S → ℝ) (π : Matrix S A ℝ) : Matrix S S ℝ :=
+@[expose] def mdpPolicyTransitionMatrix [Fintype A] (P : S → A → S → ℝ) (π : Matrix S A ℝ) :
+    Matrix S S ℝ :=
   Matrix.of fun s s' ↦ ∑ a, P s a s' * π s a
 
 /-- Definitional formula for `mdpPolicyTransitionMatrix P π`. -/
@@ -261,7 +273,7 @@ lemma mdpPolicyTransitionMatrix_deterministicPolicyMatrix [Fintype A] (P : S →
 
 /-- Expected one-step cost vector $c_\pi(s) = \sum_{a \in A} c(s, a)\,\pi(s, a)$ under a policy
 matrix $\pi \in \mathbb{R}^{S \times A}$. -/
-def mdpPolicyCost [Fintype A] (c : S → A → ℝ) (π : Matrix S A ℝ) (s : S) : ℝ :=
+@[expose] def mdpPolicyCost [Fintype A] (c : S → A → ℝ) (π : Matrix S A ℝ) (s : S) : ℝ :=
   ∑ a, c s a * π s a
 
 /-- Definitional formula for `mdpPolicyCost c π`. -/
@@ -308,7 +320,7 @@ theorem mdpPolicyTransitionMatrix_mem_rowStochastic [Fintype S] [DecidableEq S] 
 /-- Multi-step expectation operator $\Phi^\sigma_t : (S \to \mathbb{R}) \to_{\mathbb{R}}
 (S \to \mathbb{R})$ of a Markov strategy $\sigma$, defined recursively by
 $\Phi^\sigma_0 v = v$ and $\Phi^\sigma_{t+1} v = \Phi^\sigma_t(P^{\sigma_t} *_{\mathrm{v}} v)$. -/
-def mdpStrategyTransitionOp [Fintype S] [Fintype A] (P : S → A → S → ℝ)
+@[expose] def mdpStrategyTransitionOp [Fintype S] [Fintype A] (P : S → A → S → ℝ)
     (σ : ℕ → Matrix S A ℝ) : ℕ → (S → ℝ) →ₗ[ℝ] (S → ℝ)
   | 0 => LinearMap.id
   | t + 1 =>
@@ -361,22 +373,6 @@ open scoped NNReal
 
 namespace ProbabilityTheory
 
-private lemma dist_inf'_le {A : Type*} [Fintype A] [Nonempty A] {g₁ g₂ : A → ℝ} {C : ℝ}
-    (h : ∀ a, dist (g₁ a) (g₂ a) ≤ C) :
-    dist (Finset.univ.inf' Finset.univ_nonempty g₁)
-      (Finset.univ.inf' Finset.univ_nonempty g₂) ≤ C := by
-  have hsub : ∀ f₁ f₂ : A → ℝ, (∀ a, f₁ a - f₂ a ≤ C) →
-      Finset.univ.inf' Finset.univ_nonempty f₁ -
-        Finset.univ.inf' Finset.univ_nonempty f₂ ≤ C := fun f₁ f₂ hf ↦ by
-    suffices Finset.univ.inf' Finset.univ_nonempty f₁ - C ≤
-        Finset.univ.inf' Finset.univ_nonempty f₂ by linarith
-    rw [Finset.le_inf'_iff]
-    intro a _
-    linarith [Finset.inf'_le f₁ (mem_univ a), hf a]
-  rw [Real.dist_eq, abs_sub_le_iff]
-  exact ⟨hsub g₁ g₂ fun a ↦ (abs_sub_le_iff.mp (Real.dist_eq (g₁ a) (g₂ a) ▸ h a)).1,
-    hsub g₂ g₁ fun a ↦ (abs_sub_le_iff.mp (Real.dist_eq (g₁ a) (g₂ a) ▸ h a)).2⟩
-
 private lemma isMarkovExpectationOp_mulVecLin {S : Type*} [Fintype S] {M : Matrix S S ℝ}
     (hM : IsStochasticMatrix M) : IsMarkovExpectationOp (Matrix.mulVecLin M) :=
   ⟨fun _ _ huv s ↦ Finset.sum_le_sum fun s' _ ↦
@@ -396,6 +392,38 @@ private lemma abs_mdpPolicyCost_le {S A : Type*} [Fintype A] {c : S → A → �
 
 variable {S A : Type*} [Fintype S] [Fintype A]
 
+private def pmfOfKernel {P : S → A → S → ℝ} (hP : IsMDPTransitionKernel P)
+    (s : S) (a : A) : PMF S :=
+  PMF.ofFintype (fun s' ↦ ENNReal.ofReal (P s a s')) <| by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun s' _ ↦ hP.nonneg s a s'),
+      hP.sum_eq_one s a, ENNReal.ofReal_one]
+
+omit [Fintype A] in
+private lemma pmfOfKernel_toReal {P : S → A → S → ℝ} (hP : IsMDPTransitionKernel P)
+    (s : S) (a : A) (s' : S) : (pmfOfKernel hP s a s').toReal = P s a s' := by
+  simp [pmfOfKernel, ENNReal.toReal_ofReal (hP.nonneg s a s')]
+
+omit [Fintype S] in
+private def pmfOfPolicy {π : Matrix S A ℝ} (hπ : IsStochasticMatrix π) (s : S) : PMF A :=
+  PMF.ofFintype (fun a ↦ ENNReal.ofReal (π s a)) <| by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ hπ.nonneg s a),
+      hπ.row_sum s, ENNReal.ofReal_one]
+
+omit [Fintype S] in
+private lemma pmfOfPolicy_toReal {π : Matrix S A ℝ} (hπ : IsStochasticMatrix π)
+    (s : S) (a : A) : (pmfOfPolicy hπ s a).toReal = π s a := by
+  simp [pmfOfPolicy, ENNReal.toReal_ofReal (hπ.nonneg s a)]
+
+private lemma neg_sup'_neg {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    -(s.sup' hs (fun a ↦ -f a)) = s.inf' hs f := by
+  refine le_antisymm ?_ ?_
+  · refine (Finset.le_inf'_iff hs f).mpr fun a ha ↦ ?_
+    have hle : -f a ≤ s.sup' hs (fun b ↦ -f b) := Finset.le_sup' (fun b ↦ -f b) ha
+    linarith
+  · have hle : s.sup' hs (fun a ↦ -f a) ≤ -(s.inf' hs f) :=
+      Finset.sup'_le hs _ fun a ha ↦ neg_le_neg (Finset.inf'_le f ha)
+    linarith
+
 private lemma isMarkovExpectationOp_mdpStrategyTransitionOp {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) {σ : ℕ → Matrix S A ℝ} (hσ : IsMarkovStrategy σ) (t : ℕ) :
     IsMarkovExpectationOp (mdpStrategyTransitionOp P σ t) := by
@@ -407,8 +435,8 @@ private lemma isMarkovExpectationOp_mdpStrategyTransitionOp {P : S → A → S �
 
 /-- Cost-minimization Bellman state-value operator
 $(B V)(s) = \min_{a \in A}\bigl(c(s, a) + \gamma \sum_{s' \in S} P(s, a, s')\,V(s')\bigr)$. -/
-noncomputable def mdpBellmanValueOp [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
-    (V : S → ℝ) (s : S) : ℝ :=
+@[expose] noncomputable def mdpBellmanValueOp [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ)
+    (γ : ℝ) (V : S → ℝ) (s : S) : ℝ :=
   Finset.univ.inf' Finset.univ_nonempty (fun a ↦ c s a + γ * ∑ s', P s a s' * V s')
 
 /-- Definitional formula for `mdpBellmanValueOp P c γ V`. -/
@@ -424,17 +452,29 @@ lemma mdpBellmanValueOp_apply [Nonempty A] (P : S → A → S → ℝ) (c : S �
     mdpBellmanValueOp P c γ V s =
       Finset.univ.inf' Finset.univ_nonempty (fun a ↦ c s a + γ * ∑ s', P s a s' * V s') := rfl
 
+private lemma mdpBellmanValueOp_eq_neg_optBellmanOp [Nonempty A] {P : S → A → S → ℝ}
+    (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) (γ : ℝ) (V : S → ℝ) :
+    mdpBellmanValueOp P c γ V = -optBellmanOp (pmfOfKernel hP) (-c) γ (-V) := by
+  ext s
+  rw [mdpBellmanValueOp_apply, Pi.neg_apply, optBellmanOp_apply,
+    ← neg_sup'_neg Finset.univ Finset.univ_nonempty]
+  congr 1
+  refine congrArg (Finset.univ.sup' Finset.univ_nonempty) ?_
+  ext a
+  simp only [bellmanActionVal_def, Pi.neg_apply, pmfOfKernel_toReal, mul_neg,
+    Finset.sum_neg_distrib]
+  ring
+
 /-- For an MDP transition kernel $P$ and $0 \le \gamma < 1$, the Bellman state-value operator $B$
 is a $\gamma$-contraction on $S \to \mathbb{R}$ under the supremum metric. -/
 theorem contractingWith_mdpBellmanValueOp [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith ⟨γ, hγ₀⟩ (mdpBellmanValueOp P c γ) := by
-  refine ⟨by exact_mod_cast hγ₁, LipschitzWith.of_dist_le_mul fun V₁ V₂ ↦ ?_⟩
-  refine (dist_pi_le_iff (mul_nonneg hγ₀ dist_nonneg)).mpr fun s ↦ dist_inf'_le fun a ↦ ?_
-  rw [Real.dist_eq, add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_nonneg hγ₀]
-  exact mul_le_mul_of_nonneg_left
-    ((isMarkovExpectationOp_mulVecLin (hP.isStochasticMatrix a)).abs_sub_apply_le
-      (fun s' ↦ Real.dist_eq (V₁ s') (V₂ s') ▸ dist_le_pi_dist V₁ V₂ s') s) hγ₀
+  have hc := contractingWith_optBellmanOp (pmfOfKernel hP) (-c) hγ₀ hγ₁
+  refine ⟨hc.1, LipschitzWith.of_dist_le_mul fun V₁ V₂ ↦ ?_⟩
+  rw [mdpBellmanValueOp_eq_neg_optBellmanOp hP, mdpBellmanValueOp_eq_neg_optBellmanOp hP,
+    dist_neg_neg]
+  simpa only [dist_neg_neg] using hc.2.dist_le_mul (-V₁) (-V₂)
 
 /-- Optimal discounted state-value function $V^* : S \to \mathbb{R}$, defined as the unique Banach
 fixed point of `mdpBellmanValueOp P c γ` when `IsMDPTransitionKernel P` and `0 ≤ γ < 1` (and `0`
@@ -443,7 +483,7 @@ noncomputable def mdpOptimalValue [Nonempty A] (P : S → A → S → ℝ) (c : 
     S → ℝ := by
   classical
   exact if h : IsMDPTransitionKernel P ∧ 0 ≤ γ ∧ γ < 1 then
-    (contractingWith_mdpBellmanValueOp h.1 c h.2.1 h.2.2).fixedPoint (mdpBellmanValueOp P c γ)
+    -optValue (pmfOfKernel h.1) (-c) h.2.1 h.2.2
   else 0
 
 /-- Within the contractive regime `IsMDPTransitionKernel P` and $0 \le \gamma < 1$,
@@ -451,8 +491,11 @@ noncomputable def mdpOptimalValue [Nonempty A] (P : S → A → S → ℝ) (c : 
 lemma mdpOptimalValue_eq_fixedPoint [Nonempty A] {P : S → A → S → ℝ} (hP : IsMDPTransitionKernel P)
     (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     mdpOptimalValue P c γ =
-      (contractingWith_mdpBellmanValueOp hP c hγ₀ hγ₁).fixedPoint (mdpBellmanValueOp P c γ) :=
-  dite_eq_left ⟨hP, hγ₀, hγ₁⟩
+      (contractingWith_mdpBellmanValueOp hP c hγ₀ hγ₁).fixedPoint (mdpBellmanValueOp P c γ) := by
+  rw [mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩]
+  refine (contractingWith_mdpBellmanValueOp hP c hγ₀ hγ₁).fixedPoint_unique ?_
+  dsimp only [Function.IsFixedPt]
+  rw [mdpBellmanValueOp_eq_neg_optBellmanOp hP, neg_neg, optBellmanOp_optValue]
 
 /-- Outside the contractive regime `IsMDPTransitionKernel P` and $0 \le \gamma < 1$,
 `mdpOptimalValue` takes the default value `0`. -/
@@ -465,16 +508,19 @@ lemma mdpOptimalValue_of_not [Nonempty A] (P : S → A → S → ℝ) (c : S →
 theorem mdpBellmanValueOp_mdpOptimalValue [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     mdpBellmanValueOp P c γ (mdpOptimalValue P c γ) = mdpOptimalValue P c γ := by
-  rw [mdpOptimalValue_eq_fixedPoint hP c hγ₀ hγ₁]
-  exact (contractingWith_mdpBellmanValueOp hP c hγ₀ hγ₁).fixedPoint_isFixedPt
+  rw [mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩, mdpBellmanValueOp_eq_neg_optBellmanOp hP,
+    neg_neg, optBellmanOp_optValue]
 
 /-- Uniqueness of the Bellman state-value fixed point: any $V$ satisfying $B V = V$ equals $V^*$. -/
 theorem eq_mdpOptimalValue_of_fixedPt [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     {V : S → ℝ} (hV : mdpBellmanValueOp P c γ V = V) :
     V = mdpOptimalValue P c γ := by
-  rw [mdpOptimalValue_eq_fixedPoint hP c hγ₀ hγ₁]
-  exact (contractingWith_mdpBellmanValueOp hP c hγ₀ hγ₁).fixedPoint_unique hV
+  rw [mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩]
+  have hneg : optBellmanOp (pmfOfKernel hP) (-c) γ (-V) = -V := by
+    have h1 := congrArg Neg.neg hV
+    rwa [mdpBellmanValueOp_eq_neg_optBellmanOp hP, neg_neg] at h1
+  exact neg_eq_iff_eq_neg.mp (optValue_unique (pmfOfKernel hP) (-c) hγ₀ hγ₁ hneg)
 
 /-- Value-iteration convergence $B^{[n]} V_0 \to V^*$ on $S \to \mathbb{R}$. -/
 theorem tendsto_iterate_mdpBellmanValueOp [Nonempty A] {P : S → A → S → ℝ}
@@ -486,7 +532,7 @@ theorem tendsto_iterate_mdpBellmanValueOp [Nonempty A] {P : S → A → S → �
 
 /-- Stationary randomized policy evaluation operator
 $(B^\pi V)(s) = c_\pi(s) + \gamma \sum_{s' \in S} P^\pi(s, s')\,V(s')$. -/
-def mdpPolicyBellmanOp (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ) (π : Matrix S A ℝ)
+@[expose] def mdpPolicyBellmanOp (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ) (π : Matrix S A ℝ)
     (V : S → ℝ) (s : S) : ℝ :=
   mdpPolicyCost c π s + γ * ∑ s', mdpPolicyTransitionMatrix P π s s' * V s'
 
@@ -503,24 +549,52 @@ lemma mdpPolicyBellmanOp_apply (P : S → A → S → ℝ) (c : S → A → ℝ)
     mdpPolicyBellmanOp P c γ π V s =
       mdpPolicyCost c π s + γ * ∑ s', mdpPolicyTransitionMatrix P π s s' * V s' := rfl
 
+private lemma mdpPolicyBellmanOp_eq_neg_randPolicyBellmanOp {P : S → A → S → ℝ}
+    (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) (γ : ℝ) {π : Matrix S A ℝ}
+    (hπ : IsStochasticMatrix π) (V : S → ℝ) :
+    mdpPolicyBellmanOp P c γ π V =
+      -randPolicyBellmanOp (pmfOfKernel hP) (-c) γ (pmfOfPolicy hπ) (-V) := by
+  ext s
+  rw [mdpPolicyBellmanOp_apply, mdpPolicyCost_apply, Pi.neg_apply, randPolicyBellmanOp_apply]
+  simp only [mdpPolicyTransitionMatrix_apply]
+  have hpt : ∀ a : A, (pmfOfPolicy hπ s a).toReal *
+      bellmanActionVal (pmfOfKernel hP) (-c) γ (-V) s a =
+      -(c s a * π s a + γ * ∑ s' : S, P s a s' * π s a * V s') := fun a ↦ by
+    rw [pmfOfPolicy_toReal, bellmanActionVal_def]
+    simp only [Pi.neg_apply, pmfOfKernel_toReal]
+    have hsum : ∑ x : S, P s a x * -V x = -∑ x : S, P s a x * V x := by
+      rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun x _ ↦ mul_neg _ _
+    rw [hsum, mul_neg, mul_add, mul_neg, mul_neg, ← neg_add]
+    congr 2
+    · ring
+    · simp_rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun s' _ ↦ by ring
+  have hsum : ∑ a : A, (pmfOfPolicy hπ s a).toReal *
+      bellmanActionVal (pmfOfKernel hP) (-c) γ (-V) s a =
+      -(∑ a : A, c s a * π s a +
+        γ * ∑ s' : S, (∑ a : A, P s a s' * π s a) * V s') := by
+    simp_rw [hpt, Finset.sum_neg_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_mul]
+  rw [hsum, neg_neg]
+
 /-- For an MDP transition kernel $P$, row-stochastic policy $\pi$, and $0 \le \gamma < 1$, the
 policy evaluation operator $B^\pi$ is a $\gamma$-contraction on $S \to \mathbb{R}$. -/
 theorem contractingWith_mdpPolicyBellmanOp {P : S → A → S → ℝ} (hP : IsMDPTransitionKernel P)
     (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {π : Matrix S A ℝ}
     (hπ : IsStochasticMatrix π) :
     ContractingWith ⟨γ, hγ₀⟩ (mdpPolicyBellmanOp P c γ π) := by
-  have hPπ := isMarkovExpectationOp_mulVecLin (isStochasticMatrix_mdpPolicyTransitionMatrix hP hπ)
-  refine ⟨by exact_mod_cast hγ₁, LipschitzWith.of_dist_le_mul fun V₁ V₂ ↦ ?_⟩
-  refine (dist_pi_le_iff (mul_nonneg hγ₀ dist_nonneg)).mpr fun s ↦ ?_
-  simp only [mdpPolicyBellmanOp_apply]
-  rw [Real.dist_eq, add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_nonneg hγ₀]
-  exact mul_le_mul_of_nonneg_left
-    (hPπ.abs_sub_apply_le (fun s' ↦ Real.dist_eq (V₁ s') (V₂ s') ▸ dist_le_pi_dist V₁ V₂ s') s) hγ₀
+  have hc := contractingWith_randPolicyBellmanOp (pmfOfKernel hP) (-c) hγ₀ hγ₁ (pmfOfPolicy hπ)
+  refine ⟨hc.1, LipschitzWith.of_dist_le_mul fun V₁ V₂ ↦ ?_⟩
+  rw [mdpPolicyBellmanOp_eq_neg_randPolicyBellmanOp hP c γ hπ,
+    mdpPolicyBellmanOp_eq_neg_randPolicyBellmanOp hP c γ hπ, dist_neg_neg]
+  simpa only [dist_neg_neg] using hc.2.dist_le_mul (-V₁) (-V₂)
 
 /-- Infinite-horizon discounted policy value function
 $V^\pi(s) = \sum_{t=0}^\infty \gamma^t ((P^\pi)^t c_\pi)(s)$. -/
-noncomputable def mdpPolicyValue (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ) (π : Matrix S A ℝ)
-    (s : S) : ℝ :=
+@[expose] noncomputable def mdpPolicyValue (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
+    (π : Matrix S A ℝ) (s : S) : ℝ :=
   ∑' t : ℕ, γ ^ t * ((fun v ↦ mdpPolicyTransitionMatrix P π *ᵥ v)^[t] (mdpPolicyCost c π)) s
 
 /-- Definitional formula for `mdpPolicyValue P c γ π`. -/
@@ -548,7 +622,7 @@ theorem mdpPolicyValue_eq_tsum_pow_mulVec [DecidableEq S] (P : S → A → S →
 /-- Infinite-horizon discounted strategy value function
 $V^\sigma(s) = \sum_{t=0}^\infty \gamma^t (\Phi^\sigma_t c_{\sigma_t})(s)$ of a Markov strategy
 $\sigma = (\sigma_k)_{k \in \mathbb{N}}$. -/
-noncomputable def mdpStrategyValue (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
+@[expose] noncomputable def mdpStrategyValue (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
     (σ : ℕ → Matrix S A ℝ) (s : S) : ℝ :=
   ∑' t : ℕ, γ ^ t * mdpStrategyTransitionOp P σ t (mdpPolicyCost c (σ t)) s
 
@@ -639,6 +713,14 @@ theorem eq_mdpPolicyValue_of_fixedPt {P : S → A → S → ℝ} (hP : IsMDPTran
   exact (hcontr.fixedPoint_unique hV).trans
     (hcontr.fixedPoint_unique (mdpPolicyBellmanOp_mdpPolicyValue hP c hγ₀ hγ₁ hπ)).symm
 
+private lemma mdpPolicyValue_eq_neg_randPolicyValue {P : S → A → S → ℝ}
+    (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
+    {π : Matrix S A ℝ} (hπ : IsStochasticMatrix π) :
+    mdpPolicyValue P c γ π = -randPolicyValue (pmfOfKernel hP) (-c) hγ₀ hγ₁ (pmfOfPolicy hπ) := by
+  refine neg_eq_iff_eq_neg.mp (randPolicyValue_unique _ _ hγ₀ hγ₁ _ ?_)
+  have h1 := congrArg Neg.neg (mdpPolicyBellmanOp_mdpPolicyValue hP c hγ₀ hγ₁ hπ)
+  rwa [mdpPolicyBellmanOp_eq_neg_randPolicyBellmanOp hP c γ hπ, neg_neg] at h1
+
 private lemma mdpOptimalValue_le_mdpPolicyBellmanOp [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     {π : Matrix S A ℝ} (hπ : IsStochasticMatrix π) (u : S) :
@@ -698,12 +780,13 @@ theorem mdpOptimalValue_le_mdpPolicyValue [Nonempty A] {P : S → A → S → �
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     {π : Matrix S A ℝ} (hπ : IsStochasticMatrix π) (s : S) :
     mdpOptimalValue P c γ s ≤ mdpPolicyValue P c γ π s := by
-  rw [← mdpStrategyValue_stationary]
-  exact mdpOptimalValue_le_mdpStrategyValue hP c hγ₀ hγ₁ (IsMarkovStrategy.stationary hπ) s
+  rw [mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩,
+    mdpPolicyValue_eq_neg_randPolicyValue hP c hγ₀ hγ₁ hπ]
+  exact neg_le_neg (randPolicyValue_le_optValue (pmfOfKernel hP) (-c) hγ₀ hγ₁ (pmfOfPolicy hπ) s)
 
 /-- Bellman state-action $Q$-operator
 $(G Q)(s, a) = c(s, a) + \gamma \sum_{s' \in S} P(s, a, s') \min_{b \in A} Q(s', b)$. -/
-noncomputable def mdpBellmanQOp [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
+@[expose] noncomputable def mdpBellmanQOp [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ)
     (Q : S × A → ℝ) (sa : S × A) : ℝ :=
   c sa.1 sa.2 +
     γ * ∑ s', P sa.1 sa.2 s' * Finset.univ.inf' Finset.univ_nonempty (fun b ↦ Q (s', b))
@@ -720,21 +803,24 @@ lemma mdpBellmanQOp_apply [Nonempty A] (P : S → A → S → ℝ) (c : S → A 
     mdpBellmanQOp P c γ Q sa = c sa.1 sa.2 +
       γ * ∑ s', P sa.1 sa.2 s' * Finset.univ.inf' Finset.univ_nonempty (fun b ↦ Q (s', b)) := rfl
 
+private lemma mdpBellmanQOp_eq_neg_optQBellmanOp [Nonempty A] {P : S → A → S → ℝ}
+    (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) (γ : ℝ) (Q : S × A → ℝ) :
+    mdpBellmanQOp P c γ Q = -optQBellmanOp (pmfOfKernel hP) (-c) γ (-Q) := by
+  ext sa
+  simp only [mdpBellmanQOp_apply, Pi.neg_apply, optQBellmanOp_apply, bellmanActionVal_def,
+    pmfOfKernel_toReal]
+  simp_rw [← neg_sup'_neg Finset.univ Finset.univ_nonempty, mul_neg, Finset.sum_neg_distrib]
+  ring
+
 /-- For an MDP transition kernel $P$ and $0 \le \gamma < 1$, the Bellman $Q$-operator $G$ is a
 $\gamma$-contraction on $S \times A \to \mathbb{R}$ under the supremum metric. -/
 theorem contractingWith_mdpBellmanQOp [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith ⟨γ, hγ₀⟩ (mdpBellmanQOp P c γ) := by
-  refine ⟨by exact_mod_cast hγ₁, LipschitzWith.of_dist_le_mul fun Q₁ Q₂ ↦ ?_⟩
-  refine (dist_pi_le_iff (mul_nonneg hγ₀ dist_nonneg)).mpr fun sa ↦ ?_
-  simp only [mdpBellmanQOp_apply]
-  rw [Real.dist_eq, add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_nonneg hγ₀]
-  refine mul_le_mul_of_nonneg_left ?_ hγ₀
-  let v₁ : S → ℝ := fun s' ↦ Finset.univ.inf' Finset.univ_nonempty (fun b ↦ Q₁ (s', b))
-  let v₂ : S → ℝ := fun s' ↦ Finset.univ.inf' Finset.univ_nonempty (fun b ↦ Q₂ (s', b))
-  exact (isMarkovExpectationOp_mulVecLin (hP.isStochasticMatrix sa.2)).abs_sub_apply_le
-    (fun s' ↦ Real.dist_eq (v₁ s') (v₂ s') ▸ dist_inf'_le fun b ↦ dist_le_pi_dist Q₁ Q₂ (s', b))
-    sa.1
+  have hc := contractingWith_optQBellmanOp (pmfOfKernel hP) (-c) hγ₀ hγ₁
+  refine ⟨hc.1, LipschitzWith.of_dist_le_mul fun Q₁ Q₂ ↦ ?_⟩
+  rw [mdpBellmanQOp_eq_neg_optQBellmanOp hP, mdpBellmanQOp_eq_neg_optQBellmanOp hP, dist_neg_neg]
+  simpa only [dist_neg_neg] using hc.2.dist_le_mul (-Q₁) (-Q₂)
 
 /-- Optimal discounted state-action $Q$-value function $Q^* : S \times A \to \mathbb{R}$, defined
 as the unique Banach fixed point of `mdpBellmanQOp P c γ` when `IsMDPTransitionKernel P` and
@@ -743,7 +829,7 @@ noncomputable def mdpOptimalQValue [Nonempty A] (P : S → A → S → ℝ) (c :
     S × A → ℝ := by
   classical
   exact if h : IsMDPTransitionKernel P ∧ 0 ≤ γ ∧ γ < 1 then
-    (contractingWith_mdpBellmanQOp h.1 c h.2.1 h.2.2).fixedPoint (mdpBellmanQOp P c γ)
+    -optQValue (pmfOfKernel h.1) (-c) h.2.1 h.2.2
   else 0
 
 /-- Within the contractive regime `IsMDPTransitionKernel P` and $0 \le \gamma < 1$,
@@ -751,8 +837,11 @@ noncomputable def mdpOptimalQValue [Nonempty A] (P : S → A → S → ℝ) (c :
 lemma mdpOptimalQValue_eq_fixedPoint [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     mdpOptimalQValue P c γ =
-      (contractingWith_mdpBellmanQOp hP c hγ₀ hγ₁).fixedPoint (mdpBellmanQOp P c γ) :=
-  dite_eq_left ⟨hP, hγ₀, hγ₁⟩
+      (contractingWith_mdpBellmanQOp hP c hγ₀ hγ₁).fixedPoint (mdpBellmanQOp P c γ) := by
+  rw [mdpOptimalQValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩]
+  refine (contractingWith_mdpBellmanQOp hP c hγ₀ hγ₁).fixedPoint_unique ?_
+  dsimp only [Function.IsFixedPt]
+  rw [mdpBellmanQOp_eq_neg_optQBellmanOp hP, neg_neg, optQBellmanOp_optQValue]
 
 /-- Outside the contractive regime `IsMDPTransitionKernel P` and $0 \le \gamma < 1$,
 `mdpOptimalQValue` takes the default value `0`. -/
@@ -765,32 +854,29 @@ lemma mdpOptimalQValue_of_not [Nonempty A] (P : S → A → S → ℝ) (c : S �
 theorem mdpBellmanQOp_mdpOptimalQValue [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     mdpBellmanQOp P c γ (mdpOptimalQValue P c γ) = mdpOptimalQValue P c γ := by
-  rw [mdpOptimalQValue_eq_fixedPoint hP c hγ₀ hγ₁]
-  exact (contractingWith_mdpBellmanQOp hP c hγ₀ hγ₁).fixedPoint_isFixedPt
+  rw [mdpOptimalQValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩, mdpBellmanQOp_eq_neg_optQBellmanOp hP,
+    neg_neg, optQBellmanOp_optQValue]
 
 /-- Uniqueness of the Bellman $Q$-value fixed point: any $Q$ satisfying $G Q = Q$ equals $Q^*$. -/
 theorem eq_mdpOptimalQValue_of_fixedPt [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     {Q : S × A → ℝ} (hQ : mdpBellmanQOp P c γ Q = Q) :
     Q = mdpOptimalQValue P c γ := by
-  rw [mdpOptimalQValue_eq_fixedPoint hP c hγ₀ hγ₁]
-  exact (contractingWith_mdpBellmanQOp hP c hγ₀ hγ₁).fixedPoint_unique hQ
+  rw [mdpOptimalQValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩]
+  have hneg : optQBellmanOp (pmfOfKernel hP) (-c) γ (-Q) = -Q := by
+    have h1 := congrArg Neg.neg hQ
+    rwa [mdpBellmanQOp_eq_neg_optQBellmanOp hP, neg_neg] at h1
+  exact neg_eq_iff_eq_neg.mp (optQValue_unique (pmfOfKernel hP) (-c) hγ₀ hγ₁ hneg)
 
 /-- Exact state-value/$Q$-value duality: $V^*(s) = \min_{a \in A} Q^*(s, a)$. -/
 theorem mdpOptimalValue_eq_inf_mdpOptimalQValue [Nonempty A] {P : S → A → S → ℝ}
     (hP : IsMDPTransitionKernel P) (c : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (s : S) :
     mdpOptimalValue P c γ s =
       Finset.univ.inf' Finset.univ_nonempty (fun a ↦ mdpOptimalQValue P c γ (s, a)) := by
-  let V_Q : S → ℝ := fun u ↦
-    Finset.univ.inf' Finset.univ_nonempty (fun a ↦ mdpOptimalQValue P c γ (u, a))
-  have hfp : mdpBellmanValueOp P c γ V_Q = V_Q := by
-    ext u
-    simp only [mdpBellmanValueOp_apply, V_Q]
-    congr 1
-    ext a
-    simpa only [mdpBellmanQOp_apply] using
-      congr_fun (mdpBellmanQOp_mdpOptimalQValue hP c hγ₀ hγ₁) (u, a)
-  exact (congr_fun (eq_mdpOptimalValue_of_fixedPt hP c hγ₀ hγ₁ hfp) s).symm
+  rw [mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩, mdpOptimalQValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩,
+    Pi.neg_apply, ← sup'_optQValue_eq_optValue (pmfOfKernel hP) (-c) hγ₀ hγ₁ s,
+    ← neg_sup'_neg Finset.univ Finset.univ_nonempty]
+  simp only [Pi.neg_apply, neg_neg]
 
 /-- Exact $Q$-value/state-value duality:
 $Q^*(s, a) = c(s, a) + \gamma \sum_{s' \in S} P(s, a, s')\,V^*(s')$. -/
@@ -799,15 +885,16 @@ theorem mdpOptimalQValue_eq_cost_add_mul_sum_mdpOptimalValue [Nonempty A] {P : S
     (s : S) (a : A) :
     mdpOptimalQValue P c γ (s, a) =
       c s a + γ * ∑ s', P s a s' * mdpOptimalValue P c γ s' := by
-  rw [← congr_fun (mdpBellmanQOp_mdpOptimalQValue hP c hγ₀ hγ₁) (s, a), mdpBellmanQOp_apply]
-  congr 2
-  exact Finset.sum_congr rfl fun s' _ ↦ by
-    rw [mdpOptimalValue_eq_inf_mdpOptimalQValue hP c hγ₀ hγ₁ s']
+  rw [mdpOptimalQValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩, mdpOptimalValue, dite_eq_left ⟨hP, hγ₀, hγ₁⟩,
+    Pi.neg_apply, optQValue_eq_bellmanActionVal (pmfOfKernel hP) (-c) hγ₀ hγ₁ (s, a),
+    bellmanActionVal_def]
+  simp only [Pi.neg_apply, pmfOfKernel_toReal, mul_neg, Finset.sum_neg_distrib]
+  ring
 
 /-- Canonical greedy deterministic decision rule $d^* : S \to A$ selecting at each state $s \in S$
 an action attaining $\min_{a \in A} Q^*(s, a)$. -/
-noncomputable def mdpGreedyRule [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ) (γ : ℝ) (s : S) :
-    A :=
+@[expose] noncomputable def mdpGreedyRule [Nonempty A] (P : S → A → S → ℝ) (c : S → A → ℝ)
+    (γ : ℝ) (s : S) : A :=
   (Finset.exists_mem_eq_inf' Finset.univ_nonempty
     (fun a ↦ mdpOptimalQValue P c γ (s, a))).choose
 

@@ -84,6 +84,11 @@ smoothness, and transcendence-degree splitting for locally nilpotent derivations
   `Algebra.exists_nontrivial_injective_polynomial_curve_witness_rat`,
   `Algebra.exists_nontrivial_cuspidal_curve_sharpness_rat`,
   `Derivation.exists_nontrivial_slice_smooth_kerSubalgebra_witness_rat`.
+
+## References
+
+* Utsav Choudhury, Biman Roy, *$\mathbb{A}^1$-connected components and characterisation of
+  $\mathbb{A}^2$*, arXiv:2112.13089 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -912,7 +917,7 @@ theorem exists_nontrivial_cuspidal_curve_sharpness_rat :
       simp
     · change ((Polynomial.X : Polynomial ℚ) ^ 3).coeff 1 = 0
       simp)
-  have hcoeff1 : ∀ x : A, (x : Polynomial ℚ).coeff 1 = 0 := fun x ↦ hA_le x.2
+  have hcoeff1 : ∀ x : A, (x : Polynomial ℚ).coeff 1 = 0 := fun x ↦ hA_le x.property
   let u₂ : A := ⟨Polynomial.X ^ 2, Algebra.subset_adjoin (Or.inl rfl)⟩
   let u₃ : A := ⟨Polynomial.X ^ 3, Algebra.subset_adjoin (Or.inr rfl)⟩
   have hu₂_ne : u₂ ≠ 0 := fun h ↦ by

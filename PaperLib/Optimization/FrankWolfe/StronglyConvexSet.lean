@@ -60,6 +60,12 @@ positive and negative benchmark witnesses.
   `Optimization.unitSquare_fin2_not_stronglyConvex_or_smooth`:
   domain-authentic two-dimensional witnesses contrasting `Metric.closedBall 0 1` with the closed
   unit square `[-1, 1]^2` in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Jannis Halbey, Daniel Deza, Max Zimmer, Christophe Roux, Bartolomeo Stellato, et al., *Lower
+  Bounds for Frank-Wolfe on Strongly Convex Sets*, arXiv:2602.04378 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

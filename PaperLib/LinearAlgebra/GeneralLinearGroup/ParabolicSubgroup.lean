@@ -132,12 +132,12 @@ theorem submoduleStabilizerCongr_def (e : M ≃ₗ[R] N) (W : Submodule R M) :
 
 @[simp, grind =] theorem coe_submoduleStabilizerCongr_apply (e : M ≃ₗ[R] N) (W : Submodule R M)
     (p : submoduleStabilizer W) :
-    (submoduleStabilizerCongr e W p : GeneralLinearGroup R N) = congrLinearEquiv e p.1 := rfl
+    (submoduleStabilizerCongr e W p : GeneralLinearGroup R N) = congrLinearEquiv e p.val := rfl
 
 @[simp, grind =] theorem coe_submoduleStabilizerCongr_symm_apply (e : M ≃ₗ[R] N) (W : Submodule R M)
     (q : submoduleStabilizer (W.map (e : M →ₗ[R] N))) :
     ((submoduleStabilizerCongr e W).symm q : GeneralLinearGroup R M) =
-      (congrLinearEquiv e).symm q.1 := rfl
+      (congrLinearEquiv e).symm q.val := rfl
 
 end Semiring
 
@@ -239,33 +239,33 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 /-- Restriction group homomorphism `submoduleStabilizer W →* GeneralLinearGroup R W`. -/
 def restrictSubmoduleHom (W : Submodule R M) :
     submoduleStabilizer W →* GeneralLinearGroup R W where
-  toFun p := ofLinearEquiv (restrictSubmoduleLinearEquiv p.2)
+  toFun p := ofLinearEquiv (restrictSubmoduleLinearEquiv p.property)
   map_one' := Units.ext <| LinearMap.ext fun _ ↦ rfl
   map_mul' _ _ := Units.ext <| LinearMap.ext fun _ ↦ rfl
 
 theorem restrictSubmoduleHom_def (W : Submodule R M) (p : submoduleStabilizer W) :
-    restrictSubmoduleHom W p = ofLinearEquiv (restrictSubmoduleLinearEquiv p.2) := rfl
+    restrictSubmoduleHom W p = ofLinearEquiv (restrictSubmoduleLinearEquiv p.property) := rfl
 
 @[simp, grind =] theorem coe_restrictSubmoduleHom_apply (W : Submodule R M)
     (p : submoduleStabilizer W) (w : W) :
-    ((restrictSubmoduleHom W p : W →ₗ[R] W) w : M) = (p.1 : M →ₗ[R] M) w := rfl
+    ((restrictSubmoduleHom W p : W →ₗ[R] W) w : M) = (p.val : M →ₗ[R] M) w := rfl
 
 /-- Quotient group homomorphism `submoduleStabilizer W →* GeneralLinearGroup R (M ⧸ W)`. -/
 def quotientSubmoduleHom (W : Submodule R M) :
     submoduleStabilizer W →* GeneralLinearGroup R (M ⧸ W) where
-  toFun p := ofLinearEquiv (Submodule.Quotient.equiv W W p.1.toLinearEquiv
-    (mem_submoduleStabilizer_iff.mp p.2))
+  toFun p := ofLinearEquiv (Submodule.Quotient.equiv W W p.val.toLinearEquiv
+    (mem_submoduleStabilizer_iff.mp p.property))
   map_one' := Units.ext <| Submodule.quot_hom_ext W _ _ fun _ ↦ rfl
   map_mul' _ _ := Units.ext <| Submodule.quot_hom_ext W _ _ fun _ ↦ rfl
 
 theorem quotientSubmoduleHom_def (W : Submodule R M) (p : submoduleStabilizer W) :
-    quotientSubmoduleHom W p = ofLinearEquiv (Submodule.Quotient.equiv W W p.1.toLinearEquiv
-      (mem_submoduleStabilizer_iff.mp p.2)) := rfl
+    quotientSubmoduleHom W p = ofLinearEquiv (Submodule.Quotient.equiv W W p.val.toLinearEquiv
+      (mem_submoduleStabilizer_iff.mp p.property)) := rfl
 
 @[simp, grind =] theorem quotientSubmoduleHom_mk (W : Submodule R M)
     (p : submoduleStabilizer W) (x : M) :
     (quotientSubmoduleHom W p : (M ⧸ W) →ₗ[R] (M ⧸ W)) (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((p.1 : M →ₗ[R] M) x) := rfl
+      Submodule.Quotient.mk ((p.val : M →ₗ[R] M) x) := rfl
 
 /-- The Levi homomorphism `(restrictSubmoduleHom W, quotientSubmoduleHom W)`. -/
 def leviHom (W : Submodule R M) :
@@ -292,7 +292,7 @@ instance instNormalUnipotentRadical (W : Submodule R M) : (unipotentRadical W).N
 /-- `p ∈ unipotentRadical W` iff `p` fixes `W` pointwise and induces the identity on `M ⧸ W`. -/
 @[simp, grind =] theorem mem_unipotentRadical_iff {W : Submodule R M} {p : submoduleStabilizer W} :
     p ∈ unipotentRadical W ↔
-      (∀ w ∈ W, (p.1 : M →ₗ[R] M) w = w) ∧ ∀ x : M, (p.1 : M →ₗ[R] M) x - x ∈ W := by
+      (∀ w ∈ W, (p.val : M →ₗ[R] M) w = w) ∧ ∀ x : M, (p.val : M →ₗ[R] M) x - x ∈ W := by
   rw [unipotentRadical_def, MonoidHom.mem_ker, leviHom_apply, Prod.ext_iff]
   exact ⟨fun ⟨hres, hquot⟩ ↦
       ⟨fun w hw ↦ by
@@ -300,7 +300,7 @@ instance instNormalUnipotentRadical (W : Submodule R M) : (unipotentRadical W).N
        fun x ↦ (Submodule.Quotient.eq W).mp <| by
          exact congrArg (fun f : GeneralLinearGroup R (M ⧸ W) ↦
            (f : (M ⧸ W) →ₗ[R] (M ⧸ W)) (Submodule.Quotient.mk x)) hquot⟩,
-    fun ⟨hfix, hmod⟩ ↦ ⟨Units.ext <| LinearMap.ext fun w ↦ Subtype.ext (hfix w.1 w.2),
+    fun ⟨hfix, hmod⟩ ↦ ⟨Units.ext <| LinearMap.ext fun w ↦ Subtype.ext (hfix w.val w.property),
       Units.ext <| Submodule.quot_hom_ext W _ _ fun x ↦ (Submodule.Quotient.eq W).mpr (hmod x)⟩⟩
 
 /-- Every element of `unipotentRadical W` has underlying endomorphism satisfying `(g - 1)^2 = 0`. -/
@@ -353,7 +353,7 @@ def unipotentShear (W : Submodule R M) (φ : (M ⧸ W) →ₗ[R] W) : GeneralLin
 theorem unipotentShear_mem_submoduleStabilizer (W : Submodule R M) (φ : (M ⧸ W) →ₗ[R] W) :
     unipotentShear W φ ∈ submoduleStabilizer W :=
   mem_submoduleStabilizer_iff_mapsTo_and_inv_mapsTo.mpr
-    ⟨fun x hx ↦ W.add_mem hx (φ (W.mkQ x)).2, fun x hx ↦ W.sub_mem hx (φ (W.mkQ x)).2⟩
+    ⟨fun x hx ↦ W.add_mem hx (φ (W.mkQ x)).property, fun x hx ↦ W.sub_mem hx (φ (W.mkQ x)).property⟩
 
 /-- Group homomorphism `Multiplicative ((M ⧸ W) →ₗ[R] W) →* submoduleStabilizer W`. -/
 def unipotentShearHom (W : Submodule R M) :
@@ -380,14 +380,15 @@ theorem unipotentShearHom_mem_unipotentRadical (W : Submodule R M)
 /-- Homomorphism `(M ⧸ W) →ₗ[R] W` extracted unconditionally from `u : unipotentRadical W`. -/
 def shearLinearMapOfMemUnipotentRadical {W : Submodule R M} (u : unipotentRadical W) :
     (M ⧸ W) →ₗ[R] W :=
-  W.liftQ (((u.1.1 : M →ₗ[R] M) - LinearMap.id).codRestrict W
-      (fun x ↦ (mem_unipotentRadical_iff.mp u.2).2 x))
-    (fun w hw ↦ by rw [LinearMap.mem_ker]; ext; simp [(mem_unipotentRadical_iff.mp u.2).1 w hw])
+  W.liftQ (((u.val.val : M →ₗ[R] M) - LinearMap.id).codRestrict W
+      (fun x ↦ (mem_unipotentRadical_iff.mp u.property).2 x))
+    (fun w hw ↦
+      by rw [LinearMap.mem_ker]; ext; simp [(mem_unipotentRadical_iff.mp u.property).1 w hw])
 
 @[simp, grind =] theorem coe_shearLinearMapOfMemUnipotentRadical_mk {W : Submodule R M}
     (u : unipotentRadical W) (x : M) :
     (shearLinearMapOfMemUnipotentRadical u (Submodule.Quotient.mk x) : M) =
-      (u.1.1 : M →ₗ[R] M) x - x := rfl
+      (u.val.val : M →ₗ[R] M) x - x := rfl
 
 /-- Unconditional group isomorphism `Multiplicative ((M ⧸ W) →ₗ[R] W) ≃* unipotentRadical W`. -/
 def unipotentShearEquiv (W : Submodule R M) :
@@ -475,11 +476,11 @@ theorem conj_unipotentShearHom_eq (W : Submodule R M) (p : submoduleStabilizer W
     (φ : Multiplicative ((M ⧸ W) →ₗ[R] W)) :
     p * unipotentShearHom W φ * p⁻¹ = unipotentShearHom W (leviMulAut W (leviHom W p) φ) := by
   refine Subtype.ext <| Units.ext <| LinearMap.ext fun x ↦ ?_
-  change (p.1 : M →ₗ[R] M)
-      ((unipotentShear W (Multiplicative.toAdd φ) : M →ₗ[R] M) ((↑p.1⁻¹ : M →ₗ[R] M) x)) =
+  change (p.val : M →ₗ[R] M)
+      ((unipotentShear W (Multiplicative.toAdd φ) : M →ₗ[R] M) ((↑p.val⁻¹ : M →ₗ[R] M) x)) =
     (unipotentShear W (Multiplicative.toAdd (leviMulAut W (leviHom W p) φ)) : M →ₗ[R] M) x
-  have hcancel : (p.1 : M →ₗ[R] M) ((↑p.1⁻¹ : M →ₗ[R] M) x) = x :=
-    LinearMap.congr_fun p.1.val_inv x
+  have hcancel : (p.val : M →ₗ[R] M) ((↑p.val⁻¹ : M →ₗ[R] M) x) = x :=
+    LinearMap.congr_fun p.val.val_inv x
   rw [unipotentShear_apply, map_add, unipotentShear_apply, toAdd_leviMulAut_apply, hcancel]; rfl
 
 /-- Given `IsCompl W W'`, transporting `(g₁, g₂)` across `W.prodEquivOfIsCompl W' hW` and
@@ -523,13 +524,13 @@ noncomputable def leviSection {W W' : Submodule R M} (hW : IsCompl W W') :
       ⟨fun x hx ↦ by
          have hl : (leviSectionAmbientHom hW g : M →ₗ[R] M) x = ((g.1 : W →ₗ[R] W) ⟨x, hx⟩ : M) :=
            by simpa using leviSectionAmbientHom_apply_add hW g ⟨x, hx⟩ 0
-         rw [hl]; exact ((g.1 : W →ₗ[R] W) ⟨x, hx⟩).2,
+         rw [hl]; exact ((g.1 : W →ₗ[R] W) ⟨x, hx⟩).property,
        fun x hx ↦ by
          rw [← map_inv]
          have hl : (leviSectionAmbientHom hW g⁻¹ : M →ₗ[R] M) x =
              ((↑g.1⁻¹ : W →ₗ[R] W) ⟨x, hx⟩ : M) :=
            by simpa using leviSectionAmbientHom_apply_add hW g⁻¹ ⟨x, hx⟩ 0
-         rw [hl]; exact ((↑g.1⁻¹ : W →ₗ[R] W) ⟨x, hx⟩).2⟩
+         rw [hl]; exact ((↑g.1⁻¹ : W →ₗ[R] W) ⟨x, hx⟩).property⟩
 
 theorem leviSection_def {W W' : Submodule R M} (hW : IsCompl W W')
     (g : GeneralLinearGroup R W × GeneralLinearGroup R (M ⧸ W)) :
@@ -628,7 +629,7 @@ noncomputable def parabolicSemidirectEquiv {W W' : Submodule R M} (hW : IsCompl 
       let u : unipotentRadical W :=
         ⟨p * (leviSection hW (leviHom W p))⁻¹, mul_inv_leviSection_mem_unipotentRadical hW p⟩
       change unipotentShearHom W ((unipotentShearEquiv W).symm u) * leviSection hW (leviHom W p) = p
-      have happly : unipotentShearHom W ((unipotentShearEquiv W).symm u) = u.1 :=
+      have happly : unipotentShearHom W ((unipotentShearEquiv W).symm u) = u.val :=
         congrArg Subtype.val ((unipotentShearEquiv W).apply_symm_apply u)
       rw [happly]; exact inv_mul_cancel_right _ _
     map_mul' := toHom.map_mul }
@@ -679,16 +680,18 @@ theorem mulTwoModFiveGL_def : (mulTwoModFiveGL : Module.End ℤ (ℤ ⧸ Submodu
 theorem mulTwoModFiveGL_notMem_range_quotientSubmoduleHom :
     mulTwoModFiveGL ∉ (quotientSubmoduleHom (Submodule.span ℤ {(5 : ℤ)})).range := by
   rintro ⟨p, hp⟩
-  have hunit : IsUnit ((p.1 : ℤ →ₗ[ℤ] ℤ) 1) := isUnit_iff_dvd_one.mpr ⟨(↑p.1⁻¹ : ℤ →ₗ[ℤ] ℤ) 1, by
-    have hmul : (p.1 : ℤ →ₗ[ℤ] ℤ) ((↑p.1⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) = 1 := LinearMap.congr_fun p.1.val_inv 1
-    have hlin : (p.1 : ℤ →ₗ[ℤ] ℤ) ((↑p.1⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) =
-        ((↑p.1⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) * ((p.1 : ℤ →ₗ[ℤ] ℤ) 1) := by
-      simpa [zsmul_eq_mul] using map_zsmul (p.1 : ℤ →ₗ[ℤ] ℤ) ((↑p.1⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) 1
+  have hunit : IsUnit ((p.val : ℤ →ₗ[ℤ] ℤ) 1) :=
+    isUnit_iff_dvd_one.mpr ⟨(↑p.val⁻¹ : ℤ →ₗ[ℤ] ℤ) 1, by
+    have hmul : (p.val : ℤ →ₗ[ℤ] ℤ) ((↑p.val⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) = 1 :=
+      LinearMap.congr_fun p.val.val_inv 1
+    have hlin : (p.val : ℤ →ₗ[ℤ] ℤ) ((↑p.val⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) =
+        ((↑p.val⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) * ((p.val : ℤ →ₗ[ℤ] ℤ) 1) := by
+      simpa [zsmul_eq_mul] using map_zsmul (p.val : ℤ →ₗ[ℤ] ℤ) ((↑p.val⁻¹ : ℤ →ₗ[ℤ] ℤ) 1) 1
     linarith⟩
   let Q := ℤ ⧸ Submodule.span ℤ {(5 : ℤ)}
   have hm2 := congrArg (fun f : GeneralLinearGroup ℤ Q ↦
     (f : Q →ₗ[ℤ] Q) (Submodule.Quotient.mk (1 : ℤ))) hp
-  change Submodule.Quotient.mk ((p.1 : ℤ →ₗ[ℤ] ℤ) 1) = Submodule.Quotient.mk (2 : ℤ) at hm2
+  change Submodule.Quotient.mk ((p.val : ℤ →ₗ[ℤ] ℤ) 1) = Submodule.Quotient.mk (2 : ℤ) at hm2
   rw [Submodule.Quotient.eq, Ideal.mem_span_singleton] at hm2
   rcases hm2 with ⟨k, hk⟩; rcases Int.isUnit_iff.mp hunit with h1 | hm1 <;> omega
 

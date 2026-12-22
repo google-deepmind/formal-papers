@@ -36,6 +36,11 @@ stepping preorder on ordinals below $\varepsilon_0$:
   \beta \Rightarrow_x \alpha$.
 - `Ordinal.KSStep.mono_index`: step-index monotonicity
   $1 \le x \le y \land \beta \Rightarrow_x \alpha \implies \beta \Rightarrow_y \alpha$.
+
+## References
+
+* Quentin Le Houérou, Ludovic Patey, *Partition theorems for Ketonen-Solovay largeness:
+  Hardy-like version*, arXiv:2602.08778 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ theorem exists_split_nadd {α β : Ordinal.{u}}
         · rw [Finsupp.mem_support_iff]; simp only [h, ↓reduceIte, ne_eq] at he; exact he
     have hfsum : fge + flt = fsum := by
       ext e
-      simp only [fge, flt, Finsupp.add_apply, Finsupp.onFinset_apply]
+      simp only [fge, flt, add_apply, Finsupp.onFinset_apply]
       split_ifs <;> omega
     set β' := cnfEval fge
     set α' := cnfEval flt
@@ -163,7 +168,7 @@ theorem exists_split_nadd {α β : Ordinal.{u}}
       simp [h] at he
     have hγ₀_mem_β' : γ₀ ∈ (cnfCoeff β').support := by
       rw [cnfCoeff_cnfEval, Finsupp.mem_support_iff, Finsupp.onFinset_apply]
-      simp only [le_rfl, ↓reduceIte, fsum, Finsupp.add_apply]
+      simp only [le_rfl, ↓reduceIte, fsum, add_apply]
       have hpos := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hγ₀_mem_β)
       omega
     have hβ'0 : 0 < β' := by
@@ -176,7 +181,7 @@ theorem exists_split_nadd {α β : Ordinal.{u}}
       rw [nadd_def, nadd_def]
       congr 1
       ext e
-      simp only [cnfCoeff_shortCNFBase, Finsupp.add_apply, cnfDecAt_apply]
+      simp only [cnfCoeff_shortCNFBase, add_apply, cnfDecAt_apply]
       rw [hexp_β']
       have hpos : 1 ≤ β.cnfCoeff γ₀ :=
         Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hγ₀_mem_β))
@@ -293,7 +298,7 @@ theorem ksFundSeq_nadd_le_ksFundSeq {β α : Ordinal.{u}}
           · rw [Finsupp.mem_support_iff]; simp only [h, ↓reduceIte, ne_eq] at he; exact he
     have hfα' : cnfCoeff α' = fhi + flo := by
       ext e
-      simp only [fhi, flo, Finsupp.add_apply, Finsupp.onFinset_apply]
+      simp only [fhi, flo, add_apply, Finsupp.onFinset_apply]
       split_ifs <;> omega
     have hα'_le_γ : ∀ e ∈ (cnfCoeff α').support, e ≤ γ := by
       intro e he
@@ -581,22 +586,22 @@ theorem ksPsn_nadd {α β : Ordinal.{u}}
     rw [ksPsn_eq_sup hα, ksPsn_eq_sup hnadd_eps]
     refine Finset.sup_le fun e he ↦ ?_
     have he' : e ∈ (cnfCoeff (nadd α β)).support := by
-      rw [cnfCoeff_nadd, Finsupp.mem_support_iff, Finsupp.add_apply]
+      rw [cnfCoeff_nadd, Finsupp.mem_support_iff, add_apply]
       have hpos := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp he)
       omega
     have hcoeff : cnfCoeff α e ≤ cnfCoeff (nadd α β) e := by
-      rw [cnfCoeff_nadd, Finsupp.add_apply]; omega
+      rw [cnfCoeff_nadd, add_apply]; omega
     exact (max_le_max_left _ hcoeff).trans
       (Finset.le_sup (f := fun x ↦ max (ksPsn x) (cnfCoeff (nadd α β) x)) he')
   have hright : ksPsn β ≤ ksPsn (nadd α β) := by
     rw [nadd_comm α β, ksPsn_eq_sup hβ, ksPsn_eq_sup (nadd_comm α β ▸ hnadd_eps)]
     refine Finset.sup_le fun e he ↦ ?_
     have he' : e ∈ (cnfCoeff (nadd β α)).support := by
-      rw [cnfCoeff_nadd, Finsupp.mem_support_iff, Finsupp.add_apply]
+      rw [cnfCoeff_nadd, Finsupp.mem_support_iff, add_apply]
       have hpos := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp he)
       omega
     have hcoeff : cnfCoeff β e ≤ cnfCoeff (nadd β α) e := by
-      rw [cnfCoeff_nadd, Finsupp.add_apply]; omega
+      rw [cnfCoeff_nadd, add_apply]; omega
     exact (max_le_max_left _ hcoeff).trans
       (Finset.le_sup (f := fun x ↦ max (ksPsn x) (cnfCoeff (nadd β α) x)) he')
   refine ⟨max_le hleft hright, ?_⟩
@@ -613,7 +618,7 @@ theorem ksPsn_nadd {α β : Ordinal.{u}}
           · exact heα h1
           · exact heβ h2
         exact absurd he h0
-  · rw [cnfCoeff_nadd, Finsupp.add_apply]
+  · rw [cnfCoeff_nadd, add_apply]
     exact Nat.add_le_add (cnfCoeff_le_ksPsn hα e) (cnfCoeff_le_ksPsn hβ e)
 
 /-- Pseudo-norm of the short Cantor normal form components is bounded by $\mathrm{psn}(\alpha)$. -/
@@ -707,7 +712,7 @@ theorem le_ksFundSeq_of_ksPsn_lt {α β : Ordinal.{u}}
           rcases eq_or_ne α' 0 with rfl | hα'0
           · exact opow_pos _ omega0_pos
           · set e_top := (cnfCoeff α').support.max' (by
-              rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty,
+              rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty,
                 cnfCoeff_eq_zero_iff]
               exact hα'0)
             have he_top_mem : e_top ∈ (cnfCoeff α').support := Finset.max'_mem _ _
@@ -786,14 +791,14 @@ private lemma ksPsn_nadd_of_disjoint {α μ : Ordinal.{u}}
     · have hμ0 : cnfCoeff μ e = 0 :=
         Finsupp.notMem_support_iff.mp (Finset.disjoint_left.mp hdisj heα)
       have hcoeff : cnfCoeff (nadd α μ) e = cnfCoeff α e := by
-        rw [cnfCoeff_nadd, Finsupp.add_apply, hμ0, add_zero]
+        rw [cnfCoeff_nadd, add_apply, hμ0, add_zero]
       rw [hcoeff]
       exact (max_le (ksPsn_le_of_mem_support hα heα) (cnfCoeff_le_ksPsn hα e)).trans
         (le_max_left (ksPsn α) (ksPsn μ))
     · have hα0 : cnfCoeff α e = 0 :=
         Finsupp.notMem_support_iff.mp (Finset.disjoint_right.mp hdisj heμ)
       have hcoeff : cnfCoeff (nadd α μ) e = cnfCoeff μ e := by
-        rw [cnfCoeff_nadd, Finsupp.add_apply, hα0, zero_add]
+        rw [cnfCoeff_nadd, add_apply, hα0, zero_add]
       rw [hcoeff]
       exact (max_le (ksPsn_le_of_mem_support hμ heμ) (cnfCoeff_le_ksPsn hμ e)).trans
         (le_max_right (ksPsn α) (ksPsn μ))
@@ -913,7 +918,7 @@ theorem ksPsn_sub_one_le_ksPsn_ksFundSeq {α : Ordinal.{u}}
             have hcoeff := congrArg cnfCoeff heq
             rw [cnfCoeff_nadd, cnfCoeff_omega0_opow_mul_natCast] at hcoeff
             have hval := DFunLike.congr_fun hcoeff e
-            simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hval
+            simp only [add_apply, Finsupp.single_eq_same] at hval
             exact hval.symm
           have hc_le : cnfCoeff β e + 1 ≤ ksPsn β + 1 :=
             Nat.add_le_add_right (cnfCoeff_le_ksPsn hβ_eps e) 1

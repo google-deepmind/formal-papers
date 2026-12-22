@@ -6,14 +6,14 @@ public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Probability.BrownianMotion.UsualFiltration
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Existence and Non-Explosion Promotion of Riemannian Brownian Motion
-
 Glues the truncated extrinsic Hsu–Itô SDE solutions from
 `PaperLib.Probability.Diffusion.ExtrinsicBrownianSDE` along concentric geodesic-ball exit times on
 `ℱ₀.ambientNullAugmentation P₀` to construct an exploding Riemannian Brownian motion on `OnePoint M`
@@ -21,7 +21,11 @@ Glues the truncated extrinsic Hsu–Itô SDE solutions from
 `M`-valued Riemannian Brownian motions
 (`exists_isRiemannianBrownianMotion_of_ae_explosionTime_eq_top`,
 `isStochasticallyComplete_of_forall_ae_explosionTime_eq_top`).
--/
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -57,42 +61,31 @@ private lemma martingale_ambientNullAugmentation [IsFiniteMeasure P]
     {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → ℝ} (hM : Martingale M ℱ P) :
     Martingale M (ℱ.ambientNullAugmentation P) P := by
   have hadp : StronglyAdapted (ℱ.ambientNullAugmentation P) M :=
-    fun t ↦ (hM.stronglyMeasurable t).mono (ℱ.le_ambientNullAugmentation P t)
+    fun t ↦ (hM.stronglyMeasurable t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t)
   refine (hadp.martingale_iff_setIntegral_eq hM.integrable).mpr fun s t hst A hA ↦ ?_
   obtain ⟨_, B, hB, hAB⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s A).mp hA
   exact (setIntegral_congr_set hAB).trans
     ((hM.setIntegral_eq hst hB).trans (setIntegral_congr_set hAB.symm))
-private lemma isFilteredPreBrownianReal_ambientNullAugmentation
-    {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P) :
-    IsFilteredPreBrownianReal (ℱ.ambientNullAugmentation P) W P where
-  toIsPreBrownianReal := hW.toIsPreBrownianReal
-  adapted t := (hW.adapted t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl
-  indep_sub s t hst := by
-    rw [Indep_iff]; intro t₁ t₂ ht₁ ht₂
-    obtain ⟨_, u₂, hu₂, ht₂u₂⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s t₂).mp ht₂
-    have hinter : (t₁ ∩ t₂ : Set Ω) =ᵐ[P] (t₁ ∩ u₂ : Set Ω) :=
-      ht₂u₂.mono fun ω hω ↦ and_congr_right fun (_ : ω ∈ t₁) ↦ hω
-    rw [measure_congr hinter, measure_congr ht₂u₂]
-    exact (Indep_iff _ _ _).mp (hW.indep_sub hst) t₁ u₂ ht₁ hu₂
 private lemma brownianIntegrable_ambientNullAugmentation
     {ℱ : Filtration ℝ≥0 mΩ} {H : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H) :
     BrownianIntegrable (ℱ.ambientNullAugmentation P) P H :=
-  ⟨hH.1.mono (Filtration.predictable_mono (ℱ.le_ambientNullAugmentation P)), hH.2⟩
+  ⟨hH.isStronglyPredictable.mono
+    (Filtration.predictable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)),
+    hH.memLp⟩
 private lemma brownianIntegrable_of_bdd [IsFiniteMeasure P] {ℱ : Filtration ℝ≥0 mΩ}
     {H : ℝ≥0 → Ω → ℝ} (hp : IsStronglyPredictable ℱ H) {B : ℝ} (hB : ∀ s ω, |H s ω| ≤ B) :
     BrownianIntegrable ℱ P H := by
-  refine ⟨hp, fun T ↦ ?_⟩; rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-  have _ : IsFiniteMeasure (timeMeasure T) := ⟨by rw [timeMeasure_univ]; exact ENNReal.coe_lt_top⟩
-  exact MemLp.of_bound (hp.mono ℱ.predictable_le_prod).aestronglyMeasurable B
-    (.of_forall fun ⟨s, ω⟩ ↦ by rw [Real.norm_eq_abs]; exact hB s ω)
+  simpa using ((brownianIntegrable_const_iff (ℱ := ℱ) (P := P) (ξ := fun _ ↦ (1 : ℝ))).mpr
+    ⟨stronglyMeasurable_const, memLp_const 1⟩).mul_of_bound hp B fun s ω ↦ by
+      rw [Real.norm_eq_abs]; exact hB s ω
 private lemma brownianIntegrable_ambientNullAugmentation_congr
     {ℱ : Filtration ℝ≥0 mΩ} {H₀ H₁ : ℝ≥0 → Ω → ℝ} (hH₀ : BrownianIntegrable ℱ P H₀)
     (hp₁ : IsStronglyPredictable (ℱ.ambientNullAugmentation P) H₁)
     (hae : ∀ᵐ ω ∂P, ∀ s, H₁ s ω = H₀ s ω) :
     BrownianIntegrable (ℱ.ambientNullAugmentation P) P H₁ :=
   ⟨hp₁, fun T ↦ by
-    have hm := (brownianIntegrable_ambientNullAugmentation hH₀).2 T
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] at hm ⊢
+    have hm := (brownianIntegrable_ambientNullAugmentation hH₀).memLp T
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def] at hm ⊢
     exact hm.ae_eq ((Measure.quasiMeasurePreserving_snd.ae hae).mono fun ⟨s, _⟩ hω ↦ by
       simp [Function.uncurry, hω s])⟩
 private lemma nnvolume_restrict_singleton_withTop (t : ℝ≥0) (z : WithTop ℝ≥0) :
@@ -120,24 +113,24 @@ private lemma ae_eq_condExp_of_ambientNullAugmentation [IsFiniteMeasure P]
         exact (setIntegral_congr_set hAB).trans
           ((setIntegral_condExp (ℱ.le s) hg_int hB).trans (setIntegral_congr_set hAB.symm)))
       ((stronglyMeasurable_condExp (m := ℱ s)).mono
-        (ℱ.le_ambientNullAugmentation P s)).aestronglyMeasurable
+        ((Filtration.ambientNullAugmentation P).le_closure ℱ s)).aestronglyMeasurable
   exact h2.trans (EventuallyEq.of_eq
     (condExp_of_stronglyMeasurable ((ℱ.ambientNullAugmentation P).le s) hg_sm hg_int))
 private lemma itoIntegral_ambientNullAugmentation_indist
     {ℱ : Filtration ℝ≥0 mΩ} {W H : ℝ≥0 → Ω → ℝ}
     (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : BrownianIntegrable ℱ P H) :
-    (isFilteredPreBrownianReal_ambientNullAugmentation hW).itoIntegral H ≡ᵐ[P]
-      hW.itoIntegral H := by
+    hW.ambientNullAugmentation.itoIntegral H ≡ᵐ[P] hW.itoIntegral H := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let ℱ₁ := ℱ.ambientNullAugmentation P
-  let hW₁ := isFilteredPreBrownianReal_ambientNullAugmentation hW
+  let hW₁ := hW.ambientNullAugmentation
   have hH₁ : BrownianIntegrable ℱ₁ P H := brownianIntegrable_ambientNullAugmentation hH
   have hI₀ := hW.isBrownianItoIntegral_itoIntegral hc hH
   refine IsBrownianItoIntegral.indist hW₁ hH₁
     (hW₁.isBrownianItoIntegral_itoIntegral hc hH₁) <| isBrownianItoIntegral_iff.mpr
     ⟨martingale_ambientNullAugmentation hI₀.martingale,
-      hI₀.isStronglyPredictable.mono (Filtration.predictable_mono (ℱ.le_ambientNullAugmentation P)),
+      hI₀.isStronglyPredictable.mono
+        (Filtration.predictable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)),
       hI₀.ae_continuous, hI₀.memLp, fun t n τ a hτ ha ha₂ ht ↦ ?_⟩
   let a₀ : ℕ → ℕ → Ω → ℝ := fun m j ↦ if j < n m then P[a m j | ℱ (τ m j)] else 0
   have ha₀ (m j : ℕ) (hj : j < n m) : StronglyMeasurable[ℱ (τ m j)] (a₀ m j) := by
@@ -309,16 +302,16 @@ private lemma indist_zero_of_stopped_lipschitz_diff {d : ℕ} {Ω : Type*} {mΩ 
     let S (ω : Ω) : ℝ := sSup ((fun s ↦ |(ζ s ω).ofLp i|) '' Icc 0 T)
     rw [continuousOn_iff_continuous_domRestrict]
     refine continuous_of_dominated (bound := fun ω ↦ (S ω) ^ 2)
-      (fun r ↦ ((hZ i).memLp_X r.1.toNNReal).integrable_sq.aestronglyMeasurable) (fun r ↦ ?_)
+      (fun r ↦ ((hZ i).memLp_X r.val.toNNReal).integrable_sq.aestronglyMeasurable) (fun r ↦ ?_)
       ((hZ i).memLp_sSup_abs_Icc hW_cont T).integrable_sq ?_
     · filter_upwards [(hZ i).ae_continuous_X] with ω hω
-      have hr : r.1.toNNReal ≤ T := by
-        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.2.1]; exact r.2.2
+      have hr : r.val.toNNReal ≤ T := by
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.property.1]; exact r.property.2
       rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _)
         (le_csSup (isCompact_Icc.image hω.abs).bddAbove
-          ⟨r.1.toNNReal, ⟨_root_.zero_le, hr⟩, rfl⟩) 2
+          ⟨r.val.toNNReal, ⟨_root_.zero_le, hr⟩, rfl⟩) 2
     · filter_upwards [(hZ i).ae_continuous_X] with ω hω
-      exact (hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).pow 2
+      exact (hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).pow 2
   have hφ_cont : ContinuousOn φ (Icc 0 (T : ℝ)) := by
     rw [show φ = fun r : ℝ ↦ ∑ i : Fin d, ∫ ω, ((ζ r.toNNReal ω).ofLp i) ^ 2 ∂P from
       funext fun r ↦ by
@@ -363,8 +356,9 @@ private lemma indist_zero_of_stopped_lipschitz_diff {d : ℕ} {Ω : Type*} {mΩ 
     rw [hφs]; dsimp only [K, μ] at hda_sum hdg_sum htot ⊢; rw [hfub] at hda_sum hdg_sum
     nlinarith [mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.mpr hsT) hda_nn, T.coe_nonneg,
       (Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (by positivity) hφ_ineq
-    (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc (by positivity)
+    ((ae_restrict_mem measurableSet_Icc).mono hφ_ineq)
+    ⟨T.coe_nonneg, le_rfl⟩ (hφ_ineq (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
   simp only [φ, Real.toNNReal_coe, zero_mul] at hgr
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) (hint_norm_sq T)).mp
     (le_antisymm hgr (integral_nonneg fun _ ↦ sq_nonneg _))] with ω hω
@@ -478,7 +472,8 @@ private lemma exists_gt_tendsto_of_denseRange {d : ℕ → ℝ≥0} (hd : DenseR
       Tendsto (fun k ↦ d (n k)) atTop (𝓝 u) := by
   choose n hn using fun k : ℕ ↦ hd.exists_mem_open isOpen_Ioo
     (nonempty_Ioo.mpr (lt_add_of_pos_right u
-      (Subtype.mk_lt_mk.mpr (by positivity : (0 : ℝ) < 1 / (k + 1 : ℝ)))))
+      (NNReal.coe_pos.mp (by change (0 : ℝ) < 1 / (k + 1 : ℝ); positivity) :
+        (0 : ℝ≥0) < ⟨1 / (k + 1 : ℝ), by positivity⟩)))
   refine ⟨n, hn, NNReal.tendsto_coe.mp ?_⟩
   have hlim : Tendsto (fun k : ℕ ↦ (u : ℝ) + 1 / ((k : ℝ) + 1)) atTop (𝓝 (u : ℝ)) := by
     simpa only [add_zero] using
@@ -502,14 +497,13 @@ private lemma lift_sde_coord_ambientNullAugmentation {N : ℕ}
     IsMultiItoProcess
       ((multiWienerFiltration (Fin N)).ambientNullAugmentation (multiWienerMeasure (Fin N)))
       (multiWienerCoord (κ := Fin N)) (multiWienerMeasure (Fin N))
-      (fun j ↦ isFilteredPreBrownianReal_ambientNullAugmentation
-        (isFilteredPreBrownianReal_multiWienerCoord j))
+      (fun j ↦ (isFilteredPreBrownianReal_multiWienerCoord j).ambientNullAugmentation)
       (fun t ω ↦ (Z'k t ω).ofLp i) (fun _ ↦ z₀.ofLp i)
       (fun t ω ↦ (bk (Z'k t ω)).ofLp i) (fun j t ω ↦ σk (Z'k t ω) i j) := by
   let P₀ := multiWienerMeasure (Fin N)
   let ℱ₁ := (multiWienerFiltration (Fin N)).ambientNullAugmentation P₀
   let hW₀ := fun j : Fin N ↦ isFilteredPreBrownianReal_multiWienerCoord (κ := Fin N) j
-  let hW₁ := fun j : Fin N ↦ isFilteredPreBrownianReal_ambientNullAugmentation (hW₀ j)
+  let hW₁ := fun j : Fin N ↦ (hW₀ j).ambientNullAugmentation
   have hW_cont (j : Fin N) : ∀ᵐ ω ∂P₀, Continuous (fun t ↦ multiWienerCoord j t ω) :=
     .of_forall (continuous_multiWienerCoord j)
   have hci := hSDE.coord i
@@ -563,33 +557,36 @@ private lemma mem_closedBall_of_le_hittingAfter_tubular
     (hmemW : ∀ ω t, Z_l t ω ∈ W)
     {k : ℕ} (hUk_open : IsOpen (W ∩ r ⁻¹' Metric.ball y (k + 1 : ℝ)))
     {ω : Ω₀} {s : ℝ≥0}
-    (hs : (s : WithTop ℝ≥0) ≤ hittingAfter Z_l (W ∩ r ⁻¹' Metric.ball y (k + 1 : ℝ))ᶜ 0 ω) :
+    (hs : (s : WithTop ℝ≥0) ≤
+      Function.hittingAfter (Z_l · ω) (W ∩ r ⁻¹' Metric.ball y (k + 1 : ℝ))ᶜ 0) :
     r (Z_l s ω) ∈ Metric.closedBall y (k + 1 : ℝ) := by
   let Uk := W ∩ r ⁻¹' Metric.ball y (k + 1 : ℝ)
-  have h0_pos : (0 : WithTop ℝ≥0) < hittingAfter Z_l Ukᶜ 0 ω := by
+  have h0_pos : (0 : WithTop ℝ≥0) < Function.hittingAfter (Z_l · ω) Ukᶜ 0 := by
     by_contra hle
-    have h0 : hittingAfter Z_l Ukᶜ 0 ω = (0 : ℝ≥0) := le_antisymm (not_lt.mp hle) bot_le
-    obtain ⟨u, hu_eq, _, hu_mem⟩ := hUk_open.isClosed_compl.exists_hittingAfter_eq
-      (hcont ω) (by rw [h0]; exact WithTop.coe_ne_top)
+    have h0 : Function.hittingAfter (Z_l · ω) Ukᶜ 0 = (0 : ℝ≥0) :=
+      le_antisymm (not_lt.mp hle) bot_le
+    obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+      hUk_open.isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+        (hcont ω).isRightContinuous (by rw [h0]; exact WithTop.coe_ne_top)
     have hu0 : u = 0 := WithTop.coe_injective (hu_eq.symm.trans h0); subst hu0
     exact hu_mem ⟨hz0 ω ▸ hz₀_W, by
       rw [mem_preimage, hz0 ω, hrz₀, Metric.mem_ball, dist_self]; positivity⟩
   rcases lt_or_eq_of_le hs with hlt | heq
   · have hmemU : Z_l s ω ∈ Uk := by
-      by_contra hnot; exact hlt.not_ge (hittingAfter_le_of_mem _root_.zero_le hnot)
+      by_contra hnot; exact hlt.not_ge (Function.hittingAfter_le_of_mem _root_.zero_le hnot)
     exact Metric.ball_subset_closedBall hmemU.2
   · have hs_pos : (0 : ℝ) < (s : ℝ) := by
       have hsp : (0 : ℝ≥0) < s := WithTop.coe_lt_coe.mp (heq ▸ h0_pos); exact_mod_cast hsp
     have hcr : Continuous (fun u : ℝ≥0 ↦ r (Z_l u ω)) :=
       hr_cont.comp_continuous (hcont ω) (hmemW ω)
     let seq : ℕ → ℝ≥0 := fun n ↦ ⟨(s : ℝ) * ((n : ℝ) / ((n : ℝ) + 1)),
-      mul_nonneg s.2 (div_nonneg (Nat.cast_nonneg n) (by positivity))⟩
+      mul_nonneg s.val_nonneg (div_nonneg (Nat.cast_nonneg n) (by positivity))⟩
     have hseq_mem (n : ℕ) : r (Z_l (seq n) ω) ∈ Metric.closedBall y (k + 1 : ℝ) := by
-      have hlt : (seq n : WithTop ℝ≥0) < hittingAfter Z_l Ukᶜ 0 ω := by
+      have hlt : (seq n : WithTop ℝ≥0) < Function.hittingAfter (Z_l · ω) Ukᶜ 0 := by
         rw [← heq, WithTop.coe_lt_coe, ← NNReal.coe_lt_coe]
         exact mul_lt_of_lt_one_right hs_pos ((div_lt_one (by positivity)).mpr (lt_add_one _))
       have hmemU : Z_l (seq n) ω ∈ Uk := by
-        by_contra hnot; exact hlt.not_ge (hittingAfter_le_of_mem _root_.zero_le hnot)
+        by_contra hnot; exact hlt.not_ge (Function.hittingAfter_le_of_mem _root_.zero_le hnot)
       exact Metric.ball_subset_closedBall hmemU.2
     have hseq_tend : Tendsto seq atTop (𝓝 s) := by
       refine NNReal.tendsto_coe.mp ?_
@@ -606,11 +603,14 @@ private lemma mem_closedBall_of_le_hittingAfter_tubular
 
 private lemma hittingAfter_le_of_eq_on_inf {Ω₀ α : Type*} [TopologicalSpace α] {S : Set α}
     (hS : IsClosed S) {X₁ X₂ : ℝ≥0 → Ω₀ → α} {ω : Ω₀} (hc₂ : Continuous (fun t ↦ X₂ t ω))
-    (heq : ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ hittingAfter X₁ S 0 ω ⊓ hittingAfter X₂ S 0 ω →
-      X₁ t ω = X₂ t ω) : hittingAfter X₁ S 0 ω ≤ hittingAfter X₂ S 0 ω := by
+    (heq : ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤
+        Function.hittingAfter (X₁ · ω) S 0 ⊓ Function.hittingAfter (X₂ · ω) S 0 →
+      X₁ t ω = X₂ t ω) :
+    Function.hittingAfter (X₁ · ω) S 0 ≤ Function.hittingAfter (X₂ · ω) S 0 := by
   by_contra hgt; have hlt := lt_of_not_ge hgt
-  obtain ⟨u, hu_eq, _, hu_mem⟩ := hS.exists_hittingAfter_eq hc₂ (ne_top_of_lt hlt)
-  exact hlt.not_ge ((hittingAfter_le_of_mem _root_.zero_le
+  obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+    hS.exists_hittingAfter_eq_of_isRightContinuous hc₂.isRightContinuous (ne_top_of_lt hlt)
+  exact hlt.not_ge ((Function.hittingAfter_le_of_mem _root_.zero_le
     ((heq u (le_inf (hu_eq ▸ hlt.le) (hu_eq ▸ le_rfl))).symm ▸ hu_mem)).trans_eq hu_eq.symm)
 
 /-- **Existence of exploding Riemannian Brownian motion** on any proper smooth boundaryless
@@ -638,7 +638,7 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
   have hW_cont (j : Fin N) : ∀ᵐ ω ∂P₀, Continuous (fun t ↦ W_coord j t ω) :=
     .of_forall (continuous_multiWienerCoord j)
   let ℱ₁ : Filtration ℝ≥0 (inferInstance : MeasurableSpace Ω₀) := ℱ₀.ambientNullAugmentation P₀
-  let hW₁ := fun j : Fin N ↦ isFilteredPreBrownianReal_ambientNullAugmentation (hW₀ j)
+  let hW₁ := fun j : Fin N ↦ (hW₀ j).ambientNullAugmentation
   have hZ_good : ∀ᵐ ω ∂P₀, ∀ k : ℕ, Z k 0 ω = f y ∧ Continuous (fun t ↦ Z k t ω) ∧
       ∀ t : ℝ≥0, Z k t ω ∈ W ∧ Z k t ω = f (r (Z k t ω)) ∧
         r (Z k t ω) ∈ Metric.ball y (k + 3 : ℝ) :=
@@ -674,26 +674,28 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
     hr_cmd.continuousOn.isOpen_inter_preimage hW_open Metric.isOpen_ball
   have hU_mono : Monotone U := fun k l hkl z hz ↦
     ⟨hz.1, Metric.ball_subset_ball (by exact_mod_cast Nat.add_le_add_right hkl 1) hz.2⟩
-  let τ : ℕ → Ω₀ → WithTop ℝ≥0 := fun k ↦ hittingAfter (Z' k) (U k)ᶜ 0
+  let τ : ℕ → Ω₀ → WithTop ℝ≥0 := fun k ω ↦ Function.hittingAfter (Z' k · ω) (U k)ᶜ 0
   have hτ_stop (k : ℕ) : IsStoppingTime ℱ₁ (τ k) :=
     (hZ'_adp k).isStoppingTime_hittingAfter_compl_of_isOpen
       (fun ω ↦ (hZ'_props k ω).2.1) (hU_open k) 0
   have hτ_pos (k : ℕ) (ω : Ω₀) : (0 : WithTop ℝ≥0) < τ k ω := by
     by_contra hle; have h0 : τ k ω = (0 : ℝ≥0) := le_antisymm (not_lt.mp hle) bot_le
-    obtain ⟨u, hu_eq, _, hu_mem⟩ := (hU_open k).isClosed_compl.exists_hittingAfter_eq
-      (hZ'_props k ω).2.1 (by change τ k ω ≠ ⊤; rw [h0]; exact WithTop.coe_ne_top)
+    obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+      (hU_open k).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+        (hZ'_props k ω).2.1.isRightContinuous
+        (by change τ k ω ≠ ⊤; rw [h0]; exact WithTop.coe_ne_top)
     have hu0 : u = 0 := WithTop.coe_injective (hu_eq.symm.trans h0); subst hu0
     exact hu_mem ⟨(hZ'_props k ω).1 ▸ hfy_W, by
       rw [mem_preimage, (hZ'_props k ω).1, hrf y, Metric.mem_ball, dist_self]; positivity⟩
   have hmem_cb {k l : ℕ} {ω : Ω₀} {s : ℝ≥0}
-      (hs : (s : WithTop ℝ≥0) ≤ hittingAfter (Z' l) (U k)ᶜ 0 ω) :
+      (hs : (s : WithTop ℝ≥0) ≤ Function.hittingAfter (Z' l · ω) (U k)ᶜ 0) :
       r (Z' l s ω) ∈ Metric.closedBall y (k + 1 : ℝ) :=
     mem_closedBall_of_le_hittingAfter_tubular hr_cmd.continuousOn hfy_W (hrf y)
       (fun ω' ↦ (hZ'_props l ω').1) (fun ω' ↦ (hZ'_props l ω').2.1)
       (fun ω' u ↦ ((hZ'_props l ω').2.2 u).1) (hU_open k) hs
   have hconsist (k l : ℕ) (hkl : k ≤ l) : ∀ᵐ ω ∂P₀,
       τ k ω ≤ τ l ω ∧ ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ τ k ω → Z' k t ω = Z' l t ω := by
-    let τ' : Ω₀ → WithTop ℝ≥0 := hittingAfter (Z' l) (U k)ᶜ 0
+    let τ' : Ω₀ → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Z' l · ω) (U k)ᶜ 0
     let σ : Ω₀ → WithTop ℝ≥0 := τ k ⊓ τ'
     have hσ_stop : IsStoppingTime ℱ₁ σ := (hτ_stop k).min
       ((hZ'_adp l).isStoppingTime_hittingAfter_compl_of_isOpen
@@ -759,7 +761,7 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
       (hittingAfter_le_of_eq_on_inf (hU_open k).isClosed_compl (hZ'_props l ω).2.1 heq_σ)
       (hittingAfter_le_of_eq_on_inf (hU_open k).isClosed_compl (hZ'_props k ω).2.1 fun t ht ↦
         (heq_σ t (by simpa [σ, inf_comm] using ht)).symm)
-    exact ⟨hτk_eq_τ'.trans_le (hittingAfter_apply_anti (Z' l) 0 ω
+    exact ⟨hτk_eq_τ'.trans_le (Function.hittingAfter_set_antitone (Z' l · ω) 0
       (compl_subset_compl.mpr (hU_mono hkl))),
       fun t ht ↦ heq_σ t (by simpa [σ, hτk_eq_τ'] using ht)⟩
   let ζ_raw : Ω₀ → WithTop ℝ≥0 := fun ω ↦ ⨆ k : ℕ, τ k ω
@@ -797,9 +799,10 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
       · exact hlt
       · have heq3 : τ (k + 3) ω = (t_inf : WithTop ℝ≥0) :=
           le_antisymm (hζ ▸ le_iSup (fun n ↦ τ n ω) (k + 3)) (heq ▸ (hω k (k + 3) (by omega)).1)
-        obtain ⟨u, hu_eq, _, hu_mem⟩ := (hU_open (k + 3)).isClosed_compl.exists_hittingAfter_eq
-          (hZ'_props (k + 3) ω).2.1 (by
-            change τ (k + 3) ω ≠ ⊤; rw [heq3]; exact WithTop.coe_ne_top)
+        obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+          (hU_open (k + 3)).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+            (hZ'_props (k + 3) ω).2.1.isRightContinuous
+            (by change τ (k + 3) ω ≠ ⊤; rw [heq3]; exact WithTop.coe_ne_top)
         have hut : u = t_inf := WithTop.coe_injective (hu_eq.symm.trans heq3); subst hut
         have hZ_eq : Z' k u ω = Z' (k + 3) u ω := (hω k (k + 3) (by omega)).2 u (heq ▸ le_rfl)
         have hdist_lt : dist (r (Z' k u ω)) y < (k : ℝ) + 3 :=
@@ -1039,8 +1042,9 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
         have hle : τ k ω ≤ (t : WithTop ℝ≥0) := not_lt.mp fun hlt ↦ hex ⟨k, hlt⟩
         have hfin_ζ : ζ_raw ω < ⊤ :=
           (iSup_le fun n ↦ not_lt.mp fun hlt ↦ hex ⟨n, hlt⟩).trans_lt (WithTop.coe_lt_top t)
-        obtain ⟨u, hu_eq, _, hu_mem⟩ := (hU_open k).isClosed_compl.exists_hittingAfter_eq
-          (hZ'_props k ω).2.1 ((hτ_strict_lt_ζ hω hfin_ζ k).trans hfin_ζ).ne
+        obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+          (hU_open k).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+            (hZ'_props k ω).2.1.isRightContinuous ((hτ_strict_lt_ζ hω hfin_ζ k).trans hfin_ζ).ne
         have hnot_ball : r (Z' k u ω) ∉ Metric.ball y (k + 1 : ℝ) := fun hb ↦
           hu_mem ⟨((hZ'_props k ω).2.2 u).1, hb⟩
         have hnot_supp : r (Z' k u ω) ∉ tsupport φ := fun hs ↦
@@ -1052,7 +1056,7 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
           rw [stoppedProcess_eq_of_le heq.symm.le, ((hZ'_props k ω).2.2 u).2.1, hΦ_comp,
             image_eq_zero_of_notMem_tsupport hnot_supp]
         · rw [stoppedProcess_eq_of_ge hle,
-            show (τ k ω).untopA = u by change (hittingAfter _ _ _ _).untopA = u; rw [hu_eq]; rfl,
+            show (τ k ω).untopA = u by dsimp only [τ]; rw [hu_eq]; rfl,
             ((hZ'_props k ω).2.2 u).2.1, hΦ_comp, image_eq_zero_of_notMem_tsupport hnot_supp]
     have hΦZ_pred (k : ℕ) : IsStronglyPredictable ℱ₁ (fun u ω' ↦ Φ (Z' k u ω')) :=
       hΦ_cd.continuous.comp_stronglyMeasurable (hZ'_pred k)
@@ -1067,9 +1071,8 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
         ((hW₁ j).itoIntegral (H_seq k j) t - (hW₁ j).itoIntegral (H_lim j) t) 2 P₀)
         atTop (𝓝 0) := by
       have hm_k (k : ℕ) :
-          MemLp (Function.uncurry (H_seq k j - H_lim j)) 2 ((timeMeasure t).prod P₀) := by
-        simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using
-          ((hH_seq_bi k j).sub (hH_lim_bi j)).memLp t
+          MemLp (Function.uncurry (H_seq k j - H_lim j)) 2 ((timeMeasure t).prod P₀) :=
+        ((hH_seq_bi k j).sub (hH_lim_bi j)).memLp_timeMeasure t
       have hdiff_eq (k : ℕ) :
           eLpNorm ((hW₁ j).itoIntegral (H_seq k j) t - (hW₁ j).itoIntegral (H_lim j) t) 2 P₀ =
             eLpNorm (Function.uncurry (H_seq k j - H_lim j)) 2 ((timeMeasure t).prod P₀) := by
@@ -1447,7 +1450,7 @@ theorem exists_isRiemannianBrownianMotion_of_ae_explosionTime_eq_top
       · simp [B, hω]
       · rw [ite_eq_right hω, ← (hgood hω).2.2 t, onePointZeroExt_coe]]
     exact stronglyMeasurable_const.ite (hN_sm t)
-      ((hadp hφ t).mono (ℱ.le_ambientNullAugmentation P t))
+      ((hadp hφ t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t))
   refine ⟨B, isRiemannianBrownianMotion_iff.mpr
     ⟨hP, .of_forall hB0, .of_forall hB_cont, hB_adp, fun φ hφ ↦ ?_⟩⟩
   have hφ_cd := (mem_smoothCompactSupportDomain_iff.mp hφ).1

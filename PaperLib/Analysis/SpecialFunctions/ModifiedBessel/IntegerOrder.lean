@@ -8,6 +8,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.OrderDeriv
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Laurent.Expansion
 
 /-!
@@ -51,6 +52,11 @@ Complex analytic theory of integer-order modified Bessel functions `Complex.bess
   `Complex.besselKUniv_add_int_mul_pi_I`, `Complex.besselKUniv_add_pi_I`,
   `Complex.besselKUniv_sub_pi_I`, `Complex.besselKUniv_sub_pi_I_sub_add_pi_I`,
   `Complex.besselKUniv_add_int_mul_pi_I_two_term`.
+
+## References
+
+* Guido Carlet, Francisco Hernández Iglesias, *Infinite-dimensional Dubrovin-Frobenius manifolds
+  and the Stokes phenomenon*, arXiv:2203.13142 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ private lemma circleIntegral_exp_mul_add_inv_div_two_zpow (k : ℤ) (z : ℂ) :
     have hcos : (exp ((θ : ℂ) * I) + (exp ((θ : ℂ) * I))⁻¹) / 2 = cos θ := by
       rw [← exp_neg, Complex.cos, neg_mul]
     have hzpow : exp ((θ : ℂ) * I) * exp ((θ : ℂ) * I) ^ k = exp ((m : ℂ) * θ * I) := by
-      rw [← zpow_one_add₀ (exp_ne_zero _), add_comm 1 k, ← exp_int_mul]
+      rw [← zpow_one_add₀ (exp_ne_zero _), add_comm 1 k, ← exp_intCast_mul]
       dsimp [m]; ring_nf
     rw [show z * (exp ((θ : ℂ) * I) + (exp ((θ : ℂ) * I))⁻¹) / 2 =
         z * ((exp ((θ : ℂ) * I) + (exp ((θ : ℂ) * I))⁻¹) / 2) by ring, hcos,
@@ -840,13 +846,13 @@ theorem besselKUniv_ofReal_log (n : ℤ) {x : ℝ} (hx : 0 < x) :
   have hexp_2log_neg : -exp (2 * (Real.log x : ℂ)) / 4 = -(((x / 2) ^ 2 : ℝ) : ℂ) := by
     rw [neg_div, hexp_2log]
   have hexp_pos_m : exp ((m : ℂ) * (Real.log x : ℂ)) / (2 : ℂ) ^ m = (((x / 2) ^ m : ℝ) : ℂ) := by
-    rw [← Int.cast_natCast (R := ℂ) m, exp_int_mul, hexp_log, zpow_natCast]
+    rw [← Int.cast_natCast (R := ℂ) m, exp_intCast_mul, hexp_log, zpow_natCast]
     push_cast; rw [div_pow]
   have hexp_neg_m : exp (-(m : ℂ) * (Real.log x : ℂ)) * (2 : ℂ) ^ m =
       (((x / 2) ^ (-(m : ℝ)) : ℝ) : ℂ) := by
     have hx2 : 0 < x / 2 := half_pos hx
     rw [Real.rpow_neg hx2.le, Real.rpow_natCast, ← Int.cast_natCast (R := ℂ) m, ← Int.cast_neg,
-      exp_int_mul, hexp_log, zpow_neg, zpow_natCast]; push_cast; rw [div_pow]
+      exp_intCast_mul, hexp_log, zpow_neg, zpow_natCast]; push_cast; rw [div_pow]
     field_simp [ofReal_ne_zero.mpr hx.ne']
   have hlog_sub : (Real.log x : ℂ) - (Real.log 2 : ℂ) = (Real.log (x / 2) : ℂ) := by
     rw [Real.log_div hx.ne' two_ne_zero, ofReal_sub]
@@ -1050,7 +1056,7 @@ private lemma neg_one_zpow_mul_natAbs (m n : ℤ) :
 private lemma exp_add_int_mul_pi_I (m : ℤ) (w : ℂ) :
     exp (w + (m : ℂ) * Real.pi * I) = (-1 : ℂ) ^ m * exp w := by
   rw [exp_add, show (m : ℂ) * Real.pi * I = (m : ℂ) * ((Real.pi : ℂ) * I) by ring,
-    exp_int_mul, exp_pi_mul_I, mul_comm]
+    exp_intCast_mul, exp_pi_mul_I, mul_comm]
 
 private lemma besselI_int_mul_neg_one_zpow (n m : ℤ) (z : ℂ) :
     besselI (n : ℂ) ((-1 : ℂ) ^ m * z) = (-1 : ℂ) ^ (m * n) * besselI (n : ℂ) z := by

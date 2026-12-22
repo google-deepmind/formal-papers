@@ -65,6 +65,8 @@ characteristic and over finite or infinite fields:
   doi:10.1090/s0273-0979-1982-15032-7.
 - A. van den Essen, S. Kuroda, and A. J. Crachiola, *Polynomial Automorphisms and the Jacobian
   Conjecture* (2021), Springer, doi:10.1007/978-3-030-60535-3.
+* Zbigniew Jelonek, *On mappings with Jacobian one*, arXiv:2607.20597 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -181,13 +183,13 @@ private lemma exists_choose_lt_pow_mul_choose (r d e : ℕ) (hd : 1 ≤ d) :
 private lemma base_pow_inj :
     ∀ {r B : ℕ} {a b : Fin r → ℕ},
       (∀ i, a i < B) → (∀ i, b i < B) →
-      (∑ i : Fin r, a i * B ^ i.1) = (∑ i : Fin r, b i * B ^ i.1) → a = b
+      (∑ i : Fin r, a i * B ^ i.val) = (∑ i : Fin r, b i * B ^ i.val) → a = b
   | 0, _, a, b, _, _, _ => funext fun i ↦ Fin.elim0 i
   | r + 1, B, a, b, ha, hb, hsum => by
     have hB : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) (ha 0)
     have hsplit : ∀ c : Fin (r + 1) → ℕ,
-        (∑ i : Fin (r + 1), c i * B ^ i.1) =
-          c 0 + B * ∑ i : Fin r, c i.succ * B ^ i.1 := fun c ↦ by
+        (∑ i : Fin (r + 1), c i * B ^ i.val) =
+          c 0 + B * ∑ i : Fin r, c i.succ * B ^ i.val := fun c ↦ by
       rw [Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one, Finset.mul_sum]
       congr 1
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -199,9 +201,9 @@ private lemma base_pow_inj :
       rw [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
         Nat.mod_eq_of_lt (ha 0), Nat.mod_eq_of_lt (hb 0)] at hmod
       exact hmod
-    have htail : (∑ i : Fin r, a i.succ * B ^ i.1) = ∑ i : Fin r, b i.succ * B ^ i.1 := by
-      have hmul : B * ∑ i : Fin r, a i.succ * B ^ i.1 =
-          B * ∑ i : Fin r, b i.succ * B ^ i.1 := by omega
+    have htail : (∑ i : Fin r, a i.succ * B ^ i.val) = ∑ i : Fin r, b i.succ * B ^ i.val := by
+      have hmul : B * ∑ i : Fin r, a i.succ * B ^ i.val =
+          B * ∑ i : Fin r, b i.succ * B ^ i.val := by omega
       exact Nat.eq_of_mul_eq_mul_left hB hmul
     have hrec := base_pow_inj (fun i ↦ ha i.succ) (fun i ↦ hb i.succ) htail
     refine funext fun i ↦ Fin.cases h0 (fun j ↦ congrFun hrec j) i
@@ -366,20 +368,20 @@ private lemma rank_over_adjoin_le_pow {F : Type*} {Ω : Type*} [Field F] [Field 
     let e := Finset.univ.sup fun j : Fin m ↦ (h j).totalDegree
     obtain ⟨k, hk⟩ := exists_choose_lt_pow_mul_choose r d e hd
     have hdom_mem : ∀ P : Fin m → restrictTotalDegree (Fin r) F k,
-        (∑ j : Fin m, aeval f (P j).1 * h j) ∈ restrictTotalDegree (Fin r) F (k * d + e) := by
+        (∑ j : Fin m, aeval f (P j).val * h j) ∈ restrictTotalDegree (Fin r) F (k * d + e) := by
       intro P
       rw [mem_restrictTotalDegree]
       refine totalDegree_finsetSum_le fun j _ ↦ ?_
-      have hPj : (P j).1.totalDegree ≤ k :=
-        (mem_restrictTotalDegree (Fin r) k (P j).1).mp (P j).2
-      have haP : (aeval f (P j).1).totalDegree ≤ k * d :=
-        (totalDegree_aeval_le_mul hdeg (P j).1).trans (Nat.mul_le_mul_right d hPj)
+      have hPj : (P j).val.totalDegree ≤ k :=
+        (mem_restrictTotalDegree (Fin r) k (P j).val).mp (P j).property
+      have haP : (aeval f (P j).val).totalDegree ≤ k * d :=
+        (totalDegree_aeval_le_mul hdeg (P j).val).trans (Nat.mul_le_mul_right d hPj)
       have hhj : (h j).totalDegree ≤ e := Finset.le_sup (f := fun l ↦ (h l).totalDegree)
         (Finset.mem_univ j)
       exact (totalDegree_mul _ _).trans (Nat.add_le_add haP hhj)
     let Ψ : (Fin m → restrictTotalDegree (Fin r) F k) →ₗ[F]
         restrictTotalDegree (Fin r) F (k * d + e) :=
-      { toFun := fun P ↦ ⟨∑ j : Fin m, aeval f (P j).1 * h j, hdom_mem P⟩
+      { toFun := fun P ↦ ⟨∑ j : Fin m, aeval f (P j).val * h j, hdom_mem P⟩
         map_add' := fun P₁ P₂ ↦ by
           ext1
           simp [add_mul, Finset.sum_add_distrib]
@@ -396,19 +398,19 @@ private lemma rank_over_adjoin_le_pow {F : Type*} {Ω : Type*} [Field F] [Field 
     have hΨ_inj : Function.Injective Ψ := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro P hP
-      have hsum0 : ∑ j : Fin m, aeval f (P j).1 * h j = 0 := congrArg Subtype.val hP
+      have hsum0 : ∑ j : Fin m, aeval f (P j).val * h j = 0 := congrArg Subtype.val hP
       have hsumΩ : ∑ j : Fin m,
-          (⟨aeval x (aeval f (P j).1), hy_mem (P j).1⟩ : E) • aeval x (h j) = 0 := by
+          (⟨aeval x (aeval f (P j).val), hy_mem (P j).val⟩ : E) • aeval x (h j) = 0 := by
         have h1 := congrArg (aeval x) hsum0
         rw [map_sum, map_zero] at h1
         refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h1
-        change aeval x (aeval f (P j).1) * aeval x (h j) = aeval x (aeval f (P j).1 * h j)
+        change aeval x (aeval f (P j).val) * aeval x (h j) = aeval x (aeval f (P j).val * h j)
         exact (map_mul (aeval x) _ _).symm
       rw [Fintype.linearIndependent_iff] at hw_li
       ext j : 1
       apply Subtype.ext
-      have hjE := hw_li (fun l ↦ ⟨aeval x (aeval f (P l).1), hy_mem (P l).1⟩) hsumΩ j
-      have hjΩ : aeval x (aeval f (P j).1) = 0 := congrArg Subtype.val hjE
+      have hjE := hw_li (fun l ↦ ⟨aeval x (aeval f (P l).val), hy_mem (P l).val⟩) hsumΩ j
+      have hjΩ : aeval x (aeval f (P j).val) = 0 := congrArg Subtype.val hjE
       exact hf_inj (by simpa using hx_inj (by simpa using hjΩ))
     have hfin_cod : Module.Finite F (restrictTotalDegree (Fin r) F (k * d + e)) := by
       apply Module.finite_of_finrank_pos
@@ -436,8 +438,8 @@ private lemma rank_over_adjoin_le_pow {F : Type*} {Ω : Type*} [Field F] [Field 
     · exact le_trans (le_of_lt Cardinal.natCast_lt_aleph0) (not_lt.mp hfin)
   rw [Cardinal.le_def] at hle_card
   obtain ⟨g⟩ := hle_card
-  have hs_li : LinearIndependent E (fun x : (s : Set Ω) ↦ x.1) := s.2
-  exact hnot_li (fun j ↦ (g (ULift.up j)).1)
+  have hs_li : LinearIndependent E (fun x : (s : Set Ω) ↦ x.val) := s.property
+  exact hnot_li (fun j ↦ (g (ULift.up j)).val)
     (hs_li.comp (g ∘ ULift.up) (g.injective.comp ULift.up_injective))
 
 private lemma not_algebraicIndependent_of_totalDegree_zero {F : Type*} [Field F] {r : ℕ}
@@ -453,11 +455,7 @@ private lemma not_algebraicIndependent_of_totalDegree_zero {F : Type*} [Field F]
   have hp_ne : p ≠ 0 := by
     intro h0
     have hc : p.coeff (Finsupp.single i₀ 1) = 0 := by simp [h0]
-    have h01 : (0 : Fin r →₀ ℕ) ≠ Finsupp.single i₀ 1 := by
-      intro heq
-      have := Finsupp.ext_iff.mp heq i₀
-      simp at this
-    simp [p, coeff_X, coeff_C, h01] at hc
+    simp [p, coeff_X, coeff_C] at hc
   exact hp_ne ((algebraicIndependent_iff_injective_aeval.mp hf) (by simpa using hp0))
 
 private lemma adjoin_fractionRing_fin_zero_eq_top (F : Type*) [Field F]
@@ -665,7 +663,7 @@ private lemma clear_adjoin_simple_coeffs {k Ω : Type*} [Field k] [Field Ω] [Al
     intro s
     by_cases hs : G.coeff s = 0
     · exact ⟨0, 1, by simp [ιPoly], by simp [hs]⟩
-    · have hmem : (G.coeff s : Ω) ∈ IntermediateField.adjoin k ({u} : Set Ω) := (G.coeff s).2
+    · have hmem : (G.coeff s : Ω) ∈ IntermediateField.adjoin k ({u} : Set Ω) := (G.coeff s).property
       obtain ⟨a₀, ha₀, d₀, hd₀, had⟩ := IntermediateField.mem_adjoin_iff_div.mp hmem
       rw [Algebra.adjoin_singleton_eq_range_aeval] at ha₀ hd₀
       obtain ⟨a, rfl⟩ := ha₀
@@ -689,10 +687,10 @@ private lemma clear_adjoin_simple_coeffs {k Ω : Type*} [Field k] [Field Ω] [Al
   change ιPoly b • G = MvPolynomial.map ιPoly H
   apply MvPolynomial.ext
   intro s
-  rw [coeff_smul, smul_eq_mul, coeff_map]
+  rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_map]
   simp only [H, coeff_sum, coeff_monomial]
   by_cases hs : s ∈ G.support
-  · rw [Finset.sum_ite_eq' G.support s, ite_eq_left_iff.mpr (fun h ↦ False.elim (h hs)),
+  · rw [Finset.sum_ite_eq G.support s, ite_eq_left_iff.mpr (fun h ↦ False.elim (h hs)),
       map_mul]
     have hb_split :
         ιPoly b = ιPoly (dPoly s) * ιPoly (∏ t ∈ G.support.erase s, dPoly t) := by
@@ -700,7 +698,7 @@ private lemma clear_adjoin_simple_coeffs {k Ω : Type*} [Field k] [Field Ω] [Al
     rw [hcoeff s, hb_split]
     have hds := hd_ne s
     field_simp [hds]
-  · rw [Finset.sum_ite_eq' G.support s, ite_eq_right_iff.mpr (fun h ↦ False.elim (hs h)), map_zero]
+  · rw [Finset.sum_ite_eq G.support s, ite_eq_right_iff.mpr (fun h ↦ False.elim (hs h)), map_zero]
     rw [notMem_support_iff.mp hs, mul_zero]
 
 private lemma comp_ne_zero_of_natDegree_pos {F₀ : Type*} [Field F₀]
@@ -870,7 +868,7 @@ private lemma finrank_intermediateField_le_of_subset {F₁ F₂ Ω : Type*}
     (hsub : (E₁ : Set Ω) ⊆ (E₂ : Set Ω)) [Module.Finite ↥E₁ Ω] :
     Module.finrank ↥E₂ Ω ≤ Module.finrank ↥E₁ Ω := by
   let inclHom : ↥E₁ →+* ↥E₂ :=
-    RingHom.codRestrict E₁.val.toRingHom E₂.toSubfield.toSubring fun z ↦ hsub z.2
+    RingHom.codRestrict E₁.val.toRingHom E₂.toSubfield.toSubring fun z ↦ hsub z.property
   let _instAlg : Algebra ↥E₁ ↥E₂ := inclHom.toAlgebra
   have _instTower : IsScalarTower ↥E₁ ↥E₂ Ω := IsScalarTower.of_algebraMap_eq' rfl
   have _hfin : Module.Finite ↥E₁ ↥E₂ := Module.Finite.left ↥E₁ ↥E₂ Ω
@@ -956,7 +954,7 @@ private lemma adjoin_tail_subset_adjoin_base {k F Ω : Type*} {r : ℕ}
           rw [IsScalarTower.algebraMap_apply k F Ω]
           exact E_Y.algebraMap_mem (algebraMap k F c)
       · exact Set.singleton_subset_iff.mpr (IntermediateField.mem_adjoin_simple_self F u)
-    exact Set.range_subset_iff.mpr fun z ↦ hFX z.2
+    exact Set.range_subset_iff.mpr fun z ↦ hFX z.property
 
 private lemma degreeOf_zero_symm_le_pow {k : Type*} [Field k] {r d : ℕ} (hd : 1 ≤ d)
     {P Q : Fin (r + 1) → MvPolynomial (Fin (r + 1)) k} (hPQ : IsPolyInverse P Q)
@@ -1084,9 +1082,9 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
   let D := (Q 0).totalDegree
   let B := D + 1
   let S : Fin (r + 1) → MvPolynomial (Fin (r + 1)) K' :=
-    Fin.cases (X 0) (fun i ↦ X i.succ + C ((RatFunc.X : K') ^ (B ^ i.1)) * X 0)
+    Fin.cases (X 0) (fun i ↦ X i.succ + C ((RatFunc.X : K') ^ (B ^ i.val)) * X 0)
   let Sinv : Fin (r + 1) → MvPolynomial (Fin (r + 1)) K' :=
-    Fin.cases (X 0) (fun i ↦ X i.succ - C ((RatFunc.X : K') ^ (B ^ i.1)) * X 0)
+    Fin.cases (X 0) (fun i ↦ X i.succ - C ((RatFunc.X : K') ^ (B ^ i.val)) * X 0)
   have hS_inv : IsPolyInverse Sinv S := by
     rw [isPolyInverse_def]
     refine ⟨funext fun i ↦ ?_, funext fun i ↦ ?_⟩
@@ -1099,7 +1097,7 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
     intro i
     refine Fin.cases ?_ (fun m ↦ ?_) i
     · simpa [P', Sinv, compPoly_apply] using (totalDegree_map_le _ _).trans (hdeg 0)
-    · have hm : P' m.succ = P₀ m.succ - C ((RatFunc.X : K') ^ (B ^ m.1)) * P₀ 0 := by
+    · have hm : P' m.succ = P₀ m.succ - C ((RatFunc.X : K') ^ (B ^ m.val)) * P₀ 0 := by
         simp [P', Sinv, compPoly_apply]
       rw [hm]
       refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
@@ -1126,7 +1124,7 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
     rw [AlgHom.congr_fun hπ_eq (Q' 0)]
     exact Polynomial.natDegree_map_le.trans (le_of_eq (natDegree_finSuccEquiv (Q' 0)))
   let w : Fin (r + 1) → Polynomial K :=
-    Fin.cases 1 (fun i ↦ Polynomial.X ^ (B ^ i.1))
+    Fin.cases 1 (fun i ↦ Polynomial.X ^ (B ^ i.val))
   let Spoly : Fin (r + 1) → Polynomial (Polynomial K) :=
     fun j ↦ Polynomial.C (w j) * Polynomial.X
   let Φ : MvPolynomial (Fin (r + 1)) K →+* Polynomial (Polynomial K) :=
@@ -1152,7 +1150,7 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
     obtain ⟨m₀, hm₀, hm₀_deg⟩ := Finset.exists_mem_eq_sup (Q 0).support hsupp_ne
       (fun s ↦ s.sum fun _ e ↦ e)
     have hm₀_eq_D : (m₀.sum fun _ e ↦ e) = D := hm₀_deg.symm
-    let expOf : (Fin (r + 1) →₀ ℕ) → ℕ := fun m ↦ ∑ i : Fin r, m i.succ * B ^ i.1
+    let expOf : (Fin (r + 1) →₀ ℕ) → ℕ := fun m ↦ ∑ i : Fin r, m i.succ * B ^ i.val
     have hmon : ∀ m : Fin (r + 1) →₀ ℕ, ∀ c : K,
         Φ (monomial m c) =
           Polynomial.monomial (m.sum fun _ e ↦ e)
@@ -1174,8 +1172,8 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
         congr 2
         rw [Fin.prod_univ_succ]
         simp only [w, Fin.cases_zero, one_pow, one_mul, Fin.cases_succ, ← pow_mul]
-        have hexp_comm : (∏ i : Fin r, (Polynomial.X : Polynomial K) ^ (B ^ i.1 * m i.succ)) =
-            ∏ i : Fin r, (Polynomial.X : Polynomial K) ^ (m i.succ * B ^ i.1) :=
+        have hexp_comm : (∏ i : Fin r, (Polynomial.X : Polynomial K) ^ (B ^ i.val * m i.succ)) =
+            ∏ i : Fin r, (Polynomial.X : Polynomial K) ^ (m i.succ * B ^ i.val) :=
           Finset.prod_congr rfl fun i _ ↦ by rw [mul_comm]
         rw [hexp_comm, Finset.prod_pow_eq_pow_sum]
       dsimp only [Φ]
@@ -1189,6 +1187,7 @@ private lemma exists_kronecker_shear_degreeOf_zero {K : Type*} [Field K] {r d : 
       conv_lhs => rw [(Q 0).as_sum, map_sum, Polynomial.finsetSum_coeff]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [hmon, Polynomial.coeff_monomial_apply]
+      simp only [eq_comm (a := D)]
     intro hzero
     have hval := congrArg (fun p : Polynomial K ↦ p.coeff (expOf m₀)) hzero
     rw [hcoeff_D, Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hval

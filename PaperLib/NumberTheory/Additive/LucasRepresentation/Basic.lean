@@ -43,6 +43,12 @@ decomposes every natural number uniquely as a sum of non-consecutive Fibonacci n
   (`PaperLib.Nat.lucasDigit_unique`), explicit list recovery, positivity
   (`PaperLib.Nat.lucasDigitSum_pos_iff`), and additive upper bound
   `PaperLib.Nat.lucasDigitSum_le_self`.
+
+## References
+
+* Kelly Lao, Steven J. Miller, Nicholas Rosa, Mark Shiliaev, Garrett Tresch, et al., *On
+  Zeckendorf-Niven numbers and arithmetic progressions*, arXiv:2606.24006 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -463,9 +469,9 @@ theorem lucasRep_lucas (k : ℕ) : lucasRep (lucas k) = [k] := by
 Lucas representations. -/
 def lucasEquiv : ℕ ≃ {l : List ℕ // IsLucasRep l} where
   toFun n := ⟨lucasRep n, isLucasRep_lucasRep n⟩
-  invFun l := (l.1.map lucas).sum
+  invFun l := (l.val.map lucas).sum
   left_inv := sum_lucasRep_lucas
-  right_inv l := Subtype.ext <| lucasRep_sum_lucas l.2
+  right_inv l := Subtype.ext <| lucasRep_sum_lucas l.property
 
 /-- Applying `lucasEquiv` evaluates to `lucasRep`. -/
 @[simp]
@@ -480,7 +486,7 @@ theorem coe_lucasEquiv_apply (n : ℕ) : (lucasEquiv n : List ℕ) = lucasRep n 
 /-- Applying `lucasEquiv.symm` evaluates to the Lucas sum of the underlying list. -/
 @[simp]
 theorem lucasEquiv_symm_apply (l : {l : List ℕ // IsLucasRep l}) :
-    lucasEquiv.symm l = (l.1.map lucas).sum := by
+    lucasEquiv.symm l = (l.val.map lucas).sum := by
   unfold lucasEquiv; rfl
 
 /-! ### Zeckendorf and Lucas digit indicators and digit sums -/

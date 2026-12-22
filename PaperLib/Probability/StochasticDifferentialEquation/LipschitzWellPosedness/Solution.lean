@@ -16,7 +16,7 @@ via their ambient null augmentation `ℱ.ambientNullAugmentation P`:
 1. **Strong Itô SDE solutions (`IsLocalStrongItoSDESolutionOn`, `IsLocalStrongItoSDESolution`)**:
    sample-path continuous, `(ℱ.ambientNullAugmentation P)`-adapted processes solving
    `X t ω i = ξ ω i + ∫ s in [0, t], b s (X s ω) i + ∑ j, ∫ s in [0, t], σ s (X s ω) i j dB_s^j`
-   simultaneously for all `t` (`t ≤ T` or `t : ℝ≥0`) and `i : ι` outside one `P`-null set, with
+   simultaneously for all `t` (`t ≤ T` or `t: ℝ≥0`) and `i: ι` outside one `P`-null set, with
    complete `_def`/`_iff`/projection API, bridges between `localItoIntegral` and `L²` `itoIntegral`,
    and `TauCeti.nnvolume` drift integral conversions for Itô-formula compatibility.
 2. **Carathéodory predictability and integrability helpers**:
@@ -48,9 +48,14 @@ via their ambient null augmentation `ℱ.ambientNullAugmentation P`:
 
 ## Source correspondence
 
-* Companion TeX (`\label{sec:sde-lwp-solution}`, `\label{def:sde-lwp-solution-on}`,
-  `\label{def:sde-lwp-solution-global}`, `\label{prop:sde-lwp-solution-api}`,
-  `\label{prop:sde-lwp-caratheodory}`, `\label{lem:sde-lwp-clamp-witness}`.
+* Companion TeX (
+
+.
+
+## References
+
+* A. Leroy, B. Leimkuhler, J. Latz, D. J. Higham, *Adaptive Stepsize Algorithms for Langevin
+  Dynamics*, arXiv:2403.11993 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -291,9 +296,9 @@ theorem isStronglyPredictable_comp_caratheodory {Ω E F : Type*} {mΩ : Measurab
     have : MeasurableSingletonClass (un n).range := ⟨fun _ ↦ trivial⟩
     have : Countable (un n).range := Finset.countable_toSet _
     have hunc : StronglyMeasurable[mR.prod m]
-        (Function.uncurry fun (v : (un n).range) (p : ℝ≥0 × Ω) ↦ f p.1 v.1) :=
+        (Function.uncurry fun (v : (un n).range) (p : ℝ≥0 × Ω) ↦ f p.1 v.val) :=
       @stronglyMeasurable_uncurry_of_countable _ _ _ mR _ _ m _ _ fun v ↦
-        (hf_meas v.1).comp_measurable ℱ.measurable_fst_predictable
+        (hf_meas v.val).comp_measurable ℱ.measurable_fst_predictable
     have hpair : Measurable (fun p : ℝ≥0 × Ω ↦
         ((⟨un n p, SimpleFunc.mem_range_self _ _⟩ : (un n).range), p)) := by
       refine Measurable.prodMk ?_ measurable_id
@@ -373,12 +378,12 @@ theorem localItoIntegral_congr_on_Iic {Ω : Type*} {mΩ : MeasurableSpace Ω} {P
   dsimp only [Pi.sub_apply] at hsub_t
   have hvanish_q (n : ℕ) : hW.localItoIntegral (H₁ - H₂) (q n : ℝ≥0) ω = 0 := by
     refine hzq n fun s hs ↦ ?_
-    have hsT : s ∈ Set.Ioc 0 T := ⟨hs.1, hs.2.trans (q n).2⟩
+    have hsT : s ∈ Set.Ioc 0 T := ⟨hs.1, hs.2.trans (q n).property⟩
     simpa [Pi.sub_apply, sub_eq_zero] using hω s hsT
   have hvanish_t : hW.localItoIntegral (H₁ - H₂) t ω = 0 := by
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp (hq_dense ⟨t, ht⟩)
     have hlim_sub : Tendsto (fun k ↦ (u k : ℝ≥0)) atTop (𝓝 t) :=
-      (continuous_subtype_val.tendsto ⟨t, ht⟩).comp hu_lim
+      (continuous_subtypeVal.tendsto ⟨t, ht⟩).comp hu_lim
     have hlim : Tendsto (fun k ↦ hW.localItoIntegral (H₁ - H₂) (u k : ℝ≥0) ω) atTop
         (𝓝 (hW.localItoIntegral (H₁ - H₂) t ω)) :=
       (hcont.tendsto t).comp hlim_sub
@@ -469,7 +474,7 @@ theorem locallyBrownianIntegrable_diffusion_of_continuousOn {ι κ Ω : Type*} [
       (fun s : ℝ≥0 ↦ if s ≤ T then σ s (X (min s T) ω) i j else 0) :=
     (hpred'.mono ℱ.predictable_le_prod).comp_measurable (measurable_id.prodMk measurable_const)
   have : IsFiniteMeasure ((volume.restrict (Set.Ioc 0 (S : ℝ))).comap ((↑) : ℝ≥0 → ℝ)) := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     exact ⟨by simp⟩
   refine (memLp_const M).mono hmeas_w.aestronglyMeasurable (.of_forall fun s ↦ ?_)
   rw [Real.norm_eq_abs, Real.norm_of_nonneg hM_nn]
@@ -499,8 +504,9 @@ theorem locallyBrownianIntegrable_diffusion_of_continuous {ι κ Ω : Type*} [Fi
     (fun t _ ↦ hX_ad t) (fun ω ↦ (hX_cont ω).continuousOn) i j
   filter_upwards [hloc.ae_memLp] with ω hω
   have hmem := hω (n : ℝ≥0)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmem
-  rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmem
+  rw [← NNReal.coe_zero, ← NNReal.coe_natCast n, Measure.comap_coe_nnreal_restrict_Ioc,
+    ← nnvolume_def]
   refine hmem.ae_eq ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
   have hsn : s ≤ (n : ℝ≥0) := hs.2
@@ -527,7 +533,7 @@ theorem brownianIntegrable_diffusion_of_hasContinuousSupMoment {ι κ Ω : Type*
     ((memLp_const (1 : ℝ)).add hX.memLp_sSup_norm).const_mul K
   have hS_prod : MemLp (fun q : ℝ≥0 × Ω ↦ K * (1 + S q.2)) 2
       (((volume.restrict (Set.Ioc 0 (R : ℝ))).comap ((↑) : ℝ≥0 → ℝ)).prod P) := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)) := ⟨by simp⟩
     exact hS_lp.comp_snd _
   have hsm : AEStronglyMeasurable
@@ -565,7 +571,7 @@ theorem brownianIntegrable_diffusion_of_forall_hasContinuousSupMoment {ι κ Ω 
   have hbi := brownianIntegrable_diffusion_of_hasContinuousSupMoment hσ_meas
     (fun t _ ↦ hσ_cont t) hK hKg (hX_sup T) i j
   have hmem := hbi.memLp T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmem ⊢
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmem ⊢
   refine hmem.ae_eq ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)]
     with ⟨s, ω⟩ hs
@@ -703,12 +709,14 @@ theorem isLocalStrongItoSDESolution_of_forall_on {hB : IsFilteredIndepPreBrownia
         simp [Hₙ, hsn]
       rw [show (fun s ω ↦ σ s (X s ω) i j) = fun s ω ↦ limUnder atTop (fun n ↦ Hₙ n s ω) from
         funext fun s ↦ funext fun ω ↦ congrArg (fun f ↦ f (s, ω)) hlim]
-      exact StronglyMeasurable.limUnder fun n ↦ ((hN n).locallyBrownianIntegrable_diffusion i j).1
+      exact StronglyMeasurable.limUnder fun n ↦
+          ((hN n).locallyBrownianIntegrable_diffusion i j).isStronglyPredictable
     refine locallyBrownianIntegrable_iff_nat.mpr ⟨hpred, fun n ↦ ?_⟩
     filter_upwards [((hN n).locallyBrownianIntegrable_diffusion i j).ae_memLp] with ω hω
     have hm := hω n
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
-    rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
+    rw [← NNReal.coe_zero, ← NNReal.coe_natCast n, Measure.comap_coe_nnreal_restrict_Ioc,
+      ← nnvolume_def]
     refine hm.ae_eq ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
     have hsn : s ≤ (n : ℝ≥0) := hs.2
@@ -1017,14 +1025,14 @@ theorem exists_strongItoSDESolution_nontrivial_witness :
   let X₁ : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin 2) := fun t ω ↦ WithLp.toLp 2 (fun i ↦ B i t ω)
   let X₂ : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin 2) := fun _ _ ↦ WithLp.toLp 2 (fun _ ↦ (1 : ℝ))
   have hcB : ∀ j : Fin 2, ∀ᵐ ω ∂P, Continuous (fun t ↦ B j t ω) :=
-    (isIndepBrownian_piGluedWienerProcess (Fin 2)).ae_continuous
+    (isBrownianVector_piGluedWienerProcess (Fin 2)).ae_continuous
   refine ⟨Ω, mΩ, P, ℱ, B, hB, X₁, X₂, inferInstance, ?_, ?_⟩
   · have hX₁_ad : StronglyAdapted (ℱ.ambientNullAugmentation P) X₁ := fun t ↦ by
       have hm_nat : StronglyMeasurable[ℱ t] (fun ω (i : Fin 2) ↦ B i t ω) :=
         Filtration.stronglyAdapted_natural hmeas t
       have hm_aug : StronglyMeasurable[(ℱ.ambientNullAugmentation P) t]
           (fun ω (i : Fin 2) ↦ B i t ω) :=
-        hm_nat.mono (ℱ.le_ambientNullAugmentation P t)
+        hm_nat.mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t)
       exact (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp_stronglyMeasurable hm_aug
     have hX₁_cont : ∀ ω, Continuous (fun t ↦ X₁ t ω) := fun ω ↦
       (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp

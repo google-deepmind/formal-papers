@@ -47,6 +47,11 @@ We also expose `DenseGraphLimits.unitIntervalPairCoding`, a measure-preserving m
 - `DenseGraphLimits.kernelHomDensity_top_fin_four_quarterIntervalWalshKernel`,
   `DenseGraphLimits.abs_kernelHomDensity_quarterIntervalWalshKernel_le_half`,
   `DenseGraphLimits.abs_kernelHomDensity_quarterIntervalWalshKernel_le_fourth`
+
+## References
+
+* Natalie Behague, Natasha Morrison, Jonathan A. Noel, *Common pairs of graphs*,
+  arXiv:2208.02045 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,12 +250,12 @@ private lemma edgeFactor_fin4WalshKernel_eq {V : Type*} (x : V → Fin 4) (e : S
 private lemma sum_dot2_edgePairSum {V : Type*} [Fintype V] [DecidableEq V]
     {F : SimpleGraph V} [Fintype F.edgeSet] (ξ : F.edgeFinset → ZMod 2 × ZMod 2)
     (x : V → Fin 4) :
-    (∑ e : F.edgeFinset, dot2 (ξ e) (edgePairSum x e.1)) =
+    (∑ e : F.edgeFinset, dot2 (ξ e) (edgePairSum x e.val)) =
       ∑ v : V,
         dot2 (F.modTwoBoundary (fun e ↦ (ξ e).1) v, F.modTwoBoundary (fun e ↦ (ξ e).2) v)
           (fin4ToPair (x v)) := by
   have he_sum : ∀ e : F.edgeFinset,
-      edgePairSum x e.1 = ∑ v : V, if v ∈ e.1 then fin4ToPair (x v) else 0 := by
+      edgePairSum x e.val = ∑ v : V, if v ∈ e.val then fin4ToPair (x v) else 0 := by
     intro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ a b =>
@@ -261,8 +266,8 @@ private lemma sum_dot2_edgePairSum {V : Type*} [Fintype V] [DecidableEq V]
       have hfilt : Finset.univ.filter (fun v : V ↦ v ∈ s(a, b)) = {a, b} := by
         ext v; simp [Sym2.mem_iff]
       rw [hfilt, Finset.sum_pair hab]
-  have h1 : ∀ e : F.edgeFinset, dot2 (ξ e) (edgePairSum x e.1) =
-      ∑ v : V, if v ∈ e.1 then dot2 (ξ e) (fin4ToPair (x v)) else 0 := by
+  have h1 : ∀ e : F.edgeFinset, dot2 (ξ e) (edgePairSum x e.val) =
+      ∑ v : V, if v ∈ e.val then dot2 (ξ e) (fin4ToPair (x v)) else 0 := by
     intro e
     rw [he_sum e]
     simp only [dot2, Prod.fst_sum, Prod.snd_sum, Finset.mul_sum]
@@ -304,7 +309,7 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
     kernelHomDensity F fin4WalshKernel =
       (-1 : ℝ) ^ F.edgeFinset.card * (1 / 2 : ℝ) ^ F.edgeFinset.card *
         ∑ ξ₁ : F.cycleSpace, ∑ ξ₂ : F.cycleSpace,
-          signBit (∑ e : F.edgeFinset, (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e)) := by
+          signBit (∑ e : F.edgeFinset, (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e)) := by
   classical
   have hpi : ∀ x : V → Fin 4,
       (Measure.pi fun _ : V ↦
@@ -322,7 +327,7 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
         (1 / 2 : ℝ) ^ F.edgeFinset.card *
           ∑ ξ : F.edgeFinset → ZMod 2 × ZMod 2,
             (∏ e : F.edgeFinset, walshWeight (ξ e)) *
-              ∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.1)) := by
+              ∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.val)) := by
     intro x
     rw [← Finset.prod_coe_sort F.edgeFinset]
     simp_rw [edgeFactor_fin4WalshKernel_eq]
@@ -336,7 +341,7 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
   have hinner : ∀ ξ : F.edgeFinset → ZMod 2 × ZMod 2,
       (∑ x : V → Fin 4,
         (∏ e : F.edgeFinset, walshWeight (ξ e)) *
-          ∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.1))) =
+          ∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.val))) =
         (∏ e : F.edgeFinset, walshWeight (ξ e)) *
           if (fun e ↦ (ξ e).1) ∈ F.cycleSpace ∧ (fun e ↦ (ξ e).2) ∈ F.cycleSpace then
             (4 : ℝ) ^ Fintype.card V
@@ -345,7 +350,7 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
     rw [← Finset.mul_sum]
     congr 1
     have hprod_v : ∀ x : V → Fin 4,
-        (∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.1))) =
+        (∏ e : F.edgeFinset, signBit (dot2 (ξ e) (edgePairSum x e.val))) =
           ∏ v : V, signBit
             (dot2 (F.modTwoBoundary (fun e ↦ (ξ e).1) v, F.modTwoBoundary (fun e ↦ (ξ e).2) v)
               (fin4ToPair (x v))) := by
@@ -432,7 +437,7 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
   rw [h4mul]
   have hsum_cyc : ∀ g : (F.edgeFinset → ZMod 2) → ℝ,
       (∑ ξ : F.edgeFinset → ZMod 2, if ξ ∈ F.cycleSpace then g ξ else 0) =
-        ∑ ξ : F.cycleSpace, g ξ.1 := by
+        ∑ ξ : F.cycleSpace, g ξ.val := by
     intro g
     rw [← Finset.sum_filter]
     let s : Finset (F.edgeFinset → ZMod 2) := Finset.univ.filter (· ∈ F.cycleSpace)
@@ -440,19 +445,19 @@ private lemma kernelHomDensity_fin4WalshKernel_eq {V : Type*} [Fintype V] [Decid
     exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun x ↦ by simp [s]) _ _ fun _ ↦ rfl
   simp_rw [hsum_cyc]
   have hprod_eq : ∀ ξ₁ ξ₂ : F.cycleSpace,
-      (∏ e : F.edgeFinset, walshWeight (ξ₁.1 e, ξ₂.1 e)) =
+      (∏ e : F.edgeFinset, walshWeight (ξ₁.val e, ξ₂.val e)) =
         (-1 : ℝ) ^ F.edgeFinset.card *
-          signBit (∑ e : F.edgeFinset, (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e)) := by
+          signBit (∑ e : F.edgeFinset, (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e)) := by
     intro ξ₁ ξ₂
-    calc ∏ e : F.edgeFinset, walshWeight (ξ₁.1 e, ξ₂.1 e)
-        = ∏ e : F.edgeFinset, (-signBit (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e)) := by
+    calc ∏ e : F.edgeFinset, walshWeight (ξ₁.val e, ξ₂.val e)
+        = ∏ e : F.edgeFinset, (-signBit (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e)) := by
           refine Finset.prod_congr rfl fun e _ ↦ ?_
           rw [walshWeight_eq_neg_signBit]
           congr 2; ring
-      _ = ∏ e : F.edgeFinset, (-1 : ℝ) * signBit (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e) := by
+      _ = ∏ e : F.edgeFinset, (-1 : ℝ) * signBit (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e) := by
           refine Finset.prod_congr rfl fun e _ ↦ neg_eq_neg_one_mul _
       _ = (-1 : ℝ) ^ F.edgeFinset.card *
-            signBit (∑ e : F.edgeFinset, (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e)) := by
+            signBit (∑ e : F.edgeFinset, (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e)) := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
             prod_signBit]
   simp_rw [hprod_eq, ← Finset.mul_sum]
@@ -465,7 +470,7 @@ private lemma signBit_add_one (t : ZMod 2) : signBit (t + 1) = -signBit t := by
   simpa only [signBit, Int.cast_ite, Int.cast_one, Int.cast_neg] using hR
 
 private lemma sum_signBit_linearMap {M : Type*} [AddCommGroup M] [Module (ZMod 2) M] [Fintype M]
-    (φ : M →ₗ[ZMod 2] ZMod 2) :
+    (φ : M →ₗ[ZMod 2] ZMod 2) [Decidable (φ = 0)] :
     (∑ x : M, signBit (φ x)) = if φ = 0 then (Fintype.card M : ℝ) else 0 := by
   by_cases hφ : φ = 0
   · subst hφ
@@ -548,12 +553,12 @@ private lemma card_cycleSpace_mul_card_cycleOrthogonal {V : Type*} [DecidableEq 
   have hfin := Subspace.finrank_add_finrank_dualAnnihilator_eq F.cycleSpace
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hfin
   have heq : cycleOrthogonal F ≃ F.cycleSpace.dualAnnihilator :=
-    { toFun := fun x ↦ ⟨dotDualEquiv F.edgeFinset x.1, x.2⟩
-      invFun := fun φ ↦ ⟨(dotDualEquiv F.edgeFinset).symm φ.1, by
+    { toFun := fun x ↦ ⟨dotDualEquiv F.edgeFinset x.val, x.property⟩
+      invFun := fun φ ↦ ⟨(dotDualEquiv F.edgeFinset).symm φ.val, by
         rw [cycleOrthogonal, Submodule.mem_comap]
         simp⟩
-      left_inv := fun x ↦ Subtype.ext ((dotDualEquiv F.edgeFinset).left_inv x.1)
-      right_inv := fun φ ↦ Subtype.ext ((dotDualEquiv F.edgeFinset).right_inv φ.1) }
+      left_inv := fun x ↦ Subtype.ext ((dotDualEquiv F.edgeFinset).left_inv x.val)
+      right_inv := fun φ ↦ Subtype.ext ((dotDualEquiv F.edgeFinset).right_inv φ.val) }
   have hc1 := Module.card_eq_pow_finrank (K := ZMod 2) (V := F.cycleSpace)
   have hc2 := Module.card_eq_pow_finrank (K := ZMod 2) (V := F.cycleSpace.dualAnnihilator)
   rw [ZMod.card 2] at hc1 hc2
@@ -562,16 +567,16 @@ private lemma card_cycleSpace_mul_card_cycleOrthogonal {V : Type*} [DecidableEq 
 private lemma abs_kernelHomDensity_fin4WalshKernel_le_inv_card {V : Type*} [Fintype V]
     [DecidableEq V] (F : SimpleGraph V) [Fintype F.edgeSet] (T : Finset (cycleOrthogonal F))
     (hT_ne : T.Nonempty)
-    (hT_disj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.1 - b.1) ∉ F.cycleSpace) :
+    (hT_disj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.val - b.val) ∉ F.cycleSpace) :
     |kernelHomDensity F fin4WalshKernel| ≤ 1 / (T.card : ℝ) := by
   classical
   rw [kernelHomDensity_fin4WalshKernel_eq F]
   let oneVec : F.edgeFinset → ZMod 2 := fun _ ↦ 1
   let L : F.cycleSpace → F.cycleSpace →ₗ[ZMod 2] ZMod 2 := fun ξ₁ ↦
-    { toFun := fun ξ₂ ↦ ∑ e : F.edgeFinset, (1 + ξ₁.1 e) * ξ₂.1 e
+    { toFun := fun ξ₂ ↦ ∑ e : F.edgeFinset, (1 + ξ₁.val e) * ξ₂.val e
       map_add' := fun a b ↦ by simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c a ↦ by simp [Finset.mul_sum, mul_left_comm] }
-  have hL_zero : ∀ ξ₁ : F.cycleSpace, L ξ₁ = 0 ↔ oneVec + ξ₁.1 ∈ cycleOrthogonal F := by
+  have hL_zero : ∀ ξ₁ : F.cycleSpace, L ξ₁ = 0 ↔ oneVec + ξ₁.val ∈ cycleOrthogonal F := by
     intro ξ₁
     rw [mem_cycleOrthogonal_iff]
     constructor
@@ -582,27 +587,27 @@ private lemma abs_kernelHomDensity_fin4WalshKernel_le_inv_card {V : Type*} [Fint
       ext ⟨f, hf⟩
       simpa [L, oneVec, mul_comm] using hmem f hf
   have hinner : ∀ ξ₁ : F.cycleSpace,
-      (∑ ξ₂ : F.cycleSpace, signBit (∑ e : F.edgeFinset, (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e))) =
-        if oneVec + ξ₁.1 ∈ cycleOrthogonal F then
-          (Fintype.card F.cycleSpace : ℝ) * signBit (∑ e : F.edgeFinset, ξ₁.1 e)
+      (∑ ξ₂ : F.cycleSpace, signBit (∑ e : F.edgeFinset, (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e))) =
+        if oneVec + ξ₁.val ∈ cycleOrthogonal F then
+          (Fintype.card F.cycleSpace : ℝ) * signBit (∑ e : F.edgeFinset, ξ₁.val e)
         else 0 := by
     intro ξ₁
     have hsplit : ∀ ξ₂ : F.cycleSpace,
-        signBit (∑ e : F.edgeFinset, (ξ₁.1 e + (1 + ξ₁.1 e) * ξ₂.1 e)) =
-          signBit (∑ e : F.edgeFinset, ξ₁.1 e) * signBit (L ξ₁ ξ₂) := by
+        signBit (∑ e : F.edgeFinset, (ξ₁.val e + (1 + ξ₁.val e) * ξ₂.val e)) =
+          signBit (∑ e : F.edgeFinset, ξ₁.val e) * signBit (L ξ₁ ξ₂) := by
       intro ξ₂
       rw [Finset.sum_add_distrib, signBit_add]
       rfl
     simp_rw [hsplit, ← Finset.mul_sum, sum_signBit_linearMap, hL_zero]
     split_ifs <;> ring
   simp_rw [hinner]
-  let S : Finset F.cycleSpace := Finset.univ.filter fun ξ₁ ↦ oneVec + ξ₁.1 ∈ cycleOrthogonal F
+  let S : Finset F.cycleSpace := Finset.univ.filter fun ξ₁ ↦ oneVec + ξ₁.val ∈ cycleOrthogonal F
   have hsum_eq :
       (∑ ξ₁ : F.cycleSpace,
-        if oneVec + ξ₁.1 ∈ cycleOrthogonal F then
-          (Fintype.card F.cycleSpace : ℝ) * signBit (∑ e : F.edgeFinset, ξ₁.1 e)
+        if oneVec + ξ₁.val ∈ cycleOrthogonal F then
+          (Fintype.card F.cycleSpace : ℝ) * signBit (∑ e : F.edgeFinset, ξ₁.val e)
         else 0) =
-        (Fintype.card F.cycleSpace : ℝ) * ∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.1 e) := by
+        (Fintype.card F.cycleSpace : ℝ) * ∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.val e) := by
     rw [← Finset.sum_filter]
     simp_rw [← Finset.mul_sum]
     rfl
@@ -610,13 +615,13 @@ private lemma abs_kernelHomDensity_fin4WalshKernel_le_inv_card {V : Type*} [Fint
   have habs_val :
       |(-1 : ℝ) ^ F.edgeFinset.card * (1 / 2 : ℝ) ^ F.edgeFinset.card *
         ((Fintype.card F.cycleSpace : ℝ) *
-          ∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.1 e))| ≤
+          ∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.val e))| ≤
         (1 / 2 : ℝ) ^ F.edgeFinset.card * (Fintype.card F.cycleSpace : ℝ) * (S.card : ℝ) := by
     rw [abs_mul, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
       abs_of_nonneg (by positivity), abs_of_nonneg (Nat.cast_nonneg _), ← mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    calc |∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.1 e)|
-        ≤ ∑ ξ₁ ∈ S, |signBit (∑ e : F.edgeFinset, ξ₁.1 e)| := Finset.abs_sum_le_sum_abs _ _
+    calc |∑ ξ₁ ∈ S, signBit (∑ e : F.edgeFinset, ξ₁.val e)|
+        ≤ ∑ ξ₁ ∈ S, |signBit (∑ e : F.edgeFinset, ξ₁.val e)| := Finset.abs_sum_le_sum_abs _ _
       _ = ∑ _ξ₁ ∈ S, (1 : ℝ) := by
           refine Finset.sum_congr rfl fun ξ₁ _ ↦ ?_
           dsimp only [signBit]
@@ -625,38 +630,39 @@ private lemma abs_kernelHomDensity_fin4WalshKernel_le_inv_card {V : Type*} [Fint
   refine habs_val.trans ?_
   by_cases hS : S.Nonempty
   · obtain ⟨ξ₀, hξ₀⟩ := hS
-    have hξ₀_mem : oneVec + ξ₀.1 ∈ cycleOrthogonal F := (Finset.mem_filter.mp hξ₀).2
+    have hξ₀_mem : oneVec + ξ₀.val ∈ cycleOrthogonal F := (Finset.mem_filter.mp hξ₀).2
     let _ : Fintype ↥(F.cycleSpace ⊓ cycleOrthogonal F) := Fintype.ofFinite _
     let _ : Fintype (cycleOrthogonal F) := Fintype.ofFinite _
     have hS_le : S.card ≤ Fintype.card ↥(F.cycleSpace ⊓ cycleOrthogonal F) := by
       let f : S → ↥(F.cycleSpace ⊓ cycleOrthogonal F) := fun ξ ↦
-        ⟨ξ.1.1 - ξ₀.1, Submodule.mem_inf.mpr
-          ⟨F.cycleSpace.sub_mem ξ.1.2 ξ₀.2, by
-            have hsub : ξ.1.1 - ξ₀.1 = (oneVec + ξ.1.1) - (oneVec + ξ₀.1) := by abel
+        ⟨ξ.val.val - ξ₀.val, Submodule.mem_inf.mpr
+          ⟨F.cycleSpace.sub_mem ξ.val.property ξ₀.property, by
+            have hsub : ξ.val.val - ξ₀.val = (oneVec + ξ.val.val) - (oneVec + ξ₀.val) := by abel
             rw [hsub]
-            exact (cycleOrthogonal F).sub_mem (Finset.mem_filter.mp ξ.2).2 hξ₀_mem⟩⟩
+            exact (cycleOrthogonal F).sub_mem (Finset.mem_filter.mp ξ.property).2 hξ₀_mem⟩⟩
       have hinj : Function.Injective f := by
         intro a b hab
-        have hval : a.1.1 - ξ₀.1 = b.1.1 - ξ₀.1 := congrArg Subtype.val hab
+        have hval : a.val.val - ξ₀.val = b.val.val - ξ₀.val := congrArg Subtype.val hab
         exact Subtype.ext (Subtype.ext (sub_left_inj.mp hval))
       simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hinj
     have hprod_le : Fintype.card ↥(F.cycleSpace ⊓ cycleOrthogonal F) * T.card ≤
         Fintype.card (cycleOrthogonal F) := by
       let g : ↥(F.cycleSpace ⊓ cycleOrthogonal F) × T → cycleOrthogonal F := fun p ↦
-        ⟨p.1.1 + p.2.1.1, (cycleOrthogonal F).add_mem (Submodule.mem_inf.mp p.1.2).2 p.2.1.2⟩
+        ⟨p.1.val + p.2.val.val, (cycleOrthogonal F).add_mem
+            (Submodule.mem_inf.mp p.1.property).2 p.2.val.property⟩
       have hinj : Function.Injective g := by
         rintro ⟨x₁, t₁⟩ ⟨x₂, t₂⟩ h
-        have hval : x₁.1 + t₁.1.1 = x₂.1 + t₂.1.1 := congrArg Subtype.val h
-        have hdiff : t₁.1.1 - t₂.1.1 = x₂.1 - x₁.1 := eq_sub_of_add_eq (by
-          calc (t₁.1.1 - t₂.1.1) + x₁.1 = (x₁.1 + t₁.1.1) - t₂.1.1 := by abel
-            _ = (x₂.1 + t₂.1.1) - t₂.1.1 := by rw [hval]
-            _ = x₂.1 := add_sub_cancel_right _ _)
+        have hval : x₁.val + t₁.val.val = x₂.val + t₂.val.val := congrArg Subtype.val h
+        have hdiff : t₁.val.val - t₂.val.val = x₂.val - x₁.val := eq_sub_of_add_eq (by
+          calc (t₁.val.val - t₂.val.val) + x₁.val = (x₁.val + t₁.val.val) - t₂.val.val := by abel
+            _ = (x₂.val + t₂.val.val) - t₂.val.val := by rw [hval]
+            _ = x₂.val := add_sub_cancel_right _ _)
         have ht_eq : t₁ = t₂ := by
           by_contra hne
-          have hnot := hT_disj t₁.1 t₁.2 t₂.1 t₂.2 (fun h' ↦ hne (Subtype.ext h'))
+          have hnot := hT_disj t₁.val t₁.property t₂.val t₂.property (fun h' ↦ hne (Subtype.ext h'))
           rw [hdiff] at hnot
           exact hnot (F.cycleSpace.sub_mem
-            (Submodule.mem_inf.mp x₂.2).1 (Submodule.mem_inf.mp x₁.2).1)
+            (Submodule.mem_inf.mp x₂.property).1 (Submodule.mem_inf.mp x₁.property).1)
         subst ht_eq
         have hx_eq : x₁ = x₂ := Subtype.ext (add_right_cancel hval)
         exact Prod.ext hx_eq rfl
@@ -693,7 +699,7 @@ private lemma abs_kernelHomDensity_fin4WalshKernel_le_inv_card {V : Type*} [Fint
 
 private def vertexCut {V : Type*} [DecidableEq V] (F : SimpleGraph V) [Fintype F.edgeSet]
     (u : V) : F.edgeFinset → ZMod 2 :=
-  fun e ↦ if u ∈ e.1 then 1 else 0
+  fun e ↦ if u ∈ e.val then 1 else 0
 
 private lemma vertexCut_mem_cycleOrthogonal {V : Type*} [DecidableEq V]
     (F : SimpleGraph V) [Fintype F.edgeSet] (u : V) :
@@ -715,7 +721,7 @@ private lemma modTwoBoundary_vertexCut_of_adj {V : Type*} [DecidableEq V]
   rw [Finset.sum_eq_single e₀]
   · simp [e₀, vertexCut]
   · intro e _ he
-    have hnot : ¬ (v ∈ e.1 ∧ u ∈ e.1) := by
+    have hnot : ¬ (v ∈ e.val ∧ u ∈ e.val) := by
       rintro ⟨hv, hu⟩
       apply he
       rcases e with ⟨e1, _⟩
@@ -727,8 +733,8 @@ private lemma modTwoBoundary_vertexCut_of_adj {V : Type*} [DecidableEq V]
         · exact Subtype.ext rfl
         · exact Subtype.ext Sym2.eq_swap
         · exact absurd rfl huv.ne
-    by_cases hv : v ∈ e.1
-    · have hu : u ∉ e.1 := fun hu ↦ hnot ⟨hv, hu⟩
+    by_cases hv : v ∈ e.val
+    · have hu : u ∉ e.val := fun hu ↦ hnot ⟨hv, hu⟩
       simp [hv, vertexCut, hu]
     · simp [hv]
   · intro hnot; exact absurd (Finset.mem_univ e₀) hnot
@@ -751,12 +757,12 @@ private lemma vertexCut_add_notMem_cycleSpace {V : Type*} [DecidableEq V]
   let e₀ : F.edgeFinset := ⟨s(v, w), SimpleGraph.mem_edgeFinset.mpr hadj⟩
   have huw : u ≠ w := fun h ↦ hnadj (h ▸ hadj)
   have hsum :
-      (∑ e : F.edgeFinset, if v ∈ e.1 then (vertexCut F u + vertexCut F w) e else 0) = 1 := by
+      (∑ e : F.edgeFinset, if v ∈ e.val then (vertexCut F u + vertexCut F w) e else 0) = 1 := by
     rw [Finset.sum_eq_single e₀]
     · simp [e₀, vertexCut, hvu.symm, huw, hvw.symm]
     · intro e _ he
-      by_cases hv : v ∈ e.1
-      · have he1 : e.1 ∈ F.edgeSet := SimpleGraph.mem_edgeFinset.mp e.2
+      by_cases hv : v ∈ e.val
+      · have he1 : e.val ∈ F.edgeSet := SimpleGraph.mem_edgeFinset.mp e.property
         rcases e with ⟨e1, _⟩
         induction e1 using Sym2.ind with
         | _ x y =>
@@ -777,8 +783,8 @@ private lemma vertexCut_add_notMem_cycleSpace {V : Type*} [DecidableEq V]
 
 private lemma four_card_finset_of_cuts {V : Type*} [Fintype V] [DecidableEq V]
     (F : SimpleGraph V) [Fintype F.edgeSet] {c₁ c₂ : cycleOrthogonal F}
-    (hc₁ : c₁.1 ∉ F.cycleSpace) (hc₂ : c₂.1 ∉ F.cycleSpace)
-    (hc₁₂ : c₁.1 + c₂.1 ∉ F.cycleSpace) :
+    (hc₁ : c₁.val ∉ F.cycleSpace) (hc₂ : c₂.val ∉ F.cycleSpace)
+    (hc₁₂ : c₁.val + c₂.val ∉ F.cycleSpace) :
     |kernelHomDensity F fin4WalshKernel| ≤ 1 / 4 := by
   classical
   have hdiff2 : ∀ x y : F.edgeFinset → ZMod 2, x - y = x + y := fun x y ↦ by
@@ -787,10 +793,10 @@ private lemma four_card_finset_of_cuts {V : Type*} [Fintype V] [DecidableEq V]
   have hc1_ne0 : c₁ ≠ 0 := fun h ↦ hc₁ (h ▸ hzero)
   have hc2_ne0 : c₂ ≠ 0 := fun h ↦ hc₂ (h ▸ hzero)
   have hc12_ne0 : c₁ + c₂ ≠ 0 := fun h ↦ hc₁₂ (by
-    rw [show c₁.1 + c₂.1 = (c₁ + c₂).1 from rfl, h]
+    rw [show c₁.val + c₂.val = (c₁ + c₂).val from rfl, h]
     exact hzero)
   have hc1_ne2 : c₁ ≠ c₂ := fun h ↦ hc₁₂ (by
-    have hz : c₁.1 + c₂.1 = 0 := by
+    have hz : c₁.val + c₂.val = 0 := by
       rw [h]
       ext e; exact CharTwo.add_self_eq_zero _
     rw [hz]; exact hzero)
@@ -807,17 +813,17 @@ private lemma four_card_finset_of_cuts {V : Type*} [Fintype V] [DecidableEq V]
     · simp [hc2_ne12]
     · simp [hc1_ne2, hc1_ne12]
     · simp [hc1_ne0.symm, hc2_ne0.symm, hc12_ne0.symm]
-  have hdisj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.1 - b.1) ∉ F.cycleSpace := by
+  have hdisj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.val - b.val) ∉ F.cycleSpace := by
     intro a ha b hb hab
     rw [hdiff2]
-    have hself : ∀ x : cycleOrthogonal F, x.1 + x.1 = 0 := fun x ↦ by
+    have hself : ∀ x : cycleOrthogonal F, x.val + x.val = 0 := fun x ↦ by
       ext e; exact CharTwo.add_self_eq_zero _
-    have hcoe0 : (0 : cycleOrthogonal F).1 = 0 := rfl
-    have hcoe12 : (c₁ + c₂).1 = c₁.1 + c₂.1 := rfl
-    have hc1_c12 : c₁.1 + (c₁.1 + c₂.1) = c₂.1 := by
+    have hcoe0 : (0 : cycleOrthogonal F).val = 0 := rfl
+    have hcoe12 : (c₁ + c₂).val = c₁.val + c₂.val := rfl
+    have hc1_c12 : c₁.val + (c₁.val + c₂.val) = c₂.val := by
       rw [← add_assoc, hself c₁, zero_add]
-    have hc2_c12 : c₂.1 + (c₁.1 + c₂.1) = c₁.1 := by
-      rw [add_comm c₁.1 c₂.1, ← add_assoc, hself c₂, zero_add]
+    have hc2_c12 : c₂.val + (c₁.val + c₂.val) = c₁.val := by
+      rw [add_comm c₁.val c₂.val, ← add_assoc, hself c₂, zero_add]
     simp only [T, Finset.mem_insert, Finset.mem_singleton] at ha hb
     rcases ha with ha0 | ha1 | ha2 | ha3 <;> rcases hb with hb0 | hb1 | hb2 | hb3
     · exact absurd (ha0.trans hb0.symm) hab
@@ -833,8 +839,8 @@ private lemma four_card_finset_of_cuts {V : Type*} [Fintype V] [DecidableEq V]
     · exact absurd (ha2.trans hb2.symm) hab
     · rw [ha2, hb3, hcoe12, hc2_c12]; exact hc₁
     · rw [ha3, hb0, hcoe0, add_zero]; exact hc₁₂
-    · rw [ha3, hb1, hcoe12, add_comm (c₁.1 + c₂.1), hc1_c12]; exact hc₂
-    · rw [ha3, hb2, hcoe12, add_comm (c₁.1 + c₂.1), hc2_c12]; exact hc₁
+    · rw [ha3, hb1, hcoe12, add_comm (c₁.val + c₂.val), hc1_c12]; exact hc₂
+    · rw [ha3, hb2, hcoe12, add_comm (c₁.val + c₂.val), hc2_c12]; exact hc₁
     · exact absurd (ha3.trans hb3.symm) hab
   have hle := abs_kernelHomDensity_fin4WalshKernel_le_inv_card F T ⟨0, by simp [T]⟩ hdisj
   rwa [hcard, show (4 : ℕ) = (4 : ℝ) from by norm_num] at hle
@@ -925,13 +931,13 @@ theorem abs_kernelHomDensity_fin4WalshKernel_le_half {V : Type*} [Fintype V]
     simp [hno u v]
   obtain ⟨u, v, huv⟩ := hedge
   let c : cycleOrthogonal F := ⟨vertexCut F u, vertexCut_mem_cycleOrthogonal F u⟩
-  have hnc : c.1 ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv
+  have hnc : c.val ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv
   have hcne : c ≠ 0 := fun h ↦ hnc (by simp [h, F.cycleSpace.zero_mem])
   let T : Finset (cycleOrthogonal F) := {0, c}
   have hcard : T.card = 2 := Finset.card_pair hcne.symm
-  have hdisj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.1 - b.1) ∉ F.cycleSpace := by
+  have hdisj : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a.val - b.val) ∉ F.cycleSpace := by
     intro a ha b hb hab
-    have hdiff : a.1 - b.1 = a.1 + b.1 := by ext e; exact CharTwo.sub_eq_add _ _
+    have hdiff : a.val - b.val = a.val + b.val := by ext e; exact CharTwo.sub_eq_add _ _
     rw [hdiff]
     simp only [T, Finset.mem_insert, Finset.mem_singleton] at ha hb
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
@@ -1002,9 +1008,9 @@ theorem abs_kernelHomDensity_fin4WalshKernel_le_fourth {V : Type*} [Fintype V]
         · exact absurd (hx.trans hy.symm) hxy
     let c₁ : cycleOrthogonal F := ⟨vertexCut F u, vertexCut_mem_cycleOrthogonal F u⟩
     let c₂ : cycleOrthogonal F := ⟨vertexCut F v, vertexCut_mem_cycleOrthogonal F v⟩
-    have hc₁ : c₁.1 ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv
-    have hc₂ : c₂.1 ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv.symm
-    have hc₁₂ : c₁.1 + c₂.1 ∉ F.cycleSpace := by
+    have hc₁ : c₁.val ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv
+    have hc₂ : c₂.val ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F huv.symm
+    have hc₁₂ : c₁.val + c₂.val ∉ F.cycleSpace := by
       change vertexCut F u + vertexCut F v ∉ F.cycleSpace
       rw [hsum]
       exact vertexCut_notMem_cycleSpace_of_adj F hwz
@@ -1029,9 +1035,9 @@ theorem abs_kernelHomDensity_fin4WalshKernel_le_fourth {V : Type*} [Fintype V]
     let c₁ : cycleOrthogonal F := ⟨vertexCut F a, vertexCut_mem_cycleOrthogonal F a⟩
     let c₂ : cycleOrthogonal F := ⟨vertexCut F c, vertexCut_mem_cycleOrthogonal F c⟩
     obtain ⟨d, had⟩ := hdeg a
-    have hc₁ : c₁.1 ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F had
-    have hc₂ : c₂.1 ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F hbc.symm
-    have hc₁₂ : c₁.1 + c₂.1 ∉ F.cycleSpace :=
+    have hc₁ : c₁.val ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F had
+    have hc₂ : c₂.val ∉ F.cycleSpace := vertexCut_notMem_cycleSpace_of_adj F hbc.symm
+    have hc₁₂ : c₁.val + c₂.val ∉ F.cycleSpace :=
       vertexCut_add_notMem_cycleSpace F hba hbc.ne hnba hbc
     exact four_card_finset_of_cuts F hc₁ hc₂ hc₁₂
 

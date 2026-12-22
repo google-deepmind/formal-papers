@@ -75,6 +75,8 @@ norm-dominated and moving-domain corollaries and sharpness counterexamples:
 
 * J. W. Pratt, *On interchanging limits and integrals*, Ann. Math. Statist. **31** (1960), 74–77.
 * P. Billingsley, *Probability and Measure*, 3rd ed., Wiley, 1995, Exercise 16.4(a).
+* Jonas Moss, *Infinite Diameter Confidence Sets in Hedges' Publication Bias Model*,
+  arXiv:1912.09180 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

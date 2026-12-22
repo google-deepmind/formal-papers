@@ -46,6 +46,12 @@ periods`) on $\mathbb{R}$.
   `Dynamics.exists_minimalPeriod_of_minimalPeriod_three`: the **Li--Yorke period-three theorem**
   locating points of every minimal period $n \ge 1$ inside the compact convex hull of a period-$3$
   orbit.
+
+## References
+
+* Fabrizio Masullo, Fabio Zanolin, Josep Bonet Avalos, *Folding Domain Functions (FDF): a Random
+  Variable Transformation technique for the non-invertible case, with applications to RDEs*,
+  arXiv:2308.03455 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +87,7 @@ theorem dyadicValuation_two_pow_mul_of_odd (k : ℕ) {m : ℕ} (hm : Odd m) :
     dyadicValuation (2 ^ k * m) = k := by
   have hm0 : m ≠ 0 := by rintro rfl; exact (Nat.not_odd_zero hm).elim
   have hnot : ¬ 2 ∣ m := fun hdvd ↦ Nat.not_even_iff_odd.mpr hm (even_iff_two_dvd.mpr hdvd)
-  rw [dyadicValuation, Nat.factorization_mul (pow_ne_zero k (by decide)) hm0, Finsupp.add_apply,
+  rw [dyadicValuation, Nat.factorization_mul (pow_ne_zero k (by decide)) hm0, add_apply,
     Nat.factorization_pow_self Nat.prime_two, Nat.factorization_eq_zero_of_not_dvd hnot, add_zero]
 
 /-- The odd part $\mathrm{odd}(n) = n / 2^{v_2(n)}$ of a natural number $n$ (with

@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Probability.Moments.IntegrableExpMul
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Probability.Distributions.Skellam.Basic
 public import TauCeti.Probability.GeneratingFunction
 
@@ -57,6 +58,11 @@ from $\mathbb{N}$-valued counts to two-sided integer counts and signed distribut
   `ProbabilityTheory.laurentPGF_skellamMeasure_two_three_neg_two`) and heavy-tailed negative
   witness (`ProbabilityTheory.bilateralHeavyTailPMF`,
   `ProbabilityTheory.not_integrable_zpow_two_bilateralHeavyTailPMF`).
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +93,7 @@ private lemma exp_mul_intCast (t : ℝ) (k : ℤ) : Real.exp (t * (k : ℝ)) = R
 private lemma cexp_intCast_mul_I (θ : ℝ) (k : ℤ) :
     Complex.exp (((k : ℝ) * θ : ℂ) * Complex.I) =
       (Complex.exp ((θ : ℂ) * Complex.I)) ^ k := by
-  rw [← Complex.exp_int_mul]
+  rw [← Complex.exp_intCast_mul]
   congr 1
   push_cast
   ring
@@ -728,7 +734,7 @@ theorem integrable_pow_poissonMeasure_real (r : ℝ≥0) (t : ℝ) :
       (integrable_map_measure (g := fun x : ℝ ↦ Real.exp (Real.log |t| * x))
         (by fun_prop) Measurable.of_discrete.aemeasurable).mp hmap
     refine hnat.mono' Measurable.of_discrete.aestronglyMeasurable (Eventually.of_forall fun n ↦ ?_)
-    rw [Real.norm_eq_abs, abs_pow, mul_comm, Real.exp_nat_mul, Real.exp_log ht_pos]
+    rw [Real.norm_eq_abs, abs_pow, mul_comm, Real.exp_natCast_mul, Real.exp_log ht_pos]
 
 /-- The Laurent PGF of `Nat.cast : ℕ → ℤ` under `poissonMeasure r` is `Real.exp (r * (t - 1))`. -/
 theorem laurentPGF_natCast_poissonMeasure (r : ℝ≥0) (t : ℝ) :

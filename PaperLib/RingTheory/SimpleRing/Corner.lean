@@ -2,10 +2,14 @@ module
 
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.SimpleRing.Matrix
-public import TauCeti.RingTheory.Morita.Corner
+public import TauCeti.RingTheory.Morita.Corner.Basic
+public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Simple
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Products
+import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.RingTheory.Idempotents.Hom
@@ -58,6 +62,11 @@ rings and idempotent corner rings:
 * `dyadicMatrixHom`, `DyadicMatrixDirectLimit`,
   `DirectLimit.instIsSimpleRingDyadicMatrixDirectLimit`,
   `not_isArtinianRing_dyadicMatrixDirectLimit`.
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,27 +86,27 @@ variable {R : Type u} [Ring R] {e : R} (he : IsIdempotentElem e)
 /-- For an idempotent `e` in an associative unital ring `R`, the *corner compression* of a
 two-sided ideal `I : TwoSidedIdeal R` is `{x : he.Corner | x.1 ∈ I}`. -/
 def compressTwoSidedIdeal (I : TwoSidedIdeal R) : TwoSidedIdeal he.Corner :=
-  TwoSidedIdeal.mk' {x : he.Corner | x.1 ∈ I} I.zero_mem (fun hx hy ↦ I.add_mem hx hy)
-    (fun hx ↦ I.neg_mem hx) (fun {x y} hy ↦ I.mul_mem_left x.1 y.1 hy)
-    (fun {x y} hx ↦ I.mul_mem_right x.1 y.1 hx)
+  TwoSidedIdeal.mk' {x : he.Corner | x.val ∈ I} I.zero_mem (fun hx hy ↦ I.add_mem hx hy)
+    (fun hx ↦ I.neg_mem hx) (fun {x y} hy ↦ I.mul_mem_left x.val y.val hy)
+    (fun {x y} hx ↦ I.mul_mem_right x.val y.val hx)
 
 /-- Definitional carrier formula for `IsIdempotentElem.compressTwoSidedIdeal`. -/
 theorem compressTwoSidedIdeal_def (I : TwoSidedIdeal R) :
-    (he.compressTwoSidedIdeal I : Set he.Corner) = {x : he.Corner | x.1 ∈ I} :=
+    (he.compressTwoSidedIdeal I : Set he.Corner) = {x : he.Corner | x.val ∈ I} :=
   TwoSidedIdeal.coe_mk' _ _ _ _ _ _
 
 /-- Membership criterion for corner ideal compression:
 `x ∈ he.compressTwoSidedIdeal I ↔ x.1 ∈ I`. -/
 @[simp, grind =]
 theorem mem_compressTwoSidedIdeal_iff {I : TwoSidedIdeal R} {x : he.Corner} :
-    x ∈ he.compressTwoSidedIdeal I ↔ x.1 ∈ I :=
+    x ∈ he.compressTwoSidedIdeal I ↔ x.val ∈ I :=
   TwoSidedIdeal.mem_mk' _ _ _ _ _ _ x
 
 /-- Membership in `he.compressTwoSidedIdeal I` via `he.compress a` (`e * a * e`) for `a ∈ I`. -/
 theorem mem_compressTwoSidedIdeal_iff_exists_compress {I : TwoSidedIdeal R} {x : he.Corner} :
     x ∈ he.compressTwoSidedIdeal I ↔ ∃ a ∈ I, he.compress a = x := by
   rw [he.mem_compressTwoSidedIdeal_iff]
-  refine ⟨fun hx ↦ ⟨x.1, hx, he.compress_val x⟩, ?_⟩
+  refine ⟨fun hx ↦ ⟨x.val, hx, he.compress_val x⟩, ?_⟩
   rintro ⟨a, ha, rfl⟩
   rw [he.val_compress]
   exact I.mul_mem_right _ e (I.mul_mem_left e a ha)
@@ -129,7 +138,7 @@ theorem expandTwoSidedIdeal_def (J : TwoSidedIdeal he.Corner) :
 
 /-- Every `x ∈ J` has ambient value `x.1` in `he.expandTwoSidedIdeal J`. -/
 theorem val_mem_expandTwoSidedIdeal {J : TwoSidedIdeal he.Corner} {x : he.Corner} (hx : x ∈ J) :
-    x.1 ∈ he.expandTwoSidedIdeal J :=
+    x.val ∈ he.expandTwoSidedIdeal J :=
   TwoSidedIdeal.subset_span ⟨x, hx, rfl⟩
 
 /-- Monotonicity of corner ideal expansion `J ↦ he.expandTwoSidedIdeal J`. -/
@@ -165,12 +174,12 @@ theorem compressTwoSidedIdeal_expandTwoSidedIdeal (J : TwoSidedIdeal he.Corner) 
   have hsub : (he.expandTwoSidedIdeal J : Set R) ⊆ H := by
     rw [expandTwoSidedIdeal_def, TauCeti.TwoSidedIdeal.coe_span_subset_addSubgroup_iff]
     rintro a _ ⟨y : he.Corner, hy : y ∈ J, rfl⟩ b
-    change he.compress (a * y.1 * b) ∈ J
-    have hmul : he.compress (a * y.1 * b) = he.compress a * y * he.compress b := by
+    change he.compress (a * y.val * b) ∈ J
+    have hmul : he.compress (a * y.val * b) = he.compress a * y * he.compress b := by
       apply Subtype.ext; simp only [Corner.val_mul, val_compress]
-      calc e * (a * y.1 * b) * e
-        _ = e * (a * (e * (y.1 * e)) * b) * e := by rw [he.corner_val_mul, he.mul_corner_val]
-        _ = (e * a * e) * y.1 * (e * b * e) := by simp only [mul_assoc]
+      calc e * (a * y.val * b) * e
+        _ = e * (a * (e * (y.val * e)) * b) * e := by rw [he.corner_val_mul, he.mul_corner_val]
+        _ = (e * a * e) * y.val * (e * b * e) := by simp only [mul_assoc]
     rw [hmul]; exact J.mul_mem_right _ _ (J.mul_mem_left _ _ hy)
   simpa [H] using hsub (he.mem_compressTwoSidedIdeal_iff.mp hx)
 
@@ -199,7 +208,7 @@ theorem expandTwoSidedIdeal_compressTwoSidedIdeal (hfull : TwoSidedIdeal.span {e
         rw [he.mem_compressTwoSidedIdeal_iff, he.val_compress]
         exact I.mul_mem_right _ e (I.mul_mem_left e _
           (I.mul_mem_right _ c (I.mul_mem_left b x hx)))
-      have heq : a * e * b * x * (c * e * d) = a * (he.compress (b * x * c)).1 * d := by
+      have heq : a * e * b * x * (c * e * d) = a * (he.compress (b * x * c)).val * d := by
         rw [he.val_compress]; simp only [mul_assoc]
       change a * e * b * x * (c * e * d) ∈ K
       rw [heq]; exact K.mul_mem_right _ d (K.mul_mem_left a _ (he.val_mem_expandTwoSidedIdeal hmid))
@@ -295,9 +304,9 @@ theorem isSimpleModule_span_singleton_iff_forall_isUnit (he0 : e ≠ 0) :
   · rw [isSimpleModule_iff_toSpanSingleton_surjective]
     refine ⟨⟨⟨0, ⟨e, Ideal.mem_span_singleton_self e⟩,
       fun h ↦ he0 (congrArg Subtype.val h).symm⟩⟩, fun x hx0 y ↦ ?_⟩
-    have hx_val0 : x.1 ≠ 0 := fun h ↦ hx0 (Subtype.ext h)
-    obtain ⟨rx, hrx⟩ := Ideal.mem_span_singleton'.mp x.2
-    have hxe : x.1 * e = x.1 := by rw [← hrx, mul_assoc, he.eq]
+    have hx_val0 : x.val ≠ 0 := fun h ↦ hx0 (Subtype.ext h)
+    obtain ⟨rx, hrx⟩ := Ideal.mem_span_singleton'.mp x.property
+    have hxe : x.val * e = x.val := by rw [← hrx, mul_assoc, he.eq]
     let K : TwoSidedIdeal R := TwoSidedIdeal.mk' {z : R | ∀ r : R, e * r * z = 0}
       (fun _ ↦ mul_zero _) (fun {a b} ha hb r ↦ by rw [mul_add, ha r, hb r, add_zero])
       (fun {a} ha r ↦ by rw [mul_neg, ha r, neg_zero])
@@ -309,25 +318,25 @@ theorem isSimpleModule_span_singleton_iff_forall_isUnit (he0 : e ≠ 0) :
         (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ 1).mp (htop.symm ▸ TwoSidedIdeal.mem_top R)
       exact he0 (by simpa only [mul_one] using h1 1)
     have hK_bot : K = ⊥ := (IsSimpleRing.simple.eq_bot_or_eq_top K).resolve_right hK_ne_top
-    have hex : ∃ r : R, e * r * x.1 ≠ 0 := by
+    have hex : ∃ r : R, e * r * x.val ≠ 0 := by
       by_contra! hall
       exact hx_val0 ((TwoSidedIdeal.mem_bot R).mp
-        (hK_bot ▸ (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ x.1).mpr hall))
+        (hK_bot ▸ (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ x.val).mpr hall))
     obtain ⟨r, hr⟩ := hex
-    let c : he.Corner := he.compress (r * x.1)
-    have hc_val : c.1 = e * r * x.1 := by
-      rw [he.val_compress, ← mul_assoc e r x.1, mul_assoc (e * r) x.1 e, hxe]
+    let c : he.Corner := he.compress (r * x.val)
+    have hc_val : c.val = e * r * x.val := by
+      rw [he.val_compress, ← mul_assoc e r x.val, mul_assoc (e * r) x.val e, hxe]
     obtain ⟨u, hu⟩ := hdiv c (fun hc ↦ hr (hc_val ▸ congrArg Subtype.val hc))
     let d : he.Corner := ↑u⁻¹
-    have hdc : d.1 * c.1 = e := by simpa [d, hu] using congrArg Subtype.val u.inv_mul
-    obtain ⟨ry, hry⟩ := Ideal.mem_span_singleton'.mp y.2
-    refine ⟨ry * d.1 * r, Subtype.ext ?_⟩
-    change (ry * d.1 * r) * x.1 = y.1
-    calc (ry * d.1 * r) * x.1
-      _ = ry * (d.1 * e * r * x.1) := by rw [he.corner_val_mul d]; simp only [mul_assoc]
-      _ = ry * (d.1 * (e * r * x.1)) := by simp only [mul_assoc]
+    have hdc : d.val * c.val = e := by simpa [d, hu] using congrArg Subtype.val u.inv_mul
+    obtain ⟨ry, hry⟩ := Ideal.mem_span_singleton'.mp y.property
+    refine ⟨ry * d.val * r, Subtype.ext ?_⟩
+    change (ry * d.val * r) * x.val = y.val
+    calc (ry * d.val * r) * x.val
+      _ = ry * (d.val * e * r * x.val) := by rw [he.corner_val_mul d]; simp only [mul_assoc]
+      _ = ry * (d.val * (e * r * x.val)) := by simp only [mul_assoc]
       _ = ry * e := by rw [← hc_val, hdc]
-      _ = y.1 := hry
+      _ = y.val := hry
 
 /-- Division-ring formulation of minimal left ideal duality in a simple unital ring: for `e ≠ 0`,
 `Ideal.span {e}` is a simple left `R`-module iff `he.Corner` is nontrivial and every nonzero
@@ -473,11 +482,12 @@ theorem birkhoffClassOfTwoSidedIdeal_twoSidedIdealOfBirkhoffClass
     fun ι Z hZ ↦ hP.2.2.2 (piIsoPi Z).hom inferInstance (hP.2.1 ι Z hZ)
   have hAI : ModuleCat.of A (ULift.{w} (A ⧸ I.asIdeal)) ∈ P := by
     let Λ := {L : Ideal A // ModuleCat.of A (ULift.{w} (A ⧸ L)) ∈ P}
-    let Z : ULift.{w} Λ → ModuleCat.{max u w} A := fun l ↦ ModuleCat.of A (ULift.{w} (A ⧸ l.down.1))
+    let Z : ULift.{w} Λ → ModuleCat.{max u w} A :=
+      fun l ↦ ModuleCat.of A (ULift.{w} (A ⧸ l.down.val))
     have hZ : ModuleCat.of A (∀ l : ULift.{w} Λ, Z l) ∈ P :=
-      hP_prod (ULift.{w} Λ) Z (fun l ↦ l.down.2)
+      hP_prod (ULift.{w} Λ) Z (fun l ↦ l.down.property)
     let raw : A →ₗ[A] ∀ l : ULift.{w} Λ, Z l :=
-      LinearMap.pi fun l ↦ ULift.moduleEquiv.symm.toLinearMap.comp l.down.1.mkQ
+      LinearMap.pi fun l ↦ ULift.moduleEquiv.symm.toLinearMap.comp l.down.val.mkQ
     have hle : I.asIdeal ≤ LinearMap.ker raw := by
       intro a ha; rw [LinearMap.mem_ker]; ext ⟨⟨L, hL⟩⟩
       have h0 := (mem_twoSidedIdealOfBirkhoffClass_iff.mp (TwoSidedIdeal.mem_asIdeal.mp ha))
@@ -546,16 +556,16 @@ def twoSidedIdealBirkhoffOrderIso :
     { toFun := fun I ↦ OrderDual.toDual
         ⟨birkhoffClassOfTwoSidedIdeal.{u, w} I, isBirkhoffClass_birkhoffClassOfTwoSidedIdeal I⟩
       monotone' := fun _ _ hIJ _ hM a ha m ↦ hM a (hIJ ha) m }
-    { toFun := fun P ↦ twoSidedIdealOfBirkhoffClass.{u, w} (OrderDual.ofDual P).1
+    { toFun := fun P ↦ twoSidedIdealOfBirkhoffClass.{u, w} (OrderDual.ofDual P).val
       monotone' := fun _ _ hPQ _ ha L hL x ↦ ha L (hPQ hL) x }
     (OrderHom.ext _ _ (funext fun P ↦ OrderDual.toDual.injective <| Subtype.ext <|
-      birkhoffClassOfTwoSidedIdeal_twoSidedIdealOfBirkhoffClass (OrderDual.ofDual P).2))
+      birkhoffClassOfTwoSidedIdeal_twoSidedIdealOfBirkhoffClass (OrderDual.ofDual P).property))
     (OrderHom.ext _ _ (funext twoSidedIdealOfBirkhoffClass_birkhoffClassOfTwoSidedIdeal))
 
 /-- Underlying Birkhoff class of `ModuleCat.twoSidedIdealBirkhoffOrderIso I`. -/
 @[simp, grind =]
 theorem coe_ofDual_twoSidedIdealBirkhoffOrderIso_apply (I : TwoSidedIdeal A) :
-    (OrderDual.ofDual (twoSidedIdealBirkhoffOrderIso.{u, w} I)).1 =
+    (OrderDual.ofDual (twoSidedIdealBirkhoffOrderIso.{u, w} I)).val =
       birkhoffClassOfTwoSidedIdeal.{u, w} I := rfl
 
 /-- Inverse evaluation of `ModuleCat.twoSidedIdealBirkhoffOrderIso`. -/
@@ -563,7 +573,7 @@ theorem coe_ofDual_twoSidedIdealBirkhoffOrderIso_apply (I : TwoSidedIdeal A) :
 theorem twoSidedIdealBirkhoffOrderIso_symm_apply
     (P : {P : Set (ModuleCat.{max u w} A) // IsBirkhoffClass.{u, w} P}ᵒᵈ) :
     (twoSidedIdealBirkhoffOrderIso.{u, w} (A := A)).symm P =
-      twoSidedIdealOfBirkhoffClass.{u, w} (OrderDual.ofDual P).1 := rfl
+      twoSidedIdealOfBirkhoffClass.{u, w} (OrderDual.ofDual P).val := rfl
 
 end Birkhoff
 
@@ -587,26 +597,26 @@ def birkhoffEquivalenceOrderIso {A : Type u₁} [Ring A] {B : Type u₂} [Ring B
     {P : Set (ModuleCat.{max u₁ u₂} A) // IsBirkhoffClass.{u₁, u₂} P} ≃o
       {Q : Set (ModuleCat.{max u₁ u₂} B) // IsBirkhoffClass.{u₂, u₁} Q} :=
   OrderIso.ofHomInv
-    ⟨fun P ↦ ⟨E.inverse.obj ⁻¹' P.1, P.2.preimage_functor E.symm⟩, fun _ _ h _ hX ↦ h hX⟩
-    ⟨fun Q ↦ ⟨E.functor.obj ⁻¹' Q.1, Q.2.preimage_functor E⟩, fun _ _ h _ hX ↦ h hX⟩
+    ⟨fun P ↦ ⟨E.inverse.obj ⁻¹' P.val, P.property.preimage_functor E.symm⟩, fun _ _ h _ hX ↦ h hX⟩
+    ⟨fun Q ↦ ⟨E.functor.obj ⁻¹' Q.val, Q.property.preimage_functor E⟩, fun _ _ h _ hX ↦ h hX⟩
     (OrderHom.ext _ _ (funext fun Q ↦ Subtype.ext <| Set.ext fun Y ↦
-      ⟨Q.2.of_iso (E.counitIso.app Y).symm, Q.2.of_iso (E.counitIso.app Y)⟩))
+      ⟨Q.property.of_iso (E.counitIso.app Y).symm, Q.property.of_iso (E.counitIso.app Y)⟩))
     (OrderHom.ext _ _ (funext fun P ↦ Subtype.ext <| Set.ext fun X ↦
-      ⟨P.2.of_iso (E.unitIso.app X), P.2.of_iso (E.unitIso.app X).symm⟩))
+      ⟨P.property.of_iso (E.unitIso.app X), P.property.of_iso (E.unitIso.app X).symm⟩))
 
 /-- Underlying set of `ModuleCat.birkhoffEquivalenceOrderIso E P`. -/
 @[simp, grind =]
 theorem coe_birkhoffEquivalenceOrderIso_apply {A : Type u₁} [Ring A] {B : Type u₂} [Ring B]
     (E : ModuleCat.{max u₁ u₂} A ≌ ModuleCat.{max u₁ u₂} B)
     (P : {P : Set (ModuleCat.{max u₁ u₂} A) // IsBirkhoffClass.{u₁, u₂} P}) :
-    (birkhoffEquivalenceOrderIso E P).1 = E.inverse.obj ⁻¹' P.1 := rfl
+    (birkhoffEquivalenceOrderIso E P).val = E.inverse.obj ⁻¹' P.val := rfl
 
 /-- Underlying set of `(ModuleCat.birkhoffEquivalenceOrderIso E).symm Q`. -/
 @[simp, grind =]
 theorem coe_birkhoffEquivalenceOrderIso_symm_apply {A : Type u₁} [Ring A] {B : Type u₂} [Ring B]
     (E : ModuleCat.{max u₁ u₂} A ≌ ModuleCat.{max u₁ u₂} B)
     (Q : {Q : Set (ModuleCat.{max u₁ u₂} B) // IsBirkhoffClass.{u₂, u₁} Q}) :
-    ((birkhoffEquivalenceOrderIso E).symm Q).1 = E.functor.obj ⁻¹' Q.1 := rfl
+    ((birkhoffEquivalenceOrderIso E).symm Q).val = E.functor.obj ⁻¹' Q.val := rfl
 
 end Equivalence
 
@@ -672,7 +682,7 @@ theorem DirectLimit.isSimpleRing_of_injective {ι : Type*} [Preorder ι] [IsDire
   refine @IsSimpleRing.of_eq_bot_or_eq_top _ _ hnt fun J ↦ ?_
   rw [or_iff_not_imp_left]
   intro hJ
-  obtain ⟨x, hxJ, hx0 : x ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hJ : ⊥ < J)
+  obtain ⟨x, hxJ, hx0 : x ≠ 0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hJ : ⊥ < J)
   obtain ⟨i, a, rfl⟩ := DirectLimit.exists_eq_mk f x
   have ha0 : a ≠ 0 := fun ha ↦ hx0 (by
     change DirectLimit.NonUnitalRing.of G f i a = 0; rw [ha, map_zero])
@@ -759,52 +769,53 @@ replicating `2^m × 2^m` rational matrices along the trailing `n - m` binary coo
 def dyadicMatrixHom (m n : ℕ) (h : m ≤ n) :
     Matrix (Fin m → Bool) (Fin m → Bool) ℚ →+* Matrix (Fin n → Bool) (Fin n → Bool) ℚ where
   toFun X := Matrix.of fun i j ↦
-    if ∀ k : Fin n, m ≤ k.1 → i k = j k then
+    if ∀ k : Fin n, m ≤ k.val → i k = j k then
       X (fun k ↦ i (Fin.castLE h k)) (fun k ↦ j (Fin.castLE h k))
     else 0
   map_one' := by
     ext i j; simp only [Matrix.of_apply, Matrix.one_apply]
-    by_cases htail : ∀ k : Fin n, m ≤ k.1 → i k = j k
+    by_cases htail : ∀ k : Fin n, m ≤ k.val → i k = j k
     · rw [ite_eq_left_iff.mpr fun hn ↦ absurd htail hn]
       have heq : ((fun k ↦ i (Fin.castLE h k)) = fun k ↦ j (Fin.castLE h k)) ↔ i = j := by
         refine ⟨fun hinit ↦ funext fun k ↦ ?_, fun hij ↦ by rw [hij]⟩
-        by_cases hkm : k.1 < m
-        · exact congrFun hinit ⟨k.1, hkm⟩
+        by_cases hkm : k.val < m
+        · exact congrFun hinit ⟨k.val, hkm⟩
         · exact htail k (Nat.le_of_not_lt hkm)
       simp only [heq]
     · rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp htail,
         ite_eq_right_iff.mpr fun hij ↦ absurd (fun k _ ↦ congrFun hij k) htail]
   map_mul' X Y := by
     ext i j; simp only [Matrix.of_apply, Matrix.mul_apply]
-    let e : (Fin n → Bool) ≃ (Fin m → Bool) × ({k : Fin n // m ≤ k.1} → Bool) :=
-      { toFun := fun v ↦ (fun k ↦ v (Fin.castLE h k), fun k ↦ v k.1)
-        invFun := fun p k ↦ if hkm : k.1 < m then p.1 ⟨k.1, hkm⟩ else p.2 ⟨k, Nat.le_of_not_lt hkm⟩
+    let e : (Fin n → Bool) ≃ (Fin m → Bool) × ({k : Fin n // m ≤ k.val} → Bool) :=
+      { toFun := fun v ↦ (fun k ↦ v (Fin.castLE h k), fun k ↦ v k.val)
+        invFun := fun p k ↦ if hkm : k.val < m then p.1 ⟨k.val, hkm⟩ else p.2 ⟨k,
+          Nat.le_of_not_lt hkm⟩
         left_inv := fun v ↦ funext fun k ↦ by dsimp; split_ifs <;> rfl
         right_inv := fun ⟨u, w⟩ ↦ Prod.ext
-          (funext fun k ↦ by simp [k.2])
+          (funext fun k ↦ by simp [k.isLt])
           (funext fun ⟨k, hk⟩ ↦ by simp [Nat.not_lt.mpr hk]) }
     conv_rhs => rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
-    by_cases htail : ∀ k : Fin n, m ≤ k.1 → i k = j k
+    by_cases htail : ∀ k : Fin n, m ≤ k.val → i k = j k
     · rw [ite_eq_left_iff.mpr fun hn ↦ absurd htail hn]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
-      rw [Finset.sum_eq_single (fun k : {k : Fin n // m ≤ k.1} ↦ i k.1)]
-      · have h1 : ∀ k : Fin n, m ≤ k.1 → i k = e.symm (u, fun k ↦ i k.1) k := fun k hk ↦ by
+      rw [Finset.sum_eq_single (fun k : {k : Fin n // m ≤ k.val} ↦ i k.val)]
+      · have h1 : ∀ k : Fin n, m ≤ k.val → i k = e.symm (u, fun k ↦ i k.val) k := fun k hk ↦ by
           simp [e, Nat.not_lt.mpr hk]
-        have h2 : ∀ k : Fin n, m ≤ k.1 → e.symm (u, fun k ↦ i k.1) k = j k :=
+        have h2 : ∀ k : Fin n, m ≤ k.val → e.symm (u, fun k ↦ i k.val) k = j k :=
           fun k hk ↦ (h1 k hk).symm.trans (htail k hk)
-        have hu : (fun k : Fin m ↦ e.symm (u, fun k ↦ i k.1) (Fin.castLE h k)) = u :=
-          funext fun k ↦ by simp [e, k.2]
+        have hu : (fun k : Fin m ↦ e.symm (u, fun k ↦ i k.val) (Fin.castLE h k)) = u :=
+          funext fun k ↦ by simp [e, k.isLt]
         rw [ite_eq_left_iff.mpr fun hn ↦ absurd h1 hn,
           ite_eq_left_iff.mpr fun hn ↦ absurd h2 hn, hu]
       · intro w _ hw
-        have hnot : ¬ ∀ k : Fin n, m ≤ k.1 → i k = e.symm (u, w) k := fun hall ↦ hw <| by
+        have hnot : ¬ ∀ k : Fin n, m ≤ k.val → i k = e.symm (u, w) k := fun hall ↦ hw <| by
           ext ⟨k, hk⟩; have hk' := hall k hk; simp [e, Nat.not_lt.mpr hk] at hk'; exact hk'.symm
         rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp hnot, zero_mul]
       · simp
     · rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp htail]; symm
       refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun w _ ↦ ?_
-      by_cases h1 : ∀ k : Fin n, m ≤ k.1 → i k = e.symm (u, w) k
-      · have h2 : ¬ ∀ k : Fin n, m ≤ k.1 → e.symm (u, w) k = j k :=
+      by_cases h1 : ∀ k : Fin n, m ≤ k.val → i k = e.symm (u, w) k
+      · have h2 : ¬ ∀ k : Fin n, m ≤ k.val → e.symm (u, w) k = j k :=
           fun h2 ↦ htail fun k hk ↦ (h1 k hk).trans (h2 k hk)
         rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp h2, mul_zero]
       · rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp h1, zero_mul]
@@ -815,7 +826,7 @@ def dyadicMatrixHom (m n : ℕ) (h : m ≤ n) :
 theorem dyadicMatrixHom_def (m n : ℕ) (h : m ≤ n)
     (X : Matrix (Fin m → Bool) (Fin m → Bool) ℚ) :
     dyadicMatrixHom m n h X = Matrix.of fun i j ↦
-      if ∀ k : Fin n, m ≤ k.1 → i k = j k then
+      if ∀ k : Fin n, m ≤ k.val → i k = j k then
         X (fun k ↦ i (Fin.castLE h k)) (fun k ↦ j (Fin.castLE h k))
       else 0 := rfl
 
@@ -824,7 +835,7 @@ theorem dyadicMatrixHom_def (m n : ℕ) (h : m ≤ n)
 theorem dyadicMatrixHom_apply (m n : ℕ) (h : m ≤ n)
     (X : Matrix (Fin m → Bool) (Fin m → Bool) ℚ) (i j : Fin n → Bool) :
     dyadicMatrixHom m n h X i j =
-      if ∀ k : Fin n, m ≤ k.1 → i k = j k then
+      if ∀ k : Fin n, m ≤ k.val → i k = j k then
         X (fun k ↦ i (Fin.castLE h k)) (fun k ↦ j (Fin.castLE h k))
       else 0 := rfl
 
@@ -835,20 +846,20 @@ instance instDirectedSystemDyadicMatrixHom :
     DirectedSystem (fun n ↦ Matrix (Fin n → Bool) (Fin n → Bool) ℚ) (dyadicMatrixHom · · ·) where
   map_self n X := by
     ext i j
-    have hvac : ∀ k : Fin n, n ≤ k.1 → i k = j k := fun k hk ↦ absurd k.2 (Nat.not_lt.mpr hk)
+    have hvac : ∀ k : Fin n, n ≤ k.val → i k = j k := fun k hk ↦ absurd k.isLt (Nat.not_lt.mpr hk)
     rw [dyadicMatrixHom_apply, ite_eq_left_iff.mpr fun hn ↦ absurd hvac hn]; rfl
   map_map {k j i} hij hjk X := by
     ext u v; simp only [dyadicMatrixHom_apply]
-    have hiff : ((∀ r : Fin k, j ≤ r.1 → u r = v r) ∧
-        ∀ r : Fin j, i ≤ r.1 → u (Fin.castLE hjk r) = v (Fin.castLE hjk r)) ↔
-        (∀ r : Fin k, i ≤ r.1 → u r = v r) := by
+    have hiff : ((∀ r : Fin k, j ≤ r.val → u r = v r) ∧
+        ∀ r : Fin j, i ≤ r.val → u (Fin.castLE hjk r) = v (Fin.castLE hjk r)) ↔
+        (∀ r : Fin k, i ≤ r.val → u r = v r) := by
       refine ⟨fun ⟨h1, h2⟩ r hr ↦ ?_, fun h ↦ ?_⟩
-      · by_cases hrj : r.1 < j
-        · exact h2 ⟨r.1, hrj⟩ hr
+      · by_cases hrj : r.val < j
+        · exact h2 ⟨r.val, hrj⟩ hr
         · exact h1 r (Nat.le_of_not_lt hrj)
       · exact ⟨fun r hr ↦ h r (hij.trans hr), fun r hr ↦ h (Fin.castLE hjk r) hr⟩
-    by_cases h1 : ∀ r : Fin k, j ≤ r.1 → u r = v r
-    · by_cases h2 : ∀ r : Fin j, i ≤ r.1 → u (Fin.castLE hjk r) = v (Fin.castLE hjk r)
+    by_cases h1 : ∀ r : Fin k, j ≤ r.val → u r = v r
+    · by_cases h2 : ∀ r : Fin j, i ≤ r.val → u (Fin.castLE hjk r) = v (Fin.castLE hjk r)
       · rw [ite_eq_left_iff.mpr fun hn ↦ absurd h1 hn,
           ite_eq_left_iff.mpr fun hn ↦ absurd h2 hn,
           ite_eq_left_iff.mpr fun hn ↦ absurd (hiff.mp ⟨h1, h2⟩) hn]; rfl
@@ -899,8 +910,8 @@ theorem not_isArtinianRing_dyadicMatrixDirectLimit :
             split_ifs with htail
             · rw [Matrix.single_apply_of_col_ne]
               intro hinit; apply hj; ext k
-              by_cases hkm : k.1 < m
-              · exact congrFun hinit ⟨k.1, hkm⟩
+              by_cases hkm : k.val < m
+              · exact congrFun hinit ⟨k.val, hkm⟩
               · exact htail k (Nat.le_of_not_lt hkm)
             · rfl
         · rw [Matrix.single_apply_of_row_ne hi, zero_mul, Matrix.single_apply_of_row_ne hi]
@@ -926,13 +937,13 @@ theorem not_isArtinianRing_dyadicMatrixDirectLimit :
       DirectLimit.Ring.of_f hn_le_k]; exact hu
   have hmat := DirectLimit.mk_injective dyadicMatrixHom
     (DirectLimit.transition_injective dyadicMatrixHom) k heq_dl
-  let idx : Fin k → Bool := fun r ↦ decide (r.1 = n)
+  let idx : Fin k → Bool := fun r ↦ decide (r.val = n)
   have hmat_idx := congrFun (congrFun hmat idx) idx
   have hrhs :
       dyadicMatrixHom n k hn_le_k (Matrix.single (fun _ ↦ false) (fun _ ↦ false) 1) idx idx =
         1 := by
     have hinit : (fun r : Fin n ↦ idx (Fin.castLE hn_le_k r)) = fun _ ↦ false := by
-      ext r; simp [idx, Nat.ne_of_lt r.2]
+      ext r; simp [idx, Nat.ne_of_lt r.isLt]
     simp [hinit]
   have hlhs : (dyadicMatrixHom k₀ k hk₀k X₀ *
       dyadicMatrixHom (n + 1) k hnk (Matrix.single (fun _ ↦ false) (fun _ ↦ false) 1)) idx idx =

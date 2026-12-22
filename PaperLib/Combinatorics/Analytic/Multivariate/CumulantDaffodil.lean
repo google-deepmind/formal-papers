@@ -57,6 +57,12 @@ multivariate Daffodil lemma on the closed polydisc and distinguished boundary to
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -698,7 +704,7 @@ theorem exists_ne_on_polydiscTorus_norm_evalComplex_eq_of_isQPeriodic {d : ℕ}
                 Complex.exp (∑ j : Fin d, Complex.I * (θ j : ℂ) * (n j : ℂ)) := by
           rw [Complex.exp_sum, ← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun j _ ↦ ?_
-          simp only [z, Complex.torusPoint_apply, mul_pow, ← Complex.exp_nat_mul]
+          simp only [z, Complex.torusPoint_apply, mul_pow, ← Complex.exp_natCast_mul]
           ring_nf
         have hexp_eq :
             Complex.exp (∑ j : Fin d, Complex.I * (θ j : ℂ) * (n j : ℂ)) =
@@ -874,7 +880,7 @@ theorem eq_of_norm_evalComplex_eq_of_zero_and_single_mem_coeffSupport {d : ℕ}
         s.summable_compl_iff.mpr hf_norm_sum
       have h2 : Summable (fun x : ↑(s : Set (Fin d →₀ ℕ))ᶜ ↦ g x) :=
         s.summable_compl_iff.mpr hg_sum
-      exact (norm_tsum_le_tsum_norm h1).trans (h1.tsum_le_tsum (fun x ↦ hfg_le x.1) h2)
+      exact (norm_tsum_le_tsum_norm h1).trans (h1.tsum_le_tsum (fun x ↦ hfg_le x.val) h2)
     have h_tri :
         ‖B.evalComplex z‖ ≤ ‖∑ n ∈ s, f n‖ + ‖∑' x : ↑(s : Set (Fin d →₀ ℕ))ᶜ, f x‖ := by
       rw [← hf_split]

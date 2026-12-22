@@ -14,6 +14,18 @@ logic $\mathbf{S5}$ over a universe-polymorphic atom type `P : Type u`: syntax, 
 Kripke semantics, computable finite-world evaluation, Restall's cut-free and cut-enabled calculi,
 derived structural rules, soundness, cut-free completeness via finite subset-maximal unprovable
 hypersequents, semantic cut admissibility, universe invariance, and computable decidability.
+
+## References
+
+* Greg Restall (2007), Proofnets for S5: Sequents and Circuits for Modal Logic, in Logic
+  Colloquium 2005 (Lecture Notes in Logic 28, pp. 151-172), Cambridge University Press — primary
+  source for Restall's S5 hypersequent calculus, omitted from module docstring and blank in
+  annotations JSONL.
+* Arnon Avron (1996), The method of hypersequents in the proof theory of propositional
+  non-classical logics, in Logic: From Foundations to Applications (pp. 1-32), Oxford University
+  Press — standard foundational reference for hypersequent calculi.
+* Yaroslav Petrukhin, *Essence and accident modalities meet Belnapian truth values*,
+  arXiv:2610.08323 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,18 +142,19 @@ lemma evalMem_def {U : Type*} (mem : P → U → Bool) (worlds : List U) (u : U)
 /-- Computable list-based evaluation agrees with `Formula.eval` on `{u // u ∈ worlds}`. -/
 theorem evalMem_eq_eval {U : Type*} (mem : P → U → Bool) (worlds : List U)
     (w : {u : U // u ∈ worlds}) (A : Formula P) :
-    A.evalMem mem worlds w.1 = A.eval (fun p (y : {u : U // u ∈ worlds}) ↦ mem p y.1) w := by
+    A.evalMem mem worlds w.val = A.eval (fun p (y : {u : U // u ∈ worlds}) ↦ mem p y.val) w := by
   induction A generalizing w with
   | var p => rfl
   | non A ih => simp [evalMem, ih w]
   | and A B ihA ihB | or A B ihA ihB | imp A B ihA ihB => simp [evalMem, ihA w, ihB w]
   | box A ih =>
     apply Bool.eq_iff_iff.mpr; simp only [evalMem, List.all_eq_true, eval_box_eq_true]
-    exact ⟨fun h y ↦ (ih y).symm.trans (h y.1 y.2), fun h y hy ↦ (ih ⟨y, hy⟩).trans (h ⟨y, hy⟩)⟩
+    exact ⟨fun h y ↦ (ih y).symm.trans (h y.val y.property), fun h y hy ↦ (ih ⟨y, hy⟩).trans (h ⟨y,
+      hy⟩)⟩
   | dia A ih =>
     apply Bool.eq_iff_iff.mpr; simp only [evalMem, List.any_eq_true, eval_dia_eq_true]
     exact ⟨fun ⟨y, hy, he⟩ ↦ ⟨⟨y, hy⟩, (ih ⟨y, hy⟩).symm.trans he⟩,
-      fun ⟨y, he⟩ ↦ ⟨y.1, y.2, (ih y).trans he⟩⟩
+      fun ⟨y, he⟩ ↦ ⟨y.val, y.property, (ih y).trans he⟩⟩
 
 section SubformulasAndVars
 
@@ -944,7 +957,7 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
      Finset.mem_powerset.mp (Finset.mem_product.mp (hMsub hq)).2⟩
   let W : Type u := {q : Finset (Formula P) × Finset (Formula P) //
     q ∈ M ∧ ∀ r ∈ M, q.1 ⊆ r.1 → q.2 ⊆ r.2 → r = q}
-  have hextend : ∀ q ∈ M, ∃ w : W, q.1 ⊆ w.1.1 ∧ q.2 ⊆ w.1.2 := fun q hq ↦ by
+  have hextend : ∀ q ∈ M, ∃ w : W, q.1 ⊆ w.val.1 ∧ q.2 ⊆ w.val.2 := fun q hq ↦ by
     obtain ⟨w, hw, hwmax⟩ := Finset.exists_max_image (M.filter fun r ↦ q.1 ⊆ r.1 ∧ q.2 ⊆ r.2)
       (fun r ↦ r.1.card + r.2.card)
       ⟨q, Finset.mem_filter.mpr ⟨hq, Finset.Subset.rfl, Finset.Subset.rfl⟩⟩
@@ -953,49 +966,49 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
     exact Prod.ext
       (Finset.eq_of_subset_of_card_le h₁ (by have := Finset.card_le_card h₂; omega)).symm
       (Finset.eq_of_subset_of_card_le h₂ (by have := Finset.card_le_card h₁; omega)).symm
-  have hdisj : ∀ (w : W) (A : Formula P), A ∈ w.1.1 → A ∈ w.1.2 → False := fun w A h₁ h₂ ↦
+  have hdisj : ∀ (w : W) (A : Formula P), A ∈ w.val.1 → A ∈ w.val.2 → False := fun w A h₁ h₂ ↦
     hMunp <| proves_of_subHyper (fun S₁ hS₁ ↦ by
       rw [Multiset.mem_singleton] at hS₁; subst hS₁
-      exact ⟨seqOf w.1, seqOf_mem w.2.1, Multiset.singleton_le.mpr h₁,
+      exact ⟨seqOf w.val, seqOf_mem w.property.1, Multiset.singleton_le.mpr h₁,
         Multiset.singleton_le.mpr h₂⟩) ⟨Deriv.axGen A⟩
   have hcloseL : ∀ (w : W) {A : Formula P}, A ∈ SF →
-      (Proves false (⟨A ::ₘ w.1.1.val, w.1.2.val⟩ ::ₘ hypOf M) → False) → A ∈ w.1.1 := by
+      (Proves false (⟨A ::ₘ w.val.1.val, w.val.2.val⟩ ::ₘ hypOf M) → False) → A ∈ w.val.1 := by
     intro w A hASF hnp; by_contra hAn
-    have hins := hmem_of (insert A w.1.1, w.1.2) (Finset.mem_product.mpr
-      ⟨Finset.mem_powerset.mpr (Finset.insert_subset_iff.mpr ⟨hASF, (hsub_pair w.2.1).1⟩),
-       Finset.mem_powerset.mpr (hsub_pair w.2.1).2⟩) fun hp ↦ hnp (by
-      rwa [show seqOf (insert A w.1.1, w.1.2) = ⟨A ::ₘ w.1.1.val, w.1.2.val⟩ from by
+    have hins := hmem_of (insert A w.val.1, w.val.2) (Finset.mem_product.mpr
+      ⟨Finset.mem_powerset.mpr (Finset.insert_subset_iff.mpr ⟨hASF, (hsub_pair w.property.1).1⟩),
+       Finset.mem_powerset.mpr (hsub_pair w.property.1).2⟩) fun hp ↦ hnp (by
+      rwa [show seqOf (insert A w.val.1, w.val.2) = ⟨A ::ₘ w.val.1.val, w.val.2.val⟩ from by
         simp [seqOf, Finset.insert_val_of_notMem hAn]] at hp)
-    have hmem : A ∈ (insert A w.1.1, w.1.2).1 := Finset.mem_insert_self _ _
-    rw [w.2.2 _ hins (Finset.subset_insert _ _) Finset.Subset.rfl] at hmem; exact hAn hmem
+    have hmem : A ∈ (insert A w.val.1, w.val.2).1 := Finset.mem_insert_self _ _
+    rw [w.property.2 _ hins (Finset.subset_insert _ _) Finset.Subset.rfl] at hmem; exact hAn hmem
   have hcloseR : ∀ (w : W) {A : Formula P}, A ∈ SF →
-      (Proves false (⟨w.1.1.val, A ::ₘ w.1.2.val⟩ ::ₘ hypOf M) → False) → A ∈ w.1.2 := by
+      (Proves false (⟨w.val.1.val, A ::ₘ w.val.2.val⟩ ::ₘ hypOf M) → False) → A ∈ w.val.2 := by
     intro w A hASF hnp; by_contra hAn
-    have hins := hmem_of (w.1.1, insert A w.1.2) (Finset.mem_product.mpr
-      ⟨Finset.mem_powerset.mpr (hsub_pair w.2.1).1,
-       Finset.mem_powerset.mpr (Finset.insert_subset_iff.mpr ⟨hASF, (hsub_pair w.2.1).2⟩)⟩)
+    have hins := hmem_of (w.val.1, insert A w.val.2) (Finset.mem_product.mpr
+      ⟨Finset.mem_powerset.mpr (hsub_pair w.property.1).1,
+       Finset.mem_powerset.mpr (Finset.insert_subset_iff.mpr ⟨hASF, (hsub_pair w.property.1).2⟩)⟩)
       fun hp ↦ hnp (by
-      rwa [show seqOf (w.1.1, insert A w.1.2) = ⟨w.1.1.val, A ::ₘ w.1.2.val⟩ from by
+      rwa [show seqOf (w.val.1, insert A w.val.2) = ⟨w.val.1.val, A ::ₘ w.val.2.val⟩ from by
         simp [seqOf, Finset.insert_val_of_notMem hAn]] at hp)
-    have hmem : A ∈ (w.1.1, insert A w.1.2).2 := Finset.mem_insert_self _ _
-    rw [w.2.2 _ hins Finset.Subset.rfl (Finset.subset_insert _ _)] at hmem; exact hAn hmem
-  have hSFL : ∀ {w : W} {C A : Formula P}, C ∈ w.1.1 → A ∈ C.subformulas → A ∈ SF :=
-    fun {w _ _} hc ha ↦ mem_subformulas_of_mem ((hsub_pair w.2.1).1 hc) ha
-  have hSFR : ∀ {w : W} {C A : Formula P}, C ∈ w.1.2 → A ∈ C.subformulas → A ∈ SF :=
-    fun {w _ _} hc ha ↦ mem_subformulas_of_mem ((hsub_pair w.2.1).2 hc) ha
-  have closeL' : ∀ {w : W} {C A : Formula P}, C ∈ w.1.1 → A ∈ C.subformulas →
-      (Deriv false (⟨A ::ₘ w.1.1.val, w.1.2.val⟩ ::ₘ hypOf M) →
-        Proves false (⟨C ::ₘ w.1.1.val, w.1.2.val⟩ ::ₘ hypOf M)) → A ∈ w.1.1 :=
+    have hmem : A ∈ (w.val.1, insert A w.val.2).2 := Finset.mem_insert_self _ _
+    rw [w.property.2 _ hins Finset.Subset.rfl (Finset.subset_insert _ _)] at hmem; exact hAn hmem
+  have hSFL : ∀ {w : W} {C A : Formula P}, C ∈ w.val.1 → A ∈ C.subformulas → A ∈ SF :=
+    fun {w _ _} hc ha ↦ mem_subformulas_of_mem ((hsub_pair w.property.1).1 hc) ha
+  have hSFR : ∀ {w : W} {C A : Formula P}, C ∈ w.val.2 → A ∈ C.subformulas → A ∈ SF :=
+    fun {w _ _} hc ha ↦ mem_subformulas_of_mem ((hsub_pair w.property.1).2 hc) ha
+  have closeL' : ∀ {w : W} {C A : Formula P}, C ∈ w.val.1 → A ∈ C.subformulas →
+      (Deriv false (⟨A ::ₘ w.val.1.val, w.val.2.val⟩ ::ₘ hypOf M) →
+        Proves false (⟨C ::ₘ w.val.1.val, w.val.2.val⟩ ::ₘ hypOf M)) → A ∈ w.val.1 :=
     fun {w _ _} hc ha f ↦ hcloseL w (hSFL hc ha) fun ⟨d⟩ ↦
-      hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icL_mem hc (f d)))
-  have closeR' : ∀ {w : W} {C A : Formula P}, C ∈ w.1.2 → A ∈ C.subformulas →
-      (Deriv false (⟨w.1.1.val, A ::ₘ w.1.2.val⟩ ::ₘ hypOf M) →
-        Proves false (⟨w.1.1.val, C ::ₘ w.1.2.val⟩ ::ₘ hypOf M)) → A ∈ w.1.2 :=
+      hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icL_mem hc (f d)))
+  have closeR' : ∀ {w : W} {C A : Formula P}, C ∈ w.val.2 → A ∈ C.subformulas →
+      (Deriv false (⟨w.val.1.val, A ::ₘ w.val.2.val⟩ ::ₘ hypOf M) →
+        Proves false (⟨w.val.1.val, C ::ₘ w.val.2.val⟩ ::ₘ hypOf M)) → A ∈ w.val.2 :=
     fun {w _ _} hc ha f ↦ hcloseR w (hSFR hc ha) fun ⟨d⟩ ↦
-      hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icR_mem hc (f d)))
-  let val : P → W → Bool := fun p w ↦ decide (.var p ∈ w.1.1)
+      hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icR_mem hc (f d)))
+  let val : P → W → Bool := fun p w ↦ decide (.var p ∈ w.val.1)
   have htruth : ∀ (C : Formula P) (w : W),
-      (C ∈ w.1.1 → C.eval val w = true) ∧ (C ∈ w.1.2 → C.eval val w = false) := by
+      (C ∈ w.val.1 → C.eval val w = true) ∧ (C ∈ w.val.2 → C.eval val w = false) := by
     intro C; induction C with
     | var p =>
       intro w
@@ -1003,17 +1016,17 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
     | non A ih =>
       intro w; refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
       · simp [(ih w).2 (hcloseR w (hSFL h₁ (by simp)) fun ⟨d⟩ ↦
-          hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icL_mem h₁ ⟨d.nonL A⟩)))]
+          hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icL_mem h₁ ⟨d.nonL A⟩)))]
       · simp [(ih w).1 (hcloseL w (hSFR h₂ (by simp)) fun ⟨d⟩ ↦
-          hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icR_mem h₂ ⟨d.nonR A⟩)))]
+          hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icR_mem h₂ ⟨d.nonR A⟩)))]
     | and A B ihA ihB =>
       intro w; refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
-      · have hA : A ∈ w.1.1 := closeL' h₁ (by simp) fun d ↦ ⟨Deriv.andL A B
+      · have hA : A ∈ w.val.1 := closeL' h₁ (by simp) fun d ↦ ⟨Deriv.andL A B
           (Deriv.cast (by rw [Multiset.cons_swap A B]) (d.iwL B))⟩
-        have hB : B ∈ w.1.1 := closeL' h₁ (by simp) fun d ↦ ⟨(d.iwL A).andL A B⟩
+        have hB : B ∈ w.val.1 := closeL' h₁ (by simp) fun d ↦ ⟨(d.iwL A).andL A B⟩
         simp [(ihA w).1 hA, (ihB w).1 hB]
       · by_contra hne
-        exact hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icR_mem h₂ (proves_andR_add A B
+        exact hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icR_mem h₂ (proves_andR_add A B
           (Classical.byContradiction fun np ↦
             hne (by simp [(ihA w).2 (hcloseR w (hSFR h₂ (by simp)) np)]))
           (Classical.byContradiction fun np ↦
@@ -1021,39 +1034,39 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
     | or A B ihA ihB =>
       intro w; refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
       · by_contra hne
-        exact hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icL_mem h₁ (proves_orL_add A B
+        exact hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icL_mem h₁ (proves_orL_add A B
           (Classical.byContradiction fun np ↦
             hne (by simp [(ihA w).1 (hcloseL w (hSFL h₁ (by simp)) np)]))
           (Classical.byContradiction fun np ↦
             hne (by simp [(ihB w).1 (hcloseL w (hSFL h₁ (by simp)) np)])))))
-      · have hA : A ∈ w.1.2 := closeR' h₂ (by simp) fun d ↦ ⟨Deriv.orR A B
+      · have hA : A ∈ w.val.2 := closeR' h₂ (by simp) fun d ↦ ⟨Deriv.orR A B
           (Deriv.cast (by rw [Multiset.cons_swap A B]) (d.iwR B))⟩
-        have hB : B ∈ w.1.2 := closeR' h₂ (by simp) fun d ↦ ⟨(d.iwR A).orR A B⟩
+        have hB : B ∈ w.val.2 := closeR' h₂ (by simp) fun d ↦ ⟨(d.iwR A).orR A B⟩
         simp [(ihA w).2 hA, (ihB w).2 hB]
     | imp A B ihA ihB =>
       intro w; refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
       · by_contra hne
-        exact hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icL_mem h₁ (proves_impL_add A B
+        exact hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icL_mem h₁ (proves_impL_add A B
           (Classical.byContradiction fun np ↦
             hne (by simp [(ihA w).2 (hcloseR w (hSFL h₁ (by simp)) np)]))
           (Classical.byContradiction fun np ↦
             hne (by simp [(ihB w).1 (hcloseL w (hSFL h₁ (by simp)) np)])))))
       · have hA := hcloseL w (hSFR h₂ (by simp)) fun ⟨d⟩ ↦
-          hMunp (proves_ec_mem (seqOf_mem w.2.1) (proves_icR_mem h₂ ⟨(d.iwR B).impR A B⟩))
-        have hB : B ∈ w.1.2 := closeR' h₂ (by simp) fun d ↦ ⟨(d.iwL A).impR A B⟩
+          hMunp (proves_ec_mem (seqOf_mem w.property.1) (proves_icR_mem h₂ ⟨(d.iwR B).impR A B⟩))
+        have hB : B ∈ w.val.2 := closeR' h₂ (by simp) fun d ↦ ⟨(d.iwL A).impR A B⟩
         simp [(ihA w).1 hA, (ihB w).2 hB]
     | box A ih =>
       intro w; refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
       · exact (Formula.eval_box_eq_true _ _ _).mpr fun y ↦ (ih y).1
           (hcloseL y (hSFL h₁ (by simp)) fun h ↦
-            hMunp (proves_boxL_mem (seqOf_mem w.2.1) h₁ (seqOf_mem y.2.1) h))
+            hMunp (proves_boxL_mem (seqOf_mem w.property.1) h₁ (seqOf_mem y.property.1) h))
       · have hmem := hmem_of (∅, {A}) (Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr
           (Finset.empty_subset _), Finset.mem_powerset.mpr
           (Finset.singleton_subset_iff.mpr (hSFR h₂ (by simp)))⟩) fun ⟨d⟩ ↦ hMunp (by
-            obtain ⟨H', hHeq⟩ := Multiset.exists_cons_of_mem (seqOf_mem w.2.1)
-            have d₁ : Deriv false (⟨0, {.box A}⟩ ::ₘ seqOf w.1 ::ₘ H') :=
+            obtain ⟨H', hHeq⟩ := Multiset.exists_cons_of_mem (seqOf_mem w.property.1)
+            have d₁ : Deriv false (⟨0, {.box A}⟩ ::ₘ seqOf w.val ::ₘ H') :=
               Deriv.cast (by rw [← hHeq]) (d.boxR A)
-            have d₂ : Deriv false (⟨w.1.1.val, .box A ::ₘ w.1.2.val⟩ ::ₘ H') :=
+            have d₂ : Deriv false (⟨w.val.1.val, .box A ::ₘ w.val.2.val⟩ ::ₘ H') :=
               Deriv.cast (by simp) d₁.merge
             have h₃ := proves_icR_mem h₂ ⟨d₂⟩
             rwa [← hHeq] at h₃)
@@ -1065,10 +1078,10 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
       · have hmem := hmem_of ({A}, ∅) (Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr
           (Finset.singleton_subset_iff.mpr (hSFL h₁ (by simp))),
           Finset.mem_powerset.mpr (Finset.empty_subset _)⟩) fun ⟨d⟩ ↦ hMunp (by
-            obtain ⟨H', hHeq⟩ := Multiset.exists_cons_of_mem (seqOf_mem w.2.1)
-            have d₁ : Deriv false (⟨{.dia A}, 0⟩ ::ₘ seqOf w.1 ::ₘ H') :=
+            obtain ⟨H', hHeq⟩ := Multiset.exists_cons_of_mem (seqOf_mem w.property.1)
+            have d₁ : Deriv false (⟨{.dia A}, 0⟩ ::ₘ seqOf w.val ::ₘ H') :=
               Deriv.cast (by rw [← hHeq]) (d.diaL A)
-            have d₂ : Deriv false (⟨.dia A ::ₘ w.1.1.val, w.1.2.val⟩ ::ₘ H') :=
+            have d₂ : Deriv false (⟨.dia A ::ₘ w.val.1.val, w.val.2.val⟩ ::ₘ H') :=
               Deriv.cast (by simp) d₁.merge
             have h₃ := proves_icL_mem h₁ ⟨d₂⟩
             rwa [← hHeq] at h₃)
@@ -1077,7 +1090,7 @@ theorem Hypersequent.Valid.cutFreeProves {H : Hypersequent (Formula P)} (hvalid 
           ⟨y, (ih y).1 (hy₁ (Finset.mem_singleton_self A))⟩
       · exact (Formula.eval_dia_eq_false _ _ _).mpr fun y ↦ (ih y).2
           (hcloseR y (hSFR h₂ (by simp)) fun h ↦
-            hMunp (proves_diaR_mem (seqOf_mem w.2.1) h₂ (seqOf_mem y.2.1) h))
+            hMunp (proves_diaR_mem (seqOf_mem w.property.1) h₂ (seqOf_mem y.property.1) h))
   have : Nonempty W := let ⟨q₀, hq₀⟩ := hM₀_ne; let ⟨w, _⟩ := hextend q₀ (hM₀M hq₀); ⟨w⟩
   obtain ⟨S, hS, hholds⟩ := hvalid W val
   obtain ⟨w, hw₁, hw₂⟩ :=
@@ -1161,13 +1174,13 @@ private lemma holdsIn_of_surjective {W₁ W₂ : Type*} (f : W₁ → W₂)
 private theorem collapse_to_finset [DecidableEq P] {W : Type w} [Nonempty W]
     (val : P → W → Bool) (H : Hypersequent (Formula P)) :
     ∃ K : Finset (Finset P), K.Nonempty ∧ K ⊆ H.vars.powerset ∧
-      (H.HoldsIn val ↔ H.HoldsIn fun p (u : {x : Finset P // x ∈ K}) ↦ decide (p ∈ u.1)) := by
+      (H.HoldsIn val ↔ H.HoldsIn fun p (u : {x : Finset P // x ∈ K}) ↦ decide (p ∈ u.val)) := by
   classical
   let φ : W → Finset P := fun x ↦ H.vars.filter fun p ↦ val p x = true
   let K : Finset (Finset P) := H.vars.powerset.filter fun u ↦ ∃ x : W, φ x = u
   have hφ_K : ∀ x : W, φ x ∈ K := fun x ↦
     Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _), x, rfl⟩
-  let val' : P → {x : Finset P // x ∈ K} → Bool := fun p u ↦ decide (p ∈ u.1)
+  let val' : P → {x : Finset P // x ∈ K} → Bool := fun p u ↦ decide (p ∈ u.val)
   have heval : ∀ (A : Formula P), A.vars ⊆ H.vars → ∀ x : W,
       A.eval val x = A.eval val' ⟨φ x, hφ_K x⟩ := by
     intro A hAvars x
@@ -1181,18 +1194,18 @@ private theorem collapse_to_finset [DecidableEq P] {W : Type w} [Nonempty W]
     | box A ih =>
       apply Bool.eq_iff_iff.mpr; simp only [Formula.eval_box_eq_true]
       refine ⟨fun h y ↦ ?_, fun h y ↦ (ih hAvars y).trans (h ⟨φ y, hφ_K y⟩)⟩
-      obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.2).2
+      obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.property).2
       have hy : y = ⟨φ x₀, hφ_K x₀⟩ := Subtype.ext hx₀.symm; rw [hy, ← ih hAvars x₀]; exact h x₀
     | dia A ih =>
       apply Bool.eq_iff_iff.mpr; simp only [Formula.eval_dia_eq_true]
       refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨φ y, hφ_K y⟩, (ih hAvars y).symm.trans hy⟩, fun ⟨y, hy⟩ ↦ ?_⟩
-      obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.2).2
+      obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.property).2
       have hy_eq : y = ⟨φ x₀, hφ_K x₀⟩ := Subtype.ext hx₀.symm
       exact ⟨x₀, (ih hAvars x₀).trans (hy_eq ▸ hy)⟩
   obtain ⟨w₀⟩ := ‹Nonempty W›
   refine ⟨K, ⟨φ w₀, hφ_K w₀⟩, Finset.filter_subset _ _, exists_congr fun S ↦
     and_congr_right fun hS ↦ ⟨fun h y hA ↦ ?_, fun h x hA ↦ ?_⟩⟩
-  · obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.2).2
+  · obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp y.property).2
     have hy : y = ⟨φ x₀, hφ_K x₀⟩ := Subtype.ext hx₀.symm; rw [hy] at hA ⊢
     obtain ⟨B, hB, he⟩ := h x₀ fun A hAm ↦
       (heval A (Hypersequent.vars_subset_of_ant hS hAm) x₀).trans (hA A hAm)
@@ -1235,18 +1248,19 @@ private def evalFinset {U : Type*} (mem : P → U → Bool) (worlds : Finset U) 
 
 private lemma evalFinset_eq_eval {U : Type*} (mem : P → U → Bool) (worlds : Finset U)
     (w : {u : U // u ∈ worlds}) (A : Formula P) :
-    evalFinset mem worlds w.1 A = A.eval (fun p (y : {u : U // u ∈ worlds}) ↦ mem p y.1) w := by
+    evalFinset mem worlds w.val A = A.eval (fun p (y : {u : U // u ∈ worlds}) ↦ mem p y.val) w := by
   induction A generalizing w with
   | var p => rfl
   | non A ih => simp [evalFinset, ih w]
   | and A B ihA ihB | or A B ihA ihB | imp A B ihA ihB => simp [evalFinset, ihA w, ihB w]
   | box A ih =>
     apply Bool.eq_iff_iff.mpr; simp only [evalFinset, fold_and_eq_true, Formula.eval_box_eq_true]
-    exact ⟨fun h y ↦ (ih y).symm.trans (h y.1 y.2), fun h y hy ↦ (ih ⟨y, hy⟩).trans (h ⟨y, hy⟩)⟩
+    exact ⟨fun h y ↦ (ih y).symm.trans (h y.val y.property), fun h y hy ↦ (ih ⟨y, hy⟩).trans (h ⟨y,
+      hy⟩)⟩
   | dia A ih =>
     apply Bool.eq_iff_iff.mpr; simp only [evalFinset, fold_or_eq_true, Formula.eval_dia_eq_true]
     exact ⟨fun ⟨y, hy, he⟩ ↦ ⟨⟨y, hy⟩, (ih ⟨y, hy⟩).symm.trans he⟩,
-      fun ⟨y, he⟩ ↦ ⟨y.1, y.2, (ih y).trans he⟩⟩
+      fun ⟨y, he⟩ ↦ ⟨y.val, y.property, (ih y).trans he⟩⟩
 
 section Decidability
 
@@ -1261,12 +1275,12 @@ private def hyperHoldsFinset (H : Hypersequent (Formula P)) (K : Finset (Finset 
 private lemma hyperHoldsFinset_eq_true_iff (H : Hypersequent (Formula P))
     (K : Finset (Finset P)) :
     hyperHoldsFinset H K = true ↔
-      H.HoldsIn (fun p (u : {x : Finset P // x ∈ K}) ↦ decide (p ∈ u.1)) := by
+      H.HoldsIn (fun p (u : {x : Finset P // x ∈ K}) ↦ decide (p ∈ u.val)) := by
   simp only [hyperHoldsFinset, fold_or_eq_true, fold_and_eq_true, Bool.or_eq_true,
     Bool.not_eq_eq_eq_not, Bool.not_true, Multiset.mem_toFinset, Hypersequent.holdsIn_iff,
     Sequent.holdsIn_iff, Sequent.holdsAt_iff]
   refine exists_congr fun S ↦ and_congr_right fun _ ↦ ⟨fun h y hA ↦ ?_, fun h u hu ↦ ?_⟩
-  · rcases h y.1 y.2 with hnot | ⟨B, hB, he⟩
+  · rcases h y.val y.property with hnot | ⟨B, hB, he⟩
     · exact Bool.noConfusion (hnot.symm.trans ((fold_and_eq_true _ _).mpr fun A hAm ↦
         (evalFinset_eq_eval _ K y A).trans (hA A (Multiset.mem_toFinset.mp hAm))))
     · exact ⟨B, hB, (evalFinset_eq_eval _ K y B).symm.trans he⟩

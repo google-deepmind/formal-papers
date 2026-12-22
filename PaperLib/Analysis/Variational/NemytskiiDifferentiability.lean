@@ -61,6 +61,12 @@ integral Nemytskii functionals and signed weighted `L^q` power functionals on `L
   `TauCeti.PDE.exists_pDirichletEnergy_C1_and_SPlus_witnesses`:
   concrete non-vacuity and evaluation witnesses on `ℝ` (including signed weights and quartic
   primitives) and on `unitBallR2`.
+
+## References
+
+* Emer Lopera, Nsoki Mavinga, Diana Sanchez, *Nonresonance for problems involving
+  $(p,q)$-Laplacian equations with nonlinear perturbations*, arXiv:2507.08229 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1069,16 +1075,15 @@ private def weightedFluxLp (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E → ℝ}
     (Eventually.of_forall fun x ↦ continuous_const.smul (continuous_pLaplaceVec hp_gt))
     Fact.out hp_top h.2.1 h.2.2.1
     (MemLp.zero : MemLp (0 : E → ℝ) (ENNReal.conjExponent p) (m.restrict Ω))
-    ENNReal.toReal_nonneg hbound (W1p.gradientL u)
+    ENNReal.toReal_nonneg hbound (W1p.gradient u)
 
 private lemma weightedFluxLp_ae_eq (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E → ℝ}
     (hσ : MemLp σ ⊤ (m.restrict Ω)) (u : W1p m Ω p) :
     weightedFluxLp hp1 hp_top hσ u =ᵐ[m.restrict Ω]
       fun x ↦ σ x • pLaplaceVec p.toReal (W1p.gradient u x) := by
   rw [weightedFluxLp]
-  simpa only [W1p.gradientL_apply] using
-    nemytskiiLp_ae_eq (μ := m.restrict Ω) (fun x ξ ↦ σ x • pLaplaceVec p.toReal ξ)
-      _ _ _ _ _ _ _ _ _ (W1p.gradientL u)
+  exact nemytskiiLp_ae_eq (μ := m.restrict Ω) (fun x ξ ↦ σ x • pLaplaceVec p.toReal ξ)
+    _ _ _ _ _ _ _ _ _ (W1p.gradient u)
 
 /-- Bundled continuous linear functional `v ↦ weightedPLaplacePairing σ u v` on `W1p m Ω p`
 for `1 < p < ∞` and any (possibly sign-changing) `σ ∈ L^∞(Ω, m)`. -/
@@ -1087,7 +1092,7 @@ def weightedPLaplacePairingL (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E → ℝ}
   let _ : Fact (1 ≤ ENNReal.conjExponent p) :=
     ⟨ENNReal.HolderConjugate.one_le (ENNReal.conjExponent p) p⟩
   (((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).lpPairing (m.restrict Ω)
-    (ENNReal.conjExponent p) p (weightedFluxLp hp1 hp_top hσ u)).comp W1p.gradientL)
+    (ENNReal.conjExponent p) p (weightedFluxLp hp1 hp_top hσ u)).comp W1p.gradient)
 
 /-- Evaluation of `weightedPLaplacePairingL hp1 hp_top hσ u` at `v` equals
 `weightedPLaplacePairing σ u v`. -/
@@ -1097,7 +1102,7 @@ def weightedPLaplacePairingL (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E → ℝ}
   let _ : Fact (1 ≤ ENNReal.conjExponent p) :=
     ⟨ENNReal.HolderConjugate.one_le (ENNReal.conjExponent p) p⟩
   rw [weightedPLaplacePairingL, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.lpPairing_eq_integral, W1p.gradientL_apply, weightedPLaplacePairing_def]
+    ContinuousLinearMap.lpPairing_eq_integral, weightedPLaplacePairing_def]
   refine integral_congr_ae ?_
   filter_upwards [weightedFluxLp_ae_eq hp1 hp_top hσ u] with x hx
   rw [hx, innerSL_apply_apply, real_inner_smul_left]
@@ -1110,11 +1115,11 @@ theorem continuous_weightedPLaplacePairingL (hp1 : 1 < p) (hp_top : p ≠ ∞)
   obtain ⟨-, hq_le, hq_top, -⟩ := conjExponent_real_props hp1 hp_top
   let _ : Fact (1 ≤ ENNReal.conjExponent p) := ⟨hq_le⟩
   exact (ContinuousLinearMap.isBoundedLinearMap_comp_right
-    (E := W1p m Ω p) (F := Lp E p (m.restrict Ω)) (G := ℝ) W1p.gradientL).continuous.comp
+    (E := W1p m Ω p) (F := Lp E p (m.restrict Ω)) (G := ℝ) W1p.gradient).continuous.comp
     ((((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).lpPairing (m.restrict Ω)
       (ENNReal.conjExponent p) p).continuous).comp
       ((continuous_nemytskiiLp (μ := m.restrict Ω) (fun x ξ ↦ σ x • pLaplaceVec p.toReal ξ)
-        _ _ hp_top hq_top _ _ _).comp W1p.gradientL.continuous))
+        _ _ hp_top hq_top _ _ _).comp W1p.gradient.continuous))
 
 /-- **Norm continuity of `pLaplacePairingL`** as a map `W1p m Ω p → StrongDual ℝ (W1p m Ω p)`
 for `1 < p < ∞`. -/
@@ -1185,7 +1190,7 @@ theorem tendsto_gradient_of_pLaplacePairing_sub_tendsto (hp1 : 1 < p) (hp_top : 
   have hφ_int : ∀ n, Integrable (φ n) μ := fun n ↦ by
     refine ((integrable_inner_pLaplaceVec_gradient hp1 hp_top (u n) (u n - v)).sub
       (integrable_inner_pLaplaceVec_gradient hp1 hp_top v (u n - v))).congr ?_
-    filter_upwards [W1p.gradient_sub (u n) v ▸ hsub_ae n] with x hx
+    filter_upwards [map_sub W1p.gradient (u n) v ▸ hsub_ae n] with x hx
     dsimp only [Pi.sub_apply, φ]
     rw [hx, inner_sub_left]
   have hD_eq : ∀ n, D n = ∫ x, φ n x ∂μ := fun n ↦ by
@@ -1194,7 +1199,7 @@ theorem tendsto_gradient_of_pLaplacePairing_sub_tendsto (hp1 : 1 < p) (hp_top : 
       (integrable_inner_pLaplaceVec_gradient hp1 hp_top (u n) (u n - v))
       (integrable_inner_pLaplaceVec_gradient hp1 hp_top v (u n - v))]
     refine integral_congr_ae ?_
-    filter_upwards [W1p.gradient_sub (u n) v ▸ hsub_ae n] with x hx
+    filter_upwards [map_sub W1p.gradient (u n) v ▸ hsub_ae n] with x hx
     dsimp only [Pi.sub_apply, φ]
     rw [hx, inner_sub_left]
   rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -1346,7 +1351,7 @@ theorem tendsto_of_tendsto_pLaplacePairing_sub [FiniteDimensional ℝ E]
   rw [tendsto_iff_norm_sub_tendsto_zero] at hgrad ⊢
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
     (by simpa only [mul_zero] using hgrad.const_mul (1 + C_P))
-  simpa only [W1p.gradient_sub] using hP.norm_le_one_add_mul_norm_gradient (hbdry n)
+  simpa only [map_sub] using hP.norm_le_one_add_mul_norm_gradient (hbdry n)
 
 end SobolevNemytskiiAndSPlus
 
@@ -1452,8 +1457,8 @@ theorem exists_pDirichletEnergy_C1_and_SPlus_witnesses :
         dsimp only [σ]; rw [Real.norm_eq_abs]; split_ifs <;> norm_num)
   obtain ⟨_, ⟨u₀, _⟩, _⟩ := exists_weakPLaplace_witnesses_unitBallR2
   let u : ℕ → W1p volume unitBallR2 2 := fun n ↦ (1 / ((n : ℝ) + 1)) • u₀
-  have hgrad_u : ∀ n, W1p.gradient (u n) = (1 / ((n : ℝ) + 1)) • W1p.gradient u₀ := fun n ↦ by
-    rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+  have hgrad_u : ∀ n, W1p.gradient (u n) = (1 / ((n : ℝ) + 1)) • W1p.gradient u₀ :=
+    fun n ↦ map_smul W1p.gradient _ _
   have hbdd : ∀ n, ‖W1p.gradient (u n)‖ ≤ ‖W1p.gradient u₀‖ := fun n ↦ by
     rw [hgrad_u n, norm_smul, Real.norm_of_nonneg (by positivity)]
     exact mul_le_of_le_one_left (norm_nonneg _) ((div_le_one (by positivity)).mpr (by linarith))

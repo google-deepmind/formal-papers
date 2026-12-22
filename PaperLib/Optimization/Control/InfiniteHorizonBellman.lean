@@ -79,6 +79,12 @@ benchmarks and sharpness counterexamples:
   `Dynamics.tendsto_hittingLevelValue_nhdsWithin_zero`,
   `Dynamics.isPositiveInvariantSet_compositePolicy`, `Dynamics.isDiscreteGAS_compositePolicy`.
 - `Dynamics.scalarDirectBenchmark`, `Dynamics.exists_bellmanPolicy_neg_not_isDiscreteGAS`.
+
+## References
+
+* Abhijeet, Mohamed Naveed Gul Mohamed, Aayushman Sharma, Suman Chakravorty, *Optimal Control
+  with Lyapunov Stability Guarantees for Space Applications*, arXiv:2510.08854 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

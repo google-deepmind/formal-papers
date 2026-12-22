@@ -1,14 +1,10 @@
 module
 
 public import PaperLib.Probability.Distributions.BivariateGaussian.Basic
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-public import TauCeti.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Bivariate Normal Correlation Limits and Multivariate Gaussian Standardization
@@ -24,8 +20,7 @@ This module extends `PaperLib.Probability.Distributions.BivariateGaussian.Basic`
    positive variances `0 < S i i`, `0 < S j j`, the standardized pair
    `((W i - μ i) / √(S i i), (W j - μ j) / √(S j j))` has law `bivariateStdNormal ρ` with
    `ρ = S i j / (√(S i i) * √(S j j))`, `|ρ| ≤ 1`, yielding exact lower and upper orthant
-   probabilities in terms of `bivariateStdGaussianCDF`, alongside the general non-centered
-   `HasGaussianLaw` bridge to `multivariateGaussian`.
+   probabilities in terms of `bivariateStdGaussianCDF`.
 3. **Non-vacuity and sharpness witnesses**: concrete correlated bivariate Gaussian witness on
    `EuclideanSpace ℝ (Fin 2)` and sharpness counterexample for `|ρ| ≤ 1`.
 
@@ -41,9 +36,15 @@ This module extends `PaperLib.Probability.Distributions.BivariateGaussian.Basic`
   `(1 - ρ ^ 2) * φ₂(x, y; ρ)` as `ρ → ±1`.
 * `ProbabilityTheory.abs_corr_le_one_of_posSemidef`,
   `ProbabilityTheory.hasLaw_standardized_pair_of_hasLaw_multivariateGaussian`,
-  `ProbabilityTheory.measureReal_gt_and_gt_of_hasLaw_multivariateGaussian`,
-  `ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian`: standardization and orthant
-  probabilities for multivariate Gaussian vectors.
+  `ProbabilityTheory.measureReal_le_and_le_of_hasLaw_multivariateGaussian`,
+  `ProbabilityTheory.measureReal_gt_and_gt_of_hasLaw_multivariateGaussian`: standardization and
+  orthant probabilities for multivariate Gaussian vectors.
+
+## References
+
+* Andrew Thompson, Miles McCrory, *Uncertainty propagation through trained multi-layer
+  perceptrons: Exact analytical results*, arXiv:2601.16830 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -399,29 +400,6 @@ theorem abs_corr_le_one_of_posSemidef {ι : Type*} {S : Matrix ι ι ℝ} (hS : 
   exact abs_le.mpr (abs_le_of_sq_le_sq' hdet hdenom.le)
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
-
-/-- Any non-centered `HasGaussianLaw` vector `W : Ω → EuclideanSpace ℝ ι` has law
-`multivariateGaussian (∫ ω, W ω ∂P) (TauCeti.covMatrix (P.map W))`, with positive-semidefinite
-covariance matrix. -/
-theorem HasGaussianLaw.hasLaw_multivariateGaussian {W : Ω → EuclideanSpace ℝ ι}
-    (hW : HasGaussianLaw W P) :
-    HasLaw W (multivariateGaussian (∫ ω, W ω ∂P) (TauCeti.covMatrix (P.map W))) P ∧
-      (TauCeti.covMatrix (P.map W)).PosSemidef := by
-  have := hW.isGaussian_map
-  have hS_psd : (TauCeti.covMatrix (P.map W)).PosSemidef :=
-    TauCeti.posSemidef_covMatrix (P.map W) IsGaussian.memLp_two_id
-  refine ⟨⟨hW.aemeasurable, IsGaussian.ext ?_ ?_⟩, hS_psd⟩
-  · change ∫ x, x ∂(P.map W) = ∫ x, x ∂(multivariateGaussian (∫ ω, W ω ∂P)
-      (TauCeti.covMatrix (P.map W)))
-    rw [integral_id_multivariateGaussian,
-      integral_map hW.aemeasurable (by fun_prop : AEStronglyMeasurable
-        (fun x : EuclideanSpace ℝ ι ↦ x) (P.map W))]
-  · ext x y
-    rw [TauCeti.covarianceBilin_eq_covMatrix (P.map W) IsGaussian.memLp_two_id x y,
-      covarianceBilin_multivariateGaussian hS_psd x y]
-    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toLpLin_apply,
-      Matrix.mulVec, dotProduct]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- Standardization of any pair of coordinates `(W i, W j)` with positive variances from a
 multivariate Gaussian vector `W ~ N(μ, S)` to `bivariateStdNormal ρ`. -/

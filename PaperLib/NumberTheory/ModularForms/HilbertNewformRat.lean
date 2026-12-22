@@ -297,20 +297,21 @@ private lemma isUnit_adicCompletionIntegers_iff
     IsUnit x ↔ Valued.v (x : v.adicCompletion ℚ) = 1 := by
   constructor
   · rintro ⟨u, rfl⟩
-    have hx : Valued.v (u.1 : v.adicCompletion ℚ) ≤ 1 :=
-      (IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 ℚ) ℚ v).mp u.1.2
-    have hy : Valued.v ((u⁻¹ : _).1 : v.adicCompletion ℚ) ≤ 1 :=
-      (IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 ℚ) ℚ v).mp (u⁻¹ : _).1.2
-    have hmul : Valued.v (u.1 : v.adicCompletion ℚ) *
-        Valued.v ((u⁻¹ : _).1 : v.adicCompletion ℚ) = 1 := by
-      rw [← map_mul]; change Valued.v ((u * u⁻¹ : _).1 : v.adicCompletion ℚ) = 1
+    have hx : Valued.v (u.val : v.adicCompletion ℚ) ≤ 1 :=
+      (IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 ℚ) ℚ v).mp u.val.property
+    have hy : Valued.v ((u⁻¹ : _).val : v.adicCompletion ℚ) ≤ 1 :=
+      (IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 ℚ) ℚ v).mp
+        (u⁻¹ : _).val.property
+    have hmul : Valued.v (u.val : v.adicCompletion ℚ) *
+        Valued.v ((u⁻¹ : _).val : v.adicCompletion ℚ) = 1 := by
+      rw [← map_mul]; change Valued.v ((u * u⁻¹ : _).val : v.adicCompletion ℚ) = 1
       rw [mul_inv_cancel]; exact map_one _
     exact le_antisymm hx (by
       by_contra hlt; push Not at hlt
       have h1 : (1 : WithZero (Multiplicative ℤ)) < 1 := calc
-        (1 : WithZero (Multiplicative ℤ)) = Valued.v (u.1 : v.adicCompletion ℚ) *
-            Valued.v ((u⁻¹ : _).1 : v.adicCompletion ℚ) := hmul.symm
-        _ ≤ Valued.v (u.1 : v.adicCompletion ℚ) * 1 := mul_le_mul_of_nonneg_left hy zero_le
+        (1 : WithZero (Multiplicative ℤ)) = Valued.v (u.val : v.adicCompletion ℚ) *
+            Valued.v ((u⁻¹ : _).val : v.adicCompletion ℚ) := hmul.symm
+        _ ≤ Valued.v (u.val : v.adicCompletion ℚ) * 1 := mul_le_mul_of_nonneg_left hy zero_le
         _ < 1 := by simpa using hlt
       exact lt_irrefl _ h1)
   · intro hv1
@@ -413,8 +414,8 @@ private lemma lFunction_primesEquiv_eq_frobeniusTrace_localization (E : Weierstr
           (WithVal.toVal (v.valuation ℚ) (algebraMap (𝓞 ℚ) ℚ r) : _) := rfl
     rw [h1, IsDedekindDomain.HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v,
       IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap]
-  have hunit : ∀ u : v.asIdeal.primeCompl, IsUnit (φ₀ u.1) := fun u ↦ by
-    rw [isUnit_adicCompletionIntegers_iff, hval_φ₀]; exact v.intValuation_eq_one_iff.mpr u.2
+  have hunit : ∀ u : v.asIdeal.primeCompl, IsUnit (φ₀ u.val) := fun u ↦ by
+    rw [isUnit_adicCompletionIntegers_iff, hval_φ₀]; exact v.intValuation_eq_one_iff.mpr u.property
   let φ : Localization.AtPrime v.asIdeal →+* v.adicCompletionIntegers ℚ := IsLocalization.lift hunit
   let _ : Algebra (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers ℚ) := φ.toAlgebra
   have hcomp : (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ)).comp
@@ -434,16 +435,16 @@ private lemma lFunction_primesEquiv_eq_frobeniusTrace_localization (E : Weierstr
     ⟨fun x hx ↦ by
       obtain ⟨⟨r, u⟩, rfl⟩ := IsLocalization.mk'_surjective v.asIdeal.primeCompl x
       have hr : IsUnit (φ₀ r) := by
-        have h1 : φ₀ r = φ₀ u.1 * φ (IsLocalization.mk' (Localization.AtPrime v.asIdeal) r u) :=
+        have h1 : φ₀ r = φ₀ u.val * φ (IsLocalization.mk' (Localization.AtPrime v.asIdeal) r u) :=
           (IsLocalization.lift_mk'_spec hunit r _ u).mp rfl
         rw [h1]; exact (hunit u).mul hx
       have hr_not : r ∉ v.asIdeal := by
         rw [← v.intValuation_eq_one_iff, ← hval_φ₀]
         exact (isUnit_adicCompletionIntegers_iff v (φ₀ r)).mp hr
       exact isUnit_iff_exists_inv.mpr
-        ⟨IsLocalization.mk' (Localization.AtPrime v.asIdeal) u.1 ⟨r, hr_not⟩,
+        ⟨IsLocalization.mk' (Localization.AtPrime v.asIdeal) u.val ⟨r, hr_not⟩,
         by
-          rw [← IsLocalization.mk'_mul, mul_comm r u.1]
+          rw [← IsLocalization.mk'_mul, mul_comm r u.val]
           exact IsLocalization.mk'_self' (Localization.AtPrime v.asIdeal)⟩⟩
   rw [WeierstrassCurve.reduction_baseChange (Localization.AtPrime v.asIdeal)
     (v.adicCompletionIntegers ℚ) hcomp W]
@@ -455,7 +456,7 @@ private lemma lFunction_primesEquiv_eq_frobeniusTrace_localization (E : Weierstr
     have h1 : Ideal.absNorm v.asIdeal = (q : ℕ) := by
       rw [heightOneSpectrum_rat_asIdeal_eq_span v, Ideal.absNorm_span_singleton]
       have hnorm : Algebra.norm ℤ ((q : ℕ) : 𝓞 ℚ) = (q : ℤ) := by
-        let e : 𝓞 ℚ ≃ₐ[ℤ] ℤ := { Rat.ringOfIntegersEquiv with commutes' := fun _ ↦ by simp }
+        let e : 𝓞 ℚ ≃ₐ[ℤ] ℤ := AlgEquiv.ofCommutes Rat.ringOfIntegersEquiv fun _ ↦ by simp
         rw [← Algebra.norm_eq_of_algEquiv e]; simp [e]
       change (Algebra.norm ℤ ((q : ℕ) : 𝓞 ℚ)).natAbs = (q : ℕ); rw [hnorm]; simp
     have h2 : Nat.card (Localization.AtPrime v.asIdeal ⧸
@@ -572,7 +573,7 @@ private noncomputable def hilbertNewformAtSpan
           TauCeti.restrict_mem_cuspFormsOld hMN hMN_ne 2 G₁
         have hFN_char : F_N ∈ TauCeti.cuspFormCharSpace 2 (1 : (ZMod N)ˣ →* ℂˣ) := by
           let G_N := CuspForm.restrict (Subgroup.map_mono (Gamma0_le_Gamma0_of_dvd hMN)) G
-          have h1 := ((TauCeti.cuspFormCharSpaceOneEquiv N 2).symm G_N).2
+          have h1 := ((TauCeti.cuspFormCharSpaceOneEquiv N 2).symm G_N).property
           rw [TauCeti.coe_cuspFormCharSpaceOneEquiv_symm_apply G_N] at h1
           have hEq : F_N = CuspForm.restrict (Gamma1_map_le_Gamma0_map N) G_N := by ext τ; rfl
           rwa [hEq]
@@ -602,7 +603,7 @@ private noncomputable def hilbertNewformAtSpan
           have hd2 : TauCeti.diamondOpCuspNat 2 p G₁ = G₁ := by
             rw [TauCeti.diamondOpCuspNat_of_coprime 2 hpM]
             have hG₁_char : G₁ ∈ TauCeti.cuspFormCharSpace 2 (1 : (ZMod M)ˣ →* ℂˣ) := by
-              have h := ((TauCeti.cuspFormCharSpaceOneEquiv M 2).symm G).2
+              have h := ((TauCeti.cuspFormCharSpaceOneEquiv M 2).symm G).property
               rwa [TauCeti.coe_cuspFormCharSpaceOneEquiv_symm_apply G] at h
             simpa using (TauCeti.mem_cuspFormCharSpace_iff 2 (1 : (ZMod M)ˣ →* ℂˣ) G₁).mp
               hG₁_char (ZMod.unitOfCoprime p hpM)

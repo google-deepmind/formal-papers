@@ -3,10 +3,10 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.ClassNumber
 
-import PaperLib.RingTheory.DedekindDomain.GlobalDimension
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.PseudoBasis
+import TauCeti.RingTheory.FractionalIdeal.Projective
 
 /-!
 # Lattice Determinants, Steinitz Classes, and Structure Theory over Dedekind Domains
@@ -28,6 +28,11 @@ theorems for full lattices and finitely generated modules over Dedekind domains,
   `Submodule.IsLattice.isFreeFullLattice_iff_steinitzClass_eq_one`,
   `Module.exists_linearEquiv_fin_prod_ideal_prod_torsion`: Steinitz structure theorems for
   lattices and finitely generated modules over Dedekind domains.
+
+## References
+
+* Brody Lynch, *Equidistribution of realizable Steinitz classes for cyclic Kummer extensions*,
+  arXiv:2506.12999 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,12 +68,6 @@ theorem IsFreeFullLattice.span_eq_top (h : Λ.IsFreeFullLattice K) :
 
 end Basic
 
-private lemma isLattice_span_range_basis {R K V ι : Type*} [CommRing R] [Field K] [Algebra R K]
-    [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
-    [Finite ι] (b : Basis ι K V) : Submodule.IsFullLattice K (Submodule.span R (Set.range b)) where
-  toIsLattice := Submodule.IsLattice.of_fg K (Submodule.fg_span (Set.finite_range b))
-  span_eq_top := by rw [Submodule.span_span_of_tower R K, b.span_eq]
-
 private lemma isLattice_map_linearEquiv {R K V W : Type*} [CommRing R] [CommRing K] [Algebra R K]
     [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
     [AddCommGroup W] [Module R W] [Module K W] [IsScalarTower R K W]
@@ -87,7 +86,8 @@ private lemma isLattice_map_linearEquiv {R K V W : Type*} [CommRing R] [CommRing
     have hK := (h.linearIndepOn (e.symm '' s) hsub hR).map' e.toLinearMap
       (LinearMap.ker_eq_bot_of_injective e.injective)
     have hK' := LinearIndepOn.id_image (v := e.toLinearMap) hK
-    simpa only [Set.image_image, LinearEquiv.coe_coe, e.apply_symm_apply, Set.image_id'] using hK'
+    simpa only [Set.image_image, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
+      Set.image_id'] using hK'
   span_eq_top := by
     rw [Submodule.map_coe, LinearMap.coe_restrictScalars, ← LinearMap.map_span, h.span_eq_top,
       Submodule.map_top, LinearEquiv.range]
@@ -121,7 +121,7 @@ variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R 
 
 theorem isFreeFullLattice_span_range_basis {ι : Type*} [Finite ι] (b : Basis ι K V) :
     (Submodule.span R (Set.range b)).IsFreeFullLattice K :=
-  ⟨isLattice_span_range_basis b, Module.Free.of_basis
+  ⟨Submodule.IsFullLattice.span_range_basis K b, Module.Free.of_basis
     (Basis.span ((LinearIndependent.iff_fractionRing R K).mpr b.linearIndependent))⟩
 
 omit [IsFractionRing R K] in
@@ -156,7 +156,7 @@ theorem det_mem_detSubmodule (β : Basis ι K V) {Λ : Submodule R V} {v : ι �
 theorem detSubmodule_mono (β : Basis ι K V) {Λ₁ Λ₂ : Submodule R V} (h : Λ₁ ≤ Λ₂) :
     Λ₁.detSubmodule β ≤ Λ₂.detSubmodule β := by
   rw [detSubmodule_def, Submodule.span_le]
-  rintro _ ⟨v, rfl⟩; exact det_mem_detSubmodule β fun i ↦ h (v i).2
+  rintro _ ⟨v, rfl⟩; exact det_mem_detSubmodule β fun i ↦ h (v i).property
 
 theorem detSubmodule_reindex (β : Basis ι K V) (e : ι ≃ ι') (Λ : Submodule R V) :
     Λ.detSubmodule (β.reindex e) = Λ.detSubmodule β := by
@@ -185,8 +185,8 @@ theorem detSubmodule_map [IsScalarTower R K V] (β : Basis ι K V) (f : V →ₗ
   rw [detSubmodule_def, detSubmodule_def, Submodule.smul_span]; congr 1; ext x
   simp only [Set.mem_range, Set.mem_smul_set, smul_eq_mul]
   refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨_, ⟨v, rfl⟩, h⟩ ↦
-    ⟨fun i ↦ ⟨f (v i), Submodule.mem_map_of_mem (v i).2⟩, (β.det_comp f _).trans h⟩⟩
-  choose v hv hvf using fun i ↦ (w i).2
+    ⟨fun i ↦ ⟨f (v i), Submodule.mem_map_of_mem (v i).property⟩, (β.det_comp f _).trans h⟩⟩
+  choose v hv hvf using fun i ↦ (w i).property
   exact ⟨β.det v, ⟨fun i ↦ ⟨v i, hv i⟩, rfl⟩,
     by rw [← hw, show (fun i ↦ (w i : V)) = f ∘ v from funext fun i ↦ (hvf i).symm, β.det_comp]⟩
 
@@ -198,8 +198,8 @@ theorem detSubmodule_map_linearEquiv [IsScalarTower R K V] {W : Type*} [AddCommG
     rw [Basis.det_apply, Basis.det_apply]; congr 1; ext i j; simp [Basis.toMatrix_apply]
   rw [detSubmodule_def, detSubmodule_def]; congr 1; ext x; simp only [Set.mem_range]
   refine ⟨fun ⟨w, hw⟩ ↦ ?_,
-    fun ⟨v, hv⟩ ↦ ⟨fun i ↦ ⟨e (v i), Submodule.mem_map_of_mem (v i).2⟩, (hdet _).trans hv⟩⟩
-  choose v hv hve using fun i ↦ (w i).2
+    fun ⟨v, hv⟩ ↦ ⟨fun i ↦ ⟨e (v i), Submodule.mem_map_of_mem (v i).property⟩, (hdet _).trans hv⟩⟩
+  choose v hv hve using fun i ↦ (w i).property
   exact ⟨fun i ↦ ⟨v i, hv i⟩,
     by rw [← hw, show (fun i ↦ (w i : W)) = e ∘ v from funext fun i ↦ (hve i).symm, hdet]⟩
 
@@ -215,7 +215,7 @@ theorem detSubmodule_smul [IsScalarTower R K V] (β : Basis ι K V) (I : Submodu
       apply congr_arg (Submodule.span R); ext x
       exact ⟨fun ⟨w, _, hw, hdet⟩ ↦ ⟨fun i ↦ ⟨w i, hw i (Finset.notMem_empty i)⟩, hdet⟩,
         fun ⟨v, hdet⟩ ↦ ⟨fun i ↦ (v i : V), fun _ hm ↦ (Finset.notMem_empty _ hm).elim,
-          fun i _ ↦ (v i).2, hdet⟩⟩
+          fun i _ ↦ (v i).property, hdet⟩⟩
     | insert j s hj ih =>
       rw [Finset.card_insert_of_notMem hj, pow_succ', mul_assoc, ← ih]
       refine le_antisymm ?_ ?_
@@ -252,7 +252,7 @@ theorem detSubmodule_smul [IsScalarTower R K V] (β : Basis ι K V) (I : Submodu
   have huniv : P Finset.univ = (I • Λ).detSubmodule β := by
     rw [detSubmodule_def]; apply congr_arg (Submodule.span R); ext x
     exact ⟨fun ⟨w, hw, _, hdet⟩ ↦ ⟨fun i ↦ ⟨w i, hw i (Finset.mem_univ i)⟩, hdet⟩,
-      fun ⟨v, hdet⟩ ↦ ⟨fun i ↦ (v i : V), fun i _ ↦ (v i).2,
+      fun ⟨v, hdet⟩ ↦ ⟨fun i ↦ (v i : V), fun i _ ↦ (v i).property,
         fun _ hm ↦ (hm (Finset.mem_univ _)).elim, hdet⟩⟩
   rw [← huniv, hP Finset.univ, Finset.card_univ]
 
@@ -265,7 +265,7 @@ theorem fg_detSubmodule [IsScalarTower R K V] (β : Basis ι K V) {Λ : Submodul
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨g, hg, rfl⟩
     exact det_mem_detSubmodule β fun i ↦ hs ▸ Submodule.subset_span ((Fintype.mem_piFinset.mp hg) i)
   · rw [detSubmodule_def, Submodule.span_le]; rintro _ ⟨v, rfl⟩; dsimp only
-    choose c _ hc using fun i ↦ Submodule.mem_span_finset.mp (by rw [hs]; exact (v i).2)
+    choose c _ hc using fun i ↦ Submodule.mem_span_finset.mp (by rw [hs]; exact (v i).property)
     let f : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) K :=
       β.det.toMultilinearMap.restrictScalars R
     rw [show β.det (fun i ↦ (v i : V)) = f (fun i ↦ ∑ y ∈ s, c i y • y) from
@@ -406,7 +406,7 @@ theorem IsLattice.det_ne_zero [IsDomain R] {Λ : Submodule R V} (hΛ : Submodule
   intro hzero; rw [hzero, FractionalIdeal.coeToSubmodule_zero, Submodule.mem_bot,
     hdet_eq] at hdet_mem
   exact (Finset.prod_ne_zero_iff.mpr fun i _ ↦
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (d i).2) hdet_mem
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (d i).property) hdet_mem
 
 /-- The determinant fractional ideal of a full lattice `Λ` as a unit in `(FractionalIdeal R⁰ K)ˣ`.
 -/
@@ -546,8 +546,9 @@ theorem IsPseudoBasis.detSubmodule_eq_prod [Fintype ι] [DecidableEq ι] {b : Ba
     refine Submodule.sum_mem _ fun σ _ ↦ ?_
     have hprod : (∏ i, b.toMatrix (fun k ↦ (v k : V)) (σ i) i) ∈ ∏ i : ι, I i := by
       rw [hspan]; refine Submodule.subset_span ((Set.mem_fintype_prod _ _).mpr ?_)
-      refine ⟨fun i ↦ b.repr (v (σ⁻¹ i)).1 i, fun i ↦ (hP (v (σ⁻¹ i)).1).mp (v (σ⁻¹ i)).2 i, ?_⟩
-      exact (Equiv.prod_comp σ fun i ↦ b.repr (v (σ⁻¹ i)).1 i).symm.trans
+      refine ⟨fun i ↦ b.repr (v (σ⁻¹ i)).val i,
+        fun i ↦ (hP (v (σ⁻¹ i)).val).mp (v (σ⁻¹ i)).property i, ?_⟩
+      exact (Equiv.prod_comp σ fun i ↦ b.repr (v (σ⁻¹ i)).val i).symm.trans
         (Finset.prod_congr rfl fun i _ ↦ by simp [Basis.toMatrix_apply])
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hσ | hσ <;> simpa [hσ] using hprod
   · rw [hspan, Submodule.span_le]; intro x hx
@@ -557,7 +558,7 @@ theorem IsPseudoBasis.detSubmodule_eq_prod [Fintype ι] [DecidableEq ι] {b : Ba
     refine det_mem_detSubmodule b fun i ↦ (hP _).mpr fun j ↦ ?_
     rw [map_smul, Basis.repr_self, Finsupp.smul_single_one, Finsupp.single_apply]
     split_ifs with h
-    · subst h; exact hg i
+    · subst h; exact hg j
     · exact (I j).zero_mem
 
 theorem IsPseudoBasis.unitsSMul {b : Basis ι K V} {c : ι → Kˣ} {Λ : Submodule R V}
@@ -610,9 +611,9 @@ theorem isPseudoBasis_span_range_basis [Finite ι] (β : Basis ι K V) :
       · exact Submodule.zero_mem _
     | zero => intro j; simp
     | add _ _ _ _ hx hy =>
-      intro j; rw [map_add, Finsupp.add_apply]; exact Submodule.add_mem _ (hx j) (hy j)
+      intro j; rw [map_add, add_apply]; exact Submodule.add_mem _ (hx j) (hy j)
     | smul r x _ hx =>
-      intro j; rw [← algebraMap_smul K r x, map_smul, algebraMap_smul, Finsupp.smul_apply]
+      intro j; rw [← algebraMap_smul K r x, map_smul, algebraMap_smul, smul_apply]
       exact Submodule.smul_mem _ r (hx j)
   · choose r hr using fun i ↦ Submodule.mem_one.mp (hx i)
     rw [← β.sum_repr x]
@@ -638,7 +639,8 @@ theorem detSubmodule_span_range_basis [Fintype ι] [DecidableEq ι] (β : Basis 
 @[simp]
 theorem det_span_range_basis [Fintype ι] [DecidableEq ι] [IsFractionRing R K] (β : Basis ι K V) :
     (Submodule.span R (Set.range β)).det β = 1 := by
-  rw [← FractionalIdeal.coeToSubmodule_inj, coe_det_of_fg _ (isLattice_span_range_basis β).fg,
+  rw [← FractionalIdeal.coeToSubmodule_inj,
+    coe_det_of_fg _ (Submodule.IsFullLattice.span_range_basis K β).fg,
     detSubmodule_span_range_basis, FractionalIdeal.coeToSubmodule_one]
 
 private lemma span_range_extendOfIsLattice [IsFractionRing R K] {Λ : Submodule R V}
@@ -864,16 +866,16 @@ noncomputable def IsPseudoBasis.equivProdOfSteinitz
   let I : Fin n → Submodule R K := fun i ↦ if i = ⟨0, hpos⟩ then (J : Submodule R K) else 1
   let eRepr : V ≃ₗ[R] (Fin n → K) := b.equivFun.restrictScalars R
   let eΛ : Λ ≃ₗ[R] (∀ i : Fin n, I i) :=
-    { toFun x i := ⟨eRepr x.1 i, (hP x.1).mp x.2 i⟩
-      invFun f := ⟨eRepr.symm (fun i ↦ (f i).1), (hP _).mpr fun i ↦ by
-        simp [show b.repr (eRepr.symm (fun j ↦ (f j).1)) i = (f i).1 from
-          congr_fun (eRepr.apply_symm_apply (fun j ↦ (f j).1)) i]⟩
-      map_add' x y := by ext i; exact map_add (b.coord i) x.1 y.1
+    { toFun x i := ⟨eRepr x.val i, (hP x.val).mp x.property i⟩
+      invFun f := ⟨eRepr.symm (fun i ↦ (f i).val), (hP _).mpr fun i ↦ by
+        simp [show b.repr (eRepr.symm (fun j ↦ (f j).val)) i = (f i).val from
+          congr_fun (eRepr.apply_symm_apply (fun j ↦ (f j).val)) i]⟩
+      map_add' x y := by ext i; exact map_add (b.coord i) x.val y.val
       map_smul' r x := by
         ext i; simp only [RingHom.id_apply, Pi.smul_apply, SetLike.val_smul]
-        exact (eRepr.map_smul r x.1).symm ▸ rfl
-      left_inv x := Subtype.ext (eRepr.symm_apply_apply x.1)
-      right_inv f := by ext i; exact congr_fun (eRepr.apply_symm_apply (fun j ↦ (f j).1)) i }
+        exact (eRepr.map_smul r x.val).symm ▸ rfl
+      left_inv x := Subtype.ext (eRepr.symm_apply_apply x.val)
+      right_inv f := by ext i; exact congr_fun (eRepr.apply_symm_apply (fun j ↦ (f j).val)) i }
   let eqvIdx : Fin 1 ⊕ Fin (n - 1) ≃ Fin n := finSumFinEquiv.trans (finCongr (by omega))
   let eSplit := (LinearEquiv.piCongrLeft R (fun i ↦ I i) eqvIdx).symm.trans
     (LinearEquiv.sumPiEquivProdPi R (Fin 1) (Fin (n - 1)) (fun x ↦ I (eqvIdx x)))
@@ -894,34 +896,36 @@ noncomputable def IsPseudoBasis.equivProdOfSteinitz
 @[simp]
 theorem IsPseudoBasis.coe_snd_equivProdOfSteinitz_apply
     (hP : IsPseudoBasis b (fun i ↦ if i = ⟨0, hpos⟩ then (J : Submodule R K) else 1) Λ) (x : Λ) :
-    ((hP.equivProdOfSteinitz hpos b x).2 : K) = b.repr x.1 ⟨0, hpos⟩ := rfl
+    ((hP.equivProdOfSteinitz hpos b x).2 : K) = b.repr x.val ⟨0, hpos⟩ := rfl
 
 @[simp]
 theorem IsPseudoBasis.algebraMap_fst_equivProdOfSteinitz_apply
     (hP : IsPseudoBasis b (fun i ↦ if i = ⟨0, hpos⟩ then (J : Submodule R K) else 1) Λ)
     (x : Λ) (i : Fin (n - 1)) :
-    algebraMap R K ((hP.equivProdOfSteinitz hpos b x).1 i) = b.repr x.1 ⟨1 + i.1, by omega⟩ := by
+    algebraMap R K ((hP.equivProdOfSteinitz hpos b x).1 i) =
+      b.repr x.val ⟨1 + i.val, by omega⟩ := by
   let eInj := LinearEquiv.ofInjective (Algebra.linearMap R K) (IsFractionRing.injective R K)
-  have hmem : b.repr x.1 ⟨1 + i.1, by omega⟩ ∈ LinearMap.range (Algebra.linearMap R K) := by
+  have hmem : b.repr x.val ⟨1 + i.val, by omega⟩ ∈ LinearMap.range (Algebra.linearMap R K) := by
     rw [← Submodule.one_eq_range]
-    simpa [show (⟨1 + i.1, by omega⟩ : Fin n) ≠ ⟨0, hpos⟩ from fun h0 ↦ by
-      have := congr_arg Fin.val h0; simp at this] using (hP x.1).mp x.2 ⟨1 + i.1, by omega⟩
+    simpa [show (⟨1 + i.val, by omega⟩ : Fin n) ≠ ⟨0, hpos⟩ from fun h0 ↦ by
+      have := congr_arg Fin.val h0; simp at this] using
+      (hP x.val).mp x.property ⟨1 + i.val, by omega⟩
   have h : (Algebra.linearMap R K) ((hP.equivProdOfSteinitz hpos b x).1 i) =
-      (eInj (eInj.symm ⟨b.repr x.1 ⟨1 + i.1, by omega⟩, hmem⟩)).1 := rfl
+      (eInj (eInj.symm ⟨b.repr x.val ⟨1 + i.val, by omega⟩, hmem⟩)).val := rfl
   simpa only [Algebra.linearMap_apply, LinearEquiv.apply_symm_apply] using h
 
 @[simp]
 theorem IsPseudoBasis.repr_coe_equivProdOfSteinitz_symm_zero
     (hP : IsPseudoBasis b (fun i ↦ if i = ⟨0, hpos⟩ then (J : Submodule R K) else 1) Λ)
     (p : (Fin (n - 1) → R) × (J : Submodule R K)) :
-    b.repr ((hP.equivProdOfSteinitz hpos b).symm p).1 ⟨0, hpos⟩ = p.2.1 := by
+    b.repr ((hP.equivProdOfSteinitz hpos b).symm p).val ⟨0, hpos⟩ = p.2.val := by
   rw [← hP.coe_snd_equivProdOfSteinitz_apply hpos b, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem IsPseudoBasis.repr_coe_equivProdOfSteinitz_symm_add_one
     (hP : IsPseudoBasis b (fun i ↦ if i = ⟨0, hpos⟩ then (J : Submodule R K) else 1) Λ)
     (p : (Fin (n - 1) → R) × (J : Submodule R K)) (i : Fin (n - 1)) :
-    b.repr ((hP.equivProdOfSteinitz hpos b).symm p).1 ⟨1 + i.1, by omega⟩ =
+    b.repr ((hP.equivProdOfSteinitz hpos b).symm p).val ⟨1 + i.val, by omega⟩ =
       algebraMap R K (p.1 i) := by
   rw [← hP.algebraMap_fst_equivProdOfSteinitz_apply hpos b _ i, LinearEquiv.apply_symm_apply]
 
@@ -933,21 +937,21 @@ variable {R K V : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
   [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
 
 private noncomputable def fractionalIdealEquivNum (J : (FractionalIdeal R⁰ K)ˣ) :
-    (J : Submodule R K) ≃ₗ[R] J.1.num :=
-  let dK : K := algebraMap R K J.1.den
-  have hdK : dK ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors J.1.den.2
-  have hmul := J.1.den_mul_self_eq_num'
+    (J : Submodule R K) ≃ₗ[R] J.val.num :=
+  let dK : K := algebraMap R K J.val.den
+  have hdK : dK ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors J.val.den.property
+  have hmul := J.val.den_mul_self_eq_num'
   have hmem_iff : ∀ x : K, x ∈ (J : FractionalIdeal R⁰ K) ↔
-      ∃ a ∈ J.1.num, algebraMap R K a = dK * x := fun x ↦
+      ∃ a ∈ J.val.num, algebraMap R K a = dK * x := fun x ↦
     ⟨fun hx ↦ (FractionalIdeal.mem_coeIdeal R⁰).mp
         (hmul ▸ FractionalIdeal.mem_singleton_mul.mpr ⟨x, hx, rfl⟩),
      fun ⟨a, ha, hadx⟩ ↦ by
         rcases FractionalIdeal.mem_singleton_mul.mp
           (hmul.symm ▸ (FractionalIdeal.mem_coeIdeal R⁰).mpr ⟨a, ha, hadx⟩) with ⟨z, hz, hzx⟩
         exact (mul_right_inj' hdK).mp hzx ▸ hz⟩
-  let g : J.1.num →ₗ[R] (J : Submodule R K) :=
-    { toFun a := ⟨dK⁻¹ * algebraMap R K a.1,
-        (hmem_iff _).mpr ⟨a.1, a.2, by rw [← mul_assoc, mul_inv_cancel₀ hdK, one_mul]⟩⟩
+  let g : J.val.num →ₗ[R] (J : Submodule R K) :=
+    { toFun a := ⟨dK⁻¹ * algebraMap R K a.val,
+        (hmem_iff _).mpr ⟨a.val, a.property, by rw [← mul_assoc, mul_inv_cancel₀ hdK, one_mul]⟩⟩
       map_add' a b := Subtype.ext (by simp [mul_add])
       map_smul' r a := Subtype.ext (by
         dsimp only [RingHom.id_apply]
@@ -972,16 +976,16 @@ theorem IsLattice.exists_linearEquiv_fin_prod_ideal [FiniteDimensional K V]
     ∃ I : (Ideal R)⁰, ClassGroup.mk0 I = Λ.steinitzClass K ∧
       Nonempty (Λ ≃ₗ[R] (Fin (Module.finrank K V - 1) → R) × (I : Ideal R)) := by
   obtain ⟨J, hJ_cls, ⟨e⟩⟩ := IsLattice.exists_linearEquiv_fin_prod_fractionalIdeal hΛ hpos
-  have hden0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) J.1.den.2
-  have hnum_ne : J.1.num ≠ ⊥ := fun h0 ↦ by
-    have hmul := J.1.den_mul_self_eq_num'
+  have hden0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) J.val.den.property
+  have hnum_ne : J.val.num ≠ ⊥ := fun h0 ↦ by
+    have hmul := J.val.den_mul_self_eq_num'
     rw [h0, FractionalIdeal.coeIdeal_bot] at hmul
     exact (mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hden0) (Units.ne_zero J))
       (by simp at hmul)
-  let I : (Ideal R)⁰ := ⟨J.1.num, mem_nonZeroDivisors_of_ne_zero hnum_ne⟩
+  let I : (Ideal R)⁰ := ⟨J.val.num, mem_nonZeroDivisors_of_ne_zero hnum_ne⟩
   have hcls : ClassGroup.mk0 I = ClassGroup.mk K J := by
     rw [← ClassGroup.mk_mk0 K I, ← show toPrincipalIdeal R K (Units.mk0 _ hden0) * J =
-      FractionalIdeal.mk0 K I from Units.ext (by simpa [I] using J.1.den_mul_self_eq_num'),
+      FractionalIdeal.mk0 K I from Units.ext (by simpa [I] using J.val.den_mul_self_eq_num'),
       map_mul, mk_toPrincipalIdeal, one_mul]
   exact ⟨I, hcls.trans hJ_cls,
     ⟨e.trans ((LinearEquiv.refl R _).prodCongr (fractionalIdealEquivNum J))⟩⟩
@@ -1046,7 +1050,7 @@ private noncomputable def tensorQuotientTorsionEquiv {R K M : Type*} [CommRing R
     TensorProduct.AlgebraTensorModule.lTensor K K (Submodule.mkQ (Submodule.torsion R M))
   let g : (M ⧸ Submodule.torsion R M) →ₗ[R] (K ⊗[R] M) :=
     (Submodule.torsion R M).liftQ (TensorProduct.mk R K M 1) fun m ⟨a, ha⟩ ↦ by
-      have ha0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) a.2
+      have ha0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) a.property
       rw [LinearMap.mem_ker, TensorProduct.mk_apply]
       calc (1 : K) ⊗ₜ[R] m
         _ = ((a : R) • (algebraMap R K (a : R))⁻¹) ⊗ₜ[R] m := by
@@ -1089,7 +1093,7 @@ private lemma injective_tensorProduct_mk (R K Q : Type*) [CommRing R] [IsDomain 
     [Module.IsTorsionFree R Q] :
     Function.Injective (TensorProduct.mk R K Q 1) := by
   rw [IsLocalizedModule.injective_iff_isRegular R⁰ (TensorProduct.mk R K Q 1)]
-  exact fun c _ _ hxy ↦ smul_right_injective Q (mem_nonZeroDivisors_iff_ne_zero.mp c.2) hxy
+  exact fun c _ _ hxy ↦ smul_right_injective Q (mem_nonZeroDivisors_iff_ne_zero.mp c.property) hxy
 
 theorem exists_linearEquiv_fin_prod_ideal_of_isTorsionFree {R K Q : Type*} [CommRing R]
     [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup Q]
@@ -1104,7 +1108,7 @@ theorem exists_linearEquiv_fin_prod_ideal_of_isTorsionFree {R K Q : Type*} [Comm
   obtain ⟨I, -, ⟨eΛ⟩⟩ :=
     Submodule.IsLattice.exists_linearEquiv_fin_prod_ideal hΛ (by rw [hr]; exact Nat.succ_pos r)
   have hsub : Module.finrank K (K ⊗[R] Q) - 1 = r := by omega
-  exact ⟨I.1, mem_nonZeroDivisors_iff_ne_zero.mp I.2,
+  exact ⟨I.val, mem_nonZeroDivisors_iff_ne_zero.mp I.property,
     ⟨(LinearEquiv.ofInjective f (injective_tensorProduct_mk R K Q)).trans
       (eΛ.trans ((LinearEquiv.funCongrLeft R R (finCongr hsub.symm)).prodCongr
         (LinearEquiv.refl R _)))⟩⟩
@@ -1124,8 +1128,7 @@ theorem projective_of_finite_of_isTorsionFree (R : Type*) {Q : Type*} [CommRing 
     have : Subsingleton Q := ⟨fun x y ↦ hinj (Subsingleton.elim (f x) (f y))⟩
     exact Module.Projective.of_free
   · obtain ⟨I, -, ⟨eΛ⟩⟩ := Submodule.IsLattice.exists_linearEquiv_fin_prod_ideal hΛ hpos
-    have : Module.Projective R (I : Ideal R) :=
-      IsDedekindDomain.forall_projective_ideal (I : Ideal R)
+    have : Module.Projective R (I : Ideal R) := Ideal.projective (I : Ideal R)
     exact Module.Projective.of_equiv' ((LinearEquiv.ofInjective f hinj).trans eΛ).symm
 
 theorem projective_quotient_torsion (R M : Type*) [CommRing R] [IsDedekindDomain R]
@@ -1145,13 +1148,13 @@ theorem equiv_torsion_prod_quotient (R M : Type*) [CommRing R] [IsDedekindDomain
         rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub,
           ← LinearMap.comp_apply, hs, LinearMap.id_apply, sub_self]⟩,
        (Submodule.torsion R M).mkQ m)
-    invFun p := p.1.1 + s p.2
+    invFun p := p.1.val + s p.2
     map_add' _ _ := by ext <;> simp [sub_eq_add_neg]; abel
     map_smul' r m := by ext <;> simp [smul_sub]
     left_inv m := by simp
     right_inv p := by
-      have hp : (Submodule.torsion R M).mkQ p.1.1 = 0 :=
-        (Submodule.Quotient.mk_eq_zero _).mpr p.1.2
+      have hp : (Submodule.torsion R M).mkQ p.1.val = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr p.1.property
       have hs2 : (Submodule.torsion R M).mkQ (s p.2) = p.2 := LinearMap.congr_fun hs p.2
       ext <;> simp [map_add, hp, hs2] }⟩
 
@@ -1306,7 +1309,7 @@ theorem Module.exists_steinitz_int_prod_zmod_two :
   open scoped TensorProduct in
   have hnt : Nontrivial (Submodule.torsion ℤ (ℤ × ZMod 2)) :=
     ⟨⟨0, ⟨(0, 1), ⟨⟨2, mem_nonZeroDivisors_of_ne_zero (by decide)⟩, by ext <;> decide⟩⟩,
-      fun h ↦ zero_ne_one (congr_arg (fun z : Submodule.torsion ℤ (ℤ × ZMod 2) ↦ z.1.2) h)⟩⟩
+      fun h ↦ zero_ne_one (congr_arg (fun z : Submodule.torsion ℤ (ℤ × ZMod 2) ↦ z.val.2) h)⟩⟩
   open scoped TensorProduct in
   have hr : Module.finrank ℚ (ℚ ⊗[ℤ] (ℤ × ZMod 2)) = 0 + 1 := by
     have hsub : Subsingleton (ℚ ⊗[ℤ] ZMod 2) := ⟨fun x y ↦ by

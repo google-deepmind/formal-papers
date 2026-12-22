@@ -32,6 +32,11 @@ $\beta$-transformation instantiations.
 - `Dynamics.betaBreakpoint`, `Dynamics.isPiecewiseMonotoneWith_betaMap`,
   `Dynamics.branchInv_betaMap_of_mem`, `Dynamics.isUniformlyExpandingWith_betaMap`,
   `Dynamics.dynamicalSigmaAlgebra_betaMap_eq`, `Dynamics.isGeneratingPartition_betaMap`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -47,17 +52,17 @@ theorem isTopologicallyExact_restrictIcoMap_iff {T : ℝ → ℝ}
     IsTopologicallyExact (restrictIcoMap T) ↔ IsTopologicallyExactOn T (Ico (0 : ℝ) 1) := by
   rw [isTopologicallyExact_iff, isTopologicallyExactOn_iff_forall_isOpen]
   refine ⟨fun hex V hV ⟨x₀, hx₀V, hx₀I⟩ ↦ ?_, fun hex U hU hne ↦ ?_⟩
-  · obtain ⟨n, hn⟩ := hex (Subtype.val ⁻¹' V) (hV.preimage continuous_subtype_val)
+  · obtain ⟨n, hn⟩ := hex (Subtype.val ⁻¹' V) (hV.preimage continuous_subtypeVal)
       ⟨⟨x₀, hx₀I⟩, hx₀V⟩
     refine ⟨n, fun y hyI ↦ ?_⟩
     obtain ⟨z, hzU, hzy⟩ := hn.symm.subset (mem_univ ⟨y, hyI⟩)
-    exact ⟨z.1, ⟨hzU, z.2⟩,
+    exact ⟨z.val, ⟨hzU, z.property⟩,
       by rw [← coe_iterate_restrictIcoMap_of_mapsTo hT n z, congr_arg Subtype.val hzy]⟩
   · obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
     obtain ⟨⟨x₀, hx₀I⟩, hx₀V⟩ := hne
     obtain ⟨n, hn⟩ := hex V hV ⟨x₀, hx₀V, hx₀I⟩
     refine ⟨n, eq_univ_iff_forall.mpr fun y ↦ ?_⟩
-    obtain ⟨w, ⟨hwV, hwI⟩, hwy⟩ := hn y.2
+    obtain ⟨w, ⟨hwV, hwI⟩, hwy⟩ := hn y.property
     exact ⟨⟨w, hwI⟩, hwV,
       Subtype.ext ((coe_iterate_restrictIcoMap_of_mapsTo hT n ⟨w, hwI⟩).trans hwy)⟩
 
@@ -237,12 +242,12 @@ lemma iUnion_branchAtom (hd : IsPiecewiseMonotoneWith T b) :
 
 private lemma measurable_indicator_of_continuousOn_isOpen {U : Set ℝ} (hU : IsOpen U) {f : ℝ → ℝ}
     (hf : ContinuousOn f U) : Measurable (U.indicator f) := by
-  have hsub : Continuous (fun x : U ↦ f x.1) := continuousOn_iff_continuous_domRestrict.mp hf
+  have hsub : Continuous (fun x : U ↦ f x.val) := continuousOn_iff_continuous_domRestrict.mp hf
   have hinter : ∀ s : Set ℝ, MeasurableSet s → MeasurableSet (U ∩ f ⁻¹' s) := fun s hs ↦ by
-    have himg : Subtype.val '' ((fun x : U ↦ f x.1) ⁻¹' s) = U ∩ f ⁻¹' s := by
+    have himg : Subtype.val '' ((fun x : U ↦ f x.val) ⁻¹' s) = U ∩ f ⁻¹' s := by
       ext x; simp [and_comm]
     rw [← himg]
-    exact (MeasurableEmbedding.subtype_coe hU.measurableSet).measurableSet_image.mpr
+    exact (MeasurableEmbedding.subtypeVal hU.measurableSet).measurableSet_image.mpr
       (hs.preimage hsub.measurable)
   intro s hs
   by_cases h0 : (0 : ℝ) ∈ s
@@ -408,9 +413,9 @@ theorem isMeasurablePartition_refinedAtom (hd : IsPiecewiseMonotoneWith T b) :
   rw [isMeasurablePartition_iff]
   refine ⟨?_, ?_, ?_⟩
   · rintro (i | i)
-    · exact (measurableSet_singleton _).preimage measurable_subtype_coe
+    · exact (measurableSet_singleton _).preimage measurable_subtypeVal
     · rw [refinedAtom_inr, openBranch_def]
-      exact isOpen_Ioo.measurableSet.preimage measurable_subtype_coe
+      exact isOpen_Ioo.measurableSet.preimage measurable_subtypeVal
   · have hlr : ∀ i j : Fin N, Disjoint (refinedAtom b (Sum.inl i)) (refinedAtom b (Sum.inr j)) :=
       fun i j ↦ disjoint_left.mpr fun x hxi hxj ↦ by
         rw [refinedAtom_inl, mem_preimage, mem_singleton_iff] at hxi
@@ -433,7 +438,8 @@ theorem isMeasurablePartition_refinedAtom (hd : IsPiecewiseMonotoneWith T b) :
         disjoint_left.mp (hd.pairwise_disjoint_branchAtom hne)
           (openBranch_subset_branchAtom b i hxi) (openBranch_subset_branchAtom b j hxj)
   · refine eq_univ_iff_forall.mpr fun x ↦ ?_
-    have hx_u : x.1 ∈ ⋃ i : Fin N, branchAtom b i := by rw [hd.iUnion_branchAtom]; exact x.2
+    have hx_u : x.val ∈ ⋃ i : Fin N, branchAtom b i := by
+        rw [hd.iUnion_branchAtom]; exact x.property
     obtain ⟨i, hxi⟩ := mem_iUnion.mp hx_u
     have hxi' := mem_branchAtom_iff.mp hxi
     rcases eq_or_lt_of_le hxi'.1 with hbp | hgt
@@ -447,31 +453,31 @@ theorem hasMeasurableInverseBranches_refinedAtom (hd : IsPiecewiseMonotoneWith T
       (refinedInv T b) := by
   rw [hasMeasurableInverseBranches_iff]; refine ⟨?_, ?_, ?_, ?_⟩
   · rintro (i | i)
-    · exact (measurableSet_singleton _).preimage measurable_subtype_coe
-    · exact (hd.measurableSet_openBranchImage i).preimage measurable_subtype_coe
+    · exact (measurableSet_singleton _).preimage measurable_subtypeVal
+    · exact (hd.measurableSet_openBranchImage i).preimage measurable_subtypeVal
   · rintro (i | i)
     · exact Dynamics.measurable_restrictIcoMap measurable_const
     · exact Dynamics.measurable_restrictIcoMap (hd.measurable_branchInv i)
   · rintro (i | i) y hy
-    · have hy_eq : y.1 = b i.castSucc := mem_singleton_iff.mp hy
+    · have hy_eq : y.val = b i.castSucc := mem_singleton_iff.mp hy
       have hbp := hd.breakpoint_castSucc_mem_Ico i
       exact ⟨by simp [coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico y, hy_eq],
         Subtype.ext (by simp [coe_restrictIcoMap_const hbp, hy_eq])⟩
     · have hinv := hd.branchInv_left_inv i hy
-      have hTy : (Dynamics.restrictIcoMap T y).1 = T y.1 :=
+      have hTy : (Dynamics.restrictIcoMap T y).val = T y.val :=
         coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico y
-      have hmem_inv : branchInv T b i (Dynamics.restrictIcoMap T y).1 ∈ Ico (0 : ℝ) 1 := by
-        rw [hTy, hinv]; exact y.2
+      have hmem_inv : branchInv T b i (Dynamics.restrictIcoMap T y).val ∈ Ico (0 : ℝ) 1 := by
+        rw [hTy, hinv]; exact y.property
       exact ⟨(by simp only [refinedDomain_inr, mem_preimage, hTy, mem_openBranchImage_iff]
-                 exact ⟨y.1, hy, rfl⟩), Subtype.ext (by rw [refinedInv_inr,
+                 exact ⟨y.val, hy, rfl⟩), Subtype.ext (by rw [refinedInv_inr,
           coe_restrictIcoMap_of_mem hmem_inv, hTy, hinv])⟩
   · rintro (i | i) x hx
-    · have hx_eq : x.1 = T (b i.castSucc) := mem_singleton_iff.mp hx
+    · have hx_eq : x.val = T (b i.castSucc) := mem_singleton_iff.mp hx
       have hbp := hd.breakpoint_castSucc_mem_Ico i
       exact ⟨by simp [coe_restrictIcoMap_const hbp], Subtype.ext (by
         simp [coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico, coe_restrictIcoMap_const hbp, hx_eq])⟩
-    · have hmem : branchInv T b i x.1 ∈ openBranch b i := branchInv_mem_openBranch i hx
-      have hmem_Ico : branchInv T b i x.1 ∈ Ico (0 : ℝ) 1 := hd.openBranch_subset_Ico i hmem
+    · have hmem : branchInv T b i x.val ∈ openBranch b i := branchInv_mem_openBranch i hx
+      have hmem_Ico : branchInv T b i x.val ∈ Ico (0 : ℝ) 1 := hd.openBranch_subset_Ico i hmem
       exact ⟨by simpa only [refinedAtom_inr, mem_preimage, refinedInv_inr,
         coe_restrictIcoMap_of_mem hmem_Ico] using hmem, Subtype.ext (by
         simpa only [refinedInv_inr, coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico,
@@ -479,7 +485,7 @@ theorem hasMeasurableInverseBranches_refinedAtom (hd : IsPiecewiseMonotoneWith T
 end IsPiecewiseMonotoneWith
 /-- $x \mapsto x + 2$ with dyadic breakpoints $(0, 1/2, 1)$ fails `IsPiecewiseMonotoneWith`. -/
 lemma not_isPiecewiseMonotoneWith_add_two :
-    ¬ IsPiecewiseMonotoneWith (fun x : ℝ ↦ x + 2) (N := 2) (fun j ↦ (j.1 : ℝ) / 2) := fun h ↦ by
+    ¬ IsPiecewiseMonotoneWith (fun x : ℝ ↦ x + 2) (N := 2) (fun j ↦ (j.val : ℝ) / 2) := fun h ↦ by
   linarith [(h.mapsTo_Ico ⟨le_rfl, zero_lt_one⟩).2]
 
 /-- Non-tautology witness for `IsPiecewiseMonotoneWith` with strictly increasing breakpoints from
@@ -487,7 +493,7 @@ $0$ to $1$. -/
 lemma exists_not_isPiecewiseMonotoneWith :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ),
       0 < N ∧ StrictMono b ∧ b 0 = 0 ∧ b (Fin.last N) = 1 ∧ ¬ IsPiecewiseMonotoneWith T b :=
-  ⟨2, fun x ↦ x + 2, fun j ↦ (j.1 : ℝ) / 2, zero_lt_two,
+  ⟨2, fun x ↦ x + 2, fun j ↦ (j.val : ℝ) / 2, zero_lt_two,
     fun _ _ hij ↦ div_lt_div_of_pos_right (by exact_mod_cast hij) zero_lt_two,
     by simp, by simp [Fin.last], not_isPiecewiseMonotoneWith_add_two⟩
 end PiecewiseMonotoneBranchSystem
@@ -508,7 +514,7 @@ private lemma strictMonoOn_or_strictAntiOn_comp {f g : ℝ → ℝ} {s t : Set �
 private lemma boundedSpace_Ico_zero_one : BoundedSpace (Set.Ico (0 : ℝ) 1) :=
   Metric.boundedSpace_iff.mpr ⟨1, fun x y ↦ by
     rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-    exact ⟨by linarith [x.2.1, y.2.2], by linarith [x.2.2, y.2.1]⟩⟩
+    exact ⟨by linarith [x.property.1, y.property.2], by linarith [x.property.2, y.property.1]⟩⟩
 namespace IsPiecewiseMonotoneWith
 variable {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ}
 private lemma isOpen_and_convex_openCylinder (hd : IsPiecewiseMonotoneWith T b) (n : ℕ)
@@ -610,22 +616,22 @@ lemma subsingleton_or_subset_openCylinder_dynamicalCylinder_refinedAtom
   · choose w hw using hall
     refine Or.inr ⟨w, ?_⟩
     rintro _ ⟨x, hx, rfl⟩
-    refine mem_openCylinder_iff.mpr ⟨x.2, fun k ↦ ?_⟩
+    refine mem_openCylinder_iff.mpr ⟨x.property, fun k ↦ ?_⟩
     have hxk := mem_dynamicalCylinder_iff.mp hx k
     rwa [hw k, refinedAtom_inr, mem_preimage,
-      coe_iterate_restrictIcoMap_of_mapsTo hd.mapsTo_Ico k.1 x] at hxk
+      coe_iterate_restrictIcoMap_of_mapsTo hd.mapsTo_Ico k.val x] at hxk
   · push Not at hall
     obtain ⟨k₀, hk₀⟩ := hall
     let P : ℕ → Prop := fun m ↦ ∃ (hm : m < n), ∀ i : Fin N, u ⟨m, hm⟩ ≠ Sum.inr i
     classical
-    have hex : ∃ m : ℕ, P m := ⟨k₀.1, k₀.2, hk₀⟩
+    have hex : ∃ m : ℕ, P m := ⟨k₀.val, k₀.isLt, hk₀⟩
     let m₀ : ℕ := Nat.find hex
     obtain ⟨hm₀_lt, hm₀_not⟩ := Nat.find_spec hex
     have hprev : ∀ r (hr : r < m₀), ∃ i : Fin N, u ⟨r, Nat.lt_trans hr hm₀_lt⟩ = Sum.inr i := by
       intro r hr
       by_contra hnot; push Not at hnot
       exact Nat.find_min hex hr ⟨Nat.lt_trans hr hm₀_lt, hnot⟩
-    choose w₀ hw₀ using fun k : Fin m₀ ↦ hprev k.1 k.2
+    choose w₀ hw₀ using fun k : Fin m₀ ↦ hprev k.val k.isLt
     obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin N, u ⟨m₀, hm₀_lt⟩ = Sum.inl i₀ := by
       rcases h : u ⟨m₀, hm₀_lt⟩ with i | i
       · exact ⟨i, rfl⟩
@@ -635,11 +641,11 @@ lemma subsingleton_or_subset_openCylinder_dynamicalCylinder_refinedAtom
     obtain ⟨x₂, hx₂, rfl⟩ := hy₂
     have hmem_cyl : ∀ x : Set.Ico (0 : ℝ) 1,
         x ∈ dynamicalCylinder (Dynamics.restrictIcoMap T) (refinedAtom b) n u →
-          x.1 ∈ openCylinder T b m₀ w₀ ∧ (T^[m₀]) x.1 = b i₀.castSucc := fun x hx ↦ by
-      refine ⟨mem_openCylinder_iff.mpr ⟨x.2, fun k ↦ ?_⟩, ?_⟩
-      · have hxk := mem_dynamicalCylinder_iff.mp hx ⟨k.1, Nat.lt_trans k.2 hm₀_lt⟩
+          x.val ∈ openCylinder T b m₀ w₀ ∧ (T^[m₀]) x.val = b i₀.castSucc := fun x hx ↦ by
+      refine ⟨mem_openCylinder_iff.mpr ⟨x.property, fun k ↦ ?_⟩, ?_⟩
+      · have hxk := mem_dynamicalCylinder_iff.mp hx ⟨k.val, Nat.lt_trans k.isLt hm₀_lt⟩
         rwa [hw₀ k, refinedAtom_inr, mem_preimage,
-          coe_iterate_restrictIcoMap_of_mapsTo hd.mapsTo_Ico k.1 x] at hxk
+          coe_iterate_restrictIcoMap_of_mapsTo hd.mapsTo_Ico k.val x] at hxk
       · have hxm := mem_dynamicalCylinder_iff.mp hx ⟨m₀, hm₀_lt⟩
         rwa [hi₀, refinedAtom_inl, mem_preimage, mem_singleton_iff,
           coe_iterate_restrictIcoMap_of_mapsTo hd.mapsTo_Ico m₀ x] at hxm
@@ -688,14 +694,14 @@ theorem exists_openCylinder_diam_lt_of_isTopologicallyExactOn (hd : IsPiecewiseM
   have hstep_len : 1 / (K : ℝ) < ε / 4 := by
     have hgt : 4 / ε < (K : ℝ) := hM_gt.trans_le (by exact_mod_cast le_max_left M 2)
     rw [div_lt_iff₀ hε] at hgt; rw [div_lt_iff₀ hK_real]; linarith
-  let U : Fin K → Set ℝ := fun j ↦ Ioo ((j.1 : ℝ) / K) (((j.1 : ℝ) + 1) / K)
+  let U : Fin K → Set ℝ := fun j ↦ Ioo ((j.val : ℝ) / K) (((j.val : ℝ) + 1) / K)
   have hU_sub : ∀ j : Fin K, U j ⊆ Ico (0 : ℝ) 1 := fun j x hx ↦
-    ⟨le_trans (div_nonneg j.1.cast_nonneg hK_real.le) hx.1.le,
-      lt_of_lt_of_le hx.2 ((div_le_one hK_real).mpr (by exact_mod_cast j.2))⟩
+    ⟨le_trans (div_nonneg j.val.cast_nonneg hK_real.le) hx.1.le,
+      lt_of_lt_of_le hx.2 ((div_le_one hK_real).mpr (by exact_mod_cast j.isLt))⟩
   have hU_ev : ∀ j : Fin K, ∃ n₀ : ℕ, ∀ n ≥ n₀, Ico (0 : ℝ) 1 ⊆ (T^[n]) '' U j :=
     fun j ↦ hex.eventually_subset_image_iterate hsurj
       ⟨U j, isOpen_Ioo, inter_eq_left.mpr (hU_sub j)⟩
-      ⟨((j.1 : ℝ) + 1 / 2) / K, div_lt_div_of_pos_right (by linarith) hK_real,
+      ⟨((j.val : ℝ) + 1 / 2) / K, div_lt_div_of_pos_right (by linarith) hK_real,
         div_lt_div_of_pos_right (by linarith) hK_real⟩
   choose n_j hn_j using hU_ev
   let N₀ : ℕ := Finset.univ.sup n_j + 1
@@ -895,26 +901,26 @@ open scoped NNReal
 /-- Breakpoint tuple $b(\beta) = (0, 1 / \beta, \dots, (\lceil \beta \rceil - 1) / \beta, 1)$
 associated with the Rényi–Parry $\beta$-transformation `betaMap β`. -/
 noncomputable def betaBreakpoint (β : ℝ) : Fin (Nat.ceil β + 1) → ℝ :=
-  fun j ↦ if j.1 < Nat.ceil β then (j.1 : ℝ) / β else 1
+  fun j ↦ if j.val < Nat.ceil β then (j.val : ℝ) / β else 1
 
 lemma betaBreakpoint_def (β : ℝ) :
     betaBreakpoint β = fun j : Fin (Nat.ceil β + 1) ↦
-      if j.1 < Nat.ceil β then (j.1 : ℝ) / β else 1 := rfl
+      if j.val < Nat.ceil β then (j.val : ℝ) / β else 1 := rfl
 
 @[simp, grind =] lemma betaBreakpoint_apply (β : ℝ) (j : Fin (Nat.ceil β + 1)) :
-    betaBreakpoint β j = if j.1 < Nat.ceil β then (j.1 : ℝ) / β else 1 := rfl
+    betaBreakpoint β j = if j.val < Nat.ceil β then (j.val : ℝ) / β else 1 := rfl
 
 /-- For $\beta > 0$, the $i$-th half-open branch atom `branchAtom (betaBreakpoint β) i` coincides
 with `betaBranch β i.1`. -/
 lemma branchAtom_betaBreakpoint {β : ℝ} (hβ : 0 < β) (i : Fin (Nat.ceil β)) :
-    branchAtom (betaBreakpoint β) i = betaBranch β i.1 := by
+    branchAtom (betaBreakpoint β) i = betaBranch β i.val := by
   rw [branchAtom_def, betaBranch_of_pos hβ, betaBreakpoint_apply, betaBreakpoint_apply]
-  simp only [Fin.val_castSucc, i.2, ↓reduceIte, Fin.val_succ]
-  congr 1; by_cases hi1 : i.1 + 1 < Nat.ceil β
-  · have hlt1 : ((i.1 : ℝ) + 1) / β < 1 :=
+  simp only [Fin.val_castSucc, i.isLt, ↓reduceIte, Fin.val_succ]
+  congr 1; by_cases hi1 : i.val + 1 < Nat.ceil β
+  · have hlt1 : ((i.val : ℝ) + 1) / β < 1 :=
       (div_lt_one hβ).mpr (by exact_mod_cast Nat.lt_ceil.mp hi1)
     simp [hi1, min_eq_left hlt1.le]
-  · have hge1 : 1 ≤ ((i.1 : ℝ) + 1) / β :=
+  · have hge1 : 1 ≤ ((i.val : ℝ) + 1) / β :=
       (one_le_div hβ).mpr (by exact_mod_cast Nat.ceil_le.mp (not_lt.mp hi1))
     simp [hi1, min_eq_right hge1]
 
@@ -926,25 +932,25 @@ theorem isPiecewiseMonotoneWith_betaMap {β : ℝ} (hβ : 0 < β) :
   refine ⟨Nat.ceil_pos.mpr hβ, by simp [Nat.ceil_pos.mpr hβ], by simp [Fin.last], ?_,
     mapsTo_betaMap_Ico β, fun i ↦ ?_, fun i ↦ ?_⟩
   · intro j₁ j₂ hj
-    have hj_val : j₁.1 < j₂.1 := hj
-    have hj₂_le : j₂.1 ≤ Nat.ceil β := Nat.lt_succ_iff.mp j₂.2
+    have hj_val : j₁.val < j₂.val := hj
+    have hj₂_le : j₂.val ≤ Nat.ceil β := Nat.lt_succ_iff.mp j₂.isLt
     rw [betaBreakpoint_apply, betaBreakpoint_apply]; split_ifs with h1 h2 h2
     · exact div_lt_div_of_pos_right (by exact_mod_cast hj_val) hβ
     · exact (div_lt_one hβ).mpr (Nat.lt_ceil.mp h1)
     · omega
     · omega
-  · exact (continuousOn_betaMap_betaBranch β i.1).mono
+  · exact (continuousOn_betaMap_betaBranch β i.val).mono
       ((openBranch_subset_branchAtom _ i).trans (branchAtom_betaBreakpoint hβ i).subset)
-  · exact Or.inl ((strictMonoOn_betaMap_betaBranch hβ i.1).mono
+  · exact Or.inl ((strictMonoOn_betaMap_betaBranch hβ i.val).mono
       ((openBranch_subset_branchAtom _ i).trans (branchAtom_betaBreakpoint hβ i).subset))
 
 /-- On `openBranchImage (betaMap β) (betaBreakpoint β) i` ($\beta > 0$), the canonical branch
 inverse equals $(x + i) / \beta$. -/
 theorem branchInv_betaMap_of_mem {β : ℝ} (hβ : 0 < β) (i : Fin (Nat.ceil β)) {x : ℝ}
     (hx : x ∈ openBranchImage (betaMap β) (betaBreakpoint β) i) :
-    branchInv (betaMap β) (betaBreakpoint β) i x = (x + (i.1 : ℝ)) / β := by
+    branchInv (betaMap β) (betaBreakpoint β) i x = (x + (i.val : ℝ)) / β := by
   obtain ⟨y, hy, rfl⟩ := mem_openBranchImage_iff.mp hx
-  rw [(isPiecewiseMonotoneWith_betaMap hβ).branchInv_left_inv i hy, betaMap_eq_on_betaBranch β i.1
+  rw [(isPiecewiseMonotoneWith_betaMap hβ).branchInv_left_inv i hy, betaMap_eq_on_betaBranch β i.val
     ((branchAtom_betaBreakpoint hβ i).subset (openBranch_subset_branchAtom _ i hy)),
     sub_add_cancel, mul_div_cancel_left₀ y hβ.ne']
 
@@ -956,8 +962,8 @@ theorem isUniformlyExpandingWith_betaMap {β : ℝ} (hβ : 1 < β) :
     fun i x hx y hy ↦ ?_⟩
   have hx_br := (branchAtom_betaBreakpoint hβ0 i).subset (openBranch_subset_branchAtom _ i hx)
   have hy_br := (branchAtom_betaBreakpoint hβ0 i).subset (openBranch_subset_branchAtom _ i hy)
-  rw [betaMap_eq_on_betaBranch β i.1 hx_br, betaMap_eq_on_betaBranch β i.1 hy_br,
-    show β * x - (i.1 : ℝ) - (β * y - (i.1 : ℝ)) = β * (x - y) by ring, abs_mul, abs_of_pos hβ0]
+  rw [betaMap_eq_on_betaBranch β i.val hx_br, betaMap_eq_on_betaBranch β i.val hy_br,
+    show β * x - (i.val : ℝ) - (β * y - (i.val : ℝ)) = β * (x - y) by ring, abs_mul, abs_of_pos hβ0]
 
 /-- For every $\beta > 1$, the dynamical $\sigma$-algebra of `refinedAtom (betaBreakpoint β)`
 under `restrictIcoMap (betaMap β)` equals the Borel $\sigma$-algebra on `Set.Ico (0 : ℝ) 1`. -/
@@ -1008,7 +1014,7 @@ lemma exists_isPiecewiseMonotoneWith :
 /-- Joint non-vacuity witness for `IsUniformlyExpandingWith` and $p$-summable cylinder variation. -/
 lemma exists_isUniformlyExpandingWith :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (γ : ℝ) (φ : ℝ → ℝ),
-      IsUniformlyExpandingWith T b γ ∧ (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      IsUniformlyExpandingWith T b γ ∧ (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       HasSummableCylinderVariation T b φ ∧ ∀ p > 0, HasPSummableCylinderVariation p T b φ := by
   have hp : ∀ p : ℝ, 0 < p → HasPSummableCylinderVariation p (betaMap 2) (betaBreakpoint 2) id :=
     fun p hp ↦ hasPSummableCylinderVariation_betaMap_of_holderOnWith one_lt_two
@@ -1026,7 +1032,7 @@ lemma exists_not_isUniformlyExpandingWith : ∃ (N : ℕ) (T : ℝ → ℝ) (b :
 /-- Non-tautology witness: a piecewise monotone map failing `HasPSummableCylinderVariation`. -/
 lemma exists_isPiecewiseMonotoneWith_and_not_hasPSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ), IsPiecewiseMonotoneWith T b ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       ∀ p : ℝ, ¬ HasPSummableCylinderVariation p T b φ :=
   ⟨1, id, unitBreakpoint, id, isPiecewiseMonotoneWith_id_unitBreakpoint,
     ⟨⟨0, by norm_num⟩, ⟨1 / 2, by norm_num⟩, by norm_num⟩,
@@ -1035,7 +1041,7 @@ lemma exists_isPiecewiseMonotoneWith_and_not_hasPSummableCylinderVariation :
 /-- Non-tautology witness: a piecewise monotone map failing `HasSummableCylinderVariation`. -/
 lemma exists_isPiecewiseMonotoneWith_and_not_hasSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ), IsPiecewiseMonotoneWith T b ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧ ¬ HasSummableCylinderVariation T b φ :=
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧ ¬ HasSummableCylinderVariation T b φ :=
   ⟨1, id, unitBreakpoint, id, isPiecewiseMonotoneWith_id_unitBreakpoint,
     ⟨⟨0, by norm_num⟩, ⟨1 / 2, by norm_num⟩, by norm_num⟩,
     not_hasSummableCylinderVariation_id_unitBreakpoint⟩

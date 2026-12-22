@@ -8,7 +8,9 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.IntegrableExpMul
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
@@ -166,7 +168,7 @@ theorem memLp_two_pi_gaussianReal_of_exp_sum_abs {f : (ι → ℝ) → ℝ} {C :
   calc |f x| ^ 2 ≤ (C * Real.exp (C * ∑ i : ι, |x i|)) ^ 2 :=
         pow_le_pow_left₀ (abs_nonneg _) (hf_bound x) 2
     _ = C ^ 2 * Real.exp (2 * C * ∑ i : ι, |x i|) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 /-- Any a.e.-strongly measurable function $f : (\iota \to \mathbb{R}) \to \mathbb{R}$ satisfying
 $|f(x)| \le C \exp\bigl(C \sqrt{\sum_i x_i^2}\bigr)$ belongs to $L^2(\gamma^\iota)$. -/
@@ -709,13 +711,13 @@ private lemma integral_hermiteProd_update_succ_mul {ι : Type*} [Fintype ι] [De
           0 := by
         ext x; simp [h0]
       rw [hzero]; exact integrable_zero _ _ _
-    · have hα_eq : derivative (hermite (α i)) = (α i) • hermite (α i - 1) :=
+    · have hα_eq : derivative (hermite (α i)) = (α i : Polynomial ℤ) * hermite (α i - 1) :=
         derivative_hermite (α i)
       let β := Function.update α i (α i - 1)
       have hfun : (fun x : ι → ℝ ↦ (aeval (x i) (derivative (hermite (α i))) * rest x) * f x) =
           fun x : ι → ℝ ↦ (α i : ℝ) * (hermiteProd β x * f x) := by
         ext x
-        rw [hα_eq, map_nsmul, nsmul_eq_mul, hprod_split β x]
+        rw [hα_eq, map_mul, map_natCast, hprod_split β x]
         have hrest_β : ∏ j ∈ Finset.univ.erase i, aeval (x j) (hermite (β j)) = rest x :=
           Finset.prod_congr rfl fun j hj ↦ by
             simp [β, Function.update_of_ne (Finset.ne_of_mem_erase hj)]

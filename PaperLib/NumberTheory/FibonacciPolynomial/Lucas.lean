@@ -56,6 +56,11 @@ $L_n(X)^2 - (X^2 + 4) F_n(X)^2 = 4(-1)^n$.
 * `Nat.jacobsthalSeq`, `Nat.jacobsthalLucas`: Jacobsthal and Jacobsthal–Lucas sequences, together
   with `Nat.cast_jacobsthalSeq_eq_lucasU`, `Nat.cast_jacobsthalLucas_eq_lucasV`,
   `Nat.three_mul_cast_jacobsthalSeq_eq`, and `Nat.cast_jacobsthalLucas_eq_add_pow`.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, Taras Goy, *Some notes on a Fibonacci-Lucas identity*,
+  arXiv:2212.06761 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

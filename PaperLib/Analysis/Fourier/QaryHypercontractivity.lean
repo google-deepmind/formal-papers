@@ -61,6 +61,8 @@ tensorized hypercontractivity, and sharp low-level Fourier weight bounds for bou
   doi:10.2307/1970980.
 - P. Wolff, *Hypercontractivity of simple random variables*, Studia Math. 180 (2007), no. 3,
   219–236, doi:10.4064/sm180-3-3.
+* Raghuvansh R. Saxena, Noah Singer, Madhu Sudan, Santhoshini Velusamy, *Streaming complexity of
+  CSPs with randomly ordered constraints*, arXiv:2207.07158 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -92,7 +94,7 @@ lemma norm_rootOfUnity (q : ℕ) : ‖rootOfUnity q‖ = 1 := by
 /-- Raising `PaperLib.QaryFourier.rootOfUnity q` to the $q$-th power equals $1$ when $q \neq 0$. -/
 lemma rootOfUnity_pow_eq_one {q : ℕ} [NeZero q] : rootOfUnity q ^ q = 1 := by
   have hq : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne q)
-  rw [rootOfUnity_def, ← Complex.exp_nat_mul,
+  rw [rootOfUnity_def, ← Complex.exp_natCast_mul,
     show (q : ℂ) * (2 * Real.pi * Complex.I / (q : ℂ)) = 2 * Real.pi * Complex.I by
       field_simp [hq]]
   exact Complex.exp_two_pi_mul_I
@@ -650,8 +652,8 @@ theorem lpExpectNorm_two_noiseOp_sq {q n : ℕ} [NeZero q] (ρ : ℝ)
 private def splitCoordEquiv {q n : ℕ} (i : Fin n) :
     ZMod q × ({j : Fin n // j ≠ i} → ZMod q) ≃ (Fin n → ZMod q) where
   toFun p j := if h : j = i then p.1 else p.2 ⟨j, h⟩
-  invFun x := (x i, fun j ↦ x j.1)
-  left_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.2])
+  invFun x := (x i, fun j ↦ x j.val)
+  left_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.property])
   right_inv x := funext fun j ↦ by by_cases h : j = i <;> simp [h]
 
 private lemma splitCoordEquiv_update {q n : ℕ} (i : Fin n) (a y : ZMod q)

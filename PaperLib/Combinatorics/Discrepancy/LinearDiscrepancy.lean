@@ -69,6 +69,11 @@ discrepancy upper bounds under standard Lean axioms across five stages:
   `Discrepancy.maxWeightedDiscrepancy_le_lsvConst_mul_sqrt`,
   `Discrepancy.exists_ge_one_maxWeightedDiscrepancy_le`: extremal $p$-weighted discrepancy
   $\mathrm{exwdisc}_p(n)$ and its uniform $O(\sqrt{n})$ upper bound.
+
+## References
+
+* Pasin Manurangsi, Raghu Meka, *Tight Lower Bound for Multicolor Discrepancy*, arXiv:2504.18489
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ private lemma fifty_lt_exp_four : (50 : ℝ) < Real.exp 4 := by
     simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at hsum
     norm_num at hsum; exact hsum
   have hpow : (65 / 24 : ℝ) ^ 4 ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by positivity) h1 4
-  have hexp4 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+  have hexp4 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
   linarith [show (50 : ℝ) < (65 / 24 : ℝ) ^ 4 by norm_num]
 
 private lemma fifty_mul_sq_le_exp_four_mul {u : ℝ} (hu : 1 ≤ u) :
@@ -136,30 +141,30 @@ private lemma sum_four_mul_sqrt_sqrt_le_spencer (n k : ℕ) (m : Fin k → ℕ)
         _ = (39 / 40 : ℝ) ^ (4 * (j + 1)) * (n : ℝ) := by
           rw [← mul_assoc, ← pow_add]; congr 2; ring
   have hterm : ∀ i : Fin k,
-      4 * √(√(n : ℝ) * √(m i : ℝ)) ≤ (4 * √(n : ℝ)) * (39 / 40 : ℝ) ^ i.1 := by
+      4 * √(√(n : ℝ) * √(m i : ℝ)) ≤ (4 * √(n : ℝ)) * (39 / 40 : ℝ) ^ i.val := by
     intro i
-    have h1 : √(m i : ℝ) ≤ (39 / 40 : ℝ) ^ (2 * i.1) * √(n : ℝ) := by
-      have hsq : (m i : ℝ) ≤ ((39 / 40 : ℝ) ^ (2 * i.1) * √(n : ℝ)) ^ 2 := by
+    have h1 : √(m i : ℝ) ≤ (39 / 40 : ℝ) ^ (2 * i.val) * √(n : ℝ) := by
+      have hsq : (m i : ℝ) ≤ ((39 / 40 : ℝ) ^ (2 * i.val) * √(n : ℝ)) ^ 2 := by
         calc
-          (m i : ℝ) ≤ (39 / 40 : ℝ) ^ (4 * i.1) * (n : ℝ) := hm_pow i.1 i.2
-          _ = ((39 / 40 : ℝ) ^ (2 * i.1)) ^ 2 * (√(n : ℝ)) ^ 2 := by
+          (m i : ℝ) ≤ (39 / 40 : ℝ) ^ (4 * i.val) * (n : ℝ) := hm_pow i.val i.isLt
+          _ = ((39 / 40 : ℝ) ^ (2 * i.val)) ^ 2 * (√(n : ℝ)) ^ 2 := by
             rw [← pow_mul, Real.sq_sqrt (Nat.cast_nonneg n)]; congr 2; ring
-          _ = ((39 / 40 : ℝ) ^ (2 * i.1) * √(n : ℝ)) ^ 2 := (mul_pow _ _ 2).symm
+          _ = ((39 / 40 : ℝ) ^ (2 * i.val) * √(n : ℝ)) ^ 2 := (mul_pow _ _ 2).symm
       exact (Real.sqrt_le_sqrt hsq).trans_eq (Real.sqrt_sq (by positivity))
-    have h2 : √(√(n : ℝ) * √(m i : ℝ)) ≤ (39 / 40 : ℝ) ^ i.1 * √(n : ℝ) := by
-      have hsq2 : √(n : ℝ) * √(m i : ℝ) ≤ ((39 / 40 : ℝ) ^ i.1 * √(n : ℝ)) ^ 2 := by
+    have h2 : √(√(n : ℝ) * √(m i : ℝ)) ≤ (39 / 40 : ℝ) ^ i.val * √(n : ℝ) := by
+      have hsq2 : √(n : ℝ) * √(m i : ℝ) ≤ ((39 / 40 : ℝ) ^ i.val * √(n : ℝ)) ^ 2 := by
         calc
-          √(n : ℝ) * √(m i : ℝ) ≤ √(n : ℝ) * ((39 / 40 : ℝ) ^ (2 * i.1) * √(n : ℝ)) :=
+          √(n : ℝ) * √(m i : ℝ) ≤ √(n : ℝ) * ((39 / 40 : ℝ) ^ (2 * i.val) * √(n : ℝ)) :=
             mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg _)
-          _ = (39 / 40 : ℝ) ^ (2 * i.1) * (√(n : ℝ) ^ 2) := by ring
-          _ = ((39 / 40 : ℝ) ^ i.1) ^ 2 * (√(n : ℝ)) ^ 2 := by rw [← pow_mul]; congr 2; ring
-          _ = ((39 / 40 : ℝ) ^ i.1 * √(n : ℝ)) ^ 2 := (mul_pow _ _ 2).symm
+          _ = (39 / 40 : ℝ) ^ (2 * i.val) * (√(n : ℝ) ^ 2) := by ring
+          _ = ((39 / 40 : ℝ) ^ i.val) ^ 2 * (√(n : ℝ)) ^ 2 := by rw [← pow_mul]; congr 2; ring
+          _ = ((39 / 40 : ℝ) ^ i.val * √(n : ℝ)) ^ 2 := (mul_pow _ _ 2).symm
       exact (Real.sqrt_le_sqrt hsq2).trans_eq (Real.sqrt_sq (by positivity))
     linarith
   calc
     (∑ i : Fin k, 4 * √(√(n : ℝ) * √(m i : ℝ)))
-      ≤ ∑ i : Fin k, (4 * √(n : ℝ)) * (39 / 40 : ℝ) ^ i.1 := Finset.sum_le_sum fun i _ ↦ hterm i
-    _ = (4 * √(n : ℝ)) * ∑ i : Fin k, (39 / 40 : ℝ) ^ i.1 := (Finset.mul_sum _ _ _).symm
+      ≤ ∑ i : Fin k, (4 * √(n : ℝ)) * (39 / 40 : ℝ) ^ i.val := Finset.sum_le_sum fun i _ ↦ hterm i
+    _ = (4 * √(n : ℝ)) * ∑ i : Fin k, (39 / 40 : ℝ) ^ i.val := (Finset.mul_sum _ _ _).symm
     _ = (4 * √(n : ℝ)) * ∑ j ∈ Finset.range k, (39 / 40 : ℝ) ^ j := by
       rw [Fin.sum_univ_eq_sum_range (fun j ↦ (39 / 40 : ℝ) ^ j) k]
     _ ≤ (4 * √(n : ℝ)) * 40 :=
@@ -267,7 +272,7 @@ private lemma exists_mulVec_eq_floatingCoords_ssubset {n m : ℕ} (A : Matrix (F
   classical
   let F : Finset (Fin m) := floatingCoords z
   let L : (F → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
-    { toFun := fun d i ↦ ∑ j : F, A i j.1 * d j
+    { toFun := fun d i ↦ ∑ j : F, A i j.val * d j
       map_add' := fun d₁ d₂ ↦ by ext i; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c d ↦ by ext i; simp [Finset.mul_sum, mul_left_comm] }
   have hfinrank : Module.finrank ℝ (Fin n → ℝ) < Module.finrank ℝ (F → ℝ) := by
@@ -326,7 +331,7 @@ private lemma exists_mulVec_eq_floatingCoords_ssubset {n m : ℕ} (A : Matrix (F
         (∑ j : Fin m, A i j * z j) + tStar * ∑ j : Fin m, A i j * dExt j := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hker_i : (∑ j : F, A i j.1 * d j) = 0 := congr_fun hd_ker i
+    have hker_i : (∑ j : F, A i j.val * d j) = 0 := congr_fun hd_ker i
     rw [hsplit, sum_mul_extendFromFinset F (A i) d, hker_i, mul_zero, add_zero]
   exact ⟨z', hz'_cube, hz'_ssub, hmul⟩
 
@@ -823,19 +828,19 @@ theorem maxWeightedDiscrepancy_mono {n₁ n₂ : ℕ} (hn : n₁ ≤ n₂) {p : 
   rw [maxWeightedDiscrepancy_le_iff hp]
   intro m A hA
   let A' : Matrix (Fin n₂) (Fin m) ℝ :=
-    Matrix.of fun i j ↦ if hi : i.1 < n₁ then A ⟨i.1, hi⟩ j else 0
+    Matrix.of fun i j ↦ if hi : i.val < n₁ then A ⟨i.val, hi⟩ j else 0
   have hA' : ∀ i j, A' i j ∈ Set.Icc (0 : ℝ) 1 := fun i j ↦ by
     dsimp [A']; split_ifs with hi
-    · exact hA ⟨i.1, hi⟩ j
+    · exact hA ⟨i.val, hi⟩ j
     · exact ⟨le_rfl, zero_le_one⟩
   obtain ⟨x, hx⟩ := exists_weightedMatrixDiscrepancy_eq p A'
   have hnorm_le :
       ‖A *ᵥ fun j ↦ p - bitToReal (x j)‖ ≤ ‖A' *ᵥ fun j ↦ p - bitToReal (x j)‖ := by
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i ↦ ?_
-    let i' : Fin n₂ := ⟨i.1, i.2.trans_le hn⟩
+    let i' : Fin n₂ := ⟨i.val, i.isLt.trans_le hn⟩
     have hrow :
         (A *ᵥ fun j ↦ p - bitToReal (x j)) i = (A' *ᵥ fun j ↦ p - bitToReal (x j)) i' := by
-      simp [Matrix.mulVec, dotProduct, A', i', i.2]
+      simp [Matrix.mulVec, dotProduct, A', i', i.isLt]
     rw [hrow]; exact norm_le_pi_norm (A' *ᵥ fun j ↦ p - bitToReal (x j)) i'
   calc
     weightedMatrixDiscrepancy p A
@@ -932,9 +937,9 @@ theorem exists_isSignVectorOn_spencer_two_by_three_witness :
       ∀ i : Fin 2,
         |∑ j ∈ ({0, 1} : Finset (Fin 3)),
           (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦
-            if r.1 = c.1 then (1 / 2 : ℝ) else -1 / 3) i j * χ j| ≤ 160 * √(2 : ℝ) := by
+            if r.val = c.val then (1 / 2 : ℝ) else -1 / 3) i j * χ j| ≤ 160 * √(2 : ℝ) := by
   refine exists_isSignVectorOn_abs_sum_mul_le_spencer
-    (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦ if r.1 = c.1 then (1 / 2 : ℝ) else -1 / 3)
+    (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦ if r.val = c.val then (1 / 2 : ℝ) else -1 / 3)
     (fun i j ↦ ?_) ({0, 1} : Finset (Fin 3)) (by decide)
   simp only [Matrix.of_apply]; split_ifs <;> norm_num
 
@@ -946,10 +951,10 @@ theorem exists_bitVec_lsv_two_by_three_witness :
       ∀ i : Fin 2,
         |∑ j : Fin 3,
           (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦
-            if r.1 = c.1 then (3 / 4 : ℝ) else -2 / 5) i j *
+            if r.val = c.val then (3 / 4 : ℝ) else -2 / 5) i j *
             ((1 / 3 : ℝ) - bitToReal (x j))| ≤ 161 * √(2 : ℝ) := by
   refine exists_bitVec_abs_mulVec_sub_le
-    (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦ if r.1 = c.1 then (3 / 4 : ℝ) else -2 / 5)
+    (Matrix.of fun (r : Fin 2) (c : Fin 3) ↦ if r.val = c.val then (3 / 4 : ℝ) else -2 / 5)
     (fun i j ↦ ?_) (z := fun _ : Fin 3 ↦ (1 / 3 : ℝ)) ⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩
   simp only [Matrix.of_apply]; split_ifs <;> norm_num
 

@@ -6,7 +6,10 @@ public import PaperLib.RepresentationTheory.Symmetric.TwoLastStabilizer
 public import PaperLib.RepresentationTheory.Symmetric.UnitarySpecht
 
 import TauCeti.Combinatorics.Young.Corner
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
@@ -56,6 +59,11 @@ sparsity for the two-last point-stabilizer subgroup $S_{n-2} \le S_n$
   `toMatrix_fourierTransform_spechtUnitaryRep_eq_zero_of_not_isTwoLastTrivial`, and
   `spechtUnitaryRep_fourier_eq_zero_of_not_mem_twoLastActiveSet`: column and irreducible-block
   vanishing of normalized and unnormalized operator-valued Fourier transforms.
+
+## References
+
+* Armando Bellante, Martin Plávala, Alessandro Luongo, *The Generalized Skew Spectrum of
+  Graphs*, arXiv:2505.23609 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,30 +78,30 @@ namespace TauCeti.StandardYoungTableau
 $k < n - 2$ (in $0$-based indexing) lies in row $0$ of `T`. -/
 def IsTwoLastTrivial {n : ℕ} {lam : n.Partition}
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) : Prop :=
-  ∀ k : Fin n, k.1 < n - 2 →
-    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1.1 = 0
+  ∀ k : Fin n, k.val < n - 2 →
+    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val.1 = 0
 
 /-- Defining equation for `TauCeti.StandardYoungTableau.IsTwoLastTrivial`. -/
 theorem isTwoLastTrivial_def {n : ℕ} {lam : n.Partition}
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) :
     T.IsTwoLastTrivial =
-      (∀ k : Fin n, k.1 < n - 2 →
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1.1 = 0) :=
+      (∀ k : Fin n, k.val < n - 2 →
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val.1 = 0) :=
   (rfl)
 
 @[simp, grind =]
 theorem isTwoLastTrivial_iff {n : ℕ} {lam : n.Partition}
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) :
     T.IsTwoLastTrivial ↔
-      ∀ k : Fin n, k.1 < n - 2 →
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1.1 = 0 :=
+      ∀ k : Fin n, k.val < n - 2 →
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val.1 = 0 :=
   Iff.rfl
 
 /-- Decidability of `TauCeti.StandardYoungTableau.IsTwoLastTrivial`. -/
 instance instDecidablePredIsTwoLastTrivial {n : ℕ} (lam : n.Partition) :
     DecidablePred (IsTwoLastTrivial (n := n) (lam := lam)) := fun T ↦
-  inferInstanceAs (Decidable (∀ k : Fin n, k.1 < n - 2 →
-    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1.1 = 0))
+  inferInstanceAs (Decidable (∀ k : Fin n, k.val < n - 2 →
+    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val.1 = 0))
 
 end TauCeti.StandardYoungTableau
 
@@ -118,64 +126,66 @@ private theorem mem_ofPartition_indiscrete_iff {m : ℕ} {u : ℕ × ℕ} :
   · rw [YoungDiagram.mem_iff_lt_rowLen]
     rcases Nat.eq_zero_or_pos u.1 with hu1 | hu1
     · rw [hu1, YoungDiagram.rowLen_ofPartition, indiscrete_parts hm.ne']; simp
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr
         ((YoungDiagram.colLen_ofPartition_indiscrete_le_one m).trans hu1)]; omega
 
 private theorem strictMono_fin_eq_id {m : ℕ} (f : Fin m → Fin m) (hf : StrictMono f)
     (j : Fin m) : f j = j := by
-  have hle : ∀ i : ℕ, ∀ hi : i < m, i ≤ (f ⟨i, hi⟩).1 := fun i hi ↦ by
+  have hle : ∀ i : ℕ, ∀ hi : i < m, i ≤ (f ⟨i, hi⟩).val := fun i hi ↦ by
     induction i with
     | zero => exact Nat.zero_le _
     | succ i ih =>
       have hi' : i < m := by omega
-      have hlt : (f ⟨i, hi'⟩).1 < (f ⟨i + 1, hi⟩).1 := hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i))
+      have hlt : (f ⟨i, hi'⟩).val < (f ⟨i + 1, hi⟩).val :=
+          hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i))
       have := ih hi'; omega
-  have hge : ∀ k : ℕ, ∀ x : Fin m, x.1 + k < m → (f x).1 + k < m := fun k ↦ by
+  have hge : ∀ k : ℕ, ∀ x : Fin m, x.val + k < m → (f x).val + k < m := fun k ↦ by
     induction k with
     | zero => intro x _; exact (f x).isLt
     | succ k ih =>
-      intro x hx; have hx1 : x.1 + 1 < m := by omega
-      have hlt : (f x).1 < (f ⟨x.1 + 1, hx1⟩).1 := hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self x.1))
-      have hk : (f ⟨x.1 + 1, hx1⟩).1 + k < m := ih ⟨x.1 + 1, hx1⟩ (by dsimp; omega)
+      intro x hx; have hx1 : x.val + 1 < m := by omega
+      have hlt : (f x).val < (f ⟨x.val + 1, hx1⟩).val :=
+          hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self x.val))
+      have hk : (f ⟨x.val + 1, hx1⟩).val + k < m := ih ⟨x.val + 1, hx1⟩ (by dsimp; omega)
       omega
-  have h1 : j.1 ≤ (f j).1 := hle j.1 j.isLt
-  have h2 : (f j).1 + (m - 1 - j.1) < m := hge (m - 1 - j.1) j (by omega)
+  have h1 : j.val ≤ (f j).val := hle j.val j.isLt
+  have h2 : (f j).val + (m - 1 - j.val) < m := hge (m - 1 - j.val) j (by omega)
   exact Fin.ext (by omega)
 
 private theorem row_zero_of_isTwoLastTrivial {m : ℕ} (lam : (m + 2).Partition)
     {T : StandardYoungTableau (YoungDiagram.ofPartition lam)} (hT : T.IsTwoLastTrivial)
     (j : ℕ) (hj : j < m) :
-    ∃ hmem : (0, j) ∈ YoungDiagram.ofPartition lam, (T ⟨(0, j), hmem⟩).1 = j := by
+    ∃ hmem : (0, j) ∈ YoungDiagram.ofPartition lam, (T ⟨(0, j), hmem⟩).val = j := by
   let D := YoungDiagram.ofPartition lam
   have hDcard : D.card = m + 2 := YoungDiagram.card_ofPartition lam
-  let S₀ : Finset (Fin D.card) := Finset.univ.filter fun x : Fin D.card ↦ x.1 < m
+  let S₀ : Finset (Fin D.card) := Finset.univ.filter fun x : Fin D.card ↦ x.val < m
   have hS₀_card : S₀.card = m := by
     rw [← Finset.card_range m]
-    refine Finset.card_bij (fun x _ ↦ x.1)
+    refine Finset.card_bij (fun x _ ↦ x.val)
       (fun x hx ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun i hi ↦ ⟨⟨i, by rw [Finset.mem_range] at hi; omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hi⟩, rfl⟩)
-  have hS₀_row : ∀ x ∈ S₀, (T.toTableau.symm x).1.1 = 0 := fun x hx ↦ by
-    have hxm : x.1 < m := (Finset.mem_filter.mp hx).2
-    simpa [show Fin.cast hDcard.symm ⟨x.1, by omega⟩ = x from Fin.ext rfl] using
-      hT ⟨x.1, by omega⟩ hxm
-  let C₀ : Finset ℕ := S₀.image fun x ↦ (T.toTableau.symm x).1.2
+  have hS₀_row : ∀ x ∈ S₀, (T.toTableau.symm x).val.1 = 0 := fun x hx ↦ by
+    have hxm : x.val < m := (Finset.mem_filter.mp hx).2
+    simpa [show Fin.cast hDcard.symm ⟨x.val, by omega⟩ = x from Fin.ext rfl] using
+      hT ⟨x.val, by omega⟩ hxm
+  let C₀ : Finset ℕ := S₀.image fun x ↦ (T.toTableau.symm x).val.2
   have hC₀_card : C₀.card = m := by
     rw [← hS₀_card]
     exact Finset.card_image_of_injOn fun x hx y hy hxy ↦ T.toTableau.symm.injective
       (Subtype.ext (Prod.ext ((hS₀_row x hx).trans (hS₀_row y hy).symm) hxy))
   have hC₀_down : ∀ a b : ℕ, a ≤ b → b ∈ C₀ → a ∈ C₀ := fun a b hab hb ↦ by
     obtain ⟨x, hx, hxb⟩ := Finset.mem_image.mp hb
-    have hb_cell : (T.toTableau.symm x).1 = (0, b) := Prod.ext (hS₀_row x hx) hxb
-    have hbD : (0, b) ∈ D := hb_cell ▸ (T.toTableau.symm x).2
+    have hb_cell : (T.toTableau.symm x).val = (0, b) := Prod.ext (hS₀_row x hx) hxb
+    have hbD : (0, b) ∈ D := hb_cell ▸ (T.toTableau.symm x).property
     have haD : (0, a) ∈ D := D.up_left_mem le_rfl hab hbD
     rcases eq_or_lt_of_le hab with rfl | hlt
     · exact hb
-    · have hrow : (T ⟨(0, a), haD⟩).1 < (T ⟨(0, b), hbD⟩).1 := T.row_strict hlt hbD
+    · have hrow : (T ⟨(0, a), haD⟩).val < (T ⟨(0, b), hbD⟩).val := T.row_strict hlt hbD
       have hsub : (⟨(0, b), hbD⟩ : ↥D.cells) = T.toTableau.symm x := Subtype.ext hb_cell.symm
-      have happ : (T ⟨(0, b), hbD⟩).1 = x.1 := by
+      have happ : (T ⟨(0, b), hbD⟩).val = x.val := by
         rw [hsub]; exact congrArg Fin.val (T.toTableau.apply_symm_apply x)
-      have hxm : x.1 < m := (Finset.mem_filter.mp hx).2
+      have hxm : x.val < m := (Finset.mem_filter.mp hx).2
       refine Finset.mem_image.mpr ⟨T ⟨(0, a), haD⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
       rw [← T.coe_toTableau, T.toTableau.symm_apply_apply]
@@ -186,19 +196,19 @@ private theorem row_zero_of_isTwoLastTrivial {m : ℕ} (lam : (m + 2).Partition)
     have hc := Finset.card_le_card (s := Finset.range (m + 1)) (t := C₀) fun a ha ↦
       hC₀_down a b (by rw [Finset.mem_range] at ha; omega) hb
     rw [Finset.card_range, hC₀_card] at hc; omega
-  have hj_mem : ∀ i : ℕ, i < m → ∃ hiD : (0, i) ∈ D, (T ⟨(0, i), hiD⟩).1 < m := fun i hi ↦ by
+  have hj_mem : ∀ i : ℕ, i < m → ∃ hiD : (0, i) ∈ D, (T ⟨(0, i), hiD⟩).val < m := fun i hi ↦ by
     obtain ⟨x, hx, hxi⟩ := Finset.mem_image.mp (hC₀_eq ▸ Finset.mem_range.mpr hi)
-    have hcell : (T.toTableau.symm x).1 = (0, i) := Prod.ext (hS₀_row x hx) hxi
-    have hiD : (0, i) ∈ D := hcell ▸ (T.toTableau.symm x).2
+    have hcell : (T.toTableau.symm x).val = (0, i) := Prod.ext (hS₀_row x hx) hxi
+    have hiD : (0, i) ∈ D := hcell ▸ (T.toTableau.symm x).property
     refine ⟨hiD, ?_⟩
     have hsub : (⟨(0, i), hiD⟩ : ↥D.cells) = T.toTableau.symm x := Subtype.ext hcell.symm
-    have happ : (T (T.toTableau.symm x)).1 = x.1 :=
+    have happ : (T (T.toTableau.symm x)).val = x.val :=
       congrArg Fin.val (T.toTableau.apply_symm_apply x)
     rw [hsub, happ]; exact (Finset.mem_filter.mp hx).2
   let f : Fin m → Fin m := fun i ↦
-    ⟨(T ⟨(0, i.1), (hj_mem i.1 i.isLt).1⟩).1, (hj_mem i.1 i.isLt).2⟩
+    ⟨(T ⟨(0, i.val), (hj_mem i.val i.isLt).1⟩).val, (hj_mem i.val i.isLt).2⟩
   exact ⟨(hj_mem j hj).1, congrArg Fin.val (strictMono_fin_eq_id f
-    (fun i₁ i₂ hi ↦ T.row_strict (Fin.mk_lt_mk.mp hi) (hj_mem i₂.1 i₂.isLt).1) ⟨j, hj⟩)⟩
+    (fun i₁ i₂ hi ↦ T.row_strict (Fin.mk_lt_mk.mp hi) (hj_mem i₂.val i₂.isLt).1) ⟨j, hj⟩)⟩
 
 private def toIntermediatePartition {m : ℕ} (lam : (m + 2).Partition)
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (hT : T.IsTwoLastTrivial) :
@@ -277,38 +287,38 @@ private noncomputable def twoLastTrivialTableau {m : ℕ} {D E : YoungDiagram}
     (hDcard : D.card = m + 2) (sd : TwoLastSplitData m D E) : StandardYoungTableau D where
   toTableau :=
     { toFun := fun u ↦
-        ⟨if u.1 = sd.c then m + 1 else if u.1 = sd.c₂ then m else u.1.2, by
+        ⟨if u.val = sd.c then m + 1 else if u.val = sd.c₂ then m else u.val.2, by
           split_ifs with h1 h2
           · omega
           · omega
-          · rcases sd.hcases u.1 u.2 with h | h | h
+          · rcases sd.hcases u.val u.property with h | h | h
             · exact absurd h h1
             · exact absurd h h2
             · exact (mem_ofPartition_indiscrete_iff.mp h).2.trans (by omega)⟩
       invFun := fun k ↦
-        ⟨if k.1 = m + 1 then sd.c else if k.1 = m then sd.c₂ else (0, k.1), by
+        ⟨if k.val = m + 1 then sd.c else if k.val = m then sd.c₂ else (0, k.val), by
           split_ifs with h1 h2
           · exact sd.hc.mem
           · exact sd.hc₂D
-          · exact (sd.hImem k.1 (by omega)).1⟩
+          · exact (sd.hImem k.val (by omega)).1⟩
       left_inv := fun u ↦ by
         apply Subtype.ext
-        rcases sd.hcases u.1 u.2 with h | h | h
+        rcases sd.hcases u.val u.property with h | h | h
         · simp [h]
         · simp [h, sd.hc₂ne]
         · obtain ⟨hu0, hum⟩ := mem_ofPartition_indiscrete_iff.mp h
-          obtain ⟨_, hnec, hnec2⟩ := sd.hImem u.1.2 hum
-          have hu_eq : u.1 = (0, u.1.2) := Prod.ext hu0 rfl
+          obtain ⟨_, hnec, hnec2⟩ := sd.hImem u.val.2 hum
+          have hu_eq : u.val = (0, u.val.2) := Prod.ext hu0 rfl
           refine Eq.trans ?_ hu_eq.symm
-          simp [show u.1 ≠ sd.c from hu_eq ▸ hnec, show u.1 ≠ sd.c₂ from hu_eq ▸ hnec2,
-            show u.1.2 ≠ m + 1 by omega, show u.1.2 ≠ m by omega]
+          simp [show u.val ≠ sd.c from hu_eq ▸ hnec, show u.val ≠ sd.c₂ from hu_eq ▸ hnec2,
+            show u.val.2 ≠ m + 1 by omega, show u.val.2 ≠ m by omega]
       right_inv := fun k ↦ by
         apply Fin.ext
-        by_cases hk1 : k.1 = m + 1
+        by_cases hk1 : k.val = m + 1
         · simp [hk1]
-        · by_cases hk2 : k.1 = m
+        · by_cases hk2 : k.val = m
           · simp [hk2, sd.hc₂ne]
-          · obtain ⟨_, hnec, hnec2⟩ := sd.hImem k.1 (by omega)
+          · obtain ⟨_, hnec, hnec2⟩ := sd.hImem k.val (by omega)
             simp [hk1, hk2, hnec, hnec2] }
   row_strict' {i j₁ j₂} hj hmem := by
     have hj1D : (i, j₁) ∈ D := D.up_left_mem le_rfl hj.le hmem
@@ -361,11 +371,11 @@ private noncomputable def twoLastTrivialEquivIntermediate {m : ℕ} (lam : (m + 
       let sd := mkTwoLastSplitData hDcard (YoungDiagram.card_ofPartition ν) h1 h2
       ⟨twoLastTrivialTableau hDcard sd, by
         rw [StandardYoungTableau.isTwoLastTrivial_iff]; intro k hk
-        have hne1 : (Fin.cast hDcard.symm k).1 ≠ m + 1 := by simp; omega
-        have hne2 : (Fin.cast hDcard.symm k).1 ≠ m := by simp; omega
-        change (if (Fin.cast hDcard.symm k).1 = m + 1 then sd.c
-          else if (Fin.cast hDcard.symm k).1 = m then sd.c₂
-          else (0, (Fin.cast hDcard.symm k).1)).1 = 0
+        have hne1 : (Fin.cast hDcard.symm k).val ≠ m + 1 := by simp; omega
+        have hne2 : (Fin.cast hDcard.symm k).val ≠ m := by simp; omega
+        change (if (Fin.cast hDcard.symm k).val = m + 1 then sd.c
+          else if (Fin.cast hDcard.symm k).val = m then sd.c₂
+          else (0, (Fin.cast hDcard.symm k).val)).1 = 0
         rw [ite_false_eq hne1, ite_false_eq hne2]⟩
   left_inv := by
     rintro ⟨T, hT⟩; apply Subtype.ext; apply DFunLike.ext; intro u; dsimp only
@@ -373,10 +383,11 @@ private noncomputable def twoLastTrivialEquivIntermediate {m : ℕ} (lam : (m + 
     have hDcard : D.card = m + 2 := YoungDiagram.card_ofPartition lam
     have hDpos : 0 < D.card := by omega
     let res := toIntermediatePartition lam T hT
-    let sd := mkTwoLastSplitData hDcard (YoungDiagram.card_ofPartition res.1) res.2.1 res.2.2
+    let sd := mkTwoLastSplitData hDcard
+        (YoungDiagram.card_ofPartition res.val) res.property.1 res.property.2
     have huniq := (YoungDiagram.le_iff_existsUnique_corner_erase
-      (by rw [hDcard, YoungDiagram.card_ofPartition])).mp res.2.2
-    have hν_eq : YoungDiagram.ofPartition res.1 = D.erase (T.maxCell hDpos) :=
+      (by rw [hDcard, YoungDiagram.card_ofPartition])).mp res.property.2
+    have hν_eq : YoungDiagram.ofPartition res.val = D.erase (T.maxCell hDpos) :=
       YoungDiagram.ofPartition_toPartition (by
         have hc := (T.isCorner_maxCell (μ := YoungDiagram.ofPartition lam) hDpos).card_erase
         rw [YoungDiagram.card_ofPartition] at hc; omega)
@@ -384,38 +395,38 @@ private noncomputable def twoLastTrivialEquivIntermediate {m : ℕ} (lam : (m + 
       huniq.unique ⟨YoungDiagram.mem_corners.mpr sd.hc, sd.hE⟩
         ⟨YoungDiagram.mem_corners.mpr (T.isCorner_maxCell hDpos), hν_eq⟩
     apply Fin.ext
-    change (if u.1 = sd.c then m + 1 else if u.1 = sd.c₂ then m else u.1.2) = (T u).1
+    change (if u.val = sd.c then m + 1 else if u.val = sd.c₂ then m else u.val.2) = (T u).val
     simp only [hsd_c]
-    by_cases huc : u.1 = T.maxCell hDpos
+    by_cases huc : u.val = T.maxCell hDpos
     · rw [ite_true_eq huc, show u = ⟨T.maxCell hDpos, (T.isCorner_maxCell hDpos).mem⟩ from
         Subtype.ext huc]
       have hmc := T.apply_maxCell hDpos; omega
     · rw [ite_false_eq huc]
-      by_cases huc₂ : u.1 = sd.c₂
+      by_cases huc₂ : u.val = sd.c₂
       · rw [ite_true_eq huc₂, show u = ⟨sd.c₂, sd.hc₂D⟩ from Subtype.ext huc₂]
-        have hlt1 : (T ⟨sd.c₂, sd.hc₂D⟩).1 ≠ m + 1 := fun h ↦ by
+        have hlt1 : (T ⟨sd.c₂, sd.hc₂D⟩).val ≠ m + 1 := fun h ↦ by
           have hmc := T.apply_maxCell hDpos
           have heq := T.injective (Fin.ext (by omega :
-            (T ⟨sd.c₂, sd.hc₂D⟩).1 = (T ⟨T.maxCell hDpos, (T.isCorner_maxCell hDpos).mem⟩).1))
+            (T ⟨sd.c₂, sd.hc₂D⟩).val = (T ⟨T.maxCell hDpos, (T.isCorner_maxCell hDpos).mem⟩).val))
           exact sd.hc₂ne (hsd_c ▸ congrArg Subtype.val heq)
-        have hlt2 : ¬ (T ⟨sd.c₂, sd.hc₂D⟩).1 < m := fun h ↦ by
-          obtain ⟨hjD, hjval⟩ := row_zero_of_isTwoLastTrivial lam hT (T ⟨sd.c₂, sd.hc₂D⟩).1 h
-          have hc2_eq : sd.c₂ = (0, (T ⟨sd.c₂, sd.hc₂D⟩).1) :=
+        have hlt2 : ¬ (T ⟨sd.c₂, sd.hc₂D⟩).val < m := fun h ↦ by
+          obtain ⟨hjD, hjval⟩ := row_zero_of_isTwoLastTrivial lam hT (T ⟨sd.c₂, sd.hc₂D⟩).val h
+          have hc2_eq : sd.c₂ = (0, (T ⟨sd.c₂, sd.hc₂D⟩).val) :=
             (congrArg Subtype.val (T.injective (Fin.ext hjval))).symm
-          have hc2I : (0, (T ⟨sd.c₂, sd.hc₂D⟩).1) ∈ YoungDiagram.ofPartition (indiscrete m) :=
+          have hc2I : (0, (T ⟨sd.c₂, sd.hc₂D⟩).val) ∈ YoungDiagram.ofPartition (indiscrete m) :=
             mem_ofPartition_indiscrete_iff.mpr ⟨rfl, h⟩
           rw [← hc2_eq] at hc2I; exact sd.hc₂notI hc2I
         have hlt3 := (T ⟨sd.c₂, sd.hc₂D⟩).isLt.trans_eq (YoungDiagram.card_ofPartition lam)
         omega
       · rw [ite_false_eq huc₂]
-        have huI : u.1 ∈ YoungDiagram.ofPartition (indiscrete m) := by
-          rcases sd.hcases u.1 u.2 with h | h | h
+        have huI : u.val ∈ YoungDiagram.ofPartition (indiscrete m) := by
+          rcases sd.hcases u.val u.property with h | h | h
           · exact absurd (h.trans hsd_c) huc
           · exact absurd h huc₂
           · exact h
         obtain ⟨hu0, huj⟩ := mem_ofPartition_indiscrete_iff.mp huI
-        obtain ⟨hjD, hjval⟩ := row_zero_of_isTwoLastTrivial lam hT u.1.2 huj
-        rw [show u = ⟨(0, u.1.2), hjD⟩ from Subtype.ext (Prod.ext hu0 rfl), hjval]
+        obtain ⟨hjD, hjval⟩ := row_zero_of_isTwoLastTrivial lam hT u.val.2 huj
+        rw [show u = ⟨(0, u.val.2), hjD⟩ from Subtype.ext (Prod.ext hu0 rfl), hjval]
   right_inv := by
     rintro ⟨ν, h1, h2⟩; apply Subtype.ext; apply YoungDiagram.ofPartition_injective
     dsimp only [toIntermediatePartition]
@@ -428,7 +439,7 @@ private noncomputable def twoLastTrivialEquivIntermediate {m : ℕ} (lam : (m + 
       have := (S.isCorner_maxCell hDpos).card_erase; omega
     rw [YoungDiagram.ofPartition_toPartition hcard1]
     have hmax : S.maxCell hDpos = sd.c := by
-      have hval : (S ⟨sd.c, sd.hc.mem⟩).1 = m + 1 := by
+      have hval : (S ⟨sd.c, sd.hc.mem⟩).val = m + 1 := by
         dsimp only [S, twoLastTrivialTableau]; exact ite_true_eq rfl
       have hmc := S.apply_maxCell hDpos
       have hinj : (⟨sd.c, sd.hc.mem⟩ : ↥D.cells) =
@@ -454,39 +465,40 @@ private theorem subgroupTrivialProjector_spechtUnitaryRep_eq_zero_of_not_isTwoLa
   obtain ⟨k, hklt, hkrow⟩ := hnot
   have hDcard : D.card = n := YoungDiagram.card_ofPartition lam
   have hmD : ∀ m, m < n → m < D.card := fun _ hm ↦ by omega
-  let Q : ℕ → Prop := fun m ↦ ∃ hm : m < n, (T'.toTableau.symm ⟨m, hmD m hm⟩).1.1 ≠ 0
-  have hk_cast : (⟨k.1, hmD k.1 k.isLt⟩ : Fin D.card) = Fin.cast hDcard.symm k := Fin.ext rfl
-  have hQex : ∃ m, Q m := ⟨k.1, k.isLt, by rwa [hk_cast]⟩
+  let Q : ℕ → Prop := fun m ↦ ∃ hm : m < n, (T'.toTableau.symm ⟨m, hmD m hm⟩).val.1 ≠ 0
+  have hk_cast : (⟨k.val, hmD k.val k.isLt⟩ : Fin D.card) = Fin.cast hDcard.symm k := Fin.ext rfl
+  have hQex : ∃ m, Q m := ⟨k.val, k.isLt, by rwa [hk_cast]⟩
   let k₀ := Nat.find hQex
   have hk₀_spec : Q k₀ := Nat.find_spec hQex
   have hk₀_min : ∀ m < k₀, ¬ Q m := fun m hm ↦ Nat.find_min hQex hm
-  have hk₀_le : k₀ ≤ k.1 := Nat.find_min' hQex ⟨k.isLt, by rwa [hk_cast]⟩
+  have hk₀_le : k₀ ≤ k.val := Nat.find_min' hQex ⟨k.isLt, by rwa [hk_cast]⟩
   let c : ↥D.cells := T'.toTableau.symm ⟨k₀, hmD k₀ hk₀_spec.1⟩
-  have hTc : (T' c).1 = k₀ :=
+  have hTc : (T' c).val = k₀ :=
     congrArg Fin.val (T'.toTableau.apply_symm_apply ⟨k₀, hmD k₀ hk₀_spec.1⟩)
-  have hmin_step : ∀ u : ↥D.cells, (T' u).1 < k₀ → u.1.1 = 0 := fun u hu ↦ by
+  have hmin_step : ∀ u : ↥D.cells, (T' u).val < k₀ → u.val.1 = 0 := fun u hu ↦ by
     by_contra hnz
-    have hlt_n : (T' u).1 < n := lt_trans hu hk₀_spec.1
-    let mFin : Fin D.card := ⟨(T' u).1, hmD (T' u).1 hlt_n⟩
+    have hlt_n : (T' u).val < n := lt_trans hu hk₀_spec.1
+    let mFin : Fin D.card := ⟨(T' u).val, hmD (T' u).val hlt_n⟩
     have hsymm : T'.toTableau.symm mFin = u := T'.toTableau.symm_apply_eq.mpr (Fin.ext rfl)
-    exact hk₀_min (T' u).1 hu ⟨hlt_n, by rwa [hsymm]⟩
-  have hc_row : c.1.1 = 1 := by
-    have hpos : 1 ≤ c.1.1 := Nat.one_le_iff_ne_zero.mpr hk₀_spec.2
+    exact hk₀_min (T' u).val hu ⟨hlt_n, by rwa [hsymm]⟩
+  have hc_row : c.val.1 = 1 := by
+    have hpos : 1 ≤ c.val.1 := Nat.one_le_iff_ne_zero.mpr hk₀_spec.2
     by_contra hne1
-    have hc'D : (c.1.1 - 1, c.1.2) ∈ D := D.up_left_mem (by omega : c.1.1 - 1 ≤ c.1.1) le_rfl c.2
-    have h0 := hmin_step ⟨(c.1.1 - 1, c.1.2), hc'D⟩
-      (hTc ▸ T'.col_strict (by omega : c.1.1 - 1 < c.1.1) c.2)
+    have hc'D : (c.val.1 - 1, c.val.2) ∈ D :=
+        D.up_left_mem (by omega : c.val.1 - 1 ≤ c.val.1) le_rfl c.property
+    have h0 := hmin_step ⟨(c.val.1 - 1, c.val.2), hc'D⟩
+      (hTc ▸ T'.col_strict (by omega : c.val.1 - 1 < c.val.1) c.property)
     dsimp only at h0; omega
-  have hc_col : c.1.2 = 0 := by
+  have hc_col : c.val.2 = 0 := by
     by_contra hne0
-    have hc''D : (c.1.1, c.1.2 - 1) ∈ D :=
-      D.up_left_mem le_rfl (by omega : c.1.2 - 1 ≤ c.1.2) c.2
-    have h0 := hmin_step ⟨(c.1.1, c.1.2 - 1), hc''D⟩
-      (hTc ▸ T'.row_strict (by omega : c.1.2 - 1 < c.1.2) c.2)
+    have hc''D : (c.val.1, c.val.2 - 1) ∈ D :=
+      D.up_left_mem le_rfl (by omega : c.val.2 - 1 ≤ c.val.2) c.property
+    have h0 := hmin_step ⟨(c.val.1, c.val.2 - 1), hc''D⟩
+      (hTc ▸ T'.row_strict (by omega : c.val.2 - 1 < c.val.2) c.property)
     dsimp only at h0; omega
   let k₀Fin : Fin n := ⟨k₀, hk₀_spec.1⟩
   have hJM := spechtUnitaryRep_asAlgebraHom_jucysMurphy_basisFun lam T' k₀Fin
-  have hcell_eq : (T'.toTableau.symm (Fin.cast hDcard.symm k₀Fin)).1 = (1, 0) := by
+  have hcell_eq : (T'.toTableau.symm (Fin.cast hDcard.symm k₀Fin)).val = (1, 0) := by
     rw [show Fin.cast hDcard.symm k₀Fin = ⟨k₀, hDcard ▸ hk₀_spec.1⟩ from Fin.ext rfl]
     exact Prod.ext hc_row hc_col
   rw [hcell_eq, show (YoungDiagram.cellContent (1, 0) : ℂ) = -1 by
@@ -497,7 +509,7 @@ private theorem subgroupTrivialProjector_spechtUnitaryRep_eq_zero_of_not_isTwoLa
       P (ρ.asAlgebraHom (MonoidAlgebra.single (Equiv.swap i k₀Fin) (1 : ℂ)) (b T')) =
         P (b T') := fun i hi ↦ by
     rw [Representation.asAlgebraHom_single, one_smul]
-    have hilt : i.1 < k₀ := Fin.lt_def.mp (Finset.mem_filter.mp hi).2
+    have hilt : i.val < k₀ := Fin.lt_def.mp (Finset.mem_filter.mp hi).2
     have hmemH : Equiv.swap i k₀Fin ∈ H :=
       (Equiv.Perm.mem_finTwoLastStabilizer_iff_of_two_le hn).mpr
         ⟨Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega)
@@ -535,8 +547,8 @@ theorem subgroupTrivialProjector_spechtUnitaryRep_basisFun {n : ℕ} (lam : n.Pa
   · have hT : T.IsTwoLastTrivial := fun k hk ↦ by omega
     rw [ite_true_eq hT]
     refine (Representation.subgroupTrivialProjector_apply_eq_self_iff ρ H (b T)).mpr fun h ↦ ?_
-    have hh1 : h.1 = 1 := Equiv.Perm.ext fun x ↦
-      Fin.ext (by have := x.isLt; have := (h.1 x).isLt; omega)
+    have hh1 : h.val = 1 := Equiv.Perm.ext fun x ↦
+      Fin.ext (by have := x.isLt; have := (h.val x).isLt; omega)
     rw [hh1, map_one, Module.End.one_eq_id, LinearMap.id_apply]
   · by_cases hT : T.IsTwoLastTrivial
     · rw [ite_true_eq hT]
@@ -545,7 +557,7 @@ theorem subgroupTrivialProjector_spechtUnitaryRep_basisFun {n : ℕ} (lam : n.Pa
         (Representation.isSymmetricProjection_subgroupTrivialProjector ρ H
           (spechtUnitaryRep_isUnitary lam)).isSymmetric
       let W : Submodule ℂ E :=
-        Submodule.span ℂ (Set.range fun T' : {T' : κ // T'.IsTwoLastTrivial} ↦ b T'.1)
+        Submodule.span ℂ (Set.range fun T' : {T' : κ // T'.IsTwoLastTrivial} ↦ b T'.val)
       have hrange_le : LinearMap.range P ≤ W := by
         rintro y ⟨x, rfl⟩; rw [← b.sum_repr' (P x)]
         refine Submodule.sum_mem W fun T' _ ↦ ?_
@@ -574,23 +586,23 @@ theorem subgroupTrivialProjector_spechtUnitaryRep_basisFun {n : ℕ} (lam : n.Pa
           ext y; simp only [Representation.mem_invariants]
           refine ⟨fun hy σ ↦ ?_, fun hy h ↦ ?_⟩
           · change ρ (hom σ) y = y; rw [← hsub_apply σ]; exact hy (eH σ)
-          · change ρ h.1 y = y
-            have hh : h.1 = (eH (eH.symm h)).1 := by simp
+          · change ρ h.val y = y
+            have hh : h.val = (eH (eH.symm h)).val := by simp
             rw [hh, hsub_apply]; exact hy (eH.symm h)
         rw [hcomp_eq]
         obtain ⟨eℂ⟩ := nonempty_equiv_spechtUnitaryRep lam
         let eInv : Representation.invariants (ρ.comp hom) ≃ₗ[ℂ]
             Representation.invariants ((spechtModuleℂ lam).ρ.comp hom) :=
-          { toFun := fun x ↦ ⟨eℂ x.1, fun σ ↦
-              (LinearMap.congr_fun (eℂ.isIntertwining' (hom σ)).symm x.1).trans
-                (congrArg eℂ (x.2 σ))⟩
-            invFun := fun y ↦ ⟨eℂ.symm y.1, fun σ ↦
-              (LinearMap.congr_fun (eℂ.symm.isIntertwining' (hom σ)).symm y.1).trans
-                (congrArg eℂ.symm (y.2 σ))⟩
-            left_inv := fun x ↦ Subtype.ext (eℂ.symm_apply_apply x.1)
-            right_inv := fun y ↦ Subtype.ext (eℂ.apply_symm_apply y.1)
-            map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add eℂ x₁.1 x₂.1)
-            map_smul' := fun r x ↦ Subtype.ext (map_smul eℂ r x.1) }
+          { toFun := fun x ↦ ⟨eℂ x.val, fun σ ↦
+              (LinearMap.congr_fun (eℂ.isIntertwining' (hom σ)).symm x.val).trans
+                (congrArg eℂ (x.property σ))⟩
+            invFun := fun y ↦ ⟨eℂ.symm y.val, fun σ ↦
+              (LinearMap.congr_fun (eℂ.symm.isIntertwining' (hom σ)).symm y.val).trans
+                (congrArg eℂ.symm (y.property σ))⟩
+            left_inv := fun x ↦ Subtype.ext (eℂ.symm_apply_apply x.val)
+            right_inv := fun y ↦ Subtype.ext (eℂ.apply_symm_apply y.val)
+            map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add eℂ x₁.val x₂.val)
+            map_smul' := fun r x ↦ Subtype.ext (map_smul eℂ r x.val) }
         rw [eInv.finrank_eq]
         let X : FDRep ℂ (Equiv.Perm (Fin m)) :=
           (Action.res (FGModuleCat ℂ) hom).obj (spechtModuleℂ lam)
@@ -619,12 +631,12 @@ theorem subgroupTrivialProjector_spechtUnitaryRep_basisFun {n : ℕ} (lam : n.Pa
               rw [LinearMap.comp_apply, LinearMap.comp_apply, hTriv_act σ (b₀ 0)] at h1
               exact h1.symm⟩
             invFun := fun y ↦
-              { toFun := fun u ↦ b₀.repr u 0 • y.1
+              { toFun := fun u ↦ b₀.repr u 0 • y.val
                 map_add' := fun u₁ u₂ ↦ by simp [add_smul]
                 map_smul' := fun r u ↦ by simp [smul_smul]
                 isIntertwining' := fun σ ↦ LinearMap.ext fun u ↦ by
                   simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
-                  rw [hTriv_act σ u, map_smul, y.2 σ] }
+                  rw [hTriv_act σ u, map_smul, y.property σ] }
             left_inv := fun f ↦ Representation.IntertwiningMap.ext (LinearMap.ext fun u ↦ by
               have hu : b₀.repr u 0 • b₀ 0 = u := by simpa [Fin.sum_univ_one] using b₀.sum_repr u
               change b₀.repr u 0 • f (b₀ 0) = f u; rw [← map_smul, hu])
@@ -711,7 +723,7 @@ otherwise. -/
 theorem twoLastAvg_spechtUnitaryRep_basisFun {n : ℕ} (lam : n.Partition)
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) :
     ((Fintype.card (Equiv.Perm.finTwoLastStabilizer n) : ℂ)⁻¹ •
-      ∑ h : Equiv.Perm.finTwoLastStabilizer n, lam.spechtUnitaryRep h.1)
+      ∑ h : Equiv.Perm.finTwoLastStabilizer n, lam.spechtUnitaryRep h.val)
       (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T) =
     if T.IsTwoLastTrivial then
       EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T
@@ -727,7 +739,7 @@ otherwise. -/
 theorem twoLastAvg_spechtOrthogonalRep_basisFun {n : ℕ} (lam : n.Partition)
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) :
     ((Fintype.card (Equiv.Perm.finTwoLastStabilizer n) : ℝ)⁻¹ •
-      ∑ h : Equiv.Perm.finTwoLastStabilizer n, spechtOrthogonalRep lam h.1)
+      ∑ h : Equiv.Perm.finTwoLastStabilizer n, spechtOrthogonalRep lam h.val)
       (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T) =
     if T.IsTwoLastTrivial then
       EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℝ T
@@ -740,12 +752,12 @@ theorem twoLastAvg_spechtOrthogonalRep_basisFun {n : ℕ} (lam : n.Partition)
   rw [bℝ.repr_apply_apply, bℝ.repr_apply_apply]
   have hℂ := congrArg (fun v ↦ ⟪bℂ T', v⟫_ℂ) (twoLastAvg_spechtUnitaryRep_basisFun lam T)
   have hlhs : ((⟪bℝ T', ((Fintype.card H : ℝ)⁻¹ •
-      ∑ h : H, spechtOrthogonalRep lam h.1) (bℝ T)⟫_ℝ : ℝ) : ℂ) =
-      ⟪bℂ T', ((Fintype.card H : ℂ)⁻¹ • ∑ h : H, lam.spechtUnitaryRep h.1) (bℂ T)⟫_ℂ := by
+      ∑ h : H, spechtOrthogonalRep lam h.val) (bℝ T)⟫_ℝ : ℝ) : ℂ) =
+      ⟪bℂ T', ((Fintype.card H : ℂ)⁻¹ • ∑ h : H, lam.spechtUnitaryRep h.val) (bℂ T)⟫_ℂ := by
     simp only [LinearMap.smul_apply, LinearMap.sum_apply, inner_smul_right, inner_sum,
       Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_sum]
     congr 1; refine Finset.sum_congr rfl fun h _ ↦ ?_
-    have hm := toMatrix_spechtUnitaryRep lam h.1 T' T
+    have hm := toMatrix_spechtUnitaryRep lam h.val T' T
     rwa [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, bℂ.coe_toBasis, bℝ.coe_toBasis,
       bℂ.coe_toBasis_repr_apply, bℝ.coe_toBasis_repr_apply, bℂ.repr_apply_apply,
       bℝ.repr_apply_apply, eq_comm] at hm
@@ -778,7 +790,7 @@ theorem mem_twoLastActiveSet_iff {n : ℕ} {lam : n.Partition} :
 
 private theorem rowLen_one_indiscrete (n : ℕ) :
     (YoungDiagram.ofPartition (indiscrete n)).rowLen 1 = 0 :=
-  YoungDiagram.rowLen_eq_zero_of_colLen_le (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
+  YoungDiagram.rowLen_eq_zero_iff.mpr (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
 
 /-- For `2 ≤ n`, `(n) ≠ (n - 1, 1)`. -/
 theorem indiscrete_ne_hookPartition_one {n : ℕ} (hn : 2 ≤ n) :
@@ -858,8 +870,8 @@ private theorem twoRow_partition_ext {d : ℕ} {p q : d.Partition}
   rcases r with _ | _ | r
   · omega
   · exact hr1
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hp.trans (by omega)),
-      YoungDiagram.rowLen_eq_zero_of_colLen_le (hq.trans (by omega))]
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hp.trans (by omega)),
+      YoungDiagram.rowLen_eq_zero_iff.mpr (hq.trans (by omega))]
 
 private theorem threeRow_partition_ext {d : ℕ} {p q : d.Partition}
     (hp : (YoungDiagram.ofPartition p).colLen 0 ≤ 3)
@@ -881,8 +893,8 @@ private theorem threeRow_partition_ext {d : ℕ} {p q : d.Partition}
   · exact hr0
   · exact hr1
   · change (YoungDiagram.ofPartition p).rowLen 2 = (YoungDiagram.ofPartition q).rowLen 2; omega
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hp.trans (by omega)),
-      YoungDiagram.rowLen_eq_zero_of_colLen_le (hq.trans (by omega))]
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hp.trans (by omega)),
+      YoungDiagram.rowLen_eq_zero_iff.mpr (hq.trans (by omega))]
 
 private theorem colLen_le_of_rowZero_and_card {D : YoungDiagram} {r k : ℕ}
     (hr : r ≤ D.rowLen 0) (hcard : D.card < r + k) : D.colLen 0 ≤ k := by
@@ -920,7 +932,7 @@ private theorem ofPartition_indiscrete_add_two_le_iff (m : ℕ) (ν : (m + 3).Pa
     rcases (by omega : E.rowLen 1 = 0 ∨ E.rowLen 1 = 1) with h0 | h1
     · exact .inl (twoRow_partition_ext hcol
         ((YoungDiagram.colLen_ofPartition_indiscrete_le_one (m + 3)).trans (by omega))
-        (by rw [h0, YoungDiagram.rowLen_eq_zero_of_colLen_le
+        (by rw [h0, YoungDiagram.rowLen_eq_zero_iff.mpr
           (YoungDiagram.colLen_ofPartition_indiscrete_le_one (m + 3))]))
     · exact .inr (twoRow_partition_ext hcol
         (by rw [colLen_zero_ofPartition_hookPartition (by omega)])
@@ -1245,7 +1257,7 @@ $f : S_n \to \mathbb{C}$ is right-invariant under `Equiv.Perm.finTwoLastStabiliz
 $\widehat{f}_{\mathrm{norm}}(\rho_\lambda)(e_T) = 0$ whenever `¬ T.IsTwoLastTrivial`. -/
 theorem normalizedFourierTransform_spechtUnitaryRep_apply_eq_zero_of_not_isTwoLastTrivial
     {n : ℕ} (lam : n.Partition) (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ)
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ)
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (hT : ¬ T.IsTwoLastTrivial) :
     Representation.normalizedFourierTransform f lam.spechtUnitaryRep
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T) =
@@ -1259,7 +1271,7 @@ $f : S_n \to \mathbb{C}$ is right-invariant under `Equiv.Perm.finTwoLastStabiliz
 `T₂` of $\widehat{f}_{\mathrm{norm}}(\rho_\lambda)$ vanishes whenever `¬ T₂.IsTwoLastTrivial`. -/
 theorem toMatrix_normalizedFourierTransform_spechtUnitaryRep_eq_zero_of_not_isTwoLastTrivial
     {n : ℕ} (lam : n.Partition) (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ)
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ)
     (T₁ T₂ : StandardYoungTableau (YoungDiagram.ofPartition lam)) (hT₂ : ¬ T₂.IsTwoLastTrivial) :
     LinearMap.toMatrix
       (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ).toBasis
@@ -1276,7 +1288,7 @@ $\widehat{f}_{\mathrm{norm}}(\rho_\lambda) = 0$ for `lam ∉ Nat.Partition.twoLa
 theorem normalizedFourierTransform_spechtUnitaryRep_eq_zero_of_not_mem_twoLastActiveSet
     {n : ℕ} (hn : 4 ≤ n) (lam : n.Partition) (hlam : lam ∉ twoLastActiveSet n)
     (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ) :
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ) :
     Representation.normalizedFourierTransform f lam.spechtUnitaryRep = 0 := by
   rw [← Representation.normalizedFourierTransform_comp_subgroupTrivialProjector_eq_self
     (Equiv.Perm.finTwoLastStabilizer n) hf lam.spechtUnitaryRep,
@@ -1295,7 +1307,7 @@ $f : S_n \to \mathbb{C}$ is right-invariant under `Equiv.Perm.finTwoLastStabiliz
 $\widehat{f}(\rho_\lambda)(e_T) = 0$ whenever `¬ T.IsTwoLastTrivial`. -/
 theorem spechtUnitaryRep_fourier_apply_basisFun_eq_zero_of_not_isTwoLastTrivial
     {n : ℕ} (lam : n.Partition) (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ)
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ)
     (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) (hT : ¬ T.IsTwoLastTrivial) :
     fourierTransform f lam.spechtUnitaryRep
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T) =
@@ -1309,7 +1321,7 @@ $f : S_n \to \mathbb{C}$ is right-invariant under `Equiv.Perm.finTwoLastStabiliz
 `T₂` of $\widehat{f}(\rho_\lambda)$ vanishes whenever `¬ T₂.IsTwoLastTrivial`. -/
 theorem toMatrix_fourierTransform_spechtUnitaryRep_eq_zero_of_not_isTwoLastTrivial
     {n : ℕ} (lam : n.Partition) (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ)
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ)
     (T₁ T₂ : StandardYoungTableau (YoungDiagram.ofPartition lam)) (hT₂ : ¬ T₂.IsTwoLastTrivial) :
     LinearMap.toMatrix
       (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ).toBasis
@@ -1325,7 +1337,7 @@ $\widehat{f}(\rho_\lambda) = 0$ for every partition `lam ∉ Nat.Partition.twoLa
 theorem spechtUnitaryRep_fourier_eq_zero_of_not_mem_twoLastActiveSet
     {n : ℕ} (hn : 4 ≤ n) (lam : n.Partition) (hlam : lam ∉ twoLastActiveSet n)
     (f : Equiv.Perm (Fin n) → ℂ)
-    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.1) = f σ) :
+    (hf : ∀ (σ : Equiv.Perm (Fin n)) (h : Equiv.Perm.finTwoLastStabilizer n), f (σ * h.val) = f σ) :
     fourierTransform f lam.spechtUnitaryRep = 0 := by
   rw [fourierTransform_eq_card_smul_normalizedFourierTransform,
     normalizedFourierTransform_spechtUnitaryRep_eq_zero_of_not_mem_twoLastActiveSet hn lam hlam f

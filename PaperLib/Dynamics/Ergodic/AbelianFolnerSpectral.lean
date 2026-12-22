@@ -69,6 +69,12 @@ Koopman--von Neumann correlation decay along discrete Følner sequences of abeli
 - `MeasureTheory.tendsto_folnerAvg_norm_inner_eq_zero_of_ortho_eigenfunction`,
   `MeasureTheory.exists_nontrivial_isGroupEigenfunction_folnerAvg_eq_one`,
   `MeasureTheory.exists_nontrivial_ergodicVAdd_isFolnerGeneric`.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 @[expose] public section
@@ -720,21 +726,21 @@ theorem exists_subseq_ae_isFolnerGeneric {Γ Y : Type*} [AddCommGroup Γ]
   have hdense : DenseRange D := TopologicalSpace.denseRange_denseSeq C(Y, ℝ)
   let step : ∀ (k : ℕ) (σ : { s : ℕ → ℕ // StrictMono s }),
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
-        ∀ᵐ y ∂ν, Tendsto (fun i ↦ folnerSumAvg ((Φ ∘ σ.1) (ψ i)) (fun γ ↦ D k (γ +ᵥ y)))
+        ∀ᵐ y ∂ν, Tendsto (fun i ↦ folnerSumAvg ((Φ ∘ σ.val) (ψ i)) (fun γ ↦ D k (γ +ᵥ y)))
           atTop (𝓝 (∫ x, D k x ∂ν)) :=
-    fun k σ ↦ exists_subseq_ae_tendsto_single ν (hΦ.comp σ.2) (D k)
+    fun k σ ↦ exists_subseq_ae_tendsto_single ν (hΦ.comp σ.property) (D k)
   let nextSub (k : ℕ) (σ : { s : ℕ → ℕ // StrictMono s }) : { s : ℕ → ℕ // StrictMono s } :=
-    ⟨σ.1 ∘ (step k σ).choose, σ.2.comp (step k σ).choose_spec.1⟩
+    ⟨σ.val ∘ (step k σ).choose, σ.property.comp (step k σ).choose_spec.1⟩
   let stage : ℕ → { s : ℕ → ℕ // StrictMono s } :=
     fun k ↦ Nat.rec (nextSub 0 ⟨id, strictMono_id⟩) (fun m prev ↦ nextSub (m + 1) prev) k
   have hstage_ae : ∀ k : ℕ, ∀ᵐ y ∂ν,
-      Tendsto (fun i ↦ folnerSumAvg (Φ ((stage k).1 i)) (fun γ ↦ D k (γ +ᵥ y)))
+      Tendsto (fun i ↦ folnerSumAvg (Φ ((stage k).val i)) (fun γ ↦ D k (γ +ᵥ y)))
         atTop (𝓝 (∫ x, D k x ∂ν)) := fun k ↦ by
     cases k with
     | zero => exact (step 0 ⟨id, strictMono_id⟩).choose_spec.2
     | succ m => exact (step (m + 1) (stage m)).choose_spec.2
   have hstage_tail : ∀ k d : ℕ, ∃ ρ : ℕ → ℕ, StrictMono ρ ∧
-      (stage (k + d)).1 = (stage k).1 ∘ ρ := by
+      (stage (k + d)).val = (stage k).val ∘ ρ := by
     intro k d
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
@@ -743,21 +749,21 @@ theorem exists_subseq_ae_isFolnerGeneric {Γ Y : Type*} [AddCommGroup Γ]
       let ψ := (step (k + d + 1) (stage (k + d))).choose
       have hψ : StrictMono ψ := (step (k + d + 1) (stage (k + d))).choose_spec.1
       refine ⟨ρ ∘ ψ, hρ.comp hψ, ?_⟩
-      change (stage (k + d)).1 ∘ ψ = (stage k).1 ∘ (ρ ∘ ψ)
+      change (stage (k + d)).val ∘ ψ = (stage k).val ∘ (ρ ∘ ψ)
       rw [heq]; rfl
-  let φ : ℕ → ℕ := fun n ↦ (stage n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (stage n).val n
   have hφ : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦ by
     let ψ := (step (n + 1) (stage n)).choose
     have hψ : StrictMono ψ := (step (n + 1) (stage n)).choose_spec.1
-    change (stage n).1 n < (stage n).1 (ψ (n + 1))
-    exact (stage n).2 (Nat.lt_succ_self n |>.trans_le (hψ.id_le (n + 1)))
+    change (stage n).val n < (stage n).val (ψ (n + 1))
+    exact (stage n).property (Nat.lt_succ_self n |>.trans_le (hψ.id_le (n + 1)))
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [ae_all_iff.mpr hstage_ae] with y hy
   intro f
   have hD_diag : ∀ k : ℕ,
       Tendsto (fun n ↦ folnerSumAvg (Φ (φ n)) (fun γ ↦ D k (γ +ᵥ y)))
         atTop (𝓝 (∫ x, D k x ∂ν)) := fun k ↦ by
-    have htail : ∀ d : ℕ, ∃ m ≥ k + d, φ (k + d) = (stage k).1 m := fun d ↦ by
+    have htail : ∀ d : ℕ, ∃ m ≥ k + d, φ (k + d) = (stage k).val m := fun d ↦ by
       rcases hstage_tail k d with ⟨ρ, hρ, heq⟩
       exact ⟨ρ (k + d), hρ.id_le (k + d), congrFun heq (k + d)⟩
     choose idx hidx_ge hidx_eq using htail
@@ -858,7 +864,7 @@ private noncomputable def conjHilbertBasis {Y ι : Type*} [MeasurableSpace Y] {�
     intro x hx
     rw [Submodule.mem_orthogonal] at hx
     have hrepr : b.repr (conjLpCLM μ x) = 0 := lp.ext <| funext fun i ↦ by
-      rw [b.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+      rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
       have hi := hx (conjLpCLM μ (b i)) (Submodule.subset_span ⟨i, rfl⟩)
       have h1 := inner_conjLpCLM μ (b i) (conjLpCLM μ x)
       rw [conjLpCLM_involutive, hi] at h1
@@ -870,7 +876,8 @@ private noncomputable def kernelOp {Y : Type*} [MeasurableSpace Y] {μ : Measure
     (K : Lp ℂ 2 (μ.prod μ)) : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ :=
   let H := Lp ℂ 2 μ
   let L₁ : H →L[ℂ] StrongDual ℂ H :=
-    (ContinuousLinearMap.compL ℂ H (Lp ℂ 2 (μ.prod μ)) ℂ (innerSL ℂ K)).comp Lp.prodMulL.flip
+    (ContinuousLinearMap.compL ℂ H (Lp ℂ 2 (μ.prod μ)) ℂ (innerSL ℂ K)).comp
+      (Lp.prodMulL ℂ).flip
   ((InnerProductSpace.toDual ℂ H).symm : StrongDual ℂ H →SL[starRingEnd ℂ] H).comp
     (L₁.comp (conjLpCLM μ))
 
@@ -888,7 +895,7 @@ private lemma isCompactOperator_kernelOp {Y : Type*} [MeasurableSpace Y] {μ : M
   have henergy : (kernelOp K).hilbertSchmidtEnergy b = ‖K‖ₑ ^ 2 := by
     rw [(kernelOp K).hilbertSchmidtEnergy_eq_tsum_tsum b b, _root_.tsum_comm,
       ← _root_.tsum_prod' (f := fun p : ι × ι ↦ ‖⟪b p.1, kernelOp K (b p.2)⟫_ℂ‖ₑ ^ 2),
-      ← B.tsum_enorm_sq_inner K]
+      ← B.tsum_eNorm_inner_sq K]
     refine tsum_congr fun p ↦ ?_
     congr 1
     rw [← ofReal_norm, ← ofReal_norm, norm_inner_symm, inner_kernelOp, norm_inner_symm]

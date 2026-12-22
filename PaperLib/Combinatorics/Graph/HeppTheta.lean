@@ -27,6 +27,11 @@ connectedness, cyclomatic number `2`, edge-deletion reduction to `cyclicMultigra
 polynomial ratio formula `Graph.heppBound_thetaGraph_poly`, the 3-edge banana evaluation
 `Graph.heppBound_banana_three`, and the sharpness example
 `Graph.heppBound_union_ne_mul_of_not_subsingleton` for vertex-subsingleton factorization.
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,8 +359,9 @@ private def thetaDeleteAInducedIsoCycle (a b c : ℕ) [NeZero a] [NeZero b] [NeZ
     Function.LeftInverse.injective (finToThetaVbc_thetaVbcToFin a b c)
   refine
     { vertexEquiv :=
-        { toFun := fun x ↦ ⟨thetaVbcToFin ⟨x.1, hxK.mp x.2⟩, by simp⟩
-          invFun := fun y ↦ ⟨(finToThetaVbc a b c y.1).1, hxK.mpr (finToThetaVbc a b c y.1).2⟩
+        { toFun := fun x ↦ ⟨thetaVbcToFin ⟨x.val, hxK.mp x.property⟩, by simp⟩
+          invFun := fun y ↦ ⟨(finToThetaVbc a b c y.val).val, hxK.mpr
+              (finToThetaVbc a b c y.val).property⟩
           left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext
             (congrArg Subtype.val (finToThetaVbc_thetaVbcToFin a b c ⟨x, hxK.mp hx⟩))
           right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (Fin.ext (by
@@ -450,7 +456,7 @@ private theorem heppBound_thetaGraph_deleteEdges_inr_inl (a b c : ℕ) [NeZero a
     ((thetaGraph a b c).deleteEdges {Sum.inr (.inl e)}).heppBound =
       (cyclicMultigraph (a + c)).heppBound := by
   have hiso := (thetaRotateIso a b c).deleteEdgesSingleton ⟨.inr (.inl e), by simp⟩
-  have heq : ((thetaRotateIso a b c).edgeEquiv ⟨.inr (.inl e), by simp⟩).1 = Sum.inl e := rfl
+  have heq : ((thetaRotateIso a b c).edgeEquiv ⟨.inr (.inl e), by simp⟩).val = Sum.inl e := rfl
   rw [heq] at hiso
   rw [hiso.heppBound_eq, heppBound_thetaGraph_deleteEdges_inl b c a e,
     heppBound_cyclicMultigraph (c + a), heppBound_cyclicMultigraph (a + c), Nat.add_comm c a]
@@ -460,7 +466,7 @@ private theorem heppBound_thetaGraph_deleteEdges_inr_inr (a b c : ℕ) [NeZero a
     ((thetaGraph a b c).deleteEdges {Sum.inr (.inr e)}).heppBound =
       (cyclicMultigraph (a + b)).heppBound := by
   have hiso := (thetaRotateIso a b c).deleteEdgesSingleton ⟨.inr (.inr e), by simp⟩
-  have heq : ((thetaRotateIso a b c).edgeEquiv ⟨.inr (.inr e), by simp⟩).1 =
+  have heq : ((thetaRotateIso a b c).edgeEquiv ⟨.inr (.inr e), by simp⟩).val =
       Sum.inr (.inl e) := rfl
   rw [heq] at hiso
   rw [hiso.heppBound_eq, heppBound_thetaGraph_deleteEdges_inr_inl b c a e,

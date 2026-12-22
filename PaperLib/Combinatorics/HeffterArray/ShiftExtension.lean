@@ -29,6 +29,11 @@ cell-disjoint overlays of shifted balanced shiftable arrays:
   `HeffterArray.allowedSupport_diag_zero`, `HeffterArray.allowedSupport_diag_even_add_four`,
   `HeffterArray.allowedSupport_diag_odd_add_four`,
   `HeffterArray.allowedSupport_diag_three_add_six`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,29 +261,29 @@ private lemma blockDiagIdx_add_one {n : ℕ} [NeZero n] [NeZero (n / 2)]
   have hnd2 : n / 2 = m := by omega
   rw [blockDiagIdx_eq_of_even (by omega) ⟨m, hm⟩]
   simp only [Finset.mem_insert, Finset.mem_singleton]
-  have h1n : (1 : Fin n).1 = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
-  have h1m : (1 : Fin (n / 2)).1 = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
-  by_cases hwrap : r.1 + 1 < n
-  · have hcval : (r + 1).1 = r.1 + 1 := by
+  have h1n : (1 : Fin n).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
+  have h1m : (1 : Fin (n / 2)).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
+  by_cases hwrap : r.val + 1 < n
+  · have hcval : (r + 1).val = r.val + 1 := by
       rw [Fin.val_add, h1n, Nat.mod_eq_of_lt hwrap]
-    by_cases hrp : r.1 % 2 = 0
+    by_cases hrp : r.val % 2 = 0
     · left
       ext
       simp only [Fin.val_sub, hcval, Fin.val_zero]
-      have hdiv : (r.1 + 1) / 2 = r.1 / 2 := by omega
+      have hdiv : (r.val + 1) / 2 = r.val / 2 := by omega
       rw [hdiv, Nat.sub_add_cancel (by omega), Nat.mod_self]
     · right
       ext
-      have hdiv : (r.1 + 1) / 2 = r.1 / 2 + 1 := by omega
+      have hdiv : (r.val + 1) / 2 = r.val / 2 + 1 := by omega
       simp only [Fin.val_sub, hcval, hdiv]
-      rw [show (n / 2) - r.1 / 2 + (r.1 / 2 + 1) = (n / 2) + 1 by omega,
+      rw [show (n / 2) - r.val / 2 + (r.val / 2 + 1) = (n / 2) + 1 by omega,
         Nat.add_mod_left, Nat.mod_eq_of_lt (by omega : 1 < n / 2), h1m]
-  · have hr_eq : r.1 = 2 * m - 1 := by omega
-    have hcval : (r + 1).1 = 0 := by
+  · have hr_eq : r.val = 2 * m - 1 := by omega
+    have hcval : (r + 1).val = 0 := by
       rw [Fin.val_add, h1n, hr_eq, show 2 * m - 1 + 1 = n by omega, Nat.mod_self]
     right
     ext
-    have hrdiv : r.1 / 2 = m - 1 := by omega
+    have hrdiv : r.val / 2 = m - 1 := by omega
     simp only [Fin.val_sub, hcval, Nat.zero_div, add_zero, hnd2, hrdiv]
     rw [show m - (m - 1) = 1 by omega, Nat.mod_eq_of_lt (by omega : 1 < m), h1m]
 

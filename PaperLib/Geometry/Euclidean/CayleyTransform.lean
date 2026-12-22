@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Basic.Real.Star
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.LinearAlgebra.Matrix.Alternating
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 
@@ -48,8 +49,8 @@ theorem mem_skewAdjoint_matrix_iff {n : Type*} {A : Matrix n n ℝ} :
 `Matrix.skewAddSubgroup n ℝ`. -/
 def skewAdjointAddEquivSkewAddSubgroup (n : Type*) :
     skewAdjoint (Matrix n n ℝ) ≃+ skewAddSubgroup n ℝ where
-  toFun A := ⟨A.1, (mem_skewAddSubgroup A.1).mpr (mem_skewAdjoint_matrix_iff.mp A.2)⟩
-  invFun A := ⟨A.1, mem_skewAdjoint_matrix_iff.mpr ((mem_skewAddSubgroup A.1).mp A.2)⟩
+  toFun A := ⟨A.val, (mem_skewAddSubgroup A.val).mpr (mem_skewAdjoint_matrix_iff.mp A.property)⟩
+  invFun A := ⟨A.val, mem_skewAdjoint_matrix_iff.mpr ((mem_skewAddSubgroup A.val).mp A.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -93,7 +94,7 @@ theorem skewStrictUpperLinearEquiv_def (n : Type*) [LinearOrder n] :
 @[simp, grind =]
 theorem skewStrictUpperLinearEquiv_apply {n : Type*} [LinearOrder n]
     (A : skewAdjoint (Matrix n n ℝ)) (p : {p : n × n // p.1 < p.2}) :
-    skewStrictUpperLinearEquiv n A p = (A : Matrix n n ℝ) p.1.1 p.1.2 := by
+    skewStrictUpperLinearEquiv n A p = (A : Matrix n n ℝ) p.val.1 p.val.2 := by
   change skewStrictUpperAddEquiv _ (skewAdjointAddEquivSkewAddSubgroup n A) p = _
   simp
 
@@ -168,8 +169,8 @@ theorem isUnit_one_add_of_mem_skewAdjoint {A : Matrix n n ℝ}
     (hA : A ∈ skewAdjoint (Matrix n n ℝ)) : IsUnit (1 + A) := by
   have hAt : Aᵀ = -A := mem_skewAdjoint_matrix_iff.mp hA
   refine Matrix.mulVec_injective_iff_isUnit.mp <|
-    (injective_iff_map_eq_zero (1 + A).toLin').mpr fun x hx ↦ ?_
-  have h0 : x ⬝ᵥ ((1 + A) *ᵥ x) = 0 := by rw [← Matrix.toLin'_apply, hx, dotProduct_zero]
+    (injective_iff_map_eq_zero (1 + A).mulVecLin).mpr fun x hx ↦ ?_
+  have h0 : x ⬝ᵥ ((1 + A) *ᵥ x) = 0 := by rw [← Matrix.mulVecLin_apply, hx, dotProduct_zero]
   rw [Matrix.add_mulVec, Matrix.one_mulVec, dotProduct_add,
     skew_dotProduct_mulVec_self hAt x, add_zero] at h0
   exact dotProduct_self_eq_zero.mp h0
@@ -328,30 +329,33 @@ subset $\{Q \in \mathrm{SO}(n) \mid 1 + Q \text{ is invertible}\}$. -/
 noncomputable def orthCayleyEquiv :
     skewAdjoint (Matrix n n ℝ) ≃
       {Q : Matrix.specialOrthogonalGroup n ℝ // IsUnit (1 + (Q : Matrix n n ℝ))} where
-  toFun A := ⟨⟨orthCayley A.1, orthCayley_mem_specialOrthogonalGroup A.2⟩,
-    isUnit_one_add_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.2)⟩
-  invFun Q := ⟨orthCayleyInv (Q.1 : Matrix n n ℝ),
-    orthCayleyInv_mem_skewAdjoint (Matrix.mem_specialOrthogonalGroup_iff.mp Q.1.2).1 Q.2⟩
-  left_inv A := Subtype.ext <| orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.2)
-  right_inv Q := Subtype.ext <| Subtype.ext <| orthCayley_orthCayleyInv Q.2
+  toFun A := ⟨⟨orthCayley A.val, orthCayley_mem_specialOrthogonalGroup A.property⟩,
+    isUnit_one_add_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.property)⟩
+  invFun Q := ⟨orthCayleyInv (Q.val : Matrix n n ℝ),
+    orthCayleyInv_mem_skewAdjoint
+      (Matrix.mem_specialOrthogonalGroup_iff.mp Q.val.property).1 Q.property⟩
+  left_inv A :=
+    Subtype.ext <| orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.property)
+  right_inv Q := Subtype.ext <| Subtype.ext <| orthCayley_orthCayleyInv Q.property
 
 variable (n) in
 /-- Definitional unfolding of `Matrix.orthCayleyEquiv`. -/
 theorem orthCayleyEquiv_def :
     orthCayleyEquiv n =
-      { toFun := fun A ↦ ⟨⟨orthCayley A.1, orthCayley_mem_specialOrthogonalGroup A.2⟩,
-          isUnit_one_add_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.2)⟩
-        invFun := fun Q ↦ ⟨orthCayleyInv (Q.1 : Matrix n n ℝ),
-          orthCayleyInv_mem_skewAdjoint (Matrix.mem_specialOrthogonalGroup_iff.mp Q.1.2).1 Q.2⟩
+      { toFun := fun A ↦ ⟨⟨orthCayley A.val, orthCayley_mem_specialOrthogonalGroup A.property⟩,
+          isUnit_one_add_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.property)⟩
+        invFun := fun Q ↦ ⟨orthCayleyInv (Q.val : Matrix n n ℝ),
+          orthCayleyInv_mem_skewAdjoint
+            (Matrix.mem_specialOrthogonalGroup_iff.mp Q.val.property).1 Q.property⟩
         left_inv := fun A ↦ Subtype.ext <|
-          orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.2)
-        right_inv := fun Q ↦ Subtype.ext <| Subtype.ext <| orthCayley_orthCayleyInv Q.2 } :=
+          orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.property)
+        right_inv := fun Q ↦ Subtype.ext <| Subtype.ext <| orthCayley_orthCayleyInv Q.property } :=
   rfl
 
 /-- The underlying matrix of `orthCayleyEquiv n A` is `orthCayley A`. -/
 @[simp, grind =]
 theorem orthCayleyEquiv_apply (A : skewAdjoint (Matrix n n ℝ)) :
-    (((orthCayleyEquiv n A).1 : Matrix.specialOrthogonalGroup n ℝ) : Matrix n n ℝ) =
+    (((orthCayleyEquiv n A).val : Matrix.specialOrthogonalGroup n ℝ) : Matrix n n ℝ) =
       orthCayley A :=
   rfl
 
@@ -360,7 +364,7 @@ theorem orthCayleyEquiv_apply (A : skewAdjoint (Matrix n n ℝ)) :
 theorem orthCayleyEquiv_symm_apply
     (Q : {Q : Matrix.specialOrthogonalGroup n ℝ // IsUnit (1 + (Q : Matrix n n ℝ))}) :
     (((orthCayleyEquiv n).symm Q : skewAdjoint (Matrix n n ℝ)) : Matrix n n ℝ) =
-      orthCayleyInv (Q.1 : Matrix n n ℝ) :=
+      orthCayleyInv (Q.val : Matrix n n ℝ) :=
   rfl
 
 end OrthCayley

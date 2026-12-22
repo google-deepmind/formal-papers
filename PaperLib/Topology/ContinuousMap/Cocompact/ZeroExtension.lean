@@ -30,6 +30,12 @@ an $R_1$ (preregular) topological space $X$:
   `PaperLib.ZeroAtInftyContinuousMap.extendZeroLinearIsometry`,
   `PaperLib.ZeroAtInftyContinuousMap.isClosed_range_extendZero`,
   `PaperLib.ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`
+
+## References
+
+* Philip Trautmann, Daniel Walter, *A fast Primal-Dual-Active-Jump method for minimization in
+  $\operatorname{BV}((0,T);\mathbb{R}^d)$*, arXiv:2106.00633 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -67,7 +73,7 @@ private lemma tendsto_cocompact_extendZeroAux (f : C₀(U, E)) :
     Tendsto (Function.extend Subtype.val (⇑f) (0 : X → E)) (cocompact X) (𝓝 0) := by
   intro W hW
   obtain ⟨K, hK, hKW⟩ := mem_cocompact.mp (zero_at_infty f hW)
-  refine mem_cocompact.mpr ⟨Subtype.val '' K, hK.image continuous_subtype_val, fun z hz ↦ ?_⟩
+  refine mem_cocompact.mpr ⟨Subtype.val '' K, hK.image continuous_subtypeVal, fun z hz ↦ ?_⟩
   exact extendZeroAux_mem_of_notMem_image f hW hKW hz
 
 private lemma continuous_extendZeroAux [R1Space X] (hU : IsOpen U) (f : C₀(U, E)) :
@@ -85,7 +91,7 @@ private lemma continuous_extendZeroAux [R1Space X] (hU : IsOpen U) (f : C₀(U, 
   · rw [ContinuousAt, extendZeroAux_eq_zero_of_notMem f hx, tendsto_def]
     intro W hW
     obtain ⟨K, hK, hKW⟩ := mem_cocompact.mp (zero_at_infty f hW)
-    have hK' : IsCompact (Subtype.val '' K) := hK.image continuous_subtype_val
+    have hK' : IsCompact (Subtype.val '' K) := hK.image continuous_subtypeVal
     have hcl : closure (Subtype.val '' K) ⊆ U :=
       hK'.closure_subset_of_isOpen hU (Subtype.coe_image_subset U K)
     have hx_compl : x ∈ (closure (Subtype.val '' K))ᶜ := fun hmem ↦ hx (hcl hmem)
@@ -163,7 +169,7 @@ theorem range_extendZero (hU : IsOpen U) :
       refine mem_cocompact.mpr ⟨Subtype.val ⁻¹' F, hKU_comp, fun u hu ↦ ?_⟩
       have huW₀ : g u ∈ W₀ := not_not.mp hu
       exact hW₀W huW₀
-    let f : C₀(U, E) := ⟨⟨fun u ↦ g u, (map_continuous g).comp continuous_subtype_val⟩, hf_zero⟩
+    let f : C₀(U, E) := ⟨⟨fun u ↦ g u, (map_continuous g).comp continuous_subtypeVal⟩, hf_zero⟩
     refine ⟨f, ext fun x ↦ ?_⟩
     by_cases hx : x ∈ U
     · exact extendZero_apply_of_mem hU f hx
@@ -263,14 +269,14 @@ theorem isClosed_range_extendZero {E : Type*} [NormedAddCommGroup E] (hU : IsOpe
   rw [range_extendZero hU]
   have h_eq :
       {g : C₀(X, E) | ∀ x ∉ U, g x = 0} =
-        ⋂ (u : (Uᶜ : Set X)), {g : C₀(X, E) | g u.1 = 0} := by
+        ⋂ (u : (Uᶜ : Set X)), {g : C₀(X, E) | g u.val = 0} := by
     ext g
     simp
   rw [h_eq]
   refine isClosed_iInter fun u ↦ ?_
-  have hcont : Continuous (fun g : C₀(X, E) ↦ g u.1) := by
-    simpa only [funext (evalCLM_apply (α := X) (β := E) ℕ u.1)] using
-      (evalCLM (α := X) (β := E) ℕ u.1).continuous
+  have hcont : Continuous (fun g : C₀(X, E) ↦ g u.val) := by
+    simpa only [funext (evalCLM_apply (α := X) (β := E) ℕ u.val)] using
+      (evalCLM (α := X) (β := E) ℕ u.val).continuous
   exact isClosed_eq hcont continuous_const
 
 end Normed

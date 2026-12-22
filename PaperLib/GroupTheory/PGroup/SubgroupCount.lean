@@ -73,6 +73,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   groups*, Israel J. Math. **96** (1996), 449–468, `doi:10.1007/bf02937317`.
 - R. P. Stanley, *Enumerative Combinatorics, Vol. 1*, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Pablo Spiga, *An explicit upper bound on the number of subgroups of a finite group*,
+  arXiv:2210.02972 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -93,7 +95,8 @@ private lemma natCard_subgroup_natCard_eq_one_le_one {P : Type*} [Group P] [Fini
     Nat.card {H : Subgroup P // Nat.card H = 1} ≤ 1 := by
   have : Finite (Subgroup P) := Finite.of_injective SetLike.coe SetLike.coe_injective
   refine Finite.card_le_one_iff_subsingleton.mpr ⟨fun H₁ H₂ ↦ Subtype.ext ?_⟩
-  rw [subgroup_eq_bot_of_natCard_le_one H₁.2.le, subgroup_eq_bot_of_natCard_le_one H₂.2.le]
+  rw [subgroup_eq_bot_of_natCard_le_one H₁.property.le, subgroup_eq_bot_of_natCard_le_one
+      H₂.property.le]
 
 private lemma natCard_le_mul_of_fiber_le {α β : Type*} [Finite α] [Finite β]
     (f : α → β) (m : ℕ) (hf : ∀ b : β, Nat.card {a : α // f a = b} ≤ m) :
@@ -204,8 +207,8 @@ theorem natCard_monoidHom_le_of_natCard_eq_prime {p a : ℕ} (hp : p.Prime)
       let liftKer : ((P ⧸ N) →* Z) → res.ker := fun ψ ↦
         ⟨ψ.comp (QuotientGroup.mk' N), MonoidHom.mem_ker.mpr <| by
           ext x
-          change ψ (QuotientGroup.mk' N x.1) = 1
-          rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff x.1).mpr x.2, map_one]⟩
+          change ψ (QuotientGroup.mk' N x.val) = 1
+          rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff x.val).mpr x.property, map_one]⟩
       have hsurj : Function.Surjective liftKer := by
         rintro ⟨f, hf⟩
         have hfN : ∀ n ∈ N, f n = 1 := fun n hn ↦
@@ -235,20 +238,20 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
   rcases isEmpty_or_nonempty Fiber with hemp | hne
   · simp
   · obtain ⟨H₀⟩ := hne
-    let K₀ : Subgroup P := H₀.1
-    have hK₀_card : Nat.card K₀ = p ^ (k + 1) := H₀.2.1.1
-    have hK₀_map : K₀.map π = Q := H₀.2.2
+    let K₀ : Subgroup P := H₀.val
+    have hK₀_card : Nat.card K₀ = p ^ (k + 1) := H₀.property.1.1
+    have hK₀_map : K₀.map π = Q := H₀.property.2
     let _ : CommGroup ↥Z :=
       { Subgroup.toGroup Z with
         mul_comm := fun x y ↦ Subtype.ext <| by
           change (x : P) * (y : P) = (y : P) * (x : P)
-          exact Subgroup.mem_center_iff.mp (hZ_center y.2) x.1 }
+          exact Subgroup.mem_center_iff.mp (hZ_center y.property) x.val }
     -- Step 1: Each complement `H` over `Q` matches each `x ∈ K₀` with a unique twist `z ∈ Z`.
-    have hex_uniq : ∀ (H : Fiber) (x : K₀), ∃! z : Z, (x : P) * (z : P) ∈ H.1 := by
+    have hex_uniq : ∀ (H : Fiber) (x : K₀), ∃! z : Z, (x : P) * (z : P) ∈ H.val := by
       intro H x
-      have hx_map : π x ∈ H.1.map π := by
-        rw [H.2.2, ← hK₀_map]
-        exact Subgroup.mem_map_of_mem π x.2
+      have hx_map : π x ∈ H.val.map π := by
+        rw [H.property.2, ← hK₀_map]
+        exact Subgroup.mem_map_of_mem π x.property
       obtain ⟨y, hyH, hyx⟩ := Subgroup.mem_map.mp hx_map
       have hzZ : (x : P)⁻¹ * y ∈ Z := by
         rw [← QuotientGroup.ker_mk' Z, MonoidHom.mem_ker, map_mul, map_inv]
@@ -257,12 +260,12 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
       refine ⟨⟨(x : P)⁻¹ * y, hzZ⟩, ?_, ?_⟩
       · simpa using hyH
       · intro z hz
-        have hdiff_H : (z : P)⁻¹ * ((x : P)⁻¹ * y) ∈ H.1 := by
-          have hmem : ((x : P) * (z : P))⁻¹ * y ∈ H.1 := mul_mem (inv_mem hz) hyH
+        have hdiff_H : (z : P)⁻¹ * ((x : P)⁻¹ * y) ∈ H.val := by
+          have hmem : ((x : P) * (z : P))⁻¹ * y ∈ H.val := mul_mem (inv_mem hz) hyH
           rwa [mul_inv_rev, mul_assoc] at hmem
-        have hdiff_Z : (z : P)⁻¹ * ((x : P)⁻¹ * y) ∈ Z := mul_mem (inv_mem z.2) hzZ
+        have hdiff_Z : (z : P)⁻¹ * ((x : P)⁻¹ * y) ∈ Z := mul_mem (inv_mem z.property) hzZ
         have hbot : (z : P)⁻¹ * ((x : P)⁻¹ * y) ∈ (⊥ : Subgroup P) := by
-          rw [← H.2.1.2]
+          rw [← H.property.1.2]
           exact ⟨hdiff_H, hdiff_Z⟩
         exact Subtype.ext (inv_mul_eq_one.mp (Subgroup.mem_bot.mp hbot))
     -- Step 2: Centrality of `Z` makes the twist map `x ↦ φ_H(x)` a group homomorphism `K₀ →* Z`.
@@ -273,11 +276,11 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
         map_mul' := fun x₁ x₂ ↦ by
           let z₁ := Classical.choose (hex_uniq H x₁)
           let z₂ := Classical.choose (hex_uniq H x₂)
-          have hz₁ : (x₁ : P) * (z₁ : P) ∈ H.1 := (Classical.choose_spec (hex_uniq H x₁)).1
-          have hz₂ : (x₂ : P) * (z₂ : P) ∈ H.1 := (Classical.choose_spec (hex_uniq H x₂)).1
-          have hprod : ((x₁ * x₂ : K₀) : P) * ((z₁ * z₂ : Z) : P) ∈ H.1 := by
+          have hz₁ : (x₁ : P) * (z₁ : P) ∈ H.val := (Classical.choose_spec (hex_uniq H x₁)).1
+          have hz₂ : (x₂ : P) * (z₂ : P) ∈ H.val := (Classical.choose_spec (hex_uniq H x₂)).1
+          have hprod : ((x₁ * x₂ : K₀) : P) * ((z₁ * z₂ : Z) : P) ∈ H.val := by
             have hcomm : (x₂ : P) * (z₁ : P) = (z₁ : P) * (x₂ : P) :=
-              Subgroup.mem_center_iff.mp (hZ_center z₁.2) (x₂ : P)
+              Subgroup.mem_center_iff.mp (hZ_center z₁.property) (x₂ : P)
             have heq : ((x₁ * x₂ : K₀) : P) * ((z₁ * z₂ : Z) : P) =
                 ((x₁ : P) * (z₁ : P)) * ((x₂ : P) * (z₂ : P)) := by
               calc ((x₁ : P) * (x₂ : P)) * ((z₁ : P) * (z₂ : P))
@@ -291,10 +294,10 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
     -- Step 3: `toHom` is injective, so `|Fiber| ≤ |Hom(K₀, Z)| ≤ p ^ (k + 1)`.
     have hinj : Function.Injective toHom := by
       intro H₁ H₂ hφ
-      have hsub : ∀ (A B : Fiber), toHom A = toHom B → A.1 ≤ B.1 := by
+      have hsub : ∀ (A B : Fiber), toHom A = toHom B → A.val ≤ B.val := by
         intro A B hAB y hyA
         have hy_map : π y ∈ K₀.map π := by
-          rw [hK₀_map, ← A.2.2]
+          rw [hK₀_map, ← A.property.2]
           exact Subgroup.mem_map_of_mem π hyA
         obtain ⟨x, hxK₀, hxy⟩ := Subgroup.mem_map.mp hy_map
         have hzZ : x⁻¹ * y ∈ Z := by
@@ -304,7 +307,7 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
         have hz_eq : z = toHom A ⟨x, hxK₀⟩ :=
           (Classical.choose_spec (hex_uniq A ⟨x, hxK₀⟩)).2 z (by dsimp only; rw [hxz]; exact hyA)
         rw [hAB] at hz_eq
-        have hmemB : ((⟨x, hxK₀⟩ : K₀) : P) * (toHom B ⟨x, hxK₀⟩ : P) ∈ B.1 :=
+        have hmemB : ((⟨x, hxK₀⟩ : K₀) : P) * (toHom B ⟨x, hxK₀⟩ : P) ∈ B.val :=
           (Classical.choose_spec (hex_uniq B ⟨x, hxK₀⟩)).1
         rwa [← hz_eq, hxz] at hmemB
       exact Subtype.ext (le_antisymm (hsub H₁ H₂ hφ) (hsub H₂ H₁ hφ.symm))
@@ -315,40 +318,40 @@ private lemma natCard_fiber_not_le_center_le_pow {p k : ℕ} (hp : p.Prime)
 private lemma natCard_subgroups_containing_central_le {p k : ℕ} (hp : p.Prime)
     {P : Type*} [Group P] [Finite P] {Z : Subgroup P} [Z.Normal]
     (hZ_card : Nat.card Z = p) :
-    Nat.card {H : {H : Subgroup P // Nat.card H = p ^ (k + 1)} // Z ≤ H.1} ≤
+    Nat.card {H : {H : Subgroup P // Nat.card H = p ^ (k + 1)} // Z ≤ H.val} ≤
       Nat.card {Q : Subgroup (P ⧸ Z) // Nat.card Q = p ^ k} := by
   have : Finite (Subgroup P) := Finite.of_injective SetLike.coe SetLike.coe_injective
   have : Finite (Subgroup (P ⧸ Z)) := Finite.of_injective SetLike.coe SetLike.coe_injective
   let π := QuotientGroup.mk' Z
   let S := {H : Subgroup P // Nat.card H = p ^ (k + 1)}
-  have hmap_card : ∀ H : {H : S // Z ≤ H.1}, Nat.card ↥(H.1.1.map π) = p ^ k := by
+  have hmap_card : ∀ H : {H : S // Z ≤ H.val}, Nat.card ↥(H.val.val.map π) = p ^ k := by
     intro H
-    let f := π.comp H.1.1.subtype
-    have hker : f.ker = Z.subgroupOf H.1.1 := by
+    let f := π.comp H.val.val.subtype
+    have hker : f.ker = Z.subgroupOf H.val.val := by
       ext x
       simp [f, π, Subgroup.mem_subgroupOf, QuotientGroup.eq_one_iff]
     have hker_card : Nat.card f.ker = p := by
-      rw [hker, Nat.card_congr (Subgroup.subgroupOfEquivOfLe H.2).toEquiv, hZ_card]
-    have hran : f.range = H.1.1.map π := by
+      rw [hker, Nat.card_congr (Subgroup.subgroupOfEquivOfLe H.property).toEquiv, hZ_card]
+    have hran : f.range = H.val.val.map π := by
       rw [MonoidHom.range_comp, Subgroup.range_subtype]
     have hmul := Subgroup.card_mul_index f.ker
-    rw [Subgroup.index_ker, hker_card, hran, H.1.2] at hmul
+    rw [Subgroup.index_ker, hker_card, hran, H.val.property] at hmul
     exact Nat.eq_of_mul_eq_mul_left hp.pos (hmul.trans (pow_succ' p k))
-  let toQuotPos : {H : S // Z ≤ H.1} → {Q : Subgroup (P ⧸ Z) // Nat.card Q = p ^ k} :=
-    fun H ↦ ⟨H.1.1.map π, hmap_card H⟩
+  let toQuotPos : {H : S // Z ≤ H.val} → {Q : Subgroup (P ⧸ Z) // Nat.card Q = p ^ k} :=
+    fun H ↦ ⟨H.val.val.map π, hmap_card H⟩
   have hinjPos : Function.Injective toQuotPos := by
     intro H₁ H₂ h
-    have hmap : H₁.1.1.map π = H₂.1.1.map π := congrArg Subtype.val h
+    have hmap : H₁.val.val.map π = H₂.val.val.map π := congrArg Subtype.val h
     have hcomap := congrArg (Subgroup.comap π) hmap
     rw [QuotientGroup.comap_map_mk', QuotientGroup.comap_map_mk',
-      sup_eq_right.mpr H₁.2, sup_eq_right.mpr H₂.2] at hcomap
+      sup_eq_right.mpr H₁.property, sup_eq_right.mpr H₂.property] at hcomap
     exact Subtype.ext (Subtype.ext hcomap)
   exact Nat.card_le_card_of_injective toQuotPos hinjPos
 
 private lemma natCard_subgroups_not_containing_central_le {p k : ℕ} (hp : p.Prime)
     {P : Type*} [Group P] [Finite P] {Z : Subgroup P} [Z.Normal]
     (hZ_center : Z ≤ Subgroup.center P) (hZ_card : Nat.card Z = p) :
-    Nat.card {H : {H : Subgroup P // Nat.card H = p ^ (k + 1)} // ¬ Z ≤ H.1} ≤
+    Nat.card {H : {H : Subgroup P // Nat.card H = p ^ (k + 1)} // ¬ Z ≤ H.val} ≤
       p ^ (k + 1) * Nat.card {Q : Subgroup (P ⧸ Z) // Nat.card Q = p ^ (k + 1)} := by
   have : Finite (Subgroup P) := Finite.of_injective SetLike.coe SetLike.coe_injective
   have : Finite (Subgroup (P ⧸ Z)) := Finite.of_injective SetLike.coe SetLike.coe_injective
@@ -366,33 +369,34 @@ private lemma natCard_subgroups_not_containing_central_le {p k : ℕ} (hp : p.Pr
       have heq : K ⊓ Z = Z :=
         Subgroup.eq_of_le_of_card_ge inf_le_right (hZ_card.trans hp_eq.symm).le
       exact hnot (heq ▸ inf_le_left)
-  have hmap_card_neg : ∀ H : {H : S // ¬ Z ≤ H.1}, Nat.card ↥(H.1.1.map π) = p ^ (k + 1) := by
+  have hmap_card_neg : ∀ H : {H : S // ¬ Z ≤ H.val}, Nat.card ↥(H.val.val.map π) = p ^ (k + 1) := by
     intro H
-    have hbot : H.1.1 ⊓ Z = ⊥ := hinf_bot H.2
-    let f := π.comp H.1.1.subtype
+    have hbot : H.val.val ⊓ Z = ⊥ := hinf_bot H.property
+    let f := π.comp H.val.val.subtype
     have hinj_f : Function.Injective f := by
       rw [← MonoidHom.ker_eq_bot_iff]
       refine (Subgroup.eq_bot_iff_forall f.ker).mpr fun x hx ↦ Subtype.ext ?_
       have hxZ : (x : P) ∈ Z := by
         simpa [f, π, QuotientGroup.eq_one_iff] using MonoidHom.mem_ker.mp hx
-      have hx_bot : (x : P) ∈ (⊥ : Subgroup P) := hbot ▸ ⟨x.2, hxZ⟩
+      have hx_bot : (x : P) ∈ (⊥ : Subgroup P) := hbot ▸ ⟨x.property, hxZ⟩
       exact Subgroup.mem_bot.mp hx_bot
-    have hran : f.range = H.1.1.map π := by
+    have hran : f.range = H.val.val.map π := by
       rw [MonoidHom.range_comp, Subgroup.range_subtype]
     rw [← hran, ← Nat.card_congr (MulEquiv.ofBijective f.rangeRestrict
-      ⟨hinj_f.of_comp (f := Subtype.val), f.rangeRestrict_surjective⟩).toEquiv, H.1.2]
+      ⟨hinj_f.of_comp (f := Subtype.val), f.rangeRestrict_surjective⟩).toEquiv, H.val.property]
   let QTarget := {Q : Subgroup (P ⧸ Z) // Nat.card Q = p ^ (k + 1)}
-  let proj : {H : S // ¬ Z ≤ H.1} → QTarget := fun H ↦ ⟨H.1.1.map π, hmap_card_neg H⟩
+  let proj : {H : S // ¬ Z ≤ H.val} → QTarget := fun H ↦ ⟨H.val.val.map π, hmap_card_neg H⟩
   have hfiber_le : ∀ Q : QTarget,
-      Nat.card {H : {H : S // ¬ Z ≤ H.1} // proj H = Q} ≤ p ^ (k + 1) := by
+      Nat.card {H : {H : S // ¬ Z ≤ H.val} // proj H = Q} ≤ p ^ (k + 1) := by
     intro Q
-    let toStd : {H : {H : S // ¬ Z ≤ H.1} // proj H = Q} →
-        {K : Subgroup P // (Nat.card K = p ^ (k + 1) ∧ K ⊓ Z = ⊥) ∧ K.map π = Q.1} :=
-      fun H ↦ ⟨H.1.1.1, ⟨H.1.1.2, hinf_bot H.1.2⟩, congrArg Subtype.val H.2⟩
+    let toStd : {H : {H : S // ¬ Z ≤ H.val} // proj H = Q} →
+        {K : Subgroup P // (Nat.card K = p ^ (k + 1) ∧ K ⊓ Z = ⊥) ∧ K.map π = Q.val} :=
+      fun H ↦ ⟨H.val.val.val, ⟨H.val.val.property, hinf_bot H.val.property⟩, congrArg Subtype.val
+          H.property⟩
     have hinj_std : Function.Injective toStd := fun _ _ h ↦
-      Subtype.ext (Subtype.ext (Subtype.ext (congrArg (fun u ↦ u.1) h)))
+      Subtype.ext (Subtype.ext (Subtype.ext (congrArg (fun u ↦ u.val) h)))
     exact (Nat.card_le_card_of_injective toStd hinj_std).trans
-      (natCard_fiber_not_le_center_le_pow hp hZ_center hZ_card Q.1)
+      (natCard_fiber_not_le_center_le_pow hp hZ_center hZ_card Q.val)
   exact natCard_le_mul_of_fiber_le proj (p ^ (k + 1)) hfiber_le
 
 /-- **Hall–Shalev Gaussian binomial subgroup bound**: for a prime $p$, a finite group $P$ of order
@@ -412,11 +416,11 @@ theorem natCard_subgroup_natCard_eq_le_qBinom {p a : ℕ} (hp : p.Prime)
       rw [qBinom_zero_left_succ]
       have : IsEmpty {H : Subgroup P // Nat.card H = p ^ (k + 1)} :=
         ⟨fun H ↦ by
-          have hle : Nat.card H.1 ≤ 1 :=
+          have hle : Nat.card H.val ≤ 1 :=
             (Nat.card_le_card_of_injective Subtype.val Subtype.val_injective).trans
               (by simpa using hP.le)
           have hgt : 1 < p ^ (k + 1) := one_lt_pow₀ hp.one_lt (Nat.succ_ne_zero k)
-          exact hgt.not_ge (H.2 ▸ hle)⟩
+          exact hgt.not_ge (H.property ▸ hle)⟩
       simp
   | succ a ih =>
     have : Finite (Subgroup P) := Finite.of_injective SetLike.coe SetLike.coe_injective
@@ -430,12 +434,12 @@ theorem natCard_subgroup_natCard_eq_le_qBinom {p a : ℕ} (hp : p.Prime)
       let S := {H : Subgroup P // Nat.card H = p ^ (k + 1)}
       classical
       have hsplit : Nat.card S =
-          Nat.card {H : S // Z ≤ H.1} + Nat.card {H : S // ¬ Z ≤ H.1} := by
+          Nat.card {H : S // Z ≤ H.val} + Nat.card {H : S // ¬ Z ≤ H.val} := by
         rw [← Nat.card_sum]
-        exact (Nat.card_congr (Equiv.sumCompl (fun H : S ↦ Z ≤ H.1))).symm
-      have hpos_le : Nat.card {H : S // Z ≤ H.1} ≤ qBinom p a k :=
+        exact (Nat.card_congr (Equiv.sumCompl (fun H : S ↦ Z ≤ H.val))).symm
+      have hpos_le : Nat.card {H : S // Z ≤ H.val} ≤ qBinom p a k :=
         (natCard_subgroups_containing_central_le hp hZ_card).trans (ih hPZ_card k)
-      have hneg_le : Nat.card {H : S // ¬ Z ≤ H.1} ≤ p ^ (k + 1) * qBinom p a (k + 1) :=
+      have hneg_le : Nat.card {H : S // ¬ Z ≤ H.val} ≤ p ^ (k + 1) * qBinom p a (k + 1) :=
         (natCard_subgroups_not_containing_central_le hp hZ_center hZ_card).trans
           (Nat.mul_le_mul_left (p ^ (k + 1)) (ih hPZ_card (k + 1)))
       rw [hsplit, qBinom_succ_succ, add_comm (p ^ (k + 1) * _)]
@@ -461,10 +465,10 @@ theorem natCard_subgroup_index_eq_le_qBinom {p a : ℕ} (hp : p.Prime)
   · rw [qBinom_eq_zero_of_lt p hlt]
     have : IsEmpty {H : Subgroup P // H.index = p ^ k} :=
       ⟨fun H ↦ by
-        have hmul := H.1.card_mul_index
-        rw [H.2, hP] at hmul
+        have hmul := H.val.card_mul_index
+        rw [H.property, hP] at hmul
         have hle : p ^ k ≤ p ^ a :=
-          hmul ▸ Nat.le_mul_of_pos_left (p ^ k) (Nat.card_pos (α := H.1))
+          hmul ▸ Nat.le_mul_of_pos_left (p ^ k) (Nat.card_pos (α := H.val))
         exact (Nat.pow_lt_pow_right hp.one_lt hlt).not_ge hle⟩
     simp
 
@@ -505,8 +509,8 @@ theorem natCard_elemAbelian_natCard_eq {p : ℕ} [Fact p.Prime] (a k : ℕ) :
       (Nat.card_congr (eMul.subgroupMap (AddSubgroup.toSubgroup U)).toEquiv).symm
     have h2 : Nat.card ↥(AddSubgroup.toSubgroup U) = Nat.card ↥W :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨Multiplicative.toAdd x.1, x.2⟩
-          invFun := fun y ↦ ⟨Multiplicative.ofAdd y.1, y.2⟩
+        { toFun := fun x ↦ ⟨Multiplicative.toAdd x.val, x.property⟩
+          invFun := fun y ↦ ⟨Multiplicative.ofAdd y.val, y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [h1, h2, Module.natCard_eq_pow_finrank (K := ZMod p) (V := W), Nat.card_zmod]
@@ -557,11 +561,11 @@ theorem natCard_subgroup_zmod_four_eq_one :
     have hx_val_ne : (x : Multiplicative (ZMod 4)) ≠ 1 := fun h ↦ hx_ne (Subtype.ext h)
     have honly : ∀ y : Multiplicative (ZMod 4), y ≠ 1 → y ^ 2 = 1 → y = g := by decide
     have hxg : (x : Multiplicative (ZMod 4)) = g := honly x hx_val_ne hx_sq
-    have hle : H₀ ≤ H := Subgroup.zpowers_le.mpr (hxg ▸ x.2)
+    have hle : H₀ ≤ H := Subgroup.zpowers_le.mpr (hxg ▸ x.property)
     exact (Subgroup.eq_of_le_of_card_ge hle (hH.trans hH₀_card.symm).le).symm
   have : Unique {H : Subgroup (Multiplicative (ZMod 4)) // Nat.card H = 2 ^ 1} :=
     { default := ⟨H₀, hH₀_card⟩
-      uniq := fun H ↦ Subtype.ext (huniq H.1 H.2) }
+      uniq := fun H ↦ Subtype.ext (huniq H.val H.property) }
   exact Nat.card_unique
 
 /-- Strict-inequality witness for `IsPGroup.natCard_subgroup_natCard_eq_le_qBinom`: in the cyclic

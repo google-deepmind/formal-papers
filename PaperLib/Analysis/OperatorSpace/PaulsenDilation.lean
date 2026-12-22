@@ -39,6 +39,11 @@ $\Psi(a) = \|\Psi\|_{\mathrm{cb}}\, V_1^\dagger \pi(a) V_2$.
 - `CStarAlgebra.exists_paulsenDilation_not_stinespringDilation_fin_two`: separation witness on
   $M_2(\mathbb{C})$ showing that non-self-adjoint complete contractions admit a two-isometry
   Paulsen dilation while admitting no single-isometry Stinespring dilation.
+
+## References
+
+* Anton Tselishchev, *Rescaling of unconditional Schauder frames in Hilbert spaces and
+  completely bounded maps*, arXiv:2508.02802 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,23 +382,23 @@ private lemma exists_paulsen_ucp_extension
         (Φ' (CStarMatrix.twoByTwo 0 a 0 0) (piLpTwoSingleCLM 1 h)) 0 = Ψ a h) := by
   classical
   let S := paulsenSystem A
-  let diag0 (M : S) : ℂ := Classical.choose M.2.1
-  let diag1 (M : S) : ℂ := Classical.choose M.2.2
-  have hdiag0 (M : S) : M.1 0 0 = diag0 M • (1 : A) := Classical.choose_spec M.2.1
-  have hdiag1 (M : S) : M.1 1 1 = diag1 M • (1 : A) := Classical.choose_spec M.2.2
+  let diag0 (M : S) : ℂ := Classical.choose M.property.1
+  let diag1 (M : S) : ℂ := Classical.choose M.property.2
+  have hdiag0 (M : S) : M.val 0 0 = diag0 M • (1 : A) := Classical.choose_spec M.property.1
+  have hdiag1 (M : S) : M.val 1 1 = diag1 M • (1 : A) := Classical.choose_spec M.property.2
   have hsmul1 {a b : ℂ} (hab : a • (1 : A) = b • (1 : A)) : a = b :=
     (smul_one_eq_smul_one_iff a b).mp hab
   let paulsenMap : S →ₗ[ℂ] CStarMatrix (Fin 2) (Fin 2) (H →L[ℂ] H) :=
     { toFun := fun M ↦ CStarMatrix.twoByTwo
-        (diag0 M • (1 : H →L[ℂ] H)) (Ψ (M.1 0 1))
-        (star (Ψ (star (M.1 1 0)))) (diag1 M • (1 : H →L[ℂ] H))
+        (diag0 M • (1 : H →L[ℂ] H)) (Ψ (M.val 0 1))
+        (star (Ψ (star (M.val 1 0)))) (diag1 M • (1 : H →L[ℂ] H))
       map_add' := fun M N ↦ by
         have hd0 : diag0 (M + N) = diag0 M + diag0 N := hsmul1 <| by
           rw [← hdiag0 (M + N), add_smul, ← hdiag0 M, ← hdiag0 N]; rfl
         have hd1 : diag1 (M + N) = diag1 M + diag1 N := hsmul1 <| by
           rw [← hdiag1 (M + N), add_smul, ← hdiag1 M, ← hdiag1 N]; rfl
-        rw [hd0, hd1, show (M + N).1 0 1 = M.1 0 1 + N.1 0 1 from rfl,
-          show star ((M + N).1 1 0) = star (M.1 1 0) + star (N.1 1 0) by
+        rw [hd0, hd1, show (M + N).val 0 1 = M.val 0 1 + N.val 0 1 from rfl,
+          show star ((M + N).val 1 0) = star (M.val 1 0) + star (N.val 1 0) by
             simp [CStarMatrix.add_apply, star_add],
           map_add, map_add, star_add]
         simp [add_smul]
@@ -402,8 +407,8 @@ private lemma exists_paulsen_ucp_extension
           rw [← hdiag0 (c • M), mul_smul, ← hdiag0 M]; rfl
         have hd1 : diag1 (c • M) = c * diag1 M := hsmul1 <| by
           rw [← hdiag1 (c • M), mul_smul, ← hdiag1 M]; rfl
-        rw [hd0, hd1, show (c • M).1 0 1 = c • M.1 0 1 from rfl,
-          show star ((c • M).1 1 0) = star c • star (M.1 1 0) by
+        rw [hd0, hd1, show (c • M).val 0 1 = c • M.val 0 1 from rfl,
+          show star ((c • M).val 1 0) = star c • star (M.val 1 0) by
             simp [CStarMatrix.smul_apply, star_smul],
           map_smul, map_smul, star_smul, star_star]
         simp [mul_smul] }
@@ -414,21 +419,21 @@ private lemma exists_paulsen_ucp_extension
       CStarMatrix.ofMatrix (Matrix.of fun p q ↦ diag0 (M p q))
     let Μ : CStarMatrix (Fin k) (Fin k) ℂ :=
       CStarMatrix.ofMatrix (Matrix.of fun p q ↦ diag1 (M p q))
-    let X : Matrix (Fin k) (Fin k) A := Matrix.of fun p q ↦ (M p q).1 0 1
-    have h10_sub (p q : Fin k) : star ((M p q).1 1 0) = (M q p).1 0 1 := by
+    let X : Matrix (Fin k) (Fin k) A := Matrix.of fun p q ↦ (M p q).val 0 1
+    have h10_sub (p q : Fin k) : star ((M p q).val 1 0) = (M q p).val 0 1 := by
       simpa [CStarMatrix.star_apply] using congrArg
         (fun N : CStarMatrix (Fin k) (Fin k) (CStarMatrix (Fin 2) (Fin 2) A) ↦ N q p 0 1)
         hM_sa.star_eq
     have hM2' : 0 ≤ CStarMatrix.twoByTwo (diagScalarCStarHom k Λ)
         (CStarMatrix.ofMatrix X) (star (CStarMatrix.ofMatrix X)) (diagScalarCStarHom k Μ) := by
       rw [show diagScalarCStarHom k Λ =
-          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 0 0) from
+          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 0 0) from
           by ext p q; exact (hdiag0 (M p q)).symm,
         show diagScalarCStarHom k Μ =
-          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 1 1) from
+          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 1 1) from
           by ext p q; exact (hdiag1 (M p q)).symm,
         show star (CStarMatrix.ofMatrix X) =
-          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 1 0) from by
+          CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 1 0) from by
           ext p q; symm
           simpa [CStarMatrix.star_apply, X] using congrArg star (h10_sub p q)]
       exact (cstarMatrix_finTwo_swap_nonneg_iff (M.map S.subtype)).mp hM
@@ -519,10 +524,10 @@ private lemma exists_paulsen_ucp_extension
     have hd0 : diag0 oneP = 1 := hsmul1 (by simpa [oneP] using (hdiag0 oneP).symm)
     have hd1 : diag1 oneP = 1 := hsmul1 (by simpa [oneP] using (hdiag1 oneP).symm)
     have hpm1 : paulsenMap oneP = 1 := by
-      change CStarMatrix.twoByTwo (diag0 oneP • (1 : H →L[ℂ] H)) (Ψ (oneP.1 0 1))
-        (star (Ψ (star (oneP.1 1 0)))) (diag1 oneP • (1 : H →L[ℂ] H)) = 1
-      have h01 : oneP.1 0 1 = 0 := by simp [oneP]
-      have h10 : star (oneP.1 1 0) = 0 := by simp [oneP]
+      change CStarMatrix.twoByTwo (diag0 oneP • (1 : H →L[ℂ] H)) (Ψ (oneP.val 0 1))
+        (star (Ψ (star (oneP.val 1 0)))) (diag1 oneP • (1 : H →L[ℂ] H)) = 1
+      have h01 : oneP.val 0 1 = 0 := by simp [oneP]
+      have h10 : star (oneP.val 1 0) = 0 := by simp [oneP]
       rw [hd0, hd1, h01, h10, one_smul, map_zero, star_zero, CStarMatrix.twoByTwo_one]
     change Φ' oneP = 1; rw [hΦ'_ext oneP]; change e₂ (paulsenMap oneP) = 1
     rw [hpm1, map_one]
@@ -531,12 +536,12 @@ private lemma exists_paulsen_ucp_extension
     let E₁P : S := ⟨E₁, ⟨⟨0, by simp [E₁]⟩, ⟨1, by simp [E₁]⟩⟩⟩
     have hd0 : diag0 E₁P = 0 := hsmul1 (by simpa [E₁P, E₁] using (hdiag0 E₁P).symm)
     have hd1 : diag1 E₁P = 1 := hsmul1 (by simpa [E₁P, E₁] using (hdiag1 E₁P).symm)
-    have h01 : E₁P.1 0 1 = 0 := by simp [E₁P, E₁]
-    have h10 : star (E₁P.1 1 0) = 0 := by simp [E₁P, E₁]
+    have h01 : E₁P.val 0 1 = 0 := by simp [E₁P, E₁]
+    have h10 : star (E₁P.val 1 0) = 0 := by simp [E₁P, E₁]
     have hE₁_val : Φ' E₁P = e₂ (CStarMatrix.twoByTwo 0 0 0 1) := by
       rw [hΦ'_ext E₁P]; change e₂ (paulsenMap E₁P) = e₂ (CStarMatrix.twoByTwo 0 0 0 1); congr 1
-      change CStarMatrix.twoByTwo (diag0 E₁P • (1 : H →L[ℂ] H)) (Ψ (E₁P.1 0 1))
-        (star (Ψ (star (E₁P.1 1 0)))) (diag1 E₁P • (1 : H →L[ℂ] H)) = _
+      change CStarMatrix.twoByTwo (diag0 E₁P • (1 : H →L[ℂ] H)) (Ψ (E₁P.val 0 1))
+        (star (Ψ (star (E₁P.val 1 0)))) (diag1 E₁P • (1 : H →L[ℂ] H)) = _
       rw [hd0, hd1, h01, h10, zero_smul, one_smul, map_zero, star_zero]
     change Φ' E₁P (piLpTwoSingleCLM 1 h) = piLpTwoSingleCLM 1 h
     rw [hE₁_val]
@@ -548,12 +553,12 @@ private lemma exists_paulsen_ucp_extension
     let XaP : S := ⟨Xa, ⟨⟨0, by simp [Xa]⟩, ⟨0, by simp [Xa]⟩⟩⟩
     have hd0 : diag0 XaP = 0 := hsmul1 (by simpa [XaP, Xa] using (hdiag0 XaP).symm)
     have hd1 : diag1 XaP = 0 := hsmul1 (by simpa [XaP, Xa] using (hdiag1 XaP).symm)
-    have h01 : XaP.1 0 1 = a := by simp [XaP, Xa]
-    have h10 : star (XaP.1 1 0) = 0 := by simp [XaP, Xa]
+    have h01 : XaP.val 0 1 = a := by simp [XaP, Xa]
+    have h10 : star (XaP.val 1 0) = 0 := by simp [XaP, Xa]
     have hXa_val : Φ' XaP = e₂ (CStarMatrix.twoByTwo 0 (Ψ a) 0 0) := by
       rw [hΦ'_ext XaP]; change e₂ (paulsenMap XaP) = e₂ (CStarMatrix.twoByTwo 0 (Ψ a) 0 0); congr 1
-      change CStarMatrix.twoByTwo (diag0 XaP • (1 : H →L[ℂ] H)) (Ψ (XaP.1 0 1))
-        (star (Ψ (star (XaP.1 1 0)))) (diag1 XaP • (1 : H →L[ℂ] H)) = _
+      change CStarMatrix.twoByTwo (diag0 XaP • (1 : H →L[ℂ] H)) (Ψ (XaP.val 0 1))
+        (star (Ψ (star (XaP.val 1 0)))) (diag1 XaP • (1 : H →L[ℂ] H)) = _
       rw [hd0, hd1, h01, h10, zero_smul, map_zero, star_zero]
     change (Φ' XaP (piLpTwoSingleCLM 1 h)) 0 = Ψ a h
     rw [hXa_val]

@@ -121,7 +121,7 @@ theorem separableClosure_sup_perfectClosure_eq_top [IsAlgClosure F E] :
     Algebra.isSeparable_tower_top_of_isSeparable (perfectClosure F E) L E
   exact top_unique fun x _ ↦ by
     obtain ⟨y, rfl⟩ := IsPurelyInseparable.surjective_algebraMap_of_isSeparable L E x
-    exact y.2
+    exact y.property
 
 /-- Inside any algebraically closed extension `E` of `F`, the compositum of the relative separable
 closure `separableClosure F E` and the relative perfect closure `perfectClosure F E` equals the
@@ -261,7 +261,7 @@ theorem fieldRange_algHom_eq_algebraicClosure {K L Ω : Type*} [Field K] [Field 
   obtain ⟨y, hy⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral
     (k := φ.fieldRange) (K := algebraicClosure K Ω)).2 ⟨x, hx⟩
   have hmem : (y : Ω) = x := congrArg Subtype.val hy
-  exact hmem ▸ y.2
+  exact hmem ▸ y.property
 
 section Rigidity
 
@@ -403,8 +403,8 @@ section LatticeStability
 
 private def intermediateFieldToSubfieldEquiv {k K : Type*} [Field k] [Field K] [Algebra k K]
     (L : IntermediateField k K) : L ≃+* L.toSubfield where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -423,7 +423,7 @@ theorem mem_subfield_of_isRoot_map {K : Type*} [Field K] (F : Subfield K) [IsAlg
     (Polynomial.mem_roots (Polynomial.map_ne_zero hp)).mpr hx
   rw [(IsAlgClosed.splits p).roots_map F.subtype] at hxmem
   obtain ⟨r, -, hr⟩ := Multiset.mem_map.mp hxmem
-  exact hr ▸ r.2
+  exact hr ▸ r.property
 
 /-- If `F` is an algebraically closed intermediate field of `K / k` and `p : F[X]` is nonzero, then
 every root of `p.map (algebraMap F K)` in `K` already lies in `F`. -/
@@ -434,7 +434,7 @@ theorem mem_intermediateField_of_isRoot_map {k K : Type*} [Field k] [Field K] [A
     (Polynomial.mem_roots (Polynomial.map_ne_zero hp)).mpr hx
   rw [(IsAlgClosed.splits p).roots_map (algebraMap F K)] at hxmem
   obtain ⟨r, -, hr⟩ := Multiset.mem_map.mp hxmem
-  exact hr ▸ r.2
+  exact hr ▸ r.property
 
 /-- Any nonempty intersection of algebraically closed subfields of a field `K` is algebraically
 closed. -/
@@ -470,7 +470,7 @@ algebraically closed. -/
 theorem subfield_sInf {K : Type*} [Field K] {S : Set (Subfield K)} (hS : S.Nonempty)
     (hclosed : ∀ F ∈ S, IsAlgClosed F) : IsAlgClosed (sInf S : Subfield K) := by
   have : Nonempty S := hS.to_subtype
-  have : ∀ F : S, IsAlgClosed (F : Subfield K) := fun F ↦ hclosed F.1 F.2
+  have : ∀ F : S, IsAlgClosed (F : Subfield K) := fun F ↦ hclosed F.val F.property
   have := subfield_iInf (fun F : S ↦ (F : Subfield K))
   exact (RingEquiv.subfieldCongr (by rw [sInf_eq_iInf, iInf_subtype'])).isAlgClosed
 
@@ -503,7 +503,7 @@ theorem intermediateField_sInf {k K : Type*} [Field k] [Field K] [Algebra k K]
     {S : Set (IntermediateField k K)} (hS : S.Nonempty) (hclosed : ∀ F ∈ S, IsAlgClosed F) :
     IsAlgClosed (sInf S : IntermediateField k K) := by
   have : Nonempty S := hS.to_subtype
-  have : ∀ F : S, IsAlgClosed (F : IntermediateField k K) := fun F ↦ hclosed F.1 F.2
+  have : ∀ F : S, IsAlgClosed (F : IntermediateField k K) := fun F ↦ hclosed F.val F.property
   have := intermediateField_iInf (fun F : S ↦ (F : IntermediateField k K))
   exact (IntermediateField.equivOfEq (by rw [sInf_eq_iInf, iInf_subtype'])).isAlgClosed
 
@@ -546,7 +546,7 @@ theorem subfield_iSup_directed {K ι : Type*} [Field K] [Nonempty ι] {F : ι �
   set E : Subfield K := ⨆ i, F i
   refine IsAlgClosed.of_exists_root E fun p _ hirr ↦ ?_
   obtain ⟨i, hi⟩ := exists_mem_of_finset_mem_iSup_directed hdir p.support
-    (fun n ↦ (p.coeff n : K)) (fun n _ ↦ (p.coeff n).2)
+    (fun n ↦ (p.coeff n : K)) (fun n _ ↦ (p.coeff n).property)
   have hcoeff : ∀ n : ℕ, (p.coeff n : K) ∈ F i := fun n ↦ by
     by_cases hn : n ∈ p.support
     · exact hi n hn
@@ -574,7 +574,7 @@ theorem subfield_sSup_directedOn {K : Type*} [Field K] {S : Set (Subfield K)} (h
     (hdir : DirectedOn (· ≤ ·) S) (hclosed : ∀ F ∈ S, IsAlgClosed F) :
     IsAlgClosed (sSup S : Subfield K) := by
   have : Nonempty S := hS.to_subtype
-  have : ∀ F : S, IsAlgClosed (F : Subfield K) := fun F ↦ hclosed F.1 F.2
+  have : ∀ F : S, IsAlgClosed (F : Subfield K) := fun F ↦ hclosed F.val F.property
   have := subfield_iSup_directed hdir.directed_val
   exact (RingEquiv.subfieldCongr (by rw [sSup_eq_iSup, iSup_subtype'])).isAlgClosed
 
@@ -600,7 +600,7 @@ theorem intermediateField_sSup_directedOn {k K : Type*} [Field k] [Field K] [Alg
     {S : Set (IntermediateField k K)} (hS : S.Nonempty) (hdir : DirectedOn (· ≤ ·) S)
     (hclosed : ∀ F ∈ S, IsAlgClosed F) : IsAlgClosed (sSup S : IntermediateField k K) := by
   have : Nonempty S := hS.to_subtype
-  have : ∀ F : S, IsAlgClosed (F : IntermediateField k K) := fun F ↦ hclosed F.1 F.2
+  have : ∀ F : S, IsAlgClosed (F : IntermediateField k K) := fun F ↦ hclosed F.val F.property
   have := intermediateField_iSup_directed hdir.directed_val
   exact (IntermediateField.equivOfEq (by rw [sSup_eq_iSup, iSup_subtype'])).isAlgClosed
 

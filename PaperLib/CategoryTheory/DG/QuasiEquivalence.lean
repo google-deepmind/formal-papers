@@ -35,6 +35,11 @@ laws for `IsQuasiFullyFaithful` and `IsQuasiEquivalence`.
   `CategoryTheory.EnrichedFunctor.IsQuasiEquivalence.of_comp_right`,
   `CategoryTheory.EnrichedFunctor.IsQuasiEquivalence.of_comp_left`, and
   `CategoryTheory.EnrichedFunctor.isQuasiEquivalence_op_iff`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,12 +262,6 @@ section Homotopy
 variable {R : Type v} [CommRing R] {C : Type u₁} {D : Type u₂}
   [DGCategory R C] [DGCategory R D]
   {E F G H : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
-
-/-- On `DGHomotopyCategory.of R X`, `α.mapDGHomotopyCategory` acts by `[α.dgApp X]_0`. -/
-theorem mapDGHomotopyCategory_app_eq_homOf_dgApp (α : DGNatTrans F G) (X : C) :
-    α.mapDGHomotopyCategory.app (DGHomotopyCategory.of R X) =
-      DGHomotopyCategory.homOf R (α.dgApp X) (α.dgApp_mem_dgCycles X) := by
-  rw [mapDGHomotopyCategory_app]; congr 1; exact (α.dgApp_eq_dgClosedHom X).symm
 
 /-- The components of `α : DGNatTrans F G` form a degree-zero natural family. -/
 theorem isNatural_dgApp (α : DGNatTrans F G) :

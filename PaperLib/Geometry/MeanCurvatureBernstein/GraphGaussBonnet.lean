@@ -6,9 +6,12 @@ import PaperLib.Geometry.MeanCurvatureBernstein.AreaBlowup
 import PaperLib.Geometry.MeanCurvatureBernstein.HopfUmlaufsatz
 import PaperLib.Geometry.MeanCurvatureBernstein.RegularLevelDomain
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.AreaFormula.Curve
-import TauCeti.MeasureTheory.Function.Coarea.Real
+import TauCeti.MeasureTheory.Function.Coarea.Bochner
 
 /-!
 # Smooth Graph Gauss–Bonnet, Tangential Position Flux, and Coarea Area–Curvature Bound
@@ -1036,10 +1039,12 @@ theorem smooth_coarea_area_curvature_bound {v : ℂ → ℝ} {r_a r_b : ℝ}
       have hW_nn : 0 ≤ cAreaElem v z := (cAreaElem_pos v z).le
       positivity
   let g : ℂ → ℝ≥0 := fun z ↦ ⟨g_real z, hg_nn z⟩
-  have hg_meas : Measurable g := Measurable.subtype_mk <|
-    Measurable.ite (isClosed_eq hgrad_c continuous_const).measurableSet measurable_const
-      (((measurable_const.mul hdist_c.measurable).div hgrad_c.norm.measurable).mul
-        (hW_c.measurable.mul hE_c.sqrt.measurable))
+  have hg_meas : Measurable g :=
+    Measurable.nonnegMk
+      (Measurable.ite (isClosed_eq hgrad_c continuous_const).measurableSet measurable_const
+        (((measurable_const.mul hdist_c.measurable).div hgrad_c.norm.measurable).mul
+          (hW_c.measurable.mul hE_c.sqrt.measurable)))
+      hg_nn
   have hjac_eq : ∀ z ∈ S_reg,
       (fderiv ℝ (cDist v) z).adjoint.normDet * (g z : ℝ) =
         cAreaElem v z * √(cEnergy v z) := by
@@ -1073,17 +1078,17 @@ theorem smooth_coarea_area_curvature_bound {v : ℂ → ℝ} {r_a r_b : ℝ}
   let Φ : ℝ → ℝ := fun r ↦ ∫ z in S_reg ∩ (cDist v) ⁻¹' {r}, (g z : ℝ) ∂μHE[1]
   have hΦ_int : Integrable Φ volume := by
     simpa only [hdim] using
-      integrable_setIntegral_fiber_of_integrable_normDet_adjoint_fderiv_mul
-        hS_meas hS_diff hS_surj hg_meas hInt_jac
+      integrable_setIntegral_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
+        hS_meas hS_diff hS_surj hInt_jac
   have hΦ_ae_fiber : ∀ᵐ r ∂volume,
       IntegrableOn (fun z ↦ (g z : ℝ)) (S_reg ∩ (cDist v) ⁻¹' {r}) μHE[1] := by
     simpa only [hdim] using
-      ae_integrableOn_fiber_of_integrable_normDet_adjoint_fderiv_mul
-        hS_meas hS_diff hS_surj hg_meas hInt_jac
+      ae_integrableOn_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
+        hS_meas hS_diff hS_surj hInt_jac
   have hcoarea : (∫ r in Ioo r_a r_b, Φ r) ≤
       ∫ z in cOriginComp v r_b, √(cEnergy v z) * cAreaElem v z := by
-    have hco := integral_normDet_adjoint_fderiv_mul_eq_integral_setIntegral_fiber
-      hS_meas hS_diff hS_surj hg_meas hInt_jac
+    have hco := integral_normDet_adjoint_fderiv_smul_eq_integral_setIntegral_fiber
+      hS_meas hS_diff hS_surj hInt_jac
     simp only [hdim] at hco
     have h1 : (∫ r in Ioo r_a r_b, Φ r) ≤ ∫ r : ℝ, Φ r := by
       have hle := setIntegral_mono_set hΦ_int.integrableOn
@@ -1093,7 +1098,7 @@ theorem smooth_coarea_area_curvature_bound {v : ℂ → ℝ} {r_a r_b : ℝ}
     have h2 : (∫ r : ℝ, Φ r) = ∫ z in S_reg, √(cEnergy v z) * cAreaElem v z := by
       rw [← hco]
       refine setIntegral_congr_fun hS_open.measurableSet fun z hz ↦ ?_
-      rw [hjac_eq z hz, mul_comm]
+      rw [smul_eq_mul, hjac_eq z hz, mul_comm]
     have h3 : (∫ z in S_reg, √(cEnergy v z) * cAreaElem v z) ≤
         ∫ z in cOriginComp v r_b, √(cEnergy v z) * cAreaElem v z :=
       setIntegral_mono_set hInt_E_rb
@@ -1299,15 +1304,15 @@ theorem smooth_coarea_area_curvature_bound {v : ℂ → ℝ} {r_a r_b : ℝ}
             rw [tsum_eq_single a₀]
             · dsimp only [gp, a₀]; rw [Set.indicator_of_mem ht₀]
             · intro b hb; dsimp only [gp]
-              by_cases hb_ico : b.1 ∈ Ico 0 T
-              · have hbeq : B.curve j b.1 = B.curve j t₀ := b.2.2
+              by_cases hb_ico : b.val ∈ Ico 0 T
+              · have hbeq : B.curve j b.val = B.curve j t₀ := b.property.2
                 exact absurd (Subtype.ext (B.injOn j hb_ico ht₀ hbeq)) hb
               · rw [Set.indicator_of_notMem hb_ico]
           · rw [Set.indicator_of_notMem (himg_eq ▸ hy)]
             refine tsum_eq_zero_iff.mpr fun b ↦ ?_
             dsimp only [gp]
-            by_cases hb_ico : b.1 ∈ Ico 0 T
-            · exact absurd ⟨b.1, hb_ico, b.2.2⟩ hy
+            by_cases hb_ico : b.val ∈ Ico 0 T
+            · exact absurd ⟨b.val, hb_ico, b.property.2⟩ hy
             · rw [Set.indicator_of_notMem hb_ico]
         simp_rw [htsum_eq]
         rw [lintegral_indicator

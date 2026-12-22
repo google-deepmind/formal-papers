@@ -55,6 +55,11 @@ criterion and Saradha--Tijdeman's reformulation for vanishing periodic harmonic 
   `PaperLib.NumberTheory.sum_okadaUnits_okadaCoeff`,
   `PaperLib.NumberTheory.hasDerivAt_sum_okadaUnits_okadaSeriesFactor_one`: smooth--coprime
   factorization, exact $q$-smooth Dirichlet series evaluations, unit sums, and derivative at $s=1$.
+
+## References
+
+* Pingzhi Yuan, Juan Li, *On the transcendence of some infinite sums*, arXiv:0909.2387 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ private lemma factorization_prod_prime_pow (F : Finset ℕ) (hF : ∀ p ∈ F, p
   classical
   rw [Nat.factorization_prod_apply fun p hp ↦ pow_ne_zero _ (hF p hp).ne_zero]
   have hterm : ∀ p ∈ F, (p ^ e p).factorization q = if p = q then e q else 0 := fun p hp ↦ by
-    rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       (hF p hp).factorization]
     split_ifs with h <;> [subst h; skip] <;> simp_all
   rw [Finset.sum_congr rfl hterm]; simp
@@ -408,32 +413,32 @@ theorem okadaNonUnits_eq_insert_self {q : ℕ} (hq : 1 < q) :
 /-- Canonical bijection between `okadaUnits q` and `(ZMod q)ˣ` for `0 < q`. -/
 def okadaUnitsEquivZModUnits (q : ℕ) (hq : 0 < q) : okadaUnits q ≃ (ZMod q)ˣ :=
   let : NeZero q := ⟨hq.ne'⟩
-  { toFun := fun a ↦ ZMod.unitOfCoprime a.1 (mem_okadaUnits.mp a.2).2.2
-    invFun := fun u ↦ ⟨if u.1.val = 0 then q else u.1.val, by
+  { toFun := fun a ↦ ZMod.unitOfCoprime a.val (mem_okadaUnits.mp a.property).2.2
+    invFun := fun u ↦ ⟨if u.val.val = 0 then q else u.val.val, by
       rw [mem_okadaUnits]; have hcop := ZMod.val_coe_unit_coprime u
       split_ifs with h0
       · rw [h0] at hcop; obtain rfl : q = 1 := by simpa using hcop
         exact ⟨le_rfl, le_rfl, Nat.coprime_one_left 1⟩
-      · exact ⟨Nat.one_le_iff_ne_zero.mpr h0, (ZMod.val_lt u.1).le, hcop⟩⟩
+      · exact ⟨Nat.one_le_iff_ne_zero.mpr h0, (ZMod.val_lt u.val).le, hcop⟩⟩
     left_inv := fun a ↦ by
-      have ha := mem_okadaUnits.mp a.2; ext
+      have ha := mem_okadaUnits.mp a.property; ext
       rcases eq_or_lt_of_le ha.2.1 with hq_eq | hq_lt
-      · have hval : (a.1 : ZMod q).val = 0 := by rw [hq_eq, ZMod.natCast_self, ZMod.val_zero]
-        change (if (a.1 : ZMod q).val = 0 then q else (a.1 : ZMod q).val) = a.1
+      · have hval : (a.val : ZMod q).val = 0 := by rw [hq_eq, ZMod.natCast_self, ZMod.val_zero]
+        change (if (a.val : ZMod q).val = 0 then q else (a.val : ZMod q).val) = a.val
         rw [ite_eq_left_iff.mpr fun h ↦ absurd hval h, hq_eq]
-      · have hval : (a.1 : ZMod q).val = a.1 := ZMod.val_natCast_of_lt hq_lt
-        have hne : (a.1 : ZMod q).val ≠ 0 := by omega
-        change (if (a.1 : ZMod q).val = 0 then q else (a.1 : ZMod q).val) = a.1
+      · have hval : (a.val : ZMod q).val = a.val := ZMod.val_natCast_of_lt hq_lt
+        have hne : (a.val : ZMod q).val ≠ 0 := by omega
+        change (if (a.val : ZMod q).val = 0 then q else (a.val : ZMod q).val) = a.val
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne, hval]
     right_inv := fun u ↦ by
       ext; simp only [ZMod.coe_unitOfCoprime]; split_ifs with h0
-      · rw [ZMod.natCast_self, ← ZMod.natCast_zmod_val u.1, h0, Nat.cast_zero]
-      · exact ZMod.natCast_zmod_val u.1 }
+      · rw [ZMod.natCast_self, ← ZMod.natCast_zmod_val u.val, h0, Nat.cast_zero]
+      · exact ZMod.natCast_zmod_val u.val }
 
 /-- Coercion of `okadaUnitsEquivZModUnits` agrees with the canonical cast into `ZMod q`. -/
 @[simp]
 theorem coe_okadaUnitsEquivZModUnits {q : ℕ} (hq : 0 < q) (a : okadaUnits q) :
-    ((okadaUnitsEquivZModUnits q hq a : (ZMod q)ˣ) : ZMod q) = (a.1 : ZMod q) := by rfl
+    ((okadaUnitsEquivZModUnits q hq a : (ZMod q)ˣ) : ZMod q) = (a.val : ZMod q) := by rfl
 
 /-- For `0 < q`, `okadaUnits q` has cardinality `q.totient`. -/
 theorem card_okadaUnits {q : ℕ} (hq : 0 < q) : (okadaUnits q).card = q.totient := by
@@ -459,13 +464,13 @@ theorem card_filter_Icc_coprime_zmod {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) (u 
     rw [ZMod.unitsMap_val, coe_okadaUnitsEquivZModUnits, ZMod.cast_natCast hd]
     exact (Finset.mem_filter.mp ha).2.2
   · intro b hb; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-    let a0 := (okadaUnitsEquivZModUnits n hn).symm b; have ha0 := mem_okadaUnits.mp a0.2
-    have hmod : (a0.1 : ZMod d) = (u : ZMod d) := by
+    let a0 := (okadaUnitsEquivZModUnits n hn).symm b; have ha0 := mem_okadaUnits.mp a0.property
+    have hmod : (a0.val : ZMod d) = (u : ZMod d) := by
       have hcast := coe_okadaUnitsEquivZModUnits hn a0
       rw [(okadaUnitsEquivZModUnits n hn).apply_symm_apply b] at hcast
       have hmap := congrArg Units.val hb
       rwa [ZMod.unitsMap_val, hcast, ZMod.cast_natCast hd] at hmap
-    exact ⟨a0.1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨ha0.1, ha0.2.1⟩, ha0.2.2, hmod⟩,
+    exact ⟨a0.val, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨ha0.1, ha0.2.1⟩, ha0.2.2, hmod⟩,
       by simp [a0]⟩
 
 /-- **Ko--Sun lemma (`Icc 1 n` modular form with `Nat.ModEq`)**: for `0 < n`, `d ∣ n`, and
@@ -784,12 +789,12 @@ theorem eq_radicalPart_and_radicalCoprimePart_of_factoredNumbers_mul_eq {q n m k
 
 private lemma factoredNumbers_cpow_neg_aux {F : Finset ℕ} (hF : ∀ p ∈ F, p.Prime)
     {s : ℂ} (hs : 0 < s.re) :
-    Summable (fun m : Nat.factoredNumbers F ↦ ‖(m.1 : ℂ) ^ (-s)‖) ∧
-      HasSum (fun m : Nat.factoredNumbers F ↦ (m.1 : ℂ) ^ (-s))
+    Summable (fun m : Nat.factoredNumbers F ↦ ‖(m.val : ℂ) ^ (-s)‖) ∧
+      HasSum (fun m : Nat.factoredNumbers F ↦ (m.val : ℂ) ^ (-s))
         (∏ p ∈ F, ∑' k : ℕ, ((p ^ k : ℕ) : ℂ) ^ (-s)) := by
   have hmul : ∀ {m n : ℕ}, m.Coprime n →
       ((m * n : ℕ) : ℂ) ^ (-s) = (m : ℂ) ^ (-s) * (n : ℂ) ^ (-s) :=
-    fun _ ↦ by rw [Nat.cast_mul, Complex.natCast_mul_natCast_cpow]
+    fun _ ↦ by rw [Nat.cast_mul, Complex.natCast_mul_cpow]
   have hp_sum : ∀ {p : ℕ}, p.Prime → Summable (fun k : ℕ ↦ ‖((p ^ k : ℕ) : ℂ) ^ (-s)‖) :=
     fun hp ↦ (summable_geometric_of_norm_lt_one (norm_prime_cpow_neg_lt_one hp hs)).norm.congr
       fun k ↦ by rw [cpow_neg_nat_mul_eq_pow, norm_pow]
@@ -801,14 +806,14 @@ private lemma factoredNumbers_cpow_neg_aux {F : Finset ℕ} (hF : ∀ p ∈ F, p
 set of primes `F` and `0 < s.re`. -/
 theorem summable_norm_factoredNumbers_cpow_neg {F : Finset ℕ} (hF : ∀ p ∈ F, p.Prime)
     {s : ℂ} (hs : 0 < s.re) :
-    Summable (fun m : Nat.factoredNumbers F ↦ ‖(m.1 : ℂ) ^ (-s)‖) :=
+    Summable (fun m : Nat.factoredNumbers F ↦ ‖(m.val : ℂ) ^ (-s)‖) :=
   (factoredNumbers_cpow_neg_aux hF hs).1
 
 /-- Euler product `HasSum` over `Nat.factoredNumbers F` for `m ↦ (m : ℂ) ^ (-s)` when
 `F` is a finite set of primes and `0 < s.re`. -/
 theorem hasSum_factoredNumbers_cpow_neg {F : Finset ℕ} (hF : ∀ p ∈ F, p.Prime)
     {s : ℂ} (hs : 0 < s.re) :
-    HasSum (fun m : Nat.factoredNumbers F ↦ (m.1 : ℂ) ^ (-s))
+    HasSum (fun m : Nat.factoredNumbers F ↦ (m.val : ℂ) ^ (-s))
       (∏ p ∈ F, (1 - (p : ℂ) ^ (-s))⁻¹) := by
   have hmain := (factoredNumbers_cpow_neg_aux hF hs).2
   have hprod :
@@ -822,7 +827,7 @@ theorem hasSum_factoredNumbers_cpow_neg {F : Finset ℕ} (hF : ∀ p ∈ F, p.Pr
 `F` is a finite set of primes and `0 < s.re`. -/
 theorem tsum_factoredNumbers_cpow_neg {F : Finset ℕ} (hF : ∀ p ∈ F, p.Prime)
     {s : ℂ} (hs : 0 < s.re) :
-    (∑' m : Nat.factoredNumbers F, (m.1 : ℂ) ^ (-s)) = ∏ p ∈ F, (1 - (p : ℂ) ^ (-s))⁻¹ :=
+    (∑' m : Nat.factoredNumbers F, (m.val : ℂ) ^ (-s)) = ∏ p ∈ F, (1 - (p : ℂ) ^ (-s))⁻¹ :=
   (hasSum_factoredNumbers_cpow_neg hF hs).tsum_eq
 
 /-- For `a, r ∈ okadaUnits q` and `m ∈ Nat.factoredNumbers q.primeFactors`, `(a * m : ZMod q) = r`
@@ -884,7 +889,7 @@ private lemma dvd_and_div_mem_factoredNumbers_of_zmod_eq {q r a m : ℕ} (hq : 0
     have ha0 : a ≠ 0 := fun hz ↦ by
       subst hz; exact hp_prime.not_dvd_one ((by simpa using ha : q = 1) ▸ hpq)
     have ham_fac : (a * m).factorization p = m.factorization p := by
-      rw [Nat.factorization_mul ha0 hm0, Finsupp.add_apply,
+      rw [Nat.factorization_mul ha0 hm0, add_apply,
         Nat.factorization_eq_zero_of_not_dvd hpa, zero_add]
     have hmod_p := Nat.modEq_iff_dvd.mp (hmod p hp)
     have hiff_dvd : ∀ k ≤ q.factorization p, p ^ k ∣ a * m ↔ p ^ k ∣ r := fun k hk ↦ by
@@ -939,17 +944,17 @@ private lemma dvd_and_div_mem_factoredNumbers_of_zmod_eq {q r a m : ℕ} (hq : 0
 private def equivReducedSmoothProdFactored (q r : ℕ) (hq : 0 < q) :
     okadaReducedSmooth q r × Nat.factoredNumbers (okadaFullValPrimes q r) ≃
       Nat.factoredNumbers (okadaFullValPrimes q r) where
-  toFun := fun ⟨n, u⟩ ↦ ⟨n.1 * u.1 ^ q.totient, by
-    refine Nat.mul_mem_factoredNumbers ((mem_okadaReducedSmooth hq).mp n.2).1
+  toFun := fun ⟨n, u⟩ ↦ ⟨n.val * u.val ^ q.totient, by
+    refine Nat.mul_mem_factoredNumbers ((mem_okadaReducedSmooth hq).mp n.property).1
       (Nat.mem_factoredNumbers_of_primeFactors_subset
-        (pow_ne_zero _ (Nat.ne_zero_of_mem_factoredNumbers u.2)) ?_)
+        (pow_ne_zero _ (Nat.ne_zero_of_mem_factoredNumbers u.property)) ?_)
     rw [Nat.primeFactors_pow _ (Nat.totient_pos.mpr hq).ne']
-    exact Nat.primeFactors_subset_of_mem_factoredNumbers u.2⟩
+    exact Nat.primeFactors_subset_of_mem_factoredNumbers u.property⟩
   invFun := fun n' ↦
     let P_r := okadaFullValPrimes q r
     let hF : ∀ p ∈ P_r, p.Prime := fun _ hp ↦ prime_of_mem_okadaFullValPrimes hp
-    let e : ℕ → ℕ := fun p ↦ n'.1.factorization p / q.totient
-    (⟨_, mem_okadaReducedSmooth_iff_exists.mpr ⟨fun p ↦ n'.1.factorization p % q.totient,
+    let e : ℕ → ℕ := fun p ↦ n'.val.factorization p / q.totient
+    (⟨_, mem_okadaReducedSmooth_iff_exists.mpr ⟨fun p ↦ n'.val.factorization p % q.totient,
         fun p _ ↦ Nat.mod_lt _ (Nat.totient_pos.mpr hq), rfl⟩⟩,
      ⟨_, Nat.mem_factoredNumbers_of_primeFactors_subset (prod_prime_pow_ne_zero P_r hF e)
         fun p hp ↦ by
@@ -966,8 +971,8 @@ private def equivReducedSmoothProdFactored (q r : ℕ) (hq : 0 < q) :
     have hu0 := Nat.ne_zero_of_mem_factoredNumbers hu
     have hfac : ∀ p ∈ okadaFullValPrimes q r,
         (n * u ^ q.totient).factorization p = n.factorization p + q.totient * u.factorization p :=
-      fun p _ ↦ by rw [Nat.factorization_mul hn0 (pow_ne_zero _ hu0), Finsupp.add_apply,
-        Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      fun p _ ↦ by rw [Nat.factorization_mul hn0 (pow_ne_zero _ hu0), add_apply,
+        Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ext1 <;> ext1 <;> dsimp only
     · rw [Finset.prod_congr rfl fun p hp ↦ by
         rw [hfac p hp, add_comm, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (hn_lt p hp)]]
@@ -985,12 +990,12 @@ private def equivReducedSmoothProdFactored (q r : ℕ) (hq : 0 < q) :
 
 private lemma equivReducedSmoothProdFactored_apply_mul {q r : ℕ} (hq : 0 < q)
     (p : okadaReducedSmooth q r × Nat.factoredNumbers (okadaFullValPrimes q r)) :
-    ((equivReducedSmoothProdFactored q r hq) p).1 = p.1.1 * p.2.1 ^ q.totient := rfl
+    ((equivReducedSmoothProdFactored q r hq) p).val = p.1.val * p.2.val ^ q.totient := rfl
 
 private lemma equivReducedSmoothProdFactored_symm_mul {q r : ℕ} (hq : 0 < q)
     (x : Nat.factoredNumbers (okadaFullValPrimes q r)) :
-    ((equivReducedSmoothProdFactored q r hq).symm x).1.1 *
-      ((equivReducedSmoothProdFactored q r hq).symm x).2.1 ^ q.totient = x.1 :=
+    ((equivReducedSmoothProdFactored q r hq).symm x).1.val *
+      ((equivReducedSmoothProdFactored q r hq).symm x).2.val ^ q.totient = x.val :=
   congrArg Subtype.val ((equivReducedSmoothProdFactored q r hq).apply_symm_apply x)
 
 private lemma zmod_mul_pow_totient_eq {q r u : ℕ} (hq : 0 < q) (hr : 0 < r)
@@ -1044,7 +1049,7 @@ q.primeFactors | (a * m : ZMod q) = r}` sums to `okadaSeriesFactor q r a s`. -/
 theorem hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r ∈ okadaNonUnits q)
     (ha : a ∈ okadaUnits q) {s : ℂ} (hs : 0 < s.re) :
     HasSum (fun m : {m : ℕ // m ∈ Nat.factoredNumbers q.primeFactors ∧
-        ((a * m : ℕ) : ZMod q) = (r : ZMod q)} ↦ (m.1 : ℂ) ^ (-s))
+        ((a * m : ℕ) : ZMod q) = (r : ZMod q)} ↦ (m.val : ℂ) ^ (-s))
       (okadaSeriesFactor q r a s) := by
   classical
   have hq : 0 < q := lt_trans zero_lt_one (one_lt_of_mem_okadaNonUnits hr)
@@ -1058,13 +1063,13 @@ theorem hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r �
   have hs_tot : 0 < (s * (q.totient : ℂ)).re := by
     simpa [Complex.mul_re] using mul_pos hs (Nat.cast_pos.mpr (Nat.totient_pos.mpr hq))
   have hT_sum' :
-      HasSum (fun u : M_r ↦ (u.1 : ℂ) ^ (-s * (q.totient : ℂ)))
+      HasSum (fun u : M_r ↦ (u.val : ℂ) ^ (-s * (q.totient : ℂ)))
         (∏ p ∈ P_r, (1 - (p : ℂ) ^ (-s * (q.totient : ℂ)))⁻¹) := by
     simpa only [neg_mul] using hasSum_factoredNumbers_cpow_neg hF hs_tot
-  have hT_norm' : Summable (fun u : M_r ↦ ‖(u.1 : ℂ) ^ (-s * (q.totient : ℂ))‖) := by
+  have hT_norm' : Summable (fun u : M_r ↦ ‖(u.val : ℂ) ^ (-s * (q.totient : ℂ))‖) := by
     simpa only [neg_mul] using summable_norm_factoredNumbers_cpow_neg hF hs_tot
   let fS : okadaReducedSmooth q r → ℂ :=
-    fun n ↦ (okadaCongrInd q r a n.1 : ℂ) * (n.1 : ℂ) ^ (-s)
+    fun n ↦ (okadaCongrInd q r a n.val : ℂ) * (n.val : ℂ) ^ (-s)
   have hfS_sum : HasSum fS
       (∑ n ∈ okadaReducedSmooth q r, (okadaCongrInd q r a n : ℂ) * (n : ℂ) ^ (-s)) := by
     convert hasSum_fintype fS
@@ -1079,21 +1084,21 @@ theorem hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r �
         ∏ p ∈ P_r, (1 - (p : ℂ) ^ (-s * (q.totient : ℂ)))⁻¹) =
       okadaSeriesFactor q r a s by rw [okadaSeriesFactor_def]; ring] at hscaled
   let pred : okadaReducedSmooth q r × M_r → Prop :=
-    fun p ↦ (r : ZMod q) = (a : ZMod q) * (p.1.1 : ZMod q) * (d : ZMod q)
+    fun p ↦ (r : ZMod q) = (a : ZMod q) * (p.1.val : ZMod q) * (d : ZMod q)
   have hzero : ∀ p : okadaReducedSmooth q r × M_r,
       p ∉ Set.range (Subtype.val : {p : okadaReducedSmooth q r × M_r // pred p} → _) →
-        ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.1 : ℂ) ^ (-s * (q.totient : ℂ))) = 0 := fun p hp ↦ by
+        ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.val : ℂ) ^ (-s * (q.totient : ℂ))) = 0 := fun p hp ↦ by
     have hind := okadaCongrInd_eq_zero_iff.mpr fun hpred ↦ hp ⟨⟨p, hpred⟩, rfl⟩
     dsimp only [fS]; rw [hind, Rat.cast_zero, zero_mul, zero_mul, mul_zero]
   have hsub := (Subtype.val_injective.hasSum_iff (f := fun p : okadaReducedSmooth q r × M_r ↦
-      ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.1 : ℂ) ^ (-s * (q.totient : ℂ)))) hzero).mpr hscaled
+      ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.val : ℂ) ^ (-s * (q.totient : ℂ)))) hzero).mpr hscaled
   have hzmod_prod : ∀ p : okadaReducedSmooth q r × M_r,
-      ((a * (d * (p.1.1 * p.2.1 ^ q.totient)) : ℕ) : ZMod q) =
-        (a : ZMod q) * (p.1.1 : ZMod q) * (d : ZMod q) := fun p ↦ by
+      ((a * (d * (p.1.val * p.2.val ^ q.totient)) : ℕ) : ZMod q) =
+        (a : ZMod q) * (p.1.val : ZMod q) * (d : ZMod q) := fun p ↦ by
     push_cast
-    rw [show (a : ZMod q) * ((d : ZMod q) * ((p.1.1 : ZMod q) * (p.2.1 : ZMod q) ^ q.totient)) =
-        (a : ZMod q) * (p.1.1 : ZMod q) * ((p.2.1 ^ q.totient : ZMod q) * (d : ZMod q)) by ring,
-      zmod_mul_pow_totient_eq hq hr_pos p.2.2]
+    rw [show (a : ZMod q) * ((d : ZMod q) * ((p.1.val : ZMod q) * (p.2.val : ZMod q) ^ q.totient)) =
+        (a : ZMod q) * (p.1.val : ZMod q) * ((p.2.val ^ q.totient : ZMod q) * (d : ZMod q)) by ring,
+      zmod_mul_pow_totient_eq hq hr_pos p.2.property]
   let equiv_sub : {m : ℕ // m ∈ Nat.factoredNumbers q.primeFactors ∧
       ((a * m : ℕ) : ZMod q) = (r : ZMod q)} ≃ {p : okadaReducedSmooth q r × M_r // pred p} :=
     { toFun := fun ⟨m, hm, hcong⟩ ↦
@@ -1103,10 +1108,10 @@ theorem hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r �
           equivReducedSmoothProdFactored_symm_mul hq ⟨m / d, hd_div.2⟩,
           Nat.mul_div_cancel' hd_div.1, hcong]⟩
       invFun := fun ⟨p, hp⟩ ↦
-        ⟨d * ((equivReducedSmoothProdFactored q r hq) p).1,
+        ⟨d * ((equivReducedSmoothProdFactored q r hq) p).val,
           Nat.mul_mem_factoredNumbers hd_mem
             (Nat.factoredNumbers_mono (okadaFullValPrimes_subset_primeFactors q r)
-              ((equivReducedSmoothProdFactored q r hq) p).2),
+              ((equivReducedSmoothProdFactored q r hq) p).property),
           (hzmod_prod p).trans hp.symm⟩
       left_inv := fun ⟨m, hm, hcong⟩ ↦ by
         ext; dsimp only
@@ -1122,17 +1127,17 @@ theorem hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r �
   rintro ⟨m, hm, hcong⟩
   have hd_div := dvd_and_div_mem_factoredNumbers_of_zmod_eq hq hr_pos ha_cop hm hcong
   let p := (equivReducedSmoothProdFactored q r hq).symm ⟨m / d, hd_div.2⟩
-  change (m : ℂ) ^ (-s) = ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.1 : ℂ) ^ (-s * (q.totient : ℂ)))
-  have hm_eq : m = d * (p.1.1 * p.2.1 ^ q.totient) := by
+  change (m : ℂ) ^ (-s) = ((d : ℂ) ^ s)⁻¹ * (fS p.1 * (p.2.val : ℂ) ^ (-s * (q.totient : ℂ)))
+  have hm_eq : m = d * (p.1.val * p.2.val ^ q.totient) := by
     rw [equivReducedSmoothProdFactored_symm_mul hq ⟨m / d, hd_div.2⟩, Nat.mul_div_cancel' hd_div.1]
-  have hind : okadaCongrInd q r a p.1.1 = 1 :=
+  have hind : okadaCongrInd q r a p.1.val = 1 :=
     okadaCongrInd_eq_one_iff.mpr (by rw [← hzmod_prod p, ← hm_eq, hcong])
   have hpow_nat :
-      ((p.2.1 ^ q.totient : ℕ) : ℂ) ^ (-s) = (p.2.1 : ℂ) ^ (-s * (q.totient : ℂ)) := by
+      ((p.2.val ^ q.totient : ℕ) : ℂ) ^ (-s) = (p.2.val : ℂ) ^ (-s * (q.totient : ℂ)) := by
     rw [cpow_neg_nat_mul_eq_pow, ← Complex.cpow_mul_nat]
   dsimp only [fS]
   rw [hind, Rat.cast_one, one_mul, ← hpow_nat, hm_eq, Nat.cast_mul,
-    Complex.natCast_mul_natCast_cpow, Nat.cast_mul, Complex.natCast_mul_natCast_cpow,
+    Complex.natCast_mul_cpow, Nat.cast_mul, Complex.natCast_mul_cpow,
     Complex.cpow_neg]
 
 /-- **Exact evaluation of $q$-smooth congruence sums (`tsum` form)**: for `r ∈ okadaNonUnits q`,
@@ -1141,7 +1146,7 @@ $\sum_{m \in M,\, am \equiv r \pmod q} m^{-s} = A_s(r, a)$. -/
 theorem tsum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r ∈ okadaNonUnits q)
     (ha : a ∈ okadaUnits q) {s : ℂ} (hs : 0 < s.re) :
     (∑' m : {m : ℕ // m ∈ Nat.factoredNumbers q.primeFactors ∧
-        ((a * m : ℕ) : ZMod q) = (r : ZMod q)}, (m.1 : ℂ) ^ (-s)) =
+        ((a * m : ℕ) : ZMod q) = (r : ZMod q)}, (m.val : ℂ) ^ (-s)) =
       okadaSeriesFactor q r a s :=
   (hasSum_factoredNumbers_zmod_eq_okadaSeriesFactor hr ha hs).tsum_eq
 
@@ -1149,7 +1154,7 @@ theorem tsum_factoredNumbers_zmod_eq_okadaSeriesFactor {q r a : ℕ} (hr : r ∈
 theorem tsum_factoredNumbers_zmod_eq_okadaCoeff {q r a : ℕ} (hr : r ∈ okadaNonUnits q)
     (ha : a ∈ okadaUnits q) :
     (∑' m : {m : ℕ // m ∈ Nat.factoredNumbers q.primeFactors ∧
-        ((a * m : ℕ) : ZMod q) = (r : ZMod q)}, (m.1 : ℂ)⁻¹) =
+        ((a * m : ℕ) : ZMod q) = (r : ZMod q)}, (m.val : ℂ)⁻¹) =
       (okadaCoeff q r a : ℂ) := by
   have h := tsum_factoredNumbers_zmod_eq_okadaSeriesFactor hr ha (s := 1) (by norm_num)
   simpa [Complex.cpow_neg_one, okadaSeriesFactor_one] using h
@@ -1163,7 +1168,7 @@ private lemma sum_okadaReducedSmooth_cpow_neg_eq_prod {q r : ℕ} (hq : 0 < q) {
     fun _ hp ↦ prime_of_mem_okadaFullValPrimes hp
   have hmul : ∀ {m n : ℕ}, m.Coprime n →
       ((m * n : ℕ) : ℂ) ^ (-s) = (m : ℂ) ^ (-s) * (n : ℂ) ^ (-s) :=
-    fun _ ↦ by rw [Nat.cast_mul, Complex.natCast_mul_natCast_cpow]
+    fun _ ↦ by rw [Nat.cast_mul, Complex.natCast_mul_cpow]
   have hdiv := EulerProduct.sum_divisors_prod_pow_eq_prod_Iic
     (f := fun n : ℕ ↦ (n : ℂ) ^ (-s)) (by simp) hmul hF (fun _ ↦ q.totient - 1)
   rw [← okadaReducedSmooth_def] at hdiv; rw [hdiv]

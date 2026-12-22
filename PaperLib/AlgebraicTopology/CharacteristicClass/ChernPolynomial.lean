@@ -27,6 +27,12 @@ monomials, and the Girard–Newton and sphere factorial identities.
   `pontryaginClass_sumElim_of_vanishing`,
   `pontryaginClass_eq_factorial_mul_chernChar_of_vanishing`: Girard–Newton recurrence and sphere
   factorial formulas.
+
+## References
+
+* Samir Canning, Dragos Oprea, Rahul Pandharipande, *Tautological and non-tautological cycles on
+  the moduli space of abelian varieties*, arXiv:2408.08718 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

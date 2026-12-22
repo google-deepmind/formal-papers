@@ -34,6 +34,12 @@ with symmetric nonnegative Lévy kernel $J$ and continuous reaction $f$ on $[0, 
   `NonlocalPropagation.isNonlocalViscositySupersol_lscEnvelopeOn_sInf`: Perron supremum and
   infimum stability for nonempty uniformly bounded families of viscosity subsolutions and
   supersolutions.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

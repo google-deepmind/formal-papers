@@ -17,14 +17,17 @@ real-split Salem trace polynomials.
 
 ## Main declarations
 
-* `IsAlgebraicUnit`: predicate `∃ hx : IsIntegral ℤ x, IsUnit (⟨x, hx⟩ : integralClosure ℤ K)`
-  with `isAlgebraicUnit_iff`, closure lemmas, `IsAlgebraicUnit.pow_sub_one_of_dvd`, minimal
-  polynomial / norm characterizations (`isAlgebraicUnit_iff_isUnit_coeff_zero_minpoly`,
-  `IsIntegral.norm_rat_adjoin_eq`, `isAlgebraicUnit_iff_norm_rat_adjoin`,
+* `PaperLib.NumberTheory.IsAlgebraicUnit`: predicate
+  `∃ hx : IsIntegral ℤ x, IsUnit (⟨x, hx⟩ : integralClosure ℤ K)` with
+  `PaperLib.NumberTheory.isAlgebraicUnit_iff`, closure lemmas,
+  `PaperLib.NumberTheory.IsAlgebraicUnit.pow_sub_one_of_dvd`, minimal polynomial / norm
+  characterizations (`PaperLib.NumberTheory.isAlgebraicUnit_iff_isUnit_coeff_zero_minpoly`,
+  `IsIntegral.norm_rat_adjoin_eq`, `PaperLib.NumberTheory.isAlgebraicUnit_iff_norm_rat_adjoin`,
   `IsIntegral.norm_rat_adjoin_sub_one_eq_eval_one`,
   `IsIntegral.norm_rat_adjoin_add_one_eq_eval_neg_one`),
-  `Ring.isExceptionalUnit_integralClosure_iff`, and `isAlgebraicUnit_salemBeta1` /
-  `not_isAlgebraicUnit_two_real`.
+  `Ring.isExceptionalUnit_integralClosure_iff`, and
+  `PaperLib.NumberTheory.isAlgebraicUnit_salemBeta1` /
+  `PaperLib.NumberTheory.not_isAlgebraicUnit_two_real`.
 * `Real.IsSalem.isSelfReciprocal_minpoly_int`, `Real.IsSalem.even_natDegree_minpoly_int`,
   `Real.IsSalem.isAlgebraicUnit`, `Real.IsSalem.pow`, `Real.IsSalem.norm_pow_sub_one_neg`,
   `Real.IsSalem.norm_pow_add_one_pos`, `Real.IsSalem.isAlgebraicUnit_pow_sub_one_iff_norm`,
@@ -34,13 +37,108 @@ real-split Salem trace polynomials.
   `Real.IsSalemTrace.isSalem_quadRoot`, `Real.existsUnique_isSalem_of_tracePoly`,
   `Polynomial.splits_real_and_separable_of_card_roots`: trace polynomials and bidirectional
   Salem–trace correspondence.
+
+## References
+
+* Toufik Zaimi, *On Salem numbers which are exceptional units*, arXiv:2309.07723 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Polynomial IntermediateField
 
 section AlgebraicUnits
+
+section CharZeroNorms
+
+variable {K : Type*} [Field K] [CharZero K]
+
+private lemma isIntegral_int_coe_iff {L : IntermediateField ℚ K} {y : L} :
+    IsIntegral ℤ y ↔ IsIntegral ℤ (y : K) := by
+  have hcomp : L.val.toRingHom.comp (algebraMap ℤ L) = algebraMap ℤ K :=
+    RingHom.ext_int _ _
+  refine ⟨fun h ↦ h.map (L.val.restrictScalars ℤ), fun ⟨p, hm, hp⟩ ↦ ⟨p, hm, L.val.injective ?_⟩⟩
+  have h1 : L.val.toRingHom (eval₂ (algebraMap ℤ L) y p) = eval₂ (algebraMap ℤ K) (y : K) p := by
+    rw [Polynomial.hom_eval₂, hcomp]; rfl
+  rw [map_zero, h1]; exact hp
+
+private lemma isScalarTower_int_rat_intermediate (L : IntermediateField ℚ K) :
+    IsScalarTower ℤ ℚ L :=
+  IsScalarTower.of_algebraMap_eq' (RingHom.ext_int _ _)
+
+/-- For an algebraic integer `x : K` (`CharZero K`), the norm down to `ℚ` of `x` in `ℚ⟮x⟯` equals
+`(-1) ^ (minpoly ℤ x).natDegree * ((minpoly ℤ x).coeff 0 : ℚ)`. -/
+theorem IsIntegral.norm_rat_adjoin_eq {x : K} (hx : IsIntegral ℤ x) :
+    Algebra.norm ℚ (AdjoinSimple.gen ℚ x) =
+      (-1) ^ (minpoly ℤ x).natDegree * ((minpoly ℤ x).coeff 0 : ℚ) := by
+  have hxQ : IsIntegral ℚ x := hx.tower_top
+  let pb := adjoin.powerBasis hxQ
+  have hpb : Algebra.norm ℚ pb.gen = (-1) ^ pb.dim * (minpoly ℚ pb.gen).coeff 0 :=
+    Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb
+  have hgen : pb.gen = AdjoinSimple.gen ℚ x := adjoin.powerBasis_gen hxQ
+  have hdim : pb.dim = (minpoly ℤ x).natDegree := by
+    rw [adjoin.powerBasis_dim, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx,
+      (minpoly.monic hx).natDegree_map]
+  have hc0 : (minpoly ℚ pb.gen).coeff 0 = ((minpoly ℤ x).coeff 0 : ℚ) := by
+    rw [hgen, minpoly_gen, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, coeff_map,
+      eq_intCast]
+  rw [hgen] at hc0
+  rwa [hgen, hdim, hc0] at hpb
+
+private lemma adjoin_simple_sub_one_eq (x : K) : ℚ⟮x - 1⟯ = ℚ⟮x⟯ := by
+  simpa [sub_eq_add_neg] using adjoin_simple_add_algebraMap (F := ℚ) x (-1)
+
+private lemma adjoin_simple_add_one_eq (x : K) : ℚ⟮x + 1⟯ = ℚ⟮x⟯ := by
+  simpa using adjoin_simple_add_algebraMap (F := ℚ) x 1
+
+/-- For an algebraic integer `x : K` (`CharZero K`) with `Even (minpoly ℤ x).natDegree`,
+`Algebra.norm ℚ (AdjoinSimple.gen ℚ x - 1) = ((minpoly ℤ x).eval 1 : ℚ)`. -/
+theorem IsIntegral.norm_rat_adjoin_sub_one_eq_eval_one {x : K} (hx : IsIntegral ℤ x)
+    (heven : Even (minpoly ℤ x).natDegree) :
+    Algebra.norm ℚ (AdjoinSimple.gen ℚ x - 1) = (((minpoly ℤ x).eval 1 : ℤ) : ℚ) := by
+  let e : ℚ⟮x - 1⟯ ≃ₐ[ℚ] ℚ⟮x⟯ := IntermediateField.equivOfEq (adjoin_simple_sub_one_eq x)
+  have he : e (AdjoinSimple.gen ℚ (x - 1)) = AdjoinSimple.gen ℚ x - 1 := Subtype.ext (by simp [e])
+  rw [← he, Algebra.norm_eq_of_algEquiv e, (hx.sub isIntegral_one).norm_rat_adjoin_eq]
+  have hmin : minpoly ℤ (x - 1) = (minpoly ℤ x).comp (X + 1) := by
+    apply Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
+    have hq := minpoly.sub_algebraMap (A := ℚ) x 1
+    rw [map_one, C_1] at hq
+    rw [← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (hx.sub isIntegral_one), hq,
+      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, Polynomial.map_comp, Polynomial.map_add,
+      Polynomial.map_X, Polynomial.map_one]
+  have hdeg : (minpoly ℤ (x - 1)).natDegree = (minpoly ℤ x).natDegree := by
+    rw [hmin, natDegree_comp, show (X + 1 : ℤ[X]).natDegree = 1 from by
+      rw [← C_1, natDegree_X_add_C], mul_one]
+  have hc0 : (minpoly ℤ (x - 1)).coeff 0 = (minpoly ℤ x).eval 1 := by
+    rw [hmin, coeff_zero_eq_eval_zero, eval_comp, eval_add, eval_X, eval_one, zero_add]
+  rw [hdeg, hc0, heven.neg_one_pow, one_mul]
+
+/-- For an algebraic integer `x : K` (`CharZero K`) with `Even (minpoly ℤ x).natDegree`,
+`Algebra.norm ℚ (AdjoinSimple.gen ℚ x + 1) = ((minpoly ℤ x).eval (-1) : ℚ)`. -/
+theorem IsIntegral.norm_rat_adjoin_add_one_eq_eval_neg_one {x : K} (hx : IsIntegral ℤ x)
+    (heven : Even (minpoly ℤ x).natDegree) :
+    Algebra.norm ℚ (AdjoinSimple.gen ℚ x + 1) = (((minpoly ℤ x).eval (-1) : ℤ) : ℚ) := by
+  let e : ℚ⟮x + 1⟯ ≃ₐ[ℚ] ℚ⟮x⟯ := IntermediateField.equivOfEq (adjoin_simple_add_one_eq x)
+  have he : e (AdjoinSimple.gen ℚ (x + 1)) = AdjoinSimple.gen ℚ x + 1 := Subtype.ext (by simp [e])
+  rw [← he, Algebra.norm_eq_of_algEquiv e, (hx.add isIntegral_one).norm_rat_adjoin_eq]
+  have hmin : minpoly ℤ (x + 1) = (minpoly ℤ x).comp (X - 1) := by
+    apply Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
+    have hq := minpoly.add_algebraMap (A := ℚ) x 1
+    rw [map_one, C_1] at hq
+    rw [← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (hx.add isIntegral_one), hq,
+      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, Polynomial.map_comp, Polynomial.map_sub,
+      Polynomial.map_X, Polynomial.map_one]
+  have hdeg : (minpoly ℤ (x + 1)).natDegree = (minpoly ℤ x).natDegree := by
+    rw [hmin, natDegree_comp, show (X - 1 : ℤ[X]).natDegree = 1 from by
+      rw [← C_1, natDegree_X_sub_C], mul_one]
+  have hc0 : (minpoly ℤ (x + 1)).coeff 0 = (minpoly ℤ x).eval (-1) := by
+    rw [hmin, coeff_zero_eq_eval_zero, eval_comp, eval_sub, eval_X, eval_one, zero_sub]
+  rw [hdeg, hc0, heven.neg_one_pow, one_mul]
+
+end CharZeroNorms
+
+namespace PaperLib.NumberTheory
 
 section GeneralField
 
@@ -48,10 +146,10 @@ variable {K : Type*} [Field K]
 
 /-- An element `x : K` of a field is an *algebraic unit* if it is integral over `ℤ` and is a unit
 in the ring of integers `integralClosure ℤ K`. -/
-def IsAlgebraicUnit (x : K) : Prop :=
+@[expose] def IsAlgebraicUnit (x : K) : Prop :=
   ∃ hx : IsIntegral ℤ x, IsUnit (⟨x, hx⟩ : integralClosure ℤ K)
 
-/-- Definitional characterization of `IsAlgebraicUnit`. -/
+/-- Definitional characterization of `PaperLib.NumberTheory.IsAlgebraicUnit`. -/
 theorem isAlgebraicUnit_def (x : K) :
     IsAlgebraicUnit x ↔ ∃ hx : IsIntegral ℤ x, IsUnit (⟨x, hx⟩ : integralClosure ℤ K) := Iff.rfl
 
@@ -70,7 +168,7 @@ theorem isAlgebraicUnit_iff {x : K} :
     have hx0 : x ≠ 0 := fun h0 ↦ by rw [h0, zero_mul] at hmulK; exact zero_ne_one hmulK
     have hinv_eq : (((u⁻¹ : (integralClosure ℤ K)ˣ) : integralClosure ℤ K) : K) = x⁻¹ :=
       (inv_eq_of_mul_eq_one_right hmulK).symm
-    exact ⟨hx0, hx, hinv_eq ▸ ((u⁻¹ : (integralClosure ℤ K)ˣ) : integralClosure ℤ K).2⟩
+    exact ⟨hx0, hx, hinv_eq ▸ ((u⁻¹ : (integralClosure ℤ K)ˣ) : integralClosure ℤ K).property⟩
   · rintro ⟨hx0, hx, hinv⟩
     exact ⟨hx, ⟨⟨⟨x, hx⟩, ⟨x⁻¹, hinv⟩, Subtype.ext (mul_inv_cancel₀ hx0),
       Subtype.ext (inv_mul_cancel₀ hx0)⟩, rfl⟩⟩
@@ -169,38 +267,6 @@ theorem isAlgebraicUnit_intCast_iff {n : ℤ} :
 theorem not_isAlgebraicUnit_intCast {n : ℤ} (hn : 1 < |n|) : ¬ IsAlgebraicUnit (n : K) := by
   rw [isAlgebraicUnit_intCast_iff]; rintro (rfl | rfl) <;> simp at hn
 
-private lemma isIntegral_int_coe_iff {L : IntermediateField ℚ K} {y : L} :
-    IsIntegral ℤ y ↔ IsIntegral ℤ (y : K) := by
-  have hcomp : L.val.toRingHom.comp (algebraMap ℤ L) = algebraMap ℤ K :=
-    RingHom.ext_int _ _
-  refine ⟨fun h ↦ h.map (L.val.restrictScalars ℤ), fun ⟨p, hm, hp⟩ ↦ ⟨p, hm, L.val.injective ?_⟩⟩
-  have h1 : L.val.toRingHom (eval₂ (algebraMap ℤ L) y p) = eval₂ (algebraMap ℤ K) (y : K) p := by
-    rw [Polynomial.hom_eval₂, hcomp]; rfl
-  rw [map_zero, h1]; exact hp
-
-private lemma isScalarTower_int_rat_intermediate (L : IntermediateField ℚ K) :
-    IsScalarTower ℤ ℚ L :=
-  IsScalarTower.of_algebraMap_eq' (RingHom.ext_int _ _)
-
-/-- For an algebraic integer `x : K` (`CharZero K`), the norm down to `ℚ` of `x` in `ℚ⟮x⟯` equals
-`(-1) ^ (minpoly ℤ x).natDegree * ((minpoly ℤ x).coeff 0 : ℚ)`. -/
-theorem IsIntegral.norm_rat_adjoin_eq {x : K} (hx : IsIntegral ℤ x) :
-    Algebra.norm ℚ (AdjoinSimple.gen ℚ x) =
-      (-1) ^ (minpoly ℤ x).natDegree * ((minpoly ℤ x).coeff 0 : ℚ) := by
-  have hxQ : IsIntegral ℚ x := hx.tower_top
-  let pb := adjoin.powerBasis hxQ
-  have hpb : Algebra.norm ℚ pb.gen = (-1) ^ pb.dim * (minpoly ℚ pb.gen).coeff 0 :=
-    Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb
-  have hgen : pb.gen = AdjoinSimple.gen ℚ x := adjoin.powerBasis_gen hxQ
-  have hdim : pb.dim = (minpoly ℤ x).natDegree := by
-    rw [adjoin.powerBasis_dim, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx,
-      (minpoly.monic hx).natDegree_map]
-  have hc0 : (minpoly ℚ pb.gen).coeff 0 = ((minpoly ℤ x).coeff 0 : ℚ) := by
-    rw [hgen, minpoly_gen, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, coeff_map,
-      eq_intCast]
-  rw [hgen] at hc0
-  rwa [hgen, hdim, hc0] at hpb
-
 /-- An algebraic integer `x : K` (`CharZero K`) is an algebraic unit if and only if the constant
 coefficient `(minpoly ℤ x).coeff 0` is a unit in `ℤ`. -/
 theorem isAlgebraicUnit_iff_isUnit_coeff_zero_minpoly {x : K} (hx : IsIntegral ℤ x) :
@@ -294,63 +360,20 @@ theorem isAlgebraicUnit_iff_abs_eval_zero_minpoly {x : K} (hx : IsIntegral ℤ x
   rw [isAlgebraicUnit_iff_coeff_zero_minpoly_eq_one_or_neg_one hx, coeff_zero_eq_eval_zero,
     abs_eq (by decide : (0 : ℤ) ≤ 1)]
 
-private lemma adjoin_simple_sub_one_eq (x : K) : ℚ⟮x - 1⟯ = ℚ⟮x⟯ := by
-  simpa [sub_eq_add_neg] using adjoin_simple_add_algebraMap (F := ℚ) x (-1)
-
-private lemma adjoin_simple_add_one_eq (x : K) : ℚ⟮x + 1⟯ = ℚ⟮x⟯ := by
-  simpa using adjoin_simple_add_algebraMap (F := ℚ) x 1
-
-/-- For an algebraic integer `x : K` (`CharZero K`) with `Even (minpoly ℤ x).natDegree`,
-`Algebra.norm ℚ (AdjoinSimple.gen ℚ x - 1) = ((minpoly ℤ x).eval 1 : ℚ)`. -/
-theorem IsIntegral.norm_rat_adjoin_sub_one_eq_eval_one {x : K} (hx : IsIntegral ℤ x)
-    (heven : Even (minpoly ℤ x).natDegree) :
-    Algebra.norm ℚ (AdjoinSimple.gen ℚ x - 1) = (((minpoly ℤ x).eval 1 : ℤ) : ℚ) := by
-  let e : ℚ⟮x - 1⟯ ≃ₐ[ℚ] ℚ⟮x⟯ := IntermediateField.equivOfEq (adjoin_simple_sub_one_eq x)
-  have he : e (AdjoinSimple.gen ℚ (x - 1)) = AdjoinSimple.gen ℚ x - 1 := Subtype.ext (by simp [e])
-  rw [← he, Algebra.norm_eq_of_algEquiv e, (hx.sub isIntegral_one).norm_rat_adjoin_eq]
-  have hmin : minpoly ℤ (x - 1) = (minpoly ℤ x).comp (X + 1) := by
-    apply Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
-    have hq := minpoly.sub_algebraMap (A := ℚ) x 1
-    rw [map_one, C_1] at hq
-    rw [← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (hx.sub isIntegral_one), hq,
-      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, Polynomial.map_comp, Polynomial.map_add,
-      Polynomial.map_X, Polynomial.map_one]
-  have hdeg : (minpoly ℤ (x - 1)).natDegree = (minpoly ℤ x).natDegree := by
-    rw [hmin, natDegree_comp, show (X + 1 : ℤ[X]).natDegree = 1 from by
-      rw [← C_1, natDegree_X_add_C], mul_one]
-  have hc0 : (minpoly ℤ (x - 1)).coeff 0 = (minpoly ℤ x).eval 1 := by
-    rw [hmin, coeff_zero_eq_eval_zero, eval_comp, eval_add, eval_X, eval_one, zero_add]
-  rw [hdeg, hc0, heven.neg_one_pow, one_mul]
-
-/-- For an algebraic integer `x : K` (`CharZero K`) with `Even (minpoly ℤ x).natDegree`,
-`Algebra.norm ℚ (AdjoinSimple.gen ℚ x + 1) = ((minpoly ℤ x).eval (-1) : ℚ)`. -/
-theorem IsIntegral.norm_rat_adjoin_add_one_eq_eval_neg_one {x : K} (hx : IsIntegral ℤ x)
-    (heven : Even (minpoly ℤ x).natDegree) :
-    Algebra.norm ℚ (AdjoinSimple.gen ℚ x + 1) = (((minpoly ℤ x).eval (-1) : ℤ) : ℚ) := by
-  let e : ℚ⟮x + 1⟯ ≃ₐ[ℚ] ℚ⟮x⟯ := IntermediateField.equivOfEq (adjoin_simple_add_one_eq x)
-  have he : e (AdjoinSimple.gen ℚ (x + 1)) = AdjoinSimple.gen ℚ x + 1 := Subtype.ext (by simp [e])
-  rw [← he, Algebra.norm_eq_of_algEquiv e, (hx.add isIntegral_one).norm_rat_adjoin_eq]
-  have hmin : minpoly ℤ (x + 1) = (minpoly ℤ x).comp (X - 1) := by
-    apply Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
-    have hq := minpoly.add_algebraMap (A := ℚ) x 1
-    rw [map_one, C_1] at hq
-    rw [← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (hx.add isIntegral_one), hq,
-      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, Polynomial.map_comp, Polynomial.map_sub,
-      Polynomial.map_X, Polynomial.map_one]
-  have hdeg : (minpoly ℤ (x + 1)).natDegree = (minpoly ℤ x).natDegree := by
-    rw [hmin, natDegree_comp, show (X - 1 : ℤ[X]).natDegree = 1 from by
-      rw [← C_1, natDegree_X_sub_C], mul_one]
-  have hc0 : (minpoly ℤ (x + 1)).coeff 0 = (minpoly ℤ x).eval (-1) := by
-    rw [hmin, coeff_zero_eq_eval_zero, eval_comp, eval_sub, eval_X, eval_one, zero_sub]
-  rw [hdeg, hc0, heven.neg_one_pow, one_mul]
-
 end CharZeroField
 
-/-- Bridge between `Ring.IsExceptionalUnit` on `integralClosure ℤ K` and `IsAlgebraicUnit`. -/
+/-- The real number `2 : ℝ` is not an algebraic unit. -/
+theorem not_isAlgebraicUnit_two_real : ¬ IsAlgebraicUnit (2 : ℝ) :=
+  not_isAlgebraicUnit_intCast (K := ℝ) (n := 2) (by decide)
+
+end PaperLib.NumberTheory
+
+/-- Bridge between `Ring.IsExceptionalUnit` on `integralClosure ℤ K` and
+`PaperLib.NumberTheory.IsAlgebraicUnit`. -/
 theorem Ring.isExceptionalUnit_integralClosure_iff {K : Type*} [Field K] {x : K}
     (hx : IsIntegral ℤ x) :
     Ring.IsExceptionalUnit (⟨x, hx⟩ : integralClosure ℤ K) ↔
-      IsAlgebraicUnit x ∧ IsAlgebraicUnit (x - 1) := by
+      PaperLib.NumberTheory.IsAlgebraicUnit x ∧ PaperLib.NumberTheory.IsAlgebraicUnit (x - 1) := by
   rw [Ring.isExceptionalUnit_iff]
   constructor
   · rintro ⟨hu, h1u⟩
@@ -363,10 +386,6 @@ theorem Ring.isExceptionalUnit_integralClosure_iff {K : Type*} [Field K] {x : K}
     have hu1 : IsUnit (⟨x, hx⟩ : integralClosure ℤ K) := hu
     have hneg : (1 - ⟨x, hx⟩ : integralClosure ℤ K) = -⟨x - 1, hsub'⟩ := Subtype.ext (by simp)
     exact ⟨hu1, hneg ▸ hsubu.neg⟩
-
-/-- The real number `2 : ℝ` is not an algebraic unit. -/
-theorem not_isAlgebraicUnit_two_real : ¬ IsAlgebraicUnit (2 : ℝ) :=
-  not_isAlgebraicUnit_intCast (K := ℝ) (n := 2) (by decide)
 
 end AlgebraicUnits
 
@@ -445,8 +464,8 @@ theorem IsSalem.even_natDegree_minpoly_rat (hβ : β.IsSalem) :
   simpa [hβ.isIntegral.natDegree_minpoly_rat_eq] using hβ.even_natDegree_minpoly_int
 
 /-- Every Salem number is an algebraic unit. -/
-theorem IsSalem.isAlgebraicUnit (hβ : β.IsSalem) : IsAlgebraicUnit β := by
-  rw [isAlgebraicUnit_iff_isUnit_coeff_zero_minpoly hβ.isIntegral,
+theorem IsSalem.isAlgebraicUnit (hβ : β.IsSalem) : PaperLib.NumberTheory.IsAlgebraicUnit β := by
+  rw [PaperLib.NumberTheory.isAlgebraicUnit_iff_isUnit_coeff_zero_minpoly hβ.isIntegral,
     hβ.isSelfReciprocal_minpoly_int.coeff_zero_eq_leadingCoeff,
     (minpoly.monic hβ.isIntegral).leadingCoeff]
   exact isUnit_one
@@ -465,7 +484,7 @@ theorem IsSalem.two_lt_add_inv (hβ : β.IsSalem) : 2 < β + β⁻¹ := by
 
 /-- The *Salem trace polynomial* of `β : ℝ`, defined as the Joukowsky reciprocal trace
 `Polynomial.reciprocalTrace ((minpoly ℤ β).natDegree / 2) (minpoly ℤ β)`. -/
-noncomputable def salemTracePoly (β : ℝ) : ℤ[X] :=
+@[expose] noncomputable def salemTracePoly (β : ℝ) : ℤ[X] :=
   Polynomial.reciprocalTrace ((minpoly ℤ β).natDegree / 2) (minpoly ℤ β)
 
 /-- Definitional expansion of `Real.salemTracePoly`. -/
@@ -690,7 +709,7 @@ theorem IsSalem.adjoin_rat_pow_eq (hβ : β.IsSalem) {n : ℕ} (hn : 1 ≤ n) :
       (IsAlgClosed.splits (q.map φ)).natDegree_eq_card_roots]; exact hcard_le
   obtain ⟨a, ha⟩ := minpoly.natDegree_eq_one_iff.mp
     (le_antisymm hdeg_le (minpoly.natDegree_pos hβ_intE))
-  exact ha ▸ a.2
+  exact ha ▸ a.property
 
 /-- For every Salem number `β` and `1 ≤ n`,
 `(minpoly ℤ (β ^ n)).natDegree = (minpoly ℤ β).natDegree`. -/
@@ -850,7 +869,7 @@ theorem IsSalem.norm_pow_add_one_pos (hβ : β.IsSalem) {n : ℕ} (hn : 1 ≤ n)
 /-- For a Salem number `β` and `1 ≤ n`, `β ^ n - 1` is an algebraic unit if and only if
 `Algebra.norm ℚ ((AdjoinSimple.gen ℚ β) ^ n - 1) = -1`. -/
 theorem IsSalem.isAlgebraicUnit_pow_sub_one_iff_norm (hβ : β.IsSalem) {n : ℕ} (hn : 1 ≤ n) :
-    IsAlgebraicUnit (β ^ n - 1) ↔
+    PaperLib.NumberTheory.IsAlgebraicUnit (β ^ n - 1) ↔
       Algebra.norm ℚ ((AdjoinSimple.gen ℚ β) ^ n - 1) = -1 := by
   let e1 : ℚ⟮β ^ n - 1⟯ ≃ₐ[ℚ] ℚ⟮β ^ n⟯ :=
     IntermediateField.equivOfEq (adjoin_simple_sub_one_eq (β ^ n))
@@ -860,13 +879,14 @@ theorem IsSalem.isAlgebraicUnit_pow_sub_one_iff_norm (hβ : β.IsSalem) {n : ℕ
     rw [← show e2 (e1 (AdjoinSimple.gen ℚ (β ^ n - 1))) = (AdjoinSimple.gen ℚ β) ^ n - 1 from
       Subtype.ext (by simp [e1, e2]), Algebra.norm_eq_of_algEquiv e2,
       Algebra.norm_eq_of_algEquiv e1]
-  rw [isAlgebraicUnit_iff_norm_rat_adjoin ((hβ.isIntegral.pow n).sub isIntegral_one), hnorm_eq]
+  rw [PaperLib.NumberTheory.isAlgebraicUnit_iff_norm_rat_adjoin
+      ((hβ.isIntegral.pow n).sub isIntegral_one), hnorm_eq]
   exact ⟨fun hpm ↦ hpm.resolve_left fun h1 ↦ by linarith [h1, hβ.norm_pow_sub_one_neg hn], Or.inr⟩
 
 /-- For a Salem number `β` and `1 ≤ n`, `β ^ n + 1` is an algebraic unit if and only if
 `Algebra.norm ℚ ((AdjoinSimple.gen ℚ β) ^ n + 1) = 1`. -/
 theorem IsSalem.isAlgebraicUnit_pow_add_one_iff_norm (hβ : β.IsSalem) {n : ℕ} (hn : 1 ≤ n) :
-    IsAlgebraicUnit (β ^ n + 1) ↔
+    PaperLib.NumberTheory.IsAlgebraicUnit (β ^ n + 1) ↔
       Algebra.norm ℚ ((AdjoinSimple.gen ℚ β) ^ n + 1) = 1 := by
   let e1 : ℚ⟮β ^ n + 1⟯ ≃ₐ[ℚ] ℚ⟮β ^ n⟯ :=
     IntermediateField.equivOfEq (adjoin_simple_add_one_eq (β ^ n))
@@ -876,7 +896,8 @@ theorem IsSalem.isAlgebraicUnit_pow_add_one_iff_norm (hβ : β.IsSalem) {n : ℕ
     rw [← show e2 (e1 (AdjoinSimple.gen ℚ (β ^ n + 1))) = (AdjoinSimple.gen ℚ β) ^ n + 1 from
       Subtype.ext (by simp [e1, e2]), Algebra.norm_eq_of_algEquiv e2,
       Algebra.norm_eq_of_algEquiv e1]
-  rw [isAlgebraicUnit_iff_norm_rat_adjoin ((hβ.isIntegral.pow n).add isIntegral_one), hnorm_eq]
+  rw [PaperLib.NumberTheory.isAlgebraicUnit_iff_norm_rat_adjoin
+      ((hβ.isIntegral.pow n).add isIntegral_one), hnorm_eq]
   exact ⟨fun hpm ↦ hpm.resolve_right fun hm1 ↦ by linarith [hm1, hβ.norm_pow_add_one_pos hn],
     Or.inl⟩
 
@@ -905,7 +926,7 @@ theorem IsSalem.norm_pow_sub_one_eq_resultant (hβ : β.IsSalem) {n : ℕ} (hn :
       ((P.map (Int.castRingHom ℂ)).roots.map fun z ↦ z ^ n - 1).prod := by
     rw [Algebra.norm_eq_prod_embeddings ℚ ℂ, Fintype.prod_bijective pb.liftEquiv'
       pb.liftEquiv'.bijective (fun σ : ℚ⟮β⟯ →ₐ[ℚ] ℂ ↦ σ ((AdjoinSimple.gen ℚ β) ^ n - 1))
-      (fun z ↦ z.1 ^ n - 1) (fun σ ↦ by simp [PowerBasis.liftEquiv'_apply_coe, hpb_gen]),
+      (fun z ↦ z.val ^ n - 1) (fun σ ↦ by simp [PowerBasis.liftEquiv'_apply_coe, hpb_gen]),
       Finset.prod_mem_multiset _ _ (fun z ↦ z ^ n - 1) (fun _ ↦ rfl),
       Finset.prod_eq_multiset_prod, Multiset.toFinset_val, aroots_def, hmap_min,
       Multiset.dedup_eq_self.mpr hnd]
@@ -947,9 +968,13 @@ end SalemReciprocityAndPowers
 
 end Real
 
+namespace PaperLib.NumberTheory
+
 /-- Concrete witness: the quartic Salem number `salemBeta1` is an algebraic unit. -/
 theorem isAlgebraicUnit_salemBeta1 : IsAlgebraicUnit salemBeta1 :=
   Real.isSalem_salemBeta1.isAlgebraicUnit
+
+end PaperLib.NumberTheory
 
 namespace Real
 
@@ -958,7 +983,7 @@ section SalemTraceCorrespondence
 /-- A real number `γ : ℝ` is a *Salem trace* if `2 < γ`, `γ` is integral over `ℤ`,
 `2 ≤ (minpoly ℚ γ).natDegree`, and every other complex Galois conjugate `z ≠ γ` is real and lies
 strictly inside `(-2, 2)`. -/
-def IsSalemTrace (γ : ℝ) : Prop :=
+@[expose] def IsSalemTrace (γ : ℝ) : Prop :=
   2 < γ ∧ IsIntegral ℤ γ ∧ 2 ≤ (minpoly ℚ γ).natDegree ∧
     ∀ z ∈ (minpoly ℚ γ).rootSet ℂ, z ≠ (γ : ℂ) → z.im = 0 ∧ z.re ∈ Set.Ioo (-2 : ℝ) 2
 

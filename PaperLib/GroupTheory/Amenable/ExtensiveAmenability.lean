@@ -21,6 +21,11 @@ Left-action Schreier graphs (`SimpleGraph.leftSchreier`), extensively amenable g
 with amenable kernel, piecewise groups (`MulAction.piecewiseSubgroup`), full-group embeddings, the
 Juschenko–Matte Bon–Monod–de la Salle Dirichlet-potential and effective-conductance criteria, and
 `[Nontrivial]` witnesses on `Multiplicative ℤ` and `FreeGroup (Fin 2)`.
+
+## References
+
+* Nóra Gabriella Szőke, *Topological full groups of line-like minimal group actions are
+  amenable*, arXiv:2101.02042 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,10 +135,10 @@ theorem connected_leftSchreier_orbit (S : Set G) (x : X) :
   connected_leftSchreier (Subgroup.closure S) (closure_preimage_val_eq_top S)
 theorem leftSchreier_orbit_adj_iff {S : Set G} {H : Subgroup G} (hSH : S ⊆ (H : Set G))
     {x : X} (u v : MulAction.orbit H x) :
-    (leftSchreier H (Subtype.val ⁻¹' S)).Adj u v ↔ (leftSchreier G S).Adj u.1 v.1 := by
+    (leftSchreier H (Subtype.val ⁻¹' S)).Adj u v ↔ (leftSchreier G S).Adj u.val v.val := by
   simp only [leftSchreier_adj, ne_eq, Subtype.ext_iff, Set.mem_preimage]
   refine and_congr_right' ⟨?_, ?_⟩
-  · rintro ⟨s, hs, h | h⟩ <;> [exact ⟨s.1, hs, Or.inl h⟩; exact ⟨s.1, hs, Or.inr h⟩]
+  · rintro ⟨s, hs, h | h⟩ <;> [exact ⟨s.val, hs, Or.inl h⟩; exact ⟨s.val, hs, Or.inr h⟩]
   · rintro ⟨s, hs, h | h⟩ <;> [exact ⟨⟨s, hSH hs⟩, hs, Or.inl h⟩; exact ⟨⟨s, hSH hs⟩, hs, Or.inr h⟩]
 private lemma mem_orbit_smul_iff {H : Type*} [Group H] {X : Type*} [MulAction H X]
     (s : H) (u x : X) : s • u ∈ MulAction.orbit H x ↔ u ∈ MulAction.orbit H x :=
@@ -282,16 +287,17 @@ theorem isExtensivelyAmenable_of_reiter {G X : Type*} [Group G] [MulAction G X]
     { toFun := mFun
       map_add' := fun f₁ f₂ ↦ tendsto_nhds_unique (hm (f₁ + f₂)) <| (show eval (f₁ + f₂) =
         fun i ↦ eval f₁ i + eval f₂ i from funext fun i ↦ by
-          simp only [eval, Finsupp.sum, lp.coeFn_add, Pi.add_apply, mul_add,
+          simp only [eval, Finsupp.sum, FunLike.coe_add, Pi.add_apply, mul_add,
             Finset.sum_add_distrib]) ▸ (hm f₁).add (hm f₂)
       map_smul' := fun c f ↦ tendsto_nhds_unique (hm (c • f)) <| (show eval (c • f) =
         fun i ↦ c * eval f i from funext fun i ↦ by
-          simp only [eval, Finsupp.sum, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+          simp only [eval, Finsupp.sum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+            Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring) ▸ (hm f).const_mul c
       monotone' := fun f₁ f₂ h12 ↦ le_of_tendsto_of_tendsto (hm f₁) (hm f₂) <| Eventually.of_forall
         fun i ↦ Finset.sum_le_sum fun F _ ↦ mul_le_mul_of_nonneg_left (h12 F) (hp0 i F) }
   refine ⟨m, tendsto_nhds_unique (hm 1) ((funext fun i ↦ by
-      simpa only [eval, Finsupp.sum, lp.infty_coeFn_one, Pi.one_apply, mul_one] using hp1 i :
+      simpa only [eval, Finsupp.sum, FunLike.coe_one, Pi.one_apply, mul_one] using hp1 i :
         eval 1 = fun _ ↦ 1) ▸ tendsto_const_nhds), fun g f ↦ ?_, fun E ↦ ?_⟩
   · have hdiff : Tendsto (fun i ↦ eval (lp.compRightInfty (smulFinset g⁻¹) f) i - eval f i)
         𝒰 (𝓝 0) := by
@@ -323,14 +329,14 @@ theorem isExtensivelyAmenable_iff_reiter {G X : Type*} [Group G] [MulAction G X]
   classical
   obtain ⟨m, hm1, hminv, hmE⟩ := hm
   let v : {F : Finset X // E ⊆ F} → K → lp (fun _ : Finset X ↦ ℝ) 1 :=
-    fun F g ↦ lp.single 1 (smulFinset (g : G) F.1) 1 - lp.single 1 F.1 1
+    fun F g ↦ lp.single 1 (smulFinset (g : G) F.val) 1 - lp.single 1 F.val 1
   have hcl : (0 : K → lp (fun _ : Finset X ↦ ℝ) 1) ∈ closure (convexHull ℝ (Set.range v)) := by
     by_contra hnot
     obtain ⟨Λ, u, hΛ0, hΛ⟩ :=
       geometric_hahn_banach_point_closed (convex_convexHull ℝ _).closure isClosed_closure hnot
     rw [map_zero] at hΛ0; let f : K → Finset X → ℝ := fun g F ↦ Λ (Pi.single g (lp.single 1 F 1))
     have hv (F : {F : Finset X // E ⊆ F}) :
-        Λ (v F) = ∑ g : K, (f g (smulFinset (g : G) F.1) - f g F.1) := by
+        Λ (v F) = ∑ g : K, (f g (smulFinset (g : G) F.val) - f g F.val) := by
       conv_lhs => rw [← Finset.univ_sum_single (v F)]
       simp only [v, map_sum, Pi.single_sub, map_sub, Finset.sum_sub_distrib, f]
     let Φ (g : K) : ℓ^∞(Finset X, ℝ) := lp.ofForallNormLe (f g) ‖Λ‖ fun F ↦ by
@@ -342,13 +348,13 @@ theorem isExtensivelyAmenable_iff_reiter {G X : Type*} [Group G] [MulAction G X]
         Finset.sum_const_zero]
     have hpt : u • (1 : ℓ^∞(Finset X, ℝ)) -
         (u + ‖H‖) • ((1 : ℓ^∞(Finset X, ℝ)) - supersetFinsetIndicator E) ≤ H := fun F ↦ by
-      simp only [lp.coeFn_sub, lp.coeFn_smul, lp.infty_coeFn_one, Pi.sub_apply, Pi.smul_apply,
+      simp only [FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_one, Pi.sub_apply, Pi.smul_apply,
         Pi.one_apply, smul_eq_mul, mul_one]
       by_cases hEF : E ⊆ F
       · rw [supersetFinsetIndicator_apply_of_subset hEF, sub_self, mul_zero, sub_zero]
         have hx := (hΛ _ (subset_closure (subset_convexHull ℝ _ ⟨⟨F, hEF⟩, rfl⟩))).le
-        rw [hv] at hx; simpa only [H, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_sub, Pi.sub_apply,
-          lp.compRightInfty_apply, Φ, lp.ofForallNormLe_apply] using hx
+        rw [hv] at hx; simpa only [H, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub,
+          Pi.sub_apply, lp.compRightInfty_apply, Φ, lp.ofForallNormLe_apply] using hx
       · rw [supersetFinsetIndicator_apply_of_not_subset hEF, sub_zero, mul_one]
         linarith [neg_le.1 ((neg_le_abs (H F)).trans
           (lp.norm_apply_le_norm ENNReal.top_ne_zero H F))]
@@ -359,7 +365,7 @@ theorem isExtensivelyAmenable_iff_reiter {G X : Type*} [Group G] [MulAction G X]
   rw [dist_zero_left] at hcε; rw [convexHull_range_eq_exists_affineCombination] at hc
   obtain ⟨s, w, hw0, hw1, rfl⟩ := hc
   rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1] at hcε
-  let pFun : Finset X → ℝ := fun F ↦ ∑ x ∈ s, if x.1 = F then w x else 0
+  let pFun : Finset X → ℝ := fun F ↦ ∑ x ∈ s, if x.val = F then w x else 0
   let p : Finset X →₀ ℝ := Finsupp.onFinset (s.image Subtype.val) pFun fun F hF ↦
     Classical.byContradiction fun hnot ↦ hF (Finset.sum_eq_zero fun x hx ↦
       ite_eq_right_iff.mpr fun h ↦ absurd (Finset.mem_image.2 ⟨x, hx, h⟩) hnot)
@@ -368,19 +374,19 @@ theorem isExtensivelyAmenable_iff_reiter {G X : Type*} [Group G] [MulAction G X]
     exact Finset.sum_comm.trans (Finset.sum_congr rfl fun x hx ↦ by
       simp [Finset.mem_image_of_mem _ hx])
   have hcomp (g : K) : ⇑((∑ x ∈ s, w x • v x) g) = fun F ↦ p (smulFinset (g : G)⁻¹ F) - p F := by
-    ext F; rw [Finset.sum_apply, lp.coeFn_sum, Finset.sum_apply]
-    simp only [v, Pi.smul_apply, lp.coeFn_smul, lp.coeFn_sub, Pi.sub_apply, smul_eq_mul, mul_sub,
-      Finset.sum_sub_distrib, p, Finsupp.onFinset_apply, pFun]; congr 1
+    ext F; rw [Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
+    simp only [v, Pi.smul_apply, FunLike.coe_smul, FunLike.coe_sub, Pi.sub_apply, smul_eq_mul,
+      mul_sub, Finset.sum_sub_distrib, p, Finsupp.onFinset_apply, pFun]; congr 1
     · refine Finset.sum_congr rfl fun x _ ↦ ?_; simp only [lp.coeFn_single, Pi.single_apply]
-      have hiff : F = smulFinset (g : G) x.1 ↔ x.1 = smulFinset (g : G)⁻¹ F :=
-        ⟨fun h ↦ h ▸ (smulFinset_smulFinset_inv (g : G) x.1).symm,
+      have hiff : F = smulFinset (g : G) x.val ↔ x.val = smulFinset (g : G)⁻¹ F :=
+        ⟨fun h ↦ h ▸ (smulFinset_smulFinset_inv (g : G) x.val).symm,
          fun h ↦ h ▸ (smulFinset_inv_smulFinset (g : G) F).symm⟩
       simp only [hiff]; split_ifs <;> ring
     · refine Finset.sum_congr rfl fun x _ ↦ ?_
       simp only [lp.coeFn_single, Pi.single_apply, eq_comm]; split_ifs <;> ring
   refine ⟨p, fun F ↦ Finset.sum_nonneg fun x hx ↦ by split_ifs <;> [exact hw0 x hx; exact le_rfl],
     hp1, (fun F hF ↦ let ⟨x, _, hx⟩ := Finset.mem_image.1 (Finsupp.support_onFinset_subset hF)
-      hx ▸ x.2), fun g hg ↦ ?_⟩
+      hx ▸ x.property), fun g hg ↦ ?_⟩
   let gK : K := ⟨g, hg⟩
   let supp : Finset (Finset X) := p.support ∪ p.support.map ⟨smulFinset g, smulFinset_injective g⟩
   have hsupp : Function.support (fun F : Finset X ↦ |p (smulFinset g⁻¹ F) - p F|) ⊆
@@ -500,12 +506,12 @@ private lemma isAmenable_of_isExtensivelyAmenable_push
     { toFun := fun φ ↦ m (Ψ φ)
       map_add' := fun φ₁ φ₂ ↦ (congrArg m <| lp.ext <| funext fun F ↦ by
         by_cases hF : (Q F).Nonempty
-        · simp only [Ψ, lp.ofForallNormLe_apply, lp.coeFn_add, Pi.add_apply, pushFun,
+        · simp only [Ψ, lp.ofForallNormLe_apply, FunLike.coe_add, Pi.add_apply, pushFun,
             ite_eq_left hF, Finset.sum_add_distrib, mul_add]
         · simp [Ψ, pushFun, hF]).trans (map_add m _ _)
       map_smul' := fun c φ ↦ (congrArg m <| lp.ext <| funext fun F ↦ by
         by_cases hF : (Q F).Nonempty
-        · simp only [Ψ, lp.ofForallNormLe_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        · simp only [Ψ, lp.ofForallNormLe_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
             pushFun, ite_eq_left hF, ← Finset.mul_sum, mul_left_comm]
         · simp [Ψ, pushFun, hF]).trans (map_smul m c (Ψ φ))
       monotone' := fun φ₁ φ₂ h12 ↦ OrderHomClass.mono m fun F ↦ by
@@ -522,7 +528,7 @@ private lemma isAmenable_of_isExtensivelyAmenable_push
       · rw [supersetFinsetIndicator_apply_of_not_subset hF]
         by_cases hne : (Q F).Nonempty <;> simp [Ψ, pushFun, hne]
     exact le_antisymm ((OrderHomClass.mono m fun F ↦ by
-        by_cases hne : (Q F).Nonempty <;> [simp [Ψ, pushFun, hne, inv_mul_le_one];
+        by_cases hne : (Q F).Nonempty <;> [simp [Ψ, pushFun, hne];
           simp [Ψ, pushFun, hne]]).trans_eq hm1)
       ((hmE E₀).symm.trans_le (OrderHomClass.mono m hlow))
   · obtain ⟨E_k, hEk⟩ := hQ_eq k
@@ -554,12 +560,13 @@ private lemma isAmenable_of_isExtensivelyAmenable_push
     have h1 : 0 ≤ m (lhs - rhs) := by
       have := OrderHomClass.mono m (show -((2 * ‖φ‖) • (1 - supersetFinsetIndicator E_k)) ≤
         lhs - rhs from fun F ↦ by
-          simpa only [lp.coeFn_neg, lp.coeFn_smul, lp.coeFn_sub, lp.infty_coeFn_one, Pi.neg_apply,
-            Pi.smul_apply, Pi.sub_apply, Pi.one_apply, smul_eq_mul] using (abs_le.1 (hbound F)).1)
+          simpa only [FunLike.coe_neg, FunLike.coe_smul, FunLike.coe_sub, FunLike.coe_one,
+            Pi.neg_apply, Pi.smul_apply, Pi.sub_apply, Pi.one_apply, smul_eq_mul] using
+            (abs_le.1 (hbound F)).1)
       rwa [map_neg, hm_zero, neg_zero] at this
     have h2 : m (lhs - rhs) ≤ 0 := hm_zero ▸ OrderHomClass.mono m (show lhs - rhs ≤
       (2 * ‖φ‖) • (1 - supersetFinsetIndicator E_k) from fun F ↦ by
-        simpa only [lp.coeFn_smul, lp.coeFn_sub, lp.infty_coeFn_one, Pi.smul_apply, Pi.sub_apply,
+        simpa only [FunLike.coe_smul, FunLike.coe_sub, FunLike.coe_one, Pi.smul_apply, Pi.sub_apply,
           Pi.one_apply, smul_eq_mul] using (abs_le.1 (hbound F)).2)
     exact (sub_eq_zero.mp (map_sub m lhs rhs ▸ le_antisymm h2 h1)).symm.trans (hminv k (Ψ φ))
 theorem IsExtensivelyAmenable.isAmenable {G X : Type*} [Group G] [MulAction G X] [Nonempty X]
@@ -644,8 +651,8 @@ theorem IsExtensivelyAmenable.coamenable_kerSubgroup_of_cocycle
   let Q (F : Finset X) : Set (G ⧸ H) := {q : G ⧸ H | cBar q ⊆ (F : Set X)}
   have hQ_fin (F : Finset X) : (Q F).Finite := by
     have : Finite (Q F) := Finite.of_injective
-      (fun q : Q F ↦ (⟨(hcBar_fin q.1).toFinset, Finset.mem_powerset.2 fun _ hx ↦
-        Finset.mem_coe.1 (q.2 ((Set.Finite.mem_toFinset _).1 hx))⟩ : F.powerset))
+      (fun q : Q F ↦ (⟨(hcBar_fin q.val).toFinset, Finset.mem_powerset.2 fun _ hx ↦
+        Finset.mem_coe.1 (q.property ((Set.Finite.mem_toFinset _).1 hx))⟩ : F.powerset))
       fun _ _ h ↦ Subtype.ext <| hcBar_inj <| by
         simpa using congrArg (fun s : Finset X ↦ (s : Set X)) (congrArg Subtype.val h)
     exact Set.toFinite (Q F)
@@ -744,21 +751,22 @@ variable (G)
 @[expose] def piecewiseOrbitRestrictionHom (x₀ : X) :
     piecewiseSubgroup G X →* piecewiseSubgroup G (MulAction.orbit G x₀) where
   toFun φ :=
-    ⟨{ toFun := fun y ↦ ⟨(φ : Equiv.Perm X) y.1,
-        (mem_orbit_iff_of_mem_piecewiseSubgroup φ.2 x₀ y.1).2 y.2⟩
-       invFun := fun y ↦ ⟨(φ⁻¹ : Equiv.Perm X) y.1,
-        (mem_orbit_iff_of_mem_piecewiseSubgroup ((piecewiseSubgroup G X).inv_mem φ.2) x₀ y.1).2 y.2⟩
-       left_inv := fun y ↦ Subtype.ext ((φ : Equiv.Perm X).symm_apply_apply y.1)
-       right_inv := fun y ↦ Subtype.ext ((φ : Equiv.Perm X).apply_symm_apply y.1) },
-      by rcases mem_piecewiseSubgroup_iff.1 φ.2 with ⟨S, hFin, hS⟩
-         exact ⟨S, hFin, fun y ↦ let ⟨s, hs, h⟩ := hS y.1; ⟨s, hs, Subtype.ext h⟩⟩⟩
+    ⟨{ toFun := fun y ↦ ⟨(φ : Equiv.Perm X) y.val,
+        (mem_orbit_iff_of_mem_piecewiseSubgroup φ.property x₀ y.val).2 y.property⟩
+       invFun := fun y ↦ ⟨(φ⁻¹ : Equiv.Perm X) y.val,
+        (mem_orbit_iff_of_mem_piecewiseSubgroup
+            ((piecewiseSubgroup G X).inv_mem φ.property) x₀ y.val).2 y.property⟩
+       left_inv := fun y ↦ Subtype.ext ((φ : Equiv.Perm X).symm_apply_apply y.val)
+       right_inv := fun y ↦ Subtype.ext ((φ : Equiv.Perm X).apply_symm_apply y.val) },
+      by rcases mem_piecewiseSubgroup_iff.1 φ.property with ⟨S, hFin, hS⟩
+         exact ⟨S, hFin, fun y ↦ let ⟨s, hs, h⟩ := hS y.val; ⟨s, hs, Subtype.ext h⟩⟩⟩
   map_one' := Subtype.ext (Equiv.ext fun _ ↦ Subtype.ext rfl)
   map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ Subtype.ext rfl)
 variable {G}
 @[simp, grind =] theorem coe_piecewiseOrbitRestrictionHom_apply (x₀ : X)
     (φ : piecewiseSubgroup G X) (y : MulAction.orbit G x₀) :
     (((piecewiseOrbitRestrictionHom G x₀ φ : Equiv.Perm (MulAction.orbit G x₀)) y :
-      MulAction.orbit G x₀) : X) = (φ : Equiv.Perm X) y.1 := by rfl
+      MulAction.orbit G x₀) : X) = (φ : Equiv.Perm X) y.val := by rfl
 end PiecewiseSubgroup
 
 section TopologicalFullGroupBridge
@@ -767,7 +775,7 @@ variable {G Ω : Type*} [Group G] [TopologicalSpace Ω] [MulAction G Ω]
 @[expose] def topologicalFullGroupToPiecewiseHom [CompactSpace Ω] :
     topologicalFullGroup G Ω →* piecewiseSubgroup G Ω where
   toFun φ := ⟨(φ : Ω ≃ₜ Ω).toEquiv, mem_piecewiseSubgroup_iff.2 <| by
-    obtain ⟨c, hc⟩ := (mem_topologicalFullGroup_iff).1 φ.2
+    obtain ⟨c, hc⟩ := (mem_topologicalFullGroup_iff).1 φ.property
     exact ⟨Set.range c, c.range_finite, fun x ↦ ⟨c x, ⟨x, rfl⟩, isOrbitCocycle_iff.1 hc x⟩⟩⟩
   map_one' := Subtype.ext (Equiv.ext fun _ ↦ rfl)
   map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
@@ -785,7 +793,7 @@ theorem topologicalFullGroupToPiecewiseHom_injective [CompactSpace Ω] :
 @[simp, grind =] theorem coe_topologicalFullGroupOrbitPiecewiseHom_apply [CompactSpace Ω]
     (x₀ : Ω) (φ : topologicalFullGroup G Ω) (y : MulAction.orbit G x₀) :
     (((topologicalFullGroupOrbitPiecewiseHom x₀ φ :
-      Equiv.Perm (MulAction.orbit G x₀)) y : MulAction.orbit G x₀) : Ω) = (φ : Ω ≃ₜ Ω) y.1 := rfl
+      Equiv.Perm (MulAction.orbit G x₀)) y : MulAction.orbit G x₀) : Ω) = (φ : Ω ≃ₜ Ω) y.val := rfl
 theorem topologicalFullGroupOrbitPiecewiseHom_injective [CompactSpace Ω] [T2Space Ω]
     {x₀ : Ω} (hd : Dense (MulAction.orbit G x₀)) :
     Function.Injective (topologicalFullGroupOrbitPiecewiseHom x₀ (G := G)) := fun φ ψ h ↦
@@ -953,7 +961,7 @@ theorem isExtensivelyAmenable_piecewiseSubgroup_of_global_potentials
           (∀ x ∈ E, f x = 1) ∧ ProbabilityTheory.infNetworkEnergy
             (SimpleGraph.leftSchreier G (X := X) S).unitConductance f < δ) :
     IsExtensivelyAmenable (piecewiseSubgroup G X) X := by classical
-  choose wit hwit using fun φ : piecewiseSubgroup G X ↦ φ.2
+  choose wit hwit using fun φ : piecewiseSubgroup G X ↦ φ.property
   refine isExtensivelyAmenable_of_reiter fun K E ε hε ↦ ?_
   let S₀ : Finset G := K.biUnion fun φ ↦ (hwit φ).1.toFinset
   let S : Set G := (S₀ : Set G) ∪ (S₀ : Set G)⁻¹
@@ -980,17 +988,17 @@ theorem isExtensivelyAmenable_piecewiseSubgroup_of_global_potentials
     exact hne.2 (Finset.prod_eq_zero (Finset.mem_sdiff.2 ⟨hEM hxE, hxF⟩)
       (by rw [hf_E x hxE, mul_one, Real.cos_pi_div_two]))
   refine ⟨p, fun _ ↦ sq_nonneg _, hp1, hpsupp, fun g hgK ↦ ?_⟩
-  let N : Finset X := M ∪ M.map g.1.toEmbedding
+  let N : Finset X := M ∪ M.map g.val.toEmbedding
   let a : Finset X → ℝ := trigAmplitude f N
-  let b : Finset X → ℝ := trigAmplitude (fun x ↦ f (g.1.symm x)) N
+  let b : Finset X → ℝ := trigAmplitude (fun x ↦ f (g.val.symm x)) N
   have ha_eq (F : Finset X) : trigAmplitude f M F = a F :=
     trigAmplitude_eq_of_subset Finset.subset_union_left
       (fun x hx ↦ hf_zero x (Finset.mem_sdiff.1 hx).2) F
   have hb_eq (F : Finset X) : trigAmplitude f M (smulFinset g⁻¹ F) = b F := by
-    rw [show smulFinset g⁻¹ F = F.map g.1.symm.toEmbedding from rfl,
-      trigAmplitude_comp_perm f g.1.symm M F]
+    rw [show smulFinset g⁻¹ F = F.map g.val.symm.toEmbedding from rfl,
+      trigAmplitude_comp_perm f g.val.symm M F]
     exact trigAmplitude_eq_of_subset Finset.subset_union_right (fun x hx ↦ hf_zero _ fun hxM ↦
-      (Finset.mem_sdiff.1 hx).2 (Finset.mem_map.2 ⟨g.1.symm x, hxM, g.1.apply_symm_apply x⟩)) F
+      (Finset.mem_sdiff.1 hx).2 (Finset.mem_map.2 ⟨g.val.symm x, hxM, g.val.apply_symm_apply x⟩)) F
   have ha_sq : ∑ F ∈ N.powerset, a F ^ 2 = 1 := by
     simp_rw [sq]; rw [sum_powerset_trigAmplitude_mul]; exact Finset.prod_eq_one fun _ _ ↦ by simp
   have hb_sq : ∑ F ∈ N.powerset, b F ^ 2 = 1 := by
@@ -1001,7 +1009,7 @@ theorem isExtensivelyAmenable_piecewiseSubgroup_of_global_potentials
     rw [Finset.mem_coe, Finset.mem_powerset]; by_contra hFN
     have hFM : ¬ F ⊆ M := fun h ↦ hFN (h.trans Finset.subset_union_left)
     have hFgM : ¬ smulFinset g⁻¹ F ⊆ M := fun h ↦ hFN fun x hx ↦ Finset.subset_union_right
-      (Finset.mem_map.2 ⟨g.1.symm x, h (mem_smulFinset.2 ⟨x, hx, rfl⟩), g.1.apply_symm_apply x⟩)
+      (Finset.mem_map.2 ⟨g.val.symm x, h (mem_smulFinset.2 ⟨x, hx, rfl⟩), g.val.apply_symm_apply x⟩)
     rw [smulFinset_eq_smul] at hFgM; exact hF (by simp [p, trigAmplitude, hFM, hFgM])
   have hsum_eq :
       ∑ᶠ F : Finset X, |p (smulFinset g⁻¹ F) - p F| = ∑ F ∈ N.powerset, |a F ^ 2 - b F ^ 2| :=
@@ -1015,27 +1023,27 @@ theorem isExtensivelyAmenable_piecewiseSubgroup_of_global_potentials
     simpa only [sq_abs] using
       Finset.sum_mul_sq_le_sq_mul_sq N.powerset (fun F ↦ |a F - b F|) (fun F ↦ |a F + b F|)
   have hdiff_sq : ∑ F ∈ N.powerset, (a F - b F) ^ 2 =
-      2 * (1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.1.symm x)))) := by
+      2 * (1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.val.symm x)))) := by
     simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]
     rw [ha_sq, hb_sq, sum_powerset_trigAmplitude_mul]; ring
   have hadd_sq : ∑ F ∈ N.powerset, (a F + b F) ^ 2 ≤ 4 :=
     (Finset.sum_le_sum fun F _ ↦ by nlinarith [sq_nonneg (a F - b F)] :
       ∑ F ∈ N.powerset, (a F + b F) ^ 2 ≤ ∑ F ∈ N.powerset, 2 * (a F ^ 2 + b F ^ 2)).trans_eq
       (by rw [← Finset.mul_sum, Finset.sum_add_distrib, ha_sq, hb_sq]; norm_num)
-  have hprod_bound : 1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.1.symm x))) ≤
-      (Real.pi ^ 2 / 8) * ∑ x ∈ N, (f x - f (g.1.symm x)) ^ 2 :=
+  have hprod_bound : 1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.val.symm x))) ≤
+      (Real.pi ^ 2 / 8) * ∑ x ∈ N, (f x - f (g.val.symm x)) ^ 2 :=
     (one_sub_prod_le_sum_one_sub N _ fun x _ ↦ ⟨Real.cos_nonneg_of_mem_Icc (abs_le.1 (by
-        have hfx := hf_range x; have hfgx := hf_range (g.1.symm x)
+        have hfx := hf_range x; have hfgx := hf_range (g.val.symm x)
         rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ Real.pi / 2)]
         exact mul_le_of_le_one_right (by positivity) (abs_le.2 ⟨by linarith, by linarith⟩))),
         Real.cos_le_one _⟩).trans <|
-      (Finset.sum_le_sum fun x _ ↦ show 1 - Real.cos ((Real.pi / 2) * (f x - f (g.1.symm x))) ≤
-        (Real.pi ^ 2 / 8) * (f x - f (g.1.symm x)) ^ 2 by
-        linarith [Real.one_sub_sq_div_two_le_cos (x := (Real.pi / 2) * (f x - f (g.1.symm x)))])
+      (Finset.sum_le_sum fun x _ ↦ show 1 - Real.cos ((Real.pi / 2) * (f x - f (g.val.symm x))) ≤
+        (Real.pi ^ 2 / 8) * (f x - f (g.val.symm x)) ^ 2 by
+        linarith [Real.one_sub_sq_div_two_le_cos (x := (Real.pi / 2) * (f x - f (g.val.symm x)))])
         |>.trans_eq (Finset.mul_sum _ _ _).symm
   have hsum_le_en := sum_shift_sq_le_two_infNetworkEnergy hS_fin (fun x hne ↦ by
-    obtain ⟨s, hs, hgs⟩ := (hwit g).2 (g.1.symm x)
-    have hxy : g.1 (g.1.symm x) = s • g.1.symm x := hgs; rw [g.1.apply_symm_apply] at hxy
+    obtain ⟨s, hs, hgs⟩ := (hwit g).2 (g.val.symm x)
+    have hxy : g.val (g.val.symm x) = s • g.val.symm x := hgs; rw [g.val.apply_symm_apply] at hxy
     exact (SimpleGraph.leftSchreier_adj G).2 ⟨hne, s, Set.mem_union_left _
       (Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨g, hgK, (hwit g).1.mem_toFinset.2 hs⟩)),
       Or.inr hxy⟩) N hf_fin
@@ -1044,9 +1052,9 @@ theorem isExtensivelyAmenable_piecewiseSubgroup_of_global_potentials
   calc (∑ F ∈ N.powerset, |a F ^ 2 - b F ^ 2|) ^ 2
       ≤ (∑ F ∈ N.powerset, (a F - b F) ^ 2) * 4 :=
           hcs.trans (mul_le_mul_of_nonneg_left hadd_sq (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-    _ = 8 * (1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.1.symm x)))) := by
+    _ = 8 * (1 - ∏ x ∈ N, Real.cos ((Real.pi / 2) * (f x - f (g.val.symm x)))) := by
           rw [hdiff_sq]; ring
-    _ ≤ Real.pi ^ 2 * ∑ x ∈ N, (f x - f (g.1.symm x)) ^ 2 :=
+    _ ≤ Real.pi ^ 2 * ∑ x ∈ N, (f x - f (g.val.symm x)) ^ 2 :=
           (mul_le_mul_of_nonneg_left hprod_bound (by norm_num)).trans_eq (by ring)
     _ ≤ 2 * Real.pi ^ 2 * ProbabilityTheory.infNetworkEnergy
           (SimpleGraph.leftSchreier G (X := X) S).unitConductance f :=
@@ -1134,13 +1142,14 @@ theorem exists_global_potential_of_orbit_potentials {G X : Type*} [Group G] [Mul
       have hTqnb : ∀ u ∈ Function.support (fOrb q),
           Function.support (Γq.unitConductance u) ⊆ (Tq : Set _) := fun u hu v hv ↦
         Finset.mem_coe.2 (Finset.mem_subtype.2 (Finset.mem_union_right _ (Finset.mem_biUnion.2
-          ⟨u.1, Finset.mem_biUnion.2 ⟨q, hqQ, Finset.mem_image.2
-            ⟨u, (hfOrb_fin q).mem_toFinset.2 hu, rfl⟩⟩, (SimpleGraph.mem_neighborFinset Γ u.1 v.1).2
+          ⟨u.val, Finset.mem_biUnion.2 ⟨q, hqQ, Finset.mem_image.2
+            ⟨u, (hfOrb_fin q).mem_toFinset.2 hu, rfl⟩⟩,
+                (SimpleGraph.mem_neighborFinset Γ u.val v.val).2
             ((SimpleGraph.leftSchreier_orbit_adj_iff Subgroup.subset_closure u v).1
               (Classical.byContradiction fun hn ↦ hv (SimpleGraph.unitConductance_of_not_adj
                 (show ¬ Γq.Adj u v from hn))))⟩)))
       have hsum_filt (g : X → ℝ) (hg : ∀ x ∈ T, x ∉ MulAction.orbit H q.out → g x = 0) :
-          ∑ x ∈ T, g x = ∑ u ∈ Tq, g u.1 := by
+          ∑ x ∈ T, g x = ∑ u ∈ Tq, g u.val := by
         have hmap : Tq.map (Function.Embedding.subtype _) =
             T.filter (· ∈ MulAction.orbit H q.out) := by ext; simp [Tq]
         rw [← Finset.sum_filter_add_sum_filter_not T (fun x ↦ x ∈ MulAction.orbit H q.out),
@@ -1160,10 +1169,10 @@ theorem exists_global_potential_of_orbit_potentials {G X : Type*} [Group G] [Mul
         hsum_filt _ fun _ _ hx ↦ Finset.sum_eq_zero fun _ _ ↦ hcross (Or.inl hx)]
       congr 1; refine Finset.sum_congr rfl fun u _ ↦
         (hsum_filt _ fun _ _ hy ↦ hcross (Or.inr hy)).trans (Finset.sum_congr rfl fun v _ ↦ ?_)
-      have heq_adj : Γ.Adj u.1 v.1 ↔ Γq.Adj u v :=
+      have heq_adj : Γ.Adj u.val v.val ↔ Γq.Adj u v :=
         (SimpleGraph.leftSchreier_orbit_adj_iff Subgroup.subset_closure u v).symm
       by_cases hadj : Γq.Adj u v
-      · dsimp only [fExt]; rw [dite_eq_left u.2, dite_eq_left v.2,
+      · dsimp only [fExt]; rw [dite_eq_left u.property, dite_eq_left v.property,
           SimpleGraph.unitConductance_of_adj (heq_adj.2 hadj),
           show Γq.unitConductance u v = 1 from SimpleGraph.unitConductance_of_adj hadj]
       · rw [SimpleGraph.unitConductance_of_not_adj (mt heq_adj.1 hadj),

@@ -46,6 +46,12 @@ theorem for $\mathrm{GL}_n(F)$ and $\mathrm{SL}_n(F)$, and concrete evaluations 
   `MvPolynomial.dicksonSLAlgEquiv`, `MvPolynomial.dicksonInvariant_zmod_two_two_zero`,
   `MvPolynomial.dicksonInvariant_zmod_two_two_one`: Dickson's polynomial algebra isomorphisms for
   $\mathrm{GL}_n(F)$ and $\mathrm{SL}_n(F)$ and concrete $\mathbb{F}_2$ evaluations.
+
+## References
+
+* Nguyen Thai Hoa, Pham Thi Kim Minh, Nguyen Sum, *On the action of the Steenrod-Milnor
+  operations on the invariants of the general linear groups*, arXiv:1710.05326 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,16 +304,17 @@ private lemma prod_nonzero_neg_linearForm_eq [DecidableEq F] (n : ℕ) :
   | succ k ih =>
     let eSplit : {v : Fin (k + 1) → F // v ≠ 0} ≃
         {w : Fin k → F // w ≠ 0} ⊕ (Fˣ × (Fin k → F)) :=
-      { toFun := fun v ↦ if hc : v.1 (Fin.last k) = 0 then
-          Sum.inl ⟨Fin.init v.1, fun h0 ↦ v.2 (funext (Fin.lastCases hc fun j ↦ congrFun h0 j))⟩
-        else Sum.inr (Units.mk0 (v.1 (Fin.last k)) hc, Fin.init v.1)
+      { toFun := fun v ↦ if hc : v.val (Fin.last k) = 0 then
+          Sum.inl ⟨Fin.init v.val, fun h0 ↦ v.property (funext
+              (Fin.lastCases hc fun j ↦ congrFun h0 j))⟩
+        else Sum.inr (Units.mk0 (v.val (Fin.last k)) hc, Fin.init v.val)
         invFun := Sum.elim
-          (fun w ↦ ⟨Fin.snoc (α := fun _ ↦ F) w.1 0, fun h0 ↦ w.2 (funext fun j ↦ by
+          (fun w ↦ ⟨Fin.snoc (α := fun _ ↦ F) w.val 0, fun h0 ↦ w.property (funext fun j ↦ by
             simpa [Fin.snoc_castSucc] using congrFun h0 j.castSucc)⟩)
-          (fun uw ↦ ⟨Fin.snoc (α := fun _ ↦ F) uw.2 uw.1.1, fun h0 ↦ Units.ne_zero uw.1 (by
+          (fun uw ↦ ⟨Fin.snoc (α := fun _ ↦ F) uw.2 uw.1.val, fun h0 ↦ Units.ne_zero uw.1 (by
             simpa [Fin.snoc_last] using congrFun h0 (Fin.last k))⟩)
         left_inv := fun v ↦ by
-          by_cases hc : v.1 (Fin.last k) = 0
+          by_cases hc : v.val (Fin.last k) = 0
           · simp only [hc, dite_true, Sum.elim_inl]
             exact Subtype.ext (funext (Fin.lastCases (by simp [hc]) fun j ↦ by simp [Fin.init]))
           · simp only [hc, dite_false, Sum.elim_inr]
@@ -315,7 +322,7 @@ private lemma prod_nonzero_neg_linearForm_eq [DecidableEq F] (n : ℕ) :
         right_inv := by
           rintro (w | ⟨u, w⟩)
           · dsimp only [Sum.elim_inl]
-            have h0 : Fin.snoc (α := fun _ ↦ F) w.1 (0 : F) (Fin.last k) = 0 := by simp
+            have h0 : Fin.snoc (α := fun _ ↦ F) w.val (0 : F) (Fin.last k) = 0 := by simp
             rw [dite_eq_left h0]; congr 1; ext j; simp [Fin.init]
           · dsimp only [Sum.elim_inr]
             have hne : Fin.snoc (α := fun _ ↦ F) w (u : F) (Fin.last k) ≠ 0 := by
@@ -326,33 +333,33 @@ private lemma prod_nonzero_neg_linearForm_eq [DecidableEq F] (n : ℕ) :
     rw [Finset.prod_subtype (p := (· ≠ 0)) ((Finset.univ : Finset (Fin (k + 1) → F)).erase 0)
       (fun _ ↦ by simp) (fun v : Fin (k + 1) → F ↦ -∑ j : Fin (k + 1), v j • X j),
       ← Fintype.prod_equiv eSplit.symm
-        (fun x ↦ -∑ j : Fin (k + 1), (eSplit.symm x).1 j • X j)
-        (fun v ↦ -∑ j : Fin (k + 1), v.1 j • X j) (fun _ ↦ rfl),
+        (fun x ↦ -∑ j : Fin (k + 1), (eSplit.symm x).val j • X j)
+        (fun v ↦ -∑ j : Fin (k + 1), v.val j • X j) (fun _ ↦ rfl),
       Fintype.prod_sum_type]
     have hleft : (∏ w : {w : Fin k → F // w ≠ 0},
-        (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inl w)).1 j •
+        (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inl w)).val j •
           (X j : MvPolynomial (Fin (k + 1)) F))) =
         rename Fin.castSucc (∏ w ∈ (Finset.univ : Finset (Fin k → F)).erase 0,
           (-∑ j : Fin k, w j • (X j : MvPolynomial (Fin k) F))) := by
       rw [Finset.prod_subtype (p := (· ≠ 0)) ((Finset.univ : Finset (Fin k → F)).erase 0)
         (fun _ ↦ by simp) (fun w : Fin k → F ↦ -∑ j : Fin k, w j • X j), map_prod]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      change -(∑ j : Fin (k + 1), Fin.snoc (α := fun _ ↦ F) w.1 (0 : F) j • X j) = _
+      change -(∑ j : Fin (k + 1), Fin.snoc (α := fun _ ↦ F) w.val (0 : F) j • X j) = _
       rw [Fin.sum_univ_castSucc, Fin.snoc_last, zero_smul, add_zero, map_neg, map_sum]
       congr 1; exact Finset.sum_congr rfl fun j _ ↦ by simp [Fin.snoc_castSucc]
     have hright : (∏ uw : Fˣ × (Fin k → F),
-        (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr uw)).1 j •
+        (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr uw)).val j •
           (X j : MvPolynomial (Fin (k + 1)) F))) =
         (-1) * (∏ v : Fin k → F,
           (X (Fin.last k) + ∑ j : Fin k, v j • X j.castSucc)) ^ (q - 1) := by
       rw [Fintype.prod_prod_type]
       have hu_perm : ∀ u : Fˣ,
-          ∏ w : Fin k → F, (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr (u, w))).1 j •
+          ∏ w : Fin k → F, (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr (u, w))).val j •
             (X j : MvPolynomial (Fin (k + 1)) F)) =
           C ((-(u : F)) ^ (q ^ k)) *
             ∏ v : Fin k → F, (X (Fin.last k) + ∑ j : Fin k, v j • X j.castSucc) := fun u ↦ by
         have hfactor : ∀ w : Fin k → F,
-            (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr (u, w))).1 j •
+            (-∑ j : Fin (k + 1), (eSplit.symm (Sum.inr (u, w))).val j •
               (X j : MvPolynomial (Fin (k + 1)) F)) =
             C (-(u : F)) * (X (Fin.last k) +
               ∑ j : Fin k, ((u⁻¹ : Fˣ) * w j) • X j.castSucc) := fun w ↦ by
@@ -424,14 +431,14 @@ private lemma finrank_le_card_gl_of_subspace_roots {F E K : Type*} [Field F] [Fi
       τ.commutes]
   let resW : (K ≃ₐ[E] K) → (W ≃ₗ[F] W) := fun τ ↦
     LinearEquiv.ofLinearMap
-      { toFun := fun w ↦ ⟨τ w.1, hτ_W τ w.1 w.2⟩
-        map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add τ w₁.1 w₂.1)
-        map_smul' := fun c w ↦ Subtype.ext (hτ_F τ c w.1) }
-      { toFun := fun w ↦ ⟨τ.symm w.1, hτ_W τ.symm w.1 w.2⟩
-        map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add τ.symm w₁.1 w₂.1)
-        map_smul' := fun c w ↦ Subtype.ext (hτ_F τ.symm c w.1) }
-      (LinearMap.ext fun w ↦ Subtype.ext (τ.apply_symm_apply w.1))
-      (LinearMap.ext fun w ↦ Subtype.ext (τ.symm_apply_apply w.1))
+      { toFun := fun w ↦ ⟨τ w.val, hτ_W τ w.val w.property⟩
+        map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add τ w₁.val w₂.val)
+        map_smul' := fun c w ↦ Subtype.ext (hτ_F τ c w.val) }
+      { toFun := fun w ↦ ⟨τ.symm w.val, hτ_W τ.symm w.val w.property⟩
+        map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add τ.symm w₁.val w₂.val)
+        map_smul' := fun c w ↦ Subtype.ext (hτ_F τ.symm c w.val) }
+      (LinearMap.ext fun w ↦ Subtype.ext (τ.apply_symm_apply w.val))
+      (LinearMap.ext fun w ↦ Subtype.ext (τ.symm_apply_apply w.val))
   have hresW_inj : Function.Injective resW := fun τ₁ τ₂ heq ↦ AlgEquiv.ext fun z ↦ by
     have hz : z ∈ IntermediateField.adjoin E (P.rootSet K) := hK_gen ▸ IntermediateField.mem_top
     have hle : IntermediateField.adjoin E (P.rootSet K) ≤
@@ -612,7 +619,8 @@ theorem generalLinear_fixedPoints_eq_adjoin_dicksonInvariant (n : ℕ) :
     (faithfulSMul_iff_algebraMap_injective R_GL B).mpr Subtype.val_injective
   have _ : FaithfulSMul G B := faithfulSMul_generalLinearGroup F n
   have _ : SMulCommClass G R_GL B :=
-    ⟨fun σ r P ↦ by change σ • ((r : B) * P) = (r : B) * (σ • P); rw [smul_mul', hR_le r.2 σ]⟩
+    ⟨fun σ r P ↦ by change σ • ((r : B) * P) =
+        (r : B) * (σ • P); rw [smul_mul', hR_le r.property σ]⟩
   let E := FractionRing R_GL; let K := FractionRing B; set q := Fintype.card F
   let c_sub : Fin n → R_GL := fun i ↦
     ⟨(-1) ^ (n - (i : ℕ)) * dicksonInvariant F n i,
@@ -670,7 +678,7 @@ theorem generalLinear_fixedPoints_eq_adjoin_dicksonInvariant (n : ℕ) :
   have hGal_RB : IsGaloisGroup G R_GL B :=
     isGaloisGroup_of_finrank_fractionRing_le
       (finrank_le_card_gl_of_subspace_roots hPE_sep hPE_splits bW hW_roots hK_gen)
-  intro P hP; obtain ⟨r, hr⟩ := hGal_RB.isInvariant.isInvariant P hP; exact hr ▸ r.2
+  intro P hP; obtain ⟨r, hr⟩ := hGal_RB.isInvariant.isInvariant P hP; exact hr ▸ r.property
 
 /-- **Dickson's modular invariant theorem for $\mathrm{GL}_n(F)$**: evaluation
 $Y_i \mapsto c_{F, n, i}$ ($0 \le i < n$) is an $F$-algebra isomorphism from the polynomial ring
@@ -785,7 +793,8 @@ theorem specialLinear_fixedPoints_eq_adjoin_dicksonSLGenerator {n : ℕ} (hn : 0
     (faithfulSMul_iff_algebraMap_injective R_SL B).mpr Subtype.val_injective
   have _ : FaithfulSMul H B := faithfulSMul_specialLinearGroup F n
   have _ : SMulCommClass H R_SL B :=
-    ⟨fun σ r P ↦ by change σ • ((r : B) * P) = (r : B) * (σ • P); rw [smul_mul', hSL_le r.2 σ]⟩
+    ⟨fun σ r P ↦ by change σ • ((r : B) * P) =
+        (r : B) * (σ • P); rw [smul_mul', hSL_le r.property σ]⟩
   have hGL_eq : FixedPoints.subalgebra F B G = R_GL :=
     generalLinear_fixedPoints_eq_adjoin_dicksonInvariant F n
   have _ : FaithfulSMul R_GL B :=
@@ -794,7 +803,7 @@ theorem specialLinear_fixedPoints_eq_adjoin_dicksonSLGenerator {n : ℕ} (hn : 0
   have _ : SMulCommClass G R_GL B :=
     ⟨fun σ r P ↦ by
       change σ • ((r : B) * P) = (r : B) * (σ • P)
-      have hrG : (r : B) ∈ FixedPoints.subalgebra F B G := by rw [hGL_eq]; exact r.2
+      have hrG : (r : B) ∈ FixedPoints.subalgebra F B G := by rw [hGL_eq]; exact r.property
       rw [smul_mul', hrG σ]⟩
   have _ : IsGaloisGroup G R_GL B :=
     { faithful := inferInstance
@@ -858,7 +867,7 @@ theorem specialLinear_fixedPoints_eq_adjoin_dicksonSLGenerator {n : ℕ} (hn : 0
   have hGal_SL : IsGaloisGroup H R_SL B :=
     isGaloisGroup_of_finrank_fractionRing_le
       (Nat.le_of_mul_le_mul_right (hmul_le.trans_eq hcard_prod.symm) Nat.card_pos)
-  intro P hP; obtain ⟨r, hr⟩ := hGal_SL.isInvariant.isInvariant P hP; exact hr ▸ r.2
+  intro P hP; obtain ⟨r, hr⟩ := hGal_SL.isInvariant.isInvariant P hP; exact hr ▸ r.property
 
 /-- **Dickson's modular invariant theorem for $\mathrm{SL}_n(F)$**: for $0 < n$, evaluation
 $Z_0 \mapsto L_{F, n}$ and $Z_i \mapsto c_{F, n, i}$ ($1 \le i < n$) is an $F$-algebra isomorphism

@@ -42,6 +42,11 @@ the origin value.
   `MeasureTheory.grunbaum_centered_logConcave_lt`,
   `MeasureTheory.IsCenteredDensity.exists_halfspace_le_origin`,
   `MeasureTheory.IsIsotropicDensity.exists_halfspace_le_origin`, and positive/negative witnesses.
+
+## References
+
+* Alexander Barvinok, Mark Rudelson, *A quick estimate for the volume of a polyhedron*,
+  arXiv:2112.06322 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,7 +287,7 @@ log-concavity. -/
 theorem IsLogConcaveDensity.comp_linearIsometryEquiv {φ : E → ℝ} (hφ : IsLogConcaveDensity φ)
     (e : F ≃ₗᵢ[ℝ] E) : IsLogConcaveDensity (φ ∘ e) :=
   ⟨isProbabilityDensity_comp_linearIsometryEquiv hφ.1 e,
-    hφ.2.comp_linearMap e.toLinearEquiv.toLinearMap⟩
+    hφ.2.comp_affineMap e.toLinearEquiv.toLinearMap.toAffineMap⟩
 
 /-- Linear isometry equivalences preserve `IsLogConcaveDensity`. -/
 theorem isLogConcaveDensity_comp_linearIsometryEquiv_iff {φ : E → ℝ} (e : F ≃ₗᵢ[ℝ] E) :
@@ -857,19 +862,20 @@ private lemma grunbaum_1d_marginal {φ : E → ℝ} (hcent : IsCenteredDensity �
   let g_enn : ℝ → ℝ≥0∞ := fun t ↦ ∫⁻ y : (ℝ ∙ e)ᗮ, ENNReal.ofReal (φ₀ ((y : E) + t • e))
   have hg_enn_lc : TauCeti.LogConcave g_enn := by
     have hcomp_lc : TauCeti.LogConcave (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ ENNReal.ofReal (φ₀ (Ψ p))) := by
+      let L : (ℝ × (ℝ ∙ e)ᗮ) →ₗ[ℝ] E :=
+        (TauCeti.orthogonalLineEquiv e he).toLinearEquiv.toLinearMap ∘ₗ
+          LinearMap.prod (LinearMap.snd ℝ ℝ (ℝ ∙ e)ᗮ) (LinearMap.fst ℝ ℝ (ℝ ∙ e)ᗮ)
       rw [show (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ ENNReal.ofReal (φ₀ (Ψ p))) =
-          (fun x : E ↦ ENNReal.ofReal (φ₀ x)) ∘
-            ((TauCeti.orthogonalLineEquiv e he).toLinearEquiv.toLinearMap ∘ₗ
-              LinearMap.prod (LinearMap.snd ℝ ℝ (ℝ ∙ e)ᗮ) (LinearMap.fst ℝ ℝ (ℝ ∙ e)ᗮ)) by
+          (fun x : E ↦ ENNReal.ofReal (φ₀ x)) ∘ L.toAffineMap by
         ext p; change ENNReal.ofReal (φ₀ (Ψ p)) =
           ENNReal.ofReal (φ₀ (TauCeti.orthogonalLineEquiv e he (p.2, p.1)))
         rw [hΨ_apply, TauCeti.orthogonalLineEquiv_apply]]
-      exact hφ₀_lc.2.comp_linearMap _
+      exact hφ₀_lc.2.comp_affineMap L.toAffineMap
     simpa only [Function.comp_apply, hΨ_apply] using hcomp_lc.lintegral_prod_right
       (fun _ h0 h1 ↦ TauCeti.hasPrekopaLeindler_volume (ℝ ∙ e)ᗮ h0 h1)
       (ENNReal.measurable_ofReal.comp (hφ₀_meas.comp Ψ.measurable))
   have hg_enn_meas : Measurable g_enn :=
-    (ENNReal.measurable_ofReal.comp (hφ₀_meas.comp ((continuous_subtype_val.comp
+    (ENNReal.measurable_ofReal.comp (hφ₀_meas.comp ((continuous_subtypeVal.comp
       continuous_snd).add (continuous_fst.smul continuous_const)).measurable)).lintegral_prod_right'
   have hg_enn_tot : ∫⁻ t : ℝ, g_enn t = 1 := by
     have h1 : (∫⁻ t : ℝ, g_enn t) =
@@ -911,7 +917,7 @@ private lemma grunbaum_1d_marginal {φ : E → ℝ} (hcent : IsCenteredDensity �
   have hslice_int (t : ℝ) : ∫ y : (ℝ ∙ e)ᗮ, φ₀ ((y : E) + t • e) = g t :=
     integral_eq_lintegral_of_nonneg_ae (f := fun y : (ℝ ∙ e)ᗮ ↦ φ₀ ((y : E) + t • e))
       (ae_of_all _ fun y ↦ indicator_nonneg (fun z _ ↦ hlc.1.nonneg z) _)
-      (hφ₀_meas.comp (continuous_subtype_val.add continuous_const).measurable).aestronglyMeasurable
+      (hφ₀_meas.comp (continuous_subtypeVal.add continuous_const).measurable).aestronglyMeasurable
   have hcomp_eq : (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ p.1 * φ₀ (Ψ p)) = fun p ↦ ⟪e, Ψ p⟫ * φ₀ (Ψ p) :=
     funext fun p ↦ by rw [hΨ_apply, TauCeti.inner_add_smul e he]
   have hcomp_int : Integrable (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ p.1 * φ₀ (Ψ p)) (volume.prod volume) :=

@@ -48,6 +48,12 @@ unique additive constant normalization and nontrivial witnesses.
   `taylorHoodZeroMeanPressureSubmodule_uniformTriCells_dyadic_le`,
   `centeredCoordZero_mem_taylorHoodZeroMeanPressureSubmodule`,
   `one_mem_taylorHoodPressure_notMem_zeroMean`.
+
+## References
+
+* Dmitri Lomasov, Petr Vabishchevich, *Stability analysis of the steady solution for
+  incompressible lid-driven cavity flow*, arXiv:2610.21721 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

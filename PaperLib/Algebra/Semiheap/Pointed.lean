@@ -47,6 +47,11 @@ All new declarations live in `namespace Heap`:
   `Heap.PointedHeapCat.ofGrpCat`, `Heap.PointedHeapCat.toGrpCat_comp_ofGrpCat`,
   `Heap.PointedHeapCat.ofGrpCat_comp_toGrpCat`, `Heap.PointedHeapCat.equivalenceGrpCat`.
 - `Heap.intSubAddHeap_involutive`, `Heap.permFin3_not_isAbelianHeap`, `Heap.bool_not_isHeapOp`.
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -335,21 +340,21 @@ def commGroupEquivAbelianPointedHeap (H : Type*) :
     ⟨@PointedHeap.ofGroup H CG.toGroup,
       (@isCommGroup_iff_isAbelianHeap H CG.toGroup).mp CG.mul_comm⟩
   invFun P :=
-    { toGroup := @_root_.Heap.toGroup H P.1.toHeap P.1.pt
+    { toGroup := @_root_.Heap.toGroup H P.val.toHeap P.val.pt
       mul_comm := fun a b ↦ by
-        change @Ternar.br H P.1.toTernar a P.1.pt b = @Ternar.br H P.1.toTernar b P.1.pt a
-        exact @_root_.Semiheap.IsAbelian.br_comm H P.1.toTernar P.2 a P.1.pt b }
+        change @Ternar.br H P.val.toTernar a P.val.pt b = @Ternar.br H P.val.toTernar b P.val.pt a
+        exact @_root_.Semiheap.IsAbelian.br_comm H P.val.toTernar P.property a P.val.pt b }
   left_inv CG := by
     apply CommGroup.ext; funext a b
     let _ : CommGroup H := CG
     change a * (1 : H)⁻¹ * b = a * b
     rw [inv_one, mul_one]
-  right_inv P := Subtype.ext ((groupEquivPointedHeap H).right_inv P.1)
+  right_inv P := Subtype.ext ((groupEquivPointedHeap H).right_inv P.val)
 
 /-- Underlying pointed heap of `Heap.commGroupEquivAbelianPointedHeap`. -/
 @[simp]
 theorem commGroupEquivAbelianPointedHeap_apply_val (H : Type*) (CG : CommGroup H) :
-    (commGroupEquivAbelianPointedHeap H CG).1 = groupEquivPointedHeap H CG.toGroup := by
+    (commGroupEquivAbelianPointedHeap H CG).val = groupEquivPointedHeap H CG.toGroup := by
   exact (groupEquivPointedHeap_def H CG.toGroup).symm
 
 /-- Underlying group of `(Heap.commGroupEquivAbelianPointedHeap H).symm`. -/
@@ -357,7 +362,7 @@ theorem commGroupEquivAbelianPointedHeap_apply_val (H : Type*) (CG : CommGroup H
 theorem commGroupEquivAbelianPointedHeap_symm_apply_toGroup (H : Type*)
     (P : { P : PointedHeap H // @_root_.Semiheap.IsAbelian H P.toTernar }) :
     ((commGroupEquivAbelianPointedHeap H).symm P).toGroup =
-      (groupEquivPointedHeap H).symm P.1 := by rfl
+      (groupEquivPointedHeap H).symm P.val := by rfl
 
 /-! ### Section 3: Pointed Heap Morphisms and Categories -/
 

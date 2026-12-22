@@ -57,6 +57,11 @@ power-sum tail majorization on finite index types:
   `Convex.not_sum_sq_tail_le_of_not_antitone_fin_three`,
   `Convex.not_sum_sq_compl_le_of_card_lt_fin_two`,
   `Convex.not_sum_sq_tail_le_of_zero_head_fin_two`.
+
+## References
+
+* Yan Li, Liping Zhang, *RIP-based Performance Guarantee for Low Rank Matrix Recovery via
+  $L_{*-F}$ Minimization*, arXiv:2308.03642 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -619,30 +624,30 @@ then
 theorem sum_rpow_tail_le_of_sum_add_le {m r : ℕ} {a : Fin m → ℝ} {η p : ℝ}
     (hr : 1 ≤ r) (hrm : r ≤ m) (ha : Antitone a) (ha0 : ∀ i, 0 ≤ a i)
     (hη : 0 ≤ η) (hp : 1 ≤ p)
-    (hsum : ∑ j : Fin m with r ≤ j.1, a j ≤ ∑ i : Fin m with i.1 < r, a i + η) :
-    ∑ j : Fin m with r ≤ j.1, a j ^ p ≤
-      (r : ℝ) * (((∑ i : Fin m with i.1 < r, a i ^ p) / r) ^ (1 / p) + η / r) ^ p := by
-  let S_head : Finset (Fin m) := Finset.univ.filter fun i : Fin m ↦ i.1 < r
-  let S_tail : Finset (Fin m) := Finset.univ.filter fun j : Fin m ↦ r ≤ j.1
+    (hsum : ∑ j : Fin m with r ≤ j.val, a j ≤ ∑ i : Fin m with i.val < r, a i + η) :
+    ∑ j : Fin m with r ≤ j.val, a j ^ p ≤
+      (r : ℝ) * (((∑ i : Fin m with i.val < r, a i ^ p) / r) ^ (1 / p) + η / r) ^ p := by
+  let S_head : Finset (Fin m) := Finset.univ.filter fun i : Fin m ↦ i.val < r
+  let S_tail : Finset (Fin m) := Finset.univ.filter fun j : Fin m ↦ r ≤ j.val
   have hr_pos : (0 : ℝ) < r := by exact_mod_cast hr
   have hS_head_card : S_head.card = r := by
     rw [show S_head = Finset.univ.filter fun i : Fin m ↦ (i : ℕ) < r from rfl,
       Fin.card_filter_val_lt, min_eq_right hrm]
   let α : ℝ := ((∑ i ∈ S_head, a i) + η) / r
   have hα : 0 ≤ α := div_nonneg (add_nonneg (Finset.sum_nonneg fun i _ ↦ ha0 i) hη) hr_pos.le
-  let Tail := {j : Fin m // r ≤ j.1}
-  let v : Tail → ℝ := fun j ↦ a j.1
+  let Tail := {j : Fin m // r ≤ j.val}
+  let v : Tail → ℝ := fun j ↦ a j.val
   have hv_sum_eq : ∀ f : ℝ → ℝ, ∑ j : Tail, f |v j| = ∑ j ∈ S_tail, f (a j) := fun f ↦ by
-    rw [Finset.sum_congr rfl fun j _ ↦ by rw [abs_of_nonneg (ha0 j.1)]]
-    exact (Finset.sum_subtype S_tail (p := fun j : Fin m ↦ r ≤ j.1)
+    rw [Finset.sum_congr rfl fun j _ ↦ by rw [abs_of_nonneg (ha0 j.val)]]
+    exact (Finset.sum_subtype S_tail (p := fun j : Fin m ↦ r ≤ j.val)
       (fun j ↦ by simp [S_tail]) (fun j ↦ f (a j))).symm
   have hv_mem : v ∈ l1LinfPolytope Tail α r := by
     refine ⟨fun j ↦ ?_, ?_⟩
-    · rw [abs_of_nonneg (ha0 j.1), le_div_iff₀ hr_pos]
-      calc a j.1 * (r : ℝ) = ∑ _i ∈ S_head, a j.1 := by
+    · rw [abs_of_nonneg (ha0 j.val), le_div_iff₀ hr_pos]
+      calc a j.val * (r : ℝ) = ∑ _i ∈ S_head, a j.val := by
             simp [Finset.sum_const, nsmul_eq_mul, hS_head_card, mul_comm]
         _ ≤ ∑ i ∈ S_head, a i := Finset.sum_le_sum fun i hi ↦
-            ha (Fin.mk_le_mk.mpr ((Finset.mem_filter.mp hi).2.le.trans j.2))
+            ha (Fin.mk_le_mk.mpr ((Finset.mem_filter.mp hi).2.le.trans j.property))
         _ ≤ ∑ i ∈ S_head, a i + η := le_add_of_nonneg_right hη
     · rw [l1Norm_def]; have h1 := hv_sum_eq id; dsimp only [id] at h1; rw [h1]
       calc ∑ j ∈ S_tail, a j ≤ ∑ i ∈ S_head, a i + η := hsum
@@ -672,8 +677,8 @@ nonnegative `a : Fin m → ℝ`, and `1 ≤ p`, if `∑ j with r ≤ j.1, a j �
 then `∑ j with r ≤ j.1, a j ^ p ≤ ∑ i with i.1 < r, a i ^ p`. -/
 theorem sum_rpow_tail_le_of_sum_le {m r : ℕ} {a : Fin m → ℝ} {p : ℝ}
     (hr : 1 ≤ r) (hrm : r ≤ m) (ha : Antitone a) (ha0 : ∀ i, 0 ≤ a i) (hp : 1 ≤ p)
-    (hsum : ∑ j : Fin m with r ≤ j.1, a j ≤ ∑ i : Fin m with i.1 < r, a i) :
-    ∑ j : Fin m with r ≤ j.1, a j ^ p ≤ ∑ i : Fin m with i.1 < r, a i ^ p := by
+    (hsum : ∑ j : Fin m with r ≤ j.val, a j ≤ ∑ i : Fin m with i.val < r, a i) :
+    ∑ j : Fin m with r ≤ j.val, a j ^ p ≤ ∑ i : Fin m with i.val < r, a i ^ p := by
   have hmain := sum_rpow_tail_le_of_sum_add_le hr hrm ha ha0 le_rfl hp (by simpa using hsum)
   exact hmain.trans_eq (cancel_zero_eta_rpow hr
     (Finset.sum_nonneg fun i _ ↦ Real.rpow_nonneg (ha0 i) p) hp)
@@ -711,20 +716,20 @@ theorem sum_rpow_compl_le_of_sum_abs_le {ι : Type*} [Fintype ι] [DecidableEq �
     have hTc_anti : Antitone fun j : Fin (m - k) ↦ |h (eTc j)| :=
       Tuple.antitone_sortDesc fun j : Fin (m - k) ↦ |h (eTc₀.symm j)|
     let e : Fin m ≃ ι :=
-      { toFun := fun idx ↦ if hlt : idx.1 < k then (eT ⟨idx.1, hlt⟩).1
-          else (eTc ⟨idx.1 - k, by omega⟩).1
+      { toFun := fun idx ↦ if hlt : idx.val < k then (eT ⟨idx.val, hlt⟩).val
+          else (eTc ⟨idx.val - k, by omega⟩).val
         invFun := fun x ↦ if hx : x ∈ T then ⟨(eT.symm ⟨x, hx⟩ : ℕ), by omega⟩
           else ⟨k + (eTc.symm ⟨x, Finset.mem_compl.mpr hx⟩ : ℕ), by omega⟩
         left_inv := fun idx ↦ by
-          by_cases hlt : idx.1 < k
-          · have hmem : (eT ⟨idx.1, hlt⟩).1 ∈ T := (eT ⟨idx.1, hlt⟩).2
+          by_cases hlt : idx.val < k
+          · have hmem : (eT ⟨idx.val, hlt⟩).val ∈ T := (eT ⟨idx.val, hlt⟩).property
             ext; simp [hlt, hmem]
-          · have hmem : (eTc ⟨idx.1 - k, by omega⟩).1 ∉ T :=
-              Finset.mem_compl.mp (eTc ⟨idx.1 - k, by omega⟩).2
+          · have hmem : (eTc ⟨idx.val - k, by omega⟩).val ∉ T :=
+              Finset.mem_compl.mp (eTc ⟨idx.val - k, by omega⟩).property
             ext; simp [hlt, hmem]; omega
         right_inv := fun x ↦ by
           by_cases hx : x ∈ T
-          · have hlt : ((eT.symm ⟨x, hx⟩ : Fin k) : ℕ) < k := (eT.symm ⟨x, hx⟩).2
+          · have hlt : ((eT.symm ⟨x, hx⟩ : Fin k) : ℕ) < k := (eT.symm ⟨x, hx⟩).isLt
             simp [hx, hlt]
           · have hnot : ¬ k + ((eTc.symm ⟨x, Finset.mem_compl.mpr hx⟩ : Fin (m - k)) : ℕ) < k := by
               omega
@@ -733,30 +738,31 @@ theorem sum_rpow_compl_le_of_sum_abs_le {ι : Type*} [Fintype ι] [DecidableEq �
     have ha_anti : Antitone a := by
       intro i j hij
       dsimp [a, e]
-      by_cases hi : i.1 < k
-      · by_cases hj : j.1 < k
+      by_cases hi : i.val < k
+      · by_cases hj : j.val < k
         · simp only [hi, hj, ↓reduceDIte]
           exact hT_anti (Fin.mk_le_mk.mpr hij)
         · simp only [hi, hj, ↓reduceDIte]
-          exact hord _ (eT ⟨i.1, hi⟩).2 _ (Finset.mem_compl.mp (eTc ⟨j.1 - k, by omega⟩).2)
-      · have hj : ¬ j.1 < k := by omega
+          exact hord _ (eT ⟨i.val, hi⟩).property _ (Finset.mem_compl.mp (eTc ⟨j.val -
+              k, by omega⟩).property)
+      · have hj : ¬ j.val < k := by omega
         simp only [hi, hj, ↓reduceDIte]
         exact hTc_anti (Fin.mk_le_mk.mpr (Nat.sub_le_sub_right hij k))
     have ha0 : ∀ i, 0 ≤ a i := fun i ↦ abs_nonneg _
-    have hsum_head : ∀ f : ℝ → ℝ, ∑ i : Fin m with i.1 < k, f (a i) = ∑ i ∈ T, f |h i| :=
+    have hsum_head : ∀ f : ℝ → ℝ, ∑ i : Fin m with i.val < k, f (a i) = ∑ i ∈ T, f |h i| :=
       fun f ↦ Finset.sum_bij (fun i _ ↦ e i)
-        (fun i hi ↦ by have hlt : i.1 < k := (Finset.mem_filter.mp hi).2; simp [e, hlt])
+        (fun i hi ↦ by have hlt : i.val < k := (Finset.mem_filter.mp hi).2; simp [e, hlt])
         (fun _ _ _ _ heq ↦ e.injective heq)
         (fun x hx ↦ ⟨e.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [e, hx]⟩,
           e.apply_symm_apply x⟩) (fun _ _ ↦ rfl)
-    have hsum_tail : ∀ f : ℝ → ℝ, ∑ j : Fin m with k ≤ j.1, f (a j) = ∑ j ∉ T, f |h j| :=
+    have hsum_tail : ∀ f : ℝ → ℝ, ∑ j : Fin m with k ≤ j.val, f (a j) = ∑ j ∉ T, f |h j| :=
       fun f ↦ Finset.sum_bij (fun j _ ↦ e j)
         (fun j hj ↦ by
-          have hnot : ¬ j.1 < k := not_lt.mpr (Finset.mem_filter.mp hj).2; simp [e, hnot])
+          have hnot : ¬ j.val < k := not_lt.mpr (Finset.mem_filter.mp hj).2; simp [e, hnot])
         (fun _ _ _ _ heq ↦ e.injective heq)
         (fun x hx ↦ ⟨e.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             by simp [e, Finset.mem_compl.mp hx]⟩, e.apply_symm_apply x⟩) (fun _ _ ↦ rfl)
-    have hsum_a : ∑ j : Fin m with k ≤ j.1, a j ≤ ∑ i : Fin m with i.1 < k, a i + η := by
+    have hsum_a : ∑ j : Fin m with k ≤ j.val, a j ≤ ∑ i : Fin m with i.val < k, a i + η := by
       have h1 := hsum_head id; have h2 := hsum_tail id
       dsimp only [id] at h1 h2; rw [h2, h1]; exact hsum
     have hres := sum_rpow_tail_le_of_sum_add_le hk hk_le ha_anti ha0 hη hp hsum_a
@@ -874,11 +880,11 @@ theorem signed_vec_mem_l1LinfPolytope_fin_three :
 every `p : ℝ`. -/
 theorem sum_rpow_tail_eq_fin_four (p : ℝ) :
     let a : Fin 4 → ℝ := fun _ ↦ 1
-    ∑ j : Fin 4 with 2 ≤ j.1, a j = ∑ i : Fin 4 with i.1 < 2, a i ∧
-      ∑ j : Fin 4 with 2 ≤ j.1, a j ^ p = ∑ i : Fin 4 with i.1 < 2, a i ^ p := by
+    ∑ j : Fin 4 with 2 ≤ j.val, a j = ∑ i : Fin 4 with i.val < 2, a i ∧
+      ∑ j : Fin 4 with 2 ≤ j.val, a j ^ p = ∑ i : Fin 4 with i.val < 2, a i ^ p := by
   dsimp only
-  have hhead : (Finset.univ.filter fun i : Fin 4 ↦ i.1 < 2) = {0, 1} := by decide
-  have htail : (Finset.univ.filter fun j : Fin 4 ↦ 2 ≤ j.1) = {2, 3} := by decide
+  have hhead : (Finset.univ.filter fun i : Fin 4 ↦ i.val < 2) = {0, 1} := by decide
+  have htail : (Finset.univ.filter fun j : Fin 4 ↦ 2 ≤ j.val) = {2, 3} := by decide
   rw [hhead, htail]; simp
 
 /-- Sharpness of `1 ≤ p` in `Convex.sum_rpow_tail_le_of_sum_le`: on `a = ![1, 1 / 2, 1 / 2]` with
@@ -887,13 +893,13 @@ tail sum strictly exceeds the head sum (`√2 > 1`). -/
 theorem not_sum_rpow_tail_le_of_lt_one_fin_three :
     let a : Fin 3 → ℝ := ![1, 1 / 2, 1 / 2]
     Antitone a ∧ (∀ i, 0 ≤ a i) ∧
-      ∑ j : Fin 3 with 1 ≤ j.1, a j ≤ ∑ i : Fin 3 with i.1 < 1, a i ∧
-      ∑ i : Fin 3 with i.1 < 1, a i ^ (1 / 2 : ℝ) <
-        ∑ j : Fin 3 with 1 ≤ j.1, a j ^ (1 / 2 : ℝ) := by
+      ∑ j : Fin 3 with 1 ≤ j.val, a j ≤ ∑ i : Fin 3 with i.val < 1, a i ∧
+      ∑ i : Fin 3 with i.val < 1, a i ^ (1 / 2 : ℝ) <
+        ∑ j : Fin 3 with 1 ≤ j.val, a j ^ (1 / 2 : ℝ) := by
   dsimp only
   let a : Fin 3 → ℝ := ![1, 1 / 2, 1 / 2]
-  have hhead : (Finset.univ.filter fun i : Fin 3 ↦ i.1 < 1) = {0} := by decide
-  have htail : (Finset.univ.filter fun j : Fin 3 ↦ 1 ≤ j.1) = {1, 2} := by decide
+  have hhead : (Finset.univ.filter fun i : Fin 3 ↦ i.val < 1) = {0} := by decide
+  have htail : (Finset.univ.filter fun j : Fin 3 ↦ 1 ≤ j.val) = {1, 2} := by decide
   refine ⟨fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> (try exact absurd hij (by decide)) <;> norm_num [a],
     fun i ↦ by fin_cases i <;> norm_num [a], ?_, ?_⟩
@@ -911,12 +917,12 @@ theorem not_sum_rpow_tail_le_of_lt_one_fin_three :
 theorem not_sum_sq_tail_le_of_not_antitone_fin_three :
     let a : Fin 3 → ℝ := ![1, 1, 2]
     (∀ i, 0 ≤ a i) ∧
-      ∑ j : Fin 3 with 2 ≤ j.1, a j ≤ ∑ i : Fin 3 with i.1 < 2, a i ∧
-      ∑ i : Fin 3 with i.1 < 2, a i ^ (2 : ℝ) < ∑ j : Fin 3 with 2 ≤ j.1, a j ^ (2 : ℝ) := by
+      ∑ j : Fin 3 with 2 ≤ j.val, a j ≤ ∑ i : Fin 3 with i.val < 2, a i ∧
+      ∑ i : Fin 3 with i.val < 2, a i ^ (2 : ℝ) < ∑ j : Fin 3 with 2 ≤ j.val, a j ^ (2 : ℝ) := by
   dsimp only
   let a : Fin 3 → ℝ := ![1, 1, 2]
-  have hhead : (Finset.univ.filter fun i : Fin 3 ↦ i.1 < 2) = {0, 1} := by decide
-  have htail : (Finset.univ.filter fun j : Fin 3 ↦ 2 ≤ j.1) = {2} := by decide
+  have hhead : (Finset.univ.filter fun i : Fin 3 ↦ i.val < 2) = {0, 1} := by decide
+  have htail : (Finset.univ.filter fun j : Fin 3 ↦ 2 ≤ j.val) = {2} := by decide
   refine ⟨fun i ↦ by fin_cases i <;> norm_num [a], ?_, ?_⟩
   · rw [htail, hhead, Finset.sum_singleton, Finset.sum_pair (by decide : (0 : Fin 3) ≠ 1)]
     norm_num [a]
@@ -947,13 +953,13 @@ theorem not_sum_sq_compl_le_of_card_lt_fin_two :
 theorem not_sum_sq_tail_le_of_zero_head_fin_two :
     let a : Fin 2 → ℝ := ![2, 0]
     Antitone a ∧ (∀ i, 0 ≤ a i) ∧
-      ∑ j : Fin 2 with 0 ≤ j.1, a j ≤ ∑ i : Fin 2 with i.1 < 0, a i + 2 ∧
-      (0 : ℝ) * (((∑ i : Fin 2 with i.1 < 0, a i ^ (2 : ℝ)) / (0 : ℕ)) ^ (1 / 2 : ℝ) +
-        2 / (0 : ℕ)) ^ (2 : ℝ) < ∑ j : Fin 2 with 0 ≤ j.1, a j ^ (2 : ℝ) := by
+      ∑ j : Fin 2 with 0 ≤ j.val, a j ≤ ∑ i : Fin 2 with i.val < 0, a i + 2 ∧
+      (0 : ℝ) * (((∑ i : Fin 2 with i.val < 0, a i ^ (2 : ℝ)) / (0 : ℕ)) ^ (1 / 2 : ℝ) +
+        2 / (0 : ℕ)) ^ (2 : ℝ) < ∑ j : Fin 2 with 0 ≤ j.val, a j ^ (2 : ℝ) := by
   dsimp only
   let a : Fin 2 → ℝ := ![2, 0]
-  have hhead : (Finset.univ.filter fun i : Fin 2 ↦ i.1 < 0) = ∅ := by decide
-  have htail : (Finset.univ.filter fun j : Fin 2 ↦ 0 ≤ j.1) = {0, 1} := by decide
+  have hhead : (Finset.univ.filter fun i : Fin 2 ↦ i.val < 0) = ∅ := by decide
+  have htail : (Finset.univ.filter fun j : Fin 2 ↦ 0 ≤ j.val) = {0, 1} := by decide
   refine ⟨fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> (try exact absurd hij (by decide)) <;> norm_num [a],
     fun i ↦ by fin_cases i <;> norm_num [a], ?_, ?_⟩

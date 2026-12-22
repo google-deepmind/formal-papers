@@ -57,6 +57,12 @@ half-disk and the weak-type $(1, 1)$ bound for logarithmic derivatives of arbitr
   `Polynomial.volume_real_govorovLapenko_le`: Govorov–Lapenko inequalities on `Set.Icc (-1 : ℝ) 1`.
 * `Polynomial.volume_real_logDeriv_gt_le`, `Polynomial.volume_real_logDeriv_gt_le_of_pos`:
   unconditional weak-$(1,1)$ bound for `r' / r`.
+
+## References
+
+* Mikhail A. Komarov, *A Newman type bound for $L_p[-1,1]$-means of the logarithmic derivative
+  of polynomials having all zeros on the unit circle*, arXiv:2209.06689 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

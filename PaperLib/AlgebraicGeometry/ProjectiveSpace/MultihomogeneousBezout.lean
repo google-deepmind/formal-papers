@@ -44,8 +44,7 @@ the system, and algebraic closure of the ground field are each indispensable.
 
 * `PaperLib.AlgebraicGeometry.multihomogBezoutBound_mono`: monotonicity of the multihomogeneous
   Bézout bound with respect to degree bounds `d₁ ≤ d₂`.
-* `PaperLib.AlgebraicGeometry.coeff_X_mul_add_single`,
-  `PaperLib.AlgebraicGeometry.multihomogBezoutBound_option_single`: linear-factor reduction
+* `PaperLib.AlgebraicGeometry.multihomogBezoutBound_option_single`: linear-factor reduction
   stripping an equation of pure degree `1` in a single variable group.
 * `PaperLib.AlgebraicGeometry.IsIsolatedZero.of_equiv`: invariance of isolated zeros under variable
   and equation reindexing.
@@ -66,6 +65,9 @@ the system, and algebraic closure of the ground field are each indispensable.
 * A. J. Sommese and C. W. Wampler, *The Numerical Solution of Systems of Polynomials Arising in
   Engineering and Science*, World Scientific, Hackensack, NJ, 2005, Chapter 8,
   ISBN `978-981-256-184-8`.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,7 +223,7 @@ theorem groupDegree_mul_le (l : κ) (p q : MvPolynomial (Σ l : κ, Fin (r l)) R
   rw [groupDegree_le_iff]
   intro s hs
   obtain ⟨s₁, hs₁, s₂, hs₂, rfl⟩ := Finset.mem_add.mp (support_mul p q hs)
-  simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+  simp only [add_apply, Finset.sum_add_distrib]
   exact Nat.add_le_add (le_groupDegree_of_mem_support hs₁ l)
     (le_groupDegree_of_mem_support hs₂ l)
 
@@ -495,25 +497,6 @@ theorem multihomogBezoutBound_mono {κ ι : Type*} [Fintype κ] [Fintype ι]
   · exact hd j l
   · exact le_rfl
 
-/-- Multiplying a polynomial `P : MvPolynomial κ R` by `X l₀` shifts coefficients along
-`Finsupp.single l₀ 1`. -/
-theorem coeff_X_mul_add_single {κ R : Type*} [CommSemiring R] (l₀ : κ)
-    (P : MvPolynomial κ R) (m : κ →₀ ℕ) :
-    (X l₀ * P).coeff (m + Finsupp.single l₀ 1) = P.coeff m := by
-  classical
-  induction P using MvPolynomial.induction_on' with
-  | monomial s c =>
-    rw [X, monomial_mul_monomial, one_mul, add_comm (Finsupp.single l₀ 1) s, coeff_monomial,
-      coeff_monomial]
-    simp [add_left_inj]
-  | add p q hp hq =>
-    have hadd (a b : MvPolynomial κ R) : (a + b).coeff (m + Finsupp.single l₀ 1) =
-        a.coeff (m + Finsupp.single l₀ 1) + b.coeff (m + Finsupp.single l₀ 1) :=
-      DFunLike.congr_fun (AddMonoidAlgebra.coeff_add a b) _
-    have hadd' : (p + q).coeff m = p.coeff m + q.coeff m :=
-      DFunLike.congr_fun (AddMonoidAlgebra.coeff_add p q) m
-    rw [mul_add, hadd, hadd', hp, hq]
-
 /-- Peeling off a single equation of multidegree `Pi.single l₀ 1` (pure degree `1` in group `l₀`
 and `0` in all other groups) when `1 ≤ r l₀` reduces `r l₀` by `1` in `multihomogBezoutBound`. -/
 theorem multihomogBezoutBound_option_single {κ ι : Type*} [Fintype κ] [DecidableEq κ]
@@ -534,15 +517,15 @@ theorem multihomogBezoutBound_option_single {κ ι : Type*} [Fintype κ] [Decida
       exact (h (Finset.mem_univ l₀)).elim
   have hexp :
       multihomogTargetExp r =
-        multihomogTargetExp (Function.update r l₀ (r l₀ - 1)) + Finsupp.single l₀ 1 := by
+        Finsupp.single l₀ 1 + multihomogTargetExp (Function.update r l₀ (r l₀ - 1)) := by
     refine Finsupp.ext fun l ↦ ?_
     by_cases h : l = l₀
     · subst h
-      simp only [multihomogTargetExp_apply, Finsupp.add_apply, Function.update_self,
+      simp only [multihomogTargetExp_apply, add_apply, Function.update_self,
         Finsupp.single_eq_same]
       omega
     · simp [multihomogTargetExp_apply, Function.update_of_ne h, Finsupp.single_eq_of_ne h]
-  rw [hlin, hexp, coeff_X_mul_add_single]
+  rw [hlin, hexp, coeff_X_mul]
 
 /-- Equation reindexing invariance of `multihomogBezoutBound`. -/
 theorem multihomogBezoutBound_reindex_eqn {κ ι₁ ι₂ : Type*} [Fintype κ] [Fintype ι₁]
@@ -593,7 +576,7 @@ private lemma coeff_aeval_X_fin_one (p : MvPolynomial (Σ l : Fin 1, Fin (![1] l
         rw [hsupp, Finset.prod_singleton, Polynomial.C_mul_X_pow_eq_monomial]
     rw [hmon, Polynomial.coeff_monomial, coeff_monomial]
     split_ifs with h1
-    · have hk : s uniVar0 = k := by simpa using DFunLike.congr_fun h1 uniVar0
+    · have hk : s uniVar0 = k := by simpa using (DFunLike.congr_fun h1 uniVar0).symm
       rw [hk, Finsupp.single_eq_same]
     · have hk : k ≠ s uniVar0 := fun heq ↦ h1 (by rw [hs_eq, heq])
       rw [Finsupp.single_eq_of_ne hk]
@@ -808,10 +791,10 @@ theorem bilinear_repeated_exists_card_zeros_gt_bezout :
       intro h
       have := DFunLike.congr_fun h 0
       simp [t] at this
-    simp [h00, h01, h10, h11]
+    simp [h00.symm, h01, h10, h11.symm]
   refine ⟨hbez, ?_⟩
   let pt : Fin 3 → ((Σ l : Fin 2, Fin (![1, 1] l)) → ℂ) :=
-    fun k u ↦ if u.1 = 0 then 0 else (k.1 : ℂ)
+    fun k u ↦ if u.1 = 0 then 0 else (k.val : ℂ)
   have hpt_inj : Function.Injective pt := by
     intro k₁ k₂ hk
     have h1 := congrFun hk v₁
@@ -847,7 +830,7 @@ theorem overdetermined_exists_card_isolatedZeros_gt_bezout :
       intro h
       have h0 := DFunLike.congr_fun h 0
       simp [multihomogTargetExp] at h0
-    simp [hne]
+    simp [hne.symm]
   refine ⟨hbez, {(0 : (Σ l : Fin 1, Fin (![1] l)) → ℂ)}, ?_, ?_⟩
   · intro z hz
     rw [Finset.mem_singleton] at hz

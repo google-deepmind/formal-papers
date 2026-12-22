@@ -1,42 +1,47 @@
 module
 
-public import PaperLib.RingTheory.Derivation.Simple
-public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.GCDMonoid.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.Algebra.Polynomial.Derivation
+public import Mathlib.RingTheory.Localization.FractionRing
 
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Auxiliary Machinery for Bivariate Shukla Derivations
 
 This module provides the foundational definitions and helper lemmas used to prove simplicity of
-bivariate Shukla derivations: coefficientwise polynomial derivations, the bivariate polynomial
-algebra isomorphism `MvPolynomial.finTwoAlgEquiv`, the bivariate Shukla derivation on both
-`MvPolynomial (Fin 2) k` and `Polynomial (Polynomial k)`, variable-swap helpers, divisibility
-criteria over `FractionRing k[X]`, and the `(q, -p)`-weight grading on `(k[X])[X]`.
+bivariate Shukla derivations: coefficientwise polynomial derivations, the bivariate Shukla
+derivation on both `MvPolynomial (Fin 2) k` and `Polynomial (Polynomial k)` and its intertwining
+under `Polynomial.Bivariate.equivMvPolynomial` and `Polynomial.Bivariate.swap`, variable-swap
+derivation identities, divisibility criteria over fraction fields, and the `(q, -p)`-weight
+grading on `(k[X])[X]`.
 
 ## Main declarations
 
 - `Polynomial.coeffDerivation`: coefficientwise derivation on `R[X]` induced by a $k$-derivation on
   `R`.
-- `MvPolynomial.finTwoAlgEquiv`: canonical $k$-algebra isomorphism
-  `MvPolynomial (Fin 2) k ≃ₐ[k] Polynomial (Polynomial k)`.
 - `MvPolynomial.bivariateShuklaDerivation`, `Polynomial.bivariateShuklaDerivation`: the bivariate
   Shukla derivation `(1 + c * x^p * y^q) ∂_x + x^m ∂_y`.
-- `Polynomial.BivariateSimple.swapXY`, `Polynomial.BivariateSimple.weightPart`: variable swap and
-  `(q, -p)`-weighted homogeneous component helpers.
+- `MvPolynomial.swap_equivMvPolynomial_symm_bivariateShuklaDerivation`: intertwining of the two
+  bivariate Shukla derivations via `Polynomial.Bivariate.equivMvPolynomial` and
+  `Polynomial.Bivariate.swap`.
+- `Polynomial.BivariateSimple.weightPart`: `(q, -p)`-weighted homogeneous component helper on
+  `(k[X])[X]`.
 -/
 
 @[expose] public section
 
 open scoped Polynomial
 
-/-! ### Coefficientwise derivations and bivariate polynomial equivalences -/
+/-! ### Coefficientwise derivations and bivariate Shukla derivations -/
 
 namespace Polynomial
 
@@ -50,11 +55,9 @@ private lemma sum_monomial_coeff (d : Derivation k R R) (p : R[X]) (n : ℕ) :
   rw [finsetSum_coeff]
   by_cases hn : n ∈ p.support
   · rw [Finset.sum_eq_single n
-      (fun i _ hi ↦ by rw [coeff_monomial_apply]; exact ite_eq_right_iff.mpr fun h ↦ absurd h hi)
-      (fun h ↦ absurd hn h), coeff_monomial_apply]
-    simp
-  · rw [Finset.sum_eq_zero fun i hi ↦ by
-      rw [coeff_monomial_apply]; exact ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ hi) hn,
+      (fun i _ hi ↦ coeff_monomial_of_ne _ hi.symm)
+      (fun h ↦ absurd hn h), coeff_monomial_same]
+  · rw [Finset.sum_eq_zero fun i hi ↦ coeff_monomial_of_ne _ fun (h : n = i) ↦ hn (h ▸ hi),
       notMem_support_iff.mp hn, map_zero]
 
 /-- The coefficientwise $k$-derivation on $R[X]$ induced by a $k$-derivation $d : R \to R$,
@@ -125,38 +128,6 @@ end CoeffDerivation
 end Polynomial
 
 namespace MvPolynomial
-
-/-- Canonical $k$-algebra isomorphism `MvPolynomial (Fin 2) k ≃ₐ[k] Polynomial (Polynomial k)`
-sending `X 0 ↦ X` and `X 1 ↦ C X`. -/
-noncomputable def finTwoAlgEquiv (k : Type*) [CommSemiring k] :
-    MvPolynomial (Fin 2) k ≃ₐ[k] Polynomial (Polynomial k) :=
-  (finSuccEquiv k 1).trans (Polynomial.mapAlgEquiv (uniqueAlgEquiv k (Fin 1)))
-
-/-- Definitional unfolding of `MvPolynomial.finTwoAlgEquiv`. -/
-theorem finTwoAlgEquiv_def (k : Type*) [CommSemiring k] :
-    finTwoAlgEquiv k =
-      (finSuccEquiv k 1).trans (Polynomial.mapAlgEquiv (uniqueAlgEquiv k (Fin 1))) := rfl
-
-@[simp]
-theorem finTwoAlgEquiv_X_zero (k : Type*) [CommSemiring k] :
-    finTwoAlgEquiv k (X 0) = Polynomial.X := by
-  simp [finTwoAlgEquiv_def, finSuccEquiv_X_zero]
-
-@[simp]
-theorem finTwoAlgEquiv_X_one (k : Type*) [CommSemiring k] :
-    finTwoAlgEquiv k (X 1) = Polynomial.C Polynomial.X := by
-  have h1 : (1 : Fin 2) = Fin.succ (0 : Fin 1) := rfl
-  rw [finTwoAlgEquiv_def, AlgEquiv.trans_apply, h1, finSuccEquiv_X_succ]; simp
-
-@[simp]
-theorem finTwoAlgEquiv_symm_X (k : Type*) [CommSemiring k] :
-    (finTwoAlgEquiv k).symm Polynomial.X = X 0 :=
-  (finTwoAlgEquiv k).symm_apply_eq.mpr (finTwoAlgEquiv_X_zero k).symm
-
-@[simp]
-theorem finTwoAlgEquiv_symm_C_X (k : Type*) [CommSemiring k] :
-    (finTwoAlgEquiv k).symm (Polynomial.C Polynomial.X) = X 1 :=
-  (finTwoAlgEquiv k).symm_apply_eq.mpr (finTwoAlgEquiv_X_one k).symm
 
 /-- Bivariate Shukla $k$-derivation
 `(1 + C c * X 0 ^ p * X 1 ^ q) • pderiv 0 + X 0 ^ m • pderiv 1` on `MvPolynomial (Fin 2) k`. -/
@@ -241,69 +212,42 @@ end Polynomial
 
 namespace MvPolynomial
 
-/-- Pullback of a $k$-derivation along a $k$-algebra equivalence. -/
-noncomputable def pullDerivation {k A B : Type*} [CommSemiring k] [CommSemiring A]
-    [CommSemiring B] [Algebra k A] [Algebra k B] (e : A ≃ₐ[k] B) (D : Derivation k B B) :
-    Derivation k A A where
-  toLinearMap := e.symm.toLinearMap ∘ₗ D.toLinearMap ∘ₗ e.toLinearMap
-  map_one_eq_zero' := by simp
-  leibniz' x y := by
-    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, map_mul,
-      D.leibniz, map_add]
-    simp [smul_eq_mul]
-
-@[simp]
-theorem pullDerivation_apply {k A B : Type*} [CommSemiring k] [CommSemiring A]
-    [CommSemiring B] [Algebra k A] [Algebra k B] (e : A ≃ₐ[k] B) (D : Derivation k B B)
-    (x : A) :
-    pullDerivation e D x = e.symm (D (e x)) :=
-  rfl
-
-/-- `MvPolynomial.finTwoAlgEquiv` intertwines `MvPolynomial.bivariateShuklaDerivation` and
-`Polynomial.bivariateShuklaDerivation`. -/
-theorem finTwoAlgEquiv_bivariateShuklaDerivation {k : Type*} [CommSemiring k] (c : k)
+/-- `Polynomial.Bivariate.swap ∘ (Polynomial.Bivariate.equivMvPolynomial k).symm` intertwines
+`MvPolynomial.bivariateShuklaDerivation` and `Polynomial.bivariateShuklaDerivation`. -/
+theorem swap_equivMvPolynomial_symm_bivariateShuklaDerivation {k : Type*} [CommSemiring k] (c : k)
     (p q m : ℕ) (f : MvPolynomial (Fin 2) k) :
-    finTwoAlgEquiv k (bivariateShuklaDerivation k c p q m f) =
-      Polynomial.bivariateShuklaDerivation k c p q m (finTwoAlgEquiv k f) := by
-  have hC : ∀ a : k, (finTwoAlgEquiv k).symm (Polynomial.C (Polynomial.C a)) = C a := fun a ↦ by
-    have h1 : Polynomial.C (Polynomial.C a) = algebraMap k (Polynomial (Polynomial k)) a := by
-      rw [IsScalarTower.algebraMap_apply k (Polynomial k) (Polynomial (Polynomial k)),
-        Polynomial.algebraMap_eq, Polynomial.algebraMap_eq]
-    rw [h1, AlgEquiv.commutes, algebraMap_eq]
+    Polynomial.Bivariate.swap ((Polynomial.Bivariate.equivMvPolynomial k).symm
+        (bivariateShuklaDerivation k c p q m f)) =
+      Polynomial.bivariateShuklaDerivation k c p q m
+        (Polynomial.Bivariate.swap ((Polynomial.Bivariate.equivMvPolynomial k).symm f)) := by
+  let e : MvPolynomial (Fin 2) k ≃ₐ[k] Polynomial (Polynomial k) :=
+    (Polynomial.Bivariate.equivMvPolynomial k).symm.trans Polynomial.Bivariate.swap
+  have heX0 : e (X 0) = Polynomial.X := by
+    simp [e, Polynomial.Bivariate.swap_X]
+  have heX1 : e (X 1) = Polynomial.C Polynomial.X := by
+    simp [e, Polynomial.Bivariate.swap_Y]
+  have he_symm_X : e.symm Polynomial.X = X 0 :=
+    e.symm_apply_eq.mpr heX0.symm
+  have he_symm_CX : e.symm (Polynomial.C Polynomial.X) = X 1 :=
+    e.symm_apply_eq.mpr heX1.symm
+  have he_symm_CC : ∀ a : k, e.symm (Polynomial.C (Polynomial.C a)) = C a := fun a ↦ by
+    simp [e, Polynomial.Bivariate.swap_C_C]
   have hpull :
       bivariateShuklaDerivation k c p q m =
-        pullDerivation (finTwoAlgEquiv k) (Polynomial.bivariateShuklaDerivation k c p q m) := by
+        (Polynomial.bivariateShuklaDerivation k c p q m).conjAlgEquiv e.symm := by
     apply MvPolynomial.derivation_ext; intro i; fin_cases i
-    · change bivariateShuklaDerivation k c p q m (X 0) =
-        (finTwoAlgEquiv k).symm (Polynomial.bivariateShuklaDerivation k c p q m
-          (finTwoAlgEquiv k (X 0)))
-      simp [map_add, map_mul, map_pow, hC]
-    · change bivariateShuklaDerivation k c p q m (X 1) =
-        (finTwoAlgEquiv k).symm (Polynomial.bivariateShuklaDerivation k c p q m
-          (finTwoAlgEquiv k (X 1)))
-      simp [map_pow]
-  simpa [pullDerivation] using congrArg (finTwoAlgEquiv k) (DFunLike.congr_fun hpull f)
+    · simp [Derivation.conjAlgEquiv_apply, heX0, he_symm_X, he_symm_CX, he_symm_CC,
+        map_add, map_mul, map_pow]
+    · simp [Derivation.conjAlgEquiv_apply, heX1, he_symm_X, map_pow]
+  have hf := congrArg e (DFunLike.congr_fun hpull f)
+  rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm, AlgEquiv.apply_symm_apply] at hf
+  exact hf
 
 end MvPolynomial
 
-/-! ### Auxiliary `K[x]` divisibility, denominator clearing, and weight grading -/
+/-! ### Auxiliary polynomial divisibility, variable-swap derivations, and weight grading -/
 
 namespace Polynomial.BivariateSimple
-
-/-- A polynomial of positive degree over an integral domain of characteristic zero has nonzero
-derivative. -/
-lemma derivative_ne_zero_of_pos {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    {g : R[X]} (hg : 0 < g.natDegree) : g.derivative ≠ 0 := by
-  intro h0
-  have hc : g.derivative.coeff (g.natDegree - 1) = 0 := by rw [h0, coeff_zero]
-  have hsub : g.natDegree - 1 + 1 = g.natDegree := Nat.sub_add_cancel hg
-  rw [coeff_derivative, hsub] at hc
-  have hc' : g.coeff g.natDegree * (g.natDegree : R) = 0 := by
-    rw [Nat.cast_pred hg, sub_add_cancel] at hc
-    exact hc
-  rcases mul_eq_zero.mp hc' with hlc | hdeg0
-  · exact leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hg) hlc
-  · exact Nat.cast_ne_zero.mpr hg.ne' hdeg0
 
 /-- Exact maximal power of `q` dividing a nonzero polynomial `D`. -/
 lemma exists_nat_pow_dvd {R : Type*} [CommRing R] [IsDomain R] {q D : R[X]}
@@ -339,83 +283,26 @@ lemma exists_exact_pow_dvd {R : Type*} [CommRing R] [IsDomain R] {q D : R[X]}
   rw [hkeq, pow_zero, one_mul] at hD₁
   exact hnot (hD₁ ▸ hqD)
 
-/-- Swap of the two variables on `(k[X])[X]`. -/
-noncomputable def swapXY (k : Type*) [CommSemiring k] :
-    (k[X])[X] ≃ₐ[k] (k[X])[X] :=
-  (MvPolynomial.finTwoAlgEquiv k).symm.trans
-    ((MvPolynomial.renameEquiv k (Equiv.swap (0 : Fin 2) 1)).trans
-      (MvPolynomial.finTwoAlgEquiv k))
-
-@[simp]
-lemma swapXY_X (k : Type*) [CommSemiring k] : swapXY k X = C X := by simp [swapXY]
-
-@[simp]
-lemma swapXY_C_X (k : Type*) [CommSemiring k] : swapXY k (C X) = X := by simp [swapXY]
-
-@[simp]
-lemma swapXY_C_C (k : Type*) [CommSemiring k] (a : k) :
-    swapXY k (C (C a)) = C (C a) := by
-  have h : C (C a) = algebraMap k (k[X])[X] a := by
-    rw [IsScalarTower.algebraMap_apply k k[X] (k[X])[X], algebraMap_eq, algebraMap_eq]
-  rw [h, AlgEquiv.commutes]
-
-@[simp]
-lemma swapXY_involutive (k : Type*) [CommSemiring k] (g : (k[X])[X]) :
-    swapXY k (swapXY k g) = g := by
-  simp only [swapXY, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
-  change (MvPolynomial.finTwoAlgEquiv k)
-      (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1)
-        (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1)
-          ((MvPolynomial.finTwoAlgEquiv k).symm g))) = g
-  have hcomp : (Equiv.swap (0 : Fin 2) 1 ∘ Equiv.swap (0 : Fin 2) 1) = id := by
-    funext i; fin_cases i <;> rfl
-  rw [MvPolynomial.rename_rename, hcomp, MvPolynomial.rename_id]
-  simp [AlgHom.coe_id, AlgEquiv.apply_symm_apply]
-
-lemma swapXY_C (k : Type*) [CommSemiring k] (r : k[X]) : swapXY k (C r) = r.map C := by
-  induction r using Polynomial.induction_on' with
-  | add p q hp hq => simp [map_add, hp, hq]
-  | monomial n a =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, C_mul, C_pow, map_mul, map_pow,
-      swapXY_C_C, swapXY_C_X, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-      Polynomial.map_X]
-
-lemma coeff_coeff_swapXY {k : Type*} [CommSemiring k] (g : (k[X])[X]) (a b : ℕ) :
-    ((swapXY k g).coeff b).coeff a = (g.coeff a).coeff b := by
-  induction g using Polynomial.induction_on' with
-  | add p q hp hq => simp [map_add, hp, hq]
-  | monomial n r =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, swapXY_C, swapXY_X]
-    induction r using Polynomial.induction_on' with
-    | add r₁ r₂ hr₁ hr₂ => simp [Polynomial.map_add, add_mul, hr₁, hr₂]
-    | monomial j c =>
-      rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.map_mul, Polynomial.map_C,
-        Polynomial.map_pow, Polynomial.map_X]
-      have h_lhs : C (C c) * X ^ j * C X ^ n = C (C c * X ^ n) * X ^ j := by
-        rw [← C_pow, C_mul]; ring
-      rw [h_lhs, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
-      by_cases hn : a = n <;> by_cases hb : b = j <;> simp [hn, hb]
-
 lemma coeffDerivation_map_C (k : Type*) [CommSemiring k] (r : k[X]) :
     coeffDerivation (derivative' : Derivation k k[X] k[X]) (r.map C) = 0 := by
   ext a b
   rw [coeffDerivation_coeff, derivative'_apply, coeff_map, derivative_C, coeff_zero]
   rfl
 
-lemma swapXY_derivative (k : Type*) [CommSemiring k] (g : (k[X])[X]) :
-    swapXY k g.derivative = coeffDerivation derivative' (swapXY k g) := by
+lemma swap_derivative {k : Type*} [CommSemiring k] (g : (k[X])[X]) :
+    Bivariate.swap g.derivative = coeffDerivation derivative' (Bivariate.swap g) := by
   ext b a
-  rw [coeff_coeff_swapXY, coeff_derivative, coeffDerivation_coeff, derivative'_apply,
-    coeff_derivative, coeff_coeff_swapXY]
+  rw [coeff_coeff_swap, coeff_derivative, coeffDerivation_coeff, derivative'_apply,
+    coeff_derivative, coeff_coeff_swap]
   have h1 : ((a : k[X]) + 1) = C ((a : k) + 1) := by simp
   rw [h1, coeff_mul_C]
 
-lemma swapXY_coeffDerivation (k : Type*) [CommSemiring k] (g : (k[X])[X]) :
-    swapXY k (coeffDerivation derivative' g) = (swapXY k g).derivative := by
-  have h := swapXY_derivative k (swapXY k g)
-  rw [swapXY_involutive] at h
-  have h2 := congrArg (swapXY k) h.symm
-  rwa [swapXY_involutive] at h2
+lemma swap_coeffDerivation {k : Type*} [CommSemiring k] (g : (k[X])[X]) :
+    Bivariate.swap (coeffDerivation derivative' g) = (Bivariate.swap g).derivative := by
+  have h := swap_derivative (Bivariate.swap g)
+  rw [Bivariate.swap_swap_apply] at h
+  have h2 := congrArg Bivariate.swap h.symm
+  rwa [Bivariate.swap_swap_apply] at h2
 
 /-- If `(N/D)' * f₀ = R₀` in `K(x)` with `f₀` squarefree (`IsCoprime f₀ f₀'`),
 then `f₀ ∣ R₀`. -/
@@ -507,100 +394,22 @@ lemma dvd_of_isCoprime_derivative_eq_mul_sq {K : Type*} [Field K] [CharZero K]
         · exact hq_irr.not_isUnit (isUnit_of_dvd_unit hc_dvd
             (isUnit_C.mpr (Ne.isUnit (Nat.cast_ne_zero.mpr hk_pos.ne'))))
         · exact hq_irr.not_isUnit (hcopND.isUnit_of_dvd' hN₀_dvd hq_D)
-      · have hle := Polynomial.natDegree_le_of_dvd hq'_dvd (derivative_ne_zero_of_pos hq_deg)
+      · have hle :=
+          Polynomial.natDegree_le_of_dvd hq'_dvd (Polynomial.derivative_ne_zero.mpr hq_deg.ne')
         have hlt := Polynomial.natDegree_derivative_lt hq_deg.ne'
         omega
     · exact hq_not_D₁ hD1_dvd
   exact hcop_fD.pow_right.dvd_of_dvd_mul_right (heq₀ ▸ dvd_mul_left f₀ _)
 
-/-- Clearing denominators in a polynomial over `FractionRing k[X]`. -/
-lemma exists_common_denom_polynomial {k : Type*} [Field k]
-    (Q : (FractionRing k[X])[X]) :
-    ∃ (d : k[X]) (Q₀ : (k[X])[X]), d ≠ 0 ∧
-      Q₀.map (algebraMap k[X] (FractionRing k[X])) =
-        C (algebraMap k[X] (FractionRing k[X]) d) * Q := by
-  classical
-  induction Q using Polynomial.induction_on' with
-  | add Q₁ Q₂ h₁ h₂ =>
-    obtain ⟨d₁, Q₀₁, hd₁, hQ₁⟩ := h₁
-    obtain ⟨d₂, Q₀₂, hd₂, hQ₂⟩ := h₂
-    refine ⟨d₁ * d₂, C d₂ * Q₀₁ + C d₁ * Q₀₂, mul_ne_zero hd₁ hd₂, ?_⟩
-    simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, map_mul, hQ₁, hQ₂]
-    ring
-  | monomial n q =>
-    obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (nonZeroDivisors k[X]) q
-    refine ⟨(b : k[X]), monomial n a, nonZeroDivisors.ne_zero b.2, ?_⟩
-    rw [Polynomial.map_monomial, ← C_mul_X_pow_eq_monomial, ← C_mul_X_pow_eq_monomial,
-      ← mul_assoc, ← C_mul, mul_comm (algebraMap k[X] _ (b : k[X])), hab]
-
-/-- Descent of divisibility from `(FractionRing k[X])[X]` to `(k[X])[X]` when `f₀(0) = 1`. -/
-lemma dvd_of_map_dvd_of_coeff_zero_eq_one {k : Type*} [Field k]
-    {f₀ H : (k[X])[X]} (hf₀ : f₀.coeff 0 = 1)
-    (hdvd : f₀.map (algebraMap k[X] (FractionRing k[X])) ∣
-      H.map (algebraMap k[X] (FractionRing k[X]))) : f₀ ∣ H := by
-  classical
-  obtain ⟨Q, hQ⟩ := hdvd
-  obtain ⟨d, Q₀, hd0, hQ₀⟩ := exists_common_denom_polynomial Q
-  have heq : C d * H = f₀ * Q₀ := by
-    apply Polynomial.map_injective _ (IsFractionRing.injective k[X] (FractionRing k[X]))
-    rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_mul, hQ₀, hQ]; ring
-  have hind : ∀ (n : ℕ) (d : k[X]) (Q₀ : (k[X])[X]),
-      d.natDegree ≤ n → d ≠ 0 → C d * H = f₀ * Q₀ → f₀ ∣ H := by
-    intro n; induction n with
-    | zero =>
-      intro d Q₀ hdeg hd0 heq'
-      have hd_deg0 : d.natDegree = 0 := Nat.le_zero.mp hdeg
-      exact (by
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hd_deg0]
-        exact isUnit_C.mpr (isUnit_C.mpr (Ne.isUnit fun hc ↦ hd0
-          (by rw [Polynomial.eq_C_of_natDegree_eq_zero hd_deg0, hc, C_0]))) :
-        IsUnit (C d)).dvd_mul_left.mp (heq' ▸ dvd_mul_right f₀ Q₀)
-    | succ n ih =>
-      intro d Q₀ hdeg hd0 heq'
-      by_cases hd_unit : IsUnit d
-      · exact (isUnit_C.mpr hd_unit).dvd_mul_left.mp (heq' ▸ dvd_mul_right f₀ Q₀)
-      · obtain ⟨π, hπ_irr, d', hd_eq⟩ := WfDvdMonoid.exists_irreducible_factor hd_unit hd0
-        have hd'_ne : d' ≠ 0 := fun h0 ↦ hd0 (by rw [hd_eq, h0, mul_zero])
-        have hd'_deg : d'.natDegree ≤ n := by
-          have hπ_deg : 0 < π.natDegree := by
-            by_contra h0
-            have hπ0 : π.natDegree = 0 := by omega
-            exact hπ_irr.not_isUnit (by
-              rw [Polynomial.eq_C_of_natDegree_eq_zero hπ0]
-              exact isUnit_C.mpr (Ne.isUnit fun hc ↦ hπ_irr.ne_zero
-                (by rw [Polynomial.eq_C_of_natDegree_eq_zero hπ0, hc, C_0])))
-          have := Polynomial.natDegree_mul hπ_irr.ne_zero hd'_ne; rw [← hd_eq] at this; omega
-        have hπ_dvd_Q₀ : ∀ i : ℕ, π ∣ Q₀.coeff i := by
-          intro i; induction i using Nat.strong_induction_on with
-          | ind i hi =>
-            have hcoeff : (C d * H).coeff i = (f₀ * Q₀).coeff i := congrArg (·.coeff i) heq'
-            rw [coeff_C_mul, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b ↦ f₀.coeff a * Q₀.coeff b) i, Finset.sum_range_succ', Nat.sub_zero,
-              hf₀, one_mul] at hcoeff
-            have hπ_sum :
-                π ∣ ∑ x ∈ Finset.range i, f₀.coeff (x + 1) * Q₀.coeff (i - (x + 1)) :=
-              Finset.dvd_sum fun x hx ↦
-                dvd_mul_of_dvd_right (hi _ (by have := Finset.mem_range.mp hx; omega)) _
-            have hπ_lhs : π ∣ d * H.coeff i := dvd_mul_of_dvd_left ⟨d', hd_eq⟩ _
-            rw [hcoeff, add_comm] at hπ_lhs
-            exact (dvd_add_left hπ_sum).mp hπ_lhs
-        choose qf hqf using hπ_dvd_Q₀
-        let Q₁ : (k[X])[X] := ∑ i ∈ Q₀.support, monomial i (qf i)
-        have hQ₀_eq : Q₀ = C π * Q₁ := by
-          ext i
-          rw [coeff_C_mul]; simp only [Q₁, finsetSum_coeff, coeff_monomial_apply]
-          by_cases hi : i ∈ Q₀.support
-          · rw [Finset.sum_eq_single i
-              (fun j _ hj ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hj)
-              (fun hni ↦ absurd hi hni), ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), ← hqf]
-          · rw [Finset.sum_eq_zero
-              (fun j hj ↦ ite_eq_right_iff.mpr fun (h : j = i) ↦ absurd (h ▸ hj) hi),
-              mul_zero, notMem_support_iff.mp hi]
-        have heq_cancel : C π * (C d' * H) = C π * (f₀ * Q₁) := by
-          rw [← mul_assoc, ← C_mul, ← hd_eq, heq', hQ₀_eq]; ring
-        exact ih d' Q₁ hd'_deg hd'_ne
-          (mul_left_cancel₀ (Polynomial.C_ne_zero.mpr hπ_irr.ne_zero) heq_cancel)
-  exact hind d.natDegree d Q₀ le_rfl hd0 heq
+/-- Descent of divisibility from `K[X]` to `R[X]` when `f₀(0) = 1`. -/
+lemma dvd_of_map_dvd_of_coeff_zero_eq_one {R K : Type*} [CommRing R] [IsDomain R]
+    [IsGCDMonoid R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {f₀ H : R[X]} (hf₀ : f₀.coeff 0 = 1)
+    (hdvd : f₀.map (algebraMap R K) ∣ H.map (algebraMap R K)) : f₀ ∣ H :=
+  (isPrimitive_iff_isUnit_of_C_dvd.mpr fun r ⟨q, hq⟩ ↦
+    isUnit_of_dvd_one ⟨q.coeff 0, by
+      simpa [hf₀, coeff_C_mul] using congrArg (·.coeff 0) hq⟩).dvd_of_fraction_map_dvd_fraction_map
+    hdvd
 
 /-! ### Weight grading on `Polynomial (Polynomial k)` -/
 
@@ -619,27 +428,24 @@ lemma coeff_coeff_weightPart {k : Type*} [CommSemiring k] (p q : ℕ)
   simp only [weightPart, finsetSum_coeff]
   by_cases ha : a ∈ g.support
   · rw [Finset.sum_eq_single a
-      (fun a' _ ha' ↦ by
-        rw [coeff_monomial_apply, ite_eq_right_iff.mpr fun h ↦ absurd h ha', coeff_zero])
-      (fun hna ↦ absurd ha hna), coeff_monomial_apply]
-    simp only [ite_true, finsetSum_coeff]
+      (fun a' _ ha' ↦ by rw [coeff_monomial_of_ne _ ha'.symm, coeff_zero])
+      (fun hna ↦ absurd ha hna), coeff_monomial_same]
+    simp only [finsetSum_coeff]
     by_cases hb : b ∈ (g.coeff a).support
     · rw [Finset.sum_eq_single b
         (fun b' _ hb' ↦ by
           split_ifs with hw
-          · rw [coeff_monomial_apply]; exact ite_eq_right_iff.mpr fun hbb' ↦ absurd hbb' hb'
+          · exact coeff_monomial_of_ne _ hb'.symm
           · simp)
         (fun hnb ↦ absurd hb hnb)]
       split_ifs <;> simp
     · rw [Finset.sum_eq_zero fun b' hb' ↦ by
           split_ifs with hw
-          · rw [coeff_monomial_apply]
-            exact ite_eq_right_iff.mpr fun hbb' ↦ absurd (hbb' ▸ hb') hb
+          · exact coeff_monomial_of_ne _ fun hbb' ↦ hb (hbb' ▸ hb')
           · simp, notMem_support_iff.mp hb]
       split_ifs <;> rfl
   · rw [Finset.sum_eq_zero fun a' ha' ↦ by
-        rw [coeff_monomial_apply, ite_eq_right_iff.mpr fun (h : a' = a) ↦ absurd (h ▸ ha') ha,
-          coeff_zero]]
+        rw [coeff_monomial_of_ne _ fun (h : a = a') ↦ ha (h ▸ ha'), coeff_zero]]
     simp [notMem_support_iff.mp ha]
 
 lemma weightPart_add {k : Type*} [CommSemiring k] (p q : ℕ) (u v : (k[X])[X]) (w : ℤ) :
@@ -660,8 +466,8 @@ lemma mem_weights_of_coeff_ne_zero {k : Type*} [CommSemiring k] (p q : ℕ)
 
 lemma weights_nonempty {k : Type*} [CommSemiring k] (p q : ℕ) {g : (k[X])[X]}
     (hg : g ≠ 0) : (weights p q g).Nonempty := by
-  obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hg)
-  obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr
+  obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hg)
+  obtain ⟨b, hb⟩ := Finset.ne_empty_iff_nonempty.mp
     (mt support_eq_empty.mp (mem_support_iff.mp ha))
   exact ⟨_, mem_weights_of_coeff_ne_zero p q (mem_support_iff.mp hb)⟩
 

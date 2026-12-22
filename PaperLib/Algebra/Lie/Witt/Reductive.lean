@@ -68,6 +68,8 @@ one-dimensional Lie algebra `L` is automatically finite-dimensional of dimension
 ## References
 
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §6.4 and §19.1.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,7 +121,7 @@ theorem finrank_center_le_one_of_isIrreducible (L : LieSubalgebra K (Module.End 
   let φ : LieAlgebra.center K L →ₗ[K] (K ∙ (1 : Module.End K V)) :=
     LinearMap.codRestrict (K ∙ (1 : Module.End K V))
       (L.incl.toLinearMap.comp (LieAlgebra.center K L).incl.toLinearMap)
-      fun z ↦ L.coe_mem_span_one_of_mem_center z.2
+      fun z ↦ L.coe_mem_span_one_of_mem_center z.property
   have hφ : Function.Injective φ := fun z₁ z₂ h ↦ by
     have hval : ((z₁ : L) : Module.End K V) = ((z₂ : L) : Module.End K V) :=
       congrArg (fun u : ↥(K ∙ (1 : Module.End K V)) ↦ (u : Module.End K V)) h
@@ -127,7 +129,7 @@ theorem finrank_center_le_one_of_isIrreducible (L : LieSubalgebra K (Module.End 
   have hspan : Module.finrank K ↥(K ∙ (1 : Module.End K V)) ≤ 1 := by
     rw [finrank_le_one_iff]
     refine ⟨⟨1, Submodule.mem_span_singleton_self 1⟩, fun w ↦ ?_⟩
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.property
     exact ⟨c, Subtype.ext hc⟩
   exact (LinearMap.finrank_le_finrank_of_injective hφ).trans hspan
 
@@ -304,14 +306,14 @@ theorem isIrreducible_of_derivedSeries_le {L' : LieSubalgebra K L}
         have hd : (d : imL) ∈
             (LieAlgebra.derivedSeries K L 1).map (LieModule.toEnd K L V).rangeRestrict := by
           rw [hmap]
-          exact d.2
+          exact d.property
         obtain ⟨z, hz, hfz⟩ := exists_mem_of_mem_map_surjective
           (LieModule.toEnd K L V).surjective_rangeRestrict hd
         have hz' : z ∈ L' := hL' hz
-        have hfz' : (d.1 : Module.End K V) = LieModule.toEnd K L V z :=
+        have hfz' : (d.val : Module.End K V) = LieModule.toEnd K L V z :=
           congrArg Subtype.val hfz.symm
         have hact : ⁅d, m⁆ = ⁅(⟨z, hz'⟩ : L'), m⁆ := by
-          change (d.1 : Module.End K V) m = LieModule.toEnd K L V z m
+          change (d.val : Module.End K V) m = LieModule.toEnd K L V z m
           rw [hfz']
         rw [hact]
         exact N.lie_mem hm }

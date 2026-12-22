@@ -500,7 +500,8 @@ theorem dist_minkowskiSymmetral_le {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 
 
 /-- **Joint continuity of Minkowski symmetrization** on `Metric.sphere (0 : E) 1 × ConvexBody E`. -/
 theorem continuous_minkowskiSymmetral_sphere :
-    Continuous (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦ p.2.minkowskiSymmetral p.1.1) := by
+    Continuous (fun p : Metric.sphere
+        (0 : E) 1 × ConvexBody E ↦ p.2.minkowskiSymmetral p.1.val) := by
   rw [continuous_iff_continuousAt]
   rintro ⟨u₀, K₀⟩
   rw [Metric.continuousAt_iff]
@@ -510,13 +511,13 @@ theorem continuous_minkowskiSymmetral_sphere :
   refine ⟨min (ε / 2) (ε / (2 * M)), lt_min (half_pos hε) (div_pos hε (by positivity)), ?_⟩
   rintro ⟨u, K⟩ hp
   rw [Prod.dist_eq, max_lt_iff] at hp
-  have hu_lt : ‖u.1 - u₀.1‖ < ε / (2 * M) := by
+  have hu_lt : ‖u.val - u₀.val‖ < ε / (2 * M) := by
     simpa [Subtype.dist_eq, dist_eq_norm] using lt_of_lt_of_le hp.1 (min_le_right _ _)
-  calc dist (K.minkowskiSymmetral u.1) (K₀.minkowskiSymmetral u₀.1)
-      ≤ dist K K₀ + 2 * K₀.circumradius * ‖u.1 - u₀.1‖ :=
-        dist_minkowskiSymmetral_le (mem_sphere_zero_iff_norm.mp u.2)
-          (mem_sphere_zero_iff_norm.mp u₀.2) K K₀
-    _ ≤ dist K K₀ + M * ‖u.1 - u₀.1‖ := by gcongr; dsimp [M]; linarith
+  calc dist (K.minkowskiSymmetral u.val) (K₀.minkowskiSymmetral u₀.val)
+      ≤ dist K K₀ + 2 * K₀.circumradius * ‖u.val - u₀.val‖ :=
+        dist_minkowskiSymmetral_le (mem_sphere_zero_iff_norm.mp u.property)
+          (mem_sphere_zero_iff_norm.mp u₀.property) K K₀
+    _ ≤ dist K K₀ + M * ‖u.val - u₀.val‖ := by gcongr; dsimp [M]; linarith
     _ < ε / 2 + M * (ε / (2 * M)) :=
         add_lt_add (lt_of_lt_of_le hp.2 (min_le_left _ _)) (mul_lt_mul_of_pos_left hu_lt hM_pos)
     _ = ε := by field_simp [hM_pos.ne']; ring
@@ -531,56 +532,58 @@ at `(u₀, K₀)`. -/
 theorem continuousAt_steinerSymmetral_of_interior_nonempty
     {u₀ : Metric.sphere (0 : E) 1} {K₀ : ConvexBody E}
     (hK₀ : (interior (K₀ : Set E)).Nonempty) :
-    ContinuousAt (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦ p.2.steinerSymmetral p.1.1)
+    ContinuousAt (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦ p.2.steinerSymmetral p.1.val)
       (u₀, K₀) := by
   rw [ContinuousAt, tendsto_nhds_iff_seq_tendsto]
   intro p hp
-  have hu : Tendsto (fun n ↦ (p n).1.1) atTop (𝓝 u₀.1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp (continuous_fst.continuousAt.tendsto.comp hp)
+  have hu : Tendsto (fun n ↦ (p n).1.val) atTop (𝓝 u₀.val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp (continuous_fst.continuousAt.tendsto.comp hp)
   have hK : Tendsto (fun n ↦ (p n).2) atTop (𝓝 K₀) :=
     continuous_snd.continuousAt.tendsto.comp hp
-  have hR_ev : ∀ᶠ n in atTop, ((p n).2.steinerSymmetral (p n).1.1).circumradius ≤
+  have hR_ev : ∀ᶠ n in atTop, ((p n).2.steinerSymmetral (p n).1.val).circumradius ≤
       K₀.circumradius + 1 := by
     filter_upwards [(Metric.tendsto_nhds.mp hK) 1 zero_lt_one] with n hn
-    exact ((p n).2.circumradius_steinerSymmetral_le (p n).1.1).trans (circumradius_le_of_dist_lt hn)
+    exact ((p n).2.circumradius_steinerSymmetral_le (p n).1.val).trans
+        (circumradius_le_of_dist_lt hn)
   have hsymm_tendsto :
-      Tendsto (fun n ↦ volume (((p n).2.steinerSymmetral (p n).1.1 : Set E) ∆
-        (K₀.steinerSymmetral u₀.1 : Set E))) atTop (𝓝 0) := by
+      Tendsto (fun n ↦ volume (((p n).2.steinerSymmetral (p n).1.val : Set E) ∆
+        (K₀.steinerSymmetral u₀.val : Set E))) atTop (𝓝 0) := by
     have hT := TauCeti.tendsto_volume_steinerSymmetrization_symmDiff
-      (mem_sphere_zero_iff_norm.mp u₀.2) (fun n ↦ mem_sphere_zero_iff_norm.mp (p n).1.2)
+      (mem_sphere_zero_iff_norm.mp u₀.property) (fun n ↦ mem_sphere_zero_iff_norm.mp
+          (p n).1.property)
       hu K₀.isClosed.measurableSet.nullMeasurableSet K₀.isCompact.measure_lt_top.ne
       (fun n ↦ (p n).2.isClosed.measurableSet.nullMeasurableSet)
       (tendsto_volume_symmDiff_of_tendsto hK)
     refine hT.congr fun n ↦ measure_congr ?_
-    exact (Set.steinerSymmetral_ae_eq_tauCeti (mem_sphere_zero_iff_norm.mp (p n).1.2)
+    exact (Set.steinerSymmetral_ae_eq_tauCeti (mem_sphere_zero_iff_norm.mp (p n).1.property)
       (p n).2.isCompact (p n).2.convex).symm.symmDiff
-      (Set.steinerSymmetral_ae_eq_tauCeti (mem_sphere_zero_iff_norm.mp u₀.2)
+      (Set.steinerSymmetral_ae_eq_tauCeti (mem_sphere_zero_iff_norm.mp u₀.property)
         K₀.isCompact K₀.convex).symm
-  have hSK₀_int : (interior (K₀.steinerSymmetral u₀.1 : Set E)).Nonempty :=
-    interior_nonempty_of_volume_real_eq hK₀ (K₀.volume_steinerSymmetral u₀.1)
+  have hSK₀_int : (interior (K₀.steinerSymmetral u₀.val : Set E)).Nonempty :=
+    interior_nonempty_of_volume_real_eq hK₀ (K₀.volume_steinerSymmetral u₀.val)
   by_contra hnot
   rw [Metric.tendsto_nhds] at hnot
   push Not at hnot
   obtain ⟨ε, hε_pos, hfreq⟩ := hnot
   obtain ⟨ψ, hψ_mono, hψ⟩ := Filter.extraction_of_frequently_atTop (hfreq.and_eventually hR_ev)
   obtain ⟨M, φ, hφ_mono, hM_lim⟩ := exists_subseq_tendsto_of_circumradius_le
-    (K := fun n ↦ (p (ψ n)).2.steinerSymmetral (p (ψ n)).1.1) (fun n ↦ (hψ n).2)
-  have hM_symm : Tendsto (fun _ : ℕ ↦ volume ((M : Set E) ∆ (K₀.steinerSymmetral u₀.1 : Set E)))
+    (K := fun n ↦ (p (ψ n)).2.steinerSymmetral (p (ψ n)).1.val) (fun n ↦ (hψ n).2)
+  have hM_symm : Tendsto (fun _ : ℕ ↦ volume ((M : Set E) ∆ (K₀.steinerSymmetral u₀.val : Set E)))
       atTop (𝓝 (0 : ℝ≥0∞)) := by
     have hsum : Tendsto (fun k ↦
-        volume (((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.1 : Set E) ∆ (M : Set E)) +
-        volume (((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.1 : Set E) ∆
-          (K₀.steinerSymmetral u₀.1 : Set E))) atTop (𝓝 (0 : ℝ≥0∞)) := by
+        volume (((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.val : Set E) ∆ (M : Set E)) +
+        volume (((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.val : Set E) ∆
+          (K₀.steinerSymmetral u₀.val : Set E))) atTop (𝓝 (0 : ℝ≥0∞)) := by
       simpa only [Function.comp_def, add_zero] using (tendsto_volume_symmDiff_of_tendsto hM_lim).add
         (hsymm_tendsto.comp (hψ_mono.comp hφ_mono).tendsto_atTop)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le (tendsto_const_nhds (x := (0 : ℝ≥0∞))) hsum
       (fun _ ↦ zero_le) (fun k ↦ ?_)
     rw [symmDiff_comm (M : Set E)]
-    exact (measure_symmDiff_le (K₀.steinerSymmetral u₀.1 : Set E)
-      ((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.1 : Set E) (M : Set E)).trans
-      (by rw [symmDiff_comm _ (M : Set E), symmDiff_comm (K₀.steinerSymmetral u₀.1 : Set E),
+    exact (measure_symmDiff_le (K₀.steinerSymmetral u₀.val : Set E)
+      ((p (ψ (φ k))).2.steinerSymmetral (p (ψ (φ k))).1.val : Set E) (M : Set E)).trans
+      (by rw [symmDiff_comm _ (M : Set E), symmDiff_comm (K₀.steinerSymmetral u₀.val : Set E),
         add_comm])
-  have hM_eq : M = K₀.steinerSymmetral u₀.1 :=
+  have hM_eq : M = K₀.steinerSymmetral u₀.val :=
     (eq_of_ae_eq_of_interior_nonempty hSK₀_int (measure_symmDiff_eq_zero_iff.mp
       (tendsto_nhds_unique tendsto_const_nhds hM_symm)).symm).symm
   exact false_of_tendsto_of_ge_dist hε_pos (hM_eq ▸ hM_lim) fun k ↦ (hψ (φ k)).1
@@ -590,29 +593,31 @@ nonempty interior. -/
 theorem continuous_steinerSymmetral_of_interior_nonempty :
     Continuous (fun p : Metric.sphere (0 : E) 1 ×
         {K : ConvexBody E // (interior (K : Set E)).Nonempty} ↦
-      p.2.1.steinerSymmetral p.1.1) := by
+      p.2.val.steinerSymmetral p.1.val) := by
   rw [continuous_iff_continuousAt]
   rintro ⟨u₀, K₀⟩
   let g : Metric.sphere (0 : E) 1 × {K : ConvexBody E // (interior (K : Set E)).Nonempty} →
-      Metric.sphere (0 : E) 1 × ConvexBody E := fun p ↦ (p.1, p.2.1)
+      Metric.sphere (0 : E) 1 × ConvexBody E := fun p ↦ (p.1, p.2.val)
   have hg : ContinuousAt g (u₀, K₀) :=
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousAt
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousAt
   exact ContinuousAt.comp_of_eq
-    (continuousAt_steinerSymmetral_of_interior_nonempty (u₀ := u₀) K₀.2) hg rfl
+    (continuousAt_steinerSymmetral_of_interior_nonempty (u₀ := u₀) K₀.property) hg rfl
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma tendsto_steinerSymmetral_add_closedBall (u : Metric.sphere (0 : E) 1)
     (K : ConvexBody E) :
     Tendsto (fun m : ℕ ↦
         (K + closedBall (0 : E)
-          _ (inv_nonneg.mpr (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1))).steinerSymmetral u.1)
-      atTop (𝓝 (K.steinerSymmetral u.1)) := by
+          _ (inv_nonneg.mpr (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1))).steinerSymmetral u.val)
+      atTop (𝓝 (K.steinerSymmetral u.val)) := by
   let r : ℕ → ℝ := fun m ↦ ((m : ℝ) + 1)⁻¹
   have hr_nn : ∀ m, 0 ≤ r m := fun m ↦ inv_nonneg.mpr (by positivity)
   let Km : ℕ → ConvexBody E := fun m ↦ K + closedBall (0 : E) _ (hr_nn m)
-  let Sm : ℕ → ConvexBody E := fun m ↦ (Km m).steinerSymmetral u.1
-  have hu_ne : u.1 ≠ 0 := fun h ↦ by have h1 := mem_sphere_zero_iff_norm.mp u.2; simp [h] at h1
-  have hS_le : ∀ m, K.steinerSymmetral u.1 ≤ Sm m := fun m ↦ steinerSymmetral_mono u.1
+  let Sm : ℕ → ConvexBody E := fun m ↦ (Km m).steinerSymmetral u.val
+  have hu_ne : u.val ≠ 0 := fun h ↦ by
+    have h1 := mem_sphere_zero_iff_norm.mp u.property
+    simp [h] at h1
+  have hS_le : ∀ m, K.steinerSymmetral u.val ≤ Sm m := fun m ↦ steinerSymmetral_mono u.val
     fun x hx ↦ ⟨x, hx, 0, by rw [coe_closedBall]; exact Metric.mem_closedBall_self (hr_nn m),
       add_zero x⟩
   have hKm_anti : ∀ {m n : ℕ}, m ≤ n → Km n ≤ Km m := fun {m n} hmn ↦ by
@@ -620,14 +625,14 @@ private lemma tendsto_steinerSymmetral_add_closedBall (u : Metric.sphere (0 : E)
     simpa only [Km, coe_add, coe_closedBall] using
       Set.add_subset_add Subset.rfl (Metric.closedBall_subset_closedBall (by dsimp [r]; gcongr))
   have hS_anti : Antitone (fun m ↦ (Sm m : Set E)) := fun _ _ hmn ↦
-    steinerSymmetral_mono u.1 (hKm_anti hmn)
-  have hS_iInter : (⋂ m : ℕ, (Sm m : Set E)) = (K.steinerSymmetral u.1 : Set E) := by
+    steinerSymmetral_mono u.val (hKm_anti hmn)
+  have hS_iInter : (⋂ m : ℕ, (Sm m : Set E)) = (K.steinerSymmetral u.val : Set E) := by
     ext x
     simp only [mem_iInter]
     refine ⟨fun hx ↦ ?_, fun hx m ↦ hS_le m hx⟩
     have hmid : ∀ m : ℕ, ∃ x₁ ∈ Km m, ∃ x₂ ∈ Km m,
-        EuclideanGeometry.orthComplProj u.1 x₁ = EuclideanGeometry.orthComplProj u.1 x₂ ∧
-          x = (1 / 2 : ℝ) • (x₁ + EuclideanGeometry.orthReflection u.1 x₂) := fun m ↦
+        EuclideanGeometry.orthComplProj u.val x₁ = EuclideanGeometry.orthComplProj u.val x₂ ∧
+          x = (1 / 2 : ℝ) • (x₁ + EuclideanGeometry.orthReflection u.val x₂) := fun m ↦
       (Set.mem_steinerSymmetral_iff_midpoint hu_ne (Km m).isCompact (Km m).convex).mp (hx m)
     choose x₁ hx₁ x₂ hx₂ hproj hxe using hmid
     have hpair_mem : ∀ m, (x₁ m, x₂ m) ∈ (Km 0 : Set E) ×ˢ (Km 0 : Set E) :=
@@ -657,14 +662,16 @@ private lemma tendsto_steinerSymmetral_add_closedBall (u : Metric.sphere (0 : E)
       continuous_fst.continuousAt.tendsto.comp hφ_lim
     have hy₂_lim : Tendsto (fun k ↦ x₂ (φ k)) atTop (𝓝 y₂) :=
       continuous_snd.continuousAt.tendsto.comp hφ_lim
-    have hproj_y : EuclideanGeometry.orthComplProj u.1 y₁ =
-        EuclideanGeometry.orthComplProj u.1 y₂ := by
-      have hl1 := (EuclideanGeometry.orthComplProj u.1).continuous.continuousAt.tendsto.comp hy₁_lim
-      have hl2 := (EuclideanGeometry.orthComplProj u.1).continuous.continuousAt.tendsto.comp hy₂_lim
+    have hproj_y : EuclideanGeometry.orthComplProj u.val y₁ =
+        EuclideanGeometry.orthComplProj u.val y₂ := by
+      have hl1 := (EuclideanGeometry.orthComplProj u.val).continuous.continuousAt.tendsto.comp
+          hy₁_lim
+      have hl2 := (EuclideanGeometry.orthComplProj u.val).continuous.continuousAt.tendsto.comp
+          hy₂_lim
       exact tendsto_nhds_unique (hl1.congr fun k ↦ hproj (φ k)) hl2
-    have hx_eq : x = (1 / 2 : ℝ) • (y₁ + EuclideanGeometry.orthReflection u.1 y₂) := by
+    have hx_eq : x = (1 / 2 : ℝ) • (y₁ + EuclideanGeometry.orthReflection u.val y₂) := by
       have hcont : Continuous (fun p : E × E ↦
-          (1 / 2 : ℝ) • (p.1 + EuclideanGeometry.orthReflection u.1 p.2)) := by fun_prop
+          (1 / 2 : ℝ) • (p.1 + EuclideanGeometry.orthReflection u.val p.2)) := by fun_prop
       have hlim_mid := (hcont.continuousAt.tendsto.comp hφ_lim).congr fun k ↦ (hxe (φ k)).symm
       exact tendsto_nhds_unique tendsto_const_nhds hlim_mid
     exact (Set.mem_steinerSymmetral_iff_midpoint hu_ne K.isCompact K.convex).mpr
@@ -679,13 +686,13 @@ private lemma tendsto_steinerSymmetral_add_closedBall (u : Metric.sphere (0 : E)
       (Sm 0).norm_le_circumradius (hS_anti (Nat.zero_le m) hx)
   obtain ⟨M, φ, hφ_mono, hM_lim⟩ :=
     exists_subseq_tendsto_of_circumradius_le (K := Sm ∘ ψ) (fun n ↦ hSm_R (ψ n))
-  have hM_le : (M : Set E) ⊆ (K.steinerSymmetral u.1 : Set E) := by
+  have hM_le : (M : Set E) ⊆ (K.steinerSymmetral u.val : Set E) := by
     rw [← hS_iInter, subset_iInter_iff]
     intro m
     refine subset_of_tendsto_convexBody hM_lim (Sm m).isClosed ?_
     filter_upwards [Filter.eventually_ge_atTop m] with k hk
     exact hS_anti (hk.trans ((hψ_mono.comp hφ_mono).id_le k))
-  have hM_eq : M = K.steinerSymmetral u.1 :=
+  have hM_eq : M = K.steinerSymmetral u.val :=
     ConvexBody.ext (Subset.antisymm hM_le
       (superset_of_tendsto_convexBody hM_lim fun k ↦ hS_le (ψ (φ k))))
   exact false_of_tendsto_of_ge_dist hε_pos (hM_eq ▸ hM_lim) fun k ↦ hψ (φ k)
@@ -694,10 +701,10 @@ private lemma tendsto_steinerSymmetral_add_closedBall (u : Metric.sphere (0 : E)
 `Metric.sphere (0 : E) 1 × ConvexBody E` (with no interior assumption on `K`). -/
 theorem measurable_steinerSymmetral_sphere [MeasurableSpace (ConvexBody E)]
     [BorelSpace (ConvexBody E)] :
-    Measurable (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦ p.2.steinerSymmetral p.1.1) := by
+    Measurable (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦ p.2.steinerSymmetral p.1.val) := by
   let f : ℕ → Metric.sphere (0 : E) 1 × ConvexBody E → ConvexBody E :=
     fun m p ↦ (p.2 + closedBall (0 : E)
-      _ (inv_nonneg.mpr (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1))).steinerSymmetral p.1.1
+      _ (inv_nonneg.mpr (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1))).steinerSymmetral p.1.val
   have hf_cont : ∀ m, Continuous (f m) := by
     intro m
     rw [continuous_iff_continuousAt]
@@ -780,11 +787,11 @@ theorem exists_mem_dense_momentOfInertia_steinerSymmetral_lt [Nontrivial E]
     {T : Set (Metric.sphere (0 : E) 1)} (hT : Dense T)
     {K : ConvexBody E} (hK_int : (interior (K : Set E)).Nonempty)
     (hne : K ≠ closedBall (0 : E) _ K.volumeRadius_nonneg) :
-    ∃ u ∈ T, (K.steinerSymmetral u.1).momentOfInertia < K.momentOfInertia := by
+    ∃ u ∈ T, (K.steinerSymmetral u.val).momentOfInertia < K.momentOfInertia := by
   obtain ⟨u₀, hu₀_mem, hlt⟩ :=
     exists_momentOfInertia_steinerSymmetral_lt_of_ne_closedBall hK_int hne
   have hcont_all : Continuous (fun u : Metric.sphere (0 : E) 1 ↦
-      (K.steinerSymmetral u.1).momentOfInertia) := by
+      (K.steinerSymmetral u.val).momentOfInertia) := by
     rw [continuous_iff_continuousAt]
     intro u
     have hg : Continuous (fun w : Metric.sphere (0 : E) 1 ↦ (w, K)) :=
@@ -808,15 +815,15 @@ theorem exists_iteratedSteinerSymmetral_hausdorffDist_lt_of_dense [Nontrivial E]
     {L : ConvexBody E | ∃ (n : ℕ) (u : ℕ → E),
       (∀ k < n, u k ∈ (Subtype.val '' T)) ∧ L = K.iteratedSteinerSymmetral u n}
   have hK_mem : K ∈ 𝒪 := ⟨0, fun _ ↦ 0, fun _ hk ↦ (Nat.not_lt_zero _ hk).elim, rfl⟩
-  have h𝒪_step : ∀ L ∈ 𝒪, ∀ u ∈ T, L.steinerSymmetral u.1 ∈ 𝒪 := by
+  have h𝒪_step : ∀ L ∈ 𝒪, ∀ u ∈ T, L.steinerSymmetral u.val ∈ 𝒪 := by
     rintro L ⟨n, u, hu, rfl⟩ v hv
-    refine ⟨n + 1, fun k ↦ if k < n then u k else v.1, fun k _ ↦ ?_, ?_⟩
+    refine ⟨n + 1, fun k ↦ if k < n then u k else v.val, fun k _ ↦ ?_, ?_⟩
     · dsimp only
       by_cases hkn : k < n
       · rw [ite_eq_left hkn]; exact hu k hkn
       · rw [ite_eq_right hkn]; exact ⟨v, hv, rfl⟩
     · have hcongr : ∀ m ≤ n,
-          K.iteratedSteinerSymmetral (fun k ↦ if k < n then u k else v.1) m =
+          K.iteratedSteinerSymmetral (fun k ↦ if k < n then u k else v.val) m =
             K.iteratedSteinerSymmetral u m := by
         intro m hm
         induction m with
@@ -864,7 +871,7 @@ theorem exists_iteratedSteinerSymmetral_hausdorffDist_lt_of_dense [Nontrivial E]
     obtain ⟨u, huT, hu_drop⟩ :=
       exists_mem_dense_momentOfInertia_steinerSymmetral_lt hT hLstar_int hne'
     have hg : Continuous (fun A : ConvexBody E ↦ (u, A)) := continuous_const.prodMk continuous_id
-    have hS_cont : ContinuousAt (fun A : ConvexBody E ↦ (A.steinerSymmetral u.1).momentOfInertia)
+    have hS_cont : ContinuousAt (fun A : ConvexBody E ↦ (A.steinerSymmetral u.val).momentOfInertia)
         Lstar :=
       continuous_momentOfInertia.continuousAt.comp
         ((continuousAt_steinerSymmetral_of_interior_nonempty (u₀ := u) hLstar_int).comp
@@ -872,7 +879,7 @@ theorem exists_iteratedSteinerSymmetral_hausdorffDist_lt_of_dense [Nontrivial E]
     rw [hLstar_I] at hu_drop
     obtain ⟨k, hk⟩ := ((tendsto_order.mp (hS_cont.tendsto.comp hLstar_lim)).2 m hu_drop).exists
     dsimp only [Function.comp_def] at hk
-    have hm_le : m ≤ ((Lseq (φ k)).steinerSymmetral u.1).momentOfInertia :=
+    have hm_le : m ≤ ((Lseq (φ k)).steinerSymmetral u.val).momentOfInertia :=
       csInf_le hm_bdd ⟨_, h𝒪_step _ (hLseq_mem (φ k)) u huT, rfl⟩
     linarith
   rw [hLstar_ball] at hLstar_lim
@@ -942,16 +949,16 @@ theorem tendsto_iteratedSteinerSymmetral_of_frequently_ball_drop [Nontrivial E]
       volume.real (L : Set E) = volume.real (K : Set E) →
       L ≠ closedBall (0 : E) _ K.volumeRadius_nonneg →
       ∀ (v : Metric.sphere (0 : E) 1),
-        (L.steinerSymmetral v.1).momentOfInertia < L.momentOfInertia →
+        (L.steinerSymmetral v.val).momentOfInertia < L.momentOfInertia →
       ∀ δ > 0, ∀ r > 0,
-        (∃ᶠ n in atTop, K.iteratedSteinerSymmetral (fun k ↦ (u k).1) n ∈ Metric.ball L δ) →
-        ∃ᶠ n in atTop, K.iteratedSteinerSymmetral (fun k ↦ (u k).1) n ∈ Metric.ball L δ ∧
+        (∃ᶠ n in atTop, K.iteratedSteinerSymmetral (fun k ↦ (u k).val) n ∈ Metric.ball L δ) →
+        ∃ᶠ n in atTop, K.iteratedSteinerSymmetral (fun k ↦ (u k).val) n ∈ Metric.ball L δ ∧
           u n ∈ Metric.ball v r) :
-    Tendsto (fun n ↦ K.iteratedSteinerSymmetral (fun k ↦ (u k).1) n) atTop
+    Tendsto (fun n ↦ K.iteratedSteinerSymmetral (fun k ↦ (u k).val) n) atTop
       (𝓝 (closedBall (0 : E) _ K.volumeRadius_nonneg)) := by
-  let S : ℕ → ConvexBody E := fun n ↦ K.iteratedSteinerSymmetral (fun k ↦ (u k).1) n
+  let S : ℕ → ConvexBody E := fun n ↦ K.iteratedSteinerSymmetral (fun k ↦ (u k).val) n
   have hI_anti : Antitone (fun n ↦ (S n).momentOfInertia) :=
-    antitone_nat_of_succ_le fun n ↦ (S n).momentOfInertia_steinerSymmetral_le (u n).1
+    antitone_nat_of_succ_le fun n ↦ (S n).momentOfInertia_steinerSymmetral_le (u n).val
   have hI_bdd : BddBelow (Set.range fun n ↦ (S n).momentOfInertia) :=
     ⟨0, by rintro _ ⟨n, rfl⟩; exact (S n).momentOfInertia_nonneg⟩
   set m : ℝ := ⨅ n, (S n).momentOfInertia
@@ -980,10 +987,10 @@ theorem tendsto_iteratedSteinerSymmetral_of_frequently_ball_drop [Nontrivial E]
     (hI_tendsto.comp (hψ_mono.comp hφ_mono).tendsto_atTop)
   have hcont_step : ContinuousAt
       (fun p : Metric.sphere (0 : E) 1 × ConvexBody E ↦
-        (p.2.steinerSymmetral p.1.1).momentOfInertia) (v, L) :=
+        (p.2.steinerSymmetral p.1.val).momentOfInertia) (v, L) :=
     continuous_momentOfInertia.continuousAt.comp
       (continuousAt_steinerSymmetral_of_interior_nonempty (u₀ := v) hL_int)
-  set η : ℝ := (m - (L.steinerSymmetral v.1).momentOfInertia) / 2
+  set η : ℝ := (m - (L.steinerSymmetral v.val).momentOfInertia) / 2
   have hη_pos : 0 < η := by
     change 0 < (m - (L.steinerSymmetral v₀).momentOfInertia) / 2
     rw [← hL_I]; exact half_pos (sub_pos.mpr hv₀_lt)
@@ -1001,7 +1008,7 @@ theorem tendsto_iteratedSteinerSymmetral_of_frequently_ball_drop [Nontrivial E]
   rw [Real.dist_eq] at hclose
   have hle := (abs_lt.mp hclose).2
   have hm_le : m ≤ (S (n + 1)).momentOfInertia := ciInf_le hI_bdd (n + 1)
-  change m ≤ ((S n).steinerSymmetral (u n).1).momentOfInertia at hm_le
+  change m ≤ ((S n).steinerSymmetral (u n).val).momentOfInertia at hm_le
   dsimp [η] at hle
   linarith
 

@@ -3,32 +3,33 @@ module
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.AbsoluteIrreducibility
 public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
-# Weighted Leading Parts and Schmidt's Criterion for Absolute Irreducibility
+# Weighted Degree Multiplicativity and Schmidt's Criterion for Absolute Irreducibility
 
-Weighted-degree multiplicativity for multivariate polynomials over integral domains and a
+Weighted-degree multiplicativity for multivariate polynomials over integral domains (building on
+`MvPolynomial.weightInitialForm` from `TauCeti.RingTheory.MvPolynomial.Initial.Weight`) and a
 characteristic-free proof of Schmidt's weighted-corner criterion for absolute irreducibility of
 bivariate polynomials.
 
-1. **Weighted leading part (`MvPolynomial.weightedLeadingPart`)**: for any index set `σ` and weight
-   `w : σ → ℕ`, the leading weighted-homogeneous component
-   `weightedLeadingPart w p := weightedHomogeneousComponent w (p.weightedTotalDegree w) p`
-   vanishes iff `p = 0`. Over any commutative semiring `R`, the component of `p * q` at degree
-   `wdeg p + wdeg q` equals `weightedLeadingPart w p * weightedLeadingPart w q`. When
-   `[NoZeroDivisors R]`, `weightedTotalDegree w` is additive on nonzero products and
-   `weightedLeadingPart w` is unconditionally multiplicative. When every `w i ≠ 0`, nonzero units
-   over a field coincide with polynomials of weighted degree `0`.
+1. **Weighted total degree multiplicativity and units**: over any commutative semiring `R` with
+   `[NoZeroDivisors R]`, `weightedTotalDegree w` is additive on nonzero products (deduced from
+   `MvPolynomial.weightInitialForm` and `weightedHomogeneousComponent_weightedTotalDegree_add`).
+   When every `w i ≠ 0`, vanishing weighted total degree coincides with vanishing total degree, so
+   nonzero units over a field coincide with polynomials of weighted degree `0`.
 2. **Weighted-corner criterion (`MvPolynomial.irreducible_of_weighted_corners`,
    `MvPolynomial.isAbsolutelyIrreducible_of_weighted_corners`)**: over any field `K` (arbitrary
    characteristic), if `1 ≤ m`, `1 ≤ d`, `Nat.Coprime m d`, `f.coeff (Finsupp.single 0 m) ≠ 0`,
    `f.coeff (Finsupp.single 1 d) ≠ 0`, and `d * s 0 + m * s 1 ≤ m * d` on `f.support`, then for any
-   factorization `f = g * h`, the two corners in `weightedLeadingPart ![d, m] (g * h)` force both
+   factorization `f = g * h`, the two corners in `weightInitialForm ![d, m] (g * h)` force both
    `m` and `d` to divide `g.weightedTotalDegree ![d, m]`, hence `g` or `h` is a unit. Base change
    to `AlgebraicClosure K` yields absolute irreducibility.
 3. **Separated polynomials `P(X₀) ± Q(X₁)`**: exact unconditional total degree
@@ -45,18 +46,11 @@ bivariate polynomials.
 
 ## Main declarations
 
-* `MvPolynomial.weightedLeadingPart`, `MvPolynomial.weightedLeadingPart_def`,
-  `MvPolynomial.coeff_weightedLeadingPart`, `MvPolynomial.weightedLeadingPart_zero`,
-  `MvPolynomial.isWeightedHomogeneous_weightedLeadingPart`,
-  `MvPolynomial.support_weightedLeadingPart`,
-  `MvPolynomial.weightedLeadingPart_eq_self_of_isWeightedHomogeneous`,
-  `MvPolynomial.weightedLeadingPart_eq_zero_iff`,
-  `MvPolynomial.weightedHomogeneousComponent_add_mul`, `MvPolynomial.weightedTotalDegree_mul`,
-  `MvPolynomial.weightedLeadingPart_mul`,
+* `MvPolynomial.weightedTotalDegree_mul`,
   `MvPolynomial.weightedTotalDegree_eq_zero_iff_totalDegree_eq_zero`,
   `MvPolynomial.isUnit_iff_weightedTotalDegree_eq_zero`.
 * `MvPolynomial.weight_fin_two_eq_mul_iff_of_coprime`,
-  `MvPolynomial.weightedLeadingPart_of_weighted_corners`,
+  `MvPolynomial.weightInitialForm_of_weighted_corners`,
   `MvPolynomial.irreducible_of_weighted_corners`,
   `MvPolynomial.isAbsolutelyIrreducible_of_weighted_corners`.
 * `MvPolynomial.coeff_aeval_X`, `MvPolynomial.coeff_aeval_X_single`,
@@ -81,88 +75,22 @@ bivariate polynomials.
   `MvPolynomial.schmidt_corner_sharpness_witness`,
   `MvPolynomial.not_isAbsolutelyIrreducible_X_zero_cube_add_one_mul_X_one_sq_add_one`,
   `MvPolynomial.schmidt_weight_bound_sharpness_witness`.
+
+## References
+
+* A. Grebennikov, A. Sagdeev, A. Semchankau, A. Vasilevskii, *On the sequence $n! \bmod p$*,
+  arXiv:2204.01153 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 namespace MvPolynomial
 
-/-! ### 1. Weighted leading part and multiplicativity -/
+/-! ### 1. Weighted total degree multiplicativity and units -/
 
-section WeightedLeadingPart
+section WeightedTotalDegree
 
 variable {σ R : Type*} [CommSemiring R]
-
-/-- The leading weighted-homogeneous part of `p` with respect to a weight `w : σ → ℕ`, defined as
-the weighted homogeneous component at `p.weightedTotalDegree w`. -/
-noncomputable def weightedLeadingPart (w : σ → ℕ) (p : MvPolynomial σ R) : MvPolynomial σ R :=
-  weightedHomogeneousComponent w (p.weightedTotalDegree w) p
-
-/-- Definitional expansion of `MvPolynomial.weightedLeadingPart`. -/
-theorem weightedLeadingPart_def (w : σ → ℕ) (p : MvPolynomial σ R) :
-    weightedLeadingPart w p = weightedHomogeneousComponent w (p.weightedTotalDegree w) p :=
-  rfl
-
-@[simp, grind =]
-theorem coeff_weightedLeadingPart (w : σ → ℕ) (p : MvPolynomial σ R) (d : σ →₀ ℕ) :
-    (weightedLeadingPart w p).coeff d =
-      if Finsupp.weight w d = p.weightedTotalDegree w then p.coeff d else 0 := by
-  classical simp [weightedLeadingPart, coeff_weightedHomogeneousComponent]
-
-@[simp, grind =]
-theorem weightedLeadingPart_zero (w : σ → ℕ) :
-    weightedLeadingPart w (0 : MvPolynomial σ R) = 0 := by
-  simp [weightedLeadingPart]
-
-/-- The leading weighted-homogeneous part of `p` is weighted homogeneous of weighted degree
-`p.weightedTotalDegree w`. -/
-theorem isWeightedHomogeneous_weightedLeadingPart (w : σ → ℕ) (p : MvPolynomial σ R) :
-    (weightedLeadingPart w p).IsWeightedHomogeneous w (p.weightedTotalDegree w) :=
-  weightedHomogeneousComponent_isWeightedHomogeneous _ _
-
-/-- The support of `weightedLeadingPart w p` consists of the monomials of `p` achieving maximal
-`w`-weight. -/
-theorem support_weightedLeadingPart (w : σ → ℕ) (p : MvPolynomial σ R) :
-    (weightedLeadingPart w p).support =
-      {c ∈ p.support | Finsupp.weight w c = p.weightedTotalDegree w} := by
-  classical
-  simpa [weightedLeadingPart] using
-    support_weightedHomogeneousComponent (w := w) (p.weightedTotalDegree w) p
-
-/-- A nonzero weighted-homogeneous polynomial equals its own weighted leading part and has weighted
-total degree equal to its degree of homogeneity. -/
-theorem weightedLeadingPart_eq_self_of_isWeightedHomogeneous {w : σ → ℕ} {p : MvPolynomial σ R}
-    {n : ℕ} (hp : p ≠ 0) (h : p.IsWeightedHomogeneous w n) :
-    p.weightedTotalDegree w = n ∧ weightedLeadingPart w p = p := by
-  have hne : p.support.Nonempty := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hp)
-  have hdeg : p.weightedTotalDegree w = n := by
-    apply le_antisymm
-    · exact Finset.sup_le fun s hs ↦ le_of_eq (h (mem_support_iff.mp hs))
-    · obtain ⟨s, hs⟩ := hne
-      rw [← h (mem_support_iff.mp hs)]
-      exact le_weightedTotalDegree w hs
-  exact ⟨hdeg, by rw [weightedLeadingPart, hdeg, h.weightedHomogeneousComponent_same]⟩
-
-@[simp, grind =]
-theorem weightedLeadingPart_eq_zero_iff (w : σ → ℕ) (p : MvPolynomial σ R) :
-    weightedLeadingPart w p = 0 ↔ p = 0 := by
-  constructor
-  · intro h0
-    by_contra hp
-    have hne : p.support.Nonempty := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hp)
-    obtain ⟨s, hs, hsup⟩ := Finset.exists_mem_eq_sup p.support hne (fun s ↦ Finsupp.weight w s)
-    have hcoeff : (weightedLeadingPart w p).coeff s = p.coeff s := by
-      rw [coeff_weightedLeadingPart]; exact ite_eq_left hsup.symm
-    rw [h0] at hcoeff
-    exact mem_support_iff.mp hs (by simpa using hcoeff.symm)
-  · rintro rfl; exact weightedLeadingPart_zero w
-
-/-- The weighted homogeneous component of `p * q` at degree `wdeg p + wdeg q` equals the product of
-the weighted leading parts of `p` and `q`. -/
-theorem weightedHomogeneousComponent_add_mul (w : σ → ℕ) (p q : MvPolynomial σ R) :
-    weightedHomogeneousComponent w (p.weightedTotalDegree w + q.weightedTotalDegree w) (p * q) =
-      weightedLeadingPart w p * weightedLeadingPart w q :=
-  weightedHomogeneousComponent_weightedTotalDegree_add w p q
 
 /-- Over a commutative semiring with no zero divisors, weighted total degree is additive on nonzero
 products. -/
@@ -170,50 +98,23 @@ theorem weightedTotalDegree_mul [NoZeroDivisors R] (w : σ → ℕ) {p q : MvPol
     (hp : p ≠ 0) (hq : q ≠ 0) :
     (p * q).weightedTotalDegree w = p.weightedTotalDegree w + q.weightedTotalDegree w := by
   refine le_antisymm (weightedTotalDegree_mul_le w p q) ?_
-  have hmul : weightedLeadingPart w p * weightedLeadingPart w q ≠ 0 :=
-    mul_ne_zero (mt (weightedLeadingPart_eq_zero_iff w p).mp hp)
-      (mt (weightedLeadingPart_eq_zero_iff w q).mp hq)
-  rw [← weightedHomogeneousComponent_add_mul] at hmul
+  have hmul : weightInitialForm w p * weightInitialForm w q ≠ 0 :=
+    mul_ne_zero (mt (weightInitialForm_eq_zero_iff w p).mp hp)
+      (mt (weightInitialForm_eq_zero_iff w q).mp hq)
+  rw [weightInitialForm_def, weightInitialForm_def,
+    ← weightedHomogeneousComponent_weightedTotalDegree_add] at hmul
   obtain ⟨c, hc⟩ := exists_coeff_ne_zero hmul
   rw [coeff_weightedHomogeneousComponent] at hc
   split_ifs at hc with hwc
   · rw [← hwc]; exact le_weightedTotalDegree w (mem_support_iff.mpr hc)
   · exact absurd rfl hc
 
-/-- Over a commutative semiring with no zero divisors, `weightedLeadingPart w` is unconditionally
-multiplicative. -/
-@[simp, grind =]
-theorem weightedLeadingPart_mul [NoZeroDivisors R] (w : σ → ℕ) (p q : MvPolynomial σ R) :
-    weightedLeadingPart w (p * q) = weightedLeadingPart w p * weightedLeadingPart w q := by
-  by_cases hp : p = 0
-  · simp [hp]
-  · by_cases hq : q = 0
-    · simp [hq]
-    · rw [weightedLeadingPart, weightedTotalDegree_mul w hp hq,
-        weightedHomogeneousComponent_add_mul]
-
 /-- For a weight function with all positive entries, vanishing weighted total degree is equivalent
 to vanishing total degree. -/
 theorem weightedTotalDegree_eq_zero_iff_totalDegree_eq_zero {w : σ → ℕ}
     (hw : ∀ i : σ, w i ≠ 0) (p : MvPolynomial σ R) :
     p.weightedTotalDegree w = 0 ↔ p.totalDegree = 0 := by
-  classical
-  rw [weightedTotalDegree_eq_zero_iff (nonTorsionWeight_of hw), totalDegree_eq_zero_iff_eq_C]
-  constructor
-  · intro h
-    ext d
-    by_cases hd : d = 0
-    · simp [hd]
-    · have h0 : p.coeff d = 0 := by
-        by_contra hne
-        exact hd (Finsupp.ext (h d (mem_support_iff.mpr hne)))
-      rw [h0, coeff_C, ite_eq_right (Ne.symm hd)]
-  · intro h m hm x
-    have hcoeff : (C (p.coeff 0)).coeff m ≠ 0 := by rwa [← h, ← mem_support_iff]
-    rw [coeff_C] at hcoeff
-    split_ifs at hcoeff with hm0
-    · subst hm0; rfl
-    · exact absurd rfl hcoeff
+  rw [weightedTotalDegree_eq_zero_iff (nonTorsionWeight_of hw), totalDegree_eq_zero_iff]
 
 /-- Over a field, for any positive weight function `w : σ → ℕ`, a nonzero polynomial is a unit if
 and only if its weighted total degree is `0`. -/
@@ -222,7 +123,7 @@ theorem isUnit_iff_weightedTotalDegree_eq_zero {K : Type*} [Field K] {w : σ →
     IsUnit p ↔ p.weightedTotalDegree w = 0 := by
   rw [isUnit_iff_totalDegree_eq_zero hp, weightedTotalDegree_eq_zero_iff_totalDegree_eq_zero hw]
 
-end WeightedLeadingPart
+end WeightedTotalDegree
 
 /-! ### 2. Bivariate coprime weight line and Schmidt's weighted-corner criterion -/
 
@@ -271,14 +172,14 @@ theorem weight_fin_two_eq_mul_iff_of_coprime {m d : ℕ} (hm : 1 ≤ m) (hd : 1 
   · rintro (rfl | rfl) <;> simp [mul_comm]
 
 /-- For coprime positive weights `![d, m]`, if every monomial of `f` has weight at most `m * d` and
-`f` has a nonzero `X₀^m` term, then its weighted leading part is the binomial supported on
+`f` has a nonzero `X₀^m` term, then its weight initial form is the binomial supported on
 `Finsupp.single 0 m` and `Finsupp.single 1 d`. -/
-theorem weightedLeadingPart_of_weighted_corners {R : Type*} [CommSemiring R]
+theorem weightInitialForm_of_weighted_corners {R : Type*} [CommSemiring R]
     {f : MvPolynomial (Fin 2) R} {m d : ℕ}
     (hm : 1 ≤ m) (hd : 1 ≤ d) (hcop : Nat.Coprime m d)
     (hX₀ : f.coeff (Finsupp.single 0 m) ≠ 0)
     (hsupp : ∀ s ∈ f.support, d * s 0 + m * s 1 ≤ m * d) :
-    weightedLeadingPart ![d, m] f =
+    weightInitialForm ![d, m] f =
       monomial (Finsupp.single 0 m) (f.coeff (Finsupp.single 0 m)) +
         monomial (Finsupp.single 1 d) (f.coeff (Finsupp.single 1 d)) := by
   classical
@@ -289,16 +190,16 @@ theorem weightedLeadingPart_of_weighted_corners {R : Type*} [CommSemiring R]
   have hne : Finsupp.single (0 : Fin 2) m ≠ Finsupp.single 1 d := by
     intro h; have h0 := congrArg (· 0) h; simp at h0; omega
   ext s
-  rw [coeff_weightedLeadingPart, hdeg, weight_fin_two, AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply, coeff_monomial, coeff_monomial]
+  rw [coeff_weightInitialForm, hdeg, weight_fin_two, AddMonoidAlgebra.coeff_add,
+    add_apply, coeff_monomial, coeff_monomial]
   by_cases h0 : s = Finsupp.single 0 m
-  · subst h0; simp [mul_comm, Ne.symm hne]
+  · subst h0; simp [mul_comm, hne]
   · by_cases h1 : s = Finsupp.single 1 d
-    · subst h1; simp [hne]
+    · subst h1; simp [Ne.symm hne]
     · have hnw : d * s 0 + m * s 1 ≠ m * d := fun hw ↦ by
         rcases (weight_fin_two_eq_mul_iff_of_coprime hm hd hcop s).mp hw with rfl | rfl <;>
           contradiction
-      simp [hnw, Ne.symm h0, Ne.symm h1]
+      simp [hnw, h0, h1]
 
 /-- **Schmidt's weighted-corner irreducibility criterion**: over any field `K` (of arbitrary
 characteristic), if `1 ≤ m`, `1 ≤ d`, `Nat.Coprime m d`, `f : MvPolynomial (Fin 2) K` has nonzero
@@ -326,25 +227,25 @@ theorem irreducible_of_weighted_corners {K : Type*} [Field K]
   have hh0 : h ≠ 0 := fun hh ↦ hf0 (by simp [hgh, hh])
   have hdeg_add : g.weightedTotalDegree w + h.weightedTotalDegree w = m * d := by
     rw [← weightedTotalDegree_mul w hg0 hh0, ← hgh, hwf]
-  have hlead : weightedLeadingPart w f = weightedLeadingPart w g * weightedLeadingPart w h := by
-    rw [hgh, weightedLeadingPart_mul]
+  have hlead : weightInitialForm w f = weightInitialForm w g * weightInitialForm w h := by
+    rw [hgh, weightInitialForm_mul]
   have hm_dvd : m ∣ g.weightedTotalDegree w := by
-    have hne1 : (weightedLeadingPart w g * weightedLeadingPart w h).coeff (Finsupp.single 1 d) ≠
+    have hne1 : (weightInitialForm w g * weightInitialForm w h).coeff (Finsupp.single 1 d) ≠
         0 := by
-      rw [← hlead, coeff_weightedLeadingPart, hwf, ite_eq_left (by simp [w, weight_fin_two])]
+      rw [← hlead, coeff_weightInitialForm, hwf, ite_eq_left (by simp [w, weight_fin_two])]
       exact hX₁
     rw [coeff_mul] at hne1
     obtain ⟨⟨a, b⟩, hab, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne1
     have ha0 : a 0 = 0 := by
       have h0 := congrArg (fun u : Fin 2 →₀ ℕ ↦ u 0) (Finset.mem_antidiagonal.mp hab)
       simp at h0; omega
-    have hwa := isWeightedHomogeneous_weightedLeadingPart w g (left_ne_zero_of_mul hterm)
+    have hwa := isWeightedHomogeneous_weightInitialForm w g (left_ne_zero_of_mul hterm)
     rw [weight_fin_two, ha0, mul_zero, zero_add] at hwa
     exact ⟨a 1, hwa.symm⟩
   have hd_dvd : d ∣ g.weightedTotalDegree w := by
-    have hne0 : (weightedLeadingPart w g * weightedLeadingPart w h).coeff (Finsupp.single 0 m) ≠
+    have hne0 : (weightInitialForm w g * weightInitialForm w h).coeff (Finsupp.single 0 m) ≠
         0 := by
-      rw [← hlead, coeff_weightedLeadingPart, hwf,
+      rw [← hlead, coeff_weightInitialForm, hwf,
         ite_eq_left (by simp [w, weight_fin_two, mul_comm])]
       exact hX₀
     rw [coeff_mul] at hne0
@@ -352,7 +253,7 @@ theorem irreducible_of_weighted_corners {K : Type*} [Field K]
     have ha1 : a 1 = 0 := by
       have h1 := congrArg (fun u : Fin 2 →₀ ℕ ↦ u 1) (Finset.mem_antidiagonal.mp hab)
       simp at h1; omega
-    have hwa := isWeightedHomogeneous_weightedLeadingPart w g (left_ne_zero_of_mul hterm)
+    have hwa := isWeightedHomogeneous_weightInitialForm w g (left_ne_zero_of_mul hterm)
     rw [weight_fin_two, ha1, mul_zero, add_zero] at hwa
     exact ⟨a 0, hwa.symm⟩
   rcases Nat.eq_zero_or_pos (g.weightedTotalDegree w) with hdg0 | hdg_pos
@@ -393,16 +294,16 @@ theorem coeff_aeval_X {σ R : Type*} [DecidableEq σ] [CommSemiring R] (i : σ) 
       if s = Finsupp.single i (s i) then P.coeff (s i) else 0 := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
     split_ifs <;> simp
   | monomial n a =>
     rw [Polynomial.aeval_monomial, algebraMap_eq, X_pow_eq_monomial, C_mul_monomial, mul_one,
       coeff_monomial, Polynomial.coeff_monomial, Finsupp.single_apply]
-    by_cases h1 : Finsupp.single i n = s
+    by_cases h1 : s = Finsupp.single i n
     · subst h1; simp
     · rw [ite_eq_right h1]
       split_ifs with h2 h3
-      · exfalso; exact h1 (by rw [h3, ← h2])
+      · exfalso; exact h1 (by rw [h2, h3])
       · rfl
       · rfl
 
@@ -419,7 +320,7 @@ theorem coeff_aeval_X_single_of_ne {σ R : Type*} [CommSemiring R] {i j : σ} (h
   rw [coeff_aeval_X, ite_eq_right]
   intro h
   have hj := congrArg (fun u : σ →₀ ℕ ↦ u j) h
-  simp only [Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hij] at hj
+  simp only [Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hij.symm] at hj
   exact hk hj
 
 private lemma totalDegree_aeval_X_le {σ R : Type*} [CommSemiring R] (i : σ) (P : Polynomial R) :
@@ -452,7 +353,7 @@ theorem totalDegree_aeval_X_zero_add_aeval_X_one {R : Type*} [CommSemiring R]
         have hcoeff : (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) R) P +
             Polynomial.aeval (X 1 : MvPolynomial (Fin 2) R) Q).coeff
               (Finsupp.single 0 P.natDegree) ≠ 0 := by
-          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_aeval_X_single,
+          rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_aeval_X_single,
             coeff_aeval_X_single_of_ne (by decide : (1 : Fin 2) ≠ 0) Q hPpos.ne', add_zero]
           exact Polynomial.leadingCoeff_ne_zero.mpr hPne
         simpa using add_le_totalDegree_of_mem_support (mem_support_iff.mpr hcoeff)
@@ -462,7 +363,7 @@ theorem totalDegree_aeval_X_zero_add_aeval_X_one {R : Type*} [CommSemiring R]
         have hcoeff : (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) R) P +
             Polynomial.aeval (X 1 : MvPolynomial (Fin 2) R) Q).coeff
               (Finsupp.single 1 Q.natDegree) ≠ 0 := by
-          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+          rw [AddMonoidAlgebra.coeff_add, add_apply,
             coeff_aeval_X_single_of_ne (by decide : (0 : Fin 2) ≠ 1) P hQpos.ne',
             coeff_aeval_X_single, zero_add]
           exact Polynomial.leadingCoeff_ne_zero.mpr hQne
@@ -487,14 +388,15 @@ theorem isAbsolutelyIrreducible_aeval_X_zero_sub_aeval_X_one_of_coprime {K : Typ
   have hPne : P ≠ 0 := fun h ↦ by simp [h] at hP
   have hQne : Q ≠ 0 := fun h ↦ by simp [h] at hQ
   refine isAbsolutelyIrreducible_of_weighted_corners hP hQ hcop ?_ ?_ ?_
-  · rw [coeff_sub, coeff_aeval_X_single,
+  · rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_aeval_X_single,
       coeff_aeval_X_single_of_ne (by decide : (1 : Fin 2) ≠ 0) Q (by omega), sub_zero]
     exact Polynomial.leadingCoeff_ne_zero.mpr hPne
-  · rw [coeff_sub, coeff_aeval_X_single_of_ne (by decide : (0 : Fin 2) ≠ 1) P (by omega),
+  · rw [AddMonoidAlgebra.coeff_sub, sub_apply,
+      coeff_aeval_X_single_of_ne (by decide : (0 : Fin 2) ≠ 1) P (by omega),
       coeff_aeval_X_single, zero_sub, neg_ne_zero]
     exact Polynomial.leadingCoeff_ne_zero.mpr hQne
   · intro s hs
-    rw [mem_support_iff, coeff_sub] at hs
+    rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply] at hs
     by_cases h0 : (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) K) P).coeff s ≠ 0
     · rw [coeff_aeval_X] at h0
       split_ifs at h0 with heq
@@ -570,11 +472,11 @@ theorem coeff_coeff_equivMvPolynomial_symm {R : Type*} [CommSemiring R]
       · rfl
       · exfalso; exact hs (by ext k; fin_cases k <;> simp [hi, hj])
       · exfalso
-        exact hj (by simpa using (congrArg (fun u : Fin 2 →₀ ℕ ↦ u 0) hs).symm)
+        exact hj (by simpa using congrArg (fun u : Fin 2 →₀ ℕ ↦ u 0) hs)
       · rfl
     · rw [Polynomial.coeff_zero, coeff_monomial, ite_eq_right]
       intro hs
-      exact (hi (by simpa using (congrArg (fun u : Fin 2 →₀ ℕ ↦ u 1) hs).symm)).elim
+      exact (hi (by simpa using congrArg (fun u : Fin 2 →₀ ℕ ↦ u 1) hs)).elim
 
 /-- Under `Polynomial.Bivariate.equivMvPolynomial`, the monomial coefficient at `s : Fin 2 →₀ ℕ`
 equals `(p.coeff (s 1)).coeff (s 0)`. -/
@@ -724,7 +626,8 @@ theorem isAbsolutelyIrreducible_X_zero_cube_add_X_zero_mul_X_one_sub_X_one_sq {K
       (X 0 ^ 3 + X 0 * X 1 - X 1 ^ 2 : MvPolynomial (Fin 2) K).coeff s =
         (if 3 = s 0 ∧ 0 = s 1 then 1 else 0) + (if 1 = s 0 ∧ 1 = s 1 then 1 else 0) -
           (if 0 = s 0 ∧ 2 = s 1 then 1 else 0) := by
-    rw [coeff_sub, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_zero_pow, coeff_X_one_pow]
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, AddMonoidAlgebra.coeff_add,
+      add_apply, coeff_X_zero_pow, coeff_X_one_pow]
     simpa only [pow_one] using
       congrArg (fun x ↦ _ + x - _) (coeff_X_zero_pow_mul_X_one_pow_eq (R := K) 1 1 s)
   refine isAbsolutelyIrreducible_of_weighted_corners (m := 3) (d := 2)
@@ -744,10 +647,10 @@ theorem not_isAbsolutelyIrreducible_X_zero_sq_sub_X_one_sq {K : Type*} [Field K]
   have hfac : (X 0 ^ 2 - X 1 ^ 2 : MvPolynomial (Fin 2) K) = (X 0 - X 1) * (X 0 + X 1) := by ring
   have hnu₁ : ¬ IsUnit (X 0 - X 1 : MvPolynomial (Fin 2) K) :=
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 0 1) (by simp) (by
-      rw [coeff_sub]; simp)
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply]; simp)
   have hnu₂ : ¬ IsUnit (X 0 + X 1 : MvPolynomial (Fin 2) K) :=
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 0 1) (by simp) (by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; simp)
+      rw [AddMonoidAlgebra.coeff_add, add_apply]; simp)
   exact (hirr.irreducible.isUnit_or_isUnit hfac).elim hnu₁ hnu₂
 
 /-- Full coprimality-sharpness witness: `f = X₀² - X₁²` satisfies all non-coprimality hypotheses of
@@ -762,7 +665,7 @@ theorem schmidt_coprime_sharpness_witness {K : Type*} [Field K] :
       ¬ f.IsAbsolutelyIrreducible := by
   have hcoeff (s : Fin 2 →₀ ℕ) : (X 0 ^ 2 - X 1 ^ 2 : MvPolynomial (Fin 2) K).coeff s =
       (if 2 = s 0 ∧ 0 = s 1 then 1 else 0) - (if 0 = s 0 ∧ 2 = s 1 then 1 else 0) := by
-    rw [coeff_sub, coeff_X_zero_pow, coeff_X_one_pow]
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X_zero_pow, coeff_X_one_pow]
   refine ⟨by decide, by decide, ?_, ?_, ?_, not_isAbsolutelyIrreducible_X_zero_sq_sub_X_one_sq⟩
   · rw [hcoeff]; simp
   · rw [hcoeff]; simp
@@ -780,7 +683,7 @@ theorem not_isAbsolutelyIrreducible_X_zero_mul_X_zero_sq_add_X_one_sq {K : Type*
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 0 1) (by simp) (by simp [coeff_X])
   have hnu₂ : ¬ IsUnit (X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) K) :=
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 0 2) (by simp) (by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_zero_pow, coeff_X_one_pow]; simp)
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X_zero_pow, coeff_X_one_pow]; simp)
   exact (hirr.irreducible.isUnit_or_isUnit rfl).elim hnu₁ hnu₂
 
 /-- Full corner-sharpness witness: `f = X₀ * (X₀² + X₁²)` satisfies `1 ≤ 3`, `1 ≤ 4`,
@@ -798,7 +701,7 @@ theorem schmidt_corner_sharpness_witness {K : Type*} [Field K] :
       (if 3 = s 0 ∧ 0 = s 1 then 1 else 0) + (if 1 = s 0 ∧ 2 = s 1 then 1 else 0) := by
     have h : (X 0 * (X 0 ^ 2 + X 1 ^ 2) : MvPolynomial (Fin 2) K) = X 0 ^ 3 + X 0 * X 1 ^ 2 := by
       ring
-    rw [h, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_zero_pow]
+    rw [h, AddMonoidAlgebra.coeff_add, add_apply, coeff_X_zero_pow]
     simpa only [pow_one] using
       congrArg (fun x ↦ _ + x) (coeff_X_zero_pow_mul_X_one_pow_eq (R := K) 1 2 s)
   refine ⟨by decide, ?_, ?_, ?_,
@@ -817,16 +720,12 @@ theorem not_isAbsolutelyIrreducible_X_zero_cube_add_one_mul_X_one_sq_add_one {K 
   intro hirr
   have hnu₁ : ¬ IsUnit (X 0 ^ 3 + 1 : MvPolynomial (Fin 2) K) :=
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 0 3) (by simp) (by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_zero_pow, coeff_one]
-      have hne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 3 :=
-        (Finsupp.single_ne_zero.mpr (by decide)).symm
-      simp [hne])
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X_zero_pow, coeff_one]
+      simp)
   have hnu₂ : ¬ IsUnit (X 1 ^ 2 + 1 : MvPolynomial (Fin 2) K) :=
     not_isUnit_of_coeff_ne_zero (s := Finsupp.single 1 2) (by simp) (by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_one_pow, coeff_one]
-      have hne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 2 :=
-        (Finsupp.single_ne_zero.mpr (by decide)).symm
-      simp [hne])
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X_one_pow, coeff_one]
+      simp)
   exact (hirr.irreducible.isUnit_or_isUnit rfl).elim hnu₁ hnu₂
 
 /-- Full weight-bound sharpness witness: `f = (X₀³ + 1) * (X₁² + 1)` satisfies `Nat.Coprime 3 2` and
@@ -845,10 +744,9 @@ theorem schmidt_weight_bound_sharpness_witness {K : Type*} [Field K] :
           (if 0 = s 0 ∧ 2 = s 1 then 1 else 0) + (if s = 0 then 1 else 0) := by
     have h : ((X 0 ^ 3 + 1) * (X 1 ^ 2 + 1) : MvPolynomial (Fin 2) K) =
         X 0 ^ 3 * X 1 ^ 2 + X 0 ^ 3 + X 1 ^ 2 + 1 := by ring
-    rw [h, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    rw [h, AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add,
+      add_apply, AddMonoidAlgebra.coeff_add, add_apply,
       coeff_X_zero_pow_mul_X_one_pow_eq, coeff_X_zero_pow, coeff_X_one_pow, coeff_one]
-    simp [eq_comm]
   refine ⟨by decide, ?_, ?_, ⟨Finsupp.single 0 3 + Finsupp.single 1 2, ?_, by simp⟩,
     not_isAbsolutelyIrreducible_X_zero_cube_add_one_mul_X_one_sq_add_one⟩
   · rw [hcoeff]; simp

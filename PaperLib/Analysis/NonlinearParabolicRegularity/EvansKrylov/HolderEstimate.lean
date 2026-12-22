@@ -42,15 +42,15 @@ private lemma natCast_le_infty_he (k : ℕ) : (k : WithTop ℕ∞) ≤ ∞ := by
 private lemma exists_spatial_margin {U K : Set (Euc n)} (hU : IsOpen U) (hK : IsCompact K)
     (hKU : K ⊆ U) (hKne : K.Nonempty) :
     ∃ d_x : ℝ, 0 < d_x ∧ ∀ x ∈ K, closedBall x (2 * d_x) ⊆ U := by
-  have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ closedBall y.1 (3 * r) ⊆ U := fun y ↦ by
-    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU y.1 (hKU y.2)
+  have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ closedBall y.val (3 * r) ⊆ U := fun y ↦ by
+    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU y.val (hKU y.property)
     refine ⟨R / 4, by linarith, fun w hw ↦ hR_sub ?_⟩
     rw [mem_ball]
     exact lt_of_le_of_lt (mem_closedBall.mp hw) (by linarith)
   choose ρ hρ_pos hρ_sub using hrad
-  have hcov : K ⊆ ⋃ y : K, ball y.1 (ρ y) := fun x hx ↦
+  have hcov : K ⊆ ⋃ y : K, ball y.val (ρ y) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hρ_pos ⟨x, hx⟩)⟩
-  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ ball y.1 (ρ y))
+  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ ball y.val (ρ y))
     (fun y ↦ isOpen_ball) hcov
   have hS_ne : S.Nonempty := by
     rcases hKne with ⟨x₀, hx₀⟩

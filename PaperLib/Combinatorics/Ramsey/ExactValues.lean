@@ -31,6 +31,11 @@ with color-`2` palette reduction for multicolor clique Ramsey numbers, exact eva
   `SimpleGraph.cliqueRamsey_three_five_le`, `SimpleGraph.cliqueRamsey_three_five`,
   `SimpleGraph.multicolorCliqueRamsey_three_three_three_le`: upper bounds and exact evaluations
   for `R(4, 4)`, `R(3, 5)`, and `R(3, 3, 3)`.
+
+## References
+
+* Luis Boza, *New Upper Bounds for the Classical Ramsey Numbers $R(4,4,4)$, $R(3,4,5)$ and
+  $R(3,3,6)$*, arXiv:2603.10851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,14 +67,14 @@ private lemma lt_cliqueRamsey_of_cliqueFree' {V : Type*} [Fintype V] (G : Simple
 theorem multicolorCliqueRamsey_eq_of_eq_two {κ : Type*} [Finite κ]
     (k : κ → ℕ) {i₀ : κ} (hi₀ : k i₀ = 2) :
     multicolorCliqueRamsey k =
-      multicolorCliqueRamsey (fun j : {j : κ // j ≠ i₀} ↦ k j.1) := by
+      multicolorCliqueRamsey (fun j : {j : κ // j ≠ i₀} ↦ k j.val) := by
   classical
   apply le_antisymm
   · rw [multicolorCliqueRamsey_le_iff, isEdgeRamsey_iff]
     intro C
     by_cases he : ∃ e : (⊤ : SimpleGraph (Fin _)).edgeSet, C e = i₀
     · obtain ⟨⟨e, he_edge⟩, he_eq⟩ := he
-      induction e using Sym2.inductionOn with | hf x y =>
+      induction e using Sym2.inductionOn with | mk x y =>
       have hxy : x ≠ y := he_edge
       refine ⟨i₀, ?_⟩
       rw [hi₀]
@@ -85,11 +90,11 @@ theorem multicolorCliqueRamsey_eq_of_eq_two {κ : Type*} [Finite κ]
     · push Not at he
       let C' : TopEdgeLabeling (Fin _) {j : κ // j ≠ i₀} := fun e ↦ ⟨C e, he e⟩
       obtain ⟨j, hj⟩ := isEdgeRamsey_iff.mp (isEdgeRamsey_top_multicolorCliqueRamsey _) C'
-      have hlg : C'.labelGraph j = C.labelGraph j.1 := by
+      have hlg : C'.labelGraph j = C.labelGraph j.val := by
         ext x y
         simp only [TopEdgeLabeling.labelGraph_adj]
         exact exists_congr fun _ ↦ Subtype.ext_iff
-      exact ⟨j.1, hlg ▸ hj⟩
+      exact ⟨j.val, hlg ▸ hj⟩
   · rw [multicolorCliqueRamsey_le_iff, isEdgeRamsey_iff]
     intro C'
     let C : TopEdgeLabeling (Fin _) κ := C'.compRight Subtype.val
@@ -99,7 +104,7 @@ theorem multicolorCliqueRamsey_eq_of_eq_two {κ : Type*} [Finite κ]
       have hbot : C.labelGraph i = ⊥ := by
         ext x y
         simp only [TopEdgeLabeling.labelGraph_adj, bot_adj, iff_false, not_exists, C]
-        exact fun hxy heq ↦ (C' ⟨s(x, y), hxy⟩).2 heq
+        exact fun hxy heq ↦ (C' ⟨s(x, y), hxy⟩).property heq
       rw [hbot, hi₀] at hi
       exact absurd hi.not_cliqueFree (by simp)
     · have hj : C'.labelGraph ⟨i, hi0⟩ = C.labelGraph i :=
@@ -113,14 +118,14 @@ theorem multicolorCliqueRamsey_cons_two {r : ℕ} (k : Fin r → ℕ) :
   rw [multicolorCliqueRamsey_eq_of_eq_two (Fin.cons 2 k) (i₀ := 0) rfl]
   let e : Fin r ≃ {j : Fin (r + 1) // j ≠ 0} :=
     { toFun := fun i ↦ ⟨i.succ, Fin.succ_ne_zero i⟩
-      invFun := fun j ↦ j.1.pred j.2
+      invFun := fun j ↦ j.val.pred j.property
       left_inv := fun i ↦ Fin.pred_succ i
-      right_inv := fun j ↦ Subtype.ext (Fin.succ_pred j.1 j.2) }
+      right_inv := fun j ↦ Subtype.ext (Fin.succ_pred j.val j.property) }
   let k' : Fin (r + 1) → ℕ := Fin.cons 2 k
-  have hcomp : (fun j : {j : Fin (r + 1) // j ≠ 0} ↦ k' j.1) ∘ e = k := by
+  have hcomp : (fun j : {j : Fin (r + 1) // j ≠ 0} ↦ k' j.val) ∘ e = k := by
     ext i
     simp [k', e]
-  change multicolorCliqueRamsey (fun j : {j : Fin (r + 1) // j ≠ 0} ↦ k' j.1) = _
+  change multicolorCliqueRamsey (fun j : {j : Fin (r + 1) // j ≠ 0} ↦ k' j.val) = _
   rw [← hcomp, multicolorCliqueRamsey_comp_equiv e]
 
 /-- Dropping a trailing color with target clique order `2` via `Fin.snoc k 2` preserves
@@ -131,14 +136,14 @@ theorem multicolorCliqueRamsey_snoc_two {r : ℕ} (k : Fin r → ℕ) :
     (Fin.snoc_last (α := fun _ ↦ ℕ) 2 k)]
   let e : Fin r ≃ {j : Fin (r + 1) // j ≠ Fin.last r} :=
     { toFun := fun i ↦ ⟨i.castSucc, Fin.castSucc_ne_last i⟩
-      invFun := fun j ↦ j.1.castPred j.2
+      invFun := fun j ↦ j.val.castPred j.property
       left_inv := fun i ↦ Fin.castPred_castSucc
-      right_inv := fun j ↦ Subtype.ext (Fin.castSucc_castPred j.1 j.2) }
+      right_inv := fun j ↦ Subtype.ext (Fin.castSucc_castPred j.val j.property) }
   let k' : Fin (r + 1) → ℕ := Fin.snoc k 2
-  have hcomp : (fun j : {j : Fin (r + 1) // j ≠ Fin.last r} ↦ k' j.1) ∘ e = k := by
+  have hcomp : (fun j : {j : Fin (r + 1) // j ≠ Fin.last r} ↦ k' j.val) ∘ e = k := by
     ext i
     simp [k', e]
-  change multicolorCliqueRamsey (fun j : {j : Fin (r + 1) // j ≠ Fin.last r} ↦ k' j.1) = _
+  change multicolorCliqueRamsey (fun j : {j : Fin (r + 1) // j ≠ Fin.last r} ↦ k' j.val) = _
   rw [← hcomp, multicolorCliqueRamsey_comp_equiv e]
 
 /-- Upper bound `R(4, 4) ≤ 18` via the Pascal recurrence and `R(3, 4) = R(4, 3) = 9`. -/

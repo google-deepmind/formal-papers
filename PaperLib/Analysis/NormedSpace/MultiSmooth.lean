@@ -55,6 +55,11 @@ Birkhoff--James orthogonality at `x₀`, and `x₀ ∈ (Metric.closedBall (0 : X
   `NormedSpace.normAttainmentSet_rankOneProjPiLpTwo`,
   `NormedSpace.not_isSmoothPoint_id_piLpTwo`: concrete non-vacuity and sharpness witnesses on
   $\ell_1^2$ and $\mathcal{B}(\ell_2^2)$.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

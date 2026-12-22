@@ -49,6 +49,11 @@ from Class II.
    - `Graph.isClassOne_banana_fin_two`: a 2-vertex multigraph with 2 parallel edges has
      `maxIncidenceCount = 2` and `IsClassOne`.
    - `Graph.not_isClassOne_fatTriangle`: `Graph.fatTriangle` is Class II (`¬ IsClassOne`).
+
+## References
+
+* Yonglei Chen, Yan Cao, *Decomposing multigraphs into two Class I subgraphs with prescribed
+  maximum degrees*, arXiv:2610.21097 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,7 +361,7 @@ private lemma eq_or_eq_or_eq_of_inc_colorPairSubgraph
   obtain ⟨hG₁, hc₁⟩ := colorPairSubgraph_inc.mp he₁
   obtain ⟨hG₂, hc₂⟩ := colorPairSubgraph_inc.mp he₂
   obtain ⟨hG₃, hc₃⟩ := colorPairSubgraph_inc.mp he₃
-  have hinj : ∀ {f₁ f₂ : E(G)}, G.Inc f₁ w → G.Inc f₂ w → c f₁ = c f₂ → f₁.1 = f₂.1 := by
+  have hinj : ∀ {f₁ f₂ : E(G)}, G.Inc f₁ w → G.Inc f₂ w → c f₁ = c f₂ → f₁.val = f₂.val := by
     intro f₁ f₂ hf₁ hf₂ hcol
     by_contra hne
     exact c.ne_of_inc (fun h ↦ hne (congrArg Subtype.val h)) hf₁ hf₂ hcol
@@ -408,16 +413,16 @@ theorem EdgeColoring.exists_inc_edge_of_missing_of_reachable
   | nil => exact (huv rfl).elim
   | @cons _ y _ e h W' =>
     have he_notMem : e ∉ W'.edges := ((Walk.isTrail_cons e h W').mp hW.isTrail).2
-    have hlinkH : (G.colorPairSubgraph c a b).IsLink e₀.1 u x :=
+    have hlinkH : (G.colorPairSubgraph c a b).IsLink e₀.val u x :=
       colorPairSubgraph_isLink.mpr ⟨hlink, Or.inr hc₀⟩
-    have hee₀ : e = e₀.1 :=
+    have hee₀ : e = e₀.val :=
       eq_of_inc_colorPairSubgraph_of_missing_left c hab ha h.inc_left hlinkH.inc_left
     subst e
     obtain rfl : y = x := (hlinkH.right_unique h).symm
     cases W' with
     | nil => exact (hxv rfl).elim
     | @cons _ z _ f hf W'' =>
-      have hf_ne : f ≠ e₀.1 := fun heq ↦ he_notMem (by simp [heq])
+      have hf_ne : f ≠ e₀.val := fun heq ↦ he_notMem (by simp [heq])
       obtain ⟨hfG, hcf⟩ := colorPairSubgraph_inc.mp hf.inc_left
       let e₁ : E(G) := ⟨f, hfG.edge_mem⟩
       have he₁_ne : e₁ ≠ e₀ := fun heq ↦ hf_ne (congrArg Subtype.val heq)

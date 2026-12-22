@@ -156,7 +156,9 @@ lemma vietorisLower_mono {U V : Set X} (hUV : U ⊆ V) : vietorisLower U ⊆ vie
 
 /-- Lower Vietoris boundary identity at `Set.univ`. -/
 @[simp, grind =] lemma vietorisLower_univ : vietorisLower (Set.univ : Set X) = {∅}ᶜ := by
-  ext A; simp [Set.nonempty_iff_ne_empty]
+  ext A
+  rw [mem_vietorisLower_iff, Set.inter_univ, Set.mem_compl_iff, Set.mem_singleton_iff,
+    ← ne_eq, Set.ne_empty_iff_nonempty]
 
 /-- `Set.vietorisUpper` preserves binary intersections. -/
 @[simp, grind =] lemma vietorisUpper_inter (U V : Set X) :

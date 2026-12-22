@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import PaperLib.Order.MobiusInversion.Radical
 
 import Mathlib.RingTheory.TwoSidedIdeal.Instances
@@ -34,6 +35,11 @@ $M_1$ under $F$-algebra automorphisms over a field $F$.
   `IncidenceAlgebra.isUnit_iff_forall_diag_ne_zero`,
   `IncidenceAlgebra.map_mem_strictNonUnitalSubalgebra_iff`: invertibility criterion and
   automorphism-invariance of $M_1$ over a field.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,7 +192,7 @@ theorem diagUnit_mem_diagSubalgebra (x : X) : diagUnit R x ∈ diagSubalgebra R 
 
 /-- The diagonal subalgebra `L₁` is canonically isomorphic as an `R`-algebra to `X → R`. -/
 def diagSubalgebraEquivPi : diagSubalgebra R X ≃ₐ[R] (X → R) where
-  toFun f x := f.1 x x
+  toFun f x := f.val x x
   invFun g := ⟨⟨fun a b ↦ if a = b then g a else 0, fun a b hab ↦ by
       simp [show a ≠ b from fun h ↦ hab (le_of_eq h)]⟩,
     fun a b hab ↦ by simp [hab]⟩
@@ -194,7 +200,7 @@ def diagSubalgebraEquivPi : diagSubalgebra R X ≃ₐ[R] (X → R) where
     ext a b
     by_cases hab : a = b
     · simp [hab]
-    · simp [hab, f.2 a b hab]
+    · simp [hab, f.property a b hab]
   right_inv g := by
     ext x
     simp
@@ -204,13 +210,13 @@ def diagSubalgebraEquivPi : diagSubalgebra R X ≃ₐ[R] (X → R) where
   map_add' f g := by
     ext x
     simp
-  commutes' r := by
+  map_smul' r f := by
     ext x
-    simp [Algebra.algebraMap_eq_smul_one, constSMul_apply]
+    simp [constSMul_apply]
 
 @[simp, grind =]
 theorem diagSubalgebraEquivPi_apply (f : diagSubalgebra R X) (x : X) :
-    diagSubalgebraEquivPi R X f x = f.1 x x := rfl
+    diagSubalgebraEquivPi R X f x = f.val x x := rfl
 
 @[simp, grind =]
 theorem diagSubalgebraEquivPi_symm_apply (g : X → R) (a b : X) :
@@ -365,7 +371,7 @@ theorem diagBlock_eq_diagUnit_mul (x : X) (f : IncidenceAlgebra R X) :
 
 /-- The diagonal block `R_x` is isomorphic to `R` as an `R`-module and ring (`e_x` as identity). -/
 def diagBlockEquiv (x : X) : (diagBlock R X x).toSubmodule ≃ₗ[R] R where
-  toFun f := f.1 x x
+  toFun f := f.val x x
   invFun r := ⟨r • diagUnit R x, fun z y hne ↦ by
     simp only [constSMul_apply, diagUnit_apply, smul_eq_mul]
     split_ifs with h
@@ -377,14 +383,14 @@ def diagBlockEquiv (x : X) : (diagBlock R X x).toSubmodule ≃ₗ[R] R where
     · simp [h, constSMul_apply]
     · have hne : (a, b) ≠ (x, x) := fun heq ↦ h ⟨congrArg Prod.fst heq, congrArg Prod.snd heq⟩
       simp only [constSMul_apply, diagUnit_apply, h, ↓reduceIte, smul_eq_mul, mul_zero]
-      exact (f.2 a b hne).symm
+      exact (f.property a b hne).symm
   right_inv r := by simp [constSMul_apply]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 theorem diagBlockEquiv_mul (x : X) (f g : diagBlock R X x) :
     diagBlockEquiv R X x (f * g) = diagBlockEquiv R X x f * diagBlockEquiv R X x g := by
-  change (f.1 * g.1) x x = f.1 x x * g.1 x x
+  change (f.val * g.val) x x = f.val x x * g.val x x
   simp [mul_apply]
 
 /-- The off-diagonal submodule `M_{xy} = {f ∈ I(X, R) | ∀ s t, (s, t) ≠ (x, y) → f s t = 0}`. -/
@@ -416,7 +422,7 @@ theorem offDiagSubmodule_eq_diagUnit_mul (x y : X) (f : IncidenceAlgebra R X) :
 /-- For `x < y`, `M_{x, y}` is canonically isomorphic as an `R`-module to `R`. -/
 def offDiagSubmoduleEquiv [DecidableLE X] {x y : X} (hxy : x < y) :
     offDiagSubmodule R X x y ≃ₗ[R] R where
-  toFun f := f.1 x y
+  toFun f := f.val x y
   invFun r := ⟨r • matrixUnit R x y, fun s t hne ↦ by
     simp only [constSMul_apply, matrixUnit_apply, smul_eq_mul]
     split_ifs with h
@@ -430,7 +436,7 @@ def offDiagSubmoduleEquiv [DecidableLE X] {x y : X} (hxy : x < y) :
       simp only [constSMul_apply, matrixUnit_apply, smul_eq_mul]
       split_ifs with h'
       · exact (h ⟨h'.1, h'.2.1⟩).elim
-      · simp [f.2 a b hne]
+      · simp [f.property a b hne]
   right_inv r := by simp [constSMul_apply, hxy.le]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -439,11 +445,11 @@ def offDiagSubmoduleEquiv [DecidableLE X] {x y : X} (hxy : x < y) :
 def diagSubalgebraEquivPiBlock :
     (diagSubalgebra R X).toSubmodule ≃ₗ[R] (∀ x : X, (diagBlock R X x).toSubmodule) where
   toFun f x :=
-    ⟨diagUnit R x * f.1 * diagUnit R x, fun s t hne ↦ by
+    ⟨diagUnit R x * f.val * diagUnit R x, fun s t hne ↦ by
       rw [diagUnit_mul_apply_mul_diagUnit]
       simp [show ¬(s = x ∧ t = x) from fun h ↦ hne (Prod.ext h.1 h.2)]⟩
   invFun h :=
-    ⟨⟨fun a b ↦ if a = b then (h a).1 a a else 0, fun a b hab ↦ by
+    ⟨⟨fun a b ↦ if a = b then (h a).val a a else 0, fun a b hab ↦ by
         simp [show a ≠ b from fun heq ↦ hab (le_of_eq heq)]⟩,
       fun a b hab ↦ by simp [hab]⟩
   left_inv f := by
@@ -451,34 +457,34 @@ def diagSubalgebraEquivPiBlock :
     by_cases hab : a = b
     · subst hab
       simp
-    · simp [hab, f.2 a b hab]
+    · simp [hab, f.property a b hab]
   right_inv h := by
     ext x a b
     rw [diagUnit_mul_apply_mul_diagUnit]
     by_cases hax : a = x ∧ b = x
     · simp [hax]
     · have hne : (a, b) ≠ (x, x) := fun heq ↦ hax ⟨congrArg Prod.fst heq, congrArg Prod.snd heq⟩
-      simp [hax, (h x).2 a b hne]
+      simp [hax, (h x).property a b hne]
   map_add' f g := by
     ext x a b
-    change (diagUnit R x * (f.1 + g.1) * diagUnit R x) a b =
-      (diagUnit R x * f.1 * diagUnit R x) a b + (diagUnit R x * g.1 * diagUnit R x) a b
+    change (diagUnit R x * (f.val + g.val) * diagUnit R x) a b =
+      (diagUnit R x * f.val * diagUnit R x) a b + (diagUnit R x * g.val * diagUnit R x) a b
     rw [diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit,
       diagUnit_mul_apply_mul_diagUnit]
     split_ifs <;> simp
   map_smul' r f := by
     ext x a b
-    change (diagUnit R x * (r • f.1) * diagUnit R x) a b =
-      r • (diagUnit R x * f.1 * diagUnit R x) a b
+    change (diagUnit R x * (r • f.val) * diagUnit R x) a b =
+      r • (diagUnit R x * f.val * diagUnit R x) a b
     rw [diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit]
     split_ifs <;> simp
 
 theorem diagSubalgebraEquivPiBlock_mul (f g : diagSubalgebra R X) (x : X) :
-    (diagSubalgebraEquivPiBlock R X (f * g) x).1 =
-      (diagSubalgebraEquivPiBlock R X f x).1 * (diagSubalgebraEquivPiBlock R X g x).1 := by
+    (diagSubalgebraEquivPiBlock R X (f * g) x).val =
+      (diagSubalgebraEquivPiBlock R X f x).val * (diagSubalgebraEquivPiBlock R X g x).val := by
   ext a b
-  change (diagUnit R x * (f.1 * g.1) * diagUnit R x) a b =
-    ((diagUnit R x * f.1 * diagUnit R x) * (diagUnit R x * g.1 * diagUnit R x)) a b
+  change (diagUnit R x * (f.val * g.val) * diagUnit R x) a b =
+    ((diagUnit R x * f.val * diagUnit R x) * (diagUnit R x * g.val * diagUnit R x)) a b
   rw [diagUnit_mul_apply_mul_diagUnit]
   split_ifs with h
   · obtain ⟨ha, hb⟩ := h
@@ -498,21 +504,21 @@ theorem diagSubalgebraEquivPiBlock_mul (f g : diagSubalgebra R X) (x : X) :
 compatible with the `L₁`-`L₁`-bimodule and multiplication structures. -/
 noncomputable def strictSubmoduleEquivPi :
     (strictNonUnitalSubalgebra R X).toSubmodule ≃ₗ[R]
-      (∀ p : {p : X × X // p.1 < p.2}, offDiagSubmodule R X p.1.1 p.1.2) where
+      (∀ p : {p : X × X // p.1 < p.2}, offDiagSubmodule R X p.val.1 p.val.2) where
   toFun g p :=
-    ⟨diagUnit R p.1.1 * g.1 * diagUnit R p.1.2, fun s t hne ↦ by
+    ⟨diagUnit R p.val.1 * g.val * diagUnit R p.val.2, fun s t hne ↦ by
       rw [diagUnit_mul_apply_mul_diagUnit]
-      simp [show ¬(s = p.1.1 ∧ t = p.1.2) from fun h ↦ hne (Prod.ext h.1 h.2)]⟩
+      simp [show ¬(s = p.val.1 ∧ t = p.val.2) from fun h ↦ hne (Prod.ext h.1 h.2)]⟩
   invFun h :=
     ⟨⟨fun a b ↦ @dite _ (a < b) (Classical.decRel (· < ·) a b)
-        (fun hab ↦ (h ⟨(a, b), hab⟩).1 a b) (fun _ ↦ 0), fun a b hab ↦ by
+        (fun hab ↦ (h ⟨(a, b), hab⟩).val a b) (fun _ ↦ 0), fun a b hab ↦ by
         have hnot : ¬ a < b := fun hlt ↦ hab hlt.le
         exact dite_eq_right_of_eq_false (eq_false hnot)⟩,
       fun x ↦ dite_eq_right_of_eq_false (eq_false (lt_irrefl x))⟩
   left_inv g := by
     ext a b
     change @dite _ (a < b) (Classical.decRel (· < ·) a b)
-        (fun _ ↦ (diagUnit R a * g.1 * diagUnit R b) a b) (fun _ ↦ 0) = g.1 a b
+        (fun _ ↦ (diagUnit R a * g.val * diagUnit R b) a b) (fun _ ↦ 0) = g.val a b
     by_cases hab : a < b
     · rw [dite_eq_left_of_eq_true (eq_true hab), diagUnit_mul_apply_mul_diagUnit]
       simp
@@ -520,86 +526,86 @@ noncomputable def strictSubmoduleEquivPi :
       by_cases hle : a ≤ b
       · have heq : a = b := hle.eq_of_not_lt hab
         subst heq
-        exact (g.2 a).symm
-      · exact (apply_eq_zero_of_not_le hle g.1).symm
+        exact (g.property a).symm
+      · exact (apply_eq_zero_of_not_le hle g.val).symm
   right_inv h := by
     ext p a b
-    change (diagUnit R p.1.1 *
+    change (diagUnit R p.val.1 *
       ⟨fun u v ↦ @dite _ (u < v) (Classical.decRel (· < ·) u v)
-        (fun huv ↦ (h ⟨(u, v), huv⟩).1 u v) (fun _ ↦ 0), _⟩ * diagUnit R p.1.2) a b =
-      (h p).1 a b
+        (fun huv ↦ (h ⟨(u, v), huv⟩).val u v) (fun _ ↦ 0), _⟩ * diagUnit R p.val.2) a b =
+      (h p).val a b
     rw [diagUnit_mul_apply_mul_diagUnit]
-    by_cases hp : a = p.1.1 ∧ b = p.1.2
+    by_cases hp : a = p.val.1 ∧ b = p.val.2
     · obtain ⟨ha, hb⟩ := hp
       subst ha hb
       simp only [and_self, ↓reduceIte]
-      exact dite_eq_left_of_eq_true (eq_true p.2)
-    · have hne : (a, b) ≠ (p.1.1, p.1.2) :=
+      exact dite_eq_left_of_eq_true (eq_true p.property)
+    · have hne : (a, b) ≠ (p.val.1, p.val.2) :=
         fun heq ↦ hp ⟨congrArg Prod.fst heq, congrArg Prod.snd heq⟩
-      simp [hp, (h p).2 a b hne]
+      simp [hp, (h p).property a b hne]
   map_add' g₁ g₂ := by
     ext p a b
-    change (diagUnit R p.1.1 * (g₁.1 + g₂.1) * diagUnit R p.1.2) a b =
-      (diagUnit R p.1.1 * g₁.1 * diagUnit R p.1.2) a b +
-        (diagUnit R p.1.1 * g₂.1 * diagUnit R p.1.2) a b
+    change (diagUnit R p.val.1 * (g₁.val + g₂.val) * diagUnit R p.val.2) a b =
+      (diagUnit R p.val.1 * g₁.val * diagUnit R p.val.2) a b +
+        (diagUnit R p.val.1 * g₂.val * diagUnit R p.val.2) a b
     rw [diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit,
       diagUnit_mul_apply_mul_diagUnit]
     split_ifs <;> simp
   map_smul' r g := by
     ext p a b
-    change (diagUnit R p.1.1 * (r • g.1) * diagUnit R p.1.2) a b =
-      r • (diagUnit R p.1.1 * g.1 * diagUnit R p.1.2) a b
+    change (diagUnit R p.val.1 * (r • g.val) * diagUnit R p.val.2) a b =
+      r • (diagUnit R p.val.1 * g.val * diagUnit R p.val.2) a b
     rw [diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit]
     split_ifs <;> simp
 
 @[simp]
 theorem strictSubmoduleEquivPi_apply (g : (strictNonUnitalSubalgebra R X).toSubmodule)
     (p : {p : X × X // p.1 < p.2}) :
-    (strictSubmoduleEquivPi R X g p).1 = diagUnit R p.1.1 * g.1 * diagUnit R p.1.2 := rfl
+    (strictSubmoduleEquivPi R X g p).val = diagUnit R p.val.1 * g.val * diagUnit R p.val.2 := rfl
 
 theorem strictSubmoduleEquivPi_mul_apply (g h : strictNonUnitalSubalgebra R X)
     (p : {p : X × X // p.1 < p.2}) :
-    (strictSubmoduleEquivPi R X ⟨g.1 * h.1, (strictNonUnitalSubalgebra R X).mul_mem g.2 h.2⟩ p).1
-      p.1.1 p.1.2 =
-      ∑ z ∈ Icc p.1.1 p.1.2, g.1 p.1.1 z * h.1 z p.1.2 := by
+    (strictSubmoduleEquivPi R X ⟨g.val * h.val, (strictNonUnitalSubalgebra R X).mul_mem g.property
+      h.property⟩ p).val p.val.1 p.val.2 =
+      ∑ z ∈ Icc p.val.1 p.val.2, g.val p.val.1 z * h.val z p.val.2 := by
   rw [strictSubmoduleEquivPi_apply, diagUnit_mul_apply_mul_diagUnit]
   simp [mul_apply]
 
 theorem strictSubmoduleEquivPi_smul_left (a : diagSubalgebra R X)
     (g : strictNonUnitalSubalgebra R X) (p : {p : X × X // p.1 < p.2}) :
     (strictSubmoduleEquivPi R X
-      ⟨a.1 * g.1, mul_mem_strictNonUnitalSubalgebra_left R X a.1 g.2⟩ p).1 =
-      a.1 p.1.1 p.1.1 • (strictSubmoduleEquivPi R X g p).1 := by
+      ⟨a.val * g.val, mul_mem_strictNonUnitalSubalgebra_left R X a.val g.property⟩ p).val =
+      a.val p.val.1 p.val.1 • (strictSubmoduleEquivPi R X g p).val := by
   ext s t
   rw [strictSubmoduleEquivPi_apply, constSMul_apply, strictSubmoduleEquivPi_apply,
     diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit, smul_eq_mul]
   split_ifs with h
   · obtain ⟨hs, ht⟩ := h
     subst hs ht
-    rw [mul_apply, Finset.sum_eq_single p.1.1]
+    rw [mul_apply, Finset.sum_eq_single p.val.1]
     · intro z _ hzs
-      rw [a.2 p.1.1 z hzs.symm, zero_mul]
+      rw [a.property p.val.1 z hzs.symm, zero_mul]
     · intro hnot
-      exact (hnot (mem_Icc.mpr ⟨le_rfl, p.2.le⟩)).elim
+      exact (hnot (mem_Icc.mpr ⟨le_rfl, p.property.le⟩)).elim
   · simp
 
 theorem strictSubmoduleEquivPi_smul_right (g : strictNonUnitalSubalgebra R X)
     (a : diagSubalgebra R X) (p : {p : X × X // p.1 < p.2}) :
     (strictSubmoduleEquivPi R X
-      ⟨g.1 * a.1, mul_mem_strictNonUnitalSubalgebra_right R X g.2 a.1⟩ p).1 =
-      a.1 p.1.2 p.1.2 • (strictSubmoduleEquivPi R X g p).1 := by
+      ⟨g.val * a.val, mul_mem_strictNonUnitalSubalgebra_right R X g.property a.val⟩ p).val =
+      a.val p.val.2 p.val.2 • (strictSubmoduleEquivPi R X g p).val := by
   ext s t
   rw [strictSubmoduleEquivPi_apply, constSMul_apply, strictSubmoduleEquivPi_apply,
     diagUnit_mul_apply_mul_diagUnit, diagUnit_mul_apply_mul_diagUnit, smul_eq_mul]
   split_ifs with h
   · obtain ⟨hs, ht⟩ := h
     subst hs ht
-    rw [mul_apply, Finset.sum_eq_single p.1.2]
+    rw [mul_apply, Finset.sum_eq_single p.val.2]
     · rw [mul_comm]
     · intro z _ hzt
-      rw [a.2 z p.1.2 hzt, mul_zero]
+      rw [a.property z p.val.2 hzt, mul_zero]
     · intro hnot
-      exact (hnot (mem_Icc.mpr ⟨p.2.le, le_rfl⟩)).elim
+      exact (hnot (mem_Icc.mpr ⟨p.property.le, le_rfl⟩)).elim
   · simp
 
 end Splitting
@@ -615,10 +621,11 @@ private noncomputable def invRec (f : IncidenceAlgebra R X) (hf : ∀ x, IsUnit 
   | b =>
     if a = b then (((hf a).unit⁻¹ : Rˣ) : R)
     else -(((hf a).unit⁻¹ : Rˣ) : R) * ∑ z ∈ (Ioc a b).attach,
-      have : #(Icc z.1 b) < #(Icc a b) :=
-        card_lt_card (Icc_ssubset_Icc_left ((mem_Ioc.mp z.2).1.le.trans (mem_Ioc.mp z.2).2)
-          (mem_Ioc.mp z.2).1 le_rfl)
-      f a z.1 * invRec f hf z.1 b
+      have : #(Icc z.val b) < #(Icc a b) :=
+        card_lt_card (Icc_ssubset_Icc_left
+          ((mem_Ioc.mp z.property).1.le.trans (mem_Ioc.mp z.property).2)
+          (mem_Ioc.mp z.property).1 le_rfl)
+      f a z.val * invRec f hf z.val b
 termination_by b => #(Icc a b)
 
 private lemma invRec_apply (f : IncidenceAlgebra R X) (hf : ∀ x, IsUnit (f x x)) (a b : X) :
@@ -666,10 +673,11 @@ private noncomputable def invRecLeft (f : IncidenceAlgebra R X) (hf : ∀ x, IsU
   | b =>
     if a = b then (((hf b).unit⁻¹ : Rˣ) : R)
     else -(∑ z ∈ (Ico a b).attach,
-      have : #(Icc a z.1) < #(Icc a b) :=
-        card_lt_card (Icc_ssubset_Icc_right ((mem_Ico.mp z.2).1.trans (mem_Ico.mp z.2).2.le)
-          le_rfl (mem_Ico.mp z.2).2)
-      invRecLeft f hf a z.1 * f z.1 b) * (((hf b).unit⁻¹ : Rˣ) : R)
+      have : #(Icc a z.val) < #(Icc a b) :=
+        card_lt_card (Icc_ssubset_Icc_right
+          ((mem_Ico.mp z.property).1.trans (mem_Ico.mp z.property).2.le)
+          le_rfl (mem_Ico.mp z.property).2)
+      invRecLeft f hf a z.val * f z.val b) * (((hf b).unit⁻¹ : Rˣ) : R)
 termination_by b => #(Icc a b)
 
 private lemma invRecLeft_apply (f : IncidenceAlgebra R X) (hf : ∀ x, IsUnit (f x x)) (a b : X) :

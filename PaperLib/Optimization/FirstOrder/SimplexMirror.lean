@@ -11,7 +11,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -68,6 +68,11 @@ nonempty index type `A`:
 - `Optimization.halfSqNormMirror`, `_def`, `toReal_halfSqNormMirror`,
   `isSimplexMirror_halfSqNormMirror`, `isSimplexStrongConvex_halfSqNormMirror`,
   `not_isSimplexMirror_zero_sub_nonneg`.
+
+## References
+
+* Qipei Chen, Wenye Li, Yule Sun, Ke Wei, *Fast Regularized Policy Mirror Descent with One-Step
+  TD Updates*, arXiv:2609.39837 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,7 +423,7 @@ theorem IsSimplexMirror.intrinsicInterior_effDom_eq_interior (hh : IsSimplexMirr
   · intro hx; rcases mem_interior.mp hx with ⟨V, hVD, hVopen, hxV⟩
     refine ⟨⟨x, by rw [hspan]; trivial⟩, mem_interior.mpr ?_, rfl⟩
     exact ⟨((↑) : affineSpan ℝ {z | h z ≠ ⊤} → A → ℝ) ⁻¹' V, fun _ hz ↦ hVD hz,
-      hVopen.preimage continuous_subtype_val, hxV⟩
+      hVopen.preimage continuous_subtypeVal, hxV⟩
 
 /-- Every finite probability distribution `IsProbDist p` lies in the effective domain of a simplex
 mirror potential. -/

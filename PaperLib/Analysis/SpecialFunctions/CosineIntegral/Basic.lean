@@ -60,6 +60,12 @@ explicit remainder bounds.
   `Real.abs_cosineIntegral_sub_asymptotic_order_eight_le`,
   `Real.abs_cosineIntegral_asymptotic_remainder_nine_le`:
   repeated integration-by-parts asymptotic expansions and explicit remainder estimates.
+
+## References
+
+* Miroslav Krstić, Velimir Todorovski, Kwang Hak Kim, Alessandro Astolfi, *Integrator Forwading
+  Design for Unicycles with Constant and Actuated Velocity in Polar Coordinates*,
+  arXiv:2509.25579 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

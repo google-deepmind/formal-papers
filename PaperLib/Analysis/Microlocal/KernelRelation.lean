@@ -75,6 +75,11 @@ domain $\{p \mid p.\mathrm{fst} \in \Omega \land p.\mathrm{snd} \in O\}$. This m
 * `Distribution.smoothIntegralOp`, `Distribution.isSchwartzKernel_ofFun_smooth`,
   `Distribution.twistedWaveFrontRelation_ofFun_eq_empty`,
   `Distribution.waveFrontSet_smoothIntegralOp_eq_empty`: smoothing integral operators.
+
+## References
+
+* Xi Chen, Shuai Lu, Ruochong Zhang, *Stable inversion of potential in nonlinear wave equations
+  with cubic nonlinearity*, arXiv:2501.00748 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ theorem mapsTo_symm_prodLp (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst �
 @[expose] def prodLpMulLeftCLM (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
     (ψ : 𝓓(O, ℂ)) : 𝓓(Ω, ℂ) →L[ℝ] 𝓓(W, ℂ) :=
   let V : Opens (E × D) := ⟨(Ω : Set E) ×ˢ (O : Set D), Ω.isOpen.prod O.isOpen⟩
-  (WithLp.prodContinuousLinearEquiv 2 ℝ E D).symm.transportTestFunction
+  (WithLp.prodContinuousLinearEquiv 2 ℝ E D).symm.transportTestFunction ℝ
       (mapsTo_symm_prodLp hW) ∘L
     (prodSMulCLM (V := V) (postcompCLM (𝕜 := ℝ) reCLM ψ) subset_rfl +
       (postcompCLM (𝕜 := ℝ) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) ∘L
@@ -213,7 +218,7 @@ theorem prodLpMul_postcomp_ofRealCLM
     (φ : 𝓓(Ω, ℝ)) (ψ : 𝓓(O, ℝ)) :
     prodLpMul hW (postcompCLM (𝕜 := ℝ) ofRealCLM φ) (postcompCLM (𝕜 := ℝ) ofRealCLM ψ) =
       postcompCLM (𝕜 := ℝ) ofRealCLM
-        ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).symm.transportTestFunction
+        ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).symm.transportTestFunction ℝ
           (mapsTo_symm_prodLp hW)
           (prodSMulCLM (V := ⟨(Ω : Set E) ×ˢ (O : Set D), Ω.isOpen.prod O.isOpen⟩)
             ψ subset_rfl φ)) := by
@@ -643,7 +648,7 @@ theorem mapsTo_prodLp (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω 
   transportCLM (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
     (mapsTo_prodLp hW) (T.tensorProduct S subset_rfl)
 
-omit [FiniteDimensional ℝ D] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ D] in
 /-- `tensorProductLp hW T S` is the Schwartz kernel of the rank-one operator
 `ψ ↦ (S.complexPairing ψ) • T`. -/
 theorem isSchwartzKernel_tensorProduct
@@ -788,7 +793,7 @@ private def diagLinearIsometryEquiv : E ≃ₗᵢ[ℝ] diagSubmodule E :=
       rw [smul_smul, mul_inv_cancel₀ (Real.sqrt_ne_zero'.2 zero_lt_two), one_smul]
     right_inv := fun q ↦ Subtype.ext <| by
       have hq : (q : WithLp 2 (E × E)).fst = (q : WithLp 2 (E × E)).snd :=
-        (mem_diagSubmodule_iff).1 q.2
+        (mem_diagSubmodule_iff).1 q.property
       refine (WithLp.ext_iff 2).2 (Prod.ext ?_ ?_)
       · change (√2 : ℝ)⁻¹ • ((√2 : ℝ) • (q : WithLp 2 (E × E)).fst) = (q : WithLp 2 (E × E)).fst
         rw [smul_smul, inv_mul_cancel₀ (Real.sqrt_ne_zero'.2 zero_lt_two), one_smul]
@@ -1150,15 +1155,12 @@ theorem rightWaveFrontProjection_ofFun_eq_empty {k : WithLp 2 (E × D) → ℂ}
   simp [twistedWaveFrontRelation_ofFun_eq_empty hk]
 
 /-- **Smoothing property of smooth integral kernels**: for every `ψ : 𝓓(O, ℂ)`,
-`smoothIntegralOp Ω k ψ` has a smooth representation on `Ω` (`HasSmoothRepOn Ω`) and empty wave
-front set. -/
-theorem hasSmoothRepOn_smoothIntegralOp
+`smoothIntegralOp Ω k ψ` has empty singular support and empty wave front set. -/
+theorem singularSupport_smoothIntegralOp_eq_empty
     (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
     {k : WithLp 2 (E × D) → ℂ} (hk : ContDiffOn ℝ ∞ k W) (ψ : 𝓓(O, ℂ)) :
-    (smoothIntegralOp Ω k ψ).HasSmoothRepOn Ω :=
-  ⟨_, contDiffOn_integral_smoothKernel hW hk ψ, fun _ _ ↦
-    ofFun_apply ((contDiffOn_integral_smoothKernel hW hk ψ).continuousOn.locallyIntegrableOn
-      Ω.isOpen.measurableSet)⟩
+    (smoothIntegralOp Ω k ψ).singularSupport = ∅ :=
+  singularSupport_ofFun_eq_empty (contDiffOn_integral_smoothKernel hW hk ψ)
 
 theorem waveFrontSet_smoothIntegralOp_eq_empty
     (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)

@@ -33,6 +33,11 @@ sharpness counterexample.
 * `PaperLib.Matrix.exists_normalizedRank_map_not_isJordanRingHom_zmod_two`: sharpness witness over
   `ZMod 2` giving a unital linear map `M₂(ZMod 2) →ₗ[ZMod 2] M₄(ZMod 2)` doubling rank (hence
   preserving normalized rank) that is not a Jordan ring homomorphism.
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,10 +71,7 @@ theorem isIdempotentElem_iff_rank_add_one_sub (A : Matrix n n F) :
     rw [range_one_sub_add_sup_eq_top, finrank_top, Module.finrank_fintype_fun_eq_card]
   have hdim := Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.range A.mulVecLin) (LinearMap.range (1 - A).mulVecLin)
-  rw [hsup] at hdim
-  change Fintype.card n +
-      Module.finrank F ↥(LinearMap.range A.mulVecLin ⊓ LinearMap.range (1 - A).mulVecLin) =
-    A.rank + (1 - A).rank at hdim
+  rw [hsup, Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin] at hdim
   constructor
   · intro hA
     have hinf : LinearMap.range A.mulVecLin ⊓ LinearMap.range (1 - A).mulVecLin = ⊥ := by
@@ -641,16 +643,7 @@ private lemma rank_le_two_of_succAbove_det_zero (M : Matrix (Fin 4) (Fin 4) (ZMo
 
 private lemma rank_fin2_eq_one_of_ne_zero_of_det_zero {A : Matrix (Fin 2) (Fin 2) (ZMod 2)}
     (hne : A ≠ 0) (hdet : A.det = 0) : A.rank = 1 := by
-  have hpos : 0 < A.rank := by
-    by_contra h0
-    have hr0 : A.rank = 0 := Nat.eq_zero_of_not_pos h0
-    have hbot : LinearMap.range A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hr0
-    apply hne
-    ext i j
-    have hmem : A.mulVecLin (Pi.single j 1) ∈ (⊥ : Submodule (ZMod 2) (Fin 2 → ZMod 2)) :=
-      hbot ▸ LinearMap.mem_range_self _ _
-    have hi := congr_fun ((Submodule.mem_bot (ZMod 2)).mp hmem) i
-    simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single_one] using hi
+  have hpos : 0 < A.rank := Nat.pos_of_ne_zero fun hr0 ↦ hne (Matrix.rank_eq_zero_iff.mp hr0)
   have hlt : A.rank < 2 := by
     by_contra hge
     obtain ⟨r, c, hrc⟩ := Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp (not_lt.mp hge)

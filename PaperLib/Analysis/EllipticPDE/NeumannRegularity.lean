@@ -8,8 +8,25 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import PaperLib.Analysis.EllipticPDE.NeumannRegularity.LocalChart
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.PDE.Regularity.Interior
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Families
+import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 
@@ -144,8 +161,7 @@ theorem IsNeumannH2.green_symm {u v : Wkp volume Ω 2 2} (hu : IsNeumannH2 u) (h
 theorem isNeumannH2_zero : IsNeumannH2 (0 : Wkp volume Ω 2 2) := by
   rw [isNeumannH2_iff_inner]
   intro φ
-  rw [← Wkp.firstOrderL_apply 1 (0 : Wkp volume Ω 2 2), map_zero,
-    ← W1p.gradientL_apply (0 : W1p volume Ω 2), map_zero,
+  rw [← Wkp.firstOrderL_apply 1 (0 : Wkp volume Ω 2 2), map_zero, map_zero,
     wkpWeakLaplacian_zero, neg_zero, inner_zero_left, inner_zero_left]
 
 /-- `IsNeumannH2` is closed under addition. -/
@@ -155,8 +171,7 @@ theorem IsNeumannH2.add {u v : Wkp volume Ω 2 2} (hu : IsNeumannH2 u) (hv : IsN
   intro φ
   rw [wkpWeakLaplacian_add, neg_add, inner_add_left,
     ← Wkp.firstOrderL_apply 1 (u + v), map_add, Wkp.firstOrderL_apply, Wkp.firstOrderL_apply,
-    ← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply, inner_add_left,
-    hu φ, hv φ]
+    map_add, inner_add_left, hu φ, hv φ]
 
 /-- `IsNeumannH2` is closed under negation. -/
 theorem IsNeumannH2.neg {u : Wkp volume Ω 2 2} (hu : IsNeumannH2 u) :
@@ -167,7 +182,7 @@ theorem IsNeumannH2.neg {u : Wkp volume Ω 2 2} (hu : IsNeumannH2 u) :
   rw [inner_neg_left] at hφ
   rw [wkpWeakLaplacian_neg, neg_neg,
     ← Wkp.firstOrderL_apply 1 (-u), map_neg, Wkp.firstOrderL_apply,
-    ← W1p.gradientL_apply, map_neg, W1p.gradientL_apply, inner_neg_left]
+    map_neg, inner_neg_left]
   linarith
 
 /-- `IsNeumannH2` is closed under subtraction. -/
@@ -182,7 +197,7 @@ theorem IsNeumannH2.smul (c : ℝ) {u : Wkp volume Ω 2 2} (hu : IsNeumannH2 u) 
   intro φ
   rw [wkpWeakLaplacian_smul, ← smul_neg, inner_smul_left,
     ← Wkp.firstOrderL_apply 1 (c • u), map_smul, Wkp.firstOrderL_apply,
-    ← W1p.gradientL_apply, map_smul, W1p.gradientL_apply, inner_smul_left, hu φ]
+    map_smul, inner_smul_left, hu φ]
 
 /-- `{u ∈ W^{2,2}(Ω) | IsNeumannH2 u}` is closed in the `W^{2,2}(Ω)` norm topology. -/
 theorem isClosed_isNeumannH2 : IsClosed {u : Wkp volume Ω 2 2 | IsNeumannH2 u} := by
@@ -190,15 +205,15 @@ theorem isClosed_isNeumannH2 : IsClosed {u : Wkp volume Ω 2 2 | IsNeumannH2 u} 
       ⋂ φ : W1p volume Ω 2,
         {u : Wkp volume Ω 2 2 |
           ⟪-wkpWeakLaplacianL Ω 2 u, W1p.value φ⟫_ℝ =
-            ⟪W1p.gradientL (Wkp.firstOrderL 1 u), W1p.gradient φ⟫_ℝ} := by
+            ⟪W1p.gradient (Wkp.firstOrderL 1 u), W1p.gradient φ⟫_ℝ} := by
     ext u
     rw [mem_ofPred_eq, mem_iInter, isNeumannH2_iff_inner]
     refine forall_congr' fun φ ↦ ?_
-    rw [mem_ofPred_eq, wkpWeakLaplacianL_apply, W1p.gradientL_apply, Wkp.firstOrderL_apply]
+    rw [mem_ofPred_eq, wkpWeakLaplacianL_apply, Wkp.firstOrderL_apply]
   rw [heq]
   refine isClosed_iInter fun φ ↦ isClosed_eq ?_ ?_
   · exact ((wkpWeakLaplacianL Ω 2).continuous.neg).inner continuous_const
-  · exact ((W1p.gradientL.comp (Wkp.firstOrderL 1)).continuous).inner continuous_const
+  · exact ((W1p.gradient.comp (Wkp.firstOrderL 1)).continuous).inner continuous_const
 
 /-- Characterization of `IsNeumannH2 u` via the shifted weak Neumann resolvent for any `λ > 0`. -/
 theorem isNeumannH2_iff_firstOrder_eq_neumannResolventW1p_of_pos {lam : ℝ} (hlam : 0 < lam)
@@ -506,7 +521,8 @@ theorem IsC11Domain.exists_w22_neumannResolventW1p {d : ℕ} {hn : 0 < d}
     · have hxfr : x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin d))) := by
         rw [frontier, Ω.isOpen.interior_eq]; exact ⟨hx, hxΩ⟩
       exact exists_w22_chart_neumannResolventW1p hn hΩ hlam f hxfr
-  choose W w hmem hw using fun x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ↦ hloc x.1 x.2
+  choose W w hmem hw using fun x : closure (Ω : Set (EuclideanSpace ℝ
+      (Fin d))) ↦ hloc x.val x.property
   have hcov : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ⊆
       ⋃ x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))), (W x : Set _) :=
     fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hmem ⟨x, hx⟩⟩
@@ -514,7 +530,7 @@ theorem IsC11Domain.exists_w22_neumannResolventW1p {d : ℕ} {hn : 0 < d}
     (fun x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ↦ (W x : Set _))
     (fun x ↦ (W x).isOpen) hcov
   -- Glue the finitely many local `W^{2,2}` pieces over `Ω` via `Wkp.exists_glue`.
-  let V : s → Opens (EuclideanSpace ℝ (Fin d)) := fun i ↦ Ω ⊓ W i.1
+  let V : s → Opens (EuclideanSpace ℝ (Fin d)) := fun i ↦ Ω ⊓ W i.val
   have hle : ∀ i : s, V i ≤ Ω := fun _ ↦ inf_le_left
   have hVcov : Ω ≤ ⨆ i : s, V i := by
     intro x hx
@@ -522,11 +538,11 @@ theorem IsC11Domain.exists_w22_neumannResolventW1p {d : ℕ} {hn : 0 < d}
     obtain ⟨i, hi_s, hxWi⟩ := mem_iUnion₂.1 (hs hx_cl)
     exact Opens.mem_iSup.2 ⟨⟨i, hi_s⟩, ⟨hx, hxWi⟩⟩
   have hw_ae : ∀ i : s,
-      (Wkp.value 2 (w i.1) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict (V i : Set _)]
+      (Wkp.value 2 (w i.val) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict (V i : Set _)]
         W1p.value u₁ := fun i ↦ by
-    rw [← Wkp.value_firstOrder 1 (w i.1), hw i.1]
+    rw [← Wkp.value_firstOrder 1 (w i.val), hw i.val]
     exact W1p.value_restrictL_ae inf_le_left u₁
-  obtain ⟨u, hu_val, -, -⟩ := Wkp.exists_glue hle hVcov 2 (fun i : s ↦ w i.1) hw_ae
+  obtain ⟨u, hu_val, -, -⟩ := Wkp.exists_glue hle hVcov 2 (fun i : s ↦ w i.val) hw_ae
   have hu_fo : Wkp.firstOrder 1 u = u₁ := by
     refine W1p.ext_value (Lp.ext ?_)
     rw [Wkp.value_firstOrder 1 u]

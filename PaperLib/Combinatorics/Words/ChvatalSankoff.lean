@@ -48,6 +48,11 @@ limit lemma (V. Chvátal and D. Sankoff, *J. Appl. Probab.* 12(2), 306–315, 19
   `List.half_lt_chvatalSankoffConstant_bool`: exact evaluation $\gamma(\alpha) = 1$ on unary
   alphabets and strict superadditivity benchmarks over `Bool` ($\gamma(\mathrm{Bool}) \ge 9 / 16
   > 1 / 2$).
+
+## References
+
+* Alexander Tiskin, *The Chv\'atal-Sankoff problem: Understanding random string comparison
+  through stochastic processes*, arXiv:2212.01582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,15 +380,15 @@ theorem expectedLcsLength_div_le_chvatalSankoffConstant {n : ℕ} (hn : n ≠ 0)
 expected LCS lengths over all positive word lengths `n ≠ 0`. -/
 theorem chvatalSankoffConstant_eq_iSup :
     chvatalSankoffConstant α =
-      ⨆ n : {n : ℕ // n ≠ 0}, expectedLcsLength α n.1 / (n.1 : ℝ) := by
+      ⨆ n : {n : ℕ // n ≠ 0}, expectedLcsLength α n.val / (n.val : ℝ) := by
   have : Nonempty {n : ℕ // n ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
   have hbdd : BddAbove (Set.range fun n : {n : ℕ // n ≠ 0} ↦
-      expectedLcsLength α n.1 / (n.1 : ℝ)) := by
+      expectedLcsLength α n.val / (n.val : ℝ)) := by
     refine ⟨1, ?_⟩
     rintro _ ⟨n, rfl⟩
-    exact expectedLcsLength_div_le_one n.1
+    exact expectedLcsLength_div_le_one n.val
   refine le_antisymm ?_
-    (ciSup_le fun n ↦ expectedLcsLength_div_le_chvatalSankoffConstant n.2)
+    (ciSup_le fun n ↦ expectedLcsLength_div_le_chvatalSankoffConstant n.property)
   refine le_of_tendsto tendsto_expectedLcsLength_div_atTop ?_
   filter_upwards [Filter.eventually_ne_atTop 0] with n hn
   exact le_ciSup hbdd ⟨n, hn⟩
@@ -433,7 +438,7 @@ words equals `9 / 8` (strictly exceeding `2 * expectedLcsLength Bool 1 = 1`). -/
 theorem expectedLcsLength_bool_two : expectedLcsLength Bool 2 = 9 / 8 := by
   rw [expectedLcsLength_def]
   let b2 : Bool × Bool ≃ (Fin 2 → Bool) :=
-    ⟨fun ab i ↦ if i.1 = 0 then ab.1 else ab.2,
+    ⟨fun ab i ↦ if i.val = 0 then ab.1 else ab.2,
      fun f ↦ (f 0, f 1),
      fun ⟨_, _⟩ ↦ rfl,
      fun f ↦ funext fun i ↦ by fin_cases i <;> rfl⟩

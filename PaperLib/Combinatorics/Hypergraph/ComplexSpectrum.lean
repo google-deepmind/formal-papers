@@ -27,6 +27,11 @@ complex adjacency eigenvectors and eigenvalues.
   `Hypergraph.isUniform_completeUniform3Fin3`,
   `Hypergraph.zero_isEigenvalue_completeUniform3Fin3`,
   `Hypergraph.one_isEigenvalue_completeUniform3Fin3`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *All eigenvalues of the power hypergraph and
+  signed subgraphs of a graph*, arXiv:2209.03709 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,7 @@ private lemma card_tuples_range_eq {V : Type*} [Fintype V] {k : ℕ} (t : Finset
       (fun e _ ↦ ⟨fun j ↦ (e j : V), Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         ext v
         simp only [Set.mem_range, Finset.mem_coe]
-        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
+        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
         by ext j; rfl⟩)
   rw [heq, Fintype.card_equiv (Fintype.equivOfCardEq (by simp [ht])), Fintype.card_fin]
 
@@ -215,18 +220,18 @@ variable {V₁ V₂ : Type*}
 
 private def Iso.spanningVertexEquiv {H₁ : Hypergraph V₁} {H₂ : Hypergraph V₂} (φ : H₁.Iso H₂)
     (hV₁ : V(H₁) = Set.univ) (hV₂ : V(H₂) = Set.univ) : V₁ ≃ V₂ where
-  toFun v := (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1
-  invFun w := (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).1
+  toFun v := (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val
+  invFun w := (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).val
   left_inv v := by
-    have hv : (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1 ∈ V(H₂) :=
-      (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).2
-    have h : (⟨(φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1, hv⟩ : V(H₂)) =
+    have hv : (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val ∈ V(H₂) :=
+      (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).property
+    have h : (⟨(φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val, hv⟩ : V(H₂)) =
         φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩ := Subtype.ext rfl
     exact congrArg Subtype.val ((congrArg φ.toEquiv.symm h).trans (φ.toEquiv.symm_apply_apply _))
   right_inv w := by
-    have hw : (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).1 ∈ V(H₁) :=
-      (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).2
-    have h : (⟨(φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).1, hw⟩ : V(H₁)) =
+    have hw : (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).val ∈ V(H₁) :=
+      (φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).property
+    have h : (⟨(φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩).val, hw⟩ : V(H₁)) =
         φ.toEquiv.symm ⟨w, hV₂ ▸ Set.mem_univ w⟩ := Subtype.ext rfl
     exact congrArg Subtype.val ((congrArg φ.toEquiv h).trans (φ.toEquiv.apply_symm_apply _))
 
@@ -239,7 +244,7 @@ private lemma Iso.image_spanningVertexEquiv_eq_mapSet {H₁ : Hypergraph V₁} {
   · rintro ⟨v, hv, rfl⟩
     exact ⟨⟨v, hV₁ ▸ Set.mem_univ v⟩, hv, rfl⟩
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨x.1, hx, congrArg Subtype.val (congrArg φ.toEquiv (Subtype.ext rfl))⟩
+    exact ⟨x.val, hx, congrArg Subtype.val (congrArg φ.toEquiv (Subtype.ext rfl))⟩
 
 private lemma Iso.image_spanningVertexEquiv_mem_edgeSet_iff {H₁ : Hypergraph V₁}
     {H₂ : Hypergraph V₂} (φ : H₁.Iso H₂) (hV₁ : V(H₁) = Set.univ) (hV₂ : V(H₂) = Set.univ)
@@ -255,9 +260,9 @@ theorem Iso.contract_toComplex_adjTensor_comp [Fintype V₁] [Fintype V₂]
     (hV₁ : V(H₁) = Set.univ) (hV₂ : V(H₂) = Set.univ)
     (r : ℕ) (x : V₂ → ℂ) (i : V₁) :
     Hypermatrix.contract (R := ℂ) (H₁.adjTensor r).toComplex
-        (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1) i =
+        (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val) i =
       Hypermatrix.contract (R := ℂ) (H₂.adjTensor r).toComplex x
-        (φ.toEquiv ⟨i, hV₁ ▸ Set.mem_univ i⟩).1 := by
+        (φ.toEquiv ⟨i, hV₁ ▸ Set.mem_univ i⟩).val := by
   classical
   let e := φ.spanningVertexEquiv hV₁ hV₂
   change Hypermatrix.contract (R := ℂ) (H₁.adjTensor r).toComplex (x ∘ e) i =
@@ -288,7 +293,7 @@ theorem Iso.isEigenvector_toComplex_adjTensor_comp_iff [Fintype V₁] [Fintype V
     (hV₁ : V(H₁) = Set.univ) (hV₂ : V(H₂) = Set.univ)
     {r : ℕ} {μ : ℂ} {x : V₂ → ℂ} :
     Hypermatrix.IsEigenvector (R := ℂ) (H₁.adjTensor r).toComplex μ
-        (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1) ↔
+        (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val) ↔
       Hypermatrix.IsEigenvector (R := ℂ) (H₂.adjTensor r).toComplex μ x := by
   let e := φ.spanningVertexEquiv hV₁ hV₂
   change Hypermatrix.IsEigenvector (R := ℂ) (H₁.adjTensor r).toComplex μ (x ∘ e) ↔
@@ -323,11 +328,11 @@ theorem Iso.isEigenvalue_toComplex_adjTensor_iff [Fintype V₁] [Fintype V₂]
   constructor
   · rintro ⟨y, hy⟩
     let x : V₂ → ℂ := y ∘ e.symm
-    have hcomp : (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1) = y :=
+    have hcomp : (fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val) = y :=
       funext fun v ↦ congrArg y (e.symm_apply_apply v)
     exact ⟨x, (φ.isEigenvector_toComplex_adjTensor_comp_iff hV₁ hV₂).mp (hcomp ▸ hy)⟩
   · rintro ⟨x, hx⟩
-    exact ⟨fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).1,
+    exact ⟨fun v ↦ x (φ.toEquiv ⟨v, hV₁ ▸ Set.mem_univ v⟩).val,
       (φ.isEigenvector_toComplex_adjTensor_comp_iff hV₁ hV₂).mpr hx⟩
 
 end IsoInvariance

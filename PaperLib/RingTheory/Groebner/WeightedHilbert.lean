@@ -44,10 +44,9 @@ and an ideal `I ⊆ K[x_σ]` over a field `K`, we work with the canonical weight
 * `PaperLib.MvPolynomial.isUnit_weightedHilbertDenom`,
   `PaperLib.MvPolynomial.isUnit_weightedHilbertNumerator`: invertibility in `ℤ⟦X⟧` for strictly
   positive weights and degrees.
-* `PaperLib.MvPolynomial.finite_weightedHomogeneousSubmodule_of_finite`,
-  `PaperLib.MvPolynomial.finrank_weightedHomogeneousSubmodule`,
+* `PaperLib.MvPolynomial.finrank_weightedHomogeneousSubmodule`,
   `PaperLib.MvPolynomial.weightedHilbertSeries_bot_mul_prod_one_sub_X_pow`,
-  `PaperLib.MvPolynomial.weightedHilbertSeries_bot_mul_denom`: finite-dimensionality of each
+  `PaperLib.MvPolynomial.weightedHilbertSeries_bot_mul_denom`: dimension formula for each
   weighted piece and the ambient identity `H_R(t) * ∏ s, (1 - t^{w s}) = 1`.
 * `PaperLib.MonomialOrder.isWeightedHomogeneous_initialIdeal`,
   `PaperLib.MvPolynomial.weightedHilbertSeries_eq_initialIdeal`: initial ideals are weighted
@@ -70,6 +69,9 @@ and an ideal `I ⊆ K[x_σ]` over a field `K`, we work with the canonical weight
   doi:10.1007/978-1-4612-5350-1, ISBN 978-0-387-94268-1.
 * M. Kreuzer and L. Robbiano, *Computational Commutative Algebra 2*, Springer-Verlag, Berlin,
   2005, doi:10.1007/3-540-28296-3.
+* Mike Cummings, Sergio Da Silva, Megumi Harada, Jenna Rajchgot, *Gröbner geometry for regular
+  nilpotent Hessenberg Schubert cells*, arXiv:2305.19335 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -117,18 +119,11 @@ theorem isUnit_weightedHilbertNumerator {k : ℕ} {d : Fin k → ℕ} (hd : ∀ 
 
 end Defs
 
-/-! ### 1. Finite-dimensionality and ambient weighted Hilbert series -/
+/-! ### 1. Ambient weighted Hilbert series -/
 
 section Ambient
 
 variable {σ : Type*}
-
-/-- Each weighted homogeneous piece `(MvPolynomial σ K)_n` is finite-dimensional over `K` when `σ`
-is finite and `∀ s, 0 < w s`. -/
-theorem finite_weightedHomogeneousSubmodule_of_finite (K : Type*) [Field K] [Finite σ]
-    {w : σ → ℕ} (hw : ∀ s, 0 < w s) (n : ℕ) :
-    Module.Finite K (weightedHomogeneousSubmodule K w n) :=
-  finite_weightedHomogeneousSubmodule K w hw (fun _ ↦ Set.toFinite _) n
 
 /-- `Module.finrank K (weightedHomogeneousSubmodule K w n)` equals the number of exponent vectors
 of `w`-weight `n`. -/
@@ -223,27 +218,6 @@ section CompleteIntersection
 
 attribute [local instance] _root_.MvPolynomial.weightedGradedAlgebra
 
-private lemma isWeightedHomogeneous_zero_eq_C {σ K : Type*} [Field K] {w : σ → ℕ}
-    (hw : ∀ s, 0 < w s) {p : _root_.MvPolynomial σ K} (hp : p.IsWeightedHomogeneous w 0) :
-    p = C (constantCoeff p) := by
-  classical
-  ext e
-  by_cases he : e = 0
-  · subst he
-    simp [coeff_C, constantCoeff_eq]
-  · have hpos : Finsupp.weight w e ≠ 0 := by
-      obtain ⟨s, hs⟩ := Finsupp.support_nonempty_iff.2 he
-      have hmul : 0 < e s * w s :=
-        Nat.mul_pos (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hs)) (hw s)
-      have hle : e s * w s ≤ Finsupp.weight w e := by
-        simp only [Finsupp.weight_apply, Finsupp.sum, smul_eq_mul]
-        exact Finset.single_le_sum (f := fun t ↦ e t * w t) (fun t _ ↦ Nat.zero_le _) hs
-      omega
-    have hc : p.coeff e = 0 := by
-      by_contra hne
-      exact hpos (hp hne)
-    rw [hc, coeff_C, ite_eq_right (fun h ↦ he h.symm)]
-
 private lemma isCohenMacaulay_mvPolynomial (K : Type*) [Field K] (σ : Type*) [Finite σ] :
     TauCeti.Ring.IsCohenMacaulay (_root_.MvPolynomial σ K) := by
   have hk : ∀ (p : Ideal K) [p.IsPrime], Module.IsCohenMacaulay (Localization.AtPrime p)
@@ -303,10 +277,8 @@ private lemma mem_of_mul_mem_of_isHomogeneous_localization {σ K : Type*} [Field
     rw [hgn_hom.weightedHomogeneousComponent_mul_right] at hu_comp
     simp only [le_refl, ↓reduceIte, Nat.sub_self] at hu_comp
     have hu0 : weightedHomogeneousComponent w 0 u = C (constantCoeff u) := by
-      rw [isWeightedHomogeneous_zero_eq_C hw
-        (weightedHomogeneousComponent_isWeightedHomogeneous 0 u)]
-      congr 1
-      rw [constantCoeff_eq, coeff_weightedHomogeneousComponent]
+      rw [(weightedHomogeneousComponent_isWeightedHomogeneous 0 u).eq_C_coeff_zero hw,
+        coeff_weightedHomogeneousComponent]
       simp [constantCoeff_eq]
     rw [hu0] at hu_comp
     have hu_ne : constantCoeff u ≠ 0 := by
@@ -330,8 +302,9 @@ theorem pos_degree_of_isWeightedHomogeneous_of_height_eq {σ K : Type*} [Field K
   classical
   by_contra hnot
   have hdi : d i = 0 := Nat.eq_zero_of_not_pos hnot
-  have hfi_C : f i = C (constantCoeff (f i)) :=
-    isWeightedHomogeneous_zero_eq_C hw (hdi ▸ hf_hom i)
+  have hfi_C : f i = C (constantCoeff (f i)) := by
+    rw [constantCoeff_eq]
+    exact (hdi ▸ hf_hom i).eq_C_coeff_zero hw
   by_cases hconst : constantCoeff (f i) = 0
   · have hfi0 : f i = 0 := by rw [hfi_C, hconst, map_zero]
     cases k with
@@ -478,8 +451,8 @@ theorem weightedHilbertSeries_of_isWeightedHomogeneous_of_height_eq {σ K : Type
       weightedHilbertSeries K w ⊥ * ∏ i : Fin k, (1 - PowerSeries.X ^ d i) := by
   classical
   let _ := weightedGradedAlgebra K w
-  have : ∀ n : ℕ, Module.Finite K (weightedHomogeneousSubmodule K w n) :=
-    finite_weightedHomogeneousSubmodule_of_finite K hw
+  have : ∀ n : ℕ, Module.Finite K (weightedHomogeneousSubmodule K w n) := fun n ↦
+    Module.Finite.iff_fg.mpr (weightedHomogeneousSubmodule_fg K w (fun s ↦ (hw s).ne') n)
   have hreg := isRegular_of_isWeightedHomogeneous_of_height_eq hw hf_hom hI_ne hht
   let fs : List (_root_.MvPolynomial σ K × ℕ) := List.ofFn fun i : Fin k ↦ (f i, d i)
   have hfs_fst : fs.map Prod.fst = List.ofFn f := by

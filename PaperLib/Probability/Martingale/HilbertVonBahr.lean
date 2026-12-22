@@ -30,15 +30,26 @@ any finite-dimensionality or separability assumptions).
   filtration.
 * `MeasureTheory.IsMartingaleDifference.integral_norm_martingaleSum_rpow_le_two_mul`: simplified
   $2 \sum_{k < T} \mathbb{E}[\|X_k\|^p]$ upper bound for $1 \le p \le 2$.
-* `MeasureTheory.IsMartingaleDifference.integral_norm_weightedNoiseSum_rpow_le`,
+* `MeasureTheory.IsMartingaleDifference.condExp_norm_weightedNoiseSum_adapted_rpow_le`,
+  `MeasureTheory.IsMartingaleDifference.integral_norm_weightedNoiseSum_rpow_le`,
   `MeasureTheory.IsMartingaleDifference.integral_norm_weightedNoiseSum_adapted_rpow_le`:
-  weighted Hilbert-space von Bahr–Esseen $L^p$ bounds for `MeasureTheory.weightedNoiseSum` with
-  deterministic or strongly adapted weights.
+  conditional and unconditional weighted Hilbert-space von Bahr–Esseen $L^p$ bounds for
+  `MeasureTheory.weightedNoiseSum` with deterministic or strongly adapted weights.
 * `ProbabilityTheory.iIndepFun.integral_norm_sum_rpow_le`: finite-sum specialization for
   mutually independent centered Hilbert-space random variables (without second-countability).
 * `MeasureTheory.exists_not_isMartingaleDifference_hilbertVonBahrEsseen_fails`,
   `Real.exists_norm_add_rpow_fails_of_two_lt`: sharpness and counterexample statements on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Bengt von Bahr and Carl-Gustav Esseen, "Inequalities for the $r$th absolute moment of a sum of
+  random variables, $1 \le r \le 2$", *Annals of Mathematical Statistics* **36** (1965), no. 1,
+  299–303, DOI: `10.1214/aoms/1177700291`.
+* Iosif Pinelis, "Optimum bounds for the distributions of martingales in Banach spaces",
+  *The Annals of Probability* **22** (1994), no. 4, 1679–1706, DOI: `10.1214/aop/1176988477`.
+* Yidong Wu, Luo Luo, *Optimal Asynchronous Stochastic Nonconvex Optimization under Heavy-Tailed
+  Noise*, arXiv:2601.19379 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -612,6 +623,71 @@ theorem IsMartingaleDifference.integral_norm_weightedNoiseSum_rpow_le
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp_rw [hnorm_eq, integral_const_mul]
 
+private lemma norm_le_one_add_rpow {H : Type*} [SeminormedAddCommGroup H] {p : ℝ} (hp₁ : 1 ≤ p)
+    (x : H) : ‖x‖ ≤ 1 + ‖x‖ ^ p := by
+  rcases le_or_gt ‖x‖ 1 with hx | hx
+  · linarith [Real.rpow_nonneg (norm_nonneg x) p]
+  · calc
+      ‖x‖ = ‖x‖ ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ ‖x‖ ^ p := Real.rpow_le_rpow_of_exponent_le hx.le hp₁
+      _ ≤ 1 + ‖x‖ ^ p := le_add_of_nonneg_left zero_le_one
+
+/-- Conditional weighted Hilbert-space von Bahr–Esseen $L^p$ inequality ($1 \le p \le 2$) for
+strongly adapted scalar weights `w : ℕ → Ω → ℝ` given `m₀ ≤ ℱ 0`:
+`μ[fun ω ↦ ‖weightedNoiseSum w X T ω‖ ^ p | m₀] ≤ᵐ[μ]
+  fun ω ↦ 2 ^ (2 - p) * ∑ k ∈ Finset.range T, μ[fun ω' ↦ ‖w k ω' • X k ω'‖ ^ p | m₀] ω`. -/
+theorem IsMartingaleDifference.condExp_norm_weightedNoiseSum_adapted_rpow_le
+    {Ω H : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    {X : ℕ → Ω → H} {ℱ : Filtration ℕ mΩ} (hX : IsMartingaleDifference X ℱ μ)
+    {w : ℕ → Ω → ℝ} (hw : StronglyAdapted ℱ w)
+    {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) {T : ℕ}
+    (hint : ∀ k < T, Integrable (fun ω ↦ ‖w k ω • X k ω‖ ^ p) μ)
+    {m₀ : MeasurableSpace Ω} (hm₀ : m₀ ≤ ℱ 0) :
+    μ[fun ω ↦ ‖weightedNoiseSum w X T ω‖ ^ p | m₀] ≤ᵐ[μ]
+      fun ω ↦ (2 : ℝ) ^ (2 - p) *
+        ∑ k ∈ Finset.range T, μ[fun ω' ↦ ‖w k ω' • X k ω'‖ ^ p | m₀] ω := by
+  let w' : ℕ → Ω → ℝ := fun k ω ↦ if k < T then w k ω else 0
+  have hw' : StronglyAdapted ℱ w' := fun k ↦ by
+    by_cases hk : k < T
+    · convert hw k using 1; ext ω; dsimp only [w']; split_ifs; rfl
+    · convert (stronglyMeasurable_zero : StronglyMeasurable[ℱ k] (0 : Ω → ℝ)) using 1
+      ext ω; dsimp only [w']; split_ifs; rfl
+  have hw'_int : ∀ k, Integrable (fun ω ↦ w' k ω • X k ω) μ := fun k ↦ by
+    by_cases hk : k < T
+    · have hint1 : Integrable (fun ω ↦ w k ω • X k ω) μ :=
+        ((integrable_const (1 : ℝ)).add (hint k hk)).mono'
+          ((((hw k).mono (ℱ.le k)).smul
+            ((hX.stronglyMeasurable_succ k).mono (ℱ.le (k + 1)))).aestronglyMeasurable)
+          (.of_forall fun ω ↦ norm_le_one_add_rpow hp₁ (w k ω • X k ω))
+      convert hint1 using 2; dsimp only [w']; split_ifs; rfl
+    · convert integrable_zero Ω H μ using 2; dsimp only [w']; split_ifs; exact zero_smul _ _
+  have hmd' := hX.smul_adapted hw' hw'_int
+  have hsum_eq : ∀ ω, weightedNoiseSum w X T ω =
+      martingaleSum (fun k ω ↦ w' k ω • X k ω) T ω := fun ω ↦ by
+    rw [weightedNoiseSum_def, martingaleSum_def]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hk' := Finset.mem_range.mp hk
+    dsimp only [w']; split_ifs; rfl
+  have hint' : ∀ k < T, Integrable (fun ω ↦ ‖w' k ω • X k ω‖ ^ p) μ := fun k hk ↦ by
+    refine (hint k hk).congr (.of_forall fun ω ↦ ?_)
+    dsimp only [w']; split_ifs; rfl
+  have hle := hmd'.condExp_norm_martingaleSum_rpow_le hp₁ hp₂ hint' hm₀
+  have hce_lhs : μ[fun ω ↦ ‖weightedNoiseSum w X T ω‖ ^ p | m₀] =ᵐ[μ]
+      μ[fun ω ↦ ‖martingaleSum (fun k ω ↦ w' k ω • X k ω) T ω‖ ^ p | m₀] :=
+    condExp_congr_ae (.of_forall fun ω ↦ by dsimp only; rw [hsum_eq ω])
+  have hce_rhs : ∀ k ∈ Finset.range T,
+      μ[fun ω' ↦ ‖w' k ω' • X k ω'‖ ^ p | m₀] =ᵐ[μ]
+        μ[fun ω' ↦ ‖w k ω' • X k ω'‖ ^ p | m₀] := fun k hk ↦
+    condExp_congr_ae (.of_forall fun ω ↦ by
+      have hk' := Finset.mem_range.mp hk
+      dsimp only [w']; split_ifs; rfl)
+  filter_upwards [hce_lhs, hle, (ae_ball_iff (Finset.countable_toSet (Finset.range T))).mpr hce_rhs]
+    with ω hlhs hbound hrhs
+  refine hlhs.trans_le (hbound.trans_eq ?_)
+  congr 1
+  exact Finset.sum_congr rfl hrhs
+
 end HilbertMartingale
 
 end MeasureTheory
@@ -623,13 +699,8 @@ namespace ProbabilityTheory
 section IndependentHilbertVonBahr
 
 private lemma norm_le_one_add_rpow {H : Type*} [SeminormedAddCommGroup H] {p : ℝ} (hp₁ : 1 ≤ p)
-    (x : H) : ‖x‖ ≤ 1 + ‖x‖ ^ p := by
-  rcases le_or_gt ‖x‖ 1 with hx | hx
-  · linarith [Real.rpow_nonneg (norm_nonneg x) p]
-  · calc
-      ‖x‖ = ‖x‖ ^ (1 : ℝ) := (Real.rpow_one _).symm
-      _ ≤ ‖x‖ ^ p := Real.rpow_le_rpow_of_exponent_le hx.le hp₁
-      _ ≤ 1 + ‖x‖ ^ p := le_add_of_nonneg_left zero_le_one
+    (x : H) : ‖x‖ ≤ 1 + ‖x‖ ^ p :=
+  MeasureTheory.norm_le_one_add_rpow hp₁ x
 
 /-- Von Bahr–Esseen $L^p$ inequality ($1 \le p \le 2$) for finite sums of mutually independent
 centered Hilbert-space random variables (without second-countability assumptions on `H`):
@@ -644,21 +715,21 @@ theorem iIndepFun.integral_norm_sum_rpow_le {Ω ι H : Type*} {mΩ : MeasurableS
     ∫ ω, ‖∑ i ∈ s, X i ω‖ ^ p ∂μ ≤ (2 : ℝ) ^ (2 - p) * ∑ i ∈ s, ∫ ω, ‖X i ω‖ ^ p ∂μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   let e : Fin s.card ≃ s := (Finset.equivFin s).symm
-  let Z : Fin s.card → Ω → H := fun j ↦ (h_meas (e j).1 (e j).2).mk (X (e j).1)
+  let Z : Fin s.card → Ω → H := fun j ↦ (h_meas (e j).val (e j).property).mk (X (e j).val)
   have hZ_sm : ∀ j, StronglyMeasurable (Z j) := fun j ↦
-    (h_meas (e j).1 (e j).2).stronglyMeasurable_mk
-  have hZ_ae : ∀ j, X (e j).1 =ᵐ[μ] Z j := fun j ↦ (h_meas (e j).1 (e j).2).ae_eq_mk
+    (h_meas (e j).val (e j).property).stronglyMeasurable_mk
+  have hZ_ae : ∀ j, X (e j).val =ᵐ[μ] Z j := fun j ↦ (h_meas (e j).val (e j).property).ae_eq_mk
   have hZ_indep : iIndepFun Z μ :=
     (h_indep.precomp (Subtype.val_injective.comp e.injective)).congr hZ_ae
   have hZ_int_p : ∀ j, Integrable (fun ω ↦ ‖Z j ω‖ ^ p) μ := fun j ↦ by
-    refine (h_int (e j).1 (e j).2).congr ?_
+    refine (h_int (e j).val (e j).property).congr ?_
     filter_upwards [hZ_ae j] with ω hω
     rw [hω]
   have hZ_int : ∀ j, Integrable (Z j) μ := fun j ↦
     ((integrable_const 1).add (hZ_int_p j)).mono' (hZ_sm j).aestronglyMeasurable
       (.of_forall fun ω ↦ norm_le_one_add_rpow hp₁ (Z j ω))
   have hZ_mean : ∀ j, ∫ ω, Z j ω ∂μ = 0 := fun j ↦ by
-    rw [← integral_congr_ae (hZ_ae j), h_mean (e j).1 (e j).2]
+    rw [← integral_congr_ae (hZ_ae j), h_mean (e j).val (e j).property]
   let ℱ : Filtration ℕ mΩ :=
     { seq := fun k ↦ ⨆ j ∈ {j : Fin s.card | (j : ℕ) < k},
         MeasurableSpace.comap (Z j) inferInstance
@@ -713,7 +784,7 @@ theorem iIndepFun.integral_norm_sum_rpow_le {Ω ι H : Type*} {mΩ : MeasurableS
   have hle := hY_md.integral_norm_martingaleSum_rpow_le hp₁ hp₂ hint_Y
   have hsum_ae : (fun ω ↦ ‖martingaleSum Y s.card ω‖ ^ p) =ᵐ[μ]
       fun ω ↦ ‖∑ i ∈ s, X i ω‖ ^ p := by
-    have hae_all : ∀ᵐ ω ∂μ, ∀ j : Fin s.card, X (e j).1 ω = Z j ω :=
+    have hae_all : ∀ᵐ ω ∂μ, ∀ j : Fin s.card, X (e j).val ω = Z j ω :=
       ae_all_iff.mpr hZ_ae
     filter_upwards [hae_all] with ω hω
     congr 2
@@ -724,7 +795,7 @@ theorem iIndepFun.integral_norm_sum_rpow_le {Ω ι H : Type*} {mΩ : MeasurableS
       · rfl
       · exact False.elim (hj j.isLt)
     rw [hYZ, ← Finset.sum_coe_sort s (fun i ↦ X i ω),
-      ← Fintype.sum_equiv e (fun j ↦ X (e j).1 ω) (fun i : s ↦ X i.1 ω) (fun _ ↦ rfl)]
+      ← Fintype.sum_equiv e (fun j ↦ X (e j).val ω) (fun i : s ↦ X i.val ω) (fun _ ↦ rfl)]
     exact Finset.sum_congr rfl fun j _ ↦ (hω j).symm
   have hrhs_eq : ∑ k ∈ Finset.range s.card, ∫ ω, ‖Y k ω‖ ^ p ∂μ =
       ∑ i ∈ s, ∫ ω, ‖X i ω‖ ^ p ∂μ := by
@@ -736,8 +807,8 @@ theorem iIndepFun.integral_norm_sum_rpow_le {Ω ι H : Type*} {mΩ : MeasurableS
       · rfl
       · exact False.elim (hj j.isLt)
     rw [h1, ← Finset.sum_coe_sort s (fun i ↦ ∫ ω, ‖X i ω‖ ^ p ∂μ),
-      ← Fintype.sum_equiv e (fun j ↦ ∫ ω, ‖X (e j).1 ω‖ ^ p ∂μ)
-        (fun i : s ↦ ∫ ω, ‖X i.1 ω‖ ^ p ∂μ) (fun _ ↦ rfl)]
+      ← Fintype.sum_equiv e (fun j ↦ ∫ ω, ‖X (e j).val ω‖ ^ p ∂μ)
+        (fun i : s ↦ ∫ ω, ‖X i.val ω‖ ^ p ∂μ) (fun _ ↦ rfl)]
     refine Finset.sum_congr rfl fun j _ ↦ integral_congr_ae ?_
     filter_upwards [hZ_ae j] with ω hω
     rw [hω]
@@ -966,7 +1037,7 @@ private lemma exp_one_lt_four : Real.exp 1 < 4 := by
     linarith
   have hpow : Real.exp (1 / 3 : ℝ) ^ 3 ≤ (3 / 2 : ℝ) ^ 3 :=
     pow_le_pow_left₀ (Real.exp_pos _).le hinv 3
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   norm_num at hpow
   linarith
 
@@ -1110,12 +1181,12 @@ end Real
 
 namespace ProbabilityTheory
 
-/-- Non-vacuity and `p ≤ 2`-sharpness witness for
+/- Non-vacuity and `p ≤ 2`-sharpness witness for
 `ProbabilityTheory.iIndepFun.integral_norm_sum_rpow_le` on `Fin 2 → Bool` taking values in
 `EuclideanSpace ℝ (Fin 2)`: two independent centered orthogonal Rademacher vectors satisfy the
 bound for all `1 ≤ p ≤ 2` (with equality at `p = 2`) and strictly violate the `2 ^ (2 - p)` bound
 for all `p > 2`. -/
-theorem exists_iIndepFun_hilbertVonBahrEsseen_witness :
+private theorem exists_iIndepFun_hilbertVonBahrEsseen_witness :
     ∃ (μ : Measure (Fin 2 → Bool)) (X : Fin 2 → (Fin 2 → Bool) → EuclideanSpace ℝ (Fin 2)),
       Nontrivial (EuclideanSpace ℝ (Fin 2)) ∧ IsProbabilityMeasure μ ∧ iIndepFun X μ ∧
       (∀ i, Measurable (X i)) ∧ (∀ i, ∫ ω, X i ω ∂μ = 0) ∧

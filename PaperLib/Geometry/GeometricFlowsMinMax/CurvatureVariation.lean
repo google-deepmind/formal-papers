@@ -11,12 +11,20 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -268,7 +276,7 @@ theorem metricScalarCurvature_eq_trace
     LinearMap.trace_eq_sum_inner _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← ricciTensor_toNondegenerateMetric_eq_leviCivita g (fun _ _ _ ↦ rfl)]
-  have hinv := (g.toNondegenerateMetric.isInvertible x).self_apply_inverse
+  have hinv := (g.toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse
     ((g.toNondegenerateMetric.leviCivitaConnection.ricciTensor x).toContinuousBilinearMap (b i))
   have happ := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L (b i)) hinv
   change (g.toNondegenerateMetric.leviCivitaConnection.ricciTensor x) (b i) (b i) =
@@ -320,8 +328,9 @@ private theorem exists_smooth_localFrame_eq_trivialization (x : M) :
   let e := trivializationAt E (TangentSpace I) x
   let b := finBasis ℝ E
   obtain ⟨s, hs_smooth, hs_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x)
-  obtain ⟨V, hVs, hV_open, hxV⟩ := eventually_nhds_iff.mp (Filter.eventually_all.mpr hs_eq)
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := ∞) b le_rfl
+      (mem_baseSet_trivializationAt _ _ x)
+  obtain ⟨V, hVs, hV_open, hxV⟩ := eventually_nhds_iff.mp hs_eq
   let V' := V ∩ e.baseSet
   have hframe : IsLocalFrameOn I E ∞ s V' := by
     refine ⟨fun {y} hy ↦ ?_, fun {y} hy ↦ ?_, fun i ↦ (hs_smooth i).contMDiffOn⟩
@@ -448,18 +457,13 @@ private theorem contMDiffAt_mvfderiv_snd_family
     mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) f q
       ((mfderiv I (𝓘(ℝ).prod I) (fun y ↦ (q.1, y)) q.2) (X q.2)) at happ
   rw [hpair] at happ
-  have happ' : (mfderiv I 𝓘(ℝ) (fun y ↦ f (q.1, y)) q.2 (X q.2) : ℝ) =
-      (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) f q ((0 : ℝ), X q.2) : ℝ) := happ
-  have hm1 : mvfderiv I (fun y ↦ f (q.1, y)) q.2 (X q.2) =
-      (mfderiv I 𝓘(ℝ) (fun y ↦ f (q.1, y)) q.2 (X q.2) : ℝ) :=
-    mvfderiv_apply_eq_mfderiv_apply (I := I) (f := fun y ↦ f (q.1, y)) (x := q.2) (v := X q.2)
-  have hm2 : mvfderiv (𝓘(ℝ).prod I) f q ((0 : ℝ), X q.2) =
-      (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) f q ((0 : ℝ), X q.2) : ℝ) :=
-    mvfderiv_apply_eq_mfderiv_apply
-      (I := 𝓘(ℝ).prod I) (f := f) (x := q) (v := ((0 : ℝ), X q.2))
+  have hm1 := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
+    (I := I) (f := fun y ↦ f (q.1, y)) (x := q.2) (v := X q.2)
+  have hm2 := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
+    (I := 𝓘(ℝ).prod I) (f := f) (x := q) (v := ((0 : ℝ), X q.2))
   change mvfderiv I (fun y ↦ f (q.1, y)) q.2 (X q.2) =
     mvfderiv (𝓘(ℝ).prod I) f q ((0 : ℝ), X q.2)
-  exact hm1.trans (happ'.trans hm2.symm)
+  exact hm1.trans ((congrArg (NormedSpace.fromTangentSpace (f q)) happ).trans hm2.symm)
 
 omit [T2Space M] in
 /-- Local frame coefficients of a jointly `C^∞` section family are jointly `C^∞` at `(t, x)`. -/
@@ -509,8 +513,8 @@ private theorem contMDiffAt_leviCivitaConnection_family
   classical
   let P : TopologicalSpace.Opens ℝ := ⟨U, hU⟩
   let gP : P → ContMDiffNondegenerateMetric (I := I) (M := M) :=
-    fun p ↦ (g p.1).toNondegenerateMetric
-  have hval : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (Subtype.val : P → ℝ) := contMDiff_subtype_val
+    fun p ↦ (g p.val).toNondegenerateMetric
+  have hval : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (Subtype.val : P → ℝ) := contMDiff_subtypeVal
   have hgP : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ))
       (∞ + 1)
       (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
@@ -518,10 +522,10 @@ private theorem contMDiffAt_leviCivitaConnection_family
         q.2 (gP q.1 q.2))
       (Set.univ ×ˢ Set.univ) := by
     have hcomp := hg.comp ((hval.prodMap contMDiff_id).contMDiffOn (s := Set.univ ×ˢ Set.univ))
-      (fun q _ ↦ ⟨q.1.2, mem_univ q.2⟩)
+      (fun q _ ↦ ⟨q.1.property, mem_univ q.2⟩)
     refine hcomp.congr fun q _ ↦ ?_
     exact congrArg (TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) q.2)
-      (toNondegenerateMetric_eq_inner (g q.1.1) q.2)
+      (toNondegenerateMetric_eq_inner (g q.1.val) q.2)
   have hcovP := contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
     (g := gP) (cov := fun p ↦ (gP p).leviCivitaConnection)
     (fun p ↦ (gP p).isLeviCivitaConnection_leviCivitaConnection) (n := ∞) le_rfl isOpen_univ
@@ -729,7 +733,7 @@ theorem contMDiffOn_metricScalarCurvature_family
   have hinv := ContMDiffOn.clm_bundle_inverse (E₁ := TangentSpace I)
     (E₂ := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)
     (ϕ := fun q : ℝ × M ↦ (g q.1).toNondegenerateMetric q.2) hgN
-    fun q _ ↦ (g q.1).toNondegenerateMetric.isInvertible q.2
+    fun q _ ↦ (g q.1).toNondegenerateMetric.isStrong.isInvertible q.2
   have hEnd (i : Fin (finrank ℝ E)) :
       ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) ∞
         (fun q : ℝ × M ↦ TotalSpace.mk' E q.2
@@ -1082,15 +1086,16 @@ theorem hasDerivAt_leviCivitaConnection_apply_family
       (Eventually.of_forall fun r ↦ (g r).toNondegenerateMetric_apply y a b)
   have hdiff : DifferentiableAt ℝ (fun r ↦ cov r Y x v) t :=
     differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection
-      (fun r ↦ (gN r).isLeviCivitaConnection_leviCivitaConnection) hg2 hY v
+      (Eventually.of_forall fun r ↦ (gN r).isLeviCivitaConnection_leviCivitaConnection) hg2 hY v
   have hvar := fun w ↦ two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection
-    (fun r ↦ (gN r).isLeviCivitaConnection_leviCivitaConnection) hg2 hderivN hY v w
+    (Eventually.of_forall fun r ↦ (gN r).isLeviCivitaConnection_leviCivitaConnection) hg2 hderivN
+    hY v w
   have hdiff_h : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄,
       MDiffAt (T% σ) x → MDiffAt (T% τ) x → MDiffAt (fun y ↦ h y (σ y) (τ y)) x := by
     intro σ τ hσ hτ
     have hd := ((hh x).mdifferentiableAt (by simp)).clm_bundle_apply₂
       (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) hσ hτ
-    rw [mdifferentiableAt_totalSpace] at hd; exact hd.2
+    rw [mdifferentiableAt_totalSpace_iff] at hd; exact hd.2
   have hdb_eq (a b c : TangentSpace I x) :
       (cov t).derivBilinearTensor h x a b c = bilinTensorConn I M h x c a b := by
     have h1 := (cov t).derivBilinearTensor_apply hdiff_h

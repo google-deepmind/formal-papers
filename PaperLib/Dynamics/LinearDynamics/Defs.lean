@@ -52,6 +52,11 @@ spaces, and seminormed or normed spaces:
   continuous linear operators, together with
   `Dynamics.forall_nhds_exists_one_le_clm_pow_sub_mem_iff_frequently` and
   `Dynamics.isLiYorkePair_iff_frequently`.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Margoth Tacuri, *Sensitivity, local stable/unstable sets
+  and shadowing*, arXiv:2012.08894 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -675,16 +680,16 @@ private lemma exists_isHypercyclicVector_piLeftShift :
   have hB : B.Countable :=
     (TopologicalSpace.countable_countableBasis (ℕ → ℝ)).mono fun _ h ↦ h.1
   have : Countable B := hB.to_subtype
-  let G : B → Set (ℕ → ℝ) := fun b ↦ ⋃ n : ℕ, (⇑piLeftShift)^[n] ⁻¹' b.1
+  let G : B → Set (ℕ → ℝ) := fun b ↦ ⋃ n : ℕ, (⇑piLeftShift)^[n] ⁻¹' b.val
   have hopen : ∀ b : B, IsOpen (G b) := fun b ↦ isOpen_iUnion fun n ↦
-    ((TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).isOpen b.2.1).preimage
+    ((TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).isOpen b.property.1).preimage
       (piLeftShift.continuous.iterate n)
   have hdense : ∀ b : B, Dense (G b) := fun b ↦
     (TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).dense_iff.mpr fun V hV hVne ↦ by
       obtain ⟨n, _, ⟨y, hyV, rfl⟩, hyU⟩ :=
-        isTopologicallyMixing_piLeftShift.isTopologicallyTransitive V b.1
+        isTopologicallyMixing_piLeftShift.isTopologicallyTransitive V b.val
           ((TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).isOpen hV) hVne
-          ((TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).isOpen b.2.1) b.2.2
+          ((TopologicalSpace.isBasis_countableBasis (ℕ → ℝ)).isOpen b.property.1) b.property.2
       exact ⟨y, hyV, Set.mem_iUnion.mpr ⟨n, hyU⟩⟩
   obtain ⟨x, hx⟩ := (dense_iInter_of_isOpen hopen hdense).nonempty
   refine ⟨x, ?_⟩

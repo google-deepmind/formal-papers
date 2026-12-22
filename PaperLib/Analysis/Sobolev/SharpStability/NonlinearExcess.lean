@@ -345,7 +345,8 @@ theorem exists_gradient_excess_lower_bound_d1p0 {n : ℕ} {p : ℝ} (hp : 1 < p)
   rcases le_or_gt 2 p with hp2 | hp2
   · refine ⟨p / (32 * (8 : ℝ) ^ (p - 2)), by positivity, fun v _ ↦ ?_⟩
     rw [max_eq_right hp2, ← D1p0.integral_norm_rpow_eq_norm_rpow hp v, ← integral_const_mul]
-    let gv : Lp E (ENNReal.ofReal p) ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := v.1
+    let gv : Lp E (ENNReal.ofReal p) ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
+        v.val
     have hint_gv : Integrable (fun y : E ↦ ‖gv y‖ ^ p) volume := by
       have hm : MemLp (gv : E → E) (ENNReal.ofReal p) volume :=
         (Lp.memLp gv).mono_measure (Measure.le_iff.mpr fun s _ ↦ by
@@ -369,7 +370,8 @@ theorem exists_gradient_excess_lower_bound_d1p0 {n : ℕ} {p : ℝ} (hp : 1 < p)
     let c_glob : ℝ := (p * (p - 1) / 2) * M_wb ^ ((p - 2) / p)
     refine ⟨c_glob, by dsimp [c_glob]; positivity, fun v hv_le ↦ ?_⟩
     rw [max_eq_left hp2.le]
-    let gv : Lp E (ENNReal.ofReal p) ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := v.1
+    let gv : Lp E (ENNReal.ofReal p) ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
+        v.val
     let W : E → ℝ := fun y ↦ ‖gradient (talentiProfile p) y‖
     let B : E → ℝ := fun y ↦ ‖gv y‖
     have hW_mem : MemLp W (ENNReal.ofReal p) volume :=

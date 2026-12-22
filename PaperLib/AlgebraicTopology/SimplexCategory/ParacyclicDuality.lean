@@ -49,6 +49,8 @@ compatibility.
   J. Reine Angew. Math. 445 (1993), 161–174.
 * J.-L. Loday, *Cyclic Homology*, 2nd ed., Grundlehren der mathematischen Wissenschaften 301,
   Springer, 1998, ISBN 978-3-540-63074-6.
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

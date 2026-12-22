@@ -802,7 +802,7 @@ theorem tsum_discreteHeatKernel_conv {α τ₁ τ₂ : ℝ} (hα : 0 < α) (hτ�
   rw [tsum_fintype]
   have hsum_sub : (∑ ij : Finset.HasAntidiagonal.antidiagonal k, fpair (hanti_equiv ⟨k, ij⟩)) =
       (∑ ij ∈ Finset.antidiagonal k, a ij.1 * b ij.2) * ssrwProb k x := by
-    change (∑ ij : Finset.antidiagonal k, fpair ij.1) = _
+    change (∑ ij : Finset.antidiagonal k, fpair ij.val) = _
     rw [← Finset.sum_coe_sort (Finset.antidiagonal k) (fun ij ↦ a ij.1 * b ij.2), Finset.sum_mul]
     refine Finset.sum_congr rfl fun ⟨⟨m, n⟩, hmn⟩ _ ↦ ?_
     change (a m * b n) * ssrwProb (m + n) x = (a m * b n) * ssrwProb k x

@@ -10,6 +10,7 @@ import PaperLib.Analysis.Approximation.Jackson.Direct
 import PaperLib.Analysis.Fourier.Modulus
 import PaperLib.Analysis.Fourier.Summability.Convergence
 import PaperLib.Analysis.Fourier.Summability.Kernels
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -66,6 +67,8 @@ polynomials and their iterated derivatives.
   Springer, 2008.
 * V. Totik, *Weighted Approximation with Varying Weight*, Lecture Notes in Math. 1569, Springer,
   1994.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +160,7 @@ theorem weighted_L1_bernstein_jacobiRegTrigPoly (A B : ℝ) {s : ℕ}
   rw [show (fun θ : ℝ ↦ ‖W (θ : AddCircle (2 * Real.pi))‖) =
       fun θ : ℝ ↦ ‖V (θ : AddCircle (2 * Real.pi))‖ * jacobiRegTrigPoly A B n s θ from
     _root_.funext fun θ ↦ by
-      rw [ContinuousMap.mul_apply, hPi_eval θ, norm_mul, Complex.norm_real,
+      rw [mul_apply, hPi_eval θ, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg (hPi_nn θ)],
     show (((s + 1) * n : ℕ) : ℝ) = ((s : ℝ) + 1) * (n : ℝ) by push_cast; ring] at hunw
   rw [add_mul, add_mul]; linarith
@@ -554,7 +557,7 @@ private lemma half_circle_upper_jacobiRegTrigPoly_le {A B : ℝ} (hA : -1 < A) (
           (AddCircle.mul_mem_trigPolySubspace hV hPiCirc)
       have hW_eq : ∀ θ : ℝ, ‖W (θ : AddCircle (2 * Real.pi))‖ =
           ‖V (θ : AddCircle (2 * Real.pi))‖ * jacobiRegTrigPoly A B n s θ := fun θ ↦ by
-        rw [ContinuousMap.mul_apply, hPi_eval θ, norm_mul, Complex.norm_real,
+        rw [mul_apply, hPi_eval θ, norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (hPi_nn θ)]
       have hW_deriv : ∀ θ : ℝ, HasDerivAt (fun t : ℝ ↦ W (t : AddCircle (2 * Real.pi)))
           (deriv (fun t : ℝ ↦ W (t : AddCircle (2 * Real.pi))) θ) θ := fun θ ↦ by
@@ -1124,7 +1127,7 @@ theorem weighted_L1_bernstein_jacobiTrigWeight {A B : ℝ} (hA : -1 < A) (hB : -
     have hdV_eval : ∀ θ : ℝ, deriv (fun t : ℝ ↦ V (t : AddCircle (2 * Real.pi))) θ =
         (dV : C(AddCircle (2 * Real.pi), ℂ)) (θ : AddCircle (2 * Real.pi)) :=
       fun θ ↦ AddCircle.deriv_coe_trigPoly (T := 2 * Real.pi) ⟨V, hV⟩ θ
-    have hlo_dV := (h_eq hn (dV : C(AddCircle (2 * Real.pi), ℂ)) dV.2).2
+    have hlo_dV := (h_eq hn (dV : C(AddCircle (2 * Real.pi), ℂ)) dV.property).2
     have hup_V := (h_eq hn V hV).1
     have hbern_V := h_bern hn hV
     simp_rw [hdV_eval] at hbern_V ⊢

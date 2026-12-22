@@ -2,8 +2,7 @@ module
 
 public import PaperLib.Topology.UniformSpace.ConvergenceSpace.Basic
 public import Mathlib.Topology.Separation.Hausdorff
-
-import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.MetricSpace.Basic
 
 /-!
 # Pretopological Convergence Spaces and Separation Axioms
@@ -22,9 +21,10 @@ hierarchy.
 
 - `PaperLib.ConvergenceSpace.vicinity`, `PaperLib.ConvergenceSpace.instNeBotVicinity`: vicinity
   filter at a point and properness.
-- `PaperLib.ConvergenceSpace.IsPretopological`, `PaperLib.ConvergenceSpace.IsT1`,
-  `PaperLib.ConvergenceSpace.IsHausdorff`: Kent pretopological, $T_1$, and Hausdorff ($T_2$)
-  convergence space classes.
+- `PaperLib.ConvergenceSpace.IsPretopological`, `PaperLib.ConvergenceSpace.IsChoquet`,
+  `PaperLib.ConvergenceSpace.IsT1`, `PaperLib.ConvergenceSpace.IsHausdorff`: Kent
+  pretopological, Choquet (pseudotopological), $T_1$, and Hausdorff ($T_2$) convergence space
+  classes.
 - `PaperLib.ConvergenceSpace.finiteSupportConvergenceInt`: finite-support non-pretopological
   convergence space on $\mathbb{Z}$.
 
@@ -33,9 +33,13 @@ hierarchy.
 - `PaperLib.ConvergenceSpace.mem_vicinity_iff`,
   `PaperLib.ConvergenceSpace.converges_iff_le_vicinity`,
   `PaperLib.ConvergenceSpace.isPretopological_iff_forall_converges_iff_le_vicinity`,
+  `PaperLib.ConvergenceSpace.sSup_converges`,
+  `PaperLib.ConvergenceSpace.isPretopological_iff_sSup_converges`,
+  `PaperLib.ConvergenceSpace.isChoquet_iff`,
+  `PaperLib.ConvergenceSpace.instIsChoquetOfIsPretopological`,
   `PaperLib.ConvergenceSpace.vicinity_ofTopologicalSpace`,
-  `PaperLib.ConvergenceSpace.isPretopological_ofTopologicalSpace`: vicinity filter and Kent
-  pretopological characterizations and neighborhood compatibility.
+  `PaperLib.ConvergenceSpace.isPretopological_ofTopologicalSpace`: vicinity filter, Kent
+  pretopological and Choquet characterizations, and neighborhood compatibility.
 - `PaperLib.ConvergenceSpace.converges_pure_iff`, `PaperLib.ConvergenceSpace.converges_unique`,
   `PaperLib.ConvergenceSpace.isT1_ofTopologicalSpace_iff`,
   `PaperLib.ConvergenceSpace.isHausdorff_ofTopologicalSpace_iff`: $T_1$ and Hausdorff ($T_2$)
@@ -154,7 +158,55 @@ lemma isPretopological_iff_forall_converges_iff_le_vicinity :
   ⟨fun h 𝔵 x ↦ @converges_iff_le_vicinity X _ h 𝔵 x,
     fun h ↦ ⟨fun x ↦ (h (vicinity x) x).mpr le_rfl⟩⟩
 
+/-- In a pretopological `ConvergenceSpace` $X$, convergence to any point $x \in X$ is closed under
+arbitrary suprema `sSup` of filter families on $X$. -/
+lemma sSup_converges [IsPretopological X] {Φ : Set (Filter X)} {x : X}
+    (hΦ : ∀ 𝔵 ∈ Φ, Converges 𝔵 x) :
+    Converges (sSup Φ) x :=
+  (converges_iff_le_vicinity (sSup Φ) x).mpr (sSup_le fun 𝔵 h𝔵 ↦ (hΦ 𝔵 h𝔵).le_vicinity)
+
+/-- A `ConvergenceSpace` $X$ satisfies `PaperLib.ConvergenceSpace.IsPretopological` iff convergence
+at every point $x \in X$ is closed under arbitrary filter suprema `sSup`. -/
+lemma isPretopological_iff_sSup_converges :
+    IsPretopological X ↔ ∀ {Φ : Set (Filter X)} {x : X},
+      (∀ 𝔵 ∈ Φ, Converges 𝔵 x) → Converges (sSup Φ) x := by
+  refine ⟨fun h {_ _} hΦ ↦ @sSup_converges X _ h _ _ hΦ, fun h ↦ ?_⟩
+  rw [isPretopological_iff]
+  intro x
+  rw [vicinity_def]
+  exact h fun _ h𝔵 ↦ h𝔵
+
 end Pretopological
+
+/-- A `ConvergenceSpace` $X$ is a *Choquet* (or *pseudotopological*) convergence space if a filter
+$\mathfrak{x}$ converges to $x \in X$ whenever every ultrafilter finer than $\mathfrak{x}$
+converges to $x$. -/
+class IsChoquet (X : Type u) [ConvergenceSpace X] : Prop where
+  /-- Ultrafilter determination of convergence: if every ultrafilter $\mathcal{U} \le \mathfrak{x}$
+  converges to $x$, then $\mathfrak{x}$ converges to $x$. -/
+  converges_of_ultrafilter : ∀ {𝔵 : Filter X} {x : X},
+    (∀ U : Ultrafilter X, (U : Filter X) ≤ 𝔵 → Converges (U : Filter X) x) → Converges 𝔵 x
+
+section Choquet
+
+variable {X : Type u} [ConvergenceSpace X]
+
+/-- Unfolding characterization of `PaperLib.ConvergenceSpace.IsChoquet`. -/
+@[grind =]
+lemma isChoquet_iff : IsChoquet X ↔ ∀ {𝔵 : Filter X} {x : X},
+    (∀ U : Ultrafilter X, (U : Filter X) ≤ 𝔵 → Converges (U : Filter X) x) → Converges 𝔵 x :=
+  ⟨fun h {_ _} hx ↦ h.converges_of_ultrafilter hx, fun h ↦ ⟨h⟩⟩
+
+/-- Every pretopological `ConvergenceSpace` is a Choquet (pseudotopological) convergence space. -/
+instance instIsChoquetOfIsPretopological [IsPretopological X] : IsChoquet X where
+  converges_of_ultrafilter {𝔵 x} hx := by
+    let Φ : Set (Filter X) := {G : Filter X | ∃ U : Ultrafilter X, (U : Filter X) = G ∧ G ≤ 𝔵}
+    have hΦ : ∀ G ∈ Φ, Converges G x := fun _ ⟨U, hU, hU𝔵⟩ ↦ hU ▸ hx U (hU.symm ▸ hU𝔵)
+    have hle : 𝔵 ≤ sSup Φ := fun s hs ↦ Filter.mem_iff_ultrafilter.mpr fun U hU𝔵 ↦
+      Filter.mem_sSup.mp hs U ⟨U, rfl, hU𝔵⟩
+    exact (sSup_converges hΦ).of_le hle
+
+end Choquet
 
 section PretopologicalTopological
 

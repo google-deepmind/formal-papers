@@ -1,14 +1,12 @@
 module
 
-public import PaperLib.Analysis.Matrix.CompactSVD
 public import PaperLib.LinearAlgebra.Matrix.CrossApproximation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.Analysis.Matrix.Frobenius
 
 import PaperLib.Analysis.Matrix.UnitarySVD
-import PaperLib.NumericalAnalysis.LinearAlgebra.RobustLeastSquares
-import PaperLib.Optimization.Control.MixedH2HInf.SymmVectorization
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -24,14 +22,19 @@ criteria, and Drmač's weighted Khatri–Rao Frobenius least-squares theorem in 
 
 Economy-size SVD over `[RCLike 𝕜]` (`Matrix.EconomySVD`, `eval`, `IsEconomySVD`, `rank_eq`,
 `exists_isEconomySVD`), factored Moore–Penrose pseudoinverses (`pinv_eq`, `rightFactor_eq`,
-`pinv_mul_diagonal_mul_of_isUnit`, `pinv_transpose_eq`), column-major vectorization (`Matrix.vec`,
-`vecLinearEquiv`, `norm_toLp_vec_sq`, `vec_mul_diagonal_mul_transpose`,
+`pinv_mul_diagonal_mul_of_isUnit`, `pinv_transpose_eq`), column-major vectorization identities
+(`frobenius_inner_eq_inner_toLp_vec`, `norm_toLp_vec_sq`, `vec_mul_diagonal_mul_transpose`,
 `conjTranspose_khatriRao_mulVec_vec`), Schur-product positivity
 (`Matrix.PosDef.hadamard_of_posSemidef`) and Khatri–Rao rank criteria, and Drmač's weighted
 Khatri–Rao Frobenius least-squares theorem (`Matrix.weightedKhatriRaoResidual`,
 `weightedKhatriRaoOpt`, `frobenius_norm_weightedKhatriRaoResidual_sq_eq`, `_opt_le`,
 `_eq_opt_iff`, `existsUnique_isMin_weightedKhatriRaoResidual`, `weightedKhatriRaoOpt_one_left`,
 `weightedKhatriRaoOpt_one_left_of_conjTranspose_mul_self_eq_one`) with `Fin 2` witnesses.
+
+## References
+
+* Zlatko Drmač, Igor Mezić, *A Data Driven Koopman–Schur Decomposition for Computational
+  Analysis of Nonlinear Dynamics*, arXiv:2312.15837 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,22 +117,6 @@ theorem EconomySVD.IsEconomySVD.conjTranspose [Fintype m] [Fintype N]
   ⟨h.2.1, h.1, h.2.2.1, by rw [EconomySVD.conjTranspose_eval, h.2.2.2]⟩
 end
 end
-
-/-- Converts a real finite-dimensional `EconomySVD (Fin m) (Fin n) r ℝ` into a `CompactSVD`. -/
-def EconomySVD.toCompactSVD {m n r : ℕ} (D : EconomySVD (Fin m) (Fin n) r ℝ) :
-    CompactSVD m n r := ⟨D.W, D.σ, D.V⟩
-
-/-- Every real finite-dimensional economy SVD induces a valid `CompactSVD`. -/
-theorem EconomySVD.IsEconomySVD.toCompactSVD {m n r : ℕ} {D : EconomySVD (Fin m) (Fin n) r ℝ}
-    {A : Matrix (Fin m) (Fin n) ℝ} (h : D.IsEconomySVD A) : D.toCompactSVD.IsCompactSVD A := by
-  rcases h with ⟨hW, hV, hσ, hA⟩
-  refine ⟨?_, ?_, fun i ↦ (hσ i).le, ?_⟩
-  · rw [Matrix.isOrthonormalCols_iff]
-    simpa only [EconomySVD.toCompactSVD, conjTranspose_eq_transpose_of_trivial] using hW
-  · rw [Matrix.isOrthonormalCols_iff]
-    simpa only [EconomySVD.toCompactSVD, conjTranspose_eq_transpose_of_trivial] using hV
-  · simpa only [CompactSVD.eval_def, EconomySVD.eval_def, RCLike.ofReal_real_eq_id, id_eq,
-      conjTranspose_eq_transpose_of_trivial, EconomySVD.toCompactSVD] using hA
 end EconomySVDDefs
 
 section EconomySVDFacts
@@ -365,13 +352,15 @@ theorem frobenius_inner_eq_inner_toLp_vec {𝕜 : Type*} [RCLike 𝕜] (X Y : Ma
     ⟪X, Y⟫_𝕜 = ⟪WithLp.toLp 2 (vec X), WithLp.toLp 2 (vec Y)⟫_𝕜 := by
   rw [frobenius_inner_def, PiLp.inner_apply, Fintype.sum_prod_type]; exact Finset.sum_comm
 
+private lemma norm_toLp_vec_eq [SeminormedAddCommGroup α] (X : Matrix n m α) :
+    ‖WithLp.toLp 2 (vec X)‖ = ‖X‖ := by
+  rw [PiLp.norm_eq_of_L2, frobenius_norm_def, ← Real.sqrt_eq_rpow, Fintype.sum_prod_type]
+  simp_rw [Real.rpow_two, vec]; rw [Finset.sum_comm]
+
 /-- Under `Matrix.Norms.Frobenius`, `‖WithLp.toLp 2 (vec X)‖ ^ 2 = ‖X‖ ^ 2`. -/
 theorem norm_toLp_vec_sq [SeminormedAddCommGroup α] (X : Matrix n m α) :
     ‖WithLp.toLp 2 (vec X)‖ ^ 2 = ‖X‖ ^ 2 := by
-  have h : ‖WithLp.toLp 2 (vec X)‖ = ‖X‖ := by
-    rw [PiLp.norm_eq_of_L2, frobenius_norm_def, ← Real.sqrt_eq_rpow, Fintype.sum_prod_type]
-    simp_rw [Real.rpow_two, vec]; rw [Finset.sum_comm]
-  rw [h]
+  rw [norm_toLp_vec_eq]
 end FrobeniusNorm
 end ColVecDefs
 
@@ -540,8 +529,8 @@ theorem vec_weightedKhatriRaoResidual (Ω₁ : Matrix p n R) (X : Matrix n m R) 
     vec (weightedKhatriRaoResidual Ω₁ X B C Ω α) =
       (Ωᵀ ⊗ₖ Ω₁) *ᵥ vec X - ((Ωᵀ * C).khatriRao (Ω₁ * B)) *ᵥ α := by
   rw [weightedKhatriRaoResidual_def, Matrix.mul_sub, Matrix.sub_mul, vec_sub,
-    PaperLib.Matrix.vec_mul_mul, PaperLib.Matrix.vec_mul_mul, vec_mul_diagonal_mul_transpose,
-    mulVec_mulVec, kronecker_mul_khatriRao]
+    ← kronecker_mul_khatriRao, ← mulVec_mulVec, ← vec_mul_diagonal_mul_transpose,
+    kronecker_mulVec_vec, kronecker_mulVec_vec, transpose_transpose]
 
 /-- Closed-form normal-equation solution `weightedKhatriRaoOpt` to Drmač's weighted Khatri–Rao
 Frobenius least-squares problem. -/
@@ -582,17 +571,9 @@ private lemma weightedKhatriRaoRhs_eq {p n m ℓ q R : Type*} [CommRing R] [Star
     _ = (C.khatriRao B)ᴴ *ᵥ (((Ω * Ωᴴ)ᵀ ⊗ₖ (Ω₁ᴴ * Ω₁)) *ᵥ vec X) := by
           rw [conjTranspose_kronecker, ← mul_kronecker_mul, htran]
     _ = (C.khatriRao B)ᴴ *ᵥ vec ((Ω₁ᴴ * Ω₁) * X * (Ω * Ωᴴ)) := by
-          rw [← PaperLib.Matrix.vec_mul_mul]
+          rw [kronecker_mulVec_vec, transpose_transpose]
     _ = (Cᴴ ⊙ (Bᴴ * Ω₁ᴴ * Ω₁ * X * Ω * Ωᴴ)) *ᵥ (fun _ ↦ 1) := by
           rw [conjTranspose_khatriRao_mulVec_vec]; simp only [Matrix.mul_assoc]
-
-private lemma isUnit_kronecker_of_isUnit {n m R : Type*} [CommRing R] [Fintype n] [Fintype m]
-    [DecidableEq n] [DecidableEq m] {A : Matrix m m R} {B : Matrix n n R}
-    (hA : IsUnit A) (hB : IsUnit B) : IsUnit (A ⊗ₖ B) := by
-  have hAdet := (isUnit_iff_isUnit_det A).mp hA; have hBdet := (isUnit_iff_isUnit_det B).mp hB
-  refine ⟨⟨A ⊗ₖ B, A⁻¹ ⊗ₖ B⁻¹, ?_, ?_⟩, rfl⟩
-  · rw [← mul_kronecker_mul, mul_nonsing_inv A hAdet, mul_nonsing_inv B hBdet, one_kronecker_one]
-  · rw [← mul_kronecker_mul, nonsing_inv_mul A hAdet, nonsing_inv_mul B hBdet, one_kronecker_one]
 
 private lemma weighted_khatriRao_mulVec_injective {n m ℓ R : Type*} [CommRing R] [Fintype n]
     [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype ℓ] {Ω₁ : Matrix n n R}
@@ -600,7 +581,7 @@ private lemma weighted_khatriRao_mulVec_injective {n m ℓ R : Type*} [CommRing 
     (hCB : Function.Injective (C.khatriRao B).mulVec) :
     Function.Injective ((Ωᵀ * C).khatriRao (Ω₁ * B)).mulVec := by
   have hΩT : IsUnit Ωᵀ := by rwa [isUnit_iff_isUnit_det, det_transpose, ← isUnit_iff_isUnit_det]
-  have hK_inj := mulVec_injective_of_isUnit (isUnit_kronecker_of_isUnit hΩT hΩ₁)
+  have hK_inj := mulVec_injective_of_isUnit (Matrix.IsUnit.kronecker hΩT hΩ₁)
   rw [← kronecker_mul_khatriRao]
   intro x y hxy; rw [← mulVec_mulVec, ← mulVec_mulVec] at hxy; exact hCB (hK_inj hxy)
 
@@ -671,8 +652,10 @@ theorem frobenius_norm_weightedKhatriRaoResidual_sq_eq (Ω₁ : Matrix n n 𝕜)
   have h2 : ‖weightedKhatriRaoResidual Ω₁ X B C Ω α_opt‖ ^ 2 = ‖r_opt‖ ^ 2 := by
     rw [← norm_toLp_vec_sq, vec_weightedKhatriRaoResidual]
   have h3 : ‖Ω₁ * (B * diagonal (α_opt - α) * Cᵀ) * Ω‖ ^ 2 = ‖d‖ ^ 2 := by
-    rw [← norm_toLp_vec_sq, PaperLib.Matrix.vec_mul_mul, vec_mul_diagonal_mul_transpose,
-      mulVec_mulVec, kronecker_mul_khatriRao]
+    rw [← norm_toLp_vec_sq]
+    dsimp only [d, S]
+    rw [← kronecker_mul_khatriRao, ← mulVec_mulVec, ← vec_mul_diagonal_mul_transpose,
+      kronecker_mulVec_vec, transpose_transpose]
   rw [h1, h2, h3, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜) _ _ horth,
     ← sq, ← sq]
 
@@ -699,10 +682,10 @@ theorem frobenius_norm_weightedKhatriRaoResidual_eq_opt_iff (Ω₁ : Matrix n n 
   have hzero : ‖Ω₁ * (B * diagonal (weightedKhatriRaoOpt Ω₁ X B C Ω - α) * Cᵀ) * Ω‖ = 0 :=
     sq_eq_zero_iff.mp (by linarith)
   have hcol :
-      vec (Ω₁ * (B * diagonal (weightedKhatriRaoOpt Ω₁ X B C Ω - α) * Cᵀ) * Ω) = 0 := by
-    rw [← norm_toLp_vec] at hzero; exact congrArg WithLp.ofLp (norm_eq_zero.mp hzero)
-  rw [PaperLib.Matrix.vec_mul_mul, vec_mul_diagonal_mul_transpose, mulVec_mulVec,
-    kronecker_mul_khatriRao] at hcol
+      ((Ωᵀ * C).khatriRao (Ω₁ * B)) *ᵥ (weightedKhatriRaoOpt Ω₁ X B C Ω - α) = 0 := by
+    rw [← kronecker_mul_khatriRao, ← mulVec_mulVec, ← vec_mul_diagonal_mul_transpose,
+      kronecker_mulVec_vec, transpose_transpose]
+    rw [← norm_toLp_vec_eq] at hzero; exact congrArg WithLp.ofLp (norm_eq_zero.mp hzero)
   exact (sub_eq_zero.mp ((weighted_khatriRao_mulVec_injective hΩ₁ hΩ hCB)
     (hcol.trans (mulVec_zero _).symm))).symm
 
@@ -731,7 +714,7 @@ theorem isLeastSquaresSol_weightedKhatriRaoOpt (Ω₁ : Matrix n n 𝕜) (X : Ma
   have hnorm_eq : (Sᴴ * S) *ᵥ weightedKhatriRaoOpt Ω₁ X B C Ω = Sᴴ *ᵥ b.ofLp := by
     dsimp only [S, b]
     rw [weightedKhatriRaoGram_eq, weightedKhatriRao_normal_eq Ω₁ X B C Ω hΩ₁ hΩ hCB,
-      PaperLib.Matrix.vec_mul_mul Ω₁ X Ω, weightedKhatriRaoRhs_eq]
+      ← weightedKhatriRaoRhs_eq, kronecker_mulVec_vec, transpose_transpose]
   refine ⟨(isLeastSquaresSol_iff_normal_mulVec).mpr hnorm_eq, ?_⟩
   have hdet := (isUnit_iff_isUnit_det _).mp
     ((isUnit_conjTranspose_mul_self_iff_mulVec_injective S).mpr hS_inj)

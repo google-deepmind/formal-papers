@@ -47,6 +47,12 @@ $[t_0, T] \times \Omega \subseteq \mathbb{R} \times E$:
 * `TauCeti.PDE.exists_le_backwardHJSolutionOn_fin1`,
   `TauCeti.PDE.not_le_backwardHJSolutionOn_of_terminal_violation_fin1`,
   `TauCeti.PDE.not_le_backwardHJSolutionOn_of_speed_violation_fin1`.
+
+## References
+
+* Prashant Solanki, Nikolaus Vertovec, Yannik Schnitzer, Jasper Van Beers, Coen de Visser, et
+  al., *Certified Approximate Reachability (CARe): Formal Error Bounds on Deep Learning of
+  Reachable Sets*, arXiv:2503.23912 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

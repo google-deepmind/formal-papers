@@ -39,7 +39,7 @@ section InduceHelpers
 variable {W : Type*}
 
 private def liftWord (U : Set W) (L : List (Syllable U)) : List (Syllable W) :=
-  L.map fun s ↦ ⟨s.1.1, s.2⟩
+  L.map fun s ↦ ⟨s.1.val, s.2⟩
 
 private lemma evalSyllableWord_liftWord (Λ : SimpleGraph W) (U : Set W) (L : List (Syllable U)) :
     evalSyllableWord Λ (liftWord U L) = induceHom Λ U (evalSyllableWord (Λ.induce U) L) := by
@@ -54,17 +54,17 @@ private lemma isReducedSyllableWord_liftWord {Λ : SimpleGraph W} {U : Set W}
     IsReducedSyllableWord Λ (liftWord U L) := by
   rw [isReducedSyllableWord_iff] at hL ⊢
   intro i j hij hfst
-  have hi : i.1 < L.length := by simpa [liftWord] using i.2
-  have hj : j.1 < L.length := by simpa [liftWord] using j.2
-  have hget : ∀ (m : Fin (liftWord U L).length) (hm : m.1 < L.length),
-      (liftWord U L)[m].1 = (L[m.1]'hm).1.1 := fun m hm ↦ by
-    change (L.map fun s ↦ (s.1.1, s.2))[m.1].1 = (L[m.1]'hm).1.1
+  have hi : i.val < L.length := by simpa [liftWord] using i.isLt
+  have hj : j.val < L.length := by simpa [liftWord] using j.isLt
+  have hget : ∀ (m : Fin (liftWord U L).length) (hm : m.val < L.length),
+      (liftWord U L)[m].1 = (L[m.val]'hm).1.val := fun m hm ↦ by
+    change (L.map fun s ↦ (s.1.val, s.2))[m.val].1 = (L[m.val]'hm).1.val
     simp
-  have hfst' : (L[i.1]'hi).1 = (L[j.1]'hj).1 :=
+  have hfst' : (L[i.val]'hi).1 = (L[j.val]'hj).1 :=
     Subtype.ext (by rw [← hget i hi, ← hget j hj]; exact hfst)
-  obtain ⟨k, hik, hkj, hnadj⟩ := hL ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij hfst'
-  refine ⟨⟨k.1, by simp [liftWord, k.2]⟩, hik, hkj, ?_⟩
-  rw [hget i hi, hget ⟨k.1, by simp [liftWord, k.2]⟩ k.2]
+  obtain ⟨k, hik, hkj, hnadj⟩ := hL ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hfst'
+  refine ⟨⟨k.val, by simp [liftWord, k.isLt]⟩, hik, hkj, ?_⟩
+  rw [hget i hi, hget ⟨k.val, by simp [liftWord, k.isLt]⟩ k.isLt]
   exact hnadj
 
 private lemma syllableLength_induceHom (Λ : SimpleGraph W) (U : Set W)
@@ -140,7 +140,7 @@ private lemma support_induceHom (Λ : SimpleGraph W) (U : Set W)
     exact ⟨s'.1, (mem_support_evalSyllableWord_of_isReducedSyllableWord hL).mpr ⟨s', hs', rfl⟩, rfl⟩
   · rintro ⟨u, hu, rfl⟩
     obtain ⟨s', hs', hsu⟩ := (mem_support_evalSyllableWord_of_isReducedSyllableWord hL).mp hu
-    exact ⟨⟨s'.1.1, s'.2⟩, List.mem_map.mpr ⟨s', hs', rfl⟩, congrArg Subtype.val hsu⟩
+    exact ⟨⟨s'.1.val, s'.2⟩, List.mem_map.mpr ⟨s', hs', rfl⟩, congrArg Subtype.val hsu⟩
 
 private lemma compl_induce_support_connected_induceHom (Λ : SimpleGraph W) (U : Set W)
     {x : (Λ.induce U).RightAngledArtinGroup}
@@ -148,27 +148,28 @@ private lemma compl_induce_support_connected_induceHom (Λ : SimpleGraph W) (U :
     ((Λᶜ).induce (support (induceHom Λ U x) : Set W)).Connected := by
   let e : ((Λ.induce U)ᶜ).induce (support x : Set U) ≃g
       (Λᶜ).induce (support (induceHom Λ U x) : Set W) :=
-    { toFun := fun u ↦ ⟨u.1.1, by
+    { toFun := fun u ↦ ⟨u.val.val, by
         rw [Finset.mem_coe, support_induceHom, Finset.mem_map]
-        exact ⟨u.1, u.2, rfl⟩⟩
+        exact ⟨u.val, u.property, rfl⟩⟩
       invFun := fun w ↦ by
-        have hw : w.1 ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
-          (support_induceHom Λ U x) ▸ w.2
-        have hw' : ∃ u ∈ support x, u.1 = w.1 := Finset.mem_map.mp hw
+        have hw : w.val ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
+          (support_induceHom Λ U x) ▸ w.property
+        have hw' : ∃ u ∈ support x, u.val = w.val := Finset.mem_map.mp hw
         exact ⟨Classical.choose hw', (Classical.choose_spec hw').1⟩
       left_inv := fun u ↦ by
         apply Subtype.ext; apply Subtype.ext
-        have hw : u.1.1 ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
-          Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩
+        have hw : u.val.val ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
+          Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩
         exact (Classical.choose_spec (Finset.mem_map.mp hw)).2
       right_inv := fun w ↦ by
         apply Subtype.ext
-        have hw : w.1 ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
-          (support_induceHom Λ U x) ▸ w.2
+        have hw : w.val ∈ (support x).map ⟨Subtype.val, Subtype.val_injective⟩ :=
+          (support_induceHom Λ U x) ▸ w.property
         exact (Classical.choose_spec (Finset.mem_map.mp hw)).2
       map_rel_iff' := by
         intro a b
-        change (a.1.1 ≠ b.1.1 ∧ ¬ Λ.Adj a.1.1 b.1.1) ↔ (a.1 ≠ b.1 ∧ ¬ Λ.Adj a.1.1 b.1.1)
+        change (a.val.val ≠ b.val.val ∧ ¬ Λ.Adj a.val.val b.val.val) ↔
+            (a.val ≠ b.val ∧ ¬ Λ.Adj a.val.val b.val.val)
         exact and_congr (not_congr Subtype.ext_iff.symm) Iff.rfl }
   exact e.connected_iff.mp hx
 
@@ -202,33 +203,33 @@ private lemma isReducedSyllableWord_append_of_adj {Λ : SimpleGraph W}
     IsReducedSyllableWord Λ (A ++ B) := by
   rw [isReducedSyllableWord_iff] at hA hB ⊢
   intro i j hij hfst
-  by_cases hiA : i.1 < A.length
-  · by_cases hjA : j.1 < A.length
-    · have hfst' : A[i.1].1 = A[j.1].1 := by
+  by_cases hiA : i.val < A.length
+  · by_cases hjA : j.val < A.length
+    · have hfst' : A[i.val].1 = A[j.val].1 := by
         simpa [List.getElem_append_left hiA, List.getElem_append_left hjA] using hfst
-      obtain ⟨k, hik, hkj, hnadj⟩ := hA ⟨i.1, hiA⟩ ⟨j.1, hjA⟩ hij hfst'
-      refine ⟨⟨k.1, lt_of_lt_of_le k.2 (by simp)⟩, hik, hkj, ?_⟩
-      simpa [List.getElem_append_left hiA, List.getElem_append_left k.2] using hnadj
+      obtain ⟨k, hik, hkj, hnadj⟩ := hA ⟨i.val, hiA⟩ ⟨j.val, hjA⟩ hij hfst'
+      refine ⟨⟨k.val, lt_of_lt_of_le k.isLt (by simp)⟩, hik, hkj, ?_⟩
+      simpa [List.getElem_append_left hiA, List.getElem_append_left k.isLt] using hnadj
     · exfalso
-      have hjB : A.length ≤ j.1 := Nat.le_of_not_lt hjA
-      have hjB' : j.1 - A.length < B.length := by have := j.2; simp at this; omega
-      have ha : A[i.1] ∈ A := List.getElem_mem hiA
-      have hb : B[j.1 - A.length]'hjB' ∈ B := List.getElem_mem hjB'
-      have heq : A[i.1].1 = (B[j.1 - A.length]'hjB').1 := by
+      have hjB : A.length ≤ j.val := Nat.le_of_not_lt hjA
+      have hjB' : j.val - A.length < B.length := by have := j.isLt; simp at this; omega
+      have ha : A[i.val] ∈ A := List.getElem_mem hiA
+      have hb : B[j.val - A.length]'hjB' ∈ B := List.getElem_mem hjB'
+      have heq : A[i.val].1 = (B[j.val - A.length]'hjB').1 := by
         simpa [List.getElem_append_left hiA, List.getElem_append_right hjB] using hfst
       exact Λ.loopless.irrefl _ (heq ▸ hadj _ ha _ hb)
-  · have hiB : A.length ≤ i.1 := Nat.le_of_not_lt hiA
-    have hjB : A.length ≤ j.1 := le_trans hiB (le_of_lt hij)
-    have hiB' : i.1 - A.length < B.length := by have := i.2; simp at this; omega
-    have hjB' : j.1 - A.length < B.length := by have := j.2; simp at this; omega
-    have hfst' : B[i.1 - A.length].1 = B[j.1 - A.length].1 := by
+  · have hiB : A.length ≤ i.val := Nat.le_of_not_lt hiA
+    have hjB : A.length ≤ j.val := le_trans hiB (le_of_lt hij)
+    have hiB' : i.val - A.length < B.length := by have := i.isLt; simp at this; omega
+    have hjB' : j.val - A.length < B.length := by have := j.isLt; simp at this; omega
+    have hfst' : B[i.val - A.length].1 = B[j.val - A.length].1 := by
       simpa [List.getElem_append_right hiB, List.getElem_append_right hjB] using hfst
-    obtain ⟨k, hik, hkj, hnadj⟩ := hB ⟨i.1 - A.length, hiB'⟩ ⟨j.1 - A.length, hjB'⟩
-      (by change i.1 - A.length < j.1 - A.length; exact Nat.sub_lt_sub_right hiB hij) hfst'
-    refine ⟨⟨A.length + k.1, by simp [k.2]⟩, ?_, ?_, ?_⟩
-    · change i.1 < A.length + k.1; change i.1 - A.length < k.1 at hik; omega
-    · change A.length + k.1 < j.1; change k.1 < j.1 - A.length at hkj; omega
-    · have hle : A.length ≤ A.length + k.1 := Nat.le_add_right _ _
+    obtain ⟨k, hik, hkj, hnadj⟩ := hB ⟨i.val - A.length, hiB'⟩ ⟨j.val - A.length, hjB'⟩
+      (by change i.val - A.length < j.val - A.length; exact Nat.sub_lt_sub_right hiB hij) hfst'
+    refine ⟨⟨A.length + k.val, by simp [k.isLt]⟩, ?_, ?_, ?_⟩
+    · change i.val < A.length + k.val; change i.val - A.length < k.val at hik; omega
+    · change A.length + k.val < j.val; change k.val < j.val - A.length at hkj; omega
+    · have hle : A.length ≤ A.length + k.val := Nat.le_add_right _ _
       simpa [List.getElem_append_right hiB, List.getElem_append_right hle] using hnadj
 
 private lemma isCyclicallyReducedSyllableWord_append_of_adj {Λ : SimpleGraph W}
@@ -343,16 +344,16 @@ private lemma list_prod_map_filter_eq {α G : Type*} [Group G] (f : α → G) (p
 private lemma list_prod_finRange_eq_sub {G : Type*} [Group G] {d k : ℕ}
     {f : Fin d → G} (hf : ∀ i j, Commute (f i) (f j))
     (I : Finset (Fin d)) (hzero : ∀ i, i ∉ I → f i = 1) (e : Fin k ≃ I) :
-    ((List.finRange d).map f).prod = ((List.finRange k).map fun j ↦ f (e j).1).prod := by
+    ((List.finRange d).map f).prod = ((List.finRange k).map fun j ↦ f (e j).val).prod := by
   classical
   have h1 := list_prod_map_filter_eq f (fun i ↦ decide (i ∈ I))
     (fun i hi ↦ hzero i (by simpa using hi)) (List.finRange d)
   have hperm : ((List.finRange d).filter fun i ↦ decide (i ∈ I)).Perm
-      ((List.finRange k).map fun j ↦ (e j).1) := by
+      ((List.finRange k).map fun j ↦ (e j).val) := by
     refine (List.perm_ext_iff_of_nodup ((List.nodup_finRange d).filter _) ?_).mpr fun x ↦ ?_
     · exact (List.nodup_finRange k).map fun a b hab ↦ e.injective (Subtype.ext hab)
     · simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq, List.mem_map]
-      exact ⟨fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩, fun ⟨j, hj⟩ ↦ hj ▸ (e j).2⟩
+      exact ⟨fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩, fun ⟨j, hj⟩ ↦ hj ▸ (e j).property⟩
   have h2 := (hperm.map f).prod_eq' <| List.pairwise_iff_getElem.mpr fun i j hi hj _ ↦ by
     simp only [List.getElem_map]
     exact hf _ _
@@ -390,7 +391,7 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
         (∀ i j, i ≠ j → Disjoint (support (u i)) (support (u j))) ∧
         (∀ i j, i ≠ j → ∀ a ∈ support (u i), ∀ b ∈ support (u j), Λ.Adj a b) ∧
         (∀ i j, Commute (u i) (u j)) ∧
-        (∀ x : M, h⁻¹ * x.1 * h =
+        (∀ x : M, h⁻¹ * x.val * h =
           ((List.finRange d).map fun i ↦ u i ^ (c x).toAdd i).prod) := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -400,7 +401,7 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
     by_cases hM : M = ⊥
     · refine ⟨1, 0, Fin.elim0, 1, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i,
         fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, fun x ↦ ?_⟩
-      have hx : x.1 = 1 := by simpa [hM] using x.2
+      have hx : x.val = 1 := by simpa [hM] using x.property
       simp [hx]
     · have hex : ∃ g ∈ M, g ≠ 1 := by
         by_contra h
@@ -419,16 +420,16 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
         simpa [zpow_natCast] using hg'_eq
       set U : Set W := centralizerVerts Λ g'
       let e := centralizerEquivProd hg' ht' hb_root hb_conn hb_disj hb_supp hb_adj hb_comm hg'_eq'
-      have hconj_mem : ∀ x : M, h₁⁻¹ * x.1 * h₁ ∈ Subgroup.centralizer {g'} := fun x ↦
+      have hconj_mem : ∀ x : M, h₁⁻¹ * x.val * h₁ ∈ Subgroup.centralizer {g'} := fun x ↦
         Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
           rcases Set.mem_singleton_iff.mp hy with rfl
-          have hgx : Commute g x.1 := hcomm g hgM x.1 x.2
-          have hgx' : Commute (h₁⁻¹ * g * h₁) (h₁⁻¹ * x.1 * h₁) := by
+          have hgx : Commute g x.val := hcomm g hgM x.val x.property
+          have hgx' : Commute (h₁⁻¹ * g * h₁) (h₁⁻¹ * x.val * h₁) := by
             have := hgx.conj h₁⁻¹
             simpa [mul_assoc] using this
           exact hgx'.eq
       let φ : M →* Subgroup.centralizer {g'} :=
-        { toFun := fun x ↦ ⟨h₁⁻¹ * x.1 * h₁, hconj_mem x⟩
+        { toFun := fun x ↦ ⟨h₁⁻¹ * x.val * h₁, hconj_mem x⟩
           map_one' := Subtype.ext (by simp)
           map_mul' := fun x y ↦ Subtype.ext (by simp [mul_assoc]) }
       let ψ₁ : M →* (Fin ℓ → Multiplicative ℤ) :=
@@ -438,12 +439,12 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
       let M_L : Subgroup (Λ.induce U).RightAngledArtinGroup := ψ₂.range
       have hM_L_comm : ∀ x ∈ M_L, ∀ y ∈ M_L, Commute x y := by
         rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
-        have hxy : Commute x y := Subtype.ext (hcomm x.1 x.2 y.1 y.2)
+        have hxy : Commute x y := Subtype.ext (hcomm x.val x.property y.val y.property)
         exact hxy.map ψ₂
       have hcard_lt : Fintype.card U < n := by
         rw [← hcard]
         have hsupp_ne : (support g').Nonempty :=
-          Finset.nonempty_iff_ne_empty.mpr (fun h ↦ hg'_ne (support_eq_empty_iff.mp h))
+          Finset.ne_empty_iff_nonempty.mp (fun h ↦ hg'_ne (support_eq_empty_iff.mp h))
         obtain ⟨w₀, hw₀⟩ := hsupp_ne
         have hw₀_not : w₀ ∉ U := fun h ↦
           Λ.loopless.irrefl w₀ ((mem_centralizerVerts_iff.mp h) w₀ hw₀)
@@ -534,7 +535,7 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
         · subst hne; exact Commute.refl _
         · exact commute_of_support_adj (hu_adj k₁ k₂ hne)
       refine ⟨h, ℓ + m, u, c, hu_cyc, hu_root, hu_conn, hu_disj, hu_adj, hu_comm, fun x ↦ ?_⟩
-      have hφx : h₁⁻¹ * x.1 * h₁ =
+      have hφx : h₁⁻¹ * x.val * h₁ =
           ((List.finRange ℓ).map fun i ↦ b i ^ (ψ₁ x i).toAdd).prod *
             induceHom Λ U (ψ₂ x) := by
         have heq := congrArg Subtype.val (e.symm_apply_apply (φ x))
@@ -549,8 +550,8 @@ private theorem exists_simultaneous_block_decomp_aux.{u} :
       have hL_eq : h_L⁻¹ * ψ₂ x * h_L =
           ((List.finRange m).map fun j ↦ b_L j ^ (c_L ⟨ψ₂ x, ⟨x, rfl⟩⟩).toAdd j).prod :=
         hM_L_eq ⟨ψ₂ x, ⟨x, rfl⟩⟩
-      calc h⁻¹ * x.1 * h
-          = (induceHom Λ U h_L)⁻¹ * (h₁⁻¹ * x.1 * h₁) * induceHom Λ U h_L := by
+      calc h⁻¹ * x.val * h
+          = (induceHom Λ U h_L)⁻¹ * (h₁⁻¹ * x.val * h₁) * induceHom Λ U h_L := by
               simp [h, mul_assoc]
         _ = (induceHom Λ U h_L)⁻¹ *
               (((List.finRange ℓ).map fun i ↦ b i ^ (ψ₁ x i).toAdd).prod *
@@ -582,10 +583,10 @@ theorem exists_simultaneous_block_decomp {W : Type*} [Finite W] (Λ : SimpleGrap
     ∃ (h : Λ.RightAngledArtinGroup) (d : ℕ) (u : Fin d → Λ.RightAngledArtinGroup)
       (c : M →* Multiplicative (Fin d → ℤ)),
       (∀ i j : Fin d, Commute (u i) (u j)) ∧
-      (∀ x : M, h⁻¹ * x.1 * h =
+      (∀ x : M, h⁻¹ * x.val * h =
         ((List.finRange d).map fun i ↦ u i ^ (c x).toAdd i).prod) ∧
       (∀ (x : M) (y : Λ.RightAngledArtinGroup),
-        Commute (h⁻¹ * x.1 * h) y ↔
+        Commute (h⁻¹ * x.val * h) y ↔
           ∀ i : Fin d, (c x).toAdd i ≠ 0 → Commute (u i) y) := by
   classical
   have := Fintype.ofFinite W
@@ -594,10 +595,10 @@ theorem exists_simultaneous_block_decomp {W : Type*} [Finite W] (Λ : SimpleGrap
   refine ⟨h, d, u, c, hu_comm, hM_eq, fun x y ↦ ⟨fun hxy i hi ↦ ?_, fun hcy ↦ ?_⟩⟩
   · let I : Finset (Fin d) := Finset.univ.filter fun j ↦ (c x).toAdd j ≠ 0
     let eI : Fin I.card ≃ I := (Fintype.equivFinOfCardEq (Fintype.card_coe I)).symm
-    let b' : Fin I.card → Λ.RightAngledArtinGroup := fun j ↦ u (eI j).1
-    let t' : Fin I.card → ℤ := fun j ↦ (c x).toAdd (eI j).1
-    have ht' : ∀ j, t' j ≠ 0 := fun j ↦ (Finset.mem_filter.mp (eI j).2).2
-    have hgx_eq : h⁻¹ * x.1 * h = ((List.finRange I.card).map fun j ↦ b' j ^ t' j).prod := by
+    let b' : Fin I.card → Λ.RightAngledArtinGroup := fun j ↦ u (eI j).val
+    let t' : Fin I.card → ℤ := fun j ↦ (c x).toAdd (eI j).val
+    have ht' : ∀ j, t' j ≠ 0 := fun j ↦ (Finset.mem_filter.mp (eI j).property).2
+    have hgx_eq : h⁻¹ * x.val * h = ((List.finRange I.card).map fun j ↦ b' j ^ t' j).prod := by
       rw [hM_eq x]
       exact list_prod_finRange_eq_sub
         (fun i₁ i₂ ↦ (hu_comm i₁ i₂).zpow_zpow _ _) I
@@ -606,44 +607,44 @@ theorem exists_simultaneous_block_decomp {W : Type*} [Finite W] (Λ : SimpleGrap
           simp [hj0]) eI
     have hb'_adj : ∀ j₁ j₂, j₁ ≠ j₂ →
         ∀ a ∈ support (b' j₁), ∀ v ∈ support (b' j₂), Λ.Adj a v := fun j₁ j₂ hne ↦
-      hu_adj (eI j₁).1 (eI j₂).1 (fun h ↦ hne (eI.injective (Subtype.ext h)))
+      hu_adj (eI j₁).val (eI j₂).val (fun h ↦ hne (eI.injective (Subtype.ext h)))
     have hb'_disj : ∀ j₁ j₂, j₁ ≠ j₂ → Disjoint (support (b' j₁)) (support (b' j₂)) :=
-      fun j₁ j₂ hne ↦ hu_disj (eI j₁).1 (eI j₂).1 (fun h ↦ hne (eI.injective (Subtype.ext h)))
+      fun j₁ j₂ hne ↦ hu_disj (eI j₁).val (eI j₂).val (fun h ↦ hne (eI.injective (Subtype.ext h)))
     have hprod := block_list_prod_isCyclicallyReduced_and_support ht'
-      (fun j ↦ hu_cyc (eI j).1) hb'_adj (List.finRange I.card) (List.nodup_finRange I.card)
-    have hg_cyc : IsCyclicallyReduced Λ (h⁻¹ * x.1 * h) := hgx_eq ▸ hprod.1
+      (fun j ↦ hu_cyc (eI j).val) hb'_adj (List.finRange I.card) (List.nodup_finRange I.card)
+    have hg_cyc : IsCyclicallyReduced Λ (h⁻¹ * x.val * h) := hgx_eq ▸ hprod.1
     have hb'_supp : (⋃ j : Fin I.card, (support (b' j) : Set W)) =
-        (support (h⁻¹ * x.1 * h) : Set W) := by
+        (support (h⁻¹ * x.val * h) : Set W) := by
       rw [hgx_eq, hprod.2]
       ext v; simp [b']
     have hcent := centralizer_eq_closure_sup_parabolicSubgroup hg_cyc ht'
-      (fun j ↦ hu_root (eI j).1) (fun j ↦ hu_conn (eI j).1) hb'_disj hb'_supp hb'_adj
-      (fun j₁ j₂ ↦ hu_comm (eI j₁).1 (eI j₂).1) hgx_eq
+      (fun j ↦ hu_root (eI j).val) (fun j ↦ hu_conn (eI j).val) hb'_disj hb'_supp hb'_adj
+      (fun j₁ j₂ ↦ hu_comm (eI j₁).val (eI j₂).val) hgx_eq
     have hy_mem : y ∈ Subgroup.closure (Set.range b') ⊔
-        parabolicSubgroup Λ (centralizerVerts Λ (h⁻¹ * x.1 * h)) := by
+        parabolicSubgroup Λ (centralizerVerts Λ (h⁻¹ * x.val * h)) := by
       rw [← hcent]
       exact Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
         rcases Set.mem_singleton_iff.mp hz with rfl
         exact hxy.eq
     have hiI : i ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
-    have hsupp_sub : (support (u i) : Set W) ⊆ (support (h⁻¹ * x.1 * h) : Set W) := by
+    have hsupp_sub : (support (u i) : Set W) ⊆ (support (h⁻¹ * x.val * h) : Set W) := by
       rw [← hb'_supp]
       intro a ha
       exact Set.mem_iUnion.mpr ⟨eI.symm ⟨i, hiI⟩, by simpa [b'] using ha⟩
     have hle : Subgroup.closure (Set.range b') ⊔
-        parabolicSubgroup Λ (centralizerVerts Λ (h⁻¹ * x.1 * h)) ≤
+        parabolicSubgroup Λ (centralizerVerts Λ (h⁻¹ * x.val * h)) ≤
         Subgroup.centralizer {u i} := by
       refine sup_le ?_ ?_
       · refine (Subgroup.closure_le (K := Subgroup.centralizer {u i})).mpr ?_
         rintro _ ⟨j, rfl⟩
         exact Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
           rcases Set.mem_singleton_iff.mp hz with rfl
-          exact (hu_comm i (eI j).1).eq
+          exact (hu_comm i (eI j).val).eq
       · intro z hz
         exact Subgroup.mem_centralizer_iff.mpr fun w hw ↦ by
           rcases Set.mem_singleton_iff.mp hw with rfl
           refine (commute_of_support_adj fun a ha v hv ↦ ?_).eq
-          have hvZ : v ∈ centralizerVerts Λ (h⁻¹ * x.1 * h) :=
+          have hvZ : v ∈ centralizerVerts Λ (h⁻¹ * x.val * h) :=
             mem_parabolicSubgroup_iff_support_subset.mp hz hv
           exact (mem_centralizerVerts_iff.mp hvZ) a (hsupp_sub ha)
     exact (Subgroup.mem_centralizer_iff.mp (hle hy_mem) (u i) rfl)

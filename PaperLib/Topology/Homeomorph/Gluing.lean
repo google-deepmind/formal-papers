@@ -117,7 +117,7 @@ theorem isCompatibleCoverFamily_of_forward_of_mem_iff {e : ∀ i, A i ≃ₜ B i
   have hxy : e i x = ⟨y, hyi⟩ := (e i).apply_symm_apply ⟨y, hyi⟩
   have hxj : (x : X) ∈ A j := (h_mem i j x).mpr (by simpa [hxy] using hyj)
   have hej : e j ⟨x, hxj⟩ = ⟨y, hyj⟩ :=
-    Subtype.ext <| (h_fwd j i x hxj x.2).trans (congrArg Subtype.val hxy)
+    Subtype.ext <| (h_fwd j i x hxj x.property).trans (congrArg Subtype.val hxy)
   exact (congrArg Subtype.val (((e j).symm_apply_eq).mpr hej.symm)).symm
 
 /-- A family of subspace homeomorphisms with pairwise disjoint domains and pairwise disjoint
@@ -200,7 +200,7 @@ private lemma liftCoverFun_left_inv (he : IsCompatibleCoverFamily e)
     LeftInverse (liftCoverFun he.symm hBY) (liftCoverFun he hAX) := fun x ↦ by
   obtain ⟨i, hxi⟩ := mem_iUnion.mp (hAX.symm ▸ mem_univ x)
   rw [liftCoverFun_apply_of_mem he hAX hxi,
-    liftCoverFun_apply_of_mem he.symm hBY (e i ⟨x, hxi⟩).2]
+    liftCoverFun_apply_of_mem he.symm hBY (e i ⟨x, hxi⟩).property]
   exact congrArg Subtype.val ((e i).symm_apply_apply ⟨x, hxi⟩)
 
 private lemma continuousOn_liftCoverFun (he : IsCompatibleCoverFamily e)
@@ -208,8 +208,8 @@ private lemma continuousOn_liftCoverFun (he : IsCompatibleCoverFamily e)
     ContinuousOn (liftCoverFun he hAX) (A i) := by
   rw [continuousOn_iff_continuous_domRestrict]
   have h_eq : (A i).domRestrict (liftCoverFun he hAX) = Subtype.val ∘ e i :=
-    funext fun x ↦ liftCoverFun_apply_of_mem he hAX x.2
-  exact h_eq ▸ continuous_subtype_val.comp (e i).continuous
+    funext fun x ↦ liftCoverFun_apply_of_mem he hAX x.property
+  exact h_eq ▸ continuous_subtypeVal.comp (e i).continuous
 
 private lemma continuous_liftCoverFun_of_isOpen (he : IsCompatibleCoverFamily e)
     (hA : ∀ i, IsOpen (A i)) (hAX : ⋃ i, A i = univ) :
@@ -264,7 +264,7 @@ theorem IsCompatibleCoverFamily.glueOpen_apply_of_mem {U : ι → Set X} {V : ι
     (hU : ∀ i, IsOpen (U i)) (hUX : ⋃ i, U i = univ)
     (hV : ∀ i, IsOpen (V i)) (hVY : ⋃ i, V i = univ) (i : ι) (x : U i) :
     he.glueOpen hU hUX hV hVY x = e i x :=
-  he.glueOpen_apply_of_mem hU hUX hV hVY x.2
+  he.glueOpen_apply_of_mem hU hUX hV hVY x.property
 
 /-- On each open piece `V i`, `(he.glueOpen hU hUX hV hVY).symm` agrees pointwise with
 `(e i).symm`. -/
@@ -299,7 +299,7 @@ theorem IsCompatibleCoverFamily.existsUnique_glueOpen {U : ι → Set X} {V : ι
     (hU : ∀ i, IsOpen (U i)) (hUX : ⋃ i, U i = univ)
     (hV : ∀ i, IsOpen (V i)) (hVY : ⋃ i, V i = univ) :
     ∃! E : X ≃ₜ Y, ∀ i (x : U i), E x = e i x :=
-  ⟨he.glueOpen hU hUX hV hVY, fun _ x ↦ he.glueOpen_apply_of_mem hU hUX hV hVY x.2,
+  ⟨he.glueOpen hU hUX hV hVY, fun _ x ↦ he.glueOpen_apply_of_mem hU hUX hV hVY x.property,
     fun _ hE ↦ he.eq_glueOpen_of_forall_apply_eq hU hUX hV hVY hE⟩
 
 /-- **Finite closed-cover gluing of homeomorphisms**: given a finite index type `ι`, closed covers
@@ -330,7 +330,7 @@ theorem IsCompatibleCoverFamily.glueClosed_apply_of_mem {ι : Type*} [Finite ι]
     (hF : ∀ i, IsClosed (F i)) (hFX : ⋃ i, F i = univ)
     (hG : ∀ i, IsClosed (G i)) (hGY : ⋃ i, G i = univ) (i : ι) (x : F i) :
     he.glueClosed hF hFX hG hGY x = e i x :=
-  he.glueClosed_apply_of_mem hF hFX hG hGY x.2
+  he.glueClosed_apply_of_mem hF hFX hG hGY x.property
 
 /-- On each closed piece `G i`, `(he.glueClosed hF hFX hG hGY).symm` agrees pointwise with
 `(e i).symm`. -/
@@ -370,7 +370,7 @@ theorem IsCompatibleCoverFamily.existsUnique_glueClosed {ι : Type*} [Finite ι]
     (hF : ∀ i, IsClosed (F i)) (hFX : ⋃ i, F i = univ)
     (hG : ∀ i, IsClosed (G i)) (hGY : ⋃ i, G i = univ) :
     ∃! E : X ≃ₜ Y, ∀ i (x : F i), E x = e i x :=
-  ⟨he.glueClosed hF hFX hG hGY, fun _ x ↦ he.glueClosed_apply_of_mem hF hFX hG hGY x.2,
+  ⟨he.glueClosed hF hFX hG hGY, fun _ x ↦ he.glueClosed_apply_of_mem hF hFX hG hGY x.property,
     fun _ hE ↦ he.eq_glueClosed_of_forall_apply_eq hF hFX hG hGY hE⟩
 
 private lemma isCompatibleCoverFamily_bool {F₁ F₂ : Set X} {G₁ G₂ : Set Y}
@@ -913,12 +913,13 @@ def doubleRealClosedGluingWitness : ℝ ≃ₜ ℝ :=
     (G₁ := Iic (0 : ℝ)) (G₂ := Ici (0 : ℝ))
     isClosed_Iic isClosed_Ici Iic_union_Ici
     isClosed_Iic isClosed_Ici Iic_union_Ici
-    { toFun := fun x ↦ ⟨x.1 + x.1, add_nonpos x.2 x.2⟩
-      invFun := fun y ↦ ⟨(1 / 2 : ℝ) * y.1, mul_nonpos_of_nonneg_of_nonpos (by positivity) y.2⟩
+    { toFun := fun x ↦ ⟨x.val + x.val, add_nonpos x.property x.property⟩
+      invFun := fun y ↦ ⟨(1 / 2 : ℝ) * y.val,
+        mul_nonpos_of_nonneg_of_nonpos (by positivity) y.property⟩
       left_inv := fun x ↦ Subtype.ext (by ring)
       right_inv := fun y ↦ Subtype.ext (by ring)
-      continuous_toFun := (continuous_subtype_val.add continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_const.mul continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.add continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _ }
     (Homeomorph.refl (Ici (0 : ℝ)))
     (fun x hx₁ hx₂ ↦ by simp [le_antisymm hx₁ hx₂])
     (fun y hy₁ hy₂ ↦ by simp [le_antisymm hy₁ hy₂])
@@ -948,12 +949,12 @@ compatibility at `0` against the identity on `Ici 0`. -/
 theorem exists_not_isSeamCompatible_real :
     ∃ (e₁ : Iic (0 : ℝ) ≃ₜ Iic (1 : ℝ)) (e₂ : Ici (0 : ℝ) ≃ₜ Ici (0 : ℝ)),
       ¬ IsSeamCompatible Subtype.val Subtype.val Subtype.val Subtype.val e₁ e₂ := by
-  refine ⟨{ toFun := fun x ↦ ⟨x.1 + 1, add_le_add_left x.2 1 |>.trans (by norm_num)⟩
-            invFun := fun y ↦ ⟨y.1 - 1, sub_nonpos.mpr y.2⟩
+  refine ⟨{ toFun := fun x ↦ ⟨x.val + 1, add_le_add_left x.property 1 |>.trans (by norm_num)⟩
+            invFun := fun y ↦ ⟨y.val - 1, sub_nonpos.mpr y.property⟩
             left_inv := fun x ↦ Subtype.ext (by ring)
             right_inv := fun y ↦ Subtype.ext (by ring)
-            continuous_toFun := (continuous_subtype_val.add continuous_const).subtype_mk _
-            continuous_invFun := (continuous_subtype_val.sub continuous_const).subtype_mk _ },
+            continuous_toFun := (continuous_subtypeVal.add continuous_const).subtype_mk _
+            continuous_invFun := (continuous_subtypeVal.sub continuous_const).subtype_mk _ },
     Homeomorph.refl _, fun h ↦ ?_⟩
   have h0 := (h ⟨0, le_rfl⟩ ⟨0, le_rfl⟩).mp rfl
   norm_num at h0

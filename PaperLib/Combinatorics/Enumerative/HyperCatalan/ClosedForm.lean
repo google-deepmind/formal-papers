@@ -27,6 +27,11 @@ Raney Fuss–Catalan numbers `Nat.raneyCatalan (p i) k`.
   \mathrm{hyperCatalan}(p, d) = d.\mathrm{multinomial} \cdot
   \binom{d.\mathrm{weight}(p) + 1}{\deg(d)}$.
 - `Nat.hyperCatalan_single`: single-variable reduction to `Nat.raneyCatalan (p i) k`.
+
+## References
+
+* Tewodros Amdeberhan, Doron Zeilberger, *Proofs Of Three Geode Conjectures*, arXiv:2506.17862
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,7 +65,7 @@ private lemma coeff_coeff_truncatedHyperCatalanSeries {σ : Type*}
     rw [Finset.sum_eq_single e]
     · simp
     · intro x _ hxe
-      exact ite_eq_right hxe
+      exact ite_eq_right hxe.symm
     · exact fun h ↦ absurd hmem h
   · rw [ite_eq_right hcond]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -158,7 +163,7 @@ private lemma truncatedHyperCatalanSeries_eq {σ : Type*} (p : σ → ℕ) (s : 
       · subst he; simp
       · have hne0 : e.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff e).mp he
         rw [ite_eq_right (fun h : e.support ⊆ s ∧ e.degree = 0 ↦ hne0 h.2),
-          ite_eq_right (Ne.symm he)]
+          ite_eq_right he]
     rw [hc0, sub_self]
   refine ⟨hconst0, ?_⟩
   have hTs : PowerSeries.HasSubst (truncatedHyperCatalanSeries p s - 1) :=
@@ -281,24 +286,24 @@ private lemma prod_X_pow_coeff {σ : Type*} [DecidableEq σ] (s : Finset σ)
     · intro h
       refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_⟩
       · have hsi := (h i).symm
-        simpa [Finset.sum_apply', Finsupp.single_apply, hi] using hsi
+        simpa [sum_apply, Finsupp.single_apply, hi] using hsi
       · by_contra his
         have hsi := (h i).symm
-        simp only [Finset.sum_apply', Finsupp.single_apply] at hsi
-        rw [Finset.sum_eq_zero (fun j hj ↦ by simp [ne_of_mem_of_not_mem hj his])] at hsi
+        simp only [sum_apply, Finsupp.single_apply] at hsi
+        rw [Finset.sum_eq_zero fun j hj ↦ ite_eq_right (ne_of_mem_of_not_mem hj his).symm] at hsi
         exact (Finsupp.mem_support_iff.mp hi) hsi
     · rintro ⟨hk, hsub⟩ i
-      simp only [Finset.sum_apply', Finsupp.single_apply]
+      simp only [sum_apply, Finsupp.single_apply]
       by_cases hi : i ∈ s
       · rw [Finset.sum_eq_single i]
         · simp [hk i hi]
-        · intro j _ hji; simp [hji]
+        · intro j _ hji; exact ite_eq_right hji.symm
         · exact fun h ↦ absurd hi h
-      · rw [Finset.sum_eq_zero (fun j hj ↦ by simp [ne_of_mem_of_not_mem hj hi])]
+      · rw [Finset.sum_eq_zero fun j hj ↦ ite_eq_right (ne_of_mem_of_not_mem hj hi).symm]
         exact (Finsupp.notMem_support_iff.mp (fun hmem ↦ hi (hsub hmem))).symm
   by_cases h : (∑ i ∈ s, Finsupp.single i (k i)) = e
-  · rw [ite_eq_left h, ite_eq_left (heq.mp h)]
-  · rw [ite_eq_right h, ite_eq_right (mt heq.mpr h)]
+  · rw [ite_eq_left h.symm, ite_eq_left (heq.mp h)]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right (mt heq.mpr h)]
 
 private lemma coeff_one_add_X_pow_int {σ : Type*} (N r : ℕ) :
     PowerSeries.coeff r ((1 + PowerSeries.X : PowerSeries (MvPolynomial σ ℤ)) ^ N) =
@@ -338,7 +343,7 @@ theorem degree_mul_hyperCatalan {σ : Type*} (p : σ → ℕ) {d : σ →₀ ℕ
   have hcoef := congrArg (fun P : MvPolynomial σ ℤ ↦ P.coeff d) hlb
   have hlhs : ((n + 1) • PowerSeries.coeff (n + 1) (truncatedHyperCatalanSeries p s)).coeff d =
       (d.degree * hyperCatalan p d : ℤ) := by
-    rw [MvPolynomial.coeff_smul, coeff_coeff_truncatedHyperCatalanSeries,
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_coeff_truncatedHyperCatalanSeries,
       ite_eq_left ⟨Finset.Subset.refl _, hn⟩, nsmul_eq_mul, hn]
   have hterm_coeff : ∀ k ∈ s.piAntidiag (n + 1),
       (PowerSeries.coeff n

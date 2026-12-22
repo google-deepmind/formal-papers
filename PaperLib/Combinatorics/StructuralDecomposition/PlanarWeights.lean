@@ -551,23 +551,23 @@ staying inside `L` with identical `support.map Subtype.val`, `length`, and `path
 lemma lift_addEdge_avoiding {G : SimpleGraph V} {L : Set V} {a b : L}
     {x y : L} (p : (addEdge (G.induce L) a b).Walk x y)
     (hno : s(a, b) ∉ p.edges) :
-    ∃ q : G.Walk x.1 y.1,
+    ∃ q : G.Walk x.val y.val,
       (p.IsPath → q.IsPath) ∧
       q.length = p.length ∧
       q.support = p.support.map Subtype.val ∧
       (∀ z ∈ q.support, z ∈ L) ∧
-      s(a.1, b.1) ∉ q.edges ∧
+      s(a.val, b.val) ∉ q.edges ∧
       ∀ w : V → ℝ, pathWeight w q = pathWeight (w ∘ Subtype.val) p := by
   induction p with
   | @nil x0 =>
     exact ⟨Walk.nil, fun _ ↦ Walk.IsPath.nil, rfl, rfl,
-      fun z hz ↦ (List.mem_singleton.mp hz) ▸ x0.2, by simp, fun _ ↦ rfl⟩
+      fun z hz ↦ (List.mem_singleton.mp hz) ▸ x0.property, by simp, fun _ ↦ rfl⟩
   | @cons x0 y0 z0 hadj p' ih =>
     have hne_e : s(x0, y0) ≠ s(a, b) := fun hEq ↦
       hno (by rw [Walk.edges_cons, List.mem_cons]; exact Or.inl hEq.symm)
     have hno' : s(a, b) ∉ p'.edges := fun hm ↦
       hno (by rw [Walk.edges_cons, List.mem_cons]; exact Or.inr hm)
-    have hadjG : G.Adj x0.1 y0.1 := by
+    have hadjG : G.Adj x0.val y0.val := by
       rcases hadj with hG | ⟨hEq, -⟩
       · exact hG
       · exact (hne_e hEq).elim
@@ -577,12 +577,12 @@ lemma lift_addEdge_avoiding {G : SimpleGraph V} {L : Set V} {a b : L}
     · rw [Walk.isPath_def, Walk.support_cons, hq'supp]
       have hnd := hp.support_nodup
       rw [Walk.support_cons] at hnd
-      have hmap : (x0 :: p'.support).map Subtype.val = x0.1 :: p'.support.map Subtype.val := rfl
+      have hmap : (x0 :: p'.support).map Subtype.val = x0.val :: p'.support.map Subtype.val := rfl
       rw [← hmap]
       exact hnd.map Subtype.val_injective
     · rw [Walk.support_cons, List.mem_cons] at hz
       rcases hz with rfl | hz'
-      · exact x0.2
+      · exact x0.property
       · exact hq'L z hz'
     · rw [Walk.edges_cons, List.mem_cons] at hm
       rcases hm with hEq | hm'
@@ -621,7 +621,7 @@ in `L \ {v}` together with an exterior neighbor `x_ext ∉ B` of `r` and exact w
 theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
     (haL : a ∈ L) (hvL : v ∈ L) (hav : a ≠ v) :
     let H : SimpleGraph L := addEdge (G.induce L) ⟨a, haL⟩ ⟨v, hvL⟩
-    let S : Set L := {x : L | x = ⟨a, haL⟩ ∨ x = ⟨v, hvL⟩ ∨ ∃ y : V, y ∉ B ∧ G.Adj x.1 y}
+    let S : Set L := {x : L | x = ⟨a, haL⟩ ∨ x = ⟨v, hvL⟩ ∨ ∃ y : V, y ∉ B ∧ G.Adj x.val y}
     let Va : Set (Option L) := {w : Option L | w ≠ some ⟨v, hvL⟩}
     let Hstar : SimpleGraph Va := (starVertexGraph H S).induce Va
     let apex : Va := ⟨none, fun h ↦ by cases h⟩
@@ -633,7 +633,7 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
         P_R.IsPath ∧
         (∀ z ∈ P_R.support, z ∈ L ∧ z ≠ v) ∧
         ∀ (w : V → ℝ) (wStar : Va → ℝ),
-          (∀ x : Va, ∀ y : L, x.1 = some y → wStar x = w y.1) →
+          (∀ x : Va, ∀ y : L, x.val = some y → wStar x = w y.val) →
           w r + pathWeight w P_R = pathWeight wStar Q := by
   intro H S Va Hstar apex aStar Q hQ hnoE
   have hapex_ne : apex ≠ aStar := fun hEq ↦ by
@@ -645,47 +645,47 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
     apply hnoE
     rw [Walk.edges_cons, List.mem_cons]
     exact Or.inl (by rw [hEq])
-  cases hb_val : b.1 with
+  cases hb_val : b.val with
   | none =>
     exact (hfirst.ne (Subtype.ext hb_val.symm)).elim
   | some r' =>
-    have hr'_ne_v : r'.1 ≠ v := fun hEq ↦
-      b.2 (by rw [hb_val]; exact congrArg some (Subtype.ext hEq))
-    have hr'_ne_a : r'.1 ≠ a := fun hEq ↦ hb_ne_aStar (Subtype.ext (by
+    have hr'_ne_v : r'.val ≠ v := fun hEq ↦
+      b.property (by rw [hb_val]; exact congrArg some (Subtype.ext hEq))
+    have hr'_ne_a : r'.val ≠ a := fun hEq ↦ hb_ne_aStar (Subtype.ext (by
       rw [hb_val]; exact congrArg some (Subtype.ext hEq)))
     have hr'_S : r' ∈ S := by
       have hstep : (starVertexGraph H S).Adj none (some r') := by
-        have : (starVertexGraph H S).Adj apex.1 b.1 := hfirst
+        have : (starVertexGraph H S).Adj apex.val b.val := hfirst
         rwa [hb_val] at this
       exact hstep
-    have hex_ext : ∃ xExt : V, xExt ∉ B ∧ G.Adj r'.1 xExt := by
+    have hex_ext : ∃ xExt : V, xExt ∉ B ∧ G.Adj r'.val xExt := by
       rcases hr'_S with h1 | h2 | h3
       · exact (hr'_ne_a (congrArg Subtype.val h1)).elim
       · exact (hr'_ne_v (congrArg Subtype.val h2)).elim
       · exact h3
     obtain ⟨xExt, hxExt_B, hr_xExt⟩ := hex_ext
-    have hproj : ∀ {x y : Va} (q : Hstar.Walk x y) (hx : x.1 ≠ none) (hy : y.1 ≠ none),
+    have hproj : ∀ {x y : Va} (q : Hstar.Walk x y) (hx : x.val ≠ none) (hy : y.val ≠ none),
         apex ∉ q.support →
-        ∃ (xL yL : L), x.1 = some xL ∧ y.1 = some yL ∧
-          ∃ p : G.Walk xL.1 yL.1,
+        ∃ (xL yL : L), x.val = some xL ∧ y.val = some yL ∧
+          ∃ p : G.Walk xL.val yL.val,
             p.length = q.length ∧
-            (∀ z : V, z ∈ p.support ↔ ∃ t ∈ q.support, ∃ tL : L, t.1 = some tL ∧ tL.1 = z) ∧
+            (∀ z : V, z ∈ p.support ↔ ∃ t ∈ q.support, ∃ tL : L, t.val = some tL ∧ tL.val = z) ∧
             (q.IsPath → p.IsPath) ∧
             (∀ z ∈ p.support, z ∈ L ∧ z ≠ v) ∧
             ∀ (w : V → ℝ) (wStar : Va → ℝ),
-              (∀ t : Va, ∀ uL : L, t.1 = some uL → wStar t = w uL.1) →
+              (∀ t : Va, ∀ uL : L, t.val = some uL → wStar t = w uL.val) →
               pathWeight w p = pathWeight wStar q := by
       intro x y q
       induction q with
       | @nil x0 =>
         intro hx0 _ _
-        cases hx0_val : x0.1 with
+        cases hx0_val : x0.val with
         | none => exact (hx0 hx0_val).elim
         | some xL =>
-          have hxL_v : xL.1 ≠ v := fun hEq ↦
-            x0.2 (by rw [hx0_val]; exact congrArg some (Subtype.ext hEq))
+          have hxL_v : xL.val ≠ v := fun hEq ↦
+            x0.property (by rw [hx0_val]; exact congrArg some (Subtype.ext hEq))
           refine ⟨xL, xL, rfl, rfl, Walk.nil, rfl, fun z ↦ ?_, fun _ ↦ Walk.IsPath.nil,
-            fun z hz ↦ by rw [List.mem_singleton.mp hz]; exact ⟨xL.2, hxL_v⟩,
+            fun z hz ↦ by rw [List.mem_singleton.mp hz]; exact ⟨xL.property, hxL_v⟩,
             fun _ _ _ ↦ by simp [pathWeight]⟩
           simp only [Walk.support_nil, List.mem_singleton]
           constructor
@@ -694,7 +694,7 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
             exact congrArg Subtype.val (Option.some.inj (htL.symm.trans hx0_val))
       | @cons x0 y0 z0 hstep q' ih =>
         intro hx0 hz0 hno_apex
-        have hy0_ne : y0.1 ≠ none := fun hy0_eq ↦
+        have hy0_ne : y0.val ≠ none := fun hy0_eq ↦
           hno_apex (by
             rw [Walk.support_cons, List.mem_cons]
             have : y0 = apex := Subtype.ext hy0_eq
@@ -703,18 +703,18 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
           hno_apex (by rw [Walk.support_cons, List.mem_cons]; exact Or.inr hm)
         obtain ⟨yL, zL, hy0_val, hz0_val, p', hp'len, hp'supp, hp'p, hp'sub, hp'w⟩ :=
           ih hy0_ne hz0 hno_apex'
-        cases hx0_val : x0.1 with
+        cases hx0_val : x0.val with
         | none => exact (hx0 hx0_val).elim
         | some xL =>
-          have hxL_v : xL.1 ≠ v := fun hEq ↦
-            x0.2 (by rw [hx0_val]; exact congrArg some (Subtype.ext hEq))
-          have hyL_v : yL.1 ≠ v := fun hEq ↦
-            y0.2 (by rw [hy0_val]; exact congrArg some (Subtype.ext hEq))
+          have hxL_v : xL.val ≠ v := fun hEq ↦
+            x0.property (by rw [hx0_val]; exact congrArg some (Subtype.ext hEq))
+          have hyL_v : yL.val ≠ v := fun hEq ↦
+            y0.property (by rw [hy0_val]; exact congrArg some (Subtype.ext hEq))
           have hstepH : H.Adj xL yL := by
-            have hst : (starVertexGraph H S).Adj x0.1 y0.1 := hstep
+            have hst : (starVertexGraph H S).Adj x0.val y0.val := hstep
             rw [hx0_val, hy0_val] at hst
             exact hst
-          have hstepG : G.Adj xL.1 yL.1 := by
+          have hstepG : G.Adj xL.val yL.val := by
             rcases hstepH with hG | ⟨hEq, -⟩
             · exact hG
             · have hEq' : s(xL, yL) = s(⟨a, haL⟩, ⟨v, hvL⟩) := hEq
@@ -732,16 +732,16 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
                 exact ⟨t, Or.inr htq', tL, htL, rfl⟩
             · rintro ⟨t, rfl | htq', tL, htL, rfl⟩
               · exact Or.inl (congrArg Subtype.val (Option.some.inj (htL.symm.trans hx0_val)))
-              · exact Or.inr ((hp'supp tL.1).mpr ⟨t, htq', tL, htL, rfl⟩)
+              · exact Or.inr ((hp'supp tL.val).mpr ⟨t, htq', tL, htL, rfl⟩)
           · obtain ⟨hq'path, hx0_not⟩ := (Walk.cons_isPath_iff hstep q').mp hqpath
             refine (Walk.cons_isPath_iff hstepG p').mpr ⟨hp'p hq'path, fun hm ↦ ?_⟩
-            obtain ⟨t, htq', tL, htL, htL_eq⟩ := (hp'supp xL.1).mp hm
+            obtain ⟨t, htq', tL, htL, htL_eq⟩ := (hp'supp xL.val).mp hm
             have htx : t = x0 := Subtype.ext (by
               rw [htL, hx0_val]; exact congrArg some (Subtype.ext htL_eq))
             exact hx0_not (htx ▸ htq')
           · rw [Walk.support_cons, List.mem_cons] at hz
             rcases hz with rfl | hz'
-            · exact ⟨xL.2, hxL_v⟩
+            · exact ⟨xL.property, hxL_v⟩
             · exact hp'sub z hz'
           · cases q' with
             | nil =>
@@ -757,10 +757,11 @@ theorem lift_starBlock_avoiding {G : SimpleGraph V} {B L : Set V} {a v : V}
     obtain ⟨xL, yL, hxL_eq, hyL_eq, p, -, -, hppath, hpsub, hpw⟩ :=
       hproj Qrest (by rw [hb_val]; exact Option.some_ne_none _)
         (by simp [aStar]) hapex_not
-    have hxL_r : xL.1 = r'.1 := congrArg Subtype.val (Option.some.inj (hxL_eq.symm.trans hb_val))
-    have hyL_a : yL.1 = a := congrArg Subtype.val (Option.some.inj hyL_eq.symm)
-    let P_R : G.Walk r'.1 a := p.copy hxL_r hyL_a
-    refine ⟨r'.1, xExt, P_R, r'.2, hr'_ne_a, hr'_ne_v, hxExt_B, hr_xExt,
+    have hxL_r : xL.val = r'.val :=
+        congrArg Subtype.val (Option.some.inj (hxL_eq.symm.trans hb_val))
+    have hyL_a : yL.val = a := congrArg Subtype.val (Option.some.inj hyL_eq.symm)
+    let P_R : G.Walk r'.val a := p.copy hxL_r hyL_a
+    refine ⟨r'.val, xExt, P_R, r'.property, hr'_ne_a, hr'_ne_v, hxExt_B, hr_xExt,
       (Walk.isPath_copy _ _ _).mpr (hppath hQrest_path),
       fun z hz ↦ hpsub z (by rwa [Walk.support_copy] at hz), fun w wStar hw ↦ ?_⟩
     have hQrest_nn : ¬ Qrest.Nil := not_nil_of_ne Qrest hb_ne_aStar

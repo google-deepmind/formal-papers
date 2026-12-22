@@ -36,6 +36,11 @@ octant $(d - 1)$-simplex facets $F_\sigma$ with their vertices and extreme point
   `Convex.mem_crossFacet_of_mem_unitCrossPolytope`, `Convex.affineIndependent_crossFacet_vertices`,
   `Convex.crossFacet_eq_convexHull_vertices`, `Convex.extremePoints_crossFacet_eq`,
   `Convex.frontier_unitCrossPolytope_eq_iUnion_crossFacet`.
+
+## References
+
+* Antal Joós, *Covering the Crosspolytope with Crosspolytopes*, arXiv:2305.00569 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -558,7 +563,7 @@ theorem extremePoints_crossFacet_eq {d : ℕ} (σ : Fin d → Bool) :
   rintro _ ⟨k, rfl⟩
   refine inter_extremePoints_subset_extremePoints_of_subset
     (crossFacet_subset_unitCrossPolytope σ) ⟨crossVertex_mem_crossFacet σ k, ?_⟩
-  rw [extremePoints_unitCrossPolytope_eq (Nat.one_le_of_lt k.2)]; exact ⟨(k, σ k), rfl⟩
+  rw [extremePoints_unitCrossPolytope_eq (Nat.one_le_of_lt k.isLt)]; exact ⟨(k, σ k), rfl⟩
 end VerticesAndOctantFacets
 
 end Convex

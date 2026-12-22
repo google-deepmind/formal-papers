@@ -31,6 +31,12 @@ witnesses.
   `EuclideanGeometry.volume_real_cthickening_closedRect`.
 * `EuclideanGeometry.volume_real_cthickening_closedRect_witness`,
   `EuclideanGeometry.volume_cthickening_closedRect_empty`.
+
+## References
+
+* Anna Pandolfi, Kerstin Weinberg, Michael Ortiz, *A comparative accuracy and convergence study
+  of eigenerosion and phase-field models of fracture*, arXiv:2101.12520 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

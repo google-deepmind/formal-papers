@@ -114,7 +114,8 @@ instance instDecidableEq : DecidableEq (SymmetricInverseMonoid n) := fun α β �
 instance instFintype : Fintype (SymmetricInverseMonoid n) :=
   Fintype.ofEquiv {p : (Fin n → Option (Fin n)) × (Fin n → Option (Fin n)) //
       ∀ a b : Fin n, p.2 b = some a ↔ p.1 a = some b}
-    ⟨fun p ↦ ⟨⟨p.1.1, p.1.2, p.2⟩⟩, fun α ↦ ⟨(α.toPEquiv.toFun, α.toPEquiv.invFun), α.toPEquiv.inv⟩,
+    ⟨fun p ↦ ⟨⟨p.val.1, p.val.2, p.property⟩⟩, fun α ↦ ⟨(α.toPEquiv.toFun, α.toPEquiv.invFun),
+      α.toPEquiv.inv⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma idempotent_mul_sub {e g : SymmetricInverseMonoid n}
@@ -632,32 +633,38 @@ private lemma eProd_pair_mul_swap {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
     (eBar_strand_mul_eBar_strandSucc_mul_sBar ⟨0, hk⟩)
 
 private lemma perm_induction_on_support {n : ℕ} {P : Equiv.Perm (Fin n) → Prop} (h1 : P 1)
-    (hstep : ∀ {a b : Fin n} {τ : Equiv.Perm (Fin n)}, a ≠ b → a ∈ (Equiv.swap a b * τ).support →
-      b ∈ (Equiv.swap a b * τ).support → τ.support ⊆ (Equiv.swap a b * τ).support →
+    (hstep : ∀ {a b : Fin n} {τ : Equiv.Perm (Fin n)}, a ≠ b →
+      a ∈ (Equiv.swap a b * τ).supportFinset →
+      b ∈ (Equiv.swap a b * τ).supportFinset →
+        τ.supportFinset ⊆ (Equiv.swap a b * τ).supportFinset →
       P τ → P (Equiv.swap a b * τ)) (σ : Equiv.Perm (Fin n)) : P σ := by
-  suffices h : ∀ (m : ℕ) (σ : Equiv.Perm (Fin n)), σ.support.card = m → P σ from
-    h σ.support.card σ rfl
+  suffices h : ∀ (m : ℕ) (σ : Equiv.Perm (Fin n)), σ.supportFinset.card = m → P σ from
+    h σ.supportFinset.card σ rfl
   intro m; induction m using Nat.strong_induction_on with | ind m ih =>
   intro σ hm; by_cases hs1 : σ = 1; · exact hs1 ▸ h1
-  obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr (Equiv.Perm.support_eq_empty_iff.not.mpr hs1)
-  let b : Fin n := σ a; have hab : a ≠ b := (Equiv.Perm.mem_support.mp ha).symm
-  have hb : b ∈ σ.support := Equiv.Perm.mem_support.mpr fun hbb ↦ hab (σ.injective hbb).symm
+  obtain ⟨a, ha⟩ :=
+    Finset.ne_empty_iff_nonempty.mp (Equiv.Perm.supportFinset_eq_empty_iff.not.mpr hs1)
+  let b : Fin n := σ a; have hab : a ≠ b := (Equiv.Perm.mem_supportFinset_iff.mp ha).symm
+  have hb : b ∈ σ.supportFinset :=
+    Equiv.Perm.mem_supportFinset_iff.mpr fun hbb ↦ hab (σ.injective hbb).symm
   let τ : Equiv.Perm (Fin n) := Equiv.swap a b * σ
   have hσ : σ = Equiv.swap a b * τ := by rw [← mul_assoc, Equiv.swap_mul_self, one_mul]
-  have hsub : τ.support ⊆ σ.support.erase a := fun x hx ↦ by
-    rw [Equiv.Perm.mem_support] at hx; rw [Finset.mem_erase, Equiv.Perm.mem_support]
+  have hsub : τ.supportFinset ⊆ σ.supportFinset.erase a := fun x hx ↦ by
+    rw [Equiv.Perm.mem_supportFinset_iff] at hx; rw [Finset.mem_erase,
+        Equiv.Perm.mem_supportFinset_iff]
     refine ⟨fun hxa ↦ hx (by simp [τ, hxa, b]), fun htx ↦ hx ?_⟩
-    have hxa : x ≠ a := fun h ↦ (h ▸ Equiv.Perm.mem_support.mp ha) htx
+    have hxa : x ≠ a := fun h ↦ (h ▸ Equiv.Perm.mem_supportFinset_iff.mp ha) htx
     have hxb : x ≠ b := fun h ↦ hab ((σ.injective (htx.trans h)).symm.trans h)
     simp [τ, htx, Equiv.swap_apply_of_ne_of_ne hxa hxb]
   have hlt := hm ▸ (Finset.card_le_card hsub).trans_lt (Finset.card_erase_lt_of_mem ha)
-  have hsub' : τ.support ⊆ (Equiv.swap a b * τ).support :=
-    hσ ▸ hsub.trans (Finset.erase_subset a σ.support)
+  have hsub' : τ.supportFinset ⊆ (Equiv.swap a b * τ).supportFinset :=
+    hσ ▸ hsub.trans (Finset.erase_subset a σ.supportFinset)
   rw [hσ]; exact hstep hab (hσ ▸ ha) (hσ ▸ hb) hsub' (ih _ hlt τ rfl)
 
 private lemma eProd_mul_permLift_of_support_subset {n : ℕ} {S : Finset (Fin n)}
-    {τ : Equiv.Perm (Fin n)} (hτ : τ.support ⊆ S) : eProd S * permLift τ = eProd S := by
-  refine perm_induction_on_support (P := fun σ ↦ σ.support ⊆ S → eProd S * permLift σ = eProd S)
+    {τ : Equiv.Perm (Fin n)} (hτ : τ.supportFinset ⊆ S) : eProd S * permLift τ = eProd S := by
+  refine perm_induction_on_support (P :=
+    fun σ ↦ σ.supportFinset ⊆ S → eProd S * permLift σ = eProd S)
     (fun _ ↦ by rw [permLift_one, mul_one]) (fun {a b σ'} hab ha hb hsub' ih hsub ↦ ?_) τ hτ
   calc eProd S * permLift (Equiv.swap a b * σ')
       = eProd S * permLift (Equiv.swap a b) := by
@@ -681,8 +688,8 @@ private lemma evalHom_injective (n : ℕ) : Function.Injective (evalHom n) := fu
     Finset.coe_injective (compl_injective ((hd S₁ σ₁).symm.trans (hq ▸ hd S₂ σ₂)))
   let τ : Equiv.Perm (Fin n) := σ₂⁻¹ * σ₁
   have hσ₁ : σ₁ = σ₂ * τ := by rw [← mul_assoc, mul_inv_cancel, one_mul]
-  have hsupp : τ.support ⊆ S₁ := fun x hx ↦ by
-    by_contra hxS; rw [Equiv.Perm.mem_support] at hx
+  have hsupp : τ.supportFinset ⊆ S₁ := fun x hx ↦ by
+    by_contra hxS; rw [Equiv.Perm.mem_supportFinset_iff] at hx
     have hval := congrArg (fun γ : SymmetricInverseMonoid n ↦ γ.toPEquiv x) hq
     simp only [map_mul, evalHom_eProd, evalHom_permLift] at hval
     have hm1 : σ₁ x ∈ (partialId ((S₁ : Set (Fin n))ᶜ) * ofPerm σ₁).toPEquiv x :=
@@ -695,12 +702,13 @@ private lemma evalHom_injective (n : ℕ) : Function.Injective (evalHom n) := fu
 private lemma evalHom_surjective (n : ℕ) : Function.Surjective (evalHom n) := fun α ↦ by
   classical
   have hbij : {x : Fin n // x ∈ α.dom} ≃ {y : Fin n // y ∈ α.ran} :=
-    Equiv.ofBijective (fun x ↦ ⟨(α.toPEquiv x.1).get x.2,
-        mem_ran_iff.mpr ⟨x.1, Option.mem_def.mpr (Option.some_get x.2).symm⟩⟩)
+    Equiv.ofBijective (fun x ↦ ⟨(α.toPEquiv x.val).get x.property,
+        mem_ran_iff.mpr ⟨x.val, Option.mem_def.mpr (Option.some_get x.property).symm⟩⟩)
       ⟨fun x y hxy ↦ Subtype.ext <| by
-        have hv : (α.toPEquiv x.1).get x.2 = (α.toPEquiv y.1).get y.2 := congrArg Subtype.val hxy
-        exact α.toPEquiv.inj (hv ▸ Option.mem_def.mpr (Option.some_get x.2).symm)
-          (Option.mem_def.mpr (Option.some_get y.2).symm), fun ⟨y, hy⟩ ↦
+        have hv : (α.toPEquiv x.val).get x.property = (α.toPEquiv y.val).get y.property :=
+          congrArg Subtype.val hxy
+        exact α.toPEquiv.inj (hv ▸ Option.mem_def.mpr (Option.some_get x.property).symm)
+          (Option.mem_def.mpr (Option.some_get y.property).symm), fun ⟨y, hy⟩ ↦
         let ⟨x, hx⟩ := mem_ran_iff.mp hy
         ⟨⟨x, mem_dom_iff.mpr ⟨y, hx⟩⟩,
           Subtype.ext (Option.some.inj ((Option.some_get _).trans hx))⟩⟩
@@ -710,16 +718,16 @@ private lemma evalHom_surjective (n : ℕ) : Function.Surjective (evalHom n) := 
     have := Fintype.card_subtype_compl (fun y ↦ y ∈ α.ran); omega
   let eCompl := Fintype.equivOfCardEq hcardCompl
   let f : Fin n → Fin n := fun x ↦
-    if hx : x ∈ α.dom then (α.toPEquiv x).get hx else (eCompl ⟨x, hx⟩).1
+    if hx : x ∈ α.dom then (α.toPEquiv x).get hx else (eCompl ⟨x, hx⟩).val
   have hinj : Function.Injective f := fun x y hxy ↦ by
     by_cases hx : x ∈ α.dom <;> by_cases hy : y ∈ α.dom <;>
       simp only [f, hx, hy, ↓reduceDIte] at hxy
     · exact α.toPEquiv.inj (hxy ▸ Option.mem_def.mpr (Option.some_get hx).symm)
         (Option.mem_def.mpr (Option.some_get hy).symm)
     · exact absurd (mem_ran_iff.mpr ⟨x, hxy ▸ Option.mem_def.mpr (Option.some_get hx).symm⟩)
-        (eCompl ⟨y, hy⟩).2
+        (eCompl ⟨y, hy⟩).property
     · exact absurd (mem_ran_iff.mpr ⟨y, hxy.symm ▸ Option.mem_def.mpr (Option.some_get hy).symm⟩)
-        (eCompl ⟨x, hx⟩).2
+        (eCompl ⟨x, hx⟩).property
     · exact congrArg Subtype.val (eCompl.injective (Subtype.ext hxy))
   let σ := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, rfl⟩)
   let S : Finset (Fin n) := Finset.univ.filter (· ∉ α.dom)
@@ -921,8 +929,8 @@ private lemma permP_comm_eP {n : ℕ} (hn : 1 ≤ n) {σ : Equiv.Perm (Fin n)}
             rw [hcomm_i, hs, permP_mul, permP_mul, permP_transposition]; simp only [mul_assoc]
   refine perm_induction_on_support (P := fun τ ↦ τ ⟨0, hn⟩ = ⟨0, hn⟩ → permP τ * eP = eP * permP τ)
     (fun _ ↦ by rw [permP_one, one_mul, mul_one]) (fun {a b τ} hab ha hb _ ih hf ↦ ?_) σ hfix
-  have ha0 : a ≠ ⟨0, hn⟩ := fun h ↦ Equiv.Perm.mem_support.mp ha (h ▸ hf)
-  have hb0 : b ≠ ⟨0, hn⟩ := fun h ↦ Equiv.Perm.mem_support.mp hb (h ▸ hf)
+  have ha0 : a ≠ ⟨0, hn⟩ := fun h ↦ Equiv.Perm.mem_supportFinset_iff.mp ha (h ▸ hf)
+  have hb0 : b ≠ ⟨0, hn⟩ := fun h ↦ Equiv.Perm.mem_supportFinset_iff.mp hb (h ▸ hf)
   have hsw : permP (Equiv.swap a b) * eP = eP * permP (Equiv.swap a b) := by
     rcases hab.lt_or_gt with h | h; · exact hswap ha0 hb0 h
     · rw [Equiv.swap_comm]; exact hswap hb0 ha0 h

@@ -115,6 +115,8 @@ closed endpoint `α ∈ Set.Ioc 0 1`:
   mappings*, Bull. Amer. Math. Soc. 73 (1967), 591--597, DOI `10.1090/s0002-9904-1967-11761-0`.
 - E. K. Ryu and W. Yin, *Large-Scale Convex Optimization*, Cambridge Univ. Press, 2022,
   DOI `10.1017/9781009160865`.
+* Hui Ouyang, *On the Stability of Krasnosel'ski\v{\i}-Mann Iterations*, arXiv:2203.04527 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

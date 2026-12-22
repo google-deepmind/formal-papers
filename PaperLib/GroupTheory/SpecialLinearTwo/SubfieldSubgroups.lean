@@ -34,6 +34,12 @@ Given a subgroup `H ≤ PSL(2, k)` of order `(p ^ m + 1) * d₀ * p ^ m` (`0 < m
 ## Main declarations
 
 * `Matrix.ProjectiveSpecialLinearGroup.exists_subfield_psl_or_pgl_of_parabolic_params`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -60,9 +66,9 @@ private lemma nat_gcd_two_pred_prime {p : ℕ} [hp : Fact p.Prime] :
     (p = 2 ∧ Nat.gcd 2 (p - 1) = 1) ∨ (p ≠ 2 ∧ 3 ≤ p ∧ Odd p ∧ Nat.gcd 2 (p - 1) = 2) := by
   rcases eq_or_ne p 2 with rfl | hp2
   · exact Or.inl ⟨rfl, by decide⟩
-  · have hodd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp2)
+  · have hodd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp2)
     have ⟨r, hr⟩ := hodd
-    have hp3 : 3 ≤ p := by have := hp.1.two_le; omega
+    have hp3 : 3 ≤ p := by have := hp.out.two_le; omega
     exact Or.inr ⟨hp2, hp3, hodd, Nat.gcd_eq_left ⟨r, by omega⟩⟩
 
 private lemma dvd_exp_of_half_pow_sub_one_dvd {p m s d₀ : ℕ} [hp : Fact p.Prime]
@@ -129,7 +135,7 @@ private lemma dvd_exp_of_half_pow_sub_one_dvd {p m s d₀ : ℕ} [hp : Fact p.Pr
 private def subfieldFixedByPowAny (k : Type*) [Field k] (p m : ℕ) [hp : Fact p.Prime]
     [CharP k p] : Subfield k where
   carrier := { x : k | x ^ (p ^ m) = x }
-  zero_mem' := zero_pow (pow_ne_zero m hp.1.ne_zero)
+  zero_mem' := zero_pow (pow_ne_zero m hp.out.ne_zero)
   one_mem' := one_pow _
   add_mem' {a b} ha hb := by
     change a ^ (p ^ m) = a at ha
@@ -158,13 +164,13 @@ private lemma natCard_subfieldFixedByPowAny {k : Type*} [Field k] [Finite k] (p 
   classical
   let _ : Fintype k := Fintype.ofFinite k
   set Q := p ^ m
-  have hQ_gt1 : 1 < Q := one_lt_pow₀ hp.1.one_lt hm.ne'
+  have hQ_gt1 : 1 < Q := one_lt_pow₀ hp.out.one_lt hm.ne'
   have hle : Nat.card (subfieldFixedByPowAny k p m) ≤ Q := by
     let P : Polynomial k := Polynomial.X ^ Q - Polynomial.X
     have hP_ne : P ≠ 0 := fun h0 ↦ by
       have hdeg := congrArg (fun f : Polynomial k ↦ f.coeff Q) h0
       simp only [P, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self, Polynomial.coeff_X,
-        Polynomial.coeff_zero, hQ_gt1.ne, ↓reduceIte, sub_zero] at hdeg
+        Polynomial.coeff_zero, hQ_gt1.ne', ↓reduceIte, sub_zero] at hdeg
       exact one_ne_zero hdeg
     have hP_deg : P.natDegree ≤ Q := by
       refine le_trans (Polynomial.natDegree_sub_le _ _) ?_
@@ -188,8 +194,8 @@ private lemma natCard_subfieldFixedByPowAny {k : Type*} [Field k] [Finite k] (p 
       induction r with
       | zero => simp
       | succ r ih =>
-        have h1 : 1 ≤ p ^ (m * r) := Nat.one_le_pow _ p hp.1.pos
-        have hpm1 : 1 ≤ p ^ m := Nat.one_le_pow _ p hp.1.pos
+        have h1 : 1 ≤ p ^ (m * r) := Nat.one_le_pow _ p hp.out.pos
+        have hpm1 : 1 ≤ p ^ m := Nat.one_le_pow _ p hp.out.pos
         have h12 : 1 ≤ p ^ (m * r) * p ^ m := Nat.mul_pos h1 hpm1
         have hsplit : p ^ (m * (r + 1)) - 1 = p ^ (m * r) * (Q - 1) + (p ^ (m * r) - 1) := by
           rw [Nat.mul_add, Nat.mul_one, pow_add]; dsimp only [Q]; zify [h1, hpm1, h12]; ring
@@ -211,10 +217,10 @@ private lemma natCard_subfieldFixedByPowAny {k : Type*} [Field k] [Finite k] (p 
     have hcard_H : Nat.card H = Q - 1 := by rw [Nat.card_zpowers, hord_u]
     let f : Option H → subfieldFixedByPowAny k p m
       | Option.none => ⟨0, zero_mem _⟩
-      | Option.some x => ⟨(x.1 : k), by
-          change ((x.1 : kˣ) : k) ^ Q = (x.1 : k)
-          have hpow1 : x.1 ^ (Q - 1) = 1 := by
-            have hx_ord : orderOf x.1 ∣ Q - 1 := by
+      | Option.some x => ⟨(x.val : k), by
+          change ((x.val : kˣ) : k) ^ Q = (x.val : k)
+          have hpow1 : x.val ^ (Q - 1) = 1 := by
+            have hx_ord : orderOf x.val ∣ Q - 1 := by
               rw [← hcard_H, Nat.card_eq_fintype_card]
               simpa [Subgroup.orderOf_coe] using (orderOf_dvd_card (x := x))
             exact orderOf_dvd_iff_pow_eq_one.mp hx_ord
@@ -223,8 +229,8 @@ private lemma natCard_subfieldFixedByPowAny {k : Type*} [Field k] [Finite k] (p 
     have hf_inj : Function.Injective f := by
       rintro (⟨⟩ | x) (⟨⟩ | y) h
       · rfl
-      · exact (y.1.ne_zero (congrArg Subtype.val h).symm).elim
-      · exact (x.1.ne_zero (congrArg Subtype.val h)).elim
+      · exact (y.val.ne_zero (congrArg Subtype.val h).symm).elim
+      · exact (x.val.ne_zero (congrArg Subtype.val h)).elim
       · congr 1; apply Subtype.ext; apply Units.ext; exact congrArg Subtype.val h
     have hle_opt := Nat.card_le_card_of_injective f hf_inj
     have hopt : Nat.card (Option H) = Q := by
@@ -337,7 +343,7 @@ private lemma exists_conj_upperTrans_card {k : Type*} [Field k] [Finite k] [Deci
     rw [show τ = (τSL : PSL(2, k)) from rfl, OnePoint.pslMk_smul, hτ_toGL]; exact hτinf
   have hP₁_nt : Nontrivial P₁ := by
     rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, hQ₁]
-    exact Nat.one_lt_pow hm.ne' hp.1.one_lt
+    exact Nat.one_lt_pow hm.ne' hp.out.one_lt
   obtain ⟨⟨g₁, hg₁⟩, hg₁_ne1⟩ := exists_ne (1 : P₁)
   have hg₁_ne : (g₁ : PSL(2, k)) ≠ 1 := fun h ↦ hg₁_ne1 (Subtype.ext (Subtype.ext h))
   have hg₁_prop := hx₁ g₁ hg₁ hg₁_ne
@@ -395,22 +401,22 @@ private lemma exists_conj_upperTrans_card {k : Type*} [Field k] [Finite k] [Deci
   let A : AddSubgroup k := upperTransAddSubgroup H₁
   have h1_mem_A : (1 : k) ∈ A := by
     change upperRightHom 1 ∈ H₁
-    have hmem : e g₁.1 ∈ H₁ := Subgroup.mem_map_of_mem _ g₁.2
-    have heq1 : e g₁.1 = upperRightHom 1 := by
+    have hmem : e g₁.val ∈ H₁ := Subgroup.mem_map_of_mem _ g₁.property
+    have heq1 : e g₁.val = upperRightHom 1 := by
       simp only [e, conjPslEquiv, MulEquiv.trans_apply, MulAut.conj_apply, inv_inv]
       rw [ha₀_eq, hD_u, inv_mul_cancel₀ ha₀]
     rwa [← heq1]
   have hA_card : Nat.card A = Q := by
     have hge : Q ≤ Nat.card A := by
-      have hP₁_to_A : ∀ g : P₁, ∃ a : k, e g.1.1 = upperRightHom a := fun g ↦ by
-        by_cases hg1 : (g.1 : PSL(2, k)) = 1
+      have hP₁_to_A : ∀ g : P₁, ∃ a : k, e g.val.val = upperRightHom a := fun g ↦ by
+        by_cases hg1 : (g.val : PSL(2, k)) = 1
         · exact ⟨0, by rw [hg1, map_one, AddChar.map_zero_eq_one]⟩
-        · have hpr := hx₁ g.1 g.2 hg1
-          have hne : τ⁻¹ * g.1.1 * τ ≠ 1 := fun h ↦ hg1 <| by
-            calc g.1.1 = τ * (τ⁻¹ * g.1.1 * τ) * τ⁻¹ := by group
+        · have hpr := hx₁ g.val g.property hg1
+          have hne : τ⁻¹ * g.val.val * τ ≠ 1 := fun h ↦ hg1 <| by
+            calc g.val.val = τ * (τ⁻¹ * g.val.val * τ) * τ⁻¹ := by group
               _ = 1 := by rw [h]; group
-          have hpow : (τ⁻¹ * g.1.1 * τ) ^ p = 1 := by rw [inv_conj_pow, hpr.1]; group
-          have hinf : (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ := by
+          have hpow : (τ⁻¹ * g.val.val * τ) ^ p = 1 := by rw [inv_conj_pow, hpr.1]; group
+          have hinf : (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ := by
             rw [mul_smul, mul_smul, hτ_inf, hpr.2, ← hτ_inf, inv_smul_smul]
           obtain ⟨c, _, hc⟩ := exists_upperRightHom_of_pow_char_eq_one p hne hpow hinf
           refine ⟨a₀⁻¹ * c, ?_⟩
@@ -419,7 +425,7 @@ private lemma exists_conj_upperTrans_card {k : Type*} [Field k] [Finite k] [Deci
       choose aFun haFun using hP₁_to_A
       let fA : P₁ → A := fun g ↦ ⟨aFun g, by
         change upperRightHom (aFun g) ∈ H₁
-        rw [← haFun g]; exact Subgroup.mem_map_of_mem _ g.1.2⟩
+        rw [← haFun g]; exact Subgroup.mem_map_of_mem _ g.val.property⟩
       have hfA_inj : Function.Injective fA := fun x y hxy ↦ by
         have ha_eq : aFun x = aFun y := congrArg Subtype.val hxy
         exact Subtype.ext (Subtype.ext (e.injective (by rw [haFun x, haFun y, ha_eq])))
@@ -431,7 +437,7 @@ private lemma exists_conj_upperTrans_card {k : Type*} [Field k] [Finite k] [Deci
       have hHU_p : IsPGroup p HU :=
         hU_p.of_injective (Subgroup.inclusion inf_le_right) (Subgroup.inclusion_injective _)
       have hA_eq_HU : Nat.card A = Nat.card HU := Nat.card_congr <| Equiv.ofBijective
-        (fun a : A ↦ ⟨upperRightHom a.1, ⟨a.2, mem_upperUnipotent_iff.mpr ⟨a.1, rfl⟩⟩⟩)
+        (fun a : A ↦ ⟨upperRightHom a.val, ⟨a.property, mem_upperUnipotent_iff.mpr ⟨a.val, rfl⟩⟩⟩)
         ⟨fun _ _ h ↦ Subtype.ext (upperRightHom_injective (congrArg Subtype.val h)),
          fun ⟨g, hgH, hgU⟩ ↦ by
           obtain ⟨a, rfl⟩ := mem_upperUnipotent_iff.mp hgU; exact ⟨⟨a, hgH⟩, rfl⟩⟩
@@ -444,17 +450,17 @@ private lemma exists_conj_upperTrans_card {k : Type*} [Field k] [Finite k] [Deci
         have hK_eq : Nat.card (HU.subgroupOf H₁) = Nat.card HU :=
           Nat.card_congr (Subgroup.subgroupOfEquivOfLe (inf_le_left : HU ≤ H₁)).toEquiv
         rw [← hK_eq]; exact Subgroup.card_subgroup_dvd_card _
-      have hcop_Q1 : Nat.Coprime p (Q + 1) := (hp.1.coprime_iff_not_dvd).mpr fun hd ↦
-        hp.1.not_dvd_one ((Nat.dvd_add_right (dvd_pow_self p hm.ne')).mp hd)
-      have hcop_d₀ : Nat.Coprime p d₀ := (hp.1.coprime_iff_not_dvd).mpr fun hd ↦ by
+      have hcop_Q1 : Nat.Coprime p (Q + 1) := (hp.out.coprime_iff_not_dvd).mpr fun hd ↦
+        hp.out.not_dvd_one ((Nat.dvd_add_right (dvd_pow_self p hm.ne')).mp hd)
+      have hcop_d₀ : Nat.Coprime p d₀ := (hp.out.coprime_iff_not_dvd).mpr fun hd ↦ by
         have hd_Q1 : d₀ ∣ Q - 1 := by
           rcases hd₀_eq with h | h <;> [exact ⟨2, by omega⟩; exact ⟨1, by omega⟩]
-        have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.1.pos
+        have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.out.pos
         have hsub : Q - (Q - 1) = 1 := Nat.sub_sub_self hQ_ge
-        exact hp.1.not_dvd_one (hsub ▸ Nat.dvd_sub (dvd_pow_self p hm.ne') (dvd_trans hd hd_Q1))
+        exact hp.out.not_dvd_one (hsub ▸ Nat.dvd_sub (dvd_pow_self p hm.ne') (dvd_trans hd hd_Q1))
       have hdvd_Q : p ^ r ∣ Q :=
         ((hcop_Q1.mul_right hcop_d₀).pow_left r).dvd_of_dvd_mul_left hdvd_H₁
-      rw [hA_eq_HU, hr]; exact Nat.le_of_dvd (pow_pos hp.1.pos m) hdvd_Q
+      rw [hA_eq_HU, hr]; exact Nat.le_of_dvd (pow_pos hp.out.pos m) hdvd_Q
     exact le_antisymm hle hge
   exact ⟨τSL, a₀, D, hτ_0, hτ_inf, hD_inf, hD_zero, hD_l, h1_mem_A, hA_card⟩
 
@@ -480,7 +486,7 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
       (Nat.card (MulAction.stabilizer
         (MulAction.stabilizer H₁ (∞ : OnePoint k)) ((0 : k) : OnePoint k)) = d₀) ∧
       (∀ g : MulAction.stabilizer (MulAction.stabilizer H₁ (∞ : OnePoint k)) ((0 : k) : OnePoint k),
-        ∃ u : k₀ˣ, g.1.1.1 * upperRightHom 1 * g.1.1.1⁻¹ = upperRightHom (u : k)) := by
+        ∃ u : k₀ˣ, g.val.val.val * upperRightHom 1 * g.val.val.val⁻¹ = upperRightHom (u : k)) := by
   classical
   let _ : Fintype k := Fintype.ofFinite k
   let _ : Fintype H := Fintype.ofFinite H
@@ -540,14 +546,14 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
     rw [← hN_card]
     have h1 : D • (τ⁻¹ • x₁) = ∞ := by rw [← hτ_inf, inv_smul_smul, hD_inf]
     refine (Nat.card_congr (Equiv.ofBijective
-      (fun x : MulAction.stabilizer H x₁ ↦ (⟨eH x.1, by
-        change e x.1.1 • (∞ : OnePoint k) = ∞
-        have hx : (x.1 : PSL(2, k)) • x₁ = x₁ := x.2
+      (fun x : MulAction.stabilizer H x₁ ↦ (⟨eH x.val, by
+        change e x.val.val • (∞ : OnePoint k) = ∞
+        have hx : (x.val : PSL(2, k)) • x₁ = x₁ := x.property
         rw [← h1, he_smul, hx]⟩ : N₁))
       ⟨fun _ _ h ↦ Subtype.ext (eH.injective (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
         refine ⟨⟨eH.symm y, ?_⟩, Subtype.ext (eH.apply_symm_apply y)⟩
-        have h2 := he_smul (eH.symm y).1 x₁
-        have h3 : e (eH.symm y).1 = y.1 := congrArg Subtype.val (eH.apply_symm_apply y)
+        have h2 := he_smul (eH.symm y).val x₁
+        have h3 : e (eH.symm y).val = y.val := congrArg Subtype.val (eH.apply_symm_apply y)
         have hy' : (y : PSL(2, k)) • (∞ : OnePoint k) = ∞ := hy
         rw [h1, h3, hy'] at h2
         exact (MulAction.injective τ⁻¹) ((MulAction.injective D) (h2.symm.trans h1.symm))⟩)).symm
@@ -575,12 +581,12 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
     have hos := MulAction.card_orbit_mul_card_stabilizer_eq_card_group N₁ ((0 : k) : OnePoint k)
     rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
       hN₁_orb0_card, hN₁_card] at hos
-    exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.1.pos m) (hos.trans (mul_comm d₀ Q))
+    exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.out.pos m) (hos.trans (mul_comm d₀ Q))
   have hT_conj_u : ∀ g : T, ∃ u : kˣ,
-      (g.1.1.1 : PSL(2, k)) * upperRightHom 1 * (g.1.1.1 : PSL(2, k))⁻¹ =
+      (g.val.val.val : PSL(2, k)) * upperRightHom 1 * (g.val.val.val : PSL(2, k))⁻¹ =
         upperRightHom (u : k) := fun g ↦ by
-    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective (g.1.1.1 : PSL(2, k))
-    have hinf : (M : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM]; exact g.1.2
+    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective (g.val.val.val : PSL(2, k))
+    have hinf : (M : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM]; exact g.val.property
     rw [mk_smul_infty_eq_infty_iff] at hinf
     have hdet := M.det_coe; rw [Matrix.det_fin_two, hinf, mul_zero, sub_zero] at hdet
     have ha0 : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
@@ -590,13 +596,14 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
   have hφT_mul : ∀ g₁ g₂ : T, φT (g₁ * g₂) = φT g₁ * φT g₂ := fun g₁ g₂ ↦ by
     apply Units.ext; apply upperRightHom_injective
     have h1 := hφT (g₁ * g₂)
-    have h1' : (g₁.1.1.1 : PSL(2, k)) * ((g₂.1.1.1 : PSL(2, k)) * upperRightHom 1 *
-        (g₂.1.1.1 : PSL(2, k))⁻¹) * (g₁.1.1.1 : PSL(2, k))⁻¹ =
+    have h1' : (g₁.val.val.val : PSL(2, k)) * ((g₂.val.val.val : PSL(2, k)) * upperRightHom 1 *
+        (g₂.val.val.val : PSL(2, k))⁻¹) * (g₁.val.val.val : PSL(2, k))⁻¹ =
         upperRightHom ((φT (g₁ * g₂) : kˣ) : k) := by
-      rw [← h1]; change _ = (g₁.1.1.1 * g₂.1.1.1) * _ * (g₁.1.1.1 * g₂.1.1.1)⁻¹; group
+      rw [← h1]; change _ =
+          (g₁.val.val.val * g₂.val.val.val) * _ * (g₁.val.val.val * g₂.val.val.val)⁻¹; group
     rw [hφT g₂] at h1'
-    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective (g₁.1.1.1 : PSL(2, k))
-    have hinf₁ : (M₁ : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM₁]; exact g₁.1.2
+    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective (g₁.val.val.val : PSL(2, k))
+    have hinf₁ : (M₁ : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM₁]; exact g₁.val.property
     rw [mk_smul_infty_eq_infty_iff] at hinf₁
     have hg₁_1 := hφT g₁
     rw [← hM₁, diag_upper_conj_upperRight hinf₁ 1, mul_one] at hg₁_1
@@ -610,17 +617,17 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
       map_mul' := hφT_mul }
   have hφHom_inj : Function.Injective φHom := by
     rw [injective_iff_map_eq_one]; intro g hg
-    have h1 : (g.1.1.1 : PSL(2, k)) * upperRightHom 1 * (g.1.1.1 : PSL(2, k))⁻¹ =
+    have h1 : (g.val.val.val : PSL(2, k)) * upperRightHom 1 * (g.val.val.val : PSL(2, k))⁻¹ =
         upperRightHom 1 := by rw [hφT g]; change upperRightHom (φHom g : k) = _; rw [hg]; rfl
-    have hU_mem : g.1.1.1 ∈ upperUnipotent k :=
-      Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one g.1.2
+    have hU_mem : g.val.val.val ∈ upperUnipotent k :=
+      Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one g.val.property
         ⟨1, one_ne_zero, h1⟩
     obtain ⟨c, hc⟩ := mem_upperUnipotent_iff.mp hU_mem
     have hfix0 : upperRightHom c • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
-      rw [hc]; exact g.2
+      rw [hc]; exact g.property
     simp only [upperRightHom_smul_coe, zero_add, OnePoint.coe_eq_coe] at hfix0
     apply Subtype.ext; apply Subtype.ext; apply Subtype.ext
-    change g.1.1.1 = 1; rw [← hc, hfix0, AddChar.map_zero_eq_one]
+    change g.val.val.val = 1; rw [← hc, hfix0, AddChar.map_zero_eq_one]
   have hd₀_dvd_k : d₀ ∣ p ^ s - 1 := by
     have hcr : Nat.card φHom.range = d₀ :=
       (Nat.card_congr (mulEquivRangeOfInjective φHom hφHom_inj).toEquiv).symm.trans hT_card
@@ -641,7 +648,7 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
     obtain ⟨c, hc⟩ := hd₀_dvd_Q1
     have hpow_Q1 : (φT g) ^ (Q - 1) = 1 := by
       change (φHom g) ^ (Q - 1) = 1; rw [hc, pow_mul, hpow_d, one_pow]
-    have hQ1 : Q = (Q - 1) + 1 := (Nat.sub_add_cancel (Nat.one_le_pow m p hp.1.pos)).symm
+    have hQ1 : Q = (Q - 1) + 1 := (Nat.sub_add_cancel (Nat.one_le_pow m p hp.out.pos)).symm
     rw [hQ1, pow_succ, ← Units.val_pow_eq_pow_val, hpow_Q1, Units.val_one, one_mul]
   have hA_eq_k₀ : ∀ x : k, x ∈ A ↔ x ∈ k₀ := by
     let AK : AddSubgroup A := (A ⊓ k₀.toAddSubgroup).addSubgroupOf A
@@ -652,14 +659,15 @@ private lemma exists_subfield_eq_upperTrans {k : Type*} [Field k] [Finite k] [De
           have hmemA : (φT g : k) ∈ A := by
             change upperRightHom (φT g : k) ∈ H₁
             rw [← hφT g]
-            exact H₁.mul_mem (H₁.mul_mem g.1.1.2 h1_mem_A) (H₁.inv_mem g.1.1.2)
+            exact H₁.mul_mem (H₁.mul_mem g.val.val.property h1_mem_A)
+                (H₁.inv_mem g.val.val.property)
           ⟨⟨(φT g : k), hmemA⟩, ⟨hmemA, hφT_mem_k₀ g⟩⟩
       have hf_inj : Function.Injective f := by
         rintro (⟨⟩ | g₁) (⟨⟩ | g₂) h
         · rfl
-        · exact ((φT g₂).ne_zero (congrArg (fun x : AK ↦ x.1.1) h).symm).elim
-        · exact ((φT g₁).ne_zero (congrArg (fun x : AK ↦ x.1.1) h)).elim
-        · congr 1; exact hφHom_inj (Units.ext (congrArg (fun x : AK ↦ x.1.1) h))
+        · exact ((φT g₂).ne_zero (congrArg (fun x : AK ↦ x.val.val) h).symm).elim
+        · exact ((φT g₁).ne_zero (congrArg (fun x : AK ↦ x.val.val) h)).elim
+        · congr 1; exact hφHom_inj (Units.ext (congrArg (fun x : AK ↦ x.val.val) h))
       have hle := Nat.card_le_card_of_injective f hf_inj
       rwa [Nat.card_eq_fintype_card (α := Option T), Fintype.card_option,
         ← Nat.card_eq_fintype_card, hT_card] at hle
@@ -726,29 +734,30 @@ private lemma lowerTrans_mem_of_sylow_zero {k : Type*} [Field k] [Finite k] [Dec
           | 0, 0 => 0 | 0, 1 => -1 | 1, 0 => 1 | 1, 1 => 0 := by
       rw [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
       ext i j; fin_cases i <;> fin_cases j <;> simp [w₁]
-    have hP₂_to_B : ∀ g : P₂, ∃ b : k, e g.1.1 =
+    have hP₂_to_B : ∀ g : P₂, ∃ b : k, e g.val.val =
         (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) b : PSL(2, k)) := fun g ↦ by
-      by_cases hg1 : (g.1 : PSL(2, k)) = 1
+      by_cases hg1 : (g.val : PSL(2, k)) = 1
       · exact ⟨0, by rw [hg1, map_one]; simp [Matrix.SpecialLinearGroup.transvection_coeff_zero]⟩
-      · have hpr := hx₂ g.1 g.2 hg1
-        have hfix0 : (τ⁻¹ * g.1.1 * τ) • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
+      · have hpr := hx₂ g.val g.property hg1
+        have hfix0 : (τ⁻¹ * g.val.val * τ) • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
           rw [mul_smul, mul_smul, hτ_0, hpr.2, ← hτ_0, inv_smul_smul]
-        set γ : PSL(2, k) := (w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.1.1 * τ) * (w₁ : PSL(2, k))
+        set γ : PSL(2, k) := (w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.val.val * τ) * (w₁ : PSL(2, k))
         have hγ_ne : γ ≠ 1 := fun h ↦ hg1 <| by
-          have h1 : τ⁻¹ * g.1.1 * τ = 1 := by
-            calc τ⁻¹ * g.1.1 * τ = (w₁ : PSL(2, k)) * γ * (w₁ : PSL(2, k))⁻¹ := by
+          have h1 : τ⁻¹ * g.val.val * τ = 1 := by
+            calc τ⁻¹ * g.val.val * τ = (w₁ : PSL(2, k)) * γ * (w₁ : PSL(2, k))⁻¹ := by
                   dsimp only [γ]; group
               _ = 1 := by rw [h]; group
-          calc g.1.1 = τ * (τ⁻¹ * g.1.1 * τ) * τ⁻¹ := by group
+          calc g.val.val = τ * (τ⁻¹ * g.val.val * τ) * τ⁻¹ := by group
             _ = 1 := by rw [h1]; group
         have hγ_pow : γ ^ p = 1 := by
           dsimp only [γ]; rw [inv_conj_pow, inv_conj_pow, hpr.1]; group
         have hγ_inf : γ • (∞ : OnePoint k) = ∞ := by
           dsimp only [γ]; rw [mul_smul, mul_smul, hw₁_smul, hfix0, ← hw₁_smul, inv_smul_smul]
         obtain ⟨c, _, hc⟩ := exists_upperRightHom_of_pow_char_eq_one p hγ_ne hγ_pow hγ_inf
-        have hτg_eq : τ⁻¹ * g.1.1 * τ =
+        have hτg_eq : τ⁻¹ * g.val.val * τ =
             (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) (-c) : PSL(2, k)) := by
-          have h1 : τ⁻¹ * g.1.1 * τ = (w₁ : PSL(2, k)) * upperRightHom c * (w₁ : PSL(2, k))⁻¹ := by
+          have h1 : τ⁻¹ * g.val.val * τ =
+              (w₁ : PSL(2, k)) * upperRightHom c * (w₁ : PSL(2, k))⁻¹ := by
             rw [← hc]; dsimp only [γ]; group
           rw [h1, upperRightHom_apply, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
             ← QuotientGroup.mk_mul]
@@ -764,7 +773,7 @@ private lemma lowerTrans_mem_of_sylow_zero {k : Type*} [Field k] [Finite k] [Dec
     let fB : P₂ → B := fun g ↦ ⟨bFun g, by
       change (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) (bFun g) :
         PSL(2, k)) ∈ H₁
-      rw [← hbFun g]; exact Subgroup.mem_map_of_mem _ g.1.2⟩
+      rw [← hbFun g]; exact Subgroup.mem_map_of_mem _ g.val.property⟩
     have hfB_inj : Function.Injective fB := fun x y hxy ↦ by
       have hb_eq : bFun x = bFun y := congrArg Subtype.val hxy
       exact Subtype.ext (Subtype.ext (e.injective (by rw [hbFun x, hbFun y, hb_eq])))
@@ -786,7 +795,7 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
       (MulAction.stabilizer H₁ (∞ : OnePoint k)) ((0 : k) : OnePoint k)) = p ^ m - 1)
     (hT_conj : ∀ g : MulAction.stabilizer
         (MulAction.stabilizer H₁ (∞ : OnePoint k)) ((0 : k) : OnePoint k),
-      ∃ u : k₀ˣ, g.1.1.1 * upperRightHom 1 * g.1.1.1⁻¹ = upperRightHom (u : k)) :
+      ∃ u : k₀ˣ, g.val.val.val * upperRightHom 1 * g.val.val.val⁻¹ = upperRightHom (u : k)) :
     Nonempty (H₁ ≃* PGL(2, k₀)) := by
   classical
   set Q := p ^ m
@@ -802,26 +811,31 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
   choose uT huT using hT_conj
   have huT_inj : Function.Injective uT := by
     intro g₁ g₂ hEq
-    have h1 : (g₁⁻¹ * g₂).1.1.1 * upperRightHom 1 * (g₁⁻¹ * g₂).1.1.1⁻¹ = upperRightHom 1 := by
+    have h1 : (g₁⁻¹ * g₂).val.val.val * upperRightHom 1 * (g₁⁻¹ * g₂).val.val.val⁻¹ =
+        upperRightHom 1 := by
       have hc₁ := huT g₁
       have hc₂ := huT g₂
       rw [hEq] at hc₁
-      have hmul : (g₁⁻¹ * g₂).1.1.1 = g₁.1.1.1⁻¹ * g₂.1.1.1 := rfl
+      have hmul : (g₁⁻¹ * g₂).val.val.val = g₁.val.val.val⁻¹ * g₂.val.val.val := rfl
       rw [hmul]
-      calc g₁.1.1.1⁻¹ * g₂.1.1.1 * upperRightHom 1 * (g₁.1.1.1⁻¹ * g₂.1.1.1)⁻¹
-          = g₁.1.1.1⁻¹ * (g₂.1.1.1 * upperRightHom 1 * g₂.1.1.1⁻¹) * g₁.1.1.1 := by group
-        _ = g₁.1.1.1⁻¹ * (g₁.1.1.1 * upperRightHom 1 * g₁.1.1.1⁻¹) * g₁.1.1.1 := by
+      calc g₁.val.val.val⁻¹ * g₂.val.val.val * upperRightHom 1 *
+          (g₁.val.val.val⁻¹ * g₂.val.val.val)⁻¹
+          = g₁.val.val.val⁻¹ *
+              (g₂.val.val.val * upperRightHom 1 * g₂.val.val.val⁻¹) * g₁.val.val.val := by group
+        _ = g₁.val.val.val⁻¹ *
+            (g₁.val.val.val * upperRightHom 1 * g₁.val.val.val⁻¹) * g₁.val.val.val := by
             rw [hc₂, ← hc₁]
         _ = upperRightHom 1 := by group
-    have hU : (g₁⁻¹ * g₂).1.1.1 ∈ upperUnipotent k :=
-      Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one (g₁⁻¹ * g₂).1.2
+    have hU : (g₁⁻¹ * g₂).val.val.val ∈ upperUnipotent k :=
+      Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one
+          (g₁⁻¹ * g₂).val.property
         ⟨1, one_ne_zero, h1⟩
     obtain ⟨c, hc⟩ := mem_upperUnipotent_iff.mp hU
     have hfix0 : upperRightHom c • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
-      rw [hc]; exact (g₁⁻¹ * g₂).2
+      rw [hc]; exact (g₁⁻¹ * g₂).property
     simp only [upperRightHom_smul_coe, zero_add, OnePoint.coe_eq_coe] at hfix0
     exact eq_of_inv_mul_eq_one <| Subtype.ext <| Subtype.ext <| Subtype.ext <| by
-      change (g₁⁻¹ * g₂).1.1.1 = 1; rw [← hc, hfix0, AddChar.map_zero_eq_one]
+      change (g₁⁻¹ * g₂).val.val.val = 1; rw [← hc, hfix0, AddChar.map_zero_eq_one]
   have huT_surj : Function.Surjective uT := by
     let _ : Fintype k₀ := Fintype.ofFinite k₀
     let _ : Fintype T := Fintype.ofFinite T
@@ -838,12 +852,12 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
     by_contra hall; push Not at hall; exact hnot_sq_surj fun u ↦ hall u
   obtain ⟨u₀, hu₀_nsq⟩ := hex_nonsq
   obtain ⟨t₀, ht₀_u⟩ := huT_surj u₀
-  have ht₀_not_in : t₀.1.1.1 ∉ ι₀.range := by
+  have ht₀_not_in : t₀.val.val.val ∉ ι₀.range := by
     rintro ⟨g₀, hg₀⟩
     obtain ⟨M₀, rfl⟩ := QuotientGroup.mk_surjective g₀
     rw [TauCeti.SpecialLinear.projectiveMap_mk] at hg₀
     have hM₀_inf : (Matrix.SpecialLinearGroup.map k₀.subtype M₀ : PSL(2, k)) •
-        (∞ : OnePoint k) = ∞ := hg₀ ▸ t₀.1.2
+        (∞ : OnePoint k) = ∞ := hg₀ ▸ t₀.val.property
     rw [mk_smul_infty_eq_infty_iff] at hM₀_inf
     have hM₀_10 : (M₀ : Matrix (Fin 2) (Fin 2) k₀) 1 0 = 0 := k₀.subtype_injective (by
       simpa [Matrix.SpecialLinearGroup.map_apply_coe] using hM₀_inf)
@@ -857,13 +871,13 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
       apply Units.ext; apply k₀.subtype_injective
       simpa [Matrix.SpecialLinearGroup.map_apply_coe] using hval
     exact hu₀_nsq _ hsq
-  have hgen_H₁ : ι₀.range ⊔ Subgroup.zpowers t₀.1.1.1 = H₁ := by
-    set K' := ι₀.range ⊔ Subgroup.zpowers t₀.1.1.1
-    have hK'_le : K' ≤ H₁ := sup_le hι₀_le (Subgroup.zpowers_le.mpr t₀.1.1.2)
+  have hgen_H₁ : ι₀.range ⊔ Subgroup.zpowers t₀.val.val.val = H₁ := by
+    set K' := ι₀.range ⊔ Subgroup.zpowers t₀.val.val.val
+    have hK'_le : K' ≤ H₁ := sup_le hι₀_le (Subgroup.zpowers_le.mpr t₀.val.val.property)
     have hlt : Nat.card ι₀.range < Nat.card K' := by
       have hne : ι₀.range.subgroupOf K' ≠ ⊤ := fun htop ↦
-        ht₀_not_in (show (⟨t₀.1.1.1,
-          (le_sup_right : Subgroup.zpowers t₀.1.1.1 ≤ K') (Subgroup.mem_zpowers _)⟩ : K') ∈
+        ht₀_not_in (show (⟨t₀.val.val.val,
+          (le_sup_right : Subgroup.zpowers t₀.val.val.val ≤ K') (Subgroup.mem_zpowers _)⟩ : K') ∈
             ι₀.range.subgroupOf K' by rw [htop]; trivial)
       have hidx_gt : 1 < (ι₀.range.subgroupOf K').index := by
         have h0 : (ι₀.range.subgroupOf K').index ≠ 0 := Subgroup.index_ne_zero_of_finite
@@ -879,7 +893,7 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
       exact Subgroup.card_subgroup_dvd_card _
     have hH₁_two : Nat.card H₁ = 2 * Nat.card ι₀.range := by
       rw [hpsl₀_card, hH₁_full]
-      have hQ_ge2 : 2 ≤ Q := le_trans hp.1.two_le (Nat.le_self_pow hm.ne' p)
+      have hQ_ge2 : 2 ≤ Q := le_trans hp.out.two_le (Nat.le_self_pow hm.ne' p)
       have hQsq : Q ^ 2 - 1 = (Q + 1) * (Q - 1) := by
         have h1 : 1 ≤ Q ^ 2 := Nat.one_le_pow 2 Q (by omega)
         zify [h1, (by omega : 1 ≤ Q)]; ring
@@ -899,19 +913,19 @@ private lemma mulEquiv_pgl_of_full_torus {k : Type*} [Field k] [Finite k] [Decid
     exact Subgroup.eq_of_le_of_card_ge hK'_le hc.le
   let j₀ : PGL(2, k₀) →* PGL(2, k) := Matrix.ProjGenLinGroup.map (n := Fin 2) k₀.subtype
   have hj₀_inj : Function.Injective j₀ := Matrix.ProjGenLinGroup.map_injective_of_field k₀.subtype
-  have ht₀_pgl : toPGL t₀.1.1.1 ∈ j₀.range := by
-    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective t₀.1.1.1
+  have ht₀_pgl : toPGL t₀.val.val.val ∈ j₀.range := by
+    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective t₀.val.val.val
     have hM10 : (M : Matrix (Fin 2) (Fin 2) k) 1 0 = 0 :=
-      (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ t₀.1.2)
+      (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ t₀.val.property)
     have hM01 : (M : Matrix (Fin 2) (Fin 2) k) 0 1 = 0 := by
-      have h0 := (mk_smul_zero_eq_coe_iff (A := M) (e := 0)).mp (hM.symm ▸ t₀.2)
+      have h0 := (mk_smul_zero_eq_coe_iff (A := M) (e := 0)).mp (hM.symm ▸ t₀.property)
       simpa using h0.2
     have hMdet := M.det_coe
     rw [Matrix.det_fin_two, hM10, mul_zero, sub_zero] at hMdet
     have ha_ne : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hMdet
     have hconj := huT t₀
     rw [ht₀_u, ← hM, diag_upper_conj_upperRight hM10 1, mul_one] at hconj
-    have ha_sq : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 = (u₀.1 : k) :=
+    have ha_sq : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 = (u₀.val : k) :=
       upperRightHom_injective hconj
     let A₀ : GL (Fin 2) k₀ := Matrix.GeneralLinearGroup.mkOfDetNeZero
       (Matrix.of fun i j : Fin 2 ↦ match i, j with
@@ -1029,12 +1043,12 @@ theorem exists_subfield_psl_or_pgl_of_parabolic_params {k : Type*} [Field k] [Fi
       rw [hmap_t]
       fin_cases i <;> fin_cases j
       · exact (hij rfl).elim
-      · rw [← upperRightHom_apply]; exact (hA_eq_k₀ t.1).mpr t.2
-      · exact hB_mem t.1 t.2
+      · rw [← upperRightHom_apply]; exact (hA_eq_k₀ t.val).mpr t.property
+      · exact hB_mem t.val t.property
       · exact (hij rfl).elim
     | hmul g₁ g₂ ih₁ ih₂ =>
       rw [map_mul, QuotientGroup.mk_mul]; exact H₁.mul_mem ih₁ ih₂
-  have hQ_ge2 : 2 ≤ Q := le_trans hp.1.two_le (Nat.le_self_pow hm.ne' p)
+  have hQ_ge2 : 2 ≤ Q := le_trans hp.out.two_le (Nat.le_self_pow hm.ne' p)
   have hQsq : Q ^ 2 - 1 = (Q + 1) * (Q - 1) := by
     have h1 : 1 ≤ Q ^ 2 := Nat.one_le_pow 2 Q (by omega)
     zify [h1, (by omega : 1 ≤ Q)]; ring

@@ -54,6 +54,8 @@ $(\eta - 3)$.
   1296–1303, `doi:10.1214/aoms/1177703285`.
 * P. J. Brockwell and R. A. Davis, *Time Series: Theory and Methods*, 2nd ed., Springer,
   New York, 1991, Theorem 7.2.2, `doi:10.1007/978-1-4419-0320-4`.
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -175,16 +177,16 @@ $i + 1$, and $0$ elsewhere. -/
 noncomputable def bartlettAutocorrJac (K : ℕ) (ρ : ℤ → ℝ) (γ₀ : ℝ) :
     Matrix (Fin K) (Fin (K + 1)) ℝ :=
   Matrix.of fun (i : Fin K) (j : Fin (K + 1)) ↦
-    if j.1 = 0 then -(γ₀⁻¹ * ρ ((i.1 : ℤ) + 1))
-    else if j.1 = i.1 + 1 then γ₀⁻¹
+    if j.val = 0 then -(γ₀⁻¹ * ρ ((i.val : ℤ) + 1))
+    else if j.val = i.val + 1 then γ₀⁻¹
     else 0
 
 /-- Definitional equality for `ProbabilityTheory.bartlettAutocorrJac`. -/
 theorem bartlettAutocorrJac_def (K : ℕ) (ρ : ℤ → ℝ) (γ₀ : ℝ) :
     bartlettAutocorrJac K ρ γ₀ =
       Matrix.of fun (i : Fin K) (j : Fin (K + 1)) ↦
-        if j.1 = 0 then -(γ₀⁻¹ * ρ ((i.1 : ℤ) + 1))
-        else if j.1 = i.1 + 1 then γ₀⁻¹
+        if j.val = 0 then -(γ₀⁻¹ * ρ ((i.val : ℤ) + 1))
+        else if j.val = i.val + 1 then γ₀⁻¹
         else 0 := by
   rfl
 
@@ -192,8 +194,8 @@ theorem bartlettAutocorrJac_def (K : ℕ) (ρ : ℤ → ℝ) (γ₀ : ℝ) :
 @[simp, grind =]
 theorem bartlettAutocorrJac_apply (K : ℕ) (ρ : ℤ → ℝ) (γ₀ : ℝ) (i : Fin K) (j : Fin (K + 1)) :
     bartlettAutocorrJac K ρ γ₀ i j =
-      if j.1 = 0 then -(γ₀⁻¹ * ρ ((i.1 : ℤ) + 1))
-      else if j.1 = i.1 + 1 then γ₀⁻¹
+      if j.val = 0 then -(γ₀⁻¹ * ρ ((i.val : ℤ) + 1))
+      else if j.val = i.val + 1 then γ₀⁻¹
       else 0 := by
   rfl
 
@@ -314,46 +316,48 @@ theorem bartlettAutocorrJac_mul_bartlettAutocovCovMatrix {γ ρ : ℤ → ℝ}
   let J := bartlettAutocorrJac K ρ (γ 0)
   let V := bartlettAutocovCovMatrix K γ η
   have hV_eq (a b : Fin (K + 1)) :
-      V a b = (η - 3) * γ (a.1 : ℤ) * γ (b.1 : ℤ) +
-        (γ 0) ^ 2 * bartlettAutocorrSum ρ (a.1 : ℤ) (b.1 : ℤ) := by
+      V a b = (η - 3) * γ (a.val : ℤ) * γ (b.val : ℤ) +
+        (γ 0) ^ 2 * bartlettAutocorrSum ρ (a.val : ℤ) (b.val : ℤ) := by
     dsimp only [V, bartlettAutocorrSum]
     rw [bartlettAutocovCovMatrix_apply]
-    have heq : (fun r : ℤ ↦ γ r * γ (r - (a.1 : ℤ) + (b.1 : ℤ)) +
-          γ (r + (b.1 : ℤ)) * γ (r - (a.1 : ℤ))) =
-        fun r ↦ (γ 0) ^ 2 * (ρ r * ρ (r - (a.1 : ℤ) + (b.1 : ℤ)) +
-          ρ (r + (b.1 : ℤ)) * ρ (r - (a.1 : ℤ))) := by
+    have heq : (fun r : ℤ ↦ γ r * γ (r - (a.val : ℤ) + (b.val : ℤ)) +
+          γ (r + (b.val : ℤ)) * γ (r - (a.val : ℤ))) =
+        fun r ↦ (γ 0) ^ 2 * (ρ r * ρ (r - (a.val : ℤ) + (b.val : ℤ)) +
+          ρ (r + (b.val : ℤ)) * ρ (r - (a.val : ℤ))) := by
       ext r
       have hγu (u : ℤ) : γ u = γ 0 * ρ u := by rw [hρ u, mul_div_cancel₀ _ hγ₀]
-      rw [hγu r, hγu (r - (a.1 : ℤ) + (b.1 : ℤ)), hγu (r + (b.1 : ℤ)), hγu (r - (a.1 : ℤ))]; ring
+      rw [hγu r, hγu (r - (a.val : ℤ) + (b.val : ℤ)),
+        hγu (r + (b.val : ℤ)), hγu (r - (a.val : ℤ))]
+      ring
     rw [heq, tsum_mul_left]
   -- Step 2: Expand `(J * V * Jᵀ) i j`, canceling `(η - 3)` identically.
   have hJV (i : Fin K) (b : Fin (K + 1)) :
-      (J * V) i b = -(γ 0)⁻¹ * ρ ((i.1 : ℤ) + 1) * V 0 b + (γ 0)⁻¹ * V i.succ b := by
+      (J * V) i b = -(γ 0)⁻¹ * ρ ((i.val : ℤ) + 1) * V 0 b + (γ 0)⁻¹ * V i.succ b := by
     rw [Matrix.mul_apply, Fin.sum_univ_succ]
     simp only [J, bartlettAutocorrJac_apply, Fin.val_zero, ↓reduceIte, Fin.val_succ,
       Nat.succ_ne_zero, add_left_inj]
-    have hsum : (∑ x : Fin K, (if x.1 = i.1 then (γ 0)⁻¹ else 0) * V x.succ b) =
+    have hsum : (∑ x : Fin K, (if x.val = i.val then (γ 0)⁻¹ else 0) * V x.succ b) =
         (γ 0)⁻¹ * V i.succ b := by
       rw [Finset.sum_eq_single i]
       · simp
-      · intro x _ hx; simp [show x.1 ≠ i.1 from fun h ↦ hx (Fin.ext h)]
+      · intro x _ hx; simp [show x.val ≠ i.val from fun h ↦ hx (Fin.ext h)]
       · intro hm; exact absurd (Finset.mem_univ i) hm
     rw [hsum]; ring
   ext i j
   have hJVJ :
       (J * V * J.transpose) i j =
-        -(γ 0)⁻¹ * ρ ((j.1 : ℤ) + 1) * (J * V) i 0 + (γ 0)⁻¹ * (J * V) i j.succ := by
+        -(γ 0)⁻¹ * ρ ((j.val : ℤ) + 1) * (J * V) i 0 + (γ 0)⁻¹ * (J * V) i j.succ := by
     rw [Matrix.mul_apply, Fin.sum_univ_succ]
     simp only [Matrix.transpose_apply, J, bartlettAutocorrJac_apply, Fin.val_zero, ↓reduceIte,
       Fin.val_succ, Nat.succ_ne_zero, add_left_inj]
-    have hsum : (∑ x : Fin K, (J * V) i x.succ * if x.1 = j.1 then (γ 0)⁻¹ else 0) =
+    have hsum : (∑ x : Fin K, (J * V) i x.succ * if x.val = j.val then (γ 0)⁻¹ else 0) =
         (γ 0)⁻¹ * (J * V) i j.succ := by
       rw [Finset.sum_eq_single j]
       · simp [mul_comm]
-      · intro x _ hx; simp [show x.1 ≠ j.1 from fun h ↦ hx (Fin.ext h)]
+      · intro x _ hx; simp [show x.val ≠ j.val from fun h ↦ hx (Fin.ext h)]
       · intro hm; exact absurd (Finset.mem_univ j) hm
     rw [hsum]; ring
-  let i₁ : ℤ := (i.1 : ℤ) + 1; let j₁ : ℤ := (j.1 : ℤ) + 1
+  let i₁ : ℤ := (i.val : ℤ) + 1; let j₁ : ℤ := (j.val : ℤ) + 1
   have hcomb :
       (J * V * J.transpose) i j =
         ρ i₁ * ρ j₁ * bartlettAutocorrSum ρ 0 0 - ρ i₁ * bartlettAutocorrSum ρ 0 j₁ -
@@ -437,8 +441,8 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
         autocovariance (causalLinearProcess ψ Z) μ 0))) P') :
     TendstoInDistribution
       (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin K ↦
-        linearSampleAutocorr (causalLinearProcess ψ Z) N (i.1 + 1) ω -
-          autocovariance (causalLinearProcess ψ Z) μ ((i.1 : ℤ) + 1) /
+        linearSampleAutocorr (causalLinearProcess ψ Z) N (i.val + 1) ω -
+          autocovariance (causalLinearProcess ψ Z) μ ((i.val : ℤ) + 1) /
             autocovariance (causalLinearProcess ψ Z) μ 0)
       atTop W (fun _ ↦ μ) P' := by
   -- Step 1: Assemble the white-noise hypothesis, autocovariance CLT, and Jacobian congruence.
@@ -456,20 +460,21 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
       (fun _ ↦ rfl) (summable_sq_autocovariance_causalLinearProcess hWN hψ) K η
   have hclt_cov : TendstoInDistribution
       (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-        linearSampleAutocov X N i.1 ω - γ (i.1 : ℤ))
+        linearSampleAutocov X N i.val ω - γ (i.val : ℤ))
       atTop (id : EuclideanSpace ℝ (Fin (K + 1)) → _) (fun _ ↦ μ) (multivariateGaussian 0 V) :=
     tendstoInDistribution_sqrt_mul_linearSampleAutocov hZ_indep hZ_ident hZ_mean hZ_var hZ_mem4
       hη hψ HasLaw.id
   -- Step 2: Differentiate the autocorrelation quotient map `g` at `θ` with Jacobian `J`.
   let Y : ℕ → Ω → EuclideanSpace ℝ (Fin (K + 1)) := fun N ω ↦
-    WithLp.toLp 2 fun i : Fin (K + 1) ↦ linearSampleAutocov X N i.1 ω
-  let θ : EuclideanSpace ℝ (Fin (K + 1)) := WithLp.toLp 2 fun i : Fin (K + 1) ↦ γ (i.1 : ℤ)
+    WithLp.toLp 2 fun i : Fin (K + 1) ↦ linearSampleAutocov X N i.val ω
+  let θ : EuclideanSpace ℝ (Fin (K + 1)) :=
+    WithLp.toLp 2 fun i : Fin (K + 1) ↦ γ (i.val : ℤ)
   let g : EuclideanSpace ℝ (Fin (K + 1)) → EuclideanSpace ℝ (Fin K) := fun x ↦
     WithLp.toLp 2 fun i : Fin K ↦ x i.succ / x 0
   have hY_aem (N : ℕ) : AEMeasurable (Y N) μ :=
     (EuclideanSpace.equiv (Fin (K + 1)) ℝ).symm.continuous.measurable.comp_aemeasurable
       (aemeasurable_pi_iff.mpr fun i ↦
-        aemeasurable_linearSampleAutocov hZ_indep hZ_ident hZ_mean hZ_var hZ_mem4 hψ N i.1)
+        aemeasurable_linearSampleAutocov hZ_indep hZ_ident hZ_mean hZ_var hZ_mem4 hψ N i.val)
   have hg_meas : Measurable g :=
     (EuclideanSpace.equiv (Fin K) ℝ).symm.continuous.measurable.comp
       (measurable_pi_iff.mpr fun i ↦
@@ -489,7 +494,7 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
     have hcoord (i : Fin K) :
         HasFDerivAt (fun x : EuclideanSpace ℝ (Fin (K + 1)) ↦ x i.succ / x 0)
           ((γ 0)⁻¹ • EuclideanSpace.proj (𝕜 := ℝ) i.succ +
-            (-(γ 0)⁻¹ * ρ ((i.1 : ℤ) + 1)) • EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (K + 1)))
+            (-(γ 0)⁻¹ * ρ ((i.val : ℤ) + 1)) • EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (K + 1)))
           θ := by
       have hmul := (EuclideanSpace.proj (𝕜 := ℝ) i.succ).hasFDerivAt.mul hinv
       have hdiv_eq : (fun x : EuclideanSpace ℝ (Fin (K + 1)) ↦ x i.succ / x 0) =
@@ -498,9 +503,9 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
       rw [hdiv_eq]
       refine hmul.congr_fderiv ?_
       ext u
-      have hi : θ i.succ = γ ((i.1 : ℤ) + 1) := by simp [θ]
+      have hi : θ i.succ = γ ((i.val : ℤ) + 1) := by simp [θ]
       simp only [add_apply, smul_apply, EuclideanSpace.coe_proj, smul_eq_mul, h0, hi]
-      have hρi : ρ ((i.1 : ℤ) + 1) = γ ((i.1 : ℤ) + 1) / γ 0 := rfl
+      have hρi : ρ ((i.val : ℤ) + 1) = γ ((i.val : ℤ) + 1) / γ 0 := rfl
       rw [hρi]; field_simp [hγ₀.ne']; ring
     have hpi := hasFDerivAt_pi.mpr hcoord
     have he := (EuclideanSpace.equiv (Fin K) ℝ).symm.toContinuousLinearMap.hasFDerivAt.comp θ hpi
@@ -510,18 +515,18 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
         (((EuclideanSpace.equiv (Fin K) ℝ).symm.toContinuousLinearMap.comp
           (ContinuousLinearMap.pi fun j : Fin K ↦
             (γ 0)⁻¹ • EuclideanSpace.proj (𝕜 := ℝ) j.succ +
-            (-(γ 0)⁻¹ * ρ ((j.1 : ℤ) + 1)) • EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (K + 1))))
+            (-(γ 0)⁻¹ * ρ ((j.val : ℤ) + 1)) • EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (K + 1))))
           u).ofLp i =
-        (γ 0)⁻¹ * u.ofLp i.succ + (-(γ 0)⁻¹ * ρ ((i.1 : ℤ) + 1)) * u.ofLp 0 := by
+        (γ 0)⁻¹ * u.ofLp i.succ + (-(γ 0)⁻¹ * ρ ((i.val : ℤ) + 1)) * u.ofLp 0 := by
       simp [EuclideanSpace.equiv]
     have hsum : (∑ x : Fin K, J i x.succ * u.ofLp x.succ) = (γ 0)⁻¹ * u.ofLp i.succ := by
       rw [Finset.sum_eq_single i]
       · simp [J, bartlettAutocorrJac_apply]
       · intro x _ hx
-        simp [J, bartlettAutocorrJac_apply, show x.1 ≠ i.1 from fun h ↦ hx (Fin.ext h)]
+        simp [J, bartlettAutocorrJac_apply, show x.val ≠ i.val from fun h ↦ hx (Fin.ext h)]
       · intro hm; exact absurd (Finset.mem_univ i) hm
     have hrhs : ((LinearMap.toContinuousLinearMap J.toEuclideanLin) u).ofLp i =
-        -(γ 0)⁻¹ * ρ ((i.1 : ℤ) + 1) * u.ofLp 0 + (γ 0)⁻¹ * u.ofLp i.succ := by
+        -(γ 0)⁻¹ * ρ ((i.val : ℤ) + 1) * u.ofLp 0 + (γ 0)⁻¹ * u.ofLp i.succ := by
       simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLpLin_apply, Matrix.mulVec,
         dotProduct, Fin.sum_univ_succ, hsum]
       simp [J, bartlettAutocorrJac_apply]
@@ -535,7 +540,7 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
     have heq_sub :
         (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • (Y N ω - θ)) =
         fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-          linearSampleAutocov X N i.1 ω - γ (i.1 : ℤ) := by
+          linearSampleAutocov X N i.val ω - γ (i.val : ℤ) := by
       ext N ω i; simp [Y, θ]
     simpa only [heq_sub] using hclt_cov
   have hdelta := tendstoInDistribution_smul_sub_multivariateGaussian_toEuclideanLin
@@ -544,8 +549,8 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocorr
     (show HasLaw W (multivariateGaussian 0 (J * V * J.transpose)) P' from hJ_cong ▸ hW)
   have heq_fin :
       (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin K ↦
-        linearSampleAutocorr (causalLinearProcess ψ Z) N (i.1 + 1) ω -
-          autocovariance (causalLinearProcess ψ Z) μ ((i.1 : ℤ) + 1) /
+        linearSampleAutocorr (causalLinearProcess ψ Z) N (i.val + 1) ω -
+          autocovariance (causalLinearProcess ψ Z) μ ((i.val : ℤ) + 1) /
             autocovariance (causalLinearProcess ψ Z) μ 0) =
       fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • (g (Y N ω) - g θ) := by
     ext N ω i
@@ -579,8 +584,8 @@ theorem exists_nontrivial_bartlettAutocorrCLT_witness :
         W.PosSemidef ∧ W ≠ 0 ∧ W 0 0 = 1 / 2 ∧
         TendstoInDistribution
           (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin 2 ↦
-            linearSampleAutocorr (causalLinearProcess ψ Z) N (i.1 + 1) ω -
-              autocovariance (causalLinearProcess ψ Z) μ ((i.1 : ℤ) + 1) /
+            linearSampleAutocorr (causalLinearProcess ψ Z) N (i.val + 1) ω -
+              autocovariance (causalLinearProcess ψ Z) μ ((i.val : ℤ) + 1) /
                 autocovariance (causalLinearProcess ψ Z) μ 0)
           atTop (id : EuclideanSpace ℝ (Fin 2) → _) (fun _ ↦ μ)
           (multivariateGaussian 0 W) := by

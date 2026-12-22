@@ -108,6 +108,8 @@ Lean axioms:
   ISBN `9783642661679`.
 * I. R. Ionescu and M. Sofonea, *Functional and Numerical Methods in Viscoplasticity*,
   Oxford University Press, 1993, ISBN `9780198535904`.
+* Jianguo Huang, Chunmei Wang, Haoqin Wang, *Adaptive Learning on the Grids for Elliptic
+  Hemivariational Inequalities*, arXiv:2104.04881 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

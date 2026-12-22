@@ -9,7 +9,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Bipartitions and Paired Disjoint Path Covers
@@ -49,6 +51,12 @@ coverability predicates:
   `SimpleGraph.IsBalancedPairedPathCoverableWith`, `SimpleGraph.IsBalancedPairedPathCoverable`,
   `SimpleGraph.IsHamiltonianLaceable`, `SimpleGraph.IsBipartitePairedPathCoverableWith`,
   `SimpleGraph.IsBipartitePairedPathCoverable`: graph-level coverability properties.
+
+## References
+
+* Anna Coleman, Gabrielle Fischberg, Charles Gong, Joshua Harrington, Tony W. H. Wong, *Paired
+  $(n-1)$-to-$(n-1)$ disjoint path covers in bipartite transposition-like graphs*,
+  arXiv:2402.11381 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

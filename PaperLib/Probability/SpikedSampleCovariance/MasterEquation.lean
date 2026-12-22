@@ -740,7 +740,7 @@ private lemma sum_norm_inv_sub_smul_one_mulVec_sq_eq_sum {S : Matrix p p 𝕜}
     rw [hS.inv_sub_smul_one_eq_conjStarAlgAut_diagonal hlam, conjStarAlgAut_apply]
     change (U * diagonal (fun k ↦ ((hS.eigenvalues k : 𝕜) - (lam : 𝕜))⁻¹) * Uᴴ) *ᵥ v = U *ᵥ d
     rw [← mulVec_mulVec, ← mulVec_mulVec]
-  have hUU : Uᴴ * U = 1 := star_mul_self_of_mem hS.eigenvectorUnitary.2
+  have hUU : Uᴴ * U = 1 := star_mul_self_of_mem hS.eigenvectorUnitary.property
   have hisom : ∑ i, ‖(U *ᵥ d) i‖ ^ 2 = ∑ k, ‖d k‖ ^ 2 := by
     apply RCLike.ofReal_injective (K := 𝕜)
     rw [← star_dotProduct_self_eq_sum_norm_sq, ← star_dotProduct_self_eq_sum_norm_sq,

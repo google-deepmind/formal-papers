@@ -84,12 +84,12 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
     let d₀' : G'.Dart := e.symm ⟨R.facePerm d₁.symm, hfp_ne⟩
     (∀ d' : G'.Dart,
       (R'.facePerm.SameCycle d₀' d' ↔
-        R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm) ∧
-      ((R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm) →
+        R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm) ∧
+      ((R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm) →
         G.ClosedWalkGenerated {R.faceWalk d₁, R.faceWalk d₁.symm} (R'.faceWalk d')) ∧
-      (¬ (R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm) →
-        (∀ k : ℕ, (e ((R'.facePerm ^ k) d')).1 = (R.facePerm ^ k) (e d').1) ∧
-        R'.faceWalk d' = R.faceWalk (e d').1)) := by
+      (¬ (R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm) →
+        (∀ k : ℕ, (e ((R'.facePerm ^ k) d')).val = (R.facePerm ^ k) (e d').val) ∧
+        R'.faceWalk d' = R.faceWalk (e d').val)) := by
   classical
   intro G' R' e hfp_ne d₀' d'
   have _ : Finite G.Dart := finite_dart G
@@ -99,9 +99,9 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
   have hL1_ge : 3 ≤ R.faceLen d₁ := R.three_le_faceLen_of_rot_ne hfin1 hrot2
   have hL2_ge : 3 ≤ R.faceLen d₁.symm :=
     R.three_le_faceLen_of_rot_ne hfin2 (by simpa using hrot1)
-  have hd₀'_val : (e d₀').1 = R.facePerm d₁.symm := by simp [d₀']
+  have hd₀'_val : (e d₀').val = R.facePerm d₁.symm := by simp [d₀']
   have hpow_seg1 : ∀ k : ℕ, k < R.faceLen d₁.symm - 1 →
-      (e ((R'.facePerm ^ k) d₀')).1 = (R.facePerm ^ (k + 1)) d₁.symm := by
+      (e ((R'.facePerm ^ k) d₀')).val = (R.facePerm ^ (k + 1)) d₁.symm := by
     intro k; induction k with
     | zero => intro _; rw [pow_zero, zero_add, pow_one]; exact hd₀'_val
     | succ k ih =>
@@ -109,7 +109,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
       have ih' := ih (by omega)
       rw [pow_succ', Equiv.Perm.mul_apply]
       have hst := deleteEdgeDart_facePerm_step R d₁ ((R'.facePerm ^ k) d₀')
-      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d₀')).1) =
+      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d₀')).val) =
           (R.facePerm ^ (k + 2)) d₁.symm := by
         rw [ih', ← Equiv.Perm.mul_apply, ← pow_succ']
       have hnext_ne : ((R.facePerm ^ (k + 2)) d₁.symm).edge ≠ d₁.edge := by
@@ -119,7 +119,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
             (Equiv.Perm.SameCycle.symm ⟨((k + 2 : ℕ) : ℤ), by rw [zpow_natCast]; exact h1⟩)
         · exact R.pow_ne_self_of_lt_faceLen hfin2 (by omega) (by omega) h2
       rw [hst.2.2 (hnext_eq.symm ▸ hnext_ne), hnext_eq]
-  have hstep_mid : (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).1 = R.rot d₁.symm := by
+  have hstep_mid : (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).val = R.rot d₁.symm := by
     have hidx : R.faceLen d₁.symm - 1 = (R.faceLen d₁.symm - 2) + 1 := by omega
     rw [hidx, pow_succ', Equiv.Perm.mul_apply]
     have hprev := hpow_seg1 (R.faceLen d₁.symm - 2) (by omega)
@@ -129,7 +129,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
     have hsum : (R.faceLen d₁.symm - 2 + 1) + 1 = R.faceLen d₁.symm := by omega
     rw [← Equiv.Perm.mul_apply, ← pow_succ', hsum, R.pow_faceLen_facePerm hfin2]
   have hpow_seg2 : ∀ j : ℕ, j < R.faceLen d₁ - 1 →
-      (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).1 = (R.facePerm ^ (j + 1)) d₁ := by
+      (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).val = (R.facePerm ^ (j + 1)) d₁ := by
     intro j; induction j with
     | zero => intro _; rw [add_zero, pow_one]; exact hstep_mid
     | succ j ih =>
@@ -138,7 +138,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
       rw [← add_assoc, pow_succ', Equiv.Perm.mul_apply]
       have hst := deleteEdgeDart_facePerm_step R d₁
         ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')
-      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).1) =
+      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).val) =
           (R.facePerm ^ (j + 2)) d₁ := by
         rw [ih', ← Equiv.Perm.mul_apply, ← pow_succ']
       have hnext_ne : ((R.facePerm ^ (j + 2)) d₁).edge ≠ d₁.edge := by
@@ -167,7 +167,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
     by_contra hne
     have hlt : R'.faceLen d₀' < (R.faceLen d₁.symm - 1) + (R.faceLen d₁ - 1) := by omega
     have hpos := R'.faceLen_pos hfin0
-    have hfix := congrArg (fun z : G'.Dart ↦ (e z).1) (R'.pow_faceLen_facePerm hfin0)
+    have hfix := congrArg (fun z : G'.Dart ↦ (e z).val) (R'.pow_faceLen_facePerm hfin0)
     rw [hd₀'_val] at hfix
     by_cases hk1 : R'.faceLen d₀' < R.faceLen d₁.symm - 1
     · rw [hpow_seg1 _ hk1] at hfix
@@ -183,29 +183,29 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
           (Equiv.Perm.SameCycle.symm ⟨(((R'.faceLen d₀' - (R.faceLen d₁.symm - 1)) + 1 : ℕ) : ℤ),
             by rw [zpow_natCast]; exact hfix⟩)))
   have huntouched :
-      ¬ (R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm) →
-      (∀ k : ℕ, (e ((R'.facePerm ^ k) d')).1 = (R.facePerm ^ k) (e d').1) ∧
-      R'.faceWalk d' = R.faceWalk (e d').1 := by
+      ¬ (R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm) →
+      (∀ k : ℕ, (e ((R'.facePerm ^ k) d')).val = (R.facePerm ^ k) (e d').val) ∧
+      R'.faceWalk d' = R.faceWalk (e d').val := by
     intro hnot
     push Not at hnot
-    have hpow_eq : ∀ k : ℕ, (e ((R'.facePerm ^ k) d')).1 = (R.facePerm ^ k) (e d').1 := by
+    have hpow_eq : ∀ k : ℕ, (e ((R'.facePerm ^ k) d')).val = (R.facePerm ^ k) (e d').val := by
       intro k; induction k with
       | zero => rfl
       | succ k ih =>
         rw [pow_succ', Equiv.Perm.mul_apply]
         have hst := deleteEdgeDart_facePerm_step R d₁ ((R'.facePerm ^ k) d')
-        have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d')).1) =
-            (R.facePerm ^ (k + 1)) (e d').1 := by
+        have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d')).val) =
+            (R.facePerm ^ (k + 1)) (e d').val := by
           rw [ih, ← Equiv.Perm.mul_apply, ← pow_succ']
-        have hne : ((R.facePerm ^ (k + 1)) (e d').1).edge ≠ d₁.edge := by
+        have hne : ((R.facePerm ^ (k + 1)) (e d').val).edge ≠ d₁.edge := by
           intro hEq
           rcases (dart_edge_eq_iff _ d₁).mp hEq with h1 | h2
           · exact hnot.1 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h1⟩
           · exact hnot.2 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h2⟩
         rw [hst.2.2 (hnext_eq.symm ▸ hne), hnext_eq]
     have hfin' : R'.HasFiniteFace d' := R'.hasFiniteFace_of_finite d'
-    have hfin : R.HasFiniteFace (e d').1 := R.hasFiniteFace_of_finite _
-    have hlen_eq : R'.faceLen d' = R.faceLen (e d').1 := by
+    have hfin : R.HasFiniteFace (e d').val := R.hasFiniteFace_of_finite _
+    have hlen_eq : R'.faceLen d' = R.faceLen (e d').val := by
       apply le_antisymm
       · by_contra hgt; push Not at hgt
         exact R'.pow_ne_self_of_lt_faceLen hfin' (R.faceLen_pos hfin) hgt
@@ -213,24 +213,24 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
       · by_contra hgt; push Not at hgt
         exact R.pow_ne_self_of_lt_faceLen hfin (R'.faceLen_pos hfin') hgt
           ((hpow_eq _).symm.trans
-            (congrArg (fun z : G'.Dart ↦ (e z).1) (R'.pow_faceLen_facePerm hfin')))
+            (congrArg (fun z : G'.Dart ↦ (e z).val) (R'.pow_faceLen_facePerm hfin')))
     refine ⟨hpow_eq, List.ext_getElem (by rw [R'.length_faceWalk, R.length_faceWalk, hlen_eq])
       fun i hi1 hi2 ↦ ?_⟩
     rw [R'.getElem_faceWalk, R.getElem_faceWalk]
     exact congrArg (fun z : G.Dart ↦ z.fst) (hpow_eq i)
-  have hsc_rev : (R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm) →
+  have hsc_rev : (R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm) →
       R'.facePerm.SameCycle d₀' d' := by
     rintro (h1 | h2)
     · obtain ⟨m, hm⟩ := h1.symm.exists_nat_pow_eq
       let k := m % R.faceLen d₁
       have hk_lt : k < R.faceLen d₁ := Nat.mod_lt _ (R.faceLen_pos hfin1)
-      have hkeq : (R.facePerm ^ k) d₁ = (e d').1 := by
+      have hkeq : (R.facePerm ^ k) d₁ = (e d').val := by
         rw [R.pow_facePerm_mod_faceLen hfin1, hm]
       have hk_pos : 0 < k := by
         by_contra h0
         have hk0 : k = 0 := by omega
         rw [hk0, pow_zero] at hkeq
-        exact (e d').2 (hkeq ▸ rfl)
+        exact (e d').property (hkeq ▸ rfl)
       have hEq := hpow_seg2 (k - 1) (by omega)
       rw [Nat.sub_add_cancel hk_pos, hkeq] at hEq
       exact ⟨((R.faceLen d₁.symm - 1 + (k - 1) : ℕ) : ℤ),
@@ -238,13 +238,13 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
     · obtain ⟨m, hm⟩ := h2.symm.exists_nat_pow_eq
       let k := m % R.faceLen d₁.symm
       have hk_lt : k < R.faceLen d₁.symm := Nat.mod_lt _ (R.faceLen_pos hfin2)
-      have hkeq : (R.facePerm ^ k) d₁.symm = (e d').1 := by
+      have hkeq : (R.facePerm ^ k) d₁.symm = (e d').val := by
         rw [R.pow_facePerm_mod_faceLen hfin2, hm]
       have hk_pos : 0 < k := by
         by_contra h0
         have hk0 : k = 0 := by omega
         rw [hk0, pow_zero] at hkeq
-        exact (e d').2 (hkeq ▸ d₁.edge_symm)
+        exact (e d').property (hkeq ▸ d₁.edge_symm)
       have hEq := hpow_seg1 (k - 1) (by omega)
       rw [Nat.sub_add_cancel hk_pos, hkeq] at hEq
       exact ⟨((k - 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact e.injective (Subtype.ext hEq)⟩
@@ -252,7 +252,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
   · by_contra hnot
     obtain ⟨hpow_eq, _⟩ := huntouched hnot
     obtain ⟨m, hm⟩ := hsc.symm.exists_nat_pow_eq
-    have h1 := congrArg (fun z : G'.Dart ↦ (e z).1) hm
+    have h1 := congrArg (fun z : G'.Dart ↦ (e z).val) hm
     rw [hpow_eq m, hd₀'_val] at h1
     exact hnot (Or.inr (Equiv.Perm.SameCycle.trans
       ⟨(m : ℤ), by rw [zpow_natCast]; exact h1⟩
@@ -326,7 +326,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
         have hiL : i < (R.faceLen d₁.symm - 1) + (R.faceLen d₁ - 1) := by
           simpa [hd₀'_len] using hi1
         by_cases h1 : i < R.faceLen d₁.symm - 1
-        · have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).1).fst := rfl
+        · have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).val).fst := rfl
           rw [hfst, hpow_seg1 i h1]
           have hlt1 : i < (W2.dropLast ++ [d₁.snd]).length := by simp [hW2_len]; omega
           have hlt2 : i < W2.dropLast.length := by simp [hW2_len]; omega
@@ -339,7 +339,7 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
         · by_cases h2 : i = R.faceLen d₁.symm - 1
           · subst h2
             have hfst : ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀').fst =
-                ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).1).fst := rfl
+                ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).val).fst := rfl
             rw [hfst, hstep_mid, R.fst_rot d₁.symm]
             have hlt1 : R.faceLen d₁.symm - 1 < (W2.dropLast ++ [d₁.snd]).length := by
               simp [hW2_len]
@@ -349,8 +349,8 @@ private lemma deleteEdgeDart_face_dichotomy [Finite V] {G : SimpleGraph V}
           · let j := i - (R.faceLen d₁.symm - 1)
             have hj_lt : j < R.faceLen d₁ - 1 := by omega
             have hsum_i : (R.faceLen d₁.symm - 1) + j = i := by omega
-            have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).1).fst := rfl
-            have heq : (e ((R'.facePerm ^ i) d₀')).1 = (R.facePerm ^ (j + 1)) d₁ := by
+            have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).val).fst := rfl
+            have heq : (e ((R'.facePerm ^ i) d₀')).val = (R.facePerm ^ (j + 1)) d₁ := by
               rw [← hsum_i]; exact hpow_seg2 j hj_lt
             have hle1 : (W2.dropLast ++ [d₁.snd]).length ≤ i := by simp [hW2_len]; omega
             rw [hfst, heq, List.getElem_append_right hle1]
@@ -626,7 +626,7 @@ theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one
           · exact hnotsc (Equiv.Perm.SameCycle.symm ⟨1, by rw [zpow_one]; exact h1⟩)
           · exact d₁.adj.ne ((RH.fst_rot d₁).symm.trans (congrArg (fun z : H.Dart ↦ z.fst) h2))
       let d₀' : H'.Dart := e.symm ⟨d₀_alt, halt_ne⟩
-      have hd₀'_val : (e d₀').1 = d₀_alt := by simp [d₀']
+      have hd₀'_val : (e d₀').val = d₀_alt := by simp [d₀']
       have hgenH' := ih H' RH' d₀' hPH' hE'
       let 𝒲 : Set (List V) :=
         {L | ∃ d : H.Dart, ¬ RH.facePerm.SameCycle d d₀ ∧ L = RH.faceWalk d} ∪
@@ -642,12 +642,12 @@ theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one
         have h1 := (hgenH' hL).mono_graph (deleteEdges_le {d₁.edge})
         refine h1.trans fun M hM ↦ ?_
         rcases hM with ⟨d', hnot_d'_d0', rfl⟩ | ⟨v, rfl⟩
-        · by_cases hmerge : RH.facePerm.SameCycle (e d').1 d₁ ∨
-              RH.facePerm.SameCycle (e d').1 d₁.symm
+        · by_cases hmerge : RH.facePerm.SameCycle (e d').val d₁ ∨
+              RH.facePerm.SameCycle (e d').val d₁.symm
           · have hnot_s_d0 : ¬ RH.facePerm.SameCycle d₁.symm d₀ := by
               intro hsc_s
-              have hd0'_merge : RH.facePerm.SameCycle (e d₀').1 d₁ ∨
-                  RH.facePerm.SameCycle (e d₀').1 d₁.symm :=
+              have hd0'_merge : RH.facePerm.SameCycle (e d₀').val d₁ ∨
+                  RH.facePerm.SameCycle (e d₀').val d₁.symm :=
                 Or.inr (hd₀'_val ▸ hsc_alt.trans hsc_s.symm)
               have hsc1 : RH'.facePerm.SameCycle d₀'_m d' := (hdich d').1.mpr hmerge
               have hsc2 : RH'.facePerm.SameCycle d₀'_m d₀' := (hdich d₀').1.mpr hd0'_merge
@@ -658,9 +658,9 @@ theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one
             · exact Or.inl ⟨d₁, hnot_d1_d0, rfl⟩
             · exact Or.inl ⟨d₁.symm, hnot_s_d0, rfl⟩
           · obtain ⟨hpow_eq, hwalk_eq⟩ := (hdich d').2.2 hmerge
-            have hnot_ed' : ¬ RH.facePerm.SameCycle (e d').1 d₀ := by
+            have hnot_ed' : ¬ RH.facePerm.SameCycle (e d').val d₀ := by
               intro hsc_e
-              have hsc_alt' : RH.facePerm.SameCycle (e d').1 d₀_alt := hsc_e.trans hsc_alt.symm
+              have hsc_alt' : RH.facePerm.SameCycle (e d').val d₀_alt := hsc_e.trans hsc_alt.symm
               obtain ⟨m, hm⟩ := hsc_alt'.exists_nat_pow_eq
               apply hnot_d'_d0'
               refine ⟨(m : ℤ), ?_⟩
@@ -668,7 +668,7 @@ theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one
               apply e.injective; apply Subtype.ext
               rw [hpow_eq m, hm, hd₀'_val]
             rw [hwalk_eq]
-            exact .base (Or.inl ⟨(e d').1, hnot_ed', rfl⟩)
+            exact .base (Or.inl ⟨(e d').val, hnot_ed', rfl⟩)
               (RH.isClosedSeqWalk_faceWalk (RH.hasFiniteFace_of_finite _))
         · exact .base (Or.inr ⟨v, rfl⟩) (isClosedSeqWalk_singleton H v)
       have hF1_gen : H.ClosedWalkGenerated 𝒲 (RH.faceWalk d₁) :=
@@ -693,7 +693,7 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
     ∃ RU : (G.induce U).RotationScheme, RU.IsPlanarMap := by
   classical
   let eD : (G.induce U).Dart ≃ G.Dart :=
-    { toFun := fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩
+    { toFun := fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩
       invFun := fun d ↦
         have h1 : d.fst ∈ U := by by_contra h; exact hiso d.fst h d.snd d.adj
         have h2 : d.snd ∈ U := by by_contra h; exact hiso d.snd h d.fst d.adj.symm
@@ -720,7 +720,7 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
   have horb : permOrbitCount RU.facePerm = permOrbitCount R.facePerm := by
     rw [hfp_eq, permOrbitCount_congr]
   -- Biject `edgeSet`, `isoCount`, `compCount`, and vertices!
-  have hmemU : ∀ (e : G.edgeSet) (x : V), x ∈ e.1 → x ∈ U := by
+  have hmemU : ∀ (e : G.edgeSet) (x : V), x ∈ e.val → x ∈ U := by
     rintro ⟨e, he⟩ x hx
     induction e using Sym2.ind with
     | _ a b =>
@@ -729,10 +729,10 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
       · by_contra h; exact hiso x h a he.symm
   have hE : Nat.card (G.induce U).edgeSet = Nat.card G.edgeSet := by
     refine Nat.card_congr
-      { toFun := fun e ↦ ⟨Sym2.map Subtype.val e.1, by
+      { toFun := fun e ↦ ⟨Sym2.map Subtype.val e.val, by
           rcases e with ⟨e, he⟩
           induction e using Sym2.ind with | _ a b => exact he⟩
-        invFun := fun e ↦ ⟨e.1.pmap (fun x hx ↦ ⟨x, hx⟩) (hmemU e), by
+        invFun := fun e ↦ ⟨e.val.pmap (fun x hx ↦ ⟨x, hx⟩) (hmemU e), by
           rcases e with ⟨e, he⟩
           induction e using Sym2.ind with | _ a b => exact he⟩
         left_inv := fun ⟨e, he⟩ ↦ Subtype.ext (by
@@ -745,20 +745,20 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
     have heqv : {v : V // ∀ w, ¬ G.Adj v w} ≃
         {u : U // ∀ w : U, ¬ (G.induce U).Adj u w} ⊕ (Uᶜ : Set V) :=
       { toFun := fun v ↦
-          if hv : v.1 ∈ U then Sum.inl ⟨⟨v.1, hv⟩, fun w ↦ v.2 w.1⟩
-          else Sum.inr ⟨v.1, hv⟩
+          if hv : v.val ∈ U then Sum.inl ⟨⟨v.val, hv⟩, fun w ↦ v.property w.val⟩
+          else Sum.inr ⟨v.val, hv⟩
         invFun := fun s ↦ match s with
-          | .inl u => ⟨u.1.1, fun w hadj ↦
-              have hw : w ∈ U := by by_contra h; exact hiso w h u.1.1 hadj.symm
-              u.2 ⟨w, hw⟩ hadj⟩
-          | .inr v => ⟨v.1, hiso v.1 v.2⟩
+          | .inl u => ⟨u.val.val, fun w hadj ↦
+              have hw : w ∈ U := by by_contra h; exact hiso w h u.val.val hadj.symm
+              u.property ⟨w, hw⟩ hadj⟩
+          | .inr v => ⟨v.val, hiso v.val v.property⟩
         left_inv := fun v ↦ by
-          by_cases hv : v.1 ∈ U <;> simp [hv]
+          by_cases hv : v.val ∈ U <;> simp [hv]
         right_inv := fun s ↦ by
           cases s with
-          | inl u => simp [u.1.2]
+          | inl u => simp [u.val.property]
           | inr v =>
-            have hv : v.1 ∉ U := v.2
+            have hv : v.val ∉ U := v.property
             simp [hv] }
     exact (Nat.card_congr heqv).trans Nat.card_sum
   have hcomp_eq : compCount G = compCount (G.induce U) + Nat.card (Uᶜ : Set V) := by
@@ -780,10 +780,10 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
     have heqv : G.ConnectedComponent ≃ (G.induce U).ConnectedComponent ⊕ (Uᶜ : Set V) :=
       { toFun := ConnectedComponent.lift toF (fun _ _ p _ ↦ htoF_walk p)
         invFun := fun s ↦ match s with
-          | .inl C => ConnectedComponent.lift (fun u : U ↦ G.connectedComponentMk u.1)
+          | .inl C => ConnectedComponent.lift (fun u : U ↦ G.connectedComponentMk u.val)
               (fun _ _ p _ ↦ ConnectedComponent.sound
                 (p.map (Embedding.induce U).toHom).reachable) C
-          | .inr v => G.connectedComponentMk v.1
+          | .inr v => G.connectedComponentMk v.val
         left_inv := fun C ↦ by
           induction C using ConnectedComponent.ind with
           | h v =>
@@ -801,12 +801,12 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
               dsimp only
               rw [ConnectedComponent.lift_mk, ConnectedComponent.lift_mk]
               dsimp only [toF]
-              simp only [u.2, ↓reduceDIte]
+              simp only [u.property, ↓reduceDIte]
           | inr v =>
             dsimp only
             rw [ConnectedComponent.lift_mk]
             dsimp only [toF]
-            have hv : v.1 ∉ U := v.2
+            have hv : v.val ∉ U := v.property
             simp only [hv, ↓reduceDIte] }
     exact (Nat.card_congr heqv).trans Nat.card_sum
   refine ⟨RU, ?_⟩
@@ -834,13 +834,13 @@ theorem RotationScheme.IsPlanarMap.exists_of_isMinor [Finite V] [Finite W] {G : 
   obtain ⟨R', hPR'⟩ := hP.exists_of_le hle
   obtain ⟨RU, hPRU⟩ := exists_isPlanarMap_induce_of_isolated_compl hPR' (U := U)
     (fun v hv _ hadj ↦ hv hadj.1)
-  have huniq : ∀ u : U, ∃! w : W, u.1 ∈ B w := fun u ↦ by
-    obtain ⟨w, hw⟩ := Set.mem_iUnion.mp u.2
+  have huniq : ∀ u : U, ∃! w : W, u.val ∈ B w := fun u ↦ by
+    obtain ⟨w, hw⟩ := Set.mem_iUnion.mp u.property
     exact ⟨w, hw, fun w' hw' ↦ by
       by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) hw' hw⟩
   let φ : U → W := fun u ↦ (huniq u).choose
-  have hφ_mem : ∀ u : U, u.1 ∈ B (φ u) := fun u ↦ (huniq u).choose_spec.1
-  have hφ_eq : ∀ (u : U) (w : W), u.1 ∈ B w → φ u = w := fun u w hw ↦
+  have hφ_mem : ∀ u : U, u.val ∈ B (φ u) := fun u ↦ (huniq u).choose_spec.1
+  have hφ_eq : ∀ (u : U) (w : W), u.val ∈ B w → φ u = w := fun u w hw ↦
     ((huniq u).choose_spec.2 w hw).symm
   have hφ_surj : Function.Surjective φ := fun w ↦ by
     obtain ⟨v, hv⟩ := hBne w
@@ -848,15 +848,15 @@ theorem RotationScheme.IsPlanarMap.exists_of_isMinor [Finite V] [Finite W] {G : 
   have hφ_fib : ∀ w : W, ((G'.induce U).induce (φ ⁻¹' {w})).Connected := by
     intro w
     obtain ⟨v₀, hv₀⟩ := hBne w
-    have hpre : ∀ u : U, φ u = w ↔ u.1 ∈ B w := fun u ↦
+    have hpre : ∀ u : U, φ u = w ↔ u.val ∈ B w := fun u ↦
       ⟨fun h ↦ h ▸ hφ_mem u, hφ_eq u w⟩
     let iso : (G'.induce U).induce (φ ⁻¹' {w}) ≃g G.induce (B w) :=
-      { toFun := fun x ↦ ⟨x.1.1, (hpre x.1).mp x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, Set.mem_iUnion.mpr ⟨w, y.2⟩⟩, (hpre _).mpr y.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, (hpre x.val).mp x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, Set.mem_iUnion.mpr ⟨w, y.property⟩⟩, (hpre _).mpr y.property⟩
         left_inv := fun x ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun y ↦ Subtype.ext rfl
         map_rel_iff' := fun {a b} ↦
-          ⟨fun h ↦ ⟨a.1.2, b.1.2, h⟩, fun h ↦ h.2.2⟩ }
+          ⟨fun h ↦ ⟨a.val.property, b.val.property, h⟩, fun h ↦ h.2.2⟩ }
     exact { preconnected := fun x y ↦ by
               have hr := (hBconn w (iso x) (iso y)).map iso.symm.toHom
               change ((G'.induce U).induce (φ ⁻¹' {w})).Reachable (iso.symm (iso x))
@@ -883,22 +883,22 @@ private lemma permOrbitCount_mul_le_card_dart [Finite W] {H : SimpleGraph W}
     permOrbitCount R.facePerm * k ≤ Nat.card H.Dart := by
   have _ : Finite H.Dart := finite_dart H
   let Q := Quotient (Equiv.Perm.SameCycle.setoid R.facePerm)
-  let f : Q × Fin k → H.Dart := fun p ↦ (R.facePerm ^ p.2.1) p.1.out
+  let f : Q × Fin k → H.Dart := fun p ↦ (R.facePerm ^ p.2.val) p.1.out
   have hinj : Function.Injective f := by
     rintro ⟨q₁, i₁⟩ ⟨q₂, i₂⟩ heq
     dsimp only [f] at heq
     have hsc : R.facePerm.SameCycle q₁.out q₂.out :=
       Equiv.Perm.SameCycle.trans
-        ⟨(i₁.1 : ℤ), by rw [zpow_natCast]⟩
-        (Equiv.Perm.SameCycle.symm ⟨(i₂.1 : ℤ), by rw [zpow_natCast]; exact heq.symm⟩)
+        ⟨(i₁.val : ℤ), by rw [zpow_natCast]⟩
+        (Equiv.Perm.SameCycle.symm ⟨(i₂.val : ℤ), by rw [zpow_natCast]; exact heq.symm⟩)
     have hq : q₁ = q₂ := by
       rw [← Quotient.out_eq q₁, ← Quotient.out_eq q₂]
       exact Quotient.sound hsc
     subst hq
     have hfin := R.hasFiniteFace_of_finite q₁.out
-    have hi : i₁.1 = i₂.1 :=
-      R.pow_facePerm_inj_of_lt_faceLen hfin (lt_of_lt_of_le i₁.2 (hk q₁.out))
-        (lt_of_lt_of_le i₂.2 (hk q₁.out)) heq
+    have hi : i₁.val = i₂.val :=
+      R.pow_facePerm_inj_of_lt_faceLen hfin (lt_of_lt_of_le i₁.isLt (hk q₁.out))
+        (lt_of_lt_of_le i₂.isLt (hk q₁.out)) heq
     exact Prod.ext rfl (Fin.ext hi)
   have hle := Nat.card_le_card_of_injective f hinj
   rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Fin k), Fintype.card_fin] at hle
@@ -924,7 +924,7 @@ private lemma not_isPlanarMap_K5 :
     rw [Nat.card_eq_fintype_card]
     have heqv : K5.Dart ≃ {p : Fin 5 × Fin 5 // p.1 ≠ p.2} :=
       { toFun := fun d ↦ ⟨d.toProd, d.adj⟩
-        invFun := fun p ↦ ⟨p.1, p.2⟩
+        invFun := fun p ↦ ⟨p.val, p.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr heqv]; decide
@@ -932,8 +932,8 @@ private lemma not_isPlanarMap_K5 :
     classical
     rw [Nat.card_eq_fintype_card]
     have heqv : K5.edgeSet ≃ {e : Sym2 (Fin 5) // ¬ e.IsDiag} :=
-      { toFun := fun e ↦ ⟨e.1, K5.not_isDiag_of_mem_edgeSet e.2⟩
-        invFun := fun e ↦ ⟨e.1, by
+      { toFun := fun e ↦ ⟨e.val, K5.not_isDiag_of_mem_edgeSet e.property⟩
+        invFun := fun e ↦ ⟨e.val, by
           rcases e with ⟨e, he⟩
           induction e using Sym2.ind with | _ a b => exact he⟩
         left_inv := fun _ ↦ rfl
@@ -1060,7 +1060,7 @@ private lemma not_isPlanarMap_K33 :
     rw [Nat.card_eq_fintype_card]
     have heqv : K33.edgeSet ≃ Fin 3 × Fin 3 :=
       { toFun := fun e ↦
-          let hex : ∃ p : Fin 3 × Fin 3, s(Sum.inl p.1, Sum.inr p.2) = e.1 := by
+          let hex : ∃ p : Fin 3 × Fin 3, s(Sum.inl p.1, Sum.inr p.2) = e.val := by
             rcases e with ⟨e, he⟩
             induction e using Sym2.ind with
             | _ x y =>

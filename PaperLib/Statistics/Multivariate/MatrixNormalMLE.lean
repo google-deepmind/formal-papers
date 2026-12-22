@@ -64,6 +64,12 @@ singularity-induced unboundedness of the likelihood, and exact Kronecker chi-squ
   `ProbabilityTheory.hasLaw_trace_inv_mul_matrixNormal`.
 * `ProbabilityTheory.exists_fin2_matrixNormalCovMLE_witness`,
   `ProbabilityTheory.exists_fin2_singular_scatter_unbounded_logLik_witness`.
+
+## References
+
+* Tianhao Zhang, Zhecheng Sheng, Zhexiao Lin, Chen Jiang, Dongyeop Kang, *BBScoreV2: Learning
+  Time-Evolution and Latent Alignment from Stochastic Representation*, arXiv:2405.17764 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

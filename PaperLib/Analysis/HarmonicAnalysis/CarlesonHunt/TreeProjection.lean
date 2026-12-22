@@ -864,8 +864,7 @@ lemma enorm_integral_lpKernel_mul_le_maximalFunction (ξ₀ : ℝ) (r : ℤ)
       rw [Real.volume_ball]
     calc ∫⁻ u in ball y ((2 : ℝ) ^ r), ‖F u‖ₑ
         ≤ volume (ball y ((2 : ℝ) ^ r)) * TauCeti.maximalFunction volume F y :=
-          TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (two_zpow_pos r)
-            measure_ball_lt_top.ne
+          TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
       _ = ENNReal.ofReal (2 * (2 : ℝ) ^ r) * TauCeti.maximalFunction volume F y := by rw [hvol]
   have hballm : ∀ m : ℕ,
       ∫⁻ u, ENNReal.ofReal ((4 : ℝ)⁻¹ ^ m) *
@@ -873,7 +872,6 @@ lemma enorm_integral_lpKernel_mul_le_maximalFunction (ξ₀ : ℝ) (r : ℤ)
         ENNReal.ofReal (4 * (2 : ℝ) ^ r * (2 : ℝ)⁻¹ ^ m) *
           TauCeti.maximalFunction volume F y := fun m => by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_indicator measurableSet_ball]
-    have hrad : 0 < (2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ r := by positivity
     have hvol : volume (ball y ((2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ r)) =
         ENNReal.ofReal (2 * ((2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ r)) := by
       rw [Real.volume_ball]
@@ -883,8 +881,7 @@ lemma enorm_integral_lpKernel_mul_le_maximalFunction (ξ₀ : ℝ) (r : ℤ)
             (volume (ball y ((2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ r)) *
               TauCeti.maximalFunction volume F y) := by
           gcongr
-          exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hrad
-            measure_ball_lt_top.ne
+          exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
       _ = ENNReal.ofReal ((4 : ℝ)⁻¹ ^ m * (2 * ((2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ r))) *
             TauCeti.maximalFunction volume F y := by
           rw [hvol, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]

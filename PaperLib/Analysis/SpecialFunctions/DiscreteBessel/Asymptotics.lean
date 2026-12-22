@@ -41,6 +41,11 @@ identically.
   `Real.isBigO_discreteBesselJ_two_mul_sub_add_four`,
   `Real.tendsto_sqrt_mul_discreteBesselJ_two_mul_sub_add_four`: sharp subleading asymptotic
   expansion and normalized decay of $J_{2n}^c(t) - J_{2n+4}^c(t)$.
+
+## References
+
+* Amar Bašić, Lejla Smajlović, Zenan Šabanac, *Discrete Space-Time Wave Kernels on Regular
+  Trees*, arXiv:2606.27083 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -381,7 +386,7 @@ theorem exists_norm_one_add_mul_cos_pow_sub_cexp_le {c : ℝ} (hc : 0 < c) :
       rw [hsin_θ, hcos_θ, ← div_eq_mul_inv, div_div, ← sq, Real.sq_sqrt hc1_pos.le]
     rw [← ofReal_pow, ← ofReal_mul, hsin_sq_eq, hsc]
     have hc1_ne : (1 : ℂ) + (c : ℂ) ^ 2 ≠ 0 := by exact_mod_cast hc1_pos.ne'
-    push_cast; field_simp [hc1_ne]; linear_combination (c : ℂ) ^ 2 * Complex.I_sq
+    push_cast; field_simp [hc1_ne]; ring_nf; rw [Complex.I_sq]; ring
   have ha_norm_le : ‖a‖ ≤ 1 := by
     have ha_norm : ‖a‖ = Real.sin θ := by
       dsimp only [a]
@@ -415,7 +420,7 @@ theorem exists_norm_one_add_mul_cos_pow_sub_cexp_le {c : ℝ} (hc : 0 < c) :
         ((1 : ℂ) + Complex.I * (c : ℂ)) * z := by
       dsimp only [z]; rw [ha_eq]; field_simp [h1ic_ne]; ring
     have hw_pow : w ^ t = Complex.exp (-(t : ℂ) * a * (v : ℂ) ^ 2 / 2) := by
-      dsimp only [w]; rw [← Complex.exp_nat_mul]; congr 1; ring
+      dsimp only [w]; rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hpow_c : Real.sqrt (1 + c ^ 2) ^ t = (1 + c ^ 2) ^ ((t : ℝ) / 2) := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hc1_pos.le]; congr 1; ring
     rw [hfac, mul_pow, ← hw_pow, ← mul_sub, norm_mul, norm_pow, h1ic_norm, hpow_c]
@@ -476,7 +481,7 @@ theorem exists_norm_one_add_mul_cos_pow_sub_cexp_le {c : ℝ} (hc : 0 < c) :
           Real.exp (-Real.sin θ ^ 2 * v ^ 2 / 4) ^ (t - 1) *
               Real.exp (-Real.sin θ ^ 2 * v ^ 2 / 4) =
             Real.exp (-(t : ℝ) * Real.sin θ ^ 2 * v ^ 2 / 4) := by
-        rw [← pow_succ, Nat.sub_add_cancel ht, ← Real.exp_nat_mul]; congr 1; ring
+        rw [← pow_succ, Nat.sub_add_cancel ht, ← Real.exp_natCast_mul]; congr 1; ring
       have hp_nn : 0 ≤ Real.exp (-Real.sin θ ^ 2 * v ^ 2 / 4) ^ (t - 1) := by positivity
       exact hpow1.trans ((show Real.exp (-Real.sin θ ^ 2 * v ^ 2 / 4) ^ (t - 1) ≤
         2 * (Real.exp (-Real.sin θ ^ 2 * v ^ 2 / 4) ^ (t - 1) *
@@ -528,7 +533,7 @@ private lemma neg_I_pow_eq_cexp (m : ℕ) :
     simp
   have harg : (m : ℂ) * (((-Real.pi / 2 : ℝ) : ℂ) * Complex.I) =
       -Complex.I * (m : ℂ) * (Real.pi : ℂ) / 2 := by push_cast; ring
-  conv_lhs => rw [hnegI, ← Complex.exp_nat_mul]
+  conv_lhs => rw [hnegI, ← Complex.exp_natCast_mul]
   rw [harg]
 
 private lemma discreteBesselJ_eq_re_centered_integral (c : ℝ) (m t : ℕ) :
@@ -726,7 +731,7 @@ theorem exists_abs_discreteBesselJ_sub_cos_le {c : ℝ} (hc : 0 < c) :
       ((1 : ℂ) + Complex.I * (c : ℂ)) ^ t =
         ((1 + c ^ 2) ^ ((t : ℝ) / 2) : ℝ) * Complex.exp (Complex.I * (t : ℂ) * (θ : ℂ)) := by
     rw [one_add_I_mul_eq_sqrt_mul_cexp hc, mul_pow, ← Complex.ofReal_pow, hpow_c,
-      ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul]
     congr 1; congr 1; ring
   have h1ic_pow_norm : ‖((1 : ℂ) + Complex.I * (c : ℂ)) ^ t‖ = (1 + c ^ 2) ^ ((t : ℝ) / 2) := by
     rw [h1ic_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),

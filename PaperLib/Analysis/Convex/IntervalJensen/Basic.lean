@@ -53,6 +53,8 @@ hypotheses, establishes 1D second-order quadratic lower bounds from
   doi:10.1007/978-94-017-1043-5.
 * P. S. Bullen, *Handbook of Means and Their Inequalities*, Mathematics and Its Applications,
   Vol. 560, Springer Netherlands, 2003, doi:10.1007/978-94-017-0399-4.
+* P. D. Johnson, R. N. Mohapatra, Shankhadeep Mondal, *Inequalities for Pairs of Measure Spaces
+  and Applications*, arXiv:2603.06241 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

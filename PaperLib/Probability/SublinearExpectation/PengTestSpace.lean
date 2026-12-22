@@ -43,6 +43,11 @@ We establish:
   `ProbabilityTheory.pengRadialCutoff_indicator_bounds`, `ProbabilityTheory.radialAnnulusCutoff`,
   `ProbabilityTheory.radialAnnulusCutoff_indicator_bounds`: bounded Lipschitz piecewise-linear
   indicator sandwich cutoffs on `ℝ`.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

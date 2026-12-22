@@ -22,9 +22,15 @@ equilibrium constraints (MPECs) on real normed spaces and complete inner product
 3. **Nontrivial `EuclideanSpace ℝ (Fin 2)` witnesses**: positive MPEC-MFCQ/C-stationarity witness
    with nonempty biactive set, and a feasible W-stationary non-C-stationary witness failing
    MPEC-MFCQ.
+
+## References
+
+* Yaru Qian, Qingna Li, Alain Zemkoho, *Global relaxation-based LP-Newton method for multiple
+  hyperparameter selection in support vector classification with feature selection*,
+  arXiv:2312.10848 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology BigOperators Gradient InnerProductSpace
@@ -38,6 +44,7 @@ section PositiveLinearIndependence
 /-- **Positive linear independence** of `(vA, vB)`: no nontrivial combination
 `a.sum (fun i c ↦ c • vA i) + b.sum (fun j c ↦ c • vB j) = 0` exists with `a ≥ 0`
 and `b` arbitrary. -/
+@[expose]
 def PositiveLinearIndependent {E ι₁ ι₂ : Type*} [AddCommMonoid E] [Module ℝ E]
     (vA : ι₁ → E) (vB : ι₂ → E) : Prop :=
   ∀ (a : ι₁ →₀ ℝ) (b : ι₂ →₀ ℝ), (∀ i, 0 ≤ a i) →
@@ -107,6 +114,45 @@ theorem positiveLinearIndependent_empty_iff {E ι₂ : Type*} [AddCommGroup E] [
     (vB : ι₂ → E) :
     PositiveLinearIndependent (isEmptyElim : Empty → E) vB ↔ LinearIndependent ℝ vB :=
   positiveLinearIndependent_isEmpty_iff isEmptyElim vB
+
+/-- When `ι₂` is empty, `PositiveLinearIndependent vA vB` holds iff no nontrivial nonnegative
+finitely supported combination of `vA` vanishes. -/
+theorem positiveLinearIndependent_isEmpty_right_iff {E ι₁ ι₂ : Type*} [AddCommMonoid E]
+    [Module ℝ E] [IsEmpty ι₂] (vA : ι₁ → E) (vB : ι₂ → E) :
+    PositiveLinearIndependent vA vB ↔
+      ∀ (a : ι₁ →₀ ℝ), (∀ i, 0 ≤ a i) → a.sum (fun i c ↦ c • vA i) = 0 → a = 0 := by
+  refine ⟨fun h a ha hsum ↦ ?_, fun h a b ha hsum ↦ ?_⟩
+  · have hsum' : a.sum (fun i c ↦ c • vA i) + (0 : ι₂ →₀ ℝ).sum (fun j c ↦ c • vB j) = 0 := by
+      simpa using hsum
+    exact (h a 0 ha hsum').1
+  · have hb0 : b = 0 := Subsingleton.elim b 0
+    rw [hb0, Finsupp.sum_zero_index, add_zero] at hsum
+    exact ⟨h a ha hsum, hb0⟩
+
+/-- Specialization of `positiveLinearIndependent_isEmpty_right_iff` to
+`vB = isEmptyElim : Empty → E`. -/
+theorem positiveLinearIndependent_empty_right_iff {E ι₁ : Type*} [AddCommMonoid E] [Module ℝ E]
+    (vA : ι₁ → E) :
+    PositiveLinearIndependent vA (isEmptyElim : Empty → E) ↔
+      ∀ (a : ι₁ →₀ ℝ), (∀ i, 0 ≤ a i) → a.sum (fun i c ↦ c • vA i) = 0 → a = 0 :=
+  positiveLinearIndependent_isEmpty_right_iff vA isEmptyElim
+
+/-- Finite-index characterization of `PositiveLinearIndependent vA vB` when `ι₂` is empty. -/
+theorem positiveLinearIndependent_isEmpty_right_iff_fintype {E ι₁ ι₂ : Type*} [AddCommMonoid E]
+    [Module ℝ E] [Fintype ι₁] [IsEmpty ι₂] (vA : ι₁ → E) (vB : ι₂ → E) :
+    PositiveLinearIndependent vA vB ↔
+      ∀ (c : ι₁ → ℝ), (∀ i, 0 ≤ c i) → (∑ i, c i • vA i) = 0 → ∀ i, c i = 0 := by
+  have : Fintype ι₂ := Fintype.ofIsEmpty
+  rw [positiveLinearIndependent_iff_fintype]
+  constructor
+  · intro h c hc hsum i
+    have hsum' : (∑ i, c i • vA i) + (∑ j : ι₂, (0 : ℝ) • vB j) = 0 := by simpa using hsum
+    exact congr_fun (h c 0 hc hsum').1 i
+  · intro h a b ha hsum
+    have hb0 : b = 0 := funext fun j ↦ isEmptyElim j
+    rw [hb0] at hsum
+    have hsum' : ∑ i, a i • vA i = 0 := by simpa using hsum
+    exact ⟨funext (h a ha hsum'), hb0⟩
 
 /-- Positive linear independence is invariant under postcomposition with a linear equivalence. -/
 theorem positiveLinearIndependent_comp_linearEquiv {E F ι₁ ι₂ : Type*} [AddCommMonoid E]
@@ -234,6 +280,7 @@ section Basic
 variable {E ιIneq ιComp : Type*}
 
 /-- Feasibility predicate for `P : MPEC E ιIneq ιComp` at `v`. -/
+@[expose]
 def IsFeasible (P : MPEC E ιIneq ιComp) (v : E) : Prop :=
   (∀ j, 0 ≤ P.ineqCon j v) ∧ (∀ i, 0 ≤ P.compG i v) ∧
     (∀ i, 0 ≤ P.compH i v) ∧ (∀ i, P.compG i v * P.compH i v = 0)
@@ -251,6 +298,7 @@ theorem isFeasible_def (P : MPEC E ιIneq ιComp) (v : E) :
   Iff.rfl
 
 /-- The feasible set `{v | P.IsFeasible v}` of `P`. -/
+@[expose]
 def feasibleSet (P : MPEC E ιIneq ιComp) : Set E := {v | P.IsFeasible v}
 
 /-- Definitional unfolding of `MPEC.feasibleSet`. -/
@@ -262,6 +310,7 @@ theorem feasibleSet_def (P : MPEC E ιIneq ιComp) : P.feasibleSet = {v | P.IsFe
   Iff.rfl
 
 /-- Active inequality constraint index set `{j | P.ineqCon j v = 0}`. -/
+@[expose]
 def igSet (P : MPEC E ιIneq ιComp) (v : E) : Set ιIneq := {j | P.ineqCon j v = 0}
 
 /-- Definitional unfolding of `MPEC.igSet`. -/
@@ -275,6 +324,7 @@ theorem igSet_def (P : MPEC E ιIneq ιComp) (v : E) :
   Iff.rfl
 
 /-- Strictly-active `G`-complementarity index set `{i | P.compG i v = 0 ∧ 0 < P.compH i v}`. -/
+@[expose]
 def iGSet (P : MPEC E ιIneq ιComp) (v : E) : Set ιComp :=
   {i | P.compG i v = 0 ∧ 0 < P.compH i v}
 
@@ -289,6 +339,7 @@ theorem iGSet_def (P : MPEC E ιIneq ιComp) (v : E) :
   Iff.rfl
 
 /-- Strictly-active `H`-complementarity index set `{i | 0 < P.compG i v ∧ P.compH i v = 0}`. -/
+@[expose]
 def iHSet (P : MPEC E ιIneq ιComp) (v : E) : Set ιComp :=
   {i | 0 < P.compG i v ∧ P.compH i v = 0}
 
@@ -303,6 +354,7 @@ theorem iHSet_def (P : MPEC E ιIneq ιComp) (v : E) :
   Iff.rfl
 
 /-- Biactive complementarity index set `{i | P.compG i v = 0 ∧ P.compH i v = 0}`. -/
+@[expose]
 def iGHSet (P : MPEC E ιIneq ιComp) (v : E) : Set ιComp :=
   {i | P.compG i v = 0 ∧ P.compH i v = 0}
 
@@ -342,23 +394,24 @@ variable {E ιIneq ιComp : Type*}
 active inequality derivatives (`j ∈ P.igSet v`) and active complementarity derivatives
 (`fderiv ℝ (P.compG i.1) v` for `i ∈ P.iGSet v ∪ P.iGHSet v` together with
 `fderiv ℝ (P.compH i.1) v` for `i ∈ P.iHSet v ∪ P.iGHSet v`) are positively linearly independent. -/
+@[expose]
 def HasMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) : Prop :=
   PositiveLinearIndependent
-    (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
+    (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
     (Sum.elim
-      (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-      (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v))
+      (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+      (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v))
 
 /-- Definitional unfolding of `MPEC.HasMPECMFCQ`. -/
 theorem hasMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) :
     P.HasMPECMFCQ v =
       PositiveLinearIndependent
-        (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
+        (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
         (Sum.elim
-          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v)) :=
+          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v)) :=
   rfl
 
 /-- Simp/grind characterization of `MPEC.HasMPECMFCQ`. -/
@@ -366,10 +419,10 @@ theorem hasMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) :
     P.HasMPECMFCQ v ↔
       PositiveLinearIndependent
-        (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
+        (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
         (Sum.elim
-          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v)) :=
+          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v)) :=
   Iff.rfl
 
 /-- Equivalent gradient formulation of `MPEC.HasMPECMFCQ` on a complete inner product space. -/
@@ -377,46 +430,59 @@ theorem hasMPECMFCQ_iff_gradient [NormedAddCommGroup E] [InnerProductSpace ℝ E
     (P : MPEC E ιIneq ιComp) (v : E) :
     P.HasMPECMFCQ v ↔
       PositiveLinearIndependent
-        (fun j : P.igSet v ↦ ∇ (P.ineqCon j.1) v)
+        (fun j : P.igSet v ↦ ∇ (P.ineqCon j.val) v)
         (Sum.elim
-          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compG i.1) v)
-          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compH i.1) v)) := by
+          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compG i.val) v)
+          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compH i.val) v)) := by
   let e : E ≃ₗ[ℝ] StrongDual ℝ E := (InnerProductSpace.toDual ℝ E).toLinearEquiv
-  have h1 : (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v) =
-      e ∘ (fun j : P.igSet v ↦ ∇ (P.ineqCon j.1) v) := funext fun j ↦ by simp [e]
+  have h1 : (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v) =
+      e ∘ (fun j : P.igSet v ↦ ∇ (P.ineqCon j.val) v) := funext fun j ↦ by simp [e]
   have h2 : Sum.elim
-      (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-      (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v) =
+      (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+      (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v) =
       e ∘ Sum.elim
-        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compG i.1) v)
-        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compH i.1) v) := by
+        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compG i.val) v)
+        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ ∇ (P.compH i.val) v) := by
     funext k; cases k <;> simp [e]
   rw [hasMPECMFCQ_iff, h1, h2]
   exact positiveLinearIndependent_comp_linearEquiv e _ _
+
+/-- When `ιIneq` is empty, `MPEC.HasMPECMFCQ` reduces to linear independence of the active
+complementarity derivatives. -/
+theorem hasMPECMFCQ_isEmpty_iff_linearIndependent [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [IsEmpty ιIneq] (P : MPEC E ιIneq ιComp) (v : E) :
+    P.HasMPECMFCQ v ↔
+      LinearIndependent ℝ
+        (Sum.elim
+          (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v)) := by
+  rw [hasMPECMFCQ_iff]
+  exact positiveLinearIndependent_isEmpty_iff _ _
 
 /-- **Relaxed MPEC-MFCQ** at `v`, placing biactive complementarity gradients `P.iGHSet v` into the
 nonnegatively-weighted cone `V_a` rather than the unrestricted linear family `V_b`. This condition
 is strictly weaker than `HasMPECMFCQ` and does not guarantee C- or W-stationarity of Scholtes KKT
 accumulation points. -/
+@[expose]
 def HasRelaxedMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) : Prop :=
   PositiveLinearIndependent
-    (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
-      (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.1) v)
-        (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.1) v)))
-    (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.1) v)
-      (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.1) v))
+    (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
+      (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.val) v)
+        (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.val) v)))
+    (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.val) v)
+      (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.val) v))
 
 /-- Definitional unfolding of `MPEC.HasRelaxedMPECMFCQ`. -/
 theorem hasRelaxedMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) :
     P.HasRelaxedMPECMFCQ v =
       PositiveLinearIndependent
-        (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
-          (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.1) v)
-            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.1) v)))
-        (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.1) v)
-          (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.1) v)) :=
+        (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
+          (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.val) v)
+            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.val) v)))
+        (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.val) v)) :=
   rfl
 
 /-- Simp/grind characterization of `MPEC.HasRelaxedMPECMFCQ`. -/
@@ -424,11 +490,11 @@ theorem hasRelaxedMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) :
     P.HasRelaxedMPECMFCQ v ↔
       PositiveLinearIndependent
-        (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
-          (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.1) v)
-            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.1) v)))
-        (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.1) v)
-          (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.1) v)) :=
+        (Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
+          (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.val) v)
+            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.val) v)))
+        (Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.val) v)) :=
   Iff.rfl
 
 private lemma finsupp_sum_add {E α : Type*} [AddCommMonoid E] [Module ℝ E]
@@ -473,50 +539,50 @@ theorem HasMPECMFCQ.hasRelaxedMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace �
   let bG := (Finsupp.sumFinsuppAddEquivProdFinsupp b).1
   let bH := (Finsupp.sumFinsuppAddEquivProdFinsupp b).2
   let eG : P.iGSet v ⊕ P.iGHSet v ≃ (P.iGSet v ∪ P.iGHSet v : Set ιComp) :=
-    { toFun := Sum.elim (fun i ↦ ⟨i.1, Or.inl i.2⟩) (fun i ↦ ⟨i.1, Or.inr i.2⟩)
-      invFun := fun i ↦ if hi : i.1 ∈ P.iGSet v then .inl ⟨i.1, hi⟩
-        else .inr ⟨i.1, (i.2 : _).resolve_left hi⟩
+    { toFun := Sum.elim (fun i ↦ ⟨i.val, Or.inl i.property⟩) (fun i ↦ ⟨i.val, Or.inr i.property⟩)
+      invFun := fun i ↦ if hi : i.val ∈ P.iGSet v then .inl ⟨i.val, hi⟩
+        else .inr ⟨i.val, (i.property : _).resolve_left hi⟩
       left_inv := fun k ↦ by
         rcases k with i | i
-        · simp [i.2]
-        · have hni : i.1 ∉ P.iGSet v := fun hi ↦ hi.2.ne' i.2.2
+        · simp [i.property]
+        · have hni : i.val ∉ P.iGSet v := fun hi ↦ hi.2.ne' i.property.2
           simp [hni]
       right_inv := fun i ↦ by dsimp only; split_ifs <;> rfl }
   let eH : P.iHSet v ⊕ P.iGHSet v ≃ (P.iHSet v ∪ P.iGHSet v : Set ιComp) :=
-    { toFun := Sum.elim (fun i ↦ ⟨i.1, Or.inl i.2⟩) (fun i ↦ ⟨i.1, Or.inr i.2⟩)
-      invFun := fun i ↦ if hi : i.1 ∈ P.iHSet v then .inl ⟨i.1, hi⟩
-        else .inr ⟨i.1, (i.2 : _).resolve_left hi⟩
+    { toFun := Sum.elim (fun i ↦ ⟨i.val, Or.inl i.property⟩) (fun i ↦ ⟨i.val, Or.inr i.property⟩)
+      invFun := fun i ↦ if hi : i.val ∈ P.iHSet v then .inl ⟨i.val, hi⟩
+        else .inr ⟨i.val, (i.property : _).resolve_left hi⟩
       left_inv := fun k ↦ by
         rcases k with i | i
-        · simp [i.2]
-        · have hni : i.1 ∉ P.iHSet v := fun hi ↦ hi.1.ne' i.2.1
+        · simp [i.property]
+        · have hni : i.val ∉ P.iHSet v := fun hi ↦ hi.1.ne' i.property.1
           simp [hni]
       right_inv := fun i ↦ by dsimp only; split_ifs <;> rfl }
   let b'₁ := Finsupp.equivMapDomain eG (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (bG, cG))
   let b'₂ := Finsupp.equivMapDomain eH (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (bH, cH))
   let b' := Finsupp.sumFinsuppAddEquivProdFinsupp.symm (b'₁, b'₂)
-  have hb'_sum : aG.sum (fun j r ↦ r • fderiv ℝ (P.ineqCon j.1) v) +
+  have hb'_sum : aG.sum (fun j r ↦ r • fderiv ℝ (P.ineqCon j.val) v) +
       b'.sum (fun k r ↦ r • Sum.elim
-        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v) k) = 0 := by
-    have ha_sp : a.sum (fun k r ↦ r • Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.1) v)
-        (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.1) v)
-          (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.1) v)) k) =
-        aG.sum (fun j r ↦ r • fderiv ℝ (P.ineqCon j.1) v) +
-          (cG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.1) v) +
-            cH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.1) v)) := by
+        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v) k) = 0 := by
+    have ha_sp : a.sum (fun k r ↦ r • Sum.elim (fun j : P.igSet v ↦ fderiv ℝ (P.ineqCon j.val) v)
+        (Sum.elim (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.val) v)
+          (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.val) v)) k) =
+        aG.sum (fun j r ↦ r • fderiv ℝ (P.ineqCon j.val) v) +
+          (cG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.val) v) +
+            cH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.val) v)) := by
       rw [finsupp_sum_sumElim, finsupp_sum_sumElim]
-    have hb_sp : b.sum (fun k r ↦ r • Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.1) v)
-        (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.1) v) k) =
-        bG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.1) v) +
-          bH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.1) v) := finsupp_sum_sumElim b _ _
+    have hb_sp : b.sum (fun k r ↦ r • Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.val) v)
+        (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.val) v) k) =
+        bG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.val) v) +
+          bH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.val) v) := finsupp_sum_sumElim b _ _
     have hb'_sp : b'.sum (fun k r ↦ r • Sum.elim
-        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.1) v)
-        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.1) v) k) =
-        (bG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.1) v) +
-          cG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.1) v)) +
-          (bH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.1) v) +
-            cH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.1) v)) := by
+        (fun i : (P.iGSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compG i.val) v)
+        (fun i : (P.iHSet v ∪ P.iGHSet v : Set ιComp) ↦ fderiv ℝ (P.compH i.val) v) k) =
+        (bG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.val) v) +
+          cG.sum (fun i r ↦ r • fderiv ℝ (P.compG i.val) v)) +
+          (bH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.val) v) +
+            cH.sum (fun i r ↦ r • fderiv ℝ (P.compH i.val) v)) := by
       rw [finsupp_sum_sumElim]
       have heq1 : (Finsupp.sumFinsuppAddEquivProdFinsupp b').1 = b'₁ :=
         congr_arg Prod.fst (Finsupp.sumFinsuppAddEquivProdFinsupp.apply_symm_apply (b'₁, b'₂))
@@ -526,14 +592,14 @@ theorem HasMPECMFCQ.hasRelaxedMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace �
       dsimp only [b'₁, b'₂]
       rw [Finsupp.sum_equivMapDomain, Finsupp.sum_equivMapDomain]
       have hG_fn :
-          (fun (a : P.iGSet v ⊕ P.iGHSet v) (m : ℝ) ↦ m • fderiv ℝ (P.compG (eG a).1) v) =
-          (fun k r ↦ r • Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.1) v)
-            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.1) v) k) := by
+          (fun (a : P.iGSet v ⊕ P.iGHSet v) (m : ℝ) ↦ m • fderiv ℝ (P.compG (eG a).val) v) =
+          (fun k r ↦ r • Sum.elim (fun i : P.iGSet v ↦ fderiv ℝ (P.compG i.val) v)
+            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compG i.val) v) k) := by
         funext x m; rcases x with i | i <;> rfl
       have hH_fn :
-          (fun (a : P.iHSet v ⊕ P.iGHSet v) (m : ℝ) ↦ m • fderiv ℝ (P.compH (eH a).1) v) =
-          (fun k r ↦ r • Sum.elim (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.1) v)
-            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.1) v) k) := by
+          (fun (a : P.iHSet v ⊕ P.iGHSet v) (m : ℝ) ↦ m • fderiv ℝ (P.compH (eH a).val) v) =
+          (fun k r ↦ r • Sum.elim (fun i : P.iHSet v ↦ fderiv ℝ (P.compH i.val) v)
+            (fun i : P.iGHSet v ↦ fderiv ℝ (P.compH i.val) v) k) := by
         funext x m; rcases x with i | i <;> rfl
       rw [hG_fn, hH_fn, finsupp_sum_sumElim, finsupp_sum_sumElim,
         Finsupp.sumFinsuppAddEquivProdFinsupp.apply_symm_apply,
@@ -569,6 +635,7 @@ variable {E ιIneq ιComp : Type*} [Fintype ιIneq] [Fintype ιComp]
 /-- **Weak (W-) stationarity** of `v` for `P : MPEC E ιIneq ιComp` with multipliers
 `(lam, γ, ν)`: primal feasibility, `0 ≤ lam`, complementary slackness `lam j * ineqCon j v = 0`,
 `γ i = 0` on `iHSet`, `ν i = 0` on `iGSet`, and vanishing Lagrangian derivative. -/
+@[expose]
 def IsWStationary [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) (lam : ιIneq → ℝ) (γ ν : ιComp → ℝ) : Prop :=
   P.IsFeasible v ∧ (∀ j, 0 ≤ lam j) ∧ (∀ j, lam j * P.ineqCon j v = 0) ∧
@@ -618,6 +685,7 @@ theorem isWStationary_iff_gradient [NormedAddCommGroup E] [InnerProductSpace ℝ
 /-- **Clarke (C-) stationarity** of `v` for `P : MPEC E ιIneq ιComp` with multipliers
 `(lam, γ, ν)`: `P.IsWStationary v lam γ ν` together with `0 ≤ γ i * ν i` for all biactive
 indices `i ∈ P.iGHSet v`. -/
+@[expose]
 def IsCStationary [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ιIneq ιComp) (v : E) (lam : ιIneq → ℝ) (γ ν : ιComp → ℝ) : Prop :=
   P.IsWStationary v lam γ ν ∧ ∀ i ∈ P.iGHSet v, 0 ≤ γ i * ν i
@@ -654,6 +722,7 @@ variable {E ιIneq ιComp : Type*}
 
 /-- The **Scholtes global relaxation** of `P : MPEC E ιIneq ιComp` at relaxation parameter `τ`,
 replacing `compG i v * compH i v = 0` with `0 ≤ τ - compG i v * compH i v`. -/
+@[expose]
 def scholtesRelaxation (P : MPEC E ιIneq ιComp) (τ : ℝ) :
     NonlinearProgram E Empty (ιIneq ⊕ ιComp ⊕ ιComp ⊕ ιComp) where
   obj := P.obj
@@ -777,23 +846,23 @@ theorem exists_hasMPECMFCQ_isCStationary_fin2 :
     rw [MPEC.hasMPECMFCQ_iff, positiveLinearIndependent_iff_fintype]
     intro a b _ hsum
     have ha0 : a = 0 := funext fun j ↦ by
-      have hj := j.2
+      have hj := j.property
       simp only [MPEC.mem_igSet_iff, P, PiLp.zero_apply] at hj
       norm_num at hj
     have hsum1 : b (.inl ⟨0, Or.inr hbi⟩) • proj2 0 + b (.inr ⟨0, Or.inr hbi⟩) • proj2 1 = 0 := by
       rw [ha0] at hsum
-      have hz : ∑ i : P.igSet 0, (0 : P.igSet 0 → ℝ) i • fderiv ℝ (P.ineqCon i.1) 0 = 0 :=
+      have hz : ∑ i : P.igSet 0, (0 : P.igSet 0 → ℝ) i • fderiv ℝ (P.ineqCon i.val) 0 = 0 :=
         Finset.sum_eq_zero fun _ _ ↦ zero_smul _ _
       rw [hz, zero_add, Fintype.sum_sum_type] at hsum
       have hG_s : ∑ i : ↥(P.iGSet 0 ∪ P.iGHSet 0),
-          b (.inl i) • fderiv ℝ (P.compG i.1) 0 = b (.inl ⟨0, Or.inr hbi⟩) • proj2 0 := by
+          b (.inl i) • fderiv ℝ (P.compG i.val) 0 = b (.inl ⟨0, Or.inr hbi⟩) • proj2 0 := by
         rw [Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iGSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h), hdG]
       have hH_s : ∑ i : ↥(P.iHSet 0 ∪ P.iGHSet 0),
-          b (.inr i) • fderiv ℝ (P.compH i.1) 0 = b (.inr ⟨0, Or.inr hbi⟩) • proj2 1 := by
+          b (.inr i) • fderiv ℝ (P.compH i.val) 0 = b (.inr ⟨0, Or.inr hbi⟩) • proj2 1 := by
         rw [Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iHSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h), hdH]
       simpa [hG_s, hH_s] using hsum
     have hbG : b (.inl ⟨0, Or.inr hbi⟩) = 0 := by
@@ -856,13 +925,13 @@ theorem exists_isWStationary_not_exists_isCStationary_not_hasMPECMFCQ_fin2 :
     refine ⟨fun _ ↦ 1, Sum.elim (fun _ ↦ 1) (fun _ ↦ -1), fun _ ↦ zero_le_one, ?_, ?_⟩
     · rw [Fintype.sum_sum_type,
         Finset.sum_eq_single (⟨0, hg0⟩ : ↥(P.igSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h),
         Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iGSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h),
         Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iHSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [one_smul, Sum.elim_inl, Sum.elim_inr, neg_smul, hdg, hdG, hdH]
       abel

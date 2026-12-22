@@ -8,7 +8,7 @@ public import PaperLib.Analysis.OrthogonalPolynomials.LaguerreBounds.Defs
 public import PaperLib.Analysis.OrthogonalPolynomials.LaguerreBounds.HilleHardy
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.SpecialFunctions.BesselI
+import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 /-!
 # Muckenhoupt's Uniform Pointwise Bounds for Normalized Laguerre Functions
@@ -37,6 +37,11 @@ and the Hille–Hardy large-argument estimate on `[ν / 2, ∞)`:
 * `Real.abs_laguerreFun_le_of_le_inv_nu`, `Real.exists_abs_laguerreFun_le`
 * `Real.not_bddAbove_abs_laguerreFun_neg_half`, `Real.not_bddAbove_abs_eval_unitLaguerrePoly`,
   `Real.abs_laguerreFun_zero_zero`
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Numerical differentiation of functions on the half-line in a
+  weighted uniform metric*, arXiv:2609.23833 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

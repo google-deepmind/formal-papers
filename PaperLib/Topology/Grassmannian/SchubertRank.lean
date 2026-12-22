@@ -49,6 +49,11 @@ Reusable Layer 3 infrastructure on finite real, complex, and oriented Grassmanni
 * `TauCeti.finiteGrassmannian.coordPlaneInterLocusPos`
 * `TauCeti.finiteGrassmannian.coordPlaneInterLocusNeg`
 * `TauCeti.finiteGrassmannian.normalPlane`
+
+## References
+
+* Faqruddin Ali Azam, Edward Richmond, *On the generating function for intervals in Young's
+  lattice*, arXiv:2107.09149 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ def ambientInclusion (h : N ≤ M) (f : finiteFullRankFrame 𝕜 r N) : finiteFu
     (Function.extend_injective (Fin.castLE_injective h) 0) f
 
 @[simp] theorem coe_ambientInclusion (h : N ≤ M) (f : finiteFullRankFrame 𝕜 r N) :
-    (ambientInclusion h f).1 = Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE h) ∘ f.1 :=
+    (ambientInclusion h f).val = Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE h) ∘ f.val :=
   finiteFullRankFrame.coe_map _ _ f
 
 @[simp] theorem frameSpan_ambientInclusion (h : N ≤ M) (f : finiteFullRankFrame 𝕜 r N) :
@@ -136,10 +141,10 @@ def ambientInclusionLinearEquiv (h : N ≤ M) (V : finiteGrassmannian ℝ r N) :
 @[simp] theorem coe_ambientInclusionLinearEquiv_apply (h : N ≤ M) (V : finiteGrassmannian ℝ r N)
     (v : finiteGrassmannian.Tautological ℝ r N V) :
     (ambientInclusionLinearEquiv h V v : EuclideanSpace ℝ (Fin M)) =
-      WithLp.toLp 2 (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.1.ofLp) := by
-  change (LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb h) v.1 :
+      WithLp.toLp 2 (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.val.ofLp) := by
+  change (LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb h) v.val :
       EuclideanSpace ℝ (Fin M)) = _
-  exact (extendByZero_eq_piLpExtendByZero h v.1).symm
+  exact (extendByZero_eq_piLpExtendByZero h v.val).symm
 
 /-- Oriented ambient inclusion `G̃_{r,N} → G̃_{r,M}` for `N ≤ M`, extending each oriented `r`-plane
 by zero in coordinates `≥ N` and transporting the orientation canonically. -/
@@ -201,11 +206,11 @@ theorem ambientInclusion_ambientInclusion (h : N ≤ M) (h' : M ≤ L)
           (by rw [finiteGrassmannian.ambientInclusion_ambientInclusion h h' p.proj])))) v :
       EuclideanSpace ℝ (Fin L)) =
       WithLp.toLp 2 (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h')
-        (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.1.ofLp)) := by
+        (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.val.ofLp)) := by
     simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
       coe_ambientInclusionLinearEquiv_apply, WithLp.ofLp_toLp]
   have h12 : WithLp.toLp 2 (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h')
-        (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.1.ofLp)) =
+        (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h) v.val.ofLp)) =
       (ambientInclusionLinearEquiv (h.trans h') p.proj v : EuclideanSpace ℝ (Fin L)) := by
     rw [coe_ambientInclusionLinearEquiv_apply]
     congr 1
@@ -302,13 +307,13 @@ theorem isClosedEmbedding_ambientStabilization :
 if every vector in the plane vanishes at all coordinates `i ≥ N`. -/
 theorem mem_range_ambientInclusion_iff (h : N ≤ M) (q : finiteOrientedGrassmannian r M) :
     q ∈ Set.range (ambientInclusion (r := r) h) ↔
-      ∀ v ∈ q.proj.1, ∀ i : Fin M, N ≤ (i : ℕ) → v i = 0 := by
+      ∀ v ∈ q.proj.val, ∀ i : Fin M, N ≤ (i : ℕ) → v i = 0 := by
   constructor
   · rintro ⟨p, rfl⟩ v hv i hi
     exact ((finiteGrassmannian.mem_ambientInclusion h p.proj v).1 hv).2 i hi
   · intro hq
     let rmap := LinearMap.funLeft ℝ ℝ (Fin.castLE h)
-    have hinj : Function.Injective (rmap.domRestrict q.proj.1) := by
+    have hinj : Function.Injective (rmap.domRestrict q.proj.val) := by
       rw [← LinearMap.ker_eq_bot, eq_bot_iff]
       rintro ⟨v, hv⟩ hvk
       rw [Submodule.mem_bot]
@@ -318,11 +323,11 @@ theorem mem_range_ambientInclusion_iff (h : N ≤ M) (q : finiteOrientedGrassman
       · obtain ⟨j, rfl⟩ : i ∈ Set.range (Fin.castLE h) := by simpa [Fin.range_castLE] using hi
         exact congrFun (LinearMap.mem_ker.1 hvk) j
       · exact hq v hv i (Nat.le_of_not_gt hi)
-    have hVdim : Module.finrank ℝ (q.proj.1.map rmap) = r := by
-      have heq := (LinearEquiv.ofInjective (rmap.domRestrict q.proj.1) hinj).finrank_eq
+    have hVdim : Module.finrank ℝ (q.proj.val.map rmap) = r := by
+      have heq := (LinearEquiv.ofInjective (rmap.domRestrict q.proj.val) hinj).finrank_eq
       rw [LinearMap.range_domRestrict] at heq
-      exact heq.symm.trans q.proj.2
-    let V : finiteGrassmannian ℝ r N := ⟨q.proj.1.map rmap, hVdim⟩
+      exact heq.symm.trans q.proj.property
+    let V : finiteGrassmannian ℝ r N := ⟨q.proj.val.map rmap, hVdim⟩
     have hinc : finiteGrassmannian.ambientInclusion h V = q.proj := by
       apply Subtype.ext; ext v; rw [finiteGrassmannian.mem_ambientInclusion]
       refine ⟨fun ⟨⟨w, hw, hwr⟩, hz⟩ ↦ ?_, fun hv ↦ ⟨⟨v, hv, rfl⟩, fun i hi ↦ hq v hv i hi⟩⟩
@@ -408,11 +413,11 @@ theorem mem_coordSubspace_iff (I : Finset (Fin N)) (x : EuclideanSpace 𝕜 (Fin
 /-- The dimension of `coordSubspace 𝕜 N I` is `I.card`. -/
 @[simp] theorem finrank_coordSubspace (I : Finset (Fin N)) :
     Module.finrank 𝕜 (coordSubspace 𝕜 N I) = I.card := by
-  have hli : LinearIndependent 𝕜 (fun i : I ↦ EuclideanSpace.single i.1 (1 : 𝕜)) :=
+  have hli : LinearIndependent 𝕜 (fun i : I ↦ EuclideanSpace.single i.val (1 : 𝕜)) :=
     (EuclideanSpace.orthonormal_single (𝕜 := 𝕜) (ι := Fin N)).linearIndependent.comp
       Subtype.val Subtype.val_injective
   have hspan : coordSubspace 𝕜 N I =
-      Submodule.span 𝕜 (Set.range fun i : I ↦ EuclideanSpace.single i.1 (1 : 𝕜)) := by
+      Submodule.span 𝕜 (Set.range fun i : I ↦ EuclideanSpace.single i.val (1 : 𝕜)) := by
     rw [coordSubspace_def]; congr 1; ext x; simp
   rw [hspan, finrank_span_eq_card hli, Fintype.card_coe]
 
@@ -488,10 +493,12 @@ theorem finrank_projCoordSpan_add_finrank_inf_compl (V : finiteGrassmannian 𝕜
         using hvI), rfl⟩
   have hT_adj : T = S.adjoint := by
     rw [LinearMap.eq_adjoint_iff]; intro x y
-    change ⟪((coordSubspace 𝕜 N I).starProjection x.1 : EuclideanSpace 𝕜 (Fin N)), y.1⟫_𝕜 =
-      ⟪x.1, (V.toEuclidean.starProjection y.1 : EuclideanSpace 𝕜 (Fin N))⟫_𝕜
-    rw [Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2 y.2,
-      ← Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2 x.2]
+    change ⟪((coordSubspace 𝕜 N I).starProjection x.val : EuclideanSpace 𝕜 (Fin N)), y.val⟫_𝕜 =
+      ⟪x.val, (V.toEuclidean.starProjection y.val : EuclideanSpace 𝕜 (Fin N))⟫_𝕜
+    rw [Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2
+        y.property,
+      ← Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2
+          x.property]
   have hrange_S : Submodule.map V.toEuclidean.subtype (LinearMap.range S) = projCoordSpan V I := by
     rw [projCoordSpan_eq_map_coordSubspace]; ext v
     simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.coe_subtype]
@@ -519,17 +526,18 @@ theorem finrank_projCoordSpan_le_iff (V : finiteGrassmannian 𝕜 r N) {ℓ : �
 
 private noncomputable def projCoordMatrix (V : finiteGrassmannian 𝕜 r N)
     (I : Finset (Fin N)) : Matrix (Fin N) I 𝕜 :=
-  Matrix.of fun k i ↦ (V.toEuclidean.starProjection (EuclideanSpace.single i.1 (1 : 𝕜))) k
+  Matrix.of fun k i ↦ (V.toEuclidean.starProjection (EuclideanSpace.single i.val (1 : 𝕜))) k
 
 private theorem rank_projCoordMatrix (V : finiteGrassmannian 𝕜 r N) (I : Finset (Fin N)) :
     (projCoordMatrix V I).rank = Module.finrank 𝕜 (projCoordSpan V I) := by
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [← Matrix.finrank_span_range_col]
   let b := WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)
   have heq : Submodule.span 𝕜 (Set.range (projCoordMatrix V I).col) =
       Submodule.map b.toLinearMap (projCoordSpan V I) := by
     rw [projCoordSpan_def, Submodule.map_span]; congr 1; ext v
     simp only [Set.mem_range, Set.mem_image, projCoordMatrix]
-    exact ⟨fun ⟨i, hv⟩ ↦ ⟨_, ⟨i.1, i.2, rfl⟩, hv⟩, fun ⟨_, ⟨i, hi, rfl⟩, hv⟩ ↦ ⟨⟨i, hi⟩, hv⟩⟩
+    exact ⟨fun ⟨i, hv⟩ ↦ ⟨_, ⟨i.val, i.property, rfl⟩, hv⟩,
+      fun ⟨_, ⟨i, hi, rfl⟩, hv⟩ ↦ ⟨⟨i, hi⟩, hv⟩⟩
   rw [heq, b.finrank_map_eq]
 
 end ProjCoordSpan
@@ -593,7 +601,7 @@ theorem isClosed_rankLocus (ℓ : ℕ) (I : Finset (Fin N)) :
   rw [hpre]
   refine (Matrix.isClosed_setOfPred_rank_le ℓ).preimage (continuous_matrix fun k i ↦ ?_)
   exact ((PiLp.continuous_apply 2 (fun _ : Fin N ↦ 𝕜) k).comp
-    (continuous_eval_const (EuclideanSpace.single i.1 (1 : 𝕜)))).comp
+    (continuous_eval_const (EuclideanSpace.single i.val (1 : 𝕜)))).comp
     continuous_starProjection_toEuclidean
 
 /-- Coordinatewise conjugation preserves every rank locus `rankLocus 𝕜 r N ℓ I`. -/
@@ -605,14 +613,14 @@ theorem isClosed_rankLocus (ℓ : ℕ) (I : Finset (Fin N)) :
       Module.finrank 𝕜 ↥(V.toEuclidean ⊓ coordSubspace 𝕜 N Iᶜ) := by
     let g : ↥(V.conjMap.toEuclidean ⊓ coordSubspace 𝕜 N Iᶜ) ≃ₗ⋆[𝕜]
         ↥(V.toEuclidean ⊓ coordSubspace 𝕜 N Iᶜ) :=
-      { toFun x := ⟨WithLp.toLp 2 (star x.1.ofLp),
-          ⟨by simpa [mem_toEuclidean, mem_conjMap_iff] using x.2.1,
+      { toFun x := ⟨WithLp.toLp 2 (star x.val.ofLp),
+          ⟨by simpa [mem_toEuclidean, mem_conjMap_iff] using x.property.1,
             (mem_coordSubspace_iff _ _).2 fun i hi ↦ by
-              simp [(mem_coordSubspace_iff _ _).1 x.2.2 i hi]⟩⟩
-        invFun y := ⟨WithLp.toLp 2 (star y.1.ofLp),
-          ⟨by simpa [mem_toEuclidean, mem_conjMap_iff, star_star] using y.2.1,
+              simp [(mem_coordSubspace_iff _ _).1 x.property.2 i hi]⟩⟩
+        invFun y := ⟨WithLp.toLp 2 (star y.val.ofLp),
+          ⟨by simpa [mem_toEuclidean, mem_conjMap_iff, star_star] using y.property.1,
             (mem_coordSubspace_iff _ _).2 fun i hi ↦ by
-              simp [(mem_coordSubspace_iff _ _).1 y.2.2 i hi]⟩⟩
+              simp [(mem_coordSubspace_iff _ _).1 y.property.2 i hi]⟩⟩
         left_inv x := Subtype.ext (by ext i; simp)
         right_inv y := Subtype.ext (by ext i; simp)
         map_add' x y := Subtype.ext (by ext i; simp)
@@ -661,20 +669,20 @@ theorem isClosed_rankLocus (ℓ : ℕ) (I : Finset (Fin N)) :
         · apply Complex.ext <;> simp [hj]
       rw [hsum, hre, him]; simp
   have hmat : projCoordMatrix V.toComplex I = (projCoordMatrix V I).map Complex.ofRealHom := by
-    ext k i; simp [projCoordMatrix, hproj_eq i.1]
+    ext k i; simp [projCoordMatrix, hproj_eq i.val]
   rw [← rank_projCoordMatrix V.toComplex I, ← rank_projCoordMatrix V I, hmat, Matrix.rank_map]
 
 /-- The unstable locus `unstableLocus 𝕜 r N` is closed in `finiteGrassmannian 𝕜 r N`. -/
 theorem isClosed_unstableLocus : IsClosed (unstableLocus 𝕜 r N) := by
   have hfin : unstableLocus 𝕜 r N =
-      ⋃ p ∈ {p : Fin r × Finset (Fin N) | IsUnstablePair r N p.1.1 p.2},
-        rankLocus 𝕜 r N p.1.1 p.2 := by
+      ⋃ p ∈ {p : Fin r × Finset (Fin N) | IsUnstablePair r N p.1.val p.2},
+        rankLocus 𝕜 r N p.1.val p.2 := by
     ext V
     simp only [mem_unstableLocus_iff, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
     exact ⟨fun ⟨ℓ, I, hU, hV⟩ ↦ ⟨(⟨ℓ, hU.1⟩, I), hU, hV⟩,
       fun ⟨⟨⟨ℓ, _⟩, I⟩, hU, hV⟩ ↦ ⟨ℓ, I, hU, hV⟩⟩
   rw [hfin]
-  exact Set.Finite.isClosed_biUnion (Set.toFinite _) fun p _ ↦ isClosed_rankLocus p.1.1 p.2
+  exact Set.Finite.isClosed_biUnion (Set.toFinite _) fun p _ ↦ isClosed_rankLocus p.1.val p.2
 
 @[simp] theorem conjMap_mem_unstableLocus_iff (V : finiteGrassmannian 𝕜 r N) :
     V.conjMap ∈ unstableLocus 𝕜 r N ↔ V ∈ unstableLocus 𝕜 r N := by
@@ -707,14 +715,14 @@ theorem mem_pluckerSupport_iff (V : finiteGrassmannian 𝕜 r N) (B : Finset (Fi
 is nonzero. -/
 theorem mem_pluckerSupport_iff_plucker_ne_zero (f : finiteFullRankFrame 𝕜 r N)
     {B : Finset (Fin N)} (hB : B.card = r) :
-    B ∈ pluckerSupport (frameSpan f) ↔ plucker f.1 ⟨B, hB⟩ ≠ 0 := by
+    B ∈ pluckerSupport (frameSpan f) ↔ plucker f.val ⟨B, hB⟩ ≠ 0 := by
   rw [mem_pluckerSupport_iff, and_iff_right hB]
   let V := frameSpan f
-  let b : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (f.1 i)
+  let b : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (f.val i)
   have hb_span : Submodule.span 𝕜 (Set.range b) = V.toEuclidean := (toEuclidean_frameSpan f).symm
   let g := Set.powersetCard.ofFinEmbEquiv.symm ⟨B, hB⟩
-  let M : Matrix (Fin r) (Fin r) 𝕜 := fun i j ↦ f.1 i (g j)
-  have hM_det : M.det = plucker f.1 ⟨B, hB⟩ := (plucker_apply f.1 ⟨B, hB⟩).symm
+  let M : Matrix (Fin r) (Fin r) 𝕜 := fun i j ↦ f.val i (g j)
+  have hM_det : M.det = plucker f.val ⟨B, hB⟩ := (plucker_apply f.val ⟨B, hB⟩).symm
   have hspan_g : projCoordSpan V B =
       Submodule.span 𝕜 (Set.range fun j : Fin r ↦
         V.toEuclidean.starProjection (EuclideanSpace.single (g j) (1 : 𝕜))) := by
@@ -735,7 +743,7 @@ theorem mem_pluckerSupport_iff_plucker_ne_zero (f : finiteFullRankFrame 𝕜 r N
     rw [inner_smul_right, ← Submodule.inner_starProjection_left_eq_right,
       Submodule.starProjection_eq_self_iff.2 hbi, EuclideanSpace.inner_single_right,
       one_mul, starRingEnd_apply]
-    change c k * star (f.1 i (g k)) = star (f.1 i (g k) * star (c k))
+    change c k * star (f.val i (g k)) = star (f.val i (g k) * star (c k))
     rw [star_mul, star_star, mul_comm]
   constructor
   · intro hdim hdet0
@@ -782,7 +790,7 @@ theorem mem_pluckerSupport_iff_plucker_ne_zero (f : finiteFullRankFrame 𝕜 r N
 theorem nonempty_pluckerSupport (V : finiteGrassmannian 𝕜 r N) :
     (pluckerSupport V).Nonempty := by
   obtain ⟨f, rfl⟩ := frameSpan_surjective V
-  have hli := (TauCeti.plucker_ne_zero_iff f.1).2 f.2
+  have hli := (TauCeti.plucker_ne_zero_iff f.val).2 f.property
   rw [ne_eq, funext_iff, not_forall] at hli
   obtain ⟨⟨B, hB⟩, hne⟩ := hli
   exact ⟨B, (mem_pluckerSupport_iff_plucker_ne_zero f hB).2 hne⟩
@@ -792,20 +800,21 @@ theorem card_inter_le_finrank_projCoordSpan {V : finiteGrassmannian 𝕜 r N}
     {B : Finset (Fin N)} (hB : B ∈ pluckerSupport V) (I : Finset (Fin N)) :
     (B ∩ I).card ≤ Module.finrank 𝕜 (projCoordSpan V I) := by
   have hli_B : LinearIndependent 𝕜 (fun i : B ↦
-      V.toEuclidean.starProjection (EuclideanSpace.single i.1 (1 : 𝕜))) := by
+      V.toEuclidean.starProjection (EuclideanSpace.single i.val (1 : 𝕜))) := by
     rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_coe, hB.1]
     have hsp : Submodule.span 𝕜 (Set.range fun i : B ↦
-        V.toEuclidean.starProjection (EuclideanSpace.single i.1 (1 : 𝕜))) = projCoordSpan V B := by
+        V.toEuclidean.starProjection (EuclideanSpace.single i.val (1 : 𝕜))) =
+            projCoordSpan V B := by
       rw [projCoordSpan_def]; congr 1; ext x; simp
     rw [hsp, hB.2]
-  let incl : (↥(B ∩ I)) → B := fun i ↦ ⟨i.1, (Finset.mem_inter.1 i.2).1⟩
+  let incl : (↥(B ∩ I)) → B := fun i ↦ ⟨i.val, (Finset.mem_inter.1 i.property).1⟩
   have hli_BI : LinearIndependent 𝕜 (fun i : ↥(B ∩ I) ↦
-      V.toEuclidean.starProjection (EuclideanSpace.single i.1 (1 : 𝕜))) :=
+      V.toEuclidean.starProjection (EuclideanSpace.single i.val (1 : 𝕜))) :=
     hli_B.comp incl fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : B → Fin N) h)
   have hle : Submodule.span 𝕜 (Set.range fun i : ↥(B ∩ I) ↦
-      V.toEuclidean.starProjection (EuclideanSpace.single i.1 (1 : 𝕜))) ≤ projCoordSpan V I := by
+      V.toEuclidean.starProjection (EuclideanSpace.single i.val (1 : 𝕜))) ≤ projCoordSpan V I := by
     rw [projCoordSpan_def, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩; exact Submodule.subset_span ⟨i.1, (Finset.mem_inter.1 i.2).2, rfl⟩
+    rintro _ ⟨i, rfl⟩; exact Submodule.subset_span ⟨i.val, (Finset.mem_inter.1 i.property).2, rfl⟩
   rw [← Fintype.card_coe (B ∩ I), ← finrank_span_eq_card hli_BI]
   exact Submodule.finrank_mono hle
 
@@ -863,9 +872,9 @@ theorem mem_essentialCoordLocus_iff (hr : 1 ≤ r) (i : Fin N) (V : finiteGrassm
       have h0 := Module.finrank_zero_of_subsingleton
         (R := 𝕜) (M := ↥(V.toEuclidean ⊓ (𝕜 ∙ EuclideanSpace.single i (1 : 𝕜))))
       omega
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 v.2.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 v.property.2
     have hc0 : c ≠ 0 := fun h ↦ hv_ne (Subtype.ext (by simpa [h] using hc.symm))
-    have hsmul := Submodule.smul_mem V.toEuclidean c⁻¹ v.2.1
+    have hsmul := Submodule.smul_mem V.toEuclidean c⁻¹ v.property.1
     rwa [← hc, inv_smul_smul₀ hc0] at hsmul
   · intro hei
     have hne : EuclideanSpace.single i (1 : 𝕜) ≠ 0 := fun h0 ↦ by
@@ -892,15 +901,16 @@ theorem mem_coordPlaneInterLocus_iff (hr : 1 ≤ r) {i j : Fin N} (hij : i ≠ j
       have h0 := Module.finrank_zero_of_subsingleton
         (R := 𝕜) (M := ↥(V.toEuclidean ⊓ coordSubspace 𝕜 N {i, j}))
       omega
-    have hv_sum : v.1 = v.1 i • EuclideanSpace.single i (1 : 𝕜) +
-        v.1 j • EuclideanSpace.single j (1 : 𝕜) := by
+    have hv_sum : v.val = v.val i • EuclideanSpace.single i (1 : 𝕜) +
+        v.val j • EuclideanSpace.single j (1 : 𝕜) := by
       ext k
       by_cases hki : k = i
       · subst hki; simp [hij]
       · by_cases hkj : k = j
         · subst hkj; simp [hij.symm]
-        · simp [(mem_coordSubspace_iff {i, j} v.1).1 v.2.2 k (by simp [hki, hkj]), hki, hkj]
-    refine ⟨v.1 i, v.1 j, ?_, hv_sum ▸ v.2.1⟩
+        · simp [(mem_coordSubspace_iff {i, j} v.val).1 v.property.2 k
+            (by simp [hki, hkj]), hki, hkj]
+    refine ⟨v.val i, v.val j, ?_, hv_sum ▸ v.property.1⟩
     by_contra! hab; apply hv_ne; ext1
     rw [hv_sum, hab.1, hab.2, zero_smul, zero_smul, add_zero]; rfl
   · rintro ⟨a, b, hab, hmem⟩
@@ -1186,7 +1196,7 @@ theorem disjoint_coordPlaneInterLocusPos_neg {r N : ℕ} (hr : 1 ≤ r) (i j : F
 theorem finrank_normalSubspace {r N : ℕ} {F : finiteGrassmannian ℝ r N}
     {i : Fin N} (hF : EuclideanSpace.single i (1 : ℝ) ∈ F.toEuclidean) (u : F.toEuclideanᗮ) :
     Module.finrank ℝ ↥((F.toEuclidean ⊓ (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ) ⊔
-      (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.1))) = r := by
+      (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.val))) = r := by
   let ei := EuclideanSpace.single i (1 : ℝ)
   let L : Submodule ℝ (EuclideanSpace ℝ (Fin N)) := ℝ ∙ ei
   let W : Submodule ℝ (EuclideanSpace ℝ (Fin N)) := F.toEuclidean ⊓ Lᗮ
@@ -1198,10 +1208,10 @@ theorem finrank_normalSubspace {r N : ℕ} {F : finiteGrassmannian ℝ r N}
       Submodule.finrank_add_inf_finrank_orthogonal ((Submodule.span_singleton_le_iff_mem _ _).2 hF)
   have hW_dim : Module.finrank ℝ W = r - 1 := by
     rw [show W = Lᗮ ⊓ F.toEuclidean from inf_comm _ _]; omega
-  let v := ei + u.1
+  let v := ei + u.val
   have hv_inner : ⟪ei, v⟫_ℝ = 1 := by
     rw [inner_add_right, EuclideanSpace.inner_single_left, map_one, one_mul, PiLp.single_eq_same,
-      (Submodule.mem_orthogonal _ _).1 u.2 ei hF, add_zero]
+      (Submodule.mem_orthogonal _ _).1 u.property ei hF, add_zero]
   have hv_ne : v ≠ 0 := fun h0 ↦ by simp [h0] at hv_inner
   have hinf : W ⊓ (ℝ ∙ v) = ⊥ := by
     rw [eq_bot_iff]; intro x ⟨hxW, hxv⟩
@@ -1221,7 +1231,7 @@ def normalPlane {r N : ℕ} (F : finiteGrassmannian ℝ r N) (i : Fin N)
   exact if hF : EuclideanSpace.single i (1 : ℝ) ∈ F.toEuclidean then
     ⟨Submodule.map (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).toLinearMap
       ((F.toEuclidean ⊓ (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ) ⊔
-        (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.1))),
+        (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.val))),
       ((WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).finrank_map_eq _).trans (finrank_normalSubspace hF u)⟩
   else F
 
@@ -1230,9 +1240,9 @@ theorem toEuclidean_normalPlane_of_mem {r N : ℕ} {F : finiteGrassmannian ℝ r
     (hF : EuclideanSpace.single i (1 : ℝ) ∈ F.toEuclidean) (u : F.toEuclideanᗮ) :
     (normalPlane F i u).toEuclidean =
       (F.toEuclidean ⊓ (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ) ⊔
-        (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.1)) := by
+        (ℝ ∙ (EuclideanSpace.single i (1 : ℝ) + u.val)) := by
   ext x; rw [mem_toEuclidean]; classical dsimp only [normalPlane]; rw [dite_eq_left hF]
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).injective hyx ▸ hy,
     fun hx ↦ ⟨x, hx, rfl⟩⟩
 

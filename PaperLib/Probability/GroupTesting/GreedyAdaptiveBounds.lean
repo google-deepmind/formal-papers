@@ -29,6 +29,11 @@ All proofs use only standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

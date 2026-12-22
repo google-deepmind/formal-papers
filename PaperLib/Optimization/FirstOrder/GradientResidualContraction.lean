@@ -57,6 +57,11 @@ quadratic Hessian specializations on `EuclideanSpace ℝ d`.
 * `Optimization.gradStepIter_half_sq_real_eq`,
   `Optimization.exists_real_half_sq_gradResidual_tightness`: closed-form iterate formula and
   tightness/divergence results on `ℝ`.
+
+## References
+
+* Vinit Ranjan, Bartolomeo Stellato, *Verification of first-order methods for parametric
+  quadratic optimization*, arXiv:2403.03331 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

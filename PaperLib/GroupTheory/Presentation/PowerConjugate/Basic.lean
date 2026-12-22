@@ -11,7 +11,11 @@ public import TauCeti.GroupTheory.Presentation.PowerConjugate.NormalForm
 
 import Mathlib.Data.Finite.Perm
 import Mathlib.Logic.Equiv.Fin.Rotate
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Power-Conjugate Subnormal Divisibility, Consistency, and Finite Solvable Groups
@@ -65,6 +69,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Chapman & Hall/CRC, Boca Raton, FL, 2005, `doi:10.1201/9781420035216`.
 * D. J. S. Robinson, *A Course in the Theory of Groups*, Springer-Verlag, New York, 1982,
   `doi:10.1007/978-1-4684-0128-8`.
+* Juliana Silva Canella, Norai Romeu Rocco, *The Non-Abelian Tensor Square of Finite Metacyclic
+  Groups*, arXiv:2510.16178 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -129,7 +135,8 @@ theorem normal_subgroupOf_generatorSuffix_succ {n : ℕ} (x : Fin n → G) (m : 
       rw [generatorSuffix_eq_sup_zpowers x i]
       exact sup_le Subgroup.le_normalizer (Subgroup.zpowers_le.mpr hxi)
     refine ⟨fun y hy z ↦ Subgroup.mem_subgroupOf.mpr ?_⟩
-    exact (Subgroup.mem_normalizer_iff.mp (hle_norm z.2) y.1).mp (Subgroup.mem_subgroupOf.mp hy)
+    exact (Subgroup.mem_normalizer_iff.mp (hle_norm z.property) y.val).mp
+      (Subgroup.mem_subgroupOf.mp hy)
   · rw [generatorSuffix_eq_bot_of_le x (Nat.le_succ_of_le (Nat.not_lt.mp hk))]
     infer_instance
 
@@ -160,13 +167,13 @@ theorem isCyclic_quotient_generatorSuffix {n : ℕ} (x : Fin n → G) (k : ℕ)
         have hmk1 : QuotientGroup.mk' N hK = 1 := by
           rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']; exact hhN
         rw [hmk1]; exact one_mem _
-      exact hK_le y.2
+      exact hK_le y.property
     obtain ⟨y', hy', hy'eq⟩ := hyL
     exact Subtype.ext hy'eq ▸ hy'
   · have hbot : K = ⊥ := generatorSuffix_eq_bot_of_le x (Nat.not_lt.mp hk)
     refine ⟨⟨1, fun z ↦ ⟨0, ?_⟩⟩⟩
     obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective N z
-    have hy1 : y = 1 := Subtype.ext (by simpa [hbot] using y.2)
+    have hy1 : y = 1 := Subtype.ext (by simpa [hbot] using y.property)
     simp [hy1]
 
 private lemma relIndex_generatorSuffix_eq_orderOf {n : ℕ} (x : Fin n → G) (m : Fin n → ℕ)
@@ -193,14 +200,14 @@ private lemma relIndex_generatorSuffix_eq_orderOf {n : ℕ} (x : Fin n → G) (m
     intro z _
     obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective N z
     have hy_sup : (y : G) ∈ generatorSuffix x ((i : ℕ) + 1) ⊔ Subgroup.zpowers (x i) :=
-      generatorSuffix_eq_sup_zpowers x i ▸ y.2
+      generatorSuffix_eq_sup_zpowers x i ▸ y.property
     obtain ⟨h, r, hr⟩ :=
       ((generatorSuffix x ((i : ℕ) + 1)).mem_sup_zpowers_iff_exists_mul_pow
         (hm i) hxi (hpow i)).mp hy_sup
-    let hK : K := ⟨h.1, generatorSuffix_antitone x (Nat.le_succ i) h.2⟩
+    let hK : K := ⟨h.val, generatorSuffix_antitone x (Nat.le_succ i) h.property⟩
     have hy_eq : y = hK * g ^ (r : ℕ) := Subtype.ext hr.symm
     have hmk_h : QuotientGroup.mk' N hK = 1 := by
-      have hhN : hK ∈ N := h.2
+      have hhN : hK ∈ N := h.property
       rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']; exact hhN
     rw [hy_eq, map_mul, hmk_h, one_mul, map_pow]
     exact Subgroup.pow_mem _ (Subgroup.mem_zpowers q) _
@@ -499,7 +506,7 @@ private lemma exists_prime_consistent_pc_aux :
       have hconj_x : ∀ i j : Fin (n + 1), i < j →
           x i * x j * (x i)⁻¹ ∈ generatorSuffix x ((i : ℕ) + 1) :=
         Fin.cases (Fin.cases (fun h ↦ (lt_irrefl 0 h).elim) fun j _ ↦ by
-          rw [Fin.val_zero, zero_add, hsuf1]; exact hNnorm.conj_mem _ (xN j).2 g₀) fun i ↦
+          rw [Fin.val_zero, zero_add, hsuf1]; exact hNnorm.conj_mem _ (xN j).property g₀) fun i ↦
           Fin.cases (fun h ↦ (Nat.not_lt_zero _ (Fin.lt_def.mp h)).elim) fun j hij ↦ by
             rw [Fin.val_succ, htail_eq ((i : ℕ) + 1)]
             exact ⟨xN i * xN j * (xN i)⁻¹, hconjN i j (Fin.succ_lt_succ_iff.mp hij), rfl⟩

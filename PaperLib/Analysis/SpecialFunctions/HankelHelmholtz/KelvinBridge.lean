@@ -55,6 +55,11 @@ translated 2D outgoing Helmholtz fundamental solution in tempered distributions:
 * `Complex.besselKSlit_zero_neg_I_ne_zero`, `Complex.besselK_zero_neg_I_eq_zero`,
   `TemperedDistribution.helmholtzFundSol2DScaled_ne_zero`,
   `TemperedDistribution.helmholtzFundSol2DScaled_single_ne_zero`.
+
+## References
+
+* Tsviatko V. Rangelov, George D. Manolis, Petia S. Dineva, *Half-plane Green`s function for
+  anti-plane elastic 1D hexagonal QCs*, arXiv:2511.13354 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

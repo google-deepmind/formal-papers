@@ -40,6 +40,11 @@ All declarations are proved under standard Lean axioms.
   `MeasureTheory.norm_toLp_bandlimitedSinc_sub`
 * `MeasureTheory.inner_sincTranslate_eq_integral`,
   `MeasureTheory.integral_mul_bandlimitedSinc_sub`
+
+## References
+
+* Dorian Florescu, Ayush Bhandari, *Time Encoding via Unlimited Sampling: Theory, Algorithms and
+  Hardware Validation*, arXiv:2208.10234 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

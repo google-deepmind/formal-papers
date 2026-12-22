@@ -41,6 +41,11 @@ diagonal integer relative Heffter arrays `H_k(n; k)` for `3 ≤ k ≤ n`:
 - `HeffterArray.exists_intRelativeHeffterArray_four_four`,
   `HeffterArray.not_exists_intRelativeHeffterArray_seven_six`,
   `HeffterArray.not_exists_intRelativeHeffterArray_six_five`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,13 +123,13 @@ private lemma exists_overlayChain_single_base {n k₀ q : ℕ} (hk : 0 < k₀ + 
     (fun B hB c ↦ by rcases List.mem_singleton.mp hB with rfl; exact hA.2.2.2.2.2.2.2 c)
     hbaseSupp hstepSupp
 
-private lemma fin_val_one_lt {m : ℕ} [NeZero m] (hm : 2 ≤ m) : (1 : Fin m).1 = 1 := by
+private lemma fin_val_one_lt {m : ℕ} [NeZero m] (hm : 2 ≤ m) : (1 : Fin m).val = 1 := by
   change 1 % m = 1; exact Nat.mod_eq_of_lt hm
 
-private lemma fin_val_two_lt {m : ℕ} [NeZero m] (hm : 3 ≤ m) : (2 : Fin m).1 = 2 := by
+private lemma fin_val_two_lt {m : ℕ} [NeZero m] (hm : 3 ≤ m) : (2 : Fin m).val = 2 := by
   change 2 % m = 2; exact Nat.mod_eq_of_lt hm
 
-private lemma fin_val_three_lt {m : ℕ} [NeZero m] (hm : 4 ≤ m) : (3 : Fin m).1 = 3 := by
+private lemma fin_val_three_lt {m : ℕ} [NeZero m] (hm : 4 ≤ m) : (3 : Fin m).val = 3 := by
   change 3 % m = 3; exact Nat.mod_eq_of_lt hm
 
 private lemma heffter6Even_blockDiagIdx_mem {n : ℕ} (heven : Even n) (hn : 6 ≤ n) {r c : Fin n}
@@ -140,15 +145,15 @@ private lemma heffter6Even_blockDiagIdx_mem {n : ℕ} (heven : Even n) (hn : 6 �
   · right; left; exact Fin.ext (by rw [fin_val_one_lt (by omega)]; exact congrArg Fin.val h1)
   · right; right; exact Fin.ext (by rw [fin_val_two_lt (by omega)]; exact congrArg Fin.val h2)
 
-private lemma fin_neg_one_val {m : ℕ} [NeZero m] (hm : 2 ≤ m) : (-1 : Fin m).1 = m - 1 := by
+private lemma fin_neg_one_val {m : ℕ} [NeZero m] (hm : 2 ≤ m) : (-1 : Fin m).val = m - 1 := by
   rw [Fin.val_neg]
-  have h1 : (1 : Fin m).1 = 1 := fin_val_one_lt hm
+  have h1 : (1 : Fin m).val = 1 := fin_val_one_lt hm
   split_ifs with h
   · rw [h, Fin.val_zero] at h1; omega
   · rw [h1]
 
 private lemma fin_mk_add_one_val {n a : ℕ} [NeZero n] (ha : a < n) (hsum : a + 1 < n) :
-    ((⟨a, ha⟩ + (1 : Fin n) : Fin n)).1 = a + 1 := by
+    ((⟨a, ha⟩ + (1 : Fin n) : Fin n)).val = a + 1 := by
   rw [Fin.val_add, fin_val_one_lt (by omega)]; exact Nat.mod_eq_of_lt hsum
 
 private lemma fin_mk_ne_of_val_ne {m a b : ℕ} (ha : a < m) (hb : b < m) (hne : a ≠ b) :
@@ -194,7 +199,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_zero {n k : ℕ} (hk4 : k % 4
   let blk : ℕ → Fin n → Fin n → Option ℤ := fun j ↦
     if hj : j < q then sh1Array n ⟨4 * j, by omega⟩ else fun _ _ ↦ none
   have hdiags : ∀ j (hj : j < q) (r c : Fin n),
-      (blk j r c).isSome → 4 * j ≤ (c - r).1 ∧ (c - r).1 ≤ 4 * j + 3 := by
+      (blk j r c).isSome → 4 * j ≤ (c - r).val ∧ (c - r).val ≤ 4 * j + 3 := by
     intro j hj r c hrc
     simp only [blk, hj, ↓reduceDIte] at hrc
     have hmem := sh1Array_mem_diags ⟨4 * j, by omega⟩ hrc
@@ -210,8 +215,8 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_zero {n k : ℕ} (hk4 : k % 4
   refine exists_overlayChain_of_shifted (by omega) [] (fun j ↦ j * (4 * n + 2)) blk
     List.Pairwise.nil (fun _ _ _ hB ↦ by simp at hB)
     (fun j hj i hij ↦ disjointCells_of_fin_pred
-      (fun d ↦ 4 * j ≤ d.1 ∧ d.1 ≤ 4 * j + 3)
-      (fun d ↦ 4 * i ≤ d.1 ∧ d.1 ≤ 4 * i + 3)
+      (fun d ↦ 4 * j ≤ d.val ∧ d.val ≤ 4 * j + 3)
+      (fun d ↦ 4 * i ≤ d.val ∧ d.val ≤ 4 * i + 3)
       (hdiags j hj) (hdiags i (lt_trans hij hj)) fun _ _ _ ↦ by omega)
     (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun j hj ↦ by simpa [blk, hj] using isBalancedShiftable_sh1Array hn4 ⟨4 * j, by omega⟩)
@@ -241,8 +246,8 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_two {n k : ℕ} (hk4 : k % 4 
     else fun _ _ ↦ none
   have hdiags : ∀ j (hj : j < q) (r c : Fin n),
       (blk j r c).isSome →
-        (blockDiagIdx n (by omega) r c).1 = 3 + 2 * j ∨
-          (blockDiagIdx n (by omega) r c).1 = 4 + 2 * j := by
+        (blockDiagIdx n (by omega) r c).val = 3 + 2 * j ∨
+          (blockDiagIdx n (by omega) r c).val = 4 + 2 * j := by
     intro j hj r c hrc
     simp only [blk, hj, ↓reduceDIte] at hrc
     have hmem := sh1BlockArray_mem_blockDiags (by omega)
@@ -252,7 +257,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_two {n k : ℕ} (hk4 : k % 4 
     · left; rw [h0]
     · right; rw [h1]
   have hbaseDiags : ∀ r c : Fin n, (heffter6Even n r c).isSome →
-      (blockDiagIdx n (by omega) r c).1 ≤ 2 := by
+      (blockDiagIdx n (by omega) r c).val ≤ 2 := by
     intro r c hrc
     have h2 := heffter6Even_blockDiagIdx_mem heven hn6 hrc
     simp only [Finset.mem_insert, Finset.mem_singleton] at h2
@@ -264,11 +269,11 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_two {n k : ℕ} (hk4 : k % 4 
     (isIntRelativeHeffterArrayInt_heffter6Even heven hn6)
     (fun j ↦ (6 * n + 3) + j * (4 * n + 2)) blk
     (fun j hj ↦ disjointCells_of_block_pred (by omega)
-      (fun d ↦ d.1 = 3 + 2 * j ∨ d.1 = 4 + 2 * j) (fun d ↦ d.1 ≤ 2)
+      (fun d ↦ d.val = 3 + 2 * j ∨ d.val = 4 + 2 * j) (fun d ↦ d.val ≤ 2)
       (hdiags j hj) hbaseDiags fun _ _ _ ↦ by omega)
     (fun j hj i hij ↦ disjointCells_of_block_pred (by omega)
-      (fun d ↦ d.1 = 3 + 2 * j ∨ d.1 = 4 + 2 * j)
-      (fun d ↦ d.1 = 3 + 2 * i ∨ d.1 = 4 + 2 * i)
+      (fun d ↦ d.val = 3 + 2 * j ∨ d.val = 4 + 2 * j)
+      (fun d ↦ d.val = 3 + 2 * i ∨ d.val = 4 + 2 * i)
       (hdiags j hj) (hdiags i (lt_trans hij hj)) fun _ _ _ ↦ by omega)
     (fun j hj ↦ ?_) (fun j hj r ↦ ?_) (fun j hj c ↦ ?_) (fun j hj ↦ ?_)
   · have hne : (⟨3 + 2 * j, by omega⟩ : Fin (n / 2)) ≠ ⟨4 + 2 * j, by omega⟩ :=
@@ -306,7 +311,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_three {n k : ℕ} (hk4 : k % 
     · simpa [base3, h0] using isIntRelativeHeffterArrayInt_heffter3Mod0 (by omega) (by omega)
     · simpa [base3, h3] using isIntRelativeHeffterArrayInt_heffter3Mod3 h3 (by omega)
   have hbaseDiags : ∀ r c : Fin n, (base3 r c).isSome →
-      (c - r).1 = 0 ∨ (c - r).1 = 1 ∨ (c - r).1 = n - 1 := by
+      (c - r).val = 0 ∨ (c - r).val = 1 ∨ (c - r).val = n - 1 := by
     intro r c hrc
     have hmem : c - r ∈ ({0, 1, -1} : Finset (Fin n)) := by
       rcases hn4 with h0 | h3
@@ -323,7 +328,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_three {n k : ℕ} (hk4 : k % 
     if hj : j < q then sh2Array n ⟨2 + 4 * j, by omega⟩ ⟨4 + 4 * j, by omega⟩
     else fun _ _ ↦ none
   have hdiags : ∀ j (hj : j < q) (r c : Fin n),
-      (blk j r c).isSome → 2 + 4 * j ≤ (c - r).1 ∧ (c - r).1 ≤ 5 + 4 * j := by
+      (blk j r c).isSome → 2 + 4 * j ≤ (c - r).val ∧ (c - r).val ≤ 5 + 4 * j := by
     intro j hj r c hrc
     simp only [blk, hj, ↓reduceDIte] at hrc
     have hmem := sh2Array_mem_diags ⟨2 + 4 * j, by omega⟩ ⟨4 + 4 * j, by omega⟩ hrc
@@ -347,12 +352,12 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_three {n k : ℕ} (hk4 : k % 
   refine exists_overlayChain_single_base (by omega) base3 hbase
     (fun j ↦ (3 * n + 1) + j * (4 * n + 2)) blk
     (fun j hj ↦ disjointCells_of_fin_pred
-      (fun d ↦ 2 + 4 * j ≤ d.1 ∧ d.1 ≤ 5 + 4 * j)
-      (fun d ↦ d.1 = 0 ∨ d.1 = 1 ∨ d.1 = n - 1)
+      (fun d ↦ 2 + 4 * j ≤ d.val ∧ d.val ≤ 5 + 4 * j)
+      (fun d ↦ d.val = 0 ∨ d.val = 1 ∨ d.val = n - 1)
       (hdiags j hj) hbaseDiags fun _ _ _ ↦ by omega)
     (fun j hj i hij ↦ disjointCells_of_fin_pred
-      (fun d ↦ 2 + 4 * j ≤ d.1 ∧ d.1 ≤ 5 + 4 * j)
-      (fun d ↦ 2 + 4 * i ≤ d.1 ∧ d.1 ≤ 5 + 4 * i)
+      (fun d ↦ 2 + 4 * j ≤ d.val ∧ d.val ≤ 5 + 4 * j)
+      (fun d ↦ 2 + 4 * i ≤ d.val ∧ d.val ≤ 5 + 4 * i)
       (hdiags j hj) (hdiags i (lt_trans hij hj)) fun _ _ _ ↦ by omega)
     (fun j hj ↦ ?_) (fun j hj r ↦ ?_) (fun j hj c ↦ ?_) (fun j hj ↦ ?_)
   · rcases hdistinct j hj with ⟨h0, h1, h2, h3⟩
@@ -417,7 +422,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_three {n k : ℕ} (hk
       else fun _ _ ↦ none
     have hpairVals : ∀ j (hj : j < q) (r c : Fin (4 * m + 3)), (blk j r c).isSome →
         ∃ t : ℕ, t ∈ Finset.Icc (2 * j) (2 * j + 1) ∧
-          ((c - r).1 = mod3PairStart m t ∨ (c - r).1 = mod3PairStart m t + 1) := by
+          ((c - r).val = mod3PairStart m t ∨ (c - r).val = mod3PairStart m t + 1) := by
       intro j hj r c hrc
       simp only [blk, hj, ↓reduceDIte] at hrc
       have hmem := sh2Array_mem_diags _ _ hrc
@@ -453,16 +458,16 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_three {n k : ℕ} (hk
       (fun j ↦ (5 * (4 * m + 3) + 2) + j * (4 * (4 * m + 3) + 2)) blk
       (fun j hj ↦ disjointCells_of_fin_pred
         (fun d ↦ ∃ t ∈ Finset.Icc (2 * j) (2 * j + 1),
-          d.1 = mod3PairStart m t ∨ d.1 = mod3PairStart m t + 1)
-        (fun d ↦ d.1 = 0 ∨ d.1 = 1 ∨ d.1 = m ∨ d.1 = 4 * m + 2 ∨ d.1 = 3 * m + 3)
+          d.val = mod3PairStart m t ∨ d.val = mod3PairStart m t + 1)
+        (fun d ↦ d.val = 0 ∨ d.val = 1 ∨ d.val = m ∨ d.val = 4 * m + 2 ∨ d.val = 3 * m + 3)
         (hpairVals j hj)
         (fun r c hrc ↦ by
           have hdiag := heffter5Mod3_mem_diags hn11 hmod hrc
-          have h1 : (1 : Fin (4 * m + 3)).1 = 1 := fin_val_one_lt (by omega)
-          have hm1 : (-1 : Fin (4 * m + 3)).1 = 4 * m + 2 := fin_neg_one_val (by omega)
+          have h1 : (1 : Fin (4 * m + 3)).val = 1 := fin_val_one_lt (by omega)
+          have hm1 : (-1 : Fin (4 * m + 3)).val = 4 * m + 2 := fin_neg_one_val (by omega)
           have hdm0 : (⟨(4 * m + 3 - 3) / 4, by omega⟩ : Fin (4 * m + 3)) ≠ 0 :=
             Fin.ne_of_val_ne (by dsimp only; rw [Fin.val_zero]; omega)
-          have hmdm : (-⟨(4 * m + 3 - 3) / 4, by omega⟩ : Fin (4 * m + 3)).1 = 3 * m + 3 := by
+          have hmdm : (-⟨(4 * m + 3 - 3) / 4, by omega⟩ : Fin (4 * m + 3)).val = 3 * m + 3 := by
             rw [Fin.val_neg]; split_ifs with h
             · exact (hdm0 h).elim
             · dsimp only; omega
@@ -479,9 +484,9 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_three {n k : ℕ} (hk
           omega)
       (fun j hj i hij ↦ disjointCells_of_fin_pred
         (fun d ↦ ∃ t ∈ Finset.Icc (2 * j) (2 * j + 1),
-          d.1 = mod3PairStart m t ∨ d.1 = mod3PairStart m t + 1)
+          d.val = mod3PairStart m t ∨ d.val = mod3PairStart m t + 1)
         (fun d ↦ ∃ t ∈ Finset.Icc (2 * i) (2 * i + 1),
-          d.1 = mod3PairStart m t ∨ d.1 = mod3PairStart m t + 1)
+          d.val = mod3PairStart m t ∨ d.val = mod3PairStart m t + 1)
         (hpairVals j hj) (hpairVals i (lt_trans hij hj))
         fun _ ⟨t₁, ht₁, hv1⟩ ⟨t₂, ht₂, hv2⟩ ↦ by
           simp only [Finset.mem_Icc] at ht₁ ht₂
@@ -534,9 +539,9 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_zero {n k : ℕ} (hk4
       (sh3BlockArray n ⟨2, by omega⟩ ⟨3, by omega⟩ ⟨4, by omega⟩) :=
     isBalancedShiftable_sh3BlockArray hn4 (by omega) h23 h24 h34
   have hA₃b : ∀ r c : Fin n, (A₃ r c).isSome →
-      (blockDiagIdx n (by omega) r c).1 = 0 ∨
-        (blockDiagIdx n (by omega) r c).1 = 1 ∨
-        (blockDiagIdx n (by omega) r c).1 = n / 2 - 1 := by
+      (blockDiagIdx n (by omega) r c).val = 0 ∨
+        (blockDiagIdx n (by omega) r c).val = 1 ∨
+        (blockDiagIdx n (by omega) r c).val = n / 2 - 1 := by
     intro r c hrc
     have hmem := blockDiagIdx_mem_three_diags heven (by omega) (heffter3Mod0_mem_diags hrc)
     simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
@@ -545,7 +550,7 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_zero {n k : ℕ} (hk4
     · right; left; rw [h1, fin_val_one_lt (by omega)]
     · right; right; rw [hm1, fin_neg_one_val (by omega)]
   have hsh3b : ∀ r c : Fin n, (sh3 r c).isSome →
-      2 ≤ (blockDiagIdx n (by omega) r c).1 ∧ (blockDiagIdx n (by omega) r c).1 ≤ 4 := by
+      2 ≤ (blockDiagIdx n (by omega) r c).val ∧ (blockDiagIdx n (by omega) r c).val ≤ 4 := by
     intro r c hrc
     have hs : (sh3BlockArray n ⟨2, by omega⟩ ⟨3, by omega⟩ ⟨4, by omega⟩ r c).isSome := by
       simpa [sh3, shiftArray_apply] using hrc
@@ -558,15 +563,15 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_zero {n k : ℕ} (hk4
     · rw [h4]; dsimp only; omega
   have hsh3A₃ : DisjointCells sh3 A₃ :=
     disjointCells_of_block_pred (by omega)
-      (fun d ↦ 2 ≤ d.1 ∧ d.1 ≤ 4) (fun d ↦ d.1 = 0 ∨ d.1 = 1 ∨ d.1 = n / 2 - 1)
+      (fun d ↦ 2 ≤ d.val ∧ d.val ≤ 4) (fun d ↦ d.val = 0 ∨ d.val = 1 ∨ d.val = n / 2 - 1)
       hsh3b hA₃b fun _ _ _ ↦ by omega
   rw [hq]
   let blk : ℕ → Fin n → Fin n → Option ℤ := fun j ↦
     if hj : j < q then sh2BlockArray n ⟨5 + 2 * j, by omega⟩ ⟨6 + 2 * j, by omega⟩
     else fun _ _ ↦ none
   have hdiags : ∀ j (hj : j < q) (r c : Fin n), (blk j r c).isSome →
-      (blockDiagIdx n (by omega) r c).1 = 5 + 2 * j ∨
-        (blockDiagIdx n (by omega) r c).1 = 6 + 2 * j := by
+      (blockDiagIdx n (by omega) r c).val = 5 + 2 * j ∨
+        (blockDiagIdx n (by omega) r c).val = 6 + 2 * j := by
     intro j hj r c hrc
     simp only [blk, hj, ↓reduceDIte] at hrc
     have hmem := sh2BlockArray_mem_blockDiags (by omega)
@@ -589,8 +594,8 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_zero {n k : ℕ} (hk4
       List.pairwise_singleton _ _⟩)
     (fun j hj B hB ↦ ?_)
     (fun j hj i hij ↦ disjointCells_of_block_pred (by omega)
-      (fun d ↦ d.1 = 5 + 2 * j ∨ d.1 = 6 + 2 * j)
-      (fun d ↦ d.1 = 5 + 2 * i ∨ d.1 = 6 + 2 * i)
+      (fun d ↦ d.val = 5 + 2 * j ∨ d.val = 6 + 2 * j)
+      (fun d ↦ d.val = 5 + 2 * i ∨ d.val = 6 + 2 * i)
       (hdiags j hj) (hdiags i (lt_trans hij hj)) fun _ _ _ ↦ by omega)
     (fun i ↦ by simp [sh3, rowCount_shiftArray, hsh3bal.rowCount_eq, hA₃.2.2.1 i])
     (fun c ↦ by simp [sh3, colCount_shiftArray, hsh3bal.colCount_eq, hA₃.2.2.2.1 c])
@@ -616,11 +621,11 @@ theorem exists_intRelativeHeffterArrayInt_mod_four_one_mod_zero {n k : ℕ} (hk4
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hB
     rcases hB with rfl | rfl
     · exact disjointCells_of_block_pred (by omega)
-        (fun d ↦ d.1 = 5 + 2 * j ∨ d.1 = 6 + 2 * j) (fun d ↦ 2 ≤ d.1 ∧ d.1 ≤ 4)
+        (fun d ↦ d.val = 5 + 2 * j ∨ d.val = 6 + 2 * j) (fun d ↦ 2 ≤ d.val ∧ d.val ≤ 4)
         (hdiags j hj) hsh3b fun _ _ _ ↦ by omega
     · exact disjointCells_of_block_pred (by omega)
-        (fun d ↦ d.1 = 5 + 2 * j ∨ d.1 = 6 + 2 * j)
-        (fun d ↦ d.1 = 0 ∨ d.1 = 1 ∨ d.1 = n / 2 - 1)
+        (fun d ↦ d.val = 5 + 2 * j ∨ d.val = 6 + 2 * j)
+        (fun d ↦ d.val = 0 ∨ d.val = 1 ∨ d.val = n / 2 - 1)
         (hdiags j hj) hA₃b fun _ _ _ ↦ by omega
   · have hne : (⟨5 + 2 * j, by omega⟩ : Fin (n / 2)) ≠ ⟨6 + 2 * j, by omega⟩ :=
       fin_mk_ne_of_val_ne (by omega) (by omega) (by omega)

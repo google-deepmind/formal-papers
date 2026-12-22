@@ -49,6 +49,11 @@ lacunary geometric summation bound used for weak-null Cesàro annihilation.
   `Complex.harmonicBlochRadialWeight_le_one_sub_sq_rpow_mul_exp`,
   `Complex.exists_lacunary_sum_harmonicBlochRadialWeight_div_peak_le`: uniform lacunary Cesàro
   summation bound for $H_{m_k, \alpha}(x) / H_{m_k, \alpha}(r_{m_k})$ with $m_{k+1} \ge 2 m_k$.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -706,13 +711,13 @@ theorem harmonicBlochRadialWeight_le_one_sub_sq_rpow_mul_exp {m : ℕ} (hm : 2 �
     calc (x ^ (m - 1)) ^ 2
         = (x ^ 2) ^ (m - 1) := by rw [← pow_mul, ← pow_mul, mul_comm]
       _ ≤ (Real.exp (-(1 - x ^ 2))) ^ (m - 1) := pow_le_pow_left₀ (sq_nonneg x) hexp1 _
-      _ = Real.exp (((m - 1 : ℕ) : ℝ) * -(1 - x ^ 2)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp (((m - 1 : ℕ) : ℝ) * -(1 - x ^ 2)) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp (-((m : ℝ) * (1 - x ^ 2) / 2)) := by
         rw [Real.exp_le_exp, Nat.cast_sub (by omega), Nat.cast_one]
         have hm2 : (2 : ℝ) ≤ m := by exact_mod_cast hm
         nlinarith
       _ = (Real.exp (-((m : ℝ) * (1 - x ^ 2) / 4))) ^ 2 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         push_cast
         ring

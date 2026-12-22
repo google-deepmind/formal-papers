@@ -88,6 +88,8 @@ upper half-plane `ℝ × [0, ∞)` with two-sided oblique boundary conditions:
 - M. Costabel and M. Dauge (1993), *Construction of corner singularities for
   Agmon–Douglis–Nirenberg elliptic systems*, Mathematische Nachrichten 162, no. 1, 209–237
   (DOI 10.1002/mana.19931620117), Section 1.d, Conclusion 1.1, Eq. (1.12).
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

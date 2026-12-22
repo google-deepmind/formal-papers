@@ -56,6 +56,11 @@ mollification, BV Hessian estimates, and $L^1$ finite-difference gradient bounds
   `Dynamics.isPeriodicSemiConcaveDiff_periodicCosWitness`,
   `Dynamics.isPeriodicSemiConcaveInterp_periodicCosWitness`, `Dynamics.periodicSawtoothWitness`,
   `Dynamics.not_isPeriodicSemiConcaveDiff_periodicSawtoothWitness`.
+
+## References
+
+* Alessio Basti, Fabio Camilli, *$L^p$ Estimates for Numerical Approximation of Convex
+  Hamilton-Jacobi Equations*, arXiv:2512.24051 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -187,15 +192,15 @@ theorem IsLatticePeriodic.partialDeriv (i : Fin d) {u : EuclideanSpace ℝ (Fin 
 
 /-- Measurable equivalence between `fundamentalCube d` and `UnitAddTorus (Fin d)`. -/
 def fundamentalCubeMeasurableEquiv (d : ℕ) : fundamentalCube d ≃ᵐ UnitAddTorus (Fin d) where
-  toFun x := toUnitAddTorus x.1
+  toFun x := toUnitAddTorus x.val
   invFun z := ⟨torusToFundamental z, torusToFundamental_mem z⟩
-  left_inv x := Subtype.ext (torusToFundamental_toUnitAddTorus_of_mem x.2)
+  left_inv x := Subtype.ext (torusToFundamental_toUnitAddTorus_of_mem x.property)
   right_inv z := toUnitAddTorus_torusToFundamental z
-  measurable_toFun := measurable_toUnitAddTorus.comp measurable_subtype_coe
+  measurable_toFun := measurable_toUnitAddTorus.comp measurable_subtypeVal
   measurable_invFun := measurable_torusToFundamental.subtype_mk
 
 @[simp, grind =] lemma fundamentalCubeMeasurableEquiv_apply (x : fundamentalCube d) :
-    fundamentalCubeMeasurableEquiv d x = toUnitAddTorus x.1 := rfl
+    fundamentalCubeMeasurableEquiv d x = toUnitAddTorus x.val := rfl
 
 @[simp, grind =] lemma fundamentalCubeMeasurableEquiv_symm_apply (z : UnitAddTorus (Fin d)) :
     ((fundamentalCubeMeasurableEquiv d).symm z : EuclideanSpace ℝ (Fin d)) =
@@ -242,8 +247,8 @@ private lemma measurePreserving_fundamentalCubeMeasurableEquiv :
       (volume.comap Subtype.val) (volume : Measure (UnitAddTorus (Fin d))) := by
   refine ⟨(fundamentalCubeMeasurableEquiv d).measurable, ?_⟩
   rw [← measurePreserving_toUnitAddTorus.map_eq,
-    ← map_comap_subtype_coe measurableSet_fundamentalCube (volume : Measure _),
-    Measure.map_map measurable_toUnitAddTorus measurable_subtype_coe]; rfl
+    ← map_comap_subtypeVal measurableSet_fundamentalCube (volume : Measure _),
+    Measure.map_map measurable_toUnitAddTorus measurable_subtypeVal]; rfl
 
 /-- **Torus-to-cube integral bridge.** -/
 theorem integral_unitAddTorus_eq_integral_fundamentalCube {F : Type*}
@@ -272,10 +277,10 @@ theorem eLpNorm_unitAddTorus_eq_eLpNorm_fundamentalCube {F : Type*}
   have h1 := (fundamentalCubeMeasurableEquiv d).measurableEmbedding.eLpNorm_map_measure
     (μ := volume.comap (Subtype.val : fundamentalCube d → _)) (g := g) (p := p)
   rw [measurePreserving_fundamentalCubeMeasurableEquiv.map_eq] at h1
-  have h2 := (MeasurableEmbedding.subtype_coe measurableSet_fundamentalCube).eLpNorm_map_measure
+  have h2 := (MeasurableEmbedding.subtypeVal measurableSet_fundamentalCube).eLpNorm_map_measure
     (μ := volume.comap (Subtype.val : fundamentalCube d → _))
     (g := fun x ↦ g (toUnitAddTorus x)) (p := p)
-  rw [map_comap_subtype_coe measurableSet_fundamentalCube] at h2; rw [h1, h2]; rfl
+  rw [map_comap_subtypeVal measurableSet_fundamentalCube] at h2; rw [h1, h2]; rfl
 
 /-- **Arbitrary-shift invariance on `fundamentalCube d` for lattice-periodic functions.** -/
 theorem integral_comp_add_fundamentalCube {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

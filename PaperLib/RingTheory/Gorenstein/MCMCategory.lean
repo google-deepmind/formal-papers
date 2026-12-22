@@ -73,7 +73,7 @@ theorem minimalFirstSyzygyIncl_def [Module.Finite R M] :
 
 @[simp, grind =]
 theorem minimalFirstSyzygyIncl_apply [Module.Finite R M] (x : MinimalFirstSyzygy R M) :
-    minimalFirstSyzygyIncl R M x = x.1 := rfl
+    minimalFirstSyzygyIncl R M x = x.val := rfl
 
 variable (R M) in
 /-- The canonical inclusion `IsLocalRing.minimalFirstSyzygyIncl R M` is injective. -/
@@ -99,16 +99,16 @@ private noncomputable def kerSplitEquiv
     {π : P →ₗ[R] M} {f : F →ₗ[R] M} {h : F →ₗ[R] P} {s : P →ₗ[R] F}
     (hcomp : π ∘ₗ h = f) (hs : h ∘ₗ s = LinearMap.id) :
     ↥(LinearMap.ker f) ≃ₗ[R] ↥(LinearMap.ker π) × ↥(LinearMap.ker h) where
-  toFun x := (⟨h x.1, by rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hcomp]; exact x.2⟩,
-    ⟨x.1 - s (h x.1), by
+  toFun x := (⟨h x.val, by rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hcomp]; exact x.property⟩,
+    ⟨x.val - s (h x.val), by
       rw [LinearMap.mem_ker, map_sub, ← LinearMap.comp_apply, hs, LinearMap.id_apply, sub_self]⟩)
   map_add' _ _ := by ext <;> simp [sub_add_sub_comm]
   map_smul' _ _ := by ext <;> simp [smul_sub]
-  invFun p := ⟨s p.1.1 + p.2.1, by
+  invFun p := ⟨s p.1.val + p.2.val, by
     rw [LinearMap.mem_ker, ← hcomp, LinearMap.comp_apply, map_add, ← LinearMap.comp_apply, hs,
-      LinearMap.id_apply, LinearMap.mem_ker.mp p.2.2, add_zero]
-    exact p.1.2⟩
-  left_inv x := Subtype.ext (add_sub_cancel (s (h x.1)) x.1)
+      LinearMap.id_apply, LinearMap.mem_ker.mp p.2.property, add_zero]
+    exact p.1.property⟩
+  left_inv x := Subtype.ext (add_sub_cancel (s (h x.val)) x.val)
   right_inv p := by
     rcases p with ⟨⟨y, hy⟩, ⟨z, hz⟩⟩
     have hsyz : h (s y + z) = y := by
@@ -139,7 +139,7 @@ theorem IsMinimalFreeCover.exists_ker_linearEquiv_prod_projective
   have hsplit : proj.comp (LinearMap.ker h).subtype = LinearMap.id := by
     ext ⟨x, hx⟩; simp [proj, LinearMap.mem_ker.mp hx]
   exact ⟨LinearMap.ker h, Module.Projective.of_split (LinearMap.ker h).subtype proj hsplit,
-    fun _ ↦ Module.Finite.of_surjective proj fun z ↦ ⟨z.1, LinearMap.congr_fun hsplit z⟩,
+    fun _ ↦ Module.Finite.of_surjective proj fun z ↦ ⟨z.val, LinearMap.congr_fun hsplit z⟩,
     ⟨kerSplitEquiv hcomp hs⟩⟩
 
 /-- **Minimal free cover Schanuel splitting (finite free complement)**: for any minimal free cover

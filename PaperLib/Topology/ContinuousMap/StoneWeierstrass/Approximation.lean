@@ -36,6 +36,11 @@ $C_0(X, \mathbb{R})$ and $C_0(X, \mathbb{K})$ together with sharpness witnesses:
   `ZeroAtInftyContinuousMap.nonUnitalSubalgebra_topologicalClosure_eq_top_iff`
 - `ZeroAtInftyContinuousMap.vanishingAtZeroSubalgebra`,
   `ZeroAtInftyContinuousMap.evenSubalgebra`
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

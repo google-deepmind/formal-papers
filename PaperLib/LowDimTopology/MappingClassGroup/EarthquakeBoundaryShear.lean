@@ -35,6 +35,11 @@ Kerckhoff–Wolpert Fenchel–Nielsen twist theorem under standard Lean axioms.
   `PaperLib.Fuchsian.TeichmullerSpace.mk_earthquakeRepSub_eq_of_mk_eq`, and
   `PaperLib.Fuchsian.TeichmullerSpace.kerckhoff_fenchelNielsenTwist_proof`: continuous twist paths
   in Teichmüller space satisfying all five Kerckhoff–Wolpert axioms.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,10 +80,10 @@ theorem earthquakeBoundaryMap_smul {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a)
     (t : ℝ) (b : Orientable g 0) (ξ : OnePoint ℝ) :
-    earthquakeBoundaryMap r ha hx₀ t (r.1 b • ξ) =
+    earthquakeBoundaryMap r ha hx₀ t (r.val b • ξ) =
       earthquakeRep r ha hx₀ t b • earthquakeBoundaryMap r ha hx₀ t ξ := by
   have hQI := (isQuasiIsometry_earthquakeMap r ha hx₀ t).1
-  have hS1 := (isometry_smul ℍ (r.1 b)).isQuasiIsometricEmbedding
+  have hS1 := (isometry_smul ℍ (r.val b)).isQuasiIsometricEmbedding
   have hS2 := (isometry_smul ℍ (earthquakeRep r ha hx₀ t b)).isQuasiIsometricEmbedding
   have hcongr : boundaryMapOfQI (hQI.comp hS1) = boundaryMapOfQI (hS2.comp hQI) :=
     boundaryMapOfQI_congr_bounded (hQI.comp hS1) (hS2.comp hQI) (D := 0) fun z ↦ by
@@ -135,21 +140,21 @@ theorem earthquakeBoundaryMap_boundaryEdge_endpoints {g : ℕ} {hg : 2 ≤ g}
     earthquakeBoundaryMap r ha hx₀ t (h_e • (∞ : OnePoint ℝ)) = h_e • (∞ : OnePoint ℝ) := by
   obtain ⟨ha1, ⟨c, hc⟩, _, _⟩ := (isBoundaryEdge_def _ _ _ _).mp he
   have hstab := (IsBoundaryEdge.edgeStabilizer_mem_regionStabilizer ha he hc).1
-  have hfix_rep : earthquakeRep r ha hx₀ t (c * a * c⁻¹) = r.1 (c * a * c⁻¹) :=
+  have hfix_rep : earthquakeRep r ha hx₀ t (c * a * c⁻¹) = r.val (c * a * c⁻¹) :=
     earthquakeRep_eq_of_mem_regionStabilizer r ha hx₀ t hstab
   have hcomm : ∀ ξ : OnePoint ℝ,
-      earthquakeBoundaryMap r ha hx₀ t (r.1 (c * a * c⁻¹) • ξ) =
-        r.1 (c * a * c⁻¹) • earthquakeBoundaryMap r ha hx₀ t ξ := fun ξ ↦ by
+      earthquakeBoundaryMap r ha hx₀ t (r.val (c * a * c⁻¹) • ξ) =
+        r.val (c * a * c⁻¹) • earthquakeBoundaryMap r ha hx₀ t ξ := fun ξ ↦ by
     rw [earthquakeBoundaryMap_smul, hfix_rep]
   obtain ⟨s, hs0, htw⟩ := IsBoundaryEdge.edgeStabilizer_eq_twistShear ha1 hc
   have hcac : c * a * c⁻¹ ≠ 1 := fun h ↦
     ha1 (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
-  have hu : TauCeti.UpperHalfPlane.IsHyperbolic (r.1 (c * a * c⁻¹)) :=
-    r.2.isHyperbolic_of_ne_one hcac
+  have hu : TauCeti.UpperHalfPlane.IsHyperbolic (r.val (c * a * c⁻¹)) :=
+    r.property.isHyperbolic_of_ne_one hcac
   have ha_fix := homeomorph_fix_attracting_of_commute hu hcomm
   have hr_fix := homeomorph_fix_repelling_of_commute hu hcomm
   rcases lt_or_gt_of_ne hs0 with hs_neg | hs_pos
-  · have htw' : r.1 (c * a * c⁻¹) =
+  · have htw' : r.val (c * a * c⁻¹) =
         (h_e * TauCeti.pslS) * ((dilation (-s) : SL(2, ℝ)) : PSL(2, ℝ)) *
           (h_e * TauCeti.pslS)⁻¹ := by
       rw [htw, ← twistShear_def, twistShear_mul_pslS, neg_neg]
@@ -162,7 +167,7 @@ theorem earthquakeBoundaryMap_boundaryEdge_endpoints {g : ℕ} {hg : 2 ≤ g}
     rw [hA] at ha_fix
     rw [hR] at hr_fix
     exact ⟨ha_fix, hr_fix⟩
-  · have htw' : r.1 (c * a * c⁻¹) =
+  · have htw' : r.val (c * a * c⁻¹) =
         h_e * ((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) * h_e⁻¹ := by
       rwa [twistShear_def] at htw
     have hA : attractingFixedPoint hu = h_e • (∞ : OnePoint ℝ) :=
@@ -195,7 +200,8 @@ private theorem dist_lt_of_smul_infty_eq {g₁ g₂ : PSL(2, ℝ)}
     have hg1 : geodesicLine g₁ u = g₁ • geodesicLine (1 : PSL(2, ℝ)) u := by
       rw [smul_geodesicLine, mul_one]
     have hg2 : geodesicLine g₂ (u - s) = g₁ • (c +ᵥ geodesicLine (1 : PSL(2, ℝ)) u) := by
-      rw [hsmul, ← smul_geodesicLine, hk, ← smul_geodesicLine, upperRightHom_smul,
+      rw [hsmul, ← smul_geodesicLine, hk, ← smul_geodesicLine,
+        TauCeti.UpperHalfPlane.upperRightHom_smul,
         show (↑(dilation s) : PSL(2, ℝ)) = 1 * ↑(dilation s) from (one_mul _).symm,
         geodesicLine_mul_dilation, show s + (u - s) = u by ring]
     rw [hg1, hg2, (isometry_smul ℍ g₁).dist_eq]
@@ -581,8 +587,8 @@ private theorem exists_ray_param_notMem_liftAxesSet {g : ℕ} {hg : 2 ≤ g}
     have heq : h_e⁻¹ • geodesicLine g_ray s = x +ᵥ geodesicLine (1 : PSL(2, ℝ)) (-s) := by
       rw [smul_geodesicLine, show h_e⁻¹ * g_ray = upperRightHom x * TauCeti.pslS by
           dsimp [g_ray]; group,
-        ← smul_geodesicLine, upperRightHom_smul, show TauCeti.pslS = 1 * TauCeti.pslS from
-          (one_mul _).symm, geodesicLine_mul_pslS]
+        ← smul_geodesicLine, TauCeti.UpperHalfPlane.upperRightHom_smul,
+        show TauCeti.pslS = 1 * TauCeti.pslS from (one_mul _).symm, geodesicLine_mul_pslS]
     rw [heq, ← UpperHalfPlane.coe_re, UpperHalfPlane.coe_vadd, Complex.add_re, Complex.ofReal_re,
       UpperHalfPlane.coe_re, geodesicLine_one_apply]
     simp
@@ -700,8 +706,8 @@ theorem earthquakeBoundaryMap_boundaryEdge_shear {g : ℕ} {hg : 2 ≤ g}
     dsimp only [γ, g_ray]
     rw [smul_geodesicLine, show h_e⁻¹ * (h_e * upperRightHom x * TauCeti.pslS) =
         upperRightHom x * TauCeti.pslS by group,
-      ← smul_geodesicLine, upperRightHom_smul, show TauCeti.pslS = 1 * TauCeti.pslS from
-        (one_mul _).symm, geodesicLine_mul_pslS]
+      ← smul_geodesicLine, TauCeti.UpperHalfPlane.upperRightHom_smul,
+      show TauCeti.pslS = 1 * TauCeti.pslS from (one_mul _).symm, geodesicLine_mul_pslS]
   have hγ_re : ∀ s : ℝ, (h_e⁻¹ • γ s : ℍ).re = x := fun s ↦ by
     rw [hγ_inv s, ← UpperHalfPlane.coe_re, UpperHalfPlane.coe_vadd, Complex.add_re,
       Complex.ofReal_re, UpperHalfPlane.coe_re, geodesicLine_one_apply]
@@ -899,7 +905,8 @@ theorem isFuchsianSurfaceRep_earthquakeRep {g : ℕ} {hg : 2 ≤ g}
     {a : Orientable g 0} (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a)
     (t : ℝ) :
     IsFuchsianSurfaceRep hg (earthquakeRep r ha hx₀ t) := by
-  obtain ⟨_, _, _, ⟨f₀, hf₀⟩, ⟨F₀, hF₀_orient, hF₀_eq⟩⟩ := (isFuchsianSurfaceRep_def hg r.1).mp r.2
+  obtain ⟨_, _, _, ⟨f₀, hf₀⟩, ⟨F₀, hF₀_orient, hF₀_eq⟩⟩ :=
+      (isFuchsianSurfaceRep_def hg r.val).mp r.property
   rw [isFuchsianSurfaceRep_def]
   refine ⟨discreteTopology_earthquakeRep_range r ha hx₀ t,
     injective_earthquakeRep r ha hx₀ t,
@@ -936,7 +943,7 @@ theorem coe_earthquakeRepSub {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a)
     (t : ℝ) :
-    (earthquakeRepSub r ha hx₀ t).1 = earthquakeRep r ha hx₀ t := by
+    (earthquakeRepSub r ha hx₀ t).val = earthquakeRep r ha hx₀ t := by
   rfl
 
 /-- The earthquake path `t ↦ mk (earthquakeRepSub r ha hx₀ t)` is continuous in
@@ -960,7 +967,7 @@ theorem mk_earthquakeRepSub_eq_of_mk_eq {g : ℕ} {hg : 2 ≤ g}
     mk (earthquakeRepSub r₁ ha hx₁ t) = mk (earthquakeRepSub r₂ ha hx₂ t) := by
   obtain ⟨k, hk⟩ := mk_eq_mk_iff.mp hmk
   let r₁' : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } :=
-    ⟨(MulAut.conj k).toMonoidHom.comp r₁.1, r₁.2.conj k⟩
+    ⟨(MulAut.conj k).toMonoidHom.comp r₁.val, r₁.property.conj k⟩
   have hr_eq : r₁' = r₂ := Subtype.ext (MonoidHom.ext fun b ↦ (hk b).symm)
   have hx₁' : k • x₁ ∉ liftAxesSet r₁' a := smul_notMem_liftAxesSet_conj r₁ k hx₁
   have h1 : mk (earthquakeRepSub r₁ ha hx₁ t) = mk (earthquakeRepSub r₁' ha hx₁' t) :=
@@ -990,9 +997,9 @@ theorem kerckhoff_fenchelNielsenTwist_proof {g : ℕ} (hg : 2 ≤ g)
           (∀ t : ℝ, mk (r_t t) = gam t) ∧
           (∀ t : ℝ, IsOrientationPreservingBoundary (F t)) ∧
           (∀ (t : ℝ) (b : Orientable g 0) (xi : OnePoint ℝ),
-            F t (r.1 b • xi) = (r_t t).1 b • F t xi) ∧
+            F t (r.val b • xi) = (r_t t).val b • F t xi) ∧
           (∀ (t : ℝ) (b : Orientable g 0),
-            r.1 b ∈ regionStabilizer r (complementaryRegion r a x0) → (r_t t).1 b = r.1 b) ∧
+            r.val b ∈ regionStabilizer r (complementaryRegion r a x0) → (r_t t).val b = r.val b) ∧
           (∀ (h_e : PSL(2, ℝ)), IsBoundaryEdge r a (complementaryRegion r a x0) h_e →
             ∀ (x : ℝ), 0 < x → ∀ (t : ℝ), ∃ y : Set.Ioi (0 : ℝ),
               0 ≤ t * ((y : ℝ) - Real.exp t * x) ∧

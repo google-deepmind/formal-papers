@@ -49,6 +49,11 @@ Meyn–Tweedie 2009).
   `ProbabilityTheory.not_isIrreducible_id_uniformBoolMeasure`,
   `ProbabilityTheory.prodLaplaceDensity`, `ProbabilityTheory.boxProposalDensity`,
   `ProbabilityTheory.exists_nontrivial_mhKernel_harris_tv_ergodic`.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -851,7 +856,7 @@ section Witnesses
 
 /-- **Periodicity witness**: `swapBoolKernel` on `Bool` has deterministic period `2`. -/
 theorem isPeriodic_swapBoolKernel : swapBoolKernel.IsPeriodic := by
-  refine ⟨2, le_rfl, fun i ↦ if i.1 = 0 then {false} else {true},
+  refine ⟨2, le_rfl, fun i ↦ if i.val = 0 then {false} else {true},
     fun _ ↦ (to_countable _).measurableSet, fun i ↦ by fin_cases i <;> simp,
     fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp at hij ⊢, fun i x hx ↦ ?_⟩
   fin_cases i <;> simp_all [swapBoolKernel_apply]

@@ -258,27 +258,27 @@ lemma exists_nontrivial_not_isBorel :
 
 /-- The induced subdigraph `G.induce F` on a subset `F : Set X`. -/
 def induce {X : Type*} (G : RelDigraph X) (F : Set X) : RelDigraph F :=
-  ⟨{p : F × F | G.Adj p.1.1 p.2.1}⟩
+  ⟨{p : F × F | G.Adj p.1.val p.2.val}⟩
 
 lemma induce_def {X : Type*} (G : RelDigraph X) (F : Set X) :
-    G.induce F = ⟨{p : F × F | G.Adj p.1.1 p.2.1}⟩ :=
+    G.induce F = ⟨{p : F × F | G.Adj p.1.val p.2.val}⟩ :=
   rfl
 
 @[simp, grind =]
 lemma adj_induce_iff {X : Type*} {G : RelDigraph X} {F : Set X} {x y : F} :
-    (G.induce F).Adj x y ↔ G.Adj x.1 y.1 :=
+    (G.induce F).Adj x y ↔ G.Adj x.val y.val :=
   Iff.rfl
 
 /-- Any induced subdigraph of an irreflexive directed graph is irreflexive. -/
 lemma IsIrrefl.induce {X : Type*} {G : RelDigraph X} (hG : G.IsIrrefl) (F : Set X) :
     (G.induce F).IsIrrefl :=
-  fun x hx ↦ hG x.1 hx
+  fun x hx ↦ hG x.val hx
 
 /-- Any induced subdigraph of a Borel digraph is Borel with respect to the subtype measurable
 space. -/
 lemma IsBorel.induce {X : Type*} [MeasurableSpace X] {G : RelDigraph X} (hG : G.IsBorel)
     (F : Set X) : (G.induce F).IsBorel :=
-  (measurable_subtype_coe.prodMap measurable_subtype_coe) hG
+  (measurable_subtypeVal.prodMap measurable_subtypeVal) hG
 
 end Basic
 
@@ -411,7 +411,7 @@ lemma HasContinuousHom.hasBorelHom {X X' : Type*} [TopologicalSpace X] [Measurab
 /-- Every induced subdigraph `G.induce F` admits a Borel homomorphism into `G`. -/
 lemma hasBorelHom_induce {X : Type*} [MeasurableSpace X] (G : RelDigraph X) (F : Set X) :
     (G.induce F).HasBorelHom G :=
-  ⟨Subtype.val, measurable_subtype_coe, isHom_subtypeVal_induce G F⟩
+  ⟨Subtype.val, measurable_subtypeVal, isHom_subtypeVal_induce G F⟩
 
 /-- There is no Borel digraph homomorphism from `complete ℕ` to `empty ℕ`. -/
 lemma not_hasBorelHom_complete_empty_nat : ¬ (complete ℕ).HasBorelHom (empty ℕ) :=
@@ -753,7 +753,7 @@ theorem borelChromaticNumber_induce_mono {X : Type*} [MeasurableSpace X] (G : Re
     {S T : Set X} (hST : S ⊆ T) :
     (G.induce S).borelChromaticNumber ≤ (G.induce T).borelChromaticNumber :=
   borelChromaticNumber_le_of_hasBorelHom
-    ⟨fun x : S ↦ ⟨x.1, hST x.2⟩, measurable_subtype_coe.subtype_mk, fun _ _ hadj ↦ hadj⟩
+    ⟨fun x : S ↦ ⟨x.val, hST x.property⟩, measurable_subtypeVal.subtype_mk, fun _ _ hadj ↦ hadj⟩
 
 /-- Composing a Borel measurable map `c : X → Y` into a `T₁` Borel space `Y` with an injection
 `e : range c → α` into a countable measurable space `α` yields a measurable map `X → α`. -/
@@ -764,21 +764,21 @@ lemma measurable_comp_rangeFactorization_of_injective
     Measurable (fun x ↦ e (rangeFactorization c x)) := by
   intro S _
   have hS : (fun x ↦ e (rangeFactorization c x)) ⁻¹' S =
-      ⋃ a : S, (fun x ↦ e (rangeFactorization c x)) ⁻¹' ({a.1} : Set α) := by
+      ⋃ a : S, (fun x ↦ e (rangeFactorization c x)) ⁻¹' ({a.val} : Set α) := by
     ext x
     simp
   rw [hS]
   refine MeasurableSet.iUnion fun a ↦ ?_
-  by_cases ha : a.1 ∈ range e
+  by_cases ha : a.val ∈ range e
   · obtain ⟨⟨y, hy⟩, hya⟩ := ha
-    have hpre : (fun x ↦ e (rangeFactorization c x)) ⁻¹' {a.1} = c ⁻¹' {y} := by
+    have hpre : (fun x ↦ e (rangeFactorization c x)) ⁻¹' {a.val} = c ⁻¹' {y} := by
       rw [← hya]
       ext x
       simp only [mem_preimage, mem_singleton_iff, he.eq_iff, Subtype.ext_iff]
       rfl
     rw [hpre]
     exact hc isClosed_singleton.measurableSet
-  · have hpre : (fun x ↦ e (rangeFactorization c x)) ⁻¹' {a.1} = ∅ := by
+  · have hpre : (fun x ↦ e (rangeFactorization c x)) ⁻¹' {a.val} = ∅ := by
       ext x
       simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
       exact fun hEq ↦ ha ⟨rangeFactorization c x, hEq⟩

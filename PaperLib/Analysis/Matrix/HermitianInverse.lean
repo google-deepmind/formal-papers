@@ -3,9 +3,11 @@ module
 public import PaperLib.Analysis.Matrix.Interlacing
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Positive-Definite Inverse Spectral Bounds, Weyl Stability, and Quadratic-Form Perturbation
@@ -91,7 +93,7 @@ theorem IsHermitian.minEigenvalue_congr {A B : Matrix n n 𝕜} (h : A = B)
 theorem IsHermitian.minEigenvalue_le_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (i : Fin (Fintype.card n)) : hA.minEigenvalue ≤ hA.eigenvalues₀ i := by
   rw [minEigenvalue_eq_eigenvalues₀_last]
-  exact hA.eigenvalues₀_antitone (by rw [Fin.le_def]; dsimp; have := i.2; omega)
+  exact hA.eigenvalues₀_antitone (by rw [Fin.le_def]; dsimp; have := i.isLt; omega)
 
 theorem IsHermitian.eigenvalues₀_le_maxEigenvalue {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (i : Fin (Fintype.card n)) : hA.eigenvalues₀ i ≤ hA.maxEigenvalue := by
@@ -301,7 +303,7 @@ theorem PosDef.eigenvalues₀_inv {A : Matrix n n 𝕜} (hA : A.PosDef) (i : Fin
             rw [smul_smul, inv_mul_cancel₀ hne, one_smul]
       _ = ((hA.isHermitian.eigenvaluesInc r)⁻¹ : 𝕜) • w r := by rw [hmul]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w.toBasis
     (fun _ _ hrs ↦ inv_anti₀ (hpos _) (hA.isHermitian.eigenvaluesInc_mono hrs))
     (fun r ↦ by simpa using hw r)
   simpa only [IsHermitian.eigenvalues₀] using congrFun heq i
@@ -366,11 +368,9 @@ section WeylPerturbation
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **Entrywise-to-spectral operator-norm bound**: `‖A‖ ≤ card n * ε` when `∀ i j, ‖A i j‖ ≤ ε`. -/
-theorem l2_opNorm_le_card_mul_of_entry_le {A : Matrix n n 𝕜} {ε : ℝ} (hε : 0 ≤ ε)
-    (hentry : ∀ i j, ‖A i j‖ ≤ ε) : ‖A‖ ≤ (Fintype.card n : ℝ) * ε := by
-  rw [← l2_opNorm_toEuclideanCLM]
-  exact ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (Nat.cast_nonneg _) hε) fun x ↦
-    norm_toEuclideanLin_le_of_entry_le_square hentry x
+theorem l2_opNorm_le_card_mul_of_entry_le {A : Matrix n n 𝕜} {ε : ℝ} (_hε : 0 ≤ ε)
+    (hentry : ∀ i j, ‖A i j‖ ≤ ε) : ‖A‖ ≤ (Fintype.card n : ℝ) * ε :=
+  l2_opNorm_le_card_mul_of_norm_apply_le hentry
 
 /-- **Weyl's perturbation bound** for ascending eigenvalues `eigenvaluesInc`. -/
 theorem IsHermitian.abs_eigenvaluesInc_sub_le_l2_opNorm {A B : Matrix n n 𝕜}
@@ -383,11 +383,8 @@ variable [Nonempty n]
 /-- On a nonempty index type, `‖A‖ ≤ card n * max_{i,j} ‖A i j‖`. -/
 theorem l2_opNorm_le_card_mul_sup'_entry (A : Matrix n n 𝕜) :
     ‖A‖ ≤ (Fintype.card n : ℝ) *
-      Finset.univ.sup' Finset.univ_nonempty (fun p : n × n ↦ ‖A p.1 p.2‖) := by
-  obtain ⟨i₀⟩ := ‹Nonempty n›
-  exact l2_opNorm_le_card_mul_of_entry_le
-    ((norm_nonneg (A i₀ i₀)).trans
-      (Finset.le_sup' (fun p : n × n ↦ ‖A p.1 p.2‖) (Finset.mem_univ (i₀, i₀))))
+      Finset.univ.sup' Finset.univ_nonempty (fun p : n × n ↦ ‖A p.1 p.2‖) :=
+  l2_opNorm_le_card_mul_of_norm_apply_le
     fun i j ↦ Finset.le_sup' (fun p : n × n ↦ ‖A p.1 p.2‖) (Finset.mem_univ (i, j))
 
 /-- **Superadditivity of `minEigenvalue`**: `λ_min(A) + λ_min(B) ≤ λ_min(A + B)`. -/
@@ -465,18 +462,16 @@ theorem IsHermitian.abs_minEigenvalue_sub_le_of_entry_le {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) {ε : ℝ}
     (hentry : ∀ i j, ‖A i j - B i j‖ ≤ ε) :
     |hA.minEigenvalue - hB.minEigenvalue| ≤ (Fintype.card n : ℝ) * ε :=
-  let ⟨i₀⟩ := ‹Nonempty n›
   (hA.abs_minEigenvalue_sub_le_l2_opNorm hB).trans
-    (l2_opNorm_le_card_mul_of_entry_le ((norm_nonneg _).trans (hentry i₀ i₀)) hentry)
+    (l2_opNorm_le_card_mul_of_norm_apply_le hentry)
 
 /-- Uniform entrywise perturbation bound for `maxEigenvalue`. -/
 theorem IsHermitian.abs_maxEigenvalue_sub_le_of_entry_le {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) {ε : ℝ}
     (hentry : ∀ i j, ‖A i j - B i j‖ ≤ ε) :
     |hA.maxEigenvalue - hB.maxEigenvalue| ≤ (Fintype.card n : ℝ) * ε :=
-  let ⟨i₀⟩ := ‹Nonempty n›
   (hA.abs_maxEigenvalue_sub_le_l2_opNorm hB).trans
-    (l2_opNorm_le_card_mul_of_entry_le ((norm_nonneg _).trans (hentry i₀ i₀)) hentry)
+    (l2_opNorm_le_card_mul_of_norm_apply_le hentry)
 
 end WeylPerturbation
 
@@ -487,12 +482,8 @@ section ResolventAndInversePerturbation
 /-- **Resolvent identity**: for invertible `A, B`, `B⁻¹ - A⁻¹ = B⁻¹ * (A - B) * A⁻¹`. -/
 theorem inv_sub_inv_eq {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} (hA : IsUnit A) (hB : IsUnit B) :
-    B⁻¹ - A⁻¹ = B⁻¹ * (A - B) * A⁻¹ := by
-  calc B⁻¹ - A⁻¹ = B⁻¹ * (A * A⁻¹) - (B⁻¹ * B) * A⁻¹ := by
-        rw [mul_nonsing_inv A ((Matrix.isUnit_iff_isUnit_det A).mp hA),
-          nonsing_inv_mul B ((Matrix.isUnit_iff_isUnit_det B).mp hB),
-          Matrix.mul_one, Matrix.one_mul]
-    _ = B⁻¹ * (A - B) * A⁻¹ := by simp only [Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul]
+    B⁻¹ - A⁻¹ = B⁻¹ * (A - B) * A⁻¹ :=
+  Matrix.inv_sub_inv (iff_of_true hB hA)
 
 /-- **Right-hand resolvent identity**: for invertible `A, B`, `B⁻¹ - A⁻¹ = A⁻¹ * (A - B) * B⁻¹`. -/
 theorem inv_sub_inv_eq_right {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
@@ -538,7 +529,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 /-- **Resolvent operator-norm bound**: `‖B⁻¹ - A⁻¹‖ ≤ ‖B⁻¹‖ * ‖A - B‖ * ‖A⁻¹‖`. -/
 theorem l2_opNorm_inv_sub_inv_le {A B : Matrix n n 𝕜} (hA : IsUnit A) (hB : IsUnit B) :
     ‖B⁻¹ - A⁻¹‖ ≤ ‖B⁻¹‖ * ‖A - B‖ * ‖A⁻¹‖ := by
-  rw [inv_sub_inv_eq hA hB]
+  rw [Matrix.inv_sub_inv (iff_of_true hB hA)]
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
 
 variable [Nonempty n]

@@ -16,6 +16,11 @@ every quantifier-free `L[[M]]`-formula over a mutually algebraic `L`-structure `
   `L[[M]]`-formula
   over a mutually algebraic `L`-structure `M` is equivalent in `M` to a Boolean combination of
   quantifier-free mutually algebraic `L[[M]]`-formulas.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,7 +549,7 @@ private lemma qf_slice_majority_vote {n : ℕ}
         K_alphas := by
       have hmono : ((List.finRange N).countP fun r ↦ xorAlphas alphas (mergeT x (b r))) ≤
           ((List.finRange N).countP fun r ↦ @decide (∃ p ∈ alphas.attach,
-            (@decide (p.1.Realize (mergeT x (b r))) (Classical.propDecidable _)) = true)
+            (@decide (p.val.Realize (mergeT x (b r))) (Classical.propDecidable _)) = true)
             (Classical.propDecidable _)) := by
         refine List.countP_mono_left fun r _ hr ↦ @decide_eq_true _ (Classical.propDecidable _) ?_
         have hsup := listSup_realize_of_xorAlphas hr
@@ -552,11 +557,11 @@ private lemma qf_slice_majority_vote {n : ℕ}
         obtain ⟨α, hα, hsat⟩ := hsup
         exact ⟨⟨α, hα⟩, List.mem_attach _ _, @decide_eq_true _ (Classical.propDecidable _) hsat⟩
       have hsum := countP_exists_le_sum_map (List.finRange N) alphas.attach
-        (fun p r ↦ @decide (p.1.Realize (mergeT x (b r))) (Classical.propDecidable _))
+        (fun p r ↦ @decide (p.val.Realize (mergeT x (b r))) (Classical.propDecidable _))
       have hbd := sum_map_le_sum_map alphas.attach
         (fun p ↦ (List.finRange N).countP fun r ↦
-          @decide (p.1.Realize (mergeT x (b r))) (Classical.propDecidable _))
-        (fun p ↦ Classical.choose (halphas p.1 p.2)) (fun ⟨α, hα⟩ _ ↦ by
+          @decide (p.val.Realize (mergeT x (b r))) (Classical.propDecidable _))
+        (fun p ↦ Classical.choose (halphas p.val p.property)) (fun ⟨α, hα⟩ _ ↦ by
           obtain ⟨i₀, hi₀⟩ := hT_ne
           obtain ⟨j₀, hj₀⟩ := hTc_ne
           have hcnt := countP_finRange_cut_le (halphas α hα) (Function.Embedding.refl (Fin n))
@@ -569,17 +574,17 @@ private lemma qf_slice_majority_vote {n : ℕ}
         K_cross := by
       have hmono : ((List.finRange N).countP fun r ↦ evalPoly cross (mergeT x (b r))) ≤
           ((List.finRange N).countP fun r ↦ @decide (∃ p ∈ cross.attach,
-            (crossRep p.1 p.2).eval (mergeT x (b r)) = true)
+            (crossRep p.val p.property).eval (mergeT x (b r)) = true)
             (Classical.propDecidable _)) := by
         refine List.countP_mono_left fun r _ hr ↦ @decide_eq_true _ (Classical.propDecidable _) ?_
         obtain ⟨t, ht, htsat⟩ := evalPoly_eq_true_exists cross (mergeT x (b r)) hr
         exact ⟨⟨t, ht⟩, List.mem_attach _ _,
           evalTerm_eq_true_mem t (mergeT x (b r)) htsat (hcrossRep_spec t ht).1⟩
       have hsum := countP_exists_le_sum_map (List.finRange N) cross.attach
-        (fun p r ↦ (crossRep p.1 p.2).eval (mergeT x (b r)))
+        (fun p r ↦ (crossRep p.val p.property).eval (mergeT x (b r)))
       have hbd := sum_map_le_sum_map cross.attach
-        (fun p ↦ (List.finRange N).countP fun r ↦ (crossRep p.1 p.2).eval (mergeT x (b r)))
-        (fun p ↦ Classical.choose (crossRep p.1 p.2).isMA) (fun ⟨t, ht⟩ _ ↦ by
+        (fun p ↦ (List.finRange N).countP fun r ↦ (crossRep p.val p.property).eval (mergeT x (b r)))
+        (fun p ↦ Classical.choose (crossRep p.val p.property).isMA) (fun ⟨t, ht⟩ _ ↦ by
           have hsp := hcrossRep_spec t ht
           exact countP_finRange_cut_le (crossRep t ht).isMA (crossRep t ht).embed
             T Tc hTc hsp.2.1 hsp.2.2 b hbDisj eT eTc x)
@@ -647,13 +652,13 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
       let eS : ↥S ≃ Fin S.card := S.equivFin
       let eSc : ↥Sc ≃ Fin Sc.card := Sc.equivFin
       let ιS : Fin S.card ↪ Fin n :=
-        ⟨fun j ↦ (eS.symm j).1, fun _ _ h ↦ eS.symm.injective (Subtype.ext h)⟩
+        ⟨fun j ↦ (eS.symm j).val, fun _ _ h ↦ eS.symm.injective (Subtype.ext h)⟩
       let ιSc : Fin Sc.card ↪ Fin n :=
-        ⟨fun j ↦ (eSc.symm j).1, fun _ _ h ↦ eSc.symm.injective (Subtype.ext h)⟩
+        ⟨fun j ↦ (eSc.symm j).val, fun _ _ h ↦ eSc.symm.injective (Subtype.ext h)⟩
       let merge (x : Fin S.card → M) (y : Fin Sc.card → M) : Fin n → M :=
         fun i ↦ if hi : i ∈ S then x (eS ⟨i, hi⟩) else y (eSc ⟨i, (hSc_iff i).mpr hi⟩)
-      let resL (a : Fin n → M) : Fin S.card → M := fun j ↦ a (eS.symm j).1
-      let resR (a : Fin n → M) : Fin Sc.card → M := fun j ↦ a (eSc.symm j).1
+      let resL (a : Fin n → M) : Fin S.card → M := fun j ↦ a (eS.symm j).val
+      let resR (a : Fin n → M) : Fin Sc.card → M := fun j ↦ a (eSc.symm j).val
       have hmerge_res : ∀ a : Fin n → M, merge (resL a) (resR a) = a := fun a ↦ by
         ext i; dsimp only [merge, resL, resR]; split_ifs with hi
         · exact congrArg a (congrArg Subtype.val (eS.symm_apply_apply ⟨i, hi⟩))
@@ -882,31 +887,31 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
       obtain ⟨cFree, hcFree⟩ := (Set.infinite_univ.sdiff F'.finite_toSet).nonempty
       have : Nonempty X' := ⟨⟨fun _ ↦ cFree, fun _ ↦ hcFree.2⟩⟩
       have : Nonempty Y' := ⟨⟨fun _ ↦ cFree, fun _ ↦ hcFree.2⟩⟩
-      let S_sep (x : X') (y : Y') : Bool := evalPoly sep (merge x.1 y.1)
+      let S_sep (x : X') (y : Y') : Bool := evalPoly sep (merge x.val y.val)
       let γ_sep (i : Fin sep.length) (x : X') : Bool :=
         evalTerm (sep[i].filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-          (merge x.1 (fun _ ↦ Classical.arbitrary M))
+          (merge x.val (fun _ ↦ Classical.arbitrary M))
       let β_sep (i : Fin sep.length) (y : Y') : Bool :=
         evalTerm (sep[i].filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-          (merge (fun _ ↦ Classical.arbitrary M) y.1)
+          (merge (fun _ ↦ Classical.arbitrary M) y.val)
       have hS_sep_eq : ∀ x y, S_sep x y = Bool.xor false (Bool.xor false
           (xorFin fun i ↦ γ_sep i x && β_sep i y)) := fun x y ↦ by
         simp only [Bool.false_xor]
-        have hterm_split : ∀ t ∈ sep, evalTerm t (merge x.1 y.1) =
+        have hterm_split : ∀ t ∈ sep, evalTerm t (merge x.val y.val) =
             (evalTerm (t.filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-              (merge x.1 (fun _ ↦ Classical.arbitrary M)) &&
+              (merge x.val (fun _ ↦ Classical.arbitrary M)) &&
              evalTerm (t.filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-              (merge (fun _ ↦ Classical.arbitrary M) y.1)) := fun t ht ↦ by
+              (merge (fun _ ↦ Classical.arbitrary M) y.val)) := fun t ht ↦ by
           have htsep : ∀ f ∈ t,
               Finset.univ.image f.embed ⊆ S ∨ Disjoint (Finset.univ.image f.embed) S :=
             of_decide_eq_true (List.mem_filter.mp ht).2
           suffices hgen : ∀ ts : List (MAFactor L M n),
               (∀ f ∈ ts, Finset.univ.image f.embed ⊆ S ∨ Disjoint (Finset.univ.image f.embed) S) →
-              evalTerm ts (merge x.1 y.1) =
+              evalTerm ts (merge x.val y.val) =
                 (evalTerm (ts.filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-                  (merge x.1 (fun _ ↦ Classical.arbitrary M)) &&
+                  (merge x.val (fun _ ↦ Classical.arbitrary M)) &&
                  evalTerm (ts.filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-                  (merge (fun _ ↦ Classical.arbitrary M) y.1)) from hgen t htsep
+                  (merge (fun _ ↦ Classical.arbitrary M) y.val)) from hgen t htsep
           intro ts hts; induction ts with
           | nil => rfl
           | cons f fs ih =>
@@ -919,32 +924,32 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
                 exact Finset.disjoint_left.mp hdisj
                   (Finset.mem_image_of_mem _ h0) (hfL (Finset.mem_image_of_mem _ h0))
               simp only [decide_eq_true hfL, ↓reduceIte, hfnotR, Bool.false_eq_true, evalTerm_cons]
-              rw [hsepL_inv f hfL x.1 y.1 (fun _ ↦ Classical.arbitrary M), hfs]
-              cases f.eval (merge x.1 (fun _ ↦ Classical.arbitrary M)) <;>
+              rw [hsepL_inv f hfL x.val y.val (fun _ ↦ Classical.arbitrary M), hfs]
+              cases f.eval (merge x.val (fun _ ↦ Classical.arbitrary M)) <;>
                 cases evalTerm (fs.filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-                  (merge x.1 (fun _ ↦ Classical.arbitrary M)) <;>
+                  (merge x.val (fun _ ↦ Classical.arbitrary M)) <;>
                 cases evalTerm (fs.filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-                  (merge (fun _ ↦ Classical.arbitrary M) y.1) <;> rfl
+                  (merge (fun _ ↦ Classical.arbitrary M) y.val) <;> rfl
             · have hfnotL : decide (Finset.univ.image f.embed ⊆ S) = false := by
                 rw [decide_eq_false_iff_not]; intro hsub
                 have h0 : (⟨0, f.posArity⟩ : Fin f.arity) ∈ Finset.univ := Finset.mem_univ _
                 exact Finset.disjoint_left.mp hfR
                   (Finset.mem_image_of_mem _ h0) (hsub (Finset.mem_image_of_mem _ h0))
               simp only [hfnotL, Bool.false_eq_true, ↓reduceIte, decide_eq_true hfR, evalTerm_cons]
-              rw [hsepR_inv f hfR x.1 (fun _ ↦ Classical.arbitrary M) y.1, hfs]
-              cases f.eval (merge (fun _ ↦ Classical.arbitrary M) y.1) <;>
+              rw [hsepR_inv f hfR x.val (fun _ ↦ Classical.arbitrary M) y.val, hfs]
+              cases f.eval (merge (fun _ ↦ Classical.arbitrary M) y.val) <;>
                 cases evalTerm (fs.filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-                  (merge x.1 (fun _ ↦ Classical.arbitrary M)) <;>
+                  (merge x.val (fun _ ↦ Classical.arbitrary M)) <;>
                 cases evalTerm (fs.filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-                  (merge (fun _ ↦ Classical.arbitrary M) y.1) <;> rfl
+                  (merge (fun _ ↦ Classical.arbitrary M) y.val) <;> rfl
         clear hagree hcross_card
         suffices hgen : ∀ (l : List (List (MAFactor L M n)))
             (hl : ∀ t ∈ l, t ∈ sep),
-            evalPoly l (merge x.1 y.1) = xorFin fun i : Fin l.length ↦
+            evalPoly l (merge x.val y.val) = xorFin fun i : Fin l.length ↦
               evalTerm (l[i].filter fun f ↦ decide (Finset.univ.image f.embed ⊆ S))
-                (merge x.1 (fun _ ↦ Classical.arbitrary M)) &&
+                (merge x.val (fun _ ↦ Classical.arbitrary M)) &&
               evalTerm (l[i].filter fun f ↦ decide (Disjoint (Finset.univ.image f.embed) S))
-                (merge (fun _ ↦ Classical.arbitrary M) y.1) by
+                (merge (fun _ ↦ Classical.arbitrary M) y.val) by
           exact hgen sep fun _ h ↦ h
         intro l hl; induction l with
         | nil => rfl
@@ -955,31 +960,31 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
         exists_boolBilinearExpr_of_rank sep.length S_sep (fun _ ↦ false) (fun _ ↦ false)
           γ_sep β_sep hS_sep_eq
       let fR : Y' → L[[M]].Formula (Fin n) :=
-        fun y₀ ↦ (Classical.choose (hsliceR_ex y₀.1 y₀.2)).relabel ⇑ιS
+        fun y₀ ↦ (Classical.choose (hsliceR_ex y₀.val y₀.property)).relabel ⇑ιS
       let fL : X' → L[[M]].Formula (Fin n) :=
-        fun x₀ ↦ (Classical.choose (hsliceL_ex x₀.1 x₀.2)).relabel ⇑ιSc
+        fun x₀ ↦ (Classical.choose (hsliceL_ex x₀.val x₀.property)).relabel ⇑ιSc
       let Q_S := compileBilinearExpr fR fL expr
       have hQ_bc : Formula.IsBCQFMA M Q_S :=
         compileBilinearExpr_isBCQFMA fR fL
-          (fun y₀ ↦ (Classical.choose_spec (hsliceR_ex y₀.1 y₀.2)).1.relabel ⇑ιS)
-          (fun x₀ ↦ (Classical.choose_spec (hsliceL_ex x₀.1 x₀.2)).1.relabel ⇑ιSc) expr
+          (fun y₀ ↦ (Classical.choose_spec (hsliceR_ex y₀.val y₀.property)).1.relabel ⇑ιS)
+          (fun x₀ ↦ (Classical.choose_spec (hsliceL_ex x₀.val x₀.property)).1.relabel ⇑ιSc) expr
       have hQ_eval : ∀ (x : X') (y : Y'),
-          @decide (Q_S.Realize (merge x.1 y.1)) (Classical.propDecidable _) =
+          @decide (Q_S.Realize (merge x.val y.val)) (Classical.propDecidable _) =
             expr.eval S_sep x y := by
         intro x y
-        refine compileBilinearExpr_eval S_sep (merge := fun x y ↦ merge x.1 y.1)
+        refine compileBilinearExpr_eval S_sep (merge := fun x y ↦ merge x.val y.val)
           (fR := fR) (fL := fL) (fun y₀ x y ↦ ?_) (fun x₀ x y ↦ ?_) expr x y
         · rw [Formula.realize_relabel]
-          have hcomp : merge x.1 y.1 ∘ ⇑ιS = x.1 := by
+          have hcomp : merge x.val y.val ∘ ⇑ιS = x.val := by
             ext j; dsimp only [Function.comp_apply, ιS, merge]
             split_ifs with hj
-            · exact congrArg x.1 (eS.apply_symm_apply j)
-            · exact absurd (eS.symm j).2 hj
+            · exact congrArg x.val (eS.apply_symm_apply j)
+            · exact absurd (eS.symm j).property hj
           rw [hcomp]
-          have hxF : ∀ j, x.1 j ∉ F := fun j hi ↦ x.2 j (Finset.mem_union_left _
+          have hxF : ∀ j, x.val j ∉ F := fun j hi ↦ x.property j (Finset.mem_union_left _
             (Finset.mem_union_left _ hi))
-          have hiff := (Classical.choose_spec (hsliceR_ex y₀.1 y₀.2)).2 x.1 hxF
-          by_cases h1 : (Classical.choose (hsliceR_ex y₀.1 y₀.2)).Realize x.1
+          have hiff := (Classical.choose_spec (hsliceR_ex y₀.val y₀.property)).2 x.val hxF
+          by_cases h1 : (Classical.choose (hsliceR_ex y₀.val y₀.property)).Realize x.val
           · simp [h1, hiff.mp h1, S_sep]
           · have h2 : S_sep x y₀ = false := by
               cases hb : S_sep x y₀
@@ -987,17 +992,17 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
               · exact absurd (hiff.mpr hb) h1
             simp [h1, h2]
         · rw [Formula.realize_relabel]
-          have hcomp : merge x.1 y.1 ∘ ⇑ιSc = y.1 := by
+          have hcomp : merge x.val y.val ∘ ⇑ιSc = y.val := by
             ext j; dsimp only [Function.comp_apply, ιSc, merge]
-            have hj : (eSc.symm j).1 ∉ S := (hSc_iff _).mp (eSc.symm j).2
+            have hj : (eSc.symm j).val ∉ S := (hSc_iff _).mp (eSc.symm j).property
             split_ifs with hmem
             · exact absurd hmem hj
-            · change y.1 (eSc (eSc.symm j)) = y.1 j; simp
+            · change y.val (eSc (eSc.symm j)) = y.val j; simp
           rw [hcomp]
-          have hyF : ∀ j, y.1 j ∉ F := fun j hi ↦ y.2 j (Finset.mem_union_left _
+          have hyF : ∀ j, y.val j ∉ F := fun j hi ↦ y.property j (Finset.mem_union_left _
             (Finset.mem_union_left _ hi))
-          have hiff := (Classical.choose_spec (hsliceL_ex x₀.1 x₀.2)).2 y.1 hyF
-          by_cases h1 : (Classical.choose (hsliceL_ex x₀.1 x₀.2)).Realize y.1
+          have hiff := (Classical.choose_spec (hsliceL_ex x₀.val x₀.property)).2 y.val hyF
+          by_cases h1 : (Classical.choose (hsliceL_ex x₀.val x₀.property)).Realize y.val
           · simp [h1, hiff.mp h1, S_sep]
           · have h2 : S_sep x₀ y = false := by
               cases hb : S_sep x₀ y
@@ -1008,7 +1013,7 @@ private lemma qf_step_reduction [Infinite M] {n : ℕ}
           @decide (Q_S.Realize a) (Classical.propDecidable _) = evalPoly sep a := fun a ha ↦ by
         let x : X' := ⟨resL a, fun j ↦ ha _⟩
         let y : Y' := ⟨resR a, fun j ↦ ha _⟩
-        have hEq : merge x.1 y.1 = a := hmerge_res a
+        have hEq : merge x.val y.val = a := hmerge_res a
         rw [← hEq]
         exact (hQ_eval x y).trans (hexpr x y)
       let A' : L[[M]].Formula (Fin n) := ∼(A.iff Q_S)

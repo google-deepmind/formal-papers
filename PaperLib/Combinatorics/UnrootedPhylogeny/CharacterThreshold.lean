@@ -47,6 +47,11 @@ This module develops character-threshold and semidyadic-closure foundations on t
   `SimpleGraph.linearCharacterThresholdConjecture_def`,
   `SimpleGraph.BoundedConflictDegreeQuestion`, `SimpleGraph.boundedConflictDegreeQuestion_def`,
   `SimpleGraph.SemidyadicBlockPartitionQuestion`, `SimpleGraph.semidyadicBlockPartitionQuestion_def`
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,14 +172,14 @@ private theorem IsTree.connected_induce_splitSide {T : SimpleGraph V} (hT : T.Is
   refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨u, hT.self_mem_splitSide u v⟩⟩⟩
   have hreach : ∀ z : hT.splitSide u v,
       (T.induce (hT.splitSide u v)).Reachable ⟨u, hT.self_mem_splitSide u v⟩ z := fun z ↦
-    ⟨(hT.uniquePath u z.1).induce (hT.splitSide u v) fun w hw ↦ by
-      have hw_sup : w ∈ (hT.uniquePath v z.1).support := by
-        rw [← hT.uniquePath_append_of_mem_support z.2]
+    ⟨(hT.uniquePath u z.val).induce (hT.splitSide u v) fun w hw ↦ by
+      have hw_sup : w ∈ (hT.uniquePath v z.val).support := by
+        rw [← hT.uniquePath_append_of_mem_support z.property]
         exact (Walk.mem_support_append_iff _ _).mpr (Or.inr hw)
       have h1 := hT.dist_add_dist_eq_of_mem_uniquePath_support hw_sup
       have h2 := hT.dist_add_dist_eq_of_mem_uniquePath_support hw
-      have h3 : T.dist z.1 u < T.dist z.1 v := (hT.mem_splitSide_iff_dist_lt hadj).mp z.2
-      rw [T.dist_comm (u := z.1), T.dist_comm (u := z.1)] at h3
+      have h3 : T.dist z.val u < T.dist z.val v := (hT.mem_splitSide_iff_dist_lt hadj).mp z.property
+      rw [T.dist_comm (u := z.val), T.dist_comm (u := z.val)] at h3
       rw [hT.mem_splitSide_iff_dist_lt hadj, T.dist_comm (u := w), T.dist_comm (u := w)]
       omega⟩
   exact (hreach x).symm.trans (hreach y)
@@ -194,17 +199,17 @@ private theorem IsConvexCharacter.splitSide_subset_of_adj [Fintype X] [Decidable
   obtain ⟨p⟩ := hsub.connected ⟨x, hx⟩ ⟨w, hw⟩
   have hcross : ∀ {p₁ p₂ : (T.subtreeHull (leaf '' (A : Set X))).verts}
       (q : (T.subtreeHull (leaf '' (A : Set X))).coe.Walk p₁ p₂),
-      p₁.1 ∈ hT.splitSide x y → p₂.1 ∈ hT.splitSide y x →
+      p₁.val ∈ hT.splitSide x y → p₂.val ∈ hT.splitSide y x →
       y ∈ (T.subtreeHull (leaf '' (A : Set X))).verts := fun q h1 h2 ↦ by
     induction q with
     | nil => exact (Set.disjoint_left.mp (hT.disjoint_splitSide hxy) h1 h2).elim
     | @cons u v _ huv _ ih =>
-      by_cases hv : v.1 ∈ hT.splitSide x y
+      by_cases hv : v.val ∈ hT.splitSide x y
       · exact ih hv h2
       · rw [← Set.mem_compl_iff, hT.compl_splitSide hxy] at hv
         obtain ⟨-, rfl⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide hxy
           ((T.subtreeHull _).adj_sub huv) h1 hv
-        exact v.2
+        exact v.property
   have hyA := hcross p (hT.self_mem_splitSide x y) hw_not
   exact Set.disjoint_left.mp (hχ hA hB hAB) hyA hy
 
@@ -936,9 +941,9 @@ private theorem exists_binaryPhylogeneticXTree_succ {n : ℕ} (hn : 3 ≤ n) :
     have hT_glued : G.IsTree := isTree_glueTrees hT.isTree (isTree_clawGraph 3) hl₁_term
       (isTerminalVertex_clawGraph_some 3 0)
     let leafFun : Fin (k + 1) → W := fun i ↦
-      if hi : i.1 < k then
-        if h0 : i.1 = 0 then Sum.inr ⟨some 1, by decide⟩
-        else Sum.inl ⟨leaf ⟨i.1, hi⟩, fun h ↦ h0 (congrArg Fin.val (leaf.injective h))⟩
+      if hi : i.val < k then
+        if h0 : i.val = 0 then Sum.inr ⟨some 1, by decide⟩
+        else Sum.inl ⟨leaf ⟨i.val, hi⟩, fun h ↦ h0 (congrArg Fin.val (leaf.injective h))⟩
       else Sum.inr ⟨some 2, by decide⟩
     have hleaf_zero : leafFun ⟨0, by omega⟩ = Sum.inr ⟨some 1, by decide⟩ := by
       simp [leafFun, hk0]
@@ -952,55 +957,55 @@ private theorem exists_binaryPhylogeneticXTree_succ {n : ℕ} (hn : 3 ≤ n) :
     let leaf' : Fin (k + 1) ↪ W :=
       { toFun := leafFun
         inj' i j hij := by
-          by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
-          · by_cases hi0 : i.1 = 0 <;> by_cases hj0 : j.1 = 0
+          by_cases hi : i.val < k <;> by_cases hj : j.val < k
+          · by_cases hi0 : i.val = 0 <;> by_cases hj0 : j.val = 0
             · exact Fin.ext (hi0.trans hj0.symm)
             · have hi' : leafFun i = Sum.inr ⟨some 1, by decide⟩ := by
                 have heq : i = ⟨0, by omega⟩ := Fin.ext hi0
                 rw [heq, hleaf_zero]
               have hj' := hleaf_mid hj hj0
-              have hj_eq : j = ⟨j.1, by omega⟩ := rfl
+              have hj_eq : j = ⟨j.val, by omega⟩ := rfl
               rw [hi', hj_eq, hj'] at hij
               cases hij
             · have hj' : leafFun j = Sum.inr ⟨some 1, by decide⟩ := by
                 have heq : j = ⟨0, by omega⟩ := Fin.ext hj0
                 rw [heq, hleaf_zero]
               have hi' := hleaf_mid hi hi0
-              have hi_eq : i = ⟨i.1, by omega⟩ := rfl
+              have hi_eq : i = ⟨i.val, by omega⟩ := rfl
               rw [hi_eq, hi', hj'] at hij
               cases hij
             · have hi' := hleaf_mid hi hi0
               have hj' := hleaf_mid hj hj0
-              have hi_eq : i = ⟨i.1, by omega⟩ := rfl
-              have hj_eq : j = ⟨j.1, by omega⟩ := rfl
+              have hi_eq : i = ⟨i.val, by omega⟩ := rfl
+              have hj_eq : j = ⟨j.val, by omega⟩ := rfl
               rw [hi_eq, hj_eq, hi', hj'] at hij
               exact Fin.ext (congrArg (Fin.val : Fin k → ℕ)
                 (leaf.injective (congrArg Subtype.val (Sum.inl.inj hij))))
           · have hj' : leafFun j = Sum.inr ⟨some 2, by decide⟩ := by
               have hj_lt := j.isLt
-              have hj_eq : j.1 = k := by omega
+              have hj_eq : j.val = k := by omega
               rw [show j = ⟨k, Nat.lt_succ_self k⟩ from Fin.ext hj_eq, hleaf_last]
-            by_cases hi0 : i.1 = 0
+            by_cases hi0 : i.val = 0
             · have hi' : leafFun i = Sum.inr ⟨some 1, by decide⟩ := by
                 rw [show i = ⟨0, by omega⟩ from Fin.ext hi0, hleaf_zero]
               rw [hi', hj'] at hij
               have : (1 : Fin 3) = 2 := Option.some.inj (congrArg Subtype.val (Sum.inr.inj hij))
               exact absurd this (by decide)
             · have hi' := hleaf_mid hi hi0
-              rw [show i = ⟨i.1, by omega⟩ from rfl, hi', hj'] at hij
+              rw [show i = ⟨i.val, by omega⟩ from rfl, hi', hj'] at hij
               cases hij
           · have hi' : leafFun i = Sum.inr ⟨some 2, by decide⟩ := by
               have hi_lt := i.isLt
-              have hi_eq : i.1 = k := by omega
+              have hi_eq : i.val = k := by omega
               rw [show i = ⟨k, Nat.lt_succ_self k⟩ from Fin.ext hi_eq, hleaf_last]
-            by_cases hj0 : j.1 = 0
+            by_cases hj0 : j.val = 0
             · have hj' : leafFun j = Sum.inr ⟨some 1, by decide⟩ := by
                 rw [show j = ⟨0, by omega⟩ from Fin.ext hj0, hleaf_zero]
               rw [hi', hj'] at hij
               have : (2 : Fin 3) = 1 := Option.some.inj (congrArg Subtype.val (Sum.inr.inj hij))
               exact absurd this (by decide)
             · have hj' := hleaf_mid hj hj0
-              rw [show j = ⟨j.1, by omega⟩ from rfl, hi', hj'] at hij
+              rw [show j = ⟨j.val, by omega⟩ from rfl, hi', hj'] at hij
               cases hij
           · have hi_lt := i.isLt
             have hj_lt := j.isLt
@@ -1016,22 +1021,22 @@ private theorem exists_binaryPhylogeneticXTree_succ {n : ℕ} (hn : 3 ≤ n) :
             hT.isTerminalVertex_iff_mem_range]
           constructor
           · rintro ⟨i, hi⟩
-            have hi0 : i.1 ≠ 0 := fun h ↦ x.2 (by
+            have hi0 : i.val ≠ 0 := fun h ↦ x.property (by
               have : i = x₀ := Fin.ext h
               exact hi ▸ congrArg leaf this)
-            refine ⟨⟨i.1, by omega⟩, ?_⟩
-            change leafFun ⟨i.1, by omega⟩ = Sum.inl x
+            refine ⟨⟨i.val, by omega⟩, ?_⟩
+            change leafFun ⟨i.val, by omega⟩ = Sum.inl x
             rw [hleaf_mid i.isLt hi0]
             exact congrArg Sum.inl (Subtype.ext hi)
           · rintro ⟨i, hi⟩
             change leafFun i = Sum.inl x at hi
-            by_cases hik : i.1 < k
-            · by_cases hi0 : i.1 = 0
+            by_cases hik : i.val < k
+            · by_cases hi0 : i.val = 0
               · rw [show i = ⟨0, by omega⟩ from Fin.ext hi0, hleaf_zero] at hi
                 cases hi
               · have hi' := hleaf_mid hik hi0
-                rw [show i = ⟨i.1, by omega⟩ from rfl, hi'] at hi
-                exact ⟨⟨i.1, hik⟩, congrArg Subtype.val (Sum.inl.inj hi)⟩
+                rw [show i = ⟨i.val, by omega⟩ from rfl, hi'] at hi
+                exact ⟨⟨i.val, hik⟩, congrArg Subtype.val (Sum.inl.inj hi)⟩
             · have hi_lt := i.isLt
               rw [show i = ⟨k, Nat.lt_succ_self k⟩ from Fin.ext (by dsimp; omega), hleaf_last]
                 at hi
@@ -1047,11 +1052,11 @@ private theorem exists_binaryPhylogeneticXTree_succ {n : ℕ} (hn : 3 ≤ n) :
               omega
             · rintro ⟨i, hi⟩
               change leafFun i = Sum.inr ⟨none, hj⟩ at hi
-              by_cases hik : i.1 < k
-              · by_cases hi0 : i.1 = 0
+              by_cases hik : i.val < k
+              · by_cases hi0 : i.val = 0
                 · rw [show i = ⟨0, by omega⟩ from Fin.ext hi0, hleaf_zero] at hi
                   cases congrArg Subtype.val (Sum.inr.inj hi)
-                · rw [show i = ⟨i.1, by omega⟩ from rfl, hleaf_mid hik hi0] at hi
+                · rw [show i = ⟨i.val, by omega⟩ from rfl, hleaf_mid hik hi0] at hi
                   cases hi
               · have hi_lt := i.isLt
                 rw [show i = ⟨k, Nat.lt_succ_self k⟩ from Fin.ext (by dsimp; omega), hleaf_last]
@@ -1076,16 +1081,16 @@ private theorem exists_binaryPhylogeneticXTree_succ {n : ℕ} (hn : 3 ≤ n) :
         cases w with
         | inl x =>
           rw [glueTrees_degree_inl hl₂_term]
-          have hnt : ¬T.IsTerminalVertex x.1 := fun ht ↦ hw (by
+          have hnt : ¬T.IsTerminalVertex x.val := fun ht ↦ hw (by
             rw [← mem_leaves_iff_isTerminalVertex, mem_leaves_glueTrees_inl_iff hl₂_term,
               mem_leaves_iff_isTerminalVertex]
             exact ht)
-          have h3 := hT.ncard_neighborSet_eq_three_of_not_terminal x.1 hnt
-          have hncT : (T.neighborSet x.1).ncard = T.degree x.1 := calc
-            (T.neighborSet x.1).ncard = ((T.neighborFinset x.1 : Set V)).ncard := by
-              rw [T.coe_neighborFinset x.1]
-            _ = (T.neighborFinset x.1).card := Set.ncard_coe_finset _
-            _ = T.degree x.1 := T.card_neighborFinset_eq_degree x.1
+          have h3 := hT.ncard_neighborSet_eq_three_of_not_terminal x.val hnt
+          have hncT : (T.neighborSet x.val).ncard = T.degree x.val := calc
+            (T.neighborSet x.val).ncard = ((T.neighborFinset x.val : Set V)).ncard := by
+              rw [T.coe_neighborFinset x.val]
+            _ = (T.neighborFinset x.val).card := Set.ncard_coe_finset _
+            _ = T.degree x.val := T.card_neighborFinset_eq_degree x.val
           omega
         | inr y =>
           rw [glueTrees_degree_inr hl₁_term]
@@ -1176,11 +1181,11 @@ def BoundedConflictDegreeQuestion : Prop :=
           ∀ e : T.internalEdgeSet,
             {f : T.internalEdgeSet | f ≠ e ∧
               ((∃ a b c d : X, (q e).toSym2 = s(s(a, b), s(c, d)) ∧
-                  (f.1 ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
-                    f.1 ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)) ∨
+                  (f.val ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
+                    f.val ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)) ∨
                (∃ a b c d : X, (q f).toSym2 = s(s(a, b), s(c, d)) ∧
-                  (e.1 ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
-                    e.1 ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)))}.ncard ≤ Δ
+                  (e.val ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
+                    e.val ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)))}.ncard ≤ Δ
 
 theorem boundedConflictDegreeQuestion_def :
     BoundedConflictDegreeQuestion ↔
@@ -1192,11 +1197,11 @@ theorem boundedConflictDegreeQuestion_def :
               ∀ e : T.internalEdgeSet,
                 {f : T.internalEdgeSet | f ≠ e ∧
                   ((∃ a b c d : X, (q e).toSym2 = s(s(a, b), s(c, d)) ∧
-                      (f.1 ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
-                        f.1 ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)) ∨
+                      (f.val ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
+                        f.val ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)) ∨
                    (∃ a b c d : X, (q f).toSym2 = s(s(a, b), s(c, d)) ∧
-                      (e.1 ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
-                        e.1 ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)))}.ncard ≤ Δ :=
+                      (e.val ∈ (hT.isTree.pathSubgraph (leaf a) (leaf b)).edgeSet ∨
+                        e.val ∈ (hT.isTree.pathSubgraph (leaf c) (leaf d)).edgeSet)))}.ncard ≤ Δ :=
   Iff.rfl
 
 /-- **Semidyadic Block Partition Question**: does there exist an absolute constant `C` such that

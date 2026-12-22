@@ -45,7 +45,7 @@ theorem latSpan_eq_span_basis {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < h j
   refine le_antisymm ?_ ?_
   · rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact mem_latSpan_of_mem (b i).2
+    exact mem_latSpan_of_mem (b i).property
   · intro y hy
     let bR := latSpanBasis hh M b
     have hval : y = ∑ i : ι, bR.repr ⟨y, hy⟩ i • weightedEmbed h (b i : Fin n → ℤ) := by
@@ -272,8 +272,8 @@ section HadamardAndCoordSlice
 theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n → ℤ)) :
     ∃ (S : Finset (Fin n)) (D : ℤ) (u : S → Λ₀),
       S.card = Module.finrank ℤ Λ₀ ∧ D ≠ 0 ∧
-      (∀ (s j : S), (u s : Fin n → ℤ) j.1 = if j = s then D else 0) ∧
-      (∀ x : Λ₀, D • (x : Fin n → ℤ) = ∑ s : S, (x : Fin n → ℤ) s.1 • (u s : Fin n → ℤ)) ∧
+      (∀ (s j : S), (u s : Fin n → ℤ) j.val = if j = s then D else 0) ∧
+      (∀ x : Λ₀, D • (x : Fin n → ℤ) = ∑ s : S, (x : Fin n → ℤ) s.val • (u s : Fin n → ℤ)) ∧
       (∀ x : Λ₀, (∀ s ∈ S, (x : Fin n → ℤ) s = 0) → x = 0) := by
   classical
   set r := Module.finrank ℤ Λ₀
@@ -348,8 +348,8 @@ theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n �
     rw [Module.finrank_pi, Fintype.card_fin] at h1
     have h2 : Fintype.card t = ht_fin.toFinset.card := (Set.Finite.card_toFinset ht_fin).symm
     omega
-  have hpick : ∀ y : ht_fin.toFinset, ∃ j : Fin n, col j = y.1 := fun y ↦
-    ht_sub (ht_fin.mem_toFinset.mp y.2)
+  have hpick : ∀ y : ht_fin.toFinset, ∃ j : Fin n, col j = y.val := fun y ↦
+    ht_sub (ht_fin.mem_toFinset.mp y.property)
   choose idx hidx using hpick
   have hidx_inj : Function.Injective idx := fun y₁ y₂ h ↦ Subtype.ext (by
     rw [← hidx y₁, ← hidx y₂, h])
@@ -357,29 +357,29 @@ theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n �
   have hS_card : S.card = r := by
     rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_univ, Fintype.card_coe, ht_card]
   let eqvS : Fin r ≃ S := (Fintype.equivOfCardEq (by simp [hS_card])).symm
-  let B_S : Matrix S (Fin r) ℤ := fun s i ↦ (b i : Fin n → ℤ) s.1
+  let B_S : Matrix S (Fin r) ℤ := fun s i ↦ (b i : Fin n → ℤ) s.val
   let B_Sq : Matrix (Fin r) (Fin r) ℚ := fun i j ↦ (B_S (eqvS j) i : ℚ)
-  have hli_S : LinearIndependent ℚ (fun j : Fin r ↦ col (eqvS j).1) := by
+  have hli_S : LinearIndependent ℚ (fun j : Fin r ↦ col (eqvS j).val) := by
     have hmap : ∀ j : Fin r, ∃ y : ht_fin.toFinset, eqvS j = ⟨idx y, Finset.mem_image_of_mem _
         (Finset.mem_univ y)⟩ := fun j ↦ by
-      rcases Finset.mem_image.mp (eqvS j).2 with ⟨y, _, hy⟩
+      rcases Finset.mem_image.mp (eqvS j).property with ⟨y, _, hy⟩
       exact ⟨y, Subtype.ext hy.symm⟩
     choose g hg using hmap
     have hg_inj : Function.Injective g := fun j₁ j₂ h ↦ eqvS.injective (by
       rw [hg j₁, hg j₂, h])
-    have hcomp : (fun j : Fin r ↦ col (eqvS j).1) =
+    have hcomp : (fun j : Fin r ↦ col (eqvS j).val) =
         (fun x : t ↦ (x : Fin r → ℚ)) ∘
-          (fun j : Fin r ↦ ⟨(g j).1, ht_fin.mem_toFinset.mp (g j).2⟩) := by
+          (fun j : Fin r ↦ ⟨(g j).val, ht_fin.mem_toFinset.mp (g j).property⟩) := by
       ext j i
       simp only [Function.comp_apply]
-      have hj : (eqvS j).1 = idx (g j) := congrArg Subtype.val (hg j)
+      have hj : (eqvS j).val = idx (g j) := congrArg Subtype.val (hg j)
       rw [hj, hidx (g j)]
     rw [hcomp]
     exact htb.2.comp _ (fun j₁ j₂ h ↦ hg_inj (Subtype.ext (congrArg (Subtype.val : t → _) h)))
   have hdetQ_ne : B_Sq.det ≠ 0 := by
     intro h0
     obtain ⟨v, hv_ne, hv_mul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
-    have hsum : ∑ j : Fin r, v j • col (eqvS j).1 = 0 := by
+    have hsum : ∑ j : Fin r, v j • col (eqvS j).val = 0 := by
       ext i
       have hi := congrFun hv_mul i
       simpa only [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
@@ -395,13 +395,13 @@ theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n �
     change (Int.castRingHom ℚ) D = 0
     rw [h0, map_zero]
   let u : S → Λ₀ := fun s ↦ ∑ i : Fin r, (B_S_sq.adjugate (eqvS.symm s) i) • b i
-  have hu_coord : ∀ (s j : S), (u s : Fin n → ℤ) j.1 = if j = s then D else 0 := by
+  have hu_coord : ∀ (s j : S), (u s : Fin n → ℤ) j.val = if j = s then D else 0 := by
     intro s j
     have hmul := Matrix.adjugate_mul B_S_sq
     have hent := congrFun (congrFun hmul (eqvS.symm s)) (eqvS.symm j)
     simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
       mul_one, mul_zero] at hent
-    have hlhs : (u s : Fin n → ℤ) j.1 =
+    have hlhs : (u s : Fin n → ℤ) j.val =
         ∑ i : Fin r, B_S_sq.adjugate (eqvS.symm s) i * B_S_sq i (eqvS.symm j) := by
       simp only [u, Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul, B_S_sq, B_S, Equiv.apply_symm_apply]
@@ -420,8 +420,8 @@ theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n �
           B_S_sq.adjugate j k = 0 := by
         refine Finset.sum_eq_zero fun j _ ↦ ?_
         have h0 : ∑ i : Fin r, b.repr x i * B_S_sq i j = 0 := by
-          have hxr := congrArg (fun z : Λ₀ ↦ (z : Fin n → ℤ) (eqvS j).1) (b.sum_repr x)
-          rw [hx (eqvS j).1 (eqvS j).2] at hxr
+          have hxr := congrArg (fun z : Λ₀ ↦ (z : Fin n → ℤ) (eqvS j).val) (b.sum_repr x)
+          rw [hx (eqvS j).val (eqvS j).property] at hxr
           simpa only [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply,
             smul_eq_mul, B_S_sq, B_S] using hxr
         rw [h0, zero_mul]
@@ -443,18 +443,18 @@ theorem exists_coord_injective_subset {n : ℕ} (Λ₀ : Submodule ℤ (Fin n �
     exact Finset.sum_eq_zero fun k _ ↦ by
       rw [(mul_eq_zero.mp (hcoeff k)).resolve_left hD_ne, zero_smul]
   have hdecomp : ∀ x : Λ₀, D • (x : Fin n → ℤ) =
-      ∑ s : S, (x : Fin n → ℤ) s.1 • (u s : Fin n → ℤ) := by
+      ∑ s : S, (x : Fin n → ℤ) s.val • (u s : Fin n → ℤ) := by
     intro x
-    let y : Λ₀ := D • x - ∑ s : S, (x : Fin n → ℤ) s.1 • u s
+    let y : Λ₀ := D • x - ∑ s : S, (x : Fin n → ℤ) s.val • u s
     have hy0 : y = 0 := hinj y fun j hj ↦ by
       simp only [y, Submodule.coe_sub, SetLike.val_smul, Submodule.coe_sum, Pi.sub_apply,
         Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
-      have hsum : ∑ s : S, (x : Fin n → ℤ) s.1 * (u s : Fin n → ℤ) j =
+      have hsum : ∑ s : S, (x : Fin n → ℤ) s.val * (u s : Fin n → ℤ) j =
           D * (x : Fin n → ℤ) j := by
-        calc ∑ s : S, (x : Fin n → ℤ) s.1 * (u s : Fin n → ℤ) j
-            = ∑ s : S, (x : Fin n → ℤ) s.1 * (if (⟨j, hj⟩ : S) = s then D else 0) :=
+        calc ∑ s : S, (x : Fin n → ℤ) s.val * (u s : Fin n → ℤ) j
+            = ∑ s : S, (x : Fin n → ℤ) s.val * (if (⟨j, hj⟩ : S) = s then D else 0) :=
                 Finset.sum_congr rfl fun s _ ↦ by rw [hu_coord s ⟨j, hj⟩]
-          _ = ∑ s : S, if (⟨j, hj⟩ : S) = s then (x : Fin n → ℤ) s.1 * D else 0 :=
+          _ = ∑ s : S, if (⟨j, hj⟩ : S) = s then (x : Fin n → ℤ) s.val * D else 0 :=
                 Finset.sum_congr rfl fun s _ ↦ by split_ifs <;> ring
           _ = (x : Fin n → ℤ) j * D := by simp
           _ = D * (x : Fin n → ℤ) j := mul_comm _ _
@@ -473,7 +473,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
     (Λ₀ : Submodule ℤ (Fin n → ℤ))
     {S : Finset (Fin n)} {D : ℤ} {u : S → Λ₀}
     (hScard : S.card = Module.finrank ℤ Λ₀) (hD : D ≠ 0)
-    (hu : ∀ s j : S, (u s : Fin n → ℤ) j.1 = if j = s then D else 0)
+    (hu : ∀ s j : S, (u s : Fin n → ℤ) j.val = if j = s then D else 0)
     {I : Finset (Fin n)} (hIS : I ⊆ S) :
     let J := S \ I
     let M_J : Submodule ℤ (Fin n → ℤ) :=
@@ -484,7 +484,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
     M_J ≤ Λ₀ ∧
     (∀ x ∈ Λ₀, ∀ m : ℤ, m ≠ 0 → m • x ∈ M_J → x ∈ M_J) ∧
     Module.finrank ℤ M_J = I.card ∧
-    (∀ i : I, (u ⟨i.1, hIS i.2⟩ : Fin n → ℤ) ∈ M_J) ∧
+    (∀ i : I, (u ⟨i.val, hIS i.property⟩ : Fin n → ℤ) ∈ M_J) ∧
     latCovolume h M_J * (∏ j ∈ J, h j) ≤ latCovolume h Λ₀ := by
   classical
   dsimp only
@@ -499,27 +499,27 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
     intro x hx m hm hmx
     refine ⟨hx, fun j hj ↦ ?_⟩
     exact (mul_eq_zero.mp (hmx.2 j hj)).resolve_left hm
-  have hu_mem : ∀ i : I, (u ⟨i.1, hIS i.2⟩ : Fin n → ℤ) ∈ M_J := by
+  have hu_mem : ∀ i : I, (u ⟨i.val, hIS i.property⟩ : Fin n → ℤ) ∈ M_J := by
     intro i
-    refine ⟨(u ⟨i.1, hIS i.2⟩).2, fun j hj ↦ ?_⟩
+    refine ⟨(u ⟨i.val, hIS i.property⟩).property, fun j hj ↦ ?_⟩
     have hjS : j ∈ S := (Finset.mem_sdiff.mp hj).1
     have hjI : j ∉ I := (Finset.mem_sdiff.mp hj).2
-    have hne : (⟨j, hjS⟩ : S) ≠ ⟨i.1, hIS i.2⟩ := fun heq ↦ hjI (by
-      have hval : j = i.1 := congrArg (Subtype.val : S → Fin n) heq
-      exact hval ▸ i.2)
-    simpa [hne] using hu ⟨i.1, hIS i.2⟩ ⟨j, hjS⟩
+    have hne : (⟨j, hjS⟩ : S) ≠ ⟨i.val, hIS i.property⟩ := fun heq ↦ hjI (by
+      have hval : j = i.val := congrArg (Subtype.val : S → Fin n) heq
+      exact hval ▸ i.property)
+    simpa [hne] using hu ⟨i.val, hIS i.property⟩ ⟨j, hjS⟩
   let πJ : Λ₀ →ₗ[ℤ] (J → ℤ) :=
-    { toFun := fun x j ↦ (x : Fin n → ℤ) j.1
+    { toFun := fun x j ↦ (x : Fin n → ℤ) j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   -- Build a `ℤ`-basis `b₀` of `Λ₀` from bases `b₁` of `M_J` and `bQ` of `range πJ`.
   let b₁' := Module.Free.chooseBasis ℤ M_J
   let bQ' := Module.Free.chooseBasis ℤ (LinearMap.range πJ)
   let eQ : Λ₀ →ₗ[ℤ] LinearMap.range πJ := πJ.rangeRestrict
-  choose b₂' hb₂' using fun a ↦ LinearMap.mem_range.mp (bQ' a).2
+  choose b₂' hb₂' using fun a ↦ LinearMap.mem_range.mp (bQ' a).property
   let f₀' : Module.Free.ChooseBasisIndex ℤ M_J ⊕
       Module.Free.ChooseBasisIndex ℤ (LinearMap.range πJ) → Λ₀ :=
-    Sum.elim (fun i ↦ ⟨(b₁' i).1, hle (b₁' i).2⟩) b₂'
+    Sum.elim (fun i ↦ ⟨(b₁' i).val, hle (b₁' i).property⟩) b₂'
   have hf₀'_li : LinearIndependent ℤ f₀' := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -531,7 +531,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
           rw [map_zsmul]
           apply smul_eq_zero_of_right
           apply Subtype.ext; ext j
-          exact (b₁' i).2.2 j.1 j.2
+          exact (b₁' i).property.2 j.val j.property
       rw [h1, zero_add] at h0
       convert h0 using 2 with a
       rw [map_zsmul]; congr 1; exact Subtype.ext (hb₂' a).symm
@@ -557,8 +557,8 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
     have hy_mem : y ∈ Submodule.span ℤ (Set.range f₀') :=
       Submodule.sum_mem _ fun a _ ↦
         Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr a, rfl⟩)
-    have hdiff_M : (x - y : Λ₀).1 ∈ M_J := by
-      refine ⟨(x - y).2, fun j hj ↦ ?_⟩
+    have hdiff_M : (x - y : Λ₀).val ∈ M_J := by
+      refine ⟨(x - y).property, fun j hj ↦ ?_⟩
       have heq : eQ y = eQ x := by
         dsimp only [y]
         rw [map_sum]
@@ -569,8 +569,8 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       have hval := congrFun (congrArg Subtype.val heq) ⟨j, hj⟩
       simpa [eQ, πJ] using sub_eq_zero.mpr hval.symm
     have hdiff_mem : x - y ∈ Submodule.span ℤ (Set.range f₀') := by
-      have hrepr := b₁'.sum_repr ⟨(x - y).1, hdiff_M⟩
-      have hEq : x - y = ∑ i, b₁'.repr ⟨(x - y).1, hdiff_M⟩ i • f₀' (Sum.inl i) := by
+      have hrepr := b₁'.sum_repr ⟨(x - y).val, hdiff_M⟩
+      have hEq : x - y = ∑ i, b₁'.repr ⟨(x - y).val, hdiff_M⟩ i • f₀' (Sum.inl i) := by
         apply Subtype.ext
         have h1 := congrArg Subtype.val hrepr
         simpa only [Submodule.coe_sum, SetLike.val_smul, f₀', Sum.elim_inl] using h1.symm
@@ -583,45 +583,50 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       Module.finrank ℤ Λ₀ := by
     rw [Module.finrank_eq_card_basis b₁', Module.finrank_eq_card_basis bQ',
       Module.finrank_eq_card_basis b₀', Fintype.card_sum]
-  have hli_I : LinearIndependent ℤ (fun i : I ↦ (⟨(u ⟨i.1, hIS i.2⟩).1, hu_mem i⟩ : M_J)) := by
+  have hli_I : LinearIndependent ℤ (fun i : I ↦
+      (⟨(u ⟨i.val, hIS i.property⟩).val, hu_mem i⟩ : M_J)) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc i
-    have h0 := congrArg (fun z : M_J ↦ (z : Fin n → ℤ) i.1) hc
+    have h0 := congrArg (fun z : M_J ↦ (z : Fin n → ℤ) i.val) hc
     simp only [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, Submodule.coe_zero, Pi.zero_apply] at h0
-    have hsum : ∑ k : I, c k * (u ⟨k.1, hIS k.2⟩ : Fin n → ℤ) i.1 = c i * D := by
-      calc ∑ k : I, c k * (u ⟨k.1, hIS k.2⟩ : Fin n → ℤ) i.1
-          = ∑ k : I, c k * (if (⟨i.1, hIS i.2⟩ : S) = ⟨k.1, hIS k.2⟩ then D else 0) :=
-              Finset.sum_congr rfl fun k _ ↦ by rw [hu ⟨k.1, hIS k.2⟩ ⟨i.1, hIS i.2⟩]
+    have hsum : ∑ k : I, c k * (u ⟨k.val, hIS k.property⟩ : Fin n → ℤ) i.val = c i * D := by
+      calc ∑ k : I, c k * (u ⟨k.val, hIS k.property⟩ : Fin n → ℤ) i.val
+          = ∑ k : I, c k * (if (⟨i.val, hIS i.property⟩ : S) =
+              ⟨k.val, hIS k.property⟩ then D else 0) :=
+              Finset.sum_congr rfl fun k _ ↦ by rw [hu ⟨k.val, hIS k.property⟩ ⟨i.val, hIS
+                  i.property⟩]
         _ = ∑ k : I, if i = k then c k * D else 0 :=
               Finset.sum_congr rfl fun k _ ↦ by
                 by_cases h : i = k
                 · subst h; simp
-                · have h' : (⟨i.1, hIS i.2⟩ : S) ≠ ⟨k.1, hIS k.2⟩ := fun heq ↦
+                · have h' : (⟨i.val, hIS i.property⟩ : S) ≠ ⟨k.val, hIS k.property⟩ := fun heq ↦
                     h (Subtype.ext (congrArg (Subtype.val : S → Fin n) heq))
                   simp [h, h']
         _ = c i * D := by simp
     rw [hsum] at h0
     exact (mul_eq_zero.mp h0).resolve_right hD
-  have hli_J : LinearIndependent ℤ (fun j : J ↦ πJ (u ⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩)) := by
+  have hli_J : LinearIndependent ℤ (fun j : J ↦ πJ (u ⟨j.val,
+      (Finset.mem_sdiff.mp j.property).1⟩)) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc j
     have h0 := congrFun hc j
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, πJ,
       LinearMap.coe_mk, AddHom.coe_mk] at h0
-    have hsum : ∑ k : J, c k * (u ⟨k.1, (Finset.mem_sdiff.mp k.2).1⟩ : Fin n → ℤ) j.1 =
+    have hsum : ∑ k : J, c k * (u ⟨k.val, (Finset.mem_sdiff.mp k.property).1⟩ : Fin n → ℤ) j.val =
         c j * D := by
-      calc ∑ k : J, c k * (u ⟨k.1, (Finset.mem_sdiff.mp k.2).1⟩ : Fin n → ℤ) j.1
-          = ∑ k : J, c k * (if (⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩ : S) =
-              ⟨k.1, (Finset.mem_sdiff.mp k.2).1⟩ then D else 0) :=
+      calc ∑ k : J, c k * (u ⟨k.val, (Finset.mem_sdiff.mp k.property).1⟩ : Fin n → ℤ) j.val
+          = ∑ k : J, c k * (if (⟨j.val, (Finset.mem_sdiff.mp j.property).1⟩ : S) =
+              ⟨k.val, (Finset.mem_sdiff.mp k.property).1⟩ then D else 0) :=
               Finset.sum_congr rfl fun k _ ↦ by
-                rw [hu ⟨k.1, (Finset.mem_sdiff.mp k.2).1⟩ ⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩]
+                rw [hu ⟨k.val, (Finset.mem_sdiff.mp k.property).1⟩ ⟨j.val,
+                    (Finset.mem_sdiff.mp j.property).1⟩]
         _ = ∑ k : J, if j = k then c k * D else 0 :=
               Finset.sum_congr rfl fun k _ ↦ by
                 by_cases h : j = k
                 · subst h; simp
-                · have h' : (⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩ : S) ≠
-                      ⟨k.1, (Finset.mem_sdiff.mp k.2).1⟩ := fun heq ↦
+                · have h' : (⟨j.val, (Finset.mem_sdiff.mp j.property).1⟩ : S) ≠
+                      ⟨k.val, (Finset.mem_sdiff.mp k.property).1⟩ := fun heq ↦
                     h (Subtype.ext (congrArg (Subtype.val : S → Fin n) heq))
                   simp [h, h']
         _ = c j * D := by simp
@@ -631,7 +636,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
     simpa [Fintype.card_coe] using hli_I.fintype_card_le_finrank
   have hrank_ran_ge : J.card ≤ Module.finrank ℤ (LinearMap.range πJ) := by
     have hli_ran : LinearIndependent ℤ (fun j : J ↦
-        (⟨πJ (u ⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩),
+        (⟨πJ (u ⟨j.val, (Finset.mem_sdiff.mp j.property).1⟩),
           LinearMap.mem_range_self πJ _⟩ : LinearMap.range πJ)) :=
       LinearIndependent.of_comp (LinearMap.range πJ).subtype hli_J
     simpa [Fintype.card_coe] using hli_ran.fintype_card_le_finrank
@@ -699,7 +704,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       rwa [← hsq0, ← hsq1] at hfac
     let eqvJ : Fin k ≃ J := (Fintype.equivOfCardEq (by simp [k])).symm
     let g : Fin k → EuclideanSpace ℝ (Fin n) := fun b ↦
-      (1 / h (eqvJ b).1) • EuclideanSpace.single (eqvJ b).1 (1 : ℝ)
+      (1 / h (eqvJ b).val) • EuclideanSpace.single (eqvJ b).val (1 : ℝ)
     have hg_orth : ∀ b : Fin k, g b ∈ W₁ᗮ := by
       intro b
       rw [Submodule.mem_orthogonal]
@@ -710,9 +715,10 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
         (fun c x _ hx ↦ by rw [inner_smul_left, hx, mul_zero]) hw
       rcases hy with ⟨i, rfl⟩
       rw [inner_smul_right, EuclideanSpace.inner_single_right, weightedEmbed_apply]
-      have hx0 : (b₁ i : Fin n → ℤ) (eqvJ b).1 = 0 := (b₁ i).2.2 (eqvJ b).1 (eqvJ b).2
+      have hx0 : (b₁ i : Fin n → ℤ) (eqvJ b).val = 0 :=
+          (b₁ i).property.2 (eqvJ b).val (eqvJ b).property
       simp [hx0]
-    let Zint : Matrix (Fin k) (Fin k) ℤ := fun a b ↦ (b₂ a : Fin n → ℤ) (eqvJ b).1
+    let Zint : Matrix (Fin k) (Fin k) ℤ := fun a b ↦ (b₂ a : Fin n → ℤ) (eqvJ b).val
     have hinner_zg : ∀ a b : Fin k, @inner ℝ _ _ (z a) (g b) = (Zint a b : ℝ) := by
       intro a b
       have horth : @inner ℝ _ _ (W₁.starProjection (weightedEmbed h (b₂ a : Fin n → ℤ)) :
@@ -722,7 +728,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       rw [inner_sub_left, horth, sub_zero]
       simp only [g, inner_smul_right, EuclideanSpace.inner_single_right, weightedEmbed_apply,
         one_mul, conj_trivial]
-      have hpos : h (eqvJ b).1 ≠ 0 := (hh _).ne'
+      have hpos : h (eqvJ b).val ≠ 0 := (hh _).ne'
       field_simp [hpos]
       rfl
     have hZdet_ne : Zint.det ≠ 0 := by
@@ -742,23 +748,23 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       have hsum_bQ : ∑ a : Fin k, ci a • bQ a = 0 := by
         apply Subtype.ext
         ext j
-        have hq0 : ((∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.1 : ℤ) : ℚ) = 0 := by
-          have hj' : ∑ a : Fin k, c a * ((b₂ a : Fin n → ℤ) j.1 : ℚ) = 0 := by
+        have hq0 : ((∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.val : ℤ) : ℚ) = 0 := by
+          have hj' : ∑ a : Fin k, c a * ((b₂ a : Fin n → ℤ) j.val : ℚ) = 0 := by
             have hj := congrFun hcsum (eqvJ.symm j)
             rw [Pi.zero_apply] at hj
             rw [← hj]
             refine Finset.sum_congr rfl fun a _ ↦ ?_
-            change c a * ((b₂ a : Fin n → ℤ) j.1 : ℚ) =
-              c a * ((b₂ a : Fin n → ℤ) (eqvJ (eqvJ.symm j)).1 : ℚ)
+            change c a * ((b₂ a : Fin n → ℤ) j.val : ℚ) =
+              c a * ((b₂ a : Fin n → ℤ) (eqvJ (eqvJ.symm j)).val : ℚ)
             rw [Equiv.apply_symm_apply]
-          calc ((∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.1 : ℤ) : ℚ)
-              = ∑ a : Fin k, (ci a : ℚ) * ((b₂ a : Fin n → ℤ) j.1 : ℚ) := by
+          calc ((∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.val : ℤ) : ℚ)
+              = ∑ a : Fin k, (ci a : ℚ) * ((b₂ a : Fin n → ℤ) j.val : ℚ) := by
                   simp only [Int.cast_sum, Int.cast_mul]
-            _ = (denom : ℚ) * ∑ a : Fin k, c a * ((b₂ a : Fin n → ℤ) j.1 : ℚ) := by
+            _ = (denom : ℚ) * ∑ a : Fin k, c a * ((b₂ a : Fin n → ℤ) j.val : ℚ) := by
                   rw [Finset.mul_sum]
                   refine Finset.sum_congr rfl fun a _ ↦ by rw [hci_eq a]; ring
             _ = 0 := by rw [hj', mul_zero]
-        have hz0 : ∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.1 = 0 := by exact_mod_cast hq0
+        have hz0 : ∑ a : Fin k, ci a * (b₂ a : Fin n → ℤ) j.val = 0 := by exact_mod_cast hq0
         simpa only [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul, Submodule.coe_zero, Pi.zero_apply, ← hb₂, πJ, LinearMap.coe_mk,
           AddHom.coe_mk] using hz0
@@ -826,7 +832,7 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
             @inner ℝ _ _ (ob l : EuclideanSpace ℝ (Fin n)) (g b) := fun l b ↦ by
         have horth := (Submodule.mem_orthogonal Wz _).mp
           (Submodule.sub_starProjection_mem_orthogonal (g b)) (ob l : EuclideanSpace ℝ (Fin n))
-          (ob l).2
+          (ob l).property
         rw [inner_sub_right] at horth
         linarith
       conv_rhs => rw [hval, sum_inner]
@@ -845,22 +851,22 @@ theorem latCovolume_coordSlice_mul_le {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j,
       rw [← h1, Matrix.det_mul, mul_pow, ← h2, ← h3, hAAt, hBtB]
     have hhad : (Matrix.gram ℝ gp).det ≤ ∏ b : Fin k, ‖gp b‖ ^ 2 := by
       simpa using Matrix.re_det_gram_le_prod_norm_sq (𝕜 := ℝ) gp
-    have hnorm_gp : ∀ b : Fin k, ‖gp b‖ ≤ 1 / h (eqvJ b).1 := fun b ↦ by
+    have hnorm_gp : ∀ b : Fin k, ‖gp b‖ ≤ 1 / h (eqvJ b).val := fun b ↦ by
       have h1 : ‖gp b‖ ≤ ‖g b‖ := Submodule.norm_starProjection_apply_le Wz (g b)
-      have h2 : ‖g b‖ = 1 / h (eqvJ b).1 := by
+      have h2 : ‖g b‖ = 1 / h (eqvJ b).val := by
         rw [norm_smul, PiLp.norm_single, norm_one, mul_one,
           Real.norm_of_nonneg (one_div_nonneg.mpr (hh _).le)]
       rwa [h2] at h1
-    have hprod_gp : ∏ b : Fin k, ‖gp b‖ ^ 2 ≤ ∏ b : Fin k, (1 / h (eqvJ b).1) ^ 2 := by
+    have hprod_gp : ∏ b : Fin k, ‖gp b‖ ^ 2 ≤ ∏ b : Fin k, (1 / h (eqvJ b).val) ^ 2 := by
       gcongr with b
       exact hnorm_gp b
-    have hprod_h : (∏ b : Fin k, (1 / h (eqvJ b).1) ^ 2) = 1 / (∏ j ∈ J, h j) ^ 2 := by
+    have hprod_h : (∏ b : Fin k, (1 / h (eqvJ b).val) ^ 2) = 1 / (∏ j ∈ J, h j) ^ 2 := by
       conv_lhs => rw [Finset.prod_pow]
-      have heq : ∏ b : Fin k, (1 / h (eqvJ b).1) = 1 / ∏ j ∈ J, h j := by
+      have heq : ∏ b : Fin k, (1 / h (eqvJ b).val) = 1 / ∏ j ∈ J, h j := by
         rw [Finset.prod_div_distrib, Finset.prod_const_one]
         congr 1
         rw [← Finset.prod_attach J h]
-        exact Fintype.prod_equiv eqvJ (fun b ↦ h (eqvJ b).1) (fun j ↦ h j.1) (fun _ ↦ rfl)
+        exact Fintype.prod_equiv eqvJ (fun b ↦ h (eqvJ b).val) (fun j ↦ h j.val) (fun _ ↦ rfl)
       rw [heq, one_div_pow]
     have hdetz_ge : (∏ j ∈ J, h j) ^ 2 ≤ (Matrix.gram ℝ z).det := by
       have hprod_pos : 0 < (∏ j ∈ J, h j) ^ 2 :=

@@ -73,7 +73,7 @@ theorem continuous_startAt (σ : Substitution) (ℓ : Letter → ℝ) (k : ℤ) 
 
 theorem continuous_colorAt (σ : Substitution) (ℓ : Letter → ℝ) (k : ℤ) :
     Continuous (fun p : CoverRow σ ↦ colorAt σ ℓ p k) :=
-  (continuous_apply (0 : ℤ)).comp <| continuous_subtype_val.comp <|
+  (continuous_apply (0 : ℤ)).comp <| continuous_subtypeVal.comp <|
     continuous_fst.comp ((roofStepHomeomorph σ ℓ) ^ k).continuous
 
 theorem finite_startIndices (σ : Substitution) (ℓ : Letter → ℝ) (hℓ : ∀ i, 0 < ℓ i)
@@ -121,7 +121,7 @@ theorem nativeWindowAtoms_apply (σ : Substitution) (ℓ : Letter → ℝ) (hℓ
     let := Classical.propDecidable
     nativeWindowAtoms σ ℓ hℓ W z i s = if |s| ≤ W ∧ nativeTileAt σ ℓ z s i then 1 else 0 := by
   classical
-  simp [nativeWindowAtoms, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [nativeWindowAtoms, sum_apply, Finsupp.single_apply]
 
 /-- Two vertices of one native tiling differ by the population of a finite
 signed tile path. This uses the exact deck relation even for negative indices. -/

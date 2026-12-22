@@ -42,6 +42,11 @@ existing downstream callers.
 - `PaperLib.Combinatorics.SetFamily.sum_choose_Iic_le_of_mul_le`
 - `PaperLib.Combinatorics.SetFamily.choose_le_exp_div_pow`
 - `PaperLib.Combinatorics.SetFamily.sum_choose_Iic_le_exp`
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,9 +171,9 @@ theorem binomial_poisson_chernoff_lt {α : Type*} [Fintype α] [DecidableEq α]
           exact sum_le_univ_sum_of_nonneg hw0
         linarith
       calc (1 - p + p * y) ^ k ≤ (Real.exp (a - p)) ^ k := pow_le_pow_left₀ hnonneg hpy k
-        _ = Real.exp ((k : ℝ) * (a - p)) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((k : ℝ) * (a - p)) := by rw [← Real.exp_natCast_mul]
     have hpa : (p / a) ^ t = Real.exp ((t : ℝ) * Real.log (p / a)) := by
-      rw [← Real.exp_log (div_pos hp_pos ha_pos), ← Real.exp_nat_mul]
+      rw [← Real.exp_log (div_pos hp_pos ha_pos), ← Real.exp_natCast_mul]
       simp
     calc (p / a) ^ t * (1 - p + p * y) ^ k
         ≤ Real.exp ((t : ℝ) * Real.log (p / a)) * Real.exp ((k : ℝ) * (a - p)) :=
@@ -574,7 +579,7 @@ theorem choose_le_exp_div_pow {d N : ℕ} (hd : 2 ≤ d) :
       · have hk1 : k = 1 := by omega
         subst hk1
         simp only [Nat.reduceAdd, Nat.cast_ofNat, Nat.factorial_two]
-        rw [show Real.exp 2 = Real.exp 1 ^ 2 from by rw [← Real.exp_nat_mul]; norm_num]
+        rw [show Real.exp 2 = Real.exp 1 ^ 2 from by rw [← Real.exp_natCast_mul]; norm_num]
         ring_nf
         rfl
       · have hk2 : 2 ≤ k := by omega
@@ -589,7 +594,7 @@ theorem choose_le_exp_div_pow {d N : ℕ} (hd : 2 ≤ d) :
             rw [heq]
             exact Real.add_one_le_exp _
           have hpow := pow_le_pow_left₀ (by positivity) h1e k
-          rw [div_pow, ← Real.exp_nat_mul, mul_one_div_cancel hk_pos.ne'] at hpow
+          rw [div_pow, ← Real.exp_natCast_mul, mul_one_div_cancel hk_pos.ne'] at hpow
           rw [div_le_iff₀ (pow_pos hk_pos k)] at hpow
           exact hpow
         have hfac : ((k + 1)! : ℝ) = ((k + 1 : ℕ) : ℝ) * (k ! : ℝ) := by

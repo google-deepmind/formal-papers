@@ -25,6 +25,12 @@ of partial quotients (Wang–Wu 2008; Li–Wang–Wu–Xu 2014; Huang–Wu–Xu 
   comparisons, zero-pressure characterization `gaussSubsystemPressure_hwxCritDim_eq_zero`,
   monotonicity, continuity, boundary limits, and finite-alphabet / finite-level approximations
   `tendsto_hwxCritDim_Icc` and `tendsto_hwxLevelDim_Icc`.
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *Metrical properties of the product of partial
+  quotients with geometric mean in continued fractions*, arXiv:2309.00353 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,15 +363,15 @@ section CriticalDimension
 private lemma nonempty_Ici_one : (Ici (1 : ℕ)).Nonempty := ⟨1, mem_Ici.mpr le_rfl⟩
 
 private def wordSeq {A : Set ℕ} {N : ℕ} (w : Fin N → A) (j : ℕ) : ℕ :=
-  if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).1 else 1
+  if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).val else 1
 
 private lemma wordSeq_apply {A : Set ℕ} {N : ℕ} (w : Fin N → A) {j : ℕ}
-    (hj1 : 1 ≤ j) (hjN : j ≤ N) : wordSeq w j = (w ⟨j - 1, by omega⟩).1 := by
+    (hj1 : 1 ≤ j) (hjN : j ≤ N) : wordSeq w j = (w ⟨j - 1, by omega⟩).val := by
   simp only [wordSeq, hj1, hjN, and_self, ↓reduceDIte]
 
 private lemma one_le_wordSeq {A : Set ℕ} (hA : A ⊆ Ici 1) {N : ℕ} (w : Fin N → A) (j : ℕ) :
     1 ≤ wordSeq w j := by
-  dsimp only [wordSeq]; split_ifs with h; exacts [hA (w _).2, le_rfl]
+  dsimp only [wordSeq]; split_ifs with h; exacts [hA (w _).property, le_rfl]
 
 /-- Critical dimension `s(m, A, B) = inf {s ≥ 0 | P_A(T, hwxPotential m B s) ≤ 0}`. -/
 noncomputable def hwxCritDim (m : ℕ) (A : Set ℕ) (B : ℝ) : ℝ :=
@@ -379,14 +385,14 @@ theorem hwxCritDim_def (m : ℕ) (A : Set ℕ) (B : ℝ) :
 `∑'_{w : Fin N → A} q_N(w)^{-2s} * B^{-f_m(s) * N}` in `ℝ≥0∞`. -/
 noncomputable def hwxLevelSum (m : ℕ) (A : Set ℕ) (B s : ℝ) (N : ℕ) : ℝ≥0∞ :=
   ∑' w : Fin N → A, ENNReal.ofReal
-    ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).1 else 1) N : ℝ) ^
+    ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).val else 1) N : ℝ) ^
         (-2 * s) *
       B ^ (-hwxFactor m s * (N : ℝ)))
 
 theorem hwxLevelSum_def (m : ℕ) (A : Set ℕ) (B s : ℝ) (N : ℕ) :
     hwxLevelSum m A B s N =
       ∑' w : Fin N → A, ENNReal.ofReal
-        ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).1 else 1) N : ℝ) ^
+        ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ N then (w ⟨j - 1, by omega⟩).val else 1) N : ℝ) ^
             (-2 * s) *
           B ^ (-hwxFactor m s * (N : ℝ))) := by rfl
 
@@ -407,7 +413,8 @@ private lemma gaussSubshift_subset_full {A : Set ℕ} (hA : A ⊆ Ici 1) :
     gaussSubshift A ⊆ gaussFullSubshift := gaussFullSubshift_def.symm ▸ gaussSubshift_mono hA
 
 private def wordTypeEquiv (A : Set ℕ) (N : ℕ) : (Fin N → A) ≃ {u : Fin N → ℕ // ∀ i, u i ∈ A} :=
-  ⟨fun w ↦ ⟨fun i ↦ (w i).1, fun i ↦ (w i).2⟩, fun u i ↦ ⟨u.1 i, u.2 i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun w ↦ ⟨fun i ↦ (w i).val, fun i ↦
+      (w i).property⟩, fun u i ↦ ⟨u.val i, u.property i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma gaussPartitionSum_hwxPotential_eq {m N : ℕ} {A : Set ℕ} (hA : A ⊆ Ici 1)
     (B s : ℝ) :
@@ -417,7 +424,7 @@ private lemma gaussPartitionSum_hwxPotential_eq {m N : ℕ} {A : Set ℕ} (hA : 
   refine tsum_congr fun w ↦ iSup_congr fun x ↦ iSup_congr fun hx ↦ ?_
   congr 2; exact Finset.sum_congr rfl fun k _ ↦ hwxPotential_eq_gaussGeomPotential_of_mem
     (gaussSubshift_subset_full hA
-      (iterate_gaussMap_mem_gaussSubshift (gaussWordParam_mem_gaussSubshift hA w.2 hx) k))
+      (iterate_gaussMap_mem_gaussSubshift (gaussWordParam_mem_gaussSubshift hA w.property hx) k))
 
 private lemma gaussSubsystemPressure_hwxPotential_eq {m : ℕ} {A : Set ℕ} (hA : A ⊆ Ici 1)
     (B s : ℝ) :
@@ -430,7 +437,7 @@ private lemma hwxLevelSum_eq_gaussContinuantSum {m N : ℕ} {A : Set ℕ} (hA : 
     hwxLevelSum m A B s N = gaussContinuantSum A s (-hwxFactor m s * Real.log B) N := by
   rw [hwxLevelSum_eq_wordSeq, gaussContinuantSum_def, ← (wordTypeEquiv A N).tsum_eq]
   refine tsum_congr fun w ↦ ?_
-  have hseq : gaussWordSeq (wordTypeEquiv A N w).1 = wordSeq w :=
+  have hseq : gaussWordSeq (wordTypeEquiv A N w).val = wordSeq w :=
     funext fun j ↦ by rw [gaussWordSeq_def]; rfl
   have hq_pos : (0 : ℝ) < cfDenSeq (wordSeq w) N :=
     Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_wordSeq hA w j)
@@ -451,8 +458,8 @@ theorem gaussPartitionSum_hwxPotential_le_hwxLevelSum {m N : ℕ} {A : Set ℕ} 
   rw [gaussPartitionSum_hwxPotential_eq hA, hwxLevelSum_eq_gaussContinuantSum hA hB,
     gaussPartitionSum_def, gaussContinuantSum_def]
   refine tsum_le_tsum fun w ↦ iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
-  have hw1 : ∀ i, 1 ≤ w.1 i := fun i ↦ hA (w.2 i)
-  have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.1) N :=
+  have hw1 : ∀ i, 1 ≤ w.val i := fun i ↦ hA (w.property i)
+  have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.val) N :=
     Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_gaussWordSeq hw1 j)
   have hlog := log_cfDenSeq_sq_le_sum_log_abs_deriv_gaussMap N hw1 (gaussSubshift_subset_full hA hx)
   rw [gaussBirkhoffSum_geom_eq, Real.rpow_def_of_pos (sq_pos_of_pos hq), ← Real.exp_add]
@@ -470,8 +477,8 @@ theorem mul_hwxLevelSum_le_gaussPartitionSum_hwxPotential {m N : ℕ} {A : Set �
     gaussPartitionSum_def, gaussContinuantSum_def, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun w ↦ le_iSup₂_of_le x₀ hx₀ ?_
   rw [← ENNReal.ofReal_mul (Real.rpow_nonneg (by norm_num) _)]; refine ENNReal.ofReal_le_ofReal ?_
-  have hw1 : ∀ i, 1 ≤ w.1 i := fun i ↦ hA (w.2 i)
-  have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.1) N :=
+  have hw1 : ∀ i, 1 ≤ w.val i := fun i ↦ hA (w.property i)
+  have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.val) N :=
     Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_gaussWordSeq hw1 j)
   have hlog := sum_log_abs_deriv_gaussMap_le_log_four_mul_cfDenSeq_sq N hw1
     (gaussSubshift_subset_full hA hx₀)
@@ -489,8 +496,9 @@ private lemma hwxLevelSum_one_Ici (m : ℕ) {B s : ℝ} (hB : 0 < B) :
         ∑' n : ℕ, ENNReal.ofReal (((n : ℝ) + 1) ^ (-2 * s)) := by
   rw [hwxLevelSum_eq_wordSeq, ← ENNReal.tsum_mul_left]
   let e : ℕ ≃ (Fin 1 → Ici (1 : ℕ)) :=
-    ⟨fun n _ ↦ ⟨n + 1, by simp⟩, fun w ↦ (w 0).1 - 1, fun _ ↦ by simp, fun w ↦ by
-      funext i; fin_cases i; apply Subtype.ext; have h1 : 1 ≤ (w 0).1 := (w 0).2; dsimp; omega⟩
+    ⟨fun n _ ↦ ⟨n + 1, by simp⟩, fun w ↦ (w 0).val - 1, fun _ ↦ by simp, fun w ↦ by
+      funext i; fin_cases i; apply Subtype.ext; have h1 : 1 ≤ (w 0).val :=
+          (w 0).property; dsimp; omega⟩
   rw [← e.tsum_eq]; refine tsum_congr fun n ↦ ?_
   have hden : cfDenSeq (wordSeq (e n)) 1 = n + 1 := by
     rw [cfDenSeq_one, wordSeq_apply _ le_rfl le_rfl]; rfl
@@ -517,9 +525,9 @@ private def finWordAppendEquiv (A : Set ℕ) (n k : ℕ) :
   invFun w := (fun i ↦ w (Fin.castAdd k i), fun j ↦ w (Fin.natAdd n j))
   left_inv p := Prod.ext (funext (Fin.append_left p.1 p.2)) (funext (Fin.append_right p.1 p.2))
   right_inv w := funext fun i ↦ by
-    dsimp only; rcases lt_or_ge i.1 n with hlt | hge
-    · rw [show i = Fin.castAdd k ⟨i.1, hlt⟩ from Fin.ext rfl, Fin.append_left]
-    · rw [show i = Fin.natAdd n ⟨i.1 - n, by omega⟩ by ext; simp; omega, Fin.append_right]
+    dsimp only; rcases lt_or_ge i.val n with hlt | hge
+    · rw [show i = Fin.castAdd k ⟨i.val, hlt⟩ from Fin.ext rfl, Fin.append_left]
+    · rw [show i = Fin.natAdd n ⟨i.val - n, by omega⟩ by ext; simp; omega, Fin.append_right]
 
 private lemma ennreal_tsum_mul_tsum {α β : Type*} (f : α → ℝ≥0∞) (g : β → ℝ≥0∞) :
     (∑' a, f a) * (∑' b, g b) = ∑' p : α × β, f p.1 * g p.2 := by
@@ -852,7 +860,7 @@ private lemma hwxLevelSum_one_one_bounds (N : ℕ) :
       obtain ⟨i, hi⟩ : ∃ i : Fin N, w₁ i ≠ w₂ i := by
         by_contra h; push Not at h; exact hne (funext h)
       refine disjoint_cylinder_of_exists_ne (fun j _ _ ↦ one_le_wordSeq Subset.rfl w₁ j)
-        (fun j _ _ ↦ one_le_wordSeq Subset.rfl w₂ j) ⟨i.1 + 1, by omega, by omega, fun heq ↦ ?_⟩
+        (fun j _ _ ↦ one_le_wordSeq Subset.rfl w₂ j) ⟨i.val + 1, by omega, by omega, fun heq ↦ ?_⟩
       rw [wordSeq_apply w₁ (by omega) (by omega), wordSeq_apply w₂ (by omega) (by omega)] at heq
       exact hi (Subtype.ext (by simpa [Nat.add_sub_cancel] using heq))
   have hsum_vol_le : ∑' w : Fin N → Ici (1 : ℕ), volume (cylinder (wordSeq w) N) ≤ 1 := by
@@ -868,7 +876,7 @@ private lemma hwxLevelSum_one_one_bounds (N : ℕ) :
     exact (measure_mono (s := Ico (0 : ℝ) 1 \ Set.range (Rat.cast : ℚ → ℝ))
       (t := ⋃ w : Fin N → Ici (1 : ℕ), cylinder (wordSeq w) N) fun x ⟨hx01, hirr⟩ ↦ by
         let w : Fin N → Ici (1 : ℕ) := fun i ↦
-          ⟨cfDigit x (i.1 + 1), (irrational_iff_forall_one_le_cfDigit hx01).mp hirr _ (by omega)⟩
+          ⟨cfDigit x (i.val + 1), (irrational_iff_forall_one_le_cfDigit hx01).mp hirr _ (by omega)⟩
         exact mem_iUnion.mpr ⟨w, (mem_cylinder_iff_of_irrational hx01 hirr
           fun j _ _ ↦ one_le_wordSeq Subset.rfl w j).mpr fun k hk1 hkN ↦ by
             rw [wordSeq_apply w hk1 hkN]; dsimp only [w]; congr 1; omega⟩).trans

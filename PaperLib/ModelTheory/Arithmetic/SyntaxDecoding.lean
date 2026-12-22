@@ -720,7 +720,7 @@ private lemma decodePseudo_substVarFormulaCode_of_term {k m : ℕ} (hk : k ≤ m
 theorem decodePseudo_substVarFormulaCode_encodeTerm_substLast {k : ℕ}
     (t₀ : Language.arithmetic.Term (Empty ⊕ Fin k)) (c : ℕ) :
     decodePseudo (substVarFormulaCode k (encodeTerm t₀) c) k =
-      substLast (decodePseudo c (k + 1)) t₀ := by
+      PaperLib.FirstOrder.Language.BoundedFormula.substLast (decodePseudo c (k + 1)) t₀ := by
   rw [decodePseudo_substVarFormulaCode_of_term le_rfl t₀ c, substLast_def,
     substBound_eq_paperLib]
   congr 2; funext i
@@ -737,7 +737,8 @@ theorem decodePseudo_substVarFormulaCode_encodeTerm_substLast {k : ℕ}
 `substLast (decodePseudo c (k + 1)) n`. -/
 theorem decodePseudo_substVarFormulaCode_numeral_substLast (k n c : ℕ) :
     decodePseudo (substVarFormulaCode k (encodeNumeral n) c) k =
-      substLast (decodePseudo c (k + 1)) (n : Language.arithmetic.Term (Empty ⊕ Fin k)) := by
+      PaperLib.FirstOrder.Language.BoundedFormula.substLast (decodePseudo c (k + 1))
+        (n : Language.arithmetic.Term (Empty ⊕ Fin k)) := by
   have henc : encodeNumeral n = encodeTerm (n : Language.arithmetic.Term (Empty ⊕ Fin k)) := by
     rw [encodeTerm_natCast]
   rw [henc, decodePseudo_substVarFormulaCode_encodeTerm_substLast]

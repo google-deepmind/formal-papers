@@ -37,6 +37,11 @@ proved under standard Lean axioms.
 * `PDE.TwoComponentDP.nonneg_wkpEval1D_helmholtzResolvent1DMap_wkpSqH2`,
   `PDE.TwoComponentDP.wkpEval1D_wkpDeriv1D_dpNonlinF_at_zero_le`: positivity and root-point
   upper bound used in blowup and a priori estimates.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

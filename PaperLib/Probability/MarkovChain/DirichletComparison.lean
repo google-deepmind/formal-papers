@@ -71,6 +71,11 @@ Reusable finite-state Markov-chain comparison infrastructure under standard Lean
   `Matrix.isStochasticMatrix_inducedChain`, `Matrix.le_inducedChain`,
   `Matrix.half_le_diag_inducedChain`, `Matrix.isReversibleMeasure_inducedChain`,
   `Matrix.isPrimitive_inducedChain`, `Matrix.toReal_meanSetHittingTime_le_inducedChain`.
+
+## References
+
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,10 +695,10 @@ theorem meanSetHittingTime_le_of_maxTvDist {S : Type*} [Fintype S] [DecidableEq 
       ((add_le_add hκA_ge le_rfl).trans_eq hcompl)
   let H : ℕ → Set (ℕ → S) := fun k ↦ {ω | ∀ i ≤ k * m, ω i ∉ A}
   have hH_eq (k : ℕ) :
-      H k = (fun ω (i : Fin (k * m + 1)) ↦ ω i.1) ⁻¹' Set.univ.pi (fun _ ↦ Aᶜ) := by
+      H k = (fun ω (i : Fin (k * m + 1)) ↦ ω i.val) ⁻¹' Set.univ.pi (fun _ ↦ Aᶜ) := by
     ext ω
     simp only [H, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_univ_pi, Set.mem_compl_iff]
-    exact ⟨fun h i ↦ h i.1 (Nat.lt_succ_iff.mp i.2),
+    exact ⟨fun h i ↦ h i.val (Nat.lt_succ_iff.mp i.isLt),
       fun h i hi ↦ h ⟨i, Nat.lt_succ_iff.mpr hi⟩⟩
   have hH_bound : ∀ (k : ℕ) (z : S),
       markovChainLaw (Measure.dirac z) κ (H k) ≤ ENNReal.ofReal (q ^ k) := by
@@ -743,12 +748,12 @@ theorem meanSetHittingTime_le_of_maxTvDist {S : Type*} [Fintype S] [DecidableEq 
         _ ≤ ENNReal.ofReal q * ENNReal.ofReal (q ^ k) := mul_le_mul_of_nonneg_left hμ_univ bot_le
         _ = ENNReal.ofReal (q ^ (k + 1)) := by
             rw [← ENNReal.ofReal_mul hq_nonneg, pow_succ']
-  let τ : (ℕ → S) → WithTop ℕ := hittingAfter (fun n ω ↦ ω n) A 0
+  let τ : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A 0
   have hτ : Measurable τ :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hAm).measurable'
   let P_x := markovChainLaw (Measure.dirac x) κ
   let e : ℕ × Fin m ≃ ℕ :=
-    { toFun := fun p ↦ p.1 * m + p.2.1
+    { toFun := fun p ↦ p.1 * m + p.2.val
       invFun := fun n ↦ (n / m, ⟨n % m, Nat.mod_lt n hm_pos⟩)
       left_inv := fun ⟨k, r, hr⟩ ↦ by
         have hmul : k * m + r = r + m * k := by rw [Nat.mul_comm, Nat.add_comm]
@@ -760,10 +765,10 @@ theorem meanSetHittingTime_le_of_maxTvDist {S : Type*} [Fintype S] [DecidableEq 
       P_x {ω | ((e (k, r) + 1 : ℕ) : WithTop ℕ) ≤ τ ω} ≤ ENNReal.ofReal (q ^ k) := by
     refine (measure_mono fun ω hω ↦ show ω ∈ H k from fun i hi ↦ ?_).trans (hH_bound k x)
     intro hiA
-    have h1 : τ ω ≤ (i : WithTop ℕ) := hittingAfter_le_of_mem (Nat.zero_le i) hiA
+    have h1 : τ ω ≤ (i : WithTop ℕ) := Function.hittingAfter_le_of_mem (Nat.zero_le i) hiA
     have hr := r.isLt
     have h2 : (i : WithTop ℕ) < ((e (k, r) + 1 : ℕ) : WithTop ℕ) :=
-      Nat.cast_lt.mpr (by change i < k * m + r.1 + 1; omega)
+      Nat.cast_lt.mpr (by change i < k * m + r.val + 1; omega)
     exact not_le_of_gt (lt_of_lt_of_le h2 hω) h1
   have hgeom : ∑' k : ℕ, ENNReal.ofReal (q ^ k) = ENNReal.ofReal (2 / α) := by
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ pow_nonneg hq_nonneg k)
@@ -815,11 +820,11 @@ lemma inducedChain_def {S : Type*} [Fintype S] [DecidableEq S]
 lemma inducedChain_apply {S : Type*} [Fintype S] [DecidableEq S]
     (P : Matrix S S ℝ) (M : Finset S) (x y : M) :
     P.inducedChain M x y =
-      P x.1 y.1 +
+      P x.val y.val +
         ∑ z : {z : S // z ∉ M}, ∑ w : {z : S // z ∉ M},
-          P x.1 z.1 *
+          P x.val z.val *
             (1 - P.submatrix (Subtype.val : {z : S // z ∉ M} → S) Subtype.val)⁻¹ z w *
-            P w.1 y.1 := by
+            P w.val y.val := by
   simp only [inducedChain_def, Matrix.add_apply, Matrix.mul_apply, Matrix.submatrix_apply,
     Finset.sum_mul]
   rw [Finset.sum_comm]
@@ -831,23 +836,23 @@ theorem inducedChain_eq_of_subsingleton_compl {S : Type*} [Fintype S] [Decidable
     P.inducedChain M =
       P.submatrix Subtype.val Subtype.val +
         Matrix.of fun x y : M ↦
-          ∑ z : {z : S // z ∉ M}, P x.1 z.1 * (1 - P z.1 z.1)⁻¹ * P z.1 y.1 := by
+          ∑ z : {z : S // z ∉ M}, P x.val z.val * (1 - P z.val z.val)⁻¹ * P z.val y.val := by
   have hdiag : (1 - P.submatrix (Subtype.val : {z : S // z ∉ M} → S) Subtype.val) =
-      Matrix.diagonal (fun z : {z : S // z ∉ M} ↦ 1 - P z.1 z.1) := by
+      Matrix.diagonal (fun z : {z : S // z ∉ M} ↦ 1 - P z.val z.val) := by
     ext z w
     obtain rfl : z = w := Subsingleton.elim z w
     simp
   have hinv_eq : (1 - P.submatrix (Subtype.val : {z : S // z ∉ M} → S) Subtype.val)⁻¹ =
-      Matrix.diagonal (fun z : {z : S // z ∉ M} ↦ (1 - P z.1 z.1)⁻¹) := by
+      Matrix.diagonal (fun z : {z : S // z ∉ M} ↦ (1 - P z.val z.val)⁻¹) := by
     rw [hdiag, Matrix.inv_diagonal]
     congr 1
     ext z
-    by_cases hz : 1 - P z.1 z.1 = 0
-    · have h0 : (fun w : {z : S // z ∉ M} ↦ 1 - P w.1 w.1) = 0 :=
+    by_cases hz : 1 - P z.val z.val = 0
+    · have h0 : (fun w : {z : S // z ∉ M} ↦ 1 - P w.val w.val) = 0 :=
         funext fun w ↦ by rw [Subsingleton.elim w z, hz]; rfl
       simp [h0, hz]
     · let u : ({z : S // z ∉ M} → ℝ)ˣ :=
-        ⟨fun w ↦ 1 - P w.1 w.1, fun w ↦ (1 - P w.1 w.1)⁻¹,
+        ⟨fun w ↦ 1 - P w.val w.val, fun w ↦ (1 - P w.val w.val)⁻¹,
           funext fun w ↦ mul_inv_cancel₀ (by rw [Subsingleton.elim w z]; exact hz),
           funext fun w ↦ inv_mul_cancel₀ (by rw [Subsingleton.elim w z]; exact hz)⟩
       exact congrFun (Ring.inverse_unit u) z
@@ -862,16 +867,16 @@ theorem inducedChain_eq_of_subsingleton_compl {S : Type*} [Fintype S] [Decidable
 
 private lemma sum_univ_eq_sum_mem_add_sum_compl {S : Type*} [Fintype S] [DecidableEq S]
     (M : Finset S) (f : S → ℝ) :
-    ∑ x : S, f x = (∑ x : M, f x.1) + ∑ z : {z : S // z ∉ M}, f z.1 := by
+    ∑ x : S, f x = (∑ x : M, f x.val) + ∑ z : {z : S // z ∉ M}, f z.val := by
   convert (Fintype.sum_subtype_add_sum_subtype (· ∈ M) f).symm
 
 private lemma sum_compl_row_le {S : Type*} [Fintype S] [DecidableEq S]
     {P : Matrix S S ℝ} (hP : IsStochasticMatrix P) {M : Finset S} {p₀ : ℝ}
     (hp₀ : ∀ z ∉ M, p₀ ≤ ∑ y ∈ M, P z y) (z : {z : S // z ∉ M}) :
-    ∑ w : {z : S // z ∉ M}, P z.1 w.1 ≤ 1 - p₀ := by
-  have hrow := hP.row_sum z.1
-  rw [sum_univ_eq_sum_mem_add_sum_compl M (P z.1), Finset.sum_coe_sort M (P z.1)] at hrow
-  linarith [hp₀ z.1 z.2]
+    ∑ w : {z : S // z ∉ M}, P z.val w.val ≤ 1 - p₀ := by
+  have hrow := hP.row_sum z.val
+  rw [sum_univ_eq_sum_mem_add_sum_compl M (P z.val), Finset.sum_coe_sort M (P z.val)] at hrow
+  linarith [hp₀ z.val z.property]
 
 /-- Under uniform exit probability $\ge p_0 > 0$ from $N = S \setminus M$, $I - P_{NN}$ is
 invertible. -/
@@ -904,9 +909,9 @@ theorem isUnit_one_sub_compl {S : Type*} [Fintype S] [DecidableEq S]
         _ = |∑ w : N, Q z₀ w * v w| := by simp [Matrix.mulVec, dotProduct]
         _ ≤ ∑ w : N, |Q z₀ w * v w| := Finset.abs_sum_le_sum_abs _ _
         _ = ∑ w : N, Q z₀ w * |v w| := Finset.sum_congr rfl fun w _ ↦ by
-            rw [abs_mul, abs_of_nonneg (show 0 ≤ Q z₀ w from hP.nonneg z₀.1 w.1)]
+            rw [abs_mul, abs_of_nonneg (show 0 ≤ Q z₀ w from hP.nonneg z₀.val w.val)]
         _ ≤ ∑ w : N, Q z₀ w * Mv := Finset.sum_le_sum fun w _ ↦
-            mul_le_mul_of_nonneg_left (hz₀_max w (Finset.mem_univ w)) (hP.nonneg z₀.1 w.1)
+            mul_le_mul_of_nonneg_left (hz₀_max w (Finset.mem_univ w)) (hP.nonneg z₀.val w.val)
         _ = (∑ w : N, Q z₀ w) * Mv := (Finset.sum_mul _ _ _).symm
         _ ≤ (1 - p₀) * Mv :=
             mul_le_mul_of_nonneg_right (sum_compl_row_le hP hp₀ z₀) hMv_nn
@@ -952,7 +957,7 @@ theorem inv_one_sub_compl_nonneg {S : Type*} [Fintype S] [DecidableEq S]
           mul_le_mul_of_nonpos_right (sum_compl_row_le hP hp₀ z₀) hz₀_lt.le
       _ = ∑ y' : N, Q z₀ y' * u z₀ := Finset.sum_mul _ _ _
       _ ≤ ∑ y' : N, Q z₀ y' * u y' := Finset.sum_le_sum fun y' _ ↦
-          mul_le_mul_of_nonneg_left (hz₀_min y' (Finset.mem_univ y')) (hP.nonneg z₀.1 y'.1)
+          mul_le_mul_of_nonneg_left (hz₀_min y' (Finset.mem_univ y')) (hP.nonneg z₀.val y'.val)
   have hlt : u z₀ < (1 - p₀) * u z₀ := by
     have hp : 0 < (-p₀) * u z₀ := mul_pos_of_neg_of_neg (neg_neg_of_pos hp₀_pos) hz₀_lt
     linarith
@@ -986,7 +991,7 @@ theorem exitTime_compl_le {S : Type*} [Fintype S] [DecidableEq S]
         = 1 + ∑ u : N, Q z₀ u * e u := he_eq z₀
       _ ≤ 1 + ∑ u : N, Q z₀ u * e z₀ := add_le_add le_rfl
           (Finset.sum_le_sum fun u _ ↦
-            mul_le_mul_of_nonneg_left (hz₀_max u (Finset.mem_univ u)) (hP.nonneg z₀.1 u.1))
+            mul_le_mul_of_nonneg_left (hz₀_max u (Finset.mem_univ u)) (hP.nonneg z₀.val u.val))
       _ = 1 + (∑ u : N, Q z₀ u) * e z₀ := by rw [Finset.sum_mul]
       _ ≤ 1 + (1 - p₀) * e z₀ := add_le_add le_rfl
           (mul_le_mul_of_nonneg_right (sum_compl_row_le hP hp₀ z₀) (he_nn z₀))
@@ -999,15 +1004,15 @@ theorem exitTime_compl_le {S : Type*} [Fintype S] [DecidableEq S]
 theorem le_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
     {P : Matrix S S ℝ} (hP : IsStochasticMatrix P) {M : Finset S} {p₀ : ℝ}
     (hp₀_pos : 0 < p₀) (hp₀ : ∀ z ∉ M, p₀ ≤ ∑ y ∈ M, P z y) (x y : M) :
-    P x.1 y.1 ≤ P.inducedChain M x y := by
+    P x.val y.val ≤ P.inducedChain M x y := by
   rw [inducedChain_apply]
   have hsum_nn : 0 ≤ ∑ z : {z : S // z ∉ M}, ∑ w : {z : S // z ∉ M},
-      P x.1 z.1 *
+      P x.val z.val *
         (1 - P.submatrix (Subtype.val : {z : S // z ∉ M} → S) Subtype.val)⁻¹ z w *
-        P w.1 y.1 :=
+        P w.val y.val :=
     Finset.sum_nonneg fun z _ ↦ Finset.sum_nonneg fun w _ ↦
-      mul_nonneg (mul_nonneg (hP.nonneg x.1 z.1) (inv_one_sub_compl_nonneg hP hp₀_pos hp₀ z w))
-        (hP.nonneg w.1 y.1)
+      mul_nonneg (mul_nonneg (hP.nonneg x.val z.val) (inv_one_sub_compl_nonneg hP hp₀_pos hp₀ z w))
+        (hP.nonneg w.val y.val)
   linarith
 
 /-- The induced chain `P.inducedChain M` is row-stochastic. -/
@@ -1020,39 +1025,39 @@ theorem isStochasticMatrix_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
   let B : Matrix N N ℝ := (1 - Q)⁻¹
   have hinv_mul : B * (1 - Q) = 1 := Matrix.nonsing_inv_mul (1 - Q)
     ((Matrix.isUnit_iff_isUnit_det (1 - Q)).mp (isUnit_one_sub_compl hP hp₀_pos hp₀))
-  refine ⟨fun x y ↦ (hP.nonneg x.1 y.1).trans (le_inducedChain hP hp₀_pos hp₀ x y), fun x ↦ ?_⟩
+  refine ⟨fun x y ↦ (hP.nonneg x.val y.val).trans (le_inducedChain hP hp₀_pos hp₀ x y), fun x ↦ ?_⟩
   simp_rw [inducedChain_apply]
   rw [Finset.sum_add_distrib]
-  have hinner (w : N) : ∑ y : M, P w.1 y.1 = ∑ u : N, (1 - Q) w u := by
-    have hrow := hP.row_sum w.1
-    rw [sum_univ_eq_sum_mem_add_sum_compl M (P w.1)] at hrow
-    have h1 : ∑ u : N, (1 - Q) w u = 1 - ∑ u : N, P w.1 u.1 := by
+  have hinner (w : N) : ∑ y : M, P w.val y.val = ∑ u : N, (1 - Q) w u := by
+    have hrow := hP.row_sum w.val
+    rw [sum_univ_eq_sum_mem_add_sum_compl M (P w.val)] at hrow
+    have h1 : ∑ u : N, (1 - Q) w u = 1 - ∑ u : N, P w.val u.val := by
       simp only [Matrix.sub_apply, Matrix.one_apply, Q, Matrix.submatrix_apply,
         Finset.sum_sub_distrib, Finset.sum_ite_eq]
       simp
-    change ∑ y : M, P w.1 y.1 = ∑ u : N, (1 - Q) w u
+    change ∑ y : M, P w.val y.val = ∑ u : N, (1 - Q) w u
     linarith
-  have hcompl : (∑ y : M, ∑ z : N, ∑ w : N, P x.1 z.1 * B z w * P w.1 y.1) =
-      ∑ z : N, P x.1 z.1 := by
-    calc ∑ y : M, ∑ z : N, ∑ w : N, P x.1 z.1 * B z w * P w.1 y.1
-        = ∑ z : N, ∑ w : N, ∑ y : M, P x.1 z.1 * B z w * P w.1 y.1 := by
+  have hcompl : (∑ y : M, ∑ z : N, ∑ w : N, P x.val z.val * B z w * P w.val y.val) =
+      ∑ z : N, P x.val z.val := by
+    calc ∑ y : M, ∑ z : N, ∑ w : N, P x.val z.val * B z w * P w.val y.val
+        = ∑ z : N, ∑ w : N, ∑ y : M, P x.val z.val * B z w * P w.val y.val := by
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-      _ = ∑ z : N, P x.1 z.1 * ∑ w : N, B z w * ∑ y : M, P w.1 y.1 := by
+      _ = ∑ z : N, P x.val z.val * ∑ w : N, B z w * ∑ y : M, P w.val y.val := by
           refine Finset.sum_congr rfl fun z _ ↦ ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun w _ ↦ ?_
           simp_rw [mul_assoc, ← Finset.mul_sum]
-      _ = ∑ z : N, P x.1 z.1 * ∑ u : N, (B * (1 - Q)) z u := by
-          refine Finset.sum_congr rfl fun z _ ↦ congrArg (P x.1 z.1 * ·) ?_
+      _ = ∑ z : N, P x.val z.val * ∑ u : N, (B * (1 - Q)) z u := by
+          refine Finset.sum_congr rfl fun z _ ↦ congrArg (P x.val z.val * ·) ?_
           simp_rw [hinner, Matrix.mul_apply, Finset.mul_sum]
           exact Finset.sum_comm
-      _ = ∑ z : N, P x.1 z.1 := by
+      _ = ∑ z : N, P x.val z.val := by
           refine Finset.sum_congr rfl fun z _ ↦ ?_
           have h1 : ∑ u : N, (B * (1 - Q)) z u = 1 := by
             simp [hinv_mul, Matrix.one_apply]
           rw [h1, mul_one]
-  rw [hcompl, ← sum_univ_eq_sum_mem_add_sum_compl M (P x.1), hP.row_sum x.1]
+  rw [hcompl, ← sum_univ_eq_sum_mem_add_sum_compl M (P x.val), hP.row_sum x.val]
 
 /-- Lazy diagonal bound $1 / 2 \le P(x, x)$ on $M$ descends to `P.inducedChain M`. -/
 theorem half_le_diag_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
@@ -1060,14 +1065,14 @@ theorem half_le_diag_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
     (hp₀_pos : 0 < p₀) (hp₀ : ∀ z ∉ M, p₀ ≤ ∑ y ∈ M, P z y)
     (hdiag : ∀ x ∈ M, 1 / 2 ≤ P x x) (x : M) :
     1 / 2 ≤ P.inducedChain M x x :=
-  (hdiag x.1 x.2).trans (le_inducedChain hP hp₀_pos hp₀ x x)
+  (hdiag x.val x.property).trans (le_inducedChain hP hp₀_pos hp₀ x x)
 
 /-- Normalized restriction of a nonnegative weight vector $\pi$ to $M$ is a probability
 distribution when $\sum_{y \in M} \pi(y) > 0$. -/
 theorem isProbDist_inducedDist {S : Type*}
     {π : S → ℝ} (hπ : ∀ x, 0 ≤ π x) {M : Finset S} (hπM : 0 < ∑ y ∈ M, π y) :
-    IsProbDist (fun x : M ↦ π x.1 / ∑ y ∈ M, π y) := by
-  refine ⟨fun x ↦ div_nonneg (hπ x.1) hπM.le, ?_⟩
+    IsProbDist (fun x : M ↦ π x.val / ∑ y ∈ M, π y) := by
+  refine ⟨fun x ↦ div_nonneg (hπ x.val) hπM.le, ?_⟩
   rw [← Finset.sum_div, Finset.sum_coe_sort M π, div_self hπM.ne']
 
 /-- Detailed balance of $P$ with respect to $\pi$ descends to `P.inducedChain M` with respect to
@@ -1076,12 +1081,12 @@ theorem isReversibleMeasure_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
     {P : Matrix S S ℝ} (hP : IsStochasticMatrix P) {M : Finset S} {p₀ : ℝ}
     (hp₀_pos : 0 < p₀) (hp₀ : ∀ z ∉ M, p₀ ≤ ∑ y ∈ M, P z y)
     {π : S → ℝ} (hrev : IsReversibleMeasure P π) (hπM : 0 < ∑ y ∈ M, π y) :
-    IsReversibleMeasure (P.inducedChain M) (fun x : M ↦ π x.1 / ∑ y ∈ M, π y) := by
+    IsReversibleMeasure (P.inducedChain M) (fun x : M ↦ π x.val / ∑ y ∈ M, π y) := by
   let N := {z : S // z ∉ M}
   let Q : Matrix N N ℝ := P.submatrix Subtype.val Subtype.val
   let A : Matrix N N ℝ := 1 - Q
   let B : Matrix N N ℝ := A⁻¹
-  let D : Matrix N N ℝ := Matrix.diagonal (fun z : N ↦ π z.1)
+  let D : Matrix N N ℝ := Matrix.diagonal (fun z : N ↦ π z.val)
   have hdet : IsUnit A.det :=
     (Matrix.isUnit_iff_isUnit_det A).mp (isUnit_one_sub_compl hP hp₀_pos hp₀)
   have hAB : A * B = 1 := Matrix.mul_nonsing_inv A hdet
@@ -1093,7 +1098,7 @@ theorem isReversibleMeasure_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
     by_cases hzw : z = w
     · subst hzw; rfl
     · have hwz : w ≠ z := Ne.symm hzw
-      simp [hzw, hwz, hrev w.1 z.1]
+      simp [hzw, hwz, hrev w.val z.val]
   have hATD : Aᵀ * D = D * A := by
     have hD_symm : Dᵀ = D := Matrix.diagonal_transpose _
     calc Aᵀ * D = Aᵀ * Dᵀ := by rw [hD_symm]
@@ -1107,7 +1112,7 @@ theorem isReversibleMeasure_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
       _ = Bᵀ * (D * A) * B := by rw [hATD]
       _ = Bᵀ * D * (A * B) := by simp only [Matrix.mul_assoc]
       _ = Bᵀ * D := by rw [hAB, Matrix.mul_one]
-  have hB_rev (z w : N) : π z.1 * B z w = π w.1 * B w z := by
+  have hB_rev (z w : N) : π z.val * B z w = π w.val * B w z := by
     have hzw := congrFun (congrFun hDB z) w
     dsimp only [D] at hzw
     simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.transpose_apply] at hzw
@@ -1118,16 +1123,16 @@ theorem isReversibleMeasure_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
   congr 1
   simp only [inducedChain_apply, mul_add, Finset.mul_sum]
   congr 1
-  · exact hrev x.1 y.1
+  · exact hrev x.val y.val
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun z _ ↦ ?_
-    calc π x.1 * (P x.1 z.1 * B z w * P w.1 y.1)
-        = (π x.1 * P x.1 z.1) * B z w * P w.1 y.1 := by ring
-      _ = P z.1 x.1 * (π z.1 * B z w) * P w.1 y.1 := by rw [hrev x.1 z.1]; ring
-      _ = P z.1 x.1 * (π w.1 * B w z) * P w.1 y.1 := by rw [hB_rev z w]
-      _ = B w z * (π w.1 * P w.1 y.1) * P z.1 x.1 := by ring
-      _ = B w z * (π y.1 * P y.1 w.1) * P z.1 x.1 := by rw [hrev w.1 y.1]
-      _ = π y.1 * (P y.1 w.1 * B w z * P z.1 x.1) := by ring
+    calc π x.val * (P x.val z.val * B z w * P w.val y.val)
+        = (π x.val * P x.val z.val) * B z w * P w.val y.val := by ring
+      _ = P z.val x.val * (π z.val * B z w) * P w.val y.val := by rw [hrev x.val z.val]; ring
+      _ = P z.val x.val * (π w.val * B w z) * P w.val y.val := by rw [hB_rev z w]
+      _ = B w z * (π w.val * P w.val y.val) * P z.val x.val := by ring
+      _ = B w z * (π y.val * P y.val w.val) * P z.val x.val := by rw [hrev w.val y.val]
+      _ = π y.val * (P y.val w.val * B w z * P z.val x.val) := by ring
 
 /-- When $P$ has strictly positive diagonal on $M$ and `P.inducedChain M` communicates between all
 pairs in $M$, `P.inducedChain M` is primitive. -/
@@ -1140,7 +1145,7 @@ theorem isPrimitive_inducedChain {S : Type*} [Fintype S] [DecidableEq S]
   let Q := P.inducedChain M
   have hQ : IsStochasticMatrix Q := isStochasticMatrix_inducedChain hP hp₀_pos hp₀
   have hQ_diag : ∀ x : M, 0 < Q x x := fun x ↦
-    (hdiag x.1 x.2).trans_le (le_inducedChain hP hp₀_pos hp₀ x x)
+    (hdiag x.val x.property).trans_le (le_inducedChain hP hp₀_pos hp₀ x x)
   have hQ_irr : Q.IsIrreducible := by
     rw [Matrix.isIrreducible_iff_exists_pow_pos hQ.nonneg]
     intro x y
@@ -1223,10 +1228,10 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
   have hc_pos : 0 < c := by positivity
   let φ : M → ℝ := fun y ↦ c * hM_fn y
   have hφ_nn : ∀ y : M, 0 ≤ φ y := fun y ↦ mul_nonneg hc_pos.le ENNReal.toReal_nonneg
-  let ψ : N → ℝ := fun z ↦ e z + ∑ y : M, (∑ w : N, B z w * P w.1 y.1) * φ y
+  let ψ : N → ℝ := fun z ↦ e z + ∑ y : M, (∑ w : N, B z w * P w.val y.val) * φ y
   have hψ_nn : ∀ z : N, 0 ≤ ψ z := fun z ↦
     add_nonneg (he_nn z) (Finset.sum_nonneg fun y _ ↦
-      mul_nonneg (Finset.sum_nonneg fun w _ ↦ mul_nonneg (hB_nn z w) (hP.nonneg w.1 y.1))
+      mul_nonneg (Finset.sum_nonneg fun w _ ↦ mul_nonneg (hB_nn z w) (hP.nonneg w.val y.val))
         (hφ_nn y))
   let g : S → ℝ := fun s ↦ if hs : s ∈ M then φ ⟨s, hs⟩ else ψ ⟨s, hs⟩
   have hg_mem (s : S) (hs : s ∈ M) : g s = φ ⟨s, hs⟩ := by
@@ -1241,18 +1246,18 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
     by_cases hs : s ∈ M
     · rw [hg_mem s hs]; exact hφ_nn _
     · rw [hg_not s hs]; exact hψ_nn _
-  have hinner_M (w : N) : ∑ y : M, P w.1 y.1 = ∑ u : N, (1 - Q) w u := by
-    have hrow := hP.row_sum w.1
-    rw [sum_univ_eq_sum_mem_add_sum_compl M (P w.1)] at hrow
-    have h1 : ∑ u : N, (1 - Q) w u = 1 - ∑ u : N, P w.1 u.1 := by
+  have hinner_M (w : N) : ∑ y : M, P w.val y.val = ∑ u : N, (1 - Q) w u := by
+    have hrow := hP.row_sum w.val
+    rw [sum_univ_eq_sum_mem_add_sum_compl M (P w.val)] at hrow
+    have h1 : ∑ u : N, (1 - Q) w u = 1 - ∑ u : N, P w.val u.val := by
       simp only [Matrix.sub_apply, Matrix.one_apply, Q, Matrix.submatrix_apply,
         Finset.sum_sub_distrib, Finset.sum_ite_eq]
       simp
-    change ∑ y : M, P w.1 y.1 = ∑ u : N, (1 - Q) w u
+    change ∑ y : M, P w.val y.val = ∑ u : N, (1 - Q) w u
     linarith
-  have hweight_sum (z : N) : (∑ y : M, ∑ w : N, B z w * P w.1 y.1) = 1 := by
-    calc ∑ y : M, ∑ w : N, B z w * P w.1 y.1
-        = ∑ w : N, B z w * ∑ y : M, P w.1 y.1 := by
+  have hweight_sum (z : N) : (∑ y : M, ∑ w : N, B z w * P w.val y.val) = 1 := by
+    calc ∑ y : M, ∑ w : N, B z w * P w.val y.val
+        = ∑ w : N, B z w * ∑ y : M, P w.val y.val := by
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun w _ ↦ (Finset.mul_sum _ _ _).symm
       _ = ∑ u : N, (B * (1 - Q)) z u := by
@@ -1268,13 +1273,13 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
       linarith [show (0 : ℝ) ≤ 1 / p₀ by positivity]
     · rw [hg_not s hs]
       dsimp only [ψ]
-      have hsum : ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.1 y.1) * φ y ≤ c * Hmax := by
-        calc ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.1 y.1) * φ y
-            ≤ ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.1 y.1) * (c * Hmax) := by
+      have hsum : ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.val y.val) * φ y ≤ c * Hmax := by
+        calc ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.val y.val) * φ y
+            ≤ ∑ y : M, (∑ w : N, B ⟨s, hs⟩ w * P w.val y.val) * (c * Hmax) := by
               refine Finset.sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left
                 (mul_le_mul_of_nonneg_left (Finset.le_sup' hM_fn (Finset.mem_univ y)) hc_pos.le)
-                (Finset.sum_nonneg fun w _ ↦ mul_nonneg (hB_nn ⟨s, hs⟩ w) (hP.nonneg w.1 y.1))
-          _ = (∑ y : M, ∑ w : N, B ⟨s, hs⟩ w * P w.1 y.1) * (c * Hmax) :=
+                (Finset.sum_nonneg fun w _ ↦ mul_nonneg (hB_nn ⟨s, hs⟩ w) (hP.nonneg w.val y.val))
+          _ = (∑ y : M, ∑ w : N, B ⟨s, hs⟩ w * P w.val y.val) * (c * Hmax) :=
               (Finset.sum_mul _ _ _).symm
           _ = c * Hmax := by rw [hweight_sum ⟨s, hs⟩, one_mul]
       linarith [he_le ⟨s, hs⟩]
@@ -1282,7 +1287,7 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
   have hsuper : ∀ s ∉ A_S, 1 + ∑ b : S, P s b * g b ≤ g s := by
     intro s hs_not
     rw [sum_univ_eq_sum_mem_add_sum_compl M (fun b ↦ P s b * g b)]
-    simp_rw [fun y : M ↦ hg_mem y.1 y.2, fun z : N ↦ hg_not z.1 z.2]
+    simp_rw [fun y : M ↦ hg_mem y.val y.property, fun z : N ↦ hg_not z.val z.property]
     by_cases hs : s ∈ M
     · have hx_not : (⟨s, hs⟩ : M) ∉ A := fun hxA ↦ hs_not ⟨hs, hxA⟩
       have hpoisson : hM_fn ⟨s, hs⟩ = 1 + ∑ y : M, P_M ⟨s, hs⟩ y * hM_fn y := by
@@ -1298,33 +1303,33 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
           ENNReal.toReal_sum (fun y _ ↦ hterm_fin y)] at h2
         refine h2.trans (congrArg (1 + ·) (Finset.sum_congr rfl fun y _ ↦ ?_))
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (hP_M.nonneg ⟨s, hs⟩ y)]
-      have hPM_sum : (∑ y : M, P s y.1 * φ y) + (∑ z : N, P s z.1 * ψ z) =
-          (∑ z : N, P s z.1 * e z) + ∑ y : M, P_M ⟨s, hs⟩ y * φ y := by
-        have hsplit (z : N) : P s z.1 * ψ z =
-            P s z.1 * e z + ∑ y : M, (∑ w : N, P s z.1 * B z w * P w.1 y.1) * φ y := by
+      have hPM_sum : (∑ y : M, P s y.val * φ y) + (∑ z : N, P s z.val * ψ z) =
+          (∑ z : N, P s z.val * e z) + ∑ y : M, P_M ⟨s, hs⟩ y * φ y := by
+        have hsplit (z : N) : P s z.val * ψ z =
+            P s z.val * e z + ∑ y : M, (∑ w : N, P s z.val * B z w * P w.val y.val) * φ y := by
           simp only [ψ, mul_add, Finset.mul_sum, Finset.sum_mul, mul_assoc]
         simp_rw [hsplit, Finset.sum_add_distrib]
-        have hswap : (∑ z : N, ∑ y : M, (∑ w : N, P s z.1 * B z w * P w.1 y.1) * φ y) =
-            ∑ y : M, (∑ z : N, ∑ w : N, P s z.1 * B z w * P w.1 y.1) * φ y := by
+        have hswap : (∑ z : N, ∑ y : M, (∑ w : N, P s z.val * B z w * P w.val y.val) * φ y) =
+            ∑ y : M, (∑ z : N, ∑ w : N, P s z.val * B z w * P w.val y.val) * φ y := by
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun y _ ↦ (Finset.sum_mul _ _ _).symm
-        rw [hswap, add_left_comm (∑ y : M, P s y.1 * φ y)]
+        rw [hswap, add_left_comm (∑ y : M, P s y.val * φ y)]
         congr 1
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun y _ ↦ ?_
         rw [← add_mul]
         exact congrArg (· * φ y) (inducedChain_apply P M ⟨s, hs⟩ y).symm
-      have he_exit : ∑ z : N, P s z.1 * e z ≤ 1 / p₀ := by
-        calc ∑ z : N, P s z.1 * e z
-            ≤ ∑ z : N, P s z.1 * (1 / p₀) := Finset.sum_le_sum fun z _ ↦
-              mul_le_mul_of_nonneg_left (he_le z) (hP.nonneg s z.1)
-          _ = (∑ z : N, P s z.1) * (1 / p₀) := (Finset.sum_mul _ _ _).symm
+      have he_exit : ∑ z : N, P s z.val * e z ≤ 1 / p₀ := by
+        calc ∑ z : N, P s z.val * e z
+            ≤ ∑ z : N, P s z.val * (1 / p₀) := Finset.sum_le_sum fun z _ ↦
+              mul_le_mul_of_nonneg_left (he_le z) (hP.nonneg s z.val)
+          _ = (∑ z : N, P s z.val) * (1 / p₀) := (Finset.sum_mul _ _ _).symm
           _ ≤ 1 * (1 / p₀) := by
               refine mul_le_mul_of_nonneg_right ?_ (by positivity)
               have hrow := hP.row_sum s
               rw [sum_univ_eq_sum_mem_add_sum_compl M (P s)] at hrow
-              have hM_nn : 0 ≤ ∑ y : M, P s y.1 :=
-                Finset.sum_nonneg fun y _ ↦ hP.nonneg s y.1
+              have hM_nn : 0 ≤ ∑ y : M, P s y.val :=
+                Finset.sum_nonneg fun y _ ↦ hP.nonneg s y.val
               linarith
           _ = 1 / p₀ := one_mul _
       have hφ_sum : ∑ y : M, P_M ⟨s, hs⟩ y * φ y = c * hM_fn ⟨s, hs⟩ - c := by
@@ -1340,8 +1345,8 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
       dsimp only [c]
       linarith
     · let z₀ : N := ⟨s, hs⟩
-      have hB_step (y : M) : P z₀.1 y.1 + ∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.1 y.1 =
-          ∑ u : N, B z₀ u * P u.1 y.1 := by
+      have hB_step (y : M) : P z₀.val y.val + ∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.val y.val =
+          ∑ u : N, B z₀ u * P u.val y.val := by
         have hQB : (1 : Matrix N N ℝ) + Q * B = B := by
           have h1 : (1 - Q) * B = 1 := hmul_inv
           rw [Matrix.sub_mul, Matrix.one_mul] at h1
@@ -1350,9 +1355,9 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
             B z₀ u := by
           have h := congrFun (congrFun hQB z₀) u
           simpa [Matrix.add_apply, Matrix.one_apply, Matrix.mul_apply] using h
-        calc P z₀.1 y.1 + ∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.1 y.1
-            = (∑ u : N, (if z₀ = u then (1 : ℝ) else 0) * P u.1 y.1) +
-                ∑ u : N, (∑ w : N, Q z₀ w * B w u) * P u.1 y.1 := by
+        calc P z₀.val y.val + ∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.val y.val
+            = (∑ u : N, (if z₀ = u then (1 : ℝ) else 0) * P u.val y.val) +
+                ∑ u : N, (∑ w : N, Q z₀ w * B w u) * P u.val y.val := by
               congr 1
               · simp
               · simp_rw [Finset.mul_sum]
@@ -1361,27 +1366,27 @@ theorem toReal_meanSetHittingTime_le_inducedChain {S : Type*} [Fintype S] [Decid
                   rw [Finset.sum_mul]
                   exact Finset.sum_congr rfl fun w _ ↦ by ring
           _ = ∑ u : N, ((if z₀ = u then (1 : ℝ) else 0) + ∑ w : N, Q z₀ w * B w u) *
-                P u.1 y.1 := by
+                P u.val y.val := by
               rw [← Finset.sum_add_distrib]
               exact Finset.sum_congr rfl fun u _ ↦ (add_mul _ _ _).symm
-          _ = ∑ u : N, B z₀ u * P u.1 y.1 :=
+          _ = ∑ u : N, B z₀ u * P u.val y.val :=
               Finset.sum_congr rfl fun u _ ↦ by rw [hQB_entry u]
-      have hsplit (w : N) : P z₀.1 w.1 * ψ w =
-          Q z₀ w * e w + ∑ y : M, (Q z₀ w * ∑ u : N, B w u * P u.1 y.1) * φ y := by
+      have hsplit (w : N) : P z₀.val w.val * ψ w =
+          Q z₀ w * e w + ∑ y : M, (Q z₀ w * ∑ u : N, B w u * P u.val y.val) * φ y := by
         simp only [ψ, mul_add, Finset.mul_sum, Finset.sum_mul, mul_assoc, Q, Matrix.submatrix_apply]
-      change 1 + ((∑ y : M, P z₀.1 y.1 * φ y) + (∑ w : N, P z₀.1 w.1 * ψ w)) ≤ g s
+      change 1 + ((∑ y : M, P z₀.val y.val * φ y) + (∑ w : N, P z₀.val w.val * ψ w)) ≤ g s
       simp_rw [hsplit, Finset.sum_add_distrib]
-      have hswap : (∑ w : N, ∑ y : M, (Q z₀ w * ∑ u : N, B w u * P u.1 y.1) * φ y) =
-          ∑ y : M, (∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.1 y.1) * φ y := by
+      have hswap : (∑ w : N, ∑ y : M, (Q z₀ w * ∑ u : N, B w u * P u.val y.val) * φ y) =
+          ∑ y : M, (∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.val y.val) * φ y := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun y _ ↦ (Finset.sum_mul _ _ _).symm
       rw [hswap]
-      have hcombine : (∑ y : M, P z₀.1 y.1 * φ y) +
+      have hcombine : (∑ y : M, P z₀.val y.val * φ y) +
           ((∑ w : N, Q z₀ w * e w) +
-            ∑ y : M, (∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.1 y.1) * φ y) =
+            ∑ y : M, (∑ w : N, Q z₀ w * ∑ u : N, B w u * P u.val y.val) * φ y) =
           (∑ w : N, Q z₀ w * e w) +
-            ∑ y : M, (∑ u : N, B z₀ u * P u.1 y.1) * φ y := by
-        rw [add_left_comm (∑ y : M, P z₀.1 y.1 * φ y), ← Finset.sum_add_distrib]
+            ∑ y : M, (∑ u : N, B z₀ u * P u.val y.val) * φ y := by
+        rw [add_left_comm (∑ y : M, P z₀.val y.val * φ y), ← Finset.sum_add_distrib]
         congr 1
         refine Finset.sum_congr rfl fun y _ ↦ ?_
         rw [← add_mul, hB_step y]

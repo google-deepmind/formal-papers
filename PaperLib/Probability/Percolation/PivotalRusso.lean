@@ -52,6 +52,11 @@ spaces $\iota \to \mathrm{Bool}$:
   `ProbabilityTheory.bernoulliHomMeasure_real_sub_eq_integral_pivotalSet`,
   `ProbabilityTheory.bernoulliHomMeasure_real_strictMono_of_isUpperSet`: homogeneous Margulis–Russo
   derivative, interval-integral formula, and strict monotonicity.
+
+## References
+
+* Pierre Tesio, *How much do increasing events occur disjointly?*, arXiv:2610.32658 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -765,7 +770,7 @@ theorem bernoulliHomMeasure_real_sub_eq_integral_pivotalSet {ι : Type*} [Fintyp
         ∑ i : ι, (bernoulliHomMeasure ι (Set.projIcc 0 1 zero_le_one t)).real (pivotalSet A i) := by
   rw [bernoulliHomMeasure_real_sub_eq_integral_multilinearExt_pivotalSet hA p q]
   refine intervalIntegral.integral_congr fun t ht ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 := Set.uIcc_subset_Icc p.2 q.2 ht
+  have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 := Set.uIcc_subset_Icc p.property q.property ht
   rw [← multilinearExt_const_coe_eq_bernoulliHomMeasure_real]
   simp [Set.projIcc_of_mem zero_le_one ht_mem]
 
@@ -814,8 +819,8 @@ theorem bernoulliHomMeasure_real_strictMono_of_isUpperSet {ι : Type*} [Finite �
   rcases exists_mem_pivotalSet_of_isUpperSet hA hne hproper with ⟨i₀, ω₀, hω₀⟩
   have hpq_real : (p : ℝ) < (q : ℝ) := hpq
   have hsub := bernoulliHomMeasure_real_sub_eq_integral_multilinearExt_pivotalSet hA p q
-  have hmid_gt : (0 : ℝ) < ((p : ℝ) + (q : ℝ)) / 2 := by linarith [p.2.1]
-  have hmid_lt : ((p : ℝ) + (q : ℝ)) / 2 < 1 := by linarith [q.2.2]
+  have hmid_gt : (0 : ℝ) < ((p : ℝ) + (q : ℝ)) / 2 := by linarith [p.property.1]
+  have hmid_lt : ((p : ℝ) + (q : ℝ)) / 2 < 1 := by linarith [q.property.2]
   let uMid : unitInterval := ⟨((p : ℝ) + (q : ℝ)) / 2, hmid_gt.le, hmid_lt.le⟩
   have hpos_mid :
       0 < ∑ i : ι, multilinearExt (pivotalSet A i) (fun _ ↦ ((p : ℝ) + (q : ℝ)) / 2) := by
@@ -837,7 +842,8 @@ theorem bernoulliHomMeasure_real_strictMono_of_isUpperSet {ι : Type*} [Finite �
     refine intervalIntegral.integral_pos hpq_real
       (continuous_sum_multilinearExt_pivotalSet A).continuousOn (fun t ht ↦ ?_)
       ⟨((p : ℝ) + (q : ℝ)) / 2, ⟨by linarith, by linarith⟩, hpos_mid⟩
-    have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 := ⟨le_trans p.2.1 ht.1.le, le_trans ht.2 q.2.2⟩
+    have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 :=
+      ⟨le_trans p.property.1 ht.1.le, le_trans ht.2 q.property.2⟩
     refine Finset.sum_nonneg fun i _ ↦ ?_
     have heq := multilinearExt_const_coe_eq_bernoulliHomMeasure_real ⟨t, ht_mem⟩ (pivotalSet A i)
     dsimp only at heq

@@ -65,6 +65,12 @@ Theory for distributionally robust chance-constrained optimization under the
   `ChanceConstrained.drcc_openHalfspace_iff_exists_deterministic`,
   `ChanceConstrained.drcc_openHalfspace_iff_exists_bigM`,
   `ChanceConstrained.drcc_openHalfspace_real_witness`.
+
+## References
+
+* Immanuel M. Bomze, Daniel De Vicente, Simge Küçükyavuz, *Distributionally robust
+  chance-constrained standard quadratic optimization with Wasserstein ambiguity*,
+  arXiv:2610.39823 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -485,12 +491,12 @@ private lemma card_filter_fin_lt {N j : ℕ} (hj : j ≤ N) :
     (Finset.univ.filter fun i : Fin N ↦ (i : ℕ) < j).card = j := by
   have hbij : (Finset.univ.filter fun i : Fin N ↦ (i : ℕ) < j) =
       (Finset.range j).attach.map
-        ⟨fun k ↦ ⟨k.1, (Finset.mem_range.mp k.2).trans_le hj⟩,
+        ⟨fun k ↦ ⟨k.val, (Finset.mem_range.mp k.property).trans_le hj⟩,
           fun _ _ h ↦ Subtype.ext (by simpa [Fin.ext_iff] using h)⟩ := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Finset.mem_attach, Subtype.exists, Finset.mem_range, Fin.ext_iff]
-    exact ⟨fun h ↦ ⟨i.1, h, rfl⟩, fun ⟨_, hk, heq⟩ ↦ heq ▸ hk⟩
+    exact ⟨fun h ↦ ⟨i.val, h, rfl⟩, fun ⟨_, hk, heq⟩ ↦ heq ▸ hk⟩
   rw [hbij, Finset.card_map, Finset.card_attach, Finset.card_range]
 
 /-- Number of sample indices `i : Fin N` at distance `0` from `Sᶜ`. When `i ↦ infDist (ξ i) Sᶜ`

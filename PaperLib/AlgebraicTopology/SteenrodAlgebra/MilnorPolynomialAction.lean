@@ -48,6 +48,12 @@ operation $\mathrm{St}^{\emptyset, R}$ on $(\mathbb{Z}/p\mathbb{Z})[y_\iota]$.
   `AlgebraicTopology.milnorPolyOp_mem_generalLinear_fixedPoints`,
   `AlgebraicTopology.milnorPolyOp_mem_specialLinear_fixedPoints`: $\mathrm{GL}_n(\mathbb{F}_p)$
   and $\mathrm{SL}_n(\mathbb{F}_p)$ equivariance and preservation of invariant subalgebras.
+
+## References
+
+* Nguyen Thai Hoa, Pham Thi Kim Minh, Nguyen Sum, *On the action of the Steenrod-Milnor
+  operations on the invariants of the general linear groups*, arXiv:1710.05326 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +102,8 @@ noncomputable def milnorPolyOp (R : ℕ+ →₀ ℕ) :
   map_add' f g := by
     rw [map_add, ← MvPolynomial.lcoeff_apply, map_add]
     rfl
-  map_smul' c f := by rw [map_smul, RingHom.id_apply, MvPolynomial.coeff_smul]
+  map_smul' c f := by
+    rw [map_smul, RingHom.id_apply, AddMonoidAlgebra.coeff_smul, smul_apply]
 
 /-- Explicit unfolding of `AlgebraicTopology.milnorPolyOp`. -/
 theorem milnorPolyOp_def (R : ℕ+ →₀ ℕ) (f : MvPolynomial ι (ZMod p)) :
@@ -175,9 +182,6 @@ theorem milnorPolyOp_eq_coeff_totalMilnorPolyTrunc {R : ℕ+ →₀ ℕ} {N : �
 theorem milnorPolyOp_one (R : ℕ+ →₀ ℕ) :
     milnorPolyOp p (ι := ι) R 1 = if R = 0 then 1 else 0 := by
   rw [milnorPolyOp_def, map_one, MvPolynomial.coeff_one]
-  by_cases h : R = 0
-  · subst h; simp
-  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
 
 /-- Evaluation of $\mathrm{St}^{\emptyset, R}$ on a scalar constant `MvPolynomial.C c`. -/
 theorem milnorPolyOp_C (R : ℕ+ →₀ ℕ) (c : ZMod p) :
@@ -201,7 +205,7 @@ $\mathrm{St}^{\emptyset, \Delta_i}(X_k) = X_k^{p^i}$. -/
     rw [Finset.mem_singleton] at this; subst this; exact le_rfl
   rw [milnorPolyOp_eq_coeff_totalMilnorPolyTrunc p hN, totalMilnorPolyTrunc_X,
     ← MvPolynomial.lcoeff_apply, map_add, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_C,
-    ite_eq_right (Finsupp.single_ne_zero.mpr one_ne_zero).symm, zero_add,
+    ite_eq_right (Finsupp.single_ne_zero.mpr one_ne_zero), zero_add,
     MvPolynomial.lcoeff_apply, MvPolynomial.coeff_sum]
   have hi_mem : (i : ℕ) - 1 ∈ Finset.range (i : ℕ) :=
     Finset.mem_range.mpr (Nat.sub_lt i.pos one_pos)
@@ -213,7 +217,7 @@ $\mathrm{St}^{\emptyset, \Delta_i}(X_k) = X_k^{p^i}$. -/
     rw [MvPolynomial.C_mul_X_eq_monomial, MvPolynomial.coeff_monomial, ite_eq_right_iff]
     intro heq
     have hinj := Finsupp.single_left_injective (one_ne_zero : (1 : ℕ) ≠ 0) heq
-    have hval : m + 1 = i := congrArg PNat.val hinj
+    have hval : (i : ℕ) = m + 1 := congrArg PNat.val hinj
     have := i.pos
     exact False.elim (hm (by omega))
   · intro hnot; exact False.elim (hnot hi_mem)
@@ -222,12 +226,12 @@ $\mathrm{St}^{\emptyset, \Delta_i}(X_k) = X_k^{p^i}$. -/
 theorem milnorPolyOp_X_of_ne {R : ℕ+ →₀ ℕ} (h0 : R ≠ 0) (h1 : ∀ i : ℕ+, R ≠ Finsupp.single i 1)
     (k : ι) : milnorPolyOp p R (MvPolynomial.X k) = 0 := by
   rw [milnorPolyOp_def, totalMilnorPolyTrunc_X, ← MvPolynomial.lcoeff_apply, map_add,
-    MvPolynomial.lcoeff_apply, MvPolynomial.coeff_C, ite_eq_right (Ne.symm h0), zero_add,
+    MvPolynomial.lcoeff_apply, MvPolynomial.coeff_C, ite_eq_right h0, zero_add,
     MvPolynomial.lcoeff_apply, MvPolynomial.coeff_sum]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
   rw [MvPolynomial.C_mul_X_eq_monomial, MvPolynomial.coeff_monomial, ite_eq_right_iff]
   intro heq
-  exact False.elim (h1 (Nat.succPNat m) heq.symm)
+  exact False.elim (h1 (Nat.succPNat m) heq)
 
 /-- Pure-polynomial Cartan formula:
 $\mathrm{St}^{\emptyset, R}(fg) = \sum_{R_1 + R_2 = R}
@@ -243,12 +247,12 @@ theorem milnorPolyOp_mul (R : ℕ+ →₀ ℕ) (f g : MvPolynomial ι (ZMod p)) 
   have hx1 : ∀ i ∈ x.1.support, (i : ℕ) ≤ N := fun i hi ↦ by
     apply hNR
     rw [Finsupp.mem_support_iff] at hi ⊢
-    rw [← hxsum, Finsupp.coe_add, Pi.add_apply]
+    rw [← hxsum, FunLike.coe_add, Pi.add_apply]
     exact Nat.ne_of_gt (Nat.add_pos_left (Nat.pos_of_ne_zero hi) _)
   have hx2 : ∀ i ∈ x.2.support, (i : ℕ) ≤ N := fun i hi ↦ by
     apply hNR
     rw [Finsupp.mem_support_iff] at hi ⊢
-    rw [← hxsum, Finsupp.coe_add, Pi.add_apply]
+    rw [← hxsum, FunLike.coe_add, Pi.add_apply]
     exact Nat.ne_of_gt (Nat.add_pos_right _ (Nat.pos_of_ne_zero hi))
   rw [milnorPolyOp_eq_coeff_totalMilnorPolyTrunc p hx1,
     milnorPolyOp_eq_coeff_totalMilnorPolyTrunc p hx2]
@@ -556,23 +560,23 @@ $\mathrm{St}^{\emptyset, p^e \Delta_i}(X_k^{p^e}) = X_k^{p^{i+e}}$. -/
   have hpe_ne : p ^ e ≠ 0 := pow_ne_zero e (Fact.out : p.Prime).ne_zero
   rw [milnorPolyOp_eq_coeff_totalMilnorPolyTrunc p hN, totalMilnorPolyTrunc_X_pow_prime_pow,
     ← MvPolynomial.lcoeff_apply, map_add, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_C,
-    ite_eq_right (Finsupp.single_ne_zero.mpr hpe_ne).symm, zero_add,
+    ite_eq_right (Finsupp.single_ne_zero.mpr hpe_ne), zero_add,
     MvPolynomial.lcoeff_apply, MvPolynomial.coeff_sum]
   have hi_mem : (i : ℕ) - 1 ∈ Finset.range (i : ℕ) :=
     Finset.mem_range.mpr (Nat.sub_lt i.pos one_pos)
   rw [Finset.sum_eq_single ((i : ℕ) - 1)]
   · have hpi : Nat.succPNat ((i : ℕ) - 1) = i := Subtype.ext (Nat.sub_add_cancel i.pos)
-    rw [hpi, Nat.sub_add_cancel i.pos, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul,
-      MvPolynomial.coeff_X_pow, ite_eq_left rfl, smul_eq_mul, mul_one]
+    rw [hpi, Nat.sub_add_cancel i.pos, MvPolynomial.coeff_C_mul,
+      MvPolynomial.coeff_X_pow, ite_eq_left rfl, mul_one]
   · intro m _ hm
-    rw [← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul, MvPolynomial.coeff_X_pow]
-    have hne : Finsupp.single (Nat.succPNat m) (p ^ e) ≠ Finsupp.single i (p ^ e) := by
+    rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_pow]
+    have hne : Finsupp.single i (p ^ e) ≠ Finsupp.single (Nat.succPNat m) (p ^ e) := by
       intro heq
       have hinj := Finsupp.single_left_injective hpe_ne heq
-      have hval : m + 1 = i := congrArg PNat.val hinj
+      have hval : (i : ℕ) = m + 1 := congrArg PNat.val hinj
       have := i.pos
       exact hm (by omega)
-    rw [ite_eq_right hne, smul_zero]
+    rw [ite_eq_right hne, mul_zero]
   · intro hnot; exact False.elim (hnot hi_mem)
 
 /-- Vanishing of $\mathrm{St}^{\emptyset, R}(X_k^{p^e})$ outside $R = 0$ and
@@ -584,11 +588,10 @@ theorem milnorPolyOp_X_pow_prime_pow_of_ne {R : ℕ+ →₀ ℕ} {e : ℕ} (h0 :
   have hNR : ∀ i ∈ R.support, (i : ℕ) ≤ N := fun i hi ↦ Finset.le_sup hi
   rw [milnorPolyOp_eq_coeff_totalMilnorPolyTrunc p hNR, totalMilnorPolyTrunc_X_pow_prime_pow,
     ← MvPolynomial.lcoeff_apply, map_add, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_C,
-    ite_eq_right (Ne.symm h0), zero_add, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_sum]
+    ite_eq_right h0, zero_add, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_sum]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
-  rw [← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul, MvPolynomial.coeff_X_pow]
-  have hne : Finsupp.single (Nat.succPNat m) (p ^ e) ≠ R := fun heq ↦ h1 (Nat.succPNat m) heq.symm
-  rw [ite_eq_right hne, smul_zero]
+  rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_pow]
+  rw [ite_eq_right (h1 (Nat.succPNat m)), mul_zero]
 
 private lemma totalMilnorPolyTrunc_generalLinear_smul {n : ℕ}
     (σ : Matrix.GeneralLinearGroup (Fin n) (ZMod p)) (N : ℕ) (f : MvPolynomial (Fin n) (ZMod p)) :

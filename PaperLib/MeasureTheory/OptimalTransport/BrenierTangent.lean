@@ -10,12 +10,13 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Brenier
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.TangentSpace
+public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -46,11 +47,17 @@ Kantorovich optimal transport map `T` from `μ` to `ν` satisfies `T ∈ Tan_μ 
   inducing the unique optimal coupling and satisfying `T - id ∈ Tan_μ P₂(E)`.
 * `MeasureTheory.integral_inner_sub_id_eq_zero_of_forall_integral_fderiv_eq_zero`: `T - id` is
   `L²(μ)`-orthogonal to every divergence-free field `v ∈ L²(μ; E)`.
-* `MeasureTheory.unitDiskUniformMeasure`, `MeasureTheory.brenierTangent_two_smul_witness`,
-  `MeasureTheory.rot90`, `MeasureTheory.not_mem_wassersteinTangentSpace_rot90`, and
+* `MeasureTheory.brenierTangent_two_smul_witness`, `MeasureTheory.rot90`,
+  `MeasureTheory.not_mem_wassersteinTangentSpace_rot90`, and
   `MeasureTheory.not_sub_id_mem_wassersteinTangentSpace_rot90`: positive scaling witness and
-  sharpness counterexample showing a measure-preserving `90°` rotation on the uniform unit disk in
-  `EuclideanSpace ℝ (Fin 2)` fails tangent-space membership.
+  sharpness counterexample showing a measure-preserving `90°` rotation on the uniform unit disk
+  `TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1` fails tangent-space
+  membership.
+
+## References
+
+* Yurii Aveboukh, Aleksei Volkov, *Lyapunov stability of the equilibrium of the non-local
+  continuity equation*, arXiv:2410.08913 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ theorem id_mem_wassersteinTangentSpace {μ : Measure E} (hm : MemLp id 2 μ) :
     · rw [hgrad_formula]
       have h1 : ‖∇ (η n) x‖ ≤ C * R⁻¹ := by
         rw [TauCeti.norm_gradient_eq_norm_fderiv, (hη_fd n x).fderiv]
-        exact hη_bound n x
+        exact (hη_bound n).1 x
       have h2 : ‖(‖x‖ ^ 2 / 2) • ∇ (η n) x‖ ≤ C * ‖x‖ := by
         rw [norm_smul, Real.norm_of_nonneg (by positivity)]
         calc (‖x‖ ^ 2 / 2) * ‖∇ (η n) x‖
@@ -244,7 +251,7 @@ private lemma smooth_lipschitz_gradient_mem_wassersteinTangentSpace {μ : Measur
     · rw [hgrad_formula]
       have h1 : ‖∇ (η n) x‖ ≤ C * R⁻¹ := by
         rw [TauCeti.norm_gradient_eq_norm_fderiv, (hη_fd n x).fderiv]
-        exact hη_bound n x
+        exact (hη_bound n).1 x
       have hpsi : |ψ x - ψ 0| ≤ 2 * K * R := by
         have hdist := hψ_lip.dist_le_mul x 0
         rw [Real.dist_eq, dist_zero_right] at hdist
@@ -631,47 +638,11 @@ end BrenierTangent
 
 section Witnesses
 
-/-- Normalized uniform probability measure on the open unit disk `Metric.ball 0 1` in
-`EuclideanSpace ℝ (Fin 2)`. -/
-def unitDiskUniformMeasure : Measure (EuclideanSpace ℝ (Fin 2)) :=
-  (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹ •
-    (volume : Measure (EuclideanSpace ℝ (Fin 2))).restrict
-      (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1)
-
-private lemma unitDisk_measure_pos :
-    0 < volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-  Metric.measure_ball_pos volume 0 one_pos
-
-private lemma unitDisk_measure_ne_top :
-    volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) ≠ (∞ : ℝ≥0∞) :=
-  (measure_ball_lt_top (μ := (volume : Measure (EuclideanSpace ℝ (Fin 2))))
-    (x := 0) (r := 1)).ne
-
-/-- `unitDiskUniformMeasure` is a probability measure. -/
-instance instIsProbabilityMeasure_unitDiskUniformMeasure :
-    IsProbabilityMeasure unitDiskUniformMeasure := by
-  refine ⟨?_⟩
-  rw [unitDiskUniformMeasure, smul_apply, smul_eq_mul, Measure.restrict_apply_univ]
-  exact ENNReal.inv_mul_cancel unitDisk_measure_pos.ne' unitDisk_measure_ne_top
-
-/-- `unitDiskUniformMeasure` is absolutely continuous with respect to Lebesgue measure `volume`. -/
-theorem unitDiskUniformMeasure_absolutelyContinuous :
-    unitDiskUniformMeasure ≪ (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
-  Measure.restrict_le_self.absolutelyContinuous.smul_left _
-
-/-- `unitDiskUniformMeasure` has finite second moment. -/
-theorem unitDiskUniformMeasure_hasFiniteMoment :
-    TauCeti.HasFiniteMoment 2 unitDiskUniformMeasure := by
-  refine TauCeti.hasFiniteMoment_of_ae_mem_of_isBounded (0 : EuclideanSpace ℝ (Fin 2))
-    (Metric.isBounded_ball (x := (0 : EuclideanSpace ℝ (Fin 2))) (r := 1)) ?_
-  rw [unitDiskUniformMeasure]
-  exact (ae_restrict_mem measurableSet_ball).filter_mono (Measure.ae_smul_measure_le _)
-
-/-- **Positive scaling witness.** On `EuclideanSpace ℝ (Fin 2)` with `unitDiskUniformMeasure`,
-`T x = 2 • x` is an optimal transport map from `μ` to `μ.map T` for the quadratic cost, and
-`T - id = id ∈ TauCeti.wassersteinTangentSpace μ`. -/
+/-- **Positive scaling witness.** On `EuclideanSpace ℝ (Fin 2)` with
+`TauCeti.Probability.uniformBallMeasure 0 1`, `T x = 2 • x` is an optimal transport map from `μ`
+to `μ.map T` for the quadratic cost, and `T - id = id ∈ TauCeti.wassersteinTangentSpace μ`. -/
 theorem brenierTangent_two_smul_witness :
-    let μ := unitDiskUniformMeasure
+    let μ := TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1
     let T : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun x ↦ (2 : ℝ) • x
     TauCeti.IsKantorovichOptimalTransportMap
       (fun z : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
@@ -679,7 +650,10 @@ theorem brenierTangent_two_smul_witness :
       ∃ hTid : MemLp (fun x ↦ T x - x) 2 μ,
         hTid.toLp (fun x ↦ T x - x) ∈ TauCeti.wassersteinTangentSpace μ := by
   intro μ T
-  have hμ2 : TauCeti.HasFiniteMoment 2 μ := unitDiskUniformMeasure_hasFiniteMoment
+  have : IsProbabilityMeasure μ :=
+    TauCeti.Probability.isProbabilityMeasure_uniformBallMeasure zero_le_one
+  have hμ2 : TauCeti.HasFiniteMoment 2 μ :=
+    TauCeti.hasFiniteMoment_iff_memLp_id.2 (TauCeti.Probability.memLp_id_uniformBallMeasure 0 1 2)
   have hT_meas : Measurable T := measurable_const_smul 2
   have hlaw : HasLaw T (μ.map T) μ := ⟨hT_meas.aemeasurable, rfl⟩
   have hν_prob : IsProbabilityMeasure (μ.map T) :=
@@ -688,10 +662,8 @@ theorem brenierTangent_two_smul_witness :
     refine TauCeti.hasFiniteMoment_of_ae_mem_of_isBounded (0 : EuclideanSpace ℝ (Fin 2))
       (Metric.isBounded_ball (x := (0 : EuclideanSpace ℝ (Fin 2))) (r := 2)) ?_
     rw [ae_map_iff (p := fun y ↦ y ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 2)
-        hT_meas.aemeasurable measurableSet_ball,
-      show μ = unitDiskUniformMeasure from rfl, unitDiskUniformMeasure]
-    refine ((ae_restrict_mem measurableSet_ball).filter_mono (Measure.ae_smul_measure_le _)).mono
-      fun x hx ↦ ?_
+        hT_meas.aemeasurable measurableSet_ball]
+    refine (TauCeti.Probability.ae_mem_ball_uniformBallMeasure one_pos).mono fun x hx ↦ ?_
     rw [mem_ball_zero_iff] at hx ⊢
     simpa [T, norm_smul] using by linarith
   have hu_conv : Convex ℝ
@@ -719,7 +691,7 @@ theorem brenierTangent_two_smul_witness :
       (Eventually.of_forall fun x ↦ ⟨EReal.coe_ne_top _, hdiff_sq x⟩) hlaw'
     simpa only [hgrad_eq] using hopt'
   exact ⟨hopt, sub_id_mem_wassersteinTangentSpace_of_isKantorovichOptimalTransportMap
-    unitDiskUniformMeasure_absolutelyContinuous hμ2 hν2 hopt⟩
+    (TauCeti.Probability.uniformBallMeasure_absolutelyContinuous one_ne_zero) hμ2 hν2 hopt⟩
 
 private noncomputable def rotLin (θ : ℝ) :
     EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
@@ -786,38 +758,26 @@ private lemma rotIso_eq_smul_add_smul (θ : ℝ) (x : EuclideanSpace ℝ (Fin 2)
   fin_cases i <;> simp [rotIso_apply, rot90_apply] <;> ring
 
 private lemma measurePreserving_rotIso (θ : ℝ) :
-    MeasurePreserving (rotIso θ) unitDiskUniformMeasure unitDiskUniformMeasure := by
-  have hvol : MeasurePreserving (rotIso θ) volume volume := (rotIso θ).measurePreserving
-  have hpre : rotIso θ ⁻¹' Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 =
-      Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
-    ext x
-    simp
-  have hres : MeasurePreserving (rotIso θ)
-      ((volume : Measure (EuclideanSpace ℝ (Fin 2))).restrict
-        (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1))
-      ((volume : Measure (EuclideanSpace ℝ (Fin 2))).restrict
-        (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1)) := by
-    refine ⟨(rotIso θ).continuous.measurable, ?_⟩
-    ext s hs
-    rw [Measure.map_apply (rotIso θ).continuous.measurable hs,
-      Measure.restrict_apply ((rotIso θ).continuous.measurable hs),
-      Measure.restrict_apply hs]
-    conv_lhs => rw [← hpre]
-    rw [← Set.preimage_inter]
-    exact hvol.measure_preimage (hs.inter measurableSet_ball).nullMeasurableSet
-  exact hres.smul_measure _
+    MeasurePreserving (rotIso θ)
+      (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1)
+      (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+  ⟨(rotIso θ).continuous.measurable, by simpa using (rotIso θ).map_uniformBallMeasure 0 1⟩
 
 /-- **Sharpness counterexample (rotation itself).** On `EuclideanSpace ℝ (Fin 2)` with
-`unitDiskUniformMeasure`, the `90°` rotation `rot90` is a measure-preserving linear isometry
-(`HasLaw rot90 μ μ`), yet `rot90 ∉ TauCeti.wassersteinTangentSpace μ`. -/
+`TauCeti.Probability.uniformBallMeasure 0 1`, the `90°` rotation `rot90` is a measure-preserving
+linear isometry (`HasLaw rot90 μ μ`), yet `rot90 ∉ TauCeti.wassersteinTangentSpace μ`. -/
 theorem not_mem_wassersteinTangentSpace_rot90 :
     HasLaw (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
-        unitDiskUniformMeasure unitDiskUniformMeasure ∧
+        (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1)
+        (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1) ∧
       ∃ hR : MemLp (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) 2
-          unitDiskUniformMeasure,
+          (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1),
         hR.toLp (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) ∉
-          TauCeti.wassersteinTangentSpace unitDiskUniformMeasure := by
-  let μ := unitDiskUniformMeasure
+          TauCeti.wassersteinTangentSpace
+            (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
+  let μ := TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1
+  have : IsProbabilityMeasure μ :=
+    TauCeti.Probability.isProbabilityMeasure_uniformBallMeasure zero_le_one
   have hmp : MeasurePreserving
       (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) μ μ := by
     change MeasurePreserving (rotIso (Real.pi / 2)) μ μ
@@ -826,9 +786,7 @@ theorem not_mem_wassersteinTangentSpace_rot90 :
     ⟨hmp.measurable.aemeasurable, hmp.map_eq⟩
   have hR : MemLp (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) 2 μ := by
     refine MemLp.of_bound hmp.measurable.aestronglyMeasurable 1 ?_
-    rw [show μ = unitDiskUniformMeasure from rfl, unitDiskUniformMeasure]
-    refine ((ae_restrict_mem measurableSet_ball).filter_mono (Measure.ae_smul_measure_le _)).mono
-      fun x hx ↦ ?_
+    refine (TauCeti.Probability.ae_mem_ball_uniformBallMeasure one_pos).mono fun x hx ↦ ?_
     rw [LinearIsometryEquiv.norm_map]
     exact (mem_ball_zero_iff.1 hx).le
   refine ⟨hlaw, hR, fun hmem ↦ ?_⟩
@@ -861,9 +819,7 @@ theorem not_mem_wassersteinTangentSpace_rot90 :
       exact (hφ.differentiable (by simp) _).hasFDerivAt.comp_hasDerivAt θ hrot_d
     have hbound : ∀ᵐ x ∂μ, ∀ θ ∈ ball (0 : ℝ) 1,
         ‖fderiv ℝ φ (rotIso θ x) (rotIso θ (rot90 x))‖ ≤ M := by
-      rw [show μ = unitDiskUniformMeasure from rfl, unitDiskUniformMeasure]
-      refine ((ae_restrict_mem measurableSet_ball).filter_mono
-        (Measure.ae_smul_measure_le _)).mono fun x hx θ _ ↦ ?_
+      refine (TauCeti.Probability.ae_mem_ball_uniformBallMeasure one_pos).mono fun x hx θ _ ↦ ?_
       refine ((fderiv ℝ φ (rotIso θ x)).le_opNorm _).trans ?_
       rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
       exact (mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _)).trans
@@ -902,7 +858,7 @@ theorem not_mem_wassersteinTangentSpace_rot90 :
     filter_upwards [h1, h2] with x hx1 hx2
     rw [← hx1, hzero, hx2, Pi.zero_apply]
   have hnull : μ {0} = 0 := by
-    apply unitDiskUniformMeasure_absolutelyContinuous
+    apply TauCeti.Probability.uniformBallMeasure_absolutelyContinuous one_ne_zero
     simp
   have hne_zero : ∀ᵐ x ∂μ, x ≠ 0 := ae_iff.2 (by simpa using hnull)
   have hcontr : ∀ᵐ x ∂μ, False := by
@@ -913,18 +869,21 @@ theorem not_mem_wassersteinTangentSpace_rot90 :
   exact False.elim (Filter.Eventually.exists hcontr).choose_spec
 
 /-- **Sharpness counterexample (displacement).** On `EuclideanSpace ℝ (Fin 2)` with
-`unitDiskUniformMeasure`, the measure-preserving `90°` rotation `rot90` fails
+`TauCeti.Probability.uniformBallMeasure 0 1`, the measure-preserving `90°` rotation `rot90` fails
 `rot90 - id ∈ TauCeti.wassersteinTangentSpace μ`, showing that optimality cannot be omitted from
 Ambrosio–Gigli–Savaré Proposition 8.5.2. -/
 theorem not_sub_id_mem_wassersteinTangentSpace_rot90 :
     HasLaw (rot90 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
-        unitDiskUniformMeasure unitDiskUniformMeasure ∧
-      ∃ hRid : MemLp (fun x ↦ rot90 x - x) 2 unitDiskUniformMeasure,
+        (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1)
+        (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1) ∧
+      ∃ hRid : MemLp (fun x ↦ rot90 x - x) 2
+          (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1),
         hRid.toLp (fun x ↦ rot90 x - x) ∉
-          TauCeti.wassersteinTangentSpace unitDiskUniformMeasure := by
-  let μ := unitDiskUniformMeasure
+          TauCeti.wassersteinTangentSpace
+            (TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
+  let μ := TauCeti.Probability.uniformBallMeasure (0 : EuclideanSpace ℝ (Fin 2)) 1
   obtain ⟨hlaw, hR, hnot⟩ := not_mem_wassersteinTangentSpace_rot90
-  have hid_lp : MemLp id 2 μ := unitDiskUniformMeasure_hasFiniteMoment.memLp_id
+  have hid_lp : MemLp id 2 μ := TauCeti.Probability.memLp_id_uniformBallMeasure 0 1 2
   have hid_tan : hid_lp.toLp id ∈ TauCeti.wassersteinTangentSpace μ :=
     id_mem_wassersteinTangentSpace hid_lp
   have hRid : MemLp (fun x ↦ rot90 x - x) 2 μ := hR.sub hid_lp

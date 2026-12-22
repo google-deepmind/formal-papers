@@ -28,6 +28,11 @@ independence for probabilistic graphical models.
   `ProbabilityTheory.configCondIndep`, `ProbabilityTheory.configCondIndep_iff_cylinderMarginal`,
   `ProbabilityTheory.isGraphoid_configCondIndep_of_pos`, `ProbabilityTheory.diagTripleDist`,
   `ProbabilityTheory.boolParitySign`, `ProbabilityTheory.noisyXorTripleDist`
+
+## References
+
+* Kayvan Sadeghi, Terry Soo, *Conditions and Assumptions for Constraint-based Causal Structure
+  Learning*, arXiv:2103.13521 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open MeasureTheory TauCeti.Probability
@@ -762,7 +767,7 @@ private lemma blockSigma_coord_eq_comap (S : Set V) :
 private lemma measurable_blockSigma_iff_dependsOn {S : Set V} {g : (∀ v, α v) → ℝ} :
     Measurable[@blockSigma (∀ v, α v) V α (fun _ ↦ ⊤) (fun v x ↦ x v) S] g ↔ DependsOn g S := by
   rw [blockSigma_coord_eq_comap]; let _ : MeasurableSpace (∀ v : S, α v) := ⊤
-  refine ⟨fun hg _ _ hxy ↦ hg.factorsThrough (funext fun v ↦ hxy v.1 v.2), fun hg ↦ ?_⟩
+  refine ⟨fun hg _ _ hxy ↦ hg.factorsThrough (funext fun v ↦ hxy v.val v.property), fun hg ↦ ?_⟩
   classical
   rcases isEmpty_or_nonempty (∀ v, α v) with _ | hne
   · exact fun _ _ ↦ ⟨∅, trivial, Subsingleton.elim _ _⟩

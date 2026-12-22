@@ -46,6 +46,12 @@ perturbations of triaxial and biaxial ellipsoids:
   `quadModeShift_eq_iff_abs_eq`, `abs_le_abs_quadModeShift_sub`,
   `exists_adjacent_pair_sortedModePerm`, `sortedModePerm_orthonormal_diag_basis`,
   `unitModeShift`, `unitModeShift_eq`, `unitModePerm`, `unitModePerm_apply_zero`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -155,7 +161,7 @@ private theorem span_orthBasis_eq {X : Type*} [AddCommGroup X] [Module ℝ X]
     rintro _ ⟨k, rfl⟩
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_mem _ (QM i k) (Submodule.subset_span ⟨i, rfl⟩)
-  · have hQQ : QM * QMᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.2
+  · have hQQ : QM * QMᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.property
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨j, rfl⟩
     have hej : e j = ∑ k : Fin n, QM j k • v k := by
@@ -200,7 +206,7 @@ private theorem exists_orthonormal_eigenbasis_symTridiag_inc
   let μ : Fin n → ℝ := fun i ↦
     (Matrix.isHermitian_symTridiag n d o).eigenvaluesInc (i.cast (Fintype.card_fin n).symm)
   have hQ_eq : Matrix.symTridiag n d o = QM * Matrix.diagonal μ * QMᵀ := hQ
-  have hQtQ : QMᵀ * QM = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.2
+  have hQtQ : QMᵀ * QM = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.property
   let v : Fin n → X := fun k ↦ ∑ i : Fin n, QM i k • e i
   refine ⟨v, span_orthBasis_eq e Q, ?_, ?_⟩
   · intro k l
@@ -350,19 +356,19 @@ private theorem range_finAppend {X : Type*} {m₁ m₂ : ℕ} (v₁ : Fin m₁ �
   ext x
   constructor
   · rintro ⟨k, rfl⟩
-    by_cases hk : k.1 < m₁
+    by_cases hk : k.val < m₁
     · left
-      have hidx : k = Fin.castAdd m₂ ⟨k.1, hk⟩ := rfl
+      have hidx : k = Fin.castAdd m₂ ⟨k.val, hk⟩ := rfl
       rw [hidx, Fin.append_left]
-      exact ⟨⟨k.1, hk⟩, rfl⟩
+      exact ⟨⟨k.val, hk⟩, rfl⟩
     · right
-      have hlt : k.1 - m₁ < m₂ := by omega
-      have hidx : k = Fin.natAdd m₁ ⟨k.1 - m₁, hlt⟩ := by
+      have hlt : k.val - m₁ < m₂ := by omega
+      have hidx : k = Fin.natAdd m₁ ⟨k.val - m₁, hlt⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [hidx, Fin.append_right]
-      exact ⟨⟨k.1 - m₁, hlt⟩, rfl⟩
+      exact ⟨⟨k.val - m₁, hlt⟩, rfl⟩
   · rintro (⟨i, rfl⟩ | ⟨j, rfl⟩)
     · exact ⟨Fin.castAdd m₂ i, Fin.append_left v₁ v₂ i⟩
     · exact ⟨Fin.natAdd m₁ j, Fin.append_right v₁ v₂ j⟩
@@ -379,55 +385,55 @@ private theorem finAppend_bilin_diag {X : Type*} [AddCommGroup X] [Module ℝ X]
   by_cases hpq : p = q
   · subst hpq
     simp only [↓reduceIte]
-    by_cases hp : p.1 < m₁
-    · have hp_eq : p = Fin.castAdd m₂ ⟨p.1, hp⟩ := rfl
+    by_cases hp : p.val < m₁
+    · have hp_eq : p = Fin.castAdd m₂ ⟨p.val, hp⟩ := rfl
       rw [hp_eq, Fin.append_left, Fin.append_left, hv₁]
       simp only [↓reduceIte]
-    · have hlt_p : p.1 - m₁ < m₂ := by omega
-      have hp_eq : p = Fin.natAdd m₁ ⟨p.1 - m₁, hlt_p⟩ := by
+    · have hlt_p : p.val - m₁ < m₂ := by omega
+      have hp_eq : p = Fin.natAdd m₁ ⟨p.val - m₁, hlt_p⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [hp_eq, Fin.append_right, Fin.append_right, hv₂]
       simp only [↓reduceIte]
   · simp only [hpq, ↓reduceIte]
-    by_cases hp : p.1 < m₁
-    · have hp_eq : p = Fin.castAdd m₂ ⟨p.1, hp⟩ := rfl
+    by_cases hp : p.val < m₁
+    · have hp_eq : p = Fin.castAdd m₂ ⟨p.val, hp⟩ := rfl
       rw [hp_eq, Fin.append_left]
-      by_cases hq : q.1 < m₁
-      · have hq_eq : q = Fin.castAdd m₂ ⟨q.1, hq⟩ := rfl
+      by_cases hq : q.val < m₁
+      · have hq_eq : q = Fin.castAdd m₂ ⟨q.val, hq⟩ := rfl
         rw [hq_eq, Fin.append_left, hv₁]
-        have hne : (⟨p.1, hp⟩ : Fin m₁) ≠ ⟨q.1, hq⟩ := by
+        have hne : (⟨p.val, hp⟩ : Fin m₁) ≠ ⟨q.val, hq⟩ := by
           intro h
-          have hv : p.1 = q.1 := congrArg (Fin.val : Fin m₁ → ℕ) h
+          have hv : p.val = q.val := congrArg (Fin.val : Fin m₁ → ℕ) h
           exact hpq (Fin.ext hv)
         simp only [hne, ↓reduceIte]
-      · have hlt_q : q.1 - m₁ < m₂ := by omega
-        have hq_eq : q = Fin.natAdd m₁ ⟨q.1 - m₁, hlt_q⟩ := by
+      · have hlt_q : q.val - m₁ < m₂ := by omega
+        have hq_eq : q = Fin.natAdd m₁ ⟨q.val - m₁, hlt_q⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
         rw [hq_eq, Fin.append_right]
         exact hcross _ _
-    · have hlt_p : p.1 - m₁ < m₂ := by omega
-      have hp_eq : p = Fin.natAdd m₁ ⟨p.1 - m₁, hlt_p⟩ := by
+    · have hlt_p : p.val - m₁ < m₂ := by omega
+      have hp_eq : p = Fin.natAdd m₁ ⟨p.val - m₁, hlt_p⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [hp_eq, Fin.append_right]
-      by_cases hq : q.1 < m₁
-      · have hq_eq : q = Fin.castAdd m₂ ⟨q.1, hq⟩ := rfl
+      by_cases hq : q.val < m₁
+      · have hq_eq : q = Fin.castAdd m₂ ⟨q.val, hq⟩ := rfl
         rw [hq_eq, Fin.append_left, hB.eq]
         exact hcross _ _
-      · have hlt_q : q.1 - m₁ < m₂ := by omega
-        have hq_eq : q = Fin.natAdd m₁ ⟨q.1 - m₁, hlt_q⟩ := by
+      · have hlt_q : q.val - m₁ < m₂ := by omega
+        have hq_eq : q = Fin.natAdd m₁ ⟨q.val - m₁, hlt_q⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
         rw [hq_eq, Fin.append_right, hv₂]
-        have hne : (⟨p.1 - m₁, hlt_p⟩ : Fin m₂) ≠ ⟨q.1 - m₁, hlt_q⟩ := by
+        have hne : (⟨p.val - m₁, hlt_p⟩ : Fin m₂) ≠ ⟨q.val - m₁, hlt_q⟩ := by
           intro h
-          have hv : p.1 - m₁ = q.1 - m₁ := congrArg (Fin.val : Fin m₂ → ℕ) h
+          have hv : p.val - m₁ = q.val - m₁ := congrArg (Fin.val : Fin m₂ → ℕ) h
           exact hpq (Fin.ext (by omega))
         simp only [hne, ↓reduceIte]
 
@@ -521,10 +527,10 @@ theorem exists_sorted_eigenbasis_four_symTridiag
     have h := finAppend_bilin_diag M₀ hM₀ v₁ v₂ (fun _ ↦ 1) (fun _ ↦ 1) hvM₁ hvM₂
       (fun a b ↦ bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₁₂ p q).1) (hmem₁ a) (hmem₂ b)) i j
     have hone : Fin.append (fun _ : Fin n₁ ↦ (1 : ℝ)) (fun _ : Fin n₂ ↦ (1 : ℝ)) i = 1 := by
-      by_cases hi : i.1 < n₁
-      · exact Fin.append_left _ _ ⟨i.1, hi⟩
-      · have hlt : i.1 - n₁ < n₂ := by omega
-        have hi_eq : i = Fin.natAdd n₁ ⟨i.1 - n₁, hlt⟩ := by
+      by_cases hi : i.val < n₁
+      · exact Fin.append_left _ _ ⟨i.val, hi⟩
+      · have hlt : i.val - n₁ < n₂ := by omega
+        have hi_eq : i = Fin.natAdd n₁ ⟨i.val - n₁, hlt⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
@@ -540,36 +546,36 @@ theorem exists_sorted_eigenbasis_four_symTridiag
     rw [range_finAppend, Submodule.span_union, hsp₁₂, hsp₃, ← Submodule.span_union]
   have hcrossM₁₂_₃ : ∀ (a : Fin (n₁ + n₂)) (c : Fin n₃), M₀ (v₁₂ a) (v₃ c) = 0 := by
     intro a c
-    by_cases ha : a.1 < n₁
-    · have ha_eq : a = Fin.castAdd n₂ ⟨a.1, ha⟩ := rfl
+    by_cases ha : a.val < n₁
+    · have ha_eq : a = Fin.castAdd n₂ ⟨a.val, ha⟩ := rfl
       rw [ha_eq]
-      change M₀ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.1, ha⟩)) (v₃ c) = 0
+      change M₀ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.val, ha⟩)) (v₃ c) = 0
       rw [Fin.append_left]
       exact bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₁₃ p q).1) (hmem₁ _) (hmem₃ c)
-    · have hlt : a.1 - n₁ < n₂ := by omega
-      have ha_eq : a = Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩ := by
+    · have hlt : a.val - n₁ < n₂ := by omega
+      have ha_eq : a = Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [ha_eq]
-      change M₀ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩)) (v₃ c) = 0
+      change M₀ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩)) (v₃ c) = 0
       rw [Fin.append_right]
       exact bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₂₃ p q).1) (hmem₂ _) (hmem₃ c)
   have hcrossR₁₂_₃ : ∀ (a : Fin (n₁ + n₂)) (c : Fin n₃), R₁ (v₁₂ a) (v₃ c) = 0 := by
     intro a c
-    by_cases ha : a.1 < n₁
-    · have ha_eq : a = Fin.castAdd n₂ ⟨a.1, ha⟩ := rfl
+    by_cases ha : a.val < n₁
+    · have ha_eq : a = Fin.castAdd n₂ ⟨a.val, ha⟩ := rfl
       rw [ha_eq]
-      change R₁ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.1, ha⟩)) (v₃ c) = 0
+      change R₁ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.val, ha⟩)) (v₃ c) = 0
       rw [Fin.append_left]
       exact bilin_eq_zero_of_mem_span R₁ (fun p q ↦ (horth₁₃ p q).2) (hmem₁ _) (hmem₃ c)
-    · have hlt : a.1 - n₁ < n₂ := by omega
-      have ha_eq : a = Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩ := by
+    · have hlt : a.val - n₁ < n₂ := by omega
+      have ha_eq : a = Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [ha_eq]
-      change R₁ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩)) (v₃ c) = 0
+      change R₁ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩)) (v₃ c) = 0
       rw [Fin.append_right]
       exact bilin_eq_zero_of_mem_span R₁ (fun p q ↦ (horth₂₃ p q).2) (hmem₂ _) (hmem₃ c)
   have hvM₁₂₃ : ∀ i j, M₀ (v₁₂₃ i) (v₁₂₃ j) = if i = j then 1 else 0 := by
@@ -577,10 +583,10 @@ theorem exists_sorted_eigenbasis_four_symTridiag
     have h := finAppend_bilin_diag M₀ hM₀ v₁₂ v₃ (fun _ ↦ 1) (fun _ ↦ 1)
       hvM₁₂ hvM₃ hcrossM₁₂_₃ i j
     have hone : Fin.append (fun _ : Fin (n₁ + n₂) ↦ (1 : ℝ)) (fun _ : Fin n₃ ↦ (1 : ℝ)) i = 1 := by
-      by_cases hi : i.1 < n₁ + n₂
-      · exact Fin.append_left _ _ ⟨i.1, hi⟩
-      · have hlt : i.1 - (n₁ + n₂) < n₃ := by omega
-        have hi_eq : i = Fin.natAdd (n₁ + n₂) ⟨i.1 - (n₁ + n₂), hlt⟩ := by
+      by_cases hi : i.val < n₁ + n₂
+      · exact Fin.append_left _ _ ⟨i.val, hi⟩
+      · have hlt : i.val - (n₁ + n₂) < n₃ := by omega
+        have hi_eq : i = Fin.natAdd (n₁ + n₂) ⟨i.val - (n₁ + n₂), hlt⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
@@ -595,60 +601,60 @@ theorem exists_sorted_eigenbasis_four_symTridiag
     rw [range_finAppend, Submodule.span_union, hsp₁₂₃, hsp₄, ← Submodule.span_union]
   have hcrossM₁₂₃_₄ : ∀ (a : Fin (n₁ + n₂ + n₃)) (c : Fin n₄), M₀ (v₁₂₃ a) (v₄ c) = 0 := by
     intro a c
-    by_cases ha : a.1 < n₁ + n₂
-    · have ha_eq : a = Fin.castAdd n₃ ⟨a.1, ha⟩ := rfl
+    by_cases ha : a.val < n₁ + n₂
+    · have ha_eq : a = Fin.castAdd n₃ ⟨a.val, ha⟩ := rfl
       rw [ha_eq]
-      change M₀ (Fin.append v₁₂ v₃ (Fin.castAdd n₃ ⟨a.1, ha⟩)) (v₄ c) = 0
+      change M₀ (Fin.append v₁₂ v₃ (Fin.castAdd n₃ ⟨a.val, ha⟩)) (v₄ c) = 0
       rw [Fin.append_left]
-      by_cases ha₁ : a.1 < n₁
-      · change M₀ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.1, ha₁⟩)) (v₄ c) = 0
+      by_cases ha₁ : a.val < n₁
+      · change M₀ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.val, ha₁⟩)) (v₄ c) = 0
         rw [Fin.append_left]
         exact bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₁₄ p q).1) (hmem₁ _) (hmem₄ c)
-      · have hlt : a.1 - n₁ < n₂ := by omega
-        have hb_eq : (⟨a.1, ha⟩ : Fin (n₁ + n₂)) = Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩ := by
+      · have hlt : a.val - n₁ < n₂ := by omega
+        have hb_eq : (⟨a.val, ha⟩ : Fin (n₁ + n₂)) = Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
         rw [hb_eq]
-        change M₀ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩)) (v₄ c) = 0
+        change M₀ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩)) (v₄ c) = 0
         rw [Fin.append_right]
         exact bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₂₄ p q).1) (hmem₂ _) (hmem₄ c)
-    · have hlt : a.1 - (n₁ + n₂) < n₃ := by omega
-      have ha_eq : a = Fin.natAdd (n₁ + n₂) ⟨a.1 - (n₁ + n₂), hlt⟩ := by
+    · have hlt : a.val - (n₁ + n₂) < n₃ := by omega
+      have ha_eq : a = Fin.natAdd (n₁ + n₂) ⟨a.val - (n₁ + n₂), hlt⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [ha_eq]
-      change M₀ (Fin.append v₁₂ v₃ (Fin.natAdd (n₁ + n₂) ⟨a.1 - (n₁ + n₂), hlt⟩)) (v₄ c) = 0
+      change M₀ (Fin.append v₁₂ v₃ (Fin.natAdd (n₁ + n₂) ⟨a.val - (n₁ + n₂), hlt⟩)) (v₄ c) = 0
       rw [Fin.append_right]
       exact bilin_eq_zero_of_mem_span M₀ (fun p q ↦ (horth₃₄ p q).1) (hmem₃ _) (hmem₄ c)
   have hcrossR₁₂₃_₄ : ∀ (a : Fin (n₁ + n₂ + n₃)) (c : Fin n₄), R₁ (v₁₂₃ a) (v₄ c) = 0 := by
     intro a c
-    by_cases ha : a.1 < n₁ + n₂
-    · have ha_eq : a = Fin.castAdd n₃ ⟨a.1, ha⟩ := rfl
+    by_cases ha : a.val < n₁ + n₂
+    · have ha_eq : a = Fin.castAdd n₃ ⟨a.val, ha⟩ := rfl
       rw [ha_eq]
-      change R₁ (Fin.append v₁₂ v₃ (Fin.castAdd n₃ ⟨a.1, ha⟩)) (v₄ c) = 0
+      change R₁ (Fin.append v₁₂ v₃ (Fin.castAdd n₃ ⟨a.val, ha⟩)) (v₄ c) = 0
       rw [Fin.append_left]
-      by_cases ha₁ : a.1 < n₁
-      · change R₁ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.1, ha₁⟩)) (v₄ c) = 0
+      by_cases ha₁ : a.val < n₁
+      · change R₁ (Fin.append v₁ v₂ (Fin.castAdd n₂ ⟨a.val, ha₁⟩)) (v₄ c) = 0
         rw [Fin.append_left]
         exact bilin_eq_zero_of_mem_span R₁ (fun p q ↦ (horth₁₄ p q).2) (hmem₁ _) (hmem₄ c)
-      · have hlt : a.1 - n₁ < n₂ := by omega
-        have hb_eq : (⟨a.1, ha⟩ : Fin (n₁ + n₂)) = Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩ := by
+      · have hlt : a.val - n₁ < n₂ := by omega
+        have hb_eq : (⟨a.val, ha⟩ : Fin (n₁ + n₂)) = Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
         rw [hb_eq]
-        change R₁ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.1 - n₁, hlt⟩)) (v₄ c) = 0
+        change R₁ (Fin.append v₁ v₂ (Fin.natAdd n₁ ⟨a.val - n₁, hlt⟩)) (v₄ c) = 0
         rw [Fin.append_right]
         exact bilin_eq_zero_of_mem_span R₁ (fun p q ↦ (horth₂₄ p q).2) (hmem₂ _) (hmem₄ c)
-    · have hlt : a.1 - (n₁ + n₂) < n₃ := by omega
-      have ha_eq : a = Fin.natAdd (n₁ + n₂) ⟨a.1 - (n₁ + n₂), hlt⟩ := by
+    · have hlt : a.val - (n₁ + n₂) < n₃ := by omega
+      have ha_eq : a = Fin.natAdd (n₁ + n₂) ⟨a.val - (n₁ + n₂), hlt⟩ := by
         ext
         simp only [Fin.val_natAdd]
         omega
       rw [ha_eq]
-      change R₁ (Fin.append v₁₂ v₃ (Fin.natAdd (n₁ + n₂) ⟨a.1 - (n₁ + n₂), hlt⟩)) (v₄ c) = 0
+      change R₁ (Fin.append v₁₂ v₃ (Fin.natAdd (n₁ + n₂) ⟨a.val - (n₁ + n₂), hlt⟩)) (v₄ c) = 0
       rw [Fin.append_right]
       exact bilin_eq_zero_of_mem_span R₁ (fun p q ↦ (horth₃₄ p q).2) (hmem₃ _) (hmem₄ c)
   have hvM₁₂₃₄ : ∀ i j, M₀ (v₁₂₃₄ i) (v₁₂₃₄ j) = if i = j then 1 else 0 := by
@@ -657,10 +663,10 @@ theorem exists_sorted_eigenbasis_four_symTridiag
       hvM₁₂₃ hvM₄ hcrossM₁₂₃_₄ i j
     have hone : Fin.append (fun _ : Fin (n₁ + n₂ + n₃) ↦ (1 : ℝ))
         (fun _ : Fin n₄ ↦ (1 : ℝ)) i = 1 := by
-      by_cases hi : i.1 < n₁ + n₂ + n₃
-      · exact Fin.append_left _ _ ⟨i.1, hi⟩
-      · have hlt : i.1 - (n₁ + n₂ + n₃) < n₄ := by omega
-        have hi_eq : i = Fin.natAdd (n₁ + n₂ + n₃) ⟨i.1 - (n₁ + n₂ + n₃), hlt⟩ := by
+      by_cases hi : i.val < n₁ + n₂ + n₃
+      · exact Fin.append_left _ _ ⟨i.val, hi⟩
+      · have hlt : i.val - (n₁ + n₂ + n₃) < n₄ := by omega
+        have hi_eq : i = Fin.natAdd (n₁ + n₂ + n₃) ⟨i.val - (n₁ + n₂ + n₃), hlt⟩ := by
           ext
           simp only [Fin.val_natAdd]
           omega
@@ -771,8 +777,8 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
     ∃! j₀ : ℕ, j₀ + 1 < 2 * l + 1 ∧
       (∀ j : Fin (2 * l + 1),
         |((sortedModePerm c₀ c₂ l j : ℕ) : ℤ) - (l : ℤ)| = (m : ℤ) ↔
-          j.1 = j₀ ∨ j.1 = j₀ + 1) ∧
-      (∀ j' : Fin (2 * l + 1), j'.1 ≠ j₀ → j'.1 ≠ j₀ + 1 →
+          j.val = j₀ ∨ j.val = j₀ + 1) ∧
+      (∀ j' : Fin (2 * l + 1), j'.val ≠ j₀ → j'.val ≠ j₀ + 1 →
         |c₂| ≤ |quadModeShift c₀ c₂ (((sortedModePerm c₀ c₂ l j' : ℕ) : ℤ) - (l : ℤ)) -
           quadModeShift c₀ c₂ (m : ℤ)|) := by
   let σ : Equiv.Perm (Fin (2 * l + 1)) := sortedModePerm c₀ c₂ l
@@ -827,7 +833,7 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
   let jMin : Fin (2 * l + 1) := min jNeg jPos
   let jMax : Fin (2 * l + 1) := max jNeg jPos
   have hjMin_lt : jMin < jMax := min_lt_max.mpr hj_ne
-  have hjMin_succ_lt : jMin.1 + 1 < 2 * l + 1 := Nat.lt_of_le_of_lt hjMin_lt jMax.2
+  have hjMin_succ_lt : jMin.val + 1 < 2 * l + 1 := Nat.lt_of_le_of_lt hjMin_lt jMax.isLt
   have hval_jMin : quadModeShift c₀ c₂ (((σ jMin : ℕ) : ℤ) - (l : ℤ)) =
       quadModeShift c₀ c₂ (m : ℤ) := by
     rw [quadModeShift_eq_iff_abs_eq c₀ hc₂, abs_of_nonneg (by positivity : (0 : ℤ) ≤ (m : ℤ)),
@@ -846,7 +852,7 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
       exact hmax
     · right
       exact hmax
-  let jNext : Fin (2 * l + 1) := ⟨jMin.1 + 1, hjMin_succ_lt⟩
+  let jNext : Fin (2 * l + 1) := ⟨jMin.val + 1, hjMin_succ_lt⟩
   have hle₁ : jMin ≤ jNext := by
     rw [Fin.le_def]
     dsimp only [jNext]
@@ -869,7 +875,7 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
     rw [← hj_iff]
     have habs := (quadModeShift_eq_iff_abs_eq c₀ hc₂ _ (m : ℤ)).mp hval_jNext
     rwa [abs_of_nonneg (by positivity : (0 : ℤ) ≤ (m : ℤ))] at habs
-  have hjMax_eq : jMax.1 = jMin.1 + 1 := by
+  have hjMax_eq : jMax.val = jMin.val + 1 := by
     rcases le_total jNeg jPos with hle | hle
     · have hmin_eq : jMin = jNeg := min_eq_left hle
       have hmax_eq : jMax = jPos := max_eq_right hle
@@ -888,7 +894,7 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
         dsimp only [jNext] at hv
         omega
   have hj_pair_iff : ∀ j : Fin (2 * l + 1),
-      |((σ j : ℕ) : ℤ) - (l : ℤ)| = (m : ℤ) ↔ j.1 = jMin.1 ∨ j.1 = jMin.1 + 1 := by
+      |((σ j : ℕ) : ℤ) - (l : ℤ)| = (m : ℤ) ↔ j.val = jMin.val ∨ j.val = jMin.val + 1 := by
     intro j
     rw [hj_iff, ← hjMax_eq]
     rcases le_total jNeg jPos with hle | hle
@@ -898,7 +904,7 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
     · have hmin_eq : jMin = jPos := min_eq_right hle
       have hmax_eq : jMax = jNeg := max_eq_left hle
       rw [hmin_eq, hmax_eq, Fin.ext_iff, Fin.ext_iff, or_comm]
-  refine ⟨jMin.1, ⟨hjMin_succ_lt, hj_pair_iff, ?_⟩, ?_⟩
+  refine ⟨jMin.val, ⟨hjMin_succ_lt, hj_pair_iff, ?_⟩, ?_⟩
   · intro j' hj'₀ hj'₁
     refine abs_le_abs_quadModeShift_sub c₀ c₂ ?_
     rw [abs_of_nonneg (by positivity : (0 : ℤ) ≤ (m : ℤ))]
@@ -907,11 +913,11 @@ theorem exists_adjacent_pair_sortedModePerm (c₀ : ℝ) {c₂ : ℝ} (hc₂ : c
     · exact hj'₀ h0
     · exact hj'₁ h1
   · rintro j₁ ⟨hj₁_lt, hj₁_iff, -⟩
-    have hA : jMin.1 = j₁ ∨ jMin.1 = j₁ + 1 := by
+    have hA : jMin.val = j₁ ∨ jMin.val = j₁ + 1 := by
       have hm_min : |((σ jMin : ℕ) : ℤ) - (l : ℤ)| = (m : ℤ) :=
         (hj_pair_iff jMin).mpr (Or.inl rfl)
       exact (hj₁_iff jMin).mp hm_min
-    have hB : jMin.1 + 1 = j₁ ∨ jMin.1 + 1 = j₁ + 1 := by
+    have hB : jMin.val + 1 = j₁ ∨ jMin.val + 1 = j₁ + 1 := by
       have hm_next : |((σ jNext : ℕ) : ℤ) - (l : ℤ)| = (m : ℤ) :=
         (hj_pair_iff jNext).mpr (Or.inr rfl)
       exact (hj₁_iff jNext).mp hm_next

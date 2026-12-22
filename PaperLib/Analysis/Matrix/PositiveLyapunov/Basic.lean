@@ -57,6 +57,11 @@ underlying the Damm–Benner generalized Lyapunov stability theorem:
   `Matrix.ringInverse_lyapunovLeftRightCLM_eq_neg_integral`,
   `Matrix.coe_ringInverse_lyapunovSymCLM_eq`,
   `Matrix.isPositiveSymOp_neg_ringInverse_lyapunovSymCLM`.
+
+## References
+
+* Heike Faßbender, Serkan Gugercin, Till Peters, *Bilinear Quadratic Output Systems and Balanced
+  Truncation*, arXiv:2507.03684 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,13 +146,13 @@ theorem lyapunovSymMap_def {n R : Type*} [Fintype n] [CommSemiring R] (A : Matri
 @[simp, grind =]
 theorem coe_lyapunovSymMap_apply {n R : Type*} [Fintype n] [CommSemiring R] (A : Matrix n n R)
     (X : symMatrixSubmodule n R) :
-    ((lyapunovSymMap A X : symMatrixSubmodule n R) : Matrix n n R) = A * X.1 + X.1 * Aᵀ := rfl
+    ((lyapunovSymMap A X : symMatrixSubmodule n R) : Matrix n n R) = A * X.val + X.val * Aᵀ := rfl
 
 /-- The continuous restriction of `Matrix.lyapunovLeftRightCLM A` to `symMatrixSubmodule n ℝ`. -/
 def lyapunovSymCLM {n : Type*} [Fintype n] (A : Matrix n n ℝ) :
     symMatrixSubmodule n ℝ →L[ℝ] symMatrixSubmodule n ℝ where
   toLinearMap := lyapunovSymMap A
-  cont := Continuous.subtype_mk ((lyapunovLeftRightCLM A).continuous.comp continuous_subtype_val) _
+  cont := Continuous.subtype_mk ((lyapunovLeftRightCLM A).continuous.comp continuous_subtypeVal) _
 
 theorem lyapunovSymCLM_def {n : Type*} [Fintype n] (A : Matrix n n ℝ) :
     (lyapunovSymCLM A).toLinearMap = lyapunovSymMap A := rfl
@@ -155,20 +160,21 @@ theorem lyapunovSymCLM_def {n : Type*} [Fintype n] (A : Matrix n n ℝ) :
 @[simp, grind =]
 theorem coe_lyapunovSymCLM_apply {n : Type*} [Fintype n] (A : Matrix n n ℝ)
     (X : symMatrixSubmodule n ℝ) :
-    ((lyapunovSymCLM A X : symMatrixSubmodule n ℝ) : Matrix n n ℝ) = A * X.1 + X.1 * Aᵀ := rfl
+    ((lyapunovSymCLM A X : symMatrixSubmodule n ℝ) : Matrix n n ℝ) = A * X.val + X.val * Aᵀ := rfl
 
 /-- A linear operator `Φ` on symmetric matrices is **positive** if it preserves `PosSemidef`. -/
 def IsPositiveSymOp {n : Type*} (Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ) : Prop :=
-  ∀ X : symMatrixSubmodule n ℝ, X.1.PosSemidef → (Φ X).1.PosSemidef
+  ∀ X : symMatrixSubmodule n ℝ, X.val.PosSemidef → (Φ X).val.PosSemidef
 
 theorem isPositiveSymOp_def {n : Type*}
     (Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ) :
-    IsPositiveSymOp Φ = (∀ X : symMatrixSubmodule n ℝ, X.1.PosSemidef → (Φ X).1.PosSemidef) := rfl
+    IsPositiveSymOp Φ = (∀ X : symMatrixSubmodule n ℝ, X.val.PosSemidef →
+        (Φ X).val.PosSemidef) := rfl
 
 @[simp, grind =]
 theorem isPositiveSymOp_iff {n : Type*}
     {Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ} :
-    IsPositiveSymOp Φ ↔ ∀ X : symMatrixSubmodule n ℝ, X.1.PosSemidef → (Φ X).1.PosSemidef :=
+    IsPositiveSymOp Φ ↔ ∀ X : symMatrixSubmodule n ℝ, X.val.PosSemidef → (Φ X).val.PosSemidef :=
   Iff.rfl
 
 /-- Composition of positive operators on symmetric matrices is positive. -/
@@ -229,11 +235,11 @@ theorem krausSymMap_def (N : m → Matrix n n ℝ) :
 @[simp, grind =]
 theorem coe_krausSymMap_apply (N : m → Matrix n n ℝ) (X : symMatrixSubmodule n ℝ) :
     ((krausSymMap N X : symMatrixSubmodule n ℝ) : Matrix n n ℝ) =
-      ∑ k : m, N k * X.1 * (N k)ᵀ := rfl
+      ∑ k : m, N k * X.val * (N k)ᵀ := rfl
 
 /-- Every Kraus operator restricted to `symMatrixSubmodule n ℝ` is positive. -/
 theorem isPositiveSymOp_krausSymMap (N : m → Matrix n n ℝ) : IsPositiveSymOp (krausSymMap N) :=
-  fun X hX ↦ isPositiveMatrixOp_krausMap N X.1 hX
+  fun X hX ↦ isPositiveMatrixOp_krausMap N X.val hX
 
 /-- The continuous Kraus operator `X ↦ ∑ k, N k * X * (N k)ᵀ` on `Matrix n n ℝ`. -/
 def krausCLM (N : m → Matrix n n ℝ) : Matrix n n ℝ →L[ℝ] Matrix n n ℝ :=
@@ -256,7 +262,7 @@ theorem krausSymCLM_def (N : m → Matrix n n ℝ) :
 @[simp, grind =]
 theorem coe_krausSymCLM_apply (N : m → Matrix n n ℝ) (X : symMatrixSubmodule n ℝ) :
     ((krausSymCLM N X : symMatrixSubmodule n ℝ) : Matrix n n ℝ) =
-      ∑ k : m, N k * X.1 * (N k)ᵀ := rfl
+      ∑ k : m, N k * X.val * (N k)ᵀ := rfl
 
 end BasicOperators
 
@@ -512,9 +518,9 @@ private lemma isHurwitzStable_of_isHurwitzOp_lyapunovSymCLM {A : Matrix n n ℝ}
         by ext i j; simpa using congrArg Complex.im (congrFun (congrFun hZ_symm i) j)⟩⟩
   have hw_ne : w ≠ 0 := fun h0 ↦ hZ_ne <| by
     ext i j
-    have hre := congrArg (fun M : symMatrixSubmodule n ℝ ↦ M.1 i j)
+    have hre := congrArg (fun M : symMatrixSubmodule n ℝ ↦ M.val i j)
       (congrArg TauCeti.Complexification.re h0)
-    have him := congrArg (fun M : symMatrixSubmodule n ℝ ↦ M.1 i j)
+    have him := congrArg (fun M : symMatrixSubmodule n ℝ ↦ M.val i j)
       (congrArg TauCeti.Complexification.im h0)
     exact Complex.ext (by simpa [w] using hre) (by simpa [w] using him)
   have hAZ : (A.map (algebraMap ℝ ℂ)) * Z + Z * (A.map (algebraMap ℝ ℂ))ᵀ = (2 * z) • Z := by
@@ -622,13 +628,13 @@ theorem ringInverse_lyapunovLeftRightCLM_eq_neg_integral {A : Matrix n n ℝ}
 theorem coe_ringInverse_lyapunovSymCLM_eq {A : Matrix n n ℝ} (hA : A.IsHurwitzStable)
     (W : symMatrixSubmodule n ℝ) :
     ((Ring.inverse (lyapunovSymCLM A) W : symMatrixSubmodule n ℝ) : Matrix n n ℝ) =
-      Ring.inverse (lyapunovLeftRightCLM A) W.1 := by
-  have hL : lyapunovLeftRightCLM A (Ring.inverse (lyapunovSymCLM A) W).1 = W.1 := by
+      Ring.inverse (lyapunovLeftRightCLM A) W.val := by
+  have hL : lyapunovLeftRightCLM A (Ring.inverse (lyapunovSymCLM A) W).val = W.val := by
     simpa [mul_apply_eq_comp, one_apply_eq_self] using
-      congrArg (fun g : symMatrixSubmodule n ℝ →L[ℝ] symMatrixSubmodule n ℝ ↦ (g W).1)
+      congrArg (fun g : symMatrixSubmodule n ℝ →L[ℝ] symMatrixSubmodule n ℝ ↦ (g W).val)
         (Ring.mul_inverse_cancel (lyapunovSymCLM A) (isUnit_lyapunovSymCLM_of_isHurwitzStable hA))
   have hinv := congrArg
-    (fun g : Matrix n n ℝ →L[ℝ] Matrix n n ℝ ↦ g (Ring.inverse (lyapunovSymCLM A) W).1)
+    (fun g : Matrix n n ℝ →L[ℝ] Matrix n n ℝ ↦ g (Ring.inverse (lyapunovSymCLM A) W).val)
     (Ring.inverse_mul_cancel (lyapunovLeftRightCLM A)
       (isUnit_lyapunovLeftRightCLM_of_isHurwitzStable hA))
   simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, one_apply_eq_self, hL]
@@ -640,11 +646,11 @@ theorem isPositiveSymOp_neg_ringInverse_lyapunovSymCLM {A : Matrix n n ℝ}
     (hA : A.IsHurwitzStable) :
     IsPositiveSymOp (-(Ring.inverse (lyapunovSymCLM A))).toLinearMap := fun X hX ↦ by
   have : CompleteSpace (Matrix n n ℝ) := FiniteDimensional.completeSpace ℝ _
-  change (-(Ring.inverse (lyapunovSymCLM A) X)).1.PosSemidef
+  change (-(Ring.inverse (lyapunovSymCLM A) X)).val.PosSemidef
   rw [Submodule.coe_neg, coe_ringInverse_lyapunovSymCLM_eq hA X,
-    ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA X.1, neg_neg]
-  let f : ℝ → Matrix n n ℝ := fun t ↦ NormedSpace.exp (t • A) * X.1 * NormedSpace.exp (t • Aᵀ)
-  have hf_int := hA.integrableOn_exp_smul_mul_exp_smul_transpose X.1
+    ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA X.val, neg_neg]
+  let f : ℝ → Matrix n n ℝ := fun t ↦ NormedSpace.exp (t • A) * X.val * NormedSpace.exp (t • Aᵀ)
+  have hf_int := hA.integrableOn_exp_smul_mul_exp_smul_transpose X.val
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨?_, fun v ↦ ?_⟩
   · have hT : (∫ t in Set.Ici (0 : ℝ), f t)ᵀ = ∫ t in Set.Ici (0 : ℝ), f t := by
@@ -653,7 +659,7 @@ theorem isPositiveSymOp_neg_ringInverse_lyapunovSymCLM {A : Matrix n n ℝ}
       exact setIntegral_congr_fun measurableSet_Ici fun t _ ↦ by
         change (f t)ᵀ = f t
         simp only [f, Matrix.transpose_mul, ← Matrix.exp_transpose, Matrix.transpose_smul,
-          Matrix.transpose_transpose, Matrix.mul_assoc, X.2.eq]
+          Matrix.transpose_transpose, Matrix.mul_assoc, X.property.eq]
     simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hT
   · rw [star_trivial, show v ⬝ᵥ (∫ t in Set.Ici (0 : ℝ), f t) *ᵥ v =
       quadFormCLM v (∫ t in Set.Ici (0 : ℝ), f t) from rfl,

@@ -31,6 +31,11 @@ metric entropy bound (`MeasureTheory.exists_log_coveringNumber_boundedConcaveL2_
   bound $\log N(\varepsilon, \mathcal{F}_{\mathrm{conc}}(B), L_2([0, 1])) \le
   C \sqrt{B / \varepsilon}$.
 - `MeasureTheory.exists_boundedConcaveL2_separation`: positive and negative quadratic witnesses.
+
+## References
+
+* Sabyasachi Chatterjee, *An Improved Global Risk Bound in Concave Regression*, arXiv:1512.04658
+  (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1305,7 +1310,7 @@ theorem exists_log_coveringNumber_boundedConcaveL2_le :
       linarith
     exact (sq_le_sq₀ dist_nonneg hε'_pos.le).mp htot_sq
   let r_half : ℝ≥0 := ⟨ε', hε'_pos.le⟩
-  have hr2 : 2 * r_half = ⟨ε, hε.le⟩ := by apply Subtype.ext; change (2 : ℝ) * (ε / 2) = ε; ring
+  have hr2 : 2 * r_half = ⟨ε, hε.le⟩ := by apply Nonneg.ext; change (2 : ℝ) * (ε / 2) = ε; ring
   have his_cov : Metric.IsCover r_half (boundedConcaveL2 B)
       (decodeLp '' (allCodes : Set (List QuantCode × List QuantCode))) := fun F hF ↦ by
     obtain ⟨P, hP, hdist⟩ := hcover_ext F hF

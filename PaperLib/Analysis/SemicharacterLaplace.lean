@@ -59,6 +59,11 @@ inversion formulas in both the discrete and open-compact hit-and-miss settings:
   `functionLaplaceTransform_lattice_inversion`.
 - `topological_laplace_inversion`, `topological_laplace_inversion_real`,
   `measure_eq_of_hitMissSet_eq`, `measure_eq_of_laplaceTransform_eq`.
+
+## References
+
+* A. R. Mirotin, *On Laplace transform on semitattices*, arXiv:2512.06857 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,8 +255,8 @@ theorem eq_supportIndicatorSemichar [IsOpenCompactSemilattice M S]
     refine ⟨fun hsub ↦ ?_, fun hA1 x hxA ↦ ⟨A, hxA, hA1⟩⟩
     have hAcomp : IsCompact (A : Set M) := IsOpenCompactSemilattice.isCompact_of_mem A.coe_mem
     have hcov : ∀ x : (A : Set M),
-        ∃ B : WithHitMiss (SetSemilattice S), x.1 ∈ (B : Set M) ∧ ψ B = 1 :=
-      fun x ↦ hsub x.2
+        ∃ B : WithHitMiss (SetSemilattice S), x.val ∈ (B : Set M) ∧ ψ B = 1 :=
+      fun x ↦ hsub x.property
     choose B hxB hψB using hcov
     obtain ⟨t, ht⟩ := hAcomp.elim_finite_subcover
       (fun x : (A : Set M) ↦ (B x : Set M))
@@ -464,29 +469,29 @@ theorem union_mem_discreteSummableRing {M : Type*} {S : Set (Set M)}
   classical
   rw [discreteSummableRing_def] at h₁ h₂ ⊢
   refine ⟨fun A hA ↦ hA.elim (h₁.1 A) (h₂.1 A), ?_⟩
-  refine summable_of_sum_le (fun x ↦ hΦ x.1)
-    (c := (∑' a : 𝒜₁, Φ a.1) + (∑' a : 𝒜₂, Φ a.1)) fun t ↦ ?_
-  let t₁ := t.filter fun x ↦ x.1 ∈ 𝒜₁
-  let t₂ := t.filter fun x ↦ x.1 ∉ 𝒜₁
-  have hsplit : ∑ x ∈ t, Φ x.1 = (∑ x ∈ t₁, Φ x.1) + ∑ x ∈ t₂, Φ x.1 :=
-    (Finset.sum_filter_add_sum_filter_not t (fun x ↦ x.1 ∈ 𝒜₁) (fun x ↦ Φ x.1)).symm
-  have hs₁ : ∑ x ∈ t₁, Φ x.1 ≤ ∑' a : 𝒜₁, Φ a.1 := by
-    let g : t₁ → 𝒜₁ := fun x ↦ ⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩
+  refine summable_of_sum_le (fun x ↦ hΦ x.val)
+    (c := (∑' a : 𝒜₁, Φ a.val) + (∑' a : 𝒜₂, Φ a.val)) fun t ↦ ?_
+  let t₁ := t.filter fun x ↦ x.val ∈ 𝒜₁
+  let t₂ := t.filter fun x ↦ x.val ∉ 𝒜₁
+  have hsplit : ∑ x ∈ t, Φ x.val = (∑ x ∈ t₁, Φ x.val) + ∑ x ∈ t₂, Φ x.val :=
+    (Finset.sum_filter_add_sum_filter_not t (fun x ↦ x.val ∈ 𝒜₁) (fun x ↦ Φ x.val)).symm
+  have hs₁ : ∑ x ∈ t₁, Φ x.val ≤ ∑' a : 𝒜₁, Φ a.val := by
+    let g : t₁ → 𝒜₁ := fun x ↦ ⟨x.val.val, (Finset.mem_filter.mp x.property).2⟩
     have hg : Function.Injective g := fun x y hxy ↦
       Subtype.ext (Subtype.ext (by simpa [g] using hxy))
-    rw [← Finset.sum_coe_sort t₁ (fun x ↦ Φ x.1),
-      ← Finset.sum_image (f := fun a : 𝒜₁ ↦ Φ a.1) (s := Finset.univ)
+    rw [← Finset.sum_coe_sort t₁ (fun x ↦ Φ x.val),
+      ← Finset.sum_image (f := fun a : 𝒜₁ ↦ Φ a.val) (s := Finset.univ)
         (fun x _ y _ h ↦ hg h)]
-    exact h₁.2.sum_le_tsum _ fun a _ ↦ hΦ a.1
-  have hs₂ : ∑ x ∈ t₂, Φ x.1 ≤ ∑' a : 𝒜₂, Φ a.1 := by
+    exact h₁.2.sum_le_tsum _ fun a _ ↦ hΦ a.val
+  have hs₂ : ∑ x ∈ t₂, Φ x.val ≤ ∑' a : 𝒜₂, Φ a.val := by
     let g : t₂ → 𝒜₂ := fun x ↦
-      ⟨x.1.1, (x.1.2).resolve_left (Finset.mem_filter.mp x.2).2⟩
+      ⟨x.val.val, (x.val.property).resolve_left (Finset.mem_filter.mp x.property).2⟩
     have hg : Function.Injective g := fun x y hxy ↦
       Subtype.ext (Subtype.ext (by simpa [g] using hxy))
-    rw [← Finset.sum_coe_sort t₂ (fun x ↦ Φ x.1),
-      ← Finset.sum_image (f := fun a : 𝒜₂ ↦ Φ a.1) (s := Finset.univ)
+    rw [← Finset.sum_coe_sort t₂ (fun x ↦ Φ x.val),
+      ← Finset.sum_image (f := fun a : 𝒜₂ ↦ Φ a.val) (s := Finset.univ)
         (fun x _ y _ h ↦ hg h)]
-    exact h₂.2.sum_le_tsum _ fun a _ ↦ hΦ a.1
+    exact h₂.2.sum_le_tsum _ fun a _ ↦ hΦ a.val
   rw [hsplit]
   exact add_le_add hs₁ hs₂
 
@@ -507,7 +512,7 @@ theorem discreteWeightMeasure_def {M : Type*} (S : Set (Set M))
 theorem discreteWeightMeasure_apply {M : Type*} (S : Set (Set M))
     [MeasurableSpace (SetSemilattice S)]
     (Φ : SetSemilattice S → ℝ) {𝒜 : Set (SetSemilattice S)} (h𝒜 : MeasurableSet 𝒜) :
-    discreteWeightMeasure S Φ 𝒜 = ∑' A : 𝒜, ENNReal.ofReal (Φ A.1) := by
+    discreteWeightMeasure S Φ 𝒜 = ∑' A : 𝒜, ENNReal.ofReal (Φ A.val) := by
   classical
   rw [discreteWeightMeasure_def, Measure.sum_apply _ h𝒜]
   have hterm : ∀ A : SetSemilattice S,
@@ -527,7 +532,7 @@ theorem discreteWeightMeasure_ne_top_of_mem_ring {M : Type*} {S : Set (Set M)}
     (h𝒜m : MeasurableSet 𝒜) (h𝒜 : 𝒜 ∈ discreteSummableRing S Φ) :
     discreteWeightMeasure S Φ 𝒜 ≠ ⊤ := by
   rw [discreteSummableRing_def] at h𝒜
-  have hnonneg : ∀ A : 𝒜, 0 ≤ Φ A.1 := fun A ↦ hΦ A.1
+  have hnonneg : ∀ A : 𝒜, 0 ≤ Φ A.val := fun A ↦ hΦ A.val
   rw [discreteWeightMeasure_apply S Φ h𝒜m, ← ENNReal.ofReal_tsum_of_nonneg hnonneg h𝒜.2]
   exact ENNReal.ofReal_ne_top
 
@@ -537,9 +542,9 @@ theorem discreteWeightMeasure_real_of_mem_ring {M : Type*} {S : Set (Set M)}
     [MeasurableSpace (SetSemilattice S)]
     {Φ : SetSemilattice S → ℝ} (hΦ : ∀ A, 0 ≤ Φ A) {𝒜 : Set (SetSemilattice S)}
     (h𝒜m : MeasurableSet 𝒜) (h𝒜 : 𝒜 ∈ discreteSummableRing S Φ) :
-    (discreteWeightMeasure S Φ).real 𝒜 = ∑' A : 𝒜, Φ A.1 := by
+    (discreteWeightMeasure S Φ).real 𝒜 = ∑' A : 𝒜, Φ A.val := by
   rw [discreteSummableRing_def] at h𝒜
-  have hnonneg : ∀ A : 𝒜, 0 ≤ Φ A.1 := fun A ↦ hΦ A.1
+  have hnonneg : ∀ A : 𝒜, 0 ≤ Φ A.val := fun A ↦ hΦ A.val
   rw [Measure.real, discreteWeightMeasure_apply S Φ h𝒜m,
     ← ENNReal.ofReal_tsum_of_nonneg hnonneg h𝒜.2,
     ENNReal.toReal_ofReal (tsum_nonneg hnonneg)]
@@ -598,41 +603,41 @@ theorem measureLaplaceTransform_discreteWeightMeasure {M : Type*} (S : Set (Set 
   have : Fintype 𝒜 := h𝒜fin.fintype
   rw [tsum_fintype, Complex.ofReal_sum]
   let sF : Finset (Finset M) := X.powerset.filter fun Y : Finset M ↦ (Y : Set M) ∈ S
-  trans ∑ Y ∈ sF.attach, ((Φ ⟨Y.1, (Finset.mem_filter.mp Y.2).2⟩ : ℝ) : ℂ)
+  trans ∑ Y ∈ sF.attach, ((Φ ⟨Y.val, (Finset.mem_filter.mp Y.property).2⟩ : ℝ) : ℂ)
   · refine Finset.sum_bij
-      (fun (A : 𝒜) _ ↦ ⟨(X.finite_toSet.subset A.2).toFinset,
+      (fun (A : 𝒜) _ ↦ ⟨(X.finite_toSet.subset A.property).toFinset,
         Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr fun x hx ↦ ?_, ?_⟩⟩)
       (fun A _ ↦ Finset.mem_attach _ _)
       (fun A₁ _ A₂ _ h ↦ ?_)
       (fun Y _ ↦ ?_)
       (fun A _ ↦ ?_)
-    · exact A.2 ((X.finite_toSet.subset A.2).mem_toFinset.mp hx)
-    · have hset : ((X.finite_toSet.subset A.2).toFinset : Set M) = (A.1 : Set M) :=
-        (X.finite_toSet.subset A.2).coe_toFinset
+    · exact A.property ((X.finite_toSet.subset A.property).mem_toFinset.mp hx)
+    · have hset : ((X.finite_toSet.subset A.property).toFinset : Set M) = (A.val : Set M) :=
+        (X.finite_toSet.subset A.property).coe_toFinset
       rw [hset]
-      exact A.1.coe_mem
-    · have hset : (A₁.1 : Set M) = (A₂.1 : Set M) := by
-        rw [← (X.finite_toSet.subset A₁.2).coe_toFinset,
-          ← (X.finite_toSet.subset A₂.2).coe_toFinset, Subtype.mk.inj h]
+      exact A.val.coe_mem
+    · have hset : (A₁.val : Set M) = (A₂.val : Set M) := by
+        rw [← (X.finite_toSet.subset A₁.property).coe_toFinset,
+          ← (X.finite_toSet.subset A₂.property).coe_toFinset, Subtype.mk.inj h]
       exact Subtype.ext (SetSemilattice.coe_injective hset)
-    · obtain ⟨hYX, hYS⟩ := Finset.mem_filter.mp Y.2
-      refine ⟨⟨⟨Y.1, hYS⟩, Finset.mem_powerset.mp hYX⟩, Finset.mem_univ _, ?_⟩
+    · obtain ⟨hYX, hYS⟩ := Finset.mem_filter.mp Y.property
+      refine ⟨⟨⟨Y.val, hYS⟩, Finset.mem_powerset.mp hYX⟩, Finset.mem_univ _, ?_⟩
       ext x
       simp
-    · have hset : ((X.finite_toSet.subset A.2).toFinset : Set M) = (A.1 : Set M) :=
-        (X.finite_toSet.subset A.2).coe_toFinset
-      have hAeq : (⟨_, (by rw [hset]; exact A.1.coe_mem :
-          ((X.finite_toSet.subset A.2).toFinset : Set M) ∈ S)⟩ : SetSemilattice S) = A.1 :=
+    · have hset : ((X.finite_toSet.subset A.property).toFinset : Set M) = (A.val : Set M) :=
+        (X.finite_toSet.subset A.property).coe_toFinset
+      have hAeq : (⟨_, (by rw [hset]; exact A.val.coe_mem :
+          ((X.finite_toSet.subset A.property).toFinset : Set M) ∈ S)⟩ : SetSemilattice S) = A.val :=
         SetSemilattice.coe_injective hset
       rw [hAeq]
   · have hcong :
-        (∑ Y ∈ sF.attach, ((Φ ⟨Y.1, (Finset.mem_filter.mp Y.2).2⟩ : ℝ) : ℂ)) =
+        (∑ Y ∈ sF.attach, ((Φ ⟨Y.val, (Finset.mem_filter.mp Y.property).2⟩ : ℝ) : ℂ)) =
           ∑ Y ∈ sF.attach,
-            @dite ℂ ((Y.1 : Set M) ∈ S) (Classical.propDecidable _)
-              (fun hY ↦ ((Φ ⟨Y.1, hY⟩ : ℝ) : ℂ)) (fun _ ↦ 0) :=
+            @dite ℂ ((Y.val : Set M) ∈ S) (Classical.propDecidable _)
+              (fun hY ↦ ((Φ ⟨Y.val, hY⟩ : ℝ) : ℂ)) (fun _ ↦ 0) :=
       Finset.sum_congr rfl fun Y _ ↦
-        (dite_eq_left (t := fun hY : (Y.1 : Set M) ∈ S ↦ ((Φ ⟨Y.1, hY⟩ : ℝ) : ℂ))
-          (Finset.mem_filter.mp Y.2).2).symm
+        (dite_eq_left (t := fun hY : (Y.val : Set M) ∈ S ↦ ((Φ ⟨Y.val, hY⟩ : ℝ) : ℂ))
+          (Finset.mem_filter.mp Y.property).2).symm
     rw [hcong, Finset.sum_attach sF
       (fun Y ↦ @dite ℂ ((Y : Set M) ∈ S) (Classical.propDecidable _)
         (fun hY ↦ ((Φ ⟨Y, hY⟩ : ℝ) : ℂ)) (fun _ ↦ 0)),
@@ -691,15 +696,16 @@ theorem discrete_laplace_inversion {M : Type*} (S : Set (Set M))
     (h𝒜 : 𝒜 ∈ discreteSummableRing S Φ) :
     ((discreteWeightMeasure S Φ).real 𝒜 : ℂ) =
       ∑' A : 𝒜,
-        ∑ X ∈ (((mem_discreteSummableRing_iff S Φ 𝒜).mp h𝒜).1 A.1 A.2).toFinset.powerset,
+        ∑ X ∈ (((mem_discreteSummableRing_iff S Φ 𝒜).mp h𝒜).1 A.val A.property).toFinset.powerset,
           (-1 : ℂ) ^
-              ((((mem_discreteSummableRing_iff S Φ 𝒜).mp h𝒜).1 A.1 A.2).toFinset.card + X.card) *
+              ((((mem_discreteSummableRing_iff S Φ 𝒜).mp h𝒜).1 A.val A.property).toFinset.card +
+                  X.card) *
             measureLaplaceTransform (discreteWeightMeasure S Φ)
               (SetSemilattice.supportIndicatorSemichar S (X : Set M)) := by
   have hring := (mem_discreteSummableRing_iff S Φ 𝒜).mp h𝒜
   rw [discreteWeightMeasure_real_of_mem_ring hΦ h𝒜m h𝒜]
   exact (Complex.ofRealCLM.map_tsum hring.2).trans
-    (tsum_congr fun A ↦ (discrete_laplace_inversion_pointwise S hΦ (hring.1 A.1 A.2)).symm)
+    (tsum_congr fun A ↦ (discrete_laplace_inversion_pointwise S hΦ (hring.1 A.val A.property)).symm)
 
 /-- Finite-family specialization of `discrete_laplace_inversion` over
 `𝒜 : Finset (SetSemilattice S)`. -/
@@ -709,8 +715,8 @@ theorem discrete_laplace_inversion_finset {M : Type*} (S : Set (Set M))
     (hΦ : ∀ A, 0 ≤ Φ A) (𝒜 : Finset (SetSemilattice S))
     (h𝒜 : ∀ A ∈ 𝒜, (A : Set M).Finite) :
     ((discreteWeightMeasure S Φ).real (𝒜 : Set (SetSemilattice S)) : ℂ) =
-      ∑ A ∈ 𝒜.attach, ∑ X ∈ (h𝒜 A.1 A.2).toFinset.powerset,
-        (-1 : ℂ) ^ ((h𝒜 A.1 A.2).toFinset.card + X.card) *
+      ∑ A ∈ 𝒜.attach, ∑ X ∈ (h𝒜 A.val A.property).toFinset.powerset,
+        (-1 : ℂ) ^ ((h𝒜 A.val A.property).toFinset.card + X.card) *
           measureLaplaceTransform (discreteWeightMeasure S Φ)
             (SetSemilattice.supportIndicatorSemichar S (X : Set M)) := by
   classical
@@ -720,9 +726,9 @@ theorem discrete_laplace_inversion_finset {M : Type*} (S : Set (Set M))
   rw [discrete_laplace_inversion S hΦ h𝒜m h𝒜ring]
   change (∑' A : {x : SetSemilattice S // x ∈ 𝒜},
       ∑ X ∈ (((mem_discreteSummableRing_iff S Φ (𝒜 : Set (SetSemilattice S))).mp h𝒜ring).1
-        A.1 A.2).toFinset.powerset,
+        A.val A.property).toFinset.powerset,
         (-1 : ℂ) ^ ((((mem_discreteSummableRing_iff S Φ
-          (𝒜 : Set (SetSemilattice S))).mp h𝒜ring).1 A.1 A.2).toFinset.card + X.card) *
+          (𝒜 : Set (SetSemilattice S))).mp h𝒜ring).1 A.val A.property).toFinset.card + X.card) *
           measureLaplaceTransform (discreteWeightMeasure S Φ)
             (SetSemilattice.supportIndicatorSemichar S (X : Set M))) = _
   rw [tsum_eq_sum (s := 𝒜.attach) fun A hA ↦ False.elim (hA (Finset.mem_attach 𝒜 A))]
@@ -931,27 +937,27 @@ theorem measure_eq_of_hitMissSet_eq {M : Type*} [TopologicalSpace M] {S : Set (S
     let 𝒰 := 𝒰₁ ∩ 𝒰₂
     have h𝒰 : IsOpen 𝒰 := h𝒰₁.inter h𝒰₂
     have h𝒦𝒰 : 𝒦 ⊆ 𝒰 := Set.subset_inter h𝒦𝒰₁ h𝒦𝒰₂
-    have hcov : ∀ x : 𝒦, ∃ B ∈ hitMissBasis M S, x.1 ∈ B ∧ B ⊆ 𝒰 := fun x ↦
-      (isTopologicalBasis_hitMissBasis M S).exists_subset_of_mem_open (h𝒦𝒰 x.2) h𝒰
+    have hcov : ∀ x : 𝒦, ∃ B ∈ hitMissBasis M S, x.val ∈ B ∧ B ⊆ 𝒰 := fun x ↦
+      (isTopologicalBasis_hitMissBasis M S).exists_subset_of_mem_open (h𝒦𝒰 x.property) h𝒰
     choose B hBP hxB hB𝒰 using hcov
     obtain ⟨t, ht⟩ := h𝒦.elim_finite_subcover (fun x : 𝒦 ↦ B x)
       (fun x ↦ (isTopologicalBasis_hitMissBasis M S).isOpen (hBP x))
       (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxB ⟨x, hx⟩⟩)
     let e := t.equivFin
-    let B' : Fin t.card → Set (WithHitMiss (SetSemilattice S)) := fun i ↦ B (e.symm i).1
+    let B' : Fin t.card → Set (WithHitMiss (SetSemilattice S)) := fun i ↦ B (e.symm i).val
     have hsub₁ : 𝒦 ⊆ ⋃ i, B' i := by
       intro x hx
       obtain ⟨y, hy, hyB⟩ := Set.mem_iUnion₂.mp (ht hx)
       refine Set.mem_iUnion.mpr ⟨e ⟨y, hy⟩, ?_⟩
       simpa [B'] using hyB
     have hsub₂ : (⋃ i, B' i) ⊆ 𝒰 :=
-      Set.iUnion_subset fun i ↦ hB𝒰 (e.symm i).1
+      Set.iUnion_subset fun i ↦ hB𝒰 (e.symm i).val
     have hfin₁ : ∀ i, ν₁ (B' i) < ⊤ := fun i ↦
-      (measure_mono ((hB𝒰 (e.symm i).1).trans Set.inter_subset_left)).trans_lt
+      (measure_mono ((hB𝒰 (e.symm i).val).trans Set.inter_subset_left)).trans_lt
         (hν₁𝒰₁.trans_le le_top)
     have hunion_eq : ν₁ (⋃ i, B' i) = ν₂ (⋃ i, B' i) :=
       measure_iUnion_fin_eq_of_inter_closed P hP_meas hP_inter ν₁ ν₂ hν t.card B'
-        (fun i ↦ hBP (e.symm i).1) hfin₁
+        (fun i ↦ hBP (e.symm i).val) hfin₁
     calc
       ν₂ 𝒦 ≤ ν₂ (⋃ i, B' i) := measure_mono hsub₁
       _ = ν₁ (⋃ i, B' i) := hunion_eq.symm

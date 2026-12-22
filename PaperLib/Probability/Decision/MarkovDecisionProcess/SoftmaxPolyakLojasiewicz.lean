@@ -23,13 +23,18 @@ effective-horizon factor $(1 - \gamma)$ on `Fin 2`.
 
 ## Source correspondence
 
-Corresponds to `SoftmaxPolyakLojasiewicz.tex` (`\label{sec:mdp-softmax-pl}`):
-- `\label{prop:mdp-softmax-pl-pinsker}`: discrete KL nonnegativity and Pinsker bound.
-- `\label{thm:mdp-softmax-pl-perf-diff}`: soft performance difference and quadratic growth.
-- `\label{def:mdp-softmax-pl-const}`, `\label{prop:mdp-softmax-pl-const-props}`,
-  `\label{thm:mdp-softmax-pl-ineq}`: `mdpVisitationRatioSup`, `softmaxPlConst`, PL inequality.
-- `\label{thm:mdp-softmax-pl-superlevel}`: superlevel boundedness, compactness, PL dominance.
-- `\label{prop:mdp-softmax-pl-sharpness}`: `exists_softmaxPlConst_one_sub_sharp_fin_two`.
+Corresponds to `SoftmaxPolyakLojasiewicz.tex`:
+- discrete KL nonnegativity and Pinsker bound.
+- soft performance difference and quadratic growth.
+-
+: `mdpVisitationRatioSup`, `softmaxPlConst`, PL inequality.
+- superlevel boundedness, compactness, PL dominance.
+- `exists_softmaxPlConst_one_sub_sharp_fin_two`.
+
+## References
+
+* Wouter Jongeneel, Daniel Kuhn, Mengmeng Li, *A Large Deviations Perspective on Policy Gradient
+  Algorithms*, arXiv:2311.07411 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

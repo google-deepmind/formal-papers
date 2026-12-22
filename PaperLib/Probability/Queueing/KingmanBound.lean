@@ -60,6 +60,11 @@ driven by negative-drift i.i.d. increments (under standard Lean axioms):
   `ProbabilityTheory.integral_id_lindleyStationaryMeasure_map_sub_le_dg1Kingman`.
 - `ProbabilityTheory.dirac_neg_one_kingman_bound_witness`,
   `ProbabilityTheory.mm1_expMeasure_kingman_bound_witness`.
+
+## References
+
+* Filip Lindskog, Mario V. Wüthrich, *Claims processing and costs under capacity constraints*,
+  arXiv:2409.09091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

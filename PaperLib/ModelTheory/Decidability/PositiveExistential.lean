@@ -35,6 +35,12 @@ positive-existential fragments over any `ComputableLanguage`, proved under stand
   `FirstOrder.Language.computablePred_isPosExistSentenceCode`.
 - `FirstOrder.Language.Theory.computablePred_posExistTheory_of_isDecidable`,
   `FirstOrder.Language.Theory.isUndecidable_completeTheory_of_not_computablePred_posExistTheory`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

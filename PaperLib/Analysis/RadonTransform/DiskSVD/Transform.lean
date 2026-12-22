@@ -23,6 +23,12 @@ $\sqrt{4\pi}$, and constructs the bounded linear operator `MeasureTheory.radonDi
   `MeasureTheory.radonDiskFun_eq_intervalIntegral`.
 - `MeasureTheory.radonDiskCLM`, `MeasureTheory.norm_radonDiskCLM_le`,
   `MeasureTheory.norm_radonDiskCLM_apply_le`, `MeasureTheory.coeFn_radonDiskCLM`.
+
+## References
+
+* Andrea Aspri, Leon Frischauf, Otmar Scherzer, *Spectral Function Space Learning and Numerical
+  Linear Algebra Networks for Solving Linear Inverse Problems*, arXiv:2408.10690 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,28 +71,28 @@ private lemma rpow_neg_half_eq_inv_sqrt {s : ℝ} (hs : s ∈ Set.Ioo (-1 : ℝ)
 
 private lemma measurable_planarSlicePoint :
     Measurable (fun q : (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ) × ℝ ↦
-      q.1.2 • q.1.1.1 + q.2 • perpUnit2 q.1.1.1) :=
-  (measurable_fst.snd.smul (measurable_subtype_coe.comp measurable_fst.fst)).add
+      q.1.2 • q.1.1.val + q.2 • perpUnit2 q.1.1.val) :=
+  (measurable_fst.snd.smul (measurable_subtypeVal.comp measurable_fst.fst)).add
     (measurable_snd.smul (continuous_perpUnit2.measurable.comp
-      (measurable_subtype_coe.comp measurable_fst.fst)))
+      (measurable_subtypeVal.comp measurable_fst.fst)))
 
 private lemma norm_sq_planarFrame (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s t : ℝ) :
-    ‖s • ω.1 + t • perpUnit2 ω.1‖ ^ 2 = s ^ 2 + t ^ 2 := by
-  have hω : ‖ω.1‖ = 1 := by simp
+    ‖s • ω.val + t • perpUnit2 ω.val‖ ^ 2 = s ^ 2 + t ^ 2 := by
+  have hω : ‖ω.val‖ = 1 := by simp
   rw [norm_add_sq_real, inner_smul_left, inner_smul_right, inner_perpUnit2_right, norm_smul,
     norm_smul, norm_perpUnit2, hω, RCLike.conj_to_real, Real.norm_eq_abs, Real.norm_eq_abs,
     mul_one, mul_one, sq_abs, sq_abs]; ring
 
 private lemma mem_ball_add_perpUnit2_iff_mem_Ioo
     (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) {s : ℝ} (hs : |s| ≤ 1) (t : ℝ) :
-    s • ω.1 + t • perpUnit2 ω.1 ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 ↔
+    s • ω.val + t • perpUnit2 ω.val ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 ↔
       t ∈ Set.Ioo (-Real.sqrt (1 - s ^ 2)) (Real.sqrt (1 - s ^ 2)) := by
   have hnn : 0 ≤ 1 - s ^ 2 := by nlinarith [abs_le.mp hs]
   rw [Metric.mem_ball, dist_zero_right, Set.mem_Ioo, ← abs_lt]
-  have hsq_norm : ‖s • ω.1 + t • perpUnit2 ω.1‖ < 1 ↔ s ^ 2 + t ^ 2 < 1 := by
+  have hsq_norm : ‖s • ω.val + t • perpUnit2 ω.val‖ < 1 ↔ s ^ 2 + t ^ 2 < 1 := by
     have hn := norm_sq_planarFrame ω s t
-    exact ⟨fun h ↦ by nlinarith [norm_nonneg (s • ω.1 + t • perpUnit2 ω.1)],
-      fun h ↦ by nlinarith [norm_nonneg (s • ω.1 + t • perpUnit2 ω.1)]⟩
+    exact ⟨fun h ↦ by nlinarith [norm_nonneg (s • ω.val + t • perpUnit2 ω.val)],
+      fun h ↦ by nlinarith [norm_nonneg (s • ω.val + t • perpUnit2 ω.val)]⟩
   rw [hsq_norm]
   refine ⟨fun h ↦ Real.sqrt_sq_eq_abs t ▸ Real.sqrt_lt_sqrt (sq_nonneg t) (by linarith), fun h ↦ ?_⟩
   have hsq := sq_lt_sq.mpr (by rwa [abs_of_nonneg (Real.sqrt_nonneg _)] :
@@ -116,12 +122,12 @@ theorem radonDiskFun_eq_zero_of_one_le_abs (f : EuclideanSpace ℝ (Fin 2) → �
     radonDiskFun f ω s = 0 := by
   rw [radonDiskFun_apply, realRadonTransform_apply]
   have hind : (fun t : ℝ ↦
-      ((Metric.ball 0 1).indicator f) (s • ω.1 + t • perpUnit2 ω.1)) = 0 := by
+      ((Metric.ball 0 1).indicator f) (s • ω.val + t • perpUnit2 ω.val)) = 0 := by
     ext t; refine Set.indicator_of_notMem (fun hm ↦ ?_) _
     rw [Metric.mem_ball, dist_zero_right] at hm
     have h1 : 1 ≤ |s| ^ 2 := by nlinarith
     rw [sq_abs] at h1; have hnsq := norm_sq_planarFrame ω s t
-    nlinarith [norm_nonneg (s • ω.1 + t • perpUnit2 ω.1), sq_nonneg t]
+    nlinarith [norm_nonneg (s • ω.val + t • perpUnit2 ω.val), sq_nonneg t]
   simp [hind]
 
 private lemma ae_indicator_ball_eq_of_ae_diskMeasure {f₁ f₂ : EuclideanSpace ℝ (Fin 2) → ℝ}
@@ -146,10 +152,10 @@ private lemma stronglyMeasurable_realRadonTransform_indicator
       (realRadonTransform ((Metric.ball 0 1).indicator f₀))) := by
   have h_joint : StronglyMeasurable
       (fun q : (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ) × ℝ ↦
-        (Metric.ball 0 1).indicator f₀ (q.1.2 • q.1.1.1 + q.2 • perpUnit2 q.1.1.1)) :=
+        (Metric.ball 0 1).indicator f₀ (q.1.2 • q.1.1.val + q.2 • perpUnit2 q.1.1.val)) :=
     (hf₀.indicator measurableSet_ball).comp_measurable measurable_planarSlicePoint
   change StronglyMeasurable (fun q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ↦
-    ∫ t : ℝ, (Metric.ball 0 1).indicator f₀ (q.2 • q.1.1 + t • perpUnit2 q.1.1))
+    ∫ t : ℝ, (Metric.ball 0 1).indicator f₀ (q.2 • q.1.val + t • perpUnit2 q.1.val))
   exact h_joint.integral_prod_right'
 
 /-- Strong measurability on `diskMeasure` propagates to `radonDiskFun` with respect to
@@ -168,21 +174,22 @@ theorem lintegral_sq_radonDisk_slice_le
     {F : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞} (hF : Measurable F) :
     (∫⁻ p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ,
         (∫⁻ t : ℝ, (Metric.ball 0 1).indicator F
-          (p.2 • p.1.1 + t • perpUnit2 p.1.1)) ^ (2 : ℝ) ∂radonDiskMeasure) ≤
+          (p.2 • p.1.val + t • perpUnit2 p.1.val)) ^ (2 : ℝ) ∂radonDiskMeasure) ≤
       ENNReal.ofReal (4 * Real.pi) *
         ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, F x ^ (2 : ℝ) := by
   let Fb := (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1).indicator F
   have hFb : Measurable Fb := hF.indicator measurableSet_ball
   have hslice_m : Measurable (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ↦
-      ∫⁻ t : ℝ, Fb (p.2 • p.1.1 + t • perpUnit2 p.1.1)) :=
+      ∫⁻ t : ℝ, Fb (p.2 • p.1.val + t • perpUnit2 p.1.val)) :=
     (hFb.comp measurable_planarSlicePoint).lintegral_prod_right'
   rw [radonDiskMeasure_def, lintegral_prod _ (hslice_m.pow_const (2 : ℝ)).aemeasurable]
   have h_omega : ∀ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      (∫⁻ s : ℝ, (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ)
+      (∫⁻ s : ℝ, (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ)
         ∂radonWeightMeasure1D) ≤
       2 * ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, F x ^ (2 : ℝ) := by
     intro ω
-    have hsm_ω : Measurable (fun s : ℝ ↦ (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ)) :=
+    have hsm_ω : Measurable (fun s : ℝ ↦ (∫⁻ t : ℝ, Fb (s • ω.val +
+        t • perpUnit2 ω.val)) ^ (2 : ℝ)) :=
       (hslice_m.comp (measurable_const.prodMk measurable_id)).pow_const (2 : ℝ)
     rw [radonWeightMeasure1D_def,
       lintegral_withDensity_eq_lintegral_mul _ measurable_radonWeightDensity hsm_ω]
@@ -190,19 +197,20 @@ theorem lintegral_sq_radonDisk_slice_le
     have h_ind_eq :
         (∫⁻ s : ℝ, (Set.Ioo (-1 : ℝ) 1).indicator
             (fun s ↦ ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ)))) s *
-          (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ)) =
+          (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ)) =
         ∫⁻ s in Set.Ioo (-1 : ℝ) 1, ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) *
-          (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ) := by
+          (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ) := by
       rw [← lintegral_indicator measurableSet_Ioo]
       exact lintegral_congr fun s ↦ by by_cases hs : s ∈ Set.Ioo (-1 : ℝ) 1 <;> simp [hs]
     rw [h_ind_eq]
     have h_pt : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) *
-          (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ) ≤
-        2 * ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) := by
+          (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ) ≤
+        2 * ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) := by
       intro s hs
       let L : ℝ := Real.sqrt (1 - s ^ 2); let I : Set ℝ := Set.Ioo (-L) L
-      have h_mul_eq : (fun t : ℝ ↦ Fb (s • ω.1 + t • perpUnit2 ω.1)) =
-          fun t : ℝ ↦ I.indicator (fun _ ↦ (1 : ℝ≥0∞)) t * Fb (s • ω.1 + t • perpUnit2 ω.1) := by
+      have h_mul_eq : (fun t : ℝ ↦ Fb (s • ω.val + t • perpUnit2 ω.val)) =
+          fun t : ℝ ↦ I.indicator (fun _ ↦ (1 : ℝ≥0∞)) t * Fb (s • ω.val +
+              t • perpUnit2 ω.val) := by
         ext t; by_cases ht : t ∈ I
         · simp [ht]
         · simp [ht, Fb, mt (mem_ball_add_perpUnit2_iff_mem_Ioo ω
@@ -211,9 +219,9 @@ theorem lintegral_sq_radonDisk_slice_le
         Real.holderConjugate_iff.mpr ⟨by norm_num, by norm_num⟩
       have hm1 : Measurable (I.indicator (fun _ : ℝ ↦ (1 : ℝ≥0∞))) :=
         measurable_const.indicator measurableSet_Ioo
-      have hm2 : Measurable (fun t : ℝ ↦ Fb (s • ω.1 + t • perpUnit2 ω.1)) :=
-        hFb.comp ((measurable_const : Measurable (fun _ : ℝ ↦ s • ω.1)).add
-          (measurable_id.smul_const (perpUnit2 ω.1)))
+      have hm2 : Measurable (fun t : ℝ ↦ Fb (s • ω.val + t • perpUnit2 ω.val)) :=
+        hFb.comp ((measurable_const : Measurable (fun _ : ℝ ↦ s • ω.val)).add
+          (measurable_id.smul_const (perpUnit2 ω.val)))
       have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq volume hconj hm1.aemeasurable hm2.aemeasurable
       simp only [Pi.mul_apply] at hcs; rw [← h_mul_eq] at hcs
       have hsq_cs := ENNReal.rpow_le_rpow hcs (by norm_num : (0 : ℝ) ≤ 2)
@@ -233,29 +241,29 @@ theorem lintegral_sq_radonDisk_slice_le
         rw [hr, ENNReal.ofReal_ofNat]
       calc
         ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) *
-            (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ)
+            (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ)
           ≤ ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) * (ENNReal.ofReal (2 * L) *
-              ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ)) := by gcongr
+              ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ)) := by gcongr
         _ = (ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) * ENNReal.ofReal (2 * L)) *
-              ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) := (mul_assoc _ _ _).symm
-        _ = 2 * ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) := by rw [h_cancel]
+              ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) := (mul_assoc _ _ _).symm
+        _ = 2 * ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) := by rw [h_cancel]
     calc
       ∫⁻ s in Set.Ioo (-1 : ℝ) 1, ENNReal.ofReal ((1 - s ^ 2) ^ (-(1 / 2 : ℝ))) *
-          (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ)
+          (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ)
         ≤ ∫⁻ s in Set.Ioo (-1 : ℝ) 1,
-            2 * ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) :=
+            2 * ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) :=
           setLIntegral_mono_ae' measurableSet_Ioo (.of_forall h_pt)
-      _ ≤ ∫⁻ s : ℝ, 2 * ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) :=
+      _ ≤ ∫⁻ s : ℝ, 2 * ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) :=
           setLIntegral_le_lintegral _ _
-      _ = 2 * ∫⁻ s : ℝ, ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ) :=
+      _ = 2 * ∫⁻ s : ℝ, ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ) :=
           lintegral_const_mul 2 (((hFb.pow_const (2 : ℝ)).comp
-            ((measurable_fst.smul_const ω.1).add
-              (measurable_snd.smul_const (perpUnit2 ω.1)))).lintegral_prod_right')
+            ((measurable_fst.smul_const ω.val).add
+              (measurable_snd.smul_const (perpUnit2 ω.val)))).lintegral_prod_right')
       _ = 2 * ∫⁻ x : EuclideanSpace ℝ (Fin 2), Fb x ^ (2 : ℝ) := by
           congr 1
           have hm : Measurable (fun q : ℝ × ℝ ↦ Fb (planarFrameEquiv ω q) ^ (2 : ℝ)) :=
             (hFb.comp (planarFrameEquiv ω).measurable).pow_const (2 : ℝ)
-          have h_pf : (∫⁻ s : ℝ, ∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1) ^ (2 : ℝ)) =
+          have h_pf : (∫⁻ s : ℝ, ∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val) ^ (2 : ℝ)) =
               ∫⁻ q : ℝ × ℝ, Fb (planarFrameEquiv ω q) ^ (2 : ℝ) :=
             (lintegral_prod _ hm.aemeasurable).symm
           rw [h_pf, Measure.volume_eq_prod,
@@ -269,7 +277,7 @@ theorem lintegral_sq_radonDisk_slice_le
     rw [← ENNReal.ofReal_ofNat (n := 2), ← ENNReal.ofReal_mul Real.two_pi_pos.le]; congr 1; ring
   calc
     ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, (∫⁻ s : ℝ,
-        (∫⁻ t : ℝ, Fb (s • ω.1 + t • perpUnit2 ω.1)) ^ (2 : ℝ) ∂radonWeightMeasure1D)
+        (∫⁻ t : ℝ, Fb (s • ω.val + t • perpUnit2 ω.val)) ^ (2 : ℝ) ∂radonWeightMeasure1D)
         ∂Measure.toSphere volume
       ≤ ∫⁻ _ : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
           (2 * ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, F x ^ (2 : ℝ))
@@ -298,11 +306,11 @@ theorem eLpNorm_radonDiskFun_le (f : EuclideanSpace ℝ (Fin 2) → ℝ) :
         ‖Function.uncurry (radonDiskFun f₀) p‖ₑ ^ (2 : ℝ) ∂radonDiskMeasure) ≤
         ∫⁻ p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ,
           (∫⁻ t : ℝ, (Metric.ball 0 1).indicator
-            (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) ^ (2 : ℝ)
+            (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.val + t • perpUnit2 p.1.val)) ^ (2 : ℝ)
           ∂radonDiskMeasure := by
       refine lintegral_mono fun p ↦ ENNReal.rpow_le_rpow
         ((eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)) (by norm_num)
-      by_cases hmem : p.2 • p.1.1 + t • perpUnit2 p.1.1 ∈
+      by_cases hmem : p.2 • p.1.val + t • perpUnit2 p.1.val ∈
           Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 <;> simp [hmem]
     have h_sq := h_pt.trans (lintegral_sq_radonDisk_slice_le hf₀_meas)
     rw [← diskMeasure_def] at h_sq
@@ -323,7 +331,9 @@ theorem eLpNorm_radonDiskFun_le (f : EuclideanSpace ℝ (Fin 2) → ℝ) :
 $L^2(\mathbb{S}^1 \times \mathbb{R}, \mu_{\mathrm{R}, \mathbb{D}})$. -/
 theorem memLp_radonDiskFun {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : MemLp f 2 diskMeasure) :
     MemLp (Function.uncurry (radonDiskFun f)) 2 radonDiskMeasure :=
-  (eLpNorm_radonDiskFun_le f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+    (eLpNorm_radonDiskFun_le f).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- Every $f \in L^2(\mathbb{D})$ is integrable along almost every line slice with respect to
 `radonDiskMeasure`. -/
@@ -331,23 +341,23 @@ theorem ae_integrable_radonDiskFun_line {f : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hf : MemLp f 2 diskMeasure) :
     ∀ᵐ p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ∂radonDiskMeasure,
       Integrable (fun t : ℝ ↦
-        ((Metric.ball 0 1).indicator f) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) volume := by
+        ((Metric.ball 0 1).indicator f) (p.2 • p.1.val + t • perpUnit2 p.1.val)) volume := by
   let f₀ := hf.aestronglyMeasurable.mk f
   have hf₀_mem : MemLp f₀ 2 diskMeasure := hf.ae_eq hf.aestronglyMeasurable.ae_eq_mk
   have hf₀_meas : Measurable (fun x ↦ ‖f₀ x‖ₑ) :=
     hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable.eNorm
   have hfin : (∫⁻ p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ,
       (∫⁻ t : ℝ, (Metric.ball 0 1).indicator
-        (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) ^ (2 : ℝ)
+        (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.val + t • perpUnit2 p.1.val)) ^ (2 : ℝ)
       ∂radonDiskMeasure) < ⊤ :=
     (lintegral_sq_radonDisk_slice_le hf₀_meas).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_sq_enorm_lt_top hf₀_mem))
   have hT_meas : Measurable (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ↦
       ∫⁻ t : ℝ, (Metric.ball 0 1).indicator
-        (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) :=
+        (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.val + t • perpUnit2 p.1.val)) :=
     ((hf₀_meas.indicator measurableSet_ball).comp measurable_planarSlicePoint).lintegral_prod_right'
   have h_ae_lt : ∀ᵐ p ∂radonDiskMeasure, (∫⁻ t : ℝ, (Metric.ball 0 1).indicator
-      (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) < ⊤ :=
+      (fun x ↦ ‖f₀ x‖ₑ) (p.2 • p.1.val + t • perpUnit2 p.1.val)) < ⊤ :=
     (ae_lt_top (hT_meas.pow_const (2 : ℝ)) hfin.ne).mono fun p hp ↦ by
       by_contra htop; rw [not_lt, top_le_iff] at htop
       rw [htop, ENNReal.top_rpow_of_pos (by norm_num)] at hp; exact lt_irrefl ⊤ hp
@@ -356,9 +366,9 @@ theorem ae_integrable_radonDiskFun_line {f : EuclideanSpace ℝ (Fin 2) → ℝ}
   let indN : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞ := N.indicator 1
   have hindN : Measurable indN := measurable_const.indicator hN_meas
   have h_l : Measurable (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ↦
-      ∫⁻ t : ℝ, indN (p.2 • p.1.1 + t • perpUnit2 p.1.1)) :=
+      ∫⁻ t : ℝ, indN (p.2 • p.1.val + t • perpUnit2 p.1.val)) :=
     (hindN.comp measurable_planarSlicePoint).lintegral_prod_right'
-  have hz : ∫⁻ p, (∫⁻ t : ℝ, indN (p.2 • p.1.1 + t • perpUnit2 p.1.1)) ∂radonMeasure2 = 0 := by
+  have hz : ∫⁻ p, (∫⁻ t : ℝ, indN (p.2 • p.1.val + t • perpUnit2 p.1.val)) ∂radonMeasure2 = 0 := by
     rw [radonMeasure2_def, lintegral_prod _ h_l.aemeasurable]
     refine (lintegral_eq_zero_iff h_l.lintegral_prod_right').mpr (.of_forall fun ω ↦ ?_)
     have hm : Measurable (fun q : ℝ × ℝ ↦ indN (planarFrameEquiv ω q)) :=
@@ -368,21 +378,22 @@ theorem ae_integrable_radonDiskFun_line {f : EuclideanSpace ℝ (Fin 2) → ℝ}
       (measurePreserving_planarFrameEquiv ω).lintegral_comp_emb
         (planarFrameEquiv ω).measurableEmbedding indN, lintegral_indicator_one hN_meas, hN_zero]
   have h_ae_eq : ∀ᵐ p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ∂radonDiskMeasure,
-      (fun t : ℝ ↦ ((Metric.ball 0 1).indicator f) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) =ᵐ[volume]
-      fun t : ℝ ↦ ((Metric.ball 0 1).indicator f₀) (p.2 • p.1.1 + t • perpUnit2 p.1.1) :=
+      (fun t : ℝ ↦ ((Metric.ball 0 1).indicator f) (p.2 • p.1.val +
+          t • perpUnit2 p.1.val)) =ᵐ[volume]
+      fun t : ℝ ↦ ((Metric.ball 0 1).indicator f₀) (p.2 • p.1.val + t • perpUnit2 p.1.val) :=
     (ae_radonDiskMeasure_of_ae_radonMeasure2 ((lintegral_eq_zero_iff h_l).mp hz)).mono
       fun p hp ↦ ((lintegral_eq_zero_iff (hindN.comp (measurable_const.add
-        (measurable_id.smul_const (perpUnit2 p.1.1))))).mp hp).mono fun t ht ↦ by_contra
+        (measurable_id.smul_const (perpUnit2 p.1.val))))).mp hp).mono fun t ht ↦ by_contra
         fun hne ↦ by simp [indN, Set.indicator_of_mem (hN_sub hne)] at ht
   refine (h_ae_lt.and h_ae_eq).mono fun p ⟨hp_lt, hp_eq⟩ ↦ ?_
   have hsm : AEStronglyMeasurable (fun t : ℝ ↦
-      ((Metric.ball 0 1).indicator f₀) (p.2 • p.1.1 + t • perpUnit2 p.1.1)) volume :=
+      ((Metric.ball 0 1).indicator f₀) (p.2 • p.1.val + t • perpUnit2 p.1.val)) volume :=
     ((hf.aestronglyMeasurable.stronglyMeasurable_mk.indicator measurableSet_ball).comp_measurable
-      (measurable_const.add (measurable_id.smul_const (perpUnit2 p.1.1)))).aestronglyMeasurable
+      (measurable_const.add (measurable_id.smul_const (perpUnit2 p.1.val)))).aestronglyMeasurable
   have hp_lt' : (∫⁻ t : ℝ, ‖((Metric.ball 0 1).indicator f₀)
-      (p.2 • p.1.1 + t • perpUnit2 p.1.1)‖ₑ) < ⊤ :=
+      (p.2 • p.1.val + t • perpUnit2 p.1.val)‖ₑ) < ⊤ :=
     (lintegral_congr fun t ↦ by
-      by_cases hmem : p.2 • p.1.1 + t • perpUnit2 p.1.1 ∈
+      by_cases hmem : p.2 • p.1.val + t • perpUnit2 p.1.val ∈
           Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 <;> simp [hmem]).trans_lt hp_lt
   exact Integrable.congr ⟨hsm, hp_lt'⟩ hp_eq.symm
 
@@ -392,12 +403,12 @@ theorem radonDiskFun_eq_intervalIntegral (f : EuclideanSpace ℝ (Fin 2) → ℝ
     (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) {s : ℝ} (hs : s ∈ Set.Ioo (-1 : ℝ) 1) :
     radonDiskFun f ω s =
       ∫ t in (-Real.sqrt (1 - s ^ 2))..(Real.sqrt (1 - s ^ 2)),
-        f (s • ω.1 + t • perpUnit2 ω.1) := by
+        f (s • ω.val + t • perpUnit2 ω.val) := by
   have hs_abs : |s| ≤ 1 := abs_le.mpr ⟨hs.1.le, hs.2.le⟩
   rw [radonDiskFun_apply, realRadonTransform_apply]
-  have heq : (fun t : ℝ ↦ ((Metric.ball 0 1).indicator f) (s • ω.1 + t • perpUnit2 ω.1)) =
+  have heq : (fun t : ℝ ↦ ((Metric.ball 0 1).indicator f) (s • ω.val + t • perpUnit2 ω.val)) =
       (Set.Ioo (-Real.sqrt (1 - s ^ 2)) (Real.sqrt (1 - s ^ 2))).indicator
-        (fun t : ℝ ↦ f (s • ω.1 + t • perpUnit2 ω.1)) := by
+        (fun t : ℝ ↦ f (s • ω.val + t • perpUnit2 ω.val)) := by
     ext t; by_cases ht : t ∈ Set.Ioo (-Real.sqrt (1 - s ^ 2)) (Real.sqrt (1 - s ^ 2))
     · rw [Set.indicator_of_mem ((mem_ball_add_perpUnit2_iff_mem_Ioo ω hs_abs t).mpr ht),
         Set.indicator_of_mem ht]

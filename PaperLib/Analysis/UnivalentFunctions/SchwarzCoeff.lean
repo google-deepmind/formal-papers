@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -39,6 +41,11 @@ threshold-sharpness witnesses.
 - `Complex.norm_prokhorovSzynal_pow_three`,
   `Complex.exists_isSchwarzMap_prokhorovSzynal_gt_of_lt_threshold`: equality witness `ω(z) = z ^ 3`
   and threshold-violation witness `ω(z) = z * (z + 1 / 2) / (1 + z / 2)`.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *On a conjecture for the fifth coefficients for the class
+  ${\mathcal U}(\lambda)$*, arXiv:2011.08700 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,11 @@ building on `PaperLib.LinearAlgebra.StructuredTensor.Basic`.
   `PaperLib.CubicTensor.exists_isPermCongruent_ne_two`:
   `Fin 2` non-commutativity and non-triviality witnesses over arbitrary nontrivial commutative
   semirings.
+
+## References
+
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,14 +82,14 @@ private lemma consCast_zero {m n : ℕ} (hm : 1 ≤ m) (i : Fin n) (j : Fin (m -
     consCast hm i j ⟨0, hm⟩ = i := rfl
 
 private lemma consCast_succ {m n : ℕ} (hm : 1 ≤ m) (i : Fin n) (j : Fin (m - 1) → Fin n)
-    (r : Fin (m - 1)) (hr : r.1 + 1 < m) : consCast hm i j ⟨r.1 + 1, hr⟩ = j r := rfl
+    (r : Fin (m - 1)) (hr : r.val + 1 < m) : consCast hm i j ⟨r.val + 1, hr⟩ = j r := rfl
 
 private lemma consCast_eta {m n : ℕ} (hm : 1 ≤ m) (idx : Fin m → Fin n) :
-    consCast hm (idx ⟨0, hm⟩) (fun r : Fin (m - 1) ↦ idx ⟨r.1 + 1, by omega⟩) = idx := by
-  funext k; rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+    consCast hm (idx ⟨0, hm⟩) (fun r : Fin (m - 1) ↦ idx ⟨r.val + 1, by omega⟩) = idx := by
+  funext k; rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
   · rw [show k = ⟨0, hm⟩ from Fin.ext hk0, consCast_zero]
-  · let r : Fin (m - 1) := ⟨k.1 - 1, by omega⟩
-    rw [show k = ⟨r.1 + 1, by omega⟩ from Fin.ext (by dsimp [r]; omega), consCast_succ]
+  · let r : Fin (m - 1) := ⟨k.val - 1, by omega⟩
+    rw [show k = ⟨r.val + 1, by omega⟩ from Fin.ext (by dsimp [r]; omega), consCast_succ]
 
 private lemma consCast_const {m n : ℕ} (hm : 1 ≤ m) (i : Fin n) :
     consCast hm i (fun _ : Fin (m - 1) ↦ i) = fun _ : Fin m ↦ i := by
@@ -93,14 +98,14 @@ private lemma consCast_const {m n : ℕ} (hm : 1 ≤ m) (i : Fin n) :
 private def consCastEquiv {m n : ℕ} (hm : 1 ≤ m) :
     (Fin n × (Fin (m - 1) → Fin n)) ≃ (Fin m → Fin n) where
   toFun p := consCast hm p.1 p.2
-  invFun idx := (idx ⟨0, hm⟩, fun r ↦ idx ⟨r.1 + 1, by omega⟩)
+  invFun idx := (idx ⟨0, hm⟩, fun r ↦ idx ⟨r.val + 1, by omega⟩)
   left_inv _ := Prod.ext rfl (funext fun _ ↦ rfl)
   right_inv := consCast_eta hm
 
 private def blockIdx (a b : ℕ) (r : Fin a) (s : Fin b) : Fin (a * b) :=
-  ⟨r.1 * b + s.1, by
-    calc r.1 * b + s.1 < r.1 * b + b := by omega
-      _ = (r.1 + 1) * b := by ring
+  ⟨r.val * b + s.val, by
+    calc r.val * b + s.val < r.val * b + b := by omega
+      _ = (r.val + 1) * b := by ring
       _ ≤ a * b := Nat.mul_le_mul_right b r.isLt⟩
 
 private lemma blockIdx_eq_finProdFinEquiv {a b : ℕ} (r : Fin a) (s : Fin b) :
@@ -134,15 +139,15 @@ private lemma prod_blockIdx {a b : ℕ} {M : Type*} [CommMonoid M] (f : Fin (a *
 private lemma prod_erase_zero_consCast {m n : ℕ} {M : Type*} [CommMonoid M] (hm : 1 ≤ m)
     (i : Fin n) (j : Fin (m - 1) → Fin n) (f : Fin m → Fin n → M) :
     ∏ k ∈ Finset.univ.erase (⟨0, hm⟩ : Fin m), f k (consCast hm i j k) =
-      ∏ r : Fin (m - 1), f ⟨r.1 + 1, by omega⟩ (j r) := by
+      ∏ r : Fin (m - 1), f ⟨r.val + 1, by omega⟩ (j r) := by
   symm
-  refine Finset.prod_bij (fun r _ ↦ (⟨r.1 + 1, by omega⟩ : Fin m))
-    (fun r _ ↦ Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (Nat.succ_ne_zero r.1), Finset.mem_univ _⟩)
+  refine Finset.prod_bij (fun r _ ↦ (⟨r.val + 1, by omega⟩ : Fin m))
+    (fun r _ ↦ Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (Nat.succ_ne_zero r.val), Finset.mem_univ _⟩)
     (fun r₁ _ r₂ _ h ↦ Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega))
-    (fun k hk ↦ ⟨⟨k.1 - 1, by
-      have hk0 : k.1 ≠ 0 := fun e ↦ (Finset.mem_erase.mp hk).1 (Fin.ext e)
+    (fun k hk ↦ ⟨⟨k.val - 1, by
+      have hk0 : k.val ≠ 0 := fun e ↦ (Finset.mem_erase.mp hk).1 (Fin.ext e)
       omega⟩, Finset.mem_univ _, Fin.ext (by
-      have hk0 : k.1 ≠ 0 := fun e ↦ (Finset.mem_erase.mp hk).1 (Fin.ext e)
+      have hk0 : k.val ≠ 0 := fun e ↦ (Finset.mem_erase.mp hk).1 (Fin.ext e)
       dsimp; omega)⟩)
     (fun _ _ ↦ rfl)
 
@@ -533,9 +538,9 @@ tensor `B` of common dimension `n`, producing an order-`((m - 1) * (k - 1) + 1)`
     ∑ j : Fin (m - 1) → Fin n,
       A (Fin.cons (idx ⟨0, Nat.succ_pos _⟩) j ∘ Fin.cast (Nat.sub_add_cancel h.1).symm) *
         ∏ r : Fin (m - 1), B (Fin.cons (j r)
-          (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1,
-            Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.1 (k - 1)).symm ▸
-              Nat.add_lt_add_left s.isLt (r.1 * (k - 1)))
+          (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1,
+            Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.val (k - 1)).symm ▸
+              Nat.add_lt_add_left s.isLt (r.val * (k - 1)))
               (Nat.mul_le_mul_right (k - 1) r.isLt))⟩) ∘
           Fin.cast (Nat.sub_add_cancel h.2).symm)
   else 0
@@ -545,9 +550,9 @@ theorem genProd_def (A : CubicTensor m n R) (B : CubicTensor k n R) :
       ∑ j : Fin (m - 1) → Fin n,
         A (Fin.cons (idx ⟨0, Nat.succ_pos _⟩) j ∘ Fin.cast (Nat.sub_add_cancel h.1).symm) *
           ∏ r : Fin (m - 1), B (Fin.cons (j r)
-            (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1,
-              Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.1 (k - 1)).symm ▸
-                Nat.add_lt_add_left s.isLt (r.1 * (k - 1)))
+            (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1,
+              Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.val (k - 1)).symm ▸
+                Nat.add_lt_add_left s.isLt (r.val * (k - 1)))
                 (Nat.mul_le_mul_right (k - 1) r.isLt))⟩) ∘
             Fin.cast (Nat.sub_add_cancel h.2).symm)
     else 0 := rfl
@@ -558,9 +563,9 @@ theorem genProd_def (A : CubicTensor m n R) (B : CubicTensor k n R) :
       ∑ j : Fin (m - 1) → Fin n,
         A (Fin.cons (idx ⟨0, Nat.succ_pos _⟩) j ∘ Fin.cast (Nat.sub_add_cancel h.1).symm) *
           ∏ r : Fin (m - 1), B (Fin.cons (j r)
-            (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1,
-              Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.1 (k - 1)).symm ▸
-                Nat.add_lt_add_left s.isLt (r.1 * (k - 1)))
+            (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1,
+              Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.val (k - 1)).symm ▸
+                Nat.add_lt_add_left s.isLt (r.val * (k - 1)))
                 (Nat.mul_le_mul_right (k - 1) r.isLt))⟩) ∘
             Fin.cast (Nat.sub_add_cancel h.2).symm)
     else 0 := rfl
@@ -571,9 +576,9 @@ theorem genProd_apply_of_pos (hm : 1 ≤ m) (hk : 1 ≤ k) (A : CubicTensor m n 
     genProd A B idx = ∑ j : Fin (m - 1) → Fin n,
       A (Fin.cons (idx ⟨0, Nat.succ_pos _⟩) j ∘ Fin.cast (Nat.sub_add_cancel hm).symm) *
         ∏ r : Fin (m - 1), B (Fin.cons (j r)
-          (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1,
-            Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.1 (k - 1)).symm ▸
-              Nat.add_lt_add_left s.isLt (r.1 * (k - 1)))
+          (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1,
+            Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.val (k - 1)).symm ▸
+              Nat.add_lt_add_left s.isLt (r.val * (k - 1)))
               (Nat.mul_le_mul_right (k - 1) r.isLt))⟩) ∘
           Fin.cast (Nat.sub_add_cancel hk).symm) := by
   simp only [genProd_apply, hm, hk, and_self, ↓reduceDIte]
@@ -592,26 +597,28 @@ private lemma ofMatrix_genProd_apply (hm : 1 ≤ m) (Q : Matrix (Fin n) (Fin n) 
     (A : CubicTensor m n R) (idx : Fin m → Fin n) :
     castOrder (by omega) (genProd (ofMatrix Q) A) idx =
       ∑ j₀ : Fin n, Q (idx ⟨0, hm⟩) j₀ *
-        A (consCast hm j₀ (fun s : Fin (m - 1) ↦ idx ⟨s.1 + 1, by omega⟩)) := by
+        A (consCast hm j₀ (fun s : Fin (m - 1) ↦ idx ⟨s.val + 1, by omega⟩)) := by
   rw [castOrder_apply, genProd_apply_of_pos (by decide) hm,
     ← Equiv.sum_comp (Equiv.funUnique (Fin 1) (Fin n)).symm]
   refine Finset.sum_congr rfl fun j₀ _ ↦ ?_
   rw [Fin.prod_univ_one]
   simp only [Equiv.funUnique_symm_apply, ofMatrix_apply, Function.comp_apply]
   refine congrArg₂ (· * ·) rfl (congrArg A ?_)
-  change (Fin.cons j₀ (fun s : Fin (m - 1) ↦ idx (Fin.cast _ ⟨0 * (m - 1) + s.1 + 1, _⟩)) ∘
-      Fin.cast _) = consCast hm j₀ (fun s : Fin (m - 1) ↦ idx ⟨s.1 + 1, by omega⟩)
+  change (Fin.cons j₀ (fun s : Fin (m - 1) ↦ idx (Fin.cast _ ⟨0 * (m - 1) + s.val + 1, _⟩)) ∘
+      Fin.cast _) = consCast hm j₀ (fun s : Fin (m - 1) ↦ idx ⟨s.val + 1, by omega⟩)
   unfold consCast; congr 1; congr 1; funext s; exact congrArg idx (Fin.ext (by simp))
 
 private lemma genProd_ofMatrix_apply (hm : 1 ≤ m) (A : CubicTensor m n R)
     (M : Matrix (Fin n) (Fin n) R) (idx : Fin m → Fin n) :
     castOrder (by omega) (genProd A (ofMatrix M)) idx =
       ∑ j : Fin (m - 1) → Fin n,
-        A (consCast hm (idx ⟨0, hm⟩) j) * ∏ r : Fin (m - 1), M (j r) (idx ⟨r.1 + 1, by omega⟩) := by
+        A (consCast hm (idx ⟨0, hm⟩) j) * ∏ r : Fin (m - 1), M (j r) (idx ⟨r.val +
+          1, by omega⟩) := by
   rw [castOrder_apply, genProd_apply_of_pos hm (by decide)]
   refine Finset.sum_congr rfl fun j _ ↦ congrArg₂ (· * ·) rfl (Finset.prod_congr rfl fun r _ ↦ ?_)
   simp only [ofMatrix_apply, Function.comp_apply]
-  change M (j r) (idx (Fin.cast _ ⟨r.1 * (2 - 1) + 0 + 1, _⟩)) = M (j r) (idx ⟨r.1 + 1, by omega⟩)
+  change M (j r) (idx (Fin.cast _ ⟨r.val * (2 - 1) + 0 + 1, _⟩)) =
+    M (j r) (idx ⟨r.val + 1, by omega⟩)
   exact congrArg (M (j r)) (congrArg idx (Fin.ext (by simp)))
 
 /-- On order-2 tensors corresponding to `n × n` matrices, `genProd` coincides with standard matrix
@@ -627,7 +634,7 @@ theorem genProd_ofMatrix_ofMatrix (M N : Matrix (Fin n) (Fin n) R) :
 theorem genProd_identity_two (hm : 1 ≤ m) (A : CubicTensor m n R) :
     castOrder (by omega) (genProd A (identity 2 n)) = A := by
   funext idx; rw [← ofMatrix_one, genProd_ofMatrix_apply hm]
-  let j₀ : Fin (m - 1) → Fin n := fun r ↦ idx ⟨r.1 + 1, by omega⟩
+  let j₀ : Fin (m - 1) → Fin n := fun r ↦ idx ⟨r.val + 1, by omega⟩
   rw [Finset.sum_eq_single j₀]
   · simp only [j₀, Matrix.one_apply, ↓reduceIte, Finset.prod_const_one, mul_one, consCast_eta]
   · intro j _ hjne
@@ -651,40 +658,40 @@ theorem diagonal_genProd_identity (hm : 1 ≤ m) (hk : 1 ≤ k) (d : Fin n → R
   funext idx; rw [genProd_apply_of_pos hm hk]
   let i₀ := idx ⟨0, Nat.succ_pos _⟩
   have hlt (r : Fin (m - 1)) (s : Fin (k - 1)) :
-      r.1 * (k - 1) + s.1 + 1 < (m - 1) * (k - 1) + 1 :=
-    Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.1 (k - 1)).symm ▸
-      Nat.add_lt_add_left s.isLt (r.1 * (k - 1))) (Nat.mul_le_mul_right (k - 1) r.isLt))
+      r.val * (k - 1) + s.val + 1 < (m - 1) * (k - 1) + 1 :=
+    Nat.succ_lt_succ (lt_of_lt_of_le ((Nat.succ_mul r.val (k - 1)).symm ▸
+      Nat.add_lt_add_left s.isLt (r.val * (k - 1))) (Nat.mul_le_mul_right (k - 1) r.isLt))
   rw [Finset.sum_eq_single (fun _ : Fin (m - 1) ↦ i₀)]
   · change diagonal d (consCast hm i₀ (fun _ ↦ i₀)) *
         ∏ r : Fin (m - 1), identity k n (consCast hk i₀
-          (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1, hlt r s⟩)) = diagonal d idx
+          (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1, hlt r s⟩)) = diagonal d idx
     rw [consCast_const hm i₀, diagonal_apply_const hm d i₀, diagonal_apply]
     simp only [Nat.succ_pos _, ↓reduceDIte]
     split_ifs with hall
     · have hprod : ∀ r ∈ (Finset.univ : Finset (Fin (m - 1))),
           (identity k n : CubicTensor k n R) (consCast hk i₀
-            (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1, hlt r s⟩)) = 1 := by
+            (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1, hlt r s⟩)) = 1 := by
         intro r _
         have hconst : consCast hk i₀
-            (fun s : Fin (k - 1) ↦ idx ⟨r.1 * (k - 1) + s.1 + 1, hlt r s⟩) =
+            (fun s : Fin (k - 1) ↦ idx ⟨r.val * (k - 1) + s.val + 1, hlt r s⟩) =
             fun _ : Fin k ↦ i₀ := by
           rw [← consCast_const hk i₀]; congr 1; funext s; exact hall _
         rw [hconst, identity_apply_const hk]
       rw [Finset.prod_eq_one hprod, mul_one]
     · push Not at hall; rcases hall with ⟨t, ht⟩
-      have ht0 : t.1 ≠ 0 := fun e ↦ ht (congrArg idx (Fin.ext e))
-      let u : Fin ((m - 1) * (k - 1)) := ⟨t.1 - 1, by omega⟩
+      have ht0 : t.val ≠ 0 := fun e ↦ ht (congrArg idx (Fin.ext e))
+      let u : Fin ((m - 1) * (k - 1)) := ⟨t.val - 1, by omega⟩
       let rs := (blockIdxEquiv (m - 1) (k - 1)).symm u
       have hu : blockIdx (m - 1) (k - 1) rs.1 rs.2 = u :=
         (blockIdxEquiv (m - 1) (k - 1)).apply_symm_apply u
-      have hval : rs.1.1 * (k - 1) + rs.2.1 + 1 = t.1 := by
+      have hval : rs.1.val * (k - 1) + rs.2.val + 1 = t.val := by
         have hv := congrArg Fin.val hu; dsimp [blockIdx, u] at hv; omega
       have hku : 1 < k := by
         by_contra hle; have hk1 : k - 1 = 0 := by omega
-        exact Nat.not_lt_zero rs.2.1 (hk1 ▸ rs.2.isLt)
+        exact Nat.not_lt_zero rs.2.val (hk1 ▸ rs.2.isLt)
       have hzero : (identity k n : CubicTensor k n R) (consCast hk i₀
-          (fun s : Fin (k - 1) ↦ idx ⟨rs.1.1 * (k - 1) + s.1 + 1, hlt rs.1 s⟩)) = 0 := by
-        refine identity_apply_of_ne (j := ⟨0, hk⟩) (k := ⟨rs.2.1 + 1, by omega⟩) ?_
+          (fun s : Fin (k - 1) ↦ idx ⟨rs.1.val * (k - 1) + s.val + 1, hlt rs.1 s⟩)) = 0 := by
+        refine identity_apply_of_ne (j := ⟨0, hk⟩) (k := ⟨rs.2.val + 1, by omega⟩) ?_
         rw [consCast_zero, consCast_succ]
         exact fun heq ↦ ht ((congrArg idx (Fin.ext hval.symm)).trans heq.symm)
       rw [Finset.prod_eq_zero (Finset.mem_univ rs.1) hzero, mul_zero]
@@ -692,7 +699,7 @@ theorem diagonal_genProd_identity (hm : 1 ≤ m) (hk : 1 ≤ k) (d : Fin n → R
     have ⟨r, hr⟩ : ∃ r : Fin (m - 1), j r ≠ i₀ := by
       by_contra hall; push Not at hall; exact hjne (funext hall)
     have hzero : diagonal (m := m) d (consCast hm i₀ j) = 0 := by
-      refine diagonal_apply_of_ne d (j := ⟨r.1 + 1, by omega⟩) (k := ⟨0, hm⟩) ?_
+      refine diagonal_apply_of_ne d (j := ⟨r.val + 1, by omega⟩) (k := ⟨0, hm⟩) ?_
       rw [consCast_succ, consCast_zero]; exact hr
     change diagonal (m := m) d (consCast hm i₀ j) * _ = 0
     rw [hzero, zero_mul]
@@ -706,20 +713,20 @@ theorem identity_genProd_identity (hm : 1 ≤ m) (hk : 1 ≤ k) :
   diagonal_genProd_identity hm hk (fun _ ↦ 1)
 
 private lemma assoc_idx_lt₁ {m' k' l' : ℕ} (u : Fin (m' * k')) (t : Fin l') :
-    u.1 * l' + t.1 + 1 < m' * (k' * l') + 1 := by
-  calc u.1 * l' + t.1 + 1 ≤ u.1 * l' + l' := by omega
-    _ = (u.1 + 1) * l' := by ring
+    u.val * l' + t.val + 1 < m' * (k' * l') + 1 := by
+  calc u.val * l' + t.val + 1 ≤ u.val * l' + l' := by omega
+    _ = (u.val + 1) * l' := by ring
     _ ≤ (m' * k') * l' := Nat.mul_le_mul_right l' u.isLt
     _ = m' * (k' * l') := by ring
     _ < m' * (k' * l') + 1 := Nat.lt_succ_self _
 
 private lemma assoc_idx_lt₂ {m' k' l' : ℕ} (r : Fin m') (s : Fin k') (t : Fin l') :
-    r.1 * (k' * l') + (s.1 * l' + t.1) + 1 < m' * (k' * l') + 1 := by
-  calc r.1 * (k' * l') + (s.1 * l' + t.1) + 1
-      ≤ r.1 * (k' * l') + (s.1 * l' + l') := by omega
-    _ = r.1 * (k' * l') + (s.1 + 1) * l' := by ring
-    _ ≤ r.1 * (k' * l') + k' * l' := Nat.add_le_add_left (Nat.mul_le_mul_right l' s.isLt) _
-    _ = (r.1 + 1) * (k' * l') := by ring
+    r.val * (k' * l') + (s.val * l' + t.val) + 1 < m' * (k' * l') + 1 := by
+  calc r.val * (k' * l') + (s.val * l' + t.val) + 1
+      ≤ r.val * (k' * l') + (s.val * l' + l') := by omega
+    _ = r.val * (k' * l') + (s.val + 1) * l' := by ring
+    _ ≤ r.val * (k' * l') + k' * l' := Nat.add_le_add_left (Nat.mul_le_mul_right l' s.isLt) _
+    _ = (r.val + 1) * (k' * l') := by ring
     _ ≤ m' * (k' * l') := Nat.mul_le_mul_right (k' * l') r.isLt
     _ < m' * (k' * l') + 1 := Nat.lt_succ_self _
 
@@ -742,7 +749,7 @@ theorem genProd_assoc (hm : 1 ≤ m) (hk : 1 ≤ k) (hl : 1 ≤ l)
   change (∑ p : Fin (m' * k') → Fin n,
       genProd A B (Fin.cons i₀ p ∘ Fin.cast rfl) *
         ∏ u : Fin (m' * k'), C (consCast hl (p u)
-          (fun t : Fin l' ↦ idx ⟨u.1 * l' + t.1 + 1, assoc_idx_lt₁ u t⟩))) = _
+          (fun t : Fin l' ↦ idx ⟨u.val * l' + t.val + 1, assoc_idx_lt₁ u t⟩))) = _
   simp_rw [hlhs_step, Finset.sum_mul]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp_rw [mul_assoc, ← Finset.mul_sum]; congr 1
@@ -751,10 +758,10 @@ theorem genProd_assoc (hm : 1 ≤ m) (hk : 1 ≤ k) (hl : 1 ≤ l)
       (∏ r : Fin m', B (consCast hk (j r)
         (fun s : Fin k' ↦ (blockFunEquiv m' k' (Fin n)).symm q (blockIdx m' k' r s)))) *
         (∏ u : Fin (m' * k'), C (consCast hl ((blockFunEquiv m' k' (Fin n)).symm q u)
-          (fun t : Fin l' ↦ idx ⟨u.1 * l' + t.1 + 1, assoc_idx_lt₁ u t⟩))) =
+          (fun t : Fin l' ↦ idx ⟨u.val * l' + t.val + 1, assoc_idx_lt₁ u t⟩))) =
       ∏ r : Fin m', (B (consCast hk (j r) (q r)) *
         ∏ s : Fin k', C (consCast hl (q r s)
-          (fun t : Fin l' ↦ idx ⟨r.1 * (k' * l') + (s.1 * l' + t.1) + 1,
+          (fun t : Fin l' ↦ idx ⟨r.val * (k' * l') + (s.val * l' + t.val) + 1,
             assoc_idx_lt₂ r s t⟩))) := by
     rw [Finset.prod_mul_distrib]; refine congrArg₂ (· * ·) ?_ ?_
     · refine Finset.prod_congr rfl fun r _ ↦ congrArg B ?_
@@ -772,7 +779,7 @@ theorem genProd_assoc (hm : 1 ≤ m) (hk : 1 ≤ k) (hl : 1 ≤ l)
       ∏ r : Fin m', ∑ qr : Fin k' → Fin n, _ by
     simpa [Fintype.piFinset_univ] using (Fintype.prod_sum fun (r : Fin m') (qr : Fin k' → Fin n) ↦
       B (consCast hk (j r) qr) * ∏ s : Fin k', C (consCast hl (qr s)
-        (fun t : Fin l' ↦ idx ⟨r.1 * (k' * l') + (s.1 * l' + t.1) + 1,
+        (fun t : Fin l' ↦ idx ⟨r.val * (k' * l') + (s.val * l' + t.val) + 1,
           assoc_idx_lt₂ r s t⟩))).symm]
   refine Finset.prod_congr rfl fun r _ ↦ ?_
   rw [genProd_apply_of_pos hk hl]
@@ -913,7 +920,7 @@ theorem sliceHomogPoly_diagonal (hm : 1 ≤ m) (d : Fin n → R) (i : Fin n) :
     have ⟨r, hr⟩ : ∃ r : Fin (m - 1), j r ≠ i := by
       by_contra hall; push Not at hall; exact hjne (funext hall)
     have hzero : diagonal (m := m) d (consCast hm i j) = 0 := by
-      refine diagonal_apply_of_ne d (j := ⟨r.1 + 1, by omega⟩) (k := ⟨0, hm⟩) ?_
+      refine diagonal_apply_of_ne d (j := ⟨r.val + 1, by omega⟩) (k := ⟨0, hm⟩) ?_
       rw [consCast_succ, consCast_zero]; exact hr
     change MvPolynomial.C (diagonal (m := m) d (consCast hm i j)) * _ = 0
     rw [hzero, map_zero, zero_mul]
@@ -940,7 +947,7 @@ theorem coeff_sliceHomogPoly_two (A : CubicTensor 2 n R) (i j : Fin n) :
   rw [hpoly, toMatrix_apply, MvPolynomial.coeff_sum]
   simp_rw [MvPolynomial.coeff_monomial,
     (Finsupp.single_left_injective (one_ne_zero : (1 : ℕ) ≠ 0)).eq_iff]
-  rw [Finset.sum_ite_eq' Finset.univ j]; simp
+  rw [Finset.sum_ite_eq Finset.univ j]; simp
 
 end SliceHomogPoly
 
@@ -965,7 +972,7 @@ theorem allModeMatrixProd_eq_genProd (hm : 1 ≤ m) (A : CubicTensor m n R)
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun j₀ _ ↦ ?_
   simp only [consCastEquiv, Equiv.coe_fn_mk, consCast_zero]
   have hhead : consCast hm j₀
-      (fun s : Fin (m - 1) ↦ consCast hm (idx ⟨0, hm⟩) j ⟨s.1 + 1, by omega⟩) =
+      (fun s : Fin (m - 1) ↦ consCast hm (idx ⟨0, hm⟩) j ⟨s.val + 1, by omega⟩) =
       consCast hm j₀ j := rfl
   rw [hhead, ← Finset.mul_prod_erase Finset.univ (fun k ↦ Q (idx k) (consCast hm j₀ j k))
     (Finset.mem_univ ⟨0, hm⟩), consCast_zero,

@@ -52,6 +52,12 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `C^r([-1, 1])` rate `O(m ^ (-r))` (`Polynomial.exists_unitJacksonOp_error_bound`).
 * `Polynomial.exists_poly_approx_Icc_of_contDiffOn`: intrinsic univariate Jackson theorem on any
   nondegenerate compact interval `[a, b]`.
+
+## References
+
+* Gilles Bareilles, Johannes Aspman, Jiri Nemecek, Jakub Marecek, *Piecewise Polynomial
+  Regression of Tame Functions via Integer Programming*, arXiv:2311.13544 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,9 +86,9 @@ theorem unitNodes_def (r : ℕ) :
 /-- Every node `unitNodes r k` lies in `[-1, 1]`. -/
 theorem unitNodes_mem_Icc (r : ℕ) (k : Fin r) :
     unitNodes r k ∈ Set.Icc (-1 : ℝ) 1 := by
-  have hr_pos : (0 : ℝ) < r := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le k.1) k.2
-  have hk_lt : (k : ℝ) < r := by exact_mod_cast k.2
-  have hdiv_nonneg : 0 ≤ (k : ℝ) / (r : ℝ) := div_nonneg (Nat.cast_nonneg k.1) hr_pos.le
+  have hr_pos : (0 : ℝ) < r := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le k.val) k.isLt
+  have hk_lt : (k : ℝ) < r := by exact_mod_cast k.isLt
+  have hdiv_nonneg : 0 ≤ (k : ℝ) / (r : ℝ) := div_nonneg (Nat.cast_nonneg k.val) hr_pos.le
   have hdiv_le : (k : ℝ) / (r : ℝ) ≤ 1 := (div_le_one hr_pos).mpr hk_lt.le
   dsimp only [unitNodes]
   exact ⟨by linarith, by linarith⟩
@@ -90,7 +96,7 @@ theorem unitNodes_mem_Icc (r : ℕ) (k : Fin r) :
 /-- `unitNodes r` is strictly increasing on `Fin r`. -/
 theorem strictMono_unitNodes (r : ℕ) : StrictMono (unitNodes r) := by
   intro i j hij
-  have hr_pos : (0 : ℝ) < r := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le j.1) j.2
+  have hr_pos : (0 : ℝ) < r := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le j.val) j.isLt
   have hij' : (i : ℝ) < (j : ℝ) := by exact_mod_cast hij
   dsimp only [unitNodes]
   linarith [div_lt_div_of_pos_right hij' hr_pos]
@@ -102,7 +108,7 @@ theorem injOn_unitNodes (r : ℕ) :
 
 /-- Restriction of a real polynomial to a continuous function on `[-1, 1]`. -/
 def evalOnUnitIcc : Polynomial ℝ →ₗ[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ) where
-  toFun p := (⟨fun t ↦ p.eval t.1, p.continuous.comp continuous_subtype_val⟩ :
+  toFun p := (⟨fun t ↦ p.eval t.val, p.continuous.comp continuous_subtypeVal⟩ :
     C(Set.Icc (-1 : ℝ) 1, ℝ))
   map_add' p q := by ext t; simp
   map_smul' c p := by ext t; simp
@@ -110,14 +116,14 @@ def evalOnUnitIcc : Polynomial ℝ →ₗ[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ) wher
 /-- Definitional equation for `Polynomial.evalOnUnitIcc`. -/
 theorem evalOnUnitIcc_def :
     evalOnUnitIcc =
-      (⟨⟨fun p ↦ (⟨fun t ↦ p.eval t.1, p.continuous.comp continuous_subtype_val⟩ :
+      (⟨⟨fun p ↦ (⟨fun t ↦ p.eval t.val, p.continuous.comp continuous_subtypeVal⟩ :
           C(Set.Icc (-1 : ℝ) 1, ℝ)), fun _ _ ↦ by ext; simp⟩,
         fun _ _ ↦ by ext; simp⟩ :
         Polynomial ℝ →ₗ[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ)) := by rfl
 
 /-- Pointwise evaluation of `Polynomial.evalOnUnitIcc`. -/
 @[simp, grind =] theorem evalOnUnitIcc_apply (p : Polynomial ℝ) (t : Set.Icc (-1 : ℝ) 1) :
-    evalOnUnitIcc p t = p.eval t.1 := by rfl
+    evalOnUnitIcc p t = p.eval t.val := by rfl
 
 /-- Any polynomial of natural degree at most `m` bounded in absolute value by `M` on `[-1, 1]`
 has every coefficient bounded by `C * M` for a constant `C > 0` depending only on `m`. -/
@@ -250,7 +256,7 @@ private lemma iteratedDerivWithin_poly_eq_zero {r : ℕ} {p : Polynomial ℝ}
 private lemma rolle_iteratedDerivWithin_zeros {r : ℕ} {g : ℝ → ℝ}
     (hg : ContDiffOn ℝ r g (Set.Icc (-1 : ℝ) 1)) :
     let gC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-      ⟨fun t ↦ g t.1, hg.continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+      ⟨fun t ↦ g t.val, hg.continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
     let h : ℝ → ℝ := fun t ↦ g t - (unitLagrangeOp r gC).eval t
     ∀ k : ℕ, k < r → ∃ z : Fin (r - k) → ℝ, StrictMono z ∧
       (∀ i, z i ∈ Set.Icc (-1 : ℝ) 1) ∧
@@ -273,12 +279,12 @@ private lemma rolle_iteratedDerivWithin_zeros {r : ℕ} {g : ℝ → ℝ}
         (Set.Icc (-1 : ℝ) 1) :=
       hh_cd.continuousOn_iteratedDerivWithin (by exact_mod_cast (Nat.lt_of_succ_lt hk).le) hI
     have hstep : ∀ i : Fin (r - (k + 1)), ∃ w : ℝ,
-        w ∈ Set.Ioo (z ⟨i.1, by omega⟩) (z ⟨i.1 + 1, by omega⟩) ∧
+        w ∈ Set.Ioo (z ⟨i.val, by omega⟩) (z ⟨i.val + 1, by omega⟩) ∧
         iteratedDerivWithin (k + 1) h (Set.Icc (-1 : ℝ) 1) w = 0 := by
       intro i
-      let a₀ := z ⟨i.1, by omega⟩
-      let b₀ := z ⟨i.1 + 1, by omega⟩
-      have hab : a₀ < b₀ := hz_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+      let a₀ := z ⟨i.val, by omega⟩
+      let b₀ := z ⟨i.val + 1, by omega⟩
+      have hab : a₀ < b₀ := hz_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
       have hsub : Set.Icc a₀ b₀ ⊆ Set.Icc (-1 : ℝ) 1 :=
         Set.Icc_subset_Icc (hz_mem _).1 (hz_mem _).2
       refine exists_hasDerivAt_eq_zero hab (hcont.mono hsub)
@@ -292,7 +298,7 @@ private lemma rolle_iteratedDerivWithin_zeros {r : ℕ} {g : ℝ → ℝ}
       exact hd
     choose w hw_mem hw_zero using hstep
     refine ⟨w, fun i j hij ↦ ?_, fun i ↦ ?_, hw_zero⟩
-    · have hi1_le : (⟨i.1 + 1, by omega⟩ : Fin (r - k)) ≤ ⟨j.1, by omega⟩ :=
+    · have hi1_le : (⟨i.val + 1, by omega⟩ : Fin (r - k)) ≤ ⟨j.val, by omega⟩ :=
         Fin.mk_le_mk.mpr (Nat.succ_le_of_lt hij)
       exact lt_trans (hw_mem i).2 ((hz_mono.monotone hi1_le).trans_lt (hw_mem j).1)
     · exact Set.Icc_subset_Icc (hz_mem _).1 (hz_mem _).2 (Set.Ioo_subset_Icc_self (hw_mem i))
@@ -301,7 +307,7 @@ private lemma abs_iteratedDerivWithin_sub_unitLagrangeOp_le {r : ℕ} (hr : 1 �
     (hg : ContDiffOn ℝ r g (Set.Icc (-1 : ℝ) 1)) {B : ℝ}
     (hB : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDerivWithin r g (Set.Icc (-1 : ℝ) 1) t| ≤ B) :
     let gC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-      ⟨fun t ↦ g t.1, hg.continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+      ⟨fun t ↦ g t.val, hg.continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
     let h : ℝ → ℝ := fun t ↦ g t - (unitLagrangeOp r gC).eval t
     ∀ j : ℕ, j ≤ r → ∀ t ∈ Set.Icc (-1 : ℝ) 1,
       |iteratedDerivWithin (r - j) h (Set.Icc (-1 : ℝ) 1) t| ≤ (2 : ℝ) ^ j * B := by
@@ -627,7 +633,7 @@ private def genJacksonLinear (m r p : ℕ) :
   toFun f := AddCircle.genJacksonOp (T := 2 * Real.pi) m r p f
   map_add' f₁ f₂ := by
     ext x
-    simp only [ContinuousMap.add_apply, AddCircle.genJacksonOp_apply]
+    simp only [add_apply, AddCircle.genJacksonOp_apply]
     rw [← integral_add
       ((by fun_prop : Continuous fun u ↦ _).integrable_of_hasCompactSupport (.of_compactSpace _))
       ((by fun_prop : Continuous fun u ↦ _).integrable_of_hasCompactSupport (.of_compactSpace _))]
@@ -637,7 +643,7 @@ private def genJacksonLinear (m r p : ℕ) :
     congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   map_smul' c f := by
     ext x
-    simp only [RingHom.id_apply, ContinuousMap.smul_apply, Complex.real_smul,
+    simp only [RingHom.id_apply, smul_apply, Complex.real_smul,
       AddCircle.genJacksonOp_apply]
     rw [← Complex.real_smul, ← integral_smul]
     refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
@@ -648,28 +654,28 @@ private def genJacksonLinear (m r p : ℕ) :
 
 private def chebExtract (N : ℕ) : C(AddCircle (2 * Real.pi), ℂ) →ₗ[ℝ] Polynomial ℝ where
   toFun Q := ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-    Polynomial.C (fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re * Polynomial.Chebyshev.T ℝ k
+    Polynomial.C (AddCircle.fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re * Polynomial.Chebyshev.T ℝ k
   map_add' Q₁ Q₂ := by
-    simp only [ContinuousMap.coe_add, ← Finset.sum_add_distrib]
+    simp only [FunLike.coe_add, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hadd := congr_fun (fourierCoeff.add (T := 2 * Real.pi)
+    have hadd := congr_fun (AddCircle.fourierCoeff_add (T := 2 * Real.pi)
       (Q₁.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
       (Q₂.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))) k
-    change Polynomial.C (fourierCoeff (⇑Q₁ + ⇑Q₂) k).re * _ = _
+    change Polynomial.C (AddCircle.fourierCoeff (⇑Q₁ + ⇑Q₂) k).re * _ = _
     rw [hadd, Pi.add_apply, Complex.add_re, map_add, add_mul]
   map_smul' c Q := by
-    simp only [RingHom.id_apply, ContinuousMap.coe_smul, Finset.smul_sum]
+    simp only [RingHom.id_apply, FunLike.coe_smul, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hsm : ((c • ⇑Q) : AddCircle (2 * Real.pi) → ℂ) = (c : ℂ) • ⇑Q := by
       ext u; simp [Complex.real_smul]
-    change Polynomial.C (fourierCoeff (T := 2 * Real.pi) (c • ⇑Q) k).re * _ = _
-    rw [hsm, fourierCoeff.const_smul, smul_eq_mul, Complex.mul_re, Complex.ofReal_re,
+    change Polynomial.C (AddCircle.fourierCoeff (T := 2 * Real.pi) (c • ⇑Q) k).re * _ = _
+    rw [hsm, AddCircle.fourierCoeff_const_smul, smul_eq_mul, Complex.mul_re, Complex.ofReal_re,
       Complex.ofReal_im, zero_mul, sub_zero, map_mul, mul_assoc, ← Polynomial.smul_eq_C_mul]
 
 private lemma natDegree_chebExtract_le (N : ℕ) (Q : C(AddCircle (2 * Real.pi), ℂ)) :
     (chebExtract N Q).natDegree ≤ N := by
   change (∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-    Polynomial.C (fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re *
+    Polynomial.C (AddCircle.fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re *
       Polynomial.Chebyshev.T ℝ k).natDegree ≤ N
   refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun k hk ↦ ?_)
   refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
@@ -682,38 +688,39 @@ private lemma eval_chebExtract_cos {N : ℕ} {Q : C(AddCircle (2 * Real.pi), ℂ
     (chebExtract N Q).eval (Real.cos θ) = (Q (θ : AddCircle (2 * Real.pi))).re := by
   set b := AddCircle.trigPolyBasis (T := 2 * Real.pi) N
   set c := b.repr ⟨Q, hQ⟩
-  have hsum : Q = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • fourier (T := 2 * Real.pi) k.1 := by
+  have hsum : Q = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • AddCircle.fourier (T :=
+      2 * Real.pi) k.val := by
     simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, AddCircle.coe_trigPolyBasis, b, c]
       using congrArg Subtype.val (b.sum_repr ⟨Q, hQ⟩).symm
   have hrhs : (Q (θ : AddCircle (2 * Real.pi))).re = ∑ k : Finset.Icc (-(N : ℤ)) N,
-      (fourierCoeff (T := 2 * Real.pi) Q k.1).re *
-        (Polynomial.Chebyshev.T ℝ k.1).eval (Real.cos θ) := by
+      (AddCircle.fourierCoeff (T := 2 * Real.pi) Q k.val).re *
+        (Polynomial.Chebyshev.T ℝ k.val).eval (Real.cos θ) := by
     conv_lhs => rw [show Q (θ : AddCircle (2 * Real.pi)) = ((1 / 2 : ℝ) : ℂ) *
       (Q (θ : AddCircle (2 * Real.pi)) + Q (-(θ : AddCircle (2 * Real.pi)))) by
       rw [heven]; push_cast; ring, ← AddCircle.coe_neg, hsum]
-    simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, ← Finset.sum_add_distrib, Finset.mul_sum, Complex.re_sum,
       Polynomial.Chebyshev.T_real_cos]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hck : fourierCoeff (T := 2 * Real.pi) (⇑Q) k.1 = c k :=
+    have hck : AddCircle.fourierCoeff (T := 2 * Real.pi) (⇑Q) k.val = c k :=
       (AddCircle.trigPolyBasis_repr_apply (T := 2 * Real.pi) N ⟨Q, hQ⟩ k).symm
-    rw [hck, fourier_coe_apply, fourier_coe_apply]
-    set z : ℂ := ((k.1 : ℝ) * θ : ℂ)
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * (k.1 : ℂ) * (θ : ℂ) / (2 * Real.pi : ℝ) =
+    rw [hck, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
+    set z : ℂ := ((k.val : ℝ) * θ : ℂ)
+    rw [show 2 * (Real.pi : ℂ) * Complex.I * (k.val : ℂ) * (θ : ℂ) / (2 * Real.pi : ℝ) =
           z * Complex.I by
         dsimp only [z]; push_cast; field_simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero],
-      show 2 * (Real.pi : ℂ) * Complex.I * (k.1 : ℂ) * ((-θ : ℝ) : ℂ) / (2 * Real.pi : ℝ) =
+      show 2 * (Real.pi : ℂ) * Complex.I * (k.val : ℂ) * ((-θ : ℝ) : ℂ) / (2 * Real.pi : ℝ) =
           -(z * Complex.I) by
         dsimp only [z]; push_cast; field_simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero],
       show c k * Complex.exp (z * Complex.I) + c k * Complex.exp (-(z * Complex.I)) =
           c k * (2 * Complex.cos z) by rw [Complex.cos]; field_simp,
-      show Complex.cos z = (Real.cos ((k.1 : ℝ) * θ) : ℂ) by
+      show Complex.cos z = (Real.cos ((k.val : ℝ) * θ) : ℂ) by
         rw [Complex.ofReal_cos]; congr 1; dsimp only [z]; push_cast; rfl,
-      show (((1 / 2 : ℝ) : ℂ) * (c k * (2 * (Real.cos ((k.1 : ℝ) * θ) : ℂ)))) =
-          c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) by push_cast; ring,
+      show (((1 / 2 : ℝ) : ℂ) * (c k * (2 * (Real.cos ((k.val : ℝ) * θ) : ℂ)))) =
+          c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) by push_cast; ring,
       Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
   change (∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-    Polynomial.C (fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re *
+    Polynomial.C (AddCircle.fourierCoeff (T := 2 * Real.pi) (⇑Q) k).re *
       Polynomial.Chebyshev.T ℝ k).eval (Real.cos θ) = _
   rw [Polynomial.eval_finsetSum, ← Finset.sum_attach, hrhs]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [Polynomial.eval_mul, Polynomial.eval_C]
@@ -776,10 +783,10 @@ theorem exists_unitJacksonOp_op_bound (r : ℕ) :
       have hhC_norm : ‖hC‖ ≤ (1 + Λ₀) * ‖g‖ := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro s
-        change |g s - (unitLagrangeOp r g).eval s.1| ≤ (1 + Λ₀) * ‖g‖
+        change |g s - (unitLagrangeOp r g).eval s.val| ≤ (1 + Λ₀) * ‖g‖
         refine (abs_sub _ _).trans ?_
         have hs1 : |g s| ≤ ‖g‖ := by simpa only [Real.norm_eq_abs] using g.norm_coe_le_norm s
-        have hs2 : |(unitLagrangeOp r g).eval s.1| ≤ Λ₀ * ‖g‖ := hΛ₀ g s.1 s.2
+        have hs2 : |(unitLagrangeOp r g).eval s.val| ≤ Λ₀ * ‖g‖ := hΛ₀ g s.val s.property
         linarith
       set k := m / (r + 1) + 1
       have hk_ge : 1 ≤ k := Nat.le_add_left 1 _
@@ -812,8 +819,8 @@ theorem exists_unitJacksonOp_error_bound {r : ℕ} (hr : 1 ≤ r) :
       (∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDerivWithin r g (Set.Icc (-1 : ℝ) 1) t| ≤ B) →
       ∀ t ∈ Set.Icc (-1 : ℝ) 1,
         |g t - (unitJacksonOp r m
-          ⟨fun s ↦ g s.1, hg.continuousOn.comp_continuous continuous_subtype_val
-            fun s ↦ s.2⟩).eval t| ≤ K * (m : ℝ) ^ (-(r : ℝ)) * B := by
+          ⟨fun s ↦ g s.val, hg.continuousOn.comp_continuous continuous_subtypeVal
+            fun s ↦ s.property⟩).eval t| ≤ K * (m : ℝ) ^ (-(r : ℝ)) * B := by
   let p : ℕ := r + 1
   let K₁ : ℝ := (2 * (r : ℝ)) ^ r
   let K₂ : ℝ := (2 : ℝ) ^ r * (1 + 2 * (Real.pi ^ 2 / 4) ^ p) *
@@ -824,7 +831,7 @@ theorem exists_unitJacksonOp_error_bound {r : ℕ} (hr : 1 ≤ r) :
   have hB_nn : 0 ≤ B := (abs_nonneg _).trans (hB 0 (by norm_num))
   have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
   let gC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun s ↦ g s.1, hg.continuousOn.comp_continuous continuous_subtype_val fun s ↦ s.2⟩
+    ⟨fun s ↦ g s.val, hg.continuousOn.comp_continuous continuous_subtypeVal fun s ↦ s.property⟩
   let h : ℝ → ℝ := fun s ↦ g s - (unitLagrangeOp r gC).eval s
   have hp_cd : ContDiffOn ℝ r (fun s : ℝ ↦ (unitLagrangeOp r gC).eval s)
       (Set.Icc (-1 : ℝ) 1) := (contDiff_poly_eval _ r).contDiffOn
@@ -860,7 +867,7 @@ theorem exists_unitJacksonOp_error_bound {r : ℕ} (hr : 1 ≤ r) :
     have hp_pos : 0 < p := Nat.succ_pos r
     have hp_ge : r + 2 ≤ 2 * p := by dsimp only [p]; omega
     let hC : C(Set.Icc (-1 : ℝ) 1, ℝ) := gC - evalOnUnitIcc (unitLagrangeOp r gC)
-    have hhC_eq (s : Set.Icc (-1 : ℝ) 1) : hC s = h s.1 := rfl
+    have hhC_eq (s : Set.Icc (-1 : ℝ) 1) : hC s = h s.val := rfl
     have hH_cos := abs_iteratedDeriv_comp_cos_le r hh_cd (by positivity) hh_deriv_bd
     let H : ℝ → ℝ := fun θ ↦ h (Real.cos θ)
     have hH_per : Function.Periodic H (2 * Real.pi) := fun θ ↦ by
@@ -991,7 +998,7 @@ theorem exists_poly_approx_Icc_of_contDiffOn {a b : ℝ} (hab : a < b) {r : ℕ}
     rw [hderiv_g r le_rfl t ht, abs_mul, abs_of_pos (pow_pos hα_pos r)]
     exact mul_le_mul_of_nonneg_left (hB _ (hmaps ht)) (pow_nonneg hα_pos.le r)
   let gC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun s ↦ g s.1, hg_cd.continuousOn.comp_continuous continuous_subtype_val fun s ↦ s.2⟩
+    ⟨fun s ↦ g s.val, hg_cd.continuousOn.comp_continuous continuous_subtypeVal fun s ↦ s.property⟩
   let q : Polynomial ℝ := unitJacksonOp r m gC
   let L : Polynomial ℝ := Polynomial.C α⁻¹ * (Polynomial.X - Polynomial.C β)
   have hL_deg : L.natDegree ≤ 1 := by

@@ -71,6 +71,11 @@ elementary mean bound `|μ_{k,n} - n / 2| ≤ 1` combines with `Var(D) ≤ n / 4
   `three_fourths_le_measureReal_distinctCount_sub_half_of_map_eq_uniformOn`,
   `three_fourths_le_measureReal_distinctCount_sub_half_of_iIndepFun`:
   pushforward and i.i.d. uniform-coordinate transfer theorems for general probability spaces.
+
+## References
+
+* John Haslegrave, *Lonely passengers: a short proof*, arXiv:2503.05363 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -728,7 +733,7 @@ theorem abs_expectedDistinct_floor_mul_log_two_sub_half_le_one {n : ℕ} (hn : 2
       calc
         (1 - 1 / x) ^ k ≤ (Real.exp (-(1 / x))) ^ k :=
           pow_le_pow_left₀ hbase_pos.le hstep1 k
-        _ = Real.exp ((k : ℝ) * (-(1 / x))) := (Real.exp_nat_mul _ k).symm
+        _ = Real.exp ((k : ℝ) * (-(1 / x))) := (Real.exp_natCast_mul k _).symm
         _ = Real.exp (-(k : ℝ) / x) := by congr 1; ring
     have harg : -(k : ℝ) / x ≤ -Real.log 2 + 1 / x := by
       have hdiv : (x * Real.log 2 - 1) / x ≤ (k : ℝ) / x :=
@@ -767,7 +772,7 @@ theorem abs_expectedDistinct_floor_mul_log_two_sub_half_le_one {n : ℕ} (hn : 2
       calc
         Real.exp (-(k : ℝ) / (x - 1))
             = Real.exp ((k : ℝ) * (-(1 / (x - 1)))) := by congr 1; ring
-        _ = (Real.exp (-(1 / (x - 1)))) ^ k := Real.exp_nat_mul _ k
+        _ = (Real.exp (-(1 / (x - 1)))) ^ k := Real.exp_natCast_mul k _
         _ ≤ (1 - 1 / x) ^ k := pow_le_pow_left₀ (Real.exp_pos _).le hinv_step k
     have harg : -Real.log 2 + -(Real.log 2 / (x - 1)) ≤ -(k : ℝ) / (x - 1) := by
       have heq : -Real.log 2 + -(Real.log 2 / (x - 1)) = -(x * Real.log 2) / (x - 1) := by

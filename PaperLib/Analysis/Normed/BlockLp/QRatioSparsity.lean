@@ -46,6 +46,11 @@ block sparsity measure and matrix conditioning quantities used in block sparse r
   `Matrix.underdeterminedBlockMatrix`, `Matrix.bcmsv_underdeterminedBlockMatrix_pos`
 - `EuclideanSpace.IsBestBlockSparseApprox`, `EuclideanSpace.bestBlockSparseApprox`,
   `EuclideanSpace.exists_finset_card_le_blockRestrict_compl_eq`
+
+## References
+
+* Zhiyong Zhou, *Block sparse signal recovery via minimizing the block $q$-ratio sparsity*,
+  arXiv:2103.07145 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

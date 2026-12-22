@@ -20,6 +20,11 @@ product bridge (`inner_one_hilbertForm_eq_inner`), topological closedness equiva
 Householder reflection transitivity (`householderLinearEquiv`,
 `isTransitive_projective_hilbertForm`), and standard basis helpers (`single_one_ne_zero`,
 `hilbertForm_single_one_pairwise`).
+
+## References
+
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +89,7 @@ noncomputable def hilbertForm (k : RealDivKind) (ι : Type*) :
   map_add_right' u v₁ v₂ := by
     rw [show (fun i : ι ↦ star (u i) * (v₁ + v₂) i) =
       fun i : ι ↦ star (u i) * v₁ i + star (u i) * v₂ i from by
-      ext i; simp only [lp.coeFn_add, Pi.add_apply, mul_add]]
+      ext i; simp only [FunLike.coe_add, Pi.add_apply, mul_add]]
     exact (summable_hilbertForm u v₁).tsum_add (summable_hilbertForm u v₂)
   map_op_smul_right' u v a := by
     rw [show (fun i : ι ↦ star (u i) * (op a • v) i) = fun i : ι ↦ (star (u i) * v i) * a from

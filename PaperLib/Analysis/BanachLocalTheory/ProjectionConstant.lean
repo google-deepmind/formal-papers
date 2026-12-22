@@ -51,6 +51,12 @@ normed space has projection constant at least `1`.
   `NormedSpace.exists_nontrivial_one_lt_projectionConstant`:
   positive (`= 1`) and negative (`> 1`, via the zero-sum hyperplane in `ℓ_1^3(ℝ)` with
   relative projection constant `≥ 4/3`) non-tautology witnesses on `[Nontrivial]` carriers.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Ryll-Wojtaszczyk Formulas for bihomogeneous polynomials on the sphere*, arXiv:2411.12579
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -762,7 +768,7 @@ theorem exists_nontrivial_one_lt_relativeProjectionConstant :
   let v₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := WithLp.toLp 1 ![1, -1, 0]
   have hv₀M : v₀ ∈ M := by rw [hmem]; norm_num [v₀]
   have hnt : Nontrivial M := ⟨⟨0, ⟨v₀, hv₀M⟩, fun h ↦ by
-    have := congrArg (fun z : M ↦ z.1.ofLp 0) h
+    have := congrArg (fun z : M ↦ z.val.ofLp 0) h
     norm_num [v₀] at this⟩⟩
   refine ⟨M, hnt, lt_of_lt_of_le (ENNReal.one_lt_ofReal.2 (by norm_num : (1 : ℝ) < 4 / 3)) ?_⟩
   rw [Submodule.le_relativeProjectionConstant_iff]
@@ -775,17 +781,17 @@ theorem exists_nontrivial_one_lt_relativeProjectionConstant :
   have he₂ : ‖e₂‖ = 1 := by rw [PiLp.norm_eq_of_L1, Fin.sum_univ_three]; norm_num [e₂]
   have hdiff01 : e₀ - e₁ ∈ M := by rw [hmem]; norm_num [e₀, e₁]
   have hdiff02 : e₀ - e₂ ∈ M := by rw [hmem]; norm_num [e₀, e₂]
-  have hP01 : (P e₀).1 - (P e₁).1 = e₀ - e₁ := by
+  have hP01 : (P e₀).val - (P e₁).val = e₀ - e₁ := by
     have := congrArg Subtype.val (hP ⟨e₀ - e₁, hdiff01⟩)
     rwa [map_sub, Submodule.coe_sub] at this
-  have hP02 : (P e₀).1 - (P e₂).1 = e₀ - e₂ := by
+  have hP02 : (P e₀).val - (P e₂).val = e₀ - e₂ := by
     have := congrArg Subtype.val (hP ⟨e₀ - e₂, hdiff02⟩)
     rwa [map_sub, Submodule.coe_sub] at this
-  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).1
-  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).1
-  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).1
+  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).val
+  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).val
+  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).val
   set a := u₀.ofLp 0; set b := u₀.ofLp 1; set c := u₀.ofLp 2
-  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).2
+  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).property
   have hu₁0 : u₁.ofLp 0 = a - 1 := by
     have := congrArg (fun z : PiLp 1 (fun _ : Fin 3 ↦ ℝ) ↦ z.ofLp 0) hP01
     change a - u₁.ofLp 0 = 1 - 0 at this; linarith

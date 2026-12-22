@@ -70,6 +70,11 @@ for quadratic harmonic numbers $\sum_{k=1}^N k^{-2}$:
   `Real.isBigO_sum_Icc_one_div_sq_sub_pi_sq_div_six_order_one`,
   `Real.isLittleO_sum_Icc_one_div_sq_sub_pi_sq_div_six_add_inv`,
   `Real.isLittleO_sum_Icc_one_div_sq_sub_pi_sq_div_six_order_one`
+
+## References
+
+* Aristides V. Doumas, S. Spektor, *Two Multi--Draw Coupon Collector models with different
+  retention rules*, arXiv:2607.01463 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -120,9 +125,7 @@ lemma harmonicBernoulliCoeff_two : harmonicBernoulliCoeff 2 = -1 / 12 := by
 /-- At $r = 4$, `Real.harmonicBernoulliCoeff 4` equals $1 / 120$. -/
 @[simp]
 lemma harmonicBernoulliCoeff_four : harmonicBernoulliCoeff 4 = 1 / 120 := by
-  have hb4 : _root_.bernoulli 4 = -1 / 30 := by
-    rw [_root_.bernoulli_eq_bernoulli'_of_ne_one (by decide), _root_.bernoulli'_four]
-  rw [harmonicBernoulliCoeff_of_two_le (by decide), hb4]
+  rw [harmonicBernoulliCoeff_of_two_le (by decide), _root_.bernoulli_four]
   norm_num
 
 /-- For every integer $q \ge 1$, `Real.harmonicBernoulliCoeff (2 * q)` equals

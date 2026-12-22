@@ -97,6 +97,9 @@ quasivariational inequalities in real Hilbert spaces, building on
   DOI `10.1016/j.jmaa.2015.11.032`.
 * J. C. De Los Reyes, *Optimal control of a class of variational inequalities of the second kind*,
   SIAM J. Control Optim. **49** (2011), 1629–1658, DOI `10.1137/090764438`.
+* Anna Ochal, Wiktor Prządka, Mircea Sofonea, Domingo A. Tarzia, *Modelling, Analysis and
+  Numerical Simulation of a Spring-Rods System with Unilateral Constraints*, arXiv:2309.04365
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -167,7 +170,7 @@ private lemma tendsto_apply_of_tendsto_weak {w : ℕ → X} {x : X}
     (hw : Tendsto (fun k ↦ toWeakSpace ℝ X (w k)) atTop (𝓝 (toWeakSpace ℝ X x)))
     (ℓ : X →L[ℝ] ℝ) : Tendsto (fun k ↦ ℓ (w k)) atTop (𝓝 (ℓ x)) := by
   have hcont : Continuous (fun z : WeakSpace ℝ X ↦ ℓ ((toWeakSpace ℝ X).symm z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ X).flip ℓ
+    LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ X).flip) ℓ
   simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
     (hcont.tendsto (toWeakSpace ℝ X x)).comp hw
 

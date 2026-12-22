@@ -51,6 +51,12 @@ norm identities, and concrete `Fin 2 × Fin 2` witnesses over `[RCLike 𝕜]`:
 - `Matrix.IsBlockFOMSol`, `Matrix.isBlockFOMSol_iff_projected`,
   `Matrix.blockFOM_residual_eq`, `Matrix.blockFOM_residual_frobenius_norm`,
   `Matrix.exists_isBlockArnoldiDecomp_and_not_fin_four`.
+
+## References
+
+* Gang Wu, Hong-kui Pang, Jiang-li Sun, *Preconditioning the Restarted and Shifted Block FOM
+  Algorithm for Matrix Exponential Computation*, arXiv:1405.0707 (2014) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -510,7 +516,7 @@ theorem blockPadTop_firstBlockProj {m : ℕ} (hm : 0 < m) (p : ℕ) (R : Type*) 
     rw [blockPadTop_apply_last, blockColProj_apply]
     split_ifs with h
     · obtain ⟨hb, -⟩ := h
-      have h0 : (Fin.last m : Fin (m + 1)).1 = 0 := congrArg Fin.val hb
+      have h0 : (Fin.last m : Fin (m + 1)).val = 0 := congrArg Fin.val hb
       simp only [Fin.val_last] at h0
       exact False.elim (hm.ne' h0)
     · rfl

@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
 
 /-!
 # Linear Feasibility, Rational-Solution Density, and Unimodular Extension
@@ -39,6 +40,11 @@ Einsiedler–Mouat–Tuncel decidability proof:
 * `PaperLib.exists_int_avoid_rational_cones`: nonzero integer witness avoiding finitely many
   rational cone projections.
 * `PaperLib.exists_intMatrix_inv_row0`: unimodular `GL_k(ℤ)` extension of a nonzero integer row.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +255,7 @@ theorem exists_rat_mulVec_eq_near {p q : Type*} [Finite p] [Fintype q]
       change f ((w₁ : q → ℚ) - (w₂ : q → ℚ)) = 0
       rw [map_sub]
       exact sub_eq_zero.mpr h
-    have hWmem : (w₁ : q → ℚ) - (w₂ : q → ℚ) ∈ W := W.sub_mem w₁.2 w₂.2
+    have hWmem : (w₁ : q → ℚ) - (w₂ : q → ℚ) ∈ W := W.sub_mem w₁.property w₂.property
     have h0 : (w₁ : q → ℚ) - (w₂ : q → ℚ) = 0 :=
       (Submodule.mem_bot ℚ).mp (hKW.disjoint.le_bot ⟨hsub, hWmem⟩)
     exact Subtype.ext (sub_eq_zero.mp h0)
@@ -296,7 +302,7 @@ theorem exists_rat_mulVec_eq_near {p q : Type*} [Finite p] [Fintype q]
       | empty => simp
       | insert a s ha _ => simp [Finset.sum_insert ha]
     rw [hsum Finset.univ]
-    simp only [mulVec, dotProduct, Qmat, of_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp only [mulVec, dotProduct, Qmat, of_apply, map_smul, smul_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have hSinv_mulVec : ∀ y : p → ℚ, Sinv *ᵥ y = ePU.repr y := by
     intro y
@@ -313,7 +319,7 @@ theorem exists_rat_mulVec_eq_near {p q : Type*} [Finite p] [Fintype q]
       | empty => simp
       | insert a s ha _ => simp [Finset.sum_insert ha]
     rw [hsum Finset.univ]
-    simp only [mulVec, dotProduct, Sinv, of_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp only [mulVec, dotProduct, Sinv, of_apply, map_smul, smul_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   have hPQ : P * Qmat = 1 := by
     apply Matrix.ext_of_mulVec_single
@@ -334,7 +340,7 @@ theorem exists_rat_mulVec_eq_near {p q : Type*} [Finite p] [Fintype q]
           change (bK a : q → ℚ) + 0 = (bK a : q → ℚ)
           exact add_zero _
         rw [hval]
-        exact (bK a).2
+        exact (bK a).property
       have h0 : M *ᵥ eQW (Sum.inl a) = 0 := LinearMap.mem_ker.mp hk
       rw [h0, map_zero]
       rfl
@@ -352,7 +358,7 @@ theorem exists_rat_mulVec_eq_near {p q : Type*} [Finite p] [Fintype q]
         rfl
       rw [hMe, ePU.repr_self]
       ext s
-      simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
+      simp [Finsupp.single_apply, Pi.single_apply]
   -- Matrix identity: `Sinv * M * P` is block-diagonal `(0, I; 0, 0)`.
   let D : Matrix (Fin (Module.finrank ℚ W) ⊕ Fin (Module.finrank ℚ U))
       (Fin (Module.finrank ℚ K) ⊕ Fin (Module.finrank ℚ W)) ℚ :=
@@ -571,7 +577,7 @@ theorem exists_int_avoid_rational_cones {k n : ℕ} {ι : Type*} [Finite ι]
     ext r
     simp only [mulVec, dotProduct, Matrix.map_apply, Mrel, of_apply, ratVecToReal, Pi.zero_apply,
       Rat.cast_zero]
-    exact (bRel r).2
+    exact (bRel r).property
   have hrel_imp : ∀ (v : Fin k → ℝ),
       Mrel.map φ *ᵥ v = ratVecToReal (0 : Fin (Module.finrank ℚ Rel) → ℚ) →
       ∀ a : Fin k → ℚ, ratVecToReal a ⬝ᵥ v₀ = 0 → ratVecToReal a ⬝ᵥ v = 0 := by
@@ -681,7 +687,7 @@ theorem exists_int_avoid_rational_cones {k n : ℕ} {ι : Type*} [Finite ι]
           | Sum.inl (Sum.inr _), Sum.inl _ => 0
           | Sum.inl (Sum.inr _), Sum.inr _ => 1
           | Sum.inr _, Sum.inl _ => 0
-          | Sum.inr r0, Sum.inr r => if r0.1 = r then 1 else 0
+          | Sum.inr r0, Sum.inr r => if r0.val = r then 1 else 0
       let bface : (Fin n ⊕ Unit) ⊕ { r : Fin sp.mGt // r ∈ Z0 } → ℚ :=
         Sum.elim (Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)) (fun _ ↦ 0)
       let x₀ : Fin sp.mEq ⊕ Fin sp.mGt → ℝ := Sum.elim y₀ z₀
@@ -924,228 +930,48 @@ end RationalDensity
 
 section BezoutGL
 
-/-- Swap-rows permutation matrix on `Fin k` swapping indices `a` and `b`. -/
-private def swapMatrix {k : ℕ} (a b : Fin k) : Matrix (Fin k) (Fin k) ℤ :=
-  Matrix.of fun i j ↦ if Equiv.swap a b i = j then 1 else 0
-
-private lemma swapMatrix_mul_self {k : ℕ} (a b : Fin k) :
-    swapMatrix a b * swapMatrix a b = 1 := by
-  ext i j
-  simp only [Matrix.mul_apply, swapMatrix, of_apply, Matrix.one_apply]
-  rw [Finset.sum_eq_single (Equiv.swap a b i)]
-  · simp [Equiv.swap_apply_self]
-  · intro r _ hr; simp [Ne.symm hr]
-  · intro hnot; exact (hnot (Finset.mem_univ _)).elim
-
-private lemma swapMatrix_mulVec {k : ℕ} (a b : Fin k) (v : Fin k → ℤ) (i : Fin k) :
-    (swapMatrix a b *ᵥ v) i = v (Equiv.swap a b i) := by
-  simp only [mulVec, dotProduct, swapMatrix, of_apply]
-  rw [Finset.sum_eq_single (Equiv.swap a b i)]
-  · simp
-  · intro r _ hr; simp [Ne.symm hr]
-  · intro hnot; exact (hnot (Finset.mem_univ _)).elim
-
-/-- Elementary transvection matrix `I + c * E_{i, j}` for `i ≠ j`. -/
-private def elemMatrix {k : ℕ} (a b : Fin k) (c : ℤ) : Matrix (Fin k) (Fin k) ℤ :=
-  1 + Matrix.of fun i j ↦ if i = a ∧ j = b then c else 0
-
-private lemma elemMatrix_mul_neg {k : ℕ} {a b : Fin k} (hab : a ≠ b) (c : ℤ) :
-    elemMatrix a b c * elemMatrix a b (-c) = 1 := by
-  ext i j
-  simp only [Matrix.mul_apply, elemMatrix, Matrix.add_apply, Matrix.one_apply, of_apply]
-  have h1 : ∀ r : Fin k,
-      ((if i = r then (1 : ℤ) else 0) + (if i = a ∧ r = b then c else 0)) *
-      ((if r = j then (1 : ℤ) else 0) + (if r = a ∧ j = b then -c else 0)) =
-      (if r = i then if i = j then 1 else 0 else 0) +
-      (if r = a then if i = a ∧ j = b then -c else 0 else 0) +
-      (if r = b then if i = a ∧ j = b then c else 0 else 0) := by
-    intro r
-    by_cases hri : r = i <;> by_cases hra : r = a <;> by_cases hrb : r = b <;>
-      by_cases hia : i = a <;> by_cases hjb : j = b <;> by_cases hij : i = j <;>
-      by_cases hrj : r = j <;>
-      subst_vars <;> simp_all
-  simp only [h1, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  split_ifs <;> ring
-
-private lemma elemMatrix_mulVec {k : ℕ} {a b : Fin k} (c : ℤ) (v : Fin k → ℤ) (i : Fin k) :
-    (elemMatrix a b c *ᵥ v) i = if i = a then v a + c * v b else v i := by
-  simp only [mulVec, dotProduct, elemMatrix, Matrix.add_apply, Matrix.one_apply, of_apply,
-    add_mul, Finset.sum_add_distrib]
-  have h1 : ∑ r : Fin k, (if i = r then (1 : ℤ) else 0) * v r = v i := by
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro r _ hr; simp [Ne.symm hr]
-    · intro hnot; exact (hnot (Finset.mem_univ i)).elim
-  have h2 : ∑ r : Fin k, (if i = a ∧ r = b then c else 0) * v r =
-      if i = a then c * v b else 0 := by
-    rw [Finset.sum_eq_single b]
-    · by_cases hia : i = a <;> simp [hia]
-    · intro r _ hr; simp [hr]
-    · intro hnot; exact (hnot (Finset.mem_univ b)).elim
-  rw [h1, h2]
-  by_cases hia : i = a <;> simp [hia]
-
-/-- Negate coordinate `0` matrix (self-inverse). -/
-private def negZeroMatrix {k : ℕ} (hk : 1 ≤ k) : Matrix (Fin k) (Fin k) ℤ :=
-  Matrix.of fun i j ↦
-    if i = j then (if i = ⟨0, hk⟩ then -1 else 1) else 0
-
-private lemma negZeroMatrix_mul_self {k : ℕ} (hk : 1 ≤ k) :
-    negZeroMatrix hk * negZeroMatrix hk = 1 := by
-  ext i j
-  simp only [Matrix.mul_apply, negZeroMatrix, of_apply, Matrix.one_apply]
-  rw [Finset.sum_eq_single i]
-  · by_cases hij : i = j <;> by_cases hi0 : i = ⟨0, hk⟩ <;> subst_vars <;> simp_all
-  · intro r _ hr; simp [Ne.symm hr]
-  · intro hnot; exact (hnot (Finset.mem_univ i)).elim
-
-private lemma negZeroMatrix_mulVec {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (i : Fin k) :
-    (negZeroMatrix hk *ᵥ v) i = if i = ⟨0, hk⟩ then -v i else v i := by
-  simp only [mulVec, dotProduct, negZeroMatrix, of_apply]
-  rw [Finset.sum_eq_single i]
-  · by_cases hi0 : i = ⟨0, hk⟩ <;> simp [hi0]
-  · intro r _ hr; simp [Ne.symm hr]
-  · intro hnot; exact (hnot (Finset.mem_univ i)).elim
-
-/-- Helper: reduce a nonzero `w : Fin k → ℤ` to `Pi.single 0 d` (`0 < d`) by left-multiplication
-by an invertible integer matrix. -/
-private lemma exists_unimodular_reduce_col {k : ℕ} (hk : 1 ≤ k) :
-    ∀ (N : ℕ) (w : Fin k → ℤ), w ≠ 0 → (∑ j : Fin k, (w j).natAbs) = N →
-      ∃ (U V : Matrix (Fin k) (Fin k) ℤ) (d : ℤ),
-        0 < d ∧ U * V = 1 ∧ V * U = 1 ∧ U *ᵥ w = Pi.single ⟨0, hk⟩ d := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | ind N ih =>
-    intro w hw hN
-    let supp := Finset.univ.filter fun j : Fin k ↦ w j ≠ 0
-    have hsupp_ne : supp.Nonempty := by
-      by_contra hempty
-      rw [Finset.not_nonempty_iff_eq_empty] at hempty
-      apply hw
-      ext j
-      by_contra hne
-      have : j ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩
-      rw [hempty] at this
-      exact Finset.notMem_empty j this
-    by_cases hcard : supp.card = 1
-    · obtain ⟨j₀, hj₀_eq⟩ := Finset.card_eq_one.mp hcard
-      have hj₀_ne : w j₀ ≠ 0 := by
-        have : j₀ ∈ supp := by rw [hj₀_eq]; exact Finset.mem_singleton_self j₀
-        exact (Finset.mem_filter.mp this).2
-      have hother : ∀ j : Fin k, j ≠ j₀ → w j = 0 := by
-        intro j hj
-        by_contra hne
-        have : j ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩
-        rw [hj₀_eq, Finset.mem_singleton] at this
-        exact hj this
-      let S := swapMatrix ⟨0, hk⟩ j₀
-      have hSw : S *ᵥ w = Pi.single ⟨0, hk⟩ (w j₀) := by
-        ext i
-        rw [swapMatrix_mulVec]
-        by_cases hi : i = ⟨0, hk⟩
-        · subst hi; simp [Equiv.swap_apply_left]
-        · rw [Pi.single_eq_of_ne hi]
-          have hne : Equiv.swap ⟨0, hk⟩ j₀ i ≠ j₀ := by
-            intro heq
-            have := Equiv.swap_apply_left (⟨0, hk⟩ : Fin k) j₀
-            exact hi ((Equiv.swap ⟨0, hk⟩ j₀).injective (heq.trans this.symm))
-          exact hother _ hne
-      by_cases hpos : 0 < w j₀
-      · exact ⟨S, S, w j₀, hpos, swapMatrix_mul_self _ _, swapMatrix_mul_self _ _, hSw⟩
-      · have hneg : 0 < -w j₀ := by omega
-        let U := negZeroMatrix hk * S
-        let V := S * negZeroMatrix hk
-        refine ⟨U, V, -w j₀, hneg, ?_, ?_, ?_⟩
-        · simp only [U, V, Matrix.mul_assoc]
-          rw [← Matrix.mul_assoc S S, swapMatrix_mul_self, Matrix.one_mul, negZeroMatrix_mul_self]
-        · simp only [U, V, Matrix.mul_assoc]
-          rw [← Matrix.mul_assoc (negZeroMatrix hk), negZeroMatrix_mul_self, Matrix.one_mul,
-            swapMatrix_mul_self]
-        · rw [← Matrix.mulVec_mulVec, hSw]
-          ext i
-          rw [negZeroMatrix_mulVec]
-          by_cases hi : i = ⟨0, hk⟩
-          · subst hi; simp
-          · simp [Pi.single_eq_of_ne hi]
-    · -- At least two nonzero entries: pick two distinct indices `a, b ∈ supp` with
-      -- `(w a).natAbs ≤ (w b).natAbs`.
-      have hcard_gt : 1 < supp.card :=
-        lt_of_le_of_ne (Finset.one_le_card.mpr hsupp_ne) (Ne.symm hcard)
-      obtain ⟨j₁, hj₁, j₂, hj₂, hj12⟩ := Finset.one_lt_card.mp hcard_gt
-      have hpair :
-          ∃ a b : Fin k, a ≠ b ∧ w a ≠ 0 ∧ w b ≠ 0 ∧ (w a).natAbs ≤ (w b).natAbs := by
-        by_cases hle : (w j₁).natAbs ≤ (w j₂).natAbs
-        · exact ⟨j₁, j₂, hj12, (Finset.mem_filter.mp hj₁).2,
-            (Finset.mem_filter.mp hj₂).2, hle⟩
-        · exact ⟨j₂, j₁, hj12.symm, (Finset.mem_filter.mp hj₂).2,
-            (Finset.mem_filter.mp hj₁).2, le_of_not_ge hle⟩
-      obtain ⟨a, b, hab, hwa, hwb, hle⟩ := hpair
-      let c : ℤ := if 0 < w a * w b then -1 else 1
-      let E := elemMatrix b a c
-      let Einv := elemMatrix b a (-c)
-      let w' := E *ᵥ w
-      have hw'_a : w' a = w a := by
-        simp only [w', E, elemMatrix_mulVec, hab, ↓reduceIte]
-      have hw'_b : w' b = w b + c * w a := by
-        simp only [w', E, elemMatrix_mulVec, ↓reduceIte]
-      have hw'_other : ∀ j : Fin k, j ≠ b → w' j = w j := by
-        intro j hjb
-        simp only [w', E, elemMatrix_mulVec, hjb, ↓reduceIte]
-      have hlt_b : (w' b).natAbs < (w b).natAbs := by
-        rw [hw'_b]
-        simp only [c]
-        split_ifs with hsign
-        · have : w b + -1 * w a = w b - w a := by ring
-          rw [this]
-          have h1 : (0 < w a ∧ 0 < w b) ∨ (w a < 0 ∧ w b < 0) := mul_pos_iff.mp hsign
-          rcases h1 with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> omega
-        · have : w b + 1 * w a = w b + w a := by ring
-          rw [this]
-          have hle0 : w a * w b ≤ 0 := not_lt.mp hsign
-          have hlt0 : w a * w b < 0 := lt_of_le_of_ne hle0 (mul_ne_zero hwa hwb)
-          have h1 : (0 < w a ∧ w b < 0) ∨ (w a < 0 ∧ 0 < w b) := mul_neg_iff.mp hlt0
-          rcases h1 with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> omega
-      have hsum_lt : (∑ j : Fin k, (w' j).natAbs) < N := by
-        rw [← hN]
-        refine Finset.sum_lt_sum (fun j _ ↦ ?_) ⟨b, Finset.mem_univ b, hlt_b⟩
-        by_cases hjb : j = b
-        · subst hjb; exact hlt_b.le
-        · rw [hw'_other j hjb]
-      have hw'_ne : w' ≠ 0 := fun h0 ↦ hwa (by rw [← hw'_a, h0]; rfl)
-      obtain ⟨U', V', d, hd, hUV', hVU', hU'w'⟩ :=
-        ih (∑ j : Fin k, (w' j).natAbs) hsum_lt w' hw'_ne rfl
-      have hEEinv : E * Einv = 1 := elemMatrix_mul_neg hab.symm c
-      have hEinvE : Einv * E = 1 := by
-        have h := elemMatrix_mul_neg hab.symm (-c)
-        rwa [neg_neg] at h
-      refine ⟨U' * E, Einv * V', d, hd, ?_, ?_, ?_⟩
-      · rw [Matrix.mul_assoc, ← Matrix.mul_assoc E Einv, hEEinv, Matrix.one_mul, hUV']
-      · rw [Matrix.mul_assoc, ← Matrix.mul_assoc V' U', hVU', Matrix.one_mul, hEinvE]
-      · rw [← Matrix.mulVec_mulVec]
-        exact hU'w'
-
 /-- **Bézout unimodular extension**: every nonzero integer vector `w : Fin k → ℤ` (`1 ≤ k`) is
 a positive integer multiple `d • A 0` of the first row of an invertible integer matrix
 `A ∈ GL_k(ℤ)`. -/
 theorem exists_intMatrix_inv_row0 {k : ℕ} (hk : 1 ≤ k) (w : Fin k → ℤ) (hw : w ≠ 0) :
     ∃ (A B : Matrix (Fin k) (Fin k) ℤ) (d : ℤ),
       0 < d ∧ A * B = 1 ∧ B * A = 1 ∧ w = d • A ⟨0, hk⟩ := by
-  obtain ⟨U, V, d, hd, hUV, hVU, hUw⟩ :=
-    exists_unimodular_reduce_col hk (∑ j : Fin k, (w j).natAbs) w hw rfl
-  refine ⟨Vᵀ, Uᵀ, d, hd, ?_, ?_, ?_⟩
-  · rw [← Matrix.transpose_mul, hUV, Matrix.transpose_one]
-  · rw [← Matrix.transpose_mul, hVU, Matrix.transpose_one]
-  · have hVw : V *ᵥ (U *ᵥ w) = w := by rw [Matrix.mulVec_mulVec, hVU, Matrix.one_mulVec]
-    rw [hUw] at hVw
-    ext j
-    have hj := congr_fun hVw j
-    simp only [mulVec, dotProduct] at hj
-    rw [Finset.sum_eq_single ⟨0, hk⟩] at hj
-    · simp only [Pi.single_eq_same] at hj
-      simp only [Pi.smul_apply, smul_eq_mul, transpose_apply]
-      linarith
-    · intro r _ hr; simp [Pi.single_eq_of_ne hr]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+  obtain ⟨e, _, d, hew⟩ := TauCeti.exists_mem_elementarySubgroup_mulVec_eq_single w ⟨0, hk⟩
+  have hUV : e.val * e.inv = 1 := e.mul_inv
+  have hVU : e.inv * e.val = 1 := e.inv_mul
+  have hUw : e.val *ᵥ w = Pi.single ⟨0, hk⟩ d := hew
+  have hd_ne : d ≠ 0 := by
+    intro hd0
+    apply hw
+    have h1 : e.inv *ᵥ (e.val *ᵥ w) = w := by
+      rw [Matrix.mulVec_mulVec, hVU, Matrix.one_mulVec]
+    rw [hUw, hd0, Pi.single_zero, Matrix.mulVec_zero] at h1
+    exact h1.symm
+  have hrow : ∀ (U V : Matrix (Fin k) (Fin k) ℤ) (d' : ℤ),
+      0 < d' → U * V = 1 → V * U = 1 → U *ᵥ w = Pi.single ⟨0, hk⟩ d' →
+      ∃ (A B : Matrix (Fin k) (Fin k) ℤ) (d₀ : ℤ),
+        0 < d₀ ∧ A * B = 1 ∧ B * A = 1 ∧ w = d₀ • A ⟨0, hk⟩ := by
+    intro U V d' hd' hUV' hVU' hUw'
+    refine ⟨Vᵀ, Uᵀ, d', hd', ?_, ?_, ?_⟩
+    · rw [← Matrix.transpose_mul, hUV', Matrix.transpose_one]
+    · rw [← Matrix.transpose_mul, hVU', Matrix.transpose_one]
+    · have hVw : V *ᵥ (U *ᵥ w) = w := by rw [Matrix.mulVec_mulVec, hVU', Matrix.one_mulVec]
+      rw [hUw'] at hVw
+      ext j
+      have hj := congr_fun hVw j
+      simp only [mulVec, dotProduct] at hj
+      rw [Finset.sum_eq_single ⟨0, hk⟩] at hj
+      · simp only [Pi.single_eq_same] at hj
+        simp only [Pi.smul_apply, smul_eq_mul, transpose_apply]
+        linarith
+      · intro r _ hr; simp [Pi.single_eq_of_ne hr]
+      · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+  rcases lt_or_gt_of_ne hd_ne with hd_neg | hd_pos
+  · refine hrow (-e.val) (-e.inv) (-d) (neg_pos.mpr hd_neg) ?_ ?_ ?_
+    · rw [neg_mul_neg, hUV]
+    · rw [neg_mul_neg, hVU]
+    · rw [Matrix.neg_mulVec, hUw, ← Pi.single_neg]
+  · exact hrow e.val e.inv d hd_pos hUV hVU hUw
 
 end BezoutGL
 

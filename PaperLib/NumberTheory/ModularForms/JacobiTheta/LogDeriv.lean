@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.ModularForms.JacobiTheta.TrigTheta
 
 import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Algebra.Ring.Periodic
 
 /-!
@@ -20,6 +21,12 @@ Jacobi--Weierstrass $4$-term logarithmic-derivative addition formula.
   on $|\mathrm{Im}\,z| < \pi\,\mathrm{Im}\,\tau / 2$.
 - `logDeriv_jacobiTheta₁_four_term`: Jacobi--Weierstrass $4$-term logarithmic-derivative addition
   identity.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On Ramanujan's Continued Fractions of Orders Five,
+  Ten, and Twenty and Associated Lambert Series Identities*, arXiv:2601.10752 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +124,7 @@ theorem summable_norm_logDeriv_jacobiTheta₁_fourier {τ : ℂ} (hτ : 0 < τ.i
     rw [him', abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * ((n + 1 : ℕ) : ℝ))]
   have hpow_r : Real.exp (-π * τ.im) ^ (n + 1) * Real.exp (2 * ((n + 1 : ℕ) : ℝ) * |z.im|) =
       r ^ (n + 1) := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -307,16 +314,16 @@ private lemma logDeriv_strip_geom_sum {τ z : ℂ} (hτ : 0 < τ.im) (hz : |z.im
   have hapow : a ^ (m + 1) = q ^ (n * (m + 1)) * cexp (π * I * τ) ^ (m + 1) *
       cexp (2 * (m + 1 : ℂ) * z * I) := by
     dsimp [a, q]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_nat_mul,
-      ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+    rw [← exp_natCast_mul, ← Complex.exp_add, ← exp_natCast_mul,
+      ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
     congr 1
     push_cast
     ring
   have hbpow : b ^ (m + 1) = q ^ (n * (m + 1)) * cexp (π * I * τ) ^ (m + 1) *
       cexp (-(2 * (m + 1 : ℂ) * z) * I) := by
     dsimp [b, q]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_nat_mul,
-      ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+    rw [← exp_natCast_mul, ← Complex.exp_add, ← exp_natCast_mul,
+      ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
     congr 1
     push_cast
     ring
@@ -564,7 +571,7 @@ theorem logDeriv_jacobiTheta₁_add_pi_mul_tau_div_two {τ : ℂ} (hτ : 0 < τ.
       rw [him', abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * ((m + 1 : ℕ) : ℝ))]
     have hprod_r : Real.exp (-π * τ.im) ^ (m + 1) * Real.exp (2 * ((m + 1 : ℕ) : ℝ) * |z.im|) =
         (Real.exp (-π * τ.im + 2 * |z.im|)) ^ (m + 1) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -633,14 +640,14 @@ private lemma pi_mem_piScaleLattice {τ : ℂ} (hτ : 0 < τ.im) :
     (π : ℂ) ∈ (piScaleLattice hτ).lattice := by
   have h := ((UpperHalfPlane.periodPair ⟨τ, hτ⟩).latticeSMulEquiv
     (Units.mk0 (π : ℂ) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
-    ⟨1, (⟨τ, hτ⟩ : ℍ).one_mem_lattice_periodPair⟩).2
+    ⟨1, (⟨τ, hτ⟩ : ℍ).one_mem_lattice_periodPair⟩).property
   simpa [piScaleLattice] using h
 
 private lemma pi_mul_tau_mem_piScaleLattice {τ : ℂ} (hτ : 0 < τ.im) :
     π * τ ∈ (piScaleLattice hτ).lattice := by
   have h := ((UpperHalfPlane.periodPair ⟨τ, hτ⟩).latticeSMulEquiv
     (Units.mk0 (π : ℂ) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
-    ⟨τ, (⟨τ, hτ⟩ : ℍ).coe_mem_lattice_periodPair⟩).2
+    ⟨τ, (⟨τ, hτ⟩ : ℍ).coe_mem_lattice_periodPair⟩).property
   simpa [piScaleLattice] using h
 
 private lemma jacobiTheta₁_eq_zero_iff_mem_piScaleLattice {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :

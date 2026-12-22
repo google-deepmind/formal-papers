@@ -78,8 +78,8 @@ theorem harmonicPlaceDeg_isReal
     (p : {w : InfinitePlace K // w.IsReal} → Bool)
     (m : {w : InfinitePlace K // w.IsComplex} → ℤ)
     (w : {w : InfinitePlace K // w.IsReal}) :
-    harmonicPlaceDeg p m w.1 = if p w then 1 else 0 := by
-  simp [harmonicPlaceDeg, w.2]
+    harmonicPlaceDeg p m w.val = if p w then 1 else 0 := by
+  simp [harmonicPlaceDeg, w.property]
 
 omit [NumberField K] in
 @[simp]
@@ -87,8 +87,8 @@ theorem harmonicPlaceDeg_isComplex
     (p : {w : InfinitePlace K // w.IsReal} → Bool)
     (m : {w : InfinitePlace K // w.IsComplex} → ℤ)
     (w : {w : InfinitePlace K // w.IsComplex}) :
-    harmonicPlaceDeg p m w.1 = (m w).natAbs := by
-  have hnr : ¬ w.1.IsReal := InfinitePlace.not_isReal_iff_isComplex.mpr w.2
+    harmonicPlaceDeg p m w.val = (m w).natAbs := by
+  have hnr : ¬ w.val.IsReal := InfinitePlace.not_isReal_iff_isComplex.mpr w.property
   simp [harmonicPlaceDeg, hnr]
 
 /-- The total homogeneous degree `∑ w, harmonicPlaceDeg p m w`. -/
@@ -235,10 +235,11 @@ theorem norm_harmonicPoly
     InfinitePlace.prod_eq_prod_mul_prod]
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [harmonicPlaceDeg_isReal, normAtPlace_apply_of_isReal w.2]
+    rw [harmonicPlaceDeg_isReal, normAtPlace_apply_of_isReal w.property]
     cases p w <;> simp
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [harmonicPlaceDeg_isComplex, normAtPlace_apply_of_isComplex w.2, norm_complexHarmonicFactor]
+    rw [harmonicPlaceDeg_isComplex, normAtPlace_apply_of_isComplex w.property,
+      norm_complexHarmonicFactor]
 
 theorem hasTemperateGrowth_harmonicPoly
     (p : {w : InfinitePlace K // w.IsReal} → Bool)
@@ -1108,8 +1109,6 @@ theorem mixedFourier_archGaussianHarmonic
     ext w <;> simp [c, c', mixedSpaceOfRealSpace_apply, (Real.sqrt_pos.mpr (hy _)).ne']
   have hc : mixedEmbedding.norm c = √(archNorm y) :=
     norm_mixedSpaceOfRealSpace_sqrt fun w ↦ (hy w).le
-  have hc0 : mixedEmbedding.norm c ≠ 0 := by
-    rw [hc]; exact (Real.sqrt_pos.mpr (archNorm_pos hy)).ne'
   have hscale (x : mixedSpace K) :
       archGaussianHarmonic p m y x =
         (∏ w : InfinitePlace K, ((√(y w) : ℂ) ^ harmonicPlaceDeg p m w)⁻¹) *
@@ -1135,7 +1134,7 @@ theorem mixedFourier_archGaussianHarmonic
   simp_rw [hint]
   rw [integral_const_mul,
     integral_comp_mul_left
-      (fun z ↦ 𝐞 (-mixedInner K z (c' * ξ)) • archGaussianHarmonic p m 1 z) hc0,
+      (fun z ↦ 𝐞 (-mixedInner K z (c' * ξ)) • archGaussianHarmonic p m 1 z) c,
     ← mixedFourier_apply, mixedFourier_archGaussianHarmonic_one, hc, Complex.real_smul,
     Complex.ofReal_inv, ofReal_inv_sqrt_eq_cpow (archNorm_pos hy)]
   have hc'val : archGaussianHarmonic p m 1 (c' * ξ) =

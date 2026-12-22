@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
@@ -13,7 +14,6 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ExpNegAbs
-import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -33,10 +33,9 @@ $H^1(\mathbb{R}; \mathbb{C})$ and `TauCeti.W1p` via density and Fatou's lemma gi
 
 ## Main declarations
 
-* `MeasureTheory.Integrable.coeFn_fourierInv_toLp`,
-  `MeasureTheory.Integrable.eLpNorm_fourierInv_two_eq`,
-  `MeasureTheory.Integrable.memLp_fourierInv_two`: $L^2$ identification and Plancherel identity for
-  `𝓕⁻ f` on $L^1 \cap L^2$.
+* `MeasureTheory.Integrable.eLpNorm_fourierInv_two_eq`,
+  `MeasureTheory.Integrable.memLp_fourierInv_two`: Plancherel identity and $L^2$ membership for
+  `𝓕⁻ f` on $L^1 \cap L^2$ (using `TauCeti`'s `MeasureTheory.Integrable.coeFn_fourierInv_toLp`).
 * `MeasureTheory.integral_norm_fourierInv_le_of_differentiable`,
   `MeasureTheory.integral_norm_fourierInv_le_of_testFunction`: Hilbert-space-valued $L^1$ Fourier
   inversion estimate for differentiable functions and $C^1_c$ test functions on $\mathbb{R}$.
@@ -46,6 +45,11 @@ $H^1(\mathbb{R}; \mathbb{C})$ and `TauCeti.W1p` via density and Fatou's lemma gi
   `MeasureTheory.integral_norm_fourierInv_le_of_contDiff`: Sobolev $H^1(\mathbb{R})$ extensions.
 * `MeasureTheory.exists_memLp_w1p_fourierInv_sharpness`: nontrivial $e^{-|x|}$ Sobolev witness
   and $1_{[-1, 1]} \in L^1 \cap L^2$ counterexample with non-integrable inverse Fourier transform.
+
+## References
+
+* Yifei Xiong, Nianqiao Phyllis Ju, Vinayak Rao, *Statistical Properties of Nonparametric MLE
+  under Laplace Noise*, arXiv:2608.25997 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,15 +69,6 @@ namespace Integrable
 
 variable {f : E → F}
 
-/-- On `L¹ ∩ L²`, the `L²` inverse Fourier transform agrees almost everywhere with the pointwise
-inverse Fourier integral `𝓕⁻ f`. -/
-theorem coeFn_fourierInv_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
-    ⇑(𝓕⁻ (hf₂.toLp f) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕⁻ f := by
-  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _ hf.continuous_fourierInv.locallyIntegrable
-    fun φ ↦ ?_
-  rw [← Lp.fourierInv_toTemperedDistribution_eq]
-  exact Lp.fourierInv_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
-
 /-- Plancherel's theorem on `L¹ ∩ L²` for the inverse Fourier integral:
 `eLpNorm (𝓕⁻ f) 2 volume = eLpNorm f 2 volume`. -/
 theorem eLpNorm_fourierInv_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
@@ -85,7 +80,8 @@ theorem eLpNorm_fourierInv_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
 
 /-- The inverse Fourier integral of an integrable, square-integrable function belongs to `L²`. -/
 theorem memLp_fourierInv_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕⁻ f) 2 :=
-  memLp_iff.2 ((hf.eLpNorm_fourierInv_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((hf.eLpNorm_fourierInv_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
 
 end Integrable
 
@@ -488,7 +484,7 @@ private lemma integrable_exp_neg_abs_real : Integrable (fun x : ℝ ↦ Real.exp
 private lemma integral_exp_neg_abs_sq_real :
     Integrable (fun x : ℝ ↦ Real.exp (-|x|) ^ 2) volume ∧ ∫ x : ℝ, Real.exp (-|x|) ^ 2 = 1 := by
   have hpow : (fun x : ℝ ↦ Real.exp (-|x|) ^ 2) = fun x : ℝ ↦ Real.exp (-(2 * |x|)) := by
-    ext x; rw [← Real.exp_nat_mul]; ring_nf
+    ext x; rw [← Real.exp_natCast_mul]; ring_nf
   rw [hpow]; exact ⟨TauCeti.integrable_exp_neg_mul_abs two_pos,
     by rw [TauCeti.integral_exp_neg_mul_abs two_pos]; norm_num⟩
 
@@ -626,7 +622,7 @@ theorem exists_memLp_w1p_fourierInv_sharpness :
       (hug.mono fun x hx ↦ by dsimp only [f']; rw [hx, Real.norm_eq_abs, abs_exp_neg_deriv]))
       hsq_val
     have hu_ne : u ≠ 0 := fun hu0 ↦ by
-      rw [hu0, ← TauCeti.W1p.valueL_apply, map_zero, norm_zero] at hu_val_norm; simp at hu_val_norm
+      rw [hu0, map_zero, norm_zero] at hu_val_norm; simp at hu_val_norm
     let uC : Lp ℂ 2 (volume : Measure ℝ) :=
       Complex.ofRealCLM.compLpL 2 volume ((TauCeti.W1p.memLp_value u).toLp (TauCeti.W1p.value u))
     let v : Lp ℂ 2 (volume : Measure ℝ) := (Lp.fourierTransformₗᵢ ℝ ℂ).symm uC

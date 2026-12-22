@@ -59,6 +59,11 @@ continued-fraction partial quotients `cfDigit x n` on `[0, 1)`:
   `volume_borelBernsteinSet_pow_eq_one_iff`, `borelBernstein_harmonic_witness`,
   `borelBernstein_sq_witness`, `borelBernstein_golden_ratio_witness`,
   `borelBernstein_zero_sharpness_witness`.
+
+## References
+
+* Gerardo González Robert, *A Complex Borel-Bernstein Theorem*, arXiv:2104.05129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,13 +242,13 @@ section CylinderPartitionAndTailBounds
 private abbrev PosDigit := {m : ℕ // 1 ≤ m}
 
 private def wordSeq {d : ℕ} (w : Fin d → PosDigit) (j : ℕ) : ℕ :=
-  if h : 1 ≤ j ∧ j ≤ d then (w ⟨j - 1, by omega⟩).1 else 1
+  if h : 1 ≤ j ∧ j ≤ d then (w ⟨j - 1, by omega⟩).val else 1
 
 private lemma one_le_wordSeq {d : ℕ} (w : Fin d → PosDigit) (j : ℕ) : 1 ≤ wordSeq w j := by
-  unfold wordSeq; split_ifs with h <;> [exact (w ⟨j - 1, by omega⟩).2; exact le_rfl]
+  unfold wordSeq; split_ifs with h <;> [exact (w ⟨j - 1, by omega⟩).property; exact le_rfl]
 
 private lemma wordSeq_apply {d : ℕ} (w : Fin d → PosDigit) {j : ℕ} (hj1 : 1 ≤ j) (hjd : j ≤ d) :
-    wordSeq w j = (w ⟨j - 1, by omega⟩).1 := by
+    wordSeq w j = (w ⟨j - 1, by omega⟩).val := by
   unfold wordSeq; exact dite_eq_left_of_eq_true (eq_true ⟨hj1, hjd⟩)
 
 private lemma one_le_update_wordSeq {d m : ℕ} (w : Fin d → PosDigit) (hm : 1 ≤ m) :
@@ -264,7 +269,7 @@ private lemma pairwise_disjoint_cylIrr (d : ℕ) :
     Pairwise fun w₁ w₂ : Fin d → PosDigit ↦ Disjoint (cylIrr w₁) (cylIrr w₂) := fun w₁ w₂ hne ↦ by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
   refine (disjoint_cylinder_of_exists_ne (fun j _ _ ↦ one_le_wordSeq w₁ j)
-    (fun j _ _ ↦ one_le_wordSeq w₂ j) ⟨i.1 + 1, by omega, by omega, ?_⟩).mono
+    (fun j _ _ ↦ one_le_wordSeq w₂ j) ⟨i.val + 1, by omega, by omega, ?_⟩).mono
     inter_subset_left inter_subset_left
   rw [wordSeq_apply w₁ (by omega) (by omega), wordSeq_apply w₂ (by omega) (by omega)]
   exact fun heq ↦ hi (Subtype.ext (by simpa using heq))
@@ -285,7 +290,7 @@ private lemma iUnion_cylIrr_eq (d : ℕ) : (⋃ w : Fin d → PosDigit, cylIrr w
   ext x; simp only [mem_iUnion, cylIrr, unitIrr, mem_inter_iff, mem_ofPred_eq]
   refine ⟨fun ⟨_, _, hx⟩ ↦ hx, fun ⟨hx, hirr⟩ ↦ ?_⟩
   have hdig := (irrational_iff_forall_one_le_cfDigit hx).mp hirr
-  let w : Fin d → PosDigit := fun i ↦ ⟨cfDigit x (i.1 + 1), hdig (i.1 + 1) (by omega)⟩
+  let w : Fin d → PosDigit := fun i ↦ ⟨cfDigit x (i.val + 1), hdig (i.val + 1) (by omega)⟩
   refine ⟨w, ?_, hx, hirr⟩
   rw [mem_cylinder_iff_of_irrational hx hirr (fun j _ _ ↦ one_le_wordSeq w j)]
   intro k hk1 hkd; rw [wordSeq_apply w hk1 hkd]; dsimp only [w]; congr 2; omega
@@ -495,7 +500,7 @@ private noncomputable def boundedTailSet (M : ℕ → ℕ) (m₀ K : ℕ) : Set 
 private lemma boundedTailSet_eq_iUnion (M : ℕ → ℕ) (m₀ K : ℕ) :
     boundedTailSet M m₀ K =
       ⋃ w : {w : Fin (m₀ + K) → PosDigit //
-          ∀ i : Fin (m₀ + K), m₀ ≤ i.1 → (w i).1 < M (i.1 + 1)}, cylIrr w.1 := by
+          ∀ i : Fin (m₀ + K), m₀ ≤ i.val → (w i).val < M (i.val + 1)}, cylIrr w.val := by
   ext x; simp only [boundedTailSet, mem_iUnion, Subtype.exists]
   refine ⟨fun ⟨hx, hirr, hbd⟩ ↦ ?_, fun ⟨w, hw, hxc, hx, hirr⟩ ↦ ⟨hx, hirr, ?_⟩⟩
   · have hmem : x ∈ ⋃ w : Fin (m₀ + K) → PosDigit, cylIrr w := by
@@ -503,9 +508,9 @@ private lemma boundedTailSet_eq_iUnion (M : ℕ → ℕ) (m₀ K : ℕ) :
     obtain ⟨w, hxc, _, _⟩ := mem_iUnion.mp hmem
     have hdig := (mem_cylinder_iff_of_irrational hx hirr (fun j _ _ ↦ one_le_wordSeq w j)).mp hxc
     refine ⟨w, fun i hi ↦ ?_, hxc, hx, hirr⟩
-    have heq := hdig (i.1 + 1) (by omega) (by omega)
+    have heq := hdig (i.val + 1) (by omega) (by omega)
     rw [wordSeq_apply w (by omega) (by omega)] at heq
-    have hlt := hbd (i.1 + 1) (by omega) (by omega); rwa [heq] at hlt
+    have hlt := hbd (i.val + 1) (by omega) (by omega); rwa [heq] at hlt
   · intro n hn1 hn2
     have hdig := (mem_cylinder_iff_of_irrational hx hirr (fun j _ _ ↦ one_le_wordSeq w j)).mp hxc
     have heq := hdig n (by omega) hn2; rw [wordSeq_apply w (by omega) hn2] at heq
@@ -516,7 +521,8 @@ private lemma boundedTailSet_eq_iUnion (M : ℕ → ℕ) (m₀ K : ℕ) :
 private lemma volume_boundedTailSet_succ_le {M : ℕ → ℕ} (hM : ∀ n, 1 ≤ M n) (m₀ K : ℕ) :
     volume (boundedTailSet M m₀ (K + 1)) ≤
       ENNReal.ofReal (1 - 1 / (M (m₀ + K + 1) : ℝ)) * volume (boundedTailSet M m₀ K) := by
-  let Idx := {w : Fin (m₀ + K) → PosDigit // ∀ i : Fin (m₀ + K), m₀ ≤ i.1 → (w i).1 < M (i.1 + 1)}
+  let Idx := {w : Fin (m₀ + K) → PosDigit // ∀ i : Fin (m₀ + K), m₀ ≤ i.val →
+    (w i).val < M (i.val + 1)}
   have hstep : boundedTailSet M m₀ (K + 1) =
       {x ∈ boundedTailSet M m₀ K | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} := by
     ext x; simp only [boundedTailSet, mem_ofPred_eq]
@@ -524,23 +530,23 @@ private lemma volume_boundedTailSet_succ_le {M : ℕ → ℕ} (hM : ∀ n, 1 ≤
       hbd (m₀ + K + 1) (by omega) (by omega)⟩,
       fun ⟨⟨hx, hirr, hbd⟩, hlast⟩ ↦ ⟨hx, hirr, fun n h1 h2 ↦ ?_⟩⟩
     rcases eq_or_lt_of_le h2 with rfl | hlt <;> [exact hlast; exact hbd n h1 (by omega)]
-  have hpartK : boundedTailSet M m₀ K = ⋃ w : Idx, cylIrr w.1 := boundedTailSet_eq_iUnion M m₀ K
+  have hpartK : boundedTailSet M m₀ K = ⋃ w : Idx, cylIrr w.val := boundedTailSet_eq_iUnion M m₀ K
   have hpartK1 : boundedTailSet M m₀ (K + 1) =
-      ⋃ w : Idx, {x ∈ cylIrr w.1 | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} := by
+      ⋃ w : Idx, {x ∈ cylIrr w.val | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} := by
     rw [hstep, hpartK]; ext x; simp [mem_iUnion]
-  have hdisj0 : Pairwise fun w₁ w₂ : Idx ↦ Disjoint (cylIrr w₁.1) (cylIrr w₂.1) :=
+  have hdisj0 : Pairwise fun w₁ w₂ : Idx ↦ Disjoint (cylIrr w₁.val) (cylIrr w₂.val) :=
     fun _ _ hne ↦ pairwise_disjoint_cylIrr (m₀ + K) (Subtype.coe_ne_coe.mpr hne)
   have hdisj1 : Pairwise fun w₁ w₂ : Idx ↦
-      Disjoint {x ∈ cylIrr w₁.1 | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)}
-        {x ∈ cylIrr w₂.1 | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} :=
+      Disjoint {x ∈ cylIrr w₁.val | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)}
+        {x ∈ cylIrr w₂.val | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} :=
     fun _ _ hne ↦ (hdisj0 hne).mono (fun _ h ↦ h.1) (fun _ h ↦ h.1)
   have hmeas1 : ∀ w : Idx,
-      MeasurableSet {x ∈ cylIrr w.1 | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} := fun w ↦
-    (measurableSet_cylIrr w.1).inter
+      MeasurableSet {x ∈ cylIrr w.val | cfDigit x (m₀ + K + 1) < M (m₀ + K + 1)} := fun w ↦
+    (measurableSet_cylIrr w.val).inter
       (measurableSet_Iio.preimage (measurable_cfDigit (m₀ + K + 1)))
   rw [hpartK1, hpartK, measure_iUnion hdisj1 hmeas1,
-    measure_iUnion hdisj0 (fun w ↦ measurableSet_cylIrr w.1), ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun w ↦ volume_cylIrr_lt_le w.1 (hM (m₀ + K + 1))
+    measure_iUnion hdisj0 (fun w ↦ measurableSet_cylIrr w.val), ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun w ↦ volume_cylIrr_lt_le w.val (hM (m₀ + K + 1))
 
 private lemma volume_boundedTailSet_le_exp {M : ℕ → ℕ} (hM : ∀ n, 1 ≤ M n) (m₀ K : ℕ) :
     volume (boundedTailSet M m₀ K) ≤

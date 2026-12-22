@@ -32,6 +32,12 @@ optimal whenever $P = m' n'$.
 * `PaperLib.InformationTheory.isZCACS2D_blockModArray2D_of_isCCC2D`,
   `PaperLib.InformationTheory.isOptimalZCACS2D_blockModArray2D_of_isCCC2D`: general 2D-ZCACS
   lifting and optimality theorems from any 2D-CCC and Frobenius-orthogonal weight matrices.
+
+## References
+
+* Gobinda Ghosh, Sudhan Majhi, Shubhabrata Paul, *A Direct Construction of Optimal 2D-ZCACS with
+  Flexible Array Size and Large Set Size*, arXiv:2301.02400 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

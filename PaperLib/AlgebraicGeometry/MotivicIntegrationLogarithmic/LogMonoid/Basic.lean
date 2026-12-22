@@ -395,7 +395,7 @@ theorem not_isSaturated_cuspidalSubmonoid : ¬ AddCommMonoid.IsSaturated cuspida
   have hd1 : (d : ℕ) = 1 := by
     have hval : (3 : ℕ) = 2 + (d : ℕ) := congrArg Subtype.val hd
     omega
-  exact one_notMem_cuspidalSubmonoid (hd1 ▸ d.2)
+  exact one_notMem_cuspidalSubmonoid (hd1 ▸ d.property)
 
 /-- The cuspidal submonoid `⟨2, 3⟩ ≤ ℕ` is **not** `fs`. -/
 theorem not_isFS_cuspidalSubmonoid : ¬ IsFS cuspidalSubmonoid := fun h ↦

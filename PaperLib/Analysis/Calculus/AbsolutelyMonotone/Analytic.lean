@@ -84,6 +84,8 @@ positive intervals `(0, R)` with `PowerSeries.HasNonnegCoeffs`:
 * D. V. Widder, *The Laplace Transform*, Princeton Mathematical Series, Vol. 6,
   Princeton University Press, Princeton, NJ, 1941.
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, New York, 1987.
+* Oleksandr Volkov, Yurii Volkov, Nataliia Voinalovych, *Study of power series distributions
+  with specified covariances*, arXiv:2511.01081 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

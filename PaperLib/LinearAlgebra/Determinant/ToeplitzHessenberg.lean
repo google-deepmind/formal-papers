@@ -95,6 +95,9 @@ composition sums into multinomial sums over `Matrix.partitionMultiplicitiesOfSum
   `doi:10.1017/cbo9781139020411`.
 - M. Merca, *A note on the determinant of a Toeplitz-Hessenberg matrix*, Spec. Matrices (2013),
   `doi:10.2478/spma-2013-0003`.
+* Said Zriaa, Mohammed Mouçouf, *Explicit, recurrent, determinantal expressions of the $k$th
+  power of formal power series and applications to the generalized Bernoulli numbers*,
+  arXiv:2305.06072 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

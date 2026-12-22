@@ -68,6 +68,8 @@ algebras on an arbitrary carrier type $\alpha$:
   Theory*, Springer Monographs in Mathematics, 2006, §§2.6 and 20.3.
 - B. A. Romov, *Maximal subalgebras of algebras of partial multivalued logic functions*,
   Cybernetics 16 (1980), 31–41.
+* Miguel Couceiro, Lucien Haddad, Maurice Pouzet, Karsten Schölzel, *Hereditarily rigid
+  relations*, arXiv:1505.02691 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -181,7 +183,7 @@ theorem IsConst.exists_const_lift {f : α →. β} (hf : IsConst f) :
     have ha : a ∈ f.Dom := (mem_dom f a).mpr ⟨y, hy⟩
     rw [hdom] at ha
     exact ha
-  · obtain ⟨a₀, ha₀⟩ := Set.nonempty_iff_ne_empty.mpr hdom
+  · obtain ⟨a₀, ha₀⟩ := Set.ne_empty_iff_nonempty.mp hdom
     obtain ⟨b₀, hb₀⟩ := (mem_dom f a₀).mp ha₀
     refine Or.inl ⟨b₀, fun a y hy => ?_⟩
     have hyb : y = b₀ := (isConst_iff f).mp hf a y a₀ b₀ hy hb₀
@@ -499,7 +501,7 @@ theorem mem_generated_const_iff (p : PartialOp α) :
         have ha₁ : a₁ ∈ p.op.Dom := (PFun.mem_dom p.op a₁).mpr ⟨b₁, h₁⟩
         rw [hdom] at ha₁
         exact ha₁
-      · obtain ⟨x₀, hx₀⟩ := Set.nonempty_iff_ne_empty.mpr hdom
+      · obtain ⟨x₀, hx₀⟩ := Set.ne_empty_iff_nonempty.mp hdom
         let y₀ : α := p.op.fn x₀ hx₀
         let d : (Fin p.arity → α) →. α := PFun.res (fun _ => y₀) p.op.Dom
         have hd : (⟨p.arity, p.arity_pos, d⟩ : PartialOp α) ∈

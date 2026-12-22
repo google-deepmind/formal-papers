@@ -53,6 +53,12 @@ critical-threshold sharpness witnesses.
   `Matrix.not_posDef_add_smul_scalarBlockBorder_sharp`.
 - **Non-vacuity and sharpness witnesses**: `Matrix.borderedPencil_fin_two_witness`,
   `Matrix.borderedPencil_obstruction_witness`.
+
+## References
+
+* Gauthier Wissocq, Yongle Liu, Rémi Abgrall, *A positive- and bound-preserving vectorial
+  lattice Boltzmann method in two dimensions*, arXiv:2411.15001 (2024) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section

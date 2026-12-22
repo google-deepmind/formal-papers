@@ -44,6 +44,11 @@ linking versus local columns and rows inside `namespace LinearProgramming`.
   `LinearProgramming.not_isLinkingRow_of_isLocalBlockRow`,
   `LinearProgramming.not_isLinkingCol_iff_exists_local`,
   `LinearProgramming.not_isLinkingRow_iff_exists_local`.
+
+## References
+
+* Kaizhao Sun, Mou Sun, Wotao Yin, *Decomposition Methods for Global Solution of Mixed-Integer
+  Linear Programs*, arXiv:2102.11980 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -751,10 +756,10 @@ variable {m n κ R : Type*} [Zero R]
 
 /-- Row blocks touched by nonzero entries of column `j` of `A` under `rowPart : m → κ`. -/
 def colBlockSpan (A : Matrix m n R) (rowPart : m → κ) (j : n) : Set κ :=
-  rowPart '' {i | (i, j) ∈ A.supportPattern}
+  rowPart '' {i | (i, j) ∈ A.sparsityPattern}
 
 theorem colBlockSpan_def (A : Matrix m n R) (rowPart : m → κ) (j : n) :
-    colBlockSpan A rowPart j = rowPart '' {i | (i, j) ∈ A.supportPattern} := rfl
+    colBlockSpan A rowPart j = rowPart '' {i | (i, j) ∈ A.sparsityPattern} := rfl
 
 @[simp, grind =] theorem mem_colBlockSpan_iff {A : Matrix m n R} {rowPart : m → κ}
     {j : n} {k : κ} : k ∈ colBlockSpan A rowPart j ↔ ∃ i, A i j ≠ 0 ∧ rowPart i = k := by
@@ -762,10 +767,10 @@ theorem colBlockSpan_def (A : Matrix m n R) (rowPart : m → κ) (j : n) :
 
 /-- Column blocks touched by nonzero entries of row `i` of `A` under `colPart : n → κ`. -/
 def rowBlockSpan (A : Matrix m n R) (colPart : n → κ) (i : m) : Set κ :=
-  colPart '' {j | (i, j) ∈ A.supportPattern}
+  colPart '' {j | (i, j) ∈ A.sparsityPattern}
 
 theorem rowBlockSpan_def (A : Matrix m n R) (colPart : n → κ) (i : m) :
-    rowBlockSpan A colPart i = colPart '' {j | (i, j) ∈ A.supportPattern} := rfl
+    rowBlockSpan A colPart i = colPart '' {j | (i, j) ∈ A.sparsityPattern} := rfl
 
 @[simp, grind =] theorem mem_rowBlockSpan_iff {A : Matrix m n R} {colPart : n → κ}
     {i : m} {k : κ} : k ∈ rowBlockSpan A colPart i ↔ ∃ j, A i j ≠ 0 ∧ colPart j = k := by

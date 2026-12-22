@@ -72,14 +72,14 @@ private lemma le_encard_neighborSet_of_isVertexConnected {k : ℕ} (hk : G.IsVer
   cases p with
   | nil => exact hu.1 rfl
   | @cons _ w _ hadj _ =>
-    exact w.2 hadj
+    exact w.property hadj
 
 private lemma le_encard_incidenceSet_of_isVertexConnected {k : ℕ} (hk : G.IsVertexConnected k)
     {v : α} (hv : v ∈ V(G)) : (k : ℕ∞) ≤ (G.incidenceSet v).encard := by
   set N : Set V(G) := {w : V(G) | G.toSimpleGraph.Adj ⟨v, hv⟩ w}
   have hN : (k : ℕ∞) ≤ N.encard := le_encard_neighborSet_of_isVertexConnected hk hv
-  have hex : ∀ w : N, ∃ e : β, G.IsLink e v w.1.1 := fun w ↦
-    ((G.toSimpleGraph_adj ⟨v, hv⟩ w.1).mp w.2).2
+  have hex : ∀ w : N, ∃ e : β, G.IsLink e v w.val.val := fun w ↦
+    ((G.toSimpleGraph_adj ⟨v, hv⟩ w.val).mp w.property).2
   choose f hf using hex
   let g : N → G.incidenceSet v := fun w ↦ ⟨f w, (hf w).inc_left⟩
   have hginj : Injective g := fun w₁ w₂ hEq ↦ by
@@ -136,7 +136,7 @@ star. -/
 lemma IsLooplessThreeConn.incidenceSet_nonempty (hG : G.IsLooplessThreeConn)
     {v : α} (hv : v ∈ V(G)) : (G.incidenceSet v).Nonempty := by
   have h3 := le_encard_incidenceSet_of_isVertexConnected hG.isVertexConnected_three hv
-  refine nonempty_iff_ne_empty.mpr fun hemp ↦ ?_
+  refine ne_empty_iff_nonempty.mp fun hemp ↦ ?_
   rw [hemp, encard_empty] at h3
   exact (by decide : ¬ ((3 : ℕ∞) ≤ 0)) h3
 
@@ -306,7 +306,7 @@ private lemma cycleMatroid_eq_of_le_of_edgeSet_eq (hHG : H ≤ G) (hE : E(H) = E
 
 private lemma deleteVerts_deleteVerts_eq (G : Graph α β) (X Y : Set α) :
     (G.deleteVerts X).deleteVerts Y = G.deleteVerts (X ∪ Y) := by
-  refine Graph.ext (by simp [sdiff_sdiff]) fun e x y ↦ ?_
+  refine Graph.ext (by simp) fun e x y ↦ ?_
   simp only [deleteVerts_isLink, mem_union, not_or]
   tauto
 
@@ -337,10 +337,10 @@ private lemma deleteVerts_singleton_isVertexConnected_two [Finite V(G)]
         (ENat.add_lt_add_iff_right ENat.one_ne_top).mpr (by simpa using hX)
       have h23 : (2 : ℕ∞) + 1 = (3 : ℕ) := by norm_num
       exact hle.trans_lt (h23 ▸ hlt)
-    have hsG : s.1 ∈ V(G) ∧ s.1 ≠ v := by simpa [vertexSet_deleteVerts] using s.2
-    have htG : t.1 ∈ V(G) ∧ t.1 ≠ v := by simpa [vertexSet_deleteVerts] using t.2
+    have hsG : s.val ∈ V(G) ∧ s.val ≠ v := by simpa [vertexSet_deleteVerts] using s.property
+    have htG : t.val ∈ V(G) ∧ t.val ≠ v := by simpa [vertexSet_deleteVerts] using t.property
     exact Graph.isVertexReachable_iff.mp
-      (hG.isVertexConnected_three.isVertexReachable ⟨s.1, hsG.1⟩ ⟨t.1, htG.1⟩)
+      (hG.isVertexConnected_three.isVertexReachable ⟨s.val, hsG.1⟩ ⟨t.val, htG.1⟩)
       hXins (by simp [hsG.2, hs]) (by simp [htG.2, ht])
 
 private lemma deleteVerts_singleton_cycleMatroid_eq (G : Graph α β) (v : α) :
@@ -558,11 +558,11 @@ private lemma component_inter_ge_two_and_eq_two [Finite V(G)] [G.Simple]
     let VX := {v ∈ V(G) | ∃ e ∈ X, G.Inc e v}
     let VY := {v ∈ V(G) | ∃ e ∈ Y, G.Inc e v}
     let HX := (G.restrict X).induce VX
-    (∀ C : HX.ConnectedComponent, 2 ≤ (V(C.1) ∩ VY).ncard) ∧
-    (∀ C : HX.ConnectedComponent, (V(C.1) ∩ VY).ncard = 2 → V(C.1).ncard = 2) := by
+    (∀ C : HX.ConnectedComponent, 2 ≤ (V(C.val) ∩ VY).ncard) ∧
+    (∀ C : HX.ConnectedComponent, (V(C.val) ∩ VY).ncard = 2 → V(C.val).ncard = 2) := by
   intro Y VX VY HX
   have hVfin : V(G).Finite := Set.toFinite V(G)
-  have hC_ge_two : ∀ C : HX.ConnectedComponent, 2 ≤ V(C.1).ncard := fun C ↦ by
+  have hC_ge_two : ∀ C : HX.ConnectedComponent, 2 ≤ V(C.val).ncard := fun C ↦ by
     obtain ⟨u, huC⟩ := C.property.nonempty
     have huVX : u ∈ VX := C.property.le.vertexSet_mono huC
     have huVX' := huVX
@@ -570,18 +570,18 @@ private lemma component_inter_ge_two_and_eq_two [Finite V(G)] [G.Simple]
     have hwVX : w ∈ VX := ⟨huw.right_mem, e, heX, huw.inc_right⟩
     have hlinkHX : HX.IsLink e u w :=
       (induce_isLink ..).mpr ⟨(restrict_isLink ..).mpr ⟨heX, huw⟩, huVX, hwVX⟩
-    have hwC : w ∈ V(C.1) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlinkHX).mp huC
-    have hsub : ({u, w} : Set α) ⊆ V(C.1) := pair_subset huC hwC
+    have hwC : w ∈ V(C.val) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlinkHX).mp huC
+    have hsub : ({u, w} : Set α) ⊆ V(C.val) := pair_subset huC hwC
     rw [← ncard_pair huw.ne]
     exact ncard_le_ncard hsub
       (hVfin.subset (C.property.le.vertexSet_mono.trans fun _ (h : _ ∈ VX) ↦ h.1))
   have hsep_ge_three : ∀ C : HX.ConnectedComponent,
-      (V(C.1) \ VY).Nonempty → (V(G) \ V(C.1)).Nonempty → 3 ≤ (V(C.1) ∩ VY).ncard := by
+      (V(C.val) \ VY).Nonempty → (V(G) \ V(C.val)).Nonempty → 3 ≤ (V(C.val) ∩ VY).ncard := by
     intro C ⟨a, haC, haVY⟩ ⟨b, hbG, hbC⟩
-    let T : Set α := V(C.1) ∩ VY
+    let T : Set α := V(C.val) ∩ VY
     have hTfin : T.Finite := hVfin.subset (inter_subset_right.trans fun _ (h : _ ∈ VY) ↦ h.1)
-    have hno_step : ∀ {x y : α} {e : β}, x ∈ V(C.1) \ VY → (G.deleteVerts T).IsLink e x y →
-        y ∈ V(C.1) \ VY := by
+    have hno_step : ∀ {x y : α} {e : β}, x ∈ V(C.val) \ VY → (G.deleteVerts T).IsLink e x y →
+        y ∈ V(C.val) \ VY := by
       intro x y e ⟨hxC, hxVY⟩ hxy
       rw [deleteVerts_isLink] at hxy
       obtain ⟨hxyG, -, hyT⟩ := hxy
@@ -592,13 +592,13 @@ private lemma component_inter_ge_two_and_eq_two [Finite V(G)] [G.Simple]
       have hyVX : y ∈ VX := ⟨hxyG.right_mem, e, heX, hxyG.inc_right⟩
       have hlinkHX : HX.IsLink e x y :=
         (induce_isLink ..).mpr ⟨(restrict_isLink ..).mpr ⟨heX, hxyG⟩, hxVX, hyVX⟩
-      have hyC : y ∈ V(C.1) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlinkHX).mp hxC
+      have hyC : y ∈ V(C.val) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlinkHX).mp hxC
       exact ⟨hyC, fun hyVY ↦ hyT ⟨hyC, hyVY⟩⟩
     have hnot_reach : ¬ (G.deleteVerts T).Reachable a b := by
       intro hr
       obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp hr
       have hmem : ∀ {x y : α} (q : (G.deleteVerts T).Walk x y),
-          x ∈ V(C.1) \ VY → y ∈ V(C.1) \ VY := by
+          x ∈ V(C.val) \ VY → y ∈ V(C.val) \ VY := by
         intro x y q
         induction q with
         | nil => exact id
@@ -622,19 +622,19 @@ private lemma component_inter_ge_two_and_eq_two [Finite V(G)] [G.Simple]
     rw [← ncard_pair huw.ne]
     exact ncard_le_ncard hsub (hVfin.subset fun _ (h : _ ∈ VY) ↦ h.1)
   refine ⟨fun C ↦ ?_, fun C hC2 ↦ ?_⟩
-  · by_cases hsubVY : V(C.1) ⊆ VY
+  · by_cases hsubVY : V(C.val) ⊆ VY
     · rw [inter_eq_left.mpr hsubVY]; exact hC_ge_two C
-    · by_cases hsubVG : V(G) ⊆ V(C.1)
-      · have hEq : V(C.1) = V(G) :=
+    · by_cases hsubVG : V(G) ⊆ V(C.val)
+      · have hEq : V(C.val) = V(G) :=
           Subset.antisymm (C.property.le.vertexSet_mono.trans fun _ (h : _ ∈ VX) ↦ h.1) hsubVG
         rw [hEq, inter_eq_right.mpr (fun _ (h : _ ∈ VY) ↦ h.1)]
         exact hVY_ge_two
       · have h3le := hsep_ge_three C (sdiff_nonempty.mpr hsubVY) (sdiff_nonempty.mpr hsubVG)
         omega
-  · by_cases hsubVY : V(C.1) ⊆ VY
+  · by_cases hsubVY : V(C.val) ⊆ VY
     · rwa [inter_eq_left.mpr hsubVY] at hC2
-    · by_cases hsubVG : V(G) ⊆ V(C.1)
-      · have hEq : V(C.1) = V(G) :=
+    · by_cases hsubVG : V(G) ⊆ V(C.val)
+      · have hEq : V(C.val) = V(G) :=
           Subset.antisymm (C.property.le.vertexSet_mono.trans fun _ (h : _ ∈ VX) ↦ h.1) hsubVG
         rw [hEq, inter_eq_right.mpr (fun _ (h : _ ∈ VY) ↦ h.1)] at hC2
         have hY1 : Y.ncard ≤ 1 :=
@@ -648,12 +648,12 @@ private lemma sum_ncard_component_inter_eq [Finite V(G)] (X : Set β) (W : Set �
     [Fintype ((G.restrict X).induce {v ∈ V(G) | ∃ e ∈ X, G.Inc e v}).ConnectedComponent] :
     let VX := {v ∈ V(G) | ∃ e ∈ X, G.Inc e v}
     let HX := (G.restrict X).induce VX
-    ∑ C : HX.ConnectedComponent, (V(C.1) ∩ W).ncard = (VX ∩ W).ncard := by
+    ∑ C : HX.ConnectedComponent, (V(C.val) ∩ W).ncard = (VX ∩ W).ncard := by
   classical
   intro VX HX
   have hVfin : V(G).Finite := Set.toFinite V(G)
   have hSfin : (VX ∩ W).Finite := hVfin.subset (inter_subset_left.trans fun _ h ↦ h.1)
-  have hCfin : ∀ C : HX.ConnectedComponent, (V(C.1) ∩ W).Finite := fun C ↦
+  have hCfin : ∀ C : HX.ConnectedComponent, (V(C.val) ∩ W).Finite := fun C ↦
     hVfin.subset (inter_subset_left.trans (C.property.le.vertexSet_mono.trans fun _ h ↦ h.1))
   have hbi : (Finset.univ : Finset HX.ConnectedComponent).biUnion (fun C ↦ (hCfin C).toFinset) =
       hSfin.toFinset := by
@@ -678,13 +678,13 @@ private lemma sum_ncard_component_inter_eq [Finite V(G)] (X : Set β) (W : Set �
 private lemma ncard_incidenceSet_inter_le_one_of_two_verts [G.Simple]
     {X : Set β}
     (h2 : ∀ C : ((G.restrict X).induce {v ∈ V(G) | ∃ e ∈ X, G.Inc e v}).ConnectedComponent,
-      V(C.1).ncard = 2) (v : α) :
+      V(C.val).ncard = 2) (v : α) :
     (G.incidenceSet v ∩ X).ncard ≤ 1 := by
   let VX := {u ∈ V(G) | ∃ e ∈ X, G.Inc e u}
   let HX := (G.restrict X).induce VX
   by_cases hvX : v ∈ VX
   · let C := HX.connectedComponentOf v hvX
-    have hvC : v ∈ V(C.1) := HX.mem_vertexSet_connectedComponentOf_self hvX
+    have hvC : v ∈ V(C.val) := HX.mem_vertexSet_connectedComponentOf_self hvX
     obtain ⟨a, b, hab, hCab⟩ := Set.ncard_eq_two.mp (h2 C)
     have hsub : (G.incidenceSet v ∩ X).Subsingleton := by
       intro e₁ ⟨hinc₁, he₁X⟩ e₂ ⟨hinc₂, he₂X⟩
@@ -696,8 +696,8 @@ private lemma ncard_incidenceSet_inter_le_one_of_two_verts [G.Simple]
       have hlink₂ : HX.IsLink e₂ v w₂ :=
         (induce_isLink ..).mpr ⟨(restrict_isLink ..).mpr ⟨he₂X, hvw₂⟩, hvX,
           ⟨hvw₂.right_mem, e₂, he₂X, hvw₂.inc_right⟩⟩
-      have hw₁C : w₁ ∈ V(C.1) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlink₁).mp hvC
-      have hw₂C : w₂ ∈ V(C.1) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlink₂).mp hvC
+      have hw₁C : w₁ ∈ V(C.val) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlink₁).mp hvC
+      have hw₂C : w₂ ∈ V(C.val) := (C.property.isClosedSubgraph.mem_iff_of_isLink hlink₂).mp hvC
       have hw_eq : w₁ = w₂ := by
         rw [hCab] at hvC hw₁C hw₂C
         simp only [mem_insert_iff, mem_singleton_iff] at hvC hw₁C hw₂C
@@ -767,9 +767,9 @@ theorem threeConnected_cycleMatroid_of_simple_threeConn {α β : Type*} {G : Gra
   obtain ⟨hCX_ge, hCX_eq2⟩ := component_inter_ge_two_and_eq_two h3 hY2
   have hX_sdiff : E(G) \ Y = X := sdiff_sdiff_cancel_left hXE
   obtain ⟨hCY_ge, hCY_eq2⟩ := component_inter_ge_two_and_eq_two h3 (by rwa [hX_sdiff])
-  have hsumX : ∑ C : HX.ConnectedComponent, (V(C.1) ∩ VY).ncard = S.ncard :=
+  have hsumX : ∑ C : HX.ConnectedComponent, (V(C.val) ∩ VY).ncard = S.ncard :=
     sum_ncard_component_inter_eq X VY
-  have hsumY : ∑ D : HY.ConnectedComponent, (V(D.1) ∩ VX).ncard = S.ncard := by
+  have hsumY : ∑ D : HY.ConnectedComponent, (V(D.val) ∩ VX).ncard = S.ncard := by
     have h := sum_ncard_component_inter_eq (G := G) Y VX
     dsimp only at h
     rwa [inter_comm] at h
@@ -778,27 +778,27 @@ theorem threeConnected_cycleMatroid_of_simple_threeConn {α β : Type*} {G : Gra
     calc
       2 * Fintype.card HX.ConnectedComponent
         = ∑ _C : HX.ConnectedComponent, 2 := by simp [mul_comm]
-      _ ≤ ∑ C : HX.ConnectedComponent, (V(C.1) ∩ VY).ncard :=
+      _ ≤ ∑ C : HX.ConnectedComponent, (V(C.val) ∩ VY).ncard :=
         Finset.sum_le_sum fun C _ ↦ hCX_ge C
   have h2cY : 2 * HY.componentCount ≤ S.ncard := by
     rw [← hsumY, componentCount_def, Nat.card_eq_fintype_card]
     calc
       2 * Fintype.card HY.ConnectedComponent
         = ∑ _D : HY.ConnectedComponent, 2 := by simp [mul_comm]
-      _ ≤ ∑ D : HY.ConnectedComponent, (V(D.1) ∩ VX).ncard :=
+      _ ≤ ∑ D : HY.ConnectedComponent, (V(D.val) ∩ VX).ncard :=
         Finset.sum_le_sum fun D _ ↦ by simpa only [hX_sdiff] using hCY_ge D
-  have hCX_all2 : ∀ C : HX.ConnectedComponent, V(C.1).ncard = 2 := fun C ↦ by
+  have hCX_all2 : ∀ C : HX.ConnectedComponent, V(C.val).ncard = 2 := fun C ↦ by
     apply hCX_eq2 C
-    have hsum_eq : ∑ C' : HX.ConnectedComponent, (V(C'.1) ∩ VY).ncard =
+    have hsum_eq : ∑ C' : HX.ConnectedComponent, (V(C'.val) ∩ VY).ncard =
         ∑ _C' : HX.ConnectedComponent, 2 := by
       rw [hsumX, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm,
         ← Nat.card_eq_fintype_card, ← componentCount_def]
       omega
     exact (Finset.sum_eq_sum_iff_of_le (fun C' _ ↦ hCX_ge C')).mp hsum_eq.symm C (Finset.mem_univ C)
       |>.symm
-  have hCY_all2 : ∀ D : HY.ConnectedComponent, V(D.1).ncard = 2 := fun D ↦ by
+  have hCY_all2 : ∀ D : HY.ConnectedComponent, V(D.val).ncard = 2 := fun D ↦ by
     apply hCY_eq2 D
-    have hsum_eq : ∑ D' : HY.ConnectedComponent, (V(D'.1) ∩ VX).ncard =
+    have hsum_eq : ∑ D' : HY.ConnectedComponent, (V(D'.val) ∩ VX).ncard =
         ∑ _D' : HY.ConnectedComponent, 2 := by
       rw [hsumY, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm,
         ← Nat.card_eq_fintype_card, ← componentCount_def]
@@ -834,11 +834,12 @@ private lemma exists_simple_spanning_restrict {α β : Type*} (G : Graph α β) 
       (G.restrict E₀).toSimpleGraph = G.toSimpleGraph ∧
       ∀ ⦃e : β⦄ ⦃u v : α⦄, G.IsLink e u v → ∃ e' ∈ E₀, G.IsLink e' u v := by
   classical
-  have hex : ∀ p : G.toSimpleGraph.edgeSet, ∃ e : β, G.IsLink e p.1.out.1.1 p.1.out.2.1 := by
+  have hex : ∀ p : G.toSimpleGraph.edgeSet, ∃ e : β, G.IsLink e p.val.out.1.val p.val.out.2.val :=
+      by
     intro p
-    have hadj : G.toSimpleGraph.Adj p.1.out.1 p.1.out.2 := by
+    have hadj : G.toSimpleGraph.Adj p.val.out.1 p.val.out.2 := by
       rw [← SimpleGraph.mem_edgeSet, Sym2.mk_fst_out_snd_out]
-      exact p.2
+      exact p.property
     exact (toSimpleGraph_adj .. ▸ hadj).2
   choose f hf using hex
   let E₀ : Set β := range f
@@ -848,13 +849,13 @@ private lemma exists_simple_spanning_restrict {α β : Type*} (G : Graph α β) 
       eq_of_isLink := fun e₁ e₂ u v h₁ h₂ ↦ by
         obtain ⟨⟨p₁, rfl⟩, h₁G⟩ := h₁
         obtain ⟨⟨p₂, rfl⟩, h₂G⟩ := h₂
-        have hp₁ : p₁.1 = s(⟨u, h₁G.left_mem⟩, ⟨v, h₁G.right_mem⟩) := by
-          rw [← Sym2.mk_fst_out_snd_out p₁.1, Sym2.eq_iff]
+        have hp₁ : p₁.val = s(⟨u, h₁G.left_mem⟩, ⟨v, h₁G.right_mem⟩) := by
+          rw [← Sym2.mk_fst_out_snd_out p₁.val, Sym2.eq_iff]
           rcases (hf p₁).eq_and_eq_or_eq_and_eq h₁G with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩
           · exact Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩
-        have hp₂ : p₂.1 = s(⟨u, h₁G.left_mem⟩, ⟨v, h₁G.right_mem⟩) := by
-          rw [← Sym2.mk_fst_out_snd_out p₂.1, Sym2.eq_iff]
+        have hp₂ : p₂.val = s(⟨u, h₁G.left_mem⟩, ⟨v, h₁G.right_mem⟩) := by
+          rw [← Sym2.mk_fst_out_snd_out p₂.val, Sym2.eq_iff]
           rcases (hf p₂).eq_and_eq_or_eq_and_eq h₂G with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩
           · exact Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩
@@ -865,14 +866,14 @@ private lemma exists_simple_spanning_restrict {α β : Type*} (G : Graph α β) 
       ⟨fun h ↦ he.ne (congrArg Subtype.val h), e, he⟩
     let p : G.toSimpleGraph.edgeSet := ⟨s(⟨u, he.left_mem⟩, ⟨v, he.right_mem⟩), hadj⟩
     refine ⟨f p, ⟨p, rfl⟩, ?_⟩
-    have hout : s(p.1.out.1, p.1.out.2) = s(⟨u, he.left_mem⟩, ⟨v, he.right_mem⟩) :=
-      Sym2.mk_fst_out_snd_out p.1
+    have hout : s(p.val.out.1, p.val.out.2) = s(⟨u, he.left_mem⟩, ⟨v, he.right_mem⟩) :=
+      Sym2.mk_fst_out_snd_out p.val
     rcases Sym2.eq_iff.mp hout with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have h1' : p.1.out.1.1 = u := congrArg Subtype.val h1
-      have h2' : p.1.out.2.1 = v := congrArg Subtype.val h2
+    · have h1' : p.val.out.1.val = u := congrArg Subtype.val h1
+      have h2' : p.val.out.2.val = v := congrArg Subtype.val h2
       simpa [h1', h2'] using hf p
-    · have h1' : p.1.out.1.1 = v := congrArg Subtype.val h1
-      have h2' : p.1.out.2.1 = u := congrArg Subtype.val h2
+    · have h1' : p.val.out.1.val = v := congrArg Subtype.val h1
+      have h2' : p.val.out.2.val = u := congrArg Subtype.val h2
       exact (by simpa [h1', h2'] using hf p : G.IsLink (f p) v u).symm
   have htoS : (G.restrict E₀).toSimpleGraph = G.toSimpleGraph := by
     ext u v
@@ -963,44 +964,44 @@ private lemma connected_of_cycleMatroid_connected {α β : Type*} {H : Graph α 
     (hnoiso : ∀ v ∈ V(H), (H.incidenceSet v).Nonempty) : H.Connected := by
   obtain ⟨v₀, hv₀⟩ := hne
   let C := H.connectedComponentOf v₀ hv₀
-  have hsep : H.cycleMatroid.IsSeparator E(C.1) := by
+  have hsep : H.cycleMatroid.IsSeparator E(C.val) := by
     refine Matroid.isSeparator_iff_forall_isCircuit.mpr
       ⟨by rw [Graph.cycleMatroid_ground]; exact C.property.le.edgeSet_mono, fun K hK ↦ ?_⟩
     obtain ⟨u, huH, p, -, rfl⟩ := H.cycleMatroid_isCircuit_iff.mp hK
-    by_cases huC : u ∈ V(C.1)
+    by_cases huC : u ∈ V(C.val)
     · refine Or.inl fun e he ↦ ?_
       obtain ⟨a, b, hab, q, -, rfl⟩ := Walk.mem_edges_iff_exists_append.mp he
-      have haC : a ∈ V(C.1) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable huC
+      have haC : a ∈ V(C.val) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable huC
         (q.reachable huH)
       exact ((C.property.isClosedSubgraph.isLink_congr haC).mpr hab).edge_mem
     · refine Or.inr (disjoint_left.mpr fun e he heC ↦ ?_)
       obtain ⟨a, b, hab, q, -, rfl⟩ := Walk.mem_edges_iff_exists_append.mp he
-      obtain ⟨x, y, hxyC⟩ := C.1.exists_isLink_of_mem_edgeSet heC
+      obtain ⟨x, y, hxyC⟩ := C.val.exists_isLink_of_mem_edgeSet heC
       have hxyH : H.IsLink e x y := hxyC.mono C.property.le
-      have haC : a ∈ V(C.1) := by
+      have haC : a ∈ V(C.val) := by
         rcases hab.left_eq_or_eq hxyH with rfl | rfl
         · exact hxyC.left_mem
         · exact hxyC.right_mem
       exact huC (C.property.isClosedSubgraph.mem_vertexSet_of_reachable haC (q.reachable huH).symm)
-  have hEC_ne : E(C.1).Nonempty := by
+  have hEC_ne : E(C.val).Nonempty := by
     obtain ⟨e, hev₀⟩ := hnoiso v₀ hv₀
     obtain ⟨w, hvw⟩ := hev₀
-    have hv₀C : v₀ ∈ V(C.1) := H.mem_vertexSet_connectedComponentOf_self hv₀
+    have hv₀C : v₀ ∈ V(C.val) := H.mem_vertexSet_connectedComponentOf_self hv₀
     exact ⟨e, ((C.property.isClosedSubgraph.isLink_congr hv₀C).mpr hvw).edge_mem⟩
-  have hEC_eq : E(C.1) = E(H) := by
+  have hEC_eq : E(C.val) = E(H) := by
     rcases hsep.eq_empty_or_eq_ground with hemp | hgr
     · exact (hEC_ne.ne_empty hemp).elim
     · rwa [Graph.cycleMatroid_ground] at hgr
-  have hVC_eq : V(C.1) = V(H) := by
+  have hVC_eq : V(C.val) = V(H) := by
     refine Subset.antisymm C.property.le.vertexSet_mono fun v hv ↦ ?_
     obtain ⟨e, hev⟩ := hnoiso v hv
     obtain ⟨w, hvw⟩ := hev
-    have heC : e ∈ E(C.1) := hEC_eq.symm ▸ hvw.edge_mem
-    obtain ⟨x, y, hxyC⟩ := C.1.exists_isLink_of_mem_edgeSet heC
+    have heC : e ∈ E(C.val) := hEC_eq.symm ▸ hvw.edge_mem
+    obtain ⟨x, y, hxyC⟩ := C.val.exists_isLink_of_mem_edgeSet heC
     rcases hvw.left_eq_or_eq (hxyC.mono C.property.le) with rfl | rfl
     · exact hxyC.left_mem
     · exact hxyC.right_mem
-  have hC_eq : C.1 = H := by
+  have hC_eq : C.val = H := by
     refine (Compatible.of_le C.property.le).ext hVC_eq hEC_eq
   rw [← hC_eq]
   exact C.property.connected
@@ -1098,12 +1099,12 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
       rw [← hSfin.cast_ncard_eq] at h1
       have h2 : S.ncard < 3 := by exact_mod_cast h1
       omega
-    have huS : u.1 ∉ S := fun h ↦ huS₀ h.1
-    have hvS : v.1 ∉ S := fun h ↦ hvS₀ h.1
-    let A : Set α := {w ∈ V(H) \ S | (H.deleteVerts S).Reachable u.1 w}
+    have huS : u.val ∉ S := fun h ↦ huS₀ h.1
+    have hvS : v.val ∉ S := fun h ↦ hvS₀ h.1
+    let A : Set α := {w ∈ V(H) \ S | (H.deleteVerts S).Reachable u.val w}
     let B : Set α := (V(H) \ S) \ A
-    have huA : u.1 ∈ A := ⟨⟨u.2, huS⟩, Reachable.refl (by simp [u.2, huS])⟩
-    have hvB : v.1 ∈ B := ⟨⟨v.2, hvS⟩, fun h ↦ hnot_reach h.2⟩
+    have huA : u.val ∈ A := ⟨⟨u.property, huS⟩, Reachable.refl (by simp [u.property, huS])⟩
+    have hvB : v.val ∈ B := ⟨⟨v.property, hvS⟩, fun h ↦ hnot_reach h.2⟩
     have hAV : A ⊆ V(H) := fun _ h ↦ h.1.1
     have hBV : B ⊆ V(H) := fun _ h ↦ h.1.1
     have hnoAB : ∀ ⦃e x y⦄, H.IsLink e x y → x ∈ A → y ∉ B := by
@@ -1116,18 +1117,20 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
     have hXE : X ⊆ E(H) := fun _ h ↦ h.1
     have hYE : Y ⊆ E(H) := sdiff_subset
     have hX_ge3 : 3 ≤ X.ncard := by
-      have hsub : H.incidenceSet u.1 ⊆ X := fun e he ↦
-        ⟨H.incidenceSet_subset_edgeSet u.1 he, u.1, huA, he⟩
-      exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid hHconn h4 h6 h3M u.2).trans
+      have hsub : H.incidenceSet u.val ⊆ X := fun e he ↦
+        ⟨H.incidenceSet_subset_edgeSet u.val he, u.val, huA, he⟩
+      exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid hHconn h4 h6 h3M
+          u.property).trans
         (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hXE))
     have hY_ge3 : 3 ≤ Y.ncard := by
-      have hsub : H.incidenceSet v.1 ⊆ Y := fun e he ↦ by
-        refine ⟨H.incidenceSet_subset_edgeSet v.1 he, fun ⟨_, x, hxA, hxinc⟩ ↦ ?_⟩
+      have hsub : H.incidenceSet v.val ⊆ Y := fun e he ↦ by
+        refine ⟨H.incidenceSet_subset_edgeSet v.val he, fun ⟨_, x, hxA, hxinc⟩ ↦ ?_⟩
         obtain ⟨z, hvz⟩ := he
         rcases hxinc.eq_or_eq_of_isLink hvz with rfl | rfl
         · exact hvB.2 hxA
         · exact hnoAB hvz.symm hxA hvB
-      exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid hHconn h4 h6 h3M v.2).trans
+      exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid hHconn h4 h6 h3M
+          v.property).trans
         (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hYE))
     have hAS_sub : A ∪ S ⊆ V(H) := union_subset hAV hSV
     have hBS_sub : B ∪ S ⊆ V(H) := union_subset hBV hSV
@@ -1158,14 +1161,14 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
       refine Nat.one_le_iff_ne_zero.mpr fun h0 ↦ ?_
       have hemp := componentCount_eq_zero_iff.mp h0
       rw [vertexSet_induce] at hemp
-      exact notMem_empty u.1 (hemp ▸ Or.inl huA)
+      exact notMem_empty u.val (hemp ▸ Or.inl huA)
     have hcY_pos : 1 ≤ ((H.restrict Y).induce (B ∪ S)).componentCount := by
       have hfinK : Finite V((H.restrict Y).induce (B ∪ S)) :=
         (hVfin.subset hBS_sub).to_subtype
       refine Nat.one_le_iff_ne_zero.mpr fun h0 ↦ ?_
       have hemp := componentCount_eq_zero_iff.mp h0
       rw [vertexSet_induce] at hemp
-      exact notMem_empty v.1 (hemp ▸ Or.inl hvB)
+      exact notMem_empty v.val (hemp ▸ Or.inl hvB)
     have hAS_card : (A ∪ S).ncard = A.ncard + S.ncard :=
       ncard_union_eq (disjoint_left.mpr fun _ hxA hxS ↦ hxA.1.2 hxS) (hVfin.subset hAV) hSfin
     have hBS_card : (B ∪ S).ncard = B.ncard + S.ncard :=
@@ -1207,7 +1210,7 @@ theorem IsLooplessThreeConn.graph_iso_of_cycleMatroid_eq {α₁ α₂ β : Type*
     (hnoiso₂ : ∀ v ∈ V(G₂), (G₂.incidenceSet v).Nonempty)
     (hM : G₁.cycleMatroid = G₂.cycleMatroid) :
     ∃ φ : V(G₁) ≃ V(G₂),
-      ∀ (e : β) (u v : V(G₁)), G₁.IsLink e u.1 v.1 ↔ G₂.IsLink e (φ u).1 (φ v).1 := by
+      ∀ (e : β) (u v : V(G₁)), G₁.IsLink e u.val v.val ↔ G₂.IsLink e (φ u).val (φ v).val := by
   classical
   have := hG₁.loopless
   have hE_eq : E(G₁) = E(G₂) := by
@@ -1289,37 +1292,38 @@ theorem IsLooplessThreeConn.graph_iso_of_cycleMatroid_eq {α₁ α₂ β : Type*
   have hG₂_3v : G₂.IsVertexConnected 3 :=
     hH₂_3v.mono restrict_le (vertexSet_restrict G₂ E₀)
   have hG₂ : G₂.IsLooplessThreeConn := ⟨hl₂, by simpa [H₂] using hH₂_4, hG₂_3v⟩
-  have hfwd : ∀ u : V(G₁), ∃ w ∈ V(G₂), G₁.incidenceSet u.1 = G₂.incidenceSet w := fun u ↦ by
-    have h1 := hG₁.isCocircuit_and_connected_delete_iff.mpr ⟨u.1, u.2, rfl⟩
+  have hfwd : ∀ u : V(G₁), ∃ w ∈ V(G₂), G₁.incidenceSet u.val = G₂.incidenceSet w := fun u ↦ by
+    have h1 := hG₁.isCocircuit_and_connected_delete_iff.mpr ⟨u.val, u.property, rfl⟩
     rw [hM] at h1
     exact hG₂.isCocircuit_and_connected_delete_iff.mp h1
-  have hbwd : ∀ w : V(G₂), ∃ u ∈ V(G₁), G₂.incidenceSet w.1 = G₁.incidenceSet u := fun w ↦ by
-    have h2 := hG₂.isCocircuit_and_connected_delete_iff.mpr ⟨w.1, w.2, rfl⟩
+  have hbwd : ∀ w : V(G₂), ∃ u ∈ V(G₁), G₂.incidenceSet w.val = G₁.incidenceSet u := fun w ↦ by
+    have h2 := hG₂.isCocircuit_and_connected_delete_iff.mpr ⟨w.val, w.property, rfl⟩
     rw [← hM] at h2
     exact hG₁.isCocircuit_and_connected_delete_iff.mp h2
   choose g hgV hgEq using hfwd
   let toFun : V(G₁) → V(G₂) := fun u ↦ ⟨g u, hgV u⟩
   have hbij : Bijective toFun := by
     refine ⟨fun u₁ u₂ hEq ↦ ?_, fun w ↦ ?_⟩
-    · have hinc : G₁.incidenceSet u₁.1 = G₁.incidenceSet u₂.1 :=
-        (hgEq u₁).trans ((congrArg (fun x : V(G₂) ↦ G₂.incidenceSet x.1) hEq).trans
+    · have hinc : G₁.incidenceSet u₁.val = G₁.incidenceSet u₂.val :=
+        (hgEq u₁).trans ((congrArg (fun x : V(G₂) ↦ G₂.incidenceSet x.val) hEq).trans
           (hgEq u₂).symm)
       by_contra hne
-      exact hG₁.incidenceSet_ne_of_ne u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)) hinc
+      exact hG₁.incidenceSet_ne_of_ne u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)) hinc
     · obtain ⟨u, huV, huEq⟩ := hbwd w
       refine ⟨⟨u, huV⟩, ?_⟩
-      have hinc : G₂.incidenceSet (toFun ⟨u, huV⟩).1 = G₂.incidenceSet w.1 :=
+      have hinc : G₂.incidenceSet (toFun ⟨u, huV⟩).val = G₂.incidenceSet w.val :=
         (hgEq ⟨u, huV⟩).symm.trans huEq.symm
       by_contra hne
-      exact hG₂.incidenceSet_ne_of_ne (toFun ⟨u, huV⟩).2 w.2 (fun h ↦ hne (Subtype.ext h)) hinc
+      exact hG₂.incidenceSet_ne_of_ne (toFun ⟨u, huV⟩).property w.property (fun h ↦ hne
+          (Subtype.ext h)) hinc
   let φ : V(G₁) ≃ V(G₂) := Equiv.ofBijective toFun hbij
-  have hφ_inc : ∀ u : V(G₁), G₁.incidenceSet u.1 = G₂.incidenceSet (φ u).1 := fun u ↦ hgEq u
+  have hφ_inc : ∀ u : V(G₁), G₁.incidenceSet u.val = G₂.incidenceSet (φ u).val := fun u ↦ hgEq u
   refine ⟨φ, fun e u v ↦ ?_⟩
   by_cases huv : u = v
   · subst huv
-    simp only [isLink_self_iff, G₁.not_isLoopAt e u.1, G₂.not_isLoopAt e (φ u).1]
-  · have huv1 : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-    have huv2 : (φ u).1 ≠ (φ v).1 := fun h ↦ huv (φ.injective (Subtype.ext h))
+    simp only [isLink_self_iff, G₁.not_isLoopAt e u.val, G₂.not_isLoopAt e (φ u).val]
+  · have huv1 : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+    have huv2 : (φ u).val ≠ (φ v).val := fun h ↦ huv (φ.injective (Subtype.ext h))
     rw [isLink_iff_mem_incidenceSet_of_ne G₁ huv1, isLink_iff_mem_incidenceSet_of_ne G₂ huv2,
       hφ_inc u, hφ_inc v]
 

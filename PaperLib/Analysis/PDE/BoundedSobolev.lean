@@ -21,7 +21,10 @@ import TauCeti.Analysis.Sobolev.W1p.Mollification
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Bounded Sobolev Operations: Extensions, Bounded Smooth Approximation, Trace Lattice, Products,
@@ -81,6 +84,11 @@ Reusable Sobolev infrastructure on bounded Lipschitz domains $\Omega \subseteq \
   `EllipticPDE.tendsto_valueL_of_tendsto_toWeakSpace`,
   `EllipticPDE.tendsto_integral_norm_smul_sq_of_bounded_of_tendsto_valueL`,
   `EllipticPDE.tendsto_setIntegral_inner_smul_of_bounded_of_tendsto_valueL`
+
+## References
+
+* Jingzhi Li, Hongyu Liu, Lan Tang, Jiangwen Wang, *Boundary homogenization of a class of
+  obstacle problems*, arXiv:2104.06877 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,7 +235,7 @@ private lemma testFunction_mem_Icc_of_normedBumpL {d : ℕ} {p : ℝ≥0∞} [Fa
   intro x
   rw [hfun_eq]
   exact φ.normed_convolution_mem_Icc hf_loc
-    (fun y ↦ ⟨le_min (le_max_right _ _) hab, min_le_right _ _⟩) x
+    (Eventually.of_forall fun y ↦ ⟨le_min (le_max_right _ _) hab, min_le_right _ _⟩) x
 
 /-- On a bounded Lipschitz domain `Ω ⊆ ℝ^d` (`0 < d`), if `v ∈ W^{1,p}(Ω)` (`1 ≤ p < ∞`)
 satisfies `a ≤ v ≤ b` a.e. on `Ω` with `a ≤ 0 ≤ b`, there exists a sequence of whole-space smooth
@@ -787,12 +795,10 @@ def w1pMul (hd : 0 < d) (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpac
     let μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))
     have hμ_univ : μ univ < ⊤ := by
       simpa only [μ, Measure.restrict_apply_univ] using hVμ
-    have hval_ae : Tendsto (fun n ↦ W1p.value (seq n)) atTop (𝓝 (W1p.value u)) := by
-      simpa only [Function.comp_def, W1p.valueL_apply] using
-        (W1p.valueL.continuous.tendsto u).comp hφ_lim
-    have hgrad_ae : Tendsto (fun n ↦ W1p.gradient (seq n)) atTop (𝓝 (W1p.gradient u)) := by
-      simpa only [Function.comp_def, W1p.gradientL_apply] using
-        (W1p.gradientL.continuous.tendsto u).comp hφ_lim
+    have hval_ae : Tendsto (fun n ↦ W1p.value (seq n)) atTop (𝓝 (W1p.value u)) :=
+      (W1p.value.continuous.tendsto u).comp hφ_lim
+    have hgrad_ae : Tendsto (fun n ↦ W1p.gradient (seq n)) atTop (𝓝 (W1p.gradient u)) :=
+      (W1p.gradient.continuous.tendsto u).comp hφ_lim
     have hseq_val (n : ℕ) : (W1p.value (seq n) : _ → ℝ) =ᵐ[μ] (φ n : _ → ℝ) :=
       W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := 2) le_top (φ n)
     have hseq_grad (n : ℕ) : ⇑(W1p.gradient (seq n)) =ᵐ[μ] ∇ (φ n : _ → ℝ) := by
@@ -908,12 +914,10 @@ private lemma w1pMul_tendsto_left {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin
       (𝓝 (w1pMul hd hΩ u₀ v hM₁ hM₂ hu₀ hv)) := by
   let μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))
   rw [W1p.tendsto_iff_value_gradient]
-  have hval_ae : Tendsto (fun n ↦ W1p.value (u n)) atTop (𝓝 (W1p.value u₀)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto u₀).comp hlim
-  have hgrad_ae : Tendsto (fun n ↦ W1p.gradient (u n)) atTop (𝓝 (W1p.gradient u₀)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto u₀).comp hlim
+  have hval_ae : Tendsto (fun n ↦ W1p.value (u n)) atTop (𝓝 (W1p.value u₀)) :=
+    (W1p.value.continuous.tendsto u₀).comp hlim
+  have hgrad_ae : Tendsto (fun n ↦ W1p.gradient (u n)) atTop (𝓝 (W1p.gradient u₀)) :=
+    (W1p.gradient.continuous.tendsto u₀).comp hlim
   refine ⟨?_, ?_⟩
   · have hbound : Tendsto (fun n ↦ ENNReal.ofReal (M₂ * ‖W1p.value (u n) - W1p.value u₀‖))
         atTop (𝓝 0) := by
@@ -1171,8 +1175,8 @@ theorem tendsto_toWeakSpace_of_bounded_of_tendsto_valueL
   have hvw_eq : W1p.value w = W1p.value v := by
     refine eq_of_tendsto_inner_L2 (f := fun j ↦ W1p.value (u (ns (ms j)))) (fun g ↦ ?_) (fun g ↦ ?_)
     · have hcomp := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hw)
-        ((innerSL ℝ g).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
-      simpa only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, innerSL_apply_apply] using hcomp
+        ((innerSL ℝ g).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
+      simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hcomp
     · exact ((innerSL ℝ g).continuous.tendsto _).comp ((hval.comp hns).comp hms.tendsto_atTop)
   have hwv : w = v := W1p.ext_value hvw_eq
   refine ⟨ms, ?_⟩
@@ -1188,29 +1192,29 @@ theorem tendsto_valueL_of_tendsto_toWeakSpace (hd : 0 < d)
       (𝓝 (toWeakSpace ℝ (W1p volume Ω 2) v))) :
     Tendsto (fun n ↦ W1p.value (u n)) atTop (𝓝 (W1p.value v)) := by
   have hbdd : IsBounded (range u) := hu.isBounded_range_of_toWeakSpace
-  have hcomp : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hcomp : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain hd hΩ
   refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   have hbdd_sub : IsBounded (range (fun k ↦ u (ns k))) :=
     hbdd.subset (fun x ⟨k, hk⟩ ↦ hk ▸ mem_range_self (ns k))
   obtain ⟨K, hK_cpt, hsub⟩ := IsCompactOperator.image_subset_compact_of_bounded
-    (f := (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap) hcomp hbdd_sub
+    (f := (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap) hcomp hbdd_sub
   obtain ⟨f, _, ms, hms, hlim⟩ :=
     hK_cpt.tendsto_subseq (fun k ↦ hsub ⟨u (ns k), mem_range_self k, rfl⟩)
   have hfv : f = W1p.value v := by
     have hlim' : Tendsto (fun j ↦ W1p.value (u (ns (ms j)))) atTop (𝓝 f) := by
       simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap',
-        ContinuousLinearMap.coe_coe, W1p.valueL_apply] using hlim
+        ContinuousLinearMap.coe_coe] using hlim
     refine eq_of_tendsto_inner_L2 (f := fun j ↦ W1p.value (u (ns (ms j)))) (fun g ↦ ?_) (fun g ↦ ?_)
     · exact ((innerSL ℝ g).continuous.tendsto f).comp hlim'
     · have hcomp := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp
         ((hu.comp hns).comp hms.tendsto_atTop))
-        ((innerSL ℝ g).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
-      simpa only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, innerSL_apply_apply] using hcomp
+        ((innerSL ℝ g).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
+      simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hcomp
   refine ⟨ms, ?_⟩
   rw [← hfv]
   simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap',
-    ContinuousLinearMap.coe_coe, W1p.valueL_apply] using hlim
+    ContinuousLinearMap.coe_coe] using hlim
 
 /-- If `wₙ` is bounded by `C` a.e. in `L^∞(Ω)` and `wₙ → w₀` strongly in `L²(Ω)`, then for any
 fixed `L²(Ω)` vector field `g`, `∫_Ω ‖wₙ(x) • g(x)‖² → ∫_Ω ‖w₀(x) • g(x)‖²`. -/

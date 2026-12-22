@@ -65,6 +65,12 @@ unconditional non-convex completeness, and explicit separating and non-vacuity w
   `Multiobjective.not_isMinOn_weightedObj_parabola_arc`,
   `Multiobjective.isMinOn_chebyshevObj_parabola_arc`,
   `Multiobjective.exists_isLocallyEfficient_not_isEfficient`.
+
+## References
+
+* Everton J. Silva, Elizabeth W. Karas, Lucelina B. Santos, *Integral Global Optimality
+  Conditions and an Algorithm for Multiobjective Problems*, arXiv:2205.00528 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

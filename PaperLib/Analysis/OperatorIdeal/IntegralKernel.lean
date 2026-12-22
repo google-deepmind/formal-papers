@@ -11,7 +11,7 @@ import PaperLib.Analysis.IntegralEquation.Compact
 import PaperLib.Analysis.IntegralEquation.HilbertSchmidt
 import PaperLib.Analysis.OperatorIdeal.HilbertSchmidtTrace
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -51,6 +51,12 @@ $K \in L^2(X \times Y, \mu \otimes \nu; \mathbb{K})$ under standard Lean axioms.
   `MeasureTheory.Lp.tendsto_hilbertSchmidtIntegralOfKernel_of_dominated`: raw curried kernel
   constructor $k \colon X \to Y \to \mathbb{K}$ and dominated convergence in Hilbert–Schmidt and
   operator norms, together with concrete examples and non-examples on $L^2(\mathbb{R})$.
+
+## References
+
+* N. Dugandžija, A. Michelangeli, I. Vojnović, *Generalised solutions to linear and non-linear
+  Schrödinger-type equations with point defect: Colombeau and non-Colombeau regimes*,
+  arXiv:2209.07207 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,7 +288,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtIntegralCLM_of_countable [SFinite ν]
     have hterm (i : ι) : ‖∫ y, K (x, y) * b i y ∂ν‖ₑ ^ 2 = ‖⟪b i, k⟫_𝕜‖ₑ ^ 2 := by
       rw [← inner_conj_slice_eq_integral hx (b i), ← ofReal_norm, norm_inner_symm, ofReal_norm]
     simp_rw [hterm]
-    rw [b.tsum_enorm_sq_inner k, enorm_sq_eq_lintegral_enorm_sq k]
+    rw [b.tsum_eNorm_inner_sq k, enorm_sq_eq_lintegral_enorm_sq k]
     refine lintegral_congr_ae ?_
     filter_upwards [hx.star.coeFn_toLp] with y hy
     rw [hy, Pi.star_apply, RCLike.star_def, ← ofReal_norm, ← ofReal_norm, RCLike.norm_conj]

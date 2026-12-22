@@ -12,7 +12,6 @@ public import PaperLib.Dynamics.Ergodic.KolmogorovSinai.ShannonMcMillan
 public import PaperLib.Dynamics.Ergodic.KolmogorovSinai.ShapiraCoverEntropy
 public import PaperLib.Dynamics.Ergodic.KolmogorovSinai.ShapiraTower
 public import PaperLib.Dynamics.Ergodic.KolmogorovSinai.UltrametricGroup
-public import PaperLib.Dynamics.HyperbolicMarkovCoding.FiniteFactorEntropy
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
 
@@ -150,7 +149,7 @@ private lemma ofReal_dynEnt_le_ks {X : Type*} [MeasurableSpace X] {μ : Measure 
 private lemma finpartition_le_of_same_part {X : Type*} {P Q : Finpartition (Set.univ : Set X)}
     (h : ∀ A ∈ P.parts, ∀ x ∈ A, ∀ y ∈ A, ∀ B ∈ Q.parts, x ∈ B → y ∈ B) : P ≤ Q := by
   intro A hA
-  obtain ⟨x, hxA⟩ := Set.nonempty_iff_ne_empty.mpr (P.ne_bot hA)
+  obtain ⟨x, hxA⟩ := Set.ne_empty_iff_nonempty.mp (P.ne_bot hA)
   have hQsup : (⋃ B ∈ Q.parts, B) = Set.univ := by
     simpa [Finset.sup_id_set_eq_sUnion] using Q.sup_parts
   obtain ⟨B, hB, hxB⟩ := Set.mem_iUnion₂.mp (hQsup.symm ▸ Set.mem_univ x)
@@ -622,23 +621,24 @@ private noncomputable def partIndex {A : Type*} (P : Finpartition (Set.univ : Se
   ⟨Classical.choose (exists_mem_part P a), (Classical.choose_spec (exists_mem_part P a)).1⟩
 
 private lemma mem_partIndex {A : Type*} (P : Finpartition (Set.univ : Set A)) (a : A) :
-    a ∈ (partIndex P a).1 :=
+    a ∈ (partIndex P a).val :=
   (Classical.choose_spec (exists_mem_part P a)).2
 
 private lemma partIndex_eq_iff {A : Type*} (P : Finpartition (Set.univ : Set A))
     (a : A) (E : P.parts) :
-    partIndex P a = E ↔ a ∈ E.1 := by
+    partIndex P a = E ↔ a ∈ E.val := by
   refine ⟨fun h ↦ h ▸ mem_partIndex P a, fun ha ↦ Subtype.ext ?_⟩
   by_contra hne
-  exact Set.disjoint_left.mp (P.disjoint (partIndex P a).2 E.2 hne) (mem_partIndex P a) ha
+  exact Set.disjoint_left.mp (P.disjoint (partIndex P a).property E.property hne)
+      (mem_partIndex P a) ha
 
 private def skyMapSub {A : Type*} (R : A → A) (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a) :
     skyscraperSpace m → skyscraperSpace m :=
-  fun p ↦ ⟨skyscraperMap R m p.1, skyscraperMap_mem_skyscraperSpace hm_pos⟩
+  fun p ↦ ⟨skyscraperMap R m p.val, skyscraperMap_mem_skyscraperSpace hm_pos⟩
 
 private lemma skyMapSub_iterate {A : Type*} (R : A → A) (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a)
     (t : ℕ) (p : skyscraperSpace m) :
-    ((skyMapSub R m hm_pos)^[t] p).1 = (skyscraperMap R m)^[t] p.1 := by
+    ((skyMapSub R m hm_pos)^[t] p).val = (skyscraperMap R m)^[t] p.val := by
   induction t with
   | zero => rfl
   | succ t ih => simp only [Function.iterate_succ_apply', skyMapSub, ih]
@@ -647,19 +647,19 @@ private def topIncl {A : Type*} (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a) : A 
   fun a ↦ ⟨(a, m a - 1), Nat.sub_lt (hm_pos a) Nat.one_pos⟩
 
 private lemma coe_topIncl {A : Type*} (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a) (a : A) :
-    (topIncl m hm_pos a).1 = (a, m a - 1) := rfl
+    (topIncl m hm_pos a).val = (a, m a - 1) := rfl
 
 private lemma eq_topIncl_of_isTop {A : Type*} {m : A → ℕ} {hm_pos : ∀ a, 1 ≤ m a}
-    {p : skyscraperSpace m} (h : p.1.2 + 1 = m p.1.1) : p = topIncl m hm_pos p.1.1 :=
+    {p : skyscraperSpace m} (h : p.val.2 + 1 = m p.val.1) : p = topIncl m hm_pos p.val.1 :=
   Subtype.ext (Prod.ext rfl (by dsimp only [topIncl]; omega))
 
 private noncomputable def topLabel {A : Type*} (m : A → ℕ)
     (P : Finpartition (Set.univ : Set A)) (p : skyscraperSpace m) : Option P.parts :=
-  by classical exact if p.1.2 + 1 = m p.1.1 then some (partIndex P p.1.1) else none
+  by classical exact if p.val.2 + 1 = m p.val.1 then some (partIndex P p.val.1) else none
 
 private lemma topLabel_of_isTop {A : Type*} {m : A → ℕ}
     {P : Finpartition (Set.univ : Set A)} {p : skyscraperSpace m}
-    (h : p.1.2 + 1 = m p.1.1) : topLabel m P p = some (partIndex P p.1.1) := by
+    (h : p.val.2 + 1 = m p.val.1) : topLabel m P p = some (partIndex P p.val.1) := by
   classical simp [topLabel, h]
 
 private lemma measurableSet_of_mem_topPart {A : Type*} [MeasurableSpace A]
@@ -669,24 +669,25 @@ private lemma measurableSet_of_mem_topPart {A : Type*} [MeasurableSpace A]
     MeasurableSet C := by
   classical
   obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-  have htop_meas : MeasurableSet {q : skyscraperSpace m | q.1.2 + 1 = m q.1.1} :=
-    measurableSet_eq_fun (measurable_snd_succ.comp measurable_subtype_coe)
-      (hm_meas.comp (measurable_fst.comp measurable_subtype_coe))
-  by_cases hp : p.1.2 + 1 = m p.1.1
+  have htop_meas : MeasurableSet {q : skyscraperSpace m | q.val.2 + 1 = m q.val.1} :=
+    measurableSet_eq_fun (measurable_snd_succ.comp measurable_subtypeVal)
+      (hm_meas.comp (measurable_fst.comp measurable_subtypeVal))
+  by_cases hp : p.val.2 + 1 = m p.val.1
   · have hpre : topLabel m P ⁻¹' {topLabel m P p} =
-        {q : skyscraperSpace m | q.1.1 ∈ (partIndex P p.1.1).1 ∧ q.1.2 + 1 = m q.1.1} := by
+        {q : skyscraperSpace m | q.val.1 ∈ (partIndex P p.val.1).val ∧
+            q.val.2 + 1 = m q.val.1} := by
       ext q
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, topLabel, hp, ite_true]
-      by_cases hq : q.1.2 + 1 = m q.1.1 <;> simp [hq, partIndex_eq_iff]
+      by_cases hq : q.val.2 + 1 = m q.val.1 <;> simp [hq, partIndex_eq_iff]
     rw [hpre]
-    exact ((measurable_fst.comp measurable_subtype_coe) (hP _ (partIndex P p.1.1).2)).inter
+    exact ((measurable_fst.comp measurable_subtypeVal) (hP _ (partIndex P p.val.1).property)).inter
       htop_meas
   · have hpre : topLabel m P ⁻¹' {topLabel m P p} =
-        {q : skyscraperSpace m | ¬(q.1.2 + 1 = m q.1.1)} := by
+        {q : skyscraperSpace m | ¬(q.val.2 + 1 = m q.val.1)} := by
       ext q
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, topLabel, hp,
         ite_false]
-      by_cases hq : q.1.2 + 1 = m q.1.1 <;> simp [hq]
+      by_cases hq : q.val.2 + 1 = m q.val.1 <;> simp [hq]
     rw [hpre]
     exact htop_meas.compl
 
@@ -715,9 +716,9 @@ private lemma topLabel_same_of_mem_preimage_dynRef {A : Type*} {R : A → A} {m 
 private lemma topLabel_eq_iff_isTop {A : Type*} {m : A → ℕ}
     {P : Finpartition (Set.univ : Set A)} {p₁ p₂ : skyscraperSpace m}
     (hg : topLabel m P p₁ = topLabel m P p₂) :
-    (p₁.1.2 + 1 = m p₁.1.1 ↔ p₂.1.2 + 1 = m p₂.1.1) := by
+    (p₁.val.2 + 1 = m p₁.val.1 ↔ p₂.val.2 + 1 = m p₂.val.1) := by
   classical
-  by_cases h1 : p₁.1.2 + 1 = m p₁.1.1 <;> by_cases h2 : p₂.1.2 + 1 = m p₂.1.1 <;>
+  by_cases h1 : p₁.val.2 + 1 = m p₁.val.1 <;> by_cases h2 : p₂.val.2 + 1 = m p₂.val.1 <;>
     simp [topLabel, h1, h2] at hg ⊢
 
 private lemma topPart_dichotomy {A : Type*} {R : A → A} {m : A → ℕ} {M : ℕ}
@@ -726,47 +727,48 @@ private lemma topPart_dichotomy {A : Type*} {R : A → A} {m : A → ℕ} {M : �
     {r : ℕ} (hrM : M ≤ r) {B : Set (skyscraperSpace m)}
     (hB : B ∈ (((Finpartition.ofFibers (topLabel m P)).dynamicalRefinement
       (skyMapSub R m hm_pos) r).preimage (skyMapSub R m hm_pos)).parts) :
-    B ⊆ {p : skyscraperSpace m | p.1.2 + 1 = m p.1.1} ∨
-      Disjoint B {p : skyscraperSpace m | p.1.2 + 1 = m p.1.1} := by
+    B ⊆ {p : skyscraperSpace m | p.val.2 + 1 = m p.val.1} ∨
+      Disjoint B {p : skyscraperSpace m | p.val.2 + 1 = m p.val.1} := by
   classical
   let FS := skyMapSub R m hm_pos
-  let TopS : Set (skyscraperSpace m) := {p | p.1.2 + 1 = m p.1.1}
+  let TopS : Set (skyscraperSpace m) := {p | p.val.2 + 1 = m p.val.1}
   by_cases hmeet : (B ∩ TopS).Nonempty
   · left
     obtain ⟨p₁, hp₁B, hp₁Top⟩ := hmeet
     intro p₂ hp₂B
     by_contra hp₂Not
-    have hp₁_eq : p₁.1 = (p₁.1.1, m p₁.1.1 - 1) := by
-      have h1 : p₁.1.2 + 1 = m p₁.1.1 := hp₁Top
+    have hp₁_eq : p₁.val = (p₁.val.1, m p₁.val.1 - 1) := by
+      have h1 : p₁.val.2 + 1 = m p₁.val.1 := hp₁Top
       exact Prod.ext rfl (by omega)
-    have h2lt : p₂.1.2 < m p₂.1.1 := p₂.2
-    have h2ne : p₂.1.2 + 1 ≠ m p₂.1.1 := hp₂Not
-    set d₂ := m p₂.1.1 - 1 - p₂.1.2
+    have h2lt : p₂.val.2 < m p₂.val.1 := p₂.property
+    have h2ne : p₂.val.2 + 1 ≠ m p₂.val.1 := hp₂Not
+    set d₂ := m p₂.val.1 - 1 - p₂.val.2
     have hd₂_pos : 1 ≤ d₂ := by omega
-    have hd₂_r : d₂ ≤ r := (le_trans (by omega) (hm_le p₂.1.1)).trans hrM
-    have hF2_d₂ : (FS^[d₂] p₂).1 = (p₂.1.1, m p₂.1.1 - 1) := by
+    have hd₂_r : d₂ ≤ r := (le_trans (by omega) (hm_le p₂.val.1)).trans hrM
+    have hF2_d₂ : (FS^[d₂] p₂).val = (p₂.val.1, m p₂.val.1 - 1) := by
       rw [skyMapSub_iterate,
-        show (skyscraperMap R m)^[d₂] p₂.1 = (skyscraperMap R m)^[d₂] (p₂.1.1, p₂.1.2) from rfl,
+        show (skyscraperMap R m)^[d₂] p₂.val =
+            (skyscraperMap R m)^[d₂] (p₂.val.1, p₂.val.2) from rfl,
         skyscraperMap_iterate_climb R m (by omega)]
       exact Prod.ext rfl (by omega)
-    have hF2_isTop : (FS^[d₂] p₂).1.2 + 1 = m (FS^[d₂] p₂).1.1 := by
-      rw [hF2_d₂]; exact Nat.sub_add_cancel (hm_pos p₂.1.1)
+    have hF2_isTop : (FS^[d₂] p₂).val.2 + 1 = m (FS^[d₂] p₂).val.1 := by
+      rw [hF2_d₂]; exact Nat.sub_add_cancel (hm_pos p₂.val.1)
     have hF2_lt (t : ℕ) (ht1 : 1 ≤ t) (ht2 : t < d₂) :
-        (FS^[t] p₂).1.2 + 1 < m (FS^[t] p₂).1.1 := by
+        (FS^[t] p₂).val.2 + 1 < m (FS^[t] p₂).val.1 := by
       rw [skyMapSub_iterate,
-        show (skyscraperMap R m)^[t] p₂.1 = (skyscraperMap R m)^[t] (p₂.1.1, p₂.1.2) from rfl,
+        show (skyscraperMap R m)^[t] p₂.val = (skyscraperMap R m)^[t] (p₂.val.1, p₂.val.2) from rfl,
         skyscraperMap_iterate_climb R m (by omega)]
       dsimp only; omega
-    set d₁ := m (R p₁.1.1)
-    have hd₁_pos : 1 ≤ d₁ := hm_pos (R p₁.1.1)
-    have hd₁_r : d₁ ≤ r := (hm_le (R p₁.1.1)).trans hrM
-    have hF1_d₁ : (FS^[d₁] p₁).1 = (R p₁.1.1, m (R p₁.1.1) - 1) := by
-      rw [skyMapSub_iterate, hp₁_eq]; exact skyscraperMap_iterate_top R m hm_pos p₁.1.1
-    have hF1_isTop : (FS^[d₁] p₁).1.2 + 1 = m (FS^[d₁] p₁).1.1 := by
-      rw [hF1_d₁]; exact Nat.sub_add_cancel (hm_pos (R p₁.1.1))
+    set d₁ := m (R p₁.val.1)
+    have hd₁_pos : 1 ≤ d₁ := hm_pos (R p₁.val.1)
+    have hd₁_r : d₁ ≤ r := (hm_le (R p₁.val.1)).trans hrM
+    have hF1_d₁ : (FS^[d₁] p₁).val = (R p₁.val.1, m (R p₁.val.1) - 1) := by
+      rw [skyMapSub_iterate, hp₁_eq]; exact skyscraperMap_iterate_top R m hm_pos p₁.val.1
+    have hF1_isTop : (FS^[d₁] p₁).val.2 + 1 = m (FS^[d₁] p₁).val.1 := by
+      rw [hF1_d₁]; exact Nat.sub_add_cancel (hm_pos (R p₁.val.1))
     have hF1_lt (t : ℕ) (ht1 : 1 ≤ t) (ht2 : t < d₁) :
-        (FS^[t] p₁).1.2 + 1 < m (FS^[t] p₁).1.1 := by
-      rw [skyMapSub_iterate, hp₁_eq, skyscraperMap_iterate_top_between R m hm_pos p₁.1.1 ht1 ht2]
+        (FS^[t] p₁).val.2 + 1 < m (FS^[t] p₁).val.1 := by
+      rw [skyMapSub_iterate, hp₁_eq, skyscraperMap_iterate_top_between R m hm_pos p₁.val.1 ht1 ht2]
       dsimp only; omega
     have hd_eq : d₁ = d₂ := by
       rcases lt_trichotomy d₁ d₂ with hlt | heq | hgt
@@ -780,15 +782,15 @@ private lemma topPart_dichotomy {A : Type*} {R : A → A} {m : A → ℕ} {M : �
           (topLabel_same_of_mem_preimage_dynRef hm_pos hB hp₁B hp₂B hd₂_pos hd₂_r)).mpr hF2_isTop
         exact (hF1_lt d₂ hd₂_pos hgt).ne h1t
     have hg_d := topLabel_same_of_mem_preimage_dynRef hm_pos hB hp₁B hp₂B hd₂_pos hd₂_r
-    have hF1_d₂_top : (FS^[d₂] p₁).1.2 + 1 = m (FS^[d₂] p₁).1.1 := hd_eq ▸ hF1_isTop
+    have hF1_d₂_top : (FS^[d₂] p₁).val.2 + 1 = m (FS^[d₂] p₁).val.1 := hd_eq ▸ hF1_isTop
     rw [topLabel_of_isTop hF1_d₂_top, topLabel_of_isTop hF2_isTop] at hg_d
-    have hidx_eq : partIndex P (FS^[d₂] p₁).1.1 = partIndex P (FS^[d₂] p₂).1.1 :=
+    have hidx_eq : partIndex P (FS^[d₂] p₁).val.1 = partIndex P (FS^[d₂] p₂).val.1 :=
       Option.some.inj hg_d
-    have hm_eq : m (FS^[d₂] p₁).1.1 = m (FS^[d₂] p₂).1.1 :=
-      heightPart_const hm_le hP_ref (partIndex P (FS^[d₂] p₁).1.1).2
+    have hm_eq : m (FS^[d₂] p₁).val.1 = m (FS^[d₂] p₂).val.1 :=
+      heightPart_const hm_le hP_ref (partIndex P (FS^[d₂] p₁).val.1).property
         (mem_partIndex P _) (hidx_eq ▸ mem_partIndex P _)
-    have h1val : (FS^[d₂] p₁).1.1 = R p₁.1.1 := by rw [← hd_eq, hF1_d₁]
-    have h2val : (FS^[d₂] p₂).1.1 = p₂.1.1 := by rw [hF2_d₂]
+    have h1val : (FS^[d₂] p₁).val.1 = R p₁.val.1 := by rw [← hd_eq, hF1_d₁]
+    have h2val : (FS^[d₂] p₂).val.1 = p₂.val.1 := by rw [hF2_d₂]
     rw [h1val, h2val] at hm_eq
     omega
   · right
@@ -810,12 +812,12 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
   classical
   intro μS FS Ptop
   let ι := topIncl m hm_pos
-  let TopS : Set (skyscraperSpace m) := {p | p.1.2 + 1 = m p.1.1}
+  let TopS : Set (skyscraperSpace m) := {p | p.val.2 + 1 = m p.val.1}
   let c : ℝ := (∫ a, (m a : ℝ) ∂ν)⁻¹
   have hval_emb : MeasurableEmbedding (Subtype.val : skyscraperSpace m → A × ℕ) :=
-    MeasurableEmbedding.subtype_coe (measurableSet_skyscraperSpace hm_meas)
+    MeasurableEmbedding.subtypeVal (measurableSet_skyscraperSpace hm_meas)
   have hFS_meas : Measurable FS :=
-    ((measurable_skyscraperMap hR.measurable hm_meas).comp measurable_subtype_coe).subtype_mk
+    ((measurable_skyscraperMap hR.measurable hm_meas).comp measurable_subtypeVal).subtype_mk
   have hι_meas : Measurable ι :=
     (measurable_id.prodMk (hm_meas.sub measurable_const)).subtype_mk
   have hPtop_meas : ∀ C ∈ Ptop.parts, MeasurableSet C :=
@@ -833,9 +835,9 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
       simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_preimage]
       constructor
       · rintro ⟨q, hqU, hqeq⟩
-        have hqtop : q.1.2 + 1 = m q.1.1 := hU_top hqU
-        have hqa : q.1.1 = a := congrArg Prod.fst hqeq
-        have hqj : q.1.2 = j := congrArg Prod.snd hqeq
+        have hqtop : q.val.2 + 1 = m q.val.1 := hU_top hqU
+        have hqa : q.val.1 = a := congrArg Prod.fst hqeq
+        have hqj : q.val.2 = j := congrArg Prod.snd hqeq
         have hj : j + 1 = m a := by rw [← hqj, ← hqa]; exact hqtop
         have hqι : q = ι a := Subtype.ext (by
           rw [hqeq]; exact Prod.ext rfl (by dsimp only [ι, topIncl]; omega))
@@ -869,17 +871,17 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
         rw [h0, mul_zero]
       refine Finset.sum_eq_zero fun C hC ↦ ?_
       obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-      by_cases hp : p.1.2 + 1 = m p.1.1
+      by_cases hp : p.val.2 + 1 = m p.val.1
       · have hempty : topLabel m P ⁻¹' {topLabel m P p} ∩ B = ∅ := by
           ext q
           simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
             Set.mem_empty_iff_false, iff_false, not_and]
           intro hq hqB
-          have hqnot : ¬(q.1.2 + 1 = m q.1.1) := Set.disjoint_left.mp hdisjB hqB
+          have hqnot : ¬(q.val.2 + 1 = m q.val.1) := Set.disjoint_left.mp hdisjB hqB
           exact hqnot ((topLabel_eq_iff_isTop hq).mpr hp)
         rw [hempty, measureReal_empty, zero_div, Real.negMulLog_zero]
       · have hBsub : B ⊆ topLabel m P ⁻¹' {topLabel m P p} := fun q hqB ↦ by
-          have hqnot : ¬(q.1.2 + 1 = m q.1.1) := Set.disjoint_left.mp hdisjB hqB
+          have hqnot : ¬(q.val.2 + 1 = m q.val.1) := Set.disjoint_left.mp hdisjB hqB
           simp [topLabel, hp, hqnot]
         rw [Set.inter_eq_right.mpr hBsub, div_self hB0, Real.negMulLog_one]
   rw [hsplit_sum]
@@ -888,29 +890,29 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
   refine Finset.sum_bij (fun B _ ↦ ι ⁻¹' B) ?_ ?_ ?_ ?_
   · intro B hB
     have hB' := Finset.mem_filter.mp hB
-    obtain ⟨p, hpB⟩ := Set.nonempty_iff_ne_empty.mpr (Gr.ne_bot hB'.1)
-    have hpTop : p.1.2 + 1 = m p.1.1 := hB'.2 hpB
-    have hpι : p = ι p.1.1 := eq_topIncl_of_isTop hpTop
+    obtain ⟨p, hpB⟩ := Set.ne_empty_iff_nonempty.mp (Gr.ne_bot hB'.1)
+    have hpTop : p.val.2 + 1 = m p.val.1 := hB'.2 hpB
+    have hpι : p = ι p.val.1 := eq_topIncl_of_isTop hpTop
     exact Finpartition.mem_parts_preimage_iff.mpr
-      ⟨Set.nonempty_iff_ne_empty.mp ⟨p.1.1, hpι ▸ hpB⟩, B, hB'.1, rfl⟩
+      ⟨Set.ne_empty_iff_nonempty.mpr ⟨p.val.1, hpι ▸ hpB⟩, B, hB'.1, rfl⟩
   · intro B₁ hB₁ B₂ hB₂ hEq
     have h1 := Finset.mem_filter.mp hB₁
     have h2 := Finset.mem_filter.mp hB₂
     ext p
     constructor
     · intro hp
-      have hpTop : p.1.2 + 1 = m p.1.1 := h1.2 hp
-      have hpι : p = ι p.1.1 := eq_topIncl_of_isTop hpTop
-      have hmem : p.1.1 ∈ ι ⁻¹' B₁ := hpι ▸ hp
+      have hpTop : p.val.2 + 1 = m p.val.1 := h1.2 hp
+      have hpι : p = ι p.val.1 := eq_topIncl_of_isTop hpTop
+      have hmem : p.val.1 ∈ ι ⁻¹' B₁ := hpι ▸ hp
       rw [hEq] at hmem; exact hpι.symm ▸ hmem
     · intro hp
-      have hpTop : p.1.2 + 1 = m p.1.1 := h2.2 hp
-      have hpι : p = ι p.1.1 := eq_topIncl_of_isTop hpTop
-      have hmem : p.1.1 ∈ ι ⁻¹' B₂ := hpι ▸ hp
+      have hpTop : p.val.2 + 1 = m p.val.1 := h2.2 hp
+      have hpι : p = ι p.val.1 := eq_topIncl_of_isTop hpTop
+      have hmem : p.val.1 ∈ ι ⁻¹' B₂ := hpι ▸ hp
       rw [← hEq] at hmem; exact hpι.symm ▸ hmem
   · intro D hD
     obtain ⟨hDne, B, hB, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
-    obtain ⟨a, haB⟩ := Set.nonempty_iff_ne_empty.mpr hDne
+    obtain ⟨a, haB⟩ := Set.ne_empty_iff_nonempty.mp hDne
     have hBsub : B ⊆ TopS := (topPart_dichotomy hm_pos hm_le hP_ref hrM hB).resolve_right
       fun hdisj ↦ Set.disjoint_left.mp hdisj haB (Nat.sub_add_cancel (hm_pos a))
     exact ⟨B, Finset.mem_filter.mpr ⟨hB, hBsub⟩, rfl⟩
@@ -928,7 +930,7 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
         symm
         refine Finset.sum_subset (Finset.filter_subset _ _) fun C hC hCnot ↦ ?_
         obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-        have hpnot : ¬(p.1.2 + 1 = m p.1.1) := by
+        have hpnot : ¬(p.val.2 + 1 = m p.val.1) := by
           intro hp
           refine hCnot (Finset.mem_filter.mpr ⟨hC, fun q hq ↦ ?_⟩)
           exact (topLabel_eq_iff_isTop hq).mpr hp
@@ -937,7 +939,7 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
           simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
             Set.mem_empty_iff_false, iff_false, not_and]
           intro hq hqB
-          have hqtop : q.1.2 + 1 = m q.1.1 := hB'.2 hqB
+          have hqtop : q.val.2 + 1 = m q.val.1 := hB'.2 hqB
           exact hpnot ((topLabel_eq_iff_isTop hq).mp hqtop)
         rw [hempty, measureReal_empty, zero_div, Real.negMulLog_zero]
       rw [hPtop_sum]
@@ -945,29 +947,29 @@ private lemma topPart_condEntropy_eq {A : Type*} [MeasurableSpace A]
       · intro C hC
         have hC' := Finset.mem_filter.mp hC
         obtain ⟨q, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC'.1
-        have hqtop : q.1.2 + 1 = m q.1.1 := hC'.2 (Set.mem_singleton _)
-        have hEq : ι ⁻¹' (topLabel m P ⁻¹' {topLabel m P q}) = (partIndex P q.1.1).1 := by
+        have hqtop : q.val.2 + 1 = m q.val.1 := hC'.2 (Set.mem_singleton _)
+        have hEq : ι ⁻¹' (topLabel m P ⁻¹' {topLabel m P q}) = (partIndex P q.val.1).val := by
           ext a
           simp only [Set.mem_preimage, Set.mem_singleton_iff, topLabel, hqtop, ite_true, ι,
             topIncl, Nat.sub_add_cancel (hm_pos a), Option.some.injEq, partIndex_eq_iff]
-        rw [hEq]; exact (partIndex P q.1.1).2
+        rw [hEq]; exact (partIndex P q.val.1).property
       · intro C₁ hC₁ C₂ hC₂ hEq
         have h1 := Finset.mem_filter.mp hC₁
         have h2 := Finset.mem_filter.mp hC₂
         ext p
         constructor
         · intro hp
-          have hpTop : p.1.2 + 1 = m p.1.1 := h1.2 hp
-          have hpι : p = ι p.1.1 := eq_topIncl_of_isTop hpTop
-          have hmem : p.1.1 ∈ ι ⁻¹' C₁ := hpι ▸ hp
+          have hpTop : p.val.2 + 1 = m p.val.1 := h1.2 hp
+          have hpι : p = ι p.val.1 := eq_topIncl_of_isTop hpTop
+          have hmem : p.val.1 ∈ ι ⁻¹' C₁ := hpι ▸ hp
           rw [hEq] at hmem; exact hpι.symm ▸ hmem
         · intro hp
-          have hpTop : p.1.2 + 1 = m p.1.1 := h2.2 hp
-          have hpι : p = ι p.1.1 := eq_topIncl_of_isTop hpTop
-          have hmem : p.1.1 ∈ ι ⁻¹' C₂ := hpι ▸ hp
+          have hpTop : p.val.2 + 1 = m p.val.1 := h2.2 hp
+          have hpι : p = ι p.val.1 := eq_topIncl_of_isTop hpTop
+          have hmem : p.val.1 ∈ ι ⁻¹' C₂ := hpι ▸ hp
           rw [← hEq] at hmem; exact hpι.symm ▸ hmem
       · intro E hE
-        obtain ⟨a, haE⟩ := Set.nonempty_iff_ne_empty.mpr (P.ne_bot hE)
+        obtain ⟨a, haE⟩ := Set.ne_empty_iff_nonempty.mp (P.ne_bot hE)
         let C := topLabel m P ⁻¹' {topLabel m P (ι a)}
         have hC_mem : C ∈ Ptop.parts := Finpartition.mem_ofFibers_parts.mpr ⟨ι a, rfl⟩
         have hC_sub : C ⊆ TopS := fun q hq ↦
@@ -1003,7 +1005,7 @@ private lemma topPart_low_part {A : Type*} {R : A → A} {m : A → ℕ} {M : �
       partIndex P (R^[k] a₁) = partIndex P (R^[k] a₂) := by
     obtain ⟨_, V, hV, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
     have hmem2 := same_part_of_mem_dynRef hV ha₁ ha₂ (j := k - 1) (by omega)
-      (partIndex P (R^[k] a₁)).2 (by
+      (partIndex P (R^[k] a₁)).property (by
         rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hk1]
         exact mem_partIndex P _)
     rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hk1] at hmem2
@@ -1015,7 +1017,7 @@ private lemma topPart_low_part {A : Type*} {R : A → A} {m : A → ℕ} {M : �
       simp only [returnSum]
       rw [ih (Nat.le_of_succ_le hkr)]
       congr 1
-      exact heightPart_const hm_le hP_ref (partIndex P (R^[k + 1] a₁)).2
+      exact heightPart_const hm_le hP_ref (partIndex P (R^[k + 1] a₁)).property
         (mem_partIndex P _) (hsame_R (k + 1) (Nat.succ_pos k) hkr ▸ mem_partIndex P _)
   have hg_same (t : ℕ) (ht1 : 1 ≤ t) (htr : t ≤ r) :
       topLabel m P (FS^[t] (ι a₁)) = topLabel m P (FS^[t] (ι a₂)) := by
@@ -1033,26 +1035,26 @@ private lemma topPart_low_part {A : Type*} {R : A → A} {m : A → ℕ} {M : �
       exact Nat.find_min hexk (show k - 1 < k by omega) ⟨by omega, by omega⟩
     have hkm1 : k - 1 + 1 = k := Nat.sub_add_cancel hk_pos
     rcases lt_or_eq_of_le hk_spec.2 with hlt | heq
-    · have h1not : ¬((FS^[t] (ι a₁)).1.2 + 1 = m (FS^[t] (ι a₁)).1.1) := by
+    · have h1not : ¬((FS^[t] (ι a₁)).val.2 + 1 = m (FS^[t] (ι a₁)).val.1) := by
         rw [skyMapSub_iterate, coe_topIncl]
         exact (skyscraperMap_iterate_between_returnSum R m hm_pos a₁ (k - 1) hk_prev
           (hkm1.symm ▸ hlt)).ne
-      have h2not : ¬((FS^[t] (ι a₂)).1.2 + 1 = m (FS^[t] (ι a₂)).1.1) := by
+      have h2not : ¬((FS^[t] (ι a₂)).val.2 + 1 = m (FS^[t] (ι a₂)).val.1) := by
         rw [skyMapSub_iterate, coe_topIncl]
         have h1' : returnSum R m a₂ (k - 1) < t := hret_eq (k - 1) (by omega) ▸ hk_prev
         have h2' : t < returnSum R m a₂ (k - 1 + 1) := by
           rw [hkm1, ← hret_eq k hk_spec.1]; exact hlt
         exact (skyscraperMap_iterate_between_returnSum R m hm_pos a₂ (k - 1) h1' h2').ne
       simp [topLabel, h1not, h2not]
-    · have hF1 : (FS^[t] (ι a₁)).1 = (R^[k] a₁, m (R^[k] a₁) - 1) := by
+    · have hF1 : (FS^[t] (ι a₁)).val = (R^[k] a₁, m (R^[k] a₁) - 1) := by
         rw [skyMapSub_iterate, coe_topIncl, heq]
         exact skyscraperMap_iterate_returnSum R m hm_pos a₁ k
-      have hF2 : (FS^[t] (ι a₂)).1 = (R^[k] a₂, m (R^[k] a₂) - 1) := by
+      have hF2 : (FS^[t] (ι a₂)).val = (R^[k] a₂, m (R^[k] a₂) - 1) := by
         rw [skyMapSub_iterate, coe_topIncl, heq, hret_eq k hk_spec.1]
         exact skyscraperMap_iterate_returnSum R m hm_pos a₂ k
-      have h1top : (FS^[t] (ι a₁)).1.2 + 1 = m (FS^[t] (ι a₁)).1.1 := by
+      have h1top : (FS^[t] (ι a₁)).val.2 + 1 = m (FS^[t] (ι a₁)).val.1 := by
         rw [hF1]; exact Nat.sub_add_cancel (hm_pos _)
-      have h2top : (FS^[t] (ι a₂)).1.2 + 1 = m (FS^[t] (ι a₂)).1.1 := by
+      have h2top : (FS^[t] (ι a₂)).val.2 + 1 = m (FS^[t] (ι a₂)).val.1 := by
         rw [hF2]; exact Nat.sub_add_cancel (hm_pos _)
       rw [topLabel_of_isTop h1top, topLabel_of_isTop h2top, hF1, hF2]
       exact congrArg some (hsame_R k hk_pos hk_spec.1)
@@ -1089,12 +1091,12 @@ private lemma topPart_hi_part {A : Type*} {R : A → A} {m : A → ℕ} {M : ℕ
         (returnSum_le hm_le a₁ (k + 1)).trans ((Nat.mul_le_mul_right M hk).trans hqr)
       have hS2_le : returnSum R m a₂ (k + 1) ≤ r :=
         (returnSum_le hm_le a₂ (k + 1)).trans ((Nat.mul_le_mul_right M hk).trans hqr)
-      have h1_top : (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).1.2 + 1 =
-          m (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).1.1 := by
+      have h1_top : (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).val.2 + 1 =
+          m (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).val.1 := by
         rw [skyMapSub_iterate, coe_topIncl, skyscraperMap_iterate_returnSum R m hm_pos a₁ (k + 1)]
         exact Nat.sub_add_cancel (hm_pos _)
-      have h2_top : (FS^[returnSum R m a₂ (k + 1)] (ι a₂)).1.2 + 1 =
-          m (FS^[returnSum R m a₂ (k + 1)] (ι a₂)).1.1 := by
+      have h2_top : (FS^[returnSum R m a₂ (k + 1)] (ι a₂)).val.2 + 1 =
+          m (FS^[returnSum R m a₂ (k + 1)] (ι a₂)).val.1 := by
         rw [skyMapSub_iterate, coe_topIncl, skyscraperMap_iterate_returnSum R m hm_pos a₂ (k + 1)]
         exact Nat.sub_add_cancel (hm_pos _)
       have hS_eq : returnSum R m a₁ (k + 1) = returnSum R m a₂ (k + 1) := by
@@ -1123,16 +1125,16 @@ private lemma topPart_hi_part {A : Type*} {R : A → A} {m : A → ℕ} {M : ℕ
       have h1_pos : 1 ≤ returnSum R m a₁ (k + 1) :=
         le_trans (Nat.succ_pos k) (returnSum_ge hm_pos a₁ (k + 1))
       have hg := topLabel_same_of_mem_preimage_dynRef hm_pos hB₀ ha₁ ha₂ h1_pos hS1_le
-      have hF1 : (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).1 =
+      have hF1 : (FS^[returnSum R m a₁ (k + 1)] (ι a₁)).val =
           (R^[k + 1] a₁, m (R^[k + 1] a₁) - 1) := by
         rw [skyMapSub_iterate, coe_topIncl]
         exact skyscraperMap_iterate_returnSum R m hm_pos a₁ (k + 1)
-      have hF2 : (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).1 =
+      have hF2 : (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).val =
           (R^[k + 1] a₂, m (R^[k + 1] a₂) - 1) := by
         rw [skyMapSub_iterate, coe_topIncl, hS_eq]
         exact skyscraperMap_iterate_returnSum R m hm_pos a₂ (k + 1)
-      have h2t' : (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).1.2 + 1 =
-          m (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).1.1 := hS_eq.symm ▸ h2_top
+      have h2t' : (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).val.2 + 1 =
+          m (FS^[returnSum R m a₁ (k + 1)] (ι a₂)).val.1 := hS_eq.symm ▸ h2_top
       rw [topLabel_of_isTop h1_top, topLabel_of_isTop h2t', hF1, hF2] at hg
       exact Option.some.inj hg
   obtain ⟨_, U, hU, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hB
@@ -1209,6 +1211,74 @@ private lemma dynamicalPartitionEntropy_topPart_eq {A : Type*} [MeasurableSpace 
   exact le_antisymm (le_of_tendsto_of_tendsto hlim_mid hlim_hi hhi_ev)
     (le_of_tendsto_of_tendsto hlim_low hlim_mid hlow_ev)
 
+private lemma kolmogorovSinaiEntropy_restrict_subtype_sky {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {S : Set X} (hS : MeasurableSet S) (hSc : μ Sᶜ = 0)
+    {T : X → X} (hT : MeasurePreserving T μ μ) (hTS : ∀ x ∈ S, T x ∈ S) :
+    kolmogorovSinaiEntropy (fun p : S ↦ (⟨T p.val, hTS p.val p.property⟩ : S))
+      (μ.comap Subtype.val) = kolmogorovSinaiEntropy T μ := by
+  classical
+  let μS : Measure S := μ.comap Subtype.val
+  let TS : S → S := fun p ↦ ⟨T p.val, hTS p.val p.property⟩
+  have hval : MeasurableEmbedding (Subtype.val : S → X) := MeasurableEmbedding.subtypeVal hS
+  have hmap : μS.map Subtype.val = μ := by
+    rw [hval.map_comap, Subtype.range_coe, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hSc)]
+  have hmp_val : MeasurePreserving (Subtype.val : S → X) μS μ := ⟨measurable_subtypeVal, hmap⟩
+  have hsemi : Function.Semiconj (Subtype.val : S → X) TS T := fun _ ↦ rfl
+  refine le_antisymm ?_ (hT.kolmogorovSinaiEntropy_le_of_semiconj hmp_val hsemi)
+  rw [kolmogorovSinaiEntropy_def]
+  refine iSup₂_le fun Q hQ ↦ ?_
+  let g : X → Option Q.parts := fun x ↦ if hx : x ∈ S then some (partIndex Q ⟨x, hx⟩) else none
+  let P : Finpartition (Set.univ : Set X) := Finpartition.ofFibers g
+  have hP_meas : ∀ A ∈ P.parts, MeasurableSet A := by
+    intro A hA
+    obtain ⟨x, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hA
+    by_cases hx : x ∈ S
+    · have hEq : g ⁻¹' {g x} = Subtype.val '' (partIndex Q ⟨x, hx⟩).val := by
+        ext y
+        simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_image, g, hx, dite_true]
+        constructor
+        · intro hy
+          by_cases hyS : y ∈ S
+          · simp only [hyS, dite_true, Option.some.injEq] at hy
+            exact ⟨⟨y, hyS⟩, (partIndex_eq_iff Q ⟨y, hyS⟩ _).mp hy, rfl⟩
+          · simp [hyS] at hy
+        · rintro ⟨q, hq, rfl⟩
+          simp only [q.property, dite_true, Option.some.injEq]
+          exact (partIndex_eq_iff Q q _).mpr hq
+      rw [hEq]
+      exact hval.measurableSet_image.mpr (hQ _ (partIndex Q ⟨x, hx⟩).property)
+    · have hEq : g ⁻¹' {g x} = Sᶜ := by
+        ext y
+        simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_compl_iff, g, hx, dite_false]
+        by_cases hyS : y ∈ S <;> simp [hyS]
+      rw [hEq]
+      exact hS.compl
+  have hpre : P.preimage Subtype.val = Q := by
+    ext B
+    rw [Finpartition.mem_parts_preimage_iff]
+    constructor
+    · rintro ⟨hBne, A, hA, rfl⟩
+      obtain ⟨x, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hA
+      by_cases hx : x ∈ S
+      · have hEq : Subtype.val ⁻¹' (g ⁻¹' {g x}) = (partIndex Q ⟨x, hx⟩).val := by
+          ext q
+          simp only [Set.mem_preimage, Set.mem_singleton_iff, g, hx, q.property, dite_true,
+            Option.some.injEq, partIndex_eq_iff]
+        rw [hEq]
+        exact (partIndex Q ⟨x, hx⟩).property
+      · exfalso
+        apply hBne
+        ext q
+        simp [g, hx, q.property]
+    · intro hB
+      obtain ⟨p, hpB⟩ := Set.ne_empty_iff_nonempty.mp (Q.ne_bot hB)
+      refine ⟨Q.ne_bot hB, g ⁻¹' {g p.val}, Finpartition.mem_ofFibers_parts.mpr ⟨p.val, rfl⟩, ?_⟩
+      ext q
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, g, p.property, q.property, dite_true,
+        Option.some.injEq, partIndex_eq_iff, (partIndex_eq_iff Q p ⟨B, hB⟩).mpr hpB]
+  rw [← hpre, ← hT.dynamicalPartitionEntropy_semiconj hmp_val hsemi hP_meas]
+  exact ofReal_dynEnt_le_ks hP_meas
+
 @[expose] public section
 
 /-- **Bounded-Height Kakutani Skyscraper Abramov Formula**: for any probability-preserving map
@@ -1226,9 +1296,9 @@ theorem kolmogorovSinaiEntropy_skyscraperMap {A : Type*} [MeasurableSpace A]
   let FS := skyMapSub R m hm_pos
   have hS_meas : MeasurableSet S := measurableSet_skyscraperSpace hm_meas
   have hval_emb : MeasurableEmbedding (Subtype.val : S → A × ℕ) :=
-    MeasurableEmbedding.subtype_coe hS_meas
+    MeasurableEmbedding.subtypeVal hS_meas
   have hF_meas : Measurable (skyscraperMap R m) := measurable_skyscraperMap hR.measurable hm_meas
-  have hFS_meas : Measurable FS := (hF_meas.comp measurable_subtype_coe).subtype_mk
+  have hFS_meas : Measurable FS := (hF_meas.comp measurable_subtypeVal).subtype_mk
   have hμ_prob : IsProbabilityMeasure (skyscraperMeasure ν m) :=
     isProbabilityMeasure_skyscraperMeasure hm_meas hm_pos hm_le
   have hS_full : skyscraperMeasure ν m Sᶜ = 0 := by
@@ -1244,11 +1314,11 @@ theorem kolmogorovSinaiEntropy_skyscraperMap {A : Type*} [MeasurableSpace A]
     rwa [hS_full, add_zero, measure_univ] at hadd
   have hFS_mp : MeasurePreserving FS μS μS := by
     refine ⟨hFS_meas, hval_emb.map_injective ?_⟩
-    rw [Measure.map_map measurable_subtype_coe hFS_meas,
+    rw [Measure.map_map measurable_subtypeVal hFS_meas,
       show (Subtype.val : S → A × ℕ) ∘ FS = skyscraperMap R m ∘ Subtype.val from rfl,
-      ← Measure.map_map hF_meas measurable_subtype_coe, hval_emb.map_comap, Subtype.range_coe,
+      ← Measure.map_map hF_meas measurable_subtypeVal, hval_emb.map_comap, Subtype.range_coe,
       Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hS_full), hF_mp.map_eq]
-  rw [← kolmogorovSinaiEntropy_restrict_subtype hS_meas hS_full hF_mp
+  rw [← kolmogorovSinaiEntropy_restrict_subtype_sky hS_meas hS_full hF_mp
     (fun _ _ ↦ skyscraperMap_mem_skyscraperSpace hm_pos)]
   let I : ℝ := ∫ a, (m a : ℝ) ∂ν
   have hI_pos : 0 < I := lt_of_lt_of_le zero_lt_one (one_le_integral_height hm_meas hm_pos hm_le)
@@ -1264,21 +1334,24 @@ theorem kolmogorovSinaiEntropy_skyscraperMap {A : Type*} [MeasurableSpace A]
   · rw [kolmogorovSinaiEntropy_def]
     refine iSup₂_le fun Q hQ ↦ ?_
     let sliceSet (j : Fin M) (B : Q.parts) : Set A :=
-      {a : A | ∃ h : (a, j.1) ∈ S, (⟨(a, j.1), h⟩ : S) ∈ B.1}
+      {a : A | ∃ h : (a, j.val) ∈ S, (⟨(a, j.val), h⟩ : S) ∈ B.val}
     have hslice_meas (j : Fin M) (B : Q.parts) : MeasurableSet (sliceSet j B) := by
-      have hEq : sliceSet j B = (fun a : A ↦ (a, j.1)) ⁻¹' (Subtype.val '' B.1) := by
+      have hEq : sliceSet j B = (fun a : A ↦ (a, j.val)) ⁻¹' (Subtype.val '' B.val) := by
         ext a
         simp only [sliceSet, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_image]
-        exact ⟨fun ⟨h, hB⟩ ↦ ⟨⟨(a, j.1), h⟩, hB, rfl⟩,
-          fun ⟨q, hqB, hqeq⟩ ↦ ⟨hqeq ▸ q.2, by convert hqB using 1; exact Subtype.ext hqeq.symm⟩⟩
+        exact ⟨fun ⟨h, hB⟩ ↦ ⟨⟨(a, j.val), h⟩, hB, rfl⟩,
+          fun ⟨q, hqB, hqeq⟩ ↦ ⟨hqeq ▸ q.property, by
+            convert hqB using 1
+            exact Subtype.ext hqeq.symm⟩⟩
       rw [hEq]
-      exact (measurable_id.prodMk measurable_const) (hval_emb.measurableSet_image.mpr (hQ B.1 B.2))
+      exact (measurable_id.prodMk measurable_const) (hval_emb.measurableSet_image.mpr
+          (hQ B.val B.property))
     let P : Finpartition (Set.univ : Set A) :=
       Hpart ⊓ (Finset.univ : Finset (Fin M × Q.parts)).inf
-        fun jb ↦ Finpartition.bipartition (sliceSet jb.1 jb.2)
+        fun jb ↦ Finpartition.splitPartition Set.univ (sliceSet jb.1 jb.2)
     have hP_meas : ∀ E ∈ P.parts, MeasurableSet E := by
       have hinf_meas : ∀ s : Finset (Fin M × Q.parts),
-          ∀ E ∈ (s.inf fun jb ↦ Finpartition.bipartition (sliceSet jb.1 jb.2)).parts,
+          ∀ E ∈ (s.inf fun jb ↦ Finpartition.splitPartition Set.univ (sliceSet jb.1 jb.2)).parts,
             MeasurableSet E := fun s ↦ by
         induction s using Finset.induction with
         | empty =>
@@ -1290,7 +1363,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap {A : Type*} [MeasurableSpace A]
           intro E hE
           rw [Finset.inf_insert] at hE
           exact Finpartition.measurableSet_of_mem_inf
-            (fun C hC ↦ Finpartition.measurableSet_of_mem_bipartition
+            (fun C hC ↦ Finpartition.measurableSet_of_mem_splitPartition .univ
               (hslice_meas jb.1 jb.2) hC) ih hE
       exact fun E hE ↦ Finpartition.measurableSet_of_mem_inf hHpart_meas (hinf_meas Finset.univ) hE
     let Ptop : Finpartition (Set.univ : Set S) := Finpartition.ofFibers (topLabel m P)
@@ -1305,56 +1378,52 @@ theorem kolmogorovSinaiEntropy_skyscraperMap {A : Type*} [MeasurableSpace A]
         have hmem2 : FS^[t] p₂ ∈ topLabel m P ⁻¹' {topLabel m P (FS^[t] p₁)} :=
           same_part_of_mem_dynRef hC hp₁ hp₂ ht hpart (Set.mem_singleton _)
         exact (Set.mem_singleton_iff.mp hmem2).symm
-      set d₁ := m p₁.1.1 - 1 - p₁.1.2
-      set d₂ := m p₂.1.1 - 1 - p₂.1.2
-      have h1lt : p₁.1.2 < m p₁.1.1 := p₁.2
-      have h2lt : p₂.1.2 < m p₂.1.1 := p₂.2
-      have hd₁_lt : d₁ < M := by have := hm_le p₁.1.1; omega
-      have hd₂_lt : d₂ < M := by have := hm_le p₂.1.1; omega
-      have hF_climb (q : S) {t : ℕ} (ht : t ≤ m q.1.1 - 1 - q.1.2) :
-          (FS^[t] q).1 = (q.1.1, q.1.2 + t) := by
-        rw [skyMapSub_iterate, show q.1 = (q.1.1, q.1.2) from rfl]
-        have hqlt : q.1.2 < m q.1.1 := q.2
+      set d₁ := m p₁.val.1 - 1 - p₁.val.2
+      set d₂ := m p₂.val.1 - 1 - p₂.val.2
+      have h1lt : p₁.val.2 < m p₁.val.1 := p₁.property
+      have h2lt : p₂.val.2 < m p₂.val.1 := p₂.property
+      have hd₁_lt : d₁ < M := by have := hm_le p₁.val.1; omega
+      have hd₂_lt : d₂ < M := by have := hm_le p₂.val.1; omega
+      have hF_climb (q : S) {t : ℕ} (ht : t ≤ m q.val.1 - 1 - q.val.2) :
+          (FS^[t] q).val = (q.val.1, q.val.2 + t) := by
+        rw [skyMapSub_iterate, show q.val = (q.val.1, q.val.2) from rfl]
+        have hqlt : q.val.2 < m q.val.1 := q.property
         exact skyscraperMap_iterate_climb R m (by omega)
       have hd_eq : d₁ = d₂ := by
         rcases lt_trichotomy d₁ d₂ with hlt | heq | hgt
         · exfalso
-          have h1top : (FS^[d₁] p₁).1.2 + 1 = m (FS^[d₁] p₁).1.1 := by
+          have h1top : (FS^[d₁] p₁).val.2 + 1 = m (FS^[d₁] p₁).val.1 := by
             rw [hF_climb p₁ le_rfl]; dsimp only; omega
           have h2top := (topLabel_eq_iff_isTop (hg_eq d₁ hd₁_lt)).mp h1top
           rw [hF_climb p₂ (le_of_lt hlt)] at h2top; dsimp only at h2top; omega
         · exact heq
         · exfalso
-          have h2top : (FS^[d₂] p₂).1.2 + 1 = m (FS^[d₂] p₂).1.1 := by
+          have h2top : (FS^[d₂] p₂).val.2 + 1 = m (FS^[d₂] p₂).val.1 := by
             rw [hF_climb p₂ le_rfl]; dsimp only; omega
           have h1top := (topLabel_eq_iff_isTop (hg_eq d₂ hd₂_lt)).mpr h2top
           rw [hF_climb p₁ (le_of_lt hgt)] at h1top; dsimp only at h1top; omega
-      have h1top : (FS^[d₁] p₁).1.2 + 1 = m (FS^[d₁] p₁).1.1 := by
+      have h1top : (FS^[d₁] p₁).val.2 + 1 = m (FS^[d₁] p₁).val.1 := by
         rw [hF_climb p₁ le_rfl]; dsimp only; omega
-      have h2top : (FS^[d₁] p₂).1.2 + 1 = m (FS^[d₁] p₂).1.1 := by
+      have h2top : (FS^[d₁] p₂).val.2 + 1 = m (FS^[d₁] p₂).val.1 := by
         rw [hd_eq, hF_climb p₂ le_rfl]; dsimp only; omega
       have hgd := hg_eq d₁ hd₁_lt
       rw [topLabel_of_isTop h1top, topLabel_of_isTop h2top, hF_climb p₁ le_rfl, hd_eq,
         hF_climb p₂ le_rfl] at hgd
-      have hidx_eq : partIndex P p₁.1.1 = partIndex P p₂.1.1 := Option.some.inj hgd
-      have hm_eq : m p₁.1.1 = m p₂.1.1 :=
-        heightPart_const hm_le inf_le_left (partIndex P p₁.1.1).2
-          (mem_partIndex P p₁.1.1) (hidx_eq ▸ mem_partIndex P p₂.1.1)
-      have hj_eq : p₁.1.2 = p₂.1.2 := by omega
-      have hj_lt : p₁.1.2 < M := lt_of_lt_of_le p₁.2 (hm_le p₁.1.1)
-      let jb : Fin M × Q.parts := (⟨p₁.1.2, hj_lt⟩, ⟨B, hB⟩)
-      obtain ⟨W, hW, hsubW⟩ :=
-        (inf_le_right.trans (Finset.inf_le (Finset.mem_univ jb)) :
-          P ≤ Finpartition.bipartition (sliceSet jb.1 jb.2)) (partIndex P p₁.1.1).2
-      have hmemW : W ∈ ({sliceSet jb.1 jb.2, (sliceSet jb.1 jb.2)ᶜ} : Finset (Set A)) :=
-        Finset.mem_of_mem_erase (Finpartition.parts_bipartition (sliceSet jb.1 jb.2) ▸ hW)
-      have h2sl : p₂.1.1 ∈ sliceSet jb.1 jb.2 := by
-        have h1W : p₁.1.1 ∈ W := hsubW (mem_partIndex P p₁.1.1)
-        have h2W : p₂.1.1 ∈ W := hsubW (hidx_eq ▸ mem_partIndex P p₂.1.1)
-        rcases Finset.mem_insert.mp hmemW with rfl | hmemW'
-        · exact h2W
-        · rw [Finset.mem_singleton.mp hmemW'] at h1W
-          exact False.elim (h1W ⟨p₁.2, hp₁B⟩)
+      have hidx_eq : partIndex P p₁.val.1 = partIndex P p₂.val.1 := Option.some.inj hgd
+      have hm_eq : m p₁.val.1 = m p₂.val.1 :=
+        heightPart_const hm_le inf_le_left (partIndex P p₁.val.1).property
+          (mem_partIndex P p₁.val.1) (hidx_eq ▸ mem_partIndex P p₂.val.1)
+      have hj_eq : p₁.val.2 = p₂.val.2 := by omega
+      have hj_lt : p₁.val.2 < M := lt_of_lt_of_le p₁.property (hm_le p₁.val.1)
+      let jb : Fin M × Q.parts := (⟨p₁.val.2, hj_lt⟩, ⟨B, hB⟩)
+      have h2sl : p₂.val.1 ∈ sliceSet jb.1 jb.2 := by
+        have hle_sp : P ≤ Finpartition.splitPartition Set.univ (sliceSet jb.1 jb.2) :=
+          inf_le_right.trans (Finset.inf_le (Finset.mem_univ jb))
+        rcases (Finpartition.le_splitPartition_iff.mp hle_sp) _ (partIndex P p₁.val.1).property with
+          hsub | hdisj
+        · exact hsub (hidx_eq ▸ mem_partIndex P p₂.val.1)
+        · exact False.elim (Set.disjoint_left.mp hdisj (mem_partIndex P p₁.val.1)
+            ⟨p₁.property, hp₁B⟩)
       obtain ⟨_, h2B⟩ := h2sl
       convert h2B using 1
       exact Subtype.ext (Prod.ext rfl hj_eq.symm)

@@ -309,19 +309,19 @@ noncomputable def ofInjective (m : MonomialOrder σ) {f : σ' → σ} (hf : f.In
   linearOrderSyn := inferInstance
   isOrderedAddMonoid_syn :=
     { add_le_add_left := fun a b h c ↦ Subtype.coe_le_coe.2 <|
-        add_le_add_left (α := m.syn) (Subtype.coe_le_coe.1 h) c.1 }
+        add_le_add_left (α := m.syn) (Subtype.coe_le_coe.1 h) c.val }
   toSyn :=
     { toFun := fun a ↦ ⟨m.toSyn (a.mapDomain f), ⟨a.mapDomain f, ⟨a, rfl⟩, rfl⟩⟩
-      invFun := fun x ↦ (m.toSyn.symm x.1).comapDomain f hf.injOn
+      invFun := fun x ↦ (m.toSyn.symm x.val).comapDomain f hf.injOn
       left_inv := fun a ↦ by
         change (m.toSyn.symm (m.toSyn (a.mapDomain f))).comapDomain f hf.injOn = a
         rw [AddEquiv.symm_apply_apply, Finsupp.comapDomain_mapDomain f hf a]
       right_inv := fun x ↦ by
-        obtain ⟨y, ⟨a, ha⟩, hy⟩ := x.2
-        have hx : x.1 = m.toSyn (a.mapDomain f) :=
+        obtain ⟨y, ⟨a, ha⟩, hy⟩ := x.property
+        have hx : x.val = m.toSyn (a.mapDomain f) :=
           hy.symm.trans (congrArg m.toSyn ha.symm)
         apply Subtype.ext
-        change m.toSyn (((m.toSyn.symm x.1).comapDomain f hf.injOn).mapDomain f) = x.1
+        change m.toSyn (((m.toSyn.symm x.val).comapDomain f hf.injOn).mapDomain f) = x.val
         rw [hx, AddEquiv.symm_apply_apply, Finsupp.comapDomain_mapDomain f hf a]
       map_add' := fun a b ↦ Subtype.ext (by simp [Finsupp.mapDomain_add]; rfl) }
   toSyn_monotone := fun _ _ hab ↦ m.toSyn_monotone (Finsupp.mapDomain_mono hab)
@@ -347,9 +347,9 @@ noncomputable def Embedding.ofInjective (m : MonomialOrder σ) {f : σ' → σ} 
     Embedding (m.ofInjective hf) m where
   toEmbedding := ⟨f, hf⟩
   monotone' a b hab := by
-    have ha : m.toSyn (((m.ofInjective hf).toSyn.symm a).mapDomain f) = a.1 :=
+    have ha : m.toSyn (((m.ofInjective hf).toSyn.symm a).mapDomain f) = a.val :=
       congrArg Subtype.val ((m.ofInjective hf).toSyn.apply_symm_apply a)
-    have hb : m.toSyn (((m.ofInjective hf).toSyn.symm b).mapDomain f) = b.1 :=
+    have hb : m.toSyn (((m.ofInjective hf).toSyn.symm b).mapDomain f) = b.val :=
       congrArg Subtype.val ((m.ofInjective hf).toSyn.apply_symm_apply b)
     change m.toSyn (((m.ofInjective hf).toSyn.symm a).mapDomain f) ≤
       m.toSyn (((m.ofInjective hf).toSyn.symm b).mapDomain f)
@@ -406,7 +406,7 @@ theorem isRemainder_killCompl_of_isRemainder_rename {p : MvPolynomial σ' R}
   · simp only [rename_zero, isRemainder_zero_left_iff] at h
     simp [h]
   obtain ⟨g, hprg, hdeg⟩ := h.exists_linearCombination
-  let emb : B → (rename e '' B) := fun b ↦ ⟨rename e b.1, Set.mem_image_of_mem _ b.2⟩
+  let emb : B → (rename e '' B) := fun b ↦ ⟨rename e b.val, Set.mem_image_of_mem _ b.property⟩
   have hemb : Function.Injective emb := fun b₁ b₂ h₁₂ ↦
     Subtype.ext (rename_injective _ e.coe_injective (congrArg Subtype.val h₁₂))
   let g' : B →₀ MvPolynomial σ' R :=
@@ -442,13 +442,13 @@ theorem isRemainder_killCompl_of_isRemainder_rename {p : MvPolynomial σ' R}
       simpa [g', support_killCompl] using m'.degree_mem_support hg'0
     have hg0 : g (emb b') ≠ 0 := support_nonempty.1 ⟨_, hm⟩
     have hb_ren : (emb b' : MvPolynomial σ R) ≠ 0 :=
-      (rename_eq_zero_iff_of_injective b'.1 e.coe_injective).not.2 hb'0
+      (rename_eq_zero_iff_of_injective b'.val e.coe_injective).not.2 hb'0
     have hp_ren : p.rename e ≠ 0 :=
       (rename_eq_zero_iff_of_injective p e.coe_injective).not.2 hp0
     have hdeg_ren :=
       (toWithBotSyn_withBotDegree_add_le_iff hb_ren hg0 hp_ren).1 (hdeg (emb b'))
     rw [toWithBotSyn_withBotDegree_add_le_iff hb'0 hg'0 hp0, ← map_add,
-      ← e.mapDomain_le_iff, Finsupp.mapDomain_add, map_add, ← e.degree_rename b'.1,
+      ← e.mapDomain_le_iff, Finsupp.mapDomain_add, map_add, ← e.degree_rename b'.val,
       ← e.degree_rename p]
     refine le_trans ?_ hdeg_ren
     gcongr
@@ -472,7 +472,7 @@ theorem isRemainder_iff_isRemainder_rename (p : MvPolynomial σ' R)
     · simp only [isRemainder_zero_left_iff] at h
       simp [h]
     obtain ⟨g, hprg, hdeg⟩ := h.exists_linearCombination
-    let emb : B → (rename e '' B) := fun b ↦ ⟨rename e b.1, Set.mem_image_of_mem _ b.2⟩
+    let emb : B → (rename e '' B) := fun b ↦ ⟨rename e b.val, Set.mem_image_of_mem _ b.property⟩
     let g' : (rename e '' B) →₀ MvPolynomial σ R :=
       (g.mapRange (rename e) (map_zero _)).mapDomain emb
     refine isRemainder_iff.2 ⟨⟨g', ?_, ?_⟩, ?_⟩
@@ -543,18 +543,18 @@ private theorem sliceAddHom_rename_of_ne_zero {m' : MonomialOrder σ'} {m : Mono
     sliceAddHom e β₀ (rename e f) = 0 := by
   classical
   ext u
-  rw [coeff_sliceAddHom, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_sliceAddHom, AddMonoidAlgebra.coeff_zero, zero_apply]
   apply coeff_rename_eq_zero
   intro v hv
   exfalso
   apply hne
   ext j
-  simp only [Finsupp.coe_zero, Pi.zero_apply]
+  simp only [FunLike.coe_zero, Pi.zero_apply]
   by_cases hj : j ∈ Set.range e
   · obtain ⟨i, rfl⟩ := hj
     exact hβ₀ i
   · have hvj := congrArg (fun d : σ →₀ ℕ ↦ d j) hv
-    simp only [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ hj, add_zero] at hvj
+    simp only [add_apply, Finsupp.mapDomain_of_notMem_range _ _ hj, add_zero] at hvj
     exact hvj.symm
 
 private theorem sliceAddHom_monomial_mul_of_le {m' : MonomialOrder σ'} {m : MonomialOrder σ}
@@ -598,7 +598,7 @@ private theorem sliceAddHom_monomial_mul_of_not_le {m' : MonomialOrder σ'} {m :
     sliceAddHom e β₀ (monomial β c * x) = 0 := by
   classical
   ext u
-  rw [coeff_sliceAddHom, coeff_monomial_mul', AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+  rw [coeff_sliceAddHom, coeff_monomial_mul', AddMonoidAlgebra.coeff_zero, zero_apply,
     ite_eq_right]
   intro hle
   exfalso
@@ -609,11 +609,14 @@ private theorem sliceAddHom_monomial_mul_of_not_le {m' : MonomialOrder σ'} {m :
 
 private theorem sliceAddHom_mem_of_mem_map {m' : MonomialOrder σ'} {m : MonomialOrder σ}
     (e : Embedding m' m) {I : Ideal (MvPolynomial σ' R)} {q : MvPolynomial σ R}
-    (hq : q ∈ I.map (rename (e : σ' → σ))) {β₀ : σ →₀ ℕ} (hβ₀ : ∀ i, β₀ (e i) = 0) :
+    (hq : q ∈ I.map (rename (e : σ' → σ)).toRingHom) {β₀ : σ →₀ ℕ} (hβ₀ : ∀ i, β₀ (e i) = 0) :
     sliceAddHom e β₀ q ∈ I := by
   classical
   have hspan : q ∈ Ideal.span (rename (e : σ' → σ) '' (I : Set (MvPolynomial σ' R))) := by
-    simpa [← Ideal.map_span] using hq
+    rw [show (rename (e : σ' → σ) '' (I : Set (MvPolynomial σ' R))) =
+      ((rename (e : σ' → σ)).toRingHom '' (I : Set (MvPolynomial σ' R))) from rfl,
+      ← Ideal.map_span, Ideal.span_eq]
+    exact hq
   clear hq
   induction hspan using Submodule.span_induction generalizing β₀ with
   | mem x hx =>
@@ -637,15 +640,15 @@ private theorem sliceAddHom_mem_of_mem_map {m' : MonomialOrder σ'} {m : Monomia
       exact I.zero_mem
 
 /-- Under a monomial order embedding, `G` is a Gröbner basis of `I` if and only if
-`rename e '' G` is a Gröbner basis of the extended ideal `I.map (rename e)`. -/
+`rename e '' G` is a Gröbner basis of the extended ideal `I.map (rename e).toRingHom`. -/
 theorem isGroebnerBasis_iff_isGroebnerBasis_rename (G : Set (MvPolynomial σ' R))
     (I : Ideal (MvPolynomial σ' R)) :
     m'.IsGroebnerBasis G I ↔
-      m.IsGroebnerBasis (rename e '' G) (I.map (rename (e : σ' → σ))) := by
+      m.IsGroebnerBasis (rename e '' G) (I.map (rename (e : σ' → σ)).toRingHom) := by
   classical
   constructor
   · intro h
-    have hGI_map : rename e '' G ⊆ (I.map (rename (e : σ' → σ)) : Set _) := by
+    have hGI_map : rename e '' G ⊆ (I.map (rename (e : σ' → σ)).toRingHom : Set _) := by
       rintro _ ⟨g, hg, rfl⟩
       exact Ideal.mem_map_of_mem _ (h.subset hg)
     refine IsGroebnerBasis.mk hGI_map (le_antisymm ?_ (Ideal.span_mono (Set.image_mono hGI_map)))
@@ -686,7 +689,7 @@ theorem isGroebnerBasis_iff_isGroebnerBasis_rename (G : Set (MvPolynomial σ' R)
       h.span_leadingTerm_image ▸ Ideal.subset_span ⟨p, hpI, rfl⟩
     have hren_lt : rename e (m'.leadingTerm p) ∈ Ideal.span (m.leadingTerm '' (rename e '' G)) := by
       have hmem : rename e (m'.leadingTerm p) ∈
-          (Ideal.span (m'.leadingTerm '' G)).map (rename (e : σ' → σ)) :=
+          (Ideal.span (m'.leadingTerm '' G)).map (rename (e : σ' → σ)).toRingHom :=
         Ideal.mem_map_of_mem _ hp_lt
       rw [Ideal.map_span, Set.image_image] at hmem
       have himg : (fun x ↦ rename e (m'.leadingTerm x)) '' G =
@@ -698,11 +701,16 @@ theorem isGroebnerBasis_iff_isGroebnerBasis_rename (G : Set (MvPolynomial σ' R)
     exact Ideal.mul_mem_left _ _ hren_lt
   · intro h
     have hkill_map :
-        (I.map (rename (e : σ' → σ))).map (killCompl (R := R) e.coe_injective) = I := by
-      rw [Ideal.map_mapₐ, killCompl_comp_rename, Ideal.map_idₐ]
+        (I.map (rename (e : σ' → σ)).toRingHom).map
+          (killCompl (R := R) e.coe_injective).toRingHom = I := by
+      rw [Ideal.map_map]
+      have hcomp : (killCompl (R := R) e.coe_injective).toRingHom.comp
+          (rename (e : σ' → σ)).toRingHom = RingHom.id _ :=
+        congrArg AlgHom.toRingHom (killCompl_comp_rename (R := R) e.coe_injective)
+      rw [hcomp, Ideal.map_id]
     have hGI : G ⊆ I := by
       intro g hg
-      have hmem := Ideal.mem_map_of_mem (killCompl (R := R) e.coe_injective)
+      have hmem := Ideal.mem_map_of_mem (killCompl (R := R) e.coe_injective).toRingHom
         (h.subset ⟨g, hg, rfl⟩)
       rw [hkill_map] at hmem
       simpa [killCompl_rename_app] using hmem
@@ -711,22 +719,22 @@ theorem isGroebnerBasis_iff_isGroebnerBasis_rename (G : Set (MvPolynomial σ' R)
     intro p hpI
     have hlt_mem : m.leadingTerm (rename e p) ∈ Ideal.span (m.leadingTerm '' (rename e '' G)) :=
       h.span_leadingTerm_image ▸ Ideal.subset_span ⟨rename e p, Ideal.mem_map_of_mem _ hpI, rfl⟩
-    have hkill_lt := Ideal.mem_map_of_mem (killCompl (R := R) e.coe_injective) hlt_mem
+    have hkill_lt := Ideal.mem_map_of_mem (killCompl (R := R) e.coe_injective).toRingHom hlt_mem
     rw [Ideal.map_span] at hkill_lt
-    have himg : (killCompl (R := R) e.coe_injective) ''
+    have himg : (killCompl (R := R) e.coe_injective).toRingHom ''
         (m.leadingTerm '' (rename e '' G)) = m'.leadingTerm '' G := by
       ext y
       simp only [Set.mem_image, exists_exists_and_eq_and, e.leadingTerm_rename,
-        killCompl_rename_app]
+        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, killCompl_rename_app]
     rw [himg] at hkill_lt
     simpa [e.leadingTerm_rename, killCompl_rename_app] using hkill_lt
 
 /-- Under a monomial order embedding, `G` is a reduced monic Gröbner basis of `I` if and only if
-`rename e '' G` is a reduced monic Gröbner basis of `I.map (rename e)`. -/
+`rename e '' G` is a reduced monic Gröbner basis of `I.map (rename e).toRingHom`. -/
 theorem isReducedGroebnerBasis_iff_isReducedGroebnerBasis_rename
     (G : Set (MvPolynomial σ' R)) (I : Ideal (MvPolynomial σ' R)) :
     m'.IsReducedGroebnerBasis G I ↔
-      m.IsReducedGroebnerBasis (rename e '' G) (I.map (rename (e : σ' → σ))) := by
+      m.IsReducedGroebnerBasis (rename e '' G) (I.map (rename (e : σ' → σ)).toRingHom) := by
   classical
   constructor
   · intro h
@@ -779,14 +787,14 @@ private theorem exists_finset_embedding_of_finite [CommSemiring R] {B : Set (MvP
       rename (Subtype.val : s → σ) '' (B₀ : Set _) = B := by
   classical
   let s : Finset σ := hB.toFinset.biUnion MvPolynomial.vars
-  have hvars (b : hB.toFinset) : (b.1.vars : Set σ) ⊆ Set.range (Subtype.val : s → σ) := by
+  have hvars (b : hB.toFinset) : (b.val.vars : Set σ) ⊆ Set.range (Subtype.val : s → σ) := by
     intro v hv
     rw [Subtype.range_coe_subtype]
-    exact Finset.mem_biUnion.2 ⟨b.1, b.2, hv⟩
+    exact Finset.mem_biUnion.2 ⟨b.val, b.property, hv⟩
   let pre : hB.toFinset → MvPolynomial s R := fun b ↦
-    (exists_rename_eq_of_vars_subset_range b.1 Subtype.val Subtype.val_injective (hvars b)).choose
-  have hpre (b : hB.toFinset) : rename (Subtype.val : s → σ) (pre b) = b.1 :=
-    (exists_rename_eq_of_vars_subset_range b.1 Subtype.val
+    (exists_rename_eq_of_vars_subset_range b.val Subtype.val Subtype.val_injective (hvars b)).choose
+  have hpre (b : hB.toFinset) : rename (Subtype.val : s → σ) (pre b) = b.val :=
+    (exists_rename_eq_of_vars_subset_range b.val Subtype.val
       Subtype.val_injective (hvars b)).choose_spec
   refine ⟨s, Finset.univ.image pre, ?_⟩
   ext x
@@ -815,7 +823,7 @@ theorem exists_finset_isGroebnerBasis_of_finite {B : Set (MvPolynomial σ R)} (h
   refine ⟨G₀.image (rename e), ?_⟩
   rw [Finset.coe_image]
   have hspan : Ideal.span B =
-      (Ideal.span (B₀ : Set (MvPolynomial s R))).map (rename (e : s → σ)) := by
+      (Ideal.span (B₀ : Set (MvPolynomial s R))).map (rename (e : s → σ)).toRingHom := by
     rw [Ideal.map_span, ← hB₀]
     rfl
   rw [hspan]
@@ -870,7 +878,7 @@ theorem exists_finset_monic_isGroebnerBasis_of_fg {I : Ideal (MvPolynomial σ k)
     exact (e.monic_rename_iff g₀).2 (hG₀m g₀ hg₀)
   · rw [Finset.coe_image, ← hB]
     have hspan : Ideal.span (B : Set (MvPolynomial σ k)) =
-        (Ideal.span (B₀ : Set (MvPolynomial s k))).map (rename (e : s → σ)) := by
+        (Ideal.span (B₀ : Set (MvPolynomial s k))).map (rename (e : s → σ)).toRingHom := by
       rw [Ideal.map_span, ← hB₀]
       rfl
     rw [hspan]
@@ -902,13 +910,13 @@ private theorem mem_of_rename_eq_of_isReducedGroebnerBasis {σ σ' R : Type*} [C
     {m : MonomialOrder σ} {m' : MonomialOrder σ'} (e : Embedding m' m)
     {I : Ideal (MvPolynomial σ R)} {G : Set (MvPolynomial σ R)}
     {G' : Set (MvPolynomial σ' R)} (hG : m.IsReducedGroebnerBasis G I)
-    (hG' : m'.IsReducedGroebnerBasis G' (I.comap (rename (e : σ' → σ))))
+    (hG' : m'.IsReducedGroebnerBasis G' (I.comap (rename (e : σ' → σ)).toRingHom))
     {g : MvPolynomial σ R} {g₀ : MvPolynomial σ' R}
     (hg : g ∈ G) (hg₀ : rename e g₀ = g) : g₀ ∈ G' := by
   classical
   have hg_ne0 : g ≠ 0 := hG.ne_zero g hg
   have hg₀_ne0 : g₀ ≠ 0 := fun h0 ↦ hg_ne0 (by rw [← hg₀, h0, map_zero])
-  have hg₀I : g₀ ∈ I.comap (rename (e : σ' → σ)) := by
+  have hg₀I : g₀ ∈ I.comap (rename (e : σ' → σ)).toRingHom := by
     simpa [Ideal.mem_comap, hg₀] using hG.isGroebnerBasis.subset hg
   obtain ⟨h₀, hh₀G', hh₀0, hh₀g₀⟩ :=
     hG'.isGroebnerBasis.exists_degree_le_degree hg₀I hg₀_ne0
@@ -931,10 +939,10 @@ private theorem mem_of_rename_eq_of_isReducedGroebnerBasis {σ σ' R : Type*} [C
     rw [← e.degree_rename, ← e.degree_rename, hg₀, hdeg_ren_eq]
   have hg₀_monic : m'.Monic g₀ := (e.monic_rename_iff g₀).1 (hg₀.symm ▸ hG.monic g hg)
   have hh₀_monic : m'.Monic h₀ := hG'.monic h₀ hh₀G'
-  have hdiff_I : g₀ - h₀ ∈ I.comap (rename (e : σ' → σ)) :=
+  have hdiff_I : g₀ - h₀ ∈ I.comap (rename (e : σ' → σ)).toRingHom :=
     (I.comap _).sub_mem hg₀I (hG'.isGroebnerBasis.subset hh₀G')
   have hdiff_std : g₀ - h₀ ∈ restrictSupport R
-      (m'.standardMonomials (I.comap (rename (e : σ' → σ)))) := by
+      (m'.standardMonomials (I.comap (rename (e : σ' → σ)).toRingHom)) := by
     rw [mem_restrictSupport_iff]
     intro c hc
     rw [mem_standardMonomials_iff]
@@ -942,7 +950,8 @@ private theorem mem_of_rename_eq_of_isReducedGroebnerBasis {σ σ' R : Type*} [C
     have hc_ne_deg : c ≠ m'.degree g₀ := by
       intro hceq
       have hcoeff : (g₀ - h₀).coeff (m'.degree g₀) = 0 := by
-        rw [coeff_sub, hg₀_monic.coeff_degree, hdeg_eq.symm, hh₀_monic.coeff_degree, sub_self]
+        rw [AddMonoidAlgebra.coeff_sub_apply, hg₀_monic.coeff_degree, hdeg_eq.symm,
+          hh₀_monic.coeff_degree, sub_self]
       exact (MvPolynomial.mem_support_iff.1 (hceq ▸ hc)) hcoeff
     rcases Finset.mem_union.1 (support_sub σ' g₀ h₀ hc) with hcg | hch
     · have hc_ren : c.mapDomain e ∈ g.support := by
@@ -970,7 +979,7 @@ private theorem mem_of_rename_eq_of_isReducedGroebnerBasis {σ σ' R : Type*} [C
         exact hc_ne_deg (heq_deg.trans hdeg_eq)
       · exact hG'.not_degree_le h₀ hh₀G' c hch b' hb'G' hbh hbc
   have hdiff0 : g₀ - h₀ = 0 := Submodule.disjoint_def.1
-    (disjoint_restrictSupport_standardMonomials m' (I.comap (rename (e : σ' → σ)))) _
+    (disjoint_restrictSupport_standardMonomials m' (I.comap (rename (e : σ' → σ)).toRingHom)) _
     hdiff_std hdiff_I
   rw [sub_eq_zero.1 hdiff0]
   exact hh₀G'
@@ -984,7 +993,7 @@ theorem IsReducedGroebnerBasis.liminf_eq {σ α R : Type*} [CommRing R] {m : Mon
     (hlim : (Set.univ : Set σ) = f.liminf (fun a ↦ Set.range (e a)))
     {I : Ideal (MvPolynomial σ R)} {G : Set (MvPolynomial σ R)}
     (hG : m.IsReducedGroebnerBasis G I) {G' : (a : α) → Set (MvPolynomial (σ' a) R)}
-    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)))) :
+    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)).toRingHom)) :
     f.liminf (fun a ↦ rename (e a) '' G' a) = G := by
   ext x
   rw [Filter.mem_liminf_iff_eventually_mem]
@@ -1019,7 +1028,7 @@ theorem IsReducedGroebnerBasis.liminf_of_isGroebnerBasis {σ α R : Type*} [Comm
     {I : Ideal (MvPolynomial σ R)} {B : Set (MvPolynomial σ R)}
     (hB : m.IsGroebnerBasis B I) (hBu : ∀ b ∈ B, b ≠ 0 → IsUnit (m.leadingCoeff b))
     {G' : (a : α) → Set (MvPolynomial (σ' a) R)}
-    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)))) :
+    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)).toRingHom)) :
     m.IsReducedGroebnerBasis (f.liminf (fun a ↦ rename (e a) '' G' a)) I := by
   obtain ⟨G, hG⟩ := hB.exists_isReducedGroebnerBasis hBu
   rwa [hG.liminf_eq e hlim hG']
@@ -1032,7 +1041,7 @@ theorem IsReducedGroebnerBasis.liminf {σ α k : Type*} [Field k] {m : MonomialO
     (e : (a : α) → Embedding (m' a) m)
     (hlim : (Set.univ : Set σ) = f.liminf (fun a ↦ Set.range (e a)))
     {I : Ideal (MvPolynomial σ k)} {G' : (a : α) → Set (MvPolynomial (σ' a) k)}
-    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)))) :
+    (hG' : ∀ a, (m' a).IsReducedGroebnerBasis (G' a) (I.comap (rename (e a)).toRingHom)) :
     m.IsReducedGroebnerBasis (f.liminf (fun a ↦ rename (e a) '' G' a)) I :=
   IsReducedGroebnerBasis.liminf_of_isGroebnerBasis e hlim (isGroebnerBasis_self I)
     (fun _ _ h ↦ m.isUnit_leadingCoeff.2 h) hG'
@@ -1049,7 +1058,7 @@ theorem IsReducedGroebnerBasis.iUnion_iInter_nat {σ k : Type*} [Field k] {m : M
     {σ' : ℕ → Type*} {m' : (n : ℕ) → MonomialOrder (σ' n)} (e : (n : ℕ) → Embedding (m' n) m)
     (hlim : (Set.univ : Set σ) = Filter.cofinite.liminf (fun n ↦ Set.range (e n)))
     {I : Ideal (MvPolynomial σ k)} {G' : (n : ℕ) → Set (MvPolynomial (σ' n) k)}
-    (hG' : ∀ n, (m' n).IsReducedGroebnerBasis (G' n) (I.comap (rename (e n)))) :
+    (hG' : ∀ n, (m' n).IsReducedGroebnerBasis (G' n) (I.comap (rename (e n)).toRingHom)) :
     m.IsReducedGroebnerBasis (⋃ n : ℕ, ⋂ i ≥ n, rename (e i) '' G' i) I := by
   rw [← cofinite_liminf_nat_eq]
   exact IsReducedGroebnerBasis.liminf e hlim hG'
@@ -1062,7 +1071,7 @@ theorem IsReducedGroebnerBasis.iUnion_iInter_Iic_nat {k : Type*} [Field k] (m : 
     {I : Ideal (MvPolynomial ℕ k)} {G' : (n : ℕ) → Set (MvPolynomial (Set.Iic n) k)}
     (hG' : ∀ n,
       (m.ofInjective (Subtype.val_injective (p := (· ∈ Set.Iic n)))).IsReducedGroebnerBasis
-        (G' n) (I.comap (rename (Subtype.val : Set.Iic n → ℕ)))) :
+        (G' n) (I.comap (rename (Subtype.val : Set.Iic n → ℕ)).toRingHom)) :
     m.IsReducedGroebnerBasis
       (⋃ n : ℕ, ⋂ i ≥ n, rename (Subtype.val : Set.Iic i → ℕ) '' G' i) I := by
   let e := fun n : ℕ ↦ Embedding.ofInjective m (Subtype.val_injective (p := (· ∈ Set.Iic n)))
@@ -1178,8 +1187,10 @@ Gröbner basis of the contraction of `Ideal.span infiniteIdempotentBasis`. -/
 theorem isReducedGroebnerBasis_infiniteIdempotentBasisPrefix (m : MonomialOrder ℕ) (n : ℕ) :
     (m.ofInjective (Subtype.val_injective (p := (· ∈ Set.Iic n)))).IsReducedGroebnerBasis
       (infiniteIdempotentBasisPrefix n)
-      ((Ideal.span infiniteIdempotentBasis).comap (rename (Subtype.val : Set.Iic n → ℕ))) := by
-  have hcomap : (Ideal.span infiniteIdempotentBasis).comap (rename (Subtype.val : Set.Iic n → ℕ)) =
+      ((Ideal.span infiniteIdempotentBasis).comap (rename (Subtype.val : Set.Iic n →
+        ℕ)).toRingHom) := by
+  have hcomap : (Ideal.span infiniteIdempotentBasis).comap (rename (Subtype.val : Set.Iic n →
+    ℕ)).toRingHom =
       Ideal.span (infiniteIdempotentBasisPrefix n) := by
     refine le_antisymm ?_ (Ideal.span_le.2 ?_)
     · intro p hp
@@ -1209,8 +1220,9 @@ theorem isReducedGroebnerBasis_infiniteIdempotentBasisPrefix (m : MonomialOrder 
       have hp' := hmap (Ideal.mem_map_of_mem _ hp)
       simpa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, killCompl_rename_app] using hp'
     · rintro _ ⟨i, rfl⟩
-      simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, map_pow, rename_X]
-      exact Ideal.subset_span ⟨i.1, rfl⟩
+      simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, map_pow,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_X]
+      exact Ideal.subset_span ⟨i.val, rfl⟩
   rw [hcomap]
   exact isReducedGroebnerBasis_range_X_sq_sub_X
     (m.ofInjective (Subtype.val_injective (p := (· ∈ Set.Iic n))))

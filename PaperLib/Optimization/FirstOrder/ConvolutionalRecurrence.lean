@@ -49,6 +49,9 @@ bounds follow by induction.
   `doi:10.1137/15m1049695`.
 - D. P. Bertsekas and J. N. Tsitsiklis, *Parallel and Distributed Computation: Numerical
   Methods*, Prentice-Hall, 1989.
+* Yi Shen, Yan Zhang, Scott Nivison, Zachary I. Bell, Michael M. Zavlanos, *Asynchronous
+  Zeroth-Order Distributed Optimization with Residual Feedback*, arXiv:2109.13866 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

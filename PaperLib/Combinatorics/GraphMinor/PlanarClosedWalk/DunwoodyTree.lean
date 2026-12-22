@@ -26,7 +26,7 @@ variable {V : Type*}
 private lemma isTree_singleton {I : Type*} {T : SimpleGraph I} (hT : T.IsTree) (t : I) :
     (T.induce ({t} : Set I)).IsTree :=
   ⟨(connected_iff _).mpr ⟨fun a b ↦ by
-    have : a = b := Subtype.ext (a.2.trans b.2.symm); rw [this], ⟨⟨t, rfl⟩⟩⟩,
+    have : a = b := Subtype.ext (a.property.trans b.property.symm); rw [this], ⟨⟨t, rfl⟩⟩⟩,
     hT.isAcyclic.induce _⟩
 
 /-- Projection `V → SubtreeVertex T P {t}` assigning each vertex of `G` to its unique branch at
@@ -175,32 +175,35 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
         (H₀.induce S).Connected → (G.induce (π ⁻¹' S)).Connected := by
       intro S hS
       obtain ⟨x₀⟩ := hS.nonempty
-      obtain ⟨v₀, hv₀⟩ := hπ_surj x₀.1
-      refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨v₀, by change π v₀ ∈ S; rw [hv₀]; exact x₀.2⟩⟩⟩
-      obtain ⟨w⟩ := hS.preconnected ⟨π a.1, a.2⟩ ⟨π b.1, b.2⟩
+      obtain ⟨v₀, hv₀⟩ := hπ_surj x₀.val
+      refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨v₀, by change π v₀ ∈ S; rw [hv₀]; exact
+          x₀.property⟩⟩⟩
+      obtain ⟨w⟩ := hS.preconnected ⟨π a.val, a.property⟩ ⟨π b.val, b.property⟩
       have hwalk : ∀ {x y : S} (q : (H₀.induce S).Walk x y) (u v : (π ⁻¹' S : Set V)),
-          π u.1 = x.1 → π v.1 = y.1 → (G.induce (π ⁻¹' S)).Reachable u v := by
+          π u.val = x.val → π v.val = y.val → (G.induce (π ⁻¹' S)).Reachable u v := by
         intro x y q
         induction q with
         | @nil x =>
           intro u v hu hv
-          have hbr_conn := (hPT.subtreeBranch_partition (isTree_singleton hPT.isTree t₀)).2.1 x.1
-          have hu' : u.1 ∈ subtreeBranch T P {t₀} x.1 := hu ▸ hπ_mem u.1
-          have hv' : v.1 ∈ subtreeBranch T P {t₀} x.1 := hv ▸ hπ_mem v.1
-          obtain ⟨p⟩ := hbr_conn.preconnected ⟨u.1, hu'⟩ ⟨v.1, hv'⟩
-          let f : G.induce (subtreeBranch T P {t₀} x.1) →g G.induce (π ⁻¹' S) :=
-            { toFun := fun z ↦ ⟨z.1, by change π z.1 ∈ S; rw [hπ_eq z.2]; exact x.2⟩
+          have hbr_conn := (hPT.subtreeBranch_partition (isTree_singleton hPT.isTree t₀)).2.1 x.val
+          have hu' : u.val ∈ subtreeBranch T P {t₀} x.val := hu ▸ hπ_mem u.val
+          have hv' : v.val ∈ subtreeBranch T P {t₀} x.val := hv ▸ hπ_mem v.val
+          obtain ⟨p⟩ := hbr_conn.preconnected ⟨u.val, hu'⟩ ⟨v.val, hv'⟩
+          let f : G.induce (subtreeBranch T P {t₀} x.val) →g G.induce (π ⁻¹' S) :=
+            { toFun := fun z ↦ ⟨z.val, by change π z.val ∈ S; rw [hπ_eq z.property]; exact
+                x.property⟩
               map_rel' := id }
           exact ⟨(p.map f).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
         | @cons x y z hxy q ih =>
           intro u v hu hv
           obtain ⟨_, p₁, hp₁, p₂, hp₂, hp12⟩ := hxy
-          have hp₁S : p₁ ∈ π ⁻¹' S := by change π p₁ ∈ S; rw [hπ_eq hp₁]; exact x.2
-          have hp₂S : p₂ ∈ π ⁻¹' S := by change π p₂ ∈ S; rw [hπ_eq hp₂]; exact y.2
-          have hbr_conn := (hPT.subtreeBranch_partition (isTree_singleton hPT.isTree t₀)).2.1 x.1
-          obtain ⟨p⟩ := hbr_conn.preconnected ⟨u.1, hu ▸ hπ_mem u.1⟩ ⟨p₁, hp₁⟩
-          let f : G.induce (subtreeBranch T P {t₀} x.1) →g G.induce (π ⁻¹' S) :=
-            { toFun := fun w ↦ ⟨w.1, by change π w.1 ∈ S; rw [hπ_eq w.2]; exact x.2⟩
+          have hp₁S : p₁ ∈ π ⁻¹' S := by change π p₁ ∈ S; rw [hπ_eq hp₁]; exact x.property
+          have hp₂S : p₂ ∈ π ⁻¹' S := by change π p₂ ∈ S; rw [hπ_eq hp₂]; exact y.property
+          have hbr_conn := (hPT.subtreeBranch_partition (isTree_singleton hPT.isTree t₀)).2.1 x.val
+          obtain ⟨p⟩ := hbr_conn.preconnected ⟨u.val, hu ▸ hπ_mem u.val⟩ ⟨p₁, hp₁⟩
+          let f : G.induce (subtreeBranch T P {t₀} x.val) →g G.induce (π ⁻¹' S) :=
+            { toFun := fun w ↦ ⟨w.val, by change π w.val ∈ S; rw [hπ_eq w.property]; exact
+                x.property⟩
               map_rel' := id }
           have hr1 : (G.induce (π ⁻¹' S)).Reachable u ⟨p₁, hp₁S⟩ :=
             ⟨(p.map f).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
@@ -233,24 +236,24 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
       refine (hBverts_fin.biUnion fun x _ ↦ ?_).subset hsub
       cases x with
       | inl v =>
-        have hnb : (G.neighborSet v.1).Finite := by
-          rw [← G.coe_neighborFinset v.1]; exact (G.neighborFinset v.1).finite_toSet
-        refine (hnb.image (fun w ↦ s(v.1, w))).subset ?_
+        have hnb : (G.neighborSet v.val).Finite := by
+          rw [← G.coe_neighborFinset v.val]; exact (G.neighborFinset v.val).finite_toSet
+        refine (hnb.image (fun w ↦ s(v.val, w))).subset ?_
         rintro ⟨a, b⟩ h
         obtain ⟨hadj, hsep⟩ := sym2_mem_edgeBoundary_iff.mp h
         rcases hsep with ⟨ha, _⟩ | ⟨hb, _⟩
-        · have ha' : a = v.1 := ha; subst ha'; exact ⟨b, hadj, rfl⟩
-        · have hb' : b = v.1 := hb; subst hb'; exact ⟨a, hadj.symm, Sym2.eq_swap⟩
+        · have ha' : a = v.val := ha; subst ha'; exact ⟨b, hadj, rfl⟩
+        · have hb' : b = v.val := hb; subst hb'; exact ⟨a, hadj.symm, Sym2.eq_swap⟩
       | inr e =>
         have hsubE : edgeBoundary G (subtreeBranch T P {t₀} (.inr e)) ⊆
-            (fun p : V × V ↦ s(p.1, p.2)) '' cutEdges G T P e.1.2 e.1.1 := by
+            (fun p : V × V ↦ s(p.1, p.2)) '' cutEdges G T P e.val.2 e.val.1 := by
           rintro ⟨a, b⟩ h
           obtain ⟨hadj, hsep⟩ := sym2_mem_edgeBoundary_iff.mp h
-          have huniv := hPT.branchSide_union_eq_univ e.2.2.2.symm
+          have huniv := hPT.branchSide_union_eq_univ e.property.2.2.symm
           rcases hsep with ⟨ha, hb⟩ | ⟨hb, ha⟩
           · exact ⟨(a, b), ⟨hadj, ha, (huniv ▸ Set.mem_univ b).resolve_left hb⟩, rfl⟩
           · exact ⟨(b, a), ⟨hadj.symm, hb, (huniv ▸ Set.mem_univ a).resolve_left ha⟩, Sym2.eq_swap⟩
-        exact ((hPT.finite_cut e.2.2.2.symm).image _).subset hsubE
+        exact ((hPT.finite_cut e.property.2.2.symm).image _).subset hsubE
     obtain ⟨vA, hvA⟩ := hπ_surj hAt_inf.nonempty.some
     obtain ⟨vAc, hvAc⟩ := hπ_surj hAtc_inf.nonempty.some
     have hAtight : G.IsTightCut A :=
@@ -270,11 +273,11 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
     · left
       obtain ⟨v₀, hv₀B, x₀, hx₀K, rfl⟩ := hhit
       have hBsubS : branchSide T P s t₀ ⊆ S :=
-        (hsat s hs).resolve_right fun h ↦ h hv₀B x₀.2
+        (hsat s hs).resolve_right fun h ↦ h hv₀B x₀.property
       intro v hv
-      obtain ⟨w⟩ := (hPT.connected_branch hs.symm).preconnected ⟨x₀.1, hv₀B⟩ ⟨v, hv⟩
+      obtain ⟨w⟩ := (hPT.connected_branch hs.symm).preconnected ⟨x₀.val, hv₀B⟩ ⟨v, hv⟩
       let f : G.induce (branchSide T P s t₀) →g G.induce S :=
-        { toFun := fun z ↦ ⟨z.1, hBsubS z.2⟩, map_rel' := id }
+        { toFun := fun z ↦ ⟨z.val, hBsubS z.property⟩, map_rel' := id }
       have hreach : (G.induce S).Reachable x₀ ⟨v, hBsubS hv⟩ :=
         ⟨(w.map f).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
       exact ⟨⟨v, hBsubS hv⟩, (ConnectedComponent.sound hreach.symm).trans hx₀K, rfl⟩
@@ -315,12 +318,12 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
       cases hx : π v with
       | inl a =>
         rw [hx] at hv
-        have : v = a.1 := hv
+        have : v = a.val := hv
         subst this; rfl
       | inr ed =>
         rw [hx] at hv
-        change g v ∈ branchSide T P (g • ed.1.2) (g • ed.1.1)
-        rw [IsCanonicalPartitionTree.branchSide_smul hequiv g ed.1.2 ed.1.1]
+        change g v ∈ branchSide T P (g • ed.val.2) (g • ed.val.1)
+        rw [IsCanonicalPartitionTree.branchSide_smul hequiv g ed.val.2 ed.val.1]
         exact ⟨v, hv, rfl⟩
     let φ : SubtreeVertex T P {t₀} → SubtreeVertex T P {t₀} :=
       fun x ↦ cast (congrArg (fun t ↦ SubtreeVertex T P {t}) hgt) (eIso x)
@@ -390,16 +393,16 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
           rw [sym2_mem_edgeBoundary_iff]
           refine ⟨hadj, ?_⟩
           rcases hsep with ⟨⟨x, hxK, rfl⟩, hvK⟩ | ⟨⟨x, hxK, rfl⟩, huK⟩
-          · refine Or.inl ⟨x.2, fun hvC ↦ hvK ⟨⟨v, hvC⟩, ?_, rfl⟩⟩
+          · refine Or.inl ⟨x.property, fun hvC ↦ hvK ⟨⟨v, hvC⟩, ?_, rfl⟩⟩
             have hadj' : (G.induce C).Adj x ⟨v, hvC⟩ := hadj
             exact (ConnectedComponent.sound hadj'.symm.reachable).trans hxK
-          · refine Or.inr ⟨x.2, fun huC ↦ huK ⟨⟨u, huC⟩, ?_, rfl⟩⟩
+          · refine Or.inr ⟨x.property, fun huC ↦ huK ⟨⟨u, huC⟩, ?_, rfl⟩⟩
             have hadj' : (G.induce C).Adj x ⟨u, huC⟩ := hadj.symm
             exact (ConnectedComponent.sound hadj'.symm.reachable).trans hxK
         have hKne : (Subtype.val '' K.supp).Nonempty := K.nonempty_supp.image _
         have hKcne : (Subtype.val '' K.supp)ᶜ.Nonempty := by
           obtain ⟨z, hz⟩ := hCcne
-          exact ⟨z, fun ⟨x, _, hxz⟩ ↦ hz (hxz ▸ x.2)⟩
+          exact ⟨z, fun ⟨x, _, hxz⟩ ↦ hz (hxz ▸ x.property)⟩
         exact ⟨hsubK, edgeBoundary_nonempty_of_connected hconn hKne hKcne⟩
       have hcomp_disj : Pairwise fun K₁ K₂ : (G.induce C).ConnectedComponent ↦
           Disjoint (edgeBoundary G (Subtype.val '' K₁.supp))
@@ -418,11 +421,11 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
         rcases hsep1 with ⟨hu1, _⟩ | ⟨hv1, _⟩ <;> rcases hsep2 with ⟨hu2, _⟩ | ⟨hv2, _⟩
         · exact hsame hu1 hu2
         · rcases hsepC with ⟨_, hvC⟩ | ⟨_, huC⟩
-          · exact hvC (by rcases hv2 with ⟨x, _, rfl⟩; exact x.2)
-          · exact huC (by rcases hu1 with ⟨x, _, rfl⟩; exact x.2)
+          · exact hvC (by rcases hv2 with ⟨x, _, rfl⟩; exact x.property)
+          · exact huC (by rcases hu1 with ⟨x, _, rfl⟩; exact x.property)
         · rcases hsepC with ⟨_, hvC⟩ | ⟨_, huC⟩
-          · exact hvC (by rcases hv1 with ⟨x, _, rfl⟩; exact x.2)
-          · exact huC (by rcases hu2 with ⟨x, _, rfl⟩; exact x.2)
+          · exact hvC (by rcases hv1 with ⟨x, _, rfl⟩; exact x.property)
+          · exact huC (by rcases hu2 with ⟨x, _, rfl⟩; exact x.property)
         · exact hsame hv1 hv2
       have hfin_comp : Finite (G.induce C).ConnectedComponent := by
         let f : (G.induce C).ConnectedComponent → edgeBoundary G C :=
@@ -446,12 +449,12 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
       obtain ⟨K, hKinf⟩ := hexK
       have hSconn : (G.induce (Subtype.val '' K.supp)).Connected := by
         obtain ⟨x₀, hx₀⟩ := K.nonempty_supp
-        refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x₀.1, ⟨x₀, hx₀, rfl⟩⟩⟩⟩
-        obtain ⟨xa, hxa, hxa_eq⟩ := a.2
-        obtain ⟨xb, hxb, hxb_eq⟩ := b.2
+        refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x₀.val, ⟨x₀, hx₀, rfl⟩⟩⟩⟩
+        obtain ⟨xa, hxa, hxa_eq⟩ := a.property
+        obtain ⟨xb, hxb, hxb_eq⟩ := b.property
         obtain ⟨w⟩ := ConnectedComponent.exact (hxa.trans hxb.symm)
         let q : (G.induce (Subtype.val '' K.supp)).Walk
-            ⟨xa.1, ⟨xa, hxa, rfl⟩⟩ ⟨xb.1, ⟨xb, hxb, rfl⟩⟩ :=
+            ⟨xa.val, ⟨xa, hxa, rfl⟩⟩ ⟨xb.val, ⟨xb, hxb, rfl⟩⟩ :=
           (w.map { toFun := Subtype.val, map_rel' := id }).induce _ (fun z hz ↦ by
             rw [Walk.support_map] at hz
             obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
@@ -459,7 +462,7 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
               rfl⟩)
         exact ⟨q.copy (Subtype.ext hxa_eq) (Subtype.ext hxb_eq)⟩
       refine ⟨K, hKinf, hSconn, hsat_comp hsatC K, (hcomp_bdry K).1, fun hcardEq ↦ ?_⟩
-      refine Set.Subset.antisymm (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2) fun v hvC ↦ ?_
+      refine Set.Subset.antisymm (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property) fun v hvC ↦ ?_
       let K' := (G.induce C).connectedComponentMk ⟨v, hvC⟩
       by_cases hKK' : K' = K
       · exact ⟨⟨v, hvC⟩, hKK', rfl⟩
@@ -486,8 +489,8 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
     obtain ⟨K₄, hS₄inf, hS₄conn, hS₄sat, hS₄bdry, hS₄eq⟩ := hex_inf_comp hsat4 hfin4 hinf4 hC4c_ne
     let S₁ : Set V := Subtype.val '' K₁.supp
     let S₄ : Set V := Subtype.val '' K₄.supp
-    have hS₁sub : S₁ ⊆ A ∩ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
-    have hS₄sub : S₄ ⊆ Aᶜ ∩ Bᶜ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+    have hS₁sub : S₁ ⊆ A ∩ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
+    have hS₄sub : S₄ ⊆ Aᶜ ∩ Bᶜ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
     have hS₄_in_S₁c : S₄ ⊆ S₁ᶜ := fun v hv4 hv1 ↦ (hS₄sub hv4).1 (hS₁sub hv1).1
     have hS₁_in_S₄c : S₁ ⊆ S₄ᶜ := fun v hv1 hv4 ↦ (hS₄sub hv4).1 (hS₁sub hv1).1
     obtain ⟨c₄, hc₄S₄⟩ := hS₄conn.nonempty
@@ -505,12 +508,12 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
     have hS₄_sub_D₁ : S₄ ⊆ D₁ := fun v hv4 ↦ by
       obtain ⟨w⟩ := hS₄conn.preconnected ⟨c₄, hc₄S₄⟩ ⟨v, hv4⟩
       let f : G.induce S₄ →g G.induce S₁ᶜ :=
-        { toFun := fun z ↦ ⟨z.1, hS₄_in_S₁c z.2⟩, map_rel' := id }
+        { toFun := fun z ↦ ⟨z.val, hS₄_in_S₁c z.property⟩, map_rel' := id }
       exact ⟨⟨v, hS₄_in_S₁c hv4⟩, ConnectedComponent.sound ⟨(w.map f).reverse⟩, rfl⟩
     have hS₁_sub_D₄ : S₁ ⊆ D₄ := fun v hv1 ↦ by
       obtain ⟨w⟩ := hS₁conn.preconnected ⟨c₁, hc₁S₁⟩ ⟨v, hv1⟩
       let f : G.induce S₁ →g G.induce S₄ᶜ :=
-        { toFun := fun z ↦ ⟨z.1, hS₁_in_S₄c z.2⟩, map_rel' := id }
+        { toFun := fun z ↦ ⟨z.val, hS₁_in_S₄c z.property⟩, map_rel' := id }
       exact ⟨⟨v, hS₁_in_S₄c hv1⟩, ConnectedComponent.sound ⟨(w.map f).reverse⟩, rfl⟩
     have hD₁_in_𝒞 : D₁ ∈ 𝒞 :=
       ⟨hD₁t, hsat_comp
@@ -547,7 +550,7 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
         (edgeBoundary G (Subtype.val '' KD.supp)).ncard = (edgeBoundary G S).ncard →
         Subtype.val '' KD.supp = Sᶜ := by
       intro S KD hSfin' hSne hEqCard
-      refine Set.Subset.antisymm (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2) fun v hvSc ↦ ?_
+      refine Set.Subset.antisymm (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property) fun v hvSc ↦ ?_
       let KD' := (G.induce Sᶜ).connectedComponentMk ⟨v, hvSc⟩
       by_cases hEq : KD' = KD
       · exact ⟨⟨v, hvSc⟩, hEq, rfl⟩
@@ -559,11 +562,11 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
           rw [sym2_mem_edgeBoundary_iff]
           refine ⟨hadj, ?_⟩
           rcases hsep with ⟨⟨x, hxK, rfl⟩, hwK⟩ | ⟨⟨x, hxK, rfl⟩, huK⟩
-          · refine Or.inr ⟨?_, x.2⟩
+          · refine Or.inr ⟨?_, x.property⟩
             by_contra hwSc
             have hadj' : (G.induce Sᶜ).Adj x ⟨w, hwSc⟩ := hadj
             exact hwK ⟨⟨w, hwSc⟩, (ConnectedComponent.sound hadj'.symm.reachable).trans hxK, rfl⟩
-          · refine Or.inl ⟨?_, x.2⟩
+          · refine Or.inl ⟨?_, x.property⟩
             by_contra huSc
             have hadj' : (G.induce Sᶜ).Adj x ⟨u, huSc⟩ := hadj.symm
             exact huK ⟨⟨u, huSc⟩, (ConnectedComponent.sound hadj'.symm.reachable).trans hxK, rfl⟩
@@ -582,15 +585,15 @@ theorem exists_larger_cutSystem_of_not_oneEnd {G : SimpleGraph V} [G.LocallyFini
           rcases hsep1 with ⟨hu1, _⟩ | ⟨hw1, _⟩ <;> rcases hsep2 with ⟨hu2, _⟩ | ⟨hw2, _⟩
           · exact hsame hu1 hu2
           · rcases hsepS with ⟨huS, _⟩ | ⟨hwS, _⟩
-            · exact (by rcases hu1 with ⟨x, _, rfl⟩; exact x.2 : u ∉ S) huS
-            · exact (by rcases hw2 with ⟨x, _, rfl⟩; exact x.2 : w ∉ S) hwS
+            · exact (by rcases hu1 with ⟨x, _, rfl⟩; exact x.property : u ∉ S) huS
+            · exact (by rcases hw2 with ⟨x, _, rfl⟩; exact x.property : w ∉ S) hwS
           · rcases hsepS with ⟨huS, _⟩ | ⟨hwS, _⟩
-            · exact (by rcases hu2 with ⟨x, _, rfl⟩; exact x.2 : u ∉ S) huS
-            · exact (by rcases hw1 with ⟨x, _, rfl⟩; exact x.2 : w ∉ S) hwS
+            · exact (by rcases hu2 with ⟨x, _, rfl⟩; exact x.property : u ∉ S) huS
+            · exact (by rcases hw1 with ⟨x, _, rfl⟩; exact x.property : w ∉ S) hwS
           · exact hsame hw1 hw2
         have hneK' : (edgeBoundary G (Subtype.val '' KD'.supp)).Nonempty :=
           edgeBoundary_nonempty_of_connected hconn (KD'.nonempty_supp.image _)
-            (let ⟨s, hs⟩ := hSne; ⟨s, fun ⟨x, _, hxs⟩ ↦ x.2 (hxs ▸ hs)⟩)
+            (let ⟨s, hs⟩ := hSne; ⟨s, fun ⟨x, _, hxs⟩ ↦ x.property (hxs ▸ hs)⟩)
         have hfin1' := hSfin'.subset (hbdry_sub' KD)
         have hfin2' := hSfin'.subset (hbdry_sub' KD')
         have hle := Set.ncard_le_ncard (Set.union_subset (hbdry_sub' KD) (hbdry_sub' KD')) hSfin'

@@ -56,6 +56,11 @@ fixed-point count and $2$-cycle count:
   `Equiv.Perm.card_fixedTwoCycleFinset_le_factorial_div_rat`,
   `Equiv.Perm.card_fixedTwoCycleFinset_le_factorial_div_real`,
   `Equiv.Perm.card_fixedTwoCycleFinset_mul_eq_factorial`.
+
+## References
+
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,8 +98,8 @@ theorem apply_mem_twoCyclePointFinset_iff {τ : Perm α} {x : α} :
 
 /-- Every point of `τ.twoCyclePointFinset` lies in `τ.support`. -/
 theorem twoCyclePointFinset_subset_support (τ : Perm α) :
-    τ.twoCyclePointFinset ⊆ τ.support := fun _ hx ↦
-  mem_support.mpr (mem_twoCyclePointFinset_iff.mp hx).1
+    τ.twoCyclePointFinset ⊆ τ.supportFinset := fun _ hx ↦
+  mem_supportFinset_iff.mpr (mem_twoCyclePointFinset_iff.mp hx).1
 
 /-- The fixed-point finset `τ.fixedPointFinset` and `τ.twoCyclePointFinset` are disjoint. -/
 theorem disjoint_fixedPointFinset_twoCyclePointFinset (τ : Perm α) :
@@ -271,16 +276,18 @@ theorem Disjoint.twoCyclePointFinset_mul {σ τ : Perm α} (h : Disjoint σ τ) 
   by_cases hxσ : σ x = x
   · by_cases hxτ : τ x = x
     · simp [mul_apply, hxσ, hxτ]
-    · have hτmem : τ x ∈ τ.support := apply_mem_support.mpr (mem_support.mpr hxτ)
-      have hστx : σ (τ x) = τ x := notMem_support.mp
-        (Finset.disjoint_right.mp h.disjoint_support hτmem)
-      have hσττx : σ (τ (τ x)) = τ (τ x) := notMem_support.mp
-        (Finset.disjoint_right.mp h.disjoint_support (apply_mem_support.mpr hτmem))
+    · have hτmem : τ x ∈ τ.supportFinset :=
+        apply_mem_supportFinset.mpr (mem_supportFinset_iff.mpr hxτ)
+      have hστx : σ (τ x) = τ x := notMem_supportFinset_iff.mp
+        (Finset.disjoint_right.mp h.disjoint_supportFinset hτmem)
+      have hσττx : σ (τ (τ x)) = τ (τ x) := notMem_supportFinset_iff.mp
+        (Finset.disjoint_right.mp h.disjoint_supportFinset (apply_mem_supportFinset.mpr hτmem))
       simp [mul_apply, hxσ, hxτ, hστx, hσττx]
-  · have hσmem : x ∈ σ.support := mem_support.mpr hxσ
-    have hτx : τ x = x := notMem_support.mp (Finset.disjoint_left.mp h.disjoint_support hσmem)
-    have hτσx : τ (σ x) = σ x := notMem_support.mp
-      (Finset.disjoint_left.mp h.disjoint_support (apply_mem_support.mpr hσmem))
+  · have hσmem : x ∈ σ.supportFinset := mem_supportFinset_iff.mpr hxσ
+    have hτx : τ x = x :=
+        notMem_supportFinset_iff.mp (Finset.disjoint_left.mp h.disjoint_supportFinset hσmem)
+    have hτσx : τ (σ x) = σ x := notMem_supportFinset_iff.mp
+      (Finset.disjoint_left.mp h.disjoint_supportFinset (apply_mem_supportFinset.mpr hσmem))
     simp [mul_apply, hxσ, hτx, hτσx]
 
 /-- Disjoint permutations have additive $2$-cycle counts. -/
@@ -288,7 +295,7 @@ theorem Disjoint.unorderedTwoCycleCount_mul {σ τ : Perm α} (h : Disjoint σ �
     (σ * τ).unorderedTwoCycleCount = σ.unorderedTwoCycleCount + τ.unorderedTwoCycleCount := by
   have hdisj : _root_.Disjoint σ.twoCyclePointFinset τ.twoCyclePointFinset :=
     _root_.Disjoint.mono (twoCyclePointFinset_subset_support σ)
-      (twoCyclePointFinset_subset_support τ) h.disjoint_support
+      (twoCyclePointFinset_subset_support τ) h.disjoint_supportFinset
   have hcard : 2 * (σ * τ).unorderedTwoCycleCount =
     2 * (σ.unorderedTwoCycleCount + τ.unorderedTwoCycleCount) := by
     rw [two_mul_unorderedTwoCycleCount, h.twoCyclePointFinset_mul,
@@ -299,8 +306,8 @@ theorem Disjoint.unorderedTwoCycleCount_mul {σ τ : Perm α} (h : Disjoint σ �
 private lemma unorderedTwoCycleCount_of_isCycle {σ : Perm α} (hσ : σ.IsCycle) :
     σ.unorderedTwoCycleCount = σ.cycleType.count 2 := by
   rw [hσ.cycleType]
-  by_cases h2 : σ.support.card = 2
-  · obtain ⟨a, b, hab, rfl⟩ := card_support_eq_two.mp h2
+  by_cases h2 : σ.supportFinset.card = 2
+  · obtain ⟨a, b, hab, rfl⟩ := card_supportFinset_eq_two.mp h2
     rw [unorderedTwoCycleCount_swap hab, h2, Multiset.count_singleton_self]
   · rw [Multiset.count_singleton, ite_eq_right_iff.mpr fun h ↦ False.elim (h2 h.symm)]
     suffices hemp : σ.twoCyclePointFinset = ∅ by
@@ -310,8 +317,8 @@ private lemma unorderedTwoCycleCount_of_isCycle {σ : Perm α} (hσ : σ.IsCycle
     rw [Finset.eq_empty_iff_forall_notMem]
     intro x hx
     obtain ⟨hne, hsq⟩ := mem_twoCyclePointFinset_iff.mp hx
-    have hsub : σ.support ⊆ {x, σ x} := fun y hy ↦ by
-      obtain ⟨k, rfl⟩ := hσ.exists_pow_eq hne (mem_support.mp hy)
+    have hsub : σ.supportFinset ⊆ {x, σ x} := fun y hy ↦ by
+      obtain ⟨k, rfl⟩ := hσ.exists_pow_eq hne (mem_supportFinset_iff.mp hy)
       have hpow : ∀ m : ℕ, (σ ^ m) x = x ∨ (σ ^ m) x = σ x := fun m ↦ by
         induction m with
         | zero => exact Or.inl rfl
@@ -321,7 +328,8 @@ private lemma unorderedTwoCycleCount_of_isCycle {σ : Perm α} (hσ : σ.IsCycle
             (fun hm ↦ Or.inl ((congrArg (⇑σ) hm).trans hsq))
       simpa using hpow k
     exact h2 (Nat.le_antisymm
-      ((Finset.card_le_card hsub).trans (Finset.card_insert_le x {σ x})) hσ.two_le_card_support)
+      ((Finset.card_le_card hsub).trans
+          (Finset.card_insert_le x {σ x})) hσ.two_le_card_supportFinset)
 
 /-- The $2$-cycle count `τ.unorderedTwoCycleCount` equals `τ.cycleType.count 2`, the multiplicity
 of $2$ in the cycle type of $\tau$. -/
@@ -858,34 +866,37 @@ private lemma card_rem_of_mem {n f t : ℕ} {τ : Perm (Fin n)}
     ← fixedPointCount_def, ← two_mul_unorderedTwoCycleCount, hf, ht]
 
 private def encodeDomFun {n f t : ℕ} (q : EncodeTuple n f t) : EncodeDom n f t → Fin n
-  | Sum.inl i => ((q.1.1.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.2)) (q.2.1 i)).1
+  | Sum.inl i => ((q.1.val.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.property))
+      (q.2.1 i)).val
   | Sum.inr (Sum.inl (j, b)) =>
-      let u := (((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2))
-        (q.2.2.2 j)).1
-      if b != q.2.2.1 j then q.1.1 u else u
+      let u := (((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
+        (q.2.2.2 j)).val
+      if b != q.2.2.1 j then q.1.val u else u
   | Sum.inr (Sum.inr k) =>
-      q.1.1 (((remFinset q.1.1).orderIsoOfFin (card_rem_of_mem q.1.2) k).1)
+      q.1.val (((remFinset q.1.val).orderIsoOfFin (card_rem_of_mem q.1.property) k).val)
 
 private lemma encodeDomFun_mem_fixed {n f t : ℕ} (q : EncodeTuple n f t) (i : Fin f) :
-    encodeDomFun q (Sum.inl i) ∈ q.1.1.fixedPointFinset :=
-  ((q.1.1.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.2)) (q.2.1 i)).2
+    encodeDomFun q (Sum.inl i) ∈ q.1.val.fixedPointFinset :=
+  ((q.1.val.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.property)) (q.2.1 i)).property
 
 private lemma encodeDomFun_mem_twoCycle {n f t : ℕ} (q : EncodeTuple n f t) (j : Fin t)
-    (b : Bool) : encodeDomFun q (Sum.inr (Sum.inl (j, b))) ∈ q.1.1.twoCyclePointFinset := by
+    (b : Bool) : encodeDomFun q (Sum.inr (Sum.inl (j, b))) ∈ q.1.val.twoCyclePointFinset := by
   dsimp only [encodeDomFun]
-  set u := ((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)) (q.2.2.2 j)
-  have hu : u.1 ∈ q.1.1.twoCyclePointFinset := (mem_lowerTwoCycleFinset_iff.mp u.2).1
+  set u := ((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
+      (q.2.2.2 j)
+  have hu : u.val ∈ q.1.val.twoCyclePointFinset := (mem_lowerTwoCycleFinset_iff.mp u.property).1
   cases b != q.2.2.1 j
   · exact hu
   · exact apply_mem_twoCyclePointFinset_iff.mpr hu
 
 private lemma encodeDomFun_mem_rem {n f t : ℕ} (q : EncodeTuple n f t)
-    (k : Fin (n - (f + 2 * t))) : encodeDomFun q (Sum.inr (Sum.inr k)) ∈ remFinset q.1.1 :=
-  apply_mem_remFinset_iff.mpr (((remFinset q.1.1).orderIsoOfFin (card_rem_of_mem q.1.2) k).2)
+    (k : Fin (n - (f + 2 * t))) : encodeDomFun q (Sum.inr (Sum.inr k)) ∈ remFinset q.1.val :=
+  apply_mem_remFinset_iff.mpr (((remFinset q.1.val).orderIsoOfFin
+      (card_rem_of_mem q.1.property) k).property)
 
 private lemma encodeDomFun_injective {n f t : ℕ} (q : EncodeTuple n f t) :
     Function.Injective (encodeDomFun q) := by
-  have hdisjFT := disjoint_fixedPointFinset_twoCyclePointFinset q.1.1
+  have hdisjFT := disjoint_fixedPointFinset_twoCyclePointFinset q.1.val
   rintro (i₁ | ⟨j₁, b₁⟩ | k₁) (i₂ | ⟨j₂, b₂⟩ | k₂) h
   · dsimp only [encodeDomFun] at h
     exact congrArg Sum.inl (q.2.1.injective ((OrderIso.injective _) (Subtype.ext h)))
@@ -896,27 +907,27 @@ private lemma encodeDomFun_injective {n f t : ℕ} (q : EncodeTuple n f t) :
   · exact False.elim (Finset.disjoint_left.mp hdisjFT
       (h ▸ encodeDomFun_mem_fixed q i₂) (encodeDomFun_mem_twoCycle q j₁ b₁))
   · dsimp only [encodeDomFun] at h
-    set oL := (lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)
+    set oL := (lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property)
     set u₁ := oL (q.2.2.2 j₁); set u₂ := oL (q.2.2.2 j₂)
-    have hu₁ := mem_lowerTwoCycleFinset_iff.mp u₁.2
-    have hu₂ := mem_lowerTwoCycleFinset_iff.mp u₂.2
+    have hu₁ := mem_lowerTwoCycleFinset_iff.mp u₁.property
+    have hu₂ := mem_lowerTwoCycleFinset_iff.mp u₂.property
     have hsq₁ := (mem_twoCyclePointFinset_iff.mp hu₁.1).2
     have hsq₂ := (mem_twoCyclePointFinset_iff.mp hu₂.1).2
-    have hu_eq : u₁.1 = u₂.1 := by
+    have hu_eq : u₁.val = u₂.val := by
       rcases hc₁ : (b₁ != q.2.2.1 j₁) with _ | _ <;>
         rcases hc₂ : (b₂ != q.2.2.1 j₂) with _ | _ <;>
         simp only [hc₁, hc₂, Bool.false_eq_true, ↓reduceIte] at h
       · exact h
-      · have hτ : q.1.1 u₁.1 = u₂.1 := by simpa [hsq₂] using congrArg (⇑q.1.1) h
+      · have hτ : q.1.val u₁.val = u₂.val := by simpa [hsq₂] using congrArg (⇑q.1.val) h
         exact False.elim (lt_asymm hu₁.2 (hτ ▸ h ▸ hu₂.2))
-      · have hτ : u₁.1 = q.1.1 u₂.1 := by simpa [hsq₁] using congrArg (⇑q.1.1) h
+      · have hτ : u₁.val = q.1.val u₂.val := by simpa [hsq₁] using congrArg (⇑q.1.val) h
         exact False.elim (lt_asymm hu₁.2 (h ▸ hτ ▸ hu₂.2))
-      · exact q.1.1.injective h
+      · exact q.1.val.injective h
     have hj_eq : j₁ = j₂ := q.2.2.2.injective (oL.injective (Subtype.ext hu_eq))
     subst hj_eq
-    change (if (b₁ != q.2.2.1 j₁) = true then q.1.1 u₁.1 else u₁.1) =
-      (if (b₂ != q.2.2.1 j₁) = true then q.1.1 u₁.1 else u₁.1) at h
-    have hne_u : u₁.1 ≠ q.1.1 u₁.1 := ne_of_lt hu₁.2
+    change (if (b₁ != q.2.2.1 j₁) = true then q.1.val u₁.val else u₁.val) =
+      (if (b₂ != q.2.2.1 j₁) = true then q.1.val u₁.val else u₁.val) at h
+    have hne_u : u₁.val ≠ q.1.val u₁.val := ne_of_lt hu₁.2
     have hb_eq : b₁ = b₂ := by
       cases b₁ <;> cases b₂ <;> rcases hε : q.2.2.1 j₁ with _ | _ <;> simp_all
     rw [hb_eq]
@@ -927,7 +938,7 @@ private lemma encodeDomFun_injective {n f t : ℕ} (q : EncodeTuple n f t) :
   · exact False.elim ((Finset.mem_compl.mp (encodeDomFun_mem_rem q k₁))
       (Finset.mem_union_right _ (h ▸ encodeDomFun_mem_twoCycle q j₂ b₂)))
   · dsimp only [encodeDomFun] at h
-    exact congrArg (Sum.inr ∘ Sum.inr) ((OrderIso.injective _) (Subtype.ext (q.1.1.injective h)))
+    exact congrArg (Sum.inr ∘ Sum.inr) ((OrderIso.injective _) (Subtype.ext (q.1.val.injective h)))
 
 private noncomputable def encodeDom {n f t : ℕ} (hft : f + 2 * t ≤ n) (q : EncodeTuple n f t) :
     EncodeDom n f t ≃ Fin n :=
@@ -942,10 +953,12 @@ private lemma min_encodeDom_twoCycle {n f t : ℕ} (hft : f + 2 * t ≤ n) (q : 
     (j : Fin t) :
     min (encodeDom hft q (Sum.inr (Sum.inl (j, false))))
         (encodeDom hft q (Sum.inr (Sum.inl (j, true)))) =
-      (((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)) (q.2.2.2 j)).1 := by
+      (((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
+          (q.2.2.2 j)).val := by
   simp only [encodeDom_apply, encodeDomFun]
-  set u := ((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)) (q.2.2.2 j)
-  have hlt : u.1 < q.1.1 u.1 := (mem_lowerTwoCycleFinset_iff.mp u.2).2
+  set u := ((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
+      (q.2.2.2 j)
+  have hlt : u.val < q.1.val u.val := (mem_lowerTwoCycleFinset_iff.mp u.property).2
   by_cases hε : q.2.2.1 j = true
   · rw [hε]; simp [min_eq_right (le_of_lt hlt)]
   · rw [Bool.eq_false_iff.mpr hε]; simp [min_eq_left (le_of_lt hlt)]
@@ -954,8 +967,9 @@ private lemma decide_lt_encodeDom_twoCycle {n f t : ℕ} (hft : f + 2 * t ≤ n)
     (q : EncodeTuple n f t) (j : Fin t) :
     decide (encodeDom hft q (Sum.inr (Sum.inl (j, true))) <
       encodeDom hft q (Sum.inr (Sum.inl (j, false)))) = q.2.2.1 j := by
-  set u := ((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)) (q.2.2.2 j)
-  have hlt : u.1 < q.1.1 u.1 := (mem_lowerTwoCycleFinset_iff.mp u.2).2
+  set u := ((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
+      (q.2.2.2 j)
+  have hlt : u.val < q.1.val u.val := (mem_lowerTwoCycleFinset_iff.mp u.property).2
   by_cases hε : q.2.2.1 j = true
   · refine (decide_eq_true ?_).trans hε.symm
     simp only [encodeDom_apply, encodeDomFun, hε, bne_self_eq_false, Bool.bne_true, Bool.not_false,
@@ -967,52 +981,52 @@ private lemma decide_lt_encodeDom_twoCycle {n f t : ℕ} (hft : f + 2 * t ≤ n)
     exact not_lt_of_gt hlt
 
 private lemma image_fixed_encodeDom {n f t : ℕ} (hft : f + 2 * t ≤ n) (q : EncodeTuple n f t) :
-    Finset.univ.image (fun i : Fin f ↦ encodeDom hft q (Sum.inl i)) = q.1.1.fixedPointFinset := by
+    Finset.univ.image (fun i : Fin f ↦ encodeDom hft q (Sum.inl i)) = q.1.val.fixedPointFinset := by
   ext x
   simp only [Finset.mem_image, Finset.mem_univ, true_and, encodeDom_apply, encodeDomFun]
-  set oF := q.1.1.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.2)
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (oF (q.2.1 i)).2, fun hx ↦ ⟨q.2.1⁻¹ (oF.symm ⟨x, hx⟩),
+  set oF := q.1.val.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem q.1.property)
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (oF (q.2.1 i)).property, fun hx ↦ ⟨q.2.1⁻¹ (oF.symm ⟨x, hx⟩),
     by simp only [coe_inv, Equiv.apply_symm_apply, OrderIso.apply_symm_apply]⟩⟩
 
 private lemma image_min_twoCycle_encodeDom {n f t : ℕ} (hft : f + 2 * t ≤ n)
     (q : EncodeTuple n f t) :
     Finset.univ.image (fun j : Fin t ↦ min (encodeDom hft q (Sum.inr (Sum.inl (j, false))))
-      (encodeDom hft q (Sum.inr (Sum.inl (j, true))))) = lowerTwoCycleFinset q.1.1 := by
+      (encodeDom hft q (Sum.inr (Sum.inl (j, true))))) = lowerTwoCycleFinset q.1.val := by
   ext x
   simp only [Finset.mem_image, Finset.mem_univ, true_and, min_encodeDom_twoCycle]
-  set oL := (lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)
-  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (oL (q.2.2.2 j)).2, fun hx ↦ ⟨q.2.2.2⁻¹ (oL.symm ⟨x, hx⟩),
+  set oL := (lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property)
+  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (oL (q.2.2.2 j)).property, fun hx ↦ ⟨q.2.2.2⁻¹ (oL.symm ⟨x, hx⟩),
     by simp only [coe_inv, Equiv.apply_symm_apply, OrderIso.apply_symm_apply]⟩⟩
 
 private lemma image_twoCycle_encodeDom {n f t : ℕ} (hft : f + 2 * t ≤ n) (q : EncodeTuple n f t) :
     Finset.univ.image (fun p : Fin t × Bool ↦ encodeDom hft q (Sum.inr (Sum.inl p))) =
-      q.1.1.twoCyclePointFinset := by
+      q.1.val.twoCyclePointFinset := by
   ext x
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
   refine ⟨fun ⟨⟨j, b⟩, hjb⟩ ↦ hjb ▸ encodeDomFun_mem_twoCycle q j b, fun hx ↦ ?_⟩
-  set oL := (lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2)
+  set oL := (lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property)
   obtain ⟨hne, hsq⟩ := mem_twoCyclePointFinset_iff.mp hx
   rcases lt_or_gt_of_ne hne.symm with hlt | hgt
-  · have hxL : x ∈ lowerTwoCycleFinset q.1.1 := mem_lowerTwoCycleFinset_iff.mpr ⟨hx, hlt⟩
+  · have hxL : x ∈ lowerTwoCycleFinset q.1.val := mem_lowerTwoCycleFinset_iff.mpr ⟨hx, hlt⟩
     let j := q.2.2.2⁻¹ (oL.symm ⟨x, hxL⟩)
-    have ho : (oL (q.2.2.2 j)).1 = x := by
+    have ho : (oL (q.2.2.2 j)).val = x := by
       simp only [j, coe_inv, Equiv.apply_symm_apply, OrderIso.apply_symm_apply]
     refine ⟨(j, q.2.2.1 j), ?_⟩
     simp only [encodeDom_apply, encodeDomFun, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
     exact ho
-  · have hτxL : q.1.1 x ∈ lowerTwoCycleFinset q.1.1 :=
+  · have hτxL : q.1.val x ∈ lowerTwoCycleFinset q.1.val :=
       mem_lowerTwoCycleFinset_iff.mpr ⟨apply_mem_twoCyclePointFinset_iff.mpr hx, by rwa [hsq]⟩
-    let j := q.2.2.2⁻¹ (oL.symm ⟨q.1.1 x, hτxL⟩)
-    have ho : (oL (q.2.2.2 j)).1 = q.1.1 x := by
+    let j := q.2.2.2⁻¹ (oL.symm ⟨q.1.val x, hτxL⟩)
+    have ho : (oL (q.2.2.2 j)).val = q.1.val x := by
       simp only [j, coe_inv, Equiv.apply_symm_apply, OrderIso.apply_symm_apply]
     have hb : ((!q.2.2.1 j) != q.2.2.1 j) = true := by cases q.2.2.1 j <;> rfl
     refine ⟨(j, !q.2.2.1 j), ?_⟩
     simp only [encodeDom_apply, encodeDomFun, hb, ↓reduceIte]
-    exact (congrArg (⇑q.1.1) ho).trans hsq
+    exact (congrArg (⇑q.1.val) ho).trans hsq
 
 private lemma orderIsoOfFin_val_congr {α : Type*} [LinearOrder α] {s₁ s₂ : Finset α} {k : ℕ}
     (hs : s₁ = s₂) (h₁ : s₁.card = k) (h₂ : s₂.card = k) (i : Fin k) :
-    ((s₁.orderIsoOfFin h₁) i).1 = ((s₂.orderIsoOfFin h₂) i).1 := by subst hs; rfl
+    ((s₁.orderIsoOfFin h₁) i).val = ((s₂.orderIsoOfFin h₂) i).val := by subst hs; rfl
 
 private lemma encodeDom_injective {n f t : ℕ} (hft : f + 2 * t ≤ n) :
     Function.Injective (encodeDom hft) := by
@@ -1029,8 +1043,8 @@ private lemma encodeDom_injective {n f t : ℕ} (hft : f + 2 * t ≤ n) :
   have hπF : πF₁ = πF₂ := Equiv.ext fun i ↦ by
     have hi : encodeDom hft q₁ (Sum.inl i) = encodeDom hft q₂ (Sum.inl i) := by rw [heq]
     simp only [encodeDom_apply, encodeDomFun] at hi
-    change ((τ₁.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem hτ₁)) (πF₁ i)).1 =
-      ((τ₂.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem hτ₂)) (πF₂ i)).1 at hi
+    change ((τ₁.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem hτ₁)) (πF₁ i)).val =
+      ((τ₂.fixedPointFinset.orderIsoOfFin (card_fixed_of_mem hτ₂)) (πF₂ i)).val at hi
     rw [orderIsoOfFin_val_congr hF_eq (card_fixed_of_mem hτ₁) (card_fixed_of_mem hτ₂)] at hi
     exact (OrderIso.injective _) (Subtype.ext hi)
   have hε : ε₁ = ε₂ := funext fun j ↦ by
@@ -1043,8 +1057,8 @@ private lemma encodeDom_injective {n f t : ℕ} (hft : f + 2 * t ≤ n) :
       min (encodeDom hft q₂ (Sum.inr (Sum.inl (j, false))))
         (encodeDom hft q₂ (Sum.inr (Sum.inl (j, true)))) := by rw [heq]
     rw [min_encodeDom_twoCycle hft q₁ j, min_encodeDom_twoCycle hft q₂ j] at hj
-    change (((lowerTwoCycleFinset τ₁).orderIsoOfFin (card_lower_of_mem hτ₁)) (πT₁ j)).1 =
-      (((lowerTwoCycleFinset τ₂).orderIsoOfFin (card_lower_of_mem hτ₂)) (πT₂ j)).1 at hj
+    change (((lowerTwoCycleFinset τ₁).orderIsoOfFin (card_lower_of_mem hτ₁)) (πT₁ j)).val =
+      (((lowerTwoCycleFinset τ₂).orderIsoOfFin (card_lower_of_mem hτ₂)) (πT₂ j)).val at hj
     rw [orderIsoOfFin_val_congr hL_eq (card_lower_of_mem hτ₁) (card_lower_of_mem hτ₂)] at hj
     exact (OrderIso.injective _) (Subtype.ext hj)
   have hτ : τ₁ = τ₂ := Equiv.ext fun x ↦ by
@@ -1054,12 +1068,13 @@ private lemma encodeDom_injective {n f t : ℕ} (hft : f + 2 * t ≤ n) :
       · have hx_im := (image_twoCycle_encodeDom hft q₁).symm ▸ hxT
         rw [Finset.mem_image] at hx_im; obtain ⟨⟨j, b⟩, -, rfl⟩ := hx_im
         have hswap : ∀ q : EncodeTuple n f t,
-            q.1.1 (encodeDom hft q (Sum.inr (Sum.inl (j, b)))) =
+            q.1.val (encodeDom hft q (Sum.inr (Sum.inl (j, b)))) =
               encodeDom hft q (Sum.inr (Sum.inl (j, !b))) := fun q ↦ by
           simp only [encodeDom_apply, encodeDomFun]
-          set u := ((lowerTwoCycleFinset q.1.1).orderIsoOfFin (card_lower_of_mem q.1.2))
+          set u := ((lowerTwoCycleFinset q.1.val).orderIsoOfFin (card_lower_of_mem q.1.property))
             (q.2.2.2 j)
-          have hsq := (mem_twoCyclePointFinset_iff.mp (mem_lowerTwoCycleFinset_iff.mp u.2).1).2
+          have hsq := (mem_twoCyclePointFinset_iff.mp
+              (mem_lowerTwoCycleFinset_iff.mp u.property).1).2
           cases b <;> cases q.2.2.1 j <;> simp [hsq]
         have h1 : τ₁ (encodeDom hft q₁ (Sum.inr (Sum.inl (j, b)))) =
             encodeDom hft q₁ (Sum.inr (Sum.inl (j, !b))) := hswap q₁
@@ -1070,12 +1085,13 @@ private lemma encodeDom_injective {n f t : ℕ} (hft : f + 2 * t ≤ n) :
           Finset.mem_compl.mpr fun hu ↦ (Finset.mem_union.mp hu).elim hxF hxT
         set oR₁ := (remFinset τ₁).orderIsoOfFin (card_rem_of_mem hτ₁)
         let k := oR₁.symm ⟨x, hxR⟩
-        have hx_eq : (oR₁ k).1 = x := congrArg Subtype.val (oR₁.apply_symm_apply ⟨x, hxR⟩)
+        have hx_eq : (oR₁ k).val = x := congrArg Subtype.val (oR₁.apply_symm_apply ⟨x, hxR⟩)
         have hk : encodeDom hft q₁ (Sum.inr (Sum.inr k)) =
             encodeDom hft q₂ (Sum.inr (Sum.inr k)) := by rw [heq]
         simp only [encodeDom_apply, encodeDomFun] at hk
-        change τ₁ (oR₁ k).1 = τ₂ (((remFinset τ₂).orderIsoOfFin (card_rem_of_mem hτ₂)) k).1 at hk
-        have hx_eq₂ : (((remFinset τ₂).orderIsoOfFin (card_rem_of_mem hτ₂)) k).1 = x := by
+        change τ₁ (oR₁ k).val =
+            τ₂ (((remFinset τ₂).orderIsoOfFin (card_rem_of_mem hτ₂)) k).val at hk
+        have hx_eq₂ : (((remFinset τ₂).orderIsoOfFin (card_rem_of_mem hτ₂)) k).val = x := by
           rw [← orderIsoOfFin_val_congr hR_eq (card_rem_of_mem hτ₁) (card_rem_of_mem hτ₂), hx_eq]
         exact (congrArg (⇑τ₁) hx_eq.symm).trans (hk.trans (congrArg (⇑τ₂) hx_eq₂))
   exact Prod.ext (Subtype.ext hτ) (Prod.ext hπF (Prod.ext hε hπT))
@@ -1099,7 +1115,7 @@ private lemma domModelPerm_mem_fixedTwoCycleFinset {n f t : ℕ} (hft : f + 2 * 
     · simp only [domModelPerm, coe_fn_mk, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq, true_and]
       exact ⟨fun hb ↦ False.elim (Bool.not_ne_self b hb),
         fun ⟨_, hi⟩ ↦ False.elim (Sum.inl_ne_inr hi)⟩
-    · exact False.elim (by have := k.2; omega)
+    · exact False.elim (by have := k.isLt; omega)
   have hFcard : (domModelPerm n f t).fixedPointCount = f := by
     rw [fixedPointCount_def, hF, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have hsq : domModelPerm n f t ^ 2 = 1 := by
@@ -1168,10 +1184,10 @@ private lemma encodeDom_surjective {n f t : ℕ} (hft : f + 2 * t = n) :
   · simp only [encodeDom_apply, encodeDomFun]
     exact congrArg Subtype.val (oF.apply_symm_apply ⟨g (Sum.inl i), hgF i⟩)
   · simp only [encodeDom_apply, encodeDomFun]
-    have hu : (oL (πT j)).1 =
+    have hu : (oL (πT j)).val =
         min (g (Sum.inr (Sum.inl (j, false)))) (g (Sum.inr (Sum.inl (j, true)))) :=
       congrArg Subtype.val (oL.apply_symm_apply _)
-    change (if (b != ε j) = true then τ (oL (πT j)).1 else (oL (πT j)).1) =
+    change (if (b != ε j) = true then τ (oL (πT j)).val else (oL (πT j)).val) =
       g (Sum.inr (Sum.inl (j, b)))
     rw [hu]; obtain ⟨hpq, hqp, hne⟩ := hgT j
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -1179,7 +1195,7 @@ private lemma encodeDom_surjective {n f t : ℕ} (hft : f + 2 * t = n) :
       simp only [hε]; rw [min_eq_left (le_of_lt hlt)]; cases b <;> simp [hpq]
     · have hε : ε j = true := decide_eq_true hgt
       simp only [hε]; rw [min_eq_right (le_of_lt hgt)]; cases b <;> simp [hqp]
-  · exact False.elim (by have := k.2; omega)
+  · exact False.elim (by have := k.isLt; omega)
 
 private lemma card_equiv_encodeDom {n f t : ℕ} (hft : f + 2 * t ≤ n) :
     Fintype.card (EncodeDom n f t ≃ Fin n) = n.factorial := by

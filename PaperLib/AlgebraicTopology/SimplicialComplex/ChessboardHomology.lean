@@ -73,6 +73,11 @@ This module develops the homological theory of chessboard complexes $\Delta_{m, 
   `AbstractSimplicialComplex.bettiNumber_two_realization_chessboardComplex_three_right`,
   `AbstractSimplicialComplex.not_isZero_singularHomology_two_chessboardComplex_three_right`,
   `AbstractSimplicialComplex.not_isZero_singularHomology_two_chessboardComplex_three_left`.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,11 +99,11 @@ private lemma isIso_orderedSimplicialChainComplexMap_skeleton_f {ι : Type u} [L
     IsIso ((TauCeti.orderedSimplicialChainComplexMap R
       (SimplicialMap.inclusion (K.skeleton_le d))).f n) := by
   let incl := SimplicialMap.inclusion (K.skeleton_le d)
-  have hincl_inj : ∀ c : RealizationCell (K.skeleton d) n, Set.InjOn incl (↑c.1.1 : Set ι) :=
+  have hincl_inj : ∀ c : RealizationCell (K.skeleton d) n, Set.InjOn incl (↑c.val.val : Set ι) :=
     fun _ _ _ _ _ h ↦ by simpa [incl] using h
   let eCell : RealizationCell (K.skeleton d) n ≃ RealizationCell K n :=
     { toFun := fun c ↦ c.map incl (hincl_inj c)
-      invFun := fun c ↦ ⟨⟨c.1.1, mem_skeleton.mpr ⟨c.1.2, by omega⟩⟩, c.2⟩
+      invFun := fun c ↦ ⟨⟨c.val.val, mem_skeleton.mpr ⟨c.val.property, by omega⟩⟩, c.property⟩
       left_inv := fun c ↦ RealizationCell.ext (by
         dsimp only
         rw [RealizationCell.map_face]
@@ -113,7 +118,7 @@ private lemma isIso_orderedSimplicialChainComplexMap_skeleton_f {ι : Type u} [L
     refine Finsupp.lhom_ext' fun c ↦ LinearMap.ext_ring ?_
     simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
       LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_single]
-    have hsm : StrictMonoOn incl (↑c.1.1 : Set ι) := fun _ _ _ _ hlt ↦ by simpa [incl] using hlt
+    have hsm : StrictMonoOn incl (↑c.val.val : Set ι) := fun _ _ _ _ hlt ↦ by simpa [incl] using hlt
     exact TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn incl c hsm 1
   rw [TauCeti.orderedSimplicialChainComplexMap_f, hmap_eq]
   have : IsIso (ModuleCat.ofHom (Finsupp.domLCongr eCell :
@@ -167,7 +172,7 @@ private lemma isIso_singularHomology_map_skeleton_of_linearOrder {ι : Type u} [
     IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
       (TopCat.ofHom (SimplicialMap.inclusion (K.skeleton_le d)).realizationMap)) := by
   let incl := SimplicialMap.inclusion (K.skeleton_le d)
-  have hmono : ∀ n (c : RealizationCell (K.skeleton d) n), StrictMonoOn incl (↑c.1.1 : Set ι) :=
+  have hmono : ∀ n (c : RealizationCell (K.skeleton d) n), StrictMonoOn incl (↑c.val.val : Set ι) :=
     fun _ _ _ _ _ _ hlt ↦ by simpa [incl] using hlt
   have hnat := orderedSimplicialHomologyIsoSingularHomology_hom_naturality incl hmono R q
   have : IsIso (HomologicalComplex.homologyMap
@@ -244,9 +249,9 @@ theorem bettiNumber_zero_eq_one_of_oneSkeleton_connected {ι : Type u} [LinearOr
     intro a b hab
     have hmem : ({a, b} : Finset ι) ∈ K := (oneSkeleton_adj.mp hab).2
     rcases lt_or_gt_of_ne hab.ne with hlt | hgt
-    · have hins : insert b (RealizationCell.vertex K a).1.1 ∈ K := by
+    · have hins : insert b (RealizationCell.vertex K a).val.val ∈ K := by
         simpa [Finset.pair_comm] using hmem
-      have hlt' : ∀ u ∈ (RealizationCell.vertex K a).1.1, u < b := by
+      have hlt' : ∀ u ∈ (RealizationCell.vertex K a).val.val, u < b := by
         intro u hu; rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hlt
       let e : RealizationCell K 1 := (RealizationCell.vertex K a).cone b hlt' hins
       refine ⟨Finsupp.single e 1, ?_⟩
@@ -256,8 +261,8 @@ theorem bettiNumber_zero_eq_one_of_oneSkeleton_connected {ι : Type u} [LinearOr
         RealizationCell.face_cone_last _ b hlt' hins
       rw [TauCeti.OrderedSimplicialChain.boundary_single, Fin.sum_univ_two, hf0, hf1]
       simp [sub_eq_add_neg]
-    · have hins : insert a (RealizationCell.vertex K b).1.1 ∈ K := by simpa using hmem
-      have hlt' : ∀ u ∈ (RealizationCell.vertex K b).1.1, u < a := by
+    · have hins : insert a (RealizationCell.vertex K b).val.val ∈ K := by simpa using hmem
+      have hlt' : ∀ u ∈ (RealizationCell.vertex K b).val.val, u < a := by
         intro u hu; rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hgt
       let e : RealizationCell K 1 := (RealizationCell.vertex K b).cone a hlt' hins
       refine ⟨-Finsupp.single e 1, ?_⟩
@@ -375,7 +380,7 @@ theorem nontrivial_orderedSimplicialHomology_int_of_bettiNumber_rat_pos {ι : Ty
         by_contra hnc; exact hc (by simp [hnc])
   have hcast : Finsupp.mapRange (Int.cast : ℤ → ℚ) Int.cast_zero zZ = (N : ℚ) • z := by
     ext c
-    simp only [Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul, zZ,
+    simp only [Finsupp.mapRange_apply, smul_apply, smul_eq_mul, zZ,
       Finsupp.onFinset_apply]
     split_ifs with hc
     · have hdvd : (z c).den ∣ N := Finset.dvd_prod_of_mem (fun a ↦ (z a).den) hc
@@ -482,7 +487,7 @@ private lemma isZero_orderedSimplicialHomology_of_ker_le_range {ι : Type u} [Li
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ a
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ b
     rw [Submodule.Quotient.eq]
-    exact h (Submodule.sub_mem _ x.2 y.2)
+    exact h (Submodule.sub_mem _ x.property y.property)
   have _ : Subsingleton ((TauCeti.orderedSimplicialChainComplex K R).homology q) :=
     (K.orderedSimplicialChainComplexHomologyEquiv R q).toEquiv.subsingleton
   rw [IsZero.iff_id_eq_zero]
@@ -963,13 +968,13 @@ private lemma ker_outBoundary_one_le_range_chessboardComplexLex (hm : 3 ≤ m) (
       bdry1 (m := m) (k := k) R := by
   refine ker_boundary_zero_le_range_of_basepoint_fill R
     (fun v ↦ chessboardBasepointPath R hm hk (ofLex v)) fun c ↦ ?_
-  have hmem' : c.1.1.map toLex.symm.toEmbedding ∈ chessboardComplex m k :=
-    (mem_relabelEquiv_iff _ _ _).mp c.1.2
+  have hmem' : c.val.val.map toLex.symm.toEmbedding ∈ chessboardComplex m k :=
+    (mem_relabelEquiv_iff _ _ _).mp c.val.property
   have hadj : (chessboardGraph m k).Adj (ofLex (c.vertexEmbedding 0))
       (ofLex (c.vertexEmbedding 1)) := by
-    have h0 : ofLex (c.vertexEmbedding 0) ∈ c.1.1.map toLex.symm.toEmbedding :=
+    have h0 : ofLex (c.vertexEmbedding 0) ∈ c.val.val.map toLex.symm.toEmbedding :=
       Finset.mem_map.mpr ⟨c.vertexEmbedding 0, c.vertexEmbedding_mem 0, rfl⟩
-    have h1 : ofLex (c.vertexEmbedding 1) ∈ c.1.1.map toLex.symm.toEmbedding :=
+    have h1 : ofLex (c.vertexEmbedding 1) ∈ c.val.val.map toLex.symm.toEmbedding :=
       Finset.mem_map.mpr ⟨c.vertexEmbedding 1, c.vertexEmbedding_mem 1, rfl⟩
     have hne : ofLex (c.vertexEmbedding 0) ≠ ofLex (c.vertexEmbedding 1) := fun h ↦
       (c.strictMono_vertexEmbedding (by decide : (0 : Fin 2) < 1)).ne (ofLex.injective h)
@@ -996,7 +1001,7 @@ theorem bettiNumber_one_chessboardComplexLex_eq_zero {m k : ℕ} (hm : 3 ≤ m) 
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ a
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ b
     rw [Submodule.Quotient.eq]
-    exact hle (Submodule.sub_mem _ x.2 y.2)
+    exact hle (Submodule.sub_mem _ x.property y.property)
   rw [bettiNumber_def]
   exact Module.finrank_zero_of_subsingleton
 
@@ -1141,16 +1146,16 @@ theorem chessboardFundCycle_ne_zero (d : ℕ) (R : Type v) [Ring R] [Nontrivial 
       congrArg (fun s : Finset (Lex (Fin (d + 2) × Fin (d + 1))) ↦
         (s : Set (Lex (Fin (d + 2) × Fin (d + 1))))) himg
   have hval : chessboardFundCycle d R c₀ = 1 := by
-    rw [chessboardFundCycle, Finsupp.finsetSum_apply,
+    rw [chessboardFundCycle, sum_apply,
       Finset.sum_eq_single (1 : Equiv.Perm (Fin (d + 2)))]
-    · rw [Finsupp.smul_apply, map_one, Units.val_one, Int.cast_one, one_smul, ← hvemb,
+    · rw [smul_apply, map_one, Units.val_one, Int.cast_one, one_smul, ← hvemb,
         TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding, Finsupp.single_eq_same]
     · intro π _ hπ1
-      rw [Finsupp.smul_apply, smul_eq_mul]
-      have hnot : Finset.univ.image (permSimplexTuple d π) ≠ c₀.1.1 := by
+      rw [smul_apply, smul_eq_mul]
+      have hnot : Finset.univ.image (permSimplexTuple d π) ≠ c₀.val.val := by
         intro himg; apply hπ1
         have hcast : ∀ j : Fin (d + 1), π j.castSucc = j.castSucc := fun j ↦ by
-          have hmem : permSimplexTuple d π j ∈ c₀.1.1 :=
+          have hmem : permSimplexTuple d π j ∈ c₀.val.val :=
             himg ▸ Finset.mem_image_of_mem _ (Finset.mem_univ j)
           obtain ⟨i, -, hi⟩ := Finset.mem_image.mp hmem
           have hij : i = j := congrArg (fun x ↦ (ofLex x).2) hi
@@ -1177,11 +1182,11 @@ theorem chessboardFundCycle_ne_zero (d : ℕ) (R : Type v) [Ring R] [Nontrivial 
           rw [hσ, ← Finset.image_image, Finset.image_univ_of_surjective σ.surjective,
             c.image_vertexEmbedding, heq])
         rw [hσ, TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp,
-          Units.smul_def, Finsupp.smul_apply, Finsupp.single_eq_of_ne hcne.symm, smul_zero]
+          Units.smul_def, smul_apply, Finsupp.single_eq_of_ne hcne.symm, smul_zero]
       rw [hzero, mul_zero]
     · simp
   intro h0
-  rw [h0, Finsupp.zero_apply] at hval
+  rw [h0, zero_apply] at hval
   exact zero_ne_one hval
 
 /-- **Top-degree homology non-vanishing for $\Delta_{d + 2,\, d + 1}$.** For every `d ≥ 1` and
@@ -1202,7 +1207,8 @@ theorem not_isZero_singularHomology_chessboardComplex_succ {d : ℕ} (hd : 1 ≤
   rw [cycleHomologyClass_eq_zero_iff] at hcls0
   obtain ⟨y, hy⟩ := hcls0
   have _ : IsEmpty (RealizationCell (chessboardComplexLex (d + 2) (d + 1)) (d + 1)) :=
-    ⟨fun c ↦ by have := card_le_right_of_mem_chessboardComplexLex c.1.2; have := c.2; omega⟩
+    ⟨fun c ↦ by have := card_le_right_of_mem_chessboardComplexLex c.val.property; have :=
+        c.property; omega⟩
   rw [Subsingleton.elim y 0, map_zero] at hy
   exact chessboardFundCycle_ne_zero d R hy.symm
 
@@ -1219,7 +1225,8 @@ theorem not_isZero_singularHomology_chessboardComplex_succ_symm {d : ℕ} (hd : 
 theorem bettiNumber_chessboardComplexLex_succ_pos {d : ℕ} (hd : 1 ≤ d) (𝔽 : Type v)
     [DivisionRing 𝔽] : 0 < (chessboardComplexLex (d + 2) (d + 1)).bettiNumber 𝔽 d := by
   have _ : IsEmpty (RealizationCell (chessboardComplexLex (d + 2) (d + 1)) (d + 1)) :=
-    ⟨fun c ↦ by have := card_le_right_of_mem_chessboardComplexLex c.1.2; have := c.2; omega⟩
+    ⟨fun c ↦ by have := card_le_right_of_mem_chessboardComplexLex c.val.property; have :=
+        c.property; omega⟩
   have hcls : (chessboardComplexLex (d + 2) (d + 1)).cycleHomologyClass d
       (chessboardFundCycle d 𝔽) (outBoundary_chessboardFundCycle hd 𝔽) ≠ 0 := by
     rw [ne_eq, cycleHomologyClass_eq_zero_iff]

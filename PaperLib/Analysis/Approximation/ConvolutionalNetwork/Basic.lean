@@ -43,6 +43,11 @@ network (`EDCNN`) architecture on `EuclideanSpace ℝ (Fin d)`.
   `EDCNN.witness_not_const_mem_hypothesisSpace_depth_zero`,
   `EDCNN.witness_not_const_mem_hypothesisSpace_zero_zero`,
   `EDCNN.witness_not_hypothesisSpace_zero_subset_one`.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

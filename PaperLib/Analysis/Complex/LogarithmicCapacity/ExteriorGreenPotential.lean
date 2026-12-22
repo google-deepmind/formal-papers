@@ -1,28 +1,29 @@
 module
 
 public import PaperLib.Analysis.Complex.LogarithmicCapacity.ExteriorCapacity
+public import PaperLib.Analysis.Complex.LogarithmicPotential.JoukowskyOuterInv
 
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
-import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 
 /-!
 # Inverse Joukowsky Map, Scaled Exterior Conformal Map, and Green's Potential
 
-This module defines the exterior inverse Joukowsky branch `Complex.invJoukowsky`, characterizes
-admissible compact planar domains `Complex.IsAdmissibleCompactDomain` (closures of planar Jordan
-domains and nondegenerate Euclidean segments), and constructs both the canonical scaled exterior
-conformal mapping `Complex.scaledExteriorConformalMap` and the exterior Green's potential
+This module connects the exterior inverse Joukowsky branch `Complex.invJoukowsky` to the canonical
+outer inverse `Complex.joukowskyOuterInv`, characterizes admissible compact planar domains
+`Complex.IsAdmissibleCompactDomain` (closures of planar Jordan domains and nondegenerate Euclidean
+segments), and constructs both the canonical scaled exterior conformal mapping
+`Complex.scaledExteriorConformalMap` and the exterior Green's potential
 `Complex.exteriorGreenPotential` (establishing continuity, positivity, cobounded linear growth,
 sublevel compactness, and explicit evaluations on closed discs and segments).
 
 ## Main declarations
 
-* `Complex.invJoukowsky`, `Complex.invJoukowsky_def`, `Complex.bijOn_invJoukowsky`,
-  `Complex.one_lt_norm_invJoukowsky`, `Complex.invJoukowsky_add_inv_div_two`,
-  `Complex.invJoukowsky_joukowsky`, `Complex.differentiableOn_invJoukowsky`,
-  `Complex.invJoukowsky_neg`, `Complex.tendsto_invJoukowsky_div_id`: exterior inverse Joukowsky
-  mapping on `ℂ \ [-1, 1]`.
+* `Complex.invJoukowsky`, `Complex.invJoukowsky_def`, `Complex.invJoukowsky_eq_joukowskyOuterInv`,
+  `Complex.bijOn_invJoukowsky`, `Complex.one_lt_norm_invJoukowsky`,
+  `Complex.invJoukowsky_add_inv_div_two`, `Complex.invJoukowsky_joukowsky`,
+  `Complex.differentiableOn_invJoukowsky`, `Complex.invJoukowsky_neg`,
+  `Complex.tendsto_invJoukowsky_div_id`: exterior inverse Joukowsky mapping on `ℂ \ [-1, 1]`,
+  factored onto `Complex.joukowskyOuterInv`.
 * `Complex.IsAdmissibleCompactDomain`, `Complex.isAdmissibleCompactDomain_def`,
   `Complex.isAdmissibleCompactDomain_iff`,
   `Complex.isAdmissibleCompactDomain_closure_of_isJordanDomain`,
@@ -54,11 +55,16 @@ sublevel compactness, and explicit evaluations on closed discs and segments).
   `Complex.isCompact_sublevel_exteriorGreenPotential`, `Complex.exteriorGreenPotential_closedBall`,
   `Complex.exteriorGreenPotential_segment`, `Complex.exteriorGreenPotential_ofReal_Icc_neg_one_one`:
   exterior Green's potential.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open Bornology Filter Function Metric Polynomial Set
+open Bornology Filter Function Metric Set
 open scoped ComplexConjugate Interval Real Topology
 
 namespace Complex
@@ -144,259 +150,109 @@ private lemma tendsto_deriv_cobounded_of_tendsto_div_id {f : ℂ → ℂ} {R : �
 
 private abbrev unitSeg : Set ℂ := Complex.ofReal '' Set.Icc (-1 : ℝ) 1
 
-private lemma isCompact_unitSeg : IsCompact unitSeg :=
-  isCompact_Icc.image continuous_ofReal
-
 private lemma isCompact_segment' (z₁ z₂ : ℂ) : IsCompact (segment ℝ z₁ z₂) := by
   rw [segment_eq_image]
   exact isCompact_Icc.image (by fun_prop)
 
-private lemma bijOn_joukowsky :
-    BijOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ unitSegᶜ := by
-  let J : ℂ → ℂ := fun w ↦ (w + w⁻¹) / 2
-  have hquad : ∀ {w u : ℂ}, w ≠ 0 → u ≠ 0 → J w = J u → (w - u) * (w * u - 1) = 0 := by
-    intro w u hw hu hJu
-    dsimp only [J] at hJu
-    have h1 : (w ^ 2 + 1) * u = (u ^ 2 + 1) * w := by
-      field_simp [hw, hu] at hJu; linear_combination hJu
-    linear_combination h1
-  refine ⟨fun w hw ↦ ?_, fun w₁ hw₁ w₂ hw₂ heq ↦ ?_, fun ζ hζ ↦ ?_⟩
-  · rintro ⟨x, hx, hJx⟩
-    have hw_gt : 1 < ‖w‖ := by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw
-    have hw_ne : w ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw_gt; linarith
-    let u : ℂ := Complex.exp ((Real.arccos x : ℂ) * I)
-    have hu_norm : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I _
-    have hu_ne : u ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hu_norm; norm_num at hu_norm
-    have hJu : J u = (x : ℂ) := by
-      have hcos : Complex.cos (Real.arccos x : ℂ) = (x : ℂ) := by
-        rw [← Complex.ofReal_cos, Real.cos_arccos hx.1 hx.2]
-      rw [Complex.cos, neg_mul, Complex.exp_neg] at hcos
-      exact hcos
-    have hJ_eq : J w = J u := by
-      have h1 : J w = (x : ℂ) := hJx.symm
-      rw [h1, hJu]
-    rcases mul_eq_zero.mp (hquad hw_ne hu_ne hJ_eq) with hwu | hprod
-    · rw [sub_eq_zero.mp hwu, hu_norm] at hw_gt; linarith
-    · have : ‖w * u‖ = 1 := by rw [sub_eq_zero.mp hprod, norm_one]
-      rw [norm_mul, hu_norm, mul_one] at this; linarith
-  · have hw₁_gt : 1 < ‖w₁‖ := by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw₁
-    have hw₂_gt : 1 < ‖w₂‖ := by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw₂
-    have hw₁_ne : w₁ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw₁_gt; linarith
-    have hw₂_ne : w₂ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw₂_gt; linarith
-    rcases mul_eq_zero.mp (hquad hw₁_ne hw₂_ne heq) with hsub | hprod
-    · exact sub_eq_zero.mp hsub
-    · exfalso
-      have h1 : 1 < ‖w₁ * w₂‖ := by rw [norm_mul]; nlinarith
-      rw [sub_eq_zero.mp hprod, norm_one] at h1; linarith
-  · let P : ℂ[X] := X ^ 2 - (C (2 * ζ) * X - 1)
-    have hdeg_lt : (C (2 * ζ) * X - (1 : ℂ[X])).degree < ((X : ℂ[X]) ^ 2).degree := by
-      refine (degree_sub_le _ _).trans_lt ?_
-      rw [degree_X_pow]
-      exact max_lt (degree_C_mul_X_le (2 * ζ) |>.trans_lt (by norm_num)) (by simp)
-    have hdeg_pos : 0 < P.degree := by
-      rw [degree_sub_eq_left_of_degree_lt hdeg_lt, degree_X_pow]; norm_num
-    obtain ⟨w, hw_root⟩ := Complex.exists_root hdeg_pos
-    have hw_eq : w ^ 2 - 2 * ζ * w + 1 = 0 := by
-      have h := IsRoot.def.mp hw_root
-      simp only [P, eval_sub, eval_pow, eval_X, eval_mul, eval_C, eval_one] at h
-      linear_combination h
-    have hw_ne : w ≠ 0 := fun h0 ↦ by simp [h0] at hw_eq
-    have hJw : J w = ζ := by
-      dsimp only [J]; field_simp [hw_ne]; linear_combination hw_eq
-    have hnorm_ne_one : ‖w‖ ≠ 1 := fun h1 ↦ hζ ⟨w.re, ?_, ?_⟩
-    · rcases lt_or_gt_of_ne hnorm_ne_one with hlt | hgt
-      · refine ⟨w⁻¹, ?_, ?_⟩
-        · rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_inv]
-          exact one_lt_inv_iff₀.mpr ⟨norm_pos_iff.mpr hw_ne, hlt⟩
-        · dsimp only [J]; rw [inv_inv, add_comm]; exact hJw
-      · exact ⟨w, by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hgt, hJw⟩
-    · exact abs_le.mp ((Complex.abs_re_le_norm w).trans_eq h1)
-    · have hconj : w⁻¹ = conj w := by
-        have hmul : w * conj w = 1 := by
-          rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, h1, one_pow, ofReal_one]
-        exact inv_eq_of_mul_eq_one_right hmul
-      rw [← hJw]
-      dsimp only [J]
-      rw [hconj, Complex.add_conj]
-      push_cast; ring
-
 /-- The canonical exterior **inverse Joukowsky mapping** sending `ζ ∈ ℂ \ [-1, 1]` to the unique
-`w : ℂ` with `1 < ‖w‖` and `(w + w⁻¹) / 2 = ζ`. -/
+`w : ℂ` with `1 < ‖w‖` and `(w + w⁻¹) / 2 = ζ`. Outside `[-1, 1]` this agrees with
+`Complex.joukowskyOuterInv`. -/
 @[expose]
-noncomputable def invJoukowsky : ℂ → ℂ :=
-  Function.invFunOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ
+noncomputable def invJoukowsky : ℂ → ℂ := by
+  classical
+  exact fun ζ ↦
+    if ζ ∈ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 then
+      Function.invFunOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ ζ
+    else joukowskyOuterInv ζ
+
+/-- Outside `[-1, 1]`, `Complex.invJoukowsky` agrees with `Complex.joukowskyOuterInv`. -/
+theorem invJoukowsky_eq_joukowskyOuterInv {ζ : ℂ}
+    (hζ : ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
+    invJoukowsky ζ = joukowskyOuterInv ζ := by
+  classical
+  simp [invJoukowsky, hζ]
 
 /-- Definitional formula for `Complex.invJoukowsky`. -/
 theorem invJoukowsky_def :
-    invJoukowsky = Function.invFunOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ := rfl
+    invJoukowsky = Function.invFunOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ := by
+  classical
+  ext ζ
+  by_cases hζ : ζ ∈ Complex.ofReal '' Set.Icc (-1 : ℝ) 1
+  · simp [invJoukowsky, hζ]
+  · simp only [invJoukowsky, ite_eq_right hζ]
+    have hmem : joukowskyOuterInv ζ ∈ (closedBall (0 : ℂ) 1)ᶜ := by
+      simpa [mem_compl_iff, mem_closedBall_zero_iff] using
+        (one_lt_norm_joukowskyOuterInv_iff ζ).mpr hζ
+    have heval : (joukowskyOuterInv ζ + (joukowskyOuterInv ζ)⁻¹) / 2 = ζ := by
+      rw [← joukowsky_def, joukowsky_joukowskyOuterInv]
+    have hex : ∃ w ∈ (closedBall (0 : ℂ) 1)ᶜ, (w + w⁻¹) / 2 = ζ :=
+      ⟨joukowskyOuterInv ζ, hmem, heval⟩
+    set w₀ := Function.invFunOn (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ ζ
+    have hw₀_mem : w₀ ∈ (closedBall (0 : ℂ) 1)ᶜ := Function.invFunOn_mem hex
+    have hw₀_eq : (w₀ + w₀⁻¹) / 2 = ζ := Function.invFunOn_eq hex
+    have hw₀_norm : 1 < ‖w₀‖ := by
+      simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw₀_mem
+    have hw₀_J : joukowsky w₀ = ζ := by rw [joukowsky_def]; exact hw₀_eq
+    exact (joukowskyOuterInv_joukowsky_of_one_lt_norm hw₀_norm ▸
+      congrArg joukowskyOuterInv hw₀_J).symm
 
 /-- `Complex.invJoukowsky` maps `(Complex.ofReal '' Set.Icc (-1) 1)ᶜ` bijectively onto
 `(Metric.closedBall 0 1)ᶜ`. -/
 theorem bijOn_invJoukowsky :
-    BijOn invJoukowsky (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ (closedBall (0 : ℂ) 1)ᶜ := by
-  have himg := bijOn_joukowsky.image_eq
-  refine ⟨fun ζ hζ ↦ ?_, fun ζ₁ hζ₁ ζ₂ hζ₂ heq ↦ ?_, fun w hw ↦ ?_⟩
-  · have hmem : ζ ∈ (fun w : ℂ ↦ (w + w⁻¹) / 2) '' (closedBall (0 : ℂ) 1)ᶜ := by
-      rw [himg]; exact hζ
-    rcases hmem with ⟨w, hw, hwζ⟩
-    have hinv : invJoukowsky ((w + w⁻¹) / 2) = w := bijOn_joukowsky.invOn_invFunOn.1 hw
-    rwa [← hwζ, hinv]
-  · have h1 := bijOn_joukowsky.invOn_invFunOn.2 hζ₁
-    have h2 := bijOn_joukowsky.invOn_invFunOn.2 hζ₂
-    rw [← h1, ← h2]
-    exact congrArg (fun w : ℂ ↦ (w + w⁻¹) / 2) heq
-  · exact ⟨(w + w⁻¹) / 2, bijOn_joukowsky.mapsTo hw, bijOn_joukowsky.invOn_invFunOn.1 hw⟩
+    BijOn invJoukowsky (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ (closedBall (0 : ℂ) 1)ᶜ :=
+  bijOn_joukowskyOuterInv.congr fun _ hζ ↦ (invJoukowsky_eq_joukowskyOuterInv hζ).symm
 
 /-- For every `ζ ∉ Complex.ofReal '' Set.Icc (-1) 1`, `1 < ‖invJoukowsky ζ‖`. -/
 theorem one_lt_norm_invJoukowsky {ζ : ℂ} (hζ : ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
     1 < ‖invJoukowsky ζ‖ := by
-  simpa [mem_compl_iff, mem_closedBall_zero_iff] using bijOn_invJoukowsky.mapsTo hζ
+  rw [invJoukowsky_eq_joukowskyOuterInv hζ]
+  exact (one_lt_norm_joukowskyOuterInv_iff ζ).mpr hζ
 
 /-- Right-inverse Joukowsky identity: `(invJoukowsky ζ + (invJoukowsky ζ)⁻¹) / 2 = ζ` outside
 `[-1, 1]`. -/
 @[simp, grind =]
 theorem invJoukowsky_add_inv_div_two {ζ : ℂ} (hζ : ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
-    (invJoukowsky ζ + (invJoukowsky ζ)⁻¹) / 2 = ζ :=
-  bijOn_joukowsky.invOn_invFunOn.2 hζ
+    (invJoukowsky ζ + (invJoukowsky ζ)⁻¹) / 2 = ζ := by
+  rw [invJoukowsky_eq_joukowskyOuterInv hζ, ← joukowsky_def]
+  exact joukowsky_joukowskyOuterInv ζ
 
 /-- Left-inverse Joukowsky identity: `invJoukowsky ((w + w⁻¹) / 2) = w` for `1 < ‖w‖`. -/
 @[simp, grind =]
 theorem invJoukowsky_joukowsky {w : ℂ} (hw : 1 < ‖w‖) :
-    invJoukowsky ((w + w⁻¹) / 2) = w :=
-  bijOn_joukowsky.invOn_invFunOn.1
-    (by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw)
+    invJoukowsky ((w + w⁻¹) / 2) = w := by
+  have hnot : (w + w⁻¹) / 2 ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 := by
+    have hw' : w ∈ (closedBall (0 : ℂ) 1)ᶜ := by
+      simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw
+    simpa [joukowsky_def] using bijOn_joukowsky_outer.mapsTo hw'
+  rw [invJoukowsky_eq_joukowskyOuterInv hnot, ← joukowsky_def]
+  exact joukowskyOuterInv_joukowsky_of_one_lt_norm hw
 
 /-- `Complex.invJoukowsky` is holomorphic on `(Complex.ofReal '' Set.Icc (-1) 1)ᶜ`. -/
 theorem differentiableOn_invJoukowsky :
-    DifferentiableOn ℂ invJoukowsky (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ := by
-  have hJ_diff : DifferentiableOn ℂ (fun w : ℂ ↦ (w + w⁻¹) / 2) (closedBall (0 : ℂ) 1)ᶜ := by
-    refine (differentiableOn_id.add (differentiableOn_inv.mono fun w hw ↦ ?_)).div_const 2
-    have h1 : 1 < ‖w‖ := by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hw
-    exact fun h0 ↦ by rw [mem_singleton_iff.mp h0, norm_zero] at h1; linarith
-  have himg := bijOn_joukowsky.image_eq
-  rw [← himg]
-  exact hJ_diff.invFunOn isClosed_closedBall.isOpen_compl bijOn_joukowsky.injOn
+    DifferentiableOn ℂ invJoukowsky (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ :=
+  differentiableOn_joukowskyOuterInv.congr fun _ hζ ↦ invJoukowsky_eq_joukowskyOuterInv hζ
 
 /-- Odd symmetry of `Complex.invJoukowsky` outside `[-1, 1]`. -/
 theorem invJoukowsky_neg {ζ : ℂ} (hζ : ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
     invJoukowsky (-ζ) = -invJoukowsky ζ := by
-  have hw_gt : 1 < ‖-invJoukowsky ζ‖ := by rw [norm_neg]; exact one_lt_norm_invJoukowsky hζ
-  have hJ : (-invJoukowsky ζ + (-invJoukowsky ζ)⁻¹) / 2 = -ζ := by
-    have h := invJoukowsky_add_inv_div_two hζ
-    rw [inv_neg]; linear_combination -h
-  rw [← hJ]
-  exact invJoukowsky_joukowsky hw_gt
+  have hneg : -ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 := by
+    rintro ⟨x, hx, hxeq⟩
+    exact hζ ⟨-x, ⟨by linarith [hx.1, hx.2], by linarith [hx.1, hx.2]⟩, by
+      rw [ofReal_neg]; linear_combination -hxeq⟩
+  rw [invJoukowsky_eq_joukowskyOuterInv hneg, invJoukowsky_eq_joukowskyOuterInv hζ]
+  exact joukowskyOuterInv_neg hζ
 
 /-- Asymptotic normalization at infinity of `Complex.invJoukowsky`:
 `invJoukowsky ζ / ζ → 2` along `Bornology.cobounded ℂ`. -/
 theorem tendsto_invJoukowsky_div_id :
     Tendsto (fun ζ ↦ invJoukowsky ζ / ζ) (cobounded ℂ) (𝓝 (2 : ℂ)) := by
-  have hdiff_zero : Tendsto (fun ζ ↦ invJoukowsky ζ / ζ - 2) (cobounded ℂ) (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      tendsto_norm_cobounded_atTop.inv_tendsto_atTop (Eventually.of_forall fun _ ↦ norm_nonneg _)
-      ?_
-    filter_upwards [tendsto_norm_cobounded_atTop.eventually (eventually_gt_atTop (1 : ℝ))] with
-      ζ hζ
-    have hζ_not : ζ ∉ unitSeg := fun ⟨x, hx, hxeq⟩ ↦ by
-      have h1 : ‖ζ‖ ≤ 1 := by
-        rw [← hxeq, norm_real, Real.norm_eq_abs]; exact abs_le.mpr hx
-      linarith
-    have hw_gt := one_lt_norm_invJoukowsky hζ_not
-    have hJ : (invJoukowsky ζ + (invJoukowsky ζ)⁻¹) / 2 = ζ := invJoukowsky_add_inv_div_two hζ_not
-    have hζ_ne : ζ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hζ; linarith
-    have hid : invJoukowsky ζ / ζ - 2 = -((invJoukowsky ζ)⁻¹ / ζ) := by
-      have h1 : (invJoukowsky ζ + (invJoukowsky ζ)⁻¹) = 2 * ζ := by linear_combination 2 * hJ
-      field_simp [hζ_ne]; linear_combination h1
-    rw [hid, norm_neg, norm_div, norm_inv]
-    calc (‖invJoukowsky ζ‖)⁻¹ / ‖ζ‖ ≤ 1 / ‖ζ‖ := by
-          have h1 : (‖invJoukowsky ζ‖)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hw_gt.le
-          exact div_le_div_of_nonneg_right h1 (by positivity)
-      _ = ‖ζ‖⁻¹ := one_div _
-  have h2 := hdiff_zero.add_const (2 : ℂ)
-  rw [zero_add] at h2
-  refine h2.congr' ?_
-  filter_upwards [eventually_ne_zero_cobounded''] with ζ hζ
-  field_simp [hζ]; ring
-
-private lemma continuous_norm_invJoukowsky_ext :
-    Continuous (fun ζ : ℂ ↦ by
-      classical exact if ζ ∈ unitSeg then (1 : ℝ) else ‖invJoukowsky ζ‖) := by
-  classical
-  let g : ℂ → ℝ := fun ζ ↦ if ζ ∈ unitSeg then 1 else ‖invJoukowsky ζ‖
-  change Continuous g
-  rw [continuous_iff_continuousAt]
-  intro ζ₀
-  by_cases hζ₀ : ζ₀ ∈ unitSeg
-  · obtain ⟨x₀, hx₀, rfl⟩ := hζ₀
-    rw [Metric.continuousAt_iff]
-    intro ε hε
-    refine ⟨min 1 (ε ^ 2 / 10), lt_min one_pos (by positivity), fun ζ hdist ↦ ?_⟩
-    by_cases hζ : ζ ∈ unitSeg
-    · simp only [g, ite_eq_left hζ, ite_eq_left (mem_image_of_mem _ hx₀), dist_self]; exact hε
-    · simp only [g, ite_eq_right hζ, ite_eq_left (mem_image_of_mem _ hx₀)]
-      set w : ℂ := invJoukowsky ζ
-      have hw_gt : 1 < ‖w‖ := one_lt_norm_invJoukowsky hζ
-      have hw_ne : w ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw_gt; linarith
-      set w₀ : ℂ := Complex.exp ((Real.arccos x₀ : ℂ) * I)
-      have hcos : Complex.cos (Real.arccos x₀ : ℂ) = (x₀ : ℂ) := by
-        rw [← Complex.ofReal_cos, Real.cos_arccos hx₀.1 hx₀.2]
-      have hw₀_norm : ‖w₀‖ = 1 :=
-        Complex.norm_exp_ofReal_mul_I (Real.arccos x₀)
-      have hw₀_ne : w₀ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw₀_norm; norm_num at hw₀_norm
-      have hw₀_inv : w₀⁻¹ = conj w₀ := by
-        have hmul : w₀ * conj w₀ = 1 := by
-          rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hw₀_norm, one_pow, ofReal_one]
-        exact inv_eq_of_mul_eq_one_right hmul
-      have hsum : w₀ + conj w₀ = 2 * (x₀ : ℂ) := by
-        have h1 : (w₀ + w₀⁻¹) / 2 = (x₀ : ℂ) := by
-          rw [← hcos, Complex.cos, neg_mul, Complex.exp_neg]
-        rw [← hw₀_inv]; linear_combination 2 * h1
-      have hprod : w₀ * conj w₀ = 1 := by rw [← hw₀_inv]; exact mul_inv_cancel₀ hw₀_ne
-      have hfact : (w - w₀) * (w - conj w₀) = 2 * w * (ζ - (x₀ : ℂ)) := by
-        have hJ : w ^ 2 + 1 = 2 * ζ * w := by
-          have h := invJoukowsky_add_inv_div_two hζ
-          change (w + w⁻¹) / 2 = ζ at h
-          field_simp [hw_ne] at h; linear_combination h
-        calc (w - w₀) * (w - conj w₀) = w ^ 2 - (w₀ + conj w₀) * w + w₀ * conj w₀ := by ring
-          _ = (w ^ 2 + 1) - 2 * (x₀ : ℂ) * w := by rw [hsum, hprod]; ring
-          _ = 2 * w * (ζ - (x₀ : ℂ)) := by rw [hJ]; ring
-      have hsub1 : ‖w‖ - 1 ≤ ‖w - w₀‖ := by
-        have := norm_sub_norm_le w w₀; rwa [hw₀_norm] at this
-      have hsub2 : ‖w‖ - 1 ≤ ‖w - conj w₀‖ := by
-        have := norm_sub_norm_le w (conj w₀); rwa [norm_conj, hw₀_norm] at this
-      have hsq_le : (‖w‖ - 1) ^ 2 ≤ 2 * ‖w‖ * ‖ζ - (x₀ : ℂ)‖ := by
-        calc (‖w‖ - 1) ^ 2 = (‖w‖ - 1) * (‖w‖ - 1) := sq _
-          _ ≤ ‖w - w₀‖ * ‖w - conj w₀‖ :=
-              mul_le_mul hsub1 hsub2 (by linarith) (norm_nonneg _)
-          _ = ‖2 * w * (ζ - (x₀ : ℂ))‖ := by rw [← norm_mul, hfact]
-          _ = 2 * ‖w‖ * ‖ζ - (x₀ : ℂ)‖ := by simp [mul_assoc]
-      have hζ_lt1 : ‖ζ - (x₀ : ℂ)‖ < 1 :=
-        dist_eq_norm ζ (x₀ : ℂ) ▸ hdist.trans_le (min_le_left _ _)
-      have hζ_lt_ε : ‖ζ - (x₀ : ℂ)‖ < ε ^ 2 / 10 :=
-        dist_eq_norm ζ (x₀ : ℂ) ▸ hdist.trans_le (min_le_right _ _)
-      have hx₀_norm : ‖(x₀ : ℂ)‖ ≤ 1 := by
-        rw [norm_real, Real.norm_eq_abs]; exact abs_le.mpr hx₀
-      have hζ_norm : ‖ζ‖ ≤ 2 := by
-        have := norm_sub_norm_le ζ (x₀ : ℂ); linarith
-      have hw_le5 : ‖w‖ ≤ 5 := by
-        have h1 : w = 2 * ζ - w⁻¹ := by
-          have h := invJoukowsky_add_inv_div_two hζ
-          change (w + w⁻¹) / 2 = ζ at h; linear_combination 2 * h
-        have h2 : ‖w‖ ≤ ‖2 * ζ‖ + ‖w⁻¹‖ := by
-          calc ‖w‖ = ‖2 * ζ - w⁻¹‖ := congrArg norm h1
-            _ ≤ ‖2 * ζ‖ + ‖w⁻¹‖ := norm_sub_le (2 * ζ) w⁻¹
-        have h3 : ‖w⁻¹‖ ≤ 1 := by rw [norm_inv]; exact inv_le_one_of_one_le₀ hw_gt.le
-        rw [norm_mul, norm_ofNat] at h2; linarith
-      have hsq_lt : (‖w‖ - 1) ^ 2 < ε ^ 2 := by nlinarith [norm_nonneg (ζ - (x₀ : ℂ))]
-      rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hw_gt)]
-      nlinarith
-  · have hopen : IsOpen unitSegᶜ := isCompact_unitSeg.isClosed.isOpen_compl
-    have hcont : ContinuousAt (fun ζ ↦ ‖invJoukowsky ζ‖) ζ₀ :=
-      (differentiableOn_invJoukowsky.differentiableAt (hopen.mem_nhds hζ₀)).continuousAt.norm
-    refine hcont.congr ?_
-    filter_upwards [hopen.mem_nhds hζ₀] with ζ (hζ : ζ ∉ unitSeg)
-    simp only [g, ite_eq_right hζ]
+  refine tendsto_joukowskyOuterInv_div_id.congr' ?_
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually (eventually_gt_atTop (1 : ℝ))] with
+    ζ hζ
+  have hnot : ζ ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 := fun ⟨x, hx, hxeq⟩ ↦ by
+    have h1 : ‖ζ‖ ≤ 1 := by rw [← hxeq, norm_real, Real.norm_eq_abs]; exact abs_le.mpr hx
+    linarith
+  rw [invJoukowsky_eq_joukowskyOuterInv hnot]
 
 end Joukowsky
 
@@ -635,7 +491,7 @@ noncomputable def scaledExteriorConformalMap (K : Set ℂ) : ℂ → ℂ := by
     let z₁ := hseg.choose
     let z₂ := hseg.choose_spec.choose
     fun μ ↦ if μ ∈ K then (logCapacity K : ℂ)
-      else ((z₂ - z₁) / 4) * invJoukowsky ((2 * μ - (z₁ + z₂)) / (z₂ - z₁))
+      else ((z₂ - z₁) / 4) * joukowskyOuterInv ((2 * μ - (z₁ + z₂)) / (z₂ - z₁))
   else id
 
 /-- Definitional formula for `Complex.scaledExteriorConformalMap`. -/
@@ -654,7 +510,26 @@ theorem scaledExteriorConformalMap_def (K : Set ℂ)
   unfold scaledExteriorConformalMap
   split_ifs with h1 h2
   · rfl
-  · funext μ; split_ifs <;> rfl
+  · funext μ
+    split_ifs with hμ
+    · rfl
+    · congr 1
+      have hne : h2.choose ≠ h2.choose_spec.choose := h2.choose_spec.choose_spec.1
+      have hK : K = segment ℝ h2.choose h2.choose_spec.choose := h2.choose_spec.choose_spec.2
+      have hnot_u : (2 * μ - (h2.choose + h2.choose_spec.choose)) /
+          (h2.choose_spec.choose - h2.choose) ∉ unitSeg := by
+        intro hmem
+        have hseg : μ ∈ segment ℝ h2.choose h2.choose_spec.choose := by
+          have hsub_ne : h2.choose_spec.choose - h2.choose ≠ 0 := sub_ne_zero.mpr hne.symm
+          rcases hmem with ⟨x, hx, hxeq⟩
+          rw [segment_eq_image]
+          refine ⟨(x + 1) / 2, ⟨by linarith [hx.1], by linarith [hx.2]⟩, ?_⟩
+          simp only [Complex.real_smul]
+          have h1' : 2 * μ - (h2.choose + h2.choose_spec.choose) =
+              (x : ℂ) * (h2.choose_spec.choose - h2.choose) := (div_eq_iff hsub_ne).mp hxeq.symm
+          push_cast; linear_combination -h1' / 2
+        exact hμ (hK ▸ hseg)
+      exact (invJoukowsky_eq_joukowskyOuterInv hnot_u).symm
   · rfl
 
 /-- On the closure of a planar Jordan domain `D`, `Complex.scaledExteriorConformalMap (closure D)`
@@ -976,16 +851,18 @@ theorem continuous_exteriorGreenPotential {K : Set ℂ} (hK : IsAdmissibleCompac
   · let aff : ℂ → ℂ := fun μ ↦ (2 * μ - (z₁ + z₂)) / (z₂ - z₁)
     have haff_cont : Continuous aff :=
       ((continuous_id.const_mul 2).sub continuous_const).div_const (z₂ - z₁)
-    have hcomp : Continuous (fun μ ↦ (‖z₂ - z₁‖ / 4) *
-        (if aff μ ∈ unitSeg then (1 : ℝ) else ‖invJoukowsky (aff μ)‖)) :=
-      continuous_const.mul (continuous_norm_invJoukowsky_ext.comp haff_cont)
+    have hcomp : Continuous (fun μ ↦ (‖z₂ - z₁‖ / 4) * joukowskyOuterRadius (aff μ)) :=
+      continuous_const.mul (continuous_joukowskyOuterRadius.comp haff_cont)
     refine hcomp.congr fun μ ↦ ?_
+    rw [← norm_joukowskyOuterInv_eq_joukowskyOuterRadius]
     by_cases hμ : μ ∈ segment ℝ z₁ z₂
     · have hu : aff μ ∈ unitSeg := (segment_affine_mem_unitSeg_iff hne).mpr hμ
-      rw [ite_eq_left hu, mul_one, exteriorGreenPotential_of_mem hμ, logCapacity_segment]
+      rw [norm_joukowskyOuterInv_of_mem_ofReal_Icc hu, mul_one,
+        exteriorGreenPotential_of_mem hμ, logCapacity_segment]
     · have hu : aff μ ∉ unitSeg := mt (segment_affine_mem_unitSeg_iff hne).mp hμ
-      rw [ite_eq_right hu, exteriorGreenPotential_of_notMem hμ,
-        scaledExteriorConformalMap_segment_of_notMem hne hμ, norm_mul, norm_div, norm_ofNat]
+      rw [exteriorGreenPotential_of_notMem hμ,
+        scaledExteriorConformalMap_segment_of_notMem hne hμ, norm_mul, norm_div, norm_ofNat,
+        invJoukowsky_eq_joukowskyOuterInv hu]
 
 /-- Asymptotic linear growth of `Complex.exteriorGreenPotential` at infinity:
 `exteriorGreenPotential K μ / ‖μ‖ → 1` along `Bornology.cobounded ℂ`. -/

@@ -328,7 +328,7 @@ theorem ratAffineRank_le_freimanDim {Z : Type u} {V : Type v} [AddCommGroup Z]
                 c • ⟨x, (hW_def _).mpr hx⟩ := rfl
             rw [hsmul, map_smul]
             exact Submodule.smul_mem _ c ihx
-        exact hgen w.1 w.2
+        exact hgen w.val w.property
       rw [ratAffineRank_def, hspan_top, finrank_top]
       rw [(ULift.moduleEquiv (R := ℚ) (M := Fin d → ℚ)).finrank_eq, Module.finrank_fin_fun]
     let S : Set ℕ :=

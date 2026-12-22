@@ -34,6 +34,11 @@ $\|f\|_0 = \exp(\mathbb{E}_\mu[\log f])$ on finite product spaces $\prod_{i \in 
   `BooleanFunction.sum_prodMarkovKernel_left`, `BooleanFunction.prodMarkovExpect_prodMarkovOp`,
   `BooleanFunction.prodMarkovOp_add_time`, `BooleanFunction.prodMarkovOp_pos`,
   `BooleanFunction.prodMarkovPowerNorm_mono`, `BooleanFunction.prodMarkovPowerNorm_prodMarkovOp_le`.
+
+## References
+
+* Qiang Wu, *Approximate Counting for Mixed $p$-Spin Glasses in Weak External Fields via Cluster
+  Expansion*, arXiv:2610.37630 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

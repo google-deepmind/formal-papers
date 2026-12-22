@@ -14,7 +14,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
@@ -56,6 +58,12 @@ This module develops two foundational Gaussian comparison tools under standard L
 * `ProbabilityTheory.gaussian_interpolation_hasDerivAt`,
   `ProbabilityTheory.gaussian_interpolation_sub_eq_integral`: differential and integrated smooth
   Gaussian interpolation formulas on finite-dimensional spaces.
+
+## References
+
+* Zhijun Ning, Zhongquan Tan, *The asymptotic relation between the first crossing point and the
+  last exit time of Gaussian order statistics sequences*, arXiv:2303.01088 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +286,7 @@ private lemma bivariateStdNormal_Ioi_le_of_pos_le {x y ρ δ : ℝ}
       have hlin : 2 * α * x ^ 2 ≤ Real.exp (2 * α * x ^ 2) := by
         linarith [Real.add_one_le_exp (2 * α * x ^ 2)]
       have hsqe : (√(2 * α) * x) ^ 2 ≤ (Real.exp (α * x ^ 2)) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+        rw [mul_pow, Real.sq_sqrt (by positivity), ← exp_natCast_mul]
         simpa [mul_assoc] using hlin
       have hrt : √(2 * α) * x ≤ Real.exp (α * x ^ 2) :=
         le_of_sq_le_sq hsqe (Real.exp_nonneg _)

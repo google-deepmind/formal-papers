@@ -57,6 +57,11 @@ $\mathbb{Z}/3\mathbb{Z}$, $\mathbb{Z}/4\mathbb{Z}$, and $\mathbb{Z}$.
   `Subgroup.absoluteCenter_multiplicative_zmod_three_eq_bot`,
   `Subgroup.absoluteCenter_lt_center_multiplicative_zmod_four`,
   `Subgroup.absoluteCenter_multiplicative_int_eq_bot`.
+
+## References
+
+* Georgiana Fasolă, Marius Tărnăuceanu, *On groups occurring as absolute centers of finite
+  groups*, arXiv:2310.12372 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,8 @@ theorem absoluteCenter_le_center (G : Type*) [Group G] : absoluteCenter G ≤ ce
 /-- Since `Subgroup.absoluteCenter G ≤ Subgroup.center G`, the absolute center is commutative. -/
 instance instCommGroupAbsoluteCenter (G : Type*) [Group G] : CommGroup (absoluteCenter G) :=
   { (absoluteCenter G).toGroup with
-    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp (absoluteCenter_le_center G b.2) a.1) }
+    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp
+        (absoluteCenter_le_center G b.property) a.val) }
 
 /-- The absolute center of `G` equals `⊤` if and only if `MulAut G` is a subsingleton. -/
 theorem absoluteCenter_eq_top_iff (G : Type*) [Group G] :
@@ -622,9 +628,10 @@ theorem absoluteCenter_prod_of_coprime (h : Nat.Coprime (Nat.card G) (Nat.card H
 Subgroup.absoluteCenter G × Subgroup.absoluteCenter H` under coprime group cardinalities. -/
 def absoluteCenterProdMulEquiv (h : Nat.Coprime (Nat.card G) (Nat.card H)) :
     absoluteCenter (G × H) ≃* absoluteCenter G × absoluteCenter H where
-  toFun p := (⟨p.1.1, fst_mem_absoluteCenter_of_mem_prod p.2⟩,
-    ⟨p.1.2, snd_mem_absoluteCenter_of_mem_prod p.2⟩)
-  invFun q := ⟨(q.1.1, q.2.1), by rw [absoluteCenter_prod_of_coprime h]; exact ⟨q.1.2, q.2.2⟩⟩
+  toFun p := (⟨p.val.1, fst_mem_absoluteCenter_of_mem_prod p.property⟩,
+    ⟨p.val.2, snd_mem_absoluteCenter_of_mem_prod p.property⟩)
+  invFun q := ⟨(q.1.val, q.2.val), by rw [absoluteCenter_prod_of_coprime h]; exact ⟨q.1.property,
+      q.2.property⟩⟩
   left_inv _ := Subtype.ext (Prod.ext rfl rfl)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   map_mul' _ _ := rfl
@@ -632,12 +639,12 @@ def absoluteCenterProdMulEquiv (h : Nat.Coprime (Nat.card G) (Nat.card H)) :
 @[simp, grind =] theorem absoluteCenterProdMulEquiv_apply
     (h : Nat.Coprime (Nat.card G) (Nat.card H)) (p : absoluteCenter (G × H)) :
     absoluteCenterProdMulEquiv h p =
-      (⟨p.1.1, fst_mem_absoluteCenter_of_mem_prod p.2⟩,
-        ⟨p.1.2, snd_mem_absoluteCenter_of_mem_prod p.2⟩) := rfl
+      (⟨p.val.1, fst_mem_absoluteCenter_of_mem_prod p.property⟩,
+        ⟨p.val.2, snd_mem_absoluteCenter_of_mem_prod p.property⟩) := rfl
 
 @[simp, grind =] theorem absoluteCenterProdMulEquiv_symm_apply
     (h : Nat.Coprime (Nat.card G) (Nat.card H)) (q : absoluteCenter G × absoluteCenter H) :
-    ((absoluteCenterProdMulEquiv h).symm q : G × H) = (q.1.1, q.2.1) := rfl
+    ((absoluteCenterProdMulEquiv h).symm q : G × H) = (q.1.val, q.2.val) := rfl
 
 /-- Multiplicativity of absolute-center cardinality on coprime direct products. -/
 theorem natCard_absoluteCenter_prod_of_coprime (h : Nat.Coprime (Nat.card G) (Nat.card H)) :
@@ -677,9 +684,9 @@ theorem absoluteCenter_pi_of_coprime
 noncomputable def absoluteCenterPiMulEquiv
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j))) :
     absoluteCenter (∀ i, H i) ≃* ∀ i, absoluteCenter (H i) where
-  toFun x i := ⟨x.1 i, apply_mem_absoluteCenter_of_mem_pi x.2 i⟩
-  invFun y := ⟨fun i ↦ (y i).1, by
-    rw [absoluteCenter_pi_of_coprime hcop, mem_pi]; exact fun i _ ↦ (y i).2⟩
+  toFun x i := ⟨x.val i, apply_mem_absoluteCenter_of_mem_pi x.property i⟩
+  invFun y := ⟨fun i ↦ (y i).val, by
+    rw [absoluteCenter_pi_of_coprime hcop, mem_pi]; exact fun i _ ↦ (y i).property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := funext fun _ ↦ Subtype.ext rfl
   map_mul' _ _ := rfl
@@ -687,7 +694,7 @@ noncomputable def absoluteCenterPiMulEquiv
 @[simp, grind =] theorem coe_absoluteCenterPiMulEquiv_apply
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j)))
     (x : absoluteCenter (∀ i, H i)) (i : ι) :
-    (absoluteCenterPiMulEquiv hcop x i : H i) = x.1 i := rfl
+    (absoluteCenterPiMulEquiv hcop x i : H i) = x.val i := rfl
 
 @[simp, grind =] theorem coe_absoluteCenterPiMulEquiv_symm_apply
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j)))
@@ -747,10 +754,10 @@ subgroup `T` of a finite pairwise-coprime product into its coordinate projection
 def piSubgroupMulEquivOfCoprime
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j)))
     (T : Subgroup (∀ i, H i)) : T ≃* ∀ i, T.map (Pi.evalMonoidHom H i) where
-  toFun x i := ⟨x.1 i, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨fun i ↦ (y i).1, by
-    have hmem : (fun i ↦ (y i).1) ∈ pi Set.univ (fun i ↦ T.map (Pi.evalMonoidHom H i)) := by
-      rw [mem_pi]; exact fun i _ ↦ (y i).2
+  toFun x i := ⟨x.val i, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨fun i ↦ (y i).val, by
+    have hmem : (fun i ↦ (y i).val) ∈ pi Set.univ (fun i ↦ T.map (Pi.evalMonoidHom H i)) := by
+      rw [mem_pi]; exact fun i _ ↦ (y i).property
     rwa [← eq_pi_map_eval_of_coprime hcop T] at hmem⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := funext fun _ ↦ Subtype.ext rfl
@@ -759,7 +766,7 @@ def piSubgroupMulEquivOfCoprime
 @[simp, grind =] theorem coe_piSubgroupMulEquivOfCoprime_apply
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j)))
     (T : Subgroup (∀ i, H i)) (x : T) (i : ι) :
-    (piSubgroupMulEquivOfCoprime hcop T x i : H i) = x.1 i := rfl
+    (piSubgroupMulEquivOfCoprime hcop T x i : H i) = x.val i := rfl
 
 @[simp, grind =] theorem coe_piSubgroupMulEquivOfCoprime_symm_apply
     (hcop : Pairwise fun i j ↦ Nat.Coprime (Nat.card (H i)) (Nat.card (H j)))
@@ -893,8 +900,8 @@ theorem isComplete_perm_fin_three : Group.IsComplete (Equiv.Perm (Fin 3)) := by
       by rw [← map_mul, show s₁ * s₁ = 1 by decide, map_one],
       fun h ↦ absurd (α.injective h) (by decide)⟩
   have heval_inj : Function.Injective evalPair := fun α β h ↦ by
-    have h0 : α s₀ = β s₀ := congrArg (fun p : InvPair ↦ p.1.1) h
-    have h1 : α s₁ = β s₁ := congrArg (fun p : InvPair ↦ p.1.2) h
+    have h0 : α s₀ = β s₀ := congrArg (fun p : InvPair ↦ p.val.1) h
+    have h1 : α s₁ = β s₁ := congrArg (fun p : InvPair ↦ p.val.2) h
     apply MulEquiv.ext; intro σ
     rcases perm_fin_three_gen_cases σ with rfl | rfl | rfl | rfl | rfl | rfl
     · simp

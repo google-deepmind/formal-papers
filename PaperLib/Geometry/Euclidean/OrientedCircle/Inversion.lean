@@ -32,6 +32,11 @@ bridges to Mathlib's Euclidean circle inversion and affine line reflection:
   `EuclideanGeometry.OrientedCircle.eval_invertIn_eq_reflection`,
   `EuclideanGeometry.OrientedCircle.mem_invertIn_iff_reflection`,
   `EuclideanGeometry.OrientedCircle.witness_inversion_to_line`.
+
+## References
+
+* Alexey Kurnosenko, *Apollonius problem in terms of oriented circles*, arXiv:2601.05795 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

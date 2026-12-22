@@ -575,7 +575,7 @@ theorem IsContactForm.mfderiv_apply_one_eq_zero_of_kerDistribution
     {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) {γ : ℝ → M} {t : ℝ}
     (hhor : mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ) ∈ α.kerDistribution (γ t))
     (habn : ∀ w ∈ α.kerDistribution (γ t),
-      mextDeriv α.1 (γ t) ![mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ), w] = 0) :
+      mextDeriv α.val (γ t) ![mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ), w] = 0) :
     mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ) = 0 :=
   (isContactForm_iff.mp hα (γ t)).2 _ (mem_kerDistribution.mp hhor) fun w hw ↦
     habn w (mem_kerDistribution.mpr hw)
@@ -588,12 +588,12 @@ theorem IsContactForm.eq_of_convex_of_kerDistribution
     (hs : Convex ℝ s) (hγ : ∀ τ ∈ s, MDifferentiableAt 𝓘(ℝ, ℝ) I γ τ)
     (hhor : ∀ τ ∈ s, mfderiv 𝓘(ℝ, ℝ) I γ τ (1 : ℝ) ∈ α.kerDistribution (γ τ))
     (habn : ∀ τ ∈ s, ∀ w ∈ α.kerDistribution (γ τ),
-      mextDeriv α.1 (γ τ) ![mfderiv 𝓘(ℝ, ℝ) I γ τ (1 : ℝ), w] = 0)
+      mextDeriv α.val (γ τ) ![mfderiv 𝓘(ℝ, ℝ) I γ τ (1 : ℝ), w] = 0)
     {t t₀ : ℝ} (ht : t ∈ s) (ht₀ : t₀ ∈ s) :
     γ t = γ t₀ := by
   have h0 : ∀ τ ∈ s, mfderiv 𝓘(ℝ, ℝ) I γ τ (1 : ℝ) = 0 := fun τ hτ ↦
     hα.mfderiv_apply_one_eq_zero_of_kerDistribution (hhor τ hτ) (habn τ hτ)
-  let g : s → M := fun x ↦ γ x.1
+  let g : s → M := fun x ↦ γ x.val
   have hloc : IsLocallyConstant g := by
     rw [IsLocallyConstant.iff_eventually_eq]
     rintro ⟨τ, hτ⟩
@@ -601,7 +601,7 @@ theorem IsContactForm.eq_of_convex_of_kerDistribution
       (hγ τ hτ).continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (γ τ))
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hmem_nhds
     have hsub : Subtype.val ⁻¹' (Metric.ball τ r) ∈ 𝓝 (⟨τ, hτ⟩ : s) :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds τ hr)
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds τ hr)
     filter_upwards [hsub] with ⟨u, hu⟩ hur
     let φ := extChartAt I (γ τ)
     have hconv : Convex ℝ (s ∩ Metric.ball τ r) := hs.inter (convex_ball τ r)
@@ -638,7 +638,7 @@ theorem eq_of_convex_of_standardContactForm_abnormal {γ : ℝ → ℝ × ℝ ×
       mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) γ τ (1 : ℝ) ∈
         standardContactForm.kerDistribution (γ τ))
     (habn : ∀ τ ∈ s, ∀ w ∈ standardContactForm.kerDistribution (γ τ),
-      mextDeriv standardContactForm.1 (γ τ)
+      mextDeriv standardContactForm.val (γ τ)
         ![mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) γ τ (1 : ℝ), w] = 0)
     {t t₀ : ℝ} (ht : t ∈ s) (ht₀ : t₀ ∈ s) :
     γ t = γ t₀ :=

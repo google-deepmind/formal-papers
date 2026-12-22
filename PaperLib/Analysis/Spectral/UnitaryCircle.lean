@@ -53,6 +53,12 @@ and identity sharpness witnesses, all proved under standard Lean axioms.
   `Circle.mem_spectrum_mulZUnitary_comp_proj_compl_one`,
   `Circle.tendsto_inner_pow_mulZUnitary_zero`,
   `ContinuousLinearMap.exists_not_tendsto_inner_pow_id_zero`.
+
+## References
+
+* Moacir Aloisio, Silas L. de Carvalho, César R. de Oliveira, Edson Souza, *On spectral measures
+  and convergence rates in von Neumann's Ergodic Theorem*, arXiv:2209.05290 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,44 +153,45 @@ theorem integral_haarCircle {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   haarCircle_def ▸ measurableEmbedding_toCircle_one.integral_map f
 
 private lemma fourier_natCast_apply_one (j : ℕ) (t : AddCircle (1 : ℝ)) :
-    fourier (j : ℤ) t = (AddCircle.toCircle t : ℂ) ^ j := by
+    AddCircle.fourier (j : ℤ) t = (AddCircle.toCircle t : ℂ) ^ j := by
   induction j with
   | zero => simp
-  | succ k ih => push_cast; rw [fourier_add, ih, fourier_one, pow_succ]
+  | succ k ih => push_cast; rw [AddCircle.fourier_add, ih, AddCircle.fourier_one, pow_succ]
 
 private lemma fourierCoeff_neg_natCast_eq_integral (g : AddCircle (1 : ℝ) → ℂ) (j : ℕ) :
-    fourierCoeff g (-(j : ℤ)) =
+    AddCircle.fourierCoeff g (-(j : ℤ)) =
       ∫ t : AddCircle (1 : ℝ), (AddCircle.toCircle t : ℂ) ^ j * g t
         ∂(AddCircle.haarAddCircle (T := (1 : ℝ))) := by
-  rw [fourierCoeff]; refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
+  unfold AddCircle.fourierCoeff; refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
   dsimp only; rw [neg_neg, fourier_natCast_apply_one, smul_eq_mul]
 
 private lemma norm_fourierCoeff_sub_le {g h : AddCircle (1 : ℝ) → ℂ}
     (hg : Integrable g (AddCircle.haarAddCircle (T := (1 : ℝ))))
     (hh : Integrable h (AddCircle.haarAddCircle (T := (1 : ℝ)))) (n : ℤ) :
-    ‖fourierCoeff g n - fourierCoeff h n‖ ≤
+    ‖AddCircle.fourierCoeff g n - AddCircle.fourierCoeff h n‖ ≤
       ∫ t : AddCircle (1 : ℝ), ‖g t - h t‖ ∂(AddCircle.haarAddCircle (T := (1 : ℝ))) := by
-  have hsub : fourierCoeff g n - fourierCoeff h n =
-      ∫ t : AddCircle (1 : ℝ), fourier (-n) t • (g t - h t)
+  have hsub : AddCircle.fourierCoeff g n - AddCircle.fourierCoeff h n =
+      ∫ t : AddCircle (1 : ℝ), AddCircle.fourier (-n) t • (g t - h t)
         ∂(AddCircle.haarAddCircle (T := (1 : ℝ))) := by
-    rw [fourierCoeff, fourierCoeff, ← integral_sub (hg.fourier_smul (-n)) (hh.fourier_smul (-n))]
+    unfold AddCircle.fourierCoeff
+    rw [← integral_sub (hg.fourier_smul (-n)) (hh.fourier_smul (-n))]
     exact integral_congr_ae (Eventually.of_forall fun t ↦ (smul_sub _ _ _).symm)
   rw [hsub]
   refine (norm_integral_le_integral_norm _).trans (le_of_eq (integral_congr_ae ?_))
   refine Eventually.of_forall fun t ↦ ?_
   dsimp only
-  have hfn : ‖fourier (-n) t‖ = 1 := Circle.norm_coe (AddCircle.toCircle ((-n) • t))
+  have hfn : ‖AddCircle.fourier (-n) t‖ = 1 := Circle.norm_coe (AddCircle.toCircle ((-n) • t))
   rw [norm_smul, hfn, one_mul]
 
 private lemma tendsto_fourierCoeff_neg_natCast_of_continuous (φ : C(AddCircle (1 : ℝ), ℂ)) :
-    Tendsto (fun j : ℕ ↦ fourierCoeff (⇑φ) (-(j : ℤ))) atTop (𝓝 0) := by
+    Tendsto (fun j : ℕ ↦ AddCircle.fourierCoeff (⇑φ) (-(j : ℤ))) atTop (𝓝 0) := by
   let h₂ : Lp ℂ 2 (AddCircle.haarAddCircle (T := (1 : ℝ))) :=
     ContinuousMap.toLp (E := ℂ) 2 (AddCircle.haarAddCircle (T := (1 : ℝ))) ℂ φ
-  have hcoeff : fourierCoeff (⇑h₂) = fourierCoeff (⇑φ) :=
-    fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) _ φ)
-  have hsq : Tendsto (fun j : ℕ ↦ ‖fourierCoeff (⇑φ) (-(j : ℤ))‖ ^ 2) atTop (𝓝 0) := by
+  have hcoeff : AddCircle.fourierCoeff (⇑h₂) = AddCircle.fourierCoeff (⇑φ) :=
+    AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) _ φ)
+  have hsq : Tendsto (fun j : ℕ ↦ ‖AddCircle.fourierCoeff (⇑φ) (-(j : ℤ))‖ ^ 2) atTop (𝓝 0) := by
     rw [← hcoeff]
-    refine (hasSum_sq_fourierCoeff h₂).summable.tendsto_cofinite_zero.comp ?_
+    refine (AddCircle.hasSum_sq_fourierCoeff h₂).summable.tendsto_cofinite_zero.comp ?_
     exact Nat.cofinite_eq_atTop ▸
       Function.Injective.tendsto_cofinite fun a b hab ↦ Int.ofNat.inj (neg_inj.1 hab)
   rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -199,7 +206,7 @@ theorem tendsto_integral_pow_mul_haarCircle {f : Circle → ℂ} (hf : Integrabl
   let g : AddCircle (1 : ℝ) → ℂ := fun t ↦ f (AddCircle.toCircle t)
   have hg : Integrable g μ := integrable_haarCircle_iff.1 hf
   have heq : (fun j : ℕ ↦ ∫ z : Circle, (z : ℂ) ^ j * f z ∂haarCircle) =
-      fun j : ℕ ↦ fourierCoeff g (-(j : ℤ)) := by
+      fun j : ℕ ↦ AddCircle.fourierCoeff g (-(j : ℤ)) := by
     ext j; rw [integral_haarCircle, fourierCoeff_neg_natCast_eq_integral]
   rw [heq, Metric.tendsto_nhds]; intro ε hε
   let g₁ : Lp ℂ 1 μ := (memLp_one_iff_integrable.2 hg).toLp g
@@ -220,8 +227,8 @@ theorem tendsto_integral_pow_mul_haarCircle {f : Circle → ℂ} (hf : Integrabl
     (ε / 2) (half_pos hε)] with j hj
   rw [dist_zero_right] at hj ⊢
   calc
-    ‖fourierCoeff g (-(j : ℤ))‖
-        ≤ (∫ t : AddCircle (1 : ℝ), ‖g t - φ t‖ ∂μ) + ‖fourierCoeff (⇑φ) (-(j : ℤ))‖ :=
+    ‖AddCircle.fourierCoeff g (-(j : ℤ))‖
+        ≤ (∫ t : AddCircle (1 : ℝ), ‖g t - φ t‖ ∂μ) + ‖AddCircle.fourierCoeff (⇑φ) (-(j : ℤ))‖ :=
         (norm_le_norm_sub_add _ _).trans (add_le_add (norm_fourierCoeff_sub_le hg hφ_int _) le_rfl)
     _ < ε / 2 + ε / 2 := add_lt_add hL1_dist hj
     _ = ε := add_halves ε
@@ -267,7 +274,7 @@ theorem isStarNormal_of_mem_unitary (U : H →L[ℂ] H) (hU : U ∈ unitary (H �
 
 /-- Canonical inclusion of `spectrum ℂ U` into `Circle` for a unitary operator `U`. -/
 def spectrumToCircle (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (z : spectrum ℂ U) : Circle :=
-  ⟨(z : ℂ), U.mem_unitSphere_of_mem_spectrum_of_mem_unitary hU z.2⟩
+  ⟨(z : ℂ), U.mem_unitSphere_of_mem_spectrum_of_mem_unitary hU z.property⟩
 
 /-- Coercion to `ℂ` of `U.spectrumToCircle hU z` recovers `(z : ℂ)`. -/
 @[simp, grind =] theorem coe_spectrumToCircle (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H))
@@ -275,7 +282,7 @@ def spectrumToCircle (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (z
 
 /-- Continuity of `U.spectrumToCircle hU`. -/
 @[fun_prop] theorem continuous_spectrumToCircle (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
-    Continuous (U.spectrumToCircle hU) := Continuous.subtype_mk continuous_subtype_val _
+    Continuous (U.spectrumToCircle hU) := Continuous.subtype_mk continuous_subtypeVal _
 
 /-- Measurability of `U.spectrumToCircle hU`. -/
 @[fun_prop] theorem measurable_spectrumToCircle (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
@@ -333,7 +340,7 @@ theorem commute_circleSpectralPVM_proj (U : H →L[ℂ] H) (hU : U ∈ unitary (
   exact (U.forall_commute_spectralPVM_proj_iff U).2 (Commute.refl U) _ _
 
 private def circleCoeContinuousMap : C(Circle, ℂ) :=
-  ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+  ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
 
 private lemma integral_circleSpectralPVM_coe (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
     (U.circleSpectralPVM hU).integral
@@ -343,13 +350,13 @@ private lemma integral_circleSpectralPVM_coe (U : H →L[ℂ] H) (hU : U ∈ uni
   have hcomp : TauCeti.BoundedBorelFunction.compStarAlgHom'
       (U.spectrumToCircle hU) (U.measurable_spectrumToCircle hU)
       (TauCeti.BoundedBorelFunction.ofContinuousMap circleCoeContinuousMap) =
-      TauCeti.BoundedBorelFunction.ofContinuousMap
-        ((ContinuousMap.id ℂ).restrict (spectrum ℂ U)) := by
+      U.spectrumId := by
+    rw [ContinuousLinearMap.spectrumId_eq_ofContinuousMap]
     ext z
     rw [TauCeti.BoundedBorelFunction.compStarAlgHom'_apply,
       TauCeti.BoundedBorelFunction.ofContinuousMap_apply,
       TauCeti.BoundedBorelFunction.ofContinuousMap_apply]; rfl
-  rw [hcomp, U.borelCalculus_restrict_id]
+  rw [hcomp, U.borelCalculus_spectrumId]
 
 /-- **Unitary power functional calculus**: for every `j : ℕ`, integrating `z ↦ z ^ j` over
 `Circle` against `U.circleSpectralPVM hU` recovers `U ^ j`. -/
@@ -388,9 +395,7 @@ private lemma integral_circleSpectralPVM_sub_const (U : H →L[ℂ] H) (hU : U �
       ⟨fun z : Circle ↦ (z : ℂ) - c, by fun_prop⟩) =
       TauCeti.BoundedBorelFunction.ofContinuousMap circleCoeContinuousMap - algebraMap ℂ _ c := by
     ext z
-    rw [TauCeti.BoundedBorelFunction.sub_apply, TauCeti.BoundedBorelFunction.ofContinuousMap_apply,
-      TauCeti.BoundedBorelFunction.ofContinuousMap_apply,
-      TauCeti.BoundedBorelFunction.algebraMap_apply]; rfl
+    simp [TauCeti.BoundedBorelFunction.ofContinuousMap_apply]; rfl
   rw [hsym, map_sub, U.integral_circleSpectralPVM_coe hU, Algebra.algebraMap_eq_smul_one, map_smul,
     map_one, ContinuousLinearMap.one_def]
 
@@ -534,7 +539,7 @@ private lemma tendsto_inner_self_pow_comp_circleSpectralPVM_proj_zero (U : H →
     rw [hpow]; nth_rw 1 [habsorb]; rw [mul_apply_eq_comp]
     exact (((U.circleSpectralPVM hU).isSelfAdjoint_proj Λ hΛ).isSymmetric ξ ((U ^ j * PΛ) ξ)).symm
   rw [hinner, U.inner_pow_eq_integral_circleSpectralPVM_diag hU j (PΛ ξ),
-    (U.circleSpectralPVM hU).diag_proj hΛ ξ, ← MeasureTheory.integral_rnDeriv_smul hν_ac]
+    (U.circleSpectralPVM hU).diag_proj Λ hΛ ξ, ← MeasureTheory.integral_rnDeriv_smul hν_ac]
   refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
   dsimp only; rw [Complex.real_smul, mul_comm]
 
@@ -555,7 +560,7 @@ theorem tendsto_inner_pow_comp_circleSpectralPVM_proj_zero (U : H →L[ℂ] H)
       (hdiag (ψ - φ))).sub ((hdiag (ψ - Complex.I • φ)).const_mul Complex.I)).const_mul (1 / 4 : ℂ)
   have hzero : (1 / 4 : ℂ) * (0 + Complex.I * 0 - 0 - Complex.I * 0) = 0 := by ring
   rw [hzero] at hcomb
-  exact hcomb.congr fun j ↦ ContinuousLinearMap.inner_polarization (L ^ j) φ ψ
+  exact hcomb.congr fun j ↦ LinearMap.inner_polarization (L ^ j).toLinearMap φ ψ
 
 /-- Left-slot weak-operator Riemann–Lebesgue decay: under local absolute continuity on `Λ`,
 `⟪((U ∘ E_U(Λ)) ^ j) ψ, φ⟫_ℂ → 0` as `j → ∞`. -/
@@ -591,7 +596,7 @@ theorem mem_spectrum_comp_circleSpectralPVM_proj_compl_singleton_of_accPt (U : H
   let r : ℝ := min (ε / 2) (dist z₀ (w : ℂ))
   have hr_pos : 0 < r := lt_min (half_pos hε_pos) (dist_pos.2 hz₀_ne)
   let V : Set Circle := ((↑) : Circle → ℂ) ⁻¹' Metric.ball z₀ r
-  have hV_open : IsOpen V := Metric.isOpen_ball.preimage continuous_subtype_val
+  have hV_open : IsOpen V := Metric.isOpen_ball.preimage continuous_subtypeVal
   have hV_sub : V ⊆ ({w} : Set Circle)ᶜ := by
     intro z hz hzw; rw [mem_singleton_iff] at hzw; subst hzw
     have hlt : dist (z : ℂ) z₀ < dist z₀ (z : ℂ) :=
@@ -712,7 +717,7 @@ private def mulContStarAlgHom :
     ext f : 1; rw [mul_apply_eq_comp]; refine Lp.ext ?_
     filter_upwards [coeFn_mulContCLM (φ * ψ) f,
       coeFn_mulContCLM φ (mulContCLM ψ f), coeFn_mulContCLM ψ f] with z hφψ hφ hψ
-    rw [hφψ, hφ, hψ, ContinuousMap.mul_apply, mul_assoc]
+    rw [hφψ, hφ, hψ, mul_apply, mul_assoc]
   map_zero' := by
     ext f : 1; refine Lp.ext ?_
     filter_upwards [coeFn_mulContCLM 0 f, Lp.coeFn_zero ℂ 2 haarCircle] with z hz h0
@@ -721,7 +726,7 @@ private def mulContStarAlgHom :
     ext f : 1; rw [add_apply]; refine Lp.ext ?_
     filter_upwards [coeFn_mulContCLM (φ + ψ) f, coeFn_mulContCLM φ f, coeFn_mulContCLM ψ f,
       Lp.coeFn_add (mulContCLM φ f) (mulContCLM ψ f)] with z hφψ hφ hψ hadd
-    rw [hφψ, hadd, Pi.add_apply, hφ, hψ, ContinuousMap.add_apply, add_mul]
+    rw [hφψ, hadd, Pi.add_apply, hφ, hψ, add_apply, add_mul]
   commutes' c := by
     ext f : 1; conv_rhs => rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self]
     refine Lp.ext ?_
@@ -739,11 +744,11 @@ private def mulContStarAlgHom :
 /-- Pointwise multiplication by `z ↦ (z : ℂ)` preserves `MemLp 2 Circle.haarCircle`. -/
 theorem memLp_mulZ (f : Lp ℂ 2 haarCircle) :
     MemLp (fun z : Circle ↦ (z : ℂ) * f z) 2 haarCircle :=
-  memLp_mulCont ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ f
+  memLp_mulCont ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ f
 
 /-- Coordinate multiplication `(M_z f)(z) = (z : ℂ) * f(z)` on `Lp ℂ 2 Circle.haarCircle`. -/
 def mulZUnitary : Lp ℂ 2 haarCircle →L[ℂ] Lp ℂ 2 haarCircle :=
-  mulContStarAlgHom ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+  mulContStarAlgHom ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
 
 /-- Definitional characterization of `Circle.mulZUnitary` via pointwise multiplication. -/
 theorem mulZUnitary_def (f : Lp ℂ 2 haarCircle) :
@@ -752,12 +757,12 @@ theorem mulZUnitary_def (f : Lp ℂ 2 haarCircle) :
 /-- Almost-everywhere evaluation formula for `Circle.mulZUnitary`. -/
 theorem coeFn_mulZUnitary (f : Lp ℂ 2 haarCircle) :
     ⇑(mulZUnitary f) =ᵐ[haarCircle] fun z : Circle ↦ (z : ℂ) * f z :=
-  coeFn_mulContCLM ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ f
+  coeFn_mulContCLM ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ f
 
 /-- `Circle.mulZUnitary` is a unitary operator on `Lp ℂ 2 Circle.haarCircle`. -/
 theorem mulZUnitary_mem_unitary :
     mulZUnitary ∈ unitary (Lp ℂ 2 haarCircle →L[ℂ] Lp ℂ 2 haarCircle) := by
-  let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+  let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
   have hstar_mul : star φ₀ * φ₀ = 1 := by
     ext z; change star (z : ℂ) * (z : ℂ) = 1; rw [mul_comm]; simpa using Complex.mul_conj' (z : ℂ)
   have hmul_star : φ₀ * star φ₀ = 1 := by rw [mul_comm, hstar_mul]
@@ -780,7 +785,7 @@ private lemma integral_circleSpectralPVM_mulZUnitary_ofContinuousMap (φ : C(Cir
       rw [one_mul]; exact NonUnitalStarAlgHom.norm_apply_le mulContStarAlgHom f
   let S : StarSubalgebra ℂ C(Circle, ℂ) := StarAlgHom.equalizer π₁ mulContStarAlgHom
   have hclosed : IsClosed (S : Set C(Circle, ℂ)) := isClosed_eq hcont₁ hcont₂
-  let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+  let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
   have hφ₀_mem : φ₀ ∈ S := by
     change (mulZUnitary.circleSpectralPVM mulZUnitary_mem_unitary).integral
         (TauCeti.BoundedBorelFunction.ofContinuousMap φ₀) = mulZUnitary
@@ -858,7 +863,7 @@ theorem circleSpectralPVM_diag_mulZUnitary_constOneLp :
   by_contra hnot
   let V : Set Circle := ((↑) : Circle → ℂ) ⁻¹' (spectrum ℂ mulZUnitary)ᶜ
   have hV_open : IsOpen V :=
-    (spectrum.isClosed (𝕜 := ℂ) (a := mulZUnitary)).isOpen_compl.preimage continuous_subtype_val
+    (spectrum.isClosed (𝕜 := ℂ) (a := mulZUnitary)).isOpen_compl.preimage continuous_subtypeVal
   have hpos : haarCircle V ≠ 0 := hV_open.measure_ne_zero haarCircle ⟨⟨w₀, hw₀⟩, hnot⟩
   have hzero : haarCircle V = 0 := by
     have := mulZUnitary.isStarNormal_of_mem_unitary mulZUnitary_mem_unitary
@@ -866,7 +871,7 @@ theorem circleSpectralPVM_diag_mulZUnitary_constOneLp :
       Measure.map_apply (mulZUnitary.measurable_spectrumToCircle mulZUnitary_mem_unitary)
         hV_open.measurableSet]
     have hempty : mulZUnitary.spectrumToCircle mulZUnitary_mem_unitary ⁻¹' V = ∅ := by
-      ext z; exact ⟨fun hz ↦ hz z.2, False.elim⟩
+      ext z; exact ⟨fun hz ↦ hz z.property, False.elim⟩
     rw [hempty, measure_empty]
   exact hpos hzero
 

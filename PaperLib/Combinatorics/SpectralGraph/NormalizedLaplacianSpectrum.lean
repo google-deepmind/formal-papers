@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
@@ -73,6 +74,11 @@ Fan Chung, *Spectral Graph Theory* (AMS, 1997, Chapter 1, Lemma 1.7) and Bauer�
   `SimpleGraph.ascNormLapEigenvalue_pathGraph_three_zero`,
   `SimpleGraph.ascNormLapEigenvalue_pathGraph_three_one`,
   `SimpleGraph.ascNormLapEigenvalue_pathGraph_three_two`.
+
+## References
+
+* Jürgen Jost, Raffaella Mulas, Dong Zhang, *Petals and Books: The largest Laplacian spectral
+  gap from 1*, arXiv:2110.08751 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +160,7 @@ private lemma isHermitian_eigenvalues₀_eq_of_orthonormalBasis [DecidableEq V] 
   have hw : ∀ k, Matrix.toEuclideanLin A (B k) = μ k • B k := fun k ↦ by
     ext v; simpa [Matrix.toLpLin_apply] using congr_fun (hBeig k) v
   simpa only [Matrix.IsHermitian.eigenvalues₀] using
-    hS.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace B hμ hw
+    hS.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace B.toBasis hμ hw
 
 /-- If an orthonormal basis `B` of `EuclideanSpace ℝ V` diagonalizes `G.normLapMatrix` with a
 monotone eigenvalue sequence `lam`, then `G.ascNormLapEigenvalue = lam`. -/
@@ -505,17 +511,17 @@ private lemma top_le_span_range_normLapKerBasisVec :
     ⊤ ≤ Submodule.span ℝ (Set.range (normLapKerBasisVec G)) := by
   intro y _
   rw [Submodule.mem_span_range_iff_exists_fun]
-  have hy : G.normLapMatrix *ᵥ y.1 = 0 := LinearMap.mem_ker.mp y.2
+  have hy : G.normLapMatrix *ᵥ y.val = 0 := LinearMap.mem_ker.mp y.property
   let rep : G.ConnectedComponent → V := fun c ↦ Classical.choose c.nonempty_supp
   have hrep : ∀ c, rep c ∈ c.supp := fun c ↦ Classical.choose_spec c.nonempty_supp
-  refine ⟨fun c ↦ y.1 (rep c) / normLapComponentVec G c (rep c), ?_⟩
+  refine ⟨fun c ↦ y.val (rep c) / normLapComponentVec G c (rep c), ?_⟩
   ext v
   simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul]
   let c : G.ConnectedComponent := G.connectedComponentMk v
   have hv_mem : v ∈ c.supp := by simp [c]
   rw [Finset.sum_eq_single c]
-  · change (y.1 (rep c) / normLapComponentVec G c (rep c)) * normLapComponentVec G c v = y.1 v
+  · change (y.val (rep c) / normLapComponentVec G c (rep c)) * normLapComponentVec G c v = y.val v
     have hreach : G.Reachable (rep c) v := c.reachable_of_mem_supp (hrep c) hv_mem
     by_cases hd0 : G.degree (rep c) = 0
     · rw [eq_of_reachable_of_degree_eq_zero G hreach hd0]
@@ -560,8 +566,8 @@ theorem card_ascNormLapEigenvalue_eq_zero (G : SimpleGraph V) [Fintype G.Connect
   rw [Module.finrank_pi] at hrn
   have hrank : Module.finrank ℝ (LinearMap.range (Matrix.toLin' G.normLapMatrix)) =
       #(Finset.univ.filter fun i ↦ ¬ G.ascNormLapEigenvalue i = 0) := by
-    change G.normLapMatrix.rank = _
-    rw [G.isHermitian_normLapMatrix.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
+    rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin,
+      G.isHermitian_normLapMatrix.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
     refine Finset.card_bij (fun i _ ↦ i.rev) (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ Fin.rev_injective h)
       (fun j hj ↦ ⟨j.rev, ?_, Fin.rev_rev j⟩)
     · simpa [ascNormLapEigenvalue_apply] using hi
@@ -1228,21 +1234,21 @@ theorem IsRegularOfDegree.mem_range_ascNormLapEigenvalue_iff_charpoly [Decidable
 private lemma induce_supp_degree_eq (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : G.ConnectedComponent) [Fintype c.supp] [DecidableRel (G.induce c.supp).Adj]
     (x : c.supp) :
-    (G.induce c.supp).degree x = G.degree x.1 :=
+    (G.induce c.supp).degree x = G.degree x.val :=
   ((Embedding.induce c.supp).degree_eq_of_neighborSet_subset_range fun w hw ↦
-    ⟨⟨w, c.mem_supp_of_adj_mem_supp x.2 hw⟩, rfl⟩).symm
+    ⟨⟨w, c.mem_supp_of_adj_mem_supp x.property hw⟩, rfl⟩).symm
 
 private lemma induce_supp_normLapMatrix_apply [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (c : G.ConnectedComponent) [Fintype c.supp]
     [DecidableRel (G.induce c.supp).Adj] (x y : c.supp) :
-    (G.induce c.supp).normLapMatrix x y = G.normLapMatrix x.1 y.1 := by
+    (G.induce c.supp).normLapMatrix x y = G.normLapMatrix x.val y.val := by
   have hx := induce_supp_degree_eq G c x
   have hy := induce_supp_degree_eq G c y
   by_cases hxy : x = y
   · subst hxy
     rw [normLapMatrix_apply_self, normLapMatrix_apply_self, hx]
-  · have hxy1 : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    by_cases hadj : G.Adj x.1 y.1
+  · have hxy1 : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    by_cases hadj : G.Adj x.val y.val
     · have hadj' : (G.induce c.supp).Adj x y := hadj
       rw [normLapMatrix_apply_of_adj _ hadj', normLapMatrix_apply_of_adj G hadj, hx, hy]
     · have hadj' : ¬ (G.induce c.supp).Adj x y := hadj
@@ -1279,29 +1285,29 @@ theorem mem_range_ascNormLapEigenvalue_iff_exists_connectedComponent (G : Simple
     have hv₀_mem : v₀ ∈ c.supp := by simp [c]
     let _ := Classical.decRel (G.induce c.supp).Adj
     refine ⟨c, ((G.induce c.supp).mem_range_ascNormLapEigenvalue_iff μ).mpr ?_⟩
-    let z : c.supp → ℝ := fun x ↦ y x.1
+    let z : c.supp → ℝ := fun x ↦ y x.val
     refine ⟨z, fun h0 ↦ hv₀ (congr_fun h0 ⟨v₀, hv₀_mem⟩), ?_⟩
     ext x
-    have hmul : ((G.induce c.supp).normLapMatrix *ᵥ z) x = (G.normLapMatrix *ᵥ y) x.1 := by
+    have hmul : ((G.induce c.supp).normLapMatrix *ᵥ z) x = (G.normLapMatrix *ᵥ y) x.val := by
       simp only [Matrix.mulVec, dotProduct, induce_supp_normLapMatrix_apply, z]
-      calc ∑ a : c.supp, G.normLapMatrix x.1 a.1 * y a.1
-          = ∑ w ∈ Finset.univ.filter (fun w : V ↦ w ∈ c.supp), G.normLapMatrix x.1 w * y w :=
-            Finset.sum_bij (fun (a : c.supp) _ ↦ a.1)
-              (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+      calc ∑ a : c.supp, G.normLapMatrix x.val a.val * y a.val
+          = ∑ w ∈ Finset.univ.filter (fun w : V ↦ w ∈ c.supp), G.normLapMatrix x.val w * y w :=
+            Finset.sum_bij (fun (a : c.supp) _ ↦ a.val)
+              (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun w hw ↦ ⟨⟨w, (Finset.mem_filter.mp hw).2⟩, Finset.mem_univ _, rfl⟩)
               (fun _ _ ↦ rfl)
-        _ = ∑ w : V, G.normLapMatrix x.1 w * y w := by
+        _ = ∑ w : V, G.normLapMatrix x.val w * y w := by
             refine Finset.sum_subset (Finset.subset_univ _) fun w _ hw ↦ ?_
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-            simp [normLapMatrix_apply_eq_zero_of_mem_not_mem G x.2 hw]
+            simp [normLapMatrix_apply_eq_zero_of_mem_not_mem G x.property hw]
     rw [hmul, hy]; rfl
   · rintro ⟨c, hc⟩
     let _ := Classical.decRel (G.induce c.supp).Adj
     obtain ⟨z, hz0, hz⟩ := ((G.induce c.supp).mem_range_ascNormLapEigenvalue_iff μ).mp hc
     obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hz0
     let y : V → ℝ := fun v ↦ if hv : v ∈ c.supp then z ⟨v, hv⟩ else 0
-    refine ⟨y, fun h0 ↦ hx₀ (by simpa [y, x₀.2] using congr_fun h0 x₀.1), ?_⟩
+    refine ⟨y, fun h0 ↦ hx₀ (by simpa [y, x₀.property] using congr_fun h0 x₀.val), ?_⟩
     ext v
     by_cases hv : v ∈ c.supp
     · have hmul : (G.normLapMatrix *ᵥ y) v =
@@ -1313,7 +1319,8 @@ theorem mem_range_ascNormLapEigenvalue_iff_exists_connectedComponent (G : Simple
           simp [y, hw]
         · refine Finset.sum_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).2⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun a _ ↦ ⟨a.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩, rfl⟩) fun w hw ↦ ?_
+            (fun a _ ↦ ⟨a.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩, rfl⟩) fun w
+                hw ↦ ?_
           have hwc : w ∈ c.supp := (Finset.mem_filter.mp hw).2
           rw [← induce_supp_normLapMatrix_apply G c ⟨v, hv⟩ ⟨w, hwc⟩]
           simp [y, hwc]

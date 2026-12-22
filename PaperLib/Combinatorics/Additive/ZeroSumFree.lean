@@ -1,8 +1,10 @@
 module
 
-public import PaperLib.Combinatorics.Additive.Kneser
+public import PaperLib.GroupTheory.FiniteAbelian.Davenport
+public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Data.Fin.VecNotation
 
+import PaperLib.Combinatorics.Additive.Kneser
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
@@ -11,17 +13,19 @@ import Mathlib.Tactic.Linarith
 # Zero-Sum-Free Sequences, Savchev–Chen–Yuan, and Lev's Subset-Sum Theorem
 
 This module develops foundational zero-sum-free sequence theory over additive commutative monoids
-and groups, proves the Savchev–Chen–Yuan structure theorem for zero-sum-free sequences with small
-subsequence sumsets in arbitrary abelian groups, derives its finite abelian and `ZMod l`
-specializations, and proves Lev's structure theorem for finite sequences of positive integers with
-fewer than `2 * u` subset sums.
+and groups under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), proves the
+Savchev–Chen–Yuan structure theorem for zero-sum-free sequences with small subsequence sumsets in
+arbitrary abelian groups, derives its finite abelian and `ZMod l` specializations, and proves Lev's
+structure theorem for finite sequences of positive integers with fewer than `2 * u` subset sums.
 
 ## Main declarations
 
 - `Multiset.IsZeroSumFree`, `Multiset.isZeroSumFree_def`, `Multiset.isZeroSumFree_iff`,
   `Multiset.isZeroSumFree_zero`, `Multiset.IsZeroSumFree.mono`,
   `Multiset.IsZeroSumFree.zero_notMem`, `Multiset.IsZeroSumFree.sum_ne_zero`,
-  `Multiset.IsZeroSumFree.erase`, `Multiset.isZeroSumFree_map_fin_iff`: zero-sum-free multiset API.
+  `Multiset.IsZeroSumFree.erase`, `Multiset.isZeroSumFree_map_fin_iff`,
+  `Multiset.isZeroSumFree_map_univ_iff`: zero-sum-free multiset API and bridge to
+  `AddCommMonoid.IsZeroSumFree`.
 - `Multiset.subsumFinset`, `Multiset.subsumFinset_def`, `Multiset.nonemptySubsumFinset`,
   `Multiset.nonemptySubsumFinset_def`, `Multiset.mem_subsumFinset`,
   `Multiset.mem_nonemptySubsumFinset`, `Multiset.zero_mem_subsumFinset`,
@@ -32,9 +36,18 @@ fewer than `2 * u` subset sums.
   `Multiset.IsZeroSumFree.card_le_card_nonemptySubsumFinset`,
   `Multiset.IsZeroSumFree.card_lt_card`: subsequence sum finsets and cardinality bounds.
 - `Multiset.exists_smul_eq_of_isZeroSumFree_card_le`, `AddCommGroup.savchevChen_yuan`,
-  `ZMod.savchevChen_yuan`, `ZMod.savchevChen_yuan_nat`: Savchev–Chen–Yuan structure theorems.
+  `AddCommGroup.savchevChen_yuan_of_isZeroSumFree`, `ZMod.savchevChen_yuan`,
+  `ZMod.savchevChen_yuan_of_isZeroSumFree`, `ZMod.savchevChen_yuan_nat`,
+  `ZMod.savchevChen_yuan_nat_of_isZeroSumFree`: Savchev–Chen–Yuan structure theorems.
 - `Finset.lev_small_subset_sums`: Lev's small subset-sums structure theorem.
+
+## References
+
+* Vsevolod F. Lev, *The structure of higher sumsets*, arXiv:2110.03554 (2021) (source licensed
+  under CC BY 4.0).
 -/
+
+public section
 
 open scoped BigOperators Pointwise Finset
 
@@ -49,31 +62,31 @@ variable {G : Type*} [AddCommMonoid G] {S S' : Multiset G}
 /-- A multiset `S` in an additive commutative monoid `G` is *zero-sum-free* if every nonempty
 submultiset `T ≤ S` has nonzero sum. -/
 @[expose]
-public def IsZeroSumFree (S : Multiset G) : Prop := ∀ T ≤ S, T ≠ 0 → T.sum ≠ 0
+def IsZeroSumFree (S : Multiset G) : Prop := ∀ T ≤ S, T ≠ 0 → T.sum ≠ 0
 
-public lemma isZeroSumFree_def (S : Multiset G) :
+lemma isZeroSumFree_def (S : Multiset G) :
     S.IsZeroSumFree = ∀ T ≤ S, T ≠ 0 → T.sum ≠ 0 := rfl
 
-public lemma isZeroSumFree_iff : S.IsZeroSumFree ↔ ∀ T ≤ S, T ≠ 0 → T.sum ≠ 0 := Iff.rfl
+lemma isZeroSumFree_iff : S.IsZeroSumFree ↔ ∀ T ≤ S, T ≠ 0 → T.sum ≠ 0 := Iff.rfl
 
 /-- The empty multiset is vacuously zero-sum-free. -/
-public lemma isZeroSumFree_zero : (0 : Multiset G).IsZeroSumFree :=
+lemma isZeroSumFree_zero : (0 : Multiset G).IsZeroSumFree :=
   fun _ hT hne ↦ (hne (le_zero.mp hT)).elim
 
 /-- Every submultiset of a zero-sum-free multiset is zero-sum-free. -/
-public lemma IsZeroSumFree.mono (h : S.IsZeroSumFree) (h' : S' ≤ S) : S'.IsZeroSumFree :=
+lemma IsZeroSumFree.mono (h : S.IsZeroSumFree) (h' : S' ≤ S) : S'.IsZeroSumFree :=
   fun T hT hne ↦ h T (hT.trans h') hne
 
 /-- A zero-sum-free multiset does not contain `0`. -/
-public lemma IsZeroSumFree.zero_notMem (h : S.IsZeroSumFree) : (0 : G) ∉ S :=
+lemma IsZeroSumFree.zero_notMem (h : S.IsZeroSumFree) : (0 : G) ∉ S :=
   fun h0 ↦ h {0} (singleton_le.mpr h0) (singleton_ne_zero 0) (sum_singleton 0)
 
 /-- A nonempty zero-sum-free multiset has nonzero total sum. -/
-public lemma IsZeroSumFree.sum_ne_zero (h : S.IsZeroSumFree) (hS : S ≠ 0) : S.sum ≠ 0 :=
+lemma IsZeroSumFree.sum_ne_zero (h : S.IsZeroSumFree) (hS : S ≠ 0) : S.sum ≠ 0 :=
   h S le_rfl hS
 
 /-- Erasing an element preserves zero-sum-freeness. -/
-public lemma IsZeroSumFree.erase [DecidableEq G] (h : S.IsZeroSumFree) (x : G) :
+lemma IsZeroSumFree.erase [DecidableEq G] (h : S.IsZeroSumFree) (x : G) :
     (S.erase x).IsZeroSumFree := h.mono (erase_le x S)
 
 private lemma exists_le_of_le_map {α β : Type*} (f : α → β) {M : Multiset α} {T' : Multiset β}
@@ -89,18 +102,24 @@ private lemma exists_le_of_le_map {α β : Type*} (f : α → β) {M : Multiset 
 
 /-- A `Fin u`-indexed sequence `f : Fin u → G` gives a zero-sum-free multiset
 `Finset.univ.val.map f` if and only if every nonempty subset `I ⊆ Fin u` has nonzero sum. -/
-public theorem isZeroSumFree_map_fin_iff {u : ℕ} (f : Fin u → G) :
+theorem isZeroSumFree_map_fin_iff {u : ℕ} (f : Fin u → G) :
     (Finset.univ.val.map f).IsZeroSumFree ↔
       ∀ I : Finset (Fin u), I.Nonempty → ∑ i ∈ I, f i ≠ 0 := by
   refine ⟨fun h I hI ↦ ?_, fun h T hT hne ↦ ?_⟩
   · rw [Finset.sum_eq_multiset_sum]
     exact h (I.val.map f) (map_le_map (Finset.val_le_iff.mpr (Finset.subset_univ I)))
-      (by simpa [Finset.nonempty_iff_ne_empty] using hI)
+      (by simpa using hI)
   · obtain ⟨T₀, hT₀, rfl⟩ := exists_le_of_le_map f hT
     let I : Finset (Fin u) := ⟨T₀, nodup_of_le hT₀ Finset.univ.nodup⟩
-    have hI : I.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hI0 ↦
+    have hI : I.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hI0 ↦
       hne (by simp [show T₀ = 0 from congrArg Finset.val hI0])
     have hsum := h I hI; rwa [Finset.sum_eq_multiset_sum] at hsum
+
+/-- A `Fin u`-indexed sequence `f : Fin u → G` gives a zero-sum-free multiset
+`Finset.univ.val.map f` if and only if `AddCommMonoid.IsZeroSumFree f`. -/
+theorem isZeroSumFree_map_univ_iff {u : ℕ} (f : Fin u → G) :
+    (Finset.univ.val.map f).IsZeroSumFree ↔ AddCommMonoid.IsZeroSumFree f :=
+  (isZeroSumFree_map_fin_iff f).trans AddCommMonoid.isZeroSumFree_iff.symm
 
 end ZeroSumFree
 
@@ -109,12 +128,14 @@ section SubsumFinset
 variable {G : Type*} [AddCommMonoid G] [DecidableEq G] {S S' : Multiset G} {x : G}
 
 /-- The finite set of all subsequence sums of `S`, including the empty sum `0`. -/
+@[expose]
 def subsumFinset (S : Multiset G) : Finset G := S.powerset.toFinset.image Multiset.sum
 
 lemma subsumFinset_def (S : Multiset G) :
     S.subsumFinset = S.powerset.toFinset.image Multiset.sum := rfl
 
 /-- The finite set of all nonempty subsequence sums of `S`. -/
+@[expose]
 def nonemptySubsumFinset (S : Multiset G) : Finset G :=
   (S.powerset.filter (· ≠ 0)).toFinset.image Multiset.sum
 
@@ -646,6 +667,18 @@ theorem savchevChen_yuan {G : Type*} [AddCommGroup G] [Fintype G] {u l : ℕ}
   refine ⟨a, x, hord_eq, fun i ↦ hX_pos (x i) (hx_mem i), ?_, fun i ↦ (hx_eq i).symm⟩
   rw [Finset.sum_eq_multiset_sum, hmap_x]; exact hX_sum_lt
 
+/-- **Savchev–Chen / Yuan theorem in finite abelian groups** (in terms of
+`AddCommMonoid.IsZeroSumFree`): if `G` is a finite abelian group of cardinality `l < 2 * u` and
+`seq : Fin u → G` satisfies `AddCommMonoid.IsZeroSumFree seq`, then there exist an element
+`a : G` of additive order `l` and positive integers `x : Fin u → ℕ` with `∑ i, x i < l` and
+`seq i = x i • a` for all `i`. -/
+theorem savchevChen_yuan_of_isZeroSumFree {G : Type*} [AddCommGroup G] [Fintype G] {u l : ℕ}
+    (hl : Fintype.card G = l) (hu : l < 2 * u) {seq : Fin u → G}
+    (hfree : AddCommMonoid.IsZeroSumFree seq) :
+    ∃ (a : G) (x : Fin u → ℕ),
+      addOrderOf a = l ∧ (∀ i, 1 ≤ x i) ∧ ∑ i, x i < l ∧ ∀ i, seq i = x i • a :=
+  savchevChen_yuan hl hu (AddCommMonoid.isZeroSumFree_iff.mp hfree)
+
 end AddCommGroup
 
 namespace ZMod
@@ -659,6 +692,13 @@ theorem savchevChen_yuan {l u : ℕ} [NeZero l] (hu : l < 2 * u) {seq : Fin u �
     ∃ (a : ZMod l) (x : Fin u → ℕ),
       addOrderOf a = l ∧ (∀ i, 1 ≤ x i) ∧ ∑ i, x i < l ∧ ∀ i, seq i = x i • a :=
   AddCommGroup.savchevChen_yuan (ZMod.card l) hu hfree
+
+/-- **Savchev–Chen / Yuan theorem in `ZMod l`** (in terms of `AddCommMonoid.IsZeroSumFree`). -/
+theorem savchevChen_yuan_of_isZeroSumFree {l u : ℕ} [NeZero l] (hu : l < 2 * u)
+    {seq : Fin u → ZMod l} (hfree : AddCommMonoid.IsZeroSumFree seq) :
+    ∃ (a : ZMod l) (x : Fin u → ℕ),
+      addOrderOf a = l ∧ (∀ i, 1 ≤ x i) ∧ ∑ i, x i < l ∧ ∀ i, seq i = x i • a :=
+  ZMod.savchevChen_yuan hu (AddCommMonoid.isZeroSumFree_iff.mp hfree)
 
 /-- **Natural-number congruence form of Savchev–Chen / Yuan in `ZMod l`**:
 every zero-sum-free sequence `seq : Fin u → ZMod l` with `l < 2 * u` admits an integer `a` with
@@ -686,6 +726,15 @@ theorem savchevChen_yuan_nat {l u : ℕ} [NeZero l] (hu : l < 2 * u) {seq : Fin 
   refine ⟨g.val, x, hval_pos, ZMod.val_lt g, hcop, hx_pos, hx_sum, fun i ↦ ?_⟩
   rw [hseq i, nsmul_eq_mul, Nat.cast_mul, mul_comm, ZMod.natCast_zmod_val]
 
+/-- **Natural-number congruence form of Savchev–Chen / Yuan in `ZMod l`**
+(in terms of `AddCommMonoid.IsZeroSumFree`). -/
+theorem savchevChen_yuan_nat_of_isZeroSumFree {l u : ℕ} [NeZero l] (hu : l < 2 * u)
+    {seq : Fin u → ZMod l} (hfree : AddCommMonoid.IsZeroSumFree seq) :
+    ∃ (a : ℕ) (x : Fin u → ℕ),
+      1 ≤ a ∧ a < l ∧ Nat.Coprime a l ∧ (∀ i, 1 ≤ x i) ∧
+      ∑ i, x i < l ∧ ∀ i, seq i = ((a * x i : ℕ) : ZMod l) :=
+  ZMod.savchevChen_yuan_nat hu (AddCommMonoid.isZeroSumFree_iff.mp hfree)
+
 end ZMod
 
 /-! ### Lev's structure theorem for small subset sums -/
@@ -693,9 +742,9 @@ end ZMod
 namespace Finset
 
 private def prefixSubsum {u : ℕ} (x : Fin u → ℕ) (k : ℕ) : Finset ℕ :=
-  (Finset.univ.filter (fun j : Fin u ↦ j.1 < k)).powerset.image (fun I ↦ ∑ j ∈ I, x j)
+  (Finset.univ.filter (fun j : Fin u ↦ j.val < k)).powerset.image (fun I ↦ ∑ j ∈ I, x j)
 
-private def prefixMax {u : ℕ} (x : Fin u → ℕ) (k : ℕ) : ℕ := ∑ j : Fin u with j.1 < k, x j
+private def prefixMax {u : ℕ} (x : Fin u → ℕ) (k : ℕ) : ℕ := ∑ j : Fin u with j.val < k, x j
 
 private lemma prefixSubsum_succ {u : ℕ} (x : Fin u → ℕ) {k : ℕ} (hk : k < u) :
     prefixSubsum x (k + 1) = prefixSubsum x k ∪ (x ⟨k, hk⟩ +ᵥ prefixSubsum x k) := by
@@ -709,12 +758,12 @@ private lemma prefixSubsum_succ {u : ℕ} (x : Fin u → ℕ) {k : ℕ} (hk : k 
     · refine Or.inr ⟨∑ j ∈ I.erase ⟨k, hk⟩, x j, ⟨I.erase ⟨k, hk⟩, fun j hj ↦ ?_, rfl⟩,
         (Finset.add_sum_erase I x hmem).trans hy⟩
       have := (Finset.mem_filter.mp (hI (Finset.mem_of_mem_erase hj))).2
-      have : j.1 ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
+      have : j.val ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ j, by omega⟩
     · refine Or.inl ⟨I, fun j hj ↦ ?_, hy⟩
       have := (Finset.mem_filter.mp (hI hj)).2
       have hjne : j ≠ ⟨k, hk⟩ := fun h ↦ hmem (h ▸ hj)
-      have : j.1 ≠ k := fun h ↦ hjne (Fin.ext h)
+      have : j.val ≠ k := fun h ↦ hjne (Fin.ext h)
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ j, by omega⟩
   · have hnot : (⟨k, hk⟩ : Fin u) ∉ I := fun h ↦ by
       have := (Finset.mem_filter.mp (hI h)).2; dsimp at this; omega
@@ -730,7 +779,7 @@ private lemma le_prefixMax_of_mem {u : ℕ} {x : Fin u → ℕ} {k y : ℕ}
   exact Finset.sum_le_sum_of_subset (Finset.mem_powerset.mp hI)
 
 private lemma prefixMax_mem {u : ℕ} (x : Fin u → ℕ) (k : ℕ) : prefixMax x k ∈ prefixSubsum x k :=
-  Finset.mem_image.mpr ⟨Finset.univ.filter (fun j : Fin u ↦ j.1 < k),
+  Finset.mem_image.mpr ⟨Finset.univ.filter (fun j : Fin u ↦ j.val < k),
     Finset.mem_powerset.mpr Subset.rfl, rfl⟩
 
 private lemma card_prefixSubsum_ge {u : ℕ} {x : Fin u → ℕ} (hpos : ∀ i, 1 ≤ x i) :
@@ -767,7 +816,7 @@ private lemma lev_dvd_of_card_lt {u : ℕ} (hu : 1 ≤ u) {x : Fin u → ℕ} (h
   set S := Finset.univ.powerset.image (fun I : Finset (Fin u) ↦ ∑ i ∈ I, x i) with hS_def
   set d := x ⟨0, hu⟩ with hd_def
   by_contra hnot; push Not at hnot
-  have hex : ∃ k : ℕ, ∃ hk : k < u, ¬ d ∣ x ⟨k, hk⟩ := let ⟨i, hi⟩ := hnot; ⟨i.1, i.2, hi⟩
+  have hex : ∃ k : ℕ, ∃ hk : k < u, ¬ d ∣ x ⟨k, hk⟩ := let ⟨i, hi⟩ := hnot; ⟨i.val, i.isLt, hi⟩
   classical
   set r := Nat.find hex; obtain ⟨hr, hndvd⟩ := Nat.find_spec hex
   have hmin : ∀ k (hk : k < r), d ∣ x ⟨k, hk.trans hr⟩ := fun k hk ↦
@@ -779,7 +828,7 @@ private lemma lev_dvd_of_card_lt {u : ℕ} (hu : 1 ≤ u) {x : Fin u → ℕ} (h
     have hne : d ≠ x ⟨r, hr⟩ := fun h ↦ hndvd (h ▸ dvd_refl d); omega
   have hPr_dvd : ∀ y ∈ prefixSubsum x r, d ∣ y := fun y hy ↦ by
     obtain ⟨I, hI, rfl⟩ := Finset.mem_image.mp hy
-    exact dvd_sum_nat fun j hj ↦ hmin j.1 (Finset.mem_filter.mp (Finset.mem_powerset.mp hI hj)).2
+    exact dvd_sum_nat fun j hj ↦ hmin j.val (Finset.mem_filter.mp (Finset.mem_powerset.mp hI hj)).2
   have hdisj : Disjoint (prefixSubsum x r) (x ⟨r, hr⟩ +ᵥ prefixSubsum x r) :=
     Finset.disjoint_left.mpr fun y hy1 hy2 ↦ by
       obtain ⟨z, hz, rfl⟩ := Finset.mem_vadd_finset.mp hy2
@@ -792,7 +841,7 @@ private lemma lev_dvd_of_card_lt {u : ℕ} (hu : 1 ≤ u) {x : Fin u → ℕ} (h
     | base => exact hbase
     | succ k hk1 ih =>
       have hih := ih (Nat.le_of_succ_le hk2)
-      let F := Finset.univ.filter (fun j : Fin u ↦ j.1 < k)
+      let F := Finset.univ.filter (fun j : Fin u ↦ j.val < k)
       have h0_mem : (⟨0, hu⟩ : Fin u) ∈ F :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
       have hd_le_Mk : d ≤ prefixMax x k := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) h0_mem
@@ -822,15 +871,16 @@ private lemma lev_dvd_of_card_lt {u : ℕ} (hu : 1 ≤ u) {x : Fin u → ℕ} (h
 private lemma lev_le_prefix_sum_of_card_lt {u : ℕ} {x : Fin u → ℕ} (hpos : ∀ i, 1 ≤ x i)
     (hmono : Monotone x)
     (hcard : #(Finset.univ.powerset.image (fun I : Finset (Fin u) ↦ ∑ i ∈ I, x i)) < 2 * u) :
-    ∀ (i : ℕ) (hi : i + 1 < u), x ⟨i + 1, hi⟩ ≤ ∑ j : Fin u with j.1 ≤ i, x j := fun i hi ↦ by
+    ∀ (i : ℕ) (hi : i + 1 < u), x ⟨i + 1, hi⟩ ≤ ∑ j : Fin u with j.val ≤ i, x j := fun i hi ↦ by
   set S := Finset.univ.powerset.image (fun I : Finset (Fin u) ↦ ∑ i ∈ I, x i)
-  have hsum_eq : ∑ j : Fin u with j.1 ≤ i, x j = prefixMax x (i + 1) :=
+  have hsum_eq : ∑ j : Fin u with j.val ≤ i, x j = prefixMax x (i + 1) :=
     Finset.sum_congr (by ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega)
       (fun _ _ ↦ rfl)
   rw [hsum_eq]; by_contra hlt; push Not at hlt
   set A := prefixSubsum x (i + 1)
   have hA_card : i + 2 ≤ #A := card_prefixSubsum_ge hpos (i + 1) hi.le
-  let J : ℕ → Finset (Fin u) := fun m ↦ Finset.univ.filter (fun j ↦ i + 1 ≤ j.1 ∧ j.1 < i + 1 + m)
+  let J : ℕ → Finset (Fin u) :=
+      fun m ↦ Finset.univ.filter (fun j ↦ i + 1 ≤ j.val ∧ j.val < i + 1 + m)
   let t : ℕ → ℕ := fun m ↦ ∑ j ∈ J m, x j
   have ht_step : ∀ m₁ m₂, m₁ < m₂ → m₂ < u - i → t m₁ + prefixMax x (i + 1) < t m₂ :=
     fun m₁ m₂ hm₁₂ hm₂ ↦ by
@@ -878,7 +928,7 @@ theorem lev_small_subset_sums {u : ℕ} (hu : 1 ≤ u) {x : Fin u → ℕ} (hpos
     (hmono : Monotone x)
     (hcard : #(Finset.univ.powerset.image (fun I : Finset (Fin u) ↦ ∑ i ∈ I, x i)) < 2 * u) :
     (∀ i : Fin u, x ⟨0, hu⟩ ∣ x i) ∧
-      ∀ (i : ℕ) (hi : i + 1 < u), x ⟨i + 1, hi⟩ ≤ ∑ j : Fin u with j.1 ≤ i, x j :=
+      ∀ (i : ℕ) (hi : i + 1 < u), x ⟨i + 1, hi⟩ ≤ ∑ j : Fin u with j.val ≤ i, x j :=
   ⟨lev_dvd_of_card_lt hu hpos hmono hcard, lev_le_prefix_sum_of_card_lt hpos hmono hcard⟩
 
 end Finset
@@ -890,7 +940,7 @@ namespace ZMod
 /-- Non-vacuity witness for `ZMod.savchevChen_yuan`: in `ZMod 7` (`l = 7 < 2 * 4`), the non-constant
 sequence `![2, 2, 4, 2]` is zero-sum-free and admits `a = 2` of additive order `7` with
 coefficients `x = ![1, 1, 2, 1]` summing to `5 < 7`. -/
-theorem savchevChen_yuan_witness_seven :
+private theorem savchevChen_yuan_witness_seven :
     (∀ I : Finset (Fin 4), I.Nonempty → ∑ i ∈ I, ![(2 : ZMod 7), 2, 4, 2] i ≠ 0) ∧
     ∃ (a : ZMod 7) (x : Fin 4 → ℕ),
       addOrderOf a = 7 ∧ (∀ i, 1 ≤ x i) ∧ ∑ i, x i < 7 ∧
@@ -910,8 +960,8 @@ theorem savchevChen_yuan_sharp_six :
   have hsum : x 0 + x 1 + x 2 < 6 := by simpa [Fin.sum_univ_three] using hx_sum
   have hx0 := hx_pos 0; have hx1 := hx_pos 1; have hx2 := hx_pos 2
   have hfin : ∃ (a : ZMod 6) (c₀ c₁ c₂ : Fin 3),
-      (c₀.1 + 1) + (c₁.1 + 1) + (c₂.1 + 1) < 6 ∧ (2 : ZMod 6) = (c₀.1 + 1) • a ∧
-      (2 : ZMod 6) = (c₁.1 + 1) • a ∧ (3 : ZMod 6) = (c₂.1 + 1) • a :=
+      (c₀.val + 1) + (c₁.val + 1) + (c₂.val + 1) < 6 ∧ (2 : ZMod 6) = (c₀.val + 1) • a ∧
+      (2 : ZMod 6) = (c₁.val + 1) • a ∧ (3 : ZMod 6) = (c₂.val + 1) • a :=
     ⟨a, ⟨x 0 - 1, by omega⟩, ⟨x 1 - 1, by omega⟩, ⟨x 2 - 1, by omega⟩, by dsimp; omega,
       by dsimp; rw [Nat.sub_add_cancel hx0]; exact hseq 0,
       by dsimp; rw [Nat.sub_add_cancel hx1]; exact hseq 1,
@@ -932,3 +982,5 @@ theorem lev_small_subset_sums_sharp_two :
   ⟨by decide, fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all, by decide, by decide⟩
 
 end Finset
+
+end

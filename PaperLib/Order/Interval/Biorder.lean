@@ -34,6 +34,11 @@ weak traces. All results are proved under standard Lean axioms.
   unconditional preorder and `Setoid` structures on traces, strict-weak-order properties under
   `Order.IsBiorder`, and the Doignon--Ducamp--Falmagne equivalence between the Ferrers condition
   and totality of the weak traces.
+
+## References
+
+* Asier Estevan Muguerza, *A new approach on distributed systems: orderings and
+  representability*, arXiv:2306.16888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

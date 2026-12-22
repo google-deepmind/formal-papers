@@ -56,7 +56,7 @@ private lemma exp_half_lt_two : Real.exp (1 / 2) < 2 := by
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   simpa using Real.log_lt_log (Real.exp_pos (1 / 2)) exp_half_lt_two
 private lemma exp_one_lt_four : Real.exp 1 < 4 := by
-  have h : Real.exp 1 = Real.exp (1 / 2) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+  have h : Real.exp 1 = Real.exp (1 / 2) ^ 2 := by rw [← exp_natCast_mul]; norm_num
   nlinarith [exp_half_lt_two, Real.exp_pos (1 / 2)]
 
 /-! ### 1. Complex Sparse Vectors, Restricted Isometry, and Row-Maximum Seminorms -/
@@ -294,10 +294,11 @@ theorem exists_internal_cover_of_external_half [Fintype m_idx] [Fintype n] (B : 
     Classical.choose (Finset.mem_filter.mp hz).2
   have hpick : ∀ z (hz : z ∈ C'), pick z hz ∈ A ∧ rowMaxSeminorm B (pick z hz - z) ≤ r :=
     fun z hz ↦ Classical.choose_spec (Finset.mem_filter.mp hz).2
-  refine ⟨C'.attach.image fun z ↦ pick z.1 z.2, fun y hy ↦ ?_,
+  refine ⟨C'.attach.image fun z ↦ pick z.val z.property, fun y hy ↦ ?_,
     Finset.card_image_le.trans (Finset.card_attach.trans_le (Finset.card_filter_le _ _)),
     fun x hx ↦ ?_⟩
-  · obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy); exact (hpick z.1 z.2).1
+  · obtain ⟨z, _, rfl⟩ :=
+      Finset.mem_image.mp (Finset.mem_coe.mp hy); exact (hpick z.val z.property).1
   · obtain ⟨z, hz_mem, hxz⟩ := hc x hx
     have hxz_r : rowMaxSeminorm B (x - z) ≤ r := hr_eq.symm ▸ hxz
     have hzC' : z ∈ C' := Finset.mem_filter.mpr ⟨hz_mem, ⟨x, hx, hxz_r⟩⟩
@@ -309,7 +310,7 @@ theorem exists_internal_cover_of_external_half [Fintype m_idx] [Fintype n] (B : 
     linarith [htri, hxz_r, (hpick z hzC').2, hr_eq]
 private noncomputable def toRealSubspace (T : Finset n) (x : n → ℂ) :
     EuclideanSpace ℝ (↥T × Bool) :=
-  WithLp.toLp 2 (fun p : ↥T × Bool ↦ if p.2 then (x p.1.1).im else (x p.1.1).re)
+  WithLp.toLp 2 (fun p : ↥T × Bool ↦ if p.2 then (x p.1.val).im else (x p.1.val).re)
 private noncomputable def ofRealSubspace [DecidableEq n] (T : Finset n)
     (u : EuclideanSpace ℝ (↥T × Bool)) : n → ℂ :=
   fun j ↦ if hj : j ∈ T then ⟨u.ofLp (⟨j, hj⟩, false), u.ofLp (⟨j, hj⟩, true)⟩ else 0
@@ -332,8 +333,8 @@ private lemma norm_ofRealSubspace [Fintype n] [DecidableEq n] (T : Finset n)
     (Finset.sum_subset (Finset.subset_univ T) fun j _ hj ↦ by simp [ofRealSubspace, hj]).symm
   rw [hsum_T, ← Finset.sum_coe_sort T, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun jt _ ↦ ?_
-  have hjt : ofRealSubspace T u jt.1 = ⟨u.ofLp (jt, false), u.ofLp (jt, true)⟩ := by
-    simp [ofRealSubspace, jt.2]
+  have hjt : ofRealSubspace T u jt.val = ⟨u.ofLp (jt, false), u.ofLp (jt, true)⟩ := by
+    simp [ofRealSubspace, jt.property]
   rw [Fintype.sum_bool, hjt, Complex.sq_norm, Complex.normSq_mk,
     Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]; ring
 private lemma nat_choose_le_pow (N k : ℕ) : Nat.choose N k ≤ N ^ k :=
@@ -623,7 +624,7 @@ private lemma exists_maurey_barycenter [Fintype m_idx] [Fintype n] [DecidableEq 
             Complex.real_smul, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
         rw [hlin_sum, hw_eq, hw_sum, one_mul, sub_self]
     have hc_eq : ⟨((k : ℝ)⁻¹) ^ 2, sq_nonneg _⟩ * (∑ _r : Fin k, c0) = c_k := by
-      refine Subtype.ext ?_
+      refine NNReal.eq ?_
       have hc0 : (c0 : ℝ) = 2 * K ^ 2 * (S' : ℝ) := by
         dsimp only [c0]; push_cast
         rw [show K * M - μp - (-K * M - μp) = 2 * (K * M) by ring,

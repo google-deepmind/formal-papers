@@ -61,6 +61,12 @@ separation witnesses:
   `Matrix.IsSingularMMatrix.isAlmostNonsingularMMatrix_of_isBlockIrreducible`.
 - `Matrix.exists_isP0Matrix_not_isPMatrix_not_isZMatrix_twoByTwo`,
   `Matrix.exists_not_isP0Matrix_diag_nonneg_twoByTwo`.
+
+## References
+
+* José J. Oliveira, Ana Sofia Teixeira, *Global attractivity criteria for a discrete-time
+  Hopfield neural network model with unbounded delays via singular M-matrices*, arXiv:2502.11016
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,7 +168,7 @@ theorem isP0Matrix_diagonal_iff [IsOrderedRing R] {d : ι → R} :
     (diagonal d).IsP0Matrix ↔ ∀ i, 0 ≤ d i := by
   refine ⟨fun h i ↦ by simpa using h.diag_nonneg i, fun hd s ↦ ?_⟩
   rw [principalMinor_def, det_submatrix_diagonal d Subtype.val_injective]
-  exact Finset.prod_nonneg fun i _ ↦ hd i.1
+  exact Finset.prod_nonneg fun i _ ↦ hd i.val
 
 /-- The identity matrix over an ordered commutative ring is a P₀-matrix. -/
 theorem isP0Matrix_one [IsOrderedRing R] : (1 : Matrix ι ι R).IsP0Matrix := by
@@ -196,7 +202,7 @@ theorem IsP0Matrix.add_diagonal [IsOrderedRing R] {A : Matrix ι ι R} (hA : A.I
   intro s
   rw [principalMinor_def]
   let As : Matrix s s R := A.submatrix Subtype.val Subtype.val
-  let ds : s → R := fun j ↦ d j.1
+  let ds : s → R := fun j ↦ d j.val
   have hAs : As.IsP0Matrix := hA.submatrix_injective Subtype.val_injective
   have hsub : (A + diagonal d).submatrix (Subtype.val : s → ι) Subtype.val =
       As + diagonal ds := by
@@ -206,7 +212,7 @@ theorem IsP0Matrix.add_diagonal [IsOrderedRing R] {A : Matrix ι ι R} (hA : A.I
     · simp [As, ds, hrc, Subtype.coe_ne_coe.mpr hrc]
   rw [hsub, det_add_diagonal]
   exact Finset.sum_nonneg fun t _ ↦
-    mul_nonneg (Finset.prod_nonneg fun j _ ↦ hd j.1) (hAs.principalMinor_nonneg tᶜ)
+    mul_nonneg (Finset.prod_nonneg fun j _ ↦ hd j.val) (hAs.principalMinor_nonneg tᶜ)
 
 /-- Adding a strictly positive diagonal matrix to a P₀-matrix over a strictly ordered commutative
 ring yields a P-matrix. -/
@@ -215,7 +221,7 @@ theorem IsP0Matrix.add_diagonal_isPMatrix [IsStrictOrderedRing R] {A : Matrix ι
   intro s _
   rw [principalMinor_def]
   let As : Matrix s s R := A.submatrix Subtype.val Subtype.val
-  let ds : s → R := fun j ↦ d j.1
+  let ds : s → R := fun j ↦ d j.val
   have hAs : As.IsP0Matrix := hA.submatrix_injective Subtype.val_injective
   have hsub : (A + diagonal d).submatrix (Subtype.val : s → ι) Subtype.val =
       As + diagonal ds := by
@@ -225,11 +231,11 @@ theorem IsP0Matrix.add_diagonal_isPMatrix [IsStrictOrderedRing R] {A : Matrix ι
     · simp [As, ds, hrc, Subtype.coe_ne_coe.mpr hrc]
   rw [hsub, det_add_diagonal]
   have hnonneg : ∀ t : Finset s, 0 ≤ (∏ j ∈ t, ds j) * As.principalMinor tᶜ := fun t ↦
-    mul_nonneg (Finset.prod_nonneg fun j _ ↦ (hd j.1).le) (hAs.principalMinor_nonneg tᶜ)
+    mul_nonneg (Finset.prod_nonneg fun j _ ↦ (hd j.val).le) (hAs.principalMinor_nonneg tᶜ)
   have hpos : 0 < (∏ j ∈ (Finset.univ : Finset s), ds j) *
       As.principalMinor (Finset.univ : Finset s)ᶜ := by
     rw [Finset.compl_univ, principalMinor_empty, mul_one]
-    exact Finset.prod_pos fun j _ ↦ hd j.1
+    exact Finset.prod_pos fun j _ ↦ hd j.val
   exact Finset.sum_pos' (fun t _ ↦ hnonneg t) ⟨Finset.univ, Finset.mem_univ _, hpos⟩
 
 end Closure
@@ -276,15 +282,15 @@ theorem IsP0Matrix.exists_ne_zero_and_mul_mulVec_nonneg {A : Matrix ι ι ℝ} (
   have hs : s.Nonempty := by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-  let y : s → ℝ := fun j ↦ x j.1
+  let y : s → ℝ := fun j ↦ x j.val
   let B : Matrix s s ℝ := A.submatrix Subtype.val Subtype.val
   have hy : y ≠ 0 := by
     obtain ⟨i, hi⟩ := hs
     intro h0
     exact (Finset.mem_filter.mp hi).2 (congrFun h0 ⟨i, hi⟩)
-  have hBy : ∀ j : s, (B *ᵥ y) j = (A *ᵥ x) j.1 := fun j ↦ by
+  have hBy : ∀ j : s, (B *ᵥ y) j = (A *ᵥ x) j.val := fun j ↦ by
     simp only [mulVec, dotProduct, B, y, submatrix_apply]
-    rw [Finset.sum_coe_sort s (fun k ↦ A j.1 k * x k)]
+    rw [Finset.sum_coe_sort s (fun k ↦ A j.val k * x k)]
     exact Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by
       have hxk : x k = 0 := by
         by_contra hne
@@ -292,14 +298,14 @@ theorem IsP0Matrix.exists_ne_zero_and_mul_mulVec_nonneg {A : Matrix ι ι ℝ} (
       simp [hxk]
   let d : s → ℝ := fun j ↦ -(B *ᵥ y) j / y j
   have hd : ∀ j : s, 0 < d j := fun j ↦ by
-    have hyj : y j ≠ 0 := (Finset.mem_filter.mp j.2).2
-    have hlt : y j * (B *ᵥ y) j < 0 := by rw [hBy j]; exact hno j.1 hyj
+    have hyj : y j ≠ 0 := (Finset.mem_filter.mp j.property).2
+    have hlt : y j * (B *ᵥ y) j < 0 := by rw [hBy j]; exact hno j.val hyj
     have hd_eq : d j = -(y j * (B *ᵥ y) j) / (y j * y j) := by simp only [d]; field_simp [hyj]
     rw [hd_eq]
     exact div_pos (neg_pos.mpr hlt) (mul_self_pos.mpr hyj)
   have hmul_zero : (B + diagonal d) *ᵥ y = 0 := by
     ext j
-    have hyj : y j ≠ 0 := (Finset.mem_filter.mp j.2).2
+    have hyj : y j ≠ 0 := (Finset.mem_filter.mp j.property).2
     simp only [add_mulVec, mulVec_diagonal, Pi.add_apply, Pi.zero_apply, d]
     rw [div_mul_cancel₀ _ hyj, add_neg_cancel]
   have hBadd : (B + diagonal d).IsPMatrix :=

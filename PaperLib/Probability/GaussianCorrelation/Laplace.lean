@@ -2,7 +2,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 /-!
 # Multi-Variable Laplace Transform Uniqueness and Squared-Gaussian Transforms
@@ -30,6 +32,11 @@ proof of the Gaussian correlation inequality:
   $[0, \infty)^\iota$.
 - `ProbabilityTheory.laplace_half_sq_multivariateGaussian`: Laplace transform of
   $(x_i^2 / 2)_{i \in \iota}$ under `multivariateGaussian 0 S`.
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +78,7 @@ private lemma submonoid_closure_monomialMap_subset (ι : Type*) [Fintype ι] :
   · rintro _ _ _ _ ⟨k₁, rfl⟩ ⟨k₂, rfl⟩
     refine ⟨k₁ + k₂, ?_⟩
     ext y
-    simp only [monomialMap, ContinuousMap.coe_mk, ContinuousMap.mul_apply, Pi.add_apply, pow_add,
+    simp only [monomialMap, ContinuousMap.coe_mk, mul_apply, Pi.add_apply, pow_add,
       Finset.prod_mul_distrib]
 
 private lemma separatesPoints_expMonomialSubalgebra (ι : Type*) [Fintype ι] :
@@ -114,14 +121,14 @@ private lemma eq_of_integral_prod_pow_unitInterval {ι : Type*} [Fintype ι]
       exact hmom k
     · simp
     · intro g₁ g₂ _ _ ih₁ ih₂
-      simp only [ContinuousMap.add_apply]
+      simp only [add_apply]
       rw [integral_add (integrable_continuousMap_compact ν₁ g₁)
           (integrable_continuousMap_compact ν₁ g₂),
         integral_add (integrable_continuousMap_compact ν₂ g₁)
           (integrable_continuousMap_compact ν₂ g₂),
         ih₁, ih₂]
     · intro c g₀ _ ih
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_const_mul, ih]
+      simp only [smul_apply, smul_eq_mul, integral_const_mul, ih]
   apply ext_of_forall_integral_eq_of_IsFiniteMeasure
   intro f
   by_contra hne
@@ -204,7 +211,7 @@ theorem eq_of_laplace_nonneg_orthant {ι : Type*} [Fintype ι]
       refine integral_congr_ae ?_
       filter_upwards [hsupp] with u hu
       simp only [expCubeMap, max_eq_left (hu _)]
-      simp_rw [← Real.exp_nat_mul, ← Real.exp_sum, mul_neg, Finset.sum_neg_distrib]
+      simp_rw [← Real.exp_natCast_mul, ← Real.exp_sum, mul_neg, Finset.sum_neg_distrib]
     rw [hcongr μ₁ hsupp₁, hcongr μ₂ hsupp₂]
     exact hlap (fun i ↦ (k i : ℝ)) fun i ↦ Nat.cast_nonneg _
   ext B hB
@@ -216,7 +223,7 @@ theorem eq_of_laplace_nonneg_orthant {ι : Type*} [Fintype ι]
   let invMap : (ι → unitInterval) → (ι → ℝ) := fun y i ↦ - Real.log (y i : ℝ)
   have hinv_meas : Measurable invMap :=
     measurable_pi_iff.mpr fun i ↦
-      (Real.measurable_log.comp (measurable_subtype_coe.comp (measurable_pi_apply i))).neg
+      (Real.measurable_log.comp (measurable_subtypeVal.comp (measurable_pi_apply i))).neg
   let Cset : Set (ι → unitInterval) :=
     {y | ∀ i, (0 : ℝ) < (y i : ℝ)} ∩ invMap ⁻¹' (B ∩ Orth)
   have hCset_meas : MeasurableSet Cset := by
@@ -225,7 +232,7 @@ theorem eq_of_laplace_nonneg_orthant {ι : Type*} [Fintype ι]
         ⋂ i, {y : ι → unitInterval | (0 : ℝ) < (y i : ℝ)} := by ext y; simp
     rw [this]
     exact MeasurableSet.iInter fun i ↦
-      measurableSet_lt measurable_const (measurable_subtype_coe.comp (measurable_pi_apply i))
+      measurableSet_lt measurable_const (measurable_subtypeVal.comp (measurable_pi_apply i))
   have hpre : ∀ u ∈ Orth, (expCubeMap ι u ∈ Cset ↔ u ∈ B) := by
     intro u hu
     simp only [Cset, mem_inter_iff, mem_ofPred_eq, mem_preimage, invMap, expCubeMap,
@@ -288,7 +295,7 @@ theorem laplace_half_sq_multivariateGaussian {ι : Type*} [Fintype ι] [Decidabl
     simp only [Θ, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have happly : ((Matrix.diagonal lam).toEuclideanLin x).ofLp i = lam i * x.ofLp i := by
-      rw [Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+      rw [Matrix.ofLp_toLpLin, Matrix.mulVec_diagonal]
     rw [happly]
     ring
   rw [hquad, Finset.mul_sum, ← Finset.sum_neg_distrib]

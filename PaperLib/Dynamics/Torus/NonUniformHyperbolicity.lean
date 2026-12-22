@@ -59,6 +59,8 @@ hyperbolicity.
   (DOI: `10.1017/cbo9781107326026`, ISBN `978-0-521-83258-8`).
 - M. Viana (2014), *Lectures on Lyapunov Exponents*, Cambridge University Press
   (DOI: `10.1017/cbo9781139976602`).
+* Victor Janeiro, *Existence of robust non-uniformly hyperbolic endomorphism in homotopy
+  classes*, arXiv:2301.02180 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +140,7 @@ private lemma contMDiff_matrixEndomorphism_fin_two (A : Matrix (Fin 2) (Fin 2) �
 
 private lemma matrix_toLin_fin_two_bijective {M Minv : Matrix (Fin 2) (Fin 2) ℝ}
     (hL : Minv * M = 1) (hR : M * Minv = 1) :
-    Function.Bijective (Matrix.toLin' M) := by
+    Function.Bijective (Matrix.mulVecLin M) := by
   refine ⟨fun u v huv ↦ ?_, fun w ↦ ⟨Minv *ᵥ w, ?_⟩⟩
   · have h1 : M *ᵥ u = M *ᵥ v := huv
     calc u = (1 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ u := (Matrix.one_mulVec u).symm
@@ -155,9 +157,9 @@ private lemma mfderiv_matrixEndomorphism_fin_two (A : Matrix (Fin 2) (Fin 2) ℤ
     (x : UnitAddTorus (Fin 2)) :
     mfderiv (Manifold.unitTorusModel (Fin 2)) (Manifold.unitTorusModel (Fin 2))
       (_root_.UnitAddTorus.matrixEndomorphism A) x =
-      LinearMap.toContinuousLinearMap (Matrix.toLin' (A.map (Int.castRingHom ℝ))) := by
+      LinearMap.toContinuousLinearMap (Matrix.mulVecLin (A.map (Int.castRingHom ℝ))) := by
   let L : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) :=
-    LinearMap.toContinuousLinearMap (Matrix.toLin' (A.map (Int.castRingHom ℝ)))
+    LinearMap.toContinuousLinearMap (Matrix.mulVecLin (A.map (Int.castRingHom ℝ)))
   obtain ⟨z, rfl⟩ := TauCeti.UnitAddTorus.surjective_coe x
   have hcomp :
       (_root_.UnitAddTorus.matrixEndomorphism A :
@@ -165,16 +167,16 @@ private lemma mfderiv_matrixEndomorphism_fin_two (A : Matrix (Fin 2) (Fin 2) ℤ
         torusMk ∘ L := by
     funext u
     simp only [Function.comp_apply, torusMk_def, matrixEndomorphism_coe, L,
-      LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+      LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
   have hcov : HasMFDerivAt 𝓘(ℝ, Fin 2 → ℝ) (Manifold.unitTorusModel (Fin 2)) torusMk z
       (ContinuousLinearMap.id ℝ (Fin 2 → ℝ)) :=
-    AddCircle.hasMFDerivAt_coe_pi (1 : ℝ) z
+    AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ (1 : ℝ)) z
   have hlift : HasMFDerivAt 𝓘(ℝ, Fin 2 → ℝ) (Manifold.unitTorusModel (Fin 2))
       ((_root_.UnitAddTorus.matrixEndomorphism A :
         UnitAddTorus (Fin 2) → UnitAddTorus (Fin 2)) ∘ torusMk) z L := by
     rw [hcomp]
-    exact ((AddCircle.hasMFDerivAt_coe_pi (1 : ℝ) (L z)).comp z L.hasMFDerivAt).congr_mfderiv
-      (ContinuousLinearMap.id_comp L)
+    exact ((AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ (1 : ℝ)) (L z)).comp z
+      L.hasMFDerivAt).congr_mfderiv (ContinuousLinearMap.id_comp L)
   have hmd := (contMDiff_matrixEndomorphism_fin_two A 1).mdifferentiable one_ne_zero (torusMk z)
   have hc := mfderiv_comp z hmd hcov.mdifferentiableAt
   rw [hlift.mfderiv, hcov.mfderiv] at hc
@@ -190,7 +192,7 @@ theorem isConservativeCoveringEndo_matrixEndomorphism (r : WithTop ℕ∞)
   let Aℝ : Matrix (Fin 2) (Fin 2) ℝ := A.map (Int.castRingHom ℝ)
   let AInv : Matrix (Fin 2) (Fin 2) ℝ := (Aℝ.det)⁻¹ • Aℝ.adjugate
   let L : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) :=
-    LinearMap.toContinuousLinearMap (Matrix.toLin' Aℝ)
+    LinearMap.toContinuousLinearMap (Matrix.mulVecLin Aℝ)
   have hdet_ne : Aℝ.det ≠ 0 := by
     have hdet_eq : Aℝ.det = (A.det : ℝ) := by
       dsimp [Aℝ]
@@ -210,7 +212,7 @@ theorem isConservativeCoveringEndo_matrixEndomorphism (r : WithTop ℕ∞)
   · rw [mfderiv_matrixEndomorphism_fin_two]
     exact matrix_toLin_fin_two_bijective hmulL hmulR
   · simp only [torusMk_def, matrixEndomorphism_coe, L, Aℝ,
-      LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+      LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
   · change Aℝ *ᵥ (z + fun i ↦ (m i : ℝ)) =
       Aℝ *ᵥ z + (A.map (Int.cast : ℤ → ℝ)) *ᵥ (fun i ↦ (m i : ℝ))
     rw [Matrix.mulVec_add]

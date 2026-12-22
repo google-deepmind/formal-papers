@@ -76,6 +76,8 @@ $\mathbb{R}$, handling arbitrary finite index types `n` and `m` (including empty
   DOI: `10.1201/9781003067450`.
 - R. A. Horn, C. R. Johnson, *Matrix Analysis*, Cambridge University Press, 2012,
   DOI: `10.1017/cbo9781139020411`.
+* Abhijeet, Suman Chakravorty, *A Sequential Quadratic Programming Perspective on Optimal
+  Control*, arXiv:2510.03475 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

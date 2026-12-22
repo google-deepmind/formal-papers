@@ -20,6 +20,11 @@ $L^2(\mathbb{R}, \mathbb{C})$ without extra decay or regularity assumptions on t
   `mem_gaborFrameSet_le_one`.
 - Witnesses (`Gabor`): `not_isGaborFrame_indicator_Ico_three_halves_one`,
   `not_isGaborFrame_indicator_Ico_sqrt_two_one`, `isGaborFrame_indicator_Ico_critical_witness`.
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, *Gabor frames for functions supported on a semi-axis*,
+  arXiv:2505.14207 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -180,9 +185,9 @@ private lemma tsum_setIntegral_Ico_of_isParsevalFrame_one {w₀ : Lp ℂ 2 (volu
     intro k
     let w_tr : ℝ → ℂ := fun x ↦ star ((translateLp (a * k) w₀ : ℝ → ℂ) x)
     have hinner : ∀ m : ℤ,
-        ⟪gaborSystemLp w₀ a 1 (k, m), unitIcoLp n⟫_ℂ = fourierCoeffOn hn_lt w_tr m := by
+        ⟪gaborSystemLp w₀ a 1 (k, m), unitIcoLp n⟫_ℂ = AddCircle.fourierCoeffOn hn_lt w_tr m := by
       intro m
-      rw [gaborSystemLp_apply, one_mul, L2.inner_def, fourierCoeffOn_eq_integral]
+      rw [gaborSystemLp_apply, one_mul, L2.inner_def, AddCircle.fourierCoeffOn_eq_integral]
       simp only [show ((n : ℝ) + 1) - (n : ℝ) = 1 by ring, one_div_one, one_smul]
       rw [intervalIntegral.integral_of_le hn_lt.le,
         ← Measure.restrict_congr_set Ico_ae_eq_Ioc, ← integral_indicator measurableSet_Ico]
@@ -198,7 +203,7 @@ private lemma tsum_setIntegral_Ico_of_isParsevalFrame_one {w₀ : Lp ℂ 2 (volu
       · rw [one_mul, timeFreqShiftLp_apply, hm, modulateFun_apply, smul_eq_mul, map_mul,
           show w_tr x = starRingEnd ℂ ((translateLp (a * k) w₀ : ℝ → ℂ) x) from rfl]
         congr 1
-        rw [← Complex.exp_conj, fourier_coe_apply]
+        rw [← Complex.exp_conj, AddCircle.fourier_coe_apply]
         congr 1
         simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, Int.cast_neg]
         push_cast; simp
@@ -208,7 +213,7 @@ private lemma tsum_setIntegral_Ico_of_isParsevalFrame_one {w₀ : Lp ℂ 2 (volu
         (continuous_star.comp_aestronglyMeasurable
           ((Lp.aestronglyMeasurable _).restrict))
         (.of_forall fun x ↦ by simp [w_tr])
-    have hP := hasSum_sq_fourierCoeffOn hn_lt hw_mem
+    have hP := AddCircle.hasSum_sq_fourierCoeffOn hn_lt hw_mem
     simp only [show ((n : ℝ) + 1) - (n : ℝ) = 1 by ring, inv_one, one_smul] at hP
     rw [intervalIntegral.integral_of_le hn_lt.le,
       ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP

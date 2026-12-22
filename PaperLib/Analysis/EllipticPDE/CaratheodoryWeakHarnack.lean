@@ -51,6 +51,11 @@ $p$-elliptic inequalities across the full range $1 < p < \infty$:
 * `EllipticPDE.exists_caratheodory_weakHarnack_witness`
 * `EllipticPDE.not_caratheodory_weakHarnack_without_nonneg_rhs`
 * `EllipticPDE.not_caratheodory_weakHarnack_without_lower_bound`
+
+## References
+
+* A. A. Kon'kov, A. E. Shishkov, *On global solutions of quasilinear second-order elliptic
+  inequalities*, arXiv:2401.07095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

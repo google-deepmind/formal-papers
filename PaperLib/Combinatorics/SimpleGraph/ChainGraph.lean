@@ -373,7 +373,7 @@ theorem IsChainGraph.eq_of_connectedComponent_nontrivial (hG : G.IsChainGraph)
 
 /-- Restricting any graph `G` to its support `G.support` eliminates all isolated vertices. -/
 theorem not_isIsolated_induce_support (x : G.support) : ¬ (G.induce G.support).IsIsolated x :=
-  let ⟨y, hxy⟩ := G.mem_support.mp x.2; fun hiso ↦ hiso ⟨y, hxy.right_mem_support⟩ hxy
+  let ⟨y, hxy⟩ := G.mem_support.mp x.property; fun hiso ↦ hiso ⟨y, hxy.right_mem_support⟩ hxy
 
 /-- Deleting all isolated vertices from a chain graph `G` yields a preconnected chain graph. -/
 theorem IsChainGraph.preconnected_induce_support (hG : G.IsChainGraph) :
@@ -389,14 +389,15 @@ theorem IsChainGraph.preconnected_induce_support (hG : G.IsChainGraph) :
         have hstep : (G.induce G.support).Reachable ⟨a, ha⟩ ⟨c, hc⟩ := Adj.reachable hac
         by_cases hcb : c = b; exacts [hcb ▸ hstep, hstep.trans (ih hc hb hcb)]
     obtain ⟨p⟩ := hG.reachable_of_not_isIsolated
-      (G.mem_support_iff_not_isIsolated.mp x.2) (G.mem_support_iff_not_isIsolated.mp y.2)
-    exact liftWalk p x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)
+      (G.mem_support_iff_not_isIsolated.mp x.property)
+          (G.mem_support_iff_not_isIsolated.mp y.property)
+    exact liftWalk p x.property y.property (Subtype.coe_ne_coe.mpr hxy)
 
 /-- Deleting isolated vertices from a chain graph `G ≠ ⊥` yields a connected chain graph. -/
 theorem IsChainGraph.connected_induce_support (hG : G.IsChainGraph) (hne : G ≠ ⊥) :
     (G.induce G.support).Connected :=
   have : Nonempty G.support :=
-    (Set.nonempty_iff_ne_empty.mpr (mt G.support_eq_bot_iff.mp hne)).to_subtype
+    (Set.ne_empty_iff_nonempty.mp (mt G.support_eq_bot_iff.mp hne)).to_subtype
   ⟨hG.preconnected_induce_support⟩
 
 /-- Every nonempty chain graph with no isolated vertices is connected. -/
@@ -767,19 +768,21 @@ theorem IsChainGraph.exists_iso_doubleNestedGraph {V : Type*} [Finite V] [Nonemp
     (Fintype.equivFinOfCardEq (Fintype.card_coe (Ucell i))).symm
   let eW (j : Fin h) : Fin (t j) ≃ Wcell j :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe (Wcell j))).symm
-  let toV : DoubleNestedVert s t → V | .inl ⟨i, a⟩ => (eU i a).1 | .inr ⟨j, b⟩ => (eW j b).1
+  let toV : DoubleNestedVert s t → V | .inl ⟨i, a⟩ => (eU i a).val | .inr ⟨j, b⟩ => (eW j b).val
   have hbij : Function.Bijective toV := by
     refine ⟨?_, fun v ↦ ?_⟩
     · rintro (⟨i₁, a₁⟩ | ⟨j₁, b₁⟩) (⟨i₂, a₂⟩ | ⟨j₂, b₂⟩) heq <;> dsimp only [toV] at heq
-      · have hi : i₁ = i₂ := hd_anti.injective ((Finset.mem_filter.mp (eU i₁ a₁).2).2.symm.trans
-          (heq ▸ (Finset.mem_filter.mp (eU i₂ a₂).2).2))
+      · have hi : i₁ = i₂ :=
+          hd_anti.injective ((Finset.mem_filter.mp (eU i₁ a₁).property).2.symm.trans
+          (heq ▸ (Finset.mem_filter.mp (eU i₂ a₂).property).2))
         subst hi; congr; exact (eU i₁).injective (Subtype.ext heq)
-      · exact absurd (heq ▸ hWcell_sub j₂ (eW j₂ b₂).2) (Set.disjoint_left.mp hUW.disjoint
-          (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₁ a₁).2).1))
-      · exact absurd (heq ▸ Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₂ a₂).2).1)
-          (Set.disjoint_right.mp hUW.disjoint (hWcell_sub j₁ (eW j₁ b₁).2))
-      · obtain ⟨_, _, huniq⟩ := hW_part _ (hWcell_sub j₁ (eW j₁ b₁).2)
-        have hj : j₁ = j₂ := (huniq j₁ (eW j₁ b₁).2).trans (huniq j₂ (heq ▸ (eW j₂ b₂).2)).symm
+      · exact absurd (heq ▸ hWcell_sub j₂ (eW j₂ b₂).property) (Set.disjoint_left.mp hUW.disjoint
+          (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₁ a₁).property).1))
+      · exact absurd (heq ▸ Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₂ a₂).property).1)
+          (Set.disjoint_right.mp hUW.disjoint (hWcell_sub j₁ (eW j₁ b₁).property))
+      · obtain ⟨_, _, huniq⟩ := hW_part _ (hWcell_sub j₁ (eW j₁ b₁).property)
+        have hj : j₁ = j₂ :=
+            (huniq j₁ (eW j₁ b₁).property).trans (huniq j₂ (heq ▸ (eW j₂ b₂).property)).symm
         subst hj; congr; exact (eW j₁).injective (Subtype.ext heq)
     · rcases Set.eq_univ_iff_forall.mp hUW.union_eq_univ v with hvU | hvW
       · obtain ⟨i, hvi⟩ := mem_D_idx hvU; exact ⟨.inl ⟨i, (eU i).symm ⟨v, hvi⟩⟩, by simp [toV]⟩
@@ -791,13 +794,13 @@ theorem IsChainGraph.exists_iso_doubleNestedGraph {V : Type*} [Finite V] [Nonemp
   rcases x with ⟨i₁, a₁⟩ | ⟨j₁, b₁⟩ <;> rcases y with ⟨i₂, a₂⟩ | ⟨j₂, b₂⟩
   · simp only [eqv, Equiv.ofBijective_apply, toV, not_doubleNestedGraph_adj_inl_inl, iff_false]
     exact fun hadj ↦ Set.disjoint_left.mp hUW.disjoint
-      (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₂ a₂).2).1)
-      (hUW.1.mem_of_mem_adj (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₁ a₁).2).1) hadj)
-  · exact hWcell_adj i₁ j₂ (eU i₁ a₁).2 (eW j₂ b₂).2
-  · exact (G.adj_comm _ _).trans (hWcell_adj i₂ j₁ (eU i₂ a₂).2 (eW j₁ b₁).2)
+      (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₂ a₂).property).1)
+      (hUW.1.mem_of_mem_adj (Set.mem_toFinset.mp (Finset.mem_filter.mp (eU i₁ a₁).property).1) hadj)
+  · exact hWcell_adj i₁ j₂ (eU i₁ a₁).property (eW j₂ b₂).property
+  · exact (G.adj_comm _ _).trans (hWcell_adj i₂ j₁ (eU i₂ a₂).property (eW j₁ b₁).property)
   · simp only [eqv, Equiv.ofBijective_apply, toV, not_doubleNestedGraph_adj_inr_inr, iff_false]
-    exact fun hadj ↦ Set.disjoint_right.mp hUW.disjoint (hWcell_sub j₁ (eW j₁ b₁).2)
-      (hUW.1.mem_of_mem_adj' (hWcell_sub j₂ (eW j₂ b₂).2) hadj)
+    exact fun hadj ↦ Set.disjoint_right.mp hUW.disjoint (hWcell_sub j₁ (eW j₁ b₁).property)
+      (hUW.1.mem_of_mem_adj' (hWcell_sub j₂ (eW j₂ b₂).property) hadj)
 
 /-- Canonical decomposition of `G` into `G.induce G.support` and `⊥` on `{v // G.IsIsolated v}`. -/
 noncomputable def isoSupportSumBot {V : Type*} (G : SimpleGraph V) :
@@ -846,7 +849,7 @@ theorem IsChainGraph.eq_bot_or_exists_iso_doubleNestedGraph_sum_bot {V : Type*} 
     exact ⟨({ toEquiv := eqvAll, map_rel_iff' := by simp } : (⊥ : SimpleGraph V) ≃g _).trans eBot⟩
   · right
     have : Nonempty G.support :=
-      (Set.nonempty_iff_ne_empty.mpr (mt G.support_eq_bot_iff.mp hbot)).to_subtype
+      (Set.ne_empty_iff_nonempty.mp (mt G.support_eq_bot_iff.mp hbot)).to_subtype
     obtain ⟨h, hh, s, t, hs, ht, ⟨eDNG⟩⟩ :=
       (hG.induce G.support).exists_iso_doubleNestedGraph not_isIsolated_induce_support
     exact ⟨hbot, h, hh, s, t, hs, ht, ⟨(isoSupportSumBot G).trans (Iso.sumCongr eDNG eBot)⟩⟩

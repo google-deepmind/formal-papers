@@ -56,6 +56,12 @@ bounds for the Jordan exponential:
 * `JordanBanach.hasDerivAt_exp_smul`, `JordanBanach.hasDerivAt_exp_comp_zero`,
   `JordanBanach.norm_exp_mul_exp_sub_one_sub_le`, `JordanBanach.norm_exp_mul_exp_sub_exp_add_le`,
   `JordanBanach.hasDerivAt_quadOp_exp_half_zero`, `JordanBanach.norm_quadOp_exp_half_sub_one_sub_le`
+
+## References
+
+* Sarah Chehade, Shuzhou Wang, Zhenhua Wang, *Suzuki Type Estimates for Exponentiated Sums and
+  Generalized Lie-Trotter Formulas in JB-Algebras*, arXiv:2306.13168 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

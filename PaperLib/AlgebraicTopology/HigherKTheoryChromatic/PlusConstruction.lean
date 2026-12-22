@@ -6,7 +6,10 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension
 
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Perfect Radicals, Hypoabelian Quotients, and Quillen's Plus-Construction Algebra
@@ -49,6 +52,12 @@ witnesses on `S₅`, `A₅`, `Multiplicative ℤ`, `GL_∞(R)`, and `K₁(R)`.
   `Group.isHypoabelian_multiplicative_int`, `Group.not_isPerfect_multiplicative_int`,
   `TauCeti.StableGeneralLinearGroup.instNontrivialPerfectRadical`,
   `TauCeti.AlgebraicK1.isHypoabelian`
+
+## References
+
+* Elena Caviglia, Luca Mesiti, Tim Van der Linden, *A two-categorical Snake Lemma*,
+  arXiv:2609.06428 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2609.06428): https://github.com/tvdlinde/snake-lean.
 -/
 
 public section
@@ -783,12 +792,12 @@ noncomputable def kerToElementarySubgroupMulEquivK2 (R : Type*) [Ring R] :
 /-- Coercion of `kerToElementarySubgroupMulEquivK2 R` into `St(R)` is the identity. -/
 @[simp, grind =] theorem coe_kerToElementarySubgroupMulEquivK2_apply (R : Type*) [Ring R]
     (x : (toElementarySubgroup R).ker) :
-    (kerToElementarySubgroupMulEquivK2 R x : SteinbergGroup R) = x.1 := (rfl)
+    (kerToElementarySubgroupMulEquivK2 R x : SteinbergGroup R) = x.val := (rfl)
 
 /-- Coercion of `(kerToElementarySubgroupMulEquivK2 R).symm` into `St(R)` is the identity. -/
 @[simp, grind =] theorem coe_kerToElementarySubgroupMulEquivK2_symm_apply (R : Type*) [Ring R]
     (x : AlgebraicK2 R) :
-    ((kerToElementarySubgroupMulEquivK2 R).symm x : SteinbergGroup R) = x.1 := (rfl)
+    ((kerToElementarySubgroupMulEquivK2 R).symm x : SteinbergGroup R) = x.val := (rfl)
 
 /-- Canonical quotient isomorphism `St(R) ⧸ ker(ϕ_R) ≃* E_∞(R)` induced by `toElementarySubgroup R`.
 -/

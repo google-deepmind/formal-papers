@@ -70,6 +70,8 @@ All results are proved under standard Lean axioms.
   DOI: 10.1007/bfb0120891.
 * Julián Mestre, *Greedy in Approximation Algorithms*, in ESA 2006, Lecture Notes in Computer
   Science 4168, Springer, 2006, 528–539, DOI: 10.1007/11841036_48.
+* Christopher Harshaw, Ehsan Kazemi, Moran Feldman, Amin Karbasi, *The Power of Subsampling in
+  Submodular Maximization*, arXiv:2104.02772 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +148,7 @@ theorem exists_not_isIndependenceSystem [Nontrivial E] :
   · have ha : {a} ∈ ({∅, {a, b}} : Set (Finset E)) :=
       h.hereditary (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self a {b})) (Or.inr rfl)
     rcases ha with h1 | h2
-    · exact Finset.singleton_ne_empty a h1
+    · exact (Finset.singleton_nonempty a).ne_empty h1
     · have hb : b ∈ ({a} : Finset E) := h2 ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b)
       exact hab (Finset.mem_singleton.mp hb).symm
 

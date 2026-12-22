@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Fractional-Logarithmic Laplacian Symbol, Radial Integrals, and Dirichlet Spectral Theory
-
 On a finite-dimensional real inner product space $E$ of dimension $d = \dim_{\mathbb{R}} E \ge 1$
 and order $s > 0$, this module develops the Fourier multiplier symbol
 $$m_{s,\ln}(\xi) = \lVert\xi\rVert^{2s} \ln(\lVert\xi\rVert^2)$$
@@ -55,7 +54,11 @@ of the fractional-logarithmic Laplacian $(-\Delta)^{s+\ln}$, together with:
   `IsFracLogDirichletSpectrum.planeWave_proj_energy`,
   `IsFracLogDirichletSpectrum.planeWave_rayleighRitz`: Dirichlet spectrum predicate, eigenvalue
   energy identities, Rayleigh–Ritz bounds, and plane-wave spectral projection identities.
--/
+
+## References
+
+* Maha Daoud, Hichem Hajaiej, *Lower and Upper Bounds for Sums of Eigenvalues of the
+  Fractional-Logarithmic Laplacian*, arXiv:2603.14250 (2026) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -732,7 +735,7 @@ theorem bochnerPlancherel_mul_exp_neg_inner {w : E → ℂ} (hw : MemLp w 2 volu
       (isClosed_eq ((Lp.bochnerPlancherelEquiv E ℂ).continuous.comp hM_cont)
         (hT_cont.comp (Lp.bochnerPlancherelEquiv E ℂ).continuous)) fun φ ↦ ?_
     have hφ₁ : Integrable (φ : E → ℂ) volume := φ.integrable
-    have hφ₂ : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 volume
+    have hφ₂ : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 (by norm_num) volume
     let ψ : E → ℂ := fun x ↦ (φ : E → ℂ) x * Complex.exp (-(⟪x, z⟫_ℝ : ℂ) * Complex.I)
     have hψ₁ : Integrable ψ volume := hφ₁.mono
       (hφ₁.aestronglyMeasurable.mul (show Continuous fun x : E ↦
@@ -741,7 +744,7 @@ theorem bochnerPlancherel_mul_exp_neg_inner {w : E → ℂ} (hw : MemLp w 2 volu
     have hψ₂ : MemLp ψ 2 volume := memLp_mul_exp_neg_inner hφ₂ z
     apply Lp.ext_iff.mpr
     rw [show (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ) = hφ₂.toLp (φ : E → ℂ) from
-        Lp.ext_iff.mpr ((φ.coeFn_toLp 2 volume).trans hφ₂.coeFn_toLp.symm),
+        Lp.ext_iff.mpr ((φ.coeFn_toLp (p := 2) (by norm_num) volume).trans hφ₂.coeFn_toLp.symm),
       show M (hφ₂.toLp (φ : E → ℂ)) = hψ₂.toLp ψ from Lp.ext_iff.mpr <| by
         filter_upwards [(memLp_mul_exp_neg_inner (Lp.memLp (hφ₂.toLp (φ : E → ℂ))) z).coeFn_toLp,
           hφ₂.coeFn_toLp, hψ₂.coeFn_toLp] with x h1 h2 h3; rw [h1, h2, h3]]

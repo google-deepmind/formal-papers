@@ -45,6 +45,11 @@ ground-set cardinality function $t(n, w, r)$:
   `Finset.one_le_coverFreeLength`, `Finset.two_mul_le_two_pow_coverFreeLength_two_zero`,
   `Finset.coverFreeLength_two_two_zero`, `Finset.exists_isGenCoverFree_fin_four`,
   `Finset.exists_isGenCoverFree_two_one_fin_three`, `Finset.exists_not_isGenCoverFree_fin_four`.
+
+## References
+
+* Lukas Michel, Alex Scott, *Lower bounds for graph reconstruction with maximal independent set
+  queries*, arXiv:2404.03472 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,7 +376,7 @@ theorem exists_isGenCoverFree_card_eq (n w r : ℕ) :
   classical
   let α := Fin n ⊕ {S : Finset (Fin n) // S.card = w}
   let member : Fin n → Finset α := fun i ↦
-    insert (Sum.inl i) (Finset.image Sum.inr (Finset.univ.filter fun S ↦ i ∈ S.1))
+    insert (Sum.inl i) (Finset.image Sum.inr (Finset.univ.filter fun S ↦ i ∈ S.val))
   have hmember_inj : Function.Injective member := by
     intro i j hij
     have hmem : Sum.inl i ∈ member j := hij ▸ Finset.mem_insert_self _ _
@@ -404,7 +409,7 @@ theorem exists_isGenCoverFree_card_eq (n w r : ℕ) :
       · exact Sum.inl_ne_inr hEq.symm
       · obtain ⟨S', hS', hEq'⟩ := Finset.mem_image.mp hImg
         have hSS' : S' = S := Sum.inr.inj hEq'
-        have hjS : j ∈ S.1 := hSS' ▸ (Finset.mem_filter.mp hS').2
+        have hjS : j ∈ S.val := hSS' ▸ (Finset.mem_filter.mp hS').2
         exact (hℬ (member j) hB).2 (Finset.mem_filter.mp hjS).2
   let e : α ≃ Fin (Fintype.card α) := Fintype.equivFin α
   exact ⟨Fintype.card α, ℱ₀.map (Finset.mapEmbedding e.toEmbedding).toEmbedding,

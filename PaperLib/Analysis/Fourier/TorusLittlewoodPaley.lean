@@ -19,6 +19,11 @@ the complex Hilbert space `H : Type u` for $1 < q < \infty$, under standard Lean
 
 * `UnitAddTorus.exists_eLpNorm_vectorTrigPoly_dyadicBox_le`: multidimensional sharp dyadic reverse
   Littlewood--Paley inequality on `UnitAddTorus (Fin d)` for $1 < q < \infty$.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ private lemma vectorTrigPoly_box_cons {d : ℕ} {H : Type*} [NormedAddCommGroup 
     (hbox : ∀ j k, k ∈ box j ↔ ∀ i, k i ∈ signedSegIcc (j i)) (j : Fin (d + 1) → ℤ)
     (c : (Fin (d + 1) → ℤ) → H) (x₀ : UnitAddCircle) (x' : UnitAddTorus (Fin d)) :
     vectorTrigPoly (box j) c (Fin.cons x₀ x') =
-      ∑ k₀ ∈ signedSegIcc (j 0), fourier k₀ x₀ •
+      ∑ k₀ ∈ signedSegIcc (j 0), AddCircle.fourier k₀ x₀ •
         ∑ k' ∈ dyadicBox (Fin.tail j), mFourier k' x' • c (Fin.cons k₀ k') := by
   rw [vectorTrigPoly_apply]
   have hbij : ∑ k ∈ box j, mFourier k (Fin.cons x₀ x') • c k =
@@ -161,7 +166,7 @@ private lemma slice1D_term_eq {d : ℕ} {H : Type*} [NormedAddCommGroup H] [Modu
   have hinner : ∑ k₀ ∈ signedSegIcc n, mFourier (fun _ : Fin 1 ↦ k₀) y •
       slice1DCoeff S c x' (fun _ ↦ k₀) =
       ∑ k₀ ∈ signedSegIcc n, ∑ j ∈ S.filter (fun j ↦ j 0 = n),
-        fourier k₀ (y 0) • ∑ k' ∈ dyadicBox (Fin.tail j),
+        AddCircle.fourier k₀ (y 0) • ∑ k' ∈ dyadicBox (Fin.tail j),
           mFourier k' x' • c (Fin.cons k₀ k') := by
     refine Finset.sum_congr rfl fun k₀ hk₀ ↦ ?_
     have hjfilt : S.filter (fun j ↦ k₀ ∈ signedSegIcc (j 0)) = S.filter (fun j ↦ j 0 = n) := by
@@ -169,7 +174,7 @@ private lemma slice1D_term_eq {d : ℕ} {H : Type*} [NormedAddCommGroup H] [Modu
       exact ⟨fun hkj ↦ by_contra fun hne ↦
         Finset.disjoint_left.1 (disjoint_signedSegIcc hne) hkj hk₀, fun hjn ↦ hjn ▸ hk₀⟩
     simp only [slice1DCoeff, hjfilt, Finset.smul_sum]
-    rw [show mFourier (fun _ : Fin 1 ↦ k₀) y = fourier k₀ (y 0) by simp [mFourier]]
+    rw [show mFourier (fun _ : Fin 1 ↦ k₀) y = AddCircle.fourier k₀ (y 0) by simp [mFourier]]
   rw [hinner, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [← (Finset.mem_filter.1 hj).2, vectorTrigPoly_box_cons hbox j c (y 0) x']
@@ -179,9 +184,9 @@ private def sliceCoeff {d : ℕ} {H : Type*} [NormedAddCommGroup H] [Module ℂ 
     (c : (Fin (d + 1) → ℤ) → H) (x₀ : UnitAddCircle) (k' : Fin d → ℤ) :
     PiLp 2 (fun _ : Fin (S.image (· 0)).card ↦ H) :=
   WithLp.toLp 2 fun i ↦
-    let n : ℤ := (e₀.symm i).1
+    let n : ℤ := (e₀.symm i).val
     ∑ _ ∈ S.filter (fun j ↦ j 0 = n ∧ k' ∈ dyadicBox (Fin.tail j)),
-      ∑ k₀ ∈ signedSegIcc n, fourier k₀ x₀ • c (Fin.cons k₀ k')
+      ∑ k₀ ∈ signedSegIcc n, AddCircle.fourier k₀ x₀ • c (Fin.cons k₀ k')
 
 private lemma vectorTrigPoly_sliceCoeff_apply {d : ℕ} {H : Type*} [NormedAddCommGroup H]
     [Module ℂ H] (S : Finset (Fin (d + 1) → ℤ))
@@ -191,8 +196,8 @@ private lemma vectorTrigPoly_sliceCoeff_apply {d : ℕ} {H : Type*} [NormedAddCo
     (x₀ : UnitAddCircle) (x' : UnitAddTorus (Fin d)) (j' : Fin d → ℤ)
     (i : Fin (S.image (· 0)).card) :
     (vectorTrigPoly (dyadicBox j') (sliceCoeff S e₀ c x₀) x') i =
-      if Fin.cons (e₀.symm i).1 j' ∈ S then
-        vectorTrigPoly (box (Fin.cons (e₀.symm i).1 j')) c (Fin.cons x₀ x')
+      if Fin.cons (e₀.symm i).val j' ∈ S then
+        vectorTrigPoly (box (Fin.cons (e₀.symm i).val j')) c (Fin.cons x₀ x')
       else 0 := by
   rw [vectorTrigPoly_apply]
   have heval : (∑ k' ∈ dyadicBox j', mFourier k' x' • sliceCoeff S e₀ c x₀ k') i =
@@ -200,7 +205,7 @@ private lemma vectorTrigPoly_sliceCoeff_apply {d : ℕ} {H : Type*} [NormedAddCo
     simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply]
   rw [heval]
   split_ifs with hmem
-  · set n : ℤ := (e₀.symm i).1
+  · set n : ℤ := (e₀.symm i).val
     have hfilt (k' : Fin d → ℤ) (hk' : k' ∈ dyadicBox j') :
         S.filter (fun j ↦ j 0 = n ∧ k' ∈ dyadicBox (Fin.tail j)) = {Fin.cons n j'} := by
       ext j; simp only [Finset.mem_filter, Finset.mem_singleton]
@@ -208,7 +213,7 @@ private lemma vectorTrigPoly_sliceCoeff_apply {d : ℕ} {H : Type*} [NormedAddCo
         fun h ↦ h ▸ ⟨hmem, rfl, by simpa [Fin.tail] using hk'⟩⟩
     have hsum : ∑ k' ∈ dyadicBox j', mFourier k' x' • (sliceCoeff S e₀ c x₀ k') i =
         ∑ k' ∈ dyadicBox j', ∑ k₀ ∈ signedSegIcc n,
-          fourier k₀ x₀ • (mFourier k' x' • c (Fin.cons k₀ k')) := by
+          AddCircle.fourier k₀ x₀ • (mFourier k' x' • c (Fin.cons k₀ k')) := by
       refine Finset.sum_congr rfl fun k' hk' ↦ ?_
       simp only [sliceCoeff, n, hfilt k' hk', Finset.sum_singleton, Finset.smul_sum]
       exact Finset.sum_congr rfl fun k₀ _ ↦ by rw [smul_smul, mul_comm, ← smul_smul]
@@ -216,7 +221,7 @@ private lemma vectorTrigPoly_sliceCoeff_apply {d : ℕ} {H : Type*} [NormedAddCo
     simp only [Fin.cons_zero, Fin.tail_cons]
     exact Finset.sum_congr rfl fun k₀ _ ↦ by rw [Finset.smul_sum]
   · refine Finset.sum_eq_zero fun k' hk' ↦ ?_
-    have hempty : S.filter (fun j ↦ j 0 = (e₀.symm i).1 ∧ k' ∈ dyadicBox (Fin.tail j)) = ∅ :=
+    have hempty : S.filter (fun j ↦ j 0 = (e₀.symm i).val ∧ k' ∈ dyadicBox (Fin.tail j)) = ∅ :=
       Finset.filter_eq_empty_iff.2 fun j hj ⟨hj0, hkj⟩ ↦
         hmem (eq_cons_of_tail_eq hj0 (eq_of_mem_dyadicBox hkj hk') ▸ hj)
     simp only [sliceCoeff, hempty, Finset.sum_empty, smul_zero]
@@ -233,20 +238,20 @@ private lemma norm_sum_sliceCoeff_eq {d : ℕ} {H : Type*} [NormedAddCommGroup H
   rw [PiLp.norm_eq_of_L2]; congr 1
   have hcoord (i : Fin (S.image (· 0)).card) :
       (∑ j' ∈ S.image Fin.tail, vectorTrigPoly (dyadicBox j') (sliceCoeff S e₀ c x₀) x') i =
-        ∑ j ∈ S.filter (fun j ↦ j 0 = (e₀.symm i).1),
+        ∑ j ∈ S.filter (fun j ↦ j 0 = (e₀.symm i).val),
           vectorTrigPoly (box j) c (Fin.cons x₀ x') := by
     simp only [WithLp.ofLp_sum, Finset.sum_apply, vectorTrigPoly_sliceCoeff_apply S e₀ hbox]
     rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun j' _ ↦ Fin.cons (e₀.symm i).1 j')
+    refine Finset.sum_bij (fun j' _ ↦ Fin.cons (e₀.symm i).val j')
       (fun _ hj' ↦ Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hj').2, rfl⟩)
       (fun _ _ _ _ h ↦ (fin_cons_inj h).2) ?_ (fun _ _ ↦ rfl)
     intro j hj; obtain ⟨hjS, hj0⟩ := Finset.mem_filter.1 hj
-    have hcon : Fin.cons (e₀.symm i).1 (Fin.tail j) = j := eq_cons_of_tail_eq hj0 rfl |>.symm
+    have hcon : Fin.cons (e₀.symm i).val (Fin.tail j) = j := eq_cons_of_tail_eq hj0 rfl |>.symm
     exact ⟨Fin.tail j, Finset.mem_filter.2 ⟨Finset.mem_image.2 ⟨j, hjS, rfl⟩,
       hcon.symm ▸ hjS⟩, hcon⟩
   simp_rw [hcoord]
   rw [Fintype.sum_equiv e₀.symm _ (fun t : S.image (· 0) ↦
-    ‖∑ j ∈ S.filter (fun j ↦ j 0 = t.1), vectorTrigPoly (box j) c (Fin.cons x₀ x')‖ ^ 2)
+    ‖∑ j ∈ S.filter (fun j ↦ j 0 = t.val), vectorTrigPoly (box j) c (Fin.cons x₀ x')‖ ^ 2)
     (fun _ ↦ rfl)]
   exact Finset.sum_coe_sort (S.image (· 0)) fun n ↦
     ‖∑ j ∈ S.filter (fun j ↦ j 0 = n), vectorTrigPoly (box j) c (Fin.cons x₀ x')‖ ^ 2
@@ -270,8 +275,8 @@ private lemma sqrt_sum_norm_sq_sliceCoeff_eq {d : ℕ} {H : Type*} [NormedAddCom
           ‖vectorTrigPoly (box (Fin.cons n j')) c (Fin.cons x₀ x')‖ ^ 2 else 0 := by
     rw [PiLp.norm_sq_eq_of_L2]
     simp_rw [vectorTrigPoly_sliceCoeff_apply S e₀ hbox, apply_ite norm, norm_zero, hsq]
-    rw [Fintype.sum_equiv e₀.symm _ (fun t : S.image (· 0) ↦ if Fin.cons t.1 j' ∈ S then
-      ‖vectorTrigPoly (box (Fin.cons t.1 j')) c (Fin.cons x₀ x')‖ ^ 2 else 0) (fun _ ↦ rfl)]
+    rw [Fintype.sum_equiv e₀.symm _ (fun t : S.image (· 0) ↦ if Fin.cons t.val j' ∈ S then
+      ‖vectorTrigPoly (box (Fin.cons t.val j')) c (Fin.cons x₀ x')‖ ^ 2 else 0) (fun _ ↦ rfl)]
     exact Finset.sum_coe_sort (S.image (· 0)) fun n ↦
       if Fin.cons n j' ∈ S then ‖vectorTrigPoly (box (Fin.cons n j')) c (Fin.cons x₀ x')‖ ^ 2
       else 0

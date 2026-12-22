@@ -84,6 +84,8 @@ word-reversal transposition (`Plactic.insertionTableau_reverse`,
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Appendix 1, Theorem A1.2.10.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Sections 3.2--3.4.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +218,7 @@ theorem KnuthEquiv.trans {u v w : List α} (h₁ : KnuthEquiv u v) (h₂ : Knuth
 
 /-- `Plactic.KnuthEquiv` is an equivalence relation on `List α`. -/
 theorem knuthEquiv_equivalence : Equivalence (KnuthEquiv (α := α)) :=
-  Relation.EqvGen.is_equivalence _
+  Relation.EqvGen.equivalence _
 
 instance instIsEquivKnuthEquiv : IsEquiv (List α) KnuthEquiv := knuthEquiv_equivalence.isEquiv
 
@@ -919,7 +921,7 @@ theorem toInsertionTableau_mk (w : List α) :
 
 /-- The identity element of `PlacticMonoid α` corresponds to the empty tableau. -/
 @[simp]
-theorem toInsertionTableau_one : (toInsertionTableau (1 : PlacticMonoid α)).1 = [] := by
+theorem toInsertionTableau_one : (toInsertionTableau (1 : PlacticMonoid α)).val = [] := by
   rw [← mk_nil, toInsertionTableau_mk]; simp
 
 /-- Canonical bijection between `Plactic.PlacticMonoid α` and `List.IsTableauRows` tableaux, with
@@ -927,10 +929,10 @@ inverse `T ↦ mk (rowReadingWord T.1)`. -/
 @[expose]
 def equivTableauRows : PlacticMonoid α ≃ {T : List (List α) // T.IsTableauRows} where
   toFun := toInsertionTableau
-  invFun T := mk (rowReadingWord T.1)
+  invFun T := mk (rowReadingWord T.val)
   left_inv x := PlacticMonoid.ind
     (fun w ↦ Quotient.sound (knuthEquiv_symm (knuthEquiv_rowReadingWord_insertionTableau w))) x
-  right_inv T := Subtype.ext (insertionTableau_rowReadingWord T.2)
+  right_inv T := Subtype.ext (insertionTableau_rowReadingWord T.property)
 
 /-- `equivTableauRows` acts by `toInsertionTableau`. -/
 @[simp]
@@ -940,7 +942,7 @@ theorem equivTableauRows_apply (x : PlacticMonoid α) :
 /-- The inverse of `equivTableauRows` sends `T` to `mk (rowReadingWord T.1)`. -/
 @[simp]
 theorem equivTableauRows_symm_apply (T : {T : List (List α) // T.IsTableauRows}) :
-    equivTableauRows.symm T = mk (rowReadingWord T.1) := rfl
+    equivTableauRows.symm T = mk (rowReadingWord T.val) := rfl
 
 /-- `PlacticMonoid.toInsertionTableau` is injective. -/
 theorem toInsertionTableau_injective :
@@ -956,9 +958,9 @@ theorem mk_rowReadingWord_mul_singleton {T : List (List α)} (hT : T.IsTableauRo
 /-- Under `toInsertionTableau`, multiplication in `PlacticMonoid α` corresponds to inserting the
 concatenation of the row reading words of the two tableaux. -/
 theorem toInsertionTableau_mul (x y : PlacticMonoid α) :
-    (toInsertionTableau (x * y)).1 =
-      insertionTableau (rowReadingWord (toInsertionTableau x).1 ++
-        rowReadingWord (toInsertionTableau y).1) :=
+    (toInsertionTableau (x * y)).val =
+      insertionTableau (rowReadingWord (toInsertionTableau x).val ++
+        rowReadingWord (toInsertionTableau y).val) :=
   PlacticMonoid.ind (fun u ↦ PlacticMonoid.ind (fun v ↦ by
     change insertionTableau (u ++ v) =
       insertionTableau (rowReadingWord (insertionTableau u) ++

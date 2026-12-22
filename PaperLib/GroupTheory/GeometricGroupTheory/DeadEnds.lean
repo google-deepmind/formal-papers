@@ -37,6 +37,11 @@ transfer, Warshall's promotion lemma, and direct-product criteria for word metri
   `Group.wordLength_prodCubeGenSet`, `Group.exists_wordLength_eq`,
   `Group.le_wordLength_of_isDeadEnd`, `Group.hasDeepPockets_prodCubeGenSet`,
   `Group.not_hasDeepPockets_prodStdGenSet`.
+
+## References
+
+* Pierre Alderic Bagnoud, Corentin Bodart, *Dead ends and rationality of complete growth
+  series*, arXiv:2210.07868 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -729,7 +734,7 @@ theorem wordLength_prodCubeGenSet [Fintype ι] {S : ∀ i, Set (G i)}
         at hpow
       exact Monoid.mem_pow_iff_exists_isWordOver.mp hpow
     choose w hw hlen using hmem
-    let f : Fin N → ∀ i, G i := fun k i ↦ (w i)[k.1]'(by rw [hlen i]; exact k.2)
+    let f : Fin N → ∀ i, G i := fun k i ↦ (w i)[k.val]'(by rw [hlen i]; exact k.isLt)
     have hf_word : Monoid.IsWordOver (symmUnit (prodCubeGenSet S)) (List.ofFn f) g := by
       refine ⟨fun x hx ↦ ?_, ?_⟩
       · obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hx

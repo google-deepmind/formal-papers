@@ -99,6 +99,12 @@ additive white Gaussian noise (AWGN) channels:
 - `PaperLib.InformationTheory.exists_fbl_witness_fin2`,
   `PaperLib.InformationTheory.not_monotone_fblNormalArg_heterogeneous_fin2`,
   `PaperLib.InformationTheory.not_concaveOn_fblEffectiveRate_gt_half`.
+
+## References
+
+* Yuang Chen, Hancheng Lu, Chenwu Zhang, Yansha Deng, Arumugam Nallanathan, *Enhancing xURLLC
+  with RSMA-Assisted Massive-MIMO Networks: Performance Analysis and Optimization*,
+  arXiv:2402.16027 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1128,7 +1134,7 @@ theorem fblAchievableRate_witness_fin2_pos :
     have hexp2 : Real.exp (-((2 : ℝ) ^ 2) / 2) < 1 / 2 := by
       have he1 : (2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
       have hexp_eq : Real.exp 2 = (Real.exp 1) ^ 2 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       have he2 : (2 : ℝ) < Real.exp 2 := by
         rw [hexp_eq]
@@ -1332,7 +1338,7 @@ theorem not_concaveOn_fblEffectiveRate_gt_half :
           have h2 : (2.7 : ℝ) ^ 3 < (Real.exp 1) ^ 3 :=
             pow_lt_pow_left₀ he1 (by norm_num) (by norm_num)
           have h3 : (Real.exp 1) ^ 3 = Real.exp 3 := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             norm_num
           linarith
         have hsqrt3 : Real.sqrt (Real.exp 3) = Real.exp (3 / 2) := by

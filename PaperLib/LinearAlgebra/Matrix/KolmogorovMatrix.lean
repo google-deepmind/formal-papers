@@ -37,6 +37,11 @@ class decomposition.
   `Matrix.IsKolmogorov.spectralBound_submatrix_transientClass_lt_zero`.
 * Concrete witnesses: `Matrix.exists_isKolmogorov_isBlockIrreducible_fin_two`,
   `Matrix.exists_isKolmogorov_reducible_not_blockDiagonal_fin_three`.
+
+## References
+
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -470,37 +475,37 @@ theorem IsMetzler.isBlockIrreducible_submatrix_transitionClass {C : Matrix ι ι
   set K := transitionClass C x
   let B : Matrix ↥K ↥K ℝ := C.submatrix (Subtype.val : ↥K → ι) (Subtype.val : ↥K → ι)
   have hBmetz : B.IsMetzler := fun a b hab ↦
-    hC a.1 b.1 (fun heq ↦ hab (Subtype.ext heq))
+    hC a.val b.val (fun heq ↦ hab (Subtype.ext heq))
   have _ : Nonempty ↥K := ⟨⟨x, self_mem_transitionClass C x⟩⟩
   refine ⟨⟨inferInstance, fun ⟨s, ⟨u, hu⟩, hs_ne, hcut⟩ ↦ ?_⟩, hBmetz⟩
   have ⟨v, hv⟩ : ∃ v : ↥K, v ∉ s := by
     by_contra hall; push Not at hall; exact hs_ne (Finset.eq_univ_iff_forall.mpr hall)
-  have huv : TransitionReaches C u.1 v.1 := by
-    have huK := (mem_transitionClass_iff C x u.1).mp u.2
-    have hvK := (mem_transitionClass_iff C x v.1).mp v.2
+  have huv : TransitionReaches C u.val v.val := by
+    have huK := (mem_transitionClass_iff C x u.val).mp u.property
+    have hvK := (mem_transitionClass_iff C x v.val).mp v.property
     exact huK.2.trans hvK.1
-  have hstay : ∀ z : ι, TransitionReaches C u.1 z → TransitionReaches C z v.1 →
+  have hstay : ∀ z : ι, TransitionReaches C u.val z → TransitionReaches C z v.val →
       ∃ hk : z ∈ K, (⟨z, hk⟩ : ↥K) ∈ s := by
     intro z huz hzv
     induction huz with
-    | refl => exact ⟨u.2, hu⟩
+    | refl => exact ⟨u.property, hu⟩
     | @tail b a hub hba ih =>
       have hbK : b ∈ K := by
-        have hxu := ((mem_transitionClass_iff C x u.1).mp u.2).1
-        have hvx := ((mem_transitionClass_iff C x v.1).mp v.2).2
-        have hbv : TransitionReaches C b v.1 := (TransitionReaches.single hba.1 hba.2).trans hzv
+        have hxu := ((mem_transitionClass_iff C x u.val).mp u.property).1
+        have hvx := ((mem_transitionClass_iff C x v.val).mp v.property).2
+        have hbv : TransitionReaches C b v.val := (TransitionReaches.single hba.1 hba.2).trans hzv
         exact (mem_transitionClass_iff C x b).mpr ⟨hxu.trans hub, hbv.trans hvx⟩
       obtain ⟨_, hbs⟩ := ih ((TransitionReaches.single hba.1 hba.2).trans hzv)
       have haK : a ∈ K := by
         have hxb := ((mem_transitionClass_iff C x b).mp hbK).1
-        have hvx := ((mem_transitionClass_iff C x v.1).mp v.2).2
+        have hvx := ((mem_transitionClass_iff C x v.val).mp v.property).2
         exact (mem_transitionClass_iff C x a).mpr
           ⟨hxb.trans (TransitionReaches.single hba.1 hba.2), hzv.trans hvx⟩
       refine ⟨haK, ?_⟩
       by_contra has
       have hzero : B ⟨a, haK⟩ ⟨b, hbK⟩ = 0 := hcut ⟨a, haK⟩ has ⟨b, hbK⟩ hbs
       exact hba.2.ne' hzero
-  obtain ⟨_, hvs⟩ := hstay v.1 huv (.refl C v.1)
+  obtain ⟨_, hvs⟩ := hstay v.val huv (.refl C v.val)
   exact hv hvs
 
 /-- On any closed transition class `transitionClass C x` of a Kolmogorov matrix `C`, the principal
@@ -515,12 +520,12 @@ theorem IsKolmogorov.isKolmogorov_submatrix_closedClass {C : Matrix ι ι ℝ} (
   set K := transitionClass C x
   obtain ⟨hirr, hmetz⟩ := hC.isMetzler.isBlockIrreducible_submatrix_transitionClass x
   refine ⟨⟨hmetz, fun j ↦ ?_⟩, hirr⟩
-  have hcol := hC.colSum_eq_zero j.1
+  have hcol := hC.colSum_eq_zero j.val
   rw [← Finset.sum_sdiff (Finset.subset_univ K)] at hcol
-  have hcompl : ∑ i ∈ Finset.univ \ K, C i j.1 = 0 :=
-    Finset.sum_eq_zero fun i hi ↦ hx i (Finset.mem_sdiff.mp hi).2 j.1 j.2
+  have hcompl : ∑ i ∈ Finset.univ \ K, C i j.val = 0 :=
+    Finset.sum_eq_zero fun i hi ↦ hx i (Finset.mem_sdiff.mp hi).2 j.val j.property
   rw [hcompl, zero_add] at hcol
-  rw [← Finset.sum_coe_sort K (fun i ↦ C i j.1)] at hcol
+  rw [← Finset.sum_coe_sort K (fun i ↦ C i j.val)] at hcol
   exact hcol
 
 /-- On any transient transition class `transitionClass C x` of a Kolmogorov matrix `C`, the
@@ -538,13 +543,13 @@ theorem IsKolmogorov.spectralBound_submatrix_transientClass_lt_zero [DecidableEq
   change T.IsMetzler at hmetz
   have _ : Nonempty ↥L := hirr.nonempty
   have hcol_le : ∀ j : ↥L, ∑ i : ↥L, T i j ≤ 0 := fun j ↦ by
-    have hcol := hC.colSum_eq_zero j.1
+    have hcol := hC.colSum_eq_zero j.val
     rw [← Finset.sum_sdiff (Finset.subset_univ L)] at hcol
-    have hcompl : 0 ≤ ∑ i ∈ Finset.univ \ L, C i j.1 :=
+    have hcompl : 0 ≤ ∑ i ∈ Finset.univ \ L, C i j.val :=
       Finset.sum_nonneg fun i hi ↦ by
-        have hij : i ≠ j.1 := fun heq ↦ (Finset.mem_sdiff.mp hi).2 (heq ▸ j.2)
-        exact hC.isMetzler i j.1 hij
-    have hsumL : ∑ i : ↥L, T i j = ∑ i ∈ L, C i j.1 := Finset.sum_coe_sort L (fun i ↦ C i j.1)
+        have hij : i ≠ j.val := fun heq ↦ (Finset.mem_sdiff.mp hi).2 (heq ▸ j.property)
+        exact hC.isMetzler i j.val hij
+    have hsumL : ∑ i : ↥L, T i j = ∑ i ∈ L, C i j.val := Finset.sum_coe_sort L (fun i ↦ C i j.val)
     linarith
   have hcol_lt : ∃ j₀ : ↥L, ∑ i : ↥L, T i j₀ < 0 := by
     rw [IsTransientState, IsClosedState] at hx

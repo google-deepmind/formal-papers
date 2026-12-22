@@ -53,6 +53,8 @@ Simultaneous Conjugacy Search (SCS) decision procedure in $\pi(H)$:
   doi:10.1007/978-3-642-61896-3.
 - J. Stillwell, *Classical Topology and Combinatorial Group Theory*, Springer, 1993,
   doi:10.1007/978-1-4612-4372-4.
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -948,13 +950,13 @@ example :
 example :
     let K4 := SimpleGraph.toLoopGraph (⊤ : _root_.SimpleGraph (Fin 4))
     let t₁ : Pi1 K4 0 := ReducedWalk.ofWalk
-      (.cons (show (0 : Fin 4) ≠ 1 by decide)
-        (.cons (show (1 : Fin 4) ≠ 2 by decide)
-          (.cons (show (2 : Fin 4) ≠ 0 by decide) .nil)))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+        (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 2).mpr (by decide))
+          (.cons ((SimpleGraph.toLoopGraph_adj _ (2 : Fin 4) 0).mpr (by decide)) .nil)))
     let t₂ : Pi1 K4 0 := ReducedWalk.ofWalk
-      (.cons (show (0 : Fin 4) ≠ 1 by decide)
-        (.cons (show (1 : Fin 4) ≠ 3 by decide)
-          (.cons (show (3 : Fin 4) ≠ 0 by decide) .nil)))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+        (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 3).mpr (by decide))
+          (.cons ((SimpleGraph.toLoopGraph_adj _ (3 : Fin 4) 0).mpr (by decide)) .nil)))
     (solveSimulConj? [(t₁, t₁), (t₂, t₂)]).isSome ∧
       solveSimulConj? [(t₁, (1 : Pi1 K4 0))] = none := by
   intro K4 t₁ t₂
@@ -970,9 +972,9 @@ example :
   have ht1_1 : t₁ = 1 := by
     rw [Pi1.one_eq]
     exact ReducedWalk.mul_right_cancel Q h1
-  let e01 : K4.Adj 0 1 := show (0 : Fin 4) ≠ 1 by decide
-  let e12 : K4.Adj 1 2 := show (1 : Fin 4) ≠ 2 by decide
-  let e20 : K4.Adj 2 0 := show (2 : Fin 4) ≠ 0 by decide
+  let e01 : K4.Adj 0 1 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+  let e12 : K4.Adj 1 2 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+  let e20 : K4.Adj 2 0 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
   have ht1_red : (Walk.cons e01 (.cons e12 (.cons e20 .nil))).IsReduced :=
     (Walk.isReduced_cons_cons_iff _ _ _).mpr ⟨by decide,
       (Walk.isReduced_cons_cons_iff _ _ _).mpr ⟨by decide, Walk.isReduced_cons_nil _⟩⟩

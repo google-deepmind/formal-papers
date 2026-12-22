@@ -25,8 +25,7 @@ concrete `Fin 2` matrices:
 2. **Identifications with classical operator norms**: `lpOpNorm_top_eq_linftyOpNorm`,
    `lpOpNorm_top_eq_norm`, `lpOpNorm_one_eq_l1OpNorm`, and `lpOpNorm_two_eq_l2OpNorm`.
 3. **Entrywise monotonicity on nonnegative matrices**: `lpOpNorm_le_of_nonneg_of_le`,
-   `linftyOpNorm_le_of_nonneg_of_le`, `l1OpNorm_le_of_nonneg_of_le`, and
-   `l2_opNorm_le_of_nonneg_of_le`.
+   `linftyOpNorm_le_of_nonneg_of_le`, and `l1OpNorm_le_of_nonneg_of_le`.
 4. **General `ℓ_q` Perron-root upper bound and ratio existence**: `perronRoot_le_lpOpNorm` and
    `exists_Ioc_mul_lpOpNorm_eq_perronRoot`.
 5. **Affine-shifted Perron root and left Perron eigenvectors**: `perronRoot_smul_one_add_smul`,
@@ -48,12 +47,19 @@ concrete `Fin 2` matrices:
 * `Matrix.lpOpNorm_top_eq_linftyOpNorm`, `Matrix.lpOpNorm_top_eq_norm`,
   `Matrix.lpOpNorm_one_eq_l1OpNorm`, `Matrix.lpOpNorm_two_eq_l2OpNorm`.
 * `Matrix.lpOpNorm_le_of_nonneg_of_le`, `Matrix.linftyOpNorm_le_of_nonneg_of_le`,
-  `Matrix.l1OpNorm_le_of_nonneg_of_le`, `Matrix.l2_opNorm_le_of_nonneg_of_le`.
+  `Matrix.l1OpNorm_le_of_nonneg_of_le`.
 * `Matrix.perronRoot_le_lpOpNorm`, `Matrix.exists_Ioc_mul_lpOpNorm_eq_perronRoot`.
 * `Matrix.perronRoot_smul_one_add_smul`, `Matrix.exists_nonneg_vecMul_eq_perronRoot`,
   `Matrix.IsIrreducible.exists_pos_vecMul_eq_perronRoot`.
 * `Matrix.finTwoUpperPosMatrix`, `Matrix.finTwoUpperPosMatrix_properties`,
   `Matrix.finTwoNilpotentMatrix`, `Matrix.finTwoNilpotentMatrix_properties`.
+
+## References
+
+* Marco Coraggio, Shihao Xie, Francesco De Lellis, Giovanni Russo, Mario di Bernardo,
+  *Intermittent non-pharmaceutical strategies to mitigate the COVID-19 epidemic in a network
+  model of Italy via constrained optimization*, arXiv:2103.16502 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -687,16 +693,6 @@ theorem l1OpNorm_le_of_nonneg_of_le [Fintype m] [Fintype n] {B₁ B₂ : Matrix 
     l1OpNorm B₁ ≤ l1OpNorm B₂ :=
   linftyOpNorm_le_of_nonneg_of_le (fun j i ↦ hB₁ i j) (fun j i ↦ hB i j)
 
-/-- Entrywise monotonicity of the Euclidean `ℓ²` operator norm for entrywise nonnegative matrices.
--/
-theorem l2_opNorm_le_of_nonneg_of_le [Fintype m] [Fintype n] [DecidableEq n]
-    {B₁ B₂ : Matrix m n ℝ} (hB₁ : ∀ i j, 0 ≤ B₁ i j) (hB : ∀ i j, B₁ i j ≤ B₂ i j) :
-    let _ := Matrix.instL2OpNormedAddCommGroup (m := m) (n := n) (𝕜 := ℝ)
-    ‖B₁‖ ≤ ‖B₂‖ := by
-  dsimp only
-  rw [← lpOpNorm_two_eq_l2OpNorm, ← lpOpNorm_two_eq_l2OpNorm]
-  exact lpOpNorm_le_of_nonneg_of_le 2 hB₁ hB
-
 end NonnegMonotonicity
 
 /-! ### 4. General `ℓ_q` Perron-root upper bound and ratio existence -/
@@ -726,7 +722,7 @@ theorem perronRoot_le_lpOpNorm (q : ℝ≥0∞) [Fact (1 ≤ q)] (A : Matrix n n
             (toPiLpCLM q (A.map Complex.ofReal)).le_opNorm x
         _ = lpOpNorm q A * ‖x‖ := by rw [lpOpNorm_map_ofReal]
     have hμ_le : ‖μ‖ ≤ lpOpNorm q A := le_of_mul_le_mul_right hle hx_pos
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hμ_le
   rw [perronRoot_def]
   exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hspec).trans_eq

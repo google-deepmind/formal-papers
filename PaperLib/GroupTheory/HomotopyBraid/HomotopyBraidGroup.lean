@@ -46,6 +46,11 @@ to $hB_n$.
   stabilizers and general strand-deletion homomorphisms.
 - `HomotopyBraidGroup.sigma_zero_ne_one_two`, `HomotopyBraidGroup.sigma_zero_sq_ne_one_two`,
   `HomotopyBraidGroup.not_commute_sigma_three`: non-vacuity witnesses.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,14 +66,14 @@ section Presentation
 /-- Iterated strand inclusion `TauCeti.BraidGroup m →* TauCeti.BraidGroup n` for `m ≤ n`,
 sending each elementary crossing `sigma i` to `sigma ⟨i.1, _⟩`. -/
 def castLeHom {m n : ℕ} (h : m ≤ n) : TauCeti.BraidGroup m →* TauCeti.BraidGroup n :=
-  TauCeti.BraidGroup.lift (fun i : Fin (m - 1) ↦ TauCeti.BraidGroup.sigma ⟨i.1, by omega⟩)
+  TauCeti.BraidGroup.lift (fun i : Fin (m - 1) ↦ TauCeti.BraidGroup.sigma ⟨i.val, by omega⟩)
     (fun hij ↦ TauCeti.BraidGroup.sigma_mul_sigma_comm (by simpa using hij))
     (fun hij ↦ TauCeti.BraidGroup.sigma_braid (by simpa using hij))
 
 /-- Evaluating `castLeHom h` on an elementary crossing `sigma i` preserves the crossing index. -/
 @[simp, grind =]
 theorem castLeHom_sigma {m n : ℕ} (h : m ≤ n) (i : Fin (m - 1)) :
-    castLeHom h (TauCeti.BraidGroup.sigma i) = TauCeti.BraidGroup.sigma ⟨i.1, by omega⟩ := by
+    castLeHom h (TauCeti.BraidGroup.sigma i) = TauCeti.BraidGroup.sigma ⟨i.val, by omega⟩ := by
   rw [castLeHom, TauCeti.BraidGroup.lift_sigma]
 
 /-- On equal strand counts, `castLeHom (le_refl n)` is the identity homomorphism. -/
@@ -199,7 +204,7 @@ theorem mk_eq_one_iff {n : ℕ} {b : TauCeti.BraidGroup n} : mk n b = 1 ↔ b �
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : HomotopyBraidGroup n → Prop} (b : HomotopyBraidGroup n)
     (h : ∀ x : TauCeti.BraidGroup n, P (mk n x)) : P b :=
-  Quotient.inductionOn' b h
+  Quotient.inductionOn b h
 
 /-- The `i`-th elementary Artin crossing generator of `HomotopyBraidGroup n`. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : HomotopyBraidGroup n :=
@@ -318,8 +323,8 @@ theorem braidToRFArtin_sigma {n : ℕ} (i : Fin (n - 1)) :
   refine MulEquiv.toMonoidHom_injective (ReducedFreeGroup.hom_ext fun k ↦ ?_)
   rw [MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, ReducedFreeGroup.of_def,
     braidToRFArtin_mk, ← ReducedFreeGroup.of_def, ReducedFreeGroup.graffArtinAut_of]
-  have hs : TauCeti.BraidGroup.strand i = ⟨i.1, by omega⟩ := Fin.ext (by simp)
-  have hss : TauCeti.BraidGroup.strandSucc i = ⟨i.1 + 1, by omega⟩ := Fin.ext (by simp)
+  have hs : TauCeti.BraidGroup.strand i = ⟨i.val, by omega⟩ := Fin.ext (by simp)
+  have hss : TauCeti.BraidGroup.strandSucc i = ⟨i.val + 1, by omega⟩ := Fin.ext (by simp)
   by_cases h1 : k = TauCeti.BraidGroup.strand i
   · subst h1; rw [TauCeti.BraidGroup.graffArtinRep_sigma_strand, ← ReducedFreeGroup.of_def, hs,
       hss]; simp
@@ -334,13 +339,13 @@ theorem braidToRFArtin_sigma {n : ℕ} (i : Fin (n - 1)) :
 
 private lemma eq_of_of_eq_conj_of {n : ℕ} {i j : Fin n} {w : ReducedFreeGroup n}
     (h : ReducedFreeGroup.of i = w * ReducedFreeGroup.of j * w⁻¹) : i = j := by
-  have hmul : (ReducedFreeGroup.magnusHom n w).1 *
-      ((ReducedFreeGroup.magnusHom n w)⁻¹).1 = 1 := by
+  have hmul : (ReducedFreeGroup.magnusHom n w).val *
+      ((ReducedFreeGroup.magnusHom n w)⁻¹).val = 1 := by
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
   have hlet : HasLetter j (var i) := by
-    have hv : var i = (ReducedFreeGroup.magnusHom n w).1 * var j *
-        ((ReducedFreeGroup.magnusHom n w)⁻¹).1 := by
-      have h1 : var i = (ReducedFreeGroup.magnusHom n (w * ReducedFreeGroup.of j * w⁻¹)).1 - 1 :=
+    have hv : var i = (ReducedFreeGroup.magnusHom n w).val * var j *
+        ((ReducedFreeGroup.magnusHom n w)⁻¹).val := by
+      have h1 : var i = (ReducedFreeGroup.magnusHom n (w * ReducedFreeGroup.of j * w⁻¹)).val - 1 :=
         by rw [← h, ReducedFreeGroup.magnusHom_of, val_genUnit]; abel
       rw [h1, map_mul, map_mul, map_inv, ReducedFreeGroup.magnusHom_of, Units.val_mul,
         Units.val_mul, val_genUnit, mul_add, add_mul, mul_one, hmul]; abel
@@ -355,7 +360,7 @@ private lemma evalWord_append {m n : ℕ} (f : Fin m → ReducedMagnusAlg n) (l�
     evalWord f (l₁ ++ l₂) = evalWord f l₁ * evalWord f l₂ := by
   induction l₁ with | nil => simp [evalWord] | cons a t ih => simp [evalWord, ih, mul_assoc]
 
-private lemma evalWord_var {n : ℕ} (w : NodupeWord n) : evalWord var w.1 = basis w := by
+private lemma evalWord_var {n : ℕ} (w : NodupeWord n) : evalWord var w.val = basis w := by
   rcases w with ⟨l, hl⟩; induction l with
   | nil => simp [evalWord]
   | cons a t ih =>
@@ -387,18 +392,19 @@ private lemma hasLetter_sum {n : ℕ} {ι : Type*} {i : Fin n} (s : Finset ι)
 private noncomputable def liftAlg {m n : ℕ} (ι : Fin m → Fin n) (f : Fin m → ReducedMagnusAlg n)
     (hf : ∀ k, HasLetter (ι k) (f k)) : ReducedMagnusAlg m →+* ReducedMagnusAlg n :=
   let F : ReducedMagnusAlg m →+ ReducedMagnusAlg n :=
-    { toFun := fun a ↦ ∑ w : NodupeWord m, a.coeff w • evalWord f w.1
+    { toFun := fun a ↦ ∑ w : NodupeWord m, a.coeff w • evalWord f w.val
       map_zero' := by simp
       map_add' := fun a b ↦ by simp [coeff_add, add_smul, Finset.sum_add_distrib] }
-  have hF : ∀ w : NodupeWord m, F (basis w) = evalWord f w.1 := fun w ↦ by
-    change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.1) = _
+  have hF : ∀ w : NodupeWord m, F (basis w) = evalWord f w.val := fun w ↦ by
+    change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.val) = _
     rw [Finset.sum_eq_single w (fun u _ hu ↦ by simp [hu]) (by simp)]; simp
   { toFun := F, map_zero' := F.map_zero', map_add' := F.map_add'
     map_one' := by rw [← basis_nil m, hF]; simp [evalWord]
     map_mul' := fun a b ↦ by
-      have hmul : ∀ u v : NodupeWord m, F (basis u * basis v) = evalWord f u.1 * evalWord f v.1 :=
+      have hmul : ∀ u v : NodupeWord m, F (basis u * basis v) =
+          evalWord f u.val * evalWord f v.val :=
         fun u v ↦ by
-          by_cases h : u.1.Disjoint v.1
+          by_cases h : u.val.Disjoint v.val
           · rw [basis_mul_basis_of_disjoint h, hF, evalWord_append]
           · rw [basis_mul_basis_of_not_disjoint h, map_zero]
             rw [List.disjoint_left] at h; push Not at h; obtain ⟨k, hk₁, hk₂⟩ := h
@@ -411,8 +417,8 @@ private noncomputable def liftAlg {m n : ℕ} (ι : Fin m → Fin n) (f : Fin m 
 
 private lemma liftAlg_basis {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m → ReducedMagnusAlg n}
     (hf : ∀ k, HasLetter (ι k) (f k)) (w : NodupeWord m) :
-    liftAlg ι f hf (basis w) = evalWord f w.1 := by
-  change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.1) = evalWord f w.1
+    liftAlg ι f hf (basis w) = evalWord f w.val := by
+  change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.val) = evalWord f w.val
   rw [Finset.sum_eq_single w (fun u _ hu ↦ by simp [hu]) (by simp)]; simp
 
 private lemma liftAlg_var {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m → ReducedMagnusAlg n}
@@ -433,20 +439,20 @@ private lemma ringHom_ext {n : ℕ} {f g : ReducedMagnusAlg n →+* ReducedMagnu
 
 private lemma hasLetter_braidToRFArtin_var {n : ℕ} (b : TauCeti.BraidGroup n) (k : Fin n) :
     HasLetter (TauCeti.BraidGroup.permHom n b k)
-      ((ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).1 - 1) := by
+      ((ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).val - 1) := by
   obtain ⟨w, hw⟩ := TauCeti.BraidGroup.exists_conj_graffArtinRep_of b k
   have hrf : braidToRFArtin n b (ReducedFreeGroup.of k) =
       ReducedFreeGroup.mk n w * ReducedFreeGroup.of (TauCeti.BraidGroup.permHom n b k) *
         (ReducedFreeGroup.mk n w)⁻¹ := by
     rw [ReducedFreeGroup.of_def, braidToRFArtin_mk, hw, map_mul, map_mul, map_inv,
       ← ReducedFreeGroup.of_def]
-  have hmul : (ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w)).1 *
-      ((ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w))⁻¹).1 = 1 := by
+  have hmul : (ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w)).val *
+      ((ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w))⁻¹).val = 1 := by
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  rw [show (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).1 - 1 =
-      (ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w)).1 *
+  rw [show (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).val - 1 =
+      (ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w)).val *
         var (TauCeti.BraidGroup.permHom n b k) *
-        ((ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w))⁻¹).1 by
+        ((ReducedFreeGroup.magnusHom n (ReducedFreeGroup.mk n w))⁻¹).val by
     rw [hrf, map_mul, map_mul, map_inv, ReducedFreeGroup.magnusHom_of, Units.val_mul,
       Units.val_mul, val_genUnit, mul_add, add_mul, mul_one, hmul]; abel]
   exact hasLetter_mul_left (hasLetter_mul_right (hasLetter_var _))
@@ -454,17 +460,17 @@ private lemma hasLetter_braidToRFArtin_var {n : ℕ} (b : TauCeti.BraidGroup n) 
 private noncomputable def magnusEnd (n : ℕ) (b : TauCeti.BraidGroup n) :
     ReducedMagnusAlg n →+* ReducedMagnusAlg n :=
   liftAlg (TauCeti.BraidGroup.permHom n b)
-    (fun k ↦ (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).1 - 1)
+    (fun k ↦ (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).val - 1)
     (hasLetter_braidToRFArtin_var b)
 
 private lemma magnusEnd_var {n : ℕ} (b : TauCeti.BraidGroup n) (k : Fin n) :
     magnusEnd n b (var k) =
-      (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).1 - 1 :=
+      (ReducedFreeGroup.magnusHom n (braidToRFArtin n b (ReducedFreeGroup.of k))).val - 1 :=
   liftAlg_var (hasLetter_braidToRFArtin_var b) k
 
 private lemma magnusEnd_magnusHom (n : ℕ) (b : TauCeti.BraidGroup n) (g : ReducedFreeGroup n) :
-    magnusEnd n b (ReducedFreeGroup.magnusHom n g).1 =
-      (ReducedFreeGroup.magnusHom n (braidToRFArtin n b g)).1 := by
+    magnusEnd n b (ReducedFreeGroup.magnusHom n g).val =
+      (ReducedFreeGroup.magnusHom n (braidToRFArtin n b g)).val := by
   have h : (Units.map (magnusEnd n b).toMonoidHom).comp (ReducedFreeGroup.magnusHom n) =
       (ReducedFreeGroup.magnusHom n).comp (braidToRFArtin n b).toMonoidHom :=
     ReducedFreeGroup.hom_ext fun k ↦ Units.ext <| by
@@ -636,12 +642,12 @@ private lemma magnusEnd_topSq_eq_self_of_hasLetter (m : ℕ) {a : ReducedMagnusA
       mul_eq_zero_of_hasLetter (hasLetter_mul_left hdu_v) (hasLetter_var v),
       mul_eq_zero_of_hasLetter (hasLetter_mul_left (hasLetter_var u)) hdv_u,
       mul_eq_zero_of_hasLetter (hasLetter_mul_left hdu_u) hdv_u, add_zero]
-  have hbasis : ∀ w : NodupeWord (m + 2), p ∈ w.1 → q ∈ w.1 → E (basis w) = basis w := by
+  have hbasis : ∀ w : NodupeWord (m + 2), p ∈ w.val → q ∈ w.val → E (basis w) = basis w := by
     intro w hpw hqw
     have hpair : ∀ (u v : Fin (m + 2)) (l₁ l₂ l₃ : List (Fin (m + 2))),
-        (u = p ∧ v = q ∨ u = q ∧ v = p) → w.1 = l₁ ++ u :: (l₂ ++ v :: l₃) →
+        (u = p ∧ v = q ∨ u = q ∧ v = p) → w.val = l₁ ++ u :: (l₂ ++ v :: l₃) →
         E (basis w) = basis w := fun u v l₁ l₂ l₃ huv hw ↦ by
-      have hnd : (l₁ ++ u :: (l₂ ++ v :: l₃)).Nodup := hw ▸ w.2
+      have hnd : (l₁ ++ u :: (l₂ ++ v :: l₃)).Nodup := hw ▸ w.property
       have hdisj₁ := List.disjoint_iff_ne.mpr (List.nodup_append.mp hnd).2.2
       have hnd₂ := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).2
       have hu₂ := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).1
@@ -879,7 +885,7 @@ theorem castSuccHom_mk (n : ℕ) (b : TauCeti.BraidGroup n) :
 /-- Evaluating `castSuccHom n` on `sigma i` preserves the crossing index. -/
 @[simp, grind =]
 theorem castSuccHom_sigma {n : ℕ} (i : Fin (n - 1)) :
-    castSuccHom n (sigma i) = sigma ⟨i.1, by omega⟩ := by
+    castSuccHom n (sigma i) = sigma ⟨i.val, by omega⟩ := by
   rw [sigma_def, castSuccHom_mk, TauCeti.BraidGroup.castSuccHom_sigma, sigma_def]
 
 /-- A homotopy braid `b` is pure iff `castSuccHom n b` is pure in `HomotopyBraidGroup (n + 1)`. -/
@@ -1123,7 +1129,7 @@ def pureArtinRep (n : ℕ) : pureSubgroup n →* MulAut (ReducedFreeGroup n) :=
 
 /-- Evaluating `pureArtinRep n` on `p : pureSubgroup n` gives `artinRep n p.1`. -/
 @[simp, grind =]
-theorem pureArtinRep_apply {n : ℕ} (p : pureSubgroup n) : pureArtinRep n p = artinRep n p.1 := by
+theorem pureArtinRep_apply {n : ℕ} (p : pureSubgroup n) : pureArtinRep n p = artinRep n p.val := by
   rfl
 
 /-- **Habegger–Lin Pure Homotopy Braid Combing Isomorphism**:
@@ -1132,20 +1138,20 @@ theorem pureArtinRep_apply {n : ℕ} (p : pureSubgroup n) : pureArtinRep n p = a
 noncomputable def pureBraidCombingEquiv (n : ℕ) :
     ReducedFreeGroup n ⋊[pureArtinRep n] pureSubgroup n ≃* pureSubgroup (n + 1) :=
   MulEquiv.ofBijective
-    ({ toFun := fun x ↦ ⟨pureLastHom n x.left * castSuccHom n x.right.1,
+    ({ toFun := fun x ↦ ⟨pureLastHom n x.left * castSuccHom n x.right.val,
         Subgroup.mul_mem _ (pureLastHom_mem_pureSubgroup x.left)
-          ((mem_pureSubgroup_castSuccHom_iff x.right.1).mpr x.right.2)⟩
+          ((mem_pureSubgroup_castSuccHom_iff x.right.val).mpr x.right.property)⟩
        map_one' := Subtype.ext (by simp)
        map_mul' := fun x y ↦ Subtype.ext <| by
-         change pureLastHom n (x.left * artinRep n x.right.1 y.left) *
-             castSuccHom n (x.right.1 * y.right.1) =
-           (pureLastHom n x.left * castSuccHom n x.right.1) *
-             (pureLastHom n y.left * castSuccHom n y.right.1)
+         change pureLastHom n (x.left * artinRep n x.right.val y.left) *
+             castSuccHom n (x.right.val * y.right.val) =
+           (pureLastHom n x.left * castSuccHom n x.right.val) *
+             (pureLastHom n y.left * castSuccHom n y.right.val)
          rw [map_mul, map_mul, ← castSuccHom_mul_pureLastHom_mul_inv]; group } :
       ReducedFreeGroup n ⋊[pureArtinRep n] pureSubgroup n →* pureSubgroup (n + 1))
     ⟨by
       rw [injective_iff_map_eq_one]; intro x hx
-      have hval : pureLastHom n x.left * castSuccHom n x.right.1 = 1 := congrArg Subtype.val hx
+      have hval : pureLastHom n x.left * castSuccHom n x.right.val = 1 := congrArg Subtype.val hx
       have hright : x.right = 1 := Subtype.ext (artinRep_injective n
         ((artinRep_eq_one_of_mul_castSuccHom (by rw [hval, map_one])).trans (map_one _).symm))
       have hleft : x.left = 1 := by
@@ -1162,7 +1168,7 @@ noncomputable def pureBraidCombingEquiv (n : ℕ) :
 theorem coe_pureBraidCombingEquiv_apply {n : ℕ}
     (x : ReducedFreeGroup n ⋊[pureArtinRep n] pureSubgroup n) :
     (pureBraidCombingEquiv n x : HomotopyBraidGroup (n + 1)) =
-      pureLastHom n x.left * castSuccHom n x.right.1 := by rfl
+      pureLastHom n x.left * castSuccHom n x.right.val := by rfl
 
 private lemma isMulTorsionFree_semidirectProduct {N G : Type*} [Group N] [Group G]
     {φ : G →* MulAut N} [IsMulTorsionFree N] [IsMulTorsionFree G] :
@@ -1180,7 +1186,7 @@ theorem isMulTorsionFree_pureSubgroup (n : ℕ) : IsMulTorsionFree (pureSubgroup
   induction n with
   | zero =>
     have : Subsingleton (pureSubgroup 0) :=
-      ⟨fun a b ↦ Subtype.ext (@Subsingleton.elim _ subsingleton_zero a.1 b.1)⟩
+      ⟨fun a b ↦ Subtype.ext (@Subsingleton.elim _ subsingleton_zero a.val b.val)⟩
     infer_instance
   | succ m ih =>
     have := ReducedFreeGroup.isMulTorsionFree m; have := ih
@@ -1280,18 +1286,18 @@ private lemma forgetStrand_eq_one_of_mem_relNormal {n : ℕ} (S : Finset (Fin n)
     MonoidHom.mem_ker.mp (relNormal_le_ker_braidToRFArtin n hb), MulAut.one_apply, projReduced_mk]
 
 private lemma exists_lift_strandStab {n : ℕ} (S : Finset (Fin n)) (b : strandStab S) :
-    ∃ a : TauCeti.BraidGroup.strandStab S, mk n a.1 = b.1 := by
-  obtain ⟨x, hx⟩ := mk_surjective n b.1
-  exact ⟨⟨x, mk_mem_strandStab_iff.mp (hx.symm ▸ b.2)⟩, hx⟩
+    ∃ a : TauCeti.BraidGroup.strandStab S, mk n a.val = b.val := by
+  obtain ⟨x, hx⟩ := mk_surjective n b.val
+  exact ⟨⟨x, mk_mem_strandStab_iff.mp (hx.symm ▸ b.property)⟩, hx⟩
 
 private lemma forgetStrand_mk_eq {n : ℕ} (S : Finset (Fin n))
-    {a₁ a₂ : TauCeti.BraidGroup.strandStab S} (h : mk n a₁.1 = mk n a₂.1) :
+    {a₁ a₂ : TauCeti.BraidGroup.strandStab S} (h : mk n a₁.val = mk n a₂.val) :
     mk S.card (TauCeti.BraidGroup.forgetStrand S a₁) =
       mk S.card (TauCeti.BraidGroup.forgetStrand S a₂) := by
-  have hrel : a₁.1⁻¹ * a₂.1 ∈ relNormal n := by
+  have hrel : a₁.val⁻¹ * a₂.val ∈ relNormal n := by
     rw [← mk_eq_one_iff, map_mul, map_inv, h, inv_mul_cancel]
   have h2 : mk S.card (TauCeti.BraidGroup.forgetStrand S (a₁⁻¹ * a₂)) = 1 :=
-    forgetStrand_eq_one_of_mem_relNormal S hrel (a₁⁻¹ * a₂).2
+    forgetStrand_eq_one_of_mem_relNormal S hrel (a₁⁻¹ * a₂).property
   rw [map_mul, map_inv, map_mul, map_inv, inv_mul_eq_one] at h2; exact h2
 
 /-- The general homotopy strand-deletion homomorphism
@@ -1318,17 +1324,18 @@ noncomputable def forgetStrand {n : ℕ} (S : Finset (Fin n)) :
 `TauCeti.BraidGroup.forgetStrand S` composed with `mk S.card`. -/
 @[simp, grind =]
 theorem forgetStrand_mk {n : ℕ} (S : Finset (Fin n)) (a : TauCeti.BraidGroup.strandStab S) :
-    forgetStrand S ⟨mk n a.1, mk_mem_strandStab_iff.mpr a.2⟩ =
+    forgetStrand S ⟨mk n a.val, mk_mem_strandStab_iff.mpr a.property⟩ =
       mk S.card (TauCeti.BraidGroup.forgetStrand S a) :=
   forgetStrand_mk_eq S (Classical.choose_spec (exists_lift_strandStab S _))
 
 /-- `forgetStrand S` intertwines `artinRep` with `projReduced S`. -/
 theorem projReduced_artinRep_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : strandStab S)
     (x : ReducedFreeGroup n) :
-    projReduced S (artinRep n b.1 x) =
+    projReduced S (artinRep n b.val x) =
       artinRep S.card (forgetStrand S b) (projReduced S x) := by
   obtain ⟨a, ha⟩ := exists_lift_strandStab S b
-  rw [show b = ⟨mk n a.1, mk_mem_strandStab_iff.mpr a.2⟩ from Subtype.ext ha.symm, forgetStrand_mk]
+  rw [show b = ⟨mk n a.val, mk_mem_strandStab_iff.mpr a.property⟩ from Subtype.ext ha.symm,
+      forgetStrand_mk]
   induction x using ReducedFreeGroup.induction_on with | h w =>
   rw [artinRep_mk, artinRep_mk, braidToRFArtin_mk, projReduced_mk, projReduced_mk,
     braidToRFArtin_mk, TauCeti.BraidGroup.projFree_graffArtinRep_forgetStrand]
@@ -1337,9 +1344,9 @@ theorem projReduced_artinRep_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : st
 equals the underlying permutation of `forgetStrand S b`. -/
 theorem permHom_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : strandStab S) (k : Fin S.card) :
     S.orderEmbOfFin rfl (permHom S.card (forgetStrand S b) k) =
-      permHom n b.1 (S.orderEmbOfFin rfl k) := by
+      permHom n b.val (S.orderEmbOfFin rfl k) := by
   obtain ⟨a, ha⟩ := exists_lift_strandStab S b
-  rw [show b = ⟨mk n a.1, mk_mem_strandStab_iff.mpr a.2⟩ from Subtype.ext ha.symm,
+  rw [show b = ⟨mk n a.val, mk_mem_strandStab_iff.mpr a.property⟩ from Subtype.ext ha.symm,
     forgetStrand_mk, permHom_mk, permHom_mk]
   exact TauCeti.BraidGroup.permHom_forgetStrand S a k
 

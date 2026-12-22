@@ -7,7 +7,7 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalRescaling
 import PaperLib.Analysis.Variational.InfimalConvolution
 import PaperLib.Optimization.FirstOrder.StrongSmooth
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -53,6 +53,11 @@ inverse Moreau–Yosida envelope bijection on $\Gamma_0(H)$:
 - `VariationalAnalysis.isStronglyConvexEReal_half_mul_norm_sq`,
   `VariationalAnalysis.not_isStronglyConvexEReal_zero_of_nontrivial`,
   `VariationalAnalysis.inverseMoreauEnv_half_mul_norm_sq`.
+
+## References
+
+* Binh Nguyen, Trinh Tran, Truong X. Nghiem, *LEAF: A Learning-Enabled ADMM Framework for
+  Accelerated Convex Optimization*, arXiv:2606.08993 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

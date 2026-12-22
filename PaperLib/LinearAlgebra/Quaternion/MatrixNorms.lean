@@ -55,6 +55,11 @@ $\|\chi_{m,n}(A)\|_{\mathrm{F}} = \sqrt{2}\,\|A\|_{\mathrm{F}}$.
   infimum, invertibility characterization, and $\|W^{-1}\|_2 = \sigma_{\min}(W)^{-1}$.
 * `Matrix.quatDiagTwoWitness`, `Matrix.quatDiagSingularWitness`: nontrivial `Fin 2 × Fin 2`
   non-real quaternionic witnesses for invertible and singular behavior.
+
+## References
+
+* Salman Ahmadi-Asl, Yang Zhang, *Efficient Low-Rank Approximation of Quaternion Matrices via
+  Adaptive Cross Approximation*, arXiv:2610.39901 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

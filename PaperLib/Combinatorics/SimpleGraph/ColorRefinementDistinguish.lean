@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ColorRefinementIteration
+import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Nat.Find
 import Mathlib.Data.Set.Card
@@ -48,13 +49,61 @@ color refinement, Weisfeiler-Leman, graph isomorphism, distinguishability, long-
 
 public section
 
-open Finset Cslib.SetPartition
+open Finset
 
 namespace PaperLib.SimpleGraph
 
 section Distinguishability
 
 variable {V W : Type*}
+
+private lemma mem_colorHistogram [Fintype V] {α : Type*}
+    {G : _root_.SimpleGraph V} [G.LocallyFinite] {χ₀ : V → α} {n : ℕ}
+    {c : _root_.SimpleGraph.RefinementColor α n} :
+    c ∈ G.colorHistogram χ₀ n ↔ ∃ v, G.refinementColoring χ₀ n v = c := by
+  simp [_root_.SimpleGraph.colorHistogram_eq]
+
+private lemma iso_colorHistogram_eq [Fintype V] [Fintype W] {α : Type*}
+    {G : _root_.SimpleGraph V} [G.LocallyFinite] {H : _root_.SimpleGraph W} [H.LocallyFinite]
+    (e : G ≃g H) {χ₀ : V → α} {ψ₀ : W → α} (h₀ : ∀ v, ψ₀ (e v) = χ₀ v) (n : ℕ) :
+    H.colorHistogram ψ₀ n = G.colorHistogram χ₀ n := by
+  rw [_root_.SimpleGraph.colorHistogram_eq, _root_.SimpleGraph.colorHistogram_eq]
+  have hmap : (univ : Finset W).val = (univ : Finset V).val.map e :=
+    congrArg Finset.val (Finset.map_univ_equiv e.toEquiv).symm
+  rw [hmap, Multiset.map_map]
+  congr 1; funext v
+  exact e.refinementColoring_apply h₀ n v
+
+private lemma refinementColoring_sum_inl {α : Type*}
+    {G : _root_.SimpleGraph V} [G.LocallyFinite] {H : _root_.SimpleGraph W} [H.LocallyFinite]
+    [(G ⊕g H).LocallyFinite] (χ₀ : V ⊕ W → α) (n : ℕ) (v : V) :
+    (G ⊕g H).refinementColoring χ₀ n (.inl v) = G.refinementColoring (χ₀ ∘ .inl) n v :=
+  _root_.SimpleGraph.refinementColoring_apply_of_neighborFinset_map Function.Embedding.inl
+    (fun u ↦ by
+      ext x
+      simp only [mem_map, _root_.SimpleGraph.mem_neighborFinset, Function.Embedding.inl_apply]
+      cases x <;> simp)
+    (fun _ ↦ rfl) n v
+
+private lemma refinementColoring_sum_inr {α : Type*}
+    {G : _root_.SimpleGraph V} [G.LocallyFinite] {H : _root_.SimpleGraph W} [H.LocallyFinite]
+    [(G ⊕g H).LocallyFinite] (χ₀ : V ⊕ W → α) (n : ℕ) (w : W) :
+    (G ⊕g H).refinementColoring χ₀ n (.inr w) = H.refinementColoring (χ₀ ∘ .inr) n w :=
+  _root_.SimpleGraph.refinementColoring_apply_of_neighborFinset_map Function.Embedding.inr
+    (fun u ↦ by
+      ext x
+      simp only [mem_map, _root_.SimpleGraph.mem_neighborFinset, Function.Embedding.inr_apply]
+      cases x <;> simp)
+    (fun _ ↦ rfl) n w
+
+private lemma multiset_map_eq_of_ker_le {α β γ : Type*} {f : α → β} {g : α → γ}
+    (h : Setoid.ker f ≤ Setoid.ker g) {s t : Multiset α} (hst : s.map f = t.map f) :
+    s.map g = t.map g := by
+  have hfg : g.FactorsThrough f := fun _ _ hab ↦ h hab
+  rcases isEmpty_or_nonempty α with hα | ⟨⟨a⟩⟩
+  · rw [Multiset.eq_zero_of_forall_notMem (s := s) (fun x _ ↦ hα.elim x),
+      Multiset.eq_zero_of_forall_notMem (s := t) (fun x _ ↦ hα.elim x)]
+  · rw [← hfg.extend_comp (fun _ ↦ g a), ← Multiset.map_map, ← Multiset.map_map, hst]
 
 private lemma blocks_ker_eq_card_img [Fintype V] {α : Type*} [DecidableEq α] (f : V → α) :
     blocks (Setoid.ker f) = (univ.image f).card := by
@@ -576,10 +625,10 @@ theorem colorHistogram_eq_of_isLongRefinement_of_card_sub_two_eq
       (_root_.SimpleGraph.colorHistogram_eq_of_le (Nat.zero_le _) hhist)
   rcases hLR with hGLR | hHLR
   · obtain ⟨e⟩ := nonempty_iso_of_isLongRefinement_of_colorHistogram_eq hcard hGLR hhist
-    exact (e.colorHistogram_eq (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ()) (fun _ ↦ rfl) m).symm
+    exact (iso_colorHistogram_eq e (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ()) (fun _ ↦ rfl) m).symm
   · obtain ⟨e⟩ := nonempty_iso_of_isLongRefinement_of_colorHistogram_eq
       (hcardW ▸ hcard) hHLR (hcardW ▸ hhist.symm)
-    exact e.colorHistogram_eq (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ()) (fun _ ↦ rfl) m
+    exact iso_colorHistogram_eq e (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ()) (fun _ ↦ rfl) m
 
 /-- For `n ≥ 3`, no pair of finite simple graphs `G, H` with `|W| ≤ |V| = n`, at least one of which
 is a long-refinement graph, is first distinguished by uncolored color refinement in round `n -
@@ -612,13 +661,10 @@ theorem colorHistogram_const_eq_of_pred_card_eq
   by_cases hn1 : Fintype.card V = 1
   · have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 hn1.le
     have : Subsingleton W := Fintype.card_le_one_iff_subsingleton.1 (hcardW ▸ hn1).le
-    have hG0 : G.IsRegularOfDegree 0 := fun v ↦ by
-      rw [← G.card_neighborFinset_eq_degree, card_eq_zero]
-      ext x; simp [Subsingleton.elim x v]
-    have hH0 : H.IsRegularOfDegree 0 := fun w ↦ by
-      rw [← H.card_neighborFinset_eq_degree, card_eq_zero]
-      ext y; simp [Subsingleton.elim y w]
-    exact hG0.colorHistogram_eq hH0 hcardW m
+    let e : G ≃g H :=
+      { toEquiv := Fintype.equivOfCardEq hcardW
+        map_rel_iff' := fun {a b} ↦ by simp [Subsingleton.elim a b] }
+    exact (iso_colorHistogram_eq e (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ()) (fun _ ↦ rfl) m).symm
   · have hn2 : 2 ≤ Fintype.card V := by omega
     by_contra hne_m
     have hex_j : ∃ j, G.colorHistogram (fun _ ↦ ()) (j + 1) ≠
@@ -643,17 +689,17 @@ theorem colorHistogram_const_eq_of_pred_card_eq
         ((univ : Finset V).val.map Sum.inl).map (U.refinementColoring χ₀ i) := fun i ↦ by
       rw [_root_.SimpleGraph.colorHistogram_eq, Multiset.map_map]
       congr 1; funext v
-      exact (_root_.SimpleGraph.refinementColoring_sum_inl (G := G) (H := H) χ₀ i v).symm
+      exact (refinementColoring_sum_inl (G := G) (H := H) χ₀ i v).symm
     have hHlift : ∀ i, H.colorHistogram (fun _ ↦ ()) i =
         ((univ : Finset W).val.map Sum.inr).map (U.refinementColoring χ₀ i) := fun i ↦ by
       rw [_root_.SimpleGraph.colorHistogram_eq, Multiset.map_map]
       congr 1; funext w
-      exact (_root_.SimpleGraph.refinementColoring_sum_inr (G := G) (H := H) χ₀ i w).symm
+      exact (refinementColoring_sum_inr (G := G) (H := H) χ₀ i w).symm
     have hj_ltU : j < refinementIteration U χ₀ := by
       rw [lt_refinementIteration_iff]
       intro hker; apply hj_ne
       rw [hGlift, hHlift] at hj_eq ⊢
-      exact Multiset.map_eq_map_of_ker_le hker.ge hj_eq
+      exact multiset_map_eq_of_ker_le hker.ge hj_eq
     have hinitU : blocks (Setoid.ker χ₀) = 1 := by
       have : Nonempty (V ⊕ W) := ⟨Sum.inl (Classical.arbitrary V)⟩
       exact blocks_eq_one_iff.2 (by ext a b; simp [χ₀])
@@ -668,15 +714,15 @@ theorem colorHistogram_const_eq_of_pred_card_eq
       constructor
       · rintro ⟨v | w, rfl⟩
         · exact ⟨v,
-            (_root_.SimpleGraph.refinementColoring_sum_inl (G := G) (H := H) χ₀ i v).symm⟩
-        · rw [_root_.SimpleGraph.refinementColoring_sum_inr (G := G) (H := H) χ₀ i w]
+            (refinementColoring_sum_inl (G := G) (H := H) χ₀ i v).symm⟩
+        · rw [refinementColoring_sum_inr (G := G) (H := H) χ₀ i w]
           have hm : H.refinementColoring (fun _ ↦ ()) i w ∈ H.colorHistogram (fun _ ↦ ()) i :=
-            _root_.SimpleGraph.mem_colorHistogram.2 ⟨w, rfl⟩
+            mem_colorHistogram.2 ⟨w, rfl⟩
           rw [← hhi] at hm
-          exact _root_.SimpleGraph.mem_colorHistogram.1 hm
+          exact mem_colorHistogram.1 hm
       · rintro ⟨v, rfl⟩
         exact ⟨Sum.inl v,
-          _root_.SimpleGraph.refinementColoring_sum_inl (G := G) (H := H) χ₀ i v⟩
+          refinementColoring_sum_inl (G := G) (H := H) χ₀ i v⟩
     have hbj_low := blocks_add_le_blocks_ker_refinementColoring (G := U) (χ₀ := χ₀)
       (Nat.le_of_lt hj_ltU)
     have hbj_up : (univ.image (G.refinementColoring (fun _ ↦ ()) j)).card ≤ Fintype.card V :=
@@ -699,8 +745,8 @@ theorem colorHistogram_const_eq_of_pred_card_eq
         injOn_of_card_image_eq (by simpa using hbr_full) (mem_univ u) (mem_univ v) h
       have hex_w : ∀ v : V, ∃ w : W,
           H.refinementColoring (fun _ ↦ ()) j w = G.refinementColoring (fun _ ↦ ()) j v := fun v ↦
-        _root_.SimpleGraph.mem_colorHistogram.1
-          (hj_eq ▸ _root_.SimpleGraph.mem_colorHistogram.2 ⟨v, rfl⟩)
+        mem_colorHistogram.1
+          (hj_eq ▸ mem_colorHistogram.2 ⟨v, rfl⟩)
       choose φ hφ using hex_w
       have hφ_r : ∀ v : V,
           H.refinementColoring (fun _ ↦ ()) r (φ v) = G.refinementColoring (fun _ ↦ ()) r v :=
@@ -737,7 +783,7 @@ theorem colorHistogram_const_eq_of_pred_card_eq
               card_neighbor_filter_single H (φ a) (φ b)] at hc
             change H.Adj (φ a) (φ b) ↔ G.Adj a b
             exact (iff_of_ite_one_zero_eq hc).symm }
-      exact hj_ne (iso.colorHistogram_eq (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ())
+      exact hj_ne (iso_colorHistogram_eq iso (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ())
         (fun _ ↦ rfl) (j + 1)).symm
     · have hGLR : IsLongRefinement G := by
         rw [isLongRefinement_iff_blocks_ker]
@@ -769,7 +815,7 @@ theorem colorHistogram_const_eq_of_pred_card_eq
         by_contra hlt; exact not_isLongRefinement_of_card_eq_two (by omega) hGLR
       obtain ⟨iso⟩ := nonempty_iso_of_isLongRefinement_of_colorHistogram_eq hn3 hGLR
         (_root_.SimpleGraph.colorHistogram_eq_of_le (by omega) hhist)
-      exact hj_ne (iso.colorHistogram_eq (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ())
+      exact hj_ne (iso_colorHistogram_eq iso (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ())
         (fun _ ↦ rfl) (j + 1)).symm
 
 end Distinguishability

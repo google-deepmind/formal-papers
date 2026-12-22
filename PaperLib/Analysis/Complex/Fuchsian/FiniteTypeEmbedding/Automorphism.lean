@@ -111,8 +111,8 @@ private theorem exists_psl_smul_eq_cayley_unitDiscStandard (u : Circle) (a : Com
     nlinarith [norm_nonneg (a : ℂ)]
   let gGL : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.mkOfDetNeZero A hdet_pos.ne'
   let gPos : GL(2, ℝ)⁺ := ⟨gGL, by simpa [gGL] using hdet_pos⟩
-  refine ⟨glPosToPSL2R gPos, fun τ ↦ ?_⟩
-  rw [UpperHalfPlane.glPosToPSL2R_smul]
+  refine ⟨Matrix.GLPos.toPSL gPos, fun τ ↦ ?_⟩
+  rw [Matrix.GLPos.toPSL_smul]
   dsimp only
   have hτ_add : (τ : ℂ) + Complex.I ≠ 0 :=
     TauCeti.add_I_ne_zero_of_im_nonneg τ.im_pos.le
@@ -166,7 +166,7 @@ private theorem exists_psl_smul_eq_cayley_unitDiscStandard (u : Circle) (a : Com
       _ = ζ * (w - (a : ℂ)) * (1 - (starRingEnd ℂ) (a : ℂ) * w) := mul_one _
   have hgl_eval : ((gPos • τ : ℍ) : ℂ) =
       ((a11 : ℂ) * (τ : ℂ) + (a12 : ℂ)) / ((a21 : ℂ) * (τ : ℂ) + (a22 : ℂ)) := by
-    rw [Subgroup.smul_def, UpperHalfPlane.coe_smul_of_det_pos gPos.2]
+    rw [Subgroup.smul_def, UpperHalfPlane.coe_smul_of_det_pos gPos.property]
     simp [UpperHalfPlane.num, UpperHalfPlane.denom, gPos, gGL, A]
   have hden_gl : (a21 : ℂ) * (τ : ℂ) + (a22 : ℂ) ≠ 0 := by
     have hne := UpperHalfPlane.denom_ne_zero gPos τ

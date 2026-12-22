@@ -93,16 +93,16 @@ $F_N(\mathcal{P}) = \left(\frac{1}{N^2} \sum_{\mathbf{k} \in \mathbb{Z}^d \setmi
 \right)^{1/2}$. -/
 noncomputable def diaphony {d N : ℕ} (P : Fin N → Fin d → ℝ) : ℝ :=
   Real.sqrt ((1 / (N : ℝ) ^ 2) *
-    ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.1) ^ 2) *
+    ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.val) ^ 2) *
       ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-        (∑ i : Fin d, (k.1 i : ℝ) * P h i))‖ ^ 2)
+        (∑ i : Fin d, (k.val i : ℝ) * P h i))‖ ^ 2)
 
 theorem diaphony_def {d N : ℕ} (P : Fin N → Fin d → ℝ) :
     diaphony P =
       Real.sqrt ((1 / (N : ℝ) ^ 2) *
-        ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.1) ^ 2) *
+        ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.val) ^ 2) *
           ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-            (∑ i : Fin d, (k.1 i : ℝ) * P h i))‖ ^ 2) := rfl
+            (∑ i : Fin d, (k.val i : ℝ) * P h i))‖ ^ 2) := rfl
 
 /-- Nonnegativity of Zinterhof diaphony. -/
 theorem diaphony_nonneg {d N : ℕ} (P : Fin N → Fin d → ℝ) : 0 ≤ diaphony P :=
@@ -156,7 +156,8 @@ private lemma hasSum_zinterhof1D_complex {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ
     convert (hasSum_ite_eq (0 : ℤ) (1 : ℂ)).add hB using 1
     · ext k; by_cases hk : k = 0
       · simp [hk]
-      · simp only [hk, ↓reduceIte, zero_add, fourier_coe_apply, Complex.ofReal_one, div_one,
+      · simp only [hk, ↓reduceIte, zero_add, AddCircle.fourier_coe_apply, Complex.ofReal_one,
+          div_one,
           one_div_zinterhofWeight1D_sq_of_ne_zero hk]; push_cast; ring
     · push_cast; ring
   rcases le_total 0 u with hu0 | hu0
@@ -225,9 +226,9 @@ private lemma summable_one_div_zinterhofWeight_sq (d : ℕ) :
 $\mathcal{P} : \mathrm{Fin}\,N \to \mathbb{R}^d$. -/
 theorem summable_zinterhof_exp {d N : ℕ} (P : Fin N → Fin d → ℝ) :
     Summable fun k : {k : Fin d → ℤ // k ≠ 0} ↦
-      (1 / (zinterhofWeight k.1) ^ 2) *
+      (1 / (zinterhofWeight k.val) ^ 2) *
         ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-          (∑ i : Fin d, (k.1 i : ℝ) * P h i))‖ ^ 2 := by
+          (∑ i : Fin d, (k.val i : ℝ) * P h i))‖ ^ 2 := by
   have hnn (k : Fin d → ℤ) : 0 ≤ 1 / (zinterhofWeight k) ^ 2 :=
     div_nonneg zero_le_one (sq_nonneg _)
   have hbd (k : Fin d → ℤ) :
@@ -251,9 +252,9 @@ theorem l2PeriodicDiscrepancySq_eq_tsum_exp {d N : ℕ} {P : Fin N → Fin d →
     (hP : ∀ k, P k ∈ unitCube d) :
     l2PeriodicDiscrepancySq P =
       (1 / (3 : ℝ) ^ d) *
-        ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.1) ^ 2) *
+        ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.val) ^ 2) *
           ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-            (∑ i : Fin d, (k.1 i : ℝ) * P h i))‖ ^ 2 := by
+            (∑ i : Fin d, (k.val i : ℝ) * P h i))‖ ^ 2 := by
   let g (k : Fin d → ℤ) : ℝ :=
     (1 / (zinterhofWeight k) ^ 2) *
       ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
@@ -308,18 +309,18 @@ theorem l2PeriodicDiscrepancySq_eq_tsum_exp {d N : ℕ} {P : Fin N → Fin d →
     · push_cast; simp_rw [Finset.mul_sum]
   have hsum_real := Complex.hasSum_ofReal.mp hsum_all
   have htsum_eq := hsum_real.tsum_eq
-  have htsum_split : ∑' k : Fin d → ℤ, g k = g 0 + ∑' k : {k : Fin d → ℤ // k ≠ 0}, g k.1 := by
+  have htsum_split : ∑' k : Fin d → ℤ, g k = g 0 + ∑' k : {k : Fin d → ℤ // k ≠ 0}, g k.val := by
     rw [hsum_real.summable.tsum_eq_add_tsum_ite (0 : Fin d → ℤ)]; congr 1
     have hsupp : Function.support (fun k : Fin d → ℤ ↦ if k = 0 then 0 else g k) ⊆
         {k : Fin d → ℤ | k ≠ 0} := fun k hk h0 ↦ hk (by simp [h0])
     rw [← tsum_subtype_eq_of_support_subset hsupp]
-    exact tsum_congr fun k ↦ by simp [ite_eq_right_iff.mpr fun h ↦ absurd h k.2]
+    exact tsum_congr fun k ↦ by simp [ite_eq_right_iff.mpr fun h ↦ absurd h k.property]
   rw [htsum_split, show g 0 = (N : ℝ) ^ 2 by simp [g]] at htsum_eq
   rw [l2PeriodicDiscrepancySq_eq_warnock hP]
   have h3pos : (3 : ℝ) ^ d ≠ 0 := by positivity
   set S : ℝ := ∑ h : Fin N, ∑ l : Fin N,
       ∏ i : Fin d, (1 / 2 - |P h i - P l i| + (P h i - P l i) ^ 2)
-  rw [show S = ((N : ℝ) ^ 2 + ∑' k : {k : Fin d → ℤ // k ≠ 0}, g k.1) / (3 : ℝ) ^ d by
+  rw [show S = ((N : ℝ) ^ 2 + ∑' k : {k : Fin d → ℤ // k ≠ 0}, g k.val) / (3 : ℝ) ^ d by
     rw [eq_div_iff h3pos]; linarith]; ring
 
 /-- Exact proportionality between periodic $L_2$ discrepancy and Zinterhof diaphony for every
@@ -329,9 +330,9 @@ theorem l2PeriodicDiscrepancy_eq_diaphony {d N : ℕ} (hN : 1 ≤ N) {P : Fin N 
     l2PeriodicDiscrepancy P = (N : ℝ) / Real.sqrt ((3 : ℝ) ^ d) * diaphony P := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have h3pos : (0 : ℝ) < (3 : ℝ) ^ d := by positivity
-  have htsum_nn : 0 ≤ ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.1) ^ 2) *
+  have htsum_nn : 0 ≤ ∑' k : {k : Fin d → ℤ // k ≠ 0}, (1 / (zinterhofWeight k.val) ^ 2) *
       ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-        (∑ i : Fin d, (k.1 i : ℝ) * P h i))‖ ^ 2 :=
+        (∑ i : Fin d, (k.val i : ℝ) * P h i))‖ ^ 2 :=
     tsum_nonneg fun k ↦ mul_nonneg (div_nonneg zero_le_one (sq_nonneg _)) (sq_nonneg _)
   have hsq : (l2PeriodicDiscrepancy P) ^ 2 =
       ((N : ℝ) / Real.sqrt ((3 : ℝ) ^ d) * diaphony P) ^ 2 := by
@@ -374,9 +375,9 @@ theorem l2PeriodicDiscrepancySq_one_eq_tsum_pnat {N : ℕ} {P : Fin N → Fin 1 
         (fun k ↦ ⟨fun _ ↦ (k : ℤ), fun h ↦ k.ne_zero (by simpa using congr_fun h 0)⟩)
         (fun k ↦ ⟨fun _ ↦ -(k : ℤ), fun h ↦ k.ne_zero (by simpa using congr_fun h 0)⟩)
       invFun := fun k ↦
-        if h : 0 < k.1 0 then Sum.inl ⟨(k.1 0).toNat, by lia⟩
-        else Sum.inr ⟨(-k.1 0).toNat, by
-          have : k.1 0 ≠ 0 := fun h0 ↦ k.2 (funext fun i ↦ by fin_cases i; exact h0); lia⟩
+        if h : 0 < k.val 0 then Sum.inl ⟨(k.val 0).toNat, by lia⟩
+        else Sum.inr ⟨(-k.val 0).toNat, by
+          have : k.val 0 ≠ 0 := fun h0 ↦ k.property (funext fun i ↦ by fin_cases i; exact h0); lia⟩
       left_inv := fun x ↦ by
         cases x with
         | inl k =>
@@ -390,13 +391,13 @@ theorem l2PeriodicDiscrepancySq_one_eq_tsum_pnat {N : ℕ} {P : Fin N → Fin 1 
       right_inv := fun k ↦ by
         apply Subtype.ext; ext i; fin_cases i; dsimp only; split_ifs with hpos
         · exact Int.toNat_of_nonneg hpos.le
-        · have : k.1 0 ≠ 0 := fun h0 ↦ k.2 (funext fun j ↦ by fin_cases j; exact h0)
-          have h1 : ((-k.1 0).toNat : ℤ) = -k.1 0 := Int.toNat_of_nonneg (by lia)
-          change -(((-k.1 0).toNat : ℤ)) = k.1 0; linarith }
+        · have : k.val 0 ≠ 0 := fun h0 ↦ k.property (funext fun j ↦ by fin_cases j; exact h0)
+          have h1 : ((-k.val 0).toNat : ℤ) = -k.val 0 := Int.toNat_of_nonneg (by lia)
+          change -(((-k.val 0).toNat : ℤ)) = k.val 0; linarith }
   let F (k : {k : Fin 1 → ℤ // k ≠ 0}) : ℝ :=
-    (1 / (zinterhofWeight k.1) ^ 2) *
+    (1 / (zinterhofWeight k.val) ^ 2) *
       ‖∑ h : Fin N, Complex.exp (2 * Real.pi * Complex.I *
-        (∑ i : Fin 1, (k.1 i : ℝ) * P h i))‖ ^ 2
+        (∑ i : Fin 1, (k.val i : ℝ) * P h i))‖ ^ 2
   change (1 / (3 : ℝ) ^ 1) * ∑' k, F k = _
   rw [← e.tsum_eq F]
   have hsum_e : Summable (F ∘ e) := (summable_zinterhof_exp P).comp_injective e.injective
@@ -1300,7 +1301,7 @@ theorem extremeSobolevIntegralRepresenter_apply {d : ℕ} {x : Fin d → ℝ}
     (hx : x ∈ Set.Icc (0 : Fin d → ℝ) 1) :
     extremeSobolevIntegralRepresenter d x =
       (1 / (2 : ℝ) ^ d) * ∏ i : Fin d, x i * (1 - x i) := by
-  rw [← RKHS.coe_coe, extremeSobolevIntegralRepresenter, apply_prodUnitCubeLp _ _ _ hx]
+  rw [← RKHS.coe_subtypeVal, extremeSobolevIntegralRepresenter, apply_prodUnitCubeLp _ _ _ hx]
   have hi (i : Fin d) : ∫ u in Set.Ico (x i) 1, (u - 1 / 2) = x i * (1 - x i) / 2 := by
     rw [setIntegral_congr_set Ico_ae_eq_Ioc,
       ← intervalIntegral.integral_of_le (show x i ≤ (1 : ℝ) from hx.2 i),
@@ -1318,7 +1319,7 @@ theorem inner_extremeSobolevIntegralRepresenter {d : ℕ} (f : extremeSobolevSub
       anchoredSobolevIntegralRepresenter d -
         (extremeSobolevIntegralRepresenter d : AnchoredSobolevSpace d)⟫_ℝ = 0 :=
     (Submodule.mem_orthogonal _ _).mp (anchored_sub_extreme_representer_mem_orthogonal d)
-      (f : AnchoredSobolevSpace d) f.2
+      (f : AnchoredSobolevSpace d) f.property
   rw [inner_sub_right, sub_eq_zero] at horth
   change ⟪(f : AnchoredSobolevSpace d),
     (extremeSobolevIntegralRepresenter d : AnchoredSobolevSpace d)⟫_ℝ = _
@@ -1355,7 +1356,7 @@ theorem l2ExtremeDiscrepancySq_le_star {d N : ℕ} {P : Fin N → Fin d → ℝ}
     simp only [Q, RKHS.quadratureErrorCLM_apply, ContinuousLinearMap.comp_apply,
       Submodule.coe_subtypeL, Submodule.coe_subtype, real_inner_smul_right,
       inner_extremeSobolevIntegralRepresenter, inner_anchoredSobolevIntegralRepresenter,
-      RKHS.coe_coe]
+      RKHS.coe_subtypeVal]
   rw [hcomp]
   exact pow_le_pow_left₀ (norm_nonneg _)
     ((ContinuousLinearMap.opNorm_comp_le _ _).trans
@@ -1385,7 +1386,7 @@ theorem anchoredSobolevIntegralRepresenter_notMem_extremeSobolevSubspace_one :
       (extremeSobolevIntegralRepresenter 1 : AnchoredSobolevSpace 1) :=
     sub_eq_zero.mp (inner_self_eq_zero.mp
       ((Submodule.mem_orthogonal' _ _).mp (anchored_sub_extreme_representer_mem_orthogonal 1) _
-        (Submodule.sub_mem _ hmem (extremeSobolevIntegralRepresenter 1).2)))
+        (Submodule.sub_mem _ hmem (extremeSobolevIntegralRepresenter 1).property)))
   have h1 := norm_sq_anchoredSobolevIntegralRepresenter 1
   have h2 := norm_sq_extremeSobolevIntegralRepresenter 1
   rw [show ‖anchoredSobolevIntegralRepresenter 1‖ =

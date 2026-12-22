@@ -8,7 +8,7 @@ public import PaperLib.Analysis.Convex.PerspectiveRecession
 public import PaperLib.Probability.Decision.RiskEnvelope.Basic
 
 import PaperLib.Analysis.Convex.FenchelRockafellar
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -32,9 +32,8 @@ All declarations below reside in `namespace PaperLib.ProbabilityTheory.RiskEnvel
   `PaperLib.ProbabilityTheory.RiskEnvelope.fromStrongDualDot`: canonical Euclidean bilinear
   pairing on `ι → ℝ` and mutual-inverse identification with `StrongDual ℝ (ι → ℝ)`.
 * `PaperLib.ProbabilityTheory.RiskEnvelope.fenchelConjugate_dotPairing_eq_topDualPairing`,
-  `PaperLib.ProbabilityTheory.RiskEnvelope.fenchelConjugate_topDualPairing_eq_dotPairing`,
-  `PaperLib.ProbabilityTheory.RiskEnvelope.fenchelConjugate_coe_mul_eq`: conjugate bridges to
-  `topDualPairing` and positive scalar scaling of extended-real conjugates.
+  `PaperLib.ProbabilityTheory.RiskEnvelope.fenchelConjugate_topDualPairing_eq_dotPairing`:
+  conjugate bridges to `topDualPairing`.
 * `PaperLib.ProbabilityTheory.RiskEnvelope.IsGenerator.isProper_fenchelConjugate`,
   `PaperLib.ProbabilityTheory.RiskEnvelope.convex_epigraph_fenchelConjugate_dotPairing`,
   `PaperLib.ProbabilityTheory.RiskEnvelope.lowerSemicontinuous_fenchelConjugate_dotPairing`,
@@ -73,6 +72,9 @@ All declarations below reside in `namespace PaperLib.ProbabilityTheory.RiskEnvel
 * A. Ruszczyński and A. Shapiro, *Optimization of convex risk functions*, Mathematics of
   Operations Research **31** (2006), no. 3, 433–452, doi:10.1287/moor.1050.0186.
 * B. Simon, *Convexity*, Cambridge University Press, 2011, doi:10.1017/cbo9780511910135.
+* Yue Yu, Zhenyu Gao, Sarah H. Q. Li, Qinshuang Wei, John-Paul Clarke, et al., *Alpha-Fair
+  Routing in Urban Air Mobility with Risk-Aware Constraints*, arXiv:2310.00135 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,38 +198,6 @@ theorem fenchelConjugate_topDualPairing_eq_dotPairing (f : (ι → ℝ) → ERea
       TauCeti.fenchelConjugate (dotPairing ι) f (fromStrongDualDot ℓ) := by
   conv_lhs => rw [← toStrongDualDot_fromStrongDualDot ℓ]
   exact (fenchelConjugate_dotPairing_eq_topDualPairing f (fromStrongDualDot ℓ)).symm
-
-/-- Scaling an extended-real function `g` by `c > 0` scales and rescales its Legendre–Fenchel
-conjugate: `(c * g)⋆(y) = c * g⋆(c⁻¹ • y)`. -/
-theorem fenchelConjugate_coe_mul_eq {E F : Type*} [AddCommMonoid E] [Module ℝ E]
-    [AddCommMonoid F] [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (g : E → EReal)
-    {c : ℝ} (hc : 0 < c) (y : F) :
-    TauCeti.fenchelConjugate B (fun x ↦ (c : EReal) * g x) y =
-      (c : EReal) * TauCeti.fenchelConjugate B g (c⁻¹ • y) := by
-  rw [TauCeti.fenchelConjugate_apply, TauCeti.fenchelConjugate_apply]
-  have hterm : ∀ x : E, (B x y : EReal) - (c : EReal) * g x =
-      (c : EReal) * ((B x (c⁻¹ • y) : EReal) - g x) := fun x ↦ by
-    have hxy : B x y = c * B x (c⁻¹ • y) := by
-      simp only [map_smul, smul_eq_mul]
-      field_simp [hc.ne']
-    induction hgx : g x with
-    | bot => rw [EReal.coe_mul_bot_of_pos hc, EReal.coe_sub_bot, EReal.coe_sub_bot,
-        EReal.coe_mul_top_of_pos hc]
-    | top => rw [EReal.coe_mul_top_of_pos hc, EReal.sub_top, EReal.sub_top,
-        EReal.coe_mul_bot_of_pos hc]
-    | coe r => rw [← EReal.coe_mul, ← EReal.coe_sub, ← EReal.coe_sub, ← EReal.coe_mul, hxy]; ring_nf
-  simp_rw [hterm]
-  refine le_antisymm (iSup_le fun x ↦ mul_le_mul_of_nonneg_left
-      (le_iSup (fun x' ↦ (B x' (c⁻¹ • y) : EReal) - g x') x) (EReal.coe_nonneg.2 hc.le)) ?_
-  have hinv : (⨆ x, (B x (c⁻¹ • y) : EReal) - g x) ≤
-      ((c⁻¹ : ℝ) : EReal) * ⨆ x, (c : EReal) * ((B x (c⁻¹ • y) : EReal) - g x) := iSup_le fun x ↦ by
-    have hle := mul_le_mul_of_nonneg_left
-      (le_iSup (fun x' ↦ (c : EReal) * ((B x' (c⁻¹ • y) : EReal) - g x')) x)
-      (EReal.coe_nonneg.2 (inv_pos.2 hc).le)
-    exact le_trans (by rw [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne',
-      EReal.coe_one, one_mul]) hle
-  have hmul := mul_le_mul_of_nonneg_left hinv (EReal.coe_nonneg.2 hc.le)
-  rwa [← mul_assoc, ← EReal.coe_mul, mul_inv_cancel₀ hc.ne', EReal.coe_one, one_mul] at hmul
 
 private lemma fenchelConjugate_biconj_eq_self {f : (ι → ℝ) → EReal}
     (hconv : Convex ℝ {p : (ι → ℝ) × ℝ | f p.1 ≤ (p.2 : EReal)})
@@ -614,7 +584,7 @@ theorem coe_riskMeasure_eq_iInf_pos_sSup_sub_mul {g : (ι → ℝ) → EReal} (h
     (η : ι → ℝ) :
     ((riskMeasure g η : ℝ) : EReal) =
       ⨅ lam : {lam : ℝ // 0 < lam},
-        sSup ((fun q : ι → ℝ ↦ ((∑ i, q i * η i : ℝ) : EReal) - (lam.1 : EReal) * g q) ''
+        sSup ((fun q : ι → ℝ ↦ ((∑ i, q i * η i : ℝ) : EReal) - (lam.val : EReal) * g q) ''
           {q | IsProbDist q}) := by
   let S : Set (ι → ℝ) := {q | IsProbDist q}
   have hS_comp : IsCompact S :=
@@ -634,13 +604,13 @@ theorem coe_riskMeasure_eq_iInf_pos_sSup_sub_mul {g : (ι → ℝ) → EReal} (h
     have hq₀_le : g q₀ ≤ (0 : EReal) := (mem_ambiguitySet_iff.mp hq₀).2
     have hq₀_top : g q₀ ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top 0) hq₀_le
     have hle_sum : ((riskMeasure g η : ℝ) : EReal) ≤
-        ((∑ i, q₀ i * η i : ℝ) : EReal) - (lam.1 : EReal) * g q₀ := by
+        ((∑ i, q₀ i * η i : ℝ) : EReal) - (lam.val : EReal) * g q₀ := by
       rw [hval, ← EReal.coe_toReal hq₀_top (hg.ne_bot q₀), ← EReal.coe_mul, ← EReal.coe_sub,
         EReal.coe_le_coe_iff]
       have htoReal : (g q₀).toReal ≤ 0 := by
         rwa [← EReal.coe_toReal hq₀_top (hg.ne_bot q₀), ← EReal.coe_zero, EReal.coe_le_coe_iff]
           at hq₀_le
-      nlinarith [lam.2]
+      nlinarith [lam.property]
     exact hle_sum.trans (le_sSup ⟨q₀, (mem_ambiguitySet_iff.mp hq₀).1, rfl⟩)
   · obtain ⟨lam₀, hlam₀_nonneg, hlam₀_eq⟩ := exists_nonneg_riskMeasure_eq_sSup_sub_mul hg η
     rcases eq_or_lt_of_le hlam₀_nonneg with rfl | hlam₀_pos
@@ -657,7 +627,7 @@ theorem coe_riskMeasure_eq_iInf_pos_sSup_sub_mul {g : (ι → ℝ) → EReal} (h
       let ε := r - riskMeasure g η; have hm_pos : 0 < -m := neg_pos.2 hm_neg
       let lam := ε / (-m); have hlam_pos : 0 < lam := div_pos (sub_pos.2 hr) hm_pos
       refine (iInf_le (fun l : {lam : ℝ // 0 < lam} ↦ sSup ((fun q : ι → ℝ ↦
-          ((∑ i, q i * η i : ℝ) : EReal) - (l.1 : EReal) * g q) '' {q | IsProbDist q}))
+          ((∑ i, q i * η i : ℝ) : EReal) - (l.val : EReal) * g q) '' {q | IsProbDist q}))
           ⟨lam, hlam_pos⟩).trans (sSup_le ?_)
       rintro _ ⟨q, hq, rfl⟩; dsimp only
       rcases eq_or_ne (g q) ⊤ with hq_top | hq_top
@@ -814,7 +784,7 @@ private lemma fixed_lam_perspective_duality {g : (ι → ℝ) → EReal} (hg : I
   let gReal : (ι → ℝ) → ℝ := fun w ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ η i - w i)
   let G : (ι → ℝ) → EReal := fun w ↦ (gReal w : EReal)
   have hF_eq : F = TauCeti.fenchelConjugate (dotPairing ι) h :=
-    funext fun w ↦ (fenchelConjugate_coe_mul_eq (dotPairing ι) g hlam w).symm
+    funext fun w ↦ (TauCeti.fenchelConjugate_const_mul (dotPairing ι) hlam g w).symm
   have hh_conv : Convex ℝ {p : (ι → ℝ) × ℝ | h p.1 ≤ (p.2 : EReal)} :=
     (TauCeti.convex_epigraph_coe_mul_iff hlam g).2 hg.convex_epigraph
   have hh_bot : ∀ q, h q ≠ ⊥ := fun q ↦
@@ -926,13 +896,13 @@ theorem coe_riskMeasure_eq_sInf_posPerspective {g : (ι → ℝ) → EReal} (hg 
           (ν : EReal)} := by
   rw [coe_riskMeasure_eq_iInf_pos_sSup_sub_mul hg η]
   have hstep : (⨅ lam : {lam : ℝ // 0 < lam},
-      sSup ((fun q : ι → ℝ ↦ ((∑ i, q i * η i : ℝ) : EReal) - (lam.1 : EReal) * g q) ''
+      sSup ((fun q : ι → ℝ ↦ ((∑ i, q i * η i : ℝ) : EReal) - (lam.val : EReal) * g q) ''
         {q | IsProbDist q})) =
       ⨅ lam : {lam : ℝ // 0 < lam}, sInf {v : EReal | ∃ (w : ι → ℝ) (ν : ℝ),
         (∀ i, η i ≤ w i - ν) ∧
-        v = (lam.1 : EReal) * TauCeti.fenchelConjugate (dotPairing ι) g (lam.1⁻¹ • w) -
+        v = (lam.val : EReal) * TauCeti.fenchelConjugate (dotPairing ι) g (lam.val⁻¹ • w) -
           (ν : EReal)} :=
-    iInf_congr fun lam ↦ (fixed_lam_perspective_duality hg η lam.2).symm
+    iInf_congr fun lam ↦ (fixed_lam_perspective_duality hg η lam.property).symm
   rw [hstep]
   refine le_antisymm ?_ ?_
   · refine le_sInf ?_
@@ -940,7 +910,7 @@ theorem coe_riskMeasure_eq_sInf_posPerspective {g : (ι → ℝ) → EReal} (hg 
     exact (iInf_le _ ⟨lam, hlam⟩).trans (sInf_le ⟨w, ν, hle, rfl⟩)
   · refine le_iInf fun lam ↦ le_sInf ?_
     rintro v ⟨w, ν, hle, rfl⟩
-    exact sInf_le ⟨w, ν, lam.1, lam.2, hle, rfl⟩
+    exact sInf_le ⟨w, ν, lam.val, lam.property, hle, rfl⟩
 
 /-- **Unconditional strong Fenchel–perspective duality** over `lam ≥ 0` with `closedPerspective`. -/
 theorem coe_riskMeasure_eq_sInf_closedPerspective {g : (ι → ℝ) → EReal} (hg : IsGenerator g)
@@ -1211,7 +1181,7 @@ theorem exists_closedPerspective_attainment_of_eventually_le {g : (ι → ℝ) �
       ((TauCeti.convex_epigraph_coe_mul_iff hlam₀_pos g).2 hg.convex_epigraph) hf₁_bot hf₂_bot
       hqual_f₂ hinf_eq fun w ↦ by
         rw [closedPerspective_of_pos _ w hlam₀_pos]
-        exact fenchelConjugate_coe_mul_eq (dotPairing ι) g hlam₀_pos w
+        exact TauCeti.fenchelConjugate_const_mul (dotPairing ι) hlam₀_pos g w
     exact ⟨w, ν, lam₀, hlam₀_pos.le, hle_i, hatt⟩
 
 /-- **Exact dual attainment under simplex-supported domain**:
@@ -1234,7 +1204,7 @@ theorem exists_closedPerspective_attainment_of_dom_subset_isProbDist {g : (ι �
       ⟨fun ⟨q, ⟨_, h⟩, he⟩ ↦ ⟨q, h, (hz q h).symm.trans he⟩,
        fun ⟨q, h, he⟩ ↦ ⟨q, ⟨hdom q h, h⟩, (hz q h).trans he⟩⟩
   · rw [closedPerspective_of_pos _ η hlam₀_pos,
-      ← fenchelConjugate_coe_mul_eq (dotPairing ι) g hlam₀_pos η,
+      ← TauCeti.fenchelConjugate_const_mul (dotPairing ι) hlam₀_pos g η,
       TauCeti.fenchelConjugate_apply, hlam₀_eq]
     refine le_antisymm (sSup_le ?_) (iSup_le fun q ↦ ?_)
     · rintro _ ⟨q, ⟨_, _⟩, rfl⟩

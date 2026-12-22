@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.BMetricSpace.Basic
+public import PaperLib.Topology.BMetricSpace.Rectangular
 public import PaperLib.Topology.MetricSpace.RectangularMetricSpace.Basic
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Order.LiminfLimsup
@@ -76,6 +77,12 @@ Kari–Rossafi–Marhrani–Aamri non-Cauchy subsequence extraction:
   - `IsRectangularBMetric.exists_subseq_tendsto_of_not_isCauchySeq_of_injective`,
   - `IsRectangularBMetric.exists_liminf_limsup_of_not_isCauchySeq_of_injective`,
   - `stutterNonCauchySeq`, `not_all_liminf_ge_stutterNonCauchySeq`.
+
+## References
+
+* Mohamed Rossafi, Abdelkarim Kari, Arsalan Hojjat Ansari, *C-class functions and fixed points
+  for weakly contractive mappings in rectangular b-metric spaces*, arXiv:2305.11925 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,10 +102,8 @@ variable {X : Type*}
 if $s \ge 1$, $d$ is nonnegative, $d(x, y) = 0 \iff x = y$, $d$ is symmetric, and
 $d(x, y) \le s (d(x, u) + d(u, v) + d(v, y))$ whenever $u, v \in X \setminus \{x, y\}$ satisfy
 $u \ne v$. -/
-@[expose] def IsRectangularBMetric (s : ℝ) (d : X → X → ℝ) : Prop :=
-  1 ≤ s ∧ (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ (∀ x y, d x y = d y x) ∧
-    ∀ x y u v, u ≠ x → u ≠ y → v ≠ x → v ≠ y → u ≠ v →
-      d x y ≤ s * (d x u + d u v + d v y)
+abbrev IsRectangularBMetric (s : ℝ) (d : X → X → ℝ) : Prop :=
+  RectangularBMetric.IsRectangularBMetric s d
 
 /-- Definitional unfolding of `PaperLib.BRectangularMetric.IsRectangularBMetric`. -/
 lemma isRectangularBMetric_def (s : ℝ) (d : X → X → ℝ) :
@@ -150,54 +155,49 @@ theorem isRectangularBMetric_iff_pairwise_ne {s : ℝ} {d : X → X → ℝ} :
 
 /-- The coefficient $s$ of a rectangular $b$-metric satisfies $1 \le s$. -/
 lemma IsRectangularBMetric.one_le {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) :
-    1 ≤ s := hd.1
+    1 ≤ s := RectangularBMetric.IsRectangularBMetric.one_le hd
 
 /-- The coefficient $s$ of a rectangular $b$-metric is strictly positive. -/
 lemma IsRectangularBMetric.pos {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) :
-    0 < s := zero_lt_one.trans_le hd.one_le
+    0 < s := RectangularBMetric.IsRectangularBMetric.pos hd
 
 /-- The coefficient $s$ of a rectangular $b$-metric is nonnegative. -/
 lemma IsRectangularBMetric.s_nonneg {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) :
-    0 ≤ s := hd.pos.le
+    0 ≤ s := RectangularBMetric.IsRectangularBMetric.s_nonneg hd
 
 /-- Every rectangular $b$-metric takes nonnegative values. -/
 lemma IsRectangularBMetric.nonneg {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    (x y : X) : 0 ≤ d x y := hd.2.1 x y
+    (x y : X) : 0 ≤ d x y := RectangularBMetric.IsRectangularBMetric.nonneg hd x y
 
 /-- A rectangular $b$-metric vanishes if and only if its arguments are equal. -/
 lemma IsRectangularBMetric.eq_zero_iff {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    {x y : X} : d x y = 0 ↔ x = y := hd.2.2.1 x y
+    {x y : X} : d x y = 0 ↔ x = y := RectangularBMetric.IsRectangularBMetric.eq_zero_iff hd
 
 /-- Self-distance vanishes in any rectangular $b$-metric space. -/
 lemma IsRectangularBMetric.self {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) (x : X) :
-    d x x = 0 := hd.eq_zero_iff.mpr rfl
+    d x x = 0 := RectangularBMetric.IsRectangularBMetric.self hd x
 
 /-- Distinct points in a rectangular $b$-metric space have strictly positive distance. -/
 lemma IsRectangularBMetric.pos_of_ne {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
     {x y : X} (hxy : x ≠ y) : 0 < d x y :=
-  lt_of_le_of_ne (hd.nonneg x y) (Ne.symm (mt hd.eq_zero_iff.mp hxy))
+  RectangularBMetric.IsRectangularBMetric.pos_of_ne hd hxy
 
 /-- Symmetry of a rectangular $b$-metric. -/
 lemma IsRectangularBMetric.symm {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    (x y : X) : d x y = d y x := hd.2.2.2.1 x y
+    (x y : X) : d x y = d y x := RectangularBMetric.IsRectangularBMetric.symm hd x y
 
 /-- Scaled quadrilateral inequality of a rectangular $b$-metric for distinct intermediate points
 $u, v \notin \{x, y\}$. -/
 lemma IsRectangularBMetric.rect {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
     {x y u v : X} (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y) (huv : u ≠ v) :
     d x y ≤ s * (d x u + d u v + d v y) :=
-  hd.2.2.2.2 x y u v hux huy hvx hvy huv
+  RectangularBMetric.IsRectangularBMetric.quadrilateral hd hux huy hvx hvy huv
 
 /-- Monotonicity in the dilation parameter: if $d$ is a rectangular $b$-metric with coefficient
 $s$ and $s \le s'$, then $d$ is a rectangular $b$-metric with coefficient $s'$. -/
 theorem IsRectangularBMetric.mono_const {s s' : ℝ} {d : X → X → ℝ}
-    (hd : IsRectangularBMetric s d) (hss' : s ≤ s') : IsRectangularBMetric s' d := by
-  refine ⟨hd.one_le.trans hss', hd.nonneg, fun _ _ ↦ hd.eq_zero_iff, hd.symm,
-    fun x y u v hux huy hvx hvy huv ↦ ?_⟩
-  calc d x y ≤ s * (d x u + d u v + d v y) := hd.rect hux huy hvx hvy huv
-    _ ≤ s' * (d x u + d u v + d v y) :=
-      mul_le_mul_of_nonneg_right hss'
-        (add_nonneg (add_nonneg (hd.nonneg x u) (hd.nonneg u v)) (hd.nonneg v y))
+    (hd : IsRectangularBMetric s d) (hss' : s ≤ s') : IsRectangularBMetric s' d :=
+  RectangularBMetric.IsRectangularBMetric.mono_const hd hss'
 
 /-- Pulling back a rectangular $b$-metric along an injective map yields a rectangular $b$-metric
 with the same coefficient $s$. -/
@@ -213,7 +213,7 @@ theorem IsRectangularBMetric.comp_injective {Y : Type*} {s : ℝ} {d : X → X �
 /-- Restricting a rectangular $b$-metric on $X$ to any subset $Y \subseteq X$ yields a rectangular
 $b$-metric on $Y$ with the same coefficient $s$. -/
 theorem IsRectangularBMetric.restrict {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    (Y : Set X) : IsRectangularBMetric s (fun x y : Y ↦ d x.1 y.1) :=
+    (Y : Set X) : IsRectangularBMetric s (fun x y : Y ↦ d x.val y.val) :=
   hd.comp_injective Subtype.val_injective
 
 /-- Scaling a rectangular $b$-metric by a positive real constant $c > 0$ preserves the rectangular
@@ -236,7 +236,7 @@ theorem isRectangularBMetric_of_card_le_three [Fintype X] (hcard : Fintype.card 
   rw [isRectangularBMetric_iff_pairwise_ne]
   refine ⟨hs, hnonneg, heq, hsymm, fun x y u v hxy hux huy hvx hvy huv ↦ ?_⟩
   let f : Fin 4 → X := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => x
     | 1 => y
     | 2 => u
@@ -256,9 +256,8 @@ theorem isRectangularBMetric_of_card_le_three [Fintype X] (hcard : Fintype.card 
 /-- On any nontrivial carrier, the identically zero function is not a rectangular $b$-metric for
 any real constant $s$. -/
 theorem not_isRectangularBMetric_const_zero [Nontrivial X] (s : ℝ) :
-    ¬ IsRectangularBMetric s (fun _ _ : X ↦ (0 : ℝ)) := fun hd ↦
-  let ⟨_, _, hxy⟩ := exists_pair_ne X
-  hxy (hd.eq_zero_iff.mp rfl)
+    ¬ IsRectangularBMetric s (fun _ _ : X ↦ (0 : ℝ)) :=
+  RectangularBMetric.not_isRectangularBMetric_const_zero s
 
 /-- Omitting the endpoint exclusions $u, v \notin \{x, y\}$ in the quadrilateral bound collapses a
 rectangular $b$-metric to a Bakhtin–Czerwik $b$-metric with the same constant $s$. -/
@@ -298,21 +297,14 @@ theorem IsRectangularBMetric.of_isRectangularMetric {d : X → X → ℝ}
 
 /-- Every $b$-metric with constant $s$ is a rectangular $b$-metric with coefficient $s^2$. -/
 theorem IsRectangularBMetric.of_isBMetric {s : ℝ} {d : X → X → ℝ} (hd : BMetric.IsBMetric s d) :
-    IsRectangularBMetric (s ^ 2) d := by
-  have hs1 : 1 ≤ s := hd.one_le
-  have hss2 : s ≤ s ^ 2 := by nlinarith
-  refine ⟨by nlinarith, hd.nonneg, fun _ _ ↦ hd.eq_zero_iff, hd.symm,
-    fun x y u v _ _ _ _ _ ↦ ?_⟩
-  have h1 : d x y ≤ s * (d x u + d u y) := hd.triangle x y u
-  have h2 : d u y ≤ s * (d u v + d v y) := hd.triangle u y v
-  have hxu : 0 ≤ d x u := hd.nonneg x u
-  nlinarith [hd.pos]
+    IsRectangularBMetric (s ^ 2) d :=
+  hd.isRectangularBMetric_sq
 
 /-- Every ordinary metric space $(X, \mathrm{dist})$ is a rectangular $b$-metric space with
 coefficient $1$. -/
 theorem isRectangularBMetric_dist [MetricSpace X] :
     IsRectangularBMetric 1 (dist : X → X → ℝ) :=
-  isRectangularBMetric_one_iff.mpr RectangularMetric.isRectangularMetric_dist
+  RectangularBMetric.isRectangularBMetric_dist
 
 /-- The squared Euclidean distance $d(x, y) = (x - y)^2$ on $\mathbb{R}$ is a rectangular
 $b$-metric with optimal coefficient $s = 3$ (strictly sharper than $2^2 = 4$). -/
@@ -437,22 +429,13 @@ theorem isComplete_dist_iff [MetricSpace X] :
 space. -/
 theorem IsRectangularBMetric.convergesTo_iff_eps {s : ℝ} {d : X → X → ℝ}
     (hd : IsRectangularBMetric s d) {u : ℕ → X} {a : X} :
-    ConvergesTo d u a ↔ ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, d (u n) a < ε := by
-  rw [convergesTo_iff, Metric.tendsto_atTop]
-  refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
-  · rcases h ε hε with ⟨N, hN⟩
-    refine ⟨N, fun n hn ↦ ?_⟩
-    have hdist := hN n hn
-    rwa [Real.dist_eq, sub_zero, abs_of_nonneg (hd.nonneg (u n) a)] at hdist
-  · rcases h ε hε with ⟨N, hN⟩
-    refine ⟨N, fun n hn ↦ ?_⟩
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hd.nonneg (u n) a)]
-    exact hN n hn
+    ConvergesTo d u a ↔ ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, d (u n) a < ε :=
+  RectangularBMetric.IsRectangularBMetric.convergesTo_iff_eps hd
 
 /-- Every constant sequence converges to its constant value in a rectangular $b$-metric space. -/
 theorem IsRectangularBMetric.convergesTo_const {s : ℝ} {d : X → X → ℝ}
-    (hd : IsRectangularBMetric s d) (c : X) : ConvergesTo d (fun _ ↦ c) c := by
-  rw [convergesTo_iff]; simp [hd.self c]
+    (hd : IsRectangularBMetric s d) (c : X) : ConvergesTo d (fun _ ↦ c) c :=
+  RectangularBMetric.IsRectangularBMetric.convergesTo_const hd c
 
 /-- Any sequence eventually equal to $a$ converges to $a$ in a rectangular $b$-metric space. -/
 theorem IsRectangularBMetric.convergesTo_of_eventually_eq {s : ℝ} {d : X → X → ℝ}
@@ -479,7 +462,7 @@ theorem ConvergesTo.subseq_strictMono {d : X → X → ℝ} {u : ℕ → X} {a :
 /-- Every constant sequence in a rectangular $b$-metric space is Cauchy. -/
 theorem IsRectangularBMetric.isCauchySeq_const {s : ℝ} {d : X → X → ℝ}
     (hd : IsRectangularBMetric s d) (c : X) : IsCauchySeq d (fun _ ↦ c) :=
-  fun _ hε ↦ ⟨0, fun _ _ _ _ ↦ by simpa [hd.self c] using hε⟩
+  RectangularBMetric.IsRectangularBMetric.isCauchySeq_const hd c
 
 /-- Shifting a Cauchy sequence by $k$ steps preserves Cauchyness in $(X, d)$. -/
 theorem IsCauchySeq.shift {d : X → X → ℝ} {u : ℕ → X} (hu : IsCauchySeq d u) (k : ℕ) :
@@ -495,25 +478,15 @@ theorem IsCauchySeq.subseq_strictMono {d : X → X → ℝ} {u : ℕ → X} (hu 
 rectangular $b$-metric space. -/
 theorem IsRectangularBMetric.tendsto_succ_of_isCauchySeq {s : ℝ} {d : X → X → ℝ}
     (hd : IsRectangularBMetric s d) {u : ℕ → X} (hu : IsCauchySeq d u) :
-    Tendsto (fun n ↦ d (u n) (u (n + 1))) atTop (nhds 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  rcases hu ε hε with ⟨N, hN⟩
-  refine ⟨N, fun n hn ↦ ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hd.nonneg _ _)]
-  exact hN n hn (n + 1) (Nat.le_succ_of_le hn)
+    Tendsto (fun n ↦ d (u n) (u (n + 1))) atTop (nhds 0) :=
+  RectangularBMetric.IsRectangularBMetric.tendsto_succ_of_isCauchySeq hd hu
 
 /-- Two-step displacements $d(u_n, u_{n+2})$ tend to $0$ along any Cauchy sequence in a
 rectangular $b$-metric space. -/
 theorem IsRectangularBMetric.tendsto_add_two_of_isCauchySeq {s : ℝ} {d : X → X → ℝ}
     (hd : IsRectangularBMetric s d) {u : ℕ → X} (hu : IsCauchySeq d u) :
-    Tendsto (fun n ↦ d (u n) (u (n + 2))) atTop (nhds 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  rcases hu ε hε with ⟨N, hN⟩
-  refine ⟨N, fun n hn ↦ ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hd.nonneg _ _)]
-  exact hN n hn (n + 2) (by omega)
+    Tendsto (fun n ↦ d (u n) (u (n + 2))) atTop (nhds 0) :=
+  RectangularBMetric.IsRectangularBMetric.tendsto_add_two_of_isCauchySeq hd hu
 
 /-- A nonnegative real-valued function $f : X \to \mathbb{R}$ is *sequentially lower
 semicontinuous* on $(X, d)$ if $(f(x) : \overline{\mathbb{R}}) \le \liminf_{n \to \infty}
@@ -653,7 +626,7 @@ to $a$. -/
 theorem IsRectangularBMetric.eventually_eq_of_convergesTo_of_finite [Finite X] {s : ℝ}
     {d : X → X → ℝ} (hd : IsRectangularBMetric s d) {u : ℕ → X} {a : X}
     (hu : ConvergesTo d u a) : ∀ᶠ n in atTop, u n = a := by
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases (hd.convergesTo_iff_eps.mp hu) (d x a) (hd.pos_of_ne hxa) with ⟨N, hN⟩
     exact eventually_atTop.mpr ⟨N, fun n hn hun ↦ lt_irrefl _ (hun ▸ hN n hn)⟩
   exact (eventually_all.mpr hall).mono fun n hn ↦ by_contra fun hne ↦ hn ⟨u n, hne⟩ rfl
@@ -663,7 +636,7 @@ theorem IsRectangularBMetric.eventually_const_of_isCauchySeq_of_finite [Finite X
     {d : X → X → ℝ} (hd : IsRectangularBMetric s d) {u : ℕ → X} (hu : IsCauchySeq d u) :
     ∃ a : X, ∀ᶠ n in atTop, u n = a := by
   rcases exists_frequently_eq_of_finite u with ⟨a, ha⟩
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases hu (d a x) (hd.pos_of_ne hxa.symm) with ⟨N, hN⟩
     rcases (frequently_atTop.mp ha) N with ⟨m, hm, hum⟩
     refine eventually_atTop.mpr ⟨N, fun n hn hun ↦ ?_⟩

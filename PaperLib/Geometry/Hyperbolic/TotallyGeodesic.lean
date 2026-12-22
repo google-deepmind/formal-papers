@@ -153,8 +153,8 @@ def hyperboloidRadiusHomeomorph {R : ℝ} (hR : 0 < R) :
   invFun p := ⟨R⁻¹ • (p : ℝ × E), inv_smul_mem_hyperboloid hR p.property⟩
   left_inv p := Subtype.ext (by simp [hR.ne'])
   right_inv p := Subtype.ext (by simp [hR.ne'])
-  continuous_toFun := ((continuous_const (y := R)).smul continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_const (y := R⁻¹)).smul continuous_subtype_val).subtype_mk _
+  continuous_toFun := ((continuous_const (y := R)).smul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_const (y := R⁻¹)).smul continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem coe_hyperboloidRadiusHomeomorph_apply {R : ℝ} (hR : 0 < R) (p : TauCeti.hyperboloid E) :
@@ -259,7 +259,7 @@ theorem isConnected_hyperboloidRadius {R : ℝ} (hR : 0 < R) :
           congrArg Subtype.val ((parametrization (E := E)).apply_symm_apply ⟨v, hv⟩)⟩⟩
     rw [← hrange]
     exact isConnected_univ.image f
-      (continuous_subtype_val.comp (parametrization (E := E)).continuous).continuousOn
+      (continuous_subtypeVal.comp (parametrization (E := E)).continuous).continuousOn
   have hrange :
       (fun v : ℝ × E ↦ R • v) '' TauCeti.hyperboloid E = hyperboloidRadius E R := by
     ext v
@@ -425,27 +425,27 @@ def hyperboloidTimelikeSubspaceEquiv {R : ℝ} (hR : 0 < R) (k : ℕ) :
     {S : Set (hyperboloidRadius E R) // IsHyperboloidSubspace R k S} ≃
       {W : Submodule ℝ (ℝ × E) // Module.finrank ℝ W = k + 1 ∧ IsTimelikeSubspace W} where
   toFun S :=
-    ⟨Submodule.span ℝ ((↑) '' S.1), by
-      obtain ⟨W, hfin, ht, hS⟩ := S.2
+    ⟨Submodule.span ℝ ((↑) '' S.val), by
+      obtain ⟨W, hfin, ht, hS⟩ := S.property
       rw [hS, span_hyperboloidRadius_inter hR ht]; exact ⟨hfin, ht⟩⟩
   invFun W :=
-    ⟨{p : hyperboloidRadius E R | (p : ℝ × E) ∈ W.1}, ⟨W.1, W.2.1, W.2.2, rfl⟩⟩
+    ⟨{p : hyperboloidRadius E R | (p : ℝ × E) ∈ W.val}, ⟨W.val, W.property.1, W.property.2, rfl⟩⟩
   left_inv S := by
-    apply Subtype.ext; obtain ⟨W, _, ht, hS⟩ := S.2
+    apply Subtype.ext; obtain ⟨W, _, ht, hS⟩ := S.property
     simp only [hS, span_hyperboloidRadius_inter hR ht]
-  right_inv W := Subtype.ext (span_hyperboloidRadius_inter hR W.2.2)
+  right_inv W := Subtype.ext (span_hyperboloidRadius_inter hR W.property.2)
 
 @[simp, grind =]
 theorem coe_hyperboloidTimelikeSubspaceEquiv_apply {R : ℝ} (hR : 0 < R) (k : ℕ)
     (S : {S : Set (hyperboloidRadius E R) // IsHyperboloidSubspace R k S}) :
     (hyperboloidTimelikeSubspaceEquiv hR k S : Submodule ℝ (ℝ × E)) =
-      Submodule.span ℝ ((↑) '' S.1) := by rfl
+      Submodule.span ℝ ((↑) '' S.val) := by rfl
 
 @[simp, grind =]
 theorem coe_hyperboloidTimelikeSubspaceEquiv_symm_apply {R : ℝ} (hR : 0 < R) (k : ℕ)
     (W : {W : Submodule ℝ (ℝ × E) // Module.finrank ℝ W = k + 1 ∧ IsTimelikeSubspace W}) :
     ((hyperboloidTimelikeSubspaceEquiv hR k).symm W : Set (hyperboloidRadius E R)) =
-      {p : hyperboloidRadius E R | (p : ℝ × E) ∈ W.1} := by rfl
+      {p : hyperboloidRadius E R | (p : ℝ × E) ∈ W.val} := by rfl
 
 end TimelikeSubspaces
 
@@ -659,19 +659,19 @@ private def frameEquiv {k : ℕ} {R : ℝ} (hR : 0 < R) {W : Submodule ℝ (ℝ 
     {p : hyperboloidRadius E R // (p : ℝ × E) ∈ W} ≃
       hyperboloidRadius (EuclideanSpace ℝ (Fin k)) R where
   toFun p :=
-    ⟨(-lorentzForm (F.p₀ : ℝ × E) (p.1 : ℝ × E),
-        WithLp.toLp 2 (fun i : Fin k ↦ lorentzForm (F.u i) (p.1 : ℝ × E))),
+    ⟨(-lorentzForm (F.p₀ : ℝ × E) (p.val : ℝ × E),
+        WithLp.toLp 2 (fun i : Fin k ↦ lorentzForm (F.u i) (p.val : ℝ × E))),
       mem_hyperboloidRadius_iff.mpr ⟨by
         have hcs := lorentzForm_le_neg_sq hR
-          ⟨R • (F.p₀ : ℝ × E), smul_mem_hyperboloidRadius hR F.p₀.property⟩ p.1
+          ⟨R • (F.p₀ : ℝ × E), smul_mem_hyperboloidRadius hR F.p₀.property⟩ p.val
         simp only [map_smul, smul_apply, smul_eq_mul] at hcs; nlinarith [sq_pos_of_pos hR],
-        by rw [F.lorentzForm_toModel p.2, lorentzForm_self_hyperboloidRadius]⟩⟩
+        by rw [F.lorentzForm_toModel p.property, lorentzForm_self_hyperboloidRadius]⟩⟩
   invFun x :=
     ⟨⟨(x : ℝ × EuclideanSpace ℝ (Fin k)).1 • (F.p₀ : ℝ × E) +
         ∑ i : Fin k, (x : ℝ × EuclideanSpace ℝ (Fin k)).2 i • F.u i,
         F.fromModel_mem_hyperboloidRadius hR x⟩,
       W.add_mem (W.smul_mem _ F.hp₀) (W.sum_mem fun i _ ↦ W.smul_mem _ (F.huW i))⟩
-  left_inv p := Subtype.ext (Subtype.ext (F.hdecomp (p.1 : ℝ × E) p.2).symm)
+  left_inv p := Subtype.ext (Subtype.ext (F.hdecomp (p.val : ℝ × E) p.property).symm)
   right_inv x := by
     apply Subtype.ext; apply Prod.ext
     · simp only [map_add, map_smul, map_sum, lorentzForm_self_eq_neg_one, F.hu_orth, smul_eq_mul,
@@ -700,16 +700,16 @@ theorem lorentzForm_timelikeHyperboloidSubspaceIsometryEquiv {k : ℕ} {R : ℝ}
         ℝ × EuclideanSpace ℝ (Fin k))
       (timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht q :
         ℝ × EuclideanSpace ℝ (Fin k)) =
-      lorentzForm (p.1 : ℝ × E) (q.1 : ℝ × E) :=
-  (chooseTimelikeFrame hW ht).lorentzForm_toModel p.2
+      lorentzForm (p.val : ℝ × E) (q.val : ℝ × E) :=
+  (chooseTimelikeFrame hW ht).lorentzForm_toModel p.property
 
 /-- The inverse of `timelikeHyperboloidSubspaceIsometryEquiv` preserves `lorentzForm`. -/
 @[grind =]
 theorem lorentzForm_timelikeHyperboloidSubspaceIsometryEquiv_symm {k : ℕ} {R : ℝ} (hR : 0 < R)
     (W : Submodule ℝ (ℝ × E)) (hW : Module.finrank ℝ W = k + 1) (ht : IsTimelikeSubspace W)
     (x y : hyperboloidRadius (EuclideanSpace ℝ (Fin k)) R) :
-    lorentzForm (((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm x).1 : ℝ × E)
-      (((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm y).1 : ℝ × E) =
+    lorentzForm (((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm x).val : ℝ × E)
+      (((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm y).val : ℝ × E) =
       lorentzForm (x : ℝ × EuclideanSpace ℝ (Fin k)) (y : ℝ × EuclideanSpace ℝ (Fin k)) :=
   (chooseTimelikeFrame hW ht).lorentzForm_fromModel x y
 
@@ -721,7 +721,7 @@ theorem hyperboloidRadiusDist_timelikeHyperboloidSubspaceIsometryEquiv {k : ℕ}
     (ht : IsTimelikeSubspace W) (p q : {p : hyperboloidRadius E R // (p : ℝ × E) ∈ W}) :
     hyperboloidRadiusDist hR (timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht p)
       (timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht q) =
-      hyperboloidRadiusDist hR p.1 q.1 := by
+      hyperboloidRadiusDist hR p.val q.val := by
   rw [hyperboloidRadiusDist_def, hyperboloidRadiusDist_def, hyperboloidDist_def,
     hyperboloidDist_def, coe_hyperboloidRadiusHomeomorph_symm_apply,
     coe_hyperboloidRadiusHomeomorph_symm_apply, coe_hyperboloidRadiusHomeomorph_symm_apply,
@@ -734,8 +734,8 @@ theorem hyperboloidRadiusDist_timelikeHyperboloidSubspaceIsometryEquiv {k : ℕ}
 theorem hyperboloidRadiusDist_timelikeHyperboloidSubspaceIsometryEquiv_symm {k : ℕ} {R : ℝ}
     (hR : 0 < R) (W : Submodule ℝ (ℝ × E)) (hW : Module.finrank ℝ W = k + 1)
     (ht : IsTimelikeSubspace W) (x y : hyperboloidRadius (EuclideanSpace ℝ (Fin k)) R) :
-    hyperboloidRadiusDist hR ((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm x).1
-      ((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm y).1 =
+    hyperboloidRadiusDist hR ((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm x).val
+      ((timelikeHyperboloidSubspaceIsometryEquiv hR W hW ht).symm y).val =
       hyperboloidRadiusDist hR x y := by
   rw [hyperboloidRadiusDist_def, hyperboloidRadiusDist_def, hyperboloidDist_def,
     hyperboloidDist_def, coe_hyperboloidRadiusHomeomorph_symm_apply,

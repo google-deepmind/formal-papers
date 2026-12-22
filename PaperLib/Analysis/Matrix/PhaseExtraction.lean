@@ -31,6 +31,12 @@ Hermitian outer-product indefiniteness:
    `u, v : Fin M → ℂ` with `‖star v ⬝ᵥ u‖ < M`, the trace-zero Hermitian difference
    `vecMulVec v (star v) - vecMulVec u (star u)` is never positive semidefinite
    (`Matrix.not_posSemidef_vecMulVec_sub_of_unit_modulus`).
+
+## References
+
+* Yun Chen, Da Chen, Tao Jiang, *Beam-Squint Mitigating for Reconfigurable Intelligent Surface
+  Aided Wideband MmWave Communications*, arXiv:2103.11105 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -177,7 +183,7 @@ theorem posSemidef_quadForm_le_singularValue_zero {M : ℕ} (hM : 0 < M)
         rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hd i), norm_star]
     _ ≤ ∑ i : Fin M, d ⟨0, hM⟩ * ((‖x i‖ ^ 2 + ‖z i‖ ^ 2) / 2) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        have hdi : d i ≤ d ⟨0, hM⟩ := hanti (Fin.mk_le_mk.mpr (Nat.zero_le i.1))
+        have hdi : d i ≤ d ⟨0, hM⟩ := hanti (Fin.mk_le_mk.mpr (Nat.zero_le i.val))
         have hamgm : ‖x i‖ * ‖z i‖ ≤ (‖x i‖ ^ 2 + ‖z i‖ ^ 2) / 2 := by
           linarith [two_mul_le_add_sq ‖x i‖ ‖z i‖]
         exact mul_le_mul hdi hamgm (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (hd ⟨0, hM⟩)

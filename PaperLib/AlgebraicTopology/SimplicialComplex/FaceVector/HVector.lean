@@ -240,7 +240,7 @@ private theorem exists_augFaces_join {α β : Type*} {K : PreAbstractSimplicialC
     rw [hmem, hA₁, hA₂, mem_join_iff]
     by_cases hω : ω = ∅
     · subst hω; exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ ⟨Or.inl rfl, Or.inl rfl⟩⟩
-    · simp [hω, Finset.nonempty_iff_ne_empty.mpr hω]
+    · simp [hω, Finset.ne_empty_iff_nonempty.mp hω]
   · obtain ⟨_, hleft, hright⟩ := mem_join_iff.mp hω
     have hl : ω.toLeft.card ≤ d₁ := hleft.elim (fun h ↦ by simp [h]) (hd₁ _)
     have hr : ω.toRight.card ≤ d₂ := hright.elim (fun h ↦ by simp [h]) (hd₂ _)

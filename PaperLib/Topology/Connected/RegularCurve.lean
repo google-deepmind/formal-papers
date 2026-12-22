@@ -46,6 +46,11 @@ This module establishes:
 - `TopologicalSpace.isRegularCurveOfAlmostOrderLe_iff_connected`.
 - `TopologicalSpace.isRegularCurveOfOrderLe_unitInterval`,
   `TopologicalSpace.not_isRegularCurve_prod_unitInterval`.
+
+## References
+
+* Suhua Wang, Enhui Shi, Hui Xu, Zhiwen Xie, *Sensitive group actions on regular curves of
+  almost $\leq n$ order*, arXiv:2102.00401 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -286,14 +291,14 @@ private lemma exists_isOpen_unitInterval_frontier_encard_le_two (x : unitInterva
   let a : ℝ := (x : ℝ) - ε
   let b : ℝ := (x : ℝ) + ε
   let V : Set unitInterval := (Subtype.val : unitInterval → ℝ) ⁻¹' Ioo a b
-  have hV_open : IsOpen V := isOpen_Ioo.preimage continuous_subtype_val
+  have hV_open : IsOpen V := isOpen_Ioo.preimage continuous_subtypeVal
   have hxV : x ∈ V := by
     change (x : ℝ) ∈ Ioo a b
     exact ⟨by dsimp [a]; linarith, by dsimp [b]; linarith⟩
   have hVU : V ⊆ (Subtype.val : unitInterval → ℝ) ⁻¹' U₀ := fun z hz ↦
     hball (Real.ball_eq_Ioo (x : ℝ) ε ▸ hz)
   have hV_cl : closure V ⊆ (Subtype.val : unitInterval → ℝ) ⁻¹' Icc a b :=
-    (isClosed_Icc.preimage continuous_subtype_val).closure_subset_iff.mpr
+    (isClosed_Icc.preimage continuous_subtypeVal).closure_subset_iff.mpr
       (preimage_mono Ioo_subset_Icc_self)
   have hfr_sub : frontier V ⊆ {z : unitInterval | (z : ℝ) = a ∨ (z : ℝ) = b} := by
     intro z hz
@@ -335,13 +340,13 @@ theorem not_isRegularCurve_prod_unitInterval : ¬ IsRegularCurve (unitInterval �
     {p | (1 / 4 : ℝ) < p.1 ∧ (p.1 : ℝ) < 3 / 4 ∧ (1 / 4 : ℝ) < p.2 ∧ (p.2 : ℝ) < 3 / 4}
   have hU_open : IsOpen U := by
     have h1 : IsOpen {p : unitInterval × unitInterval | (1 / 4 : ℝ) < p.1} :=
-      isOpen_Ioi.preimage (continuous_subtype_val.comp continuous_fst)
+      isOpen_Ioi.preimage (continuous_subtypeVal.comp continuous_fst)
     have h2 : IsOpen {p : unitInterval × unitInterval | (p.1 : ℝ) < 3 / 4} :=
-      isOpen_Iio.preimage (continuous_subtype_val.comp continuous_fst)
+      isOpen_Iio.preimage (continuous_subtypeVal.comp continuous_fst)
     have h3 : IsOpen {p : unitInterval × unitInterval | (1 / 4 : ℝ) < p.2} :=
-      isOpen_Ioi.preimage (continuous_subtype_val.comp continuous_snd)
+      isOpen_Ioi.preimage (continuous_subtypeVal.comp continuous_snd)
     have h4 : IsOpen {p : unitInterval × unitInterval | (p.2 : ℝ) < 3 / 4} :=
-      isOpen_Iio.preimage (continuous_subtype_val.comp continuous_snd)
+      isOpen_Iio.preimage (continuous_subtypeVal.comp continuous_snd)
     exact h1.inter (h2.inter (h3.inter h4))
   have hp₀U : p₀ ∈ U := by norm_num [p₀, half, U]
   obtain ⟨V, hV_open, hp₀V, hVU, hV_fr_fin⟩ := hreg p₀ U hU_open hp₀U
@@ -361,7 +366,7 @@ theorem not_isRegularCurve_prod_unitInterval : ¬ IsRegularCurve (unitInterval �
       · intro hmem
         have hproj_mem :
             ((Set.projIcc (0 : ℝ) 1 zero_le_one t : unitInterval) : ℝ) ∈ Icc (0 : ℝ) 1 :=
-          (Set.projIcc (0 : ℝ) 1 zero_le_one t).2
+          (Set.projIcc (0 : ℝ) 1 zero_le_one t).property
         have ht_icc : t ∈ Icc (0 : ℝ) 1 := by
           by_contra ht_not
           have hnot_and : ¬ ((0 : ℝ) ≤ t ∧ t ≤ 1) := ht_not

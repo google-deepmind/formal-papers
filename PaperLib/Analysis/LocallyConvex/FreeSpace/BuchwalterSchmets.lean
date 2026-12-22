@@ -1,33 +1,31 @@
 module
 
 public import PaperLib.Analysis.LocallyConvex.Bornological
+public import PaperLib.Analysis.LocallyConvex.FreeLcs.Basic
 public import PaperLib.Analysis.LocallyConvex.MackeyTopology
 public import PaperLib.Topology.ContinuousMap.PointwiseConvergence
-public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 
 import PaperLib.Analysis.LocallyConvex.BanachDisk
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import TauCeti.Analysis.LocallyConvex.Bipolar
 import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
-# Quasibarrelled Spaces, Free Locally Convex Spaces, and the Buchwalter--Schmets Theorem
+# Quasibarrelled Spaces and the Buchwalter--Schmets Theorem
 
-This module develops quasibarrelled locally convex spaces, the free locally convex space $L(X)$
-over a topological space $X$, and the duality, quasibarrelledness, and Buchwalter--Schmets
-barrelledness theory of $C_p(X, \mathbb{K})$ for $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$:
+This module develops quasibarrelled locally convex spaces and the duality, quasibarrelledness, and
+Buchwalter--Schmets barrelledness theory of $C_p(X, \mathbb{K})$ for
+$\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, built on the canonical free locally convex space
+`LocallyConvex.FreeLocallyConvexSpace 𝕜 X` and `TopologicalSpace.IsFunctionallyBounded` from
+`PaperLib.Analysis.LocallyConvex.FreeLcs.Basic`:
 
 1. **Quasibarrelled spaces (`LocallyConvex.QuasibarrelledSpace`)**: strong-bounded dual sets are
    equicontinuous; barrelled and bornological spaces are quasibarrelled; bornivorous-barrel
    characterization; and every quasibarrelled space carries its Mackey topology
    (`LocallyConvex.QuasibarrelledSpace.mackeySpace`).
-2. **Free locally convex spaces (`LocallyConvex.FreeLocallyConvexSpace 𝕜 X`)**: carrier `X →₀ 𝕜`
-   with the finest locally convex topology making `of` continuous, universal property `liftCLM`,
-   `dualEquiv`, and `T2Space [T35Space X]`.
-3. **$C_p(X, \mathbb{K})$ duality, quasibarrelledness, and Buchwalter--Schmets**:
+2. **$C_p(X, \mathbb{K})$ duality, quasibarrelledness, and Buchwalter--Schmets**:
    `PointwiseContinuousMap.strongDualEquiv`, `LocallyConvex.IsFunctionallyBounded`,
    `T2Space.exists_pairwise_disjoint_open_mem`, Gabriyelyan's bounded-support theorem,
    `PointwiseContinuousMap.instQuasibarrelledSpace`, Buchwalter--Schmets, and `[Nontrivial]`
@@ -38,17 +36,21 @@ barrelledness theory of $C_p(X, \mathbb{K})$ for $\mathbb{K} \in \{\mathbb{R}, \
 - `LocallyConvex.QuasibarrelledSpace`, `LocallyConvex.quasibarrelledSpace_iff`,
   `BarrelledSpace.toQuasibarrelledSpace`, `BornologicalSpace.toQuasibarrelledSpace`,
   `LocallyConvex.quasibarrelledSpace_iff_forall_isBarrel_isBornivorous_mem_nhds`,
-  `LocallyConvex.QuasibarrelledSpace.mackeySpace`, `LocallyConvex.FreeLocallyConvexSpace`,
-  `LocallyConvex.FreeLocallyConvexSpace.of`, `LocallyConvex.FreeLocallyConvexSpace.liftCLM`,
-  `LocallyConvex.FreeLocallyConvexSpace.dualEquiv`, `PointwiseContinuousMap.strongDualEquiv`,
-  `LocallyConvex.IsFunctionallyBounded`, `T2Space.exists_pairwise_disjoint_open_mem`,
+  `LocallyConvex.QuasibarrelledSpace.mackeySpace`,
+  `PointwiseContinuousMap.strongDualEquiv`, `LocallyConvex.IsFunctionallyBounded`,
+  `T2Space.exists_pairwise_disjoint_open_mem`,
   `LocallyConvex.FreeLocallyConvexSpace.isFunctionallyBounded_iUnion_support_of_isVonNBounded`,
   `LocallyConvex.FreeLocallyConvexSpace.exists_finiteDimensional_superset_of_isVonNBounded`,
   `PointwiseContinuousMap.instQuasibarrelledSpace`,
   `PointwiseContinuousMap.barrelledSpace_iff_forall_isFunctionallyBounded_finite`.
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Bornology Filter Function Set Topology
@@ -113,20 +115,20 @@ theorem quasibarrelledSpace_iff_equicontinuous_of_isVonNBounded {𝕜 E : Type*}
 private lemma strongDual_iSup_bddAbove {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
     {H : Set (StrongDual 𝕜 E)} (hH : IsVonNBounded 𝕜 H) :
-    BddAbove (Set.range fun φ : H ↦ φ.1.toSeminorm) := by
+    BddAbove (Set.range fun φ : H ↦ φ.val.toSeminorm) := by
   rw [Seminorm.bddAbove_range_iff]; intro x
   obtain ⟨r, hr⟩ := StrongDual.isVonNBounded_iff_forall_isVonNBounded_bddAbove.mp hH
     {x} (isVonNBounded_singleton x)
-  exact ⟨r, forall_mem_range.mpr fun φ ↦ hr φ.1 φ.2 x rfl⟩
+  exact ⟨r, forall_mem_range.mpr fun φ ↦ hr φ.val φ.property x rfl⟩
 
 private lemma exists_mem_nhds_polar_of_iSup_continuous {𝕜 E : Type*} [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {H : Set (StrongDual 𝕜 E)}
-    (hbdd : BddAbove (Set.range fun φ : H ↦ φ.1.toSeminorm))
-    (hcont : Continuous ⇑(⨆ φ : H, φ.1.toSeminorm)) :
+    (hbdd : BddAbove (Set.range fun φ : H ↦ φ.val.toSeminorm))
+    (hcont : Continuous ⇑(⨆ φ : H, φ.val.toSeminorm)) :
     ∃ U ∈ 𝓝 (0 : E), H ⊆ StrongDual.polar 𝕜 U := by
   by_cases hH : H.Nonempty
   · have : Nonempty H := hH.to_subtype
-    refine ⟨(⨆ φ : H, φ.1.toSeminorm).closedBall 0 1, mem_of_superset
+    refine ⟨(⨆ φ : H, φ.val.toSeminorm).closedBall 0 1, mem_of_superset
       (Seminorm.ball_mem_nhds hcont one_pos) (Seminorm.ball_subset_closedBall _ _ _),
       fun φ hφ x hx ↦ ?_⟩
     rw [Seminorm.mem_closedBall_zero, Seminorm.iSup_apply hbdd] at hx
@@ -142,9 +144,9 @@ instance (priority := 100) toQuasibarrelledSpace {𝕜 E : Type*}
     [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E] : QuasibarrelledSpace 𝕜 E where
   exists_mem_nhds_polar_of_isVonNBounded H hH := by
     have hbdd := strongDual_iSup_bddAbove hH
-    have hcont : Continuous ⇑(⨆ φ : H, φ.1.toSeminorm) := by
+    have hcont : Continuous ⇑(⨆ φ : H, φ.val.toSeminorm) := by
       rw [Seminorm.coe_iSup_eq hbdd]
-      exact Seminorm.continuous_iSup _ (fun φ ↦ continuous_norm.comp φ.1.continuous) hbdd
+      exact Seminorm.continuous_iSup _ (fun φ ↦ continuous_norm.comp φ.val.continuous) hbdd
     exact exists_mem_nhds_polar_of_iSup_continuous hbdd hcont
 end BarrelledSpace
 
@@ -158,10 +160,10 @@ instance (priority := 100) toQuasibarrelledSpace {𝕜 E : Type*}
   exists_mem_nhds_polar_of_isVonNBounded H hH := by
     by_cases hHne : H.Nonempty
     · have : Nonempty H := hHne.to_subtype; have hbdd := strongDual_iSup_bddAbove hH
-      have hborn : (⨆ φ : H, φ.1.toSeminorm).IsBornivorous := fun B hB ↦ by
+      have hborn : (⨆ φ : H, φ.val.toSeminorm).IsBornivorous := fun B hB ↦ by
         obtain ⟨r, hr⟩ := StrongDual.isVonNBounded_iff_forall_isVonNBounded_bddAbove.mp hH B hB
         exact ⟨r, forall_mem_image.mpr fun x hx ↦ by
-          rw [Seminorm.iSup_apply hbdd]; exact ciSup_le fun φ ↦ hr φ.1 φ.2 x hx⟩
+          rw [Seminorm.iSup_apply hbdd]; exact ciSup_le fun φ ↦ hr φ.val φ.property x hx⟩
       exact exists_mem_nhds_polar_of_iSup_continuous hbdd
         (Seminorm.continuous_of_isBornivorous hborn)
     · rw [Set.not_nonempty_iff_eq_empty] at hHne; subst hHne
@@ -276,13 +278,13 @@ private lemma isVonNBounded_strongDual_of_isMackeyDisk {𝕜 E : Type*} [RCLike 
   rw [StrongDual.isVonNBounded_iff_forall_isVonNBounded_bddAbove]; intro S hS
   let _ : IsBoundedDisk Kw := hKw_bd; let _ : CompleteSpace (DiskSpan Kw) := hKw_comp
   let Λ : S → DiskSpan Kw →L[ℝ] 𝕜 := fun x ↦
-    { toFun := fun ψ ↦ (ψ : WeakDual 𝕜 E) x.1, map_add' := fun _ _ ↦ rfl,
+    { toFun := fun ψ ↦ (ψ : WeakDual 𝕜 E) x.val, map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl,
-      cont := (WeakDual.eval_continuous x.1).comp (diskSpanInclusion Kw).continuous }
+      cont := WeakDual.continuous_eval (diskSpanInclusion Kw).continuous x.val }
   obtain ⟨C, hC⟩ := banach_steinhaus (g := Λ) fun ψ ↦ by
     obtain ⟨C, hC⟩ := (NormedSpace.isVonNBounded_iff' 𝕜).mp
       (hS.image (WeakDual.toStrongDual (ψ : WeakDual 𝕜 E)))
-    exact ⟨C, fun x ↦ hC _ (mem_image_of_mem _ x.2)⟩
+    exact ⟨C, fun x ↦ hC _ (mem_image_of_mem _ x.property)⟩
   refine ⟨max C 0, fun φ hφ x hx ↦ ?_⟩
   let ψφ : DiskSpan Kw := DiskSpan.ofMem Kw (Submodule.subset_span (mem_image_of_mem _ hφ))
   exact ((Λ ⟨x, hx⟩).le_opNorm ψφ).trans ((mul_le_mul ((hC ⟨x, hx⟩).trans (le_max_left C 0))
@@ -305,15 +307,15 @@ theorem QuasibarrelledSpace.mackeySpace {𝕜 E : Type*} [RCLike 𝕜] [AddCommG
     (WithSeminorms.continuous_of_continuous_comp (MackeySpace.withSeminorms B)
       (toMackeySpace B).toLinearMap fun K ↦ by
         obtain ⟨U, hU, hKU⟩ := StrongDual.exists_mem_nhds_polar_of_isVonNBounded (𝕜 := 𝕜) (E := E)
-          (isVonNBounded_strongDual_of_isMackeyDisk K.2)
+          (isVonNBounded_strongDual_of_isMackeyDisk K.property)
         refine Seminorm.continuous' (r := 1) (mem_of_superset hU fun x hx ↦ ?_)
         rw [Seminorm.mem_closedBall_zero, Seminorm.comp_apply, MackeySpace.seminormFamily_apply]
-        change B.mackeySeminorm K.1 K.2 x ≤ 1
-        exact (LinearMap.mackeySeminorm_le_iff B K.2).mpr fun φ hφ ↦ hKU hφ x hx)) hle
+        change B.mackeySeminorm K.val K.property x ≤ 1
+        exact (LinearMap.mackeySeminorm_le_iff B K.property).mpr fun φ hφ ↦ hKU hφ x hx)) hle
 
 /-- Canonical continuous linear equivalence identifying a quasibarrelled space `E` with
 `MackeySpace (topDualPairing 𝕜 E).flip`. -/
-def QuasibarrelledSpace.toMackeySpaceCLE {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
+@[expose] def QuasibarrelledSpace.toMackeySpaceCLE {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
     [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E] [QuasibarrelledSpace 𝕜 E] :
     E ≃L[𝕜] MackeySpace (topDualPairing 𝕜 E).flip where
@@ -331,337 +333,9 @@ def QuasibarrelledSpace.toMackeySpaceCLE {𝕜 E : Type*} [RCLike 𝕜] [AddComm
     [QuasibarrelledSpace 𝕜 E] (x : E) :
     (QuasibarrelledSpace.toMackeySpaceCLE (𝕜 := 𝕜) x : MackeySpace (topDualPairing 𝕜 E).flip) =
       toMackeySpace (topDualPairing 𝕜 E).flip x := rfl
-
-/-! ### Part 2: The free locally convex space `FreeLocallyConvexSpace 𝕜 X` -/
-/-- The free locally convex vector space $L(X)$ over $\mathbb{K}$ on a topological space $X$,
-wrapping finitely supported functions `X →₀ 𝕜`. -/
-@[ext]
-structure FreeLocallyConvexSpace (𝕜 X : Type*) [Zero 𝕜] where
-  /-- The underlying finitely supported function `X →₀ 𝕜`. -/
-  toFinsupp : X →₀ 𝕜
-
-namespace FreeLocallyConvexSpace
-section Algebraic
-variable {𝕜 X R R₁ R₂ : Type*}
-/-- Wrap a finitely supported function `X →₀ 𝕜` as an element of `FreeLocallyConvexSpace 𝕜 X`. -/
-def ofFinsupp [Zero 𝕜] (μ : X →₀ 𝕜) : FreeLocallyConvexSpace 𝕜 X := ⟨μ⟩
-theorem ofFinsupp_def [Zero 𝕜] (μ : X →₀ 𝕜) : ofFinsupp μ = ⟨μ⟩ := rfl
-@[simp, grind =] theorem toFinsupp_ofFinsupp [Zero 𝕜] (μ : X →₀ 𝕜) :
-    (ofFinsupp μ).toFinsupp = μ := rfl
-@[simp, grind =] theorem ofFinsupp_toFinsupp [Zero 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) :
-    ofFinsupp μ.toFinsupp = μ := rfl
-theorem toFinsupp_injective [Zero 𝕜] :
-    Function.Injective (toFinsupp : FreeLocallyConvexSpace 𝕜 X → (X →₀ 𝕜)) :=
-  fun ⟨_⟩ ⟨_⟩ h ↦ congrArg mk h
-
-/-- The finite support of an element `μ : FreeLocallyConvexSpace 𝕜 X`. -/
-def support [Zero 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) : Finset X := μ.toFinsupp.support
-theorem support_def [Zero 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) :
-    μ.support = μ.toFinsupp.support := rfl
-@[simp, grind =] theorem mem_support_iff [Zero 𝕜] {μ : FreeLocallyConvexSpace 𝕜 X} {x : X} :
-    x ∈ μ.support ↔ μ.toFinsupp x ≠ 0 := Finsupp.mem_support_iff
-
-instance instZero [Zero 𝕜] : Zero (FreeLocallyConvexSpace 𝕜 X) := ⟨⟨0⟩⟩
-@[simp] theorem toFinsupp_zero [Zero 𝕜] : (0 : FreeLocallyConvexSpace 𝕜 X).toFinsupp = 0 := rfl
-instance instAdd [AddZeroClass 𝕜] : Add (FreeLocallyConvexSpace 𝕜 X) :=
-  ⟨fun μ ν ↦ ⟨μ.toFinsupp + ν.toFinsupp⟩⟩
-@[simp] theorem toFinsupp_add [AddZeroClass 𝕜] (μ ν : FreeLocallyConvexSpace 𝕜 X) :
-    (μ + ν).toFinsupp = μ.toFinsupp + ν.toFinsupp := rfl
-instance instNeg [AddGroup 𝕜] : Neg (FreeLocallyConvexSpace 𝕜 X) := ⟨fun μ ↦ ⟨-μ.toFinsupp⟩⟩
-@[simp] theorem toFinsupp_neg [AddGroup 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) :
-    (-μ).toFinsupp = -μ.toFinsupp := rfl
-instance instSub [AddGroup 𝕜] : Sub (FreeLocallyConvexSpace 𝕜 X) :=
-  ⟨fun μ ν ↦ ⟨μ.toFinsupp - ν.toFinsupp⟩⟩
-@[simp] theorem toFinsupp_sub [AddGroup 𝕜] (μ ν : FreeLocallyConvexSpace 𝕜 X) :
-    (μ - ν).toFinsupp = μ.toFinsupp - ν.toFinsupp := rfl
-instance instSMul [Zero 𝕜] [SMulZeroClass R 𝕜] : SMul R (FreeLocallyConvexSpace 𝕜 X) :=
-  ⟨fun r μ ↦ ⟨r • μ.toFinsupp⟩⟩
-@[simp] theorem toFinsupp_smul [Zero 𝕜] [SMulZeroClass R 𝕜] (r : R)
-    (μ : FreeLocallyConvexSpace 𝕜 X) : (r • μ).toFinsupp = r • μ.toFinsupp := rfl
-instance instAddCommMonoid [AddCommMonoid 𝕜] : AddCommMonoid (FreeLocallyConvexSpace 𝕜 X) :=
-  fast_instance% toFinsupp_injective.addCommMonoid toFinsupp toFinsupp_zero toFinsupp_add
-    (fun _ _ ↦ rfl)
-instance instAddCommGroup [AddCommGroup 𝕜] : AddCommGroup (FreeLocallyConvexSpace 𝕜 X) :=
-  fast_instance% toFinsupp_injective.addCommGroup toFinsupp toFinsupp_zero toFinsupp_add
-    toFinsupp_neg toFinsupp_sub (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-instance instModule [Semiring R] [AddCommMonoid 𝕜] [Module R 𝕜] :
-    Module R (FreeLocallyConvexSpace 𝕜 X) :=
-  fast_instance% toFinsupp_injective.module R
-    { toFun := toFinsupp, map_zero' := toFinsupp_zero, map_add' := fun _ _ ↦ rfl }
-    toFinsupp_smul
-instance instIsScalarTower [Zero 𝕜] [SMul R₁ R₂] [SMulZeroClass R₁ 𝕜] [SMulZeroClass R₂ 𝕜]
-    [IsScalarTower R₁ R₂ 𝕜] : IsScalarTower R₁ R₂ (FreeLocallyConvexSpace 𝕜 X) where
-  smul_assoc r₁ r₂ μ := toFinsupp_injective (smul_assoc r₁ r₂ μ.toFinsupp)
-
-/-- Canonical `𝕜`-linear equivalence identifying `FreeLocallyConvexSpace 𝕜 X` with `X →₀ 𝕜`. -/
-def toFinsuppEquiv [Semiring 𝕜] : FreeLocallyConvexSpace 𝕜 X ≃ₗ[𝕜] (X →₀ 𝕜) where
-  toFun := toFinsupp; invFun := ofFinsupp; left_inv _ := rfl; right_inv _ := rfl
-  map_add' _ _ := rfl; map_smul' _ _ := rfl
-@[simp, grind =] theorem toFinsuppEquiv_apply [Semiring 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) :
-    toFinsuppEquiv μ = μ.toFinsupp := rfl
-@[simp, grind =] theorem toFinsuppEquiv_symm_apply [Semiring 𝕜] (μ : X →₀ 𝕜) :
-    (toFinsuppEquiv (𝕜 := 𝕜) (X := X)).symm μ = ofFinsupp μ := rfl
-
-/-- The canonical Dirac inclusion `δ : X → FreeLocallyConvexSpace 𝕜 X`. -/
-def of [Semiring 𝕜] (x : X) : FreeLocallyConvexSpace 𝕜 X := ofFinsupp (Finsupp.single x (1 : 𝕜))
-theorem of_def [Semiring 𝕜] (x : X) : of (𝕜 := 𝕜) x = ofFinsupp (Finsupp.single x (1 : 𝕜)) := rfl
-@[simp, grind =] theorem toFinsupp_of [Semiring 𝕜] (x : X) :
-    (of (𝕜 := 𝕜) x).toFinsupp = Finsupp.single x (1 : 𝕜) := rfl
-/-- The Dirac map `of : X → FreeLocallyConvexSpace 𝕜 X` is injective whenever `𝕜` is nontrivial. -/
-theorem of_injective [Semiring 𝕜] [Nontrivial 𝕜] :
-    Function.Injective (of (𝕜 := 𝕜) (X := X)) := fun _ _ h ↦
-  Finsupp.single_left_injective one_ne_zero (congrArg toFinsupp h)
-instance instNontrivial [Semiring 𝕜] [Nontrivial 𝕜] [Nonempty X] :
-    Nontrivial (FreeLocallyConvexSpace 𝕜 X) :=
-  let ⟨x⟩ := ‹Nonempty X›
-  ⟨0, of x, fun h ↦ one_ne_zero (α := 𝕜) (by simpa using congr_arg (fun μ ↦ μ.toFinsupp x) h.symm)⟩
-
-/-- Every element `μ : FreeLocallyConvexSpace 𝕜 X` decomposes as
-`∑ x ∈ μ.support, μ.toFinsupp x • of x`. -/
-theorem sum_support_smul_of [Semiring 𝕜] (μ : FreeLocallyConvexSpace 𝕜 X) :
-    (∑ x ∈ μ.support, μ.toFinsupp x • of x) = μ := by
-  apply toFinsupp_injective; simp only [support_def]
-  have hlin : (∑ x ∈ μ.toFinsupp.support, (μ.toFinsupp x • of x)).toFinsupp =
-      ∑ x ∈ μ.toFinsupp.support, μ.toFinsupp x • Finsupp.single x (1 : 𝕜) := by
-    change toFinsuppEquiv (∑ x ∈ μ.toFinsupp.support, μ.toFinsupp x • of x) = _
-    rw [map_sum]; rfl
-  rw [hlin]; simp_rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-  exact Finsupp.sum_single μ.toFinsupp
-
-/-- Induction principle on `FreeLocallyConvexSpace 𝕜 X` by finite linear combinations of `of x`. -/
-@[elab_as_elim] theorem induction [Semiring 𝕜] {P : FreeLocallyConvexSpace 𝕜 X → Prop}
-    (zero : P 0) (of : ∀ x, P (of x)) (add : ∀ μ ν, P μ → P ν → P (μ + ν))
-    (smul : ∀ (c : 𝕜) μ, P μ → P (c • μ)) (μ : FreeLocallyConvexSpace 𝕜 X) : P μ := by
-  rw [← sum_support_smul_of μ]; classical
-  exact Finset.sum_induction _ P add zero fun x _ ↦ smul _ _ (of x)
-
-end Algebraic
-
-section Topology
-variable {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpace X]
-
-/-- A $\mathbb{K}$-seminorm $p$ on `X →₀ 𝕜` is *admissible* if $x \mapsto \delta_x$ is
-$p$-continuous on $X$, i.e. $p(\delta_x - \delta_{x_0}) \to 0$ as $x \to x_0$. -/
-def IsAdmissibleSeminorm (p : Seminorm 𝕜 (X →₀ 𝕜)) : Prop :=
-  ∀ x₀ : X, Tendsto (fun x ↦ p (Finsupp.single x (1 : 𝕜) - Finsupp.single x₀ (1 : 𝕜))) (𝓝 x₀) (𝓝 0)
-theorem isAdmissibleSeminorm_def (p : Seminorm 𝕜 (X →₀ 𝕜)) :
-    IsAdmissibleSeminorm p =
-      (∀ x₀ : X, Tendsto (fun x ↦ p (Finsupp.single x (1 : 𝕜) - Finsupp.single x₀ (1 : 𝕜)))
-        (𝓝 x₀) (𝓝 0)) := rfl
-@[simp, grind =] theorem isAdmissibleSeminorm_iff {p : Seminorm 𝕜 (X →₀ 𝕜)} :
-    IsAdmissibleSeminorm p ↔
-      ∀ x₀ : X, Tendsto (fun x ↦ p (Finsupp.single x (1 : 𝕜) - Finsupp.single x₀ (1 : 𝕜)))
-        (𝓝 x₀) (𝓝 0) := Iff.rfl
-
-/-- `IsAdmissibleSeminorm p` is equivalent to continuity of `x ↦ Finsupp.single x 1` into `X →₀ 𝕜`
-endowed with the seminorm topology of `p`. -/
-theorem isAdmissibleSeminorm_iff_continuous (p : Seminorm 𝕜 (X →₀ 𝕜)) :
-    IsAdmissibleSeminorm p ↔
-      @Continuous X (X →₀ 𝕜) _ p.toSeminormedAddCommGroup.toUniformSpace.toTopologicalSpace
-        (fun x ↦ Finsupp.single x (1 : 𝕜)) := by
-  let _ : SeminormedAddCommGroup (X →₀ 𝕜) := p.toSeminormedAddCommGroup
-  rw [continuous_iff_continuousAt]; refine forall_congr' fun x₀ ↦ ?_
-  rw [ContinuousAt, tendsto_iff_dist_tendsto_zero (f := fun x ↦ Finsupp.single x (1 : 𝕜))]
-  simp_rw [dist_eq_norm]; rfl
-
-/-- Every admissible seminorm $p$ satisfies continuity of $x \mapsto p(\delta_x)$ on $X$. -/
-theorem IsAdmissibleSeminorm.continuous_apply_single {p : Seminorm 𝕜 (X →₀ 𝕜)}
-    (hp : IsAdmissibleSeminorm p) : Continuous (fun x : X ↦ p (Finsupp.single x (1 : 𝕜))) := by
-  rw [continuous_iff_continuousAt]; intro x₀; rw [ContinuousAt, Metric.tendsto_nhds]; intro ε hε
-  filter_upwards [(hp x₀).eventually (Metric.ball_mem_nhds 0 hε)] with x hx
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (apply_nonneg p _)] at hx
-  have h1 := map_add_le_add p (Finsupp.single x 1 - Finsupp.single x₀ 1) (Finsupp.single x₀ 1)
-  rw [sub_add_cancel] at h1
-  have h2 := map_add_le_add p (Finsupp.single x₀ 1 - Finsupp.single x 1) (Finsupp.single x 1)
-  rw [sub_add_cancel, map_sub_rev] at h2
-  rw [Real.dist_eq]; exact abs_sub_lt_iff.mpr ⟨by linarith, by linarith⟩
-
-variable (𝕜 X) in
-/-- The family of all admissible $\mathbb{K}$-seminorms on `FreeLocallyConvexSpace 𝕜 X`. -/
-def seminormFamily :
-    SeminormFamily 𝕜 (FreeLocallyConvexSpace 𝕜 X)
-      { p : Seminorm 𝕜 (X →₀ 𝕜) // IsAdmissibleSeminorm p } :=
-  fun p ↦ p.1.comp toFinsuppEquiv.toLinearMap
-@[simp, grind =] theorem seminormFamily_apply
-    (p : { p : Seminorm 𝕜 (X →₀ 𝕜) // IsAdmissibleSeminorm p }) (μ : FreeLocallyConvexSpace 𝕜 X) :
-    seminormFamily 𝕜 X p μ = p.1 μ.toFinsupp := rfl
-
-/-- The free locally convex topology on `FreeLocallyConvexSpace 𝕜 X`. -/
-instance instTopologicalSpace : TopologicalSpace (FreeLocallyConvexSpace 𝕜 X) :=
-  (seminormFamily 𝕜 X).moduleFilterBasis.topology
-/-- `FreeLocallyConvexSpace 𝕜 X` is a topological additive group. -/
-instance instIsTopologicalAddGroup : IsTopologicalAddGroup (FreeLocallyConvexSpace 𝕜 X) :=
-  (seminormFamily 𝕜 X).addGroupFilterBasis.isTopologicalAddGroup
-/-- Scalar multiplication by `𝕜` is continuous on `FreeLocallyConvexSpace 𝕜 X`. -/
-instance instContinuousSMul : ContinuousSMul 𝕜 (FreeLocallyConvexSpace 𝕜 X) :=
-  (seminormFamily 𝕜 X).moduleFilterBasis.continuousSMul
-/-- Scalar multiplication by `ℝ` is continuous on `FreeLocallyConvexSpace 𝕜 X`. -/
-instance instContinuousSMulReal : ContinuousSMul ℝ (FreeLocallyConvexSpace 𝕜 X) :=
-  IsScalarTower.continuousSMul 𝕜
-/-- The topology of `FreeLocallyConvexSpace 𝕜 X` is induced by `seminormFamily 𝕜 X`. -/
-theorem withSeminorms : WithSeminorms (seminormFamily 𝕜 X) := ⟨rfl⟩
-/-- `FreeLocallyConvexSpace 𝕜 X` is locally convex over `ℝ`. -/
-instance instLocallyConvexSpace : LocallyConvexSpace ℝ (FreeLocallyConvexSpace 𝕜 X) :=
-  (withSeminorms (𝕜 := 𝕜) (X := X)).toLocallyConvexSpace
-
-/-- The canonical Dirac map `of : X → FreeLocallyConvexSpace 𝕜 X` is continuous. -/
-@[continuity, fun_prop] theorem continuous_of : Continuous (of (𝕜 := 𝕜) (X := X)) := by
-  rw [continuous_iff_continuousAt]; intro x₀
-  rw [ContinuousAt, (withSeminorms (𝕜 := 𝕜) (X := X)).tendsto_nhds]
-  intro p ε hε; filter_upwards [(p.2 x₀).eventually (Iio_mem_nhds hε)] with x hx; simpa using hx
-
-private lemma tendsto_seminorm_sub_of_continuous {V : Type*} [AddCommGroup V] [Module 𝕜 V]
-    (τ : TopologicalSpace V) (hadd : @IsTopologicalAddGroup V τ _) (g : X → V)
-    (hg : @Continuous X V _ τ g) (q : Seminorm 𝕜 V) (hq : @Continuous V ℝ τ _ q) (x₀ : X) :
-    Tendsto (fun x ↦ q (g x - g x₀)) (𝓝 x₀) (𝓝 0) := by
-  let _ := τ; let _ := hadd
-  have hcomp : Continuous (fun x : X ↦ q (g x - g x₀)) := hq.comp (hg.sub continuous_const)
-  simpa [map_sub] using (hcomp.continuousAt (x := x₀)).tendsto
-
-private lemma exists_continuous_seminorm_ball_of_isOpen {V : Type*} [AddCommGroup V]
-    [Module 𝕜 V] [Module ℝ V] [IsScalarTower ℝ 𝕜 V] (τ : TopologicalSpace V)
-    (hadd : @IsTopologicalAddGroup V τ _) (hsmul : @ContinuousSMul 𝕜 V _ _ τ)
-    (hlc : @LocallyConvexSpace ℝ V _ _ _ _ τ) {U : Set V} (hUo : @IsOpen V τ U) (μ₀ : V)
-    (hμ₀ : μ₀ ∈ U) :
-    ∃ p : Seminorm 𝕜 V, ∃ r > 0, @Continuous V ℝ τ _ p ∧ {μ | p (μ - μ₀) < r} ⊆ U := by
-  let _ := τ; let _ := hadd; let _ := hsmul; let _ := hlc
-  have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 V := LocallyConvexSpace.of_real
-  have hws := with_gaugeSeminormFamily (𝕜 := 𝕜) (E := V)
-  have hV : (fun μ ↦ μ + μ₀) ⁻¹' U ∈ 𝓝 (0 : V) :=
-    ((continuous_add_const μ₀).isOpen_preimage U hUo).mem_nhds (by simpa using hμ₀)
-  obtain ⟨s, r, hr, hsub⟩ := (hws.mem_nhds_iff 0 _).mp hV
-  refine ⟨s.sup (gaugeSeminormFamily 𝕜 V), r, hr,
-    Finset.sup_induction (p := fun p : Seminorm 𝕜 V ↦ Continuous ⇑p) continuous_const
-      (fun _ ha _ hb ↦ Continuous.max ha hb) fun i _ ↦ hws.continuous_seminorm i, fun μ hμ ↦ ?_⟩
-  have hmem : μ - μ₀ + μ₀ ∈ U := hsub (by simpa [Seminorm.mem_ball_zero] using hμ)
-  rwa [sub_add_cancel] at hmem
-
-/-- The free locally convex topology is finer than every locally convex `𝕜`-topology on
-`FreeLocallyConvexSpace 𝕜 X` making `of` continuous. -/
-theorem topology_le_of_continuous_of {τ : TopologicalSpace (FreeLocallyConvexSpace 𝕜 X)}
-    (hadd : @IsTopologicalAddGroup (FreeLocallyConvexSpace 𝕜 X) τ _)
-    (hsmul : @ContinuousSMul 𝕜 (FreeLocallyConvexSpace 𝕜 X) _ _ τ)
-    (hlc : @LocallyConvexSpace ℝ (FreeLocallyConvexSpace 𝕜 X) _ _ _ _ τ)
-    (hof : @Continuous X (FreeLocallyConvexSpace 𝕜 X) _ τ (of (𝕜 := 𝕜) (X := X))) :
-    (instTopologicalSpace : TopologicalSpace (FreeLocallyConvexSpace 𝕜 X)) ≤ τ := by
-  rw [TopologicalSpace.le_def]; intro U hUo
-  rw [@isOpen_iff_mem_nhds _ instTopologicalSpace]; intro μ₀ hμ₀
-  obtain ⟨q, r, hr, hq, hqU⟩ :=
-    exists_continuous_seminorm_ball_of_isOpen (𝕜 := 𝕜) τ hadd hsmul hlc hUo μ₀ hμ₀
-  have hp_adm : IsAdmissibleSeminorm (q.comp toFinsuppEquiv.symm.toLinearMap) := fun x₀ ↦ by
-    have hsub_eq : ∀ x, of (𝕜 := 𝕜) x - of x₀ =
-        ofFinsupp (Finsupp.single x 1 - Finsupp.single x₀ 1) :=
-      fun x ↦ toFinsupp_injective (by simp)
-    simpa [hsub_eq] using
-      tendsto_seminorm_sub_of_continuous (𝕜 := 𝕜) τ hadd (of (𝕜 := 𝕜)) hof q hq x₀
-  clear hq hof hlc hsmul hadd hUo τ
-  have hcont : Continuous (fun μ ↦ q (μ - μ₀)) :=
-    ((withSeminorms (𝕜 := 𝕜) (X := X)).continuous_seminorm ⟨_, hp_adm⟩).comp
-      (continuous_id.sub continuous_const)
-  exact mem_of_superset (hcont.continuousAt.preimage_mem_nhds
-    (isOpen_Iio.mem_nhds (by simpa using hr))) hqU
-
-omit [TopologicalSpace X] in
-/-- Algebraic linear extension of `f : X → E` to `FreeLocallyConvexSpace 𝕜 X →ₗ[𝕜] E`. -/
-def liftLinear {E : Type*} [AddCommGroup E] [Module 𝕜 E] (f : X → E) :
-    FreeLocallyConvexSpace 𝕜 X →ₗ[𝕜] E :=
-  (Finsupp.linearCombination 𝕜 f).comp toFinsuppEquiv.toLinearMap
-omit [TopologicalSpace X] in
-theorem liftLinear_apply {E : Type*} [AddCommGroup E] [Module 𝕜 E] (f : X → E)
-    (μ : FreeLocallyConvexSpace 𝕜 X) :
-    liftLinear (𝕜 := 𝕜) f μ = Finsupp.linearCombination 𝕜 f μ.toFinsupp := rfl
-omit [TopologicalSpace X] in
-@[simp, grind =] theorem liftLinear_of {E : Type*} [AddCommGroup E] [Module 𝕜 E] (f : X → E)
-    (x : X) : liftLinear (𝕜 := 𝕜) f (of x) = f x := by simp [liftLinear]
-
-section UniversalProperty
-variable {E : Type*} [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
-  [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E]
-
-/-- **Universal Property of `FreeLocallyConvexSpace`**: every continuous map `f : C(X, E)` into
-a locally convex `𝕜`-TVS `E` extends uniquely to a continuous `𝕜`-linear map
-`liftCLM f : FreeLocallyConvexSpace 𝕜 X →L[𝕜] E` satisfying `liftCLM f (of x) = f x`. -/
-def liftCLM (f : C(X, E)) : FreeLocallyConvexSpace 𝕜 X →L[𝕜] E where
-  toLinearMap := liftLinear f
-  cont := by
-    have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-    have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
-    have hws := with_gaugeSeminormFamily (𝕜 := 𝕜) (E := E)
-    refine WithSeminorms.continuous_of_continuous_comp hws (liftLinear (𝕜 := 𝕜) f) fun s ↦ ?_
-    refine (withSeminorms (𝕜 := 𝕜) (X := X)).continuous_seminorm
-      ⟨(gaugeSeminormFamily 𝕜 E s).comp (Finsupp.linearCombination 𝕜 f), fun x₀ ↦ ?_⟩
-    have hcomp : Continuous (fun x : X ↦ gaugeSeminormFamily 𝕜 E s (f x - f x₀)) :=
-      (hws.continuous_seminorm s).comp (f.continuous.sub continuous_const)
-    simpa [map_sub] using (hcomp.continuousAt (x := x₀)).tendsto
-theorem liftCLM_apply (f : C(X, E)) (μ : FreeLocallyConvexSpace 𝕜 X) :
-    liftCLM (𝕜 := 𝕜) f μ = Finsupp.linearCombination 𝕜 f μ.toFinsupp := rfl
-@[simp, grind =] theorem liftCLM_of (f : C(X, E)) (x : X) :
-    liftCLM (𝕜 := 𝕜) f (of x) = f x := liftLinear_of f x
-theorem liftCLM_unique (f : C(X, E)) (T : FreeLocallyConvexSpace 𝕜 X →L[𝕜] E)
-    (hT : ∀ x : X, T (of x) = f x) : T = liftCLM (𝕜 := 𝕜) f := by
-  ext μ; induction μ using FreeLocallyConvexSpace.induction with
-  | zero => simp
-  | of x => simp [hT x]
-  | add μ ν hμ hν => simp [map_add, hμ, hν]
-  | smul c μ hμ => simp [map_smul, hμ]
-
-variable (𝕜 X E) in
-/-- The universal property of `FreeLocallyConvexSpace 𝕜 X` as a `𝕜`-linear isomorphism
-`C(X, E) ≃ₗ[𝕜] (FreeLocallyConvexSpace 𝕜 X →L[𝕜] E)`. -/
-def liftCLMEquiv : C(X, E) ≃ₗ[𝕜] (FreeLocallyConvexSpace 𝕜 X →L[𝕜] E) where
-  toFun := liftCLM; invFun T := ⟨fun x ↦ T (of x), T.continuous.comp continuous_of⟩
-  left_inv f := by ext x; simp
-  right_inv T := (liftCLM_unique _ T fun _ ↦ rfl).symm
-  map_add' f g := by ext μ; simp only [liftCLM_apply, Finsupp.linearCombination_apply,
-    Finsupp.sum, ContinuousMap.coe_add, Pi.add_apply, smul_add, Finset.sum_add_distrib]; rfl
-  map_smul' c f := by ext μ; simp only [liftCLM_apply, Finsupp.linearCombination_apply,
-    Finsupp.sum, ContinuousMap.coe_smul, Pi.smul_apply, smul_apply,
-    Finset.smul_sum, smul_comm _ c, RingHom.id_apply]
-@[simp, grind =] theorem liftCLMEquiv_apply (f : C(X, E)) :
-    liftCLMEquiv 𝕜 X E f = liftCLM f := rfl
-@[simp, grind =] theorem liftCLMEquiv_symm_apply (T : FreeLocallyConvexSpace 𝕜 X →L[𝕜] E)
-    (x : X) : (liftCLMEquiv 𝕜 X E).symm T x = T (of x) := rfl
-end UniversalProperty
-
-variable (𝕜 X) in
-/-- Canonical `𝕜`-linear isomorphism identifying `C(X, 𝕜)` with `StrongDual 𝕜 (L(X))`. -/
-def dualEquiv : C(X, 𝕜) ≃ₗ[𝕜] StrongDual 𝕜 (FreeLocallyConvexSpace 𝕜 X) := liftCLMEquiv 𝕜 X 𝕜
-@[simp, grind =] theorem dualEquiv_apply (f : C(X, 𝕜)) (μ : FreeLocallyConvexSpace 𝕜 X) :
-    dualEquiv 𝕜 X f μ = Finsupp.linearCombination 𝕜 f μ.toFinsupp := rfl
-@[simp, grind =] theorem dualEquiv_symm_apply (φ : StrongDual 𝕜 (FreeLocallyConvexSpace 𝕜 X))
-    (x : X) : (dualEquiv 𝕜 X).symm φ x = φ (of x) := rfl
-
-private lemma exists_continuousMap_eq_one_eqOn_zero [CompletelyRegularSpace X] (K : Set X)
-    (hK : IsClosed K) (x₀ : X) (hx₀ : x₀ ∉ K) : ∃ f : C(X, 𝕜), f x₀ = 1 ∧ EqOn f 0 K := by
-  obtain ⟨h, hc, hx0, hhK⟩ := CompletelyRegularSpace.completely_regular x₀ K hK hx₀
-  refine ⟨⟨fun x ↦ ((1 - (h x : ℝ) : ℝ) : 𝕜), RCLike.continuous_ofReal.comp
-    (continuous_const.sub (continuous_subtype_val.comp hc))⟩, by simp [hx0], fun x hx ↦ ?_⟩
-  simp [congrArg Subtype.val (hhK hx)]
-
-/-- For a Tychonoff space `X`, `FreeLocallyConvexSpace 𝕜 X` has separating dual. -/
-instance instSeparatingDual [T35Space X] : SeparatingDual 𝕜 (FreeLocallyConvexSpace 𝕜 X) where
-  exists_ne_zero' μ hμ := by
-    classical
-    obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr fun h ↦ hμ (toFinsupp_injective h)
-    let K : Set X := ((μ.support.erase x₀ : Finset X) : Set X)
-    obtain ⟨f, hf1, hf0⟩ := exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜) K
-      (Finset.finite_toSet _).isClosed x₀ (by simp [K])
-    refine ⟨dualEquiv 𝕜 X f, ?_⟩
-    rw [dualEquiv_apply, Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_eq_single x₀
-      (fun x hx hne ↦ by simp [hf0 (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hne, hx⟩))])
-      (fun h ↦ absurd hx₀ h), hf1, smul_eq_mul, mul_one]
-    exact Finsupp.mem_support_iff.mp hx₀
-
-/-- For a Tychonoff space `X`, `FreeLocallyConvexSpace 𝕜 X` is Hausdorff (`T2Space`). -/
-instance instT2Space [T35Space X] : T2Space (FreeLocallyConvexSpace 𝕜 X) :=
-  SeparatingDual.t2Space (R := 𝕜)
-
-end Topology
-end FreeLocallyConvexSpace
 end LocallyConvex
 
-/-! ### Part 3: `C_p(X, 𝕜)` duality, quasibarrelledness, and Buchwalter--Schmets -/
+/-! ### Part 2: `C_p(X, 𝕜)` duality, quasibarrelledness, and Buchwalter--Schmets -/
 section PointwiseContinuousMapDuality
 variable {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpace X]
 
@@ -670,7 +344,7 @@ open LocallyConvex
 
 variable (𝕜 X) in
 /-- Point evaluation at `x : X` as a continuous `𝕜`-linear functional on `C_p(X, 𝕜)`. -/
-def evalCLM (x : X) : StrongDual 𝕜 (PointwiseContinuousMap X 𝕜) where
+@[expose] def evalCLM (x : X) : StrongDual 𝕜 (PointwiseContinuousMap X 𝕜) where
   toFun f := f x; map_add' _ _ := rfl; map_smul' _ _ := rfl; cont := continuous_eval_const x
 @[simp, grind =] theorem evalCLM_apply (x : X) (f : PointwiseContinuousMap X 𝕜) :
     evalCLM 𝕜 X x f = f x := rfl
@@ -696,7 +370,7 @@ theorem isVonNBounded_iff_forall_bddAbove {D : Set (PointwiseContinuousMap X �
 
 variable (𝕜 X) in
 /-- Canonical `𝕜`-linear map `FreeLocallyConvexSpace 𝕜 X →ₗ[𝕜] StrongDual 𝕜 (C_p(X, 𝕜))`. -/
-def toStrongDual :
+@[expose] def toStrongDual :
     FreeLocallyConvexSpace 𝕜 X →ₗ[𝕜] StrongDual 𝕜 (PointwiseContinuousMap X 𝕜) where
   toFun μ :=
     { toFun := fun f ↦ Finsupp.linearCombination 𝕜 f μ.toFinsupp
@@ -728,7 +402,7 @@ def toStrongDual :
 
 /-- **Duality of $C_p(X, \mathbb{K})$**: for a Tychonoff space `X`, `FreeLocallyConvexSpace 𝕜 X` is
 canonically `𝕜`-linearly isomorphic to `StrongDual 𝕜 (PointwiseContinuousMap X 𝕜)`. -/
-def strongDualEquiv [T35Space X] :
+@[expose] def strongDualEquiv [T35Space X] :
     FreeLocallyConvexSpace 𝕜 X ≃ₗ[𝕜] StrongDual 𝕜 (PointwiseContinuousMap X 𝕜) := by
   refine LinearEquiv.ofBijective (toStrongDual 𝕜 X) ⟨?_, ?_⟩
   · rw [injective_iff_map_eq_zero]; intro μ hμ; by_contra hne
@@ -739,7 +413,7 @@ def strongDualEquiv [T35Space X] :
     obtain ⟨g, hc, hx0, hgK⟩ := CompletelyRegularSpace.completely_regular x₀ K
       (Finset.finite_toSet _).isClosed (by simp [K])
     let f : C(X, 𝕜) := ⟨fun x ↦ ((1 - (g x : ℝ) : ℝ) : 𝕜),
-      RCLike.continuous_ofReal.comp (continuous_const.sub (continuous_subtype_val.comp hc))⟩
+      RCLike.continuous_ofReal.comp (continuous_const.sub (continuous_subtypeVal.comp hc))⟩
     have h0 : toStrongDual 𝕜 X μ (ofContinuousMap f) = 0 := by rw [hμ]; rfl
     rw [toStrongDual_apply, Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_eq_single x₀
       (fun x hx hne' ↦ by
@@ -752,7 +426,7 @@ def strongDualEquiv [T35Space X] :
     obtain ⟨S, C, _, hC⟩ := Seminorm.bound_of_continuous (withSeminorms 𝕜 X)
       ((normSeminorm 𝕜 𝕜).comp Φ.toLinearMap) Φ.continuous.norm
     let R : PointwiseContinuousMap X 𝕜 →ₗ[𝕜] (S → 𝕜) :=
-      { toFun := fun f x ↦ f x.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun f x ↦ f x.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hker : LinearMap.ker R ≤ LinearMap.ker Φ.toLinearMap := fun f hf ↦ by
       rw [LinearMap.mem_ker] at hf ⊢
       have hsup : (S.sup fun x : X ↦ (evalCLM 𝕜 X x).toLinearMap.toSeminorm) f ≤ 0 :=
@@ -763,21 +437,23 @@ def strongDualEquiv [T35Space X] :
     obtain ⟨G, hG⟩ := ((LinearMap.ker R).liftQ Φ.toLinearMap hker |>.comp
       R.quotKerEquivRange.symm.toLinearMap).exists_extend
     let c : X → 𝕜 := fun x ↦ if hx : x ∈ S then G (Pi.single ⟨x, hx⟩ (1 : 𝕜)) else 0
-    refine ⟨∑ x ∈ S, c x • FreeLocallyConvexSpace.of x, ?_⟩
+    refine ⟨∑ x ∈ S, c x • LocallyConvex.FreeLocallyConvexSpace.of x, ?_⟩
     ext f; rw [toStrongDual_apply]
-    have hsum : (∑ x ∈ S, c x • FreeLocallyConvexSpace.of x).toFinsupp =
+    have hsum : (∑ x ∈ S, c x • LocallyConvex.FreeLocallyConvexSpace.of x).toFinsupp =
         ∑ x ∈ S, Finsupp.single x (c x) := by
-      change FreeLocallyConvexSpace.toFinsuppEquiv (∑ x ∈ S, c x • FreeLocallyConvexSpace.of x) = _
+      change LocallyConvex.FreeLocallyConvexSpace.toFinsuppEquiv
+        (∑ x ∈ S, c x • LocallyConvex.FreeLocallyConvexSpace.of x) = _
       rw [map_sum]
-      exact Finset.sum_congr rfl fun x _ ↦ by simp [FreeLocallyConvexSpace.toFinsupp_of]
+      exact Finset.sum_congr rfl fun x _ ↦ by
+        simp [LocallyConvex.FreeLocallyConvexSpace.toFinsupp_of]
     rw [hsum, map_sum]; simp_rw [Finsupp.linearCombination_single, smul_eq_mul]
     rw [← (by simpa [R.quotKerEquivRange_symm_apply_image] using
       LinearMap.congr_fun hG ⟨R f, LinearMap.mem_range_self R f⟩ : G (R f) = Φ f)]
-    have hRf : R f = ∑ x : S, f x.1 • Pi.single x (1 : 𝕜) := by
+    have hRf : R f = ∑ x : S, f x.val • Pi.single x (1 : 𝕜) := by
       ext y; simp [R, Finset.sum_apply, Pi.single_apply]
     conv_rhs => rw [hRf, map_sum]
     simp_rw [map_smul, smul_eq_mul]; rw [← Finset.sum_coe_sort S]
-    exact Finset.sum_congr rfl fun x _ ↦ by simp [c, x.2, mul_comm]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [c, x.property, mul_comm]
 
 @[simp, grind =] theorem strongDualEquiv_apply [T35Space X] (μ : FreeLocallyConvexSpace 𝕜 X)
     (f : PointwiseContinuousMap X 𝕜) :
@@ -788,71 +464,51 @@ end PointwiseContinuousMapDuality
 
 namespace LocallyConvex
 /-- A subset `s : Set X` is *functionally bounded* if `f '' s` is bounded for all `f : C(X, ℝ)`. -/
-def IsFunctionallyBounded {X : Type*} [TopologicalSpace X] (s : Set X) : Prop :=
-  ∀ f : C(X, ℝ), Bornology.IsBounded (f '' s)
+abbrev IsFunctionallyBounded {X : Type*} [TopologicalSpace X] (s : Set X) : Prop :=
+  TopologicalSpace.IsFunctionallyBounded s
 theorem isFunctionallyBounded_def {X : Type*} [TopologicalSpace X] (s : Set X) :
-    IsFunctionallyBounded s = ∀ f : C(X, ℝ), Bornology.IsBounded (f '' s) := rfl
+    IsFunctionallyBounded s = ∀ f : C(X, ℝ), Bornology.IsBounded (f '' s) :=
+  TopologicalSpace.isFunctionallyBounded_def s
 /-- Characterization of `IsFunctionallyBounded`. -/
 @[grind =] theorem isFunctionallyBounded_iff {X : Type*} [TopologicalSpace X] {s : Set X} :
-    IsFunctionallyBounded s ↔ ∀ f : C(X, ℝ), Bornology.IsBounded (f '' s) := Iff.rfl
+    IsFunctionallyBounded s ↔ ∀ f : C(X, ℝ), Bornology.IsBounded (f '' s) :=
+  TopologicalSpace.isFunctionallyBounded_iff
 
 /-- Functional boundedness over `ℝ` is equivalent to functional boundedness against `C(X, 𝕜)`
 for any `𝕜` with `[RCLike 𝕜]`. -/
 theorem isFunctionallyBounded_iff_forall_continuousMap_rclike (𝕜 : Type*) {X : Type*} [RCLike 𝕜]
     [TopologicalSpace X] {s : Set X} :
-    IsFunctionallyBounded s ↔ ∀ f : C(X, 𝕜), Bornology.IsBounded (f '' s) := by
-  constructor
-  · intro hs f
-    obtain ⟨M₁, hM₁⟩ := isBounded_iff_forall_norm_le.mp
-      (hs ⟨fun x ↦ RCLike.re (f x), RCLike.continuous_re.comp f.continuous⟩)
-    obtain ⟨M₂, hM₂⟩ := isBounded_iff_forall_norm_le.mp
-      (hs ⟨fun x ↦ RCLike.im (f x), RCLike.continuous_im.comp f.continuous⟩)
-    refine isBounded_iff_forall_norm_le.mpr ⟨M₁ + M₂, fun _ ⟨x, hx, h⟩ ↦ h ▸ ?_⟩
-    have hI : ‖(RCLike.I : 𝕜)‖ ≤ 1 := by
-      by_cases h0 : (RCLike.I : 𝕜) = 0; · simp [h0]
-      · rw [RCLike.norm_I_of_ne_zero h0]
-    have hre : |RCLike.re (f x)| ≤ M₁ := by simpa using hM₁ _ (mem_image_of_mem _ hx)
-    have him : |RCLike.im (f x)| ≤ M₂ := by simpa using hM₂ _ (mem_image_of_mem _ hx)
-    calc ‖f x‖ = ‖(RCLike.re (f x) : 𝕜) + (RCLike.im (f x) : 𝕜) * RCLike.I‖ := by
-          rw [RCLike.re_add_im]
-      _ ≤ ‖(RCLike.re (f x) : 𝕜)‖ + ‖(RCLike.im (f x) : 𝕜)‖ * ‖(RCLike.I : 𝕜)‖ :=
-          (norm_add_le _ _).trans (by gcongr; exact norm_mul_le _ _)
-      _ ≤ |RCLike.re (f x)| + |RCLike.im (f x)| * 1 := by
-          rw [RCLike.norm_ofReal, RCLike.norm_ofReal]; gcongr
-      _ ≤ M₁ + M₂ := by linarith
-  · intro hs f
-    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp
-      (hs ⟨fun x ↦ (f x : 𝕜), RCLike.continuous_ofReal.comp f.continuous⟩)
-    refine isBounded_iff_forall_norm_le.mpr ⟨M, fun _ ⟨x, hx, h⟩ ↦ h ▸ ?_⟩
-    simpa [Real.norm_eq_abs] using hM _ (mem_image_of_mem _ hx)
+    IsFunctionallyBounded s ↔ ∀ f : C(X, 𝕜), Bornology.IsBounded (f '' s) :=
+  TopologicalSpace.isFunctionallyBounded_iff_forall_continuousMap_rclike 𝕜
 
-@[simp] theorem isFunctionallyBounded_empty {X : Type*} [TopologicalSpace X] :
-    IsFunctionallyBounded (∅ : Set X) := fun _ ↦ by simp
+/-- The empty set is functionally bounded. -/
+theorem isFunctionallyBounded_empty {X : Type*} [TopologicalSpace X] :
+    IsFunctionallyBounded (∅ : Set X) := TopologicalSpace.isFunctionallyBounded_empty
 /-- Any subset of a functionally bounded set is functionally bounded. -/
 theorem IsFunctionallyBounded.subset {X : Type*} [TopologicalSpace X] {s t : Set X}
     (ht : IsFunctionallyBounded t) (hst : s ⊆ t) : IsFunctionallyBounded s :=
-  fun f ↦ (ht f).subset (Set.image_mono hst)
+  TopologicalSpace.IsFunctionallyBounded.subset ht hst
 /-- The union of two functionally bounded sets is functionally bounded. -/
 theorem IsFunctionallyBounded.union {X : Type*} [TopologicalSpace X] {s t : Set X}
     (hs : IsFunctionallyBounded s) (ht : IsFunctionallyBounded t) :
-    IsFunctionallyBounded (s ∪ t) := fun f ↦ by rw [Set.image_union]; exact (hs f).union (ht f)
+    IsFunctionallyBounded (s ∪ t) :=
+  TopologicalSpace.IsFunctionallyBounded.union hs ht
 /-- The closure of a functionally bounded set is functionally bounded. -/
 theorem IsFunctionallyBounded.closure {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsFunctionallyBounded s) : IsFunctionallyBounded (closure s) := fun f ↦
-  (hs f).closure.subset (image_closure_subset_closure_image f.continuous)
-end LocallyConvex
-
-namespace Set.Finite
-open LocallyConvex
-/-- Every finite set is functionally bounded. -/
-theorem isFunctionallyBounded {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : s.Finite) : IsFunctionallyBounded s := fun f ↦ (hs.image f).isBounded
-end Set.Finite
-
-namespace LocallyConvex
+    (hs : IsFunctionallyBounded s) : IsFunctionallyBounded (closure s) :=
+  TopologicalSpace.IsFunctionallyBounded.closure hs
 /-- Every compact set is functionally bounded. -/
 theorem IsFunctionallyBounded.of_isCompact {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsCompact s) : IsFunctionallyBounded s := fun f ↦ (hs.image f.continuous).isBounded
+    (hs : IsCompact s) : IsFunctionallyBounded s :=
+  _root_.IsCompact.isFunctionallyBounded hs
+
+private lemma exists_continuousMap_eq_one_eqOn_zero {𝕜 X : Type*} [RCLike 𝕜]
+    [TopologicalSpace X] [CompletelyRegularSpace X] (K : Set X) (hK : IsClosed K)
+    (x₀ : X) (hx₀ : x₀ ∉ K) : ∃ f : C(X, 𝕜), f x₀ = 1 ∧ EqOn f 0 K := by
+  obtain ⟨h, hc, hx0, hhK⟩ := CompletelyRegularSpace.completely_regular x₀ K hK hx₀
+  refine ⟨⟨fun x ↦ ((1 - (h x : ℝ) : ℝ) : 𝕜), RCLike.continuous_ofReal.comp
+    (continuous_const.sub (continuous_subtypeVal.comp hc))⟩, by simp [hx0], fun x hx ↦ ?_⟩
+  simp [congrArg Subtype.val (hhK hx)]
 end LocallyConvex
 
 namespace T2Space
@@ -888,29 +544,29 @@ theorem exists_pairwise_disjoint_open_mem {X : Type*} [TopologicalSpace X]
   classical
   let State : Type _ := { V : Set X // IsOpen V ∧ (s ∩ V).Infinite }
   let StepOut (V : Set X) : Type _ := { d : X × Set X × State //
-    d.1 ∈ s ∧ d.1 ∈ d.2.1 ∧ IsOpen d.2.1 ∧ d.2.1 ⊆ V ∧ d.2.2.1 ⊆ V ∧ Disjoint d.2.1 d.2.2.1 }
-  let nextStep (st : State) : StepOut st.1 :=
-    let h := exists_split_open_mem_of_infinite st.2.1 st.2.2
+    d.1 ∈ s ∧ d.1 ∈ d.2.1 ∧ IsOpen d.2.1 ∧ d.2.1 ⊆ V ∧ d.2.2.val ⊆ V ∧ Disjoint d.2.1 d.2.2.val }
+  let nextStep (st : State) : StepOut st.val :=
+    let h := exists_split_open_mem_of_infinite st.property.1 st.property.2
     let hV' := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))
     ⟨(Classical.choose h, Classical.choose (Classical.choose_spec h),
       ⟨Classical.choose (Classical.choose_spec (Classical.choose_spec h)),
         hV'.2.2.2.2.1, hV'.2.2.2.2.2.1⟩),
       hV'.1, hV'.2.1, hV'.2.2.1, hV'.2.2.2.1, hV'.2.2.2.2.2.2.1, hV'.2.2.2.2.2.2.2⟩
   let recState : ℕ → State :=
-    Nat.rec ⟨Set.univ, isOpen_univ, by simpa using hs⟩ fun _ st ↦ (nextStep st).1.2.2
-  let x : ℕ → X := fun n ↦ (nextStep (recState n)).1.1
-  let U : ℕ → Set X := fun n ↦ (nextStep (recState n)).1.2.1
-  have hanti : Antitone (fun n ↦ (recState n).1) :=
-    antitone_nat_of_succ_le fun n ↦ (nextStep (recState n)).2.2.2.2.2.1
+    Nat.rec ⟨Set.univ, isOpen_univ, by simpa using hs⟩ fun _ st ↦ (nextStep st).val.2.2
+  let x : ℕ → X := fun n ↦ (nextStep (recState n)).val.1
+  let U : ℕ → Set X := fun n ↦ (nextStep (recState n)).val.2.1
+  have hanti : Antitone (fun n ↦ (recState n).val) :=
+    antitone_nat_of_succ_le fun n ↦ (nextStep (recState n)).property.2.2.2.2.1
   have hdisj : Pairwise (Disjoint on U) := fun m n hmn ↦ by
     have hlt : ∀ {i j : ℕ}, i < j → Disjoint (U i) (U j) := fun {i j} hij ↦
-      (nextStep (recState i)).2.2.2.2.2.2.mono_right
-        ((nextStep (recState j)).2.2.2.2.1.trans (hanti (Nat.succ_le_of_lt hij)))
+      (nextStep (recState i)).property.2.2.2.2.2.mono_right
+        ((nextStep (recState j)).property.2.2.2.1.trans (hanti (Nat.succ_le_of_lt hij)))
     exact (lt_or_gt_of_ne hmn).elim hlt fun h ↦ (hlt h).symm
-  have hxU : ∀ n, x n ∈ U n := fun n ↦ (nextStep (recState n)).2.2.1
+  have hxU : ∀ n, x n ∈ U n := fun n ↦ (nextStep (recState n)).property.2.1
   refine ⟨x, U, fun m n heq ↦ by_contra fun hne ↦ Set.disjoint_left.mp (hdisj hne) (hxU m)
-    (heq ▸ hxU n), fun n ↦ (nextStep (recState n)).2.1,
-    fun n ↦ (nextStep (recState n)).2.2.2.1, hxU, hdisj⟩
+    (heq ▸ hxU n), fun n ↦ (nextStep (recState n)).property.1,
+    fun n ↦ (nextStep (recState n)).property.2.2.1, hxU, hdisj⟩
 end T2Space
 
 namespace LocallyConvex
@@ -990,16 +646,17 @@ theorem FreeLocallyConvexSpace.isFunctionallyBounded_iUnion_support_of_isVonNBou
     (hB : @IsVonNBounded 𝕜 (FreeLocallyConvexSpace 𝕜 X) _ _ _ τ B) :
     IsFunctionallyBounded (⋃ μ ∈ B, (μ.support : Set X)) := by
   classical
-  by_contra hunb; simp only [IsFunctionallyBounded, not_forall] at hunb; obtain ⟨f, hf_unb⟩ := hunb
+  by_contra hunb; simp only [isFunctionallyBounded_iff, not_forall] at hunb
+  obtain ⟨f, hf_unb⟩ := hunb
   let stepPair (F : Finset X) : { p : FreeLocallyConvexSpace 𝕜 X × X //
       p.1 ∈ B ∧ p.2 ∈ p.1.support ∧ (∑ y ∈ F, |f y|) + 5 < |f p.2| } :=
     let h := exists_mem_support_norm_gt hf_unb F; let hμ := Classical.choose_spec h
     ⟨(Classical.choose h, Classical.choose hμ.2), hμ.1, Classical.choose_spec hμ.2⟩
-  let accSupp : ℕ → Finset X := Nat.rec ∅ fun _ F ↦ F ∪ (stepPair F).1.1.support
-  let μ : ℕ → FreeLocallyConvexSpace 𝕜 X := fun n ↦ (stepPair (accSupp n)).1.1
-  let x : ℕ → X := fun n ↦ (stepPair (accSupp n)).1.2
-  have hμB : ∀ n, μ n ∈ B := fun n ↦ (stepPair (accSupp n)).2.1
-  have hx_supp : ∀ n, x n ∈ (μ n).support := fun n ↦ (stepPair (accSupp n)).2.2.1
+  let accSupp : ℕ → Finset X := Nat.rec ∅ fun _ F ↦ F ∪ (stepPair F).val.1.support
+  let μ : ℕ → FreeLocallyConvexSpace 𝕜 X := fun n ↦ (stepPair (accSupp n)).val.1
+  let x : ℕ → X := fun n ↦ (stepPair (accSupp n)).val.2
+  have hμB : ∀ n, μ n ∈ B := fun n ↦ (stepPair (accSupp n)).property.1
+  have hx_supp : ∀ n, x n ∈ (μ n).support := fun n ↦ (stepPair (accSupp n)).property.2.1
   have hsupp_sub : ∀ {k n : ℕ}, k < n → (μ k).support ⊆ accSupp n := fun {k n} hkn ↦ by
     induction n with
     | zero => exact absurd hkn (Nat.not_lt_zero k)
@@ -1009,7 +666,7 @@ theorem FreeLocallyConvexSpace.isFunctionallyBounded_iUnion_support_of_isVonNBou
     fun {k n} hkn y hy ↦ by
       have hle : |f y| ≤ ∑ z ∈ accSupp n, |f z| :=
         Finset.single_le_sum (fun z _ ↦ abs_nonneg (f z)) (hsupp_sub hkn hy)
-      linarith [(stepPair (accSupp n)).2.2.2]
+      linarith [(stepPair (accSupp n)).property.2.2]
   have hfar : ∀ {i j : ℕ}, i ≠ j → 5 < |f (x i) - f (x j)| := fun {i j} hij ↦ by
     rcases lt_or_gt_of_ne hij with h | h
     · have := hgap h (x i) (hx_supp i)
@@ -1023,7 +680,7 @@ theorem FreeLocallyConvexSpace.isFunctionallyBounded_iUnion_support_of_isVonNBou
   have hmem_bump : ∀ n : ℕ, ∃ g : C(X, ℝ),
       g (x n) = 1 ∧ (∀ z ∉ U n, g z = 0) ∧ (∀ y ∈ (μ n).support, y ≠ x n → g y = 0) := fun n ↦ by
     let K : Set X := (U n)ᶜ ∪ (((μ n).support.erase (x n) : Finset X) : Set X)
-    obtain ⟨g, hg1, hgK⟩ := FreeLocallyConvexSpace.exists_continuousMap_eq_one_eqOn_zero (𝕜 := ℝ)
+    obtain ⟨g, hg1, hgK⟩ := exists_continuousMap_eq_one_eqOn_zero (𝕜 := ℝ)
       K ((hU_open n).isClosed_compl.union (Finset.finite_toSet _).isClosed) (x n)
       (by simp [K, hxU n])
     exact ⟨g, hg1, fun z hz ↦ hgK (Or.inl hz), fun y hy hne ↦
@@ -1161,7 +818,7 @@ private lemma exists_nhds_polar_of_finite_iUnion_support {𝕜 X : Type*} [RCLik
   let Sf : Finset X := hS_fin.toFinset
   have hcoeff : ∀ x ∈ Sf, ∃ M : ℝ, 0 ≤ M ∧ ∀ μ ∈ B, ‖μ.toFinsupp x‖ ≤ M := fun x _ ↦ by
     let K : Set X := ((Sf.erase x : Finset X) : Set X)
-    obtain ⟨f, hf1, hf0⟩ := FreeLocallyConvexSpace.exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
+    obtain ⟨f, hf1, hf0⟩ := exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
       K (Finset.finite_toSet _).isClosed x (by simp [K])
     let fx : PointwiseContinuousMap X 𝕜 := ofContinuousMap f
     obtain ⟨M, hM⟩ := hpt fx
@@ -1224,7 +881,7 @@ instance instQuasibarrelledSpace {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpac
           (∀ z ∉ U n, g z = 0) ∧ e (μ n) g = (((n : ℝ) + 1 : ℝ) : 𝕜) := fun n ↦ by
         let K : Set X := (U n)ᶜ ∪ (((μ n).support.erase (x n) : Finset X) : Set X)
         obtain ⟨h, hh1, hhK⟩ :=
-          FreeLocallyConvexSpace.exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
+          exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
             K ((hU_open n).isClosed_compl.union (Finset.finite_toSet _).isClosed) (x n)
             (by simp [K, hxU n])
         let c : 𝕜 := (((n : ℝ) + 1 : ℝ) : 𝕜) / (μ n).toFinsupp (x n)
@@ -1278,7 +935,7 @@ theorem barrelledSpace_iff_forall_isFunctionallyBounded_finite {𝕜 X : Type*} 
       obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp
         ((isFunctionallyBounded_iff_forall_continuousMap_rclike 𝕜).mp hs f.toContinuousMap)
       exact ⟨R, forall_mem_image.mpr fun _ ⟨n, hn⟩ ↦
-        hn ▸ hR (f (x n)) (mem_image_of_mem _ (Infinite.natEmbedding s n).2)⟩
+        hn ▸ hR (f (x n)) (mem_image_of_mem _ (Infinite.natEmbedding s n).property)⟩
     obtain ⟨V, hV, hHV⟩ := barrelledSpace_iff_polar_of_pointwise_bddAbove.mp hbar H hH_pt
     obtain ⟨F, r, hr_pos, hFV⟩ := (withSeminorms 𝕜 X).mem_nhds_iff 0 V |>.mp hV
     have hnot : ∃ n : ℕ, x n ∉ F := by
@@ -1286,7 +943,7 @@ theorem barrelledSpace_iff_forall_isFunctionallyBounded_finite {𝕜 X : Type*} 
       exact absurd (Finite.of_injective (fun n : ℕ ↦ (⟨x n, hall n⟩ : F))
         fun a b h ↦ x.injective (Subtype.mk.inj h)) (not_finite_iff_infinite.mpr inferInstance)
     obtain ⟨n, hnF⟩ := hnot
-    obtain ⟨h, hh1, hhK⟩ := FreeLocallyConvexSpace.exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
+    obtain ⟨h, hh1, hhK⟩ := exists_continuousMap_eq_one_eqOn_zero (𝕜 := 𝕜)
       (F : Set X) F.finite_toSet.isClosed (x n) hnF
     let f : PointwiseContinuousMap X 𝕜 := ofContinuousMap
       ⟨fun z ↦ (2 : 𝕜) * h z, continuous_const.mul h.continuous⟩
@@ -1313,20 +970,24 @@ theorem barrelledSpace_iff_forall_isFunctionallyBounded_finite {𝕜 X : Type*} 
           ∃ f : C(X, 𝕜), ∀ μ : FreeLocallyConvexSpace 𝕜 X,
             φ μ = Finsupp.linearCombination 𝕜 f μ.toFinsupp := fun φ ↦
       ⟨fun hφ ↦ by
-        let φw : WeakBilin P →L[𝕜] 𝕜 := ⟨φ, hφ⟩
-        obtain ⟨f, hf⟩ := LinearMap.dualEmbedding_surjective P φw
-        exact ⟨f, fun μ ↦ (DFunLike.congr_fun hf μ).symm⟩,
+        let φw : WeakBilin P →L[𝕜] 𝕜 := ⟨φ.comp (WeakBilin.linearEquiv P 𝕜).toLinearMap, hφ⟩
+        obtain ⟨f, hf⟩ :=
+          LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakBilin.pairing P) φw
+        exact ⟨f, fun μ ↦ (DFunLike.congr_fun hf ((WeakBilin.linearEquiv P 𝕜).symm μ)).symm⟩,
       fun ⟨f, hf⟩ ↦ (funext hf : (φ : FreeLocallyConvexSpace 𝕜 X → 𝕜) = fun μ ↦ P μ f) ▸
-        WeakBilin.eval_continuous P f⟩
-    have hB_weak : @IsVonNBounded 𝕜 (WeakBilin P) _ _ _ _ (toWeakBilin P '' B) := by
-      rw [(LinearMap.weakBilin_withSeminorms P).isVonNBounded_iff_seminorm_bddAbove]; intro f
+        LinearMap.IsWeak.continuous_eval (WeakBilin.pairing P) f⟩
+    let ew := (WeakBilin.linearEquiv P 𝕜).symm
+    have hB_weak : IsVonNBounded 𝕜 (ew '' B) := by
+      rw [(LinearMap.IsWeak.withSeminorms
+        (WeakBilin.pairing P)).isVonNBounded_iff_seminorm_bddAbove]
+      intro f
       obtain ⟨M, hM⟩ := hH (ofContinuousMap f)
       refine ⟨M, ?_⟩; rintro _ ⟨_, ⟨_, ⟨φ, hφH, rfl⟩, rfl⟩, rfl⟩
-      calc (P.toSeminormFamily f) (toWeakBilin P (e.symm φ))
+      calc ((WeakBilin.pairing P).toSeminormFamily f) (ew (e.symm φ))
           = ‖strongDualEquiv (𝕜 := 𝕜) (X := X) (e.symm φ) (ofContinuousMap f)‖ := rfl
         _ = ‖φ (ofContinuousMap f)‖ := by rw [e.apply_symm_apply φ]
         _ ≤ M := hM (mem_image_of_mem _ hφH)
-    have hB_img : ⇑(toWeakBilin P) '' B = B := by
+    have hB_img : ⇑ew '' B = B := by
       ext μ; exact ⟨fun ⟨ν, hν, h⟩ ↦ h ▸ hν, fun h ↦ ⟨μ, h, rfl⟩⟩
     have hB_bdd : @IsVonNBounded 𝕜 (FreeLocallyConvexSpace 𝕜 X) _ _ _
         (WeakBilin.instTopologicalSpace P) B := fun U hU ↦ by rw [← hB_img]; exact hB_weak hU
@@ -1334,7 +995,7 @@ theorem barrelledSpace_iff_forall_isFunctionallyBounded_finite {𝕜 X : Type*} 
       (FreeLocallyConvexSpace.isFunctionallyBounded_iUnion_support_of_isVonNBounded hcompat hB_bdd))
 end PointwiseContinuousMap
 
-/-! ### Part 4: Concrete `[Nontrivial]` separation witnesses -/
+/-! ### Part 3: Concrete `[Nontrivial]` separation witnesses -/
 namespace LocallyConvex
 /-- Non-vacuity witness: `FreeLocallyConvexSpace ℝ ℝ` is nontrivial, Hausdorff, and locally
 convex over `ℝ`. -/
@@ -1343,8 +1004,8 @@ theorem FreeLocallyConvexSpace.nontrivial_t2_locallyConvex_real :
       LocallyConvexSpace ℝ (FreeLocallyConvexSpace ℝ ℝ) :=
   ⟨inferInstance, inferInstance, inferInstance⟩
 
-/-- Positive and negative witnesses for `IsFunctionallyBounded` on `ℝ`: `[0, 1]` vs `Set.univ`. -/
-theorem isFunctionallyBounded_separation_witnesses :
+-- Positive and negative witnesses for `IsFunctionallyBounded` on `ℝ`: `[0, 1]` vs `Set.univ`.
+private theorem isFunctionallyBounded_separation_witnesses :
     IsFunctionallyBounded (Set.Icc (0 : ℝ) 1) ∧ ¬ IsFunctionallyBounded (Set.univ : Set ℝ) := by
   refine ⟨(IsFunctionallyBounded.of_isCompact isCompact_Icc), fun h ↦ ?_⟩
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp (h (ContinuousMap.id ℝ))
@@ -1415,13 +1076,12 @@ theorem not_quasibarrelledSpace_weakSpace_lp_two :
         inv_mul_le_iff₀ hRpos, mul_one] at h1
   obtain ⟨U, hU, hHU⟩ := hqb.exists_mem_nhds_polar_of_isVonNBounded H hH_bdd
   let q : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2) → Seminorm ℝ (WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) :=
-    LinearMap.toSeminormFamily (E := WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
-      (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).flip
+    LinearMap.toSeminormFamily (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
   obtain ⟨s, r, hr, hsub⟩ :=
-    ((LinearMap.weakBilin_withSeminorms (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).flip).mem_nhds_iff
+    ((LinearMap.IsWeak.withSeminorms (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2))).mem_nhds_iff
       0 U).mp hU
   let f : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ[ℝ] (s → ℝ) :=
-    { toFun x φ := φ.1 x, map_add' _ _ := by ext; simp, map_smul' _ _ := by ext; simp }
+    { toFun x φ := φ.val x, map_add' _ _ := by ext; simp, map_smul' _ _ := by ext; simp }
   have hker : LinearMap.ker f ≠ ⊥ := fun hbot ↦ by
     have hli := (lp.linearIndependent_single_one (ι := ℕ) (𝕜 := ℝ) (p := 2)).comp
       (Fin.val : Fin (s.card + 1) → ℕ) Fin.val_injective
@@ -1440,7 +1100,7 @@ theorem not_quasibarrelledSpace_weakSpace_lp_two :
   obtain ⟨ψ, hψ_norm, hψ_eq⟩ := exists_dual_vector ℝ w (by rw [hw_norm]; norm_num)
   let ψw : StrongDual ℝ (WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) :=
     { toLinearMap := ψ.toLinearMap.comp e.symm.toLinearMap
-      cont := WeakBilin.eval_continuous (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).flip ψ }
+      cont := LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) ψ }
   have hψw_mem : ψw ∈ H := fun x hx ↦ (ψ.le_opNorm x).trans
     ((mul_le_mul hψ_norm.le (mem_closedBall_zero_iff.mp hx)
       (norm_nonneg x) zero_le_one).trans_eq (one_mul 1))

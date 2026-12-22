@@ -34,6 +34,11 @@ supermartingale theorem for log-optimal (Kelly) portfolios:
   `ProbabilityTheory.supermartingale_compoundedPortfolioWealth_div_of_finite`,
   `ProbabilityTheory.integral_compoundedPortfolioWealth_div_le_one`,
   `ProbabilityTheory.measureReal_compoundedPortfolioWealth_div_ge_le`
+
+## References
+
+* Pei-Ting Wang, Chung-Han Hsieh, *On Data-Driven Log-Optimal Portfolio: A Sliding Window
+  Approach*, arXiv:2206.12148 (2022) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory

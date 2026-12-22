@@ -46,6 +46,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 `OrderedGroupoid.isOrderedGroupoid_equivPartialGroupoid_iff`,
 `OrderedGroupoid.equivPartialGroupoidOrdered`, `pairOrderedGroupoid`, `posetOrderedGroupoid`,
 `exists_nontrivial_orderedGroupoid_witnesses`.
+
+## References
+
+* Victoria Gould, Tim Stokes, *D-inverse constellations*, arXiv:2403.17282 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1233,7 +1238,7 @@ noncomputable def equivPartialGroupoidOrdered :
     𝒢.isOrderedGroupoid_equivPartialGroupoid⟩⟩
   invFun p :=
     let _ : PartialOrder Q := p.1
-    ofPartialGroupoidIsOrdered p.2.2
+    ofPartialGroupoidIsOrdered p.2.property
   left_inv 𝒢 := by
     rcases 𝒢 with ⟨𝒬, po, h1, h2, h3⟩
     have h𝒬 : ObjFreeGroupoid.equivPartialGroupoid.symm

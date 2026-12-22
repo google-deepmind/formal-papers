@@ -49,6 +49,11 @@ explicit period-$2$ and period-$3$ binomial memory kernel decimation formulas.
   `realZTransform_binomSeq_two_mul_add_two`, `realZTransform_binomSeq_three_mul`,
   `realZTransform_binomSeq_three_mul_add_one`, `realZTransform_binomSeq_three_mul_add_two`,
   `realZTransform_binomSeq_three_mul_add_three`, `realZTransform_binomSeq_three_mul_add_four`.
+
+## References
+
+* Prashant M. Gade, Sachin Bhalekar, Janardhan Chevala, *Analysis of the maps with variable
+  fractional order*, arXiv:2502.07290 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -802,7 +807,7 @@ theorem hasZTransformAt_addRingConvolution {φ x : ℕ → ℂ} {z : ℂ}
       (summable_mul_of_summable_norm hφ' hx')
   have hsigma :
       HasSum (fun q : Σ n : ℕ, Finset.antidiagonal n ↦
-          ‖φ q.2.1.1 * w ^ q.2.1.1‖ * ‖x q.2.1.2 * w ^ q.2.1.2‖)
+          ‖φ q.2.val.1 * w ^ q.2.val.1‖ * ‖x q.2.val.2 * w ^ q.2.val.2‖)
         ((∑' i : ℕ, ‖φ i * w ^ i‖) * (∑' j : ℕ, ‖x j * w ^ j‖)) :=
     Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hprod
   have hdom :
@@ -812,7 +817,7 @@ theorem hasZTransformAt_addRingConvolution {φ x : ℕ → ℂ} {z : ℂ}
     have hsum := Finset.sum_attach (Finset.antidiagonal n)
       (fun p ↦ ‖φ p.1 * w ^ p.1‖ * ‖x p.2 * w ^ p.2‖)
     simpa only [Finset.univ_eq_attach, hsum] using hasSum_fintype
-      (fun y : Finset.antidiagonal n ↦ ‖φ y.1.1 * w ^ y.1.1‖ * ‖x y.1.2 * w ^ y.1.2‖)
+      (fun y : Finset.antidiagonal n ↦ ‖φ y.val.1 * w ^ y.val.1‖ * ‖x y.val.2 * w ^ y.val.2‖)
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hdom
   change ‖(φ ⋆ᵣ₊ x) n * w ^ n‖ ≤
     ∑ p ∈ Finset.antidiagonal n, ‖φ p.1 * w ^ p.1‖ * ‖x p.2 * w ^ p.2‖
@@ -834,7 +839,7 @@ theorem zTransform_addRingConvolution {φ x : ℕ → ℂ} {z : ℂ}
         (zTransform φ z * zTransform x z) :=
     hφ.hasSum.mul hx.hasSum (summable_mul_of_summable_norm hφ hx)
   have hsigma :
-      HasSum (fun q : Σ n : ℕ, Finset.antidiagonal n ↦ (φ q.2.1.1 * x q.2.1.2) * w ^ q.1)
+      HasSum (fun q : Σ n : ℕ, Finset.antidiagonal n ↦ (φ q.2.val.1 * x q.2.val.2) * w ^ q.1)
         (zTransform φ z * zTransform x z) := by
     refine (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hprod).congr_fun ?_
     rintro ⟨n, ⟨i, j⟩, hij⟩
@@ -843,13 +848,13 @@ theorem zTransform_addRingConvolution {φ x : ℕ → ℂ} {z : ℂ}
     rw [← hpow]; ring
   have hfiber : HasSum (fun n : ℕ ↦ (φ ⋆ᵣ₊ x) n * w ^ n) (zTransform φ z * zTransform x z) := by
     refine hsigma.sigma fun n ↦ ?_
-    have hsum : (∑ y : Finset.antidiagonal n, (φ y.1.1 * x y.1.2) * w ^ n) =
+    have hsum : (∑ y : Finset.antidiagonal n, (φ y.val.1 * x y.val.2) * w ^ n) =
         (φ ⋆ᵣ₊ x) n * w ^ n := by
       rw [Finset.univ_eq_attach,
         Finset.sum_attach (Finset.antidiagonal n) (fun p ↦ (φ p.1 * x p.2) * w ^ n),
         ← Finset.sum_mul, DiscreteConvolution.addRingConvolution_eq_sum_antidiagonal]
     simpa only [hsum] using
-      hasSum_fintype (fun y : Finset.antidiagonal n ↦ (φ y.1.1 * x y.1.2) * w ^ n)
+      hasSum_fintype (fun y : Finset.antidiagonal n ↦ (φ y.val.1 * x y.val.2) * w ^ n)
   rw [zTransform_def]; exact hfiber.tsum_eq
 
 private lemma ofReal_nat_addRingConvolution (φ x : ℕ → ℝ) :
@@ -973,7 +978,7 @@ theorem unitRoot_two : unitRoot 2 = -1 := by
 
 /-- For $T > 0$, `(unitRoot T) ^ T = 1`. -/
 theorem unitRoot_pow_self {T : ℕ} (hT : 0 < T) : unitRoot T ^ T = 1 := by
-  rw [unitRoot_def, ← Complex.exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hT.ne')]
+  rw [unitRoot_def, ← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hT.ne')]
   exact Complex.exp_eq_one_iff.mpr ⟨1, by ring⟩
 
 private lemma dvd_sub_iff_mod_eq {T : ℕ} (hT : 0 < T) (k : ℕ) {r : ℕ} (hr : r < T) :
@@ -1012,7 +1017,7 @@ theorem sum_exp_two_pi_I_sub_div_eq_ite {T : ℕ} (hT : 0 < T) (k : ℕ) {r : �
   have hw_pow (j : ℕ) :
       Complex.exp (2 * Real.pi * Complex.I * ((k : ℤ) - (r : ℤ)) * (j : ℂ) / (T : ℂ)) =
         w ^ j := by
-    simp only [w, m, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    simp only [w, m, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   simp_rw [hw_pow]
   by_cases hkr : k % T = r
   · obtain ⟨q, hq⟩ := (dvd_sub_iff_mod_eq hT k hr).mpr hkr
@@ -1033,15 +1038,15 @@ theorem sum_exp_two_pi_I_sub_div_eq_ite {T : ℕ} (hT : 0 < T) (k : ℕ) {r : �
         linear_combination hq')
       exact ⟨q, Int.cast_injective (α := ℂ) (by simpa [m] using hmq)⟩
     have hwT : w ^ T = 1 := by
-      simp only [w, ← Complex.exp_nat_mul]
+      simp only [w, ← Complex.exp_natCast_mul]
       exact Complex.exp_eq_one_iff.mpr ⟨m, by field_simp [hT_ne]⟩
     rw [ite_eq_right hkr, geom_sum_eq hw_ne T, hwT, sub_self, zero_div, mul_zero]
 
 private lemma unitRoot_zpow_neg_mul_pow_eq_exp (T k r j : ℕ) :
     (unitRoot T ^ j) ^ (-(r : ℤ)) * (unitRoot T ^ j) ^ k =
       Complex.exp (2 * Real.pi * Complex.I * ((k : ℤ) - (r : ℤ)) * (j : ℂ) / (T : ℂ)) := by
-  rw [unitRoot_def, zpow_neg, zpow_natCast, ← pow_mul, ← pow_mul, ← Complex.exp_nat_mul,
-    ← Complex.exp_nat_mul, ← Complex.exp_neg, ← Complex.exp_add]
+  rw [unitRoot_def, zpow_neg, zpow_natCast, ← pow_mul, ← pow_mul, ← Complex.exp_natCast_mul,
+    ← Complex.exp_natCast_mul, ← Complex.exp_neg, ← Complex.exp_add]
   congr 1; push_cast; ring
 
 /-- Root-of-unity power form of the discrete Fourier orthogonality filter: for $T > 0$,

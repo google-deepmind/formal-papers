@@ -52,6 +52,11 @@ asymptotic complexity conjectures of Linial and Shraibman (2021).
   that $C_3(\mathrm{Exactly}_N) = o(\sqrt{\log_2 N})$ and
   $C_3(\mathrm{Exactly}_N) \le (\log_2 \log_2 N)^{O(1)}$, and the unconditional implication from
   poly-$\log\log$ to $o(\sqrt{\log N})$.
+
+## References
+
+* Nati Linial, Adi Shraibman, *Larger Corner-Free Sets from Better NOF Exactly-$N$ Protocols*,
+  arXiv:2102.00421 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private lemma partialTranscript_eq_of_stepBit_eq
   | zero => intro _; simp [NOFProtocol.partialTranscript_zero]
   | succ m ih =>
     intro hm; funext i
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · rw [NOFProtocol.partialTranscript_succ_lt _ _ _ _ hi,
         NOFProtocol.partialTranscript_succ_lt _ _ _ _ hi, ih (Nat.le_of_succ_le hm)]
     · obtain rfl : i = ⟨m, Nat.lt_succ_self m⟩ :=
@@ -134,27 +139,28 @@ and the complete `c`-bit transcript of `P`, combining `P`'s output with that bit
 def NOFProtocol.appendBit (P : NOFProtocol X Z c) (i₀ : Fin k)
     (extraBit : (∀ j : Fin k, j ≠ i₀ → X j) → (Fin c → Bool) → Bool)
     (out' : Z → Bool → Z') : NOFProtocol X Z' (c + 1) where
-  speaker t hist := if ht : t.1 < c then P.speaker ⟨t.1, ht⟩ hist else i₀
+  speaker t hist := if ht : t.val < c then P.speaker ⟨t.val, ht⟩ hist else i₀
   sendBit t i view hist :=
-    if ht : t.1 < c then P.sendBit ⟨t.1, ht⟩ i view hist
+    if ht : t.val < c then P.sendBit ⟨t.val, ht⟩ i view hist
     else if hi : i = i₀ then
-      extraBit (fun j hj ↦ view j (by rwa [hi])) (fun j ↦ hist ⟨j.1, by omega⟩)
+      extraBit (fun j hj ↦ view j (by rwa [hi])) (fun j ↦ hist ⟨j.val, by omega⟩)
     else false
-  out τ := out' (P.out (fun j ↦ τ ⟨j.1, Nat.lt_succ_of_lt j.2⟩)) (τ ⟨c, Nat.lt_succ_self c⟩)
+  out τ := out' (P.out (fun j ↦ τ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩)) (τ ⟨c, Nat.lt_succ_self c⟩)
 
 /-- Definitional equality unfolding `NOFProtocol.appendBit`. -/
 lemma NOFProtocol.appendBit_def (P : NOFProtocol X Z c) (i₀ : Fin k)
     (extraBit : (∀ j : Fin k, j ≠ i₀ → X j) → (Fin c → Bool) → Bool)
     (out' : Z → Bool → Z') :
     P.appendBit i₀ extraBit out' =
-      { speaker := fun t hist ↦ if ht : t.1 < c then P.speaker ⟨t.1, ht⟩ hist else i₀
+      { speaker := fun t hist ↦ if ht : t.val < c then P.speaker ⟨t.val, ht⟩ hist else i₀
         sendBit := fun t i view hist ↦
-          if ht : t.1 < c then P.sendBit ⟨t.1, ht⟩ i view hist
+          if ht : t.val < c then P.sendBit ⟨t.val, ht⟩ i view hist
           else if hi : i = i₀ then
-            extraBit (fun j hj ↦ view j (by rwa [hi])) (fun j ↦ hist ⟨j.1, by omega⟩)
+            extraBit (fun j hj ↦ view j (by rwa [hi])) (fun j ↦ hist ⟨j.val, by omega⟩)
           else false
         out := fun τ ↦
-          out' (P.out (fun j ↦ τ ⟨j.1, Nat.lt_succ_of_lt j.2⟩)) (τ ⟨c, Nat.lt_succ_self c⟩) } := by
+          out' (P.out (fun j ↦ τ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩))
+              (τ ⟨c, Nat.lt_succ_self c⟩) } := by
   rfl
 
 private lemma NOFProtocol.appendBit_partialTranscript (P : NOFProtocol X Z c) (i₀ : Fin k)
@@ -181,9 +187,9 @@ private lemma NOFProtocol.appendBit_partialTranscript (P : NOFProtocol X Z c) (i
   have hprefix :
       (fun j : Fin c ↦
         (P.appendBit i₀ extraBit out').partialTranscript x (c + 1) le_rfl
-          ⟨j.1, Nat.lt_succ_of_lt j.2⟩) = P.transcript x := by
+          ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) = P.transcript x := by
     funext j
-    rw [NOFProtocol.partialTranscript_succ_lt _ _ _ _ j.2,
+    rw [NOFProtocol.partialTranscript_succ_lt _ _ _ _ j.isLt,
       P.appendBit_partialTranscript i₀ extraBit out' x c le_rfl, NOFProtocol.transcript_eq]
   have hlast :
       (P.appendBit i₀ extraBit out').partialTranscript x (c + 1) le_rfl ⟨c, Nat.lt_succ_self c⟩ =
@@ -194,7 +200,7 @@ private lemma NOFProtocol.appendBit_partialTranscript (P : NOFProtocol X Z c) (i
   rw [NOFProtocol.run_eq, NOFProtocol.transcript_eq]
   change out' (P.out (fun j : Fin c ↦
       (P.appendBit i₀ extraBit out').partialTranscript x (c + 1) le_rfl
-        ⟨j.1, Nat.lt_succ_of_lt j.2⟩))
+        ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩))
       ((P.appendBit i₀ extraBit out').partialTranscript x (c + 1) le_rfl
         ⟨c, Nat.lt_succ_self c⟩) = _
   rw [hprefix, hlast, NOFProtocol.run_eq]
@@ -202,17 +208,17 @@ private lemma NOFProtocol.appendBit_partialTranscript (P : NOFProtocol X Z c) (i
 private lemma NOFProtocol.partialTranscript_le (P : NOFProtocol X Z c) (x : ∀ j : Fin k, X j) :
     ∀ (m₂ : ℕ) (h2 : m₂ ≤ c) (m₁ : ℕ) (h12 : m₁ ≤ m₂) (j : Fin m₁),
       P.partialTranscript x m₁ (h12.trans h2) j =
-        P.partialTranscript x m₂ h2 ⟨j.1, lt_of_lt_of_le j.2 h12⟩ := by
+        P.partialTranscript x m₂ h2 ⟨j.val, lt_of_lt_of_le j.isLt h12⟩ := by
   intro m₂
   induction m₂ with
-  | zero => intro _ m₁ h12 j; exact absurd (lt_of_lt_of_le j.2 h12) (Nat.not_lt_zero _)
+  | zero => intro _ m₁ h12 j; exact absurd (lt_of_lt_of_le j.isLt h12) (Nat.not_lt_zero _)
   | succ m₂ ih =>
     intro h2 m₁ h12 j
     by_cases heq : m₁ = m₂ + 1
     · subst heq; rfl
     · have hle : m₁ ≤ m₂ := by omega
-      have hlt : j.1 < m₂ := lt_of_lt_of_le j.2 hle
-      rw [NOFProtocol.partialTranscript_succ_lt P x m₂ h2 (i := ⟨j.1, _⟩) hlt]
+      have hlt : j.val < m₂ := lt_of_lt_of_le j.isLt hle
+      rw [NOFProtocol.partialTranscript_succ_lt P x m₂ h2 (i := ⟨j.val, _⟩) hlt]
       exact ih (Nat.le_of_succ_le h2) m₁ hle j
 
 /-- **Coordinate-wise Transcript Characterization**: an input profile `x` produces complete
@@ -221,25 +227,25 @@ prefix of `τ` agrees with `τ t`. -/
 theorem NOFProtocol.transcript_eq_iff_forall_stepBit (P : NOFProtocol X Z c)
     (x : ∀ j : Fin k, X j) (τ : Fin c → Bool) :
     P.transcript x = τ ↔
-      ∀ t : Fin c, P.stepBit x t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t := by
+      ∀ t : Fin c, P.stepBit x t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t := by
   constructor
   · intro hτ t
     have hpre : ∀ (m : ℕ) (hm : m ≤ c),
-        P.partialTranscript x m hm = fun j : Fin m ↦ τ ⟨j.1, lt_of_lt_of_le j.2 hm⟩ := by
+        P.partialTranscript x m hm = fun j : Fin m ↦ τ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ := by
       intro m hm; funext j
       rw [P.partialTranscript_le x c le_rfl m hm j, ← NOFProtocol.transcript_eq, hτ]
-    have hval := congrFun (hpre (t.1 + 1) t.2) ⟨t.1, Nat.lt_succ_self t.1⟩
-    rw [NOFProtocol.partialTranscript_succ_self, hpre t.1 (Nat.le_of_lt t.2)] at hval
+    have hval := congrFun (hpre (t.val + 1) t.isLt) ⟨t.val, Nat.lt_succ_self t.val⟩
+    rw [NOFProtocol.partialTranscript_succ_self, hpre t.val (Nat.le_of_lt t.isLt)] at hval
     exact hval
   · intro hall
     have hind : ∀ (m : ℕ) (hm : m ≤ c),
-        P.partialTranscript x m hm = fun j : Fin m ↦ τ ⟨j.1, lt_of_lt_of_le j.2 hm⟩ := by
+        P.partialTranscript x m hm = fun j : Fin m ↦ τ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ := by
       intro m
       induction m with
       | zero => intro _; funext j; exact Fin.elim0 j
       | succ m ih =>
         intro hm; funext i
-        by_cases hi : i.1 < m
+        by_cases hi : i.val < m
         · rw [NOFProtocol.partialTranscript_succ_lt P x m hm hi, ih (Nat.le_of_succ_le hm)]
         · obtain rfl : i = ⟨m, Nat.lt_succ_self m⟩ :=
             Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
@@ -261,9 +267,9 @@ once every player `i` can locally deduce the function value from the complete bl
 transcript together with the inputs `(x_j)_{j ≠ i}` that player `i` observes. -/
 @[ext] structure PlayerDeductionNOFProtocol {k : ℕ} (X : Fin k → Type*) (Z : Type*) (c : ℕ) where
   /-- Speaker selection at round `t` as a function of the prior transcript `hist`. -/
-  speaker : ∀ t : Fin c, (Fin t.1 → Bool) → Fin k
+  speaker : ∀ t : Fin c, (Fin t.val → Bool) → Fin k
   /-- Next-bit function for player `i` at round `t`, seeing all inputs `x j` with `j ≠ i`. -/
-  sendBit : ∀ (t : Fin c) (i : Fin k), (∀ j : Fin k, j ≠ i → X j) → (Fin t.1 → Bool) → Bool
+  sendBit : ∀ (t : Fin c) (i : Fin k), (∀ j : Fin k, j ≠ i → X j) → (Fin t.val → Bool) → Bool
   /-- Local deduction map allowing player `i` to determine the output from their view and the
   complete `c`-bit transcript. -/
   deduce : ∀ i : Fin k, (∀ j : Fin k, j ≠ i → X j) → (Fin c → Bool) → Z
@@ -461,7 +467,7 @@ def OneRoundNOFProtocol.toNOFProtocol {X : Fin 3 → Type*}
       (fun τ bx ↦ (τ, bx))
   afterPx.appendBit 1
     (fun view τ' ↦ R.bitPy (view 0 (by decide)) (view 2 (by decide))
-      (fun j ↦ τ' ⟨j.1, Nat.lt_succ_of_lt j.2⟩))
+      (fun j ↦ τ' ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩))
     (fun p by_ ↦ p.2 && by_)
 
 private lemma OneRoundNOFProtocol.base_partialTranscript {X : Fin 3 → Type*}
@@ -473,13 +479,13 @@ private lemma OneRoundNOFProtocol.base_partialTranscript {X : Fin 3 → Type*}
         out := id }
     ∀ (r : ℕ) (hr : r ≤ m),
       base.partialTranscript w r hr =
-        fun j : Fin r ↦ R.msgPz (w 0) (w 1) ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by
+        fun j : Fin r ↦ R.msgPz (w 0) (w 1) ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by
   intro base r
   induction r with
   | zero => intro _; funext j; exact Fin.elim0 j
   | succ r ih =>
     intro hr; funext i
-    by_cases hi : i.1 < r
+    by_cases hi : i.val < r
     · rw [NOFProtocol.partialTranscript_succ_lt _ _ _ _ hi, ih (Nat.le_of_succ_le hr)]
     · obtain rfl : i = ⟨r, Nat.lt_succ_self r⟩ :=
         Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
@@ -503,10 +509,10 @@ private lemma OneRoundNOFProtocol.base_partialTranscript {X : Fin 3 → Type*}
   have hprefix :
       (fun j : Fin m ↦
         (base.appendBit 0 (fun view τ ↦ R.bitPx (view 1 (by decide)) (view 2 (by decide)) τ)
-          (fun τ bx ↦ (τ, bx))).transcript w ⟨j.1, Nat.lt_succ_of_lt j.2⟩) =
+          (fun τ bx ↦ (τ, bx))).transcript w ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) =
         R.msgPz (w 0) (w 1) := by
     funext j
-    rw [NOFProtocol.transcript_eq, NOFProtocol.partialTranscript_succ_lt _ _ _ _ j.2,
+    rw [NOFProtocol.transcript_eq, NOFProtocol.partialTranscript_succ_lt _ _ _ _ j.isLt,
       base.appendBit_partialTranscript _ _ _ w m le_rfl]
     exact congrFun hbase j
   rw [hbase, hprefix, OneRoundNOFProtocol.run_apply]
@@ -605,12 +611,12 @@ def NOFProtocol.toOneRoundOfPartialGraph {X : Fin 3 → Type*} {c : ℕ}
   bitPx y z τ :=
     P.out τ &&
       decide (∀ t : Fin c,
-        P.speaker t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = 0 →
-        P.sendBit t 0 (viewZero y z) (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t)
+        P.speaker t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = 0 →
+        P.sendBit t 0 (viewZero y z) (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t)
   bitPy x z τ :=
     decide (∀ t : Fin c,
-      P.speaker t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = 1 →
-      P.sendBit t 1 (viewOne x z) (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t)
+      P.speaker t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = 1 →
+      P.sendBit t 1 (viewOne x z) (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t)
 
 /-- **Partial Graph One-Round Conversion**: if `f` is a partial graph function in coordinate `2`
 (`f w = true ↔ g (w 0) (w 1) = some (w 2)`), `P` is a `c`-bit NOF protocol computing `f`, and
@@ -627,12 +633,12 @@ theorem NOFProtocol.Computes.toOneRoundOfPartialGraph {X : Fin 3 → Type*} {c :
   generalize hτ_def : (P.toOneRoundOfPartialGraph g w₀).msgPz (w 0) (w 1) = τ
   have hbit : (P.toOneRoundOfPartialGraph g w₀).run (w 0) (w 1) (w 2) = true ↔
       (P.out τ = true ∧
-        (∀ t : Fin c, P.speaker t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = 0 →
+        (∀ t : Fin c, P.speaker t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = 0 →
           P.sendBit t 0 (viewZero (w 1) (w 2))
-            (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t)) ∧
-        (∀ t : Fin c, P.speaker t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = 1 →
+            (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t)) ∧
+        (∀ t : Fin c, P.speaker t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = 1 →
           P.sendBit t 1 (viewOne (w 0) (w 2))
-            (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t) := by
+            (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t) := by
     rw [OneRoundNOFProtocol.run_apply, hτ_def]
     simp [NOFProtocol.toOneRoundOfPartialGraph]
   rw [hbit]
@@ -649,9 +655,9 @@ theorem NOFProtocol.Computes.toOneRoundOfPartialGraph {X : Fin 3 → Type*} {c :
         simpa [NOFProtocol.toOneRoundOfPartialGraph, hgx] using hτ_def
       have hstar := (P.transcript_eq_iff_forall_stepBit (mkFin3 (w 0) (w 1) zStar) τ).mp hτ
       have hall : ∀ t : Fin c,
-          P.stepBit w t (fun j : Fin t.1 ↦ τ ⟨j.1, lt_trans j.2 t.2⟩) = τ t := by
+          P.stepBit w t (fun j : Fin t.val ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩) = τ t := by
         intro t
-        set hist : Fin t.1 → Bool := fun j ↦ τ ⟨j.1, lt_trans j.2 t.2⟩
+        set hist : Fin t.val → Bool := fun j ↦ τ ⟨j.val, lt_trans j.isLt t.isLt⟩
         rw [NOFProtocol.stepBit_eq]
         have hcases : P.speaker t hist = 0 ∨ P.speaker t hist = 1 ∨ P.speaker t hist = 2 := by
           generalize P.speaker t hist = s; fin_cases s <;> simp
@@ -729,9 +735,10 @@ abbrev GridElem (N : ℕ) : Type := ↥(Finset.Icc 1 N)
 /-- Cardinality of `GridElem N` equals `N`. -/
 lemma card_gridElem (N : ℕ) : Fintype.card (GridElem N) = N := by simp [GridElem]
 
-private lemma gridElem_ge_one {N : ℕ} (x : GridElem N) : 1 ≤ (x : ℕ) := (Finset.mem_Icc.mp x.2).1
+private lemma gridElem_ge_one {N : ℕ} (x : GridElem N) : 1 ≤ (x : ℕ) :=
+    (Finset.mem_Icc.mp x.property).1
 
-private lemma gridElem_le {N : ℕ} (x : GridElem N) : (x : ℕ) ≤ N := (Finset.mem_Icc.mp x.2).2
+private lemma gridElem_le {N : ℕ} (x : GridElem N) : (x : ℕ) ≤ N := (Finset.mem_Icc.mp x.property).2
 
 /-- General `k`-player NOF Exactly-`T` function on `[N]^k`: outputs `true` iff
 `∑ i, x i = T`. -/
@@ -813,7 +820,7 @@ lemma additionFun_eq_true_iff (N : ℕ) (x : ∀ i : Fin 3, additionDom N i) :
 /-! #### Explicit Logarithmic Protocols and Partial-Graph Optimality -/
 
 private lemma eq_of_forall_testBit_lt {a b B : ℕ} (ha : a < 2 ^ B) (hb : b < 2 ^ B)
-    (h : ∀ t : Fin B, a.testBit t.1 = b.testBit t.1) : a = b := by
+    (h : ∀ t : Fin B, a.testBit t.val = b.testBit t.val) : a = b := by
   apply Nat.eq_of_testBit_eq
   intro k
   by_cases hk : k < B
@@ -829,9 +836,10 @@ private lemma lt_two_pow_log_succ (N : ℕ) : N < 2 ^ (Nat.log 2 N + 1) :=
 using `Nat.log 2 N + 1` bits. -/
 def binaryExactlyOneRound (N : ℕ) :
     OneRoundNOFProtocol (GridElem N) (GridElem N) (GridElem N) (Nat.log 2 N + 1) where
-  msgPz x _ := fun t ↦ x.1.testBit t.1
+  msgPz x _ := fun t ↦ x.val.testBit t.val
   bitPx y z τ :=
-    decide (y.1 + z.1 < N ∧ ∀ t : Fin (Nat.log 2 N + 1), (N - y.1 - z.1).testBit t.1 = τ t)
+    decide (y.val + z.val < N ∧
+        ∀ t : Fin (Nat.log 2 N + 1), (N - y.val - z.val).testBit t.val = τ t)
   bitPy _ _ _ := true
 
 /-- `binaryExactlyOneRound N` computes `exactlyNFun N`. -/
@@ -858,10 +866,10 @@ theorem computes_binaryExactlyOneRound (N : ℕ) :
 using `Nat.log 2 N + 1` bits. -/
 def binaryAdditionOneRound (N : ℕ) :
     OneRoundNOFProtocol (GridElem N) (GridElem N) (GridElem (2 * N)) (Nat.log 2 N + 1) where
-  msgPz x _ := fun t ↦ x.1.testBit t.1
+  msgPz x _ := fun t ↦ x.val.testBit t.val
   bitPx y z τ :=
-    decide (y.1 < z.1 ∧ z.1 - y.1 ≤ N ∧
-      ∀ t : Fin (Nat.log 2 N + 1), (z.1 - y.1).testBit t.1 = τ t)
+    decide (y.val < z.val ∧ z.val - y.val ≤ N ∧
+      ∀ t : Fin (Nat.log 2 N + 1), (z.val - y.val).testBit t.val = τ t)
   bitPy _ _ _ := true
 
 /-- `binaryAdditionOneRound N` computes `additionFun N`. -/
@@ -916,13 +924,13 @@ lemma hasNOFComplexity_additionGridFun (N : ℕ) :
     | ⟨0, _⟩ => id
     | ⟨1, _⟩ => id
     | ⟨2, _⟩ => fun z ↦
-        ⟨z.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one z, by have := gridElem_le z; omega⟩⟩
+        ⟨z.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one z, by have := gridElem_le z; omega⟩⟩
   rcases hasNOFComplexity_additionFun N with ⟨P, hP⟩
   exact ⟨P.comap φ, hP.comap φ (fun _ ↦ rfl)⟩
 
 private def exactlyNPartialGraph (N : ℕ) (x y : GridElem N) : Option (GridElem N) :=
-  if h : x.1 + y.1 < N then
-    some ⟨N - x.1 - y.1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+  if h : x.val + y.val < N then
+    some ⟨N - x.val - y.val, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
   else none
 
 private lemma exactlyNFun_iff_partialGraph (N : ℕ) (w : Fin 3 → GridElem N) :
@@ -934,7 +942,7 @@ private lemma exactlyNFun_iff_partialGraph (N : ℕ) (w : Fin 3 → GridElem N) 
   · exact ⟨fun h1 ↦ by omega, fun h1 ↦ by cases h1⟩
 
 private def additionPartialGraph (N : ℕ) (x y : GridElem N) : Option (GridElem (2 * N)) :=
-  some ⟨x.1 + y.1, Finset.mem_Icc.mpr
+  some ⟨x.val + y.val, Finset.mem_Icc.mpr
     ⟨by have := gridElem_ge_one x; have := gridElem_ge_one y; omega,
      by have := gridElem_le x; have := gridElem_le y; omega⟩⟩
 
@@ -944,8 +952,8 @@ private lemma additionFun_iff_partialGraph (N : ℕ) (w : ∀ i : Fin 3, additio
     Subtype.ext_iff]
 
 private def additionGridPartialGraph (N : ℕ) (x y : GridElem N) : Option (GridElem N) :=
-  if h : x.1 + y.1 ≤ N then
-    some ⟨x.1 + y.1, Finset.mem_Icc.mpr ⟨by have := gridElem_ge_one x; omega, h⟩⟩
+  if h : x.val + y.val ≤ N then
+    some ⟨x.val + y.val, Finset.mem_Icc.mpr ⟨by have := gridElem_ge_one x; omega, h⟩⟩
   else none
 
 private lemma additionGridFun_iff_partialGraph (N : ℕ) (w : Fin 3 → GridElem N) :
@@ -1017,9 +1025,11 @@ theorem nofComplexity_additionGridFun_le_oneRound_add_two (N : ℕ) :
 theorem nofComplexity_exactlyNFun_mono {N M : ℕ} (hNM : N ≤ M) :
     nofComplexity (exactlyNFun N) ≤ nofComplexity (exactlyNFun M) := by
   let φ : Fin 3 → GridElem N → GridElem M
-    | ⟨0, _⟩ => fun x ↦ ⟨x.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, le_trans (gridElem_le x) hNM⟩⟩
-    | ⟨1, _⟩ => fun y ↦ ⟨y.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, le_trans (gridElem_le y) hNM⟩⟩
-    | ⟨2, _⟩ => fun z ↦ ⟨z.1 + (M - N), Finset.mem_Icc.mpr
+    | ⟨0, _⟩ => fun x ↦ ⟨x.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, le_trans
+        (gridElem_le x) hNM⟩⟩
+    | ⟨1, _⟩ => fun y ↦ ⟨y.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, le_trans
+        (gridElem_le y) hNM⟩⟩
+    | ⟨2, _⟩ => fun z ↦ ⟨z.val + (M - N), Finset.mem_Icc.mpr
         ⟨by have := gridElem_ge_one z; omega, by have := gridElem_le z; omega⟩⟩
   refine nofComplexity_le_of_comap ⟨_, hasNOFComplexity_exactlyNFun M⟩ φ fun x ↦ ?_
   simp only [exactlyNFun_apply, φ]
@@ -1032,7 +1042,7 @@ theorem nofComplexity_additionGridFun_le_additionFun (N : ℕ) :
   let φ : ∀ i : Fin 3, GridElem N → additionDom N i
     | ⟨0, _⟩ => id | ⟨1, _⟩ => id
     | ⟨2, _⟩ => fun z ↦
-        ⟨z.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one z, by have := gridElem_le z; omega⟩⟩
+        ⟨z.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one z, by have := gridElem_le z; omega⟩⟩
   exact nofComplexity_le_of_comap ⟨_, hasNOFComplexity_additionFun N⟩ φ fun _ ↦ rfl
 
 /-- Substituting `z' = 2N + 1 - z` reduces `additionFun N` on `[N] × [N] × [2N]` to
@@ -1041,10 +1051,10 @@ theorem nofComplexity_additionFun_le_exactlyNFun_two_mul_add_one (N : ℕ) :
     nofComplexity (additionFun N) ≤ nofComplexity (exactlyNFun (2 * N + 1)) := by
   let φ : ∀ i : Fin 3, additionDom N i → GridElem (2 * N + 1)
     | ⟨0, _⟩ => fun x ↦
-        ⟨x.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, by have := gridElem_le x; omega⟩⟩
+        ⟨x.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, by have := gridElem_le x; omega⟩⟩
     | ⟨1, _⟩ => fun y ↦
-        ⟨y.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, by have := gridElem_le y; omega⟩⟩
-    | ⟨2, _⟩ => fun z ↦ ⟨2 * N + 1 - z.1, Finset.mem_Icc.mpr
+        ⟨y.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, by have := gridElem_le y; omega⟩⟩
+    | ⟨2, _⟩ => fun z ↦ ⟨2 * N + 1 - z.val, Finset.mem_Icc.mpr
         ⟨by have := gridElem_le z; omega, by have := gridElem_ge_one z; omega⟩⟩
   refine nofComplexity_le_of_comap ⟨_, hasNOFComplexity_exactlyNFun (2 * N + 1)⟩ φ fun x ↦ ?_
   have hz := gridElem_le (x 2)
@@ -1057,10 +1067,10 @@ theorem nofComplexity_additionGridFun_le_exactlyNFun_succ (N : ℕ) :
     nofComplexity (additionGridFun N) ≤ nofComplexity (exactlyNFun (N + 1)) := by
   let φ : Fin 3 → GridElem N → GridElem (N + 1)
     | ⟨0, _⟩ => fun x ↦
-        ⟨x.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, by have := gridElem_le x; omega⟩⟩
+        ⟨x.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one x, by have := gridElem_le x; omega⟩⟩
     | ⟨1, _⟩ => fun y ↦
-        ⟨y.1, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, by have := gridElem_le y; omega⟩⟩
-    | ⟨2, _⟩ => fun z ↦ ⟨N + 1 - z.1, Finset.mem_Icc.mpr
+        ⟨y.val, Finset.mem_Icc.mpr ⟨gridElem_ge_one y, by have := gridElem_le y; omega⟩⟩
+    | ⟨2, _⟩ => fun z ↦ ⟨N + 1 - z.val, Finset.mem_Icc.mpr
         ⟨by have := gridElem_le z; omega, by have := gridElem_ge_one z; omega⟩⟩
   refine nofComplexity_le_of_comap ⟨_, hasNOFComplexity_exactlyNFun (N + 1)⟩ φ fun x ↦ ?_
   have hz := gridElem_le (x 2)
@@ -1074,7 +1084,7 @@ theorem nofComplexity_exactlyNFun_le_additionGridFun_add_one (N : ℕ) :
   rcases Nat.sInf_mem (s := {c | HasNOFComplexity (additionGridFun N) c})
     ⟨_, hasNOFComplexity_additionGridFun N⟩ with ⟨Q, hQ⟩
   let mapZ : GridElem N → GridElem N := fun z ↦
-    if h : z.1 < N then ⟨N - z.1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩ else z
+    if h : z.val < N then ⟨N - z.val, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩ else z
   let φ : Fin 3 → GridElem N → GridElem N | ⟨0, _⟩ => id | ⟨1, _⟩ => id | ⟨2, _⟩ => mapZ
   let P := (Q.comap φ).appendBit 0 (fun view _ ↦ decide ((view 2 (by decide) : ℕ) < N))
     (fun b₁ b₂ ↦ b₁ && b₂)
@@ -1105,7 +1115,7 @@ theorem nofComplexity_additionGridFun_le_exactlyNFun_add_two (N : ℕ) :
   rcases Nat.sInf_mem (s := {c | HasNOFComplexity (exactlyNFun N) c})
     ⟨_, hasNOFComplexity_exactlyNFun N⟩ with ⟨Q, hQ⟩
   let mapZ : GridElem N → GridElem N := fun z ↦
-    if h : z.1 < N then ⟨N - z.1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩ else z
+    if h : z.val < N then ⟨N - z.val, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩ else z
   let φ : Fin 3 → GridElem N → GridElem N | ⟨0, _⟩ => id | ⟨1, _⟩ => id | ⟨2, _⟩ => mapZ
   let P₁ := (Q.comap φ).appendBit 0 (fun view _ ↦ decide ((view 2 (by decide) : ℕ) = N))
     (fun bQ bzN ↦ (bQ, bzN))

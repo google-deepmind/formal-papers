@@ -72,6 +72,12 @@ Corresponds to Section 1 (`sec:pde-dc-variational-pde`, `def:pde-dc-vpde-weak-el
 `prop:pde-dc-vpde-first-variation`, `thm:pde-dc-vpde-div-nondiv-equiv`,
 `thm:pde-dc-vpde-gl-invariance`, and `thm:pde-dc-vpde-differentiated-weak`) of the companion topic
 outline.
+
+## References
+
+* Michael Bildhauer, Martin Fuchs, *Variants of Bernstein's theorem for variational integrals
+  with linear and nearly linear growth*, arXiv:2402.11225 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -383,14 +389,16 @@ variable {n : ℕ}
 private noncomputable def adjointLinearEquiv
     (T : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     T.symm.toContinuousLinearMap.adjoint T.toContinuousLinearMap.adjoint
-    (fun x ↦ ext_inner_right ℝ fun y ↦ by
-      rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
-      exact congrArg (fun z ↦ ⟪x, z⟫_ℝ) (T.symm_apply_apply y))
-    (fun x ↦ ext_inner_right ℝ fun y ↦ by
+    (ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
       exact congrArg (fun z ↦ ⟪x, z⟫_ℝ) (T.apply_symm_apply y))
+    (ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
+      exact congrArg (fun z ↦ ⟪x, z⟫_ℝ) (T.symm_apply_apply y))
 
 private theorem fderiv_fderiv_comp_continuousLinearEquiv {E F G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]

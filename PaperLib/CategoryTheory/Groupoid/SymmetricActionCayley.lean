@@ -65,6 +65,8 @@ All results are proved unconditionally under standard Lean axioms.
   (1987), 113–134, doi:10.1112/blms/19.2.113.
 - Philip J. Higgins, *Notes on Categories and Groupoids*, Van Nostrand Reinhold Mathematical
   Studies **32** (1971).
+* Ian M. Musson, *Young diagrams, deformed Calogero-Moser systems and Cayley graphs*,
+  arXiv:2412.16259 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -187,14 +189,14 @@ def cayleyDigraph {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) : Digraph 𝕏 where
   Adj x y :=
     ∃ (a b : 𝒢) (s : a ⟶ b) (hx : x ∈ (F.obj a).carrier),
-      (symmHomApply (F.map s) ⟨x, hx⟩).1 = y
+      (symmHomApply (F.map s) ⟨x, hx⟩).val = y
 
 /-- Definitional unfolding of `cayleyDigraph`. -/
 theorem cayleyDigraph_def {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) :
     cayleyDigraph F =
       ⟨fun x y ↦ ∃ (a b : 𝒢) (s : a ⟶ b) (hx : x ∈ (F.obj a).carrier),
-        (symmHomApply (F.map s) ⟨x, hx⟩).1 = y⟩ := by rfl
+        (symmHomApply (F.map s) ⟨x, hx⟩).val = y⟩ := by rfl
 
 /-- Characterization of directed arcs in `cayleyDigraph F`. -/
 @[simp, grind =]
@@ -202,7 +204,7 @@ theorem cayleyDigraph_adj {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) (x y : 𝕏) :
     (cayleyDigraph F).Adj x y ↔
       ∃ (a b : 𝒢) (s : a ⟶ b) (hx : x ∈ (F.obj a).carrier),
-        (symmHomApply (F.map s) ⟨x, hx⟩).1 = y := Iff.rfl
+        (symmHomApply (F.map s) ⟨x, hx⟩).val = y := Iff.rfl
 
 /-- Every functor `F : 𝒢 ⥤ SymmGroupoidObj 𝕏` preserves `Groupoid.inv`. -/
 theorem symmGroupoidAction_map_inv {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
@@ -214,8 +216,8 @@ theorem symmGroupoidAction_map_inv {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : T
 theorem isSymmetric_cayleyDigraph {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) : (cayleyDigraph F).IsSymmetric := by
   intro x y ⟨a, b, s, hx, hxy⟩
-  refine ⟨b, a, Groupoid.inv s, hxy ▸ (symmHomApply (F.map s) ⟨x, hx⟩).2, ?_⟩
-  have hy : (⟨y, hxy ▸ (symmHomApply (F.map s) ⟨x, hx⟩).2⟩ : ↥(F.obj b).carrier) =
+  refine ⟨b, a, Groupoid.inv s, hxy ▸ (symmHomApply (F.map s) ⟨x, hx⟩).property, ?_⟩
+  have hy : (⟨y, hxy ▸ (symmHomApply (F.map s) ⟨x, hx⟩).property⟩ : ↥(F.obj b).carrier) =
       symmHomApply (F.map s) ⟨x, hx⟩ := Subtype.ext hxy.symm
   rw [hy, symmGroupoidAction_map_inv, Groupoid.inv_eq_inv, symmHomApply_inv_apply]
 
@@ -305,28 +307,30 @@ theorem isTransitiveAction_of_orbitSet_eq_univ {𝒢 : Type u} [Groupoid.{v} �
 /-- Restrict a groupoid action `F : SymmGroupoidAction 𝒢 𝕏` to the orbit `orbitSet F x₀`. -/
 def SymmGroupoidAction.restrictOrbit {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) (x₀ : 𝕏) : SymmGroupoidAction 𝒢 ↥(orbitSet F x₀) where
-  obj a := ⟨{ z : ↥(orbitSet F x₀) | z.1 ∈ (F.obj a).carrier }⟩
+  obj a := ⟨{ z : ↥(orbitSet F x₀) | z.val ∈ (F.obj a).carrier }⟩
   map {a b} s :=
     { toEquiv :=
         { toFun := fun z ↦
-            ⟨⟨(symmHomApply (F.map s) ⟨z.1.1, z.2⟩).1,
-              orbitRel_trans F z.1.2 (Relation.ReflTransGen.single ⟨a, b, s, z.2, rfl⟩)⟩,
-             (symmHomApply (F.map s) ⟨z.1.1, z.2⟩).2⟩
+            ⟨⟨(symmHomApply (F.map s) ⟨z.val.val, z.property⟩).val,
+              orbitRel_trans F z.val.property
+                  (Relation.ReflTransGen.single ⟨a, b, s, z.property, rfl⟩)⟩,
+             (symmHomApply (F.map s) ⟨z.val.val, z.property⟩).property⟩
           invFun := fun z ↦
-            ⟨⟨(symmHomApply (F.map (Groupoid.inv s)) ⟨z.1.1, z.2⟩).1,
-              orbitRel_trans F z.1.2
-                (Relation.ReflTransGen.single ⟨b, a, Groupoid.inv s, z.2, rfl⟩)⟩,
-             (symmHomApply (F.map (Groupoid.inv s)) ⟨z.1.1, z.2⟩).2⟩
+            ⟨⟨(symmHomApply (F.map (Groupoid.inv s)) ⟨z.val.val, z.property⟩).val,
+              orbitRel_trans F z.val.property
+                (Relation.ReflTransGen.single ⟨b, a, Groupoid.inv s, z.property, rfl⟩)⟩,
+             (symmHomApply (F.map (Groupoid.inv s)) ⟨z.val.val, z.property⟩).property⟩
           left_inv := fun z ↦ Subtype.ext <| Subtype.ext <| by
             have hinv : F.map (Groupoid.inv s) = inv (F.map s) :=
               (symmGroupoidAction_map_inv F s).trans (Groupoid.inv_eq_inv _)
             simp only [hinv]
-            exact congrArg Subtype.val (symmHomApply_inv_apply (F.map s) ⟨z.1.1, z.2⟩)
+            exact congrArg Subtype.val (symmHomApply_inv_apply (F.map s) ⟨z.val.val, z.property⟩)
           right_inv := fun z ↦ Subtype.ext <| Subtype.ext <| by
             have hinv : F.map (Groupoid.inv s) = inv (F.map s) :=
               (symmGroupoidAction_map_inv F s).trans (Groupoid.inv_eq_inv _)
             simp only [hinv]
-            exact congrArg Subtype.val (symmHomApply_apply_inv (F.map s) ⟨z.1.1, z.2⟩) } }
+            exact congrArg Subtype.val (symmHomApply_apply_inv
+                (F.map s) ⟨z.val.val, z.property⟩) } }
   map_id a := by
     refine symmHom_ext fun z ↦ Subtype.ext <| Subtype.ext ?_
     simp only [F.map_id, symmHomApply_id]
@@ -340,15 +344,15 @@ def SymmGroupoidAction.restrictOrbit {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 :
 @[simp, grind =]
 theorem SymmGroupoidAction.restrictOrbit_obj {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) (x₀ : 𝕏) (a : 𝒢) :
-    (F.restrictOrbit x₀).obj a = ⟨{ z : ↥(orbitSet F x₀) | z.1 ∈ (F.obj a).carrier }⟩ := by rfl
+    (F.restrictOrbit x₀).obj a = ⟨{ z : ↥(orbitSet F x₀) | z.val ∈ (F.obj a).carrier }⟩ := by rfl
 
 /-- Evaluation of the morphism action of `SymmGroupoidAction.restrictOrbit`. -/
 @[simp, grind =]
 theorem SymmGroupoidAction.restrictOrbit_map_apply {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
     (F : SymmGroupoidAction 𝒢 𝕏) (x₀ : 𝕏) {a b : 𝒢} (s : a ⟶ b)
-    (z : ↥((F.restrictOrbit x₀).obj a).carrier) (hz : z.1.1 ∈ (F.obj a).carrier) :
-    (symmHomApply ((F.restrictOrbit x₀).map s) z).1.1 =
-      (symmHomApply (F.map s) ⟨z.1.1, hz⟩).1 := by rfl
+    (z : ↥((F.restrictOrbit x₀).obj a).carrier) (hz : z.val.val ∈ (F.obj a).carrier) :
+    (symmHomApply ((F.restrictOrbit x₀).map s) z).val.val =
+      (symmHomApply (F.map s) ⟨z.val.val, hz⟩).val := by rfl
 
 /-- The restricted action `F.restrictOrbit x₀` is transitive on `orbitSet F x₀`. -/
 theorem isTransitiveAction_restrictOrbit {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w}
@@ -380,13 +384,13 @@ def subtypeImageEquiv {𝕏 : Type u} {𝕐 : Type v} (ω : 𝕏 ≃ 𝕐) (S : 
 /-- Unfolding of `subtypeImageEquiv` on the forward map. -/
 @[simp, grind =]
 theorem subtypeImageEquiv_apply {𝕏 : Type u} {𝕐 : Type v} (ω : 𝕏 ≃ 𝕐) (S : Set 𝕏) (x : ↥S) :
-    (subtypeImageEquiv ω S x).1 = ω x.1 := by rfl
+    (subtypeImageEquiv ω S x).val = ω x.val := by rfl
 
 /-- Unfolding of `subtypeImageEquiv` on the inverse map. -/
 @[simp, grind =]
 theorem subtypeImageEquiv_symm_apply {𝕏 : Type u} {𝕐 : Type v} (ω : 𝕏 ≃ 𝕐) (S : Set 𝕏)
     (y : ↥(ω '' S)) :
-    ((subtypeImageEquiv ω S).symm y).1 = ω.symm y.1 :=
+    ((subtypeImageEquiv ω S).symm y).val = ω.symm y.val :=
   Equiv.image_symm_apply_coe ω S y
 
 /-- A bijection `ω : 𝕏 ≃ 𝕐` induces a functor `SymmGroupoidObj 𝕏 ⥤ SymmGroupoidObj 𝕐`
@@ -415,10 +419,10 @@ theorem symmGroupoidMap_obj {𝕏 : Type u} {𝕐 : Type v} (ω : 𝕏 ≃ 𝕐)
 /-- Evaluation of `(symmGroupoidMap ω).map f` on `ω x`. -/
 theorem symmGroupoidMap_map_apply {𝕏 : Type u} {𝕐 : Type v} (ω : 𝕏 ≃ 𝕐)
     {S T : SymmGroupoidObj 𝕏} (f : S ⟶ T) (x : ↥S.carrier)
-    (hy : ω x.1 ∈ ((symmGroupoidMap ω).obj S).carrier) :
-    (symmHomApply ((symmGroupoidMap ω).map f) ⟨ω x.1, hy⟩).1 =
-      ω (symmHomApply f x).1 := by
-  have hinv : (subtypeImageEquiv ω S.carrier).symm ⟨ω x.1, hy⟩ = x :=
+    (hy : ω x.val ∈ ((symmGroupoidMap ω).obj S).carrier) :
+    (symmHomApply ((symmGroupoidMap ω).map f) ⟨ω x.val, hy⟩).val =
+      ω (symmHomApply f x).val := by
+  have hinv : (subtypeImageEquiv ω S.carrier).symm ⟨ω x.val, hy⟩ = x :=
     Subtype.ext (by simp)
   simp only [symmGroupoidMap, Equiv.trans_apply, subtypeImageEquiv_apply, hinv, symmHomApply_def]
 
@@ -431,8 +435,8 @@ structure IsEquivariantBijection {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Typ
   map_obj : ∀ a : 𝒢, ω '' (F.obj a).carrier = (B.obj a).carrier
   /-- Action equivariance on morphisms: `ω(F(s)(x)) = B(s)(ω(x))`. -/
   map_mor : ∀ {a b : 𝒢} (s : a ⟶ b) (x : 𝕏) (hx : x ∈ (F.obj a).carrier),
-    ω (symmHomApply (F.map s) ⟨x, hx⟩).1 =
-      (symmHomApply (B.map s) ⟨ω x, map_obj a ▸ Set.mem_image_of_mem ω hx⟩).1
+    ω (symmHomApply (F.map s) ⟨x, hx⟩).val =
+      (symmHomApply (B.map s) ⟨ω x, map_obj a ▸ Set.mem_image_of_mem ω hx⟩).val
 
 /-- Inversion of an equivariant bijection `ω : 𝕏 ≃ 𝕐` to `ω.symm : 𝕐 ≃ 𝕏`. -/
 theorem IsEquivariantBijection.symm {𝒢 : Type u} [Groupoid.{v} 𝒢] {𝕏 : Type w} {𝕐 : Type w'}
@@ -562,8 +566,8 @@ def boolSwapAction : SymmGroupoidAction (SingleObj (Multiplicative (ZMod 2))) Bo
   obj _ := ⟨Set.univ⟩
   map f :=
     { toEquiv :=
-        { toFun := fun b ↦ ⟨boolFlip (Multiplicative.toAdd f) b.1, Set.mem_univ _⟩
-          invFun := fun b ↦ ⟨boolFlip (Multiplicative.toAdd f) b.1, Set.mem_univ _⟩
+        { toFun := fun b ↦ ⟨boolFlip (Multiplicative.toAdd f) b.val, Set.mem_univ _⟩
+          invFun := fun b ↦ ⟨boolFlip (Multiplicative.toAdd f) b.val, Set.mem_univ _⟩
           left_inv := fun b ↦ Subtype.ext <| by
             simp only [boolFlip]
             split_ifs <;> simp
@@ -572,7 +576,7 @@ def boolSwapAction : SymmGroupoidAction (SingleObj (Multiplicative (ZMod 2))) Bo
             split_ifs <;> simp } }
   map_id _ := by
     refine symmHom_ext fun b ↦ Subtype.ext ?_
-    change boolFlip (Multiplicative.toAdd (1 : Multiplicative (ZMod 2))) b.1 = b.1
+    change boolFlip (Multiplicative.toAdd (1 : Multiplicative (ZMod 2))) b.val = b.val
     simp [boolFlip]
   map_comp {x y z} f g := by
     refine symmHom_ext fun b ↦ Subtype.ext ?_
@@ -581,9 +585,9 @@ def boolSwapAction : SymmGroupoidAction (SingleObj (Multiplicative (ZMod 2))) Bo
           Multiplicative.toAdd (f : Multiplicative (ZMod 2)) := by
       rw [SingleObj.comp_as_mul]
       exact toAdd_mul _ _
-    change boolFlip (Multiplicative.toAdd ((f ≫ g : x ⟶ z) : Multiplicative (ZMod 2))) b.1 =
+    change boolFlip (Multiplicative.toAdd ((f ≫ g : x ⟶ z) : Multiplicative (ZMod 2))) b.val =
       boolFlip (Multiplicative.toAdd (g : Multiplicative (ZMod 2)))
-        (boolFlip (Multiplicative.toAdd (f : Multiplicative (ZMod 2))) b.1)
+        (boolFlip (Multiplicative.toAdd (f : Multiplicative (ZMod 2))) b.val)
     rw [hcomp, boolFlip_add]
 
 /-- Base-case sanity theorem: `boolSwapAction` acts transitively on `Bool`, connecting distinct

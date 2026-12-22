@@ -36,6 +36,11 @@ numbers $\mathrm{Bel}_{n,\lambda}$ introduced by Dolgy, Kim, Kim, and Kwon (2020
   `Real.tendsto_fullyDegenerateBellPoly_zero`, `Real.tendsto_fullyDegenerateBellNum_zero`:
   convergent real exponential generating functions and $\lambda \to 0$ limits.
 - `Combinatorics.exists_fullyDegenerateBell_witness`: rational and real separation witnesses.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Spivey-type recurrence relation for fully degenerate Bell
+  polynomials*, arXiv:2509.05761 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -21,6 +21,11 @@ containing at most one cut vertex in any finite connected simple graph.
   `r`-vertex-critical graph with `r ≥ 3` has at least `r + 2` vertices.
 - `SimpleGraph.exists_isBlock_forall_isCutVertex_eq`: every finite connected graph possesses a block
   containing at most one cut vertex (a leaf block of the block--cut tree).
+
+## References
+
+* Leyou Xu, Bo Zhou, *Proving a conjecture concerning chromatic number, size and least
+  eigenvalue*, arXiv:2608.03271 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,10 +43,10 @@ variable {V : Type*}
 private def isoInduceEraseOfComplSingleton' [DecidableEq V] {G : SimpleGraph V}
     (S : Finset V) (v : (S : Set V)) :
     (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-  invFun y := ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-    (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) where
+  toFun x := ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+  invFun y := ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+    (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -71,11 +76,11 @@ theorem exists_induce_isVertexCritical_of_le_chromaticNumber {V : Type*} [Finite
     refine ⟨(S : Set V), isVertexCritical_succ_iff_colorable.mpr ⟨hSnc, fun v ↦ ?_⟩⟩
     rw [colorable_congr (isoInduceEraseOfComplSingleton' S v)]
     by_contra hnc_erase
-    have hlt : (S.erase v.1).card < Nat.find hP := by
-      rw [Finset.card_erase_of_mem v.2, hScard]
-      have := Finset.card_pos.mpr ⟨v.1, v.2⟩
+    have hlt : (S.erase v.val).card < Nat.find hP := by
+      rw [Finset.card_erase_of_mem v.property, hScard]
+      have := Finset.card_pos.mpr ⟨v.val, v.property⟩
       omega
-    exact Nat.find_min hP hlt ⟨S.erase v.1, rfl, hnc_erase⟩
+    exact Nat.find_min hP hlt ⟨S.erase v.val, rfl, hnc_erase⟩
 
 private lemma exists_ne_not_adj_of_ne_top {G : SimpleGraph V} (hne : G ≠ ⊤) :
     ∃ u v : V, u ≠ v ∧ ¬ G.Adj u v := by
@@ -255,11 +260,11 @@ theorem exists_isBlock_forall_isCutVertex_eq {V : Type*} [Finite V]
     obtain ⟨c₀⟩ := hcut
     have htree : G.blockCutGraph.IsTree := G.blockCutGraph_isTree_iff.mpr hconn
     have hnontriv : Nontrivial G.BlockCutVertex := by
-      obtain ⟨B₁, B₂, hB₁, hB₂, hne, _, _⟩ := c₀.2.exists_isBlock_ne
+      obtain ⟨B₁, B₂, hB₁, hB₂, hne, _, _⟩ := c₀.property.exists_isBlock_ne
       exact ⟨⟨.inl ⟨B₁, hB₁⟩, .inl ⟨B₂, hB₂⟩, fun h ↦ hne (congrArg Subtype.val (Sum.inl.inj h))⟩⟩
     obtain ⟨x, hxdeg⟩ := htree.exists_vert_degree_one_of_nontrivial
     have hcut_deg : ∀ c : G.CutVertex, 2 ≤ G.blockCutGraph.degree (.inr c) := fun c ↦ by
-      obtain ⟨B₁, B₂, hB₁, hB₂, hne, hc₁, hc₂⟩ := c.2.exists_isBlock_ne
+      obtain ⟨B₁, B₂, hB₁, hB₂, hne, hc₁, hc₂⟩ := c.property.exists_isBlock_ne
       let v₁ : G.BlockCutVertex := .inl ⟨B₁, hB₁⟩
       let v₂ : G.BlockCutVertex := .inl ⟨B₂, hB₂⟩
       have hv12 : v₁ ≠ v₂ := fun h ↦ hne (congrArg Subtype.val (Sum.inl.inj h))
@@ -278,7 +283,7 @@ theorem exists_isBlock_forall_isCutVertex_eq {V : Type*} [Finite V]
     · obtain ⟨y, hadj, huniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hxdeg
       rcases y with B' | c₀
       · simp at hadj
-      · refine ⟨B.1, B.2, c₀.1, fun v hvB hvcut ↦ ?_⟩
+      · refine ⟨B.val, B.property, c₀.val, fun v hvB hvcut ↦ ?_⟩
         have hadj_v : G.blockCutGraph.Adj (.inl B) (.inr ⟨v, hvcut⟩) :=
           (G.blockCutGraph_adj_block_cutVertex B ⟨v, hvcut⟩).2 hvB
         exact congrArg Subtype.val (Sum.inr.inj (huniq (.inr ⟨v, hvcut⟩) hadj_v))

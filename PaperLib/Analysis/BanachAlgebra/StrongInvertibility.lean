@@ -51,6 +51,11 @@ anti-equivalence.
   `aeval_idIccComplex_injective`, `polynomialContinuousSubalgebraAlgEquiv`,
   `polynomialContinuousSubalgebra_not_completeSpace`,
   `exists_bijective_isStrongInvertibilityPreserving_not_map_sq_incomplete`.
+
+## References
+
+* Hayden Julius, *Fixed product preserving mappings on Banach algebras*, arXiv:2201.12912 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -456,7 +461,7 @@ section CompletenessSharpness
 `C(Set.Icc (0 : ℝ) 1, ℂ)`. -/
 def ContinuousMap.idIccComplex : C(Set.Icc (0 : ℝ) 1, ℂ) where
   toFun t := ((t : ℝ) : ℂ)
-  continuous_toFun := Complex.continuous_ofReal.comp continuous_subtype_val
+  continuous_toFun := Complex.continuous_ofReal.comp continuous_subtypeVal
 
 /-- Definitional formula for `ContinuousMap.idIccComplex`. -/
 theorem ContinuousMap.idIccComplex_def (t : Set.Icc (0 : ℝ) 1) :
@@ -529,14 +534,14 @@ theorem polynomialContinuousSubalgebra_not_completeSpace :
   let r : C(Set.Icc (0 : ℝ) 1, ℂ) := (2 : ℂ)⁻¹ • ContinuousMap.idIccComplex
   have hr_norm : ‖r‖ ≤ (1 / 2 : ℝ) := by
     refine (ContinuousMap.norm_le _ (by norm_num)).mpr fun t ↦ ?_
-    have ht0 : 0 ≤ t.1 := t.2.1
-    have ht1 : t.1 ≤ 1 := t.2.2
-    simp only [r, ContinuousMap.smul_apply, ContinuousMap.idIccComplex_apply, smul_eq_mul,
+    have ht0 : 0 ≤ t.val := t.property.1
+    have ht1 : t.val ≤ 1 := t.property.2
+    simp only [r, smul_apply, ContinuousMap.idIccComplex_apply, smul_eq_mul,
       norm_mul, norm_inv, Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg ht0]
     linarith
   have hne : ∀ t : Set.Icc (0 : ℝ) 1, (1 - (t : ℂ) / 2) ≠ 0 := fun t h0 ↦ by
     have hre := congrArg Complex.re h0
-    have ht1 : t.1 ≤ 1 := t.2.2
+    have ht1 : t.val ≤ 1 := t.property.2
     simp at hre
     linarith
   let g : C(Set.Icc (0 : ℝ) 1, ℂ) :=
@@ -544,8 +549,8 @@ theorem polynomialContinuousSubalgebra_not_completeSpace :
   have hgr : g * (1 - r) = 1 := by
     ext t
     have ht : 1 - ((t : ℝ) : ℂ) / 2 ≠ 0 := hne t
-    simp only [g, r, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.sub_apply,
-      ContinuousMap.one_apply, ContinuousMap.smul_apply, ContinuousMap.idIccComplex_apply,
+    simp only [g, r, mul_apply, ContinuousMap.coe_mk, sub_apply,
+      one_apply, smul_apply, ContinuousMap.idIccComplex_apply,
       smul_eq_mul, div_eq_mul_inv, mul_comm (2 : ℂ)⁻¹]
     exact inv_mul_cancel₀ ht
   let rSub : polynomialContinuousSubalgebra :=
@@ -581,7 +586,7 @@ theorem polynomialContinuousSubalgebra_not_completeSpace :
     Metric.cauchySeq_iff.mpr fun ε hε ↦ Metric.cauchySeq_iff.mp htend.cauchySeq ε hε
   obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcauchy
   have hLg : (L : C(Set.Icc (0 : ℝ) 1, ℂ)) = g :=
-    tendsto_nhds_unique (continuous_subtype_val.continuousAt.tendsto.comp hL) htend
+    tendsto_nhds_unique (continuous_subtypeVal.continuousAt.tendsto.comp hL) htend
   have h1L : (1 - rSub) * L = 1 := by
     apply Subtype.ext
     simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_one, hrSub_val, hLg]

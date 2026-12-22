@@ -6,7 +6,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 import PaperLib.GroupTheory.ArithmeticLattice.Lattice
 import Mathlib.Data.Int.GCD
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -49,6 +49,11 @@ Borel fundamental-domain properties under standard Lean axioms.
 - `Dynamics.exists_borel_rightFundamentalDomain_subset_standardSiegelSet`: existence of a Borel
   strict right fundamental domain for $\mathrm{SL}(d, \mathbb{Z})$ contained in
   `Dynamics.standardSiegelSet d`.
+
+## References
+
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,22 +71,22 @@ matrices whose columns satisfy the Gram–Schmidt size-reduction bounds $|u_{jk}
 def standardSiegelSet (d : ℕ) : Set SL(d, ℝ) :=
   {g : SL(d, ℝ) |
     (∀ j k : Fin d, j < k →
-      |⟪gramSchmidt ℝ (matrixCols g.1) j, matrixCols g.1 k⟫_ℝ /
-        ‖gramSchmidt ℝ (matrixCols g.1) j‖ ^ 2| ≤ 1 / 2) ∧
+      |⟪gramSchmidt ℝ (matrixCols g.val) j, matrixCols g.val k⟫_ℝ /
+        ‖gramSchmidt ℝ (matrixCols g.val) j‖ ^ 2| ≤ 1 / 2) ∧
     (∀ (k : Fin d) (hk : k.val + 1 < d),
-      ‖gramSchmidt ℝ (matrixCols g.1) k‖ ^ 2 ≤
-        2 * ‖gramSchmidt ℝ (matrixCols g.1) ⟨k.val + 1, hk⟩‖ ^ 2)}
+      ‖gramSchmidt ℝ (matrixCols g.val) k‖ ^ 2 ≤
+        2 * ‖gramSchmidt ℝ (matrixCols g.val) ⟨k.val + 1, hk⟩‖ ^ 2)}
 
 /-- Definitional equation for `Dynamics.standardSiegelSet`. -/
 theorem standardSiegelSet_def (d : ℕ) :
     standardSiegelSet d =
       {g : SL(d, ℝ) |
         (∀ j k : Fin d, j < k →
-          |⟪gramSchmidt ℝ (matrixCols g.1) j, matrixCols g.1 k⟫_ℝ /
-            ‖gramSchmidt ℝ (matrixCols g.1) j‖ ^ 2| ≤ 1 / 2) ∧
+          |⟪gramSchmidt ℝ (matrixCols g.val) j, matrixCols g.val k⟫_ℝ /
+            ‖gramSchmidt ℝ (matrixCols g.val) j‖ ^ 2| ≤ 1 / 2) ∧
         (∀ (k : Fin d) (hk : k.val + 1 < d),
-          ‖gramSchmidt ℝ (matrixCols g.1) k‖ ^ 2 ≤
-            2 * ‖gramSchmidt ℝ (matrixCols g.1) ⟨k.val + 1, hk⟩‖ ^ 2)} := by
+          ‖gramSchmidt ℝ (matrixCols g.val) k‖ ^ 2 ≤
+            2 * ‖gramSchmidt ℝ (matrixCols g.val) ⟨k.val + 1, hk⟩‖ ^ 2)} := by
   rfl
 
 /-- Membership characterization for `Dynamics.standardSiegelSet`. -/
@@ -89,11 +94,11 @@ theorem standardSiegelSet_def (d : ℕ) :
 theorem mem_standardSiegelSet_iff {d : ℕ} {g : SL(d, ℝ)} :
     g ∈ standardSiegelSet d ↔
       (∀ j k : Fin d, j < k →
-        |⟪gramSchmidt ℝ (matrixCols g.1) j, matrixCols g.1 k⟫_ℝ /
-          ‖gramSchmidt ℝ (matrixCols g.1) j‖ ^ 2| ≤ 1 / 2) ∧
+        |⟪gramSchmidt ℝ (matrixCols g.val) j, matrixCols g.val k⟫_ℝ /
+          ‖gramSchmidt ℝ (matrixCols g.val) j‖ ^ 2| ≤ 1 / 2) ∧
       (∀ (k : Fin d) (hk : k.val + 1 < d),
-        ‖gramSchmidt ℝ (matrixCols g.1) k‖ ^ 2 ≤
-          2 * ‖gramSchmidt ℝ (matrixCols g.1) ⟨k.val + 1, hk⟩‖ ^ 2) := by
+        ‖gramSchmidt ℝ (matrixCols g.val) k‖ ^ 2 ≤
+          2 * ‖gramSchmidt ℝ (matrixCols g.val) ⟨k.val + 1, hk⟩‖ ^ 2) := by
   rfl
 
 section MatrixGramSchmidtHelpers
@@ -118,8 +123,8 @@ private lemma linearIndependent_matrixCols {d : ℕ} {A : Matrix (Fin d) (Fin d)
   exact fun i ↦ congr_fun (Matrix.eq_zero_of_mulVec_eq_zero hA hmul) i
 
 private lemma det_mul_map_slInt {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) (γ : SL(d, ℤ)) :
-    (A * (Int.castRingHom ℝ).mapMatrix γ.1).det = A.det := by
-  rw [Matrix.det_mul, ← RingHom.map_det, γ.2, map_one, mul_one]
+    (A * (Int.castRingHom ℝ).mapMatrix γ.val).det = A.det := by
+  rw [Matrix.det_mul, ← RingHom.map_det, γ.property, map_one, mul_one]
 
 private lemma mulVec_int_ne_zero {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ} (hA : A.det ≠ 0)
     {w : Fin d → ℤ} (hw : w ≠ 0) :
@@ -193,29 +198,31 @@ end MatrixGramSchmidtHelpers
 /-- The standard Siegel set `Dynamics.standardSiegelSet d` is closed in
 $\mathrm{SL}(d, \mathbb{R})$. -/
 theorem isClosed_standardSiegelSet (d : ℕ) : IsClosed (standardSiegelSet d) := by
-  have hcol_cont : ∀ j : Fin d, Continuous (fun g : SL(d, ℝ) ↦ matrixCols g.1 j) := fun j ↦ by
+  have hcol_cont : ∀ j : Fin d, Continuous (fun g : SL(d, ℝ) ↦ matrixCols g.val j) := fun j ↦ by
     simp_rw [matrixCols_def]
     exact (PiLp.continuous_toLp (p := 2) (β := fun _ : Fin d ↦ ℝ)).comp
-      (continuous_pi fun i ↦ (continuous_apply_apply i j).comp continuous_subtype_val)
+      (continuous_pi fun i ↦ (continuous_apply_apply i j).comp continuous_subtypeVal)
   have hgs_cont : ∀ k : Fin d,
-      Continuous (fun g : SL(d, ℝ) ↦ gramSchmidt ℝ (matrixCols g.1) k) := fun k ↦
+      Continuous (fun g : SL(d, ℝ) ↦ gramSchmidt ℝ (matrixCols g.val) k) := fun k ↦
     continuous_iff_continuousAt.mpr fun g ↦
       (ContinuousWithinAt.gramSchmidt (s := Set.univ) k
         (fun i _ ↦ (hcol_cont i).continuousWithinAt)
-        ((linearIndependent_matrixCols (A := g.1) (by simp [g.2])).linearIndepOn _)).continuousAt
+        ((linearIndependent_matrixCols (A :=
+            g.val) (by simp [g.property])).linearIndepOn _)).continuousAt
         Filter.univ_mem
   have h1 : IsClosed {g : SL(d, ℝ) | ∀ j k : Fin d, j < k →
-      |⟪gramSchmidt ℝ (matrixCols g.1) j, matrixCols g.1 k⟫_ℝ /
-        ‖gramSchmidt ℝ (matrixCols g.1) j‖ ^ 2| ≤ 1 / 2} := by
+      |⟪gramSchmidt ℝ (matrixCols g.val) j, matrixCols g.val k⟫_ℝ /
+        ‖gramSchmidt ℝ (matrixCols g.val) j‖ ^ 2| ≤ 1 / 2} := by
     simp_rw [ofPred_forall]
     refine isClosed_iInter fun j ↦ isClosed_iInter fun k ↦
       isClosed_iInter fun _ ↦ isClosed_le ?_ continuous_const
     refine ((hgs_cont j).inner (hcol_cont k) |>.div ((hgs_cont j).norm.pow 2) fun g ↦ ?_).abs
-    have hne := gramSchmidt_ne_zero j (linearIndependent_matrixCols (A := g.1) (by simp [g.2]))
+    have hne := gramSchmidt_ne_zero j (linearIndependent_matrixCols (A :=
+        g.val) (by simp [g.property]))
     exact pow_ne_zero 2 (norm_ne_zero_iff.mpr hne)
   have h2 : IsClosed {g : SL(d, ℝ) | ∀ (k : Fin d) (hk : k.val + 1 < d),
-      ‖gramSchmidt ℝ (matrixCols g.1) k‖ ^ 2 ≤
-        2 * ‖gramSchmidt ℝ (matrixCols g.1) ⟨k.val + 1, hk⟩‖ ^ 2} := by
+      ‖gramSchmidt ℝ (matrixCols g.val) k‖ ^ 2 ≤
+        2 * ‖gramSchmidt ℝ (matrixCols g.val) ⟨k.val + 1, hk⟩‖ ^ 2} := by
     simp_rw [ofPred_forall]
     refine isClosed_iInter fun k ↦ isClosed_iInter fun hk ↦
       isClosed_le ((hgs_cont k).norm.pow 2)
@@ -270,9 +277,9 @@ theorem abs_det_eq_prod_norm_gramSchmidt_matrixCols {d : ℕ}
 /-- For every $g \in \mathrm{SL}(d, \mathbb{R})$, the Gram–Schmidt orthogonalization of its
 columns has product of norms equal to $1$. -/
 theorem prod_norm_gramSchmidt_matrixCols_eq_one {d : ℕ} (g : SL(d, ℝ)) :
-    ∏ k : Fin d, ‖gramSchmidt ℝ (matrixCols g.1) k‖ = 1 := by
-  have h := abs_det_eq_prod_norm_gramSchmidt_matrixCols g.1
-  rw [g.2, abs_one] at h
+    ∏ k : Fin d, ‖gramSchmidt ℝ (matrixCols g.val) k‖ = 1 := by
+  have h := abs_det_eq_prod_norm_gramSchmidt_matrixCols g.val
+  rw [g.property, abs_one] at h
   exact h.symm
 
 /-! ### 2. Exact HKZ Reduction for $\mathrm{SL}(d, \mathbb{R})$ -/
@@ -300,12 +307,12 @@ private def bezoutSL2 (x y : ℤ) : SL(2, ℤ) :=
       linarith⟩
 
 private lemma bezoutSL2_mulVec (x y : ℤ) :
-    (bezoutSL2 x y).1.mulVec ![x, y] 0 = (Int.gcd x y : ℤ) ∧
-      (bezoutSL2 x y).1.mulVec ![x, y] 1 = 0 := by
+    (bezoutSL2 x y).val.mulVec ![x, y] 0 = (Int.gcd x y : ℤ) ∧
+      (bezoutSL2 x y).val.mulVec ![x, y] 1 = 0 := by
   by_cases h : x = 0 ∧ y = 0
   · rcases h with ⟨rfl, rfl⟩; simp [bezoutSL2, Matrix.mulVec, dotProduct]
   · set d : ℤ := (Int.gcd x y : ℤ)
-    have hb : (bezoutSL2 x y).1 = !![Int.gcdA x y, Int.gcdB x y; -(y / d), x / d] := by
+    have hb : (bezoutSL2 x y).val = !![Int.gcdA x y, Int.gcdB x y; -(y / d), x / d] := by
       simp [bezoutSL2, h, d]
     have hdp : d * (x / d) = x := Int.mul_ediv_cancel' (Int.gcd_dvd_left (a := x) (b := y))
     have hdq : d * (y / d) = y := Int.mul_ediv_cancel' (Int.gcd_dvd_right (a := x) (b := y))
@@ -321,10 +328,10 @@ private def embedSL2Equiv {m : ℕ} (j : Fin (m + 2)) : Fin 2 ⊕ Fin m ≃ Fin 
   (finSumFinEquiv.trans (finCongr (Nat.add_comm 2 m))).trans (Equiv.swap ⟨1, by omega⟩ j)
 
 private def embedSL2 {m : ℕ} (j : Fin (m + 2)) (M : SL(2, ℤ)) : SL(m + 2, ℤ) :=
-  ⟨(Matrix.fromBlocks M.1 (0 : Matrix (Fin 2) (Fin m) ℤ) 0 1).submatrix
+  ⟨(Matrix.fromBlocks M.val (0 : Matrix (Fin 2) (Fin m) ℤ) 0 1).submatrix
       (embedSL2Equiv j).symm (embedSL2Equiv j).symm, by
     rw [Matrix.det_submatrix_equiv_self (embedSL2Equiv j).symm, Matrix.det_fromBlocks_zero₂₁,
-      Matrix.det_one, mul_one, M.2]⟩
+      Matrix.det_one, mul_one, M.property]⟩
 
 private lemma embedSL2Equiv_inl {m : ℕ} {j : Fin (m + 2)} (hj : j ≠ 0) :
     embedSL2Equiv j (Sum.inl 0) = 0 ∧ embedSL2Equiv j (Sum.inl 1) = j := by
@@ -339,8 +346,8 @@ private lemma embedSL2Equiv_inl {m : ℕ} {j : Fin (m + 2)} (hj : j ≠ 0) :
 
 private lemma embedSL2_mulVec_apply {m : ℕ} (j : Fin (m + 2)) (M : SL(2, ℤ))
     (v : Fin (m + 2) → ℤ) (x : Fin 2 ⊕ Fin m) :
-    (embedSL2 j M).1.mulVec v (embedSL2Equiv j x) =
-      (Matrix.fromBlocks M.1 (0 : Matrix (Fin 2) (Fin m) ℤ) 0 1).mulVec
+    (embedSL2 j M).val.mulVec v (embedSL2Equiv j x) =
+      (Matrix.fromBlocks M.val (0 : Matrix (Fin 2) (Fin m) ℤ) 0 1).mulVec
         (v ∘ embedSL2Equiv j) x := by
   simp only [embedSL2, Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
   rw [← Equiv.sum_comp (embedSL2Equiv j)]
@@ -348,12 +355,12 @@ private lemma embedSL2_mulVec_apply {m : ℕ} (j : Fin (m + 2)) (M : SL(2, ℤ))
 
 private lemma embedSL2_mulVec {m : ℕ} {j : Fin (m + 2)} (hj : j ≠ 0) (M : SL(2, ℤ))
     (v : Fin (m + 2) → ℤ) :
-    (embedSL2 j M).1.mulVec v 0 = M.1.mulVec ![v 0, v j] 0 ∧
-      (embedSL2 j M).1.mulVec v j = M.1.mulVec ![v 0, v j] 1 ∧
-      ∀ i : Fin (m + 2), i ≠ 0 → i ≠ j → (embedSL2 j M).1.mulVec v i = v i := by
+    (embedSL2 j M).val.mulVec v 0 = M.val.mulVec ![v 0, v j] 0 ∧
+      (embedSL2 j M).val.mulVec v j = M.val.mulVec ![v 0, v j] 1 ∧
+      ∀ i : Fin (m + 2), i ≠ 0 → i ≠ j → (embedSL2 j M).val.mulVec v i = v i := by
   obtain ⟨he0, he1⟩ := embedSL2Equiv_inl hj
   have hinl : ∀ a : Fin 2,
-      (embedSL2 j M).1.mulVec v (embedSL2Equiv j (Sum.inl a)) = M.1.mulVec ![v 0, v j] a :=
+      (embedSL2 j M).val.mulVec v (embedSL2Equiv j (Sum.inl a)) = M.val.mulVec ![v 0, v j] a :=
     fun a ↦ by
       rw [embedSL2_mulVec_apply]
       simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, he0, he1]
@@ -369,18 +376,18 @@ private lemma embedSL2_mulVec {m : ℕ} {j : Fin (m + 2)} (hj : j ≠ 0) (M : SL
 
 private lemma exists_slInt_mulVec_eq_single_zero {m : ℕ} (z : Fin (m + 2) → ℤ) (hz0 : z ≠ 0)
     (hprim : ∀ p : ℕ, 2 ≤ p → ¬ ∀ i : Fin (m + 2), (p : ℤ) ∣ z i) :
-    ∃ γ : SL(m + 2, ℤ), γ.1.mulVec (Pi.single 0 1) = z := by
+    ∃ γ : SL(m + 2, ℤ), γ.val.mulVec (Pi.single 0 1) = z := by
   have hsweep : ∀ k : ℕ, k ≤ m + 1 →
       ∃ U : SL(m + 2, ℤ),
-        (1 ≤ k → 0 ≤ U.1.mulVec z 0) ∧
-        ∀ i : Fin (m + 2), 0 < i.val → i.val ≤ k → U.1.mulVec z i = 0 := by
+        (1 ≤ k → 0 ≤ U.val.mulVec z 0) ∧
+        ∀ i : Fin (m + 2), 0 < i.val → i.val ≤ k → U.val.mulVec z i = 0 := by
     intro k
     induction k with
     | zero => intro _; exact ⟨1, fun h ↦ absurd h (by omega), fun i hi hle ↦ by omega⟩
     | succ k ih =>
       intro hk
       obtain ⟨U₀, _, hU₀⟩ := ih (by omega)
-      let v : Fin (m + 2) → ℤ := U₀.1.mulVec z
+      let v : Fin (m + 2) → ℤ := U₀.val.mulVec z
       let j : Fin (m + 2) := ⟨k + 1, by omega⟩
       have hj : j ≠ 0 := by intro h; have := congrArg Fin.val h; simp [j] at this
       let M : SL(2, ℤ) := bezoutSL2 (v 0) (v j)
@@ -397,20 +404,20 @@ private lemma exists_slInt_mulVec_eq_single_zero {m : ℕ} (z : Fin (m + 2) → 
           have hne : i.val ≠ k + 1 := fun hv ↦ hij (Fin.ext hv)
           exact hU₀ i hi0 (by omega)
   obtain ⟨U, hpos, hzero⟩ := hsweep (m + 1) le_rfl
-  set d : ℤ := U.1.mulVec z 0
+  set d : ℤ := U.val.mulVec z 0
   have hd_nn : 0 ≤ d := hpos (by omega)
-  have hUz : U.1.mulVec z = Pi.single 0 d := by
+  have hUz : U.val.mulVec z = Pi.single 0 d := by
     ext i
     by_cases hi : i = 0
     · subst hi; simp [d]
     · have hi0 : 0 < i.val := Nat.pos_of_ne_zero fun hv ↦ hi (Fin.ext hv)
       simp [hi, hzero i hi0 (by have := i.isLt; omega)]
-  have hz_eq : z = U⁻¹.1.mulVec (Pi.single 0 d) := by
+  have hz_eq : z = U⁻¹.val.mulVec (Pi.single 0 d) := by
     rw [← hUz, Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
       Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec]
   have hd_dvd : ∀ i : Fin (m + 2), (d.toNat : ℤ) ∣ z i := fun i ↦ by
     rw [Int.toNat_of_nonneg hd_nn, hz_eq]
-    exact ⟨U⁻¹.1 i 0, by simp [Matrix.mulVec, dotProduct, Pi.single_apply, mul_comm]⟩
+    exact ⟨U⁻¹.val i 0, by simp [Matrix.mulVec, dotProduct, Pi.single_apply, mul_comm]⟩
   have hd_ne0 : d ≠ 0 := fun hd0 ↦
     hz0 (by rw [hz_eq, hd0, Pi.single_zero, Matrix.mulVec_zero])
   have hd_lt2 : d.toNat < 2 := by
@@ -563,14 +570,14 @@ private lemma exists_upperUnitriangular_size_reduced {d : ℕ}
     (A : Matrix (Fin d) (Fin d) ℝ) (hA : A.det ≠ 0) :
     ∃ U : SL(d, ℤ),
       (∀ k : Fin d,
-        gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.1)) k =
+        gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.val)) k =
           gramSchmidt ℝ (matrixCols A) k) ∧
       (∀ j k : Fin d, j < k →
-        |⟪gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.1)) j,
-          matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.1) k⟫_ℝ /
-          ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.1)) j‖ ^ 2| ≤
+        |⟪gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.val)) j,
+          matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.val) k⟫_ℝ /
+          ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix U.val)) j‖ ^ 2| ≤
           1 / 2) := by
-  let act (U : SL(d, ℤ)) : Matrix (Fin d) (Fin d) ℝ := A * (Int.castRingHom ℝ).mapMatrix U.1
+  let act (U : SL(d, ℤ)) : Matrix (Fin d) (Fin d) ℝ := A * (Int.castRingHom ℝ).mapMatrix U.val
   have hstep : ∀ s : ℕ, s ≤ d → ∃ U : SL(d, ℤ),
       (∀ k : Fin d, gramSchmidt ℝ (matrixCols (act U)) k = gramSchmidt ℝ (matrixCols A) k) ∧
       (∀ j k : Fin d, d - s ≤ j.val → j < k →
@@ -588,7 +595,7 @@ private lemma exists_upperUnitriangular_size_reduced {d : ℕ}
         -round (⟪gramSchmidt ℝ (matrixCols (act U₀)) r, matrixCols (act U₀) k⟫_ℝ /
           ‖gramSchmidt ℝ (matrixCols (act U₀)) r‖ ^ 2)
       let T : SL(d, ℤ) := rowShearSLInt r m
-      let TR : Matrix (Fin d) (Fin d) ℝ := (Int.castRingHom ℝ).mapMatrix T.1
+      let TR : Matrix (Fin d) (Fin d) ℝ := (Int.castRingHom ℝ).mapMatrix T.val
       have hT_diag : ∀ i : Fin d, TR i i = 1 := fun i ↦ by
         simp [TR, T, rowShearSLInt, RingHom.mapMatrix_apply]
       have hT_low : ∀ i j : Fin d, j < i → TR i j = 0 := fun i j hij ↦ by
@@ -636,14 +643,14 @@ private lemma exists_upperUnitriangular_size_reduced {d : ℕ}
 private def blockOneSLInt {m : ℕ} (γ : SL(m + 1, ℤ)) : SL(m + 2, ℤ) :=
   let M : Matrix (Fin (m + 2)) (Fin (m + 2)) ℤ := Matrix.of fun i j ↦
     Fin.cases (Fin.cases (1 : ℤ) (fun _ ↦ 0) j)
-      (fun i' ↦ Fin.cases 0 (fun j' ↦ γ.1 i' j') j) i
+      (fun i' ↦ Fin.cases 0 (fun j' ↦ γ.val i' j') j) i
   ⟨M, by
     rw [Matrix.det_succ_column_zero, Fin.sum_univ_succ,
       Finset.sum_eq_zero (fun i _ ↦ by simp [M]), add_zero]
     simp only [Fin.val_zero, pow_zero, one_mul, M, Matrix.of_apply, Fin.cases_zero]
-    have hsub : M.submatrix (0 : Fin (m + 2)).succAbove Fin.succ = γ.1 := by
+    have hsub : M.submatrix (0 : Fin (m + 2)).succAbove Fin.succ = γ.val := by
       ext i j; simp [M, Fin.succAbove_zero]
-    rw [hsub, γ.2]⟩
+    rw [hsub, γ.property]⟩
 
 private lemma exists_shortest_primitive_gl {d : ℕ} (hd : 1 ≤ d)
     (A : Matrix (Fin d) (Fin d) ℝ) (hA : A.det ≠ 0) :
@@ -672,9 +679,9 @@ private lemma exists_shortest_primitive_gl {d : ℕ} (hd : 1 ≤ d)
   let g' : SL(m + 1, ℝ) := ⟨s • (A * D), by
     rw [Matrix.det_smul, Fintype.card_fin, hdet_AD, hs_pow, inv_mul_cancel₀ hdet_pos.ne']⟩
   have hg'_mul : ∀ v : Fin (m + 1) → ℤ,
-      WithLp.toLp 2 (g'.1.mulVec fun i ↦ ((sgn i * v i : ℤ) : ℝ)) =
+      WithLp.toLp 2 (g'.val.mulVec fun i ↦ ((sgn i * v i : ℤ) : ℝ)) =
         s • WithLp.toLp 2 (A.mulVec fun i ↦ (v i : ℝ)) := fun v ↦ by
-    have hg'1 : g'.1 = s • (A * D) := rfl
+    have hg'1 : g'.val = s • (A * D) := rfl
     ext i; rw [hg'1]
     simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
       Matrix.smul_apply, Matrix.mul_apply, D, Matrix.diagonal_apply, mul_ite, mul_zero,
@@ -699,7 +706,7 @@ private lemma exists_shortest_primitive_gl {d : ℕ} (hd : 1 ≤ d)
         ‖WithLp.toLp 2 (A.mulVec fun i ↦ (w i : ℝ))‖ := by
     intro w hw0
     let w' : Fin (m + 1) → ℤ := fun i ↦ sgn i * w i
-    let u : EuclideanSpace ℝ (Fin (m + 1)) := WithLp.toLp 2 (g'.1.mulVec fun i ↦ (w' i : ℝ))
+    let u : EuclideanSpace ℝ (Fin (m + 1)) := WithLp.toLp 2 (g'.val.mulVec fun i ↦ (w' i : ℝ))
     have hu_eq : u = s • WithLp.toLp 2 (A.mulVec fun i ↦ (w i : ℝ)) := hg'_mul w
     have hle : ‖v'‖ ≤ ‖u‖ := by
       rw [hv'_eq, cosetMinkowskiSystole_mk]
@@ -730,14 +737,14 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
     ∀ A : Matrix (Fin d) (Fin d) ℝ, A.det ≠ 0 →
       ∃ γ : SL(d, ℤ),
         (∀ j k : Fin d, j < k →
-          |⟪gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.1)) j,
-            matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.1) k⟫_ℝ /
-            ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.1)) j‖ ^ 2| ≤
+          |⟪gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.val)) j,
+            matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.val) k⟫_ℝ /
+            ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.val)) j‖ ^ 2| ≤
             1 / 2) ∧
         (∀ (k : Fin d) (hk : k.val + 1 < d),
-          ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.1)) k‖ ^ 2 ≤
+          ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.val)) k‖ ^ 2 ≤
             (4 / 3 : ℝ) *
-              ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.1))
+              ‖gramSchmidt ℝ (matrixCols (A * (Int.castRingHom ℝ).mapMatrix γ.val))
                 ⟨k.val + 1, hk⟩‖ ^ 2) := by
   intro d
   induction d with
@@ -748,14 +755,14 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
     · exact ⟨1, fun j k hjk ↦ by omega, fun k hk ↦ by omega⟩
     · obtain ⟨z, hz0, hprim, hmin⟩ := exists_shortest_primitive_gl (by omega) A hA
       obtain ⟨γ₁, hγ₁⟩ := exists_slInt_mulVec_eq_single_zero z hz0 hprim
-      let A₁ := A * (Int.castRingHom ℝ).mapMatrix γ₁.1
+      let A₁ := A * (Int.castRingHom ℝ).mapMatrix γ₁.val
       have hA₁_det : A₁.det = A.det := det_mul_map_slInt A γ₁
       have hcol0 : matrixCols A₁ 0 = WithLp.toLp 2 (A.mulVec fun i ↦ (z i : ℝ)) := by
         ext i
         simp only [matrixCols_apply_ofLp, A₁, Matrix.mul_apply, RingHom.mapMatrix_apply,
           Matrix.map_apply, Int.coe_castRingHom, Matrix.mulVec, dotProduct]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [show γ₁.1 k 0 = z k by
+        rw [show γ₁.val k 0 = z k by
           simpa [Matrix.mulVec, dotProduct, Pi.single_apply] using congr_fun hγ₁ k]
       let v₀ := matrixCols A₁ 0
       have hv₀_pos : 0 < ‖v₀‖ :=
@@ -763,7 +770,7 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
       have hu₀_orth :
           Orthonormal ℝ (({0} : Set (Fin (m + 2))).domRestrict fun _ ↦ ‖v₀‖⁻¹ • v₀) := by
         rw [orthonormal_iff_ite]; intro i j
-        obtain rfl : i = j := Subtype.ext (i.2.trans j.2.symm)
+        obtain rfl : i = j := Subtype.ext (i.property.trans j.property.symm)
         simp only [Set.domRestrict_apply, inner_smul_left, inner_smul_right,
           RCLike.conj_to_real, real_inner_self_eq_norm_sq, ↓reduceIte]
         field_simp [hv₀_pos.ne']
@@ -798,8 +805,8 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
         exact hA (abs_eq_zero.mp h1.symm)
       obtain ⟨γ', _, hγ'_ratio⟩ := ih (by omega) B hB_det
       let γ₂ := blockOneSLInt γ'
-      let A₂ := A * (Int.castRingHom ℝ).mapMatrix (γ₁ * γ₂).1
-      let M₂ := M₁ * (Int.castRingHom ℝ).mapMatrix γ₂.1
+      let A₂ := A * (Int.castRingHom ℝ).mapMatrix (γ₁ * γ₂).val
+      let M₂ := M₁ * (Int.castRingHom ℝ).mapMatrix γ₂.val
       have hM₂_00 : M₂ 0 0 = ‖v₀‖ := by
         dsimp only [M₂]; rw [Matrix.mul_apply, Fin.sum_univ_succ,
           Finset.sum_eq_zero (fun i _ ↦ by simp [γ₂, blockOneSLInt]), add_zero, hM₁_00]
@@ -809,7 +816,7 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
           Finset.sum_eq_zero (fun k _ ↦ by simp [γ₂, blockOneSLInt]), add_zero, hM₁_col0 i,
           zero_mul]
       have hM₂_block : ∀ i j : Fin (m + 1),
-          (B * (Int.castRingHom ℝ).mapMatrix γ'.1) i j = M₂ i.succ j.succ := fun i j ↦ by
+          (B * (Int.castRingHom ℝ).mapMatrix γ'.val) i j = M₂ i.succ j.succ := fun i j ↦ by
         dsimp only [M₂]; symm
         rw [Matrix.mul_apply, Fin.sum_univ_succ, hM₁_col0 i, zero_mul, zero_add, Matrix.mul_apply]
         exact Finset.sum_congr rfl fun k _ ↦ by simp [B, γ₂, blockOneSLInt]
@@ -823,10 +830,10 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
       obtain ⟨U_int, hU_gs, hU_red⟩ :=
         exists_upperUnitriangular_size_reduced A₂ (by rw [det_mul_map_slInt]; exact hA)
       let γ : SL(m + 2, ℤ) := γ₁ * γ₂ * U_int
-      have hH_eq : A * (Int.castRingHom ℝ).mapMatrix γ.1 =
-          A₂ * (Int.castRingHom ℝ).mapMatrix U_int.1 := by
+      have hH_eq : A * (Int.castRingHom ℝ).mapMatrix γ.val =
+          A₂ * (Int.castRingHom ℝ).mapMatrix U_int.val := by
         simp only [γ, A₂, Matrix.SpecialLinearGroup.coe_mul, map_mul, Matrix.mul_assoc]
-      let H := A * (Int.castRingHom ℝ).mapMatrix γ.1
+      let H := A * (Int.castRingHom ℝ).mapMatrix γ.val
       have hgs_eq : ∀ k : Fin (m + 2),
           gramSchmidt ℝ (matrixCols H) k = gramSchmidt ℝ (matrixCols A₂) k := fun k ↦ by
         dsimp only [H]; rw [hH_eq, hU_gs k]
@@ -835,7 +842,7 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
           abs_of_pos hv₀_pos]
       have hnorm_succ : ∀ k : Fin (m + 1),
           ‖gramSchmidt ℝ (matrixCols H) k.succ‖ =
-            ‖gramSchmidt ℝ (matrixCols (B * (Int.castRingHom ℝ).mapMatrix γ'.1)) k‖ := fun k ↦ by
+            ‖gramSchmidt ℝ (matrixCols (B * (Int.castRingHom ℝ).mapMatrix γ'.val)) k‖ := fun k ↦ by
         rw [hgs_eq k.succ, hnorm_Q k.succ]
         exact gramSchmidt_blockUpper_norm_succ M₂ (hM₂_00.symm ▸ hv₀_pos.ne') hM₂_col0 _
           hM₂_block k
@@ -863,7 +870,7 @@ private lemma exists_slInt_hkz_reduced : ∀ d : ℕ, 1 ≤ d →
         have hpyth : ‖matrixCols H i1‖ ^ 2 = ‖w1‖ ^ 2 + μ ^ 2 * ‖w0‖ ^ 2 := by
           rw [hc1_eq, norm_add_sq_real, inner_smul_right, horth, mul_zero, mul_zero, add_zero,
             norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-        let z1 : Fin (m + 2) → ℤ := fun i ↦ γ.1 i i1
+        let z1 : Fin (m + 2) → ℤ := fun i ↦ γ.val i i1
         have hc1_lat : matrixCols H i1 = WithLp.toLp 2 (A.mulVec fun i ↦ (z1 i : ℝ)) := by
           ext i
           simp only [H, matrixCols_apply_ofLp, Matrix.mul_apply, RingHom.mapMatrix_apply,
@@ -896,16 +903,16 @@ For every $d \ge 1$ and every $g \in \mathrm{SL}(d, \mathbb{R})$, there exists
 $\gamma \in \mathrm{SL}(d, \mathbb{Z})$ such that $g \gamma \in \mathrm{standardSiegelSet}\ d$. -/
 theorem exists_mul_slInt_mem_standardSiegelSet {d : ℕ} (hd : 1 ≤ d) (g : SL(d, ℝ)) :
     ∃ γ ∈ specialLinearIntSubgroup d, g * γ ∈ standardSiegelSet d := by
-  obtain ⟨γ₀, hshear, hratio⟩ := exists_slInt_hkz_reduced d hd g.1 (by simp [g.2])
+  obtain ⟨γ₀, hshear, hratio⟩ := exists_slInt_hkz_reduced d hd g.val (by simp [g.property])
   refine ⟨Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀,
     (mem_specialLinearIntSubgroup_iff _).mpr ⟨γ₀, rfl⟩, ?_⟩
-  have hcoe : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1 =
-      g.1 * (Int.castRingHom ℝ).mapMatrix γ₀.1 := by
+  have hcoe : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val =
+      g.val * (Int.castRingHom ℝ).mapMatrix γ₀.val := by
     rw [Matrix.SpecialLinearGroup.coe_mul]; rfl
   rw [mem_standardSiegelSet_iff, hcoe]
   refine ⟨hshear, fun k hk ↦ ?_⟩
   have h43 := hratio k hk
-  nlinarith [sq_nonneg ‖gramSchmidt ℝ (matrixCols (g.1 * (Int.castRingHom ℝ).mapMatrix γ₀.1))
+  nlinarith [sq_nonneg ‖gramSchmidt ℝ (matrixCols (g.val * (Int.castRingHom ℝ).mapMatrix γ₀.val))
     ⟨k.val + 1, hk⟩‖]
 
 /-! ### 3. Borel Right Fundamental Domain Inside `standardSiegelSet d` -/
@@ -918,7 +925,8 @@ theorem exists_borel_rightFundamentalDomain_subset_standardSiegelSet {d : ℕ} (
   have _ : DiscreteTopology (specialLinearIntSubgroup d) :=
     discreteTopology_specialLinearIntSubgroup d
   have _ : Countable (specialLinearIntSubgroup d) :=
-    (specialLinearIntSubgroup d).countable_of_discreteTopology
+    (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology
+      (specialLinearIntSubgroup d))
   obtain ⟨FL, hFL_meas, hFL_uniq, -, -, -⟩ :=
     (specialLinearIntSubgroup d).exists_borel_fundamentalDomain_of_discreteTopology
   let F : Set SL(d, ℝ) := Inv.inv ⁻¹' FL

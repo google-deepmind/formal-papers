@@ -70,6 +70,9 @@ Over commutative rings `R` and `A`, each lift is `R`-linear and preserves the Li
   (ISBN 3-540-19375-8).
 * H. Matsumura, *Commutative Ring Theory*, Cambridge Studies in Advanced Mathematics 8,
   Cambridge University Press, 1987 (doi:10.1017/cbo9781139171762, ISBN 978-0-521-36764-6).
+* E. Yu. Bunkova, *Polynomial vector fields in $\mathbb{C}^\infty$ determining differentiation
+  of hyperelliptic functions of any genus*, arXiv:2512.14605 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

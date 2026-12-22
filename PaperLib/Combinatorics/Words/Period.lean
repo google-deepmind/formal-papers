@@ -37,6 +37,11 @@ length `n` whenever `4 * (w.length - n) ≤ n`.
 - `List.hasBoundedPeriod_zero_one_zero_two`, `List.not_hasBoundedPeriod_zero_one_one_two`,
   `List.fine_wilf_sharpness_witness`, `List.ncard_palindromic_factors_sharpness`:
   positive, negative, and sharpness witnesses.
+
+## References
+
+* Jeffrey Shallit, *Palindrome complexity versus factor complexity*, arXiv:2606.08127 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -679,7 +684,7 @@ lemma ncard_palindromic_factors_sharpness :
     · exact ⟨by decide, ⟨[], [0, 1], rfl⟩, by decide⟩
     · exact ⟨by decide, ⟨[0, 1], [], rfl⟩, by decide⟩
   have hfin : S.Finite := (Set.finite_range
-    (fun i : Fin (w.length + 1) ↦ (w.drop i.1).take 8)).subset fun u ⟨hlen, ⟨s, t, hst⟩, _⟩ ↦
+    (fun i : Fin (w.length + 1) ↦ (w.drop i.val).take 8)).subset fun u ⟨hlen, ⟨s, t, hst⟩, _⟩ ↦
       ⟨⟨s.length, by have := congrArg length hst; simp only [length_append] at this; omega⟩,
         by dsimp only; rw [← hst, append_assoc, drop_left, take_left' hlen]⟩
   have hge : 2 ≤ S.ncard :=

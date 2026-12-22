@@ -29,6 +29,7 @@ import PaperLib.Analysis.PDE.SchauderLayerFoundation.WeaklySingularOps
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 
 /-!
@@ -73,18 +74,6 @@ namespace PaperLib.Analysis.PDE.SchauderLayerFoundation
 open Filter InnerProductSpace MeasureTheory Metric Set Topology
 open scoped NNReal Pointwise RealInnerProductSpace
 
-private lemma isCompactOperator_smulRight_real {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (f : E →L[ℝ] ℝ) (y : E) : IsCompactOperator (f.smulRight y) := by
-  change IsCompactOperator ⇑(f.smulRight y).toLinearMap
-  rw [isCompactOperator_iff_isCompact_closure_image_closedBall _ zero_lt_one]
-  have hK : IsCompact ((fun t : ℝ ↦ t • y) '' closedBall (0 : ℝ) ‖f‖) :=
-    (isCompact_closedBall (0 : ℝ) ‖f‖).image (continuous_id.smul continuous_const)
-  refine hK.of_isClosed_subset isClosed_closure (hK.isClosed.closure_subset_iff.mpr ?_)
-  rintro w ⟨x, hx, rfl⟩
-  refine ⟨f x, ?_, rfl⟩
-  rw [mem_closedBall_zero_iff] at hx ⊢
-  exact (f.le_opNorm x).trans (by simpa using mul_le_mul_of_nonneg_left hx (norm_nonneg f))
-
 private lemma integrable_singleLayerKernel_mul_cont {n : ℕ} {α : ℝ≥0}
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hn : 3 ≤ n)
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {g : frontier Ω → ℝ}
@@ -111,17 +100,18 @@ theorem singleLayerBoundaryOp_isomorphism {n : ℕ} {α : ℝ≥0}
     ∃ Vop : TauCeti.HolderSpace α (frontier Ω) ℝ ≃L[ℝ] HolderPotential.BoundaryC1Holder α Ω,
       ∀ μ (z : frontier Ω),
         Vop μ z = HolderPotential.singleLayerBoundaryOp Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 := by
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val := by
   have hn₀ : 0 < n := by omega
   have hΩc1 := HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hΩ
   obtain ⟨vPlus, hvPlus, _⟩ := singleLayerPotential_interior_schauder hn hα₀ hα₁ hΩ
   let V₀ : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] HolderPotential.BoundaryC1Holder α Ω :=
     (HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM hΩ).comp vPlus
   have hV₀_apply : ∀ μ (z : frontier Ω), V₀ μ z = HolderPotential.singleLayerBoundaryOp Ω
-      (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 := fun μ z ↦ by
+      (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val := fun μ z ↦ by
     dsimp [V₀]
     rw [HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM_apply,
-      hvPlus μ ⟨z.1, frontier_subset_closure z.2⟩, HolderPotential.singleLayerBoundaryOp_def]
+      hvPlus μ ⟨z.val, frontier_subset_closure z.property⟩,
+      HolderPotential.singleLayerBoundaryOp_def]
   have hker : LinearMap.ker V₀.toLinearMap = ⊥ := by
     rw [LinearMap.ker_eq_bot']
     intro μ hμ
@@ -151,14 +141,14 @@ theorem singleLayerBoundaryOp_isomorphism {n : ℕ} {α : ℝ≥0}
     refine ⟨ν, HolderPotential.BoundaryC1Holder.ext fun z ↦ ?_⟩
     change V₀ ν z = φ z
     rw [hV₀_apply ν z, HolderPotential.singleLayerBoundaryOp_def]
-    have hGR_int := (green_representation_ckHolder hn hα₀ hα₁ hΩ uPlus z.1).2.1 z.2
+    have hGR_int := (green_representation_ckHolder hn hα₀ hα₁ hΩ uPlus z.val).2.1 z.property
     have hGR_ext := (green_representation_exterior_domain hn hα₀ hα₁ hΩ hR hcl uExt uShell
-      hu_harm hu_inf hu_eq z.1).2.1 z.2
+      hu_harm hu_inf hu_eq z.val).2.1 z.property
     have hdl_congr : HolderPotential.doubleLayerPotential hn₀ Ω
         (HolderPotential.extFrontierFun Ω fun w ↦
-          HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM hΩ uPlus w) z.1 =
+          HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM hΩ uPlus w) z.val =
         HolderPotential.doubleLayerPotential hn₀ Ω (HolderPotential.extFrontierFun Ω fun w ↦
-          uShell ⟨w.1, frontier_subset_closure_sdiff_closure hΩ hcl w.2⟩) z.1 := by
+          uShell ⟨w.val, frontier_subset_closure_sdiff_closure hΩ hcl w.property⟩) z.val := by
       rw [HolderPotential.doubleLayerPotential_def, HolderPotential.doubleLayerPotential_def]
       congr 1
       refine integral_congr_ae ?_
@@ -168,28 +158,28 @@ theorem singleLayerBoundaryOp_isomorphism {n : ℕ} {α : ℝ≥0}
       rw [HolderPotential.extFrontierFun_of_mem _ hy, HolderPotential.extFrontierFun_of_mem _ hy,
         huPlus, hu_bdry ⟨y, hy⟩]
     have hsl_congr : HolderPotential.singleLayerPotential Ω
-        (HolderPotential.extFrontierFun Ω fun w ↦ ν w) z.1 =
+        (HolderPotential.extFrontierFun Ω fun w ↦ ν w) z.val =
         HolderPotential.singleLayerPotential Ω (HolderPotential.extFrontierFun Ω fun w ↦
-          uShell.gradHolder ⟨w.1, frontier_subset_closure_sdiff_closure hΩ hcl w.2⟩
-            (TauCeti.PDE.c1OutwardNormal hn₀ Ω w.1)) z.1 -
+          uShell.gradHolder ⟨w.val, frontier_subset_closure_sdiff_closure hΩ hcl w.property⟩
+            (TauCeti.PDE.c1OutwardNormal hn₀ Ω w.val)) z.val -
         HolderPotential.singleLayerPotential Ω (HolderPotential.extFrontierFun Ω fun w ↦
-          HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ uPlus w) z.1 := by
-      have hint1 : Integrable (fun y ↦ HolderPotential.laplaceFundamentalSolution n (z.1 - y) *
+          HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ uPlus w) z.val := by
+      have hint1 : Integrable (fun y ↦ HolderPotential.laplaceFundamentalSolution n (z.val - y) *
           HolderPotential.extFrontierFun Ω (fun w ↦
-            uShell.gradHolder ⟨w.1, frontier_subset_closure_sdiff_closure hΩ hcl w.2⟩
-              (TauCeti.PDE.c1OutwardNormal hn₀ Ω w.1)) y)
+            uShell.gradHolder ⟨w.val, frontier_subset_closure_sdiff_closure hΩ hcl w.property⟩
+              (TauCeti.PDE.c1OutwardNormal hn₀ Ω w.val)) y)
           (TauCeti.PDE.euclideanSurfaceMeasure Ω) :=
         integrable_singleLayerKernel_mul_cont hn hΩ
-          ((uShell.gradHolder.continuous.comp (Continuous.subtype_mk continuous_subtype_val
-            fun w ↦ frontier_subset_closure_sdiff_closure hΩ hcl w.2)).clm_apply
+          ((uShell.gradHolder.continuous.comp (Continuous.subtype_mk continuous_subtypeVal
+            fun w ↦ frontier_subset_closure_sdiff_closure hΩ hcl w.property)).clm_apply
             (continuousOn_iff_continuous_domRestrict.mp
-              (TauCeti.PDE.continuousOn_c1OutwardNormal hΩc1))) z.1
-      have hint2 : Integrable (fun y ↦ HolderPotential.laplaceFundamentalSolution n (z.1 - y) *
+              (TauCeti.PDE.continuousOn_c1OutwardNormal hΩc1))) z.val
+      have hint2 : Integrable (fun y ↦ HolderPotential.laplaceFundamentalSolution n (z.val - y) *
           HolderPotential.extFrontierFun Ω (fun w ↦
             HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ uPlus w) y)
           (TauCeti.PDE.euclideanSurfaceMeasure Ω) :=
         integrable_singleLayerKernel_mul_cont hn hΩ
-          (HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ uPlus).continuous z.1
+          (HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ uPlus).continuous z.val
       rw [HolderPotential.singleLayerPotential_def, HolderPotential.singleLayerPotential_def,
         HolderPotential.singleLayerPotential_def, ← integral_sub hint1 hint2]
       refine integral_congr_ae ?_
@@ -205,9 +195,9 @@ theorem singleLayerBoundaryOp_isomorphism {n : ℕ} {α : ℝ≥0}
         HolderPotential.c1OutwardNormal_sdiff_closure_inner hBRc1 hΩc1 hcl hy,
         ContinuousLinearMap.map_neg]
       ring
-    have hu_p_val : uPlus ⟨z.1, frontier_subset_closure z.2⟩ = φ z := by
+    have hu_p_val : uPlus ⟨z.val, frontier_subset_closure z.property⟩ = φ z := by
       rw [← HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM_apply hΩ uPlus z, huPlus]
-    have hu_s_val : uShell ⟨z.1, frontier_subset_closure_sdiff_closure hΩ hcl z.2⟩ = φ z :=
+    have hu_s_val : uShell ⟨z.val, frontier_subset_closure_sdiff_closure hΩ hcl z.property⟩ = φ z :=
       hu_bdry z
     rw [hu_p_val] at hGR_int; rw [hu_s_val] at hGR_ext
     rw [hsl_congr]; linarith
@@ -230,10 +220,10 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
       (∀ μ (z : frontier Ω), Wstar μ z =
         HolderPotential.doubleLayerAdjointBoundaryOp
           (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1) ∧
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val) ∧
       (∀ z : frontier Ω,
         HolderPotential.singleLayerBoundaryOp Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ_eq w) z.1 = 1) ∧
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ_eq w) z.val = 1) ∧
       (∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ μ_eq w) x
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) < 0) ∧
       (LinearMap.ker (((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ
@@ -263,7 +253,7 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
     Vop.symm (HolderPotential.BoundaryC1Holder.constCLM 1)
   have hμ_eq_V : ∀ z : frontier Ω,
       HolderPotential.singleLayerBoundaryOp Ω
-        (HolderPotential.extFrontierFun Ω fun w ↦ μ_eq w) z.1 = 1 := fun z ↦ by
+        (HolderPotential.extFrontierFun Ω fun w ↦ μ_eq w) z.val = 1 := fun z ↦ by
     rw [← hVop μ_eq z]
     have h1 := congrArg (fun f : HolderPotential.BoundaryC1Holder α Ω ↦ f z)
       (Vop.apply_symm_apply (HolderPotential.BoundaryC1Holder.constCLM 1))
@@ -288,7 +278,7 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
       ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ g w) x
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := fun g ↦
     HolderPotential.holderBoundaryIntegralCLM_eq_integral_of_eqOn hfin g fun z ↦
-      HolderPotential.extFrontierFun_of_mem _ z.2
+      HolderPotential.extFrontierFun_of_mem _ z.property
   have hL_T_zero : ∀ μ : TauCeti.HolderSpace α (frontier Ω) ℝ, L (T μ) = 0 := fun μ ↦ by
     rw [hL_apply]
     have h0 := integral_normalDeriv_eq_zero_of_harmonic hΩ (vPlus μ)
@@ -309,7 +299,7 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
     apply HolderPotential.boundaryTraceCLM_injective hΩ
     apply HolderPotential.BoundaryC1Holder.ext; intro z
     rw [HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM_apply,
-      hvPlus μ_eq ⟨z.1, frontier_subset_closure z.2⟩,
+      hvPlus μ_eq ⟨z.val, frontier_subset_closure z.property⟩,
       HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM_apply,
       HolderPotential.HarmonicClosureC1Holder.constCLM_apply,
       ← HolderPotential.singleLayerBoundaryOp_def]
@@ -331,8 +321,8 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
       (vMinusShell μ_eq) hu_harm hu_inf (hvMinus μ_eq)
     have hnd_sh : ∀ w : frontier Ω,
         HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩsh (vMinusShell μ_eq)
-          ⟨w.1, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
-            Set.mem_union_right _ w.2⟩ = -μ_eq w := fun w ↦ by
+          ⟨w.val, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
+            Set.mem_union_right _ w.property⟩ = -μ_eq w := fun w ↦ by
       rw [singleLayerPotential_normalDeriv_shell_jump hn hα₀ hα₁ hΩ hR hcl hΩsh vMinusShell
         hvMinus μ_eq w]
       have hTw := congrArg (fun f : TauCeti.HolderSpace α (frontier Ω) ℝ ↦ f w) hT_μeq
@@ -343,11 +333,11 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
         hWstar] at hTw
       linarith
     have h_surf_eq : ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦
-          vMinusShell μ_eq ⟨w.1, frontier_subset_closure_sdiff_closure hΩ hcl w.2⟩) x *
+          vMinusShell μ_eq ⟨w.val, frontier_subset_closure_sdiff_closure hΩ hcl w.property⟩) x *
           HolderPotential.extFrontierFun Ω (fun w ↦
             HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩsh (vMinusShell μ_eq)
-              ⟨w.1, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
-                Set.mem_union_right _ w.2⟩) x
+              ⟨w.val, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
+                Set.mem_union_right _ w.property⟩) x
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) =
         -∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ μ_eq w) x
           ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := by
@@ -416,7 +406,8 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
         rw [map_smul]
         apply HolderPotential.BoundaryC1Holder.ext; intro z
         rw [hVop μ z, HolderPotential.singleLayerBoundaryOp_def,
-          ← hvPlus μ ⟨z.1, frontier_subset_closure z.2⟩, hc ⟨z.1, frontier_subset_closure z.2⟩,
+          ← hvPlus μ ⟨z.val, frontier_subset_closure z.property⟩,
+          hc ⟨z.val, frontier_subset_closure z.property⟩,
           HolderPotential.BoundaryC1Holder.smul_apply, hVop μ_eq z, hμ_eq_V z, smul_eq_mul, mul_one]
       rw [Submodule.mem_span_singleton]
       exact ⟨c, (Vop.injective hV_eq).symm⟩
@@ -456,7 +447,10 @@ theorem adjointDoubleLayer_halfSub_kernel_range {n : ℕ} {α : ℝ≥0}
       -(Wstar - L.smulRight g₀)
     have hWpert_comp : IsCompactOperator Wpert := by
       have hW_c := isCompactOperator_adjointDoubleLayerCLM hn hα₀ hα₁ hΩ Wstar hWstar
-      exact (hW_c.sub (isCompactOperator_smulRight_real L g₀)).neg
+      have hL_c : IsCompactOperator (L.smulRight g₀) :=
+        (isCompactOperator_of_locallyCompactSpace_dom L).continuous_comp
+          (continuous_id.smul continuous_const)
+      exact (hW_c.sub hL_c).neg
     let S : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
         TauCeti.HolderSpace α (frontier Ω) ℝ :=
       T + L.smulRight g₀
@@ -560,11 +554,12 @@ example :
   let φ₀ : EuclideanSpace ℝ (Fin 3) → ℝ := fun x ↦ x 0
   have hφ₀_cd : ContDiffOn ℝ 1 φ₀ univ :=
     (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) 0).contDiff.contDiffOn
-  obtain ⟨_, hCφ⟩ := holderOnWith_of_contDiffOn hα₁.le isOpen_univ
-    (HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hB).isCompact_frontier
-    (subset_univ _) hφ₀_cd
-  obtain ⟨h₀, hh₀⟩ := holderSpace_of_holderOnWith
-    (HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hB).isCompact_frontier hα₀ φ₀ hCφ
+  have hK_fr := (HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hB).isCompact_frontier
+  obtain ⟨_, hCφ⟩ := hφ₀_cd.exists_holderOnWith_of_isOpen isOpen_univ
+    (NNReal.coe_le_coe.mp hα₁.le) hK_fr (subset_univ _)
+  let h₀ := TauCeti.HolderSpace.ofHolderOnWith (NNReal.coe_pos.mp hα₀) hK_fr.isBounded hCφ
+  have hh₀ : ∀ z : frontier B, h₀ z = φ₀ z.val :=
+    TauCeti.HolderSpace.ofHolderOnWith_apply (NNReal.coe_pos.mp hα₀) hK_fr.isBounded hCφ
   have hh₀_ne : h₀ ≠ 0 := fun h ↦ by
     have := congrArg (fun f : TauCeti.HolderSpace α (frontier B) ℝ ↦ f ⟨e₀, he₀_fr⟩) h
     rw [hh₀ ⟨e₀, he₀_fr⟩, TauCeti.HolderSpace.zero_apply] at this

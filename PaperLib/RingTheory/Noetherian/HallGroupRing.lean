@@ -79,6 +79,11 @@ characterization of Noetherian solvable and virtually solvable groups:
   `MonoidAlgebra.not_isNoetherianRing_rat_multiplicative_rat`,
   `Group.not_wellFoundedGT_subgroup_freeGroup_fin_two`,
   `MonoidAlgebra.not_isNoetherianRing_rat_freeGroup_fin_two`.
+
+## References
+
+* Tullio Ceccherini-Silberstein, Michel Coornaert, Xuan Kien Phung, *On linear shifts of finite
+  type and their endomorphisms*, arXiv:2011.14191 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -110,9 +115,9 @@ private lemma invOpFun_single (g : G) (r : R) :
   classical
   ext h
   rw [coeff_invOpFun, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-  by_cases hg : g = h⁻¹
+  by_cases hg : h⁻¹ = g
   · subst hg; simp
-  · have hne : g⁻¹ ≠ h := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
+  · have hne : h ≠ g⁻¹ := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
     simp [hg, hne]
 
 private lemma invOpInvFun_single (g : G) (r : Rᵐᵒᵖ) :
@@ -120,9 +125,9 @@ private lemma invOpInvFun_single (g : G) (r : Rᵐᵒᵖ) :
   classical
   ext h
   rw [coeff_invOpInvFun, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-  by_cases hg : g = h⁻¹
+  by_cases hg : h⁻¹ = g
   · subst hg; simp
-  · have hne : g⁻¹ ≠ h := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
+  · have hne : h ≠ g⁻¹ := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
     simp [hg, hne]
 
 private lemma invOpFun_zero : invOpFun (0 : MonoidAlgebra R G) = 0 := by
@@ -243,9 +248,9 @@ private lemma invAlgFun_single (g : G) (r : R) :
   classical
   ext h
   rw [coeff_invAlgFun, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-  by_cases hg : g = h⁻¹
+  by_cases hg : h⁻¹ = g
   · subst hg; simp
-  · have hne : g⁻¹ ≠ h := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
+  · have hne : h ≠ g⁻¹ := fun heq ↦ hg (by simpa using congrArg Inv.inv heq)
     simp [hg, hne]
 
 private lemma invAlgFun_zero : invAlgFun (0 : MonoidAlgebra R G) = 0 := by
@@ -292,9 +297,10 @@ noncomputable def invOpAlgEquiv : MonoidAlgebra R G ≃ₐ[R] (MonoidAlgebra R G
     rw [invAlgFun_mul, MulOpposite.op_mul]
   map_add' x y := by
     rw [invAlgFun_add, MulOpposite.op_add]
-  commutes' r := by
-    change MulOpposite.op (invAlgFun (single 1 r)) = MulOpposite.op (single 1 r)
-    rw [invAlgFun_single, inv_one]
+  map_smul' r x := by
+    refine MulOpposite.unop_injective ?_
+    ext g
+    simp [coeff_invAlgFun]
 
 @[simp, grind =]
 theorem invOpAlgEquiv_single (g : G) (r : R) :
@@ -370,8 +376,8 @@ theorem isNoetherianRing_of_normal_isCyclic_quotient (N : Subgroup G) [N.Normal]
   have hs_sum : s = ∑ g ∈ s.coeff.support, single g (s.coeff g) := by
     ext g
     rw [coeff_sum]
-    simp only [coeff_single, Finset.sum_apply', Finsupp.single_apply]
-    rw [Finset.sum_ite_eq']
+    simp only [coeff_single, sum_apply, Finsupp.single_apply]
+    rw [Finset.sum_ite_eq]
     by_cases hg : g ∈ s.coeff.support
     · simp [hg]
     · simp [hg, Finsupp.notMem_support_iff.mp hg]
@@ -653,7 +659,7 @@ theorem isPolycyclic_iff_wellFoundedGT_of_isSolvable [Group.IsSolvable G] :
               rw [commutatorElement_def]
               group
             rw [hcomm]
-            exact Subgroup.commutator_mem_commutator (H.inv_mem y.2) (H.inv_mem x.2) }
+            exact Subgroup.commutator_mem_commutator (H.inv_mem y.property) (H.inv_mem x.property) }
       have : Group.FG (↥H ⧸ K) :=
         Group.fg_of_surjective (QuotientGroup.mk'_surjective K)
       have : Group.IsPolycyclic (↥H ⧸ K) := Group.IsPolycyclic.of_commGroup_fg

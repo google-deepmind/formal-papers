@@ -32,6 +32,11 @@ discrete ring-ideal order equivalences, and a proper nontrivial hyperideal on `N
 - `DiscreteHyper.leftHyperidealOrderIso`, `DiscreteHyper.hyperidealOrderIso`,
   `exists_multivalued_proper_nontrivial_hyperideal`: discrete ideal equivalences and multivalued
   nontrivial proper hyperideal witness.
+
+## References
+
+* Bijan Davvaz, Amartya Goswami, Karin-Therese Howell, *Primitive hyperideals and hyperstructure
+  spaces of hyperrings*, arXiv:2212.14770 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ def ofSub (S : Set H) (hne : S.Nonempty)
 instance instZeroSubtype (N : AddSubhypergroup H) : Zero N := ⟨⟨0, N.zero_mem⟩⟩
 
 /-- Negation `x ↦ ⟨-x, N.neg_mem x.2⟩` on `↥N`. -/
-instance instNegSubtype (N : AddSubhypergroup H) : Neg N := ⟨fun x ↦ ⟨-x.1, N.neg_mem x.2⟩⟩
+instance instNegSubtype (N : AddSubhypergroup H) : Neg N := ⟨fun x ↦ ⟨-x.val, N.neg_mem x.property⟩⟩
 
 /-- Restricted binary hyperaddition on `↥N`. -/
 instance instHyperAddSubtype (N : AddSubhypergroup H) : HyperAdd N :=
@@ -135,7 +140,7 @@ instance instHyperAddSubtype (N : AddSubhypergroup H) : HyperAdd N :=
 
 @[simp] theorem coe_zero (N : AddSubhypergroup H) : ((0 : N) : H) = 0 := rfl
 
-@[simp] theorem coe_neg (N : AddSubhypergroup H) (x : N) : ((-x : N) : H) = -x.1 := rfl
+@[simp] theorem coe_neg (N : AddSubhypergroup H) (x : N) : ((-x : N) : H) = -x.val := rfl
 
 @[simp, grind =] theorem mem_hadd_subtype_iff {x y z : N} :
     z ∈ HyperAdd.hadd x y ↔ (z : H) ∈ HyperAdd.hadd (x : H) (y : H) := Iff.rfl
@@ -143,18 +148,19 @@ instance instHyperAddSubtype (N : AddSubhypergroup H) : HyperAdd N :=
 /-- Every `N : AddSubhypergroup H` inherits an `AddCanonicalHypergroup` structure on `↥N`. -/
 instance instAddCanonicalHypergroup (N : AddSubhypergroup H) : AddCanonicalHypergroup N where
   hadd_nonempty x y := let ⟨w, hw⟩ := Polygroup.hadd_nonempty (x : H) (y : H)
-    ⟨⟨w, N.hadd_subset x.2 y.2 hw⟩, hw⟩
+    ⟨⟨w, N.hadd_subset x.property y.property hw⟩, hw⟩
   hadd_assoc a b c := by
     ext z; simp only [mem_haddRight_iff, mem_haddLeft_iff, mem_hadd_subtype_iff]
-    have hL : (∃ u : N, (u : H) ∈ HyperAdd.hadd a.1 b.1 ∧ z.1 ∈ HyperAdd.hadd u.1 c.1) ↔
-        z.1 ∈ haddRight (HyperAdd.hadd a.1 b.1) c.1 :=
-      ⟨fun ⟨u, hu, hz⟩ ↦ mem_haddRight_iff.mpr ⟨u.1, hu, hz⟩, fun h ↦
-        let ⟨u, hu, hz⟩ := mem_haddRight_iff.mp h; ⟨⟨u, N.hadd_subset a.2 b.2 hu⟩, hu, hz⟩⟩
-    have hR : (∃ v : N, (v : H) ∈ HyperAdd.hadd b.1 c.1 ∧ z.1 ∈ HyperAdd.hadd a.1 v.1) ↔
-        z.1 ∈ haddLeft a.1 (HyperAdd.hadd b.1 c.1) :=
-      ⟨fun ⟨v, hv, hz⟩ ↦ mem_haddLeft_iff.mpr ⟨v.1, hv, hz⟩, fun h ↦
+    have hL : (∃ u : N, (u : H) ∈ HyperAdd.hadd a.val b.val ∧ z.val ∈ HyperAdd.hadd u.val c.val) ↔
+        z.val ∈ haddRight (HyperAdd.hadd a.val b.val) c.val :=
+      ⟨fun ⟨u, hu, hz⟩ ↦ mem_haddRight_iff.mpr ⟨u.val, hu, hz⟩, fun h ↦
+        let ⟨u, hu, hz⟩ :=
+            mem_haddRight_iff.mp h; ⟨⟨u, N.hadd_subset a.property b.property hu⟩, hu, hz⟩⟩
+    have hR : (∃ v : N, (v : H) ∈ HyperAdd.hadd b.val c.val ∧ z.val ∈ HyperAdd.hadd a.val v.val) ↔
+        z.val ∈ haddLeft a.val (HyperAdd.hadd b.val c.val) :=
+      ⟨fun ⟨v, hv, hz⟩ ↦ mem_haddLeft_iff.mpr ⟨v.val, hv, hz⟩, fun h ↦
         let ⟨v, hv, hz⟩ := mem_haddLeft_iff.mp h
-        ⟨⟨v, N.hadd_subset b.2 c.2 hv⟩, hv, hz⟩⟩
+        ⟨⟨v, N.hadd_subset b.property c.property hv⟩, hv, hz⟩⟩
     rw [hL, hR, Polygroup.hadd_assoc]
   zero_hadd x := by ext z; simp only [mem_hadd_subtype_iff, coe_zero, Polygroup.zero_hadd,
     Set.mem_singleton_iff, Subtype.ext_iff]
@@ -522,34 +528,34 @@ instance instHyperAddSubtype (S : KrasnerSubhyperring R) : HyperAdd S :=
 
 /-- Multiplication on `↥S` for `S : KrasnerSubhyperring R`. -/
 instance instMulSubtype (S : KrasnerSubhyperring R) : Mul S :=
-  ⟨fun a b ↦ ⟨a.1 * b.1, S.mul_mem a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val * b.val, S.mul_mem a.property b.property⟩⟩
 
-@[simp] theorem coe_mul (S : KrasnerSubhyperring R) (a b : S) : ((a * b : S) : R) = a.1 * b.1 :=
+@[simp] theorem coe_mul (S : KrasnerSubhyperring R) (a b : S) : ((a * b : S) : R) = a.val * b.val :=
   rfl
 
 /-- Induced `NonUnitalKrasnerHyperring` structure on `↥S` for `S : KrasnerSubhyperring R`. -/
 instance instNonUnitalKrasnerHyperring (S : KrasnerSubhyperring R) :
     NonUnitalKrasnerHyperring S where
   __ := (inferInstance : AddCanonicalHypergroup S.toAddSubhypergroup)
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  zero_mul a := Subtype.ext (zero_mul a.1)
-  mul_zero a := Subtype.ext (mul_zero a.1)
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  zero_mul a := Subtype.ext (zero_mul a.val)
+  mul_zero a := Subtype.ext (mul_zero a.val)
   mul_hadd x y z := by
     ext w; simp only [Set.mem_image]
     have h := NonUnitalKrasnerHyperring.mul_hadd (x : R) y z
-    change (∃ v : S, v.1 ∈ HyperAdd.hadd y.1 z.1 ∧ ⟨x.1 * v.1, _⟩ = w) ↔
-      w.1 ∈ HyperAdd.hadd (x.1 * y.1) (x.1 * z.1)
+    change (∃ v : S, v.val ∈ HyperAdd.hadd y.val z.val ∧ ⟨x.val * v.val, _⟩ = w) ↔
+      w.val ∈ HyperAdd.hadd (x.val * y.val) (x.val * z.val)
     rw [← h, Set.mem_image]
-    exact ⟨fun ⟨v, hv, hvw⟩ ↦ ⟨v.1, hv, congrArg Subtype.val hvw⟩,
-      fun ⟨u, hu, huw⟩ ↦ ⟨⟨u, S.hadd_subset y.2 z.2 hu⟩, hu, Subtype.ext huw⟩⟩
+    exact ⟨fun ⟨v, hv, hvw⟩ ↦ ⟨v.val, hv, congrArg Subtype.val hvw⟩,
+      fun ⟨u, hu, huw⟩ ↦ ⟨⟨u, S.hadd_subset y.property z.property hu⟩, hu, Subtype.ext huw⟩⟩
   hadd_mul x y z := by
     ext w; simp only [Set.mem_image]
     have h := NonUnitalKrasnerHyperring.hadd_mul (x : R) y z
-    change (∃ v : S, v.1 ∈ HyperAdd.hadd x.1 y.1 ∧ ⟨v.1 * z.1, _⟩ = w) ↔
-      w.1 ∈ HyperAdd.hadd (x.1 * z.1) (y.1 * z.1)
+    change (∃ v : S, v.val ∈ HyperAdd.hadd x.val y.val ∧ ⟨v.val * z.val, _⟩ = w) ↔
+      w.val ∈ HyperAdd.hadd (x.val * z.val) (y.val * z.val)
     rw [← h, Set.mem_image]
-    exact ⟨fun ⟨v, hv, hvw⟩ ↦ ⟨v.1, hv, congrArg Subtype.val hvw⟩,
-      fun ⟨u, hu, huw⟩ ↦ ⟨⟨u, S.hadd_subset x.2 y.2 hu⟩, hu, Subtype.ext huw⟩⟩
+    exact ⟨fun ⟨v, hv, hvw⟩ ↦ ⟨v.val, hv, congrArg Subtype.val hvw⟩,
+      fun ⟨u, hu, huw⟩ ↦ ⟨⟨u, S.hadd_subset x.property y.property hu⟩, hu, Subtype.ext huw⟩⟩
 end KrasnerSubhyperring
 
 /-! ### Section 3: `LeftHyperideal`, `RightHyperideal`, and `Hyperideal` -/

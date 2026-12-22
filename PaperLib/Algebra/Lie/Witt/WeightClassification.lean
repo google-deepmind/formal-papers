@@ -37,6 +37,8 @@ $\mu \in K^n$ of $\mathfrak{gl}_n(K)$.
   $d$-dimensional torus*, J. Algebra **182** (1996), 401–421, Theorem 2.9.
 * S. Eswara Rao, *Partial classification of modules for Lie-algebra of diffeomorphisms of
   $d$-dimensional torus*, J. Math. Phys. **45** (2004), 3322–3333.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -174,8 +176,9 @@ private theorem wittSemiDirectBasisDeriv_ad_weight
     ⁅(x : wittSemiDirect K n), wittSemiDirectBasisDeriv (K := K) i r⁆ =
       (wittCartanWeight K n (fun j ↦ (r j : K)) x - wittCartanWeight K n 0 x) •
         wittSemiDirectBasisDeriv (K := K) i r := by
-  obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.2⟩ := Subtype.ext hcw.symm
+  obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.property⟩ :=
+    Subtype.ext hcw.symm
   have hz : ⁅wittMonomial (K := K) (0 : Fin n → ℤ),
       wittSemiDirectBasisDeriv (K := K) i r⁆ = 0 := by
     rw [← lie_skew, lie_wittSemiDirectBasisDeriv_wittMonomial, Pi.zero_apply, Int.cast_zero,
@@ -213,8 +216,8 @@ private theorem wittSemiDirectDeriv_lie_mem_weightSpace'
           ⇑(wittCartanWeight K n α)) =
         ⇑(wittCartanWeight K n (α + fun j ↦ (r j : K))) := by
       ext x
-      obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-      have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.2⟩ :=
+      obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+      have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.property⟩ :=
         Subtype.ext hcw.symm
       simp only [hx, Pi.add_apply, LinearMap.sub_apply, wittCartanWeight_apply_mk, dotProduct_zero,
         add_zero, dotProduct_add]
@@ -300,13 +303,13 @@ theorem exists_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField
         exact (augQuotEquivWeightSpace α hdir).apply_symm_apply (e w)
       let x : augIdealDerivSubalgebra K n 1 le_rfl :=
         ⟨wittDeriv u r - wittDeriv u 0, wittDeriv_sub_mem_augIdealDerivSubalgebra u r⟩
-      have hsplit_D : wittSemiDirectDeriv u r = wittSemiDirectDeriv u 0 + wittInr x.1 := by
+      have hsplit_D : wittSemiDirectDeriv u r = wittSemiDirectDeriv u 0 + wittInr x.val := by
         rw [wittSemiDirectDeriv_def, wittSemiDirectDeriv_def, ← wittInr_add, add_sub_cancel]
       have hD0 : ⁅wittSemiDirectDeriv u 0, (v₀ : V)⁆ = (u ⬝ᵥ α) • (v₀ : V) := by
         have hmem_H : (0 : K) • wittMonomial 0 + wittSemiDirectDeriv u 0 ∈
             wittSemiDirectCartan K n :=
           mem_wittSemiDirectCartan_iff.mpr ⟨0, u, rfl⟩
-        have hwt := (LieModule.mem_weightSpace (wittCartanWeight K n α) (v₀ : V)).mp v₀.2
+        have hwt := (LieModule.mem_weightSpace (wittCartanWeight K n α) (v₀ : V)).mp v₀.property
           ⟨(0 : K) • wittMonomial 0 + wittSemiDirectDeriv u 0, hmem_H⟩
         rw [wittCartanWeight_apply_mk] at hwt
         change ⁅(0 : K) • wittMonomial 0 + wittSemiDirectDeriv u 0, (v₀ : V)⁆ =
@@ -328,7 +331,8 @@ theorem exists_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField
           (u i * (r j : K)) • e.toLieModuleHom ⁅Matrix.single j i (1 : K), w⁆
         rw [e.map_lie]
       set w_r : LieModule.weightSpace V (wittCartanWeight K n (α + fun j ↦ (r j : K))) :=
-        ⟨⁅wittSemiDirectDeriv u r, (v₀ : V)⁆, wittSemiDirectDeriv_lie_mem_weightSpace' v₀.2 u r⟩
+        ⟨⁅wittSemiDirectDeriv u r, (v₀ : V)⁆,
+          wittSemiDirectDeriv_lie_mem_weightSpace' v₀.property u r⟩
       set u_r : LieModule.weightSpace V (wittCartanWeight K n α) :=
         (wittWeightSpaceEquiv (V := V) α r).symm w_r
       have hu_r_shift : ⁅wittMonomial (K := K) r, (u_r : V)⁆ = (w_r : V) := by
@@ -519,8 +523,9 @@ private theorem wittMonomial_ad_weight
     ⁅(x : wittSemiDirect K n), wittMonomial (K := K) r⁆ =
       (wittCartanWeight K n (fun j ↦ (r j : K)) x - wittCartanWeight K n 0 x) •
         wittMonomial (K := K) r := by
-  obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.2⟩ := Subtype.ext hcw.symm
+  obtain ⟨c, w, hcw⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv w 0, hcw ▸ x.property⟩ :=
+    Subtype.ext hcw.symm
   have hz : ⁅wittMonomial (K := K) (0 : Fin n → ℤ), wittMonomial (K := K) r⁆ = 0 := by
     rw [wittMonomial_def, wittMonomial_def, lie_wittInl]
   rw [hx, wittCartanWeight_apply_mk, wittCartanWeight_apply_mk, dotProduct_zero, add_zero,
@@ -654,26 +659,26 @@ private theorem iSupIndep_weightSpace_wittSemiDirectCartan :
   intro v hvlam hvrest
   have hrest_eq : (⨆ (μ : Module.Dual K (wittSemiDirectCartan K n)) (_ : μ ≠ lam), W μ) =
       ⨆ (S : {S : Finset (Module.Dual K (wittSemiDirectCartan K n)) // lam ∉ S}),
-        ⨆ μ ∈ S.1, W μ := by
+        ⨆ μ ∈ S.val, W μ := by
     apply le_antisymm
     · refine iSup₂_le fun μ hμ ↦ ?_
       refine le_iSup_of_le ⟨{μ}, by simp [Ne.symm hμ]⟩ ?_
       exact le_iSup₂_of_le μ (by simp) le_rfl
     · refine iSup_le fun S ↦ iSup₂_le fun μ hμS ↦ ?_
-      exact le_iSup₂_of_le μ (fun h ↦ S.2 (h ▸ hμS)) le_rfl
+      exact le_iSup₂_of_le μ (fun h ↦ S.property (h ▸ hμS)) le_rfl
   rw [hrest_eq] at hvrest
   have hdir_fin : Directed (· ≤ ·)
       (fun S : {S : Finset (Module.Dual K (wittSemiDirectCartan K n)) // lam ∉ S} ↦
-        ⨆ μ ∈ S.1, W μ) := by
+        ⨆ μ ∈ S.val, W μ) := by
     classical
     intro S₁ S₂
-    refine ⟨⟨S₁.1 ∪ S₂.1, by simp [S₁.2, S₂.2]⟩, ?_, ?_⟩
+    refine ⟨⟨S₁.val ∪ S₂.val, by simp [S₁.property, S₂.property]⟩, ?_, ?_⟩
     · exact iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ (Finset.mem_union_left _ hμ) le_rfl
     · exact iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ (Finset.mem_union_right _ hμ) le_rfl
   have : Nonempty {S : Finset (Module.Dual K (wittSemiDirectCartan K n)) // lam ∉ S} :=
     ⟨⟨∅, Finset.notMem_empty lam⟩⟩
   obtain ⟨S, hvS⟩ := (Submodule.mem_iSup_of_directed _ hdir_fin).mp hvrest
-  exact hfin S.1 lam S.2 v hvlam hvS
+  exact hfin S.val lam S.property v hvlam hvS
 
 omit [CharZero K] [IsAlgClosed K]
   [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
@@ -697,7 +702,7 @@ private theorem wittSemiDirect_weightSpace_isInternal
         | add w₁ w₂ _ _ hw₁ hw₂ => rw [lie_add]; exact Submodule.add_mem _ hw₁ hw₂ }
   obtain ⟨χ, hχ⟩ := hwt
   obtain ⟨w₀, hw₀⟩ := exists_ne (0 : LieModule.weightSpace V χ)
-  have hw₀N : (w₀ : V) ∈ N := Submodule.mem_iSup_of_mem χ w₀.2
+  have hw₀N : (w₀ : V) ∈ N := Submodule.mem_iSup_of_mem χ w₀.property
   have hN_top : N = ⊤ := (IsSimpleOrder.eq_bot_or_eq_top N).resolve_left fun hbot ↦
     Subtype.coe_ne_coe.mpr hw₀ (by rw [hbot] at hw₀N; exact hw₀N)
   have htop : ⨆ lam, W lam = ⊤ := congrArg LieSubmodule.toSubmodule hN_top
@@ -979,7 +984,7 @@ private theorem augQuotEquivOfLieModuleEquiv_lie
     have h2 := lie_mk_augQuotient (K := K) (n := n) (V := V₂) x (e v)
     dsimp only at h1 h2 ⊢
     rw [h1]
-    change (Submodule.Quotient.mk (e.toLieModuleHom ⁅wittInr x.1, v⁆) : AugQuotient K n V₂) = _
+    change (Submodule.Quotient.mk (e.toLieModuleHom ⁅wittInr x.val, v⁆) : AugQuotient K n V₂) = _
     rw [e.map_lie]
     exact h2.symm
 

@@ -583,10 +583,10 @@ private def volterraMap (n : ℕ) {R : ℝ} (hR : 0 < R) (α L : ℝ) (F : ℝ �
   have hu : Continuous u :=
     (Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul (extIcc_continuous hR w)
   have hK : Continuous (volterraK n F u) := volterraK_continuous hF hu
-  ⟨fun r ↦ Real.exp (-lam * r.1) * (α - ∫ s in (0 : ℝ)..r.1, volterraK n F u s),
-    ((Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).mul
+  ⟨fun r ↦ Real.exp (-lam * r.val) * (α - ∫ s in (0 : ℝ)..r.val, volterraK n F u s),
+    ((Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).mul
       (continuous_const.sub ((intervalIntegral.continuous_primitive
-        (fun a b ↦ hK.intervalIntegrable a b) 0).comp continuous_subtype_val)))⟩
+        (fun a b ↦ hK.intervalIntegrable a b) 0).comp continuous_subtypeVal)))⟩
 
 private lemma volterraMap_contracting (n : ℕ) {R : ℝ} (hR : 0 < R) (α : ℝ) {L : ℝ} (hL : 0 ≤ L)
     (F : ℝ → ℝ → ℝ) (hF : Continuous (Function.uncurry F))
@@ -748,9 +748,9 @@ private lemma volterra_stability {n : ℕ} {R α₁ α₂ L δ : ℝ} (hR : 0 < 
   have hlam : 0 < lam := by dsimp only [lam]; linarith
   let hC := volterraMap_contracting n hR α₁ hL F₁ hF₁ hFlip
   let mkW : (u : ℝ → ℝ) → Continuous u → C(Icc (0 : ℝ) R, ℝ) := fun u hu ↦
-    ⟨fun r ↦ Real.exp (-lam * r.1) * u r.1,
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).mul
-        (hu.comp continuous_subtype_val)⟩
+    ⟨fun r ↦ Real.exp (-lam * r.val) * u r.val,
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).mul
+        (hu.comp continuous_subtypeVal)⟩
   let w₁ := mkW u₁ hu₁
   let w₂ := mkW u₂ hu₂
   have hKeq_mk : ∀ (u : ℝ → ℝ) (hu : Continuous u) (r : ℝ), r ∈ Icc (0 : ℝ) R →

@@ -5,7 +5,12 @@ public import PaperLib.Analysis.ODE.OmegaLimitCompact
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
 import PaperLib.Topology.UniformSpace.EquicontinuousClosure
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.OmegaLimit
 
@@ -85,6 +90,11 @@ equations $\dot{x} = v(x)$ on real normed spaces, extending the forward $\omega$
 * `ODE.planarRotation_twoSidedLimit_witness`, `ODE.unbounded_exp_and_linear_limitSet_witness`,
   `ODE.lasalle_totallyDisconnected_logistic_witness`,
   `ODE.dampedOscillator_lasalle_completeSol_witness`.
+
+## References
+
+* Ester Beatriz, Everaldo M. Bonotto, Phillipo Lappicy, *The Bianchi IX attractor in modified
+  gravity*, arXiv:2603.13104 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -427,11 +437,11 @@ private lemma exists_strictMono_subseq_ge_add {s₀ : ℕ → ℝ} (hs₀ : Tend
       {m : ℕ // p < m ∧ max (s₀ p + 1) (t₀ + ((k + 1 : ℕ) : ℝ)) ≤ s₀ m} := fun k p ↦
     ⟨Nat.find (hex k p), Nat.find_spec (hex k p)⟩
   let base : {m : ℕ // t₀ ≤ s₀ m} := ⟨Nat.find hex0, Nat.find_spec hex0⟩
-  let φ₀ : ℕ → ℕ := fun k ↦ Nat.rec base.1 (fun j prev ↦ (step j prev).1) k
-  have h0 : t₀ + (0 : ℕ) ≤ s₀ (φ₀ 0) := by simpa [φ₀] using base.2
+  let φ₀ : ℕ → ℕ := fun k ↦ Nat.rec base.val (fun j prev ↦ (step j prev).val) k
+  have h0 : t₀ + (0 : ℕ) ≤ s₀ (φ₀ 0) := by simpa [φ₀] using base.property
   have hstep : ∀ j,
       φ₀ j < φ₀ (j + 1) ∧ max (s₀ (φ₀ j) + 1) (t₀ + ((j + 1 : ℕ) : ℝ)) ≤ s₀ (φ₀ (j + 1)) :=
-    fun j ↦ (step j (φ₀ j)).2
+    fun j ↦ (step j (φ₀ j)).property
   refine ⟨φ₀, strictMono_nat_of_lt_succ fun j ↦ (hstep j).1,
     strictMono_nat_of_lt_succ fun j ↦ ?_, fun k ↦ ?_⟩
   · simp only [Function.comp_apply]
@@ -447,9 +457,9 @@ private lemma equicontinuousOn_of_lipschitzOn {F : ℕ → ℝ → E} {I : Set �
   refine (equicontinuous_restrict_iff F).mp fun t ↦ Metric.equicontinuousAt_iff.mpr ?_
   intro ε hε
   refine ⟨ε / (M + 1), div_pos hε (by linarith), fun s hst k ↦ ?_⟩
-  change dist (F k t.1) (F k s.1) < ε
+  change dist (F k t.val) (F k s.val) < ε
   rw [dist_eq_norm]
-  calc ‖F k t.1 - F k s.1‖ ≤ M * ‖t.1 - s.1‖ := hlip k s.1 s.2 t.1 t.2
+  calc ‖F k t.val - F k s.val‖ ≤ M * ‖t.val - s.val‖ := hlip k s.val s.property t.val t.property
     _ ≤ M * (ε / (M + 1)) := mul_le_mul_of_nonneg_left (by simpa [Subtype.dist_eq, Real.dist_eq,
         abs_sub_comm] using hst.le) hM
     _ < (M + 1) * (ε / (M + 1)) :=
@@ -573,16 +583,16 @@ theorem exists_completeSol_tendstoUniformlyOn_omegaLimitSet_of_isCompact
   let I : ℕ → Set ℝ := fun m ↦ Icc (-(m + 1 : ℝ)) (m + 1)
   have hstep : ∀ (m : ℕ) (idx : {idx : ℕ → ℕ // StrictMono idx}),
       {pair : {idx' : ℕ → ℕ // StrictMono idx'} × (ℝ → E) //
-        (∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (∀ k, k < ρ k) ∧ pair.1.1 = idx.1 ∘ ρ) ∧
-        TendstoUniformlyOn (fun k s ↦ γ (τ₀ (pair.1.1 k) + s)) pair.2 atTop (I m)} := by
+        (∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (∀ k, k < ρ k) ∧ pair.1.val = idx.val ∘ ρ) ∧
+        TendstoUniformlyOn (fun k s ↦ γ (τ₀ (pair.1.val k) + s)) pair.2 atTop (I m)} := by
     intro m idx
-    let F : ℕ → ℝ → E := fun k s ↦ γ (τ₀ (idx.1 (k + (m + 1))) + s)
-    have hge_t₀ : ∀ k, ∀ s ∈ I m, t₀ ≤ τ₀ (idx.1 (k + (m + 1))) + s := fun k s hs ↦ by
-      have hk_le : (m + 1 : ℝ) ≤ idx.1 (k + (m + 1)) := by
-        exact_mod_cast (Nat.le_add_left (m + 1) k).trans (idx.2.id_le _)
-      have hτ_ge : t₀ + (m + 1 : ℝ) ≤ τ₀ (idx.1 (k + (m + 1))) := by
+    let F : ℕ → ℝ → E := fun k s ↦ γ (τ₀ (idx.val (k + (m + 1))) + s)
+    have hge_t₀ : ∀ k, ∀ s ∈ I m, t₀ ≤ τ₀ (idx.val (k + (m + 1))) + s := fun k s hs ↦ by
+      have hk_le : (m + 1 : ℝ) ≤ idx.val (k + (m + 1)) := by
+        exact_mod_cast (Nat.le_add_left (m + 1) k).trans (idx.property.id_le _)
+      have hτ_ge : t₀ + (m + 1 : ℝ) ≤ τ₀ (idx.val (k + (m + 1))) := by
         dsimp only [τ₀, Function.comp_apply]
-        linarith [hφ₀_ge (idx.1 (k + (m + 1)))]
+        linarith [hφ₀_ge (idx.val (k + (m + 1)))]
       linarith [hs.1]
     have hF_mem : ∀ k, ∀ s ∈ I m, F k s ∈ K := fun k s hs ↦ (hγ _ (hge_t₀ k s hs)).1
     have hF_lip : ∀ k, ∀ s ∈ I m, ∀ t ∈ I m, ‖F k t - F k s‖ ≤ M * ‖t - s‖ := fun k s hs t ht ↦
@@ -600,36 +610,36 @@ theorem exists_completeSol_tendstoUniformlyOn_omegaLimitSet_of_isCompact
       have hk_id : k ≤ φ k := hφ_spec.1.id_le k
       dsimp [ρ]
       omega
-    have hunif_on : TendstoUniformlyOn (fun k s ↦ γ (τ₀ (idx.1 (ρ k)) + s)) f atTop (I m) := by
+    have hunif_on : TendstoUniformlyOn (fun k s ↦ γ (τ₀ (idx.val (ρ k)) + s)) f atTop (I m) := by
       rw [Metric.tendstoUniformlyOn_iff]
       intro ε hε
       filter_upwards [Metric.tendstoUniformly_iff.mp hφ_spec.2 ε hε] with k hk s hs
       simpa only [f, dite_eq_left hs, F, ρ] using hk ⟨s, hs⟩
-    exact ⟨⟨⟨idx.1 ∘ ρ, idx.2.comp hρ_mono⟩, f⟩, ⟨ρ, hρ_mono, hρ_lt, rfl⟩, hunif_on⟩
+    exact ⟨⟨⟨idx.val ∘ ρ, idx.property.comp hρ_mono⟩, f⟩, ⟨ρ, hρ_mono, hρ_lt, rfl⟩, hunif_on⟩
   let stage : ℕ → {idx : ℕ → ℕ // StrictMono idx} × (ℝ → E) := fun m ↦
     Nat.rec (⟨id, strictMono_id⟩, fun _ ↦ x₀)
-      (fun j prev ↦ (hstep j prev.1).1) m
+      (fun j prev ↦ (hstep j prev.1).val) m
   have hstage_unif : ∀ m : ℕ,
-      TendstoUniformlyOn (fun k s ↦ γ (τ₀ ((stage (m + 1)).1.1 k) + s))
-        (stage (m + 1)).2 atTop (I m) := fun m ↦ (hstep m (stage m).1).2.2
+      TendstoUniformlyOn (fun k s ↦ γ (τ₀ ((stage (m + 1)).1.val k) + s))
+        (stage (m + 1)).2 atTop (I m) := fun m ↦ (hstep m (stage m).1).property.2
   have hstage_sub : ∀ m r j : ℕ, ∃ p : ℕ, j ≤ p ∧
-      (stage (m + r)).1.1 j = (stage m).1.1 p := by
+      (stage (m + r)).1.val j = (stage m).1.val p := by
     intro m r
     induction r with
     | zero => intro j; exact ⟨j, le_rfl, rfl⟩
     | succ r ih =>
       intro j
-      obtain ⟨ρ, -, hρ_lt, hcomp⟩ := (hstep (m + r) (stage (m + r)).1).2.1
-      have hst : (stage (m + r + 1)).1.1 j = (stage (m + r)).1.1 (ρ j) :=
+      obtain ⟨ρ, -, hρ_lt, hcomp⟩ := (hstep (m + r) (stage (m + r)).1).property.1
+      have hst : (stage (m + r + 1)).1.val j = (stage (m + r)).1.val (ρ j) :=
         congrFun hcomp j
       obtain ⟨p, hp_ge, hp_eq⟩ := ih (ρ j)
       exact ⟨p, le_trans (hρ_lt j).le hp_ge, hst.trans hp_eq⟩
-  let diag : ℕ → ℕ := fun k ↦ (stage k).1.1 k
+  let diag : ℕ → ℕ := fun k ↦ (stage k).1.val k
   have hdiag_mono : StrictMono diag := strictMono_nat_of_lt_succ fun k ↦ by
-    obtain ⟨ρ, -, hρ_lt, hcomp⟩ := (hstep k (stage k).1).2.1
-    have heq : diag (k + 1) = (stage k).1.1 (ρ (k + 1)) := congrFun hcomp (k + 1)
+    obtain ⟨ρ, -, hρ_lt, hcomp⟩ := (hstep k (stage k).1).property.1
+    have heq : diag (k + 1) = (stage k).1.val (ρ (k + 1)) := congrFun hcomp (k + 1)
     rw [heq]
-    exact (stage k).1.2 (lt_trans (Nat.lt_succ_self k) (hρ_lt (k + 1)))
+    exact (stage k).1.property (lt_trans (Nat.lt_succ_self k) (hρ_lt (k + 1)))
   let τ : ℕ → ℝ := τ₀ ∘ diag
   have hτ_mono : StrictMono τ := hτ₀_mono.comp hdiag_mono
   have hτ_ge : ∀ k : ℕ, t₀ ≤ τ k := fun k ↦
@@ -653,7 +663,7 @@ theorem exists_completeSol_tendstoUniformlyOn_omegaLimitSet_of_isCompact
     obtain ⟨R₀, hR₀⟩ := eventually_atTop.mp (hρ_top.eventually (eventually_ge_atTop K₀))
     refine eventually_atTop.mpr ⟨m + 1 + R₀, fun k hk s hs ↦ ?_⟩
     have hsub_add : m + 1 + (k - (m + 1)) = k := by omega
-    have hdiag_eq : diag k = (stage (m + 1)).1.1 (ρ_m (k - (m + 1))) := by
+    have hdiag_eq : diag k = (stage (m + 1)).1.val (ρ_m (k - (m + 1))) := by
       have := hρ_eq (k - (m + 1))
       rwa [hsub_add] at this
     change dist ((stage (m + 1)).2 s) (γ (τ₀ (diag k) + s)) < ε

@@ -99,9 +99,9 @@ abbrev HypPair (n : ℕ) : Type :=
 instance instMulActionOffDiagSymplecticGroupHypPair (n : ℕ) :
     MulAction (offDiagSymplecticGroup (n + 2)) (HypPair n) where
   smul K p :=
-    ⟨((K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.1.1,
-      (K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.1.2), by
-      rw [mem_offDiagSymplecticGroup_iff.mp K.2 p.1.1 p.1.2, p.2]⟩
+    ⟨((K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.val.1,
+      (K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.val.2), by
+      rw [mem_offDiagSymplecticGroup_iff.mp K.property p.val.1 p.val.2, p.property]⟩
   one_smul _ := Subtype.ext (Prod.ext rfl rfl)
   mul_smul _ _ _ := Subtype.ext (Prod.ext rfl rfl)
 
@@ -109,8 +109,8 @@ instance instMulActionOffDiagSymplecticGroupHypPair (n : ℕ) :
 @[simp, grind =]
 theorem coe_smul_hypPair {n : ℕ} (K : offDiagSymplecticGroup (n + 2)) (p : HypPair n) :
     ((K • p : HypPair n) : (Fin (n + 2) → ZMod 2) × (Fin (n + 2) → ZMod 2)) =
-      ((K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.1.1,
-        (K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.1.2) := rfl
+      ((K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.val.1,
+        (K : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) p.val.2) := rfl
 
 /-- When $n$ is even, `BooleanFunction.offDiagSymplecticGroup (n + 2)` acts pretransitively on
 `BooleanFunction.HypPair n`. -/
@@ -118,7 +118,8 @@ theorem isPretransitive_hypPair {n : ℕ} (hn : Even n) :
     MulAction.IsPretransitive (offDiagSymplecticGroup (n + 2)) (HypPair n) where
   exists_smul_eq p q := by
     have hn2 : Even (n + 2) := hn.add (by decide : Even 2)
-    rcases exists_mem_offDiagSymplecticGroup_apply_pair_eq_of_symplectic_one hn2 p.2 q.2 with
+    rcases exists_mem_offDiagSymplecticGroup_apply_pair_eq_of_symplectic_one hn2 p.property
+        q.property with
       ⟨K, hK, h1, h2⟩
     exact ⟨⟨K, hK⟩, Subtype.ext (Prod.ext h1 h2)⟩
 
@@ -160,27 +161,27 @@ theorem baseHypPair_def (n : ℕ) :
 /-- First component of `BooleanFunction.baseHypPair n`. -/
 @[simp, grind =]
 theorem baseHypPair_fst (n : ℕ) :
-    (baseHypPair n).1.1 = (symplecticBlockSplit n).symm (0, Pi.single 0 1) := rfl
+    (baseHypPair n).val.1 = (symplecticBlockSplit n).symm (0, Pi.single 0 1) := rfl
 
 /-- Second component of `BooleanFunction.baseHypPair n`. -/
 @[simp, grind =]
 theorem baseHypPair_snd (n : ℕ) :
-    (baseHypPair n).1.2 = (symplecticBlockSplit n).symm (0, Pi.single 1 1) := rfl
+    (baseHypPair n).val.2 = (symplecticBlockSplit n).symm (0, Pi.single 1 1) := rfl
 
 private lemma stabilizer_baseHypPair_apply_zero_prod {n : ℕ}
     (K : MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n))
     (y : Fin 2 → ZMod 2) :
-    (K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+    (K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
         ((symplecticBlockSplit n).symm (0, y)) =
       (symplecticBlockSplit n).symm (0, y) := by
-  have hfst : (K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+  have hfst : (K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
       ((symplecticBlockSplit n).symm (0, Pi.single 0 1)) =
       (symplecticBlockSplit n).symm (0, Pi.single 0 1) := by
-    simpa using congrArg (fun p : HypPair n ↦ p.1.1) (MulAction.mem_stabilizer_iff.mp K.2)
-  have hsnd : (K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+    simpa using congrArg (fun p : HypPair n ↦ p.val.1) (MulAction.mem_stabilizer_iff.mp K.property)
+  have hsnd : (K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
       ((symplecticBlockSplit n).symm (0, Pi.single 1 1)) =
       (symplecticBlockSplit n).symm (0, Pi.single 1 1) := by
-    simpa using congrArg (fun p : HypPair n ↦ p.1.2) (MulAction.mem_stabilizer_iff.mp K.2)
+    simpa using congrArg (fun p : HypPair n ↦ p.val.2) (MulAction.mem_stabilizer_iff.mp K.property)
   have hy : y = y 0 • Pi.single 0 1 + y 1 • Pi.single 1 1 := by
     ext i; fin_cases i <;> simp
   have hpair : ((0 : Fin n → ZMod 2), y) =
@@ -195,16 +196,16 @@ private lemma symplecticBlockSplit_symm_stabilizerRestrict {n : ℕ}
     (x : Fin n → ZMod 2) :
     (symplecticBlockSplit n).symm
         ((symplecticBlockSplit n
-          ((K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+          ((K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
             ((symplecticBlockSplit n).symm (x, 0)))).1, 0) =
-      (K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+      (K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
         ((symplecticBlockSplit n).symm (x, 0)) := by
   let u := (symplecticBlockSplit n).symm (x, 0)
-  let Klin : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2) := K.1
+  let Klin : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2) := K.val
   have hpair (k : Fin 2) :
       offDiagSymplecticForm (n + 2) (Klin u) ((symplecticBlockSplit n).symm (0, Pi.single k 1)) =
         0 := by
-    have hiso := (mem_offDiagSymplecticGroup_iff.mp K.1.2) u
+    have hiso := (mem_offDiagSymplecticGroup_iff.mp K.val.property) u
       ((symplecticBlockSplit n).symm (0, Pi.single k 1))
     rw [← stabilizer_baseHypPair_apply_zero_prod K (Pi.single k 1), hiso,
       offDiagSymplecticForm_symplecticBlockSplit_symm]
@@ -229,19 +230,19 @@ private lemma symplecticBlockSplit_symm_stabilizerRestrict {n : ℕ}
 private lemma stabilizer_restrict_symm_apply {n : ℕ}
     (K : MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n))
     (x : Fin n → ZMod 2) :
-    (symplecticBlockSplit n ((K⁻¹.1 : _ ≃ₗ[ZMod 2] _) ((symplecticBlockSplit n).symm
-      ((symplecticBlockSplit n ((K.1 : _ ≃ₗ[ZMod 2] _)
+    (symplecticBlockSplit n ((K⁻¹.val : _ ≃ₗ[ZMod 2] _) ((symplecticBlockSplit n).symm
+      ((symplecticBlockSplit n ((K.val : _ ≃ₗ[ZMod 2] _)
         ((symplecticBlockSplit n).symm (x, 0)))).1, 0)))).1 = x := by
   rw [symplecticBlockSplit_symm_stabilizerRestrict K x]
-  have hinv : (K⁻¹.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) =
-      (K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)).symm := rfl
+  have hinv : (K⁻¹.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) =
+      (K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)).symm := rfl
   rw [hinv, LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply]
 
 private lemma stabilizer_restrict_mem {n : ℕ}
     (K : MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n))
     (e : (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2))
     (he : ∀ x : Fin n → ZMod 2, e x = (symplecticBlockSplit n
-      ((K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+      ((K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
         ((symplecticBlockSplit n).symm (x, 0)))).1) :
     e ∈ offDiagSymplecticGroup n := by
   rw [mem_offDiagSymplecticGroup_iff]
@@ -252,33 +253,34 @@ private lemma stabilizer_restrict_mem {n : ℕ}
         rw [offDiagSymplecticForm_symplecticBlockSplit_symm]
         simp
     _ = offDiagSymplecticForm (n + 2)
-          ((K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+          ((K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
             ((symplecticBlockSplit n).symm (x, 0)))
-          ((K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+          ((K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
             ((symplecticBlockSplit n).symm (y, 0))) := by
         rw [he x, he y, symplecticBlockSplit_symm_stabilizerRestrict K x,
           symplecticBlockSplit_symm_stabilizerRestrict K y]
     _ = offDiagSymplecticForm (n + 2) ((symplecticBlockSplit n).symm (x, 0))
           ((symplecticBlockSplit n).symm (y, 0)) :=
-        (mem_offDiagSymplecticGroup_iff.mp K.1.2) _ _
+        (mem_offDiagSymplecticGroup_iff.mp K.val.property) _ _
     _ = offDiagSymplecticForm n x y := by
         rw [offDiagSymplecticForm_symplecticBlockSplit_symm]
         simp
 
 private lemma stabilizer_lift_mem_symplectic {n : ℕ} (H : offDiagSymplecticGroup n) :
     (symplecticBlockSplit n).trans
-        ((LinearEquiv.prodCongr H.1 (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
+        ((LinearEquiv.prodCongr H.val (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
           (symplecticBlockSplit n).symm) ∈
       offDiagSymplecticGroup (n + 2) := by
   rw [mem_offDiagSymplecticGroup_iff]
   intro u v
   simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
     offDiagSymplecticForm_symplecticBlockSplit_symm]
-  rw [(mem_offDiagSymplecticGroup_iff.mp H.2) _ _, ← offDiagSymplecticForm_symplecticBlockSplit]
+  rw [(mem_offDiagSymplecticGroup_iff.mp H.property) _ _, ←
+      offDiagSymplecticForm_symplecticBlockSplit]
 
 private lemma stabilizer_lift_mem_stabilizer {n : ℕ} (H : offDiagSymplecticGroup n) :
     (⟨(symplecticBlockSplit n).trans
-        ((LinearEquiv.prodCongr H.1 (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
+        ((LinearEquiv.prodCongr H.val (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
           (symplecticBlockSplit n).symm), stabilizer_lift_mem_symplectic H⟩ :
         offDiagSymplecticGroup (n + 2)) ∈
       MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n) := by
@@ -297,7 +299,7 @@ def stabilizerBaseHypPairEquiv (n : ℕ) :
     let restrict (L : MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n)) :
         (Fin n → ZMod 2) →ₗ[ZMod 2] (Fin n → ZMod 2) :=
       { toFun x := (symplecticBlockSplit n
-          ((L.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+          ((L.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
             ((symplecticBlockSplit n).symm (x, 0)))).1
         map_add' x y := by
           have hpair : (x + y, (0 : Fin 2 → ZMod 2)) = (x, 0) + (y, 0) := by ext <;> simp
@@ -318,7 +320,7 @@ def stabilizerBaseHypPairEquiv (n : ℕ) :
         exact stabilizer_restrict_mem K _ fun _ ↦ rfl⟩
   invFun H :=
     ⟨⟨(symplecticBlockSplit n).trans
-        ((LinearEquiv.prodCongr H.1 (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
+        ((LinearEquiv.prodCongr H.val (LinearEquiv.refl (ZMod 2) (Fin 2 → ZMod 2))).trans
           (symplecticBlockSplit n).symm),
         by exact stabilizer_lift_mem_symplectic H⟩,
       by exact stabilizer_lift_mem_stabilizer H⟩
@@ -331,12 +333,12 @@ def stabilizerBaseHypPairEquiv (n : ℕ) :
         ext <;> simp
       rw [← map_add, hsum, LinearEquiv.symm_apply_apply]
     change (symplecticBlockSplit n).symm
-      ((symplecticBlockSplit n (K.1.1 ((symplecticBlockSplit n).symm
+      ((symplecticBlockSplit n (K.val.val ((symplecticBlockSplit n).symm
         ((symplecticBlockSplit n x).1, 0)))).1,
-        (symplecticBlockSplit n x).2) = K.1.1 x
-    have hsplit : ((symplecticBlockSplit n (K.1.1 ((symplecticBlockSplit n).symm
+        (symplecticBlockSplit n x).2) = K.val.val x
+    have hsplit : ((symplecticBlockSplit n (K.val.val ((symplecticBlockSplit n).symm
         ((symplecticBlockSplit n x).1, 0)))).1, (symplecticBlockSplit n x).2) =
-        ((symplecticBlockSplit n (K.1.1 ((symplecticBlockSplit n).symm
+        ((symplecticBlockSplit n (K.val.val ((symplecticBlockSplit n).symm
           ((symplecticBlockSplit n x).1, 0)))).1, (0 : Fin 2 → ZMod 2)) +
         ((0 : Fin n → ZMod 2), (symplecticBlockSplit n x).2) := by
       ext <;> simp
@@ -345,15 +347,15 @@ def stabilizerBaseHypPairEquiv (n : ℕ) :
   right_inv H := by
     refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
     change (symplecticBlockSplit n ((symplecticBlockSplit n).symm
-      (H.1 (symplecticBlockSplit n ((symplecticBlockSplit n).symm (x, 0))).1,
-        (symplecticBlockSplit n ((symplecticBlockSplit n).symm (x, 0))).2))).1 = H.1 x
+      (H.val (symplecticBlockSplit n ((symplecticBlockSplit n).symm (x, 0))).1,
+        (symplecticBlockSplit n ((symplecticBlockSplit n).symm (x, 0))).2))).1 = H.val x
     simp
   map_mul' K₁ K₂ := by
     refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
-    change (symplecticBlockSplit n (K₁.1.1 (K₂.1.1
+    change (symplecticBlockSplit n (K₁.val.val (K₂.val.val
       ((symplecticBlockSplit n).symm (x, 0))))).1 =
-      (symplecticBlockSplit n (K₁.1.1 ((symplecticBlockSplit n).symm
-        ((symplecticBlockSplit n (K₂.1.1 ((symplecticBlockSplit n).symm (x, 0)))).1, 0)))).1
+      (symplecticBlockSplit n (K₁.val.val ((symplecticBlockSplit n).symm
+        ((symplecticBlockSplit n (K₂.val.val ((symplecticBlockSplit n).symm (x, 0)))).1, 0)))).1
     rw [symplecticBlockSplit_symm_stabilizerRestrict K₂ x]
 
 /-- Forward evaluation of `BooleanFunction.stabilizerBaseHypPairEquiv`. -/
@@ -364,7 +366,7 @@ theorem stabilizerBaseHypPairEquiv_apply (n : ℕ)
     ((stabilizerBaseHypPairEquiv n K : offDiagSymplecticGroup n) :
         (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2)) x =
       (symplecticBlockSplit n
-        ((K.1 : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
+        ((K.val : (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2))
           ((symplecticBlockSplit n).symm (x, 0)))).1 := rfl
 
 /-- Inverse evaluation of `BooleanFunction.stabilizerBaseHypPairEquiv`. -/
@@ -372,7 +374,7 @@ theorem stabilizerBaseHypPairEquiv_apply (n : ℕ)
 theorem stabilizerBaseHypPairEquiv_symm_apply (n : ℕ) (H : offDiagSymplecticGroup n)
     (u : Fin (n + 2) → ZMod 2) :
     (((stabilizerBaseHypPairEquiv n).symm H :
-        MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n)).1 :
+        MulAction.stabilizer (offDiagSymplecticGroup (n + 2)) (baseHypPair n)).val :
         (Fin (n + 2) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 2) → ZMod 2)) u =
       (symplecticBlockSplit n).symm
         ((H : (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2)) (symplecticBlockSplit n u).1,
@@ -493,21 +495,21 @@ private lemma eq_const_allOnesForm_of_forall_offDiagSymplecticForm_eq_zero {m : 
 /-- For odd $m$, every element of `BooleanFunction.offDiagSymplecticGroup m` fixes the all-ones
 vector $\mathbf{1}_m$. -/
 theorem offDiagSymplecticGroup_apply_ones_of_odd {m : ℕ} (hm : Odd m)
-    (K : offDiagSymplecticGroup m) : K.1 (fun _ ↦ 1) = fun _ ↦ 1 := by
+    (K : offDiagSymplecticGroup m) : K.val (fun _ ↦ 1) = fun _ ↦ 1 := by
   have hm1 : 1 ≤ m := by rcases hm with ⟨k, rfl⟩; omega
-  have hrad : ∀ v : Fin m → ZMod 2, offDiagSymplecticForm m (K.1 (fun _ ↦ 1)) v = 0 := by
+  have hrad : ∀ v : Fin m → ZMod 2, offDiagSymplecticForm m (K.val (fun _ ↦ 1)) v = 0 := by
     intro v
-    have hv := (mem_offDiagSymplecticGroup_iff.mp K.2) (fun _ ↦ 1) (K.1.symm v)
+    have hv := (mem_offDiagSymplecticGroup_iff.mp K.property) (fun _ ↦ 1) (K.val.symm v)
     rw [LinearEquiv.apply_symm_apply, offDiagSymplecticForm_ones_left_of_odd hm] at hv
     exact hv
   have hconst := eq_const_allOnesForm_of_forall_offDiagSymplecticForm_eq_zero hrad
-  have hne : K.1 (fun _ ↦ 1) ≠ 0 := by
+  have hne : K.val (fun _ ↦ 1) ≠ 0 := by
     intro h0
-    have h1 : (fun _ : Fin m ↦ (1 : ZMod 2)) = 0 := K.1.injective (h0.trans (map_zero K.1).symm)
+    have h1 : (fun _ : Fin m ↦ (1 : ZMod 2)) = 0 := K.val.injective (h0.trans (map_zero K.val).symm)
     exact one_ne_zero (congr_fun h1 ⟨0, hm1⟩)
-  have hall : allOnesForm (K.1 (fun _ ↦ 1)) = 1 := by
+  have hall : allOnesForm (K.val (fun _ ↦ 1)) = 1 := by
     by_contra hall0
-    have hallz : allOnesForm (K.1 (fun _ ↦ 1)) = 0 := by
+    have hallz : allOnesForm (K.val (fun _ ↦ 1)) = 0 := by
       by_contra hne0
       exact hall0 (zmod_two_ne_zero_iff.mp hne0)
     exact hne (funext fun k ↦ (hconst k).trans hallz)
@@ -528,7 +530,7 @@ theorem not_exists_mem_offDiagSymplecticGroup_three_apply_ones :
 $\mathbb{F}_2^m$. -/
 instance instMulActionOffDiagSymplecticGroupNonzeroVec (m : ℕ) :
     MulAction (offDiagSymplecticGroup m) {x : Fin m → ZMod 2 // x ≠ 0} where
-  smul K x := ⟨K.1 x.1, fun h ↦ x.2 (K.1.injective (h.trans (map_zero K.1).symm))⟩
+  smul K x := ⟨K.val x.val, fun h ↦ x.property (K.val.injective (h.trans (map_zero K.val).symm))⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
 
@@ -536,14 +538,14 @@ instance instMulActionOffDiagSymplecticGroupNonzeroVec (m : ℕ) :
 @[simp, grind =]
 theorem coe_smul_nonzeroVec {m : ℕ} (K : offDiagSymplecticGroup m)
     (x : {x : Fin m → ZMod 2 // x ≠ 0}) :
-    ((K • x : {x : Fin m → ZMod 2 // x ≠ 0}) : Fin m → ZMod 2) = K.1 x.1 := rfl
+    ((K • x : {x : Fin m → ZMod 2 // x ≠ 0}) : Fin m → ZMod 2) = K.val x.val := rfl
 
 /-- For even $m$, `BooleanFunction.offDiagSymplecticGroup m` acts pretransitively on nonzero
 vectors in $\mathbb{F}_2^m$. -/
 theorem isPretransitive_offDiagSymplecticGroup_nonzero {m : ℕ} (hm : Even m) :
     MulAction.IsPretransitive (offDiagSymplecticGroup m) {x : Fin m → ZMod 2 // x ≠ 0} where
   exists_smul_eq x y := by
-    rcases exists_mem_offDiagSymplecticGroup_apply_eq hm x.2 y.2 with ⟨K, hK, hxy⟩
+    rcases exists_mem_offDiagSymplecticGroup_apply_eq hm x.property y.property with ⟨K, hK, hxy⟩
     exact ⟨⟨K, hK⟩, Subtype.ext hxy⟩
 
 /-- Odd-dimension sharpness witness: at $m = 3$, `BooleanFunction.offDiagSymplecticGroup 3` does
@@ -558,7 +560,7 @@ theorem not_isPretransitive_offDiagSymplecticGroup_three :
     simp at h0
   rcases htrans.exists_smul_eq ⟨fun _ ↦ 1, h1ne⟩ ⟨Pi.single 0 1, h0ne⟩ with ⟨K, hK⟩
   exact not_exists_mem_offDiagSymplecticGroup_three_apply_ones
-    ⟨K.1, K.2, congrArg Subtype.val hK⟩
+    ⟨K.val, K.property, congrArg Subtype.val hK⟩
 
 /-- At odd dimension $m = 1$, `BooleanFunction.offDiagSymplecticGroup 1` is trivial of cardinality
 $1$. -/
@@ -625,7 +627,7 @@ private lemma offDiagSymplecticForm_finThree_lincomb {v₁ v₂ : Fin 3 → ZMod
   ring
 
 private def sympThreeLinearMap (p : HypPair 1) : (Fin 3 → ZMod 2) →ₗ[ZMod 2] (Fin 3 → ZMod 2) where
-  toFun x := (x 0 + x 2) • p.1.1 + (x 0 + x 1) • p.1.2 + (x 0 + x 1 + x 2) • (fun _ ↦ 1)
+  toFun x := (x 0 + x 2) • p.val.1 + (x 0 + x 1) • p.val.2 + (x 0 + x 1 + x 2) • (fun _ ↦ 1)
   map_add' x y := by
     ext i
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
@@ -637,16 +639,17 @@ private def sympThreeLinearMap (p : HypPair 1) : (Fin 3 → ZMod 2) →ₗ[ZMod 
 
 private lemma sympThreeLinearMap_apply (p : HypPair 1) (x : Fin 3 → ZMod 2) :
     sympThreeLinearMap p x =
-      (x 0 + x 2) • p.1.1 + (x 0 + x 1) • p.1.2 + (x 0 + x 1 + x 2) • (fun _ ↦ 1) := rfl
+      (x 0 + x 2) • p.val.1 + (x 0 + x 1) • p.val.2 + (x 0 + x 1 + x 2) • (fun _ ↦ 1) := rfl
 
 private lemma sympThreeLinearMap_injective (p : HypPair 1) :
     Function.Injective (sympThreeLinearMap p) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
-  have hfx_v2 := congr_arg (fun z ↦ offDiagSymplecticForm 3 z p.1.2) hx
-  have hfx_v1 := congr_arg (fun z ↦ offDiagSymplecticForm 3 z p.1.1) hx
-  have hv12 : offDiagSymplecticForm 3 p.1.1 p.1.2 = 1 := p.2
-  have hv21 : offDiagSymplecticForm 3 p.1.2 p.1.1 = 1 := by rw [offDiagSymplecticForm_comm, hv12]
+  have hfx_v2 := congr_arg (fun z ↦ offDiagSymplecticForm 3 z p.val.2) hx
+  have hfx_v1 := congr_arg (fun z ↦ offDiagSymplecticForm 3 z p.val.1) hx
+  have hv12 : offDiagSymplecticForm 3 p.val.1 p.val.2 = 1 := p.property
+  have hv21 : offDiagSymplecticForm 3 p.val.2 p.val.1 = 1 := by
+      rw [offDiagSymplecticForm_comm, hv12]
   simp only [sympThreeLinearMap_apply, offDiagSymplecticForm_add_left,
     offDiagSymplecticForm_smul_left, offDiagSymplecticForm_self,
     offDiagSymplecticForm_ones_left_of_odd (by decide : Odd 3), offDiagSymplecticForm_zero_left,
@@ -675,37 +678,37 @@ private noncomputable def sympThreeOfHypPair (p : HypPair 1) : offDiagSymplectic
       intro x y
       rw [LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply,
         sympThreeLinearMap_apply, sympThreeLinearMap_apply,
-        offDiagSymplecticForm_finThree_lincomb p.2, offDiagSymplecticForm_finThree_formula]⟩
+        offDiagSymplecticForm_finThree_lincomb p.property, offDiagSymplecticForm_finThree_formula]⟩
 
 private noncomputable def offDiagSymplecticGroupThreeEquivHypPair :
     offDiagSymplecticGroup 3 ≃ HypPair 1 where
-  toFun K := ⟨(K.1 finThreeBasisVec₁, K.1 finThreeBasisVec₂), by
-    rw [(mem_offDiagSymplecticGroup_iff.mp K.2) _ _, offDiagSymplecticForm_finThreeBasis]⟩
+  toFun K := ⟨(K.val finThreeBasisVec₁, K.val finThreeBasisVec₂), by
+    rw [(mem_offDiagSymplecticGroup_iff.mp K.property) _ _, offDiagSymplecticForm_finThreeBasis]⟩
   invFun := sympThreeOfHypPair
   left_inv K := by
     ext x
     have hfix := offDiagSymplecticGroup_apply_ones_of_odd (by decide : Odd 3) K
     have happ :
         (sympThreeOfHypPair
-            ⟨(K.1 finThreeBasisVec₁, K.1 finThreeBasisVec₂), by
-              rw [(mem_offDiagSymplecticGroup_iff.mp K.2) _ _,
-                offDiagSymplecticForm_finThreeBasis]⟩).1 x =
-          (x 0 + x 2) • K.1 finThreeBasisVec₁ + (x 0 + x 1) • K.1 finThreeBasisVec₂ +
+            ⟨(K.val finThreeBasisVec₁, K.val finThreeBasisVec₂), by
+              rw [(mem_offDiagSymplecticGroup_iff.mp K.property) _ _,
+                offDiagSymplecticForm_finThreeBasis]⟩).val x =
+          (x 0 + x 2) • K.val finThreeBasisVec₁ + (x 0 + x 1) • K.val finThreeBasisVec₂ +
             (x 0 + x 1 + x 2) • (fun _ ↦ 1) := rfl
     rw [happ]
     conv_lhs => rw [← hfix]
     rw [← map_smul, ← map_smul, ← map_smul, ← map_add, ← map_add, finThree_decomp x]
   right_inv p := by
     ext i
-    · change (finThreeBasisVec₁ 0 + finThreeBasisVec₁ 2) • p.1.1 i +
-          (finThreeBasisVec₁ 0 + finThreeBasisVec₁ 1) • p.1.2 i +
+    · change (finThreeBasisVec₁ 0 + finThreeBasisVec₁ 2) • p.val.1 i +
+          (finThreeBasisVec₁ 0 + finThreeBasisVec₁ 1) • p.val.2 i +
           (finThreeBasisVec₁ 0 + finThreeBasisVec₁ 1 + finThreeBasisVec₁ 2) • (1 : ZMod 2) =
-        p.1.1 i
+        p.val.1 i
       simp [finThreeBasisVec₁, CharTwo.add_self_eq_zero]
-    · change (finThreeBasisVec₂ 0 + finThreeBasisVec₂ 2) • p.1.1 i +
-          (finThreeBasisVec₂ 0 + finThreeBasisVec₂ 1) • p.1.2 i +
+    · change (finThreeBasisVec₂ 0 + finThreeBasisVec₂ 2) • p.val.1 i +
+          (finThreeBasisVec₂ 0 + finThreeBasisVec₂ 1) • p.val.2 i +
           (finThreeBasisVec₂ 0 + finThreeBasisVec₂ 1 + finThreeBasisVec₂ 2) • (1 : ZMod 2) =
-        p.1.2 i
+        p.val.2 i
       simp [finThreeBasisVec₂, CharTwo.add_self_eq_zero]
 
 private lemma card_hypPair_one : Fintype.card (HypPair 1) = 24 := by

@@ -38,6 +38,12 @@ rate profiles with canonical repetition and single-parity-check codes under stan
   `InformationTheory.polarCode_erase_zero_eq_singleParityCheckCode`:
   exact identifications of the last-row polar code with `TauCeti.repetitionCode` and of the
   zero-frozen polar code with `TauCeti.singleParityCheckCode`.
+
+## References
+
+* Andreas Zunker, Marvin Geiselhart, Lucas Johannsen, Claus Kestel, Stephan ten Brink, et al.,
+  *Row-Merged Polar Codes: Analysis, Design and Decoder Implementation*, arXiv:2312.14749 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,13 +73,13 @@ theorem polarGeneratorMatrix_def {n : ℕ} (I : Finset (Fin (2 ^ n))) :
 @[simp, grind =]
 theorem polarGeneratorMatrix_apply {n : ℕ} (I : Finset (Fin (2 ^ n))) (r : I)
     (j : Fin (2 ^ n)) :
-    polarGeneratorMatrix I r j = polarTransformMatrix n r.1 j :=
+    polarGeneratorMatrix I r j = polarTransformMatrix n r.val j :=
   (rfl)
 
 /-- The $r$-th row of `polarGeneratorMatrix I` is `polarTransformRow n r.1`. -/
 @[simp, grind =]
 theorem polarGeneratorMatrix_row {n : ℕ} (I : Finset (Fin (2 ^ n))) (r : I) :
-    (polarGeneratorMatrix I).row r = polarTransformRow n r.1 := by
+    (polarGeneratorMatrix I).row r = polarTransformRow n r.val := by
   ext j
   simp
 
@@ -130,19 +136,19 @@ theorem mem_polarCode_iff_exists_vecMul {n : ℕ} {I : Finset (Fin (2 ^ n))}
           intro i _ hi
           simp [hi]
       _ = ∑ r ∈ I.attach,
-            (if h : r.1 ∈ I then a ⟨r.1, h⟩ else 0) * polarTransformMatrix n r.1 j :=
+            (if h : r.val ∈ I then a ⟨r.val, h⟩ else 0) * polarTransformMatrix n r.val j :=
           (Finset.sum_attach I _).symm
-      _ = ∑ r : I, a r * polarTransformMatrix n r.1 j := by
+      _ = ∑ r : I, a r * polarTransformMatrix n r.val j := by
           rw [Finset.univ_eq_attach]
           refine Finset.sum_congr rfl fun r _ ↦ ?_
-          simp [r.2]
+          simp [r.property]
   · rintro ⟨u, hu, rfl⟩
-    refine ⟨fun r ↦ u r.1, ?_⟩
+    refine ⟨fun r ↦ u r.val, ?_⟩
     ext j
     simp only [vecMul, dotProduct, polarGeneratorMatrix_apply]
     calc
-      ∑ r : I, u r.1 * polarTransformMatrix n r.1 j
-        = ∑ r ∈ I.attach, u r.1 * polarTransformMatrix n r.1 j := by
+      ∑ r : I, u r.val * polarTransformMatrix n r.val j
+        = ∑ r ∈ I.attach, u r.val * polarTransformMatrix n r.val j := by
           rw [Finset.univ_eq_attach]
       _ = ∑ i ∈ I, u i * polarTransformMatrix n i j :=
           Finset.sum_attach I (fun i ↦ u i * polarTransformMatrix n i j)
@@ -198,7 +204,7 @@ theorem polarCode_mono {n : ℕ} {I J : Finset (Fin (2 ^ n))} (hIJ : I ⊆ J) :
   rw [polarCode_def, generatedBy_le_iff]
   intro r
   rw [polarGeneratorMatrix_row]
-  exact polarTransformRow_mem_polarCode (hIJ r.2)
+  exact polarTransformRow_mem_polarCode (hIJ r.property)
 
 /-- A polar code equals the zero code $\bot$ if and only if its information set is empty. -/
 @[simp]
@@ -207,7 +213,7 @@ theorem polarCode_eq_bot_iff {n : ℕ} {I : Finset (Fin (2 ^ n))} :
   constructor
   · intro h
     by_contra hne
-    obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hmem := polarTransformRow_mem_polarCode hi
     rw [h, Submodule.mem_bot] at hmem
     have hw := congrArg hammingNorm hmem
@@ -225,7 +231,7 @@ private theorem zmod_two_eq_one_of_ne_zero {x : ZMod 2} (hx : x ≠ 0) : x = 1 :
 over $i \in \mathcal{I}$ (and $0$ when $\mathcal{I} = \emptyset$). -/
 theorem hammingMinDist_polarCode_eq_sInf (n : ℕ) (I : Finset (Fin (2 ^ n))) :
     Set.hammingMinDist (polarCode n I : Set (Fin (2 ^ n) → ZMod 2)) =
-      sInf ((fun i : Fin (2 ^ n) ↦ 2 ^ i.1.popcount) '' (I : Set (Fin (2 ^ n)))) := by
+      sInf ((fun i : Fin (2 ^ n) ↦ 2 ^ i.val.popcount) '' (I : Set (Fin (2 ^ n)))) := by
   classical
   rcases I.eq_empty_or_nonempty with rfl | hI
   · simp [Set.hammingMinDist_eq_zero_of_subsingleton]
@@ -236,7 +242,7 @@ theorem hammingMinDist_polarCode_eq_sInf (n : ℕ) (I : Finset (Fin (2 ^ n))) :
         exact AddSubgroup.ext_iff.mp h x
       exact hI.ne_empty (polarCode_eq_bot_iff.mp hcode)
     obtain ⟨i₀, hi₀⟩ := hI
-    have hne : ((fun i : Fin (2 ^ n) ↦ 2 ^ i.1.popcount) ''
+    have hne : ((fun i : Fin (2 ^ n) ↦ 2 ^ i.val.popcount) ''
         (I : Set (Fin (2 ^ n)))).Nonempty := ⟨_, i₀, hi₀, rfl⟩
     apply le_antisymm
     · refine le_csInf hne ?_
@@ -284,10 +290,10 @@ distance of `polarCode n I` equals $\min_{i \in \mathcal{I}} 2^{\mathrm{popcount
 theorem hammingMinDist_polarCode_eq_inf' {n : ℕ} {I : Finset (Fin (2 ^ n))}
     (hI : I.Nonempty) :
     Set.hammingMinDist (polarCode n I : Set (Fin (2 ^ n) → ZMod 2)) =
-      I.inf' hI (fun i ↦ 2 ^ i.1.popcount) := by
+      I.inf' hI (fun i ↦ 2 ^ i.val.popcount) := by
   rw [hammingMinDist_polarCode_eq_sInf]
   apply le_antisymm
-  · obtain ⟨i, hi, heq⟩ := Finset.exists_mem_eq_inf' hI (fun i : Fin (2 ^ n) ↦ 2 ^ i.1.popcount)
+  · obtain ⟨i, hi, heq⟩ := Finset.exists_mem_eq_inf' hI (fun i : Fin (2 ^ n) ↦ 2 ^ i.val.popcount)
     rw [heq]
     exact Nat.sInf_le (Set.mem_image_of_mem _ hi)
   · obtain ⟨i₀, hi₀⟩ := hI

@@ -69,6 +69,12 @@ This module develops one-dimensional periodic Sobolev calculus on
   $H^m_{\mathrm{per}}([0, 1])$ ($m \ge 1$).
 * `UnitAddTorus.PeriodicSobolev.witness_oneDimCalculus_modes`:
   concrete trigonometric mode and multiplication witnesses.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

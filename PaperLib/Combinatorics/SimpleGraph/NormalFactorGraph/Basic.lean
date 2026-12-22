@@ -36,6 +36,12 @@ orientation bijection for `Graph.ofSimpleGraph`.
 - `SimpleGraph.orientationEquivEdgeBool`, `SimpleGraph.orientationEquivEdgeSign`,
   `SimpleGraph.NormalFactorGraph.instFintypeOfSimpleGraphOrientation`,
   `SimpleGraph.outdegree_add_indegree_eq_degree`
+
+## References
+
+* Ferenc Bencs, Márton Borbényi, Péter Csikvári, *Number of Eulerian orientations for
+  Benjamini--Schramm convergent graph sequences*, arXiv:2409.18012 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,34 +66,34 @@ structure NormalFactorGraph {V : Type*} (G : SimpleGraph V) (𝒳 R : Type*) whe
 /-- Restrict an edge configuration `σ : G.edgeSet → 𝒳` to the edges incident to vertex `v`. -/
 def edgeRestrict {V : Type*} {G : SimpleGraph V} {𝒳 : Type*}
     (σ : G.edgeSet → 𝒳) (v : V) : G.neighborSet v → 𝒳 :=
-  fun u ↦ σ ⟨s(v, u.1), u.2⟩
+  fun u ↦ σ ⟨s(v, u.val), u.property⟩
 
 @[simp, grind =]
 theorem edgeRestrict_apply {V : Type*} {G : SimpleGraph V} {𝒳 : Type*}
     (σ : G.edgeSet → 𝒳) (v : V) (u : G.neighborSet v) :
-    edgeRestrict σ v u = σ ⟨s(v, u.1), u.2⟩ := rfl
+    edgeRestrict σ v u = σ ⟨s(v, u.val), u.property⟩ := rfl
 
 private lemma edgeSet_out_adj {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    G.Adj e.1.out.1 e.1.out.2 := by
-  have he := e.2
-  rw [← Sym2.mk_fst_out_snd_out e.1, mem_edgeSet] at he
+    G.Adj e.val.out.1 e.val.out.2 := by
+  have he := e.property
+  rw [← Sym2.mk_fst_out_snd_out e.val, mem_edgeSet] at he
   exact he
 
 private lemma edgeSet_out_ne {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    e.1.out.1 ≠ e.1.out.2 :=
+    e.val.out.1 ≠ e.val.out.2 :=
   (edgeSet_out_adj e).ne
 
 private lemma edgeSet_mk_out {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    (⟨s(e.1.out.1, e.1.out.2), edgeSet_out_adj e⟩ : G.edgeSet) = e :=
-  Subtype.ext (Sym2.mk_fst_out_snd_out e.1)
+    (⟨s(e.val.out.1, e.val.out.2), edgeSet_out_adj e⟩ : G.edgeSet) = e :=
+  Subtype.ext (Sym2.mk_fst_out_snd_out e.val)
 
 private lemma edgeSet_mk_out_symm {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    (⟨s(e.1.out.2, e.1.out.1), (edgeSet_out_adj e).symm⟩ : G.edgeSet) = e :=
-  Subtype.ext (Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.1))
+    (⟨s(e.val.out.2, e.val.out.1), (edgeSet_out_adj e).symm⟩ : G.edgeSet) = e :=
+  Subtype.ext (Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.val))
 
 private lemma cfg_congr {V : Type*} {G : SimpleGraph V} {𝒳 : Type*}
     (cfg : (v : V) → G.neighborSet v → 𝒳) {v v' : V} (hv : v = v')
-    {u : G.neighborSet v} {u' : G.neighborSet v'} (hu : u.1 = u'.1) :
+    {u : G.neighborSet v} {u' : G.neighborSet v'} (hu : u.val = u'.val) :
     cfg v u = cfg v' u' := by
   subst hv
   congr 1
@@ -96,13 +102,14 @@ private lemma cfg_congr {V : Type*} {G : SimpleGraph V} {𝒳 : Type*}
 private lemma T_congr {V 𝒳 𝒴 R : Type*} {G : SimpleGraph V}
     (T : ∀ u v : V, G.Adj u v → Matrix 𝒴 𝒳 R)
     (τ : G.edgeSet → 𝒴) (cfg : (v : V) → G.neighborSet v → 𝒳)
-    {v v' : V} (hv : v = v') {u : G.neighborSet v} {u' : G.neighborSet v'} (hu : u.1 = u'.1)
-    {e : G.edgeSet} (he : e.1 = s(v, u.1)) :
-    T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u) = T v' u'.1 u'.2 (τ e) (cfg v' u') := by
+    {v v' : V} (hv : v = v') {u : G.neighborSet v} {u' : G.neighborSet v'} (hu : u.val = u'.val)
+    {e : G.edgeSet} (he : e.val = s(v, u.val)) :
+    T v u.val u.property (τ ⟨s(v, u.val), u.property⟩) (cfg v u) =
+        T v' u'.val u'.property (τ e) (cfg v' u') := by
   subst hv
   have hu' : u = u' := Subtype.ext hu
   subst hu'
-  have he' : (⟨s(v, u.1), u.2⟩ : G.edgeSet) = e := Subtype.ext he.symm
+  have he' : (⟨s(v, u.val), u.property⟩ : G.edgeSet) = e := Subtype.ext he.symm
   subst he'
   rfl
 
@@ -131,7 +138,7 @@ def gaugeTransform [Fintype V] [DecidableEq V] [DecidableRel G.Adj] [Fintype �
     (T : ∀ u v : V, G.Adj u v → Matrix 𝒴 𝒳 R) : NormalFactorGraph G 𝒴 R where
   weight v τ :=
     ∑ σ : G.neighborSet v → 𝒳,
-      (∏ u : G.neighborSet v, T v u.1 u.2 (τ u) (σ u)) * H.weight v σ
+      (∏ u : G.neighborSet v, T v u.val u.property (τ u) (σ u)) * H.weight v σ
 
 /-- Evaluation formula for the local weights of a gauge-transformed normal factor graph. -/
 @[simp]
@@ -140,21 +147,21 @@ theorem gaugeTransform_weight [Fintype V] [DecidableEq V] [DecidableRel G.Adj] [
     (T : ∀ u v : V, G.Adj u v → Matrix 𝒴 𝒳 R) (v : V) (τ : G.neighborSet v → 𝒴) :
     (H.gaugeTransform T).weight v τ =
       ∑ σ : G.neighborSet v → 𝒳,
-        (∏ u : G.neighborSet v, T v u.1 u.2 (τ u) (σ u)) * H.weight v σ := rfl
+        (∏ u : G.neighborSet v, T v u.val u.property (τ u) (σ u)) * H.weight v σ := rfl
 
 private lemma sigmaNeighbor_ext {V : Type*} {G : SimpleGraph V}
     {v v' : V} {u : G.neighborSet v} (u' : V) (hvu' : G.Adj v' u')
-    (hv : v = v') (hu : u.1 = u') :
+    (hv : v = v') (hu : u.val = u') :
     (⟨v, u⟩ : Σ w : V, G.neighborSet w) = ⟨v', ⟨u', hvu'⟩⟩ := by
   subst hv
   exact Sigma.ext rfl (heq_of_eq (Subtype.ext hu))
 
 private noncomputable def sigmaNeighborEquivEdgeProdBool [DecidableEq V] (G : SimpleGraph V) :
     (Σ v : V, G.neighborSet v) ≃ G.edgeSet × Bool where
-  toFun d := (⟨s(d.1, d.2.1), d.2.2⟩, decide (d.1 = s(d.1, d.2.1).out.1))
+  toFun d := (⟨s(d.1, d.2.val), d.2.property⟩, decide (d.1 = s(d.1, d.2.val).out.1))
   invFun p := match p.2 with
-    | true => ⟨p.1.1.out.1, ⟨p.1.1.out.2, edgeSet_out_adj p.1⟩⟩
-    | false => ⟨p.1.1.out.2, ⟨p.1.1.out.1, (edgeSet_out_adj p.1).symm⟩⟩
+    | true => ⟨p.1.val.out.1, ⟨p.1.val.out.2, edgeSet_out_adj p.1⟩⟩
+    | false => ⟨p.1.val.out.2, ⟨p.1.val.out.1, (edgeSet_out_adj p.1).symm⟩⟩
   left_inv := by
     rintro ⟨v, ⟨u, hvu⟩⟩
     dsimp only
@@ -180,14 +187,15 @@ private noncomputable def sigmaNeighborEquivEdgeProdBool [DecidableEq V] (G : Si
     cases b with
     | true =>
       have hmk := edgeSet_mk_out e
-      have hmk1 : s(e.1.out.1, e.1.out.2) = e.1 := Sym2.mk_fst_out_snd_out e.1
+      have hmk1 : s(e.val.out.1, e.val.out.2) = e.val := Sym2.mk_fst_out_snd_out e.val
       refine Prod.ext hmk ?_
       dsimp only
       rw [hmk1, decide_eq_true_eq]
     | false =>
       have hmk := edgeSet_mk_out_symm e
-      have hmk1 : s(e.1.out.2, e.1.out.1) = e.1 := Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.1)
-      have hne : e.1.out.2 ≠ e.1.out.1 := (edgeSet_out_ne e).symm
+      have hmk1 : s(e.val.out.2, e.val.out.1) = e.val :=
+          Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.val)
+      have hne : e.val.out.2 ≠ e.val.out.1 := (edgeSet_out_ne e).symm
       refine Prod.ext hmk ?_
       dsimp only
       rw [hmk1, decide_eq_false hne]
@@ -195,19 +203,19 @@ private noncomputable def sigmaNeighborEquivEdgeProdBool [DecidableEq V] (G : Si
 private noncomputable def compatibleDartEquivEdgeCfg (G : SimpleGraph V) (𝒳 : Type*) :
     {cfg : (v : V) → G.neighborSet v → 𝒳 //
       ∀ e : G.edgeSet,
-        cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩ =
-          cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩} ≃ (G.edgeSet → 𝒳) where
-  toFun cfg e := cfg.1 e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩
+        cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩ =
+          cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩} ≃ (G.edgeSet → 𝒳) where
+  toFun cfg e := cfg.val e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩
   invFun σ := ⟨edgeRestrict σ, fun e ↦ by simp [Sym2.eq_swap]⟩
   left_inv := by
     rintro ⟨cfg, hcfg⟩
     ext v u
     dsimp only [edgeRestrict]
-    have hmk : s(s(v, u.1).out.1, s(v, u.1).out.2) = s(v, u.1) := Sym2.mk_fst_out_snd_out _
+    have hmk : s(s(v, u.val).out.1, s(v, u.val).out.2) = s(v, u.val) := Sym2.mk_fst_out_snd_out _
     rw [Sym2.eq_iff] at hmk
     rcases hmk with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact cfg_congr cfg h1 h2
-    · exact (hcfg ⟨s(v, u.1), u.2⟩).trans (cfg_congr cfg h2 h1)
+    · exact (hcfg ⟨s(v, u.val), u.property⟩).trans (cfg_congr cfg h2 h1)
   right_inv σ := by
     ext e
     simp [edgeRestrict, edgeSet_mk_out]
@@ -216,23 +224,23 @@ private lemma gaugeTransform_prod_eq [Fintype V] [DecidableRel G.Adj]
     [CommSemiring R] {𝒴 : Type*}
     (T : ∀ u v : V, G.Adj u v → Matrix 𝒴 𝒳 R)
     (τ : G.edgeSet → 𝒴) (cfg : (v : V) → G.neighborSet v → 𝒳) :
-    (∏ v : V, ∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u)) =
+    (∏ v : V, ∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩) (cfg v u)) =
       ∏ e : G.edgeSet,
-        T e.1.out.1 e.1.out.2 (edgeSet_out_adj e) (τ e)
-          (cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩) *
-        T e.1.out.2 e.1.out.1 (edgeSet_out_adj e).symm (τ e)
-          (cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩) := by
+        T e.val.out.1 e.val.out.2 (edgeSet_out_adj e) (τ e)
+          (cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩) *
+        T e.val.out.2 e.val.out.1 (edgeSet_out_adj e).symm (τ e)
+          (cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩) := by
   classical
   rw [← Fintype.prod_sigma']
   have heq := Fintype.prod_equiv (sigmaNeighborEquivEdgeProdBool G)
     (fun d : Σ v : V, G.neighborSet v ↦
-      T d.1 d.2.1 d.2.2 (τ ⟨s(d.1, d.2.1), d.2.2⟩) (cfg d.1 d.2))
+      T d.1 d.2.val d.2.property (τ ⟨s(d.1, d.2.val), d.2.property⟩) (cfg d.1 d.2))
     (fun p : G.edgeSet × Bool ↦
       match p.2 with
-      | true => T p.1.1.out.1 p.1.1.out.2 (edgeSet_out_adj p.1) (τ p.1)
-          (cfg p.1.1.out.1 ⟨p.1.1.out.2, edgeSet_out_adj p.1⟩)
-      | false => T p.1.1.out.2 p.1.1.out.1 (edgeSet_out_adj p.1).symm (τ p.1)
-          (cfg p.1.1.out.2 ⟨p.1.1.out.1, (edgeSet_out_adj p.1).symm⟩))
+      | true => T p.1.val.out.1 p.1.val.out.2 (edgeSet_out_adj p.1) (τ p.1)
+          (cfg p.1.val.out.1 ⟨p.1.val.out.2, edgeSet_out_adj p.1⟩)
+      | false => T p.1.val.out.2 p.1.val.out.1 (edgeSet_out_adj p.1).symm (τ p.1)
+          (cfg p.1.val.out.2 ⟨p.1.val.out.1, (edgeSet_out_adj p.1).symm⟩))
     (fun d ↦ by
       rcases d with ⟨v, ⟨u, hvu⟩⟩
       dsimp only [sigmaNeighborEquivEdgeProdBool, Equiv.coe_fn_mk]
@@ -270,17 +278,17 @@ private lemma gaugeTransform_entry [DecidableEq 𝒳] {𝒴 : Type*} [Fintype �
     (hT : ∀ u v (h : G.Adj u v), (T u v h)ᵀ * T v u h.symm = 1)
     (cfg : (v : V) → G.neighborSet v → 𝒳) (e : G.edgeSet) :
     (∑ y : 𝒴,
-      T e.1.out.1 e.1.out.2 (edgeSet_out_adj e) y
-        (cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩) *
-      T e.1.out.2 e.1.out.1 (edgeSet_out_adj e).symm y
-        (cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩)) =
-      if cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩ =
-          cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩
+      T e.val.out.1 e.val.out.2 (edgeSet_out_adj e) y
+        (cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩) *
+      T e.val.out.2 e.val.out.1 (edgeSet_out_adj e).symm y
+        (cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩)) =
+      if cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩ =
+          cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩
         then (1 : R) else 0 := by
   have hM := congrArg (fun M : Matrix 𝒳 𝒳 R ↦
-    M (cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩)
-      (cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩))
-    (hT e.1.out.1 e.1.out.2 (edgeSet_out_adj e))
+    M (cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩)
+      (cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩))
+    (hT e.val.out.1 e.val.out.2 (edgeSet_out_adj e))
   simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] using hM
 
 private lemma gaugeTransform_inner [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
@@ -289,18 +297,19 @@ private lemma gaugeTransform_inner [Fintype V] [DecidableEq V] [DecidableRel G.A
     (hT : ∀ u v (h : G.Adj u v), (T u v h)ᵀ * T v u h.symm = 1)
     (cfg : (v : V) → G.neighborSet v → 𝒳) :
     (∑ τ : G.edgeSet → 𝒴,
-      ∏ v : V, ∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u)) =
+      ∏ v : V, ∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩)
+          (cfg v u)) =
       if ∀ e : G.edgeSet,
-          cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩ =
-            cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩
+          cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩ =
+            cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩
         then (1 : R) else 0 := by
   classical
   simp_rw [gaugeTransform_prod_eq T _ cfg]
   rw [← Fintype.prod_sum (fun e y ↦
-    T e.1.out.1 e.1.out.2 (edgeSet_out_adj e) y
-      (cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩) *
-    T e.1.out.2 e.1.out.1 (edgeSet_out_adj e).symm y
-      (cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩))]
+    T e.val.out.1 e.val.out.2 (edgeSet_out_adj e) y
+      (cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩) *
+    T e.val.out.2 e.val.out.1 (edgeSet_out_adj e).symm y
+      (cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩))]
   simp_rw [gaugeTransform_entry T hT cfg, Fintype.prod_boole]
 
 /-- **Gauge invariance theorem (Chertkov--Chernyak / Valiant holographic reduction)**:
@@ -318,13 +327,16 @@ theorem partitionFun_gaugeTransform [Fintype V] [DecidableEq V] [DecidableRel G.
   have h1 :
       ∑ τ : G.edgeSet → 𝒴,
           ∏ v : V, ∑ σv : G.neighborSet v → 𝒳,
-            (∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (σv u)) * H.weight v σv =
+            (∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩)
+                (σv u)) * H.weight v σv =
         ∑ cfg : (v : V) → G.neighborSet v → 𝒳,
           (∑ τ : G.edgeSet → 𝒴,
-            ∏ v : V, ∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u)) *
+            ∏ v : V, ∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩)
+                (cfg v u)) *
           (∏ v : V, H.weight v (cfg v)) := by
     trans ∑ τ : G.edgeSet → 𝒴, ∑ cfg : (v : V) → G.neighborSet v → 𝒳,
-        (∏ v : V, ∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u)) *
+        (∏ v : V, ∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩)
+            (cfg v u)) *
         (∏ v : V, H.weight v (cfg v))
     · refine Finset.sum_congr rfl fun τ _ ↦ ?_
       rw [Fintype.prod_sum]
@@ -337,12 +349,13 @@ theorem partitionFun_gaugeTransform [Fintype V] [DecidableEq V] [DecidableRel G.
   have hinner :
       (∑ cfg : (v : V) → G.neighborSet v → 𝒳,
           (∑ τ : G.edgeSet → 𝒴,
-            ∏ v : V, ∏ u : G.neighborSet v, T v u.1 u.2 (τ ⟨s(v, u.1), u.2⟩) (cfg v u)) *
+            ∏ v : V, ∏ u : G.neighborSet v, T v u.val u.property (τ ⟨s(v, u.val), u.property⟩)
+                (cfg v u)) *
           (∏ v : V, H.weight v (cfg v))) =
         ∑ cfg : (v : V) → G.neighborSet v → 𝒳,
           (if ∀ e : G.edgeSet,
-              cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩ =
-                cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩
+              cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩ =
+                cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩
             then (1 : R) else 0) * (∏ v : V, H.weight v (cfg v)) := by
     refine Finset.sum_congr rfl fun cfg _ ↦ ?_
     rw [gaugeTransform_inner T hT cfg]
@@ -351,31 +364,31 @@ theorem partitionFun_gaugeTransform [Fintype V] [DecidableEq V] [DecidableRel G.
   simp_rw [ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
   let P : ((v : V) → G.neighborSet v → 𝒳) → Prop := fun cfg ↦
     ∀ e : G.edgeSet,
-      cfg e.1.out.1 ⟨e.1.out.2, edgeSet_out_adj e⟩ =
-        cfg e.1.out.2 ⟨e.1.out.1, (edgeSet_out_adj e).symm⟩
+      cfg e.val.out.1 ⟨e.val.out.2, edgeSet_out_adj e⟩ =
+        cfg e.val.out.2 ⟨e.val.out.1, (edgeSet_out_adj e).symm⟩
   let eSub : ↥(Finset.univ.filter P) ≃ {cfg // P cfg} :=
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub :
       (∑ cfg ∈ Finset.univ.filter P, ∏ v : V, H.weight v (cfg v)) =
-        ∑ cfg : {cfg // P cfg}, ∏ v : V, H.weight v (cfg.1 v) := by
+        ∑ cfg : {cfg // P cfg}, ∏ v : V, H.weight v (cfg.val v) := by
     rw [← Finset.sum_coe_sort (Finset.univ.filter P) (fun cfg ↦ ∏ v : V, H.weight v (cfg v))]
     exact Fintype.sum_equiv eSub
-      (fun x : ↥(Finset.univ.filter P) ↦ ∏ v : V, H.weight v (x.1 v))
-      (fun cfg : {cfg // P cfg} ↦ ∏ v : V, H.weight v (cfg.1 v)) (fun _ ↦ rfl)
+      (fun x : ↥(Finset.univ.filter P) ↦ ∏ v : V, H.weight v (x.val v))
+      (fun cfg : {cfg // P cfg} ↦ ∏ v : V, H.weight v (cfg.val v)) (fun _ ↦ rfl)
   change (∑ cfg ∈ Finset.univ.filter P, ∏ v : V, H.weight v (cfg v)) = H.partitionFun
   rw [hsub]
   refine Fintype.sum_equiv (compatibleDartEquivEdgeCfg G 𝒳) _ _ fun cfg ↦ ?_
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (H.weight v) ?_
   ext u
   dsimp only [edgeRestrict, compatibleDartEquivEdgeCfg]
-  have hmk : s(s(v, u.1).out.1, s(v, u.1).out.2) = s(v, u.1) := Sym2.mk_fst_out_snd_out _
+  have hmk : s(s(v, u.val).out.1, s(v, u.val).out.2) = s(v, u.val) := Sym2.mk_fst_out_snd_out _
   rw [Sym2.eq_iff] at hmk
   rcases hmk with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact (cfg_congr cfg.1 h1 h2).symm
-  · exact ((cfg.2 ⟨s(v, u.1), u.2⟩).trans (cfg_congr cfg.1 h2 h1)).symm
+  · exact (cfg_congr cfg.val h1 h2).symm
+  · exact ((cfg.property ⟨s(v, u.val), u.property⟩).trans (cfg_congr cfg.val h2 h1)).symm
 
 end PartitionAndGauge
 
@@ -434,9 +447,9 @@ theorem hadamardTwo_transpose_mul_self : hadamardTwoᵀ * hadamardTwo = 1 := by
 
 private def cycleFourEdgeEquiv : (cycleGraph 4).edgeSet ≃ Fin 4 where
   toFun e :=
-    if e.1 = s(0, 1) then 0
-    else if e.1 = s(1, 2) then 1
-    else if e.1 = s(2, 3) then 2
+    if e.val = s(0, 1) then 0
+    else if e.val = s(1, 2) then 1
+    else if e.val = s(2, 3) then 2
     else 3
   invFun i := match i with
     | 0 => ⟨s(0, 1), by decide⟩
@@ -450,7 +463,7 @@ private def cycleFourEdgeEquiv : (cycleGraph 4).edgeSet ≃ Fin 4 where
     fin_cases i <;> decide
 
 private def cycleFourNeighEquiv (v : Fin 4) : (cycleGraph 4).neighborSet v ≃ Fin 2 where
-  toFun u := if u.1 = v - 1 then 0 else 1
+  toFun u := if u.val = v - 1 then 0 else 1
   invFun i := match i with
     | 0 => ⟨v - 1, by fin_cases v <;> decide⟩
     | 1 => ⟨v + 1, by fin_cases v <;> decide⟩
@@ -540,8 +553,8 @@ namespace NormalFactorGraph
 /-- Scoped decidability instance for adjacency in `SimpleGraph.subdivisionGraph`. -/
 scoped instance instDecidableRelSubdivisionGraphAdj {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] : DecidableRel (subdivisionGraph G).Adj
-  | .inl v, .inr e => decidable_of_iff (v ∈ e.1) subdivisionGraph_adj_inl_inr.symm
-  | .inr e, .inl v => decidable_of_iff (v ∈ e.1) subdivisionGraph_adj_inr_inl.symm
+  | .inl v, .inr e => decidable_of_iff (v ∈ e.val) subdivisionGraph_adj_inl_inr.symm
+  | .inr e, .inl v => decidable_of_iff (v ∈ e.val) subdivisionGraph_adj_inr_inl.symm
   | .inl _, .inl _ => decidable_of_iff False subdivisionGraph_adj_inl_inl.symm
   | .inr _, .inr _ => decidable_of_iff False subdivisionGraph_adj_inr_inr.symm
 
@@ -552,20 +565,20 @@ open scoped NormalFactorGraph
 /-- Canonical bijection between the edges of `subdivisionGraph G` and the half-edges (incidences)
 `{p : V × G.edgeSet // p.1 ∈ p.2.1}` of `G`. -/
 noncomputable def subdivisionGraphEdgeSetEquiv {V : Type*} (G : SimpleGraph V) :
-    (subdivisionGraph G).edgeSet ≃ {p : V × G.edgeSet // p.1 ∈ p.2.1} where
+    (subdivisionGraph G).edgeSet ≃ {p : V × G.edgeSet // p.1 ∈ p.2.val} where
   toFun e :=
-    let hex : ∃ p : V × G.edgeSet, p.1 ∈ p.2.1 ∧ e.1 = s(.inl p.1, .inr p.2) := by
-      have hadj : (subdivisionGraph G).Adj e.1.out.1 e.1.out.2 := by
-        have he := e.2; rwa [← Sym2.mk_fst_out_snd_out e.1, mem_edgeSet] at he
-      rcases h1 : e.1.out.1 with v | f <;> rcases h2 : e.1.out.2 with u | g
+    let hex : ∃ p : V × G.edgeSet, p.1 ∈ p.2.val ∧ e.val = s(.inl p.1, .inr p.2) := by
+      have hadj : (subdivisionGraph G).Adj e.val.out.1 e.val.out.2 := by
+        have he := e.property; rwa [← Sym2.mk_fst_out_snd_out e.val, mem_edgeSet] at he
+      rcases h1 : e.val.out.1 with v | f <;> rcases h2 : e.val.out.2 with u | g
       · exact False.elim (by simp [h1, h2] at hadj)
       · exact ⟨(v, g), by simpa [h1, h2] using hadj, by
-          rw [← Sym2.mk_fst_out_snd_out e.1, h1, h2]⟩
+          rw [← Sym2.mk_fst_out_snd_out e.val, h1, h2]⟩
       · exact ⟨(u, f), by simpa [h1, h2] using hadj, by
-          rw [← Sym2.mk_fst_out_snd_out e.1, h1, h2, Sym2.eq_swap]⟩
+          rw [← Sym2.mk_fst_out_snd_out e.val, h1, h2, Sym2.eq_swap]⟩
       · exact False.elim (by simp [h1, h2] at hadj)
     ⟨hex.choose, hex.choose_spec.1⟩
-  invFun p := ⟨s(.inl p.1.1, .inr p.1.2), p.2⟩
+  invFun p := ⟨s(.inl p.val.1, .inr p.val.2), p.property⟩
   left_inv e := by
     apply Subtype.ext
     dsimp only
@@ -585,29 +598,29 @@ noncomputable def subdivisionGraphEdgeSetEquiv {V : Type*} (G : SimpleGraph V) :
 `s(.inl v, .inr e)`. -/
 @[simp]
 theorem subdivisionGraphEdgeSetEquiv_mk {V : Type*} (G : SimpleGraph V)
-    (v : V) (e : G.edgeSet) (hv : v ∈ e.1) :
-    (subdivisionGraphEdgeSetEquiv G ⟨s(.inl v, .inr e), hv⟩).1 = (v, e) :=
+    (v : V) (e : G.edgeSet) (hv : v ∈ e.val) :
+    (subdivisionGraphEdgeSetEquiv G ⟨s(.inl v, .inr e), hv⟩).val = (v, e) :=
   congrArg Subtype.val ((subdivisionGraphEdgeSetEquiv G).right_inv ⟨(v, e), hv⟩)
 
 /-- Canonical bijection between the finite edge set `(subdivisionGraph G).edgeFinset` and the
 finite set of half-edges `{p : V × G.edgeFinset // p.1 ∈ p.2.1}`. -/
 noncomputable def subdivisionGraphEdgeFinsetEquiv {V : Type*} (G : SimpleGraph V)
     [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
-    (subdivisionGraph G).edgeFinset ≃ {p : V × G.edgeFinset // p.1 ∈ p.2.1} :=
+    (subdivisionGraph G).edgeFinset ≃ {p : V × G.edgeFinset // p.1 ∈ p.2.val} :=
   (Equiv.subtypeEquivRight (fun _ ↦ mem_edgeFinset)).trans <|
     (subdivisionGraphEdgeSetEquiv G).trans
-      { toFun := fun p ↦ ⟨(p.1.1, ⟨p.1.2.1, mem_edgeFinset.mpr p.1.2.2⟩), p.2⟩
-        invFun := fun p ↦ ⟨(p.1.1, ⟨p.1.2.1, mem_edgeFinset.mp p.1.2.2⟩), p.2⟩
+      { toFun := fun p ↦ ⟨(p.val.1, ⟨p.val.2.val, mem_edgeFinset.mpr p.val.2.property⟩), p.property⟩
+        invFun := fun p ↦ ⟨(p.val.1, ⟨p.val.2.val, mem_edgeFinset.mp p.val.2.property⟩), p.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
 
 /-- Neighbors of `.inl v` in `subdivisionGraph G` correspond to edges of `G` incident to `v`. -/
 def subdivisionNeighborInlEdgeEquiv {V : Type*} (G : SimpleGraph V) (v : V) :
-    (subdivisionGraph G).neighborSet (.inl v) ≃ {e : G.edgeSet // v ∈ e.1} where
-  toFun w := match hw : w.1 with
-    | .inr e => ⟨e, by simpa [hw] using w.2⟩
-    | .inl _ => False.elim (by simpa [hw] using w.2)
-  invFun e := ⟨.inr e.1, (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inl_inr.2 e.2)⟩
+    (subdivisionGraph G).neighborSet (.inl v) ≃ {e : G.edgeSet // v ∈ e.val} where
+  toFun w := match hw : w.val with
+    | .inr e => ⟨e, by simpa [hw] using w.property⟩
+    | .inl _ => False.elim (by simpa [hw] using w.property)
+  invFun e := ⟨.inr e.val, (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inl_inr.2 e.property)⟩
   left_inv w := by
     rcases w with ⟨u | e, hw⟩
     · exact False.elim hw
@@ -621,21 +634,21 @@ theorem subdivisionNeighborInlEdgeEquiv_apply {V : Type*} (G : SimpleGraph V) (v
 
 @[simp]
 theorem subdivisionNeighborInlEdgeEquiv_symm_apply {V : Type*} (G : SimpleGraph V) (v : V)
-    (e : {e : G.edgeSet // v ∈ e.1}) :
-    ((subdivisionNeighborInlEdgeEquiv G v).symm e).1 = .inr e.1 := rfl
+    (e : {e : G.edgeSet // v ∈ e.val}) :
+    ((subdivisionNeighborInlEdgeEquiv G v).symm e).val = .inr e.val := rfl
 
 /-- Neighbors of `.inl v` in `subdivisionGraph G` correspond bijectively to `G.neighborSet v`. -/
 noncomputable def subdivisionNeighborInlEquiv {V : Type*} (G : SimpleGraph V) (v : V) :
     (subdivisionGraph G).neighborSet (.inl v) ≃ G.neighborSet v where
-  toFun w := match hw : w.1 with
+  toFun w := match hw : w.val with
     | .inr e =>
-      have hv : v ∈ e.1 := by simpa [hw] using w.2
+      have hv : v ∈ e.val := by simpa [hw] using w.property
       ⟨Sym2.Mem.other hv, by
         rw [mem_neighborSet, ← mem_edgeSet, Sym2.other_spec hv]
-        exact e.2⟩
-    | .inl _ => False.elim (by simpa [hw] using w.2)
-  invFun u := ⟨.inr ⟨s(v, u.1), u.2⟩,
-    (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inl_inr.2 (Sym2.mem_mk_left v u.1))⟩
+        exact e.property⟩
+    | .inl _ => False.elim (by simpa [hw] using w.property)
+  invFun u := ⟨.inr ⟨s(v, u.val), u.property⟩,
+    (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inl_inr.2 (Sym2.mem_mk_left v u.val))⟩
   left_inv w := by
     rcases w with ⟨u | e, hw⟩
     · exact False.elim hw
@@ -646,20 +659,20 @@ noncomputable def subdivisionNeighborInlEquiv {V : Type*} (G : SimpleGraph V) (v
   right_inv u := by
     apply Subtype.ext
     dsimp only
-    exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left v u.1))
+    exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left v u.val))
 
 /-- The two neighbors of `.inr e` in `subdivisionGraph G` correspond to `Fin 2` via `e.1.out`. -/
 noncomputable def subdivisionNeighborInrEquiv {V : Type*} (G : SimpleGraph V) [DecidableEq V]
     (e : G.edgeSet) : (subdivisionGraph G).neighborSet (.inr e) ≃ Fin 2 where
-  toFun w := if w.1 = .inl e.1.out.1 then 0 else 1
+  toFun w := if w.val = .inl e.val.out.1 then 0 else 1
   invFun i := match i with
-    | 0 => ⟨.inl e.1.out.1,
-        (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.1))⟩
-    | 1 => ⟨.inl e.1.out.2,
-        (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.1))⟩
+    | 0 => ⟨.inl e.val.out.1,
+        (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.val))⟩
+    | 1 => ⟨.inl e.val.out.2,
+        (mem_neighborSet _ _ _).2 (subdivisionGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.val))⟩
   left_inv w := by
     rcases w with ⟨v | f, hw⟩
-    · have hv : v ∈ s(e.1.out.1, e.1.out.2) := by
+    · have hv : v ∈ s(e.val.out.1, e.val.out.2) := by
         rw [Sym2.mk_fst_out_snd_out]
         exact hw
       rw [Sym2.mem_iff] at hv
@@ -675,23 +688,23 @@ noncomputable def subdivisionNeighborInrEquiv {V : Type*} (G : SimpleGraph V) [D
 @[simp]
 theorem subdivisionNeighborInrEquiv_symm_zero {V : Type*} (G : SimpleGraph V) [DecidableEq V]
     (e : G.edgeSet) :
-    ((subdivisionNeighborInrEquiv G e).symm 0).1 = .inl e.1.out.1 := rfl
+    ((subdivisionNeighborInrEquiv G e).symm 0).val = .inl e.val.out.1 := rfl
 
 @[simp]
 theorem subdivisionNeighborInrEquiv_symm_one {V : Type*} (G : SimpleGraph V) [DecidableEq V]
     (e : G.edgeSet) :
-    ((subdivisionNeighborInrEquiv G e).symm 1).1 = .inl e.1.out.2 := rfl
+    ((subdivisionNeighborInrEquiv G e).symm 1).val = .inl e.val.out.2 := rfl
 
 @[simp]
 theorem subdivisionNeighborInrEquiv_inl_fst {V : Type*} (G : SimpleGraph V) [DecidableEq V]
-    (e : G.edgeSet) (hw : .inl e.1.out.1 ∈ (subdivisionGraph G).neighborSet (.inr e)) :
-    subdivisionNeighborInrEquiv G e ⟨.inl e.1.out.1, hw⟩ = 0 := by
+    (e : G.edgeSet) (hw : .inl e.val.out.1 ∈ (subdivisionGraph G).neighborSet (.inr e)) :
+    subdivisionNeighborInrEquiv G e ⟨.inl e.val.out.1, hw⟩ = 0 := by
   simp [subdivisionNeighborInrEquiv]
 
 @[simp]
 theorem subdivisionNeighborInrEquiv_inl_snd {V : Type*} (G : SimpleGraph V) [DecidableEq V]
-    (e : G.edgeSet) (hw : .inl e.1.out.2 ∈ (subdivisionGraph G).neighborSet (.inr e)) :
-    subdivisionNeighborInrEquiv G e ⟨.inl e.1.out.2, hw⟩ = 1 := by
+    (e : G.edgeSet) (hw : .inl e.val.out.2 ∈ (subdivisionGraph G).neighborSet (.inr e)) :
+    subdivisionNeighborInrEquiv G e ⟨.inl e.val.out.2, hw⟩ = 1 := by
   simp [subdivisionNeighborInrEquiv, (edgeSet_out_ne e).symm]
 
 /-- In `subdivisionGraph G`, every original vertex `.inl v` retains its degree `G.degree v`. -/
@@ -714,34 +727,36 @@ noncomputable def orientationEquivEdgeBool {V : Type*} (G : SimpleGraph V) :
     (Graph.ofSimpleGraph G).Orientation ≃ (G.edgeSet → Bool) where
   toFun o e := by
     classical
-    exact decide ((o.tail ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mpr e.2⟩).1 =
-      e.1.out.1)
+    exact decide ((o.tail ⟨e.val, (Set.ext_iff.mp
+        (Graph.edgeSet_ofSimpleGraph G) e.val).mpr e.property⟩).val =
+      e.val.out.1)
   invFun f :=
     { tail := fun e ↦
-        match f ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mp e.2⟩ with
-        | true => ⟨e.1.out.1, Set.mem_univ _⟩
-        | false => ⟨e.1.out.2, Set.mem_univ _⟩
+        match f ⟨e.val, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mp e.property⟩ with
+        | true => ⟨e.val.out.1, Set.mem_univ _⟩
+        | false => ⟨e.val.out.2, Set.mem_univ _⟩
       head := fun e ↦
-        match f ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mp e.2⟩ with
-        | true => ⟨e.1.out.2, Set.mem_univ _⟩
-        | false => ⟨e.1.out.1, Set.mem_univ _⟩
+        match f ⟨e.val, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mp e.property⟩ with
+        | true => ⟨e.val.out.2, Set.mem_univ _⟩
+        | false => ⟨e.val.out.1, Set.mem_univ _⟩
       isLink := fun e ↦ by
         rw [Graph.ofSimpleGraph_isLink]
-        have he : e.1 ∈ G.edgeSet := (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mp e.2
-        cases f ⟨e.1, he⟩
-        · exact ⟨(Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.1)).symm, he⟩
-        · exact ⟨(Sym2.mk_fst_out_snd_out e.1).symm, he⟩ }
+        have he : e.val ∈ G.edgeSet :=
+            (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mp e.property
+        cases f ⟨e.val, he⟩
+        · exact ⟨(Sym2.eq_swap.trans (Sym2.mk_fst_out_snd_out e.val)).symm, he⟩
+        · exact ⟨(Sym2.mk_fst_out_snd_out e.val).symm, he⟩ }
   left_inv o := by
     classical
     ext e
     dsimp only
     have hlink := o.isLink e
     rw [Graph.ofSimpleGraph_isLink] at hlink
-    have hmk : e.1 = s((o.tail e).1, (o.head e).1) := hlink.1
-    rw [← Sym2.mk_fst_out_snd_out e.1, Sym2.eq_iff] at hmk
-    cases hb : decide ((o.tail e).1 = e.1.out.1)
+    have hmk : e.val = s((o.tail e).val, (o.head e).val) := hlink.1
+    rw [← Sym2.mk_fst_out_snd_out e.val, Sym2.eq_iff] at hmk
+    cases hb : decide ((o.tail e).val = e.val.out.1)
     · have ht := of_decide_eq_false hb
-      have ht2 : (o.tail e).1 = e.1.out.2 := by
+      have ht2 : (o.tail e).val = e.val.out.2 := by
         rcases hmk with ⟨h1, _⟩ | ⟨_, h2⟩
         · exact (ht h1.symm).elim
         · exact h2.symm
@@ -753,19 +768,19 @@ noncomputable def orientationEquivEdgeBool {V : Type*} (G : SimpleGraph V) :
     ext e
     dsimp only
     rcases Bool.dichotomy (f e) with hf | hf
-    · have hf' : f ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mp
-          ((Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mpr e.2)⟩ = false := hf
+    · have hf' : f ⟨e.val, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mp
+          ((Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mpr e.property)⟩ = false := hf
       simp [hf', (edgeSet_out_ne e).symm]
-    · have hf' : f ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mp
-          ((Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mpr e.2)⟩ = true := hf
+    · have hf' : f ⟨e.val, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mp
+          ((Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mpr e.property)⟩ = true := hf
       simp [hf']
 
 @[simp]
 theorem orientationEquivEdgeBool_eq_true_iff {V : Type*} (G : SimpleGraph V)
     (o : (Graph.ofSimpleGraph G).Orientation) (e : G.edgeSet) :
     orientationEquivEdgeBool G o e = true ↔
-      (o.tail ⟨e.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1).mpr e.2⟩).1 =
-        e.1.out.1 := by
+      (o.tail ⟨e.val, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.val).mpr e.property⟩).val =
+        e.val.out.1 := by
   classical
   dsimp only [orientationEquivEdgeBool, Equiv.coe_fn_mk]
   exact decide_eq_true_iff
@@ -793,7 +808,7 @@ and indegree at `v` equals `G.degree v.1`. -/
 theorem outdegree_add_indegree_eq_degree {V : Type*} (G : SimpleGraph V)
     [Fintype V] [DecidableRel G.Adj]
     (o : (Graph.ofSimpleGraph G).Orientation) (v : (Graph.ofSimpleGraph G).vertexSet) :
-    o.outdegree v + o.indegree v = G.degree v.1 := by
+    o.outdegree v + o.indegree v = G.degree v.val := by
   classical
   rw [Graph.Orientation.outdegree_def, Graph.Orientation.indegree_def]
   have hdisj : Disjoint (Finset.univ.filter fun e : (Graph.ofSimpleGraph G).edgeSet ↦ o.tail e = v)
@@ -808,7 +823,7 @@ theorem outdegree_add_indegree_eq_degree {V : Type*} (G : SimpleGraph V)
   rw [← Finset.card_union_of_disjoint hdisj]
   have hunion : (Finset.univ.filter fun e : (Graph.ofSimpleGraph G).edgeSet ↦ o.tail e = v) ∪
       (Finset.univ.filter fun e : (Graph.ofSimpleGraph G).edgeSet ↦ o.head e = v) =
-      Finset.univ.filter fun e : (Graph.ofSimpleGraph G).edgeSet ↦ v.1 ∈ e.1 := by
+      Finset.univ.filter fun e : (Graph.ofSimpleGraph G).edgeSet ↦ v.val ∈ e.val := by
     ext e
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     have hlink := o.isLink e
@@ -826,16 +841,18 @@ theorem outdegree_add_indegree_eq_degree {V : Type*} (G : SimpleGraph V)
   simp_rw [Finset.mem_filter, Finset.mem_univ, true_and]
   rw [← card_neighborSet_eq_degree]
   refine Fintype.card_congr ?_
-  have heq : {e : (Graph.ofSimpleGraph G).edgeSet // v.1 ∈ e.1} ≃
-      {e : G.edgeSet // v.1 ∈ e.1} :=
+  have heq : {e : (Graph.ofSimpleGraph G).edgeSet // v.val ∈ e.val} ≃
+      {e : G.edgeSet // v.val ∈ e.val} :=
     { toFun := fun e ↦
-        ⟨⟨e.1.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1.1).mp e.1.2⟩, e.2⟩
+        ⟨⟨e.val.val, (Set.ext_iff.mp
+            (Graph.edgeSet_ofSimpleGraph G) e.val.val).mp e.val.property⟩, e.property⟩
       invFun := fun e ↦
-        ⟨⟨e.1.1, (Set.ext_iff.mp (Graph.edgeSet_ofSimpleGraph G) e.1.1).mpr e.1.2⟩, e.2⟩
+        ⟨⟨e.val.val, (Set.ext_iff.mp
+            (Graph.edgeSet_ofSimpleGraph G) e.val.val).mpr e.val.property⟩, e.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  exact heq.trans ((subdivisionNeighborInlEdgeEquiv G v.1).symm.trans
-    (subdivisionNeighborInlEquiv G v.1))
+  exact heq.trans ((subdivisionNeighborInlEdgeEquiv G v.val).symm.trans
+    (subdivisionNeighborInlEquiv G v.val))
 
 end SubdivisionAndOrientation
 

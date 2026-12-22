@@ -18,8 +18,7 @@ This module develops the translated cutoff-slice machinery needed for quantitati
 seminorm bounds on global uniform Kohn–Nirenberg composition symbols:
 
 1. **Finite uniform-seminorm sums and uniformity closure**: `uniformSeminormSum`,
-   `uniformSeminormSum_nonneg`, `uniformSeminorm_le_uniformSeminormSum`, `isUniform_neg`, and
-   `isUniform_sub`.
+   `uniformSeminormSum_nonneg`, `uniformSeminorm_le_uniformSeminormSum`, and `isUniform_sub`.
 2. **Translated composition slices**: `compSlice` expresses the shifted composition integral of
    `a` with a spatially localized piece `Symbol.cutoffSymbol φ hφ hφs c b` as a Fourier transform
    (`integral_sharpIntegrand_cutoffSymbol_eq_fourier_compSlice`), establishes smoothness
@@ -96,16 +95,10 @@ theorem uniformSeminorm_le_uniformSeminormSum {m : ℝ} (K₁ K₂ : ℕ) {a : S
       (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ uniformSeminorm_nonneg _ _ ha) (Finset.mem_univ q))
   exact Finset.single_le_sum (fun _ _ ↦ uniformSeminorm_nonneg _ _ ha) (Finset.mem_univ v)
 
-/-- Negation preserves global uniformity of symbols. -/
-theorem isUniform_neg {m : ℝ} {a : Symbol n V W m} (ha : a.IsUniform) :
-    (-a).IsUniform := by
-  rw [show (-a : Symbol n V W m) = (-1 : ℂ) • a from (neg_one_smul ℂ a).symm]
-  exact ha.smul (-1)
-
 /-- Subtraction preserves global uniformity of symbols. -/
 theorem isUniform_sub {m : ℝ} {a b : Symbol n V W m}
     (ha : a.IsUniform) (hb : b.IsUniform) : (a - b).IsUniform :=
-  sub_eq_add_neg a b ▸ ha.add (isUniform_neg hb)
+  ha.sub hb
 
 /-- Base spatial derivative order required on `b` for the `2n`-fold spatial decay bound. -/
 def baseSpatialOrder (n : ℕ) (m' : ℝ) : ℕ :=
@@ -315,7 +308,7 @@ theorem contDiff_compSlice {m' m : ℝ}
     (s : ℝ) (x ξ : CoordinateSpace n) :
     ContDiff ℝ ∞ (compSlice φ c a b s x ξ) := by
   let Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   have h1 : ContDiff ℝ ∞ fun η ↦ a.coefficient (x, ξ + s • η) :=
     a.contDiff_coefficient.comp
       (contDiff_const.prodMk (contDiff_const.add (contDiff_id.const_smul s)))
@@ -331,7 +324,7 @@ private lemma coordinateDeriv_singleton_compSlice {m' m : ℝ}
       s • compSlice φ c (Symbol.frequencyDeriv j a) b s x ξ η +
         (-(2 * π * Complex.I)) • compSlice (fun z ↦ z j * φ z) c a b s x ξ η := by
   let Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   let f1 : CoordinateSpace n → W →L[ℂ] U := fun η' ↦ a.coefficient (x, ξ + s • η')
   let f2 : CoordinateSpace n → V →L[ℂ] W :=
     fun η' ↦ 𝓕 (fun z ↦ φ z • b.coefficient (z + c, ξ)) η'
@@ -365,7 +358,7 @@ private lemma coordinateDeriv_singleton_compSlice {m' m : ℝ}
   rw [coordinateDeriv_cons, coordinateDeriv_nil, hcomp.fderiv]
   simp only [add_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
     Function.comp_apply, hd1, hd2, Φ, f1, f2,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
     compSlice_apply]
   rw [add_comm]

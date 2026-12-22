@@ -161,8 +161,8 @@ theorem finiteMixtureDensities_eq_convexHull (H : Set (E → ℝ)) :
     let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
     refine ProbabilityTheory.mem_finiteMixtureDensities_iff.mpr
       ⟨s.card, ProbabilityTheory.mem_kMixtureDensities_iff_weights.mpr
-        ⟨fun i ↦ w (e i), fun i ↦ z (e i), ⟨fun i ↦ hw0 _ (e i).2, ?_⟩,
-          fun i ↦ hz _ (e i).2, ?_⟩⟩
+        ⟨fun i ↦ w (e i), fun i ↦ z (e i), ⟨fun i ↦ hw0 _ (e i).property, ?_⟩,
+          fun i ↦ hz _ (e i).property, ?_⟩⟩
     · change ∑ i : Fin s.card, w (e i) = 1
       rw [Equiv.sum_comp e (fun x : s ↦ w x), Finset.sum_coe_sort s w, hw1]
     · ext x; rw [ProbabilityTheory.mixtureDensity_apply, s.centerMass_eq_of_sum_1 z hw1]

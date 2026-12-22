@@ -5,6 +5,7 @@ public import Mathlib.Combinatorics.Colex
 public import TauCeti.Computability.Simple.Post
 
 import PaperLib.Computability.Simple.EffectiveSimple
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.RE
 
 /-!
@@ -183,7 +184,7 @@ theorem Infinite.exists_computablePred_subset_of_rePred {W : Set ℕ} (hWinf : W
   classical
   obtain ⟨A, -, -, hAcomp, hAlim⟩ := TauCeti.Enumeration.rePred_iff_exists_stages.1 hW
   have hAmem : ComputablePred (fun p : ℕ × ℕ ↦ p.2 ∈ A p.1) :=
-    TauCeti.Enumeration.computablePred_mem_of_computable_equivBitIndices hAcomp
+    TauCeti.computablePred_mem_of_computable_equivBitIndices hAcomp
   have hEx0 : ∃ m : ℕ, m.unpair.2 ∈ A m.unpair.1 := by
     obtain ⟨x, hxW⟩ := hWinf.nonempty
     have hxLim : x ∈ TauCeti.Enumeration.stageLimit A := by rwa [hAlim]
@@ -369,10 +370,10 @@ theorem hyperimmune_iff_forall_isDisjointStrongArray {X : Set ℕ} :
         · exact (ih i (Nat.le_of_lt_succ hlt)).trans (le_max_left _ _)
     obtain ⟨n, hfn⟩ := hdom f hfComp
     by_contra! hmeet
-    have hex : ∀ i : Fin (n + 1), ∃ x, x ∈ Finset.equivBitIndices (u i.1) ∧ x ∈ X := fun i ↦ by
-      simpa only [Finset.mem_coe] using Set.not_disjoint_iff.1 (hmeet i.1)
+    have hex : ∀ i : Fin (n + 1), ∃ x, x ∈ Finset.equivBitIndices (u i.val) ∧ x ∈ X := fun i ↦ by
+      simpa only [Finset.mem_coe] using Set.not_disjoint_iff.1 (hmeet i.val)
     let pick : Fin (n + 1) → ℕ := fun i ↦ (hex i).choose
-    have hpickD : ∀ i : Fin (n + 1), pick i ∈ Finset.equivBitIndices (u i.1) :=
+    have hpickD : ∀ i : Fin (n + 1), pick i ∈ Finset.equivBitIndices (u i.val) :=
       fun i ↦ (hex i).choose_spec.1
     have hpickX : ∀ i : Fin (n + 1), pick i ∈ X :=
       fun i ↦ (hex i).choose_spec.2
@@ -382,11 +383,11 @@ theorem hyperimmune_iff_forall_isDisjointStrongArray {X : Set ℕ} :
       exact Finset.disjoint_left.1 (huDisj (Fin.val_ne_of_ne hne)) (hpickD i) (hij ▸ hpickD j)
     have hpickLe : ∀ i : Fin (n + 1), pick i ≤ f n := by
       intro i
-      have hbit : pick i ∈ (u i.1).bitIndices := by
+      have hbit : pick i ∈ (u i.val).bitIndices := by
         simpa [Finset.equivBitIndices_apply] using hpickD i
-      have hui : pick i ≤ u i.1 :=
+      have hui : pick i ≤ u i.val :=
         ((pick i).lt_two_pow_self.trans_le (Nat.two_pow_le_of_mem_bitIndices hbit)).le
-      exact hui.trans (hfBound n i.1 (Nat.le_of_lt_succ i.isLt))
+      exact hui.trans (hfBound n i.val (Nat.le_of_lt_succ i.isLt))
     have hsub : (Finset.univ.image pick : Set ℕ) ⊆ X ∩ Set.Iic (f n) := by
       rintro x hx
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
@@ -513,8 +514,8 @@ theorem Hyperimmune.union_finite {X F : Set ℕ} (hX : X.Hyperimmune) (hF : F.Fi
   classical
   let bad : Set ℕ := {n | ¬Disjoint (Finset.equivBitIndices (u n) : Set ℕ) F}
   have hbadFin : bad.Finite := by
-    have hchoose : ∀ n : bad, ∃ x ∈ F, x ∈ Finset.equivBitIndices (u n.1) := fun n ↦ by
-      obtain ⟨x, hxD, hxF⟩ := Set.not_disjoint_iff.1 n.2
+    have hchoose : ∀ n : bad, ∃ x ∈ F, x ∈ Finset.equivBitIndices (u n.val) := fun n ↦ by
+      obtain ⟨x, hxD, hxF⟩ := Set.not_disjoint_iff.1 n.property
       exact ⟨x, hxF, Finset.mem_coe.1 hxD⟩
     let φ : bad → F := fun n ↦ ⟨(hchoose n).choose, (hchoose n).choose_spec.1⟩
     have hφInj : Function.Injective φ := by

@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
+public import PaperLib.Optimization.GameTheory.VariationalInequality
 
 /-!
 # Equilibrium Problems and Variational Inequalities
@@ -29,9 +30,19 @@ $$\text{Find } x \in C \text{ such that } f(x, y) \ge 0 \quad \forall y \in C.$$
   subset inclusions, and zero-map specializations.
 - `PaperLib.Optimization.viBifunction`, `PaperLib.Optimization.equilibriumSet_viBifunction`,
   `PaperLib.Optimization.isEquilibriumBifunction_viBifunction`,
-  `PaperLib.Optimization.viBifunction_comp_toDual`: reduction of Stampacchia variational
-  inequalities for dual-valued monotone continuous operators to Blum–Oettli equilibrium problems,
-  and the Hilbert-space bridge via `InnerProductSpace.toDual ℝ E`.
+  `PaperLib.Optimization.viBifunction_toDualMap`,
+  `PaperLib.Optimization.mem_variationalInequalitySet_toDualMap_iff`,
+  `PaperLib.Optimization.variationalInequalitySet_toDualMap_eq`,
+  `PaperLib.Optimization.isDualMonotoneOn_toDualMap_iff`,
+  `PaperLib.Optimization.isEquilibriumBifunction_viBifunction_of_isMonotoneOperatorOn`,
+  `PaperLib.Optimization.viBifunction_comp_toDual`,
+  `PaperLib.Optimization.mem_variationalInequalitySet_comp_toDual_iff_isVariationalInequalitySol`,
+  `PaperLib.Optimization.variationalInequalitySet_comp_toDual_eq`,
+  `PaperLib.Optimization.isDualMonotoneOn_comp_toDual_iff_isMonotoneOperatorOn`:
+  reduction of Stampacchia variational inequalities for dual-valued monotone continuous operators to
+  Blum–Oettli equilibrium problems, and bridges to `GameTheory.IsVariationalInequalitySol` and
+  `GameTheory.IsMonotoneOperatorOn` via `InnerProductSpace.toDualMap ℝ E` and
+  `InnerProductSpace.toDual ℝ E`.
 - `PaperLib.Optimization.mem_equilibriumSet_iff_forall_le_zero`,
   `PaperLib.Optimization.equilibriumSet_eq_iInter_minty`,
   `PaperLib.Optimization.isClosed_equilibriumSet`,
@@ -67,6 +78,8 @@ $$\text{Find } x \in C \text{ such that } f(x, y) \ge 0 \quad \forall y \in C.$$
   doi:10.1016/j.na.2008.02.042.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, Cham, 2017, doi:10.1007/978-3-319-48311-5.
+* Markjoe O. Uba, *A viscosity-Halpern hybrid scheme for countable families of equilibrium and
+  variational inequality problems*, arXiv:2606.03088 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,6 +473,54 @@ theorem isEquilibriumBifunction_viBifunction [SeminormedAddCommGroup E] [NormedS
     exact ((A x).continuous.comp (continuous_id.sub continuous_const)).lowerSemicontinuous
       |>.lowerSemicontinuousOn C
 
+section InnerProduct
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Inner-product form of `viBifunction`: composing a primal operator $A : E \to E$ with
+`InnerProductSpace.toDualMap ℝ E` turns `viBifunction` into
+$(z, y) \mapsto \langle A z, y - z \rangle$. -/
+lemma viBifunction_toDualMap (A : E → E) (z y : E) :
+    viBifunction (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) z y = ⟪A z, y - z⟫_ℝ :=
+  rfl
+
+/-- Identification of `variationalInequalitySet` via `InnerProductSpace.toDualMap ℝ E` with
+`GameTheory.IsVariationalInequalitySol`. -/
+lemma mem_variationalInequalitySet_toDualMap_iff {C : Set E} {A : E → E} {x : E} :
+    x ∈ variationalInequalitySet C (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) ↔
+      GameTheory.IsVariationalInequalitySol C A x :=
+  Iff.rfl
+
+/-- Set-level identification of `variationalInequalitySet` via `InnerProductSpace.toDualMap ℝ E`
+with `{x | GameTheory.IsVariationalInequalitySol C A x}`. -/
+theorem variationalInequalitySet_toDualMap_eq (C : Set E) (A : E → E) :
+    variationalInequalitySet C (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) =
+      {x | GameTheory.IsVariationalInequalitySol C A x} :=
+  rfl
+
+/-- Dual monotonicity of `InnerProductSpace.toDualMap ℝ E ∘ A` coincides with
+`GameTheory.IsMonotoneOperatorOn C A`. -/
+lemma isDualMonotoneOn_toDualMap_iff {C : Set E} {A : E → E} :
+    IsDualMonotoneOn C (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) ↔
+      GameTheory.IsMonotoneOperatorOn C A := by
+  simp only [IsDualMonotoneOn, GameTheory.isMonotoneOperatorOn_iff, Function.comp_apply,
+    sub_apply, InnerProductSpace.toDualMap_apply_apply, inner_sub_left]
+
+/-- Inner-product variational inequality bifunction criterion: if $A : E \to E$ is continuous and
+monotone on a convex set $C$, then $(z, y) \mapsto \langle A z, y - z \rangle$ is an equilibrium
+bifunction on $C$. -/
+theorem isEquilibriumBifunction_viBifunction_of_isMonotoneOperatorOn {C : Set E} {A : E → E}
+    (hC : Convex ℝ C) (hA_cont : ContinuousOn A C)
+    (hA_mono : GameTheory.IsMonotoneOperatorOn C A) :
+    IsEquilibriumBifunction C (fun z y ↦ ⟪A z, y - z⟫_ℝ) := by
+  have hcont : ContinuousOn (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) C :=
+    (InnerProductSpace.toDualMap ℝ E).continuous.comp_continuousOn hA_cont
+  have hmono : IsDualMonotoneOn C (⇑(InnerProductSpace.toDualMap ℝ E) ∘ A) :=
+    isDualMonotoneOn_toDualMap_iff.mpr hA_mono
+  exact isEquilibriumBifunction_viBifunction hC hcont hmono
+
+end InnerProduct
+
 section Hilbert
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -477,6 +538,21 @@ lemma mem_variationalInequalitySet_comp_toDual_iff {C : Set E} {A : E → E} {x 
       x ∈ C ∧ ∀ y ∈ C, 0 ≤ ⟪A x, y - x⟫_ℝ :=
   Iff.rfl
 
+/-- Identification of `variationalInequalitySet` via `InnerProductSpace.toDual ℝ E` with
+`GameTheory.IsVariationalInequalitySol`. -/
+lemma mem_variationalInequalitySet_comp_toDual_iff_isVariationalInequalitySol
+    {C : Set E} {A : E → E} {x : E} :
+    x ∈ variationalInequalitySet C (⇑(InnerProductSpace.toDual ℝ E) ∘ A) ↔
+      GameTheory.IsVariationalInequalitySol C A x :=
+  Iff.rfl
+
+/-- Set-level identification of `variationalInequalitySet` via `InnerProductSpace.toDual ℝ E` with
+`{x | GameTheory.IsVariationalInequalitySol C A x}`. -/
+theorem variationalInequalitySet_comp_toDual_eq (C : Set E) (A : E → E) :
+    variationalInequalitySet C (⇑(InnerProductSpace.toDual ℝ E) ∘ A) =
+      {x | GameTheory.IsVariationalInequalitySol C A x} :=
+  rfl
+
 /-- Dual monotonicity of `InnerProductSpace.toDual ℝ E ∘ A` coincides with inner-product
 monotonicity on `C`. -/
 lemma isDualMonotoneOn_comp_toDual_iff {C : Set E} {A : E → E} :
@@ -484,18 +560,23 @@ lemma isDualMonotoneOn_comp_toDual_iff {C : Set E} {A : E → E} :
       ∀ x ∈ C, ∀ y ∈ C, 0 ≤ ⟪A x - A y, x - y⟫_ℝ := by
   simp [IsDualMonotoneOn, inner_sub_left]
 
+/-- Dual monotonicity of `InnerProductSpace.toDual ℝ E ∘ A` coincides with
+`GameTheory.IsMonotoneOperatorOn C A`. -/
+lemma isDualMonotoneOn_comp_toDual_iff_isMonotoneOperatorOn {C : Set E} {A : E → E} :
+    IsDualMonotoneOn C (⇑(InnerProductSpace.toDual ℝ E) ∘ A) ↔
+      GameTheory.IsMonotoneOperatorOn C A :=
+  isDualMonotoneOn_comp_toDual_iff
+
 /-- Hilbert-space variational inequality bifunction criterion: if $A : E \to E$ is continuous and
 monotone on a convex set $C$, then $(z, y) \mapsto \langle A z, y - z \rangle$ is an equilibrium
 bifunction on $C$. -/
 theorem isEquilibriumBifunction_viBifunction_comp_toDual {C : Set E} {A : E → E}
     (hC : Convex ℝ C) (hA_cont : ContinuousOn A C)
     (hA_mono : ∀ x ∈ C, ∀ y ∈ C, 0 ≤ ⟪A x - A y, x - y⟫_ℝ) :
-    IsEquilibriumBifunction C (fun z y ↦ ⟪A z, y - z⟫_ℝ) := by
-  have hcont : ContinuousOn (⇑(InnerProductSpace.toDual ℝ E) ∘ A) C :=
-    (InnerProductSpace.toDual ℝ E).continuous.comp_continuousOn hA_cont
-  have hmono : IsDualMonotoneOn C (⇑(InnerProductSpace.toDual ℝ E) ∘ A) :=
-    isDualMonotoneOn_comp_toDual_iff.mpr hA_mono
-  exact isEquilibriumBifunction_viBifunction hC hcont hmono
+    IsEquilibriumBifunction C (fun z y ↦ ⟪A z, y - z⟫_ℝ) :=
+  isEquilibriumBifunction_viBifunction hC
+    ((InnerProductSpace.toDual ℝ E).continuous.comp_continuousOn hA_cont)
+    (isDualMonotoneOn_comp_toDual_iff.mpr hA_mono)
 
 end Hilbert
 

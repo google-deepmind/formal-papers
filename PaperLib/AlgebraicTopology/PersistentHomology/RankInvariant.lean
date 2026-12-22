@@ -168,17 +168,17 @@ private noncomputable def biprodRangeLinearEquiv (M N : P ⥤ ModuleCat.{u} K)
     LinearMap.range (((M ⊞ N).map (homOfLE h)).hom) ≃ₗ[K]
       LinearMap.range (M.map (homOfLE h)).hom × LinearMap.range (N.map (homOfLE h)).hom where
   toFun y :=
-    (⟨((biprod.fst : M ⊞ N ⟶ M).app q).hom y.1,
-        let ⟨x, hx⟩ := y.2; ⟨((biprod.fst : M ⊞ N ⟶ M).app p).hom x,
+    (⟨((biprod.fst : M ⊞ N ⟶ M).app q).hom y.val,
+        let ⟨x, hx⟩ := y.property; ⟨((biprod.fst : M ⊞ N ⟶ M).app p).hom x,
           (biprod_nat_apply biprod.fst h x).symm.trans (congrArg _ hx)⟩⟩,
-     ⟨((biprod.snd : M ⊞ N ⟶ N).app q).hom y.1,
-        let ⟨x, hx⟩ := y.2; ⟨((biprod.snd : M ⊞ N ⟶ N).app p).hom x,
+     ⟨((biprod.snd : M ⊞ N ⟶ N).app q).hom y.val,
+        let ⟨x, hx⟩ := y.property; ⟨((biprod.snd : M ⊞ N ⟶ N).app p).hom x,
           (biprod_nat_apply biprod.snd h x).symm.trans (congrArg _ hx)⟩⟩)
   map_add' _ _ := by ext <;> simp
   map_smul' _ _ := by ext <;> simp
   invFun z :=
-    ⟨((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.1 + ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.1, by
-      rcases z.1.2 with ⟨x₁, hx₁⟩; rcases z.2.2 with ⟨x₂, hx₂⟩
+    ⟨((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.val + ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.val, by
+      rcases z.1.property with ⟨x₁, hx₁⟩; rcases z.2.property with ⟨x₂, hx₂⟩
       exact ⟨((biprod.inl : M ⟶ M ⊞ N).app p).hom x₁ + ((biprod.inr : N ⟶ M ⊞ N).app p).hom x₂,
         by rw [map_add, ← biprod_nat_apply biprod.inl h x₁, ← biprod_nat_apply biprod.inr h x₂,
           hx₁, hx₂]⟩⟩
@@ -186,19 +186,19 @@ private noncomputable def biprodRangeLinearEquiv (M N : P ⥤ ModuleCat.{u} K)
     simpa only [NatTrans.app_add, NatTrans.comp_app, NatTrans.id_app, ModuleCat.hom_add,
       ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.add_apply, LinearMap.comp_apply,
       LinearMap.id_apply] using
-      congrArg (fun η : M ⊞ N ⟶ M ⊞ N ↦ (η.app q).hom y.1) (biprod.total (X := M) (Y := N))
+      congrArg (fun η : M ⊞ N ⟶ M ⊞ N ↦ (η.app q).hom y.val) (biprod.total (X := M) (Y := N))
   right_inv z := by
     ext
     · change ((biprod.fst : M ⊞ N ⟶ M).app q).hom
-        (((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.1 +
-          ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.1) = z.1.1
-      rw [map_add, biprod_comp_id_apply biprod.inl biprod.fst biprod.inl_fst q z.1.1,
-        biprod_comp_zero_apply biprod.inr biprod.fst biprod.inr_fst q z.2.1, add_zero]
+        (((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.val +
+          ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.val) = z.1.val
+      rw [map_add, biprod_comp_id_apply biprod.inl biprod.fst biprod.inl_fst q z.1.val,
+        biprod_comp_zero_apply biprod.inr biprod.fst biprod.inr_fst q z.2.val, add_zero]
     · change ((biprod.snd : M ⊞ N ⟶ N).app q).hom
-        (((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.1 +
-          ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.1) = z.2.1
-      rw [map_add, biprod_comp_zero_apply biprod.inl biprod.snd biprod.inl_snd q z.1.1,
-        biprod_comp_id_apply biprod.inr biprod.snd biprod.inr_snd q z.2.1, zero_add]
+        (((biprod.inl : M ⟶ M ⊞ N).app q).hom z.1.val +
+          ((biprod.inr : N ⟶ M ⊞ N).app q).hom z.2.val) = z.2.val
+      rw [map_add, biprod_comp_zero_apply biprod.inl biprod.snd biprod.inl_snd q z.1.val,
+        biprod_comp_id_apply biprod.inr biprod.snd biprod.inr_snd q z.2.val, zero_add]
 
 /-- Direct-sum (biproduct) additivity of the cardinal rank invariant over a division ring `K`. -/
 @[simp]
@@ -537,7 +537,7 @@ lemma threeLineModule_map (K : Type u) [Ring K] {p q : Fin 3 × Fin 3} (h : p �
 /-- Canonical `K`-linear equivalence `((threeLineModule K).obj (2, 0)) ≃ₗ[K] K` (`(r, 0) ↦ r`). -/
 @[expose] def threeLineModuleObjTwoZeroLinearEquiv (K : Type u) [Ring K] :
     ((threeLineModule K).obj (2, 0)) ≃ₗ[K] K where
-  toFun v := v.1.1
+  toFun v := v.val.1
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun r := ⟨(r, 0), ⟨r, rfl⟩⟩
@@ -548,17 +548,17 @@ lemma threeLineModule_map (K : Type u) [Ring K] {p q : Fin 3 × Fin 3} (h : p �
 @[simp]
 lemma threeLineModuleObjTwoZeroLinearEquiv_apply (K : Type u) [Ring K]
     (v : (threeLineModule K).obj (2, 0)) :
-    threeLineModuleObjTwoZeroLinearEquiv K v = v.1.1 := rfl
+    threeLineModuleObjTwoZeroLinearEquiv K v = v.val.1 := rfl
 
 /-- Inverse evaluation of `PaperLib.CategoryTheory.threeLineModuleObjTwoZeroLinearEquiv`. -/
 @[simp]
 lemma threeLineModuleObjTwoZeroLinearEquiv_symm_apply (K : Type u) [Ring K] (r : K) :
-    ((threeLineModuleObjTwoZeroLinearEquiv K).symm r).1 = (r, 0) := rfl
+    ((threeLineModuleObjTwoZeroLinearEquiv K).symm r).val = (r, 0) := rfl
 
 /-- Canonical `K`-linear equivalence `((threeLineModule K).obj (1, 1)) ≃ₗ[K] K` (`(r, r) ↦ r`). -/
 @[expose] def threeLineModuleObjOneOneLinearEquiv (K : Type u) [Ring K] :
     ((threeLineModule K).obj (1, 1)) ≃ₗ[K] K where
-  toFun v := v.1.1
+  toFun v := v.val.1
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun r := ⟨(r, r), ⟨r, rfl⟩⟩
@@ -570,17 +570,17 @@ lemma threeLineModuleObjTwoZeroLinearEquiv_symm_apply (K : Type u) [Ring K] (r :
 @[simp]
 lemma threeLineModuleObjOneOneLinearEquiv_apply (K : Type u) [Ring K]
     (v : (threeLineModule K).obj (1, 1)) :
-    threeLineModuleObjOneOneLinearEquiv K v = v.1.1 := rfl
+    threeLineModuleObjOneOneLinearEquiv K v = v.val.1 := rfl
 
 /-- Inverse evaluation of `PaperLib.CategoryTheory.threeLineModuleObjOneOneLinearEquiv`. -/
 @[simp]
 lemma threeLineModuleObjOneOneLinearEquiv_symm_apply (K : Type u) [Ring K] (r : K) :
-    ((threeLineModuleObjOneOneLinearEquiv K).symm r).1 = (r, r) := rfl
+    ((threeLineModuleObjOneOneLinearEquiv K).symm r).val = (r, r) := rfl
 
 /-- Canonical `K`-linear equivalence `((threeLineModule K).obj (0, 2)) ≃ₗ[K] K` (`(0, r) ↦ r`). -/
 @[expose] def threeLineModuleObjZeroTwoLinearEquiv (K : Type u) [Ring K] :
     ((threeLineModule K).obj (0, 2)) ≃ₗ[K] K where
-  toFun v := v.1.2
+  toFun v := v.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun r := ⟨(0, r), ⟨r, rfl⟩⟩
@@ -591,12 +591,12 @@ lemma threeLineModuleObjOneOneLinearEquiv_symm_apply (K : Type u) [Ring K] (r : 
 @[simp]
 lemma threeLineModuleObjZeroTwoLinearEquiv_apply (K : Type u) [Ring K]
     (v : (threeLineModule K).obj (0, 2)) :
-    threeLineModuleObjZeroTwoLinearEquiv K v = v.1.2 := rfl
+    threeLineModuleObjZeroTwoLinearEquiv K v = v.val.2 := rfl
 
 /-- Inverse evaluation of `PaperLib.CategoryTheory.threeLineModuleObjZeroTwoLinearEquiv`. -/
 @[simp]
 lemma threeLineModuleObjZeroTwoLinearEquiv_symm_apply (K : Type u) [Ring K] (r : K) :
-    ((threeLineModuleObjZeroTwoLinearEquiv K).symm r).1 = (0, r) := rfl
+    ((threeLineModuleObjZeroTwoLinearEquiv K).symm r).val = (0, r) := rfl
 
 /-- Canonical `K`-linear equivalence `((threeLineModule K).obj p) ≃ₗ[K] K × K` at upper grid
 points `3 ≤ p.1 + p.2` (`(2, 1)`, `(1, 2)`, `(2, 2)`). -/
@@ -608,12 +608,12 @@ points `3 ≤ p.1 + p.2` (`(2, 1)`, `(1, 2)`, `(2, 2)`). -/
 /-- Forward evaluation of `PaperLib.CategoryTheory.threeLineModuleObjUpperLinearEquiv`. -/
 @[simp] lemma threeLineModuleObjUpperLinearEquiv_apply (K : Type u) [Ring K] {p : Fin 3 × Fin 3}
     (hp : 3 ≤ (p.1 : ℕ) + (p.2 : ℕ)) (v : (threeLineModule K).obj p) :
-    threeLineModuleObjUpperLinearEquiv K hp v = v.1 := rfl
+    threeLineModuleObjUpperLinearEquiv K hp v = v.val := rfl
 
 /-- Inverse evaluation of `PaperLib.CategoryTheory.threeLineModuleObjUpperLinearEquiv`. -/
 @[simp] lemma threeLineModuleObjUpperLinearEquiv_symm_apply (K : Type u) [Ring K]
     {p : Fin 3 × Fin 3} (hp : 3 ≤ (p.1 : ℕ) + (p.2 : ℕ)) (x : K × K) :
-    ((threeLineModuleObjUpperLinearEquiv K hp).symm x).1 = x := rfl
+    ((threeLineModuleObjUpperLinearEquiv K hp).symm x).val = x := rfl
 
 /-- Canonical `K`-linear equivalence `((threeLineModule K).obj (2, 2)) ≃ₗ[K] K × K`. -/
 @[expose] def threeLineModuleObjTopLinearEquiv (K : Type u) [Ring K] :
@@ -623,11 +623,11 @@ points `3 ≤ p.1 + p.2` (`(2, 1)`, `(1, 2)`, `(2, 2)`). -/
 /-- Forward evaluation of `PaperLib.CategoryTheory.threeLineModuleObjTopLinearEquiv`. -/
 @[simp] lemma threeLineModuleObjTopLinearEquiv_apply (K : Type u) [Ring K]
     (v : (threeLineModule K).obj (2, 2)) :
-    threeLineModuleObjTopLinearEquiv K v = v.1 := rfl
+    threeLineModuleObjTopLinearEquiv K v = v.val := rfl
 
 /-- Inverse evaluation of `PaperLib.CategoryTheory.threeLineModuleObjTopLinearEquiv`. -/
 @[simp] lemma threeLineModuleObjTopLinearEquiv_symm_apply (K : Type u) [Ring K] (x : K × K) :
-    ((threeLineModuleObjTopLinearEquiv K).symm x).1 = x := rfl
+    ((threeLineModuleObjTopLinearEquiv K).symm x).val = x := rfl
 
 private lemma mul_right_mem_threeLineSubmodule (K : Type u) [Ring K] (c : K)
     {p : Fin 3 × Fin 3} {x y : K} (hv : (x, y) ∈ threeLineSubmodule K p) :
@@ -655,8 +655,8 @@ def threeLineModuleEndFromOpposite (K : Type u) [Ring K] :
   toFun c := End.of
     { app := fun _ ↦ ModuleCat.ofHom
         { toFun := fun v ↦
-            ⟨(v.1.1 * c.unop, v.1.2 * c.unop),
-              mul_right_mem_threeLineSubmodule K c.unop v.2⟩
+            ⟨(v.val.1 * c.unop, v.val.2 * c.unop),
+              mul_right_mem_threeLineSubmodule K c.unop v.property⟩
           map_add' := fun _ _ ↦ Subtype.ext <| Prod.ext (add_mul _ _ _) (add_mul _ _ _)
           map_smul' := fun _ _ ↦ Subtype.ext <| Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _) }
       naturality := fun {_ _} _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl }
@@ -675,17 +675,17 @@ def threeLineModuleEndFromOpposite (K : Type u) [Ring K] :
 @[simp]
 lemma threeLineModuleEndFromOpposite_apply_val (K : Type u) [Ring K] (c : Kᵐᵒᵖ)
     (p : Fin 3 × Fin 3) (v : (threeLineModule K).obj p) :
-    (((threeLineModuleEndFromOpposite K c).asHom.app p).hom v).1 =
-      (v.1.1 * c.unop, v.1.2 * c.unop) := by rfl
+    (((threeLineModuleEndFromOpposite K c).asHom.app p).hom v).val =
+      (v.val.1 * c.unop, v.val.2 * c.unop) := by rfl
 
 /-- The scalar in `K` extracted from a natural endomorphism `η : End (threeLineModule K)` by
 evaluating its `(2, 0)`-component on `(1, 0)`. -/
 @[expose] def threeLineModuleEndScalar (K : Type u) [Ring K] (η : End (threeLineModule K)) : K :=
-  ((η.asHom.app (2, 0)).hom ⟨(1, 0), ⟨1, rfl⟩⟩).1.1
+  ((η.asHom.app (2, 0)).hom ⟨(1, 0), ⟨1, rfl⟩⟩).val.1
 
 /-- Definitional unfolding of `PaperLib.CategoryTheory.threeLineModuleEndScalar`. -/
 lemma threeLineModuleEndScalar_def (K : Type u) [Ring K] (η : End (threeLineModule K)) :
-    threeLineModuleEndScalar K η = ((η.asHom.app (2, 0)).hom ⟨(1, 0), ⟨1, rfl⟩⟩).1.1 := rfl
+    threeLineModuleEndScalar K η = ((η.asHom.app (2, 0)).hom ⟨(1, 0), ⟨1, rfl⟩⟩).val.1 := rfl
 
 /-- Extracting the scalar of `1 : End (threeLineModule K)` yields `1`. -/
 @[simp] lemma threeLineModuleEndScalar_one (K : Type u) [Ring K] :
@@ -702,45 +702,46 @@ lemma threeLineModuleEndScalar_def (K : Type u) [Ring K] (η : End (threeLineMod
 private lemma threeLineModule_end_incl_val (K : Type u) [Ring K]
     (η : End (threeLineModule K)) {p : Fin 3 × Fin 3} (hpw : p ≤ (2, 2))
     (x : (threeLineModule K).obj p) :
-    ((η.asHom.app p).hom x).1 = ((η.asHom.app (2, 2)).hom ⟨x.1, trivial⟩).1 :=
-  (congrArg (fun m : (threeLineModule K).obj p ⟶ (threeLineModule K).obj (2, 2) ↦ (m.hom x).1)
+    ((η.asHom.app p).hom x).val = ((η.asHom.app (2, 2)).hom ⟨x.val, trivial⟩).val :=
+  (congrArg (fun m : (threeLineModule K).obj p ⟶ (threeLineModule K).obj (2, 2) ↦ (m.hom x).val)
     (η.asHom.naturality (homOfLE hpw))).symm
 
 private lemma threeLineModule_end_app_val (K : Type u) [Ring K]
     (η : End (threeLineModule K)) (p : Fin 3 × Fin 3) (v : (threeLineModule K).obj p) :
-    ((η.asHom.app p).hom v).1 =
-      (v.1.1 * threeLineModuleEndScalar K η, v.1.2 * threeLineModuleEndScalar K η) := by
+    ((η.asHom.app p).hom v).val =
+      (v.val.1 * threeLineModuleEndScalar K η, v.val.2 * threeLineModuleEndScalar K η) := by
   have hpw : p ≤ (2, 2) := ⟨Fin.le_last p.1, Fin.le_last p.2⟩
   let e1 : (threeLineModule K).obj (2, 2) := ⟨(1, 0), trivial⟩
   let e2 : (threeLineModule K).obj (2, 2) := ⟨(0, 1), trivial⟩
   let u1 : (threeLineModule K).obj (2, 0) := ⟨(1, 0), ⟨1, rfl⟩⟩
   let u2 : (threeLineModule K).obj (1, 1) := ⟨(1, 1), ⟨1, rfl⟩⟩
   let u3 : (threeLineModule K).obj (0, 2) := ⟨(0, 1), ⟨1, rfl⟩⟩
-  have hu1 : ((η.asHom.app (2, 2)).hom e1).1 = (threeLineModuleEndScalar K η, 0) := by
+  have hu1 : ((η.asHom.app (2, 2)).hom e1).val = (threeLineModuleEndScalar K η, 0) := by
     have h1 := threeLineModule_end_incl_val K η (by decide) u1
-    rcases ((η.asHom.app (2, 0)).hom u1).2 with ⟨_, hc1⟩
+    rcases ((η.asHom.app (2, 0)).hom u1).property with ⟨_, hc1⟩
     rw [← h1]; exact Prod.ext rfl (Prod.mk.inj hc1).2.symm
-  obtain ⟨c3, hc3⟩ : ∃ c3 : K, ((η.asHom.app (2, 2)).hom e2).1 = (0, c3) := by
+  obtain ⟨c3, hc3⟩ : ∃ c3 : K, ((η.asHom.app (2, 2)).hom e2).val = (0, c3) := by
     have h3 := threeLineModule_end_incl_val K η (by decide) u3
-    rcases ((η.asHom.app (0, 2)).hom u3).2 with ⟨c3, hc3⟩
+    rcases ((η.asHom.app (0, 2)).hom u3).property with ⟨c3, hc3⟩
     exact ⟨c3, h3.symm.trans hc3.symm⟩
   have he12 : e1 + e2 = ⟨(1, 1), trivial⟩ := Subtype.ext <| Prod.ext (add_zero _) (zero_add _)
   have hc13 : threeLineModuleEndScalar K η = c3 := by
     have h2 := threeLineModule_end_incl_val K η (by decide) u2
-    have hsum : ((η.asHom.app (2, 2)).hom ⟨(1, 1), trivial⟩).1 =
+    have hsum : ((η.asHom.app (2, 2)).hom ⟨(1, 1), trivial⟩).val =
         (threeLineModuleEndScalar K η, c3) := by
       rw [← he12, map_add]
-      change ((η.asHom.app (2, 2)).hom e1).1 + ((η.asHom.app (2, 2)).hom e2).1 = _
+      change ((η.asHom.app (2, 2)).hom e1).val + ((η.asHom.app (2, 2)).hom e2).val = _
       rw [hu1, hc3]; exact Prod.ext (add_zero _) (zero_add _)
-    rcases ((η.asHom.app (1, 1)).hom u2).2 with ⟨c2, hc2⟩
+    rcases ((η.asHom.app (1, 1)).hom u2).property with ⟨c2, hc2⟩
     have hpair : (c2, c2) = (threeLineModuleEndScalar K η, c3) := hc2.trans (h2.trans hsum)
     exact (Prod.mk.inj hpair).1.symm.trans (Prod.mk.inj hpair).2
   subst hc13
-  have hv_decomp : (⟨v.1, trivial⟩ : (threeLineModule K).obj (2, 2)) =
-      v.1.1 • e1 + v.1.2 • e2 := by
-    apply Subtype.ext; change v.1 = (v.1.1 * 1 + v.1.2 * 0, v.1.1 * 0 + v.1.2 * 1); simp
+  have hv_decomp : (⟨v.val, trivial⟩ : (threeLineModule K).obj (2, 2)) =
+      v.val.1 • e1 + v.val.2 • e2 := by
+    apply Subtype.ext; change v.val = (v.val.1 * 1 + v.val.2 * 0, v.val.1 * 0 + v.val.2 * 1); simp
   rw [threeLineModule_end_incl_val K η hpw v, hv_decomp, map_add, map_smul, map_smul]
-  change v.1.1 • ((η.asHom.app (2, 2)).hom e1).1 + v.1.2 • ((η.asHom.app (2, 2)).hom e2).1 = _
+  change v.val.1 • ((η.asHom.app (2, 2)).hom e1).val +
+      v.val.2 • ((η.asHom.app (2, 2)).hom e2).val = _
   rw [hu1, hc3]; exact Prod.ext (by simp) (by simp)
 
 /-- Explicit unital ring isomorphism `End (threeLineModule K) ≃+* Kᵐᵒᵖ` over any ring `K`: every
@@ -754,8 +755,8 @@ def threeLineModuleEndRingEquiv (K : Type u) [Ring K] :
       right_inv := fun η ↦
         End.ext <| NatTrans.ext <| funext fun p ↦
           ModuleCat.hom_ext <| LinearMap.ext fun v ↦ Subtype.ext <| by
-            change (v.1.1 * threeLineModuleEndScalar K η,
-              v.1.2 * threeLineModuleEndScalar K η) = ((η.asHom.app p).hom v).1
+            change (v.val.1 * threeLineModuleEndScalar K η,
+              v.val.2 * threeLineModuleEndScalar K η) = ((η.asHom.app p).hom v).val
             exact (threeLineModule_end_app_val K η p v).symm }
 
 /-- Definitional characterization of `PaperLib.CategoryTheory.threeLineModuleEndRingEquiv` on

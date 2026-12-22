@@ -5,7 +5,9 @@ public import PaperLib.Analysis.Gabor.Basic
 import PaperLib.Analysis.Gabor.ZakTransform
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # Gabor Analysis: Phase-Space Subset Systems, the HRT Conjecture, and Linear Independence
@@ -31,6 +33,11 @@ integer-density rectangular lattices via the unitary Zak transform (`linnell_int
   `heil_ramanathan_topiwala_same_translate`, `heil_ramanathan_topiwala_same_modulate`,
   `heil_ramanathan_topiwala_collinear`, `heil_ramanathan_topiwala_pair`, `linnell_int_lattice`,
   `linnell_scaled_int_lattice`, `linearIndependent_gaborSystemLp_one_one`.
+
+## References
+
+* Kasso A. Okoudjou, Vignon Oussa, *The HRT conjecture for two classes of special
+  configurations*, arXiv:2110.04053 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,15 +51,15 @@ namespace Gabor
 
 /-- The Gabor system `{M_{p.2} T_{p.1} g}_{p ∈ Λ}` in `L²(ℝ, ℂ)` over `Λ ⊆ ℝ × ℝ`. -/
 def gaborSubsetSystemLp (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ : Set (ℝ × ℝ)) :
-    ↥Λ → Lp ℂ 2 (volume : Measure ℝ) := fun p ↦ timeFreqShiftLp p.1.1 p.1.2 g
+    ↥Λ → Lp ℂ 2 (volume : Measure ℝ) := fun p ↦ timeFreqShiftLp p.val.1 p.val.2 g
 
 /-- Definitional unfolding of `Gabor.gaborSubsetSystemLp`. -/
 theorem gaborSubsetSystemLp_def (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ : Set (ℝ × ℝ)) :
-    gaborSubsetSystemLp g Λ = fun p ↦ timeFreqShiftLp p.1.1 p.1.2 g := by rfl
+    gaborSubsetSystemLp g Λ = fun p ↦ timeFreqShiftLp p.val.1 p.val.2 g := by rfl
 
 /-- Pointwise evaluation of `Gabor.gaborSubsetSystemLp` at `p : ↥Λ`. -/
 @[simp, grind =] theorem gaborSubsetSystemLp_apply (g : Lp ℂ 2 (volume : Measure ℝ))
-    (Λ : Set (ℝ × ℝ)) (p : ↥Λ) : gaborSubsetSystemLp g Λ p = timeFreqShiftLp p.1.1 p.1.2 g := by
+    (Λ : Set (ℝ × ℝ)) (p : ↥Λ) : gaborSubsetSystemLp g Λ p = timeFreqShiftLp p.val.1 p.val.2 g := by
   rfl
 
 /-- Restricting a linearly independent phase-space Gabor system to `Λ₁ ⊆ Λ₂` preserves
@@ -92,8 +99,9 @@ theorem hrtConjecture_def : HRTConjecture = ∀ (Λ : Set (ℝ × ℝ)), Λ.Fini
 /-- Specialization of `HRTConjecture` to a `Finset (ℝ × ℝ)` of time-frequency nodes. -/
 theorem HRTConjecture.linearIndependent_finset (h : HRTConjecture) (Λ : Finset (ℝ × ℝ))
     {g : Lp ℂ 2 (volume : Measure ℝ)} (hg : g ≠ 0) :
-    LinearIndependent ℂ (fun p : ↥Λ ↦ timeFreqShiftLp p.1.1 p.1.2 g) :=
-  (h (Λ : Set (ℝ × ℝ)) Λ.finite_toSet g hg).comp (fun p : ↥Λ ↦ ⟨p.1, Finset.mem_coe.mpr p.2⟩)
+    LinearIndependent ℂ (fun p : ↥Λ ↦ timeFreqShiftLp p.val.1 p.val.2 g) :=
+  (h (Λ : Set (ℝ × ℝ)) Λ.finite_toSet g hg).comp
+      (fun p : ↥Λ ↦ ⟨p.val, Finset.mem_coe.mpr p.property⟩)
     (fun _ _ hpq ↦ Subtype.ext (congrArg Subtype.val hpq))
 
 /-- Specialization of `HRTConjecture` to any finite index type `ι` injecting into `ℝ × ℝ`. -/
@@ -107,9 +115,9 @@ theorem HRTConjecture.linearIndependent_of_injective (h : HRTConjecture) {ι : T
 subset `Λ ⊆ ℝ × ℝ` yields a `ℂ`-linearly independent family `{M_{-y} T_x g}_{(x, y) ∈ Λ}`. -/
 theorem HRTConjecture.linearIndependent_neg_modulate (h : HRTConjecture) {Λ : Set (ℝ × ℝ)}
     (hΛ : Λ.Finite) {g : Lp ℂ 2 (volume : Measure ℝ)} (hg : g ≠ 0) :
-    LinearIndependent ℂ (fun p : ↥Λ ↦ timeFreqShiftLp p.1.1 (-p.1.2) g) := by
+    LinearIndependent ℂ (fun p : ↥Λ ↦ timeFreqShiftLp p.val.1 (-p.val.2) g) := by
   have : Finite ↥Λ := hΛ.to_subtype
-  refine h.linearIndependent_of_injective (p := fun p : ↥Λ ↦ (p.1.1, -p.1.2))
+  refine h.linearIndependent_of_injective (p := fun p : ↥Λ ↦ (p.val.1, -p.val.2))
     (fun p q hpq ↦ ?_) hg
   exact Subtype.ext (Prod.ext (Prod.mk.inj hpq).1 (neg_injective (Prod.mk.inj hpq).2))
 
@@ -135,11 +143,11 @@ private lemma countable_zeros_of_differentiable_ne_zero {F : ℂ → ℂ} (hF : 
   have hK : IsCompact ({ζ : ℂ | F ζ = 0} ∩ Metric.closedBall 0 k) :=
     (isCompact_closedBall (0 : ℂ) k).inter_left (isClosed_eq hF.continuous continuous_const)
   choose U hU_open hzU hU_uniq using hisol
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : {ζ : ℂ | F ζ = 0} ↦ U z.1 z.2)
-    (fun z ↦ hU_open z.1 z.2) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz.1⟩, hzU z hz.1⟩)
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : {ζ : ℂ | F ζ = 0} ↦ U z.val z.property)
+    (fun z ↦ hU_open z.val z.property) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz.1⟩, hzU z hz.1⟩)
   exact ((t.finite_toSet.image Subtype.val).subset fun w hw ↦ by
     obtain ⟨z, hz_mem, hwU⟩ := mem_iUnion₂.mp (ht hw)
-    exact ⟨z, hz_mem, (hU_uniq z.1 z.2 w hwU hw.1).symm⟩).countable
+    exact ⟨z, hz_mem, (hU_uniq z.val z.property w hwU hw.1).symm⟩).countable
 
 private lemma entire_exp_sum_ne_zero {S : Finset ℝ} (hS : S.Nonempty) {c : ℝ → ℂ}
     (hc : ∀ ω ∈ S, c ω ≠ 0) :
@@ -273,10 +281,10 @@ theorem heil_ramanathan_topiwala_same_translate {Λ : Set (ℝ × ℝ)} {x₀ : 
     LinearIndependent ℂ (gaborSubsetSystemLp g Λ) := by
   have htr_ne : translateLp x₀ g ≠ 0 := fun h0 ↦
     hg ((translateLp x₀).injective (by simpa only [map_zero] using h0))
-  rw [show gaborSubsetSystemLp g Λ = fun p : ↥Λ ↦ modulateLp p.1.2 (translateLp x₀ g) from
-    funext fun p ↦ by rw [gaborSubsetSystemLp_apply, hΛ p.1 p.2, timeFreqShiftLp_apply]]
-  exact (linearIndependent_modulateLp htr_ne).comp (fun p : ↥Λ ↦ p.1.2) fun p q hpq ↦
-    Subtype.ext (Prod.ext ((hΛ p.1 p.2).trans (hΛ q.1 q.2).symm) hpq)
+  rw [show gaborSubsetSystemLp g Λ = fun p : ↥Λ ↦ modulateLp p.val.2 (translateLp x₀ g) from
+    funext fun p ↦ by rw [gaborSubsetSystemLp_apply, hΛ p.val p.property, timeFreqShiftLp_apply]]
+  exact (linearIndependent_modulateLp htr_ne).comp (fun p : ↥Λ ↦ p.val.2) fun p q hpq ↦
+    Subtype.ext (Prod.ext ((hΛ p.val p.property).trans (hΛ q.val q.property).symm) hpq)
 
 /-- **Horizontal-line HRT theorem**: if `Λ ⊆ ℝ × ℝ` lies on a horizontal line `p.2 = y₀`, then
 for every nonzero `g ∈ L²(ℝ, ℂ)`, `gaborSubsetSystemLp g Λ` is `ℂ`-linearly independent. -/
@@ -287,14 +295,14 @@ theorem heil_ramanathan_topiwala_same_modulate {Λ : Set (ℝ × ℝ)} {y₀ : �
   have hFg : F g ≠ 0 := fun h0 ↦ hg (F.injective (by simpa only [map_zero] using h0))
   rw [← linearIndependent_linearIsometryEquiv_iff F, show (fun p : ↥Λ ↦
       F (gaborSubsetSystemLp g Λ p)) = fun p : ↥Λ ↦
-        Complex.exp (2 * Real.pi * Complex.I * (p.1.1 : ℂ) * (p.1.2 : ℂ)) •
-          timeFreqShiftLp p.1.2 (-p.1.1) (F g) from funext fun p ↦
-        fourierTransform_timeFreqShiftLp p.1.1 p.1.2 g,
+        Complex.exp (2 * Real.pi * Complex.I * (p.val.1 : ℂ) * (p.val.2 : ℂ)) •
+          timeFreqShiftLp p.val.2 (-p.val.1) (F g) from funext fun p ↦
+        fourierTransform_timeFreqShiftLp p.val.1 p.val.2 g,
     linearIndependent_smul_iff (fun _ ↦ Complex.exp_ne_zero _)]
   have hΛ' : ∀ r ∈ (fun q : ℝ × ℝ ↦ (q.2, -q.1)) '' Λ, r.1 = y₀ := by
     rintro _ ⟨q, hq, rfl⟩; exact hΛ q hq
   exact (heil_ramanathan_topiwala_same_translate hΛ' hFg).comp
-    (fun p : ↥Λ ↦ ⟨(p.1.2, -p.1.1), ⟨p.1, p.2, rfl⟩⟩) fun p q hpq ↦
+    (fun p : ↥Λ ↦ ⟨(p.val.2, -p.val.1), ⟨p.val, p.property, rfl⟩⟩) fun p q hpq ↦
       Subtype.ext (Prod.ext (neg_injective (Prod.mk.inj (congrArg Subtype.val hpq)).2)
         (Prod.mk.inj (congrArg Subtype.val hpq)).1)
 
@@ -319,8 +327,9 @@ private lemma coeFn_quadChirpSymbol (s : ℝ) :
   (memLp_top_quadChirpFun s).coeFn_toLp
 
 private lemma quadChirpSymbol_comp_cancel (s₁ s₂ : ℝ) (h : s₁ + s₂ = 0) :
-    Lp.multiplicationOperator (E := ℂ) (quadChirpSymbol s₁) ∘L
-      Lp.multiplicationOperator (E := ℂ) (quadChirpSymbol s₂) = ContinuousLinearMap.id ℂ _ := by
+    Lp.multiplicationOperator (E := ℂ) (p := 2) (quadChirpSymbol s₁) ∘L
+      Lp.multiplicationOperator (E := ℂ) (p := 2) (quadChirpSymbol s₂) =
+        ContinuousLinearMap.id ℂ _ := by
   rw [Lp.multiplicationOperator_comp_multiplicationOperator]
   have hm : (⇑(quadChirpSymbol s₁ * quadChirpSymbol s₂) : ℝ → ℂ) =ᵐ[volume] fun _ ↦ (1 : ℂ) := by
     filter_upwards [Lp.coeFn_mul (quadChirpSymbol s₁) (quadChirpSymbol s₂),
@@ -386,16 +395,17 @@ theorem heil_ramanathan_topiwala_collinear {Λ : Set (ℝ × ℝ)}
     have hUg : U g ≠ 0 := fun h0 ↦ hg (U.injective (by simpa only [map_zero] using h0))
     rw [← linearIndependent_linearIsometryEquiv_iff U, show (fun p : ↥Λ ↦
         U (gaborSubsetSystemLp g Λ p)) = fun p : ↥Λ ↦
-          Complex.exp (-Real.pi * Complex.I * ↑(-s) * (p.1.1 : ℂ) ^ 2) •
-            timeFreqShiftLp p.1.1 y₀ (U g) from funext fun p ↦ by
-          rw [gaborSubsetSystemLp_apply, quadChirpLp_timeFreqShiftLp (-s) p.1.1 p.1.2 g,
-            hp2 p.1 p.2]; congr 2; ring_nf,
+          Complex.exp (-Real.pi * Complex.I * ↑(-s) * (p.val.1 : ℂ) ^ 2) •
+            timeFreqShiftLp p.val.1 y₀ (U g) from funext fun p ↦ by
+          rw [gaborSubsetSystemLp_apply, quadChirpLp_timeFreqShiftLp (-s) p.val.1 p.val.2 g,
+            hp2 p.val p.property]; congr 2; ring_nf,
       linearIndependent_smul_iff (fun _ ↦ Complex.exp_ne_zero _)]
     have hΛ' : ∀ r ∈ (fun q : ℝ × ℝ ↦ (q.1, y₀)) '' Λ, r.2 = y₀ := by rintro _ ⟨_, _, rfl⟩; rfl
     exact (heil_ramanathan_topiwala_same_modulate hΛ' hUg).comp
-      (fun p : ↥Λ ↦ ⟨(p.1.1, y₀), ⟨p.1, p.2, rfl⟩⟩) fun p q hpq ↦ by
-        have hx : p.1.1 = q.1.1 := (Prod.mk.inj (congrArg Subtype.val hpq)).1
-        exact Subtype.ext (Prod.ext hx ((hp2 p.1 p.2).trans (by rw [hx, ← hp2 q.1 q.2])))
+      (fun p : ↥Λ ↦ ⟨(p.val.1, y₀), ⟨p.val, p.property, rfl⟩⟩) fun p q hpq ↦ by
+        have hx : p.val.1 = q.val.1 := (Prod.mk.inj (congrArg Subtype.val hpq)).1
+        exact Subtype.ext (Prod.ext hx ((hp2 p.val p.property).trans
+            (by rw [hx, ← hp2 q.val q.property])))
 
 /-- Any at-most-two-point subset `Λ ⊆ {p₁, p₂}` in `ℝ × ℝ` satisfies HRT unconditionally for
 every nonzero window `g ∈ L²(ℝ, ℂ)`. -/
@@ -502,7 +512,7 @@ theorem linnell_int_lattice {Λ : Set (ℝ × ℝ)}
     (hΛ : ∀ p ∈ Λ, ∃ k m : ℤ, p = ((k : ℝ), (m : ℝ)))
     {g : Lp ℂ 2 (volume : Measure ℝ)} (hg : g ≠ 0) :
     LinearIndependent ℂ (gaborSubsetSystemLp g Λ) := by
-  choose k m hkm using fun p : ↥Λ ↦ hΛ p.1 p.2
+  choose k m hkm using fun p : ↥Λ ↦ hΛ p.val p.property
   rw [linearIndependent_iff]; intro l hl; by_contra hl_ne
   have hs : l.support.Nonempty := Finsupp.support_nonempty_iff.mpr hl_ne
   have hl_sum : ∑ p ∈ l.support, l p • timeFreqShiftLp (k p : ℝ) (m p : ℝ) g = 0 := by
@@ -535,17 +545,18 @@ theorem linnell_scaled_int_lattice {α β : ℝ} (hα : α ≠ 0) {d : ℤ} (hd 
   let D := Lp.dilateLinearIsometryEquiv ℝ ℂ α hα
   have hDg : D g ≠ 0 := fun h0 ↦ hg (D.injective (by simpa only [map_zero] using h0))
   rw [← linearIndependent_linearIsometryEquiv_iff D, show (fun p : ↥Λ ↦
-      D (gaborSubsetSystemLp g Λ p)) = fun p : ↥Λ ↦ timeFreqShiftLp (p.1.1 / α) (α * p.1.2) (D g)
-      from funext fun p ↦ dilateLinearIsometryEquiv_timeFreqShiftLp hα p.1.1 p.1.2 g]
+      D (gaborSubsetSystemLp g Λ p)) =
+          fun p : ↥Λ ↦ timeFreqShiftLp (p.val.1 / α) (α * p.val.2) (D g)
+      from funext fun p ↦ dilateLinearIsometryEquiv_timeFreqShiftLp hα p.val.1 p.val.2 g]
   have hΛ' : ∀ r ∈ (fun q : ℝ × ℝ ↦ (q.1 / α, α * q.2)) '' Λ,
       ∃ k m : ℤ, r = ((k : ℝ), (m : ℝ)) := fun _ ⟨q, hq, hqr⟩ ↦ by
     obtain ⟨k, m, rfl⟩ := hΛ q hq
     exact ⟨k, d * m, hqr.symm.trans (Prod.ext (mul_div_cancel_left₀ (k : ℝ) hα)
       (by push_cast; rw [← mul_assoc, hd]))⟩
   exact (linnell_int_lattice hΛ' hDg).comp
-    (fun p : ↥Λ ↦ ⟨(p.1.1 / α, α * p.1.2), ⟨p.1, p.2, rfl⟩⟩) fun p q hpq ↦ by
+    (fun p : ↥Λ ↦ ⟨(p.val.1 / α, α * p.val.2), ⟨p.val, p.property, rfl⟩⟩) fun p q hpq ↦ by
       have hval := Prod.mk.inj (congrArg Subtype.val hpq)
-      have h1 : p.1.1 = q.1.1 := by
+      have h1 : p.val.1 = q.val.1 := by
         simpa only [div_mul_cancel₀ _ hα] using congrArg (· * α) hval.1
       exact Subtype.ext (Prod.ext h1 (mul_left_cancel₀ hα hval.2))
 

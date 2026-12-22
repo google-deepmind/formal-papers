@@ -69,6 +69,11 @@ sharpness above `n < 2 * r`, and middle-slice non-star extremal witnesses:
   `PaperLib.Finset.exists_nontrivial_non_star_sized_intersecting_fin_four`,
   `PaperLib.Finset.exists_nontrivial_threshold_sharpness_fin_three`: extremal star families,
   threshold sharpness, and nontrivial witnesses.
+
+## References
+
+* Stijn Cambie, Jaehoon Kim, Hong Liu, Tuan Tran, *A proof of Frankl's conjecture on cross-union
+  families*, arXiv:2202.10365 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,9 +349,9 @@ theorem card_filter_finCyclicArc_le {n r : ℕ} (h2r : 2 * r ≤ n) {𝒞 : Set 
         hnot_disj hz₀ hbS' (disjoint_finCyclicArc_zero_of_le hn hrb hbn)
       omega
     let φ : {b // b ∈ S'.erase z₀} → Fin (r - 1) := fun u ↦
-      ⟨if u.1.val < r then u.1.val - 1 else u.1.val - (n - r + 1), by
-        have hm := hmem_erase u.2
-        have _hlt := u.1.isLt
+      ⟨if u.val.val < r then u.val.val - 1 else u.val.val - (n - r + 1), by
+        have hm := hmem_erase u.property
+        have _hlt := u.val.isLt
         split_ifs <;> omega⟩
     have hφ_inj : Function.Injective φ := by
       rintro ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ hφ

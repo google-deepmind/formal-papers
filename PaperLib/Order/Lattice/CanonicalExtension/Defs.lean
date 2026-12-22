@@ -26,6 +26,12 @@ basic representation formulas (`closedOfFilter_eq_iInf`, `openOfIdeal_eq_iSup`,
   `Order.CanonicalExtension.toCE`, `Order.CanonicalExtension.emb`,
   `Order.CanonicalExtension.boundedLatticeHom`: canonical closed filter elements, open ideal
   elements, order embedding of a partial order, and bounded lattice homomorphism laws.
+
+## References
+
+* Andrea De Domenico, Ali Farjami, Krishna Manoorkar, Alessandra Palmigiano, Mattia Panettiere,
+  et al., *Obligations and permissions, algebraically*, arXiv:2403.03148 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

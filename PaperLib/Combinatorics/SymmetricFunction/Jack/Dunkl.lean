@@ -7,11 +7,13 @@ module
 
 public import PaperLib.Combinatorics.SymmetricFunction.Jack.Cherednik
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Analysis.MvPolynomial.L1Norm
 
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # Rational Dunkl Operators and Cherednik–Dunkl Shift Conjugation
@@ -45,9 +47,15 @@ asymptotics in `PaperLib.Combinatorics.SymmetricFunction.Jack.DunklAsymptotics`.
   `MvPolynomial.dunklWordVars`, `MvPolynomial.killVar`, `MvPolynomial.dunklEvalWord`,
   `MvPolynomial.dunklLeftCount`: elementary word expansion of products of rational Dunkl operators
   and variable-elimination homomorphisms.
-- `MvPolynomial.coeffL1Norm`, `MvPolynomial.l1Norm_dunklApplyWord_le`,
-  `MvPolynomial.listProd_dunklOp_eq_sum`, `MvPolynomial.dunklEvalWord_generic_monomial`:
-  coefficient $\ell^1$-norm bounds and generic monomial evaluation for elementary Dunkl words.
+- `MvPolynomial.l1Norm_dunklApplyWord_le`, `MvPolynomial.listProd_dunklOp_eq_sum`,
+  `MvPolynomial.dunklEvalWord_generic_monomial`:
+  coefficient $\ell^1$-norm bounds (over `TauCeti`'s `MvPolynomial.l1Norm`) and generic monomial
+  evaluation for elementary Dunkl words.
+
+## References
+
+* Tigran Hakobyan, *Dunkl symplectic algebra in generalized Calogero models*, arXiv:2306.17677
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +192,7 @@ private lemma pderiv_divDiff_comm_pair {σ : Type*} {i j : σ} (hij : i ≠ j)
     (f : MvPolynomial σ R) :
     pderiv i (divDiff j i f) + divDiff i j (pderiv j f) =
       pderiv j (divDiff i j f) + divDiff j i (pderiv i f) := by
-  apply (isRegular_X_sub_X hij).left; dsimp only
+  apply (TauCeti.isRegular_X_sub_X hij).left; dsimp only
   have h1 := mul_pderiv_divDiff_eq hij f
   have h2 := mul_pderiv_divDiff_eq hij.symm f
   rw [divDiff_swap_indices, map_neg, swapVar_comm] at h2
@@ -223,8 +231,8 @@ private lemma divDiff_triple_sum_zero {σ : Type*} {i j k : σ} (hij : i ≠ j) 
     (hjk : j ≠ k) (f : MvPolynomial σ R) :
     divDiff i j (divDiff j k f) + divDiff j k (divDiff k i f) +
       divDiff k i (divDiff i j f) = 0 := by
-  apply (isRegular_X_sub_X hij).left; apply (isRegular_X_sub_X hjk).left
-  apply (isRegular_X_sub_X hik.symm).left; dsimp only
+  apply (TauCeti.isRegular_X_sub_X hij).left; apply (TauCeti.isRegular_X_sub_X hjk).left
+  apply (TauCeti.isRegular_X_sub_X hik.symm).left; dsimp only
   have hstep : ∀ (a b c : σ), a ≠ b → a ≠ c → b ≠ c →
       (X a - X b) * (X b - X c) * (X c - X a) * divDiff a b (divDiff b c f) =
         (X c - X a) * (f - swapVar b c f) +
@@ -590,61 +598,6 @@ theorem listProd_dunklOp_eq_sum {N k : ℕ} (θ : ℝ) (seq : Fin k → Fin N)
         dunklApplyWord_cons, smul_smul]
       cases o <;> simp [pow_succ']
 
-/-- Coefficient $\ell^1$ norm $\sum_m |f_m|$ on real multivariate polynomials. -/
-@[expose] noncomputable def coeffL1Norm {N : ℕ} (f : MvPolynomial (Fin N) ℝ) : ℝ :=
-  ∑ m ∈ f.support, |f.coeff m|
-
-/-- Definitional expansion of `MvPolynomial.coeffL1Norm`. -/
-theorem coeffL1Norm_def {N : ℕ} (f : MvPolynomial (Fin N) ℝ) :
-    coeffL1Norm f = ∑ m ∈ f.support, |f.coeff m| := rfl
-
-theorem coeffL1Norm_nonneg {N : ℕ} (f : MvPolynomial (Fin N) ℝ) : 0 ≤ coeffL1Norm f :=
-  Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-
-theorem abs_eval_zero_le_coeffL1Norm {N : ℕ} (f : MvPolynomial (Fin N) ℝ) :
-    |eval (0 : Fin N → ℝ) f| ≤ coeffL1Norm f := by
-  rw [eval_zero, constantCoeff_eq, coeffL1Norm_def]
-  by_cases h0 : (0 : Fin N →₀ ℕ) ∈ f.support
-  · exact Finset.single_le_sum (f := fun m ↦ |f.coeff m|) (fun _ _ ↦ abs_nonneg _) h0
-  · rw [notMem_support_iff.mp h0, abs_zero]; exact Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-
-private lemma coeffL1Norm_add_le {N : ℕ} (f g : MvPolynomial (Fin N) ℝ) :
-    coeffL1Norm (f + g) ≤ coeffL1Norm f + coeffL1Norm g := by
-  classical
-  calc coeffL1Norm (f + g)
-      ≤ ∑ m ∈ f.support ∪ g.support, |f.coeff m + g.coeff m| := by
-        simpa [coeffL1Norm_def] using Finset.sum_le_sum_of_subset_of_nonneg
-          (f := fun m ↦ |f.coeff m + g.coeff m|) support_add fun _ _ _ ↦ abs_nonneg _
-    _ ≤ ∑ m ∈ f.support ∪ g.support, (|f.coeff m| + |g.coeff m|) :=
-        Finset.sum_le_sum fun _ _ ↦ abs_add_le _ _
-    _ = coeffL1Norm f + coeffL1Norm g := by
-        rw [Finset.sum_add_distrib]
-        congr 1 <;> exact (Finset.sum_subset (by simp) fun m _ hm ↦ by
-          rw [notMem_support_iff.mp hm, abs_zero]).symm
-
-private lemma coeffL1Norm_sum_le {N : ℕ} {ι : Type*} (s : Finset ι)
-    (F : ι → MvPolynomial (Fin N) ℝ) :
-    coeffL1Norm (∑ x ∈ s, F x) ≤ ∑ x ∈ s, coeffL1Norm (F x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [coeffL1Norm_def]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (coeffL1Norm_add_le _ _).trans (add_le_add_right ih _)
-
-private lemma coeffL1Norm_smul {N : ℕ} (c : ℝ) (f : MvPolynomial (Fin N) ℝ) :
-    coeffL1Norm (c • f) = |c| * coeffL1Norm f := by
-  by_cases hc : c = 0
-  · subst hc; simp [coeffL1Norm_def]
-  · rw [coeffL1Norm_def, coeffL1Norm_def,
-      show (c • f).support = f.support by ext m; simp [mem_support_iff, hc], Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul, abs_mul]
-
-@[simp]
-theorem coeffL1Norm_monomial {N : ℕ} (m : Fin N →₀ ℕ) (r : ℝ) :
-    coeffL1Norm (monomial m r) = |r| := by
-  by_cases hr : r = 0 <;> simp [coeffL1Norm_def, support_monomial, hr]
-
 private lemma sub_mul_geom_sum {S : Type*} [CommRing S] (u v : S) (n : ℕ) :
     (u - v) * ∑ r ∈ Finset.range n, u ^ (n - 1 - r) * v ^ r = u ^ n - v ^ n := by
   induction n with
@@ -699,29 +652,29 @@ private lemma divDiff_X_pow_mul_X_pow {N : ℕ} {i j : Fin N} (hij : i ≠ j) (a
           rw [sub_mul_geom_sum, pow_add, pow_add]; ring
       _ = X i ^ a * X j ^ b - X i ^ b * X j ^ a := by rw [Nat.sub_add_cancel hab]
 
-private lemma coeffL1Norm_dunklElemStep_monomial_le {N : ℕ} (i : Fin N) (o : Option (Fin N))
+private lemma l1Norm_dunklElemStep_monomial_le {N : ℕ} (i : Fin N) (o : Option (Fin N))
     (m : Fin N →₀ ℕ) :
-    coeffL1Norm (dunklElemStep i o (monomial m (1 : ℝ))) ≤ (m.degree : ℝ) := by
+    (dunklElemStep i o (monomial m (1 : ℝ))).l1Norm ≤ (m.degree : ℝ) := by
   cases o with
   | none =>
-    simp only [dunklElemStep_none, pderiv_monomial, one_mul, coeffL1Norm_monomial, Nat.abs_cast]
+    simp only [dunklElemStep_none, pderiv_monomial, one_mul, l1Norm_monomial, Real.norm_natCast]
     exact Nat.cast_le.mpr (by
       rw [Finsupp.degree_eq_sum]
       exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
   | some j =>
     simp only [dunklElemStep_some]
     by_cases hij : i = j
-    · subst hij; simp [coeffL1Norm_def]
+    · subst hij; simp [l1Norm_zero]
     let m0 : Fin N →₀ ℕ := (m.update i 0).update j 0
     have hstrip : m = m0 + Finsupp.single i (m i) + Finsupp.single j (m j) := by
       ext x
-      simp only [m0, Finsupp.add_apply, Finsupp.coe_update, Function.update_apply,
+      simp only [m0, add_apply, Finsupp.coe_update, Function.update_apply,
         Finsupp.single_apply]
       rcases eq_or_ne x j with rfl | hxj
-      · simp [hij]
+      · simp [Ne.symm hij]
       · rcases eq_or_ne x i with rfl | hxi
-        · simp [hxj.symm]
-        · simp [hxj, hxi, Ne.symm hxi, Ne.symm hxj]
+        · simp [hxj]
+        · simp [hxj, hxi]
     have hfix0 : swapVar i j (monomial m0 (1 : ℝ)) = monomial m0 1 := by
       rw [swapVar_apply, rename_monomial]; refine congrArg (fun d ↦ monomial d (1 : ℝ)) ?_
       ext x; rw [Finsupp.mapDomain_equiv_apply]
@@ -744,13 +697,11 @@ private lemma coeffL1Norm_dunklElemStep_monomial_le {N : ℕ} (i : Fin N) (o : O
         Finsupp.degree_single] at hdeg; omega
     rw [hdiv, divDiff_X_pow_mul_X_pow hij]
     split_ifs with hba
-    · rw [Finset.mul_sum]; refine (coeffL1Norm_sum_le _ _).trans ?_
-      simp_rw [hmon, coeffL1Norm_monomial, abs_one]
-      simpa using (Nat.cast_le (α := ℝ)).mpr (by omega)
-    · rw [mul_neg, ← neg_one_smul ℝ, coeffL1Norm_smul, abs_neg, abs_one, one_mul, Finset.mul_sum]
-      refine (coeffL1Norm_sum_le _ _).trans ?_
-      simp_rw [hmon, coeffL1Norm_monomial, abs_one]
-      simpa using (Nat.cast_le (α := ℝ)).mpr (by omega)
+    · rw [Finset.mul_sum]; refine (l1Norm_sum_le _ _).trans ?_
+      simpa [hmon, l1Norm_monomial] using (Nat.cast_le (α := ℝ)).mpr (by omega)
+    · rw [mul_neg, l1Norm_neg, Finset.mul_sum]
+      refine (l1Norm_sum_le _ _).trans ?_
+      simpa [hmon, l1Norm_monomial] using (Nat.cast_le (α := ℝ)).mpr (by omega)
 
 private lemma isHomogeneous_dunklApplyWord {N d : ℕ} (w : List (Fin N × Option (Fin N)))
     {f : MvPolynomial (Fin N) ℝ} (hf : f.IsHomogeneous d) :
@@ -768,40 +719,40 @@ private lemma isHomogeneous_dunklApplyWord {N d : ℕ} (w : List (Fin N × Optio
 degree-$d$ homogeneous polynomial: $\|W f\|_1 \le d^L \|f\|_1$. -/
 theorem l1Norm_dunklApplyWord_le {N d : ℕ} (w : List (Fin N × Option (Fin N)))
     {f : MvPolynomial (Fin N) ℝ} (hf : f.IsHomogeneous d) :
-    coeffL1Norm (dunklApplyWord w f) ≤ (d : ℝ) ^ w.length * coeffL1Norm f := by
+    (dunklApplyWord w f).l1Norm ≤ (d : ℝ) ^ w.length * f.l1Norm := by
   induction w with
   | nil => simp
   | cons p w ih =>
     rcases p with ⟨i, o⟩
     simp only [dunklApplyWord_cons, List.length_cons, pow_succ']
     have hhom := isHomogeneous_dunklApplyWord w hf
-    have hstep : coeffL1Norm (dunklElemStep i o (dunklApplyWord w f)) ≤
-        ((d - w.length : ℕ) : ℝ) * coeffL1Norm (dunklApplyWord w f) := by
+    have hstep : (dunklElemStep i o (dunklApplyWord w f)).l1Norm ≤
+        ((d - w.length : ℕ) : ℝ) * (dunklApplyWord w f).l1Norm := by
       have hsum : dunklElemStep i o (dunklApplyWord w f) =
           ∑ m ∈ (dunklApplyWord w f).support,
             (dunklApplyWord w f).coeff m • dunklElemStep i o (monomial m (1 : ℝ)) := by
         conv_lhs => rw [(dunklApplyWord w f).as_sum, map_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by rw [← map_smul, smul_monomial, smul_eq_mul, mul_one]
       rw [hsum]
-      calc coeffL1Norm (∑ m ∈ (dunklApplyWord w f).support, _)
+      calc l1Norm (∑ m ∈ (dunklApplyWord w f).support, _)
           ≤ ∑ m ∈ (dunklApplyWord w f).support,
-              coeffL1Norm ((dunklApplyWord w f).coeff m • dunklElemStep i o (monomial m (1 : ℝ))) :=
-            coeffL1Norm_sum_le _ _
+              ((dunklApplyWord w f).coeff m • dunklElemStep i o (monomial m (1 : ℝ))).l1Norm :=
+            l1Norm_sum_le _ _
         _ ≤ ∑ m ∈ (dunklApplyWord w f).support,
-              |(dunklApplyWord w f).coeff m| * ((d - w.length : ℕ) : ℝ) := by
-            refine Finset.sum_le_sum fun m hm ↦ ?_
-            rw [coeffL1Norm_smul]; refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+              ‖(dunklApplyWord w f).coeff m‖ * ((d - w.length : ℕ) : ℝ) := by
+            refine Finset.sum_le_sum fun m hm ↦ (l1Norm_smul_le _ _).trans ?_
+            refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
             have hdeg : m.degree = d - w.length := by
               rw [Finsupp.degree_eq_weight_one]; exact hhom (mem_support_iff.mp hm)
-            simpa [hdeg] using coeffL1Norm_dunklElemStep_monomial_le i o m
-        _ = ((d - w.length : ℕ) : ℝ) * coeffL1Norm (dunklApplyWord w f) := by
-            rw [coeffL1Norm_def, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-    calc coeffL1Norm (dunklElemStep i o (dunklApplyWord w f))
-        ≤ ((d - w.length : ℕ) : ℝ) * coeffL1Norm (dunklApplyWord w f) := hstep
-      _ ≤ (d : ℝ) * ((d : ℝ) ^ w.length * coeffL1Norm f) :=
-          mul_le_mul (Nat.cast_le.mpr (Nat.sub_le _ _)) ih (coeffL1Norm_nonneg _)
+            simpa [hdeg] using l1Norm_dunklElemStep_monomial_le i o m
+        _ = ((d - w.length : ℕ) : ℝ) * (dunklApplyWord w f).l1Norm := by
+            rw [l1Norm_def, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+    calc (dunklElemStep i o (dunklApplyWord w f)).l1Norm
+        ≤ ((d - w.length : ℕ) : ℝ) * (dunklApplyWord w f).l1Norm := hstep
+      _ ≤ (d : ℝ) * ((d : ℝ) ^ w.length * f.l1Norm) :=
+          mul_le_mul (Nat.cast_le.mpr (Nat.sub_le _ _)) ih (l1Norm_nonneg _)
             (Nat.cast_nonneg _)
-      _ = (d : ℝ) * (d : ℝ) ^ w.length * coeffL1Norm f := by ring
+      _ = (d : ℝ) * (d : ℝ) ^ w.length * f.l1Norm := by ring
 
 /-- Set of variable indices touched by an elementary Dunkl word. -/
 @[expose] def dunklWordVars {N : ℕ} : List (Fin N × Option (Fin N)) → Finset (Fin N)
@@ -977,7 +928,7 @@ theorem killVar_divDiff_monomial {N : ℕ} {i j : Fin N} (hij : i ≠ j)
             ← monomial_add_single]
           refine congrArg (fun d ↦ monomial d (1 : ℝ)) ?_
           ext y; by_cases hyi : y = i
-          · subst hyi; simp [Finsupp.add_apply, Finsupp.tsub_apply]; omega
+          · subst hyi; simp [add_apply, Finsupp.tsub_apply]; omega
           · simp [Finsupp.single_eq_of_ne hyi]
 
 /-- `swapVar a b` commutes with any elementary Dunkl word not touching `a` or `b`. -/
@@ -1045,7 +996,7 @@ theorem dunklWordPosSet_card_eq_diffCount {N k : ℕ} (w : Fin k → Option (Fin
 theorem dunklWordVars_drop_mem {N k : ℕ} (seq : Fin k → Fin N)
     (w : Fin k → Option (Fin N)) (n : ℕ) (hn : n ≤ k) :
     ∀ x ∈ dunklWordVars ((List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (k - n)),
-      ∃ t : Fin k, k - n ≤ t.1 ∧ (x = seq t ∨ w t = some x) := by
+      ∃ t : Fin k, k - n ≤ t.val ∧ (x = seq t ∨ w t = some x) := by
   induction n with
   | zero => rw [Nat.sub_zero, List.drop_eq_nil_iff.mpr (by simp)]; simp
   | succ n ih =>
@@ -1069,17 +1020,17 @@ theorem dunklWordVars_drop_mem {N k : ℕ} (seq : Fin k → Fin N)
 theorem split_dunklApplyWord_at {N k : ℕ} (seq : Fin k → Fin N)
     (w : Fin k → Option (Fin N)) (t0 : Fin k) (f : MvPolynomial (Fin N) ℝ) :
     dunklApplyWord (List.ofFn fun t : Fin k ↦ (seq t, w t)) f =
-      dunklApplyWord ((List.ofFn fun t : Fin k ↦ (seq t, w t)).take t0.1)
+      dunklApplyWord ((List.ofFn fun t : Fin k ↦ (seq t, w t)).take t0.val)
         (dunklElemStep (seq t0) (w t0)
-          (dunklApplyWord ((List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.1 + 1)) f)) := by
-  have ht0 : t0.1 < (List.ofFn fun t : Fin k ↦ (seq t, w t)).length := by simp
+          (dunklApplyWord ((List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.val + 1)) f)) := by
+  have ht0 : t0.val < (List.ofFn fun t : Fin k ↦ (seq t, w t)).length := by simp
   have hL : (List.ofFn fun t : Fin k ↦ (seq t, w t)) =
-      (List.ofFn fun t : Fin k ↦ (seq t, w t)).take t0.1 ++
-        (seq t0, w t0) :: (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.1 + 1) := by
-    have hdrop : (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop t0.1 =
-        (seq t0, w t0) :: (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.1 + 1) := by
+      (List.ofFn fun t : Fin k ↦ (seq t, w t)).take t0.val ++
+        (seq t0, w t0) :: (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.val + 1) := by
+    have hdrop : (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop t0.val =
+        (seq t0, w t0) :: (List.ofFn fun t : Fin k ↦ (seq t, w t)).drop (t0.val + 1) := by
       rw [← List.getElem_cons_drop ht0, List.getElem_ofFn]
-    rw [← hdrop]; exact (List.take_append_drop t0.1 _).symm
+    rw [← hdrop]; exact (List.take_append_drop t0.val _).symm
   conv_lhs => rw [hL]
   rw [dunklApplyWord_append, dunklApplyWord_cons]
 
@@ -1138,9 +1089,10 @@ theorem dunklEvalWord_generic_monomial {N k : ℕ}
           (∑ t ∈ s, g t) x = ∑ t ∈ s, g t x := fun s g x ↦ by
         induction s using Finset.induction_on with
         | empty => simp
-        | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+        | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
       simp only [dunklLeftCount_def, Fin.le_last, true_and, Finset.card_filter, hsum_apply,
-        Finsupp.single_apply]; rfl
+        Finsupp.single_apply]
+      exact Finset.sum_congr rfl fun _ _ ↦ by simp only [last_i, eq_comm]
     have hsub_iff (hpos : m last_i ≠ 0) :
         m - Finsupp.single last_i 1 = ∑ t : Fin k, Finsupp.single (seq' t) 1 ↔
           m = ∑ t : Fin (k + 1), Finsupp.single (seq t) 1 := by
@@ -1153,7 +1105,7 @@ theorem dunklEvalWord_generic_monomial {N k : ℕ}
     have hmi0_ne : m last_i = 0 →
         m ≠ ∑ t : Fin (k + 1), Finsupp.single (seq t) 1 := fun hmi heq ↦ by
       have h1 := congrArg (fun f : Fin N →₀ ℕ ↦ f last_i) heq
-      rw [hmi, hsum_split, Finsupp.add_apply, Finsupp.single_eq_same] at h1; omega
+      rw [hmi, hsum_split, add_apply, Finsupp.single_eq_same] at h1; omega
     cases hwl : w (Fin.last k) with
     | none =>
       simp only [dunklElemStep_none]

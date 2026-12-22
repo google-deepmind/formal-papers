@@ -35,6 +35,12 @@ Deterministic block and subspace update operations for real compact singular val
   `exists_not_withinOrthonormalDiagTol_fin_two`, `exists_isCompactSVD_rightMul_fin_two`,
   `exists_not_isCompactSVD_rightMul_fin_two`, `exists_isCompactSVD_incrementalAssemble_fin_two`,
   `exists_not_isCompactSVD_incrementalAssemble_fin_two`.
+
+## References
+
+* Sebastiaan P. C. van Schie, Boris Kramer, John T. Hwang, *Weighted Proper Orthogonal
+  Decomposition for High-Dimensional Optimization*, arXiv:2508.09084 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,7 +312,8 @@ private lemma eq_zero_of_mul_eq_zero_of_rank_eq_height {p q n : ℕ}
     {A : Matrix (Fin p) (Fin q) ℝ} {R : Matrix (Fin q) (Fin n) ℝ}
     (hmul : A * R = 0) (hrank : R.rank = q) : A = 0 := by
   have htop : LinearMap.range R.mulVecLin = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq; rw [← Matrix.rank, hrank, Module.finrank_fin_fun]
+    apply Submodule.eq_top_of_finrank_eq
+    rw [Matrix.finrank_range_mulVecLin, hrank, Module.finrank_fin_fun]
   ext i k
   have hk_mem : (Pi.single k (1 : ℝ) : Fin q → ℝ) ∈ LinearMap.range R.mulVecLin := by
     rw [htop]; exact Submodule.mem_top

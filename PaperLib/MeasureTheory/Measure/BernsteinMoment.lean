@@ -48,6 +48,12 @@ monomial-to-Bernstein conversion, and $n = 1$ dimensional specialization bridges
   `MeasureTheory.bernsteinL1Sum_nonneg`, `MeasureTheory.bernsteinL1Sum_eq_sum_bernsteinPolynomial`,
   `MeasureTheory.bernsteinL1Sum_eq_mvBernsteinL1Sum_fin1`,
   `MeasureTheory.mvBernsteinL1Sum_fin1_eq_bernsteinL1Sum`.
+
+## References
+
+* Philipp J. di Dio, *Absolutely Continuous Representing Measures of Moment Sequences with an
+  Emphasis on the Regularity of the Densities*, arXiv:2411.03145 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

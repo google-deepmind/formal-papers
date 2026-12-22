@@ -3,7 +3,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 public import TauCeti.Analysis.InnerProductSpace.Polar.Unitary
 public import TauCeti.Analysis.InnerProductSpace.Projection.GraphSubspace
-public import TauCeti.Analysis.InnerProductSpace.Sylvester
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Integral
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
@@ -56,6 +58,12 @@ Hilbert-space subspace perturbation and operator invariance infrastructure over 
   `ContinuousLinearMap.sylvesterSep_div_four_mul_projectionGap_le_invarianceDefect`
 * `ContinuousLinearMap.riccatiSubspace_finTwo_pos_witness`,
   `ContinuousLinearMap.riccatiSubspace_finTwo_sharpness_witness`
+
+## References
+
+* Yuanchao Xu, Claire Valva, Ben Gao, Isao Ishikawa, *Learning Kolmogorov Backward Operators for
+  Spectral Analysis and Forecasting: A Data-Driven Variational Galerkin Framework*,
+  arXiv:2610.39580 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +198,7 @@ theorem exists_linearIsometryEquiv_norm_sub_le (U V : Submodule 𝕜 E)
   set R : U →L[𝕜] V := V.orthogonalProjectionOnto ∘L U.subtypeL
   have hR_orth (u : U) : ‖Vᗮ.starProjection (u : E)‖ ≤ d * ‖u‖ :=
     (U.directedProjectionGap_le_iff V hd0).1
-      (U.directedProjectionGap_le_projectionGap V) (u : E) u.2
+      (U.directedProjectionGap_le_projectionGap V) (u : E) u.property
   have hR_near (u : U) : |‖R u‖ ^ 2 - ‖u‖ ^ 2| ≤ d ^ 2 * ‖u‖ ^ 2 := by
     have hpyth := norm_sq_eq_add_norm_sq_starProjection (u : E) V
     have hRu : ‖R u‖ = ‖V.starProjection (u : E)‖ := rfl
@@ -269,7 +277,7 @@ theorem exists_isAngularOperator_graphSubspace_eq (U V : Submodule 𝕜 E)
     intro v hv
     have hv0 : U.starProjection (v : E) = 0 := by
       simpa [f] using congrArg (Subtype.val : U → E) hv
-    exact Subtype.ext (Submodule.disjoint_def.1 hdisj (v : E) v.2
+    exact Subtype.ext (Submodule.disjoint_def.1 hdisj (v : E) v.property
       ((U.starProjection_apply_eq_zero_iff).1 hv0))
   let e : V ≃ₗ[𝕜] U := LinearEquiv.ofBijective f
     ⟨hf_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim.symm).1 hf_inj⟩
@@ -294,7 +302,7 @@ theorem exists_isAngularOperator_graphSubspace_eq (U V : Submodule 𝕜 E)
           Subtype.ext (U.starProjection_eq_self_iff.2 hu)
         rw [hPu]; rfl
       rw [hXu, ← hfv, U.starProjection_add_starProjection_orthogonal (v : E)]
-      exact v.2
+      exact v.property
     · intro hy
       refine mem_graphSubspace.2 ⟨U.starProjection y, U.starProjection_apply_mem y, ?_⟩
       have hsym : e.symm (U.orthogonalProjectionOnto y) = ⟨y, hy⟩ := by
@@ -379,7 +387,7 @@ theorem exists_graphMap_norm_eq (U V : Submodule 𝕜 E)
   refine ⟨Z, hnorm_Z.trans hnorm_eq, hd_le.trans_eq hnorm_Z.symm, fun v ↦ ?_⟩
   rw [← hX_graph, mem_graphSubspace]
   exact ⟨fun ⟨u, hu, h⟩ ↦ ⟨⟨u, hu⟩, by rwa [hZX]⟩,
-    fun ⟨u, h⟩ ↦ ⟨u, u.2, by rwa [hZX] at h⟩⟩
+    fun ⟨u, h⟩ ↦ ⟨u, u.property, by rwa [hZX] at h⟩⟩
 
 end GraphRepresentation
 
@@ -411,7 +419,7 @@ theorem invarianceDefect_eq_norm_comp_starProjection (T : E →L[𝕜] E) (V : S
   · refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
     have h1 : (Vᗮ.starProjection ∘L T ∘L V.subtypeL) v =
         (Vᗮ.starProjection ∘L T ∘L V.starProjection) (v : E) := by
-      simp [Submodule.starProjection_eq_self_iff.2 v.2]
+      simp [Submodule.starProjection_eq_self_iff.2 v.property]
     rw [h1]; exact le_opNorm _ (v : E)
   · refine opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
     change ‖(Vᗮ.starProjection ∘L T ∘L V.subtypeL) (V.orthogonalProjectionOnto x)‖ ≤ _
@@ -435,7 +443,7 @@ theorem invarianceDefect_le_iff (T : E →L[𝕜] E) (V : Submodule 𝕜 E)
     [V.HasOrthogonalProjection] {c : ℝ} (hc : 0 ≤ c) :
     T.invarianceDefect V ≤ c ↔ ∀ v ∈ V, ‖Vᗮ.starProjection (T v)‖ ≤ c * ‖v‖ := by
   rw [invarianceDefect_def, opNorm_le_iff hc]
-  exact ⟨fun h v hv ↦ h ⟨v, hv⟩, fun h v ↦ h v.1 v.2⟩
+  exact ⟨fun h v hv ↦ h ⟨v, hv⟩, fun h v ↦ h v.val v.property⟩
 
 /-- The invariance defect of `T` on `V` vanishes if and only if `V` is `T`-invariant. -/
 @[simp, grind =]
@@ -443,7 +451,7 @@ theorem invarianceDefect_eq_zero_iff (T : E →L[𝕜] E) (V : Submodule 𝕜 E)
     [V.HasOrthogonalProjection] :
     T.invarianceDefect V = 0 ↔ V ∈ Module.End.invtSubmodule (T : Module.End 𝕜 E) := by
   rw [invarianceDefect_def, norm_eq_zero, ContinuousLinearMap.ext_iff, Module.End.mem_invtSubmodule]
-  refine ⟨fun h v hv ↦ ?_, fun h v ↦ V.starProjection_orthogonal_apply_eq_zero (h v.2)⟩
+  refine ⟨fun h v hv ↦ ?_, fun h v ↦ V.starProjection_orthogonal_apply_eq_zero (h v.property)⟩
   have hmem : T v ∈ Vᗮᗮ := (Vᗮ.starProjection_apply_eq_zero_iff).1 (h ⟨v, hv⟩)
   rwa [V.orthogonal_orthogonal] at hmem
 
@@ -563,7 +571,7 @@ theorem coe_diagBlockSub_apply_of_mem_invtSubmodule {T : E →L[𝕜] E} {E₀ :
     [E₀.HasOrthogonalProjection]
     (hE₀ : E₀ ∈ Module.End.invtSubmodule (T : Module.End 𝕜 E)) (u : E₀) :
     (T.diagBlockSub E₀ u : E) = T (u : E) :=
-  E₀.starProjection_eq_self_iff.2 ((Module.End.mem_invtSubmodule _).1 hE₀ u.2)
+  E₀.starProjection_eq_self_iff.2 ((Module.End.mem_invtSubmodule _).1 hE₀ u.property)
 
 /-- For a symmetric operator `T` with invariant subspace `E₀`, the `(1, 2)` off-diagonal block
 `offDiagBlockToSub T E₀` vanishes because `E₀ᗮ` is also `T`-invariant. -/
@@ -575,7 +583,7 @@ theorem offDiagBlockToSub_eq_zero_of_isSymmetric {T : E →L[𝕜] E} {E₀ : Su
   rw [coe_offDiagBlockToSub_apply, zero_apply, Submodule.coe_zero]
   have hcomm := hT.starProjection_apply_comm hE₀ (w : E)
   rw [coe_coe] at hcomm
-  rw [hcomm, (E₀.starProjection_apply_eq_zero_iff).2 w.2, map_zero]
+  rw [hcomm, (E₀.starProjection_apply_eq_zero_iff).2 w.property, map_zero]
 
 end BlockAndSylvester
 
@@ -784,7 +792,7 @@ private lemma norm_le_sqrt_mul_starProjection_orthogonal {E₀ V : Submodule �
     ‖(w : E)‖ ≤ √(1 + ‖Z‖ ^ 2) * ‖Vᗮ.starProjection (w : E)‖ := by
   obtain ⟨u, hu⟩ := (hZ_mem (V.starProjection (w : E))).1 (V.starProjection_apply_mem (w : E))
   have horth : ⟪(w : E) - (Z u : E), (u : E)⟫_𝕜 = 0 :=
-    Submodule.inner_left_of_mem_orthogonal u.2 (E₀ᗮ.sub_mem w.2 (Z u).2)
+    Submodule.inner_left_of_mem_orthogonal u.property (E₀ᗮ.sub_mem w.property (Z u).property)
   have hpyth :
       ‖Vᗮ.starProjection (w : E)‖ ^ 2 = ‖(w : E) - (Z u : E)‖ ^ 2 + ‖(u : E)‖ ^ 2 := by
     have hsplit : Vᗮ.starProjection (w : E) = ((w : E) - (Z u : E)) + (-(u : E)) := by
@@ -860,7 +868,7 @@ theorem sylvesterSep_div_four_mul_projectionGap_le_invarianceDefect
     have hnorm_v : ‖v‖ ≤ √(1 + t ^ 2) * ‖u‖ := by
       have hpyth_v : ‖v‖ ^ 2 = ‖(u : E)‖ ^ 2 + ‖(Z u : E)‖ ^ 2 := by
         rw [sq, sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜) _ _
-          (Submodule.inner_right_of_mem_orthogonal u.2 (Z u).2)]
+          (Submodule.inner_right_of_mem_orthogonal u.property (Z u).property)]
       have hZu : ‖(Z u : E)‖ ^ 2 ≤ t ^ 2 * ‖(u : E)‖ ^ 2 := by
         simpa [mul_pow, Submodule.norm_coe] using
           pow_le_pow_left₀ (norm_nonneg _) (Z.le_opNorm u) 2
@@ -980,11 +988,11 @@ theorem riccatiSubspace_finTwo_pos_witness :
   have hA : T.diagBlockSub E₀ = 1 := by
     refine ContinuousLinearMap.ext fun u ↦ Subtype.ext ?_
     change E₀.starProjection (E₀.starProjection (u : EuclideanSpace ℝ (Fin 2))) = (u : _)
-    simp [Submodule.starProjection_eq_self_iff.2 u.2]
+    simp [Submodule.starProjection_eq_self_iff.2 u.property]
   have hD : T.diagBlockOrth E₀ = 0 := by
     refine ContinuousLinearMap.ext fun w ↦ Subtype.ext ?_
     change E₀ᗮ.starProjection (E₀.starProjection (w : EuclideanSpace ℝ (Fin 2))) = 0
-    rw [(E₀.starProjection_apply_eq_zero_iff).2 w.2, map_zero]
+    rw [(E₀.starProjection_apply_eq_zero_iff).2 w.property, map_zero]
   have hsep : (T.diagBlockOrth E₀).sylvesterSep (T.diagBlockSub E₀) = 1 := by
     rw [hD, hA]
     refine le_antisymm ?_ (le_sylvesterSep_of_forall_mul_norm_le 0 1 fun Z ↦ ?_)
@@ -1087,9 +1095,9 @@ theorem riccatiSubspace_finTwo_sharpness_witness :
   have hdim : Module.finrank ℝ V = Module.finrank ℝ E₀ := by
     rw [finrank_span_singleton he₁_ne, finrank_span_singleton he₀_ne]
   have hA : T.diagBlockSub E₀ = 1 :=
-    ContinuousLinearMap.ext fun u ↦ Subtype.ext (E₀.starProjection_eq_self_iff.2 u.2)
+    ContinuousLinearMap.ext fun u ↦ Subtype.ext (E₀.starProjection_eq_self_iff.2 u.property)
   have hD : T.diagBlockOrth E₀ = 1 :=
-    ContinuousLinearMap.ext fun w ↦ Subtype.ext (E₀ᗮ.starProjection_eq_self_iff.2 w.2)
+    ContinuousLinearMap.ext fun w ↦ Subtype.ext (E₀ᗮ.starProjection_eq_self_iff.2 w.property)
   have hsep : (T.diagBlockOrth E₀).sylvesterSep (T.diagBlockSub E₀) = 0 := by
     rw [hD, hA]
     refine le_antisymm ?_ (sylvesterSep_nonneg 1 1)

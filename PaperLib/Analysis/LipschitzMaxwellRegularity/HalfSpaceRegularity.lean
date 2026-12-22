@@ -3,12 +3,22 @@ module
 public import PaperLib.Analysis.LipschitzMaxwellRegularity.ChartSobolevMap
 public import TauCeti.Analysis.PDE.Regularity.Basic
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
-public import TauCeti.Analysis.PDE.Regularity.HalfSpace
-public import TauCeti.Analysis.PDE.Regularity.Interior
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Estimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Families
+public import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+public import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Localization
@@ -19,7 +29,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
-# Quantitative Elliptic $H^2$ Regularity: Normal Recovery, Half-Space, Interior, and Flat Boundary
+# Quantitative Elliptic $H^2$ Regularity: Normal Recovery, Interior, and Flat Boundary
 
 This module upgrades the qualitative $H^2$ regularity theorems of `TauCeti.Analysis.PDE.Regularity`
 to explicit quantitative `W^{2,2}` norm estimates whose constants depend only on the domain
@@ -35,9 +45,6 @@ forcing `f`.
   quantitative norm bound from the PDE and tangential second-derivative bounds.
 * `MeasureTheory.exists_norm_localizedForcing_le`: uniform $L^2$ norm bound for the localized
   forcing `TauCeti.PDE.localizedForcing a ψ f u` in terms of `‖f‖ + ‖u‖`.
-* `MeasureTheory.exists_halfSpace_wkp_two_shift`,
-  `MeasureTheory.exists_wholeSpace_wkp_two_shift`: global quantitative $H^2$ shifts on
-  translation-invariant domains (half-spaces, slabs, `ℝ³`).
 * `MeasureTheory.exists_interior_wkp_two_shift`,
   `MeasureTheory.exists_flatBoundary_wkp_two_shift`: local quantitative interior and flat-boundary
   $H^2$ shifts with constants independent of `(f, u)`.
@@ -51,6 +58,11 @@ open Filter InnerProductSpace Set TopologicalSpace
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Matrix NNReal Topology
 
 section NormalRecovery
+
+private lemma starProjection_orthogonal_singleton_eq (ν z : Euclid3) :
+    (ℝ ∙ ν)ᗮ.starProjection z = z - (⟪z, ν⟫_ℝ / ‖ν‖ ^ 2) • ν := by
+  rw [Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton,
+    RCLike.ofReal_real_eq_id, id_eq, real_inner_comm]
 
 private lemma setIntegral_energyFormH1_split {Ω : Opens Euclid3}
     {a : Euclid3 → Matrix (Fin 3) (Fin 3) ℝ} {ν : Euclid3}
@@ -97,9 +109,13 @@ private lemma setIntegral_energyFormH1_split {Ω : Opens Euclid3}
     refine integral_congr_ae ?_
     filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with x hx
     rw [TauCeti.W1p.gradient_ofTestFunctionₗ, hx,
-      b.bilin_eq_inner_mul_sum_add_sum_sum (TauCeti.PDE.matrixBilinearForm (a x)) ν]
-    simp only [inner_gradient_left, (hφ x).lineDeriv_eq_fderiv, smul_eq_mul, Finset.mul_sum,
-      hP, ν']
+      ← ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      b.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection b _ ν]
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, RCLike.ofReal_real_eq_id,
+      id_eq, starProjection_orthogonal_singleton_eq,
+      real_inner_comm (gradient (φ : Euclid3 → ℝ) x),
+      real_inner_comm (TauCeti.W1p.gradient U x),
+      inner_gradient_left, (hφ x).lineDeriv_eq_fderiv, smul_eq_mul, Finset.mul_sum, hP, ν']
   rw [← hU φ, TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral, hpt,
     integral_add hIW.integrableOn (integrable_finsetSum _ fun i _ ↦
       integrable_finsetSum _ fun j _ ↦ (hI (P (b i)) (b i) j).integrableOn),
@@ -156,7 +172,25 @@ private lemma hasWeakLineDerivOn_sum_smul_inner_gradient {Ω : Opens Euclid3}
     (hG i j).integral_lineDeriv_smul_eq_neg_integral_smul φ
   have hIG : ∀ i j : Fin 3, Integrable (fun x ↦ (φ : Euclid3 → ℝ) x • G i j x) volume :=
     fun i j ↦ φ.integrable_smul (hG i j).locallyIntegrableOn_deriv
-  have hR := TestFunction.neg_integral_smul_neg_add_eq φ hfloc hIG
+  have hR : -∫ x, (φ : Euclid3 → ℝ) x • -(f x + ∑ i : Fin 3, ∑ j : Fin 3, G i j x) =
+      (∫ x in Ω, f x * φ x) +
+        ∑ i : Fin 3, ∑ j : Fin 3, ∫ x, (φ : Euclid3 → ℝ) x • G i j x := by
+    have hIf : Integrable (fun x ↦ (φ : Euclid3 → ℝ) x • (f : Euclid3 → ℝ) x) volume :=
+      φ.integrable_smul hfloc
+    have hIGsum : Integrable (fun x ↦ ∑ i : Fin 3, ∑ j : Fin 3, (φ : Euclid3 → ℝ) x • G i j x)
+        volume :=
+      integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hIG i j
+    have hpt : (fun x ↦ (φ : Euclid3 → ℝ) x • -(f x + ∑ i : Fin 3, ∑ j : Fin 3, G i j x)) =
+        fun x ↦ -((φ : Euclid3 → ℝ) x • f x +
+          ∑ i : Fin 3, ∑ j : Fin 3, (φ : Euclid3 → ℝ) x • G i j x) := by
+      ext x
+      simp only [smul_neg, smul_add, Finset.smul_sum]
+    rw [hpt, integral_neg, neg_neg, integral_add hIf hIGsum,
+      integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hIG i j]
+    congr 1
+    · rw [← TauCeti.setIntegral_smul_eq_integral_smul φ]
+      simp only [smul_eq_mul, mul_comm]
+    · exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hIG i j
   simp only [b] at htan ⊢
   rw [hR, ← heq]
   simp only [htan, Finset.sum_neg_distrib]
@@ -216,11 +250,20 @@ theorem exists_norm_le_hasWeakLineDerivOn_normal {Ω : Opens Euclid3} {ν : Eucl
   have hN : 0 < ‖ν‖ ^ 2 := pow_pos (norm_pos_iff.2 hν) 2
   have hΩm : MeasurableSet (Ω : Set Euclid3) := Ω.isOpen.measurableSet
   have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 :=
-    fun z ↦ TauCeti.real_inner_sub_div_norm_sq_smul_self_eq_zero z ν
+    fun z ↦ by simpa only [sub_zero] using TauCeti.real_inner_sub_div_norm_sq_smul_self_eq hν z 0
   have hβL := TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_apply_apply hK
-  obtain ⟨L_inv, B_inv, hrL, hrb, hne⟩ :=
-    TauCeti.PDE.exists_lipschitzOnWith_inv_matrixBilinearForm_self ha hK
-      (smul_ne_zero (inv_ne_zero hN.ne') hν)
+  let L_inv : ℝ≥0 := K * ‖ν'‖₊ * ‖ν'‖₊ / (lam * ‖ν'‖ ^ 2).toNNReal ^ 2
+  let B_inv : ℝ := (lam * ‖ν'‖ ^ 2)⁻¹
+  have hν' : ν' ≠ 0 := smul_ne_zero (inv_ne_zero hN.ne') hν
+  have hrL : LipschitzOnWith L_inv
+      (fun x ↦ (TauCeti.PDE.matrixBilinearForm (a x) ν' ν')⁻¹) Ω :=
+    TauCeti.PDE.lipschitzOnWith_inv_matrixBilinearForm_self ha hK hν'
+  have hrb : ∀ x ∈ (Ω : Set Euclid3),
+      ‖(TauCeti.PDE.matrixBilinearForm (a x) ν' ν')⁻¹‖ ≤ B_inv :=
+    fun x hx ↦ TauCeti.PDE.norm_inv_matrixBilinearForm_self_le ha hx ν'
+  have hne : ∀ x ∈ (Ω : Set Euclid3), TauCeti.PDE.matrixBilinearForm (a x) ν' ν' ≠ 0 :=
+    fun x hx ↦ ((mul_pos ha.pos (pow_pos (norm_pos_iff.2 hν') 2)).trans_le
+      (by simpa only [TauCeti.PDE.matrixBilinearForm_self] using ha.lower_bound hx ν')).ne'
   let Lam' : ℝ := max 0 Lam
   let B_inv' : ℝ := max 0 B_inv
   have hLam' : 0 ≤ Lam' := le_max_left 0 Lam
@@ -336,9 +379,11 @@ theorem exists_norm_le_hasWeakLineDerivOn_normal {Ω : Opens Euclid3} {ν : Eucl
   have hR := hW.sub (TauCeti.HasWeakLineDerivOn.sum Finset.univ fun j _ ↦ hT j)
   have hRc : ∀ x, (∑ j : Fin 3, β ν' (b j) x • ⟪TauCeti.W1p.gradient U x, b j⟫_ℝ) -
       ∑ j : Fin 3, β ν' (b j) x • ⟪TauCeti.W1p.gradient U x, P (b j)⟫_ℝ =
-        β ν' ν' x * ⟪TauCeti.W1p.gradient U x, ν⟫_ℝ := fun x ↦
-    b.sum_smul_inner_sub_sum_smul_inner_proj (TauCeti.PDE.matrixBilinearForm (a x)) ν
-      (TauCeti.W1p.gradient U x)
+        β ν' ν' x * ⟪TauCeti.W1p.gradient U x, ν⟫_ℝ := fun x ↦ by
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, starProjection_orthogonal_singleton_eq,
+      real_inner_comm (TauCeti.W1p.gradient U x), smul_eq_mul, P] using
+      b.sum_apply_mul_inner_sub_sum_apply_mul_inner_starProjection
+        (TauCeti.PDE.matrixBilinearForm (a x) ν') ν (TauCeti.W1p.gradient U x)
   have hRm : MemLp (fun x ↦
       (∑ j : Fin 3, β ν' (b j) x • ⟪TauCeti.W1p.gradient U x, b j⟫_ℝ) -
       ∑ j : Fin 3, β ν' (b j) x • ⟪TauCeti.W1p.gradient U x, P (b j)⟫_ℝ) 2
@@ -471,7 +516,7 @@ theorem exists_wkp_two_of_tangential_bounds {Ω : Opens Euclid3} {ν : Euclid3} 
   obtain ⟨C_n, hCn, hnorm_rec⟩ := exists_norm_le_hasWeakLineDerivOn_normal hν ha hK
   let P : Euclid3 → Euclid3 := fun z ↦ z - (⟪z, ν⟫_ℝ / ‖ν‖ ^ 2) • ν
   have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 :=
-    fun z ↦ TauCeti.real_inner_sub_div_norm_sq_smul_self_eq_zero z ν
+    fun z ↦ by simpa only [sub_zero] using TauCeti.real_inner_sub_div_norm_sq_smul_self_eq hν z 0
   have hν_pos : 0 < ‖ν‖ := norm_pos_iff.2 hν
   let C_entry : ℝ := ‖ν‖⁻¹ ^ 2 * C_n + 4
   refine ⟨1 + 9 * C_entry, by positivity, fun f U B_tan hB hU htan ↦ ?_⟩
@@ -713,98 +758,6 @@ end LocalizedForcingBound
 
 section GlobalAndLocalShifts
 
-/-- **Quantitative global $H^2$ shift on a translation-invariant domain** (half-space, slab, or
-`ℝ³`): there exists `C ≥ 0` depending only on `(H, ν, a, lam, Lam, K)` such that every weak
-Dirichlet solution `u ∈ H¹₀(H)` of `-div(a ∇u) = f` belongs to `W^{2,2}(H)` with
-`‖W‖ ≤ C * (‖f‖ + ‖u‖)`. -/
-theorem exists_halfSpace_wkp_two_shift {H : Opens Euclid3} {ν : Euclid3} (hν : ν ≠ 0)
-    (hH : ∀ τ : Euclid3, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) H H)
-    {a : Euclid3 → Matrix (Fin 3) (Fin 3) ℝ} {lam Lam : ℝ} {K : ℝ≥0}
-    (ha : TauCeti.PDE.UniformlyEllipticOn (H : Set Euclid3) a lam Lam)
-    (hK : LipschitzOnWith K (fun x ↦ TauCeti.PDE.matrixBilinearForm (a x)) H) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (f : Lp ℝ 2 ((volume : Measure Euclid3).restrict H)) (u : TauCeti.W1p0 volume H 2),
-        TauCeti.PDE.IsWeakSolutionDirichlet a 0 0 f u →
-        ∃ W : TauCeti.Wkp volume H 2 2,
-          TauCeti.Wkp.lowerOrder 1 W = (u : TauCeti.W1p volume H 2) ∧
-          ‖W‖ ≤ C * (‖f‖ + ‖(u : TauCeti.W1p volume H 2)‖) := by
-  obtain ⟨C₀, hC₀, hassem⟩ := exists_wkp_two_of_tangential_bounds hν ha hK
-  have hlam : 0 < lam := ha.pos
-  let C_tot : ℝ := C₀ * (1 + (1 + (K : ℝ)) / lam)
-  refine ⟨C_tot, by positivity, fun f u hu ↦ ?_⟩
-  let U : TauCeti.W1p volume H 2 := (u : TauCeti.W1p volume H 2)
-  let B_tan : ℝ := (‖f‖ + (K : ℝ) * ‖TauCeti.W1p.gradient U‖) / lam
-  have hB : 0 ≤ B_tan := by positivity
-  have htan : ∀ y τ : Euclid3, ⟪τ, ν⟫_ℝ = 0 →
-      ∃ G : Lp ℝ 2 ((volume : Measure Euclid3).restrict H),
-        TauCeti.HasWeakLineDerivOn volume H
-          (fun x ↦ ⟪TauCeti.W1p.gradient U x, y⟫_ℝ) G τ ∧
-        ‖G‖ ≤ B_tan * ‖y‖ * ‖τ‖ := fun y τ hτ ↦ by
-    obtain ⟨G, hGn, hGwd⟩ :=
-      ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_lipschitzOnWith_of_mapsTo
-        (hH τ hτ) hK hu y
-    refine ⟨G, hGwd, hGn.trans_eq ?_⟩
-    simp only [B_tan, U]; ring
-  obtain ⟨W, hW_lo, hW_norm⟩ := hassem f U B_tan hB hu.energyFormH1_ofTestFunctionₗ htan
-  refine ⟨W, hW_lo, hW_norm.trans ?_⟩
-  have hB_le : B_tan ≤ ((1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖) := by
-    have hgu := TauCeti.W1p.norm_gradient_le U
-    rw [div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ?_ hlam.le
-    nlinarith [norm_nonneg f, norm_nonneg U, K.coe_nonneg]
-  have hsum : ‖f‖ + ‖U‖ + B_tan ≤ (1 + (1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖) := by
-    linarith
-  calc C₀ * (‖f‖ + ‖U‖ + B_tan)
-      ≤ C₀ * ((1 + (1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖)) :=
-        mul_le_mul_of_nonneg_left hsum hC₀
-    _ = C_tot * (‖f‖ + ‖U‖) := by ring
-
-/-- **Quantitative global $H^2$ shift on `ℝ³`**: there exists `C ≥ 0` depending only on
-`(a, lam, Lam, K)` such that every weak solution `u ∈ H¹₀(ℝ³)` of `-div(a ∇u) = f` belongs
-to `W^{2,2}(ℝ³)` with `‖W‖ ≤ C * (‖f‖ + ‖u‖)`. -/
-theorem exists_wholeSpace_wkp_two_shift {a : Euclid3 → Matrix (Fin 3) (Fin 3) ℝ}
-    {lam Lam : ℝ} {K : ℝ≥0}
-    (ha : TauCeti.PDE.UniformlyEllipticOn (Set.univ : Set Euclid3) a lam Lam)
-    (hK : LipschitzWith K fun x ↦ TauCeti.PDE.matrixBilinearForm (a x)) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (f : Lp ℝ 2 ((volume : Measure Euclid3).restrict ((⊤ : Opens Euclid3) : Set Euclid3)))
-        (u : TauCeti.W1p0 (volume : Measure Euclid3) (⊤ : Opens Euclid3) 2),
-        TauCeti.PDE.IsWeakSolutionDirichlet a 0 0 f u →
-        ∃ W : TauCeti.Wkp (volume : Measure Euclid3) (⊤ : Opens Euclid3) 2 2,
-          TauCeti.Wkp.lowerOrder 1 W =
-            (u : TauCeti.W1p (volume : Measure Euclid3) (⊤ : Opens Euclid3) 2) ∧
-          ‖W‖ ≤ C * (‖f‖ + ‖(u : TauCeti.W1p (volume : Measure Euclid3)
-            (⊤ : Opens Euclid3) 2)‖) := by
-  have hlam : 0 < lam := ha.pos
-  let C_tot : ℝ := 1 + 9 * ((1 + (K : ℝ)) / lam)
-  refine ⟨C_tot, by positivity, fun f u hu ↦ ?_⟩
-  let U : TauCeti.W1p volume (⊤ : Opens Euclid3) 2 := (u : TauCeti.W1p volume ⊤ 2)
-  have hentry : ∀ i j : Fin 3,
-      ∃ G : Lp ℝ 2 ((volume : Measure Euclid3).restrict ((⊤ : Opens Euclid3) : Set Euclid3)),
-      TauCeti.HasWeakLineDerivOn volume ⊤
-        (fun x ↦ ⟪TauCeti.W1p.gradient U x, EuclideanSpace.single j 1⟫_ℝ) G
-        (EuclideanSpace.single i 1) ∧
-      ‖G‖ ≤ ((1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖) := fun i j ↦ by
-    obtain ⟨G, hGn, hGwd⟩ :=
-      ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_lipschitzWith hK hu
-        (EuclideanSpace.single j 1) (EuclideanSpace.single i 1)
-    have hei : ‖(EuclideanSpace.single i 1 : Euclid3)‖ = 1 := by simp [PiLp.norm_single]
-    have hej : ‖(EuclideanSpace.single j 1 : Euclid3)‖ = 1 := by simp [PiLp.norm_single]
-    refine ⟨G, hGwd, hGn.trans ?_⟩
-    rw [hei, hej, one_mul, one_mul, div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ?_ hlam.le
-    nlinarith [TauCeti.W1p.norm_gradient_le U, norm_nonneg f, norm_nonneg U, K.coe_nonneg]
-  choose G hGwd hGn using hentry
-  obtain ⟨W, hW_lo, -, hW_norm⟩ := exists_wkp_two_of_entry_weakLineDeriv U G hGwd
-  refine ⟨W, hW_lo, hW_norm.trans ?_⟩
-  have hsum : ∑ i : Fin 3, ∑ j : Fin 3, ‖G i j‖ ≤
-      9 * (((1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖)) := by
-    calc ∑ i : Fin 3, ∑ j : Fin 3, ‖G i j‖
-        ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, (((1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖)) :=
-          Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hGn i j
-      _ = 9 * (((1 + (K : ℝ)) / lam) * (‖f‖ + ‖U‖)) := by simp; ring
-  nlinarith [norm_nonneg f, norm_nonneg U]
-
 private lemma norm_w1p_le_of_ae_indicator_smul {Ω H : Opens Euclid3} (hΩH : Ω ≤ H)
     {ψ : Euclid3 → ℝ} {N : ℝ} (hN : 0 ≤ N)
     (hψN : ∀ x ∈ (Ω : Set Euclid3), |ψ x| ≤ N)
@@ -989,7 +942,15 @@ theorem exists_interior_wkp_two_shift {Ω V : Opens Euclid3}
     hV.exists_contDiff_cutoff_with_bounds U.isOpen hVU
   choose C_loc hCloc hloc_bd using
     exists_norm_localizedForcing_le (le_top : U ≤ ⊤) hM' hK' hψ hψc
-  choose C_top hCtop htop_sh using exists_wholeSpace_wkp_two_shift ha' hK'
+  have hlam : 0 < lam := ha'.pos
+  have hLam : 0 ≤ Lam := ha'.upper_nonneg
+  let e₀ : Euclid3 := EuclideanSpace.basisFun (Fin 3) ℝ 0
+  have he₀ : e₀ ≠ 0 := (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.ne_zero 0
+  have hmaps_univ : ∀ τ : Euclid3, ⟪τ, e₀⟫_ℝ = 0 → ∀ t : ℝ,
+      MapsTo (· + t • τ) ((⊤ : Opens Euclid3) : Set Euclid3) ⊤ :=
+    fun _ _ _ ↦ mapsTo_univ _ _
+  let C_top : ℝ := 1 + 225 * (1 + Lam / lam) * ((1 + (K' : ℝ)) / lam)
+  have hCtop : 0 ≤ C_top := by positivity
   let C_tot : ℝ := C_top * (C_loc + 3 * N)
   refine ⟨C_tot, by positivity, fun f u hu ↦ ?_⟩
   have hle_m : (volume : Measure Euclid3).restrict (U : Set Euclid3) ≤
@@ -1035,7 +996,30 @@ theorem exists_interior_wkp_two_shift {Ω V : Opens Euclid3}
     (norm_w1p_le_of_ae_indicator_smul le_top hN (fun x _ ↦ hψN x) (fun x _ ↦ hgradN x) uU
       (w : TauCeti.W1p (volume : Measure Euclid3) ⊤ 2) hwv_ae' hwg_ae').trans
       (mul_le_mul_of_nonneg_left huU_norm (by positivity))
-  obtain ⟨W_top, hW_top_lo, hW_top_norm⟩ := htop_sh g w hw
+  obtain ⟨W_top, hW_top_lo, hW_top_norm_raw⟩ :=
+    ha'.exists_lowerOrder_eq_and_norm_le_of_mapsTo he₀ hmaps_univ hK'.lipschitzOnWith hw
+  have hW_top_norm : ‖W_top‖ ≤
+      C_top * (‖g‖ + ‖(w : TauCeti.W1p (volume : Measure Euclid3) ⊤ 2)‖) := by
+    set nw : ℝ := ‖(w : TauCeti.W1p (volume : Measure Euclid3) ⊤ 2)‖
+    have hcoeff : (Fintype.card (Fin 3) : ℝ) ^ 2 * (Fintype.card (Fin 3) + 2) ^ 2 = 225 := by
+      norm_num
+    rw [hcoeff] at hW_top_norm_raw
+    have hng : 0 ≤ ‖g‖ := norm_nonneg g
+    have hnw : 0 ≤ nw := norm_nonneg _
+    have hA : 0 ≤ 225 * (1 + Lam / lam) / lam := by positivity
+    have h1 : nw ≤ 1 * (‖g‖ + nw) := by linarith
+    have h2 : (‖g‖ + (K' : ℝ) * nw) / lam ≤ ((1 + (K' : ℝ)) / lam) * (‖g‖ + nw) := by
+      rw [div_mul_eq_mul_div]
+      refine div_le_div_of_nonneg_right ?_ hlam.le
+      nlinarith [K'.coe_nonneg]
+    have h3 : 225 * (1 + Lam / lam) * ((‖g‖ + (K' : ℝ) * nw) / lam) ≤
+        225 * (1 + Lam / lam) * (((1 + (K' : ℝ)) / lam) * (‖g‖ + nw)) :=
+      mul_le_mul_of_nonneg_left h2 (by positivity)
+    exact hW_top_norm_raw.trans (by
+      calc nw + 225 * (1 + Lam / lam) * ((‖g‖ + (K' : ℝ) * nw) / lam)
+          ≤ 1 * (‖g‖ + nw) + 225 * (1 + Lam / lam) * (((1 + (K' : ℝ)) / lam) * (‖g‖ + nw)) :=
+            add_le_add h1 h3
+        _ = C_top * (‖g‖ + nw) := by simp only [C_top]; ring)
   let W : TauCeti.Wkp (volume : Measure Euclid3) V 2 2 :=
     TauCeti.Wkp.restrictL (le_top : V ≤ ⊤) 2 W_top
   have hW_lo : TauCeti.Wkp.lowerOrder 1 W =
@@ -1096,6 +1080,28 @@ private lemma lowerOrder_restrictL_eq_of_ae_indicator_one {Ω Ω₁ H D : Opens 
     ae_restrict_mem D.isOpen.measurableSet] with x h2 h3 h4 h5 hx
   rw [hlo_val, h2, hWH_val, h3, indicator_of_mem (hDΩ₁ hx), hψ1 x hx, one_mul, h4, h5]
 
+private lemma norm_wkp_le_of_halfSpace_bound {lam Lam : ℝ} {K : ℝ≥0}
+    (hlam : 0 < lam) (hLam : 0 ≤ Lam) {ng nw nwkp : ℝ} (hng : 0 ≤ ng) (hnw : 0 ≤ nw)
+    (hraw : nwkp ≤ nw + (Fintype.card (Fin 3) : ℝ) ^ 2 * (Fintype.card (Fin 3) + 2) ^ 2 *
+      (1 + Lam / lam) * ((ng + (K : ℝ) * nw) / lam)) :
+    nwkp ≤ (1 + 225 * (1 + Lam / lam) * ((1 + (K : ℝ)) / lam)) * (ng + nw) := by
+  have hcoeff : (Fintype.card (Fin 3) : ℝ) ^ 2 * (Fintype.card (Fin 3) + 2) ^ 2 = 225 := by
+    norm_num
+  rw [hcoeff] at hraw
+  have h1 : nw ≤ 1 * (ng + nw) := by linarith
+  have h2 : (ng + (K : ℝ) * nw) / lam ≤ ((1 + (K : ℝ)) / lam) * (ng + nw) := by
+    rw [div_mul_eq_mul_div]
+    refine div_le_div_of_nonneg_right ?_ hlam.le
+    nlinarith [K.coe_nonneg]
+  have h3 : 225 * (1 + Lam / lam) * ((ng + (K : ℝ) * nw) / lam) ≤
+      225 * (1 + Lam / lam) * (((1 + (K : ℝ)) / lam) * (ng + nw)) :=
+    mul_le_mul_of_nonneg_left h2 (by positivity)
+  exact hraw.trans (by
+    calc nw + 225 * (1 + Lam / lam) * ((ng + (K : ℝ) * nw) / lam)
+        ≤ 1 * (ng + nw) + 225 * (1 + Lam / lam) * (((1 + (K : ℝ)) / lam) * (ng + nw)) :=
+          add_le_add h1 h3
+      _ = (1 + 225 * (1 + Lam / lam) * ((1 + (K : ℝ)) / lam)) * (ng + nw) := by ring)
+
 /-- **Quantitative local flat-boundary $H^2$ shift.** Mirroring
 `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_mapsTo` with a uniform
 constant `C ≥ 0` independent of `(f, u)`: if `Ω ∩ U = H ∩ U` for a translation-invariant
@@ -1145,8 +1151,10 @@ theorem exists_flatBoundary_wkp_two_shift {Ω H U V : Opens Euclid3} {ν : Eucli
     rw [← hΩU] at hxU
     exact ⟨hxU.1, hψs hx.1⟩
   choose C_loc hCloc hloc_bd using exists_norm_localizedForcing_le hΩ₁H hM' hK' hψ hψc
-  choose C_H hCH hH_sh using
-    exists_halfSpace_wkp_two_shift hν hH ha' hK'.lipschitzOnWith
+  have hlam : 0 < lam := ha'.pos
+  have hLam : 0 ≤ Lam := ha'.upper_nonneg
+  let C_H : ℝ := 1 + 225 * (1 + Lam / lam) * ((1 + (K' : ℝ)) / lam)
+  have hCH : 0 ≤ C_H := by positivity
   let C_tot : ℝ := C_H * (C_loc + 3 * N)
   refine ⟨C_tot, by positivity, fun f u hu hu0 ↦ ?_⟩
   have hle_m : (volume : Measure Euclid3).restrict (Ω₁ : Set Euclid3) ≤
@@ -1173,7 +1181,7 @@ theorem exists_flatBoundary_wkp_two_shift {Ω H U V : Opens Euclid3} {ν : Eucli
         TauCeti.W1p.value (v : TauCeti.W1p (volume : Measure Euclid3) Ω 2) x = 0 := by
     filter_upwards [hv] with x hx hxψ
     rw [hx, image_eq_zero_of_notMem_tsupport hxψ, zero_mul]
-  have hmem := TauCeti.W1p.restrictL_mem_w1p0Submodule_of_isCompact hψc hψs v.2 hv0
+  have hmem := TauCeti.W1p.restrictL_mem_w1p0Submodule_of_isCompact hψc hψs v.property hv0
   have hψu : TauCeti.W1p.contDiffSMul ψ hψ hN (fun x _ ↦ hψN x) (fun x _ ↦ hgradN x) u₁ =
       TauCeti.W1p.restrictL hΩ₁ (v : TauCeti.W1p (volume : Measure Euclid3) Ω 2) := by
     refine TauCeti.W1p.ext_value (Lp.ext ?_)
@@ -1195,7 +1203,11 @@ theorem exists_flatBoundary_wkp_two_shift {Ω H U V : Opens Euclid3} {ν : Eucli
     (norm_w1p_le_of_ae_indicator_smul hΩ₁H hN (fun x _ ↦ hψN x) (fun x _ ↦ hgradN x) u₁
       (w : TauCeti.W1p (volume : Measure Euclid3) H 2) hwv_ae hwg_ae).trans
       (mul_le_mul_of_nonneg_left hu1_norm (by positivity))
-  choose W_H hWH_lo hWH_norm using hH_sh g w hw
+  obtain ⟨W_H, hWH_lo, hWH_norm_raw⟩ :=
+    ha'.exists_lowerOrder_eq_and_norm_le_of_mapsTo hν hH hK'.lipschitzOnWith hw
+  have hWH_norm : ‖W_H‖ ≤
+      C_H * (‖g‖ + ‖(w : TauCeti.W1p (volume : Measure Euclid3) H 2)‖) :=
+    norm_wkp_le_of_halfSpace_bound hlam hLam (norm_nonneg _) (norm_nonneg _) hWH_norm_raw
   have hVW' : (V : Set Euclid3) ⊆ (Wopen : Set Euclid3) := subset_closure.trans hVW
   have hΩVΩ₁ : ((Ω ⊓ V : Opens Euclid3) : Set Euclid3) ⊆ (Ω₁ : Set Euclid3) :=
     fun x hx ↦ ⟨hx.1, hVW' hx.2⟩

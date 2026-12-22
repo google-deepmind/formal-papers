@@ -27,6 +27,12 @@ polynomial Haar subspaces.
   `AddCircle.not_isHaarSubspace_even`, `AddCircle.not_isChebyshev_even`,
   `AddCircle.realTrigPolySubspace`, `AddCircle.isHaarSubspace_realTrigPolySubspace`,
   `AddCircle.isChebyshev_realTrigPolySubspace`
+
+## References
+
+* Anatoly Serdyuk, Tetiana Stepaniuk, *Uniform approximations by Fourier sums on the sets of
+  convolutions of periodic functions of high smoothness*, arXiv:2301.02017 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,26 +103,26 @@ theorem IsHaarSubspace.card_roots_lt {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
   obtain ⟨emb⟩ := Function.Embedding.nonempty_of_card_le
     (by simpa using hge : Fintype.card (Fin n) ≤ Fintype.card S)
   exact hv0 (hV.eq_zero_of_forall_eval_eq_zero hv (Subtype.val_injective.comp emb.injective)
-    fun j ↦ hS (emb j).1 (emb j).2)
+    fun j ↦ hS (emb j).val (emb j).property)
 
 /-- On any finite space `X`, an `n`-dimensional Haar subspace satisfies `n ≤ Fintype.card X`. -/
 theorem IsHaarSubspace.le_card_of_fintype [Fintype X] {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
     (hV : IsHaarSubspace V n) : n ≤ Fintype.card X := by
   have := hV.finiteDimensional
-  let ev : V →ₗ[ℝ] (X → ℝ) := ⟨⟨fun v x ↦ v.1 x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let ev : V →ₗ[ℝ] (X → ℝ) := ⟨⟨fun v x ↦ v.val x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   simpa [hV.finrank_eq] using LinearMap.finrank_le_finrank_of_injective (f := ev)
     fun u w h ↦ Subtype.ext (ContinuousMap.ext (congrFun h))
 
 /-- The **joint node evaluation linear map** `E_x : V →ₗ[ℝ] (Fin n → ℝ)` at `x : Fin n → X`. -/
 def haarEvalLinearMap (V : Submodule ℝ C(X, ℝ)) {n : ℕ} (x : Fin n → X) : V →ₗ[ℝ] (Fin n → ℝ) :=
-  ⟨⟨fun v j ↦ v.1 (x j), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  ⟨⟨fun v j ↦ v.val (x j), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
 /-- Definitional equation for `ContinuousMap.haarEvalLinearMap`. -/
 theorem haarEvalLinearMap_def (V : Submodule ℝ C(X, ℝ)) {n : ℕ} (x : Fin n → X) :
-    ⇑(haarEvalLinearMap V x) = fun (v : V) (j : Fin n) ↦ v.1 (x j) := rfl
+    ⇑(haarEvalLinearMap V x) = fun (v : V) (j : Fin n) ↦ v.val (x j) := rfl
 
 @[simp, grind =] theorem haarEvalLinearMap_apply (V : Submodule ℝ C(X, ℝ)) {n : ℕ} (x : Fin n → X)
-    (v : V) (j : Fin n) : haarEvalLinearMap V x v j = v.1 (x j) := rfl
+    (v : V) (j : Fin n) : haarEvalLinearMap V x v j = v.val (x j) := rfl
 
 /-- The **generalized Vandermonde (Haar) matrix** `M_b(x) = (b k (x j))_{j, k}`. -/
 def haarMatrix {n : ℕ} (b : Fin n → C(X, ℝ)) (x : Fin n → X) : Matrix (Fin n) (Fin n) ℝ :=
@@ -139,8 +145,8 @@ theorem toMatrix_haarEvalLinearMap {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
 theorem haarMatrix_mulVec_equivFun {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
     (b : Module.Basis (Fin n) ℝ V) (x : Fin n → X) (v : V) :
     (haarMatrix (fun k ↦ (b k : C(X, ℝ))) x).mulVec (b.equivFun v) = haarEvalLinearMap V x v := by
-  ext j; have hval := congrArg (fun u : V ↦ u.1 (x j)) (b.sum_equivFun v)
-  simp only [Submodule.coe_sum, SetLike.val_smul, ContinuousMap.coe_sum, ContinuousMap.coe_smul,
+  ext j; have hval := congrArg (fun u : V ↦ u.val (x j)) (b.sum_equivFun v)
+  simp only [Submodule.coe_sum, SetLike.val_smul, FunLike.coe_sum, FunLike.coe_smul,
     Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hval
   simpa [Matrix.mulVec, dotProduct, mul_comm] using hval
 
@@ -149,7 +155,7 @@ theorem haarMatrix_mulVec_equivFun {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
 theorem isHaarSubspace_tfae {V : Submodule ℝ C(X, ℝ)} {n : ℕ} (b : Module.Basis (Fin n) ℝ V) :
     List.TFAE [IsHaarSubspace V n,
       ∀ x : Fin n → X, Injective x → Bijective (haarEvalLinearMap V x),
-      ∀ x : Fin n → X, Injective x → ∀ y : Fin n → ℝ, ∃! v : V, ∀ j : Fin n, v.1 (x j) = y j,
+      ∀ x : Fin n → X, Injective x → ∀ y : Fin n → ℝ, ∃! v : V, ∀ j : Fin n, v.val (x j) = y j,
       ∀ x : Fin n → X, Injective x → (haarMatrix (fun k ↦ (b k : C(X, ℝ))) x).det ≠ 0] := by
   have : FiniteDimensional ℝ V := Module.Finite.of_basis b
   have hdim : Module.finrank ℝ V = Module.finrank ℝ (Fin n → ℝ) := by
@@ -157,7 +163,7 @@ theorem isHaarSubspace_tfae {V : Submodule ℝ C(X, ℝ)} {n : ℕ} (b : Module.
   tfae_have 1 → 2 := fun hV x hx ↦ by
     have hinj : Injective (haarEvalLinearMap V x) := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; exact fun v hv ↦
-        Subtype.ext (hV.eq_zero_of_forall_eval_eq_zero v.2 hx (congrFun hv))
+        Subtype.ext (hV.eq_zero_of_forall_eval_eq_zero v.property hx (congrFun hv))
     exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj⟩
   tfae_have 2 → 3 := fun hbij x hx y ↦ by simpa [funext_iff] using (hbij x hx).existsUnique y
   tfae_have 3 → 2 := fun hex x hx ↦ by
@@ -186,7 +192,7 @@ theorem isHaarSubspace_iff_bijective_haarEvalLinearMap {V : Submodule ℝ C(X, �
 /-- Lagrange interpolation characterization of Haar subspaces for a subspace with basis `b`. -/
 theorem isHaarSubspace_iff_existsUnique_eval {V : Submodule ℝ C(X, ℝ)} {n : ℕ}
     (b : Module.Basis (Fin n) ℝ V) : IsHaarSubspace V n ↔
-      ∀ x : Fin n → X, Injective x → ∀ y : Fin n → ℝ, ∃! v : V, ∀ j : Fin n, v.1 (x j) = y j :=
+      ∀ x : Fin n → X, Injective x → ∀ y : Fin n → ℝ, ∃! v : V, ∀ j : Fin n, v.val (x j) = y j :=
   (isHaarSubspace_tfae b).out 1 3
 
 /-- Generalized Vandermonde determinant characterization of Haar subspaces with basis `b`. -/
@@ -223,7 +229,7 @@ theorem isHaarSubspace_polynomialDegreeLE {a b : ℝ} (hab : a < b) (m : ℕ) :
     (Polynomial.toContinuousMapOnAlgHom (Set.Icc a b)).toLinearMap
   have hL_inj : Injective L := fun p q hpq ↦ sub_eq_zero.mp <|
     Polynomial.eq_zero_of_infinite_isRoot _ <| (Set.Icc_infinite hab).mono fun t ht ↦ by
-      have hsub : L (p - q) ⟨t, ht⟩ = 0 := by rw [map_sub, hpq, sub_self, ContinuousMap.zero_apply]
+      have hsub : L (p - q) ⟨t, ht⟩ = 0 := by rw [map_sub, hpq, sub_self, zero_apply]
       simpa [L, Polynomial.IsRoot] using hsub
   refine ⟨⟨((Submodule.equivMapOfInjective L hL_inj (Polynomial.degreeLE ℝ m)).symm.trans
     (LinearEquiv.ofEq _ _ Polynomial.degreeLT_succ_eq_degreeLE.symm)).trans
@@ -242,7 +248,7 @@ private lemma exists_extend_injective_fin {X : Type*} [TopologicalSpace X]
   have hn_enat : (n : ENat) ≤ ENat.card X := by
     rcases finite_or_infinite X with hfin | _
     · have : Fintype X := Fintype.ofFinite X; have := Module.Finite.of_basis b
-      let ev : V →ₗ[ℝ] (X → ℝ) := ⟨⟨fun f y ↦ f.1 y, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+      let ev : V →ₗ[ℝ] (X → ℝ) := ⟨⟨fun f y ↦ f.val y, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
       have hn_le : n ≤ Fintype.card X := by
         simpa [Module.finrank_eq_card_basis b] using LinearMap.finrank_le_finrank_of_injective
           (f := ev) fun u w h ↦ Subtype.ext (ContinuousMap.ext (congrFun h))
@@ -258,23 +264,24 @@ private lemma zero_mem_convexHull_extremalEval {X : Type*} [TopologicalSpace X] 
     {V : Submodule ℝ C(X, ℝ)} {n : ℕ} (b : Module.Basis (Fin n) ℝ V)
     {f v₀ : C(X, ℝ)} (hv₀_best : v₀ ∈ NormedSpace.metricProjSet (V : Set C(X, ℝ)) f)
     (hE_pos : 0 < ‖f - v₀‖) : (0 : Fin n → ℝ) ∈ convexHull ℝ
-      ((fun x : {x : X // |f x - v₀ x| = ‖f - v₀‖} ↦ (if 0 ≤ f x.1 - v₀ x.1 then (1 : ℝ) else -1) •
-        fun k : Fin n ↦ (b k : C(X, ℝ)) x.1) '' Set.univ) := by
+      ((fun x : {x : X // |f x - v₀ x| =
+          ‖f - v₀‖} ↦ (if 0 ≤ f x.val - v₀ x.val then (1 : ℝ) else -1) •
+        fun k : Fin n ↦ (b k : C(X, ℝ)) x.val) '' Set.univ) := by
   set E : ℝ := ‖f - v₀‖; let K : Set X := {x : X | |f x - v₀ x| = E}
   have : CompactSpace K := isCompact_iff_compactSpace.mp
     (isClosed_eq (continuous_abs.comp (f.continuous.sub v₀.continuous)) continuous_const).isCompact
-  let σ : K → ℝ := fun x ↦ if 0 ≤ f x.1 - v₀ x.1 then 1 else -1
-  have hσ_val (x : K) : f x.1 - v₀ x.1 = E * σ x := by
-    have hx : |f x.1 - v₀ x.1| = E := x.2; dsimp [σ]; split_ifs with hnonneg
+  let σ : K → ℝ := fun x ↦ if 0 ≤ f x.val - v₀ x.val then 1 else -1
+  have hσ_val (x : K) : f x.val - v₀ x.val = E * σ x := by
+    have hx : |f x.val - v₀ x.val| = E := x.property; dsimp [σ]; split_ifs with hnonneg
     · rw [mul_one, ← hx, abs_of_nonneg hnonneg]
     · push Not at hnonneg; rw [mul_neg_one, ← hx, abs_of_neg hnonneg, neg_neg]
   have hσ_cont : Continuous σ := by
-    rw [show σ = fun x : K ↦ (f x.1 - v₀ x.1) / E by
+    rw [show σ = fun x : K ↦ (f x.val - v₀ x.val) / E by
       ext x; rw [hσ_val x, mul_div_cancel_left₀ _ hE_pos.ne']]
-    exact ((f.continuous.sub v₀.continuous).comp continuous_subtype_val).div_const E
-  let φ : K → (Fin n → ℝ) := fun x ↦ σ x • fun k : Fin n ↦ (b k : C(X, ℝ)) x.1
+    exact ((f.continuous.sub v₀.continuous).comp continuous_subtypeVal).div_const E
+  let φ : K → (Fin n → ℝ) := fun x ↦ σ x • fun k : Fin n ↦ (b k : C(X, ℝ)) x.val
   have hφ_cont : Continuous φ :=
-    hσ_cont.smul (continuous_pi fun k ↦ (b k : C(X, ℝ)).continuous.comp continuous_subtype_val)
+    hσ_cont.smul (continuous_pi fun k ↦ (b k : C(X, ℝ)).continuous.comp continuous_subtypeVal)
   let Q : Set (Fin n → ℝ) := φ '' Set.univ; by_contra h0_not_mem
   obtain ⟨L, u, hL0, hLQ⟩ := geometric_hahn_banach_point_closed (convex_convexHull ℝ Q)
     (isCompact_univ.image hφ_cont).convexHull.isClosed h0_not_mem
@@ -284,12 +291,12 @@ private lemma zero_mem_convexHull_extremalEval {X : Type*} [TopologicalSpace X] 
     rw [map_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [show Pi.single k (z k) = z k • Pi.single (M := fun _ : Fin n ↦ ℝ) k 1 by
       ext j; simp [Pi.single_apply], L.map_smul, smul_eq_mul, mul_comm]
-  let wV : V := ∑ k : Fin n, c k • b k; let w : C(X, ℝ) := wV.1
-  have hprod_K (x : K) : E * u < (f x.1 - v₀ x.1) * w x.1 := by
+  let wV : V := ∑ k : Fin n, c k • b k; let w : C(X, ℝ) := wV.val
+  have hprod_K (x : K) : E * u < (f x.val - v₀ x.val) * w x.val := by
     have hLx := hLQ (φ x) (subset_convexHull ℝ Q ⟨x, Set.mem_univ x, rfl⟩)
-    have hsum : ∑ k : Fin n, c k * φ x k = σ x * w x.1 := by
-      have hw_eval : w x.1 = ∑ k : Fin n, c k * (b k : C(X, ℝ)) x.1 := by
-        simp [w, wV, ContinuousMap.coe_sum]
+    have hsum : ∑ k : Fin n, c k * φ x k = σ x * w x.val := by
+      have hw_eval : w x.val = ∑ k : Fin n, c k * (b k : C(X, ℝ)) x.val := by
+        simp [w, wV]
       rw [hw_eval, Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ ↦ by dsimp [φ]; ring
     rw [hL_eq, hsum] at hLx; rw [hσ_val x, mul_assoc]; exact mul_lt_mul_of_pos_left hLx hE_pos
   let U : Set X := {x : X | E * u / 2 < (f x - v₀ x) * w x}
@@ -304,21 +311,21 @@ private lemma zero_mem_convexHull_extremalEval {X : Type*} [TopologicalSpace X] 
     · obtain ⟨x₁, hx₁, hmax⟩ := hU_open.isClosed_compl.isCompact.exists_isMaxOn hne
         (continuous_abs.comp (f.continuous.sub v₀.continuous)).continuousOn
       have hx₁_lt : |f x₁ - v₀ x₁| < E := lt_of_le_of_ne
-        (by simpa only [Real.norm_eq_abs, ContinuousMap.sub_apply] using
+        (by simpa only [Real.norm_eq_abs, sub_apply] using
           (f - v₀).norm_coe_le_norm x₁) fun heq ↦ hx₁ (hK_sub_U heq)
       exact ⟨E - |f x₁ - v₀ x₁|, sub_pos.mpr hx₁_lt, fun x hx ↦ by
         have hle : |f x - v₀ x| ≤ |f x₁ - v₀ x₁| := hmax hx; linarith⟩
   let ε : ℝ := min (E * u / (2 * M ^ 2)) (η / (2 * M))
   have hε_pos : 0 < ε := lt_min (by positivity) (by positivity)
   refine (((NormedSpace.mem_metricProjSet_iff_forall_norm_sub_le ⟨0, V.zero_mem⟩).mp hv₀_best).2
-    (v₀ + ε • w) (V.add_mem hv₀_best.1 (V.smul_mem ε wV.2))).not_gt
+    (v₀ + ε • w) (V.add_mem hv₀_best.1 (V.smul_mem ε wV.property))).not_gt
     ((ContinuousMap.norm_lt_iff _ hE_pos).mpr fun x_star ↦ ?_)
-  rw [Real.norm_eq_abs, ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+  rw [Real.norm_eq_abs, sub_apply, add_apply, smul_apply,
     smul_eq_mul]
   have hw_bound : |w x_star| ≤ M := by
     have := w.norm_coe_le_norm x_star; rw [Real.norm_eq_abs] at this; linarith
   have hfv_le : |f x_star - v₀ x_star| ≤ E := by
-    simpa only [Real.norm_eq_abs, ContinuousMap.sub_apply] using (f - v₀).norm_coe_le_norm x_star
+    simpa only [Real.norm_eq_abs, sub_apply] using (f - v₀).norm_coe_le_norm x_star
   by_cases hxU : x_star ∈ U
   · have hprod : E * u / 2 < (f x_star - v₀ x_star) * w x_star := hxU
     have hεM2 : ε * M ^ 2 ≤ E * u / 2 :=
@@ -369,16 +376,16 @@ private lemma isChebyshev_of_isHaarSubspace_basis {X : Type*} [TopologicalSpace 
       simpa using (Submodule.finrank_le (vectorSpan ℝ (Set.range z)))
     omega
   let K : Set X := {x : X | |f x - v₀ x| = E}
-  let σ : K → ℝ := fun x ↦ if 0 ≤ f x.1 - v₀ x.1 then 1 else -1
-  let φ : K → (Fin n → ℝ) := fun x ↦ σ x • fun k : Fin n ↦ (b k : C(X, ℝ)) x.1
+  let σ : K → ℝ := fun x ↦ if 0 ≤ f x.val - v₀ x.val then 1 else -1
+  let φ : K → (Fin n → ℝ) := fun x ↦ σ x • fun k : Fin n ↦ (b k : C(X, ℝ)) x.val
   have hz_mem (i : ι) : ∃ y : K, φ y = z i := by obtain ⟨y, _, hy⟩ := hzQ ⟨i, rfl⟩; exact ⟨y, hy⟩
   choose y hy using hz_mem
-  have hy_inj : Injective (fun i : ι ↦ (y i).1) := fun i₁ i₂ hyy ↦
+  have hy_inj : Injective (fun i : ι ↦ (y i).val) := fun i₁ i₂ hyy ↦
     hz_aff.injective ((hy i₁).symm.trans ((congrArg φ (Subtype.ext hyy)).trans (hy i₂)))
   have hcard_eq : Fintype.card ι = n + 1 := by
     by_contra hne_card
     obtain ⟨emb, x, hx_inj, hx_eq⟩ :=
-      exists_extend_injective_fin b (by omega) (fun i ↦ (y i).1) hy_inj
+      exists_extend_injective_fin b (by omega) (fun i ↦ (y i).val) hy_inj
     classical
     let α : Fin n → ℝ := fun j ↦
       if hj : j ∈ Set.range emb then w hj.choose * σ (y hj.choose) else 0
@@ -390,13 +397,13 @@ private lemma isChebyshev_of_isHaarSubspace_basis {X : Type*} [TopologicalSpace 
       exact mul_ne_zero (hw_pos i₀).ne' (by dsimp [σ]; split_ifs <;> norm_num) hval
     have hvecMul : Matrix.vecMul α (haarMatrix (fun k ↦ (b k : C(X, ℝ))) x) = 0 := by
       ext k
-      have hcomb_k : ∑ i : ι, w i * (σ (y i) * (b k : C(X, ℝ)) (y i).1) = 0 := by
+      have hcomb_k : ∑ i : ι, w i * (σ (y i) * (b k : C(X, ℝ)) (y i).val) = 0 := by
         have hk := congrFun hw_comb k
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hk
         rw [← hk]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         have hyi := congrFun (hy i) k; dsimp [φ] at hyi; rw [← hyi]
       have hsum_eq : ∑ j : Fin n, α j * (b k : C(X, ℝ)) (x j) =
-          ∑ i : ι, w i * (σ (y i) * (b k : C(X, ℝ)) (y i).1) := by
+          ∑ i : ι, w i * (σ (y i) * (b k : C(X, ℝ)) (y i).val) := by
         symm; refine Fintype.sum_of_injective emb emb.injective _ _
           (fun j hj ↦ by simp only [α, hj, dite_false, zero_mul]) fun i ↦ ?_
         have hmem : emb i ∈ Set.range emb := ⟨i, rfl⟩
@@ -404,8 +411,8 @@ private lemma isChebyshev_of_isHaarSubspace_basis {X : Type*} [TopologicalSpace 
       simpa [Matrix.vecMul, dotProduct, haarMatrix_apply] using hsum_eq.trans hcomb_k
     exact hα_ne (Matrix.eq_zero_of_vecMul_eq_zero
       ((isHaarSubspace_iff_det_haarMatrix_ne_zero b).mp hHaar x hx_inj) hvecMul)
-  have hagree (i : ι) : v₁ (y i).1 = v₂ (y i).1 := by
-    set p : X := (y i).1; have hpK : |f p - v₀ p| = E := (y i).2
+  have hagree (i : ι) : v₁ (y i).val = v₂ (y i).val := by
+    set p : X := (y i).val; have hpK : |f p - v₀ p| = E := (y i).property
     have hσp : σ (y i) * (f p - v₀ p) = E := by
       dsimp [σ]; split_ifs with hnonneg
       · rw [one_mul, ← hpK, abs_of_nonneg hnonneg]
@@ -414,7 +421,7 @@ private lemma isChebyshev_of_isHaarSubspace_basis {X : Type*} [TopologicalSpace 
     have h_le (u : C(X, ℝ)) (hu : ‖f - u‖ = E) : σ (y i) * (f p - u p) ≤ E :=
       (le_abs_self _).trans <| by
         rw [abs_mul, hσ_abs, one_mul, ← hu]
-        simpa only [Real.norm_eq_abs, ContinuousMap.sub_apply] using (f - u).norm_coe_le_norm p
+        simpa only [Real.norm_eq_abs, sub_apply] using (f - u).norm_coe_le_norm p
     have h1_le := h_le v₁ (hv_norm hv₁); have h2_le := h_le v₂ (hv_norm hv₂)
     have hmid : σ (y i) * (f p - v₀ p) =
         (1 / 2 : ℝ) * (σ (y i) * (f p - v₁ p)) + (1 / 2 : ℝ) * (σ (y i) * (f p - v₂ p)) := by
@@ -490,7 +497,7 @@ private lemma isHaarSubspace_of_isChebyshev_basis {X : Type*} [TopologicalSpace 
     have hsum_le : ∑ j : Fin n, α j * (f (x j) - w (x j)) ≤ (∑ j : Fin n, |α j|) * ‖f - w‖ := by
       rw [Finset.sum_mul]; refine Finset.sum_le_sum fun j _ ↦ (le_abs_self _).trans ?_
       rw [abs_mul]; exact mul_le_mul_of_nonneg_left
-        (by simpa only [Real.norm_eq_abs, ContinuousMap.sub_apply] using
+        (by simpa only [Real.norm_eq_abs, sub_apply] using
           (f - w).norm_coe_le_norm (x j)) (abs_nonneg _)
     exact le_of_mul_le_mul_left (by linarith : (∑ j : Fin n, |α j|) * 1 ≤ _) hsum_α_pos
   have hf0_le : ‖f - 0‖ ≤ 1 := by simpa using hf_upper 0 (by norm_num)
@@ -596,7 +603,7 @@ instance instNonemptyPlanarTripod : Nonempty planarTripod := ⟨⟨(0, 0), by si
 /-- Nontriviality of `planarTripod` witnessed by `(0, 0)` and `(1, 0)`. -/
 instance instNontrivialPlanarTripod : Nontrivial planarTripod :=
   ⟨⟨(0, 0), by simp⟩, ⟨(1, 0), by simp⟩, fun h ↦ by
-    have h1 := congrArg (fun z : planarTripod ↦ z.1.1) h; norm_num at h1⟩
+    have h1 := congrArg (fun z : planarTripod ↦ z.val.1) h; norm_num at h1⟩
 
 /-- The constant subspace `ℝ ∙ 1` is a `1`-dimensional Haar subspace on `planarTripod`. -/
 theorem isHaarSubspace_const_planarTripod :
@@ -613,36 +620,36 @@ theorem isHaarSubspace_const_planarTripod :
   simp [hc]
 
 private noncomputable def tripodPath0 (t : Set.Icc (0 : ℝ) 1) : planarTripod :=
-  ⟨if t.1 ≤ 1 / 3 then (1 - 15 / 4 * t.1, 0) else if t.1 ≤ 5 / 6 then (-1 / 4, 0)
-    else if t.1 ≤ 11 / 12 then (-11 / 4 + 3 * t.1, 0) else (0, 12 * t.1 - 11), by
-    have := t.2.1; have := t.2.2; rw [mem_planarTripod_iff]; split_ifs
+  ⟨if t.val ≤ 1 / 3 then (1 - 15 / 4 * t.val, 0) else if t.val ≤ 5 / 6 then (-1 / 4, 0)
+    else if t.val ≤ 11 / 12 then (-11 / 4 + 3 * t.val, 0) else (0, 12 * t.val - 11), by
+    have := t.property.1; have := t.property.2; rw [mem_planarTripod_iff]; split_ifs
     exacts [Or.inl ⟨⟨by linarith, by linarith⟩, rfl⟩, Or.inl ⟨⟨by norm_num, by norm_num⟩, rfl⟩,
       Or.inl ⟨⟨by linarith, by linarith⟩, rfl⟩, Or.inr ⟨rfl, by linarith, by linarith⟩]⟩
 
 private noncomputable def tripodPath1 (t : Set.Icc (0 : ℝ) 1) : planarTripod :=
-  ⟨if t.1 ≤ 1 / 3 then (0, 1) else if t.1 ≤ 1 / 2 then (0, 3 - 6 * t.1)
-    else if t.1 ≤ 2 / 3 then (6 * t.1 - 3, 0) else (1, 0), by
-    have := t.2.1; have := t.2.2; rw [mem_planarTripod_iff]; split_ifs
+  ⟨if t.val ≤ 1 / 3 then (0, 1) else if t.val ≤ 1 / 2 then (0, 3 - 6 * t.val)
+    else if t.val ≤ 2 / 3 then (6 * t.val - 3, 0) else (1, 0), by
+    have := t.property.1; have := t.property.2; rw [mem_planarTripod_iff]; split_ifs
     exacts [Or.inr ⟨rfl, by norm_num, by norm_num⟩, Or.inr ⟨rfl, by linarith, by linarith⟩,
       Or.inl ⟨⟨by linarith, by linarith⟩, rfl⟩, Or.inl ⟨⟨by norm_num, by norm_num⟩, rfl⟩]⟩
 
 private lemma continuous_tripodPath0 : Continuous tripodPath0 := by
   refine Continuous.subtype_mk (Continuous.if_le (by fun_prop)
     (Continuous.if_le (by fun_prop) (Continuous.if_le (by fun_prop) (by fun_prop)
-      continuous_subtype_val continuous_const fun _ _ ↦ by ext <;> linarith)
-      continuous_subtype_val continuous_const fun t _ ↦ by
-        simp only [show t.1 ≤ 11 / 12 by linarith, ↓reduceIte]; ext <;> linarith)
-    continuous_subtype_val continuous_const fun t _ ↦ by
-      simp only [show t.1 ≤ 5 / 6 by linarith, ↓reduceIte]; ext <;> linarith) _
+      continuous_subtypeVal continuous_const fun _ _ ↦ by ext <;> linarith)
+      continuous_subtypeVal continuous_const fun t _ ↦ by
+        simp only [show t.val ≤ 11 / 12 by linarith, ↓reduceIte]; ext <;> linarith)
+    continuous_subtypeVal continuous_const fun t _ ↦ by
+      simp only [show t.val ≤ 5 / 6 by linarith, ↓reduceIte]; ext <;> linarith) _
 
 private lemma continuous_tripodPath1 : Continuous tripodPath1 := by
   refine Continuous.subtype_mk (Continuous.if_le (by fun_prop)
     (Continuous.if_le (by fun_prop) (Continuous.if_le (by fun_prop) (by fun_prop)
-      continuous_subtype_val continuous_const fun _ _ ↦ by ext <;> linarith)
-      continuous_subtype_val continuous_const fun t _ ↦ by
-        simp only [show t.1 ≤ 2 / 3 by linarith, ↓reduceIte]; ext <;> linarith)
-    continuous_subtype_val continuous_const fun t _ ↦ by
-      simp only [show t.1 ≤ 1 / 2 by linarith, ↓reduceIte]; ext <;> linarith) _
+      continuous_subtypeVal continuous_const fun _ _ ↦ by ext <;> linarith)
+      continuous_subtypeVal continuous_const fun t _ ↦ by
+        simp only [show t.val ≤ 2 / 3 by linarith, ↓reduceIte]; ext <;> linarith)
+    continuous_subtypeVal continuous_const fun t _ ↦ by
+      simp only [show t.val ≤ 1 / 2 by linarith, ↓reduceIte]; ext <;> linarith) _
 
 /-- **Mairhuber--Curtis planar tripod obstruction**: for every `n ≥ 2` and every subspace
 `V : Submodule ℝ C(planarTripod, ℝ)`, `V` is not an `n`-dimensional Haar subspace on
@@ -661,7 +668,7 @@ theorem not_isHaarSubspace_planarTripod {n : ℕ} (hn : 2 ≤ n)
         linarith⟩
   let xPath (s : ℝ) (j : Fin n) : planarTripod :=
     let t := Set.projIcc (0 : ℝ) 1 zero_le_one s
-    if j.1 = 0 then tripodPath0 t else if j.1 = 1 then tripodPath1 t else tailPt j
+    if j.val = 0 then tripodPath0 t else if j.val = 1 then tripodPath1 t else tailPt j
   let i0 : Fin n := ⟨0, by omega⟩; let i1 : Fin n := ⟨1, by omega⟩
   have hi01 : i0 ≠ i1 := fun h ↦ by have := congrArg Fin.val h; norm_num [i0, i1] at this
   refine not_isHaarSubspace_of_continuous_det_neg hHaar xPath (fun j ↦ ?_) (fun s _ ↦ ?_)
@@ -671,24 +678,24 @@ theorem not_isHaarSubspace_planarTripod {n : ℕ} (hn : 2 ≤ n)
       continuous_tripodPath1.comp continuous_projIcc, continuous_const]
   · set t := Set.projIcc (0 : ℝ) 1 zero_le_one s
     have h01_ne : tripodPath0 t ≠ tripodPath1 t := fun heq ↦ by
-      have h1 := congrArg (fun z : planarTripod ↦ z.1.1) heq
-      have h2 := congrArg (fun z : planarTripod ↦ z.1.2) heq
+      have h1 := congrArg (fun z : planarTripod ↦ z.val.1) heq
+      have h2 := congrArg (fun z : planarTripod ↦ z.val.2) heq
       dsimp [tripodPath0, tripodPath1] at h1 h2; split_ifs at h1 h2 <;> linarith
-    have hhead (j : Fin n) (hj : j.1 = 0 ∨ j.1 = 1) : -1 / 2 < (xPath s j).1.1 := by
-      have := t.2.1; have := t.2.2; rcases hj with hj0 | hj1
+    have hhead (j : Fin n) (hj : j.val = 0 ∨ j.val = 1) : -1 / 2 < (xPath s j).val.1 := by
+      have := t.property.1; have := t.property.2; rcases hj with hj0 | hj1
       · simp only [xPath, hj0, ↓reduceIte, tripodPath0]; split_ifs <;> linarith
       · rw [show xPath s j = tripodPath1 t by simp [xPath, hj1]; rfl]
         dsimp [tripodPath1]; split_ifs <;> linarith
-    have htail (j : Fin n) (hj0 : j.1 ≠ 0) (hj1 : j.1 ≠ 1) : (xPath s j).1.1 < -1 / 2 := by
+    have htail (j : Fin n) (hj0 : j.val ≠ 0) (hj1 : j.val ≠ 1) : (xPath s j).val.1 < -1 / 2 := by
       simp only [xPath, hj0, hj1, ↓reduceIte, tailPt]
       have : 0 < ((j : ℕ) + 1 : ℝ) / (2 * (n : ℝ) + 2) := by positivity
       linarith
-    have hmix {a b : Fin n} (ha : a.1 = 0 ∨ a.1 = 1) (hb : ¬ (b.1 = 0 ∨ b.1 = 1))
+    have hmix {a b : Fin n} (ha : a.val = 0 ∨ a.val = 1) (hb : ¬ (b.val = 0 ∨ b.val = 1))
         (hab : xPath s a = xPath s b) : False := by
       push Not at hb
-      linarith [hhead a ha, htail b hb.1 hb.2, congrArg (fun z : planarTripod ↦ z.1.1) hab]
+      linarith [hhead a ha, htail b hb.1 hb.2, congrArg (fun z : planarTripod ↦ z.val.1) hab]
     intro j₁ j₂ hjj
-    by_cases h₁ : j₁.1 = 0 ∨ j₁.1 = 1 <;> by_cases h₂ : j₂.1 = 0 ∨ j₂.1 = 1
+    by_cases h₁ : j₁.val = 0 ∨ j₁.val = 1 <;> by_cases h₂ : j₂.val = 0 ∨ j₂.val = 1
     · rcases h₁ with hj₁0 | hj₁1 <;> rcases h₂ with hj₂0 | hj₂1
       · exact Fin.ext (hj₁0.trans hj₂0.symm)
       · simp only [xPath, hj₁0, hj₂1, ↓reduceIte] at hjj; norm_num at hjj; exact (h01_ne hjj).elim
@@ -699,7 +706,7 @@ theorem not_isHaarSubspace_planarTripod {n : ℕ} (hn : 2 ≤ n)
     · exact (hmix h₂ h₁ hjj.symm).elim
     · push Not at h₁ h₂
       simp only [xPath, h₁.1, h₁.2, h₂.1, h₂.2, ↓reduceIte, tailPt] at hjj
-      have h := congrArg (fun z : planarTripod ↦ z.1.1) hjj
+      have h := congrArg (fun z : planarTripod ↦ z.val.1) hjj
       have hpos : (0 : ℝ) < 2 * (n : ℝ) + 2 := by positivity
       have hmul := (div_eq_div_iff hpos.ne' hpos.ne').mp (by linarith :
         ((j₁ : ℕ) + 1 : ℝ) / (2 * (n : ℝ) + 2) = ((j₂ : ℕ) + 1 : ℝ) / (2 * (n : ℝ) + 2))
@@ -712,8 +719,8 @@ theorem not_isHaarSubspace_planarTripod {n : ℕ} (hn : 2 ≤ n)
       · subst hj1; rw [Function.comp_apply, Equiv.swap_apply_right]
         norm_num [xPath, Set.projIcc, tripodPath0, tripodPath1, i0, i1]
       · rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hj0 hj1]
-        simp [xPath, show j.1 ≠ 0 from fun h ↦ hj0 (Fin.ext h),
-          show j.1 ≠ 1 from fun h ↦ hj1 (Fin.ext h)]
+        simp [xPath, show j.val ≠ 0 from fun h ↦ hj0 (Fin.ext h),
+          show j.val ≠ 1 from fun h ↦ hj1 (Fin.ext h)]
 
 /-- No subspace `V : Submodule ℝ C(planarTripod, ℝ)` with basis indexed by `Fin n` (`n ≥ 2`) is
 Chebyshev in `C(planarTripod, ℝ)`. -/
@@ -826,14 +833,15 @@ theorem realTrigPolySubspace_def (T : ℝ) (N : ℕ) : realTrigPolySubspace T N 
 
 private noncomputable def realTrigBasisFun (T : ℝ) (N : ℕ) (i : Fin (2 * N + 1)) :
     C(AddCircle T, ℝ) :=
-  if i.1 ≤ N then realFourierCos T i.1 else realFourierSin T (i.1 - N)
+  if i.val ≤ N then realFourierCos T i.val else realFourierSin T (i.val - N)
 
 private lemma range_realTrigBasisFun_span_eq (T : ℝ) (N : ℕ) :
     Submodule.span ℝ (Set.range (realTrigBasisFun T N)) = realTrigPolySubspace T N := by
   refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
   · rintro _ ⟨i, rfl⟩; dsimp [realTrigBasisFun]; split_ifs with hi
-    · exact Submodule.subset_span (Or.inl ⟨i.1, hi, rfl⟩)
-    · have := i.2; exact Submodule.subset_span (Or.inr ⟨i.1 - N, show i.1 - N ≤ N by omega, rfl⟩)
+    · exact Submodule.subset_span (Or.inl ⟨i.val, hi, rfl⟩)
+    · have := i.isLt; exact Submodule.subset_span (Or.inr ⟨i.val - N, show i.val - N ≤
+        N by omega, rfl⟩)
   · rintro _ (⟨k, hkN, rfl⟩ | ⟨k, hkN, rfl⟩)
     · exact Submodule.subset_span ⟨⟨k, by have : k ≤ N := hkN; omega⟩,
         by simp [realTrigBasisFun, show k ≤ N from hkN]⟩
@@ -844,10 +852,10 @@ private lemma range_realTrigBasisFun_span_eq (T : ℝ) (N : ℕ) :
           by simp [realTrigBasisFun, show ¬ (k + N ≤ N) by omega]⟩
 
 private noncomputable def trigModePoly (N : ℕ) (j : Fin (2 * N + 1)) : ℂ[X] :=
-  if j.1 ≤ N then
-    (2⁻¹ : ℂ) • ((Polynomial.X : ℂ[X]) ^ (N + j.1) + (Polynomial.X : ℂ[X]) ^ (N - j.1))
+  if j.val ≤ N then
+    (2⁻¹ : ℂ) • ((Polynomial.X : ℂ[X]) ^ (N + j.val) + (Polynomial.X : ℂ[X]) ^ (N - j.val))
   else (-Complex.I / 2 : ℂ) •
-    ((Polynomial.X : ℂ[X]) ^ (N + (j.1 - N)) - (Polynomial.X : ℂ[X]) ^ (N - (j.1 - N)))
+    ((Polynomial.X : ℂ[X]) ^ (N + (j.val - N)) - (Polynomial.X : ℂ[X]) ^ (N - (j.val - N)))
 
 private noncomputable def trigLaurentPoly (N : ℕ) (g : Fin (2 * N + 1) → ℝ) : ℂ[X] :=
   ∑ j : Fin (2 * N + 1), (g j : ℂ) • trigModePoly N j
@@ -855,7 +863,7 @@ private noncomputable def trigLaurentPoly (N : ℕ) (g : Fin (2 * N + 1) → ℝ
 private lemma trigLaurentPoly_degree_le (N : ℕ) (g : Fin (2 * N + 1) → ℝ) :
     (trigLaurentPoly N g).degree ≤ (2 * N : ℕ) := by
   refine (Polynomial.degree_sum_le _ _).trans (Finset.sup_le fun j _ ↦ ?_)
-  have := j.2; refine (Polynomial.degree_smul_le _ _).trans ?_
+  have := j.isLt; refine (Polynomial.degree_smul_le _ _).trans ?_
   have hpow {a : ℕ} (ha : a ≤ 2 * N) : ((Polynomial.X : ℂ[X]) ^ a).degree ≤ (2 * N : ℕ) :=
     (Polynomial.degree_X_pow_le _).trans (Nat.cast_le.mpr ha)
   dsimp [trigModePoly]; split_ifs with hj
@@ -876,7 +884,7 @@ private lemma trigLaurentPoly_eval (T : ℝ) (N : ℕ) (g : Fin (2 * N + 1) → 
     rw [show z ^ N = z ^ (N - k) * z ^ k by rw [← pow_add, Nat.sub_add_cancel hk], inv_pow,
       mul_assoc, mul_inv_cancel₀ (pow_ne_zero k hz_ne), mul_one]
   change (Polynomial.evalRingHom z) (trigLaurentPoly N g) = _; rw [trigLaurentPoly, map_sum]
-  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+  simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, Complex.ofReal_sum, Complex.ofReal_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   change ((g j : ℂ) • trigModePoly N j).eval z =
@@ -885,11 +893,11 @@ private lemma trigLaurentPoly_eval (T : ℝ) (N : ℕ) (g : Fin (2 * N + 1) → 
   congr 1; dsimp [trigModePoly, realTrigBasisFun]; split_ifs with hj
   · simp only [Polynomial.eval_smul, Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X,
       smul_eq_mul, realFourierCos_apply]
-    rw [show ((@fourier T (j.1 : ℤ) x).re : ℂ) =
-        (2⁻¹ : ℂ) * (@fourier T (j.1 : ℤ) x + @fourier T (-(j.1 : ℤ)) x) by
+    rw [show ((@fourier T (j.val : ℤ) x).re : ℂ) =
+        (2⁻¹ : ℂ) * (@fourier T (j.val : ℤ) x + @fourier T (-(j.val : ℤ)) x) by
       rw [fourier_neg, Complex.add_conj]; push_cast; ring,
-      (hpow j.1).1, (hpow j.1).2, pow_add, ← hcancel hj]; ring
-  · set k : ℕ := j.1 - N; have hkN : k ≤ N := by have := j.2; omega
+      (hpow j.val).1, (hpow j.val).2, pow_add, ← hcancel hj]; ring
+  · set k : ℕ := j.val - N; have hkN : k ≤ N := by have := j.isLt; omega
     simp only [Polynomial.eval_smul, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
       smul_eq_mul, realFourierSin_apply]
     have him : ((@fourier T (k : ℤ) x).im : ℂ) =
@@ -904,13 +912,13 @@ private lemma trigLaurentPoly_eq_zero_iff (N : ℕ) (g : Fin (2 * N + 1) → ℝ
   have hcoeff (m : ℕ) : ∑ j : Fin (2 * N + 1), (g j : ℂ) * (trigModePoly N j).coeff m = 0 := by
     have hm := congrArg (Polynomial.lcoeff ℂ m) h0
     rw [trigLaurentPoly, map_sum, map_zero] at hm; simpa [Polynomial.lcoeff_apply] using hm
-  have hoff {k : ℕ} {j : Fin (2 * N + 1)} (hcos : j.1 ≠ k) (hsin : k = 0 ∨ j.1 ≠ k + N) :
+  have hoff {k : ℕ} {j : Fin (2 * N + 1)} (hcos : j.val ≠ k) (hsin : k = 0 ∨ j.val ≠ k + N) :
       (trigModePoly N j).coeff (N + k) = 0 := by
-    have := j.2; dsimp [trigModePoly]; split_ifs
-    · simp [Polynomial.coeff_X_pow, hcos.symm, show N + k ≠ N - j.1 by omega]
+    have := j.isLt; dsimp [trigModePoly]; split_ifs
+    · simp [Polynomial.coeff_X_pow, hcos.symm, show N + k ≠ N - j.val by omega]
     · simp [Polynomial.coeff_X_pow,
-        show k ≠ j.1 - N by omega, show N + k ≠ N - (j.1 - N) by omega]
-  by_cases hi0 : i.1 = 0
+        show k ≠ j.val - N by omega, show N + k ≠ N - (j.val - N) by omega]
+  by_cases hi0 : i.val = 0
   · have hc := hcoeff N; rw [Finset.sum_eq_single ⟨0, by omega⟩] at hc
     · simp only [trigModePoly, zero_le, ↓reduceIte, add_zero, tsub_zero,
       AddMonoidAlgebra.coeff_smul_apply,
@@ -920,7 +928,7 @@ private lemma trigLaurentPoly_eq_zero_iff (N : ℕ) (g : Fin (2 * N + 1) → ℝ
     · intro j _ hj_ne; simpa using mul_eq_zero_of_right (g j : ℂ)
         (hoff (k := 0) (fun h ↦ hj_ne (Fin.ext h)) (Or.inl rfl))
     · exact fun hmem ↦ (hmem (Finset.mem_univ _)).elim
-  · have := i.2; set k : ℕ := if i.1 ≤ N then i.1 else i.1 - N
+  · have := i.isLt; set k : ℕ := if i.val ≤ N then i.val else i.val - N
     have hk1 : 1 ≤ k := by dsimp [k]; split_ifs <;> omega
     have hkN : k ≤ N := by dsimp [k]; split_ifs <;> omega
     let jCos : Fin (2 * N + 1) := ⟨k, by omega⟩; let jSin : Fin (2 * N + 1) := ⟨k + N, by omega⟩
@@ -940,7 +948,7 @@ private lemma trigLaurentPoly_eq_zero_iff (N : ℕ) (g : Fin (2 * N + 1) → ℝ
     rw [hcos_c, hsin_c] at hpos
     have hrect : (((g jCos / 2 : ℝ) : ℂ) + (((-g jSin / 2 : ℝ) : ℂ) * Complex.I)) = 0 := by
       push_cast; linear_combination hpos
-    by_cases hiN : i.1 ≤ N
+    by_cases hiN : i.val ≤ N
     · have hre := congrArg Complex.re hrect
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
         Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.zero_re] at hre
@@ -973,7 +981,7 @@ theorem isHaarSubspace_realTrigPolySubspace {T : ℝ} [hT : Fact (0 < T)] (N : �
         exact Nat.cast_injective (by nlinarith [hT.out] : (m₁ : ℝ) = (m₂ : ℝ))
       refine (Set.infinite_range_of_injective hinj_z).mono ?_; rintro _ ⟨x, rfl⟩
       rw [Set.mem_ofPred_eq, Polynomial.IsRoot, trigLaurentPoly_eval, hg,
-        ContinuousMap.zero_apply, Complex.ofReal_zero, mul_zero]
+        zero_apply, Complex.ofReal_zero, mul_zero]
     exact congrFun ((trigLaurentPoly_eq_zero_iff N g).mp hp0) i
   let b : Module.Basis (Fin (2 * N + 1)) ℝ (realTrigPolySubspace T N) :=
     (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ (range_realTrigBasisFun_span_eq T N))
@@ -982,7 +990,7 @@ theorem isHaarSubspace_realTrigPolySubspace {T : ℝ} [hT : Fact (0 < T)] (N : �
   have hv_sum : v = ∑ j : Fin (2 * N + 1), g j • realTrigBasisFun T N j := by
     have hval := congrArg Subtype.val (b.sum_equivFun ⟨v, hv⟩); rw [Submodule.coe_sum] at hval
     refine hval.symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-    change (g j • b j : realTrigPolySubspace T N).1 = g j • realTrigBasisFun T N j
+    change (g j • b j : realTrigPolySubspace T N).val = g j • realTrigBasisFun T N j
     rw [SetLike.val_smul]; simp [b, Module.Basis.span_apply]
   have hg_ne : g ≠ 0 := fun hg0 ↦ hv0 (by rw [hv_sum, hg0]; simp)
   by_contra hall; push Not at hall

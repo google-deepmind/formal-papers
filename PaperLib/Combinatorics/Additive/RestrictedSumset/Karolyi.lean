@@ -44,6 +44,11 @@ The proof proceeds by strong induction on `n = Fintype.card G`:
   attaining `#(A.val.subsumSet 2) = (Fintype.card (ZMod 5 × ZMod 5)).minFac = 5 < 7 = 2 * #A - 3`.
 - `Finset.exists_subsumSet_two_eq_linear_zmod5_prod`: sharpness witness in `ZMod 5 × ZMod 5`
   attaining `#(A.val.subsumSet 2) = 2 * #A - 3 = 3 < 5 = (Fintype.card (ZMod 5 × ZMod 5)).minFac`.
+
+## References
+
+* Shanshan Du, Hao Pan, *The restricted sumsets in finite abelian groups*, arXiv:2403.03549
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -458,8 +463,8 @@ private lemma karolyi_abel_lower_bound {m cardA : ℕ} (hm_ge3 : 3 ≤ m)
   intro i0 im2 im1
   let J₁ : Finset (Fin m) := univ.erase i0
   let x : ℕ → ℕ := fun r ↦ if hr : r < m then s ⟨r, hr⟩ - 1 else 0
-  have hx_val : ∀ i : Fin m, x i.1 = s i - 1 := fun i ↦ by
-    simp only [x, i.2, ↓reduceDIte, Fin.eta]
+  have hx_val : ∀ i : Fin m, x i.val = s i - 1 := fun i ↦ by
+    simp only [x, i.isLt, ↓reduceDIte, Fin.eta]
   have hx_anti : ∀ r₁ r₂, r₁ ≤ r₂ → r₂ < m → x r₂ ≤ x r₁ := by
     intro r₁ r₂ hr12 hr2
     have hr1 : r₁ < m := lt_of_le_of_lt hr12 hr2
@@ -481,22 +486,22 @@ private lemma karolyi_abel_lower_bound {m cardA : ℕ} (hm_ge3 : 3 ≤ m)
     omega
   have hJ₁_eq : ∑ j ∈ J₁, (s i0 + s j - 1) =
       (m - 1) * (x 0 + 1) + ∑ r ∈ Ico 1 m, x r := by
-    have hterm : ∀ j : Fin m, s i0 + s j - 1 = (x 0 + 1) + x j.1 := by
+    have hterm : ∀ j : Fin m, s i0 + s j - 1 = (x 0 + 1) + x j.val := by
       intro j
       have hs0 : s i0 = x 0 + 1 := by
         have h := hx_val i0
         have hp0 := hs_pos i0
         change x 0 = s i0 - 1 at h
         omega
-      have hsj : s j = x j.1 + 1 := by
+      have hsj : s j = x j.val + 1 := by
         have h := hx_val j
         have hpj := hs_pos j
         omega
       omega
-    have hsum_J₁_x : ∑ j ∈ J₁, x j.1 = ∑ r ∈ Ico 1 m, x r := by
-      have htot : x 0 + ∑ j ∈ J₁, x j.1 = ∑ i : Fin m, x i.1 :=
-        add_sum_erase univ (fun i : Fin m ↦ x i.1) (mem_univ i0)
-      have htot2 : ∑ i : Fin m, x i.1 = ∑ r ∈ range m, x r := Fin.sum_univ_eq_sum_range x m
+    have hsum_J₁_x : ∑ j ∈ J₁, x j.val = ∑ r ∈ Ico 1 m, x r := by
+      have htot : x 0 + ∑ j ∈ J₁, x j.val = ∑ i : Fin m, x i.val :=
+        add_sum_erase univ (fun i : Fin m ↦ x i.val) (mem_univ i0)
+      have htot2 : ∑ i : Fin m, x i.val = ∑ r ∈ range m, x r := Fin.sum_univ_eq_sum_range x m
       have hsplit_r : range m = insert 0 (Ico 1 m) := by
         ext r
         simp only [mem_range, mem_insert, mem_Ico]
@@ -506,8 +511,8 @@ private lemma karolyi_abel_lower_bound {m cardA : ℕ} (hm_ge3 : 3 ≤ m)
       omega
     calc
       ∑ j ∈ J₁, (s i0 + s j - 1)
-          = ∑ j ∈ J₁, ((x 0 + 1) + x j.1) := sum_congr rfl fun j _ ↦ hterm j
-      _ = (∑ _j ∈ J₁, (x 0 + 1)) + ∑ j ∈ J₁, x j.1 := sum_add_distrib
+          = ∑ j ∈ J₁, ((x 0 + 1) + x j.val) := sum_congr rfl fun j _ ↦ hterm j
+      _ = (∑ _j ∈ J₁, (x 0 + 1)) + ∑ j ∈ J₁, x j.val := sum_add_distrib
       _ = (m - 1) * (x 0 + 1) + ∑ r ∈ Ico 1 m, x r := by
         rw [sum_const, card_erase_of_mem (mem_univ i0), card_univ, Fintype.card_fin,
           smul_eq_mul, hsum_J₁_x]
@@ -538,7 +543,7 @@ private lemma exists_pos_lt_eq_of_mem_subsumSet_two_sdiff {Q_grp : Type*} [AddCo
     [DecidableEq Q_grp] {m : ℕ} (hm_ge3 : 3 ≤ m) {q : Fin m → Q_grp} {y : Q_grp}
     (hy : y ∈ (univ.image q).val.subsumSet 2 \
       (univ.erase ⟨0, by omega⟩).image (fun j ↦ q ⟨0, by omega⟩ + q j)) :
-    ∃ i j : Fin m, 0 < i.1 ∧ i < j ∧ q i + q j = y := by
+    ∃ i j : Fin m, 0 < i.val ∧ i < j ∧ q i + q j = y := by
   let i0 : Fin m := ⟨0, by omega⟩
   obtain ⟨f, hf_inj, hf_mem, hf_sum⟩ :=
     mem_subsumSet_val_iff_exists_inj.mp (mem_sdiff.mp hy).1
@@ -556,8 +561,8 @@ private lemma exists_pos_lt_eq_of_mem_subsumSet_two_sdiff {Q_grp : Type*} [AddCo
     rintro rfl
     exact (mem_sdiff.mp hy).2
       (mem_image.mpr ⟨j, mem_erase.mpr ⟨hij.ne', mem_univ j⟩, hij_sum⟩)
-  have hi_pos : 0 < i.1 := by
-    have hv : i.1 ≠ 0 := fun h ↦ hi_ne0 (Fin.ext h)
+  have hi_pos : 0 < i.val := by
+    have hv : i.val ≠ 0 := fun h ↦ hi_ne0 (Fin.ext h)
     omega
   exact ⟨i, j, hi_pos, hij, hij_sum⟩
 
@@ -617,10 +622,10 @@ private lemma karolyi_case_m_ge_three {G : Type*} [AddCommGroup G] [DecidableEq 
   have hpair_fiber : ∀ {i j : Fin m}, i < j →
       #(A_sub i) + #(A_sub j) - 1 ≤ #{x ∈ B | π x = q i + q j} := by
     intro i j hij
-    have hi0 : i0 ≤ i := by change 0 ≤ i.1; omega
+    have hi0 : i0 ≤ i := by change 0 ≤ i.val; omega
     have hj1 : i1 ≤ j := by
-      change 1 ≤ j.1
-      have hij_val : i.1 < j.1 := hij
+      change 1 ≤ j.val
+      have hij_val : i.val < j.val := hij
       omega
     have hsi_le : #(A_sub i) ≤ #(A_sub i0) := hanti i0 i hi0
     have hsj_le : #(A_sub j) ≤ #(A_sub i1) := hanti i1 j hj1
@@ -670,12 +675,12 @@ private lemma karolyi_case_m_ge_three {G : Type*} [AddCommGroup G] [DecidableEq 
     have hy' : y ∈ (univ.image q).val.subsumSet 2 \ R₁ := by rwa [← hQ_eq]
     obtain ⟨i, j, hi_pos, hij, hij_sum⟩ :=
       exists_pos_lt_eq_of_mem_subsumSet_two_sdiff hm_ge3 hy'
-    have hj_lt_m : j.1 < m := j.2
+    have hj_lt_m : j.val < m := j.isLt
     have hi_le_m2 : i ≤ im2 := by
-      change i.1 ≤ m - 2
-      have hij_val : i.1 < j.1 := hij
+      change i.val ≤ m - 2
+      have hij_val : i.val < j.val := hij
       omega
-    have hj_le_m1 : j ≤ im1 := by change j.1 ≤ m - 1; omega
+    have hj_le_m1 : j ≤ im1 := by change j.val ≤ m - 1; omega
     have hsi_ge : #(A_sub im2) ≤ #(A_sub i) := hanti i im2 hi_le_m2
     have hsj_ge : #(A_sub im1) ≤ #(A_sub j) := hanti j im1 hj_le_m1
     have hfib_ij := hpair_fiber hij
@@ -703,8 +708,8 @@ private lemma karolyi_case_m_ge_three {G : Type*} [AddCommGroup G] [DecidableEq 
     refine sum_le_sum fun j hj ↦ ?_
     have hj_ne0 : j ≠ i0 := (mem_erase.mp hj).1
     have hj_gt0 : i0 < j := by
-      change 0 < j.1
-      have hv : j.1 ≠ 0 := fun h ↦ hj_ne0 (Fin.ext h)
+      change 0 < j.val
+      have hv : j.val ≠ 0 := fun h ↦ hj_ne0 (Fin.ext h)
       omega
     exact hpair_fiber hj_gt0
   have hsum_R₂_ge :
@@ -781,7 +786,7 @@ private lemma karolyi_strong_ind (n : ℕ) :
             ext j
             simp only [mem_univ, mem_singleton, true_iff]
             ext
-            change j.1 = 0
+            change j.val = 0
             omega
           rw [huniv, sum_singleton]
         obtain ⟨T0, hT0_sub, -, hT0_card⟩ := subsumSet_two_diag_lift hinj hsub_A i0

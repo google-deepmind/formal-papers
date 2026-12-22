@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.LinearAlgebra.Matrix.Permanent
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
+import TauCeti.LinearAlgebra.Matrix.Permanent.CharTwo
+import TauCeti.LinearAlgebra.Matrix.Permanent.Ryser
 
 /-!
 # Marcus's Permanent Dominance Inequality for Positive Semidefinite Matrices
@@ -239,7 +241,7 @@ theorem PosSemidef.permanent_submatrix_posSemidef
     change star ((B.submatrix (p j) (p i)).permanent) = (B.submatrix (p i) (p j)).permanent
     rw [star_trivial, ← _root_.Matrix.permanent_transpose, _root_.Matrix.transpose_submatrix, hsym]
   · -- Step 2: Factor the principal compression on `x.support × β` as `W * Wᵀ` and apply Gram SOS.
-    let q : x.support × β → ι := fun r ↦ p r.1.1 r.2
+    let q : x.support × β → ι := fun r ↦ p r.1.val r.2
     let B' : _root_.Matrix (x.support × β) (x.support × β) ℝ := B.submatrix q q
     obtain ⟨W, hW⟩ := posSemidef_exists_gram (hB.submatrix q)
     let p' : x.support → β → x.support × β := fun i t ↦ (i, t)
@@ -247,14 +249,14 @@ theorem PosSemidef.permanent_submatrix_posSemidef
         (x.sum fun i xi ↦ x.sum fun j xj ↦
             star xi * (B.submatrix (p i) (p j)).permanent * xj) =
           ∑ i : x.support, ∑ j : x.support,
-            x i.1 * x j.1 * ((W * Wᵀ).submatrix (p' i) (p' j)).permanent := by
+            x i.val * x j.val * ((W * Wᵀ).submatrix (p' i) (p' j)).permanent := by
       simp only [Finsupp.sum, star_trivial]
       rw [← Finset.sum_coe_sort x.support]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← Finset.sum_coe_sort x.support]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [hW]
-      have hsub : B'.submatrix (p' i) (p' j) = B.submatrix (p i.1) (p j.1) := rfl
+      have hsub : B'.submatrix (p' i) (p' j) = B.submatrix (p i.val) (p j.val) := rfl
       rw [hsub]
       ring
     rw [hsum_eq]
@@ -263,8 +265,8 @@ theorem PosSemidef.permanent_submatrix_posSemidef
     have hmul_nonneg :
         0 ≤ ((Fintype.card β).factorial : ℝ) *
           ∑ i : x.support, ∑ j : x.support,
-            x i.1 * x j.1 * ((W * Wᵀ).submatrix (p' i) (p' j)).permanent := by
-      rw [factorial_mul_sum_permanent_submatrix_mul_transpose W p' (fun i : x.support ↦ x i.1)]
+            x i.val * x j.val * ((W * Wᵀ).submatrix (p' i) (p' j)).permanent := by
+      rw [factorial_mul_sum_permanent_submatrix_mul_transpose W p' (fun i : x.support ↦ x i.val)]
       exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     exact nonneg_of_mul_nonneg_right hmul_nonneg hfact_pos
 

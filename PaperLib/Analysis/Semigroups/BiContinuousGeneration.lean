@@ -26,6 +26,11 @@ and the infinitesimal generator of a bi-continuous semigroup, all proved under s
   `LocallyConvex.BiContinuousSemigroup.sub_eq_seqIntervalIntegral_generator`,
   `LocallyConvex.BiContinuousSemigroup.isBiClosed_generator`, and
   `LocallyConvex.BiContinuousSemigroup.isBiDenseDomain_generator`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,14 +296,14 @@ private lemma tendsto_seqRiemannSum_mixed (S : SaksSpace 𝕜 X) [IsSeqComplete 
       filter_upwards [prod_mem_prod (eventually_ge_atTop N) (eventually_ge_atTop N)] with ⟨m, n⟩
         ⟨hm, hn⟩
       dsimp only [Function.comp_apply] at hm hn ⊢; rw [sub_zero, map_sub_rev]
-      let p₀ : Seminorm 𝕜 X := p.1.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap
+      let p₀ : Seminorm 𝕜 X := p.val.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap
       have hosc : ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, |u - v| ≤ (b - a) / 2 ^ min m n →
           p₀ (f u - f v) ≤ ε / (2 * (b - a)) := fun u hu v hv huv ↦ by
         have hlt_δ : (b - a) / 2 ^ min m n < δ := by
           have hN' : (b - a) * (1 / 2 : ℝ) ^ min m n < δ := hN (min m n) (le_min hm hn)
           rwa [one_div, inv_pow, ← div_eq_mul_inv] at hN'
         have hd : dist v u < δ := by simpa [Real.dist_eq, abs_sub_comm] using huv.trans_lt hlt_δ
-        have hmem : p.1 (toWithLinTop 𝕜 S.coarseTopology (f u) -
+        have hmem : p.val (toWithLinTop 𝕜 S.coarseTopology (f u) -
             toWithLinTop 𝕜 S.coarseTopology (f v) - 0) < ε / (2 * (b - a)) := @hδU v u hd ⟨hv, hu⟩
         rw [sub_zero] at hmem; exact le_of_lt hmem
       have hbound : p₀ (seqRiemannSum (𝕜 := 𝕜) f a b m - seqRiemannSum (𝕜 := 𝕜) f a b n) ≤
@@ -318,7 +323,8 @@ private lemma tendsto_seqRiemannSum_mixed (S : SaksSpace 𝕜 X) [IsSeqComplete 
     have hR_pos : 0 < R := by
       have hM_nn : 0 ≤ M := le_max_right M₀ 0
       have := sub_nonneg.mpr hab; positivity
-    obtain ⟨p, hp_cont, hp_le⟩ := (mem_mixedSeminorms_iff.mp q.2) (ε / (4 * R)) (by positivity)
+    obtain ⟨p, hp_cont, hp_le⟩ :=
+      (mem_mixedSeminorms_iff.mp q.property) (ε / (4 * R)) (by positivity)
     let p_c : Seminorm 𝕜 S.Coarse := p.comp (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap
     rw [CauchySeq, cauchy_map_iff, uniformity_eq_comap_nhds_zero S.Coarse,
       tendsto_comap_iff] at hcauchy_coarse
@@ -338,10 +344,10 @@ private lemma tendsto_seqRiemannSum_mixed (S : SaksSpace 𝕜 X) [IsSeqComplete 
       calc (ε / (4 * R)) * ‖seqRiemannSum (𝕜 := 𝕜) f a b m - seqRiemannSum (𝕜 := 𝕜) f a b n‖
           ≤ (ε / (4 * R)) * (2 * R) := mul_le_mul_of_nonneg_left hnorm_diff (by positivity)
         _ = ε / 2 := by field_simp [hR_pos.ne']; norm_num
-    have hlt : q.1 (seqRiemannSum (𝕜 := 𝕜) f a b m - seqRiemannSum (𝕜 := 𝕜) f a b n) < ε := by
+    have hlt : q.val (seqRiemannSum (𝕜 := 𝕜) f a b m - seqRiemannSum (𝕜 := 𝕜) f a b n) < ε := by
       linarith [hp_le (seqRiemannSum (𝕜 := 𝕜) f a b m - seqRiemannSum (𝕜 := 𝕜) f a b n)]
     rw [sub_zero]
-    change q.1 (seqRiemannSum (𝕜 := 𝕜) f a b n - seqRiemannSum (𝕜 := 𝕜) f a b m) < ε
+    change q.val (seqRiemannSum (𝕜 := 𝕜) f a b n - seqRiemannSum (𝕜 := 𝕜) f a b m) < ε
     rw [map_sub_rev]
     exact hlt
   obtain ⟨z, hz⟩ := IsSeqComplete.cauchySeq_tendsto _ hcauchy_mix
@@ -751,31 +757,31 @@ def generator (T : BiContinuousSemigroup S) : X →ₗ.[𝕜] X where
     let _ : ContinuousSMul 𝕜 S.Coarse := S.isHausdorffLCS_coarse.toContinuousSMul
     let _ : T2Space S.Coarse := S.isHausdorffLCS_coarse.toT2Space
     let e := toWithLinTop 𝕜 S.coarseTopology
-    { toFun := fun x ↦ x.2.1.choose
+    { toFun := fun x ↦ x.property.1.choose
       map_add' := fun x₁ x₂ ↦ by
         have hsum : Tendsto (fun t : ℝ ↦
             e (algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x₁ + x₂ : X) - (x₁ + x₂ : X))))
-            (𝓝[>] 0) (𝓝 (e (x₁.2.1.choose + x₂.2.1.choose))) := by
+            (𝓝[>] 0) (𝓝 (e (x₁.property.1.choose + x₂.property.1.choose))) := by
           have h1 : Tendsto (fun t : ℝ ↦
               e (algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x₁ : X) - (x₁ : X))))
-              (𝓝[>] 0) (𝓝 (e x₁.2.1.choose)) := x₁.2.1.choose_spec
+              (𝓝[>] 0) (𝓝 (e x₁.property.1.choose)) := x₁.property.1.choose_spec
           have h2 : Tendsto (fun t : ℝ ↦
               e (algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x₂ : X) - (x₂ : X))))
-              (𝓝[>] 0) (𝓝 (e x₂.2.1.choose)) := x₂.2.1.choose_spec
+              (𝓝[>] 0) (𝓝 (e x₂.property.1.choose)) := x₂.property.1.choose_spec
           refine (h1.add h2).congr fun t ↦ ?_
           rw [← e.map_add, ← smul_add, (T _).map_add]; congr 2; abel
-        exact congrArg e.symm (tendsto_nhds_unique (x₁ + x₂).2.1.choose_spec hsum)
+        exact congrArg e.symm (tendsto_nhds_unique (x₁ + x₂).property.1.choose_spec hsum)
       map_smul' := fun c x ↦ by
         have hsm : Tendsto (fun t : ℝ ↦
             e (algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal ((c • x : generatorDomain T) : X) -
               ((c • x : generatorDomain T) : X))))
-            (𝓝[>] 0) (𝓝 (e (c • x.2.1.choose))) := by
+            (𝓝[>] 0) (𝓝 (e (c • x.property.1.choose))) := by
           have h1 : Tendsto (fun t : ℝ ↦
               e (algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x : X) - (x : X))))
-              (𝓝[>] 0) (𝓝 (e x.2.1.choose)) := x.2.1.choose_spec
+              (𝓝[>] 0) (𝓝 (e x.property.1.choose)) := x.property.1.choose_spec
           refine (h1.const_smul c).congr fun t ↦ ?_
           rw [← e.map_smul, SetLike.val_smul, (T _).map_smul, ← smul_sub, smul_comm c]
-        exact congrArg e.symm (tendsto_nhds_unique (c • x).2.1.choose_spec hsm) }
+        exact congrArg e.symm (tendsto_nhds_unique (c • x).property.1.choose_spec hsm) }
 
 theorem generator_def (T : BiContinuousSemigroup S) (x : X) :
     x ∈ T.generator.domain ↔
@@ -793,7 +799,7 @@ theorem generator_def (T : BiContinuousSemigroup S) (x : X) :
 
 theorem tendsto_generator (T : BiContinuousSemigroup S) (x : T.generator.domain) :
     Tendsto (fun t : ℝ ↦ algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x : X) - (x : X)))
-      (𝓝[>] 0) (@nhds X S.coarseTopology (T.generator x)) := x.2.1.choose_spec
+      (𝓝[>] 0) (@nhds X S.coarseTopology (T.generator x)) := x.property.1.choose_spec
 
 theorem generator_eq_iff (T : BiContinuousSemigroup S) (x : T.generator.domain) (y : X) :
     T.generator x = y ↔
@@ -807,7 +813,8 @@ theorem generator_eq_iff (T : BiContinuousSemigroup S) (x : T.generator.domain) 
 theorem isBounded_quotient_of_mem_generator_domain (T : BiContinuousSemigroup S)
     (x : T.generator.domain) :
     Bornology.IsBounded
-      ((fun t : ℝ ↦ algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x : X) - (x : X))) '' Ioc 0 1) := x.2.2
+      ((fun t : ℝ ↦ algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x : X) - (x : X))) '' Ioc 0 1) :=
+  x.property.2
 
 /-- A vector `x` lies in `D(T.generator)` iff the difference quotient `t⁻¹ • (T(t) x - x)`
 converges in `S.mixedTopology` as `t → 0+`, and in that case the limit equals `T.generator x`. -/
@@ -882,7 +889,7 @@ theorem mem_generator_domain_iff_tendsto_mixed (T : BiContinuousSemigroup S) (x 
 theorem tendsto_generator_mixed (T : BiContinuousSemigroup S) (x : T.generator.domain) :
     Tendsto (fun t : ℝ ↦ algebraMap ℝ 𝕜 t⁻¹ • (T t.toNNReal (x : X) - (x : X)))
       (𝓝[>] 0) (@nhds X S.mixedTopology (T.generator x)) := by
-  obtain ⟨y, hy⟩ := (T.mem_generator_domain_iff_tendsto_mixed (x : X)).mp x.2
+  obtain ⟨y, hy⟩ := (T.mem_generator_domain_iff_tendsto_mixed (x : X)).mp x.property
   have heq : y = T.generator x :=
     ((T.generator_eq_iff x y).mpr (hy.mono_right (nhds_mono S.mixed_le_coarse))).symm
   rwa [heq] at hy
@@ -927,7 +934,8 @@ theorem isBounded_orbit_image (T : BiContinuousSemigroup S) (x : X) {a b : ℝ} 
     · rw [Real.toNNReal_of_nonpos (le_of_not_ge hs0)]; exact hb
   have hTs : ‖T s.toNNReal‖ ≤ M * Real.exp (max ω 0 * b) :=
     (hexp s.toNNReal).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-      (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.2 (le_max_right ω 0))) (by positivity))
+      (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.val_nonneg (le_max_right ω 0)))
+      (by positivity))
   exact ((T _).le_opNorm x).trans (mul_le_mul_of_nonneg_right hTs (norm_nonneg x))
 
 /-- Every semigroup operator `T h` is sequentially `S.mixedTopology`-continuous. -/
@@ -941,7 +949,7 @@ theorem op_seqContinuous_mixed (T : BiContinuousSemigroup S) (h : ℝ≥0) :
     simpa [e, sub_self] using hu'.sub_const (e x)
   have hsub := ((T.continuous_and_seqEquicontinuous_of_seqEq
     S.isHausdorffLCS_mixed.toIsTopologicalAddGroup (fun _ _ ↦ Iff.rfl)).2 h (fun n ↦ u n - x)
-    hsub0).tendsto_at ⟨h.2, le_rfl⟩
+    hsub0).tendsto_at ⟨h.val_nonneg, le_rfl⟩
   have h1 : Tendsto (fun n ↦ e (T h (u n)) - e (T h x)) atTop (𝓝 (0 : S.Mixed)) :=
     hsub.congr fun n ↦ by
       change e (T h (u n - x)) = e (T h (u n)) - e (T h x)
@@ -1011,16 +1019,16 @@ private lemma tendsto_avg_seqIntervalIntegral_orbit_coarse [IsSeqComplete S.Mixe
   have hws := PolynormableSpace.withSeminorms 𝕜 S.Coarse
   rw [show (@nhds X S.coarseTopology (T t.toNNReal x)) = 𝓝 (e (T t.toNNReal x)) from rfl]
   refine (hws.tendsto_nhds _ (e (T t.toNNReal x))).mpr fun p ε hε ↦ ?_
-  let p₀ : Seminorm 𝕜 X := p.1.comp e.toLinearMap
-  have hp₀ : @Continuous X ℝ S.coarseTopology _ p₀ := p.2
+  let p₀ : Seminorm 𝕜 X := p.val.comp e.toLinearMap
+  have hp₀ : @Continuous X ℝ S.coarseTopology _ p₀ := p.property
   have hsub_t : Tendsto (fun s : ℝ ↦ e (T s.toNNReal x) - e (T t.toNNReal x)) (𝓝 t) (𝓝 0) := by
     simpa [e, sub_self] using
       (((T.continuous_coarse_orbit x).comp continuous_real_toNNReal).continuousAt (x := t)
         |>.sub_const (e (T t.toNNReal x)))
   have hcont_p : Tendsto (fun s : ℝ ↦ p₀ (T s.toNNReal x - T t.toNNReal x)) (𝓝 t) (𝓝 0) := by
-    have h1 := (p.2.tendsto 0).comp hsub_t; rw [_root_.map_zero] at h1
+    have h1 := (p.property.tendsto 0).comp hsub_t; rw [_root_.map_zero] at h1
     refine h1.congr' (Eventually.of_forall fun s ↦ ?_)
-    change p.1 (e (T s.toNNReal x) - e (T t.toNNReal x)) = p₀ (T s.toNNReal x - T t.toNNReal x)
+    change p.val (e (T s.toNNReal x) - e (T t.toNNReal x)) = p₀ (T s.toNNReal x - T t.toNNReal x)
     rw [← map_sub]; rfl
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.mem_nhds_iff.mp ((tendsto_order.mp hcont_p).2 ε hε)
   filter_upwards [Ioo_mem_nhdsGT hδ_pos] with h hh
@@ -1042,7 +1050,7 @@ private lemma tendsto_avg_seqIntervalIntegral_orbit_coarse [IsSeqComplete S.Mixe
         S.seqIntervalIntegral (fun s ↦ T s.toNNReal x - T t.toNNReal x) t (t + h) := by
     rw [← hdiff_int, smul_sub, smul_smul, ← RingHom.map_mul, inv_mul_cancel₀ hh_pos.ne',
       RingHom.map_one, one_smul]
-  change p.1 (e (algebraMap ℝ 𝕜 h⁻¹ • S.seqIntervalIntegral (fun s ↦ T s.toNNReal x) t (t + h)) -
+  change p.val (e (algebraMap ℝ 𝕜 h⁻¹ • S.seqIntervalIntegral (fun s ↦ T s.toNNReal x) t (t + h)) -
     e (T t.toNNReal x)) < ε
   rw [← map_sub, heq]
   change p₀ (algebraMap ℝ 𝕜 h⁻¹ •
@@ -1122,7 +1130,8 @@ theorem integral_orbit_mem_generator_domain [IsSeqComplete S.Mixed]
       have hs_nn : (s.toNNReal : ℝ) ≤ t + 1 := by rw [Real.coe_toNNReal s hs.1]; exact hs.2
       exact ((T _).le_opNorm x).trans (mul_le_mul_of_nonneg_right ((hexp _).trans
         (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-          (mul_le_mul (le_max_left ω 0) hs_nn s.toNNReal.2 (le_max_right ω 0))) (by positivity)))
+          (mul_le_mul (le_max_left ω 0) hs_nn s.toNNReal.val_nonneg (le_max_right ω 0)))
+            (by positivity)))
         (norm_nonneg x))
     have h1 := S.norm_seqIntervalIntegral_le (by linarith [hh.1] : t ≤ t + h)
       (T.continuousOn_orbit_coarse x)
@@ -1206,7 +1215,8 @@ theorem isBiDenseDomain_generator [IsSeqComplete S.Mixed] (T : BiContinuousSemig
         exact hs.2.trans (div_le_one_of_le₀ (by linarith) (by positivity))
       exact ((T _).le_opNorm x).trans (mul_le_mul_of_nonneg_right ((hexp _).trans
         (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-          (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.2 (le_max_right ω 0))) (by positivity)))
+          (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.val_nonneg (le_max_right ω 0)))
+            (by positivity)))
         (norm_nonneg x))
     have hnorm := S.norm_seqIntervalIntegral_le hn_pos.le (T.continuousOn_orbit_coarse x) hbd
     dsimp only [u, Submodule.coe_smul]
@@ -1276,7 +1286,7 @@ theorem isBiClosed_generator [IsSeqComplete S.Mixed] (T : BiContinuousSemigroup 
         refine intervalIntegral.norm_integral_le_of_norm_le_const fun s hs ↦ ?_
         rw [uIoc_of_le ht] at hs
         have hmem := hsub (mk_mem_prod (hN n hn)
-          (hS₂ ⟨s.toNNReal.2, Real.toNNReal_le_toNNReal hs.2⟩))
+          (hS₂ ⟨s.toNNReal.val_nonneg, Real.toNNReal_le_toNNReal hs.2⟩))
         simp only [Set.mem_preimage, Function.comp_apply, Metric.mem_ball, dist_zero_right,
           ContinuousLinearMap.coe_comp, SaksSpace.mixedToCoarseCLM_apply] at hmem
         change ‖φ (toWithLinTop 𝕜 S.coarseTopology
@@ -1311,7 +1321,8 @@ theorem isBiClosed_generator [IsSeqComplete S.Mixed] (T : BiContinuousSemigroup 
       have hs_le : (s.toNNReal : ℝ) ≤ 1 := by rw [Real.coe_toNNReal s hs.1]; exact hs.2.trans ht.2
       exact ((T _).le_opNorm y).trans (mul_le_mul_of_nonneg_right ((hexp _).trans
         (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-          (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.2 (le_max_right ω 0))) (by positivity)))
+          (mul_le_mul (le_max_left ω 0) hs_le s.toNNReal.val_nonneg (le_max_right ω 0)))
+            (by positivity)))
         (norm_nonneg y))
     have hnorm := S.norm_seqIntervalIntegral_le ht.1.le (T.continuousOn_orbit_coarse y) hbd
     calc t⁻¹ * ‖S.seqIntervalIntegral (fun s ↦ T s.toNNReal y) 0 t‖

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
@@ -274,7 +275,7 @@ private theorem integral_lineDeriv_halfBall_of_hu0 {m : ℕ} {r : ℝ}
       rw [h1, Pi.sub_apply, h2, h3, h4, show ψ x = 1 from interior_subset hxV.2, one_mul, sub_self]
       rfl
     have hgradV := W1p.gradient_ae_eq_zero_of_value_ae_eq_zero (le_refl V) hvalV
-    have hsubg := W1p.gradient_sub (W1p.restrictL hV (u₀ : W1p volume (halfBallOpen m r) 2))
+    have hsubg := map_sub W1p.gradient (W1p.restrictL hV (u₀ : W1p volume (halfBallOpen m r) 2))
       (W1p.restrictL hV w)
     have hdiff : ∀ᵐ x ∂volume.restrict V,
         W1p.gradient (u₀ : W1p volume (halfBallOpen m r) 2) x = W1p.gradient w x := by
@@ -317,16 +318,16 @@ private theorem integral_lineDeriv_halfBall_of_hu0 {m : ℕ} {r : ℝ}
     rw [norm_smul]
     exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
   let L₁ : W1p volume (halfBallOpen m r) 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (hdφ_mem.toLp dφ)).comp (W1p.valueL) +
-    (innerSL ℝ (hφ_mem.toLp (fun x ↦ (φ : Euc m → ℝ) x • v))).comp (W1p.gradientL)
+    (innerSL ℝ (hdφ_mem.toLp dφ)).comp W1p.value +
+    (innerSL ℝ (hφ_mem.toLp (fun x ↦ (φ : Euc m → ℝ) x • v))).comp W1p.gradient
   have hL₁_apply : ∀ η : W1p volume (halfBallOpen m r) 2,
       L₁ η = (∫ x in halfBallOpen m r,
           lineDeriv ℝ (φ : Euc m → ℝ) x v * W1p.value η x) +
         (∫ x in halfBallOpen m r,
           (φ : Euc m → ℝ) x * ⟪W1p.gradient η x, v⟫_ℝ) := fun η ↦ by
-    change innerSL ℝ (hdφ_mem.toLp dφ) (W1p.valueL η) +
-      innerSL ℝ (hφ_mem.toLp (fun x ↦ (φ : Euc m → ℝ) x • v)) (W1p.gradientL η) = _
-    simp only [innerSL_apply_apply, W1p.valueL_apply, W1p.gradientL_apply, L2.inner_def]
+    change innerSL ℝ (hdφ_mem.toLp dφ) (W1p.value η) +
+      innerSL ℝ (hφ_mem.toLp (fun x ↦ (φ : Euc m → ℝ) x • v)) (W1p.gradient η) = _
+    simp only [innerSL_apply_apply, L2.inner_def]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hdφ_mem.coeFn_toLp] with x hx
@@ -389,7 +390,7 @@ private theorem integral_lineDeriv_halfBall_of_hu0 {m : ℕ} {r : ℝ}
             ∫ x, lineDeriv ℝ (θ : Euc m → ℝ) x v * (φ : Euc m → ℝ) x := by
           congr 1; ext x; ring
         linarith
-    exact hsub u₀.2
+    exact hsub u₀.property
   rw [hL₁_apply] at hL₁_zero
   have hi1 : ∫ x in halfBallOpen m r, lineDeriv ℝ (φ : Euc m → ℝ) x v *
       W1p.value (u₀ : W1p volume (halfBallOpen m r) 2) x =
@@ -465,12 +466,12 @@ private theorem integral_lineDeriv_halfBall_of_vanish_zero {m : ℕ} {r : ℝ}
   let vg : Lp (Euc m) 2 (volume.restrict (halfBallOpen m r : Set (Euc m))) := hvg_mem.toLp _
   let dg : Lp ℝ 2 (volume.restrict (halfBallOpen m r : Set (Euc m))) := hdg_mem.toLp _
   let L₂ : W1p volume (halfBallOpen m r) 2 →L[ℝ] ℝ :=
-    (innerSL ℝ vg).comp (W1p.gradientL) + (innerSL ℝ dg).comp (W1p.valueL)
+    (innerSL ℝ vg).comp W1p.gradient + (innerSL ℝ dg).comp W1p.value
   have hL₂_apply : ∀ η : W1p volume (halfBallOpen m r) 2,
       L₂ η = (∫ x in halfBallOpen m r, ⟪W1p.gradient η x, v⟫_ℝ * W1p.value g x) +
         (∫ x in halfBallOpen m r, W1p.value η x * ⟪W1p.gradient g x, v⟫_ℝ) := fun η ↦ by
-    change innerSL ℝ vg (W1p.gradientL η) + innerSL ℝ dg (W1p.valueL η) = _
-    simp only [innerSL_apply_apply, W1p.valueL_apply, W1p.gradientL_apply, L2.inner_def]
+    change innerSL ℝ vg (W1p.gradient η) + innerSL ℝ dg (W1p.value η) = _
+    simp only [innerSL_apply_apply, L2.inner_def]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hvg_mem.coeFn_toLp] with x hx

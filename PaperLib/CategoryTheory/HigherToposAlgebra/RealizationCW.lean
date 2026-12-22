@@ -4,7 +4,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
-public import TauCeti.AlgebraicTopology.SimplicialSet.RealizationPiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Abstract.Hausdorff
 public import TauCeti.Topology.CWComplex.Abstract.OpenCell
@@ -247,32 +247,32 @@ private lemma neg_ballNegMin_le {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (j : 
 private noncomputable def ballToSimplex {n : ℕ}
     (y : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
     StdSimplex ℝ (Fin (n + 1)) :=
-  let s : ℝ := if y.1 = 0 then 0 else ‖y.1‖ / (((n + 1 : ℕ) : ℝ) * ballNegMin y.1)
+  let s : ℝ := if y.val = 0 then 0 else ‖y.val‖ / (((n + 1 : ℕ) : ℝ) * ballNegMin y.val)
   { weights := Finsupp.equivFunOnFinite.symm fun j ↦
-      (1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.1 j
+      (1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.val j
     nonneg := fun j ↦ by
-      change 0 ≤ (1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.1 j
+      change 0 ≤ (1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.val j
       have hpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-      by_cases hy : y.1 = 0
+      by_cases hy : y.val = 0
       · simp only [s, hy, ↓reduceIte, zero_mul, add_zero]
         positivity
-      · have hμ : 0 < ballNegMin y.1 := ballNegMin_pos hy
+      · have hμ : 0 < ballNegMin y.val := ballNegMin_pos hy
         have hs : 0 ≤ s := by
           simp only [s, hy, ↓reduceIte]
           positivity
-        have h1 : s * (-ballNegMin y.1) ≤ s * ballCoords y.1 j :=
-          mul_le_mul_of_nonneg_left (neg_ballNegMin_le y.1 j) hs
-        have h2 : s * (-ballNegMin y.1) = -‖y.1‖ / ((n + 1 : ℕ) : ℝ) := by
+        have h1 : s * (-ballNegMin y.val) ≤ s * ballCoords y.val j :=
+          mul_le_mul_of_nonneg_left (neg_ballNegMin_le y.val j) hs
+        have h2 : s * (-ballNegMin y.val) = -‖y.val‖ / ((n + 1 : ℕ) : ℝ) := by
           simp only [s, hy, ↓reduceIte]
           field_simp [hpos.ne', hμ.ne']
-        have hnorm : ‖y.1‖ ≤ 1 := by
-          simpa [dist_zero_right] using Metric.mem_closedBall.1 y.2
-        have h3 : -1 / ((n + 1 : ℕ) : ℝ) ≤ -‖y.1‖ / ((n + 1 : ℕ) : ℝ) :=
+        have hnorm : ‖y.val‖ ≤ 1 := by
+          simpa [dist_zero_right] using Metric.mem_closedBall.1 y.property
+        have h3 : -1 / ((n + 1 : ℕ) : ℝ) ≤ -‖y.val‖ / ((n + 1 : ℕ) : ℝ) :=
           div_le_div_of_nonneg_right (by linarith) hpos.le
         linarith [show (1 : ℝ) / ((n + 1 : ℕ) : ℝ) + (-1 / ((n + 1 : ℕ) : ℝ)) = 0 by ring]
     total := by
       rw [Finsupp.sum_fintype _ _ (by simp)]
-      change ∑ j : Fin (n + 1), ((1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.1 j) = 1
+      change ∑ j : Fin (n + 1), ((1 : ℝ) / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.val j) = 1
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_ballCoords, mul_zero, add_zero,
         Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       have hpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
@@ -338,37 +338,37 @@ private lemma ballToSimplex_simplexToBall {n : ℕ} (w : StdSimplex ℝ (Fin (n 
 
 private lemma simplexToBall_ballToSimplex {n : ℕ}
     (y : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    simplexToBallFun (ballToSimplex y) = y.1 := by
+    simplexToBallFun (ballToSimplex y) = y.val := by
   have hpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-  by_cases hy : y.1 = 0
+  by_cases hy : y.val = 0
   · have hc : simplexCenter (ballToSimplex y) = 0 := by
       ext i; simp [simplexCenter, ballToSimplex, hy]
     simp [simplexToBallFun, hc, hy]
-  · set s : ℝ := ‖y.1‖ / (((n + 1 : ℕ) : ℝ) * ballNegMin y.1)
-    have hμ : 0 < ballNegMin y.1 := ballNegMin_pos hy
+  · set s : ℝ := ‖y.val‖ / (((n + 1 : ℕ) : ℝ) * ballNegMin y.val)
+    have hμ : 0 < ballNegMin y.val := ballNegMin_pos hy
     have hs : 0 < s := div_pos (norm_pos_iff.2 hy) (mul_pos hpos hμ)
     have hwt (j : Fin (n + 1)) :
-        (ballToSimplex y).weights j = 1 / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.1 j := by
+        (ballToSimplex y).weights j = 1 / ((n + 1 : ℕ) : ℝ) + s * ballCoords y.val j := by
       simp [ballToSimplex, hy, s]
-    have hcenter : simplexCenter (ballToSimplex y) = s • y.1 := by
+    have hcenter : simplexCenter (ballToSimplex y) = s • y.val := by
       ext i
       simp [simplexCenter, hwt i.castSucc, ballCoords]
     have hcne : simplexCenter (ballToSimplex y) ≠ 0 := by
       rw [hcenter]; exact smul_ne_zero hs.ne' hy
     have hmin : simplexMin (ballToSimplex y) =
-        1 / ((n + 1 : ℕ) : ℝ) + s * (-ballNegMin y.1) := by
+        1 / ((n + 1 : ℕ) : ℝ) + s * (-ballNegMin y.val) := by
       unfold simplexMin
       refine le_antisymm ?_ ?_
-      · obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (ballCoords y.1)
+      · obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (ballCoords y.val)
         refine (Finset.inf'_le (f := fun j ↦ (ballToSimplex y).weights j)
           (Finset.mem_univ k)).trans_eq ?_
         rw [hwt k]
-        have : ballCoords y.1 k = -ballNegMin y.1 := by unfold ballNegMin; linarith
+        have : ballCoords y.val k = -ballNegMin y.val := by unfold ballNegMin; linarith
         rw [this]
       · refine (Finset.le_inf'_iff _ _).2 fun j _ ↦ ?_
         rw [hwt j]
-        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (neg_ballNegMin_le y.1 j) hs.le)
-    have hr : simplexRadius (ballToSimplex y) = ‖y.1‖ := by
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (neg_ballNegMin_le y.val j) hs.le)
+    have hr : simplexRadius (ballToSimplex y) = ‖y.val‖ := by
       unfold simplexRadius
       rw [hmin]
       simp only [s]
@@ -378,8 +378,8 @@ private lemma simplexToBall_ballToSimplex {n : ℕ}
     split_ifs with h0
     · exact (hcne h0).elim
     · rw [hcenter, hr, norm_smul, Real.norm_of_nonneg hs.le, smul_smul]
-      have hmul : ‖y.1‖ / (s * ‖y.1‖) * s = 1 := by
-        have hn : ‖y.1‖ ≠ 0 := norm_ne_zero_iff.2 hy
+      have hmul : ‖y.val‖ / (s * ‖y.val‖) * s = 1 := by
+        have hn : ‖y.val‖ ≠ 0 := norm_ne_zero_iff.2 hy
         field_simp [hs.ne', hn]
       rw [hmul, one_smul]
 
@@ -476,8 +476,8 @@ lemma exists_toTopObjMk_nonDegenerate (X : SSet.{u}) (p : |X|) :
     rw [Homeomorph.symm_apply_apply]
     exact hy
   obtain ⟨m, f, _, τ, hτ⟩ := X.exists_nonDegenerate (yonedaEquiv hom')
-  refine ⟨N.mk τ.1 τ.2, StdSimplex.map f w, ?_⟩
-  change toTopObjMk τ.1 (StdSimplex.map f w) = p
+  refine ⟨N.mk τ.val τ.property, StdSimplex.map f w, ?_⟩
+  change toTopObjMk τ.val (StdSimplex.map f w) = p
   rw [← toTopObjMk_map, ← hτ]
   exact hy'
 
@@ -518,14 +518,14 @@ noncomputable def attachCellsMapOfIso {C D : Type*} [Category* C] [Category* D]
       Discrete.functor (fun i : c.ι ↦ B' (c.π i)) :=
     Discrete.natIso fun i ↦ eR i.as
   have hc1 : IsColimit c1 :=
-    (IsColimit.precomposeHomEquiv iso1 c1).1
+    (IsColimit.precomposeHomEquiv iso1 c1).toFun
       (IsColimit.ofIsoColimit (isColimitOfPreserves L c.isColimit₁)
         (Cocone.ext (Iso.refl _) fun ⟨i⟩ ↦ by
           dsimp [iso1]
           change L.map (c.cofan₁.inj i) ≫ 𝟙 _ = (eL i).hom ≫ (eL i).inv ≫ L.map (c.cofan₁.inj i)
           simp))
   have hc2 : IsColimit c2 :=
-    (IsColimit.precomposeHomEquiv iso2 c2).1
+    (IsColimit.precomposeHomEquiv iso2 c2).toFun
       (IsColimit.ofIsoColimit (isColimitOfPreserves L c.isColimit₂)
         (Cocone.ext (Iso.refl _) fun ⟨i⟩ ↦ by
           dsimp [iso2]
@@ -597,10 +597,10 @@ private lemma relativeCellComplexMapOfIso_cells_ι {C D : Type*} [Category* C] [
 private lemma toTopObjMk_boundary_eq_toTopObjMk_stdSimplex {n m : ℕ}
     (x : (∂Δ[n] : SSet.{u}) _⦋m⦌) (w : StdSimplex ℝ (Fin (m + 1))) :
     ⦋n⦌.toTopHomeo (toTop.map (∂Δ[n].ι) (toTopObjMk x w)) =
-      StdSimplex.map (stdSimplex.objEquiv x.1) w := by
+      StdSimplex.map (stdSimplex.objEquiv x.val) w := by
   rw [toTop_map_toTopObjMk]
   have hx : (∂Δ[n].ι).app (op ⦋m⦌) x =
-      (Δ[n] : SSet.{u}).map (stdSimplex.objEquiv x.1).op (stdSimplex.objEquiv.symm (𝟙 ⦋n⦌)) :=
+      (Δ[n] : SSet.{u}).map (stdSimplex.objEquiv x.val).op (stdSimplex.objEquiv.symm (𝟙 ⦋n⦌)) :=
     stdSimplex.ext _ _ fun _ ↦ rfl
   rw [hx, toTopObjMk_map, toTopObjMk_stdSimplex_eq, Homeomorph.apply_symm_apply]
 
@@ -653,17 +653,17 @@ private lemma strictMono_weights_eq {k₁ k₂ n : ℕ} {α₁ : ⦋k₁⦌ ⟶ 
           obtain ⟨j, hj⟩ : α₁.toOrderHom i ∈ Set.range α₂.toOrderHom :=
             hrange ▸ Set.mem_range_self i
           have hji : j < i := hsm₂.lt_iff_lt.1 (hj.symm ▸ hlt)
-          have hjeq : α₁.toOrderHom j = α₂.toOrderHom j := ih j.1 hji j.2
+          have hjeq : α₁.toOrderHom j = α₂.toOrderHom j := ih j.val hji j.isLt
           exact (ne_of_lt hji) (hα₁ (hjeq.trans hj))
         · exact he
         · exfalso
           obtain ⟨j, hj⟩ : α₂.toOrderHom i ∈ Set.range α₁.toOrderHom :=
             hrange.symm ▸ Set.mem_range_self i
           have hji : j < i := hsm₁.lt_iff_lt.1 (hj.symm ▸ hgt)
-          have hjeq : α₁.toOrderHom j = α₂.toOrderHom j := ih j.1 hji j.2
+          have hjeq : α₁.toOrderHom j = α₂.toOrderHom j := ih j.val hji j.isLt
           exact (ne_of_lt hji) (hα₂ (hjeq.symm.trans hj))
     ext i
-    exact congrArg Fin.val (hpt i.1 i.2)
+    exact congrArg Fin.val (hpt i.val i.isLt)
   subst hαeq
   refine ⟨rfl, rfl, ?_⟩
   ext i
@@ -676,18 +676,18 @@ private lemma strictMono_weights_eq {k₁ k₂ n : ℕ} {α₁ : ⦋k₁⦌ ⟶ 
 
 private lemma nonDegenerate_boundary_dim_lt {n k : ℕ}
     (x : (∂Δ[n] : SSet.{u}).nonDegenerate k) : k < n := by
-  have hx := x.2
+  have hx := x.property
   rw [Subcomplex.mem_nonDegenerate_iff] at hx
-  have hinj : Function.Injective (stdSimplex.objEquiv x.1.1).toOrderHom := by
+  have hinj : Function.Injective (stdSimplex.objEquiv x.val.val).toOrderHom := by
     rw [stdSimplex.mem_nonDegenerate_iff_mono] at hx
     exact SimplexCategory.mono_iff_injective.1 hx
   have hle : k + 1 ≤ n + 1 := by
     simpa [Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
   have hne : k ≠ n := by
     rintro rfl
-    have hsurj : Function.Surjective (stdSimplex.objEquiv x.1.1).toOrderHom :=
+    have hsurj : Function.Surjective (stdSimplex.objEquiv x.val.val).toOrderHom :=
       Finite.injective_iff_surjective.1 hinj
-    obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range x.1.1).1 x.1.2
+    obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range x.val.val).1 x.val.property
     obtain ⟨i, hi⟩ := hsurj j
     exact hj ⟨i, hi⟩
   omega
@@ -738,7 +738,7 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
       let cTop : TopCat.RelativeCWComplex
           (toTop.map (Subcomplex.ι (⊥ : (∂Δ[m + 1] : SSet.{u}).Subcomplex))) :=
         relativeCellComplexMapOfIso c toTop fun k cell _ ↦
-          (ih k (nonDegenerate_boundary_dim_lt ⟨cell.simplex, cell.nonDegenerate⟩)).1
+          (ih k (nonDegenerate_boundary_dim_lt ⟨cell.simplex, cell.nonDegenerate⟩)).val
       have hcell_eq (γ : cTop.Cells) (w : StdSimplex ℝ (Fin (γ.j + 1))) :
           γ.ι ((toTopStdSimplexIsoDisk.{u} γ.j).hom (⦋γ.j⦌.toTopHomeo.symm w)) =
             toTopObjMk γ.k.simplex w := by
@@ -746,14 +746,14 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
         let k' : (c.attachCells j hj).ι := k
         have hι := relativeCellComplexMapOfIso_cells_ι c toTop
           (fun k cell _ ↦
-            (ih k (nonDegenerate_boundary_dim_lt ⟨cell.simplex, cell.nonDegenerate⟩)).1) j hj k'
+            (ih k (nonDegenerate_boundary_dim_lt ⟨cell.simplex, cell.nonDegenerate⟩)).val) j hj k'
         change (RelativeCellComplex.Cells.mk (c := cTop) j hj k').ι _ = _
         rw [show (RelativeCellComplex.Cells.mk (c := cTop) j hj k').ι = _ from hι,
           ConcreteCategory.comp_apply]
         have hright : (Arrow.rightFunc.mapIso
-            (ih j (nonDegenerate_boundary_dim_lt ⟨k'.simplex, k'.nonDegenerate⟩)).1) =
+            (ih j (nonDegenerate_boundary_dim_lt ⟨k'.simplex, k'.nonDegenerate⟩)).val) =
             toTopStdSimplexIsoDisk.{u} j :=
-          (ih j _).2
+          (ih j _).property
         rw [hright]
         have hinv : (toTopStdSimplexIsoDisk.{u} j).inv
             ((toTopStdSimplexIsoDisk.{u} j).hom (⦋j⦌.toTopHomeo.symm w)) =
@@ -769,7 +769,7 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
       have hdecomp (p : |(∂Δ[m + 1] : SSet.{u})|) :
           ∃ (k : ℕ) (σ : (∂Δ[m + 1] : SSet.{u}).nonDegenerate k)
             (w : StdSimplex ℝ (Fin (k + 1))),
-            (∀ i, 0 < w.weights i) ∧ toTopObjMk σ.1 w = p := by
+            (∀ i, 0 < w.weights i) ∧ toTopObjMk σ.val w = p := by
         have hp : p ∈ Set.range (toTop.map
               (Subcomplex.ι (⊥ : (∂Δ[m + 1] : SSet.{u}).Subcomplex))) ∪
             ⋃ γ : cTop.Cells, γ.ι '' (Set.range (TopCat.diskBoundaryInclusion γ.j))ᶜ := by
@@ -791,22 +791,22 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
         intro p₁ p₂ hp
         obtain ⟨k₁, σ₁, w₁, hw₁, rfl⟩ := hdecomp p₁
         obtain ⟨k₂, σ₂, w₂, hw₂, rfl⟩ := hdecomp p₂
-        have h1 : StdSimplex.map (stdSimplex.objEquiv σ₁.1.1) w₁ =
-            StdSimplex.map (stdSimplex.objEquiv σ₂.1.1) w₂ := by
+        have h1 : StdSimplex.map (stdSimplex.objEquiv σ₁.val.val) w₁ =
+            StdSimplex.map (stdSimplex.objEquiv σ₂.val.val) w₂ := by
           rw [← toTopObjMk_boundary_eq_toTopObjMk_stdSimplex,
             ← toTopObjMk_boundary_eq_toTopObjMk_stdSimplex, hp]
-        have hi₁ : Function.Injective (stdSimplex.objEquiv σ₁.1.1).toOrderHom := by
-          have hnd := (Subcomplex.mem_nonDegenerate_iff _ _).1 σ₁.2
+        have hi₁ : Function.Injective (stdSimplex.objEquiv σ₁.val.val).toOrderHom := by
+          have hnd := (Subcomplex.mem_nonDegenerate_iff _ _).1 σ₁.property
           exact SimplexCategory.mono_iff_injective.1
             ((stdSimplex.mem_nonDegenerate_iff_mono _).1 hnd)
-        have hi₂ : Function.Injective (stdSimplex.objEquiv σ₂.1.1).toOrderHom := by
-          have hnd := (Subcomplex.mem_nonDegenerate_iff _ _).1 σ₂.2
+        have hi₂ : Function.Injective (stdSimplex.objEquiv σ₂.val.val).toOrderHom := by
+          have hnd := (Subcomplex.mem_nonDegenerate_iff _ _).1 σ₂.property
           exact SimplexCategory.mono_iff_injective.1
             ((stdSimplex.mem_nonDegenerate_iff_mono _).1 hnd)
         obtain ⟨hk, hα, hw⟩ := strictMono_weights_eq hi₁ hi₂ hw₁ hw₂ h1
         subst hk
         dsimp at hα hw
-        have hσ : σ₁.1 = σ₂.1 := Subtype.ext (stdSimplex.objEquiv.injective hα)
+        have hσ : σ₁.val = σ₂.val := Subtype.ext (stdSimplex.objEquiv.injective hα)
         rw [hσ, hw]
       let f : |(∂Δ[m + 1] : SSet.{u})| ⟶ TopCat.disk.{u} (m + 1) :=
         toTop.map (∂Δ[m + 1].ι) ≫ (toTopStdSimplexIsoDisk.{u} (m + 1)).hom
@@ -820,12 +820,12 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
         constructor
         · rintro ⟨p, hp⟩
           obtain ⟨k, σ, u, _, rfl⟩ := hdecomp p
-          have hw_eq : StdSimplex.map (stdSimplex.objEquiv σ.1.1) u = w := by
+          have hw_eq : StdSimplex.map (stdSimplex.objEquiv σ.val.val) u = w := by
             rw [← toTopObjMk_boundary_eq_toTopObjMk_stdSimplex]
             have h2 := congrArg (toTopStdSimplexIsoDisk.{u} (m + 1)).inv hp
-            have hL : (toTopStdSimplexIsoDisk.{u} (m + 1)).inv (f (toTopObjMk σ.1 u)) =
-                toTop.map (∂Δ[m + 1].ι) (toTopObjMk σ.1 u) := by
-              change (f ≫ (toTopStdSimplexIsoDisk.{u} (m + 1)).inv) (toTopObjMk σ.1 u) = _
+            have hL : (toTopStdSimplexIsoDisk.{u} (m + 1)).inv (f (toTopObjMk σ.val u)) =
+                toTop.map (∂Δ[m + 1].ι) (toTopObjMk σ.val u) := by
+              change (f ≫ (toTopStdSimplexIsoDisk.{u} (m + 1)).inv) (toTopObjMk σ.val u) = _
               simp [f]
             have hR : (toTopStdSimplexIsoDisk.{u} (m + 1)).inv
                 ((toTopStdSimplexIsoDisk.{u} (m + 1)).hom (⦋m + 1⦌.toTopHomeo.symm w)) =
@@ -833,7 +833,7 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
               rw [← ConcreteCategory.comp_apply, Iso.hom_inv_id]; rfl
             rw [hL, hR] at h2
             simpa using congrArg ⦋m + 1⦌.toTopHomeo h2
-          obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range σ.1.1).1 σ.1.2
+          obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range σ.val.val).1 σ.val.property
           refine ⟨j, ?_⟩
           rw [← hw_eq, StdSimplex.weights_map]
           exact Finsupp.mapDomain_of_notMem_range u.weights j fun ⟨i, hi⟩ ↦ hj ⟨i, hi⟩
@@ -910,12 +910,12 @@ private noncomputable def buildBoundaryIsoData (n : ℕ) : BoundaryIsoData.{u} n
 noncomputable def toTopBoundaryIsoDiskBoundary (n : ℕ) :
     Arrow.mk (toTop.map (∂Δ[n].ι : (∂Δ[n] : SSet.{u}) ⟶ Δ[n])) ≅
       Arrow.mk (TopCat.diskBoundaryInclusion.{u} n) :=
-  (buildBoundaryIsoData n).1
+  (buildBoundaryIsoData n).val
 
 @[simp]
 lemma toTopBoundaryIsoDiskBoundary_right (n : ℕ) :
     Arrow.rightFunc.mapIso (toTopBoundaryIsoDiskBoundary.{u} n) = toTopStdSimplexIsoDisk.{u} n :=
-  (buildBoundaryIsoData n).2
+  (buildBoundaryIsoData n).property
 
 end CellTransport
 
@@ -1041,7 +1041,7 @@ theorem sf_ex_fin_subcx_of_isCompact (X : SSet.{u}) {K : Set |X|} (hK : IsCompac
       (K ∩ Topology.RelCWComplex.openCell (C := (Set.univ : Set (toTop.obj X))) a.1 a.2).Nonempty
   have hSfin : _root_.Finite S := hfin.to_subtype
   let cellSub (a : S) : X.Subcomplex :=
-    let k := cTop.toRelCWComplexCellEquiv a.1.1 a.1.2
+    let k := cTop.toRelCWComplexCellEquiv a.val.1 a.val.2
     Subcomplex.range (yonedaEquiv.symm k.simplex)
   let A : X.Subcomplex := ⨆ a : S, cellSub a
   have hAfin : SSet.Finite A := (SSet.finite_iSup_iff cellSub).2 fun a ↦ SSet.finite_range _

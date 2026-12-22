@@ -49,6 +49,11 @@ tensor operations with ordinary matrix algebra while preserving multi-index stru
   `PaperLib.Matrix.exists_isEinsteinInvertible_and_not_fin_two`,
   `PaperLib.Matrix.exists_einsteinMul_noncomm_fin_two`: concrete order-$(2, 1)$ and $(2, 2)$
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Anas El Hachimi, Khalide Jbilou, Mustapha Hached, Ahmed Ratnani, *Tensor Golub Kahan based on
+  Einstein product*, arXiv:2311.03109 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -75,16 +80,16 @@ variable {N M : ℕ} (I : Fin N → ℕ) (J : Fin M → ℕ)
 
 /-- Concatenation `Fin.append I J` of an `N`-mode dimension profile `I` and an `M`-mode dimension
 profile `J` into an `(N + M)`-mode profile. -/
-def concatDim : Fin (N + M) → ℕ := Fin.append I J
+abbrev concatDim : Fin (N + M) → ℕ := Fin.append I J
 
 /-- Definitional expansion of `Matrix.concatDim`. -/
 theorem concatDim_def : concatDim I J = Fin.append I J := by rfl
 
-@[simp, grind =] theorem concatDim_castAdd (k : Fin N) :
-    concatDim I J (Fin.castAdd M k) = I k := by simp [concatDim]
+@[grind =] theorem concatDim_castAdd (k : Fin N) :
+    concatDim I J (Fin.castAdd M k) = I k := Fin.append_left I J k
 
-@[simp, grind =] theorem concatDim_natAdd (k : Fin M) :
-    concatDim I J (Fin.natAdd N k) = J k := by simp [concatDim]
+@[grind =] theorem concatDim_natAdd (k : Fin M) :
+    concatDim I J (Fin.natAdd N k) = J k := Fin.append_right I J k
 
 /-- Canonical bijection splitting a concatenated multi-index `MultiIdx (concatDim I J)` into its
 left `N`-mode part `MultiIdx I` and right `M`-mode part `MultiIdx J`. -/
@@ -346,28 +351,28 @@ leading mode `k < min N M` has `(i k : ℕ) ≠ (j k : ℕ)`. -/
 def IsEinsteinDiag [Zero R] (D : EinsteinTensor I J R) : Prop :=
   ∀ (i : MultiIdx I) (j : MultiIdx J),
     (∃ k : Fin (min N M),
-      (i ⟨k.1, lt_of_lt_of_le k.2 (min_le_left N M)⟩ : ℕ) ≠
-        (j ⟨k.1, lt_of_lt_of_le k.2 (min_le_right N M)⟩ : ℕ)) → D i j = 0
+      (i ⟨k.val, lt_of_lt_of_le k.isLt (min_le_left N M)⟩ : ℕ) ≠
+        (j ⟨k.val, lt_of_lt_of_le k.isLt (min_le_right N M)⟩ : ℕ)) → D i j = 0
 
 /-- Definitional expansion of `Matrix.IsEinsteinDiag`. -/
 theorem isEinsteinDiag_def [Zero R] (D : EinsteinTensor I J R) :
     IsEinsteinDiag D ↔ ∀ (i : MultiIdx I) (j : MultiIdx J),
       (∃ k : Fin (min N M),
-        (i ⟨k.1, lt_of_lt_of_le k.2 (min_le_left N M)⟩ : ℕ) ≠
-          (j ⟨k.1, lt_of_lt_of_le k.2 (min_le_right N M)⟩ : ℕ)) → D i j = 0 := Iff.rfl
+        (i ⟨k.val, lt_of_lt_of_le k.isLt (min_le_left N M)⟩ : ℕ) ≠
+          (j ⟨k.val, lt_of_lt_of_le k.isLt (min_le_right N M)⟩ : ℕ)) → D i j = 0 := Iff.rfl
 
 @[grind =] theorem isEinsteinDiag_iff [Zero R] {D : EinsteinTensor I J R} :
     IsEinsteinDiag D ↔ ∀ (i : MultiIdx I) (j : MultiIdx J),
       (∃ k : Fin (min N M),
-        (i ⟨k.1, lt_of_lt_of_le k.2 (min_le_left N M)⟩ : ℕ) ≠
-          (j ⟨k.1, lt_of_lt_of_le k.2 (min_le_right N M)⟩ : ℕ)) → D i j = 0 := Iff.rfl
+        (i ⟨k.val, lt_of_lt_of_le k.isLt (min_le_left N M)⟩ : ℕ) ≠
+          (j ⟨k.val, lt_of_lt_of_le k.isLt (min_le_right N M)⟩ : ℕ)) → D i j = 0 := Iff.rfl
 
 theorem isEinsteinDiag_zero [Zero R] : IsEinsteinDiag (0 : EinsteinTensor I J R) := fun _ _ _ ↦ rfl
 
 /-- `Matrix.IsEinsteinDiag` is preserved by `Matrix.einsteinTranspose`. -/
 theorem IsEinsteinDiag.transpose [Zero R] {D : EinsteinTensor I J R} (hD : IsEinsteinDiag D) :
     IsEinsteinDiag (einsteinTranspose D) := fun j i ⟨k, hk⟩ ↦
-  hD i j ⟨⟨k.1, lt_of_lt_of_le k.2 (by rw [min_comm])⟩, Ne.symm hk⟩
+  hD i j ⟨⟨k.val, lt_of_lt_of_le k.isLt (by rw [min_comm])⟩, Ne.symm hk⟩
 
 /-- For a square tensor `D : EinsteinTensor I I R`, `Matrix.IsEinsteinDiag D` is equivalent to
 vanishing off the diagonal `i = j`. -/
@@ -376,10 +381,10 @@ theorem isEinsteinDiag_iff_eq_zero_of_ne [Zero R] {D : EinsteinTensor I I R} :
   constructor
   · intro hD i j hij
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hij
-    exact hD i j ⟨⟨k.1, by simp⟩, fun hval ↦ hk (Fin.ext hval)⟩
+    exact hD i j ⟨⟨k.val, by simp⟩, fun hval ↦ hk (Fin.ext hval)⟩
   · intro hD i j ⟨k, hk⟩
     exact hD i j fun heq ↦ hk
-      (congr_arg Fin.val (congr_fun heq ⟨k.1, lt_of_lt_of_le k.2 (min_le_left N N)⟩))
+      (congr_arg Fin.val (congr_fun heq ⟨k.val, lt_of_lt_of_le k.isLt (min_le_left N N)⟩))
 
 /-- The square Einstein identity tensor `I_N : EinsteinTensor I I R`, defined as `1`. -/
 def einsteinOne [Zero R] [One R] (I : Fin N → ℕ) : EinsteinTensor I I R := 1
@@ -706,23 +711,24 @@ the original complementary multi-indices on `{j : Fin d // j ≠ k}`. -/
 def modeRestUpdateEquiv :
     ((j : {j : Fin d // j ≠ k}) → Fin (Function.update n k m j)) ≃
       ((j : {j : Fin d // j ≠ k}) → Fin (n j)) where
-  toFun r j := Fin.cast (Function.update_of_ne j.2 m n) (r j)
-  invFun r j := Fin.cast (Function.update_of_ne j.2 m n).symm (r j)
+  toFun r j := Fin.cast (Function.update_of_ne j.property m n) (r j)
+  invFun r j := Fin.cast (Function.update_of_ne j.property m n).symm (r j)
   left_inv r := by funext j; simp
   right_inv r := by funext j; simp
 
 /-- Definitional expansion of `Matrix.modeRestUpdateEquiv`. -/
 theorem modeRestUpdateEquiv_def
     (r : (j : {j : Fin d // j ≠ k}) → Fin (Function.update n k m j)) (j : {j : Fin d // j ≠ k}) :
-    modeRestUpdateEquiv n k m r j = Fin.cast (Function.update_of_ne j.2 m n) (r j) := by rfl
+    modeRestUpdateEquiv n k m r j = Fin.cast (Function.update_of_ne j.property m n) (r j) := by rfl
 
 @[simp, grind =] theorem modeRestUpdateEquiv_apply
     (r : (j : {j : Fin d // j ≠ k}) → Fin (Function.update n k m j)) (j : {j : Fin d // j ≠ k}) :
-    modeRestUpdateEquiv n k m r j = Fin.cast (Function.update_of_ne j.2 m n) (r j) := by rfl
+    modeRestUpdateEquiv n k m r j = Fin.cast (Function.update_of_ne j.property m n) (r j) := by rfl
 
 @[simp, grind =] theorem modeRestUpdateEquiv_symm_apply
     (r : (j : {j : Fin d // j ≠ k}) → Fin (n j)) (j : {j : Fin d // j ≠ k}) :
-    (modeRestUpdateEquiv n k m).symm r j = Fin.cast (Function.update_of_ne j.2 m n).symm (r j) :=
+    (modeRestUpdateEquiv n k m).symm r j =
+        Fin.cast (Function.update_of_ne j.property m n).symm (r j) :=
   by rfl
 
 /-- **Mode-`k` matricization of `Matrix.modeProd`**: reindexing the rows and columns of
@@ -772,7 +778,7 @@ theorem eq_modeProd_iff_modeUnfold {R : Type*} [CommSemiring R] {N J : ℕ} {I :
     rw [← modeUnfold_modeProd k B A] at h
     ext idx
     have hEntry := congr_fun (congr_fun h (Fin.cast (Function.update_self k J I) (idx k)))
-      (modeRestUpdateEquiv I k J (fun j ↦ idx j.1))
+      (modeRestUpdateEquiv I k J (fun j ↦ idx j.val))
     simp only [submatrix_apply, modeUnfold_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
       Equiv.symm_apply_apply] at hEntry
     simpa only [if_eq_rec_fin_eq k idx] using hEntry
@@ -1197,10 +1203,10 @@ theorem exists_isEinsteinDiag_and_not_fin_two :
   let D₂ : EinsteinTensor ![2, 2] ![2] ℝ := Matrix.of fun _ _ ↦ 1
   refine ⟨D₁, D₂, ?_, ?_, ?_⟩
   · intro i j ⟨k, hk⟩
-    have hk0 : k.1 = 0 := by have := k.2; omega
+    have hk0 : k.val = 0 := by have := k.isLt; omega
     have hne : (i 0 : ℕ) ≠ (j 0 : ℕ) := by
-      have hi : (⟨k.1, lt_of_lt_of_le k.2 (min_le_left 2 1)⟩ : Fin 2) = 0 := Fin.ext hk0
-      have hj : (⟨k.1, lt_of_lt_of_le k.2 (min_le_right 2 1)⟩ : Fin 1) = 0 := Fin.ext hk0
+      have hi : (⟨k.val, lt_of_lt_of_le k.isLt (min_le_left 2 1)⟩ : Fin 2) = 0 := Fin.ext hk0
+      have hj : (⟨k.val, lt_of_lt_of_le k.isLt (min_le_right 2 1)⟩ : Fin 1) = 0 := Fin.ext hk0
       rwa [hi, hj] at hk
     simp [D₁, hne]
   · intro h0

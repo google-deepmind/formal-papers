@@ -63,6 +63,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * A. Schrijver, *Vertex-critical subgraphs of Kneser graphs*, Nieuw Arch. Wisk. (3) **26** (1978),
   454–461.
 * J. Matoušek, *Using the Borsuk–Ulam Theorem*, Springer, 2008, `doi:10.1007/978-3-540-76649-0`.
+* Hamid Reza Daneshpajouh, *A counterexample to a conjecture on the chromatic number of r-stable
+  Kneser hypergraphs*, arXiv:2203.03019 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -160,17 +162,17 @@ theorem lovasz_chromaticNumber_completeUniform {n k : ℕ} (hk : 1 ≤ k) (hn : 
 private noncomputable def cyclicallyStableVertexEquiv (n k : ℕ) :
     Finset.cyclicallyStableFinsets n k ≃
       V(((completeUniform (Fin n) k).sStableSub 2).kneserHypergraph 2) where
-  toFun A := ⟨(A.1 : Set (Fin n)), mem_sStableSub_edgeSet_iff.mpr
-    ⟨⟨A.1.finite_toSet, by
+  toFun A := ⟨(A.val : Set (Fin n)), mem_sStableSub_edgeSet_iff.mpr
+    ⟨⟨A.val.finite_toSet, by
         rw [Set.ncard_coe_finset]
-        exact (Finset.mem_cyclicallyStableFinsets.mp A.2).1⟩,
+        exact (Finset.mem_cyclicallyStableFinsets.mp A.property).1⟩,
       Finset.coe_isSStable.mpr
-        ((Finset.isSStable_two_iff_isCyclicallyStable A.1).mpr
-          (Finset.mem_cyclicallyStableFinsets.mp A.2).2)⟩⟩
+        ((Finset.isSStable_two_iff_isCyclicallyStable A.val).mpr
+          (Finset.mem_cyclicallyStableFinsets.mp A.property).2)⟩⟩
   invFun e :=
-    let he := mem_sStableSub_edgeSet_iff.mp e.2
+    let he := mem_sStableSub_edgeSet_iff.mp e.property
     ⟨he.1.1.toFinset, Finset.mem_cyclicallyStableFinsets.mpr
-      ⟨by rw [← Set.ncard_eq_toFinset_card e.1 he.1.1, he.1.2],
+      ⟨by rw [← Set.ncard_eq_toFinset_card e.val he.1.1, he.1.2],
         (Finset.isSStable_two_iff_isCyclicallyStable _).mp
           (Finset.coe_isSStable.mp (by simpa using he.2))⟩⟩
   left_inv A := Subtype.ext (Finset.coe_injective (by simp))
@@ -193,7 +195,7 @@ private lemma colorable_sStableSub_two_iff_schrijverGraph (n k m : ℕ) :
     have hFE : F ∈ E(((completeUniform (Fin n) k).sStableSub 2).kneserHypergraph 2) := by
       refine mem_kneserHypergraph_edgeSet_iff.mpr ⟨?_, Set.toFinite F, Set.ncard_pair hne_set, ?_⟩
       · rintro _ (rfl | rfl)
-        exacts [(eqv A).2, (eqv B).2]
+        exacts [(eqv A).property, (eqv B).property]
       · rintro _ (rfl | rfl) _ (rfl | rfl) hne
         exacts [(hne rfl).elim, hdisj_set, hdisj_set.symm, (hne rfl).elim]
     obtain ⟨u, huF, v, hvF, hne_col⟩ := hc F hFE
@@ -223,9 +225,9 @@ private lemma colorable_sStableSub_two_iff_schrijverGraph (n k m : ℕ) :
       refine (SimpleGraph.schrijverGraph_adj n k _ _).mpr ⟨?_, ?_⟩
       · exact fun hEq ↦ hne12 (congrArg Subtype.val (eqv.symm.injective hEq))
       · refine Finset.disjoint_coe.mp ?_
-        have h1 : (((eqv.symm u₁).1 : Finset (Fin n)) : Set (Fin n)) = e₁ :=
+        have h1 : (((eqv.symm u₁).val : Finset (Fin n)) : Set (Fin n)) = e₁ :=
           congrArg Subtype.val (eqv.apply_symm_apply u₁)
-        have h2 : (((eqv.symm u₂).1 : Finset (Fin n)) : Set (Fin n)) = e₂ :=
+        have h2 : (((eqv.symm u₂).val : Finset (Fin n)) : Set (Fin n)) = e₂ :=
           congrArg Subtype.val (eqv.apply_symm_apply u₂)
         rw [h1, h2]
         exact hdisj12
@@ -388,16 +390,16 @@ private lemma orderEmb_add_mul_le {m n s : ℕ} (f : Fin m ↪o Fin n)
 
 private lemma ncard_modResidueClass {r k : ℕ} (hr : 1 ≤ r) (a : Fin r) :
     {x : Fin (r * k) | x.val % r = a.val}.ncard = k := by
-  let φ : Fin k → Fin (r * k) := fun q ↦ ⟨a.val + r * q.val, by nlinarith [a.2, q.2]⟩
+  let φ : Fin k → Fin (r * k) := fun q ↦ ⟨a.val + r * q.val, by nlinarith [a.isLt, q.isLt]⟩
   have hφ_inj : Function.Injective φ := fun q₁ q₂ hEq ↦ by
     have hval : a.val + r * q₁.val = a.val + r * q₂.val := congrArg Fin.val hEq
     exact Fin.ext (Nat.eq_of_mul_eq_mul_left hr (Nat.add_left_cancel hval))
   have hrange : Set.range φ = {x : Fin (r * k) | x.val % r = a.val} := by
     ext x; simp only [Set.mem_range, Set.mem_ofPred_eq]
-    refine ⟨?_, fun hmod ↦ ⟨⟨x.val / r, Nat.div_lt_of_lt_mul x.2⟩, Fin.ext ?_⟩⟩
+    refine ⟨?_, fun hmod ↦ ⟨⟨x.val / r, Nat.div_lt_of_lt_mul x.isLt⟩, Fin.ext ?_⟩⟩
     · rintro ⟨q, rfl⟩
       change (a.val + r * q.val) % r = a.val
-      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt a.2]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt a.isLt]
     · change a.val + r * (x.val / r) = x.val
       rw [← hmod, Nat.mod_add_div]
   rw [← hrange, Set.ncard_range_of_injective hφ_inj, Nat.card_fin]
@@ -421,7 +423,7 @@ private lemma isSStable_modResidueClass {r k : ℕ} (a : Fin r) :
   set qv := v.val / r
   have h1 : a.val + r * qu = u.val := hu ▸ Nat.mod_add_div u.val r
   have h2 : a.val + r * qv = v.val := hv ▸ Nat.mod_add_div v.val r
-  have hqv_lt : qv < k := Nat.div_lt_of_lt_mul v.2
+  have hqv_lt : qv < k := Nat.div_lt_of_lt_mul v.isLt
   have hq_lt : qu < qv := by
     by_contra hge
     have := Nat.mul_le_mul_left r (by omega : qv ≤ qu)
@@ -448,11 +450,11 @@ theorem mem_sStableSub_completeUniform_mul_iff {r k : ℕ} (hr : 1 ≤ r) (hk : 
   rcases eq_or_lt_of_le hk with rfl | hk2
   · -- Step 1: When `k = 1`, `e = {x₀}` reduces to the residue class `x₀.val` modulo `r`.
     obtain ⟨x₀, rfl⟩ := Set.ncard_eq_one.mp hcard
-    have hx₀ : x₀.val < r := by simpa using x₀.2
+    have hx₀ : x₀.val < r := by simpa using x₀.isLt
     refine ⟨⟨x₀.val, hx₀⟩, ?_⟩
     ext x
     simp only [Set.mem_singleton_iff, Set.mem_ofPred_eq, Fin.ext_iff]
-    rw [Nat.mod_eq_of_lt (by simpa using x.2)]
+    rw [Nat.mod_eq_of_lt (by simpa using x.isLt)]
   · -- Step 2: For `2 ≤ k`, consecutive `r`-gaps and endpoint wraparound force step size `r`.
     set A := hefin.toFinset
     have hA_card : A.card = k := by rw [← Set.ncard_eq_toFinset_card e hefin, hcard]
@@ -490,7 +492,7 @@ theorem mem_sStableSub_completeUniform_mul_iff {r k : ℕ} (hr : 1 ≤ r) (hk : 
     have hf0_lt : (f ⟨0, by omega⟩).val < r := by
       have hk_last : (f ⟨k - 1, by omega⟩).val = (f ⟨0, by omega⟩).val + r * (k - 1) := by
         simpa using hval_eq ⟨k - 1, by omega⟩
-      have : (f ⟨k - 1, by omega⟩).val < r * k := (f ⟨k - 1, by omega⟩).2
+      have : (f ⟨k - 1, by omega⟩).val < r * k := (f ⟨k - 1, by omega⟩).isLt
       omega
     let a : Fin r := ⟨(f ⟨0, by omega⟩).val, hf0_lt⟩
     refine ⟨a, Set.eq_of_subset_of_ncard_le (fun x hx ↦ ?_) ?_ (Set.toFinite _)⟩
@@ -508,10 +510,10 @@ theorem chromaticNumber_sStableSub_completeUniform_mul {r k : ℕ} (hr : 2 ≤ r
     (((completeUniform (Fin (r * k)) k).sStableSub r).kneserHypergraph r).chromaticNumber = 2 := by
   let R : Fin r → Set (Fin (r * k)) := fun a ↦ {x : Fin (r * k) | x.val % r = a.val}
   have hR_inj : Function.Injective R := fun a b hEq ↦ by
-    have ha_mem : (⟨a.val, by nlinarith [a.2]⟩ : Fin (r * k)) ∈ R a := Nat.mod_eq_of_lt a.2
-    have hb_mem : (⟨a.val, by nlinarith [a.2]⟩ : Fin (r * k)) ∈ R b := hEq ▸ ha_mem
+    have ha_mem : (⟨a.val, by nlinarith [a.isLt]⟩ : Fin (r * k)) ∈ R a := Nat.mod_eq_of_lt a.isLt
+    have hb_mem : (⟨a.val, by nlinarith [a.isLt]⟩ : Fin (r * k)) ∈ R b := hEq ▸ ha_mem
     change a.val % r = b.val at hb_mem
-    exact Fin.ext ((Nat.mod_eq_of_lt a.2).symm.trans hb_mem)
+    exact Fin.ext ((Nat.mod_eq_of_lt a.isLt).symm.trans hb_mem)
   -- Step 1: Identify `E(H)` with the `r` pairwise disjoint residue classes `R a`.
   set H := (completeUniform (Fin (r * k)) k).sStableSub r
   have hrange : Set.range R = E(H) := by
@@ -534,7 +536,7 @@ theorem chromaticNumber_sStableSub_completeUniform_mul {r k : ℕ} (hr : 2 ≤ r
     fun h1 ↦ (colorable_one_iff.mp h1 ▸ hE_edge).elim
   have hcol2 : (H.kneserHypergraph r).Colorable 2 := by
     classical
-    refine ⟨fun u ↦ if u.1 = R ⟨0, by omega⟩ then 0 else 1, fun F hF ↦ ?_⟩
+    refine ⟨fun u ↦ if u.val = R ⟨0, by omega⟩ then 0 else 1, fun F hF ↦ ?_⟩
     obtain ⟨hF_sub, _, hF_card, _⟩ := mem_kneserHypergraph_edgeSet_iff.mp hF
     have hF_eq : F = E(H) := Set.eq_of_subset_of_ncard_le hF_sub (by omega) (Set.toFinite E(H))
     subst hF_eq

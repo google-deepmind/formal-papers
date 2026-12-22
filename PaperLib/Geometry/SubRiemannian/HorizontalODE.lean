@@ -50,6 +50,12 @@ arbitrary stratified Carnot groups (`CarnotGroup`), under standard Lean axioms:
 - `CarnotGroup.ae_hasCurvePansuDerivWithinAt_of_horizontal_ode`
 - `CarnotGroup.leftTransDiff_congr_of_lt_natWeight`
 - `CarnotGroup.exists_curve_of_continuous_control`
+
+## References
+
+* Gareth Speight, Scott Zimmerman, *Directional Pliability, Whitney Extension, and Lusin
+  Approximation for Curves in Carnot Groups*, arXiv:2505.14678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -849,7 +855,7 @@ theorem hasCurvePansuDerivWithinAt_of_lebesgue_point
             (hdiff_cont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici)
             (fun _ hx ↦ hx.1)
         obtain ⟨θ₀, hθ₀_S, hθ₀_min⟩ := hS_comp.exists_isMinOn
-          (Set.nonempty_iff_ne_empty.mpr hne) continuousOn_id
+          (Set.ne_empty_iff_nonempty.mp hne) continuousOn_id
         have hθ₀_pos : 0 < θ₀ := by
           by_contra hle
           have h0 : θ₀ = 0 := le_antisymm (not_lt.mp hle) hθ₀_S.1.1

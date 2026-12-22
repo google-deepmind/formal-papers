@@ -10,7 +10,10 @@ public import TauCeti.Geometry.Manifold.RegularValue
 
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Sard.Basic
@@ -30,6 +33,11 @@ boundary limits.
   domain `Ω = {c < ψ}` between `closedBall y R` and `ball y (2 * R)`.
 * `PaperLib.ProbabilityTheory.exists_grigoryanResolventChain`: iterated smooth Dirichlet resolvent
   chain `w_j` on `Ω` satisfying `0 ≤ w_{j + 1} ≤ w_j ≤ 1` and vanishing continuously at `∂Ω`.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -515,7 +523,7 @@ private lemma weak_comparison_resolvent {Ω : Opens M} (hcl_comp : IsCompact (cl
       filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left hae_all,
         ae_restrict_mem hU_bad_open.measurableSet] with y hy hyU
       exact not_lt_of_ge hy (sub_pos.mp hyU.2)
-    rw [ae_iff] at this
+    rw [MeasureTheory.ae_iff] at this
     rwa [show ({y : M | ¬False} : Set M) = univ from by ext y; simp,
       Measure.restrict_apply_univ] at this
   exact (hU_bad_open.measure_pos _ ⟨x, hxΩ, sub_pos.mpr hlt⟩).ne' hzero_bad

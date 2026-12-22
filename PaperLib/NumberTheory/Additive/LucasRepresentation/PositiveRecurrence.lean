@@ -38,6 +38,12 @@ monotonicity, linear lower growth bounds, and interval bounds.
   `PaperLib.LinearRecurrence.IsPLRSRep.evalSeq_lt`,
   `PaperLib.LinearRecurrence.IsPLRSRep.length_eq_of_evalSeq_eq`:
   two-sided interval bounds `[H m, H (m + 1))` and equal-length consequence for equal evaluations.
+
+## References
+
+* Thomas C. Martinez, Steven J. Miller, Clayton Mizgerd, Chenyang Sun, *Generalizing
+  Zeckendorf's Theorem to Homogeneous Linear Recurrences, I*, arXiv:2001.08455 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,18 +80,18 @@ theorem paperCoeff_eq_coeffs {E : LinearRecurrence ℕ} {k : ℕ} (hk1 : 1 ≤ k
 
 /-- Recovery of `E.coeffs i` from `paperCoeff E`. -/
 theorem coeffs_eq_paperCoeff (E : LinearRecurrence ℕ) (i : Fin E.order) :
-    E.coeffs i = paperCoeff E (E.order - i.1) := by
-  have hi : i.1 < E.order := i.isLt
+    E.coeffs i = paperCoeff E (E.order - i.val) := by
+  have hi : i.val < E.order := i.isLt
   rw [paperCoeff_eq_coeffs (by omega) (by omega)]
   refine congrArg E.coeffs (Fin.ext ?_); dsimp; omega
 
 /-- Construct a `LinearRecurrence ℕ` of order `L` from 1-indexed backward-lag coefficients
 `c : ℕ → ℕ`. -/
-def ofPaperCoeffs (L : ℕ) (c : ℕ → ℕ) : LinearRecurrence ℕ := ⟨L, fun i ↦ c (L - i.1)⟩
+def ofPaperCoeffs (L : ℕ) (c : ℕ → ℕ) : LinearRecurrence ℕ := ⟨L, fun i ↦ c (L - i.val)⟩
 
 /-- Definitional equation for `PaperLib.LinearRecurrence.ofPaperCoeffs`. -/
 theorem ofPaperCoeffs_def (L : ℕ) (c : ℕ → ℕ) :
-    ofPaperCoeffs L c = ⟨L, fun i ↦ c (L - i.1)⟩ := by rfl
+    ofPaperCoeffs L c = ⟨L, fun i ↦ c (L - i.val)⟩ := by rfl
 
 /-- The order of `ofPaperCoeffs L c` is `L`. -/
 @[simp, grind =]
@@ -126,10 +132,10 @@ theorem isPLRR_ofPaperCoeffs {L : ℕ} {c : ℕ → ℕ} (hL : 0 < L) (hc1 : 0 <
   · simpa [show 1 ≤ L by omega] using hcL
 
 private theorem sum_coeffs_eq_sum_paperCoeff (E : LinearRecurrence ℕ) (f : ℕ → ℕ) :
-    ∑ i : Fin E.order, E.coeffs i * f (i.1 + 1) =
+    ∑ i : Fin E.order, E.coeffs i * f (i.val + 1) =
       ∑ k ∈ Finset.Icc 1 E.order, paperCoeff E k * f (E.order + 1 - k) := by
   have h : (∑ k ∈ Finset.Icc 1 E.order, paperCoeff E k * f (E.order + 1 - k)) =
-      ∑ i : Fin E.order, E.coeffs i * f (i.1 + 1) := by
+      ∑ i : Fin E.order, E.coeffs i * f (i.val + 1) := by
     refine Finset.sum_bij (fun k hk ↦ ⟨E.order - k, by rw [Finset.mem_Icc] at hk; omega⟩)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
     · intro k₁ hk₁ k₂ hk₂ h
@@ -137,7 +143,7 @@ private theorem sum_coeffs_eq_sum_paperCoeff (E : LinearRecurrence ℕ) (f : ℕ
       have hv := congrArg Fin.val h; dsimp at hv; omega
     · intro i _
       have hi := i.isLt
-      exact ⟨E.order - i.1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by ext; dsimp; omega⟩
+      exact ⟨E.order - i.val, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by ext; dsimp; omega⟩
     · intro k hk
       rw [Finset.mem_Icc] at hk
       rw [paperCoeff_eq_coeffs hk.1 hk.2]; congr 2; dsimp; omega
@@ -152,11 +158,11 @@ theorem isSolution_iff_sum_paperCoeff (E : LinearRecurrence ℕ) (H : ℕ → �
   rw [IsSolution]
   refine forall_congr' fun n ↦ ?_
   have hsum := sum_coeffs_eq_sum_paperCoeff E (fun m ↦ H (n + m))
-  have hsum' : ∑ i : Fin E.order, E.coeffs i * H (n + i.1 + 1) =
+  have hsum' : ∑ i : Fin E.order, E.coeffs i * H (n + i.val + 1) =
       ∑ k ∈ Finset.Icc 1 E.order, paperCoeff E k * H (n + E.order + 1 - k) := by
     calc
-      ∑ i : Fin E.order, E.coeffs i * H (n + i.1 + 1)
-        = ∑ i : Fin E.order, E.coeffs i * H (n + (i.1 + 1)) :=
+      ∑ i : Fin E.order, E.coeffs i * H (n + i.val + 1)
+        = ∑ i : Fin E.order, E.coeffs i * H (n + (i.val + 1)) :=
           Finset.sum_congr rfl fun i _ ↦ by rw [Nat.add_assoc]
       _ = ∑ k ∈ Finset.Icc 1 E.order, paperCoeff E k * H (n + (E.order + 1 - k)) := hsum
       _ = ∑ k ∈ Finset.Icc 1 E.order, paperCoeff E k * H (n + E.order + 1 - k) :=
@@ -207,7 +213,7 @@ theorem evalSeq_append (seq : ℕ → ℕ) (a b : List ℕ) :
 
 /-- Indexed `Fin` sum formula for `evalSeq`. -/
 theorem evalSeq_eq_sum_fin (seq : ℕ → ℕ) (a : List ℕ) :
-    evalSeq seq a = ∑ i : Fin a.length, a[i] * seq (a.length - i.1) := by
+    evalSeq seq a = ∑ i : Fin a.length, a[i] * seq (a.length - i.val) := by
   induction a with | nil => simp | cons x xs ih => simp [evalSeq_cons, ih, Fin.sum_univ_succ]
 
 /-- Congruence for `evalSeq` when two sequences agree on all indices `≥ 1`. -/
@@ -254,13 +260,13 @@ def plrsSeq (E : LinearRecurrence ℕ) : ℕ → ℕ
   | n + 2 =>
     if n + 2 ≤ E.order then
       (∑ i ∈ (Finset.Ico 1 (n + 2)).attach,
-        paperCoeff E i.1 * plrsSeq E (n + 2 - i.1)) + 1
+        paperCoeff E i.val * plrsSeq E (n + 2 - i.val)) + 1
     else
       ∑ i ∈ (Finset.Icc 1 E.order).attach,
-        paperCoeff E i.1 * plrsSeq E (n + 2 - i.1)
+        paperCoeff E i.val * plrsSeq E (n + 2 - i.val)
 decreasing_by
-  · have := (Finset.mem_Ico.mp i.2).1; omega
-  · have := (Finset.mem_Icc.mp i.2).1; omega
+  · have := (Finset.mem_Ico.mp i.property).1; omega
+  · have := (Finset.mem_Icc.mp i.property).1; omega
 
 /-- `plrsSeq E 0 = 0`. -/
 @[simp, grind =]

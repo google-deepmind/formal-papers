@@ -42,6 +42,12 @@ algebras over a field `K`:
   222–230 (`def:comm-duplicate`, `thm:comm-duplicate-alg`, `thm:comm-duplicate-baric`).
 - A. Wörz-Busekros, *Algebras in Genetics*, Lecture Notes in Biomathematics 36, Springer, 1980,
   Chapter 2.
+
+## References
+
+* Yolanda Cabrera Casado, Manuel Ladra, Andrés Pérez-Rodríguez, *Gonosomal algebras and
+  operators associated to genetic systems with a single male genotype*, arXiv:2502.06299 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

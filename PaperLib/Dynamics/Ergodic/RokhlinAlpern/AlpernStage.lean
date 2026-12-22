@@ -60,6 +60,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Clarendon Press, Oxford, 1990.
 - C. Silva, *Invitation to Ergodic Theory*, American Mathematical Society, Providence, RI, 2008,
   `doi:10.1090/stml/042`.
+* Valery V. Ryzhikov, *Slow convergences of ergodic averages*, arXiv:2211.06599 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -231,14 +233,14 @@ lemma exists_unique_block_of_lt_prefixHeight (h : ℕ → ℕ)
 /-- Total column height `prefixHeight h (fun t ↦ (σ t).1) q` expressed by grouping occurrences
 of each block label `j < m`. -/
 lemma prefixHeight_eq_sum_filter {h : ℕ → ℕ} {m q : ℕ} (σ : Fin q → Fin m) :
-    prefixHeight h (fun t ↦ (σ t).1) q =
-      ∑ j ∈ Finset.range m, ((Finset.univ.filter fun t : Fin q ↦ (σ t).1 = j).card * h j) := by
-  let f : ℕ → ℕ := fun r ↦ if hr : r < q then h (σ ⟨r, hr⟩).1 else 0
-  have h1 : prefixHeight h (fun t ↦ (σ t).1) q = ∑ t : Fin q, h (σ t).1 := by
+    prefixHeight h (fun t ↦ (σ t).val) q =
+      ∑ j ∈ Finset.range m, ((Finset.univ.filter fun t : Fin q ↦ (σ t).val = j).card * h j) := by
+  let f : ℕ → ℕ := fun r ↦ if hr : r < q then h (σ ⟨r, hr⟩).val else 0
+  have h1 : prefixHeight h (fun t ↦ (σ t).val) q = ∑ t : Fin q, h (σ t).val := by
     rw [prefixHeight_def, ← Fin.sum_univ_eq_sum_range f q]
-    exact Finset.sum_congr rfl fun t _ ↦ by simp [f, t.2]
+    exact Finset.sum_congr rfl fun t _ ↦ by simp [f, t.isLt]
   have hpart : (Finset.univ : Finset (Fin q)) =
-      (Finset.range m).biUnion fun j ↦ Finset.univ.filter fun t : Fin q ↦ (σ t).1 = j := by
+      (Finset.range m).biUnion fun j ↦ Finset.univ.filter fun t : Fin q ↦ (σ t).val = j := by
     ext t
     simp
   conv_lhs => rw [h1, hpart]
@@ -271,21 +273,21 @@ structure AlpernColumnDecomp {X : Type*} [MeasurableSpace X] (T : X ≃ᵐ X) (�
   Aamb_ge_Q : ∀ {u}, (Aamb u).Nonempty → Q ≤ u.1
   /-- The start of the `t`-th block of column `u` lies inside `cur.B (u.2 t).1`. -/
   col_cell_sub : ∀ u (t : Fin u.1),
-    (T : X → X)^[prefixHeight h (fun r ↦ (u.2 r).1) t.1] '' Aamb u ⊆ cur.B (u.2 t).1
+    (T : X → X)^[prefixHeight h (fun r ↦ (u.2 r).val) t.val] '' Aamb u ⊆ cur.B (u.2 t).val
   /-- All column cells `T^[r] '' Aamb u` (`0 ≤ r < Hcol u`) are pairwise disjoint. -/
   col_disj : ∀ u₁ u₂,
-    ∀ r₁ < prefixHeight h (fun r ↦ (u₁.2 r).1) u₁.1,
-    ∀ r₂ < prefixHeight h (fun r ↦ (u₂.2 r).1) u₂.1,
+    ∀ r₁ < prefixHeight h (fun r ↦ (u₁.2 r).val) u₁.1,
+    ∀ r₂ < prefixHeight h (fun r ↦ (u₂.2 r).val) u₂.1,
     (u₁ ≠ u₂ ∨ r₁ ≠ r₂) →
     Disjoint ((T : X → X)^[r₁] '' Aamb u₁) ((T : X → X)^[r₂] '' Aamb u₂)
   /-- Decomposing each base `cur.B j` (`j < m`) across block occurrences in columns `u`. -/
   curB_eq_tsum : ∀ j < m, μ (cur.B j) =
     ∑' u : Σ q : ℕ, Fin q → Fin m,
-      ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) * μ (Aamb u)
+      ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) * μ (Aamb u)
   /-- Total measure identity `∑' u, Hcol u * μ (Aamb u) = μ Set.univ`. -/
   tsum_Hcol :
     ∑' u : Σ q : ℕ, Fin q → Fin m,
-      (prefixHeight h (fun r ↦ (u.2 r).1) u.1 : ℝ≥0∞) * μ (Aamb u) = μ Set.univ
+      (prefixHeight h (fun r ↦ (u.2 r).val) u.1 : ℝ≥0∞) * μ (Aamb u) = μ Set.univ
   /-- Total measure of all ambient cylinder bases is at most `μ Set.univ / Q`. -/
   tsum_Aamb_le :
     ∑' u : Σ q : ℕ, Fin q → Fin m, μ (Aamb u) ≤ μ Set.univ / (Q : ℝ≥0∞)
@@ -339,41 +341,43 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     intro x j hx hjm hxj
     obtain ⟨_, _, huniq⟩ := hidx_uniq x hx
     exact (huniq (idx x) (hidx_spec x hx)).trans (huniq j ⟨hjm, hxj⟩).symm
-  have hS_step : ∀ x : D₀, (S x).1 = (T : X → X)^[h (idx x.1)] x.1 := by
+  have hS_step : ∀ x : D₀, (S x).val = (T : X → X)^[h (idx x.val)] x.val := by
     intro x
-    obtain ⟨hjm, hxj⟩ := hidx_spec x.1 x.2
+    obtain ⟨hjm, hxj⟩ := hidx_spec x.val x.property
     obtain ⟨hn1, _, hnD, hnmin⟩ := hSspec x
-    set n := (firstReturnTime T D x.1).toNat
-    have hn_eq : n = h (idx x.1) := by
-      rcases lt_trichotomy n (h (idx x.1)) with hlt | heq | hgt
+    set n := (firstReturnTime T D x.val).toNat
+    have hn_eq : n = h (idx x.val) := by
+      rcases lt_trichotomy n (h (idx x.val)) with hlt | heq | hgt
       · exfalso
-        have hxS_D : (S x).1 ∈ D := hD₀_sub (S x).2
+        have hxS_D : (S x).val ∈ D := hD₀_sub (S x).property
         rw [hnD] at hxS_D
         rcases mem_iUnion₂.mp hxS_D with ⟨j', hj', hmem'⟩
         rw [Finset.mem_range] at hj'
-        exact Set.disjoint_left.mp (cur.disj (idx x.1) hjm j' hj' n hlt 0 (hh j')
-          (Or.inr (by omega))) ⟨x.1, hxj, rfl⟩ (by simpa using hmem')
+        exact Set.disjoint_left.mp (cur.disj (idx x.val) hjm j' hj' n hlt 0 (hh j')
+          (Or.inr (by omega))) ⟨x.val, hxj, rfl⟩ (by simpa using hmem')
       · exact heq
       · exfalso
-        have hnot_in : (T : X → X)^[h (idx x.1)] x.1 ∉ D := hnmin (h (idx x.1)) (hh (idx x.1)) hgt
-        have hnot_sat : (T : X → X)^[h (idx x.1)] x.1 ∉ orbitSaturation T Nextra := by
+        have hnot_in : (T : X → X)^[h (idx x.val)] x.val ∉ D :=
+            hnmin (h (idx x.val)) (hh (idx x.val)) hgt
+        have hnot_sat : (T : X → X)^[h (idx x.val)] x.val ∉ orbitSaturation T Nextra := by
           rw [mem_orbitSaturation_iff]
           rintro (⟨k, hk⟩ | ⟨k, hk⟩)
           · rw [← iterate_add_apply] at hk
-            exact Set.disjoint_left.mp hD₀_disj x.2
-              (mem_orbitSaturation_iff.mpr (Or.inl ⟨k + h (idx x.1), hk⟩))
-          · exact Set.disjoint_left.mp hD₀_disj x.2 (mem_orbitSaturation_iff.mpr <| by
-              rcases le_or_gt k (h (idx x.1)) with hle | hgt'
-              · refine Or.inl ⟨h (idx x.1) - k, ?_⟩
-                have hsub : h (idx x.1) = k + (h (idx x.1) - k) := (Nat.add_sub_cancel' hle).symm
+            exact Set.disjoint_left.mp hD₀_disj x.property
+              (mem_orbitSaturation_iff.mpr (Or.inl ⟨k + h (idx x.val), hk⟩))
+          · exact Set.disjoint_left.mp hD₀_disj x.property (mem_orbitSaturation_iff.mpr <| by
+              rcases le_or_gt k (h (idx x.val)) with hle | hgt'
+              · refine Or.inl ⟨h (idx x.val) - k, ?_⟩
+                have hsub : h (idx x.val) = k + (h (idx x.val) - k) :=
+                    (Nat.add_sub_cancel' hle).symm
                 conv_rhs at hk => rw [hsub, iterate_add_apply, measurableEquiv_symm_iterate_apply]
                 exact hk
-              · refine Or.inr ⟨k - h (idx x.1), ?_⟩
-                have hsub : k = (k - h (idx x.1)) + h (idx x.1) :=
+              · refine Or.inr ⟨k - h (idx x.val), ?_⟩
+                have hsub : k = (k - h (idx x.val)) + h (idx x.val) :=
                   (Nat.sub_add_cancel hgt'.le).symm
                 rw [hsub, iterate_add_apply, measurableEquiv_symm_iterate_apply] at hk
                 exact hk)
-        have hin_cov : (T : X → X)^[h (idx x.1)] x.1 ∈
+        have hin_cov : (T : X → X)^[h (idx x.val)] x.val ∈
             ⋃ j' ∈ Finset.range m, ⋃ k' ∈ Finset.range (h j'), (T : X → X)^[k'] '' cur.B j' := by
           by_contra hnot
           exact hnot_sat (subset_orbitSaturation T Nextra ⟨Set.mem_univ _, hnot⟩)
@@ -382,27 +386,28 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
         rw [Finset.mem_range] at hj' hk'
         rcases Nat.eq_zero_or_pos k' with rfl | hk'_pos
         · exact hnot_in (mem_iUnion₂.mpr ⟨j', Finset.mem_range.mpr hj', by simpa using hy_eq ▸ hy'⟩)
-        · have hh1 := hh (idx x.1)
-          have hprev : (T : X → X)^[h (idx x.1) - 1] x.1 = (T : X → X)^[k' - 1] y' := by
+        · have hh1 := hh (idx x.val)
+          have hprev : (T : X → X)^[h (idx x.val) - 1] x.val = (T : X → X)^[k' - 1] y' := by
             apply T.injective
-            have h1 : (T : X → X)^[h (idx x.1)] x.1 = T ((T : X → X)^[h (idx x.1) - 1] x.1) := by
+            have h1 : (T : X → X)^[h (idx x.val)] x.val = T ((T : X →
+                X)^[h (idx x.val) - 1] x.val) := by
               conv_lhs => rw [← Nat.sub_add_cancel hh1, iterate_succ_apply']
             have h2 : (T : X → X)^[k'] y' = T ((T : X → X)^[k' - 1] y') := by
               conv_lhs => rw [← Nat.sub_add_cancel hk'_pos, iterate_succ_apply']
             exact h1.symm.trans (hy_eq.symm.trans h2)
-          have hcond : idx x.1 ≠ j' ∨ h (idx x.1) - 1 ≠ k' - 1 := by
-            by_cases hj_eq : idx x.1 = j'
+          have hcond : idx x.val ≠ j' ∨ h (idx x.val) - 1 ≠ k' - 1 := by
+            by_cases hj_eq : idx x.val = j'
             · refine Or.inr ?_
-              have hk_lt : k' < h (idx x.1) := hj_eq ▸ hk'
+              have hk_lt : k' < h (idx x.val) := hj_eq ▸ hk'
               omega
             · exact Or.inl hj_eq
-          have hdisj := cur.disj (idx x.1) hjm j' hj' (h (idx x.1) - 1)
+          have hdisj := cur.disj (idx x.val) hjm j' hj' (h (idx x.val) - 1)
             (Nat.sub_lt hh1 Nat.zero_lt_one) (k' - 1) (by omega) hcond
-          exact Set.disjoint_left.mp hdisj ⟨x.1, hxj, rfl⟩ ⟨y', hy', hprev.symm⟩
+          exact Set.disjoint_left.mp hdisj ⟨x.val, hxj, rfl⟩ ⟨y', hy', hprev.symm⟩
     rw [← hn_eq]
     exact (hSspec x).2.2.1
   let μ₀ : Measure D₀ := μ.comap (Subtype.val : D₀ → X)
-  have hemb : MeasurableEmbedding (Subtype.val : D₀ → X) := MeasurableEmbedding.subtype_coe hD₀m
+  have hemb : MeasurableEmbedding (Subtype.val : D₀ → X) := MeasurableEmbedding.subtypeVal hD₀m
   have hμ₀_fin : IsFiniteMeasure μ₀ := ⟨by
     rw [hemb.comap_apply, Set.image_univ, Subtype.range_val]
     exact measure_lt_top μ D₀⟩
@@ -411,34 +416,36 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
   let ι := Σ q : ℕ, Fin q → Fin m
   let Abase : ι → Set D₀ := fun ⟨q, σ⟩ ↦
     {x : D₀ | x ∈ E₀ ∧ firstReturnTime S E₀ x = (q : ℕ∞) ∧
-      ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.1] x).1 = (σ t).1}
-  have hidx_meas : Measurable (fun x : D₀ ↦ idx x.1) := by
+      ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.val] x).val = (σ t).val}
+  have hidx_meas : Measurable (fun x : D₀ ↦ idx x.val) := by
     intro s _
-    have heq : (fun x : D₀ ↦ idx x.1) ⁻¹' s =
+    have heq : (fun x : D₀ ↦ idx x.val) ⁻¹' s =
         ⋃ j : ℕ, ⋃ (_ : j ∈ s ∧ j < m), (Subtype.val : D₀ → X) ⁻¹' cur.B j := by
       ext x
       simp only [mem_preimage, mem_iUnion, exists_prop]
-      refine ⟨fun hxs ↦ ⟨idx x.1, ⟨hxs, (hidx_spec x.1 x.2).1⟩, (hidx_spec x.1 x.2).2⟩, ?_⟩
+      refine ⟨fun hxs ↦ ⟨idx x.val, ⟨hxs, (hidx_spec x.val x.property).1⟩,
+          (hidx_spec x.val x.property).2⟩, ?_⟩
       rintro ⟨j, ⟨hjs, hjm⟩, hxj⟩
-      rwa [hidx_eq x.2 hjm hxj]
+      rwa [hidx_eq x.property hjm hxj]
     rw [heq]
     exact MeasurableSet.iUnion fun j ↦ MeasurableSet.iUnion fun _ ↦
-      measurable_subtype_coe (cur.meas j)
+      measurable_subtypeVal (cur.meas j)
   have hAbase_m : ∀ u : ι, MeasurableSet (Abase u) := by
     rintro ⟨q, σ⟩
     have h1 : MeasurableSet (E₀ ∩ firstReturnTime S E₀ ⁻¹' {(q : ℕ∞)}) :=
       MeasurableSet.inter hE₀_exh.1 (measurable_firstReturnTime S.measurable hE₀_exh.1
         (measurableSet_singleton (q : ℕ∞)))
-    have h2 : MeasurableSet {x : D₀ | ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.1] x).1 = (σ t).1} := by
-      have heq : {x : D₀ | ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.1] x).1 = (σ t).1} =
-          ⋂ t : Fin q, (fun x : D₀ ↦ idx ((S : D₀ → D₀)^[t.1] x).1) ⁻¹' {(σ t).1} := by
+    have h2 : MeasurableSet {x : D₀ | ∀ t : Fin q, idx ((S : D₀ →
+        D₀)^[t.val] x).val = (σ t).val} := by
+      have heq : {x : D₀ | ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.val] x).val = (σ t).val} =
+          ⋂ t : Fin q, (fun x : D₀ ↦ idx ((S : D₀ → D₀)^[t.val] x).val) ⁻¹' {(σ t).val} := by
         ext x; simp
       rw [heq]
-      exact MeasurableSet.iInter fun t ↦ (hidx_meas.comp (S.measurable.iterate t.1))
+      exact MeasurableSet.iInter fun t ↦ (hidx_meas.comp (S.measurable.iterate t.val))
         (measurableSet_singleton _)
     have heq_ab : Abase ⟨q, σ⟩ =
         (E₀ ∩ firstReturnTime S E₀ ⁻¹' {(q : ℕ∞)}) ∩
-          {x : D₀ | ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.1] x).1 = (σ t).1} := by
+          {x : D₀ | ∀ t : Fin q, idx ((S : D₀ → D₀)^[t.val] x).val = (σ t).val} := by
       dsimp only [Abase]
       ext x
       simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
@@ -459,11 +466,11 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
   have hμ_Aamb : ∀ u : ι, μ (Aamb u) = μ₀ (Abase u) := fun u ↦ by
     dsimp only [μ₀, Aamb]
     exact (hemb.comap_apply μ (Abase u)).symm
-  let σNat : ∀ u : ι, Fin u.1 → ℕ := fun u t ↦ (u.2 t).1
+  let σNat : ∀ u : ι, Fin u.1 → ℕ := fun u t ↦ (u.2 t).val
   let Hcol : ι → ℕ := fun u ↦ prefixHeight h (σNat u) u.1
   have hS_prefix : ∀ (u : ι) (x : D₀), x ∈ Abase u →
       ∀ (t : ℕ) (ht : t ≤ u.1),
-        ((S : D₀ → D₀)^[t] x).1 = (T : X → X)^[prefixHeight h (σNat u) t] x.1 := by
+        ((S : D₀ → D₀)^[t] x).val = (T : X → X)^[prefixHeight h (σNat u) t] x.val := by
     rintro ⟨q, σ⟩ x ⟨_, _, hσ⟩ t ht
     induction t with
     | zero => simp
@@ -481,14 +488,14 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
       exact ⟨(S : D₀ → D₀)^[t] x, ⟨x, hx, rfl⟩, hS_prefix u x hx t ht.le⟩
     · rintro ⟨w, ⟨x, hx, rfl⟩, rfl⟩
-      exact ⟨x.1, ⟨x, hx, rfl⟩, (hS_prefix u x hx t ht.le).symm⟩
+      exact ⟨x.val, ⟨x, hx, rfl⟩, (hS_prefix u x hx t ht.le).symm⟩
   have hcol_cell_sub : ∀ (u : ι) (t : Fin u.1),
-      (T : X → X)^[prefixHeight h (σNat u) t.1] '' Aamb u ⊆ cur.B (u.2 t).1 := by
+      (T : X → X)^[prefixHeight h (σNat u) t.val] '' Aamb u ⊆ cur.B (u.2 t).val := by
     intro u t y hy
-    rw [hcol_cell_eq u t.1 t.2] at hy
+    rw [hcol_cell_eq u t.val t.isLt] at hy
     rcases hy with ⟨w, ⟨x, hx, rfl⟩, rfl⟩
     rw [← hx.2.2 t]
-    exact (hidx_spec _ ((S : D₀ → D₀)^[t.1] x).2).2
+    exact (hidx_spec _ ((S : D₀ → D₀)^[t.val] x).property).2
   have hcol_disj : ∀ u₁ u₂ : ι, ∀ r₁ < Hcol u₁, ∀ r₂ < Hcol u₂,
       (u₁ ≠ u₂ ∨ r₁ ≠ r₂) →
       Disjoint ((T : X → X)^[r₁] '' Aamb u₁) ((T : X → X)^[r₂] '' Aamb u₂) := by
@@ -512,22 +519,22 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     rw [hcol_cell_eq u₂ t₂ ht₂] at hy₂'
     rcases hy₁' with ⟨z₁, ⟨w₁, hw₁, rfl⟩, hy₁_eq⟩
     rcases hy₂' with ⟨z₂, ⟨w₂, hw₂, rfl⟩, hy₂_eq⟩
-    have hj₁ : (u₁.2 ⟨t₁, ht₁⟩).1 < m := (u₁.2 ⟨t₁, ht₁⟩).2
-    have hj₂ : (u₂.2 ⟨t₂, ht₂⟩).1 < m := (u₂.2 ⟨t₂, ht₂⟩).2
-    have hw₁_B : w₁.1 ∈ cur.B (u₁.2 ⟨t₁, ht₁⟩).1 := by
+    have hj₁ : (u₁.2 ⟨t₁, ht₁⟩).val < m := (u₁.2 ⟨t₁, ht₁⟩).isLt
+    have hj₂ : (u₂.2 ⟨t₂, ht₂⟩).val < m := (u₂.2 ⟨t₂, ht₂⟩).isLt
+    have hw₁_B : w₁.val ∈ cur.B (u₁.2 ⟨t₁, ht₁⟩).val := by
       rcases hw₁ with ⟨x₁, hx₁, rfl⟩
-      have hidx1 : idx ((S : D₀ → D₀)^[t₁] x₁).1 = (u₁.2 ⟨t₁, ht₁⟩).1 := hx₁.2.2 ⟨t₁, ht₁⟩
+      have hidx1 : idx ((S : D₀ → D₀)^[t₁] x₁).val = (u₁.2 ⟨t₁, ht₁⟩).val := hx₁.2.2 ⟨t₁, ht₁⟩
       rw [← hidx1]
-      exact (hidx_spec _ ((S : D₀ → D₀)^[t₁] x₁).2).2
-    have hw₂_B : w₂.1 ∈ cur.B (u₂.2 ⟨t₂, ht₂⟩).1 := by
+      exact (hidx_spec _ ((S : D₀ → D₀)^[t₁] x₁).property).2
+    have hw₂_B : w₂.val ∈ cur.B (u₂.2 ⟨t₂, ht₂⟩).val := by
       rcases hw₂ with ⟨x₂, hx₂, rfl⟩
-      have hidx2 : idx ((S : D₀ → D₀)^[t₂] x₂).1 = (u₂.2 ⟨t₂, ht₂⟩).1 := hx₂.2.2 ⟨t₂, ht₂⟩
+      have hidx2 : idx ((S : D₀ → D₀)^[t₂] x₂).val = (u₂.2 ⟨t₂, ht₂⟩).val := hx₂.2.2 ⟨t₂, ht₂⟩
       rw [← hidx2]
-      exact (hidx_spec _ ((S : D₀ → D₀)^[t₂] x₂).2).2
+      exact (hidx_spec _ ((S : D₀ → D₀)^[t₂] x₂).property).2
     have hs12 : s₁ = s₂ := by
       by_contra hsne
       exact Set.disjoint_left.mp (cur.disj _ hj₁ _ hj₂ s₁ hs₁ s₂ hs₂ (Or.inr hsne))
-        ⟨w₁.1, hw₁_B, hy₁_eq⟩ ⟨w₂.1, hw₂_B, hy₂_eq⟩
+        ⟨w₁.val, hw₁_B, hy₁_eq⟩ ⟨w₂.val, hw₂_B, hy₂_eq⟩
     subst hs12
     have hw12 : w₁ = w₂ := Subtype.ext ((T.injective.iterate s₁) (hy₁_eq.trans hy₂_eq.symm))
     subst hw12
@@ -548,7 +555,7 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     have ht12 : t₁ = t₂ := by
       by_contra htne
       have hp_ne : (⟨q₁, ⟨t₁, ht₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨q₁, ⟨t₂, ht₂⟩⟩ := fun hEq ↦ htne <| by
-        have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.1) hEq
+        have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.val) hEq
         simpa using hval
       exact Set.disjoint_left.mp (pairwise_disjoint_kakutaniTower S.injective E₀ hp_ne)
         ⟨x₁, hx₁_ret, hx₁_eq⟩ ⟨x₂, hx₂_ret, hx₂_eq⟩
@@ -561,11 +568,11 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     · exact hne rfl
     · exact hne (hsum₁.symm.trans hsum₂)
   have hcurB_eq_tsum : ∀ j < m, μ (cur.B j) =
-      ∑' u : ι, ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) *
+      ∑' u : ι, ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) *
         μ (Aamb u) := by
     intro j hj
     let Bj₀ : Set D₀ := (Subtype.val : D₀ → X) ⁻¹' cur.B j
-    have hBj₀_m : MeasurableSet Bj₀ := measurable_subtype_coe (cur.meas j)
+    have hBj₀_m : MeasurableSet Bj₀ := measurable_subtypeVal (cur.meas j)
     have hBj₀_eq : μ₀ Bj₀ = μ (cur.B j) := by
       rw [hemb.comap_apply, Set.image_preimage_eq_inter_range, Subtype.range_val]
       have hdiff0 : μ (cur.B j \ (cur.B j ∩ D₀)) = 0 := by
@@ -587,28 +594,28 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
       refine ⟨mem_univ x, fun hK ↦ hnot ?_⟩
       rcases mem_iUnion.mp hK with ⟨⟨q, ⟨t, ht⟩⟩, y, hyE, rfl⟩
       let σ : Fin q → Fin m := fun i ↦
-        ⟨idx ((S : D₀ → D₀)^[i.1] y).1, (hidx_spec _ ((S : D₀ → D₀)^[i.1] y).2).1⟩
+        ⟨idx ((S : D₀ → D₀)^[i.val] y).val, (hidx_spec _ ((S : D₀ → D₀)^[i.val] y).property).1⟩
       refine mem_iUnion.mpr ⟨⟨q, σ⟩, mem_iUnion₂.mpr ⟨t, Finset.mem_range.mpr ht,
         hxB, y, ⟨hyE.1, hyE.2, fun i ↦ rfl⟩, rfl⟩⟩
     have hAbase_sub_ret : ∀ u : ι, Abase u ⊆ returnTimeSlice S E₀ u.1 := fun u x hx ↦
       ⟨hx.1, hx.2.1⟩
     have hBj₀_disj : Pairwise (Disjoint on fun p : Σ u : ι, Fin u.1 ↦
-        Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) := by
+        Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) := by
       rintro ⟨u₁, t₁⟩ ⟨u₂, t₂⟩ hne
       refine Disjoint.mono Set.inter_subset_right Set.inter_subset_right ?_
       by_cases hq : u₁.1 = u₂.1
-      · by_cases ht : t₁.1 = t₂.1
+      · by_cases ht : t₁.val = t₂.val
         · rcases u₁ with ⟨q₁, σ₁⟩; rcases u₂ with ⟨q₂, σ₂⟩
           dsimp only at hq ht
           subst hq
           obtain rfl : t₁ = t₂ := Fin.ext ht
           have hσne : σ₁ ≠ σ₂ := fun hEq ↦ hne (by subst hEq; rfl)
-          refine Set.disjoint_image_of_injective (S.injective.iterate t₁.1) ?_
+          refine Set.disjoint_image_of_injective (S.injective.iterate t₁.val) ?_
           rw [Set.disjoint_left]
           intro x hx₁ hx₂
           exact hσne (funext fun i ↦ Fin.ext ((hx₁.2.2 i).symm.trans (hx₂.2.2 i)))
         · have hp_ne : (⟨u₁.1, t₁⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₂.1, t₂⟩ := fun hEq ↦ ht <| by
-            have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.1) hEq
+            have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.val) hEq
             simpa using hval
           exact (pairwise_disjoint_kakutaniTower S.injective E₀ hp_ne).mono
             (Set.image_mono (hAbase_sub_ret u₁)) (Set.image_mono (hAbase_sub_ret u₂))
@@ -617,53 +624,53 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
         exact (pairwise_disjoint_kakutaniTower S.injective E₀ hp_ne).mono
           (Set.image_mono (hAbase_sub_ret u₁)) (Set.image_mono (hAbase_sub_ret u₂))
     have hBj₀_meas_cell : ∀ p : Σ u : ι, Fin u.1,
-        MeasurableSet (Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) := fun p ↦
-      hBj₀_m.inter (measurableSet_image_iterate S p.2.1 (hAbase_m p.1))
-    have hUnion_eq : (⋃ p : Σ u : ι, Fin u.1, Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) =
+        MeasurableSet (Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) := fun p ↦
+      hBj₀_m.inter (measurableSet_image_iterate S p.2.val (hAbase_m p.1))
+    have hUnion_eq : (⋃ p : Σ u : ι, Fin u.1, Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) =
         ⋃ u : ι, ⋃ t ∈ Finset.range u.1, (Bj₀ ∩ (S : D₀ → D₀)^[t] '' Abase u) := by
       ext x
       simp only [mem_iUnion, Finset.mem_range]
       exact ⟨fun ⟨⟨u, ⟨t, ht⟩⟩, hx⟩ ↦ ⟨u, t, ht, hx⟩, fun ⟨u, t, ht, hx⟩ ↦ ⟨⟨u, ⟨t, ht⟩⟩, hx⟩⟩
     have hμ₀_Bj₀ : μ₀ Bj₀ = ∑' p : Σ u : ι, Fin u.1,
-        μ₀ (Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) := by
-      have hsub : (⋃ p : Σ u : ι, Fin u.1, Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) ⊆ Bj₀ :=
+        μ₀ (Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) := by
+      have hsub : (⋃ p : Σ u : ι, Fin u.1, Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) ⊆ Bj₀ :=
         iUnion_subset fun _ ↦ Set.inter_subset_left
       have hum : MeasurableSet (⋃ p : Σ u : ι, Fin u.1,
-          Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) := MeasurableSet.iUnion hBj₀_meas_cell
+          Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) := MeasurableSet.iUnion hBj₀_meas_cell
       have hsp := measure_sdiff hsub hum.nullMeasurableSet (measure_ne_top μ₀ _)
       simp_rw [hUnion_eq, hBj₀_cov] at hsp
       rw [← hUnion_eq] at hsp
       have heq : μ₀ Bj₀ = μ₀ (⋃ p : Σ u : ι, Fin u.1,
-          Bj₀ ∩ (S : D₀ → D₀)^[p.2.1] '' Abase p.1) :=
+          Bj₀ ∩ (S : D₀ → D₀)^[p.2.val] '' Abase p.1) :=
         le_antisymm (tsub_eq_zero_iff_le.mp hsp.symm) (measure_mono hsub)
       exact heq.trans (measure_iUnion hBj₀_disj hBj₀_meas_cell)
     rw [← hBj₀_eq, hμ₀_Bj₀, tsum_sigma']
     refine tsum_congr fun u ↦ ?_
     rw [tsum_fintype]
-    have hterm : ∀ t : Fin u.1, μ₀ (Bj₀ ∩ (S : D₀ → D₀)^[t.1] '' Abase u) =
-        if (u.2 t).1 = j then μ (Aamb u) else 0 := fun t ↦ by
-      by_cases htj : (u.2 t).1 = j
+    have hterm : ∀ t : Fin u.1, μ₀ (Bj₀ ∩ (S : D₀ → D₀)^[t.val] '' Abase u) =
+        if (u.2 t).val = j then μ (Aamb u) else 0 := fun t ↦ by
+      by_cases htj : (u.2 t).val = j
       · simp only [htj, ↓reduceIte]
-        have hsub : (S : D₀ → D₀)^[t.1] '' Abase u ⊆ Bj₀ := by
+        have hsub : (S : D₀ → D₀)^[t.val] '' Abase u ⊆ Bj₀ := by
           rintro _ ⟨x, hx, rfl⟩
-          change ((S : D₀ → D₀)^[t.1] x).1 ∈ cur.B j
+          change ((S : D₀ → D₀)^[t.val] x).val ∈ cur.B j
           rw [← htj, ← hx.2.2 t]
-          exact (hidx_spec _ ((S : D₀ → D₀)^[t.1] x).2).2
-        rw [Set.inter_eq_right.mpr hsub, measurePreserving_image_iterate hSmp (hAbase_m u) t.1,
+          exact (hidx_spec _ ((S : D₀ → D₀)^[t.val] x).property).2
+        rw [Set.inter_eq_right.mpr hsub, measurePreserving_image_iterate hSmp (hAbase_m u) t.val,
           hμ_Aamb]
       · simp only [htj, ↓reduceIte]
-        have hdisj : Disjoint Bj₀ ((S : D₀ → D₀)^[t.1] '' Abase u) := by
+        have hdisj : Disjoint Bj₀ ((S : D₀ → D₀)^[t.val] '' Abase u) := by
           rw [Set.disjoint_left]
           rintro _ hxB ⟨x, hx, rfl⟩
-          have h1 : idx ((S : D₀ → D₀)^[t.1] x).1 = (u.2 t).1 := hx.2.2 t
-          have h2 : idx ((S : D₀ → D₀)^[t.1] x).1 = j :=
-            hidx_eq ((S : D₀ → D₀)^[t.1] x).2 hj hxB
+          have h1 : idx ((S : D₀ → D₀)^[t.val] x).val = (u.2 t).val := hx.2.2 t
+          have h2 : idx ((S : D₀ → D₀)^[t.val] x).val = j :=
+            hidx_eq ((S : D₀ → D₀)^[t.val] x).property hj hxB
           exact htj (h1.symm.trans h2)
         rw [hdisj.inter_eq, measure_empty]
     simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   have htsum_Hcol : ∑' u : ι, (Hcol u : ℝ≥0∞) * μ (Aamb u) = μ Set.univ := by
     have hH_eq : ∀ u : ι, (Hcol u : ℝ≥0∞) * μ (Aamb u) = ∑ j ∈ Finset.range m,
-        ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) *
+        ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) *
           ((h j : ℝ≥0∞) * μ (Aamb u)) := fun u ↦ by
       dsimp [Hcol]
       rw [prefixHeight_eq_sum_filter]
@@ -680,14 +687,14 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
       | succ k ih => simp_rw [Finset.sum_range_succ, tsum_add, ih]
     rw [htsum_range]
     have hsum_j : ∑ j ∈ Finset.range m, ∑' u : ι,
-        ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) *
+        ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) *
           ((h j : ℝ≥0∞) * μ (Aamb u)) =
         ∑ j ∈ Finset.range m, (h j : ℝ≥0∞) * μ (cur.B j) := by
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       have hcomm : ∀ u : ι,
-          ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) *
+          ((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) *
             ((h j : ℝ≥0∞) * μ (Aamb u)) =
-          (h j : ℝ≥0∞) * (((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card : ℝ≥0∞) *
+          (h j : ℝ≥0∞) * (((Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card : ℝ≥0∞) *
             μ (Aamb u)) := fun u ↦ by ring
       simp_rw [hcomm, ENNReal.tsum_mul_left, ← hcurB_eq_tsum j (Finset.mem_range.mp hj)]
     rw [hsum_j]
@@ -751,7 +758,7 @@ theorem exists_alpernColumnDecomp {X : Type*} [MeasurableSpace X]
     hcol_disj, hcurB_eq_tsum, htsum_Hcol, htsum_Aamb_le⟩⟩
 
 -- Non-vacuity checks on `prefixHeight`, `FiniteTowerPartition`, and `AlpernStage`.
-example : prefixHeight (fun j ↦ j + 2) (fun t : Fin 2 ↦ t.1) 2 = 5 := by
+example : prefixHeight (fun j ↦ j + 2) (fun t : Fin 2 ↦ t.val) 2 = 5 := by
   rw [prefixHeight_succ_lt _ _ (by omega), prefixHeight_succ_lt _ _ (by omega), prefixHeight_zero]
   decide
 

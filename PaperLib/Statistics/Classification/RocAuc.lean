@@ -58,6 +58,11 @@ measures on `ℝ`:
   `ProbabilityTheory.distributionalAuc_eq_measureReal_lt_add_half_eq`,
   `ProbabilityTheory.distributionalAuc_map_strictMono`,
   `ProbabilityTheory.distributionalAuc_empiricalMeasureOfFintype`.
+
+## References
+
+* Song Liu, *Estimating the Arc Length of the Optimal ROC Curve and Lower Bounding the Maximal
+  AUC*, arXiv:2110.09651 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

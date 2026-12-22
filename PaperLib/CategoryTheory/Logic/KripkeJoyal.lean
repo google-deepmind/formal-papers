@@ -65,6 +65,12 @@ forcing in presheaf categories:
   `CategoryTheory.Subobject.Classifier.presheaf_forces_uliftYoneda_iff_mem_range`,
   `CategoryTheory.Subobject.Classifier.presheaf_epi_from_uliftYoneda_split`,
   `CategoryTheory.Subobject.Classifier.presheaf_forces_existsProp_uliftYoneda_iff`
+
+## References
+
+* Michael J. Lambert, *A Topos-Theoretic Semantics of Intuitionistic Modal Logic with an
+  Application to the Logic of Branching Spacetime*, arXiv:2410.13078 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

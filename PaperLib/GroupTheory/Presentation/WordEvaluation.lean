@@ -304,9 +304,9 @@ $g : \alpha \to G$ whose free-group lift annihilates every word in $R$. -/
 def homEquiv (rels : Set (FreeGroup α)) :
     (_root_.PresentedGroup rels →* G) ≃ {g : α → G // ∀ w ∈ rels, FreeGroup.lift g w = 1} where
   toFun φ := ⟨fun i ↦ φ (of i), fun _ hw ↦ lift_of_eq_one φ hw⟩
-  invFun g := toGroup g.2
+  invFun g := toGroup g.property
   left_inv _ := ext fun _ ↦ toGroup.of _
-  right_inv g := Subtype.ext <| funext fun _ ↦ toGroup.of g.2
+  right_inv g := Subtype.ext <| funext fun _ ↦ toGroup.of g.property
 
 /-- Underlying generator tuple of the image of $\varphi : \mathrm{Pres}(R) \to^* G$ under
 `PaperLib.PresentedGroup.homEquiv`. -/
@@ -325,7 +325,7 @@ theorem homEquiv_apply (rels : Set (FreeGroup α)) (φ : _root_.PresentedGroup r
 canonical quotient extension `PresentedGroup.toGroup g.2`. -/
 theorem homEquiv_symm_apply (rels : Set (FreeGroup α))
     (g : {g : α → G // ∀ w ∈ rels, FreeGroup.lift g w = 1}) :
-    (homEquiv rels).symm g = toGroup g.2 := by
+    (homEquiv rels).symm g = toGroup g.property := by
   rfl
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquiv` on a canonical generator
@@ -333,7 +333,7 @@ $\iota_R(i)$ recovers $g(i)$. -/
 @[simp, grind =]
 theorem homEquiv_symm_apply_of (rels : Set (FreeGroup α))
     (g : {g : α → G // ∀ w ∈ rels, FreeGroup.lift g w = 1}) (i : α) :
-    (homEquiv rels).symm g (of i) = g.1 i := by
+    (homEquiv rels).symm g (of i) = g.val i := by
   rw [homEquiv_symm_apply, toGroup.of]
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquiv` on the quotient class $\pi_R(w)$
@@ -341,7 +341,7 @@ of a word $w \in \mathrm{F}(\alpha)$ equals $\ell_g(w)$. -/
 @[simp, grind =]
 theorem homEquiv_symm_apply_mk (rels : Set (FreeGroup α))
     (g : {g : α → G // ∀ w ∈ rels, FreeGroup.lift g w = 1}) (w : FreeGroup α) :
-    (homEquiv rels).symm g (mk rels w) = FreeGroup.lift g.1 w := by
+    (homEquiv rels).symm g (mk rels w) = FreeGroup.lift g.val w := by
   rw [homEquiv_symm_apply, toGroup_mk]
 
 /-- `PaperLib.PresentedGroup.homEquiv` sends the trivial homomorphism $1 : \mathrm{Pres}(R) \to^*
@@ -376,7 +376,7 @@ theorem comp_homEquiv_symm {H : Type*} [Group H] (rels : Set (FreeGroup α)) (ψ
     (g : {g : α → G // ∀ w ∈ rels, FreeGroup.lift g w = 1}) :
     ψ.comp ((homEquiv rels).symm g) =
       (homEquiv rels).symm
-        ⟨ψ ∘ g.1, (forall_mem_lift_eq_one_iff_exists_hom rels (ψ ∘ g.1)).mpr
+        ⟨ψ ∘ g.val, (forall_mem_lift_eq_one_iff_exists_hom rels (ψ ∘ g.val)).mpr
           ⟨ψ.comp ((homEquiv rels).symm g),
             fun i ↦ congrArg ψ (homEquiv_symm_apply_of rels g i)⟩⟩ := by
   ext i
@@ -431,16 +431,16 @@ theorem homEquivWordEvalFiber_apply (r : β → FreeGroup α)
 theorem homEquivWordEvalFiber_symm_apply (r : β → FreeGroup α)
     (g : {g : α → G // wordEvalMap r g = 1}) :
     (homEquivWordEvalFiber r).symm g =
-      toGroup ((wordEvalMap_eq_one_iff_forall_mem_range r g.1).mp g.2) :=
+      toGroup ((wordEvalMap_eq_one_iff_forall_mem_range r g.val).mp g.property) :=
   homEquiv_symm_apply (Set.range r)
-    ⟨g.1, (wordEvalMap_eq_one_iff_forall_mem_range r g.1).mp g.2⟩
+    ⟨g.val, (wordEvalMap_eq_one_iff_forall_mem_range r g.val).mp g.property⟩
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquivWordEvalFiber` on a canonical
 generator $\iota_{\mathrm{range}(r)}(i)$ recovers $g(i)$. -/
 @[simp, grind =]
 theorem homEquivWordEvalFiber_symm_apply_of (r : β → FreeGroup α)
     (g : {g : α → G // wordEvalMap r g = 1}) (i : α) :
-    (homEquivWordEvalFiber r).symm g (of i) = g.1 i := by
+    (homEquivWordEvalFiber r).symm g (of i) = g.val i := by
   rw [homEquivWordEvalFiber_symm_apply, toGroup.of]
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquivWordEvalFiber` on the quotient
@@ -448,9 +448,9 @@ class of a word $w \in \mathrm{F}(\alpha)$ equals $\ell_g(w)$. -/
 @[simp, grind =]
 theorem homEquivWordEvalFiber_symm_apply_mk (r : β → FreeGroup α)
     (g : {g : α → G // wordEvalMap r g = 1}) (w : FreeGroup α) :
-    (homEquivWordEvalFiber r).symm g (mk (Set.range r) w) = FreeGroup.lift g.1 w :=
+    (homEquivWordEvalFiber r).symm g (mk (Set.range r) w) = FreeGroup.lift g.val w :=
   homEquiv_symm_apply_mk (Set.range r)
-    ⟨g.1, (wordEvalMap_eq_one_iff_forall_mem_range r g.1).mp g.2⟩ w
+    ⟨g.val, (wordEvalMap_eq_one_iff_forall_mem_range r g.val).mp g.property⟩ w
 
 /-- `PaperLib.PresentedGroup.homEquivWordEvalFiber` sends the trivial homomorphism
 $1 : \mathrm{Pres}(\mathrm{range}(r)) \to^* G$ to the trivial tuple $1$ in the fiber over $1$. -/
@@ -476,7 +476,7 @@ theorem homEquivWordEvalFiber_comp_hom {H : Type*} [Group H] (r : β → FreeGro
     (φ : _root_.PresentedGroup (Set.range r) →* G) :
     homEquivWordEvalFiber r (ψ.comp φ) =
       ⟨ψ ∘ (homEquivWordEvalFiber r φ : α → G),
-        wordEvalMap_comp_hom_eq_one ψ (homEquivWordEvalFiber r φ).2⟩ := by
+        wordEvalMap_comp_hom_eq_one ψ (homEquivWordEvalFiber r φ).property⟩ := by
   ext i
   simp
 
@@ -485,7 +485,7 @@ theorem homEquivWordEvalFiber_comp_hom {H : Type*} [Group H] (r : β → FreeGro
 theorem comp_homEquivWordEvalFiber_symm {H : Type*} [Group H] (r : β → FreeGroup α) (ψ : G →* H)
     (g : {g : α → G // wordEvalMap r g = 1}) :
     ψ.comp ((homEquivWordEvalFiber r).symm g) =
-      (homEquivWordEvalFiber r).symm ⟨ψ ∘ g.1, wordEvalMap_comp_hom_eq_one ψ g.2⟩ := by
+      (homEquivWordEvalFiber r).symm ⟨ψ ∘ g.val, wordEvalMap_comp_hom_eq_one ψ g.property⟩ := by
   ext i
   simp
 
@@ -516,7 +516,7 @@ theorem homEquivWordEvalPreimage_apply (r : β → FreeGroup α)
 theorem homEquivWordEvalPreimage_symm_apply (r : β → FreeGroup α)
     (g : wordEvalMap r ⁻¹' {(1 : β → G)}) :
     (homEquivWordEvalPreimage r).symm g =
-      (homEquivWordEvalFiber r).symm ⟨g.1, Set.mem_singleton_iff.mp g.2⟩ := by
+      (homEquivWordEvalFiber r).symm ⟨g.val, Set.mem_singleton_iff.mp g.property⟩ := by
   rfl
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquivWordEvalPreimage` on a canonical
@@ -524,16 +524,16 @@ generator $\iota_{\mathrm{range}(r)}(i)$ recovers $g(i)$. -/
 @[simp, grind =]
 theorem homEquivWordEvalPreimage_symm_apply_of (r : β → FreeGroup α)
     (g : wordEvalMap r ⁻¹' {(1 : β → G)}) (i : α) :
-    (homEquivWordEvalPreimage r).symm g (of i) = g.1 i :=
-  homEquivWordEvalFiber_symm_apply_of r ⟨g.1, g.2⟩ i
+    (homEquivWordEvalPreimage r).symm g (of i) = g.val i :=
+  homEquivWordEvalFiber_symm_apply_of r ⟨g.val, g.property⟩ i
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homEquivWordEvalPreimage` on the quotient
 class of a word $w \in \mathrm{F}(\alpha)$ equals $\ell_g(w)$. -/
 @[simp, grind =]
 theorem homEquivWordEvalPreimage_symm_apply_mk (r : β → FreeGroup α)
     (g : wordEvalMap r ⁻¹' {(1 : β → G)}) (w : FreeGroup α) :
-    (homEquivWordEvalPreimage r).symm g (mk (Set.range r) w) = FreeGroup.lift g.1 w :=
-  homEquivWordEvalFiber_symm_apply_mk r ⟨g.1, g.2⟩ w
+    (homEquivWordEvalPreimage r).symm g (mk (Set.range r) w) = FreeGroup.lift g.val w :=
+  homEquivWordEvalFiber_symm_apply_mk r ⟨g.val, g.property⟩ w
 
 /-- `PaperLib.PresentedGroup.homEquivWordEvalPreimage` sends the trivial homomorphism
 $1 : \mathrm{Pres}(\mathrm{range}(r)) \to^* G$ to the trivial tuple $1$ in
@@ -564,7 +564,7 @@ theorem homEquivWordEvalPreimage_comp_hom {H : Type*} [Group H] (r : β → Free
       ⟨ψ ∘ (homEquivWordEvalPreimage r φ : α → G),
         Set.mem_singleton_iff.mpr
           (wordEvalMap_comp_hom_eq_one ψ
-            (Set.mem_singleton_iff.mp (homEquivWordEvalPreimage r φ).2))⟩ := by
+            (Set.mem_singleton_iff.mp (homEquivWordEvalPreimage r φ).property))⟩ := by
   ext i
   simp
 
@@ -574,8 +574,8 @@ theorem comp_homEquivWordEvalPreimage_symm {H : Type*} [Group H] (r : β → Fre
     (ψ : G →* H) (g : wordEvalMap r ⁻¹' {(1 : β → G)}) :
     ψ.comp ((homEquivWordEvalPreimage r).symm g) =
       (homEquivWordEvalPreimage r).symm
-        ⟨ψ ∘ g.1, Set.mem_singleton_iff.mpr
-          (wordEvalMap_comp_hom_eq_one ψ (Set.mem_singleton_iff.mp g.2))⟩ := by
+        ⟨ψ ∘ g.val, Set.mem_singleton_iff.mpr
+          (wordEvalMap_comp_hom_eq_one ψ (Set.mem_singleton_iff.mp g.property))⟩ := by
   ext i
   simp
 
@@ -656,7 +656,8 @@ theorem homMulEquivKer_apply (r : β → FreeGroup α)
 theorem homMulEquivKer_symm_apply (r : β → FreeGroup α)
     (g : (wordEvalMonoidHom A r).ker) :
     (homMulEquivKer r).symm g =
-      (homEquivWordEvalFiber r).symm ⟨g.1, (mem_wordEvalMonoidHom_ker r g.1).mp g.2⟩ := by
+      (homEquivWordEvalFiber r).symm ⟨g.val,
+        (mem_wordEvalMonoidHom_ker r g.val).mp g.property⟩ := by
   rfl
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homMulEquivKer` on a canonical generator
@@ -664,16 +665,16 @@ $\iota_{\mathrm{range}(r)}(i)$ recovers $g(i)$. -/
 @[simp, grind =]
 theorem homMulEquivKer_symm_apply_of (r : β → FreeGroup α)
     (g : (wordEvalMonoidHom A r).ker) (i : α) :
-    (homMulEquivKer r).symm g (of i) = g.1 i :=
-  homEquivWordEvalFiber_symm_apply_of r ⟨g.1, (mem_wordEvalMonoidHom_ker r g.1).mp g.2⟩ i
+    (homMulEquivKer r).symm g (of i) = g.val i :=
+  homEquivWordEvalFiber_symm_apply_of r ⟨g.val, (mem_wordEvalMonoidHom_ker r g.val).mp g.property⟩ i
 
 /-- Evaluating the inverse of `PaperLib.PresentedGroup.homMulEquivKer` on the quotient class of a
 word $w \in \mathrm{F}(\alpha)$ equals $\ell_g(w)$. -/
 @[simp, grind =]
 theorem homMulEquivKer_symm_apply_mk (r : β → FreeGroup α)
     (g : (wordEvalMonoidHom A r).ker) (w : FreeGroup α) :
-    (homMulEquivKer r).symm g (mk (Set.range r) w) = FreeGroup.lift g.1 w :=
-  homEquivWordEvalFiber_symm_apply_mk r ⟨g.1, (mem_wordEvalMonoidHom_ker r g.1).mp g.2⟩ w
+    (homMulEquivKer r).symm g (mk (Set.range r) w) = FreeGroup.lift g.val w :=
+  homEquivWordEvalFiber_symm_apply_mk r ⟨g.val, (mem_wordEvalMonoidHom_ker r g.val).mp g.property⟩ w
 
 end CommGroupTarget
 

@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 public import PaperLib.Probability.Concentration.TalagrandCorollaries
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -36,7 +38,6 @@ all proved under standard Lean axioms.
   `ProbabilityTheory.supGaussianIncrementVar_mono`,
   `ProbabilityTheory.IsGaussianProcess.variance_sub_eq_gaussianIncrementVar`.
 - **Finite-dimensional and sample-continuous Borell–TIS mean concentration**:
-  `ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`,
   `ProbabilityTheory.IsGaussianProcess.borell_tis_mean_finset_sup_abs`,
   `ProbabilityTheory.IsGaussianProcess.borell_tis_mean_finset_sup_abs_le`,
   `ProbabilityTheory.IsGaussianProcess.borell_tis_mean_finset_sup`,
@@ -51,6 +52,11 @@ all proved under standard Lean axioms.
   `ProbabilityTheory.gaussianReal_abs_gt_le_two_exp`,
   `ProbabilityTheory.singleton_mean_sup_abs_le`,
   `ProbabilityTheory.exists_not_borell_tis_of_underestimated_var`.
+
+## References
+
+* Michael B. Marcus, Jay Rosen, *Local and uniform moduli of continuity of chi--square
+  processes*, arXiv:2106.00542 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,28 +229,6 @@ private lemma tendsto_measureReal_iInter_atTop {Ω : Type*} [MeasurableSpace Ω]
     (ENNReal.tendsto_toReal (measure_ne_top P (⋂ n : ℕ, E n))).comp
       (tendsto_measure_iInter_atTop hE_meas hE ⟨0, measure_ne_top P (E 0)⟩)
 
-private lemma integrable_finset_sum_real {α ι : Type*} [MeasurableSpace α] {P : Measure α}
-    (s : Finset ι) {f : ι → α → ℝ} (hf : ∀ i ∈ s, Integrable (f i) P) :
-    Integrable (fun ω ↦ ∑ i ∈ s, f i ω) P := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact integrable_zero α ℝ P
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma integral_finset_sum_real {α ι : Type*} [MeasurableSpace α] {P : Measure α}
-    (s : Finset ι) {f : ι → α → ℝ} (hf : ∀ i ∈ s, Integrable (f i) P) :
-    ∫ ω, (∑ i ∈ s, f i ω) ∂P = ∑ i ∈ s, ∫ ω, f i ω ∂P := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    have hhi : ∀ i ∈ s, Integrable (f i) P := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    rw [integral_add (hf a (Finset.mem_insert_self a s)) (integrable_finset_sum_real s hhi), ih hhi]
-
 private def finsetUnivToEuclidean (ι : Type*) [Fintype ι] :
     (↥(Finset.univ : Finset ι) → ℝ) →L[ℝ] EuclideanSpace ℝ ι where
   toFun v := (WithLp.toLp 2 (fun i : ι ↦ v ⟨i, Finset.mem_univ i⟩) : EuclideanSpace ℝ ι)
@@ -271,78 +255,6 @@ private lemma IsGaussianProcess.ae_eq_zero_of_var_eq_zero
   rw [hmap0, hlaw]
   simp
 
-/-- **Finite-dimensional centered Gaussian vector law**: if `X : ι → Ω → ℝ` is a centered
-Gaussian process indexed by a finite type `ι` with covariance matrix
-`S i j := cov[X i, X j; P]`, then `S` is positive semidefinite and the `EuclideanSpace ℝ ι`-valued
-random vector `ω ↦ WithLp.toLp 2 (fun i ↦ X i ω)` has law `multivariateGaussian 0 S`. -/
-theorem IsGaussianProcess.map_toLp_eq_multivariateGaussian
-    {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : ι → Ω → ℝ}
-    (hX_gauss : IsGaussianProcess X P) (hX_mean : ∀ i, ∫ ω, X i ω ∂P = 0) :
-    let S : Matrix ι ι ℝ := Matrix.of fun i j ↦ cov[X i, X j; P]
-    S.PosSemidef ∧
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i ↦ X i ω)) = multivariateGaussian 0 S := by
-  intro S
-  have hS_pos : S.PosSemidef := by
-    rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-    refine ⟨?_, ?_⟩
-    · ext i j; simp [S, Matrix.conjTranspose_apply, covariance_comm]
-    · intro x
-      simp only [star_trivial, dotProduct, Matrix.mulVec, S, Matrix.of_apply, Finset.mul_sum]
-      have hcov_eq : ∀ i j, cov[X i, X j; P] = ∫ ω, X i ω * X j ω ∂P := fun i j ↦ by
-        rw [covariance_eq_sub (hX_gauss.hasGaussianLaw_eval i).memLp_two
-          (hX_gauss.hasGaussianLaw_eval j).memLp_two, hX_mean i, hX_mean j]
-        simp [Pi.mul_apply]
-      have hint_ij : ∀ i j, Integrable (fun ω ↦ x i * (X i ω * X j ω) * x j) P := fun i j ↦
-        (((hX_gauss.hasGaussianLaw_eval i).memLp_two.integrable_mul
-          (hX_gauss.hasGaussianLaw_eval j).memLp_two).const_mul (x i)).mul_const (x j)
-      have hsum_j : ∀ i,
-          ∑ j : ι, x i * (cov[X i, X j; P] * x j) =
-            ∫ ω, ∑ j : ι, x i * (X i ω * X j ω) * x j ∂P := by
-        intro i
-        rw [integral_finset_sum_real _ (fun j _ ↦ hint_ij i j)]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [hcov_eq i j, integral_mul_const, integral_const_mul, mul_assoc]
-      simp_rw [hsum_j]
-      rw [← integral_finset_sum_real _
-        (fun i _ ↦ integrable_finset_sum_real _ (fun j _ ↦ hint_ij i j))]
-      have hsq_eq : ∀ ω, (∑ i : ι, ∑ j : ι, x i * (X i ω * X j ω) * x j) =
-          (∑ i : ι, x i * X i ω) ^ 2 := fun ω ↦ by
-        rw [sq, Finset.sum_mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-      simp_rw [hsq_eq]
-      exact integral_nonneg fun _ ↦ sq_nonneg _
-  refine ⟨hS_pos, ?_⟩
-  let L := finsetUnivToEuclidean ι
-  let Y : Ω → EuclideanSpace ℝ ι := fun ω ↦ WithLp.toLp 2 (fun i ↦ X i ω)
-  have hY_eq : Y = L ∘ (fun ω ↦ Finset.univ.restrict (X · ω)) := by ext ω i; rfl
-  have hY_gauss : HasGaussianLaw Y P := by
-    rw [hY_eq]; exact (hX_gauss.hasGaussianLaw Finset.univ).map L
-  have : IsGaussian (P.map Y) := hY_gauss.isGaussian_map
-  apply IsGaussian.ext
-  · simp only [id_eq, integral_id_multivariateGaussian]
-    have hid : (∫ y : EuclideanSpace ℝ ι, id y ∂P.map Y) = ∫ ω, Y ω ∂P :=
-      integral_map hY_gauss.aemeasurable measurable_id.aestronglyMeasurable
-    change (∫ y : EuclideanSpace ℝ ι, id y ∂P.map Y) = 0
-    rw [hid]
-    ext i
-    have hcomp := (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).integral_comp_comm
-      hY_gauss.integrable
-    simpa [Y] using hcomp.symm.trans (hX_mean i)
-  · rw [← ContinuousLinearMap.toBilinForm_inj]
-    refine LinearMap.BilinForm.ext_basis (EuclideanSpace.basisFun ι ℝ).toBasis fun i j ↦ ?_
-    rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
-      covarianceBilin_apply_eq_cov, covariance_map]
-    · have hcoord : ∀ k : ι,
-          (fun u : EuclideanSpace ℝ ι ↦ ⟪(EuclideanSpace.basisFun ι ℝ).toBasis k, u⟫) ∘ Y =
-            X k := by intro k; ext ω; simp [Y, PiLp.inner_apply]
-      rw [hcoord i, hcoord j, covarianceBilin_multivariateGaussian hS_pos]
-      simp [S]
-    · exact Measurable.aestronglyMeasurable (by fun_prop)
-    · exact Measurable.aestronglyMeasurable (by fun_prop)
-    · exact hY_gauss.aemeasurable
-    · exact (IsGaussian.hasGaussianLaw_id (μ := P.map Y)).memLp_two
-
 private lemma abs_lipschitzWith : LipschitzWith 1 (abs : ℝ → ℝ) :=
   lipschitzWith_iff_dist_le_mul.mpr fun x y ↦ by
     simpa [Real.dist_eq] using abs_sub_le_iff.mpr
@@ -363,11 +275,11 @@ private lemma continuous_finset_sup'_apply {α ι : Type*} [TopologicalSpace α]
 
 private lemma finset_univ_sup'_subtype {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
     have : Nonempty s := hs.to_subtype
-    (Finset.univ.sup' Finset.univ_nonempty fun i : s ↦ f i.1) = s.sup' hs f := by
+    (Finset.univ.sup' Finset.univ_nonempty fun i : s ↦ f i.val) = s.sup' hs f := by
   have : Nonempty s := hs.to_subtype
   exact le_antisymm
-    (Finset.sup'_le _ _ fun i _ ↦ Finset.le_sup' f i.2)
-    (Finset.sup'_le hs _ fun i hi ↦ Finset.le_sup' (fun j : s ↦ f j.1) (Finset.mem_univ ⟨i, hi⟩))
+    (Finset.sup'_le _ _ fun i _ ↦ Finset.le_sup' f i.property)
+    (Finset.sup'_le hs _ fun i hi ↦ Finset.le_sup' (fun j : s ↦ f j.val) (Finset.mem_univ ⟨i, hi⟩))
 
 private lemma lipschitzWith_finset_sup' {α ι : Type*} [PseudoMetricSpace α]
     {s : Finset ι} (hs : s.Nonempty) {K : ℝ≥0} {f : ι → α → ℝ}
@@ -429,29 +341,42 @@ private lemma borell_tis_mean_finset_general
   classical
   intro M
   have : Nonempty s := hs.to_subtype
-  let Xs : s → Ω → ℝ := fun i ω ↦ X i.1 ω
+  let Xs : s → Ω → ℝ := fun i ω ↦ X i.val ω
   have hXs_gauss : IsGaussianProcess Xs P := hX_gauss.comp_right Subtype.val
-  have hXs_mean : ∀ i : s, ∫ ω, Xs i ω ∂P = 0 := fun i ↦ hX_mean i.1
+  have hXs_mean : ∀ i : s, ∫ ω, Xs i ω ∂P = 0 := fun i ↦ hX_mean i.val
   let S : Matrix s s ℝ := Matrix.of fun i j ↦ cov[Xs i, Xs j; P]
-  obtain ⟨hS_pos, hY_law⟩ := hXs_gauss.map_toLp_eq_multivariateGaussian hXs_mean
   let Y : Ω → EuclideanSpace ℝ s := fun ω ↦ WithLp.toLp 2 (fun i : s ↦ Xs i ω)
+  have hY_gauss : HasGaussianLaw Y P := by
+    have hY_eq : Y = finsetUnivToEuclidean s ∘ (fun ω ↦ Finset.univ.restrict (Xs · ω)) := by
+      ext ω i; rfl
+    rw [hY_eq]
+    exact (hXs_gauss.hasGaussianLaw Finset.univ).map (finsetUnivToEuclidean s)
+  have hY_aem : AEMeasurable Y P := hY_gauss.aemeasurable
+  have : IsGaussian (P.map Y) := hY_gauss.isGaussian_map
+  have hS_pos : S.PosSemidef := by
+    have hcov : TauCeti.covMatrix (P.map Y) = S := by
+      ext i j
+      rw [TauCeti.covMatrix_apply, covariance_map (by fun_prop) (by fun_prop) hY_aem]
+      rfl
+    exact hcov ▸ TauCeti.posSemidef_covMatrix (P.map Y)
+      (IsGaussian.hasGaussianLaw_id (μ := P.map Y)).memLp_two
+  have hY_law : P.map Y = multivariateGaussian 0 S := by
+    rw [show Y = fun ω ↦ WithLp.toLp 2 fun i : s ↦ Xs (id i) ω from rfl,
+      hXs_gauss.map_toLp_eq_multivariateGaussian (id : s → s)]
+    congr 1
+    ext i
+    simp [hXs_mean i]
   let A := Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
   let ψ : EuclideanSpace ℝ s → ℝ :=
     fun x ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ sgn (x i))
   let φ : EuclideanSpace ℝ s → ℝ := fun z ↦
     Finset.univ.sup' Finset.univ_nonempty (fun i ↦ sgn ((A z) i))
-  have hY_aem : AEMeasurable Y P := by
-    have hY_eq : Y = finsetUnivToEuclidean s ∘ (fun ω ↦ Finset.univ.restrict (Xs · ω)) := by
-      ext ω i; rfl
-    rw [hY_eq]
-    exact (finsetUnivToEuclidean s).measurable.comp_aemeasurable
-      (hXs_gauss.hasGaussianLaw Finset.univ).aemeasurable
   have hψ_cont : Continuous ψ := continuous_finset_sup'_apply Finset.univ_nonempty fun i _ ↦
     hsgn_lip.continuous.comp (EuclideanSpace.proj i : EuclideanSpace ℝ s →L[ℝ] ℝ).continuous
   have hφ_lip : LipschitzWith (Real.toNNReal σ) φ := by
     refine lipschitzWith_finset_sup' Finset.univ_nonempty fun i _ ↦ ?_
     have hSii : S i i ≤ σ ^ 2 := by
-      dsimp [S]; rw [covariance_self (hXs_gauss.aemeasurable i)]; exact hσ_bound i.1 i.2
+      dsimp [S]; rw [covariance_self (hXs_gauss.aemeasurable i)]; exact hσ_bound i.val i.property
     have hc : LipschitzWith (Real.toNNReal σ) (fun z : EuclideanSpace ℝ s ↦ (A z) i) :=
       lipschitzWith_sqrt_cov_coord hS_pos hσ_nonneg hSii
     have hcomp :
@@ -856,10 +781,11 @@ private lemma borell_tis_mean_finset_subset
       (∀ {u : ℝ}, 0 ≤ u → P.real {ω | M ω < (∫ ω', M ω' ∂P) - σ * u} ≤ Real.exp (-u ^ 2 / 2)) := by
   intro M
   have : Nonempty F := hF_ne.to_subtype
-  let XF : F → Ω → ℝ := fun t ω ↦ X t.1 ω
+  let XF : F → Ω → ℝ := fun t ω ↦ X t.val ω
   have hXF_gauss : IsGaussianProcess XF P := hX_gauss.comp_right Subtype.val
-  have hres := borell_tis_mean_finset_general hXF_gauss (fun t ↦ hX_mean t.1 (hF_sub t.2))
-    Finset.univ_nonempty hσ_nonneg (fun t _ ↦ hσ_bound t.1 (hF_sub t.2)) sgn hsgn_lip hsgn_zero
+  have hres := borell_tis_mean_finset_general hXF_gauss (fun t ↦ hX_mean t.val (hF_sub t.property))
+    Finset.univ_nonempty hσ_nonneg (fun t _ ↦ hσ_bound t.val
+        (hF_sub t.property)) sgn hsgn_lip hsgn_zero
   have hM_eq : (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun t : F ↦ sgn (XF t ω))) = M := by
     ext ω; exact finset_univ_sup'_subtype F hF_ne (fun t ↦ sgn (X t ω))
   rwa [hM_eq] at hres

@@ -48,6 +48,11 @@ tensors `H : ((k : Fin d) → Fin (n k)) → 𝕜` over `𝕜 ∈ {ℝ, ℂ}` (`
   `PaperLib.Matrix.not_isAllOrthogonal_fin_two_three`,
   `PaperLib.Matrix.not_isModeOrdered_fin_two_three`:
   concrete `2 × 2 × 2` positive and negative non-vacuity witnesses.
+
+## References
+
+* Isaac Dobes, Naihuan Jing, *Qubits as Hypermatrices and Entanglement*, arXiv:2312.06944 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ section GeneralRing
 and varying the complementary multi-index `rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1)`. -/
 def modeSlice {d : ℕ} {n : Fin d → ℕ} {R : Type*}
     (H : ((k : Fin d) → Fin (n k)) → R) (k : Fin d) (α : Fin (n k)) :
-    ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) → R :=
+    ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) → R :=
   fun rest ↦ modeUnfold k H α rest
 
 /-- Definitional expansion of `PaperLib.Matrix.modeSlice`. -/
@@ -79,13 +84,13 @@ theorem modeSlice_def {d : ℕ} {n : Fin d → ℕ} {R : Type*}
 /-- Coordinate evaluation of `PaperLib.Matrix.modeSlice`. -/
 @[simp, grind =] theorem modeSlice_apply {d : ℕ} {n : Fin d → ℕ} {R : Type*}
     (H : ((k : Fin d) → Fin (n k)) → R) (k : Fin d) (α : Fin (n k))
-    (rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1)) :
+    (rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.val)) :
     modeSlice H k α rest = H fun j ↦ if h : j = k then h ▸ α else rest ⟨j, h⟩ := by rfl
 
 /-- Identification of `PaperLib.Matrix.modeSlice` with rows of `Matrix.modeUnfold`. -/
 theorem modeSlice_eq_modeUnfold {d : ℕ} {n : Fin d → ℕ} {R : Type*}
     (H : ((k : Fin d) → Fin (n k)) → R) (k : Fin d) (α : Fin (n k))
-    (rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1)) :
+    (rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.val)) :
     modeSlice H k α rest = modeUnfold k H α rest := by rfl
 
 /-- Mode-`k` slicing sends the zero tensor to `0`. -/
@@ -132,19 +137,19 @@ theorem modeSliceInner_def {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 
 theorem modeSliceInner_apply {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (H : ((k : Fin d) → Fin (n k)) → 𝕜) (k : Fin d) (α β : Fin (n k)) :
     modeSliceInner H k α β =
-      ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1),
+      ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.val),
         star (modeSlice H k α rest) * modeSlice H k β rest := by rfl
 
 /-- Squared Frobenius norm of the `α`-th mode-`k` subtensor slice of `H`. -/
 def modeSliceNormSq {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (H : ((k : Fin d) → Fin (n k)) → 𝕜) (k : Fin d) (α : Fin (n k)) : ℝ :=
-  ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1), ‖modeSlice H k α rest‖ ^ 2
+  ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.val), ‖modeSlice H k α rest‖ ^ 2
 
 /-- Definitional expansion of `PaperLib.Matrix.modeSliceNormSq`. -/
 theorem modeSliceNormSq_def {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (H : ((k : Fin d) → Fin (n k)) → 𝕜) (k : Fin d) (α : Fin (n k)) :
     modeSliceNormSq H k α =
-      ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.1), ‖modeSlice H k α rest‖ ^ 2 := by rfl
+      ∑ rest : (j : {j : Fin d // j ≠ k}) → Fin (n j.val), ‖modeSlice H k α rest‖ ^ 2 := by rfl
 
 /-- Frobenius norm of the `α`-th mode-`k` subtensor slice of `H`. -/
 noncomputable def modeSliceNorm {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜]
@@ -269,10 +274,10 @@ theorem sum_modeSliceNormSq_eq_sum_norm_sq {d : ℕ} {n : Fin d → ℕ} {𝕜 :
       ∑ θ : (j : Fin d) → Fin (n j), ‖H θ‖ ^ 2 := by
   simp only [modeSliceNormSq_def, modeSlice_apply]
   let e : ((j : Fin d) → Fin (n j)) ≃
-      Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) :=
+      Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) :=
     Equiv.piSplitAt k (fun j ↦ Fin (n j))
   have hsplit : (∑ θ : (j : Fin d) → Fin (n j), ‖H θ‖ ^ 2) =
-      ∑ p : Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)),
+      ∑ p : Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)),
         ‖H (fun j ↦ if h : j = k then h ▸ p.1 else p.2 ⟨j, h⟩)‖ ^ 2 := by
     refine Fintype.sum_equiv e _ _ fun θ ↦ ?_
     congr 2
@@ -409,7 +414,7 @@ theorem modeKronOp_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_modeKronOp, modeKronOp_mul]
   have h1 : (fun j ↦ (U j : Matrix (Θ j) (Θ j) 𝕜) * (U j : Matrix (Θ j) (Θ j) 𝕜)ᴴ) =
       fun _ ↦ 1 := funext fun j ↦ by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (U j).2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (U j).property
   rw [h1, modeKronOp_one]
 
 /-- The transpose of `Matrix.modeKronOp` of unitary matrices is unitary. -/
@@ -431,7 +436,7 @@ theorem modeUnfold_eq_of_isHOSVD {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [R
     (h : IsHOSVD H V S) (k : Fin d) :
     modeUnfold k H = (V k : Matrix (Fin (n k)) (Fin (n k)) 𝕜) * modeUnfold k S *
       (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦
-        (V j.1 : Matrix (Fin (n j.1)) (Fin (n j.1)) 𝕜)))ᵀ := by
+        (V j.val : Matrix (Fin (n j.val)) (Fin (n j.val)) 𝕜)))ᵀ := by
   rw [h.1]
   exact modeUnfold_multilinearContract k (fun j ↦ (V j : Matrix (Fin (n j)) (Fin (n j)) 𝕜)) S
 
@@ -536,12 +541,12 @@ theorem exists_isHOSVD {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜
         diagonal (fun α ↦ ((hT k).eigenvalues (hn k) α : 𝕜)) := fun k ↦ by
     let Vk : Matrix (Fin (n k)) (Fin (n k)) 𝕜 := V k
     let W := (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦
-      (V j.1 : Matrix (Fin (n j.1)) (Fin (n j.1)) 𝕜)ᴴ))ᵀ
+      (V j.val : Matrix (Fin (n j.val)) (Fin (n j.val)) 𝕜)ᴴ))ᵀ
     have hunf : modeUnfold k S = Vkᴴ * modeUnfold k H * W :=
       modeUnfold_multilinearContract k
         (fun j ↦ (V j : Matrix (Fin (n j)) (Fin (n j)) 𝕜)ᴴ) H
-    let Vrest : (j : {j : Fin d // j ≠ k}) → Matrix.unitaryGroup (Fin (n j.1)) 𝕜 :=
-      fun j ↦ star (V j.1)
+    let Vrest : (j : {j : Fin d // j ≠ k}) → Matrix.unitaryGroup (Fin (n j.val)) 𝕜 :=
+      fun j ↦ star (V j.val)
     have hW_mem := transpose_modeKronOp_mem_unitaryGroup Vrest
     have hW_mul : W * Wᴴ = 1 := by
       simpa [W, Vrest, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hW_mem
@@ -559,7 +564,7 @@ theorem exists_isHOSVD {d : ℕ} {n : Fin d → ℕ} {𝕜 : Type*} [RCLike 𝕜
   · rw [multilinearContract_multilinearContract]
     have hVV : (fun k ↦ (V k : Matrix (Fin (n k)) (Fin (n k)) 𝕜) *
         (V k : Matrix (Fin (n k)) (Fin (n k)) 𝕜)ᴴ) = fun _ ↦ 1 :=
-      funext fun k ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (V k).2
+      funext fun k ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (V k).property
     rw [hVV, multilinearContract_one]
   · rw [isAllOrthogonal_iff_modeUnfold_mul_conjTranspose_eq_diagonal]
     intro k
@@ -589,16 +594,16 @@ theorem modeSliceNormSq_eq_singularValues_sq_of_isHOSVD
     {S : ((k : Fin d) → Fin (n k)) → 𝕜}
     (h : IsHOSVD H V S) (k : Fin d) (α : Fin (n k)) :
     modeSliceNormSq S k α = ((toEuclideanLin (modeUnfold k H)).singularValues α) ^ 2 := by
-  let M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) 𝕜 := modeUnfold k H
+  let M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) 𝕜 := modeUnfold k H
   let T := toEuclideanLin M
   let A := LinearMap.adjoint T
   let Vmat : Matrix (Fin (n k)) (Fin (n k)) 𝕜 := V k
   have hV_unit : Vmatᴴ * Vmat = 1 := by
-    simpa [Vmat, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (V k).2
+    simpa [Vmat, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (V k).property
   let W := (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦
-    (V j.1 : Matrix (Fin (n j.1)) (Fin (n j.1)) 𝕜)))ᵀ
+    (V j.val : Matrix (Fin (n j.val)) (Fin (n j.val)) 𝕜)))ᵀ
   have hW_mem := transpose_modeKronOp_mem_unitaryGroup
-    (fun j : {j : Fin d // j ≠ k} ↦ V j.1)
+    (fun j : {j : Fin d // j ≠ k} ↦ V j.val)
   have hW_mul : W * Wᴴ = 1 := by
     simpa [W, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hW_mem
   have hMMH : M * Mᴴ = Vmat * diagonal (fun γ ↦ (modeSliceNormSq S k γ : 𝕜)) * Vmatᴴ := by
@@ -705,13 +710,13 @@ theorem singularValues_modeUnfold_multilinearContract_unitary
       (toEuclideanLin (modeUnfold k H)).singularValues := by
   rw [modeUnfold_multilinearContract]
   have hW : (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦
-      (U j.1 : Matrix (Fin (n j.1)) (Fin (n j.1)) 𝕜)))ᵀ ∈
-      Matrix.unitaryGroup ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) 𝕜 := by
-    convert transpose_modeKronOp_mem_unitaryGroup (fun j : {j : Fin d // j ≠ k} ↦ U j.1)
-  let W : Matrix.unitaryGroup ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) 𝕜 := ⟨_, hW⟩
+      (U j.val : Matrix (Fin (n j.val)) (Fin (n j.val)) 𝕜)))ᵀ ∈
+      Matrix.unitaryGroup ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) 𝕜 := by
+    convert transpose_modeKronOp_mem_unitaryGroup (fun j : {j : Fin d // j ≠ k} ↦ U j.val)
+  let W : Matrix.unitaryGroup ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) 𝕜 := ⟨_, hW⟩
   change (toEuclideanLin ((U k : Matrix (Fin (n k)) (Fin (n k)) 𝕜) * modeUnfold k H *
-      (W : Matrix ((j : {j : Fin d // j ≠ k}) → Fin (n j.1))
-        ((j : {j : Fin d // j ≠ k}) → Fin (n j.1)) 𝕜))).singularValues =
+      (W : Matrix ((j : {j : Fin d // j ≠ k}) → Fin (n j.val))
+        ((j : {j : Fin d // j ≠ k}) → Fin (n j.val)) 𝕜))).singularValues =
     (toEuclideanLin (modeUnfold k H)).singularValues
   rw [singularValues_toEuclideanLin_mul_unitary, singularValues_toEuclideanLin_unitary_mul]
 
@@ -768,21 +773,22 @@ theorem permuteModes_multilinearContract {d : ℕ} {n m : Fin d → ℕ} {R : Ty
 
 private def permRestSubtypeEquiv {d : ℕ} (π : Equiv.Perm (Fin d)) (k' : Fin d) :
     {j' : Fin d // j' ≠ k'} ≃ {j : Fin d // j ≠ π k'} where
-  toFun j' := ⟨π j'.1, π.injective.ne j'.2⟩
-  invFun j := ⟨π.symm j.1, fun h ↦ j.2 ((π.apply_symm_apply j.1).symm.trans (congr_arg π h))⟩
-  left_inv j' := Subtype.ext (π.symm_apply_apply j'.1)
-  right_inv j := Subtype.ext (π.apply_symm_apply j.1)
+  toFun j' := ⟨π j'.val, π.injective.ne j'.property⟩
+  invFun j := ⟨π.symm j.val, fun h ↦ j.property ((π.apply_symm_apply j.val).symm.trans
+      (congr_arg π h))⟩
+  left_inv j' := Subtype.ext (π.symm_apply_apply j'.val)
+  right_inv j := Subtype.ext (π.apply_symm_apply j.val)
 
 private def permRestDomEquiv {d : ℕ} (n : Fin d → ℕ) (π : Equiv.Perm (Fin d)) (k' : Fin d) :
-    ((j' : {j' : Fin d // j' ≠ k'}) → Fin (n (π j'.1))) ≃
-      ((j : {j : Fin d // j ≠ π k'}) → Fin (n j.1)) :=
-  Equiv.piCongrLeft (fun j : {j : Fin d // j ≠ π k'} ↦ Fin (n j.1))
+    ((j' : {j' : Fin d // j' ≠ k'}) → Fin (n (π j'.val))) ≃
+      ((j : {j : Fin d // j ≠ π k'}) → Fin (n j.val)) :=
+  Equiv.piCongrLeft (fun j : {j : Fin d // j ≠ π k'} ↦ Fin (n j.val))
     (permRestSubtypeEquiv π k')
 
 private lemma modeSlice_permuteModes_apply {d : ℕ} {n : Fin d → ℕ} {R : Type*} [Semiring R]
     (π : Equiv.Perm (Fin d)) (S : ((k : Fin d) → Fin (n k)) → R)
     (k' : Fin d) (α : Fin (n (π k')))
-    (rest' : (j' : {j' : Fin d // j' ≠ k'}) → Fin (n (π j'.1))) :
+    (rest' : (j' : {j' : Fin d // j' ≠ k'}) → Fin (n (π j'.val))) :
     modeSlice (permuteModes R π S) k' α rest' =
       modeSlice S (π k') α (permRestDomEquiv n π k' rest') := by
   simp only [modeSlice_apply, permuteModes_apply]
@@ -795,7 +801,7 @@ private lemma modeSlice_permuteModes_apply {d : ℕ} {n : Fin d → ℕ} {R : Ty
     simp only [hj', hne, ↓reduceDIte]
     dsimp only [permRestDomEquiv]
     exact (Equiv.piCongrLeft_apply_apply
-      (fun j : {j : Fin d // j ≠ π k'} ↦ Fin (n j.1))
+      (fun j : {j : Fin d // j ≠ π k'} ↦ Fin (n j.val))
       (permRestSubtypeEquiv π k') rest' ⟨j', hj'⟩).symm
 
 /-- Mode permutation preserves `PaperLib.Matrix.IsAllOrthogonal`. -/
@@ -894,7 +900,7 @@ theorem isAllOrthogonal_diagTensorFinTwoThree : IsAllOrthogonal diagTensorFinTwo
     · rw [hβ, mul_zero]
     · exfalso
       simp only [modeSlice_apply] at hα hβ
-      let j₀ : Fin 3 := ⟨(k.1 + 1) % 3, Nat.mod_lt _ (by decide)⟩
+      let j₀ : Fin 3 := ⟨(k.val + 1) % 3, Nat.mod_lt _ (by decide)⟩
       have hj₀ : j₀ ≠ k := by fin_cases k <;> decide
       have h1 := diagTensorFinTwoThree_eq_of_ne_zero hα k j₀
       have h2 := diagTensorFinTwoThree_eq_of_ne_zero hβ k j₀
@@ -951,7 +957,7 @@ theorem isHOSVD_diag_fin_two_three :
     have hsv := modeSliceNorm_eq_singularValues_of_isHOSVD hHOSVD 0 0
     have hunf : modeUnfold (0 : Fin 3) H = 0 := by
       ext i rest; simp [hzero]
-    rw [hunf, map_zero, LinearMap.singularValues_zero, Finsupp.zero_apply] at hsv
+    rw [hunf, map_zero, LinearMap.singularValues_zero, zero_apply] at hsv
     exact hsv
   have hsq : modeSliceNormSq diagTensorFinTwoThree 0 0 = 0 := by
     rw [← sq_modeSliceNorm, hnorm]; norm_num

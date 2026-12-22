@@ -399,7 +399,7 @@ private def boolMeridianToCircle : C(I × Bool, Circle) :=
   ⟨fun p ↦ Circle.exp ((cond p.2 Real.pi (-Real.pi)) * (p.1 : ℝ)),
     Circle.exp.continuous.comp
       (((continuous_of_discreteTopology (f := fun b : Bool ↦ cond b Real.pi (-Real.pi))).comp
-        continuous_snd).mul (continuous_subtype_val.comp continuous_fst))⟩
+        continuous_snd).mul (continuous_subtypeVal.comp continuous_fst))⟩
 
 private def boolSuspensionToCircle : C(TopSuspension Bool, Circle) :=
   TopSuspension.lift 1 (-1) boolMeridianToCircle
@@ -419,7 +419,7 @@ private def circleAngleI (z : Circle) : I :=
 
 private lemma continuous_circleAngleI : Continuous circleAngleI :=
   ((Real.continuous_arccos.comp
-    (Complex.continuous_re.comp continuous_subtype_val)).div_const Real.pi).subtype_mk _
+    (Complex.continuous_re.comp continuous_subtypeVal)).div_const Real.pi).subtype_mk _
 
 private def circleToBoolSuspension (z : Circle) : TopSuspension Bool :=
   if 0 ≤ (z : ℂ).im then TopSuspension.meridian Bool (circleAngleI z, true)
@@ -443,13 +443,13 @@ private lemma continuous_circleToBoolSuspension : Continuous circleToBoolSuspens
       Continuous (fun z : Circle ↦ TopSuspension.meridian Bool (circleAngleI z, b)) :=
     (TopSuspension.meridian Bool).continuous.comp (continuous_circleAngleI.prodMk continuous_const)
   exact Continuous.if_le (hc true) (hc false) continuous_const
-    (Complex.continuous_im.comp continuous_subtype_val)
+    (Complex.continuous_im.comp continuous_subtypeVal)
     fun _ hz ↦ meridian_circleAngleI_eq_of_im_zero hz.symm
 
 private lemma circleAngleI_exp_mul (s : I) (b : Bool) :
     circleAngleI (Circle.exp ((cond b Real.pi (-Real.pi)) * (s : ℝ))) = s := by
-  have hs1 : 0 ≤ Real.pi * (s : ℝ) := mul_nonneg Real.pi_pos.le s.2.1
-  have hs2 : Real.pi * (s : ℝ) ≤ Real.pi := by nlinarith [Real.pi_pos, s.2.2]
+  have hs1 : 0 ≤ Real.pi * (s : ℝ) := mul_nonneg Real.pi_pos.le s.property.1
+  have hs2 : Real.pi * (s : ℝ) ≤ Real.pi := by nlinarith [Real.pi_pos, s.property.2]
   have hre : ((Circle.exp ((cond b Real.pi (-Real.pi)) * (s : ℝ)) : Circle) : ℂ).re =
       Real.cos (Real.pi * (s : ℝ)) := by
     cases b
@@ -470,8 +470,8 @@ private lemma leftInverse_circleToBoolSuspension :
   · change circleToBoolSuspension (-1) = TopSuspension.south Bool
     have h1 : circleAngleI (-1) = 1 := by ext; simp [circleAngleI, Real.pi_ne_zero]
     simp [circleToBoolSuspension, h1]
-  · have hsin := Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.2.1)
-      (by nlinarith [Real.pi_pos, s.2.2])
+  · have hsin := Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.property.1)
+      (by nlinarith [Real.pi_pos, s.property.2])
     cases b
     · let z : Circle := Circle.exp (-Real.pi * (s : ℝ))
       have hang : circleAngleI z = s := circleAngleI_exp_mul s false
@@ -584,6 +584,10 @@ lemma topSuspensionBoolFundamentalGroupMulEquiv_apply
           topSuspensionBoolHomeomorphCircle_north g) := by
   rw [topSuspensionBoolFundamentalGroupMulEquiv_def, MulEquiv.trans_apply,
     FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  have hf : topSuspensionBoolHomeomorphCircle.toContinuousMap =
+      ⟨topSuspensionBoolHomeomorphCircle, topSuspensionBoolHomeomorphCircle.continuous⟩ :=
+    ContinuousMap.ext fun _ ↦ rfl
+  simp only [hf]
 
 /-- Explicit evaluation formula for the inverse
 `topSuspensionBoolFundamentalGroupMulEquiv.symm`. -/
@@ -597,6 +601,11 @@ lemma topSuspensionBoolFundamentalGroupMulEquiv_symm_apply (n : Multiplicative �
         ((Circle.fundamentalGroupMulEquiv 1).symm n) := by
   rw [topSuspensionBoolFundamentalGroupMulEquiv_def, MulEquiv.symm_trans_apply,
     FundamentalGroup.homeomorphMulEquivOfEq_symm_apply]
+  have hf : topSuspensionBoolHomeomorphCircle.symm.toContinuousMap =
+      ⟨topSuspensionBoolHomeomorphCircle.symm,
+        topSuspensionBoolHomeomorphCircle.symm.continuous⟩ :=
+    ContinuousMap.ext fun _ ↦ rfl
+  simp only [hf]
 
 /-- Positive `[Nontrivial]` witness: although `Circle` has nontrivial fundamental group (and is
 not simply connected), it is path-connected, so its `[Nontrivial]` unreduced suspension

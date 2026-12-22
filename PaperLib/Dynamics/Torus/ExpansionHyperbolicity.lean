@@ -35,6 +35,8 @@ Theorem A of Andersson, Carrasco, and Saghin (2025).
 - M. Andersson, P. D. Carrasco, and R. Saghin (2025), *Non-uniformly hyperbolic endomorphisms*,
   Compositio Mathematica **161**, 1313–1356
   (DOI: `10.1112/s0010437x2500702x`, arXiv: `2206.08295`).
+* Victor Janeiro, *Existence of robust non-uniformly hyperbolic endomorphism in homotopy
+  classes*, arXiv:2301.02180 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -737,7 +739,7 @@ private lemma measurable_indicator_comp_continuousOn {s : Set T2} (hs : IsOpen s
     · exact hs.measurableSet.compl
     · exact MeasurableSet.empty
   · have hemb : MeasurableEmbedding (Subtype.val : s → T2) :=
-      MeasurableEmbedding.subtype_coe hs.measurableSet
+      MeasurableEmbedding.subtypeVal hs.measurableSet
     exact hemb.measurableSet_image.mpr
       ((continuousOn_iff_continuous_domRestrict.mp hf).measurable (hψ hA))
 
@@ -755,7 +757,7 @@ private lemma measurable_finsum_fiber_covering {g : T2 → T2} (hcov : IsCoverin
     have := fibNonempty x₀; exact (hcov x₀).mem_toTrivialization_baseSet
   obtain ⟨T, hT_cov⟩ := isCompact_univ.elim_finite_subcover (fun x₀ ↦ (triv x₀).baseSet) hU_open
     fun x _ ↦ mem_iUnion.mpr ⟨x, hx₀_U x⟩
-  let pts : Fin T.card → T2 := fun k ↦ (T.equivFin.symm k).1
+  let pts : Fin T.card → T2 := fun k ↦ (T.equivFin.symm k).val
   let m : ℕ := T.card
   let Q : Fin m → Set T2 :=
     fun k ↦ (triv (pts k)).baseSet \ ⋃ j ∈ Finset.Iio k, (triv (pts j)).baseSet
@@ -804,19 +806,20 @@ private lemma measurable_finsum_fiber_covering {g : T2 → T2} (hcov : IsCoverin
     have : Fintype ↥(g ⁻¹' {x₀}) := hfin_x₀.fintype
     let e : ↥(g ⁻¹' {x₀}) ≃ ↥(g ⁻¹' {x}) :=
       { toFun := fun z ↦ ⟨t.toOpenPartialHomeomorph.symm (x, z), t.proj_symm_apply' hx⟩
-        invFun := fun y ↦ (t y.1).2
+        invFun := fun y ↦ (t y.val).2
         left_inv := fun z ↦ congrArg Prod.snd
           (t.toOpenPartialHomeomorph.right_inv (t.target_eq ▸ ⟨hx, trivial⟩))
         right_inv := fun y ↦ Subtype.ext <| by
-          have hsrc := t.mem_source.mpr (y.2.symm ▸ hx)
-          have hpair : t y.1 = (x, (t y.1).2) := Prod.ext ((t.proj_toFun y.1 hsrc).trans y.2) rfl
-          calc t.toOpenPartialHomeomorph.symm (x, (t y.1).2)
-              = t.toOpenPartialHomeomorph.symm (t y.1) := by rw [← hpair]
-            _ = y.1 := t.toOpenPartialHomeomorph.left_inv hsrc }
-    have hsum1 : ∑ᶠ y ∈ g ⁻¹' {x}, ψ y = ∑ y : ↥(g ⁻¹' {x}), ψ y.1 := by
+          have hsrc := t.mem_source.mpr (y.property.symm ▸ hx)
+          have hpair : t y.val = (x, (t y.val).2) :=
+            Prod.ext ((t.proj_toFun y.val hsrc).trans y.property) rfl
+          calc t.toOpenPartialHomeomorph.symm (x, (t y.val).2)
+              = t.toOpenPartialHomeomorph.symm (t y.val) := by rw [← hpair]
+            _ = y.val := t.toOpenPartialHomeomorph.left_inv hsrc }
+    have hsum1 : ∑ᶠ y ∈ g ⁻¹' {x}, ψ y = ∑ y : ↥(g ⁻¹' {x}), ψ y.val := by
       rw [finsum_mem_eq_finite_toFinset_sum _ hfin_x]
       exact Finset.sum_subtype hfin_x.toFinset (fun _ ↦ hfin_x.mem_toFinset) ψ
-    rw [hsum1, ← Fintype.sum_equiv e (fun z ↦ ψ (e z).1) (fun y ↦ ψ y.1) (fun _ ↦ rfl)]
+    rw [hsum1, ← Fintype.sum_equiv e (fun z ↦ ψ (e z).val) (fun y ↦ ψ y.val) (fun _ ↦ rfl)]
     dsimp only [Fk]
     refine Finset.sum_congr (by convert rfl) fun z _ ↦ ?_
     rw [indicator_of_mem hx]; rfl

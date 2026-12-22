@@ -29,6 +29,11 @@ and Tyrygin's weighted $L^p$ constant $A_p(n)$.
   `Polynomial.babenkoPichugovConst_le_sqrt_div_sqrt_two`,
   `Polynomial.tendsto_tyryginConst_atTop`, `Polynomial.isTheta_tyryginConst`: bounds,
   $p \to \infty$ limit, and $n \to \infty$ order asymptotics $A_p(n) = \Theta(n^{(1 - 1/p)/2})$.
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,7 @@ theorem tyryginConst_one {n : ℕ} (hn : 1 ≤ n) : tyryginConst 1 n = 1 := by
   rw [h1, tyryginConst_ofReal zero_lt_one n]
   have ha : ((2 * (n : ℝ) - 1) * 1 + 1) / 2 = (n : ℝ) := by ring
   have hb : ((1 : ℝ) + 1) / 2 = 1 := by norm_num
-  rw [ha, hb, ProbabilityTheory.beta_one_right hn_pos]
+  rw [ha, hb, ProbabilityTheory.beta_one_right hn_pos.le]
   norm_num [hn_pos.ne']
 
 /-- For every $n \ge 1$, `0 < Polynomial.babenkoPichugovConst n`. -/
@@ -606,8 +611,7 @@ private lemma beta_bounds_for_large {c M : ℝ} (hc : -1 < c) (hM : 2 ≤ M) :
     rw [hsub, ← mul_assoc, ← Real.rpow_add hM_pos, neg_add_cancel, Real.rpow_zero, one_mul]
   have hf_int_0M : IntervalIntegrable (fun t : ℝ ↦ t ^ c * (1 - t / M) ^ M) volume 0 M := by
     have h01 := IntervalIntegrable.comp_mul_right
-      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hc1 hM1
-        (Set.left_mem_Icc.mpr zero_le_one) (Set.right_mem_Icc.mpr zero_le_one)) (c := M⁻¹)
+      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hc1 hM1 (u := 0) (v := 1)) (c := M⁻¹)
     rw [div_inv_eq_mul, zero_mul, div_inv_eq_mul, one_mul] at h01
     have hcongr : IntervalIntegrable (fun t : ℝ ↦ M ^ (-c) * (t ^ c * (1 - t / M) ^ M))
         volume 0 M := by

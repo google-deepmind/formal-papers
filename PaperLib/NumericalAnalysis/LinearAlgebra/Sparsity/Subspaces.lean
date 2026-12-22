@@ -2,53 +2,58 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import TauCeti.Analysis.Matrix.HardThreshold
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Matrix Sparsity Patterns, Standard Matrix Subspaces, and Coordinate Projections
 
-This module develops coordinate sparsity patterns on `m × n`, matrix support patterns and
-nonzero counts (`nnz`), columnwise and global standard matrix subspaces (`sparsitySubmodule`),
-coordinatewise sparsity projections and block-triangular splittings, linear equivalences and
-dimensions (`Module.finrank`), and nonsingular standard subspaces inside `namespace Matrix`.
+This module develops coordinate sparsity patterns on `m × n`, matrix sparsity patterns
+(`Matrix.sparsityPattern`, distinct from TauCeti's real `0–1` indicator matrix
+`Matrix.supportPattern`) and nonzero counts (`nnz`), columnwise and global standard matrix
+subspaces (`sparsitySubmodule`), coordinatewise sparsity projections and block-triangular
+splittings (using `Set.diagonal` from Mathlib and `Matrix.blockDiagonalPart` from
+`TauCeti.LinearAlgebra.Matrix.Triangular`), linear equivalences and dimensions (`Module.finrank`),
+and nonsingular standard subspaces inside `namespace Matrix`.
 
 ## Main declarations
 
-- **Sparsity patterns & support**: `Matrix.diagSparsity`, `Matrix.upperTriangularSparsity`,
+- **Sparsity patterns & support**: `Matrix.upperTriangularSparsity`,
   `Matrix.lowerTriangularSparsity`, `Matrix.strictUpperTriangularSparsity`,
   `Matrix.strictLowerTriangularSparsity`, `Matrix.blockDiagSparsity`,
   `Matrix.blockUpperTriangularSparsity`, `Matrix.blockLowerTriangularSparsity`,
   `Matrix.strictBlockUpperTriangularSparsity`, `Matrix.strictBlockLowerTriangularSparsity`,
-  `Matrix.supportPattern`, `Matrix.nnz`.
+  `Matrix.sparsityPattern`, `Matrix.mem_sparsityPattern_iff_supportPattern_apply_eq_one`,
+  `Matrix.nnz`.
 - **Column sparsity & standard matrix subspaces**: `Matrix.colSparsity`,
   `Matrix.colSparsitySubmodule`, `Matrix.sparsitySubmodule`, `Matrix.sparsitySubmodule_mono`,
-  `Matrix.mem_sparsitySubmodule_iff_supportPattern_subset`,
+  `Matrix.mem_sparsitySubmodule_iff_sparsityPattern_subset`,
   `Matrix.mem_sparsitySubmodule_iff_forall_col`, `Matrix.single_mem_sparsitySubmodule_of_mem`,
   `Matrix.sparsitySubmodule_eq_span_single`,
-  `Matrix.one_mem_sparsitySubmodule_of_diagSparsity_subset`,
+  `Matrix.one_mem_sparsitySubmodule_of_diagonal_subset`,
   `Matrix.mul_diagonal_mem_sparsitySubmodule`, `Matrix.diagonal_mul_mem_sparsitySubmodule`,
   `Matrix.transpose_mem_sparsitySubmodule_lowerTriangular_of_upper`,
   `Matrix.conjTranspose_mem_sparsitySubmodule_lowerTriangular_of_upper`,
   `Matrix.mem_sparsitySubmodule_upperTriangular_iff`,
   `Matrix.mem_sparsitySubmodule_lowerTriangular_iff`,
   `Matrix.mem_sparsitySubmodule_blockUpperTriangular_iff`,
-  `Matrix.mem_sparsitySubmodule_diagSparsity_iff_isDiag`.
+  `Matrix.mem_sparsitySubmodule_diagonal_iff_isDiag`.
 - **Coordinate projections & block splittings**: `Matrix.sparsityProj`,
   `Matrix.sparsityComplProj`, `Matrix.sparsityProj_mem_sparsitySubmodule`,
   `Matrix.sparsityProj_eq_self_iff`, `Matrix.sparsityProj_idem`,
   `Matrix.sparsityComplProj_idem`, `Matrix.sparsityProj_add_sparsityComplProj`,
   `Matrix.sub_sparsityProj_eq_sparsityComplProj`, `Matrix.sparsityProj_mul_diagonal`,
-  `Matrix.sparsityComplProj_mul_diagonal`, `Matrix.sparsityProj_diagSparsity_eq_diagonal`,
+  `Matrix.sparsityComplProj_mul_diagonal`, `Matrix.sparsityProj_diagonal_eq_diagonal`,
   `Matrix.sparsityProjLinearMap`, `Matrix.sparsityComplProjLinearMap`, `Matrix.blockLowerPart`,
-  `Matrix.blockDiagPart`, `Matrix.blockUpperPart`,
-  `Matrix.blockLowerPart_add_blockDiagPart_add_blockUpperPart`.
+  `Matrix.blockUpperPart`, `Matrix.blockLowerPart_add_blockDiagonalPart_add_blockUpperPart`.
 - **Linear equivalence, dimension, and nonsingular standard subspaces**:
   `Matrix.sparsitySubmoduleEquivPi`, `Matrix.finrank_sparsitySubmodule`,
-  `Matrix.finrank_sparsitySubmodule_diagSparsity`, `Matrix.IsNonsingularStandardSubspace`,
-  `Matrix.isNonsingularStandardSubspace_of_diagSparsity_subset`,
+  `Matrix.finrank_sparsitySubmodule_diagonal`, `Matrix.IsNonsingularStandardSubspace`,
+  `Matrix.isNonsingularStandardSubspace_of_diagonal_subset`,
   `Matrix.isNonsingularStandardSubspace_mono`,
   `Matrix.isUnit_iff_forall_diag_ne_zero_of_mem_upperTriangular`,
   `Matrix.isUnit_iff_forall_diag_ne_zero_of_mem_lowerTriangular`,
-  `Matrix.isUnit_sparsityProj_diagSparsity_iff`,
+  `Matrix.isUnit_sparsityProj_diagonal_iff`,
   `Matrix.exists_isNonsingularStandardSubspace_fin_two`,
   `Matrix.exists_not_isNonsingularStandardSubspace_fin_two`,
   `Matrix.mul_diagonal_mul_mul_diagonal_inv`.
@@ -58,18 +63,10 @@ dimensions (`Module.finrank`), and nonsingular standard subspaces inside `namesp
 
 namespace Matrix
 
-/-! ### 1. Canonical sparsity patterns, support patterns, and nonzero counts -/
+/-! ### 1. Canonical sparsity patterns, coordinate support patterns, and nonzero counts -/
 
 section SparsityPatterns
 variable {n β : Type*}
-
-/-- The diagonal sparsity pattern `{(i, j) | i = j}` on `n × n`. -/
-def diagSparsity (n : Type*) : Set (n × n) := {p | p.1 = p.2}
-
-theorem diagSparsity_def (n : Type*) : diagSparsity n = {p : n × n | p.1 = p.2} := rfl
-
-@[simp, grind =] theorem mem_diagSparsity_iff {p : n × n} :
-    p ∈ diagSparsity n ↔ p.1 = p.2 := Iff.rfl
 
 /-- The upper-triangular sparsity pattern `{(i, j) | i ≤ j}` on a preordered index type `n`. -/
 def upperTriangularSparsity (n : Type*) [Preorder n] : Set (n × n) := {p | p.1 ≤ p.2}
@@ -158,48 +155,56 @@ theorem strictBlockLowerTriangularSparsity_def (b : n → β) :
 end BlockPreorder
 end SparsityPatterns
 
-section SupportPatternAndNnz
+section SparsityPatternAndNnz
 variable {m n R : Type*}
 
-/-- The support sparsity pattern `{(i, j) | A i j ≠ 0}` of a matrix `A : Matrix m n R`. -/
-def supportPattern [Zero R] (A : Matrix m n R) : Set (m × n) := {p | A p.1 p.2 ≠ 0}
+/-- The coordinate sparsity pattern `{(i, j) | A i j ≠ 0}` of a matrix `A : Matrix m n R`,
+as a subset of `m × n` (distinct from TauCeti's noncomputable real `0–1` indicator matrix
+`Matrix.supportPattern A : Matrix m n ℝ`). -/
+def sparsityPattern [Zero R] (A : Matrix m n R) : Set (m × n) := {p | A p.1 p.2 ≠ 0}
 
-theorem supportPattern_def [Zero R] (A : Matrix m n R) :
-    A.supportPattern = {p : m × n | A p.1 p.2 ≠ 0} := rfl
+theorem sparsityPattern_def [Zero R] (A : Matrix m n R) :
+    A.sparsityPattern = {p : m × n | A p.1 p.2 ≠ 0} := rfl
 
-@[simp, grind =] theorem mem_supportPattern_iff [Zero R] {A : Matrix m n R} {p : m × n} :
-    p ∈ A.supportPattern ↔ A p.1 p.2 ≠ 0 := Iff.rfl
+@[simp, grind =] theorem mem_sparsityPattern_iff [Zero R] {A : Matrix m n R} {p : m × n} :
+    p ∈ A.sparsityPattern ↔ A p.1 p.2 ≠ 0 := Iff.rfl
 
-@[simp, grind =] theorem supportPattern_zero [Zero R] :
-    (0 : Matrix m n R).supportPattern = ∅ := by ext ⟨i, j⟩; simp
+/-- Coordinate `(i, j)` lies in `A.sparsityPattern` if and only if TauCeti's real `0–1` support
+indicator matrix `A.supportPattern` takes value `1` at `(i, j)`. -/
+theorem mem_sparsityPattern_iff_supportPattern_apply_eq_one [Zero R] {A : Matrix m n R}
+    {p : m × n} : p ∈ A.sparsityPattern ↔ A.supportPattern p.1 p.2 = 1 := by
+  by_cases h : A p.1 p.2 = 0 <;> simp [h]
 
-@[simp, grind =] theorem supportPattern_one [DecidableEq n] [Zero R] [One R] [NeZero (1 : R)] :
-    (1 : Matrix n n R).supportPattern = diagSparsity n := by
+@[simp, grind =] theorem sparsityPattern_zero [Zero R] :
+    (0 : Matrix m n R).sparsityPattern = ∅ := by ext ⟨i, j⟩; simp
+
+@[simp, grind =] theorem sparsityPattern_one [DecidableEq n] [Zero R] [One R] [NeZero (1 : R)] :
+    (1 : Matrix n n R).sparsityPattern = Set.diagonal n := by
   ext ⟨i, j⟩; by_cases hij : i = j
   · subst hij; simp
   · simp [hij]
 
-@[simp, grind =] theorem supportPattern_neg [AddGroup R] (A : Matrix m n R) :
-    (-A).supportPattern = A.supportPattern := by ext ⟨i, j⟩; simp
+@[simp, grind =] theorem sparsityPattern_neg [AddGroup R] (A : Matrix m n R) :
+    (-A).sparsityPattern = A.sparsityPattern := by ext ⟨i, j⟩; simp
 
-@[simp, grind =] theorem supportPattern_transpose [Zero R] (A : Matrix m n R) :
-    Aᵀ.supportPattern = Prod.swap '' A.supportPattern := by
+@[simp, grind =] theorem sparsityPattern_transpose [Zero R] (A : Matrix m n R) :
+    Aᵀ.sparsityPattern = Prod.swap '' A.sparsityPattern := by
   ext ⟨i, j⟩
   exact ⟨fun h ↦ ⟨(j, i), h, rfl⟩, fun ⟨⟨a, b⟩, hab, h⟩ ↦ by cases h; exact hab⟩
 
-@[simp, grind =] theorem supportPattern_conjTranspose [AddMonoid R] [StarAddMonoid R]
-    (A : Matrix m n R) : Aᴴ.supportPattern = Prod.swap '' A.supportPattern := by
+@[simp, grind =] theorem sparsityPattern_conjTranspose [AddMonoid R] [StarAddMonoid R]
+    (A : Matrix m n R) : Aᴴ.sparsityPattern = Prod.swap '' A.sparsityPattern := by
   ext ⟨i, j⟩
   refine ⟨fun h ↦ ⟨(j, i), ?_, rfl⟩, fun ⟨⟨a, b⟩, hab, h⟩ ↦ by cases h; simpa using hab⟩
   simpa [conjTranspose_apply] using h
 
-/-- The number of nonzero entries `nnz(A) = |(supportPattern A)|` of a matrix `A`
-(equal to `0` if `supportPattern A` is infinite). -/
+/-- The number of nonzero entries `nnz(A) = |(sparsityPattern A)|` of a matrix `A`
+(equal to `0` if `sparsityPattern A` is infinite). -/
 noncomputable def nnz [Zero R] (A : Matrix m n R) : ℕ :=
-  A.supportPattern.ncard
+  A.sparsityPattern.ncard
 
 theorem nnz_def [Zero R] (A : Matrix m n R) :
-    A.nnz = A.supportPattern.ncard := rfl
+    A.nnz = A.sparsityPattern.ncard := rfl
 
 @[simp, grind =] theorem nnz_zero [Zero R] :
     (0 : Matrix m n R).nnz = 0 := by simp [nnz_def]
@@ -217,22 +222,23 @@ theorem nnz_def [Zero R] (A : Matrix m n R) :
 theorem nnz_le_card_mul [Zero R] [Fintype m] [Fintype n] (A : Matrix m n R) :
     A.nnz ≤ Fintype.card m * Fintype.card n := by
   rw [nnz_def, ← Fintype.card_prod, ← Nat.card_eq_fintype_card]
-  exact Set.ncard_le_card A.supportPattern
+  exact Set.ncard_le_card A.sparsityPattern
 
 /-- Subadditivity of `nnz` under matrix addition. -/
 theorem nnz_add_le [AddZeroClass R] [Finite m] [Finite n] (A B : Matrix m n R) :
     (A + B).nnz ≤ A.nnz + B.nnz := by
-  have hsub : (A + B).supportPattern ⊆ A.supportPattern ∪ B.supportPattern := by
+  have hsub : (A + B).sparsityPattern ⊆ A.sparsityPattern ∪ B.sparsityPattern := by
     rintro ⟨i, j⟩ hij
     by_contra h
-    simp only [Set.mem_union, mem_supportPattern_iff, not_or, not_not] at h
+    simp only [Set.mem_union, mem_sparsityPattern_iff, not_or, not_not] at h
     exact hij (by simp [h.1, h.2])
   exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans (Set.ncard_union_le _ _)
 
 /-- Scalar multiplication does not increase `nnz`. -/
 theorem nnz_smul_le {M : Type*} [Zero M] [SMulZeroClass R M] [Finite m] [Finite n]
     (c : R) (A : Matrix m n M) : (c • A).nnz ≤ A.nnz := by
-  have hsub : (c • A).supportPattern ⊆ A.supportPattern := fun ⟨_, _⟩ hij h0 ↦ hij (by simp [h0])
+  have hsub : (c • A).sparsityPattern ⊆ A.sparsityPattern :=
+    fun ⟨_, _⟩ hij h0 ↦ hij (by simp [h0])
   exact Set.ncard_le_ncard hsub (Set.toFinite _)
 
 @[simp, grind =] theorem nnz_neg [AddGroup R] (A : Matrix m n R) :
@@ -240,15 +246,15 @@ theorem nnz_smul_le {M : Type*} [Zero M] [SMulZeroClass R M] [Finite m] [Finite 
 
 @[simp, grind =] theorem nnz_transpose [Zero R] (A : Matrix m n R) :
     Aᵀ.nnz = A.nnz := by
-  rw [nnz_def, nnz_def, supportPattern_transpose,
+  rw [nnz_def, nnz_def, sparsityPattern_transpose,
     Set.ncard_image_of_injective _ Prod.swap_injective]
 
 @[simp, grind =] theorem nnz_conjTranspose [AddMonoid R] [StarAddMonoid R]
     (A : Matrix m n R) : Aᴴ.nnz = A.nnz := by
-  rw [nnz_def, nnz_def, supportPattern_conjTranspose,
+  rw [nnz_def, nnz_def, sparsityPattern_conjTranspose,
     Set.ncard_image_of_injective _ Prod.swap_injective]
 
-end SupportPatternAndNnz
+end SparsityPatternAndNnz
 
 /-! ### 2. Column sparsity patterns and standard matrix subspaces -/
 
@@ -299,10 +305,10 @@ theorem sparsitySubmodule_mono (R : Type*) [Semiring R] {S T : Set (m × n)}
     (hST : S ⊆ T) : sparsitySubmodule R S ≤ sparsitySubmodule R T :=
   fun _ hA i j hij ↦ hA i j fun hS ↦ hij (hST hS)
 
-/-- A matrix lies in `sparsitySubmodule R S` iff its support pattern is a subset of `S`. -/
-theorem mem_sparsitySubmodule_iff_supportPattern_subset {R : Type*} [Semiring R]
+/-- A matrix lies in `sparsitySubmodule R S` iff its sparsity pattern is a subset of `S`. -/
+theorem mem_sparsitySubmodule_iff_sparsityPattern_subset {R : Type*} [Semiring R]
     {S : Set (m × n)} {A : Matrix m n R} :
-    A ∈ sparsitySubmodule R S ↔ A.supportPattern ⊆ S :=
+    A ∈ sparsitySubmodule R S ↔ A.sparsityPattern ⊆ S :=
   ⟨fun hA ⟨_, _⟩ hij ↦ by_contra fun hnot ↦ hij (hA _ _ hnot),
    fun hsub _ _ hij ↦ by_contra fun hne ↦ hij (hsub hne)⟩
 
@@ -345,9 +351,10 @@ theorem sparsitySubmodule_eq_span_single (R : Type*) [Semiring R] [Finite m] [Fi
     rintro _ ⟨⟨i, j⟩, hij, rfl⟩
     exact single_mem_sparsitySubmodule_of_mem hij 1
 
-/-- If `S` contains the diagonal pattern, then `1` belongs to `sparsitySubmodule R S`. -/
-theorem one_mem_sparsitySubmodule_of_diagSparsity_subset {R : Type*} [Semiring R]
-    [DecidableEq n] {S : Set (n × n)} (hdiag : diagSparsity n ⊆ S) :
+/-- If `S` contains the diagonal pattern `Set.diagonal n`, then `1` belongs to
+`sparsitySubmodule R S`. -/
+theorem one_mem_sparsitySubmodule_of_diagonal_subset {R : Type*} [Semiring R]
+    [DecidableEq n] {S : Set (n × n)} (hdiag : Set.diagonal n ⊆ S) :
     (1 : Matrix n n R) ∈ sparsitySubmodule R S :=
   fun _ _ hij ↦ one_apply_ne fun h ↦ hij (hdiag h)
 
@@ -399,9 +406,9 @@ theorem mem_sparsitySubmodule_blockUpperTriangular_iff {R : Type*} [Semiring R] 
     A ∈ sparsitySubmodule R (blockUpperTriangularSparsity b) ↔ A.BlockTriangular b :=
   ⟨fun hA i j hji ↦ hA i j (not_le_of_gt hji), fun hA _ _ hij ↦ hA (lt_of_not_ge hij)⟩
 
-/-- `sparsitySubmodule R (diagSparsity n)` matches `Matrix.IsDiag`. -/
-theorem mem_sparsitySubmodule_diagSparsity_iff_isDiag {R : Type*} [Semiring R] {A : Matrix n n R} :
-    A ∈ sparsitySubmodule R (diagSparsity n) ↔ A.IsDiag := Iff.rfl
+/-- `sparsitySubmodule R (Set.diagonal n)` matches `Matrix.IsDiag`. -/
+theorem mem_sparsitySubmodule_diagonal_iff_isDiag {R : Type*} [Semiring R] {A : Matrix n n R} :
+    A ∈ sparsitySubmodule R (Set.diagonal n) ↔ A.IsDiag := Iff.rfl
 
 end StandardSubspaces
 
@@ -499,10 +506,10 @@ theorem sparsityComplProj_mul_diagonal {R : Type*} [NonUnitalNonAssocSemiring R]
     sparsityComplProj S (A * diagonal d) = sparsityComplProj S A * diagonal d := by
   ext i j; by_cases hij : (i, j) ∈ S <;> simp [mul_diagonal, hij]
 
-/-- Projecting a square matrix onto `diagSparsity n` produces `diagonal (diag A)`. -/
-theorem sparsityProj_diagSparsity_eq_diagonal {R : Type*} [Zero R] [DecidableEq n]
-    [DecidablePred (· ∈ diagSparsity n)] (A : Matrix n n R) :
-    sparsityProj (diagSparsity n) A = diagonal (diag A) := by
+/-- Projecting a square matrix onto `Set.diagonal n` produces `diagonal (diag A)`. -/
+theorem sparsityProj_diagonal_eq_diagonal {R : Type*} [Zero R] [DecidableEq n]
+    [DecidablePred (· ∈ Set.diagonal n)] (A : Matrix n n R) :
+    sparsityProj (Set.diagonal n) A = diagonal (diag A) := by
   ext i j; by_cases hij : i = j
   · subst hij; simp [diag_apply]
   · simp [hij]
@@ -551,18 +558,6 @@ theorem blockLowerPart_def {R : Type*} [Zero R] [Preorder β] [DecidableLT β] (
     [DecidableLT β] (b : n → β) (A : Matrix n n R) (i j : n) :
     blockLowerPart b A i j = if b j < b i then A i j else 0 := rfl
 
-/-- The block-diagonal part of `A` relative to `b : n → β`, keeping entries with `b i = b j`. -/
-def blockDiagPart {R : Type*} [Zero R] [DecidableEq β] (b : n → β) (A : Matrix n n R) :
-    Matrix n n R :=
-  Matrix.of fun i j ↦ if b i = b j then A i j else 0
-
-theorem blockDiagPart_def {R : Type*} [Zero R] [DecidableEq β] (b : n → β) (A : Matrix n n R) :
-    blockDiagPart b A = Matrix.of fun i j ↦ if b i = b j then A i j else 0 := rfl
-
-@[simp, grind =] theorem blockDiagPart_apply {R : Type*} [Zero R] [DecidableEq β] (b : n → β)
-    (A : Matrix n n R) (i j : n) :
-    blockDiagPart b A i j = if b i = b j then A i j else 0 := rfl
-
 /-- The strictly block-upper part of `A` relative to `b : n → β`, keeping entries with
 `b i < b j`. -/
 def blockUpperPart {R : Type*} [Zero R] [Preorder β] [DecidableLT β] (b : n → β)
@@ -577,11 +572,12 @@ theorem blockUpperPart_def {R : Type*} [Zero R] [Preorder β] [DecidableLT β] (
     [DecidableLT β] (b : n → β) (A : Matrix n n R) (i j : n) :
     blockUpperPart b A i j = if b i < b j then A i j else 0 := rfl
 
-/-- Trichotomy block splitting `blockLowerPart b A + blockDiagPart b A + blockUpperPart b A = A`
-for any linearly ordered block index type `β`. -/
-theorem blockLowerPart_add_blockDiagPart_add_blockUpperPart {R : Type*} [AddCommMonoid R]
+/-- Trichotomy block splitting
+`blockLowerPart b A + A.blockDiagonalPart b + blockUpperPart b A = A` for any linearly ordered
+block index type `β`. -/
+theorem blockLowerPart_add_blockDiagonalPart_add_blockUpperPart {R : Type*} [AddCommMonoid R]
     [LinearOrder β] (b : n → β) (A : Matrix n n R) :
-    blockLowerPart b A + blockDiagPart b A + blockUpperPart b A = A := by
+    blockLowerPart b A + A.blockDiagonalPart b + blockUpperPart b A = A := by
   ext i j
   rcases lt_trichotomy (b i) (b j) with hlt | heq | hgt
   · simp [hlt, hlt.ne, not_lt_of_gt hlt]
@@ -599,7 +595,7 @@ variable {m n : Type*}
 `S → R`, restricting a matrix to its entries on `S` and extending by zero outside `S`. -/
 noncomputable def sparsitySubmoduleEquivPi (R : Type*) [Semiring R] (S : Set (m × n)) :
     sparsitySubmodule R S ≃ₗ[R] (S → R) where
-  toFun A p := A.1 p.1.1 p.1.2
+  toFun A p := A.val p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f :=
@@ -610,43 +606,43 @@ noncomputable def sparsitySubmoduleEquivPi (R : Type*) [Semiring R] (S : Set (m 
     apply Subtype.ext; ext i j
     by_cases hij : (i, j) ∈ S
     · simp [hij]
-    · simp [hij, A.2 i j hij]
+    · simp [hij, A.property i j hij]
   right_inv f := by
     classical
     ext ⟨⟨i, j⟩, hij⟩; simp [hij]
 
 theorem sparsitySubmoduleEquivPi_def (R : Type*) [Semiring R] (S : Set (m × n))
     (A : sparsitySubmodule R S) (p : S) :
-    sparsitySubmoduleEquivPi R S A p = A.1 p.1.1 p.1.2 := rfl
+    sparsitySubmoduleEquivPi R S A p = A.val p.val.1 p.val.2 := rfl
 
 @[simp, grind =] theorem sparsitySubmoduleEquivPi_apply (R : Type*) [Semiring R]
     (S : Set (m × n)) (A : sparsitySubmodule R S) (p : S) :
-    sparsitySubmoduleEquivPi R S A p = A.1 p.1.1 p.1.2 := rfl
+    sparsitySubmoduleEquivPi R S A p = A.val p.val.1 p.val.2 := rfl
 
 @[simp, grind =] theorem sparsitySubmoduleEquivPi_symm_apply (R : Type*) [Semiring R]
     (S : Set (m × n)) [DecidablePred (· ∈ S)] (f : S → R) (i : m) (j : n) :
-    ((sparsitySubmoduleEquivPi R S).symm f).1 i j =
+    ((sparsitySubmoduleEquivPi R S).symm f).val i j =
       if h : (i, j) ∈ S then f ⟨(i, j), h⟩ else 0 := by
   by_cases hij : (i, j) ∈ S
   · have hval :
-        ((sparsitySubmoduleEquivPi R S).symm f).1 i j =
+        ((sparsitySubmoduleEquivPi R S).symm f).val i j =
           sparsitySubmoduleEquivPi R S ((sparsitySubmoduleEquivPi R S).symm f) ⟨(i, j), hij⟩ :=
       rfl
     rw [hval, LinearEquiv.apply_symm_apply, dite_eq_left hij]
-  · rw [((sparsitySubmoduleEquivPi R S).symm f).2 i j hij, dite_eq_right hij]
+  · rw [((sparsitySubmoduleEquivPi R S).symm f).property i j hij, dite_eq_right hij]
 
 /-- On `(i, j) ∈ S`, `(sparsitySubmoduleEquivPi R S).symm f` evaluates to `f ⟨(i, j), hij⟩`. -/
 theorem sparsitySubmoduleEquivPi_symm_apply_of_mem (R : Type*) [Semiring R]
     (S : Set (m × n)) (f : S → R) {i : m} {j : n} (hij : (i, j) ∈ S) :
-    ((sparsitySubmoduleEquivPi R S).symm f).1 i j = f ⟨(i, j), hij⟩ := by
+    ((sparsitySubmoduleEquivPi R S).symm f).val i j = f ⟨(i, j), hij⟩ := by
   classical
   rw [sparsitySubmoduleEquivPi_symm_apply, dite_eq_left hij]
 
 /-- Outside `S`, `(sparsitySubmoduleEquivPi R S).symm f` vanishes. -/
 theorem sparsitySubmoduleEquivPi_symm_apply_of_notMem (R : Type*) [Semiring R]
     (S : Set (m × n)) (f : S → R) {i : m} {j : n} (hij : (i, j) ∉ S) :
-    ((sparsitySubmoduleEquivPi R S).symm f).1 i j = 0 :=
-  ((sparsitySubmoduleEquivPi R S).symm f).2 i j hij
+    ((sparsitySubmoduleEquivPi R S).symm f).val i j = 0 :=
+  ((sparsitySubmoduleEquivPi R S).symm f).property i j hij
 
 /-- Over any division ring `K`, the dimension of `sparsitySubmodule K S` equals `S.ncard`. -/
 theorem finrank_sparsitySubmodule (K : Type*) [DivisionRing K] [Finite m] [Finite n]
@@ -658,12 +654,11 @@ theorem finrank_sparsitySubmodule (K : Type*) [DivisionRing K] [Finite m] [Finit
     Set.fintypeCard_eq_ncard]
 
 /-- The diagonal sparsity subspace on `n × n` has dimension `Fintype.card n`. -/
-theorem finrank_sparsitySubmodule_diagSparsity (K : Type*) [DivisionRing K] (n : Type*)
+theorem finrank_sparsitySubmodule_diagonal (K : Type*) [DivisionRing K] (n : Type*)
     [Fintype n] :
-    Module.finrank K (sparsitySubmodule K (diagSparsity n)) = Fintype.card n := by
-  rw [finrank_sparsitySubmodule]
-  have hdiag : diagSparsity n = Set.range (fun i : n ↦ (i, i)) := by ext ⟨i, j⟩; simp [eq_comm]
-  rw [hdiag, Set.ncard_range_of_injective (fun _ _ h ↦ (Prod.mk.inj h).1),
+    Module.finrank K (sparsitySubmodule K (Set.diagonal n)) = Fintype.card n := by
+  rw [finrank_sparsitySubmodule, ← Set.range_diag,
+    Set.ncard_range_of_injective (f := Function.diag) (fun _ _ h ↦ (Prod.mk.inj h).1),
     Nat.card_eq_fintype_card]
 
 /-- A sparsity pattern `S ⊆ n × n` defines a *nonsingular standard subspace* over `R` if
@@ -680,11 +675,11 @@ theorem isNonsingularStandardSubspace_def (R : Type*) [CommRing R] [Fintype n] [
     [DecidableEq n] {S : Set (n × n)} :
     IsNonsingularStandardSubspace R S ↔ ∃ V ∈ sparsitySubmodule R S, IsUnit V := Iff.rfl
 
-/-- Every sparsity pattern containing `diagSparsity n` defines a nonsingular standard subspace. -/
-theorem isNonsingularStandardSubspace_of_diagSparsity_subset (R : Type*) [CommRing R] [Fintype n]
-    [DecidableEq n] {S : Set (n × n)} (hdiag : diagSparsity n ⊆ S) :
+/-- Every sparsity pattern containing `Set.diagonal n` defines a nonsingular standard subspace. -/
+theorem isNonsingularStandardSubspace_of_diagonal_subset (R : Type*) [CommRing R] [Fintype n]
+    [DecidableEq n] {S : Set (n × n)} (hdiag : Set.diagonal n ⊆ S) :
     IsNonsingularStandardSubspace R S :=
-  ⟨1, one_mem_sparsitySubmodule_of_diagSparsity_subset hdiag, isUnit_one⟩
+  ⟨1, one_mem_sparsitySubmodule_of_diagonal_subset hdiag, isUnit_one⟩
 
 /-- Enlarging a sparsity pattern preserves `IsNonsingularStandardSubspace`. -/
 theorem isNonsingularStandardSubspace_mono (R : Type*) [CommRing R] [Fintype n] [DecidableEq n]
@@ -715,20 +710,20 @@ theorem isUnit_iff_forall_diag_ne_zero_of_mem_lowerTriangular {K : Type*} [Field
     Finset.prod_ne_zero_iff]
   simp
 
-/-- Over a field, the diagonal projection `sparsityProj (diagSparsity n) A` is invertible if and
+/-- Over a field, the diagonal projection `sparsityProj (Set.diagonal n) A` is invertible if and
 only if every diagonal entry of `A` is nonzero. -/
-theorem isUnit_sparsityProj_diagSparsity_iff {K : Type*} [Field K] [Fintype n] [DecidableEq n]
-    [DecidablePred (· ∈ diagSparsity n)] {A : Matrix n n K} :
-    IsUnit (sparsityProj (diagSparsity n) A) ↔ ∀ i : n, A i i ≠ 0 := by
-  rw [sparsityProj_diagSparsity_eq_diagonal, Matrix.isUnit_iff_isUnit_det, det_diagonal,
+theorem isUnit_sparsityProj_diagonal_iff {K : Type*} [Field K] [Fintype n] [DecidableEq n]
+    [DecidablePred (· ∈ Set.diagonal n)] {A : Matrix n n K} :
+    IsUnit (sparsityProj (Set.diagonal n) A) ↔ ∀ i : n, A i i ≠ 0 := by
+  rw [sparsityProj_diagonal_eq_diagonal, Matrix.isUnit_iff_isUnit_det, det_diagonal,
     isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
   simp
 
-/-- Non-vacuity witness on `Fin 2`: `diagSparsity (Fin 2)` defines a nonsingular standard subspace
+/-- Non-vacuity witness on `Fin 2`: `Set.diagonal (Fin 2)` defines a nonsingular standard subspace
 over every commutative ring `R`. -/
 theorem exists_isNonsingularStandardSubspace_fin_two (R : Type*) [CommRing R] :
     ∃ S : Set (Fin 2 × Fin 2), IsNonsingularStandardSubspace R S :=
-  ⟨diagSparsity (Fin 2), isNonsingularStandardSubspace_of_diagSparsity_subset R Set.Subset.rfl⟩
+  ⟨Set.diagonal (Fin 2), isNonsingularStandardSubspace_of_diagonal_subset R Set.Subset.rfl⟩
 
 /-- Non-tautology witness on `Fin 2`: over any nontrivial commutative ring `R`, the empty sparsity
 pattern `∅` fails `IsNonsingularStandardSubspace R`. -/

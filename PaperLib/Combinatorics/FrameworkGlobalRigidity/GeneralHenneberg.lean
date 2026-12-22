@@ -396,22 +396,22 @@ private lemma isInfinitesimallyRigid_iff_of_kerEquiv {V E : Type*} [NormedAddCom
     {q : Option V → E} (hq : ∀ w : V, q (some w) = p w)
     (e : LinearMap.ker (asimowRothRigidityMap H q) ≃ₗ[ℝ]
       LinearMap.ker (asimowRothRigidityMap G p))
-    (he : ∀ ξ w, (e ξ : V → E) w = ξ.1 (some w)) :
+    (he : ∀ ξ w, (e ξ : V → E) w = ξ.val (some w)) :
     IsInfinitesimallyRigid H q ↔ IsInfinitesimallyRigid G p := by
   rw [isInfinitesimallyRigid_iff, isInfinitesimallyRigid_iff]; constructor <;> intro hrig
   · refine le_antisymm (fun η hη ↦ ?_) (trivialFlexSubmodule_le_ker_asimowRothRigidityMap G p)
     let ξ := e.symm ⟨η, hη⟩
-    obtain ⟨m, hm, hm_eq⟩ := mem_trivialFlexSubmodule_iff.mp (by rw [← hrig]; exact ξ.2)
+    obtain ⟨m, hm, hm_eq⟩ := mem_trivialFlexSubmodule_iff.mp (by rw [← hrig]; exact ξ.property)
     refine mem_trivialFlexSubmodule_iff.mpr ⟨m, hm, funext fun w ↦ ?_⟩
-    have h2 : ξ.1 (some w) = η w := by
+    have h2 : ξ.val (some w) = η w := by
       rw [← he ξ w]; exact congr_fun (congrArg Subtype.val (e.apply_symm_apply ⟨η, hη⟩)) w
     simpa [hq w, h2] using congr_fun hm_eq (some w)
   · refine le_antisymm (fun ξ hξ ↦ ?_) (trivialFlexSubmodule_le_ker_asimowRothRigidityMap H q)
     let η := e ⟨ξ, hξ⟩
-    obtain ⟨m, hm, hm_eq⟩ := mem_trivialFlexSubmodule_iff.mp (by rw [← hrig]; exact η.2)
+    obtain ⟨m, hm, hm_eq⟩ := mem_trivialFlexSubmodule_iff.mp (by rw [← hrig]; exact η.property)
     have heq : e ⟨m ∘ q, trivialFlexSubmodule_le_ker_asimowRothRigidityMap H q ⟨m, hm, rfl⟩⟩ =
         η := Subtype.ext <| funext fun w ↦ by
-      rw [he]; change m (q (some w)) = η.1 w; rw [hq w]; exact congr_fun hm_eq w
+      rw [he]; change m (q (some w)) = η.val w; rw [hq w]; exact congr_fun hm_eq w
     exact mem_trivialFlexSubmodule_iff.mpr ⟨m, hm, congrArg Subtype.val (e.injective heq)⟩
 end GeneralDimDualSolver
 
@@ -423,55 +423,56 @@ variable {V : Type*} {d : ℕ} (G : SimpleGraph V) (p : V → EuclideanSpace ℝ
 $\ker(R_{G^{+0}_N, \mathrm{Option.elim'}\,x_0\,p}) \simeq_{\mathbb{R}} \ker(R_{G, p})$ when
 $|N| = d$ and $(x_0 - p(w))_{w \in N}$ is linearly independent in $\mathbb{R}^d$. -/
 noncomputable def kerZeroExtensionLinearEquiv (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1)) :
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val)) :
     LinearMap.ker (asimowRothRigidityMap (G.zeroExtension (N : Set V)) (Option.elim' x₀ p)) ≃ₗ[ℝ]
       LinearMap.ker (asimowRothRigidityMap G p) where
-  toFun ξ := ⟨fun w ↦ ξ.1 (some w), by
+  toFun ξ := ⟨fun w ↦ ξ.val (some w), by
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
     exact fun a b hab ↦ (mem_infinitesimalFlexSubmodule_iff (G := G.zeroExtension (N : Set V))
-      (p := Option.elim' x₀ p)).mp ξ.2 (some a) (some b) hab⟩
+      (p := Option.elim' x₀ p)).mp ξ.property (some a) (some b) hab⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun η :=
     let hcard : Fintype.card N = d := (Fintype.card_coe N).trans hN
-    let v₀ := solveInnerEq hcard hli (fun w : N ↦ ⟪x₀ - p w.1, η.1 w.1⟫_ℝ)
-    ⟨Option.elim' v₀ η.1, by
+    let v₀ := solveInnerEq hcard hli (fun w : N ↦ ⟪x₀ - p w.val, η.val w.val⟫_ℝ)
+    ⟨Option.elim' v₀ η.val, by
       rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
       intro x y hxy; rcases x with _ | a <;> rcases y with _ | b
       · exact hxy.elim
       · simpa [v₀, inner_sub_right, sub_eq_zero] using
-          solveInnerEq_spec hcard hli (fun w : N ↦ ⟪x₀ - p w.1, η.1 w.1⟫_ℝ) ⟨b, hxy⟩
+          solveInnerEq_spec hcard hli (fun w : N ↦ ⟪x₀ - p w.val, η.val w.val⟫_ℝ) ⟨b, hxy⟩
       · rw [Option.elim'_some, Option.elim'_none, Option.elim'_some, Option.elim'_none,
           inner_sub_neg_swap, inner_sub_right, sub_eq_zero]
-        exact solveInnerEq_spec hcard hli (fun w : N ↦ ⟪x₀ - p w.1, η.1 w.1⟫_ℝ) ⟨a, hxy⟩
-      · exact (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp η.2 a b hxy⟩
+        exact solveInnerEq_spec hcard hli (fun w : N ↦ ⟪x₀ - p w.val, η.val w.val⟫_ℝ) ⟨a, hxy⟩
+      · exact (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp η.property a b hxy⟩
   left_inv ξ := Subtype.ext <| funext fun
     | none => (eq_solveInnerEq ((Fintype.card_coe N).trans hN) hli fun w ↦ by
         simpa [inner_sub_right, sub_eq_zero] using (mem_infinitesimalFlexSubmodule_iff
-          (G := G.zeroExtension (N : Set V)) (p := Option.elim' x₀ p)).mp ξ.2 none (some w.1)
-          w.2).symm
+          (G := G.zeroExtension (N : Set V)) (p :=
+              Option.elim' x₀ p)).mp ξ.property none (some w.val)
+          w.property).symm
     | some _ => rfl
   right_inv _ := Subtype.ext rfl
 
 theorem kerZeroExtensionLinearEquiv_def (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1))
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val))
     (ξ : LinearMap.ker (asimowRothRigidityMap (G.zeroExtension (N : Set V)) (Option.elim' x₀ p))) :
-    (kerZeroExtensionLinearEquiv G p hN hli ξ : V → _) = fun w ↦ ξ.1 (some w) := rfl
+    (kerZeroExtensionLinearEquiv G p hN hli ξ : V → _) = fun w ↦ ξ.val (some w) := rfl
 
 @[simp, grind =] theorem kerZeroExtensionLinearEquiv_apply (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1))
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val))
     (ξ : LinearMap.ker (asimowRothRigidityMap (G.zeroExtension (N : Set V)) (Option.elim' x₀ p)))
-    (w : V) : (kerZeroExtensionLinearEquiv G p hN hli ξ : V → _) w = ξ.1 (some w) := rfl
+    (w : V) : (kerZeroExtensionLinearEquiv G p hN hli ξ : V → _) w = ξ.val (some w) := rfl
 
 @[simp, grind =] theorem kerZeroExtensionLinearEquiv_symm_apply_some (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1))
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val))
     (η : LinearMap.ker (asimowRothRigidityMap G p)) (w : V) :
-    ((kerZeroExtensionLinearEquiv G p hN hli).symm η : Option V → _) (some w) = η.1 w := rfl
+    ((kerZeroExtensionLinearEquiv G p hN hli).symm η : Option V → _) (some w) = η.val w := rfl
 
 /-- General-$d$ Henneberg $0$-extension rank jump: adjoining `none` at $x_0$ with $|N| = d$ and
 $(x_0 - p(w))_{w \in N}$ linearly independent increases $\mathrm{rank}(R_{G, p})$ by $d$. -/
 theorem finrank_range_asimowRothRigidityMap_zeroExtension [Finite V] (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1)) :
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val)) :
     Module.finrank ℝ (LinearMap.range
         (asimowRothRigidityMap (G.zeroExtension (N : Set V)) (Option.elim' x₀ p))) =
       Module.finrank ℝ (LinearMap.range (asimowRothRigidityMap G p)) + d :=
@@ -480,7 +481,7 @@ theorem finrank_range_asimowRothRigidityMap_zeroExtension [Finite V] (hN : N.car
 /-- General-$d$ Henneberg $0$-extension infinitesimal rigidity equivalence when $|N| = d$ and
 $(x_0 - p(w))_{w \in N}$ is linearly independent in $\mathbb{R}^d$. -/
 theorem isInfinitesimallyRigid_zeroExtension_iff (hN : N.card = d)
-    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.1)) :
+    (hli : LinearIndependent ℝ (fun w : N ↦ x₀ - p w.val)) :
     IsInfinitesimallyRigid (G.zeroExtension (N : Set V)) (Option.elim' x₀ p) ↔
       IsInfinitesimallyRigid G p :=
   isInfinitesimallyRigid_iff_of_kerEquiv (fun _ ↦ rfl) (kerZeroExtensionLinearEquiv G p hN hli)
@@ -494,16 +495,16 @@ private lemma sum_insert_insert_eq {V M : Type*} [DecidableEq V] [AddCommMonoid 
     ∑ x : (insert u (insert v N) : Finset V), f x =
       f ⟨u, Finset.mem_insert_self u _⟩ +
       f ⟨v, Finset.mem_insert_of_mem (Finset.mem_insert_self v _)⟩ +
-      ∑ w : N, f ⟨w.1, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.2)⟩ := by
+      ∑ w : N, f ⟨w.val, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.property)⟩ := by
   let s : Finset V := insert u (insert v N)
   let g : V → M := fun y ↦ if hy : y ∈ s then f ⟨y, hy⟩ else 0
   have h1 : ∑ x : s, f x = ∑ y ∈ s, g y := by
     rw [← Finset.sum_coe_sort s g]; exact Finset.sum_congr rfl fun _ _ ↦ by simp [g]
   have hN_eq : ∑ y ∈ N, g y =
-      ∑ w : N, f ⟨w.1, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.2)⟩ := by
+      ∑ w : N, f ⟨w.val, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.property)⟩ := by
     rw [← Finset.sum_coe_sort N g]
     exact Finset.sum_congr rfl fun w _ ↦ by
-      simp [g, show w.1 ∈ s from Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.2)]
+      simp [g, show w.val ∈ s from Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.property)]
   rw [h1, Finset.sum_insert (by simp [huv, huN] : u ∉ insert v N), Finset.sum_insert hvN, hN_eq]
   simp [g, show u ∈ s from Finset.mem_insert_self u _,
     show v ∈ s from Finset.mem_insert_of_mem (Finset.mem_insert_self v _), add_assoc]
@@ -513,47 +514,47 @@ independent, the family consisting of `p u - p v` and `midpointConfig u v p none
 (`w ∈ N`) is linearly independent. -/
 theorem linearIndependent_midpointConfig_of_affineIndependent {V E : Type*} [AddCommGroup E]
     [Module ℝ E] {u v : V} (huv : u ≠ v) {N : Finset V} (huN : u ∉ N) (hvN : v ∉ N)
-    {p : V → E} (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1)) :
+    {p : V → E} (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val)) :
     LinearIndependent ℝ
-      (Option.elim' (p u - p v) (fun w : N ↦ midpointConfig u v p none - p w.1)) := by
+      (Option.elim' (p u - p v) (fun w : N ↦ midpointConfig u v p none - p w.val)) := by
   classical
   let s : Finset V := insert u (insert v N)
   have hs_coe : (s : Set V) = ({u, v} ∪ (N : Set V) : Set V) := by ext w; simp [s, or_assoc]
-  have haff_s : AffineIndependent ℝ (fun w : s ↦ p w.1) := haff.comp_embedding
-    ⟨fun w ↦ ⟨w.1, hs_coe ▸ Finset.mem_coe.mpr w.2⟩,
+  have haff_s : AffineIndependent ℝ (fun w : s ↦ p w.val) := haff.comp_embedding
+    ⟨fun w ↦ ⟨w.val, hs_coe ▸ Finset.mem_coe.mpr w.property⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   rw [Fintype.linearIndependent_iff]; intro c hc; rw [Fintype.sum_option] at hc
   let S : ℝ := ∑ w : N, c (some w)
   let weight : s → ℝ := fun x ↦
-    if x.1 = u then c none + (1 / 2 : ℝ) * S else if x.1 = v then -c none + (1 / 2 : ℝ) * S
-    else if hx : x.1 ∈ N then -c (some ⟨x.1, hx⟩) else 0
+    if x.val = u then c none + (1 / 2 : ℝ) * S else if x.val = v then -c none + (1 / 2 : ℝ) * S
+    else if hx : x.val ∈ N then -c (some ⟨x.val, hx⟩) else 0
   have hu_mem : u ∈ s := Finset.mem_insert_self u _
   have hv_mem : v ∈ s := Finset.mem_insert_of_mem (Finset.mem_insert_self v _)
-  have hN_sub : ∀ w : N, w.1 ∈ s := fun w ↦
-    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.2)
+  have hN_sub : ∀ w : N, w.val ∈ s := fun w ↦
+    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem w.property)
   have hw_u : weight ⟨u, hu_mem⟩ = c none + (1 / 2 : ℝ) * S := by simp [weight]
   have hw_v : weight ⟨v, hv_mem⟩ = -c none + (1 / 2 : ℝ) * S := by simp [weight, huv.symm]
-  have hw_N : ∀ w : N, weight ⟨w.1, hN_sub w⟩ = -c (some w) := fun w ↦ by
-    simp [weight, show w.1 ≠ u from fun h ↦ huN (h ▸ w.2),
-      show w.1 ≠ v from fun h ↦ hvN (h ▸ w.2), w.2]
+  have hw_N : ∀ w : N, weight ⟨w.val, hN_sub w⟩ = -c (some w) := fun w ↦ by
+    simp [weight, show w.val ≠ u from fun h ↦ huN (h ▸ w.property),
+      show w.val ≠ v from fun h ↦ hvN (h ▸ w.property), w.property]
   have hwt_sum : ∑ x : s, weight x = 0 := by
     rw [sum_insert_insert_eq huv huN hvN weight, hw_u, hw_v]
     simp_rw [hw_N, Finset.sum_neg_distrib]; dsimp [S]; ring
-  have hwt_vsub : Finset.univ.weightedVSub (fun x : s ↦ p x.1) weight = 0 := by
+  have hwt_vsub : Finset.univ.weightedVSub (fun x : s ↦ p x.val) weight = 0 := by
     rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hwt_sum (0 : E),
       Finset.weightedVSubOfPoint_apply]; simp_rw [vsub_eq_sub, sub_zero]
-    rw [sum_insert_insert_eq huv huN hvN (fun x : s ↦ weight x • p x.1), hw_u, hw_v]
+    rw [sum_insert_insert_eq huv huN hvN (fun x : s ↦ weight x • p x.val), hw_u, hw_v]
     simp_rw [hw_N, neg_smul, Finset.sum_neg_distrib]
     have hcomb : (c none + (1 / 2 : ℝ) * S) • p u + (-c none + (1 / 2 : ℝ) * S) • p v +
-        -∑ w : N, c (some w) • p w.1 =
-        c none • (p u - p v) + ∑ w : N, c (some w) • (midpointConfig u v p none - p w.1) := by
+        -∑ w : N, c (some w) • p w.val =
+        c none • (p u - p v) + ∑ w : N, c (some w) • (midpointConfig u v p none - p w.val) := by
       simp_rw [midpointConfig_none, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul]
       dsimp only [S]; module
     rw [hcomb]; simpa only [Option.elim'_none, Option.elim'_some] using hc
-  have hall0 := (affineIndependent_iff_of_fintype ℝ (fun x : s ↦ p x.1)).mp haff_s weight
+  have hall0 := (affineIndependent_iff_of_fintype ℝ (fun x : s ↦ p x.val)).mp haff_s weight
     hwt_sum hwt_vsub
   have hc_some : ∀ w : N, c (some w) = 0 := fun w ↦ by
-    have h := hall0 ⟨w.1, hN_sub w⟩; rwa [hw_N w, neg_eq_zero] at h
+    have h := hall0 ⟨w.val, hN_sub w⟩; rwa [hw_N w, neg_eq_zero] at h
   rintro (_ | w)
   · have h := hall0 ⟨u, hu_mem⟩
     rwa [hw_u, show S = 0 from Finset.sum_eq_zero fun w _ ↦ hc_some w, mul_zero, add_zero] at h
@@ -577,29 +578,29 @@ when `G.Adj u v`, `u, v ∉ N`, `N.card + 1 = d`, and `p` is affinely independen
 `{u, v} ∪ N`. -/
 noncomputable def kerOneExtensionLinearEquiv (huv : G.Adj u v) (huN : u ∉ N) (hvN : v ∉ N)
     (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1)) :
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val)) :
     LinearMap.ker (asimowRothRigidityMap (G.oneExtension u v (N : Set V))
         (midpointConfig u v p)) ≃ₗ[ℝ]
       LinearMap.ker (asimowRothRigidityMap G p) :=
   let hcard : Fintype.card (Option N) = d := by rw [Fintype.card_option, Fintype.card_coe, hN]
   let vec : Option N → EuclideanSpace ℝ (Fin d) :=
-    Option.elim' (p u - p v) (fun w : N ↦ midpointConfig u v p none - p w.1)
+    Option.elim' (p u - p v) (fun w : N ↦ midpointConfig u v p none - p w.val)
   let hli : LinearIndependent ℝ vec :=
     linearIndependent_midpointConfig_of_affineIndependent huv.ne huN hvN haff
-  { toFun := fun ξ ↦ ⟨fun w ↦ ξ.1 (some w), by
+  { toFun := fun ξ ↦ ⟨fun w ↦ ξ.val (some w), by
       rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
       have hξ := (mem_infinitesimalFlexSubmodule_iff
-        (G := G.oneExtension u v (N : Set V)) (p := midpointConfig u v p)).mp ξ.2
-      have h_nu : ⟪p u - p v, ξ.1 none - ξ.1 (some u)⟫_ℝ = 0 := by
+        (G := G.oneExtension u v (N : Set V)) (p := midpointConfig u v p)).mp ξ.property
+      have h_nu : ⟪p u - p v, ξ.val none - ξ.val (some u)⟫_ℝ = 0 := by
         have h := hξ none (some u) (Or.inl rfl)
         rw [midpointConfig_some, midpoint_sub_left, neg_smul, inner_neg_left,
           real_inner_smul_left] at h; linarith
-      have h_nv : ⟪p u - p v, ξ.1 none - ξ.1 (some v)⟫_ℝ = 0 := by
+      have h_nv : ⟪p u - p v, ξ.val none - ξ.val (some v)⟫_ℝ = 0 := by
         have h := hξ none (some v) (Or.inr (Or.inl rfl))
         rw [midpointConfig_some, midpoint_sub_right, real_inner_smul_left] at h; linarith
-      have h_uv : ⟪p u - p v, ξ.1 (some u) - ξ.1 (some v)⟫_ℝ = 0 := by
-        rw [show ξ.1 (some u) - ξ.1 (some v) =
-          (ξ.1 none - ξ.1 (some v)) - (ξ.1 none - ξ.1 (some u)) by abel,
+      have h_uv : ⟪p u - p v, ξ.val (some u) - ξ.val (some v)⟫_ℝ = 0 := by
+        rw [show ξ.val (some u) - ξ.val (some v) =
+          (ξ.val none - ξ.val (some v)) - (ξ.val none - ξ.val (some u)) by abel,
           inner_sub_right, h_nv, h_nu, sub_self]
       intro a b hab; by_cases hsym : s(a, b) = s(u, v)
       · rcases Sym2.eq_iff.mp hsym with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -609,17 +610,18 @@ noncomputable def kerOneExtensionLinearEquiv (huv : G.Adj u v) (huN : u ∉ N) (
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
     invFun := fun η ↦
-      let rhs : Option N → ℝ := Option.elim' ⟪p u - p v, η.1 u⟫_ℝ
-        (fun w : N ↦ ⟪midpointConfig u v p none - p w.1, η.1 w.1⟫_ℝ)
+      let rhs : Option N → ℝ := Option.elim' ⟪p u - p v, η.val u⟫_ℝ
+        (fun w : N ↦ ⟪midpointConfig u v p none - p w.val, η.val w.val⟫_ℝ)
       let v₀ := solveInnerEq hcard hli rhs
-      ⟨Option.elim' v₀ η.1, by
+      ⟨Option.elim' v₀ η.val, by
         rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
-        have hη := (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp η.2
-        have h_u : ⟪p u - p v, v₀⟫_ℝ = ⟪p u - p v, η.1 u⟫_ℝ := solveInnerEq_spec hcard hli rhs none
-        have h_uv_η : ⟪p u - p v, η.1 u⟫_ℝ = ⟪p u - p v, η.1 v⟫_ℝ :=
+        have hη := (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp η.property
+        have h_u : ⟪p u - p v, v₀⟫_ℝ = ⟪p u - p v, η.val u⟫_ℝ :=
+            solveInnerEq_spec hcard hli rhs none
+        have h_uv_η : ⟪p u - p v, η.val u⟫_ℝ = ⟪p u - p v, η.val v⟫_ℝ :=
           sub_eq_zero.mp <| by simpa [inner_sub_right] using hη u v huv
         have h_ns : ∀ w : V, (w = u ∨ w = v ∨ w ∈ N) →
-            ⟪midpointConfig u v p none - p w, v₀ - η.1 w⟫_ℝ = 0 := by
+            ⟪midpointConfig u v p none - p w, v₀ - η.val w⟫_ℝ = 0 := by
           rintro w (rfl | rfl | hw)
           · rw [midpoint_sub_left, neg_smul, inner_neg_left, real_inner_smul_left,
               inner_sub_right, h_u, sub_self, mul_zero, neg_zero]
@@ -637,44 +639,45 @@ noncomputable def kerOneExtensionLinearEquiv (huv : G.Adj u v) (huN : u ∉ N) (
       | none => (eq_solveInnerEq hcard hli fun
           | none => by
               have h := (mem_infinitesimalFlexSubmodule_iff (G := G.oneExtension u v (N : Set V))
-                (p := midpointConfig u v p)).mp ξ.2 none (some u) (Or.inl rfl)
+                (p := midpointConfig u v p)).mp ξ.property none (some u) (Or.inl rfl)
               rw [midpointConfig_some, midpoint_sub_left, neg_smul, inner_neg_left,
                 real_inner_smul_left, inner_sub_right] at h
-              change ⟪p u - p v, ξ.1 none⟫_ℝ = ⟪p u - p v, ξ.1 (some u)⟫_ℝ; linarith
+              change ⟪p u - p v, ξ.val none⟫_ℝ = ⟪p u - p v, ξ.val (some u)⟫_ℝ; linarith
           | some w => by
               simpa [vec, inner_sub_right, sub_eq_zero] using (mem_infinitesimalFlexSubmodule_iff
-                (G := G.oneExtension u v (N : Set V)) (p := midpointConfig u v p)).mp ξ.2 none
-                (some w.1) (Or.inr (Or.inr w.2))).symm
+                (G := G.oneExtension u v (N : Set V)) (p :=
+                    midpointConfig u v p)).mp ξ.property none
+                (some w.val) (Or.inr (Or.inr w.property))).symm
       | some _ => rfl
     right_inv := fun _ ↦ Subtype.ext rfl }
 
 theorem kerOneExtensionLinearEquiv_def (huv : G.Adj u v) (huN : u ∉ N) (hvN : v ∉ N)
     (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1))
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val))
     (ξ : LinearMap.ker (asimowRothRigidityMap (G.oneExtension u v (N : Set V))
       (midpointConfig u v p))) :
-    (kerOneExtensionLinearEquiv G p huv huN hvN hN haff ξ : V → _) = fun w ↦ ξ.1 (some w) := rfl
+    (kerOneExtensionLinearEquiv G p huv huN hvN hN haff ξ : V → _) = fun w ↦ ξ.val (some w) := rfl
 
 @[simp, grind =] theorem kerOneExtensionLinearEquiv_apply (huv : G.Adj u v) (huN : u ∉ N)
     (hvN : v ∉ N) (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1))
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val))
     (ξ : LinearMap.ker (asimowRothRigidityMap (G.oneExtension u v (N : Set V))
       (midpointConfig u v p))) (w : V) :
-    (kerOneExtensionLinearEquiv G p huv huN hvN hN haff ξ : V → _) w = ξ.1 (some w) := rfl
+    (kerOneExtensionLinearEquiv G p huv huN hvN hN haff ξ : V → _) w = ξ.val (some w) := rfl
 
 @[simp, grind =] theorem kerOneExtensionLinearEquiv_symm_apply_some (huv : G.Adj u v)
     (huN : u ∉ N) (hvN : v ∉ N) (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1))
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val))
     (η : LinearMap.ker (asimowRothRigidityMap G p)) (w : V) :
     ((kerOneExtensionLinearEquiv G p huv huN hvN hN haff).symm η : Option V → _) (some w) =
-      η.1 w := rfl
+      η.val w := rfl
 
 /-- General-$d$ Henneberg $1$-extension collinear-midpoint rank jump: placing `none` at the
 midpoint of `p u` and `p v` when `{u, v} ∪ N` is affinely independent and `|N| + 1 = d`
 increases $\mathrm{rank}(R_{G, p})$ by $d$. -/
 theorem finrank_range_asimowRothRigidityMap_oneExtension [Finite V] (huv : G.Adj u v)
     (huN : u ∉ N) (hvN : v ∉ N) (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1)) :
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val)) :
     Module.finrank ℝ (LinearMap.range
         (asimowRothRigidityMap (G.oneExtension u v (N : Set V)) (midpointConfig u v p))) =
       Module.finrank ℝ (LinearMap.range (asimowRothRigidityMap G p)) + d :=
@@ -684,7 +687,7 @@ theorem finrank_range_asimowRothRigidityMap_oneExtension [Finite V] (huv : G.Adj
 midpoint realization when `p` is affinely independent on `{u, v} ∪ N` and `|N| + 1 = d`. -/
 theorem isInfinitesimallyRigid_oneExtension_midpointConfig_iff (huv : G.Adj u v) (huN : u ∉ N)
     (hvN : v ∉ N) (hN : N.card + 1 = d)
-    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1)) :
+    (haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val)) :
     IsInfinitesimallyRigid (G.oneExtension u v (N : Set V)) (midpointConfig u v p) ↔
       IsInfinitesimallyRigid G p :=
   isInfinitesimallyRigid_iff_of_kerEquiv (fun _ ↦ rfl)
@@ -709,15 +712,16 @@ theorem rigidityRank_zeroExtension [Finite V] (G : SimpleGraph V) {d : ℕ} {N :
   let s : Finset (Option V) := insert none (N.map ⟨Option.some, Option.some_injective V⟩)
   have hscard : s.card = d + 1 := by
     rw [Finset.card_insert_of_notMem (by simp), Finset.card_map, hN]
-  have hli_sub : LinearIndependent ℝ (fun w : N ↦ p w.1 - q none) :=
-    ((affineIndependent_iff_linearIndependent_vsub ℝ (fun y : s ↦ q y.1)
+  have hli_sub : LinearIndependent ℝ (fun w : N ↦ p w.val - q none) :=
+    ((affineIndependent_iff_linearIndependent_vsub ℝ (fun y : s ↦ q y.val)
       ⟨none, Finset.mem_insert_self none _⟩).mp (hq.inGeneralPosition s (by omega))).comp
-      (fun w : N ↦ ⟨⟨some w.1, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ w.2)⟩, by simp⟩)
+      (fun w : N ↦ ⟨⟨some w.val, Finset.mem_insert_of_mem
+          (Finset.mem_map_of_mem _ w.property)⟩, by simp⟩)
       (fun _ _ h ↦ Subtype.ext <| Option.some_injective V <|
-        congrArg (fun z : {y : s // y ≠ _} ↦ z.1.1) h)
-  have hli : LinearIndependent ℝ (fun w : N ↦ q none - p w.1) := by
+        congrArg (fun z : {y : s // y ≠ _} ↦ z.val.val) h)
+  have hli : LinearIndependent ℝ (fun w : N ↦ q none - p w.val) := by
     rw [Fintype.linearIndependent_iff] at hli_sub ⊢; intro c hc; refine hli_sub c ?_
-    rw [show ∑ w : N, c w • (p w.1 - q none) = -(∑ w : N, c w • (q none - p w.1)) by
+    rw [show ∑ w : N, c w • (p w.val - q none) = -(∑ w : N, c w • (q none - p w.val)) by
       rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by module, hc, neg_zero]
   rw [rigidityRank_eq_finrank_range_of_isGenericConfig (G.zeroExtension (N : Set V)) hq,
     rigidityRank_eq_finrank_range_of_isGenericConfig G hp,
@@ -751,9 +755,9 @@ theorem rigidityRank_add_le_rigidityRank_oneExtension [Finite V] (G : SimpleGrap
     omega
   have hs_coe : (s : Set V) = ({u, v} ∪ (N : Set V) : Set V) := by ext w; simp [s, or_assoc]
   let emb : ({u, v} ∪ (N : Set V) : Set V) ↪ s :=
-    ⟨fun w ↦ ⟨w.1, by rw [← Finset.mem_coe, hs_coe]; exact w.2⟩,
+    ⟨fun w ↦ ⟨w.val, by rw [← Finset.mem_coe, hs_coe]; exact w.property⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
-  have haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.1) :=
+  have haff : AffineIndependent ℝ (fun w : ({u, v} ∪ (N : Set V) : Set V) ↦ p w.val) :=
     (hp.inGeneralPosition s hscard).comp_embedding emb
   have hrank := EuclideanGeometry.finrank_range_asimowRothRigidityMap_oneExtension G p huv huN hvN
     hN haff
@@ -1132,19 +1136,19 @@ theorem rank_stressMatrix_oneExtensionStress [Fintype V] {ω : V → V → ℝ}
     simp only [Matrix.mulVec, dotProduct, Fintype.sum_option]; rw [hM_sn]; simp_rw [hM_ss]; simp [Ω]
   have h4lam : 4 * ω u v ≠ 0 := mul_ne_zero (by norm_num) hω_uv
   let eRange : LinearMap.range M.mulVecLin ≃ₗ[ℝ] ℝ × LinearMap.range Ω.mulVecLin :=
-    { toFun := fun y ↦ (y.1 none, ⟨fun a ↦ y.1 (some a), by
-        obtain ⟨x, hx⟩ := y.2; exact ⟨fun b ↦ x (some b), funext fun a ↦ by
+    { toFun := fun y ↦ (y.val none, ⟨fun a ↦ y.val (some a), by
+        obtain ⟨x, hx⟩ := y.property; exact ⟨fun b ↦ x (some b), funext fun a ↦ by
           simpa [Matrix.mulVecLin_apply, hM_some] using congr_fun hx (some a)⟩⟩),
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-      invFun := fun rz ↦ ⟨Option.elim' rz.1 rz.2.1, by
-        obtain ⟨x₀, hx₀⟩ := rz.2.2; refine ⟨Option.elim' (rz.1 / (4 * ω u v)) x₀, ?_⟩
+      invFun := fun rz ↦ ⟨Option.elim' rz.1 rz.2.val, by
+        obtain ⟨x₀, hx₀⟩ := rz.2.property; refine ⟨Option.elim' (rz.1 / (4 * ω u v)) x₀, ?_⟩
         ext (_ | a)
         · simp [hM_none, mul_div_cancel₀ _ h4lam]
         · simpa [Matrix.mulVecLin_apply, hM_some] using congr_fun hx₀ a⟩,
       left_inv := fun _ ↦ Subtype.ext <| funext fun | none => rfl | some _ => rfl,
       right_inv := fun ⟨_, _⟩ ↦ Prod.ext rfl (Subtype.ext rfl) }
-  rw [hrk_eq, Matrix.rank, eRange.finrank_eq, Module.finrank_prod, Module.finrank_self, add_comm]
-  rfl
+  rw [hrk_eq, ← Matrix.finrank_range_mulVecLin, eRange.finrank_eq, Module.finrank_prod,
+    Module.finrank_self, Matrix.finrank_range_mulVecLin, add_comm]
 
 /-- Exact Schur-complement stress-matrix rank jump specialized to `IsFrameworkStress G ω`
 with `ω u v ≠ 0`. -/

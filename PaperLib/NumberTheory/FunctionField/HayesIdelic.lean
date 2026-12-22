@@ -70,7 +70,7 @@ section HayesFactoring
 private theorem isUnit_quotSpan_mk_iff {F : Type*} [Field F] {M g : F[X]} :
     IsUnit (Ideal.Quotient.mk (Ideal.span {M}) g) ↔ IsCoprime g M := by
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨a, b, hab⟩ ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (F[X] ⧸ Ideal.span {M})ˣ).1
+  · obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (F[X] ⧸ Ideal.span {M})ˣ).val
     have hmem : g * v - 1 ∈ Ideal.span {M} := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, map_one, ← hu, hv, Units.mul_inv,
         sub_self]
@@ -91,7 +91,7 @@ private lemma nextToLeadingCoeff_one_of_pos {F : Type*} [Field F] {j : ℕ} (hj 
 private lemma monicModHayesEquivProd_one {F : Type*} [Field F] (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
     monicModHayesEquivProd ℓ hM (1 : MonicModHayes F ℓ M) = (fun _ ↦ 0, 1) := by
   rw [← hayesQuotMk_mk_one ℓ M monic_one, monicModHayesEquivProd_apply_mk]
-  exact Prod.ext (_root_.funext fun j ↦ nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.1))
+  exact Prod.ext (_root_.funext fun j ↦ nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.val))
     (map_one (Ideal.Quotient.mk (Ideal.span {M})))
 
 private lemma isUnit_monicModHayesEquivProd_symm_iff {F : Type*} [Field F] (ℓ : ℕ) {M : F[X]}
@@ -106,23 +106,24 @@ private lemma isUnit_monicModHayesEquivProd_symm_iff {F : Type*} [Field F] (ℓ 
 private lemma monicModHayesEquivProd_mul_eq {F : Type*} [Field F] (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0)
     {a b : MonicModHayes F ℓ M} {p₁ p₂ : F[X]} (hp₁ : p₁.Monic) (hp₂ : p₂.Monic)
     {x₁ x₂ : F[X] ⧸ Ideal.span {M}}
-    (ha : monicModHayesEquivProd ℓ hM a = (fun j : Fin ℓ ↦ nextToLeadingCoeff p₁ (j.1 + 1), x₁))
-    (hb : monicModHayesEquivProd ℓ hM b = (fun j : Fin ℓ ↦ nextToLeadingCoeff p₂ (j.1 + 1), x₂)) :
+    (ha : monicModHayesEquivProd ℓ hM a = (fun j : Fin ℓ ↦ nextToLeadingCoeff p₁ (j.val + 1), x₁))
+    (hb : monicModHayesEquivProd ℓ hM b = (fun j : Fin ℓ ↦ nextToLeadingCoeff p₂ (j.val + 1), x₂)) :
     monicModHayesEquivProd ℓ hM (a * b) =
-      (fun j : Fin ℓ ↦ nextToLeadingCoeff (p₁ * p₂) (j.1 + 1), x₁ * x₂) := by
+      (fun j : Fin ℓ ↦ nextToLeadingCoeff (p₁ * p₂) (j.val + 1), x₁ * x₂) := by
   obtain ⟨f₁, rfl⟩ := hayesQuotMk_surjective ℓ M a
   obtain ⟨f₂, rfl⟩ := hayesQuotMk_surjective ℓ M b
   rw [monicModHayesEquivProd_apply_mk] at ha hb
-  have h1 : ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f₁.1 j = nextToLeadingCoeff p₁ j :=
+  have h1 : ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f₁.val j = nextToLeadingCoeff p₁ j :=
     fun j hj₁ hj₂ ↦ by
       simpa [Nat.sub_add_cancel hj₁] using congrFun (Prod.mk.inj ha).1 ⟨j - 1, by omega⟩
-  have h2 : ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f₂.1 j = nextToLeadingCoeff p₂ j :=
+  have h2 : ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f₂.val j = nextToLeadingCoeff p₂ j :=
     fun j hj₁ hj₂ ↦ by
       simpa [Nat.sub_add_cancel hj₁] using congrFun (Prod.mk.inj hb).1 ⟨j - 1, by omega⟩
   rw [← map_mul, monicModHayesEquivProd_apply_mk]
   refine Prod.ext (_root_.funext fun j ↦ ?_) ?_
-  · exact nextToLeadingCoeff_mul_congr f₁.2 hp₁ f₂.2 hp₂ h1 h2 (Nat.succ_le_of_lt j.2)
-  · change Ideal.Quotient.mk (Ideal.span {M}) (f₁.1 * f₂.1) = x₁ * x₂
+  · exact nextToLeadingCoeff_mul_congr f₁.property hp₁ f₂.property hp₂ h1 h2
+      (Nat.succ_le_of_lt j.isLt)
+  · change Ideal.Quotient.mk (Ideal.span {M}) (f₁.val * f₂.val) = x₁ * x₂
     rw [map_mul, (Prod.mk.inj ha).2, (Prod.mk.inj hb).2]
 
 private noncomputable def hayesInfUnitHom {F : Type*} [Field F] (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
@@ -137,18 +138,18 @@ private noncomputable def hayesInfUnitHom {F : Type*} [Field F] (ℓ : ℕ) {M :
     apply Units.ext; apply (monicModHayesEquivProd ℓ hM).injective
     obtain ⟨f₁, hf₁⟩ := hayesQuotMk_surjective ℓ 1 (c₁ : MonicModHayes F ℓ 1)
     obtain ⟨f₂, hf₂⟩ := hayesQuotMk_surjective ℓ 1 (c₂ : MonicModHayes F ℓ 1)
-    have hprod : (c₁ * c₂ : (MonicModHayes F ℓ 1)ˣ).1 = hayesQuotMk ℓ 1 (f₁ * f₂) := by
+    have hprod : (c₁ * c₂ : (MonicModHayes F ℓ 1)ˣ).val = hayesQuotMk ℓ 1 (f₁ * f₂) := by
       rw [Units.val_mul, ← hf₁, ← hf₂, map_mul]
     have ha : monicModHayesEquivProd ℓ hM ((isUnit_monicModHayesEquivProd_symm_iff ℓ hM
         (monicModHayesEquivProd ℓ one_ne_zero (c₁ : MonicModHayes F ℓ 1)).1 1).mpr
-        isUnit_one).unit.1 = (fun j : Fin ℓ ↦ nextToLeadingCoeff f₁.1 (j.1 + 1), 1) := by
+        isUnit_one).unit.val = (fun j : Fin ℓ ↦ nextToLeadingCoeff f₁.val (j.val + 1), 1) := by
       rw [IsUnit.unit_spec, Equiv.apply_symm_apply, ← hf₁, monicModHayesEquivProd_apply_mk]
     have hb : monicModHayesEquivProd ℓ hM ((isUnit_monicModHayesEquivProd_symm_iff ℓ hM
         (monicModHayesEquivProd ℓ one_ne_zero (c₂ : MonicModHayes F ℓ 1)).1 1).mpr
-        isUnit_one).unit.1 = (fun j : Fin ℓ ↦ nextToLeadingCoeff f₂.1 (j.1 + 1), 1) := by
+        isUnit_one).unit.val = (fun j : Fin ℓ ↦ nextToLeadingCoeff f₂.val (j.val + 1), 1) := by
       rw [IsUnit.unit_spec, Equiv.apply_symm_apply, ← hf₂, monicModHayesEquivProd_apply_mk]
     rw [IsUnit.unit_spec, Equiv.apply_symm_apply, hprod, monicModHayesEquivProd_apply_mk,
-      Units.val_mul, monicModHayesEquivProd_mul_eq ℓ hM f₁.2 f₂.2 ha hb, mul_one]; rfl
+      Units.val_mul, monicModHayesEquivProd_mul_eq ℓ hM f₁.property f₂.property ha hb, mul_one]; rfl
 
 private noncomputable def hayesDirUnitHom {F : Type*} [Field F] (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
     (F[X] ⧸ Ideal.span {M})ˣ →* (MonicModHayes F ℓ M)ˣ where
@@ -160,16 +161,17 @@ private noncomputable def hayesDirUnitHom {F : Type*} [Field F] (ℓ : ℕ) {M :
     simp only [Units.val_one, IsUnit.unit_spec, Equiv.apply_symm_apply, monicModHayesEquivProd_one]
   map_mul' u₁ u₂ := by
     apply Units.ext; apply (monicModHayesEquivProd ℓ hM).injective
-    have h0 : (fun _ : Fin ℓ ↦ (0 : F)) = fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.1 + 1) :=
-      _root_.funext fun j ↦ (nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.1)).symm
+    have h0 : (fun _ : Fin ℓ ↦ (0 : F)) =
+        fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.val + 1) :=
+      _root_.funext fun j ↦ (nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.val)).symm
     have ha : monicModHayesEquivProd ℓ hM ((isUnit_monicModHayesEquivProd_symm_iff ℓ hM (fun _ ↦ 0)
-        (u₁ : F[X] ⧸ Ideal.span {M})).mpr u₁.isUnit).unit.1 =
-        (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.1 +
+        (u₁ : F[X] ⧸ Ideal.span {M})).mpr u₁.isUnit).unit.val =
+        (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.val +
           1), (u₁ : F[X] ⧸ Ideal.span {M})) := by
       rw [IsUnit.unit_spec, Equiv.apply_symm_apply, h0]
     have hb : monicModHayesEquivProd ℓ hM ((isUnit_monicModHayesEquivProd_symm_iff ℓ hM (fun _ ↦ 0)
-        (u₂ : F[X] ⧸ Ideal.span {M})).mpr u₂.isUnit).unit.1 =
-        (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.1 +
+        (u₂ : F[X] ⧸ Ideal.span {M})).mpr u₂.isUnit).unit.val =
+        (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.val +
           1), (u₂ : F[X] ⧸ Ideal.span {M})) := by
       rw [IsUnit.unit_spec, Equiv.apply_symm_apply, h0]
     rw [IsUnit.unit_spec, Equiv.apply_symm_apply, Units.val_mul, Units.val_mul,
@@ -181,19 +183,19 @@ private lemma hayesInfUnitHom_mul_hayesDirUnitHom_of_monic {F : Type*} [Field F]
         hayesDirUnitHom ℓ hM (isUnit_quotSpan_mk_iff.mpr hcop).unit =
       ((isUnit_hayesQuotMk_iff ℓ hM ⟨g, hg⟩).mpr hcop).unit := by
   apply Units.ext; apply (monicModHayesEquivProd ℓ hM).injective
-  have h0 : (fun _ : Fin ℓ ↦ (0 : F)) = fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.1 + 1) :=
-    _root_.funext fun j ↦ (nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.1)).symm
+  have h0 : (fun _ : Fin ℓ ↦ (0 : F)) = fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.val + 1) :=
+    _root_.funext fun j ↦ (nextToLeadingCoeff_one_of_pos (Nat.succ_pos j.val)).symm
   have ha : monicModHayesEquivProd ℓ hM
-      (hayesInfUnitHom ℓ hM (isUnit_monicModHayes_one ℓ (hayesQuotMk ℓ 1 ⟨g, hg⟩)).unit).1 =
-      (fun j : Fin ℓ ↦ nextToLeadingCoeff g (j.1 + 1), 1) := by
+      (hayesInfUnitHom ℓ hM (isUnit_monicModHayes_one ℓ (hayesQuotMk ℓ 1 ⟨g, hg⟩)).unit).val =
+      (fun j : Fin ℓ ↦ nextToLeadingCoeff g (j.val + 1), 1) := by
     dsimp only [hayesInfUnitHom]
     rw [MonoidHom.coe_mk, OneHom.coe_mk, IsUnit.unit_spec, Equiv.apply_symm_apply,
       IsUnit.unit_spec, monicModHayesEquivProd_apply_mk]
   have hb : monicModHayesEquivProd ℓ hM
-      (hayesDirUnitHom ℓ hM (isUnit_quotSpan_mk_iff.mpr hcop).unit).1 =
-      (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.1 + 1),
+      (hayesDirUnitHom ℓ hM (isUnit_quotSpan_mk_iff.mpr hcop).unit).val =
+      (fun j : Fin ℓ ↦ nextToLeadingCoeff (1 : F[X]) (j.val + 1),
         Ideal.Quotient.mk (Ideal.span {M}) g) := by
-    have hbu : (hayesDirUnitHom ℓ hM (isUnit_quotSpan_mk_iff.mpr hcop).unit).1 =
+    have hbu : (hayesDirUnitHom ℓ hM (isUnit_quotSpan_mk_iff.mpr hcop).unit).val =
         (monicModHayesEquivProd ℓ hM).symm
           (fun _ ↦ 0, ((isUnit_quotSpan_mk_iff.mpr hcop).unit : F[X] ⧸ Ideal.span {M})) :=
       IsUnit.unit_spec _
@@ -292,7 +294,8 @@ private lemma exists_monic_approx_of_mem_unitFiltration_one {F : Type*} [Field F
   obtain ⟨y, hy⟩ := Pinf.exists_sub_completionEmbedding_mem_filtration
     ((u : Pinf.Completionˣ) : Pinf.Completion) ((ℓ + 1 : ℕ) : ℤ)
   have hu1 : ((u : Pinf.Completionˣ) : Pinf.Completion) - 1 ∈ Pinf.completionPlace.filtration 1 :=
-    (mem_unitFiltration_completion_iff_sub_one_mem_filtration_of_ne_zero Pinf one_ne_zero).mp u.2
+    (mem_unitFiltration_completion_iff_sub_one_mem_filtration_of_ne_zero Pinf one_ne_zero).mp
+        u.property
   have hy1 : ((u : Pinf.Completionˣ) : Pinf.Completion) - Pinf.completionEmbedding y ∈
       Pinf.completionPlace.filtration 1 :=
     Pinf.completionPlace.filtration_antitone (by omega : (1 : ℤ) ≤ ((ℓ + 1 : ℕ) : ℤ)) hy
@@ -417,7 +420,7 @@ private noncomputable def principalUnitToHayes {F : Type*} [Field F]
     have hu1_filt0 : ((u₁ : Pinf.Completionˣ) : Pinf.Completion) ∈
         Pinf.completionPlace.filtration 0 := by
       have hord := (mem_unitFiltration_zero_completion_iff_ord_eq_zero Pinf).mp
-        (unitFiltration_antitone (Nat.zero_le 1) u₁.2)
+        (unitFiltration_antitone (Nat.zero_le 1) u₁.property)
       rw [← hord]; exact Pinf.completionPlace.mem_filtration_ord _
     have hy2_filt0 : Pinf.completionEmbedding
         (algebraMap F[X] (RatFunc F) p₂ / algebraMap F[X] (RatFunc F) q₂) ∈
@@ -611,7 +614,7 @@ private noncomputable def equivInftyRootsOfUnity (F : Type*) [Field F] [Finite F
     ⟨((ζ : Pinf.Completionˣ) : Pinf.Completion), Multiset.mem_toFinset.mpr
       ((mem_roots (X_pow_sub_C_ne_zero hn_pos 1)).mpr (by
         rw [IsRoot.def, eval_sub, eval_pow, eval_X, ← Units.val_pow_eq_pow_val,
-          (mem_rootsOfUnity _ _).mp ζ.2, Units.val_one]; simp))⟩
+          (mem_rootsOfUnity _ _).mp ζ.property, Units.val_one]; simp))⟩
   have htoRoot_inj : Function.Injective toRoot :=
     fun _ _ h ↦ Subtype.ext (Units.ext (congrArg Subtype.val h))
   let _ : Fintype (rootsOfUnity n Pinf.Completion) := Fintype.ofInjective toRoot htoRoot_inj
@@ -657,7 +660,7 @@ private lemma inftyLocalCharHayes_apply_const {F : Type*} [Field F] [Finite F] {
   let ζ := equivInftyRootsOfUnity F c
   have hord0 := (mem_unitFiltration_zero_completion_iff_ord_eq_zero Pinf).mp
     (rootsOfUnity_le_unitFiltration_zero Pinf.Completion
-      (by rw [natCard_residueField_infty F]; have := Finite.one_lt_card (α := F); omega) ζ.2)
+      (by rw [natCard_residueField_infty F]; have := Finite.one_lt_card (α := F); omega) ζ.property)
   have hζ : (ζ : Pinf.Completionˣ) = Units.map Pinf.completionEmbedding.toMonoidHom
       (Units.map (algebraMap F (RatFunc F)).toMonoidHom c) := Units.ext rfl
   rw [← hζ]; dsimp only [inftyLocalCharHayes]
@@ -703,7 +706,7 @@ private lemma localCharConductorExp_inftyLocalCharHayes_le {F : Type*} [Field F]
   let hK := IsFunctionField.ratFunc F; let Pinf := Place.infty F
   let _ := isNonarchimedeanLocalField_completion hK Pinf
   rw [localCharConductorExp_le_iff hK Pinf (continuous_inftyLocalCharHayes hM χ),
-    IsConcreteLE.le_iff]
+    le_iff_mem_imp_mem]
   intro u hu
   have hu1 : u ∈ unitFiltration Pinf.Completion 1 := unitFiltration_antitone (Nat.succ_pos ℓ) hu
   rw [MonoidHom.mem_ker]; dsimp only [inftyLocalCharHayes]
@@ -716,7 +719,7 @@ private lemma localCharConductorExp_inftyLocalCharHayes_le {F : Type*} [Field F]
 
 private lemma isPrincipal_coprimeFracIdeal_ratFunc (F : Type*) [Field F]
     {f : Ideal F[X]} (hf : f ≠ ⊥) (I : coprimeFracIdeals F[X] (RatFunc F) f) :
-    I.1 ∈ principalCoprimeFracIdeals F[X] (RatFunc F) f := by
+    I.val ∈ principalCoprimeFracIdeals F[X] (RatFunc F) f := by
   have _ : Subsingleton (ClassGroup F[X]) :=
     (TauCeti.isPrincipalIdealRing_iff_subsingleton_classGroup (R := F[X])).mp inferInstance
   exact (QuotientGroup.eq_one_iff I).mp
@@ -741,7 +744,7 @@ private lemma continuous_bridgeChiInfHayes {F : Type*} [Field F] [Finite F] {ℓ
 private lemma prod_bridgeChiInfHayes_eq {F : Type*} [Field F] [Finite F] {ℓ : ℕ}
     {M : F[X]} (hM : M ≠ 0) (χ : HayesCharacter F ℂ ℓ M) (x : (RatFunc F)ˣ) :
     (∏ w : infinitePlacesFinset F (RatFunc F) F[X] (IsFunctionField.ratFunc F),
-      bridgeChiInfHayes hM χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom x)) =
+      bridgeChiInfHayes hM χ w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom x)) =
       inftyLocalCharHayes hM χ
         (Units.map (Place.infty F).completionEmbedding.toMonoidHom x) := by
   let hK := IsFunctionField.ratFunc F; let Pinf := Place.infty F
@@ -760,7 +763,8 @@ private noncomputable def bridgePsiAllHayes {F : Type*} [Field F] [Finite F] {�
     (hayesDirCircleChar hM χ) *
     { toFun := fun α ↦ ∏ w : infinitePlacesFinset F (RatFunc F) F[X]
         (IsFunctionField.ratFunc F),
-        bridgeChiInfHayes hM χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1)
+        bridgeChiInfHayes hM χ w.val w.property
+            (Units.map w.val.completionEmbedding.toMonoidHom α.val)
       map_one' := Finset.prod_eq_one fun _ _ ↦ by simp
       map_mul' := fun α β ↦ by
         rw [← Finset.prod_mul_distrib]
@@ -789,8 +793,8 @@ private lemma bridgePsiAllHayes_units {F : Type*} [Field F] [Finite F] {ℓ : �
     rw [← hc_eq, IsScalarTower.algebraMap_apply F F[X] (RatFunc F)]; rfl)
   change extendDirichletChar F[X] (RatFunc F) hf_ne _ ⟨uK, hu_mem⟩ * (∏ w, _) = 1
   have hprod_eq : (∏ w : infinitePlacesFinset F (RatFunc F) F[X] (IsFunctionField.ratFunc F),
-      bridgeChiInfHayes hM χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom
-        (⟨uK, hu_mem⟩ : coprimeUnits F[X] (RatFunc F) f).1)) =
+      bridgeChiInfHayes hM χ w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom
+        (⟨uK, hu_mem⟩ : coprimeUnits F[X] (RatFunc F) f).val)) =
       inftyLocalCharHayes hM χ
         (Units.map (Place.infty F).completionEmbedding.toMonoidHom uK) :=
     prod_bridgeChiInfHayes_eq hM χ uK
@@ -799,11 +803,11 @@ private lemma bridgePsiAllHayes_units {F : Type*} [Field F] [Finite F] {ℓ : �
 private lemma bridgePsiAllHayes_well {F : Type*} [Field F] [Finite F] {ℓ : ℕ}
     {M : F[X]} (hM : M ≠ 0) (χ : HayesCharacter F ℂ ℓ M)
     {α β : coprimeUnits F[X] (RatFunc F) (Ideal.span {M})}
-    (heq : toPrincipalIdeal F[X] (RatFunc F) α.1 =
-      toPrincipalIdeal F[X] (RatFunc F) β.1) :
+    (heq : toPrincipalIdeal F[X] (RatFunc F) α.val =
+      toPrincipalIdeal F[X] (RatFunc F) β.val) :
     bridgePsiAllHayes hM χ α = bridgePsiAllHayes hM χ β := by
   obtain ⟨u, hu⟩ := exists_unit_of_toPrincipalIdeal_eq_one_ratFunc
-    (show toPrincipalIdeal F[X] (RatFunc F) (α.1 * β.1⁻¹) = 1 by
+    (show toPrincipalIdeal F[X] (RatFunc F) (α.val * β.val⁻¹) = 1 by
       rw [map_mul, map_inv, heq, mul_inv_cancel])
   have hmap := congrArg (bridgePsiAllHayes hM χ) (show α * β⁻¹ =
     ⟨Units.map (algebraMap F[X] (RatFunc F)).toMonoidHom u,
@@ -815,10 +819,10 @@ private lemma bridgePsiAllHayes_well {F : Type*} [Field F] [Finite F] {ℓ : ℕ
 private noncomputable def bridgeUnitOfIdealHayes {F : Type*} [Field F]
     {M : F[X]} (hM : M ≠ 0) (I : coprimeFracIdeals F[X] (RatFunc F) (Ideal.span {M})) :
     { α : coprimeUnits F[X] (RatFunc F) (Ideal.span {M}) //
-      toPrincipalIdeal F[X] (RatFunc F) α.1 = I.1 } :=
+      toPrincipalIdeal F[X] (RatFunc F) α.val = I.val } :=
   let h := isPrincipal_coprimeFracIdeal_ratFunc F (Ideal.span_singleton_eq_bot.not.mpr hM) I
   have hex : ∃ α : coprimeUnits F[X] (RatFunc F) (Ideal.span {M}),
-      toPrincipalIdeal F[X] (RatFunc F) α.1 = I.1 :=
+      toPrincipalIdeal F[X] (RatFunc F) α.val = I.val :=
     let ⟨α, hα_mem, hα_eq⟩ := (mem_principalCoprimeFracIdeals_iff F[X] (RatFunc F)).mp h
     ⟨⟨α, hα_mem⟩, hα_eq⟩
   ⟨hex.choose, hex.choose_spec⟩
@@ -826,28 +830,30 @@ private noncomputable def bridgeUnitOfIdealHayes {F : Type*} [Field F]
 private noncomputable def bridgeChiIHayes {F : Type*} [Field F] [Finite F] {ℓ : ℕ}
     {M : F[X]} (hM : M ≠ 0) (χ : HayesCharacter F ℂ ℓ M) :
     coprimeFracIdeals F[X] (RatFunc F) (Ideal.span {M}) →* Circle where
-  toFun I := bridgePsiAllHayes hM χ (bridgeUnitOfIdealHayes hM I).1
+  toFun I := bridgePsiAllHayes hM χ (bridgeUnitOfIdealHayes hM I).val
   map_one' := by
-    rw [bridgePsiAllHayes_well hM χ (β := 1) ((bridgeUnitOfIdealHayes hM 1).2.trans
+    rw [bridgePsiAllHayes_well hM χ (β := 1) ((bridgeUnitOfIdealHayes hM 1).property.trans
       (map_one (toPrincipalIdeal F[X] (RatFunc F))).symm), map_one]
   map_mul' I J := by
     rw [bridgePsiAllHayes_well hM χ
-      (β := (bridgeUnitOfIdealHayes hM I).1 * (bridgeUnitOfIdealHayes hM J).1)
+      (β := (bridgeUnitOfIdealHayes hM I).val * (bridgeUnitOfIdealHayes hM J).val)
       (by
-        rw [(bridgeUnitOfIdealHayes hM (I * J)).2, Subgroup.coe_mul, Subgroup.coe_mul, map_mul,
-          (bridgeUnitOfIdealHayes hM I).2, (bridgeUnitOfIdealHayes hM J).2]),
+        rw [(bridgeUnitOfIdealHayes hM
+            (I * J)).property, Subgroup.coe_mul, Subgroup.coe_mul, map_mul,
+          (bridgeUnitOfIdealHayes hM I).property, (bridgeUnitOfIdealHayes hM J).property]),
       map_mul]
 
 private lemma bridgeCompatHayes {F : Type*} [Field F] [Finite F] {ℓ : ℕ}
     {M : F[X]} (hM : M ≠ 0) (χ : HayesCharacter F ℂ ℓ M)
     (α : coprimeUnits F[X] (RatFunc F) (Ideal.span {M})) :
-    bridgeChiIHayes hM χ ⟨toPrincipalIdeal F[X] (RatFunc F) α.1,
-        (toPrincipalIdeal_mem_coprimeFracIdeals_iff F[X] (RatFunc F)).mpr α.2⟩ =
+    bridgeChiIHayes hM χ ⟨toPrincipalIdeal F[X] (RatFunc F) α.val,
+        (toPrincipalIdeal_mem_coprimeFracIdeals_iff F[X] (RatFunc F)).mpr α.property⟩ =
       extendDirichletChar F[X] (RatFunc F) (Ideal.span_singleton_eq_bot.not.mpr hM)
           (hayesDirCircleChar hM χ) α *
         ∏ w : infinitePlacesFinset F (RatFunc F) F[X] (IsFunctionField.ratFunc F),
-          bridgeChiInfHayes hM χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1) :=
-  bridgePsiAllHayes_well hM χ (bridgeUnitOfIdealHayes hM _).2
+          bridgeChiInfHayes hM χ w.val w.property
+              (Units.map w.val.completionEmbedding.toMonoidHom α.val) :=
+  bridgePsiAllHayes_well hM χ (bridgeUnitOfIdealHayes hM _).property
 
 private lemma ratFuncUnitOfPoly_mem_coprimeUnits {F : Type*} [Field F]
     {f : Ideal F[X]} {M g : F[X]} (hf : f = Ideal.span {M}) (hg0 : g ≠ 0)
@@ -948,7 +954,7 @@ theorem heckePlaceValue_adicOfIrreducible_idelicHeckeCharOfHayes {F : Type*} [Fi
       (toPrincipalIdeal_mem_coprimeFracIdeals_iff F[X] (RatFunc F)).mpr
         (ratFuncUnitOfPoly_mem_coprimeUnits rfl hPm.ne_zero hcop)⟩
   have hprinc : Units.mk0 (p.asIdeal : FractionalIdeal F[X]⁰ (RatFunc F))
-      (by simp [p, hPi.ne_zero]) = ip.1 :=
+      (by simp [p, hPi.ne_zero]) = ip.val :=
     Units.ext (by
       dsimp only [ip, ratFuncUnitOfPoly]
       rw [coe_toPrincipalIdeal, Units.val_mk0, Units.val_mk0,
@@ -958,14 +964,14 @@ theorem heckePlaceValue_adicOfIrreducible_idelicHeckeCharOfHayes {F : Type*} [Fi
     (continuous_bridgeChiInfHayes hM χ) (bridgeCompatHayes hM χ) ip
   have hI_val : (heckeIdealCharOfIdelic hK F[X] (idelicHeckeCharOfHayes hM χ)
       ⟨Units.mk0 (p.asIdeal : FractionalIdeal F[X]⁰ (RatFunc F)) (by simp [p, hPi.ne_zero]),
-        fun q hq ↦ (hprinc ▸ ip.2) q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ : ℂ) =
+        fun q hq ↦ (hprinc ▸ ip.property) q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ : ℂ) =
       (bridgeChiIHayes hM χ ip : ℂ) := by
     have hsub : (⟨Units.mk0 (p.asIdeal : FractionalIdeal F[X]⁰ (RatFunc F))
         (by simp [p, hPi.ne_zero]),
-        fun q hq ↦ (hprinc ▸ ip.2) q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ :
+        fun q hq ↦ (hprinc ▸ ip.property) q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ :
         coprimeFracIdeals F[X] (RatFunc F) (finiteConductor hK F[X]
           (idelicHeckeCharOfHayes hM χ))) =
-        ⟨ip.1, fun q hq ↦ ip.2 q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ :=
+        ⟨ip.val, fun q hq ↦ ip.property q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ :=
       Subtype.ext hprinc
     rw [hsub]
     exact congrArg (fun z : Circle ↦ (z : ℂ)) hI_eq
@@ -1014,10 +1020,10 @@ theorem not_isNormTwist_idelicHeckeCharOfHayes {F : Type*} [Field F] [Finite F] 
         Circle.exp_natCast_mul, hloc_inf, one_pow, one_zpow]
   apply hχ; ext u
   obtain ⟨g, hg⟩ := hayesQuotMk_surjective ℓ M (u : MonicModHayes F ℓ M)
-  have hcop : IsCoprime g.1 M := (isUnit_hayesQuotMk_iff ℓ hM g).mp (hg ▸ u.isUnit)
-  have hval := bridgeChiIHayes_monic hM χ g.2 hcop
+  have hcop : IsCoprime g.val M := (isUnit_hayesQuotMk_iff ℓ hM g).mp (hg ▸ u.isUnit)
+  have hval := bridgeChiIHayes_monic hM χ g.property hcop
   rw [hI_triv _, Circle.coe_one] at hval
-  rw [MulChar.one_apply_coe, ← hg, ← HayesCharacter.evalPoly_of_monic χ g.2, ← hval]
+  rw [MulChar.one_apply_coe, ← hg, ← HayesCharacter.evalPoly_of_monic χ g.property, ← hval]
 
 end IdelicAssembly
 

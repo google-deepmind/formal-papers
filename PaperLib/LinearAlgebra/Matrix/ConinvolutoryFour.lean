@@ -50,6 +50,8 @@ theorems are proved unconditionally under standard Lean axioms.
   Appl. **102** (1988), 143–168, doi:10.1016/0024-3795(88)90324-2.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   ISBN 978-0-521-54823-6, doi:10.1017/cbo9781139020411.
+* Sandipan Dutta, Krishnendu Gongopadhyay, Rahul Mondal, *On the Product of Coninvolutory Affine
+  Transformations*, arXiv:2603.10719 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +119,7 @@ theorem isConinvolutory_diagonal_of_norm_eq_one {n : Type*} [Fintype n] [Decidab
 
 private lemma charpoly_conj_eq {n : Type*} [Fintype n] [DecidableEq n]
     (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P⁻¹.1 * A * P.1).charpoly = A.charpoly := by
+    (P⁻¹.val * A * P.val).charpoly = A.charpoly := by
   rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
     Units.val_one, Matrix.one_mul]
 
@@ -156,22 +158,22 @@ theorem isProdConinvolutory_two_of_isUpperTriangular_unit_circle {n : ℕ}
     basisOfLinearIndependentOfCardEqFinrank hli (by simp)
   let Q : GeneralLinearGroup (Fin (m + 1)) ℂ := (isUnit_of_basis_cols b).unit
   have hb_eq : ∀ c : Fin (m + 1), b c = v c := fun c ↦ by simp [b]
-  have hUQ : U * Q.1 = Q.1 * Matrix.diagonal (fun i ↦ U i i) := by
+  have hUQ : U * Q.val = Q.val * Matrix.diagonal (fun i ↦ U i i) := by
     ext a c
-    have h1 : (U * Q.1) a c = (U *ᵥ v c) a := by
+    have h1 : (U * Q.val) a c = (U *ᵥ v c) a := by
       simp [Q, hb_eq, Matrix.mul_apply, Matrix.mulVec, dotProduct]
-    have h2 : (Q.1 * Matrix.diagonal (fun i ↦ U i i)) a c = U c c * v c a := by
+    have h2 : (Q.val * Matrix.diagonal (fun i ↦ U i i)) a c = U c c * v c a := by
       simp [Q, hb_eq, Matrix.mul_diagonal, mul_comm]
     rw [h1, hv_eig c, Pi.smul_apply, smul_eq_mul, h2]
-  have hconj_diag : Q⁻¹.1 * U * Q.1 = Matrix.diagonal (fun i ↦ U i i) := by
-    calc Q⁻¹.1 * U * Q.1 = Q⁻¹.1 * (U * Q.1) := by rw [Matrix.mul_assoc]
-      _ = Q⁻¹.1 * (Q.1 * Matrix.diagonal (fun i ↦ U i i)) := by rw [hUQ]
-      _ = (Q⁻¹.1 * Q.1) * Matrix.diagonal (fun i ↦ U i i) := by rw [← Matrix.mul_assoc]
+  have hconj_diag : Q⁻¹.val * U * Q.val = Matrix.diagonal (fun i ↦ U i i) := by
+    calc Q⁻¹.val * U * Q.val = Q⁻¹.val * (U * Q.val) := by rw [Matrix.mul_assoc]
+      _ = Q⁻¹.val * (Q.val * Matrix.diagonal (fun i ↦ U i i)) := by rw [hUQ]
+      _ = (Q⁻¹.val * Q.val) * Matrix.diagonal (fun i ↦ U i i) := by rw [← Matrix.mul_assoc]
       _ = Matrix.diagonal (fun i ↦ U i i) := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
   have hdiag_two : (Matrix.diagonal (fun i ↦ U i i)).IsProdConinvolutory 2 :=
     (isConinvolutory_diagonal_of_norm_eq_one hnorm).isProdConinvolutory_one.le (by omega)
-  have hconj_two : (Q⁻¹.1 * U * Q.1).IsProdConinvolutory 2 := by
+  have hconj_two : (Q⁻¹.val * U * Q.val).IsProdConinvolutory 2 := by
     rwa [hconj_diag]
   simpa [inv_inv] using (isProdConinvolutory_two_conj_iff Q⁻¹ U).mp hconj_two
 
@@ -203,41 +205,41 @@ section Helpers
 
 private lemma exp_I_mul_div_injective (m : ℕ) :
     Function.Injective fun k : Fin (m + 1) ↦
-      Complex.exp (Complex.I * ((k.1 : ℂ) / (m + 1 : ℂ))) := by
+      Complex.exp (Complex.I * ((k.val : ℂ) / (m + 1 : ℂ))) := by
   intro k₁ k₂ h
   rw [Complex.exp_eq_exp_iff_exists_int] at h
   rcases h with ⟨q, hq⟩
   have hre := congrArg Complex.im hq
-  have hk₁ : (k₁.1 : ℝ) < (m : ℝ) + 1 := by exact_mod_cast k₁.isLt
-  have hk₂ : (k₂.1 : ℝ) < (m : ℝ) + 1 := by exact_mod_cast k₂.isLt
+  have hk₁ : (k₁.val : ℝ) < (m : ℝ) + 1 := by exact_mod_cast k₁.isLt
+  have hk₂ : (k₂.val : ℝ) < (m : ℝ) + 1 := by exact_mod_cast k₂.isLt
   have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   have h2pi : (2 : ℝ) < 2 * Real.pi := by linarith [Real.two_le_pi]
-  have him : (k₁.1 : ℝ) / ((m : ℝ) + 1) =
-      (k₂.1 : ℝ) / ((m : ℝ) + 1) + (q : ℝ) * (2 * Real.pi) := by
-    have hre' : ((k₁.1 : ℂ) / ((m : ℂ) + 1)).re =
-        ((k₂.1 : ℂ) / ((m : ℂ) + 1)).re + (q : ℝ) * (2 * Real.pi) := by
+  have him : (k₁.val : ℝ) / ((m : ℝ) + 1) =
+      (k₂.val : ℝ) / ((m : ℝ) + 1) + (q : ℝ) * (2 * Real.pi) := by
+    have hre' : ((k₁.val : ℂ) / ((m : ℂ) + 1)).re =
+        ((k₂.val : ℂ) / ((m : ℂ) + 1)).re + (q : ℝ) * (2 * Real.pi) := by
       simpa [mul_comm] using hre
     have hdiv : ∀ r : ℕ, ((r : ℂ) / ((m : ℂ) + 1)).re = (r : ℝ) / ((m : ℝ) + 1) := fun r ↦ by
       have hcast : ((r : ℂ) / ((m : ℂ) + 1)) = (((r : ℝ) / ((m : ℝ) + 1) : ℝ) : ℂ) := by
         push_cast
         rfl
       rw [hcast, Complex.ofReal_re]
-    rw [hdiv k₁.1, hdiv k₂.1] at hre'
+    rw [hdiv k₁.val, hdiv k₂.val] at hre'
     linarith
   have hq0 : q = 0 := by
     by_contra hq_ne
     rcases lt_or_gt_of_ne hq_ne with hq_neg | hq_pos
     · have hq_le : (q : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hq_neg
-      have h1 : (k₁.1 : ℝ) / ((m : ℝ) + 1) < 0 := by
-        have : (k₂.1 : ℝ) / ((m : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₂
+      have h1 : (k₁.val : ℝ) / ((m : ℝ) + 1) < 0 := by
+        have : (k₂.val : ℝ) / ((m : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₂
         nlinarith
-      have h0 : (0 : ℝ) ≤ (k₁.1 : ℝ) / ((m : ℝ) + 1) := by positivity
+      have h0 : (0 : ℝ) ≤ (k₁.val : ℝ) / ((m : ℝ) + 1) := by positivity
       linarith
     · have hq_ge : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hq_pos
-      have h1 : (1 : ℝ) < (k₁.1 : ℝ) / ((m : ℝ) + 1) := by
-        have : (0 : ℝ) ≤ (k₂.1 : ℝ) / ((m : ℝ) + 1) := by positivity
+      have h1 : (1 : ℝ) < (k₁.val : ℝ) / ((m : ℝ) + 1) := by
+        have : (0 : ℝ) ≤ (k₂.val : ℝ) / ((m : ℝ) + 1) := by positivity
         nlinarith
-      have hlt : (k₁.1 : ℝ) / ((m : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₁
+      have hlt : (k₁.val : ℝ) / ((m : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₁
       linarith
   subst hq0
   simp only [Int.cast_zero, zero_mul, add_zero] at him
@@ -246,7 +248,7 @@ private lemma exp_I_mul_div_injective (m : ℕ) :
 private lemma exists_unit_circle_not_mem (F : Finset ℂ) :
     ∃ z : ℂ, ‖z‖ = 1 ∧ z ∉ F := by
   let f : Fin (F.card + 1) → ℂ :=
-    fun k ↦ Complex.exp (Complex.I * ((k.1 : ℂ) / (F.card + 1 : ℂ)))
+    fun k ↦ Complex.exp (Complex.I * ((k.val : ℂ) / (F.card + 1 : ℂ)))
   have hcard : F.card < (Finset.univ.image f).card := by
     rw [Finset.card_image_of_injective _ (exp_I_mul_div_injective F.card), Finset.card_fin]
     exact Nat.lt_succ_self F.card
@@ -254,11 +256,11 @@ private lemma exists_unit_circle_not_mem (F : Finset ℂ) :
   rw [Finset.mem_image] at hz_img
   rcases hz_img with ⟨k, _, rfl⟩
   refine ⟨f k, ?_, hz_not⟩
-  have hcast : Complex.I * ((k.1 : ℂ) / (F.card + 1 : ℂ)) =
-      (((k.1 : ℝ) / ((F.card : ℝ) + 1) : ℝ) : ℂ) * Complex.I := by
+  have hcast : Complex.I * ((k.val : ℂ) / (F.card + 1 : ℂ)) =
+      (((k.val : ℝ) / ((F.card : ℝ) + 1) : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
-  rw [show f k = Complex.exp ((((k.1 : ℝ) / ((F.card : ℝ) + 1) : ℝ) : ℂ) * Complex.I) from by
+  rw [show f k = Complex.exp ((((k.val : ℝ) / ((F.card : ℝ) + 1) : ℝ) : ℂ) * Complex.I) from by
     simp [f, hcast]]
   exact Complex.norm_exp_ofReal_mul_I _
 
@@ -374,7 +376,7 @@ private lemma exists_basis_first_two {n : ℕ} {u₀ u₁ : Fin (n + 2) → ℂ}
 private lemma exists_gl_col_zero_eq {n : ℕ} {A : Matrix (Fin (n + 2)) (Fin (n + 2)) ℂ}
     (hns : ∀ c : ℂ, A ≠ c • 1) (c₀ : ℂ) :
     ∃ Q : GeneralLinearGroup (Fin (n + 2)) ℂ,
-      ∀ i : Fin (n + 2), (Q⁻¹.1 * A * Q.1) i 0 =
+      ∀ i : Fin (n + 2), (Q⁻¹.val * A * Q.val) i 0 =
         if i = 0 then c₀ else if i = ⟨1, by omega⟩ then 1 else 0 := by
   obtain ⟨v, hli⟩ := exists_linearIndependent_vec_mulVec_sub hns c₀
   obtain ⟨b, hb0, hb1⟩ := exists_basis_first_two hli
@@ -385,19 +387,19 @@ private lemma exists_gl_col_zero_eq {n : ℕ} {A : Matrix (Fin (n + 2)) (Fin (n 
   let Q : GeneralLinearGroup (Fin (n + 2)) ℂ := (isUnit_of_basis_cols b).unit
   refine ⟨Q, ?_⟩
   let idx1 : Fin (n + 2) := ⟨1, by omega⟩
-  have hcol : (Q⁻¹.1 * A * Q.1) *ᵥ Pi.single 0 1 =
+  have hcol : (Q⁻¹.val * A * Q.val) *ᵥ Pi.single 0 1 =
       c₀ • Pi.single 0 1 + Pi.single idx1 1 := by
-    have hAQ : A *ᵥ (Q.1 *ᵥ Pi.single 0 1) =
-        Q.1 *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1) := by
+    have hAQ : A *ᵥ (Q.val *ᵥ Pi.single 0 1) =
+        Q.val *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1) := by
       change A *ᵥ (Qmat *ᵥ Pi.single 0 1) =
         Qmat *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1)
       rw [Matrix.mulVec_add, Matrix.mulVec_smul, hQ_mulVec, hQ_mulVec, hb0, hb1]
       abel
-    calc (Q⁻¹.1 * A * Q.1) *ᵥ Pi.single 0 1
-        = Q⁻¹.1 *ᵥ (A *ᵥ (Q.1 *ᵥ Pi.single 0 1)) := by
+    calc (Q⁻¹.val * A * Q.val) *ᵥ Pi.single 0 1
+        = Q⁻¹.val *ᵥ (A *ᵥ (Q.val *ᵥ Pi.single 0 1)) := by
             rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-      _ = Q⁻¹.1 *ᵥ (Q.1 *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1)) := by rw [hAQ]
-      _ = (Q⁻¹.1 * Q.1) *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1) := by
+      _ = Q⁻¹.val *ᵥ (Q.val *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1)) := by rw [hAQ]
+      _ = (Q⁻¹.val * Q.val) *ᵥ (c₀ • Pi.single 0 1 + Pi.single idx1 1) := by
             rw [Matrix.mulVec_mulVec]
       _ = c₀ • Pi.single 0 1 + Pi.single idx1 1 := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mulVec]
@@ -454,7 +456,7 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_two
     {A : Matrix (Fin 2) (Fin 2) ℂ} (hdet : ‖A.det‖ = 1) (hns : ∀ c : ℂ, A ≠ c • 1)
     (Fa Fb : Finset ℂ) :
     ∃ (P : GeneralLinearGroup (Fin 2) ℂ) (L U : Matrix (Fin 2) (Fin 2) ℂ),
-      P.1 * A * P⁻¹.1 = L * U ∧
+      P.val * A * P⁻¹.val = L * U ∧
       Lᵀ.IsUpperTriangular ∧ (∀ i, ‖L i i‖ = 1) ∧ (∀ i, L i i ∉ Fa) ∧
         Function.Injective (fun i ↦ L i i) ∧
       U.IsUpperTriangular ∧ (∀ i, ‖U i i‖ = 1) ∧ (∀ i, U i i ∉ Fb) ∧
@@ -509,11 +511,11 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_two
   have hQunit : IsUnit Qmat :=
     (Matrix.isUnit_iff_isUnit_det Qmat).mpr (isUnit_iff_ne_zero.mpr hQdet)
   let Q : GeneralLinearGroup (Fin 2) ℂ := hQunit.unit
-  have hQval : Q.1 = Qmat := rfl
-  have hQconj : Q⁻¹.1 * A * Q.1 = TauCeti.companionFinTwo A.trace A.det := by
-    calc Q⁻¹.1 * A * Q.1 = Q⁻¹.1 * (A * Q.1) := by rw [Matrix.mul_assoc]
-      _ = Q⁻¹.1 * (Q.1 * TauCeti.companionFinTwo A.trace A.det) := by rw [hQval, hAQ]
-      _ = (Q⁻¹.1 * Q.1) * TauCeti.companionFinTwo A.trace A.det := by rw [← Matrix.mul_assoc]
+  have hQval : Q.val = Qmat := rfl
+  have hQconj : Q⁻¹.val * A * Q.val = TauCeti.companionFinTwo A.trace A.det := by
+    calc Q⁻¹.val * A * Q.val = Q⁻¹.val * (A * Q.val) := by rw [Matrix.mul_assoc]
+      _ = Q⁻¹.val * (Q.val * TauCeti.companionFinTwo A.trace A.det) := by rw [hQval, hAQ]
+      _ = (Q⁻¹.val * Q.val) * TauCeti.companionFinTwo A.trace A.det := by rw [← Matrix.mul_assoc]
       _ = TauCeti.companionFinTwo A.trace A.det := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
   let u₀₁ : ℂ := b₀ * (A.trace - a₀ * b₀ - a₁ * b₁)
@@ -528,7 +530,7 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_two
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Rmat, Rinv, mat2, Matrix.mul_apply, Fin.sum_univ_two]
   let R : GeneralLinearGroup (Fin 2) ℂ := ⟨Rmat, Rinv, hRR, hRR'⟩
-  have hcomp_eq : R⁻¹.1 * (L * U) * R.1 = TauCeti.companionFinTwo A.trace A.det := by
+  have hcomp_eq : R⁻¹.val * (L * U) * R.val = TauCeti.companionFinTwo A.trace A.det := by
     ext i j
     fin_cases i <;> fin_cases j
     · change (Rinv * (L * U) * Rmat) 0 0 = TauCeti.companionFinTwo A.trace A.det 0 0
@@ -550,17 +552,17 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_two
       ring
   let P : GeneralLinearGroup (Fin 2) ℂ := R * Q⁻¹
   refine ⟨P, L, U, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hLU : R.1 * TauCeti.companionFinTwo A.trace A.det * R⁻¹.1 = L * U := by
+  · have hLU : R.val * TauCeti.companionFinTwo A.trace A.det * R⁻¹.val = L * U := by
       rw [← hcomp_eq]
-      calc R.1 * (R⁻¹.1 * (L * U) * R.1) * R⁻¹.1
-          = (R.1 * R⁻¹.1) * (L * U) * (R.1 * R⁻¹.1) := by simp only [Matrix.mul_assoc]
+      calc R.val * (R⁻¹.val * (L * U) * R.val) * R⁻¹.val
+          = (R.val * R⁻¹.val) * (L * U) * (R.val * R⁻¹.val) := by simp only [Matrix.mul_assoc]
         _ = L * U := by
               rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul, Matrix.mul_one]
-    have hPinv : (P⁻¹ : GeneralLinearGroup (Fin 2) ℂ).1 = Q.1 * R⁻¹.1 := by simp [P]
-    rw [show P.1 = R.1 * Q⁻¹.1 from rfl, hPinv]
-    calc (R.1 * Q⁻¹.1) * A * (Q.1 * R⁻¹.1)
-        = R.1 * (Q⁻¹.1 * A * Q.1) * R⁻¹.1 := by simp only [Matrix.mul_assoc]
-      _ = R.1 * TauCeti.companionFinTwo A.trace A.det * R⁻¹.1 := by rw [hQconj]
+    have hPinv : (P⁻¹ : GeneralLinearGroup (Fin 2) ℂ).val = Q.val * R⁻¹.val := by simp [P]
+    rw [show P.val = R.val * Q⁻¹.val from rfl, hPinv]
+    calc (R.val * Q⁻¹.val) * A * (Q.val * R⁻¹.val)
+        = R.val * (Q⁻¹.val * A * Q.val) * R⁻¹.val := by simp only [Matrix.mul_assoc]
+      _ = R.val * TauCeti.companionFinTwo A.trace A.det * R⁻¹.val := by rw [hQconj]
       _ = L * U := hLU
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp at hij
@@ -679,7 +681,7 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
     (ih : ∀ (B : Matrix (Fin n) (Fin n) ℂ), ‖B.det‖ = 1 → (∀ c : ℂ, B ≠ c • 1) →
       ∀ (Fa Fb : Finset ℂ),
         ∃ (P : GeneralLinearGroup (Fin n) ℂ) (L U : Matrix (Fin n) (Fin n) ℂ),
-          P.1 * B * P⁻¹.1 = L * U ∧
+          P.val * B * P⁻¹.val = L * U ∧
           Lᵀ.IsUpperTriangular ∧ (∀ i, ‖L i i‖ = 1) ∧ (∀ i, L i i ∉ Fa) ∧
             Function.Injective (fun i ↦ L i i) ∧
           U.IsUpperTriangular ∧ (∀ i, ‖U i i‖ = 1) ∧ (∀ i, U i i ∉ Fb) ∧
@@ -687,7 +689,7 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} (hdet : ‖A.det‖ = 1)
     (hns : ∀ c : ℂ, A ≠ c • 1) (Fa Fb : Finset ℂ) :
     ∃ (P : GeneralLinearGroup (Fin (n + 1)) ℂ) (L U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ),
-      P.1 * A * P⁻¹.1 = L * U ∧
+      P.val * A * P⁻¹.val = L * U ∧
       Lᵀ.IsUpperTriangular ∧ (∀ i, ‖L i i‖ = 1) ∧ (∀ i, L i i ∉ Fa) ∧
         Function.Injective (fun i ↦ L i i) ∧
       U.IsUpperTriangular ∧ (∀ i, ‖U i i‖ = 1) ∧ (∀ i, U i i ∉ Fb) ∧
@@ -711,17 +713,17 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
     simp [c₀, mul_div_cancel_left₀ b₀ ha₀_ne0]
   -- Step 2: Conjugate `A` to have first col `(c₀, 1, 0, ...)ᵀ` and form Schur complement `B`.
   have hQ_ex : ∃ Q : GeneralLinearGroup (Fin (n + 1)) ℂ,
-      ∀ i : Fin (n + 1), (Q⁻¹.1 * A * Q.1) i 0 =
+      ∀ i : Fin (n + 1), (Q⁻¹.val * A * Q.val) i 0 =
         if i = 0 then c₀ else if i = ⟨1, by omega⟩ then 1 else 0 := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     exact exists_gl_col_zero_eq hns c₀
   obtain ⟨Q, hQcol⟩ := hQ_ex
-  let Atilde : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := Q⁻¹.1 * A * Q.1
+  let Atilde : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := Q⁻¹.val * A * Q.val
   have hAtilde_det : Atilde.det = A.det := by
-    calc Atilde.det = (Q⁻¹.1 * A * Q.1).det := rfl
-      _ = Q⁻¹.1.det * A.det * Q.1.det := by rw [Matrix.det_mul, Matrix.det_mul]
-      _ = (Q⁻¹.1.det * Q.1.det) * A.det := by ring
-      _ = (Q⁻¹.1 * Q.1).det * A.det := by rw [Matrix.det_mul]
+    calc Atilde.det = (Q⁻¹.val * A * Q.val).det := rfl
+      _ = Q⁻¹.val.det * A.det * Q.val.det := by rw [Matrix.det_mul, Matrix.det_mul]
+      _ = (Q⁻¹.val.det * Q.val.det) * A.det := by ring
+      _ = (Q⁻¹.val * Q.val).det * A.det := by rw [Matrix.det_mul]
       _ = A.det := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.det_one, one_mul]
   have hAtilde_char : Atilde.charpoly = A.charpoly := charpoly_conj_eq Q A
   let e₀' : Fin n → ℂ := fun i ↦ if i = ⟨0, by omega⟩ then 1 else 0
@@ -729,7 +731,7 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
   have hAtilde_00 : Atilde 0 0 = c₀ := by simpa [Atilde] using hQcol 0
   have hAtilde_succ0 : ∀ i : Fin n, Atilde i.succ 0 = e₀' i := by
     intro i
-    change (Q⁻¹.1 * A * Q.1) i.succ 0 = e₀' i
+    change (Q⁻¹.val * A * Q.val) i.succ 0 = e₀' i
     rw [hQcol i.succ, ite_eq_right (Fin.succ_ne_zero i)]
     by_cases h0 : i = ⟨0, by omega⟩
     · subst h0
@@ -791,16 +793,16 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
   -- Step 4: Apply the induction hypothesis to `B` and lift `P₁, L₁, U₁` to `Fin (n + 1)`.
   obtain ⟨P₁, L₁, U₁, hP₁B, hL₁_tri, hL₁_norm, hL₁_notFa, hL₁_inj,
     hU₁_tri, hU₁_norm, hU₁_notFb, hU₁_inj⟩ := ih B hB_norm hB_ns (insert a₀ Fa) (insert b₀ Fb)
-  let Phat_val : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := blockOneMatrix P₁.1
-  let Phat_inv : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := blockOneMatrix P₁⁻¹.1
+  let Phat_val : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := blockOneMatrix P₁.val
+  let Phat_inv : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := blockOneMatrix P₁⁻¹.val
   have hPhat_mul_inv : Phat_val * Phat_inv = 1 := by
     rw [blockOneMatrix_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, blockOneMatrix_one]
   have hPhat_inv_mul : Phat_inv * Phat_val = 1 := by
     rw [blockOneMatrix_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, blockOneMatrix_one]
   let Phat : GeneralLinearGroup (Fin (n + 1)) ℂ :=
     ⟨Phat_val, Phat_inv, hPhat_mul_inv, hPhat_inv_mul⟩
-  let colL : Fin n → ℂ := b₀⁻¹ • (P₁.1 *ᵥ e₀')
-  let rowU : Fin n → ℂ := a₀⁻¹ • (P₁⁻¹.1ᵀ *ᵥ r)
+  let colL : Fin n → ℂ := b₀⁻¹ • (P₁.val *ᵥ e₀')
+  let rowU : Fin n → ℂ := a₀⁻¹ • (P₁⁻¹.valᵀ *ᵥ r)
   let L : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
     Matrix.of fun i j ↦
       Fin.cases (Fin.cases a₀ (fun _ ↦ 0) j) (fun i' ↦ Fin.cases (colL i') (fun j' ↦ L₁ i' j') j) i
@@ -809,17 +811,17 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
       Fin.cases (Fin.cases b₀ rowU j) (fun i' ↦ Fin.cases 0 (fun j' ↦ U₁ i' j') j) i
   let P : GeneralLinearGroup (Fin (n + 1)) ℂ := Phat * Q⁻¹
   refine ⟨P, L, U, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hPinv : (P⁻¹ : GeneralLinearGroup (Fin (n + 1)) ℂ).1 = Q.1 * Phat⁻¹.1 := by simp [P]
-    have hPhat_val_eq : Phat.1 = Phat_val := rfl
-    have hPhat_inv_eq : Phat⁻¹.1 = Phat_inv := rfl
-    rw [show P.1 = Phat.1 * Q⁻¹.1 from rfl, hPinv, hPhat_val_eq, hPhat_inv_eq]
-    have hconj_eq : Phat_val * Q⁻¹.1 * A * (Q.1 * Phat_inv) = Phat_val * Atilde * Phat_inv := by
+  · have hPinv : (P⁻¹ : GeneralLinearGroup (Fin (n + 1)) ℂ).val = Q.val * Phat⁻¹.val := by simp [P]
+    have hPhat_val_eq : Phat.val = Phat_val := rfl
+    have hPhat_inv_eq : Phat⁻¹.val = Phat_inv := rfl
+    rw [show P.val = Phat.val * Q⁻¹.val from rfl, hPinv, hPhat_val_eq, hPhat_inv_eq]
+    have hconj_eq : Phat_val * Q⁻¹.val * A * (Q.val * Phat_inv) = Phat_val * Atilde * Phat_inv := by
       simp only [Atilde, Matrix.mul_assoc]
     rw [hconj_eq]
     have hPinv00 : Phat_inv 0 0 = 1 := rfl
     have hPinv0s : ∀ k : Fin n, Phat_inv 0 k.succ = 0 := fun _ ↦ rfl
     have hPinvs0 : ∀ k : Fin n, Phat_inv k.succ 0 = 0 := fun _ ↦ rfl
-    have hPinvss : ∀ a b : Fin n, Phat_inv a.succ b.succ = P₁⁻¹.1 a b := fun _ _ ↦ rfl
+    have hPinvss : ∀ a b : Fin n, Phat_inv a.succ b.succ = P₁⁻¹.val a b := fun _ _ ↦ rfl
     ext i j
     refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
     · rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_succ]
@@ -828,12 +830,12 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
     · rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_succ]
       simp only [hPinv0s, hPinvss, L, U, Matrix.of_apply, Fin.cases_zero, Fin.cases_succ,
         zero_mul, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
-      have hlhs : ∑ k : Fin n, (Phat_val * Atilde) 0 k.succ * P₁⁻¹.1 k j' =
-          ∑ k : Fin n, r k * P₁⁻¹.1 k j' := by
+      have hlhs : ∑ k : Fin n, (Phat_val * Atilde) 0 k.succ * P₁⁻¹.val k j' =
+          ∑ k : Fin n, r k * P₁⁻¹.val k j' := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [Matrix.mul_apply, Fin.sum_univ_succ]
         simp [Phat_val, blockOneMatrix, r]
-      have hrhs : a₀ * rowU j' = ∑ k : Fin n, r k * P₁⁻¹.1 k j' := by
+      have hrhs : a₀ * rowU j' = ∑ k : Fin n, r k * P₁⁻¹.val k j' := by
         simp only [rowU, Pi.smul_apply, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ ha₀_ne0,
           one_mul, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
         refine Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
@@ -841,17 +843,17 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
     · rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_succ]
       simp only [hPinv00, hPinvs0, L, U, Matrix.of_apply, Fin.cases_zero, Fin.cases_succ,
         mul_one, mul_zero, Finset.sum_const_zero, add_zero]
-      have hlhs : (Phat_val * Atilde) i'.succ 0 = (P₁.1 *ᵥ e₀') i' := by
+      have hlhs : (Phat_val * Atilde) i'.succ 0 = (P₁.val *ᵥ e₀') i' := by
         rw [Matrix.mul_apply, Fin.sum_univ_succ]
         simp [Phat_val, blockOneMatrix, hAtilde_succ0, Matrix.mulVec, dotProduct]
-      have hrhs : colL i' * b₀ = (P₁.1 *ᵥ e₀') i' := by
+      have hrhs : colL i' * b₀ = (P₁.val *ᵥ e₀') i' := by
         simp [colL, Pi.smul_apply, smul_eq_mul, mul_comm, mul_inv_cancel_left₀ hb₀_ne0]
       rw [hlhs, hrhs]
     · rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_succ]
       simp only [hPinv0s, hPinvss, L, U, Matrix.of_apply, Fin.cases_zero, Fin.cases_succ,
         mul_zero, zero_add]
-      have hlhs : ∑ k : Fin n, (Phat_val * Atilde) i'.succ k.succ * P₁⁻¹.1 k j' =
-          (P₁.1 * (Matrix.of fun (a b : Fin n) ↦ Atilde a.succ b.succ) * P₁⁻¹.1) i' j' := by
+      have hlhs : ∑ k : Fin n, (Phat_val * Atilde) i'.succ k.succ * P₁⁻¹.val k j' =
+          (P₁.val * (Matrix.of fun (a b : Fin n) ↦ Atilde a.succ b.succ) * P₁⁻¹.val) i' j' := by
         rw [Matrix.mul_apply]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         congr 1
@@ -861,26 +863,26 @@ private lemma exists_isConj_lower_mul_upper_unit_circle_step {n : ℕ} (hn : 2 �
           B + Matrix.of fun a b ↦ c₀⁻¹ * e₀' a * r b := by
         ext a b
         simp [B]
-      have hrank1 : (P₁.1 * (Matrix.of fun a b ↦ c₀⁻¹ * e₀' a * r b) * P₁⁻¹.1) i' j' =
+      have hrank1 : (P₁.val * (Matrix.of fun a b ↦ c₀⁻¹ * e₀' a * r b) * P₁⁻¹.val) i' j' =
           colL i' * rowU j' := by
         simp only [Matrix.mul_apply, Matrix.of_apply, colL, rowU, Pi.smul_apply, smul_eq_mul,
           Matrix.mulVec, dotProduct, Matrix.transpose_apply]
-        calc ∑ k : Fin n, (∑ l : Fin n, P₁.1 i' l * (c₀⁻¹ * e₀' l * r k)) * P₁⁻¹.1 k j'
+        calc ∑ k : Fin n, (∑ l : Fin n, P₁.val i' l * (c₀⁻¹ * e₀' l * r k)) * P₁⁻¹.val k j'
             = ∑ k : Fin n, ∑ l : Fin n,
-                (b₀⁻¹ * (P₁.1 i' l * e₀' l)) * (a₀⁻¹ * (P₁⁻¹.1 k j' * r k)) := by
+                (b₀⁻¹ * (P₁.val i' l * e₀' l)) * (a₀⁻¹ * (P₁⁻¹.val k j' * r k)) := by
               refine Finset.sum_congr rfl fun k _ ↦ ?_
               rw [Finset.sum_mul]
               refine Finset.sum_congr rfl fun l _ ↦ ?_
               dsimp [c₀]
               rw [mul_inv]
               ring
-          _ = (∑ l : Fin n, b₀⁻¹ * (P₁.1 i' l * e₀' l)) *
-                (∑ k : Fin n, a₀⁻¹ * (P₁⁻¹.1 k j' * r k)) := by
+          _ = (∑ l : Fin n, b₀⁻¹ * (P₁.val i' l * e₀' l)) *
+                (∑ k : Fin n, a₀⁻¹ * (P₁⁻¹.val k j' * r k)) := by
               rw [Finset.sum_mul_sum, Finset.sum_comm]
-          _ = (b₀⁻¹ * ∑ l : Fin n, P₁.1 i' l * e₀' l) *
-                (a₀⁻¹ * ∑ k : Fin n, P₁⁻¹.1 k j' * r k) := by
+          _ = (b₀⁻¹ * ∑ l : Fin n, P₁.val i' l * e₀' l) *
+                (a₀⁻¹ * ∑ k : Fin n, P₁⁻¹.val k j' * r k) := by
               rw [← Finset.mul_sum, ← Finset.mul_sum]
-      have hLU1 : ∑ k : Fin n, L₁ i' k * U₁ k j' = (P₁.1 * B * P₁⁻¹.1) i' j' := by
+      have hLU1 : ∑ k : Fin n, L₁ i' k * U₁ k j' = (P₁.val * B * P₁⁻¹.val) i' j' := by
         rw [hP₁B, Matrix.mul_apply]
       rw [hlhs, hB_decomp, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, hrank1, hLU1]
       ring
@@ -944,7 +946,7 @@ theorem exists_isConj_lower_mul_upper_unit_circle {n : ℕ} (hn : 2 ≤ n)
     {A : Matrix (Fin n) (Fin n) ℂ} (hdet : ‖A.det‖ = 1) (hns : ∀ c : ℂ, A ≠ c • 1)
     (Fa Fb : Finset ℂ) :
     ∃ (P : GeneralLinearGroup (Fin n) ℂ) (L U : Matrix (Fin n) (Fin n) ℂ),
-      P.1 * A * P⁻¹.1 = L * U ∧
+      P.val * A * P⁻¹.val = L * U ∧
       Lᵀ.IsUpperTriangular ∧ (∀ i, ‖L i i‖ = 1) ∧ (∀ i, L i i ∉ Fa) ∧
         Function.Injective (fun i ↦ L i i) ∧
       U.IsUpperTriangular ∧ (∀ i, ‖U i i‖ = 1) ∧ (∀ i, U i i ∉ Fb) ∧

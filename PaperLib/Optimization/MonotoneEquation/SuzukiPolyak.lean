@@ -73,6 +73,12 @@ averaged fixed-point methods for monotone equations:
   `MonotoneEquation.polyakCritSeq_isBigO_log_div_add`,
   `MonotoneEquation.not_polyakCritSeq_isBigO_inv_add`,
   `MonotoneEquation.not_polyakCritSeq_isBigO_inv_natCast`.
+
+## References
+
+* Radu Ioan Boț, Dang-Khoa Nguyen, *Tikhonov regularization of monotone operator flows not only
+  ensures strong convergence of the trajectories but also speeds up the vanishing of the
+  residuals*, arXiv:2406.00852 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

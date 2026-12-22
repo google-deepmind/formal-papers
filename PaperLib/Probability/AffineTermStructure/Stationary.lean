@@ -415,10 +415,10 @@ private lemma tendsto_probabilityMeasure_atTop_of_tendsto_laplace
   let ρ : Measure ℝ≥0 := (νp : Measure ℝ).map Real.toNNReal
   have hσ_prob : ∀ n, IsProbabilityMeasure (σ n) := fun n ↦
     (Measure.isProbabilityMeasure_map_iff
-      continuous_real_toNNReal.measurable.aemeasurable).mpr (μp (ts n)).2
+      continuous_real_toNNReal.measurable.aemeasurable).mpr (μp (ts n)).property
   have hρ_prob : IsProbabilityMeasure ρ :=
     (Measure.isProbabilityMeasure_map_iff
-      continuous_real_toNNReal.measurable.aemeasurable).mpr νp.2
+      continuous_real_toNNReal.measurable.aemeasurable).mpr νp.property
   have hlap_nn : ∀ s : ℝ, 0 ≤ s →
       Tendsto (fun n ↦ TauCeti.laplaceTransform (σ n) s) atTop
         (𝓝 (TauCeti.laplaceTransform ρ s)) := fun s hs ↦ by
@@ -583,7 +583,7 @@ theorem keller_ressel_mijatovic_stationary_iff
   constructor
   · -- Direction (i) ⇒ (ii)
     rintro ⟨ν_inf, hν_supp, hν_tend⟩
-    let : IsProbabilityMeasure (ν_inf : Measure ℝ) := ν_inf.2
+    let : IsProbabilityMeasure (ν_inf : Measure ℝ) := ν_inf.property
     let L : ℝ → ℝ := fun u ↦ ∫ y, Real.exp (-u * y) ∂(ν_inf : Measure ℝ)
     have hL_pos : ∀ {u : ℝ}, 0 ≤ u → 0 < L u := fun {u} hu ↦ by
       have heq : L u = ∫ y, bcfExpNegMax hu y ∂(ν_inf : Measure ℝ) :=

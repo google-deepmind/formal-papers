@@ -30,6 +30,8 @@ standard Lean axioms:
 ## References
 
 * Carl Pomerance, *Popular values of Euler's function*, Mathematika **27** (1980), 84–89.
+* Yuchen Ding, *On a conjecture on shifted primes with large prime factors*, arXiv:2208.11316
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

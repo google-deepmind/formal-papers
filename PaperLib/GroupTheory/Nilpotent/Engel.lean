@@ -672,7 +672,7 @@ theorem nilpotencyClass_le_two_of_pow_three_injective
 theorem nilpotencyClass_le_two_of_isMulTorsionFree [IsMulTorsionFree G] :
     Group.nilpotencyClass G ≤ 2 := by
   refine nilpotencyClass_le_two_of_pow_three_injective fun u v huv ↦ Subtype.ext ?_
-  have hcomm : Commute (u : G) (v : G) := Subgroup.mem_center_iff.mp v.2 u
+  have hcomm : Commute (u : G) (v : G) := Subgroup.mem_center_iff.mp v.property u
   exact hcomm.eq_of_pow_eq_pow (by decide : 3 ≠ 0) (congrArg Subtype.val huv)
 
 end Levi

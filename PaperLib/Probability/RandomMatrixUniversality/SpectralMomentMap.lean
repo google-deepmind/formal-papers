@@ -53,7 +53,7 @@ namespace ProbabilityTheory
 /-- The spectral moment map `(λ, w') ↦ (∑ i, w_i * λ_i^{k+1})`. -/
 def specMomentMap (m : ℕ) (u : Fin (2 * m + 1) → ℝ) : Fin (2 * m + 1) → ℝ :=
   fun k ↦ ∑ i : Fin (m + 1),
-    fullWeights ((packSpec m).symm u).2 i * ((packSpec m).symm u).1 i ^ (k.1 + 1)
+    fullWeights ((packSpec m).symm u).2 i * ((packSpec m).symm u).1 i ^ (k.val + 1)
 
 /-- `specMomentMap m` is globally differentiable on `Fin (2 * m + 1) → ℝ`. -/
 theorem differentiable_specMomentMap (m : ℕ) : Differentiable ℝ (specMomentMap m) := by
@@ -67,9 +67,9 @@ theorem differentiable_specMomentMap (m : ℕ) : Differentiable ℝ (specMomentM
     · simp only [fullWeights_castSucc, packSpec_symm_snd]
       exact differentiable_apply _
   have hlam : Differentiable ℝ (fun u : Fin (2 * m + 1) → ℝ ↦
-      ((packSpec m).symm u).1 i ^ (k.1 + 1)) := by
+      ((packSpec m).symm u).1 i ^ (k.val + 1)) := by
     simp only [packSpec_symm_fst]
-    exact (differentiable_apply _).pow (k.1 + 1)
+    exact (differentiable_apply _).pow (k.val + 1)
   exact hw.mul hlam
 
 private lemma strictAnti_eq_of_image_eq {n : ℕ} {f g : Fin n → ℝ} (hf : StrictAnti f)
@@ -159,8 +159,8 @@ theorem injOn_specMomentMap (m : ℕ) : Set.InjOn (specMomentMap m) (specDomain 
     rw [Finset.card_image_of_injective _ hus.1.injective,
       Finset.card_image_of_injective _ hu's.1.injective]
   have hlam_eq : lam = mu := strictAnti_eq_of_image_eq hus.1 hu's.1 himg
-  have hdiff : ∀ k : Fin (m + 1), ∑ i : Fin (m + 1), (w i - v i) * lam i ^ k.1 = 0 := fun k ↦ by
-    have hm := hmom k.1 (by omega)
+  have hdiff : ∀ k : Fin (m + 1), ∑ i : Fin (m + 1), (w i - v i) * lam i ^ k.val = 0 := fun k ↦ by
+    have hm := hmom k.val (by omega)
     rw [hlam_eq] at hm ⊢
     simp_rw [sub_mul, Finset.sum_sub_distrib, hm, sub_self]
   have hwv : (fun i ↦ w i - v i) = 0 :=
@@ -176,10 +176,10 @@ theorem injOn_specMomentMap (m : ℕ) : Set.InjOn (specMomentMap m) (specDomain 
 private def confluentMat (m : ℕ) (lam : Fin (m + 1) → ℝ) (t : ℝ) :
     Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ :=
   Matrix.of fun r c ↦
-    if h : c.1 < m + 1 then
-      ∑ s ∈ Finset.range r.1, (lam ⟨c.1, h⟩ + t) ^ s * (lam ⟨c.1, h⟩) ^ (r.1 - 1 - s)
+    if h : c.val < m + 1 then
+      ∑ s ∈ Finset.range r.val, (lam ⟨c.val, h⟩ + t) ^ s * (lam ⟨c.val, h⟩) ^ (r.val - 1 - s)
     else
-      (lam ⟨c.1 - (m + 1), by omega⟩) ^ r.1
+      (lam ⟨c.val - (m + 1), by omega⟩) ^ r.val
 
 private lemma geom_sum_shift (x t : ℝ) :
     ∀ r : ℕ, t * ∑ s ∈ Finset.range r, (x + t) ^ s * x ^ (r - 1 - s) = (x + t) ^ r - x ^ r := by
@@ -200,15 +200,15 @@ private lemma geom_sum_shift (x t : ℝ) :
 
 private lemma confluentMat_zero_apply (m : ℕ) (lam : Fin (m + 1) → ℝ) (r c : Fin (2 * m + 2)) :
     confluentMat m lam 0 r c =
-      if h : c.1 < m + 1 then (r.1 : ℝ) * (lam ⟨c.1, h⟩) ^ (r.1 - 1)
-      else (lam ⟨c.1 - (m + 1), by omega⟩) ^ r.1 := by
+      if h : c.val < m + 1 then (r.val : ℝ) * (lam ⟨c.val, h⟩) ^ (r.val - 1)
+      else (lam ⟨c.val - (m + 1), by omega⟩) ^ r.val := by
   simp only [confluentMat, of_apply, add_zero]
   split_ifs with h
-  · have hterm : ∀ s ∈ Finset.range r.1,
-        lam ⟨c.1, h⟩ ^ s * lam ⟨c.1, h⟩ ^ (r.1 - 1 - s) = lam ⟨c.1, h⟩ ^ (r.1 - 1) := by
+  · have hterm : ∀ s ∈ Finset.range r.val,
+        lam ⟨c.val, h⟩ ^ s * lam ⟨c.val, h⟩ ^ (r.val - 1 - s) = lam ⟨c.val, h⟩ ^ (r.val - 1) := by
       intro s hs
-      have hsr : s < r.1 := Finset.mem_range.mp hs
-      rw [← pow_add, show s + (r.1 - 1 - s) = r.1 - 1 by omega]
+      have hsr : s < r.val := Finset.mem_range.mp hs
+      rw [← pow_add, show s + (r.val - 1 - s) = r.val - 1 by omega]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   · rfl
 
@@ -218,28 +218,28 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
         ∏ p ∈ (Finset.univ ×ˢ Finset.univ).filter (fun p : Fin (m + 1) × Fin (m + 1) ↦ p.1 ≠ p.2),
           (lam p.2 - lam p.1 - t) := by
   let x : Fin (2 * m + 2) → ℝ := fun c ↦
-    if h : c.1 < m + 1 then lam ⟨c.1, h⟩ + t else lam ⟨c.1 - (m + 1), by omega⟩
+    if h : c.val < m + 1 then lam ⟨c.val, h⟩ + t else lam ⟨c.val - (m + 1), by omega⟩
   let V : Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ := (Matrix.vandermonde x)ᵀ
   let E : Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ :=
     Matrix.of fun r c ↦
-      if r = c then 1 else if c.1 < m + 1 ∧ r.1 = c.1 + (m + 1) then -1 else 0
+      if r = c then 1 else if c.val < m + 1 ∧ r.val = c.val + (m + 1) then -1 else 0
   have hE_low : E.IsLowerTriangular := by
     intro r c hrc
     have hne : r ≠ c := ne_of_lt hrc
-    have hlt : r.1 < c.1 := hrc
+    have hlt : r.val < c.val := hrc
     simp only [E, of_apply, hne, ↓reduceIte]
     rw [ite_eq_right]; omega
   have hE_det : E.det = 1 := by
     rw [Matrix.det_of_isLowerTriangular E hE_low]
     exact Finset.prod_eq_one fun i _ ↦ by simp [E]
   let D : Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ :=
-    Matrix.diagonal fun c ↦ if c.1 < m + 1 then t else 1
+    Matrix.diagonal fun c ↦ if c.val < m + 1 then t else 1
   have hVE : V * E = confluentMat m lam t * D := by
     ext r c
     rw [Matrix.mul_apply]
     simp only [D, Matrix.mul_diagonal]
-    by_cases hc : c.1 < m + 1
-    · let c' : Fin (2 * m + 2) := ⟨c.1 + (m + 1), by omega⟩
+    by_cases hc : c.val < m + 1
+    · let c' : Fin (2 * m + 2) := ⟨c.val + (m + 1), by omega⟩
       have hcc' : c' ≠ c := by intro h; have := congrArg Fin.val h; dsimp [c'] at this; omega
       have hsum : ∑ k : Fin (2 * m + 2), V r k * E k c = V r c - V r c' := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ c),
@@ -252,13 +252,13 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
           rw [hEcc, hEc'c]; ring
         · intro k hk
           simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk
-          have hne2 : ¬ (c.1 < m + 1 ∧ k.1 = c.1 + (m + 1)) := by
+          have hne2 : ¬ (c.val < m + 1 ∧ k.val = c.val + (m + 1)) := by
             rintro ⟨_, h⟩; apply hk.1; exact Fin.ext h
           have hEkc : E k c = 0 := by simp only [E, of_apply, hk.2, hne2, ↓reduceIte]
           rw [hEkc, mul_zero]
       rw [hsum]
       simp only [V, transpose_apply, vandermonde_apply, x, hc, ↓reduceDIte, ↓reduceIte, c',
-        show ¬ (c.1 + (m + 1) < m + 1) by omega, Nat.add_sub_cancel, confluentMat, of_apply]
+        show ¬ (c.val + (m + 1) < m + 1) by omega, Nat.add_sub_cancel, confluentMat, of_apply]
       rw [mul_comm _ t, geom_sum_shift]
     · have hsum : ∑ k : Fin (2 * m + 2), V r k * E k c = V r c := by
         rw [Finset.sum_eq_single c]
@@ -272,23 +272,23 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
         confluentMat, of_apply, mul_one]
   have hD_det : D.det = t ^ (m + 1) := by
     rw [Matrix.det_diagonal, ← Finset.prod_filter_mul_prod_filter_not Finset.univ
-      (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1)]
-    have h1 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1),
-        (if c.1 < m + 1 then t else 1) = t ^ (m + 1) := by
-      have hcongr : ∀ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1),
-          (if c.1 < m + 1 then t else 1) = t := fun c hc ↦ ite_eq_left (Finset.mem_filter.mp hc).2
+      (fun c : Fin (2 * m + 2) ↦ c.val < m + 1)]
+    have h1 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.val < m + 1),
+        (if c.val < m + 1 then t else 1) = t ^ (m + 1) := by
+      have hcongr : ∀ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.val < m + 1),
+          (if c.val < m + 1 then t else 1) = t := fun c hc ↦ ite_eq_left (Finset.mem_filter.mp hc).2
       rw [Finset.prod_congr rfl hcongr, Finset.prod_const]
       congr 1
-      let g : Fin (m + 1) → Fin (2 * m + 2) := fun i ↦ ⟨i.1, by omega⟩
+      let g : Fin (m + 1) → Fin (2 * m + 2) := fun i ↦ ⟨i.val, by omega⟩
       have hginj : Function.Injective g :=
         fun a b h ↦ Fin.ext (congrArg (Fin.val (n := 2 * m + 2)) h)
-      have hbij : Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1) =
+      have hbij : Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.val < m + 1) =
           Finset.univ.image g := by
         ext c; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, g]
-        exact ⟨fun h ↦ ⟨⟨c.1, h⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ by subst hi; exact i.2⟩
+        exact ⟨fun h ↦ ⟨⟨c.val, h⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ by subst hi; exact i.isLt⟩
       rw [hbij, Finset.card_image_of_injective _ hginj, Finset.card_univ, Fintype.card_fin]
-    have h2 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ ¬ c.1 < m + 1),
-        (if c.1 < m + 1 then t else 1) = 1 :=
+    have h2 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ ¬ c.val < m + 1),
+        (if c.val < m + 1 then t else 1) = 1 :=
       Finset.prod_eq_one fun c hc ↦ ite_eq_right (Finset.mem_filter.mp hc).2
     rw [h1, h2, mul_one]
   have hdet_mul : V.det = (confluentMat m lam t).det * t ^ (m + 1) := by
@@ -302,24 +302,24 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
     rw [show V.det = (Matrix.vandermonde x).det from Matrix.det_transpose _,
       Matrix.det_vandermonde]
     let embL : Fin (m + 1) ↪ Fin (2 * m + 2) :=
-      ⟨fun i ↦ ⟨i.1, by omega⟩, fun _ _ h ↦ Fin.ext (congrArg (Fin.val (n := 2 * m + 2)) h)⟩
+      ⟨fun i ↦ ⟨i.val, by omega⟩, fun _ _ h ↦ Fin.ext (congrArg (Fin.val (n := 2 * m + 2)) h)⟩
     let embR : Fin (m + 1) ↪ Fin (2 * m + 2) :=
-      ⟨fun i ↦ ⟨i.1 + (m + 1), by omega⟩, fun _ _ h ↦ Fin.ext (by
+      ⟨fun i ↦ ⟨i.val + (m + 1), by omega⟩, fun _ _ h ↦ Fin.ext (by
         have := congrArg (Fin.val (n := 2 * m + 2)) h; dsimp at this; omega)⟩
-    have hembL (i : Fin (m + 1)) : (embL i).1 = i.1 := rfl
-    have hembR (i : Fin (m + 1)) : (embR i).1 = i.1 + (m + 1) := rfl
+    have hembL (i : Fin (m + 1)) : (embL i).val = i.val := rfl
+    have hembR (i : Fin (m + 1)) : (embR i).val = i.val + (m + 1) := rfl
     have hxL (i : Fin (m + 1)) : x (embL i) = lam i + t := by
-      simp only [x, hembL, i.2, ↓reduceDIte]
+      simp only [x, hembL, i.isLt, ↓reduceDIte]
     have hxR (i : Fin (m + 1)) : x (embR i) = lam i := by
-      have hnot : ¬ (embR i).1 < m + 1 := by rw [hembR]; omega
+      have hnot : ¬ (embR i).val < m + 1 := by rw [hembR]; omega
       simp only [x, hnot, ↓reduceDIte]
       congr 1; apply Fin.ext; dsimp; rw [hembR]; omega
     have hpart : (Finset.univ : Finset (Fin (2 * m + 2))) =
         Finset.univ.map embL ∪ Finset.univ.map embR := by
       ext c; simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_map, true_and, true_iff]
-      by_cases h : c.1 < m + 1
-      · exact Or.inl ⟨⟨c.1, h⟩, Fin.ext rfl⟩
-      · exact Or.inr ⟨⟨c.1 - (m + 1), by omega⟩, Fin.ext (by rw [hembR]; dsimp; omega)⟩
+      by_cases h : c.val < m + 1
+      · exact Or.inl ⟨⟨c.val, h⟩, Fin.ext rfl⟩
+      · exact Or.inr ⟨⟨c.val - (m + 1), by omega⟩, Fin.ext (by rw [hembR]; dsimp; omega)⟩
     have hdisj : Disjoint (Finset.univ.map embL) (Finset.univ.map embR) := by
       rw [Finset.disjoint_left]
       intro c hL hR
@@ -335,7 +335,8 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
         ext c; simp only [Finset.mem_Ioi, Finset.mem_map, Fin.lt_def, hembR]
         constructor
         · intro hc
-          exact ⟨⟨c.1 - (m + 1), by omega⟩, by dsimp; omega, Fin.ext (by rw [hembR]; dsimp; omega)⟩
+          exact ⟨⟨c.val - (m +
+              1), by omega⟩, by dsimp; omega, Fin.ext (by rw [hembR]; dsimp; omega)⟩
         · rintro ⟨j, hj, rfl⟩; rw [hembR]; omega
       rw [hIoi, Finset.prod_map]
       refine Finset.prod_congr rfl fun j _ ↦ by rw [hxR, hxR]
@@ -351,9 +352,9 @@ private lemma det_confluentMat_of_ne_zero (m : ℕ) (lam : Fin (m + 1) → ℝ) 
             Fin.lt_def, hembL]
           constructor
           · intro hc
-            by_cases h : c.1 < m + 1
-            · exact Or.inl ⟨⟨c.1, h⟩, hc, Fin.ext rfl⟩
-            · exact Or.inr ⟨⟨c.1 - (m + 1), by omega⟩, Fin.ext (by rw [hembR]; dsimp; omega)⟩
+            by_cases h : c.val < m + 1
+            · exact Or.inl ⟨⟨c.val, h⟩, hc, Fin.ext rfl⟩
+            · exact Or.inr ⟨⟨c.val - (m + 1), by omega⟩, Fin.ext (by rw [hembR]; dsimp; omega)⟩
           · rintro (⟨j, hj, rfl⟩ | ⟨j, rfl⟩)
             · rw [hembL]; exact hj
             · rw [hembR]; omega
@@ -473,19 +474,19 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
       J p q = deriv (fun t : ℝ ↦ specMomentMap m (Function.update u q t) p) (u q) :=
     toMatrix_fderiv_pi_apply (differentiable_specMomentMap m u) p q
   have hJ_lam (k : Fin (2 * m + 1)) (i : Fin (m + 1)) :
-      J k ⟨i.1, by omega⟩ = w i * (k.1 + 1 : ℝ) * lam i ^ k.1 := by
+      J k ⟨i.val, by omega⟩ = w i * (k.val + 1 : ℝ) * lam i ^ k.val := by
     rw [hJ_apply]
-    let q : Fin (2 * m + 1) := ⟨i.1, by omega⟩
+    let q : Fin (2 * m + 1) := ⟨i.val, by omega⟩
     have hd : HasDerivAt (fun t : ℝ ↦ specMomentMap m (Function.update u q t) k)
-        (w i * ((k.1 + 1 : ℕ) : ℝ) * lam i ^ k.1) (u q) := by
+        (w i * ((k.val + 1 : ℕ) : ℝ) * lam i ^ k.val) (u q) := by
       have hfun : (fun t : ℝ ↦ specMomentMap m (Function.update u q t) k) =
-          fun t ↦ ∑ r : Fin (m + 1), w r * (if r = i then t else lam r) ^ (k.1 + 1) := by
+          fun t ↦ ∑ r : Fin (m + 1), w r * (if r = i then t else lam r) ^ (k.val + 1) := by
         funext t
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         have hwr : fullWeights ((packSpec m).symm (Function.update u q t)).2 r = w r := by
           have hw' : ((packSpec m).symm (Function.update u q t)).2 = w' := by
             ext j
-            have hne : (⟨m + 1 + j.1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+            have hne : (⟨m + 1 + j.val, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
               intro h; have := congrArg Fin.val h; dsimp [q] at this; omega
             simp [w', Function.update_of_ne hne]
           simp [w, hw']
@@ -494,61 +495,63 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
           simp only [packSpec_symm_fst]
           by_cases hri : r = i
           · subst hri; simp [q]
-          · have hne : (⟨r.1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+          · have hne : (⟨r.val, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
               intro h; apply hri; exact Fin.ext (congrArg (Fin.val (n := 2 * m + 1)) h)
             simp [hri, lam, Function.update_of_ne hne]
         rw [hwr, hlamr]
       rw [hfun]
       have hterm (r : Fin (m + 1)) :
-          HasDerivAt (fun t : ℝ ↦ w r * (if r = i then t else lam r) ^ (k.1 + 1))
-            (if r = i then w i * ((k.1 + 1 : ℕ) : ℝ) * lam i ^ k.1 else 0) (u q) := by
+          HasDerivAt (fun t : ℝ ↦ w r * (if r = i then t else lam r) ^ (k.val + 1))
+            (if r = i then w i * ((k.val + 1 : ℕ) : ℝ) * lam i ^ k.val else 0) (u q) := by
         by_cases hri : r = i
         · subst hri
           simp only [↓reduceIte]
-          have hpow : HasDerivAt (fun t : ℝ ↦ t ^ (k.1 + 1))
-              (((k.1 + 1 : ℕ) : ℝ) * (u q) ^ k.1) (u q) := by
-            simpa using hasDerivAt_pow (k.1 + 1) (u q)
+          have hpow : HasDerivAt (fun t : ℝ ↦ t ^ (k.val + 1))
+              (((k.val + 1 : ℕ) : ℝ) * (u q) ^ k.val) (u q) := by
+            simpa using hasDerivAt_pow (k.val + 1) (u q)
           simpa [lam, q, mul_assoc] using hpow.const_mul (w r)
         · simp only [hri, ↓reduceIte]; exact hasDerivAt_const _ _
       simpa using HasDerivAt.fun_sum (u := Finset.univ) fun r _ ↦ hterm r
     simpa [Nat.cast_add, Nat.cast_one] using hd.deriv
   have hJ_w (k : Fin (2 * m + 1)) (j : Fin m) :
-      J k ⟨m + 1 + j.1, by omega⟩ = lam j.castSucc ^ (k.1 + 1) - lam (Fin.last m) ^ (k.1 + 1) := by
+      J k ⟨m + 1 + j.val, by omega⟩ =
+          lam j.castSucc ^ (k.val + 1) - lam (Fin.last m) ^ (k.val + 1) := by
     rw [hJ_apply]
-    let q : Fin (2 * m + 1) := ⟨m + 1 + j.1, by omega⟩
+    let q : Fin (2 * m + 1) := ⟨m + 1 + j.val, by omega⟩
     have hfun : (fun t : ℝ ↦ specMomentMap m (Function.update u q t) k) =
         fun t ↦ ∑ r : Fin (m + 1),
-          fullWeights (Function.update w' j t) r * lam r ^ (k.1 + 1) := by
+          fullWeights (Function.update w' j t) r * lam r ^ (k.val + 1) := by
       funext t
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       have hlamr : ((packSpec m).symm (Function.update u q t)).1 r = lam r := by
-        have hne : (⟨r.1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+        have hne : (⟨r.val, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
           intro h; have := congrArg Fin.val h; dsimp [q] at this; omega
         simp [lam, Function.update_of_ne hne]
       have hw' : ((packSpec m).symm (Function.update u q t)).2 = Function.update w' j t := by
         ext l
         by_cases hlj : l = j
         · subst hlj; simp [q]
-        · have hne : (⟨m + 1 + l.1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+        · have hne : (⟨m + 1 + l.val, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
             intro h; apply hlj
             exact Fin.ext (by have := congrArg Fin.val h; dsimp [q] at this; omega)
           simp [w', hlj, Function.update_of_ne hne]
       rw [hlamr, hw']
     rw [hfun]
     have hsplit (t : ℝ) :
-        ∑ r : Fin (m + 1), fullWeights (Function.update w' j t) r * lam r ^ (k.1 + 1) =
-          (∑ l : Fin m, Function.update w' j t l * lam l.castSucc ^ (k.1 + 1)) +
-          (1 - ∑ l : Fin m, Function.update w' j t l) * lam (Fin.last m) ^ (k.1 + 1) := by
+        ∑ r : Fin (m + 1), fullWeights (Function.update w' j t) r * lam r ^ (k.val + 1) =
+          (∑ l : Fin m, Function.update w' j t l * lam l.castSucc ^ (k.val + 1)) +
+          (1 - ∑ l : Fin m, Function.update w' j t l) * lam (Fin.last m) ^ (k.val + 1) := by
       rw [Fin.sum_univ_castSucc]; simp
     simp_rw [hsplit]
     have hsum1 :
-        HasDerivAt (fun t : ℝ ↦ ∑ l : Fin m, Function.update w' j t l * lam l.castSucc ^ (k.1 + 1))
-          (lam j.castSucc ^ (k.1 + 1)) (u q) := by
+        HasDerivAt (fun t : ℝ ↦ ∑ l : Fin m, Function.update w' j t l * lam l.castSucc ^
+            (k.val + 1))
+          (lam j.castSucc ^ (k.val + 1)) (u q) := by
       have hterm (l : Fin m) :
-          HasDerivAt (fun t : ℝ ↦ Function.update w' j t l * lam l.castSucc ^ (k.1 + 1))
-            (if l = j then lam j.castSucc ^ (k.1 + 1) else 0) (u q) := by
+          HasDerivAt (fun t : ℝ ↦ Function.update w' j t l * lam l.castSucc ^ (k.val + 1))
+            (if l = j then lam j.castSucc ^ (k.val + 1) else 0) (u q) := by
         by_cases hlj : l = j
-        · subst hlj; simpa using (hasDerivAt_id' (u q)).mul_const (lam l.castSucc ^ (k.1 + 1))
+        · subst hlj; simpa using (hasDerivAt_id' (u q)).mul_const (lam l.castSucc ^ (k.val + 1))
         · simp [hlj, hasDerivAt_const]
       simpa using HasDerivAt.fun_sum (u := Finset.univ) fun l _ ↦ hterm l
     have hsum2 : HasDerivAt (fun t : ℝ ↦ ∑ l : Fin m, Function.update w' j t l) 1 (u q) := by
@@ -558,21 +561,21 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
         · subst hlj; simpa using hasDerivAt_id' (u q)
         · simp [hlj, hasDerivAt_const]
       simpa using HasDerivAt.fun_sum (u := Finset.univ) fun l _ ↦ hterm l
-    have htot := hsum1.fun_add ((hsum2.const_sub 1).mul_const (lam (Fin.last m) ^ (k.1 + 1)))
+    have htot := hsum1.fun_add ((hsum2.const_sub 1).mul_const (lam (Fin.last m) ^ (k.val + 1)))
     simpa [q, sub_eq_add_neg, neg_one_mul] using htot.deriv
   -- Lift `J` to `(2m + 2) × (2m + 2)` via `confluentMat m lam 0 * D_w * U`.
   let Dw : Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ :=
-    Matrix.diagonal fun c ↦ if h : c.1 < m + 1 then w ⟨c.1, h⟩ else 1
+    Matrix.diagonal fun c ↦ if h : c.val < m + 1 then w ⟨c.val, h⟩ else 1
   let U : Matrix (Fin (2 * m + 2)) (Fin (2 * m + 2)) ℝ :=
     Matrix.of fun r c ↦
       if r = c then 1
-      else if r = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.1 ∧ c.1 < 2 * m + 1 then -1
+      else if r = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.val ∧ c.val < 2 * m + 1 then -1
       else 0
   have hU_low : U.IsLowerTriangular := by
     intro r c hrc
     have hne : r ≠ c := ne_of_lt hrc
     have hlast : r ≠ Fin.last (2 * m + 1) := fun h ↦ by
-      have hlt : r.1 < c.1 := hrc
+      have hlt : r.val < c.val := hrc
       rw [h] at hlt; simp at hlt; omega
     simp [U, hne, hlast]
   have hU_det : U.det = 1 := by
@@ -580,34 +583,34 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
     exact Finset.prod_eq_one fun i _ ↦ by simp [U]
   have hDw_det : Dw.det = ∏ i : Fin (m + 1), w i := by
     rw [Matrix.det_diagonal, ← Finset.prod_filter_mul_prod_filter_not Finset.univ
-      (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1)]
-    have h1 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.1 < m + 1),
-        (if h : c.1 < m + 1 then w ⟨c.1, h⟩ else 1) = ∏ i : Fin (m + 1), w i := by
-      refine Finset.prod_bij (fun c hc ↦ ⟨c.1, (Finset.mem_filter.mp hc).2⟩)
+      (fun c : Fin (2 * m + 2) ↦ c.val < m + 1)]
+    have h1 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ c.val < m + 1),
+        (if h : c.val < m + 1 then w ⟨c.val, h⟩ else 1) = ∏ i : Fin (m + 1), w i := by
+      refine Finset.prod_bij (fun c hc ↦ ⟨c.val, (Finset.mem_filter.mp hc).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun a _ b _ h ↦ Fin.ext (congrArg (Fin.val (n := m + 1)) h))
-        (fun i _ ↦ ⟨⟨i.1, by omega⟩,
-          (by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact i.2), Fin.ext rfl⟩)
+        (fun i _ ↦ ⟨⟨i.val, by omega⟩,
+          (by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact i.isLt), Fin.ext rfl⟩)
         (fun c hc ↦ by simp only [(Finset.mem_filter.mp hc).2, ↓reduceDIte])
-    have h2 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ ¬ c.1 < m + 1),
-        (if h : c.1 < m + 1 then w ⟨c.1, h⟩ else 1) = 1 :=
+    have h2 : ∏ c ∈ Finset.univ.filter (fun c : Fin (2 * m + 2) ↦ ¬ c.val < m + 1),
+        (if h : c.val < m + 1 then w ⟨c.val, h⟩ else 1) = 1 :=
       Finset.prod_eq_one fun c hc ↦ dite_eq_right (Finset.mem_filter.mp hc).2
     rw [h1, h2, mul_one]
   let M := confluentMat m lam 0 * Dw * U
   have hM_row0 (c : Fin (2 * m + 2)) :
       M 0 c = if c = Fin.last (2 * m + 1) then 1 else 0 := by
     have hCD (k : Fin (2 * m + 2)) :
-        (confluentMat m lam 0 * Dw) 0 k = if k.1 < m + 1 then 0 else 1 := by
+        (confluentMat m lam 0 * Dw) 0 k = if k.val < m + 1 then 0 else 1 := by
       simp only [Dw, Matrix.mul_diagonal, confluentMat_zero_apply, Fin.val_zero, Nat.cast_zero,
         zero_mul, pow_zero]
-      by_cases hk : k.1 < m + 1 <;> simp [hk]
-    have hM0 : M 0 c = ∑ k : Fin (2 * m + 2), (if k.1 < m + 1 then 0 else 1) * U k c := by
+      by_cases hk : k.val < m + 1 <;> simp [hk]
+    have hM0 : M 0 c = ∑ k : Fin (2 * m + 2), (if k.val < m + 1 then 0 else 1) * U k c := by
       simp only [M, Matrix.mul_apply, hCD]
     rw [hM0]
     by_cases hc : c = Fin.last (2 * m + 1)
     · subst hc
       rw [ite_eq_left rfl, Finset.sum_eq_single (Fin.last (2 * m + 1))]
-      · have hnot : ¬ (Fin.last (2 * m + 1)).1 < m + 1 := by simp; omega
+      · have hnot : ¬ (Fin.last (2 * m + 1)).val < m + 1 := by simp; omega
         simp only [hnot, ↓reduceIte, one_mul, U, of_apply]
       · intro k _ hk
         have hUk : U k (Fin.last (2 * m + 1)) = 0 := by
@@ -615,20 +618,20 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
         rw [hUk, mul_zero]
       · simp
     · rw [ite_eq_right hc]
-      by_cases hleft : c.1 < m + 1
+      by_cases hleft : c.val < m + 1
       · refine Finset.sum_eq_zero fun k _ ↦ ?_
         by_cases hkc : k = c
         · subst hkc; simp only [hleft, ↓reduceIte, zero_mul]
-        · have hcond : ¬ (k = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.1 ∧ c.1 < 2 * m + 1) := by omega
+        · have hcond : ¬ (k = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.val ∧ c.val < 2 * m + 1) := by omega
           have hUk : U k c = 0 := by simp only [U, of_apply, hkc, hcond, ↓reduceIte]
           rw [hUk, mul_zero]
-      · have hclt : c.1 < 2 * m + 1 := by
-          have : c.1 ≠ 2 * m + 1 := fun h ↦ hc (Fin.ext h)
+      · have hclt : c.val < 2 * m + 1 := by
+          have : c.val ≠ 2 * m + 1 := fun h ↦ hc (Fin.ext h)
           omega
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ c),
           ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨Ne.symm hc, Finset.mem_univ _⟩),
           Finset.sum_eq_zero]
-        · have hnotL : ¬ (Fin.last (2 * m + 1)).1 < m + 1 := by simp; omega
+        · have hnotL : ¬ (Fin.last (2 * m + 1)).val < m + 1 := by simp; omega
           have hUcc : U c c = 1 := by simp [U]
           have hULc : U (Fin.last (2 * m + 1)) c = -1 := by
             simp only [U, of_apply, Ne.symm hc, ↓reduceIte, le_of_not_gt hleft, hclt, and_self]
@@ -641,12 +644,12 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
     ext k c
     simp only [Matrix.submatrix_apply, Fin.succAbove_last]
     have hMkc : M k.succ c.castSucc =
-        if h : c.1 < m + 1 then w ⟨c.1, h⟩ * (k.1 + 1 : ℝ) * lam ⟨c.1, h⟩ ^ k.1
-        else lam ⟨c.1 - (m + 1), by omega⟩ ^ (k.1 + 1) - lam (Fin.last m) ^ (k.1 + 1) := by
+        if h : c.val < m + 1 then w ⟨c.val, h⟩ * (k.val + 1 : ℝ) * lam ⟨c.val, h⟩ ^ k.val
+        else lam ⟨c.val - (m + 1), by omega⟩ ^ (k.val + 1) - lam (Fin.last m) ^ (k.val + 1) := by
       have hCD (r : Fin (2 * m + 2)) :
           (confluentMat m lam 0 * Dw) k.succ r =
-            if h : r.1 < m + 1 then ((k.1 + 1 : ℝ) * lam ⟨r.1, h⟩ ^ k.1) * w ⟨r.1, h⟩
-            else lam ⟨r.1 - (m + 1), by omega⟩ ^ (k.1 + 1) := by
+            if h : r.val < m + 1 then ((k.val + 1 : ℝ) * lam ⟨r.val, h⟩ ^ k.val) * w ⟨r.val, h⟩
+            else lam ⟨r.val - (m + 1), by omega⟩ ^ (k.val + 1) := by
         simp only [Dw, Matrix.mul_diagonal, confluentMat_zero_apply]
         split_ifs with hr
         · simp only [Fin.val_succ, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
@@ -655,14 +658,14 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
           ∑ r : Fin (2 * m + 2), (confluentMat m lam 0 * Dw) k.succ r * U r c.castSucc :=
         Matrix.mul_apply
       rw [hMs]
-      by_cases hleft : c.1 < m + 1
+      by_cases hleft : c.val < m + 1
       · rw [Finset.sum_eq_single c.castSucc]
         · have hUcc : U c.castSucc c.castSucc = 1 := by simp [U]
           rw [hCD, hUcc, mul_one, dite_eq_left (by simpa using hleft), dite_eq_left hleft]
           simp only [Fin.val_castSucc]; ring
         · intro r _ hrc
-          have hcond : ¬ (r = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.castSucc.1 ∧
-              c.castSucc.1 < 2 * m + 1) := by simp; omega
+          have hcond : ¬ (r = Fin.last (2 * m + 1) ∧ m + 1 ≤ c.castSucc.val ∧
+              c.castSucc.val < 2 * m + 1) := by simp; omega
           have hUr : U r c.castSucc = 0 := by simp only [U, of_apply, hrc, hcond, ↓reduceIte]
           rw [hUr, mul_zero]
         · simp
@@ -670,14 +673,14 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ c.castSucc),
           ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne_last.symm, Finset.mem_univ _⟩),
           Finset.sum_eq_zero]
-        · have hlast_idx : (⟨(Fin.last (2 * m + 1)).1 - (m + 1), by simp; omega⟩ : Fin (m + 1)) =
+        · have hlast_idx : (⟨(Fin.last (2 * m + 1)).val - (m + 1), by simp; omega⟩ : Fin (m + 1)) =
               Fin.last m := Fin.ext (by simp; omega)
-          have hnotL : ¬ (Fin.last (2 * m + 1)).1 < m + 1 := by simp; omega
-          have hnotc : ¬ c.castSucc.1 < m + 1 := by simpa using hleft
+          have hnotL : ¬ (Fin.last (2 * m + 1)).val < m + 1 := by simp; omega
+          have hnotc : ¬ c.castSucc.val < m + 1 := by simpa using hleft
           have hUcc : U c.castSucc c.castSucc = 1 := by simp [U]
           have hULc : U (Fin.last (2 * m + 1)) c.castSucc = -1 := by
             simp only [U, of_apply, hne_last.symm, ↓reduceIte, Fin.val_castSucc,
-              le_of_not_gt hleft, c.2, and_self]
+              le_of_not_gt hleft, c.isLt, and_self]
           rw [hCD, hCD, dite_eq_right hnotc, dite_eq_right hnotL, dite_eq_right hleft,
             hUcc, hULc, hlast_idx]
           simp only [Fin.val_castSucc]; ring
@@ -687,14 +690,14 @@ theorem abs_det_fderiv_specMomentMap (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (hu
             simp only [U, of_apply, hr.1, hr.2, false_and, ↓reduceIte]
           rw [hUr, mul_zero]
     rw [hMkc]
-    by_cases hleft : c.1 < m + 1
+    by_cases hleft : c.val < m + 1
     · rw [dite_eq_left hleft]
-      have hce : c = ⟨(⟨c.1, hleft⟩ : Fin (m + 1)).1, by omega⟩ := Fin.ext rfl
+      have hce : c = ⟨(⟨c.val, hleft⟩ : Fin (m + 1)).val, by omega⟩ := Fin.ext rfl
       conv_rhs => rw [hce]
-      exact (hJ_lam k ⟨c.1, hleft⟩).symm
+      exact (hJ_lam k ⟨c.val, hleft⟩).symm
     · rw [dite_eq_right hleft]
-      let j : Fin m := ⟨c.1 - (m + 1), by omega⟩
-      have hce : c = ⟨m + 1 + j.1, by omega⟩ := Fin.ext (by dsimp [j]; omega)
+      let j : Fin m := ⟨c.val - (m + 1), by omega⟩
+      have hce : c = ⟨m + 1 + j.val, by omega⟩ := Fin.ext (by dsimp [j]; omega)
       conv_rhs => rw [hce]
       rw [hJ_w k j]
       rfl
@@ -739,7 +742,7 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
     ∃ w' : Fin m → ℝ,
       packSpec m (lam, w') ∈ specDomain m ∧
       specMomentMap m (packSpec m (lam, w')) = triMomentMap m v ∧
-      (∏ j : Fin m, b j ^ (2 * (m - j.1))) =
+      (∏ j : Fin m, b j ^ (2 * (m - j.val))) =
         (∏ r : Fin (m + 1), fullWeights w' r) * (tmVdmProd lam) ^ 2 ∧
       (∑ i : Fin (m + 1), a i ^ 2 + 2 * ∑ j : Fin m, b j ^ 2) =
         ∑ r : Fin (m + 1), lam r ^ 2 := by
@@ -813,37 +816,37 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
     rw [Fin.sum_univ_castSucc] at hs
     simp only [w']; linarith
   -- Krylov matrix `K i k = (T^k) i 0`.
-  let K : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := Matrix.of fun i k ↦ (T ^ k.1) i 0
+  let K : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := Matrix.of fun i k ↦ (T ^ k.val) i 0
   have hT_symm (k : ℕ) : (T ^ k)ᵀ = T ^ k := by
     have hT1 : Tᵀ = T := by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hT.eq
     induction k with
     | zero => simp
     | succ k ih => nth_rw 1 [pow_succ]; rw [Matrix.transpose_mul, ih, hT1, ← pow_succ']
-  have hK_entry (i k : Fin (m + 1)) : K i k = (triMat m v ^ k.1) 0 i := by
-    have hs := congrFun (congrFun (hT_symm k.1) 0) i
+  have hK_entry (i k : Fin (m + 1)) : K i k = (triMat m v ^ k.val) 0 i := by
+    have hs := congrFun (congrFun (hT_symm k.val) 0) i
     simpa [K, T] using hs
   have hK_upper : K.IsUpperTriangular := by
     intro i k hik
     rw [hK_entry]
     exact triMat_pow_apply_eq_zero_of_lt m v (Fin.lt_def.mp hik)
-  have hK_det : K.det = ∏ j : Fin m, b j ^ (m - j.1) := by
+  have hK_det : K.det = ∏ j : Fin m, b j ^ (m - j.val) := by
     rw [Matrix.det_of_isUpperTriangular hK_upper]
     have hdiag (i : Fin (m + 1)) :
-        K i i = ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.1 < i.1), b l := by
+        K i i = ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.val < i.val), b l := by
       rw [hK_entry, triMat_pow_apply_diag m v i]
     simp_rw [hdiag, Finset.prod_filter]
     rw [Finset.prod_comm]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [← Finset.prod_filter, Finset.prod_const]
     congr 1
-    have hfilt : Finset.univ.filter (fun i : Fin (m + 1) ↦ j.1 < i.1) =
-        Finset.Ioi (⟨j.1, by omega⟩ : Fin (m + 1)) := by
+    have hfilt : Finset.univ.filter (fun i : Fin (m + 1) ↦ j.val < i.val) =
+        Finset.Ioi (⟨j.val, by omega⟩ : Fin (m + 1)) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ioi, Fin.lt_def]
     rw [hfilt, Fin.card_Ioi]; dsimp
   have hK_fac : K = Q * Matrix.diagonal q * Matrix.vandermonde lam := by
     ext i k
-    simp only [K, of_apply, hT_pow k.1]
+    simp only [K, of_apply, hT_pow k.val]
     rw [Matrix.mul_apply, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     simp only [Matrix.mul_diagonal, Matrix.vandermonde_apply, transpose_apply, q]
@@ -852,7 +855,7 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
     have h := congrArg Matrix.det hQ_mul
     rw [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one, ← sq] at h
     exact h
-  have hkrylov : (∏ j : Fin m, b j ^ (2 * (m - j.1))) =
+  have hkrylov : (∏ j : Fin m, b j ^ (2 * (m - j.val))) =
       (∏ r : Fin (m + 1), w r) * (tmVdmProd lam) ^ 2 := by
     have hdet := congrArg (fun M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ ↦ M.det ^ 2) hK_fac
     rw [hK_det, Matrix.det_mul, Matrix.det_mul, mul_pow, mul_pow, hQ_det_sq, one_mul,
@@ -881,13 +884,13 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
       exact lt_irrefl 0 hkrylov_pos
     have hinj : Function.Injective lam := vandermondeProd_ne_zero_iff.mp hvand_ne
     have hmono : Antitone lam := fun i j hij ↦
-      hT.eigenvalues₀_antitone (show (e_fin i : Fin _).1 ≤ (e_fin j : Fin _).1 from hij)
+      hT.eigenvalues₀_antitone (show (e_fin i : Fin _).val ≤ (e_fin j : Fin _).val from hij)
     exact hmono.strictAnti_of_injective hinj
   have hmom : specMomentMap m (packSpec m (lam, w')) = triMomentMap m v := by
     ext k
     simp only [specMomentMap, triMomentMap_apply, MeasurableEquiv.symm_apply_apply, hfw]
-    change ∑ i, w i * lam i ^ (k.1 + 1) = (T ^ (k.1 + 1)) 0 0
-    rw [hT_pow (k.1 + 1), Matrix.mul_apply]
+    change ∑ i, w i * lam i ^ (k.val + 1) = (T ^ (k.val + 1)) 0 0
+    rw [hT_pow (k.val + 1), Matrix.mul_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     simp only [Matrix.mul_diagonal, transpose_apply, w, q]
     ring
@@ -900,42 +903,43 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
       rw [sq, Matrix.trace]
       have hrow (i : Fin (m + 1)) :
           (T * T) i i = a i ^ 2 +
-            (if h0 : 0 < i.1 then b ⟨i.1 - 1, by omega⟩ ^ 2 else 0) +
-            (if hm : i.1 < m then b ⟨i.1, hm⟩ ^ 2 else 0) := by
+            (if h0 : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) +
+            (if hm : i.val < m then b ⟨i.val, hm⟩ ^ 2 else 0) := by
         rw [Matrix.mul_apply]
         have hsq (j : Fin (m + 1)) : T i j * T j i = T i j ^ 2 := by
           have hsym := congrFun (congrFun (hT_symm 1) i) j
           simp only [pow_one, transpose_apply] at hsym
           rw [hsym, sq]
         simp_rw [hsq]
-        have hzero (j : Fin (m + 1)) (hji : j ≠ i) (h1 : i.1 + 1 ≠ j.1) (h2 : j.1 + 1 ≠ i.1) :
+        have hzero (j : Fin (m + 1)) (hji : j ≠ i) (h1 : i.val + 1 ≠ j.val) (h2 : j.val +
+            1 ≠ i.val) :
             T i j ^ 2 = 0 := by
           have hne' : i ≠ j := hji.symm
           simp [T, triMat_apply, hne', h1, h2]
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
         have hdiag_t : T i i ^ 2 = a i ^ 2 := by simp [T, a]
         rw [hdiag_t]
-        by_cases h0 : 0 < i.1
-        · have hp_mem : (⟨i.1 - 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
+        by_cases h0 : 0 < i.val
+        · have hp_mem : (⟨i.val - 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
             Finset.mem_erase.mpr
               ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega, Finset.mem_univ _⟩
           rw [← Finset.add_sum_erase _ _ hp_mem]
-          have hp_val : T i ⟨i.1 - 1, by omega⟩ ^ 2 = b ⟨i.1 - 1, by omega⟩ ^ 2 := by
-            have hne : i ≠ ⟨i.1 - 1, by omega⟩ := by
+          have hp_val : T i ⟨i.val - 1, by omega⟩ ^ 2 = b ⟨i.val - 1, by omega⟩ ^ 2 := by
+            have hne : i ≠ ⟨i.val - 1, by omega⟩ := by
               intro h; have := congrArg Fin.val h; dsimp at this; omega
-            have h1 : ¬ i.1 + 1 = i.1 - 1 := by omega
-            have h2 : (i.1 - 1) + 1 = i.1 := by omega
+            have h1 : ¬ i.val + 1 = i.val - 1 := by omega
+            have h2 : (i.val - 1) + 1 = i.val := by omega
             simp [T, b, hne, h1, h2]
-          by_cases hm : i.1 < m
-          · have hn_mem : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) ∈
-                (Finset.univ.erase i).erase ⟨i.1 - 1, by omega⟩ :=
+          by_cases hm : i.val < m
+          · have hn_mem : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ∈
+                (Finset.univ.erase i).erase ⟨i.val - 1, by omega⟩ :=
               Finset.mem_erase.mpr
                 ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega,
                  Finset.mem_erase.mpr
                   ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega, Finset.mem_univ _⟩⟩
             rw [← Finset.add_sum_erase _ _ hn_mem, Finset.sum_eq_zero]
-            · have hn_val : T i ⟨i.1 + 1, by omega⟩ ^ 2 = b ⟨i.1, hm⟩ ^ 2 := by
-                have hne : i ≠ ⟨i.1 + 1, by omega⟩ := by
+            · have hn_val : T i ⟨i.val + 1, by omega⟩ ^ 2 = b ⟨i.val, hm⟩ ^ 2 := by
+                have hne : i ≠ ⟨i.val + 1, by omega⟩ := by
                   intro h; have := congrArg Fin.val h; dsimp at this; omega
                 simp [T, b, hne]
               simp [h0, hm, hp_val, hn_val]; ring
@@ -948,13 +952,13 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
             · intro j hj
               simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hj
               exact hzero j hj.2 (by omega) (by intro h; apply hj.1; ext; dsimp; omega)
-        · by_cases hm : i.1 < m
-          · have hn_mem : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
+        · by_cases hm : i.val < m
+          · have hn_mem : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
               Finset.mem_erase.mpr
                 ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega, Finset.mem_univ _⟩
             rw [← Finset.add_sum_erase _ _ hn_mem, Finset.sum_eq_zero]
-            · have hn_val : T i ⟨i.1 + 1, by omega⟩ ^ 2 = b ⟨i.1, hm⟩ ^ 2 := by
-                have hne : i ≠ ⟨i.1 + 1, by omega⟩ := by
+            · have hn_val : T i ⟨i.val + 1, by omega⟩ ^ 2 = b ⟨i.val, hm⟩ ^ 2 := by
+                have hne : i ≠ ⟨i.val + 1, by omega⟩ := by
                   intro h; have := congrArg Fin.val h; dsimp at this; omega
                 simp [T, b, hne]
               simp [h0, hm, hn_val]
@@ -967,10 +971,10 @@ theorem exists_specDomain_of_triDomain (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (
               simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hj
               exact hzero j hj (by omega) (by omega)
       simp only [Matrix.diag_apply, hrow, Finset.sum_add_distrib]
-      have hs1 : ∑ i : Fin (m + 1), (if h0 : 0 < i.1 then b ⟨i.1 - 1, by omega⟩ ^ 2 else 0) =
+      have hs1 : ∑ i : Fin (m + 1), (if h0 : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) =
           ∑ j : Fin m, b j ^ 2 := by
         rw [Fin.sum_univ_succ]; simp
-      have hs2 : ∑ i : Fin (m + 1), (if hm : i.1 < m then b ⟨i.1, hm⟩ ^ 2 else 0) =
+      have hs2 : ∑ i : Fin (m + 1), (if hm : i.val < m then b ⟨i.val, hm⟩ ^ 2 else 0) =
           ∑ j : Fin m, b j ^ 2 := by
         rw [Fin.sum_univ_castSucc]; simp
       rw [hs1, hs2]; ring
@@ -1006,16 +1010,16 @@ theorem exists_triDomain_of_specDomain (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (
     have h := Matrix.PosDef.mul_conjTranspose_self Aᵀ hvec
     simpa [H, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   let L := TauCeti.cholesky ⟨⟨H, Matrix.isHermitian_iff_isSelfAdjoint.mp hH_symm⟩, hH_pos⟩
-  let R : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := L.1ᵀ
+  let R : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := L.valᵀ
   have hR_upper : R.IsUpperTriangular := by
     intro i j hij
-    exact L.2.1 hij
-  have hR_diag_pos : ∀ i : Fin (m + 1), 0 < R i i := L.2.2
+    exact L.property.1 hij
+  have hR_diag_pos : ∀ i : Fin (m + 1), 0 < R i i := L.property.2
   have hR_det_unit : IsUnit R.det := by
     rw [Matrix.det_of_isUpperTriangular hR_upper, isUnit_iff_ne_zero]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hR_diag_pos i).ne'
   have hRR : Rᵀ * R = Aᵀ * A := by
-    change (L.1ᵀ)ᵀ * L.1ᵀ = H
+    change (L.valᵀ)ᵀ * L.valᵀ = H
     rw [Matrix.transpose_transpose]
     exact TauCeti.cholesky_mul_transpose
       ⟨⟨H, Matrix.isHermitian_iff_isSelfAdjoint.mp hH_symm⟩, hH_pos⟩
@@ -1100,21 +1104,21 @@ theorem exists_triDomain_of_specDomain (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (
       _ = (Qᵀ * A) i j.succ := Matrix.mul_apply.symm
       _ = R i j.succ := by rw [← hQR, ← Matrix.mul_assoc, hQ_orth, Matrix.one_mul]
   -- `T` vanishes strictly below the first subdiagonal.
-  have hT_zero_below (i j : Fin (m + 1)) (hij : j.1 + 1 < i.1) : T i j = 0 := by
-    have hjm : j.1 < m := by omega
+  have hT_zero_below (i j : Fin (m + 1)) (hij : j.val + 1 < i.val) : T i j = 0 := by
+    have hjm : j.val < m := by omega
     calc T i j = ((T * R) * R⁻¹) i j := by rw [Matrix.mul_assoc, hR_mul_inv, Matrix.mul_one]
       _ = ∑ k : Fin (m + 1), (T * R) i k * R⁻¹ k j := Matrix.mul_apply
       _ = 0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ?_
         by_cases hkj : j < k
         · rw [hRinv_upper hkj, mul_zero]
-        · have hkm : k.1 < m := by have : k.1 ≤ j.1 := le_of_not_gt hkj; omega
-          have hke : k = (⟨k.1, hkm⟩ : Fin m).castSucc := Fin.ext rfl
-          rw [hke, hTR_shift i ⟨k.1, hkm⟩]
-          have hlt : (⟨k.1, hkm⟩ : Fin m).succ < i := by
-            change k.1 + 1 < i.1
-            have : k.1 ≤ j.1 := le_of_not_gt hkj; omega
-          have h0 : R i (⟨k.1, hkm⟩ : Fin m).succ = 0 := hR_upper hlt
+        · have hkm : k.val < m := by have : k.val ≤ j.val := le_of_not_gt hkj; omega
+          have hke : k = (⟨k.val, hkm⟩ : Fin m).castSucc := Fin.ext rfl
+          rw [hke, hTR_shift i ⟨k.val, hkm⟩]
+          have hlt : (⟨k.val, hkm⟩ : Fin m).succ < i := by
+            change k.val + 1 < i.val
+            have : k.val ≤ j.val := le_of_not_gt hkj; omega
+          have h0 : R i (⟨k.val, hkm⟩ : Fin m).succ = 0 := hR_upper hlt
           rw [h0, zero_mul]
   -- Subdiagonal entries of `T` are `R j.succ j.succ / R j.castSucc j.castSucc > 0`.
   have hT_subdiag (j : Fin m) :
@@ -1126,12 +1130,12 @@ theorem exists_triDomain_of_specDomain (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (
           refine Finset.sum_eq_single j.castSucc (fun k _ hkj ↦ ?_)
             (fun h ↦ (h (Finset.mem_univ _)).elim)
           rcases lt_or_gt_of_ne hkj with hlt | hgt
-          · have hkm : k.1 < m := by have : k.1 < j.1 := hlt; omega
-            have hke : k = (⟨k.1, hkm⟩ : Fin m).castSucc := Fin.ext rfl
-            rw [hke, hTR_shift j.succ ⟨k.1, hkm⟩]
-            have hlt' : (⟨k.1, hkm⟩ : Fin m).succ < j.succ := by
-              change k.1 + 1 < j.1 + 1; exact Nat.succ_lt_succ hlt
-            have h0 : R j.succ (⟨k.1, hkm⟩ : Fin m).succ = 0 := hR_upper hlt'
+          · have hkm : k.val < m := by have : k.val < j.val := hlt; omega
+            have hke : k = (⟨k.val, hkm⟩ : Fin m).castSucc := Fin.ext rfl
+            rw [hke, hTR_shift j.succ ⟨k.val, hkm⟩]
+            have hlt' : (⟨k.val, hkm⟩ : Fin m).succ < j.succ := by
+              change k.val + 1 < j.val + 1; exact Nat.succ_lt_succ hlt
+            have h0 : R j.succ (⟨k.val, hkm⟩ : Fin m).succ = 0 := hR_upper hlt'
             rw [h0, zero_mul]
           · have h0 : R⁻¹ k j.castSucc = 0 := hRinv_upper hgt
             rw [h0, mul_zero]
@@ -1147,36 +1151,36 @@ theorem exists_triDomain_of_specDomain (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (
     rw [triMat_apply]
     by_cases hij : i = j
     · subst hij
-      have hval : packTri m (a, b) ⟨2 * i.1, by omega⟩ = a i := by
+      have hval : packTri m (a, b) ⟨2 * i.val, by omega⟩ = a i := by
         rw [← packTri_symm_fst m (packTri m (a, b)) i, MeasurableEquiv.symm_apply_apply]
       simp [hval, a]
     · rw [ite_eq_right hij]
-      by_cases h1 : i.1 + 1 = j.1
+      by_cases h1 : i.val + 1 = j.val
       · rw [dite_eq_left h1]
-        have hval : packTri m (a, b) ⟨2 * i.1 + 1, by omega⟩ = b ⟨i.1, by omega⟩ := by
-          rw [← packTri_symm_snd m (packTri m (a, b)) ⟨i.1, by omega⟩,
+        have hval : packTri m (a, b) ⟨2 * i.val + 1, by omega⟩ = b ⟨i.val, by omega⟩ := by
+          rw [← packTri_symm_snd m (packTri m (a, b)) ⟨i.val, by omega⟩,
             MeasurableEquiv.symm_apply_apply]
         rw [hval]
         have hsym : T j i = T i j := congrFun (congrFun hT_symm i) j
-        have hi_eq : (⟨i.1, by omega⟩ : Fin m).castSucc = i := Fin.ext rfl
-        have hj_eq : (⟨i.1, by omega⟩ : Fin m).succ = j := Fin.ext h1
+        have hi_eq : (⟨i.val, by omega⟩ : Fin m).castSucc = i := Fin.ext rfl
+        have hj_eq : (⟨i.val, by omega⟩ : Fin m).succ = j := Fin.ext h1
         simp only [b, hi_eq, hj_eq]
         exact hsym
       · rw [dite_eq_right h1]
-        by_cases h2 : j.1 + 1 = i.1
+        by_cases h2 : j.val + 1 = i.val
         · rw [dite_eq_left h2]
-          have hval : packTri m (a, b) ⟨2 * j.1 + 1, by omega⟩ = b ⟨j.1, by omega⟩ := by
-            rw [← packTri_symm_snd m (packTri m (a, b)) ⟨j.1, by omega⟩,
+          have hval : packTri m (a, b) ⟨2 * j.val + 1, by omega⟩ = b ⟨j.val, by omega⟩ := by
+            rw [← packTri_symm_snd m (packTri m (a, b)) ⟨j.val, by omega⟩,
               MeasurableEquiv.symm_apply_apply]
           rw [hval]
-          have hi_eq : (⟨j.1, by omega⟩ : Fin m).succ = i := Fin.ext h2
-          have hj_eq : (⟨j.1, by omega⟩ : Fin m).castSucc = j := Fin.ext rfl
+          have hi_eq : (⟨j.val, by omega⟩ : Fin m).succ = i := Fin.ext h2
+          have hj_eq : (⟨j.val, by omega⟩ : Fin m).castSucc = j := Fin.ext rfl
           simp only [b, hi_eq, hj_eq]
         · rw [dite_eq_right h2]
           rcases lt_or_gt_of_ne hij with hlt | hgt
           · have hsym : T j i = T i j := congrFun (congrFun hT_symm i) j
-            rw [← hsym, hT_zero_below j i (by have : i.1 < j.1 := hlt; omega)]
-          · exact (hT_zero_below i j (by have : j.1 < i.1 := hgt; omega)).symm
+            rw [← hsym, hT_zero_below j i (by have : i.val < j.val := hlt; omega)]
+          · exact (hT_zero_below i j (by have : j.val < i.val := hgt; omega)).symm
   have hT_pow (k : ℕ) : T ^ k = Qᵀ * Matrix.diagonal (fun r ↦ lam r ^ k) * Q := by
     induction k with
     | zero => simp [hQ_orth]
@@ -1194,13 +1198,13 @@ theorem exists_triDomain_of_specDomain (m : ℕ) {u : Fin (2 * m + 1) → ℝ} (
               rw [Matrix.diagonal_mul_diagonal, hdiag]
   refine ⟨packTri m (a, b), mem_triDomain.mpr (by simpa using hb_pos), ?_⟩
   ext k
-  simp only [triMomentMap_apply, hT_eq, hT_pow (k.1 + 1), specMomentMap]
+  simp only [triMomentMap_apply, hT_eq, hT_pow (k.val + 1), specMomentMap]
   rw [Matrix.mul_apply]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   simp only [Matrix.mul_diagonal, transpose_apply, hQ_col0]
-  calc Real.sqrt (w r) * lam r ^ (k.1 + 1) * Real.sqrt (w r)
-      = (Real.sqrt (w r) * Real.sqrt (w r)) * lam r ^ (k.1 + 1) := by ring
-    _ = w r * lam r ^ (k.1 + 1) := by rw [Real.mul_self_sqrt (hw_pos r).le]
+  calc Real.sqrt (w r) * lam r ^ (k.val + 1) * Real.sqrt (w r)
+      = (Real.sqrt (w r) * Real.sqrt (w r)) * lam r ^ (k.val + 1) := by ring
+    _ = w r * lam r ^ (k.val + 1) := by rw [Real.mul_self_sqrt (hw_pos r).le]
 
 /-- **Bijective image equality** between the tridiagonal and spectral moment maps. -/
 theorem image_triMomentMap_eq_image_specMomentMap (m : ℕ) :

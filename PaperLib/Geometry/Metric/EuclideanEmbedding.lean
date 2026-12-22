@@ -37,6 +37,11 @@ isometric embeddability of metric spaces into $n$-dimensional Euclidean space (`
 - `Metric.isKFlat_euclideanSpace`, `Metric.hasEuclideanDimensionAtMost_euclideanSpace`,
   `Metric.exists_isometry_twoPoint_euclideanSpace_one`,
   `Metric.not_exists_isometry_twoPoint_euclideanSpace_zero`: sharpness and non-vacuity results.
+
+## References
+
+* Luis Felipe Prieto-Martínez, *A solution to two old problems by Menger concerning angle
+  spaces*, arXiv:2011.12152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -812,7 +817,7 @@ theorem exists_isometry_euclideanSpace_iff {X : Type*} [MetricSpace X] (n : ℕ)
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.image (Fin.castLE hr_le) Finset.univ))]
         · rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.castLE_injective hr_le hab)]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hi : ((Fin.castLE hr_le i : Fin n) : ℕ) < r := i.2
+          have hi : ((Fin.castLE hr_le i : Fin n) : ℕ) < r := i.isLt
           split_ifs
           have hidx : (⟨((Fin.castLE hr_le i : Fin n) : ℕ), hi⟩ : Fin r) = i := rfl
           rw [hidx]
@@ -934,7 +939,7 @@ theorem hasEuclideanDimensionAtMost_euclideanSpace (n : ℕ) :
 `EuclideanSpace ℝ (Fin 1)`. -/
 theorem exists_isometry_twoPoint_euclideanSpace_one :
     ∃ f : {x : ℝ // x = 0 ∨ x = 1} → EuclideanSpace ℝ (Fin 1), Isometry f := by
-  refine ⟨fun p ↦ WithLp.toLp 2 fun _ ↦ p.1, Isometry.of_dist_eq fun p q ↦ ?_⟩
+  refine ⟨fun p ↦ WithLp.toLp 2 fun _ ↦ p.val, Isometry.of_dist_eq fun p q ↦ ?_⟩
   rw [dist_eq_norm, Subtype.dist_eq, Real.dist_eq, EuclideanSpace.norm_eq]
   simp [Real.sqrt_sq_eq_abs]
 

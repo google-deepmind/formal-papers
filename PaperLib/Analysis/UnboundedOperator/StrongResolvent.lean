@@ -94,17 +94,11 @@ private lemma aeval_pvm_integral (P : ProjValMeasure ℝ H) (f : BoundedBorelFun
 
 private lemma aeval_bbf_apply (f : BoundedBorelFunction ℝ) (p : ℂ[X]) (r : ℝ) :
     (Polynomial.aeval f p) r = p.eval (f r) := by
-  have hpow (k : ℕ) : (f ^ k) r = (f r) ^ k := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, pow_succ, BoundedBorelFunction.mul_apply, ih]
   induction p using Polynomial.induction_on' with
   | add p₁ p₂ h₁ h₂ =>
-    rw [Polynomial.aeval_add, BoundedBorelFunction.add_apply, Polynomial.eval_add, h₁, h₂]
+    rw [Polynomial.aeval_add, _root_.add_apply, Polynomial.eval_add, h₁, h₂]
   | monomial k c =>
-    simp only [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one,
-      BoundedBorelFunction.mul_apply, BoundedBorelFunction.smul_apply,
-      BoundedBorelFunction.one_apply, mul_one, hpow, Polynomial.eval_monomial]
+    simp [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, Polynomial.eval_monomial]
 
 omit [CompleteSpace H] in
 private lemma tendsto_mul_apply_of_strong {α : Type*} {l : Filter α}
@@ -233,7 +227,7 @@ theorem tendsto_integral_of_tendsto_resolvent {T : ℕ → H →ₗ.[ℂ] H} {T�
       filter_upwards [(A.spectralPVM hA).ae_diag_of_ae x
         (hA_nn.spectralPVM_ae_nonneg hA)] with r hr
       have h1 : (-nonnegResolventSymbol 1 zero_lt_one) r = (((r + 1)⁻¹ : ℝ) : ℂ) := by
-        rw [BoundedBorelFunction.neg_apply, nonnegResolventSymbol_apply, max_eq_left hr,
+        rw [_root_.neg_apply, nonnegResolventSymbol_apply, max_eq_left hr,
           Complex.ofReal_one, show -(1 : ℂ) - (r : ℂ) = -((r : ℂ) + 1) by ring, inv_neg, neg_neg]
         push_cast; rfl
       rw [show qSym r = gTilde r - (Polynomial.aeval (-nonnegResolventSymbol 1 zero_lt_one) p) r
@@ -295,9 +289,9 @@ private lemma tendsto_resolvent_truncate_rpow {B : H →ₗ.[ℂ] H} (hB : IsSel
       rw [truncate_rpow_eq_integral hB (Nat.cast_nonneg N) hα, pvm_integral_sub,
         pvm_integral_smul, map_one]
     have hprod : gN * S N = 1 := by
-      ext r; simp only [gN, S, BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
-        BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply, truncateRpowSymbol_apply,
-        BoundedBorelFunction.ofFunction_apply, mul_one]
+      ext r; simp only [gN, S, _root_.mul_apply, _root_.sub_apply, _root_.smul_apply,
+        _root_.one_apply, BoundedBorelFunction.ofFunction_apply, truncateRpowSymbol_apply,
+        smul_eq_mul, mul_one]
       exact mul_inv_cancel₀ (hne_all r)
     have hmul : (-(t : ℂ) • (1 : H →L[ℂ] H) - (B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ α) *
         P.integral (S N) = 1 := by rw [hsub_eq, ← map_mul, hprod, map_one]
@@ -316,10 +310,10 @@ private lemma tendsto_resolvent_truncate_rpow {B : H →ₗ.[ℂ] H} (hB : IsSel
         (isSelfAdjoint_rpow hB hB_nn α) ht,
       spectralPVM_rpow hB hB_nn α, ProjValMeasure.integral_map]
   simp_rw [hRes_N]; rw [hRes_lim]
-  refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := t⁻¹)
+  refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := t⁻¹) x
     (Eventually.of_forall fun N ↦ Eventually.of_forall fun r ↦ by
       simpa only [S, BoundedBorelFunction.ofFunction_apply] using hbd_val N r)
-    (Eventually.of_forall fun r ↦ ?_) x
+    (Eventually.of_forall fun r ↦ ?_)
   obtain ⟨N₀, hN₀⟩ := exists_nat_ge (max r 0)
   refine tendsto_atTop_of_eventually_const (i₀ := N₀) fun N hN ↦ ?_
   have hmin : min (max r 0) (N : ℝ) = max r 0 := min_eq_left (hN₀.trans (Nat.cast_le.mpr hN))
@@ -382,7 +376,7 @@ theorem tendsto_resolvent_add_rpow_truncate {B : H →ₗ.[ℂ] H} (hB : IsSelfA
     have hsum_apply (T : H →ₗ.[ℂ] H) (hT : IsSelfAdjoint T) (hT_nn : T.IsNonnegative) :
         (T.addBounded A).resolvent (-(t₀ : ℂ)) y =
           ∑' k : ℕ, (T.resolvent (-(t₀ : ℂ)) * (A * T.resolvent (-(t₀ : ℂ))) ^ k) y := by
-      have hz := hT_nn.neg_ofReal_mem_resolventSet hT ht₀
+      have hz := hT_nn.neg_ofReal_mem_continuousResolventSet hT ht₀
       have hnorm_AR : ‖A * T.resolvent (-(t₀ : ℂ))‖ < 1 :=
         (ContinuousLinearMap.opNorm_comp_le _ _).trans_lt <|
           (mul_le_mul_of_nonneg_left (hT_nn.norm_resolvent_neg_ofReal_le hT ht₀)
@@ -432,16 +426,16 @@ theorem tendsto_resolvent_add_rpow_truncate {B : H →ₗ.[ℂ] H} (hB : IsSelfA
     have hres_id (T : H →ₗ.[ℂ] H) (hT : IsSelfAdjoint T) (hT_nn : T.IsNonnegative) :
         T.resolvent (-(t : ℂ)) - T.resolvent (-(t₀ : ℂ)) =
           ((t : ℂ) - (t₀ : ℂ)) • (T.resolvent (-(t : ℂ)) * T.resolvent (-(t₀ : ℂ))) := by
-      have h := resolvent_sub_resolvent (hT_nn.neg_ofReal_mem_resolventSet hT ht)
-        (hT_nn.neg_ofReal_mem_resolventSet hT ht₀)
+      have h := resolvent_sub_resolvent (hT_nn.neg_ofReal_mem_continuousResolventSet hT ht)
+        (hT_nn.neg_ofReal_mem_continuousResolventSet hT ht₀)
       rw [show -(t₀ : ℂ) - -(t : ℂ) = (t : ℂ) - (t₀ : ℂ) by ring] at h; exact h
     have hleft : (1 + ((t : ℂ) - (t₀ : ℂ)) • (C N).resolvent (-(t : ℂ))) *
         (C N).resolvent (-(t₀ : ℂ)) = (C N).resolvent (-(t : ℂ)) := by
       rw [add_mul, one_mul, smul_mul_assoc, ← hres_id (C N) (hC_sa N) (hC_nn N)]; abel
     have hcomm : C₀.resolvent (-(t₀ : ℂ)) * C₀.resolvent (-(t : ℂ)) =
         C₀.resolvent (-(t : ℂ)) * C₀.resolvent (-(t₀ : ℂ)) :=
-      resolvent_comm (hC₀_nn.neg_ofReal_mem_resolventSet hC₀_sa ht₀)
-        (hC₀_nn.neg_ofReal_mem_resolventSet hC₀_sa ht)
+      resolvent_comm (hC₀_nn.neg_ofReal_mem_continuousResolventSet hC₀_sa ht₀)
+        (hC₀_nn.neg_ofReal_mem_continuousResolventSet hC₀_sa ht)
     have hright : C₀.resolvent (-(t₀ : ℂ)) *
         (1 + ((t : ℂ) - (t₀ : ℂ)) • C₀.resolvent (-(t : ℂ))) = C₀.resolvent (-(t : ℂ)) := by
       rw [mul_add, mul_one, mul_smul_comm, hcomm, ← hres_id C₀ hC₀_sa hC₀_nn]; abel
@@ -532,32 +526,36 @@ private lemma integral_sqrt_div_add_one {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoi
     (T.spectralPVM hT).integral gSym (T x + (x : H)) =
       T.rpow hT hT_nn (1 / 2)
         ⟨(x : H), rpow_domain_le_of_le hT hT_nn (p := 1) (q := 1 / 2) (by norm_num) (by norm_num)
-          (by rw [rpow_one hT hT_nn]; exact x.2)⟩ := by
-  have hz : -(1 : ℂ) ∈ T.resolventSet := by
-    simpa using hT_nn.neg_ofReal_mem_resolventSet hT zero_lt_one
+          (by rw [rpow_one hT hT_nn]; exact x.property)⟩ := by
+  have hz : -(1 : ℂ) ∈ T.continuousResolventSet := by
+    simpa using hT_nn.neg_ofReal_mem_continuousResolventSet hT zero_lt_one
   have hTx : (x : H) = (-T.resolvent (-(1 : ℂ))) (T x + (x : H)) := by
     rw [_root_.neg_apply,
-      show T x + (x : H) = -(-(1 : ℂ) • (x : H) - T x) by simp only [neg_smul, one_smul]; abel,
+      show T x + (x : H) = -(-(1 : ℂ) • (x : H) - T x) by module,
       ContinuousLinearMap.map_neg, neg_neg, resolvent_smul_sub_apply hz x]
   set f : ℝ → ℝ := fun r ↦ (max r 0) ^ (1 / 2 : ℝ)
   have hf : Measurable f := measurable_max_zero_rpow (1 / 2)
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
+  have hcut (n : ℕ) (r : ℝ) : cut n r = if |f r| ≤ (n : ℝ) then (f r : ℂ) else 0 := by
+    simp [cut, BoundedBorelFunction.truncate_apply, Set.indicator_apply]
   have hdom : (x : H) ∈ (T.rpow hT hT_nn (1 / 2)).domain :=
     rpow_domain_le_of_le hT hT_nn (p := 1) (q := 1 / 2) (by norm_num) (by norm_num)
-      (by rw [rpow_one hT hT_nn]; exact x.2)
+      (by rw [rpow_one hT hT_nn]; exact x.property)
   refine tendsto_nhds_unique ?_ (tendsto_rpow_apply hT hT_nn (1 / 2) ⟨(x : H), hdom⟩)
-  have hmul (n : ℕ) : (T.spectralPVM hT).integral
-        (borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (1 / 2 : ℝ)) (measurable_max_zero_rpow (1 / 2)) n)
-        (x : H) =
-      (T.spectralPVM hT).integral (borelCutSymbol f hf n * (-nonnegResolventSymbol 1 zero_lt_one))
+  have hmul (n : ℕ) : (T.spectralPVM hT).integral (cut n) (x : H) =
+      (T.spectralPVM hT).integral (cut n * (-nonnegResolventSymbol 1 zero_lt_one))
         (T x + (x : H)) := by
     conv_lhs => rw [hTx]
     rw [← mul_apply_eq_comp, map_mul, pvm_integral_neg,
       hT_nn.spectralPVM_resolvent_neg_ofReal hT zero_lt_one, Complex.ofReal_one]
+  change Tendsto (fun n : ℕ ↦ (T.spectralPVM hT).integral (cut n) (x : H)) atTop _
   simp_rw [hmul]
   exact (T.spectralPVM hT).tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+    (T x + (x : H))
     (Eventually.of_forall fun n ↦ Eventually.of_forall fun r ↦ by
-      simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply,
-        BoundedBorelFunction.neg_apply, nonnegResolventSymbol_apply, f]
+      simp only [_root_.mul_apply, hcut, _root_.neg_apply, nonnegResolventSymbol_apply, f]
       have h0 : 0 ≤ max r 0 := le_max_right r 0
       split_ifs
       · rw [norm_mul, norm_neg, norm_inv, Complex.norm_real,
@@ -583,10 +581,9 @@ private lemma integral_sqrt_div_add_one {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoi
         intro h0'; have := congrArg Complex.re h0'; simp at this; linarith [le_max_right r 0]
       have hne' : -(1 : ℂ) - ((max r 0 : ℝ) : ℂ) ≠ 0 := by
         intro h0'; have := congrArg Complex.re h0'; simp at this; linarith [le_max_right r 0]
-      simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply, hrm, ↓reduceIte,
-        BoundedBorelFunction.neg_apply, nonnegResolventSymbol_apply, hgSym r, f]
+      simp only [_root_.mul_apply, hcut, hrm, ↓reduceIte, _root_.neg_apply,
+        nonnegResolventSymbol_apply, hgSym r, f]
       push_cast; field_simp [hne, hne']; ring)
-    (T x + (x : H))
 
 /-- **Strong convergence of square roots of bounded perturbations of truncated fractional
 powers.** -/
@@ -601,7 +598,7 @@ theorem tendsto_sqrt_add_rpow_truncate {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoin
         ((A + (B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ α) ^ (1 / 2 : ℝ)) (h : H))
       atTop (𝓝 (S.rpow hS hS_nn (1 / 2)
         ⟨(h : H), rpow_domain_le_of_le hS hS_nn (p := 1) (q := 1 / 2) (by norm_num) (by norm_num)
-          (by rw [rpow_one hS hS_nn, addBounded_domain]; exact h.2)⟩)) := by
+          (by rw [rpow_one hS hS_nn, addBounded_domain]; exact h.property)⟩)) := by
   intro S hS hS_nn
   let C_op : ℕ → H →L[ℂ] H := fun N ↦ A + (B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ α
   let C : ℕ → H →ₗ.[ℂ] H := fun N ↦ (C_op N).toLinearMap.toPMap ⊤
@@ -609,7 +606,7 @@ theorem tendsto_sqrt_add_rpow_truncate {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoin
   have hC_sa (N : ℕ) : IsSelfAdjoint (C N) :=
     isSelfAdjoint_toPMap_top (isSelfAdjoint_of_nonneg (hC_op_nn N))
   have hC_nn (N : ℕ) : (C N).IsNonnegative := isNonnegative_toPMap_top (hC_op_nn N)
-  have hSh_mem : (h : H) ∈ S.domain := by rw [addBounded_domain]; exact h.2
+  have hSh_mem : (h : H) ∈ S.domain := by rw [addBounded_domain]; exact h.property
   have hSh_eq : S ⟨(h : H), hSh_mem⟩ = B.rpow hB hB_nn α h + A (h : H) :=
     addBounded_apply (B.rpow hB hB_nn α) A ⟨(h : H), hSh_mem⟩
   have hCh_conv : Tendsto (fun N : ℕ ↦ C_op N (h : H) + (h : H)) atTop
@@ -729,7 +726,7 @@ def natShiftDiagDomain : Submodule ℂ (lp (fun _ : ℕ ↦ ℂ) 2) where
   carrier := {x | Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * x n) 2}
   zero_mem' := by
     rw [Set.mem_ofPred_eq, show (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (0 : lp (fun _ : ℕ ↦ ℂ) 2) n) = 0
-      by ext n; simp]; exact (0 : lp (fun _ : ℕ ↦ ℂ) 2).2
+      by ext n; simp]; exact zero_memℓp
   add_mem' {x y} hx hy := by
     rw [Set.mem_ofPred_eq, show (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (x + y) n) =
       (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * x n) + (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * y n) by
@@ -747,7 +744,7 @@ theorem mem_natShiftDiagDomain_iff (x : lp (fun _ : ℕ ↦ ℂ) 2) :
 def natShiftDiag : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
   domain := natShiftDiagDomain
   toFun :=
-    { toFun := fun x ↦ ⟨fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (x : lp (fun _ : ℕ ↦ ℂ) 2) n, x.2⟩
+    { toFun := fun x ↦ ⟨fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (x : lp (fun _ : ℕ ↦ ℂ) 2) n, x.property⟩
       map_add' := fun x y ↦ by ext n; exact mul_add _ _ _
       map_smul' := fun c x ↦ by ext n; exact mul_left_comm _ _ _ }
 
@@ -766,7 +763,7 @@ theorem isSelfAdjoint_natShiftDiag : IsSelfAdjoint natShiftDiag := by
     simp only [natShiftDiag_apply, RCLike.inner_apply, map_mul, map_natCast]; ring
   refine isSelfAdjoint_of_surjective_sub_smul hsym (μ := -1) fun y ↦ ?_
   have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  have hy2 := (memℓp_gen_iff h2pos).mp y.2
+  have hy2 := (memℓp_gen_iff h2pos).mp y.memℓp
   have hmem_x : Memℓp (fun n : ℕ ↦ (((n + 2 : ℕ) : ℂ))⁻¹ * y n) 2 :=
     (memℓp_gen_iff h2pos).mpr <| hy2.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ by
       simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, norm_inv]
@@ -811,7 +808,7 @@ theorem not_mem_natShiftDiag_domain_witness :
       simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_inv, Complex.norm_natCast, one_div,
         inv_pow]
   refine ⟨⟨fun n ↦ (((n + 1 : ℕ) : ℂ))⁻¹, hmem⟩, fun hdom ↦ ?_⟩
-  rw [natShiftDiag_domain, mem_natShiftDiagDomain_iff, memℓp_gen_iff h2pos,
+  rw [natShiftDiag_domain, mem_natShiftDiagDomain_iff, memℓp_gen_iff h2pos, lp.coe_mk,
     show (fun n : ℕ ↦ ‖((n + 1 : ℕ) : ℂ) * (((n + 1 : ℕ) : ℂ))⁻¹‖ ^ (2 : ℝ≥0∞).toReal) =
       fun _ : ℕ ↦ (1 : ℝ) by
     ext n; rw [mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)), norm_one,
@@ -854,7 +851,7 @@ private lemma diag_natShiftDiag_single (n : ℕ) :
   have hres (z : ℂ) (hz : z.im ≠ 0) :
       natShiftDiag.resolvent z e = (z - ((n + 1 : ℕ) : ℂ))⁻¹ • e :=
     resolvent_apply_of_apply_eq_smul
-      (isSelfAdjoint_natShiftDiag.mem_resolventSet_of_im_ne_zero hz)
+      (isSelfAdjoint_natShiftDiag.mem_continuousResolventSet_of_im_ne_zero hz)
       ⟨e, single_mem_natShiftDiag_domain n⟩ (natShiftDiag_single n)
   set c₀ : ℂ := (((n + 1 : ℕ) : ℂ) - I) / (((n + 1 : ℕ) : ℂ) + I)
   have hcay : natShiftDiag.cayley e = c₀ • e := by
@@ -938,9 +935,10 @@ private lemma diag_natShiftDiag_single (n : ℕ) :
       exact hf_mem
     rw [hcfc_eval, inner_smul_right, inner_self_eq_norm_sq_to_K, he_norm]; simp
   rw [spectralPVM_def, ProjValMeasure.map_diag, hU_diag,
-    show (fun u : _root_.spectrum ℂ U ↦ inverseCayley (u : ℂ)) = inverseCayley ∘ Subtype.val
-      from rfl, Measure.map_dirac' (measurable_inverseCayley.comp measurable_subtype_coe)]
-  congr 1; exact inverseCayley_div_sub_add_I ((n + 1 : ℕ) : ℝ)
+    show (fun u : _root_.spectrum ℂ U ↦ Complex.inverseCayleyCoord (u : ℂ)) =
+        Complex.inverseCayleyCoord ∘ Subtype.val from rfl,
+    Measure.map_dirac' (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal)]
+  congr 1; simp [c₀]
 
 private lemma integral_natShiftDiag_single (n : ℕ) (s : BoundedBorelFunction ℝ) :
     (natShiftDiag.spectralPVM isSelfAdjoint_natShiftDiag).integral s
@@ -981,9 +979,11 @@ theorem rpow_natShiftDiag_single (n : ℕ) (p : ℝ) :
       ⟨lp.single (E := fun _ : ℕ ↦ ℂ) 2 n 1, single_mem_natShiftDiag_rpow_domain n p⟩) ?_
   obtain ⟨M, hM⟩ := exists_nat_ge |((max ((n + 1 : ℕ) : ℝ) 0) ^ p)|
   refine tendsto_atTop_of_eventually_const (i₀ := M) fun k hk ↦ ?_
-  dsimp only; rw [integral_natShiftDiag_single, borelCutSymbol_apply]
-  have hle : |((max ((n + 1 : ℕ) : ℝ) 0) ^ p)| ≤ (k : ℝ) := hM.trans (Nat.cast_le.mpr hk)
-  rw [ite_eq_left_iff.mpr fun hnot ↦ absurd hle hnot, max_eq_left (Nat.cast_nonneg (n + 1))]
+  dsimp only; rw [integral_natShiftDiag_single, BoundedBorelFunction.truncate_apply]
+  have hle : ((n + 1 : ℕ) : ℝ) ∈ {y : ℝ | ‖(((max y 0) ^ p : ℝ) : ℂ)‖ ≤ (k : ℝ)} := by
+    rw [Set.mem_ofPred_eq, Complex.norm_real, Real.norm_eq_abs]
+    exact hM.trans (Nat.cast_le.mpr hk)
+  rw [Set.indicator_of_mem hle, max_eq_left (Nat.cast_nonneg (n + 1))]
 
 end ConcreteWitness
 

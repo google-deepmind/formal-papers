@@ -49,6 +49,11 @@ Arithmetic and factorization foundations of quadratic suborders and imaginary qu
   `PaperLib.Zsqrtd.not_uniqueFactorizationMonoid_of_lt_neg_two`,
   `PaperLib.QuadraticAlgebra.ImaginaryOrder.one_sub_le_four_mul_norm_of_im_ne_zero`,
   `PaperLib.QuadraticAlgebra.ImaginaryOrder.irreducible_intCast_of_prime_of_lt`.
+
+## References
+
+* William Gasarch, *Fermat's Last Theorem, Schur's Theorem (in Ramsey Theory), and the
+  infinitude of the primes*, arXiv:2302.04755 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,7 +405,7 @@ private def quadAlgEquivOfEq {a₁ b₁ a₂ b₂ : ℤ} (ha : a₁ = a₂) (hb 
   { toFun z := ⟨z.re, z.im⟩, invFun w := ⟨w.re, w.im⟩
     left_inv z := by cases z; rfl, right_inv w := by cases w; rfl
     map_mul' z w := by subst ha hb; ext <;> simp [re_mul, im_mul]
-    map_add' _ _ := by ext <;> rfl, commutes' _ := by ext <;> rfl }
+    map_add' _ _ := by ext <;> rfl, map_smul' _ _ := by subst ha hb; ext <;> rfl }
 
 private lemma norm_quadAlgEquivOfEq {a₁ b₁ a₂ b₂ : ℤ} (ha : a₁ = a₂) (hb : b₁ = b₂)
     (z : QuadraticAlgebra ℤ a₁ b₁) : (quadAlgEquivOfEq ha hb z).norm = z.norm := by subst ha hb; rfl

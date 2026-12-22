@@ -547,7 +547,8 @@ private lemma backwardNeighbor_eq_of_coord {d : ℕ} [NeZero d] {y : Fin d → �
 /-- `backwardNeighbor d y` is a nearest neighbor of `y`. -/
 theorem backwardNeighbor_mem_latticeNeighbors (d : ℕ) [NeZero d] (y : Fin d → ℤ) :
     backwardNeighbor d y ∈ latticeNeighbors d y := by
-  rw [backwardNeighbor, single_outward_eq_signedBasis]
+  dsimp only [backwardNeighbor]
+  rw [single_outward_eq_signedBasis]
   exact add_latticeSignedBasis_mem_latticeNeighbors y _
 
 /-- `y` is a nearest neighbor of `backwardNeighbor d y`. -/
@@ -656,19 +657,19 @@ theorem latticeBox_entropy_arith (d N : ℕ) [NeZero d] :
   have hV_eq : (V : ℝ) = m ^ d := by simp [V, m]
   have hS_eq : (S : ℝ) = 2 * (d : ℝ) * m ^ (d - 1) := by simp [S, m]
   have hfactor1 : ((4 * d : ℝ) ^ V) = Real.exp ((V : ℝ) * Real.log (4 * (d : ℝ))) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+    rw [Real.exp_natCast_mul, Real.exp_log (by positivity)]
   have hbase : (V : ℝ) + 1 ≤ Real.exp ((d : ℝ) * m) :=
     calc (V : ℝ) + 1 = m ^ d + 1 := by rw [hV_eq]
       _ ≤ (m + 1) ^ d := pow_add_one_le_add_one_pow (by positivity) hd_pos
       _ ≤ (Real.exp m) ^ d := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp m) d
-      _ = Real.exp ((d : ℝ) * m) := (Real.exp_nat_mul m d).symm
+      _ = Real.exp ((d : ℝ) * m) := (Real.exp_natCast_mul d m).symm
   have hfactor2 : ((V : ℝ) + 1) ^ S ≤ Real.exp (2 * (d : ℝ) ^ 2 * (V : ℝ)) := by
     have hm_pow : m ^ (d - 1) * m = m ^ d := by rw [← pow_succ, Nat.sub_add_cancel hd_pos]
     have hexp_eq : (S : ℝ) * ((d : ℝ) * m) = 2 * (d : ℝ) ^ 2 * (V : ℝ) := by
       rw [hS_eq, hV_eq, show 2 * (d : ℝ) * m ^ (d - 1) * ((d : ℝ) * m) =
         2 * (d : ℝ) ^ 2 * (m ^ (d - 1) * m) by ring, hm_pow]
     exact (pow_le_pow_left₀ (by positivity) hbase S).trans_eq
-      ((Real.exp_nat_mul _ S).symm.trans (by rw [hexp_eq]))
+      ((Real.exp_natCast_mul S _).symm.trans (by rw [hexp_eq]))
   calc ((4 * d : ℝ) ^ V) * (((V : ℝ) + 1) ^ S)
       ≤ ((4 * d : ℝ) ^ V) * Real.exp (2 * (d : ℝ) ^ 2 * (V : ℝ)) :=
         mul_le_mul_of_nonneg_left hfactor2 (by positivity)
@@ -681,7 +682,7 @@ theorem latticeBox_entropy_const_two_le : Real.log (4 * (2 : ℝ)) + 2 * (2 : �
   have hexp3 : (8 : ℝ) ≤ Real.exp 3 :=
     calc (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
       _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by positivity) hexp1 3
-      _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlog : Real.log (4 * (2 : ℝ)) ≤ 3 := by
     rw [show (4 * (2 : ℝ)) = 8 by norm_num, Real.log_le_iff_le_exp (by norm_num)]; exact hexp3
   linarith

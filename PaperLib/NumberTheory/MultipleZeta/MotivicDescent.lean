@@ -51,6 +51,11 @@ theorems under standard Lean axioms.
   `PaperLib.MultipleZeta.zhao_one_neg_two_eval_one`,
   `PaperLib.MultipleZeta.zhao_one_neg_two_eval`,
   `PaperLib.MultipleZeta.not_zhao_one_pos_two_eval`.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

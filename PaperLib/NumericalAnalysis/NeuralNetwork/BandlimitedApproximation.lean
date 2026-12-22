@@ -47,6 +47,12 @@ kernels extending holomorphically to scaled open Bernstein ellipses:
   `exists_finite_kernel_superposition_l2_unitCube`,
   `exists_ann_bandlimited_scaledBernsteinEllipse`,
   `exists_ann_bandlimited_zero_spectral_exact`.
+
+## References
+
+* Ido Ben-Shaul, Tomer Galanti, Shai Dekel, *Exploring the Approximation Capabilities of
+  Multiplicative Neural Networks for Smooth Functions*, arXiv:2301.04605 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -804,10 +810,10 @@ theorem exists_ann_bandlimited_scaledBernsteinEllipse {d : ℕ} (hd : 1 ≤ d)
     let branchIm (j : Fin N) : ANN :=
       Φ_im.comp (ANN.matrixANN (dotMat j)) (hin_im.trans (ANN.outDim_matrixANN _).symm)
     let Ψ : Fin (2 * N) → ANN := fun k ↦
-      if hk : k.1 < N then branchRe ⟨k.1, hk⟩ else branchIm ⟨k.1 - N, by omega⟩
+      if hk : k.val < N then branchRe ⟨k.val, hk⟩ else branchIm ⟨k.val - N, by omega⟩
     let coeff : Fin (2 * N) → ℝ := fun k ↦
-      if hk : k.1 < N then w ⟨k.1, hk⟩ * Real.cos (β ⟨k.1, hk⟩)
-      else -(w ⟨k.1 - N, by omega⟩ * Real.sin (β ⟨k.1 - N, by omega⟩))
+      if hk : k.val < N then w ⟨k.val, hk⟩ * Real.cos (β ⟨k.val, hk⟩)
+      else -(w ⟨k.val - N, by omega⟩ * Real.sin (β ⟨k.val - N, by omega⟩))
     have hinΨ : ∀ k, (Ψ k).inDim = d := fun k ↦ by
       dsimp only [Ψ]; split_ifs <;> simp [branchRe, branchIm]
     have houtΨ : ∀ k, (Ψ k).outDim = 1 := fun k ↦ by
@@ -841,10 +847,10 @@ theorem exists_ann_bandlimited_scaledBernsteinEllipse {d : ℕ} (hd : 1 ≤ d)
         _ = 576 * Λ ^ 2 := by ring
     have hΨ_len_le : ∀ k : Fin (2 * N), ((Ψ k).length : ℝ) ≤ 576 * Λ ^ 2 := fun k ↦ by
       dsimp only [Ψ]; split_ifs with hk
-      · have h1 : (branchRe ⟨k.1, hk⟩).length = Φ_re.length := by
+      · have h1 : (branchRe ⟨k.val, hk⟩).length = Φ_re.length := by
           simp [branchRe]
         rwa [h1]
-      · have h1 : (branchIm ⟨k.1 - N, by omega⟩).length = Φ_im.length := by
+      · have h1 : (branchIm ⟨k.val - N, by omega⟩).length = Φ_im.length := by
           simp [branchIm]
         rwa [h1]
     have hΦ_len_le : (Φ.length : ℝ) ≤ 576 * Λ ^ 2 := by
@@ -915,7 +921,8 @@ theorem exists_ann_bandlimited_scaledBernsteinEllipse {d : ℕ} (hd : 1 ≤ d)
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         have hsplit : ∀ h : Fin (2 * N) → ℝ,
             ∑ k : Fin (2 * N), h k =
-              (∑ j : Fin N, h ⟨j.1, by omega⟩) + ∑ j : Fin N, h ⟨N + j.1, by omega⟩ := fun h ↦ by
+              (∑ j : Fin N, h ⟨j.val, by omega⟩) + ∑ j : Fin N, h ⟨N + j.val, by omega⟩ :=
+                  fun h ↦ by
           have heq : 2 * N = N + N := Nat.two_mul N
           have hcomp : ∑ k : Fin (2 * N), h k = ∑ k : Fin (N + N), h (k.cast heq.symm) := by
             refine Fintype.sum_equiv (finCongr heq) _ _ fun k ↦ ?_
@@ -924,34 +931,34 @@ theorem exists_ann_bandlimited_scaledBernsteinEllipse {d : ℕ} (hd : 1 ≤ d)
           congr 1
         rw [hsplit, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hlt1 : j.1 < N := j.isLt
-        have hlt2 : ¬ (N + j.1 < N) := by omega
-        have hsubN : N + j.1 - N = j.1 := by omega
+        have hlt1 : j.val < N := j.isLt
+        have hlt2 : ¬ (N + j.val < N) := by omega
+        have hsubN : N + j.val - N = j.val := by omega
         have hrealize_eq : ∀ {Φ₁ Φ₂ : ANN} (heq : Φ₁ = Φ₂)
             (hi₁ : Φ₁.inDim = d) (ho₁ : Φ₁.outDim = 1)
             (hi₂ : Φ₂.inDim = d) (ho₂ : Φ₂.outDim = 1),
             Φ₁.realizeAt relu hi₁ ho₁ x.ofLp 0 = Φ₂.realizeAt relu hi₂ ho₂ x.ofLp 0 := by
           rintro Φ₁ _ rfl hi₁ ho₁ hi₂ ho₂; rfl
-        have he1 : coeff ⟨j.1, by omega⟩ *
-            (Ψ ⟨j.1, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
+        have he1 : coeff ⟨j.val, by omega⟩ *
+            (Ψ ⟨j.val, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
             w j * Real.cos (β j) * Φ_re.realizeAt relu hin_re hout_re ![⟪ω j, x⟫_ℝ] 0 := by
-          have hc : coeff ⟨j.1, by omega⟩ = w j * Real.cos (β j) := by
+          have hc : coeff ⟨j.val, by omega⟩ = w j * Real.cos (β j) := by
             dsimp only [coeff]; simp [hlt1]
-          have hd' : Ψ ⟨j.1, by omega⟩ = branchRe j := by
+          have hd' : Ψ ⟨j.val, by omega⟩ = branchRe j := by
             dsimp only [Ψ]; simp [hlt1]
-          have hψ : (Ψ ⟨j.1, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
+          have hψ : (Ψ ⟨j.val, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
               (branchRe j).realizeAt (m := d) (n := 1) relu
                 (by simp [branchRe]) (by simp [branchRe, hout_re]) x.ofLp 0 :=
             hrealize_eq hd' _ _ _ _
           rw [hc, hψ, hbranchRe_eval j x]
-        have he2 : coeff ⟨N + j.1, by omega⟩ *
-            (Ψ ⟨N + j.1, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
+        have he2 : coeff ⟨N + j.val, by omega⟩ *
+            (Ψ ⟨N + j.val, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
             -(w j * Real.sin (β j) * Φ_im.realizeAt relu hin_im hout_im ![⟪ω j, x⟫_ℝ] 0) := by
-          have hc : coeff ⟨N + j.1, by omega⟩ = -(w j * Real.sin (β j)) := by
+          have hc : coeff ⟨N + j.val, by omega⟩ = -(w j * Real.sin (β j)) := by
             dsimp only [coeff]; simp [hlt2, hsubN]
-          have hd' : Ψ ⟨N + j.1, by omega⟩ = branchIm j := by
+          have hd' : Ψ ⟨N + j.val, by omega⟩ = branchIm j := by
             dsimp only [Ψ]; simp [hlt2, hsubN]
-          have hψ : (Ψ ⟨N + j.1, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
+          have hψ : (Ψ ⟨N + j.val, by omega⟩).realizeAt relu (hinΨ _) (houtΨ _) x.ofLp 0 =
               (branchIm j).realizeAt (m := d) (n := 1) relu
                 (by simp [branchIm]) (by simp [branchIm, hout_im]) x.ofLp 0 :=
             hrealize_eq hd' _ _ _ _
@@ -1073,11 +1080,11 @@ theorem exists_ann_bandlimited_scaledBernsteinEllipse {d : ℕ} (hd : 1 ≤ d)
       rw [hLmax_eq] at hnc_le
       have hΨ_nc_le : ∀ k : Fin (2 * N), ((Ψ k).neuronCount : ℝ) ≤ 11520 * Λ ^ 2 := fun k ↦ by
         dsimp only [Ψ]; split_ifs with hk
-        · have h1 : (branchRe ⟨k.1, hk⟩).neuronCount = Φ_re.neuronCount := by
+        · have h1 : (branchRe ⟨k.val, hk⟩).neuronCount = Φ_re.neuronCount := by
             simp [branchRe, ANN.neuronCount_comp, ANN.matrixANN_def, ANN.affineANN_def]
           rw [h1]
           linarith
-        · have h1 : (branchIm ⟨k.1 - N, by omega⟩).neuronCount = Φ_im.neuronCount := by
+        · have h1 : (branchIm ⟨k.val - N, by omega⟩).neuronCount = Φ_im.neuronCount := by
             simp [branchIm, ANN.neuronCount_comp, ANN.matrixANN_def, ANN.affineANN_def]
           rw [h1]
           linarith

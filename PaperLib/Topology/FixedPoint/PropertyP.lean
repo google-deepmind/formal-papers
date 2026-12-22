@@ -5,12 +5,16 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import PaperLib.Topology.MetricSpace.AdmissibleHull
 
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
 /-!
@@ -606,25 +610,25 @@ theorem hasNetPropertyP_of_isClosed_convex_of_reflexive.{v, u} {E : Type u}
   -- Step 1: Extract a weak cluster point `w ∈ C` via weak compactness of `C ∩ closedBall`.
   let t₀ : ι := Classical.choice hne
   have hiso : Isometry (Subtype.val : C → E) := fun _ _ ↦ rfl
-  have hxE : Bornology.IsBounded (Set.range fun s ↦ (x s).1) := by
+  have hxE : Bornology.IsBounded (Set.range fun s ↦ (x s).val) := by
     change Bornology.IsBounded (Set.range (Subtype.val ∘ x))
     rw [Set.range_comp]
     exact hiso.lipschitzWith.isBounded_image hx
-  have hzE : Bornology.IsBounded (Set.range fun t ↦ (z t).1) := by
+  have hzE : Bornology.IsBounded (Set.range fun t ↦ (z t).val) := by
     change Bornology.IsBounded (Set.range (Subtype.val ∘ z))
     rw [Set.range_comp]
     exact hiso.lipschitzWith.isBounded_image hz
-  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall (z t₀).1).mp hzE
-  let K : Set E := C ∩ Metric.closedBall (z t₀).1 R
+  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall (z t₀).val).mp hzE
+  let K : Set E := C ∩ Metric.closedBall (z t₀).val R
   have hKcl : IsClosed K := hCcl.inter Metric.isClosed_closedBall
-  have hKcvx : Convex ℝ K := hCcvx.inter (convex_closedBall (z t₀).1 R)
+  have hKcvx : Convex ℝ K := hCcvx.inter (convex_closedBall (z t₀).val R)
   have hKbd : Bornology.IsBounded K := Metric.isBounded_closedBall.subset Set.inter_subset_right
   have hKweak : IsCompact (toWeakSpace ℝ E '' K) :=
     TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded hE hKcl hKcvx hKbd
-  let zW : ι → WeakSpace ℝ E := fun t ↦ toWeakSpace ℝ E (z t).1
+  let zW : ι → WeakSpace ℝ E := fun t ↦ toWeakSpace ℝ E (z t).val
   have hle : Filter.atTop.map zW ≤ 𝓟 (toWeakSpace ℝ E '' K) :=
     Filter.tendsto_principal.mpr (Filter.Eventually.of_forall fun t ↦
-      ⟨(z t).1, ⟨(z t).2, hR ⟨t, rfl⟩⟩, rfl⟩)
+      ⟨(z t).val, ⟨(z t).property, hR ⟨t, rfl⟩⟩, rfl⟩)
   obtain ⟨wW, hwW_mem, hwW⟩ := hKweak hle
   obtain ⟨w₀, hw₀K, rfl⟩ := hwW_mem
   let w : C := ⟨w₀, hw₀K.1⟩
@@ -637,13 +641,13 @@ theorem hasNetPropertyP_of_isClosed_convex_of_reflexive.{v, u} {E : Type u}
       hCcl.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.mp (isClosed_admissibleHull _)
     have hA'cvx : Convex ℝ A' := by
       let 𝓑 : Set (C × ℝ) := {p : C × ℝ | 0 < p.2 ∧ z '' Set.Ici s ⊆ Metric.closedBall p.1 p.2}
-      have hA'_eq : A' = C ∩ ⋂ p ∈ 𝓑, Metric.closedBall p.1.1 p.2 := by
+      have hA'_eq : A' = C ∩ ⋂ p ∈ 𝓑, Metric.closedBall p.1.val p.2 := by
         ext u
         simp only [A', A, admissibleHull_def, Set.mem_image, Subtype.exists, Set.mem_inter_iff,
           Set.mem_iInter, Metric.mem_closedBall, exists_and_right, exists_eq_right, 𝓑]
         exact ⟨fun ⟨hu, h⟩ ↦ ⟨hu, h⟩, fun ⟨hu, h⟩ ↦ ⟨hu, h⟩⟩
       rw [hA'_eq]
-      exact hCcvx.inter (convex_iInter₂ fun p _ ↦ convex_closedBall p.1.1 p.2)
+      exact hCcvx.inter (convex_iInter₂ fun p _ ↦ convex_closedBall p.1.val p.2)
     have hAw_cl : IsClosed (toWeakSpace ℝ E '' A') := by
       rw [← hA'cl.closure_eq, hA'cvx.toWeakSpace_closure ℝ]
       exact isClosed_closure
@@ -651,14 +655,14 @@ theorem hasNetPropertyP_of_isClosed_convex_of_reflexive.{v, u} {E : Type u}
       mapClusterPt_atTop_iff_forall_mem_closure.mp hwW s
     have hsub : zW '' Set.Ici s ⊆ toWeakSpace ℝ E '' A' := by
       rintro _ ⟨t, ht, rfl⟩
-      exact ⟨(z t).1, ⟨z t, subset_admissibleHull _ ⟨t, ht, rfl⟩, rfl⟩, rfl⟩
+      exact ⟨(z t).val, ⟨z t, subset_admissibleHull _ ⟨t, ht, rfl⟩, rfl⟩, rfl⟩
     obtain ⟨u, huA', hu_eq⟩ := (closure_minimal hsub hAw_cl) hw_cl
     have huw : u = w₀ := (toWeakSpace ℝ E).injective hu_eq
     obtain ⟨v, hvA, hv_eq⟩ := huA'
     have hvw : v = w := Subtype.ext (hv_eq.trans huw)
     exact hvw ▸ hvA
   · -- Step 3: Bound the asymptotic radius at `w` via weak lower semicontinuity.
-    let f : E → ℝ := fun y ↦ Filter.limsup (fun s ↦ dist y (x s).1) Filter.atTop
+    let f : E → ℝ := fun y ↦ Filter.limsup (fun s ↦ dist y (x s).val) Filter.atTop
     have hf_lsc : LowerSemicontinuous f :=
       (lipschitzWith_limsup_dist hxE).continuous.lowerSemicontinuous
     have hf_qcvx : QuasiconvexOn ℝ Set.univ f := (convexOn_limsup_dist hxE).quasiconvexOn
@@ -756,7 +760,7 @@ private lemma lpPrefixOnesHalf_apply (n k : ℕ) :
 
 private lemma abs_sub_le_dist_lp_top (u v : lp (fun _ : ℕ ↦ ℝ) ⊤) (k : ℕ) :
     |u k - v k| ≤ dist u v := by
-  rw [dist_eq_norm, ← Real.norm_eq_abs, ← Pi.sub_apply, ← lp.coeFn_sub]
+  rw [dist_eq_norm, ← Real.norm_eq_abs, ← Pi.sub_apply, ← FunLike.coe_sub]
   exact lp.norm_apply_le_norm ENNReal.top_ne_zero (u - v) k
 
 private lemma lpPrefixOnes_isBounded : Bornology.IsBounded (Set.range lpPrefixOnes) := by
@@ -780,7 +784,7 @@ private lemma lpPrefixOnesHalf_mem_admissibleHull (n : ℕ) :
   refine mem_admissibleHull_iff.mpr fun c r hr hsub ↦ ?_
   rw [Metric.mem_closedBall, dist_eq_norm]
   refine lp.norm_le_of_forall_le hr.le fun k ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
   have hxn : dist (lpPrefixOnes n) c ≤ r :=
     Metric.mem_closedBall.mp (hsub ⟨n, Set.mem_Ici.mpr le_rfl, rfl⟩)
   by_cases hk : k < n
@@ -831,7 +835,7 @@ private lemma eq_one_of_mem_iInter_admissibleHull_lpPrefixOnesHalf
       rw [Set.mem_Ici] at hm
       rw [Metric.mem_closedBall, dist_eq_norm]
       refine lp.norm_le_of_forall_le (by norm_num) fun j ↦ ?_
-      rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+      rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
       change |lpPrefixOnesHalf m j - (if j = k then (3 : ℝ) else 1 / 2)| ≤ 2
       by_cases hj : j = k
       · have hkm : k < m := Nat.lt_of_succ_le hm
@@ -882,7 +886,7 @@ theorem not_hasSeqPropertyP_lp_top : ¬ HasSeqPropertyP (lp (fun _ : ℕ ↦ ℝ
       (Filter.eventually_atTop.mpr ⟨m, fun n hn ↦ ?_⟩)
     rw [dist_eq_norm]
     refine lp.norm_le_of_forall_le (by norm_num) fun k ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+    rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
     simp only [lpPrefixOnesHalf_apply, lpPrefixOnes_apply]
     by_cases hkm : k < m
     · have hkn : k < n := lt_of_lt_of_le hkm hn

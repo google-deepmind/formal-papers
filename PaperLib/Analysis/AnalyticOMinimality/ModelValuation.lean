@@ -564,8 +564,8 @@ theorem anBot_definable_decomp_over_substructure.{u, v} {M : Type u} [anPowerBot
     (φ : anPowerBotLang.Formula (Fin n ⊕ Fin 1)) (a : Fin n → A) :
     ∃ (r k : ℕ) (p : Fin r → A) (c d : Fin k → A) (τ : Fin k → Fin 5),
       (∀ y : M, φ.Realize (Sum.elim (Subtype.val ∘ a) ![y]) ↔
-        (∃ i : Fin r, y = (p i).1) ∨
-        (∃ j : Fin k, y ∈ anBotIntervalSet (c j).1 (d j).1 (τ j))) ∧
+        (∃ i : Fin r, y = (p i).val) ∨
+        (∃ j : Fin k, y ∈ anBotIntervalSet (c j).val (d j).val (τ j))) ∧
       (∀ {N : Type v} [anPowerBotLang.Structure N] [N ⊨ anPowerBotTheory]
         (g : A ↪[anPowerBotLang] N) (y : N),
         φ.Realize (Sum.elim (g ∘ a) ![y]) ↔
@@ -591,9 +591,9 @@ theorem anBot_definable_decomp_over_substructure.{u, v} {M : Type u} [anPowerBot
   let eI : Fin (Fintype.card ℐ) ≃ ℐ := (Fintype.equivFin ℐ).symm
   let r : ℕ := Fintype.card P
   let k : ℕ := Fintype.card ℐ
-  let p : Fin r → A := fun i ↦ (eP i).1
+  let p : Fin r → A := fun i ↦ (eP i).val
   choose τ c d hτcd using fun j : Fin k ↦
-    anBotIntervalSet_eq_openIntervalOrRay (N := A) (eI j).1 (hℐopen (eI j).1 (eI j).2)
+    anBotIntervalSet_eq_openIntervalOrRay (N := A) (eI j).val (hℐopen (eI j).val (eI j).property)
   let β := Fin n ⊕ (Fin r ⊕ (Fin k ⊕ Fin k))
   let ψ_body : anPowerBotLang.Formula (β ⊕ Fin 1) :=
     (φ.relabel (Sum.map (Sum.inl : Fin n → β) id)).iff
@@ -620,14 +620,14 @@ theorem anBot_definable_decomp_over_substructure.{u, v} {M : Type u} [anPowerBot
     change v 0 ∈ S_A ↔ _
     rw [hmem, mem_union, mem_sUnion]
     refine or_congr ⟨fun h ↦ ⟨eP.symm ⟨v 0, h⟩, by simp [p]⟩,
-      fun ⟨i, hi⟩ ↦ hi ▸ (eP i).2⟩ ⟨?_, ?_⟩
+      fun ⟨i, hi⟩ ↦ hi ▸ (eP i).property⟩ ⟨?_, ?_⟩
     · rintro ⟨I, hI, hvI⟩
       refine ⟨eI.symm ⟨I, hI⟩, ?_⟩
       have heq := hτcd (eI.symm ⟨I, hI⟩)
       simp only [Equiv.apply_symm_apply] at heq
       rw [← heq]; exact hvI
     · rintro ⟨j, hvj⟩
-      refine ⟨(eI j).1, (eI j).2, ?_⟩
+      refine ⟨(eI j).val, (eI j).property, ?_⟩
       rw [hτcd j]; exact hvj
   refine ⟨r, k, p, c, d, τ, fun y ↦ ?_, fun {N} _ _ g y ↦ ?_⟩
   · let Ael : anPowerBotLang.ElementarySubstructure M :=
@@ -677,11 +677,11 @@ theorem anBot_exists_open_interval_of_not_archEq {N : Type*} [anPowerBotLang.Str
     {n : ℕ} (φ : anPowerBotLang.Formula (Fin n ⊕ Fin 1)) (a : Fin n → A)
     (hb_mem : φ.Realize (Sum.elim (Subtype.val ∘ a) ![b])) :
     ∃ (code : Fin 5) (c d : A),
-      b ∈ anBotIntervalSet c.1 d.1 code ∧
-      (∀ y ∈ anBotIntervalSet c.1 d.1 code, φ.Realize (Sum.elim (Subtype.val ∘ a) ![y])) ∧
+      b ∈ anBotIntervalSet c.val d.val code ∧
+      (∀ y ∈ anBotIntervalSet c.val d.val code, φ.Realize (Sum.elim (Subtype.val ∘ a) ![y])) ∧
       (∀ M : ℝ, 0 < M → ∀ y : N,
         mLe (mDiv b (mConst M)) y → mLe y (mMul (mConst M) b) →
-          y ∈ anBotIntervalSet c.1 d.1 code) := by
+          y ∈ anBotIntervalSet c.val d.val code) := by
   let _ : LinearOrder N := anPowerBotLinearOrder N
   let _ : Field N := anPowerBotField N
   have _ : IsOrderedAddMonoid N := anPowerBotIsOrderedAddMonoid N
@@ -690,29 +690,29 @@ theorem anBot_exists_open_interval_of_not_archEq {N : Type*} [anPowerBotLang.Str
   obtain ⟨r, k, p, c, d, τ, hsub, _⟩ :=
     anBot_definable_decomp_over_substructure.{_, 0} A φ a
   have hdisj := (hsub b).mp hb_mem
-  have hnot_pt : ¬ ∃ i : Fin r, b = (p i).1 := by
+  have hnot_pt : ¬ ∃ i : Fin r, b = (p i).val := by
     rintro ⟨i, hi⟩
-    exact hb_val (p i).1 (p i).2 (hi ▸ hb_pos.ne') (hi ▸ anBotArchEq_refl b)
+    exact hb_val (p i).val (p i).property (hi ▸ hb_pos.ne') (hi ▸ anBotArchEq_refl b)
   obtain ⟨j, hbj⟩ := hdisj.resolve_left hnot_pt
   refine ⟨τ j, c j, d j, hbj, fun y hy ↦ (hsub y).mpr (Or.inr ⟨j, hy⟩), ?_⟩
   intro M hM y hlo hhi
   have hMpos : (0 : N) < mConst M := (mConst_lt_iff 0 M).mpr hM
-  have hlt_lo : ∀ u : A, u.1 < b → u.1 < y := fun u hu ↦ by
-    have hlt_div : u.1 < b / mConst M := by
-      rcases le_or_gt u.1 0 with hu0 | hupos
+  have hlt_lo : ∀ u : A, u.val < b → u.val < y := fun u hu ↦ by
+    have hlt_div : u.val < b / mConst M := by
+      rcases le_or_gt u.val 0 with hu0 | hupos
       · exact lt_of_le_of_lt hu0 (div_pos hb_pos hMpos)
-      · have halt := anBotArchLt_of_lt_not_archEq hupos.le hu (hb_val u.1 u.2 hupos.ne')
+      · have halt := anBotArchLt_of_lt_not_archEq hupos.le hu (hb_val u.val u.property hupos.ne')
         have hMlt := halt M hM
-        change mConst M * mAbs u.1 < mAbs b at hMlt
+        change mConst M * mAbs u.val < mAbs b at hMlt
         rw [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hupos, abs_of_pos hb_pos] at hMlt
         exact (lt_div_iff₀ hMpos).mpr (by linarith)
     exact lt_of_lt_of_le hlt_div hlo
-  have hlt_hi : ∀ u : A, b < u.1 → y < u.1 := fun u hu ↦ by
-    have hupos : (0 : N) < u.1 := hb_pos.trans hu
+  have hlt_hi : ∀ u : A, b < u.val → y < u.val := fun u hu ↦ by
+    have hupos : (0 : N) < u.val := hb_pos.trans hu
     have halt := anBotArchLt_of_lt_not_archEq hb_pos.le hu
-      (fun heq ↦ hb_val u.1 u.2 hupos.ne' (anBotArchEq_symm heq))
+      (fun heq ↦ hb_val u.val u.property hupos.ne' (anBotArchEq_symm heq))
     have hMlt := halt M hM
-    change mConst M * mAbs b < mAbs u.1 at hMlt
+    change mConst M * mAbs b < mAbs u.val at hMlt
     rw [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hb_pos, abs_of_pos hupos] at hMlt
     exact lt_of_le_of_lt hhi hMlt
   generalize hτ : τ j = code
@@ -760,7 +760,7 @@ lemma mem_closure_insert_iff_exists_term {M : Type*} [anPowerBotLang.Structure M
     induction t with
     | var v =>
       rcases v with i | j
-      · exact Substructure.subset_closure (Or.inl (a i).2)
+      · exact Substructure.subset_closure (Or.inl (a i).property)
       · rw [Subsingleton.elim j 0]; exact Substructure.subset_closure (Or.inr rfl)
     | func f ts ih =>
       exact (Substructure.closure anPowerBotLang ((A : Set M) ∪ {b})).fun_mem f _ ih
@@ -772,22 +772,22 @@ exact same order cut over `A`, then `g` extends to an `anPowerBotLang`-embedding
 theorem anBot_oMinimal_cut_embedding {M N : Type*} [anPowerBotLang.Structure M]
     [anPowerBotLang.Structure N] [M ⊨ anPowerBotTheory] [N ⊨ anPowerBotTheory]
     (A : anPowerBotLang.Substructure M) (g : A ↪[anPowerBotLang] N) (b : M) (b' : N)
-    (hcut_le : ∀ a : A, mLe a.1 b ↔ mLe (g a) b')
-    (hcut_ge : ∀ a : A, mLe b a.1 ↔ mLe b' (g a)) :
+    (hcut_le : ∀ a : A, mLe a.val b ↔ mLe (g a) b')
+    (hcut_ge : ∀ a : A, mLe b a.val ↔ mLe b' (g a)) :
     ∃ g' : ↥(Substructure.closure anPowerBotLang ((A : Set M) ∪ {b})) ↪[anPowerBotLang] N,
-      (∀ a : A, g' ⟨a.1, Substructure.subset_closure (Or.inl a.2)⟩ = g a) ∧
+      (∀ a : A, g' ⟨a.val, Substructure.subset_closure (Or.inl a.property)⟩ = g a) ∧
       g' ⟨b, Substructure.subset_closure (Or.inr rfl)⟩ = b' := by
   let _ : LinearOrder M := anPowerBotLinearOrder M
   let _ : LinearOrder N := anPowerBotLinearOrder N
-  have hcut_eq : ∀ a : A, b = a.1 ↔ b' = g a := fun a ↦ by
+  have hcut_eq : ∀ a : A, b = a.val ↔ b' = g a := fun a ↦ by
     constructor
     · intro h
       exact le_antisymm ((hcut_ge a).mp (h ▸ mLe_refl b)) ((hcut_le a).mp (h ▸ mLe_refl b))
     · intro h
       exact le_antisymm ((hcut_ge a).mpr (h ▸ mLe_refl b')) ((hcut_le a).mpr (h ▸ mLe_refl b'))
-  have hcut_lt : ∀ a : A, mLt b a.1 ↔ mLt b' (g a) := fun a ↦
+  have hcut_lt : ∀ a : A, mLt b a.val ↔ mLt b' (g a) := fun a ↦
     and_congr (hcut_ge a) (not_congr (hcut_eq a))
-  have hcut_gt : ∀ a : A, mLt a.1 b ↔ mLt (g a) b' := fun a ↦
+  have hcut_gt : ∀ a : A, mLt a.val b ↔ mLt (g a) b' := fun a ↦
     and_congr (hcut_le a) (not_congr (by simpa only [eq_comm] using hcut_eq a))
   have hform : ∀ {n : ℕ} (φ : anPowerBotLang.Formula (Fin n ⊕ Fin 1)) (a : Fin n → A),
       φ.Realize (Sum.elim (Subtype.val ∘ a) ![b]) ↔ φ.Realize (Sum.elim (g ∘ a) ![b']) := by
@@ -806,21 +806,21 @@ theorem anBot_oMinimal_cut_embedding {M N : Type*} [anPowerBotLang.Structure M]
   let B := Substructure.closure anPowerBotLang ((A : Set M) ∪ {b})
   have hrep : ∀ x : B,
       ∃ (n : ℕ) (t : anPowerBotLang.Term (Fin n ⊕ Fin 1)) (a : Fin n → A),
-        t.realize (Sum.elim (Subtype.val ∘ a) ![b]) = x.1 := fun x ↦
-    (mem_closure_insert_iff_exists_term A b x.1).mp x.2
+        t.realize (Sum.elim (Subtype.val ∘ a) ![b]) = x.val := fun x ↦
+    (mem_closure_insert_iff_exists_term A b x.val).mp x.property
   let fn : B → N := fun x ↦
     let n := (hrep x).choose
     let t := (hrep x).choose_spec.choose
     let a := (hrep x).choose_spec.choose_spec.choose
     t.realize (Sum.elim (g ∘ a) ![b'])
   have hfn_eq : ∀ (x : B) {n : ℕ} (t : anPowerBotLang.Term (Fin n ⊕ Fin 1)) (a : Fin n → A),
-      t.realize (Sum.elim (Subtype.val ∘ a) ![b]) = x.1 →
+      t.realize (Sum.elim (Subtype.val ∘ a) ![b]) = x.val →
       fn x = t.realize (Sum.elim (g ∘ a) ![b']) := by
     intro x n₂ t₂ a₂ ht₂
     let n₁ := (hrep x).choose
     let t₁ := (hrep x).choose_spec.choose
     let a₁ := (hrep x).choose_spec.choose_spec.choose
-    have ht₁ : t₁.realize (Sum.elim (Subtype.val ∘ a₁) ![b]) = x.1 :=
+    have ht₁ : t₁.realize (Sum.elim (Subtype.val ∘ a₁) ![b]) = x.val :=
       (hrep x).choose_spec.choose_spec.choose_spec
     let t₁' : anPowerBotLang.Term (Fin (n₁ + n₂) ⊕ Fin 1) :=
       t₁.relabel (Sum.map (Fin.castAdd n₂) id)
@@ -902,9 +902,9 @@ theorem anBot_oMinimal_cut_embedding {M N : Type*} [anPowerBotLang.Structure M]
         let liftTerm : ∀ i : Fin k, anPowerBotLang.Term (Fin Ntot ⊕ Fin 1) := fun i ↦
           (ts i).relabel (Sum.map (fun j ↦ eSum ⟨i, j⟩) id)
         have hvalM : (Term.func f liftTerm).realize (Sum.elim (Subtype.val ∘ aAll) ![b]) =
-            (Structure.funMap f xs).1 := by
+            (Structure.funMap f xs).val := by
           change Structure.funMap f (fun i ↦ (liftTerm i).realize _) =
-            Structure.funMap f (fun i ↦ (xs i).1)
+            Structure.funMap f (fun i ↦ (xs i).val)
           congr 1; ext i
           rw [Term.realize_relabel, ← has i]
           congr 1; ext (j | u)
@@ -944,8 +944,8 @@ theorem anBot_oMinimal_cut_embedding {M N : Type*} [anPowerBotLang.Structure M]
             · rfl
           rw [h0, h1, ht₀, ht₁]
           change Structure.RelMap (L := anPowerBotLang)
-              RealExpansionRel.leSym ![(xs 0).1, (xs 1).1] ↔
-            Structure.RelMap (L := anPowerBotLang) RealExpansionRel.leSym (fun i ↦ (xs i).1)
+              RealExpansionRel.leSym ![(xs 0).val, (xs 1).val] ↔
+            Structure.RelMap (L := anPowerBotLang) RealExpansionRel.leSym (fun i ↦ (xs i).val)
           exact iff_of_eq (congrArg _ (funext fun i ↦ by fin_cases i <;> rfl))
         have hN_le : (anBotLeForm t₀' t₁').Realize
             (Sum.elim (g ∘ Fin.append a₀ a₁) ![b']) ↔
@@ -969,7 +969,7 @@ theorem anBot_oMinimal_cut_embedding {M N : Type*} [anPowerBotLang.Structure M]
         have hiff := hform (anBotLeForm t₀' t₁') (Fin.append a₀ a₁)
         exact hN_le.symm.trans (hiff.symm.trans hM_le) }
   refine ⟨g', fun a ↦ ?_, ?_⟩
-  · exact hfn_eq ⟨a.1, Substructure.subset_closure (Or.inl a.2)⟩
+  · exact hfn_eq ⟨a.val, Substructure.subset_closure (Or.inl a.property)⟩
       (Term.var (Sum.inl 0)) ![a] rfl
   · exact hfn_eq ⟨b, Substructure.subset_closure (Or.inr rfl)⟩
       (Term.var (Sum.inr 0)) Fin.elim0 rfl

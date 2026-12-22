@@ -3,6 +3,7 @@ module
 public import PaperLib.InformationTheory.Coding.ReedSolomon
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
@@ -31,6 +32,11 @@ $d \le w$, and a concrete verification on the $[5, 3, 3]_5$ Reed–Solomon code 
   exact weight distribution and upper bounds for any MDS linear code over a finite field.
 * `TauCeti.LinearCode.weightDistribution_reedSolomonCode_zmod_five`:
   concrete weight enumerator $(1, 0, 0, 40, 60, 24)$ of the $[5, 3, 3]_5$ Reed–Solomon code.
+
+## References
+
+* Samin Riasat, Hessam Mahdavifar, *Efficient Covering Using Reed--Solomon Codes*,
+  arXiv:2502.01984 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +277,7 @@ private lemma natCard_supportBoundedSubspace_eq_one_of_lt
     {T : Finset ι} (hTlt : T.card < (C : Set (ι → F)).hammingMinDist) :
     Nat.card (supportBoundedSubspace C T) = 1 := by
   have hsub : Subsingleton (supportBoundedSubspace C T) :=
-    ⟨fun a b ↦ Subtype.ext ((hT T hTlt a.1 a.2).trans (hT T hTlt b.1 b.2).symm)⟩
+    ⟨fun a b ↦ Subtype.ext ((hT T hTlt a.val a.property).trans (hT T hTlt b.val b.property).symm)⟩
   exact Nat.card_unique
 
 private lemma natCard_supportBoundedSubspace_eq_pow_of_isMDS
@@ -295,9 +301,9 @@ private lemma natCard_supportBoundedSubspace_eq_pow_of_isMDS
     (isMDS_iff_forall_isInformationSet hC.ne_bot).mp hC (I : Set ι)
       (by rwa [Set.ncard_coe_finset])
   let restSet : Submodule F (I → F) :=
-    Submodule.pi {j : I | j.1 ∉ T} fun _ ↦ (⊥ : Submodule F F)
+    Submodule.pi {j : I | j.val ∉ T} fun _ ↦ (⊥ : Submodule F F)
   have hbij : Set.BijOn (fun c : C ↦ (hIinfo.equiv c : I → F))
-      {c : C | c.1 ∈ supportBoundedSubspace C T} (restSet : Set (I → F)) := by
+      {c : C | c.val ∈ supportBoundedSubspace C T} (restSet : Set (I → F)) := by
     refine ⟨fun c hc ↦ ?_, fun c₁ _ c₂ _ h ↦ hIinfo.equiv.injective (by ext i; exact congrFun h i),
       fun y hy ↦ ?_⟩
     · rw [Set.mem_ofPred_eq, mem_supportBoundedSubspace_iff] at hc
@@ -305,11 +311,11 @@ private lemma natCard_supportBoundedSubspace_eq_pow_of_isMDS
       intro j hj
       dsimp only
       rw [Submodule.mem_bot, hIinfo.equiv_apply]
-      exact hc.2 j.1 hj
+      exact hc.2 j.val hj
     · rw [SetLike.mem_coe, Submodule.mem_pi] at hy
       refine ⟨hIinfo.equiv.symm y, ?_, by simp⟩
       rw [Set.mem_ofPred_eq, mem_supportBoundedSubspace_iff]
-      refine ⟨(hIinfo.equiv.symm y).2, fun i hiT ↦ ?_⟩
+      refine ⟨(hIinfo.equiv.symm y).property, fun i hiT ↦ ?_⟩
       have hiI : i ∈ I := hTcI (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hiT⟩)
       have hval := hIinfo.equiv_symm_apply y ⟨i, hiI⟩
       have hy0 : y ⟨i, hiI⟩ = 0 := by
@@ -317,26 +323,27 @@ private lemma natCard_supportBoundedSubspace_eq_pow_of_isMDS
       rw [hval, hy0]
   have hcard1 :
       Nat.card (supportBoundedSubspace C T) =
-        Nat.card {c : C | c.1 ∈ supportBoundedSubspace C T} := by
-    refine Nat.card_congr ⟨fun x ↦ ⟨⟨x.1, (mem_supportBoundedSubspace_iff.mp x.2).1⟩, x.2⟩,
-      fun x ↦ ⟨x.1.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        Nat.card {c : C | c.val ∈ supportBoundedSubspace C T} := by
+    refine Nat.card_congr ⟨fun x ↦ ⟨⟨x.val,
+        (mem_supportBoundedSubspace_iff.mp x.property).1⟩, x.property⟩,
+      fun x ↦ ⟨x.val.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [hcard1, Nat.card_congr hbij.equiv]
-  let J := {j : I // j.1 ∈ T}
+  let J := {j : I // j.val ∈ T}
   have hlin : restSet ≃ₗ[F] (J → F) :=
-    { toFun := fun y j ↦ y.1 j.1
+    { toFun := fun y j ↦ y.val j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun z ↦ ⟨fun j ↦ if hj : j.1 ∈ T then z ⟨j, hj⟩ else 0, by
+      invFun := fun z ↦ ⟨fun j ↦ if hj : j.val ∈ T then z ⟨j, hj⟩ else 0, by
         rw [Submodule.mem_pi]
         intro j hj
-        have hnotT : ¬ j.1 ∈ T := hj
+        have hnotT : ¬ j.val ∈ T := hj
         simp [hnotT]⟩
       left_inv := fun y ↦ by
         ext j
-        by_cases hj : j.1 ∈ T
+        by_cases hj : j.val ∈ T
         · simp [hj]
-        · have hy0 : y.1 j = 0 := by
-            have hmem := y.2
+        · have hy0 : y.val j = 0 := by
+            have hmem := y.property
             rw [Submodule.mem_pi] at hmem
             simpa using hmem j hj
           simp [hj, hy0]
@@ -348,9 +355,9 @@ private lemma natCard_supportBoundedSubspace_eq_pow_of_isMDS
   have hJcard : Fintype.card J = T.card - (C : Set (ι → F)).hammingMinDist + 1 := by
     have hfilter : Fintype.card J = (I.filter fun i ↦ i ∈ T).card := by
       rw [Fintype.card_subtype]
-      refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
       · intro x hx
-        exact Finset.mem_filter.mpr ⟨x.2, (Finset.mem_filter.mp hx).2⟩
+        exact Finset.mem_filter.mpr ⟨x.property, (Finset.mem_filter.mp hx).2⟩
       · intro a _ b _ h
         exact Subtype.ext h
       · intro i hi

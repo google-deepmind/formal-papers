@@ -52,6 +52,11 @@ the orthogonal projection `fullGroupAverage U hU = |G|⁻¹ ∑ g, U g` onto `G`
   `Representation.measureReal_norm_sampleGroupAverage_sub_fullGroupAverage_le`
 * `Representation.exists_goodGroupSample_perm3`,
   `Representation.not_goodGroupSample_spectral_bound_at_zero`
+
+## References
+
+* Behrooz Tahmasebi, Melanie Weber, *Sparse Data Augmentation for Optimization with Provable
+  Guarantees*, arXiv:2609.08133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -463,19 +463,19 @@ theorem measurePreserving_timeShiftSample {V : Type*} (rate : ℝ) (t : ℝ≥0)
       refine forall₂_congr fun i _ ↦ ?_
       cases i <;> rfl
     rw [Measure.map_apply (measurable_timeShiftSample rate t)
-      (MeasurableSet.pi s.countable_toSet fun i _ ↦ hA i), hpre, Measure.infinitePi_pi]
-    · refine Finset.prod_congr rfl fun i _ ↦ ?_
+      (MeasurableSet.pi s.countable_toSet fun i hi ↦ hA i hi), hpre, Measure.infinitePi_pi]
+    · refine Finset.prod_congr rfl fun i hi ↦ ?_
       cases i with
       | inl u =>
-        rw [← Measure.map_apply (measurable_shiftStream t) (hA (.inl u)),
+        rw [← Measure.map_apply (measurable_shiftStream t) (hA (.inl u) hi),
           (measurePreserving_shiftStream t).map_eq]
       | inr p =>
-        rw [← Measure.map_apply (measurable_shiftStream (Real.toNNReal rate * t)) (hA (.inr p)),
+        rw [← Measure.map_apply (measurable_shiftStream (Real.toNNReal rate * t)) (hA (.inr p) hi),
           (measurePreserving_shiftStream (Real.toNNReal rate * t)).map_eq]
-    · intro i _
+    · intro i hi
       cases i with
-      | inl u => exact measurable_shiftStream t (hA (.inl u))
-      | inr p => exact measurable_shiftStream (Real.toNNReal rate * t) (hA (.inr p))
+      | inl u => exact measurable_shiftStream t (hA (.inl u) hi)
+      | inr p => exact measurable_shiftStream (Real.toNNReal rate * t) (hA (.inr p) hi)
 
 theorem indepFun_truncateSample_timeShiftSample {V : Type*} (rate : ℝ) (t : ℝ≥0) :
     IndepFun (truncateSample (V := V) rate t) (timeShiftSample (V := V) rate t)
@@ -857,7 +857,7 @@ theorem contactGraphicalMeasure_real_eq_zero_or_one_of_shift_invariant
   let restrictF (I : Finset (ContactStreamIndex ℤ)) (ω : ContactGraphicalSample ℤ) :
       I → (ℕ → ℝ) := fun i ↦ ω i
   have hmeas_res (I : Finset (ContactStreamIndex ℤ)) : Measurable (restrictF I) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   let C : Set (Set (ContactGraphicalSample ℤ)) :=
     {D | ∃ (I : Finset (ContactStreamIndex ℤ)) (E : Set (I → (ℕ → ℝ))),
       MeasurableSet E ∧ D = restrictF I ⁻¹' E}
@@ -865,16 +865,20 @@ theorem contactGraphicalMeasure_real_eq_zero_or_one_of_shift_invariant
     refine ⟨⟨∅, ∅, MeasurableSet.empty, rfl⟩, ?_, ?_⟩
     · rintro _ _ ⟨I₁, E₁, hE₁, rfl⟩ ⟨I₂, E₂, hE₂, rfl⟩
       let I := I₁ ∪ I₂
-      let p₁ : (I → (ℕ → ℝ)) → (I₁ → (ℕ → ℝ)) := fun f i ↦ f ⟨i.1, Finset.mem_union_left I₂ i.2⟩
-      let p₂ : (I → (ℕ → ℝ)) → (I₂ → (ℕ → ℝ)) := fun f i ↦ f ⟨i.1, Finset.mem_union_right I₁ i.2⟩
+      let p₁ : (I → (ℕ → ℝ)) → (I₁ → (ℕ → ℝ)) :=
+          fun f i ↦ f ⟨i.val, Finset.mem_union_left I₂ i.property⟩
+      let p₂ : (I → (ℕ → ℝ)) → (I₂ → (ℕ → ℝ)) :=
+          fun f i ↦ f ⟨i.val, Finset.mem_union_right I₁ i.property⟩
       have hp₁ : Measurable p₁ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       have hp₂ : Measurable p₂ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       refine ⟨I, p₁ ⁻¹' E₁ ∪ p₂ ⁻¹' E₂, (hp₁ hE₁).union (hp₂ hE₂), ?_⟩
       ext ω; rfl
     · rintro _ _ ⟨I₁, E₁, hE₁, rfl⟩ ⟨I₂, E₂, hE₂, rfl⟩
       let I := I₁ ∪ I₂
-      let p₁ : (I → (ℕ → ℝ)) → (I₁ → (ℕ → ℝ)) := fun f i ↦ f ⟨i.1, Finset.mem_union_left I₂ i.2⟩
-      let p₂ : (I → (ℕ → ℝ)) → (I₂ → (ℕ → ℝ)) := fun f i ↦ f ⟨i.1, Finset.mem_union_right I₁ i.2⟩
+      let p₁ : (I → (ℕ → ℝ)) → (I₁ → (ℕ → ℝ)) :=
+          fun f i ↦ f ⟨i.val, Finset.mem_union_left I₂ i.property⟩
+      let p₂ : (I → (ℕ → ℝ)) → (I₂ → (ℕ → ℝ)) :=
+          fun f i ↦ f ⟨i.val, Finset.mem_union_right I₁ i.property⟩
       have hp₁ : Measurable p₁ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       have hp₂ : Measurable p₂ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       refine ⟨I, p₁ ⁻¹' E₁ \ p₂ ⁻¹' E₂, (hp₁ hE₁).diff (hp₂ hE₂), ?_⟩
@@ -947,14 +951,14 @@ theorem contactGraphicalMeasure_real_eq_zero_or_one_of_shift_invariant
           exact iIndepFun_infinitePi fun _ ↦ measurable_id
         exact hi.indepFun_finset I J hdisj fun i ↦ measurable_pi_apply i
       let pullE : (J → (ℕ → ℝ)) → (I → (ℕ → ℝ)) :=
-        fun f i ↦ f ⟨shiftIdx i.1, Finset.mem_image_of_mem shiftIdx i.2⟩
+        fun f i ↦ f ⟨shiftIdx i.val, Finset.mem_image_of_mem shiftIdx i.property⟩
       have hpullE : Measurable pullE := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
       have hTD : T ⁻¹' D = restrictF J ⁻¹' (pullE ⁻¹' E) := by
         ext ω
         simp only [Set.mem_preimage, D, restrictF, T, pullE, shiftIdx]
         refine iff_of_eq (congrArg (· ∈ E) ?_)
         funext i
-        cases i.1 <;> rfl
+        cases i.val <;> rfl
       have hD_ind : μ.real (D ∩ T ⁻¹' D) = (μ.real D) ^ 2 := by
         rw [hTD, Measure.real_def,
           (indepFun_iff_measure_inter_preimage_eq_mul.mp hind_res) E (pullE ⁻¹' E) hE (hpullE hE),

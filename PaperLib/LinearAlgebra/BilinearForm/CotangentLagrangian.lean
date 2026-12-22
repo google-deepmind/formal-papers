@@ -3,6 +3,8 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
+
 /-!
 # Algebraic Lagrangian Submodules and Cotangent Graphs
 
@@ -149,6 +151,11 @@ of Lagrangian submodules transverse to the cotangent fiber as graphs of symmetri
   `PaperLib.LinearMap.BilinForm.cotangentFiber_int_zmod_two_lt_orthogonal`,
   `PaperLib.LinearMap.BilinForm.not_isLagrangian_cotangentFiber_int_zmod_two`,
   `PaperLib.LinearMap.BilinForm.not_maximal_isIsotropic_cotangentFiber_int_zmod_two`.
+
+## References
+
+* Frederick Dehmel, Shilun Li, *A Symplectic Proof of the Quantum Singleton Bound*,
+  arXiv:2602.20186 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +284,7 @@ theorem IsometryEquiv.orthogonal_map (f : B₁.IsometryEquiv B₂) (L : Submodul
       (B₁.orthogonal L).map (f : M₁ ≃ₗ[R] M₂).toLinearMap := by
   ext y
   obtain ⟨x, rfl⟩ := (f : M₁ ≃ₗ[R] M₂).surjective y
-  simp only [BilinForm.mem_orthogonal_iff, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [BilinForm.mem_orthogonal_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     BilinForm.IsometryEquiv.coe_toLinearEquiv, forall_exists_index, and_imp,
     forall_apply_eq_imp_iff₂, f.map_app]
   exact ⟨fun h ↦ ⟨x, h, rfl⟩, fun ⟨z, hz, hfz⟩ ↦ EquivLike.injective f hfz ▸ hz⟩
@@ -375,7 +382,7 @@ variable {B : LinearMap.BilinForm R M} {L : Submodule R M}
 alternating form over a commutative ring. -/
 lemma IsAlt.isIsotropic_sup_span_singleton (hB : B.IsAlt) (hL : IsIsotropic B L)
     {v : M} (hv : v ∈ B.orthogonal L) : IsIsotropic B (L ⊔ R ∙ v) :=
-  hB.sup_span_singleton_le_orthogonal hL hv
+  LinearMap.BilinForm.IsRefl.sup_span_singleton_le_orthogonal hB.isRefl hL hv (hB v)
 
 /-- Every maximal isotropic submodule for an alternating form over a commutative ring is
 coisotropic, without any field, nondegeneracy, or finite-rank hypothesis. -/
@@ -656,7 +663,7 @@ theorem isCompl_cotangentFiber_iff_existsUnique_graph
     · have hsub : (u - v : M × Module.Dual R M) ∈ cotangentFiber R M := by
         rw [mem_cotangentFiber_iff]
         exact sub_eq_zero.mpr huv
-      exact sub_eq_zero.mp (Submodule.disjoint_def.mp hC.disjoint _ (u - v).2 hsub)
+      exact sub_eq_zero.mp (Submodule.disjoint_def.mp hC.disjoint _ (u - v).property hsub)
     · obtain ⟨y, hy, z, hz, hyz⟩ :=
         Submodule.mem_sup.mp (hC.sup_eq_top ▸ Submodule.mem_top (x := (m, 0)))
       refine ⟨⟨y, hy⟩, ?_⟩

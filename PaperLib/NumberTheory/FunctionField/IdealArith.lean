@@ -251,38 +251,39 @@ theorem idealTau_eq_prod_normalizedFactors {a : Ideal R} (ha : a ≠ ⊥) :
   rw [idealTau_of_ne_bot ha]
   set S := (normalizedFactors a).toFinset
   have hprod_a : (normalizedFactors a).prod = a := associated_iff_eq.mp (prod_normalizedFactors ha)
-  let fwd : {d : Ideal R // d ∣ a} → (P : S) → Fin ((normalizedFactors a).count P.1 + 1) :=
-    fun d P ↦ ⟨(normalizedFactors d.1).count P.1, Nat.lt_succ_of_le (Multiset.le_iff_count.mp
-      ((dvd_iff_normalizedFactors_le_normalizedFactors (ne_zero_of_dvd_ne_zero ha d.2) ha).mp d.2)
-      P.1)⟩
-  let bwd : ((P : S) → Fin ((normalizedFactors a).count P.1 + 1)) → {d : Ideal R // d ∣ a} :=
-    fun f ↦ ⟨∏ P ∈ S.attach, P.1 ^ (f P : ℕ), by
-      have h1 : ∏ P ∈ S.attach, P.1 ^ (f P : ℕ) ∣
-          ∏ P ∈ S.attach, P.1 ^ (normalizedFactors a).count P.1 :=
-        Finset.prod_dvd_prod_of_dvd _ _ fun P _ ↦ pow_dvd_pow P.1 (Nat.lt_succ_iff.mp (f P).2)
+  let fwd : {d : Ideal R // d ∣ a} → (P : S) → Fin ((normalizedFactors a).count P.val + 1) :=
+    fun d P ↦ ⟨(normalizedFactors d.val).count P.val, Nat.lt_succ_of_le (Multiset.le_iff_count.mp
+      ((dvd_iff_normalizedFactors_le_normalizedFactors
+          (ne_zero_of_dvd_ne_zero ha d.property) ha).mp d.property)
+      P.val)⟩
+  let bwd : ((P : S) → Fin ((normalizedFactors a).count P.val + 1)) → {d : Ideal R // d ∣ a} :=
+    fun f ↦ ⟨∏ P ∈ S.attach, P.val ^ (f P : ℕ), by
+      have h1 : ∏ P ∈ S.attach, P.val ^ (f P : ℕ) ∣
+          ∏ P ∈ S.attach, P.val ^ (normalizedFactors a).count P.val :=
+        Finset.prod_dvd_prod_of_dvd _ _ fun P _ ↦ pow_dvd_pow P.val (Nat.lt_succ_iff.mp (f P).isLt)
       rwa [Finset.prod_attach S (fun P ↦ P ^ (normalizedFactors a).count P),
         ← Finset.prod_multiset_count, hprod_a] at h1⟩
   have hbij : Function.Bijective fwd :=
     Function.bijective_iff_has_inverse.mpr ⟨bwd, fun d ↦ Subtype.ext <| by
-      have hd0 : d.1 ≠ ⊥ := ne_zero_of_dvd_ne_zero ha d.2
-      have hle := (dvd_iff_normalizedFactors_le_normalizedFactors hd0 ha).mp d.2
-      have hsub : (normalizedFactors d.1).toFinset ⊆ S := fun P hP ↦
+      have hd0 : d.val ≠ ⊥ := ne_zero_of_dvd_ne_zero ha d.property
+      have hle := (dvd_iff_normalizedFactors_le_normalizedFactors hd0 ha).mp d.property
+      have hsub : (normalizedFactors d.val).toFinset ⊆ S := fun P hP ↦
         Multiset.mem_toFinset.mpr (Multiset.mem_of_le hle (Multiset.mem_toFinset.mp hP))
       dsimp only [bwd, fwd]
-      rw [Finset.prod_attach S (fun P ↦ P ^ (normalizedFactors d.1).count P),
+      rw [Finset.prod_attach S (fun P ↦ P ^ (normalizedFactors d.val).count P),
         ← Finset.prod_multiset_count_of_subset _ _ hsub]
       exact associated_iff_eq.mp (prod_normalizedFactors hd0),
     fun f ↦ funext fun P ↦ Fin.ext <| by
       dsimp only [fwd, bwd]
       let g : Ideal R → ℕ := fun Q ↦ if hQ : Q ∈ S then (f ⟨Q, hQ⟩ : ℕ) else 0
-      rw [show ∏ Q ∈ S.attach, Q.1 ^ (f Q : ℕ) = ∏ Q ∈ S, Q ^ g Q by
+      rw [show ∏ Q ∈ S.attach, Q.val ^ (f Q : ℕ) = ∏ Q ∈ S, Q ^ g Q by
           rw [← Finset.prod_attach S (fun Q ↦ Q ^ g Q)]
-          exact Finset.prod_congr rfl fun Q _ ↦ by simp [g, Q.2],
+          exact Finset.prod_congr rfl fun Q _ ↦ by simp [g, Q.property],
         normalizedFactors_prod_prime_pow S
           (fun Q hQ ↦ prime_of_normalized_factor Q (Multiset.mem_toFinset.mp hQ)) g,
-        Multiset.count_sum', Finset.sum_eq_single P.1
-          (fun Q _ hQP ↦ by simp [Ne.symm hQP]) (fun hP ↦ absurd P.2 hP)]
-      simp [g, P.2]⟩
+        Multiset.count_sum', Finset.sum_eq_single P.val
+          (fun Q _ hQP ↦ by simp [Ne.symm hQP]) (fun hP ↦ absurd P.property hP)]
+      simp [g, P.property]⟩
   change Nat.card {d : Ideal R // d ∣ a} = _
   rw [Nat.card_congr (Equiv.ofBijective fwd hbij), Nat.card_pi]
   simpa only [Nat.card_fin] using Finset.prod_coe_sort S fun P ↦ (normalizedFactors a).count P + 1
@@ -443,7 +444,7 @@ theorem sum_idealMoebius_idealDivisors {a : Ideal R} (ha : a ≠ ⊥) :
     fun h ↦ by subst h; simp only [S, ← Ideal.one_eq_top, normalizedFactors_one]; rfl⟩
   by_cases htop : a = ⊤
   · rw [ite_eq_left htop, hS_empty.mpr htop, Finset.prod_empty]
-  · obtain ⟨P, hP⟩ := Finset.nonempty_iff_ne_empty.mpr (mt hS_empty.mp htop)
+  · obtain ⟨P, hP⟩ := Finset.ne_empty_iff_nonempty.mp (mt hS_empty.mp htop)
     rw [ite_eq_right htop, Finset.prod_eq_zero hP (by ring)]
 
 /-- **Squarefree divisor count (integer form)**: `∑ d ∣ a, |μ(d)| = 2 ^ ω(a)`. -/
@@ -520,7 +521,7 @@ theorem idealTotient_prime_pow {P : Ideal R} (hP : P.IsPrime) (hP0 : P ≠ ⊥)
   have hmax : P.IsMaximal := Ring.HasFiniteQuotients.maximalOfPrime hP0
   have hunit_iff : ∀ r : R, IsUnit (Ideal.Quotient.mk (P ^ k) r) ↔ r ∉ P := fun r ↦ by
     refine ⟨fun ⟨u, hu⟩ hr ↦ ?_, fun hr ↦ ?_⟩
-    · obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (R ⧸ P ^ k)ˣ).1
+    · obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (R ⧸ P ^ k)ˣ).val
       have h1 : Ideal.Quotient.mk (P ^ k) (r * s - 1) = 0 := by
         rw [map_sub, map_mul, map_one, ← hu, hs, Units.mul_inv, sub_self]
       have hmem := Ideal.pow_le_self (by omega) (Ideal.Quotient.eq_zero_iff_mem.mp h1)
@@ -541,10 +542,10 @@ theorem idealTotient_prime_pow {P : Ideal R} (hP : P.IsPrime) (hP0 : P ≠ ⊥)
     exact ⟨fun ⟨p, hp, hpr⟩ ↦ by simpa using P.add_mem (Ideal.pow_le_self (by omega)
       ((Submodule.Quotient.eq (P ^ k)).mp hpr.symm)) hp, fun hr ↦ ⟨r, hr, rfl⟩⟩
   have hpart : Nat.card (R ⧸ P ^ k)ˣ + Nat.card M = Nat.card (R ⧸ P ^ k) := by
-    rw [Nat.card_congr (Equiv.ofBijective (fun u : (R ⧸ P ^ k)ˣ ↦ (⟨u.1, u.isUnit⟩ :
+    rw [Nat.card_congr (Equiv.ofBijective (fun u : (R ⧸ P ^ k)ˣ ↦ (⟨u.val, u.isUnit⟩ :
         {x : R ⧸ P ^ k // IsUnit x})) ⟨fun _ _ h ↦ Units.ext (congrArg Subtype.val h),
         fun ⟨_, hx⟩ ↦ ⟨hx.unit, rfl⟩⟩),
-      Nat.card_congr (Equiv.ofBijective (fun x : M ↦ (⟨x.1, (hmem_M x.1).mp x.2⟩ :
+      Nat.card_congr (Equiv.ofBijective (fun x : M ↦ (⟨x.val, (hmem_M x.val).mp x.property⟩ :
         {x : R ⧸ P ^ k // ¬ IsUnit x})) ⟨fun _ _ h ↦ Subtype.ext
         (congrArg (Subtype.val : {z : R ⧸ P ^ k // ¬ IsUnit z} → _) h),
         fun ⟨x, hx⟩ ↦ ⟨⟨x, (hmem_M x).mpr hx⟩, rfl⟩⟩), ← Nat.card_sum]
@@ -685,7 +686,7 @@ theorem idealOmega_le_log_div_log {Fq : Type*} [Field Fq] [Finite Fq] [Algebra F
   idealOmega_le_log_div_log_of_prime_absNorm_ge Finite.one_lt_card
     (fun _ hP hP0 ↦ card_le_absNorm_of_algebra hP hP0) ha
 
-/-- **Divisor bound** (`\label{lem:arith}`): for every `η > 0`, there exists `C > 0` such that
+/-- **Divisor bound**: for every `η > 0`, there exists `C > 0` such that
 `idealTau a ≤ C * (Ideal.absNorm a) ^ η` for all nonzero ideals `a`. -/
 theorem exists_idealTau_le_rpow {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, 0 < C ∧ ∀ a : Ideal R, a ≠ ⊥ →
@@ -737,7 +738,7 @@ theorem exists_idealTau_le_rpow {η : ℝ} (hη : 0 < η) :
     (pow_le_pow_right₀ hM1 (Finset.card_le_card Finset.inter_subset_right))
     (Finset.prod_nonneg fun _ _ ↦ pow_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) _)
 
-/-- **Squarefree divisor bound** (`\label{lem:arith}`): for every `η > 0`, there exists `C > 0`
+/-- **Squarefree divisor bound**: for every `η > 0`, there exists `C > 0`
 such that `2 ^ idealOmega a ≤ C * (Ideal.absNorm a) ^ η` for all nonzero ideals `a`. -/
 theorem exists_two_pow_idealOmega_le_rpow {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, 0 < C ∧ ∀ a : Ideal R, a ≠ ⊥ →
@@ -746,7 +747,7 @@ theorem exists_two_pow_idealOmega_le_rpow {η : ℝ} (hη : 0 < η) :
   exact ⟨C, hC, fun a ha ↦ (by exact_mod_cast two_pow_idealOmega_le_idealTau ha :
     (2 : ℝ) ^ idealOmega a ≤ (idealTau a : ℝ)).trans (hbound a ha)⟩
 
-/-- **Euler totient lower bound** (`\label{lem:arith}`): for every `η > 0`, there exists `C > 0`
+/-- **Euler totient lower bound**: for every `η > 0`, there exists `C > 0`
 such that `C * (Ideal.absNorm a) ^ (1 - η) ≤ idealTotient a` for all nonzero ideals `a`. -/
 theorem exists_rpow_le_idealTotient {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, 0 < C ∧ ∀ a : Ideal R, a ≠ ⊥ →
@@ -812,7 +813,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients 
 
 private theorem finprod_primes_eq_prod (B : ℕ) :
     ∏ᶠ P : {P : Ideal R | P.IsPrime ∧ P ≠ ⊥ ∧ Ideal.absNorm P ≤ B},
-        (1 - (Ideal.absNorm P.1 : ℝ)⁻¹) =
+        (1 - (Ideal.absNorm P.val : ℝ)⁻¹) =
       ∏ P ∈ primeIdealsLe (R := R) B, (1 - (Ideal.absNorm P : ℝ)⁻¹) := by
   classical
   have hfin : ({P : Ideal R | P.IsPrime ∧ P ≠ ⊥ ∧ Ideal.absNorm P ≤ B} :
@@ -820,7 +821,7 @@ private theorem finprod_primes_eq_prod (B : ℕ) :
     (Ring.HasFiniteQuotients.finite_absNorm_le B).subset fun _ h ↦ h.2.2
   have _ : Fintype {P : Ideal R | P.IsPrime ∧ P ≠ ⊥ ∧ Ideal.absNorm P ≤ B} := hfin.fintype
   rw [finprod_eq_prod_of_fintype]
-  exact Finset.prod_bij (fun P _ ↦ P.1) (fun P _ ↦ mem_primeIdealsLe.mpr P.2)
+  exact Finset.prod_bij (fun P _ ↦ P.val) (fun P _ ↦ mem_primeIdealsLe.mpr P.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun P hP ↦ ⟨⟨P, mem_primeIdealsLe.mp hP⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -947,7 +948,7 @@ theorem exists_inv_log_log_le_idealTotient_div_absNorm_of_mertens
     (hmertens : ∃ M : ℝ, 0 < M ∧ ∀ B : ℕ, 2 ≤ B →
       M / Real.log (B : ℝ) ≤
         ∏ᶠ P : {P : Ideal R | P.IsPrime ∧ P ≠ ⊥ ∧ Ideal.absNorm P ≤ B},
-          (1 - (Ideal.absNorm P.1 : ℝ)⁻¹)) :
+          (1 - (Ideal.absNorm P.val : ℝ)⁻¹)) :
     ∃ C : ℝ, 0 < C ∧ ∀ a : Ideal R, a ≠ ⊥ →
       C / Real.log (Real.log ((Ideal.absNorm a : ℝ) + 2)) ≤
         (idealTotient a : ℝ) / (Ideal.absNorm a : ℝ) := by
@@ -1041,7 +1042,7 @@ private theorem mertens_of_recip_sums {M₁ M₂ : ℝ}
     ∃ M : ℝ, 0 < M ∧ ∀ B : ℕ, 2 ≤ B →
       M / Real.log (B : ℝ) ≤
         ∏ᶠ P : {P : Ideal R | P.IsPrime ∧ P ≠ ⊥ ∧ Ideal.absNorm P ≤ B},
-          (1 - (Ideal.absNorm P.1 : ℝ)⁻¹) := by
+          (1 - (Ideal.absNorm P.val : ℝ)⁻¹) := by
   classical
   refine ⟨Real.exp (-M₁ - 2 * M₂), Real.exp_pos _, fun B hB ↦ ?_⟩
   set PLe := primeIdealsLe (R := R) B

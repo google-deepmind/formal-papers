@@ -76,6 +76,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   doi:10.1109/tit.2006.881731.
 * Stéphane Boucheron, Gábor Lugosi, and Pascal Massart, *Concentration Inequalities*, Oxford
   University Press, 2013, doi:10.1093/acprof:oso/9780199535255.001.0001.
+* Raghav Bongole, Tobias J. Oechtering, Mikael Skoglund, *Instantiating Bayesian CVaR lower
+  bounds in Interactive Decision Making Problems*, arXiv:2604.12519 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -137,13 +140,13 @@ private lemma ehellingerSq_eq_one_sub_ehellingerAffinity {X : Type*} [Measurable
 private lemma bernoulliMeasure_true_eq_ofReal (p : unitInterval) :
     bernoulliMeasure true false p {true} = ENNReal.ofReal (p : ℝ) := by
   rw [bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton true) rfl (by simp),
-    ENNReal.ofReal_eq_coe_nnreal p.2.1]
+    ENNReal.ofReal_eq_coe_nnreal p.property.1]
   rfl
 
 private lemma bernoulliMeasure_false_eq_ofReal (p : unitInterval) :
     bernoulliMeasure true false p {false} = ENNReal.ofReal (1 - (p : ℝ)) := by
   rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton false) (by simp) rfl,
-    ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.2 p.2.2)]
+    ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.2 p.property.2)]
   rfl
 
 private lemma ofReal_rpow_half_mul_ofReal_rpow_half {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
@@ -165,8 +168,8 @@ theorem ehellingerAffinity_bernoulliMeasure (p q : unitInterval) :
   have h12 : (1 : ℝ) - 1 / 2 = 1 / 2 := by ring
   rw [h12, bernoulliMeasure_true_eq_ofReal, bernoulliMeasure_true_eq_ofReal,
     bernoulliMeasure_false_eq_ofReal, bernoulliMeasure_false_eq_ofReal,
-    ofReal_rpow_half_mul_ofReal_rpow_half p.2.1 q.2.1,
-    ofReal_rpow_half_mul_ofReal_rpow_half (sub_nonneg.2 p.2.2) (sub_nonneg.2 q.2.2),
+    ofReal_rpow_half_mul_ofReal_rpow_half p.property.1 q.property.1,
+    ofReal_rpow_half_mul_ofReal_rpow_half (sub_nonneg.2 p.property.2) (sub_nonneg.2 q.property.2),
     ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)]
 
 /-- Real-valued Hellinger affinity between Bernoulli probability measures on `Bool`. -/
@@ -211,12 +214,12 @@ theorem toReal_ehellingerSq_bernoulliMeasure_eq_half_sum_sq (p q : unitInterval)
     (ehellingerSq (bernoulliMeasure true false p) (bernoulliMeasure true false q)).toReal =
       ((Real.sqrt (p : ℝ) - Real.sqrt (q : ℝ)) ^ 2 +
         (Real.sqrt (1 - (p : ℝ)) - Real.sqrt (1 - (q : ℝ))) ^ 2) / 2 := by
-  rw [toReal_ehellingerSq_bernoulliMeasure, Real.sqrt_mul p.2.1,
-    Real.sqrt_mul (sub_nonneg.2 p.2.2)]
-  have hp := Real.sq_sqrt p.2.1
-  have hq := Real.sq_sqrt q.2.1
-  have hp1 := Real.sq_sqrt (sub_nonneg.2 p.2.2)
-  have hq1 := Real.sq_sqrt (sub_nonneg.2 q.2.2)
+  rw [toReal_ehellingerSq_bernoulliMeasure, Real.sqrt_mul p.property.1,
+    Real.sqrt_mul (sub_nonneg.2 p.property.2)]
+  have hp := Real.sq_sqrt p.property.1
+  have hq := Real.sq_sqrt q.property.1
+  have hp1 := Real.sq_sqrt (sub_nonneg.2 p.property.2)
+  have hq1 := Real.sq_sqrt (sub_nonneg.2 q.property.2)
   nlinarith
 
 /-- Truncated quadratic lower-inversion function
@@ -296,7 +299,7 @@ theorem bernoulliHellingerLower_le {p q : unitInterval} {B : ℝ} (hB : 0 ≤ B)
       (bernoulliMeasure true false q)).toReal ≤ B) :
     bernoulliHellingerLower B (q : ℝ) ≤ (p : ℝ) := by
   rw [toReal_ehellingerSq_bernoulliMeasure_eq_half_sum_sq] at hle
-  exact bernoulli_hellinger_inversion p.2.1 hB hle
+  exact bernoulli_hellinger_inversion p.property.1 hB hle
 
 end BernoulliHellinger
 
@@ -309,19 +312,19 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 private lemma integrable_coe_unitInterval {φ : Ω → unitInterval} (hφ : Measurable φ)
     (P : Measure Ω) [IsFiniteMeasure P] :
     Integrable (fun ω ↦ (φ ω : ℝ)) P := by
-  refine Integrable.of_mem_Icc 0 1 (measurable_subtype_coe.comp hφ).aemeasurable ?_
-  exact Filter.Eventually.of_forall fun ω ↦ (φ ω).2
+  refine Integrable.of_mem_Icc 0 1 (measurable_subtypeVal.comp hφ).aemeasurable ?_
+  exact Filter.Eventually.of_forall fun ω ↦ (φ ω).property
 
 /-- For any measurable map $\varphi : \Omega \to [0, 1]$ and probability measure $P$ on $\Omega$,
 the expectation $\int \varphi(\omega) \, dP(\omega)$ lies in the unit interval $[0, 1]$. -/
 theorem integral_coe_unitInterval_mem (φ : Ω → unitInterval) (hφ : Measurable φ)
     (P : Measure Ω) [IsProbabilityMeasure P] :
     (∫ ω, (φ ω : ℝ) ∂P) ∈ unitInterval := by
-  refine ⟨integral_nonneg fun ω ↦ (φ ω).2.1, ?_⟩
+  refine ⟨integral_nonneg fun ω ↦ (φ ω).property.1, ?_⟩
   calc
     ∫ ω, (φ ω : ℝ) ∂P ≤ ∫ _, (1 : ℝ) ∂P :=
       integral_mono_ae (integrable_coe_unitInterval hφ P) (integrable_const 1)
-        (Filter.Eventually.of_forall fun ω ↦ (φ ω).2.2)
+        (Filter.Eventually.of_forall fun ω ↦ (φ ω).property.2)
     _ = 1 := by simp
 
 /-- The **randomized Bernoulli Markov kernel** associated with a measurable response function
@@ -338,11 +341,11 @@ noncomputable def bernoulliResponseKernel (φ : Ω → unitInterval) (hφ : Meas
       ext ω
       rw [bernoulliMeasure_def, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul,
         FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, ENNReal.smul_def, ENNReal.smul_def,
-        smul_eq_mul, smul_eq_mul, ENNReal.ofReal_eq_coe_nnreal (φ ω).2.1,
-        ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.2 (φ ω).2.2)]
+        smul_eq_mul, smul_eq_mul, ENNReal.ofReal_eq_coe_nnreal (φ ω).property.1,
+        ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.2 (φ ω).property.2)]
       rfl
     rw [hfun]
-    have hm : Measurable fun ω ↦ (φ ω : ℝ) := measurable_subtype_coe.comp hφ
+    have hm : Measurable fun ω ↦ (φ ω : ℝ) := measurable_subtypeVal.comp hφ
     exact ((ENNReal.measurable_ofReal.comp hm).mul_const _).add
       ((ENNReal.measurable_ofReal.comp (measurable_const.sub hm)).mul_const _)
 
@@ -375,11 +378,11 @@ theorem bernoulliResponseKernel_comp_measure (φ : Ω → unitInterval) (hφ : M
   · simp only [bernoulliResponseKernel_apply, bernoulliMeasure_false_eq_ofReal]
     have hint1 : Integrable (fun ω ↦ 1 - (φ ω : ℝ)) P := (integrable_const (1 : ℝ)).sub hint
     rw [← ofReal_integral_eq_lintegral_ofReal hint1
-      (Filter.Eventually.of_forall fun ω ↦ sub_nonneg.2 (φ ω).2.2),
+      (Filter.Eventually.of_forall fun ω ↦ sub_nonneg.2 (φ ω).property.2),
       integral_sub (integrable_const (1 : ℝ)) hint, integral_const, probReal_univ, one_smul]
   · simp only [bernoulliResponseKernel_apply, bernoulliMeasure_true_eq_ofReal]
     rw [← ofReal_integral_eq_lintegral_ofReal hint
-      (Filter.Eventually.of_forall fun ω ↦ (φ ω).2.1)]
+      (Filter.Eventually.of_forall fun ω ↦ (φ ω).property.1)]
 
 private lemma ehellingerSq_lt_top {X : Type*} [MeasurableSpace X]
     (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :

@@ -36,6 +36,12 @@ complex with Loday–Pirashvili Leibniz cohomology on `⋀[R]^2 G`:
   Algebra 63 (2015), 2212–2231.
 - Y. Sheng and J. Zhao, *Relative Rota–Baxter operators and symplectic structures on
   Lie-Yamaguti algebras*, Comm. Algebra 50 (2022), 4056–4073.
+
+## References
+
+* Jia Zhao, Senrong Xu, Yu Qiao, *Post Lie-Yamaguti algebras, relative Rota-Baxter operators of
+  nonzero weights, and their deformations*, arXiv:2304.06324 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -487,7 +493,7 @@ private lemma map_wedge_mkPair (φ : Hom LY₁ LY₂) (x y : G₁) :
         (LeftLeibnizWedge.linearEquiv LY₁).toLinearMap) (LeftLeibnizWedge.mkPair LY₁ x y) =
       LeftLeibnizWedge.mkPair LY₂ (φ x) (φ y) := by
   apply LeftLeibnizWedge.ext
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LeftLeibnizWedge.linearEquiv_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LeftLeibnizWedge.linearEquiv_apply,
     LeftLeibnizWedge.linearEquiv_symm_apply, LeftLeibnizWedge.mkPair_val, wedgePair_def,
     exteriorPower.map_apply_ιMulti, Hom.coe_toLinearMap]
   exact congrArg (exteriorPower.ιMulti R 2) (FinVec.map_eq (⇑φ) ![x, y]).symm
@@ -1234,12 +1240,13 @@ theorem coboundary_two_snd_wedgePair (rep : Representation LY V)
       (Cochain.oneEquiv R G V c)
     refine Prod.ext ?_ ?_
     · simp only [coboundary, LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.add_apply, LinearMap.fst_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.add_apply,
+            LinearMap.fst_apply,
         LinearMap.snd_apply, LinearEquiv.symm_apply_apply, Prod.fst_zero]
       exact (congrArg (LeftLeibnizWedge.multilinearEquiv LY 2 V)
         (rep.coboundary_couplingMap_add_couplingMap_coboundary 0 f₀)).trans (map_zero _)
     · simp only [coboundary, LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.snd_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.snd_apply,
         LinearEquiv.symm_apply_apply, Prod.snd_zero]
       exact (congrArg (LeftLeibnizWedge.multilinearEquiv LY 2 (G →ₗ[R] V))
         (rep.homBimodule.coboundary_coboundary_apply 0 f₀)).trans (map_zero _)
@@ -1247,13 +1254,14 @@ theorem coboundary_two_snd_wedgePair (rep : Representation LY V)
     apply (Cochain.succSuccEquiv R G V (n + 2)).injective; rw [map_zero]
     refine Prod.ext ?_ ?_
     · simp only [coboundary, LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.add_apply, LinearMap.fst_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.add_apply,
+            LinearMap.fst_apply,
         LinearMap.snd_apply, LinearEquiv.symm_apply_apply, Prod.fst_zero,
         map_add (rep.antiBimodule.coboundary (n + 2)), rep.antiBimodule.coboundary_coboundary_apply,
         zero_add]
       rw [rep.coboundary_couplingMap_add_couplingMap_coboundary (n + 1), map_zero]
     · simp only [coboundary, LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.snd_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.snd_apply,
         LinearEquiv.symm_apply_apply, Prod.snd_zero]
       rw [rep.homBimodule.coboundary_coboundary_apply (n + 1), map_zero]
 
@@ -1371,11 +1379,11 @@ theorem mkCohomology_surjective (rep : Representation LY V) (p : ℕ) :
     Function.Surjective (rep.mkCohomology p) := Submodule.mkQ_surjective _
 /-- A cocycle represents the zero cohomology class iff it lies in `rep.coboundaries p`. -/
 @[simp, grind =] theorem mkCohomology_eq_zero_iff (rep : Representation LY V) (p : ℕ)
-    (z : rep.cocycles p) : rep.mkCohomology p z = 0 ↔ z.1 ∈ rep.coboundaries p :=
+    (z : rep.cocycles p) : rep.mkCohomology p z = 0 ↔ z.val ∈ rep.coboundaries p :=
   Submodule.Quotient.mk_eq_zero _
 /-- Two cocycles represent the same cohomology class iff their difference is a coboundary. -/
 theorem mkCohomology_eq_iff (rep : Representation LY V) (p : ℕ) (z w : rep.cocycles p) :
-    rep.mkCohomology p z = rep.mkCohomology p w ↔ (z - w).1 ∈ rep.coboundaries p := by
+    rep.mkCohomology p z = rep.mkCohomology p w ↔ (z - w).val ∈ rep.coboundaries p := by
   rw [← sub_eq_zero, ← map_sub, mkCohomology_eq_zero_iff]
 /-- Since `B^1_{LieY}(G, V) = ⊥`, the first Lie-Yamaguti cohomology module is canonically
 isomorphic to `1`-cocycles `Z^1_{LieY}(G, V)`. -/

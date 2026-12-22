@@ -48,19 +48,19 @@ theorem ext {p q : HomotopyPullback f g} (h₁ : p.val.1 = q.val.1) (h₂ : p.va
   Subtype.ext (Prod.ext h₁ (Prod.ext h₂ h₃))
 variable (f g)
 /-- The first projection `HomotopyPullback f g → X`. -/
-def fst : C(HomotopyPullback f g, X) := ⟨fun p ↦ p.val.1, continuous_subtype_val.fst⟩
+def fst : C(HomotopyPullback f g, X) := ⟨fun p ↦ p.val.1, continuous_subtypeVal.fst⟩
 
 /-- Evaluation of `fst f g`. -/
 @[simp, grind =] theorem fst_apply (p : HomotopyPullback f g) : fst f g p = p.val.1 := rfl
 
 /-- The second projection `HomotopyPullback f g → Y`. -/
-def snd : C(HomotopyPullback f g, Y) := ⟨fun p ↦ p.val.2.1, continuous_subtype_val.snd.fst⟩
+def snd : C(HomotopyPullback f g, Y) := ⟨fun p ↦ p.val.2.1, continuous_subtypeVal.snd.fst⟩
 
 /-- Evaluation of `snd f g`. -/
 @[simp, grind =] theorem snd_apply (p : HomotopyPullback f g) : snd f g p = p.val.2.1 := rfl
 
 /-- The connecting-path projection `HomotopyPullback f g → C(I, Z)`. -/
-def path : C(HomotopyPullback f g, C(I, Z)) := ⟨fun p ↦ p.val.2.2, continuous_subtype_val.snd.snd⟩
+def path : C(HomotopyPullback f g, C(I, Z)) := ⟨fun p ↦ p.val.2.2, continuous_subtypeVal.snd.snd⟩
 
 /-- Evaluation of `path f g`. -/
 @[simp, grind =] theorem path_apply (p : HomotopyPullback f g) : path f g p = p.val.2.2 := rfl
@@ -87,9 +87,9 @@ def commHomotopy : (f.comp (fst f g)).Homotopy (g.comp (snd f g)) where
 /-- The strict pullback comparison `{p : X × Y // f p.1 = g p.2} → HomotopyPullback f g`. -/
 def fromPullback : C({p : X × Y // f p.1 = g p.2}, HomotopyPullback f g) :=
   ⟨fun p ↦ ⟨(p.val.1, p.val.2, ContinuousMap.const I (f p.val.1)), rfl, p.property⟩,
-    (continuous_subtype_val.fst.prodMk (continuous_subtype_val.snd.prodMk
+    (continuous_subtypeVal.fst.prodMk (continuous_subtypeVal.snd.prodMk
       (ContinuousMap.continuous_const'.comp
-        (f.continuous.comp continuous_subtype_val.fst)))).subtype_mk _⟩
+        (f.continuous.comp continuous_subtypeVal.fst)))).subtype_mk _⟩
 
 /-- Underlying triple of `fromPullback f g p`. -/
 @[simp, grind =] theorem fromPullback_val (p : {p : X × Y // f p.1 = g p.2}) :
@@ -109,11 +109,11 @@ def fromPullback : C({p : X × Y // f p.1 = g p.2}, HomotopyPullback f g) :=
 
 /-- Composition of `fst f g` with `fromPullback f g`. -/
 @[simp, grind =] theorem fst_comp_fromPullback :
-    (fst f g).comp (fromPullback f g) = ⟨fun p ↦ p.val.1, continuous_subtype_val.fst⟩ := rfl
+    (fst f g).comp (fromPullback f g) = ⟨fun p ↦ p.val.1, continuous_subtypeVal.fst⟩ := rfl
 
 /-- Composition of `snd f g` with `fromPullback f g`. -/
 @[simp, grind =] theorem snd_comp_fromPullback :
-    (snd f g).comp (fromPullback f g) = ⟨fun p ↦ p.val.2, continuous_subtype_val.snd⟩ := rfl
+    (snd f g).comp (fromPullback f g) = ⟨fun p ↦ p.val.2, continuous_subtypeVal.snd⟩ := rfl
 variable {f g}
 /-- **Universal 2-cone lift** `W → HomotopyPullback f g` from `(u, v, H)`. -/
 def lift (u : C(W, X)) (v : C(W, Y)) (H : (f.comp u).Homotopy (g.comp v)) :
@@ -212,12 +212,12 @@ def symmHomeomorph : HomotopyPullback f g ≃ₜ HomotopyPullback g f where
     (congrArg q.val.2.2 symm_one).trans q.property.1⟩
   left_inv p := ext rfl rfl (ContinuousMap.ext fun t ↦ congrArg p.val.2.2 (symm_symm t))
   right_inv q := ext rfl rfl (ContinuousMap.ext fun t ↦ congrArg q.val.2.2 (symm_symm t))
-  continuous_toFun := (continuous_subtype_val.snd.fst.prodMk (continuous_subtype_val.fst.prodMk
+  continuous_toFun := (continuous_subtypeVal.snd.fst.prodMk (continuous_subtypeVal.fst.prodMk
     ((ContinuousMap.continuous_precomp ⟨σ, continuous_symm⟩).comp
-      continuous_subtype_val.snd.snd))).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.snd.fst.prodMk (continuous_subtype_val.fst.prodMk
+      continuous_subtypeVal.snd.snd))).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.snd.fst.prodMk (continuous_subtypeVal.fst.prodMk
     ((ContinuousMap.continuous_precomp ⟨σ, continuous_symm⟩).comp
-      continuous_subtype_val.snd.snd))).subtype_mk _
+      continuous_subtypeVal.snd.snd))).subtype_mk _
 
 /-- Symmetry of `symmHomeomorph f g`. -/
 @[simp, grind =] theorem symmHomeomorph_symm : (symmHomeomorph f g).symm = symmHomeomorph g f := rfl
@@ -248,10 +248,10 @@ def homeomorphMappingPathSpace :
   left_inv p := ext rfl p.property.2 rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_subtype_val.fst.prodMk continuous_subtype_val.snd.snd).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.fst.prodMk
-    ((continuous_subtype_val.snd.eval continuous_const).prodMk
-      continuous_subtype_val.snd)).subtype_mk _
+    (continuous_subtypeVal.fst.prodMk continuous_subtypeVal.snd.snd).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.fst.prodMk
+    ((continuous_subtypeVal.snd.eval continuous_const).prodMk
+      continuous_subtypeVal.snd)).subtype_mk _
 
 /-- Underlying pair of `homeomorphMappingPathSpace f p`. -/
 @[simp, grind =] theorem homeomorphMappingPathSpace_val
@@ -271,9 +271,9 @@ def homeomorphMappingPathFiber (z₀ : Z) :
   left_inv _ := ext rfl (Subsingleton.elim _ _) rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_subtype_val.fst.prodMk continuous_subtype_val.snd.snd).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.fst.prodMk
-    (continuous_const.prodMk continuous_subtype_val.snd)).subtype_mk _
+    (continuous_subtypeVal.fst.prodMk continuous_subtypeVal.snd.snd).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.fst.prodMk
+    (continuous_const.prodMk continuous_subtypeVal.snd)).subtype_mk _
 
 /-- Underlying pair of `homeomorphMappingPathFiber f z₀ p`. -/
 @[simp, grind =] theorem homeomorphMappingPathFiber_val (z₀ : Z)
@@ -585,7 +585,7 @@ noncomputable section HomotopyInvarianceHelpers
 private def threeFoldReparam (t : I) : I := Set.projIcc (0 : ℝ) 1 zero_le_one (16 * (t : ℝ) - 5)
 
 private lemma continuous_threeFoldReparam : Continuous threeFoldReparam :=
-  continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)
+  continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)
 
 private lemma threeFoldReparam_zero : threeFoldReparam 0 = 0 :=
   Set.projIcc_of_le_left zero_le_one (by norm_num)
@@ -611,9 +611,9 @@ private def threeFoldReparamHomotopy :
 
 private def shrinkStage {W : Type w'} [TopologicalSpace W] {Z : Type w} [TopologicalSpace Z]
     {a₀ a₁ : C(W, Z)} (A : a₀.Homotopy a₁) (s : I) : a₀.Homotopy (A.curry (σ s)) where
-  toFun tx := A (⟨(σ s : ℝ) * (tx.1 : ℝ), unitInterval.mul_mem (σ s).2 tx.1.2⟩, tx.2)
+  toFun tx := A (⟨(σ s : ℝ) * (tx.1 : ℝ), unitInterval.mul_mem (σ s).property tx.1.property⟩, tx.2)
   continuous_toFun := A.continuous.comp
-    (((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).subtype_mk _).prodMk
+    (((continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).subtype_mk _).prodMk
       continuous_snd)
   map_zero_left w := by
     rw [← A.apply_zero w]; exact congrArg A (Prod.ext (Subtype.ext (by simp)) rfl)
@@ -624,11 +624,12 @@ private def shrinkProd {W : Type w'} [TopologicalSpace W] {Z : Type w} [Topologi
     (a₀.comp (ContinuousMap.snd (α := I))).Homotopy
       ⟨fun q : I × W ↦ A (σ q.1, q.2),
         A.continuous.comp ((continuous_symm.comp continuous_fst).prodMk continuous_snd)⟩ where
-  toFun q := A (⟨(σ q.2.1 : ℝ) * (q.1 : ℝ), unitInterval.mul_mem (σ q.2.1).2 q.1.2⟩, q.2.2)
+  toFun q := A (⟨(σ q.2.1 : ℝ) * (q.1 : ℝ), unitInterval.mul_mem (σ q.2.1).property q.1.property⟩,
+    q.2.2)
   continuous_toFun := A.continuous.comp
-    ((((continuous_subtype_val.comp (continuous_symm.comp
+    ((((continuous_subtypeVal.comp (continuous_symm.comp
       (continuous_fst.comp continuous_snd))).mul
-        (continuous_subtype_val.comp continuous_fst)).subtype_mk _).prodMk
+        (continuous_subtypeVal.comp continuous_fst)).subtype_mk _).prodMk
           (continuous_snd.comp continuous_snd))
   map_zero_left q := by
     change A _ = a₀ q.2; rw [← A.apply_zero q.2]
@@ -785,10 +786,10 @@ theorem congrMap_symm_comp_congrMap_homotopic (F : f₀.Homotopy f₁) (G : g₀
       change p.val.2.2 (K (0, t)) = p.val.2.2 (threeFoldReparam t); rw [K.apply_zero]; rfl)
     map_one_left := fun p ↦ ext rfl rfl (ContinuousMap.ext fun t ↦ by
       change p.val.2.2 (K (1, t)) = p.val.2.2 t; rw [K.apply_one]; rfl) }⟩
-  refine ((continuous_subtype_val.comp continuous_snd).fst.prodMk
-    (((continuous_subtype_val.comp continuous_snd).snd.fst).prodMk ?_)).subtype_mk _
+  refine ((continuous_subtypeVal.comp continuous_snd).fst.prodMk
+    (((continuous_subtypeVal.comp continuous_snd).snd.fst).prodMk ?_)).subtype_mk _
   apply ContinuousMap.continuous_of_continuous_uncurry
-  exact ((continuous_subtype_val.comp (continuous_snd.comp continuous_fst)).snd.snd).eval
+  exact ((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).snd.snd).eval
     (K.continuous.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
 
 /-- `congrMap F G` is a right homotopy inverse to `congrMap F.symm G.symm`. -/
@@ -981,7 +982,7 @@ noncomputable def pullbackHomotopyEquivOfRight {f : C(X, Z)} {g : C(Y, Z)}
         rw [hL (sq.1, fromPullback f g sq.2), path_fromPullback, ContinuousMap.const_apply]
       exact ContinuousMap.Homotopic.symm ⟨{
         toFun := fun sq ↦ ⟨(sq.2.val.1, L (sq.1, fromPullback f g sq.2)), hleft sq⟩
-        continuous_toFun := ((continuous_subtype_val.comp continuous_snd).fst.prodMk
+        continuous_toFun := ((continuous_subtypeVal.comp continuous_snd).fst.prodMk
           (L.continuous.comp (continuous_fst.prodMk
             ((fromPullback f g).continuous.comp continuous_snd)))).subtype_mk hleft
         map_zero_left := fun q ↦ Subtype.ext (Prod.ext rfl (hL0 (fromPullback f g q)))
@@ -991,18 +992,21 @@ noncomputable def pullbackHomotopyEquivOfRight {f : C(X, Z)} {g : C(Y, Z)}
       have hL := hlift.choose_spec.1
       have hL0 := hlift.choose_spec.2
       have hright : ∀ sp : I × HomotopyPullback f g,
-          path f g sp.2 ⟨(σ sp.1 : ℝ) * ((0 : I) : ℝ), unitInterval.mul_mem (σ sp.1).2 (0 : I).2⟩ =
+          path f g sp.2 ⟨(σ sp.1 : ℝ) * ((0 : I) : ℝ),
+            unitInterval.mul_mem (σ sp.1).property (0 : I).property⟩ =
             f (fst f g sp.2) ∧
-          path f g sp.2 ⟨(σ sp.1 : ℝ) * ((1 : I) : ℝ), unitInterval.mul_mem (σ sp.1).2 (1 : I).2⟩ =
+          path f g sp.2 ⟨(σ sp.1 : ℝ) * ((1 : I) : ℝ),
+            unitInterval.mul_mem (σ sp.1).property (1 : I).property⟩ =
             g (L sp) := fun sp ↦
         ⟨by rw [← path_apply_zero f g sp.2]; exact congrArg (path f g sp.2) (Subtype.ext (by simp)),
          by rw [hL sp]; exact congrArg (path f g sp.2) (Subtype.ext (by simp))⟩
       refine ContinuousMap.Homotopic.symm ⟨{
         toFun := fun sp ↦
           ⟨(fst f g sp.2, L sp,
-            ⟨fun t ↦ path f g sp.2 ⟨(σ sp.1 : ℝ) * (t : ℝ), unitInterval.mul_mem (σ sp.1).2 t.2⟩,
+            ⟨fun t ↦ path f g sp.2 ⟨(σ sp.1 : ℝ) * (t : ℝ),
+              unitInterval.mul_mem (σ sp.1).property t.property⟩,
               (path f g sp.2).continuous.comp
-                ((continuous_const.mul continuous_subtype_val).subtype_mk _)⟩),
+                ((continuous_const.mul continuous_subtypeVal).subtype_mk _)⟩),
             hright sp⟩
         continuous_toFun := ?_
         map_zero_left := fun p ↦ ext rfl (hL0 p)
@@ -1014,9 +1018,9 @@ noncomputable def pullbackHomotopyEquivOfRight {f : C(X, Z)} {g : C(Y, Z)}
         (L.continuous.prodMk ?_)).subtype_mk hright
       apply ContinuousMap.continuous_of_continuous_uncurry
       exact ((path f g).continuous.comp (continuous_snd.comp continuous_fst)).eval
-        ((((continuous_subtype_val.comp (continuous_symm.comp
+        ((((continuous_subtypeVal.comp (continuous_symm.comp
           (continuous_fst.comp continuous_fst))).mul
-            (continuous_subtype_val.comp continuous_snd)).subtype_mk _)) }
+            (continuous_subtypeVal.comp continuous_snd)).subtype_mk _)) }
 
 /-- Forward map of `pullbackHomotopyEquivOfRight hg` is `fromPullback f g`. -/
 @[simp, grind =] theorem pullbackHomotopyEquivOfRight_toFun {f : C(X, Z)} {g : C(Y, Z)}
@@ -1042,8 +1046,8 @@ def strictPullbackSymmHomeomorph (f : C(X, Z)) (g : C(Y, Z)) :
   invFun q := ⟨(q.val.2, q.val.1), q.property.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.snd.prodMk continuous_subtype_val.fst).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.snd.prodMk continuous_subtype_val.fst).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.snd.prodMk continuous_subtypeVal.fst).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.snd.prodMk continuous_subtypeVal.fst).subtype_mk _
 
 /-- Underlying pair of `strictPullbackSymmHomeomorph f g p`. -/
 @[simp, grind =] theorem strictPullbackSymmHomeomorph_val {f : C(X, Z)} {g : C(Y, Z)}
@@ -1095,7 +1099,7 @@ instance instIsEmptyStrictPullbackConstZeroOneReal :
 instance instNonemptyHomotopyPullbackConstZeroOneReal :
     Nonempty (HomotopyPullback (ContinuousMap.const Unit (0 : ℝ))
       (ContinuousMap.const Unit (1 : ℝ))) :=
-  ⟨⟨((), (), ⟨Subtype.val, continuous_subtype_val⟩), rfl, rfl⟩⟩
+  ⟨⟨((), (), ⟨Subtype.val, continuous_subtypeVal⟩), rfl, rfl⟩⟩
 
 /-- On `[Nontrivial] ℝ`, `HomotopyPullback (const Unit 0) (const Unit 1)` is contractible. -/
 instance instContractibleSpaceHomotopyPullbackConstZeroOneReal :
@@ -1103,7 +1107,7 @@ instance instContractibleSpaceHomotopyPullbackConstZeroOneReal :
       (ContinuousMap.const Unit (1 : ℝ))) := by
   let P := HomotopyPullback (ContinuousMap.const Unit (0 : ℝ))
     (ContinuousMap.const Unit (1 : ℝ))
-  let p₀ : P := ⟨((), (), ⟨Subtype.val, continuous_subtype_val⟩), rfl, rfl⟩
+  let p₀ : P := ⟨((), (), ⟨Subtype.val, continuous_subtypeVal⟩), rfl, rfl⟩
   refine (contractible_iff_id_nullhomotopic P).2 ⟨p₀, ⟨{
     toFun := fun sq ↦
       ⟨((), (), ⟨fun t ↦ (1 - (sq.1 : ℝ)) * sq.2.val.2.2 t + (sq.1 : ℝ) * (t : ℝ), by fun_prop⟩),
@@ -1113,11 +1117,11 @@ instance instContractibleSpaceHomotopyPullbackConstZeroOneReal :
       refine (continuous_const.prodMk (continuous_const.prodMk ?_)).subtype_mk _
       apply ContinuousMap.continuous_of_continuous_uncurry
       exact (((continuous_const.sub
-        (continuous_subtype_val.comp (continuous_fst.comp continuous_fst))).mul
-          (((continuous_subtype_val.comp (continuous_snd.comp continuous_fst)).snd.snd).eval
+        (continuous_subtypeVal.comp (continuous_fst.comp continuous_fst))).mul
+          (((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).snd.snd).eval
             continuous_snd)).add
-              ((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).mul
-                (continuous_subtype_val.comp continuous_snd)))
+              ((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).mul
+                (continuous_subtypeVal.comp continuous_snd)))
     map_zero_left := fun _ ↦
       ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
         (ContinuousMap.ext fun _ ↦ by dsimp; ring)
@@ -1132,7 +1136,7 @@ theorem not_isWeakHomotopyEquivalence_fromPullback_const_zero_one_real :
         (ContinuousMap.const Unit (1 : ℝ))).IsWeakHomotopyEquivalence := by
   intro h
   obtain ⟨q, -⟩ := h.exists_joined
-    (⟨((), (), ⟨Subtype.val, continuous_subtype_val⟩), rfl, rfl⟩ :
+    (⟨((), (), ⟨Subtype.val, continuous_subtypeVal⟩), rfl, rfl⟩ :
       HomotopyPullback (ContinuousMap.const Unit (0 : ℝ)) (ContinuousMap.const Unit (1 : ℝ)))
   exact isEmptyElim q
 end RealWitness

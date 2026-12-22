@@ -30,6 +30,11 @@ ellipsoid, then $K$ itself is an ellipsoid.
   `Convex.isEllipsoid_closedBall_three_of_sections`,
   `Convex.not_forall_twoDim_affine_section_isEllipsoid_symmUnitCube_three`,
   `Convex.not_isEllipsoid_symmUnitCube_three`.
+
+## References
+
+* Mark Agranovsky, *Domains with radical-polynomial X-ray transform*, arXiv:2102.12275 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ theorem IsConvexBody.twoDimAffineSection {E : Type*} [NormedAddCommGroup E] [Nor
     [FiniteDimensional ℝ E] {K : Set E} (hK : IsConvexBody K) {p : E} (hp : p ∈ interior K)
     (W : Submodule ℝ E) : IsConvexBody (Convex.twoDimAffineSection K p W) := by
   let f : W → E := fun w ↦ p + (w : E)
-  have hf_cont : Continuous f := continuous_const.add continuous_subtype_val
+  have hf_cont : Continuous f := continuous_const.add continuous_subtypeVal
   have hpre : Convex.twoDimAffineSection K p W = f ⁻¹' K := rfl
   refine ⟨?_, ?_, ?_⟩
   · intro w₁ hw₁ w₂ hw₂ a b ha hb hab
@@ -140,7 +145,7 @@ theorem IsConvexBody.frontier_twoDimAffineSection {E : Type*} [NormedAddCommGrou
       exact hK.convex.combo_interior_self_mem_interior hp hq ha hb hab
     · intro hpw
       let f : W → E := fun u ↦ p + (u : E)
-      have hf_cont : Continuous f := continuous_const.add continuous_subtype_val
+      have hf_cont : Continuous f := continuous_const.add continuous_subtypeVal
       refine mem_interior.mpr ⟨f ⁻¹' interior K, fun _ hu ↦ ?_,
         isOpen_interior.preimage hf_cont, hpw⟩
       change _ ∈ Convex.twoDimAffineSection K p W
@@ -301,7 +306,7 @@ private theorem isOpen_chordDom {E : Type*} [NormedAddCommGroup E] [InnerProduct
     simp [chordDom]
   rw [heq]
   exact isOpen_iUnion fun t ↦
-    isOpen_interior.preimage (continuous_subtype_val.add continuous_const)
+    isOpen_interior.preimage (continuous_subtypeVal.add continuous_const)
 
 private theorem convex_chordDom {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {K : Set E} (hK : Convex ℝ K) (u : E) : Convex ℝ (chordDom K u) := by
@@ -474,7 +479,7 @@ private theorem chordMid_affine_on_chordDom {E : Type*} [NormedAddCommGroup E]
   have hv_ne : v ≠ 0 := sub_ne_zero.mpr (Ne.symm hy_eq)
   have hv_val : (v : E) ≠ 0 := fun h ↦ hv_ne (Subtype.ext h)
   have huv_orth : ⟪u, (v : E)⟫_ℝ = 0 :=
-    (Submodule.mem_orthogonal_singleton_iff_inner_right).mp v.2
+    (Submodule.mem_orthogonal_singleton_iff_inner_right).mp v.property
   let t₀ : ℝ := chordMid K u y₁
   let p : E := (y₁ : E) + t₀ • u
   have hp_int : p ∈ interior K := mid_mem_interior_of_mem_chordDom hK hu hy₁
@@ -486,7 +491,7 @@ private theorem chordMid_affine_on_chordDom {E : Type*} [NormedAddCommGroup E]
       have hc' : c 0 • u + c 1 • (v : E) = 0 := by
         simpa [f, Fin.sum_univ_two] using hc
       have huv_orth' : ⟪(v : E), u⟫_ℝ = 0 :=
-        (Submodule.mem_orthogonal_singleton_iff_inner_left).mp v.2
+        (Submodule.mem_orthogonal_singleton_iff_inner_left).mp v.property
       have h0 : c 0 * ⟪u, u⟫_ℝ = 0 := by
         have h := congrArg (fun z ↦ ⟪z, u⟫_ℝ) hc'
         rw [inner_add_left, inner_smul_left, inner_smul_left, inner_zero_left,
@@ -537,7 +542,7 @@ private theorem chordMid_affine_on_chordDom {E : Type*} [NormedAddCommGroup E]
   let v_W : W := ⟨(v : E), hv_W_mem⟩
   have hu_W_ne : u_W ≠ 0 := fun h ↦ hu (congrArg Subtype.val h)
   obtain ⟨β, α, hβα⟩ : ∃ β α : ℝ, β • u_W + α • v_W = c_W := by
-    obtain ⟨β, α, h⟩ := Submodule.mem_span_pair.mp c_W.2
+    obtain ⟨β, α, h⟩ := Submodule.mem_span_pair.mp c_W.property
     exact ⟨β, α, Subtype.ext h⟩
   let A : ℝ := ⟪u_W, P u_W⟫_ℝ
   let B : ℝ := ⟪u_W, P v_W⟫_ℝ
@@ -795,7 +800,7 @@ private theorem exists_oblique_reflection_preserving_body {E : Type*} [NormedAdd
     apply Subtype.ext
     rw [hprojPerp_apply]
     have hyu : ⟪(y : E), u⟫_ℝ = 0 :=
-      (Submodule.mem_orthogonal_singleton_iff_inner_left).mp y.2
+      (Submodule.mem_orthogonal_singleton_iff_inner_left).mp y.property
     have hinner : ⟪(y : E) + t • u, u⟫_ℝ = t * ‖u‖ ^ 2 := by
       rw [inner_add_left, hyu, zero_add, inner_smul_left, RCLike.conj_to_real,
         real_inner_self_eq_norm_sq]
@@ -815,7 +820,7 @@ private theorem exists_oblique_reflection_preserving_body {E : Type*} [NormedAdd
   have htFun_add (y : Uᗮ) (t : ℝ) : tFun ((y : E) + t • u) = t := by
     change ⟪(y : E) + t • u, u⟫_ℝ / ‖u‖ ^ 2 = t
     have hyu : ⟪(y : E), u⟫_ℝ = 0 :=
-      (Submodule.mem_orthogonal_singleton_iff_inner_left).mp y.2
+      (Submodule.mem_orthogonal_singleton_iff_inner_left).mp y.property
     have hu_sq : ‖u‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hu)
     rw [inner_add_left, hyu, zero_add, inner_smul_left, RCLike.conj_to_real,
       real_inner_self_eq_norm_sq, mul_div_cancel_right₀ t hu_sq]
@@ -1295,7 +1300,8 @@ theorem isEllipsoid_of_forall_twoDim_affineSubspace_inter {E : Type*} [NormedAdd
   have hH_ell : IsEllipsoid {v : H.direction | p +ᵥ (v : E) ∈ K} :=
     hsec H hH_dim p hp_H hp
   have transfer : ∀ {W₁ W₂ : Submodule ℝ E} (h : W₁ = W₂) {S₁ : Set W₁} {S₂ : Set W₂},
-      (∀ x : W₁, x ∈ S₁ ↔ (⟨x.1, h ▸ x.2⟩ : W₂) ∈ S₂) → IsEllipsoid S₁ → IsEllipsoid S₂ := by
+      (∀ x : W₁, x ∈ S₁ ↔
+          (⟨x.val, h ▸ x.property⟩ : W₂) ∈ S₂) → IsEllipsoid S₁ → IsEllipsoid S₂ := by
     intro W₁ W₂ h S₁ S₂ hiff hS₁
     subst h
     have heq : S₁ = S₂ := Set.ext hiff
@@ -1341,14 +1347,14 @@ theorem not_forall_twoDim_affine_section_isEllipsoid_symmUnitCube_three :
   let Φ : EuclideanSpace ℝ (Fin 2) ≃ₗ[ℝ] W :=
     { toFun := fun x ↦ ⟨WithLp.toLp 2 ![x 0, x 1, 0], by
         simp [W, LinearMap.mem_ker, EuclideanSpace.projₗ]⟩
-      invFun := fun w ↦ WithLp.toLp 2 ![w.1 0, w.1 1]
+      invFun := fun w ↦ WithLp.toLp 2 ![w.val 0, w.val 1]
       left_inv := fun x ↦ by
         ext i
         fin_cases i <;> rfl
       right_inv := fun w ↦ by
         apply Subtype.ext
         ext i
-        have hw2 : w.1 2 = 0 := LinearMap.mem_ker.mp w.2
+        have hw2 : w.val 2 = 0 := LinearMap.mem_ker.mp w.property
         fin_cases i
         · rfl
         · rfl

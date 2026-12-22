@@ -29,8 +29,8 @@ any finite-dimensional real inner product space).
 
 ## Main declarations
 
-* `Dynamics.SubspaceC1Diffeomorph`: bundled subspace $C^1$-diffeomorphisms (`refl`, `symm`,
-  `trans`, `ofContDiffOn`).
+* `Dynamics.SubspaceC1Diffeomorph`: `abbrev` specializing `Dynamics.SubspaceCkDiffeomorph 1`,
+  with compatibility operations (`refl`, `symm`, `trans`, `ofContDiffOn`).
 * `Dynamics.isCkSubmanifold_one_univ_iff_subspaceC1Diffeomorph`: local chart characterization of
   $1$-dimensional $C^1$-submanifolds.
 * `Dynamics.CircleC1Diffeomorph`: $1$-periodic $C^1$ immersion lifts descending to homeomorphisms
@@ -63,98 +63,56 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- A subspace $C^1$-diffeomorphism between subsets $A \subseteq E$ and $B \subseteq F$ of real
-normed vector spaces: a homeomorphism $A \simeqₜ B$ admitting local ambient $C^1$ extensions in
-both directions. -/
-@[ext]
-structure SubspaceC1Diffeomorph (A : Set E) (B : Set F) where
-  /-- The underlying homeomorphism between the subspace topologies on $A$ and $B$. -/
-  toHomeomorph : A ≃ₜ B
-  /-- Local ambient $C^1$ extension in the forward direction around every point of $A$. -/
-  fwd_ext : ∀ x ∈ A, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧
-    ∃ f : E → F, ContDiffOn ℝ 1 f U ∧
-      ∀ y (hy : y ∈ A), y ∈ U → f y = (toHomeomorph ⟨y, hy⟩ : F)
-  /-- Local ambient $C^1$ extension in the inverse direction around every point of $B$. -/
-  inv_ext : ∀ y ∈ B, ∃ V : Set F, IsOpen V ∧ y ∈ V ∧
-    ∃ g : F → E, ContDiffOn ℝ 1 g V ∧
-      ∀ z (hz : z ∈ B), z ∈ V → g z = (toHomeomorph.symm ⟨z, hz⟩ : E)
+normed vector spaces, defined as `Dynamics.SubspaceCkDiffeomorph 1 A B`. -/
+abbrev SubspaceC1Diffeomorph (A : Set E) (B : Set F) := SubspaceCkDiffeomorph 1 A B
 
 namespace SubspaceC1Diffeomorph
 
-instance {A : Set E} {B : Set F} : CoeFun (SubspaceC1Diffeomorph A B) (fun _ ↦ A → B) :=
-  ⟨fun e ↦ e.toHomeomorph⟩
-
 /-- The identity subspace $C^1$-diffeomorphism on $A \subseteq E$. -/
-def refl (A : Set E) : SubspaceC1Diffeomorph A A where
-  toHomeomorph := Homeomorph.refl A
-  fwd_ext x _ := ⟨univ, isOpen_univ, mem_univ x, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
-  inv_ext y _ := ⟨univ, isOpen_univ, mem_univ y, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
+abbrev refl (A : Set E) : SubspaceC1Diffeomorph A A := SubspaceCkDiffeomorph.refl 1 A
 
 /-- The inverse of a subspace $C^1$-diffeomorphism. -/
-def symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) : SubspaceC1Diffeomorph B A where
-  toHomeomorph := e.toHomeomorph.symm
-  fwd_ext := e.inv_ext
-  inv_ext := e.fwd_ext
-
-private lemma compose_ext {A : Set E} {B : Set F} {C : Set G} (h₁ : A → B) (h₂ : B → C)
-    (hext₁ : ∀ x ∈ A, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧
-      ∃ f : E → F, ContDiffOn ℝ 1 f U ∧ ∀ y (hy : y ∈ A), y ∈ U → f y = (h₁ ⟨y, hy⟩ : F))
-    (hext₂ : ∀ y ∈ B, ∃ V : Set F, IsOpen V ∧ y ∈ V ∧
-      ∃ g : F → G, ContDiffOn ℝ 1 g V ∧ ∀ z (hz : z ∈ B), z ∈ V → g z = (h₂ ⟨z, hz⟩ : G)) :
-    ∀ x ∈ A, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧
-      ∃ f : E → G, ContDiffOn ℝ 1 f U ∧
-        ∀ y (hy : y ∈ A), y ∈ U → f y = (h₂ (h₁ ⟨y, hy⟩) : G) := by
-  intro x hx
-  obtain ⟨U₁, hU₁, hxU₁, f₁, hf₁, ha₁⟩ := hext₁ x hx
-  obtain ⟨U₂, hU₂, hbU₂, f₂, hf₂, ha₂⟩ := hext₂ (h₁ ⟨x, hx⟩).1 (h₁ ⟨x, hx⟩).2
-  refine ⟨U₁ ∩ f₁ ⁻¹' U₂, hf₁.continuousOn.isOpen_inter_preimage hU₁ hU₂,
-    ⟨hxU₁, by simpa [mem_preimage, ha₁ x hx hxU₁] using hbU₂⟩, f₂ ∘ f₁,
-    hf₂.comp (hf₁.mono inter_subset_left) fun _ hz ↦ hz.2, fun y hy hyU ↦ ?_⟩
-  have hyb : f₁ y = (h₁ ⟨y, hy⟩ : F) := ha₁ y hy hyU.1
-  change f₂ (f₁ y) = (h₂ (h₁ ⟨y, hy⟩) : G)
-  rw [hyb]
-  exact ha₂ (h₁ ⟨y, hy⟩).1 (h₁ ⟨y, hy⟩).2 (by simpa [mem_preimage, hyb] using hyU.2)
+abbrev symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
+    SubspaceC1Diffeomorph B A :=
+  SubspaceCkDiffeomorph.symm e
 
 /-- Composition of two subspace $C^1$-diffeomorphisms. -/
-def trans {A : Set E} {B : Set F} {C : Set G}
+abbrev trans {A : Set E} {B : Set F} {C : Set G}
     (e₁ : SubspaceC1Diffeomorph A B) (e₂ : SubspaceC1Diffeomorph B C) :
-    SubspaceC1Diffeomorph A C where
-  toHomeomorph := e₁.toHomeomorph.trans e₂.toHomeomorph
-  fwd_ext := compose_ext e₁.toHomeomorph e₂.toHomeomorph e₁.fwd_ext e₂.fwd_ext
-  inv_ext := compose_ext e₂.toHomeomorph.symm e₁.toHomeomorph.symm e₂.inv_ext e₁.inv_ext
+    SubspaceC1Diffeomorph A C :=
+  SubspaceCkDiffeomorph.trans e₁ e₂
 
 /-- Constructor for a subspace $C^1$-diffeomorphism from globally defined $C^1$ maps on open
 neighborhoods `U ⊇ A` and `V ⊇ B`. -/
-def ofContDiffOn {A : Set E} {B : Set F} (e : A ≃ₜ B)
+abbrev ofContDiffOn {A : Set E} {B : Set F} (e : A ≃ₜ B)
     {U : Set E} {V : Set F} (hU : IsOpen U) (hAU : A ⊆ U) (hV : IsOpen V) (hBV : B ⊆ V)
     {f : E → F} {g : F → E} (hf : ContDiffOn ℝ 1 f U) (hg : ContDiffOn ℝ 1 g V)
     (hfe : ∀ y (hy : y ∈ A), f y = (e ⟨y, hy⟩ : F))
     (hge : ∀ z (hz : z ∈ B), g z = (e.symm ⟨z, hz⟩ : E)) :
-    SubspaceC1Diffeomorph A B where
-  toHomeomorph := e
-  fwd_ext _ hx := ⟨U, hU, hAU hx, f, hf, fun y hy _ ↦ hfe y hy⟩
-  inv_ext _ hy := ⟨V, hV, hBV hy, g, hg, fun z hz _ ↦ hge z hz⟩
+    SubspaceC1Diffeomorph A B :=
+  SubspaceCkDiffeomorph.ofContDiffOn e hU hAU hV hBV hf hg hfe hge
 
-@[simp] lemma toHomeomorph_refl (A : Set E) :
-    (refl A).toHomeomorph = Homeomorph.refl A := by rfl
+lemma toHomeomorph_refl (A : Set E) :
+    (refl A).toHomeomorph = Homeomorph.refl A := rfl
 
-@[simp] lemma toHomeomorph_symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
-    e.symm.toHomeomorph = e.toHomeomorph.symm := by rfl
+lemma toHomeomorph_symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
+    e.symm.toHomeomorph = e.toHomeomorph.symm := rfl
 
-@[simp] lemma toHomeomorph_trans {A : Set E} {B : Set F} {C : Set G}
+lemma toHomeomorph_trans {A : Set E} {B : Set F} {C : Set G}
     (e₁ : SubspaceC1Diffeomorph A B) (e₂ : SubspaceC1Diffeomorph B C) :
-    (e₁.trans e₂).toHomeomorph = e₁.toHomeomorph.trans e₂.toHomeomorph := by rfl
+    (e₁.trans e₂).toHomeomorph = e₁.toHomeomorph.trans e₂.toHomeomorph := rfl
 
-lemma refl_apply {A : Set E} (x : A) : refl A x = x := by rfl
+lemma refl_apply {A : Set E} (x : A) : refl A x = x := rfl
 
 lemma symm_apply {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) (y : B) :
-    e.symm y = e.toHomeomorph.symm y := by rfl
+    e.symm y = e.toHomeomorph.symm y := rfl
 
 lemma trans_apply {A : Set E} {B : Set F} {C : Set G}
     (e₁ : SubspaceC1Diffeomorph A B) (e₂ : SubspaceC1Diffeomorph B C) (x : A) :
-    (e₁.trans e₂) x = e₂ (e₁ x) := by rfl
+    (e₁.trans e₂) x = e₂ (e₁ x) := rfl
 
-@[simp] lemma symm_symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
-    e.symm.symm = e := by rfl
+lemma symm_symm {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
+    e.symm.symm = e := rfl
 
 lemma symm_apply_apply {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) (x : A) :
     e.symm (e x) = x := e.toHomeomorph.symm_apply_apply x
@@ -186,20 +144,20 @@ theorem isCkSubmanifold_one_univ_iff_subspaceC1Diffeomorph (M : Set E) :
     obtain ⟨c⟩ := hcharts p hp
     let U : Set ℝ := eqv.symm ⁻¹' c.U
     have hU : IsOpen U := c.isOpen_U.preimage eqv.symm.continuous
-    have hmem_psi : ∀ y : ↥(M ∩ c.W), eqv (c.ψ y.1) ∈ U := fun y ↦ by
-      have hy : y.1 ∈ c.φ '' c.U := by rw [c.image_φ]; exact y.2
+    have hmem_psi : ∀ y : ↥(M ∩ c.W), eqv (c.ψ y.val) ∈ U := fun y ↦ by
+      have hy : y.val ∈ c.φ '' c.U := by rw [c.image_φ]; exact y.property
       obtain ⟨u, hu, hφu⟩ := hy
       rw [← hφu]; simpa [U, c.left_inv u hu] using hu
     let h : ↥(M ∩ c.W) ≃ₜ ↥U :=
-      { toFun := fun y ↦ ⟨eqv (c.ψ y.1), hmem_psi y⟩
-        invFun := fun t ↦ ⟨c.φ (eqv.symm t.1), c.image_φ ▸ ⟨eqv.symm t.1, t.2, rfl⟩⟩
-        left_inv := fun y ↦ Subtype.ext <| by simpa using c.right_inv y.1 y.2
-        right_inv := fun t ↦ Subtype.ext <| by simpa using congr_arg eqv (c.left_inv _ t.2)
+      { toFun := fun y ↦ ⟨eqv (c.ψ y.val), hmem_psi y⟩
+        invFun := fun t ↦ ⟨c.φ (eqv.symm t.val), c.image_φ ▸ ⟨eqv.symm t.val, t.property, rfl⟩⟩
+        left_inv := fun y ↦ Subtype.ext <| by simpa using c.right_inv y.val y.property
+        right_inv := fun t ↦ Subtype.ext <| by simpa using congr_arg eqv (c.left_inv _ t.property)
         continuous_toFun := (eqv.continuous.comp
-          (c.contDiffOn_ψ.continuousOn.comp_continuous continuous_subtype_val
-            fun y ↦ y.2.2)).subtype_mk _
+          (c.contDiffOn_ψ.continuousOn.comp_continuous continuous_subtypeVal
+            fun y ↦ y.property.2)).subtype_mk _
         continuous_invFun := (c.contDiffOn_φ.continuousOn.comp_continuous
-          (eqv.symm.continuous.comp continuous_subtype_val) fun t ↦ t.2).subtype_mk _ }
+          (eqv.symm.continuous.comp continuous_subtypeVal) fun t ↦ t.property).subtype_mk _ }
     refine ⟨c.W, U, c.isOpen_W, c.center_mem_W, hU, ⟨SubspaceC1Diffeomorph.ofContDiffOn h
       c.isOpen_W inter_subset_right hU Subset.rfl (eqv.contDiff.comp_contDiffOn c.contDiffOn_ψ)
       (c.contDiffOn_φ.comp eqv.symm.contDiff.contDiffOn fun _ ht ↦ ht)
@@ -208,7 +166,7 @@ theorem isCkSubmanifold_one_univ_iff_subspaceC1Diffeomorph (M : Set E) :
     refine ⟨le_rfl, subset_univ _, fun p hp ↦ ?_⟩
     obtain ⟨W, U, hW, hpW, hU, ⟨e⟩⟩ := hloc p hp
     let t₀ : ℝ := (e.toHomeomorph ⟨p, hp, hpW⟩ : ℝ)
-    have ht₀U : t₀ ∈ U := (e.toHomeomorph ⟨p, hp, hpW⟩).2
+    have ht₀U : t₀ ∈ U := (e.toHomeomorph ⟨p, hp, hpW⟩).property
     obtain ⟨W₁, hW₁, hpW₁, f, hf, hfe⟩ := e.fwd_ext p ⟨hp, hpW⟩
     obtain ⟨U₁, hU₁, ht₀U₁, g, hg, hge⟩ := e.inv_ext t₀ ht₀U
     have hgt₀ : g t₀ = p := (hge t₀ ht₀U ht₀U₁).trans <| by simp [t₀]
@@ -217,7 +175,7 @@ theorem isCkSubmanifold_one_univ_iff_subspaceC1Diffeomorph (M : Set E) :
       (hg.continuousOn.mono inter_subset_right).isOpen_inter_preimage (hU.inter hU₁) (hW.inter hW₁)
     have ht₀U₂ : t₀ ∈ U₂ := ⟨⟨ht₀U, ht₀U₁⟩, by simpa [mem_preimage, hgt₀] using ⟨hpW, hpW₁⟩⟩
     obtain ⟨W₀, hW₀, hW₀_eq⟩ := isOpen_induced_iff.mp
-      ((hU₂.preimage continuous_subtype_val).preimage e.toHomeomorph.continuous)
+      ((hU₂.preimage continuous_subtypeVal).preimage e.toHomeomorph.continuous)
     let W' : Set E := W ∩ W₁ ∩ W₀
     have hpW₀ : p ∈ W₀ := by
       have : (⟨p, hp, hpW⟩ : ↥(M ∩ W)) ∈ Subtype.val ⁻¹' W₀ := by rw [hW₀_eq]; exact ht₀U₂
@@ -235,7 +193,7 @@ theorem isCkSubmanifold_one_univ_iff_subspaceC1Diffeomorph (M : Set E) :
     have hfg : ∀ t ∈ U₂, g t ∈ M ∩ W' ∧ f (g t) = t := by
       intro t ht
       have hgt_eq : g t = (e.toHomeomorph.symm ⟨t, ht.1.1⟩ : E) := hge t ht.1.1 ht.1.2
-      have hgt_mem : g t ∈ M ∩ W := hgt_eq ▸ (e.toHomeomorph.symm ⟨t, ht.1.1⟩).2
+      have hgt_mem : g t ∈ M ∩ W := hgt_eq ▸ (e.toHomeomorph.symm ⟨t, ht.1.1⟩).property
       have hsub : (⟨g t, hgt_mem⟩ : ↥(M ∩ W)) = e.toHomeomorph.symm ⟨t, ht.1.1⟩ :=
         Subtype.ext hgt_eq
       have hgt_W₀ : g t ∈ W₀ := by
@@ -369,8 +327,9 @@ theorem nonempty {M : Set E} (d : CircleC1Diffeomorph M) : M.Nonempty := ⟨d.li
 /-- Every subset admitting a `CircleC1Diffeomorph` is compact. -/
 theorem isCompact {M : Set E} (d : CircleC1Diffeomorph M) : IsCompact M := by
   have himg : Set.range (fun z : UnitAddCircle ↦ (d.toHomeomorph z : E)) = M := Set.ext fun y ↦
-    ⟨fun ⟨z, hz⟩ ↦ hz ▸ (d.toHomeomorph z).2, fun hy ↦ ⟨d.toHomeomorph.symm ⟨y, hy⟩, by simp⟩⟩
-  rw [← himg]; exact isCompact_range (continuous_subtype_val.comp d.toHomeomorph.continuous)
+    ⟨fun ⟨z, hz⟩ ↦ hz ▸ (d.toHomeomorph z).property, fun hy ↦ ⟨d.toHomeomorph.symm ⟨y, hy⟩, by
+        simp⟩⟩
+  rw [← himg]; exact isCompact_range (continuous_subtypeVal.comp d.toHomeomorph.continuous)
 
 /-- Every subset admitting a `CircleC1Diffeomorph` is connected. -/
 theorem isConnected {M : Set E} (d : CircleC1Diffeomorph M) : IsConnected M := by
@@ -467,7 +426,7 @@ private lemma exists_localRetraction {M : Set E} (d : CircleC1Diffeomorph M) (t�
   have ht₀I : t₀ ∈ I := ⟨⟨ht₀I₀, by constructor <;> linarith⟩, hW₀_mem⟩
   obtain ⟨W₁, hW₁_open, hW₁_eq⟩ := isOpen_induced_iff.mp <|
     d.toHomeomorph.isOpenMap _ (QuotientAddGroup.isOpenMap_coe _ hI_open)
-  have hmem_W₁ : ∀ y : M, y.1 ∈ W₁ ↔ ∃ t ∈ I, d.lift t = y.1 := fun y ↦ by
+  have hmem_W₁ : ∀ y : M, y.val ∈ W₁ ↔ ∃ t ∈ I, d.lift t = y.val := fun y ↦ by
     change y ∈ Subtype.val ⁻¹' W₁ ↔ _; rw [hW₁_eq]
     exact ⟨fun ⟨_, ⟨t, htI, rfl⟩, hy⟩ ↦ ⟨t, htI, by rw [← d.toHomeomorph_coe t, hy]⟩,
       fun ⟨t, htI, hty⟩ ↦ ⟨(t : UnitAddCircle), ⟨t, htI, rfl⟩,
@@ -739,7 +698,7 @@ private lemma exists_unitSpeedChart {M : Set E} {p : E}
     (by have := hs_strict (show -δ₀ < 0 by linarith); linarith [hs0])
     (by simpa [hs0] using hs_strict hδ₀)
   let fIcc : ↥(Icc (-δ₀) δ₀) → ↥(Icc (s (-δ₀)) (s δ₀)) :=
-    fun x ↦ ⟨s x.1, hs_strict.monotone x.2.1, hs_strict.monotone x.2.2⟩
+    fun x ↦ ⟨s x.val, hs_strict.monotone x.property.1, hs_strict.monotone x.property.2⟩
   have hfIcc_bij : Function.Bijective fIcc :=
     ⟨fun _ _ h ↦ Subtype.ext (hs_strict.injective (congr_arg Subtype.val h)),
      fun ⟨y, hy⟩ ↦ let ⟨t, ht, hst⟩ :=
@@ -747,16 +706,16 @@ private lemma exists_unitSpeedChart {M : Set E} {p : E}
        ⟨⟨t, ht⟩, Subtype.ext hst⟩⟩
   let eIcc : ↥(Icc (-δ₀) δ₀) ≃ₜ ↥(Icc (s (-δ₀)) (s δ₀)) :=
     (show Continuous (Equiv.ofBijective fIcc hfIcc_bij) from
-      (hs_cd.continuous.comp continuous_subtype_val).subtype_mk _).homeoOfEquivCompactToT2
+      (hs_cd.continuous.comp continuous_subtypeVal).subtype_mk _).homeoOfEquivCompactToT2
   let clampS : ℝ → ↥(Icc (s (-δ₀)) (s δ₀)) := fun u ↦
     ⟨max (s (-δ₀)) (min (s δ₀) u), le_max_left _ _, max_le hs_le (min_le_left _ _)⟩
   let τ : ℝ → ℝ := fun u ↦ (eIcc.symm (clampS u) : ℝ)
-  have hτ_cont : Continuous τ := continuous_subtype_val.comp <| eIcc.symm.continuous.comp <|
+  have hτ_cont : Continuous τ := continuous_subtypeVal.comp <| eIcc.symm.continuous.comp <|
     (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
   have hK_sub : Ioo (-ε) ε ⊆ Ioo (s (-δ₀)) (s δ₀) := fun _ hu ↦
     ⟨lt_of_le_of_lt (by have := min_le_left (-s (-δ₀)) (s δ₀); linarith) hu.1,
       lt_of_lt_of_le hu.2 (min_le_right _ _)⟩
-  have heIcc_apply : ∀ x, (eIcc x : ℝ) = s x.1 := fun _ ↦ rfl
+  have heIcc_apply : ∀ x, (eIcc x : ℝ) = s x.val := fun _ ↦ rfl
   have hτ_s : ∀ t ∈ Icc (-δ₀) δ₀, τ (s t) = t := fun t ht ↦ by
     have hmem : s t ∈ Icc (s (-δ₀)) (s δ₀) := ⟨hs_strict.monotone ht.1, hs_strict.monotone ht.2⟩
     have hc : clampS (s t) = eIcc ⟨t, ht⟩ := Subtype.ext <| by
@@ -769,7 +728,7 @@ private lemma exists_unitSpeedChart {M : Set E} {p : E}
     rw [heIcc_apply] at h; simpa only [τ, hc] using h
   have hτ_mem : ∀ u ∈ Ioo (s (-δ₀)) (s δ₀), τ u ∈ Ioo (-δ₀) δ₀ := fun u hu ↦ by
     have hu' := Ioo_subset_Icc_self hu
-    have hmem : τ u ∈ Icc (-δ₀) δ₀ := (eIcc.symm (clampS u)).2
+    have hmem : τ u ∈ Icc (-δ₀) δ₀ := (eIcc.symm (clampS u)).property
     refine ⟨lt_of_le_of_ne hmem.1 fun h ↦ ?_, lt_of_le_of_ne hmem.2 fun h ↦ ?_⟩
     · have := hs_τ u hu'; rw [← h] at this; linarith [hu.1]
     · have := hs_τ u hu'; rw [h] at this; linarith [hu.2]
@@ -970,7 +929,7 @@ private lemma unitSpeed_eq_on {M : Set E} (hM : IsCkSubmanifold 1 (Set.univ : Se
 /-- Finite half-radius unit-speed chart cover of a compact nonempty $1$-dimensional
 $C^1$-submanifold. -/
 private structure FiniteUnitCover (M : Set E) where
-  chart : (p : M) → UnitSpeedChart M p.1
+  chart : (p : M) → UnitSpeedChart M p.val
   fin : Finset M
   fin_ne : fin.Nonempty
   cov : M ⊆ ⋃ p ∈ fin, (chart p).W ∩
@@ -1042,11 +1001,12 @@ private lemma exists_global_unitSpeed {M : Set E}
   let δ := fc.δ
   have hδ : 0 < δ := fc.δ_pos
   let State := {qv : E × E // qv.1 ∈ M ∧ IsUnitTangent M qv.1 qv.2}
-  let sc : State → ℝ → E := fun s ↦ Classical.choose (exists_local_unitSpeed_step fc s.2.1 s.2.2)
+  let sc : State → ℝ → E :=
+      fun s ↦ Classical.choose (exists_local_unitSpeed_step fc s.property.1 s.property.2)
   have hsc : ∀ s : State, ContDiffOn ℝ 1 (sc s) (Ioo (-δ) δ) ∧
       (∀ t ∈ Ioo (-δ) δ, sc s t ∈ M ∧ ‖deriv (sc s) t‖ = 1) ∧
-      sc s 0 = s.1.1 ∧ deriv (sc s) 0 = s.1.2 ∧ InjOn (sc s) (Ioo (-δ) δ) := fun s ↦
-    Classical.choose_spec (exists_local_unitSpeed_step fc s.2.1 s.2.2)
+      sc s 0 = s.val.1 ∧ deriv (sc s) 0 = s.val.2 ∧ InjOn (sc s) (Ioo (-δ) δ) := fun s ↦
+    Classical.choose_spec (exists_local_unitSpeed_step fc s.property.1 s.property.2)
   have hderiv_shift : ∀ (s : State) (c t : ℝ), t - c ∈ Ioo (-δ) δ →
       HasDerivAt (fun w ↦ sc s (w - c)) (deriv (sc s) (t - c)) t := fun s c t htc ↦ by
     have h1 := (((hsc s).1.contDiffAt (isOpen_Ioo.mem_nhds htc)).differentiableAt
@@ -1072,7 +1032,7 @@ private lemma exists_global_unitSpeed {M : Set E}
   let stepFwd : State → State := fun s ↦ shiftState s (δ / 2) ⟨by linarith, le_rfl⟩
   let stepBwd : State → State := fun s ↦ shiftState s (-δ / 2) ⟨le_rfl, by linarith⟩
   obtain ⟨p₀, _⟩ := fc.fin_ne; let u₀ := fc.chart p₀
-  let st₀ : State := ⟨(p₀.1, deriv u₀.α 0), p₀.2,
+  let st₀ : State := ⟨(p₀.val, deriv u₀.α 0), p₀.property,
     ⟨u₀.α, u₀.radius, u₀.radius_pos, u₀.contDiffOn_α,
       fun s hs ↦ ⟨u₀.mem_M hs, u₀.norm_deriv_α s hs⟩, u₀.α_zero, rfl⟩⟩
   let st : ℤ → State := fun k ↦
@@ -1305,7 +1265,7 @@ private lemma exists_pos_period_of_global {M : Set E}
     · exact h i₁ i₂ hlt hi_eq
     · exact h i₂ i₁ hlt hi_eq.symm
   intro a b hab heq
-  let p : M := (pick a).1
+  let p : M := (pick a).val
   have hVa : γ ((a : ℝ) * R) ∈ fc.V p :=
     (Classical.choose_spec (mem_iUnion₂.mp (fc.cov (hγ_M ((a : ℝ) * R)).1))).2
   have hVb : γ ((b : ℝ) * R) ∈ fc.V p := by
@@ -1320,7 +1280,7 @@ private lemma exists_pos_period_of_global {M : Set E}
   have hγ_eq : γ t₁' = γ ((b : ℝ) * R) := by
     rw [hσ s₂ hs₂_dom, (fc.chart p).right_inv _ ⟨(hγ_M _).1, hVb.1⟩]
   have hr_le : (fc.chart p).radius ≤ fc.fin.sup' fc.fin_ne (fun q ↦ (fc.chart q).radius) :=
-    Finset.le_sup' (fun q ↦ (fc.chart q).radius) (pick a).2
+    Finset.le_sup' (fun q ↦ (fc.chart q).radius) (pick a).property
   have hR_pos : 0 < R := by linarith [(fc.chart p).radius_pos]
   have hab_r : (1 : ℝ) ≤ (b : ℝ) - (a : ℝ) := by
     have : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast (hab : (a : ℕ) + 1 ≤ b)
@@ -1343,8 +1303,8 @@ theorem nonempty_circleC1Diffeomorph_iff (M : Set E) :
       IsCompact M ∧ IsConnected M ∧ IsCkSubmanifold 1 (Set.univ : Set E) M 1 := by
   refine ⟨fun ⟨d⟩ ↦ ⟨d.isCompact, d.isConnected, d.isCkSubmanifold⟩, fun ⟨hK, hC, hM⟩ ↦ ?_⟩
   classical
-  let chart : (p : M) → UnitSpeedChart M p.1 := fun p ↦
-    Classical.choice (let ⟨c⟩ := hM.2.2 p.1 p.2; exists_unitSpeedChart c)
+  let chart : (p : M) → UnitSpeedChart M p.val := fun p ↦
+    Classical.choice (let ⟨c⟩ := hM.2.2 p.val p.property; exists_unitSpeedChart c)
   let V : M → Set E := fun p ↦
     (chart p).W ∩ (chart p).ψ ⁻¹' Ioo (-(chart p).radius / 2) ((chart p).radius / 2)
   have hV_open : ∀ p : M, IsOpen (V p) := fun p ↦

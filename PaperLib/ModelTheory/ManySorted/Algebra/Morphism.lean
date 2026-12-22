@@ -30,6 +30,11 @@ standard Lean axioms.
   `ManySortedAlgebra.succInjCondEq_holdsIn_natListAlg`,
   `ManySortedAlgebra.not_consCommCondEq_holdsIn_natListAlg`,
   `ManySortedAlgebra.exists_bijection_not_msHom`
+
+## References
+
+* Răzvan Diaconescu, *Non-determinsitic algebraic rewriting as adjunction*, arXiv:2204.12133
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

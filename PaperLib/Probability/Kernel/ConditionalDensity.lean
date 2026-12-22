@@ -7,6 +7,7 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Conditional Density Kernels, Planar Sum Conditioning, and Quantile Confidence Intervals
@@ -438,8 +439,8 @@ theorem HasBivariatePDF.condDistrib_real_ae_eq [IsFiniteMeasure P]
   filter_upwards [h.condDistrib_ae_eq_withDensity_condPDF, h.ae_map_integrable_and_integral_pos]
     with u hwd ⟨hint, _⟩ B hB
   rw [hwd]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (condPDF_nonneg (h.nonneg u))) hB
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (condPDF_nonneg (h.nonneg u))) hB.nullMeasurableSet
     (integrable_condPDF hint).integrableOn.aemeasurable
 
 /-- Cumulative probability `(condDistrib V U P u).real (Iic v) = condDensityCDF g u v` $P_U$-a.e. -/
@@ -490,7 +491,7 @@ theorem HasBivariatePDF.integrable_condDistrib_ae_iff [IsFiniteMeasure P]
         Integrable (fun v ↦ φ v * condPDF g u v) volume := by
   filter_upwards [h.condDistrib_ae_eq_withDensity_condPDF, h.ae_map_integrable_and_integral_pos]
     with u hwd ⟨hint, _⟩ φ
-  rw [hwd, TauCeti.Probability.integrable_withDensity_ofReal_iff
+  rw [hwd, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (integrable_condPDF hint).aestronglyMeasurable.aemeasurable
     (ae_of_all _ (condPDF_nonneg (h.nonneg u)))]
   exact integrable_congr (ae_of_all _ fun v ↦ mul_comm (condPDF g u v) (φ v))
@@ -502,7 +503,7 @@ theorem HasBivariatePDF.integral_condDistrib_ae_eq [IsFiniteMeasure P]
       ∫ v, φ v ∂(condDistrib V U P u) = ∫ v, φ v * condPDF g u v := by
   filter_upwards [h.condDistrib_ae_eq_withDensity_condPDF, h.ae_map_integrable_and_integral_pos]
     with u hwd ⟨hint, _⟩ φ
-  rw [hwd, TauCeti.Probability.integral_withDensity_ofReal
+  rw [hwd, TauCeti.MeasureTheory.integral_withDensity_ofReal
     (integrable_condPDF hint).aestronglyMeasurable.aemeasurable
     (ae_of_all _ (condPDF_nonneg (h.nonneg u)))]
   exact integral_congr_ae (ae_of_all _ fun v ↦ mul_comm (condPDF g u v) (φ v))

@@ -804,7 +804,7 @@ private lemma qFracInt_series_comp {q μ ν : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
     refine tsum_congr fun k ↦ ?_
     rw [tsum_fintype]
     simp only [Function.comp_apply, Finset.univ_eq_attach]
-    change ∑ b ∈ (antidiagonal k).attach, F b.1 = _
+    change ∑ b ∈ (antidiagonal k).attach, F b.val = _
     rw [Finset.sum_attach (antidiagonal k) F,
       Nat.sum_antidiagonal_eq_sum_range_succ (fun m n ↦ F (m, n))]
   have hConv : ∀ k : ℕ,
@@ -990,7 +990,7 @@ theorem qDeriv_qFracInt {q α : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (hα : 0 < α)
     have hqqn : TauCeti.qPochhammer q q n ≠ 0 := qPochhammer_self_ne_zero_of_norm_lt_one hq n
     have hleft : TauCeti.qPochhammer (q ^ (α - 1)) q (n + 1) =
         (1 - q ^ (α - 1)) * TauCeti.qPochhammer (q ^ α) q n := by
-      rw [TauCeti.qPochhammer_succ_left, Real.rpow_sub_one hq0.ne', div_mul_cancel₀ _ hq0.ne']
+      rw [TauCeti.qPochhammer_succ', Real.rpow_sub_one hq0.ne', div_mul_cancel₀ _ hq0.ne']
     have hq_succ : TauCeti.qPochhammer q q (n + 1) =
         TauCeti.qPochhammer q q n * (1 - q ^ (n + 1)) := by
       rw [TauCeti.qPochhammer_succ, ← pow_succ']
@@ -1035,7 +1035,7 @@ theorem caputoQDeriv_qFracInt {q α : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
   · simp
   · intro k hk
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp [TauCeti.qPochhammer_one_left_succ]
+    simp
 
 /-- Intermediate Caputo--Riemann--Liouville composition law
 ${}^C D_q^\beta (I_q^\alpha f)(t) = I_q^{\alpha - \beta} f(t)$ for $0 < q < 1$,

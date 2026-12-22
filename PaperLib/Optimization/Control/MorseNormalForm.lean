@@ -25,6 +25,12 @@ regularizability by output injection (`Matrix.exists_outputInjection_hasRegularR
   `hasRegularRelativeDegree_primeIntegratorChain`).
 - `Matrix.IsMorseNormalForm` (`_def`, `_iff`, `hasRegularRelativeDegree_of_isMorseNormalForm`).
 - `Matrix.exists_morseNormalForm`, `Matrix.exists_outputInjection_hasRegularRelativeDegree_iff`.
+
+## References
+
+* Shida Cao, Bin Zhou, Guang-Ren Duan, *Determination of the output injection of invertible
+  linear systems for guaranteeing a regular relative degree*, arXiv:2609.20018 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,56 +48,56 @@ reindexed along `finSigmaFinEquiv`. -/
 def primeIntegratorChainA {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     Matrix (Fin (∑ i, q i)) (Fin (∑ i, q i)) K :=
   (Matrix.of fun (x y : (i : Fin m) × Fin (q i)) ↦
-    if x.1 = y.1 ∧ x.2.1 + 1 = y.2.1 then (1 : K) else 0).reindex
+    if x.1 = y.1 ∧ x.2.val + 1 = y.2.val then (1 : K) else 0).reindex
     finSigmaFinEquiv finSigmaFinEquiv
 
 /-- Definitional unfolding of `Matrix.primeIntegratorChainA`. -/
 theorem primeIntegratorChainA_def {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     primeIntegratorChainA (K := K) q =
       (Matrix.of fun (x y : (i : Fin m) × Fin (q i)) ↦
-        if x.1 = y.1 ∧ x.2.1 + 1 = y.2.1 then (1 : K) else 0).reindex
+        if x.1 = y.1 ∧ x.2.val + 1 = y.2.val then (1 : K) else 0).reindex
         finSigmaFinEquiv finSigmaFinEquiv := by unfold primeIntegratorChainA; rfl
 
 /-- Entrywise evaluation of `Matrix.primeIntegratorChainA` at `finSigmaFinEquiv` indices. -/
 @[simp] theorem primeIntegratorChainA_apply {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ)
     (i j : Fin m) (r : Fin (q i)) (c : Fin (q j)) :
     primeIntegratorChainA (K := K) q (finSigmaFinEquiv ⟨i, r⟩) (finSigmaFinEquiv ⟨j, c⟩) =
-      if i = j ∧ r.1 + 1 = c.1 then 1 else 0 := by rw [primeIntegratorChainA_def]; simp
+      if i = j ∧ r.val + 1 = c.val then 1 else 0 := by rw [primeIntegratorChainA_def]; simp
 
 /-- Block-diagonal input matrix selecting the last state coordinate in each integrator chain of
 length `q i`, reindexed along `finSigmaFinEquiv`. -/
 def primeIntegratorChainB {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     Matrix (Fin (∑ i, q i)) (Fin m) K :=
   (Matrix.of fun (x : (i : Fin m) × Fin (q i)) (j : Fin m) ↦
-    if x.1 = j ∧ x.2.1 + 1 = q x.1 then (1 : K) else 0).reindex
+    if x.1 = j ∧ x.2.val + 1 = q x.1 then (1 : K) else 0).reindex
     finSigmaFinEquiv (Equiv.refl (Fin m))
 
 /-- Definitional unfolding of `Matrix.primeIntegratorChainB`. -/
 theorem primeIntegratorChainB_def {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     primeIntegratorChainB (K := K) q =
       (Matrix.of fun (x : (i : Fin m) × Fin (q i)) (j : Fin m) ↦
-        if x.1 = j ∧ x.2.1 + 1 = q x.1 then (1 : K) else 0).reindex
+        if x.1 = j ∧ x.2.val + 1 = q x.1 then (1 : K) else 0).reindex
         finSigmaFinEquiv (Equiv.refl (Fin m)) := by unfold primeIntegratorChainB; rfl
 
 /-- Entrywise evaluation of `Matrix.primeIntegratorChainB` at a `finSigmaFinEquiv` row index. -/
 @[simp] theorem primeIntegratorChainB_apply {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ)
     (i j : Fin m) (r : Fin (q i)) :
     primeIntegratorChainB (K := K) q (finSigmaFinEquiv ⟨i, r⟩) j =
-      if i = j ∧ r.1 + 1 = q i then 1 else 0 := by rw [primeIntegratorChainB_def]; simp
+      if i = j ∧ r.val + 1 = q i then 1 else 0 := by rw [primeIntegratorChainB_def]; simp
 
 /-- Block-diagonal output matrix selecting the first state coordinate in each integrator chain of
 length `q i`, reindexed along `finSigmaFinEquiv`. -/
 def primeIntegratorChainC {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     Matrix (Fin m) (Fin (∑ i, q i)) K :=
   (Matrix.of fun (i : Fin m) (y : (j : Fin m) × Fin (q j)) ↦
-    if i = y.1 ∧ y.2.1 = 0 then (1 : K) else 0).reindex
+    if i = y.1 ∧ y.2.val = 0 then (1 : K) else 0).reindex
     (Equiv.refl (Fin m)) finSigmaFinEquiv
 
 /-- Definitional unfolding of `Matrix.primeIntegratorChainC`. -/
 theorem primeIntegratorChainC_def {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ) :
     primeIntegratorChainC (K := K) q =
       (Matrix.of fun (i : Fin m) (y : (j : Fin m) × Fin (q j)) ↦
-        if i = y.1 ∧ y.2.1 = 0 then (1 : K) else 0).reindex
+        if i = y.1 ∧ y.2.val = 0 then (1 : K) else 0).reindex
         (Equiv.refl (Fin m)) finSigmaFinEquiv := by unfold primeIntegratorChainC; rfl
 
 /-- Entrywise evaluation of `Matrix.primeIntegratorChainC` at a `finSigmaFinEquiv` column
@@ -99,18 +105,18 @@ index. -/
 @[simp] theorem primeIntegratorChainC_apply {m : ℕ} {K : Type*} [Zero K] [One K] (q : Fin m → ℕ)
     (i j : Fin m) (c : Fin (q j)) :
     primeIntegratorChainC (K := K) q i (finSigmaFinEquiv ⟨j, c⟩) =
-      if i = j ∧ c.1 = 0 then 1 else 0 := by rw [primeIntegratorChainC_def]; simp
+      if i = j ∧ c.val = 0 then 1 else 0 := by rw [primeIntegratorChainC_def]; simp
 
 /-- Entrywise formula for powers `(primeIntegratorChainA q) ^ k`. -/
 theorem primeIntegratorChainA_pow_apply {m : ℕ} {K : Type*} [Semiring K] (q : Fin m → ℕ)
     (k : ℕ) (i j : Fin m) (r : Fin (q i)) (c : Fin (q j)) :
     ((primeIntegratorChainA (K := K) q) ^ k)
         (finSigmaFinEquiv ⟨i, r⟩) (finSigmaFinEquiv ⟨j, c⟩) =
-      if i = j ∧ r.1 + k = c.1 then 1 else 0 := by
+      if i = j ∧ r.val + k = c.val then 1 else 0 := by
   induction k generalizing j c with
   | zero =>
     rw [pow_zero]
-    by_cases h : i = j ∧ r.1 + 0 = c.1
+    by_cases h : i = j ∧ r.val + 0 = c.val
     · rcases h with ⟨rfl, hr⟩
       have hrc : r = c := Fin.ext (by omega)
       subst hrc; simp
@@ -119,17 +125,17 @@ theorem primeIntegratorChainA_pow_apply {m : ℕ} {K : Type*} [Semiring K] (q : 
       rw [Matrix.one_apply_ne hne, ite_eq_right_iff.mpr fun hc ↦ absurd hc h]
   | succ k ih =>
     rw [pow_succ, Matrix.mul_apply, ← Equiv.sum_comp finSigmaFinEquiv, Fintype.sum_sigma]
-    by_cases h : i = j ∧ r.1 + (k + 1) = c.1
+    by_cases h : i = j ∧ r.val + (k + 1) = c.val
     · rcases h with ⟨rfl, hrc⟩
-      let d : Fin (q i) := ⟨r.1 + k, by have := c.2; omega⟩
+      let d : Fin (q i) := ⟨r.val + k, by have := c.isLt; omega⟩
       rw [ite_eq_left_iff.mpr fun hn ↦ absurd ⟨rfl, hrc⟩ hn,
         Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
       · rw [Finset.sum_eq_single_of_mem d (Finset.mem_univ d)]
         · rw [ih i d, primeIntegratorChainA_apply]
-          simp [d, show r.1 + k + 1 = c.1 by omega]
+          simp [d, show r.val + k + 1 = c.val by omega]
         · intro d' _ hd'
           rw [ih i d']
-          simp [show r.1 + k ≠ d'.1 from fun heq ↦ hd' (Fin.ext heq.symm)]
+          simp [show r.val + k ≠ d'.val from fun heq ↦ hd' (Fin.ext heq.symm)]
       · intro l _ hl
         exact Finset.sum_eq_zero fun d' _ ↦ by rw [primeIntegratorChainA_apply]; simp [hl]
     · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc h]
@@ -151,19 +157,19 @@ theorem primeIntegratorChainC_mul_pow_mul_primeIntegratorChainB {m : ℕ} {K : T
   have hCA : ∀ (l : Fin m) (d : Fin (q l)),
       (primeIntegratorChainC (K := K) q * (primeIntegratorChainA (K := K) q) ^ k) i
           (finSigmaFinEquiv ⟨l, d⟩) =
-        if i = l ∧ d.1 = k then 1 else 0 := by
+        if i = l ∧ d.val = k then 1 else 0 := by
     intro l d
     rw [Matrix.mul_apply, ← Equiv.sum_comp finSigmaFinEquiv, Fintype.sum_sigma]
-    by_cases h : i = l ∧ d.1 = k
+    by_cases h : i = l ∧ d.val = k
     · rcases h with ⟨rfl, rfl⟩
-      let r0 : Fin (q i) := ⟨0, by have := d.2; omega⟩
+      let r0 : Fin (q i) := ⟨0, by have := d.isLt; omega⟩
       rw [ite_eq_left_iff.mpr fun hn ↦ absurd ⟨rfl, rfl⟩ hn,
         Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
       · rw [Finset.sum_eq_single_of_mem r0 (Finset.mem_univ r0)]
         · rw [primeIntegratorChainC_apply, primeIntegratorChainA_pow_apply]; simp [r0]
         · intro r' _ hr'
           rw [primeIntegratorChainC_apply]
-          simp [show r'.1 ≠ 0 from fun h0 ↦ hr' (Fin.ext h0)]
+          simp [show r'.val ≠ 0 from fun h0 ↦ hr' (Fin.ext h0)]
       · intro l' _ hl'
         exact Finset.sum_eq_zero fun r' _ ↦ by
           rw [primeIntegratorChainC_apply]; simp [Ne.symm hl']
@@ -181,7 +187,7 @@ theorem primeIntegratorChainC_mul_pow_mul_primeIntegratorChainB {m : ℕ} {K : T
     · rw [Finset.sum_eq_single_of_mem dk (Finset.mem_univ dk)]
       · rw [hCA i dk, primeIntegratorChainB_apply]; simp [dk, hkq]
       · intro d' _ hd'
-        rw [hCA i d']; simp [show d'.1 ≠ k from fun heq ↦ hd' (Fin.ext heq)]
+        rw [hCA i d']; simp [show d'.val ≠ k from fun heq ↦ hd' (Fin.ext heq)]
     · intro l _ hl
       exact Finset.sum_eq_zero fun d' _ ↦ by rw [hCA l d']; simp [Ne.symm hl]
   · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc h]
@@ -514,53 +520,53 @@ private lemma finSigmaFinEquiv_fst_mono {k : ℕ} {f : Fin k → ℕ}
     x.1 ≤ y.1 := by
   by_contra hlt
   have hyx : y.1 < x.1 := lt_of_not_ge hlt
-  have hsum_eq : ∀ (a : Fin k) (ha : a.1 ≤ k),
-      (∑ i : Fin a.1, f (Fin.castLE ha i)) =
-        ∑ t ∈ Finset.range a.1, if ht : t < k then f ⟨t, ht⟩ else 0 := by
+  have hsum_eq : ∀ (a : Fin k) (ha : a.val ≤ k),
+      (∑ i : Fin a.val, f (Fin.castLE ha i)) =
+        ∑ t ∈ Finset.range a.val, if ht : t < k then f ⟨t, ht⟩ else 0 := by
     intro a ha
-    refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ Finset.mem_range.mpr i.2)
+    refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ Finset.mem_range.mpr i.isLt)
       (fun i₁ _ i₂ _ hi ↦ Fin.ext hi)
       (fun t ht ↦ ⟨⟨t, Finset.mem_range.mp ht⟩, Finset.mem_univ _, rfl⟩)
-      (fun i _ ↦ by simp [lt_of_lt_of_le i.2 ha, Fin.castLE])
+      (fun i _ ↦ by simp [lt_of_lt_of_le i.isLt ha, Fin.castLE])
   rw [finSigmaFinEquiv_apply, finSigmaFinEquiv_apply] at h
-  rw [hsum_eq x.1 x.1.2.le, hsum_eq y.1 y.1.2.le] at h
-  have hsub : ∑ t ∈ Finset.range (y.1.1 + 1), (if ht : t < k then f ⟨t, ht⟩ else 0) ≤
-      ∑ t ∈ Finset.range x.1.1, (if ht : t < k then f ⟨t, ht⟩ else 0) :=
+  rw [hsum_eq x.1 x.1.isLt.le, hsum_eq y.1 y.1.isLt.le] at h
+  have hsub : ∑ t ∈ Finset.range (y.1.val + 1), (if ht : t < k then f ⟨t, ht⟩ else 0) ≤
+      ∑ t ∈ Finset.range x.1.val, (if ht : t < k then f ⟨t, ht⟩ else 0) :=
     Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hyx) fun _ _ _ ↦ Nat.zero_le _
-  simp only [Finset.sum_range_succ, y.1.2, ↓reduceDIte] at hsub
-  have hy1 : (⟨y.1.1, y.1.2⟩ : Fin k) = y.1 := Fin.eta y.1 y.1.2
+  simp only [Finset.sum_range_succ, y.1.isLt, ↓reduceDIte] at hsub
+  have hy1 : (⟨y.1.val, y.1.isLt⟩ : Fin k) = y.1 := Fin.eta y.1 y.1.isLt
   rw [hy1] at hsub
-  have hy2 : y.2.1 < f y.1 := y.2.2
+  have hy2 : y.2.val < f y.1 := y.2.isLt
   omega
 
 private lemma sum_fin_diff_eq (N : ℕ) (a : ℕ → ℕ) (ha0 : a 0 = 0) (ha : Monotone a) :
-    (∑ s : Fin N, (a (s.1 + 1) - a s.1)) = a N := by
+    (∑ s : Fin N, (a (s.val + 1) - a s.val)) = a N := by
   induction N with
   | zero => simp [ha0]
   | succ N ih =>
-    rw [Fin.sum_univ_castSucc (f := fun s : Fin (N + 1) ↦ a (s.1 + 1) - a s.1)]
+    rw [Fin.sum_univ_castSucc (f := fun s : Fin (N + 1) ↦ a (s.val + 1) - a s.val)]
     simp only [Fin.val_castSucc, Fin.val_last]
     rw [ih]
     have hle : a N ≤ a (N + 1) := ha (Nat.le_succ N)
     omega
 
 private lemma sum_fin_weighted_diff_eq (N : ℕ) (a : ℕ → ℕ) (ha : Monotone a) :
-    (∑ s : Fin N, (s.1 + 1) * (a (s.1 + 1) - a s.1)) = ∑ j : Fin N, (a N - a j.1) := by
+    (∑ s : Fin N, (s.val + 1) * (a (s.val + 1) - a s.val)) = ∑ j : Fin N, (a N - a j.val) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Fin.sum_univ_castSucc (f := fun s : Fin (N + 1) ↦ (s.1 + 1) * (a (s.1 + 1) - a s.1))]
+    rw [Fin.sum_univ_castSucc (f := fun s : Fin (N + 1) ↦ (s.val + 1) * (a (s.val + 1) - a s.val))]
     simp only [Fin.val_castSucc, Fin.val_last]
     rw [ih]
-    conv_rhs => rw [Fin.sum_univ_castSucc (f := fun j : Fin (N + 1) ↦ a (N + 1) - a j.1)]
+    conv_rhs => rw [Fin.sum_univ_castSucc (f := fun j : Fin (N + 1) ↦ a (N + 1) - a j.val)]
     simp only [Fin.val_castSucc, Fin.val_last]
-    have hstep : (∑ j : Fin N, (a (N + 1) - a j.1)) =
-        (∑ j : Fin N, (a N - a j.1)) + N * (a (N + 1) - a N) := by
+    have hstep : (∑ j : Fin N, (a (N + 1) - a j.val)) =
+        (∑ j : Fin N, (a N - a j.val)) + N * (a (N + 1) - a N) := by
       have hconst : N * (a (N + 1) - a N) = ∑ _ : Fin N, (a (N + 1) - a N) := by
-        simp [Finset.sum_const, smul_eq_mul]
+        simp [Finset.sum_const]
       rw [hconst, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have h1 : a j.1 ≤ a N := ha (Nat.le_of_lt j.2)
+      have h1 : a j.val ≤ a N := ha (Nat.le_of_lt j.isLt)
       have h2 : a N ≤ a (N + 1) := ha (Nat.le_succ N)
       omega
     rw [hstep]; ring
@@ -586,9 +592,9 @@ private noncomputable def peelChain {N m : ℕ} (A_S : Matrix (Fin N) (Fin N) �
   | k + 1 =>
     if hk : k + 1 < q i then
       let prev := (peelChain A_S B_S C_S q b₀ hb₀ i k).1
-      let hmem : prev.1 ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k + 1)) + 1) := by
+      let hmem : prev.val ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k + 1)) + 1) := by
         rw [show (q i - (k + 1)) + 1 = q i - k by omega]
-        exact prev.2 (by omega)
+        exact prev.property (by omega)
       let p := Classical.choose (peelChain_hex A_S B_S C_S hmem)
       (⟨p.1, fun _ ↦ (Classical.choose_spec (peelChain_hex A_S B_S C_S hmem)).1⟩, p.2)
     else
@@ -599,13 +605,13 @@ private lemma peelChain_C_zero {N m : ℕ} (A_S : Matrix (Fin N) (Fin N) ℝ)
     (q : Fin m → ℕ) (b₀ : Fin m → (Fin N → ℝ))
     (hb₀ : ∀ i, b₀ i ∈ stronglyReachableStep A_S B_S C_S 0 (q i))
     {i : Fin m} {k : ℕ} (hk_pos : 0 < k) (hk_lt : k < q i) :
-    C_S *ᵥ (peelChain A_S B_S C_S q b₀ hb₀ i k).1.1 = 0 := by
+    C_S *ᵥ (peelChain A_S B_S C_S q b₀ hb₀ i k).1.val = 0 := by
   rcases k with _ | k'
   · exact absurd hk_pos (lt_irrefl 0)
   · simp only [peelChain, hk_lt, ↓reduceDIte]
     let prev := (peelChain A_S B_S C_S q b₀ hb₀ i k').1
-    have hmem : prev.1 ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k' + 1)) + 1) := by
-      rw [show (q i - (k' + 1)) + 1 = q i - k' by omega]; exact prev.2 (by omega)
+    have hmem : prev.val ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k' + 1)) + 1) := by
+      rw [show (q i - (k' + 1)) + 1 = q i - k' by omega]; exact prev.property (by omega)
     exact (Classical.choose_spec (peelChain_hex A_S B_S C_S hmem)).2.1
 
 private lemma peelChain_step_eq {N m : ℕ} (A_S : Matrix (Fin N) (Fin N) ℝ)
@@ -613,13 +619,13 @@ private lemma peelChain_step_eq {N m : ℕ} (A_S : Matrix (Fin N) (Fin N) ℝ)
     (q : Fin m → ℕ) (b₀ : Fin m → (Fin N → ℝ))
     (hb₀ : ∀ i, b₀ i ∈ stronglyReachableStep A_S B_S C_S 0 (q i))
     {i : Fin m} {k : ℕ} (hk : k + 1 < q i) :
-    A_S *ᵥ (peelChain A_S B_S C_S q b₀ hb₀ i (k + 1)).1.1 +
+    A_S *ᵥ (peelChain A_S B_S C_S q b₀ hb₀ i (k + 1)).1.val +
         B_S *ᵥ (peelChain A_S B_S C_S q b₀ hb₀ i (k + 1)).2 =
-      (peelChain A_S B_S C_S q b₀ hb₀ i k).1.1 := by
+      (peelChain A_S B_S C_S q b₀ hb₀ i k).1.val := by
   simp only [peelChain, hk, ↓reduceDIte]
   let prev := (peelChain A_S B_S C_S q b₀ hb₀ i k).1
-  have hmem : prev.1 ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k + 1)) + 1) := by
-    rw [show (q i - (k + 1)) + 1 = q i - k by omega]; exact prev.2 (by omega)
+  have hmem : prev.val ∈ stronglyReachableStep A_S B_S C_S 0 ((q i - (k + 1)) + 1) := by
+    rw [show (q i - (k + 1)) + 1 = q i - k by omega]; exact prev.property (by omega)
   exact (Classical.choose_spec (peelChain_hex A_S B_S C_S hmem)).2.2
 
 private lemma exists_morse_on_stronglyControllable {N m : ℕ}
@@ -661,7 +667,7 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
     intro j
     let K_j : Submodule ℝ (Fin N → ℝ) := T j ⊓ LinearMap.ker C_S.mulVecLin
     let Φ : (K_j × (Fin m → ℝ)) →ₗ[ℝ] (Fin N → ℝ) :=
-      { toFun := fun p ↦ A_S *ᵥ p.1.1 + B_S *ᵥ p.2
+      { toFun := fun p ↦ A_S *ᵥ p.1.val + B_S *ᵥ p.2
         map_add' := fun p₁ p₂ ↦ by simp [Matrix.mulVec_add]; abel
         map_smul' := fun r p ↦ by simp [Matrix.mulVec_smul] }
     have hkerΦ : LinearMap.ker Φ = ⊥ := by
@@ -712,22 +718,22 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
         ((Module.finrank_fintype_fun_eq_card ℝ).trans (Fintype.card_fin m))
     omega
   have hex_U : ∀ s : Fin N, ∃ U_s : Submodule ℝ (Fin m → ℝ),
-      U_s ≤ W (s.1 + 1) ∧ Disjoint (W s.1) U_s ∧ W s.1 ⊔ U_s = W (s.1 + 1) := by
+      U_s ≤ W (s.val + 1) ∧ Disjoint (W s.val) U_s ∧ W s.val ⊔ U_s = W (s.val + 1) := by
     intro s
-    let Ws := Submodule.comap (W (s.1 + 1)).subtype (W s.1)
+    let Ws := Submodule.comap (W (s.val + 1)).subtype (W s.val)
     obtain ⟨Cs, hCs⟩ := Submodule.exists_isCompl Ws
-    refine ⟨Submodule.map (W (s.1 + 1)).subtype Cs, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2, ?_, ?_⟩
+    refine ⟨Submodule.map (W (s.val + 1)).subtype Cs, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property, ?_, ?_⟩
     · rw [disjoint_iff, eq_bot_iff]; rintro x ⟨hxW, y, hyCs, rfl⟩
       have hy0 : y ∈ Ws ⊓ Cs := ⟨hxW, hyCs⟩
       rw [hCs.inf_eq_bot, Submodule.mem_bot] at hy0; simp [hy0]
-    · refine le_antisymm (sup_le (hWmono (Nat.le_succ _)) fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2) ?_
+    · refine le_antisymm (sup_le (hWmono (Nat.le_succ _)) fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property) ?_
       intro x hx
-      have htop : (⟨x, hx⟩ : W (s.1 + 1)) ∈ Ws ⊔ Cs := by rw [hCs.sup_eq_top]; trivial
+      have htop : (⟨x, hx⟩ : W (s.val + 1)) ∈ Ws ⊔ Cs := by rw [hCs.sup_eq_top]; trivial
       rcases Submodule.mem_sup.mp htop with ⟨w, hw, c, hc, hwc⟩
-      rw [show x = (⟨x, hx⟩ : W (s.1 + 1)).1 from rfl, ← hwc]
+      rw [show x = (⟨x, hx⟩ : W (s.val + 1)).val from rfl, ← hwc]
       exact Submodule.add_mem _ (Submodule.mem_sup_left hw) (Submodule.mem_sup_right ⟨c, hc, rfl⟩)
   choose U hU_le hU_disj hU_sup using hex_U
-  have hW_iSup : ∀ j ≤ N, W j = ⨆ s : Fin N, if s.1 < j then U s else ⊥ := by
+  have hW_iSup : ∀ j ≤ N, W j = ⨆ s : Fin N, if s.val < j then U s else ⊥ := by
     intro j hj
     induction j with
     | zero => simp [hW0]
@@ -736,7 +742,7 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
       refine le_antisymm
         (sup_le (iSup_le fun s ↦ by
           split_ifs with hs
-          · exact le_iSup_of_le s (by simp [show s.1 < j + 1 by omega])
+          · exact le_iSup_of_le s (by simp [show s.val < j + 1 by omega])
           · exact bot_le) (le_iSup_of_le ⟨j, hj⟩ (by simp)))
         (iSup_le fun s ↦ by
           split_ifs with hs
@@ -745,9 +751,9 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
             · cases (Fin.ext heq : s = ⟨j, hj⟩); exact le_sup_right
           · exact bot_le)
   have hfin_U : ∀ s : Fin N,
-      Module.finrank ℝ (U s) = Module.finrank ℝ (W (s.1 + 1)) - Module.finrank ℝ (W s.1) := by
+      Module.finrank ℝ (U s) = Module.finrank ℝ (W (s.val + 1)) - Module.finrank ℝ (W s.val) := by
     intro s
-    have hsr := Submodule.finrank_sup_add_finrank_inf_eq (W s.1) (U s)
+    have hsr := Submodule.finrank_sup_add_finrank_inf_eq (W s.val) (U s)
     rw [hU_sup s, (hU_disj s).eq_bot, finrank_bot, add_zero] at hsr
     omega
   let d : Fin N → ℕ := fun r ↦ Module.finrank ℝ (U (Fin.rev r))
@@ -763,42 +769,43 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
       Module.finrank_fintype_fun_eq_card ℝ, Fintype.card_fin]
   let e_m : (r : Fin N) × Fin (d r) ≃ Fin m := finSigmaFinEquiv.trans (finCongr hm_sum)
   let y : Fin m → (Fin m → ℝ) := fun i ↦ (bU (e_m.symm i).1 (e_m.symm i).2 : Fin m → ℝ)
-  let q : Fin m → ℕ := fun i ↦ N - (e_m.symm i).1.1
+  let q : Fin m → ℕ := fun i ↦ N - (e_m.symm i).1.val
   have hy_apply : ∀ p : (r : Fin N) × Fin (d r), y (e_m p) = (bU p.1 p.2 : Fin m → ℝ) := fun p ↦
     congrArg (fun x : (r : Fin N) × Fin (d r) ↦ (bU x.1 x.2 : Fin m → ℝ))
       (e_m.symm_apply_apply p)
-  have hq_apply : ∀ p : (r : Fin N) × Fin (d r), q (e_m p) = N - p.1.1 := fun p ↦ by
+  have hq_apply : ∀ p : (r : Fin N) × Fin (d r), q (e_m p) = N - p.1.val := fun p ↦ by
     dsimp only [q]; rw [congrArg Sigma.fst (e_m.symm_apply_apply p)]
-  have hq1 : ∀ i : Fin m, 1 ≤ q i := fun i ↦ by have := (e_m.symm i).1.2; dsimp [q]; omega
+  have hq1 : ∀ i : Fin m, 1 ≤ q i := fun i ↦ by have := (e_m.symm i).1.isLt; dsimp [q]; omega
   have hq_le : ∀ i : Fin m, q i ≤ N := fun i ↦ Nat.sub_le _ _
   have hanti : Antitone q := by
     intro i₁ i₂ hle
     have hle_val : (finSigmaFinEquiv (e_m.symm i₁) : ℕ) ≤
         (finSigmaFinEquiv (e_m.symm i₂) : ℕ) := by
-      have h_eq : ∀ i : Fin m, (finSigmaFinEquiv (e_m.symm i) : ℕ) = i.1 := fun i ↦ by
-        change ((finCongr hm_sum).symm (e_m (e_m.symm i)) : ℕ) = i.1
+      have h_eq : ∀ i : Fin m, (finSigmaFinEquiv (e_m.symm i) : ℕ) = i.val := fun i ↦ by
+        change ((finCongr hm_sum).symm (e_m (e_m.symm i)) : ℕ) = i.val
         rw [Equiv.apply_symm_apply]; rfl
       rw [h_eq i₁, h_eq i₂]; exact hle
     have hfst : (e_m.symm i₁).1 ≤ (e_m.symm i₂).1 := finSigmaFinEquiv_fst_mono hle_val
     dsimp [q]; omega
   have hsum_q : (∑ i : Fin m, q i) = N := by
-    have h1 : (∑ i : Fin m, q i) = ∑ p : (r : Fin N) × Fin (d r), (N - p.1.1) :=
-      Fintype.sum_equiv e_m.symm q (fun p ↦ N - p.1.1) fun _ ↦ rfl
+    have h1 : (∑ i : Fin m, q i) = ∑ p : (r : Fin N) × Fin (d r), (N - p.1.val) :=
+      Fintype.sum_equiv e_m.symm q (fun p ↦ N - p.1.val) fun _ ↦ rfl
     rw [h1, Fintype.sum_sigma]
-    have h2 : (∑ r : Fin N, ∑ _ : Fin (d r), (N - r.1)) = ∑ r : Fin N, d r * (N - r.1) :=
-      Finset.sum_congr rfl fun r _ ↦ by simp [Finset.sum_const, smul_eq_mul]
+    have h2 : (∑ r : Fin N, ∑ _ : Fin (d r), (N - r.val)) = ∑ r : Fin N, d r * (N - r.val) :=
+      Finset.sum_congr rfl fun r _ ↦ by simp [Finset.sum_const]
     rw [h2]
-    have h3 : (∑ r : Fin N, d r * (N - r.1)) =
-        ∑ s : Fin N, (s.1 + 1) * (Module.finrank ℝ (W (s.1 + 1)) - Module.finrank ℝ (W s.1)) := by
+    have h3 : (∑ r : Fin N, d r * (N - r.val)) =
+        ∑ s : Fin N, (s.val + 1) * (Module.finrank ℝ (W (s.val +
+            1)) - Module.finrank ℝ (W s.val)) := by
       refine Fintype.sum_equiv Fin.revPerm _ _ fun r ↦ ?_
       dsimp only [d]; rw [Fin.revPerm_apply, hfin_U r.rev, mul_comm]
-      congr 1; have := r.2; have := Fin.val_rev r; omega
+      congr 1; have := r.isLt; have := Fin.val_rev r; omega
     rw [h3, sum_fin_weighted_diff_eq N (fun k ↦ Module.finrank ℝ (W k))
       (fun _ _ h ↦ Submodule.finrank_mono (hWmono h)), hWN, finrank_top,
       Module.finrank_fintype_fun_eq_card ℝ, Fintype.card_fin]
-    have h4 : (∑ j : Fin N, (m - Module.finrank ℝ (W j.1))) =
-        ∑ j : Fin N, (Module.finrank ℝ (T (j.1 + 1)) - Module.finrank ℝ (T j.1)) :=
-      Finset.sum_congr rfl fun j _ ↦ (hT_diff j.1).symm
+    have h4 : (∑ j : Fin N, (m - Module.finrank ℝ (W j.val))) =
+        ∑ j : Fin N, (Module.finrank ℝ (T (j.val + 1)) - Module.finrank ℝ (T j.val)) :=
+      Finset.sum_congr rfl fun j _ ↦ (hT_diff j.val).symm
     rw [h4, sum_fin_diff_eq N (fun k ↦ Module.finrank ℝ (T k)) (by simp [hT0])
       (fun _ _ h ↦ Submodule.finrank_mono (hTmono h))]
     dsimp only [T]
@@ -810,13 +817,13 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
     let u : Fin N → (Fin m → ℝ) := fun r ↦
       ∑ a : Fin (d r), α (e_m ⟨r, a⟩) • (bU r a : Fin m → ℝ)
     have hu_mem : ∀ r : Fin N, u r ∈ U (Fin.rev r) := fun r ↦
-      Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (bU r a).2
+      Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (bU r a).property
     have hu_sum : ∑ r : Fin N, u r = 0 := by
       have hre : (∑ i : Fin m, α i • y i) =
           ∑ p : (r : Fin N) × Fin (d r), α (e_m p) • y (e_m p) :=
         (Equiv.sum_comp e_m (fun i ↦ α i • y i)).symm
       rw [hre, Fintype.sum_sigma] at hα; simp_rw [hy_apply] at hα; exact hα
-    have hu_zero : ∀ k ≤ N, ∀ r : Fin N, r.1 < k → u r = 0 := by
+    have hu_zero : ∀ k ≤ N, ∀ r : Fin N, r.val < k → u r = 0 := by
       intro k
       induction k with
       | zero => intro _ r hr; omega
@@ -828,20 +835,20 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
           rw [← Finset.add_sum_erase Finset.univ u (Finset.mem_univ r)] at htot
           have hur : u r = - ∑ r' ∈ Finset.univ.erase r, u r' :=
             eq_neg_of_add_eq_zero_left htot
-          have hur_W : u r ∈ W (Fin.rev r).1 := by
+          have hur_W : u r ∈ W (Fin.rev r).val := by
             rw [hur]
             refine Submodule.neg_mem _ (Submodule.sum_mem _ fun r' hr' ↦ ?_)
-            rcases lt_trichotomy r'.1 r.1 with h1 | h2 | h3
+            rcases lt_trichotomy r'.val r.val with h1 | h2 | h3
             · rw [ih (Nat.le_of_lt hkN) r' (by omega)]; exact Submodule.zero_mem _
             · exact absurd (Fin.ext h2) (Finset.mem_erase.mp hr').1
-            · have hrev : (Fin.rev r').1 + 1 ≤ (Fin.rev r).1 := by
-                have := Fin.val_rev r'; have := Fin.val_rev r; have := r'.2; omega
+            · have hrev : (Fin.rev r').val + 1 ≤ (Fin.rev r).val := by
+                have := Fin.val_rev r'; have := Fin.val_rev r; have := r'.isLt; omega
               exact hWmono hrev (hU_le (Fin.rev r') (hu_mem r'))
-          have hur_inf : u r ∈ W (Fin.rev r).1 ⊓ U (Fin.rev r) := ⟨hur_W, hu_mem r⟩
+          have hur_inf : u r ∈ W (Fin.rev r).val ⊓ U (Fin.rev r) := ⟨hur_W, hu_mem r⟩
           rw [(hU_disj (Fin.rev r)).eq_bot, Submodule.mem_bot] at hur_inf
           exact hur_inf
     intro i
-    have hr0 : u (e_m.symm i).1 = 0 := hu_zero N le_rfl (e_m.symm i).1 (e_m.symm i).1.2
+    have hr0 : u (e_m.symm i).1 = 0 := hu_zero N le_rfl (e_m.symm i).1 (e_m.symm i).1.isLt
     have hli_r := (bU (e_m.symm i).1).linearIndependent
     rw [Fintype.linearIndependent_iff] at hli_r
     have hsub0 : ∑ a : Fin (d (e_m.symm i).1),
@@ -856,16 +863,16 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
   have hby_apply : ∀ i : Fin m, by_ i = y i := fun i ↦ by
     rw [coe_basisOfLinearIndependentOfCardEqFinrank']
   have hy_mem_W : ∀ i : Fin m, y i ∈ W (q i) := fun i ↦ by
-    have hs_eq : (Fin.rev (e_m.symm i).1).1 + 1 = q i := by
-      have := (e_m.symm i).1.2; have := Fin.val_rev (e_m.symm i).1; dsimp [q]; omega
+    have hs_eq : (Fin.rev (e_m.symm i).1).val + 1 = q i := by
+      have := (e_m.symm i).1.isLt; have := Fin.val_rev (e_m.symm i).1; dsimp [q]; omega
     rw [← hs_eq]
-    exact hU_le (Fin.rev (e_m.symm i).1) (bU (e_m.symm i).1 (e_m.symm i).2).2
+    exact hU_le (Fin.rev (e_m.symm i).1) (bU (e_m.symm i).1 (e_m.symm i).2).property
   have hW_repr : ∀ (j : ℕ), j ≤ N → ∀ w ∈ W j, ∀ i : Fin m, j < q i → by_.repr w i = 0 := by
     intro j hj w hw i hi
     rw [hW_iSup j hj] at hw
     let ker_i : Submodule ℝ (Fin m → ℝ) :=
-      LinearMap.ker ((Finsupp.lapply i).comp by_.repr.toLinearMap)
-    have hle_ker : (⨆ s : Fin N, if s.1 < j then U s else ⊥) ≤ ker_i := by
+      LinearMap.ker ((FunLike.evalLinearMap ℝ (Fin m →₀ ℝ) i).comp by_.repr.toLinearMap)
+    have hle_ker : (⨆ s : Fin N, if s.val < j then U s else ⊥) ≤ ker_i := by
       refine iSup_le fun s ↦ ?_
       split_ifs with hs
       · let r := Fin.rev s
@@ -879,13 +886,13 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
         rw [hspan, Submodule.span_le]
         rintro _ ⟨a, rfl⟩
         rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply,
-          LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply]
+          LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
         let i' := e_m ⟨r, a⟩
         have hyi' : by_ i' = (bU r a : Fin m → ℝ) := by
           rw [hby_apply, show i' = e_m ⟨r, a⟩ from rfl, hy_apply]
-        have hqi' : q i' = s.1 + 1 := by
+        have hqi' : q i' = s.val + 1 := by
           rw [show i' = e_m ⟨r, a⟩ from rfl, hq_apply]
-          have := s.2; have := Fin.val_rev s; dsimp [r]; omega
+          have := s.isLt; have := Fin.val_rev s; dsimp [r]; omega
         have hne : i' ≠ i := fun heq ↦ by rw [heq] at hqi'; omega
         dsimp only
         rw [← hyi', Module.Basis.repr_self, Finsupp.single_eq_of_ne hne.symm]
@@ -895,24 +902,24 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
     simpa [W, Submodule.mem_map] using hy_mem_W i
   choose b₀ hb₀_mem hb₀_C using hb0_ex
   let b_seq : Fin m → ℕ → (Fin N → ℝ) :=
-    fun i k ↦ (peelChain A_S B_S C_S q b₀ hb₀_mem i k).1.1
+    fun i k ↦ (peelChain A_S B_S C_S q b₀ hb₀_mem i k).1.val
   let u_seq : Fin m → ℕ → (Fin m → ℝ) :=
     fun i k ↦ (peelChain A_S B_S C_S q b₀ hb₀_mem i k).2
   have hb_mem : ∀ (i : Fin m) (k : ℕ), k < q i → b_seq i k ∈ T (q i - k) :=
-    fun i k hk ↦ (peelChain A_S B_S C_S q b₀ hb₀_mem i k).1.2 hk
+    fun i k hk ↦ (peelChain A_S B_S C_S q b₀ hb₀_mem i k).1.property hk
   have hb_C_zero : ∀ (i : Fin m) (k : ℕ), 0 < k → k < q i → C_S *ᵥ b_seq i k = 0 :=
     fun i k hk1 hk2 ↦ peelChain_C_zero A_S B_S C_S q b₀ hb₀_mem hk1 hk2
   have hb_peel_eq : ∀ (i : Fin m) (k : ℕ), k + 1 < q i →
       A_S *ᵥ b_seq i (k + 1) + B_S *ᵥ u_seq i (k + 1) = b_seq i k :=
     fun i k hk ↦ peelChain_step_eq A_S B_S C_S q b₀ hb₀_mem hk
-  let b_vec : (i : Fin m) × Fin (q i) → (Fin N → ℝ) := fun p ↦ b_seq p.1 p.2.1
+  let b_vec : (i : Fin m) × Fin (q i) → (Fin N → ℝ) := fun p ↦ b_seq p.1 p.2.val
   have hb_li : LinearIndependent ℝ b_vec := by
     rw [Fintype.linearIndependent_iff]
     intro α hα
     let z : ℕ → (Fin N → ℝ) := fun j ↦
       ∑ p : (i : Fin m) × Fin (q i),
-        if h : j ≤ p.2.1 then α p • b_seq p.1 (p.2.1 - j) else 0
-    have hinv_j : ∀ j ≤ N, z j ∈ T j ∧ ∀ p : (i : Fin m) × Fin (q i), p.2.1 < j → α p = 0 := by
+        if h : j ≤ p.2.val then α p • b_seq p.1 (p.2.val - j) else 0
+    have hinv_j : ∀ j ≤ N, z j ∈ T j ∧ ∀ p : (i : Fin m) × Fin (q i), p.2.val < j → α p = 0 := by
       intro j
       induction j with
       | zero =>
@@ -935,30 +942,30 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
             · simp only [k0, le_rfl, ↓reduceDIte, Nat.sub_self, map_smul, Matrix.mulVecLin_apply,
                 b_seq, peelChain, hb₀_C i, hby_apply]
             · intro k _ hk; split_ifs with hjk
-              · have hlt : 0 < k.1 - j := by
-                  have hne : k.1 ≠ j := fun h ↦ hk (Fin.ext h); omega
+              · have hlt : 0 < k.val - j := by
+                  have hne : k.val ≠ j := fun h ↦ hk (Fin.ext h); omega
                 rw [map_smul, Matrix.mulVecLin_apply,
-                  hb_C_zero i (k.1 - j) hlt (by have := k.2; omega), smul_zero]
+                  hb_C_zero i (k.val - j) hlt (by have := k.isLt; omega), smul_zero]
               · simp
           · simp only [hj, ↓reduceDIte, zero_smul]
             exact Finset.sum_eq_zero fun k _ ↦ by
-              have hnot : ¬ j ≤ k.1 := by have := k.2; omega
+              have hnot : ¬ j ≤ k.val := by have := k.isLt; omega
               simp [hnot]
         have hCz_W : C_S *ᵥ z j ∈ W j := ⟨z j, hzj, rfl⟩
         have hα_eq_j : ∀ i : Fin m, ∀ hj : j < q i, α ⟨i, ⟨j, hj⟩⟩ = 0 := fun i hj ↦ by
           have h0 := hW_repr j (Nat.le_of_lt hjN) (C_S *ᵥ z j) hCz_W i hj
           rw [hCz, map_sum] at h0
-          change ((Finsupp.lapply i : (Fin m →₀ ℝ) →ₗ[ℝ] ℝ) _) = 0 at h0
+          change FunLike.evalLinearMap ℝ (Fin m →₀ ℝ) i _ = 0 at h0
           rw [map_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)] at h0
-          · simpa [Finsupp.lapply_apply, hj, map_smul, Module.Basis.repr_self] using h0
-          · intro c _ hci; rw [Finsupp.lapply_apply]; split_ifs
-            · rw [map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+          · simpa [FunLike.evalLinearMap_apply, hj, map_smul, Module.Basis.repr_self] using h0
+          · intro c _ hci; rw [FunLike.evalLinearMap_apply]; split_ifs
+            · rw [map_smul, Module.Basis.repr_self, smul_apply,
                 Finsupp.single_eq_of_ne hci.symm, smul_zero]
             · simp
-        have hαj1 : ∀ p : (i : Fin m) × Fin (q i), p.2.1 < j + 1 → α p = 0 := fun p hp ↦ by
+        have hαj1 : ∀ p : (i : Fin m) × Fin (q i), p.2.val < j + 1 → α p = 0 := fun p hp ↦ by
           rcases Nat.lt_succ_iff_lt_or_eq.mp hp with hlt | heq
           · exact hαj p hlt
-          · have hp_eq : p = ⟨p.1, ⟨j, by rw [← heq]; exact p.2.2⟩⟩ := by
+          · have hp_eq : p = ⟨p.1, ⟨j, by rw [← heq]; exact p.2.isLt⟩⟩ := by
               cases p; simp only [Sigma.mk.inj_iff, true_and]; exact heq_of_eq (Fin.ext heq)
             rw [hp_eq]; exact hα_eq_j p.1 _
         have hCz0 : C_S *ᵥ z j = 0 := by
@@ -968,10 +975,10 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
             mem_stronglyReachableStepOp_iff]
           exact ⟨z j, hzj, 0, by simp [hCz0], by simp⟩
         let u_sum : Fin m → ℝ := ∑ p : (i : Fin m) × Fin (q i),
-          if h : j + 1 ≤ p.2.1 then α p • u_seq p.1 (p.2.1 - j) else 0
+          if h : j + 1 ≤ p.2.val then α p • u_seq p.1 (p.2.val - j) else 0
         have hz_succ : z (j + 1) = A_S *ᵥ z j + B_S *ᵥ u_sum := by
           have hz_trim : z j = ∑ p : (i : Fin m) × Fin (q i),
-              if h : j + 1 ≤ p.2.1 then α p • b_seq p.1 (p.2.1 - j) else 0 := by
+              if h : j + 1 ≤ p.2.val then α p • b_seq p.1 (p.2.val - j) else 0 := by
             refine Finset.sum_congr rfl fun p _ ↦ ?_
             split_ifs <;> first | rfl | omega | rw [hαj1 p (by omega), zero_smul]
           rw [hz_trim, show A_S *ᵥ _ = A_S.mulVecLin _ from rfl, map_sum,
@@ -979,23 +986,23 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           split_ifs with hp
           · rw [map_smul, map_smul, ← smul_add]; congr 1
-            have hsub_eq : p.2.1 - j = (p.2.1 - (j + 1)) + 1 := by omega
+            have hsub_eq : p.2.val - j = (p.2.val - (j + 1)) + 1 := by omega
             rw [hsub_eq, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply,
-              hb_peel_eq p.1 (p.2.1 - (j + 1)) (by have := p.2.2; omega)]
+              hb_peel_eq p.1 (p.2.val - (j + 1)) (by have := p.2.isLt; omega)]
           · simp
         have hBu_mem : B_S *ᵥ u_sum ∈ T (j + 1) :=
           hTmono (by omega : 1 ≤ j + 1) (by rw [hT1]; exact ⟨u_sum, rfl⟩)
         refine ⟨?_, hαj1⟩
         rw [hz_succ]; exact Submodule.add_mem _ hAz_mem hBu_mem
     intro p
-    exact (hinv_j N le_rfl).2 p (lt_of_lt_of_le p.2.2 (hq_le p.1))
+    exact (hinv_j N le_rfl).2 p (lt_of_lt_of_le p.2.isLt (hq_le p.1))
   let bS_sigma : Module.Basis ((i : Fin m) × Fin (q i)) ℝ (Fin N → ℝ) :=
     basisOfLinearIndependentOfCardEqFinrank' b_vec hb_li
       (by simp only [Fintype.card_sigma, Fintype.card_fin, hsum_q,
         Module.finrank_fintype_fun_eq_card])
   let bS : Module.Basis (Fin (∑ i, q i)) ℝ (Fin N → ℝ) := bS_sigma.reindex finSigmaFinEquiv
   have hbS_apply : ∀ (i : Fin m) (k : Fin (q i)),
-      bS (finSigmaFinEquiv ⟨i, k⟩) = b_seq i k.1 := fun i k ↦ by
+      bS (finSigmaFinEquiv ⟨i, k⟩) = b_seq i k.val := fun i k ↦ by
     dsimp [bS, bS_sigma]
     rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply,
       coe_basisOfLinearIndependentOfCardEqFinrank']
@@ -1029,10 +1036,10 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
     rw [coe_basisOfLinearIndependentOfCardEqFinrank']
   let k_fun : Fin (∑ i, q i) → (Fin m → ℝ) := fun idx ↦
     let p := finSigmaFinEquiv.symm idx
-    if 0 < p.2.1 then u_seq p.1 p.2.1 else 0
+    if 0 < p.2.val then u_seq p.1 p.2.val else 0
   let K_S : Matrix (Fin m) (Fin N) ℝ := LinearMap.toMatrix' (bS.constr ℝ k_fun)
   have hK_mul : ∀ (i : Fin m) (k : Fin (q i)),
-      K_S *ᵥ bS (finSigmaFinEquiv ⟨i, k⟩) = if 0 < k.1 then u_seq i k.1 else 0 := fun i k ↦ by
+      K_S *ᵥ bS (finSigmaFinEquiv ⟨i, k⟩) = if 0 < k.val then u_seq i k.val else 0 := fun i k ↦ by
     rw [LinearMap.toMatrix'_mulVec, Module.Basis.constr_basis]; dsimp only [k_fun]
     rw [Equiv.symm_apply_apply]
   let l_fun : Fin m → (Fin N → ℝ) := fun i ↦
@@ -1042,7 +1049,7 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
       L_S *ᵥ by_ i = -((A_S + B_S * K_S) *ᵥ bS (finSigmaFinEquiv ⟨i, ⟨0, hq1 i⟩⟩)) :=
     fun i ↦ by rw [LinearMap.toMatrix'_mulVec, Module.Basis.constr_basis]
   have hfin_eq : ∀ {a b : Fin m} {ra : Fin (q a)} {rb : Fin (q b)},
-      finSigmaFinEquiv ⟨a, ra⟩ = finSigmaFinEquiv ⟨b, rb⟩ ↔ a = b ∧ ra.1 = rb.1 := by
+      finSigmaFinEquiv ⟨a, ra⟩ = finSigmaFinEquiv ⟨b, rb⟩ ↔ a = b ∧ ra.val = rb.val := by
     intro a b ra rb
     refine ⟨fun h ↦ ?_, fun ⟨hab, hrb⟩ ↦ ?_⟩
     · rcases Sigma.ext_iff.mp (finSigmaFinEquiv.injective h) with ⟨rfl, h'⟩
@@ -1053,61 +1060,61 @@ private lemma exists_morse_on_stronglyControllable {N m : ℕ}
     obtain ⟨⟨i, r⟩, rfl⟩ := finSigmaFinEquiv.surjective r_idx
     obtain ⟨⟨j, c⟩, rfl⟩ := finSigmaFinEquiv.surjective c_idx
     rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, primeIntegratorChainA_apply]
-    by_cases hc0 : c.1 = 0
+    by_cases hc0 : c.val = 0
     · have hc_eq : c = ⟨0, hq1 j⟩ := Fin.ext hc0
       have hact0 : (A_S + B_S * K_S + L_S * C_S) *ᵥ bS (finSigmaFinEquiv ⟨j, c⟩) = 0 := by
         rw [Matrix.add_mulVec, ← Matrix.mulVec_mulVec (M := L_S), hbS_apply]
-        have hC0 : C_S *ᵥ b_seq j c.1 = by_ j := by
+        have hC0 : C_S *ᵥ b_seq j c.val = by_ j := by
           rw [hc0, hby_apply]; dsimp only [b_seq, peelChain]; exact hb₀_C j
         rw [hC0, hL_mul j, ← hc_eq, hbS_apply, add_neg_cancel]
-      rw [hact0, map_zero, Finsupp.zero_apply]
-      have hcond : ¬ (i = j ∧ r.1 + 1 = c.1) := by omega
+      rw [hact0, map_zero, zero_apply]
+      have hcond : ¬ (i = j ∧ r.val + 1 = c.val) := by omega
       rw [ite_eq_right_iff.mpr fun hn ↦ absurd hn hcond]
-    · have hc_pos : 0 < c.1 := Nat.pos_of_ne_zero hc0
-      let c' : Fin (q j) := ⟨c.1 - 1, by have := c.2; omega⟩
+    · have hc_pos : 0 < c.val := Nat.pos_of_ne_zero hc0
+      let c' : Fin (q j) := ⟨c.val - 1, by have := c.isLt; omega⟩
       have hact_succ :
           (A_S + B_S * K_S + L_S * C_S) *ᵥ bS (finSigmaFinEquiv ⟨j, c⟩) =
             bS (finSigmaFinEquiv ⟨j, c'⟩) := by
         rw [Matrix.add_mulVec, Matrix.add_mulVec, ← Matrix.mulVec_mulVec (M := B_S),
           ← Matrix.mulVec_mulVec (M := L_S), hK_mul j c,
           ite_eq_left_iff.mpr fun hn ↦ absurd hc_pos hn, hbS_apply, hbS_apply,
-          hb_C_zero j c.1 hc_pos c.2, Matrix.mulVec_zero, add_zero]
-        simpa [c', show c.1 - 1 + 1 = c.1 by omega] using
-          hb_peel_eq j (c.1 - 1) (by have := c.2; omega)
+          hb_C_zero j c.val hc_pos c.isLt, Matrix.mulVec_zero, add_zero]
+        simpa [c', show c.val - 1 + 1 = c.val by omega] using
+          hb_peel_eq j (c.val - 1) (by have := c.isLt; omega)
       rw [hact_succ, Module.Basis.repr_self, Finsupp.single_apply]
-      by_cases hcond : i = j ∧ r.1 + 1 = c.1
+      by_cases hcond : i = j ∧ r.val + 1 = c.val
       · have heq : finSigmaFinEquiv ⟨j, c'⟩ = finSigmaFinEquiv ⟨i, r⟩ :=
           hfin_eq.mpr ⟨hcond.1.symm, by dsimp [c']; omega⟩
         simp [hcond, heq]
-      · have hne : finSigmaFinEquiv ⟨j, c'⟩ ≠ finSigmaFinEquiv ⟨i, r⟩ := fun heq ↦ by
-          obtain ⟨hj, hc'⟩ := hfin_eq.mp heq; dsimp [c'] at hc'; exact hcond ⟨hj.symm, by omega⟩
+      · have hne : finSigmaFinEquiv ⟨i, r⟩ ≠ finSigmaFinEquiv ⟨j, c'⟩ := fun heq ↦ by
+          obtain ⟨hi, hc'⟩ := hfin_eq.mp heq; dsimp [c'] at hc'; exact hcond ⟨hi, by omega⟩
         simp [hcond, hne]
   · ext r_idx j
     obtain ⟨⟨i, r⟩, rfl⟩ := finSigmaFinEquiv.surjective r_idx
     let cTop : Fin (q j) := ⟨q j - 1, by have := hq1 j; omega⟩
     rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, primeIntegratorChainB_apply,
       hbu_apply j, hu_top j, ← hbS_apply j cTop, Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases hcond : i = j ∧ r.1 + 1 = q i
+    by_cases hcond : i = j ∧ r.val + 1 = q i
     · have heq : finSigmaFinEquiv ⟨j, cTop⟩ = finSigmaFinEquiv ⟨i, r⟩ :=
         hfin_eq.mpr ⟨hcond.1.symm, by
           have hqij : q j = q i := congrArg q hcond.1.symm
           have := hcond.2; have := hq1 j; dsimp [cTop]; omega⟩
       simp [hcond, heq]
-    · have hne : finSigmaFinEquiv ⟨j, cTop⟩ ≠ finSigmaFinEquiv ⟨i, r⟩ := fun heq ↦ by
-        obtain ⟨hj, hq'⟩ := hfin_eq.mp heq; have hqij : q j = q i := congrArg q hj
-        dsimp [cTop] at hq'; have := hq1 j; exact hcond ⟨hj.symm, by omega⟩
+    · have hne : finSigmaFinEquiv ⟨i, r⟩ ≠ finSigmaFinEquiv ⟨j, cTop⟩ := fun heq ↦ by
+        obtain ⟨hi, hq'⟩ := hfin_eq.mp heq; have hqij : q i = q j := congrArg q hi
+        dsimp [cTop] at hq'; have := hq1 j; exact hcond ⟨hi, by omega⟩
       simp [hcond, hne]
   · ext i c_idx
     obtain ⟨⟨j, c⟩, rfl⟩ := finSigmaFinEquiv.surjective c_idx
     rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, primeIntegratorChainC_apply,
       hbS_apply j c]
-    by_cases hc0 : c.1 = 0
-    · have hC0 : C_S *ᵥ b_seq j c.1 = by_ j := by
+    by_cases hc0 : c.val = 0
+    · have hC0 : C_S *ᵥ b_seq j c.val = by_ j := by
         rw [hc0, hby_apply]; dsimp only [b_seq, peelChain]; exact hb₀_C j
       rw [hC0, Module.Basis.repr_self, Finsupp.single_apply]
-      by_cases hij : i = j <;> simp [hij, hc0, eq_comm]
-    · have hc_pos : 0 < c.1 := Nat.pos_of_ne_zero hc0
-      rw [hb_C_zero j c.1 hc_pos c.2, map_zero, Finsupp.zero_apply]; simp [hc0]
+      by_cases hij : i = j <;> simp [hij, hc0]
+    · have hc_pos : 0 < c.val := Nat.pos_of_ne_zero hc0
+      rw [hb_C_zero j c.val hc_pos c.isLt, map_zero, zero_apply]; simp [hc0]
 
 end StronglyControllableNormalForm
 
@@ -1174,7 +1181,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     exact hsr.symm
   let bV₀ : Module.Basis (Fin n₀) ℝ V := Module.finBasis ℝ V
   let fV : V →ₗ[ℝ] V :=
-    { toFun := fun x ↦ ⟨A₁ *ᵥ x.1, hA₁V x.1 x.2⟩
+    { toFun := fun x ↦ ⟨A₁ *ᵥ x.val, hA₁V x.val x.property⟩
       map_add' := fun x y ↦ Subtype.ext (by simp [Matrix.mulVec_add])
       map_smul' := fun r x ↦ Subtype.ext (by simp [Matrix.mulVec_smul]) }
   obtain ⟨s, blocks, hblocks, P₀, hwf₀, hP₀_det, hconj₀⟩ :=
@@ -1227,7 +1234,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
   let bS₀ : Module.Basis (Fin N) ℝ S := Module.finBasis ℝ S
   let eS : (Fin N → ℝ) ≃ₗ[ℝ] S := bS₀.equivFun.symm
   let fS_sub : S →ₗ[ℝ] S :=
-    { toFun := fun x ↦ ⟨A₁ *ᵥ x.1, hA₁S x.1 x.2⟩
+    { toFun := fun x ↦ ⟨A₁ *ᵥ x.val, hA₁S x.val x.property⟩
       map_add' := fun x y ↦ Subtype.ext (by simp [Matrix.mulVec_add])
       map_smul' := fun r x ↦ Subtype.ext (by simp [Matrix.mulVec_smul]) }
   let gS_sub : (Fin m → ℝ) →ₗ[ℝ] S := B.mulVecLin.codRestrict S hBS
@@ -1272,7 +1279,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     have hxV : (eS x : Fin n → ℝ) ∈ V := by
       rwa [outputNullingPreimage_weaklyUnobservableSubspace] at hx_pre
     have hx0 : (eS x : Fin n → ℝ) = 0 := by
-      rw [← Submodule.mem_bot (R := ℝ), ← hcompl.inf_eq_bot]; exact ⟨hxV, (eS x).2⟩
+      rw [← Submodule.mem_bot (R := ℝ), ← hcompl.inf_eq_bot]; exact ⟨hxV, (eS x).property⟩
     exact eS.injective (Subtype.ext (by simpa using hx0))
   have hreach_S : stronglyReachableStep A_S B_S C_S 0 N = ⊤ := by
     let ιS : (Fin N → ℝ) →ₗ[ℝ] (Fin n → ℝ) := S.subtype ∘ₗ eS.toLinearMap
@@ -1300,7 +1307,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
         stronglyReachableStep A_S B_S C_S 0 N = stronglyControllableSubspace A_S B_S C_S 0 := by
       simpa [Fintype.card_fin] using stronglyReachableStep_card A_S B_S C_S 0
     rw [hcard_S, eq_top_iff]; intro x _
-    have hxS : ιS x ∈ S := (eS x).2
+    have hxS : ιS x ∈ S := (eS x).property
     rw [← hsup_S, Submodule.mem_map] at hxS
     rcases hxS with ⟨y, hy, hyx⟩
     rwa [← (Subtype.coe_injective.comp eS.injective) hyx]
@@ -1319,10 +1326,10 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
       eVS.symm.toLinearMap)
   let L₁ : Matrix (Fin n) (Fin m) ℝ :=
     LinearMap.toMatrix' (S.subtype ∘ₗ eS.toLinearMap ∘ₗ L_S.mulVecLin)
-  have hK₁_V : ∀ v : V, K₁ *ᵥ v.1 = 0 := fun v ↦ by
+  have hK₁_V : ∀ v : V, K₁ *ᵥ v.val = 0 := fun v ↦ by
     rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Submodule.prodEquivOfIsCompl_symm_apply_left]; simp
-  have hK₁_S : ∀ s : S, K₁ *ᵥ s.1 = K_S *ᵥ (eS.symm s) := fun s ↦ by
+  have hK₁_S : ∀ s : S, K₁ *ᵥ s.val = K_S *ᵥ (eS.symm s) := fun s ↦ by
     rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Submodule.prodEquivOfIsCompl_symm_apply_right]; simp
   have hL₁_mul : ∀ u : Fin m → ℝ, L₁ *ᵥ u = (eS (L_S *ᵥ u) : Fin n → ℝ) := fun u ↦ by
@@ -1373,18 +1380,18 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     · rw [hb_inl j]
       have hact : A_cl *ᵥ (bV j : Fin n → ℝ) = ∑ i : Fin n₀, A₀ i j • (bV i : Fin n → ℝ) := by
         rw [hA_cl_eq, Matrix.add_mulVec, Matrix.add_mulVec, ← Matrix.mulVec_mulVec (M := B),
-          ← Matrix.mulVec_mulVec (M := L₁), hK₁_V (bV j), (hKf₀' (bV j).1 (bV j).2).2,
+          ← Matrix.mulVec_mulVec (M := L₁), hK₁_V (bV j), (hKf₀' (bV j).val (bV j).property).2,
           Matrix.mulVec_zero, Matrix.mulVec_zero, add_zero, add_zero]
         exact hA₁_bV j
       have hact_mem : A_cl *ᵥ (bV j : Fin n → ℝ) ∈ V := by
-        rw [hact]; exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bV i).2
+        rw [hact]; exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bV i).property
       rcases r with i | r
       · rw [hrepr_V_inl _ hact_mem i]
         have hsum_V : (⟨A_cl *ᵥ (bV j : Fin n → ℝ), hact_mem⟩ : V) =
             ∑ i' : Fin n₀, A₀ i' j • bV i' := by
           apply Subtype.ext; simpa [Submodule.coe_sum, SetLike.val_smul] using hact
         rw [hsum_V, map_sum]
-        simp [map_smul, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+        simp [map_smul, Module.Basis.repr_self, Finsupp.single_apply]
       · rw [hrepr_V_inr _ hact_mem r]; simp
     · rw [hb_inr c]
       have hact : A_cl *ᵥ (eS (bS c) : Fin n → ℝ) =
@@ -1395,7 +1402,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
         simp [Matrix.add_mulVec, Matrix.mulVec_mulVec]
       rw [hact]
       rcases r with i | r
-      · rw [hrepr_inr _ (eS _).2 i]; simp
+      · rw [hrepr_inr _ (eS _).property i]; simp
       · rw [hrepr_S_inr _ r, ← Matrix.mulVecLin_apply, ← LinearMap.toMatrix_apply bS bS, hA_mat]
         simp
   have hB_conj : Tx * B * Tu⁻¹ =
@@ -1410,7 +1417,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     simp only [b, Module.Basis.repr_reindex_apply, Equiv.symm_apply_apply, Matrix.mulVecLin_apply]
     rw [(hBS_mul (bu j)).symm]
     rcases r with i | r
-    · rw [hrepr_inr _ (eS _).2 i]; rfl
+    · rw [hrepr_inr _ (eS _).property i]; rfl
     · rw [hrepr_S_inr _ r, ← Matrix.mulVecLin_apply, ← LinearMap.toMatrix_apply bu bS, hB_mat]
       rfl
   have hC_conj : Ty * C * Tx⁻¹ =
@@ -1424,7 +1431,7 @@ theorem exists_morseNormalForm {n m : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
       Equiv.refl_symm, Equiv.refl_apply, Equiv.symm_apply_apply]
     simp only [b, Module.Basis.reindex_apply, Equiv.symm_apply_apply, Matrix.mulVecLin_apply]
     rcases c with j | c
-    · rw [hb_inl j, (hKf₀' (bV j).1 (bV j).2).2, map_zero, Finsupp.zero_apply]; rfl
+    · rw [hb_inl j, (hKf₀' (bV j).val (bV j).property).2, map_zero, zero_apply]; rfl
     · rw [hb_inr c, ← hCS_mul (bS c), ← Matrix.mulVecLin_apply,
         ← LinearMap.toMatrix_apply bS by_, hC_mat]
       rfl

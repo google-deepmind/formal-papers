@@ -13,13 +13,15 @@ import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Meromorphic.FactorizedRational
 import Mathlib.Analysis.Meromorphic.LogDeriv
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 /-!
 # The Differentiated Poisson--Jensen Formula and Nevanlinna's Lemma on the Logarithmic Derivative
@@ -43,6 +45,11 @@ exponential sharpness witnesses.
 * `ValueDistribution.exists_measurableSet_volume_lt_top_of_monotoneOn`,
   `ValueDistribution.exists_measurableSet_volume_lt_top_proximity_iteratedDeriv_div_le`,
   `ValueDistribution.exists_measurableSet_volume_lt_top_proximity_logDeriv_le`
+
+## References
+
+* Catalin Badea, *The Gleason--Kahane--Zelazko theorem: a gentle introduction*, arXiv:2610.39769
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,9 +220,9 @@ theorem logDeriv_eq_circleAverage_add_sum_of_analyticAt {R' : ℝ} (hR' : 0 < R'
     Finset.prod_ne_zero_iff.mpr fun u hu ↦ zpow_ne_zero _ (blaschkeDenom_ne_zero_of_mem_closedBall
     hR' (hS_lt u hu) hz)
   have hG_ld := logDeriv_eq_circleAverage_of_analyticOnNhd_ne_zero hR' hG_an hG_ne hw
-  have hfinprod_eq : (∏ᶠ u, (· - u) ^ D u) = fun z ↦ ∏ u ∈ S, (z - u) ^ D u := by
+  have hfinprod_eq : factorizedRational D = fun z ↦ ∏ u ∈ S, (z - u) ^ D u := by
     ext z
-    rw [finprod_eq_prod_of_mulSupport_subset _ (s := S), Finset.prod_apply]
+    rw [factorizedRational, finprod_eq_prod_of_mulSupport_subset _ (s := S), Finset.prod_apply]
     · rfl
     intro u hu
     rw [Function.FactorizedRational.mulSupport] at hu
@@ -242,15 +249,15 @@ theorem logDeriv_eq_circleAverage_add_sum_of_analyticAt {R' : ℝ} (hR' : 0 < R'
     exact hsupp (by simp)
   have hw_sub_ne : ∀ u ∈ S, w - u ≠ 0 := fun u hu ↦ sub_ne_zero.mpr fun hwu ↦ hw_not_S (hwu ▸ hu)
   have hDw0 : D w = 0 := not_not.mp (mt hD.mem_toFinset.mpr hw_not_S)
-  have hPg_an : AnalyticAt ℂ ((∏ᶠ u, (· - u) ^ D u) • g) w :=
+  have hPg_an : AnalyticAt ℂ (factorizedRational D • g) w :=
     (Function.FactorizedRational.analyticAt (by omega)).smul (hg_an w hw_CB)
   have hw_acc : AccPt w (𝓟 CB) := accPt_iff_frequently_nhdsNE.mpr <| compl_notMem <|
     mem_nhdsWithin.mpr ⟨ball 0 R', isOpen_ball, hw, fun _ hx ↦ ball_subset_closedBall hx.1⟩
-  have hnhds : f =ᶠ[𝓝 w] ((∏ᶠ u, (· - u) ^ D u) • g) :=
+  have hnhds : f =ᶠ[𝓝 w] (factorizedRational D • g) :=
     (hw_an.continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hPg_an.continuousAt).mp <| (hf w
     hw_CB).eventuallyEq_nhdsNE_of_eventuallyEq_codiscreteWithin hPg_an.meromorphicAt hw_CB hw_acc
     hfg_cod
-  have hnhds_G : ((∏ᶠ u, (· - u) ^ D u) • g) =ᶠ[𝓝 w] fun z ↦ G z * ∏ u ∈ S, ((z - u) / blaschkeDenom
+  have hnhds_G : (factorizedRational D • g) =ᶠ[𝓝 w] fun z ↦ G z * ∏ u ∈ S, ((z - u) / blaschkeDenom
     R' u z) ^ D u := by
     filter_upwards [isOpen_ball.mem_nhds hw] with z hz
     simp only [Pi.smul_apply', smul_eq_mul, hfinprod_eq, G]
@@ -321,8 +328,7 @@ theorem circleAverage_posLog_inv_norm_sub_le {r R : ℝ} (hr1 : 1 ≤ r) (hrR : 
   have h1 : CircleIntegrable (fun w : ℂ ↦ log⁺ ‖w - u‖) 0 r :=
     MeromorphicOn.circleIntegrable_posLog_norm (fun _ _ ↦ by fun_prop)
   rw [show (fun w : ℂ ↦ log⁺ ‖w - u‖⁻¹) = fun w ↦ log⁺ ‖w - u‖ - Real.log ‖w - u‖ from funext fun w
-    ↦ (by linarith [posLog_sub_posLog_inv (x := ‖w - u‖)]), circleAverage_fun_sub h1
-    (circleIntegrable_log_norm_sub_const r),
+    ↦ (by linarith [posLog_sub_posLog_inv (x := ‖w - u‖)]), circleAverage_fun_sub h1 (by fun_prop),
     circleAverage_log_norm_sub_const_eq_log_radius_add_posLog hr0.ne']
   have havg_le : circleAverage (fun w : ℂ ↦ log⁺ ‖w - u‖) 0 r ≤ Real.log (2 * R) :=
     (circleAverage_mono_on_of_le_circle h1 fun w hw ↦ by

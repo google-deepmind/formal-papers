@@ -30,6 +30,11 @@ generating-series identities in `GeneratingSeries` with unit cancellation in `Po
   `Composition.card_huangLeft_eq_card_huangRight_six_three_one`,
   `Composition.card_huangLeft_eq_card_huangRight_eight_two_two`: concrete non-vacuity witnesses.
 - `Composition.card_huangLeft_ne_card_huangRight_zero_two_zero`: sharpness witness at `n = 0`.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

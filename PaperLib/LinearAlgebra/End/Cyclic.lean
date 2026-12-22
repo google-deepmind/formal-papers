@@ -446,13 +446,14 @@ theorem krylovAnnihilator_conj (e : M ≃ₗ[R] N) (f : End R M) (v : M) :
   ext p
   have hp := LinearMap.congr_fun (f.krylovEval_conj e v) p
   rw [mem_krylovAnnihilator_iff, mem_krylovAnnihilator_iff, ← krylovEval_apply,
-    ← krylovEval_apply, hp, LinearMap.comp_apply, LinearEquiv.coe_coe, e.map_eq_zero_iff]
+    ← krylovEval_apply, hp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.map_eq_zero_iff]
 
 /-- Every global annihilating polynomial of $f$ annihilates every vector $v \in M$. -/
 theorem ker_aeval_le_krylovAnnihilator (f : End R M) (v : M) :
-    RingHom.ker (Polynomial.aeval f) ≤ f.krylovAnnihilator v := by
+    RingHom.ker (Polynomial.aeval f).toRingHom ≤ f.krylovAnnihilator v := by
   intro p hp
-  rw [mem_krylovAnnihilator_iff, RingHom.mem_ker.mp hp, LinearMap.zero_apply]
+  have hp0 : aeval f p = 0 := RingHom.mem_ker.mp hp
+  rw [mem_krylovAnnihilator_iff, hp0, LinearMap.zero_apply]
 
 /-- Canonical $R$-linear isomorphism $R[X] / \ker(\mathrm{ev}_{f, v}) \simeq_R K_f(v)$ sending the
 residue class of $p \in R[X]$ to $p(f)(v) \in K_f(v)$. -/
@@ -519,15 +520,15 @@ theorem krylovQuotientEquiv_comp_lmul_X (f : End R M) (v : M) :
   refine LinearMap.ext fun q ↦ ?_
   have hq : Algebra.lmul R (R[X] ⧸ f.krylovAnnihilator v) (Submodule.Quotient.mk X) q =
       (X : R[X]) • q :=
-    Quotient.inductionOn' q fun _ ↦ rfl
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, hq] using
+    Quotient.inductionOn q fun _ ↦ rfl
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hq] using
     f.krylovQuotientEquiv_X_smul v q
 
 /-- When $v$ is a cyclic vector for $f$, the Krylov annihilator ideal of $v$ equals the global
 polynomial kernel $\ker(\mathrm{aeval}_f)$. -/
 theorem IsCyclicVector.krylovAnnihilator_eq_ker_aeval {f : End R M} {v : M}
     (hv : f.IsCyclicVector v) :
-    f.krylovAnnihilator v = RingHom.ker (Polynomial.aeval f) := by
+    f.krylovAnnihilator v = RingHom.ker (Polynomial.aeval f).toRingHom := by
   refine le_antisymm ?_ (f.ker_aeval_le_krylovAnnihilator v)
   intro p hp
   rw [RingHom.mem_ker]
@@ -539,8 +540,8 @@ $p(f)(v) = 0$. -/
 theorem IsCyclicVector.aeval_eq_zero_iff_krylovEval_eq_zero {f : End R M} {v : M}
     (hv : f.IsCyclicVector v) {p : R[X]} :
     aeval f p = 0 ↔ f.krylovEval v p = 0 := by
-  rw [← RingHom.mem_ker, ← hv.krylovAnnihilator_eq_ker_aeval, mem_krylovAnnihilator_iff,
-    krylovEval_apply]
+  rw [← AlgHom.coe_toRingHom, ← RingHom.mem_ker, ← AlgHom.toRingHom_eq_coe,
+    ← hv.krylovAnnihilator_eq_ker_aeval, mem_krylovAnnihilator_iff, krylovEval_apply]
 
 /-- Monic polynomial truncation of Krylov submodules: if $q \in R[X]$ is monic of degree $d$ and
 $q(f)(v) = 0$, then $K_f(v)$ is spanned over $R$ by $\{f^j(v) \mid 0 \le j < d\}$. -/
@@ -586,7 +587,8 @@ the minimal polynomial $\mu_{K, f}$. -/
 theorem IsCyclicVector.krylovAnnihilator_eq_span_minpoly {f : End K V} {v : V}
     (hv : f.IsCyclicVector v) :
     f.krylovAnnihilator v = Ideal.span {minpoly K f} := by
-  rw [hv.krylovAnnihilator_eq_ker_aeval, minpoly.ker_aeval_eq_span_minpoly]
+  rw [hv.krylovAnnihilator_eq_ker_aeval, AlgHom.toRingHom_eq_coe,
+    minpoly.ker_aeval_eq_span_minpoly]
 
 /-- Canonical $K$-linear isomorphism $\mathrm{AdjoinRoot}(\mu_{K, f}) \simeq_K V$ attached to a
 cyclic vector $v$ for $f$, sending $\overline{p}$ to $p(f)(v)$. -/
@@ -807,7 +809,8 @@ theorem isCyclicEnd_iff_natDegree_minpoly_eq_finrank {f : End K V} :
   let v : V := (Module.AEval'.of f).symm m
   have hann : f.krylovAnnihilator v = Ideal.span {minpoly K f} := by
     rw [← f.ker_toSpanSingleton_aeval_of v, LinearEquiv.apply_symm_apply, hm,
-      Module.AEval.annihilator_eq_ker_aeval, minpoly.ker_aeval_eq_span_minpoly]
+      Module.AEval.annihilator_eq_ker_aeval, AlgHom.toRingHom_eq_coe,
+      minpoly.ker_aeval_eq_span_minpoly]
   have hfin : Module.finrank K (f.krylovSubmodule v) = Module.finrank K V := by
     rw [← (f.krylovQuotientEquiv v).finrank_eq,
       ((Submodule.quotEquivOfEq _ _ hann).restrictScalars K).finrank_eq,
@@ -841,8 +844,9 @@ generated polynomial subalgebra $K[f]$ equals $\deg(\mu_{K, f})$. -/
 theorem finrank_adjoin_eq_natDegree_minpoly (f : End K V) :
     Module.finrank K (Algebra.adjoin K ({f} : Set (End K V))) = (minpoly K f).natDegree := by
   let ev : K[X] →ₐ[K] End K V := Polynomial.aeval f
-  let I : Ideal K[X] := RingHom.ker ev
-  have hI : I = Ideal.span {minpoly K f} := minpoly.ker_aeval_eq_span_minpoly K f
+  let I : Ideal K[X] := RingHom.ker ev.toRingHom
+  have hI : I = Ideal.span {minpoly K f} := by
+    simpa only [I, AlgHom.toRingHom_eq_coe] using minpoly.ker_aeval_eq_span_minpoly K f
   have hsub : Subalgebra.toSubmodule (Algebra.adjoin K ({f} : Set (End K V))) =
       LinearMap.range ev.toLinearMap := by
     rw [Algebra.adjoin_singleton_eq_range_aeval]

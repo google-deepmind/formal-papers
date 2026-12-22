@@ -44,6 +44,12 @@ column-carry verification, constructs Karp's base-8 zero-carry polynomial-time r
 
 ## Formalization notes
 None.
+
+## References
+
+* René Brandenberg, Paul Stursberg, *Extremal solutions for Network Flow with Differential
+  Constraints -- A Generalization of Spanning Trees*, arXiv:2308.07396 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,15 +94,15 @@ lemma subsetSumPairLanguage_def : subsetSumPairLanguage =
 
 private lemma maskedSum_eq_sum_fin (ds : List ℕ) (mask : List Bool) (side : Bool)
     (h : mask.length = ds.length) : maskedSum ds mask side =
-      ∑ i : Fin ds.length, if mask.getD i.1 false = side then ds[i] else 0 := by
+      ∑ i : Fin ds.length, if mask.getD i.val false = side then ds[i] else 0 := by
   induction ds generalizing mask with | nil => simp | cons d ds ih =>
     cases mask with | nil => simp at h | cons b bs =>
       have hs : (∑ i : Fin (d :: ds).length,
-          if (b :: bs).getD i.1 false = side then (d :: ds)[i] else 0) =
+          if (b :: bs).getD i.val false = side then (d :: ds)[i] else 0) =
           (if b = side then d else 0) +
-            ∑ i : Fin ds.length, if bs.getD i.1 false = side then ds[i] else 0 :=
+            ∑ i : Fin ds.length, if bs.getD i.val false = side then ds[i] else 0 :=
         Fin.sum_univ_succ (n := ds.length) (fun i : Fin (ds.length + 1) ↦
-          if (b :: bs).getD i.1 false = side then (d :: ds)[i] else 0)
+          if (b :: bs).getD i.val false = side then (d :: ds)[i] else 0)
       rw [maskedSum_cons, hs, ih bs (by simpa using h)]
 
 /-- Mask-based characterization of `subsetSumPairLanguage` membership. -/
@@ -107,16 +113,16 @@ theorem mem_subsetSumPairLanguage_iff_exists_mask (I : SubsetSumPairInstance) :
   · rintro ⟨s, hs⟩
     let mask : List Bool := (List.finRange I.1.length).map fun i ↦ decide (i ∈ s)
     have hml : mask.length = I.1.length := by simp [mask]
-    have hget : ∀ i : Fin I.1.length, mask.getD i.1 false = decide (i ∈ s) := fun i ↦ by
+    have hget : ∀ i : Fin I.1.length, mask.getD i.val false = decide (i ∈ s) := fun i ↦ by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [mask])]; simp [mask]
     refine ⟨mask, hml, ?_⟩
     rw [maskedSum_eq_sum_fin I.1 mask true hml, ← Finset.sum_filter,
-      show Finset.univ.filter (fun i : Fin I.1.length ↦ mask.getD i.1 false = true) = s by
+      show Finset.univ.filter (fun i : Fin I.1.length ↦ mask.getD i.val false = true) = s by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hget, decide_eq_true_eq],
       hs]
   · rintro ⟨mask, hml, hmeq⟩
     classical
-    refine ⟨Finset.univ.filter fun i : Fin I.1.length ↦ mask.getD i.1 false = true, ?_⟩
+    refine ⟨Finset.univ.filter fun i : Fin I.1.length ↦ mask.getD i.val false = true, ?_⟩
     rw [maskedSum_eq_sum_fin I.1 mask true hml, ← Finset.sum_filter] at hmeq; exact hmeq
 
 /-- Positive Subset Sum language: `1 ≤ I.1.length`, `∀ a ∈ I.1, 1 ≤ a`, `1 ≤ I.2`, and

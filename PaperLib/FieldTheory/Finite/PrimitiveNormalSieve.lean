@@ -29,6 +29,12 @@ additive sieving existence criteria (Cohen--Huczynska 2003) for simultaneously `
   nonempty.
 * `PaperLib.FiniteField.exists_isMFree_and_isGFree_of_sieve_empty`:
   Cohen--Huczynska sieve criterion when `I₀ = ∅`.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -86,6 +86,8 @@ of $p$-adic analytic $n$-manifolds over $K$ under standard Lean axioms:
   261, Ch. 5, §5.1, ISBN 3-540-12546-9.
 * [J. W. S. Cassels, *Local Fields*][cassels1986local] (1986), London Mathematical Society Student
   Texts, Ch. 2–3, doi:10.1017/cbo9781139171885.
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,14 +353,14 @@ noncomputable def disjointPolydiscChart (r n : ℕ) (i : Fin r) :
   source := {p | p.1 = i}
   target := coordBall K n 0 0
   map_source' p _ := by
-    simp only [coordBall_zero_zero, Set.mem_ofPred_eq]; exact fun j ↦ (p.2 j).2
+    simp only [coordBall_zero_zero, Set.mem_ofPred_eq]; exact fun j ↦ (p.2 j).property
   map_target' _ _ := rfl
   left_inv' p hp := by
     simp only [Set.mem_ofPred_eq] at hp
     apply Prod.ext hp.symm; ext j; dsimp only
     split_ifs with h
     · rfl
-    · exact absurd (p.2 j).2 h
+    · exact absurd (p.2 j).property h
   right_inv' x hx := by
     rw [coordBall_zero_zero, Set.mem_ofPred_eq] at hx
     ext j; dsimp only
@@ -368,7 +370,7 @@ noncomputable def disjointPolydiscChart (r n : ℕ) (i : Fin r) :
   open_source := (isOpen_discrete {i}).preimage continuous_fst
   open_target := (isClopen_coordBall K n 0 0).isOpen
   continuousOn_toFun :=
-    (continuous_pi fun j ↦ continuous_subtype_val.comp
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp
       ((continuous_apply j).comp continuous_snd)).continuousOn
   continuousOn_invFun :=
     (continuous_const.prodMk
@@ -697,11 +699,11 @@ private noncomputable def subdivideFwd (K : Type u) [Field K] [ValuativeRel K]
   classical
   let q := Nat.card 𝓀[K]
   have hq_pos : 1 ≤ q := Nat.card_pos
-  exact if hp0 : p.1.1 = 0 then
+  exact if hp0 : p.1.val = 0 then
     let dy := subdivideDecomp K (p.2 ⟨0, hn⟩)
-    (⟨((subdivideResidueEquiv K).symm dy.1).1, by omega⟩,
+    (⟨((subdivideResidueEquiv K).symm dy.1).val, by omega⟩,
       fun j ↦ if j = ⟨0, hn⟩ then dy.2 else p.2 j)
-  else (⟨q + (p.1.1 - 1), by omega⟩, p.2)
+  else (⟨q + (p.1.val - 1), by omega⟩, p.2)
 
 private noncomputable def subdivideBwd (K : Type u) [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n)
@@ -709,12 +711,12 @@ private noncomputable def subdivideBwd (K : Type u) [Field K] [ValuativeRel K]
   classical
   let q := Nat.card 𝓀[K]
   have hq_pos : 1 ≤ q := Nat.card_pos
-  exact if hq : p'.1.1 < q then
-    let c := subdivideResidueEquiv K ⟨p'.1.1, hq⟩
+  exact if hq : p'.1.val < q then
+    let c := subdivideResidueEquiv K ⟨p'.1.val, hq⟩
     (⟨0, hr⟩,
       fun j ↦ if j = ⟨0, hn⟩ then residueSection K c + chosenUniformizer K * p'.2 ⟨0, hn⟩
         else p'.2 j)
-  else (⟨(p'.1.1 - q) + 1, by omega⟩, p'.2)
+  else (⟨(p'.1.val - q) + 1, by omega⟩, p'.2)
 
 private noncomputable def subdivideOneCoordinateHomeo (K : Type u) [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) :
@@ -726,21 +728,21 @@ private noncomputable def subdivideOneCoordinateHomeo (K : Type u) [Field K] [Va
     · refine Prod.ext (Fin.ext hp0.symm) (funext fun j ↦ ?_)
       by_cases hj : j = ⟨0, hn⟩
       · simp only [hj, ite_true]
-        rw [show (⟨(eRes.symm (subdivideDecomp K (p.2 ⟨0, hn⟩)).1).1, hlt⟩ : Fin q) =
+        rw [show (⟨(eRes.symm (subdivideDecomp K (p.2 ⟨0, hn⟩)).1).val, hlt⟩ : Fin q) =
           eRes.symm (subdivideDecomp K (p.2 ⟨0, hn⟩)).1 from Fin.ext rfl, Equiv.apply_symm_apply]
         exact (subdivideDecomp_spec K (p.2 ⟨0, hn⟩)).symm
       · simp only [hj, ite_false]
-    · exact False.elim (hlt (eRes.symm _).2)
+    · exact False.elim (hlt (eRes.symm _).isLt)
     · exfalso; dsimp only at *; omega
     · exact Prod.ext (Fin.ext (by dsimp only; omega)) rfl
   have hright : Function.RightInverse (subdivideBwd K hr hn) (subdivideFwd K hn) := fun p' ↦ by
     dsimp only [subdivideFwd, subdivideBwd]; split_ifs with hq hp0
-    · have h1 : subdivideDecomp K (residueSection K (eRes ⟨p'.1.1, hq⟩) +
-          chosenUniformizer K * p'.2 ⟨0, hn⟩) = (eRes ⟨p'.1.1, hq⟩, p'.2 ⟨0, hn⟩) :=
+    · have h1 : subdivideDecomp K (residueSection K (eRes ⟨p'.1.val, hq⟩) +
+          chosenUniformizer K * p'.2 ⟨0, hn⟩) = (eRes ⟨p'.1.val, hq⟩, p'.2 ⟨0, hn⟩) :=
         subdivideDecomp_unique K _ _
       refine Prod.ext (Fin.ext ?_) (funext fun j ↦ ?_)
       · dsimp only; simp only [ite_true]; rw [h1]
-        exact congrArg Fin.val (eRes.symm_apply_apply ⟨p'.1.1, hq⟩)
+        exact congrArg Fin.val (eRes.symm_apply_apply ⟨p'.1.val, hq⟩)
       · by_cases hj : j = ⟨0, hn⟩
         · simp only [hj, ite_true]; exact congrArg Prod.snd h1
         · simp only [hj, ite_false]
@@ -751,17 +753,17 @@ private noncomputable def subdivideOneCoordinateHomeo (K : Type u) [Field K] [Va
     rw [continuous_iff_continuousAt]; intro p'
     have hU : IsOpen {x : DisjointPolydisc K (r + (q - 1)) n | x.1 = p'.1} :=
       (isOpen_discrete {p'.1}).preimage continuous_fst
-    by_cases hq : p'.1.1 < q
+    by_cases hq : p'.1.val < q
     · have hev : subdivideBwd K hr hn =ᶠ[𝓝 p'] fun x ↦ (⟨0, hr⟩, fun j ↦
-          if j = ⟨0, hn⟩ then residueSection K (eRes ⟨p'.1.1, hq⟩) +
+          if j = ⟨0, hn⟩ then residueSection K (eRes ⟨p'.1.val, hq⟩) +
             chosenUniformizer K * x.2 ⟨0, hn⟩
           else x.2 j) := by
         filter_upwards [hU.mem_nhds rfl] with x hx
         have hx' : x.1 = p'.1 := hx
-        have hxq : x.1.1 < Nat.card 𝓀[K] := hx' ▸ hq
+        have hxq : x.1.val < Nat.card 𝓀[K] := hx' ▸ hq
         dsimp only [subdivideBwd]; rw [dite_eq_left hxq]
         refine Prod.ext rfl (funext fun j ↦ ?_)
-        rw [show (⟨x.1.1, hxq⟩ : Fin q) = ⟨p'.1.1, hq⟩ from
+        rw [show (⟨x.1.val, hxq⟩ : Fin q) = ⟨p'.1.val, hq⟩ from
           Fin.ext (congrArg (Fin.val : Fin (r + (q - 1)) → ℕ) hx')]
       refine ContinuousAt.congr ?_ hev.symm
       refine ContinuousAt.prodMk continuousAt_const (continuousAt_pi.mpr fun j ↦ ?_)
@@ -771,10 +773,10 @@ private noncomputable def subdivideOneCoordinateHomeo (K : Type u) [Field K] [Va
           ((continuous_apply (⟨0, hn⟩ : Fin n)).continuousAt.comp continuous_snd.continuousAt))
       · simp only [hj, ite_false]
         exact (continuous_apply j).continuousAt.comp continuous_snd.continuousAt
-    · have hev : subdivideBwd K hr hn =ᶠ[𝓝 p'] fun x ↦ (⟨(p'.1.1 - q) + 1, by
-          have := p'.1.2; have : 1 ≤ q := Nat.card_pos; omega⟩, x.2) := by
+    · have hev : subdivideBwd K hr hn =ᶠ[𝓝 p'] fun x ↦ (⟨(p'.1.val - q) + 1, by
+          have := p'.1.isLt; have : 1 ≤ q := Nat.card_pos; omega⟩, x.2) := by
         filter_upwards [hU.mem_nhds rfl] with x hx
-        have hxq : ¬ x.1.1 < q := fun hlt ↦ hq (hx ▸ hlt)
+        have hxq : ¬ x.1.val < q := fun hlt ↦ hq (hx ▸ hlt)
         dsimp only [subdivideBwd]; rw [dite_eq_right hxq]
         exact Prod.ext (Fin.ext (congrArg (fun a ↦ a - q + 1) (congrArg Fin.val hx))) rfl
       exact (continuousAt_const.prodMk continuous_snd.continuousAt).congr hev.symm
@@ -804,21 +806,21 @@ noncomputable def subdivideOneCoordinateIso (K : Type u) [Field K] [ValuativeRel
         (disjointPolydiscChart K r n i₁).open_target
         (hHomeo.continuous_toFun.isOpen_preimage _
           (disjointPolydiscChart K (r + (q - 1)) n i₂).open_source)
-    by_cases hi₁ : i₁.1 = 0
-    · by_cases hi₂ : i₂.1 < q
-      · let c := eRes ⟨i₂.1, hi₂⟩
+    by_cases hi₁ : i₁.val = 0
+    · by_cases hi₂ : i₂.val < q
+      · let c := eRes ⟨i₂.val, hi₂⟩
         refine isPadicAnalyticOn_singleCoordAffine_congr K ⟨0, hn⟩
           (-(residueSection K c : K) * (ϖ₀ : K)⁻¹) (ϖ₀ : K)⁻¹ hdom_open fun z hz ↦ ?_
         have hsrc : (subdivideFwd K hn ((disjointPolydiscChart K r n i₁).symm z)).1 = i₂ := hz.2
         change _ = (disjointPolydiscChart K (r + (q - 1)) n i₂)
           (subdivideFwd K hn ((disjointPolydiscChart K r n i₁).symm z))
-        have hp0 : ((disjointPolydiscChart K r n i₁).symm z).1.1 = 0 := hi₁
+        have hp0 : ((disjointPolydiscChart K r n i₁).symm z).1.val = 0 := hi₁
         dsimp only [subdivideFwd] at hsrc ⊢; rw [dite_eq_left hp0] at hsrc ⊢
         have hc_eq : (subdivideDecomp K (((disjointPolydiscChart K r n i₁).symm z).2 ⟨0, hn⟩)).1 =
             c := by
           have hval : (⟨(eRes.symm (subdivideDecomp K
-              (((disjointPolydiscChart K r n i₁).symm z).2 ⟨0, hn⟩)).1).1,
-              (eRes.symm _).2⟩ : Fin q).1 = (⟨i₂.1, hi₂⟩ : Fin q).1 :=
+              (((disjointPolydiscChart K r n i₁).symm z).2 ⟨0, hn⟩)).1).val,
+              (eRes.symm _).isLt⟩ : Fin q).val = (⟨i₂.val, hi₂⟩ : Fin q).val :=
             congrArg (Fin.val : Fin (r + (q - 1)) → ℕ) hsrc
           simpa [c] using congrArg eRes (Fin.ext hval)
         ext j; have hzj := disjointPolydiscChart_symm_snd_of_mem K r n i₁ hz.1 j
@@ -833,19 +835,19 @@ noncomputable def subdivideOneCoordinateIso (K : Type u) [Field K] [ValuativeRel
           ring
         · simp only [disjointPolydiscChart_apply, hj, ite_false]; exact hzj.symm
       · refine isPadicAnalyticOn_disjointPolydisc_empty_overlap K i₁ i₂ hHomeo _ fun z _ hsrc ↦ ?_
-        have hp0 : ((disjointPolydiscChart K r n i₁).symm z).1.1 = 0 := hi₁
+        have hp0 : ((disjointPolydiscChart K r n i₁).symm z).1.val = 0 := hi₁
         change (subdivideFwd K hn ((disjointPolydiscChart K r n i₁).symm z)).1 = i₂ at hsrc
         dsimp only [subdivideFwd] at hsrc; rw [dite_eq_left hp0] at hsrc
-        exact hi₂ (congrArg (Fin.val : Fin (r + (q - 1)) → ℕ) hsrc ▸ (eRes.symm _).2)
-    · by_cases hi₂ : i₂.1 = q + (i₁.1 - 1)
+        exact hi₂ (congrArg (Fin.val : Fin (r + (q - 1)) → ℕ) hsrc ▸ (eRes.symm _).isLt)
+    · by_cases hi₂ : i₂.val = q + (i₁.val - 1)
       · refine isPadicAnalyticOn_id_congr K hdom_open fun z hz ↦ ?_
-        have hp0 : ¬ ((disjointPolydiscChart K r n i₁).symm z).1.1 = 0 := hi₁
+        have hp0 : ¬ ((disjointPolydiscChart K r n i₁).symm z).1.val = 0 := hi₁
         change _ = (disjointPolydiscChart K (r + (q - 1)) n i₂)
           (subdivideFwd K hn ((disjointPolydiscChart K r n i₁).symm z))
         dsimp only [subdivideFwd]; rw [dite_eq_right hp0]
         ext j; exact (disjointPolydiscChart_symm_snd_of_mem K r n i₁ hz.1 j).symm
       · refine isPadicAnalyticOn_disjointPolydisc_empty_overlap K i₁ i₂ hHomeo _ fun z _ hsrc ↦ ?_
-        have hp0 : ¬ ((disjointPolydiscChart K r n i₁).symm z).1.1 = 0 := hi₁
+        have hp0 : ¬ ((disjointPolydiscChart K r n i₁).symm z).1.val = 0 := hi₁
         change (subdivideFwd K hn ((disjointPolydiscChart K r n i₁).symm z)).1 = i₂ at hsrc
         dsimp only [subdivideFwd] at hsrc; rw [dite_eq_right hp0] at hsrc
         exact hi₂ (congrArg (Fin.val : Fin (r + (q - 1)) → ℕ) hsrc).symm
@@ -857,11 +859,11 @@ noncomputable def subdivideOneCoordinateIso (K : Type u) [Field K] [ValuativeRel
       (disjointPolydiscChart K (r + (q - 1)) n i₂).continuousOn_invFun.isOpen_inter_preimage
         (disjointPolydiscChart K (r + (q - 1)) n i₂).open_target
         (hHomeo.continuous_invFun.isOpen_preimage _ (disjointPolydiscChart K r n i₁).open_source)
-    by_cases hi₂ : i₂.1 < q
-    · by_cases hi₁ : i₁.1 = 0
+    by_cases hi₂ : i₂.val < q
+    · by_cases hi₁ : i₁.val = 0
       · refine isPadicAnalyticOn_singleCoordAffine_congr K ⟨0, hn⟩
-          (residueSection K (eRes ⟨i₂.1, hi₂⟩) : K) (ϖ₀ : K) hdom_open fun z hz ↦ ?_
-        have hqlt : ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.1 < q := hi₂
+          (residueSection K (eRes ⟨i₂.val, hi₂⟩) : K) (ϖ₀ : K) hdom_open fun z hz ↦ ?_
+        have hqlt : ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.val < q := hi₂
         change _ = (disjointPolydiscChart K r n i₁)
           (subdivideBwd K hr hn ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z))
         dsimp only [subdivideBwd]; rw [dite_eq_left hqlt]
@@ -872,21 +874,21 @@ noncomputable def subdivideOneCoordinateIso (K : Type u) [Field K] [ValuativeRel
         · rw [disjointPolydiscChart_apply]; simp only [hj, ite_false]; exact hzj.symm
       · refine isPadicAnalyticOn_disjointPolydisc_empty_overlap K i₂ i₁ hHomeo.symm _
           fun z _ hsrc ↦ ?_
-        have hqlt : ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.1 < q := hi₂
+        have hqlt : ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.val < q := hi₂
         change (subdivideBwd K hr hn
           ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z)).1 = i₁ at hsrc
         dsimp only [subdivideBwd] at hsrc; rw [dite_eq_left hqlt] at hsrc
         exact hi₁ (congrArg Fin.val hsrc).symm
-    · by_cases hi₁ : i₁.1 = (i₂.1 - q) + 1
+    · by_cases hi₁ : i₁.val = (i₂.val - q) + 1
       · refine isPadicAnalyticOn_id_congr K hdom_open fun z hz ↦ ?_
-        have hqlt : ¬ ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.1 < q := hi₂
+        have hqlt : ¬ ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.val < q := hi₂
         change _ = (disjointPolydiscChart K r n i₁)
           (subdivideBwd K hr hn ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z))
         dsimp only [subdivideBwd]; rw [dite_eq_right hqlt]
         ext j; exact (disjointPolydiscChart_symm_snd_of_mem K (r + (q - 1)) n i₂ hz.1 j).symm
       · refine isPadicAnalyticOn_disjointPolydisc_empty_overlap K i₂ i₁ hHomeo.symm _
           fun z _ hsrc ↦ ?_
-        have hqlt : ¬ ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.1 < q := hi₂
+        have hqlt : ¬ ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z).1.val < q := hi₂
         change (subdivideBwd K hr hn
           ((disjointPolydiscChart K (r + (q - 1)) n i₂).symm z)).1 = i₁ at hsrc
         dsimp only [subdivideBwd] at hsrc; rw [dite_eq_right hqlt] at hsrc
@@ -899,19 +901,19 @@ variable (K : Type u) [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- `subdivideOneCoordinateIso` shifts any nonzero polydisc component index `i` (`i.1 ≠ 0`) to
 `Nat.card 𝓀[K] + (i.1 - 1)` while preserving all coordinates `x`. -/
-theorem subdivideOneCoordinateIso_apply_of_ne_zero {i : Fin r} (hi : i.1 ≠ 0) (x : Fin n → 𝒪[K]) :
+theorem subdivideOneCoordinateIso_apply_of_ne_zero {i : Fin r} (hi : i.val ≠ 0) (x : Fin n → 𝒪[K]) :
     (subdivideOneCoordinateIso K hr hn).toHomeomorph (i, x) =
-      (⟨Nat.card 𝓀[K] + (i.1 - 1), by have := i.2; omega⟩, x) := by
+      (⟨Nat.card 𝓀[K] + (i.val - 1), by have := i.isLt; omega⟩, x) := by
   unfold subdivideOneCoordinateIso; rw [AnalyticManifoldIso.ofHomeomorph_toHomeomorph]
   change subdivideFwd K hn (i, x) = _; dsimp only [subdivideFwd]; rw [dite_eq_right hi]
 
 /-- `subdivideOneCoordinateIso` maps the `0`-th polydisc component into components with index
 `< Nat.card 𝓀[K]`. -/
 theorem subdivideOneCoordinateIso_apply_zero_fst_lt (x : Fin n → 𝒪[K]) :
-    ((subdivideOneCoordinateIso K hr hn).toHomeomorph (⟨0, hr⟩, x)).1.1 < Nat.card 𝓀[K] := by
+    ((subdivideOneCoordinateIso K hr hn).toHomeomorph (⟨0, hr⟩, x)).1.val < Nat.card 𝓀[K] := by
   unfold subdivideOneCoordinateIso; rw [AnalyticManifoldIso.ofHomeomorph_toHomeomorph]
-  change (subdivideFwd K hn (⟨0, hr⟩, x)).1.1 < _
-  dsimp only [subdivideFwd]; rw [dite_eq_left rfl]; exact ((subdivideResidueEquiv K).symm _).2
+  change (subdivideFwd K hn (⟨0, hr⟩, x)).1.val < _
+  dsimp only [subdivideFwd]; rw [dite_eq_left rfl]; exact ((subdivideResidueEquiv K).symm _).isLt
 
 /-- On component `0`, `subdivideOneCoordinateIso` leaves coordinates `j ≠ ⟨0, hn⟩` unchanged. -/
 theorem subdivideOneCoordinateIso_apply_zero_snd_of_ne (x : Fin n → 𝒪[K]) {j : Fin n}
@@ -924,7 +926,7 @@ theorem subdivideOneCoordinateIso_apply_zero_snd_of_ne (x : Fin n → 𝒪[K]) {
 /-- The inverse of `subdivideOneCoordinateIso` sends components `i'.1 < Nat.card 𝓀[K]` back to
 component `⟨0, hr⟩`. -/
 theorem subdivideOneCoordinateIso_symm_apply_fst_of_lt {i' : Fin (r + (Nat.card 𝓀[K] - 1))}
-    (hq : i'.1 < Nat.card 𝓀[K]) (y : Fin n → 𝒪[K]) :
+    (hq : i'.val < Nat.card 𝓀[K]) (y : Fin n → 𝒪[K]) :
     ((subdivideOneCoordinateIso K hr hn).toHomeomorph.symm (i', y)).1 = ⟨0, hr⟩ := by
   unfold subdivideOneCoordinateIso; rw [AnalyticManifoldIso.ofHomeomorph_toHomeomorph]
   change (subdivideBwd K hr hn (i', y)).1 = _; dsimp only [subdivideBwd]; rw [dite_eq_left hq]
@@ -932,7 +934,7 @@ theorem subdivideOneCoordinateIso_symm_apply_fst_of_lt {i' : Fin (r + (Nat.card 
 /-- On components `i'.1 < Nat.card 𝓀[K]`, the inverse of `subdivideOneCoordinateIso` leaves
 coordinates `j ≠ ⟨0, hn⟩` unchanged. -/
 theorem subdivideOneCoordinateIso_symm_apply_snd_of_ne {i' : Fin (r + (Nat.card 𝓀[K] - 1))}
-    (hq : i'.1 < Nat.card 𝓀[K]) (y : Fin n → 𝒪[K]) {j : Fin n} (hj : j ≠ ⟨0, hn⟩) :
+    (hq : i'.val < Nat.card 𝓀[K]) (y : Fin n → 𝒪[K]) {j : Fin n} (hj : j ≠ ⟨0, hn⟩) :
     ((subdivideOneCoordinateIso K hr hn).toHomeomorph.symm (i', y)).2 j = y j := by
   unfold subdivideOneCoordinateIso; rw [AnalyticManifoldIso.ofHomeomorph_toHomeomorph]
   change (subdivideBwd K hr hn (i', y)).2 j = _
@@ -941,10 +943,10 @@ theorem subdivideOneCoordinateIso_symm_apply_snd_of_ne {i' : Fin (r + (Nat.card 
 /-- The inverse of `subdivideOneCoordinateIso` shifts components `i'.1 ≥ Nat.card 𝓀[K]` back to
 `(i'.1 - Nat.card 𝓀[K]) + 1` while preserving all coordinates `y`. -/
 theorem subdivideOneCoordinateIso_symm_apply_of_le {i' : Fin (r + (Nat.card 𝓀[K] - 1))}
-    (hq : Nat.card 𝓀[K] ≤ i'.1) (y : Fin n → 𝒪[K]) :
+    (hq : Nat.card 𝓀[K] ≤ i'.val) (y : Fin n → 𝒪[K]) :
     (subdivideOneCoordinateIso K hr hn).toHomeomorph.symm (i', y) =
-      (⟨(i'.1 - Nat.card 𝓀[K]) + 1, by
-        have := i'.2; have : 1 ≤ Nat.card 𝓀[K] := Nat.card_pos; omega⟩, y) := by
+      (⟨(i'.val - Nat.card 𝓀[K]) + 1, by
+        have := i'.isLt; have : 1 ≤ Nat.card 𝓀[K] := Nat.card_pos; omega⟩, y) := by
   unfold subdivideOneCoordinateIso; rw [AnalyticManifoldIso.ofHomeomorph_toHomeomorph]
   change subdivideBwd K hr hn (i', y) = _
   dsimp only [subdivideBwd]; rw [dite_eq_right (not_lt.mpr hq)]

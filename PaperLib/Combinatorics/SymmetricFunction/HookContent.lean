@@ -67,6 +67,11 @@ weight statistic $b(\mu) = \sum_{(i, j) \in \mu} i$:
   `TauCeti.eval_two_pow_diagramSchurPoly_three_singletonSecondRow_one`,
   `TauCeti.exists_qInt_hookLength_ne_zero_and_eq_zero_rat`: concrete evaluations and non-vacuity
   witnesses on the hook shape $(2, 1)$.
+
+## References
+
+* Stephan Pfannerer, *A Refinement of the Murnaghan-Nakayama Rule by Descents for Border Strip
+  Tableaux*, arXiv:2105.13750 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,16 +93,6 @@ theorem rowWeight_def (μ : YoungDiagram) : μ.rowWeight = ∑ c ∈ μ.cells, c
 @[simp, grind =]
 theorem rowWeight_bot : (⊥ : YoungDiagram).rowWeight = 0 := by
   simp [rowWeight_def]
-
-private theorem sum_cells_eq_sum_range {M : Type*} [AddCommMonoid M] (μ : YoungDiagram) {n : ℕ}
-    (hn : μ.colLen 0 ≤ n) (f : ℕ × ℕ → M) :
-    ∑ c ∈ μ.cells, f c = ∑ i ∈ Finset.range n, ∑ j ∈ Finset.range (μ.rowLen i), f (i, j) := by
-  have hmaps : ∀ c ∈ μ.cells, c.1 ∈ Finset.range n := fun ⟨a, _⟩ hc ↦
-    Finset.mem_range.mpr ((lt_colLen_zero_of_mem hc).trans_le hn)
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps f]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← _root_.YoungDiagram.row, _root_.YoungDiagram.row_eq_prod, Finset.sum_product,
-    Finset.sum_singleton]
 
 private theorem sum_cells_eq_sum_range_col {M : Type*} [AddCommMonoid M] (μ : YoungDiagram) {m : ℕ}
     (hm : μ.rowLen 0 ≤ m) (f : ℕ × ℕ → M) :
@@ -684,7 +679,7 @@ private theorem cells_ofPartition_singletonSecondRow_one :
   rcases i with _ | _ | i
   · rw [hrow0]; omega
   · rw [hrow1]; omega
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega : μ.colLen 0 ≤ i + 2)]; omega
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega : μ.colLen 0 ≤ i + 2)]; omega
 
 private theorem prod_cells_singletonSecondRow_one {M : Type*} [CommMonoid M] (g : ℕ × ℕ → M) :
     ∏ c ∈ (YoungDiagram.ofPartition (Nat.Partition.singletonSecondRow 1)).cells, g c =

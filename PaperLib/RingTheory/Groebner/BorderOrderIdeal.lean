@@ -37,6 +37,11 @@ their border closures `O.closedBorder` and `O.iteratedClosedBorder k`, and the b
 * `LowerSet.borderIndex_strict_subadd_witness`, `LowerSet.borderIndex_bot_vs_nonempty_witness`,
   `LowerSet.iteratedBorder_two_witness`: concrete non-vacuity and sharpness witnesses on
   `Fin 2 →₀ ℕ`.
+
+## References
+
+* Jan Snellman, *Generating functions for borders*, arXiv:0710.5415 (2007) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -737,7 +742,7 @@ theorem iteratedBorder_two_witness :
     · rw [mem_Iic_single_zero_iff] at h; simp at h
     · rw [mem_Iic_single_zero_iff] at hβ
       have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h0
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h0
       by_cases hi : i = 0
       · subst hi; simp only [Finsupp.single_eq_same] at h0; omega
       · rw [Finsupp.single_eq_of_ne (Ne.symm hi)] at h0; omega

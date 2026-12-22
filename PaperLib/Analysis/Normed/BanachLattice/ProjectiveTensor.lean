@@ -52,6 +52,11 @@ This module constructs the canonical Fremlin Banach-lattice structure on
 - `BanachLattice.ProjectiveTensor.norm_sum_tmul_of_nonneg_pairwise_disjoint`,
   `BanachLattice.ProjectiveTensor.exists_convexComb_nonneg_sphere_tmul_dist_lt`
 - `BanachLattice.ProjectiveTensor.c0_lpOne_witness`
+
+## References
+
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -885,38 +890,38 @@ theorem exists_convexComb_nonneg_sphere_tmul_dist_lt {X Y : Type*}
     linarith
   let n : ℕ := S.card
   let σ : Fin n ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let lam : Fin n → ℝ := fun j ↦ (‖(x₀ (σ j).1)⁺‖ * ‖e₀ (σ j).1‖) / c
-  let x : Fin n → X := fun j ↦ (‖(x₀ (σ j).1)⁺‖)⁻¹ • (x₀ (σ j).1)⁺
-  let y : Fin n → Y := fun j ↦ (‖e₀ (σ j).1‖)⁻¹ • e₀ (σ j).1
-  have hx_ne : ∀ j : Fin n, ‖(x₀ (σ j).1)⁺‖ ≠ 0 := fun j ↦
-    left_ne_zero_of_mul (Finset.mem_filter.mp (σ j).2).2
-  have hy_ne : ∀ j : Fin n, ‖e₀ (σ j).1‖ ≠ 0 := fun j ↦
-    right_ne_zero_of_mul (Finset.mem_filter.mp (σ j).2).2
+  let lam : Fin n → ℝ := fun j ↦ (‖(x₀ (σ j).val)⁺‖ * ‖e₀ (σ j).val‖) / c
+  let x : Fin n → X := fun j ↦ (‖(x₀ (σ j).val)⁺‖)⁻¹ • (x₀ (σ j).val)⁺
+  let y : Fin n → Y := fun j ↦ (‖e₀ (σ j).val‖)⁻¹ • e₀ (σ j).val
+  have hx_ne : ∀ j : Fin n, ‖(x₀ (σ j).val)⁺‖ ≠ 0 := fun j ↦
+    left_ne_zero_of_mul (Finset.mem_filter.mp (σ j).property).2
+  have hy_ne : ∀ j : Fin n, ‖e₀ (σ j).val‖ ≠ 0 := fun j ↦
+    right_ne_zero_of_mul (Finset.mem_filter.mp (σ j).property).2
   have hlam_pos : ∀ j : Fin n, 0 < lam j := fun j ↦ div_pos (mul_pos
     ((norm_nonneg _).lt_of_ne' (hx_ne j)) ((norm_nonneg _).lt_of_ne' (hy_ne j))) hc_pos
   have hlam_sum : ∑ j : Fin n, lam j = 1 := by
     have hsum_all : ∑ i ∈ S, ‖(x₀ i)⁺‖ * ‖e₀ i‖ = c :=
       (Finset.sum_filter_of_ne fun _ _ h ↦ h).trans hc_sum.symm
-    have hsum_S : ∑ j : Fin n, ‖(x₀ (σ j).1)⁺‖ * ‖e₀ (σ j).1‖ = c := by
+    have hsum_S : ∑ j : Fin n, ‖(x₀ (σ j).val)⁺‖ * ‖e₀ (σ j).val‖ = c := by
       rw [← hsum_all, ← Finset.sum_coe_sort S]; exact Fintype.sum_equiv σ _ _ fun _ ↦ rfl
     simp only [lam, ← Finset.sum_div, hsum_S, div_self hc_pos.ne']
   have hx_sphere : ∀ j : Fin n, 0 ≤ x j ∧ x j ∈ Metric.sphere (0 : X) 1 := fun j ↦ by
     refine ⟨smul_nonneg (inv_nonneg.mpr (norm_nonneg _)) (posPart_nonneg _), ?_⟩
     rw [mem_sphere_zero_iff_norm]
     simp only [x, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (inv_nonneg.mpr (norm_nonneg ((x₀ (σ j).1)⁺)))]
+      abs_of_nonneg (inv_nonneg.mpr (norm_nonneg ((x₀ (σ j).val)⁺)))]
     exact inv_mul_cancel₀ (hx_ne j)
   have hy_sphere : ∀ j : Fin n, 0 ≤ y j ∧ y j ∈ Metric.sphere (0 : Y) 1 := fun j ↦ by
     refine ⟨smul_nonneg (inv_nonneg.mpr (norm_nonneg _)) (he₀ _), ?_⟩
     rw [mem_sphere_zero_iff_norm]
     simp only [y, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (inv_nonneg.mpr (norm_nonneg (e₀ (σ j).1)))]
+      abs_of_nonneg (inv_nonneg.mpr (norm_nonneg (e₀ (σ j).val)))]
     exact inv_mul_cancel₀ (hy_ne j)
   let w : TauCeti.CompletedProjectiveTensor ℝ X Y := ∑ j : Fin n, lam j • emb (x j) (y j)
   have hw_eq : w = c⁻¹ • v := by
     have hterm : ∀ j : Fin n,
-        lam j • emb (x j) (y j) = c⁻¹ • emb (x₀ (σ j).1)⁺ (e₀ (σ j).1) := fun j ↦ by
-      have htp : lam j • (x j ⊗ₜ[ℝ] y j) = c⁻¹ • ((x₀ (σ j).1)⁺ ⊗ₜ[ℝ] e₀ (σ j).1) := by
+        lam j • emb (x j) (y j) = c⁻¹ • emb (x₀ (σ j).val)⁺ (e₀ (σ j).val) := fun j ↦ by
+      have htp : lam j • (x j ⊗ₜ[ℝ] y j) = c⁻¹ • ((x₀ (σ j).val)⁺ ⊗ₜ[ℝ] e₀ (σ j).val) := by
         dsimp only [x, y, lam]
         rw [TensorProduct.smul_tmul', TensorProduct.tmul_smul, TensorProduct.smul_tmul',
           smul_smul, smul_smul]
@@ -929,7 +934,7 @@ theorem exists_convexComb_nonneg_sphere_tmul_dist_lt {X Y : Type*}
         by_contra h0; apply hne; dsimp only [emb]
         rw [← norm_le_zero_iff, UniformSpace.Completion.norm_coe,
           TauCeti.ProjectiveTensor.norm_mk_tmul, h0]
-    calc w = c⁻¹ • ∑ j : Fin n, emb (x₀ (σ j).1)⁺ (e₀ (σ j).1) := by
+    calc w = c⁻¹ • ∑ j : Fin n, emb (x₀ (σ j).val)⁺ (e₀ (σ j).val) := by
           rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun j _ ↦ hterm j
       _ = c⁻¹ • ∑ i ∈ S, emb (x₀ i)⁺ (e₀ i) := by
           rw [← Finset.sum_coe_sort S]; congr 1; exact Fintype.sum_equiv σ _ _ fun _ ↦ rfl

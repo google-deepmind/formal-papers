@@ -36,6 +36,11 @@ and closed point/line cardinalities for even gonality `n = 2 * m` (`Configuratio
   `Configuration.not_adj_of_mem_leviSphere`, `Configuration.ncard_leviSphere_odd`,
   `Configuration.ncard_leviSphere_even`, `Configuration.ncard_leviSphere_two_mul`,
   `Configuration.natCard_points_of_even`, `Configuration.natCard_lines_of_even`.
+
+## References
+
+* Zixiang Xu, Gennian Ge, *A note on multicolor Ramsey number of small odd cycles versus a large
+  clique*, arXiv:2110.09799 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1158,13 +1163,14 @@ private lemma ncard_rel_eq_mul {α β : Type*} [Finite α] [Finite β]
   classical
   cases nonempty_fintype α; cases nonempty_fintype β
   let e : ↑{q : α × β | q.1 ∈ A ∧ q.2 ∈ B ∧ R q.1 q.2} ≃
-      Σ a : A, {b : β // b ∈ B ∧ R a.1 b} :=
-    ⟨fun q ↦ ⟨⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2⟩⟩, fun ab ↦ ⟨(ab.1.1, ab.2.1), ab.1.2, ab.2.2⟩,
+      Σ a : A, {b : β // b ∈ B ∧ R a.val b} :=
+    ⟨fun q ↦ ⟨⟨q.val.1, q.property.1⟩, ⟨q.val.2, q.property.2⟩⟩, fun ab ↦ ⟨(ab.1.val, ab.2.val),
+        ab.1.property, ab.2.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfib : ∀ a : A, Fintype.card {b : β // b ∈ B ∧ R a.1 b} = c := fun a ↦ by
-    rw [← Nat.card_eq_fintype_card]; exact (Nat.card_coe_set_eq _).trans (h a.1 a.2)
+  have hfib : ∀ a : A, Fintype.card {b : β // b ∈ B ∧ R a.val b} = c := fun a ↦ by
+    rw [← Nat.card_eq_fintype_card]; exact (Nat.card_coe_set_eq _).trans (h a.val a.property)
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
 private lemma ncard_rel_eq_mul_right {α β : Type*} [Finite α] [Finite β]
     (A : Set α) (B : Set β) (R : α → β → Prop) {c : ℕ}
@@ -1172,8 +1178,8 @@ private lemma ncard_rel_eq_mul_right {α β : Type*} [Finite α] [Finite β]
     {q : α × β | q.1 ∈ A ∧ q.2 ∈ B ∧ R q.1 q.2}.ncard = B.ncard * c := by
   let e : ↑{q : α × β | q.1 ∈ A ∧ q.2 ∈ B ∧ R q.1 q.2} ≃
       ↑{q : β × α | q.1 ∈ B ∧ q.2 ∈ A ∧ R q.2 q.1} :=
-    ⟨fun q ↦ ⟨q.1.swap, q.2.2.1, q.2.1, q.2.2.2⟩,
-     fun q ↦ ⟨q.1.swap, q.2.2.1, q.2.1, q.2.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun q ↦ ⟨q.val.swap, q.property.2.1, q.property.1, q.property.2.2⟩,
+     fun q ↦ ⟨q.val.swap, q.property.2.1, q.property.1, q.property.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← ncard_rel_eq_mul B A (fun b a ↦ R a b) h, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr e
 variable {P L : Type*} [Membership P L] {m s t : ℕ}

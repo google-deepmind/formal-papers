@@ -46,6 +46,8 @@ non-vacuity witnesses on `EuclideanSpace ℂ (Fin 2)` under standard Lean axioms
   Spaces*, Cambridge University Press, 2016, `doi:10.1017/cbo9781316219232`.
 * O. Christensen, *An Introduction to Frames and Riesz Bases*, Birkhäuser Boston, 2003,
   `doi:10.1007/978-0-8176-8224-8`.
+* Lukas Köhldorfer, Peter Balazs, *On the relation of the frame-related operators of fusion
+  frame systems*, arXiv:2303.15129 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

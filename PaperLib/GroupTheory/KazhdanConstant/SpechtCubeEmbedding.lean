@@ -10,6 +10,7 @@ import PaperLib.GroupTheory.KazhdanConstant.MatrixRingGeneration
 import PaperLib.GroupTheory.KazhdanConstant.SymmetricLargeDepth
 import PaperLib.GroupTheory.PropertyTau.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -41,6 +42,11 @@ permutation modules, and uniform even Kazhdan generators for cube coordinate aff
   `Equiv.Perm.affPermHom`, `Equiv.Perm.aslSubgroup`, `Equiv.Perm.aslSubgroup_trans`,
   `Equiv.Perm.exists_cube_asl_generators`
 * `Equiv.Perm.conj_viaFintypeEmbedding`, `Equiv.Perm.exists_perm_embedding_eq`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,14 +78,14 @@ theorem exists_mem_finset_disp_of_subgroup_disp {G U : Type*} [Group G]
     (hkaz_Γ : ε_Γ ≤ Group.kazhdanConstant Γ (S_Γ : Set Γ))
     (π : ContRepresentation ℂ G U) (hπ : π.IsUnitary)
     {γ : G} (hγ : γ ∈ Γ) {u : U} {δ : ℝ} (hδ : δ ≤ ‖π γ u - u‖) :
-    ∃ s ∈ S_Γ, ε_Γ * (δ / 2) ≤ ‖π s.1 u - u‖ := by
+    ∃ s ∈ S_Γ, ε_Γ * (δ / 2) ≤ ‖π s.val u - u‖ := by
   let _ : CompleteSpace U := FiniteDimensional.completeSpace ℂ U
   let W := (π.restrict Γ.subtype).invariants
   let _ : W.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace W
   let v : U := u - W.starProjection u
   have hv_orth : v ∈ Wᗮ := Submodule.sub_starProjection_mem_orthogonal u
-  have heq_disp (g : Γ) : π g.1 u - u = π g.1 v - v := by
-    have hfix : π g.1 (W.starProjection u) = W.starProjection u :=
+  have heq_disp (g : Γ) : π g.val u - u = π g.val v - v := by
+    have hfix : π g.val (W.starProjection u) = W.starProjection u :=
       (Submodule.starProjection_apply_mem W u) g
     have hu_eq : u = v + W.starProjection u := by
       dsimp only [v]
@@ -93,17 +99,17 @@ theorem exists_mem_finset_disp_of_subgroup_disp {G U : Type*} [Group G]
       (norm_sub_le (π γ v) v).trans (by rw [hπ.norm_map γ v, two_mul])
     linarith
   have hunit_Γ : (π.restrict Γ.subtype).IsUnitary :=
-    (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g x ↦ hπ.norm_map g.1 x
+    (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g x ↦ hπ.norm_map g.val x
   have hperp_inv : ∀ g : Γ, ∀ x ∈ Wᗮ, (π.restrict Γ.subtype) g x ∈ Wᗮ :=
     fun g x hx ↦ (Submodule.mem_orthogonal _ _).mpr fun w hw ↦ by
-      change ⟪w, π g.1 x⟫_ℂ = 0
-      have hiso := isUnitary_inner_map hπ g.1 (π g.1⁻¹ w) x
-      have hcancel : π g.1 (π g.1⁻¹ w) = w := by
+      change ⟪w, π g.val x⟫_ℂ = 0
+      have hiso := isUnitary_inner_map hπ g.val (π g.val⁻¹ w) x
+      have hcancel : π g.val (π g.val⁻¹ w) = w := by
         rw [← apply_mul_apply, mul_inv_cancel, map_one, one_apply_eq_self]
-      have hw' : π g.1⁻¹ w = w := hw g⁻¹
+      have hw' : π g.val⁻¹ w = w := hw g⁻¹
       rw [hcancel, hw'] at hiso
       exact hiso.trans ((Submodule.mem_orthogonal _ _).mp hx w hw)
-  have hS_ne : (S_Γ : Set Γ).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hS_ne : (S_Γ : Set Γ).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
     rw [hemp, Group.kazhdanConstant_empty] at hkaz_Γ
     linarith
   let ρ_perp := (π.restrict Γ.subtype).subrepresentation Wᗮ hperp_inv
@@ -119,7 +125,7 @@ theorem exists_mem_finset_disp_of_subgroup_disp {G U : Type*} [Group G]
   have h1 : ε_Γ * (δ / 2) ≤ Group.kazhdanConstant Γ (S_Γ : Set Γ) * ‖(⟨v, hv_orth⟩ : Wᗮ)‖ :=
     (mul_le_mul_of_nonneg_left hv_ge hε_Γ.le).trans
       (mul_le_mul_of_nonneg_right hkaz_Γ (norm_nonneg v))
-  have h2 : ‖ρ_perp s ⟨v, hv_orth⟩ - ⟨v, hv_orth⟩‖ = ‖π s.1 u - u‖ := by
+  have h2 : ‖ρ_perp s ⟨v, hv_orth⟩ - ⟨v, hv_orth⟩‖ = ‖π s.val u - u‖ := by
     rw [← Submodule.norm_coe, Submodule.coe_sub, ContRepresentation.coe_subrepresentation_apply]
     exact congrArg (‖·‖) (heq_disp s).symm
   exact h1.trans (hs_kaz.trans_eq h2)
@@ -319,7 +325,7 @@ private theorem sum_norm_sub_sq_ge_of_irreducible_specht {n : ℕ}
         have hdecomp : u = (uW : U) + (uP : U) := by simp [uP]
         have hnorm_sq_u : ‖u‖ ^ 2 = ‖uW‖ ^ 2 + ‖uP‖ ^ 2 := by
           have hp := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (uW : U) (uP : U)
-            ((Submodule.mem_orthogonal W (uP : U)).mp uP.2 uW uW.2)
+            ((Submodule.mem_orthogonal W (uP : U)).mp uP.property uW uW.property)
           rw [← hdecomp] at hp
           simpa only [sq, Submodule.norm_coe] using hp
         have ihW := ih (Module.finrank ℂ W) hW_lt W rfl
@@ -343,7 +349,7 @@ private theorem sum_norm_sub_sq_ge_of_irreducible_specht {n : ℕ}
           rw [hsub_eq]
           simpa only [sq, Submodule.norm_coe] using
             norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (dW : U) (dP : U)
-              ((Submodule.mem_orthogonal W (dP : U)).mp dP.2 dW dW.2)
+              ((Submodule.mem_orthogonal W (dP : U)).mp dP.property dW dW.property)
         calc
           ε ^ 2 * ‖u‖ ^ 2 = ε ^ 2 * ‖uW‖ ^ 2 + ε ^ 2 * ‖uP‖ ^ 2 := by rw [hnorm_sq_u, mul_add]
           _ ≤ (∑ t ∈ T, ‖πU.subrepresentation W hW_inv t uW - uW‖ ^ 2) +
@@ -637,33 +643,33 @@ private theorem char_embeddingPerm_eq_char_hookContent {n t : ℕ} (ht : t < n)
   have hsort_eq : (ν.parts.sort (· ≥ ·)) = (n - t) :: List.replicate t 1 :=
     sort_parts_hookContentPartition ht
   have hlen : (ν.parts.sort (· ≥ ·)).length = t + 1 := by simp [hsort_eq]
-  have hidx (i : Fin t) : i.1 + 1 < (ν.parts.sort (· ≥ ·)).length := by omega
-  have hpart_succ (i : Fin t) : (ν.parts.sort (· ≥ ·)).get ⟨i.1 + 1, hidx i⟩ = 1 := by
+  have hidx (i : Fin t) : i.val + 1 < (ν.parts.sort (· ≥ ·)).length := by omega
+  have hpart_succ (i : Fin t) : (ν.parts.sort (· ≥ ·)).get ⟨i.val + 1, hidx i⟩ = 1 := by
     have hget : ∀ (L : List ℕ) (hL : L = (n - t) :: List.replicate t 1)
-        (hlt : i.1 + 1 < L.length), L.get ⟨i.1 + 1, hlt⟩ = 1 := by
+        (hlt : i.val + 1 < L.length), L.get ⟨i.val + 1, hlt⟩ = 1 := by
       rintro _ rfl hlt
       simp
     exact hget _ hsort_eq (hidx i)
-  have hpart_pos (i : Fin t) : 0 < (ν.parts.sort (· ≥ ·)).get ⟨i.1 + 1, hidx i⟩ := by
+  have hpart_pos (i : Fin t) : 0 < (ν.parts.sort (· ≥ ·)).get ⟨i.val + 1, hidx i⟩ := by
     rw [hpart_succ i]
     omega
   let x₀ : Fin t ↪ Fin n :=
-    { toFun := fun i ↦ TauCeti.youngBlocksEquiv ν ⟨⟨i.1 + 1, hidx i⟩, ⟨0, hpart_pos i⟩⟩
+    { toFun := fun i ↦ TauCeti.youngBlocksEquiv ν ⟨⟨i.val + 1, hidx i⟩, ⟨0, hpart_pos i⟩⟩
       inj' := fun i₁ i₂ heq ↦ by
         have hinj := (TauCeti.youngBlocksEquiv ν).injective heq
-        have hval : i₁.1 + 1 = i₂.1 + 1 := congrArg Fin.val (congrArg Sigma.fst hinj)
+        have hval : i₁.val + 1 = i₂.val + 1 := congrArg Fin.val (congrArg Sigma.fst hinj)
         exact Fin.ext (by omega) }
-  have hx₀_block (i : Fin t) : (TauCeti.youngBlock ν (x₀ i) : ℕ) = i.1 + 1 :=
+  have hx₀_block (i : Fin t) : (TauCeti.youngBlock ν (x₀ i) : ℕ) = i.val + 1 :=
     congrArg Fin.val (TauCeti.youngBlock_youngBlocksEquiv ν
-      ⟨⟨i.1 + 1, hidx i⟩, ⟨0, hpart_pos i⟩⟩)
+      ⟨⟨i.val + 1, hidx i⟩, ⟨0, hpart_pos i⟩⟩)
   have hunique_in_block (i : Fin t) (y : Fin n)
-      (hy : (TauCeti.youngBlock ν y : ℕ) = i.1 + 1) : y = x₀ i := by
+      (hy : (TauCeti.youngBlock ν y : ℕ) = i.val + 1) : y = x₀ i := by
     obtain ⟨⟨k, loc⟩, rfl⟩ := (TauCeti.youngBlocksEquiv ν).surjective y
     rw [TauCeti.youngBlock_youngBlocksEquiv] at hy
-    have hk : k = ⟨i.1 + 1, hidx i⟩ := Fin.ext hy
+    have hk : k = ⟨i.val + 1, hidx i⟩ := Fin.ext hy
     subst hk
     have hloc : loc = ⟨0, hpart_pos i⟩ :=
-      Fin.ext (Nat.lt_one_iff.mp (loc.2.trans_eq (hpart_succ i)))
+      Fin.ext (Nat.lt_one_iff.mp (loc.isLt.trans_eq (hpart_succ i)))
     subst hloc
     rfl
   have hmem_youngSubgroup (h : Equiv.Perm (Fin n)) :
@@ -675,9 +681,9 @@ private theorem char_embeddingPerm_eq_char_hookContent {n t : ℕ} (ht : t < n)
       · have hhy0 : (TauCeti.youngBlock ν (h y) : ℕ) = 0 := by
           by_contra hne0
           have hlt_len : (TauCeti.youngBlock ν (h y) : ℕ) < t + 1 :=
-            hlen ▸ (TauCeti.youngBlock ν (h y)).2
+            hlen ▸ (TauCeti.youngBlock ν (h y)).isLt
           let idx : Fin t := ⟨(TauCeti.youngBlock ν (h y) : ℕ) - 1, by omega⟩
-          have hidx1 : (TauCeti.youngBlock ν (h y) : ℕ) = idx.1 + 1 := by
+          have hidx1 : (TauCeti.youngBlock ν (h y) : ℕ) = idx.val + 1 := by
             dsimp only [idx]
             omega
           have heq_x := hunique_in_block idx (h y) hidx1
@@ -686,9 +692,10 @@ private theorem char_embeddingPerm_eq_char_hookContent {n t : ℕ} (ht : t < n)
           rw [← h.injective heq_x, hb0] at hby
           omega
         exact Fin.ext (hhy0.trans hb0.symm)
-      · have hlt_len : (TauCeti.youngBlock ν y : ℕ) < t + 1 := hlen ▸ (TauCeti.youngBlock ν y).2
+      · have hlt_len : (TauCeti.youngBlock ν y : ℕ) < t + 1 :=
+          hlen ▸ (TauCeti.youngBlock ν y).isLt
         let idx : Fin t := ⟨(TauCeti.youngBlock ν y : ℕ) - 1, by omega⟩
-        have hidx1 : (TauCeti.youngBlock ν y : ℕ) = idx.1 + 1 := by
+        have hidx1 : (TauCeti.youngBlock ν y : ℕ) = idx.val + 1 := by
           dsimp only [idx]
           omega
         rw [hunique_in_block idx y hidx1, hfix idx]
@@ -700,7 +707,7 @@ private theorem char_embeddingPerm_eq_char_hookContent {n t : ℕ} (ht : t < n)
       rw [Equiv.Perm.mul_apply, Equiv.Perm.inv_eq_iff_eq] at hi
       exact hi.symm
   have hφ_inj : Function.Injective φ_quot := fun q₁ q₂ heq ↦ by
-    refine Quotient.inductionOn₂' q₁ q₂ (fun g₁ g₂ h ↦ ?_) heq
+    refine Quotient.inductionOn₂ q₁ q₂ (fun g₁ g₂ h ↦ ?_) heq
     rw [Quotient.eq'', QuotientGroup.leftRel_apply, hmem_youngSubgroup]
     intro i
     have hi : g₁ (x₀ i) = g₂ (x₀ i) := DFunLike.congr_fun h i
@@ -1081,8 +1088,8 @@ private theorem affPermHom_injective {n : Type*} [Fintype n] [DecidableEq n] :
     rw [h0] at hv
     exact add_left_cancel hv
   have hright : x.right = y.right :=
-    Subtype.ext (Matrix.toLin'.injective (LinearMap.ext fun v ↦ by
-      rw [Matrix.toLin'_apply, Matrix.toLin'_apply]
+    Subtype.ext (Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ by
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
       exact hmat v))
   exact SemidirectProduct.ext hleft hright
 
@@ -1103,7 +1110,7 @@ theorem aslSubgroup_trans (r : ℕ) (a b : Fin 3 × Fin r → ZMod 2) :
   rw [Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec, sub_add_cancel]
 
 private theorem sign_eq_one_of_sq_eq_one_of_four_dvd_support {α : Type*} [Fintype α]
-    [DecidableEq α] {g : Equiv.Perm α} (hsq : g * g = 1) (hdvd : 4 ∣ g.support.card) :
+    [DecidableEq α] {g : Equiv.Perm α} (hsq : g * g = 1) (hdvd : 4 ∣ g.supportFinset.card) :
     Equiv.Perm.sign g = 1 := by
   have hall_two : ∀ m ∈ g.cycleType, m = 2 := fun m hm ↦ by
     have h2 : 2 ≤ m := Equiv.Perm.two_le_of_mem_cycleType hm
@@ -1116,7 +1123,7 @@ private theorem sign_eq_one_of_sq_eq_one_of_four_dvd_support {α : Type*} [Finty
   have hsum : g.cycleType.sum = 2 * Multiset.card g.cycleType := by
     conv_lhs => rw [hrep]
     rw [Multiset.sum_replicate, smul_eq_mul, mul_comm]
-  have hsupp : g.cycleType.sum = g.support.card := Equiv.Perm.sum_cycleType g
+  have hsupp : g.cycleType.sum = g.supportFinset.card := Equiv.Perm.sum_cycleType g
   obtain ⟨k, hk⟩ := hdvd
   have hpar : Even (g.cycleType.sum + Multiset.card g.cycleType) :=
     ⟨3 * k, by omega⟩
@@ -1129,7 +1136,8 @@ private theorem mem_affineBlockFinset_iff {ι : Type*} [Fintype ι] {r : ι → 
         Matrix.SpecialLinearGroup (Fin 3 × Fin (r i)) (ZMod 2)) :
     f ∈ SemidirectProduct.affineBlockFinset gen ↔
       f = (fun i ↦ SemidirectProduct.inl
-        (Multiplicative.ofAdd fun p : Fin 3 × Fin (r i) ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0)) ∨
+        (Multiplicative.ofAdd fun p : Fin 3 × Fin (r i) ↦
+          if p.1 = 0 ∧ p.2.val = 0 then 1 else 0)) ∨
       ∃ g ∈ Group.elementaryWordTwoFinset gen
         (Matrix.SpecialLinearGroup.piBlockTransvection (r := r)),
         (fun i ↦ SemidirectProduct.inr (g i)) = f := by
@@ -1156,7 +1164,7 @@ theorem exists_cube_asl_generators {r : ℕ} (hr : 15 ≤ r) :
       ∃ S_c : Finset (cubeCoordSubgroup (aslSubgroup r) c),
         S_c.card ≤ 79 ∧
         Subgroup.closure (S_c : Set (cubeCoordSubgroup (aslSubgroup r) c)) = ⊤ ∧
-        (∀ s ∈ S_c, Equiv.Perm.sign (s.1 : Equiv.Perm Ω) = 1) ∧
+        (∀ s ∈ S_c, Equiv.Perm.sign (s.val : Equiv.Perm Ω) = 1) ∧
         (√2 / 48) * Group.elementaryThreeKazhdanBound 3 33 ≤
           Group.kazhdanConstant (cubeCoordSubgroup (aslSubgroup r) c)
             (S_c : Set (cubeCoordSubgroup (aslSubgroup r) c)) := by
@@ -1199,7 +1207,7 @@ theorem exists_cube_asl_generators {r : ℕ} (hr : 15 ≤ r) :
       ext g
       simp only [ψ, MonoidHom.mem_range, MonoidHom.comp_apply]
       refine ⟨fun ⟨f, hf⟩ ↦ ⟨_, hf⟩, fun ⟨α, hα⟩ ↦ ?_⟩
-      choose f hf using fun y ↦ (α y).2
+      choose f hf using fun y ↦ (α y).property
       refine ⟨f, ?_⟩
       have heq : piAff f = α := funext fun y ↦ Subtype.ext (hf y)
       rwa [heq]
@@ -1229,7 +1237,7 @@ theorem exists_cube_asl_generators {r : ℕ} (hr : 15 ≤ r) :
         Equiv.Perm Ω) = ψ f := rfl
     rw [hiso_val]
     rcases (mem_affineBlockFinset_iff gen f).mp hf_mem with rfl | ⟨g_bt, hg_bt, rfl⟩
-    · let e₀ : Ω₀ := fun p ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0
+    · let e₀ : Ω₀ := fun p ↦ if p.1 = 0 ∧ p.2.val = 0 then 1 else 0
       have he₀_ne : e₀ ≠ 0 := fun h0 ↦ by
         have h1 : e₀ ((0 : Fin 3), ⟨0, by omega⟩) = 0 := congrFun h0 ((0 : Fin 3), ⟨0, by omega⟩)
         simp [e₀] at h1
@@ -1254,9 +1262,10 @@ theorem exists_cube_asl_generators {r : ℕ} (hr : 15 ≤ r) :
           ← add_assoc, vec_zmod2_add_self, zero_add, Function.update_eq_self,
           Equiv.Perm.one_apply]
       have hsupp_univ :
-          (ψ fun _ ↦ SemidirectProduct.inl (Multiplicative.ofAdd e₀)).support = Finset.univ := by
+          (ψ fun _ ↦ SemidirectProduct.inl (Multiplicative.ofAdd e₀)).supportFinset =
+            Finset.univ := by
         ext ω
-        simp only [Equiv.Perm.mem_support, Finset.mem_univ, iff_true]
+        simp only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_univ, iff_true]
         intro heq
         have hc := congrFun heq c
         rw [hψ_act, Function.update_self] at hc

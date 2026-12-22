@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -39,6 +40,12 @@ under standard Lean axioms:
   `Real.tripleBesselIntegral_equilateral_zero`,
   `Real.tripleBesselIntegral_equilateral_one_zero_neg_one`
 * `Real.tendsto_tripleBesselPartial_one_one_three`, `Real.tripleBesselIntegral_one_one_three`
+
+## References
+
+* Djordje Bogdanović, Marija Dimitrijević Ćirić, Stefan Djordjević, Richard J. Szabo, *BV
+  quantization of $ϕ^3$-theory on $λ$-Minkowski space: Tree-level correlation functions*,
+  arXiv:2604.28114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

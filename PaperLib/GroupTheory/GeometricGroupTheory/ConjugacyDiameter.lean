@@ -6,17 +6,19 @@ public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Defs
+public import TauCeti.Analysis.Normed.Group.ConjInvariant
 
 import PaperLib.GroupTheory.GeometricGroupTheory.DeadEnds
 
 /-!
 # Conjugation-Invariant Norms, Conjugacy Word Lengths, and Conjugacy Diameters
 
-This module develops conjugation-invariant group norms, normal generation, conjugation word balls,
-conjugation word lengths, and boundedness invariants of groups (`namespace GroupNorm` and
-`namespace Group`) following Burago--Ivanov--Polterovich (2008) and Kędra--Libman--Martin (2022):
-- **Conjugation-invariant group norms and boundedness**: `GroupNorm.IsConjInvariant`,
-  `Group.normDiam`, `Group.IsBoundedGroup`, and `Group.isBoundedGroup_of_finite`.
+This module develops conjugation-invariant group norms (via `GroupSeminorm.IsConjInvariant` from
+`TauCeti.Analysis.Normed.Group.ConjInvariant`), normal generation, conjugation word balls,
+conjugation word lengths, and boundedness invariants of groups (`namespace Group`) following
+Burago--Ivanov--Polterovich (2008) and Kędra--Libman--Martin (2022):
+- **Conjugation-invariant group norms and boundedness**: `Group.normDiam`, `Group.IsBoundedGroup`,
+  and `Group.isBoundedGroup_of_finite`.
 - **Normal generation, conjugate symmetrization, conjugation word balls, and conjugation word
   length**: `Group.NormallyGenerates`, `Group.conjSymm`, `Group.conjBall`, `Group.conjLength`,
   `Group.conjWordNorm`, equational and algebraic APIs (including
@@ -34,11 +36,9 @@ conjugation word lengths, and boundedness invariants of groups (`namespace Group
 
 ## Main declarations
 
-- `GroupNorm.IsConjInvariant`, `GroupNorm.isConjInvariant_def`, `GroupNorm.isConjInvariant_iff`,
-  `GroupNorm.IsConjInvariant.conj_left`, `Group.normDiam`, `Group.normDiam_def`,
-  `Group.le_normDiam`, `Group.normDiam_le_iff`, `Group.normDiam_lt_top_iff_bddAbove`,
-  `Group.IsBoundedGroup`, `Group.isBoundedGroup_def`, `Group.isBoundedGroup_iff`,
-  `Group.isBoundedGroup_of_finite`.
+- `Group.normDiam`, `Group.normDiam_def`, `Group.le_normDiam`, `Group.normDiam_le_iff`,
+  `Group.normDiam_lt_top_iff_bddAbove`, `Group.IsBoundedGroup`, `Group.isBoundedGroup_def`,
+  `Group.isBoundedGroup_iff`, `Group.isBoundedGroup_of_finite`.
 - `Group.NormallyGenerates`, `Group.normallyGenerates_def`, `Group.normallyGenerates_iff`,
   `Group.NormallyGenerates.mono`, `Group.NormallyGenerates.map_mulEquiv`.
 - `Group.conjSymm`, `Group.conjSymm_def`, `Group.mem_conjSymm_iff`, `Group.conjSymm_inv_eq`,
@@ -67,36 +67,16 @@ conjugation word lengths, and boundedness invariants of groups (`namespace Group
   `Group.isUniformlyBounded_of_finite`, `Group.isBoundedGroup_iff_conjDiamSet_lt_top`.
 - `Group.conjugacyDiameter_zmod_two`, `Group.not_isBoundedGroup_multiplicative_int`,
   `Group.conjDiamSet_singleton_one_int`.
+
+## References
+
+* Fawaz Aseeri, Julian Kaspczyk, *The conjugacy diameters of non-abelian finite $p$-groups with
+  cyclic maximal subgroups*, arXiv:2401.09645 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
-
-namespace GroupNorm
-
-variable {G : Type*} [Group G]
-
-/-- A group norm $\nu$ on $G$ is conjugation-invariant if $\nu(g^{-1} h g) = \nu(h)$ for all
-$g, h \in G$. -/
-def IsConjInvariant (ν : GroupNorm G) : Prop :=
-  ∀ g h : G, ν (g⁻¹ * h * g) = ν h
-
-/-- Definitional unfolding of `GroupNorm.IsConjInvariant`. -/
-lemma isConjInvariant_def (ν : GroupNorm G) :
-    ν.IsConjInvariant = (∀ g h : G, ν (g⁻¹ * h * g) = ν h) := rfl
-
-/-- Logical characterization of `GroupNorm.IsConjInvariant`. -/
-@[simp, grind =] lemma isConjInvariant_iff {ν : GroupNorm G} :
-    ν.IsConjInvariant ↔ ∀ g h : G, ν (g⁻¹ * h * g) = ν h := Iff.rfl
-
-/-- Left conjugation also preserves any conjugation-invariant group norm:
-$\nu(g h g^{-1}) = \nu(h)$. -/
-lemma IsConjInvariant.conj_left {ν : GroupNorm G} (hν : ν.IsConjInvariant) (g h : G) :
-    ν (g * h * g⁻¹) = ν h := by
-  simpa only [inv_inv] using hν g⁻¹ h
-
-end GroupNorm
 
 namespace Group
 
@@ -111,7 +91,7 @@ noncomputable def normDiam (ν : GroupNorm G) : ENNReal :=
 
 /-- Definitional unfolding of `Group.normDiam`. -/
 lemma normDiam_def (ν : GroupNorm G) :
-    normDiam ν = ⨆ g : G, ENNReal.ofReal (ν g) := rfl
+    normDiam ν = ⨆ g : G, ENNReal.ofReal (ν g) := by rfl
 
 /-- Every element's norm is bounded above by `Group.normDiam ν`. -/
 lemma le_normDiam (ν : GroupNorm G) (g : G) : ENNReal.ofReal (ν g) ≤ normDiam ν :=
@@ -143,16 +123,19 @@ section BoundedGroup
 
 /-- A group $G$ is bounded (in the sense of Burago--Ivanov--Polterovich) if every
 conjugation-invariant group norm on $G$ has finite diameter. -/
+@[expose]
 def IsBoundedGroup (G : Type*) [Group G] : Prop :=
-  ∀ ν : GroupNorm G, ν.IsConjInvariant → normDiam ν < ⊤
+  ∀ ν : GroupNorm G, ν.toGroupSeminorm.IsConjInvariant → normDiam ν < ⊤
 
 /-- Definitional unfolding of `Group.IsBoundedGroup`. -/
 lemma isBoundedGroup_def (G : Type*) [Group G] :
-    IsBoundedGroup G = (∀ ν : GroupNorm G, ν.IsConjInvariant → normDiam ν < ⊤) := rfl
+    IsBoundedGroup G =
+      (∀ ν : GroupNorm G, ν.toGroupSeminorm.IsConjInvariant → normDiam ν < ⊤) := rfl
 
 /-- Logical characterization of `Group.IsBoundedGroup`. -/
 @[simp, grind =] lemma isBoundedGroup_iff {G : Type*} [Group G] :
-    IsBoundedGroup G ↔ ∀ ν : GroupNorm G, ν.IsConjInvariant → normDiam ν < ⊤ := Iff.rfl
+    IsBoundedGroup G ↔
+      ∀ ν : GroupNorm G, ν.toGroupSeminorm.IsConjInvariant → normDiam ν < ⊤ := Iff.rfl
 
 /-- Every finite group is bounded. -/
 theorem isBoundedGroup_of_finite {G : Type*} [Group G] [Finite G] : IsBoundedGroup G := fun ν _ ↦
@@ -165,6 +148,7 @@ section NormalGenAndConjSymm
 variable {G H : Type*} [Group G] [Group H]
 
 /-- A subset $S \subseteq G$ normally generates $G$ if its normal closure is all of $G$. -/
+@[expose]
 def NormallyGenerates (S : Set G) : Prop :=
   Subgroup.normalClosure S = ⊤
 
@@ -195,7 +179,7 @@ def conjSymm (S : Set G) : Set G :=
 
 /-- Definitional unfolding of `Group.conjSymm`. -/
 lemma conjSymm_def (S : Set G) :
-    conjSymm S = {x : G | ∃ h : G, ∃ s : G, (s ∈ S ∨ s⁻¹ ∈ S) ∧ x = h⁻¹ * s * h} := rfl
+    conjSymm S = {x : G | ∃ h : G, ∃ s : G, (s ∈ S ∨ s⁻¹ ∈ S) ∧ x = h⁻¹ * s * h} := by rfl
 
 /-- Membership criterion for `Group.conjSymm S`. -/
 @[simp, grind =] lemma mem_conjSymm_iff {S : Set G} {x : G} :
@@ -320,7 +304,7 @@ def conjBall (X : Set G) (n : ℕ) : Set G :=
 
 /-- Definitional unfolding of `Group.conjBall`. -/
 lemma conjBall_def (X : Set G) (n : ℕ) :
-    conjBall X n = {g : G | ∃ w : List G, Monoid.IsWordOver (conjSymm X) w g ∧ w.length ≤ n} :=
+    conjBall X n = {g : G | ∃ w : List G, Monoid.IsWordOver (conjSymm X) w g ∧ w.length ≤ n} := by
   rfl
 
 /-- Membership criterion for `Group.conjBall X n`. -/
@@ -426,7 +410,7 @@ noncomputable def conjLength (S : Set G) (g : G) : ℕ :=
 
 /-- Definitional unfolding of `Group.conjLength`. -/
 lemma conjLength_def (S : Set G) (g : G) :
-    conjLength S g = Monoid.setWordLength (conjSymm S) g := rfl
+    conjLength S g = Monoid.setWordLength (conjSymm S) g := by rfl
 
 /-- The identity element has conjugation word length $0$. -/
 @[simp, grind =] lemma conjLength_one (S : Set G) : conjLength S (1 : G) = 0 :=
@@ -548,12 +532,15 @@ noncomputable def conjWordNorm (S : Set G) (hS : NormallyGenerates S) : GroupNor
 
 /-- Evaluation of `Group.conjWordNorm`. -/
 @[simp, grind =] lemma conjWordNorm_apply (S : Set G) (hS : NormallyGenerates S) (g : G) :
-    conjWordNorm S hS g = (conjLength S g : ℝ) := rfl
+    conjWordNorm S hS g = (conjLength S g : ℝ) := by rfl
 
 /-- Every conjugation word norm is conjugation-invariant. -/
 theorem isConjInvariant_conjWordNorm (S : Set G) (hS : NormallyGenerates S) :
-    (conjWordNorm S hS).IsConjInvariant := fun g h ↦ by
-  simp [conjWordNorm_apply]
+    (conjWordNorm S hS).toGroupSeminorm.IsConjInvariant :=
+  (GroupSeminorm.isConjInvariant_iff _).mpr fun g h ↦ by
+    change conjWordNorm S hS (h * g * h⁻¹) = conjWordNorm S hS g
+    have hconj : h * g * h⁻¹ = (h⁻¹)⁻¹ * g * h⁻¹ := by rw [inv_inv]
+    rw [hconj, conjWordNorm_apply, conjWordNorm_apply, conjLength_conj]
 
 /-- Conjugation word length is preserved under multiplicative group isomorphisms. -/
 theorem conjLength_map_mulEquiv (e : G ≃* H) (S : Set G) (g : G) :
@@ -590,7 +577,7 @@ noncomputable def conjDiamSet (S : Set G) : ENat :=
 
 /-- Definitional unfolding of `Group.conjDiamSet`. -/
 lemma conjDiamSet_def (S : Set G) :
-    conjDiamSet S = ⨆ g : G, (conjLength S g : ENat) := rfl
+    conjDiamSet S = ⨆ g : G, (conjLength S g : ENat) := by rfl
 
 /-- Every element's conjugation word length is bounded above by `Group.conjDiamSet S`. -/
 lemma conjLength_le_conjDiamSet (S : Set G) (g : G) : (conjLength S g : ENat) ≤ conjDiamSet S :=
@@ -640,7 +627,8 @@ def normalGenSetsBounded (G : Type*) [Group G] (n : ℕ) : Set (Set G) :=
 
 /-- Definitional unfolding of `Group.normalGenSetsBounded`. -/
 lemma normalGenSetsBounded_def (G : Type*) [Group G] (n : ℕ) :
-    normalGenSetsBounded G n = {S : Set G | S.Finite ∧ S.ncard ≤ n ∧ NormallyGenerates S} := rfl
+    normalGenSetsBounded G n =
+      {S : Set G | S.Finite ∧ S.ncard ≤ n ∧ NormallyGenerates S} := by rfl
 
 /-- Membership criterion for `Group.normalGenSetsBounded G n`. -/
 @[simp, grind =] lemma mem_normalGenSetsBounded_iff {G : Type*} [Group G] {n : ℕ} {S : Set G} :
@@ -652,7 +640,7 @@ def normalGenSets (G : Type*) [Group G] : Set (Set G) :=
 
 /-- Definitional unfolding of `Group.normalGenSets`. -/
 lemma normalGenSets_def (G : Type*) [Group G] :
-    normalGenSets G = {S : Set G | S.Finite ∧ NormallyGenerates S} := rfl
+    normalGenSets G = {S : Set G | S.Finite ∧ NormallyGenerates S} := by rfl
 
 /-- Membership criterion for `Group.normalGenSets G`. -/
 @[simp, grind =] lemma mem_normalGenSets_iff {G : Type*} [Group G] {S : Set G} :
@@ -669,7 +657,7 @@ noncomputable def boundedConjDiameter (G : Type*) [Group G] (n : ℕ) : ENat :=
 
 /-- Definitional unfolding of `Group.boundedConjDiameter`. -/
 lemma boundedConjDiameter_def (G : Type*) [Group G] (n : ℕ) :
-    boundedConjDiameter G n = ⨆ S ∈ normalGenSetsBounded G n, conjDiamSet S := rfl
+    boundedConjDiameter G n = ⨆ S ∈ normalGenSetsBounded G n, conjDiamSet S := by rfl
 
 /-- The conjugacy diameter $\Delta(G) = \sup_{S \in \Gamma(G)} \mathrm{diam}_S(G) \in
 \mathbb{N} \cup \{\infty\}$. -/
@@ -678,9 +666,10 @@ noncomputable def conjugacyDiameter (G : Type*) [Group G] : ENat :=
 
 /-- Definitional unfolding of `Group.conjugacyDiameter`. -/
 lemma conjugacyDiameter_def (G : Type*) [Group G] :
-    conjugacyDiameter G = ⨆ S ∈ normalGenSets G, conjDiamSet S := rfl
+    conjugacyDiameter G = ⨆ S ∈ normalGenSets G, conjDiamSet S := by rfl
 
 /-- A group $G$ is strongly bounded if $\Delta_n(G) < \infty$ for every $n \in \mathbb{N}$. -/
+@[expose]
 def IsStronglyBounded (G : Type*) [Group G] : Prop := ∀ n : ℕ, boundedConjDiameter G n < ⊤
 
 /-- Definitional unfolding of `Group.IsStronglyBounded`. -/
@@ -692,6 +681,7 @@ lemma isStronglyBounded_def (G : Type*) [Group G] :
     IsStronglyBounded G ↔ ∀ n : ℕ, boundedConjDiameter G n < ⊤ := Iff.rfl
 
 /-- A group $G$ is uniformly bounded if $\Delta(G) < \infty$. -/
+@[expose]
 def IsUniformlyBounded (G : Type*) [Group G] : Prop := conjugacyDiameter G < ⊤
 
 /-- Definitional unfolding of `Group.IsUniformlyBounded`. -/
@@ -766,24 +756,24 @@ private lemma conjLength_le_card_of_finite {G : Type*} [Group G] [Fintype G] {S 
     (mem_closure_conjSymm_of_normallyGenerates hS g)
   have hle : w.length ≤ Fintype.card G := by
     by_contra! hgt
-    let f : Fin (w.length + 1) → G := fun i ↦ (w.take i.1).prod
+    let f : Fin (w.length + 1) → G := fun i ↦ (w.take i.val).prod
     have hcard : Fintype.card G < Fintype.card (Fin (w.length + 1)) := by
       simp only [Fintype.card_fin]; omega
     obtain ⟨i, j, hij, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
     wlog hlt : i < j generalizing i j
     · exact this j i hij.symm hfeq.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
-    let w' : List G := w.take i.1 ++ w.drop j.1
+    let w' : List G := w.take i.val ++ w.drop j.val
     have hw' : Monoid.IsWordOver (conjSymm S) w' g := by
       refine ⟨fun a ha ↦ ?_, ?_⟩
       · exact (List.mem_append.mp ha).elim (fun h1 ↦ hw.1 a (List.mem_of_mem_take h1))
           (fun h2 ↦ hw.1 a (List.mem_of_mem_drop h2))
       · rw [List.prod_append]
-        have hfeq' : (w.take i.1).prod = (w.take j.1).prod := hfeq
+        have hfeq' : (w.take i.val).prod = (w.take j.val).prod := hfeq
         rw [hfeq', ← List.prod_append, List.take_append_drop, hw.2]
     have hshort : w'.length < w.length := by
       simp only [w', List.length_append, List.length_take, List.length_drop]
-      have hi : i.1 < j.1 := hlt
-      have hj : j.1 ≤ w.length := Nat.lt_succ_iff.mp j.2
+      have hi : i.val < j.val := hlt
+      have hj : j.val ≤ w.length := Nat.lt_succ_iff.mp j.isLt
       omega
     have hmin : w.length ≤ w'.length := hlen.symm ▸ Monoid.setWordLength_le_length hw'
     omega
@@ -831,7 +821,8 @@ theorem isBoundedGroup_iff_conjDiamSet_lt_top {G : Type*} [Group G] {S : Set G}
       exact Finset.le_sup' ν hs'
     have hconj_bound : ∀ a ∈ conjSymm S, ν a ≤ C := by
       rintro a ⟨h, s, hs, rfl⟩
-      rw [hν h s]
+      have hconj_eq : ν (h⁻¹ * s * h) = ν s := hν.map_inv_mul_mul s h
+      rw [hconj_eq]
       exact hs.elim (hC_bound s) fun hSi ↦ by rw [← map_inv_eq_map ν s]; exact hC_bound s⁻¹ hSi
     rw [normDiam_lt_top_iff_bddAbove]
     refine ⟨C * (N : ℝ), ?_⟩

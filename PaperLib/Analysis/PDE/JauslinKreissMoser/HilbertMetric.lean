@@ -43,11 +43,16 @@ proved via Hilbert's projective metric and Birkhoff's contraction theorem:
 * `PDE.periodicHilbertDist_map_le`.
 * `PDE.exists_periodic_pos_eigenfunction`.
 
- `\label{def:jkm-hilbert-dist}`,
-  `\label{prop:jkm-hilbert-metric-laws}`, `\label{thm:jkm-birkhoff-contraction}`,
-  `\label{thm:jkm-birkhoff-eigenfunction}`, following G. Birkhoff, *Extensions of Jentzsch's
+
+
+ following G. Birkhoff, *Extensions of Jentzsch's
   theorem*, Trans. Amer. Math. Soc. 85 (1957), 219–227, and P. J. Bushell, *Hilbert's metric and
   positive contraction mappings in a Banach space*, Arch. Rational Mech. Anal. 52 (1973), 330–338.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

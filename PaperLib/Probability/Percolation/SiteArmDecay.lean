@@ -35,6 +35,12 @@ six-strip blocking bound.
   `SimpleGraph.tendsto_siteMeasure_real_intLatticeArmEvent_zero`: critical $p = 1/2$ one-arm
   upper bound $(1 - c_0)^K$ for $4^K \le L$ and vanishing limit as $L \to \infty$ on $\mathbb{Z}^2$,
   together with $L = 0$ and $p \in \{0, 1\}$ boundary and sharpness witnesses.
+
+## References
+
+* Paulo C. Lima, Riccardo Mariani, Aldo Procacci, Benedetto Scoppola, *The Blume-Emery-Griffiths
+  model at the FAD and AD interfaces*, arXiv:2207.09583 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -290,7 +296,7 @@ private lemma mem_support_walk_induce_of_support_mem {V : Type*} {G : SimpleGrap
     {B : Finset V} :
     ∀ {u v : V} (w : G.Walk u v) (hu : u ∈ B) (hv : v ∈ B)
       (hsupp : ∀ p ∈ w.support, p ∈ B) {x : ↥(B : Set V)},
-      x ∈ (walk_induce_of_support_mem w hu hv hsupp).support → x.1 ∈ w.support
+      x ∈ (walk_induce_of_support_mem w hu hv hsupp).support → x.val ∈ w.support
   | _, _, .nil, _, _, _, x, hx => by
       dsimp only [walk_induce_of_support_mem] at hx
       rw [Walk.support_nil, List.mem_singleton] at hx
@@ -330,19 +336,19 @@ theorem mem_siteArmEvent_iff_induce_siteCluster {V : Type*} {G : SimpleGraph V}
     σ ∈ G.siteArmEvent B T c ↔
       ∃ v ∈ T, ∃ hv : v ∈ B,
         (⟨v, hv⟩ : ↥(B : Set V)) ∈
-          (G.induce (B : Set V)).siteCluster (fun x ↦ σ x.1) ⟨c, hc⟩ := by
+          (G.induce (B : Set V)).siteCluster (fun x ↦ σ x.val) ⟨c, hc⟩ := by
   constructor
   · rintro ⟨v, hvT, w, hw⟩
     have hvB : v ∈ B := (hw v w.end_mem_support).1
     refine ⟨v, hvT, hvB, (mem_siteCluster_iff_exists_walk _ _ _ _).mpr ?_⟩
     exact ⟨walk_induce_of_support_mem w hc hvB fun p hp ↦ (hw p hp).1, fun x hx ↦
-      (hw x.1 (mem_support_walk_induce_of_support_mem w hc hvB _ hx)).2⟩
+      (hw x.val (mem_support_walk_induce_of_support_mem w hc hvB _ hx)).2⟩
   · rintro ⟨v, hvT, hvB, hvcl⟩
     obtain ⟨w, hw⟩ := (mem_siteCluster_iff_exists_walk _ _ _ _).mp hvcl
     refine ⟨v, hvT, w.map ⟨Subtype.val, fun h ↦ h⟩, fun p hp ↦ ?_⟩
     rw [Walk.support_map, List.mem_map] at hp
     obtain ⟨x, hx, rfl⟩ := hp
-    exact ⟨x.2, hw x hx⟩
+    exact ⟨x.property, hw x hx⟩
 
 /-- `SimpleGraph.siteArmEvent` is an increasing (upper) event in the site configuration. -/
 theorem isUpperSet_siteArmEvent {V : Type*} (G : SimpleGraph V) (B T : Finset V) (c : V) :
@@ -367,7 +373,7 @@ theorem measurableSet_siteArmEvent {V : Type*} (G : SimpleGraph V) (B T : Finset
     have hp_eq : σ' p = σ p := congr_fun hEq ⟨p, (hw p hp).1⟩
     rw [← hp_eq, (hw p hp).2]
   rw [hpre]
-  exact (Measurable.of_eval fun x : ↥(B : Set V) ↦ measurable_pi_apply x.1)
+  exact (Measurable.of_eval fun x : ↥(B : Set V) ↦ measurable_pi_apply x.val)
     (Set.Countable.measurableSet (Set.to_countable _))
 
 /-- Isomorphism invariance of `SimpleGraph.siteArmEvent`. -/

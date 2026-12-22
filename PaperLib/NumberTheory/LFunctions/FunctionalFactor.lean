@@ -4,8 +4,10 @@ public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # The Functional-Equation Factor of the Riemann Zeta Function
@@ -87,6 +89,11 @@ meromorphic, analytic, and quantitative Stirling asymptotic properties:
   `RiemannZeta.exists_norm_functionalFactor_le`,
   `RiemannZeta.exists_norm_functionalFactor_one_sub_criticalStrip_le`:
   uniform two-sided and upper vertical-strip bounds on `σ ∈ [a, b]`, `1 ≤ |t|`.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +233,7 @@ theorem functionalFactor_eq_two_cpow_mul_sin {s : ℂ}
   have h2pi : (2 * (Real.pi : ℂ)) ^ (-(1 - s)) = (2 : ℂ) ^ (s - 1) * (Real.pi : ℂ) ^ (s - 1) := by
     rw [show -(1 - s) = s - 1 by ring,
       show (2 : ℂ) * (Real.pi : ℂ) = (((2 : ℝ) : ℂ) * ((Real.pi : ℝ) : ℂ)) by push_cast; rfl,
-      Complex.mul_cpow_ofReal_nonneg (by norm_num) Real.pi_pos.le]
+      Complex.ofReal_mul_cpow (by norm_num)]
     push_cast
     rfl
   have h2 : (2 : ℂ) * (2 : ℂ) ^ (s - 1) = (2 : ℂ) ^ s := by
@@ -711,14 +718,12 @@ private lemma norm_logGamma_phase_sub_le {B σ t : ℝ} (hσ : |σ| ≤ B) (ht2 
       (((σ - 1 / 2 : ℝ) : ℂ) * (Real.log (t / (2 * Real.pi)) : ℂ) +
         I * ((t : ℂ) * (Real.log (t / (2 * Real.pi * Real.exp 1)) : ℂ) -
           (Real.pi : ℂ) / 4))‖ ≤
-      (2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + (B + 2) * B ^ 2 + B * (B + 1 / 2)) / t := by
+      (1 / (12 * Real.sin (Real.pi / 4 / 2) ^ 2) + (B + 2) * B ^ 2 + B * (B + 1 / 2)) / t := by
   have hB : 0 ≤ B := (abs_nonneg σ).trans hσ
   have ht_pos : 0 < t := by linarith
-  have hcos_pos : 0 < 1 - Real.cos (Real.pi / 4) := by
-    rw [Real.cos_pi_div_four]
-    have : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' two_pos]; norm_num
-    linarith
-  set K : ℝ := 2 / (1 - Real.cos (Real.pi / 4)) ^ 3
+  have hsin_sq_pos : 0 < Real.sin (Real.pi / 4 / 2) ^ 2 :=
+    sq_pos_of_pos (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos]))
+  set K : ℝ := 1 / (12 * Real.sin (Real.pi / 4 / 2) ^ 2)
   set s : ℂ := (σ : ℂ) + (t : ℂ) * I
   have hs0 : s ≠ 0 := fun h ↦ ht_pos.ne' (by simpa [s] using congrArg Complex.im h)
   have hs_norm : t ≤ ‖s‖ := by simpa [s, abs_of_pos ht_pos] using Complex.abs_im_le_norm s
@@ -726,12 +731,13 @@ private lemma norm_logGamma_phase_sub_le {B σ t : ℝ} (hσ : |σ| ≤ B) (ht2 
     abs_arg_add_mul_I_le_three_pi_div_four ht_pos (by linarith)
   have hstir : ‖TauCeti.logGamma s - ((s - 1 / 2) * Complex.log s - s +
       (Real.log (2 * Real.pi) / 2 : ℝ))‖ ≤ K / t := by
-    refine (TauCeti.norm_logGamma_sub_stirling_le (by positivity)
-      (by linarith [Real.pi_pos]) hs_arg hs0).trans ?_
+    rw [← TauCeti.stirlingRemainder_def]
+    refine (TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le (by positivity) hs_arg hs0).le.trans ?_
     dsimp [K]
-    rw [div_div]
-    exact div_le_div_of_nonneg_left zero_le_two (by positivity)
-      (mul_le_mul_of_nonneg_left hs_norm (by positivity))
+    rw [div_div (1 : ℝ)]
+    have h12 : 0 < 12 * Real.sin (Real.pi / 4 / 2) ^ 2 := mul_pos (by norm_num) hsin_sq_pos
+    exact div_le_div_of_nonneg_left zero_le_one (mul_pos h12 ht_pos)
+      (mul_le_mul_of_nonneg_left hs_norm h12.le)
   set u : ℂ := -(σ / t : ℂ) * I
   have hunorm_eq : ‖u‖ = |σ| / t := by
     rw [show u = ((-(σ / t) : ℝ) : ℂ) * I by push_cast; simp [u],
@@ -816,11 +822,9 @@ private lemma exists_norm_functionalFactor_one_sub_div_sub_one_tail {B : ℝ} (h
       ‖functionalFactor (1 - ((σ : ℂ) + (t : ℂ) * I)) / leadingXOneSub σ t - 1‖ ≤ C / t := by
   set t₀ : ℝ := max 2 (2 * B)
   have ht₀_ge2 : 2 ≤ t₀ := le_max_left 2 (2 * B)
-  have hcos_pos : 0 < 1 - Real.cos (Real.pi / 4) := by
-    rw [Real.cos_pi_div_four]
-    have : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' two_pos]; norm_num
-    linarith
-  set C₁ : ℝ := 2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + (B + 2) * B ^ 2 + B * (B + 1 / 2)
+  have hsin_sq_pos : 0 < Real.sin (Real.pi / 4 / 2) ^ 2 :=
+    sq_pos_of_pos (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos]))
+  set C₁ : ℝ := 1 / (12 * Real.sin (Real.pi / 4 / 2) ^ 2) + (B + 2) * B ^ 2 + B * (B + 1 / 2)
   have hC₁_pos : 0 < C₁ := by positivity
   set t₁ : ℝ := max t₀ C₁
   have ht₁_ge2 : 2 ≤ t₁ := ht₀_ge2.trans (le_max_left t₀ C₁)

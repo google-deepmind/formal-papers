@@ -69,6 +69,12 @@ axioms:
   `WeightedSimplicial2Complex.complete2ComplexFin4_hasSpectralBound`,
   `WeightedSimplicial2Complex.twoTrianglesFin6`,
   `WeightedSimplicial2Complex.twoTrianglesFin6_sharpness`
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -457,7 +463,7 @@ theorem exists_max_rayleigh_eigenvector :
       ext u; simp [toEuclidean]
     have hnorm' : ‖y₀‖ = 1 := bW.orthonormal.1 i₀
     rw [hy0, norm_zero] at hnorm'; norm_num at hnorm'
-  · have horth := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW i₀).2
+  · have horth := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW i₀).property
     rw [← G.wInner_ofEuclidean] at horth; simpa [f₀, ones] using horth
   · have heigE : G.normWalkMatrix *ᵥ y₀.ofLp = lamW i₀ • y₀.ofLp :=
       congrArg WithLp.ofLp (congrArg Subtype.val (hTW_symm.apply_eigenvectorBasis hm i₀))
@@ -694,7 +700,7 @@ theorem weightedCheeger_ge_of_hasSpectralBound [DecidableEq V] {lam : ℝ}
     ENNReal.ofReal (1 - lam) ≤ G.weightedCheeger := by
   rw [weightedCheeger_def]
   refine le_iInf fun A ↦ le_iInf fun hAne ↦ le_iInf fun hAnuniv ↦ ENNReal.ofReal_le_ofReal ?_
-  have hAc_ne : Aᶜ.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦
+  have hAc_ne : Aᶜ.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦
     hAnuniv (Finset.ext fun x ↦ ⟨fun _ ↦ Finset.mem_univ x, fun _ ↦ by
       by_contra hx; exact Finset.notMem_empty x (h0 ▸ Finset.mem_compl.mpr hx)⟩)
   have hA_pos := G.setWeight_pos_of_nonempty hAne
@@ -1036,12 +1042,13 @@ noncomputable instance instFintypeLinkVertex (u : V) : Fintype (X.LinkVertex u) 
   exact Subtype.fintype fun v ↦ 0 < X.w₁ u v
 
 private lemma sum_subtype_link (u : V) (g : V → ℝ) (hg : ∀ v : V, X.w₁ u v = 0 → g v = 0) :
-    ∑ v : X.LinkVertex u, g v.1 = ∑ v : V, g v := by
+    ∑ v : X.LinkVertex u, g v.val = ∑ v : V, g v := by
   classical
   let s : Finset V := Finset.univ.filter fun v ↦ 0 < X.w₁ u v
-  rw [show (∑ v : X.LinkVertex u, g v.1) = ∑ v ∈ s, g v from
-    Finset.sum_bij (fun (v : X.LinkVertex u) _ ↦ v.1)
-      (fun v _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+  rw [show (∑ v : X.LinkVertex u, g v.val) = ∑ v ∈ s, g v from
+    Finset.sum_bij (fun (v : X.LinkVertex u) _ ↦ v.val)
+      (fun v _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        v.property⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)]
   refine Finset.sum_subset (Finset.subset_univ s) fun v _ hv ↦ hg v ?_
   exact le_antisymm (not_lt.mp fun hpos ↦ hv (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpos⟩))
@@ -1052,38 +1059,38 @@ private lemma w₂_eq_zero_of_w₁_eq_zero {u v : V} (h : X.w₁ u v = 0) (w : V
   (Finset.sum_eq_zero_iff_of_nonneg fun z _ ↦ X.w₂_nonneg u v z).mp h w (Finset.mem_univ w)
 
 private lemma sum_link_w₂_div (u : V) (v : X.LinkVertex u) :
-    ∑ w : X.LinkVertex u, X.w₂ u v.1 w.1 / X.w₀ u = X.w₁ u v.1 / X.w₀ u := by
-  rw [← Finset.sum_div, X.sum_subtype_link u (fun w ↦ X.w₂ u v.1 w), ← w₁_def]
-  intro w hw; rw [X.w₂_swap₂₃ u v.1 w]; exact X.w₂_eq_zero_of_w₁_eq_zero hw v.1
+    ∑ w : X.LinkVertex u, X.w₂ u v.val w.val / X.w₀ u = X.w₁ u v.val / X.w₀ u := by
+  rw [← Finset.sum_div, X.sum_subtype_link u (fun w ↦ X.w₂ u v.val w), ← w₁_def]
+  intro w hw; rw [X.w₂_swap₂₃ u v.val w]; exact X.w₂_eq_zero_of_w₁_eq_zero hw v.val
 
 /-- Link weighted graph `X.linkGraph u` on `{v : V // 0 < X.w₁ u v}`, with edge weights
 `w₂ u v w / w₀ u` and induced vertex weights `w₁ u v / w₀ u`. -/
 noncomputable def linkGraph (u : V) : WeightedGraph (X.LinkVertex u) where
-  w₁ v w := X.w₂ u v.1 w.1 / X.w₀ u
+  w₁ v w := X.w₂ u v.val w.val / X.w₀ u
   w₁_diag v := by simp
-  w₁_symm v w := by rw [X.w₂_swap₂₃ u v.1 w.1]
-  w₁_nonneg v w := div_nonneg (X.w₂_nonneg u v.1 w.1) (X.skeleton1.w₀_nonneg u)
+  w₁_symm v w := by rw [X.w₂_swap₂₃ u v.val w.val]
+  w₁_nonneg v w := div_nonneg (X.w₂_nonneg u v.val w.val) (X.skeleton1.w₀_nonneg u)
   sum_w₁ := by
     simp_rw [X.sum_link_w₂_div u, ← Finset.sum_div]
     rw [X.sum_subtype_link u (fun v ↦ X.w₁ u v) (fun _ h ↦ h), ← w₀_def]
     exact div_self (X.skeleton1.w₀_ne_zero u)
-  w₀_pos' v := by rw [X.sum_link_w₂_div u v]; exact div_pos v.2 (X.skeleton1.w₀_pos u)
+  w₀_pos' v := by rw [X.sum_link_w₂_div u v]; exact div_pos v.property (X.skeleton1.w₀_pos u)
 
 @[simp, grind =]
 theorem linkGraph_w₁ (u : V) (v w : X.LinkVertex u) :
-    (X.linkGraph u).w₁ v w = X.w₂ u v.1 w.1 / X.w₀ u := rfl
+    (X.linkGraph u).w₁ v w = X.w₂ u v.val w.val / X.w₀ u := rfl
 
 @[simp, grind =]
 theorem linkGraph_w₀ (u : V) (v : X.LinkVertex u) :
-    (X.linkGraph u).w₀ v = X.w₁ u v.1 / X.w₀ u := by
+    (X.linkGraph u).w₀ v = X.w₁ u v.val / X.w₀ u := by
   rw [WeightedGraph.w₀_def]; simp_rw [linkGraph_w₁]; exact X.sum_link_w₂_div u v
 
 /-- Restriction `fᵤ(v) := f(v.1)` of a global vertex function `f : V → ℝ` to `X.LinkVertex u`. -/
-def restrictLink (u : V) (f : V → ℝ) (v : X.LinkVertex u) : ℝ := f v.1
+def restrictLink (u : V) (f : V → ℝ) (v : X.LinkVertex u) : ℝ := f v.val
 
 @[simp, grind =]
 theorem restrictLink_apply (u : V) (f : V → ℝ) (v : X.LinkVertex u) :
-    X.restrictLink u f v = f v.1 := rfl
+    X.restrictLink u f v = f v.val := rfl
 
 /-- **Garland's First Local-to-Global Identity (pointwise)**: at each vertex `u : V`, the link mean
 `⟨fᵤ, 1⟩_u` equals `(walkOp f)(u)`. -/
@@ -1092,8 +1099,8 @@ theorem garland_link_mean (u : V) (f : V → ℝ) :
   rw [WeightedGraph.wInner_def, WeightedGraph.walkOp_def]
   simp only [skeleton1_w₀, skeleton1_w₁, linkGraph_w₀, restrictLink_apply, Pi.one_apply, mul_one,
     div_eq_mul_inv]
-  rw [show (∑ v : X.LinkVertex u, X.w₁ u v.1 * (X.w₀ u)⁻¹ * f v.1) =
-    (X.w₀ u)⁻¹ * ∑ v : X.LinkVertex u, X.w₁ u v.1 * f v.1 by
+  rw [show (∑ v : X.LinkVertex u, X.w₁ u v.val * (X.w₀ u)⁻¹ * f v.val) =
+    (X.w₀ u)⁻¹ * ∑ v : X.LinkVertex u, X.w₁ u v.val * f v.val by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
     X.sum_subtype_link u (fun v ↦ X.w₁ u v * f v) fun v hv ↦ by simp [hv]]
 
@@ -1113,7 +1120,7 @@ theorem garland_sum_wNormSq (f : V → ℝ) :
     rw [WeightedGraph.wNormSq_def, WeightedGraph.wInner_def, Finset.mul_sum]
     have h1 : ∑ v : X.LinkVertex u,
         X.w₀ u * ((X.linkGraph u).w₀ v * X.restrictLink u f v * X.restrictLink u f v) =
-        ∑ v : X.LinkVertex u, X.w₁ u v.1 * f v.1 ^ 2 :=
+        ∑ v : X.LinkVertex u, X.w₁ u v.val * f v.val ^ 2 :=
       Finset.sum_congr rfl fun v _ ↦ by
         rw [linkGraph_w₀, restrictLink_apply]
         have hne : X.w₀ u ≠ 0 := X.skeleton1.w₀_ne_zero u
@@ -1135,15 +1142,15 @@ theorem garland_sum_wInner_walkOp (f : V → ℝ) :
     have h1 : ∑ v : X.LinkVertex u,
         X.w₀ u * ∑ w : X.LinkVertex u,
           (X.linkGraph u).w₁ v w * X.restrictLink u f v * X.restrictLink u f w =
-        ∑ v : X.LinkVertex u, ∑ w : V, X.w₂ u v.1 w * f v.1 * f w :=
+        ∑ v : X.LinkVertex u, ∑ w : V, X.w₂ u v.val w * f v.val * f w :=
       Finset.sum_congr rfl fun v _ ↦ by
-        rw [Finset.mul_sum, ← X.sum_subtype_link u (fun w ↦ X.w₂ u v.1 w * f v.1 * f w)]
+        rw [Finset.mul_sum, ← X.sum_subtype_link u (fun w ↦ X.w₂ u v.val w * f v.val * f w)]
         · refine Finset.sum_congr rfl fun w _ ↦ ?_
           rw [linkGraph_w₁, restrictLink_apply, restrictLink_apply]
           have hne : X.w₀ u ≠ 0 := X.skeleton1.w₀_ne_zero u
           field_simp [hne]
         · intro w hw
-          rw [X.w₂_swap₂₃ u v.1 w, X.w₂_eq_zero_of_w₁_eq_zero hw v.1]; ring
+          rw [X.w₂_swap₂₃ u v.val w, X.w₂_eq_zero_of_w₁_eq_zero hw v.val]; ring
     rw [h1, X.sum_subtype_link u (fun v ↦ ∑ w : V, X.w₂ u v w * f v * f w)]
     exact fun v hv ↦ Finset.sum_eq_zero fun w _ ↦ by rw [X.w₂_eq_zero_of_w₁_eq_zero hv w]; ring
   simp_rw [hlocal]
@@ -1156,7 +1163,7 @@ theorem garland_sum_wInner_walkOp (f : V → ℝ) :
 
 private lemma link_orthogonal_decomp (u : V) (f : V → ℝ) :
     let c := X.skeleton1.walkOp f u
-    let g : X.LinkVertex u → ℝ := fun v ↦ f v.1 - c
+    let g : X.LinkVertex u → ℝ := fun v ↦ f v.val - c
     (X.linkGraph u).wInner g 1 = 0 ∧
       (X.linkGraph u).wNormSq (X.restrictLink u f) = (X.linkGraph u).wNormSq g + c ^ 2 ∧
       (X.linkGraph u).wInner (X.restrictLink u f)
@@ -1301,8 +1308,8 @@ theorem complete2ComplexFin4_isConnected : complete2ComplexFin4.skeleton1.IsConn
 `-1 / 2`. -/
 theorem complete2ComplexFin4_link_hasSpectralBound (u : Fin 4) :
     (complete2ComplexFin4.linkGraph u).HasSpectralBound (-1 / 2) := by
-  have hne_of_link : ∀ v : complete2ComplexFin4.LinkVertex u, u ≠ v.1 := fun v h ↦ by
-    have h0 := v.2; rw [complete2ComplexFin4_w₁] at h0; simp [h] at h0
+  have hne_of_link : ∀ v : complete2ComplexFin4.LinkVertex u, u ≠ v.val := fun v h ↦ by
+    have h0 := v.property; rw [complete2ComplexFin4_w₁] at h0; simp [h] at h0
   have hcard : Fintype.card (complete2ComplexFin4.LinkVertex u) = 3 := by
     have hsum := (complete2ComplexFin4.linkGraph u).sum_w₀
     have hw : ∀ v : complete2ComplexFin4.LinkVertex u,
@@ -1315,8 +1322,8 @@ theorem complete2ComplexFin4_link_hasSpectralBound (u : Fin 4) :
   have hunif : ∀ v w : complete2ComplexFin4.LinkVertex u, v ≠ w →
       (complete2ComplexFin4.linkGraph u).w₁ v w = 1 / 6 := fun v w hvw ↦ by
     rw [linkGraph_w₁, complete2ComplexFin4_w₀]
-    have hvw' : v.1 ≠ w.1 := fun h ↦ hvw (Subtype.ext h)
-    change (if u ≠ v.1 ∧ v.1 ≠ w.1 ∧ u ≠ w.1 then (1 / 24 : ℝ) else 0) / (1 / 4) = 1 / 6
+    have hvw' : v.val ≠ w.val := fun h ↦ hvw (Subtype.ext h)
+    change (if u ≠ v.val ∧ v.val ≠ w.val ∧ u ≠ w.val then (1 / 24 : ℝ) else 0) / (1 / 4) = 1 / 6
     simp [hne_of_link v, hne_of_link w, hvw']; norm_num
   have h := (complete2ComplexFin4.linkGraph u).hasSpectralBound_of_uniform_offDiag hunif
   rw [hcard] at h
@@ -1372,9 +1379,9 @@ theorem twoTrianglesFin6_sharpness :
       (simp only [WeightedGraph.walkOp_apply, skeleton1_w₀, skeleton1_w₁, twoTrianglesFin6_w₀,
         twoTrianglesFin6_w₁, Fin.sum_univ_six, Fin.isValue, f]; norm_num)
   refine ⟨fun u ↦ ?_, fun hconn ↦ ?_, fun μ hμ hspec ↦ ?_⟩
-  · have hlink_cond : ∀ v : twoTrianglesFin6.LinkVertex u, u ≠ v.1 ∧ u.val / 3 = v.1.val / 3 :=
+  · have hlink_cond : ∀ v : twoTrianglesFin6.LinkVertex u, u ≠ v.val ∧ u.val / 3 = v.val.val / 3 :=
       fun v ↦ by
-        have hv2 := v.2; rw [twoTrianglesFin6_w₁] at hv2
+        have hv2 := v.property; rw [twoTrianglesFin6_w₁] at hv2
         split_ifs at hv2 with hcond
         · exact hcond
         · exact absurd hv2 (lt_irrefl 0)
@@ -1392,9 +1399,9 @@ theorem twoTrianglesFin6_sharpness :
       rw [linkGraph_w₁, twoTrianglesFin6_w₀]
       obtain ⟨huv, hbv⟩ := hlink_cond v
       obtain ⟨huw, hbw⟩ := hlink_cond w
-      have hvw' : v.1 ≠ w.1 := fun h ↦ hvw (Subtype.ext h)
-      change (if u ≠ v.1 ∧ v.1 ≠ w.1 ∧ u ≠ w.1 ∧ u.val / 3 = v.1.val / 3 ∧
-          v.1.val / 3 = w.1.val / 3 then (1 / 12 : ℝ) else 0) / (1 / 6) = 1 / 2
+      have hvw' : v.val ≠ w.val := fun h ↦ hvw (Subtype.ext h)
+      change (if u ≠ v.val ∧ v.val ≠ w.val ∧ u ≠ w.val ∧ u.val / 3 = v.val.val / 3 ∧
+          v.val.val / 3 = w.val.val / 3 then (1 / 12 : ℝ) else 0) / (1 / 6) = 1 / 2
       simp [huv, huw, hvw', hbv, hbv.symm.trans hbw]; norm_num
     have h := (twoTrianglesFin6.linkGraph u).hasSpectralBound_of_uniform_offDiag hunif
     rw [hcard] at h

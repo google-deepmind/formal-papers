@@ -977,8 +977,7 @@ theorem norm_transpose_mulVec_le [DecidableEq k] (B : Matrix m k ℝ) (v : m →
     ‖WithLp.toLp 2 (Bᵀ.mulVec v)‖ ≤ ‖B‖ * ‖WithLp.toLp 2 v‖ := by
   classical
   have hT : ‖Bᵀ‖ = ‖B‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.l2_opNorm_conjTranspose B
+    simp
   have h := ((Matrix.toEuclideanLin (𝕜 := ℝ) (m := k) (n := m)).trans
     LinearMap.toContinuousLinearMap Bᵀ).le_opNorm (WithLp.toLp 2 v)
   rw [← hT, Matrix.l2_opNorm_def]; exact h

@@ -60,6 +60,12 @@ Behav. 107, 2018):
 - `Optimization.exists_stdSimplex_two_thirds_fin_three`,
   `Optimization.not_exists_stdSimplex_half_fin_three`,
   `Optimization.exists_stdSimplex_empty_zero`: non-vacuity and integrality-necessity witnesses.
+
+## References
+
+* Jezdimir Milosevic, Mathieu Dahan, Saurabh Amin, Henrik Sandberg, *Strategic Monitoring of
+  Networked Systems with Heterogeneous Security Levels*, arXiv:2304.04131 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,23 +79,23 @@ variable {α : Type*} [DecidableEq α] {p : Finset α → Prop}
 /-- Marginal inclusion probability $\mathbb{P}_{X \sim \sigma}(x \in X)$ of element $x \in \alpha$
 under a finitely supported distribution `σ : Convexity.StdSimplex ℝ {X : Finset α // p X}`. -/
 def finsetMarginal (σ : Convexity.StdSimplex ℝ {X : Finset α // p X}) (x : α) : ℝ :=
-  σ.weights.sum fun X w ↦ if x ∈ X.1 then w else 0
+  σ.weights.sum fun X w ↦ if x ∈ X.val then w else 0
 
 /-- Definitional equality for `Optimization.finsetMarginal`. -/
 lemma finsetMarginal_def :
-    @finsetMarginal α _ p = fun σ x ↦ σ.weights.sum fun X w ↦ if x ∈ X.1 then w else 0 := by
+    @finsetMarginal α _ p = fun σ x ↦ σ.weights.sum fun X w ↦ if x ∈ X.val then w else 0 := by
   rfl
 
 /-- Evaluation formula for `Optimization.finsetMarginal`. -/
 lemma finsetMarginal_apply (σ : Convexity.StdSimplex ℝ {X : Finset α // p X}) (x : α) :
-    finsetMarginal σ x = σ.weights.sum fun X w ↦ if x ∈ X.1 then w else 0 := by
+    finsetMarginal σ x = σ.weights.sum fun X w ↦ if x ∈ X.val then w else 0 := by
   rfl
 
 /-- On a finite family `{X : Finset α // p X}`, `finsetMarginal σ x` equals the finite sum over
 all subtypes containing `x`. -/
 lemma finsetMarginal_eq_sum_univ [Fintype {X : Finset α // p X}]
     (σ : Convexity.StdSimplex ℝ {X : Finset α // p X}) (x : α) :
-    finsetMarginal σ x = ∑ X : {X : Finset α // p X}, if x ∈ X.1 then σ.weights X else 0 := by
+    finsetMarginal σ x = ∑ X : {X : Finset α // p X}, if x ∈ X.val then σ.weights X else 0 := by
   classical
   rw [finsetMarginal_apply, Finsupp.sum_fintype]
   intro X
@@ -116,7 +122,7 @@ theorem finsetMarginal_le_one (σ : Convexity.StdSimplex ℝ {X : Finset α // p
 /-- The marginal of a Dirac point mass at `X` is the indicator of `x ∈ X.1`. -/
 @[simp]
 theorem finsetMarginal_single (X : {X : Finset α // p X}) (x : α) :
-    finsetMarginal (Convexity.StdSimplex.single (R := ℝ) X) x = if x ∈ X.1 then 1 else 0 := by
+    finsetMarginal (Convexity.StdSimplex.single (R := ℝ) X) x = if x ∈ X.val then 1 else 0 := by
   rw [finsetMarginal_apply, Convexity.StdSimplex.single]
   simp [Finsupp.sum_single_index]
 
@@ -147,7 +153,7 @@ theorem finsetMarginal_map_subtype {q : Finset α → Prop} (hpq : ∀ X, p X �
 $\sum_X \sigma_X |X|$. -/
 theorem sum_finsetMarginal_eq [Fintype α]
     (σ : Convexity.StdSimplex ℝ {X : Finset α // p X}) :
-    ∑ x : α, finsetMarginal σ x = σ.weights.sum fun X w ↦ w * (X.1.card : ℝ) := by
+    ∑ x : α, finsetMarginal σ x = σ.weights.sum fun X w ↦ w * (X.val.card : ℝ) := by
   simp only [finsetMarginal_apply, Finsupp.sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun X _ ↦ ?_
@@ -159,10 +165,10 @@ theorem sum_finsetMarginal_eq_card [Fintype α] {r : ℕ} (hcard : ∀ X, p X �
     (σ : Convexity.StdSimplex ℝ {X : Finset α // p X}) :
     ∑ x : α, finsetMarginal σ x = (r : ℝ) := by
   rw [sum_finsetMarginal_eq]
-  have h : (σ.weights.sum fun X w ↦ w * (X.1.card : ℝ)) =
+  have h : (σ.weights.sum fun X w ↦ w * (X.val.card : ℝ)) =
       σ.weights.sum fun _ w ↦ w * (r : ℝ) := by
     refine Finsupp.sum_congr fun X _ ↦ ?_
-    rw [hcard X.1 X.2]
+    rw [hcard X.val X.property]
   rw [h, ← Finsupp.sum_mul, σ.total, one_mul]
 
 /-- For a distribution supported on subsets of cardinality at most $r$, the marginals sum to at
@@ -172,17 +178,18 @@ theorem sum_finsetMarginal_le_card [Fintype α] {r : ℕ} (hcard : ∀ X, p X �
     ∑ x : α, finsetMarginal σ x ≤ (r : ℝ) := by
   rw [sum_finsetMarginal_eq]
   calc
-    (σ.weights.sum fun X w ↦ w * (X.1.card : ℝ)) ≤
+    (σ.weights.sum fun X w ↦ w * (X.val.card : ℝ)) ≤
         σ.weights.sum fun _ w ↦ w * (r : ℝ) := by
       refine Finsupp.sum_le_sum fun X _ ↦ ?_
-      exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (hcard X.1 X.2)) (σ.weights_nonneg X)
+      exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (hcard X.val X.property))
+        (σ.weights_nonneg X)
     _ = (σ.weights.sum fun _ w ↦ w) * (r : ℝ) := by rw [← Finsupp.sum_mul]
     _ = (r : ℝ) := by rw [σ.total, one_mul]
 
 /-- An element lying in no subset in the support of `σ` has zero marginal probability. -/
 theorem finsetMarginal_eq_zero_of_not_mem_support
     {σ : Convexity.StdSimplex ℝ {X : Finset α // p X}} {x : α}
-    (hx : ∀ X ∈ σ.weights.support, x ∉ X.1) :
+    (hx : ∀ X ∈ σ.weights.support, x ∉ X.val) :
     finsetMarginal σ x = 0 := by
   rw [finsetMarginal_apply, Finsupp.sum]
   refine Finset.sum_eq_zero fun X hX ↦ ?_
@@ -196,21 +203,21 @@ section CanonicalEquiv
 `Finset.powersetCard r (Finset.univ : Finset α)`. -/
 def subsetCardEquivPowersetCard (α : Type*) [Fintype α] (r : ℕ) :
     {X : Finset α // X.card = r} ≃ ↥(Finset.powersetCard r (Finset.univ : Finset α)) where
-  toFun X := ⟨X.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, X.2⟩⟩
-  invFun X := ⟨X.1, (Finset.mem_powersetCard.mp X.2).2⟩
+  toFun X := ⟨X.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, X.property⟩⟩
+  invFun X := ⟨X.val, (Finset.mem_powersetCard.mp X.property).2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp]
 lemma subsetCardEquivPowersetCard_apply {α : Type*} [Fintype α] {r : ℕ}
     (X : {X : Finset α // X.card = r}) :
-    ((subsetCardEquivPowersetCard α r X : Finset α)) = X.1 := by
+    ((subsetCardEquivPowersetCard α r X : Finset α)) = X.val := by
   rfl
 
 @[simp]
 lemma subsetCardEquivPowersetCard_symm_apply {α : Type*} [Fintype α] {r : ℕ}
     (X : ↥(Finset.powersetCard r (Finset.univ : Finset α))) :
-    ((subsetCardEquivPowersetCard α r).symm X).1 = X.1 := by
+    ((subsetCardEquivPowersetCard α r).symm X).val = X.val := by
   rfl
 
 end CanonicalEquiv
@@ -345,7 +352,7 @@ private lemma exists_stdSimplex_aux :
     classical
     by_cases hFempty : fractionalSupport ρ = ∅
     · exact exists_stdSimplex_aux 0 r ρ (by simp [hFempty]) h0 h1 hsum
-    · have hFne : (fractionalSupport ρ).Nonempty := Finset.nonempty_iff_ne_empty.mpr hFempty
+    · have hFne : (fractionalSupport ρ).Nonempty := Finset.ne_empty_iff_nonempty.mp hFempty
       let O := Finset.univ.filter fun x ↦ ρ x = 1
       let F := fractionalSupport ρ
       have hsum_split : (r : ℝ) = (O.card : ℝ) + ∑ x ∈ F, ρ x := by
@@ -491,7 +498,7 @@ private lemma exists_stdSimplex_aux :
             insert Ssub σ'.weights.support := by
           intro X hX
           rw [Finsupp.mem_support_iff, Convexity.StdSimplex.weights_convexCombPair] at hX
-          simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+          simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
             at hX
           by_cases hXS : X = Ssub
           · subst hXS; exact Finset.mem_insert_self _ _
@@ -540,7 +547,7 @@ theorem exists_stdSimplex_finsetMarginal_card_le (r : ℕ) (ρ : α → ℝ)
       rw [Finsupp.mem_support_iff] at hY
       by_contra hnot
       apply hY
-      rw [Finsupp.mapDomain, Finsupp.sum, Finset.sum_apply']
+      rw [Finsupp.mapDomain, Finsupp.sum, sum_apply]
       refine Finset.sum_eq_zero fun X hX ↦ ?_
       have hne : emb X ≠ Y := fun heq ↦ hnot (Finset.mem_image.mpr ⟨X, hX, heq⟩)
       exact Finsupp.single_eq_of_ne hne.symm

@@ -31,6 +31,11 @@ into polynomial-size De Morgan Boolean circuits (`BooleanCircuit.Circuit`):
   `Turing.TM2ComputableInPolyTime.size_circuit_le`, `Turing.TM2ComputableInPolyTime.eval_circuit`,
   `Computability.InP.exists_poly_circuit`, `Computability.exists_inP_circuit_nontrivial`: spacetime
   circuit unrolling and $\mathrm{P} \subseteq \mathrm{P}/\mathrm{poly}$.
+
+## References
+
+* Jan Krajíček, *A limitation on the KPT interpolation*, arXiv:2004.02448 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,22 +54,22 @@ private def appendFamilyAux (G : GateArray β) :
   | 0, _, _, _ => ⟨G, IsPrefixOf.refl G⟩
   | n + 1, _, cs, wMaps =>
     let prev := appendFamilyAux G n (fun i ↦ cs i.castSucc) (fun i ↦ wMaps i.castSucc)
-    ⟨prev.1.appendGates (cs (Fin.last n))
-      (fun x ↦ (wMaps (Fin.last n) x).castLE prev.2.size_le),
-     prev.2.trans (isPrefixOf_appendGates _ _ _)⟩
+    ⟨prev.val.appendGates (cs (Fin.last n))
+      (fun x ↦ (wMaps (Fin.last n) x).castLE prev.property.size_le),
+     prev.property.trans (isPrefixOf_appendGates _ _ _)⟩
 
 /-- Sequentially grafts an indexed family of `n` circuits `cs : (i : Fin n) → Circuit (α i)` onto
 `G : GateArray β`, where every circuit's input map `wMaps i` reads stage-`G.size` wires of `G`. -/
 def appendFamily (G : GateArray β) (n : ℕ) {α : Fin n → Type*}
     (cs : (i : Fin n) → Circuit (α i)) (wMaps : (i : Fin n) → α i → Wire β G.size) :
     GateArray β :=
-  (appendFamilyAux G n cs wMaps).1
+  (appendFamilyAux G n cs wMaps).val
 
 /-- `G` is a gate-array prefix of `G.appendFamily n cs wMaps`. -/
 theorem isPrefixOf_appendFamily (G : GateArray β) (n : ℕ) {α : Fin n → Type*}
     (cs : (i : Fin n) → Circuit (α i)) (wMaps : (i : Fin n) → α i → Wire β G.size) :
     G.IsPrefixOf (G.appendFamily n cs wMaps) :=
-  (appendFamilyAux G n cs wMaps).2
+  (appendFamilyAux G n cs wMaps).property
 
 /-- Exact gate-size law for `GateArray.appendFamily`. -/
 @[simp, grind =] theorem size_appendFamily (G : GateArray β) :
@@ -107,7 +112,7 @@ theorem wireVal_appendFamilyOut [BooleanAlgebra B] (G : GateArray β) :
   | 0, _, _, _, _, i => Fin.elim0 i
   | n + 1, _, cs, wMaps, v, i => by
     let prev := appendFamilyAux G n (fun j ↦ cs j.castSucc) (fun j ↦ wMaps j.castSucc)
-    have hp₁ : G.IsPrefixOf prev.1 := prev.2
+    have hp₁ : G.IsPrefixOf prev.val := prev.property
     have hp₂ : (G.appendFamily n (fun j ↦ cs j.castSucc) (fun j ↦ wMaps j.castSucc)).IsPrefixOf
         (G.appendFamily (n + 1) cs wMaps) := isPrefixOf_appendGates _ _ _
     by_cases h : i.val < n
@@ -118,8 +123,8 @@ theorem wireVal_appendFamilyOut [BooleanAlgebra B] (G : GateArray β) :
     · have hi : i = Fin.last n := by ext; simp only [Fin.val_last]; omega
       subst hi
       simp only [Fin.val_last, lt_self_iff_false, ↓reduceDIte, appendFamilyOut, wireVal_castLE]
-      change (prev.1.appendGates (cs (Fin.last n)) _).wireVal v le_rfl
-        (prev.1.appendOut (cs (Fin.last n)) _) = _
+      change (prev.val.appendGates (cs (Fin.last n)) _).wireVal v le_rfl
+        (prev.val.appendOut (cs (Fin.last n)) _) = _
       rw [wireVal_appendOut]
       refine (cs (Fin.last n)).eval_congr fun x ↦ ?_
       rw [wireVal_castLE, wireVal_of_isPrefixOf hp₁ v le_rfl]

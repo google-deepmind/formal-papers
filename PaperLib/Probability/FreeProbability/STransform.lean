@@ -9,15 +9,16 @@ import PaperLib.Probability.FreeProbability.SingletonDecomposition
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
-# Boxed S-Series and Multiplicativity of Voiculescu's S-Series
+# Boxed S-Series and Free Poisson S-Series
 
 This module develops the formal boxed $S$-series $\mathcal{S}_f(X)$ attached to a univariate formal
 power series $f \in R\llbracket X \rrbracket$ with invertible linear coefficient, identifies
 Voiculescu's formal $S$-series $S_{\varphi, a}(X)$ with the boxed $S$-series of the free cumulant
-series $C_{\varphi, a}(X)$, proves multiplicativity of both the boxed $S$-series under scalar boxed
-convolution and Voiculescu's $S$-series on freely independent algebras and elements, evaluates the
-boxed $S$-series of $1 + X$, the zeta series $\zeta(X)$, and the noncrossing Möbius series
-$\mu_{\mathrm{NC}}(X)$, and derives the rational generating series of free Poisson elements.
+series $C_{\varphi, a}(X)$, proves multiplicativity of the boxed $S$-series under scalar boxed
+convolution, evaluates the boxed $S$-series of $1 + X$, the zeta series $\zeta(X)$, and the
+noncrossing Möbius series $\mu_{\mathrm{NC}}(X)$, and derives the rational generating series of free
+Poisson elements. (Multiplicativity and scaling of `TauCeti.sSeries` are provided directly by
+`TauCeti.Probability.FreeProbability.Cumulant.S.{Basic,Free}`.)
 
 ## Main declarations
 
@@ -32,11 +33,8 @@ $\mu_{\mathrm{NC}}(X)$, and derives the rational generating series of free Poiss
   `TauCeti.sSeries_eq_boxedSSeries_freeCumulantSeries`.
 * `PowerSeries.boxedSSeries_boxedConvolution`, `PowerSeries.boxedSSeries_one_add_X`,
   `PowerSeries.coeff_invOfUnit_C_add_X`, `PowerSeries.boxedSSeries_mk_one`,
-  `PowerSeries.coeff_boxedSSeries_mk_one`, `PowerSeries.boxedSSeries_mobius`,
-  `TauCeti.IsFreelyIndependent.sSeries_mul_s_transform`,
-    `TauCeti.IsFreelyIndependentElements.sSeries_mul_s_transform`, and
-  `TauCeti.sSeries_smul`: multiplicativity and special evaluations of boxed and Voiculescu
-  $S$-series.
+  `PowerSeries.coeff_boxedSSeries_mk_one`, and `PowerSeries.boxedSSeries_mobius`:
+  multiplicativity and special evaluations of the boxed $S$-series.
 * `TauCeti.IsFreePoisson.one_sub_C_mul_X_mul_rSeries`,
   `TauCeti.IsFreePoisson.one_sub_C_mul_X_mul_freeCumulantSeries`,
   `TauCeti.IsFreePoisson.sSeries_eq`, `TauCeti.IsFreePoisson.C_add_X_mul_sSeries`, and
@@ -304,89 +302,6 @@ end Multiplicativity
 end PowerSeries
 
 namespace TauCeti
-
-section Multiplicativity
-
-variable {R A ι : Type*} [CommRing R]
-
-section Ring
-
-variable [Ring A] [Algebra R A] {φ : A →ₗ[R] R}
-
-/-- **Multiplicativity of Voiculescu's S-series on free subalgebras**: if `a ∈ B i` and `b ∈ B j`
-(`i ≠ j`) belong to distinct members of a freely independent family of unital subalgebras for a
-normalized functional `φ` (`φ 1 = 1`) and have unit means `ha_unit : IsUnit (φ a)`,
-`hb_unit : IsUnit (φ b)`, then `a * b` has unit mean `φ (a * b) = φ a * φ b` and
-`sSeries φ (a * b) _ = sSeries φ a ha_unit * sSeries φ b hb_unit`. -/
-theorem IsFreelyIndependent.sSeries_mul_s_transform {B : ι → Subalgebra R A}
-    (h : IsFreelyIndependent φ B) (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j) {a b : A}
-    (ha : a ∈ B i) (hb : b ∈ B j) (ha_unit : IsUnit (φ a)) (hb_unit : IsUnit (φ b)) :
-    sSeries φ (a * b) (by rw [h.apply_mul_of_ne hφ hij ha hb]; exact ha_unit.mul hb_unit) =
-      sSeries φ a ha_unit * sSeries φ b hb_unit := by
-  have hab_unit : IsUnit (φ (a * b)) := by
-    rw [h.apply_mul_of_ne hφ hij ha hb]; exact ha_unit.mul hb_unit
-  have hfa : IsUnit (coeff 1 (freeCumulantSeries φ a)) := by
-    simpa [coeff_one_freeCumulantSeries] using ha_unit
-  have hfb : IsUnit (coeff 1 (freeCumulantSeries φ b)) := by
-    simpa [coeff_one_freeCumulantSeries] using hb_unit
-  rw [sSeries_eq_boxedSSeries_freeCumulantSeries (a * b) hφ hab_unit,
-    sSeries_eq_boxedSSeries_freeCumulantSeries a hφ ha_unit,
-    sSeries_eq_boxedSSeries_freeCumulantSeries b hφ hb_unit,
-    ← boxedSSeries_boxedConvolution (constantCoeff_freeCumulantSeries φ a)
-      (constantCoeff_freeCumulantSeries φ b) hfa hfb]
-  have hconv := h.freeCumulantSeries_mul hφ hij ha hb
-  symm
-  rw [eq_boxedSSeries_iff (constantCoeff_freeCumulantSeries φ (a * b)) _]
-  rw [hconv]
-  exact sub_one_subst_X_mul_boxedSSeries (by simp) _
-
-/-- **Multiplicativity of Voiculescu's S-series on freely independent elements**: for `i ≠ j` in a
-freely independent family `c : ι → A` with `φ 1 = 1` and unit means,
-`S_{c_i c_j} = S_{c_i} S_{c_j}`. -/
-theorem IsFreelyIndependentElements.sSeries_mul_s_transform {c : ι → A}
-    (h : IsFreelyIndependentElements φ c) (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j)
-    (hi : IsUnit (φ (c i))) (hj : IsUnit (φ (c j))) :
-    sSeries φ (c i * c j) (by rw [h.apply_mul_of_ne hφ hij]; exact hi.mul hj) =
-      sSeries φ (c i) hi * sSeries φ (c j) hj :=
-  (isFreelyIndependentElements_iff.mp h).sSeries_mul_s_transform hφ hij
-    (Algebra.self_mem_adjoin_singleton R _) (Algebra.self_mem_adjoin_singleton R _) hi hj
-
-end Ring
-
-section Semiring
-
-variable [Semiring A] [Algebra R A] {φ : A →ₗ[R] R}
-
-/-- Rescaling an element `a : A` of unit mean by a unit scalar `c : R` scales its formal S-series
-by `Ring.inverse c`. -/
-theorem sSeries_smul (hφ : φ 1 = 1) {c : R} (hc : IsUnit c) {a : A} (ha : IsUnit (φ a)) :
-    sSeries φ (c • a) (by simpa [map_smul, smul_eq_mul] using hc.mul ha) =
-      Ring.inverse c • sSeries φ a ha := by
-  symm
-  rw [eq_sSeries_iff _ hφ]
-  have hS : HasSubst (X * (Ring.inverse c • sSeries φ a ha)) :=
-    .of_constantCoeff_zero' (by simp)
-  have hCcX : HasSubst (C c * X : R⟦X⟧) := .of_constantCoeff_zero' (by simp)
-  have hC : freeCumulantSeries φ (c • a) - 1 = (freeCumulantSeries φ a - 1).subst (C c * X) := by
-    rw [freeCumulantSeries_smul, subst_sub hCcX, subst_one]
-    congr 1; ext n
-    rw [coeff_rescale, coeff_subst_eq_sum_range _ (by simp)]
-    simp only [mul_pow, ← map_pow, coeff_C_mul, coeff_X_pow, smul_eq_mul]
-    rw [sum_eq_single n (fun k _ hk ↦ by simp [hk.symm])
-      (fun hn ↦ absurd (mem_range.2 (Nat.lt_succ_self n)) hn)]
-    simp [mul_comm]
-  have hcomp : (C c * X).subst (X * (Ring.inverse c • sSeries φ a ha)) = X * sSeries φ a ha := by
-    rw [subst_mul hS, subst_C, subst_X hS, ← C_apply, Algebra.smul_def]
-    have hmul : C c * (X * (algebraMap R R⟦X⟧ (Ring.inverse c) * sSeries φ a ha)) =
-        C (c * Ring.inverse c) * (X * sSeries φ a ha) := by
-      rw [algebraMap_eq, map_mul]; ring
-    rw [hmul, Ring.mul_inverse_cancel c hc, map_one, one_mul]
-  rw [hC, subst_comp_subst_apply hCcX hS, hcomp,
-    freeCumulantSeries_sub_one_subst_X_mul_sSeries a hφ ha]
-
-end Semiring
-
-end Multiplicativity
 
 namespace IsFreePoisson
 

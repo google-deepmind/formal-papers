@@ -59,6 +59,11 @@ subspaces or with a triple of subspaces $U_1 = U_2 \sqcap U_3, U_2, U_3$:
   `Submodule.tripleSubspaceCount`.
 * `Submodule.flagSubspaceCount_witness_fin_four`,
   `Submodule.tripleSubspaceCount_witness_fin_four`: non-vacuity witnesses on `Fin 4 → ZMod 2`.
+
+## References
+
+* Xu Pan, Hao Chen, Hongwei Liu, Shengwei Liu, *Optimal Few-GHW Linear Codes and Their Subcode
+  Support Weight Distributions*, arXiv:2408.10005 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem flagSubspaceCount_zero {F E : Type*} [DivisionRing F] [AddCommGroup E]
     flagSubspaceCount 0 U v = 1 := by
   rw [flagSubspaceCount_def, Nat.card_eq_one_iff_exists]
   refine ⟨⟨⊥, hU0 ▸ le_rfl, by rw [finrank_bot, hv0], fun i hi1 hi0 ↦ by omega⟩, fun V ↦ ?_⟩
-  exact Subtype.ext (le_bot_iff.mp (hU0 ▸ V.2.1))
+  exact Subtype.ext (le_bot_iff.mp (hU0 ▸ V.property.1))
 
 /-- For the constant zero flag and zero target dimensions, `flagSubspaceCount` at `0` is `1`. -/
 @[simp] theorem flagSubspaceCount_bot_zero {F E : Type*} [DivisionRing F] [AddCommGroup E]
@@ -140,29 +145,30 @@ theorem card_finrank_eq_and_inf_eq_of_le {F E : Type*} [DivisionRing F] [Finite 
     by
       refine Nat.card_congr ?_
       exact
-        { toFun := fun V ↦ ⟨V.1.comap U₁.subtype,
+        { toFun := fun V ↦ ⟨V.val.comap U₁.subtype,
             by
-              rw [(comapSubtypeEquivOfLe V.2.1).finrank_eq, V.2.2.1, hw_dim]
+              rw [(comapSubtypeEquivOfLe V.property.1).finrank_eq, V.property.2.1, hw_dim]
               exact (Nat.add_sub_of_le hv).symm,
             by
-              simp only [a, w, ← comap_inf, inf_comm V.1 U₀, V.2.2.2]⟩
-          invFun := fun b ↦ ⟨b.1.map U₁.subtype, map_subtype_le U₁ b.1,
+              simp only [a, w, ← comap_inf, inf_comm V.val U₀, V.property.2.2]⟩
+          invFun := fun b ↦ ⟨b.val.map U₁.subtype, map_subtype_le U₁ b.val,
             by
-              rw [(equivMapOfInjective U₁.subtype U₁.injective_subtype b.1).symm.finrank_eq,
-                b.2.1, hw_dim]
+              rw [(equivMapOfInjective U₁.subtype U₁.injective_subtype b.val).symm.finrank_eq,
+                b.property.1, hw_dim]
               exact Nat.add_sub_of_le hv,
             by
               have hU₀ : a.map U₁.subtype = U₀ := by
                 rw [map_comap_subtype, inf_eq_right.mpr hUU]
               have hV₀ : w.map U₁.subtype = V₀ := by
                 rw [map_comap_subtype, inf_eq_right.mpr (hVU.trans hUU)]
-              rw [← hU₀, ← map_inf U₁.subtype U₁.injective_subtype, inf_comm a b.1, b.2.2, hV₀]⟩
+              rw [← hU₀, ← map_inf U₁.subtype U₁.injective_subtype, inf_comm a b.val,
+                  b.property.2, hV₀]⟩
           left_inv := fun V ↦ Subtype.ext (by
-            change (V.1.comap U₁.subtype).map U₁.subtype = V.1
-            rw [map_comap_subtype, inf_eq_right.mpr V.2.1])
+            change (V.val.comap U₁.subtype).map U₁.subtype = V.val
+            rw [map_comap_subtype, inf_eq_right.mpr V.property.1])
           right_inv := fun b ↦ Subtype.ext (by
-            change (b.1.map U₁.subtype).comap U₁.subtype = b.1
-            exact comap_map_eq_of_injective U₁.injective_subtype b.1) }
+            change (b.val.map U₁.subtype).comap U₁.subtype = b.val
+            exact comap_map_eq_of_injective U₁.injective_subtype b.val) }
   rw [hbij, hcount, ha_dim, hw_dim, mul_comm]
 
 private lemma flagSubspaceCount_eq_prod_aux {F E : Type*} [DivisionRing F] [Finite F]
@@ -187,7 +193,7 @@ private lemma flagSubspaceCount_eq_prod_aux {F E : Type*} [DivisionRing F] [Fini
       V ≤ U (s + 1) ∧ Module.finrank F V = v (s + 1) ∧
         ∀ i, 1 ≤ i → i ≤ s + 1 → Module.finrank F ↥(U i ⊓ V) = v i}
     let Fib : P₀ → Type _ := fun V' ↦
-      {V : Submodule F E // V ≤ U (s + 1) ∧ Module.finrank F V = v (s + 1) ∧ U s ⊓ V = V'.1}
+      {V : Submodule F E // V ≤ U (s + 1) ∧ Module.finrank F V = v (s + 1) ∧ U s ⊓ V = V'.val}
     have e : P₁ ≃ Σ V' : P₀, Fib V' :=
       { toFun := fun ⟨V, hVU, hVdim, hinter⟩ ↦
           ⟨⟨U s ⊓ V, inf_le_left,
@@ -216,9 +222,9 @@ private lemma flagSubspaceCount_eq_prod_aux {F E : Type*} [DivisionRing F] [Fini
           (v (s + 1) - v s)) fun V' ↦ ?_]
     · rw [← flagSubspaceCount_def, ih, Finset.prod_Icc_succ_top (by omega : 1 ≤ s + 1),
         Nat.add_sub_cancel, mul_comm]
-    · have hstep := card_finrank_eq_and_inf_eq_of_le V'.2.1 (hU_mono (Nat.le_succ s))
-        (V'.2.2.1 ▸ hv_mono (Nat.le_succ s))
-      rwa [V'.2.2.1] at hstep
+    · have hstep := card_finrank_eq_and_inf_eq_of_le V'.property.1 (hU_mono (Nat.le_succ s))
+        (V'.property.2.1 ▸ hv_mono (Nat.le_succ s))
+      rwa [V'.property.2.1] at hstep
 
 /-- **Flag Subspace Intersection Product Formula**: for an ascending chain
 $\perp = U_0 \le U_1 \le \dots \le U_s \le E$ and nondecreasing integers
@@ -274,7 +280,7 @@ theorem tripleSubspaceCount_def {F E : Type*} [DivisionRing F] [AddCommGroup E]
   rw [tripleSubspaceCount_def, Nat.card_eq_one_iff_exists]
   exact ⟨⟨⊥, finrank_bot F E, by rw [inf_bot_eq, finrank_bot],
     by rw [inf_bot_eq, finrank_bot], by rw [inf_bot_eq, finrank_bot]⟩,
-    fun V ↦ Subtype.ext (finrank_eq_zero.mp V.2.1)⟩
+    fun V ↦ Subtype.ext (finrank_eq_zero.mp V.property.1)⟩
 
 private noncomputable def linearEquivGLEquiv {F A₂ A₃ : Type*} [Field F]
     [AddCommGroup A₂] [Module F A₂] [FiniteDimensional F A₂]
@@ -306,18 +312,18 @@ private lemma sigma_linearEquiv_ext {F B₂ B₃ : Type*} [Field F]
     [AddCommGroup B₂] [Module F B₂] [AddCommGroup B₃] [Module F B₃] {t : ℕ}
     {A₂ A₂' : {A : Submodule F B₂ // Module.finrank F A = t}}
     {A₃ A₃' : {A : Submodule F B₃ // Module.finrank F A = t}}
-    {ψ : A₂.1 ≃ₗ[F] A₃.1} {ψ' : A₂'.1 ≃ₗ[F] A₃'.1}
-    (h₂ : A₂.1 = A₂'.1) (h₃ : A₃.1 = A₃'.1)
-    (hψ : ∀ (x : B₂) (hx : x ∈ A₂.1), (ψ ⟨x, hx⟩ : B₃) = (ψ' ⟨x, h₂ ▸ hx⟩ : B₃)) :
+    {ψ : A₂.val ≃ₗ[F] A₃.val} {ψ' : A₂'.val ≃ₗ[F] A₃'.val}
+    (h₂ : A₂.val = A₂'.val) (h₃ : A₃.val = A₃'.val)
+    (hψ : ∀ (x : B₂) (hx : x ∈ A₂.val), (ψ ⟨x, hx⟩ : B₃) = (ψ' ⟨x, h₂ ▸ hx⟩ : B₃)) :
     (⟨A₂, A₃, ψ⟩ : Σ (X : {A : Submodule F B₂ // Module.finrank F A = t})
-      (Y : {A : Submodule F B₃ // Module.finrank F A = t}), X.1 ≃ₗ[F] Y.1) =
+      (Y : {A : Submodule F B₃ // Module.finrank F A = t}), X.val ≃ₗ[F] Y.val) =
       ⟨A₂', A₃', ψ'⟩ := by
   rcases A₂ with ⟨A₂, hA₂⟩; rcases A₂' with ⟨A₂', hA₂'⟩
   rcases A₃ with ⟨A₃, hA₃⟩; rcases A₃' with ⟨A₃', hA₃'⟩
   dsimp at h₂ h₃ hψ; subst h₂ h₃
   have : hA₂ = hA₂' := rfl; subst this
   have : hA₃ = hA₃' := rfl; subst this
-  congr 1; congr 1; apply LinearEquiv.ext; intro x; apply Subtype.ext; exact hψ x.1 x.2
+  congr 1; congr 1; apply LinearEquiv.ext; intro x; apply Subtype.ext; exact hψ x.val x.property
 
 private lemma fst_comp_subtype_injective {F B₂ B₃ : Type*} [Field F]
     [AddCommGroup B₂] [Module F B₂] [AddCommGroup B₃] [Module F B₃]
@@ -354,7 +360,7 @@ private lemma graphRange_inf_inl {F B₂ B₃ : Type*} [Field F]
     LinearMap.range (LinearMap.prod A₂.subtype (A₃.subtype.comp ψ.toLinearMap)) ⊓
       LinearMap.range (LinearMap.inl F B₂ B₃) = ⊥ := by
   refine eq_bot_iff.mpr fun p ⟨⟨a, ha⟩, ⟨x, hx⟩⟩ ↦ ?_
-  have hy : (ψ a).1 = (ψ 0).1 :=
+  have hy : (ψ a).val = (ψ 0).val :=
     (congrArg Prod.snd (ha.trans hx.symm)).trans (congrArg Subtype.val (map_zero ψ)).symm
   have ha0 : a = 0 := ψ.injective (Subtype.ext hy)
   rw [← ha, ha0, map_zero, mem_bot]
@@ -365,7 +371,7 @@ private lemma graphRange_inf_inr {F B₂ B₃ : Type*} [Field F]
     LinearMap.range (LinearMap.prod A₂.subtype (A₃.subtype.comp ψ.toLinearMap)) ⊓
       LinearMap.range (LinearMap.inr F B₂ B₃) = ⊥ := by
   refine eq_bot_iff.mpr fun p ⟨⟨a, ha⟩, ⟨y, hy⟩⟩ ↦ ?_
-  have hx : a.1 = 0 := congrArg Prod.fst (ha.trans hy.symm)
+  have hx : a.val = 0 := congrArg Prod.fst (ha.trans hy.symm)
   have ha0 : a = 0 := Subtype.ext hx
   rw [← ha, ha0, map_zero, mem_bot]
 
@@ -390,9 +396,9 @@ private lemma card_submodules_prod_inf_eq_bot {F B₂ B₃ : Type*} [Field F] [F
   let P₃ := {A₃ : Submodule F B₃ // Module.finrank F A₃ = t}
   cases nonempty_fintype P₂
   cases nonempty_fintype P₃
-  let _ : ∀ (A₂ : P₂) (A₃ : P₃), Finite (A₂.1 ≃ₗ[F] A₃.1) :=
+  let _ : ∀ (A₂ : P₂) (A₃ : P₃), Finite (A₂.val ≃ₗ[F] A₃.val) :=
     fun _ _ ↦ Finite.of_injective DFunLike.coe DFunLike.coe_injective
-  let T := Σ (A₂ : P₂) (A₃ : P₃), (A₂.1 ≃ₗ[F] A₃.1)
+  let T := Σ (A₂ : P₂) (A₃ : P₃), (A₂.val ≃ₗ[F] A₃.val)
   have hST : S ≃ T :=
     { toFun := fun ⟨M, hMdim, hMinl, hMinr⟩ ↦
         let p₂ := (LinearMap.fst F B₂ B₃).comp M.subtype
@@ -441,25 +447,25 @@ private lemma card_submodules_prod_inf_eq_bot {F B₂ B₃ : Type*} [Field F] [F
           ext x
           constructor
           · rintro ⟨⟨⟨x', y'⟩, a, ha⟩, rfl⟩
-            have hmem : p₂ ⟨(x', y'), ⟨a, ha⟩⟩ = a.1 := (congrArg Prod.fst ha).symm
+            have hmem : p₂ ⟨(x', y'), ⟨a, ha⟩⟩ = a.val := (congrArg Prod.fst ha).symm
             rw [hmem]
-            exact a.2
+            exact a.property
           · intro hx
-            exact ⟨⟨(x, (ψ ⟨x, hx⟩).1), ⟨x, hx⟩, rfl⟩, rfl⟩
+            exact ⟨⟨(x, (ψ ⟨x, hx⟩).val), ⟨x, hx⟩, rfl⟩, rfl⟩
         have hA₃' : LinearMap.range p₃ = A₃ := by
           ext y
           constructor
           · rintro ⟨⟨⟨x', y'⟩, a, ha⟩, rfl⟩
-            have hmem : p₃ ⟨(x', y'), ⟨a, ha⟩⟩ = (ψ a).1 := (congrArg Prod.snd ha).symm
+            have hmem : p₃ ⟨(x', y'), ⟨a, ha⟩⟩ = (ψ a).val := (congrArg Prod.snd ha).symm
             rw [hmem]
-            exact (ψ a).2
+            exact (ψ a).property
           · intro hy
             obtain ⟨a, ha⟩ := ψ.surjective ⟨y, hy⟩
-            have hga : g a = (a.1, y) := by
+            have hga : g a = (a.val, y) := by
               ext
               · rfl
               · exact congrArg Subtype.val ha
-            exact ⟨⟨(a.1, y), a, hga⟩, rfl⟩
+            exact ⟨⟨(a.val, y), a, hga⟩, rfl⟩
         refine sigma_linearEquiv_ext hA₂' hA₃' fun x hx ↦ ?_
         dsimp only
         let e₂ := LinearEquiv.ofInjective _
@@ -467,22 +473,22 @@ private lemma card_submodules_prod_inf_eq_bot {F B₂ B₃ : Type*} [Field F] [F
         let e₃ := LinearEquiv.ofInjective _
           (snd_comp_subtype_injective (graphRange_inf_inl A₂ A₃ ψ))
         let x' : A₂ := ⟨x, hA₂' ▸ hx⟩
-        let m : LinearMap.range g := ⟨(x, (ψ x').1), ⟨x', rfl⟩⟩
+        let m : LinearMap.range g := ⟨(x, (ψ x').val), ⟨x', rfl⟩⟩
         have hm2 : e₂ m = ⟨x, hx⟩ := Subtype.ext rfl
         have hm2' : e₂.symm ⟨x, hx⟩ = m := (e₂.symm_apply_eq).mpr hm2.symm
-        change (e₃ (e₂.symm ⟨x, hx⟩) : B₃) = (ψ x').1
+        change (e₃ (e₂.symm ⟨x, hx⟩) : B₃) = (ψ x').val
         rw [hm2']
         rfl }
   rw [Nat.card_congr hST, Nat.card_sigma]
   have hinner : ∀ A₂ : P₂,
-      Nat.card (Σ A₃ : P₃, (A₂.1 ≃ₗ[F] A₃.1)) =
+      Nat.card (Σ A₃ : P₃, (A₂.val ≃ₗ[F] A₃.val)) =
         qBinom (Fintype.card F) (Module.finrank F B₃) t *
           ∏ i ∈ Finset.range t, (Fintype.card F ^ t - Fintype.card F ^ i) := by
     intro A₂
     rw [Nat.card_sigma]
-    have hconst : ∀ A₃ : P₃, Nat.card (A₂.1 ≃ₗ[F] A₃.1) =
+    have hconst : ∀ A₃ : P₃, Nat.card (A₂.val ≃ₗ[F] A₃.val) =
         ∏ i ∈ Finset.range t, (Fintype.card F ^ t - Fintype.card F ^ i) :=
-      fun A₃ ↦ card_linearEquiv_eq A₂.2 A₃.2
+      fun A₃ ↦ card_linearEquiv_eq A₂.property A₃.property
     simp_rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     rw [← Nat.card_eq_fintype_card, natCard_finrank_eq, Nat.card_eq_fintype_card]
   simp_rw [hinner, Finset.sum_const, Finset.card_univ, smul_eq_mul]
@@ -590,24 +596,24 @@ private lemma card_fiber_of_isCompl {F E : Type*} [Field F] [Fintype F]
   let eQ : Q ≃ₗ[F] B₂ × B₃ := (B₂.prodEquivOfIsCompl B₃ hcompl).symm
   have hB₂_map : B₂.map eQ.toLinearMap = LinearMap.range (LinearMap.inl F B₂ B₃) := by
     ext ⟨b₂, b₃⟩
-    simp only [mem_map, LinearEquiv.coe_coe, LinearMap.mem_range, LinearMap.inl_apply]
+    simp only [mem_map, LinearEquiv.coe_toLinearMap, LinearMap.mem_range, LinearMap.inl_apply]
     constructor
     · rintro ⟨q, hqB₂, hqeq⟩
       rw [← hqeq]
       exact ⟨⟨q, hqB₂⟩, (B₂.prodEquivOfIsCompl_symm_apply_left B₃ hcompl ⟨q, hqB₂⟩).symm⟩
     · rintro ⟨x₂, hxy⟩
       rw [← hxy]
-      exact ⟨x₂.1, x₂.2, B₂.prodEquivOfIsCompl_symm_apply_left B₃ hcompl x₂⟩
+      exact ⟨x₂.val, x₂.property, B₂.prodEquivOfIsCompl_symm_apply_left B₃ hcompl x₂⟩
   have hB₃_map : B₃.map eQ.toLinearMap = LinearMap.range (LinearMap.inr F B₂ B₃) := by
     ext ⟨b₂, b₃⟩
-    simp only [mem_map, LinearEquiv.coe_coe, LinearMap.mem_range, LinearMap.inr_apply]
+    simp only [mem_map, LinearEquiv.coe_toLinearMap, LinearMap.mem_range, LinearMap.inr_apply]
     constructor
     · rintro ⟨q, hqB₃, hqeq⟩
       rw [← hqeq]
       exact ⟨⟨q, hqB₃⟩, (B₂.prodEquivOfIsCompl_symm_apply_right B₃ hcompl ⟨q, hqB₃⟩).symm⟩
     · rintro ⟨x₃, hxy⟩
       rw [← hxy]
-      exact ⟨x₃.1, x₃.2, B₂.prodEquivOfIsCompl_symm_apply_right B₃ hcompl x₃⟩
+      exact ⟨x₃.val, x₃.property, B₂.prodEquivOfIsCompl_symm_apply_right B₃ hcompl x₃⟩
   have hfinrank_quot : ∀ V : Submodule F E, K ≤ V →
       Module.finrank F (V.map π) + (v₂ + v₃) = Module.finrank F V := by
     intro V hKV
@@ -743,7 +749,7 @@ theorem tripleSubspaceCount_eq_of_isCompl {F E : Type*} [Field F] [Finite F]
       Module.finrank F ↥(U₂ ⊓ V) = v₂ ∧
       Module.finrank F ↥(U₃ ⊓ V) = v₃}
   let Fib : P₂ × P₃ → Type _ := fun ⟨W₂, W₃⟩ ↦
-    {V : Submodule F E // Module.finrank F V = v₂ + v₃ + t ∧ U₂ ⊓ V = W₂.1 ∧ U₃ ⊓ V = W₃.1}
+    {V : Submodule F E // Module.finrank F V = v₂ + v₃ + t ∧ U₂ ⊓ V = W₂.val ∧ U₃ ⊓ V = W₃.val}
   have e : S ≃ Σ p : P₂ × P₃, Fib p :=
     { toFun := fun ⟨V, hVdim, _, h₂, h₃⟩ ↦
         ⟨(⟨U₂ ⊓ V, inf_le_left, h₂⟩, ⟨U₃ ⊓ V, inf_le_left, h₃⟩), ⟨V, hVdim, rfl, rfl⟩⟩
@@ -755,7 +761,7 @@ theorem tripleSubspaceCount_eq_of_isCompl {F E : Type*} [Field F] [Finite F]
   let _ : Finite P₃ := Subtype.finite
   let _ : ∀ p : P₂ × P₃, Finite (Fib p) := fun _ ↦ Subtype.finite
   rw [tripleSubspaceCount_def, Nat.card_congr e, natCard_sigma_const _ fun ⟨W₂, W₃⟩ ↦
-    card_fiber_of_isCompl hinf hsum W₂.2.1 W₃.2.1 W₂.2.2 W₃.2.2 t,
+    card_fiber_of_isCompl hinf hsum W₂.property.1 W₃.property.1 W₂.property.2 W₃.property.2 t,
     Nat.card_prod, natCard_le_and_finrank_eq U₂ v₂, natCard_le_and_finrank_eq U₃ v₃,
     Nat.card_eq_fintype_card]
   ring
@@ -1051,9 +1057,9 @@ theorem tripleSubspaceCount_eq_map_mkQ_of_finrank_inf_eq_one {F E : Type*} [Divi
           exact Vbar.zero_mem
         have hVdim : Module.finrank F V = r := by
           let g : V →ₗ[F] Vbar :=
-            { toFun := fun x ↦ ⟨U₁.mkQ x, x.2⟩
-              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.1 y.1)
-              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.1) }
+            { toFun := fun x ↦ ⟨U₁.mkQ x, x.property⟩
+              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.val y.val)
+              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.val) }
           have hsurj : Function.Surjective g := by
             rintro ⟨q, hq⟩; obtain ⟨x, rfl⟩ := mkQ_surjective U₁ q; exact ⟨⟨x, hq⟩, rfl⟩
           have hker : LinearMap.ker g = U₁.comap V.subtype := by
@@ -1067,9 +1073,9 @@ theorem tripleSubspaceCount_eq_map_mkQ_of_finrank_inf_eq_one {F E : Type*} [Divi
           omega
         have hV₂ : Module.finrank F ↥(U₂ ⊓ V) = v₂ := by
           let g₂ : ↥(U₂ ⊓ V) →ₗ[F] ↥(U₂.map U₁.mkQ ⊓ Vbar) :=
-            { toFun := fun x ↦ ⟨U₁.mkQ x.1, mem_map_of_mem x.2.1, x.2.2⟩
-              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.1 y.1)
-              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.1) }
+            { toFun := fun x ↦ ⟨U₁.mkQ x.val, mem_map_of_mem x.property.1, x.property.2⟩
+              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.val y.val)
+              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.val) }
           have hsurj : Function.Surjective g₂ := by
             rintro ⟨q, hq₂, hqV⟩; rcases mem_map.mp hq₂ with ⟨x₂, hx₂, rfl⟩
             exact ⟨⟨x₂, hx₂, hqV⟩, rfl⟩
@@ -1084,9 +1090,9 @@ theorem tripleSubspaceCount_eq_map_mkQ_of_finrank_inf_eq_one {F E : Type*} [Divi
           omega
         have hV₃ : Module.finrank F ↥(U₃ ⊓ V) = v₃ := by
           let g₃ : ↥(U₃ ⊓ V) →ₗ[F] ↥(U₃.map U₁.mkQ ⊓ Vbar) :=
-            { toFun := fun x ↦ ⟨U₁.mkQ x.1, mem_map_of_mem x.2.1, x.2.2⟩
-              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.1 y.1)
-              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.1) }
+            { toFun := fun x ↦ ⟨U₁.mkQ x.val, mem_map_of_mem x.property.1, x.property.2⟩
+              map_add' := fun x y ↦ Subtype.ext (map_add U₁.mkQ x.val y.val)
+              map_smul' := fun c x ↦ Subtype.ext (map_smul U₁.mkQ c x.val) }
           have hsurj : Function.Surjective g₃ := by
             rintro ⟨q, hq₃, hqV⟩; rcases mem_map.mp hq₃ with ⟨x₃, hx₃, rfl⟩
             exact ⟨⟨x₃, hx₃, hqV⟩, rfl⟩
@@ -1146,7 +1152,7 @@ theorem tripleSubspaceCount_zero_eq_pow_mul {F E : Type*} [DivisionRing F] [Fini
     rw [← hassoc, hdisjA, finrank_bot, add_zero, hU₁] at h1
     exact h1
   let Fib : Λ₁ → Type _ := fun V' ↦
-    {V : Submodule F E // V ≤ V'.1 ∧ Module.finrank F V = r ∧ U₁ ⊓ V = ⊥}
+    {V : Submodule F E // V ≤ V'.val ∧ Module.finrank F V = r ∧ U₁ ⊓ V = ⊥}
   have e : Λ₀ ≃ Σ V' : Λ₁, Fib V' :=
     { toFun := fun ⟨V, hVdim, hV₁, hV₂, hV₃⟩ ↦
         have hinf_eq : V ⊓ U₁ = ⊥ := by rw [inf_comm]; exact finrank_eq_zero.mp hV₁
@@ -1185,11 +1191,11 @@ theorem tripleSubspaceCount_zero_eq_pow_mul {F E : Type*} [DivisionRing F] [Fini
   let _ : ∀ V' : Λ₁, Finite (Fib V') := fun _ ↦ Subtype.finite
   rw [tripleSubspaceCount_def, tripleSubspaceCount_def, Nat.card_congr e,
     natCard_sigma_const (Nat.card F ^ r) fun V' ↦ ?_, mul_comm]
-  have hU₁V' : U₁ ≤ V'.1 :=
-    inf_eq_left.mp (eq_of_le_of_finrank_eq inf_le_left (V'.2.2.1.trans hU₁.symm))
+  have hU₁V' : U₁ ≤ V'.val :=
+    inf_eq_left.mp (eq_of_le_of_finrank_eq inf_le_left (V'.property.2.1.trans hU₁.symm))
   have hstep := card_finrank_eq_and_inf_eq_of_le (bot_le : (⊥ : Submodule F E) ≤ U₁)
     hU₁V' (v₁ := r) (by rw [finrank_bot]; exact Nat.zero_le r)
-  rw [finrank_bot, hU₁, V'.2.1] at hstep
+  rw [finrank_bot, hU₁, V'.property.1] at hstep
   simp only [tsub_zero, one_mul, add_tsub_cancel_right, qBinom_self, mul_one] at hstep
   exact hstep
 

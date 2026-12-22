@@ -393,14 +393,14 @@ private def pmAct (g : Stab0) (s : Tri2520) : Tri2520 :=
   ⟨sortTriple (actTriple g.val s.val), by
     apply sortTriple_mem_triTree_of_mem_mixed
     rw [mem_mixedOrderedFinset_iff, actTriple_def, stackMult_actPart]
-    exact triTree_all_mix s.val (List.mem_toFinset.mp s.2)⟩
+    exact triTree_all_mix s.val (List.mem_toFinset.mp s.property)⟩
 
 private lemma pmAct_val (g : Stab0) (s : Tri2520) :
     (pmAct g s).val = sortTriple (actTriple g.val s.val) := rfl
 
 private lemma pmAct_one (s : Tri2520) : pmAct 1 s = s := by
   apply Subtype.ext
-  have hlt := triTree_sorted_spec.2.1 s.val (List.mem_toFinset.mp s.2)
+  have hlt := triTree_sorted_spec.2.1 s.val (List.mem_toFinset.mp s.property)
   rw [pmAct_val, OneMemClass.coe_one, actTriple_one, sortTriple_of_lt hlt.1 hlt.2]
 
 private lemma pmAct_mul (g₁ g₂ : Stab0) (s : Tri2520) :
@@ -413,7 +413,7 @@ private lemma innerSum_pmAct (g : Stab0) (s : Tri2520) :
     innerSum (0, 0, 0) (pmAct g s).val = innerSum (0, 0, 0) s.val := by
   rw [pmAct_val, innerSum_zero_sortTriple]
   have h0 : actTriple g.val (0, 0, 0) = (0, 0, 0) := by
-    have hg := mem_stab0_iff.mp g.2
+    have hg := mem_stab0_iff.mp g.property
     simp [actTriple_def, hg]
   conv_lhs => rw [← h0]
   exact innerSum_actTriple g.val (0, 0, 0) s.val

@@ -52,6 +52,12 @@ separation witnesses.
   `exists_coupledMidpointSplitTableau_quadratic_lower_bound`,
   `exists_splitStep_decoupled_vs_coupled_witness`: concrete two-stage positive (cubic) and
   negative (strictly quadratic) witnesses.
+
+## References
+
+* Ivo Dravins, Marcel Koch, Victoria Griehl, Katharina Kormann, *Performance evaluation of
+  mixed-precision Runge-Kutta methods for the solution of partial differential equations*,
+  arXiv:2412.16638 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -872,28 +878,28 @@ private lemma fin2_coe_sup_rowSum_eq (M : Matrix (Fin 2) (Fin 2) ℝ) {c : ℝ}
 high-precision explicit correction step: `A^{(h)} = [[0, 0], [1/2, 0]]`,
 `A^{(ε)} = [[1/2, 0], [0, 0]]`, `b = [0, 1]`, and `c = [1/2, 1/2]`. -/
 noncomputable def decoupledMidpointSplitTableau : SplitButcherTableau 2 where
-  highMatrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | _, _ => 0
-  lowMatrix := Matrix.of fun i j ↦ match i.1, j.1 with | 0, 0 => 1 / 2 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 0 | _ => 1
+  highMatrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | _, _ => 0
+  lowMatrix := Matrix.of fun i j ↦ match i.val, j.val with | 0, 0 => 1 / 2 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 0 | _ => 1
   nodes := fun _ ↦ 1 / 2
 
 /-- Definitional unfolding of `decoupledMidpointSplitTableau`. -/
 lemma decoupledMidpointSplitTableau_def :
     decoupledMidpointSplitTableau =
-      ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | _, _ => 0,
-       Matrix.of fun i j ↦ match i.1, j.1 with | 0, 0 => 1 / 2 | _, _ => 0,
-       fun i ↦ match i.1 with | 0 => 0 | _ => 1, fun _ ↦ 1 / 2⟩ := rfl
+      ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | _, _ => 0,
+       Matrix.of fun i j ↦ match i.val, j.val with | 0, 0 => 1 / 2 | _, _ => 0,
+       fun i ↦ match i.val with | 0 => 0 | _ => 1, fun _ ↦ 1 / 2⟩ := rfl
 
 @[simp, grind =] lemma decoupledMidpointSplitTableau_highMatrix_apply (i j : Fin 2) :
     decoupledMidpointSplitTableau.highMatrix i j =
-      match i.1, j.1 with | 1, 0 => 1 / 2 | _, _ => 0 := rfl
+      match i.val, j.val with | 1, 0 => 1 / 2 | _, _ => 0 := rfl
 
 @[simp, grind =] lemma decoupledMidpointSplitTableau_lowMatrix_apply (i j : Fin 2) :
     decoupledMidpointSplitTableau.lowMatrix i j =
-      match i.1, j.1 with | 0, 0 => 1 / 2 | _, _ => 0 := rfl
+      match i.val, j.val with | 0, 0 => 1 / 2 | _, _ => 0 := rfl
 
 @[simp, grind =] lemma decoupledMidpointSplitTableau_weights_apply (i : Fin 2) :
-    decoupledMidpointSplitTableau.weights i = match i.1 with | 0 => 0 | _ => 1 := rfl
+    decoupledMidpointSplitTableau.weights i = match i.val with | 0 => 0 | _ => 1 := rfl
 
 @[simp, grind =] lemma decoupledMidpointSplitTableau_nodes_apply (i : Fin 2) :
     decoupledMidpointSplitTableau.nodes i = 1 / 2 := rfl
@@ -1022,7 +1028,7 @@ theorem decoupledMidpointSplitTableau_splitStep_sub_rkStep_cubic_witness
     zero_le_one zero_le_one hε hθ hθp hh hhp hf_lip hfp_lip (fun y ↦ by simp [hv_norm]) 0
   have h12 : 1 - h / 2 ≠ 0 := by linarith [hh_mem.2]
   have h2h : 2 - h ≠ 0 := by linarith [hh_mem.2]
-  let Ys : Fin 2 → E := fun i ↦ match i.1 with
+  let Ys : Fin 2 → E := fun i ↦ match i.val with
     | 0 => ((h / 2) / (1 - h / 2)) • v
     | _ => (h / 2) • (((h / 2) / (1 - h / 2)) • v)
   have hYs_sol : decoupledMidpointSplitTableau.IsSplitStageSolution id (fun y ↦ y + v) h 0 Ys := by
@@ -1070,32 +1076,32 @@ theorem decoupledMidpointSplitTableau_splitStep_sub_rkStep_cubic_witness
 /-- A coupled 2-stage split explicit midpoint Butcher tableau violating the decoupling condition:
 `A^{(h)} = [[0, 0], [1/4, 0]]`, `A^{(ε)} = [[0, 0], [1/4, 0]]`, `b = [0, 1]`, `c = [0, 1/2]`. -/
 noncomputable def coupledMidpointSplitTableau : SplitButcherTableau 2 where
-  highMatrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0
-  lowMatrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 0 | _ => 1
-  nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1 / 2
+  highMatrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0
+  lowMatrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 0 | _ => 1
+  nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1 / 2
 
 /-- Definitional unfolding of `coupledMidpointSplitTableau`. -/
 lemma coupledMidpointSplitTableau_def :
     coupledMidpointSplitTableau =
-      ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0,
-       Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0,
-       fun i ↦ match i.1 with | 0 => 0 | _ => 1,
-       fun i ↦ match i.1 with | 0 => 0 | _ => 1 / 2⟩ := rfl
+      ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0,
+       Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0,
+       fun i ↦ match i.val with | 0 => 0 | _ => 1,
+       fun i ↦ match i.val with | 0 => 0 | _ => 1 / 2⟩ := rfl
 
 @[simp, grind =] lemma coupledMidpointSplitTableau_highMatrix_apply (i j : Fin 2) :
     coupledMidpointSplitTableau.highMatrix i j =
-      match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0 := rfl
+      match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0 := rfl
 
 @[simp, grind =] lemma coupledMidpointSplitTableau_lowMatrix_apply (i j : Fin 2) :
     coupledMidpointSplitTableau.lowMatrix i j =
-      match i.1, j.1 with | 1, 0 => 1 / 4 | _, _ => 0 := rfl
+      match i.val, j.val with | 1, 0 => 1 / 4 | _, _ => 0 := rfl
 
 @[simp, grind =] lemma coupledMidpointSplitTableau_weights_apply (i : Fin 2) :
-    coupledMidpointSplitTableau.weights i = match i.1 with | 0 => 0 | _ => 1 := rfl
+    coupledMidpointSplitTableau.weights i = match i.val with | 0 => 0 | _ => 1 := rfl
 
 @[simp, grind =] lemma coupledMidpointSplitTableau_nodes_apply (i : Fin 2) :
-    coupledMidpointSplitTableau.nodes i = match i.1 with | 0 => 0 | _ => 1 / 2 := rfl
+    coupledMidpointSplitTableau.nodes i = match i.val with | 0 => 0 | _ => 1 / 2 := rfl
 
 /-- The high-precision row-sum norm of `coupledMidpointSplitTableau` equals `1 / 4`. -/
 @[simp, grind =] lemma coupledMidpointSplitTableau_highRowSumNorm :
@@ -1193,7 +1199,7 @@ theorem exists_coupledMidpointSplitTableau_quadratic_lower_bound
   · rw [abs_of_pos hh_mem.1, coupledMidpointSplitTableau_highRowSumNorm,
       coupledMidpointSplitTableau_lowRowSumNorm]
     linarith [hh_mem.2]
-  let Ys : Fin 2 → E := fun i ↦ match i.1 with | 0 => 0 | _ => (h / 4) • v
+  let Ys : Fin 2 → E := fun i ↦ match i.val with | 0 => 0 | _ => (h / 4) • v
   have hYs_sol : coupledMidpointSplitTableau.IsSplitStageSolution id (fun y ↦ y + v) h 0 Ys := by
     rw [SplitButcherTableau.isSplitStageSolution_iff_forall]
     intro i

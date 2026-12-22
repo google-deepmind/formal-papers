@@ -1,11 +1,13 @@
 module
 
 public import PaperLib.Analysis.ODE.Observability
-public import PaperLib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.LinearAlgebra.Matrix.Vec
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic
 
 import PaperLib.Analysis.Matrix.HurwitzLyapunov
 import PaperLib.Analysis.ODE.RouthHurwitz
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 /-!
 # Unscaled Symmetric Vectorization and Kronecker Linearization of Closed-Loop Lyapunov Equations
@@ -24,10 +26,9 @@ $\mathcal{H}_2/\mathcal{H}_\infty$ state-feedback synthesis:
    `PaperLib.Matrix.eliminationLinearMap` satisfying `E_n ∘ D_n = id`, together with the quadratic
    regressor `PaperLib.Matrix.quadVec` satisfying `quadVec x ⬝ᵥ halfVec P = x ⬝ᵥ (P *ᵥ x)` for
    every symmetric `P`.
-2. **Kronecker vectorization of closed-loop Lyapunov and Riccati terms**: general triple-product
-   vectorization `PaperLib.Matrix.vec_mul_mul`, the Lyapunov Kronecker-sum formula
-   `PaperLib.Matrix.vec_transpose_mul_add_mul`, and the closed-loop control- and
-   disturbance-feedback vectorization identities `PaperLib.Matrix.vec_controlFeedback_symm` and
+2. **Kronecker vectorization of closed-loop Lyapunov and Riccati terms**: the Lyapunov
+   Kronecker-sum formula `PaperLib.Matrix.vec_transpose_mul_add_mul`, and the closed-loop control-
+   and disturbance-feedback vectorization identities `PaperLib.Matrix.vec_controlFeedback_symm` and
    `PaperLib.Matrix.vec_disturbFeedback_symm`.
 3. **Data-driven closed-loop operator and Hurwitz invertibility**: the linear operator
    `PaperLib.Matrix.upsilonLinearMap` built from regression operators `Φ₁, Φ₂`, its exact action
@@ -55,8 +56,8 @@ $\mathcal{H}_2/\mathcal{H}_\infty$ state-feedback synthesis:
 * `PaperLib.Matrix.isSymm_symmMat`, `PaperLib.Matrix.halfVec_symmMat`,
   `PaperLib.Matrix.symmMat_halfVec`, `PaperLib.Matrix.halfVec_inj_of_isSymm`,
   `PaperLib.Matrix.elimination_comp_duplication`, `PaperLib.Matrix.dotProduct_quadVec_halfVec`.
-* `PaperLib.Matrix.vec_mul_mul`, `PaperLib.Matrix.vec_transpose_mul_add_mul`,
-  `PaperLib.Matrix.vec_controlFeedback_symm`, `PaperLib.Matrix.vec_disturbFeedback_symm`.
+* `PaperLib.Matrix.vec_transpose_mul_add_mul`, `PaperLib.Matrix.vec_controlFeedback_symm`,
+  `PaperLib.Matrix.vec_disturbFeedback_symm`.
 * `PaperLib.Matrix.upsilonLinearMap_halfVec_eq`,
   `PaperLib.Matrix.upsilonLinearMap_halfVec_eq_neg_iff`,
   `PaperLib.Matrix.bijective_upsilonLinearMap_of_isHurwitzStable`,
@@ -71,6 +72,8 @@ $\mathcal{H}_2/\mathcal{H}_\infty$ state-feedback synthesis:
   doi:10.1017/cbo9781139020411.
 * H. Abou-Kandil, G. Freiling, V. Ionescu, and G. Jank, *Matrix Riccati Equations in Control and
   Systems Theory*, Birkhäuser, Basel, 2003, doi:10.1007/978-3-0348-8081-7.
+* Lekan Molu, *Mixed $\mathcal{H}_2/\mathcal{H}_\infty$-Policy Learning Synthesis*,
+  arXiv:2302.08846 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +93,7 @@ variable {n : ℕ} {R : Type*}
 square matrix `P : Matrix (Fin n) (Fin n) R`. -/
 @[expose]
 def halfVec (P : Matrix (Fin n) (Fin n) R) : TauCeti.upperTriangle n → R :=
-  fun ij ↦ P ij.1.1 ij.1.2
+  fun ij ↦ P ij.val.1 ij.val.2
 
 /-- Symmetric matricization reconstructing a symmetric `n × n` matrix from upper-triangular
 coordinates `v : TauCeti.upperTriangle n → R` by reflecting across the diagonal. -/
@@ -100,11 +103,11 @@ def symmMat (v : TauCeti.upperTriangle n → R) : Matrix (Fin n) (Fin n) R :=
 
 /-- Definitional expansion of `PaperLib.Matrix.halfVec`. -/
 theorem halfVec_def (P : Matrix (Fin n) (Fin n) R) :
-    halfVec P = fun ij ↦ P ij.1.1 ij.1.2 := rfl
+    halfVec P = fun ij ↦ P ij.val.1 ij.val.2 := rfl
 
 @[grind =]
 theorem halfVec_apply (P : Matrix (Fin n) (Fin n) R) (ij : TauCeti.upperTriangle n) :
-    halfVec P ij = P ij.1.1 ij.1.2 := rfl
+    halfVec P ij = P ij.val.1 ij.val.2 := rfl
 
 /-- Definitional expansion of `PaperLib.Matrix.symmMat`. -/
 theorem symmMat_def (v : TauCeti.upperTriangle n → R) :
@@ -242,24 +245,24 @@ def symmMatSubmodule : Submodule R (Matrix (Fin n) (Fin n) R) where
 `TauCeti.upperTriangle n → R`. -/
 @[expose]
 def halfVecLinearEquiv : symmMatSubmodule R n ≃ₗ[R] (TauCeti.upperTriangle n → R) where
-  toFun P := halfVec P.1
+  toFun P := halfVec P.val
   invFun v := ⟨symmMat v, isSymm_symmMat v⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv P := Subtype.ext (symmMat_halfVec P.2)
+  left_inv P := Subtype.ext (symmMat_halfVec P.property)
   right_inv := halfVec_symmMat
 
 /-- The duplication linear map `D_n : (TauCeti.upperTriangle n → R) →ₗ[R] (Fin n × Fin n → R)`
 sending upper-triangular coordinates `v` to `(symmMat v).vec`. -/
 @[expose]
 def duplicationLinearMap : (TauCeti.upperTriangle n → R) →ₗ[R] (Fin n × Fin n → R) :=
-  (vecLinearEquiv R (Fin n) (Fin n)).toLinearMap.comp (symmMatLinearMap R n)
+  (vecLinearEquiv R).toLinearMap.comp (symmMatLinearMap R n)
 
 /-- The elimination linear map `E_n : (Fin n × Fin n → R) →ₗ[R] (TauCeti.upperTriangle n → R)`
-sending a vectorized matrix `w` to `halfVec ((vecLinearEquiv R (Fin n) (Fin n)).symm w)`. -/
+sending a vectorized matrix `w` to `halfVec ((vecLinearEquiv R).symm w)`. -/
 @[expose]
 def eliminationLinearMap : (Fin n × Fin n → R) →ₗ[R] (TauCeti.upperTriangle n → R) :=
-  (halfVecLinearMap R n).comp (vecLinearEquiv R (Fin n) (Fin n)).symm.toLinearMap
+  (halfVecLinearMap R n).comp (vecLinearEquiv R).symm.toLinearMap
 
 @[simp, grind =]
 theorem halfVecLinearMap_apply (P : Matrix (Fin n) (Fin n) R) :
@@ -275,7 +278,7 @@ theorem mem_symmMatSubmodule {P : Matrix (Fin n) (Fin n) R} :
 
 @[simp, grind =]
 theorem halfVecLinearEquiv_apply (P : symmMatSubmodule R n) :
-    halfVecLinearEquiv R n P = halfVec P.1 := rfl
+    halfVecLinearEquiv R n P = halfVec P.val := rfl
 
 @[simp, grind =]
 theorem halfVecLinearEquiv_symm_apply (v : TauCeti.upperTriangle n → R) :
@@ -284,12 +287,12 @@ theorem halfVecLinearEquiv_symm_apply (v : TauCeti.upperTriangle n → R) :
 @[simp, grind =]
 theorem duplicationLinearMap_apply (v : TauCeti.upperTriangle n → R) :
     duplicationLinearMap R n v = (symmMat v).vec := by
-  change (vecLinearEquiv R (Fin n) (Fin n)) (symmMat v) = (symmMat v).vec
-  rw [coe_vecLinearEquiv]
+  change (vecLinearEquiv R) (symmMat v) = (symmMat v).vec
+  rw [vecLinearEquiv_apply]
 
 @[simp, grind =]
 theorem eliminationLinearMap_apply (w : Fin n × Fin n → R) :
-    eliminationLinearMap R n w = halfVec ((vecLinearEquiv R (Fin n) (Fin n)).symm w) := rfl
+    eliminationLinearMap R n w = halfVec ((vecLinearEquiv R).symm w) := rfl
 
 /-- Applying `PaperLib.Matrix.eliminationLinearMap` to `P.vec` extracts `halfVec P`. -/
 theorem eliminationLinearMap_vec (P : Matrix (Fin n) (Fin n) R) :
@@ -308,7 +311,7 @@ theorem elimination_comp_duplication :
     (eliminationLinearMap R n).comp (duplicationLinearMap R n) = LinearMap.id := by
   apply LinearMap.ext
   intro v
-  simp [halfVec_symmMat]
+  simp
 
 /-- Pointwise form of `PaperLib.Matrix.elimination_comp_duplication`. -/
 theorem eliminationLinearMap_duplicationLinearMap (v : TauCeti.upperTriangle n → R) :
@@ -326,27 +329,28 @@ section QuadVec
 -/
 @[expose]
 def quadVec {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R) : TauCeti.upperTriangle n → R :=
-  fun ij ↦ if ij.1.1 = ij.1.2 then x ij.1.1 * x ij.1.1 else 2 * (x ij.1.1 * x ij.1.2)
+  fun ij ↦ if ij.val.1 = ij.val.2 then x ij.val.1 * x ij.val.1 else 2 * (x ij.val.1 * x ij.val.2)
 
 /-- Definitional expansion of `PaperLib.Matrix.quadVec`. -/
 theorem quadVec_def {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R) :
     quadVec x =
-      fun ij ↦ if ij.1.1 = ij.1.2 then x ij.1.1 * x ij.1.1 else 2 * (x ij.1.1 * x ij.1.2) := rfl
+      fun ij ↦ if ij.val.1 =
+          ij.val.2 then x ij.val.1 * x ij.val.1 else 2 * (x ij.val.1 * x ij.val.2) := rfl
 
 @[grind =]
 theorem quadVec_apply {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R)
     (ij : TauCeti.upperTriangle n) :
     quadVec x ij =
-      if ij.1.1 = ij.1.2 then x ij.1.1 * x ij.1.1 else 2 * (x ij.1.1 * x ij.1.2) := rfl
+      if ij.val.1 = ij.val.2 then x ij.val.1 * x ij.val.1 else 2 * (x ij.val.1 * x ij.val.2) := rfl
 
 private def upperTriangleSplitEquiv (n : ℕ) :
     Fin n ⊕ {ij : Fin n × Fin n // ij.1 < ij.2} ≃ TauCeti.upperTriangle n where
   toFun
     | Sum.inl i => ⟨(i, i), le_rfl⟩
-    | Sum.inr ij => ⟨ij.1, ij.2.le⟩
+    | Sum.inr ij => ⟨ij.val, ij.property.le⟩
   invFun ij :=
-    if h : ij.1.1 = ij.1.2 then Sum.inl ij.1.1
-    else Sum.inr ⟨ij.1, lt_of_le_of_ne ij.2 h⟩
+    if h : ij.val.1 = ij.val.2 then Sum.inl ij.val.1
+    else Sum.inr ⟨ij.val, lt_of_le_of_ne ij.property h⟩
   left_inv
     | Sum.inl i => by simp
     | Sum.inr ⟨⟨i, j⟩, hij⟩ => by simp [hij.ne]
@@ -361,15 +365,15 @@ private lemma sum_prod_symm_eq_diag_add_two_mul_strictUpper {n : ℕ} {R : Type*
     (f : Fin n → Fin n → R) (hf : ∀ i j : Fin n, f j i = f i j) :
     (∑ i : Fin n, ∑ j : Fin n, f i j) =
       (∑ i : Fin n, f i i) +
-        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.1 ij.1.2 := by
+        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.1 ij.val.2 := by
   rw [show (∑ i : Fin n, ∑ j : Fin n, f i j) = ∑ p : Fin n × Fin n, f p.1 p.2 from
       (Fintype.sum_prod_type (fun p : Fin n × Fin n ↦ f p.1 p.2)).symm]
   let e : (Fin n ⊕ {ij : Fin n × Fin n // ij.1 < ij.2}) ⊕
       {ij : Fin n × Fin n // ij.1 < ij.2} ≃ Fin n × Fin n :=
     { toFun
         | Sum.inl (Sum.inl i) => (i, i)
-        | Sum.inl (Sum.inr ij) => ij.1
-        | Sum.inr ij => (ij.1.2, ij.1.1)
+        | Sum.inl (Sum.inr ij) => ij.val
+        | Sum.inr ij => (ij.val.2, ij.val.1)
       invFun p :=
         if h : p.1 = p.2 then Sum.inl (Sum.inl p.1)
         else if hlt : p.1 < p.2 then Sum.inl (Sum.inr ⟨p, hlt⟩)
@@ -386,9 +390,9 @@ private lemma sum_prod_symm_eq_diag_add_two_mul_strictUpper {n : ℕ} {R : Type*
         · simp
         · simp [hgt.ne', not_lt.mpr hgt.le] }
   rw [← Equiv.sum_comp e, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  have hswap : (∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.2 ij.1.1) =
-      ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.1 ij.1.2 :=
-    Finset.sum_congr rfl fun ij _ ↦ hf ij.1.1 ij.1.2
+  have hswap : (∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.2 ij.val.1) =
+      ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.1 ij.val.2 :=
+    Finset.sum_congr rfl fun ij _ ↦ hf ij.val.1 ij.val.2
   simp only [e, Equiv.coe_fn_mk]
   rw [hswap, two_mul, add_assoc]
 
@@ -401,7 +405,7 @@ theorem dotProduct_quadVec_halfVec {n : ℕ} {R : Type*} [CommSemiring R]
   have hlhs : quadVec x ⬝ᵥ halfVec P =
       (∑ i : Fin n, x i * (P i i * x i)) +
         2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2},
-          x ij.1.1 * (P ij.1.1 ij.1.2 * x ij.1.2) := by
+          x ij.val.1 * (P ij.val.1 ij.val.2 * x ij.val.2) := by
     rw [dotProduct, ← Equiv.sum_comp (upperTriangleSplitEquiv n), Fintype.sum_sum_type]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -428,18 +432,27 @@ end QuadVec
 
 section KroneckerVectorization
 
-/-- Triple-product Kronecker vectorization identity: `(X * Y * Z).vec = (Zᵀ ⊗ₖ X) *ᵥ Y.vec` over
-any non-unital commutative semiring `R`. -/
-theorem vec_mul_mul {l m n p R : Type*} [NonUnitalCommSemiring R] [Fintype m] [Fintype n]
-    (X : Matrix l m R) (Y : Matrix m n R) (Z : Matrix n p R) :
-    (X * Y * Z).vec = (Zᵀ ⊗ₖ X) *ᵥ Y.vec := by
-  rw [kronecker_mulVec_vec, transpose_transpose]
-
 /-- Kronecker-sum vectorization of the continuous Lyapunov operator `P ↦ Aᵀ * P + P * A`. -/
 theorem vec_transpose_mul_add_mul {n R : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
     (A P : Matrix n n R) :
-    (Aᵀ * P + P * A).vec = kroneckerSum Aᵀ Aᵀ *ᵥ P.vec := by
-  simpa only [transpose_transpose] using vec_add_mul_transpose_eq_kroneckerSum_mulVec Aᵀ Aᵀ P
+    (Aᵀ * P + P * A).vec =
+      (((1 : Matrix n n R) ⊗ₖ Aᵀ) + (Aᵀ ⊗ₖ (1 : Matrix n n R))) *ᵥ P.vec := by
+  have h1 : (Aᵀ * P).vec = ((1 : Matrix n n R) ⊗ₖ Aᵀ) *ᵥ P.vec :=
+    vec_mul_eq_mulVec Aᵀ P
+  have h2 : (P * A).vec = (Aᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ P.vec := by
+    rw [kronecker_mulVec_vec, Matrix.one_mul, transpose_transpose]
+  rw [vec_add, add_mulVec, h1, h2]
+
+private lemma swapOne_mulVec_vec {p n R : Type*} [Semiring R] [Fintype p] [Fintype n]
+    [DecidableEq p] [DecidableEq n] (X : Matrix p n R) :
+    ((1 : Matrix (p × n) (p × n) R).submatrix id Prod.swap) *ᵥ X.vec = Xᵀ.vec := by
+  ext ⟨a, b⟩
+  rw [mulVec, dotProduct, Fintype.sum_eq_single (b, a)]
+  · rw [Matrix.submatrix_apply, id_eq, Prod.swap_prod_mk, Matrix.one_apply_eq, one_mul]
+    rfl
+  · intro q hq
+    have hne : (a, b) ≠ q.swap := fun h ↦ hq (by simpa using congrArg Prod.swap h.symm)
+    simp [Matrix.submatrix_apply, hne]
 
 /-- Kronecker vectorization of the symmetric control-feedback Lyapunov term
 `Kᵀ * B₁ᵀ * P + P * B₁ * K` in terms of `(B₁ᵀ * P).vec`. -/
@@ -447,22 +460,27 @@ theorem vec_controlFeedback_symm {n p R : Type*} [CommSemiring R] [Fintype n] [D
     [Fintype p] [DecidableEq p] {P : Matrix n n R} (hP : P.IsSymm)
     (B₁ : Matrix n p R) (K : Matrix p n R) :
     (Kᵀ * B₁ᵀ * P + P * B₁ * K).vec =
-      (((1 : Matrix n n R) ⊗ₖ Kᵀ) + (Kᵀ ⊗ₖ (1 : Matrix n n R)) * kroneckerComm R p n) *ᵥ
+      (((1 : Matrix n n R) ⊗ₖ Kᵀ) +
+        (Kᵀ ⊗ₖ (1 : Matrix n n R)) *
+          ((1 : Matrix (p × n) (p × n) R).submatrix id Prod.swap)) *ᵥ
         (B₁ᵀ * P).vec := by
   have h1 : (Kᵀ * B₁ᵀ * P).vec = ((1 : Matrix n n R) ⊗ₖ Kᵀ) *ᵥ (B₁ᵀ * P).vec := by
-    calc (Kᵀ * B₁ᵀ * P).vec
-        = (Kᵀ * (B₁ᵀ * P) * (1 : Matrix n n R)).vec := by rw [Matrix.mul_assoc, Matrix.mul_one]
-      _ = ((1 : Matrix n n R) ⊗ₖ Kᵀ) *ᵥ (B₁ᵀ * P).vec := by rw [vec_mul_mul, transpose_one]
+    rw [Matrix.mul_assoc, vec_mul_eq_mulVec]
   have hPB : (B₁ᵀ * P)ᵀ = P * B₁ := by
     rw [transpose_mul, hP.eq, transpose_transpose]
   have h2 : (P * B₁ * K).vec =
-      ((Kᵀ ⊗ₖ (1 : Matrix n n R)) * kroneckerComm R p n) *ᵥ (B₁ᵀ * P).vec := by
+      ((Kᵀ ⊗ₖ (1 : Matrix n n R)) *
+        ((1 : Matrix (p × n) (p × n) R).submatrix id Prod.swap)) *ᵥ (B₁ᵀ * P).vec := by
     calc (P * B₁ * K).vec
-        = ((1 : Matrix n n R) * (B₁ᵀ * P)ᵀ * K).vec := by rw [hPB, Matrix.one_mul]
-      _ = (Kᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ (B₁ᵀ * P)ᵀ.vec := vec_mul_mul _ _ _
-      _ = (Kᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ (kroneckerComm R p n *ᵥ (B₁ᵀ * P).vec) := by
-          rw [kroneckerComm_mulVec_vec]
-      _ = ((Kᵀ ⊗ₖ (1 : Matrix n n R)) * kroneckerComm R p n) *ᵥ (B₁ᵀ * P).vec := by
+        = ((1 : Matrix n n R) * (B₁ᵀ * P)ᵀ * Kᵀᵀ).vec := by
+            rw [hPB, Matrix.one_mul, transpose_transpose]
+      _ = (Kᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ (B₁ᵀ * P)ᵀ.vec :=
+            (kronecker_mulVec_vec _ _ _).symm
+      _ = (Kᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ
+            (((1 : Matrix (p × n) (p × n) R).submatrix id Prod.swap) *ᵥ (B₁ᵀ * P).vec) := by
+          rw [swapOne_mulVec_vec]
+      _ = ((Kᵀ ⊗ₖ (1 : Matrix n n R)) *
+            ((1 : Matrix (p × n) (p × n) R).submatrix id Prod.swap)) *ᵥ (B₁ᵀ * P).vec := by
           rw [mulVec_mulVec]
   rw [vec_add, add_mulVec, h1, h2]
 
@@ -472,15 +490,11 @@ theorem vec_disturbFeedback_symm {n q R : Type*} [CommSemiring R] [Fintype n] [D
     [Fintype q] (P : Matrix n n R) (B₂ : Matrix n q R) (L : Matrix q n R) :
     (Lᵀ * B₂ᵀ * P + P * B₂ * L).vec =
       (((1 : Matrix n n R) ⊗ₖ (Lᵀ * B₂ᵀ)) + ((Lᵀ * B₂ᵀ) ⊗ₖ (1 : Matrix n n R))) *ᵥ P.vec := by
-  have h1 : (Lᵀ * B₂ᵀ * P).vec = ((1 : Matrix n n R) ⊗ₖ (Lᵀ * B₂ᵀ)) *ᵥ P.vec := by
-    calc (Lᵀ * B₂ᵀ * P).vec
-        = ((Lᵀ * B₂ᵀ) * P * (1 : Matrix n n R)).vec := by rw [Matrix.mul_one]
-      _ = ((1 : Matrix n n R) ⊗ₖ (Lᵀ * B₂ᵀ)) *ᵥ P.vec := by rw [vec_mul_mul, transpose_one]
+  have h1 : (Lᵀ * B₂ᵀ * P).vec = ((1 : Matrix n n R) ⊗ₖ (Lᵀ * B₂ᵀ)) *ᵥ P.vec :=
+    vec_mul_eq_mulVec (Lᵀ * B₂ᵀ) P
   have h2 : (P * B₂ * L).vec = ((Lᵀ * B₂ᵀ) ⊗ₖ (1 : Matrix n n R)) *ᵥ P.vec := by
-    calc (P * B₂ * L).vec
-        = ((1 : Matrix n n R) * P * (B₂ * L)).vec := by rw [Matrix.one_mul, Matrix.mul_assoc]
-      _ = ((B₂ * L)ᵀ ⊗ₖ (1 : Matrix n n R)) *ᵥ P.vec := vec_mul_mul _ _ _
-      _ = ((Lᵀ * B₂ᵀ) ⊗ₖ (1 : Matrix n n R)) *ᵥ P.vec := by rw [transpose_mul]
+    rw [kronecker_mulVec_vec, Matrix.one_mul, transpose_mul, transpose_transpose,
+      transpose_transpose, Matrix.mul_assoc]
   rw [vec_add, add_mulVec, h1, h2]
 
 end KroneckerVectorization
@@ -502,7 +516,8 @@ def upsilonLinearMap {n : ℕ} {p q R : Type*} [CommRing R] [Fintype p] [Decidab
   Φ₁
     - (eliminationLinearMap R n).comp
         ((((1 : Matrix (Fin n) (Fin n) R) ⊗ₖ Kᵀ +
-            (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) * kroneckerComm R p (Fin n)).mulVecLin).comp
+            (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) *
+              ((1 : Matrix (p × Fin n) (p × Fin n) R).submatrix id Prod.swap)).mulVecLin).comp
           Φ₂)
     + (eliminationLinearMap R n).comp
         ((((1 : Matrix (Fin n) (Fin n) R) ⊗ₖ (Lᵀ * B₂ᵀ) +
@@ -519,7 +534,8 @@ theorem upsilonLinearMap_def {n : ℕ} {p q R : Type*} [CommRing R] [Fintype p] 
       Φ₁
         - (eliminationLinearMap R n).comp
             ((((1 : Matrix (Fin n) (Fin n) R) ⊗ₖ Kᵀ +
-                (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) * kroneckerComm R p (Fin n)).mulVecLin).comp
+                (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) *
+                  ((1 : Matrix (p × Fin n) (p × Fin n) R).submatrix id Prod.swap)).mulVecLin).comp
               Φ₂)
         + (eliminationLinearMap R n).comp
             ((((1 : Matrix (Fin n) (Fin n) R) ⊗ₖ (Lᵀ * B₂ᵀ) +
@@ -549,7 +565,8 @@ theorem upsilonLinearMap_halfVec_eq {n : ℕ} {p q R : Type*} [CommRing R] [Fint
   have hctrl :
       eliminationLinearMap R n
           (((1 : Matrix (Fin n) (Fin n) R) ⊗ₖ Kᵀ +
-            (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) * kroneckerComm R p (Fin n)) *ᵥ
+            (Kᵀ ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) *
+              ((1 : Matrix (p × Fin n) (p × Fin n) R).submatrix id Prod.swap)) *ᵥ
             Φ₂ (halfVec P)) =
         halfVec (Kᵀ * B₁ᵀ * P + P * B₁ * K) := by
     rw [hΦ₂, ← vec_controlFeedback_symm hP B₁ K, eliminationLinearMap_vec]
@@ -720,14 +737,14 @@ private def symmVecWitnessX : Fin 2 → ℝ
 private def symmVecWitnessPhi1 :
     (TauCeti.upperTriangle 2 → ℝ) →ₗ[ℝ] (TauCeti.upperTriangle 2 → ℝ) :=
   (halfVecLinearMap ℝ 2).comp
-    ((mulLeftLinearMap ℝ (Fin 2) symmVecWitnessAᵀ +
-      mulRightLinearMap ℝ (Fin 2) symmVecWitnessA).comp (symmMatLinearMap ℝ 2))
+    ((mulLeftLinearMap (Fin 2) ℝ symmVecWitnessAᵀ +
+      mulRightLinearMap (Fin 2) ℝ symmVecWitnessA).comp (symmMatLinearMap ℝ 2))
 
 /-- Canonical control-input regression operator `Φ₂` on `TauCeti.upperTriangle 2 → ℝ` for
 `symmVecWitnessB1`. -/
 private def symmVecWitnessPhi2 : (TauCeti.upperTriangle 2 → ℝ) →ₗ[ℝ] (Fin 2 × Fin 1 → ℝ) :=
-  (vecLinearEquiv ℝ (Fin 1) (Fin 2)).toLinearMap.comp
-    ((mulLeftLinearMap ℝ (Fin 2) symmVecWitnessB1ᵀ).comp (symmMatLinearMap ℝ 2))
+  (vecLinearEquiv ℝ).toLinearMap.comp
+    ((mulLeftLinearMap (Fin 2) ℝ symmVecWitnessB1ᵀ).comp (symmMatLinearMap ℝ 2))
 
 private lemma isSymm_symmVecWitnessP : symmVecWitnessP.IsSymm := by
   refine IsSymm.ext fun i j ↦ ?_
@@ -743,9 +760,9 @@ private lemma symmVecWitnessPhi1_halfVec (M : Matrix (Fin 2) (Fin 2) ℝ) (hM : 
 
 private lemma symmVecWitnessPhi2_halfVec (M : Matrix (Fin 2) (Fin 2) ℝ) (hM : M.IsSymm) :
     symmVecWitnessPhi2 (halfVec M) = (symmVecWitnessB1ᵀ * M).vec := by
-  simp only [symmVecWitnessPhi2, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [symmVecWitnessPhi2, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     mulLeftLinearMap_apply, symmMatLinearMap_apply, symmMat_halfVec hM]
-  rw [coe_vecLinearEquiv]
+  rw [vecLinearEquiv_apply]
 
 private lemma isHurwitzStable_symmVecWitnessAcl :
     (symmVecWitnessA - symmVecWitnessB1 * symmVecWitnessK +

@@ -127,7 +127,7 @@ variable {S : Type w} [TopologicalSpace S]
 a chart `IsChart Δ h g` such that `g w = (p w).1` for every `w : Circle`. -/
 theorem exists_isChart_with_bd {Δ : Set S} (hΔ : IsClosedDisc Δ)
     (p : Circle ≃ₜ discBd Δ) :
-    ∃ h g, IsChart Δ h g ∧ ∀ w : Circle, g w = (p w).1 := by
+    ∃ h g, IsChart Δ h g ∧ ∀ w : Circle, g w = (p w).val := by
   obtain ⟨h', g', cD⟩ := hΔ.exists_isChart
   have hbdΔ : discBd Δ ⊆ Δ := Surface.discBd_subset Δ
   obtain ⟨r, hr⟩ := exists_homeomorph_image (cD.hc.mono hbdΔ)
@@ -145,17 +145,17 @@ theorem exists_isChart_with_bd {Δ : Set S} (hΔ : IsClosedDisc Δ)
     rw [← hΨi] at hw
     obtain ⟨z, hz, rfl⟩ := hw
     simpa using hz
-  have hh₀ : ∀ w : Circle, h₀ w = h' (p w).1 := fun w => by
+  have hh₀ : ∀ w : Circle, h₀ w = h' (p w).val := fun w => by
     have h1 := hv₀ (o w)
     rw [ho w] at h1
     rw [h1]
     simp [hr]
   let h : S → ℂ := fun x => Ψ.symm (h' x)
   let g : ℂ → S := fun z => g' (Ψ z)
-  have hg_w : ∀ w : Circle, g w = (p w).1 := fun w => by
+  have hg_w : ∀ w : Circle, g w = (p w).val := fun w => by
     have hw : (w : ℂ) ∈ sphere (0 : ℂ) 1 := mem_sphere_zero_iff_norm.mpr (Circle.norm_coe w)
-    change g' (Ψ w) = (p w).1
-    rw [hΨ hw, hh₀ w, cD.gh (hbdΔ (p w).2)]
+    change g' (Ψ w) = (p w).val
+    rw [hΨ hw, hh₀ w, cD.gh (hbdΔ (p w).property)]
   have h_left : LeftInvOn h g (closedBall (0 : ℂ) 1) := fun z hz => by
     change Ψ.symm (h' (g' (Ψ z))) = z
     rw [cD.hg (hΨ_maps hz), Ψ.symm_apply_apply]
@@ -164,7 +164,7 @@ theorem exists_isChart_with_bd {Δ : Set S} (hΔ : IsClosedDisc Δ)
     constructor
     · rintro ⟨z, hz, rfl⟩
       let w : Circle := ⟨z, by simpa [Submonoid.unitSphere] using hz⟩
-      exact hg_w w ▸ (p w).2
+      exact hg_w w ▸ (p w).property
     · intro hx
       obtain ⟨w, hw⟩ := p.surjective ⟨x, hx⟩
       exact ⟨w, mem_sphere_zero_iff_norm.mpr (Circle.norm_coe w),
@@ -243,27 +243,27 @@ theorem exists_increasing_angles_of_isListedInOrderOn
     {θ₀ θ₁ θ₂ : ℝ} {idx₂ : ℕ}
     (hidx₁ : 1 < idx₂) (hidx₂ : idx₂ < l.length)
     (hθ₀₁ : θ₀ < θ₁) (hθ₁₂ : θ₁ < θ₂) (hθ₂_bd : θ₂ < θ₀ + 2 * Real.pi)
-    (hl0 : (g_circ (Circle.exp θ₀)).1 = l[0]'(by omega))
-    (hl1 : (g_circ (Circle.exp θ₁)).1 = l[1]'(by omega))
-    (hl2 : (g_circ (Circle.exp θ₂)).1 = l[idx₂]'hidx₂) :
+    (hl0 : (g_circ (Circle.exp θ₀)).val = l[0]'(by omega))
+    (hl1 : (g_circ (Circle.exp θ₁)).val = l[1]'(by omega))
+    (hl2 : (g_circ (Circle.exp θ₂)).val = l[idx₂]'hidx₂) :
     ∃ Θ : ℕ → ℝ,
       StrictMono Θ ∧
       Θ 0 = θ₀ ∧
       (∀ i < l.length, Θ i < θ₀ + 2 * Real.pi) ∧
-      (∀ (i : ℕ) (hi : i < l.length), (g_circ (Circle.exp (Θ i))).1 = l[i]'hi) ∧
+      (∀ (i : ℕ) (hi : i < l.length), (g_circ (Circle.exp (Θ i))).val = l[i]'hi) ∧
       (∀ (i : ℕ) (hi : i < l.length) (θ : ℝ),
-        θ ∈ Ico θ₀ (θ₀ + 2 * Real.pi) → (g_circ (Circle.exp θ)).1 = l[i]'hi → Θ i = θ) := by
+        θ ∈ Ico θ₀ (θ₀ + 2 * Real.pi) → (g_circ (Circle.exp θ)).val = l[i]'hi → Θ i = θ) := by
   have hpi : 0 < 2 * Real.pi := by positivity
   obtain ⟨f_l, t_l, ht_l_mono, ht_l_bd, ht_l_val⟩ := hl_ord
   let h_rel : Circle ≃ₜ Circle := f_l.trans g_circ.symm
   have hh_rel_val : ∀ (i : ℕ) (hi : i < l.length),
-      (g_circ (h_rel (Circle.exp (t_l i)))).1 = l[i]'hi := by
+      (g_circ (h_rel (Circle.exp (t_l i)))).val = l[i]'hi := by
     intro i hi
-    change (g_circ (g_circ.symm (f_l (Circle.exp (t_l i))))).1 = l[i]'hi
+    change (g_circ (g_circ.symm (f_l (Circle.exp (t_l i))))).val = l[i]'hi
     rw [Homeomorph.apply_symm_apply]
     exact ht_l_val i hi
   have hh_rel_eq : ∀ (i : ℕ) (hi : i < l.length) (θ : ℝ),
-      (g_circ (Circle.exp θ)).1 = l[i]'hi → h_rel (Circle.exp (t_l i)) = Circle.exp θ := by
+      (g_circ (Circle.exp θ)).val = l[i]'hi → h_rel (Circle.exp (t_l i)) = Circle.exp θ := by
     intro i hi θ hθ
     apply g_circ.injective
     apply Subtype.ext
@@ -401,7 +401,7 @@ theorem exists_increasing_angles_of_isListedInOrderOn
       dsimp [Θ]
       simp only [hi, ↓reduceIte]
       exact (hΓ_mem_Ico (u_idx i) (hu_idx_mem i hi)).2
-    have hΘ_val : ∀ (i : ℕ) (hi : i < l.length), (g_circ (Circle.exp (Θ i))).1 = l[i]'hi := by
+    have hΘ_val : ∀ (i : ℕ) (hi : i < l.length), (g_circ (Circle.exp (Θ i))).val = l[i]'hi := by
       intro i hi
       dsimp [Θ]
       simp only [hi, ↓reduceIte]
@@ -534,19 +534,19 @@ theorem parallelModelAngle_two_k_sub_one {k : ℕ} (hk : 1 ≤ k) :
 
 /-- Horizontal coordinate `x_j = cos(π(j+1)/k)` of the `j`-th vertical chord. -/
 noncomputable def parallelX (k : ℕ) (j : Fin (k - 1)) : ℝ :=
-  Real.cos (parallelModelAngle k j.1)
+  Real.cos (parallelModelAngle k j.val)
 
 /-- Vertical half-height `y_j = sin(π(j+1)/k)` of the `j`-th vertical chord. -/
 noncomputable def parallelY (k : ℕ) (j : Fin (k - 1)) : ℝ :=
-  Real.sin (parallelModelAngle k j.1)
+  Real.sin (parallelModelAngle k j.val)
 
 theorem parallelY_pos {k : ℕ} (j : Fin (k - 1)) : 0 < parallelY k j := by
-  obtain ⟨h0, hpi⟩ := parallelModelAngle_mem_Ioo_pi j.2
+  obtain ⟨h0, hpi⟩ := parallelModelAngle_mem_Ioo_pi j.isLt
   exact Real.sin_pos_of_pos_of_lt_pi h0 hpi
 
 theorem parallelX_sq_add_parallelY_sq {k : ℕ} (j : Fin (k - 1)) :
     parallelX k j ^ 2 + parallelY k j ^ 2 = 1 :=
-  Real.cos_sq_add_sin_sq (parallelModelAngle k j.1)
+  Real.cos_sq_add_sin_sq (parallelModelAngle k j.val)
 
 theorem parallelX_mem_Ioo {k : ℕ} (j : Fin (k - 1)) :
     -1 < parallelX k j ∧ parallelX k j < 1 := by
@@ -558,8 +558,8 @@ theorem parallelX_mem_Ioo {k : ℕ} (j : Fin (k - 1)) :
 theorem strictAnti_parallelX {k : ℕ} (hk : 1 ≤ k) :
     StrictAnti (parallelX k) := by
   intro j₁ j₂ hj
-  obtain ⟨h0₁, hpi₁⟩ := parallelModelAngle_mem_Ioo_pi j₁.2
-  obtain ⟨h0₂, hpi₂⟩ := parallelModelAngle_mem_Ioo_pi j₂.2
+  obtain ⟨h0₁, hpi₁⟩ := parallelModelAngle_mem_Ioo_pi j₁.isLt
+  obtain ⟨h0₂, hpi₂⟩ := parallelModelAngle_mem_Ioo_pi j₂.isLt
   exact Real.strictAntiOn_cos ⟨h0₁.le, hpi₁.le⟩ ⟨h0₂.le, hpi₂.le⟩
     (strictMono_parallelModelAngle hk hj)
 
@@ -570,16 +570,16 @@ theorem circle_exp_coe_eq_mk (θ : ℝ) :
   · simp [Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
 
 theorem circle_exp_parallelModelAngle_top {k : ℕ} (j : Fin (k - 1)) :
-    (Circle.exp (parallelModelAngle k j.1) : ℂ) = ⟨parallelX k j, parallelY k j⟩ :=
-  circle_exp_coe_eq_mk (parallelModelAngle k j.1)
+    (Circle.exp (parallelModelAngle k j.val) : ℂ) = ⟨parallelX k j, parallelY k j⟩ :=
+  circle_exp_coe_eq_mk (parallelModelAngle k j.val)
 
 theorem circle_exp_parallelModelAngle_bot {k : ℕ} (j : Fin (k - 1)) :
-    (Circle.exp (parallelModelAngle k (2 * k - 2 - j.1)) : ℂ) =
+    (Circle.exp (parallelModelAngle k (2 * k - 2 - j.val)) : ℂ) =
       ⟨parallelX k j, -parallelY k j⟩ := by
-  rw [parallelModelAngle_partner j.2, circle_exp_coe_eq_mk]
+  rw [parallelModelAngle_partner j.isLt, circle_exp_coe_eq_mk]
   unfold parallelX parallelY
-  have hsub : 2 * Real.pi - parallelModelAngle k j.1 =
-      -(parallelModelAngle k j.1 - 2 * Real.pi) := by ring
+  have hsub : 2 * Real.pi - parallelModelAngle k j.val =
+      -(parallelModelAngle k j.val - 2 * Real.pi) := by ring
   congr 1
   · rw [hsub, Real.cos_neg, Real.cos_sub_two_pi]
   · rw [hsub, Real.sin_neg, Real.sin_sub_two_pi]
@@ -654,8 +654,8 @@ theorem range_vertChordMap {r y : ℝ} (hry : r ^ 2 + y ^ 2 = 1) (hy : 0 < y) :
   · rintro ⟨t, rfl⟩
     dsimp [vertChordMap]
     refine ⟨?_, rfl⟩
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     have h_abs : (1 - 2 * (t : ℝ)) ^ 2 ≤ 1 := by nlinarith
     nlinarith
   · rintro ⟨h_le, rfl⟩
@@ -759,11 +759,11 @@ theorem oArc_and_occurInCircuitOrder_of_two_arcs {S : Type w} [TopologicalSpace 
     constructor <;> linarith [this.1, this.2]⟩
   have hτ : Continuous τ := by
     refine Continuous.subtype_mk ?_ _
-    have : Continuous fun w : Circle => (w : ℂ) := continuous_subtype_val
+    have : Continuous fun w : Circle => (w : ℂ) := continuous_subtypeVal
     exact ((continuous_const.sub (Complex.continuous_re.comp this)).div_const 2)
   let g_loop : Circle → S := fun w => if 0 ≤ (w : ℂ).im then a (τ w) else b (τ w)
   have him : Continuous fun w : Circle => (w : ℂ).im :=
-    Complex.continuous_im.comp continuous_subtype_val
+    Complex.continuous_im.comp continuous_subtypeVal
   have hsq : ∀ w : Circle, (w : ℂ).re * (w : ℂ).re + (w : ℂ).im * (w : ℂ).im = 1 := fun w => by
     have h := Complex.sq_norm (w : ℂ)
     rw [Circle.norm_coe, Complex.normSq_apply] at h
@@ -840,11 +840,12 @@ theorem oArc_and_occurInCircuitOrder_of_two_arcs {S : Type w} [TopologicalSpace 
       · exact Or.inl ⟨τ w, rfl⟩
       · exact Or.inr ⟨τ w, rfl⟩
     · rintro (⟨t, rfl⟩ | ⟨t, rfl⟩)
-      · have ht : |(1 - 2 * (t : ℝ))| ≤ 1 := abs_le.mpr ⟨by linarith [t.2.2], by linarith [t.2.1]⟩
+      · have ht : |(1 - 2 * (t : ℝ))| ≤ 1 :=
+          abs_le.mpr ⟨by linarith [t.property.2], by linarith [t.property.1]⟩
         let y := Real.sqrt (1 - (1 - 2 * (t : ℝ)) ^ 2)
         have hy : 0 ≤ y := Real.sqrt_nonneg _
         have hsq' : (1 - 2 * (t : ℝ)) ^ 2 + y ^ 2 = 1 := by
-          have : 0 ≤ 1 - (1 - 2 * (t : ℝ)) ^ 2 := by nlinarith [t.2.1, t.2.2]
+          have : 0 ≤ 1 - (1 - 2 * (t : ℝ)) ^ 2 := by nlinarith [t.property.1, t.property.2]
           rw [Real.sq_sqrt this]; ring
         let w : Circle := ⟨⟨1 - 2 * (t : ℝ), y⟩, by
           change (⟨1 - 2 * (t : ℝ), y⟩ : ℂ) ∈ sphere (0 : ℂ) 1
@@ -870,8 +871,9 @@ theorem oArc_and_occurInCircuitOrder_of_two_arcs {S : Type w} [TopologicalSpace 
             split_ifs
             rw [hτ1, h1]
         · push Not at ht01
-          have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (fun h => ht01.1 (Subtype.ext h.symm))
-          have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 (fun h => ht01.2 (Subtype.ext h))
+          have ht0 : 0 < (t : ℝ) :=
+              lt_of_le_of_ne t.property.1 (fun h => ht01.1 (Subtype.ext h.symm))
+          have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 (fun h => ht01.2 (Subtype.ext h))
           have hpos : 0 < 1 - (1 - 2 * (t : ℝ)) ^ 2 := by nlinarith
           let y := -Real.sqrt (1 - (1 - 2 * (t : ℝ)) ^ 2)
           have hy : y < 0 := neg_lt_zero.mpr (Real.sqrt_pos.mpr hpos)
@@ -893,10 +895,10 @@ theorem oArc_and_occurInCircuitOrder_of_two_arcs {S : Type w} [TopologicalSpace 
   refine ⟨hOArc, fun {C} hCU {s₁ s₂ s₃ s₄} hs12 hs23 hs34 => ?_⟩
   let φ : Circle ≃ₜ C.U :=
     hEmb.toHomeomorph.trans (Homeomorph.setCongr (hg_range.trans hCU.symm))
-  have hφ_coe : ∀ w : Circle, (φ w).1 = g_loop w := fun _ => rfl
+  have hφ_coe : ∀ w : Circle, (φ w).val = g_loop w := fun _ => rfl
   let ang : unitInterval → ℝ := fun s => Real.arccos (1 - 2 * (s : ℝ))
   have hang_mem_Icc : ∀ s : unitInterval, 1 - 2 * (s : ℝ) ∈ Icc (-1 : ℝ) 1 := fun s =>
-    ⟨by linarith [s.2.2], by linarith [s.2.1]⟩
+    ⟨by linarith [s.property.2], by linarith [s.property.1]⟩
   have hang_bounds : ∀ s : unitInterval, 0 ≤ ang s ∧ ang s ≤ Real.pi := fun s =>
     ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
   have hang_mono : StrictMono ang := by
@@ -905,7 +907,7 @@ theorem oArc_and_occurInCircuitOrder_of_two_arcs {S : Type w} [TopologicalSpace 
       have : (u₁ : ℝ) < (u₂ : ℝ) := hu
       linarith
     exact Real.strictAntiOn_arccos (hang_mem_Icc u₂) (hang_mem_Icc u₁) hlt
-  have hφ_ang : ∀ s : unitInterval, (φ (Circle.exp (ang s))).1 = a s := by
+  have hφ_ang : ∀ s : unitInterval, (φ (Circle.exp (ang s))).val = a s := by
     intro s
     rw [hφ_coe]
     change (if 0 ≤ (Circle.exp (ang s) : ℂ).im then a (τ (Circle.exp (ang s)))
@@ -1113,15 +1115,15 @@ theorem isArcMap_leftSphereArcMap {θ₀ : ℝ} (h0 : 0 < θ₀) (hpi : θ₀ < 
     IsArcMap (leftSphereArcMap θ₀) := by
   refine ⟨?_, ?_⟩
   · unfold leftSphereArcMap
-    exact continuous_subtype_val.comp (Circle.exp.continuous.comp (by fun_prop))
+    exact continuous_subtypeVal.comp (Circle.exp.continuous.comp (by fun_prop))
   · intro s₁ s₂ h
     have h_exp : Circle.exp (θ₀ + (2 * Real.pi - 2 * θ₀) * (s₁ : ℝ)) =
         Circle.exp (θ₀ + (2 * Real.pi - 2 * θ₀) * (s₂ : ℝ)) :=
       Subtype.ext h
     have hs1 : θ₀ + (2 * Real.pi - 2 * θ₀) * (s₁ : ℝ) ∈ Ico θ₀ (θ₀ + 2 * Real.pi) :=
-      ⟨by nlinarith [s₁.2.1], by nlinarith [s₁.2.2]⟩
+      ⟨by nlinarith [s₁.property.1], by nlinarith [s₁.property.2]⟩
     have hs2 : θ₀ + (2 * Real.pi - 2 * θ₀) * (s₂ : ℝ) ∈ Ico θ₀ (θ₀ + 2 * Real.pi) :=
-      ⟨by nlinarith [s₂.2.1], by nlinarith [s₂.2.2]⟩
+      ⟨by nlinarith [s₂.property.1], by nlinarith [s₂.property.2]⟩
     have heq := eq_of_circle_exp_eq_of_mem_Ico hs1 hs2 h_exp
     apply Subtype.ext
     nlinarith
@@ -1130,17 +1132,17 @@ theorem isArcMap_rightSphereArcMap {θ₀ : ℝ} (h0 : 0 < θ₀) (hpi : θ₀ <
     IsArcMap (rightSphereArcMap θ₀) := by
   refine ⟨?_, ?_⟩
   · unfold rightSphereArcMap
-    exact continuous_subtype_val.comp (Circle.exp.continuous.comp (by fun_prop))
+    exact continuous_subtypeVal.comp (Circle.exp.continuous.comp (by fun_prop))
   · intro s₁ s₂ h
     have h_exp : Circle.exp ((2 * Real.pi - θ₀) + 2 * θ₀ * (s₁ : ℝ)) =
         Circle.exp ((2 * Real.pi - θ₀) + 2 * θ₀ * (s₂ : ℝ)) :=
       Subtype.ext h
     have hs1 : (2 * Real.pi - θ₀) + 2 * θ₀ * (s₁ : ℝ) ∈
         Ico (2 * Real.pi - θ₀) ((2 * Real.pi - θ₀) + 2 * Real.pi) :=
-      ⟨by nlinarith [s₁.2.1], by nlinarith [s₁.2.2]⟩
+      ⟨by nlinarith [s₁.property.1], by nlinarith [s₁.property.2]⟩
     have hs2 : (2 * Real.pi - θ₀) + 2 * θ₀ * (s₂ : ℝ) ∈
         Ico (2 * Real.pi - θ₀) ((2 * Real.pi - θ₀) + 2 * Real.pi) :=
-      ⟨by nlinarith [s₂.2.1], by nlinarith [s₂.2.2]⟩
+      ⟨by nlinarith [s₂.property.1], by nlinarith [s₂.property.2]⟩
     have heq := eq_of_circle_exp_eq_of_mem_Ico hs1 hs2 h_exp
     apply Subtype.ext
     nlinarith
@@ -1156,8 +1158,8 @@ theorem range_leftSphereArcMap {θ₀ : ℝ} (h0 : 0 < θ₀) (hpi : θ₀ < Rea
     rw [circle_exp_coe_eq_mk]
     dsimp
     let θ := θ₀ + (2 * Real.pi - 2 * θ₀) * (s : ℝ)
-    have hθ_lo : θ₀ ≤ θ := by dsimp [θ]; nlinarith [s.2.1]
-    have hθ_hi : θ ≤ 2 * Real.pi - θ₀ := by dsimp [θ]; nlinarith [s.2.2]
+    have hθ_lo : θ₀ ≤ θ := by dsimp [θ]; nlinarith [s.property.1]
+    have hθ_hi : θ ≤ 2 * Real.pi - θ₀ := by dsimp [θ]; nlinarith [s.property.2]
     rcases le_total θ Real.pi with hle | hge
     · exact Real.strictAntiOn_cos.antitoneOn ⟨h0.le, hpi.le⟩ ⟨h0.le.trans hθ_lo, hle⟩ hθ_lo
     · have hsub : 2 * Real.pi - θ = -(θ - 2 * Real.pi) := by ring
@@ -1224,8 +1226,8 @@ theorem range_rightSphereArcMap {θ₀ : ℝ} (h0 : 0 < θ₀) (hpi : θ₀ < Re
     rw [circle_exp_coe_eq_mk]
     dsimp
     let θ := (2 * Real.pi - θ₀) + 2 * θ₀ * (s : ℝ)
-    have hθ_lo : 2 * Real.pi - θ₀ ≤ θ := by dsimp [θ]; nlinarith [s.2.1]
-    have hθ_hi : θ ≤ 2 * Real.pi + θ₀ := by dsimp [θ]; nlinarith [s.2.2]
+    have hθ_lo : 2 * Real.pi - θ₀ ≤ θ := by dsimp [θ]; nlinarith [s.property.1]
+    have hθ_hi : θ ≤ 2 * Real.pi + θ₀ := by dsimp [θ]; nlinarith [s.property.2]
     rcases le_total θ (2 * Real.pi) with hle | hge
     · have hsub : 2 * Real.pi - θ = -(θ - 2 * Real.pi) := by ring
       have hcos : Real.cos θ = Real.cos (2 * Real.pi - θ) := by

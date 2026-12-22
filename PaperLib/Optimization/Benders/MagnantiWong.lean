@@ -64,6 +64,12 @@ Lagrangian / strengthened optimality cuts (Zou–Ahmed–Sun 2019), Papadakos co
   `weightedRecourse_coreAffineCut_lt_strengthenedAffineCut_iff`.
 - **Base-case & sharpness witnesses**: `exists_nontrivial_coreAffineCut_lt_strengthenedAffineCut`,
   `exists_nontrivial_fractional_lpOpt_eq_strengthenedAffineCut`.
+
+## References
+
+* Xiaoyue Liu, Walid Klibi, Benoit Montreuil, *Modular and Mobile Capacity Planning for
+  Hyperconnected Supply Chain Networks*, arXiv:2601.11107 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -551,7 +557,8 @@ mixed-integer set, and `yHat ∈ {0, 1}^ι` has a nonempty feasible fiber, then 
 multiplier `π : ι → ℝ` whose strengthened Lagrangian cut is exact at `yHat`. -/
 theorem exists_multiplier_mixedIntCopy_exact {n ι : Type*} [Fintype n] [Fintype ι]
     {J : Set (n ⊕ ι)} {P : Set ((n ⊕ ι) → ℝ)} {c : n → ℝ} {yHat : ι → ℝ}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (n ⊕ ι)) P)
+    (hP : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (n ⊕ ι)) P)
     (hUnit : ∀ z ∈ P ∩ mixedIntPoints J, IsUnitIntervalVec (z ∘ Sum.inr))
     (hBdd : BddBelow ((fun z : (n ⊕ ι) → ℝ ↦ c ⬝ᵥ (z ∘ Sum.inl)) '' (P ∩ mixedIntPoints J)))
     (hyHat : IsBinaryVec yHat)
@@ -561,8 +568,8 @@ theorem exists_multiplier_mixedIntCopy_exact {n ι : Type*} [Fintype n] [Fintype
       strengthenedAffineCut (copyLagrangianVal F (fun x ↦ c ⬝ᵥ x) π) π yHat =
         copySubproblemVal F (fun x ↦ c ⬝ᵥ x) yHat := by
   intro F
-  have hHullPoly : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (n ⊕ ι))
-      (mixedIntegerHull J P) :=
+  have hHullPoly : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (n ⊕ ι)) (mixedIntegerHull J P) :=
     isRationalPolyhedron_mixedIntegerHull J hP
   obtain ⟨k, M_rat, d_rat, hHullEq⟩ := isRationalPolyhedron_iff_exists_rat_matrix.mp hHullPoly
   let M : Matrix (Fin k) (n ⊕ ι) ℝ := M_rat.map (Rat.cast : ℚ → ℝ)
@@ -582,7 +589,8 @@ theorem exists_multiplier_mixedIntCopy_exact {n ι : Type*} [Fintype n] [Fintype
       p ∈ convexHull ℝ F ↔ M *ᵥ (Sum.elim p.1 p.2) ≤ d := by
     have h1 : p ∈ convexHull ℝ F ↔ e p ∈ e.toLinearMap '' convexHull ℝ F :=
       ⟨fun hp ↦ ⟨p, hp, rfl⟩, fun ⟨q, hq, hEq⟩ ↦ e.injective hEq ▸ hq⟩
-    rw [h1, e.toLinearMap.image_convexHull, LinearEquiv.coe_coe, heImageF, ← mixedIntegerHull_def,
+    rw [h1, e.toLinearMap.image_convexHull, LinearEquiv.coe_toLinearMap, heImageF, ←
+        mixedIntegerHull_def,
       hHullEq, Matrix.mem_halfspacePolyhedron_iff]
     rfl
   obtain ⟨L, hL⟩ := hBdd

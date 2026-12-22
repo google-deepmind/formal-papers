@@ -53,6 +53,11 @@ coalgebra structure on `TauCeti.SymmetricFunction R`:
   `TauCeti.SymmetricFunction.isBiSchurPositive_kroneckerComul_of_stableSchur`,
   `TauCeti.SymmetricFunction.kroneckerComul_of_stableEsymm_two`,
   `TauCeti.SymmetricFunction.kroneckerComul_of_stableSchur_singletonSecondRow_one`
+
+## References
+
+* Christopher Ryba, *Kronecker Comultiplication of Stable Characters and Restriction From
+  $S_{mn}$ to $S_m \times S_n$*, arXiv:2112.01456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,9 +159,9 @@ theorem evalMultiset_add (m₁ m₂ : Multiset S) (x : SymmetricFunction R) :
 /-- **Multiset evaluation of `p_μ`**: for `μ ⊢ n`, `evalMultiset m` sends `p_μ` to
 `∏_{r ∈ μ} (∑_{s ∈ m} s^r)`. -/
 @[simp, grind =] theorem evalMultiset_of_stablePsumPart {n : ℕ} (μ : n.Partition) (m : Multiset S) :
-    evalMultiset m (DirectSum.of _ n (stablePsumPartBases R μ)) =
+    evalMultiset m (DirectSum.of _ n (stablePsumPart R μ)) =
       (μ.parts.map fun r ↦ (m.map (· ^ r)).sum).prod := by
-  rw [of_stablePsumPart_bases, map_multiset_prod, Multiset.map_pmap]
+  rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
   refine congrArg Multiset.prod ((Multiset.pmap_congr μ.parts fun r _ hr _ ↦
     evalMultiset_of_stablePsum (Nat.pos_iff_ne_zero.mp hr) m).trans
     (Multiset.pmap_eq_map (fun r : ℕ ↦ 0 < r) (fun r ↦ (m.map (· ^ r)).sum) μ.parts
@@ -397,92 +402,10 @@ on the right tensor factor of $\Delta^*(x)$ yields $x \otimes 1$. -/
     TensorProduct.ext' fun _ _ ↦ rfl
   rw [← LinearMap.congr_fun hcomm (kroneckerComul R x), LinearMap.comp_apply, LinearMap.comp_apply,
     AlgEquiv.toLinearMap_apply, kroneckerComul_cocomm, rTensor_kroneckerCounit_kroneckerComul,
-    LinearEquiv.coe_coe, TensorProduct.comm_tmul]
-
-private noncomputable def splitSpecialization₃ (c d e : ℕ) :
-    SymmetricFunction R ⊗[R] BiSym R →ₐ[R] MvPolynomial (Fin c ⊕ (Fin d ⊕ Fin e)) R :=
-  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R c))
-    ((rename Sum.inr).comp (splitSpecialization R d e))
-
-@[simp] private theorem splitSpecialization₃_tmul (c d e : ℕ) (a : SymmetricFunction R)
-    (w : BiSym R) : splitSpecialization₃ (R := R) c d e (a ⊗ₜ[R] w) =
-      rename Sum.inl (specialization R c a) * rename Sum.inr (splitSpecialization R d e w) := by
-  simp [splitSpecialization₃]
-
-private theorem ext_splitSpecialization₃ {u v : SymmetricFunction R ⊗[R] BiSym R}
-    (h : ∀ c d, splitSpecialization₃ (R := R) c d d u = splitSpecialization₃ (R := R) c d d v) :
-    u = v := by
-  let z := u - v; suffices hz : z = 0 by exact sub_eq_zero.mp hz
-  have h0 (c d : ℕ) : splitSpecialization₃ (R := R) c d d z = 0 := by rw [map_sub, h c d, sub_self]
-  have hy (c : ℕ) (m : Fin c →₀ ℕ) : TensorProduct.lid R (BiSym R)
-      (((MvPolynomial.lcoeff R m ∘ₗ (specialization R c).toLinearMap).rTensor (BiSym R)) z) = 0 :=
-    ext_splitSpecialization R fun d ↦ by
-      rw [map_zero]
-      have hL : (MvPolynomial.lcoeff (MvPolynomial (Fin d ⊕ Fin d) R) m).restrictScalars R ∘ₗ
-          (MvPolynomial.sumAlgEquiv R (Fin c) (Fin d ⊕ Fin d)).toLinearMap ∘ₗ
-          (splitSpecialization₃ (R := R) c d d).toLinearMap =
-          (splitSpecialization R d d).toLinearMap ∘ₗ (TensorProduct.lid R (BiSym R)).toLinearMap ∘ₗ
-          (MvPolynomial.lcoeff R m ∘ₗ (specialization R c).toLinearMap).rTensor (BiSym R) :=
-        TensorProduct.ext' fun a w ↦ by
-          simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-            AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply, splitSpecialization₃_tmul,
-            map_mul]
-          have hinl := DFunLike.congr_fun
-            (sumAlgEquiv_comp_rename_inl (R := R) (S₁ := Fin c) (S₂ := Fin d ⊕ Fin d))
-            (specialization R c a)
-          have hinr := DFunLike.congr_fun
-            (sumAlgEquiv_comp_rename_inr (R := R) (S₁ := Fin c) (S₂ := Fin d ⊕ Fin d))
-            (splitSpecialization R d d w)
-          simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, mapAlgHom_apply,
-            IsScalarTower.toAlgHom_apply, MvPolynomial.algebraMap_eq] at hinl hinr
-          rw [hinl, hinr, lcoeff_apply, mul_comm _ (C _), coeff_C_mul, coeff_map, mul_comm,
-            LinearMap.rTensor_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply, lcoeff_apply,
-            LinearEquiv.coe_coe, TensorProduct.lid_tmul, map_smul, Algebra.smul_def,
-            RingHom.coe_coe, Algebra.ofId_apply]
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe, h0 c d,
-        map_zero] using congrArg (fun f : _ →ₗ[R] _ ↦ f z) hL.symm
-  have hxj (j : (Σ a : ℕ, a.Partition) × (Σ b : ℕ, b.Partition)) :
-      TensorProduct.rid R (SymmetricFunction R)
-        (((biSchurBasis R).coord j).lTensor (SymmetricFunction R) z) = 0 :=
-    ext_specialization fun c ↦ MvPolynomial.ext _ _ fun m ↦ by
-      rw [map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-      have hM : MvPolynomial.lcoeff R m ∘ₗ (specialization R c).toLinearMap ∘ₗ
-          (TensorProduct.rid R (SymmetricFunction R)).toLinearMap ∘ₗ
-          ((biSchurBasis R).coord j).lTensor (SymmetricFunction R) =
-          (biSchurBasis R).coord j ∘ₗ (TensorProduct.lid R (BiSym R)).toLinearMap ∘ₗ
-          (MvPolynomial.lcoeff R m ∘ₗ (specialization R c).toLinearMap).rTensor (BiSym R) :=
-        TensorProduct.ext' fun _ _ ↦ by
-          simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
-            LinearEquiv.coe_coe, TensorProduct.rid_tmul, TensorProduct.lid_tmul,
-            AlgHom.toLinearMap_apply, map_smul, lcoeff_apply, smul_eq_mul, mul_comm]
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, lcoeff_apply, LinearEquiv.coe_coe,
-        hy c m, map_zero] using congrArg (fun f : _ →ₗ[R] _ ↦ f z) hM
-  refine ((schurBasis R).tensorProduct (biSchurBasis R)).ext_elem fun ⟨i, j⟩ ↦ ?_
-  rw [map_zero, Finsupp.zero_apply]
-  have hN : ((schurBasis R).tensorProduct (biSchurBasis R)).coord (i, j) =
-      (schurBasis R).coord i ∘ₗ (TensorProduct.rid R (SymmetricFunction R)).toLinearMap ∘ₗ
-      ((biSchurBasis R).coord j).lTensor (SymmetricFunction R) :=
-    TensorProduct.ext' fun _ _ ↦ by
-      simp only [Module.Basis.coord_apply, Module.Basis.tensorProduct_repr_tmul_apply,
-        LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul,
-        map_smul, smul_eq_mul]
-  simpa only [Module.Basis.coord_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hxj j,
-    map_zero] using congrArg (fun f : _ →ₗ[R] _ ↦ f z) hN
-
-private theorem splitSpecialization₃_assoc_tmul (c d : ℕ) (u : BiSym R) (b : SymmetricFunction R) :
-    splitSpecialization₃ (R := R) c d d (Algebra.TensorProduct.assoc R R R _ _ _ (u ⊗ₜ[R] b)) =
-      rename (Sum.elim Sum.inl (Sum.inr ∘ Sum.inl)) (splitSpecialization R c d u) *
-        rename (Sum.inr ∘ Sum.inr) (specialization R d b) := by
-  induction u using TensorProduct.inductionOn with
-  | tmul x y =>
-    simp only [Algebra.TensorProduct.assoc_tmul, splitSpecialization₃_tmul,
-      splitSpecialization_tmul, map_mul, rename_rename, Sum.elim_comp_inl, Sum.elim_comp_inr,
-      mul_assoc]
-  | add u₁ u₂ hu₁ hu₂ =>
-    simp only [TensorProduct.add_tmul, map_add, add_mul, hu₁, hu₂]
+    LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
 
 private theorem splitSpecialization₃_assoc_map_left (c d : ℕ) (w : BiSym R) :
-    splitSpecialization₃ (R := R) c d d (Algebra.TensorProduct.assoc R R R _ _ _
+    splitSpecialization₃ R c d d (Algebra.TensorProduct.assoc R R R _ _ _
         (Algebra.TensorProduct.map (kroneckerComul R) (AlgHom.id R _) w)) =
       MvPolynomial.aeval (Sum.elim (fun k : Fin (c * d) ↦
           (MvPolynomial.X (Sum.inl (finProdFinEquiv.symm k).1) :
@@ -495,13 +418,15 @@ private theorem splitSpecialization₃_assoc_map_left (c d : ℕ) (w : BiSym R) 
         MvPolynomial.X (Sum.inl (finProdFinEquiv.symm k).1) *
           MvPolynomial.X (Sum.inr (Sum.inl (finProdFinEquiv.symm k).2)))
       (fun j : Fin d ↦ MvPolynomial.X (Sum.inr (Sum.inr j))))
-  have hF : (splitSpecialization₃ (R := R) c d d).toLinearMap ∘ₗ
+  have hF : (splitSpecialization₃ R c d d).toLinearMap ∘ₗ
       (Algebra.TensorProduct.assoc R R R _ _ _).toLinearMap ∘ₗ
       (Algebra.TensorProduct.map (kroneckerComul R) (AlgHom.id R _)).toLinearMap =
       φL.toLinearMap ∘ₗ (splitSpecialization R (c * d) d).toLinearMap :=
     TensorProduct.ext' fun a b ↦ by
+      have hassoc : Algebra.TensorProduct.assoc R R R _ _ _ (kroneckerComul R a ⊗ₜ[R] b) =
+          TensorProduct.assoc R _ _ _ (kroneckerComul R a ⊗ₜ[R] b) := rfl
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply,
-        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, splitSpecialization₃_assoc_tmul,
+        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, hassoc, splitSpecialization₃_assoc_tmul,
         splitSpecialization_kroneckerComul, splitSpecialization_tmul, map_mul]
       congr 1
       · rw [rename_eq_aeval, comp_aeval_apply, aeval_rename]
@@ -513,7 +438,7 @@ private theorem splitSpecialization₃_assoc_map_left (c d : ℕ) (w : BiSym R) 
   exact LinearMap.congr_fun hF w
 
 private theorem splitSpecialization₃_map_right (c d : ℕ) (w : BiSym R) :
-    splitSpecialization₃ (R := R) c d d
+    splitSpecialization₃ R c d d
         (Algebra.TensorProduct.map (AlgHom.id R _) (kroneckerComul R) w) =
       MvPolynomial.aeval (Sum.elim
         (fun i : Fin c ↦ (MvPolynomial.X (Sum.inl i) : MvPolynomial (Fin c ⊕ (Fin d ⊕ Fin d)) R))
@@ -524,7 +449,7 @@ private theorem splitSpecialization₃_map_right (c d : ℕ) (w : BiSym R) :
     MvPolynomial.aeval (Sum.elim (fun i : Fin c ↦ MvPolynomial.X (Sum.inl i))
       (fun k : Fin (d * d) ↦ MvPolynomial.X (Sum.inr (Sum.inl (finProdFinEquiv.symm k).1)) *
         MvPolynomial.X (Sum.inr (Sum.inr (finProdFinEquiv.symm k).2))))
-  have hF : (splitSpecialization₃ (R := R) c d d).toLinearMap ∘ₗ
+  have hF : (splitSpecialization₃ R c d d).toLinearMap ∘ₗ
       (Algebra.TensorProduct.map (AlgHom.id R _) (kroneckerComul R)).toLinearMap =
       φR.toLinearMap ∘ₗ (splitSpecialization R c (d * d)).toLinearMap :=
     TensorProduct.ext' fun a b ↦ by
@@ -554,22 +479,22 @@ theorem kroneckerComul_coassoc (x : SymmetricFunction R) :
   let rhsHom : A →ₐ[R] A ⊗[R] (A ⊗[R] A) :=
     (Algebra.TensorProduct.map (AlgHom.id R A) (kroneckerComul R)).comp (kroneckerComul R)
   exact DFunLike.congr_fun (algHom_ext (f := lhsHom) (g := rhsHom) fun r ↦
-    ext_splitSpecialization₃ fun c d ↦ by
+    ext_splitSpecialization₃ R fun d ↦ by
       dsimp only [lhsHom, rhsHom, A]
       rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         splitSpecialization₃_assoc_map_left, splitSpecialization₃_map_right,
         splitSpecialization_kroneckerComul, splitSpecialization_kroneckerComul, comp_aeval_apply,
         comp_aeval_apply, specialization_of, specialization_of,
         coe_stableSymmetricProj_stableEsymm, coe_stableSymmetricProj_stableEsymm]
-      let eL : (Fin c × Fin d) × Fin d ≃ Fin ((c * d) * d) :=
+      let eL : (Fin d × Fin d) × Fin d ≃ Fin ((d * d) * d) :=
         (Equiv.prodCongr finProdFinEquiv (Equiv.refl (Fin d))).trans finProdFinEquiv
-      let eR : Fin c × (Fin d × Fin d) ≃ Fin (c * (d * d)) :=
-        (Equiv.prodCongr (Equiv.refl (Fin c)) finProdFinEquiv).trans finProdFinEquiv
-      rw [← rename_esymm ((Fin c × Fin d) × Fin d) R (r + 1) eL,
-        ← rename_esymm (Fin c × (Fin d × Fin d)) R (r + 1) eR,
-        ← rename_esymm ((Fin c × Fin d) × Fin d) R (r + 1)
-          (Equiv.prodAssoc (Fin c) (Fin d) (Fin d)), aeval_rename, aeval_rename, aeval_rename]
-      refine congrArg (fun f ↦ aeval f (esymm ((Fin c × Fin d) × Fin d) R (r + 1)))
+      let eR : Fin d × (Fin d × Fin d) ≃ Fin (d * (d * d)) :=
+        (Equiv.prodCongr (Equiv.refl (Fin d)) finProdFinEquiv).trans finProdFinEquiv
+      rw [← rename_esymm ((Fin d × Fin d) × Fin d) R (r + 1) eL,
+        ← rename_esymm (Fin d × (Fin d × Fin d)) R (r + 1) eR,
+        ← rename_esymm ((Fin d × Fin d) × Fin d) R (r + 1)
+          (Equiv.prodAssoc (Fin d) (Fin d) (Fin d)), aeval_rename, aeval_rename, aeval_rename]
+      refine congrArg (fun f ↦ aeval f (esymm ((Fin d × Fin d) × Fin d) R (r + 1)))
         (funext fun ⟨⟨_, _⟩, _⟩ ↦ ?_)
       dsimp only [eL, eR, Function.comp_def, Equiv.trans_apply]
       rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
@@ -605,18 +530,18 @@ private lemma multiset_prod_map_tmul {α : Type*} (s : Multiset α) (f g : α �
 
 /-- **Kronecker coproduct of `p_μ`**: $\Delta^*(p_\mu) = p_\mu \otimes p_\mu$ for $\mu \vdash n$. -/
 @[simp, grind =] theorem kroneckerComul_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    kroneckerComul R (DirectSum.of _ n (stablePsumPartBases R μ)) =
-      (DirectSum.of _ n (stablePsumPartBases R μ) : SymmetricFunction R) ⊗ₜ[R]
-        DirectSum.of _ n (stablePsumPartBases R μ) := by
+    kroneckerComul R (DirectSum.of _ n (stablePsumPart R μ)) =
+      (DirectSum.of _ n (stablePsumPart R μ) : SymmetricFunction R) ⊗ₜ[R]
+        DirectSum.of _ n (stablePsumPart R μ) := by
   let g (x : {k : ℕ // k ∈ μ.parts}) : SymmetricFunction R :=
-    DirectSum.of _ x.1 (stablePsum R (Nat.pos_iff_ne_zero.mp (μ.parts_pos x.2)))
+    DirectSum.of _ x.val (stablePsum R (Nat.pos_iff_ne_zero.mp (μ.parts_pos x.property)))
   have hpmap : (Multiset.pmap (fun k hk ↦ DirectSum.of _ k (stablePsum R (Nat.pos_iff_ne_zero.mp
       hk))) μ.parts (fun _ hk ↦ μ.parts_pos hk)).prod = (μ.parts.attach.map g).prod :=
     congrArg Multiset.prod (Multiset.pmap_eq_map_attach _ _ _)
-  rw [of_stablePsumPart_bases, hpmap, map_multiset_prod, Multiset.map_map,
+  rw [of_stablePsumPart, hpmap, map_multiset_prod, Multiset.map_map,
     show μ.parts.attach.map (kroneckerComul R ∘ g) = μ.parts.attach.map (fun x ↦ g x ⊗ₜ[R] g x) from
       Multiset.map_congr rfl fun x _ ↦
-        kroneckerComul_of_stablePsum (Nat.pos_iff_ne_zero.mp (μ.parts_pos x.2)),
+        kroneckerComul_of_stablePsum (Nat.pos_iff_ne_zero.mp (μ.parts_pos x.property)),
     multiset_prod_map_tmul]
 
 /-- **Kronecker counit of `p_n`**: for $n \ne 0$, $\varepsilon^*(p_n) = 1$. -/
@@ -627,11 +552,11 @@ private lemma multiset_prod_map_tmul {α : Type*} (s : Multiset α) (f g : α �
 
 /-- **Kronecker counit of `p_μ`**: $\varepsilon^*(p_\mu) = 1$ for every $\mu \vdash n$. -/
 @[simp, grind =] theorem kroneckerCounit_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    kroneckerCounit R (DirectSum.of _ n (stablePsumPartBases R μ)) = 1 := by
-  rw [of_stablePsumPart_bases, Multiset.pmap_eq_map_attach, map_multiset_prod, Multiset.map_map]
+    kroneckerCounit R (DirectSum.of _ n (stablePsumPart R μ)) = 1 := by
+  rw [of_stablePsumPart, Multiset.pmap_eq_map_attach, map_multiset_prod, Multiset.map_map]
   exact Multiset.prod_eq_one fun x hx ↦ by
     obtain ⟨y, -, rfl⟩ := Multiset.mem_map.mp hx
-    exact kroneckerCounit_of_stablePsum (Nat.pos_iff_ne_zero.mp (μ.parts_pos y.2))
+    exact kroneckerCounit_of_stablePsum (Nat.pos_iff_ne_zero.mp (μ.parts_pos y.property))
 
 /-- **Kronecker counit of `h_n`**: $\varepsilon^*(h_n) = 1$ for all $n \in \mathbb{N}$. -/
 @[simp, grind =] theorem kroneckerCounit_of_stableHsymm (n : ℕ) :
@@ -639,7 +564,7 @@ private lemma multiset_prod_map_tmul {α : Type*} (s : Multiset α) (f g : α �
   rw [kroneckerCounit_def, AlgHom.comp_apply, specialization_of,
     coe_stableSymmetricProj_stableHsymm, aeval_eq_eval, eval_hsymm]
   let : Unique (Sym (Fin 1) n) := ⟨⟨Sym.replicate n 0⟩, fun s ↦
-    Sym.ext (Multiset.eq_replicate.mpr ⟨s.2, fun x _ ↦ Subsingleton.elim x 0⟩)⟩
+    Sym.ext (Multiset.eq_replicate.mpr ⟨s.property, fun x _ ↦ Subsingleton.elim x 0⟩)⟩
   rw [Fintype.sum_unique]
   exact Multiset.prod_eq_one fun x hx ↦ by obtain ⟨_, -, rfl⟩ := Multiset.mem_map.mp hx; rfl
 
@@ -727,16 +652,16 @@ private theorem kroneckerComul_of_stableSchur_int {n : ℕ} (lam : n.Partition) 
     spechtCharValue_eq_spechtChar mu (cycPart π)
       ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm
   have hinv : n.factorial • stableSchur ℤ lam =
-      ∑ π : Equiv.Perm (Fin n), spechtChar lam π • stablePsumPartBases ℤ (cycPart π) :=
+      ∑ π : Equiv.Perm (Fin n), spechtChar lam π • stablePsumPart ℤ (cycPart π) :=
     stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
       let sub := (symmetricHomogeneousSubmodule (Fin d) ℤ n).subtype
       change sub (stableSymmetricProj ℤ n d (n.factorial • stableSchur ℤ lam)) = sub
-        (stableSymmetricProj ℤ n d (∑ π, spechtChar lam π • stablePsumPartBases ℤ (cycPart π)))
+        (stableSymmetricProj ℤ n d (∑ π, spechtChar lam π • stablePsumPart ℤ (cycPart π)))
       rw [map_nsmul, map_nsmul, Submodule.subtype_apply, coe_stableSymmetricProj_stableSchur,
         map_sum, map_sum, ← sum_spechtChar_smul_psumPart (σ := Fin d) ℤ lam]
       refine Finset.sum_congr rfl fun π _ ↦ ?_
       rw [map_zsmul, map_zsmul, Submodule.subtype_apply,
-        coe_stableSymmetricProj_stablePsumPart_bases]
+        coe_stableSymmetricProj_stablePsumPart]
       exact congrArg (spechtChar lam π • ·)
         (by rw [psumPart, psumPart, parts_partitionEquivConjClasses_symm_mk])
   let ofN := DirectSum.lof ℤ ℕ (fun k ↦ stableSymmetricSubmodule ℤ k) n
@@ -745,8 +670,8 @@ private theorem kroneckerComul_of_stableSchur_int {n : ℕ} (lam : n.Partition) 
   have hL : (n.factorial : ℤ) *
       biSchurCoeff ℤ α β (kroneckerComul ℤ (DirectSum.of _ n (stableSchur ℤ lam))) =
       ∑ π : Equiv.Perm (Fin n), spechtChar lam π * biSchurCoeff ℤ α β
-        ((DirectSum.of _ n (stablePsumPartBases ℤ (cycPart π)) : SymmetricFunction ℤ) ⊗ₜ[ℤ]
-          DirectSum.of _ n (stablePsumPartBases ℤ (cycPart π))) := by
+        ((DirectSum.of _ n (stablePsumPart ℤ (cycPart π)) : SymmetricFunction ℤ) ⊗ₜ[ℤ]
+          DirectSum.of _ n (stablePsumPart ℤ (cycPart π))) := by
     change (n.factorial : ℤ) * biSchurCoeff ℤ α β (kroneckerComul ℤ (ofN (stableSchur ℤ lam))) = _
     rw [← nsmul_eq_mul, ← map_nsmul, ← map_nsmul, ← map_nsmul, hinv, map_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun π _ ↦ ?_
@@ -761,14 +686,14 @@ private theorem kroneckerComul_of_stableSchur_int {n : ℕ} (lam : n.Partition) 
     rw [biSchurCoeff_tmul, DirectSum.of_eq_same, stableSchurBasis_repr_stablePsumPart,
       stableSchurBasis_repr_stablePsumPart, hchar, hchar, Int.cast_id, Int.cast_id]; ring
   · have hL0 : (∑ π : Equiv.Perm (Fin n), spechtChar lam π * biSchurCoeff ℤ α β
-          ((DirectSum.of _ n (stablePsumPartBases ℤ (cycPart π)) : SymmetricFunction ℤ) ⊗ₜ[ℤ]
-            DirectSum.of _ n (stablePsumPartBases ℤ (cycPart π)))) = 0 :=
+          ((DirectSum.of _ n (stablePsumPart ℤ (cycPart π)) : SymmetricFunction ℤ) ⊗ₜ[ℤ]
+            DirectSum.of _ n (stablePsumPart ℤ (cycPart π)))) = 0 :=
       Finset.sum_eq_zero fun π _ ↦ by
         rw [biSchurCoeff_tmul]
         by_cases ha : a = n
-        · rw [DirectSum.of_eq_of_ne _ _ _ (fun hb ↦ hab ⟨ha, hb⟩), map_zero, Finsupp.zero_apply,
+        · rw [DirectSum.of_eq_of_ne _ _ _ (fun hb ↦ hab ⟨ha, hb⟩), map_zero, _root_.zero_apply,
             mul_zero, mul_zero]
-        · rw [DirectSum.of_eq_of_ne _ _ _ ha, map_zero, Finsupp.zero_apply, zero_mul, mul_zero]
+        · rw [DirectSum.of_eq_of_ne _ _ _ ha, map_zero, _root_.zero_apply, zero_mul, mul_zero]
     rw [hL0, map_sum, Finset.sum_eq_zero fun _ _ ↦ by
       rw [map_sum]; exact Finset.sum_eq_zero fun _ _ ↦ by
         rw [map_smul, biSchurCoeff_biSchur, ite_eq_right_iff.mpr fun ⟨h₁, h₂⟩ ↦

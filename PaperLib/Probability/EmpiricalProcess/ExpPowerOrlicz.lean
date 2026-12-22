@@ -465,7 +465,7 @@ theorem rpow_integral_norm_rpow_le_mul_orliczPsiNorm_two {X : Ω → E} {μ : Me
   have hbound := eLpNorm_le_mul_eLuxemburgNorm_expPowerYoung_two hX hq
   have hlt : eLpNorm X (ENNReal.ofReal q) μ < ∞ :=
     hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lt_top_iff_ne_top.2 hfin))
-  have hmem : MemLp X (ENNReal.ofReal q) μ := memLp_iff.2 hlt
+  have hmem : MemLp X (ENNReal.ofReal q) μ := memLp_iff_eLpNorm_of_isFiniteMeasure.2 hlt
   refine ⟨hmem, ?_⟩
   have heq_lint : ∫⁻ ω, ENNReal.ofReal (‖X ω‖ ^ q) ∂μ = ∫⁻ ω, ‖X ω‖ₑ ^ q ∂μ :=
     lintegral_congr fun ω ↦ by

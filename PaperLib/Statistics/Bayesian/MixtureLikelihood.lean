@@ -41,6 +41,12 @@ Bernoulli mixture non-identifiability and GMLE mean characterization on `Bool` a
   `ProbabilityTheory.not_isMixtureIdentifiable_bernoulliMixtureKernel`,
   `ProbabilityTheory.isGMLE_bernoulliMixtureKernel_iff`: zero-likelihood sharpness witness and
   single-trial Bernoulli non-identifiability and GMLE mean characterization.
+
+## References
+
+* Eitan Greenshtein, *Consistent Empirical Bayes Estimation of the Mean of a Mixing Distribution
+  with Applications to Treatment of Nonresponse*, arXiv:2511.15373 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -709,13 +715,13 @@ lemma bernoulliMixtureKernel_false (θ : unitInterval) :
 theorem bernoulliMixtureKernel_nonneg (b : Bool) (θ : unitInterval) :
     0 ≤ bernoulliMixtureKernel b θ := by
   cases b
-  · exact sub_nonneg.mpr θ.2.2
-  · exact θ.2.1
+  · exact sub_nonneg.mpr θ.property.2
+  · exact θ.property.1
 
 private lemma integrable_coe_unitInterval (G : ProbabilityMeasure unitInterval) :
     Integrable (fun θ : unitInterval ↦ (θ : ℝ)) (G : Measure unitInterval) :=
-  (integrable_const (1 : ℝ)).mono' measurable_subtype_coe.aestronglyMeasurable
-    (ae_of_all _ fun θ ↦ by rw [Real.norm_eq_abs, abs_of_nonneg θ.2.1]; exact θ.2.2)
+  (integrable_const (1 : ℝ)).mono' measurable_subtypeVal.aestronglyMeasurable
+    (ae_of_all _ fun θ ↦ by rw [Real.norm_eq_abs, abs_of_nonneg θ.property.1]; exact θ.property.2)
 
 /-- Marginal mixture density of `ProbabilityTheory.bernoulliMixtureKernel` at `true` equals the
 mixing mean $\int_{[0, 1]} \theta\,\mathrm{d}G(\theta)$. -/
@@ -898,10 +904,11 @@ theorem isGMLE_bernoulliMixtureKernel_iff {ι : Type*} [Fintype ι] [Nonempty ι
       (0 ≤ q ∧ q ≤ 1) ∧
         mixtureLikelihood bernoulliMixtureKernel y H = q ^ s * (1 - q) ^ (n - s) := by
     intro H q
-    have hq0 : 0 ≤ q := integral_nonneg fun θ ↦ θ.2.1
+    have hq0 : 0 ≤ q := integral_nonneg fun θ ↦ θ.property.1
     have hq1 : q ≤ 1 := by
       have h1 : ∫ _ : unitInterval, (1 : ℝ) ∂(H : Measure unitInterval) = 1 := by simp
-      exact h1 ▸ integral_mono (integrable_coe_unitInterval H) (integrable_const 1) fun θ ↦ θ.2.2
+      exact h1 ▸ integral_mono (integrable_coe_unitInterval H)
+        (integrable_const 1) fun θ ↦ θ.property.2
     refine ⟨⟨hq0, hq1⟩, ?_⟩
     rw [mixtureLikelihood_def, ← hTF_union, Finset.prod_union hTF_disj]
     have hprod_T : ∏ i ∈ T, mixingDensity bernoulliMixtureKernel H (y i) = q ^ s := by

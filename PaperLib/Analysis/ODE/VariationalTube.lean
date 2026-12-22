@@ -62,6 +62,11 @@ dual/adjoint propagator equations, and piecewise absolutely continuous gluing:
   `ODE.hasDerivAt_dual_eval_zero`, `ODE.hasDerivAt_comp_linearPropagator_right`,
   `ODE.absolutelyContinuousOnInterval_and_ae_hasDerivAt_of_piecewise`.
 * `ODE.isTubeSmooth_sq_witness`, `ODE.tubeFlow_sq_local_not_global_witness`.
+
+## References
+
+* William W. Hager, *Extension of Switch Point Algorithm to Boundary-Value Problems*,
+  arXiv:2307.09722 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -611,10 +616,10 @@ theorem eqOn_tubeFlow_of_hasDerivAt {F : ℝ → E → E} {x γ : ℝ → E} {a 
   have hF_lip := lipschitzOn_tubeCutField h hρ'₀ hρ' hβ
   have hφ_cont := continuousOn_tubeFlow h hρ'₀ hρ' hβ ht₀ ξ
   let φ := tubeFlow F x a b ρ' t₀ ξ
-  let S : Set (Icc a b) := {t | γ t.1 = φ t.1}
+  let S : Set (Icc a b) := {t | γ t.val = φ t.val}
   have hS_closed : IsClosed S := isClosed_eq
-    (hγ_cont.comp_continuous continuous_subtype_val Subtype.prop)
-    (hφ_cont.comp_continuous continuous_subtype_val Subtype.prop)
+    (hγ_cont.comp_continuous continuous_subtypeVal Subtype.prop)
+    (hφ_cont.comp_continuous continuous_subtypeVal Subtype.prop)
   have hS_open : IsOpen S := by
     rw [isOpen_iff_mem_nhds]
     rintro ⟨s, hs⟩ hs_eq
@@ -856,7 +861,7 @@ theorem norm_tubeFlow_sub_sub_variationalPropagator_le {F : ℝ → E → E} {x 
       exact (hdiff_exp s hsIcc).trans (mul_le_mul_of_nonneg_left hexp (norm_nonneg _))
     have hsq_le : ‖γ₁ s - γ₀ s‖ ^ 2 ≤ Real.exp (2 * K * (b - a)) * ‖γ₁ t₀ - γ₀ t₀‖ ^ 2 := by
       have hpow := pow_le_pow_left₀ (norm_nonneg _) hs_diff 2
-      rw [mul_pow, ← Real.exp_nat_mul] at hpow
+      rw [mul_pow, ← Real.exp_natCast_mul] at hpow
       refine hpow.trans_eq ?_; rw [Nat.cast_ofNat, mul_comm (‖γ₁ t₀ - γ₀ t₀‖ ^ 2)]; ring_nf
     exact (norm_add_le _ _).trans (add_le_add hlin_le (hrem_le.trans
       ((mul_le_mul_of_nonneg_left hsq_le L.coe_nonneg).trans_eq (by dsimp [ε]; ring))))
@@ -965,7 +970,7 @@ private lemma norm_linearPropagator_extendIcc_le {M : ℝ → E →L[ℝ] E}
     (fun τ _ ↦ by
       rw [add_zero, TauCeti.extendIcc_apply]
       exact (norm_mul_le _ _).trans
-        (mul_le_mul_of_nonneg_right (hK _ (Set.projIcc a b hab τ).2) (norm_nonneg _)))
+        (mul_le_mul_of_nonneg_right (hK _ (Set.projIcc a b hab τ).property) (norm_nonneg _)))
     t ⟨min_le_left _ _, le_max_left _ _⟩
   simpa only [gronwallBound_ε0, one_mul] using hgr
 
@@ -1203,7 +1208,7 @@ theorem tubeFlow_sq_local_not_global_witness :
         0 1 zero_le_one = 0 := by
       ext s
       rw [variationalGenerator_apply,
-        (h0_eq (Set.projIcc (0 : ℝ) 1 zero_le_one s).2).symm, fderiv_sq_eq 0, mul_zero]; simp
+        (h0_eq (Set.projIcc (0 : ℝ) 1 zero_le_one s).property).symm, fderiv_sq_eq 0, mul_zero]; simp
     have hprop_one : variationalPropagator (fun _ y ↦ y ^ 2)
         (tubeFlow (fun _ y ↦ y ^ 2) (fun _ ↦ (0 : ℝ)) 0 1 (1 / 4) 0 (0 : ℝ))
         0 1 zero_le_one t 0 = 1 := by

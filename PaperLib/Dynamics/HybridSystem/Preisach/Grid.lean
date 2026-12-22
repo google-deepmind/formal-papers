@@ -44,6 +44,11 @@ Foundational geometric and discrete threshold spaces for the Preisach hysteresis
 - `Dynamics.GridCell`, `Dynamics.GridCell.upperThreshold`, `Dynamics.GridCell.lowerThreshold`,
   `Dynamics.GridCell.lowerThreshold_le_upperThreshold`, `Dynamics.GridCell.equivSigma`,
   `Dynamics.card_gridCell`, `Dynamics.card_gridCell_le_sq`: lower-triangular grid cells.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

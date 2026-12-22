@@ -42,6 +42,11 @@ toolkit on `Fin d × Fin n` over `RCLike` fields (`ℝ` and `ℂ`):
   `MatrixPolynomial.l2OpNorm_rowBlocks_le`, `MatrixPolynomial.l2OpNorm_colBlocks_le`,
   `MatrixPolynomial.l2OpNorm_comp_le_of_unique_block_per_row_col`,
   `MatrixPolynomial.l2OpNorm_comp_singleRow_le`.
+
+## References
+
+* Javier Pérez, *Scaled Companion Linearizations for Coefficientwise Backward Stability*,
+  arXiv:2610.20285 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,11 +85,11 @@ variable {R : Type*} [CommRing R] {d n : ℕ}
 /-- Evaluate a grade-`d` matrix polynomial `P : Fin (d + 1) → Matrix (Fin n) (Fin n) R` at
 `z : R`, yielding $\sum_{k=0}^d z^k P_k$. -/
 def eval (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) (z : R) : Matrix (Fin n) (Fin n) R :=
-  ∑ k : Fin (d + 1), z ^ k.1 • P k
+  ∑ k : Fin (d + 1), z ^ k.val • P k
 
 /-- Definitional expansion of `MatrixPolynomial.eval`. -/
 theorem eval_def (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) (z : R) :
-    eval P z = ∑ k : Fin (d + 1), z ^ k.1 • P k := rfl
+    eval P z = ∑ k : Fin (d + 1), z ^ k.val • P k := rfl
 
 @[simp] theorem eval_zero (z : R) :
     eval (0 : Fin (d + 1) → Matrix (Fin n) (Fin n) R) z = 0 := by
@@ -105,11 +110,12 @@ theorem eval_def (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) (z : R) :
 polynomial `P`. -/
 noncomputable def toPolyMatrix (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) :
     Matrix (Fin n) (Fin n) R[X] :=
-  ∑ k : Fin (d + 1), (Polynomial.X : R[X]) ^ k.1 • (P k).map Polynomial.C
+  ∑ k : Fin (d + 1), (Polynomial.X : R[X]) ^ k.val • (P k).map Polynomial.C
 
 /-- Definitional expansion of `MatrixPolynomial.toPolyMatrix`. -/
 theorem toPolyMatrix_def (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) :
-    toPolyMatrix P = ∑ k : Fin (d + 1), (Polynomial.X : R[X]) ^ k.1 • (P k).map Polynomial.C := rfl
+    toPolyMatrix P =
+        ∑ k : Fin (d + 1), (Polynomial.X : R[X]) ^ k.val • (P k).map Polynomial.C := rfl
 
 /-- Entrywise polynomial evaluation of `toPolyMatrix P` at `z` recovers `eval P z`. -/
 @[simp] theorem toPolyMatrix_map_eval (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) (z : R) :
@@ -124,15 +130,15 @@ theorem toPolyMatrix_def (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) :
 representing $\delta P(\gamma \lambda)$. -/
 def scale (δ γ : R) (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) :
     Fin (d + 1) → Matrix (Fin n) (Fin n) R :=
-  fun k ↦ (δ * γ ^ k.1) • P k
+  fun k ↦ (δ * γ ^ k.val) • P k
 
 /-- Definitional expansion of `MatrixPolynomial.scale`. -/
 theorem scale_def (δ γ : R) (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) :
-    scale δ γ P = fun k ↦ (δ * γ ^ k.1) • P k := rfl
+    scale δ γ P = fun k ↦ (δ * γ ^ k.val) • P k := rfl
 
 @[simp] theorem scale_apply (δ γ : R) (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R)
     (k : Fin (d + 1)) :
-    scale δ γ P k = (δ * γ ^ k.1) • P k := rfl
+    scale δ γ P k = (δ * γ ^ k.val) • P k := rfl
 
 /-- Evaluation of `scale δ γ P` at `z` equals `δ • eval P (γ * z)`. -/
 @[simp] theorem eval_scale (δ γ : R) (P : Fin (d + 1) → Matrix (Fin n) (Fin n) R) (z : R) :
@@ -175,14 +181,14 @@ theorem eval_rev (P : Fin (d + 1) → Matrix (Fin n) (Fin n) K) {z : K} (hz : z 
     eval (rev P) z = z ^ d • eval P z⁻¹ := by
   ext i j
   simp only [eval, rev, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine (Equiv.sum_comp Fin.revPerm fun k : Fin (d + 1) ↦ z ^ k.1 * P k.rev i j).symm.trans ?_
+  refine (Equiv.sum_comp Fin.revPerm fun k : Fin (d + 1) ↦ z ^ k.val * P k.rev i j).symm.trans ?_
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp only [Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
-  have hk : k.1 ≤ d := Nat.lt_succ_iff.mp k.2
-  have hsub : d + 1 - (k.1 + 1) = d - k.1 := by omega
+  have hk : k.val ≤ d := Nat.lt_succ_iff.mp k.isLt
+  have hsub : d + 1 - (k.val + 1) = d - k.val := by omega
   rw [hsub]
-  have hpow : z ^ (d - k.1) = z ^ d * (z⁻¹) ^ k.1 := by
-    rw [inv_pow, eq_mul_inv_iff_mul_eq₀ (pow_ne_zero k.1 hz), ← pow_add, Nat.sub_add_cancel hk]
+  have hpow : z ^ (d - k.val) = z ^ d * (z⁻¹) ^ k.val := by
+    rw [inv_pow, eq_mul_inv_iff_mul_eq₀ (pow_ne_zero k.val hz), ← pow_add, Nat.sub_add_cancel hk]
   rw [hpow]; ring
 
 end PolyField

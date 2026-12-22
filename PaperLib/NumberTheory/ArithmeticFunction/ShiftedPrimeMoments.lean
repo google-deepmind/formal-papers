@@ -8,6 +8,7 @@ import PaperLib.NumberTheory.Sieve.TypeIIPerron
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Halberstam's Second Moment and Reciprocal-Prime Weighted Moments of $\omega(p - 1)$
@@ -49,6 +50,11 @@ counts in `PaperLib.NumberTheory.ArithmeticFunction.ProgressionPrimeCount`:
   `ArithmeticFunction.exists_sum_primesLE_omega_sub_one_sub_log_log_sq_le`.
 - `ArithmeticFunction.exists_abs_sum_primesLE_omega_sub_one_sub_log_log_div_le`,
   `ArithmeticFunction.exists_sum_primesLE_omega_sub_one_sub_log_log_sq_div_le`.
+
+## References
+
+* Sudhir Pujahari, Punya Plaban Satpathy, *Erdős-Kac type theorem for the number of scattering
+  geodesics on modular surface*, arXiv:2506.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

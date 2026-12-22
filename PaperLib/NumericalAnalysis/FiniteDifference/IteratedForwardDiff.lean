@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -81,6 +82,12 @@ $$
   `FiniteDifference.neg_one_pow_mul_iterForwardDiff_hinge_pos`,
   `FiniteDifference.sum_Icc_powersetCard_mem_ne_finsetForwardDiff_at_boundary`: concrete
   polynomial, exponential, non-smooth hinge, and index-bound sharpness witnesses.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -567,7 +574,7 @@ theorem finsetForwardDiff_eq_iterForwardDiff {m : ℕ} (S : Finset ι) (e : Fin 
   symm
   refine Finset.sum_bij (fun L _ ↦ L.map emb)
     (fun L _ ↦ Finset.mem_powerset.mpr fun x hx ↦ by
-      rcases Finset.mem_map.mp hx with ⟨r, _, rfl⟩; exact (e r).2)
+      rcases Finset.mem_map.mp hx with ⟨r, _, rfl⟩; exact (e r).property)
     (fun _ _ _ _ hmap ↦ Finset.map_inj.mp hmap) ?_
     (fun L _ ↦ by rw [Finset.card_map, Finset.sum_map]; rfl)
   intro J hJ
@@ -955,7 +962,7 @@ theorem finsetForwardDiff_eq_setIntegral_pi_Ioc_equiv {ι : Type*} {m : ℕ} (S 
   have hsum : ∑ r : Fin m, t (e r) = ∑ i ∈ S, t i := by
     rw [← Finset.sum_coe_sort S t]; exact Equiv.sum_comp e fun x : S ↦ t x
   rw [finsetForwardDiff_eq_iterForwardDiff S e t g a]
-  exact iterForwardDiff_eq_setIntegral_pi_Ioc hs (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).2) hg
+  exact iterForwardDiff_eq_setIntegral_pi_Ioc hs (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).property) hg
 
 private lemma exists_fin_equiv_finset {ι : Type*} (S : Finset ι) (t : ι → ℝ) :
     ∃ e : Fin S.card ≃ S, (∑ r : Fin S.card, t (e r)) = ∑ i ∈ S, t i := by
@@ -1121,7 +1128,8 @@ theorem mul_finsetForwardDiff_nonneg {ι : Type*} (S : Finset ι) {t : ι → �
     0 ≤ c * finsetForwardDiff S t g a := by
   obtain ⟨e, hsum⟩ := exists_fin_equiv_finset S t
   rw [finsetForwardDiff_eq_iterForwardDiff S e t g a]
-  exact mul_iterForwardDiff_nonneg hs (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).2) hg (hsum ▸ hsign)
+  exact mul_iterForwardDiff_nonneg hs (hsum ▸ hsub)
+    (fun r ↦ ht (e r) (e r).property) hg (hsum ▸ hsign)
 
 /-- General scalar-weighted strict positivity of `finsetForwardDiff`. -/
 theorem mul_finsetForwardDiff_pos_of_exists {ι : Type*} (S : Finset ι) {t : ι → ℝ} {g : ℝ → ℝ}
@@ -1132,7 +1140,7 @@ theorem mul_finsetForwardDiff_pos_of_exists {ι : Type*} (S : Finset ι) {t : ι
     0 < c * finsetForwardDiff S t g a := by
   obtain ⟨e, hsum⟩ := exists_fin_equiv_finset S t
   rw [finsetForwardDiff_eq_iterForwardDiff S e t g a]
-  exact mul_iterForwardDiff_pos_of_exists hs (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).2) hg
+  exact mul_iterForwardDiff_pos_of_exists hs (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).property) hg
     (hsum ▸ hnonneg) (hsum ▸ hpos)
 
 /-- **Nonnegative alternating sign for `finsetForwardDiff`**. -/
@@ -1288,7 +1296,7 @@ theorem neg_one_pow_mul_finsetForwardDiff_nonneg_of_antitoneOn {ι : Type*} {S :
   obtain ⟨e, hsum⟩ := exists_fin_equiv_finset S t
   rw [finsetForwardDiff_eq_iterForwardDiff S e t g a]
   exact neg_one_pow_mul_iterForwardDiff_nonneg_of_antitoneOn (Finset.card_pos.mpr hS) hs
-    (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).2) hg hanti
+    (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).property) hg hanti
 
 /-- `Finset` counterpart of `neg_one_pow_mul_iterForwardDiff_pos_of_strictAntiOn`. -/
 theorem neg_one_pow_mul_finsetForwardDiff_pos_of_strictAntiOn {ι : Type*} {S : Finset ι}
@@ -1300,7 +1308,7 @@ theorem neg_one_pow_mul_finsetForwardDiff_pos_of_strictAntiOn {ι : Type*} {S : 
   obtain ⟨e, hsum⟩ := exists_fin_equiv_finset S t
   rw [finsetForwardDiff_eq_iterForwardDiff S e t g a]
   exact neg_one_pow_mul_iterForwardDiff_pos_of_strictAntiOn (Finset.card_pos.mpr hS) hs
-    (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).2) hg hanti
+    (hsum ▸ hsub) (fun r ↦ ht (e r) (e r).property) hg hanti
 
 end MonotonePredDerivative
 

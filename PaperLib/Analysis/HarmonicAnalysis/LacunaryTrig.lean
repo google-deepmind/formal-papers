@@ -8,6 +8,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Lacunary Trigonometric Sums: `L¹`–`L²`–`L⁴` and `BMO` Estimates

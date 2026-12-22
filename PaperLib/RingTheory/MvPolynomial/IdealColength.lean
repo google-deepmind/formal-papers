@@ -61,6 +61,8 @@ simplex integration, and Minkowski's inequality in `L^m`.
   Mathematics 185, Springer, 2005, doi:10.1007/b138611.
 - David Eisenbud, *Commutative Algebra*, Graduate Texts in Mathematics 150, Springer, 1995,
   doi:10.1007/978-1-4612-5350-1.
+* Caihua Luo, Xu Song, Yilin Zeng, *Linear bound for commuting matrix algebra II*,
+  arXiv:2611.11550 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -262,8 +264,8 @@ private noncomputable def monomialBasisQuotient {I : Ideal (MvPolynomial σ F)}
       obtain ⟨α, hα⟩ := support_nonempty.2 hne
       have hαU : α ∈ U := by
         rcases Finset.mem_union.1 (support_sub σ _ _ hα) with hpα | hqα
-        · exact (mem_restrictSupport_iff F).1 p.2 hpα
-        · exact (mem_restrictSupport_iff F).1 q.2 hqα
+        · exact (mem_restrictSupport_iff F).1 p.property hpα
+        · exact (mem_restrictSupport_iff F).1 q.property hqα
       exact hαU (mem_monomialUpperSet_iff.2 (hI.mem_iff.1 hsub α hα))
     · intro y
       obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -280,13 +282,10 @@ private noncomputable def monomialBasisQuotient {I : Ideal (MvPolynomial σ F)}
       by_cases hαU : α ∈ U
       · exfalso
         have hrc : r.coeff α = f.coeff α := by
-          simp only [r, coeff_sum, coeff_monomial]
-          by_cases haf : α ∈ f.support
-          · rw [Finset.sum_eq_single α (fun β _ hβα ↦ ite_eq_right hβα)
-              (fun hnot ↦ (hnot (Finset.mem_filter.2 ⟨haf, hαU⟩)).elim), ite_eq_left rfl]
-          · rw [notMem_support_iff.1 haf]
-            exact Finset.sum_eq_zero fun β hβ ↦
-              ite_eq_right fun hβα : β = α ↦ haf (hβα ▸ (Finset.mem_filter.1 hβ).1)
+          simp only [r, coeff_sum, coeff_monomial, Finset.sum_ite_eq, Finset.mem_filter]
+          split_ifs with h
+          · rfl
+          · exact (notMem_support_iff.1 fun haf ↦ h ⟨haf, hαU⟩).symm
         exact mem_support_iff.1 hα (by simp [hrc])
       · exact Set.notMem_compl_iff.1 hαU
   exact (basisRestrictSupport F U).map e
@@ -624,7 +623,7 @@ private lemma radialBound_mul_le {F : Type*} [Field F] {d : ℕ}
   have hmul_mem : Finsupp.equivFunOnFinite.symm (fun i ↦ ⌊(t₁ + t₂) * u i⌋₊) ∈
       monomialUpperSet (H * K) := by
     refine (hH_mon.mem_monomialUpperSet_mul_iff hK_mon).2 ⟨_, h1_mem, _, h2_mem, fun i ↦ ?_⟩
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
     rw [add_mul]
     refine Nat.le_floor ?_
     push_cast

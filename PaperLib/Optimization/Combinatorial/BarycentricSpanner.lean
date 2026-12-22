@@ -49,6 +49,9 @@ two-stage local-search construction of Awerbuch and Kleinberg:
   Computing (STOC), 45–53, 2004.
 * B. Awerbuch and R. D. Kleinberg, *Online linear optimization and adaptive routing*, Journal of
   Computer and System Sciences 74(1), 97–114, 2008.
+* Andreas Kontogiannis, Vasilis Pollatos, Panayotis Mertikopoulos, Ioannis Panageas, *Efficient
+  Swap Regret Minimization in Combinatorial Bandits*, arXiv:2602.02087 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Main declarations
 
@@ -227,11 +230,11 @@ private lemma exists_mem_det_ne_zero_of_span_eq_top {ι : Type*} [Fintype ι] [D
   let bas : Module.Basis s ℝ (ι → ℝ) := Module.Basis.mk hli hrange
   let e : ι ≃ s := (Pi.basisFun ℝ ι).indexEquiv bas
   let b₀ : ι → ι → ℝ := fun j ↦ (e j : ι → ℝ)
-  refine ⟨b₀, fun j ↦ hsA (e j).2, ?_⟩
+  refine ⟨b₀, fun j ↦ hsA (e j).property, ?_⟩
   have hspan₀ : Submodule.span ℝ (Set.range b₀) = ⊤ := by
     have hset : Set.range b₀ = s := by
       ext x
-      exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e y).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp [b₀]⟩⟩
+      exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e y).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp [b₀]⟩⟩
     rw [hset]
     exact hspans
   have hsp₀ : IsApproxBarycentricSpanner 1 (Set.range b₀) b₀ := by
@@ -1098,10 +1101,10 @@ private lemma pow_self_lt_pow_awerbuchKleinbergFuel (d : ℕ) {C : ℝ} (hC : 1 
     have hlt_mul : (d' : ℝ) * Real.log d' < (awerbuchKleinbergFuel d' C : ℝ) * Real.log C :=
       (div_lt_iff₀ hlogC_pos).mp hlt_div
     have hexp_d : Real.exp ((d' : ℝ) * Real.log d') = (d' : ℝ) ^ d' := by
-      rw [Real.exp_nat_mul, Real.exp_log hd_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hd_pos]
     have hexp_C : Real.exp ((awerbuchKleinbergFuel d' C : ℝ) * Real.log C) =
         C ^ awerbuchKleinbergFuel d' C := by
-      rw [Real.exp_nat_mul, Real.exp_log hC_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hC_pos]
     rw [← hexp_d, ← hexp_C]
     exact Real.exp_lt_exp.mpr hlt_mul
 

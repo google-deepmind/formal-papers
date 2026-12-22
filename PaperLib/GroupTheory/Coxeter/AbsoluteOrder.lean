@@ -133,9 +133,9 @@ private lemma monodromyProd_rev_inv {n : ℕ} (t : Fin n → G) :
 private lemma monodromyProd_split_castLE {m n : ℕ} (h : m ≤ n) (t : Fin n → G) :
     monodromyProd t =
       monodromyProd (t ∘ Fin.castLE h) *
-        monodromyProd (fun j : Fin (n - m) ↦ t ⟨m + j.1, by omega⟩) := by
+        monodromyProd (fun j : Fin (n - m) ↦ t ⟨m + j.val, by omega⟩) := by
   have heq : m + (n - m) = n := Nat.add_sub_of_le h
-  have happ : Fin.append (t ∘ Fin.castLE h) (fun j : Fin (n - m) ↦ t ⟨m + j.1, by omega⟩) =
+  have happ : Fin.append (t ∘ Fin.castLE h) (fun j : Fin (n - m) ↦ t ⟨m + j.val, by omega⟩) =
       t ∘ Fin.cast heq := by
     ext k
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
@@ -167,7 +167,7 @@ private lemma exists_hurwitzHom_move_to_zero {n : ℕ} (t : Fin n → G) (i : Fi
       dsimp only [t']
       rw [hurwitzHom_inv_sigma_apply, ← h_s, hurwitzGenInvFun_strand, h_ss]
     have ht'_gt : ∀ j : Fin n, (⟨k + 1, hk⟩ : Fin n) < j → t' j = t j := fun j hj ↦ by
-      have hj' : k + 1 < j.1 := hj
+      have hj' : k + 1 < j.val := hj
       dsimp only [t']
       rw [hurwitzHom_inv_sigma_apply]
       refine hurwitzGenInvFun_of_ne idx t ?_ ?_ <;>
@@ -180,7 +180,7 @@ private lemma exists_hurwitzHom_move_to_zero {n : ℕ} (t : Fin n → G) (i : Fi
 
 /-- Bubble entry `j` (`0 < j`) leftward to position `1` while keeping coordinate `0` fixed. -/
 private lemma exists_hurwitzHom_move_to_one_fix_zero {n : ℕ} (t : Fin n → G)
-    (j : Fin n) (hj : 0 < j.1) :
+    (j : Fin n) (hj : 0 < j.val) :
     ∃ b : BraidGroup n,
       HurwitzAction.hurwitzHom n G b t ⟨0, lt_trans hj j.isLt⟩ = t ⟨0, lt_trans hj j.isLt⟩ ∧
         HurwitzAction.hurwitzHom n G b t ⟨1, lt_of_le_of_lt hj j.isLt⟩ = t j := by
@@ -485,13 +485,13 @@ theorem IsReducedReflectionTuple.prefix {cs : CoxeterSystem M W} {w : W} {n : �
     cs.IsReducedReflectionTuple (monodromyProd (t ∘ Fin.castLE hm)) (t ∘ Fin.castLE hm) ∧
       cs.AbsoluteLE (monodromyProd (t ∘ Fin.castLE hm)) w := by
   set u := monodromyProd (t ∘ Fin.castLE hm)
-  set t₂ : Fin (n - m) → W := fun j ↦ t ⟨m + j.1, by omega⟩
+  set t₂ : Fin (n - m) → W := fun j ↦ t ⟨m + j.val, by omega⟩
   have hinv : u⁻¹ * w = monodromyProd t₂ := by
     rw [← ht.2.1, monodromyProd_split_castLE hm t, inv_mul_cancel_left]
   have htu : cs.IsReflectionTuple m (t ∘ Fin.castLE hm) := fun i ↦ ht.1 (Fin.castLE hm i)
   have hlu : cs.reflectionLength u ≤ m := cs.reflectionLength_le_of_monodromyProd_eq htu rfl
   have hlv : cs.reflectionLength (u⁻¹ * w) ≤ n - m :=
-    cs.reflectionLength_le_of_monodromyProd_eq (fun j ↦ ht.1 ⟨m + j.1, by omega⟩) hinv.symm
+    cs.reflectionLength_le_of_monodromyProd_eq (fun j ↦ ht.1 ⟨m + j.val, by omega⟩) hinv.symm
   have hsum : cs.reflectionLength w ≤ cs.reflectionLength u + cs.reflectionLength (u⁻¹ * w) := by
     simpa [mul_inv_cancel_left] using cs.reflectionLength_mul_le u (u⁻¹ * w)
   have hlen : n = cs.reflectionLength w := ht.2.2
@@ -555,8 +555,8 @@ theorem IsReducedReflectionTuple.injective {cs : CoxeterSystem M W} {w : W} {n :
   by_contra hne
   wlog hlt : i < j generalizing i j
   · exact this hij.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
-  have hi_lt : i.1 < j.1 := hlt
-  have hj_lt : j.1 < n := j.isLt
+  have hi_lt : i.val < j.val := hlt
+  have hj_lt : j.val < n := j.isLt
   obtain ⟨b, hb0, hbgt⟩ := exists_hurwitzHom_move_to_zero t i
   set t₁ := HurwitzAction.hurwitzHom n W b t
   obtain ⟨b', hb'0, hb'1⟩ := exists_hurwitzHom_move_to_one_fix_zero t₁ j (by omega)

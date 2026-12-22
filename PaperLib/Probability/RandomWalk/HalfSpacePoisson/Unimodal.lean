@@ -205,8 +205,8 @@ theorem IsSymmUnimodal.summable_abs_sub {f : ℤ → ℝ} (hf : IsSymmUnimodal f
     rw [show (0 : ℤ) + 1 + k = (k : ℤ) + 1 by ring, show (k : ℤ) + 1 - 1 = (k : ℤ) by ring,
       abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (hf.2.2 (by omega) (by omega)))]
 
-/-- Exact total-variation identity (`\label{prop:hsp-tv-identity}`): for any summable symmetric
-unimodal sequence `f : ℤ → ℝ`, the `ℓ¹` discrete gradient equals `2 * f 0`. -/
+/-- Exact total-variation identity: for any summable symmetric
+unimodal sequence `f: ℤ → ℝ`, the `ℓ¹` discrete gradient equals `2 * f 0`. -/
 theorem IsSymmUnimodal.tsum_abs_sub {f : ℤ → ℝ} (hf : IsSymmUnimodal f) (hsum : Summable f) :
     ∑' x : ℤ, |f x - f (x - 1)| = 2 * f 0 := by
   rw [tsum_int_of_nat_neg_pos (hf.summable_abs_sub hsum)]
@@ -234,7 +234,7 @@ theorem IsSymmUnimodal.tsum_abs_add_one_sub {f : ℤ → ℝ} (hf : IsSymmUnimod
 
 end SymmUnimodal
 
-/-! ### Discrete Convolution on `ℤ` and Wintner's Theorem (`\label{thm:hsp-wintner}`) -/
+/-! ### Discrete Convolution on `ℤ` and Wintner's Theorem -/
 
 section DiscreteConvolution
 
@@ -318,7 +318,7 @@ theorem intConv_neg {f g : ℤ → ℝ} (hf : ∀ x, f (-x) = f x) (hg : ∀ x, 
   simp only [Equiv.neg_apply, hf y]
   rw [show -x - -y = -(x - y) by ring, hg (x - y)]
 
-/-- **Wintner's theorem on `ℤ`** (`\label{thm:hsp-wintner}`): the discrete convolution of two
+/-- **Wintner's theorem on `ℤ`**: the discrete convolution of two
 summable symmetric unimodal sequences on `ℤ` is symmetric unimodal. -/
 theorem IsSymmUnimodal.intConv {f g : ℤ → ℝ} (hf : IsSymmUnimodal f) (hg : IsSymmUnimodal g)
     (hfs : Summable f) (hgs : Summable g) :
@@ -439,7 +439,7 @@ theorem tsum_intConv_mul_cos {f g : ℤ → ℝ} (hf : Summable f) (hg : Summabl
 
 end DiscreteConvolution
 
-/-! ### Two-Sided Geometric Law on `ℤ` (`\label{def:hsp-two-sided-geom}`) -/
+/-! ### Two-Sided Geometric Law on `ℤ` -/
 
 section TwoSidedGeom
 
@@ -584,7 +584,7 @@ theorem twoSidedGeom_recurrence {d : ℕ} (hd : 2 ≤ d) (x : ℤ) :
     ring
 
 /-- Exact cosine Fourier transform of `twoSidedGeom d`
-(`\label{prop:hsp-two-sided-geom-fourier}`). -/
+. -/
 theorem tsum_twoSidedGeom_mul_cos {d : ℕ} (hd : 2 ≤ d) (θ : ℝ) :
     ∑' x : ℤ, twoSidedGeom d x * Real.cos ((x : ℝ) * θ) =
       ((d : ℝ) - 1) / ((d : ℝ) - Real.cos θ) := by
@@ -599,7 +599,7 @@ theorem tsum_twoSidedGeom_mul_cos {d : ℕ} (hd : 2 ≤ d) (θ : ℝ) :
       Complex.norm_exp_ofReal_mul_I, mul_one]; exact hr1
   have hre_pow : ∀ n : ℕ, (z ^ n).re = r ^ n * Real.cos ((n : ℝ) * θ) := fun n ↦ by
     have hpow : z ^ n = ((r ^ n : ℝ) : ℂ) * Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-      rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+      rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
     rw [hpow, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
       Complex.exp_ofReal_mul_I_re]
   have hhas_re : HasSum (fun n : ℕ ↦ r ^ n * Real.cos ((n : ℝ) * θ)) ((1 - z)⁻¹).re :=
@@ -825,7 +825,7 @@ private lemma one_sub_cos_ge_sq {θ : ℝ} (h0 : 0 ≤ θ) (hpi : θ ≤ Real.pi
   have hnn : 0 ≤ θ / Real.pi := div_nonneg h0 Real.pi_pos.le
   nlinarith [sq_nonneg (Real.sin (θ / 2) - θ / Real.pi)]
 
-/-- Peak decay bound (`\label{thm:hsp-two-sided-geom-pow-decay}`): for `d ≥ 2` and `m ≥ 1`,
+/-- Peak decay bound: for `d ≥ 2` and `m ≥ 1`,
 `twoSidedGeomPow d m 0 ≤ twoSidedGeomPeakConst d / √m`. -/
 theorem twoSidedGeomPow_zero_le {d : ℕ} (hd : 2 ≤ d) {m : ℕ} (hm : 1 ≤ m) :
     twoSidedGeomPow d m 0 ≤ twoSidedGeomPeakConst d / Real.sqrt (m : ℝ) := by

@@ -55,6 +55,11 @@ minimal group actions (`MulAction.IsContinuousCocycle`) and single minimal homeo
   `Homeomorph.isMinimalHomeo_circleRot`, `Homeomorph.not_isMinimalHomeo_refl_unitAddCircle`,
   `Homeomorph.exists_nontrivial_minimal_coboundary_unitAddCircle`,
   `Homeomorph.not_bddAbove_birkhoffSum_const_one_circleRot`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *Rigidity for piece-wise smooth circle maps and certain
+  GIETs*, arXiv:2210.14886 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,7 +282,8 @@ theorem exists_minimal_isSkewInvariantCompact [CompactSpace M] [T2Space M]
         have : Nonempty C := ⟨⟨K₀, hK₀⟩⟩
         exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
           ((↑) : C → Set (M × ℝ)) (DirectedOn.directed_val (IsChain.directedOn hchain.symm))
-          (fun i ↦ (hCS i.2).1) (fun i ↦ (hCS i.2).2.1) (fun i ↦ (hCS i.2).2.1.isClosed)
+          (fun i ↦ (hCS i.property).1) (fun i ↦ (hCS i.property).2.1) (fun i ↦
+              (hCS i.property).2.1.isClosed)
       exact ⟨⋂₀ C, ⟨hsInter_ne, hsInter_compact, fun g p hp ↦
         mem_sInter.mpr fun S hS ↦ (hCS hS).2.2 g (mem_sInter.mp hp S hS)⟩,
         fun S hS ↦ sInter_subset_of_mem hS⟩)
@@ -330,25 +336,25 @@ homeomorphism $K \simeq_t M$. -/
 noncomputable def minimalFstHomeomorph [T2Space M] [MulAction.IsMinimal Γ M]
     {K : Set (M × ℝ)} (hK : Minimal (IsSkewInvariantCompact c) K) : K ≃ₜ M := by
   have hfst_univ : Prod.fst '' K = univ := fst_image_eq_univ_of_isSkewInvariantCompact hK.prop
-  have hproj_bij : Bijective (fun p : K ↦ p.1.1) := by
+  have hproj_bij : Bijective (fun p : K ↦ p.val.1) := by
     refine ⟨fun p q hpq ↦ ?_, fun x ↦ ?_⟩
     · dsimp only at hpq
       exact Subtype.ext (Prod.ext hpq
-        (snd_unique_of_minimal_isSkewInvariantCompact hK (hpq ▸ p.2) q.2))
+        (snd_unique_of_minimal_isSkewInvariantCompact hK (hpq ▸ p.property) q.property))
     · obtain ⟨p, hpK, rfl⟩ : ∃ p ∈ K, p.1 = x := by simpa using hfst_univ.ge (mem_univ x)
       exact ⟨⟨p, hpK⟩, rfl⟩
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK.prop.2.1
-  exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective (fun p : K ↦ p.1.1) hproj_bij)
-    (continuous_fst.comp continuous_subtype_val)
+  exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective (fun p : K ↦ p.val.1) hproj_bij)
+    (continuous_fst.comp continuous_subtypeVal)
 
 @[simp, grind =]
 lemma minimalFstHomeomorph_apply [T2Space M] [MulAction.IsMinimal Γ M]
     {K : Set (M × ℝ)} (hK : Minimal (IsSkewInvariantCompact c) K) (p : K) :
-    minimalFstHomeomorph hK p = p.1.1 := rfl
+    minimalFstHomeomorph hK p = p.val.1 := rfl
 
 lemma minimalFstHomeomorph_symm_fst [T2Space M] [MulAction.IsMinimal Γ M]
     {K : Set (M × ℝ)} (hK : Minimal (IsSkewInvariantCompact c) K) (x : M) :
-    ((minimalFstHomeomorph hK).symm x).1.1 = x :=
+    ((minimalFstHomeomorph hK).symm x).val.1 = x :=
   (minimalFstHomeomorph hK).apply_symm_apply x
 
 /-- **Equivariant Gottschalk–Hedlund Theorem** (sufficient direction): for a minimal pointwise
@@ -362,11 +368,11 @@ theorem exists_continuous_eq_sub_of_bddAbove [CompactSpace M] [T2Space M]
     ∃ φ : M → ℝ, Continuous φ ∧ ∀ (g : Γ) (x : M), c g x = φ x - φ (g • x) := by
   obtain ⟨K, hK⟩ := hc.exists_minimal_isSkewInvariantCompact hbdd
   let e : K ≃ₜ M := minimalFstHomeomorph hK
-  let φ : M → ℝ := fun x ↦ (e.symm x).1.2
+  let φ : M → ℝ := fun x ↦ (e.symm x).val.2
   have hmem_K : ∀ x : M, (x, φ x) ∈ K := fun x ↦ by
-    have hx : ((e.symm x).1.1, φ x) ∈ K := (e.symm x).2
+    have hx : ((e.symm x).val.1, φ x) ∈ K := (e.symm x).property
     rwa [minimalFstHomeomorph_symm_fst hK x] at hx
-  refine ⟨φ, continuous_snd.comp (continuous_subtype_val.comp e.symm.continuous), fun g x ↦ ?_⟩
+  refine ⟨φ, continuous_snd.comp (continuous_subtypeVal.comp e.symm.continuous), fun g x ↦ ?_⟩
   have heq : φ x - c g x = φ (g • x) :=
     snd_unique_of_minimal_isSkewInvariantCompact hK (hK.prop.2.2 g (hmem_K x)) (hmem_K (g • x))
   linarith

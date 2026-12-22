@@ -121,13 +121,13 @@ private theorem exists_galois_rat_classField_of_equivariantIdeleClassHom
   have _ : IsScalarTower ℚ K L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have _ : IsScalarTower K L (SeparableClosure ℚ) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let eL : L₀ ≃ₐ[K] L :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+      map_smul' := fun _ _ ↦ rfl }
   have _ : FiniteDimensional K L := LinearEquiv.finiteDimensional eL.toLinearEquiv
   have _ : FiniteDimensional ℚ L := Module.Finite.trans K L
   have _ : IsAbelianGalois K L := IsAbelianGalois.of_algHom eL.symm.toAlgHom
@@ -250,7 +250,7 @@ private theorem cohomology_map_three_eq_zero_of_comp_eq_zero
       (groupCohomology.map (MonoidHom.id G₂) f₂ 2
         (groupCohomology.map eG.toMonoidHom f₁ 2 x)) = 0 := by
   let f₂' : Rep.res (MonoidHom.id G₂) B ⟶ C :=
-    Rep.ofHom ⟨f₂.hom.toLinearMap, fun g ↦ f₂.hom.2 g⟩
+    Rep.ofHom ⟨f₂.hom.toLinearMap, fun g ↦ f₂.hom.isIntertwining' g⟩
   have hf₂_eq : groupCohomology.map (MonoidHom.id G₂) f₂ 2 =
       groupCohomology.map (MonoidHom.id G₂) f₂' 2 :=
     groupCohomology.map_congr rfl rfl 2
@@ -867,7 +867,7 @@ private theorem layerGalEquiv_subgroupGalEquiv_eq_restrictScalars
     apply Subtype.ext
     have hv2 : (v : AbsoluteGaloisGroup ℚ) ∈ new.subgroupGround T.galHom.ker := by
       rw [← NormalLayer.ground_subgroupLayer]
-      exact v.2
+      exact v.property
     have hsub : (new.subgroupGalEquiv T.galHom.ker (QuotientGroup.mk v) : new.Gal) =
         QuotientGroup.mk ⟨(v : AbsoluteGaloisGroup ℚ),
           ((new.mem_subgroupGround T.galHom.ker).mp hv2).1⟩ := by
@@ -888,7 +888,7 @@ private theorem abelianizedTowerExtension_smul_inl
   let _ : MulDistribMulAction old.Gal (Group.Abelianization T.galHom.ker) :=
     T.kerAbelianizationAction
   dsimp only
-  have hind := (TauCeti.GroupExtension.inducesAction_iff (S := T.abelianizedTowerExtension)).mp
+  have hind := (GroupExtension.inducesAction_iff (S := T.abelianizedTowerExtension)).mp
     T.inducesAction_abelianizedTowerExtension q n
   rw [← hind]
   exact T.abelianizedTowerExtension.inl_conjAct_comm
@@ -965,7 +965,7 @@ private theorem exists_semidirectProduct_galEquiv_of_pushforward_eq_zero
     rw [TauCeti.mem_fixingOpenNormalSubgroup_iff L.val] at hg
     rw [TauCeti.mem_fixingOpenNormalSubgroup_iff K.val]
     intro x
-    exact hg ⟨x.1, hKL x.2⟩
+    exact hg ⟨x.val, hKL x.property⟩
   let T : LayerRefinement old new := LayerRefinement.ofOpenNormal hVL_VK
   let _ : MulDistribMulAction old.Gal (Group.Abelianization T.galHom.ker) :=
     T.kerAbelianizationAction
@@ -1006,13 +1006,13 @@ private theorem exists_semidirectProduct_galEquiv_of_pushforward_eq_zero
         T.abelianizedTowerRightHom_mk]
       exact layerGalEquiv_restrictNormal_eq_galHom hVL_VK g)
     W.equiv W.map_smul s₀
-  exact ⟨data.1, data.2.1,
+  exact ⟨data.val, data.property.1,
     semidirect_artin_eval T.galHom eGalL eUpLK (new.subgroupGalEquiv T.galHom.ker)
       (layerGalEquiv_subgroupGalEquiv_eq_restrictScalars T hup_ground hup_top eGalL
         (layerGalEquiv_val_apply_coe L))
       T.abelianizedTowerInl T.abelianizedTowerInl_of W.equiv Φ.toMonoidHom W.map_artin
-      eQuotL heQuotL_mk data.1 (fun m ↦ by
-        simpa only [T.abelianizedTowerExtension_inl] using data.2.2 m)⟩
+      eQuotL heQuotL_mk data.val (fun m ↦ by
+        simpa only [T.abelianizedTowerExtension_inl] using data.property.2 m)⟩
 
 /-- **Shafarevich splitting realization theorem over `ℚ`**: if `K/ℚ` is a finite Galois
 extension inside `SeparableClosure ℚ` and `Φ : EquivariantIdeleClassHom K M` is a surjective

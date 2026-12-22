@@ -36,6 +36,11 @@ expected sums of maxima of affine functions over trimmings-based 1-Wasserstein a
   `ChanceConstrained.trimmingsUnivariateDualObj_def`,
   `ChanceConstrained.exists_isGreatest_integral_sumMaxAffine_and_isLeast_univariateDual`,
   `ChanceConstrained.sSup_integral_sumMaxAffine_eq_sInf_univariateDual`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -370,11 +375,11 @@ theorem exists_isGreatest_integral_sumMaxAffine_and_isLeast_univariateDual
   have hS_closed : IsClosed S_agg := (isClosed_singleton.preimage
     (WithLp.continuous_fst 1 Z ℝ)).inter (isClosed_Icc.preimage (WithLp.continuous_snd 1 Z ℝ))
   let colSample : Fin N ⊕ Fin N ⊕ {i : Fin N // l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u} → Fin N :=
-    fun c ↦ match c with | .inl i => i | .inr (.inl i) => i | .inr (.inr i) => i.1
+    fun c ↦ match c with | .inl i => i | .inr (.inl i) => i | .inr (.inr i) => i.val
   let colPoint : Fin N ⊕ Fin N ⊕ {i : Fin N // l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u} → ℝ :=
-    fun c ↦ match c with | .inl _ => l | .inr (.inl _) => u | .inr (.inr i) => (ξ i.1).snd
+    fun c ↦ match c with | .inl _ => l | .inr (.inl _) => u | .inr (.inr i) => (ξ i.val).snd
   have hcol_mem : ∀ c, colPoint c ∈ Set.Icc l u := fun c ↦ match c with
-    | .inl _ => ⟨le_rfl, hl⟩ | .inr (.inl _) => ⟨hl, le_rfl⟩ | .inr (.inr i) => i.2
+    | .inl _ => ⟨le_rfl, hl⟩ | .inr (.inl _) => ⟨hl, le_rfl⟩ | .inr (.inr i) => i.property
   let A : Matrix (Fin N ⊕ Fin N ⊕ {i : Fin N // l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u})
       (Unit ⊕ Unit ⊕ Unit ⊕ Fin N) ℝ := Matrix.of fun c v ↦ match v with
     | .inl () => dist zStar (ξ (colSample c)).fst + |colPoint c - (ξ (colSample c)).snd|
@@ -431,20 +436,20 @@ theorem exists_isGreatest_integral_sumMaxAffine_and_isLeast_univariateDual
     let p₀ : Fin N ⊕ Fin N ⊕ {i : Fin N // l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u} → ℝ := fun c ↦
       match c with
       | .inl i => if (ξ i).snd < l then w i else 0
-      | .inr (.inl i) => if u < (ξ i).snd then w i else 0 | .inr (.inr i) => w i.1
+      | .inr (.inl i) => if u < (ξ i).snd then w i else 0 | .inr (.inr i) => w i.val
     have hp₀_nonneg : ∀ c, 0 ≤ p₀ c := by rintro (i | i | i) <;> dsimp [p₀] <;>
-      first | (split_ifs <;> [exact hw.nonneg i; exact le_rfl]) | exact hw.nonneg i.1
+      first | (split_ifs <;> [exact hw.nonneg i; exact le_rfl]) | exact hw.nonneg i.val
     have hp₀_fiber : ∀ i : Fin N, (∑ c, if colSample c = i then p₀ c else 0) = w i := fun i ↦ by
       rw [Fintype.sum_sum_type, Fintype.sum_sum_type]; simp only [colSample, p₀]
       have hsub : (∑ x : {k : Fin N // l ≤ (ξ k).snd ∧ (ξ k).snd ≤ u},
-          if x.1 = i then w x.1 else 0) = if l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u then w i else 0 := by
+          if x.val = i then w x.val else 0) = if l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u then w i else 0 := by
         by_cases h : l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u
         · simp only [h]; rw [Finset.sum_eq_single ⟨i, h⟩]
           · simp
           · intro x _ hx; split_ifs with h' <;> [exact absurd (Subtype.ext h') hx; rfl]
           · intro hm; exact (hm (Finset.mem_univ _)).elim
         · simp only [h, ↓reduceIte]; exact Finset.sum_eq_zero fun x _ ↦ by
-            split_ifs with h' <;> [exact absurd (h' ▸ x.2) h; rfl]
+            split_ifs with h' <;> [exact absurd (h' ▸ x.property) h; rfl]
       rw [hsub]; rcases lt_or_ge (ξ i).snd l with h1 | h1
       · simp [h1, show ¬ u < (ξ i).snd by linarith,
           show ¬ (l ≤ (ξ i).snd ∧ (ξ i).snd ≤ u) from fun hc ↦ (not_le_of_gt h1) hc.1]
@@ -464,7 +469,7 @@ theorem exists_isGreatest_integral_sumMaxAffine_and_isLeast_univariateDual
         rintro (i | i | i) <;> dsimp [p₀, colSample, colPoint, clamp]
         · split_ifs with h1 <;> [rw [min_eq_left (h1.le.trans hl), max_eq_left h1.le]; simp]
         · split_ifs with h2 <;> [rw [min_eq_right h2.le, max_eq_right hl]; simp]
-        · rw [min_eq_left i.2.2, max_eq_right i.2.1]]
+        · rw [min_eq_left i.property.2, max_eq_right i.property.1]]
       rw [show (∑ c, p₀ c * (dist zStar (ξ (colSample c)).fst +
             |clamp (ξ (colSample c)).snd - (ξ (colSample c)).snd|)) =
           ∑ i : Fin N, w i * (dist zStar (ξ i).fst + |clamp (ξ i).snd - (ξ i).snd|) from by

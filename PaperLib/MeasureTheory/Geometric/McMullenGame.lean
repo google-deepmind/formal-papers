@@ -66,6 +66,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   2003, `doi:10.1002/0470013850`.
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, Cambridge Univ. Press, 2016,
   `doi:10.1017/9781316460238`.
+* David Lambert, David Simmons, Jiajie Zheng, *McMullen's game for equicontinuously-twisted
+  badly approximable points in continued fractions and beta expansions*, arXiv:2512.04236 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -400,7 +403,7 @@ theorem isAbsWinning_empty_twoPointSet :
     hB1_not_B0 (heq ▸ ClosedBall.center_mem_toSet (hplay.isPosBall_bob 1).radius_nonneg)
   have hdist_twoPoint : ∀ x y : ({(0 : ℝ), 1} : Set ℝ), x ≠ y → dist x y = 1 := by
     intro x y hne
-    rcases x.2 with hx | hx <;> rcases y.2 with hy | hy
+    rcases x.property with hx | hx <;> rcases y.property with hy | hy
     · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
     · change |(x : ℝ) - (y : ℝ)| = 1
       rw [hx, hy]; norm_num
@@ -485,7 +488,7 @@ private lemma waitBall_spec {a b α : ℝ} (hab : a < b) (hα0 : 0 < α) (hα1 :
     let A : ClosedBall (Set.Icc a b) := ⟨c, α * B.radius⟩
     IsLegalMove α B A ∧ ∀ x ∈ A.toSet, a < (x : ℝ) ∧ (x : ℝ) < b := by
   intro lo hi c A
-  have hz_mem := B.center.2
+  have hz_mem := B.center.property
   have hlo_a : a ≤ lo := le_max_left _ _
   have hhi_b : hi ≤ b := min_le_left _ _
   have hlo_z : lo ≤ (B.center : ℝ) := max_le hz_mem.1 (by linarith [hB.radius_pos])
@@ -539,12 +542,12 @@ private lemma stepBall_spec {a b α β : ℝ} (hab : a < b) (hα0 : 0 < α) (hβ
   change ¬ |b - z| ≤ R at hb_not
   have hza : a < z - R := by
     rw [not_le] at ha_not
-    have hz_a : a ≤ z := B.center.2.1
+    have hz_a : a ≤ z := B.center.property.1
     rw [abs_of_nonpos (by linarith)] at ha_not
     linarith
   have hzb : z + R < b := by
     rw [not_le] at hb_not
-    have hz_b : z ≤ b := B.center.2.2
+    have hz_b : z ≤ b := B.center.property.2
     rw [abs_of_nonneg (by linarith)] at hb_not
     linarith
   have hy_mem : y ∈ Set.Icc a b := by
@@ -1076,7 +1079,7 @@ theorem unitIntervalMeasure_def :
 
 private lemma measurableEmbedding_subtype_Icc :
     MeasurableEmbedding (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) :=
-  MeasurableEmbedding.subtype_coe measurableSet_Icc
+  MeasurableEmbedding.subtypeVal measurableSet_Icc
 
 /-- Evaluation of `unitIntervalMeasure` on any subset `s ⊆ [0, 1]` as ambient Lebesgue measure of
 its image in `ℝ`. -/
@@ -1115,8 +1118,8 @@ theorem isAhlforsRegularUpTo_unitIntervalMeasure :
         by linarith [hhi.trans (min_le_right _ _)]⟩
   rw [Set.univ_inter, unitIntervalMeasure_apply,
     himg, Real.volume_Icc]
-  have hx0 : (0 : ℝ) ≤ x := x.2.1
-  have hx1 : (x : ℝ) ≤ 1 := x.2.2
+  have hx0 : (0 : ℝ) ≤ x := x.property.1
+  have hx1 : (x : ℝ) ≤ 1 := x.property.2
   have hlow : r ≤ min 1 ((x : ℝ) + r) - max 0 ((x : ℝ) - r) := by
     by_cases h1 : 1 ≤ (x : ℝ) + r <;> by_cases h2 : (x : ℝ) - r ≤ 0
     · rw [min_eq_left h1, max_eq_left h2]; linarith

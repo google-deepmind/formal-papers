@@ -69,6 +69,12 @@ This module develops four components:
 - `ProbabilityTheory.stadjeGroupProb_four_two_two_one_witness`,
   `ProbabilityTheory.groupCouponCollector_benchmark_witness`:
   concrete rational and entropic benchmark witnesses.
+
+## References
+
+* Debarnab Mitra, Lev Tauz, Lara Dolecek, *Communication-Efficient LDPC Code Design for Data
+  Availability Oracle in Side Blockchains*, arXiv:2105.06004 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -123,7 +129,7 @@ theorem choose_le_exp_mul_binEntropy (N m : ℕ) (hN : 1 ≤ N) (hm : m ≤ N) :
       simp only [Real.negMulLog_def]
       rw [← hNp, ← hN1p]
       ring
-    rw [harg, Real.exp_add, Real.exp_nat_mul, Real.exp_nat_mul,
+    rw [harg, Real.exp_add, Real.exp_natCast_mul, Real.exp_natCast_mul,
       Real.exp_log hp_pos, Real.exp_log h1p_pos]
   rw [mul_assoc, ← hexp, Real.exp_neg, ← div_eq_mul_inv, div_le_one (Real.exp_pos _)] at hterm
   exact hterm
@@ -624,11 +630,11 @@ private lemma prob_subset_card_biUnion_eq {M N T k μ : ℕ}
   let Φ : (Fin T → Finset (Fin M)) × ({i : Fin N // i ∉ U} → Finset (Fin M)) ≃
       (Fin N → Finset (Fin M)) :=
     { toFun := fun (B, R) i ↦ if hi : i ∈ U then B (e.symm ⟨i, hi⟩) else R ⟨i, hi⟩
-      invFun := fun C ↦ (fun t ↦ C (e t).1, fun r ↦ C r.1)
+      invFun := fun C ↦ (fun t ↦ C (e t).val, fun r ↦ C r.val)
       left_inv := fun (B, R) ↦ by
         ext t
-        · simp [(e t).2]
-        · simp [t.2]
+        · simp [(e t).property]
+        · simp [t.property]
       right_inv := fun C ↦ by
         ext i
         by_cases hi : i ∈ U <;> simp [hi] }
@@ -643,18 +649,18 @@ private lemma prob_subset_card_biUnion_eq {M N T k μ : ℕ}
       split_ifs at hx
       exact ⟨e.symm ⟨i, hi⟩, hx⟩
     · rintro ⟨t, hx⟩
-      refine ⟨(e t).1, (e t).2, ?_⟩
-      simpa [Φ, (e t).2] using hx
+      refine ⟨(e t).val, (e t).property, ?_⟩
+      simpa [Φ, (e t).property] using hx
   have hpmf : ∀ B R, μProt (Φ (B, R)) = μSeq B * μRest R := by
     intro B R
     rw [PMF.pi_apply, PMF.pi_apply, PMF.pi_apply,
       ← Fintype.prod_subtype_mul_prod_subtype (fun i : Fin N ↦ i ∈ U)
         (fun i ↦ μNode (Φ (B, R) i))]
     congr 1
-    · convert Fintype.prod_equiv e.symm (fun u : U ↦ μNode (Φ (B, R) u.1))
-        (fun t ↦ μNode (B t)) fun u ↦ by simp [Φ, u.2]
+    · convert Fintype.prod_equiv e.symm (fun u : U ↦ μNode (Φ (B, R) u.val))
+        (fun t ↦ μNode (B t)) fun u ↦ by simp [Φ, u.property]
     · refine Finset.prod_congr rfl fun r _ ↦ ?_
-      simp [Φ, r.2]
+      simp [Φ, r.property]
   rw [measureReal_toMeasure_eq_sum]
   simp_rw [Set.mem_ofPred_eq]
   rw [← Fintype.sum_equiv Φ

@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.Modular
 public import PaperLib.RingTheory.Noncommutative.ZeroDivisorGraph.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -67,6 +68,8 @@ This module extends `PaperLib.RingTheory.Noncommutative.ZeroDivisorGraph.Basic`
 * S. P. Redmond, *Structure in the zero-divisor graph of a non-commutative ring*, Houston J. Math.
   30 (2004), no. 2, 345–355.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics 189, Springer, 1999.
+* Krishnat Masalkar, Anil Khairnar, Anita Lande, Lata Kadam, *On spectrum of the zero-divisor
+  graph of matrix ring*, arXiv:2312.09934 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,21 +249,21 @@ variable (M) in
 /-- Restriction of `PaperLib.Ring.twoSidedUnitSetoid M` to
 `PaperLib.Ring.nonZeroTwoSidedZeroDivisors M`. -/
 def twoSidedZeroDivisorSetoid : Setoid (nonZeroTwoSidedZeroDivisors M) where
-  r x y := twoSidedUnitRel x.1 y.1
+  r x y := twoSidedUnitRel x.val y.val
   iseqv :=
-    { refl := fun x ↦ twoSidedUnitRel_refl x.1
+    { refl := fun x ↦ twoSidedUnitRel_refl x.val
       symm := fun h ↦ twoSidedUnitRel_symm h
       trans := fun h₁ h₂ ↦ twoSidedUnitRel_trans h₁ h₂ }
 
 /-- Equivalence relation characterization for `PaperLib.Ring.twoSidedZeroDivisorSetoid`. -/
 theorem twoSidedZeroDivisorSetoid_r_iff (x y : nonZeroTwoSidedZeroDivisors M) :
-    (twoSidedZeroDivisorSetoid M).r x y ↔ twoSidedUnitRel x.1 y.1 := by
+    (twoSidedZeroDivisorSetoid M).r x y ↔ twoSidedUnitRel x.val y.val := by
   rfl
 
 /-- Quotient equality characterization for `PaperLib.Ring.twoSidedZeroDivisorSetoid`. -/
 theorem quotient_mk_twoSidedZeroDivisorSetoid_eq_iff (x y : nonZeroTwoSidedZeroDivisors M) :
     Quotient.mk (twoSidedZeroDivisorSetoid M) x = Quotient.mk (twoSidedZeroDivisorSetoid M) y ↔
-      twoSidedUnitRel x.1 y.1 :=
+      twoSidedUnitRel x.val y.val :=
   Quotient.eq.trans (twoSidedZeroDivisorSetoid_r_iff x y)
 
 end UnitZeroCompatibility
@@ -310,49 +313,49 @@ theorem isModularPartition_twoSidedZeroDivisorFiber :
     simp only [Set.mem_iUnion, mem_twoSidedZeroDivisorFiber_iff, Set.mem_univ, iff_true]
     exact ⟨Quotient.mk _ x, rfl⟩
   · intro x hx u v hu hv
-    have huv : Ring.twoSidedUnitRel u.1 v.1 :=
+    have huv : Ring.twoSidedUnitRel u.val v.val :=
       (Ring.twoSidedZeroDivisorSetoid_r_iff u v).mp (Quotient.exact (hu.trans hv.symm))
     have hxu : x ≠ u := fun h ↦ hx (h ▸ hu)
     have hxv : x ≠ v := fun h ↦ hx (h ▸ hv)
     simp only [twoSidedZeroDivisorGraph_adj, hxu, ne_eq, not_false_eq_true, true_and, hxv]
     have hleft :=
-      Ring.twoSidedUnitRel_mul_eq_zero_iff (Ring.twoSidedUnitRel_refl x.1) huv
+      Ring.twoSidedUnitRel_mul_eq_zero_iff (Ring.twoSidedUnitRel_refl x.val) huv
     have hright :=
-      Ring.twoSidedUnitRel_mul_eq_zero_iff huv (Ring.twoSidedUnitRel_refl x.1)
+      Ring.twoSidedUnitRel_mul_eq_zero_iff huv (Ring.twoSidedUnitRel_refl x.val)
     exact or_congr hleft hright
 
-/-- On a two-sided unit-equivalence fiber whose representative is square-zero (`x.1 * x.1 = 0`),
+/-- On a two-sided unit-equivalence fiber whose representative is square-zero (`x.val * x.val = 0`),
 the induced subgraph of `PaperLib.SimpleGraph.twoSidedZeroDivisorGraph M` is complete (`⊤`). -/
 theorem twoSidedZeroDivisorFiber_induce_eq_top_of_sq_eq_zero
     {c : Quotient (Ring.twoSidedZeroDivisorSetoid M)}
     {x : Ring.nonZeroTwoSidedZeroDivisors M}
-    (hx : x ∈ twoSidedZeroDivisorFiber M c) (hsq : x.1 * x.1 = 0) :
+    (hx : x ∈ twoSidedZeroDivisorFiber M c) (hsq : x.val * x.val = 0) :
     (twoSidedZeroDivisorGraph M).induce (twoSidedZeroDivisorFiber M c) = ⊤ := by
   ext ⟨u, hu⟩ ⟨v, hv⟩
   simp only [_root_.SimpleGraph.induce_adj, twoSidedZeroDivisorGraph_adj,
     _root_.SimpleGraph.top_adj, ne_eq, Subtype.mk.injEq]
   refine ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, Or.inl ?_⟩⟩
-  have hux : Ring.twoSidedUnitRel u.1 x.1 :=
+  have hux : Ring.twoSidedUnitRel u.val x.val :=
     (Ring.twoSidedZeroDivisorSetoid_r_iff u x).mp (Quotient.exact (hu.trans hx.symm))
-  have hvx : Ring.twoSidedUnitRel v.1 x.1 :=
+  have hvx : Ring.twoSidedUnitRel v.val x.val :=
     (Ring.twoSidedZeroDivisorSetoid_r_iff v x).mp (Quotient.exact (hv.trans hx.symm))
   exact (Ring.twoSidedUnitRel_mul_eq_zero_iff hux hvx).mpr hsq
 
 /-- On a two-sided unit-equivalence fiber whose representative is not square-zero
-(`x.1 * x.1 ≠ 0`), the induced subgraph of `PaperLib.SimpleGraph.twoSidedZeroDivisorGraph M` is
+(`x.val * x.val ≠ 0`), the induced subgraph of `PaperLib.SimpleGraph.twoSidedZeroDivisorGraph M` is
 edgeless (`⊥`). -/
 theorem twoSidedZeroDivisorFiber_induce_eq_bot_of_sq_ne_zero
     {c : Quotient (Ring.twoSidedZeroDivisorSetoid M)}
     {x : Ring.nonZeroTwoSidedZeroDivisors M}
-    (hx : x ∈ twoSidedZeroDivisorFiber M c) (hsq : x.1 * x.1 ≠ 0) :
+    (hx : x ∈ twoSidedZeroDivisorFiber M c) (hsq : x.val * x.val ≠ 0) :
     (twoSidedZeroDivisorGraph M).induce (twoSidedZeroDivisorFiber M c) = ⊥ := by
   ext ⟨u, hu⟩ ⟨v, hv⟩
   simp only [_root_.SimpleGraph.induce_adj, twoSidedZeroDivisorGraph_adj,
     _root_.SimpleGraph.bot_adj, iff_false, not_and, not_or]
   intro _
-  have hux : Ring.twoSidedUnitRel u.1 x.1 :=
+  have hux : Ring.twoSidedUnitRel u.val x.val :=
     (Ring.twoSidedZeroDivisorSetoid_r_iff u x).mp (Quotient.exact (hu.trans hx.symm))
-  have hvx : Ring.twoSidedUnitRel v.1 x.1 :=
+  have hvx : Ring.twoSidedUnitRel v.val x.val :=
     (Ring.twoSidedZeroDivisorSetoid_r_iff v x).mp (Quotient.exact (hv.trans hx.symm))
   exact ⟨mt (Ring.twoSidedUnitRel_mul_eq_zero_iff hux hvx).mp hsq,
     mt (Ring.twoSidedUnitRel_mul_eq_zero_iff hvx hux).mp hsq⟩

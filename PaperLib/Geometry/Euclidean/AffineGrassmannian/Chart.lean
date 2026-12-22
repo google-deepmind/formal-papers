@@ -60,6 +60,8 @@ dimensions on `TauCeti.finiteGrassmannian.WithGap ℝ 1 d` and
   DOI: `10.1090/s0002-9947-1959-0110078-1`.
 * R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008.
   DOI: `10.1007/978-3-540-78859-1`.
+* Jonathan M. Fraser, *On variants of the Furstenberg set problem*, arXiv:2409.03678 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,16 +102,16 @@ theorem coordHeadVec_def (d : ℕ) (hd : 1 ≤ d) :
 
 /-- Index embedding `i ↦ i + 1` from `Fin (d - 1)` into `Fin d` when `1 ≤ d`. -/
 @[expose] def coordTailIdx (d : ℕ) (hd : 1 ≤ d) : Fin (d - 1) ↪ Fin d :=
-  ⟨fun i ↦ ⟨i.1 + 1, by omega⟩, fun i j h ↦
-    Fin.ext (by have hv : i.1 + 1 = j.1 + 1 := congrArg Fin.val h; omega)⟩
+  ⟨fun i ↦ ⟨i.val + 1, by omega⟩, fun i j h ↦
+    Fin.ext (by have hv : i.val + 1 = j.val + 1 := congrArg Fin.val h; omega)⟩
 
 /-- Definitional unfolding of `coordTailIdx`. -/
 theorem coordTailIdx_def (d : ℕ) (hd : 1 ≤ d) :
-    coordTailIdx d hd = ⟨fun i ↦ ⟨i.1 + 1, by omega⟩, fun i j h ↦
-      Fin.ext (by have hv : i.1 + 1 = j.1 + 1 := congrArg Fin.val h; omega)⟩ := rfl
+    coordTailIdx d hd = ⟨fun i ↦ ⟨i.val + 1, by omega⟩, fun i j h ↦
+      Fin.ext (by have hv : i.val + 1 = j.val + 1 := congrArg Fin.val h; omega)⟩ := rfl
 
 private lemma sum_fin_eq_zero_add_tail {d : ℕ} (hd : 1 ≤ d) (f : Fin d → ℝ) :
-    ∑ j : Fin d, f j = f ⟨0, hd⟩ + ∑ i : Fin (d - 1), f ⟨i.1 + 1, by omega⟩ := by
+    ∑ j : Fin d, f j = f ⟨0, hd⟩ + ∑ i : Fin (d - 1), f ⟨i.val + 1, by omega⟩ := by
   rw [← (finCongr (Nat.sub_add_cancel hd)).sum_comp, Fin.sum_univ_succ]; rfl
 
 /-- Isometric embedding of `EuclideanSpace ℝ (Fin (d - 1))` onto trailing `d - 1` coords. -/
@@ -130,7 +132,7 @@ theorem coordTailEmb_def (d : ℕ) (hd : 1 ≤ d) :
 /-- Evaluating `coordTailEmb d hd v` at shifted index `i + 1` recovers `v i`. -/
 @[simp] theorem coordTailEmb_apply_succ (d : ℕ) (hd : 1 ≤ d)
     (v : EuclideanSpace ℝ (Fin (d - 1))) (i : Fin (d - 1)) :
-    coordTailEmb d hd v ⟨i.1 + 1, by omega⟩ = v i :=
+    coordTailEmb d hd v ⟨i.val + 1, by omega⟩ = v i :=
   LinearIsometry.piLpExtendByZero_apply_apply (coordTailIdx d hd) v i
 
 /-- `coordHeadVec d hd` is orthogonal to the range of `coordTailEmb d hd`. -/
@@ -147,7 +149,7 @@ theorem inner_coordTailEmb (d : ℕ) (hd : 1 ≤ d) (v₁ v₂ : EuclideanSpace 
 @[expose] def coordTailProj (d : ℕ) (hd : 1 ≤ d) :
     EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin (d - 1)) :=
   LinearMap.mkContinuous
-    { toFun := fun x ↦ WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.1 + 1, by omega⟩
+    { toFun := fun x ↦ WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.val + 1, by omega⟩
       map_add' := fun _ _ ↦ by ext _; rfl
       map_smul' := fun _ _ ↦ by ext _; rfl }
     1 fun x ↦ by
@@ -159,7 +161,7 @@ theorem inner_coordTailEmb (d : ℕ) (hd : 1 ≤ d) (v₁ v₂ : EuclideanSpace 
 theorem coordTailProj_def (d : ℕ) (hd : 1 ≤ d) :
     coordTailProj d hd =
       LinearMap.mkContinuous
-        { toFun := fun x ↦ WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.1 + 1, by omega⟩
+        { toFun := fun x ↦ WithLp.toLp 2 fun i : Fin (d - 1) ↦ x ⟨i.val + 1, by omega⟩
           map_add' := fun _ _ ↦ by ext _; rfl
           map_smul' := fun _ _ ↦ by ext _; rfl }
         1 fun x ↦ by
@@ -169,7 +171,7 @@ theorem coordTailProj_def (d : ℕ) (hd : 1 ≤ d) :
 
 /-- Evaluation of `coordTailProj d hd` at coordinate `i`. -/
 @[simp] theorem coordTailProj_apply (d : ℕ) (hd : 1 ≤ d) (x : EuclideanSpace ℝ (Fin d))
-    (i : Fin (d - 1)) : coordTailProj d hd x i = x ⟨i.1 + 1, by omega⟩ := rfl
+    (i : Fin (d - 1)) : coordTailProj d hd x i = x ⟨i.val + 1, by omega⟩ := rfl
 
 /-- `coordTailProj d hd` is a left inverse to `coordTailEmb d hd`. -/
 @[simp] theorem coordTailProj_coordTailEmb (d : ℕ) (hd : 1 ≤ d)
@@ -179,17 +181,17 @@ theorem coordTailProj_def (d : ℕ) (hd : 1 ≤ d) :
 /-- `coordTailProj d hd` annihilates `coordHeadVec d hd`. -/
 @[simp] theorem coordTailProj_coordHeadVec (d : ℕ) (hd : 1 ≤ d) :
     coordTailProj d hd (coordHeadVec d hd) = 0 := by
-  ext i; have hne : (⟨i.1 + 1, by omega⟩ : Fin d) ≠ ⟨0, hd⟩ := by simp [Fin.ext_iff]
+  ext i; have hne : (⟨i.val + 1, by omega⟩ : Fin d) ≠ ⟨0, hd⟩ := by simp [Fin.ext_iff]
   simp [coordHeadVec, hne]
 
 /-- Orthogonal coordinate decomposition `x = x₀ e₀ + ι (coordTailProj x)` in `ℝ^d`. -/
 theorem eq_coordHeadVec_add_coordTailEmb (d : ℕ) (hd : 1 ≤ d) (x : EuclideanSpace ℝ (Fin d)) :
     x = x ⟨0, hd⟩ • coordHeadVec d hd + coordTailEmb d hd (coordTailProj d hd x) := by
-  ext j; rcases Nat.eq_zero_or_pos j.1 with hj | hj
+  ext j; rcases Nat.eq_zero_or_pos j.val with hj | hj
   · have h0 : j = ⟨0, hd⟩ := Fin.ext hj; subst h0; simp [coordHeadVec]
-  · let i : Fin (d - 1) := ⟨j.1 - 1, by omega⟩
-    have hij : j = ⟨i.1 + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
-    have hne : (⟨i.1 + 1, by omega⟩ : Fin d) ≠ ⟨0, hd⟩ := by simp [Fin.ext_iff]
+  · let i : Fin (d - 1) := ⟨j.val - 1, by omega⟩
+    have hij : j = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
+    have hne : (⟨i.val + 1, by omega⟩ : Fin d) ≠ ⟨0, hd⟩ := by simp [Fin.ext_iff]
     rw [hij]; simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, coordHeadVec,
       PiLp.single_apply, hne, ↓reduceIte, mul_zero, zero_add, coordTailEmb_apply_succ,
       coordTailProj_apply]
@@ -824,11 +826,12 @@ theorem exists_isSeparated_closedBall_euclideanSpace (m : ℕ) (x₀ : Euclidean
     let s : ℝ := R / Real.sqrt m; let n : ℕ := ⌊R / (r * Real.sqrt m)⌋₊
     let c : ℕ → ℝ := fun k ↦ -s + 2 * r * (k : ℝ)
     let g : (Fin m → Fin (n + 1)) → EuclideanSpace ℝ (Fin m) :=
-      fun f ↦ x₀ + WithLp.toLp 2 fun i ↦ c (f i).1
+      fun f ↦ x₀ + WithLp.toLp 2 fun i ↦ c (f i).val
     have hg_inj : Function.Injective g := fun f₁ f₂ hEq ↦ funext fun i ↦ by
-      have hi : c (f₁ i).1 = c (f₂ i).1 := by
+      have hi : c (f₁ i).val = c (f₂ i).val := by
         simpa [g] using congrArg (fun x : EuclideanSpace ℝ (Fin m) ↦ x i - x₀ i) hEq
-      have hmul : 2 * r * ((f₁ i).1 : ℝ) = 2 * r * ((f₂ i).1 : ℝ) := by dsimp [c] at hi; linarith
+      have hmul : 2 * r * ((f₁ i).val : ℝ) = 2 * r * ((f₂ i).val : ℝ) := by
+          dsimp [c] at hi; linarith
       exact Fin.ext (by exact_mod_cast mul_left_cancel₀ (mul_ne_zero two_ne_zero hr.ne') hmul)
     let S : Finset (EuclideanSpace ℝ (Fin m)) := Finset.univ.image g
     -- Step 2: Verify `S ⊆ closedBall x₀ R` and `r`-separation of distinct grid points.
@@ -841,25 +844,25 @@ theorem exists_isSeparated_closedBall_euclideanSpace (m : ℕ) (x₀ : Euclidean
         have h2rk : 2 * r * (k : ℝ) ≤ 2 * s := (mul_le_mul_of_nonneg_left hk_le
           (by positivity)).trans_eq (by dsimp [s]; field_simp [hr.ne', hsm_pos.ne'])
         rw [abs_le]; dsimp [c]; constructor <;> linarith [show (0 : ℝ) ≤ 2 * r * k by positivity]
-      have hsq : ‖WithLp.toLp 2 (fun i : Fin m ↦ c (f i).1)‖ ^ 2 ≤ R ^ 2 := by
+      have hsq : ‖WithLp.toLp 2 (fun i : Fin m ↦ c (f i).val)‖ ^ 2 ≤ R ^ 2 := by
         rw [EuclideanSpace.real_norm_sq_eq]
         exact (Finset.sum_le_sum fun i _ ↦ (sq_abs _).symm.trans_le
-          (pow_le_pow_left₀ (abs_nonneg _) (hc_bd _ (Nat.le_of_lt_succ (f i).2)) 2)).trans_eq
+          (pow_le_pow_left₀ (abs_nonneg _) (hc_bd _ (Nat.le_of_lt_succ (f i).isLt)) 2)).trans_eq
           (by simp [s, div_pow, Real.sq_sqrt (Nat.cast_nonneg m)]; field_simp)
       exact (sq_le_sq₀ (norm_nonneg _) hR0).mp hsq
     have hS_sep : Metric.IsSeparated (Real.toNNReal r) (S : Set (EuclideanSpace ℝ (Fin m))) := by
       intro x₁ hx₁ x₂ hx₂ hne; rw [Finset.mem_coe, Finset.mem_image] at hx₁ hx₂
       rcases hx₁ with ⟨f₁, _, rfl⟩; rcases hx₂ with ⟨f₂, _, rfl⟩
       obtain ⟨i, hi⟩ := Function.ne_iff.mp (fun h ↦ hne (congrArg g h))
-      have hdiff : (1 : ℝ) ≤ |((f₁ i).1 : ℝ) - ((f₂ i).1 : ℝ)| := by
+      have hdiff : (1 : ℝ) ≤ |((f₁ i).val : ℝ) - ((f₂ i).val : ℝ)| := by
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hi) with hlt | hgt
-        · have h1 : ((f₁ i).1 : ℝ) + 1 ≤ ((f₂ i).1 : ℝ) := by exact_mod_cast hlt
+        · have h1 : ((f₁ i).val : ℝ) + 1 ≤ ((f₂ i).val : ℝ) := by exact_mod_cast hlt
           rw [abs_sub_comm, abs_of_nonneg (by linarith)]; linarith
-        · have h1 : ((f₂ i).1 : ℝ) + 1 ≤ ((f₁ i).1 : ℝ) := by exact_mod_cast hgt
+        · have h1 : ((f₂ i).val : ℝ) + 1 ≤ ((f₁ i).val : ℝ) := by exact_mod_cast hgt
           rw [abs_of_nonneg (by linarith)]; linarith
       have h2r_le : 2 * r ≤ dist (g f₁) (g f₂) := by
-        have hc_diff : 2 * r ≤ |c (f₁ i).1 - c (f₂ i).1| := by
-          rw [show c (f₁ i).1 - c (f₂ i).1 = 2 * r * (((f₁ i).1 : ℝ) - ((f₂ i).1 : ℝ)) by
+        have hc_diff : 2 * r ≤ |c (f₁ i).val - c (f₂ i).val| := by
+          rw [show c (f₁ i).val - c (f₂ i).val = 2 * r * (((f₁ i).val : ℝ) - ((f₂ i).val : ℝ)) by
             dsimp [c]; ring, abs_mul, abs_of_pos (by positivity : 0 < 2 * r)]
           exact le_mul_of_one_le_right (by positivity) hdiff
         have hcoord : (2 * r) ^ 2 ≤ dist (g f₁) (g f₂) ^ 2 := by

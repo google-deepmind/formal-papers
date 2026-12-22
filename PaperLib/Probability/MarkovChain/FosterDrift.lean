@@ -35,10 +35,9 @@ theorem (1953) in `ℝ≥0∞` and `ℝ` forms, invariant expectation identity a
   `existsUnique_invariant_probabilityMeasure_of_foster`, `isPositiveRecurrent_of_foster_real`,
   `existsUnique_invariant_probabilityMeasure_of_foster_real`,
   `isPositiveRecurrent_of_foster_bddBelow`.
-* Invariant expectation & obstruction: `integral_integral_eq_of_invariant`,
-  `integral_sub_eq_zero_of_invariant`, `integral_sub_eq_zero_of_invariant_of_bdd`,
-  `tsum_sub_eq_zero_of_invariant`, `ae_integral_eq_of_le_of_invariant`,
-  `not_invariant_of_pos_drift`.
+* Invariant expectation & obstruction: `integral_sub_eq_zero_of_invariant`,
+  `integral_sub_eq_zero_of_invariant_of_bdd`, `tsum_sub_eq_zero_of_invariant`,
+  `ae_integral_eq_of_le_of_invariant`, `not_invariant_of_pos_drift`.
 * Witnesses: `reflectedNatWalk`, `isPositiveRecurrent_reflectedNatWalk_of_foster`,
   `exists_infinite_isPositiveRecurrent_of_foster`,
   `exists_zero_drift_recurrent_not_isPositiveRecurrent_integerWalk`.
@@ -174,11 +173,11 @@ variable {S : Type*} [MeasurableSpace S] (κ : Kernel S S) [IsMarkovKernel κ]
 
 /-- The **mean first positive set return time** `𝔼_x[T_A^+]` of `κ` to `A` in `ℝ≥0∞`. -/
 noncomputable def meanSetReturnTime (A : Set S) (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 1 ω) ∂markovChainLaw (Measure.dirac x) κ
+  ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 1) ∂markovChainLaw (Measure.dirac x) κ
 
 /-- Definitional expansion of `ProbabilityTheory.Kernel.meanSetReturnTime`. -/
 theorem meanSetReturnTime_def (A : Set S) (x : S) :
-    κ.meanSetReturnTime A x = ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 1 ω)
+    κ.meanSetReturnTime A x = ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 1)
       ∂markovChainLaw (Measure.dirac x) κ := rfl
 
 /-- For a singleton `{x}`, `meanSetReturnTime` coincides with `meanReturnTime`. -/
@@ -190,15 +189,15 @@ theorem meanSetReturnTime_singleton (x : S) : κ.meanSetReturnTime {x} x = κ.me
 theorem one_le_meanSetReturnTime (A : Set S) (x : S) : 1 ≤ κ.meanSetReturnTime A x := by
   rw [meanSetReturnTime_def]
   exact (show (1 : ℝ≥0∞) = ∫⁻ _ω, 1 ∂markovChainLaw (Measure.dirac x) κ by simp).trans_le <|
-    lintegral_mono fun ω ↦
-      ENat.toENNReal_one.symm.trans_le (ENat.toENNReal_mono (le_hittingAfter ω))
+    lintegral_mono fun ω ↦ ENat.toENNReal_one.symm.trans_le
+      (ENat.toENNReal_mono (Function.start_le_hittingAfter ω A 1))
 
 private lemma measurable_hittingAfter_coord {A : Set S} (hA : MeasurableSet A) (m : ℕ) :
-    Measurable (hittingAfter (fun k (ω : ℕ → S) ↦ ω k) A m) :=
+    Measurable (fun ω : ℕ → S ↦ Function.hittingAfter ω A m) :=
   (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hA).measurable'
 
 private lemma measurable_toENNReal_hittingAfter_aux {A : Set S} (hA : MeasurableSet A) (m : ℕ) :
-    Measurable fun ω : ℕ → S ↦ ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A m ω) :=
+    Measurable fun ω : ℕ → S ↦ ENat.toENNReal (Function.hittingAfter ω A m) :=
   (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
     (measurable_hittingAfter_coord hA m)
 
@@ -207,8 +206,8 @@ private lemma measurable_toENNReal_hittingAfter_aux {A : Set S} (hA : Measurable
 theorem meanSetReturnTime_eq_one_add_lintegral {A : Set S} (hA : MeasurableSet A) (x : S) :
     κ.meanSetReturnTime A x = 1 + ∫⁻ y, κ.meanSetHittingTime A y ∂(κ x) := by
   rw [meanSetReturnTime_def]
-  have hshift : ∀ ω : ℕ → S, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 1 ω) =
-      1 + ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ((shift S)^[1] ω)) := fun ω ↦ by
+  have hshift : ∀ ω : ℕ → S, ENat.toENNReal (Function.hittingAfter ω A 1) =
+      1 + ENat.toENNReal (Function.hittingAfter ((shift S)^[1] ω) A 0) := fun ω ↦ by
     rw [Function.iterate_one, hittingAfter_one_eq_one_add_shift]
     exact (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
   simp_rw [hshift]
@@ -221,7 +220,7 @@ theorem meanSetReturnTime_eq_one_add_lintegral {A : Set S} (hA : MeasurableSet A
 /-- Finite `meanSetReturnTime` implies almost-sure finiteness of the first positive return time. -/
 theorem ae_hittingAfter_one_ne_top_of_meanSetReturnTime_ne_top {A : Set S} (hA : MeasurableSet A)
     {x : S} (hfin : κ.meanSetReturnTime A x ≠ ∞) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤ := by
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω A 1 ≠ ⊤ := by
   filter_upwards [ae_lt_top (measurable_toENNReal_hittingAfter_aux hA 1) hfin] with ω hω htop
   rw [htop] at hω; exact lt_irrefl ∞ hω
 
@@ -286,20 +285,20 @@ private lemma sum_restrict_map_apply {μ : Measure (ℕ → S)} {E : ℕ → Set
 `ω (T_A^+)` on `{T_A^+ < ∞}` under `markovChainLaw (Measure.dirac x) κ`. -/
 noncomputable def firstReturnMeasure (A : Set S) (x : S) : Measure S :=
   Measure.sum fun n : ℕ ↦ ((markovChainLaw (Measure.dirac x) κ).restrict
-    {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω = ((n + 1 : ℕ) : WithTop ℕ)}).map (fun ω ↦ ω (n + 1))
+    {ω | Function.hittingAfter ω A 1 = ((n + 1 : ℕ) : WithTop ℕ)}).map (fun ω ↦ ω (n + 1))
 
 /-- Definitional expansion of `ProbabilityTheory.Kernel.firstReturnMeasure`. -/
 theorem firstReturnMeasure_def (A : Set S) (x : S) :
     κ.firstReturnMeasure A x = Measure.sum fun n : ℕ ↦
       ((markovChainLaw (Measure.dirac x) κ).restrict
-        {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω = ((n + 1 : ℕ) : WithTop ℕ)}).map
+        {ω | Function.hittingAfter ω A 1 = ((n + 1 : ℕ) : WithTop ℕ)}).map
         (fun ω ↦ ω (n + 1)) := rfl
 
 /-- Evaluates `firstReturnMeasure` on a measurable set by decomposing over return time `n + 1`. -/
 @[simp, grind =]
 theorem firstReturnMeasure_apply (A : Set S) (x : S) {C : Set S} (hC : MeasurableSet C) :
     κ.firstReturnMeasure A x C = ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω = ((n + 1 : ℕ) : WithTop ℕ) ∧ ω (n + 1) ∈ C} :=
+      {ω | Function.hittingAfter ω A 1 = ((n + 1 : ℕ) : WithTop ℕ) ∧ ω (n + 1) ∈ C} :=
   sum_restrict_map_apply (· + 1) hC
 
 /-- `firstReturnMeasure A x` is supported on `A` (assigns measure `0` to `Aᶜ`). -/
@@ -308,27 +307,27 @@ theorem firstReturnMeasure_compl {A : Set S} (hA : MeasurableSet A) (x : S) :
     κ.firstReturnMeasure A x Aᶜ = 0 := by
   rw [firstReturnMeasure_apply κ A x hA.compl]
   refine tsum_eq_zero_iff.mpr fun n ↦ ?_
-  have hempty : {ω : ℕ → S | hittingAfter (fun k ω ↦ ω k) A 1 ω = ((n + 1 : ℕ) : WithTop ℕ) ∧
+  have hempty : {ω : ℕ → S | Function.hittingAfter ω A 1 = ((n + 1 : ℕ) : WithTop ℕ) ∧
       ω (n + 1) ∈ Aᶜ} = ∅ := Set.eq_empty_of_forall_notMem fun ω ⟨hEq, hmem'⟩ ↦ hmem' <| by
-    have hmem := hittingAfter_mem_set_of_ne_top (by rw [hEq]; exact WithTop.coe_ne_top)
-    rwa [show (hittingAfter (fun k ω ↦ ω k) A 1 ω).untopA = n + 1 by rw [hEq]; rfl] at hmem
+    have hmem := Function.hittingAfter_mem_of_ne_top (by rw [hEq]; exact WithTop.coe_ne_top)
+    rwa [show (Function.hittingAfter ω A 1).untopA = n + 1 by rw [hEq]; rfl] at hmem
   rw [hempty, measure_empty]
 
 /-- Total mass of `firstReturnMeasure`: equals `ℙ_x(T_A^+ < ∞)`. -/
 theorem firstReturnMeasure_univ {A : Set S} (hA : MeasurableSet A) (x : S) :
     κ.firstReturnMeasure A x Set.univ =
-      markovChainLaw (Measure.dirac x) κ {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤} := by
+      markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 1 ≠ ⊤} := by
   rw [firstReturnMeasure_apply κ A x MeasurableSet.univ]
   set E : ℕ → Set (ℕ → S) := fun n ↦
-    {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω = ((n + 1 : ℕ) : WithTop ℕ)}
+    {ω | Function.hittingAfter ω A 1 = ((n + 1 : ℕ) : WithTop ℕ)}
   have hdisj : Pairwise (Disjoint on E) := fun _ _ hij ↦ Set.disjoint_left.mpr fun _ hi hj ↦
     hij (Nat.succ_injective (WithTop.coe_injective (hi.symm.trans hj)))
-  have hunion : (⋃ n : ℕ, E n) = {ω | hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤} :=
+  have hunion : (⋃ n : ℕ, E n) = {ω | Function.hittingAfter ω A 1 ≠ ⊤} :=
     Set.ext fun ω ↦ by
       simp only [E, Set.mem_iUnion, Set.mem_ofPred_eq]
       refine ⟨fun ⟨_, hn⟩ ↦ hn.symm ▸ WithTop.coe_ne_top, fun hne ↦ ?_⟩
       obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hne
-      have : 1 ≤ m := WithTop.coe_le_coe.mp (hm ▸ le_hittingAfter ω)
+      have : 1 ≤ m := WithTop.coe_le_coe.mp (hm ▸ Function.start_le_hittingAfter ω A 1)
       obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
       exact ⟨n, hm.symm⟩
   rw [← hunion, measure_iUnion hdisj fun _ ↦
@@ -337,7 +336,7 @@ theorem firstReturnMeasure_univ {A : Set S} (hA : MeasurableSet A) (x : S) :
 
 /-- `firstReturnMeasure` gives mass `1` to `A` whenever `T_A^+ < ∞` almost surely. -/
 theorem firstReturnMeasure_self_eq_one {A : Set S} (hA : MeasurableSet A) {x : S}
-    (hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤) :
+    (hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω A 1 ≠ ⊤) :
     κ.firstReturnMeasure A x A = 1 := by
   have hcompl := measure_add_measure_compl (μ := κ.firstReturnMeasure A x) hA
   rw [firstReturnMeasure_compl κ hA x, add_zero, firstReturnMeasure_univ κ hA x] at hcompl
@@ -348,38 +347,38 @@ theorem firstReturnMeasure_self_eq_one {A : Set S} (hA : MeasurableSet A) {x : S
 count strictly before the first positive return `T_A^+` to `A`. -/
 noncomputable def excursionSetMeasure (A : Set S) (x : S) : Measure S :=
   Measure.sum fun n : ℕ ↦ ((markovChainLaw (Measure.dirac x) κ).restrict
-    {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω}).map (fun ω ↦ ω n)
+    {ω | (n : WithTop ℕ) < Function.hittingAfter ω A 1}).map (fun ω ↦ ω n)
 
 /-- Definitional expansion of `ProbabilityTheory.Kernel.excursionSetMeasure`. -/
 theorem excursionSetMeasure_def (A : Set S) (x : S) :
     κ.excursionSetMeasure A x = Measure.sum fun n : ℕ ↦
       ((markovChainLaw (Measure.dirac x) κ).restrict
-        {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω}).map (fun ω ↦ ω n) := rfl
+        {ω | (n : WithTop ℕ) < Function.hittingAfter ω A 1}).map (fun ω ↦ ω n) := rfl
 
 /-- Evaluates `excursionSetMeasure` on a measurable set as a series over step indices `n`. -/
 @[simp, grind =]
 theorem excursionSetMeasure_apply (A : Set S) (x : S) {C : Set S} (hC : MeasurableSet C) :
     κ.excursionSetMeasure A x C = ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
-      {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧ ω n ∈ C} :=
+      {ω | (n : WithTop ℕ) < Function.hittingAfter ω A 1 ∧ ω n ∈ C} :=
   sum_restrict_map_apply id hC
 
 private lemma measurableSet_lt_returnSet_piLE {A : Set S} (hA : MeasurableSet A) (n : ℕ) :
     MeasurableSet[Filtration.piLE n]
-      {ω : ℕ → S | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω} :=
+      {ω : ℕ → S | (n : WithTop ℕ) < Function.hittingAfter ω A 1} :=
   (Filtration.adapted_piLE.isStoppingTime_hittingAfter hA).measurableSet_gt n
 
 private lemma measurableSet_lt_returnSet {A : Set S} (hA : MeasurableSet A) (n : ℕ) :
-    MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω} :=
+    MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) < Function.hittingAfter ω A 1} :=
   Filtration.le _ n _ (measurableSet_lt_returnSet_piLE hA n)
 
 /-- **Lebesgue integral against the set excursion occupation measure.** -/
 theorem lintegral_excursionSetMeasure {A : Set S} (hA : MeasurableSet A) (x : S)
     {f : S → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ y, f y ∂κ.excursionSetMeasure A x = ∫⁻ ω, ∑' n : ℕ,
-      {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω}.indicator (fun ω ↦ f (ω n)) ω
+      {ω | (n : WithTop ℕ) < Function.hittingAfter ω A 1}.indicator (fun ω ↦ f (ω n)) ω
       ∂markovChainLaw (Measure.dirac x) κ := by
   have hm (n : ℕ) : Measurable fun ω : ℕ → S ↦
-      {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω}.indicator (fun ω ↦ f (ω n)) ω :=
+      {ω | (n : WithTop ℕ) < Function.hittingAfter ω A 1}.indicator (fun ω ↦ f (ω n)) ω :=
     (hf.comp (measurable_pi_apply n)).indicator (measurableSet_lt_returnSet hA n)
   rw [excursionSetMeasure_def, lintegral_sum_measure, lintegral_tsum fun n ↦ (hm n).aemeasurable]
   exact tsum_congr fun n ↦ by
@@ -391,17 +390,17 @@ theorem lintegral_excursionSetMeasure {A : Set S} (hA : MeasurableSet A) (x : S)
 theorem excursionSetMeasure_apply_self {A : Set S} (hA : MeasurableSet A) {a : S} (ha : a ∈ A) :
     κ.excursionSetMeasure A a A = 1 := by
   rw [excursionSetMeasure_apply κ A a hA, tsum_eq_single 0]
-  · have hset : {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧
+  · have hset : {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter ω A 1 ∧
         ω 0 ∈ A} = (fun ω : ℕ → S ↦ ω 0) ⁻¹' A := Set.ext fun ω ↦ by
-      simpa using fun _ ↦
-        lt_of_lt_of_le (WithTop.coe_lt_coe.mpr Nat.zero_lt_one) (le_hittingAfter ω)
+      simpa using fun _ ↦ lt_of_lt_of_le (WithTop.coe_lt_coe.mpr Nat.zero_lt_one)
+        (Function.start_le_hittingAfter ω A 1)
     rw [hset, ← Measure.map_apply (measurable_pi_apply 0) hA, markovChainLaw_map_eval_zero,
       Measure.dirac_apply' _ hA, Set.indicator_of_mem ha, Pi.one_apply]
   · intro n hn
     have h0 : {ω : ℕ → S |
-        (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧ ω n ∈ A} = ∅ :=
+        (n : WithTop ℕ) < Function.hittingAfter ω A 1 ∧ ω n ∈ A} = ∅ :=
       Set.eq_empty_of_forall_notMem fun ω ⟨hlt, hm⟩ ↦
-        notMem_of_lt_hittingAfter hlt (Nat.one_le_iff_ne_zero.mpr hn) hm
+        Function.notMem_of_lt_hittingAfter (Nat.one_le_iff_ne_zero.mpr hn) hlt hm
     rw [h0, measure_empty]
 
 /-- Total mass of `excursionSetMeasure A x` equals `meanSetReturnTime A x`. -/
@@ -416,14 +415,14 @@ theorem excursionSetMeasure_univ {A : Set S} (hA : MeasurableSet A) (x : S) :
 `Measure.dirac a + (κ ∘ₘ κ.excursionSetMeasure A a) =`
 `κ.firstReturnMeasure A a + κ.excursionSetMeasure A a`. -/
 theorem dirac_add_comp_excursionSetMeasure_eq {A : Set S} (hA : MeasurableSet A) {a : S}
-    (hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ, hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤) :
+    (hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ, Function.hittingAfter ω A 1 ≠ ⊤) :
     Measure.dirac a + (κ ∘ₘ κ.excursionSetMeasure A a) =
       κ.firstReturnMeasure A a + κ.excursionSetMeasure A a := by
   ext C hC; simp only [add_apply]
   rw [Measure.bind_apply hC κ.aemeasurable,
     lintegral_excursionSetMeasure κ hA a (κ.measurable_coe hC)]
   set P := markovChainLaw (Measure.dirac a) κ
-  set T := hittingAfter (fun k (ω : ℕ → S) ↦ ω k) A 1
+  set T : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A 1
   let indC : S → ℝ≥0∞ := C.indicator 1
   have hindC : Measurable indC := measurable_const.indicator hC
   let E (n : ℕ) : Set (ℕ → S) := {ω | T ω = ((n + 1 : ℕ) : WithTop ℕ)}
@@ -443,9 +442,10 @@ theorem dirac_add_comp_excursionSetMeasure_eq {A : Set S} (hA : MeasurableSet A)
       ∫⁻ ω, ∑' n : ℕ, {ω | (n : WithTop ℕ) < T ω}.indicator (fun ω ↦ indC (ω (n + 1))) ω ∂P := by
     rw [lintegral_tsum fun n ↦ (hm₁ n).aemeasurable, lintegral_tsum fun n ↦ (hm₂ n).aemeasurable]
     refine tsum_congr fun n ↦ by
-      rw [lintegral_indicator (measurableSet_lt_returnSet hA n),
-        ← Measure.markovChainLaw_inter_preimage_eval_succ (Measure.dirac a) κ n
-          (measurableSet_lt_returnSet_piLE hA n) hC,
+      have hmarkov := Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac a) κ n 1
+        (measurableSet_lt_returnSet_piLE hA n) hC
+      rw [pow_one] at hmarkov
+      rw [lintegral_indicator (measurableSet_lt_returnSet hA n), ← hmarkov,
         Set.inter_comm, ← Measure.restrict_apply (hD n), ← lintegral_indicator_one (hD n),
         ← lintegral_indicator (measurableSet_lt_returnSet hA n)]; rfl
   have hdirac : Measure.dirac a C = ∫⁻ ω, indC (ω 0) ∂P := by
@@ -471,7 +471,7 @@ theorem dirac_add_comp_excursionSetMeasure_eq {A : Set S} (hA : MeasurableSet A)
   rw [hstep, hdirac, hexc, hret, ← lintegral_add_left hm0, ← lintegral_add_left hmR_sum]
   refine lintegral_congr_ae ?_; filter_upwards [hae] with ω hωT
   obtain ⟨M, hM⟩ := WithTop.ne_top_iff_exists.mp hωT
-  have : 1 ≤ M := WithTop.coe_le_coe.mp (hM.symm ▸ le_hittingAfter ω)
+  have : 1 ≤ M := WithTop.coe_le_coe.mp (hM.symm ▸ Function.start_le_hittingAfter ω A 1)
   obtain ⟨m₀, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : M ≠ 0)
   have hsum_eq (g : ℕ → (ℕ → S) → ℝ≥0∞) :
       (∑' n : ℕ, {w : ℕ → S | (n : WithTop ℕ) < T w}.indicator (g n) ω) =
@@ -479,7 +479,8 @@ theorem dirac_add_comp_excursionSetMeasure_eq {A : Set S} (hA : MeasurableSet A)
     rw [tsum_eq_sum (s := Finset.range (m₀ + 1)) fun n hn ↦ Set.indicator_of_notMem
       (fun hlt ↦ hn (Finset.mem_range.mpr (WithTop.coe_lt_coe.mp (hM ▸ hlt)))) _]
     exact Finset.sum_congr rfl fun n hn ↦ Set.indicator_of_mem
-      (by rw [Set.mem_ofPred_eq, ← hM]; exact WithTop.coe_lt_coe.mpr (Finset.mem_range.mp hn)) _
+      (by rw [Set.mem_ofPred_eq]; dsimp only [T]; rw [← hM]
+          exact WithTop.coe_lt_coe.mpr (Finset.mem_range.mp hn)) _
   have hret_pt : (∑' n : ℕ, (E n).indicator (fun w ↦ indC (w (n + 1))) ω) = indC (ω (m₀ + 1)) := by
     rw [tsum_eq_single m₀ fun n hn ↦ Set.indicator_of_notMem (fun (heq : T ω = ((n + 1 : ℕ) : _)) ↦
       hn (Nat.succ_injective (WithTop.coe_injective (heq.symm.trans hM.symm)))) _]
@@ -494,34 +495,34 @@ variable [MeasurableSingletonClass S]
 /-- The **induced first-return kernel** `κ.firstReturnKernel hA : Kernel A A` on a countable
 subset `A : Set S`. -/
 noncomputable def firstReturnKernel {A : Set S} (hA : A.Countable) : Kernel A A where
-  toFun a := Measure.comap Subtype.val (κ.firstReturnMeasure A a.1)
+  toFun a := Measure.comap Subtype.val (κ.firstReturnMeasure A a.val)
   measurable' := by have : Countable A := hA.to_subtype; exact measurable_of_countable _
 
 /-- Definitional expansion of `ProbabilityTheory.Kernel.firstReturnKernel`. -/
 theorem firstReturnKernel_def {A : Set S} (hA : A.Countable) (a : A) :
-    κ.firstReturnKernel hA a = Measure.comap Subtype.val (κ.firstReturnMeasure A a.1) := rfl
+    κ.firstReturnKernel hA a = Measure.comap Subtype.val (κ.firstReturnMeasure A a.val) := rfl
 
 /-- Evaluates `firstReturnKernel` on any subset `s ⊆ A` via `firstReturnMeasure`. -/
 @[simp, grind =]
 theorem firstReturnKernel_apply {A : Set S} (hA : A.Countable) (a : A) (s : Set A) :
-    κ.firstReturnKernel hA a s = κ.firstReturnMeasure A a.1 (Subtype.val '' s) := by
+    κ.firstReturnKernel hA a s = κ.firstReturnMeasure A a.val (Subtype.val '' s) := by
   have : Countable A := hA.to_subtype
   exact Measure.comap_apply Subtype.val Subtype.val_injective
     (fun t _ ↦ (hA.mono (Subtype.coe_image_subset A t)).measurableSet)
-    (κ.firstReturnMeasure A a.1) s.to_countable.measurableSet
+    (κ.firstReturnMeasure A a.val) s.to_countable.measurableSet
 
 /-- Evaluates `firstReturnKernel` on a singleton `{b}` in `A`. -/
 @[grind =]
 theorem firstReturnKernel_apply_singleton {A : Set S} (hA : A.Countable) (a b : A) :
-    κ.firstReturnKernel hA a {b} = κ.firstReturnMeasure A a.1 {b.1} := by
+    κ.firstReturnKernel hA a {b} = κ.firstReturnMeasure A a.val {b.val} := by
   rw [firstReturnKernel_apply, Set.image_singleton]
 
 /-- When `T_A^+ < ∞` a.s. from every `a ∈ A`, `κ.firstReturnKernel hA` is a Markov kernel. -/
 theorem isMarkovKernel_firstReturnKernel {A : Set S} (hA : A.Countable)
     (hret : ∀ a ∈ A, ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ,
-      hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤) : IsMarkovKernel (κ.firstReturnKernel hA) :=
+      Function.hittingAfter ω A 1 ≠ ⊤) : IsMarkovKernel (κ.firstReturnKernel hA) :=
   ⟨fun a ↦ ⟨by rw [firstReturnKernel_apply, Subtype.coe_image_univ]
-               exact firstReturnMeasure_self_eq_one κ hA.measurableSet (hret a.1 a.2)⟩⟩
+               exact firstReturnMeasure_self_eq_one κ hA.measurableSet (hret a.val a.property)⟩⟩
 
 private lemma markovChainLaw_inter_eq_zero_of_pow_eq_zero {a c b : S} {k n : ℕ} (hkn : k ≤ n)
     (hz : (κ ^ (n - k)) c {b} = 0) :
@@ -539,10 +540,10 @@ private lemma markovChainLaw_inter_eq_zero_of_pow_eq_zero {a c b : S} {k n : ℕ
   rw [hset, ← Measure.restrict_apply (hB.preimage (measurable_shift_iterate k)),
     ← Measure.map_apply (measurable_shift_iterate k) hB]
   change (Measure.map (shift S)^[k] ((markovChainLaw (Measure.dirac a) κ).restrict
-    ((fun (ω : ℕ → S) (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {w | w (Fin.last k) = c})))
+    ((fun (ω : ℕ → S) (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {w | w (Fin.last k) = c})))
       {z : ℕ → S | z (n - k) = b} = 0
   rw [Measure.markovChainLaw_restrict_map_shift_iterate (Measure.dirac a) κ k hAk,
-    show (fun (ω : ℕ → S) (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {w | w (Fin.last k) = c} =
+    show (fun (ω : ℕ → S) (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {w | w (Fin.last k) = c} =
       (fun ω : ℕ → S ↦ ω k) ⁻¹' {c} from rfl,
     Measure.markovChainLaw_setOf_apply_eq_comp,
     Measure.bind_apply (measurableSet_singleton b) (κ ^ (n - k)).aemeasurable,
@@ -557,59 +558,56 @@ theorem isIrreducible_firstReturnKernel [κ.IsIrreducible Measure.count] {A : Se
   have : Countable A := hA.to_subtype
   set K : Kernel A A := κ.firstReturnKernel hA
   rw [isIrreducible_count_iff_forall_reaches]
-  suffices hstep : ∀ n : ℕ, ∀ a b : A, 0 < (κ ^ n) a.1 {b.1} → K.Reaches a b from
-    fun a b ↦ let ⟨n, hn⟩ := exists_pos_pow_apply_singleton (κ := κ) a.1 b.1; hstep n a b hn
+  suffices hstep : ∀ n : ℕ, ∀ a b : A, 0 < (κ ^ n) a.val {b.val} → K.Reaches a b from
+    fun a b ↦ let ⟨n, hn⟩ := exists_pos_pow_apply_singleton (κ := κ) a.val b.val; hstep n a b hn
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro a b hn
     rcases eq_or_ne n 0 with rfl | hn0
     · have hab : a = b := Subtype.ext <| by_contra fun hne ↦ by
         simp [pow_zero, Kernel.one_def, Kernel.id_apply,
-          Measure.dirac_apply' _ (measurableSet_singleton b.1), hne] at hn
+          Measure.dirac_apply' _ (measurableSet_singleton b.val), hne] at hn
       rw [hab]; exact Reaches.refl b
-    · set P := markovChainLaw (Measure.dirac a.1) κ
-      set T := hittingAfter (fun k (ω : ℕ → S) ↦ ω k) A 1
-      have hPpos : 0 < P {ω | ω n = b.1} := by
+    · set P := markovChainLaw (Measure.dirac a.val) κ
+      set T : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A 1
+      have hPpos : 0 < P {ω | ω n = b.val} := by
         simpa only [P, Measure.markovChainLaw_setOf_apply_eq_comp,
           Measure.dirac_bind (κ ^ n).measurable] using hn
-      have hcov : {ω : ℕ → S | ω n = b.1} ⊆ ⋃ k ∈ Finset.Icc 1 n, ⋃ c : A,
-            {ω | T ω = (k : WithTop ℕ) ∧ ω k = c.1 ∧ ω n = b.1} := fun ω hω ↦ by
+      have hcov : {ω : ℕ → S | ω n = b.val} ⊆ ⋃ k ∈ Finset.Icc 1 n, ⋃ c : A,
+            {ω | T ω = (k : WithTop ℕ) ∧ ω k = c.val ∧ ω n = b.val} := fun ω hω ↦ by
         have hle : T ω ≤ (n : WithTop ℕ) :=
-          hittingAfter_le_of_mem (Nat.one_le_iff_ne_zero.mpr hn0) (hω.symm ▸ b.2)
+          Function.hittingAfter_le_of_mem (Nat.one_le_iff_ne_zero.mpr hn0) (hω.symm ▸ b.property)
         have hfin : T ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hle
         obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp hfin
-        have hmem := hittingAfter_mem_set_of_ne_top hfin
+        have hmem := Function.hittingAfter_mem_of_ne_top hfin
         rw [show (T ω).untopA = k by rw [← hk]; rfl] at hmem
         exact Set.mem_biUnion (Finset.mem_Icc.mpr ⟨WithTop.coe_le_coe.mp
-          (hk.symm ▸ le_hittingAfter ω), WithTop.coe_le_coe.mp (hk.symm ▸ hle)⟩)
+          (hk.symm ▸ Function.start_le_hittingAfter ω A 1),
+          WithTop.coe_le_coe.mp (hk.symm ▸ hle)⟩)
           (Set.mem_iUnion.mpr ⟨⟨ω k, hmem⟩, ⟨hk.symm, rfl, hω⟩⟩)
       have ⟨k, hk, c, hkc⟩ : ∃ k ∈ Finset.Icc 1 n, ∃ c : A,
-          0 < P {ω | T ω = (k : WithTop ℕ) ∧ ω k = c.1 ∧ ω n = b.1} := by
+          0 < P {ω | T ω = (k : WithTop ℕ) ∧ ω k = c.val ∧ ω n = b.val} := by
         by_contra hall; push Not at hall
         exact hPpos.ne' (measure_mono_null hcov ((measure_biUnion_null_iff
           (Finset.countable_toSet _)).mpr fun k hk ↦
             measure_iUnion_null fun c ↦ nonpos_iff_eq_zero.mp (hall k hk c)))
       obtain ⟨h1k, hkn⟩ := Finset.mem_Icc.mp hk
       obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-      let S₁ : Set (ℕ → S) := {ω | T ω = ((k' + 1 : ℕ) : WithTop ℕ) ∧ ω (k' + 1) = c.1 ∧ ω n = b.1}
+      let S₁ : Set (ℕ → S) :=
+          {ω | T ω = ((k' + 1 : ℕ) : WithTop ℕ) ∧ ω (k' + 1) = c.val ∧ ω n = b.val}
       have hKac : K.Reaches a c := reaches_of_pos <| by
         rw [firstReturnKernel_apply_singleton,
-          firstReturnMeasure_apply κ A a.1 (measurableSet_singleton c.1)]
-        have hsub : S₁ ⊆ {ω | T ω = ((k' + 1 : ℕ) : WithTop ℕ) ∧ ω (k' + 1) ∈ ({c.1} : Set S)} :=
+          firstReturnMeasure_apply κ A a.val (measurableSet_singleton c.val)]
+        have hsub : S₁ ⊆ {ω | T ω = ((k' + 1 : ℕ) : WithTop ℕ) ∧ ω (k' + 1) ∈ ({c.val} : Set S)} :=
           fun _ hω ↦ ⟨hω.1, hω.2.1⟩
         exact lt_of_lt_of_le hkc ((measure_mono hsub).trans (le_tsum (f := fun m : ℕ ↦
-          P {ω | T ω = ((m + 1 : ℕ) : WithTop ℕ) ∧ ω (m + 1) ∈ ({c.1} : Set S)}) k'))
-      have hstep_pos : 0 < (κ ^ (n - (k' + 1))) c.1 {b.1} := by_contra fun h0 ↦ hkc.not_ge <|
-        (measure_mono (show S₁ ⊆ {ω | ω (k' + 1) = c.1 ∧ ω n = b.1} from fun _ hω ↦ hω.2)).trans_eq
-          (markovChainLaw_inter_eq_zero_of_pow_eq_zero κ (a := a.1) hkn
+          P {ω | T ω = ((m + 1 : ℕ) : WithTop ℕ) ∧ ω (m + 1) ∈ ({c.val} : Set S)}) k'))
+      have hstep_pos : 0 < (κ ^ (n - (k' + 1))) c.val {b.val} := by_contra fun h0 ↦ hkc.not_ge <|
+        (measure_mono (show S₁ ⊆ {ω | ω (k' + 1) = c.val ∧
+            ω n = b.val} from fun _ hω ↦ hω.2)).trans_eq
+          (markovChainLaw_inter_eq_zero_of_pow_eq_zero κ (a := a.val) hkn
             (nonpos_iff_eq_zero.mp (not_lt.mp h0)))
       exact hKac.trans (ih (n - (k' + 1)) (by omega) c b hstep_pos)
-
-private lemma existsUnique_invariant_of_posRec [κ.IsIrreducible Measure.count] {a : S}
-    (ha : κ.IsPositiveRecurrent a) : ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
-  ⟨κ.excursionProbMeasure a,
-    ⟨ha.isProbabilityMeasure_excursionProbMeasure, ha.invariant_excursionProbMeasure⟩,
-    fun _ ⟨hprob, hinv⟩ ↦ by have := hprob; exact hinv.eq_excursionProbMeasure a⟩
 
 /-- **Foster's positive recurrence theorem (1953, extended nonnegative form).** For an irreducible
 Markov kernel `κ`, finite nonempty `A ⊆ S`, `0 < ε < ∞`, and `V : S → ℝ≥0∞` satisfying
@@ -627,24 +625,24 @@ theorem isPositiveRecurrent_of_foster [κ.IsIrreducible Measure.count] (A : Set 
     meanSetReturnTime_lt_top_of_foster κ hA_meas hε0 hε_top Measurable.of_discrete hdrift
       (hbound a ha)
   have hret_ae (a : S) (ha : a ∈ A) : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ,
-      hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤ :=
+      Function.hittingAfter ω A 1 ≠ ⊤ :=
     ae_hittingAfter_one_ne_top_of_meanSetReturnTime_ne_top κ hA_meas (hret_lt a ha).ne
   have : Finite A := hA.to_subtype; have : Nonempty A := hAne.to_subtype
   have : Fintype A := Fintype.ofFinite A
   let K : Kernel A A := κ.firstReturnKernel hA.countable
   have : IsMarkovKernel K := isMarkovKernel_firstReturnKernel κ hA.countable hret_ae
   have : K.IsIrreducible Measure.count := isIrreducible_firstReturnKernel κ hA.countable
-  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probabilityMeasure K
+  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probability K
   have : IsProbabilityMeasure ν := hν_prob
-  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.1
+  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.val
   have hμ_apply {C : Set S} (hC : MeasurableSet C) :
-      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.1 C := by
+      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.val C := by
     rw [Measure.sum_apply _ hC, tsum_fintype]; exact Finset.sum_congr rfl fun _ _ ↦ by simp
   have hμ_fin : IsFiniteMeasure μ := ⟨by
     rw [hμ_apply MeasurableSet.univ]
     refine ENNReal.sum_lt_top.mpr fun a _ ↦ ?_
-    rw [excursionSetMeasure_univ κ hA_meas a.1]
-    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret_lt a.1 a.2)⟩
+    rw [excursionSetMeasure_univ κ hA_meas a.val]
+    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret_lt a.val a.property)⟩
   have hμ_A : μ A = 1 := by
     rw [hμ_apply hA_meas]
     simp_rw [excursionSetMeasure_apply_self κ hA_meas (Subtype.coe_prop _), mul_one]
@@ -653,29 +651,29 @@ theorem isPositiveRecurrent_of_foster [κ.IsIrreducible Measure.count] (A : Set 
   have hμ_inv : κ.Invariant μ := by
     rw [Invariant]; refine Measure.ext_of_singleton fun y ↦ ?_
     have hy := measurableSet_singleton y
-    have hbind : (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.1) {y} := by
+    have hbind : (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.val) {y} := by
       rw [Measure.bind_apply hy κ.aemeasurable, lintegral_sum_measure, tsum_fintype]
       exact Finset.sum_congr rfl fun _ _ ↦ by
         rw [lintegral_smul_measure, smul_eq_mul, Measure.bind_apply hy κ.aemeasurable]
-    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.1 {y}
-    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.1 {y} := by
+    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.val {y}
+    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.val {y} := by
       by_cases hyA : y ∈ A
       · have hi := (invariant_iff_singleton.mp hν_inv) ⟨y, hyA⟩; rw [tsum_fintype] at hi
         simp only [K, firstReturnKernel_apply_singleton] at hi
         rw [hi]; refine (Finset.sum_eq_single ⟨y, hyA⟩ (fun a _ hne ↦ ?_) (by simp)).trans (by simp)
-        have hne' : a.1 ≠ y := mt (fun h ↦ Subtype.ext h) hne
+        have hne' : a.val ≠ y := mt (fun h ↦ Subtype.ext h) hne
         simp [Measure.dirac_apply' _ hy, hne']
-      · have h0 (a : A) : κ.firstReturnMeasure A a.1 {y} = 0 :=
+      · have h0 (a : A) : κ.firstReturnMeasure A a.val {y} = 0 :=
           measure_mono_null (Set.singleton_subset_iff.mpr hyA)
-            (firstReturnMeasure_compl κ hA_meas a.1)
-        have h1 (a : A) : a.1 ≠ y := fun h ↦ hyA (h ▸ a.2)
+            (firstReturnMeasure_compl κ hA_meas a.val)
+        have h1 (a : A) : a.val ≠ y := fun h ↦ hyA (h ▸ a.property)
         simp [νS, h0, Measure.dirac_apply' _ hy, h1]
     have htele : νS + (κ ∘ₘ μ) {y} = νS + μ {y} := by
       rw [hbind, hμ_apply hy]; conv_rhs => rw [hνS_eq]
       simp only [νS, ← Finset.sum_add_distrib, ← mul_add]
       exact Finset.sum_congr rfl fun a _ ↦ congrArg (ν {a} * ·) <| by
         simpa only [add_apply] using congrArg (fun m : Measure S ↦ m {y})
-          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.1 a.2))
+          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.val a.property))
     exact (ENNReal.add_right_inj (ENNReal.sum_lt_top.mpr fun a _ ↦
       ENNReal.mul_lt_top (measure_lt_top ν {a}) (measure_lt_top _ _)).ne).mp htele
   have hμ_ne : μ Set.univ ≠ 0 := fun h0 ↦ by
@@ -683,7 +681,7 @@ theorem isPositiveRecurrent_of_foster [κ.IsIrreducible Measure.count] (A : Set 
   have : IsProbabilityMeasure ((μ Set.univ)⁻¹ • μ) :=
     ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel hμ_ne (measure_ne_top μ Set.univ)]⟩
   exact (show κ.Invariant ((μ Set.univ)⁻¹ • μ) by
-    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent_of_isIrreducible x₀
+    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent x₀
 
 /-- **Existence and uniqueness of the invariant probability measure via Foster's criterion.** -/
 theorem existsUnique_invariant_probabilityMeasure_of_foster [κ.IsIrreducible Measure.count]
@@ -692,8 +690,8 @@ theorem existsUnique_invariant_probabilityMeasure_of_foster [κ.IsIrreducible Me
     (hbound : ∀ a ∈ A, κ.transitionOp V a ≠ ∞) :
     ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
   let ⟨a, haA⟩ := hAne
-  existsUnique_invariant_of_posRec κ
-    (isPositiveRecurrent_of_foster κ A hA ⟨a, haA⟩ ε hε0 hε_top V hdrift hbound a)
+  (isPositiveRecurrent_of_foster κ A hA ⟨a, haA⟩ ε hε0 hε_top V hdrift hbound a)
+    |>.existsUnique_invariant_probability
 
 /-- **Foster's positive recurrence theorem (real-valued nonnegative Lyapunov function).** -/
 theorem isPositiveRecurrent_of_foster_real [κ.IsIrreducible Measure.count] (A : Set S)
@@ -724,8 +722,8 @@ theorem existsUnique_invariant_probabilityMeasure_of_foster_real [κ.IsIrreducib
     (hbound : ∀ a ∈ A, Summable (fun y ↦ (κ a).real {y} * V y)) :
     ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
   let ⟨a, haA⟩ := hAne
-  existsUnique_invariant_of_posRec κ
-    (isPositiveRecurrent_of_foster_real κ A hA ⟨a, haA⟩ ε hε V hnonneg hdrift hbound a)
+  (isPositiveRecurrent_of_foster_real κ A hA ⟨a, haA⟩ ε hε V hnonneg hdrift hbound a)
+    |>.existsUnique_invariant_probability
 
 /-- **Foster's positive recurrence theorem (bounded-below real Lyapunov function).** -/
 theorem isPositiveRecurrent_of_foster_bddBelow [κ.IsIrreducible Measure.count] (A : Set S)
@@ -773,19 +771,12 @@ private lemma integrable_integral_of_invariant {E : Type*}
     Integrable (fun x ↦ ∫ y, g y ∂κ x) π := by
   simpa only [Kernel.const_apply] using (integrable_comp_const κ hπ hg).integral_comp
 
-/-- **Invariant-measure expectation identity:** `∫ x, (∫ y, g y ∂κ x) ∂π = ∫ x, g x ∂π`. -/
-theorem integral_integral_eq_of_invariant {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {π : Measure S} (hπ : κ.Invariant π) {g : S → E}
-    (hg : Integrable g π) : ∫ x, (∫ y, g y ∂κ x) ∂π = ∫ x, g x ∂π := by
-  simpa only [Kernel.const_apply, ← Measure.comp_eq_comp_const_apply, hπ.def] using
-    (Kernel.integral_comp (integrable_comp_const κ hπ hg)).symm
-
 /-- **Zero mean drift under an invariant measure:** `∫ x, ((∫ y, g y ∂κ x) - g x) ∂π = 0`. -/
 theorem integral_sub_eq_zero_of_invariant {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {π : Measure S} (hπ : κ.Invariant π) {g : S → E}
     (hg : Integrable g π) : ∫ x, ((∫ y, g y ∂κ x) - g x) ∂π = 0 := by
   rw [integral_sub (integrable_integral_of_invariant κ hπ hg) hg,
-    integral_integral_eq_of_invariant κ hπ hg, sub_self]
+    hπ.integral_integral hg, sub_self]
 
 /-- **Zero mean drift for measurable bounded real test functions.** -/
 theorem integral_sub_eq_zero_of_invariant_of_bdd {π : Measure S}
@@ -876,7 +867,8 @@ instance instIsMarkovKernelReflectedNatWalk (p : unitInterval) :
     | succ n =>
       simp only [reflectedNatWalk_succ, add_apply, smul_apply, smul_eq_mul,
         Measure.dirac_apply' _ MeasurableSet.univ, Set.indicator_univ, Pi.one_apply, mul_one]
-      rw [← ENNReal.ofReal_add p.2.1 (sub_nonneg.mpr p.2.2), add_sub_cancel, ENNReal.ofReal_one]⟩⟩
+      rw [← ENNReal.ofReal_add p.property.1
+          (sub_nonneg.mpr p.property.2), add_sub_cancel, ENNReal.ofReal_one]⟩⟩
 
 /-- For `0 < (p : ℝ) < 1`, `reflectedNatWalk p` is irreducible on `ℕ`. -/
 theorem isIrreducible_reflectedNatWalk (p : unitInterval) (hp0 : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1) :
@@ -915,8 +907,9 @@ theorem isPositiveRecurrent_reflectedNatWalk_of_foster (p : unitInterval)
     rw [transitionOp_apply, reflectedNatWalk_succ, lintegral_add_measure, lintegral_smul_measure,
       lintegral_smul_measure, lintegral_dirac, lintegral_dirac, smul_eq_mul, smul_eq_mul]
     simp_rw [← ENNReal.ofReal_natCast]
-    have hq : 0 ≤ (1 - (p : ℝ)) * (m : ℝ) := mul_nonneg (sub_nonneg.mpr p.2.2) (Nat.cast_nonneg _)
-    rw [← ENNReal.ofReal_mul p.2.1, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.2.2),
+    have hq : 0 ≤ (1 - (p : ℝ)) * (m : ℝ) :=
+        mul_nonneg (sub_nonneg.mpr p.property.2) (Nat.cast_nonneg _)
+    rw [← ENNReal.ofReal_mul p.property.1, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.property.2),
       ← ENNReal.ofReal_add (by positivity) hq,
       ← ENNReal.ofReal_add (by linarith) (add_nonneg (by positivity) hq)]
     exact ENNReal.ofReal_le_ofReal (by push_cast; linarith)
@@ -926,7 +919,7 @@ theorem isPositiveRecurrent_reflectedNatWalk_of_foster (p : unitInterval)
     exact ENNReal.natCast_ne_top 1
   have hpos := isPositiveRecurrent_of_foster (reflectedNatWalk p) {0} (Set.finite_singleton 0)
     (Set.singleton_nonempty 0) ε hε0 ENNReal.ofReal_ne_top (fun k ↦ (k : ℝ≥0∞)) hdrift hbound
-  exact ⟨hpos, existsUnique_invariant_of_posRec (reflectedNatWalk p) (hpos 0),
+  exact ⟨hpos, (hpos 0).existsUnique_invariant_probability,
     meanSetHittingTime_le_of_foster (reflectedNatWalk p) (measurableSet_singleton 0)
       hε0 ENNReal.ofReal_ne_top Measurable.of_discrete hdrift⟩
 
@@ -960,7 +953,7 @@ theorem exists_zero_drift_recurrent_not_isPositiveRecurrent_integerWalk :
       ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul]
     have hq (q : unitInterval) (hq : (q : ℝ) = 1 / 2) : (unitInterval.toNNReal q : ℝ≥0∞) = 1 / 2 :=
       (congrArg ENNReal.ofNNReal (show unitInterval.toNNReal q = (1 / 2 : NNReal) from
-        Subtype.ext (by simpa using hq))).trans (by simp)
+        NNReal.eq (by simpa using hq))).trans (by simp)
     simp only [V, hq p rfl, hq (unitInterval.symm p) (by norm_num [p])]
   refine ⟨integerWalk p, inferInstance, hirr, V, fun _ ↦ ENNReal.natCast_ne_top _, ?_, ?_,
     isRecurrent_symmetric_integerWalk_of_lyapunov, integerWalk_not_isPositiveRecurrent p⟩

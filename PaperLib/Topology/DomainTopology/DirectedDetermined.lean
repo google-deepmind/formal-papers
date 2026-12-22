@@ -54,6 +54,11 @@ This module develops foundational domain-theoretic topology and order-categorica
 - `Order.DcpoCat`, `Order.DcpoCat.Hom`, `Order.DcpoCat.prod`, `Order.DcpoCat.prodIsLimit`,
   `Order.soberDcpoProperty`, `Order.SoberDcpoCat`,
   `Order.SoberDcpoCat.soberDcpoProperty_prod_of_reflective`
+
+## References
+
+* Hualin Miao, Xiaoyong Xi, Xiaodong Jia, Qingguo Li, Dongsheng Zhao, *Products of two sober
+  dcpo's need not be sober*, arXiv:2408.08587 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -534,8 +539,8 @@ private lemma isScott_open_principalUpperFinset
     intro z hz
     have hzs : z ∈ sSup D := hsup z hz
     rwa [Opens.mem_sSup] at hzs
-  choose W hWD hzW using fun z : s ↦ hsup_mem z.1 z.2
-  have hfin : ∀ t : Finset s, ∃ W ∈ D, ∀ z ∈ t, z.1 ∈ W := by
+  choose W hWD hzW using fun z : s ↦ hsup_mem z.val z.property
+  have hfin : ∀ t : Finset s, ∃ W ∈ D, ∀ z ∈ t, z.val ∈ W := by
     intro t
     classical
     induction t using Finset.induction with
@@ -556,7 +561,7 @@ private lemma opens_seq_of_nonempty {Z : Type*} [TopologicalSpace Z] [Countable 
     {U : Opens Z} (hne : (U : Set Z).Nonempty) :
     ∃ xseq : ℕ → Z, (∀ n, xseq n ∈ U) ∧ ∀ z ∈ U, ∃ n, xseq n = z := by
   obtain ⟨g, hg⟩ := (Set.to_countable (U : Set Z)).exists_surjective hne
-  refine ⟨fun n ↦ (g n).1, fun n ↦ (g n).2, fun z hzU ↦ ?_⟩
+  refine ⟨fun n ↦ (g n).val, fun n ↦ (g n).property, fun z hzU ↦ ?_⟩
   obtain ⟨n, hn⟩ := hg ⟨z, hzU⟩
   exact ⟨n, congrArg Subtype.val hn⟩
 
@@ -787,10 +792,10 @@ theorem quasiSober_withScott_of_countable [Countable X] [IsDirectedDetermined X]
   rw [hcomp]
   refine Continuous.comp ?_ e.continuous
   let _ : TopologicalSpace (WithScott (Opens X × Opens X)) := inferInstance
-  have hscott : ScottContinuous (fun q : Opens X × Opens X ↦ q.1 ⊔ q.2) :=
-    ScottContinuous.sup₂
-  exact (Topology.IsScott.scottContinuousOn_iff_continuous (D := univ)
-    (fun _ _ _ ↦ mem_univ _)).mp (scottContinuousOn_univ.mpr hscott)
+  have hscott : UpperScottContinuous (fun q : Opens X × Opens X ↦ q.1 ⊔ q.2) :=
+    UpperScottContinuous.sup
+  exact (IsScott.upperScottContinuousOn_iff_continuous (D := univ)
+    (fun _ _ _ ↦ mem_univ _)).mp (upperScottContinuousOn_univ.mpr hscott)
 
 /-- For countable directed-determined spaces `X` and `Y`, the Scott space
 `WithScott (Opens X × Opens Y)` is quasi-sober (hence sober). -/
@@ -819,7 +824,7 @@ structure ScottContinuousHom (P Q : Type*) [Preorder P] [Preorder Q] where
   /-- The underlying function of a Scott-continuous map. -/
   toFun : P → Q
   /-- Proof that `toFun` is Scott-continuous (`ScottContinuous toFun`). -/
-  scottContinuous' : ScottContinuous toFun
+  scottContinuous' : UpperScottContinuous toFun
 
 namespace ScottContinuousHom
 
@@ -828,13 +833,13 @@ instance {P Q : Type*} [Preorder P] [Preorder Q] : FunLike (ScottContinuousHom P
   coe_injective := fun f g h ↦ by cases f; cases g; cases h; rfl
 
 @[simp]
-theorem coe_mk {P Q : Type*} [Preorder P] [Preorder Q] (f : P → Q) (hf : ScottContinuous f) :
+theorem coe_mk {P Q : Type*} [Preorder P] [Preorder Q] (f : P → Q) (hf : UpperScottContinuous f) :
     (⟨f, hf⟩ : ScottContinuousHom P Q) = f :=
   rfl
 
 /-- Scott-continuity of a bundled `ScottContinuousHom`. -/
 theorem scottContinuous {P Q : Type*} [Preorder P] [Preorder Q] (f : ScottContinuousHom P Q) :
-    ScottContinuous f :=
+    UpperScottContinuous f :=
   f.scottContinuous'
 
 /-- Monotonicity of a bundled `ScottContinuousHom`. -/
@@ -845,7 +850,7 @@ theorem monotone {P Q : Type*} [Preorder P] [Preorder Q] (f : ScottContinuousHom
 /-- Identity Scott-continuous map. -/
 def id (P : Type*) [Preorder P] : ScottContinuousHom P P where
   toFun := _root_.id
-  scottContinuous' := ScottContinuous.id
+  scottContinuous' := UpperScottContinuous.id
 
 @[simp]
 theorem id_apply {P : Type*} [Preorder P] (x : P) : id P x = x :=
@@ -943,15 +948,15 @@ def isoMk {P Q : DcpoCat.{u}} (e : P ≃o Q) : P ≅ Q where
 /-- The order-product binary fan for two dcpos `P` and `Q` in `Order.DcpoCat`. -/
 def prod (P Q : DcpoCat.{u}) : BinaryFan P Q :=
   BinaryFan.mk (P := of (P × Q))
-    (ofHom ⟨Prod.fst, ScottContinuous.fst⟩)
-    (ofHom ⟨Prod.snd, ScottContinuous.snd⟩)
+    (ofHom ⟨Prod.fst, UpperScottContinuous.fst⟩)
+    (ofHom ⟨Prod.snd, UpperScottContinuous.snd⟩)
 
 /-- The order product `of (P × Q)` is a categorical binary product of `P` and `Q` in
 `Order.DcpoCat`. -/
 def prodIsLimit (P Q : DcpoCat.{u}) : IsLimit (prod P Q) :=
   BinaryFan.isLimitMk
     (fun s ↦ ofHom ⟨fun x ↦ (s.fst x, s.snd x),
-      ScottContinuous.prodMk s.fst.hom.scottContinuous s.snd.hom.scottContinuous⟩)
+      UpperScottContinuous.prodMk s.fst.hom.scottContinuous s.snd.hom.scottContinuous⟩)
     (fun _ ↦ rfl)
     (fun _ ↦ rfl)
     (fun s _m hm₁ hm₂ ↦ hom_ext fun x ↦ Prod.ext
@@ -990,10 +995,10 @@ def DcpoCat.withScottHomeomorphOfIso {P Q : DcpoCat.{u}} (e : P ≅ Q) :
     (congrArg (fun f : P ⟶ P ↦ f (Topology.WithScott.ofScott x)) e.hom_inv_id)
   right_inv y := Topology.WithScott.toScott_inj.mpr
     (congrArg (fun g : Q ⟶ Q ↦ g (Topology.WithScott.ofScott y)) e.inv_hom_id)
-  continuous_toFun := (Topology.IsScott.scottContinuousOn_iff_continuous (D := univ)
-    (fun _ _ _ ↦ mem_univ _)).mp (scottContinuousOn_univ.mpr e.hom.hom.scottContinuous)
-  continuous_invFun := (Topology.IsScott.scottContinuousOn_iff_continuous (D := univ)
-    (fun _ _ _ ↦ mem_univ _)).mp (scottContinuousOn_univ.mpr e.inv.hom.scottContinuous)
+  continuous_toFun := (IsScott.upperScottContinuousOn_iff_continuous (D := univ)
+    (fun _ _ _ ↦ mem_univ _)).mp (upperScottContinuousOn_univ.mpr e.hom.hom.scottContinuous)
+  continuous_invFun := (IsScott.upperScottContinuousOn_iff_continuous (D := univ)
+    (fun _ _ _ ↦ mem_univ _)).mp (upperScottContinuousOn_univ.mpr e.inv.hom.scottContinuous)
 
 instance instIsClosedUnderIsomorphismsSoberDcpoProperty :
     soberDcpoProperty.{u}.IsClosedUnderIsomorphisms where
@@ -1021,9 +1026,9 @@ theorem soberDcpoProperty_prod_of_reflective
   let Z : SoberDcpoCat.{u} := (reflector i).obj (DcpoCat.of (P × Q))
   let η : DcpoCat.of (P × Q) ⟶ i.obj Z := adj.unit.app (DcpoCat.of (P × Q))
   let π₁ : DcpoCat.of (P × Q) ⟶ i.obj ⟨DcpoCat.of P, hP⟩ :=
-    DcpoCat.ofHom ⟨Prod.fst, ScottContinuous.fst⟩
+    DcpoCat.ofHom ⟨Prod.fst, UpperScottContinuous.fst⟩
   let π₂ : DcpoCat.of (P × Q) ⟶ i.obj ⟨DcpoCat.of Q, hQ⟩ :=
-    DcpoCat.ofHom ⟨Prod.snd, ScottContinuous.snd⟩
+    DcpoCat.ofHom ⟨Prod.snd, UpperScottContinuous.snd⟩
   let p₁ : i.obj Z ⟶ DcpoCat.of P := i.map ((adj.homEquiv (DcpoCat.of (P × Q)) _).symm π₁)
   let p₂ : i.obj Z ⟶ DcpoCat.of Q := i.map ((adj.homEquiv (DcpoCat.of (P × Q)) _).symm π₂)
   have hp₁ : η ≫ p₁ = π₁ := by
@@ -1036,7 +1041,7 @@ theorem soberDcpoProperty_prod_of_reflective
     exact (adj.homEquiv (DcpoCat.of (P × Q)) _).right_inv π₂
   let m : i.obj Z ⟶ DcpoCat.of (P × Q) :=
     DcpoCat.ofHom ⟨fun z ↦ (p₁ z, p₂ z),
-      ScottContinuous.prodMk p₁.hom.scottContinuous p₂.hom.scottContinuous⟩
+      UpperScottContinuous.prodMk p₁.hom.scottContinuous p₂.hom.scottContinuous⟩
   have hηm : η ≫ m = 𝟙 (DcpoCat.of (P × Q)) := by
     refine DcpoCat.hom_ext fun x ↦ Prod.ext ?_ ?_
     · exact congrArg (fun f : DcpoCat.of (P × Q) ⟶ DcpoCat.of P ↦ f x) hp₁

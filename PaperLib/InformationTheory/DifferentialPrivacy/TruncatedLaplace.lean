@@ -34,6 +34,12 @@ witnesses.
 - `InformationTheory.isApproxIndistinguishable_truncatedLaplaceMeasure_one_one_tenth` and
   `InformationTheory.not_isApproxIndistinguishable_truncatedLaplaceMeasure_large_scale`:
   positive ($\sigma = 1$) and negative ($\sigma = 100$) scale-sharpness witnesses.
+
+## References
+
+* Alexander Benvenuti, Brendan Bialy, Miriam Dennis, Matthew Hale, *Guaranteed Feasibility in
+  Differentially Private Linearly Constrained Convex Optimization*, arXiv:2409.08364 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -814,7 +820,7 @@ theorem not_isApproxIndistinguishable_truncatedLaplaceMeasure_large_scale :
   have hs_lt_three : s < 3 := by
     have hsq : (7.38 : ℝ) < (Real.exp 1) ^ 2 := by nlinarith
     have hpow : (20 : ℝ) < (Real.exp 1) ^ (3 : ℕ) := by nlinarith
-    have harg2 : (Real.exp 1) ^ (3 : ℕ) = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have harg2 : (Real.exp 1) ^ (3 : ℕ) = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
     simpa [s, Real.log_exp] using Real.log_lt_log (by linarith) (by linarith : _ < Real.exp 3)
   have hs_pos : 0 < s := zero_lt_one.trans hs_gt_one
   intro hInd

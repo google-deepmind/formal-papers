@@ -26,6 +26,12 @@ concrete cohomology witnesses on `TauCeti.PolygonalComplex`.
   `BiInvariantWeight.evalPath_le_sum_coboundary1`, `BiInvariantWeight.evalPath_le_length_mul`.
 - Witnesses: `digonComplex_isCocycle1_iff_isCoboundary1`, `circleSignCocycle`,
   `isCocycle1_circleSignCocycle`, `not_isCoboundary1_circleSignCocycle`.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -189,20 +195,20 @@ theorem map_coboundary0 {H : Type*} [Group H] (φ : G →* H) (β : C.graph.V �
 
 /-- Multiplicative evaluation (holonomy) of a $1$-cochain `α` along a Serre-graph path `p`. -/
 def evalPath (α : Cochain1 C G) {u v : C.graph.V} (p : C.graph.Path u v) : G :=
-  p.weight (fun {_ _ : C.graph.V} (e : Quiver.Hom _ _) ↦ α e.1)
+  p.weight (fun {_ _ : C.graph.V} (e : Quiver.Hom _ _) ↦ α e.val)
 
 theorem evalPath_def (α : Cochain1 C G) {u v : C.graph.V} (p : C.graph.Path u v) :
-    evalPath α p = p.weight (fun {_ _ : C.graph.V} (e : Quiver.Hom _ _) ↦ α e.1) := rfl
+    evalPath α p = p.weight (fun {_ _ : C.graph.V} (e : Quiver.Hom _ _) ↦ α e.val) := rfl
 
 @[simp, grind =] theorem evalPath_nil (α : Cochain1 C G) (u : C.graph.V) :
     evalPath α (Quiver.Path.nil : C.graph.Path u u) = 1 := Quiver.Path.weight_nil _ u
 
 @[simp, grind =] theorem evalPath_cons (α : Cochain1 C G) {u v t : C.graph.V} (p : C.graph.Path u v)
     (e : @Quiver.Hom C.graph.V C.graph.toQuiver v t) :
-    evalPath α (p.cons e) = evalPath α p * α e.1 := Quiver.Path.weight_cons _ p e
+    evalPath α (p.cons e) = evalPath α p * α e.val := Quiver.Path.weight_cons _ p e
 
 @[simp, grind =] theorem evalPath_toPath (α : Cochain1 C G) {u v : C.graph.V}
-    (e : @Quiver.Hom C.graph.V C.graph.toQuiver u v) : evalPath α e.toPath = α e.1 := by
+    (e : @Quiver.Hom C.graph.V C.graph.toQuiver u v) : evalPath α e.toPath = α e.val := by
   rw [Quiver.Hom.toPath, evalPath_cons, evalPath_nil, one_mul]
 
 @[simp, grind =] theorem evalPath_dartPath (α : Cochain1 C G) (e : C.graph.E) {u v : C.graph.V}
@@ -250,7 +256,7 @@ theorem evalPath_map {H : Type*} [Group H] (φ : G →* H) (α : Cochain1 C G)
   induction p with
   | nil => simp
   | cons p e ih =>
-      cases h : π.mapE e.1 with
+      cases h : π.mapE e.val with
       | none =>
           rw [evalPath_cons, α.comap_apply_none π h, mul_one, π.mapPath_cons_none p e h,
             evalPath_cast, ih]

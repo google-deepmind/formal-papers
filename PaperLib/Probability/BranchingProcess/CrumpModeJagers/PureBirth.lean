@@ -55,6 +55,12 @@ deduce almost-sure distinctness of all Ulam–Harris birth times together with a
   `PaperLib.ProbabilityTheory.measureReal_Iic_gammaMeasure_nat_ge`
 - `PaperLib.ProbabilityTheory.ae_injective_clusterBirthTime_pureBirthLaw`,
   `PaperLib.ProbabilityTheory.cmjLaw_pureBirthLaw_cmjExplosionTime_eq_coe_zero`
+
+## References
+
+* Oleksii Galganov, Andrii Ilienko, *Explosion and non-explosion in pure birth
+  Crump--Mode--Jagers branching processes*, arXiv:2601.06850 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -763,9 +769,9 @@ theorem hasLaw_sum_iid_expMeasure_gammaMeasure {Ω : Type*} [MeasurableSpace Ω]
     {Y : ℕ → Ω → ℝ} (hind : iIndepFun Y P) (hlaw : ∀ j < d, HasLaw (Y j) (expMeasure α) P) :
     HasLaw (fun ω ↦ ∑ j ∈ Finset.range d, Y j ω) (gammaMeasure (d : ℝ) α) P := by
   have _ : SigmaFinite (expMeasure α) := by rw [expMeasure]; infer_instance
-  let Y' : Fin d → Ω → ℝ := fun j ↦ Y j.1
+  let Y' : Fin d → Ω → ℝ := fun j ↦ Y j.val
   have hind' : iIndepFun Y' P := hind.precomp (Fin.val_injective (n := d))
-  have hmeas' : ∀ j : Fin d, AEMeasurable (Y' j) P := fun j ↦ (hlaw j.1 j.2).aemeasurable
+  have hmeas' : ∀ j : Fin d, AEMeasurable (Y' j) P := fun j ↦ (hlaw j.val j.isLt).aemeasurable
   have hrec : ∀ k : ℕ, (hk : k < d) →
       HasLaw (fun ω ↦ ∑ j ∈ Finset.range (k + 1), Y j ω)
         (gammaMeasure ((k + 1 : ℕ) : ℝ) α) P := by
@@ -777,20 +783,20 @@ theorem hasLaw_sum_iid_expMeasure_gammaMeasure {Ω : Type*} [MeasurableSpace Ω]
       rw [h1, Nat.cast_one]; exact hlaw 0 hk
     | succ k ih =>
       intro hk
-      let s : Finset (Fin d) := Finset.univ.filter fun j : Fin d ↦ j.1 < k + 1
+      let s : Finset (Fin d) := Finset.univ.filter fun j : Fin d ↦ j.val < k + 1
       let idx : Fin d := ⟨k + 1, hk⟩
       have hind_step : IndepFun (∑ j ∈ s, Y' j) (Y' idx) P :=
         hind'.indepFun_finsetSum_of_notMem₀ hmeas' (by simp [s, idx])
       have hsum_eq : (∑ j ∈ s, Y' j) = fun ω ↦ ∑ j ∈ Finset.range (k + 1), Y j ω := by
         ext ω; simp only [Finset.sum_apply, s, Y']
-        refine Finset.sum_nbij' (fun j : Fin d ↦ j.1)
+        refine Finset.sum_nbij' (fun j : Fin d ↦ j.val)
           (fun m ↦ if hm : m < d then ⟨m, hm⟩ else ⟨0, by omega⟩)
           (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
           (fun m hm ↦ by
             have hm' : m < d := Nat.lt_of_lt_of_le (Finset.mem_range.mp hm) (Nat.le_of_lt hk)
             simp only [Finset.mem_filter, Finset.mem_univ, hm', ↓reduceDIte, true_and]
             exact Finset.mem_range.mp hm)
-          (fun j _ ↦ by simp [j.2])
+          (fun j _ ↦ by simp [j.isLt])
           (fun m hm ↦ by
             have hm' : m < d := Nat.lt_of_lt_of_le (Finset.mem_range.mp hm) (Nat.le_of_lt hk)
             simp [hm'])
@@ -1098,7 +1104,7 @@ theorem ae_injective_clusterBirthTime_pureBirthLaw {r : ℕ → ℝ} (hr : ∀ k
         (∀ u : List ℕ, clusterBirthTime ω u < ∞) ∧ Function.Injective (clusterBirthTime ω)} =
         (⋂ u : List ℕ, {ω | clusterBirthTime ω u < ∞}) ∩
           ⋂ (p : {p : List ℕ × List ℕ // p.1 ≠ p.2}),
-            {ω | clusterBirthTime ω p.1.1 ≠ clusterBirthTime ω p.1.2} := by
+            {ω | clusterBirthTime ω p.val.1 ≠ clusterBirthTime ω p.val.2} := by
       ext ω; simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, Subtype.forall, Prod.forall,
         Function.Injective]
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun u v huv hbt ↦ huv (h2 hbt)⟩,
@@ -1106,12 +1112,12 @@ theorem ae_injective_clusterBirthTime_pureBirthLaw {r : ℕ → ℝ} (hr : ∀ k
     rw [heq]
     exact (MeasurableSet.iInter fun u ↦
       measurableSet_lt (measurable_clusterBirthTime u) measurable_const).inter
-      (MeasurableSet.iInter fun p ↦ (measurableSet_eq_fun (measurable_clusterBirthTime p.1.1)
-        (measurable_clusterBirthTime p.1.2)).compl)
+      (MeasurableSet.iInter fun p ↦ (measurableSet_eq_fun (measurable_clusterBirthTime p.val.1)
+        (measurable_clusterBirthTime p.val.2)).compl)
   rw [← map_pureBirthScaleTree hr,
     ae_map_iff (measurable_pureBirthScaleTree r).aemeasurable hmeas_set]
   have hae_pair : ∀ᵐ w ∂P0, ∀ p : {p : List ℕ × List ℕ // p.1 ≠ p.2},
-      pureBirthTreeReal r w p.1.1 ≠ pureBirthTreeReal r w p.1.2 := by
+      pureBirthTreeReal r w p.val.1 ≠ pureBirthTreeReal r w p.val.2 := by
     rw [ae_all_iff]
     rintro ⟨⟨u, v⟩, huv⟩
     obtain ⟨p₀, hp₀⟩ := exists_pureBirthCoeff_ne huv
@@ -1211,7 +1217,7 @@ private lemma cmjExplosionTime_pureBirthScaleTree_decomp {r : ℕ → ℝ} (hr :
     intro s
     rw [cmjPointMeasure_Iic, cmjPointMeasure_Iic]
     have hsplit : ∀ f : List ℕ → ℝ≥0∞,
-        (∑' v : List ℕ, f v) = f [] + ∑' v : {v : List ℕ // v ≠ []}, f v.1 := fun f ↦ by
+        (∑' v : List ℕ, f v) = f [] + ∑' v : {v : List ℕ // v ≠ []}, f v.val := fun f ↦ by
       have h1 := (CompleteLattice.summable.tsum_add_tsum_compl (s := ({[]} : Set (List ℕ)))
         (f := f) CompleteLattice.summable).symm
       rw [h1, tsum_singleton]; rfl
@@ -1224,7 +1230,8 @@ private lemma cmjExplosionTime_pureBirthScaleTree_decomp {r : ℕ → ℝ} (hr :
     simp only [clusterBirthTime_nil, zero_le, ↓reduceIte]
     congr 1
     refine tsum_congr fun v ↦ ?_
-    simp only [hbt_nonnil v.2, ENNReal.coe_add, ENNReal.add_le_add_iff_left ENNReal.coe_ne_top]
+    simp only [hbt_nonnil v.property, ENNReal.coe_add, ENNReal.add_le_add_iff_left
+        ENNReal.coe_ne_top]
   have hord : ∀ n : ℕ,
       cmjBirthTimeOrd (pureBirthScaleTree r w) (n + 1) =
         (e₀ : ℝ≥0∞) + cmjBirthTimeOrd (pureBirthScaleTree r w') (n + 1) := by

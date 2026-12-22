@@ -47,6 +47,8 @@ together with basic `Hypergraph.induce` identities and a hypothesis-sharpness co
 ## References
 
 * G. McKinley and S. Spiro, *The random Turán problem for theta graphs* (2023), Lemma 2.5.
+* Quentin Dubroff, Benjamin Gunby, Bhargav Narayanan, Sam Spiro, *Clique Supersaturation*,
+  arXiv:2312.08265 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

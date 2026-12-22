@@ -749,7 +749,7 @@ theorem cylInvolution_weight [NeZero r] {c : Fin r → ℕ} {N L : ℕ} (cfg : C
 theorem cylInvolution_sign_of_not_nonIntersecting [NeZero r] {c : Fin r → ℕ} {N L : ℕ}
     {cfg : CylConfig c N L} (h : ¬ IsCylNonIntersecting cfg) :
     Equiv.Perm.sign (cylInvolution cfg).perm = -Equiv.Perm.sign cfg.perm := by
-  classical unfold cylInvolution; rw [dite_eq_left (Finset.nonempty_iff_ne_empty.mpr h)]
+  classical unfold cylInvolution; rw [dite_eq_left (Finset.ne_empty_iff_nonempty.mp h)]
   exact swapConfig_sign cfg _ _ _ _ _ _
 
 /-- `cylInvolution` is an involution (`cylInvolution (cylInvolution cfg) = cfg`). -/

@@ -49,6 +49,11 @@ subsets:
   `tendsto_zero_of_forall_pos_encard_le`
 - `isParacontractingOn_half_smul`, `not_isParacontractingOn_neg_univ`,
   `exists_isNonexpansiveOn_and_not_isParacontractingOn`, `not_exists_pos_dist_le_sub_neg_id`
+
+## References
+
+* Alexander J. Zaslavski, *Global Convergence of Algorithms Based on Unions of Nonexpansive
+  Maps*, arXiv:2304.09537 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

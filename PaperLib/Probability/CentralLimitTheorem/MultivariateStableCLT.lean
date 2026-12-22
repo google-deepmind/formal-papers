@@ -38,6 +38,12 @@ and the strict stability characterization live in
   `ProbabilityTheory.tendsto_nat_mul_norm_gt_inter_multivariateStableMeasure`,
   `ProbabilityTheory.tendsto_nat_mul_norm_gt_inter_of_isSymmetric`,
   `ProbabilityTheory.tendsto_rpow_mul_norm_gt_inter_multivariateStableMeasure`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -673,16 +679,16 @@ private lemma radialLevyMeasure_frontier_polar_gt_eq_zero {α : ℝ} {Γ : Measu
       let s₀ : Metric.sphere (0 : E) 1 := ⟨iso.symm (‖z‖⁻¹ • z), hs_mem⟩
       refine ⟨s₀, ?_, rfl⟩
       let π : {w : Euc (Module.finrank ℝ E) | x < ‖w‖} → Metric.sphere (0 : E) 1 := fun w ↦
-        ⟨iso.symm (‖w.1‖⁻¹ • w.1), by
-          have hw0 : w.1 ≠ 0 := norm_pos_iff.mp (hx.trans (Set.mem_ofPred_eq.mp w.2))
+        ⟨iso.symm (‖w.val‖⁻¹ • w.val), by
+          have hw0 : w.val ≠ 0 := norm_pos_iff.mp (hx.trans (Set.mem_ofPred_eq.mp w.property))
           simp only [Metric.mem_sphere, dist_zero_right, LinearIsometryEquiv.norm_map, norm_smul,
             norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw0)]⟩
       have hπ_cont : Continuous π := Continuous.subtype_mk
         (iso.symm.continuous.comp
-          (((continuous_norm.comp continuous_subtype_val).inv₀
+          (((continuous_norm.comp continuous_subtypeVal).inv₀
             fun (w : {w : Euc (Module.finrank ℝ E) | x < ‖w‖}) ↦
-              (hx.trans (Set.mem_ofPred_eq.mp w.2)).ne').smul
-            continuous_subtype_val)) _
+              (hx.trans (Set.mem_ofPred_eq.mp w.property)).ne').smul
+            continuous_subtypeVal)) _
       have hU_open : IsOpen {w : Euc (Module.finrank ℝ E) | x < ‖w‖} :=
         isOpen_lt continuous_const continuous_norm
       have hzU : z ∈ {w : Euc (Module.finrank ℝ E) | x < ‖w‖} := hxz
@@ -694,7 +700,7 @@ private lemma radialLevyMeasure_frontier_polar_gt_eq_zero {α : ℝ} {Γ : Measu
         rw [not_imp] at hU₀
         obtain ⟨V, hVU, hVo, hsV⟩ := mem_nhds_iff.mp hU₀.1
         have hW_open : IsOpen ((Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V)) :=
-          hU_open.isOpenMap_subtype_val _ (hπ_cont.isOpen_preimage V hVo)
+          hU_open.isOpenMap_subtypeVal _ (hπ_cont.isOpen_preimage V hVo)
         have hzW : z ∈ (Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V) :=
           ⟨⟨z, hzU⟩, hsV, rfl⟩
         have hdisj : Disjoint ((Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V)) A := by
@@ -711,7 +717,7 @@ private lemma radialLevyMeasure_frontier_polar_gt_eq_zero {α : ℝ} {Γ : Measu
           simpa [closure_compl] using h_not_cl_c
         obtain ⟨V, hVB, hVo, hsV⟩ := mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hs_int)
         have hW_open : IsOpen ((Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V)) :=
-          hU_open.isOpenMap_subtype_val _ (hπ_cont.isOpen_preimage V hVo)
+          hU_open.isOpenMap_subtypeVal _ (hπ_cont.isOpen_preimage V hVo)
         have hzW : z ∈ (Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V) :=
           ⟨⟨z, hzU⟩, hsV, rfl⟩
         have hWA : (Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V) ⊆ A := by
@@ -852,7 +858,7 @@ theorem hasMultivariateStableTail_multivariateStableMeasure {α : ℝ} (hα : α
       have hrpow : ((n : ℝ) ^ (-(1 / α))) ^ α = (n : ℝ)⁻¹ := by
         rw [← Real.rpow_mul hn_pos.le, neg_mul, one_div_mul_cancel hα.1.ne', Real.rpow_neg_one]
       rw [hrpow, Complex.ofReal_inv, Complex.ofReal_natCast]
-    rw [hcf_single, ← Complex.exp_nat_mul]
+    rw [hcf_single, ← Complex.exp_natCast_mul]
     have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     rw [← mul_assoc, mul_inv_cancel₀ hnC, one_mul, charFun_apply]
     have haesm2 : AEStronglyMeasurable

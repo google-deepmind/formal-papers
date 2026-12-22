@@ -38,6 +38,11 @@ This module develops finite integral and fractional transversal numbers for fini
   `Finset.fracTransversalNum_mono`, `Finset.one_le_fracTransversalNum`,
   `Finset.fracTransversalNum_le_transversalNatNum`,
   `Finset.fracTransversalNum_le_card_div_of_forall_le_card`.
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ variable {α : Type*} [DecidableEq α]
 theorem exists_isTransversal_of_nonempty {ℋ : Finset (Finset α)}
     (hne : ∀ F ∈ ℋ, F.Nonempty) : ∃ T : Finset α, ℋ.IsTransversal T ∧ T.card ≤ ℋ.card := by
   classical
-  let pick : {F : Finset α // F ∈ ℋ} → α := fun F ↦ (hne F.1 F.2).choose
+  let pick : {F : Finset α // F ∈ ℋ} → α := fun F ↦ (hne F.val F.property).choose
   refine ⟨ℋ.attach.image pick, fun F hF ↦ ?_, (card_image_le).trans (by simp)⟩
   refine ⟨pick ⟨F, hF⟩, mem_inter.mpr ⟨mem_image_of_mem pick (mem_attach _ _), ?_⟩⟩
   exact (hne F hF).choose_spec
@@ -215,7 +220,7 @@ theorem transversalENum_eq_top_iff {ℋ : Finset (Finset α)} :
     ℋ.transversalENum = ⊤ ↔ ∅ ∈ ℋ := by
   refine ⟨fun htop ↦ ?_, transversalENum_eq_top_of_empty_mem⟩
   by_contra hne
-  have hne' : ∀ F ∈ ℋ, F.Nonempty := fun F hF ↦ nonempty_iff_ne_empty.mpr fun h0 ↦ hne (h0 ▸ hF)
+  have hne' : ∀ F ∈ ℋ, F.Nonempty := fun F hF ↦ ne_empty_iff_nonempty.mp fun h0 ↦ hne (h0 ▸ hF)
   rw [transversalENum_eq_coe_transversalNatNum hne'] at htop
   exact ENat.natCast_ne_top _ htop
 
@@ -300,7 +305,7 @@ theorem fracTransversalNum_eq_sInf_isFracVertexCover (ℋ : Finset (Finset α)) 
     rw [fracTransversalNum_def, h1, h2]
     simp
   · have hne' : ∀ F ∈ ℋ, F.Nonempty :=
-      fun F hF ↦ nonempty_iff_ne_empty.mpr fun h0 ↦ hne (h0 ▸ hF)
+      fun F hF ↦ ne_empty_iff_nonempty.mp fun h0 ↦ hne (h0 ▸ hF)
     refine le_antisymm ?_ ?_
     · have h1_ne : (Hypergraph.fracVertexCoverCost ''
           {w : α → ℝ | ℋ.toSimpleHypergraph.IsFracVertexCover w}).Nonempty := by
@@ -382,7 +387,7 @@ theorem fracTransversalNum_nonneg (ℋ : Finset (Finset α)) : 0 ≤ ℋ.fracTra
   by_cases hne : ∅ ∈ ℋ
   · exact (fracTransversalNum_eq_zero_of_empty_mem hne).ge
   · have hne' : ∀ F ∈ ℋ, F.Nonempty :=
-      fun F hF ↦ nonempty_iff_ne_empty.mpr fun h0 ↦ hne (h0 ▸ hF)
+      fun F hF ↦ ne_empty_iff_nonempty.mp fun h0 ↦ hne (h0 ▸ hF)
     obtain ⟨g, hg, heq⟩ := IsFracTransversal.exists_min hne'
     rw [← heq]
     exact sum_nonneg fun v _ ↦ (hg.1 v).1

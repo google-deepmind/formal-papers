@@ -370,7 +370,7 @@ theorem comap_top_cliqueFinset_eq {V ι : Type*} [Fintype V] [Fintype ι]
     (SimpleGraph.comap p (⊤ : SimpleGraph ι)).cliqueFinset k =
       ((Finset.univ : Finset ι).powersetCard k).biUnion
         (fun S ↦ (S.pi (fiberFinset p)).image
-          (fun f ↦ S.attach.image (fun i ↦ f i.1 i.2))) := by
+          (fun f ↦ S.attach.image (fun i ↦ f i.val i.property))) := by
   classical
   ext K
   rw [mem_cliqueFinset_comap_top_iff, Finset.mem_biUnion]
@@ -387,7 +387,7 @@ theorem comap_top_cliqueFinset_eq {V ι : Type*} [Fintype V] [Fintype ι]
       rw [Finset.mem_image]
       constructor
       · rintro ⟨i, hi, rfl⟩
-        exact (hex i.1 i.2).choose_spec.1
+        exact (hex i.val i.property).choose_spec.1
       · intro hvK
         have hpv : p v ∈ K.image p := Finset.mem_image_of_mem p hvK
         refine ⟨⟨p v, hpv⟩, Finset.mem_attach _ _, ?_⟩
@@ -396,9 +396,10 @@ theorem comap_top_cliqueFinset_eq {V ι : Type*} [Fintype V] [Fintype ι]
     obtain ⟨f, hf, rfl⟩ := Finset.mem_image.mp hK
     have hf_mem : ∀ (i : ι) (hi : i ∈ S), p (f i hi) = i :=
       fun i hi ↦ mem_fiberFinset_iff.mp (Finset.mem_pi.mp hf i hi)
-    have hfinj : Function.Injective (fun i : S ↦ f i.1 i.2) := fun i₁ i₂ hEq ↦ by
+    have hfinj : Function.Injective (fun i : S ↦ f i.val i.property) := fun i₁ i₂ hEq ↦ by
       dsimp only at hEq
-      have hp : i₁.1 = i₂.1 := by rw [← hf_mem i₁.1 i₁.2, ← hf_mem i₂.1 i₂.2, hEq]
+      have hp : i₁.val = i₂.val := by
+        rw [← hf_mem i₁.val i₁.property, ← hf_mem i₂.val i₂.property, hEq]
       exact Subtype.ext hp
     refine ⟨?_, ?_⟩
     · rintro _ hu _ hv hp
@@ -419,9 +420,9 @@ theorem card_cliqueFinset_comap_top {V ι : Type*} [Fintype V] [Fintype ι]
       ∑ S ∈ (Finset.univ : Finset ι).powersetCard k, ∏ i ∈ S, fiberCard p i := by
   classical
   let choiceImage (S : Finset ι) : Finset (Finset V) :=
-    (S.pi (fiberFinset p)).image (fun f ↦ S.attach.image (fun i ↦ f i.1 i.2))
+    (S.pi (fiberFinset p)).image (fun f ↦ S.attach.image (fun i ↦ f i.val i.property))
   have himg (S : Finset ι) (f : ∀ i ∈ S, V) (hf : f ∈ S.pi (fiberFinset p)) :
-      (S.attach.image (fun i ↦ f i.1 i.2)).image p = S := by
+      (S.attach.image (fun i ↦ f i.val i.property)).image p = S := by
     ext i
     simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
     constructor
@@ -438,12 +439,12 @@ theorem card_cliqueFinset_comap_top {V ι : Type*} [Fintype V] [Fintype ι]
     rw [← himg S₁ f₁ hf₁, ← hEq, himg S₂ f₂ hf₂]
   rw [comap_top_cliqueFinset_eq p k, Finset.card_biUnion hdisj]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have hinj : Set.InjOn (fun f : ∀ i ∈ S, V ↦ S.attach.image (fun i ↦ f i.1 i.2))
+  have hinj : Set.InjOn (fun f : ∀ i ∈ S, V ↦ S.attach.image (fun i ↦ f i.val i.property))
       ↑(S.pi (fiberFinset p)) := by
     intro f₁ hf₁ f₂ hf₂ hEq
     dsimp only at hEq
     funext i hi
-    have hmem : f₁ i hi ∈ S.attach.image (fun j ↦ f₂ j.1 j.2) := by
+    have hmem : f₁ i hi ∈ S.attach.image (fun j ↦ f₂ j.val j.property) := by
       rw [← hEq]
       exact Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach S ⟨i, hi⟩, rfl⟩
     obtain ⟨⟨j, hj⟩, _, hjEq⟩ := Finset.mem_image.mp hmem
@@ -595,8 +596,8 @@ lemma IsNClique.insert_of_mem_fiberFinset {V ι : Type*} [Fintype V] [DecidableE
     (SimpleGraph.comap p (⊤ : SimpleGraph ι)).IsNClique (k + 1) (Insert.insert v K) := by
   have hvK : v ∉ K := fun hvmem ↦
     hi (Finset.mem_image.mpr ⟨v, hvmem, mem_fiberFinset_iff.mp hv⟩)
-  exact ⟨IsClique.insert_of_mem_fiberFinset hK.1 hv hi,
-    by rw [Finset.card_insert_of_notMem hvK, hK.2]⟩
+  exact ⟨IsClique.insert_of_mem_fiberFinset hK.isClique hv hi,
+    by rw [Finset.card_insert_of_notMem hvK, hK.card_eq]⟩
 
 /-- Every subset `S` of nonempty fibers supports a clique `K` of size `S.card` in
 `SimpleGraph.comap p ⊤` with `K.image p = S`. -/
@@ -608,11 +609,11 @@ theorem exists_isNClique_comap_top_of_subset {V ι : Type*} [Fintype V] [Fintype
   classical
   have hpick : ∀ i ∈ S, ∃ v : V, v ∈ fiberFinset p i :=
     fun i hi ↦ (Finset.mem_filter.mp (hS hi)).2
-  let f : S → V := fun i ↦ (hpick i.1 i.2).choose
-  have hf_mem : ∀ i : S, p (f i) = i.1 :=
-    fun i ↦ mem_fiberFinset_iff.mp (hpick i.1 i.2).choose_spec
+  let f : S → V := fun i ↦ (hpick i.val i.property).choose
+  have hf_mem : ∀ i : S, p (f i) = i.val :=
+    fun i ↦ mem_fiberFinset_iff.mp (hpick i.val i.property).choose_spec
   have hfinj : Function.Injective f := fun i₁ i₂ hEq ↦ by
-    have hp : i₁.1 = i₂.1 := by rw [← hf_mem i₁, ← hf_mem i₂, hEq]
+    have hp : i₁.val = i₂.val := by rw [← hf_mem i₁, ← hf_mem i₂, hEq]
     exact Subtype.ext hp
   refine ⟨Finset.univ.image f, ⟨?_, ?_⟩, ?_⟩
   · rw [isClique_comap_top_iff]
@@ -640,7 +641,7 @@ theorem IsNClique.exists_superset_isNClique_of_le {V ι : Type*} [Fintype V] [Fi
   let F := Finset.univ.filter (fun i ↦ (fiberFinset p i).Nonempty)
   have hsub : K.image p ⊆ F := image_subset_filter_nonempty_fiberFinset p K
   have himg_card : (K.image p).card = k := by
-    rw [Finset.card_image_of_injOn ((isClique_comap_top_iff p).mp hK.1), hK.2]
+    rw [Finset.card_image_of_injOn ((isClique_comap_top_iff p).mp hK.isClique), hK.card_eq]
   have hdiff_le : m - k ≤ (F \ K.image p).card := by
     rw [Finset.card_sdiff_of_subset hsub, himg_card]
     exact Nat.sub_le_sub_right hm k
@@ -657,13 +658,13 @@ theorem IsNClique.exists_superset_isNClique_of_le {V ι : Type*} [Fintype V] [Fi
     intro u hu v hv hp
     rcases Finset.mem_union.mp (Finset.mem_coe.mp hu) with huK | huT <;>
       rcases Finset.mem_union.mp (Finset.mem_coe.mp hv) with hvK | hvT
-    · exact ((isClique_comap_top_iff p).mp hK.1) huK hvK hp
+    · exact ((isClique_comap_top_iff p).mp hK.isClique) huK hvK hp
     · exact absurd (Finset.mem_image.mpr ⟨v, hvT, hp.symm⟩)
         (Finset.disjoint_left.mp hdisj_img (Finset.mem_image_of_mem p huK))
     · exact absurd (Finset.mem_image.mpr ⟨u, huT, hp⟩)
         (Finset.disjoint_left.mp hdisj_img (Finset.mem_image_of_mem p hvK))
-    · exact ((isClique_comap_top_iff p).mp hKT.1) huT hvT hp
-  · rw [Finset.card_union_of_disjoint hdisj, hK.2, hKT.2, hTcard]
+    · exact ((isClique_comap_top_iff p).mp hKT.isClique) huT hvT hp
+  · rw [Finset.card_union_of_disjoint hdisj, hK.card_eq, hKT.card_eq, hTcard]
     exact Nat.add_sub_of_le hk
 
 /-- `SimpleGraph.comap p (⊤ : SimpleGraph ι)` is `k`-clique-free if and only if the number of
@@ -679,8 +680,8 @@ theorem cliqueFree_comap_top_iff {V ι : Type*} [Fintype V] [Fintype ι] [Decida
     obtain ⟨K, hK, _⟩ := exists_isNClique_comap_top_of_subset p hSsub
     exact hfree K (hScard ▸ hK)
   · intro hlt K hK
-    have hle := hK.1.card_le_card_nonempty_fibers
-    have hcard := hK.2
+    have hle := hK.isClique.card_le_card_nonempty_fibers
+    have hcard := hK.card_eq
     omega
 
 /-- `SimpleGraph.comap p (⊤ : SimpleGraph ι)` has no `(m + 1)`-cliques when there are at most
@@ -697,11 +698,11 @@ theorem cliqueFree_comap_top_of_card_le {V ι : Type*} [Fintype ι] (p : V → �
     (hm : Fintype.card ι ≤ m) :
     (SimpleGraph.comap p (⊤ : SimpleGraph ι)).CliqueFree (m + 1) := by
   intro K hK
-  have hcard := hK.2
+  have hcard := hK.card_eq
   have hlt : Fintype.card ι < K.card := by omega
   obtain ⟨u, hu, v, hv, hne, hp⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt
     (fun x _ ↦ Finset.mem_univ (p x))
-  exact hK.1 hu hv hne hp
+  exact hK.isClique hu hv hne hp
 
 end ComapTop
 
@@ -921,7 +922,7 @@ theorem comap_top_poly_completeGraph_fin_four (l : Fin 4) :
 /-- Concrete witness on the unbalanced complete `3`-partite graph `K_{2,1,1}`
 (`Fin 4 → Fin 3`): the polynomial vanishes for every part index `l : Fin 3`. -/
 theorem comap_top_poly_unbalanced_tripartite (l : Fin 3) :
-    let p : Fin 4 → Fin 3 := fun v ↦ ⟨min v.1 2, by omega⟩
+    let p : Fin 4 → Fin 3 := fun v ↦ ⟨min v.val 2, by omega⟩
     (fiberCard p l : ℤ) *
         ((#(SimpleGraph.comap p (⊤ : SimpleGraph (Fin 3))).edgeFinset : ℤ) -
           (fiberCard p l : ℤ) * ((Fintype.card (Fin 4) : ℤ) - (fiberCard p l : ℤ))) -
@@ -952,7 +953,7 @@ theorem comap_top_poly_castSucc_fin_three_empty_part :
   have hc3 : fiberCard Fin.castSucc (3 : Fin 4) = 0 := by
     rw [fiberCard_def, hfib3, Finset.card_empty]
   have hne3 : ∀ i : Fin 4, i ≠ 3 → ∃ j : Fin 3, j.castSucc = i :=
-    fun i hi ↦ ⟨⟨i.1, by omega⟩, Fin.ext rfl⟩
+    fun i hi ↦ ⟨⟨i.val, by omega⟩, Fin.ext rfl⟩
   refine ⟨?_, ?_⟩
   · have hfilt : Finset.univ.filter (fun i : Fin 4 ↦ 0 < fiberCard Fin.castSucc i) =
         Finset.univ.erase 3 := by

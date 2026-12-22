@@ -68,6 +68,11 @@ good ultrafilters (`Ultrafilter.isLambdaSaturated_ultraproduct`):
   `Ultrafilter.isLambdaSaturated_ultraproduct_hyperfilter_nat_aleph_one`,
   `Ultrafilter.not_isLambdaSaturated_ultraproduct_pure_nat`: Keisler's saturation theorem for
   ultraproducts and ultrapowers, unconditional `ℵ₁`-saturation, and positive/negative witnesses.
+
+## References
+
+* Paul E. Lammert, *Good ultrafilters and highly saturated models: a friendly explanation*,
+  arXiv:1512.01827 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -460,13 +465,13 @@ each finite subset `Θ : Finset p` to the set of coordinates `i : I` where `Θ` 
 realizable in `A i` over `fun j ↦ f j i`. -/
 def typePossibility {J : Type w} (f : J → ∀ i, A i) (p : Set (L.Formula (J ⊕ Unit))) :
     Finset p → Set I :=
-  fun Θ ↦ {i : I | ∃ m : A i, ∀ φ ∈ Θ, φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))}
+  fun Θ ↦ {i : I | ∃ m : A i, ∀ φ ∈ Θ, φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))}
 
 /-- Definitional unfolding of `FirstOrder.Language.Ultraproduct.typePossibility`. -/
 theorem typePossibility_def {J : Type w} (f : J → ∀ i, A i) (p : Set (L.Formula (J ⊕ Unit))) :
     typePossibility f p =
       fun Θ ↦ {i : I | ∃ m : A i, ∀ φ ∈ Θ,
-        φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))} :=
+        φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))} :=
   rfl
 
 /-- Membership characterization for `FirstOrder.Language.Ultraproduct.typePossibility`. -/
@@ -474,7 +479,7 @@ theorem typePossibility_def {J : Type w} (f : J → ∀ i, A i) (p : Set (L.Form
 theorem mem_typePossibility_iff {J : Type w} {f : J → ∀ i, A i}
     {p : Set (L.Formula (J ⊕ Unit))} {Θ : Finset p} {i : I} :
     i ∈ typePossibility f p Θ ↔
-      ∃ m : A i, ∀ φ ∈ Θ, φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m)) :=
+      ∃ m : A i, ∀ φ ∈ Θ, φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m)) :=
   Iff.rfl
 
 /-- At the empty finite subset `∅`, `FirstOrder.Language.Ultraproduct.typePossibility` equals
@@ -500,19 +505,19 @@ theorem isPossibility_typePossibility [∀ i, Nonempty (A i)] (U : Ultrafilter I
     have hs : (↑s : Set (L.Formula (J ⊕ Unit))) ⊆ p := by
       intro ψ hψ
       rcases Finset.mem_image.mp hψ with ⟨φ, _, rfl⟩
-      exact φ.2
+      exact φ.property
     obtain ⟨x, hx⟩ := hp s hs
     obtain ⟨g, hg⟩ := Quotient.exists_rep (x ())
     have hx_eq : x = fun _ : Unit ↦ (g : (U : Filter I).Product A) :=
       funext fun _ ↦ hg.symm
     let fg : J ⊕ Unit → ∀ i, A i := Sum.elim f (fun _ : Unit ↦ g)
     have h_ev : ∀ φ ∈ Θ, ∀ᶠ i in (U : Filter I),
-        φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ g i)) := by
+        φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ g i)) := by
       intro φ hφ
-      have hreal : φ.1.Realize (Sum.elim (fun j ↦ (f j : (U : Filter I).Product A))
+      have hreal : φ.val.Realize (Sum.elim (fun j ↦ (f j : (U : Filter I).Product A))
           (fun _ : Unit ↦ (g : (U : Filter I).Product A))) := by
-        have hmem : φ.1 ∈ s := Finset.mem_image.mpr ⟨φ, hφ, rfl⟩
-        simpa [hx_eq] using hx φ.1 hmem
+        have hmem : φ.val ∈ s := Finset.mem_image.mpr ⟨φ, hφ, rfl⟩
+        simpa [hx_eq] using hx φ.val hmem
       have hcast :
           (fun v : J ⊕ Unit ↦ (fg v : (U : Filter I).Product A)) =
             Sum.elim (fun j ↦ (f j : (U : Filter I).Product A))
@@ -525,7 +530,7 @@ theorem isPossibility_typePossibility [∀ i, Nonempty (A i)] (U : Ultrafilter I
         ext (j | _) <;> rfl
       rwa [hi_eq] at hi
     have hall : ∀ᶠ i in (U : Filter I),
-        ∀ φ ∈ Θ, φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ g i)) :=
+        ∀ φ ∈ Θ, φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ g i)) :=
       (Filter.eventually_all_finset Θ).mpr h_ev
     exact hall.mono fun i hi ↦ ⟨g i, hi⟩
   · obtain ⟨m, hm⟩ := mem_typePossibility_iff.mp hi
@@ -688,7 +693,7 @@ theorem isLambdaSaturated_ultrapower_of_isGood {L : Language.{u₁, u₂}} {I : 
     L.IsLambdaSaturated (Ultrapower U M) (Order.succ κ) := by
   rcases isEmpty_or_nonempty M with hE | hNE
   · have : IsEmpty (Ultrapower U M) :=
-      ⟨fun x ↦ Quotient.inductionOn' x fun f ↦
+      ⟨fun x ↦ Quotient.inductionOn x fun f ↦
         hE.false (f (U.nonempty_of_mem Filter.univ_mem).some)⟩
     exact IsLambdaSaturated.of_finite (Order.succ κ)
   · exact isLambdaSaturated_ultraproduct (fun _ : I ↦ M) hκ hU_inc hU_good hL
@@ -795,7 +800,7 @@ theorem not_isLambdaSaturated_ultraproduct_pure_nat (κ : Cardinal.{0}) (hκ : �
       { toFun := Quotient.lift (fun f ↦ f 0) fun f g h ↦ by
           simpa using (Filter.eventually_pure.mp h)
         invFun := fun n ↦ (fun _ : ℕ ↦ n : P)
-        left_inv := fun x ↦ Quotient.inductionOn' x fun _ ↦
+        left_inv := fun x ↦ Quotient.inductionOn x fun _ ↦
           Quotient.sound' (Filter.eventually_pure.mpr rfl)
         right_inv := fun _ ↦ rfl }
     let e : P ≃[Language.empty] ℕ := { toEquiv := e₀ }

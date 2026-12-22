@@ -59,6 +59,11 @@ Hermite interpolation of prescribed endpoint values, slopes, and nonnegative sec
   `Real.deriv2_trianglePrimitive_zero`, `Real.trianglePrimitive_right`,
   `Real.deriv_trianglePrimitive_right`, `Real.deriv2_trianglePrimitive_right`.
 * `Real.exists_convex_contDiff_two_hermite`, `Real.exists_convex_contDiff_two_hermite_benchmark`.
+
+## References
+
+* Paweł Goldstein, Piotr Hajłasz, *$\mathbf{C^2}$-Lusin approximation of convex functions: one
+  variable case*, arXiv:2505.22975 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

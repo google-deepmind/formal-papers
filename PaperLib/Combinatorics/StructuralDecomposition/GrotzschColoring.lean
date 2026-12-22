@@ -59,7 +59,7 @@ private lemma not_triangle_of_cliqueFree {V : Type*} {G : SimpleGraph V}
 private lemma connected_induce_singleton_opt {V : Type*} (G : SimpleGraph V) (v : V) :
     (G.induce ({v} : Set V)).Connected :=
   { preconnected := fun a b ↦ by
-      have h : a = b := Subtype.ext (a.2.trans b.2.symm)
+      have h : a = b := Subtype.ext (a.property.trans b.property.symm)
       rw [h]
     nonempty := ⟨⟨v, rfl⟩⟩ }
 
@@ -144,7 +144,8 @@ private lemma exists_path3_of_not_cliqueFree_contractEdge {V : Type*}
       obtain ⟨q₁, hq₁, rfl⟩ := Finset.mem_image.mp hx
       obtain ⟨q₂, hq₂, rfl⟩ := Finset.mem_image.mp hy
       have hq12 : q₁ ≠ q₂ := fun h ↦ hxy (congrArg liftV h)
-      exact hcon_out_adj (fun h ↦ hnot (h ▸ hq₁)) (fun h ↦ hnot (h ▸ hq₂)) (hs.1 hq₁ hq₂ hq12)
+      exact hcon_out_adj (fun h ↦ hnot (h ▸ hq₁)) (fun h ↦ hnot (h ▸ hq₂))
+          (hs.isClique hq₁ hq₂ hq12)
     · rw [Finset.card_image_of_injective s hlift_inj, hs.card_eq]
   have herase_card : (s.erase q₀).card = 2 := by
     rw [Finset.card_erase_of_mem hq0_mem, hs.card_eq]
@@ -157,11 +158,11 @@ private lemma exists_path3_of_not_cliqueFree_contractEdge {V : Type*}
   have hq1_s : q₁ ∈ s := (Finset.mem_erase.mp hq1_er).2
   have hq2_s : q₂ ∈ s := (Finset.mem_erase.mp hq2_er).2
   have h12 : H.Adj (liftV q₁) (liftV q₂) :=
-    hcon_out_adj hq1_ne hq2_ne (hs.1 hq1_s hq2_s hq12)
+    hcon_out_adj hq1_ne hq2_ne (hs.isClique hq1_s hq2_s hq12)
   have h01 : H.Adj u (liftV q₁) ∨ H.Adj v (liftV q₁) :=
-    hcon_q0_adj hq1_ne (hs.1 hq0_mem hq1_s hq1_ne.symm)
+    hcon_q0_adj hq1_ne (hs.isClique hq0_mem hq1_s hq1_ne.symm)
   have h02 : H.Adj u (liftV q₂) ∨ H.Adj v (liftV q₂) :=
-    hcon_q0_adj hq2_ne (hs.1 hq0_mem hq2_s hq2_ne.symm)
+    hcon_q0_adj hq2_ne (hs.isClique hq0_mem hq2_s hq2_ne.symm)
   rcases h01 with hu1 | hv1 <;> rcases h02 with hu2 | hv2
   · exact (not_triangle_of_cliqueFree hcf hu1 h12 hu2).elim
   · exact ⟨liftV q₁, liftV q₂, hu1, h12, hv2.symm⟩
@@ -187,7 +188,7 @@ private lemma colorable_three_aux.{u} (n : ℕ) :
       · intro x hx y hy hxy
         obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
         obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hy
-        exact hHle (hs.1 ha hb (fun h ↦ hxy (congrArg Subtype.val h)))
+        exact hHle (hs.isClique ha hb (fun h ↦ hxy (congrArg Subtype.val h)))
       · rw [Finset.card_image_of_injective s Subtype.val_injective, hs.card_eq]
     have hH2 : H.IsVertexConnected 2 := hH.isVertexConnected_two
     have hcardU_le : Nat.card U ≤ n := by
@@ -220,7 +221,7 @@ private lemma colorable_three_aux.{u} (n : ℕ) :
       omega
     obtain ⟨d₀, hlen4⟩ := hex4
     -- Unpack the simple `4`-face `(v 0, v 1, v 2, v 3)`.
-    let f : Fin 4 → H.Dart := fun i ↦ (P.facePerm ^ i.1) d₀
+    let f : Fin 4 → H.Dart := fun i ↦ (P.facePerm ^ i.val) d₀
     let v : Fin 4 → U := fun i ↦ (f i).fst
     have hfix4 : (P.facePerm ^ 4) d₀ = d₀ := by
       simpa only [hlen4, Perm.coe_pow] using
@@ -237,9 +238,9 @@ private lemma colorable_three_aux.{u} (n : ℕ) :
     have hv_pair : Pairwise fun i j : Fin 4 ↦ v i ≠ v j := by
       intro i j hij hEq
       have hinj := P.facePerm_pow_fst_injective hH2 d₀
-      have h1 : i.1 < Function.minimalPeriod P.facePerm d₀ := by rw [hlen4]; exact i.2
-      have h2 : j.1 < Function.minimalPeriod P.facePerm d₀ := by rw [hlen4]; exact j.2
-      have hfeq := hinj (a₁ := ⟨i.1, h1⟩) (a₂ := ⟨j.1, h2⟩) hEq
+      have h1 : i.val < Function.minimalPeriod P.facePerm d₀ := by rw [hlen4]; exact i.isLt
+      have h2 : j.val < Function.minimalPeriod P.facePerm d₀ := by rw [hlen4]; exact j.isLt
+      have hfeq := hinj (a₁ := ⟨i.val, h1⟩) (a₂ := ⟨j.val, h2⟩) hEq
       exact hij (Fin.ext (Fin.mk.inj hfeq))
     have hv_adj : ∀ i : Fin 4, H.Adj (v i) (v (i + 1)) := fun i ↦ by
       have hsnd : (f (i + 1)).snd = v i := by rw [← hf_step i, P.facePerm_snd]

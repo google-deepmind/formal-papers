@@ -6,6 +6,7 @@ public import PaperLib.Topology.BorsukUlam.ClassicalLevel
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.Basis
 
 /-!
 # Classical Moduli of Noncompact Convexity in $\ell_p(\mathbb{N}, \mathbb{R})$
@@ -24,6 +25,11 @@ and $p = 1$ boundary evaluations on $\ell_1(\mathbb{N}, \mathbb{R})$.
 * `NormedSpace.lp_one_noncompactConvexityModulus_hausdorff`,
   `NormedSpace.lp_one_noncompactConvexityModulus_istratescu`,
   `NormedSpace.lp_one_noncompactConvexityModulus_kuratowski`.
+
+## References
+
+* Amra Rekić-Vuković, Nermin Okičić, *Another look at the continuity of moduli of noncompact
+  convexity*, arXiv:2111.12407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,14 +53,15 @@ private lemma toReal_ofReal_of_one_le {p : ℝ} (hp : 1 ≤ p) : (ENNReal.ofReal
 private lemma rpow_p_inv {x p : ℝ} (hx : 0 ≤ x) (hp : p ≠ 0) : (x ^ p) ^ (1 / p) = x := by
   rw [← Real.rpow_mul hx, mul_one_div_cancel hp, Real.rpow_one]
 
-private lemma sum_single_eq_lpTrunc (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
+private lemma sum_single_eq_proj (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
     (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
-    (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) = lpTrunc p hp N x := by
+    (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) =
+      GeneralSchauderBasis.proj
+        (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range N) x := by
   ext k
-  rw [lp.coeFn_sum, Finset.sum_apply, lpTrunc_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply, lp.unconditionalBasis_proj_apply]
   simp only [lp.coeFn_single]
   rw [Finset.sum_pi_single]
-  simp [Finset.mem_range]
 
 private lemma exists_nat_norm_lpTail_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (ε : ℝ) (hε : 0 < ε) :
@@ -63,22 +70,29 @@ private lemma exists_nat_norm_lpTail_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ EN
     Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp (tendsto_norm_lpTail p hp x) ε hε)
   exact ⟨N, fun n hn ↦ by simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using hN n hn⟩
 
-private lemma totallyBounded_image_lpTrunc (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
+private lemma totallyBounded_image_proj (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)]
     (N : ℕ) {Q : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))} (hQ : IsBounded Q) :
-    TotallyBounded (lpTrunc p hp N '' Q) := by
+    TotallyBounded (GeneralSchauderBasis.proj
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range N) '' Q) := by
   let F : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :=
-    Submodule.span ℝ ((fun k : Fin N ↦ lpBasis p hp k) '' Set.univ)
+    Submodule.span ℝ ((fun k : Fin N ↦ lp.single (ENNReal.ofReal p) k.val (1 : ℝ)) '' Set.univ)
   have hF_fd : FiniteDimensional ℝ F := FiniteDimensional.span_of_finite ℝ (Set.finite_univ.image _)
   have : ProperSpace F := FiniteDimensional.proper ℝ F
   obtain ⟨R, hR⟩ := hQ.subset_closedBall 0
-  refine ((isCompact_closedBall (0 : F) R).image continuous_subtype_val).totallyBounded.subset ?_
+  refine ((isCompact_closedBall (0 : F) R).image continuous_subtypeVal).totallyBounded.subset ?_
   rintro _ ⟨x, hx, rfl⟩
-  exact ⟨⟨lpTrunc p hp N x, by
-    rw [lpTrunc_eq_sum]
-    exact F.sum_mem fun k hk ↦ F.smul_mem _
-      (Submodule.subset_span ⟨⟨k, Finset.mem_range.mp hk⟩, mem_univ _, rfl⟩)⟩,
-    mem_closedBall_zero_iff.mpr ((norm_lpTrunc_le p hp N x).trans
-      (mem_closedBall_zero_iff.mp (hR hx))), rfl⟩
+  have hnorm_proj : ‖GeneralSchauderBasis.proj
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range N) x‖ ≤ ‖x‖ :=
+    (ContinuousLinearMap.le_opNorm _ x).trans
+      (mul_le_of_le_one_left (norm_nonneg x)
+        (lp.norm_unconditionalBasis_proj_le (ENNReal.ofReal_ne_top (r := p)) _))
+  exact ⟨⟨GeneralSchauderBasis.proj
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range N) x, by
+    rw [GeneralSchauderBasis.proj_apply]
+    exact F.sum_mem fun k hk ↦ F.smul_mem _ (by
+      rw [lp.unconditionalBasis_apply]
+      exact Submodule.subset_span ⟨⟨k, Finset.mem_range.mp hk⟩, mem_univ _, rfl⟩)⟩,
+    mem_closedBall_zero_iff.mpr (hnorm_proj.trans (mem_closedBall_zero_iff.mp (hR hx))), rfl⟩
 
 private lemma real_le_one_of_le_rpow_inv {S p : ℝ} (hp : 1 < p)
     (hle : S ≤ S ^ (1 / p)) : S ≤ 1 := by
@@ -129,29 +143,33 @@ private lemma tendsto_two_mul_one_sub_rpow (d : ℝ) {p : ℝ} (hp : 0 ≤ p) :
   have h := hcont.continuousAt.tendsto.comp hseq
   rw [mul_zero, sub_zero] at h; exact h
 
-private noncomputable def lpShiftedSeq (p : ℝ) (hp : 1 ≤ p) (r : ℝ) (n : ℕ) :
+private noncomputable def lpShiftedSeq (p : ℝ) (r : ℝ) (n : ℕ) :
     lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-  (1 - r ^ p) ^ (1 / p) • lpBasis p hp 0 + r • lpBasis p hp (n + 1)
+  (1 - r ^ p) ^ (1 / p) • lp.single (ENNReal.ofReal p) 0 (1 : ℝ) +
+    r • lp.single (ENNReal.ofReal p) (n + 1) (1 : ℝ)
 
-private lemma lpShiftedSeq_apply_zero (p : ℝ) (hp : 1 ≤ p) (r : ℝ) (n : ℕ) :
-    lpShiftedSeq p hp r n 0 = (1 - r ^ p) ^ (1 / p) := by
-  rw [lpShiftedSeq, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply,
-    Pi.smul_apply, smul_eq_mul, smul_eq_mul, lpBasis_apply, lpBasis_apply]
-  simp
+private lemma lpShiftedSeq_apply_zero (p : ℝ) (r : ℝ) (n : ℕ) :
+    lpShiftedSeq p r n 0 = (1 - r ^ p) ^ (1 / p) := by
+  simp [lpShiftedSeq]
 
 private lemma norm_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
-    {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (n : ℕ) : ‖lpShiftedSeq p hp r n‖ = 1 := by
+    {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (n : ℕ) : ‖lpShiftedSeq p r n‖ = 1 := by
   have hp0 : 0 < p := by linarith
   have h1r : 0 ≤ 1 - r ^ p := sub_nonneg.mpr (Real.rpow_le_one hr0 hr1 hp0.le)
-  have hdisj : Disjoint (Function.support ((1 - r ^ p) ^ (1 / p) • lpBasis p hp 0))
-      (Function.support (r • lpBasis p hp (n + 1))) := by
+  have hdisj :
+      Disjoint
+        (Function.support
+          ((1 - r ^ p) ^ (1 / p) • lp.single (E := fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) 0 (1 : ℝ)))
+        (Function.support
+          (r • lp.single (E := fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) (n + 1) (1 : ℝ))) := by
     refine Set.disjoint_left.mpr fun k hk1 hk2 ↦ ?_
-    simp only [Function.mem_support, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lpBasis_apply, ne_eq] at hk1 hk2
+    simp only [Function.mem_support, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      lp.coeFn_single, Pi.single_apply, ne_eq] at hk1 hk2
     split_ifs at hk1 hk2 <;> simp_all
-  have hpow : ‖lpShiftedSeq p hp r n‖ ^ p = 1 := by
+  have hpow : ‖lpShiftedSeq p r n‖ ^ p = 1 := by
     rw [lpShiftedSeq, norm_add_rpow_of_disjoint_support p hp hdisj, norm_smul, norm_smul,
-      norm_lpBasis, norm_lpBasis, mul_one, mul_one,
+      lp.norm_single (ofReal_pos_of_one_le hp), lp.norm_single (ofReal_pos_of_one_le hp),
+      norm_one, mul_one, mul_one,
       Real.norm_of_nonneg (Real.rpow_nonneg h1r _), Real.norm_of_nonneg hr0,
       ← Real.rpow_mul h1r, one_div_mul_cancel hp0.ne', Real.rpow_one, sub_add_cancel]
   rw [← rpow_p_inv (norm_nonneg _) hp0.ne', hpow, Real.one_rpow]
@@ -159,7 +177,7 @@ private lemma norm_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.of
 private lemma infDist_convexHull_range_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p)
     [Fact (1 ≤ ENNReal.ofReal p)] {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
     (1 - r ^ p) ^ (1 / p) ≤
-      Metric.infDist 0 (convexHull ℝ (Set.range (lpShiftedSeq p hp r))) := by
+      Metric.infDist 0 (convexHull ℝ (Set.range (lpShiftedSeq p r))) := by
   have hp0 : 0 < p := by linarith
   have h1r : 0 ≤ 1 - r ^ p := sub_nonneg.mpr (Real.rpow_le_one hr0 hr1 hp0.le)
   refine (Metric.le_infDist (convexHull_nonempty_iff.mpr ⟨_, mem_range_self 0⟩)).mpr fun z hz ↦ ?_
@@ -168,7 +186,7 @@ private lemma infDist_convexHull_range_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p)
     (convex_singleton ((1 - r ^ p) ^ (1 / p))).linear_preimage
       (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) 0).toLinearMap
   have hz0 : z 0 = (1 - r ^ p) ^ (1 / p) :=
-    convexHull_min (range_subset_iff.mpr fun n ↦ lpShiftedSeq_apply_zero p hp r n) hconv hz
+    convexHull_min (range_subset_iff.mpr fun n ↦ lpShiftedSeq_apply_zero p r n) hconv hz
   rw [dist_zero_left]
   calc (1 - r ^ p) ^ (1 / p)
       = ‖z 0‖ := by rw [hz0, Real.norm_of_nonneg (Real.rpow_nonneg h1r _)]
@@ -176,23 +194,30 @@ private lemma infDist_convexHull_range_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p)
 
 private lemma hausdorff_range_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
-    Metric.hausdorffNoncompactness (Set.range (lpShiftedSeq p hp r)) = r := by
-  set A := Set.range (lpShiftedSeq p hp r)
+    Metric.hausdorffNoncompactness (Set.range (lpShiftedSeq p r)) = r := by
+  set A := Set.range (lpShiftedSeq p r)
   have hA_bdd : IsBounded A := isBounded_iff_forall_norm_le.mpr
     ⟨1, by rintro _ ⟨n, rfl⟩; exact (norm_lpShiftedSeq p hp hr0 hr1 n).le⟩
   have htail_eq : ∀ N ≥ 1, lpTailSup p hp N A = r := fun N hN ↦ by
     refine le_antisymm (lpTailSup_le p hp N hr0 ?_) ?_
     · rintro _ ⟨n, rfl⟩
-      have hle : ‖lpTail p hp N (lpShiftedSeq p hp r n)‖ ≤ ‖r • lpBasis p hp (n + 1)‖ := by
+      have hle : ‖lpTail p hp N (lpShiftedSeq p r n)‖ ≤
+          ‖r • lp.single (E := fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) (n + 1) (1 : ℝ)‖ := by
         refine lp.norm_mono (ofReal_ne_zero_of_one_le hp) fun k ↦ ?_
-        simp only [lpTail_apply, lpShiftedSeq, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
-          Pi.smul_apply, smul_eq_mul, lpBasis_apply]; split_ifs <;> simp_all
-      simpa [norm_smul, Real.norm_of_nonneg hr0, norm_lpBasis] using hle
-    · have heq : lpTail p hp N (lpShiftedSeq p hp r N) = r • lpBasis p hp (N + 1) := by
-        ext k; simp only [lpTail_apply, lpShiftedSeq, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
-          Pi.smul_apply, smul_eq_mul, lpBasis_apply]; split_ifs <;> simp_all
-      have hnorm : ‖lpTail p hp N (lpShiftedSeq p hp r N)‖ = r := by
-        rw [heq, norm_smul, norm_lpBasis, mul_one, Real.norm_of_nonneg hr0]
+        simp only [lpTail_apply, lpShiftedSeq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+          Pi.smul_apply, smul_eq_mul, lp.coeFn_single, Pi.single_apply]
+        split_ifs <;> simp_all
+      simpa [norm_smul, Real.norm_of_nonneg hr0,
+        lp.norm_single (ofReal_pos_of_one_le hp)] using hle
+    · have heq : lpTail p hp N (lpShiftedSeq p r N) =
+          r • lp.single (ENNReal.ofReal p) (N + 1) (1 : ℝ) := by
+        ext k
+        simp only [lpTail_apply, lpShiftedSeq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+          Pi.smul_apply, smul_eq_mul, lp.coeFn_single, Pi.single_apply]
+        split_ifs <;> simp_all
+      have hnorm : ‖lpTail p hp N (lpShiftedSeq p r N)‖ = r := by
+        rw [heq, norm_smul, lp.norm_single (ofReal_pos_of_one_le hp), norm_one, mul_one,
+          Real.norm_of_nonneg hr0]
       exact hnorm ▸ le_lpTailSup p hp N hA_bdd (mem_range_self N)
   exact tendsto_nhds_unique (lp_tendsto_lpTailSup_hausdorffNoncompactness p hp hA_bdd)
     (tendsto_atTop_of_eventually_const (i₀ := 1) htail_eq)
@@ -200,13 +225,18 @@ private lemma hausdorff_range_lpShiftedSeq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤
 private lemma istratescu_range_lpShiftedSeq_ge (p : ℝ) (hp : 1 ≤ p)
     [Fact (1 ≤ ENNReal.ofReal p)] {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     r * (2 : ℝ) ^ (1 / p) ≤
-      Metric.istratescuNoncompactness (Set.range (lpShiftedSeq p hp r)) := by
-  set u := lpShiftedSeq p hp r
+      Metric.istratescuNoncompactness (Set.range (lpShiftedSeq p r)) := by
+  set u := lpShiftedSeq p r
+  have htr_pos : 0 < (ENNReal.ofReal p).toReal := by
+    rw [toReal_ofReal_of_one_le hp]; linarith
   have hdist : ∀ {m n : ℕ}, m ≠ n → dist (u m) (u n) = r * (2 : ℝ) ^ (1 / p) := fun {m n} hmn ↦ by
-    have hsub : u m - u n = r • (lpBasis p hp (m + 1) - lpBasis p hp (n + 1)) := by
+    have hsub : u m - u n =
+        r • (lp.single (ENNReal.ofReal p) (m + 1) (1 : ℝ) -
+          lp.single (ENNReal.ofReal p) (n + 1) (1 : ℝ)) := by
       dsimp [u, lpShiftedSeq]; module
     rw [dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg hr0.le,
-      norm_lpBasis_sub p hp (Nat.succ_ne_succ_iff.mpr hmn)]
+      lp.norm_single_sub_single_of_ne htr_pos (Nat.succ_ne_succ_iff.mpr hmn),
+      toReal_ofReal_of_one_le hp, norm_one, Real.one_rpow, one_add_one_eq_two]
   have hu_inj : Function.Injective u := fun m n heq ↦ by
     by_contra hmn; have h1 := hdist hmn; rw [heq, dist_self] at h1
     have hpos : 0 < r * (2 : ℝ) ^ (1 / p) := by positivity
@@ -216,11 +246,10 @@ private lemma istratescu_range_lpShiftedSeq_ge (p : ℝ) (hp : 1 ≤ p)
   exact Metric.le_istratescuNoncompactness_of_isInfinitelySeparated hA_bdd
     ⟨u, hu_inj, fun n ↦ mem_range_self n, fun _ _ hmn ↦ (hdist hmn).ge⟩
 
-private lemma lp_hausdorff_closedBall_eq_one (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] :
+private lemma lp_hausdorff_closedBall_eq_one (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)] :
     Metric.hausdorffNoncompactness
       (Metric.closedBall (0 : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) 1) = 1 :=
-  Metric.hausdorffNoncompactness_closedBall_eq_one_of_not_finiteDimensional
-    (not_finiteDimensional_lp p hp) 0
+  Metric.hausdorffNoncompactness_closedBall_eq_one_of_not_finiteDimensional lp.not_finite 0
 
 private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ ENNReal.ofReal p)]
     {A : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))} (hA_sub : A ⊆ Metric.closedBall 0 1)
@@ -228,6 +257,18 @@ private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ 
     Metric.infDist 0 (convexHull ℝ A) ≤ (1 - c ^ p) ^ (1 / p) := by
   have hp1 : 1 ≤ p := hp.le; have hp0 : 0 < p := by linarith
   have hA_bdd : IsBounded A := Metric.isBounded_closedBall.subset hA_sub
+  let P : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
+    fun n ↦ GeneralSchauderBasis.proj
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range n)
+  have hP_apply : ∀ (n : ℕ) (y : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (k : ℕ),
+      P n y k = if k < n then y k else 0 := fun n y k ↦ by
+    dsimp only [P]
+    rw [lp.unconditionalBasis_proj_apply]
+    simp only [Finset.mem_range]
+  have hP_norm : ∀ (n : ℕ) (y : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)), ‖P n y‖ ≤ ‖y‖ :=
+    fun n y ↦ (ContinuousLinearMap.le_opNorm _ y).trans
+      (mul_le_of_le_one_left (norm_nonneg y)
+        (lp.norm_unconditionalBasis_proj_le (ENNReal.ofReal_ne_top (r := p)) _))
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   have hex_tail : ∀ n : ℕ, ∃ x ∈ A, c < ‖lpTail p hp1 n x‖ := fun n ↦ by
     by_contra hnot; push Not at hnot
@@ -260,44 +301,46 @@ private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ 
     cases j with
     | zero => exact hN₀_init.choose_spec (max 1 hN₀_init.choose) (le_max_right _ _)
     | succ k => exact (hstep (seq k)).2.2.2
-  have htrunc_lt : ∀ j, ‖lpTrunc p hp1 (N j) (x (j + 1))‖ < (1 - c ^ p) ^ (1 / p) := fun j ↦ by
+  have htrunc_lt : ∀ j, ‖P (N j) (x (j + 1))‖ < (1 - c ^ p) ^ (1 / p) := fun j ↦ by
     have hx1 : ‖x (j + 1)‖ ^ p ≤ 1 :=
       Real.rpow_le_one (norm_nonneg _) (mem_closedBall_zero_iff.mp (hA_sub (hx_mem (j + 1)))) hp0.le
-    have hsplit := norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp1 (N j) (x (j + 1))
+    have hsplit : ‖x (j + 1)‖ ^ p =
+        ‖P (N j) (x (j + 1))‖ ^ p + ‖lpTail p hp1 (N j) (x (j + 1))‖ ^ p :=
+      norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp1 (N j) (x (j + 1))
     have hcp : c ^ p < ‖lpTail p hp1 (N j) (x (j + 1))‖ ^ p :=
       Real.rpow_lt_rpow hc0.le (hstep (seq j)).2.2.1 hp0
     rw [← rpow_p_inv (norm_nonneg _) hp0.ne']
     exact Real.rpow_lt_rpow (Real.rpow_nonneg (norm_nonneg _) _) (by linarith) (by positivity)
   let h : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-    fun j ↦ lpTrunc p hp1 (N (j + 1)) (x (j + 1)) - lpTrunc p hp1 (N j) (x (j + 1))
+    fun j ↦ P (N (j + 1)) (x (j + 1)) - P (N j) (x (j + 1))
   have hdecomp : ∀ j, x (j + 1) =
-      lpTrunc p hp1 (N j) (x (j + 1)) + h j + lpTail p hp1 (N (j + 1)) (x (j + 1)) := fun j ↦ by
+      P (N j) (x (j + 1)) + h j + lpTail p hp1 (N (j + 1)) (x (j + 1)) := fun j ↦ by
     ext k; have hlt : N j < N (j + 1) := hN_mono (Nat.lt_add_one j)
-    simp only [h, lp.coeFn_add, lp.coeFn_sub, Pi.add_apply, Pi.sub_apply,
-      lpTrunc_apply, lpTail_apply]; split_ifs <;> first | omega | ring
+    simp only [h, FunLike.coe_add, FunLike.coe_sub, Pi.add_apply, Pi.sub_apply,
+      hP_apply, lpTail_apply]; split_ifs <;> first | omega | ring
   have hh_norm : ∀ j, ‖h j‖ ≤ 1 := fun j ↦ by
-    have h1 : ‖h j‖ ^ p ≤ ‖lpTrunc p hp1 (N (j + 1)) (x (j + 1))‖ ^ p := by
-      have hdisj : Disjoint (Function.support (lpTrunc p hp1 (N j) (x (j + 1))))
+    have h1 : ‖h j‖ ^ p ≤ ‖P (N (j + 1)) (x (j + 1))‖ ^ p := by
+      have hdisj : Disjoint (Function.support (P (N j) (x (j + 1))))
           (Function.support (h j)) := by
         refine Set.disjoint_left.mpr fun k hk1 hk2 ↦ ?_
         rw [Function.mem_support] at hk1 hk2
         by_cases hkNj : k < N j
-        · have h1 : lpTrunc p hp1 (N j) (x (j + 1)) k = x (j + 1) k := by
-            rw [lpTrunc_apply, ite_eq_left hkNj]
-          have h2 : lpTrunc p hp1 (N (j + 1)) (x (j + 1)) k = x (j + 1) k := by
-            rw [lpTrunc_apply, ite_eq_left (hkNj.trans (hN_mono (Nat.lt_add_one j)))]
+        · have h1 : P (N j) (x (j + 1)) k = x (j + 1) k := by
+            rw [hP_apply, ite_eq_left hkNj]
+          have h2 : P (N (j + 1)) (x (j + 1)) k = x (j + 1) k := by
+            rw [hP_apply, ite_eq_left (hkNj.trans (hN_mono (Nat.lt_add_one j)))]
           have hh0 : h j k = 0 := by
-            dsimp only [h]; rw [lp.coeFn_sub, Pi.sub_apply, h1, h2, sub_self]
+            dsimp only [h]; rw [FunLike.coe_sub, Pi.sub_apply, h1, h2, sub_self]
           exact hk2 hh0
-        · have h1 : lpTrunc p hp1 (N j) (x (j + 1)) k = 0 := by
-            rw [lpTrunc_apply, ite_eq_right hkNj]
+        · have h1 : P (N j) (x (j + 1)) k = 0 := by
+            rw [hP_apply, ite_eq_right hkNj]
           exact hk1 h1
       have hpow := norm_add_rpow_of_disjoint_support p hp1 hdisj
-      rw [show lpTrunc p hp1 (N j) (x (j + 1)) + h j = lpTrunc p hp1 (N (j + 1)) (x (j + 1))
+      rw [show P (N j) (x (j + 1)) + h j = P (N (j + 1)) (x (j + 1))
         from by dsimp [h]; abel] at hpow
-      linarith [Real.rpow_nonneg (norm_nonneg (lpTrunc p hp1 (N j) (x (j + 1)))) p]
+      linarith [Real.rpow_nonneg (norm_nonneg (P (N j) (x (j + 1)))) p]
     have h2 := h1.trans (Real.rpow_le_one (norm_nonneg _)
-      ((norm_lpTrunc_le p hp1 (N (j + 1)) (x (j + 1))).trans
+      ((hP_norm (N (j + 1)) (x (j + 1))).trans
         (mem_closedBall_zero_iff.mp (hA_sub (hx_mem (j + 1))))) hp0.le)
     rw [← rpow_p_inv (norm_nonneg _) hp0.ne']
     exact (Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) h2
@@ -307,20 +350,18 @@ private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ 
     have hleN : N (i + 1) ≤ N j := hN_mono.monotone (Nat.succ_le_of_lt hij)
     refine Set.disjoint_left.mpr fun k hki hkj ↦ ?_
     rw [Function.mem_support] at hki hkj
-    have hki' : lpTrunc p hp1 (N (i + 1)) (x (i + 1)) k -
-        lpTrunc p hp1 (N i) (x (i + 1)) k ≠ 0 := by
-      simpa only [h, lp.coeFn_sub, Pi.sub_apply] using hki
-    have hkj' : lpTrunc p hp1 (N (j + 1)) (x (j + 1)) k -
-        lpTrunc p hp1 (N j) (x (j + 1)) k ≠ 0 := by
-      simpa only [h, lp.coeFn_sub, Pi.sub_apply] using hkj
+    have hki' : P (N (i + 1)) (x (i + 1)) k - P (N i) (x (i + 1)) k ≠ 0 := by
+      simpa only [h, FunLike.coe_sub, Pi.sub_apply] using hki
+    have hkj' : P (N (j + 1)) (x (j + 1)) k - P (N j) (x (j + 1)) k ≠ 0 := by
+      simpa only [h, FunLike.coe_sub, Pi.sub_apply] using hkj
     by_cases hk : k < N (i + 1)
     · have hk_lt_j : k < N j := hk.trans_le hleN
       have hk_lt_j1 : k < N (j + 1) := hk_lt_j.trans (hN_mono (Nat.lt_add_one j))
-      rw [lpTrunc_apply, ite_eq_left hk_lt_j1, lpTrunc_apply, ite_eq_left hk_lt_j,
+      rw [hP_apply, ite_eq_left hk_lt_j1, hP_apply, ite_eq_left hk_lt_j,
         sub_self] at hkj'
       exact hkj' rfl
     · have hk_ge_i : ¬ k < N i := fun hlt ↦ hk (hlt.trans (hN_mono (Nat.lt_add_one i)))
-      rw [lpTrunc_apply, ite_eq_right hk, lpTrunc_apply, ite_eq_right hk_ge_i,
+      rw [hP_apply, ite_eq_right hk, hP_apply, ite_eq_right hk_ge_i,
         sub_self] at hki'
       exact hki' rfl
   have hh_disj : (univ : Set ℕ).PairwiseDisjoint fun j ↦ Function.support (h j) :=
@@ -339,7 +380,7 @@ private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ 
         hsum_inv fun j _ ↦ subset_convexHull ℝ A (hx_mem (j + 1))
     have hz_eq : z = ((k : ℝ)⁻¹) • ∑ j ∈ Finset.range k, x (j + 1) := Finset.smul_sum.symm
     have hsum_eq : ∑ j ∈ Finset.range k, x (j + 1) =
-        (∑ j ∈ Finset.range k, lpTrunc p hp1 (N j) (x (j + 1))) +
+        (∑ j ∈ Finset.range k, P (N j) (x (j + 1))) +
         (∑ j ∈ Finset.range k, h j) +
         (∑ j ∈ Finset.range k, lpTail p hp1 (N (j + 1)) (x (j + 1))) := by
       simp_rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun j _ ↦ hdecomp j
@@ -351,7 +392,7 @@ private lemma lp_infDist_le_of_lt_hausdorff {p : ℝ} (hp : 1 < p) [Fact (1 ≤ 
           Real.rpow_le_one (norm_nonneg _) (hh_norm j) hp0.le).trans (by simp)
       rw [← rpow_p_inv (norm_nonneg _) hp0.ne']
       exact Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hpow (by positivity)
-    have h1 : ‖∑ j ∈ Finset.range k, lpTrunc p hp1 (N j) (x (j + 1))‖ ≤
+    have h1 : ‖∑ j ∈ Finset.range k, P (N j) (x (j + 1))‖ ≤
         k * (1 - c ^ p) ^ (1 / p) :=
       (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ (htrunc_lt j).le).trans (by simp))
     have h3 : ‖∑ j ∈ Finset.range k, lpTail p hp1 (N (j + 1)) (x (j + 1))‖ ≤ k * δ :=
@@ -391,7 +432,7 @@ theorem lp_noncompactConvexityModulus_hausdorff (p : ℝ) (hp : 1 < p)
     refine le_antisymm (noncompactConvexityModulus_le_one _ _ _)
       (le_noncompactConvexityModulus_iff.mpr ⟨le_rfl, fun A hA_sub hA_χ ↦ ?_⟩)
     have hle := Metric.hausdorffNoncompactness_mono hA_sub Metric.isBounded_closedBall
-    rw [lp_hausdorff_closedBall_eq_one p hp1] at hle; linarith
+    rw [lp_hausdorff_closedBall_eq_one p] at hle; linarith
   · have hlower : 1 - (1 - ε ^ p) ^ (1 / p) ≤ noncompactConvexityModulus
         (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) Metric.hausdorffNoncompactness ε := by
       refine le_noncompactConvexityModulus_iff.mpr
@@ -436,10 +477,10 @@ private lemma lp_one_sub_half_rpow_le_of_hausdorff {p : ℝ} (hp : 1 < p)
     {A : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))} (hA_sub : A ⊆ Metric.closedBall 0 1)
     (hA_le : ε < (2 : ℝ) ^ (1 / p) * Metric.hausdorffNoncompactness A) :
     1 - (1 - ε ^ p / 2) ^ (1 / p) ≤ 1 - Metric.infDist 0 (convexHull ℝ A) := by
-  have hp1 : 1 ≤ p := hp.le; have hp0 : 0 < p := by linarith
+  have hp0 : 0 < p := by linarith
   rcases hε.2.eq_or_lt with rfl | hε2
   · have hle := Metric.hausdorffNoncompactness_mono hA_sub Metric.isBounded_closedBall
-    rw [lp_hausdorff_closedBall_eq_one p hp1] at hle
+    rw [lp_hausdorff_closedBall_eq_one p] at hle
     have : (2 : ℝ) ^ (1 / p) * Metric.hausdorffNoncompactness A ≤ (2 : ℝ) ^ (1 / p) :=
       mul_le_of_le_one_right (by positivity) hle
     linarith
@@ -507,7 +548,7 @@ theorem lp_noncompactConvexityModulus_istratescu (p : ℝ) (hp : 1 < p)
         dsimp [r]; rw [Real.mul_rpow (by positivity) (hε.1.trans_lt hs_gt).le,
           ← Real.rpow_mul zero_le_two, neg_div, neg_mul, one_div_mul_cancel hp0.ne',
           Real.rpow_neg_one, inv_mul_eq_div]
-      have hβ_ge : s ≤ Metric.istratescuNoncompactness (Set.range (lpShiftedSeq p hp1 r)) :=
+      have hβ_ge : s ≤ Metric.istratescuNoncompactness (Set.range (lpShiftedSeq p r)) :=
         hrs ▸ istratescu_range_lpShiftedSeq_ge p hp1 hr0 hr1.le
       refine (noncompactConvexityModulus_le
         (range_subset_iff.mpr fun m ↦ mem_closedBall_zero_iff.mpr
@@ -530,7 +571,7 @@ private lemma antipodalSphere_exists_mem_and_smul_mem_of_isClosed_cover (k : ℕ
   have hD_closed : ∀ j, IsClosed (D j) := fun j ↦
     ((hC_closed j).isCompact.image AntipodalSphere.continuous_val).isClosed
   let φ : AntipodalSphere (k + 1) → Fin k → ℝ := fun v j ↦
-    Metric.infDist v.1 (D j.castSucc) - Metric.infDist (g • v).1 (D j.castSucc)
+    Metric.infDist v.val (D j.castSucc) - Metric.infDist (g • v).val (D j.castSucc)
   let w : AntipodalSphere (k + 1) → EuclideanSpace ℝ (Fin k) :=
     fun v ↦ (EuclideanSpace.equiv (Fin k) ℝ).symm (φ v)
   have hw_cont : Continuous w :=
@@ -542,19 +583,19 @@ private lemma antipodalSphere_exists_mem_and_smul_mem_of_isClosed_cover (k : ℕ
     have hφ0 : ∀ j : Fin k, φ v j = 0 := fun j ↦
       congrArg (fun u : EuclideanSpace ℝ (Fin k) ↦ u j) hw0
     have hnot_cast : ∀ j : Fin k, v ∉ C j.castSucc ∧ g • v ∉ C j.castSucc := fun j ↦ by
-      have heq : Metric.infDist v.1 (D j.castSucc) = Metric.infDist (g • v).1 (D j.castSucc) :=
+      have heq : Metric.infDist v.val (D j.castSucc) = Metric.infDist (g • v).val (D j.castSucc) :=
         sub_eq_zero.mp (hφ0 j)
       refine ⟨fun hv ↦ ?_, fun hgv ↦ ?_⟩
-      · have hvD : v.1 ∈ D j.castSucc := mem_image_of_mem _ hv
-        have h0 : Metric.infDist (g • v).1 (D j.castSucc) = 0 :=
-          heq.symm.trans (((hD_closed j.castSucc).mem_iff_infDist_zero ⟨v.1, hvD⟩).mp hvD)
-        obtain ⟨u, huC, hu_eq⟩ := ((hD_closed j.castSucc).mem_iff_infDist_zero ⟨v.1, hvD⟩).mpr h0
+      · have hvD : v.val ∈ D j.castSucc := mem_image_of_mem _ hv
+        have h0 : Metric.infDist (g • v).val (D j.castSucc) = 0 :=
+          heq.symm.trans (((hD_closed j.castSucc).mem_iff_infDist_zero ⟨v.val, hvD⟩).mp hvD)
+        obtain ⟨u, huC, hu_eq⟩ := ((hD_closed j.castSucc).mem_iff_infDist_zero ⟨v.val, hvD⟩).mpr h0
         exact hnot j.castSucc v hv (Subtype.val_injective hu_eq ▸ huC)
-      · have hgvD : (g • v).1 ∈ D j.castSucc := mem_image_of_mem _ hgv
-        have h0 : Metric.infDist v.1 (D j.castSucc) = 0 :=
-          heq.trans (((hD_closed j.castSucc).mem_iff_infDist_zero ⟨(g • v).1, hgvD⟩).mp hgvD)
+      · have hgvD : (g • v).val ∈ D j.castSucc := mem_image_of_mem _ hgv
+        have h0 : Metric.infDist v.val (D j.castSucc) = 0 :=
+          heq.trans (((hD_closed j.castSucc).mem_iff_infDist_zero ⟨(g • v).val, hgvD⟩).mp hgvD)
         obtain ⟨u, huC, hu_eq⟩ :=
-          ((hD_closed j.castSucc).mem_iff_infDist_zero ⟨(g • v).1, hgvD⟩).mpr h0
+          ((hD_closed j.castSucc).mem_iff_infDist_zero ⟨(g • v).val, hgvD⟩).mpr h0
         exact hnot j.castSucc v (Subtype.val_injective hu_eq ▸ huC) hgv
     obtain ⟨j₁, hj₁⟩ := hC_cov v; obtain ⟨j₂, hj₂⟩ := hC_cov (g • v)
     rcases Fin.eq_castSucc_or_eq_last j₁ with ⟨j, rfl⟩ | rfl
@@ -575,14 +616,14 @@ private lemma antipodalSphere_exists_mem_and_smul_mem_of_isClosed_cover (k : ℕ
     · simp
     · have hφ_neg : φ (g • v) = -φ v := by
         ext i
-        change Metric.infDist (g • v).1 (D i.castSucc) -
-          Metric.infDist (g • (g • v)).1 (D i.castSucc) =
-            -(Metric.infDist v.1 (D i.castSucc) - Metric.infDist (g • v).1 (D i.castSucc))
+        change Metric.infDist (g • v).val (D i.castSucc) -
+          Metric.infDist (g • (g • v)).val (D i.castSucc) =
+            -(Metric.infDist v.val (D i.castSucc) - Metric.infDist (g • v).val (D i.castSucc))
         rw [hgg v]; ring
       have hwg : w (g • v) = -w v := by dsimp [w]; rw [hφ_neg, map_neg]
       ext j
-      have h1 : (F (g • v)).1 j = -(‖w v‖⁻¹ * (w v) j) := by simp [F, hwg]
-      have h2 : (g • F v).1 j = -(‖w v‖⁻¹ * (w v) j) := by
+      have h1 : (F (g • v)).val j = -(‖w v‖⁻¹ * (w v) j) := by simp [F, hwg]
+      have h2 : (g • F v).val j = -(‖w v‖⁻¹ * (w v) j) := by
         rw [AntipodalSphere.val_smul_apply, AntipodalSphere.zmod2Sign_of_ne_one hg_ne]; simp [F]
       exact h1.trans h2.symm
   exact no_antipodal_map_sphere_succ k F hF_cont hF_anti
@@ -595,23 +636,31 @@ private lemma lpShiftedSphere_kuratowski_ge (p : ℝ) (hp : 1 ≤ p) [Fact (1 �
   intro B
   have hp0 : 0 < p := by linarith
   have h1r : 0 ≤ 1 - r ^ p := sub_nonneg.mpr (Real.rpow_le_one hr0.le hr1.le hp0.le)
-  have hx₀_mem : lpShiftedSeq p hp r 0 ∈ B := by
-    refine ⟨lpShiftedSeq_apply_zero p hp r 0, ?_⟩
-    have heq : lpTail p hp 1 (lpShiftedSeq p hp r 0) = r • lpBasis p hp 1 := by
-      ext k; simp only [lpTail_apply, lpShiftedSeq, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
-        Pi.smul_apply, smul_eq_mul, lpBasis_apply]; split_ifs <;> simp_all
-    rw [heq, norm_smul, norm_lpBasis, mul_one, Real.norm_of_nonneg hr0.le]
+  have hx₀_mem : lpShiftedSeq p r 0 ∈ B := by
+    refine ⟨lpShiftedSeq_apply_zero p r 0, ?_⟩
+    have heq : lpTail p hp 1 (lpShiftedSeq p r 0) =
+        r • lp.single (ENNReal.ofReal p) 1 (1 : ℝ) := by
+      ext k
+      simp only [lpTail_apply, lpShiftedSeq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul, lp.coeFn_single, Pi.single_apply]
+      split_ifs <;> simp_all
+    rw [heq, norm_smul, lp.norm_single (ofReal_pos_of_one_le hp), norm_one, mul_one,
+      Real.norm_of_nonneg hr0.le]
   have hB_bdd : IsBounded B := Metric.isBounded_closedBall.subset fun x hx ↦ by
-    have htr_norm : ‖lpTrunc p hp 1 x‖ ^ p = 1 - r ^ p := by
+    have htr_norm : ‖GeneralSchauderBasis.proj
+        (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range 1) x‖ ^ p =
+        1 - r ^ p := by
       have hs := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ)
         (toReal_ofReal_of_one_le hp ▸ hp0) (fun k ↦ x k) (Finset.range 1)
       have heq : (∑ k ∈ Finset.range 1, lp.single (ENNReal.ofReal p) k (x k)) =
-          lpTrunc p hp 1 x := sum_single_eq_lpTrunc p hp 1 x
+          GeneralSchauderBasis.proj
+            (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range 1) x :=
+        sum_single_eq_proj p 1 x
       rw [toReal_ofReal_of_one_le hp, heq, Finset.sum_range_one] at hs
       rw [hs, hx.1, Real.norm_of_nonneg (Real.rpow_nonneg h1r _),
         ← Real.rpow_mul h1r, one_div_mul_cancel hp0.ne', Real.rpow_one]
     have hpow : ‖x‖ ^ p = 1 := by
-      rw [norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp 1 x, htr_norm, hx.2,
+      rw [norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp 1 x, htr_norm, hx.2,
         sub_add_cancel]
     rw [mem_closedBall_zero_iff, ← rpow_p_inv (norm_nonneg _) hp0.ne', hpow, Real.one_rpow]
   by_contra hlt; push Not at hlt
@@ -621,40 +670,41 @@ private lemma lpShiftedSphere_kuratowski_ge (p : ℝ) (hp : 1 ≤ p) [Fact (1 �
   obtain ⟨m, U, hU_cov, hU_diam⟩ :=
     Metric.exists_hasDiamCover_of_kuratowskiMeasure_lt hB_bdd hη_gt
   obtain ⟨i₀, _⟩ := mem_iUnion.mp (hU_cov hx₀_mem)
-  have hm_ne : m ≠ 0 := by have := i₀.2; omega
+  have hm_ne : m ≠ 0 := by have := i₀.isLt; omega
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = k + 1 := Nat.exists_eq_succ_of_ne_zero hm_ne
   let y₀ : AntipodalSphere (k + 1) → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-    fun v ↦ ∑ j : Fin (k + 1), v.1 j • lpBasis p hp (j.1 + 1)
+    fun v ↦ ∑ j : Fin (k + 1), v.val j • lp.single (ENNReal.ofReal p) (j.val + 1) (1 : ℝ)
   have hy₀_cont : Continuous y₀ := by
     change Continuous fun v : AntipodalSphere (k + 1) ↦
-      ∑ j ∈ (Finset.univ : Finset (Fin (k + 1))), v.1 j • lpBasis p hp (j.1 + 1)
+      ∑ j ∈ (Finset.univ : Finset (Fin (k + 1))),
+        v.val j • lp.single (E := fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) (j.val + 1) (1 : ℝ)
     induction (Finset.univ : Finset (Fin (k + 1))) using Finset.induction_on with
     | empty => simp [continuous_const]
     | @insert a s ha ih =>
       simp only [Finset.sum_insert ha]
-      have hcoord_a : Continuous (fun v : AntipodalSphere (k + 1) ↦ v.1 a) := by
-        have hv : Continuous (fun v : AntipodalSphere (k + 1) ↦ (v.1 : Fin (k + 1) → ℝ)) :=
+      have hcoord_a : Continuous (fun v : AntipodalSphere (k + 1) ↦ v.val a) := by
+        have hv : Continuous (fun v : AntipodalSphere (k + 1) ↦ (v.val : Fin (k + 1) → ℝ)) :=
           (PiLp.continuous_ofLp 2 fun _ : Fin (k + 1) ↦ ℝ).comp AntipodalSphere.continuous_val
         exact (continuous_apply a).comp hv
       exact (hcoord_a.smul continuous_const).add ih
   have hy₀_apply : ∀ (v : AntipodalSphere (k + 1)) (i : ℕ),
-      y₀ v i = ∑ j : Fin (k + 1), v.1 j * (if i = j.1 + 1 then 1 else 0) := fun v i ↦ by
+      y₀ v i = ∑ j : Fin (k + 1), v.val j * (if i = j.val + 1 then 1 else 0) := fun v i ↦ by
     have heval : y₀ v i =
         (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) i) (y₀ v) := rfl
     rw [heval]; dsimp only [y₀]; rw [map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_smul, smul_eq_mul, lp.evalCLM_apply, lpBasis_apply]
+    rw [map_smul, smul_eq_mul, lp.evalCLM_apply, lp.coeFn_single, Pi.single_apply]
   have hy₀_apply_zero : ∀ v, y₀ v 0 = 0 := fun v ↦ by rw [hy₀_apply]; simp
-  have hy₀_apply_succ : ∀ v (j : Fin (k + 1)), y₀ v (j.1 + 1) = v.1 j := fun v j ↦ by
+  have hy₀_apply_succ : ∀ v (j : Fin (k + 1)), y₀ v (j.val + 1) = v.val j := fun v j ↦ by
     rw [hy₀_apply]
     refine (Finset.sum_eq_single j (fun m _ hm ↦ ?_)
       (fun hmem ↦ False.elim (hmem (Finset.mem_univ j)))).trans ?_
-    · have hne : j.1 + 1 ≠ m.1 + 1 := fun h ↦ hm (Fin.ext (Nat.succ.inj h)).symm
+    · have hne : j.val + 1 ≠ m.val + 1 := fun h ↦ hm (Fin.ext (Nat.succ.inj h)).symm
       rw [ite_eq_right hne, mul_zero]
     · simp
   have hy₀_ne : ∀ v, y₀ v ≠ 0 := fun v hv0 ↦ by
-    have hvj : ∀ j : Fin (k + 1), (v.1 j) ^ 2 = 0 := fun j ↦ by
-      have h1 : y₀ v (j.1 + 1) = 0 := by rw [hv0]; rfl
+    have hvj : ∀ j : Fin (k + 1), (v.val j) ^ 2 = 0 := fun j ↦ by
+      have h1 : y₀ v (j.val + 1) = 0 := by rw [hv0]; rfl
       rw [hy₀_apply_succ] at h1; simp [h1]
     have hsum := AntipodalSphere.sum_sq_val v
     simp [hvj] at hsum
@@ -665,28 +715,29 @@ private lemma lpShiftedSphere_kuratowski_ge (p : ℝ) (hp : 1 ≤ p) [Fact (1 �
   let g : Multiplicative (ZMod 2) := Multiplicative.ofAdd (1 : ZMod 2)
   have hy₀_smul : ∀ v, y₀ (g • v) = -y₀ v := fun v ↦ by
     ext i
-    rw [lp.coeFn_neg, Pi.neg_apply, hy₀_apply, hy₀_apply, ← Finset.sum_neg_distrib]
+    rw [FunLike.coe_neg, Pi.neg_apply, hy₀_apply, hy₀_apply, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hcoord : (g • v).1 j = -(v.1 j) := by
+    have hcoord : (g • v).val j = -(v.val j) := by
       rw [AntipodalSphere.val_smul_apply, AntipodalSphere.zmod2Sign_of_ne_one (by decide : g ≠ 1),
         neg_one_mul]
     rw [hcoord, neg_mul]
   let Φ : AntipodalSphere (k + 1) → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-    fun v ↦ (1 - r ^ p) ^ (1 / p) • lpBasis p hp 0 + (r / ‖y₀ v‖) • y₀ v
+    fun v ↦ (1 - r ^ p) ^ (1 / p) • lp.single (ENNReal.ofReal p) 0 (1 : ℝ) +
+      (r / ‖y₀ v‖) • y₀ v
   have hΦ_cont : Continuous Φ :=
     continuous_const.add ((continuous_const.div hy₀_cont.norm
       fun v ↦ norm_ne_zero_iff.mpr (hy₀_ne v)).smul hy₀_cont)
   have hΦ_mem : ∀ v, Φ v ∈ B := fun v ↦ by
     refine ⟨?_, ?_⟩
     · dsimp only [Φ]
-      rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, Pi.smul_apply,
-        smul_eq_mul, smul_eq_mul, lpBasis_apply, ite_eq_left rfl, hy₀_apply_zero,
-        mul_one, mul_zero, add_zero]
+      rw [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+        Pi.smul_apply, smul_eq_mul, smul_eq_mul, lp.coeFn_single, Pi.single_apply,
+        ite_eq_left rfl, hy₀_apply_zero, mul_one, mul_zero, add_zero]
     · have htail : lpTail p hp 1 (Φ v) = (r / ‖y₀ v‖) • y₀ v := by
-        have h0 : lpTail p hp 1 (lpBasis p hp 0) = 0 := by
-          ext i; rw [lpTail_apply, lp.coeFn_zero, Pi.zero_apply]
+        have h0 : lpTail p hp 1 (lp.single (ENNReal.ofReal p) 0 (1 : ℝ)) = 0 := by
+          ext i; rw [lpTail_apply, FunLike.coe_zero, Pi.zero_apply]
           by_cases hi : 1 ≤ i
-          · rw [ite_eq_left hi, lpBasis_apply, ite_eq_right (by omega)]
+          · rw [ite_eq_left hi, lp.coeFn_single, Pi.single_apply, ite_eq_right (by omega)]
           · rw [ite_eq_right hi]
         dsimp only [Φ]
         rw [map_add, map_smul, map_smul, h0, smul_zero, zero_add, hy₀_tail]
@@ -718,23 +769,31 @@ private lemma lpShiftedSphere_mem_closedBall_and_infDist (p : ℝ) (hp : 1 ≤ p
   have h1r : 0 ≤ 1 - r ^ p := sub_nonneg.mpr (Real.rpow_le_one hr0.le hr1.le hp0.le)
   set B : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :=
     {x | x 0 = (1 - r ^ p) ^ (1 / p) ∧ ‖lpTail p hp 1 x‖ = r}
-  have hx₀_mem : lpShiftedSeq p hp r 0 ∈ B := by
-    refine ⟨lpShiftedSeq_apply_zero p hp r 0, ?_⟩
-    have heq : lpTail p hp 1 (lpShiftedSeq p hp r 0) = r • lpBasis p hp 1 := by
-      ext k; simp only [lpTail_apply, lpShiftedSeq, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
-        Pi.smul_apply, smul_eq_mul, lpBasis_apply]; split_ifs <;> simp_all
-    rw [heq, norm_smul, norm_lpBasis, mul_one, Real.norm_of_nonneg hr0.le]
+  have hx₀_mem : lpShiftedSeq p r 0 ∈ B := by
+    refine ⟨lpShiftedSeq_apply_zero p r 0, ?_⟩
+    have heq : lpTail p hp 1 (lpShiftedSeq p r 0) =
+        r • lp.single (ENNReal.ofReal p) 1 (1 : ℝ) := by
+      ext k
+      simp only [lpTail_apply, lpShiftedSeq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul, lp.coeFn_single, Pi.single_apply]
+      split_ifs <;> simp_all
+    rw [heq, norm_smul, lp.norm_single (ofReal_pos_of_one_le hp), norm_one, mul_one,
+      Real.norm_of_nonneg hr0.le]
   have hB_sub : B ⊆ Metric.closedBall 0 1 := fun x hx ↦ by
-    have htr_norm : ‖lpTrunc p hp 1 x‖ ^ p = 1 - r ^ p := by
+    have htr_norm : ‖GeneralSchauderBasis.proj
+        (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range 1) x‖ ^ p =
+        1 - r ^ p := by
       have hs := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ)
         (toReal_ofReal_of_one_le hp ▸ hp0) (fun k ↦ x k) (Finset.range 1)
       have heq : (∑ k ∈ Finset.range 1, lp.single (ENNReal.ofReal p) k (x k)) =
-          lpTrunc p hp 1 x := sum_single_eq_lpTrunc p hp 1 x
+          GeneralSchauderBasis.proj
+            (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range 1) x :=
+        sum_single_eq_proj p 1 x
       rw [toReal_ofReal_of_one_le hp, heq, Finset.sum_range_one] at hs
       rw [hs, hx.1, Real.norm_of_nonneg (Real.rpow_nonneg h1r _),
         ← Real.rpow_mul h1r, one_div_mul_cancel hp0.ne', Real.rpow_one]
     have hpow : ‖x‖ ^ p = 1 := by
-      rw [norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp 1 x, htr_norm, hx.2,
+      rw [norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp 1 x, htr_norm, hx.2,
         sub_add_cancel]
     rw [mem_closedBall_zero_iff, ← rpow_p_inv (norm_nonneg _) hp0.ne', hpow, Real.one_rpow]
   have hB_inf : (1 - r ^ p) ^ (1 / p) ≤ Metric.infDist 0 (convexHull ℝ B) := by
@@ -754,15 +813,15 @@ private lemma lpShiftedSphere_mem_closedBall_and_infDist (p : ℝ) (hp : 1 ≤ p
 
 private lemma lp_strongDual_coord_rpow_sum_le (p : ℝ) (hp : 1 < p) [Fact (1 ≤ ENNReal.ofReal p)]
     (g : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))) (hg : ‖g‖ = 1) (M : ℕ) :
-    ∑ k ∈ Finset.range M, |g (lpBasis p hp.le k)| ^ (p / (p - 1)) ≤ 1 := by
+    ∑ k ∈ Finset.range M, |g (lp.single (ENNReal.ofReal p) k (1 : ℝ))| ^ (p / (p - 1)) ≤ 1 := by
   have hp1 : 1 ≤ p := hp.le; have hp0 : 0 < p := by linarith
   let q := p / (p - 1)
   have hq_pos : 0 < q := (Real.HolderConjugate.conjExponent hp).symm.pos
   have hmul_q : (q - 1) * p = q := by dsimp [q]; field_simp [(by linarith : p - 1 ≠ 0)]; ring
-  let c : ℕ → ℝ := fun k ↦ g (lpBasis p hp1 k)
+  let c : ℕ → ℝ := fun k ↦ g (lp.single (ENNReal.ofReal p) k (1 : ℝ))
   let coeff : ℕ → ℝ := fun k ↦ if 0 ≤ c k then |c k| ^ (q - 1) else -|c k| ^ (q - 1)
   let v : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-    ∑ k ∈ Finset.range M, coeff k • lpBasis p hp1 k
+    ∑ k ∈ Finset.range M, coeff k • lp.single (ENNReal.ofReal p) k (1 : ℝ)
   have hcoeff_abs : ∀ k, |coeff k| = |c k| ^ (q - 1) := fun k ↦ by
     dsimp [coeff]; split_ifs <;> simp [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
   have hcoeff_mul : ∀ k, coeff k * c k = |c k| ^ q := fun k ↦ by
@@ -776,16 +835,18 @@ private lemma lp_strongDual_coord_rpow_sum_le (p : ℝ) (hp : 1 < p) [Fact (1 �
       · have hneg : -c k = |c k| := (abs_of_neg (not_le.mp hck)).symm
         rw [neg_mul, ← mul_neg, hneg, ← Real.rpow_add_one (abs_ne_zero.mpr hne), hq1]
   have hv_disj : (Finset.range M : Set ℕ).PairwiseDisjoint
-      fun k ↦ Function.support (coeff k • lpBasis p hp1 k) := fun i _ j _ hij ↦ by
-    refine Set.disjoint_left.mpr fun m hm1 hm2 ↦ ?_
-    simp only [Function.mem_support, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lpBasis_apply, ne_eq] at hm1 hm2
-    split_ifs at hm1 hm2 <;> simp_all
+      fun k ↦ Function.support
+        (coeff k • lp.single (E := fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) k (1 : ℝ)) :=
+    fun i _ j _ hij ↦ by
+      refine Set.disjoint_left.mpr fun m hm1 hm2 ↦ ?_
+      simp only [Function.mem_support, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        lp.coeFn_single, Pi.single_apply, ne_eq] at hm1 hm2
+      split_ifs at hm1 hm2 <;> simp_all
   have hv_pow : ‖v‖ ^ p = ∑ k ∈ Finset.range M, |c k| ^ q := by
     rw [norm_sum_rpow_of_pairwise_disjoint p hp1 (Finset.range M) _ hv_disj]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [norm_smul, norm_lpBasis, mul_one, Real.norm_eq_abs, hcoeff_abs,
-      ← Real.rpow_mul (abs_nonneg _), hmul_q]
+    rw [norm_smul, lp.norm_single (ofReal_pos_of_one_le hp1), norm_one, mul_one,
+      Real.norm_eq_abs, hcoeff_abs, ← Real.rpow_mul (abs_nonneg _), hmul_q]
   have hgv : g v = ∑ k ∈ Finset.range M, |c k| ^ q := by
     simp only [v, map_sum, map_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun k _ ↦ hcoeff_mul k
@@ -889,7 +950,7 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
     let q := p / (p - 1)
     have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
     have hq_pos : 0 < q := hpq.symm.pos
-    let c : ℕ → ℝ := fun k ↦ g (lpBasis p hp1 k)
+    let c : ℕ → ℝ := fun k ↦ g (lp.single (ENNReal.ofReal p) k (1 : ℝ))
     have hsum_range : ∀ M : ℕ, ∑ k ∈ Finset.range M, |c k| ^ q ≤ 1 :=
       lp_strongDual_coord_rpow_sum_le p hp g hg_norm
     have hc_sum : Summable (fun k ↦ |c k| ^ q) :=
@@ -903,11 +964,18 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
           (∑ k ∈ Finset.range N, |c k| ^ q) + ∑ k ∈ Finset.Ico N M, |c k| ^ q :=
         (Finset.sum_range_add_sum_Ico _ hNM).symm
       linarith
-    have htrunc_ge : ∀ x ∈ A, d - 2 * δ ≤ ‖lpTrunc p hp1 N x‖ := fun x hx ↦ by
+    let P : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ]
+        lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
+      fun n ↦ GeneralSchauderBasis.proj
+        (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))) (Finset.range n)
+    have htrunc_ge : ∀ x ∈ A, d - 2 * δ ≤ ‖P N x‖ := fun x hx ↦ by
       have hx1 : ‖x‖ ≤ 1 := mem_closedBall_zero_iff.mp (hA_sub hx)
-      have hM_le : ∀ M ≥ N, g (lpTrunc p hp1 M x) ≤ ‖lpTrunc p hp1 N x‖ + δ := fun M hNM ↦ by
-        have hsum_g : g (lpTrunc p hp1 M x) = ∑ k ∈ Finset.range M, c k * x k := by
-          rw [lpTrunc_eq_sum]; simp only [map_sum, map_smul, smul_eq_mul, c, mul_comm]
+      have hM_le : ∀ M ≥ N, g (P M x) ≤ ‖P N x‖ + δ := fun M hNM ↦ by
+        have hsum_g : g (P M x) = ∑ k ∈ Finset.range M, c k * x k := by
+          dsimp only [P]
+          rw [GeneralSchauderBasis.proj_apply]
+          simp only [map_sum, map_smul, smul_eq_mul, lp.unconditionalBasis_coord,
+            lp.unconditionalBasis_apply, lp.evalCLM_apply, c, mul_comm]
         have hsplit : ∑ k ∈ Finset.range M, |c k| * |x k| =
             (∑ k ∈ Finset.range N, |c k| * |x k|) + ∑ k ∈ Finset.Ico N M, |c k| * |x k| :=
           (Finset.sum_range_add_sum_Ico _ hNM).symm
@@ -923,11 +991,11 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
         have hcIco : (∑ k ∈ Finset.Ico N M, |c k| ^ q) ^ (1 / q) ≤ δ :=
           (Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
             (hico_lt M hNM).le (by positivity)).trans_eq (rpow_p_inv hδ.1.le hq_pos.ne')
-        have hxN : (∑ k ∈ Finset.range N, |x k| ^ p) ^ (1 / p) = ‖lpTrunc p hp1 N x‖ := by
+        have hxN : (∑ k ∈ Finset.range N, |x k| ^ p) ^ (1 / p) = ‖P N x‖ := by
           have hs := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ)
             (toReal_ofReal_of_one_le hp1 ▸ hp0) (fun k ↦ x k) (Finset.range N)
-          have heq : (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) =
-              lpTrunc p hp1 N x := sum_single_eq_lpTrunc p hp1 N x
+          have heq : (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) = P N x :=
+            sum_single_eq_proj p N x
           rw [toReal_ofReal_of_one_le hp1, heq] at hs
           simp_rw [← Real.norm_eq_abs, ← hs, rpow_p_inv (norm_nonneg _) hp0.ne']
         have hxIco : (∑ k ∈ Finset.Ico N M, |x k| ^ p) ^ (1 / p) ≤ 1 := by
@@ -940,7 +1008,7 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
               (Real.rpow_le_one (norm_nonneg _) hx1 hp0.le)
           simpa using Real.rpow_le_one
             (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hp_le1 (by positivity)
-        calc g (lpTrunc p hp1 M x)
+        calc g (P M x)
             = ∑ k ∈ Finset.range M, c k * x k := hsum_g
           _ ≤ ∑ k ∈ Finset.range M, |c k * x k| := Finset.sum_le_sum fun _ _ ↦ le_abs_self _
           _ = (∑ k ∈ Finset.range N, |c k| * |x k|) +
@@ -949,10 +1017,10 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
                 (∑ k ∈ Finset.range N, |x k| ^ p) ^ (1 / p) +
                 (∑ k ∈ Finset.Ico N M, |c k| ^ q) ^ (1 / q) *
                 (∑ k ∈ Finset.Ico N M, |x k| ^ p) ^ (1 / p) := add_le_add hhol1 hhol2
-          _ ≤ 1 * ‖lpTrunc p hp1 N x‖ + δ * 1 := by
+          _ ≤ 1 * ‖P N x‖ + δ * 1 := by
               rw [hxN]
-              have hterm1 : (∑ k ∈ Finset.range N, |c k| ^ q) ^ (1 / q) * ‖lpTrunc p hp1 N x‖ ≤
-                  1 * ‖lpTrunc p hp1 N x‖ :=
+              have hterm1 : (∑ k ∈ Finset.range N, |c k| ^ q) ^ (1 / q) * ‖P N x‖ ≤
+                  1 * ‖P N x‖ :=
                 mul_le_mul_of_nonneg_right hcN (norm_nonneg _)
               have hterm2 : (∑ k ∈ Finset.Ico N M, |c k| ^ q) ^ (1 / q) *
                   (∑ k ∈ Finset.Ico N M, |x k| ^ p) ^ (1 / p) ≤ δ * 1 :=
@@ -961,52 +1029,56 @@ private lemma lp_kuratowski_le_of_infDist_pos (p : ℝ) (hp : 1 < p) [Fact (1 �
                     Real.rpow_nonneg (abs_nonneg _) _) _)
                   hδ.1.le
               exact add_le_add hterm1 hterm2
-          _ = ‖lpTrunc p hp1 N x‖ + δ := by ring
-      have hgx_le : g x ≤ ‖lpTrunc p hp1 N x‖ + δ :=
-        le_of_tendsto (g.continuous.continuousAt.tendsto.comp (tendsto_lpTrunc p hp1 x))
+          _ = ‖P N x‖ + δ := by ring
+      have hP_lim : Tendsto (fun M ↦ P M x) atTop (𝓝 x) := by
+        simpa only [P, UnconditionalSchauderBasis.toSchauderBasis_proj] using
+          (lp.unconditionalBasis (ENNReal.ofReal_ne_top (r := p))).toSchauderBasis.tendsto_proj x
+      have hgx_le : g x ≤ ‖P N x‖ + δ :=
+        le_of_tendsto (g.continuous.continuousAt.tendsto.comp hP_lim)
           (eventually_atTop.mpr ⟨N, hM_le⟩)
       have hgx_ge := hg_ge x hx; dsimp [r] at hgx_ge; linarith
     set R_tail := (1 - (d - 2 * δ) ^ p) ^ (1 / p)
     have hR_tail0 : 0 ≤ R_tail := Real.rpow_nonneg (sub_nonneg.mpr
       (Real.rpow_le_one (by linarith [hδ.2]) (by linarith [hδ.1]) hp0.le)) _
     have htail_bound : ∀ x ∈ A, ‖lpTail p hp1 N x‖ ≤ R_tail := fun x hx ↦ by
-      have h1 : (d - 2 * δ) ^ p ≤ ‖lpTrunc p hp1 N x‖ ^ p :=
+      have h1 : (d - 2 * δ) ^ p ≤ ‖P N x‖ ^ p :=
         Real.rpow_le_rpow (by linarith [hδ.2]) (htrunc_ge x hx) hp0.le
       have h2 : ‖x‖ ^ p ≤ 1 :=
         Real.rpow_le_one (norm_nonneg _) (mem_closedBall_zero_iff.mp (hA_sub hx)) hp0.le
       have h3 : ‖lpTail p hp1 N x‖ ^ p ≤ 1 - (d - 2 * δ) ^ p := by
-        linarith [norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp1 N x]
+        have hsplit : ‖x‖ ^ p = ‖P N x‖ ^ p + ‖lpTail p hp1 N x‖ ^ p :=
+          norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp1 N x
+        linarith
       rw [← rpow_p_inv (norm_nonneg _) hp0.ne']
       exact Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) h3 (by positivity)
     refine le_of_forall_pos_le_add fun η hη ↦ ?_
     obtain ⟨S, hS_fin, hS_net⟩ := Metric.totallyBounded_iff_hasFiniteEpsNet.mp
-      (totallyBounded_image_lpTrunc p hp1 N hA_bdd) (η / 2) (half_pos hη)
+      (totallyBounded_image_proj p N hA_bdd) (η / 2) (half_pos hη)
     let e := hS_fin.toFinset.equivFin
     refine Metric.kuratowskiMeasure_le_of_hasDiamCover (n := hS_fin.toFinset.card)
       (by positivity) (Metric.hasDiamCover_iff.mpr
-        ⟨fun i ↦ {x ∈ A | dist (lpTrunc p hp1 N x) (e.symm i).1 < η / 2}, ?_, ?_⟩)
-    · intro x hx; obtain ⟨s, hsS, hxs⟩ := hS_net (lpTrunc p hp1 N x) (mem_image_of_mem _ hx)
+        ⟨fun i ↦ {x ∈ A | dist (P N x) (e.symm i).val < η / 2}, ?_, ?_⟩)
+    · intro x hx; obtain ⟨s, hsS, hxs⟩ := hS_net (P N x) (mem_image_of_mem _ hx)
       exact mem_iUnion.mpr ⟨e ⟨s, hS_fin.mem_toFinset.mpr hsS⟩, by simpa using ⟨hx, hxs⟩⟩
     · intro i
-      set s := (e.symm i).1
+      set s := (e.symm i).val
       refine ⟨hA_bdd.subset fun _ hx ↦ hx.1,
         Metric.diam_le_of_forall_dist_le (by positivity) fun x hx y hy ↦ ?_⟩
-      have hx_eq : lpTrunc p hp1 N x + lpTail p hp1 N x = x := by
+      have hx_eq : P N x + lpTail p hp1 N x = x := by
         rw [lpTail_def, sub_apply, ContinuousLinearMap.id_apply, add_sub_cancel]
-      have hy_eq : lpTrunc p hp1 N y + lpTail p hp1 N y = y := by
+      have hy_eq : P N y + lpTail p hp1 N y = y := by
         rw [lpTail_def, sub_apply, ContinuousLinearMap.id_apply, add_sub_cancel]
-      have hsub : x - y = (lpTrunc p hp1 N x - s) - (lpTrunc p hp1 N y - s) +
+      have hsub : x - y = (P N x - s) - (P N y - s) +
           (lpTail p hp1 N x - lpTail p hp1 N y) := by
         conv_lhs => rw [← hx_eq, ← hy_eq]
         abel
-      have h1 : ‖lpTrunc p hp1 N x - s‖ < η / 2 := by rw [← dist_eq_norm]; exact hx.2
-      have h2 : ‖lpTrunc p hp1 N y - s‖ < η / 2 := by rw [← dist_eq_norm]; exact hy.2
+      have h1 : ‖P N x - s‖ < η / 2 := by rw [← dist_eq_norm]; exact hx.2
+      have h2 : ‖P N y - s‖ < η / 2 := by rw [← dist_eq_norm]; exact hy.2
       have h3 : ‖lpTail p hp1 N x‖ ≤ R_tail := htail_bound x hx.1
       have h4 : ‖lpTail p hp1 N y‖ ≤ R_tail := htail_bound y hy.1
       rw [dist_eq_norm, hsub]
-      calc ‖(lpTrunc p hp1 N x - s) - (lpTrunc p hp1 N y - s) +
-              (lpTail p hp1 N x - lpTail p hp1 N y)‖
-          ≤ ‖lpTrunc p hp1 N x - s‖ + ‖lpTrunc p hp1 N y - s‖ +
+      calc ‖(P N x - s) - (P N y - s) + (lpTail p hp1 N x - lpTail p hp1 N y)‖
+          ≤ ‖P N x - s‖ + ‖P N y - s‖ +
               (‖lpTail p hp1 N x‖ + ‖lpTail p hp1 N y‖) :=
             (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) (norm_sub_le _ _))
         _ ≤ η / 2 + η / 2 + (R_tail + R_tail) := by gcongr
@@ -1176,14 +1248,15 @@ private lemma lpOneStdBasis_mem_closedBall_and_infDist :
     rintro w₁ ⟨s₁, hs₁0, hs₁nn, hs₁sum⟩ w₂ ⟨s₂, hs₂0, hs₂nn, hs₂sum⟩ a b ha hb hab
     refine ⟨s₁ ∪ s₂, fun k hk ↦ ?_, fun k ↦ ?_, ?_⟩
     · simp only [Finset.mem_union, not_or] at hk
-      rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, Pi.smul_apply,
-        smul_eq_mul, smul_eq_mul, hs₁0 k hk.1, hs₂0 k hk.2, mul_zero, mul_zero, add_zero]
+      rw [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+        Pi.smul_apply, smul_eq_mul, smul_eq_mul, hs₁0 k hk.1, hs₂0 k hk.2, mul_zero, mul_zero,
+        add_zero]
     · exact add_nonneg (mul_nonneg ha (hs₁nn k)) (mul_nonneg hb (hs₂nn k))
     · have h1 : ∑ k ∈ s₁ ∪ s₂, w₁ k = ∑ k ∈ s₁, w₁ k :=
         (Finset.sum_subset Finset.subset_union_left fun k _ hk ↦ hs₁0 k hk).symm
       have h2 : ∑ k ∈ s₁ ∪ s₂, w₂ k = ∑ k ∈ s₂, w₂ k :=
         (Finset.sum_subset Finset.subset_union_right fun k _ hk ↦ hs₂0 k hk).symm
-      simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         Finset.sum_add_distrib, ← Finset.mul_sum, h1, h2, hs₁sum, hs₂sum, mul_one, hab]
   have hsub_S₁ : E₁ ⊆ S₁ := by
     rintro _ ⟨n, rfl⟩

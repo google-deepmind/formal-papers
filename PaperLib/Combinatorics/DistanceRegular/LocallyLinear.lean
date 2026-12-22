@@ -56,6 +56,11 @@ All theorems in this module hold under standard Lean axioms.
   `SimpleGraph.isRegularOfDegree_krauszTriangleGraph`,
   `SimpleGraph.cliqueFree_three_krauszTriangleGraph`,
   `SimpleGraph.nonempty_iso_lineGraph_krauszTriangleGraph`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,19 +327,19 @@ theorem card_cliqueFinset_three_filter_mem_eq_two {V : Type*} [Fintype V] [Decid
   let a₁ := φ.symm (.inl 1)
   let b₀ := φ.symm (.inr 0)
   let b₁ := φ.symm (.inr 1)
-  have ha_adj : G.Adj a₀.1 a₁.1 := φ.symm.map_rel_iff.mpr (by simp)
-  have hb_adj : G.Adj b₀.1 b₁.1 := φ.symm.map_rel_iff.mpr (by simp)
-  let t₁ : Finset V := {x, a₀.1, a₁.1}
-  let t₂ : Finset V := {x, b₀.1, b₁.1}
+  have ha_adj : G.Adj a₀.val a₁.val := φ.symm.map_rel_iff.mpr (by simp)
+  have hb_adj : G.Adj b₀.val b₁.val := φ.symm.map_rel_iff.mpr (by simp)
+  let t₁ : Finset V := {x, a₀.val, a₁.val}
+  let t₂ : Finset V := {x, b₀.val, b₁.val}
   have ht₁ : t₁ ∈ G.cliqueFinset 3 :=
-    mem_cliqueFinset_iff.mpr (is3Clique_triple_iff.mpr ⟨a₀.2, a₁.2, ha_adj⟩)
+    mem_cliqueFinset_iff.mpr (is3Clique_triple_iff.mpr ⟨a₀.property, a₁.property, ha_adj⟩)
   have ht₂ : t₂ ∈ G.cliqueFinset 3 :=
-    mem_cliqueFinset_iff.mpr (is3Clique_triple_iff.mpr ⟨b₀.2, b₁.2, hb_adj⟩)
+    mem_cliqueFinset_iff.mpr (is3Clique_triple_iff.mpr ⟨b₀.property, b₁.property, hb_adj⟩)
   have hne : t₁ ≠ t₂ := fun h ↦ by
-    have ha₀_mem : a₀.1 ∈ t₂ := h ▸ by simp [t₁]
+    have ha₀_mem : a₀.val ∈ t₂ := h ▸ by simp [t₁]
     simp only [t₂, Finset.mem_insert, Finset.mem_singleton] at ha₀_mem
     rcases ha₀_mem with h1 | h1 | h1
-    · exact (G.mem_neighborSet _ _).mp a₀.2 |>.ne.symm h1
+    · exact (G.mem_neighborSet _ _).mp a₀.property |>.ne.symm h1
     · have hc := congrArg φ (Subtype.ext h1); simp [a₀, b₀] at hc
     · have hc := congrArg φ (Subtype.ext h1); simp [a₀, b₁] at hc
   have hfilter : (G.cliqueFinset 3).filter (x ∈ ·) = {t₁, t₂} := by
@@ -351,20 +356,20 @@ theorem card_cliqueFinset_three_filter_mem_eq_two {V : Type*} [Fintype V] [Decid
       have hy_eq : φ.symm (φ y') = y' := φ.symm_apply_apply y'
       rcases hφ : φ y' with i | i <;> fin_cases i
       · left
-        have hya : y = a₀.1 := congrArg Subtype.val (hφ ▸ hy_eq).symm
-        exact (existsUnique_mem_cliqueFinset_three_of_adj hll a₀.2).unique
+        have hya : y = a₀.val := congrArg Subtype.val (hφ ▸ hy_eq).symm
+        exact (existsUnique_mem_cliqueFinset_three_of_adj hll a₀.property).unique
           ⟨ht, hxt, hya ▸ hy_t⟩ ⟨ht₁, by simp [t₁], by simp [t₁]⟩
       · left
-        have hya : y = a₁.1 := congrArg Subtype.val (hφ ▸ hy_eq).symm
-        exact (existsUnique_mem_cliqueFinset_three_of_adj hll a₁.2).unique
+        have hya : y = a₁.val := congrArg Subtype.val (hφ ▸ hy_eq).symm
+        exact (existsUnique_mem_cliqueFinset_three_of_adj hll a₁.property).unique
           ⟨ht, hxt, hya ▸ hy_t⟩ ⟨ht₁, by simp [t₁], by simp [t₁]⟩
       · right
-        have hyb : y = b₀.1 := congrArg Subtype.val (hφ ▸ hy_eq).symm
-        exact (existsUnique_mem_cliqueFinset_three_of_adj hll b₀.2).unique
+        have hyb : y = b₀.val := congrArg Subtype.val (hφ ▸ hy_eq).symm
+        exact (existsUnique_mem_cliqueFinset_three_of_adj hll b₀.property).unique
           ⟨ht, hxt, hyb ▸ hy_t⟩ ⟨ht₂, by simp [t₂], by simp [t₂]⟩
       · right
-        have hyb : y = b₁.1 := congrArg Subtype.val (hφ ▸ hy_eq).symm
-        exact (existsUnique_mem_cliqueFinset_three_of_adj hll b₁.2).unique
+        have hyb : y = b₁.val := congrArg Subtype.val (hφ ▸ hy_eq).symm
+        exact (existsUnique_mem_cliqueFinset_three_of_adj hll b₁.property).unique
           ⟨ht, hxt, hyb ▸ hy_t⟩ ⟨ht₂, by simp [t₂], by simp [t₂]⟩
     · rcases h with rfl | rfl
       · exact ⟨ht₁, by simp [t₁]⟩
@@ -404,67 +409,70 @@ theorem nine_le_card_of_isEdgeRegularWith_four_one {V : Type*} [Fintype V]
   let a₁ := φ.symm (.inl 1)
   let b₀ := φ.symm (.inr 0)
   let b₁ := φ.symm (.inr 1)
-  have ha_adj : G.Adj a₀.1 a₁.1 := φ.symm.map_rel_iff.mpr (by simp)
-  have hna0 : ¬ G.Adj a₀.1 b₀.1 := fun h ↦ by
+  have ha_adj : G.Adj a₀.val a₁.val := φ.symm.map_rel_iff.mpr (by simp)
+  have hna0 : ¬ G.Adj a₀.val b₀.val := fun h ↦ by
     have h' := φ.symm.map_rel_iff.mp h; simp at h'
-  have hna1 : ¬ G.Adj a₀.1 b₁.1 := fun h ↦ by
+  have hna1 : ¬ G.Adj a₀.val b₁.val := fun h ↦ by
     have h' := φ.symm.map_rel_iff.mp h; simp at h'
-  have h5_subset : ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} : Finset V) ⊆
+  have h5_subset : ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} : Finset V) ⊆
       insert x₀ (G.neighborFinset x₀) := by
     intro z hz
     simp only [Finset.mem_insert, Finset.mem_singleton] at hz
     rcases hz with rfl | rfl | rfl | rfl | rfl
     · exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr a₀.2)
-    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr a₁.2)
-    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr b₀.2)
-    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr b₁.2)
-  have h5_card : ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} : Finset V).card = 5 := by
-    have hval_ne : ∀ u w : G.neighborSet x₀, φ u ≠ φ w → u.1 ≠ w.1 :=
+    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr a₀.property)
+    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr a₁.property)
+    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr b₀.property)
+    · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset _ _).mpr b₁.property)
+  have h5_card : ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} : Finset V).card = 5 := by
+    have hval_ne : ∀ u w : G.neighborSet x₀, φ u ≠ φ w → u.val ≠ w.val :=
       fun _ _ h hw ↦ h (congrArg φ (Subtype.ext hw))
-    have hd1 : a₀.1 ≠ a₁.1 := hval_ne a₀ a₁ (by simp [a₀, a₁])
-    have hd2 : a₀.1 ≠ b₀.1 := hval_ne a₀ b₀ (by simp [a₀, b₀])
-    have hd3 : a₀.1 ≠ b₁.1 := hval_ne a₀ b₁ (by simp [a₀, b₁])
-    have hd4 : a₁.1 ≠ b₀.1 := hval_ne a₁ b₀ (by simp [a₁, b₀])
-    have hd5 : a₁.1 ≠ b₁.1 := hval_ne a₁ b₁ (by simp [a₁, b₁])
-    have hd6 : b₀.1 ≠ b₁.1 := hval_ne b₀ b₁ (by simp [b₀, b₁])
-    have heq : ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} : Finset V) = insert x₀ (G.neighborFinset x₀) := by
+    have hd1 : a₀.val ≠ a₁.val := hval_ne a₀ a₁ (by simp [a₀, a₁])
+    have hd2 : a₀.val ≠ b₀.val := hval_ne a₀ b₀ (by simp [a₀, b₀])
+    have hd3 : a₀.val ≠ b₁.val := hval_ne a₀ b₁ (by simp [a₀, b₁])
+    have hd4 : a₁.val ≠ b₀.val := hval_ne a₁ b₀ (by simp [a₁, b₀])
+    have hd5 : a₁.val ≠ b₁.val := hval_ne a₁ b₁ (by simp [a₁, b₁])
+    have hd6 : b₀.val ≠ b₁.val := hval_ne b₀ b₁ (by simp [b₀, b₁])
+    have heq : ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} : Finset V) =
+        insert x₀ (G.neighborFinset x₀) := by
       refine Finset.eq_of_subset_of_card_le h5_subset ?_
       rw [Finset.card_insert_of_notMem (G.notMem_neighborFinset_self x₀),
         her.card_neighborFinset_eq x₀]
-      rw [Finset.card_insert_of_notMem (by simp [a₀.2.ne, a₁.2.ne, b₀.2.ne, b₁.2.ne]),
+      rw [Finset.card_insert_of_notMem
+          (by simp [a₀.property.ne, a₁.property.ne, b₀.property.ne, b₁.property.ne]),
         Finset.card_insert_of_notMem (by simp [hd1, hd2, hd3]),
         Finset.card_insert_of_notMem (by simp [hd4, hd5]), Finset.card_pair hd6]
     rw [heq, Finset.card_insert_of_notMem (G.notMem_neighborFinset_self x₀),
       her.card_neighborFinset_eq x₀]
-  have htri_a₀ : ((G.cliqueFinset 3).filter (a₀.1 ∈ ·)).card = 2 :=
-    card_cliqueFinset_three_filter_mem_eq_two her.regular her.locallyLinear a₀.1
-  let t₁ : Finset V := {x₀, a₀.1, a₁.1}
-  have ht₁_mem : t₁ ∈ (G.cliqueFinset 3).filter (a₀.1 ∈ ·) :=
+  have htri_a₀ : ((G.cliqueFinset 3).filter (a₀.val ∈ ·)).card = 2 :=
+    card_cliqueFinset_three_filter_mem_eq_two her.regular her.locallyLinear a₀.val
+  let t₁ : Finset V := {x₀, a₀.val, a₁.val}
+  have ht₁_mem : t₁ ∈ (G.cliqueFinset 3).filter (a₀.val ∈ ·) :=
     Finset.mem_filter.mpr ⟨mem_cliqueFinset_iff.mpr
-      (is3Clique_triple_iff.mpr ⟨a₀.2, a₁.2, ha_adj⟩), by simp [t₁]⟩
-  have herase_card : (((G.cliqueFinset 3).filter (a₀.1 ∈ ·)).erase t₁).card = 1 := by
+      (is3Clique_triple_iff.mpr ⟨a₀.property, a₁.property, ha_adj⟩), by simp [t₁]⟩
+  have herase_card : (((G.cliqueFinset 3).filter (a₀.val ∈ ·)).erase t₁).card = 1 := by
     rw [Finset.card_erase_of_mem ht₁_mem, htri_a₀]
   obtain ⟨t₂, ht₂_er⟩ := Finset.card_pos.mp (by omega : 0 < (((G.cliqueFinset 3).filter
-    (a₀.1 ∈ ·)).erase t₁).card)
+    (a₀.val ∈ ·)).erase t₁).card)
   have ht₂_ne : t₂ ≠ t₁ := (Finset.mem_erase.mp ht₂_er).1
   have ht₂_fil := Finset.mem_of_mem_erase ht₂_er
   have ht₂_cf : t₂ ∈ G.cliqueFinset 3 := (Finset.mem_filter.mp ht₂_fil).1
-  have ha₀_t₂ : a₀.1 ∈ t₂ := (Finset.mem_filter.mp ht₂_fil).2
+  have ha₀_t₂ : a₀.val ∈ t₂ := (Finset.mem_filter.mp ht₂_fil).2
   have hcard_t₂ : t₂.card = 3 := (mem_cliqueFinset_iff.mp ht₂_cf).card_eq
   have hx₀_not : x₀ ∉ t₂ := fun hx₀_t₂ ↦ ht₂_ne
-    ((existsUnique_mem_cliqueFinset_three_of_adj her.locallyLinear a₀.2).unique
+    ((existsUnique_mem_cliqueFinset_three_of_adj her.locallyLinear a₀.property).unique
       ⟨ht₂_cf, hx₀_t₂, ha₀_t₂⟩ ⟨(Finset.mem_filter.mp ht₁_mem).1, by simp [t₁], by simp [t₁]⟩)
-  have ha₁_not : a₁.1 ∉ t₂ := fun ha₁_t₂ ↦ ht₂_ne
+  have ha₁_not : a₁.val ∉ t₂ := fun ha₁_t₂ ↦ ht₂_ne
     ((existsUnique_mem_cliqueFinset_three_of_adj her.locallyLinear ha_adj).unique
       ⟨ht₂_cf, ha₀_t₂, ha₁_t₂⟩ ⟨(Finset.mem_filter.mp ht₁_mem).1, by simp [t₁], by simp [t₁]⟩)
-  have hb₀_not : b₀.1 ∉ t₂ := fun hb₀_t₂ ↦
+  have hb₀_not : b₀.val ∉ t₂ := fun hb₀_t₂ ↦
     hna0 ((mem_cliqueFinset_iff.mp ht₂_cf).isClique ha₀_t₂ hb₀_t₂
       (fun h ↦ by have hc := congrArg φ (Subtype.ext h); simp [a₀, b₀] at hc))
-  have hb₁_not : b₁.1 ∉ t₂ := fun hb₁_t₂ ↦
+  have hb₁_not : b₁.val ∉ t₂ := fun hb₁_t₂ ↦
     hna1 ((mem_cliqueFinset_iff.mp ht₂_cf).isClique ha₀_t₂ hb₁_t₂
       (fun h ↦ by have hc := congrArg φ (Subtype.ext h); simp [a₀, b₁] at hc))
-  have h_er_disj : Disjoint ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} : Finset V) (t₂.erase a₀.1) := by
+  have h_er_disj : Disjoint ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} : Finset V)
+      (t₂.erase a₀.val) := by
     refine Finset.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
     have hz_ne := (Finset.mem_erase.mp hz2).1
     have hz_t₂ := Finset.mem_of_mem_erase hz2
@@ -472,10 +480,10 @@ theorem nine_le_card_of_isEdgeRegularWith_four_one {V : Type*} [Fintype V]
     rcases hz1 with rfl | rfl | rfl | rfl | rfl
     exacts [hx₀_not hz_t₂, hz_ne rfl, ha₁_not hz_t₂, hb₀_not hz_t₂, hb₁_not hz_t₂]
   have h7_le : 7 ≤ Fintype.card V := by
-    have hcard_er : (t₂.erase a₀.1).card = 2 := by rw [Finset.card_erase_of_mem ha₀_t₂, hcard_t₂]
-    calc 7 = ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} : Finset V).card + (t₂.erase a₀.1).card := by
+    have hcard_er : (t₂.erase a₀.val).card = 2 := by rw [Finset.card_erase_of_mem ha₀_t₂, hcard_t₂]
+    calc 7 = ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} : Finset V).card + (t₂.erase a₀.val).card := by
           rw [h5_card, hcard_er]
-      _ = ({x₀, a₀.1, a₁.1, b₀.1, b₁.1} ∪ t₂.erase a₀.1).card :=
+      _ = ({x₀, a₀.val, a₁.val, b₀.val, b₁.val} ∪ t₂.erase a₀.val).card :=
           (Finset.card_union_of_disjoint h_er_disj).symm
       _ ≤ Finset.univ.card := Finset.card_le_univ _
       _ = Fintype.card V := Finset.card_univ
@@ -488,23 +496,23 @@ theorem nine_le_card_of_isEdgeRegularWith_four_one {V : Type*} [Fintype V]
 two distinct `3`-cliques are adjacent if and only if they share at least one vertex. -/
 @[expose] def krauszTriangleGraph {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : SimpleGraph {t : Finset V // t ∈ G.cliqueFinset 3} where
-  Adj t₁ t₂ := t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).Nonempty
-  symm := ⟨fun t₁ t₂ h ↦ ⟨h.1.symm, Finset.inter_comm t₁.1 t₂.1 ▸ h.2⟩⟩
+  Adj t₁ t₂ := t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).Nonempty
+  symm := ⟨fun t₁ t₂ h ↦ ⟨h.1.symm, Finset.inter_comm t₁.val t₂.val ▸ h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.krauszTriangleGraph`. -/
 theorem krauszTriangleGraph_def {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
     G.krauszTriangleGraph =
-      { Adj := fun t₁ t₂ ↦ t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).Nonempty
-        symm := ⟨fun t₁ t₂ h ↦ ⟨h.1.symm, Finset.inter_comm t₁.1 t₂.1 ▸ h.2⟩⟩
+      { Adj := fun t₁ t₂ ↦ t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).Nonempty
+        symm := ⟨fun t₁ t₂ h ↦ ⟨h.1.symm, Finset.inter_comm t₁.val t₂.val ▸ h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 /-- Adjacency characterization in `SimpleGraph.krauszTriangleGraph`. -/
 @[simp, grind =]
 theorem krauszTriangleGraph_adj {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {t₁ t₂ : {t : Finset V // t ∈ G.cliqueFinset 3}} :
-    G.krauszTriangleGraph.Adj t₁ t₂ ↔ t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).Nonempty := Iff.rfl
+    G.krauszTriangleGraph.Adj t₁ t₂ ↔ t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).Nonempty := Iff.rfl
 
 /-- Decidable adjacency instance for `SimpleGraph.krauszTriangleGraph`. -/
 @[instance_reducible]
@@ -524,19 +532,19 @@ theorem three_mul_card_krauszTriangleGraph_eq {V : Type*} [Fintype V] [Decidable
 
 private noncomputable def otherTriangleAt {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hreg : G.IsRegularOfDegree 4)
-    (hll : G.LocallyLinear) (t : {t : Finset V // t ∈ G.cliqueFinset 3}) {x : V} (hx : x ∈ t.1) :
+    (hll : G.LocallyLinear) (t : {t : Finset V // t ∈ G.cliqueFinset 3}) {x : V} (hx : x ∈ t.val) :
     {t' : {t' : Finset V // t' ∈ G.cliqueFinset 3} //
-      G.krauszTriangleGraph.Adj t t' ∧ x ∈ t'.1.1} := by
+      G.krauszTriangleGraph.Adj t t' ∧ x ∈ t'.val.val} := by
   have hfil := card_cliqueFinset_three_filter_mem_eq_two hreg hll x
-  have ht_fil : t.1 ∈ (G.cliqueFinset 3).filter (x ∈ ·) := Finset.mem_filter.mpr ⟨t.2, hx⟩
-  have h1 : (((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1).card = 1 := by
+  have ht_fil : t.val ∈ (G.cliqueFinset 3).filter (x ∈ ·) := Finset.mem_filter.mpr ⟨t.property, hx⟩
+  have h1 : (((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val).card = 1 := by
     rw [Finset.card_erase_of_mem ht_fil, hfil]
   let s' := Classical.choose (Finset.card_eq_one.mp h1)
-  have hs'_eq : ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1 = {s'} :=
+  have hs'_eq : ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val = {s'} :=
     Classical.choose_spec (Finset.card_eq_one.mp h1)
-  have hs'_mem : s' ∈ ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1 :=
+  have hs'_mem : s' ∈ ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val :=
     hs'_eq ▸ Finset.mem_singleton_self s'
-  have hs'_ne : s' ≠ t.1 := (Finset.mem_erase.mp hs'_mem).1
+  have hs'_ne : s' ≠ t.val := (Finset.mem_erase.mp hs'_mem).1
   have hs'_fil := Finset.mem_of_mem_erase hs'_mem
   have hs'_cf : s' ∈ G.cliqueFinset 3 := (Finset.mem_filter.mp hs'_fil).1
   have hs'_x : x ∈ s' := (Finset.mem_filter.mp hs'_fil).2
@@ -550,41 +558,45 @@ theorem isRegularOfDegree_krauszTriangleGraph {V : Type*} [Fintype V] [Decidable
     (hll : G.LocallyLinear) :
     G.krauszTriangleGraph.IsRegularOfDegree 3 := by
   intro t
-  let f : {x : V // x ∈ t.1} → G.krauszTriangleGraph.neighborSet t :=
-    fun x ↦ ⟨(otherTriangleAt hreg hll t x.2).1, (otherTriangleAt hreg hll t x.2).2.1⟩
+  let f : {x : V // x ∈ t.val} → G.krauszTriangleGraph.neighborSet t :=
+    fun x ↦ ⟨(otherTriangleAt hreg hll t x.property).val,
+        (otherTriangleAt hreg hll t x.property).property.1⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨?_, ?_⟩
     · rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
-      have ht'eq : (otherTriangleAt hreg hll t hx).1 = (otherTriangleAt hreg hll t hy).1 :=
+      have ht'eq : (otherTriangleAt hreg hll t hx).val = (otherTriangleAt hreg hll t hy).val :=
         congrArg Subtype.val hxy
-      have hne : t.1 ≠ (otherTriangleAt hreg hll t hx).1.1 := fun h ↦
-        (otherTriangleAt hreg hll t hx).2.1.ne (Subtype.ext h)
-      have hle := card_inter_le_one_of_mem_cliqueFinset_three hll t.2
-        (otherTriangleAt hreg hll t hx).1.2 hne
-      have hx_in : x ∈ t.1 ∩ (otherTriangleAt hreg hll t hx).1.1 :=
-        Finset.mem_inter.mpr ⟨hx, (otherTriangleAt hreg hll t hx).2.2⟩
-      have hy_in : y ∈ t.1 ∩ (otherTriangleAt hreg hll t hx).1.1 :=
-        Finset.mem_inter.mpr ⟨hy, ht'eq ▸ (otherTriangleAt hreg hll t hy).2.2⟩
+      have hne : t.val ≠ (otherTriangleAt hreg hll t hx).val.val := fun h ↦
+        (otherTriangleAt hreg hll t hx).property.1.ne (Subtype.ext h)
+      have hle := card_inter_le_one_of_mem_cliqueFinset_three hll t.property
+        (otherTriangleAt hreg hll t hx).val.property hne
+      have hx_in : x ∈ t.val ∩ (otherTriangleAt hreg hll t hx).val.val :=
+        Finset.mem_inter.mpr ⟨hx, (otherTriangleAt hreg hll t hx).property.2⟩
+      have hy_in : y ∈ t.val ∩ (otherTriangleAt hreg hll t hx).val.val :=
+        Finset.mem_inter.mpr ⟨hy, ht'eq ▸ (otherTriangleAt hreg hll t hy).property.2⟩
       exact Subtype.ext (Finset.card_le_one.mp hle x hx_in y hy_in)
     · rintro ⟨t', ht'⟩
       obtain ⟨hne, x, hx_int⟩ := krauszTriangleGraph_adj.mp ht'
-      have hx_t : x ∈ t.1 := (Finset.mem_inter.mp hx_int).1
-      have hx_t' : x ∈ t'.1 := (Finset.mem_inter.mp hx_int).2
+      have hx_t : x ∈ t.val := (Finset.mem_inter.mp hx_int).1
+      have hx_t' : x ∈ t'.val := (Finset.mem_inter.mp hx_int).2
       refine ⟨⟨x, hx_t⟩, Subtype.ext (Subtype.ext ?_)⟩
       have hfil := card_cliqueFinset_three_filter_mem_eq_two hreg hll x
-      have ht_fil : t.1 ∈ (G.cliqueFinset 3).filter (x ∈ ·) := Finset.mem_filter.mpr ⟨t.2, hx_t⟩
-      have h1 : (((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1).card = 1 := by
+      have ht_fil : t.val ∈ (G.cliqueFinset 3).filter (x ∈ ·) :=
+          Finset.mem_filter.mpr ⟨t.property, hx_t⟩
+      have h1 : (((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val).card = 1 := by
         rw [Finset.card_erase_of_mem ht_fil, hfil]
-      have hm1 : (otherTriangleAt hreg hll t hx_t).1.1 ∈
-          ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1 :=
-        Finset.mem_erase.mpr ⟨fun h ↦ (otherTriangleAt hreg hll t hx_t).2.1.ne (Subtype.ext h.symm),
-          Finset.mem_filter.mpr ⟨(otherTriangleAt hreg hll t hx_t).1.2,
-            (otherTriangleAt hreg hll t hx_t).2.2⟩⟩
-      have hm2 : t'.1 ∈ ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.1 :=
-        Finset.mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h.symm), Finset.mem_filter.mpr ⟨t'.2, hx_t'⟩⟩
+      have hm1 : (otherTriangleAt hreg hll t hx_t).val.val ∈
+          ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val :=
+        Finset.mem_erase.mpr ⟨fun h ↦ (otherTriangleAt hreg hll t hx_t).property.1.ne
+            (Subtype.ext h.symm),
+          Finset.mem_filter.mpr ⟨(otherTriangleAt hreg hll t hx_t).val.property,
+            (otherTriangleAt hreg hll t hx_t).property.2⟩⟩
+      have hm2 : t'.val ∈ ((G.cliqueFinset 3).filter (x ∈ ·)).erase t.val :=
+        Finset.mem_erase.mpr ⟨fun h ↦ hne
+            (Subtype.ext h.symm), Finset.mem_filter.mpr ⟨t'.property, hx_t'⟩⟩
       exact Finset.card_le_one.mp h1.le _ hm1 _ hm2
   rw [← card_neighborSet_eq_degree, ← Fintype.card_of_bijective hf_bij, Fintype.card_coe,
-    (mem_cliqueFinset_iff.mp t.2).card_eq]
+    (mem_cliqueFinset_iff.mp t.property).card_eq]
 
 /-- For any locally linear `4`-regular finite simple graph `G`, `G.krauszTriangleGraph` is
 triangle-free (`CliqueFree 3`). -/
@@ -600,41 +612,41 @@ theorem cliqueFree_three_krauszTriangleGraph {V : Type*} [Fintype V] [DecidableE
   obtain ⟨c, hc⟩ := (krauszTriangleGraph_adj.mp hadj12).2
   obtain ⟨b, hb⟩ := (krauszTriangleGraph_adj.mp hadj13).2
   obtain ⟨a, ha⟩ := (krauszTriangleGraph_adj.mp hadj23).2
-  have hc1 : c ∈ t₁.1 := (Finset.mem_inter.mp hc).1
-  have hc2 : c ∈ t₂.1 := (Finset.mem_inter.mp hc).2
-  have hb1 : b ∈ t₁.1 := (Finset.mem_inter.mp hb).1
-  have hb3 : b ∈ t₃.1 := (Finset.mem_inter.mp hb).2
-  have ha2 : a ∈ t₂.1 := (Finset.mem_inter.mp ha).1
-  have ha3 : a ∈ t₃.1 := (Finset.mem_inter.mp ha).2
-  have hno_triple : ∀ v : V, ¬ (v ∈ t₁.1 ∧ v ∈ t₂.1 ∧ v ∈ t₃.1) := by
+  have hc1 : c ∈ t₁.val := (Finset.mem_inter.mp hc).1
+  have hc2 : c ∈ t₂.val := (Finset.mem_inter.mp hc).2
+  have hb1 : b ∈ t₁.val := (Finset.mem_inter.mp hb).1
+  have hb3 : b ∈ t₃.val := (Finset.mem_inter.mp hb).2
+  have ha2 : a ∈ t₂.val := (Finset.mem_inter.mp ha).1
+  have ha3 : a ∈ t₃.val := (Finset.mem_inter.mp ha).2
+  have hno_triple : ∀ v : V, ¬ (v ∈ t₁.val ∧ v ∈ t₂.val ∧ v ∈ t₃.val) := by
     rintro v ⟨hv1, hv2, hv3⟩
     have hfil := card_cliqueFinset_three_filter_mem_eq_two hreg hll v
-    have hsub : ({t₁.1, t₂.1, t₃.1} : Finset (Finset V)) ⊆
+    have hsub : ({t₁.val, t₂.val, t₃.val} : Finset (Finset V)) ⊆
         (G.cliqueFinset 3).filter (v ∈ ·) := by
       intro w hw
       simp only [Finset.mem_insert, Finset.mem_singleton] at hw
       rcases hw with rfl | rfl | rfl
-      exacts [Finset.mem_filter.mpr ⟨t₁.2, hv1⟩, Finset.mem_filter.mpr ⟨t₂.2, hv2⟩,
-        Finset.mem_filter.mpr ⟨t₃.2, hv3⟩]
+      exacts [Finset.mem_filter.mpr ⟨t₁.property, hv1⟩, Finset.mem_filter.mpr ⟨t₂.property, hv2⟩,
+        Finset.mem_filter.mpr ⟨t₃.property, hv3⟩]
     have hle := Finset.card_le_card hsub
-    have hn12 : t₁.1 ≠ t₂.1 := fun h ↦ h12 (Subtype.ext h)
-    have hn13 : t₁.1 ≠ t₃.1 := fun h ↦ h13 (Subtype.ext h)
-    have hn23 : t₂.1 ≠ t₃.1 := fun h ↦ h23 (Subtype.ext h)
+    have hn12 : t₁.val ≠ t₂.val := fun h ↦ h12 (Subtype.ext h)
+    have hn13 : t₁.val ≠ t₃.val := fun h ↦ h13 (Subtype.ext h)
+    have hn23 : t₂.val ≠ t₃.val := fun h ↦ h23 (Subtype.ext h)
     rw [Finset.card_insert_of_notMem (by simp [hn12, hn13]), Finset.card_pair hn23, hfil] at hle
     omega
   have hab : a ≠ b := fun h ↦ hno_triple b ⟨hb1, h ▸ ha2, hb3⟩
   have hac : a ≠ c := fun h ↦ hno_triple c ⟨hc1, hc2, h ▸ ha3⟩
   have hbc : b ≠ c := fun h ↦ hno_triple c ⟨hc1, hc2, h ▸ hb3⟩
-  have hadj_bc : G.Adj b c := (mem_cliqueFinset_iff.mp t₁.2).isClique hb1 hc1 hbc
-  have hadj_ac : G.Adj a c := (mem_cliqueFinset_iff.mp t₂.2).isClique ha2 hc2 hac
-  have hadj_ab : G.Adj a b := (mem_cliqueFinset_iff.mp t₃.2).isClique ha3 hb3 hab
+  have hadj_bc : G.Adj b c := (mem_cliqueFinset_iff.mp t₁.property).isClique hb1 hc1 hbc
+  have hadj_ac : G.Adj a c := (mem_cliqueFinset_iff.mp t₂.property).isClique ha2 hc2 hac
+  have hadj_ab : G.Adj a b := (mem_cliqueFinset_iff.mp t₃.property).isClique ha3 hb3 hab
   have ht₄ : ({a, b, c} : Finset V) ∈ G.cliqueFinset 3 :=
     mem_cliqueFinset_iff.mpr (is3Clique_triple_iff.mpr ⟨hadj_ab, hadj_ac, hadj_bc⟩)
-  have hne41 : ({a, b, c} : Finset V) ≠ t₁.1 := fun h ↦
+  have hne41 : ({a, b, c} : Finset V) ≠ t₁.val := fun h ↦
     hno_triple a ⟨h ▸ by simp, ha2, ha3⟩
-  have hle1 : (({a, b, c} : Finset V) ∩ t₁.1).card ≤ 1 :=
-    card_inter_le_one_of_mem_cliqueFinset_three hll ht₄ t₁.2 hne41
-  have hsub2 : ({b, c} : Finset V) ⊆ {a, b, c} ∩ t₁.1 := fun z hz ↦ by
+  have hle1 : (({a, b, c} : Finset V) ∩ t₁.val).card ≤ 1 :=
+    card_inter_le_one_of_mem_cliqueFinset_three hll ht₄ t₁.property hne41
+  have hsub2 : ({b, c} : Finset V) ⊆ {a, b, c} ∩ t₁.val := fun z hz ↦ by
     rcases Finset.mem_insert.mp hz with rfl | hz'
     · exact Finset.mem_inter.mpr ⟨by simp, hb1⟩
     · rw [Finset.mem_singleton.mp hz']
@@ -652,7 +664,7 @@ theorem nonempty_iso_lineGraph_krauszTriangleGraph {V : Type*} [Fintype V] [Deci
   let H := G.krauszTriangleGraph
   let V_H := {t : Finset V // t ∈ G.cliqueFinset 3}
   have hex_pair : ∀ x : V, ∃ p : V_H × V_H,
-      p.1 ≠ p.2 ∧ ∀ t : V_H, x ∈ t.1 ↔ t = p.1 ∨ t = p.2 := fun x ↦ by
+      p.1 ≠ p.2 ∧ ∀ t : V_H, x ∈ t.val ↔ t = p.1 ∨ t = p.2 := fun x ↦ by
     have hcard2 := card_cliqueFinset_three_filter_mem_eq_two hreg hll x
     obtain ⟨s₁, s₂, hs12, hfil⟩ := Finset.card_eq_two.mp hcard2
     have hs₁_cf : s₁ ∈ G.cliqueFinset 3 :=
@@ -660,8 +672,8 @@ theorem nonempty_iso_lineGraph_krauszTriangleGraph {V : Type*} [Fintype V] [Deci
     have hs₂_cf : s₂ ∈ G.cliqueFinset 3 :=
       (Finset.mem_filter.mp (hfil ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self s₂))).1
     refine ⟨(⟨s₁, hs₁_cf⟩, ⟨s₂, hs₂_cf⟩), fun h ↦ hs12 (congrArg Subtype.val h), fun t ↦ ?_⟩
-    have hm : x ∈ t.1 ↔ t.1 ∈ (G.cliqueFinset 3).filter (x ∈ ·) := by
-      simp [t.2]
+    have hm : x ∈ t.val ↔ t.val ∈ (G.cliqueFinset 3).filter (x ∈ ·) := by
+      simp [t.property]
     rw [hm, hfil, Finset.mem_insert, Finset.mem_singleton]
     exact ⟨fun h ↦ h.elim (fun h1 ↦ Or.inl (Subtype.ext h1)) (fun h2 ↦ Or.inr (Subtype.ext h2)),
       fun h ↦ h.elim (fun h1 ↦ Or.inl (congrArg Subtype.val h1))
@@ -671,14 +683,15 @@ theorem nonempty_iso_lineGraph_krauszTriangleGraph {V : Type*} [Fintype V] [Deci
     ⟨s((pair x).1, (pair x).2), H.mem_edgeSet.mpr <| krauszTriangleGraph_adj.mpr
       ⟨hpair_ne x, ⟨x, Finset.mem_inter.mpr
         ⟨(hpair_mem x (pair x).1).mpr (.inl rfl), (hpair_mem x (pair x).2).mpr (.inr rfl)⟩⟩⟩⟩
-  have hf_mem : ∀ (x : V) (t : V_H), t ∈ (f x : Sym2 V_H) ↔ x ∈ t.1 := fun x t ↦ by
+  have hf_mem : ∀ (x : V) (t : V_H), t ∈ (f x : Sym2 V_H) ↔ x ∈ t.val := fun x t ↦ by
     simp [f, hpair_mem x t]
   have hf_inj : Function.Injective f := fun x y hxy ↦ by
-    have ht1 : x ∈ (pair x).1.1 ∧ y ∈ (pair x).1.1 :=
+    have ht1 : x ∈ (pair x).1.val ∧ y ∈ (pair x).1.val :=
       ⟨(hf_mem x _).mp (by simp [f]), (hf_mem y _).mp (hxy ▸ by simp [f])⟩
-    have ht2 : x ∈ (pair x).2.1 ∧ y ∈ (pair x).2.1 :=
+    have ht2 : x ∈ (pair x).2.val ∧ y ∈ (pair x).2.val :=
       ⟨(hf_mem x _).mp (by simp [f]), (hf_mem y _).mp (hxy ▸ by simp [f])⟩
-    have hle := card_inter_le_one_of_mem_cliqueFinset_three hll (pair x).1.2 (pair x).2.2
+    have hle := card_inter_le_one_of_mem_cliqueFinset_three hll (pair x).1.property
+        (pair x).2.property
       (fun h ↦ hpair_ne x (Subtype.ext h))
     exact Finset.card_le_one.mp hle x (Finset.mem_inter.mpr ⟨ht1.1, ht2.1⟩) y
       (Finset.mem_inter.mpr ⟨ht1.2, ht2.2⟩)
@@ -702,7 +715,8 @@ theorem nonempty_iso_lineGraph_krauszTriangleGraph {V : Type*} [Fintype V] [Deci
   rw [lineGraph_adj_iff_exists, hf_inj.ne_iff]
   constructor
   · rintro ⟨hne, t, hxt, hyt⟩
-    exact (mem_cliqueFinset_iff.mp t.2).isClique ((hf_mem x t).mp hxt) ((hf_mem y t).mp hyt) hne
+    exact (mem_cliqueFinset_iff.mp t.property).isClique ((hf_mem x t).mp hxt)
+        ((hf_mem y t).mp hyt) hne
   · intro hxy
     obtain ⟨t, ⟨ht_cf, hxt, hyt⟩, -⟩ := existsUnique_mem_cliqueFinset_three_of_adj hll hxy
     exact ⟨hxy.ne, ⟨t, ht_cf⟩, (hf_mem x ⟨t, ht_cf⟩).mpr hxt, (hf_mem y ⟨t, ht_cf⟩).mpr hyt⟩

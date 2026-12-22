@@ -12,6 +12,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -243,10 +244,10 @@ def imPart : ComplexW12 μ Ω →L[ℝ] TauCeti.W1p μ Ω 2 :=
 @[simp] theorem imPart_apply (u : ComplexW12 μ Ω) : imPart u = u.im := (rfl)
 
 /-- The weak gradient of the real part as a continuous real-linear map into `L²(Ω; E)`. -/
-def reGrad : ComplexW12 μ Ω →L[ℝ] Lp E 2 (μ.restrict Ω) := TauCeti.W1p.gradientL.comp rePart
+def reGrad : ComplexW12 μ Ω →L[ℝ] Lp E 2 (μ.restrict Ω) := TauCeti.W1p.gradient.comp rePart
 
 /-- The weak gradient of the imaginary part as a continuous real-linear map into `L²(Ω; E)`. -/
-def imGrad : ComplexW12 μ Ω →L[ℝ] Lp E 2 (μ.restrict Ω) := TauCeti.W1p.gradientL.comp imPart
+def imGrad : ComplexW12 μ Ω →L[ℝ] Lp E 2 (μ.restrict Ω) := TauCeti.W1p.gradient.comp imPart
 
 @[simp] theorem reGrad_apply (u : ComplexW12 μ Ω) : reGrad u = TauCeti.W1p.gradient u.re := by
   simp [reGrad]
@@ -300,10 +301,9 @@ def toLp : ComplexW12 μ Ω →L[ℂ] Lp ℂ 2 (μ.restrict Ω) :=
     { toFun u := ofRealLpL μ Ω (TauCeti.W1p.value u.re) +
         Complex.I • ofRealLpL μ Ω (TauCeti.W1p.value u.im)
       map_add' u v := by
-        simp only [re_add, im_add, ← TauCeti.W1p.valueL_apply, map_add, smul_add]; abel
+        simp only [re_add, im_add, map_add, smul_add]; abel
       map_smul' c u := by
-        simp only [re_smul, im_smul, ← TauCeti.W1p.valueL_apply, map_sub, map_add, map_smul,
-          RingHom.id_apply]
+        simp only [re_smul, im_smul, map_sub, map_add, map_smul, RingHom.id_apply]
         have hR (r : ℝ) (x : Lp ℂ 2 (μ.restrict Ω)) : (r : ℂ) • x = r • x := Lp.ext <| by
           filter_upwards [Lp.coeFn_smul (r : ℂ) x, Lp.coeFn_smul r x] with y h1 h2
           rw [h1, h2, Pi.smul_apply, Pi.smul_apply, Complex.coe_smul]
@@ -414,8 +414,7 @@ theorem denseRange_ofComplexTestFunction_top :
 /-- Pointwise almost-everywhere evaluation of `ComplexW12.toLp` on real test functions on `⊤`. -/
 theorem toLp_ofTestFunction_top_ae (φ : 𝓓((⊤ : Opens E), ℝ)) :
     ∀ᵐ x ∂μ, toLp (ofTestFunction μ ⊤ φ) x = (φ x : ℂ) := by
-  have h0 : TauCeti.W1p.value (0 : TauCeti.W1p μ ⊤ 2) = 0 := by
-    rw [← TauCeti.W1p.valueL_apply]; exact map_zero _
+  have h0 : TauCeti.W1p.value (0 : TauCeti.W1p μ ⊤ 2) = 0 := map_zero _
   filter_upwards [ae_of_ae_restrict_top (toLp_apply_ae (ofTestFunction μ ⊤ φ)),
     TauCeti.W1p.value_ofTestFunctionₗ_top_ae (mu := μ) (p := 2) φ,
     aeEq_of_aeEq_restrict_top (Lp.coeFn_zero ℝ 2 (μ.restrict (⊤ : Opens E)))] with x hx hφ hz

@@ -22,6 +22,11 @@ generating identities for `rMajorIndex` and `majorIndex` under standard Lean axi
   `Equiv.Perm.sum_pow_rMajorIndex_eq_qFactorial`, `Equiv.Perm.sum_pow_majorIndex_qFactorial`,
   `Equiv.Perm.rawlingsCriterion_witness`: Mahonian equidistribution, $[n]_q!$ generating
   identities, and concrete witness.
+
+## References
+
+* Shao-Hua Liu, *New $r$-Euler--Mahonian statistics involving Denert's statistic*,
+  arXiv:2508.12717 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

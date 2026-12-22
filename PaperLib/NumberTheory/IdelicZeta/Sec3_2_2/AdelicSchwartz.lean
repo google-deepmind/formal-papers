@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import PaperLib.NumberTheory.IdelicZeta.Sec3_2_2.QuasiChar
 public import TauCeti.NumberTheory.LFunctions.Theta.Gaussian
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Pi
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
@@ -185,7 +186,7 @@ theorem ideleNormReal_eq_mixedNorm_mul_finite (g : IdeleGroup (𝓞 K) K) :
 /-- For a finite idele `b`, the elements `q ∈ K` whose diagonal finite adele lies in
 `b * integralAdeles` are precisely the elements of the fractional ideal `toFractionalIdeal b`. -/
 theorem algebraMap_mem_mul_integralAdeles_iff (b : (FiniteAdeleRing (𝓞 K) K)ˣ) (q : K) :
-    (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * algebraMap K (FiniteAdeleRing (𝓞 K) K) q ∈
+    (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * algebraMap K (FiniteAdeleRing (𝓞 K) K) q ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K ↔
       q ∈ (FiniteAdeleRing.toFractionalIdeal b : FractionalIdeal (𝓞 K)⁰ K) := by
   by_cases hq : q = 0
@@ -193,7 +194,7 @@ theorem algebraMap_mem_mul_integralAdeles_iff (b : (FiniteAdeleRing (𝓞 K) K)�
     simp only [map_zero, mul_zero]
     exact ⟨fun _ ↦ FractionalIdeal.zero_mem _, fun _ ↦ zero_mem _⟩
   · let u : Kˣ := Units.mk0 q hq
-    have hmul : (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * algebraMap K (FiniteAdeleRing (𝓞 K) K) q =
+    have hmul : (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * algebraMap K (FiniteAdeleRing (𝓞 K) K) q =
         ((b⁻¹ * FiniteAdeleRing.unitEmbedding (𝓞 K) K u : (FiniteAdeleRing (𝓞 K) K)ˣ) :
           FiniteAdeleRing (𝓞 K) K) := rfl
     rw [hmul, ← FiniteAdeleRing.toFractionalIdeal_le_one_iff, map_mul, map_inv,
@@ -235,7 +236,7 @@ theorem dual_one_ne_zero :
     rw [FractionalIdeal.mem_one_iff] at ha
     obtain ⟨b, rfl⟩ := ha
     rw [Algebra.traceForm_apply, one_mul]
-    exact IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace b.2)
+    exact IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace b.property)
   rw [h0] at h1
   simp at h1
 
@@ -314,7 +315,7 @@ theorem toFractionalIdeal_different_mul_inv (b : (FiniteAdeleRing (𝓞 K) K)ˣ)
 there exists `q ∈ K` such that `b⁻¹ * (x - algebraMap K 𝔸_K^fin q) ∈ 𝒪̂_K`. -/
 theorem exists_sub_algebraMap_mem_mul_integralAdeles (b : (FiniteAdeleRing (𝓞 K) K)ˣ)
     (x : FiniteAdeleRing (𝓞 K) K) :
-    ∃ q : K, (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+    ∃ q : K, (b⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
         (x - algebraMap K (FiniteAdeleRing (𝓞 K) K) q) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K := by
   classical
@@ -322,7 +323,7 @@ theorem exists_sub_algebraMap_mem_mul_integralAdeles (b : (FiniteAdeleRing (𝓞
       Valued.v ((b : FiniteAdeleRing (𝓞 K) K) v) = 1 :=
     FiniteAdeleRing.eventually_valued_coe_units_apply_eq_one b
   have hfx : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite,
-      x v ∈ v.adicCompletionIntegers K := x.2
+      x v ∈ v.adicCompletionIntegers K := x.property
   let S : Finset (HeightOneSpectrum (𝓞 K)) :=
     ((Filter.eventually_cofinite.mp hfb).union (Filter.eventually_cofinite.mp hfx)).toFinset
   let n : HeightOneSpectrum (𝓞 K) → ℕ := fun v ↦
@@ -383,7 +384,7 @@ theorem exists_int_trace_of_mem_dual_one {r : K}
 /-- `finiteAddChar x` is independent of the choice of strong-approximation representative `q ∈ K`
 with `x - algebraMap q ∈ differentFiniteIdele K * 𝒪̂_K`. -/
 theorem finiteAddChar_eq_of_sub_mem {x : FiniteAdeleRing (𝓞 K) K} {q : K}
-    (hq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+    (hq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
         (x - algebraMap K (FiniteAdeleRing (𝓞 K) K) q) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K) :
     finiteAddChar x =
@@ -391,14 +392,14 @@ theorem finiteAddChar_eq_of_sub_mem {x : FiniteAdeleRing (𝓞 K) K} {q : K}
   set q₀ := (exists_sub_algebraMap_mem_mul_integralAdeles (differentFiniteIdele K) x).choose
   have hq₀ :=
     (exists_sub_algebraMap_mem_mul_integralAdeles (differentFiniteIdele K) x).choose_spec
-  have hdiff : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+  have hdiff : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
       algebraMap K (FiniteAdeleRing (𝓞 K) K) (q₀ - q) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-    have heq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+    have heq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
         algebraMap K (FiniteAdeleRing (𝓞 K) K) (q₀ - q) =
-        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (x - algebraMap K (FiniteAdeleRing (𝓞 K) K) q) -
-        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (x - algebraMap K (FiniteAdeleRing (𝓞 K) K) q₀) := by
       rw [map_sub]; ring
     rw [heq]
@@ -433,14 +434,14 @@ theorem finiteAddChar_add (x y : FiniteAdeleRing (𝓞 K) K) :
     finiteAddChar (x + y) = finiteAddChar x * finiteAddChar y := by
   obtain ⟨q₁, hq₁⟩ := exists_sub_algebraMap_mem_mul_integralAdeles (differentFiniteIdele K) x
   obtain ⟨q₂, hq₂⟩ := exists_sub_algebraMap_mem_mul_integralAdeles (differentFiniteIdele K) y
-  have h12 : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+  have h12 : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
       ((x + y) - algebraMap K (FiniteAdeleRing (𝓞 K) K) (q₁ + q₂)) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-    have heq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+    have heq : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
         ((x + y) - algebraMap K (FiniteAdeleRing (𝓞 K) K) (q₁ + q₂)) =
-        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (x - algebraMap K (FiniteAdeleRing (𝓞 K) K) q₁) +
-        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (y - algebraMap K (FiniteAdeleRing (𝓞 K) K) q₂) := by
       rw [map_add]; ring
     rw [heq]
@@ -449,7 +450,7 @@ theorem finiteAddChar_add (x y : FiniteAdeleRing (𝓞 K) K) :
     finiteAddChar_eq_of_sub_mem hq₂, map_add, Rat.cast_add, mul_add, Complex.exp_add]
 
 theorem finiteAddChar_eq_one_of_mem_different {x : FiniteAdeleRing (𝓞 K) K}
-    (hx : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * x ∈
+    (hx : ((differentFiniteIdele K)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * x ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K) :
     finiteAddChar x = 1 := by
   have h := finiteAddChar_eq_of_sub_mem (x := x) (q := 0) (by simpa using hx)
@@ -469,13 +470,13 @@ theorem isLocallyConstant_finiteAddChar :
   intro x
   let d := differentFiniteIdele K
   let U : Set (FiniteAdeleRing (𝓞 K) K) :=
-    (fun y ↦ (d⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y - x)) ⁻¹'
+    (fun y ↦ (d⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y - x)) ⁻¹'
       (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set (FiniteAdeleRing (𝓞 K) K))
   have hU_open : IsOpen U :=
     (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage
       (continuous_const.mul (continuous_id.sub continuous_const))
   have hxU : x ∈ U := by
-    change (d⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (x - x) ∈
+    change (d⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (x - x) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K
     simp
   filter_upwards [hU_open.mem_nhds hxU] with y hy
@@ -727,7 +728,7 @@ def AdelicBasisElem.eval (e : AdelicBasisElem K) (x : AdeleRing (𝓞 K) K) : �
   let _ := Classical.propDecidable
   Set.indicator
     {y : AdeleRing (𝓞 K) K |
-      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K}
     (fun y ↦ e.arch (InfiniteAdeleRing.ringEquiv_mixedSpace K y.1) *
       finiteAddChar (e.finFreq * y.2)) x
@@ -737,7 +738,7 @@ theorem AdelicBasisElem.eval_def (e : AdelicBasisElem K) (x : AdeleRing (𝓞 K)
       let _ := Classical.propDecidable
       Set.indicator
         {y : AdeleRing (𝓞 K) K |
-          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
             FiniteAdeleRing.integralAdeles (𝓞 K) K}
         (fun y ↦ e.arch (InfiniteAdeleRing.ringEquiv_mixedSpace K y.1) *
           finiteAddChar (e.finFreq * y.2)) x := by rfl
@@ -747,7 +748,7 @@ theorem AdelicBasisElem.continuous_eval (e : AdelicBasisElem K) : Continuous e.e
   classical
   let S : Set (AdeleRing (𝓞 K) K) :=
     {y : AdeleRing (𝓞 K) K |
-      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K}
   have hS_open : IsOpen S :=
     (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage
@@ -781,7 +782,7 @@ theorem AdelicBasisElem.eval_fourier (e : AdelicBasisElem K) (y : AdeleRing (�
     e.fourier.eval y =
       Set.indicator
         {z : AdeleRing (𝓞 K) K |
-          (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+          (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
             (z.2 + e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
         (fun z ↦
           (((finiteIdeleNormReal e.finScale / Real.sqrt |(discr K : ℝ)| : ℝ) : ℂ) *
@@ -789,24 +790,24 @@ theorem AdelicBasisElem.eval_fourier (e : AdelicBasisElem K) (y : AdeleRing (�
           archFourierSchwartz e.arch (InfiniteAdeleRing.ringEquiv_mixedSpace K z.1)) y := by
   rw [AdelicBasisElem.eval_def]
   dsimp only [AdelicBasisElem.fourier]
-  by_cases hy : (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+  by_cases hy : (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
       (y.2 + e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K
   · have hy' : y ∈ {z : AdeleRing (𝓞 K) K |
-        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (z.2 - -e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
       simpa only [Set.mem_ofPred_eq, sub_neg_eq_add] using hy
     have hy0 : y ∈ {z : AdeleRing (𝓞 K) K |
-        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (z.2 + e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} := hy
     rw [Set.indicator_of_mem hy', Set.indicator_of_mem hy0, _root_.smul_apply, smul_eq_mul,
       mul_add, finiteAddChar_add]
     ring
   · have hy' : y ∉ {z : AdeleRing (𝓞 K) K |
-        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (z.2 - -e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
       simpa only [Set.mem_ofPred_eq, sub_neg_eq_add] using hy
     have hy0 : y ∉ {z : AdeleRing (𝓞 K) K |
-        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (z.2 + e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} := hy
     rw [Set.indicator_of_notMem hy', Set.indicator_of_notMem hy0]
 
@@ -819,28 +820,28 @@ theorem AdelicBasisElem.eval_fourier_fourier (e : AdelicBasisElem K) (x : AdeleR
     rw [mul_inv_rev, inv_inv, mul_comm e.finScale, ← mul_assoc, mul_inv_cancel, one_mul]
   have hmem_iff :
       (((differentFiniteIdele K * e.fourier.finScale⁻¹)⁻¹ :
-          (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (x.2 + e.fourier.finFreq)) ∈
+          (FiniteAdeleRing (𝓞 K) K)ˣ).val * (x.2 + e.fourier.finFreq)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K ↔
-      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((-x).2 - e.finCenter)) ∈
+      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((-x).2 - e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K := by
     change (((differentFiniteIdele K * (differentFiniteIdele K * e.finScale⁻¹)⁻¹)⁻¹ :
-        (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (x.2 + e.finCenter)) ∈
+        (FiniteAdeleRing (𝓞 K) K)ˣ).val * (x.2 + e.finCenter)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K ↔
-      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((-x).2 - e.finCenter)) ∈
+      ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((-x).2 - e.finCenter)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K
     rw [hscale]
-    have hneg : (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((-x).2 - e.finCenter) =
-        -((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (x.2 + e.finCenter)) := by
-      change (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (-x.2 - e.finCenter) = _
+    have hneg : (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((-x).2 - e.finCenter) =
+        -((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (x.2 + e.finCenter)) := by
+      change (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (-x.2 - e.finCenter) = _
       ring
     rw [hneg]
     exact ⟨fun h ↦ neg_mem h, fun h ↦ by simpa using neg_mem h⟩
   by_cases h1 : x ∈ {z : AdeleRing (𝓞 K) K |
       (((differentFiniteIdele K * e.fourier.finScale⁻¹)⁻¹ :
-        (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (z.2 + e.fourier.finFreq)) ∈
+        (FiniteAdeleRing (𝓞 K) K)ˣ).val * (z.2 + e.fourier.finFreq)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K}
   · have h2 : (-x) ∈ {y : AdeleRing (𝓞 K) K |
-        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K} := hmem_iff.mp h1
     rw [Set.indicator_of_mem h1, Set.indicator_of_mem h2]
     dsimp only [AdelicBasisElem.fourier]
@@ -894,7 +895,7 @@ theorem AdelicBasisElem.eval_fourier_fourier (e : AdelicBasisElem K) (x : AdeleR
       _ = e.arch (InfiniteAdeleRing.ringEquiv_mixedSpace K (-x).1) *
             finiteAddChar (e.finFreq * (-x).2) := by rw [hscalar, hchar, one_mul, mul_comm]
   · have h2 : (-x) ∉ {y : AdeleRing (𝓞 K) K |
-        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K} := mt hmem_iff.mpr h1
     rw [Set.indicator_of_notMem h1, Set.indicator_of_notMem h2]
 
@@ -968,7 +969,7 @@ theorem smul_apply (c : ℂ) (f : AdelicSchwartz K) (x : AdeleRing (𝓞 K) K) :
     rw [AdelicBasisElem.eval_def, AdelicBasisElem.eval_def]
     dsimp only [smulBasis]
     by_cases hx : x ∈ {y : AdeleRing (𝓞 K) K |
-        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+        ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K}
     · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, _root_.smul_apply, smul_eq_mul,
         mul_assoc]
@@ -1040,7 +1041,7 @@ theorem fourier_smul (c : ℂ) (f : AdelicSchwartz K) (x : AdeleRing (𝓞 K) K)
     rw [AdelicBasisElem.eval_fourier, AdelicBasisElem.eval_fourier]
     dsimp only [smulBasis]
     by_cases hx : x ∈ {z : AdeleRing (𝓞 K) K |
-        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        (((differentFiniteIdele K * e.finScale⁻¹)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (z.2 + e.finFreq)) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
     · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, archFourierSchwartz_smul,
         _root_.smul_apply, smul_eq_mul]
@@ -1061,9 +1062,9 @@ theorem fourier_fourier_apply (f : AdelicSchwartz K) (x : AdeleRing (𝓞 K) K) 
 def mulActBasis (g : IdeleGroup (𝓞 K) K) (e : AdelicBasisElem K) : AdelicBasisElem K where
   arch := scaleMixedSchwartz (Units.map (MonoidHom.fst _ _) g) e.arch
   finCenter :=
-    ((IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter
+    ((IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter
   finScale := (IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ * e.finScale
-  finFreq := (IdeleGroup.toFiniteIdele (𝓞 K) K g).1 * e.finFreq
+  finFreq := (IdeleGroup.toFiniteIdele (𝓞 K) K g).val * e.finFreq
 
 /-- Multiplicative dilation of `f : AdelicSchwartz K` by an idele `g`:
 `(mulAct g f)(x) = f(g * x)`. -/
@@ -1085,34 +1086,35 @@ theorem mulAct_apply (g : IdeleGroup (𝓞 K) K) (f : AdelicSchwartz K) (x : Ade
     set gf := IdeleGroup.toFiniteIdele (𝓞 K) K g
     have h2 : ((g : AdeleRing (𝓞 K) K) * x).2 = (gf : FiniteAdeleRing (𝓞 K) K) * x.2 := by
       rw [IdeleGroup.coe_toFiniteIdele]; rfl
-    have hmem : (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
-        (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter)) =
-        (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+    have hmem : (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
+        (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter)) =
+        (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (((g : AdeleRing (𝓞 K) K) * x).2 - e.finCenter) := by
-      have h1 : (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1) =
-          (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (gf : FiniteAdeleRing (𝓞 K) K) := by
+      have h1 : (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val) =
+          (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (gf : FiniteAdeleRing (𝓞 K) K) := by
         rw [mul_inv_rev, inv_inv, Units.val_mul]
       have hcancel : (gf : FiniteAdeleRing (𝓞 K) K) *
-          ((gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1) = 1 := by
+          ((gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val) = 1 := by
         rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
       rw [h1, h2]
-      calc (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (gf : FiniteAdeleRing (𝓞 K) K) *
-              (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter)
-          = (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((gf : FiniteAdeleRing (𝓞 K) K) * x.2) -
-            (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
-              (((gf : FiniteAdeleRing (𝓞 K) K) * (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1) *
+      calc (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (gf : FiniteAdeleRing (𝓞 K) K) *
+              (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter)
+          = (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((gf : FiniteAdeleRing
+              (𝓞 K) K) * x.2) -
+            (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
+              (((gf : FiniteAdeleRing (𝓞 K) K) * (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val) *
                 e.finCenter) := by ring
-        _ = (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        _ = (e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
               ((gf : FiniteAdeleRing (𝓞 K) K) * x.2 - e.finCenter) := by
             rw [hcancel, one_mul, mul_sub]
     by_cases hx : x ∈ {y : AdeleRing (𝓞 K) K |
-        (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
-          (y.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter)) ∈
+        (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
+          (y.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K}
     · have hx' : ((g : AdeleRing (𝓞 K) K) * x) ∈ {y : AdeleRing (𝓞 K) K |
-          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
             FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
-        change ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
+        change ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
           (((g : AdeleRing (𝓞 K) K) * x).2 - e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K
         rw [← hmem]
@@ -1126,12 +1128,12 @@ theorem mulAct_apply (g : IdeleGroup (𝓞 K) K) (f : AdelicSchwartz K) (x : Ade
         rw [h2]
         ring
     · have hx' : ((g : AdeleRing (𝓞 K) K) * x) ∉ {y : AdeleRing (𝓞 K) K |
-          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - e.finCenter)) ∈
+          ((e.finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - e.finCenter)) ∈
             FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
         intro h
         apply hx
-        change (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 *
-          (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter)) ∈
+        change (((gf⁻¹ * e.finScale)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val *
+          (x.2 - (gf⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter)) ∈
           FiniteAdeleRing.integralAdeles (𝓞 K) K
         rw [hmem]
         exact h
@@ -1173,14 +1175,14 @@ theorem mulActBasis_arch (g : IdeleGroup (𝓞 K) K) (e : AdelicBasisElem K) :
 
 theorem mulActBasis_finCenter (g : IdeleGroup (𝓞 K) K) (e : AdelicBasisElem K) :
     (mulActBasis g e).finCenter =
-      ((IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * e.finCenter := by
+      ((IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * e.finCenter := by
   rfl
 
 theorem mulActBasis_finScale (g : IdeleGroup (𝓞 K) K) (e : AdelicBasisElem K) :
     (mulActBasis g e).finScale = (IdeleGroup.toFiniteIdele (𝓞 K) K g)⁻¹ * e.finScale := by rfl
 
 theorem mulActBasis_finFreq (g : IdeleGroup (𝓞 K) K) (e : AdelicBasisElem K) :
-    (mulActBasis g e).finFreq = (IdeleGroup.toFiniteIdele (𝓞 K) K g).1 * e.finFreq := by rfl
+    (mulActBasis g e).finFreq = (IdeleGroup.toFiniteIdele (𝓞 K) K g).val * e.finFreq := by rfl
 
 @[simp, grind =]
 theorem gaussian_apply_zero : gaussian K (0 : AdeleRing (𝓞 K) K) = 1 := by
@@ -1188,9 +1190,9 @@ theorem gaussian_apply_zero : gaussian K (0 : AdeleRing (𝓞 K) K) = 1 := by
   have h01 : ((0 : AdeleRing (𝓞 K) K)).1 = 0 := rfl
   have h02 : ((0 : AdeleRing (𝓞 K) K)).2 = 0 := rfl
   have hmem : (0 : AdeleRing (𝓞 K) K) ∈ {y : AdeleRing (𝓞 K) K |
-      ((1⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - 0)) ∈
+      ((1⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - 0)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
-    change ((1⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((0 : AdeleRing (𝓞 K) K).2 - 0)) ∈
+    change ((1⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((0 : AdeleRing (𝓞 K) K).2 - 0)) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K
     rw [h02]; simp
   rw [Set.indicator_of_mem hmem, h01, h02, map_zero, mul_zero, finiteAddChar_zero, mul_one,
@@ -1208,10 +1210,10 @@ theorem gaussian_fourier_apply_zero :
   have h02 : ((0 : AdeleRing (𝓞 K) K)).2 = 0 := rfl
   have hmem : (0 : AdeleRing (𝓞 K) K) ∈ {z : AdeleRing (𝓞 K) K |
       (((differentFiniteIdele K * (1 : (FiniteAdeleRing (𝓞 K) K)ˣ)⁻¹)⁻¹ :
-        (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (z.2 + 0)) ∈
+        (FiniteAdeleRing (𝓞 K) K)ˣ).val * (z.2 + 0)) ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
     change (((differentFiniteIdele K * (1 : (FiniteAdeleRing (𝓞 K) K)ˣ)⁻¹)⁻¹ :
-      (FiniteAdeleRing (𝓞 K) K)ˣ).1 * ((0 : AdeleRing (𝓞 K) K).2 + 0)) ∈
+      (FiniteAdeleRing (𝓞 K) K)ˣ).val * ((0 : AdeleRing (𝓞 K) K).2 + 0)) ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K
     rw [h02]; simp
   rw [Set.indicator_of_mem hmem, h01, h02, add_zero, mul_zero, finiteAddChar_zero, mul_one,

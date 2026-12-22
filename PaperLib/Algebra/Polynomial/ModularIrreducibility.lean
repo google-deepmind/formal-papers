@@ -34,6 +34,11 @@ $\mathbb{F}_p[X]$, $\mathbb{Z}[X]$, and $\mathbb{Q}[X]$.
   `irreducible_mod_of_rabinIrredBool`, `irreducible_of_rabinIrredBool`,
   `factorDegrees_of_factorDegsCertBool`, `irreducible_of_factorDegsCertBool`,
   `mem_subsetSumsLe_iff`, and `irreducible_of_twoPrimeDisjointDegsBool`.
+
+## References
+
+* Jean-Marc Sac-Épée, *Small degree Salem numbers with trace -3*, arXiv:2404.03288 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1195,9 +1200,9 @@ private lemma irreducible_of_rabinCriteria {p : ℕ} (hp : p.Prime) {F : (ZMod p
       exact S.mul_mem (hc_mem c) (S.pow_mem hαr _)
   have hr_pos : 0 < r := Nat.gcd_pos_of_pos_left d hk_pos
   set Q : E[X] := X ^ p ^ r - X
-  have hQ_ne : Q ≠ 0 := fun h ↦ (one_ne_zero : (1 : E) ≠ 0) (by
-    simpa [Q, coeff_X, (Nat.one_lt_pow hr_pos.ne' hp.one_lt).ne] using
-      congrArg (·.coeff (p ^ r)) h)
+  have hQ_ne : Q ≠ 0 := fun h ↦ by
+    have hcoeff := congrArg (·.coeff (p ^ r)) h
+    simp [Q, coeff_X, hp.ne_one, hr_pos.ne'] at hcoeff
   have hcard_le : Fintype.card E ≤ p ^ r := (Finset.card_univ (α := E) ▸
     Finset.card_le_card (s := (Finset.univ : Finset E)) (t := Q.roots.toFinset) fun y _ ↦ by
       simp [Q, hQ_ne, TauCeti.mem_frobeniusFixedSubfield.mp (hsub_all y)]).trans

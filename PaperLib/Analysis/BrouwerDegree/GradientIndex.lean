@@ -47,6 +47,11 @@ benchmark on `EuclideanSpace ℝ (Fin 2)` under standard Lean axioms.
   `TauCeti.brouwerDegree_gradient_planarQuartic_ball`:
   degenerate planar quartic benchmark `J(x₀, x₁) = (x₀⁴ + x₁⁴) / 4` whose Hessian at `0` vanishes
   identically while `brouwerDegree (gradient planarQuartic) (Metric.ball 0 1) 0 = 1`.
+
+## References
+
+* Kaizhe Chen, Heng Zhang, *Existence results for Tzitzéica equation via topological degree
+  method on graphs*, arXiv:2505.19704 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -15,8 +15,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.BorelCantelli
 import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 import TauCeti.Probability.Distributions.CompoundPoisson.Moments
+import TauCeti.Probability.Distributions.Stable.LaplaceIntegral
 import TauCeti.Probability.Distributions.Stable.LevyKhintchine
-import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
@@ -416,7 +416,8 @@ theorem prmCompBand_isSpectrallyPositivePath_of_finite {ν : Measure ℝ} {B : S
     exact ENNReal.toReal_mono (prmLinteg_ne_top_of_le hn (hfin n))
       (lintegral_mono_set (Set.prod_mono (Ioc_subset_Ioc_right hst) Subset.rfl))
   have hf_cad : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ)) := by
-    have hmono' : Monotone (fun t : ℝ≥0 ↦ f (t : ℝ)) := fun s t hst ↦ hf_mono s.2 t.2 hst
+    have hmono' : Monotone (fun t : ℝ≥0 ↦ f (t : ℝ)) :=
+        fun s t hst ↦ hf_mono s.val_nonneg t.val_nonneg hst
     refine ⟨fun t ↦ ?_, fun t ↦ ⟨_, hmono'.tendsto_nhdsLT t⟩⟩
     let μ := ω.withDensity (fun p ↦ ENNReal.ofReal p.2)
     have hμ (u : ℝ) : μ (Ioc 0 u ×ˢ B) = ∫⁻ p in Ioc 0 u ×ˢ B, ENNReal.ofReal p.2 ∂ω :=
@@ -597,7 +598,8 @@ private theorem tendstoUniformlyOn_isSpectrallyPositivePath {f : ℕ → ℝ →
     have hsN : (s : ℝ) ≤ N := by
       rw [NNReal.dist_eq, abs_of_pos (sub_pos.mpr (NNReal.coe_lt_coe.mpr hs))] at hdist
       linarith [lt_of_lt_of_le hdist (min_le_right _ _)]
-    linarith [hn s ⟨s.2, hsN⟩, hn t ⟨t.2, hN.le⟩, hδ_lt hs (hdist.trans_le (min_le_left _ _)),
+    linarith [hn s ⟨s.val_nonneg, hsN⟩, hn t ⟨t.val_nonneg, hN.le⟩, hδ_lt hs (hdist.trans_le
+        (min_le_left _ _)),
       dist_triangle (g s) (f n s) (g t), dist_triangle (f n s) (f n t) (g t),
       dist_comm (f n t) (g t)]
   have hll : ∀ t : ℝ, 0 < t → ∃ L : ℝ, Tendsto g (𝓝[<] t) (𝓝 L) ∧ L ≤ g t := by
@@ -1087,83 +1089,97 @@ private theorem charFun_map_strictlyAlphaStablePosProcess_sub_aux {α c₀ s t :
   rw [integral_indicator measurableSet_Ioi, show ν = ENNReal.ofReal c₀ • stableLevyMeasure α 1 from
     rfl, Measure.restrict_smul, integral_smul_measure, ENNReal.toReal_ofReal hc₀.le,
     Complex.real_smul, Complex.ofReal_mul]; dsimp only [g]; ring
-private theorem integral_strictlyAlphaStablePosProcess_one_eq_zero {α : ℝ} (hα1 : 1 < α)
-    (hα2 : α < 2) : ∫ ω, strictlyAlphaStablePosProcess α 1 1 ω ∂strictlyAlphaStableLaw α 1 = 0 := by
-  let P := strictlyAlphaStableLaw α 1; let ν := strictlyAlphaStableLevyMeasure α 1
-  let Z (k : ℕ) := prmCompBand ν (alphaStableDyadicBand k) 1
-  have hZm (k : ℕ) := prmCompBand_moments (ν := ν) (B := alphaStableDyadicBand k) measurableSet_Ioc
-    (alphaStableDyadicBand_subset_Ioi k) (strictlyAlphaStableLevyMeasure_Ioc_lt_top hα1 hα2
-      (by positivity)) (integrableOn_id_alphaStableDyadicBand hα1 hα2 k) zero_le_one
-  have hZ_int (k : ℕ) : Integrable (Z k) P := (hZm k).1.1
-  have hL_mean := (prmCompBand_moments (ν := ν) (B := Ioi 1) measurableSet_Ioi
-    (Ioi_subset_Ioi zero_le_one) (strictlyAlphaStableLevyMeasure_Ioi_lt_top hα1 hα2 one_pos)
-    (integrableOn_id_strictlyAlphaStableLevyMeasure_Ioi hα1 hα2 one_pos) zero_le_one).1
-  let C : ℝ := Real.sqrt (2 * (Real.Gamma (1 + α) * Real.sin (Real.pi * α / 2) / Real.pi) / (2 - α))
-  have hnorm_le (k : ℕ) : ∫ ω, ‖Z k ω‖ ∂P ≤ C * ((2 : ℝ)⁻¹ ^ ((2 - α) / 2)) ^ k := by
-    have hsq := (hZm k).2 (integrableOn_sq_alphaStableDyadicBand hα2 k)
-    set a : ℝ := C * ((2 : ℝ)⁻¹ ^ ((2 - α) / 2)) ^ k
-    have := Real.Gamma_pos_of_pos (by linarith : 0 < 1 + α)
-    have := sin_pi_mul_div_two_pos hα1 hα2
-    have hC : 0 < C := Real.sqrt_pos.mpr (by positivity)
-    have ha_pos : 0 < a := by dsimp [a]; positivity
-    have hsq_le : ∫ ω, (Z k ω) ^ 2 ∂P ≤ a ^ 2 := by
-      change ∫ ω, (prmCompBand ν (alphaStableDyadicBand k) 1 ω) ^ 2
-          ∂((volume.restrict (Ioi 0)).prod ν).poissonLaw ≤ _
-      rw [hsq.2, one_mul]; refine (integral_sq_dyadicBand_le hα1 hα2 zero_le_one k).trans_eq ?_
-      have hpow : (((2 : ℝ)⁻¹ ^ ((2 - α) / 2)) ^ k) ^ 2 = ((2 : ℝ)⁻¹ ^ k) ^ (2 - α) := by
-        rw [← half_pow_rpow, ← Real.rpow_two, ← Real.rpow_mul (by positivity)]; congr 1; ring
-      dsimp [a]; rw [mul_pow, Real.sq_sqrt (by positivity), hpow]; ring
-    have hsqi : Integrable (fun ω ↦ (Z k ω) ^ 2 / (2 * a)) P :=
-      hsq.1.integrable_sq.div_const (2 * a)
-    refine (integral_mono (hZ_int k).norm (g := fun ω ↦ a / 2 + (Z k ω) ^ 2 / (2 * a))
-      ((integrable_const (a / 2)).add hsqi) fun ω ↦ ?_).trans ?_
-    · rw [Real.norm_eq_abs, ← sub_nonneg]; field_simp
-      nlinarith [sq_nonneg (|Z k ω| - a), sq_abs (Z k ω)]
-    · rw [integral_add (integrable_const _) hsqi, integral_const, probReal_univ, one_smul,
-        integral_div]
-      exact (add_le_add_right (div_le_div_of_nonneg_right hsq_le (by positivity)) _).trans_eq
-        (by field_simp; ring)
-  have hsum_norm : Summable (fun k : ℕ ↦ ∫ ω, ‖Z k ω‖ ∂P) :=
-    Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hnorm_le
-      ((summable_geometric_of_lt_one (by positivity)
-        (Real.rpow_lt_one (by positivity) (by norm_num) (by linarith))).mul_left C)
-  have hae : strictlyAlphaStablePosProcess α 1 1 =ᵐ[P]
-      fun ω ↦ (∑' k : ℕ, Z k ω) + prmCompBand ν (Ioi (1 : ℝ)) 1 ω := by
-    filter_upwards [ae_alphaStableGoodSet hα1 hα2 one_pos] with ω hω
-    simp [strictlyAlphaStablePosProcess_def, hα1, hα2, hω, strictlyAlphaStableSmallJump_def, Z, ν]
-  have htsum_int : Integrable (fun ω ↦ ∑' k : ℕ, Z k ω) P := by
-    refine ⟨((measurable_strictlyAlphaStablePosProcess α 1 1).sub
-      (measurable_prmCompBand measurableSet_Ioi 1)).aestronglyMeasurable.congr
-      (hae.mono fun ω hω ↦ by dsimp only at hω ⊢; rw [Pi.sub_apply, hω, add_sub_cancel_right]), ?_⟩
-    rw [HasFiniteIntegral]; refine (lintegral_mono fun ω ↦ eNorm_tsum_le_tsum_eNorm).trans_lt ?_
-    rw [lintegral_tsum (f := fun k ω ↦ ‖Z k ω‖ₑ) fun k ↦
-        (measurable_prmCompBand measurableSet_Ioc 1).eNorm.aemeasurable,
-      tsum_congr fun k ↦ (ofReal_integral_norm_eq_lintegral_eNorm (hZ_int k)).symm,
-      ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hsum_norm]
-    exact ENNReal.ofReal_lt_top
-  rw [integral_congr_ae hae, integral_add htsum_int hL_mean.1,
-    ← integral_tsum_of_summable_integral_norm hZ_int hsum_norm]
-  have hZ0 (k : ℕ) : ∫ ω, Z k ω ∂P = 0 := (hZm k).1.2
-  have hL0 : ∫ ω, prmCompBand ν (Ioi 1) 1 ω ∂P = 0 := hL_mean.2; simp [hZ0, hL0]
 private theorem integral_sub_sin_stableLevyMeasure {α : ℝ} (hα1 : 1 < α) (hα2 : α < 2) :
     ∫ x, (x - Real.sin x) ∂stableLevyMeasure α 1 = -Real.tan (Real.pi * α / 2) := by
-  set d : ℝ := ∫ x, (x - Real.sin x) ∂stableLevyMeasure α 1
-  have hlaw : HasLaw (strictlyAlphaStablePosProcess α 1 1)
-      (stableMeasure α 1 1 (-d)) (strictlyAlphaStableLaw α 1) := by
-    refine ⟨(measurable_strictlyAlphaStablePosProcess α 1 1).aemeasurable,
-      Measure.ext_of_charFun (funext fun u ↦ ?_)⟩
-    have hcf := charFun_map_strictlyAlphaStablePosProcess_sub_aux hα1 hα2 one_pos le_rfl
-      zero_le_one u
-    simp only [strictlyAlphaStablePosProcess_zero, sub_zero, mul_one] at hcf
-    rw [hcf, TauCeti.Probability.charFun_stableMeasure ⟨by linarith, hα2.le⟩ (by norm_num),
-      integral_exp_sub_one_sub_id_stableLevyMeasure hα1 hα2 u]
-    congr 1; simp only [NNReal.coe_one, one_mul, d, Complex.ofReal_neg, Complex.ofReal_mul]
-    rw [Complex.ofReal_one, one_mul]; ring
-  have hmean := TauCeti.Probability.integral_of_hasLaw_stableMeasure ⟨hα1, hα2.le⟩ (by norm_num)
-    hlaw
-  rw [integral_strictlyAlphaStablePosProcess_one_eq_zero hα1 hα2,
-    TauCeti.Probability.stableS1Location_of_ne_one hα1.ne' 1 (-d)] at hmean
-  simp only [NNReal.coe_one, one_mul] at hmean; linarith
+  let μ := stableLevyMeasure α 1
+  let u (n : ℕ) : ℝ := ((n : ℝ) + 1)⁻¹
+  have hu_pos (n : ℕ) : 0 < u n := by positivity
+  have hu_le (n : ℕ) : u n ≤ 1 :=
+    inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
+  have hu_tend : Tendsto u atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  let f (n : ℕ) (x : ℝ) : ℝ := (Real.exp (-(u n) * x) - 1 + u n * x) / u n
+  have hf_nonneg (n : ℕ) (x : ℝ) : 0 ≤ f n x :=
+    div_nonneg (by linarith [Real.add_one_le_exp (-(u n) * x)]) (hu_pos n).le
+  have hf_le_mul_sq (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : f n x ≤ u n * x ^ 2 := by
+    have hy : 0 ≤ u n * x := mul_nonneg (hu_pos n).le hx
+    have hpoly : 0 ≤ 1 - u n * x + (u n * x) ^ 2 := by nlinarith [sq_nonneg (u n * x - 1 / 2)]
+    have hexp_ge : 1 ≤ (1 - u n * x + (u n * x) ^ 2) * Real.exp (u n * x) := by
+      have h1 : 1 + u n * x ≤ Real.exp (u n * x) := by linarith [Real.add_one_le_exp (u n * x)]
+      nlinarith [mul_nonneg hpoly (sub_nonneg.mpr h1), mul_nonneg (sq_nonneg (u n * x)) hy]
+    have hexp_le : Real.exp (-(u n) * x) ≤ 1 - u n * x + (u n * x) ^ 2 := by
+      rw [neg_mul, Real.exp_neg]
+      exact (inv_le_iff_one_le_mul₀' (Real.exp_pos _)).mpr (by linarith)
+    rw [show f n x = (Real.exp (-(u n) * x) - 1 + u n * x) / u n from rfl,
+      div_le_iff₀ (hu_pos n)]
+    nlinarith
+  have hf_le_id (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : f n x ≤ x := by
+    have hexp_le : Real.exp (-(u n) * x) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by nlinarith [hu_pos n])
+    rw [show f n x = (Real.exp (-(u n) * x) - 1 + u n * x) / u n from rfl,
+      div_le_iff₀ (hu_pos n)]
+    nlinarith
+  let bound (x : ℝ) : ℝ := if x ≤ 1 then x ^ 2 else x
+  have hbound_int : Integrable bound μ := by
+    have h1 : IntegrableOn bound (Ioc 0 1) μ :=
+      (integrableOn_sq_stableLevyMeasure_Ioc hα2 (r := 1)).congr_fun
+        (fun x hx ↦ by simp [bound, hx.2]) measurableSet_Ioc
+    have h2 : IntegrableOn bound (Ioi 1) μ :=
+      (by simpa [IntegrableOn, strictlyAlphaStableLevyMeasure_def] using
+        integrableOn_id_strictlyAlphaStableLevyMeasure_Ioi (c₀ := 1) hα1 hα2 one_pos
+        : IntegrableOn (fun x : ℝ ↦ x) (Ioi 1) μ).congr_fun
+        (fun x (hx : 1 < x) ↦ by simp [bound, not_le.mpr hx]) measurableSet_Ioi
+    have hpos : IntegrableOn bound (Ioi 0) μ := by
+      rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]; exact h1.union h2
+    have huniv : (Ioi (0 : ℝ) : Set ℝ) =ᵐ[μ] univ := ae_eq_set.mpr
+      ⟨by simp, measure_mono_null (fun x hx ↦ not_lt.mp hx.2) (stableLevyMeasure_one_Iic_zero α)⟩
+    rwa [← integrableOn_univ, ← integrableOn_congr_set_ae huniv]
+  have hμ_pos : ∀ᵐ x ∂μ, 0 < x := by
+    rw [ae_iff]
+    exact measure_mono_null (fun x hx ↦ not_lt.mp hx) (stableLevyMeasure_one_Iic_zero α)
+  have hf_bound (n : ℕ) : ∀ᵐ x ∂μ, ‖f n x‖ ≤ bound x := by
+    filter_upwards [hμ_pos] with x hx
+    rw [Real.norm_eq_abs, abs_of_nonneg (hf_nonneg n x)]
+    by_cases hx1 : x ≤ 1
+    · simp only [bound, hx1, ↓reduceIte]
+      exact (hf_le_mul_sq n hx.le).trans (by nlinarith [hu_le n, sq_nonneg x])
+    · simp only [bound, hx1, ↓reduceIte]
+      exact hf_le_id n hx.le
+  have hf_meas (n : ℕ) : AEStronglyMeasurable (f n) μ := by fun_prop
+  have hf_int (n : ℕ) : Integrable (f n) μ := hbound_int.mono' (hf_meas n) (hf_bound n)
+  have hf_tend : Tendsto (fun n ↦ ∫ x, f n x ∂μ) atTop (𝓝 0) := by
+    have h0 := tendsto_integral_of_dominated_convergence (f := fun _ ↦ (0 : ℝ))
+      bound hf_meas hbound_int hf_bound <| by
+        filter_upwards [hμ_pos] with x hx
+        exact squeeze_zero (fun n ↦ hf_nonneg n x) (fun n ↦ hf_le_mul_sq n hx.le)
+          (by simpa using hu_tend.mul_const (x ^ 2))
+    simpa only [integral_zero] using h0
+  have hsub_eq (n : ℕ) : ∫ x, f n x ∂μ - ∫ x, (x - Real.sin x) ∂μ =
+      Real.tan (Real.pi * α / 2) - (u n) ^ (α - 1) / Real.cos (Real.pi * α / 2) := by
+    rw [← integral_sub (hf_int n) (integrable_sub_sin_stableLevyMeasure hα1 hα2)]
+    have hfun : (fun x : ℝ ↦ f n x - (x - Real.sin x)) =
+        fun x ↦ (Real.exp (-(u n) * x) - 1 - (-(u n)) * Real.sin x) / u n := by
+      ext x; dsimp [f]; field_simp [(hu_pos n).ne']; ring
+    rw [hfun, integral_div,
+      TauCeti.Probability.integral_exp_mul_sub_one_sub_mul_sin_stableLevyMeasure_of_ne_one
+        ⟨by linarith, hα2⟩ hα1.ne' (by norm_num) (by linarith [hu_pos n]),
+      abs_neg, abs_of_pos (hu_pos n), Real.rpow_sub (hu_pos n), Real.rpow_one,
+      sub_div, div_right_comm]
+    congr 1
+    have hu0 : u n ≠ 0 := (hu_pos n).ne'
+    field_simp [hu0]
+  have hrhs_tend : Tendsto
+      (fun n ↦ Real.tan (Real.pi * α / 2) - (u n) ^ (α - 1) / Real.cos (Real.pi * α / 2))
+      atTop (𝓝 (Real.tan (Real.pi * α / 2))) := by
+    have hpow : Tendsto (fun n ↦ (u n) ^ (α - 1)) atTop (𝓝 0) := by
+      simpa [Function.comp_def, Real.zero_rpow (by linarith : α - 1 ≠ 0)] using
+        (Real.continuous_rpow_const (by linarith : (0 : ℝ) ≤ α - 1)).continuousAt.tendsto.comp
+          hu_tend
+    simpa using tendsto_const_nhds.sub (hpow.div_const (Real.cos (Real.pi * α / 2)))
+  have hlhs_tend : Tendsto (fun n ↦ ∫ x, f n x ∂μ - ∫ x, (x - Real.sin x) ∂μ) atTop
+      (𝓝 (0 - ∫ x, (x - Real.sin x) ∂μ)) := hf_tend.sub tendsto_const_nhds
+  have heq := tendsto_nhds_unique hlhs_tend (hrhs_tend.congr fun n ↦ (hsub_eq n).symm)
+  linarith
 
 /-- Exact characteristic function of the marginal `strictlyAlphaStablePosProcess α c₀ t`. -/
 theorem charFun_map_strictlyAlphaStablePosProcess {α c₀ t : ℝ}
@@ -1351,8 +1367,8 @@ section SkorokhodAndWitness
 /-- A càdlàg path on `ℝ≥0` restricts to a càdlàg path on the unit interval `I`. -/
 theorem isCadlagOnIcc_of_isCadlag_nnreal {f : ℝ → ℝ}
     (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) : IsCadlagOnIcc (fun t : I ↦ f (t : ℝ)) := by
-  let ι : I → ℝ≥0 := fun t ↦ ⟨(t : ℝ), t.2.1⟩
-  have hι : Continuous ι := continuous_subtype_val.subtype_mk _
+  let ι : I → ℝ≥0 := fun t ↦ ⟨(t : ℝ), t.property.1⟩
+  have hι : Continuous ι := continuous_induced_rng.mpr continuous_subtypeVal
   refine ⟨fun t _ ↦ (hf.isRightContinuous (ι t)).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within ι
         ((hι.tendsto t).mono_left nhdsWithin_le_nhds)
@@ -1415,7 +1431,7 @@ theorem ae_continuousAt_strictlyAlphaStablePosD01 {α c₀ : ℝ}
       (strictlyAlphaStablePosD01 α c₀ ω).cadlag.tendsto_nhdsGT zero_lt_one⟩
   · filter_upwards [(isSpectrallyPositiveLevyProcess_strictlyAlphaStablePosProcess
       hα1 hα2 hc₀).1.ae_continuousAt (show (0 : ℝ) < (t : ℝ) from ht)] with ω hω
-    exact hω.comp continuous_subtype_val.continuousAt
+    exact hω.comp continuous_subtypeVal.continuousAt
 
 /-- Almost sure continuity of `strictlyAlphaStableNegD01 α c₀` at every fixed `t ∈ [0, 1]`. -/
 theorem ae_continuousAt_strictlyAlphaStableNegD01 {α c₀ : ℝ}

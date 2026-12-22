@@ -73,6 +73,12 @@ Reusable finite-dimensional sparse and structured-sparse regularization primitiv
 ## Formalization notes
 
 None.
+
+## References
+
+* Natsuki Akaishi, Koki Yamada, Kohei Yatabe, *Sparse Regularization by Smooth Non-separable
+  Non-convex Penalty Function Based on Ultra-discretization Formula*, arXiv:2509.19886 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,16 +472,16 @@ lemma GroupPartition.groupOf_eq_iff {ι κ : Type*} [Fintype ι] [Fintype κ] [D
 `S : Finset ι`. -/
 def restrictGroup {ι : Type*} (x : EuclideanSpace ℝ ι) (S : Finset ι) :
     EuclideanSpace ℝ ↥S :=
-  (WithLp.equiv 2 (↥S → ℝ)).symm fun i ↦ x i.1
+  (WithLp.equiv 2 (↥S → ℝ)).symm fun i ↦ x i.val
 
 /-- Definitional formula for `restrictGroup`. -/
 lemma restrictGroup_def {ι : Type*} (x : EuclideanSpace ℝ ι) (S : Finset ι) :
-    restrictGroup x S = (WithLp.equiv 2 (↥S → ℝ)).symm fun i ↦ x i.1 := by rfl
+    restrictGroup x S = (WithLp.equiv 2 (↥S → ℝ)).symm fun i ↦ x i.val := by rfl
 
 /-- Coordinate evaluation of `restrictGroup`. -/
 @[simp, grind =]
 lemma restrictGroup_apply {ι : Type*} (x : EuclideanSpace ℝ ι) (S : Finset ι) (i : ↥S) :
-    restrictGroup x S i = x i.1 := by rfl
+    restrictGroup x S i = x i.val := by rfl
 
 /-- Restricting the zero vector to any subset `S` yields `0`. -/
 @[simp, grind =]
@@ -532,10 +538,10 @@ theorem hasGradientAt_comp_restrictGroup {ι : Type*} [Fintype ι] [DecidableEq 
     PiLp.inner_apply, RCLike.inner_apply, conj_trivial, restrictGroup_apply,
     WithLp.equiv_symm_apply]
   let F : ι → ℝ := fun i ↦ if hi : i ∈ S then v i * g ⟨i, hi⟩ else 0
-  have hsumS : ∑ i : ↥S, v i.1 * g i = ∑ i ∈ S, F i := by
+  have hsumS : ∑ i : ↥S, v i.val * g i = ∑ i ∈ S, F i := by
     rw [← Finset.attach_eq_univ, ← Finset.sum_attach S F]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [F, i.2]
+    simp [F, i.property]
   have hsumUniv : ∑ i ∈ S, F i = ∑ i : ι, F i :=
     Finset.sum_subset (Finset.subset_univ S) fun i _ hiS ↦ by simp [F, hiS]
   rw [hsumS, hsumUniv]
@@ -615,7 +621,7 @@ lemma groupL21Norm_eq_zero_iff {ι κ : Type*} [Fintype ι] [Fintype κ] [Decida
 /-- Contiguous equal-sized block partition of `Fin (M * k)` into `M` blocks of size `k`, where
 block `m` consists of all indices `n` with `n / k = m`. -/
 def blockPartition (M k : ℕ) : GroupPartition (Fin (M * k)) (Fin M) where
-  groups m := Finset.univ.filter fun n : Fin (M * k) ↦ n.1 / k = m.1
+  groups m := Finset.univ.filter fun n : Fin (M * k) ↦ n.val / k = m.val
   pairwiseDisjoint := by
     intro m₁ m₂ hm
     rw [Finset.disjoint_left]
@@ -625,25 +631,25 @@ def blockPartition (M k : ℕ) : GroupPartition (Fin (M * k)) (Fin M) where
   biUnion_univ := by
     ext n
     simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_filter, true_and, iff_true]
-    have hlt : n.1 / k < M := Nat.div_lt_of_lt_mul (n.2.trans_eq (mul_comm M k))
-    exact ⟨⟨n.1 / k, hlt⟩, rfl⟩
+    have hlt : n.val / k < M := Nat.div_lt_of_lt_mul (n.isLt.trans_eq (mul_comm M k))
+    exact ⟨⟨n.val / k, hlt⟩, rfl⟩
 
 /-- Membership characterization for `(blockPartition M k).groups m`. -/
 @[simp, grind =]
 lemma mem_blockPartition_groups {M k : ℕ} {m : Fin M} {n : Fin (M * k)} :
-    n ∈ (blockPartition M k).groups m ↔ n.1 / k = m.1 := by
+    n ∈ (blockPartition M k).groups m ↔ n.val / k = m.val := by
   simp [blockPartition]
 
-private lemma blockIndex_lt {M k : ℕ} (m : Fin M) (i : Fin k) : m.1 * k + i.1 < M * k := by
-  calc m.1 * k + i.1 < m.1 * k + k := Nat.add_lt_add_left i.2 (m.1 * k)
-    _ = (m.1 + 1) * k := by ring
-    _ ≤ M * k := Nat.mul_le_mul_right k (Nat.succ_le_of_lt m.2)
+private lemma blockIndex_lt {M k : ℕ} (m : Fin M) (i : Fin k) : m.val * k + i.val < M * k := by
+  calc m.val * k + i.val < m.val * k + k := Nat.add_lt_add_left i.isLt (m.val * k)
+    _ = (m.val + 1) * k := by ring
+    _ ≤ M * k := Nat.mul_le_mul_right k (Nat.succ_le_of_lt m.isLt)
 
 private def blockIndexEmb {M k : ℕ} (m : Fin M) : Fin k ↪ Fin (M * k) where
-  toFun i := ⟨m.1 * k + i.1, blockIndex_lt m i⟩
+  toFun i := ⟨m.val * k + i.val, blockIndex_lt m i⟩
   inj' i j hij := by
     apply Fin.ext
-    have hval : m.1 * k + i.1 = m.1 * k + j.1 := congrArg Fin.val hij
+    have hval : m.val * k + i.val = m.val * k + j.val := congrArg Fin.val hij
     omega
 
 /-- Each contiguous block in `blockPartition M k` has cardinality `k`. -/
@@ -655,14 +661,14 @@ theorem card_blockPartition_groups (M k : ℕ) [NeZero k] (m : Fin M) :
     simp only [mem_blockPartition_groups, Finset.mem_map, Finset.mem_univ, true_and]
     constructor
     · intro hdiv
-      refine ⟨⟨n.1 % k, Nat.mod_lt n.1 hk⟩, Fin.ext ?_⟩
-      change m.1 * k + n.1 % k = n.1
-      have hmod := Nat.div_add_mod n.1 k
+      refine ⟨⟨n.val % k, Nat.mod_lt n.val hk⟩, Fin.ext ?_⟩
+      change m.val * k + n.val % k = n.val
+      have hmod := Nat.div_add_mod n.val k
       rw [hdiv, mul_comm] at hmod
       exact hmod
     · rintro ⟨i, rfl⟩
-      change (m.1 * k + i.1) / k = m.1
-      rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_zero_iff.mpr (Or.inr i.2), add_zero]
+      change (m.val * k + i.val) / k = m.val
+      rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_zero_iff.mpr (Or.inr i.isLt), add_zero]
   rw [hgroup, Finset.card_map, Finset.card_fin]
 
 end GroupL21

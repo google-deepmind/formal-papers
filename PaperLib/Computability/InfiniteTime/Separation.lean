@@ -287,8 +287,8 @@ variable {n : ℕ}
 private lemma limsup_tape_proj_add_eq {C : Type*} (tr₁ tr₂ : Ordinal.{0} → C)
     (proj : C → ℕ → Bool) {δ₁ δ₂ lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (ih : ∀ γ < lam, tr₁ (δ₁ + γ) = tr₂ (δ₂ + γ)) (i : ℕ) :
-    Filter.limsup (fun α : Set.Iio (δ₁ + lam) ↦ proj (tr₁ α.1) i) Filter.atTop =
-      Filter.limsup (fun α : Set.Iio (δ₂ + lam) ↦ proj (tr₂ α.1) i) Filter.atTop := by
+    Filter.limsup (fun α : Set.Iio (δ₁ + lam) ↦ proj (tr₁ α.val) i) Filter.atTop =
+      Filter.limsup (fun α : Set.Iio (δ₂ + lam) ↦ proj (tr₂ α.val) i) Filter.atTop := by
   rw [bool_limsup_atTop_ordinal_add δ₁ hlam (fun α ↦ proj (tr₁ α) i),
     bool_limsup_atTop_ordinal_add δ₂ hlam (fun α ↦ proj (tr₂ α) i)]
   congr 2 with ⟨γ, hγ⟩; rw [ih γ hγ]
@@ -435,10 +435,11 @@ private lemma allZeroDetectorITTM3_limsup_omega0_eq_blank
     (hproj : ∀ k : ℕ,
       proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) (k : Ordinal.{0})) = unaryTape 0) :
     (fun i ↦ Filter.limsup (fun β : Set.Iio Ordinal.omega0 ↦
-      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.1) i) Filter.atTop) = unaryTape 0 := by
+      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.val) i) Filter.atTop) =
+          unaryTape 0 := by
   have : Nonempty (Set.Iio Ordinal.omega0) := ⟨⟨0, Ordinal.isSuccLimit_omega0.bot_lt⟩⟩
   ext i; rw [(show (fun β : Set.Iio Ordinal.omega0 ↦
-      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.1) i) = fun _ ↦ unaryTape 0 i by
+      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.val) i) = fun _ ↦ unaryTape 0 i by
     ext ⟨β, hβ⟩; obtain ⟨k, rfl⟩ := Ordinal.lt_omega0.1 hβ; rw [hproj k]), Filter.limsup_const]
 
 /-- At limit stage $\omega$, `allZeroDetectorITTM3` on $\widehat{0}$ enters `ITTMState.limit` at
@@ -478,7 +479,8 @@ private lemma allZeroDetectorITTM3_limsup_two_omega0_eq_blank
     (hproj : ∀ m : ℕ, proj (allZeroDetectorITTM3.evalConfig (unaryTape 0)
       (Ordinal.omega0 + ((m + 1 : ℕ) : Ordinal.{0}))) = unaryTape 0) :
     (fun i ↦ Filter.limsup (fun β : Set.Iio (Ordinal.omega0 + Ordinal.omega0) ↦
-      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.1) i) Filter.atTop) = unaryTape 0 := by
+      proj (allZeroDetectorITTM3.evalConfig (unaryTape 0) β.val) i) Filter.atTop) =
+          unaryTape 0 := by
   have : Nonempty (Set.Iio Ordinal.omega0) := ⟨⟨0, Ordinal.isSuccLimit_omega0.bot_lt⟩⟩
   ext i; rw [unaryTape_eq_false_iff.mpr (Nat.zero_le i),
     bool_limsup_atTop_ordinal_add Ordinal.omega0 Ordinal.isSuccLimit_omega0

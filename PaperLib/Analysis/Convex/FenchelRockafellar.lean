@@ -7,7 +7,7 @@ module
 public import PaperLib.Analysis.Variational.InfimalConvolution
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Fenchel–Rockafellar Strong Duality and Moreau–Rockafellar Subdifferential Calculus
@@ -42,6 +42,11 @@ in the Moreau–Rockafellar chain/sum rules and conjugate convolution `(f + g)�
   `TauCeti.fenchelConjugate_innerₗ_add_eq_infimalConv`: `(f + g)⋆ = f⋆ □ g⋆` and dual attainment.
 * `TauCeti.negSqrtRay`, `TauCeti.nonposIndicator`, `TauCeti.subdifferential_negSqrtRay_ssubset_add`:
   qualification-failure counterexample on `ℝ` (`∂f(0) + ∂g(0) = ∅ ⊂ ∂(f + g)(0) = Set.univ`).
+
+## References
+
+* Huan Li, Cong Fang, Wotao Yin, Zhouchen Lin, *Decentralized Accelerated Gradient Methods With
+  Increasing Penalty Parameters*, arXiv:1810.01053 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

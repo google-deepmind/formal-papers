@@ -10,13 +10,19 @@ public import PaperLib.Analysis.OperatorBV.Symbol
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Fintype.Fin
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.Nullstellensatz
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Iterated Coordinate Derivatives and Algebraic Symbol Factorization
@@ -46,6 +52,8 @@ sharpness counterexample. All results use standard Lean axioms.
   53–77.
 * F. Gmeineder and B. Raiță, *Embeddings for $\mathbb{A}$-weakly differentiable functions on
   domains*, J. Funct. Anal. 277 (2019), no. 12, 108278.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,20 +372,17 @@ private theorem exists_pow_mem_minorIdeal_of_isCEllipticSymbol {E V W : Type*}
     MvPolynomial.mem_vanishingIdeal_iff]; intro z hz
   obtain rfl := Set.mem_singleton_iff.mp (hzeroLocus hz); simp
 
-private theorem finsupp_sum_apply_nat {d ι : Type*} (s : Finset ι) (f : ι → d →₀ ℕ) (i : d) :
-    (∑ m ∈ s, f m) i = ∑ m ∈ s, f m i := map_sum (Finsupp.applyAddHom i : (d →₀ ℕ) →+ ℕ) f s
-
 private def tupleFinsupp {d l : ℕ} (g : Fin l → Fin d) : Fin d →₀ ℕ := ∑ m, Finsupp.single (g m) 1
 
 private theorem tupleFinsupp_apply {d l : ℕ} (g : Fin l → Fin d) (i : Fin d) :
     tupleFinsupp g i = (List.ofFn g).count i := by
   classical
-  simp only [tupleFinsupp, finsupp_sum_apply_nat, List.count_ofFn, Finset.card_filter]
+  simp only [tupleFinsupp, sum_apply, List.count_ofFn, Finset.card_filter]
   exact Finset.sum_congr rfl fun m _ ↦ by by_cases h : g m = i <;> simp [h]
 
 private theorem tupleFinsupp_degree {d l : ℕ} (g : Fin l → Fin d) :
     (tupleFinsupp g).degree = l := by
-  simp only [tupleFinsupp, Finsupp.degree_eq_sum, finsupp_sum_apply_nat]
+  simp only [tupleFinsupp, Finsupp.degree_eq_sum, sum_apply]
   rw [Finset.sum_comm]; simp
 
 private theorem prod_X_eq_monomial_tupleFinsupp {d l : ℕ} (g : Fin l → Fin d) :
@@ -408,7 +413,7 @@ private theorem repList_count {d : ℕ} (γ : Fin d →₀ ℕ) (i : Fin d) :
   rw [repList, hgen _ (List.nodup_finRange d)]; simp
 
 private def repFun {d l : ℕ} (γ : Fin d →₀ ℕ) (hγ : γ.degree = l) : Fin l → Fin d :=
-  fun m ↦ (repList γ)[m.1]'(by rw [repList_length, hγ]; exact m.isLt)
+  fun m ↦ (repList γ)[m.val]'(by rw [repList_length, hγ]; exact m.isLt)
 
 private theorem tupleFinsupp_repFun {d l : ℕ} (γ : Fin d →₀ ℕ) (hγ : γ.degree = l) :
     tupleFinsupp (repFun γ hγ) = γ := by
@@ -586,7 +591,7 @@ theorem exists_iterCoordDerivList_eq_sum_firstOrderApply {E V W : Type*}
           iterCoordDerivList (repList (tupleFinsupp g + Finsupp.single i 1)) (u_coord s) x := by
       refine iterCoordDerivList_perm hU (List.perm_iff_count.mpr fun a ↦ ?_)
         (by simpa [List.length_append] using hu_coord s) hx
-      rw [List.count_append, List.count_cons, List.count_nil, repList_count, Finsupp.add_apply,
+      rw [List.count_append, List.count_cons, List.count_nil, repList_count, add_apply,
         tupleFinsupp_apply, Finsupp.single_apply]; by_cases hai : a = i <;> simp [hai, Ne.symm]
     have heval_gi (g : Fin l → Fin (Module.finrank ℝ E)) (r) (i) : homoTupleCoeff (Q f j r) g *
         A_mat i r s * iterCoordDerivList (List.ofFn g ++ [i]) (u_coord s) x = evalPolyDiff

@@ -48,6 +48,8 @@ Finite-dimensional quantum measurement theory over `[RCLike 𝕜]` (`ℝ` or `�
 - M. Oszmaniec, L. Guerini, P. Wittek, and A. Acín, *Simulating Positive-Operator-Valued Measures
   with Projective Measurements*, Phys. Rev. Lett. 119, 190501 (2017),
   doi:10.1103/physrevlett.119.190501.
+* Mohsen Heidari, Arun Padakandla, Wojciech Szpankowski, *A Theoretical Framework for Learning
+  from Quantum Data*, arXiv:2107.06406 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -650,9 +652,9 @@ private lemma sum_noncommProdFinset {ι : Type*} [DecidableEq ι]
   | insert a s ha ih =>
     let e : (↥(insert a s) → V) ≃ V × (↥s → V) :=
       { toFun := fun v ↦ (v ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ v ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
-        invFun := fun p i ↦ if h : i.1 = a then p.1 else p.2 ⟨i.1, by
-          rcases Finset.mem_insert.mp i.2 with h' | h'
+          fun i ↦ v ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
+        invFun := fun p i ↦ if h : i.val = a then p.1 else p.2 ⟨i.val, by
+          rcases Finset.mem_insert.mp i.property with h' | h'
           · exact absurd h' h
           · exact h'⟩
         left_inv := fun v ↦ by
@@ -665,7 +667,7 @@ private lemma sum_noncommProdFinset {ι : Type*} [DecidableEq ι]
           ext
           · simp
           · rename_i i
-            have hia : (i : ι) ≠ a := fun h ↦ ha (h ▸ i.2)
+            have hia : (i : ι) ≠ a := fun h ↦ ha (h ▸ i.property)
             simp [hia] }
     rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
     have hcomm1 : ∀ (u : V) (v : ↥s → V) (i j : ι),
@@ -726,7 +728,7 @@ def commProd {ι : Type*} [Fintype ι] [DecidableEq ι]
     have h := sum_noncommProdFinset M hcompat Finset.univ
     let e : (↥(Finset.univ : Finset ι) → V) ≃ (ι → V) :=
       { toFun := fun v i ↦ v ⟨i, Finset.mem_univ i⟩
-        invFun := fun v i ↦ v i.1
+        invFun := fun v i ↦ v i.val
         left_inv := fun v ↦ rfl
         right_inv := fun v ↦ rfl }
     rw [← Equiv.sum_comp e]
@@ -776,8 +778,8 @@ theorem sum_prob_commProd_eq {ι : Type*} [Fintype ι] [DecidableEq ι] [Decidab
         (fun i ↦ if h : i ∈ Finset.univ.erase i₀ then M i (w ⟨i, Finset.ne_of_mem_erase h⟩) else 1)
         (hcomm_erase w) = 1 := by
     let eSub : (∀ j : {j : ι // j ≠ i₀}, V) ≃ (↥(Finset.univ.erase i₀) → V) :=
-      { toFun := fun w j ↦ w ⟨j.1, Finset.ne_of_mem_erase j.2⟩
-        invFun := fun w j ↦ w ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ j.1⟩⟩
+      { toFun := fun w j ↦ w ⟨j.val, Finset.ne_of_mem_erase j.property⟩
+        invFun := fun w j ↦ w ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ j.val⟩⟩
         left_inv := fun w ↦ rfl
         right_inv := fun w ↦ rfl }
     rw [← Equiv.sum_comp eSub.symm]

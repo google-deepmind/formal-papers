@@ -56,6 +56,11 @@ structural theory, and $g$-normal topological spaces:
   `TopologicalSpace.not_isClosed_singleton_true_indiscrete_bool`,
   `TopologicalSpace.isGNormalSpace_bool`, `TopologicalSpace.fin3VeeTopology`,
   `TopologicalSpace.not_isGNormalSpace_fin3Vee`: concrete separation witnesses.
+
+## References
+
+* Neeraj Kumar Tomar, M. C. Sharma, Amit Ujlayan, *H*-Normal Spaces and Some Related Functions*,
+  arXiv:2506.16075 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -589,7 +594,7 @@ theorem isWClosed_singleton_true_indiscrete_bool : @IsWClosed Bool ⊤ {true} :=
 theorem not_isClosed_singleton_true_indiscrete_bool : ¬ @IsClosed Bool ⊤ {true} := by
   intro h
   rcases (@IndiscreteTopology.isClosed_iff Bool ⊤ inferInstance {true}).mp h with heq | heq
-  · exact singleton_ne_empty true heq
+  · exact (singleton_nonempty true).ne_empty heq
   · have hmem : false ∈ ({true} : Set Bool) := heq.symm ▸ Set.mem_univ false
     simp at hmem
 

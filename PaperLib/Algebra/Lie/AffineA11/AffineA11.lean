@@ -42,6 +42,11 @@ central charge, and the integrability/vanishing criterion at $\alpha_0$.
   `conformalWeightTw_principalAdmissibleWeight`, `bilinearForm_alpha0_qhrCoord`,
   `bilinearForm_alpha0_w0_qhrCoord`, `bilinearForm_principalAdmissibleWeight_add_rho_alpha0`,
   `exists_pos_nat_eq_bilinearForm_principalAdmissibleWeight_add_rho_alpha0_iff`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -461,20 +466,20 @@ $2$-dimensional. -/
       · change v 1 = 0; linear_combination (h3' - h2') / 2,
     fun q ↦ by
       obtain ⟨A, rfl⟩ := Submodule.Quotient.mk_surjective (p := sl22ScalarLine) q
-      refine ⟨![(A.1 0 0 - A.1 1 1) / 2, (A.1 3 3 - A.1 2 2) / 2], ?_⟩
+      refine ⟨![(A.val 0 0 - A.val 1 1) / 2, (A.val 3 3 - A.val 2 2) / 2], ?_⟩
       change sl22CartanMap ⟨0, _, _, 0⟩ = Submodule.Quotient.mk A
       rw [sl22CartanMap_apply, eq_comm, Submodule.Quotient.eq, mem_sl22ScalarLine_iff]
-      refine ⟨(A.1 0 0 + A.1 1 1) / 2, ?_⟩
-      have hstr : A.1 0 0 + A.1 1 1 - A.1 2 2 - A.1 3 3 = 0 := A.2.2
+      refine ⟨(A.val 0 0 + A.val 1 1) / 2, ?_⟩
+      have hstr : A.val 0 0 + A.val 1 1 - A.val 2 2 - A.val 3 3 = 0 := A.property.2
       ext i j; by_cases hij : i = j
       · subst hij; fin_cases i
-        · change A.1 0 0 - (A.1 0 0 - A.1 1 1) / 2 = (A.1 0 0 + A.1 1 1) / 2 * 1; ring
-        · change A.1 1 1 - -((A.1 0 0 - A.1 1 1) / 2) = (A.1 0 0 + A.1 1 1) / 2 * 1; ring
-        · change A.1 2 2 - -((A.1 3 3 - A.1 2 2) / 2) = (A.1 0 0 + A.1 1 1) / 2 * 1
+        · change A.val 0 0 - (A.val 0 0 - A.val 1 1) / 2 = (A.val 0 0 + A.val 1 1) / 2 * 1; ring
+        · change A.val 1 1 - -((A.val 0 0 - A.val 1 1) / 2) = (A.val 0 0 + A.val 1 1) / 2 * 1; ring
+        · change A.val 2 2 - -((A.val 3 3 - A.val 2 2) / 2) = (A.val 0 0 + A.val 1 1) / 2 * 1
           linear_combination -hstr / 2
-        · change A.1 3 3 - (A.1 3 3 - A.1 2 2) / 2 = (A.1 0 0 + A.1 1 1) / 2 * 1
+        · change A.val 3 3 - (A.val 3 3 - A.val 2 2) / 2 = (A.val 0 0 + A.val 1 1) / 2 * 1
           linear_combination -hstr / 2
-      · simp [A.2.1 i j hij, Matrix.diagonal_apply_ne _ hij, Matrix.one_apply_ne hij]⟩
+      · simp [A.property.1 i j hij, Matrix.diagonal_apply_ne _ hij, Matrix.one_apply_ne hij]⟩
 
 /-- The quotient Cartan subalgebra $\overline{\mathfrak{h}} = \mathfrak{sl}(2\mid 2)_{\mathrm{diag}}
 / \mathbb{C}I$ has complex dimension $2$. -/
@@ -485,7 +490,7 @@ theorem finrank_sl22Cartan : Module.finrank ℂ (sl22Diag ⧸ sl22ScalarLine) = 
 \mathfrak{sl}(2\mid 2)_{\mathrm{diag}} / \mathbb{C}I$. -/
 @[expose] def sl22BilinForm : LinearMap.BilinForm ℂ (sl22Diag ⧸ sl22ScalarLine) :=
   let diagBilin : LinearMap.BilinForm ℂ sl22Diag :=
-    LinearMap.mk₂ ℂ (fun A B ↦ supertrace (A.1 * B.1))
+    LinearMap.mk₂ ℂ (fun A B ↦ supertrace (A.val * B.val))
       (fun _ _ _ ↦ by simp only [Submodule.coe_add, add_mul, map_add])
       (fun _ _ _ ↦ by simp only [SetLike.val_smul, smul_mul_assoc, map_smul, smul_eq_mul])
       (fun _ _ _ ↦ by simp only [Submodule.coe_add, mul_add, map_add])
@@ -495,17 +500,17 @@ theorem finrank_sl22Cartan : Module.finrank ℂ (sl22Diag ⧸ sl22ScalarLine) = 
       LinearMap.ext fun B ↦ by
         obtain ⟨c, hc⟩ := (mem_sl22ScalarLine_iff A).mp hA
         change diagBilin B A = 0
-        change supertrace (B.1 * A.1) = 0
-        rw [hc, mul_smul_comm, mul_one, map_smul, B.2.2, smul_zero]))
+        change supertrace (B.val * A.val) = 0
+        rw [hc, mul_smul_comm, mul_one, map_smul, B.property.2, smul_zero]))
     (fun B hB ↦ LinearMap.ext fun q ↦ Submodule.Quotient.induction_on sl22ScalarLine q fun A ↦ by
       obtain ⟨c, hc⟩ := (mem_sl22ScalarLine_iff B).mp hB
       simp only [LinearMap.flip_apply, LinearMap.zero_apply]
-      change supertrace (B.1 * A.1) = 0
-      rw [hc, smul_mul_assoc, one_mul, map_smul, A.2.2, smul_zero])
+      change supertrace (B.val * A.val) = 0
+      rw [hc, smul_mul_assoc, one_mul, map_smul, A.property.2, smul_zero])
 
 theorem sl22BilinForm_mk (A B : sl22Diag) :
     sl22BilinForm (Submodule.Quotient.mk A) (Submodule.Quotient.mk B) =
-      supertrace (A.1 * B.1) := rfl
+      supertrace (A.val * B.val) := rfl
 
 /-- The supertrace bilinear form on $\overline{\mathfrak{h}}$ pulls back along `sl22CartanMap`
 to the finite part of `bilinearForm`. -/
@@ -523,16 +528,16 @@ theorem sl22BilinForm_sl22CartanMap (u v : Cartan) :
 $\mathfrak{sl}(2\mid 2)_{\mathrm{diag}} / \mathbb{C}I$. -/
 @[expose] def sl22DiagDiff (i j : Fin 4) : (sl22Diag ⧸ sl22ScalarLine) →ₗ[ℂ] ℂ :=
   Submodule.liftQ sl22ScalarLine
-    { toFun := fun A ↦ A.1 i i - A.1 j j
+    { toFun := fun A ↦ A.val i i - A.val j j
       map_add' := fun _ _ ↦ by simp only [Submodule.coe_add, Matrix.add_apply]; ring
       map_smul' := fun _ _ ↦ by
         simp only [SetLike.val_smul, Matrix.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
     (fun A hA ↦ by
       obtain ⟨c, hc⟩ := (mem_sl22ScalarLine_iff A).mp hA
-      change A.1 i i - A.1 j j = 0; simp [hc])
+      change A.val i i - A.val j j = 0; simp [hc])
 
 @[simp, grind =] theorem sl22DiagDiff_mk (i j : Fin 4) (A : sl22Diag) :
-    sl22DiagDiff i j (Submodule.Quotient.mk A) = A.1 i i - A.1 j j := rfl
+    sl22DiagDiff i j (Submodule.Quotient.mk A) = A.val i i - A.val j j := rfl
 
 /-- The simple root functional $\alpha_1 = \varepsilon_1 - \delta_1$ on
 $\mathfrak{sl}(2\mid 2)_{\mathrm{diag}} / \mathbb{C}I$. -/
@@ -553,7 +558,7 @@ $\mathfrak{sl}(2\mid 2)_{\mathrm{diag}} / \mathbb{C}I$. -/
 /-- On $\mathfrak{sl}(2\mid 2)_{\mathrm{diag}} / \mathbb{C}I$, $\alpha_1 = \alpha_3$. -/
 theorem sl22Root1_eq_sl22Root3 : sl22Root1 = sl22Root3 := by
   ext A
-  have hstr : A.1 0 0 + A.1 1 1 - A.1 2 2 - A.1 3 3 = 0 := A.2.2
+  have hstr : A.val 0 0 + A.val 1 1 - A.val 2 2 - A.val 3 3 = 0 := A.property.2
   simp only [sl22Root1, sl22Root3, LinearMap.comp_apply, Submodule.mkQ_apply, sl22DiagDiff_mk]
   linear_combination hstr
 
@@ -561,7 +566,7 @@ theorem sl22Root1_eq_sl22Root3 : sl22Root1 = sl22Root3 := by
 $\alpha_1 = \frac{1}{2}(\theta - \alpha_2)$. -/
 theorem sl22Root1_eq_half_sub : sl22Root1 = (1 / 2 : ℂ) • (sl22RootTheta - sl22Root2) := by
   ext A
-  have hstr : A.1 0 0 + A.1 1 1 - A.1 2 2 - A.1 3 3 = 0 := A.2.2
+  have hstr : A.val 0 0 + A.val 1 1 - A.val 2 2 - A.val 3 3 = 0 := A.property.2
   simp only [sl22Root1, sl22RootTheta, sl22Root2, LinearMap.comp_apply, Submodule.mkQ_apply,
     LinearMap.smul_apply, LinearMap.sub_apply, sl22DiagDiff_mk, smul_eq_mul]
   linear_combination hstr / 2

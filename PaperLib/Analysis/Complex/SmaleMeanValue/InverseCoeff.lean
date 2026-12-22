@@ -45,6 +45,11 @@ inverse $f$ satisfying $f(0) = 0$ and $f(g(u)) = u$ near $0$, where $b_k = f^{(k
 * `Complex.norm_iteratedDeriv_two_zero_div_two_le_four_of_comp`: $k = 2$ bound $|f''(0)/2| \le 4$.
 * `Complex.norm_iteratedDeriv_inverse_div_factorial_le_four_pow`:
   $|f^{(k)}(0) / k!| \le 4^{k-1}$ for all $k \ge 2$.
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Smale Mean Value Conjecture and Dubinin-Sugawa Dual Mean
+  Value Conjecture*, arXiv:2206.08154 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,10 +119,10 @@ theorem norm_iteratedDeriv_two_zero_div_two_le_four_of_comp {f g : ℂ → ℂ} 
 /-! ### Area inequality for `k ≥ 15` -/
 
 private lemma fourierCoeffOn_circleMap_eq_div_two_pi' {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n =
       (2 * Real.pi : ℂ)⁻¹ * (r : ℂ) ^ n *
         ∫ θ in 0..2 * Real.pi, circleMap 0 r θ ^ (-n) * g (circleMap 0 r θ) := by
-  rw [fourierCoeffOn_eq_integral]
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, real_smul, smul_eq_mul, one_div, ofReal_inv, ofReal_mul, ofReal_ofNat]
   rw [mul_assoc]
   congr 1
@@ -125,9 +130,9 @@ private lemma fourierCoeffOn_circleMap_eq_div_two_pi' {g : ℂ → ℂ} {r : ℝ
   have hr0 : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   simp only [sub_zero, circleMap, zero_add]
-  rw [mul_zpow, ← Complex.exp_int_mul]
+  rw [mul_zpow, ← Complex.exp_intCast_mul]
   have hexp : Complex.exp (2 * ↑Real.pi * I * ↑(-n) * ↑θ / ↑(2 * Real.pi)) =
       Complex.exp (↑(-n) * (↑θ * I)) := by congr 1; push_cast; field_simp [hpi]
   have hrpow : (r : ℂ) ^ n * ((r : ℂ) ^ (-n) * Complex.exp (↑(-n) * (↑θ * I))) =
@@ -137,7 +142,7 @@ private lemma fourierCoeffOn_circleMap_eq_div_two_pi' {g : ℂ → ℂ} {r : ℝ
 
 private lemma fourierCoeffOn_circleMap_of_diffContOnCl_nat' {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : DiffContOnCl ℂ g (Metric.ball 0 r)) (m : ℕ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) (m : ℤ) =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) (m : ℤ) =
       (r : ℂ) ^ m * (iteratedDeriv m g 0 / (m.factorial : ℂ)) := by
   rw [fourierCoeffOn_circleMap_eq_div_two_pi' hr (m : ℤ)]
   have h1 := TauCeti.circleIntegral_sub_zpow_sub_one_smul g 0 hr.ne' (-(m : ℤ))
@@ -161,9 +166,9 @@ private lemma fourierCoeffOn_circleMap_of_diffContOnCl_nat' {g : ℂ → ℂ} {r
 
 private lemma fourierCoeffOn_circleMap_of_diffContOnCl_neg' {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : DiffContOnCl ℂ g (Metric.ball 0 r)) {n : ℤ} (hn : n < 0) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n = 0 := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n = 0 := by
   rw [fourierCoeffOn_circleMap_eq_div_two_pi' hr n]
-  have h0 := hg.intervalIntegral_circleMap_zpow_smul_eq_zero hr (neg_pos.mpr hn)
+  have h0 := hg.intervalIntegral_circleMap_zpow_smul_eq_zero hr.le (neg_pos.mpr hn)
   simp only [smul_eq_mul] at h0; rw [h0, mul_zero]
 
 private lemma norm_iteratedDeriv_inverse_div_factorial_le_of_fifteen_le {f g : ℂ → ℂ}
@@ -297,14 +302,15 @@ private lemma norm_iteratedDeriv_inverse_div_factorial_le_of_fifteen_le {f g : �
       (hInv_diff.mono (Metric.closedBall_subset_ball hρ1)).diffContOnCl_ball subset_rfl
     have hneg_zero : ∀ n : ℕ,
         Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-          ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 = 0 := fun n ↦ by
+          ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 = 0 := fun n ↦ by
       rw [fourierCoeffOn_circleMap_of_diffContOnCl_neg' hρ0 hdc (by omega)]; simp
     have hpos_sum : HasSum (fun m : ℕ ↦ Real.pi * ((m : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) (TauCeti.signedArea γ 0 (2 * Real.pi)) := by
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) (TauCeti.signedArea γ 0
+            (2 * Real.pi)) := by
       have hnat : HasSum (fun m : ℕ ↦ Real.pi * ((m : ℤ) : ℝ) *
-          ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
+          ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
           (∑' m : ℕ, Real.pi * ((m : ℤ) : ℝ) *
-            ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) :=
+            ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) :=
         (harea.summable.comp_injective fun _ _ hmn ↦ by omega).hasSum
       have heq := harea.unique (HasSum.of_nat_of_neg_add_one hnat
         (hasSum_zero.congr_fun fun n ↦ hneg_zero n))

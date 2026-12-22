@@ -299,7 +299,7 @@ lemma isEmbedding_val : Topology.IsEmbedding (Subtype.val : InverseLimit C → �
 /-- Every coordinate projection `proj C n : InverseLimit C → C.obj n` is continuous. -/
 @[fun_prop]
 lemma continuous_proj (n : ℕ) : Continuous (proj C n) :=
-  (continuous_apply n).comp continuous_subtype_val
+  (continuous_apply n).comp continuous_subtypeVal
 
 /-- The universal cone lift `lift C f hf : Y → InverseLimit C` is continuous if and only if every
 coordinate map $f_n \colon Y \to C_n$ ($n \in \mathbb{N}$) is continuous. -/
@@ -334,7 +334,7 @@ def homeomorphSections : InverseLimit C ≃ₜ C.typeDiagram.sections where
       (fun n s ↦
         (C.bondingMap_succ n (s.val (op (n + 1)))).symm.trans
           (s.property (homOfLE (Nat.le_succ n)).op))
-      fun n ↦ (continuous_apply (op n)).comp continuous_subtype_val
+      fun n ↦ (continuous_apply (op n)).comp continuous_subtypeVal
 
 variable (C) in
 /-- Definitional unfolding of `Topology.InverseLimit.homeomorphSections`. -/
@@ -347,7 +347,7 @@ lemma homeomorphSections_def :
             (fun n s ↦
               (C.bondingMap_succ n (s.val (op (n + 1)))).symm.trans
                 (s.property (homOfLE (Nat.le_succ n)).op))
-            fun n ↦ (continuous_apply (op n)).comp continuous_subtype_val } := rfl
+            fun n ↦ (continuous_apply (op n)).comp continuous_subtypeVal } := rfl
 
 @[simp, grind =]
 lemma homeomorphSections_apply (x : InverseLimit C) (k : ℕᵒᵖ) :

@@ -75,6 +75,11 @@ commutative) rings `[NonUnitalRing R]`:
   `ZeroMul.coveringNumbers_coprime_prod_two_three`,
   `NonUnitalSubring.coveringNumber_zmod_two_prod_zmod_two`, `Ring.LeftColumnRing`,
   `Ring.LeftColumnRing.coveringNumbers_zmod`, `Ring.LeftColumnRing.coveringNumbers_zmod_op`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Rings as unions of proper ideals*, arXiv:2508.05455 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,7 +359,7 @@ private theorem subcover_eq_univ_of_card_ge {n : ℕ} {s : Finset (Fin n)} (hge 
 omit [NonUnitalRing R] in
 private theorem iUnion_equivFin_symm {n : ℕ} (A : Fin n → Set R) {s : Finset (Fin n)}
     (hs : (⋃ i ∈ s, A i) = Set.univ) :
-    (⋃ j : Fin s.card, A (s.equivFin.symm j).1) = Set.univ := by
+    (⋃ j : Fin s.card, A (s.equivFin.symm j).val) = Set.univ := by
   ext r; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
   obtain ⟨i, his, hri⟩ := Set.mem_iUnion₂.mp (hs.symm ▸ Set.mem_univ r)
   exact ⟨s.equivFin ⟨i, his⟩, by simpa using hri⟩
@@ -369,7 +374,7 @@ theorem exists_finiteIndex_twoSidedIdeal_coveringNumber_quotient_eq (h : coverin
   have hirr : ∀ s : Finset (Fin n), (⋃ i ∈ s, (S i : Set R)) = Set.univ → s = Finset.univ := by
     intro s hs
     have hle : coveringNumber R ≤ s.card :=
-      coveringNumber_le_of_cover (fun j ↦ S (s.equivFin.symm j).1) (fun _ ↦ hproper _)
+      coveringNumber_le_of_cover (fun j ↦ S (s.equivFin.symm j).val) (fun _ ↦ hproper _)
         (iUnion_equivFin_symm (fun i ↦ (S i : Set R)) hs)
     rw [hn', Nat.cast_le] at hle
     exact subcover_eq_univ_of_card_ge hle
@@ -390,7 +395,7 @@ theorem exists_finiteIndex_twoSidedIdeal_leftIdealCoveringNumber_quotient_eq
   have hirr : ∀ s : Finset (Fin n), (⋃ i ∈ s, (L i : Set R)) = Set.univ → s = Finset.univ := by
     intro s hs
     have hle : leftIdealCoveringNumber R ≤ s.card :=
-      leftIdealCoveringNumber_le_of_cover (fun j ↦ L (s.equivFin.symm j).1) (fun _ ↦ hproper _)
+      leftIdealCoveringNumber_le_of_cover (fun j ↦ L (s.equivFin.symm j).val) (fun _ ↦ hproper _)
         (iUnion_equivFin_symm (fun i ↦ (L i : Set R)) hs)
     rw [hn', Nat.cast_le] at hle
     exact subcover_eq_univ_of_card_ge hle
@@ -412,7 +417,7 @@ theorem exists_finiteIndex_twoSidedIdeal_rightIdealCoveringNumber_quotient_eq
   have hirr : ∀ s : Finset (Fin n), (⋃ i ∈ s, (M i : Set R)) = Set.univ → s = Finset.univ := by
     intro s hs
     have hle : rightIdealCoveringNumber R ≤ s.card :=
-      rightIdealCoveringNumber_le_of_cover (fun j ↦ M (s.equivFin.symm j).1) (fun _ ↦ hproper _)
+      rightIdealCoveringNumber_le_of_cover (fun j ↦ M (s.equivFin.symm j).val) (fun _ ↦ hproper _)
         (iUnion_equivFin_symm (fun i ↦ (M i : Set R)) hs)
     rw [hn', Nat.cast_le] at hle
     exact subcover_eq_univ_of_card_ge hle
@@ -442,7 +447,7 @@ theorem exists_finiteIndex_coveringNumber_quotient_eq {R : Type*} [NonUnitalRing
   have hirr : ∀ s : Finset (Fin n), (⋃ i ∈ s, (J i : Set R)) = Set.univ → s = Finset.univ := by
     intro s hs
     have hle : coveringNumber R ≤ s.card :=
-      coveringNumber_le_of_cover (fun j ↦ J (s.equivFin.symm j).1) (fun _ ↦ hproper _)
+      coveringNumber_le_of_cover (fun j ↦ J (s.equivFin.symm j).val) (fun _ ↦ hproper _)
         (NonUnitalSubring.iUnion_equivFin_symm (fun i ↦ (J i : Set R)) hs)
     rw [hn', Nat.cast_le] at hle
     exact NonUnitalSubring.subcover_eq_univ_of_card_ge hle
@@ -538,16 +543,16 @@ non-unital ring `R` is canonically ring-isomorphic to the direct product of its 
 two-sided ideals `TwoSidedIdeal.primaryComponent R p.1` over `p : (Nat.card R).primeFactors`, via
 coordinatewise summation. -/
 noncomputable def primaryDecomposition (R : Type*) [NonUnitalRing R] [Finite R] :
-    (∀ p : (Nat.card R).primeFactors, primaryComponent R p.1) ≃+* R := by
+    (∀ p : (Nat.card R).primeFactors, primaryComponent R p.val) ≃+* R := by
   let compAddEquiv : ∀ p : (Nat.card R).primeFactors,
-      primaryComponent R p.1 ≃+ AddCommGroup.primaryComponent R p.1 :=
+      primaryComponent R p.val ≃+ AddCommGroup.primaryComponent R p.val :=
     fun p ↦
-      { toFun := fun x ↦ ⟨x.1, mem_primaryComponent.mp x.2⟩
-        invFun := fun x ↦ ⟨x.1, mem_primaryComponent.mpr x.2⟩
+      { toFun := fun x ↦ ⟨x.val, mem_primaryComponent.mp x.property⟩
+        invFun := fun x ↦ ⟨x.val, mem_primaryComponent.mpr x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl }
-  let addEq : (∀ p : (Nat.card R).primeFactors, primaryComponent R p.1) ≃+ R :=
+  let addEq : (∀ p : (Nat.card R).primeFactors, primaryComponent R p.val) ≃+ R :=
     (AddEquiv.piCongrRight compAddEquiv).trans (TauCeti.AddCommGroup.primaryDecomposition R)
   exact
     { addEq with
@@ -561,21 +566,21 @@ noncomputable def primaryDecomposition (R : Type*) [NonUnitalRing R] [Finite R] 
         · rfl
         · intro q _ hqp
           exact mul_eq_zero_of_mem_primaryComponent
-            (Nat.prime_of_mem_primeFactors p.2) (Nat.prime_of_mem_primeFactors q.2)
-            (fun h ↦ hqp (Subtype.ext h.symm)) (x p).2 (y q).2
+            (Nat.prime_of_mem_primeFactors p.property) (Nat.prime_of_mem_primeFactors q.property)
+            (fun h ↦ hqp (Subtype.ext h.symm)) (x p).property (y q).property
         · intro hp_mem; exact (hp_mem (Finset.mem_univ p)).elim }
 
 /-- `TwoSidedIdeal.primaryDecomposition R` maps a tuple to the sum of its components in `R`. -/
 @[simp, grind =]
 theorem primaryDecomposition_apply (R : Type*) [NonUnitalRing R] [Finite R]
-    (x : ∀ p : (Nat.card R).primeFactors, primaryComponent R p.1) :
+    (x : ∀ p : (Nat.card R).primeFactors, primaryComponent R p.val) :
     primaryDecomposition R x = ∑ p, (x p : R) := by
   change ((AddEquiv.piCongrRight _).trans (TauCeti.AddCommGroup.primaryDecomposition R)) x = _
   simp [TauCeti.AddCommGroup.primaryDecomposition_apply]
 
 /-- Definitional formula for `TwoSidedIdeal.primaryDecomposition`. -/
 theorem primaryDecomposition_def (R : Type*) [NonUnitalRing R] [Finite R]
-    (x : ∀ p : (Nat.card R).primeFactors, primaryComponent R p.1) :
+    (x : ∀ p : (Nat.card R).primeFactors, primaryComponent R p.val) :
     primaryDecomposition R x = ∑ p, (x p : R) :=
   primaryDecomposition_apply R x
 
@@ -642,8 +647,8 @@ theorem eq_prod_map_of_coprime (hcop : (Nat.card R₁).Coprime (Nat.card R₂))
   have hadd := AddSubgroup.eq_prod_map_of_coprime hcop I.toAddSubgroup
   ext x
   simpa only [mem_toAddSubgroup, AddSubgroup.mem_prod, AddSubgroup.mem_map, AddMonoidHom.coe_fst,
-    AddMonoidHom.coe_snd, mem_prod, mem_map_iff_of_surjective _ hfst_surj,
-    mem_map_iff_of_surjective _ hsnd_surj, NonUnitalRingHom.coe_fst, NonUnitalRingHom.coe_snd]
+    AddMonoidHom.coe_snd, mem_prod, mem_map_iff_of_surjective hfst_surj,
+    mem_map_iff_of_surjective hsnd_surj, NonUnitalRingHom.coe_fst, NonUnitalRingHom.coe_snd]
     using SetLike.ext_iff.mp hadd x
 
 /-- Every subsingleton associative non-unital ring has two-sided ideal covering number `⊤`. -/
@@ -678,15 +683,15 @@ private theorem exists_fin_cover_of_prod_cover {α₁ α₂ : Type*} {n : ℕ}
   rcases hAB with hA | hB
   · left
     let e := A.equivFin
-    refine ⟨A.card, fun j ↦ (e.symm j).1, by simpa using A.card_le_univ,
-      fun j ↦ (Finset.mem_filter.mp (e.symm j).2).2, ?_⟩
+    refine ⟨A.card, fun j ↦ (e.symm j).val, by simpa using A.card_le_univ,
+      fun j ↦ (Finset.mem_filter.mp (e.symm j).property).2, ?_⟩
     ext x₁; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hiA, hxi⟩ := Set.mem_iUnion₂.mp (hA.symm ▸ Set.mem_univ x₁)
     exact ⟨e ⟨i, hiA⟩, by simpa using hxi⟩
   · right
     let e := B.equivFin
-    refine ⟨B.card, fun j ↦ (e.symm j).1, by simpa using B.card_le_univ,
-      fun j ↦ (Finset.mem_filter.mp (e.symm j).2).2, ?_⟩
+    refine ⟨B.card, fun j ↦ (e.symm j).val, by simpa using B.card_le_univ,
+      fun j ↦ (Finset.mem_filter.mp (e.symm j).property).2, ?_⟩
     ext x₂; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨j, hjB, hxj⟩ := Set.mem_iUnion₂.mp (hB.symm ▸ Set.mem_univ x₂)
     exact ⟨e ⟨j, hjB⟩, by simpa using hxj⟩
@@ -881,11 +886,12 @@ universe u v
 
 private def piFinsetInsertRingEquiv {ι : Type*} [DecidableEq ι] (R : ι → Type u)
     [∀ i, NonUnitalRing (R i)] {a : ι} {t : Finset ι} (ha : a ∉ t) :
-    (∀ i : ↥(insert a t), R i.1) ≃+* R a × (∀ j : ↥t, R j.1) where
-  toFun f := (f ⟨a, Finset.mem_insert_self a t⟩, fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+    (∀ i : ↥(insert a t), R i.val) ≃+* R a × (∀ j : ↥t, R j.val) where
+  toFun f := (f ⟨a, Finset.mem_insert_self a t⟩, fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem
+      j.property⟩)
   invFun p i :=
-    if h : i.1 = a then Eq.rec (motive := fun x _ ↦ R x) p.1 h.symm
-    else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+    if h : i.val = a then Eq.rec (motive := fun x _ ↦ R x) p.1 h.symm
+    else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
   left_inv f := by ext ⟨i, _⟩; by_cases h : i = a; · subst h; simp
                    · simp [h]
   right_inv p := by
@@ -896,8 +902,8 @@ private def piFinsetInsertRingEquiv {ι : Type*} [DecidableEq ι] (R : ι → Ty
 
 private def piUnivRingEquiv {ι : Type*} [Fintype ι] (R : ι → Type u)
     [∀ i, NonUnitalRing (R i)] :
-    (∀ i, R i) ≃+* (∀ i : ↥(Finset.univ : Finset ι), R i.1) :=
-  ⟨⟨fun f i ↦ f i.1, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+    (∀ i, R i) ≃+* (∀ i : ↥(Finset.univ : Finset ι), R i.val) :=
+  ⟨⟨fun f i ↦ f i.val, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
     fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 /-- Generic finite-`Pi` induction for any `RingEquiv`-invariant `ℕ∞` ring functional sending
@@ -913,25 +919,25 @@ private theorem inv_pi_of_pairwise_coprime (κ₀ : ∀ (S : Type u), [NonUnital
     κ (∀ i, R i) = ⨅ i, κ₀ (R i) := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  have key : ∀ s : Finset ι, κ (∀ i : ↥s, R i.1) = ⨅ i ∈ s, κ₀ (R i) := by
+  have key : ∀ s : Finset ι, κ (∀ i : ↥s, R i.val) = ⨅ i ∈ s, κ₀ (R i) := by
     intro s
     induction s using Finset.induction_on with
-    | empty => simp [htop (∀ i : ↥(∅ : Finset ι), R i.1)]
+    | empty => simp [htop (∀ i : ↥(∅ : Finset ι), R i.val)]
     | @insert a t ha ih =>
-      have hcop_prod : (Nat.card (R a)).Coprime (Nat.card (∀ j : ↥t, R j.1)) := by
+      have hcop_prod : (Nat.card (R a)).Coprime (Nat.card (∀ j : ↥t, R j.val)) := by
         rw [Nat.card_pi]
-        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.2))
+        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.property))
       rw [hequiv (piFinsetInsertRingEquiv R ha), hprod hcop_prod, ih, Finset.iInf_insert]
   rw [hequiv (piUnivRingEquiv R), key Finset.univ]
   simp
 
 private theorem pairwise_coprime_primaryComponent (R : Type u) [NonUnitalRing R] [Finite R] :
     Pairwise fun p q : (Nat.card R).primeFactors ↦
-      (Nat.card (TwoSidedIdeal.primaryComponent R p.1)).Coprime
-        (Nat.card (TwoSidedIdeal.primaryComponent R q.1)) := by
+      (Nat.card (TwoSidedIdeal.primaryComponent R p.val)).Coprime
+        (Nat.card (TwoSidedIdeal.primaryComponent R q.val)) := by
   intro p q hpq
-  have hp := Nat.prime_of_mem_primeFactors p.2
-  have hq := Nat.prime_of_mem_primeFactors q.2
+  have hp := Nat.prime_of_mem_primeFactors p.property
+  have hq := Nat.prime_of_mem_primeFactors q.property
   rw [TwoSidedIdeal.natCard_primaryComponent R hp, TwoSidedIdeal.natCard_primaryComponent R hq]
   exact ((Nat.coprime_primes hp hq).mpr (Subtype.coe_ne_coe.mpr hpq)).pow _ _
 
@@ -940,14 +946,14 @@ theorem addSubgroupCoveringNumber_eq_iInf_primaryComponent (R : Type u) [NonUnit
     [Finite R] :
     AddSubgroup.coveringNumber R =
       ⨅ p : (Nat.card R).primeFactors,
-        AddSubgroup.coveringNumber (TwoSidedIdeal.primaryComponent R p.1) := by
+        AddSubgroup.coveringNumber (TwoSidedIdeal.primaryComponent R p.val) := by
   rw [← (TwoSidedIdeal.primaryDecomposition R).toAddEquiv.addSubgroupCoveringNumber_eq]
   exact AddSubgroup.coveringNumber_pi_of_pairwise_coprime _ (pairwise_coprime_primaryComponent R)
 
 /-- **Primary-component infimum formula for `NonUnitalSubring.coveringNumber` on finite rings**. -/
 theorem coveringNumber_eq_iInf_primaryComponent (R : Type u) [NonUnitalRing R] [Finite R] :
     coveringNumber R =
-      ⨅ p : (Nat.card R).primeFactors, coveringNumber (TwoSidedIdeal.primaryComponent R p.1) := by
+      ⨅ p : (Nat.card R).primeFactors, coveringNumber (TwoSidedIdeal.primaryComponent R p.val) := by
   rw [← (TwoSidedIdeal.primaryDecomposition R).nonUnitalSubringCoveringNumber_eq]
   exact inv_pi_of_pairwise_coprime (fun S _ ↦ coveringNumber S)
     (fun S _ ↦ coveringNumber S) (fun Q _ _ ↦ (coveringNumbers_eq_top_of_subsingleton Q).1)
@@ -959,7 +965,7 @@ theorem leftIdealCoveringNumber_eq_iInf_primaryComponent (R : Type u) [NonUnital
     [Finite R] :
     leftIdealCoveringNumber R =
       ⨅ p : (Nat.card R).primeFactors,
-        leftIdealCoveringNumber (TwoSidedIdeal.primaryComponent R p.1) := by
+        leftIdealCoveringNumber (TwoSidedIdeal.primaryComponent R p.val) := by
   rw [← (TwoSidedIdeal.primaryDecomposition R).leftIdealCoveringNumber_eq]
   exact inv_pi_of_pairwise_coprime (fun S _ ↦ leftIdealCoveringNumber S)
     (fun S _ ↦ leftIdealCoveringNumber S)
@@ -972,7 +978,7 @@ theorem rightIdealCoveringNumber_eq_iInf_primaryComponent (R : Type u) [NonUnita
     [Finite R] :
     rightIdealCoveringNumber R =
       ⨅ p : (Nat.card R).primeFactors,
-        rightIdealCoveringNumber (TwoSidedIdeal.primaryComponent R p.1) := by
+        rightIdealCoveringNumber (TwoSidedIdeal.primaryComponent R p.val) := by
   rw [← (TwoSidedIdeal.primaryDecomposition R).rightIdealCoveringNumber_eq]
   exact inv_pi_of_pairwise_coprime (fun S _ ↦ rightIdealCoveringNumber S)
     (fun S _ ↦ rightIdealCoveringNumber S)
@@ -990,7 +996,7 @@ universe u in
 /-- **Primary-component infimum formula for `TwoSidedIdeal.coveringNumber` on finite rings**. -/
 theorem coveringNumber_eq_iInf_primaryComponent (R : Type u) [NonUnitalRing R] [Finite R] :
     coveringNumber R =
-      ⨅ p : (Nat.card R).primeFactors, coveringNumber (primaryComponent R p.1) := by
+      ⨅ p : (Nat.card R).primeFactors, coveringNumber (primaryComponent R p.val) := by
   rw [← (primaryDecomposition R).twoSidedIdealCoveringNumber_eq]
   exact NonUnitalSubring.inv_pi_of_pairwise_coprime (fun S _ ↦ coveringNumber S)
     (fun S _ ↦ coveringNumber S) (fun Q _ _ ↦ coveringNumber_eq_top_of_subsingleton Q)

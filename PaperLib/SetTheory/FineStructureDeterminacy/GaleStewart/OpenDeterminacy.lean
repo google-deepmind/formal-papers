@@ -68,7 +68,7 @@ lemma subset_openWinStep {A : Type u} (W : Set (List A)) : W ⊆ openWinStep W :
 /-- Transfinite Moschovakis position sequence `W_α(U)` for `U ⊆ (ℕ → A)`. -/
 noncomputable def openWinPos {A : Type u} (U : Set (ℕ → A)) (α : Ordinal.{u}) : Set (List A) :=
   Ordinal.limitRecOn α {s : List A | wordCylinder s ⊆ U} (fun _ W ↦ openWinStep W)
-    (fun o _ f ↦ ⋃ β : Iio o, f β.1 β.2)
+    (fun o _ f ↦ ⋃ β : Iio o, f β.val β.property)
 
 @[simp, grind =] lemma openWinPos_zero {A : Type u} (U : Set (ℕ → A)) :
     openWinPos U 0 = {s : List A | wordCylinder s ⊆ U} := Ordinal.limitRecOn_zero _ _ _
@@ -141,10 +141,10 @@ theorem exists_openWinPos_stabilize_card {A : Type u} (U : Set (ℕ → A)) :
   let κ : Cardinal.{u} := max ℵ₀ #A
   let Ω : Ordinal.{u} := (Order.succ κ).ord
   by_contra hno
-  let val : Ω.ToType → Ordinal.{u} := fun x ↦ (Ordinal.ToType.mk.symm x).1
+  let val : Ω.ToType → Ordinal.{u} := fun x ↦ (Ordinal.ToType.mk.symm x).val
   have hstep (x : Ω.ToType) : (openWinPos U (val x + 1) \ openWinPos U (val x)).Nonempty := by
-    have hle := Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm x).2)
-    rw [nonempty_iff_ne_empty]; intro hemp
+    have hle := Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm x).property)
+    rw [← ne_empty_iff_nonempty]; intro hemp
     have heq := Subset.antisymm (sdiff_eq_empty.mp hemp)
       (by rw [openWinPos_add_one]; exact subset_openWinStep _)
     exact hno ⟨val x, hle, heq, openWinPosInf_eq_of_stabilize heq⟩
@@ -236,29 +236,29 @@ lemma openWinRank_step_lt {A : Type u} {U : Set (ℕ → A)} {s : List A}
 noncomputable def wellOrderedStrategyOne {A : Type u} [LinearOrder A] [WellFoundedLT A]
     [Nonempty A] (U : Set (ℕ → A)) (s : EvenHistory A) : A := by
   classical
-  exact if hs : s.1 ∈ openWinPosInf U ∧ s.1 ∉ openWinPos U 0 then
-      let hex := (openWinRank_step_lt hs.1 hs.2).1 s.2
-      let rMin : Ordinal.{u} := sInf {γ : Ordinal.{u} | ∃ a : A, s.1 ++ [a] ∈ openWinPos U γ}
-      (wellFounded_lt (α := A)).min {a : A | s.1 ++ [a] ∈ openWinPos U rMin}
-        (csInf_mem (s := {γ : Ordinal.{u} | ∃ a : A, s.1 ++ [a] ∈ openWinPos U γ})
+  exact if hs : s.val ∈ openWinPosInf U ∧ s.val ∉ openWinPos U 0 then
+      let hex := (openWinRank_step_lt hs.1 hs.2).1 s.property
+      let rMin : Ordinal.{u} := sInf {γ : Ordinal.{u} | ∃ a : A, s.val ++ [a] ∈ openWinPos U γ}
+      (wellFounded_lt (α := A)).min {a : A | s.val ++ [a] ∈ openWinPos U rMin}
+        (csInf_mem (s := {γ : Ordinal.{u} | ∃ a : A, s.val ++ [a] ∈ openWinPos U γ})
           (let ⟨a, ⟨γ, ha⟩, _⟩ := hex; ⟨γ, a, ha⟩))
     else (wellFounded_lt (α := A)).min Set.univ Set.univ_nonempty
 
 private lemma wellOrderedStrategyOne_step {A : Type u} [LinearOrder A] [WellFoundedLT A]
-    [Nonempty A] {U : Set (ℕ → A)} {s : EvenHistory A} (hs : s.1 ∈ openWinPosInf U)
-    (h0 : s.1 ∉ openWinPos U 0) :
-    s.1 ++ [wellOrderedStrategyOne U s] ∈ openWinPosInf U ∧
-      openWinRank U (s.1 ++ [wellOrderedStrategyOne U s]) < openWinRank U s.1 := by
+    [Nonempty A] {U : Set (ℕ → A)} {s : EvenHistory A} (hs : s.val ∈ openWinPosInf U)
+    (h0 : s.val ∉ openWinPos U 0) :
+    s.val ++ [wellOrderedStrategyOne U s] ∈ openWinPosInf U ∧
+      openWinRank U (s.val ++ [wellOrderedStrategyOne U s]) < openWinRank U s.val := by
   classical
-  have hcond : s.1 ∈ openWinPosInf U ∧ s.1 ∉ openWinPos U 0 := ⟨hs, h0⟩
-  let hex := (openWinRank_step_lt hs h0).1 s.2
-  let S : Set Ordinal.{u} := {γ : Ordinal.{u} | ∃ a : A, s.1 ++ [a] ∈ openWinPos U γ}
-  have hrMin : ({a : A | s.1 ++ [a] ∈ openWinPos U (sInf S)}).Nonempty :=
+  have hcond : s.val ∈ openWinPosInf U ∧ s.val ∉ openWinPos U 0 := ⟨hs, h0⟩
+  let hex := (openWinRank_step_lt hs h0).1 s.property
+  let S : Set Ordinal.{u} := {γ : Ordinal.{u} | ∃ a : A, s.val ++ [a] ∈ openWinPos U γ}
+  have hrMin : ({a : A | s.val ++ [a] ∈ openWinPos U (sInf S)}).Nonempty :=
     csInf_mem (s := S) (let ⟨a, ⟨γ, ha⟩, _⟩ := hex; ⟨γ, a, ha⟩)
-  have hmove : s.1 ++ [wellOrderedStrategyOne U s] ∈ openWinPos U (sInf S) := by
+  have hmove : s.val ++ [wellOrderedStrategyOne U s] ∈ openWinPos U (sInf S) := by
     rw [wellOrderedStrategyOne, dite_eq_left hcond]; exact WellFounded.min_mem _ _ hrMin
   rcases hex with ⟨a₁, ha₁_inf, ha₁_lt⟩
-  have hsInf_le : sInf S ≤ openWinRank U (s.1 ++ [a₁]) :=
+  have hsInf_le : sInf S ≤ openWinRank U (s.val ++ [a₁]) :=
     csInf_le' ⟨a₁, openWinPos_openWinRank_mem ha₁_inf⟩
   exact ⟨⟨sInf S, hmove⟩, (openWinRank_le_of_mem hmove).trans_lt (hsInf_le.trans_lt ha₁_lt)⟩
 
@@ -291,10 +291,10 @@ theorem isWinningOne_wellOrderedStrategyOne {A : Type u} [LinearOrder A] [WellFo
 noncomputable def wellOrderedStrategyTwo {A : Type u} [LinearOrder A] [WellFoundedLT A]
     (U : Set (ℕ → A)) (s : OddHistory A) : A := by
   classical
-  exact if hs : s.1 ∉ openWinPosInf U then
-      (wellFounded_lt (α := A)).min {b : A | s.1 ++ [b] ∉ openWinPosInf U}
-        (exists_notMem_openWinPosInf_append_of_odd s.2 hs)
-    else s.1.head (by rintro hnil; rcases s.2 with ⟨k, hk⟩; simp [hnil] at hk)
+  exact if hs : s.val ∉ openWinPosInf U then
+      (wellFounded_lt (α := A)).min {b : A | s.val ++ [b] ∉ openWinPosInf U}
+        (exists_notMem_openWinPosInf_append_of_odd s.property hs)
+    else s.val.head (by rintro hnil; rcases s.property with ⟨k, hk⟩; simp [hnil] at hk)
 
 /-- **Choice-free Player II synthesis**: `wellOrderedStrategyTwo U` wins open `U` if `[] ∉ W_∞`. -/
 theorem isWinningTwo_wellOrderedStrategyTwo {A : Type u} [TopologicalSpace A]
@@ -349,13 +349,13 @@ end MoschovakisAndGaleStewart
 section ZFCUndetermined
 
 private lemma card_parityHistory_bool {P : ℕ → Prop} (r : ℕ)
-    (f : ℕ → {s : List Bool // P s.length}) (hf : ∀ k, (f k).1.length = 2 * k + r) :
+    (f : ℕ → {s : List Bool // P s.length}) (hf : ∀ k, (f k).val.length = 2 * k + r) :
     #{s : List Bool // P s.length} = ℵ₀ := by
   refine le_antisymm ((Cardinal.mk_subtype_le _).trans ((Cardinal.mk_list_le_max Bool).trans ?_)) ?_
   · rw [Cardinal.mk_bool]
     exact max_le le_rfl (by norm_cast; exact (Cardinal.natCast_lt_aleph0 (n := 2)).le)
   · simpa [Cardinal.mk_nat] using Cardinal.mk_le_of_injective (f := f) fun j₁ j₂ h ↦ by
-      have hl := congrArg (fun s : {s : List Bool // P s.length} ↦ s.1.length) h
+      have hl := congrArg (fun s : {s : List Bool // P s.length} ↦ s.val.length) h
       rw [hf j₁, hf j₂] at hl; omega
 
 private lemma card_evenHistory_bool : #(EvenHistory Bool) = ℵ₀ :=
@@ -371,15 +371,17 @@ private lemma card_cantor_bool : #(ℕ → Bool) = 𝔠 := by simp [Cardinal.two
 private lemma card_Iio_continuum_lt (ξ : Cardinal.continuum.{0}.ord.ToType) :
     #{η : Cardinal.continuum.{0}.ord.ToType // η < ξ} < 𝔠 := by
   let e1 : {η : Cardinal.continuum.{0}.ord.ToType // η < ξ} ≃
-      Iio (Ordinal.ToType.mk.symm ξ).1 :=
-    { toFun := fun η ↦ ⟨(Ordinal.ToType.mk.symm η.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr η.2⟩
+      Iio (Ordinal.ToType.mk.symm ξ).val :=
+    { toFun := fun η ↦ ⟨(Ordinal.ToType.mk.symm η.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr
+        η.property⟩
       invFun := fun γ ↦
-        ⟨Ordinal.ToType.mk ⟨γ.1, mem_Iio.mpr (γ.2.trans (Ordinal.ToType.mk.symm ξ).2)⟩, by
-          rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]; exact γ.2⟩
+        ⟨Ordinal.ToType.mk ⟨γ.val, mem_Iio.mpr (γ.property.trans
+            (Ordinal.ToType.mk.symm ξ).property)⟩, by
+          rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]; exact γ.property⟩
       left_inv := fun η ↦ by ext; simp
       right_inv := fun γ ↦ by ext; simp }
   rw [Cardinal.mk_congr (e1.trans Ordinal.ToType.mk.toEquiv), Cardinal.mk_toType, ← Cardinal.lt_ord]
-  exact (Ordinal.ToType.mk.symm ξ).2
+  exact (Ordinal.ToType.mk.symm ξ).property
 
 private lemma exists_play_outside_small {S : Set (ℕ → Bool)} (hS : #S = 𝔠)
     {U : Set (ℕ → Bool)} (hU : #U < 𝔠) : ∃ x ∈ S, x ∉ U := by
@@ -412,8 +414,8 @@ theorem exists_not_isDetermined_bool : ∃ X : Set (ℕ → Bool), ¬ IsDetermin
     rw [hT]; simp [card_oddHistory_bool, Cardinal.two_power_aleph0])
   have hstep_ex (ξ : T) (prev : ∀ η : T, η < ξ → (ℕ → Bool) × (ℕ → Bool)) :
       let prevSet : Set (ℕ → Bool) :=
-        range (fun η : {η : T // η < ξ} ↦ (prev η.1 η.2).1) ∪
-          range (fun η : {η : T // η < ξ} ↦ (prev η.1 η.2).2)
+        range (fun η : {η : T // η < ξ} ↦ (prev η.val η.property).1) ∪
+          range (fun η : {η : T // η < ξ} ↦ (prev η.val η.property).2)
       ∃ p : (ℕ → Bool) × (ℕ → Bool), FollowsOne (e1.symm ξ) p.1 ∧ p.1 ∉ prevSet ∧
         FollowsTwo (e2.symm ξ) p.2 ∧ p.2 ∉ insert p.1 prevSet := by
     intro prevSet
@@ -436,8 +438,8 @@ theorem exists_not_isDetermined_bool : ∃ X : Set (ℕ → Bool), ¬ IsDetermin
   let pairs : T → (ℕ → Bool) × (ℕ → Bool) := WellFoundedLT.fix step
   have hpairs_spec (ξ : T) :
       let prevSet : Set (ℕ → Bool) :=
-        range (fun η : {η : T // η < ξ} ↦ (pairs η.1).1) ∪
-          range (fun η : {η : T // η < ξ} ↦ (pairs η.1).2)
+        range (fun η : {η : T // η < ξ} ↦ (pairs η.val).1) ∪
+          range (fun η : {η : T // η < ξ} ↦ (pairs η.val).2)
       FollowsOne (e1.symm ξ) (pairs ξ).1 ∧ (pairs ξ).1 ∉ prevSet ∧
       FollowsTwo (e2.symm ξ) (pairs ξ).2 ∧ (pairs ξ).2 ∉ insert (pairs ξ).1 prevSet := by
     dsimp only; rw [show pairs ξ = step ξ (fun η _ ↦ pairs η) from WellFoundedLT.fix_eq step ξ]
@@ -496,7 +498,7 @@ theorem exists_closed_isWinningTwo_nat :
       ∃ τ : PlayerTwoStrategy ℕ, IsWinningTwo F τ := by
   let F : Set (ℕ → ℕ) := {x : ℕ → ℕ | x 1 = x 0}
   refine ⟨F, isClosed_eq (continuous_apply 1) (continuous_apply 0), ⟨fun _ ↦ 0, rfl⟩, ?_,
-    fun s ↦ (s.1.head (by rintro h; rcases s.2 with ⟨k, hk⟩; simp [h] at hk)) + 1,
+    fun s ↦ (s.val.head (by rintro h; rcases s.property with ⟨k, hk⟩; simp [h] at hk)) + 1,
     fun x hx hxF ↦ ?_⟩
   · intro huniv; have hmem : (fun n : ℕ ↦ n) ∈ F := huniv ▸ mem_univ _; simp [F] at hmem
   · have hx1 : x 1 = (seqPrefix x 1).head (by simp) + 1 := hx 0

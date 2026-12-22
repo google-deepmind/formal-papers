@@ -77,7 +77,7 @@ section WhitneyAutomorphism
 
 private def componentEdgeToEdge {V : Type*} (G : SimpleGraph V) (c : G.ConnectedComponent)
     (e : c.toSimpleGraph.edgeSet) : G.edgeSet :=
-  ⟨e.1.map Subtype.val, by rcases e with ⟨⟨⟨u, hu⟩, ⟨v, hv⟩⟩, huv⟩; exact huv⟩
+  ⟨e.val.map Subtype.val, by rcases e with ⟨⟨⟨u, hu⟩, ⟨v, hv⟩⟩, huv⟩; exact huv⟩
 
 private lemma componentEdgeToEdge_injective {V : Type*} (G : SimpleGraph V)
     (c : G.ConnectedComponent) : Function.Injective (componentEdgeToEdge G c) := fun _ _ hEq ↦
@@ -93,7 +93,7 @@ private lemma componentEdgeToEdge_adj_iff {V : Type*} (G : SimpleGraph V)
   · obtain ⟨u₁, hu₁, rfl⟩ := Sym2.mem_map.mp hv₁
     obtain ⟨u₂, hu₂, hu_eq⟩ := Sym2.mem_map.mp hv₂
     exact ⟨u₁, hu₁, (Subtype.ext hu_eq.symm) ▸ hu₂⟩
-  · exact ⟨u.1, Sym2.mem_map.mpr ⟨u, hu₁, rfl⟩, Sym2.mem_map.mpr ⟨u, hu₂, rfl⟩⟩
+  · exact ⟨u.val, Sym2.mem_map.mpr ⟨u, hu₁, rfl⟩, Sym2.mem_map.mpr ⟨u, hu₂, rfl⟩⟩
 
 private def compOf {V : Type*} (G : SimpleGraph V) (e : G.edgeSet) : G.ConnectedComponent :=
   (G.edgeSetEquivSigmaConnectedComponent e).1
@@ -107,17 +107,17 @@ private lemma compOf_componentEdgeToEdge {V : Type*} (G : SimpleGraph V)
   exact congrArg Sigma.fst h2
 
 private lemma mem_supp_of_compOf_eq {V : Type*} {G : SimpleGraph V} {e : G.edgeSet}
-    {c : G.ConnectedComponent} (hc : compOf G e = c) {v : V} (hv : v ∈ e.1) : v ∈ c.supp := by
+    {c : G.ConnectedComponent} (hc : compOf G e = c) {v : V} (hv : v ∈ e.val) : v ∈ c.supp := by
   have hsymm := G.edgeSetEquivSigmaConnectedComponent.symm_apply_apply e
   rcases hEq : G.edgeSetEquivSigmaConnectedComponent e with ⟨c', e'⟩
   have he_eq : e = componentEdgeToEdge G c' e' :=
     hsymm.symm.trans (congrArg G.edgeSetEquivSigmaConnectedComponent.symm hEq)
   have hc' : c' = c := by simpa [compOf, hEq] using hc
-  obtain ⟨w, _, hw⟩ := Sym2.mem_map.mp (he_eq ▸ hv : v ∈ (componentEdgeToEdge G c' e').1)
-  exact hc' ▸ hw ▸ w.2
+  obtain ⟨w, _, hw⟩ := Sym2.mem_map.mp (he_eq ▸ hv : v ∈ (componentEdgeToEdge G c' e').val)
+  exact hc' ▸ hw ▸ w.property
 
 private lemma compOf_eq_of_mem_supp {V : Type*} {G : SimpleGraph V} {e : G.edgeSet}
-    {c : G.ConnectedComponent} {v : V} (hv_e : v ∈ e.1) (hv_c : v ∈ c.supp) :
+    {c : G.ConnectedComponent} {v : V} (hv_e : v ∈ e.val) (hv_c : v ∈ c.supp) :
     compOf G e = c :=
   ConnectedComponent.eq_of_common_vertex (mem_supp_of_compOf_eq rfl hv_e) hv_c
 
@@ -127,18 +127,18 @@ private noncomputable def toVertSub {V : Type*} {G : SimpleGraph V}
   exact if hv : v ∈ c.supp then ⟨v, hv⟩ else ⟨c.nonempty_supp.some, c.nonempty_supp.some_mem⟩
 
 private lemma toVertSub_val_of_mem {V : Type*} {G : SimpleGraph V} (c : G.ConnectedComponent)
-    {v : V} (hv : v ∈ c.supp) : (toVertSub c v).1 = v := by
+    {v : V} (hv : v ∈ c.supp) : (toVertSub c v).val = v := by
   simp [toVertSub, hv]
 
 private noncomputable def edgeToComponentEdge {V : Type*} {G : SimpleGraph V}
     (c : G.ConnectedComponent) (e : G.edgeSet) (he : compOf G e = c) :
     c.toSimpleGraph.edgeSet :=
-  ⟨e.1.map (toVertSub c), by
+  ⟨e.val.map (toVertSub c), by
     rcases e with ⟨e, huv⟩
     induction e using Sym2.ind with | _ u v =>
     have hu := mem_supp_of_compOf_eq he (Sym2.mem_mk_left u v)
     have hv := mem_supp_of_compOf_eq he (Sym2.mem_mk_right u v)
-    change G.Adj (toVertSub c u).1 (toVertSub c v).1
+    change G.Adj (toVertSub c u).val (toVertSub c v).val
     rw [toVertSub_val_of_mem c hu, toVertSub_val_of_mem c hv]
     exact (mem_edgeSet _).mp huv⟩
 
@@ -161,7 +161,7 @@ private lemma edgeToComponentEdge_componentEdgeToEdge {V : Type*} {G : SimpleGra
 
 private lemma lineGraph_reachable_of_walk {V : Type*} {G : SimpleGraph V} {f : G.edgeSet}
     {x y : V} :
-    ∀ {e : G.edgeSet}, x ∈ e.1 → y ∈ f.1 → G.Walk x y → G.lineGraph.Reachable e f
+    ∀ {e : G.edgeSet}, x ∈ e.val → y ∈ f.val → G.Walk x y → G.lineGraph.Reachable e f
   | e, hx, hy, .nil => by
     by_cases h : e = f
     · exact h ▸ Reachable.refl e
@@ -206,8 +206,8 @@ private lemma reachable_lineGraph_iff_compOf_eq {V : Type*} {G : SimpleGraph V}
 private def componentIsoOfEq {V : Type*} {G : SimpleGraph V}
     {c₁ c₂ : G.ConnectedComponent} (h : c₁ = c₂) :
     c₁.toSimpleGraph ≃g c₂.toSimpleGraph where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -216,16 +216,16 @@ private noncomputable def glueComponentIsos {V : Type*} {G : SimpleGraph V}
     (π : G.ConnectedComponent ≃ G.ConnectedComponent)
     (η : ∀ c : G.ConnectedComponent, c.toSimpleGraph ≃g (π c).toSimpleGraph) : G ≃g G := by
   have hη_congr : ∀ {c₁ c₂ : G.ConnectedComponent} (h : c₁ = c₂) (x : c₁.supp),
-      (η c₁ x).1 = (η c₂ ⟨x.1, h ▸ x.2⟩).1 := fun h x ↦ by subst h; rfl
-  let φFun : V → V := fun v ↦ (η (G.connectedComponentMk v) ⟨v, rfl⟩).1
+      (η c₁ x).val = (η c₂ ⟨x.val, h ▸ x.property⟩).val := fun h x ↦ by subst h; rfl
+  let φFun : V → V := fun v ↦ (η (G.connectedComponentMk v) ⟨v, rfl⟩).val
   have hφ_inj : Function.Injective φFun := fun u v hEq ↦ by
     have hv_supp : φFun u ∈ (π (G.connectedComponentMk v)).supp := by
       rw [hEq]
-      exact (η (G.connectedComponentMk v) ⟨v, rfl⟩).2
+      exact (η (G.connectedComponentMk v) ⟨v, rfl⟩).property
     have hcu := π.injective (ConnectedComponent.eq_of_common_vertex
-      (η (G.connectedComponentMk u) ⟨u, rfl⟩).2 hv_supp)
-    have h1 : (η (G.connectedComponentMk u) ⟨u, rfl⟩).1 =
-        (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).1 :=
+      (η (G.connectedComponentMk u) ⟨u, rfl⟩).property hv_supp)
+    have h1 : (η (G.connectedComponentMk u) ⟨u, rfl⟩).val =
+        (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).val :=
       hEq.trans (hη_congr hcu.symm ⟨v, rfl⟩)
     exact congrArg Subtype.val ((η (G.connectedComponentMk u)).injective (Subtype.ext h1))
   have hφ_surj : Function.Surjective φFun := fun w ↦ by
@@ -233,9 +233,9 @@ private noncomputable def glueComponentIsos {V : Type*} {G : SimpleGraph V}
     have hw_mem : w ∈ (π c).supp :=
       (π.apply_symm_apply _) ▸ ConnectedComponent.connectedComponentMk_mem
     let u := (η c).symm ⟨w, hw_mem⟩
-    refine ⟨u.1, ?_⟩
-    change (η (G.connectedComponentMk u.1) ⟨u.1, rfl⟩).1 = w
-    rw [hη_congr u.2]
+    refine ⟨u.val, ?_⟩
+    change (η (G.connectedComponentMk u.val) ⟨u.val, rfl⟩).val = w
+    rw [hη_congr u.property]
     exact congrArg Subtype.val ((η c).apply_symm_apply ⟨w, hw_mem⟩)
   exact
     { toEquiv := Equiv.ofBijective φFun ⟨hφ_inj, hφ_surj⟩
@@ -244,24 +244,24 @@ private noncomputable def glueComponentIsos {V : Type*} {G : SimpleGraph V}
         refine ⟨fun hadj ↦ ?_, fun hadj ↦ ?_⟩
         · have hv_supp : φFun v ∈ (π (G.connectedComponentMk u)).supp :=
             ((π (G.connectedComponentMk u)).mem_supp_congr_adj hadj).mp
-              (η (G.connectedComponentMk u) ⟨u, rfl⟩).2
+              (η (G.connectedComponentMk u) ⟨u, rfl⟩).property
           have hcu := π.injective (ConnectedComponent.eq_of_common_vertex
-            hv_supp (η (G.connectedComponentMk v) ⟨v, rfl⟩).2)
-          have hadj' : G.Adj (η (G.connectedComponentMk u) ⟨u, rfl⟩).1
-              (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).1 := by
+            hv_supp (η (G.connectedComponentMk v) ⟨v, rfl⟩).property)
+          have hadj' : G.Adj (η (G.connectedComponentMk u) ⟨u, rfl⟩).val
+              (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).val := by
             rw [← hη_congr hcu.symm ⟨v, rfl⟩]
             exact hadj
           exact (η (G.connectedComponentMk u)).map_rel_iff.mp hadj'
         · have hcu := ConnectedComponent.connectedComponentMk_eq_of_adj hadj
           have hadj_im := (η (G.connectedComponentMk u)).map_rel_iff.mpr
             (show (G.connectedComponentMk u).toSimpleGraph.Adj ⟨u, rfl⟩ ⟨v, hcu ▸ rfl⟩ from hadj)
-          change G.Adj (φFun u) (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).1 at hadj_im
+          change G.Adj (φFun u) (η (G.connectedComponentMk u) ⟨v, hcu ▸ rfl⟩).val at hadj_im
           rwa [← hη_congr hcu.symm ⟨v, rfl⟩] at hadj_im }
 
 private lemma glueComponentIsos_apply {V : Type*} {G : SimpleGraph V}
     (π : G.ConnectedComponent ≃ G.ConnectedComponent)
     (η : ∀ c : G.ConnectedComponent, c.toSimpleGraph ≃g (π c).toSimpleGraph) (v : V) :
-    glueComponentIsos π η v = (η (G.connectedComponentMk v) ⟨v, rfl⟩).1 := rfl
+    glueComponentIsos π η v = (η (G.connectedComponentMk v) ⟨v, rfl⟩).val := rfl
 
 /-- **Surjectivity of the Line-Graph Homomorphism**: for any finite graph `G` with no connected
 component isomorphic to `K_4`, `diamondGraph`, or `panGraph 3` and not containing both a `K_3`
@@ -284,89 +284,93 @@ theorem surjective_lineGraphHom_of_no_exceptions {V : Type*} [Finite V] {G : Sim
     rw [← reachable_lineGraph_iff_compOf_eq, θ'.reachable_iff, reachable_lineGraph_iff_compOf_eq]
     exact hEq
   let πFun : NEComp → NEComp := fun c ↦
-    let e' := θ (componentEdgeToEdge G c.1 c.2.some)
+    let e' := θ (componentEdgeToEdge G c.val c.property.some)
     ⟨compOf G e', ⟨edgeToComponentEdge (compOf G e') e' rfl⟩⟩
   let πInv : NEComp → NEComp := fun d ↦
-    let e' := θ.symm (componentEdgeToEdge G d.1 d.2.some)
+    let e' := θ.symm (componentEdgeToEdge G d.val d.property.some)
     ⟨compOf G e', ⟨edgeToComponentEdge (compOf G e') e' rfl⟩⟩
-  have hπ_prop : ∀ (c : NEComp) (e : c.1.toSimpleGraph.edgeSet),
-      compOf G (θ (componentEdgeToEdge G c.1 e)) = (πFun c).1 := fun c e ↦
+  have hπ_prop : ∀ (c : NEComp) (e : c.val.toSimpleGraph.edgeSet),
+      compOf G (θ (componentEdgeToEdge G c.val e)) = (πFun c).val := fun c e ↦
     compOf_map_eq θ _ _
-      ((compOf_componentEdgeToEdge G c.1 e).trans (compOf_componentEdgeToEdge G c.1 c.2.some).symm)
-  have hπInv_prop : ∀ (d : NEComp) (e : d.1.toSimpleGraph.edgeSet),
-      compOf G (θ.symm (componentEdgeToEdge G d.1 e)) = (πInv d).1 := fun d e ↦
+      ((compOf_componentEdgeToEdge G c.val e).trans
+          (compOf_componentEdgeToEdge G c.val c.property.some).symm)
+  have hπInv_prop : ∀ (d : NEComp) (e : d.val.toSimpleGraph.edgeSet),
+      compOf G (θ.symm (componentEdgeToEdge G d.val e)) = (πInv d).val := fun d e ↦
     compOf_map_eq θ.symm _ _
-      ((compOf_componentEdgeToEdge G d.1 e).trans (compOf_componentEdgeToEdge G d.1 d.2.some).symm)
+      ((compOf_componentEdgeToEdge G d.val e).trans
+          (compOf_componentEdgeToEdge G d.val d.property.some).symm)
   let π : NEComp ≃ NEComp :=
     { toFun := πFun, invFun := πInv
       left_inv := fun c ↦ Subtype.ext (by
-        let e₁ := θ (componentEdgeToEdge G c.1 c.2.some)
-        have hcomp := hπInv_prop (πFun c) (edgeToComponentEdge (πFun c).1 e₁ (hπ_prop c c.2.some))
+        let e₁ := θ (componentEdgeToEdge G c.val c.property.some)
+        have hcomp := hπInv_prop (πFun c)
+          (edgeToComponentEdge (πFun c).val e₁ (hπ_prop c c.property.some))
         rw [componentEdgeToEdge_edgeToComponentEdge, θ.symm_apply_apply,
           compOf_componentEdgeToEdge] at hcomp
         exact hcomp.symm)
       right_inv := fun d ↦ Subtype.ext (by
-        let e₁ := θ.symm (componentEdgeToEdge G d.1 d.2.some)
-        have hcomp := hπ_prop (πInv d) (edgeToComponentEdge (πInv d).1 e₁ (hπInv_prop d d.2.some))
+        let e₁ := θ.symm (componentEdgeToEdge G d.val d.property.some)
+        have hcomp := hπ_prop (πInv d)
+          (edgeToComponentEdge (πInv d).val e₁ (hπInv_prop d d.property.some))
         rw [componentEdgeToEdge_edgeToComponentEdge, θ.apply_symm_apply,
           compOf_componentEdgeToEdge] at hcomp
         exact hcomp.symm) }
   -- Step 2: Restrict `θ` to line-graph isomorphisms `θ_comp c : L(c) ≃g L(π c)`.
-  let θ_comp : ∀ c : NEComp, c.1.toSimpleGraph.lineGraph ≃g (π c).1.toSimpleGraph.lineGraph :=
+  let θ_comp : ∀ c : NEComp, c.val.toSimpleGraph.lineGraph ≃g (π c).val.toSimpleGraph.lineGraph :=
     fun c ↦
-      { toFun := fun e ↦ edgeToComponentEdge (π c).1 (θ (componentEdgeToEdge G c.1 e))
+      { toFun := fun e ↦ edgeToComponentEdge (π c).val (θ (componentEdgeToEdge G c.val e))
           (hπ_prop c e)
-        invFun := fun f ↦ edgeToComponentEdge c.1 (θ.symm (componentEdgeToEdge G (π c).1 f))
+        invFun := fun f ↦ edgeToComponentEdge c.val (θ.symm (componentEdgeToEdge G (π c).val f))
           ((hπInv_prop (π c) f).trans (congrArg Subtype.val (π.left_inv c)))
         left_inv := fun e ↦ by
           dsimp
-          apply componentEdgeToEdge_injective G c.1
+          apply componentEdgeToEdge_injective G c.val
           rw [componentEdgeToEdge_edgeToComponentEdge]
-          have h1 := componentEdgeToEdge_edgeToComponentEdge (π c).1
-            (θ (componentEdgeToEdge G c.1 e)) (hπ_prop c e)
+          have h1 := componentEdgeToEdge_edgeToComponentEdge (π c).val
+            (θ (componentEdgeToEdge G c.val e)) (hπ_prop c e)
           rw [h1, θ.symm_apply_apply]
         right_inv := fun f ↦ by
           dsimp
-          apply componentEdgeToEdge_injective G (π c).1
+          apply componentEdgeToEdge_injective G (π c).val
           rw [componentEdgeToEdge_edgeToComponentEdge]
-          have h1 := componentEdgeToEdge_edgeToComponentEdge c.1
-            (θ.symm (componentEdgeToEdge G (π c).1 f))
+          have h1 := componentEdgeToEdge_edgeToComponentEdge c.val
+            (θ.symm (componentEdgeToEdge G (π c).val f))
             ((hπInv_prop (π c) f).trans (congrArg Subtype.val (π.left_inv c)))
           rw [h1, θ.apply_symm_apply]
         map_rel_iff' := fun {e₁ e₂} ↦ by
           dsimp
-          rw [← componentEdgeToEdge_adj_iff G (π c).1, componentEdgeToEdge_edgeToComponentEdge,
+          rw [← componentEdgeToEdge_adj_iff G (π c).val, componentEdgeToEdge_edgeToComponentEdge,
             componentEdgeToEdge_edgeToComponentEdge, θ.map_rel_iff, componentEdgeToEdge_adj_iff] }
   -- Step 3: Lift each `θ_comp c` via connected Whitney lifting and extend to edgeless components.
-  have hlift : ∀ c : NEComp, ∃ η : c.1.toSimpleGraph ≃g (π c).1.toSimpleGraph,
+  have hlift : ∀ c : NEComp, ∃ η : c.val.toSimpleGraph ≃g (π c).val.toSimpleGraph,
       η.lineGraph = θ_comp c := fun c ↦ by
     refine exists_iso_of_lineGraph_iso_of_connected
-      c.1.connected_toSimpleGraph (π c).1.connected_toSimpleGraph
-      (hK4 c.1) (hK4 (π c).1) (hDiam c.1) (hDiam (π c).1) (hPan c.1) (hPan (π c).1) ?_
+      c.val.connected_toSimpleGraph (π c).val.connected_toSimpleGraph
+      (hK4 c.val) (hK4 (π c).val) (hDiam c.val) (hDiam (π c).val) (hPan c.val) (hPan (π c).val) ?_
       (θ_comp c)
     rcases hK3Star with hnoK3 | hnoStar
-    · exact Or.inl ⟨hnoK3 c.1, hnoK3 (π c).1⟩
-    · exact Or.inr ⟨hnoStar c.1, hnoStar (π c).1⟩
-  let ηNE : ∀ c : NEComp, c.1.toSimpleGraph ≃g (π c).1.toSimpleGraph :=
+    · exact Or.inl ⟨hnoK3 c.val, hnoK3 (π c).val⟩
+    · exact Or.inr ⟨hnoStar c.val, hnoStar (π c).val⟩
+  let ηNE : ∀ c : NEComp, c.val.toSimpleGraph ≃g (π c).val.toSimpleGraph :=
     fun c ↦ Classical.choose (hlift c)
   have hηNE_eq : ∀ c : NEComp, (ηNE c).lineGraph = θ_comp c :=
     fun c ↦ Classical.choose_spec (hlift c)
   let πAllFun : G.ConnectedComponent → G.ConnectedComponent := fun c ↦
-    if hc : Nonempty c.toSimpleGraph.edgeSet then (π ⟨c, hc⟩).1 else c
+    if hc : Nonempty c.toSimpleGraph.edgeSet then (π ⟨c, hc⟩).val else c
   let πAllInv : G.ConnectedComponent → G.ConnectedComponent := fun d ↦
-    if hd : Nonempty d.toSimpleGraph.edgeSet then (π.symm ⟨d, hd⟩).1 else d
+    if hd : Nonempty d.toSimpleGraph.edgeSet then (π.symm ⟨d, hd⟩).val else d
   let πAll : G.ConnectedComponent ≃ G.ConnectedComponent :=
     { toFun := πAllFun, invFun := πAllInv
       left_inv := fun c ↦ by
         dsimp [πAllFun, πAllInv]
         by_cases hc : Nonempty c.toSimpleGraph.edgeSet
-        · rw [dite_eq_left hc, dite_eq_left (π ⟨c, hc⟩).2]
+        · rw [dite_eq_left hc, dite_eq_left (π ⟨c, hc⟩).property]
           exact congrArg Subtype.val (π.left_inv ⟨c, hc⟩)
         · rw [dite_eq_right hc, dite_eq_right hc]
       right_inv := fun d ↦ by
         dsimp [πAllFun, πAllInv]
         by_cases hd : Nonempty d.toSimpleGraph.edgeSet
-        · rw [dite_eq_left hd, dite_eq_left (π.symm ⟨d, hd⟩).2]
+        · rw [dite_eq_left hd, dite_eq_left (π.symm ⟨d, hd⟩).property]
           exact congrArg Subtype.val (π.right_inv ⟨d, hd⟩)
         · rw [dite_eq_right hd, dite_eq_right hd] }
   let ηAll : ∀ c : G.ConnectedComponent, c.toSimpleGraph ≃g (πAll c).toSimpleGraph := fun c ↦
@@ -375,7 +379,7 @@ theorem surjective_lineGraphHom_of_no_exceptions {V : Type*} [Finite V] {G : Sim
     else
       componentIsoOfEq (by dsimp [πAll, πAllFun]; rw [dite_eq_right hc])
   have hηAll_congr : ∀ {c₁ c₂ : G.ConnectedComponent} (h : c₁ = c₂) (x : c₁.supp),
-      (ηAll c₁ x).1 = (ηAll c₂ ⟨x.1, h ▸ x.2⟩).1 := fun h x ↦ by subst h; rfl
+      (ηAll c₁ x).val = (ηAll c₂ ⟨x.val, h ▸ x.property⟩).val := fun h x ↦ by subst h; rfl
   -- Step 4: Glue the component isomorphisms into `φ : G ≃g G` and check `φ.lineGraph = θ`.
   let φ : G ≃g G := glueComponentIsos πAll ηAll
   refine ⟨φ, RelIso.ext fun ⟨e, huv⟩ ↦ Subtype.ext ?_⟩
@@ -384,25 +388,25 @@ theorem surjective_lineGraphHom_of_no_exceptions {V : Type*} [Finite V] {G : Sim
   have hv_mem : v ∈ c.supp := (c.mem_supp_congr_adj ((mem_edgeSet _).mp huv)).mp rfl
   let ec : c.toSimpleGraph.edgeSet := ⟨s(⟨u, rfl⟩, ⟨v, hv_mem⟩), (mem_edgeSet _).mp huv⟩
   have hcNE : Nonempty c.toSimpleGraph.edgeSet := ⟨ec⟩
-  have hη_u : (ηNE ⟨c, hcNE⟩ ⟨u, rfl⟩).1 = φ u := by
+  have hη_u : (ηNE ⟨c, hcNE⟩ ⟨u, rfl⟩).val = φ u := by
     rw [glueComponentIsos_apply]
     dsimp [ηAll]; rw [dite_eq_left hcNE]; rfl
-  have hη_v : (ηNE ⟨c, hcNE⟩ ⟨v, hv_mem⟩).1 = φ v := by
-    have h1 : (ηAll (G.connectedComponentMk v) ⟨v, rfl⟩).1 = (ηAll c ⟨v, hv_mem⟩).1 :=
+  have hη_v : (ηNE ⟨c, hcNE⟩ ⟨v, hv_mem⟩).val = φ v := by
+    have h1 : (ηAll (G.connectedComponentMk v) ⟨v, rfl⟩).val = (ηAll c ⟨v, hv_mem⟩).val :=
       hηAll_congr (ConnectedComponent.connectedComponentMk_eq_of_adj ((mem_edgeSet _).mp huv)).symm
         ⟨v, rfl⟩
     rw [glueComponentIsos_apply, h1]
     dsimp [ηAll]; rw [dite_eq_left hcNE]; rfl
-  have hline : ((Iso.lineGraphHom G φ) ⟨s(u, v), huv⟩).1 =
-      ((ηNE ⟨c, hcNE⟩).lineGraph ec).1.map Subtype.val := by
+  have hline : ((Iso.lineGraphHom G φ) ⟨s(u, v), huv⟩).val =
+      ((ηNE ⟨c, hcNE⟩).lineGraph ec).val.map Subtype.val := by
     rw [Iso.lineGraphHom_apply_val]
     change (s(u, v)).map φ = ((s(⟨u, rfl⟩, ⟨v, hv_mem⟩)).map (ηNE ⟨c, hcNE⟩)).map Subtype.val
     simp [Sym2.map_mk, hη_u, hη_v]
   rw [hline, hηNE_eq ⟨c, hcNE⟩]
   have hce : componentEdgeToEdge G c ec = ⟨s(u, v), huv⟩ :=
     Subtype.ext (by simp [componentEdgeToEdge, ec, Sym2.map_mk])
-  change (componentEdgeToEdge G (π ⟨c, hcNE⟩).1 (θ_comp ⟨c, hcNE⟩ ec)).1 =
-    (θ ⟨s(u, v), huv⟩).1
+  change (componentEdgeToEdge G (π ⟨c, hcNE⟩).val (θ_comp ⟨c, hcNE⟩ ec)).val =
+    (θ ⟨s(u, v), huv⟩).val
   dsimp [θ_comp]; rw [componentEdgeToEdge_edgeToComponentEdge, hce]
 
 /-- **Full Whitney Automorphism Theorem**: for any finite graph `G` with at most one isolated vertex
@@ -583,8 +587,8 @@ theorem not_injective_lineGraphHom_bot_fin_two :
 private def lineGraphIsoOfInvolutive {V : Type*} {G : SimpleGraph V}
     (f : G.edgeSet → G.edgeSet) (hf : Function.Involutive f)
     (hadj : ∀ e₁ e₂ : G.edgeSet,
-      (f e₁ ≠ f e₂ ∧ ∃ v, v ∈ (f e₁).1 ∧ v ∈ (f e₂).1) ↔
-        (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.1 ∧ v ∈ e₂.1)) :
+      (f e₁ ≠ f e₂ ∧ ∃ v, v ∈ (f e₁).val ∧ v ∈ (f e₂).val) ↔
+        (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.val ∧ v ∈ e₂.val)) :
     G.lineGraph ≃g G.lineGraph where
   toEquiv := hf.toPerm f
   map_rel_iff' {e₁ e₂} := by
@@ -593,16 +597,16 @@ private def lineGraphIsoOfInvolutive {V : Type*} {G : SimpleGraph V}
 
 private lemma mem_edge_of_lineGraphHom_eq {V : Type*} {G : SimpleGraph V}
     {φ : G ≃g G} {θ : G.lineGraph ≃g G.lineGraph}
-    (hφ : Iso.lineGraphHom G φ = θ) {e : G.edgeSet} {v : V} (hv : v ∈ e.1)
-    {s : Sym2 V} (hθ : (θ e).1 = s) : φ v ∈ s := by
-  have hEq := congrArg (fun g ↦ (g e).1) hφ
+    (hφ : Iso.lineGraphHom G φ = θ) {e : G.edgeSet} {v : V} (hv : v ∈ e.val)
+    {s : Sym2 V} (hθ : (θ e).val = s) : φ v ∈ s := by
+  have hEq := congrArg (fun g ↦ (g e).val) hφ
   rw [Iso.lineGraphHom_apply_val, hθ] at hEq
   exact hEq ▸ Sym2.mem_map.mpr ⟨v, hv, rfl⟩
 
 private def swapK4Edge (e : (⊤ : SimpleGraph (Fin 4)).edgeSet) :
     (⊤ : SimpleGraph (Fin 4)).edgeSet :=
-  if e.1 = s(0, 1) then ⟨s(2, 3), by decide⟩
-  else if e.1 = s(2, 3) then ⟨s(0, 1), by decide⟩
+  if e.val = s(0, 1) then ⟨s(2, 3), by decide⟩
+  else if e.val = s(2, 3) then ⟨s(0, 1), by decide⟩
   else e
 
 private lemma k4_edge_cases (e : (⊤ : SimpleGraph (Fin 4)).edgeSet) :
@@ -617,8 +621,8 @@ private lemma swapK4Edge_involutive : Function.Involutive swapK4Edge := fun e �
   rcases k4_edge_cases e with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 private lemma swapK4Edge_adj (e₁ e₂ : (⊤ : SimpleGraph (Fin 4)).edgeSet) :
-    (swapK4Edge e₁ ≠ swapK4Edge e₂ ∧ ∃ v, v ∈ (swapK4Edge e₁).1 ∧ v ∈ (swapK4Edge e₂).1) ↔
-      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.1 ∧ v ∈ e₂.1) := by
+    (swapK4Edge e₁ ≠ swapK4Edge e₂ ∧ ∃ v, v ∈ (swapK4Edge e₁).val ∧ v ∈ (swapK4Edge e₂).val) ↔
+      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.val ∧ v ∈ e₂.val) := by
   rcases k4_edge_cases e₁ with rfl | rfl | rfl | rfl | rfl | rfl <;>
     rcases k4_edge_cases e₂ with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
@@ -638,8 +642,8 @@ theorem not_surjective_lineGraphHom_top_fin_four :
     (φ 0) ⟨h1, h2, h3⟩
 
 private def swapDiamondEdge (e : diamondGraph.edgeSet) : diamondGraph.edgeSet :=
-  if e.1 = s(0, 2) then ⟨s(1, 3), by decide⟩
-  else if e.1 = s(1, 3) then ⟨s(0, 2), by decide⟩
+  if e.val = s(0, 2) then ⟨s(1, 3), by decide⟩
+  else if e.val = s(1, 3) then ⟨s(0, 2), by decide⟩
   else e
 
 private lemma diamond_edge_cases (e : diamondGraph.edgeSet) :
@@ -656,8 +660,8 @@ private lemma swapDiamondEdge_involutive : Function.Involutive swapDiamondEdge :
 
 private lemma swapDiamondEdge_adj (e₁ e₂ : diamondGraph.edgeSet) :
     (swapDiamondEdge e₁ ≠ swapDiamondEdge e₂ ∧
-        ∃ v, v ∈ (swapDiamondEdge e₁).1 ∧ v ∈ (swapDiamondEdge e₂).1) ↔
-      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.1 ∧ v ∈ e₂.1) := by
+        ∃ v, v ∈ (swapDiamondEdge e₁).val ∧ v ∈ (swapDiamondEdge e₂).val) ↔
+      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.val ∧ v ∈ e₂.val) := by
   rcases diamond_edge_cases e₁ with rfl | rfl | rfl | rfl | rfl <;>
     rcases diamond_edge_cases e₂ with rfl | rfl | rfl | rfl | rfl <;> decide
 
@@ -683,8 +687,8 @@ theorem not_surjective_lineGraphHom_diamondGraph :
   exact absurd (φ.map_rel_iff.mp hadj12) (by decide)
 
 private def swapPan3Edge (e : (panGraph 3).edgeSet) : (panGraph 3).edgeSet :=
-  if e.1 = s(none, some 0) then ⟨s(some 1, some 2), by decide⟩
-  else if e.1 = s(some 1, some 2) then ⟨s(none, some 0), by decide⟩
+  if e.val = s(none, some 0) then ⟨s(some 1, some 2), by decide⟩
+  else if e.val = s(some 1, some 2) then ⟨s(none, some 0), by decide⟩
   else e
 
 private lemma pan3_edge_cases (e : (panGraph 3).edgeSet) :
@@ -704,8 +708,8 @@ private lemma swapPan3Edge_involutive : Function.Involutive swapPan3Edge := fun 
 
 private lemma swapPan3Edge_adj (e₁ e₂ : (panGraph 3).edgeSet) :
     (swapPan3Edge e₁ ≠ swapPan3Edge e₂ ∧
-        ∃ v, v ∈ (swapPan3Edge e₁).1 ∧ v ∈ (swapPan3Edge e₂).1) ↔
-      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.1 ∧ v ∈ e₂.1) := by
+        ∃ v, v ∈ (swapPan3Edge e₁).val ∧ v ∈ (swapPan3Edge e₂).val) ↔
+      (e₁ ≠ e₂ ∧ ∃ v, v ∈ e₁.val ∧ v ∈ e₂.val) := by
   rcases pan3_edge_cases e₁ with rfl | rfl | rfl | rfl <;>
     rcases pan3_edge_cases e₂ with rfl | rfl | rfl | rfl <;> decide
 
@@ -754,7 +758,7 @@ theorem not_surjective_lineGraphHom_top_fin_three_sum_star_four :
     | _, _ => .inl 0
   let edgeToIdx : G.edgeSet → Fin 3 ⊕ Fin 3 := fun e ↦
     Sym2.lift ⟨pairToIdx, fun x y ↦ by
-      rcases x with a | a <;> rcases y with b | b <;> simp [pairToIdx, or_comm, and_comm]⟩ e.1
+      rcases x with a | a <;> rcases y with b | b <;> simp [pairToIdx, or_comm, and_comm]⟩ e.val
   let edgeEquiv : Fin 3 ⊕ Fin 3 ≃ G.edgeSet :=
     { toFun := idxToEdge, invFun := edgeToIdx
       left_inv := fun x ↦ by
@@ -776,18 +780,18 @@ theorem not_surjective_lineGraphHom_top_fin_three_sum_star_four :
           simp [edgeEquiv, idxToEdge, G] }
   let θ : G.lineGraph ≃g G.lineGraph := (lineIso.symm.trans Iso.sumComm).trans lineIso
   obtain ⟨φ, hφ⟩ := hsurj θ
-  have h1_im : (θ ⟨s(.inl 0, .inl 1), hl01⟩).1 = s(.inr 0, .inr 1) := by
+  have h1_im : (θ ⟨s(.inl 0, .inl 1), hl01⟩).val = s(.inr 0, .inr 1) := by
     dsimp [θ]; simp [lineIso, edgeEquiv, edgeToIdx, pairToIdx, idxToEdge]
-  have h2_im : (θ ⟨s(.inl 0, .inl 2), hl02⟩).1 = s(.inr 0, .inr 2) := by
+  have h2_im : (θ ⟨s(.inl 0, .inl 2), hl02⟩).val = s(.inr 0, .inr 2) := by
     dsimp [θ]; simp [lineIso, edgeEquiv, edgeToIdx, pairToIdx, idxToEdge]
-  have h3_im : (θ ⟨s(.inl 1, .inl 2), hl12⟩).1 = s(.inr 0, .inr 3) := by
+  have h3_im : (θ ⟨s(.inl 1, .inl 2), hl12⟩).val = s(.inr 0, .inr 3) := by
     dsimp [θ]; simp [lineIso, edgeEquiv, edgeToIdx, pairToIdx, idxToEdge]
   let x := φ.symm (.inr 0)
   have hx_mem : ∀ {u v : Fin 3} (huv : G.Adj (.inl u) (.inl v)) {w : Fin 4},
-      (θ ⟨s(.inl u, .inl v), huv⟩).1 = s(.inr 0, .inr w) →
+      (θ ⟨s(.inl u, .inl v), huv⟩).val = s(.inr 0, .inr w) →
       x ∈ (s(.inl u, .inl v) : Sym2 (Fin 3 ⊕ Fin 4)) := by
     intro u v huv w hw
-    have hEq := congrArg (fun g ↦ (g ⟨s(.inl u, .inl v), huv⟩).1) hφ
+    have hEq := congrArg (fun g ↦ (g ⟨s(.inl u, .inl v), huv⟩).val) hφ
     rw [Iso.lineGraphHom_apply_val, hw] at hEq
     have hmem : φ x ∈ (s(.inl u, .inl v) : Sym2 (Fin 3 ⊕ Fin 4)).map φ := by
       rw [hEq]; simp [x]

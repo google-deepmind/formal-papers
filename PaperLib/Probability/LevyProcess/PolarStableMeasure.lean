@@ -55,6 +55,11 @@ $\alpha$-stable Lévy processes ($\alpha \in (0, 2)$), building on
   `ProbabilityTheory.IsSymAlphaStableProcess.existsUnique_polar_spectral`.
 * `ProbabilityTheory.isSymAlphaStableProcess_three_halves`,
   `ProbabilityTheory.not_isSymAlphaStableProcess_zero`.
+
+## References
+
+* Michal Ryznar, *On the mean exit time from a ball for a symmetric stable process*,
+  arXiv:2503.12272 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -99,12 +104,12 @@ private lemma isConvSemigroup_map_of_isLevyProcess {Ω : Type*} [MeasurableSpace
   have hprob_map : ∀ {f : Ω → Euc d}, Measurable f → IsProbabilityMeasure (P.map f) :=
     fun hf ↦ ⟨by rw [Measure.map_apply hf MeasurableSet.univ]; exact measure_univ⟩
   rw [isConvSemigroup_iff]
-  refine ⟨?_, ⟨fun s ↦ hprob_map (hX.measurable_eval s.2), fun s t ↦ ?_⟩⟩
+  refine ⟨?_, ⟨fun s ↦ hprob_map (hX.measurable_eval s.val_nonneg), fun s t ↦ ?_⟩⟩
   · have hz : X (0 : ℝ≥0) = fun _ ↦ (0 : Euc d) := funext hX.zero_apply
     rw [hz, Measure.map_const, measure_univ, one_smul]
   · refine Measure.ext_of_charFun (funext fun u ↦ ?_)
-    have hms := hX.measurable_eval s.2
-    have hmst := hX.measurable_eval (s + t).2
+    have hms := hX.measurable_eval s.val_nonneg
+    have hmst := hX.measurable_eval (s + t).val_nonneg
     have hind : IndepFun (X s) (fun ω ↦ X (s + t) ω - X s ω) P :=
       hX.hasIndepIncrements.indepFun_eval_sub (r := (0 : ℝ≥0)) (s := s) (t := s + t)
         zero_le le_self_add (ae_of_all P hX.zero_apply)
@@ -117,12 +122,12 @@ private lemma isConvSemigroup_map_of_isLevyProcess {Ω : Type*} [MeasurableSpace
     have hstat : P.map (fun ω ↦ X (s + t) ω - X s ω) = P.map (X t) := by
       have hsub : P.map (fun ω ↦ X (s + t) ω - X s ω) =
           P.map (X (((s + t : ℝ≥0) : ℝ) - (s : ℝ))) :=
-        hX.map_sub_eq s.2 (by exact_mod_cast (le_self_add : s ≤ s + t))
+        hX.map_sub_eq s.val_nonneg (by exact_mod_cast (le_self_add : s ≤ s + t))
       have ht_eq : ((s + t : ℝ≥0) : ℝ) - (s : ℝ) = (t : ℝ) := by push_cast; ring
       rw [ht_eq] at hsub
       simpa only [NNReal.coe_add] using hsub
     have : IsProbabilityMeasure (P.map (X s)) := hprob_map hms
-    have : IsProbabilityMeasure (P.map (X t)) := hprob_map (hX.measurable_eval t.2)
+    have : IsProbabilityMeasure (P.map (X t)) := hprob_map (hX.measurable_eval t.val_nonneg)
     have hint_map : ∀ {f : Ω → Euc d}, Measurable f →
         ∫ x : Euc d, Complex.exp ((⟪x, u⟫ : ℂ) * Complex.I) ∂P.map f =
           ∫ ω, Complex.exp ((⟪f ω, u⟫ : ℂ) * Complex.I) ∂P :=
@@ -201,15 +206,15 @@ theorem existsUnique_levyTriplet_of_isLevyProcess {Ω : Type*} [MeasurableSpace 
     have hchar_t : ∀ t : ℝ≥0,
         charFun (μ t) u = ∫ ω, Complex.exp ((⟪X t ω, u⟫ : ℂ) * Complex.I) ∂P := fun t ↦
       (charFun_apply u).trans
-        (integral_map (hX.measurable_eval t.2).aemeasurable hcexp'.aestronglyMeasurable)
+        (integral_map (hX.measurable_eval t.val_nonneg).aemeasurable hcexp'.aestronglyMeasurable)
     simp_rw [hchar_t]
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ (1 : ℝ))
-      (fun n ↦ (hcexp.measurable.comp (hX.measurable_eval (r n).2)).aestronglyMeasurable)
+      (fun n ↦ (hcexp.measurable.comp (hX.measurable_eval (r n).val_nonneg)).aestronglyMeasurable)
       (integrable_const 1)
       (fun _ ↦ ae_of_all _ fun _ ↦ by simp [Complex.norm_exp_ofReal_mul_I])
       (ae_of_all _ fun ω ↦ (hcexp.tendsto _).comp
         ((continuousWithinAt_Ici_of_isCadlag (g := fun t : ℝ ↦ X t ω)
-          (hX.isCadlag ω) s.2).tendsto.comp
+          (hX.isCadlag ω) s.val_nonneg).tendsto.comp
           (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
             (NNReal.tendsto_coe.mpr hr_tend) (.of_forall fun n ↦ (hq_gt n).le))))
   have hchar_right : Tendsto (fun n ↦ charFun (μ (r n)) u) atTop
@@ -256,7 +261,7 @@ theorem polarStableLevyMeasure_def {d : ℕ} (α : ℝ)
 private def polarMap (d : ℕ) (p : UnitSphere d × ℝ) : Euc d := p.2 • (p.1 : Euc d)
 
 private lemma measurable_polarMap (d : ℕ) : Measurable (polarMap d) :=
-  (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)).measurable
+  (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)).measurable
 
 private lemma measurable_radialPowerDensity (α : ℝ) :
     Measurable fun r : ℝ ↦
@@ -309,7 +314,7 @@ private lemma sigmaFinite_radialPowerMeasure {α : ℝ} (hα₀ : 0 < α) :
 
 private lemma norm_smul_sphere {d : ℕ} (z : UnitSphere d) (r : ℝ) :
     ‖r • (z : Euc d)‖ = |r| := by
-  rw [norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.mp z.2, mul_one]
+  rw [norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.mp z.property, mul_one]
 
 private lemma radialPowerMeasure_abs_ge {α a : ℝ} (hα₀ : 0 < α) (ha : 0 < a) :
     radialPowerMeasure α {r : ℝ | a ≤ |r|} = ENNReal.ofReal (a ^ (-α) / α) := by
@@ -345,7 +350,7 @@ theorem isLevyMeasure_polarStableLevyMeasure {d : ℕ} {α : ℝ} (hα₀ : 0 < 
     have hpre : polarMap d ⁻¹' {(0 : Euc d)} = univ ×ˢ {(0 : ℝ)} := by
       ext ⟨z, r⟩
       have hz0 : (z : Euc d) ≠ 0 := fun hz ↦ by
-        have := mem_sphere_zero_iff_norm.mp z.2; simp [hz] at this
+        have := mem_sphere_zero_iff_norm.mp z.property; simp [hz] at this
       simp [polarMap, smul_eq_zero, hz0]
     rw [hpre, Measure.prod_prod, radialPowerMeasure_singleton, mul_zero]
   · rw [polarStableLevyMeasure_def]
@@ -366,7 +371,7 @@ theorem isLevyMeasure_polarStableLevyMeasure {d : ℕ} {α : ℝ} (hα₀ : 0 < 
             ∂(radialPowerMeasure α) =
           ∫⁻ r : ℝ, ENNReal.ofReal (min (r ^ 2) 1) ∂(radialPowerMeasure α) from fun z ↦
       lintegral_congr fun r ↦ by
-        rw [norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.mp z.2, mul_one, sq_abs],
+        rw [norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.mp z.property, mul_one, sq_abs],
       lintegral_const]
     refine ENNReal.mul_lt_top ?_ (measure_lt_top μ Set.univ)
     have huniv : (Set.univ : Set ℝ) = Iic 0 ∪ (Ioc 0 1 ∪ Ioi 1) := by
@@ -587,21 +592,21 @@ private lemma measurable_normalizeToSphere {d : ℕ} (z₀ : UnitSphere d) :
   · rw [Set.domRestrict_eq]
     change Measurable (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x)
     have hconst : (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x) =
-        fun _ ↦ z₀ := by ext x; simp [normalizeToSphere, mem_singleton_iff.mp x.2]
+        fun _ ↦ z₀ := by ext x; simp [normalizeToSphere, mem_singleton_iff.mp x.property]
     rw [hconst]; exact measurable_const
   · rw [Set.domRestrict_eq]
     have hsub : Continuous (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
         (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
           rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-            inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
+            inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.property)]⟩ : UnitSphere d)) :=
       Continuous.subtype_mk hcont.domRestrict _
     have heq : (normalizeToSphere z₀ ∘ Subtype.val :
         ({(0 : Euc d)}ᶜ : Set (Euc d)) → UnitSphere d) =
         (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
           (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
             rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-              inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
-      funext fun x ↦ by ext; simp [normalizeToSphere_of_ne_zero z₀ x.2]
+              inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.property)]⟩ : UnitSphere d)) :=
+      funext fun x ↦ by ext; simp [normalizeToSphere_of_ne_zero z₀ x.property]
     rw [heq]; exact hsub.measurable
 
 private def polarSector {d : ℕ} (z₀ : UnitSphere d) (B : Set (UnitSphere d)) (a : ℝ) :
@@ -705,7 +710,7 @@ theorem isSymAlphaStableProcess_iff {Ω : Type*} [MeasurableSpace Ω] (P : Measu
         (∀ {c t : ℝ}, 0 < c → 0 ≤ t →
           P.map (X (c * t)) = P.map (fun ω ↦ (c ^ α⁻¹) • X t ω)) ∧
         P.map (X 1) ≠ Measure.dirac 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.alpha_pos, h.alpha_lt_two, h.isLevyProcess, h.symm, h.selfSimilar, h.nondegenerate⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 private lemma borel_subtype_eq_generateFrom_sector (z₀ : UnitSphere d) {a₀ : ℝ} (ha₀ : 0 < a₀) :
@@ -719,14 +724,14 @@ private lemma borel_subtype_eq_generateFrom_sector (z₀ : UnitSphere d) {a₀ :
     ∃ (B : Set (UnitSphere d)) (a : ℝ),
       MeasurableSet B ∧ a₀ ≤ a ∧ U = Subtype.val ⁻¹' (polarSector z₀ B a)}
   refine le_antisymm ?_ (MeasurableSpace.generateFrom_le fun U ⟨B, _, hB, _, hU⟩ ↦
-    hU ▸ (measurableSet_polarSector z₀ hB _).preimage measurable_subtype_coe)
-  let Φ : UnitSphere d × R → E := fun p ↦ ⟨p.2.1 • (p.1 : Euc d), by
-    rw [norm_smul_sphere, abs_of_pos (ha₀.trans_le p.2.2)]; exact p.2.2⟩
-  let Ψ : E → UnitSphere d × R := fun y ↦ ⟨normalizeToSphere z₀ y.1, ⟨‖y.1‖, y.2⟩⟩
+    hU ▸ (measurableSet_polarSector z₀ hB _).preimage measurable_subtypeVal)
+  let Φ : UnitSphere d × R → E := fun p ↦ ⟨p.2.val • (p.1 : Euc d), by
+    rw [norm_smul_sphere, abs_of_pos (ha₀.trans_le p.2.property)]; exact p.2.property⟩
+  let Ψ : E → UnitSphere d × R := fun y ↦ ⟨normalizeToSphere z₀ y.val, ⟨‖y.val‖, y.property⟩⟩
   have hΨΦ : ∀ p : UnitSphere d × R, Ψ (Φ p) = p := fun ⟨z, r⟩ ↦ by
-    have hr : 0 < r.1 := ha₀.trans_le r.2
-    have hne : r.1 • (z : Euc d) ≠ 0 := fun h ↦ by
-      have := norm_smul_sphere z r.1; rw [h, norm_zero, abs_of_pos hr] at this; linarith
+    have hr : 0 < r.val := ha₀.trans_le r.property
+    have hne : r.val • (z : Euc d) ≠ 0 := fun h ↦ by
+      have := norm_smul_sphere z r.val; rw [h, norm_zero, abs_of_pos hr] at this; linarith
     ext
     · dsimp only [Φ, Ψ]
       rw [normalizeToSphere_of_ne_zero z₀ hne, norm_smul_sphere, abs_of_pos hr, smul_smul,
@@ -734,52 +739,52 @@ private lemma borel_subtype_eq_generateFrom_sector (z₀ : UnitSphere d) {a₀ :
     · dsimp only [Φ, Ψ]; rw [norm_smul_sphere, abs_of_pos hr]
   have hΨ_cont : Continuous Ψ := by
     have hne : ∀ y : E, (y : Euc d) ≠ 0 := fun y hy ↦ by
-      have := y.2; simp [hy] at this; linarith
+      have := y.property; simp [hy] at this; linarith
     have h1 : Continuous (fun y : E ↦
         (⟨‖(y : Euc d)‖⁻¹ • (y : Euc d), by
           rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
             inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hne y))]⟩ : UnitSphere d)) :=
       Continuous.subtype_mk
-        (((continuous_norm.comp continuous_subtype_val).inv₀
-          fun y ↦ norm_ne_zero_iff.mpr (hne y)).smul continuous_subtype_val) _
-    have hnorm : Continuous (fun y : E ↦ normalizeToSphere z₀ y.1) :=
+        (((continuous_norm.comp continuous_subtypeVal).inv₀
+          fun y ↦ norm_ne_zero_iff.mpr (hne y)).smul continuous_subtypeVal) _
+    have hnorm : Continuous (fun y : E ↦ normalizeToSphere z₀ y.val) :=
       h1.congr fun y ↦ by ext; simp [normalizeToSphere_of_ne_zero z₀ (hne y)]
-    exact hnorm.prodMk ((continuous_norm.comp continuous_subtype_val).subtype_mk _)
+    exact hnorm.prodMk ((continuous_norm.comp continuous_subtypeVal).subtype_mk _)
   let e : UnitSphere d × R ≃ₜ E :=
     { toFun := Φ, invFun := Ψ, left_inv := hΨΦ
       right_inv := fun y ↦ by
-        have hne : (y : Euc d) ≠ 0 := fun hy ↦ by have := y.2; simp [hy] at this; linarith
+        have hne : (y : Euc d) ≠ 0 := fun hy ↦ by have := y.property; simp [hy] at this; linarith
         ext; dsimp only [Φ, Ψ]
         rw [normalizeToSphere_of_ne_zero z₀ hne, smul_smul,
           mul_inv_cancel₀ (norm_ne_zero_iff.mpr hne), one_smul]
-      continuous_toFun := ((continuous_subtype_val.comp continuous_snd).smul
-        (continuous_subtype_val.comp continuous_fst)).subtype_mk _
+      continuous_toFun := ((continuous_subtypeVal.comp continuous_snd).smul
+        (continuous_subtypeVal.comp continuous_fst)).subtype_mk _
       continuous_invFun := hΨ_cont }
   let C_prod : Set (Set (UnitSphere d × R)) :=
     {W : Set (UnitSphere d × R) |
       ∃ (B : Set (UnitSphere d)) (a : ℝ),
-        MeasurableSet B ∧ a₀ ≤ a ∧ W = B ×ˢ {r : R | a ≤ r.1}}
+        MeasurableSet B ∧ a₀ ≤ a ∧ W = B ×ˢ {r : R | a ≤ r.val}}
   have hC_map : (fun U ↦ e ⁻¹' U) '' C_E = C_prod := by
     have hpre_sec : ∀ (B : Set (UnitSphere d)) (a : ℝ),
-        e ⁻¹' (Subtype.val ⁻¹' polarSector z₀ B a) = B ×ˢ {r : R | a ≤ r.1} := fun B a ↦ by
+        e ⁻¹' (Subtype.val ⁻¹' polarSector z₀ B a) = B ×ˢ {r : R | a ≤ r.val} := fun B a ↦ by
       ext ⟨z, r⟩
-      have hdir : normalizeToSphere z₀ (r.1 • (z : Euc d)) = z := congrArg Prod.fst (hΨΦ ⟨z, r⟩)
+      have hdir : normalizeToSphere z₀ (r.val • (z : Euc d)) = z := congrArg Prod.fst (hΨΦ ⟨z, r⟩)
       simp only [mem_preimage, polarSector, mem_ofPred_eq, mem_prod, e,
         Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk, Φ, norm_smul_sphere,
-        abs_of_pos (ha₀.trans_le r.2), hdir]
+        abs_of_pos (ha₀.trans_le r.property), hdir]
       exact and_comm
     ext W; simp only [mem_image, C_prod, C_E, mem_ofPred_eq]
     exact ⟨by rintro ⟨U, ⟨B, a, hB, ha, rfl⟩, rfl⟩; exact ⟨B, a, hB, ha, hpre_sec B a⟩,
       by rintro ⟨B, a, hB, ha, rfl⟩; exact ⟨_, ⟨B, a, hB, ha, rfl⟩, hpre_sec B a⟩⟩
   have hR_gen : (inferInstance : MeasurableSpace R) =
-      MeasurableSpace.generateFrom {I : Set R | ∃ a : ℝ, a₀ ≤ a ∧ I = {r : R | a ≤ r.1}} := by
+      MeasurableSpace.generateFrom {I : Set R | ∃ a : ℝ, a₀ ≤ a ∧ I = {r : R | a ≤ r.val}} := by
     rw [Subtype.instMeasurableSpace, Real.measurableSpace, borel_eq_generateFrom_Ici,
       MeasurableSpace.comap_generateFrom]
     refine le_antisymm (MeasurableSpace.generateFrom_le ?_) (MeasurableSpace.generateFrom_le ?_)
     · rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
-      rw [show (Subtype.val : R → ℝ) ⁻¹' Ici a = {x : R | max a₀ a ≤ x.1} by
+      rw [show (Subtype.val : R → ℝ) ⁻¹' Ici a = {x : R | max a₀ a ≤ x.val} by
         ext x; simp only [mem_preimage, mem_Ici, max_le_iff]
-        exact ⟨fun h ↦ ⟨x.2, h⟩, fun h ↦ h.2⟩]
+        exact ⟨fun h ↦ ⟨x.property, h⟩, fun h ↦ h.2⟩]
       exact MeasurableSpace.measurableSet_generateFrom ⟨max a₀ a, le_max_left _ _, rfl⟩
     · rintro _ ⟨a, _, rfl⟩
       exact MeasurableSpace.measurableSet_generateFrom ⟨Ici a, ⟨a, rfl⟩, rfl⟩
@@ -802,9 +807,9 @@ private lemma borel_subtype_eq_generateFrom_sector (z₀ : UnitSphere d) {a₀ :
         rw [show univ ×ˢ (⋃ n, f n) = ⋃ n, (univ ×ˢ f n) by ext p; simp]
         exact MeasurableSet.iUnion ih
     have hB_gen : MeasurableSet[MeasurableSpace.generateFrom C_prod] (B ×ˢ univ) := by
-      have h1 : MeasurableSet[MeasurableSpace.generateFrom C_prod] (B ×ˢ {r : R | a₀ ≤ r.1}) :=
+      have h1 : MeasurableSet[MeasurableSpace.generateFrom C_prod] (B ×ˢ {r : R | a₀ ≤ r.val}) :=
         MeasurableSpace.measurableSet_generateFrom ⟨B, a₀, hB, le_rfl, rfl⟩
-      rwa [show B ×ˢ {r : R | a₀ ≤ r.1} = B ×ˢ univ by ext ⟨z, r⟩; simp [r.2]] at h1
+      rwa [show B ×ˢ {r : R | a₀ ≤ r.val} = B ×ˢ univ by ext ⟨z, r⟩; simp [r.property]] at h1
     dsimp only
     rw [show B ×ˢ I = (B ×ˢ univ) ∩ (univ ×ˢ I) by ext p; simp]; exact hB_gen.inter hI_gen
   intro U hU
@@ -1060,7 +1065,7 @@ theorem IsSymAlphaStableProcess.existsUnique_polar_spectral {Ω : Type*} [Measur
         have hE_meas : MeasurableSet {y : Euc d | a₀ ≤ ‖y‖} :=
           measurableSet_le measurable_const continuous_norm.measurable
         have hEmb : MeasurableEmbedding (Subtype.val : E → Euc d) :=
-          MeasurableEmbedding.subtype_coe hE_meas
+          MeasurableEmbedding.subtypeVal hE_meas
         let ν₁ : Measure E := τ.levyMeasure.comap Subtype.val
         let ν₂ : Measure E := (polarStableLevyMeasure α μ).comap Subtype.val
         have himg_univ : (Subtype.val : E → Euc d) '' Set.univ = polarSector z₀ Set.univ a₀ := by
@@ -1094,18 +1099,18 @@ theorem IsSymAlphaStableProcess.existsUnique_polar_spectral {Ω : Type*} [Measur
                 exists_eq_right, polarSector, mem_ofPred_eq]
               exact ⟨fun ⟨⟨_, h1⟩, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨ha.trans h1, h1⟩, h2⟩⟩
             rw [Measure.comap_apply Subtype.val hEmb.injective hEmb.measurableSet_image' _
-                ((measurableSet_polarSector z₀ hB a).preimage measurable_subtype_coe),
+                ((measurableSet_polarSector z₀ hB a).preimage measurable_subtypeVal),
               Measure.comap_apply Subtype.val hEmb.injective hEmb.measurableSet_image' _
-                ((measurableSet_polarSector z₀ hB a).preimage measurable_subtype_coe),
+                ((measurableSet_polarSector z₀ hB a).preimage measurable_subtypeVal),
               himg, hsector_eq hB (ha₀.trans_le ha)])
           (hν₁_univ.trans ((hsector_eq MeasurableSet.univ ha₀).trans hν₂_univ.symm))
         have hU_eq := congrArg (· ((Subtype.val : E → Euc d) ⁻¹' S)) hν_eq
         have himgS : (Subtype.val : E → Euc d) '' ((Subtype.val : E → Euc d) ⁻¹' S) =
             S ∩ {y : Euc d | a₀ ≤ ‖y‖} := by ext x; simp [and_comm]
         rw [Measure.comap_apply Subtype.val hEmb.injective hEmb.measurableSet_image' _
-            (hS.preimage measurable_subtype_coe),
+            (hS.preimage measurable_subtypeVal),
           Measure.comap_apply Subtype.val hEmb.injective hEmb.measurableSet_image' _
-            (hS.preimage measurable_subtype_coe),
+            (hS.preimage measurable_subtypeVal),
           himgS] at hU_eq
         exact hU_eq
     refine Measure.ext fun S hS ↦ ?_
@@ -1246,7 +1251,7 @@ private lemma iIndepFun_prod_sub {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [
             (fun ω₁ ↦ ∏ i : T, (g i (A i ω₁)).toReal) P₁ :=
           h1.comp (hg_meas a ha_mem).ennreal_toReal
             (Finset.measurable_prod (Finset.univ : Finset T) fun i _ ↦
-              ((hg_meas i.1 (hT_sub i.2)).ennreal_toReal).comp (measurable_pi_apply i))
+              ((hg_meas i.val (hT_sub i.property)).ennreal_toReal).comp (measurable_pi_apply i))
         have h4 : IndepFun (fun ω₁ ↦ (g a (A a ω₁)).toReal)
             (fun ω₁ ↦ ∏ i ∈ T, (g i (A i ω₁)).toReal) P₁ := by
           convert h3 using 1
@@ -1349,8 +1354,10 @@ theorem isSymAlphaStableProcess_three_halves :
     · rw [hasIndepIncrements_iff_nat]
       intro t ht; dsimp only [Z]
       convert iIndepFun_prod_sub
-        (fun i ↦ (hY.measurable_eval (t (i + 1)).2).sub (hY.measurable_eval (t i).2))
-        (fun i ↦ (hY.measurable_eval (t (i + 1)).2).sub (hY.measurable_eval (t i).2))
+        (fun i ↦ (hY.measurable_eval (t (i + 1)).val_nonneg).sub
+          (hY.measurable_eval (t i).val_nonneg))
+        (fun i ↦ (hY.measurable_eval (t (i + 1)).val_nonneg).sub
+          (hY.measurable_eval (t i).val_nonneg))
         (hY.hasIndepIncrements.nat ht) (hY.hasIndepIncrements.nat ht) using 2
       ext ω; change _ = (Y _ ω.1 - Y _ ω.1) - (Y _ ω.2 - Y _ ω.2); abel_nf; congr 1
       exact add_left_comm _ _ _

@@ -36,6 +36,12 @@ standard Lean axioms:
 3. **Secant method**: `secantStep`, `secantIter`, and `secant_goldenRatio_superlinear_order`.
 4. **Halley's method**: `halleyStep`, `halleyIter`, and `halley_cubic_local_convergence`.
 5. **Concrete non-degenerate witnesses** on real quadratic polynomials.
+
+## References
+
+* José Eduardo Carvajal-Rubio, Juan Diego Sánchez-Torres, Michael Defoort, Mohamed Djemai,
+  Alexander G. Loukianov, *On the Efficient Implementation of an Implicit Discrete-Time
+  Differentiator*, arXiv:2105.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

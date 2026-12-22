@@ -4,12 +4,12 @@ public import PaperLib.Topology.Sets.SpecializationClosure.Thomason
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Module
-public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import PaperLib.RingTheory.Support.Basic
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.FittingIdeal.BaseChange
+import TauCeti.RingTheory.FittingIdeal.Matrix
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Localization
 
 /-!
@@ -37,7 +37,7 @@ $\mathrm{Spec}(R)$ over commutative rings.
 
 2. **Fitting ideals and Thomason characterization on $\mathrm{Spec}(R)$**:
    For any finitely presented $R$-module $M$, every Fitting ideal $\mathrm{Fitt}_k(M)$ is finitely
-   generated (`TauCeti.fittingIdeal_fg_of_finitePresentation`). Since
+   generated (`TauCeti.fittingIdeal_fg`). Since
    $\mathrm{Supp}_R(M) = V(\mathrm{Fitt}_0(M))$, the complement $(\mathrm{Supp}_R(M))^c$ is
    retrocompact and quasi-compact, so $\mathrm{Supp}_R(M)$ is both constructible and a Thomason
    subset of $\mathrm{Spec}(R)$ (`Module.isRetrocompact_compl_support`,
@@ -76,8 +76,6 @@ $\mathrm{Spec}(R)$ over commutative rings.
   `Module.associatedPrimes_linearMap`,
   `Module.subsingleton_linearMap_iff_disjoint_support_associatedPrimes`: Bourbaki / Stacks Tag 0ATK
   description of associated primes and vanishing of $\mathrm{Hom}_R(M, N)$ over a Noetherian ring.
-- `TauCeti.fittingIdeal_fg_of_finitePresentation`: every Fitting ideal of a finitely presented
-  module is finitely generated.
 - `Module.isRetrocompact_compl_support`, `Module.isCompact_compl_support`,
   `Module.isConstructible_support`, `Module.isThomasonSubset_support`: Stacks Tag 051B topological
   finiteness properties of the support of a finitely presented module.
@@ -293,20 +291,23 @@ theorem isAssociatedPrime_linearMap_iff {R M N : Type*} [CommRing R] [IsNoetheri
   · rintro ⟨hpN, hann⟩
     have hp : p.IsPrime := hpN.isPrime
     have : Module.FinitePresentation R M := Module.finitePresentation_of_finite R M
-    rw [← AssociatedPrimes.mem_iff, ← TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff]
     let S := p.primeCompl
     let Rₚ := Localization S
     let Mₚ := LocalizedModule S M
     let Nₚ := LocalizedModule S N
-    have : IsLocalRing Rₚ := inferInstanceAs (IsLocalRing (Localization.AtPrime p))
+    have : IsLocalRing Rₚ := IsLocalization.AtPrime.isLocalRing Rₚ p
     have : IsNoetherianRing Rₚ := IsLocalization.isNoetherianRing S Rₚ inferInstance
+    rw [← AssociatedPrimes.mem_iff,
+      ← LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule (Rₚ := Rₚ)
+        (LocalizedModule.mkLinearMap S (M →ₗ[R] N)) (IsNoetherian.noetherian p)]
     have heq := LinearEquiv.AssociatedPrimes.eq
       ((Module.FinitePresentation.linearEquivMapExtendScalars S
         (M := M) (N := N)).restrictScalars Rₚ)
     change IsLocalRing.maximalIdeal Rₚ ∈ associatedPrimes Rₚ (LocalizedModule S (M →ₗ[R] N))
     rw [heq]
     have hpN' : IsLocalRing.maximalIdeal Rₚ ∈ associatedPrimes Rₚ Nₚ :=
-      TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff.mpr hpN
+      (LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule (Rₚ := Rₚ)
+        (LocalizedModule.mkLinearMap S N) (IsNoetherian.noetherian p)).mpr hpN
     rw [AssociatedPrimes.mem_iff, isAssociatedPrime_iff_exists_injective_linearMap] at hpN'
     obtain ⟨hm_prime, j, hj⟩ := hpN'
     have hpM : (⟨p, hp⟩ : PrimeSpectrum R) ∈ Module.support R M :=
@@ -406,70 +407,6 @@ end Module
 
 /-! ### Fitting ideals and quasi-compact complements of supports -/
 
-namespace TauCeti
-
-/-- Every Fitting ideal $\mathrm{Fitt}_k(M)$ of a finitely presented $R$-module $M$ is finitely
-generated. -/
-theorem fittingIdeal_fg_of_finitePresentation {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.FinitePresentation R M] (k : ℕ) :
-    (TauCeti.fittingIdeal R M k).FG := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact ⟨∅, Subsingleton.elim _ _⟩
-  obtain ⟨n, K, e, hK⟩ := Module.FinitePresentation.exists_fin R M
-  rw [TauCeti.fittingIdeal_congr e k,
-    TauCeti.fittingIdeal_eq_minorsIdeal_ker (Submodule.mkQ_surjective K),
-    Submodule.ker_mkQ, Module.finrank_fin_fun]
-  set p := n - k
-  obtain ⟨s, hs⟩ := hK
-  rw [← hs, Submodule.minorsIdeal_span]
-  classical
-  let d : (Fin p → Fin n) × (Fin p → s) → R :=
-    fun ⟨idx, v⟩ ↦ (Matrix.of fun i j ↦ (v i : Fin n → R) (idx j)).det
-  refine ⟨Finset.univ.image d, le_antisymm ?_ ?_⟩
-  · refine Ideal.span_le.2 ?_
-    intro r hr
-    obtain ⟨⟨idx, v⟩, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hr)
-    rw [SetLike.mem_coe]
-    simpa only [d, LinearMap.proj_apply] using
-      TauCeti.det_mem_minorsIdealOfSet (fun j ↦ LinearMap.proj (idx j)) (fun i ↦ (v i).2)
-  · rw [TauCeti.minorsIdealOfSet_def]
-    refine Ideal.span_le.2 ?_
-    rintro _ ⟨g, w, hw, rfl⟩
-    let μ : MultilinearMap (RingHom.id R) (fun _ : Fin p ↦ Module.Dual R (Fin n → R)) R :=
-      (Matrix.detRowAlternating.compLinearMap
-        (LinearMap.pi fun i ↦ LinearMap.applyₗ (w i))).toMultilinearMap
-    have hμ (g' : Fin p → Module.Dual R (Fin n → R)) :
-        μ g' = (Matrix.of fun i j ↦ g' j (w i)).det := by
-      rw [← Matrix.det_transpose]
-      simp only [μ, Matrix.detRowAlternating_compLinearMap_pi_apply,
-        LinearMap.applyₗ_apply_apply]
-      apply congrArg Matrix.det
-      ext i j
-      simp only [Matrix.transpose_apply, Matrix.of_apply]
-    have hg (j : Fin p) :
-        g j ∈
-          Submodule.span R (Set.range (LinearMap.proj (R := R) (φ := fun _ : Fin n ↦ R))) := by
-      have hgj : g j = ∑ idx : Fin n, g j (Pi.single idx 1) • LinearMap.proj idx := by
-        apply LinearMap.ext
-        intro x
-        have hx : x = ∑ idx : Fin n, x idx • Pi.single idx 1 := by
-          ext idx
-          simp [Pi.single_apply]
-        conv_lhs => rw [hx]
-        simp [map_sum, mul_comm]
-      rw [hgj]
-      exact sum_mem fun idx _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨idx, rfl⟩)
-    rw [SetLike.mem_coe, ← hμ]
-    refine Submodule.span_le.2 ?_ (μ.map_mem_span_image_pi _ hg)
-    rintro _ ⟨g', hg', rfl⟩
-    choose idx hidx using fun j ↦ hg' j trivial
-    obtain rfl : g' = fun j ↦ LinearMap.proj (idx j) := funext fun j ↦ (hidx j).symm
-    rw [SetLike.mem_coe, hμ]
-    exact Ideal.subset_span (Finset.mem_coe.2 (Finset.mem_image.2
-      ⟨(idx, fun i ↦ ⟨w i, hw i⟩), Finset.mem_univ _, rfl⟩))
-
-end TauCeti
-
 namespace Module
 
 section FinitePresentationSupport
@@ -481,8 +418,7 @@ $(\mathrm{Supp}_R(M))^c$ in $\mathrm{Spec}(R)$ is retrocompact. -/
 theorem isRetrocompact_compl_support [Module.FinitePresentation R M] :
     IsRetrocompact (Module.support R M)ᶜ := by
   rw [support_eq_zeroLocus_fittingIdeal_zero]
-  exact PrimeSpectrum.isRetrocompact_zeroLocus_compl_of_fg
-    (TauCeti.fittingIdeal_fg_of_finitePresentation 0)
+  exact PrimeSpectrum.isRetrocompact_zeroLocus_compl_of_fg (TauCeti.fittingIdeal_fg 0)
 
 /-- **Stacks Tag 051B**: for a finitely presented $R$-module $M$, the complement
 $(\mathrm{Supp}_R(M))^c$ in $\mathrm{Spec}(R)$ is quasi-compact. -/
@@ -525,7 +461,8 @@ theorem isThomasonSubset_iff_exists_iUnion_zeroLocus_fg {R : Type u} [CommRing R
   constructor
   · intro hW
     let ι : Type u := {J : Ideal R // J.FG ∧ PrimeSpectrum.zeroLocus (J : Set R) ⊆ W}
-    refine ⟨ι, Subtype.val, fun i ↦ i.2.1, Set.Subset.antisymm ?_ (Set.iUnion_subset fun i ↦ i.2.2)⟩
+    refine ⟨ι, Subtype.val, fun i ↦ i.property.1, Set.Subset.antisymm ?_
+        (Set.iUnion_subset fun i ↦ i.property.2)⟩
     intro p hp
     obtain ⟨V, ⟨hVc, hVk⟩, hpV, hVW⟩ :=
       PaperLib.TopologicalSpace.isThomasonSubset_iff_forall_mem.mp hW p hp

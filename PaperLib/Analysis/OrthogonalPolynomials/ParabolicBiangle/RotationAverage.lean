@@ -31,6 +31,8 @@ integers $4 \le p < r$, formalized under standard Lean axioms.
 * T. H. Koornwinder and A. L. Schwartz, *Product formulas and associated hypergroups for orthogonal
   polynomials on the simplex and on a parabolic biangle*, Constructive Approximation 13 (1997),
   537–567.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +167,7 @@ private lemma integral_jacobiPoly_sphere_product {p : ℕ} (hp : 4 ≤ p) (k : �
   change TauCeti.roundSphereVolume m' *
       ∫ ζ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m' + 1))) 1,
         (Polynomial.jacobiPoly ℝ (lam - 1 / 2) (lam - 1 / 2) k).eval
-          (x * y + s * t * ⟪(ζ₀.1 : EuclideanSpace ℝ (Fin (m' + 1))),
+          (x * y + s * t * ⟪(ζ₀.val : EuclideanSpace ℝ (Fin (m' + 1))),
             (ζ : EuclideanSpace ℝ (Fin (m' + 1)))⟫)
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin (m' + 1))) = _
   rw [h2, hprod', ← mul_assoc, ← h1, mul_one]
@@ -612,11 +614,11 @@ private lemma avgV_rot_factor {p r : ℕ} (hp : 4 ≤ p) (hpr : p < r) (k m : �
       (η : Metric.sphere (0 : EuclideanSpace ℝ (Fin r)) 1) ↦ J_fn η * K_fn ζ η) := by
     have hw_cont : Continuous w_fn := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦
       continuous_const.add (continuous_const.mul (continuous_const.mul
-        ((EuclideanSpace.proj (Fin.castLE hpr.le i)).continuous.comp continuous_subtype_val))))
+        ((EuclideanSpace.proj (Fin.castLE hpr.le i)).continuous.comp continuous_subtypeVal))))
     have hv_cont : Continuous v_of := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ by
       split_ifs with h
       · exact continuous_const
-      · exact continuous_const.mul ((EuclideanSpace.proj _).continuous.comp continuous_subtype_val))
+      · exact continuous_const.mul ((EuclideanSpace.proj _).continuous.comp continuous_subtypeVal))
     have hJ_cont : Continuous J_fn := by dsimp only [J_fn]; fun_prop
     have hK_cont : Continuous (Function.uncurry K_fn) := by
       change Continuous (fun q : _ × _ ↦ K_fn q.1 q.2); dsimp only [K_fn]; fun_prop
@@ -805,7 +807,9 @@ private lemma avgV_rot_exists_const {p r : ℕ} (hp : 4 ≤ p) (hpr : p < r)
       rw [sphereAvg_def, sphereAvg_def, ← average_const_mul]
       refine average_congr (ae_of_all _ fun u ↦ ?_)
       change (sphereEval (Fj j * H)) u = c * (sphereEval (H * H)) u
-      rw [sphereEval_apply, sphereEval_apply, map_mul, map_mul, hFj_sphere j hj u]; ring
+      rw [sphereEval_apply, sphereEval_apply, map_mul, map_mul]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply]
+      rw [hFj_sphere j hj u]; ring
     have hc0 : c = 0 := (mul_eq_zero.mp (havg_eq.symm.trans horth)).resolve_right hH_sq_ne
     refine mvPoly_eq_zero_of_homog_of_sphere hp0 (hFj_hom j hj) fun u ↦ ?_
     rw [hFj_sphere j hj u]; change c * _ = 0; rw [hc0, zero_mul]

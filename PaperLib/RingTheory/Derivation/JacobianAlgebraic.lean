@@ -77,6 +77,11 @@ series:
 * `PowerSeries.isAlgebraic_catalanSeries_rat`, `PowerSeries.isDFinite_catalanSeries_rat`,
   `PowerSeries.jacobiMatrixAeval_zero_superExpSeries_det`,
   `PowerSeries.jacobiMatrixAeval_singular_superExpSeries_det`.
+
+## References
+
+* AJ Bu, Doron Zeilberger, *Using Symbolic Computation to Explore Generalized Dyck Paths and
+  Their Areas*, arXiv:2305.09030 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,7 +436,7 @@ private lemma isAlgebraic_adjoin_range_adjoin {K L : Type*} [Field K] [Field L] 
   refine ⟨fun y ↦ ?_⟩
   by_cases hy0 : y = 0
   · subst hy0; exact isAlgebraic_zero
-  · obtain ⟨r, hr, s, hs, hy_eq⟩ := IntermediateField.mem_adjoin_iff_div.mp y.2
+  · obtain ⟨r, hr, s, hs, hy_eq⟩ := IntermediateField.mem_adjoin_iff_div.mp y.property
     have hrs_ne : s ≠ 0 := fun hs0 ↦ hy0 (Subtype.ext (by simp [hy_eq, hs0]))
     rw [← hmap, Subalgebra.mem_map] at hr hs
     obtain ⟨r', hr', rfl⟩ := hr
@@ -448,7 +453,7 @@ private lemma isAlgebraic_adjoin_range_adjoin {K L : Type*} [Field K] [Field L] 
       simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X]
       apply Subtype.ext
       have hrs_ne' : (s' : L) ≠ 0 := hrs_ne
-      change (s' : L) * y.1 - (r' : L) = 0
+      change (s' : L) * y.val - (r' : L) = 0
       rw [hy_eq]
       change (s' : L) * ((r' : L) / (s' : L)) - (r' : L) = 0
       rw [mul_div_cancel₀ _ hrs_ne', sub_self]
@@ -674,10 +679,10 @@ theorem coe_mem_adjoin_of_linear_system {k F : Type*} [Field k] [Field F] [Algeb
     rfl
   have hdet_mem : M.det ∈ E₀ := by
     rw [← hM_eq, ← RingHom.map_det]
-    exact (M₀.det).2
+    exact (M₀.det).property
   have hadj_mem : ∀ j i, M.adjugate j i ∈ E₀ := fun j i ↦ by
     rw [← hM_eq, ← RingHom.map_adjugate]
-    exact (M₀.adjugate j i).2
+    exact (M₀.adjugate j i).property
   have hsys : M.mulVec (fun j ↦ (y j : F⸨X⸩)) = b := funext hy
   have hcramer := congrArg (M.adjugate.mulVec) hsys
   rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec] at hcramer

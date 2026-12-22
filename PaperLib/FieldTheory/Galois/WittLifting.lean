@@ -6,7 +6,13 @@ public import TauCeti.FieldTheory.Galois.Restriction
 
 import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Witt's Central Galois Lifting Theorem and Inverse `p`-Group Realization over `RatFunc`
@@ -56,7 +62,7 @@ theorem IntermediateField.fixedField_comap_ker_eq {G H : Type*} {E L : Intermedi
   have hrange : (IntermediateField.inclusion hEL).fieldRange = IntermediateField.restrict hEL := by
     ext x
     rw [AlgHom.mem_fieldRange, IntermediateField.mem_restrict]
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   have hker : π.ker.comap φ.toMonoidHom = (IntermediateField.restrict hEL).fixingSubgroup := by
     rw [← hrange, ← AlgHom.ker_restrictNormalHom]
     ext σ
@@ -155,16 +161,20 @@ private lemma exists_galois_action_of_artinSchreier_shift (p : ℕ) [Fact p.Prim
   have hactAlg_eq : ∀ {f₁ f₂ : L →ₐ[k] L},
       (∀ x : E, f₁ (algebraMap E L x) = f₂ (algebraMap E L x)) → f₁ θ = f₂ θ → f₁ = f₂ :=
     fun {f₁ f₂} hE hθ ↦ by
-      have heq := @TauCeti.IntermediateField.algHom_ext_of_adjoin_eq_top E L _ _ _ {θ} L _
-        (f₁.toRingHom.comp (algebraMap E L)).toAlgebra htop_EL
-        (@AlgHom.mk E L L _ _ _ _ (f₁.toRingHom.comp (algebraMap E L)).toAlgebra
-          f₁.toRingHom fun _ ↦ rfl)
-        (@AlgHom.mk E L L _ _ _ _ (f₁.toRingHom.comp (algebraMap E L)).toAlgebra
-          f₂.toRingHom fun x ↦ (hE x).symm)
-        (fun x hx ↦ by rw [Set.mem_singleton_iff.mp hx]; exact hθ)
-      exact AlgHom.ext fun z ↦
-        congrArg (fun f ↦ @AlgHom.toRingHom E L L _ _ _ _
-          (f₁.toRingHom.comp (algebraMap E L)).toAlgebra f z) heq
+      let S : IntermediateField E L :=
+        { carrier := {z : L | f₁ z = f₂ z}
+          mul_mem' := fun {a b} ha hb ↦ by
+            change f₁ (a * b) = f₂ (a * b); rw [map_mul, map_mul, ha, hb]
+          one_mem' := (map_one f₁).trans (map_one f₂).symm
+          add_mem' := fun {a b} ha hb ↦ by
+            change f₁ (a + b) = f₂ (a + b); rw [map_add, map_add, ha, hb]
+          zero_mem' := (map_zero f₁).trans (map_zero f₂).symm
+          inv_mem' := fun {a} ha ↦ by
+            change f₁ a⁻¹ = f₂ a⁻¹; rw [map_inv₀, map_inv₀, ha]
+          algebraMap_mem' := hE }
+      have hle : (E⟮θ⟯ : IntermediateField E L) ≤ S :=
+        IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hθ)
+      exact AlgHom.ext fun z ↦ hle (htop_EL.symm ▸ IntermediateField.mem_top)
   have hact_one : actAlg 1 = AlgHom.id k L := hactAlg_eq
     (fun x ↦ by
       change actRing 1 (algebraMap E L x) = algebraMap E L x
@@ -307,22 +317,24 @@ private lemma exists_cocycle_and_nonsplitting_of_le_center_of_card_ker_eq_prime 
     rw [MonoidHom.mem_ker]; simp [hs_proj, map_mul]
   let f : Γ → Γ → ZMod p := fun σ τ ↦
     (hmem_zmod ⟨s σ * s τ * (s (σ * τ))⁻¹, hcoc_mem σ τ⟩).choose
-  have hf_spec : ∀ σ τ : Γ, (z₀.1 : G) ^ (f σ τ).val = s σ * s τ * (s (σ * τ))⁻¹ := fun σ τ ↦
+  have hf_spec : ∀ σ τ : Γ, (z₀.val : G) ^ (f σ τ).val = s σ * s τ * (s (σ * τ))⁻¹ := fun σ τ ↦
     congr_arg Subtype.val (hmem_zmod ⟨s σ * s τ * (s (σ * τ))⁻¹, hcoc_mem σ τ⟩).choose_spec
-  have hs_mul : ∀ σ τ : Γ, s σ * s τ = (z₀.1 : G) ^ (f σ τ).val * s (σ * τ) := fun σ τ ↦ by
+  have hs_mul : ∀ σ τ : Γ, s σ * s τ = (z₀.val : G) ^ (f σ τ).val * s (σ * τ) := fun σ τ ↦ by
     rw [hf_spec, inv_mul_cancel_right]
-  have hz₀_comm : ∀ g : G, ∀ n : ℕ, g * (z₀.1 : G) ^ n = (z₀.1 : G) ^ n * g :=
-    fun g n ↦ Subgroup.mem_center_iff.mp (pow_mem (hker_Z z₀.2) n) g
+  have hz₀_comm : ∀ g : G, ∀ n : ℕ, g * (z₀.val : G) ^ n = (z₀.val : G) ^ n * g :=
+    fun g n ↦ Subgroup.mem_center_iff.mp (pow_mem (hker_Z z₀.property) n) g
   have hf_cocycle : ∀ σ τ ρ : Γ, f σ τ + f (σ * τ) ρ = f τ ρ + f σ (τ * ρ) := fun σ τ ρ ↦ by
     apply hpow_zmod_inj; apply Subtype.ext; push_cast [hpow_zmod_add]
     have lhs : s σ * s τ * s ρ =
-        (z₀.1 : G) ^ (f σ τ).val * (z₀.1 : G) ^ (f (σ * τ) ρ).val * s (σ * τ * ρ) := by
-      calc s σ * s τ * s ρ = (z₀.1 : G) ^ (f σ τ).val * (s (σ * τ) * s ρ) := by rw [hs_mul]; group
+        (z₀.val : G) ^ (f σ τ).val * (z₀.val : G) ^ (f (σ * τ) ρ).val * s (σ * τ * ρ) := by
+      calc s σ * s τ * s ρ = (z₀.val : G) ^ (f σ τ).val * (s (σ * τ) * s ρ) := by
+            rw [hs_mul]; group
         _ = _ := by rw [hs_mul]; group
     have rhs : s σ * (s τ * s ρ) =
-        (z₀.1 : G) ^ (f τ ρ).val * (z₀.1 : G) ^ (f σ (τ * ρ)).val * s (σ * (τ * ρ)) := by
-      calc s σ * (s τ * s ρ) = (s σ * (z₀.1 : G) ^ (f τ ρ).val) * s (τ * ρ) := by rw [hs_mul]; group
-        _ = (z₀.1 : G) ^ (f τ ρ).val * (s σ * s (τ * ρ)) := by rw [hz₀_comm]; group
+        (z₀.val : G) ^ (f τ ρ).val * (z₀.val : G) ^ (f σ (τ * ρ)).val * s (σ * (τ * ρ)) := by
+      calc s σ * (s τ * s ρ) = (s σ * (z₀.val : G) ^ (f τ ρ).val) * s (τ * ρ) := by
+            rw [hs_mul]; group
+        _ = (z₀.val : G) ^ (f τ ρ).val * (s σ * s (τ * ρ)) := by rw [hz₀_comm]; group
         _ = _ := by rw [hs_mul]; group
     refine mul_right_cancel (b := s (σ * τ * ρ)) ?_
     rw [← lhs, mul_assoc (s σ), rhs, mul_assoc σ τ ρ]
@@ -332,51 +344,53 @@ private lemma exists_cocycle_and_nonsplitting_of_le_center_of_card_ker_eq_prime 
     rintro ⟨c, hfc⟩
     have hc_one : c 1 = 0 := by have h := hfc 1 1; rwa [mul_one, hf11, add_zero, add_eq_right] at h
     let ψ : Γ →* G :=
-      { toFun := fun σ ↦ (z₀.1 : G) ^ (c σ).val * s σ
+      { toFun := fun σ ↦ (z₀.val : G) ^ (c σ).val * s σ
         map_one' := by simp [hc_one, hs_one]
         map_mul' := fun σ τ ↦ by
           have hval3 := congr_arg Subtype.val ((hpow_zmod_add (c σ + c τ) (f σ τ)).trans
             (congr_arg (· * z₀ ^ (f σ τ).val) (hpow_zmod_add (c σ) (c τ))))
           push_cast at hval3
-          calc (z₀.1 : G) ^ (c (σ * τ)).val * s (σ * τ)
-              = (z₀.1 : G) ^ (c σ + c τ + f σ τ).val * s (σ * τ) := by rw [hfc]
-            _ = (z₀.1 : G) ^ (c σ).val * (z₀.1 : G) ^ (c τ).val *
-                  ((z₀.1 : G) ^ (f σ τ).val * s (σ * τ)) := by rw [hval3, mul_assoc, mul_assoc]
-            _ = (z₀.1 : G) ^ (c σ).val * (z₀.1 : G) ^ (c τ).val * (s σ * s τ) := by rw [← hs_mul]
-            _ = (z₀.1 : G) ^ (c σ).val * ((z₀.1 : G) ^ (c τ).val * s σ * s τ) := by group
+          calc (z₀.val : G) ^ (c (σ * τ)).val * s (σ * τ)
+              = (z₀.val : G) ^ (c σ + c τ + f σ τ).val * s (σ * τ) := by rw [hfc]
+            _ = (z₀.val : G) ^ (c σ).val * (z₀.val : G) ^ (c τ).val *
+                  ((z₀.val : G) ^ (f σ τ).val * s (σ * τ)) := by rw [hval3, mul_assoc, mul_assoc]
+            _ = (z₀.val : G) ^ (c σ).val * (z₀.val : G) ^ (c τ).val * (s σ * s τ) := by
+                  rw [← hs_mul]
+            _ = (z₀.val : G) ^ (c σ).val * ((z₀.val : G) ^ (c τ).val * s σ * s τ) := by group
             _ = _ := by rw [← hz₀_comm (s σ)]; group }
     let splitHom : Gbar →* G := ψ.comp φbar.symm.toMonoidHom
     have hsplit : ∀ x : Gbar, π (splitHom x) = x := fun x ↦ by
       simp only [splitHom, ψ, MonoidHom.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk,
         MulEquiv.coe_toMonoidHom, map_mul, map_pow]
-      rw [show π z₀.1 = 1 from z₀.2, one_pow, one_mul, hs_proj, φbar.apply_symm_apply]
+      rw [show π z₀.val = 1 from z₀.property, one_pow, one_mul, hs_proj, φbar.apply_symm_apply]
     have hmap_top : splitHom.range.map π = ⊤ := eq_top_iff.mpr fun x _ ↦
       Subgroup.mem_map.mpr ⟨splitHom x, MonoidHom.mem_range.mpr ⟨x, rfl⟩, hsplit x⟩
-    rcases MonoidHom.mem_range.mp ((hπ.eq_top_of_map_eq_top hmap_top).symm ▸ Subgroup.mem_top z₀.1)
-      with ⟨x, hx⟩
-    have hx1 : x = 1 := by have h := congr_arg π hx; rwa [hsplit, show π z₀.1 = 1 from z₀.2] at h
+    rcases MonoidHom.mem_range.mp
+      ((hπ.eq_top_of_map_eq_top hmap_top).symm ▸ Subgroup.mem_top z₀.val) with ⟨x, hx⟩
+    have hx1 : x = 1 := by
+      have h := congr_arg π hx; rwa [hsplit, show π z₀.val = 1 from z₀.property] at h
     subst hx1; rw [map_one] at hx; exact hz₀_ne (Subtype.ext hx.symm)
   let σOf : G →* Γ := φbar.symm.toMonoidHom.comp π
   have hker_part : ∀ g : G, g * (s (σOf g))⁻¹ ∈ π.ker := fun g ↦ by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hs_proj]; simp [σOf]
   let cOf : G → ZMod p := fun g ↦ (hmem_zmod ⟨g * (s (σOf g))⁻¹, hker_part g⟩).choose
-  have hcOf_spec : ∀ g : G, (z₀.1 : G) ^ (cOf g).val * s (σOf g) = g := fun g ↦ by
+  have hcOf_spec : ∀ g : G, (z₀.val : G) ^ (cOf g).val * s (σOf g) = g := fun g ↦ by
     have h := congr_arg Subtype.val (hmem_zmod ⟨g * (s (σOf g))⁻¹, hker_part g⟩).choose_spec
     dsimp only at h; push_cast at h
-    change (z₀.1 : G) ^ (cOf g).val = g * (s (σOf g))⁻¹ at h; rw [h, inv_mul_cancel_right]
+    change (z₀.val : G) ^ (cOf g).val = g * (s (σOf g))⁻¹ at h; rw [h, inv_mul_cancel_right]
   have hcOf_one : cOf 1 = 0 := hpow_zmod_inj <| Subtype.ext <| by
     have h := hcOf_spec 1; rw [map_one σOf, hs_one, mul_one] at h; simpa using h
   have hcOf_mul : ∀ g₁ g₂ : G, cOf (g₁ * g₂) = cOf g₁ + cOf g₂ + f (σOf g₁) (σOf g₂) :=
     fun g₁ g₂ ↦ hpow_zmod_inj <| Subtype.ext <| by
       dsimp only; push_cast [hpow_zmod_add]
       have hlhs := hcOf_spec (g₁ * g₂); rw [map_mul σOf] at hlhs
-      have hrhs : g₁ * g₂ = (z₀.1 : G) ^ (cOf g₁).val * (z₀.1 : G) ^ (cOf g₂).val *
-          (z₀.1 : G) ^ (f (σOf g₁) (σOf g₂)).val * s (σOf g₁ * σOf g₂) := by
-        calc g₁ * g₂ = ((z₀.1 : G) ^ (cOf g₁).val * s (σOf g₁)) *
-              ((z₀.1 : G) ^ (cOf g₂).val * s (σOf g₂)) := by rw [hcOf_spec, hcOf_spec]
-          _ = (z₀.1 : G) ^ (cOf g₁).val * (s (σOf g₁) * (z₀.1 : G) ^ (cOf g₂).val) *
+      have hrhs : g₁ * g₂ = (z₀.val : G) ^ (cOf g₁).val * (z₀.val : G) ^ (cOf g₂).val *
+          (z₀.val : G) ^ (f (σOf g₁) (σOf g₂)).val * s (σOf g₁ * σOf g₂) := by
+        calc g₁ * g₂ = ((z₀.val : G) ^ (cOf g₁).val * s (σOf g₁)) *
+              ((z₀.val : G) ^ (cOf g₂).val * s (σOf g₂)) := by rw [hcOf_spec, hcOf_spec]
+          _ = (z₀.val : G) ^ (cOf g₁).val * (s (σOf g₁) * (z₀.val : G) ^ (cOf g₂).val) *
               s (σOf g₂) := by group
-          _ = (z₀.1 : G) ^ (cOf g₁).val * (z₀.1 : G) ^ (cOf g₂).val *
+          _ = (z₀.val : G) ^ (cOf g₁).val * (z₀.val : G) ^ (cOf g₂).val *
               (s (σOf g₁) * s (σOf g₂)) := by rw [hz₀_comm]; group
           _ = _ := by rw [hs_mul]; group
       exact mul_right_cancel (hlhs.trans hrhs)
@@ -453,7 +467,7 @@ private lemma galois_lift_from_theta (p : ℕ) [Fact p.Prime] {k Ω : Type*} [Fi
   have hθL_not_bot : θL ∉ (⊥ : IntermediateField E L) := by
     rintro ⟨z, hz⟩
     have hval : (z : Ω) = θ := congr_arg Subtype.val hz
-    exact hθ_not_E (hval ▸ z.2)
+    exact hθ_not_E (hval ▸ z.property)
   have htop_EL : (E⟮θL⟯ : IntermediateField E L) = ⊤ := eq_top_iff.mpr fun x _ ↦ by
     let Lsub : IntermediateField k Ω :=
       (E⟮θL⟯ : IntermediateField E L).restrictScalars k |>.map (IsScalarTower.toAlgHom k L Ω)
@@ -461,7 +475,7 @@ private lemma galois_lift_from_theta (p : ℕ) [Fact p.Prime] {k Ω : Type*} [Fi
       ⟨⟨v, (le_sup_left : E ≤ E ⊔ Kθ) hv⟩, E⟮θL⟯.algebraMap_mem ⟨v, hv⟩, rfl⟩
     have hK_le : Kθ ≤ Lsub := IntermediateField.adjoin_le_iff.mpr <|
       Set.singleton_subset_iff.mpr ⟨θL, mem_adjoin_simple_self E θL, rfl⟩
-    rcases (sup_le hE_le hK_le) x.2 with ⟨x', hx', hval⟩
+    rcases (sup_le hE_le hK_le) x.property with ⟨x', hx', hval⟩
     exact (Subtype.ext hval : x' = x) ▸ hx'
   have hfd_EL : FiniteDimensional E L :=
     finiteDimensional_of_aeval_artinSchreier_eq_zero_of_adjoin_eq_top hp1 hθL_root htop_EL
@@ -561,7 +575,7 @@ theorem IsFrattiniExtension.exists_galois_lift_of_le_center_of_card_ker_eq_prime
   have hθ_eq : θ ^ p - θ = algebraMap E Ω a := (aeval_artinSchreier_eq_zero_iff p a θ).mp hθ_eval
   have hθ_not_E : θ ∉ E :=
     notMem_of_nonsplitting_speiser p hnonsplit hw_cobound hσa hθ_eq (E : Set Ω)
-      (fun x ↦ ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.2⟩)
+      (fun x ↦ ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.property⟩)
   exact galois_lift_from_theta p hπ hker_card E φ hcOf_one hcOf_mul hcOf_eq_one hw1 hw_cobound
     hσa hθ_eq hθ_not_E
 
@@ -592,8 +606,10 @@ private lemma exists_normal_le_card_eq_prime_of_ne_bot {p : ℕ} [Fact p.Prime]
   have : Nontrivial ZK :=
     (Subgroup.nontrivial_iff_ne_bot ZK).mpr (Group.IsNilpotent.inf_center_ne_bot_of_normal hK)
   obtain ⟨z, -, hz_ord⟩ := (hG.to_subgroup ZK).exists_mem_center_orderOf_eq_prime
-  exact ⟨Subgroup.zpowers z.1, Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr z.2.2),
-    Subgroup.zpowers_le.mpr z.2.1, by rw [Nat.card_zpowers, Subgroup.orderOf_coe, hz_ord]⟩
+  exact ⟨Subgroup.zpowers z.val,
+    Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr z.property.2),
+    Subgroup.zpowers_le.mpr z.property.1,
+    by rw [Nat.card_zpowers, Subgroup.orderOf_coe, hz_ord]⟩
 
 /-- **Inductive Witt Frattini `p`-group Galois lifting theorem**: over any field `k` of prime
 characteristic `p` inside a separably closed field `Ω`, any Frattini extension `π : G →* H` out of
@@ -649,9 +665,10 @@ theorem MonoidHom.IsFrattiniExtension.exists_galois_lift {p : ℕ} [Fact p.Prime
         refine ⟨fun hg ↦ ⟨g, hg, rfl⟩, ?_⟩
         rintro ⟨g', hg', hq_eq⟩; exact hq_eq ▸ hg'
       let q_res : π.ker →* π'.ker :=
-        { toFun := fun x ↦ ⟨q x.1, by rw [hker_π'_eq]; exact Subgroup.mem_map_of_mem q x.2⟩
+        { toFun := fun x ↦
+            ⟨q x.val, by rw [hker_π'_eq]; exact Subgroup.mem_map_of_mem q x.property⟩
           map_one' := by ext; exact map_one q
-          map_mul' := fun x y ↦ by ext; exact map_mul q x.1 y.1 }
+          map_mul' := fun x y ↦ by ext; exact map_mul q x.val y.val }
       have hq_res_surj : Surjective q_res := by
         rintro ⟨y, hy⟩
         rcases Subgroup.mem_map.mp (hker_π'_eq ▸ hy) with ⟨g, hg, rfl⟩
@@ -721,7 +738,7 @@ theorem IsPGroup.exists_galois_ratFunc {p : ℕ} [Fact p.Prime]
       (φ : Gal(E/(RatFunc F)) ≃* G ⧸ frattini G)
       (φtilde : Gal(L/(RatFunc F)) ≃* G),
       (∀ i : Fin (Group.rank G),
-        aeval (θ i) (artinSchreier p ((RatFunc.X : RatFunc F) ^ (i.1 * p + 1))) = 0) ∧
+        aeval (θ i) (artinSchreier p ((RatFunc.X : RatFunc F) ^ (i.val * p + 1))) = 0) ∧
         E = (⨆ i : Fin (Group.rank G), (RatFunc F)⟮θ i⟯) ∧
         Module.finrank (RatFunc F) E = p ^ Group.rank G ∧
         (∀ τ : Gal(L/(RatFunc F)),

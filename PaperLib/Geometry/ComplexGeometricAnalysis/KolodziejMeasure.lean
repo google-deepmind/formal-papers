@@ -104,7 +104,7 @@ theorem volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n : ℕ}
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       ⟨hσ.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
-    (σ.volumeForm n).1 =
+    (σ.volumeForm n).val =
       riemannianVolumeForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))) := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -208,7 +208,7 @@ theorem volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n : ℕ}
     exact horthPair.comp eIdx.symm eIdx.symm.injective
   let bR : OrthonormalBasis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x) :=
     bR_basis.toOrthonormalBasis horthR
-  have hval : (σ.volumeForm n).1 x bR = 1 := by
+  have hval : (σ.volumeForm n).val x bR = 1 := by
     have hcoe : (bR : Fin (2 * n) → TangentSpace 𝓘(ℝ, E) x) = bR_basis := by
       simp [bR]
     rw [hcoe]
@@ -220,7 +220,7 @@ theorem volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n : ℕ}
     have hcoe : (bR.toBasis : Fin (2 * n) → TangentSpace 𝓘(ℝ, E) x) = bR := by simp
     rw [hcoe, hval]
     norm_num
-  exact eq_riemannianVolumeForm_of_apply_orthonormal o x ((σ.volumeForm n).1 x) bR horient hval
+  exact eq_riemannianVolumeForm_of_apply_orthonormal o x ((σ.volumeForm n).val x) bR horient hval
 
 omit [FiniteDimensional ℂ E] [MeasurableSpace M] in
 /-- In a preferred chart, the coordinate evaluation of a rough form on a reindexed standard basis
@@ -340,7 +340,7 @@ theorem integral_kahlerVolMeasure_eq_integralTopForm [BorelSpace M] [CompactSpac
     {f : M → ℝ} (hf : Continuous f) :
     ∫ x, f x ∂hσ.kahlerVolMeasure =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (fun x ↦ f x • (σ.volumeForm n).1 x) := by
+        (fun x ↦ f x • (σ.volumeForm n).val x) := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
     ⟨hσ.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
@@ -364,7 +364,7 @@ theorem integral_kahlerVolMeasure_eq_integralTopForm [BorelSpace M] [CompactSpac
     (fun x : M ↦ (extChartAt 𝓘(ℝ, E) x).source) (fun x _ ↦ extChartAt_source_mem_nhds x)
   let eFin := t.equivFin
   let m := t.card
-  let α : Fin m → M := fun i ↦ (eFin.symm i).1
+  let α : Fin m → M := fun i ↦ (eFin.symm i).val
   let u : Fin m → Set M := fun i ↦ (extChartAt 𝓘(ℝ, E) (α i)).source
   have hu_open : ∀ i, IsOpen (u i) := fun i ↦ isOpen_extChartAt_source (α i)
   have hu_sub : ∀ i, u i ⊆ (extChartAt 𝓘(ℝ, E) (α i)).source := fun _ ↦ Subset.rfl
@@ -428,7 +428,7 @@ omit [MeasurableSpace M] in
 private theorem volumeForm_apply_basis_ne_zero (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
-    (σ.volumeForm n).1 x b ≠ 0 := by
+    (σ.volumeForm n).val x b ≠ 0 := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
@@ -455,18 +455,18 @@ Kähler form `σ`. -/
 def maRatio (_hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) : ℝ :=
   let b := stdTangentBasisAt (M := M) hn x
-  (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b
+  (τ.volumeForm n).val x b / (σ.volumeForm n).val x b
 
 omit [MeasurableSpace M] in
 /-- `maRatio` is computed by evaluating `(τ^n / n!) / (σ^n / n!)` on any tangent basis. -/
 theorem maRatio_eq_div_of_basis (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (c : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
-    maRatio hσ τ hn x = (τ.volumeForm n).1 x c / (σ.volumeForm n).1 x c := by
+    maRatio hσ τ hn x = (τ.volumeForm n).val x c / (σ.volumeForm n).val x c := by
   let b := stdTangentBasisAt (M := M) hn x
-  have hτ : (τ.volumeForm n).1 x c = b.det c * (τ.volumeForm n).1 x b :=
+  have hτ : (τ.volumeForm n).val x c = b.det c * (τ.volumeForm n).val x b :=
     ContinuousAlternatingMap.apply_eq_det_mul _ b c
-  have hσc : (σ.volumeForm n).1 x c = b.det c * (σ.volumeForm n).1 x b :=
+  have hσc : (σ.volumeForm n).val x c = b.det c * (σ.volumeForm n).val x b :=
     ContinuousAlternatingMap.apply_eq_det_mul _ b c
   have hdet : b.det c ≠ 0 := (b.isUnit_det c).ne_zero
   rw [hτ, hσc, mul_div_mul_left _ _ hdet]
@@ -484,13 +484,13 @@ omit [MeasurableSpace M] in
 /-- At every point `x : M`, `(τ^n / n!)_x = maRatio hσ τ hn x • (σ^n / n!)_x`. -/
 theorem volumeForm_eq_maRatio_smul (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
-    (τ.volumeForm n).1 x = maRatio hσ τ hn x • (σ.volumeForm n).1 x := by
+    (τ.volumeForm n).val x = maRatio hσ τ hn x • (σ.volumeForm n).val x := by
   let b := stdTangentBasisAt (M := M) hn x
-  have hne : (σ.volumeForm n).1 x b ≠ 0 := volumeForm_apply_basis_ne_zero hσ hn x b
+  have hne : (σ.volumeForm n).val x b ≠ 0 := volumeForm_apply_basis_ne_zero hσ hn x b
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    ContinuousAlternatingMap.apply_eq_det_mul ((τ.volumeForm n).1 x) b v,
-    ContinuousAlternatingMap.apply_eq_det_mul ((σ.volumeForm n).1 x) b v,
+  rw [smul_apply, smul_eq_mul,
+    ContinuousAlternatingMap.apply_eq_det_mul ((τ.volumeForm n).val x) b v,
+    ContinuousAlternatingMap.apply_eq_det_mul ((σ.volumeForm n).val x) b v,
     maRatio_eq_div_of_basis hσ τ hn x b]
   field_simp [hne]
 
@@ -498,12 +498,12 @@ omit [MeasurableSpace M] in
 /-- At every point `x : M`, `τ^n = maRatio hσ τ hn x • σ^n`. -/
 theorem wedgePow_eq_maRatio_smul (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
-    (τ.wedgePow n).1 x = maRatio hσ τ hn x • (σ.wedgePow n).1 x := by
+    (τ.wedgePow n).val x = maRatio hσ τ hn x • (σ.wedgePow n).val x := by
   have h := volumeForm_eq_maRatio_smul hσ τ hn x
   have hfac : ((n.factorial : ℝ)) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hτ : (τ.volumeForm n).1 x = ((n.factorial : ℝ)⁻¹) • (τ.wedgePow n).1 x := by
+  have hτ : (τ.volumeForm n).val x = ((n.factorial : ℝ)⁻¹) • (τ.wedgePow n).val x := by
     rw [SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply]
-  have hσ' : (σ.volumeForm n).1 x = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).1 x := by
+  have hσ' : (σ.volumeForm n).val x = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).val x := by
     rw [SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply]
   rw [hτ, hσ', smul_comm] at h
   have h2 := congrArg ((n.factorial : ℝ) • ·) h
@@ -513,17 +513,17 @@ omit [MeasurableSpace M] in
 /-- If `τ^n = f • σ^n` pointwise, then `maRatio hσ τ hn = f`. -/
 theorem maRatio_eq_of_wedgePow_eq (hσ : σ.IsKahlerForm E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} {n : ℕ}
     (hn : Module.finrank ℂ E = n) {f : M → ℝ}
-    (h : ∀ x, (τ.wedgePow n).1 x = f x • (σ.wedgePow n).1 x) (x : M) :
+    (h : ∀ x, (τ.wedgePow n).val x = f x • (σ.wedgePow n).val x) (x : M) :
     maRatio hσ τ hn x = f x := by
   let b := stdTangentBasisAt (M := M) hn x
-  have hne : (σ.wedgePow n).1 x b ≠ 0 := by
+  have hne : (σ.wedgePow n).val x b ≠ 0 := by
     have h1 := volumeForm_apply_basis_ne_zero hσ hn x b
     rw [SmoothTwoForm.volumeForm_apply, ← SmoothForm.wedgePow_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h1
+      smul_apply, smul_eq_mul] at h1
     exact right_ne_zero_of_mul h1
   have heq := congrArg (fun η : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ η b)
     ((wedgePow_eq_maRatio_smul hσ τ hn x).symm.trans (h x))
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at heq
+  simp only [smul_apply, smul_eq_mul] at heq
   exact mul_right_cancel₀ hne heq
 
 omit [MeasurableSpace M] in
@@ -547,11 +547,11 @@ theorem maRatio_pos (hσ : σ.IsKahlerForm E) {τ : SmoothTwoForm 𝓘(ℝ, E) M
       ((Module.finBasis ℝ E).reindex (finCongr hnR)) (FiberBundle.mem_baseSet_trivializationAt' x)
     let c := b0.adjustToOrientation (o.orientationAt x)
     have hc : c.orientation = o.orientationAt x := b0.orientation_adjustToOrientation _
-    have hσ_pos : 0 < (σ.volumeForm n).1 x c := by
+    have hσ_pos : 0 < (σ.volumeForm n).val x c := by
       have ho : hσ.isNondegenerate.volumeOrientation hnR = o :=
         hσ.tames.volumeOrientation_eq_complexManifoldOrientation hn
       rwa [← hσ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR, ho]
-    have hτ_pos : 0 < (τ.volumeForm n).1 x c := by
+    have hτ_pos : 0 < (τ.volumeForm n).val x c := by
       have ho : hτ.isNondegenerate.volumeOrientation hnR = o :=
         hτ.tames.volumeOrientation_eq_complexManifoldOrientation hn
       rwa [← hτ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR, ho]
@@ -570,22 +570,22 @@ theorem contMDiff_maRatio (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ
   set tr := trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀
   let b : Module.Basis (Fin (2 * n)) ℝ E := (Module.finBasis ℝ E).reindex (finCongr hnR)
   have hτ_cd : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞
-      (fun y ↦ (τ.volumeForm n).1 y (tr.symmL ℝ y ∘ b)) x₀ :=
+      (fun y ↦ (τ.volumeForm n).val y (tr.symmL ℝ y ∘ b)) x₀ :=
     isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp (τ.volumeForm n).isSmoothForm x₀ b
   have hσ_cd : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞
-      (fun y ↦ (σ.volumeForm n).1 y (tr.symmL ℝ y ∘ b)) x₀ :=
+      (fun y ↦ (σ.volumeForm n).val y (tr.symmL ℝ y ∘ b)) x₀ :=
     isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp (σ.volumeForm n).isSmoothForm x₀ b
   have hx₀ : x₀ ∈ tr.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
   have hframe (y : M) (hy : y ∈ tr.baseSet) :
       (tr.symmL ℝ y ∘ b) = (tr.basisAt b hy : Fin (2 * n) → TangentSpace 𝓘(ℝ, E) y) := by
     funext i
     simp [TauCeti.Manifold.basisAt_apply]
-  have hne : (σ.volumeForm n).1 x₀ (tr.symmL ℝ x₀ ∘ b) ≠ 0 := by
+  have hne : (σ.volumeForm n).val x₀ (tr.symmL ℝ x₀ ∘ b) ≠ 0 := by
     rw [hframe x₀ hx₀]
     exact volumeForm_apply_basis_ne_zero hσ hn x₀ (tr.basisAt b hx₀)
   have heq : maRatio hσ τ hn =ᶠ[𝓝 x₀]
-      fun y ↦ (τ.volumeForm n).1 y (tr.symmL ℝ y ∘ b) *
-        ((σ.volumeForm n).1 y (tr.symmL ℝ y ∘ b))⁻¹ := by
+      fun y ↦ (τ.volumeForm n).val y (tr.symmL ℝ y ∘ b) *
+        ((σ.volumeForm n).val y (tr.symmL ℝ y ∘ b))⁻¹ := by
     filter_upwards [tr.open_baseSet.mem_nhds hx₀] with y hy
     rw [← div_eq_mul_inv, hframe y hy]
     exact maRatio_eq_div_of_basis hσ τ hn y (tr.basisAt b hy)
@@ -647,12 +647,12 @@ theorem kahlerVolMeasure_eq_withDensity_maRatio [BorelSpace M] [CompactSpace M]
     have hd (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
         (let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
           ⟨hη.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
-        chartVolumeDensity (I := 𝓘(ℝ, E)) α x) = |(η.volumeForm n).1 x b_x| := by
+        chartVolumeDensity (I := 𝓘(ℝ, E)) α x) = |(η.volumeForm n).val x b_x| := by
       let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
         ⟨hη.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
       rw [volumeForm_eq_riemannianVolumeForm hη hn]
       exact (abs_riemannianVolumeForm_basisAt o e hx_base).symm
-    rw [hd τ hτ, hd σ hσ, volumeForm_eq_maRatio_smul hσ τ hn x, ContinuousAlternatingMap.smul_apply,
+    rw [hd τ hτ, hd σ hσ, volumeForm_eq_maRatio_smul hσ τ hn x, smul_apply,
       smul_eq_mul, abs_mul, abs_of_pos (maRatio_pos hσ hτ hn x), mul_comm,
       ENNReal.ofReal_mul (abs_nonneg _)]
   -- Glue over a finite open chart cover of compact `M`.
@@ -661,7 +661,7 @@ theorem kahlerVolMeasure_eq_withDensity_maRatio [BorelSpace M] [CompactSpace M]
     (fun x _ ↦ (chartAt E x).open_source.mem_nhds (mem_chart_source E x))
   let eFin := t.equivFin
   let m := t.card
-  let α : Fin m → M := fun i ↦ (eFin.symm i).1
+  let α : Fin m → M := fun i ↦ (eFin.symm i).val
   let u : Fin m → Set M := fun i ↦ (chartAt E (α i)).source
   have hu_open : ∀ i, IsOpen (u i) := fun i ↦ (chartAt E (α i)).open_source
   have hu_cover : (⋃ i : Fin m, disjointed u i) = Set.univ := by
@@ -699,15 +699,15 @@ theorem kahlerVolMeasure_perturbed_univ [BorelSpace M] [CompactSpace M] [T2Space
   simp only [one_smul] at h1 h2
   have htop :
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          ((σ.perturbedForm φ).volumeForm n).1 =
+          ((σ.perturbedForm φ).volumeForm n).val =
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (σ.volumeForm n).1 := by
+          (σ.volumeForm n).val := by
     have h := integralTopForm_perturbedForm_wedgePow_eq hn hn0 hσ φ
-    have h1' : ((σ.perturbedForm φ).volumeForm n).1 =
-        ((n.factorial : ℝ)⁻¹) • ((σ.perturbedForm φ).wedgePow n).1 := by
+    have h1' : ((σ.perturbedForm φ).volumeForm n).val =
+        ((n.factorial : ℝ)⁻¹) • ((σ.perturbedForm φ).wedgePow n).val := by
       funext x
       rw [SmoothTwoForm.volumeForm_apply, Pi.smul_apply, SmoothForm.wedgePow_apply]
-    have h2' : (σ.volumeForm n).1 = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).1 := by
+    have h2' : (σ.volumeForm n).val = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).val := by
       funext x
       rw [SmoothTwoForm.volumeForm_apply, Pi.smul_apply, SmoothForm.wedgePow_apply]
     rw [h1', h2', integralTopForm_smul, integralTopForm_smul, h]

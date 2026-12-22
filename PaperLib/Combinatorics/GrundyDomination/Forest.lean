@@ -31,6 +31,11 @@ number for finite forests, trees, and caterpillars.
   `IsCaterpillar.grundyDominationNumber`,
   `IsCaterpillar.grundyDominationNumber_strongProd(_right)`, `grundyDominationNumber_starGraph`,
   `grundyDominationNumber_pathGraph_strongProd`, `grundyDominationNumber_starGraph_strongProd`.
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,9 +75,11 @@ lemma IsCaterpillarForest.isAcyclic {G : SimpleGraph V} (h : G.IsCaterpillarFore
 theorem IsCaterpillarForest.induce {G : SimpleGraph V} (h : G.IsCaterpillarForest) (s : Set V) :
     (G.induce s).IsCaterpillarForest := by
   refine ⟨h.1.induce s, fun v u₁ u₂ u₃ h1 h2 h3 hn1 hn2 hn3 ↦ ?_⟩
-  have lift : ∀ {u : s}, ((G.induce s).neighborSet u).Nontrivial → (G.neighborSet u.1).Nontrivial :=
-    fun ⟨a, ha, b, hb, hab⟩ ↦ ⟨a.1, ha, b.1, hb, fun heq ↦ hab (Subtype.ext heq)⟩
-  rcases h.2 v.1 u₁.1 u₂.1 u₃.1 h1 h2 h3 (lift hn1) (lift hn2) (lift hn3) with h' | h' | h' <;>
+  have lift : ∀ {u : s}, ((G.induce s).neighborSet u).Nontrivial →
+      (G.neighborSet u.val).Nontrivial :=
+    fun ⟨a, ha, b, hb, hab⟩ ↦ ⟨a.val, ha, b.val, hb, fun heq ↦ hab (Subtype.ext heq)⟩
+  rcases h.2 v.val u₁.val u₂.val u₃.val h1 h2 h3 (lift hn1) (lift hn2)
+      (lift hn3) with h' | h' | h' <;>
     simp [Subtype.ext_iff, h']
 
 private lemma isCaterpillarForest_of_iso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -245,15 +252,15 @@ theorem isGrundySeq_snd_of_rectangle {G : SimpleGraph V} {H : SimpleGraph W}
     {L : List (Fin S.length)} (hL : L.Pairwise (· < ·)) (hA : ∀ i ∈ L, S[i].1 ∈ A)
     (hB : ∀ i ∈ L, ∃ p ∈ (G ⊠ H).grundyFootprint S i, p.1 ∈ B) :
     H.IsGrundySeq (L.map fun i ↦ S[i].2) := fun k ↦ by
-  have hk : k.1 < L.length := by simpa using k.2
-  obtain ⟨⟨x, y⟩, hxy, hxB⟩ := hB L[k.1] (List.getElem_mem hk)
+  have hk : k.val < L.length := by simpa using k.isLt
+  obtain ⟨⟨x, y⟩, hxy, hxB⟩ := hB L[k.val] (List.getElem_mem hk)
   rw [mem_grundyFootprint_iff, closedNeighborSet_strongProd] at hxy
   refine ⟨y, (mem_grundyFootprint_iff H (L.map fun i ↦ S[i].2) k y).mpr ⟨?_, fun j hj hmem ↦ ?_⟩⟩
   · simpa only [Fin.getElem_fin, List.getElem_map] using hxy.1.2
-  · have hjL : j.1 < L.length := lt_trans hj hk
-    have hnot := hxy.2 L[j.1] (List.pairwise_iff_getElem.mp hL j.1 k.1 hjL hk hj)
+  · have hjL : j.val < L.length := lt_trans hj hk
+    have hnot := hxy.2 L[j.val] (List.pairwise_iff_getElem.mp hL j.val k.val hjL hk hj)
     rw [closedNeighborSet_strongProd] at hnot
-    exact hnot ⟨hAB S[L[j.1]].1 (hA L[j.1] (List.getElem_mem hjL)) x hxB,
+    exact hnot ⟨hAB S[L[j.val]].1 (hA L[j.val] (List.getElem_mem hjL)) x hxB,
       by simpa only [Fin.getElem_fin, List.getElem_map] using hmem⟩
 
 private lemma card_finset_le_of_rectangle [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
@@ -354,16 +361,17 @@ private lemma card_finset_le_induce_strongProd [Finite V] [Finite W] {G : Simple
   let T : List (U × W) := L.attach.map fun ⟨i, hi⟩ ↦
     (⟨S[i].1, hU1 i ((Finset.mem_sort _).mp hi)⟩, S[i].2)
   have hT : ((G.induce U) ⊠ H).IsGrundySeq T := fun k ↦ by
-    have hk : k.1 < L.length := by simpa [T] using k.2
-    obtain ⟨⟨x, y⟩, hxy, hxU⟩ := hU2 L[k.1] ((Finset.mem_sort _).mp (List.getElem_mem hk))
+    have hk : k.val < L.length := by simpa [T] using k.isLt
+    obtain ⟨⟨x, y⟩, hxy, hxU⟩ := hU2 L[k.val] ((Finset.mem_sort _).mp (List.getElem_mem hk))
     rw [mem_grundyFootprint_iff, closedNeighborSet_strongProd] at hxy
     refine ⟨(⟨x, hxU⟩, y), (mem_grundyFootprint_iff ((G.induce U) ⊠ H) T k _).mpr ⟨?_, ?_⟩⟩
     · rw [closedNeighborSet_strongProd]
       exact ⟨by simpa [T, mem_closedNeighborSet, Subtype.ext_iff] using hxy.1.1,
         by simpa [T] using hxy.1.2⟩
     · intro j hj hmem
-      have hnot := hxy.2 L[j.1]
-        (List.pairwise_iff_getElem.mp (finset_sort_pairwise_lt I) j.1 k.1 (lt_trans hj hk) hk hj)
+      have hnot := hxy.2 L[j.val]
+        (List.pairwise_iff_getElem.mp (finset_sort_pairwise_lt I) j.val k.val
+            (lt_trans hj hk) hk hj)
       rw [closedNeighborSet_strongProd] at hmem hnot
       exact hnot ⟨by simpa [T, mem_closedNeighborSet, Subtype.ext_iff] using hmem.1,
         by simpa [T] using hmem.2⟩
@@ -448,7 +456,7 @@ private noncomputable def iso_compl_pair_of_isolated_edge {G : SimpleGraph V} {u
   classical
   have hne : u ≠ v := G.ne_of_adj huv
   let e : Fin 2 ⊕ ({u, v}ᶜ : Set V) ≃ V :=
-    { toFun := fun | Sum.inl 0 => u | Sum.inl 1 => v | Sum.inr y => y.1
+    { toFun := fun | Sum.inl 0 => u | Sum.inl 1 => v | Sum.inr y => y.val
       invFun := fun x ↦ if h1 : x = u then Sum.inl 0 else if h2 : x = v then Sum.inl 1
         else Sum.inr ⟨x, by simp [h1, h2]⟩
       left_inv := fun
@@ -477,11 +485,11 @@ private lemma exists_lifted_induce_grundySeq [Finite V] (G : SimpleGraph V) (U :
   obtain ⟨S', hS', hlen⟩ := exists_isGrundySeq_length_eq (G.induce U)
   refine ⟨S'.map Subtype.val, hS'.nodup.map Subtype.val_injective, by simpa using hlen,
     fun x hx ↦ by rcases List.mem_map.mp hx with ⟨⟨z, hz⟩, _, rfl⟩; exact hz, fun i ↦ ?_⟩
-  have hi : i.1 < S'.length := by simpa using i.2
-  obtain ⟨y, hy⟩ := hS' ⟨i.1, hi⟩
+  have hi : i.val < S'.length := by simpa using i.isLt
+  obtain ⟨y, hy⟩ := hS' ⟨i.val, hi⟩
   rw [mem_grundyFootprint_iff] at hy
-  exact ⟨y.1, y.2, by simpa [mem_closedNeighborSet, Subtype.ext_iff] using hy.1,
-    fun j hj hm ↦ hy.2 ⟨j.1, lt_trans hj hi⟩ hj
+  exact ⟨y.val, y.property, by simpa [mem_closedNeighborSet, Subtype.ext_iff] using hy.1,
+    fun j hj hm ↦ hy.2 ⟨j.val, lt_trans hj hi⟩ hj
       (by simpa [mem_closedNeighborSet, Subtype.ext_iff] using hm)⟩
 
 private lemma length_add_one_le_append_leaf [Finite V] {G : SimpleGraph V} {u v : V}
@@ -509,51 +517,53 @@ private lemma length_add_one_le_replace_one_by_two [Finite V] {G : SimpleGraph V
     S.length + 1 ≤ G.grundyDominationNumber := by
   let T := S.take k ++ [a, b] ++ S.drop (k + 1)
   have hlenT : T.length = S.length + 1 := by simp [T, List.length_take, List.length_drop]; omega
-  have htk : (S.take k.1).length = k.1 := by rw [List.length_take]; omega
-  have hlt : ∀ {m : ℕ} (hm : m < k.1), T[m]'(by omega) = S[m]'(lt_trans hm k.2) := fun {m} hm ↦ by
+  have htk : (S.take k.val).length = k.val := by rw [List.length_take]; omega
+  have hlt : ∀ {m : ℕ} (hm : m < k.val), T[m]'(by omega) = S[m]'(lt_trans hm k.isLt) :=
+      fun {m} hm ↦ by
     simp only [T, List.append_assoc,
-      List.getElem_append_left (by omega : m < (S.take k.1).length), List.getElem_take]
-  have hk0 : T[k.1]'(by omega) = a := by
+      List.getElem_append_left (by omega : m < (S.take k.val).length), List.getElem_take]
+  have hk0 : T[k.val]'(by omega) = a := by
     simp [T, List.append_assoc, List.getElem_append_right (le_of_eq htk), htk]
-  have hk1 : T[k.1 + 1]'(by omega) = b := by
+  have hk1 : T[k.val + 1]'(by omega) = b := by
     simp [T, List.append_assoc,
-      List.getElem_append_right (by omega : (S.take k.1).length ≤ k.1 + 1), htk]
-  have hgt : ∀ {m : ℕ} (hm1 : k.1 + 1 < m) (hm2 : m < T.length),
+      List.getElem_append_right (by omega : (S.take k.val).length ≤ k.val + 1), htk]
+  have hgt : ∀ {m : ℕ} (hm1 : k.val + 1 < m) (hm2 : m < T.length),
       T[m]'hm2 = S[m - 1]'(by omega) := fun {m} hm1 hm2 ↦ by
-    have htk2 : (S.take k.1 ++ [a, b]).length = k.1 + 2 := by simp [htk]
-    rw [List.getElem_append_right (by omega : (S.take k.1 ++ [a, b]).length ≤ m)]
+    have htk2 : (S.take k.val ++ [a, b]).length = k.val + 2 := by simp [htk]
+    rw [List.getElem_append_right (by omega : (S.take k.val ++ [a, b]).length ≤ m)]
     simp only [List.getElem_drop, htk2]; congr 1; omega
   have hT : G.IsGrundySeq T := fun i ↦ by
-    by_cases hi1 : i.1 < k.1
-    · obtain ⟨y, _, hy1, hy2⟩ := hS ⟨i.1, lt_trans hi1 k.2⟩
+    by_cases hi1 : i.val < k.val
+    · obtain ⟨y, _, hy1, hy2⟩ := hS ⟨i.val, lt_trans hi1 k.isLt⟩
       exact ⟨y, (mem_grundyFootprint_iff G T i y).mpr ⟨by simpa [hlt hi1] using hy1, fun j hj ↦
-        by simpa [hlt (lt_trans hj hi1)] using hy2 ⟨j.1, lt_trans (lt_trans hj hi1) k.2⟩ hj⟩⟩
-    by_cases hi2 : i.1 = k.1
+        by simpa [hlt (lt_trans hj hi1)] using hy2 ⟨j.val, lt_trans (lt_trans hj hi1) k.isLt⟩ hj⟩⟩
+    by_cases hi2 : i.val = k.val
     · obtain ⟨z₁, hz1, hznot⟩ := ha
       refine ⟨z₁, (mem_grundyFootprint_iff G T i z₁).mpr ⟨by simpa [hi2, hk0] using hz1, ?_⟩⟩
-      intro j hj hm; have hj1 : j.1 < k.1 := by omega
-      exact hznot ⟨j.1, lt_trans hj1 k.2⟩ hj1 (by simpa [hlt hj1] using hm)
-    by_cases hi3 : i.1 = k.1 + 1
+      intro j hj hm; have hj1 : j.val < k.val := by omega
+      exact hznot ⟨j.val, lt_trans hj1 k.isLt⟩ hj1 (by simpa [hlt hj1] using hm)
+    by_cases hi3 : i.val = k.val + 1
     · obtain ⟨z₂, hz2, hza, hznot⟩ := hb
       refine ⟨z₂, (mem_grundyFootprint_iff G T i z₂).mpr ⟨by simpa [hi3, hk1] using hz2, ?_⟩⟩
       intro j hj hm
-      by_cases hj1 : j.1 < k.1
-      · exact hznot ⟨j.1, lt_trans hj1 k.2⟩ hj1 (by simpa [hlt hj1] using hm)
-      · exact hza (by simpa [show j.1 = k.1 by omega, hk0] using hm)
-    have hi4 : k.1 + 1 < i.1 := by omega
-    obtain ⟨y, hyU, hy1, hy2⟩ := hS ⟨i.1 - 1, by omega⟩
-    refine ⟨y, (mem_grundyFootprint_iff G T i y).mpr ⟨by simpa [hgt hi4 i.2] using hy1, ?_⟩⟩
+      by_cases hj1 : j.val < k.val
+      · exact hznot ⟨j.val, lt_trans hj1 k.isLt⟩ hj1 (by simpa [hlt hj1] using hm)
+      · exact hza (by simpa [show j.val = k.val by omega, hk0] using hm)
+    have hi4 : k.val + 1 < i.val := by omega
+    obtain ⟨y, hyU, hy1, hy2⟩ := hS ⟨i.val - 1, by omega⟩
+    refine ⟨y, (mem_grundyFootprint_iff G T i y).mpr ⟨by simpa [hgt hi4 i.isLt] using hy1, ?_⟩⟩
     intro j hj hm
-    by_cases hj1 : j.1 < k.1
-    · exact hy2 ⟨j.1, lt_trans hj1 k.2⟩ (Fin.mk_lt_mk.mpr (by omega)) (by simpa [hlt hj1] using hm)
-    by_cases hj2 : j.1 = k.1
+    by_cases hj1 : j.val < k.val
+    · exact hy2 ⟨j.val, lt_trans hj1 k.isLt⟩ (Fin.mk_lt_mk.mpr (by omega))
+        (by simpa [hlt hj1] using hm)
+    by_cases hj2 : j.val = k.val
     · obtain ⟨m, hmk, hym⟩ := hcov y hyU (Or.inl (by simpa [hj2, hk0] using hm))
       exact hy2 m (Fin.mk_lt_mk.mpr (by omega)) hym
-    by_cases hj3 : j.1 = k.1 + 1
+    by_cases hj3 : j.val = k.val + 1
     · obtain ⟨m, hmk, hym⟩ := hcov y hyU (Or.inr (by simpa [hj3, hk1] using hm))
       exact hy2 m (Fin.mk_lt_mk.mpr (by omega)) hym
-    exact hy2 ⟨j.1 - 1, by omega⟩ (Fin.mk_lt_mk.mpr (by omega))
-      (by simpa [hgt (by omega) j.2] using hm)
+    exact hy2 ⟨j.val - 1, by omega⟩ (Fin.mk_lt_mk.mpr (by omega))
+      (by simpa [hgt (by omega) j.isLt] using hm)
   exact hlenT ▸ hT.length_le_grundyDominationNumber
 
 private lemma length_add_one_le_insert_leaf [Finite V] {G : SimpleGraph V} {u v : V}
@@ -566,7 +576,7 @@ private lemma length_add_one_le_insert_leaf [Finite V] {G : SimpleGraph V} {u v 
     S.length + 1 ≤ G.grundyDominationNumber := by
   obtain ⟨z, hzu, hzv, hzcl, hznot⟩ := hz
   exact length_add_one_le_replace_one_by_two hS (k := k)
-    ⟨u, Or.inl rfl, fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.2) heq.symm)
+    ⟨u, Or.inl rfl, fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.isLt) heq.symm)
       fun hadj ↦ (ne_of_lt hj) <| List.nodup_iff_injective_getElem.mp hSnod
         ((hleaf S[j] hadj.symm).trans hk.symm)⟩
     ⟨z, hzcl, fun hm ↦ hm.elim hzu fun hadj ↦ hzv (hleaf z hadj), hznot⟩
@@ -610,7 +620,7 @@ private lemma case2_deg_two [Finite V] {G : SimpleGraph V} {x₀ x₁ x₂ x₃ 
       ⟨x₁, Or.inr h12.symm, hx1_uncov⟩
       ⟨x₀, Or.inr h01.symm,
         fun h ↦ h.elim h02 fun hadj ↦ (G.ne_of_adj h12).symm (hleaf0 x₂ hadj.symm),
-        fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.2) heq.symm) fun hadj ↦
+        fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.isLt) heq.symm) fun hadj ↦
           hx1_uncov j hj (hleaf0 S[j] hadj.symm ▸ Or.inl rfl)⟩
       (fun z _ hz ↦ hz.elim
         (fun hz2 ↦ hz2.elim (fun h ↦ ⟨⟨k, hklt⟩, le_rfl, hk ▸ h ▸ Or.inr h12⟩) fun hadj ↦
@@ -647,7 +657,7 @@ private lemma case3_leaf_at_x2 [Finite V] {G : SimpleGraph V} {x₀ x₁ x₂ w 
     ⟨x₂, Or.inr h12, hx2_uncov⟩
     ⟨w, Or.inl rfl,
       fun h ↦ h.elim hw1 fun hadj ↦ (hdeg1 w hadj).elim hw0 (G.ne_of_adj h2w).symm,
-      fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.2) heq.symm) fun hadj ↦
+      fun j hj hm ↦ hm.elim (fun heq ↦ hSU S[j] (List.getElem_mem j.isLt) heq.symm) fun hadj ↦
         hx2_uncov j hj (hleafw S[j] hadj.symm ▸ Or.inl rfl)⟩
     (fun z hzu hz ↦ hz.elim
       (fun hz1 ↦ hz1.elim (fun h ↦ ⟨⟨k, hklt⟩, le_rfl, hk ▸ h ▸ Or.inr h12.symm⟩) fun hadj ↦
@@ -695,7 +705,7 @@ private lemma case4_lower_bound [Finite V] {G : SimpleGraph V} {x₂ : V} {A : S
     have hmid : G.IsGrundySeq (b a₁ :: a₁ :: S₀) := fun i ↦ by
       rcases i with ⟨_ | _ | m, hi⟩
       · exact ⟨b a₁, (mem_grundyFootprint_iff G _ _ _).mpr
-          ⟨by simp, fun j hj ↦ by have : j.1 < 0 := hj; omega⟩⟩
+          ⟨by simp, fun j hj ↦ by have : j.val < 0 := hj; omega⟩⟩
       · refine ⟨x₂, (mem_grundyFootprint_iff G _ _ x₂).mpr
           ⟨by simp [Or.inr (hAadj a₁ ha1).symm], fun j hj hm ↦ ?_⟩⟩
         rcases j with ⟨_ | n, _⟩

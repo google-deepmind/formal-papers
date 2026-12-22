@@ -254,7 +254,7 @@ pairs `(a i, b i)` inside `T i` (`i ∈ B ⊆ s`) along a linear dependence `∑
 = 0` preserves each summand's weight sum and the total vector sum. -/
 private theorem shapley_folkman_delta_sums {ι : Type*} [DecidableEq E] [DecidableEq ι]
     {s B : Finset ι} (hBs : B ⊆ s) {T : ι → Finset E} {a b : B → E}
-    (ha : ∀ j, a j ∈ T j.1) (hb : ∀ j, b j ∈ T j.1) (hab : ∀ j, a j ≠ b j)
+    (ha : ∀ j, a j ∈ T j.val) (hb : ∀ j, b j ∈ T j.val) (hab : ∀ j, a j ≠ b j)
     {c : B → 𝕜} (hc_sum : ∑ j : B, c j • (b j - a j) = 0) (t : 𝕜) :
     let δ : ι → E → 𝕜 := fun i u ↦
       if hi : i ∈ B then
@@ -310,7 +310,7 @@ private theorem shapley_folkman_delta_sums {ι : Type*} [DecidableEq E] [Decidab
             fun h ↦ mem_filter.mpr ⟨hBs h, h⟩⟩]
           rw [← Finset.sum_coe_sort B]
           refine sum_congr rfl fun j _ ↦ ?_
-          simp [j.2]
+          simp [j.property]
         · intro i _ hne
           by_contra hiB
           exact hne (by simp [hiB])
@@ -336,9 +336,9 @@ private theorem shapley_folkman_reduce_support [Module.Finite 𝕜 E] {ι : Type
       ∑ i ∈ s, ∑ u ∈ T' i, w' i u • u = ∑ i ∈ s, ∑ u ∈ T i, w i u • u := by
   classical
   let B : Finset ι := s.filter fun i ↦ 2 ≤ #(T i)
-  have hpair : ∀ i : B, ∃ p : E × E, p.1 ∈ T i.1 ∧ p.2 ∈ T i.1 ∧ p.1 ≠ p.2 := by
+  have hpair : ∀ i : B, ∃ p : E × E, p.1 ∈ T i.val ∧ p.2 ∈ T i.val ∧ p.1 ≠ p.2 := by
     intro i
-    have h2 : 1 < #(T i.1) := by have := (mem_filter.mp i.2).2; omega
+    have h2 : 1 < #(T i.val) := by have := (mem_filter.mp i.property).2; omega
     obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp h2
     exact ⟨⟨a, b⟩, ha, hb, hab⟩
   choose p hp using hpair
@@ -354,16 +354,16 @@ private theorem shapley_folkman_reduce_support [Module.Finite 𝕜 E] {ι : Type
   let nzB : Finset B := Finset.univ.filter fun i ↦ c i ≠ 0
   have hnz_ne : nzB.Nonempty := ⟨i_nz, mem_filter.mpr ⟨mem_univ _, hi_nz⟩⟩
   let ratio : B → 𝕜 := fun i ↦
-    if 0 < c i then w i.1 (b i) / c i else w i.1 (a i) / (-c i)
+    if 0 < c i then w i.val (b i) / c i else w i.val (a i) / (-c i)
   have hratio_pos : ∀ i ∈ nzB, 0 < ratio i := by
     intro i hi
     have hci : c i ≠ 0 := (mem_filter.mp hi).2
-    have his : i.1 ∈ s := (mem_filter.mp i.2).1
+    have his : i.val ∈ s := (mem_filter.mp i.property).1
     by_cases hpos : 0 < c i
     · simp only [ratio, hpos, ↓reduceIte]
-      exact div_pos (hw_pos i.1 his (b i) (hp i).2.1) hpos
+      exact div_pos (hw_pos i.val his (b i) (hp i).2.1) hpos
     · simp only [ratio, hpos, ↓reduceIte]
-      exact div_pos (hw_pos i.1 his (a i) (hp i).1)
+      exact div_pos (hw_pos i.val his (a i) (hp i).1)
         (neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hpos) hci))
   obtain ⟨i₀, hi₀_mem, hi₀_min⟩ := Finset.exists_min_image nzB ratio hnz_ne
   let t : 𝕜 := ratio i₀
@@ -407,28 +407,29 @@ private theorem shapley_folkman_reduce_support [Module.Finite 𝕜 E] {ι : Type
       (fun j ↦ (hp j).2.2) hc_sum t
   let T' : ι → Finset E := fun i ↦ (T i).filter fun u ↦ 0 < w' i u
   have hT'_sub_T : ∀ i, T' i ⊆ T i := fun i ↦ filter_subset _ _
-  have hT'_strict : #(T' i₀.1) < #(T i₀.1) := by
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hT'_sub_T i₀.1, fun heq ↦ ?_⟩)
+  have hT'_strict : #(T' i₀.val) < #(T i₀.val) := by
+    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hT'_sub_T i₀.val, fun heq ↦ ?_⟩)
     have hci₀ : c i₀ ≠ 0 := (mem_filter.mp hi₀_mem).2
     by_cases hpos : 0 < c i₀
-    · have hmem : b i₀ ∈ T' i₀.1 := heq.symm ▸ (hp i₀).2.1
-      have hgt : 0 < w' i₀.1 (b i₀) := (mem_filter.mp hmem).2
-      have hzero : w' i₀.1 (b i₀) = 0 := by
-        simp only [w', δ, i₀.2, ↓reduceDIte, ↓reduceIte, t, ratio, hpos]
+    · have hmem : b i₀ ∈ T' i₀.val := heq.symm ▸ (hp i₀).2.1
+      have hgt : 0 < w' i₀.val (b i₀) := (mem_filter.mp hmem).2
+      have hzero : w' i₀.val (b i₀) = 0 := by
+        simp only [w', δ, i₀.property, ↓reduceDIte, ↓reduceIte, t, ratio, hpos]
         rw [div_mul_cancel₀ _ hci₀, add_neg_cancel]
       linarith
-    · have hmem : a i₀ ∈ T' i₀.1 := heq.symm ▸ (hp i₀).1
-      have hgt : 0 < w' i₀.1 (a i₀) := (mem_filter.mp hmem).2
-      have hzero : w' i₀.1 (a i₀) = 0 := by
+    · have hmem : a i₀ ∈ T' i₀.val := heq.symm ▸ (hp i₀).1
+      have hgt : 0 < w' i₀.val (a i₀) := (mem_filter.mp hmem).2
+      have hzero : w' i₀.val (a i₀) = 0 := by
         have hneg_ne : -c i₀ ≠ 0 := neg_ne_zero.mpr hci₀
         have hne_i₀ : a i₀ ≠ b i₀ := (hp i₀).2.2
-        simp only [w', δ, i₀.2, Subtype.coe_eta, hne_i₀, ↓reduceDIte, ↓reduceIte, t, ratio, hpos]
-        have hmul : w i₀.1 (a i₀) / (-c i₀) * c i₀ = -w i₀.1 (a i₀) := by field_simp [hneg_ne]
+        simp only [w', δ, i₀.property, Subtype.coe_eta, hne_i₀, ↓reduceDIte, ↓reduceIte, t, ratio,
+          hpos]
+        have hmul : w i₀.val (a i₀) / (-c i₀) * c i₀ = -w i₀.val (a i₀) := by field_simp [hneg_ne]
         linarith
       linarith
   refine ⟨T', w', hT'_sub_T,
     Finset.sum_lt_sum (fun i _ ↦ card_le_card (hT'_sub_T i))
-      ⟨i₀.1, (mem_filter.mp i₀.2).1, hT'_strict⟩,
+      ⟨i₀.val, (mem_filter.mp i₀.property).1, hT'_strict⟩,
     fun i _ u hu ↦ (mem_filter.mp hu).2, ?_, ?_⟩
   · intro i hi
     have hsub_eq : ∑ u ∈ T' i, w' i u = ∑ u ∈ T i, w' i u :=

@@ -34,6 +34,11 @@ specializations and domain-authentic `[Nontrivial]` witnesses.
   `RestrictedWreathProduct.instIsICCLamplighter`,
   `RestrictedWreathProduct.nontrivial_and_not_isICC_zmodTwo_wreath`,
   `RestrictedWreathProduct.nontrivial_and_not_isICC_multiplicative_int`.
+
+## References
+
+* Guy Salomon, Yotam Svoray, Ariel Yadin, *Completely Syndetic Sets in Discrete Groups*,
+  arXiv:2506.18784 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ variable {H : Type*} [Group H]
 
 /-- Explicit characterization of `Group.IsICC H`. -/
 theorem isICC_iff : IsICC H ↔ Nontrivial H ∧ ∀ x : H, x ≠ 1 → (conjugatesOf x).Infinite :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.nontrivial, h.infinite_conjugatesOf⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 namespace IsICC
 
@@ -214,7 +219,7 @@ theorem movedBy_eq_empty_iff_mem_ker {Γ I : Type*} [Group Γ] [MulAction Γ I] 
 /-- `movedBy I γ` is nonempty iff `γ ∉ (toPermHom Γ I).ker`. -/
 theorem movedBy_nonempty_iff_notMem_ker {Γ I : Type*} [Group Γ] [MulAction Γ I] {γ : Γ} :
     (movedBy I γ).Nonempty ↔ γ ∉ (toPermHom Γ I).ker := by
-  rw [Set.nonempty_iff_ne_empty, not_iff_not, movedBy_eq_empty_iff_mem_ker]
+  rw [← Set.ne_empty_iff_nonempty, not_iff_not, movedBy_eq_empty_iff_mem_ker]
 
 /-- The `Γ`-orbit of `i : I` is infinite iff its stabilizer does not have finite index in `Γ`. -/
 theorem orbit_infinite_iff_not_finiteIndex_stabilizer {Γ I : Type*} [Group Γ] [MulAction Γ I]
@@ -237,7 +242,8 @@ theorem movedBy_infinite_of_forall_orbit_infinite {Γ I : Type*} [Group Γ] [Mul
   have : C.FiniteIndex := Group.centralizer_singleton_finiteIndex_iff.2 hfc
   have hsub : orbit C i₀ ⊆ movedBy I γ := by
     rintro _ ⟨c, rfl⟩; rw [mem_movedBy]; intro hfix
-    have hcomm : γ * (c : Γ) = (c : Γ) * γ := (Subgroup.mem_centralizer_singleton_iff.1 c.2).symm
+    have hcomm : γ * (c : Γ) = (c : Γ) * γ :=
+        (Subgroup.mem_centralizer_singleton_iff.1 c.property).symm
     have h1 : (c : Γ) • (γ • i₀) = (c : Γ) • i₀ := by
       rw [← mul_smul, ← hcomm, mul_smul]; exact hfix
     exact hi₀ (MulAction.injective (c : Γ) h1)
@@ -345,7 +351,7 @@ theorem isICC_iff [Nontrivial A] [Nonempty I] :
     · by_cases hγ_one : x.right = 1
       · have hf_ne : x.left ≠ 1 := fun hf ↦ hx (SemidirectProduct.ext hf hγ_one)
         obtain ⟨i₁, hi₁⟩ :=
-          Finset.nonempty_iff_ne_empty.2 (RestrictedBase.support_eq_empty_iff.not.2 hf_ne)
+          Finset.ne_empty_iff_nonempty.1 (RestrictedBase.support_eq_empty_iff.not.2 hf_ne)
         have hfi₁ : (x.left : I → A) i₁ ≠ 1 := RestrictedBase.mem_support_iff.1 hi₁
         rcases hA_or_orb with hA | horb
         · have hsub : conjugatesOf ((x.left : I → A) i₁) ⊆

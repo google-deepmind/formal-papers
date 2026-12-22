@@ -33,6 +33,11 @@ countability) and proves its full equivalence with `Semigroup.IsCSet` in `Multip
   `Semigroup.isCSet_Ici_three_pnat_add`, `Semigroup.not_isJSet_singleton_one_pnat_add`,
   `AddSemigroup.not_isCommCSet_singleton_one_pnat`, `Semigroup.isCSet_singleton_zero_nat_mul`,
   `Semigroup.not_isJSet_singleton_one_nat_mul`: concrete separation and non-vacuity witnesses.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ private noncomputable def extendChain [Nontrivial S] [DecidableEq (ℕ+ → S)]
       exfalso; have := i.isLt; have := j.isLt; have : (i : ℕ) < (j : ℕ) := hij; omega⟩
   | r + 1 =>
     let prev := extendChain X r
-    let last := prev.1 (Fin.last r)
+    let last := prev.val (Fin.last r)
     let hinf : Infinite (ℕ+ → S) := Semigroup.infinite_pnat_fun
     let fresh := Classical.choose (@Infinite.exists_notMem_finset _ hinf (last : Finset (ℕ+ → S)))
     let next : Semigroup.NonemptyFinset (ℕ+ → S) :=
@@ -128,16 +133,16 @@ private noncomputable def extendChain [Nontrivial S] [DecidableEq (ℕ+ → S)]
       rw [Semigroup.NonemptyFinset.lt_iff_ssubset, ← Semigroup.NonemptyFinset.coe_ssubset_coe]
       exact Finset.ssubset_insert
         (Classical.choose_spec (@Infinite.exists_notMem_finset _ hinf (last : Finset (ℕ+ → S))))
-    ⟨Fin.snoc prev.1 next, by simp [prev.2.1], by
+    ⟨Fin.snoc prev.val next, by simp [prev.property.1], by
       intro i j hij
       cases i using Fin.lastCases with
       | last => exact absurd (hij.trans_le (Fin.le_last j)) (lt_irrefl _)
       | cast i' =>
         cases j using Fin.lastCases with
-        | last => simpa using (prev.2.2.monotone (Fin.le_last i')).trans_lt hfresh
+        | last => simpa using (prev.property.2.monotone (Fin.le_last i')).trans_lt hfresh
         | cast j' =>
           rw [Fin.snoc_castSucc, Fin.snoc_castSucc]
-          exact prev.2.2 (Fin.castSucc_lt_castSucc_iff.mp hij)⟩
+          exact prev.property.2 (Fin.castSucc_lt_castSucc_iff.mp hij)⟩
 
 private structure PhasedTowerBlock (S : Type*)
     (H : Semigroup.NonemptyFinset (ℕ+ → S) → Semigroup.NonemptyFinset ℕ+) where
@@ -168,9 +173,10 @@ private noncomputable def buildPhasedTowersStep [Nontrivial S] [DecidableEq (ℕ
   let base : Semigroup.NonemptyFinset (ℕ+ → S) := ⟨Insert.insert g₀ U, Finset.insert_nonempty _ _⟩
   let hlen : (((H base).card + 1 : ℕ+) : ℕ) = ((H base).card : ℕ) + 1 := by simp [PNat.add_coe]
   let ch := extendChain base ((H base).card : ℕ)
-  ⟨base, fun j ↦ ch.1 (j.cast hlen),
-    by rw [show (⟨0, ((H base).card + 1).pos⟩ : Fin _).cast hlen = 0 from Fin.ext rfl, ch.2.1],
-    fun _ _ hij ↦ ch.2.2 hij⟩
+  ⟨base, fun j ↦ ch.val (j.cast hlen),
+    by rw [show (⟨0, ((H base).card + 1).pos⟩ : Fin _).cast hlen =
+        0 from Fin.ext rfl, ch.property.1],
+    fun _ _ hij ↦ ch.property.2 hij⟩
 
 private noncomputable def buildPhasedTowers [Nontrivial S] [DecidableEq (ℕ+ → S)]
     (H : Semigroup.NonemptyFinset (ℕ+ → S) → Semigroup.NonemptyFinset ℕ+) :

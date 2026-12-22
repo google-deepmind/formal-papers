@@ -8,10 +8,9 @@ public import TauCeti.Analysis.Green.Basic
 
 import PaperLib.Analysis.PDE.Green.FluxDivergence
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Green.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
@@ -43,8 +42,7 @@ and concluding with the punctured-plane angular $1$-form non-exactness witness.
   `PaperLib.Green.integral_circulationFun_eq_zero_of_isClosedOneFormOn`,
   `PaperLib.Green.integral_circulationFun_eq_of_windingNumber_eq`,
   `PaperLib.Contour.Cycle.circulation_eq_of_windingNumber_eq`.
-- `PaperLib.StarConvex.windingNumber_eq_zero_of_notMem`,
-  `PaperLib.Green.isClosedOneFormOn_of_forall_circleMap_circulation_eq_zero`,
+- `PaperLib.Green.isClosedOneFormOn_of_forall_circleMap_circulation_eq_zero`,
   `PaperLib.Green.isClosedOneFormOn_of_forall_closed_ac_eq_zero`,
   `PaperLib.StarConvex.hasPlanarPotentialOn_planarPoincarePotential`,
   `PaperLib.StarConvex.closed_exact_conservative_tfae`.
@@ -430,18 +428,18 @@ theorem Contour.Cycle.integral_circulationFun_eq_zero_of_isExactOneFormOn
     (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hP : ContinuousOn P U) (hQ : ContinuousOn Q U)
     (hexact : Green.IsExactOneFormOn P Q U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (circulationFun P Q γ) volume γ.a γ.b) ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, circulationFun P Q γ t) = 0 := by
-  have htr : ∀ γ ∈ FreeAbelianGroup.support C, γ '' uIcc γ.a γ.b ⊆ U := fun γ hγ z hz ↦
+  have htr : ∀ γ ∈ FreeAddCommGroup.support C, γ '' uIcc γ.a γ.b ⊆ U := fun γ hγ z hz ↦
     (Contour.Cycle.isIn_iff.mp htrace) (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hz⟩)
   refine ⟨fun γ hγ ↦
     (Green.integral_circulationFun_eq_zero_of_isExactOneFormOn hU hP hQ hexact
-      γ.isPiecewiseC1On.absolutelyContinuousOnInterval γ.source_eq_target (htr γ hγ)).1, ?_⟩
+      γ.absolutelyContinuousOnInterval γ.source_eq_target (htr γ hγ)).1, ?_⟩
   refine Finset.sum_eq_zero fun γ hγ ↦ ?_
   rw [(Green.integral_circulationFun_eq_zero_of_isExactOneFormOn hU hP hQ hexact
-    γ.isPiecewiseC1On.absolutelyContinuousOnInterval γ.source_eq_target (htr γ hγ)).2, mul_zero]
+    γ.absolutelyContinuousOnInterval γ.source_eq_target (htr γ hγ)).2, mul_zero]
 
 namespace Green
 
@@ -517,8 +515,8 @@ theorem integral_circulationFun_eq_of_windingNumber_eq
     rw [Fin.sum_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_one, Int.cast_neg, one_mul,
       neg_one_mul]
-    rw [hγ₁.windingNumber_comp_lineMap (fun hm ↦ hz (htr₁ hm)),
-      hγ₂.windingNumber_comp_lineMap (fun hm ↦ hz (htr₂ hm)), hwind z hz, add_neg_cancel]
+    rw [Contour.windingNumber_comp_lineMap, Contour.windingNumber_comp_lineMap, hwind z hz,
+      add_neg_cancel]
   have hsum := (green_ac_winding_sum (s := Finset.univ)
     (γ := ![η₁, η₂]) (a := fun _ ↦ (0 : ℝ)) (b := fun _ ↦ (1 : ℝ)) (w := ![(1 : ℤ), -1])
     (fun _ _ ↦ zero_lt_one)
@@ -577,17 +575,17 @@ theorem Contour.Cycle.circulation_eq_of_windingNumber_eq
     (hP : ContDiffOn ℝ 1 P U) (hQ : ContDiffOn ℝ 1 Q U)
     (hclosed_form : Green.IsClosedOneFormOn P Q U)
     (hwind : ∀ z ∉ U, Contour.Cycle.windingNumber z C₁ = Contour.Cycle.windingNumber z C₂) :
-    (∑ γ ∈ FreeAbelianGroup.support C₁, (FreeAbelianGroup.coeff γ C₁ : ℝ) *
+    (∑ γ ∈ FreeAddCommGroup.support C₁, (FreeAddCommGroup.coeff γ C₁ : ℝ) *
         ∫ t in γ.a..γ.b, circulationFun P Q γ t) =
-      ∑ γ ∈ FreeAbelianGroup.support C₂, (FreeAbelianGroup.coeff γ C₂ : ℝ) *
+      ∑ γ ∈ FreeAddCommGroup.support C₂, (FreeAddCommGroup.coeff γ C₂ : ℝ) *
         ∫ t in γ.a..γ.b, circulationFun P Q γ t := by
   let circ : Contour.Cycle →+ ℝ :=
-    FreeAbelianGroup.lift fun γ : Contour.PiecewiseC1ClosedCurve ↦
+    FreeAddCommGroup.lift fun γ : Contour.AbsolutelyContinuousClosedCurve ↦
       ∫ t in γ.a..γ.b, circulationFun P Q γ t
   have hcirc_eq : ∀ D : Contour.Cycle,
-      circ D = ∑ γ ∈ FreeAbelianGroup.support D,
-        (FreeAbelianGroup.coeff γ D : ℝ) * ∫ t in γ.a..γ.b, circulationFun P Q γ t := by
-    intro D; conv_lhs => rw [FreeAbelianGroup.eq_sum_support_coeff_smul_of D]
+      circ D = ∑ γ ∈ FreeAddCommGroup.support D,
+        (FreeAddCommGroup.coeff γ D : ℝ) * ∫ t in γ.a..γ.b, circulationFun P Q γ t := by
+    intro D; conv_lhs => rw [FreeAddCommGroup.eq_sum_support_coeff_smul_of D]
     simp [circ, ← Int.cast_smul_eq_zsmul ℝ]
   rw [← hcirc_eq C₁, ← hcirc_eq C₂, ← sub_eq_zero, ← map_sub, hcirc_eq (C₁ - C₂)]
   have htr_sub : Contour.Cycle.IsIn (C₁ - C₂) U :=
@@ -598,53 +596,9 @@ theorem Contour.Cycle.circulation_eq_of_windingNumber_eq
   exact setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ by
     rw [hclosed_form.curl_eq_zero hz, mul_zero]
 
-/-! ### Part 4: Outward-ray star-convex null-homology, Morera converse, and Poincaré TFAE -/
+/-! ### Part 4: Morera converse and star-convex Poincaré TFAE -/
 
 section StarConvexPoincare
-
-/-- **Outward-ray exterior winding vanishing on star-convex sets.**
-If $U \subseteq \mathbb{C}$ is star-convex at $z_0$ and $\gamma : \mathbb{R} \to \mathbb{C}$ is a
-closed absolutely continuous curve on $uIcc(a, b)$ whose trace lies in $U$, then the winding number
-of $\gamma$ vanishes at every exterior point $z \notin U$, because the unbounded outward ray
-$\{z_0 + t(z - z_0) \mid t \ge 1\}$ lies entirely in $U^c \subseteq (\gamma(uIcc(a, b)))^c$. -/
-theorem StarConvex.windingNumber_eq_zero_of_notMem
-    {z₀ z : ℂ} {U : Set ℂ} {γ : ℝ → ℂ} {a b : ℝ}
-    (hs : StarConvex ℝ z₀ U) (hγ : AbsolutelyContinuousOnInterval γ a b)
-    (hclosed : γ a = γ b) (htrace : γ '' uIcc a b ⊆ U) (hz : z ∉ U) :
-    Contour.windingNumber γ a b z = 0 := by
-  let ray : ℝ → ℂ := fun t ↦ z₀ + t • (z - z₀)
-  have hray_compl : ray '' Ici (1 : ℝ) ⊆ (γ '' uIcc a b)ᶜ := by
-    rintro w ⟨t, ht : 1 ≤ t, rfl⟩ hw_tr
-    have hwU : z₀ + t • (z - z₀) ∈ U := htrace hw_tr
-    have ht_pos : 0 < t := zero_lt_one.trans_le ht
-    have hz_eq : (1 - t⁻¹) • z₀ + t⁻¹ • (z₀ + t • (z - z₀)) = z := by
-      rw [smul_add, smul_smul, inv_mul_cancel₀ ht_pos.ne', one_smul]; module
-    exact hz (hz_eq ▸ hs hwU (sub_nonneg.mpr (inv_le_one_of_one_le₀ ht))
-      (inv_nonneg.mpr ht_pos.le) (sub_add_cancel 1 t⁻¹))
-  have hz_mem_ray : z ∈ ray '' Ici (1 : ℝ) := ⟨1, mem_Ici.mpr le_rfl, by simp [ray]⟩
-  have hsub_comp : ray '' Ici (1 : ℝ) ⊆ connectedComponentIn ((γ '' uIcc a b)ᶜ) z :=
-    (isPreconnected_Ici.image ray (by fun_prop)).subset_connectedComponentIn hz_mem_ray hray_compl
-  have hunb : ¬ Bornology.IsBounded (ray '' Ici (1 : ℝ)) := by
-    intro hbnd
-    obtain ⟨R, hR⟩ := hbnd.subset_closedBall z₀
-    have hzz₀ : z - z₀ ≠ 0 := fun h0 ↦
-      hz (sub_eq_zero.mp h0 ▸ hs.mem ⟨γ a, htrace ⟨a, left_mem_uIcc, rfl⟩⟩)
-    let T : ℝ := max 1 ((max R 0 + 1) / ‖z - z₀‖)
-    have hT1 : (1 : ℝ) ≤ T := le_max_left _ _
-    have hmemB : ray T ∈ closedBall z₀ R := hR ⟨T, mem_Ici.mpr hT1, rfl⟩
-    rw [mem_closedBall, dist_eq_norm] at hmemB
-    have hnorm : ‖ray T - z₀‖ = T * ‖z - z₀‖ := by
-      simp [ray, abs_of_nonneg (zero_le_one.trans hT1)]
-    rw [hnorm] at hmemB
-    have hpos : 0 < ‖z - z₀‖ := norm_pos_iff.mpr hzz₀
-    have hgt : R < T * ‖z - z₀‖ := calc
-      R ≤ max R 0 := le_max_left _ _
-      _ < max R 0 + 1 := lt_add_one _
-      _ = ((max R 0 + 1) / ‖z - z₀‖) * ‖z - z₀‖ := (div_mul_cancel₀ _ hpos.ne').symm
-      _ ≤ T * ‖z - z₀‖ := mul_le_mul_of_nonneg_right (le_max_right _ _) hpos.le
-    exact hgt.not_ge hmemB
-  exact hγ.windingNumber_eq_zero_of_unbounded_component hclosed fun hb ↦
-    hunb (hb.subset hsub_comp)
 
 namespace Green
 

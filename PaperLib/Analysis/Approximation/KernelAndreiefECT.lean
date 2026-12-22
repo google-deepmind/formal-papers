@@ -56,6 +56,12 @@ power-affine kernels `|A t + y * B t| ^ β`, and explicit nontrivial and sharpne
   `Real.isECTSystemOn_signedPowerAffineWitness_Ioi`,
   `Real.not_hasNonvanishingDiscreteWronskiansOn_rpow_zero`, `Real.powerAffineZeroWitness`,
   `Real.not_hasNonvanishingWronskiansOn_powerAffineZeroWitness`.
+
+## References
+
+* Haihua Liang, Jianfeng Huang, *Bifurcation of limit cycles in a class of piecewise smooth
+  generalized Abel equations with two asymmetric zones*, arXiv:2603.25149 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,12 +110,12 @@ private lemma intervalIntegral_eq_setIntegral_Icc {a b : ℝ} (hab : a ≤ b) (h
 
 private lemma intervalIntegral_eq_subtype_Icc {a b : ℝ} (hab : a ≤ b) (h : ℝ → ℝ) :
     (∫ t in a..b, h t) =
-      ∫ t : Icc a b, h t.1 ∂(Measure.comap Subtype.val volume) := by
+      ∫ t : Icc a b, h t.val ∂(Measure.comap Subtype.val volume) := by
   rw [intervalIntegral_eq_setIntegral_Icc hab, ← integral_subtype_comap measurableSet_Icc]
 
 private lemma integrable_comap_Icc {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume a b) :
-    Integrable (fun t : Icc a b ↦ f t.1) (Measure.comap Subtype.val volume) :=
+    Integrable (fun t : Icc a b ↦ f t.val) (Measure.comap Subtype.val volume) :=
   (integrableOn_iff_comap_subtypeVal measurableSet_Icc).mp
     (integrableOn_Icc_of_intervalIntegrable hab hf)
 
@@ -123,10 +129,10 @@ theorem intervalIntegrable_mul_iteratedDeriv_kernel {K r : ℕ} (hr : r ≤ K) {
     IntervalIntegrable (fun t ↦ f t * iteratedDeriv r (G t) y) volume a b := by
   have : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   have hcont := (contDiffOn_iteratedDeriv_kernel hr hE' hU hG).continuousOn
-  have hint_sub : Integrable (fun t : Icc a b ↦ f t.1 * iteratedDeriv r (G t.1) y)
+  have hint_sub : Integrable (fun t : Icc a b ↦ f t.val * iteratedDeriv r (G t.val) y)
       (Measure.comap Subtype.val volume) :=
-    TauCeti.integrable_smul_of_continuousOn (integrable_comap_Icc hab hf) continuous_subtype_val
-      hcont fun t ↦ ⟨hy, hsub t.2⟩
+    TauCeti.integrable_smul_of_continuousOn (integrable_comap_Icc hab hf) continuous_subtypeVal
+      hcont fun t ↦ ⟨hy, hsub t.property⟩
   exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr
     (((integrableOn_iff_comap_subtypeVal measurableSet_Icc).mpr hint_sub).congr_set_ae
       Ioc_ae_eq_Icc)
@@ -151,22 +157,22 @@ theorem iteratedDeriv_intervalIntegral_mul_kernel {K r : ℕ} (hr : r ≤ K) {a 
       refine (contDiffOn_iteratedDeriv_kernel (Nat.le_of_succ_le hr) hE' hU hG).of_le ?_
       norm_cast; omega
     have hFderiv := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn
-      (μ := Measure.comap Subtype.val volume) (g := fun t : Icc a b ↦ f t.1) (ι := Subtype.val)
+      (μ := Measure.comap Subtype.val volume) (g := fun t : Icc a b ↦ f t.val) (ι := Subtype.val)
       (W := U ×ˢ E') (F := fun p : ℝ × ℝ ↦ iteratedDeriv r (G p.2) p.1)
-      hf_sub continuous_subtype_val (hU.prod hE') hF_cd (x₀ := y) fun t ↦ ⟨hy, hsub t.2⟩
+      hf_sub continuous_subtypeVal (hU.prod hE') hF_cd (x₀ := y) fun t ↦ ⟨hy, hsub t.property⟩
     have hD_cont : ContinuousOn
         (fun p : ℝ × ℝ ↦ fderiv ℝ (fun x ↦ iteratedDeriv r (G p.2) x) p.1) (U ×ˢ E') :=
       (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hF_cd)
         (hU.prod hE')).continuousOn
     have hD_int : Integrable
-        (fun t : Icc a b ↦ f t.1 • fderiv ℝ (fun x ↦ iteratedDeriv r (G t.1) x) y)
+        (fun t : Icc a b ↦ f t.val • fderiv ℝ (fun x ↦ iteratedDeriv r (G t.val) x) y)
         (Measure.comap Subtype.val volume) :=
-      TauCeti.integrable_smul_of_continuousOn hf_sub continuous_subtype_val hD_cont
-        fun t ↦ ⟨hy, hsub t.2⟩
+      TauCeti.integrable_smul_of_continuousOn hf_sub continuous_subtypeVal hD_cont
+        fun t ↦ ⟨hy, hsub t.property⟩
     have hderiv_sub : HasDerivAt
-        (fun y' ↦ ∫ t : Icc a b, f t.1 * iteratedDeriv r (G t.1) y'
+        (fun y' ↦ ∫ t : Icc a b, f t.val * iteratedDeriv r (G t.val) y'
           ∂(Measure.comap Subtype.val volume))
-        (∫ t : Icc a b, f t.1 * iteratedDeriv (r + 1) (G t.1) y
+        (∫ t : Icc a b, f t.val * iteratedDeriv (r + 1) (G t.val) y
           ∂(Measure.comap Subtype.val volume)) y := by
       have hd := hFderiv.hasDerivAt
       rw [ContinuousLinearMap.integral_apply hD_int] at hd
@@ -194,9 +200,9 @@ theorem contDiffOn_intervalIntegral_mul_kernel {K : ℕ} {a b : ℝ} (hab : a �
   have : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn
     (μ := Measure.comap Subtype.val volume) (n := (K : ℕ∞))
-    (g := fun t : Icc a b ↦ f t.1) (ι := Subtype.val) (W := U ×ˢ E')
-    (F := fun p : ℝ × ℝ ↦ G p.2 p.1) (integrable_comap_Icc hab hf) continuous_subtype_val
-    (hU.prod hE') (contDiffOn_swap_prod hG) fun y hy t ↦ ⟨hy, hsub t.2⟩
+    (g := fun t : Icc a b ↦ f t.val) (ι := Subtype.val) (W := U ×ˢ E')
+    (F := fun p : ℝ × ℝ ↦ G p.2 p.1) (integrable_comap_Icc hab hf) continuous_subtypeVal
+    (hU.prod hE') (contDiffOn_swap_prod hG) fun y hy t ↦ ⟨hy, hsub t.property⟩
   refine hcd.congr fun y _ ↦ ?_
   have heq := intervalIntegral_eq_subtype_Icc hab (fun t ↦ f t * G t y)
   simpa [smul_eq_mul] using heq
@@ -273,17 +279,17 @@ private lemma block_prefix_add_le_of_lt {B : ℕ} (len : Fin B → ℕ) {b₁ b�
       ∑ i : Fin b₂, len (Fin.castLE b₂.isLt.le i) := by
   let g : ℕ → ℕ := fun i ↦ if h : i < B then len ⟨i, h⟩ else 0
   have hg_eq : ∀ b : Fin B, (∑ i : Fin b, len (Fin.castLE b.isLt.le i)) =
-      ∑ i ∈ Finset.range b.1, g i := fun b ↦ by
-    have hsum : (∑ i : Fin b, len (Fin.castLE b.isLt.le i)) = ∑ i : Fin b, g i.1 :=
+      ∑ i ∈ Finset.range b.val, g i := fun b ↦ by
+    have hsum : (∑ i : Fin b, len (Fin.castLE b.isLt.le i)) = ∑ i : Fin b, g i.val :=
       Finset.sum_congr rfl fun i _ ↦ by
         dsimp only [g]
         rw [dite_eq_left (i.isLt.trans b.isLt)]
         rfl
-    rw [hsum, Fin.sum_univ_eq_sum_range g b.1]
+    rw [hsum, Fin.sum_univ_eq_sum_range g b.val]
   rw [hg_eq b₁, hg_eq b₂]
-  have hb₁_mem : b₁.1 ∈ Finset.range b₂.1 := Finset.mem_range.mpr hlt
-  rw [← Finset.add_sum_erase (Finset.range b₂.1) g hb₁_mem, add_comm]
-  have hb₁_eq : g b₁.1 = len b₁ := by simp [g, b₁.isLt]
+  have hb₁_mem : b₁.val ∈ Finset.range b₂.val := Finset.mem_range.mpr hlt
+  rw [← Finset.add_sum_erase (Finset.range b₂.val) g hb₁_mem, add_comm]
+  have hb₁_eq : g b₁.val = len b₁ := by simp [g, b₁.isLt]
   rw [hb₁_eq]
   refine Nat.add_le_add_left ?_ (len b₁)
   exact Finset.sum_le_sum_of_subset_of_nonneg
@@ -340,7 +346,7 @@ private lemma isOpen_blockProductSimplex {B : ℕ} (a c : Fin B → ℝ) (len : 
     IsOpen (blockProductSimplex a c len) := by
   have heq : blockProductSimplex a c len =
       (⋂ b : Fin B, ⋂ p : { p : Fin (len b) × Fin (len b) // p.1 < p.2 },
-        { t : ∀ b', Fin (len b') → ℝ | t b p.1.1 < t b p.1.2 }) ∩
+        { t : ∀ b', Fin (len b') → ℝ | t b p.val.1 < t b p.val.2 }) ∩
       (⋂ b : Fin B, ⋂ j : Fin (len b),
         { t : ∀ b', Fin (len b') → ℝ | t b j ∈ Ioo (a b) (c b) }) := by
     ext t
@@ -360,7 +366,7 @@ theorem volume_blockProductSimplex_pos {B : ℕ} {a c : Fin B → ℝ} (hab : �
     (len : Fin B → ℕ) : 0 < volume (blockProductSimplex a c len) := by
   let δ : Fin B → ℝ := fun b ↦ (c b - a b) / (2 * ((len b : ℝ) + 1))
   let x : ∀ b : Fin B, Fin (len b) → ℝ := fun b j ↦
-    a b + ((j.1 + 1 : ℝ) / ((len b : ℝ) + 1)) * (c b - a b)
+    a b + ((j.val + 1 : ℝ) / ((len b : ℝ) + 1)) * (c b - a b)
   let tinyBox : Set (∀ b : Fin B, Fin (len b) → ℝ) :=
     Set.univ.pi fun b ↦ Set.univ.pi fun j ↦ Ioo (x b j - δ b) (x b j + δ b)
   have hδ_pos : ∀ b, 0 < δ b := fun b ↦ div_pos (sub_pos.mpr (hab b)) (by positivity)
@@ -369,29 +375,29 @@ theorem volume_blockProductSimplex_pos {B : ℕ} {a c : Fin B → ℝ} (hab : �
     have hgap : (c b - a b) / ((len b : ℝ) + 1) = 2 * δ b := by
       dsimp only [δ]; field_simp
     refine ⟨fun i j hij ↦ ?_, fun j ↦ ?_⟩
-    · have hij' : (1 : ℝ) ≤ (j.1 : ℝ) - i.1 := by
-        have : i.1 + 1 ≤ j.1 := hij
-        exact_mod_cast (by omega : 1 ≤ (j.1 : ℤ) - i.1)
+    · have hij' : (1 : ℝ) ≤ (j.val : ℝ) - i.val := by
+        have : i.val + 1 ≤ j.val := hij
+        exact_mod_cast (by omega : 1 ≤ (j.val : ℤ) - i.val)
       have hdiff : 2 * δ b ≤ x b j - x b i := by
-        have heq : x b j - x b i = ((j.1 : ℝ) - i.1) * ((c b - a b) / ((len b : ℝ) + 1)) := by
+        have heq : x b j - x b i = ((j.val : ℝ) - i.val) * ((c b - a b) / ((len b : ℝ) + 1)) := by
           dsimp only [x]; ring
         rw [heq, hgap]; nlinarith [hδ_pos b]
       linarith [(htb i).2, (htb j).1]
     · have h1 : a b + 2 * δ b ≤ x b j := by
-        have heq : x b j - a b = ((j.1 : ℝ) + 1) * ((c b - a b) / ((len b : ℝ) + 1)) := by
+        have heq : x b j - a b = ((j.val : ℝ) + 1) * ((c b - a b) / ((len b : ℝ) + 1)) := by
           dsimp only [x]; ring
-        have hj1 : (1 : ℝ) ≤ (j.1 : ℝ) + 1 := by linarith [show (0 : ℝ) ≤ j.1 by positivity]
+        have hj1 : (1 : ℝ) ≤ (j.val : ℝ) + 1 := by linarith [show (0 : ℝ) ≤ j.val by positivity]
         rw [← sub_nonneg, show x b j - (a b + 2 * δ b) = (x b j - a b) - 2 * δ b by ring,
           heq, hgap]
         nlinarith [hδ_pos b]
       have h2 : x b j + 2 * δ b ≤ c b := by
-        have heq : c b - x b j = ((len b : ℝ) - j.1) * ((c b - a b) / ((len b : ℝ) + 1)) := by
+        have heq : c b - x b j = ((len b : ℝ) - j.val) * ((c b - a b) / ((len b : ℝ) + 1)) := by
           dsimp only [x]
           have hne : (len b : ℝ) + 1 ≠ 0 := by positivity
           field_simp; ring
-        have hj2 : (1 : ℝ) ≤ (len b : ℝ) - j.1 := by
-          have : j.1 + 1 ≤ len b := j.isLt
-          exact_mod_cast (by omega : 1 ≤ (len b : ℤ) - j.1)
+        have hj2 : (1 : ℝ) ≤ (len b : ℝ) - j.val := by
+          have : j.val + 1 ≤ len b := j.isLt
+          exact_mod_cast (by omega : 1 ≤ (len b : ℤ) - j.val)
         rw [← sub_nonneg, show c b - (x b j + 2 * δ b) = (c b - x b j) - 2 * δ b by ring,
           heq, hgap]
         nlinarith [hδ_pos b]
@@ -521,10 +527,10 @@ theorem smoothWronskian_kernelIntegralFamily_eq_simplex {B : ℕ} {a c : Fin B �
     smoothWronskian (kernelIntegralFamily a c len f G) y =
       ∫ t in blockProductSimplex a c len,
         (∏ b : Fin B, discreteWronskian (f b) (t b)) *
-          discreteWronskian (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.1 (G s) y)
+          discreteWronskian (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.val (G s) y)
             (blockFlatten t) := by
   let N : ℕ := ∑ b, len b
-  let g : Fin N → ℝ → ℝ := fun r s ↦ iteratedDeriv r.1 (G s) y
+  let g : Fin N → ℝ → ℝ := fun r s ↦ iteratedDeriv r.val (G s) y
   let ν : ∀ b : Fin B, Measure ℝ := fun b ↦ volume.restrict (Ioo (a b) (c b))
   have : ∀ b : Fin B, IsFiniteMeasure (ν b) := fun b ↦
     ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
@@ -546,7 +552,7 @@ theorem smoothWronskian_kernelIntegralFamily_eq_simplex {B : ℕ} {a c : Fin B �
       (intervalIntegrable_mul_iteratedDeriv_kernel (Nat.le_pred_of_lt r.isLt) (hab b) hE' hU
         (hsub b) (hf_int b j) hG hy)
   have hmat_entry : ∀ (r : Fin N) (b : Fin B) (j : Fin (len b)),
-      iteratedDeriv r.1 (kernelIntegralFamily a c len f G (finSigmaFinEquiv ⟨b, j⟩)) y =
+      iteratedDeriv r.val (kernelIntegralFamily a c len f G (finSigmaFinEquiv ⟨b, j⟩)) y =
         ∫ s, f b j s * g r s ∂(ν b) := fun r b j ↦ by
     have hfun : kernelIntegralFamily a c len f G (finSigmaFinEquiv ⟨b, j⟩) =
         fun y' ↦ ∫ t in a b..c b, f b j t * G t y' :=
@@ -606,13 +612,13 @@ theorem smoothWronskian_kernelIntegralFamily_eq_simplex {B : ℕ} {a c : Fin B �
               g (σ (finSigmaFinEquiv ⟨b, j⟩)) (t b j))) := fun σ ↦ by
       have hprod_split : (∏ q : Fin N,
           smoothWronskianMatrix (kernelIntegralFamily a c len f G) y (σ q) q) =
-          ∏ b : Fin B, ∏ j : Fin (len b), iteratedDeriv (σ (finSigmaFinEquiv ⟨b, j⟩)).1
+          ∏ b : Fin B, ∏ j : Fin (len b), iteratedDeriv (σ (finSigmaFinEquiv ⟨b, j⟩)).val
             (kernelIntegralFamily a c len f G (finSigmaFinEquiv ⟨b, j⟩)) y := by
         rw [← finSigmaFinEquiv.prod_comp, Fintype.prod_sigma]
         exact Finset.prod_congr rfl fun b _ ↦ Finset.prod_congr rfl fun j _ ↦
           smoothWronskianMatrix_apply _ _ _ _
       have hprod_eq : (∏ b : Fin B, ∏ j : Fin (len b),
-          iteratedDeriv (σ (finSigmaFinEquiv ⟨b, j⟩)).1
+          iteratedDeriv (σ (finSigmaFinEquiv ⟨b, j⟩)).val
             (kernelIntegralFamily a c len f G (finSigmaFinEquiv ⟨b, j⟩)) y) =
           ∏ b : Fin B, ∫ t_b : Fin (len b) → ℝ,
             (∏ j : Fin (len b), f b j (t_b j) *
@@ -747,7 +753,7 @@ private lemma sum_truncLen : ∀ {B : ℕ} (len : Fin B → ℕ) (k : ℕ),
 private lemma finSigmaFinEquiv_truncLen_val {B : ℕ} (len : Fin B → ℕ) (k : ℕ)
     (b : Fin B) (j : Fin (truncLen len k b)) :
     (finSigmaFinEquiv (n := truncLen len k) ⟨b, j⟩ : ℕ) =
-      (finSigmaFinEquiv (n := len) ⟨b, ⟨j.1, lt_of_lt_of_le j.2 (min_le_left _ _)⟩⟩ : ℕ) := by
+      (finSigmaFinEquiv (n := len) ⟨b, ⟨j.val, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩⟩ : ℕ) := by
   rw [finSigmaFinEquiv_apply, finSigmaFinEquiv_apply]; congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hlt : ∑ r : Fin b, len (Fin.castLE b.isLt.le r) < k := by
@@ -801,7 +807,7 @@ theorem hasNonvanishingWronskiansOn_kernelIntegralFamily {B : ℕ} {a c : Fin B 
     (hf_ndw : ∀ b, HasNonvanishingDiscreteWronskiansOn (f b) (Ioo (a b) (c b)))
     {G : ℝ → ℝ → ℝ} (hG : ContDiffOn ℝ (∑ b, len b - 1) (Function.uncurry G) (E' ×ˢ U))
     (hG_ndw : ∀ y ∈ U, HasNonvanishingDiscreteWronskiansOn
-      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.1 (G s) y) E₀) :
+      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.val (G s) y) E₀) :
     HasNonvanishingWronskiansOn (kernelIntegralFamily a c len f G) U := by
   refine ⟨fun q y hy ↦ ?_, fun k hk y hy ↦ ?_⟩
   · let p := finSigmaFinEquiv.symm q
@@ -813,15 +819,15 @@ theorem hasNonvanishingWronskiansOn_kernelIntegralFamily {B : ℕ} {a c : Fin B 
     · let len' := truncLen len k
       have hsum : ∑ b, len' b = k := sum_truncLen len k hk
       let f' : ∀ b, Fin (len' b) → ℝ → ℝ :=
-        fun b j ↦ f b ⟨j.1, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
+        fun b j ↦ f b ⟨j.val, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩
       have hpref_eq : (fun i : Fin k ↦ kernelIntegralFamily a c len f G
-            ⟨i.1, lt_of_lt_of_le i.2 hk⟩) =
+            ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) =
           fun i : Fin k ↦ kernelIntegralFamily a c len' f' G (Fin.cast hsum.symm i) := by
         ext i y'
         let p' := finSigmaFinEquiv.symm (Fin.cast hsum.symm i)
         let p_orig : (b : Fin B) × Fin (len b) :=
-          ⟨p'.1, ⟨p'.2.1, lt_of_lt_of_le p'.2.2 (min_le_left _ _)⟩⟩
-        have hsym : finSigmaFinEquiv.symm ⟨i.1, lt_of_lt_of_le i.2 hk⟩ = p_orig :=
+          ⟨p'.1, ⟨p'.2.val, lt_of_lt_of_le p'.2.isLt (min_le_left _ _)⟩⟩
+        have hsym : finSigmaFinEquiv.symm ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ = p_orig :=
           finSigmaFinEquiv.symm_apply_eq.mpr (Fin.ext (by
             rw [← finSigmaFinEquiv_truncLen_val len k p'.1 p'.2,
               Equiv.apply_symm_apply]; rfl)).symm
@@ -831,7 +837,7 @@ theorem hasNonvanishingWronskiansOn_kernelIntegralFamily {B : ℕ} {a c : Fin B 
       rw [hpref_eq, smoothWronskian_finCongr hsum,
         smoothWronskian_kernelIntegralFamily_eq_simplex (fun b ↦ (hab b).le) len' hE' hU hsub_E'
           (fun b j ↦ (hf_cont b _).intervalIntegrable_of_Icc (hab b).le) hG' hy]
-      let g_k : Fin (∑ b, len' b) → ℝ → ℝ := fun r s ↦ iteratedDeriv r.1 (G s) y
+      let g_k : Fin (∑ b, len' b) → ℝ → ℝ := fun r s ↦ iteratedDeriv r.val (G s) y
       let S : Set (∀ b, Fin (len' b) → ℝ) := blockProductSimplex a c len'
       let H : (∀ b, Fin (len' b) → ℝ) → ℝ := fun t ↦
         (∏ b : Fin B, discreteWronskian (f' b) (t b)) * discreteWronskian g_k (blockFlatten t)
@@ -896,7 +902,7 @@ theorem isCTSystemOn_kernelIntegralFamily {B : ℕ} {a c : Fin B → ℝ} (hab :
     (hf_ndw : ∀ b, HasNonvanishingDiscreteWronskiansOn (f b) (Ioo (a b) (c b))) {G : ℝ → ℝ → ℝ}
     (hG : ContDiffOn ℝ (∑ b, len b - 1) (Function.uncurry G) (E' ×ˢ U))
     (hG_ndw : ∀ y ∈ U, HasNonvanishingDiscreteWronskiansOn
-      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.1 (G s) y) E₀) :
+      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.val (G s) y) E₀) :
     IsCTSystemOn (kernelIntegralFamily a c len f G) U :=
   (hasNonvanishingWronskiansOn_kernelIntegralFamily hab hord len hE' hU hE₀_pre hE₀_sub hsub_E₀
     hsub_E' hf_cont hf_ndw hG hG_ndw).isCTSystemOn_of_convex hU hU_cvx
@@ -912,7 +918,7 @@ theorem hasNonvanishingDiscreteWronskiansOn_kernelIntegralFamily {B : ℕ} {a c 
     (hf_ndw : ∀ b, HasNonvanishingDiscreteWronskiansOn (f b) (Ioo (a b) (c b))) {G : ℝ → ℝ → ℝ}
     (hG : ContDiffOn ℝ (∑ b, len b - 1) (Function.uncurry G) (E' ×ˢ U))
     (hG_ndw : ∀ y ∈ U, HasNonvanishingDiscreteWronskiansOn
-      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.1 (G s) y) E₀) :
+      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.val (G s) y) E₀) :
     HasNonvanishingDiscreteWronskiansOn (kernelIntegralFamily a c len f G) U :=
   (hasNonvanishingWronskiansOn_kernelIntegralFamily hab hord len hE' hU hE₀_pre hE₀_sub hsub_E₀
     hsub_E' hf_cont hf_ndw hG hG_ndw).hasNonvanishingDiscreteWronskiansOn_of_convex hU hU_cvx
@@ -928,7 +934,7 @@ theorem card_zeros_lt_kernelIntegralFamily_connectedComponentIn {B : ℕ} {a c :
     (hf_ndw : ∀ b, HasNonvanishingDiscreteWronskiansOn (f b) (Ioo (a b) (c b))) {G : ℝ → ℝ → ℝ}
     (hG : ContDiffOn ℝ (∑ b, len b - 1) (Function.uncurry G) (E' ×ˢ U))
     (hG_ndw : ∀ y ∈ U, HasNonvanishingDiscreteWronskiansOn
-      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.1 (G s) y) E₀)
+      (fun (r : Fin (∑ b, len b)) (s : ℝ) ↦ iteratedDeriv r.val (G s) y) E₀)
     {y₀ : ℝ} {d : Fin (∑ b, len b) → ℝ} (hd : d ≠ 0) {Z : Finset ℝ}
     (hZ : ↑Z ⊆ connectedComponentIn U y₀)
     (hzero : ∀ y ∈ Z, ∑ q, d q * kernelIntegralFamily a c len f G q y = 0) :
@@ -1039,17 +1045,17 @@ theorem hasNonvanishingDiscreteWronskiansOn_rpow_affine {K : ℕ} {A B : ℝ →
     {β y : ℝ} (hβ : ∀ j : ℕ, j < K → β ≠ j) (hAB : ∀ t ∈ E₀, A t + y * B t ≠ 0)
     (hdet : ∀ t₁ ∈ E₀, ∀ t₂ ∈ E₀, t₁ < t₂ → A t₁ * B t₂ - A t₂ * B t₁ ≠ 0) :
     HasNonvanishingDiscreteWronskiansOn
-      (fun (r : Fin K) (s : ℝ) ↦ iteratedDeriv r.1 (fun y' ↦ |A s + y' * B s| ^ β) y) E₀ := by
+      (fun (r : Fin K) (s : ℝ) ↦ iteratedDeriv r.val (fun y' ↦ |A s + y' * B s| ^ β) y) E₀ := by
   rw [hasNonvanishingDiscreteWronskiansOn_iff]; intro k hk t ht htm
-  let c : Fin k → ℝ := fun r ↦ ∏ m ∈ Finset.range r.1, (β - m)
+  let c : Fin k → ℝ := fun r ↦ ∏ m ∈ Finset.range r.val, (β - m)
   let w : ℝ → ℝ := fun s ↦ |A s + y * B s| ^ β
-  let g : Fin k → ℝ → ℝ := fun r s ↦ (B s / (A s + y * B s)) ^ r.1
+  let g : Fin k → ℝ → ℝ := fun r s ↦ (B s / (A s + y * B s)) ^ r.val
   let v : Fin k → ℝ := fun i ↦ B (t i) / (A (t i) + y * B (t i))
   have hmat : discreteWronskianMatrix
-        (fun i : Fin k ↦ fun s ↦ iteratedDeriv i.1 (fun y' ↦ |A s + y' * B s| ^ β) y) t =
+        (fun i : Fin k ↦ fun s ↦ iteratedDeriv i.val (fun y' ↦ |A s + y' * B s| ^ β) y) t =
       discreteWronskianMatrix (fun r s ↦ c r * (w s * g r s)) t := by
     ext a r
-    simp only [discreteWronskianMatrix_apply, iteratedDeriv_rpow_affine r.1 (hAB (t a) (ht a)),
+    simp only [discreteWronskianMatrix_apply, iteratedDeriv_rpow_affine r.val (hAB (t a) (ht a)),
       c, w, g]; ring
   rw [discreteWronskian_def, hmat, ← discreteWronskian_def, discreteWronskian_mul_const,
     discreteWronskian_mul_weight, discreteWronskian_def]
@@ -1079,10 +1085,10 @@ theorem HasNonvanishingWronskiansOn.congr_of_isOpen {n : ℕ} {u v : Fin n → �
   have hev : ∀ i (y : ℝ), y ∈ U → v i =ᶠ[𝓝 y] u i := fun i y hy ↦ by
     filter_upwards [hU.mem_nhds hy] with y' hy'; exact (huv i y' hy').symm
   refine ⟨fun i y hy ↦ (hu.1 i y hy).congr_of_eventuallyEq (hev i y hy), fun k hk y hy ↦ ?_⟩
-  have hmat : smoothWronskianMatrix (fun i : Fin k ↦ v ⟨i.1, lt_of_lt_of_le i.2 hk⟩) y =
-      smoothWronskianMatrix (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) y := by
+  have hmat : smoothWronskianMatrix (fun i : Fin k ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) y =
+      smoothWronskianMatrix (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) y := by
     ext r i; simp only [smoothWronskianMatrix_apply]
-    exact (hev ⟨i.1, lt_of_lt_of_le i.2 hk⟩ y hy).iteratedDeriv_eq r.1
+    exact (hev ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ y hy).iteratedDeriv_eq r.val
   rw [smoothWronskian_def, hmat, ← smoothWronskian_def]; exact hu.2 k hk y hy
 
 /-- **Power-affine multi-interval kernel ECT criterion** (for `|A t + y * B t| ^ β`). -/
@@ -1164,11 +1170,11 @@ private lemma blockFlatten_one_block {K : ℕ} (t : Fin 1 → Fin K → ℝ)
 private lemma powerAffineWitness_aux {c : Fin 2 → ℝ} (hc : ∀ j, c j ≠ 0) :
     HasNonvanishingWronskiansOn
       (kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-        (fun _ j t ↦ c j * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))) (Ioi 0) := by
+        (fun _ j t ↦ c j * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))) (Ioi 0) := by
   have hloc : ∀ y₀ ∈ Ioi (0 : ℝ),
       HasNonvanishingWronskiansOn
         (kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-          (fun _ j t ↦ c j * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)))
+          (fun _ j t ↦ c j * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)))
         (Ioo (y₀ / 2) (2 * y₀)) := fun y₀ hy₀ ↦ by
     have hy₀' : 0 < y₀ := hy₀
     have hneg : -1 / (4 * y₀) < 0 := div_neg_of_neg_of_pos (by norm_num) (by positivity)
@@ -1178,7 +1184,7 @@ private lemma powerAffineWitness_aux {c : Fin 2 → ℝ} (hc : ∀ j, c j ≠ 0)
       (fun _ ↦ 2) isOpen_Ioo isOpen_Ioo isPreconnected_Ioo
       (fun t ht ↦ ⟨lt_trans hneg ht.1, lt_trans ht.2 one_lt_two⟩) (fun _ ↦ Subset.rfl)
       (fun _ t ht ↦ ⟨lt_of_lt_of_le hneg ht.1, lt_of_le_of_lt ht.2 one_lt_two⟩)
-      (fun _ j ↦ continuousOn_const.mul (continuous_pow j.1).continuousOn)
+      (fun _ j ↦ continuousOn_const.mul (continuous_pow j.val).continuousOn)
       (fun _ ↦ ((hasNonvanishingDiscreteWronskiansOn_monomial 2).const_mul hc).mono
         (Set.subset_univ _))
       (A := fun _ ↦ (1 : ℝ)) (B := id) contDiffOn_const contDiffOn_id
@@ -1192,17 +1198,17 @@ private lemma powerAffineWitness_aux {c : Fin 2 → ℝ} (hc : ∀ j, c j ≠ 0)
 `y ↦ ∫_0^1 t^j |1 + y * t|^(-1) dt` (`j = 0, 1`) on `(0, ∞)`. -/
 noncomputable def powerAffineWitness : Fin 2 → ℝ → ℝ :=
   kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-    (fun _ j t ↦ (1 : ℝ) * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))
+    (fun _ j t ↦ (1 : ℝ) * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))
 
 theorem powerAffineWitness_def :
     powerAffineWitness = kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-      (fun _ j t ↦ (1 : ℝ) * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) := by rfl
+      (fun _ j t ↦ (1 : ℝ) * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) := by rfl
 
 @[simp, grind =] theorem powerAffineWitness_apply (j : Fin 2) (y : ℝ) :
-    powerAffineWitness j y = ∫ t in (0 : ℝ)..1, t ^ j.1 * |1 + y * t| ^ (-1 : ℝ) := by
+    powerAffineWitness j y = ∫ t in (0 : ℝ)..1, t ^ j.val * |1 + y * t| ^ (-1 : ℝ) := by
   rw [powerAffineWitness_def]
   exact (kernelIntegralFamily_one_block (a := 0) (c := 1) (K := 2)
-    (fun j t ↦ (1 : ℝ) * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) j y).trans
+    (fun j t ↦ (1 : ℝ) * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) j y).trans
     (by simp only [one_mul]; rfl)
 
 /-- `powerAffineWitness` has nonvanishing leading principal smooth Wronskians on `(0, ∞)`. -/
@@ -1220,30 +1226,31 @@ theorem isCTSystemOn_powerAffineWitness_Ioi :
 `y ↦ ∫_0^1 (-1)^j t^j |1 + y * t|^(-1) dt` (`j = 0, 1`), which is an ECT system on `(0, ∞)`. -/
 noncomputable def signedPowerAffineWitness : Fin 2 → ℝ → ℝ :=
   kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-    (fun _ j t ↦ (-1 : ℝ) ^ j.1 * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))
+    (fun _ j t ↦ (-1 : ℝ) ^ j.val * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ))
 
 theorem signedPowerAffineWitness_def :
     signedPowerAffineWitness = kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1)
-      (fun _ ↦ 2) (fun _ j t ↦ (-1 : ℝ) ^ j.1 * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) := by
+      (fun _ ↦ 2) (fun _ j t ↦ (-1 : ℝ) ^ j.val * t ^ j.val) (fun t y ↦ |1 +
+          y * t| ^ (-1 : ℝ)) := by
   rfl
 
 @[simp, grind =] theorem signedPowerAffineWitness_apply (j : Fin 2) (y : ℝ) :
     signedPowerAffineWitness j y =
-      ∫ t in (0 : ℝ)..1, (-1 : ℝ) ^ j.1 * t ^ j.1 * |1 + y * t| ^ (-1 : ℝ) := by
+      ∫ t in (0 : ℝ)..1, (-1 : ℝ) ^ j.val * t ^ j.val * |1 + y * t| ^ (-1 : ℝ) := by
   rw [signedPowerAffineWitness_def]
   exact kernelIntegralFamily_one_block (a := 0) (c := 1) (K := 2)
-    (fun j t ↦ (-1 : ℝ) ^ j.1 * t ^ j.1) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) j y
+    (fun j t ↦ (-1 : ℝ) ^ j.val * t ^ j.val) (fun t y ↦ |1 + y * t| ^ (-1 : ℝ)) j y
 
 /-- `signedPowerAffineWitness` is an ECT system on `(0, ∞)`. -/
 theorem isECTSystemOn_signedPowerAffineWitness_Ioi :
     IsECTSystemOn signedPowerAffineWitness (Ioi 0) := by
-  have hnw := powerAffineWitness_aux (c := fun j : Fin 2 ↦ (-1 : ℝ) ^ j.1)
-    fun j ↦ pow_ne_zero j.1 (by norm_num)
+  have hnw := powerAffineWitness_aux (c := fun j : Fin 2 ↦ (-1 : ℝ) ^ j.val)
+    fun j ↦ pow_ne_zero j.val (by norm_num)
   refine ⟨fun i y hy ↦ hnw.1 i y hy, fun k hk y hy ↦ ?_⟩
   have hy_pos : 0 < y := hy
   interval_cases k
   · rw [smoothWronskian_zero]; exact zero_lt_one
-  · have hcast : (fun i : Fin 1 ↦ signedPowerAffineWitness ⟨i.1, lt_of_lt_of_le i.2 hk⟩) =
+  · have hcast : (fun i : Fin 1 ↦ signedPowerAffineWitness ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) =
         fun _ ↦ signedPowerAffineWitness 0 := funext fun i ↦ by fin_cases i; rfl
     rw [hcast, smoothWronskian_one, signedPowerAffineWitness_apply]
     have hcont : ContinuousOn (fun t ↦ (-1 : ℝ) ^ 0 * t ^ 0 * |1 + y * t| ^ (-1 : ℝ)) (Icc 0 1) :=
@@ -1253,7 +1260,7 @@ theorem isECTSystemOn_signedPowerAffineWitness_Ioi :
     refine intervalIntegral.integral_pos zero_lt_one hcont
       (fun t ht ↦ mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg ht.1.le _))
         (Real.rpow_nonneg (abs_nonneg _) _)) ⟨0, ⟨le_rfl, zero_le_one⟩, by simp⟩
-  · have hcast : (fun i : Fin 2 ↦ signedPowerAffineWitness ⟨i.1, lt_of_lt_of_le i.2 hk⟩) =
+  · have hcast : (fun i : Fin 2 ↦ signedPowerAffineWitness ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) =
         signedPowerAffineWitness := funext fun i ↦ by fin_cases i <;> rfl
     rw [hcast]
     have hneg : -1 / (4 * y) < 0 := div_neg_of_neg_of_pos (by norm_num) (by positivity)
@@ -1265,19 +1272,19 @@ theorem isECTSystemOn_signedPowerAffineWitness_Ioi :
       contDiffOn_rpow_affine contDiffOn_const contDiffOn_id
         (fun t ht z hz ↦ (witness_pos_box hy_pos ht hz).ne') (-1)
     change 0 < smoothWronskian (kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1)
-      (fun _ ↦ 2) (fun _ j t ↦ (-1 : ℝ) ^ j.1 * t ^ j.1) (fun t z ↦ |1 + z * t| ^ (-1 : ℝ))) y
+      (fun _ ↦ 2) (fun _ j t ↦ (-1 : ℝ) ^ j.val * t ^ j.val) (fun t z ↦ |1 + z * t| ^ (-1 : ℝ))) y
     rw [smoothWronskian_kernelIntegralFamily_eq_simplex
-      (f := fun _ j t ↦ (-1 : ℝ) ^ j.1 * t ^ j.1)
+      (f := fun _ j t ↦ (-1 : ℝ) ^ j.val * t ^ j.val)
       (fun _ ↦ zero_le_one) (fun _ ↦ 2) isOpen_Ioo isOpen_Ioo hsub'
       (fun _ j ↦ (continuousOn_const.mul
-        (continuous_pow j.1).continuousOn).intervalIntegrable_of_Icc zero_le_one)
+        (continuous_pow j.val).continuousOn).intervalIntegrable_of_Icc zero_le_one)
       hG ⟨half_lt_self hy_pos, lt_two_mul_self hy_pos⟩]
     let e : Fin (∑ _ : Fin 1, 2) ≃ Fin 2 := finCongr (Fin.sum_univ_one (fun _ : Fin 1 ↦ 2))
     let S := blockProductSimplex (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
     let g : Fin (∑ _ : Fin 1, 2) → ℝ → ℝ :=
-      fun r s ↦ iteratedDeriv r.1 (fun z ↦ |1 + z * s| ^ (-1 : ℝ)) y
+      fun r s ↦ iteratedDeriv r.val (fun z ↦ |1 + z * s| ^ (-1 : ℝ)) y
     let H : (∀ _ : Fin 1, Fin 2 → ℝ) → ℝ := fun t ↦
-      (∏ b : Fin 1, discreteWronskian (fun j s ↦ (-1 : ℝ) ^ j.1 * s ^ j.1) (t b)) *
+      (∏ b : Fin 1, discreteWronskian (fun j s ↦ (-1 : ℝ) ^ j.val * s ^ j.val) (t b)) *
         discreteWronskian g (blockFlatten t)
     have hg0 : ∀ s, 0 < 1 + y * s → g (e.symm 0) s = (1 + y * s)⁻¹ := fun s hs ↦ by
       dsimp only [g]; rw [show (e.symm 0 : ℕ) = 0 by rfl, iteratedDeriv_zero, abs_of_pos hs,
@@ -1291,8 +1298,8 @@ theorem isECTSystemOn_signedPowerAffineWitness_Ioi :
     have hH_pos : ∀ t ∈ S, 0 < H t := fun t ht ↦ by
       have hm : t 0 0 < t 0 1 := (ht 0).1 (by norm_num : (0 : Fin 2) < 1)
       have ht0 : 0 < t 0 0 := ((ht 0).2 0).1; have ht1 : 0 < t 0 1 := ((ht 0).2 1).1
-      have hf_neg : discreteWronskian (fun j s ↦ (-1 : ℝ) ^ j.1 * s ^ j.1) (t 0) < 0 := by
-        have heq : (fun j s ↦ (-1 : ℝ) ^ j.1 * s ^ j.1) = ![(fun _ ↦ 1), fun s ↦ -s] := by
+      have hf_neg : discreteWronskian (fun j s ↦ (-1 : ℝ) ^ j.val * s ^ j.val) (t 0) < 0 := by
+        have heq : (fun j s ↦ (-1 : ℝ) ^ j.val * s ^ j.val) = ![(fun _ ↦ 1), fun s ↦ -s] := by
           ext j s; fin_cases j <;> simp
         rw [heq, discreteWronskian_two]; linarith
       have hpos0 : 0 < 1 + y * t 0 0 := by nlinarith
@@ -1335,7 +1342,7 @@ theorem isECTSystemOn_signedPowerAffineWitness_Ioi :
     have hH_cont : ContinuousOn H K_box := by
       refine (continuousOn_finset_prod' Finset.univ fun b _ ↦ ?_).mul ?_
       · exact continuousOn_discreteWronskian (X := ∀ _ : Fin 1, Fin 2 → ℝ)
-          (u := fun j s ↦ (-1 : ℝ) ^ j.1 * s ^ j.1) (φ := fun t ↦ t b) fun i _ ↦
+          (u := fun j s ↦ (-1 : ℝ) ^ j.val * s ^ j.val) (φ := fun t ↦ t b) fun i _ ↦
           (continuousOn_const.mul (continuous_pow _).continuousOn).comp
             ((continuous_apply i).comp (continuous_apply b)).continuousOn
             fun t ht ↦ ht b trivial i trivial
@@ -1362,7 +1369,7 @@ theorem not_hasNonvanishingDiscreteWronskiansOn_rpow_zero {K : ℕ} (hK : 2 ≤ 
     {A B : ℝ → ℝ} {E₀ : Set ℝ} {s₀ s₁ : ℝ} (hs₀ : s₀ ∈ E₀) (hs₁ : s₁ ∈ E₀)
     (hlt : s₀ < s₁) (y : ℝ) :
     ¬ HasNonvanishingDiscreteWronskiansOn
-        (fun (r : Fin K) (s : ℝ) ↦ iteratedDeriv r.1 (fun y' ↦ |A s + y' * B s| ^ (0 : ℝ)) y)
+        (fun (r : Fin K) (s : ℝ) ↦ iteratedDeriv r.val (fun y' ↦ |A s + y' * B s| ^ (0 : ℝ)) y)
         E₀ := by
   intro hndw
   let t : Fin 2 → ℝ := ![s₀, s₁]
@@ -1372,7 +1379,7 @@ theorem not_hasNonvanishingDiscreteWronskiansOn_rpow_zero {K : ℕ} (hK : 2 ≤ 
   have hrow1 : ∀ s, iteratedDeriv 1 (fun y' ↦ |A s + y' * B s| ^ (0 : ℝ)) y = 0 := fun s ↦ by
     simp only [Real.rpow_zero, iteratedDeriv_one, deriv_const']
   have hmat : discreteWronskian
-      (fun i : Fin 2 ↦ fun s ↦ iteratedDeriv i.1 (fun y' ↦ |A s + y' * B s| ^ (0 : ℝ)) y)
+      (fun i : Fin 2 ↦ fun s ↦ iteratedDeriv i.val (fun y' ↦ |A s + y' * B s| ^ (0 : ℝ)) y)
       t = 0 := by
     rw [discreteWronskian_def, discreteWronskianMatrix_def, Matrix.det_fin_two]
     simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one, hrow1, mul_zero, zero_mul, sub_self]
@@ -1382,29 +1389,30 @@ theorem not_hasNonvanishingDiscreteWronskiansOn_rpow_zero {K : ℕ} (hK : 2 ≤ 
 nonvanishing Wronskians on `(0, ∞)`. -/
 noncomputable def powerAffineZeroWitness : Fin 2 → ℝ → ℝ :=
   kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 2)
-    (fun _ j t ↦ t ^ j.1) (fun t y ↦ |1 + y * t| ^ (0 : ℝ))
+    (fun _ j t ↦ t ^ j.val) (fun t y ↦ |1 + y * t| ^ (0 : ℝ))
 
 theorem powerAffineZeroWitness_def :
     powerAffineZeroWitness = kernelIntegralFamily (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1)
-      (fun _ ↦ 2) (fun _ j t ↦ t ^ j.1) (fun t y ↦ |1 + y * t| ^ (0 : ℝ)) := by rfl
+      (fun _ ↦ 2) (fun _ j t ↦ t ^ j.val) (fun t y ↦ |1 + y * t| ^ (0 : ℝ)) := by rfl
 
 @[simp, grind =] theorem powerAffineZeroWitness_apply (j : Fin 2) (y : ℝ) :
-    powerAffineZeroWitness j y = ∫ t in (0 : ℝ)..1, t ^ j.1 * |1 + y * t| ^ (0 : ℝ) := by
+    powerAffineZeroWitness j y = ∫ t in (0 : ℝ)..1, t ^ j.val * |1 + y * t| ^ (0 : ℝ) := by
   rw [powerAffineZeroWitness_def]
   exact kernelIntegralFamily_one_block (a := 0) (c := 1) (K := 2)
-    (fun j t ↦ t ^ j.1) (fun t y ↦ |1 + y * t| ^ (0 : ℝ)) j y
+    (fun j t ↦ t ^ j.val) (fun t y ↦ |1 + y * t| ^ (0 : ℝ)) j y
 
 /-- `powerAffineZeroWitness` fails `HasNonvanishingWronskiansOn` on `(0, ∞)` because every
 component is constant in `y`, so `W_2(powerAffineZeroWitness; 1) = 0`. -/
 theorem not_hasNonvanishingWronskiansOn_powerAffineZeroWitness :
     ¬ HasNonvanishingWronskiansOn powerAffineZeroWitness (Ioi 0) := by
   intro hnw
-  have hconst : ∀ j : Fin 2, powerAffineZeroWitness j = fun _ ↦ ∫ t in (0 : ℝ)..1, t ^ j.1 :=
+  have hconst : ∀ j : Fin 2, powerAffineZeroWitness j = fun _ ↦ ∫ t in (0 : ℝ)..1, t ^ j.val :=
     fun j ↦ funext fun y ↦ by simp [powerAffineZeroWitness_apply, Real.rpow_zero]
   have hdrv : ∀ j : Fin 2, deriv (powerAffineZeroWitness j) 1 = 0 := fun j ↦ by
     rw [hconst j, deriv_const']
   exact hnw.2 2 le_rfl 1 one_pos (by
-    have hcast : (fun i : Fin 2 ↦ powerAffineZeroWitness ⟨i.1, i.2⟩) = powerAffineZeroWitness :=
+    have hcast : (fun i : Fin 2 ↦ powerAffineZeroWitness ⟨i.val, i.isLt⟩) =
+        powerAffineZeroWitness :=
       funext fun i ↦ by fin_cases i <;> rfl
     rw [hcast, smoothWronskian_def, smoothWronskianMatrix_def, Matrix.det_fin_two]
     simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one, iteratedDeriv_one, hdrv, mul_zero,

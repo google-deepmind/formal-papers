@@ -29,6 +29,11 @@ $F_n$, and exhibits non-vacuity over nontrivial rings.
   `KnotTheory.PuncturedTorusSkein.instNontrivial`: left-regular diamond representation on
   `((ℕ × ℕ × ℕ) →₀ R)`, unconditional PBW basis, coordinate characterization of $F_n$, and
   non-vacuity.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,12 +405,12 @@ private noncomputable def pbwActAux (A : Rˣ) : (isZ : Bool) → (a b c : ℕ) �
   | false, a + 1, b, c =>
     let vy := pbwActAux A false a b c
     let vz := pbwActAux A true a b c
-    ⟨(A ^ 2 : Rˣ).val • shiftX vy.1 - ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • vz.1, fun m hm ↦ by
+    ⟨(A ^ 2 : Rˣ).val • shiftX vy.val - ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • vz.val, fun m hm ↦ by
       have hm1 := Finsupp.support_sub hm
       rcases Finset.mem_union.mp hm1 with hm_l | hm_r
-      · have h := support_shiftX_bound vy.2 m (Finsupp.support_smul hm_l)
+      · have h := support_shiftX_bound vy.property m (Finsupp.support_smul hm_l)
         omega
-      · have h := vz.2 m (Finsupp.support_smul hm_r)
+      · have h := vz.property m (Finsupp.support_smul hm_r)
         omega⟩
   | true, 0, 0, c =>
     ⟨Finsupp.single (0, 0, c + 1) 1, fun m hm ↦ by
@@ -415,32 +420,32 @@ private noncomputable def pbwActAux (A : Rˣ) : (isZ : Bool) → (a b c : ℕ) �
   | true, a + 1, b, c =>
     let vz := pbwActAux A true a b c
     let vy := pbwActAux A false a b c
-    ⟨(A ^ (-2 : ℤ) : Rˣ).val • shiftX vz.1 + (A.val - (A ^ (-3 : ℤ) : Rˣ).val) • vy.1,
+    ⟨(A ^ (-2 : ℤ) : Rˣ).val • shiftX vz.val + (A.val - (A ^ (-3 : ℤ) : Rˣ).val) • vy.val,
       fun m hm ↦ by
         have hm1 := Finsupp.support_add hm
         rcases Finset.mem_union.mp hm1 with hm_l | hm_r
-        · have h := support_shiftX_bound vz.2 m (Finsupp.support_smul hm_l)
+        · have h := support_shiftX_bound vz.property m (Finsupp.support_smul hm_l)
           omega
-        · have h := vy.2 m (Finsupp.support_smul hm_r)
+        · have h := vy.property m (Finsupp.support_smul hm_r)
           omega⟩
   | true, 0, b + 1, c =>
     let vz := pbwActAux A true 0 b c
-    let term : { x : ℕ × ℕ × ℕ // x ∈ vz.1.support } →
+    let term : { x : ℕ × ℕ × ℕ // x ∈ vz.val.support } →
         { v : (ℕ × ℕ × ℕ) →₀ R // ∀ m ∈ v.support, m.1 + m.2.1 + m.2.2 ≤ 0 + (b + 1) + c + 1 } :=
       fun ⟨m₀, hm₀⟩ ↦
         let res := pbwActAux A false m₀.1 m₀.2.1 m₀.2.2
-        ⟨vz.1 m₀ • res.1, fun m hm ↦ by
-          have h0 := vz.2 m₀ hm₀
-          have h1 := res.2 m (Finsupp.support_smul hm)
+        ⟨vz.val m₀ • res.val, fun m hm ↦ by
+          have h0 := vz.property m₀ hm₀
+          have h1 := res.property m (Finsupp.support_smul hm)
           omega⟩
-    let yvz : (ℕ × ℕ × ℕ) →₀ R := vz.1.support.attach.sum fun m₀ ↦ (term m₀).1
+    let yvz : (ℕ × ℕ × ℕ) →₀ R := vz.val.support.attach.sum fun m₀ ↦ (term m₀).val
     ⟨(A ^ 2 : Rˣ).val • yvz - ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • Finsupp.single (1, b, c) 1,
       fun m hm ↦ by
         have hm1 := Finsupp.support_sub hm
         rcases Finset.mem_union.mp hm1 with hm_l | hm_r
-        · obtain ⟨m₀, _, hm₀_sub⟩ := support_finset_sum_mem vz.1.support.attach
-            (fun m₀ ↦ (term m₀).1) (Finsupp.support_smul hm_l)
-          exact (term m₀).2 m hm₀_sub
+        · obtain ⟨m₀, _, hm₀_sub⟩ := support_finset_sum_mem vz.val.support.attach
+            (fun m₀ ↦ (term m₀).val) (Finsupp.support_smul hm_l)
+          exact (term m₀).property m hm₀_sub
         · rcases Finset.mem_singleton.mp (Finsupp.support_single_subset (Finsupp.support_smul hm_r))
             with rfl
           dsimp only
@@ -448,48 +453,48 @@ private noncomputable def pbwActAux (A : Rˣ) : (isZ : Bool) → (a b c : ℕ) �
 termination_by isZ a b c => 2 * (a + b + c) + if isZ then 1 else 0
 decreasing_by
   all_goals simp_wf
-  all_goals try have h_wf := vz.2 _ ‹_ ∈ vz.1.support›
+  all_goals try have h_wf := vz.property _ ‹_ ∈ vz.val.support›
   all_goals omega
 
 private lemma pbwActAux_false_zero (A : Rˣ) (b c : ℕ) :
-    (pbwActAux A false 0 b c).1 = Finsupp.single (0, b + 1, c) 1 := by
+    (pbwActAux A false 0 b c).val = Finsupp.single (0, b + 1, c) 1 := by
   rw [pbwActAux]
 
 private lemma pbwActAux_false_succ (A : Rˣ) (a b c : ℕ) :
-    (pbwActAux A false (a + 1) b c).1 =
-      (A ^ 2 : Rˣ).val • shiftX (pbwActAux A false a b c).1 -
-        ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • (pbwActAux A true a b c).1 := by
+    (pbwActAux A false (a + 1) b c).val =
+      (A ^ 2 : Rˣ).val • shiftX (pbwActAux A false a b c).val -
+        ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • (pbwActAux A true a b c).val := by
   rw [pbwActAux]
 
 private lemma pbwActAux_true_zero_zero (A : Rˣ) (c : ℕ) :
-    (pbwActAux A true 0 0 c).1 = Finsupp.single (0, 0, c + 1) 1 := by
+    (pbwActAux A true 0 0 c).val = Finsupp.single (0, 0, c + 1) 1 := by
   rw [pbwActAux]
 
 private lemma pbwActAux_true_succ (A : Rˣ) (a b c : ℕ) :
-    (pbwActAux A true (a + 1) b c).1 =
-      (A ^ (-2 : ℤ) : Rˣ).val • shiftX (pbwActAux A true a b c).1 +
-        (A.val - (A ^ (-3 : ℤ) : Rˣ).val) • (pbwActAux A false a b c).1 := by
+    (pbwActAux A true (a + 1) b c).val =
+      (A ^ (-2 : ℤ) : Rˣ).val • shiftX (pbwActAux A true a b c).val +
+        (A.val - (A ^ (-3 : ℤ) : Rˣ).val) • (pbwActAux A false a b c).val := by
   rw [pbwActAux]
 
 private lemma pbwActAux_true_zero_succ (A : Rˣ) (b c : ℕ) :
-    (pbwActAux A true 0 (b + 1) c).1 =
+    (pbwActAux A true 0 (b + 1) c).val =
       (A ^ 2 : Rˣ).val •
-          ((pbwActAux A true 0 b c).1.sum fun m r ↦ r • (pbwActAux A false m.1 m.2.1 m.2.2).1) -
+          ((pbwActAux A true 0 b c).val.sum fun m r ↦ r • (pbwActAux A false m.1 m.2.1 m.2.2).val) -
         ((A ^ 3 : Rˣ).val - (↑A⁻¹ : R)) • Finsupp.single (1, b, c) 1 := by
   rw [pbwActAux]
   simp only [Finsupp.sum]
-  rw [Finset.sum_attach (pbwActAux A true 0 b c).1.support
-    fun m ↦ (pbwActAux A true 0 b c).1 m • (pbwActAux A false m.1 m.2.1 m.2.2).1]
+  rw [Finset.sum_attach (pbwActAux A true 0 b c).val.support
+    fun m ↦ (pbwActAux A true 0 b c).val m • (pbwActAux A false m.1 m.2.1 m.2.2).val]
 
 private noncomputable def pbwX :
     Module.End R ((ℕ × ℕ × ℕ) →₀ R) :=
   Finsupp.lmapDomain R R (fun m : ℕ × ℕ × ℕ ↦ (m.1 + 1, m.2.1, m.2.2))
 
 private noncomputable def pbwY (A : Rˣ) : Module.End R ((ℕ × ℕ × ℕ) →₀ R) :=
-  Finsupp.linearCombination R fun m : ℕ × ℕ × ℕ ↦ (pbwActAux A false m.1 m.2.1 m.2.2).1
+  Finsupp.linearCombination R fun m : ℕ × ℕ × ℕ ↦ (pbwActAux A false m.1 m.2.1 m.2.2).val
 
 private noncomputable def pbwZ (A : Rˣ) : Module.End R ((ℕ × ℕ × ℕ) →₀ R) :=
-  Finsupp.linearCombination R fun m : ℕ × ℕ × ℕ ↦ (pbwActAux A true m.1 m.2.1 m.2.2).1
+  Finsupp.linearCombination R fun m : ℕ × ℕ × ℕ ↦ (pbwActAux A true m.1 m.2.1 m.2.2).val
 
 private lemma pbwX_single (a b c : ℕ) :
     pbwX (Finsupp.single (a, b, c) (1 : R)) = Finsupp.single (a + 1, b, c) (1 : R) := by
@@ -498,11 +503,11 @@ private lemma pbwX_single (a b c : ℕ) :
 private lemma pbwX_apply (v : (ℕ × ℕ × ℕ) →₀ R) : pbwX v = shiftX v := rfl
 
 private lemma pbwY_single (A : Rˣ) (a b c : ℕ) :
-    pbwY A (Finsupp.single (a, b, c) 1) = (pbwActAux A false a b c).1 := by
+    pbwY A (Finsupp.single (a, b, c) 1) = (pbwActAux A false a b c).val := by
   simp [pbwY]
 
 private lemma pbwZ_single (A : Rˣ) (a b c : ℕ) :
-    pbwZ A (Finsupp.single (a, b, c) 1) = (pbwActAux A true a b c).1 := by
+    pbwZ A (Finsupp.single (a, b, c) 1) = (pbwActAux A true a b c).val := by
   simp [pbwZ]
 
 private lemma pbwY_mul_pbwX (A : Rˣ) :

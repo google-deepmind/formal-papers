@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Algebra.NonAssociative.PermAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -9,22 +10,17 @@ import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Left and Right Perm Algebras, Perm Derivations, and Perm-Commutative Tensor Products
+# Perm Derivations, Polynomial Left Perm Algebra, and Perm-Commutative Tensor Products
 
-Reusable theory of left and right permutative (perm) magmas and algebras over arbitrary commutative
-rings, their left and right derivation submodules, the univariate polynomial perm algebra
-`PermAlgebra.PermPolynomial R`, perm-commutative tensor products `P ⊗[R] B`, and nontrivial
-characteristic-zero separation witnesses over `ℚ`.
+Reusable theory of left and right derivation submodules `PermAlgebra.leftDerivationSubmodule` and
+`PermAlgebra.rightDerivationSubmodule`, the univariate polynomial left perm algebra
+`PermAlgebra.PermPolynomial R`, perm-commutative tensor products `P ⊗[R] B` (building on
+`PermAlgebra.IsLeftPerm` and `PermAlgebra.IsRightPerm` from
+`PaperLib.Algebra.NonAssociative.PermAlgebra.Basic`), and nontrivial characteristic-zero separation
+witnesses over `ℚ`.
 
 ## Main declarations
 
-- `PermAlgebra.IsLeftPerm`, `PermAlgebra.IsRightPerm`, `PermAlgebra.isLeftPerm_iff`,
-  `PermAlgebra.isRightPerm_iff`, `PermAlgebra.mul_left_perm`, `PermAlgebra.mul_right_perm`,
-  `PermAlgebra.IsLeftPerm.mul_left_comm`, `PermAlgebra.IsRightPerm.mul_right_comm`,
-  `CommMagma.toIsLeftPerm`, `CommMagma.toIsRightPerm`, `MulOpposite.instIsRightPerm`,
-  `MulOpposite.instIsLeftPerm`, `MulOpposite.isRightPerm_iff`, `MulOpposite.isLeftPerm_iff`:
-  left and right permutative identities `(x * y) * z = (y * x) * z` and
-  `x * (y * z) = x * (z * y)`, commutative magma instances, and opposite-algebra duality.
 - `PermAlgebra.leftDerivationSubmodule`, `PermAlgebra.rightDerivationSubmodule`,
   `PermAlgebra.leftDerivationSubmodule_def`, `PermAlgebra.rightDerivationSubmodule_def`,
   `PermAlgebra.mem_leftDerivationSubmodule`, `PermAlgebra.mem_rightDerivationSubmodule`,
@@ -68,122 +64,27 @@ characteristic-zero separation witnesses over `ℚ`.
   `PermAlgebra.PermPolynomial.ratTensorEvalLeftDeriv_not_mem_rightDerivationSubmodule`: concrete
   witnesses over `ℚ` on `PermPolynomial ℚ ⊗[ℚ] ℚ[X]` separating commutativity, right perm,
   derivations, left derivations, and right derivations.
+
+## References
+
+* José Gregorio Rodríguez-Nieto, Olga Patricia Salazar-Díaz, Andrés Sarrazola-Alzate, Raúl
+  Velásquez, *On Derivations of Tensor Products of Perm Algebras and Associative Algebras*,
+  arXiv:2510.23613 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Polynomial TensorProduct
 
-/-! ### 1. Left and Right Perm Identities -/
-
 namespace PermAlgebra
 
-section PermClasses
-
-/-- A multiplicative magma satisfies the *left permutative identity* (`PermAlgebra.IsLeftPerm`) if
-`(x * y) * z = (y * x) * z` for all `x, y, z`. -/
-class IsLeftPerm (P : Type*) [Mul P] : Prop where
-  /-- Left permutative identity: `(x * y) * z = (y * x) * z`. -/
-  protected mul_left_perm : ∀ x y z : P, x * y * z = y * x * z
-
-/-- A multiplicative magma satisfies the *right permutative identity* (`PermAlgebra.IsRightPerm`)
-if `x * (y * z) = x * (z * y)` for all `x, y, z`. -/
-class IsRightPerm (P : Type*) [Mul P] : Prop where
-  /-- Right permutative identity: `x * (y * z) = x * (z * y)`. -/
-  protected mul_right_perm : ∀ x y z : P, x * (y * z) = x * (z * y)
-
-/-- Left permutative identity `x * y * z = y * x * z` in an `IsLeftPerm` magma. -/
-theorem mul_left_perm {P : Type*} [Mul P] [IsLeftPerm P] (x y z : P) :
-    x * y * z = y * x * z :=
-  IsLeftPerm.mul_left_perm x y z
-
-/-- Right permutative identity `x * (y * z) = x * (z * y)` in an `IsRightPerm` magma. -/
-theorem mul_right_perm {P : Type*} [Mul P] [IsRightPerm P] (x y z : P) :
-    x * (y * z) = x * (z * y) :=
-  IsRightPerm.mul_right_perm x y z
-
-/-- Characterization of `IsLeftPerm` via `(x * y) * z = (y * x) * z`. -/
-@[simp, grind =]
-theorem isLeftPerm_iff {P : Type*} [Mul P] :
-    IsLeftPerm P ↔ ∀ x y z : P, x * y * z = y * x * z :=
-  ⟨fun h ↦ h.mul_left_perm, fun h ↦ ⟨h⟩⟩
-
-/-- Characterization of `IsRightPerm` via `x * (y * z) = x * (z * y)`. -/
-@[simp, grind =]
-theorem isRightPerm_iff {P : Type*} [Mul P] :
-    IsRightPerm P ↔ ∀ x y z : P, x * (y * z) = x * (z * y) :=
-  ⟨fun h ↦ h.mul_right_perm, fun h ↦ ⟨h⟩⟩
-
-/-- In an associative left perm semigroup, `x * (y * z) = y * (x * z)`. -/
-theorem IsLeftPerm.mul_left_comm {P : Type*} [Semigroup P] [IsLeftPerm P] (x y z : P) :
-    x * (y * z) = y * (x * z) := by
-  rw [← mul_assoc, mul_left_perm x y z, mul_assoc]
-
-/-- In an associative right perm semigroup, `x * y * z = x * z * y`. -/
-theorem IsRightPerm.mul_right_comm {P : Type*} [Semigroup P] [IsRightPerm P] (x y z : P) :
-    x * y * z = x * z * y := by
-  rw [mul_assoc, mul_right_perm x y z, ← mul_assoc]
-
-end PermClasses
-
-end PermAlgebra
-
-namespace CommMagma
-
-open PermAlgebra
-
-/-- Every commutative magma satisfies the left permutative identity. -/
-instance (priority := 100) toIsLeftPerm {P : Type*} [CommMagma P] : IsLeftPerm P where
-  mul_left_perm x y z := by rw [mul_comm x y]
-
-/-- Every commutative magma satisfies the right permutative identity. -/
-instance (priority := 100) toIsRightPerm {P : Type*} [CommMagma P] : IsRightPerm P where
-  mul_right_perm x y z := by rw [mul_comm y z]
-
-end CommMagma
-
-namespace MulOpposite
-
-open PermAlgebra
-
-/-- The multiplicative opposite of a left perm magma is a right perm magma. -/
-instance instIsRightPerm {P : Type*} [Mul P] [IsLeftPerm P] : IsRightPerm Pᵐᵒᵖ where
-  mul_right_perm x y z :=
-    unop_injective <| by
-      simp only [unop_mul]
-      exact mul_left_perm z.unop y.unop x.unop
-
-/-- The multiplicative opposite of a right perm magma is a left perm magma. -/
-instance instIsLeftPerm {P : Type*} [Mul P] [IsRightPerm P] : IsLeftPerm Pᵐᵒᵖ where
-  mul_left_perm x y z :=
-    unop_injective <| by
-      simp only [unop_mul]
-      exact mul_right_perm z.unop y.unop x.unop
-
-/-- `Pᵐᵒᵖ` is a right perm magma if and only if `P` is a left perm magma. -/
-theorem isRightPerm_iff {P : Type*} [Mul P] : IsRightPerm Pᵐᵒᵖ ↔ IsLeftPerm P := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
-  refine PermAlgebra.isLeftPerm_iff.mpr fun x y z ↦ ?_
-  have h' := congrArg unop (h.mul_right_perm (op z) (op y) (op x))
-  simpa only [unop_mul, unop_op] using h'
-
-/-- `Pᵐᵒᵖ` is a left perm magma if and only if `P` is a right perm magma. -/
-theorem isLeftPerm_iff {P : Type*} [Mul P] : IsLeftPerm Pᵐᵒᵖ ↔ IsRightPerm P := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
-  refine PermAlgebra.isRightPerm_iff.mpr fun x y z ↦ ?_
-  have h' := congrArg unop (h.mul_left_perm (op z) (op y) (op x))
-  simpa only [unop_mul, unop_op] using h'
-
-end MulOpposite
-
-namespace PermAlgebra
-
-/-! ### 2. Left and Right Derivations -/
+/-! ### 1. Left and Right Derivations -/
 
 section Derivations
 
 /-- The `R`-submodule of *left derivations* of `P` inside `Module.End R P`: `R`-linear maps `D`
 satisfying `D (x * y) = x * D y + y * D x` for all `x, y : P`. -/
+@[expose]
 def leftDerivationSubmodule (R P : Type*) [CommRing R] [NonUnitalNonAssocRing P] [Module R P]
     [SMulCommClass R P P] : Submodule R (Module.End R P) where
   carrier := {D | ∀ x y : P, D (x * y) = x * D y + y * D x}
@@ -210,6 +111,7 @@ theorem mem_leftDerivationSubmodule {R P : Type*} [CommRing R] [NonUnitalNonAsso
 
 /-- The `R`-submodule of *right derivations* of `P` inside `Module.End R P`: `R`-linear maps `D`
 satisfying `D (x * y) = D x * y + D y * x` for all `x, y : P`. -/
+@[expose]
 def rightDerivationSubmodule (R P : Type*) [CommRing R] [NonUnitalNonAssocRing P] [Module R P]
     [IsScalarTower R P P] : Submodule R (Module.End R P) where
   carrier := {D | ∀ x y : P, D (x * y) = D x * y + D y * x}
@@ -264,10 +166,11 @@ end CommutativeDerivations
 
 end Derivations
 
-/-! ### 3. The Polynomial Left Perm Algebra `PermAlgebra.PermPolynomial R` -/
+/-! ### 2. The Polynomial Left Perm Algebra `PermAlgebra.PermPolynomial R` -/
 
 /-- The polynomial left perm algebra `P₀(R)` on `R[X]`, equipped with the left permutative
 multiplication `p * q = p(0) • q`. -/
+@[expose]
 def PermPolynomial (R : Type*) [Semiring R] : Type _ :=
   R[X]
 
@@ -296,6 +199,7 @@ instance instNontrivial [Nontrivial R] : Nontrivial (PermPolynomial R) :=
   inferInstanceAs (Nontrivial R[X])
 
 /-- Canonical `R`-linear equivalence identifying `R[X]` with `PermPolynomial R`. -/
+@[expose]
 def ofPoly : R[X] ≃ₗ[R] PermPolynomial R :=
   LinearEquiv.refl R R[X]
 
@@ -403,6 +307,7 @@ theorem isLeftUnit_iff {p : PermPolynomial R} :
 
 variable (R) in
 /-- Monomial `R`-basis `n ↦ ofPoly (Polynomial.X ^ n)` of `PermPolynomial R`. -/
+@[expose]
 def basisMonomials : Module.Basis ℕ R (PermPolynomial R) :=
   (Polynomial.basisMonomials R).map ofPoly
 
@@ -444,6 +349,7 @@ theorem mem_derivationLieAlgebra_iff {D : Module.End R (PermPolynomial R)} :
 
 /-- Left multiplication by `Polynomial.X` on `R[X]`, lifted to an `R`-linear endomorphism of
 `PermPolynomial R`. -/
+@[expose]
 def leftMulX : Module.End R (PermPolynomial R) :=
   ofPoly.toLinearMap ∘ₗ LinearMap.mulLeft R Polynomial.X ∘ₗ ofPoly.symm.toLinearMap
 
@@ -461,6 +367,7 @@ theorem leftMulX_mem_derivationLieAlgebra :
 
 /-- Rank-one `R`-linear endomorphism of `PermPolynomial R` sending `p` to
 `(ofPoly.symm p).coeff n • ofPoly Polynomial.X`. -/
+@[expose]
 def coeffDeriv (n : ℕ) : Module.End R (PermPolynomial R) :=
   (LinearMap.toSpanSingleton R (PermPolynomial R) (ofPoly Polynomial.X)) ∘ₗ
     Polynomial.lcoeff R n ∘ₗ ofPoly.symm.toLinearMap
@@ -766,6 +673,7 @@ private theorem derivative'_mem_derivationLieAlgebra :
   exact Polynomial.derivative_mul
 
 /-- The derivation `id ⊗ d/dx` on `PermPolynomial ℚ ⊗[ℚ] ℚ[X]`. -/
+@[expose]
 def ratTensorDeriv : Module.End ℚ (PermPolynomial ℚ ⊗[ℚ] ℚ[X]) :=
   TensorProduct.map LinearMap.id Polynomial.derivative'.toLinearMap
 
@@ -790,6 +698,7 @@ theorem ratTensorDeriv_ne_zero : ratTensorDeriv ≠ 0 := by
   exact tmul_ofPoly_X_pow_one_ne_zero 0 (by simpa only [pow_zero] using h1)
 
 /-- The derivation `leftMulX ⊗ id` on `PermPolynomial ℚ ⊗[ℚ] ℚ[X]`. -/
+@[expose]
 def ratTensorLeftMulXDeriv : Module.End ℚ (PermPolynomial ℚ ⊗[ℚ] ℚ[X]) :=
   TensorProduct.map leftMulX LinearMap.id
 
@@ -815,6 +724,7 @@ theorem ratTensorLeftMulXDeriv_ne_zero : ratTensorLeftMulXDeriv ≠ 0 := by
 
 /-- The derivation `(coeff n) ⊗ id` on `PermPolynomial ℚ ⊗[ℚ] ℚ[X]`, sending
 `P ⊗ f ↦ (P.coeff n • X) ⊗ f`. -/
+@[expose]
 def ratTensorCoeffDeriv (n : ℕ) : Module.End ℚ (PermPolynomial ℚ ⊗[ℚ] ℚ[X]) :=
   TensorProduct.map (coeffDeriv n) LinearMap.id
 

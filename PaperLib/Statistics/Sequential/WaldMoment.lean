@@ -12,7 +12,7 @@ import TauCeti.Probability.Process.StoppedValue
 # Wald's Second Identity
 
 This module establishes Abraham Wald's quadratic (`L²`) stopping-time identity
-(`\label{thm:wald_second_identity}`) on probability spaces, building on `partialSumProcess` and
+ on probability spaces, building on `partialSumProcess` and
 `prefixFiltration` from `PaperLib.Statistics.Sequential.WaldIdentity`:
 
 - **Quadratic martingale compensation and bounded stopping**: `(S_n) ^ 2 - n * σ_sq` is a
@@ -26,8 +26,8 @@ This module establishes Abraham Wald's quadratic (`L²`) stopping-time identity
 - **General-mean and centered independent/i.i.d. specializations**: step-independent and
   `prefixFiltration` i.i.d. versions for `S_τ - τ * ∫ X 0 ∂P` and `ProbabilityTheory.variance`.
 
-Wald's exponential fundamental identity (`\label{thm:wald_fundamental_identity}`), upper-tilt
-sharpness (`\label{rem:wald_fundamental_drift_guard}`), and the joint `[Nontrivial]` witness
+Wald's exponential fundamental identity, upper-tilt
+sharpness, and the joint `[Nontrivial]` witness
 `exists_nontrivial_wald_identities_witness` spanning all three Wald identities are developed in
 `PaperLib.Statistics.Sequential.WaldExponential`.
 

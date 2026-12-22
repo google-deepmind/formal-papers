@@ -208,7 +208,7 @@ variable {F : Type*} [Field F]
 $H_0(u) = 1$ and $H_{n+1}(u) = (u - 1)^{-1} \sum_{k=0}^n \binom{n + 1}{k} H_k(u)$. -/
 @[expose] def frobeniusEuler (u : F) : ℕ → F
   | 0 => 1
-  | n + 1 => (u - 1)⁻¹ * ∑ k : Fin (n + 1), ((n + 1).choose k.1 : F) * frobeniusEuler u k.1
+  | n + 1 => (u - 1)⁻¹ * ∑ k : Fin (n + 1), ((n + 1).choose k.val : F) * frobeniusEuler u k.val
 
 /-- Structural unfolding of `PaperLib.frobeniusEuler` over `Finset.range`. -/
 theorem frobeniusEuler_def (u : F) (n : ℕ) :
@@ -259,6 +259,53 @@ theorem one_sub_mul_frobeniusEuler {u : F} (hu : u ≠ 1) {n : ℕ} (hn : n ≠ 
   have hrec := congr_arg ((u - 1) * ·) (frobeniusEuler_succ u m)
   rw [← mul_assoc, mul_inv_cancel₀ hu', one_mul] at hrec
   linear_combination -hrec
+
+/-- Unified umbral recurrence for Frobenius–Euler numbers: for $u \neq 1$ and $n \in \mathbb{N}$,
+$\sum_{k=0}^n \binom{n}{k} H_k(u) - u H_n(u) = \delta_{n, 0} (1 - u)$. -/
+theorem sum_choose_frobeniusEuler_sub_mul {u : F} (hu : u ≠ 1) (n : ℕ) :
+    (∑ k ∈ Finset.range (n + 1), (n.choose k : F) * frobeniusEuler u k) -
+        u * frobeniusEuler u n =
+      if n = 0 then 1 - u else 0 := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte]
+    rw [sum_choose_frobeniusEuler_eq_mul hu (Nat.succ_ne_zero m), sub_self]
+
+/-- Uniqueness of Frobenius–Euler numbers from the umbral recurrence up to index $n$: for
+$u \neq 1$, any sequence $g : \mathbb{N} \to F$ satisfying
+$\sum_{k=0}^m \binom{m}{k} g(k) - u g(m) = \delta_{m, 0} (1 - u)$ for all $m \le n$ equals
+$H_n(u)$. -/
+theorem eq_frobeniusEuler_of_umbral {u : F} (hu : u ≠ 1) {n : ℕ} {g : ℕ → F}
+    (hg : ∀ m : ℕ, m ≤ n →
+      (∑ k ∈ Finset.range (m + 1), (m.choose k : F) * g k) - u * g m =
+        if m = 0 then 1 - u else 0) :
+    g n = frobeniusEuler u n := by
+  have hu1 : u - 1 ≠ 0 := sub_ne_zero.mpr hu
+  have hstrong : ∀ m : ℕ, m ≤ n → g m = frobeniusEuler u m := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | ind m ih =>
+      intro hmn
+      have hgm := hg m hmn
+      have hfm := sum_choose_frobeniusEuler_sub_mul hu m
+      cases m with
+      | zero =>
+        simp only [↓reduceIte, zero_add, Finset.sum_range_one, Nat.choose_zero_right,
+          Nat.cast_one, one_mul] at hgm
+        rw [frobeniusEuler_zero]
+        exact mul_left_cancel₀ hu1 (by linear_combination -hgm)
+      | succ r =>
+        rw [Finset.sum_range_succ, Nat.choose_self, Nat.cast_one, one_mul] at hgm hfm
+        simp only [Nat.succ_ne_zero, ↓reduceIte] at hgm hfm
+        have hsum : ∑ k ∈ Finset.range (r + 1), ((r + 1).choose k : F) * g k =
+            ∑ k ∈ Finset.range (r + 1), ((r + 1).choose k : F) * frobeniusEuler u k :=
+          Finset.sum_congr rfl fun k hk ↦ by
+            have hkr : k < r + 1 := Finset.mem_range.mp hk
+            rw [ih k hkr (le_trans (Nat.le_of_lt hkr) hmn)]
+        rw [hsum] at hgm
+        exact mul_left_cancel₀ hu1 (by linear_combination -(hgm - hfm))
+  exact hstrong n le_rfl
 
 /-- First Frobenius–Euler number: $H_1(u) = (u - 1)^{-1}$. -/
 @[simp, grind =]
@@ -537,6 +584,14 @@ theorem eval_frobeniusEuler_add_one_sub {u : F} (hu : u ≠ 1) (x : F) (n : ℕ)
       (1 - u) * x ^ n := by
   simpa [eval_comp] using congr_arg (eval x) (frobeniusEuler_comp_X_add_one_sub hu n)
 
+/-- Two-step evaluation for Frobenius–Euler polynomials when $u \neq 1$ and $n \ge 1$:
+$H_n(u, 2) = 1 - u + u^2 H_n(u)$. -/
+theorem eval_two_frobeniusEuler {u : F} (hu : u ≠ 1) {n : ℕ} (hn : 1 ≤ n) :
+    (Polynomial.frobeniusEuler u n).eval 2 = 1 - u + u ^ 2 * PaperLib.frobeniusEuler u n := by
+  have h1 := eval_frobeniusEuler_add_one_sub hu 1 n
+  rw [one_add_one_eq_two, one_pow, mul_one, eval_one_frobeniusEuler hu (Nat.ne_of_gt hn)] at h1
+  linear_combination h1
+
 /-- Uniqueness of Frobenius–Euler polynomials: for $u \neq 1$ in a field $F$, $H_n(u, X)$ is the
 unique polynomial $P \in F[X]$ satisfying $P(X + 1) - u P(X) = (1 - u) X^n$. -/
 theorem eq_frobeniusEuler_of_comp_X_add_one_sub {u : F} (hu : u ≠ 1) {n : ℕ} {P : F[X]}
@@ -636,6 +691,14 @@ theorem frobeniusEuler_neg_one (n : ℕ) :
   rw [map_neg, map_one, neg_mul, one_mul, sub_neg_eq_add, h,
     show (1 - (-1 : ℚ)) = 2 by norm_num, map_ofNat]
 
+/-- Specialization of Frobenius–Euler polynomials at $u = -1$ over any field $F$ that is a
+$\mathbb{Q}$-algebra recovers the mapped classical Euler polynomial `Polynomial.euler`. -/
+theorem frobeniusEuler_neg_one_eq_map [Algebra ℚ F] (n : ℕ) :
+    Polynomial.frobeniusEuler (-1 : F) n = (_root_.Polynomial.euler n).map (algebraMap ℚ F) := by
+  have h := map_frobeniusEuler (algebraMap ℚ F) (-1 : ℚ) n
+  rw [map_neg, map_one, frobeniusEuler_neg_one] at h
+  exact h.symm
+
 end FrobeniusEulerPolynomials
 
 end Polynomial
@@ -645,6 +708,14 @@ constant term $E_n(0)$ of the classical Euler polynomial `Polynomial.euler n`. -
 theorem frobeniusEuler_neg_one (n : ℕ) :
     frobeniusEuler (-1 : ℚ) n = (_root_.Polynomial.euler n).eval 0 := by
   rw [← Polynomial.eval_zero_frobeniusEuler, Polynomial.frobeniusEuler_neg_one]
+
+/-- Specialization of Frobenius–Euler numbers at $u = -1$ over any field $F$ that is a
+$\mathbb{Q}$-algebra agrees with the image of $E_n(0)$ under `algebraMap ℚ F`. -/
+theorem frobeniusEuler_neg_one_eq_algebraMap {F : Type*} [Field F] [Algebra ℚ F] (n : ℕ) :
+    frobeniusEuler (-1 : F) n = algebraMap ℚ F ((_root_.Polynomial.euler n).eval 0) := by
+  have h := RingHom.map_frobeniusEuler (algebraMap ℚ F) (-1 : ℚ) n
+  rw [map_neg, map_one, frobeniusEuler_neg_one] at h
+  exact h.symm
 
 /-! ### Alternating $q$-power sums -/
 

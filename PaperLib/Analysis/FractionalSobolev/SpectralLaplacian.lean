@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.Fourier.BochnerPlancherel
 public import PaperLib.Analysis.FractionalSobolev.Embedding
 public import PaperLib.Analysis.FractionalSobolev.FractionalLaplacian
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
@@ -40,6 +40,12 @@ and supercritical `C₀` embeddings on `PaperLib.RealFracSobolev`.
   `MeasureTheory.bochnerFourier_gaussian_innerProductSpace`,
   `TauCeti.exists_nonzero_hasSpectralFracLaplacianL2_gaussian`,
   `TauCeti.RealFracSobolev.not_integrable_inv_one_add_rpow_two_pi_norm_finrank`.
+
+## References
+
+* Vitali Vougalter, Vitaly Volpert, *On the existence of stationary solutions for certain
+  systems of integro-differential equations with the double scale anomalous diffusion*,
+  arXiv:2505.15967 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,9 +143,10 @@ theorem fourierInv_lp_eq_dilate_fourier (g : Lp ℂ 2 (volume : Measure E)) :
         (Lp.fourierTransformₗᵢ E ℂ).continuous)) fun φ ↦ ?_
   simp only [SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_fourierInv_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
-  filter_upwards [(𝓕⁻ φ).coeFn_toLp 2 volume, coeFn_dilate_neg_one ((𝓕 φ).toLp 2 volume),
+  filter_upwards [(𝓕⁻ φ).coeFn_toLp (p := 2) two_ne_zero,
+    coeFn_dilate_neg_one ((𝓕 φ).toLp 2 volume),
     (Measure.quasiMeasurePreserving_smul volume hneg_ne).ae_eq_comp
-      ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2 h3
+      ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero)] with ξ h1 h2 h3
   change ⇑((𝓕 φ).toLp 2 volume) ((-1 : ℝ) • ξ) = (𝓕 φ) ((-1 : ℝ) • ξ) at h3
   rw [neg_one_smul] at h3
   rw [h1, h2, h3, SchwartzMap.fourierInv_coe, SchwartzMap.fourier_coe, Real.fourierInv_eq,
@@ -167,13 +174,13 @@ theorem star_fourier_lp_eq (g : Lp ℂ 2 (volume : Measure E)) : star (𝓕 g) =
   set ψ : 𝓢(E, ℂ) := φ.postcompCLM Complex.conjCLE.toContinuousLinearMap
   have hst : star (φ.toLp 2 (volume : Measure E)) = ψ.toLp 2 volume := by
     refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_star (φ.toLp 2 volume), φ.coeFn_toLp 2 volume,
-      ψ.coeFn_toLp 2 volume] with x h1 h2 h3
+    filter_upwards [Lp.coeFn_star (φ.toLp 2 volume), φ.coeFn_toLp (p := 2) two_ne_zero,
+      ψ.coeFn_toLp (p := 2) two_ne_zero] with x h1 h2 h3
     rw [h1, Pi.star_apply, h2, h3, SchwartzMap.postcompCLM_apply]; rfl
   simp only [SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_fourier_eq, hst,
     SchwartzMap.toLp_fourierInv_eq]; refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_star ((𝓕 φ).toLp 2 volume), (𝓕 φ).coeFn_toLp 2 volume,
-    (𝓕⁻ ψ).coeFn_toLp 2 volume] with ξ h1 h2 h3
+  filter_upwards [Lp.coeFn_star ((𝓕 φ).toLp 2 volume), (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero,
+    (𝓕⁻ ψ).coeFn_toLp (p := 2) two_ne_zero] with ξ h1 h2 h3
   rw [h1, Pi.star_apply, h2, h3, Complex.star_def, SchwartzMap.fourier_coe,
     SchwartzMap.fourierInv_coe, Real.fourier_eq, Real.fourierInv_eq, ← integral_conj]
   refine integral_congr_ae (.of_forall fun x ↦ ?_); dsimp only
@@ -533,9 +540,9 @@ private theorem postcomp_ofReal_toLp (ψ : 𝓢(E, ℝ)) :
     (ψ.postcompCLM Complex.ofRealCLM).toLp 2 (volume : Measure E) =
       Complex.ofRealCLM.compLp (ψ.toLp 2 volume) := by
   refine Lp.ext ?_
-  filter_upwards [(ψ.postcompCLM Complex.ofRealCLM).coeFn_toLp 2 volume,
-    Complex.ofRealCLM.coeFn_compLp (ψ.toLp 2 volume), ψ.coeFn_toLp 2 volume] with x h1 h2 h3
-  simp [h1, h2, h3]
+  filter_upwards [(ψ.postcompCLM Complex.ofRealCLM).coeFn_toLp (p := 2) two_ne_zero,
+    Complex.ofRealCLM.coeFn_compLp (ψ.toLp 2 volume),
+    ψ.coeFn_toLp (p := 2) two_ne_zero] with x h1 h2 h3; simp [h1, h2, h3]
 
 /-- Distributional compatibility of `weakLaplacianLp` with `Δ` against real Schwartz functions. -/
 theorem integral_mul_laplacian_schwartz_eq_weakLaplacianLp (u : RealFracSobolev E 2)
@@ -548,12 +555,13 @@ theorem integral_mul_laplacian_schwartz_eq_weakLaplacianLp (u : RealFracSobolev 
   have hlhs : ∫ x : E, u x * Δ (φ : E → ℝ) x =
       RCLike.re ⟪Complex.ofRealCLM.compLp u.toLp, (Δ φ_ℂ).toLp 2 volume⟫_ℂ := by
     rw [hΔ_eq, postcomp_ofReal_toLp, re_inner_ofReal_compLp_eq_integral]
-    exact integral_congr_ae (((Δ φ).coeFn_toLp 2 volume).mono fun x hx ↦ by
+    exact integral_congr_ae (((Δ φ).coeFn_toLp (p := 2) two_ne_zero volume).mono fun x hx ↦ by
       dsimp only; rw [coe_apply, hx, SchwartzMap.laplacian_apply])
   have hrhs : ∫ x : E, weakLaplacianLp u x * φ x =
       RCLike.re ⟪Complex.ofRealCLM.compLp (weakLaplacianLp u), φ_ℂ.toLp 2 volume⟫_ℂ := by
     rw [postcomp_ofReal_toLp, re_inner_ofReal_compLp_eq_integral]
-    exact integral_congr_ae ((φ.coeFn_toLp 2 volume).mono fun x hx ↦ by dsimp only; rw [hx])
+    exact integral_congr_ae ((φ.coeFn_toLp (p := 2) two_ne_zero volume).mono fun x hx ↦ by
+      dsimp only; rw [hx])
   rw [hlhs, hrhs, ← Lp.inner_fourier_eq (Complex.ofRealCLM.compLp u.toLp),
     ← Lp.inner_fourier_eq (Complex.ofRealCLM.compLp (weakLaplacianLp u))]
   congr 1; rw [L2.inner_def, L2.inner_def]
@@ -566,7 +574,7 @@ theorem integral_mul_laplacian_schwartz_eq_weakLaplacianLp (u : RealFracSobolev 
       rw [show (laplacianSymbol : E → ℝ) = fun ξ : E ↦ -(4 * π ^ 2 * ‖ξ‖ ^ 2) from
         funext laplacianSymbol_apply]; fun_prop
     filter_upwards [(SchwartzMap.smulLeftCLM ℂ (laplacianSymbol : E → ℝ) (𝓕 φ_ℂ)).coeFn_toLp
-      2 volume, (𝓕 φ_ℂ).coeFn_toLp 2 volume] with ξ h1 h2
+      (p := 2) two_ne_zero, (𝓕 φ_ℂ).coeFn_toLp (p := 2) two_ne_zero] with ξ h1 h2
     rw [h1, h2, SchwartzMap.smulLeftCLM_apply_apply htg]
   refine integral_congr_ae ?_
   filter_upwards [hΔ_four, fourier_weakLaplacianLp_ae u] with ξ h1 h2
@@ -685,7 +693,7 @@ private theorem integrable_witness_mul_schwartz {s : ℝ} (hs : 0 ≤ s) {F : E 
         (fun ξ _ ↦ by dsimp only; rw [smul_eq_mul, mul_comm]) isClosed_closedBall.measurableSet
   have hout : IntegrableOn (fun ξ : E ↦ F ξ * φ ξ) (closedBall (0 : E) 1)ᶜ volume := by
     refine ((Lp.memLp (𝓕 (Complex.ofRealCLM.compLp g))).norm.integrable_mul
-      (φ.memLp 2 volume).norm).integrableOn.mono'
+      (φ.memLp 2 two_ne_zero volume).norm).integrableOn.mono'
       (hF.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable).restrict ?_
     rw [ae_restrict_iff' isClosed_closedBall.measurableSet.compl]
     filter_upwards [hg] with ξ hξ hξ_out
@@ -792,7 +800,7 @@ private theorem l2_schwartz_fourier_pairing (v : Lp ℝ 2 (volume : Measure E)) 
       ∫ ξ : E, (𝓕 (Complex.ofRealCLM.compLp v) : Lp ℂ 2 (volume : Measure E)) ξ * φ ξ := by
   set v_ℂ : Lp ℂ 2 (volume : Measure E) := Complex.ofRealCLM.compLp v
   have hint_mul : Integrable (fun x : E ↦ (v x : ℂ) * 𝓕 φ x) volume :=
-    ((Lp.memLp v_ℂ).integrable_mul ((𝓕 φ).memLp 2 volume)).congr
+    ((Lp.memLp v_ℂ).integrable_mul ((𝓕 φ).memLp 2 two_ne_zero volume)).congr
       ((Complex.ofRealCLM.coeFn_compLp v).mono fun x hx ↦ by simp [v_ℂ, hx])
   have hdist : ((𝓕 v_ℂ : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) φ =
       ((v_ℂ : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) (𝓕 φ) := by
@@ -843,8 +851,8 @@ private theorem l1_schwartz_fourier_pairing {f : E → ℝ} (hf : Integrable f v
   have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar hL
     (φ.integrable (μ := volume)) hf_ℂ
   rw [flip_innerₗ] at hflip
-  refine ⟨(hf_ℂ.smul_of_top_right ((𝓕 φ).memLp ⊤ volume)).congr
-    (.of_forall fun _ ↦ by simp [smul_eq_mul, mul_comm]), ?_⟩
+  refine ⟨(hf_ℂ.smul_of_top_right ((𝓕 φ).memLp ⊤ ENNReal.top_ne_zero volume)).congr
+    (.of_forall fun _ ↦ by simp [mul_comm]), ?_⟩
   calc ∫ x : E, (f x : ℂ) * 𝓕 φ x = ∫ x : E, 𝓕 φ x • (f x : ℂ) := integral_congr_ae
         (.of_forall fun _ ↦ by simp [SchwartzMap.fourier_coe, smul_eq_mul, mul_comm])
     _ = ∫ ξ : E, φ ξ • 𝓕 (fun x : E ↦ (f x : ℂ)) ξ := hflip
@@ -1370,8 +1378,8 @@ theorem integrable_gaussian_innerProductSpace {a : ℝ} (ha : 0 < a) :
 /-- For `a > 0`, the real Gaussian `x ↦ exp(-a ‖x‖²)` belongs to `L²(E; ℝ)`. -/
 theorem memLp_two_gaussian_innerProductSpace {a : ℝ} (ha : 0 < a) :
     MemLp (fun x : E ↦ Real.exp (-(a * ‖x‖ ^ 2))) 2 volume :=
-  ((SchwartzMap.gaussian (V := E) (b := (a : ℂ)) (by simpa using ha)).memLp 2 volume).norm.ae_eq
-    (.of_forall (norm_schwartz_gaussian_eq ha))
+  ((SchwartzMap.gaussian (V := E) (b := (a : ℂ)) (by simpa using ha)).memLp 2 two_ne_zero)
+    |>.norm.ae_eq (.of_forall (norm_schwartz_gaussian_eq ha))
 
 /-- For `a > 0`, the first moment `x ↦ ‖x‖ * |exp(-a ‖x‖²)|` is Lebesgue integrable on `E`. -/
 theorem integrable_norm_mul_gaussian_innerProductSpace {a : ℝ} (ha : 0 < a) :
@@ -1396,7 +1404,7 @@ private theorem memLp_rpow_bochnerFourier_gaussian {a s : ℝ} (ha : 0 < a) (hs 
     (G.integrable_pow_mul volume (Nat.ceil (4 * s)))).const_mul C).mono'
     (hcont.norm.pow 2).aestronglyMeasurable (.of_forall fun p ↦ ?_)
   have hG : ‖G p‖ = (Real.exp (-(‖p‖ ^ 2 / (4 * a)))) ^ 2 := by
-    dsimp only [G]; rw [SchwartzMap.gaussian_apply, Complex.norm_exp, ← Real.exp_nat_mul]
+    dsimp only [G]; rw [SchwartzMap.gaussian_apply, Complex.norm_exp, ← Real.exp_natCast_mul]
     congr 1; simp [← Complex.ofReal_pow]; ring
   rw [Real.norm_of_nonneg (sq_nonneg _),
     MeasureTheory.bochnerFourier_gaussian_innerProductSpace ha, norm_smul, norm_smul,

@@ -36,6 +36,12 @@ This module supplements `PaperLib.Probability.Distributions.MarcumQ` with:
   equivalences as `b → 0⁺`.
 * `ProbabilityTheory.one_sub_marcumQ_witness`, `ProbabilityTheory.not_one_sub_marcumQ_eq_tsum_neg`:
   interior positivity witness and threshold-nonnegativity sharpness counterexample.
+
+## References
+
+* José David Vega-Sánchez, Luis Urquiza-Aguiar, Martha Cecilia Paredes Paredes, Diana Pamela
+  Moya Osorio, *A Simple Method for the Performance Analysis of Fluid Antenna Systems under
+  Correlated Nakagami-$m$ Fading*, arXiv:2309.08423 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

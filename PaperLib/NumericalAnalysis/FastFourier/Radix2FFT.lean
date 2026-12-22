@@ -100,6 +100,11 @@ circuits over `ℂ` and `ℝ` with `O(n log n)` real arithmetic circuit complexi
   `NumericalAnalysis.polyMulRealCircuit_witness_deg1`,
   `NumericalAnalysis.cyclicConv_aliasing_witness`,
   `NumericalAnalysis.cyclicConv_aliasing_general`.
+
+## References
+
+* Paweł Woźny, Filip Chudy, *Fast subdivision of Bézier curves*, arXiv:2509.15691 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ private theorem two_pow_cast_ne_zero (k : ℕ) : ((2 ^ k : ℕ) : ℂ) ≠ 0 :=
 @[simp, grind =]
 theorem stdRootOfUnity_two_pow_sq (k : ℕ) :
     (stdRootOfUnity (2 ^ (k + 1))) ^ 2 = stdRootOfUnity (2 ^ k) := by
-  rw [stdRootOfUnity_def, stdRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [stdRootOfUnity_def, stdRootOfUnity_def, ← Complex.exp_natCast_mul]
   congr 1
   have hN : ((2 ^ (k + 1) : ℕ) : ℂ) = 2 * ((2 ^ k : ℕ) : ℂ) := by push_cast; ring
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
@@ -144,7 +149,7 @@ theorem stdRootOfUnity_two_pow_sq (k : ℕ) :
 /-- Raising `stdRootOfUnity (2 ^ (k + 1))` to `2 ^ k` yields `-1`. -/
 theorem stdRootOfUnity_two_pow_half (k : ℕ) :
     (stdRootOfUnity (2 ^ (k + 1))) ^ (2 ^ k) = -1 := by
-  rw [stdRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [stdRootOfUnity_def, ← Complex.exp_natCast_mul]
   have hN : ((2 ^ (k + 1) : ℕ) : ℂ) = 2 * ((2 ^ k : ℕ) : ℂ) := by push_cast; ring
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
   have hexp : ((2 ^ k : ℕ) : ℂ) * (-2 * Real.pi * Complex.I / ((2 ^ (k + 1) : ℕ) : ℂ)) =
@@ -157,7 +162,7 @@ theorem stdRootOfUnity_two_pow_half (k : ℕ) :
 @[simp, grind =]
 theorem stdRootOfUnity_two_pow_self (k : ℕ) :
     (stdRootOfUnity (2 ^ k)) ^ (2 ^ k) = 1 := by
-  rw [stdRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [stdRootOfUnity_def, ← Complex.exp_natCast_mul]
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
   have hexp : ((2 ^ k : ℕ) : ℂ) * (-2 * Real.pi * Complex.I / ((2 ^ k : ℕ) : ℂ)) =
       -(2 * Real.pi * Complex.I) := by
@@ -168,7 +173,7 @@ theorem stdRootOfUnity_two_pow_self (k : ℕ) :
 @[simp, grind =]
 theorem invRootOfUnity_two_pow_sq (k : ℕ) :
     (invRootOfUnity (2 ^ (k + 1))) ^ 2 = invRootOfUnity (2 ^ k) := by
-  rw [invRootOfUnity_def, invRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [invRootOfUnity_def, invRootOfUnity_def, ← Complex.exp_natCast_mul]
   congr 1
   have hN : ((2 ^ (k + 1) : ℕ) : ℂ) = 2 * ((2 ^ k : ℕ) : ℂ) := by push_cast; ring
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
@@ -179,7 +184,7 @@ theorem invRootOfUnity_two_pow_sq (k : ℕ) :
 /-- Raising `invRootOfUnity (2 ^ (k + 1))` to `2 ^ k` yields `-1`. -/
 theorem invRootOfUnity_two_pow_half (k : ℕ) :
     (invRootOfUnity (2 ^ (k + 1))) ^ (2 ^ k) = -1 := by
-  rw [invRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [invRootOfUnity_def, ← Complex.exp_natCast_mul]
   have hN : ((2 ^ (k + 1) : ℕ) : ℂ) = 2 * ((2 ^ k : ℕ) : ℂ) := by push_cast; ring
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
   have hexp : ((2 ^ k : ℕ) : ℂ) * (2 * Real.pi * Complex.I / ((2 ^ (k + 1) : ℕ) : ℂ)) =
@@ -192,7 +197,7 @@ theorem invRootOfUnity_two_pow_half (k : ℕ) :
 @[simp, grind =]
 theorem invRootOfUnity_two_pow_self (k : ℕ) :
     (invRootOfUnity (2 ^ k)) ^ (2 ^ k) = 1 := by
-  rw [invRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [invRootOfUnity_def, ← Complex.exp_natCast_mul]
   have hne : ((2 ^ k : ℕ) : ℂ) ≠ 0 := two_pow_cast_ne_zero k
   have hexp : ((2 ^ k : ℕ) : ℂ) * (2 * Real.pi * Complex.I / ((2 ^ k : ℕ) : ℂ)) =
       2 * Real.pi * Complex.I := by
@@ -465,7 +470,7 @@ def butterflyLayer {K : Type*} [Field K] (k : ℕ) (ω : K) :
 theorem butterflyLayer_size {K : Type*} [Field K] (k : ℕ) (ω : K) :
     (butterflyLayer k ω).size = 3 * 2 ^ k := by
   rw [butterflyLayer, ArithmeticCircuit.reindexOutput_size, ArithmeticCircuit.finPi_size]
-  simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
+  simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_comm]
 
 /-- Evaluation of `butterflyLayer k ω` on `(E, O)` at index `m : Fin (2 ^ (k + 1))`. -/
 theorem butterflyLayer_eval {K : Type*} [Field K] (k : ℕ) (ω : K)

@@ -127,8 +127,8 @@ theorem trdeg_expField_le (E : AddChar F F) (A : Submodule ℚ F) :
   let K := E.expField A
   let ι := Module.Basis.ofVectorSpaceIndex ℚ A
   let b : Module.Basis ι ℚ A := Module.Basis.ofVectorSpace ℚ A
-  have hmem_b (i : ι) : ((b i : A) : F) ∈ K := E.mem_expField_of_mem (b i).2
-  have hmem_Eb (i : ι) : E (b i) ∈ K := E.apply_mem_expField_of_mem (b i).2
+  have hmem_b (i : ι) : ((b i : A) : F) ∈ K := E.mem_expField_of_mem (b i).property
+  have hmem_Eb (i : ι) : E (b i) ∈ K := E.apply_mem_expField_of_mem (b i).property
   let S : Set K := (Set.range fun i : ι ↦ (⟨b i, hmem_b i⟩ : K)) ∪
     (Set.range fun i : ι ↦ (⟨E (b i), hmem_Eb i⟩ : K))
   let R₀ : Subalgebra ℚ K := Algebra.adjoin ℚ S
@@ -227,7 +227,7 @@ theorem trdeg_expField_le (E : AddChar F F) (A : Submodule ℚ F) :
         · simp [hpow]
     have hK_le : K ≤ M_alg := IntermediateField.adjoin_le_iff.mpr hsub
     refine ⟨fun z ↦ ?_⟩
-    rcases hK_le z.2 with ⟨w, hw, hw_eq⟩
+    rcases hK_le z.property with ⟨w, hw, hw_eq⟩
     obtain rfl : w = z := Subtype.val_injective hw_eq
     exact mem_algebraicClosure_iff.mp hw
   have htr_R₀ : Algebra.trdeg R₀ K = 0 := by
@@ -537,7 +537,7 @@ private lemma isSchanuelExp_of_monomial_factor {F : Type} [Field F] [CharZero F]
   let n := Module.finrank ℚ A.val
   let v : Module.Basis (Fin n) ℚ A.val := Module.finBasis ℚ A.val
   have hmem (i : Fin n) : E (v i) ∈ K :=
-    E.apply_mem_expField_of_mem (v i).2
+    E.apply_mem_expField_of_mem (v i).property
   let g : Fin n → K := fun i ↦ ⟨E (v i), hmem i⟩
   suffices hind : AlgebraicIndependent ℚ g by
     calc Module.rank ℚ A.val
@@ -570,7 +570,7 @@ private lemma isSchanuelExp_of_monomial_factor {F : Type} [Field F] [CharZero F]
     rw [algebraicIndependent_iff]
     intro p hp
     ext m
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     let ψ : (Fin n →₀ ℕ) → FreeExpGroup := fun c ↦ toLex (∑ i : Fin n, (c i : ℚ) • w i)
     have hψ_inj : Function.Injective ψ := by
       intro c₁ c₂ hc
@@ -613,7 +613,7 @@ private lemma isSchanuelExp_of_monomial_factor {F : Type} [Field F] [CharZero F]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [← Algebra.smul_def, hprod c, AddMonoidAlgebra.smul_single', mul_one]
     have hcoeff0 : (MvPolynomial.aeval u p).coeff (ψ m) = 0 := by
-      rw [hp, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      rw [hp, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     rw [haeval] at hcoeff0
     have hsum_coeff : ∀ s : Finset (Fin n →₀ ℕ),
         (∑ c ∈ s, (AddMonoidAlgebra.single (ψ c) (p.coeff c) : FreeExpRing)).coeff (ψ m) =
@@ -622,7 +622,7 @@ private lemma isSchanuelExp_of_monomial_factor {F : Type} [Field F] [CharZero F]
       induction s using Finset.cons_induction with
       | empty => simp
       | cons r t _ ih =>
-        rw [Finset.sum_cons, Finset.sum_cons, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        rw [Finset.sum_cons, Finset.sum_cons, AddMonoidAlgebra.coeff_add, add_apply,
           AddMonoidAlgebra.coeff_single, ih]
     rw [hsum_coeff] at hcoeff0
     by_cases hm : m ∈ p.support

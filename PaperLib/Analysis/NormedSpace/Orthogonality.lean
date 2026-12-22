@@ -347,20 +347,21 @@ theorem exists_strongDual_norm_le_one_of_two_bound (x y : E) (α β : 𝕜)
     have hnorm : ‖L (p - q)‖ ≤ 0 := by simpa [hsub] using hFL (p - q)
     exact sub_eq_zero.mp (norm_le_zero_iff.mp (by rw [← map_sub]; exact hnorm))
   let f₀ : LinearMap.range F →ₗ[𝕜] 𝕜 :=
-    { toFun := fun z ↦ L z.2.choose
+    { toFun := fun z ↦ L z.property.choose
       map_add' := fun z₁ z₂ ↦ by
-        have hsum : F (z₁ + z₂).2.choose = F (z₁.2.choose + z₂.2.choose) := by
-          rw [map_add, z₁.2.choose_spec, z₂.2.choose_spec, (z₁ + z₂).2.choose_spec,
+        have hsum : F (z₁ + z₂).property.choose = F (z₁.property.choose + z₂.property.choose) := by
+          rw [map_add, z₁.property.choose_spec, z₂.property.choose_spec, (z₁ +
+            z₂).property.choose_spec,
             Submodule.coe_add]
         rw [hker _ _ hsum, map_add]
       map_smul' := fun c z ↦ by
-        have hsm : F (c • z).2.choose = F (c • z.2.choose) := by
-          rw [map_smul, z.2.choose_spec, (c • z).2.choose_spec, Submodule.coe_smul]
+        have hsm : F (c • z).property.choose = F (c • z.property.choose) := by
+          rw [map_smul, z.property.choose_spec, (c • z).property.choose_spec, Submodule.coe_smul]
         simp [hker _ _ hsm] }
   have hf₀_apply : ∀ p : 𝕜 × 𝕜, f₀ ⟨F p, ⟨p, rfl⟩⟩ = L p := fun p ↦
-    hker _ p (⟨F p, ⟨p, rfl⟩⟩ : LinearMap.range F).2.choose_spec
+    hker _ p (⟨F p, ⟨p, rfl⟩⟩ : LinearMap.range F).property.choose_spec
   have hf₀_le : ∀ z : LinearMap.range F, ‖f₀ z‖ ≤ (normSeminorm 𝕜 E) z := fun z ↦ by
-    simpa [f₀, z.2.choose_spec] using hFL z.2.choose
+    simpa [f₀, z.property.choose_spec] using hFL z.property.choose
   obtain ⟨g, hg_ext, hg_le⟩ :=
     Module.Dual.exists_continuous_extension_of_le_seminorm (LinearMap.range F) f₀
       continuous_norm hf₀_le

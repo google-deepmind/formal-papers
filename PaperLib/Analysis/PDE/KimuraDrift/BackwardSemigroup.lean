@@ -35,6 +35,11 @@ at $\{0, 1\}$, and harmonic conservation upper bounds.
   `KimuraDrift.kimuraInteriorDensity_nonneg`, `KimuraDrift.exists_smoothCompactIoo_near`,
   `KimuraDrift.integral_harmonic_mul_kimuraInteriorDensity_le`: forward–backward duality,
   nonnegativity $r(t, x) \ge 0$, boundary-cutoff polynomial approximation, and harmonic upper bound.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -76,13 +76,18 @@ private lemma ofReal_neg_lt_of_neg_lt' {r : ℝ} (hr0 : 0 ≤ -r) {b : ℝ≥0�
     EReal.coe_neg]
   simpa using EReal.neg_lt_neg_iff.2 h
 
+private lemma neg_coe_ennreal_le_of_ofReal_neg_le' {z : ℝ} {b : ℝ≥0∞}
+    (h : ENNReal.ofReal (-z) ≤ b) : -(b : EReal) ≤ (z : EReal) :=
+  EReal.neg_le_of_neg_le
+    (EReal.toENNReal_le_iff.1 (by rwa [← EReal.coe_neg, EReal.real_coe_toENNReal]))
+
 private lemma liminf_mul_log_mono_set' {ι X : Type*} [MeasurableSpace X] {l : Filter ι}
     {ε : ι → ℝ≥0} {μ : ι → Measure X} {A B : Set X} (hAB : A ⊆ B) :
     liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i A)) l ≤
       liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l :=
   liminf_le_liminf (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hAB))
-      (EReal.coe_nonneg.2 (ε i).2))
+      (EReal.coe_nonneg.2 (ε i).val_nonneg))
 
 private lemma limsup_mul_log_mono_set' {ι X : Type*} [MeasurableSpace X] {l : Filter ι}
     {ε : ι → ℝ≥0} {μ : ι → Measure X} {A B : Set X} (hAB : A ⊆ B) :
@@ -90,7 +95,7 @@ private lemma limsup_mul_log_mono_set' {ι X : Type*} [MeasurableSpace X] {l : F
       limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l :=
   limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hAB))
-      (EReal.coe_nonneg.2 (ε i).2))
+      (EReal.coe_nonneg.2 (ε i).val_nonneg))
 
 private lemma limsup_mul_log_le_of_le_add {ι : Type*} {l : Filter ι} {ε : ι → ℝ≥0}
     (hε : Tendsto ε l (𝓝 0)) {u v w : ι → ℝ≥0∞} (hle : ∀ i, u i ≤ v i + w i) {a : EReal}
@@ -99,7 +104,8 @@ private lemma limsup_mul_log_le_of_le_add {ι : Type*} {l : Filter ι} {ε : ι 
     limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l ≤ a :=
   ((limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hle i))
-      (EReal.coe_nonneg.2 (ε i).2))).trans_eq (limsup_mul_log_add hε _ _)).trans (max_le hv hw)
+      (EReal.coe_nonneg.2 (ε i).val_nonneg))).trans_eq (limsup_mul_log_add hε _ _)).trans
+          (max_le hv hw)
 
 private lemma le_liminf_mul_log_of_le_add {ι : Type*} {l : Filter ι} {ε : ι → ℝ≥0}
     (hε : Tendsto ε l (𝓝 0)) {u v w : ι → ℝ≥0∞} (hle : ∀ᶠ i in l, u i ≤ v i + w i) {z : ℝ}
@@ -119,7 +125,7 @@ private lemma le_liminf_mul_log_of_le_add {ι : Type*} {l : Filter ι} {ε : ι 
   set dw : EReal := ((ε i : ℝ) : EReal) * ENNReal.log (w i)
   have hlt_max : (z' : EReal) < (c_i : EReal) + max dv dw :=
     lt_of_lt_of_le hi_u ((mul_le_mul_of_nonneg_left (ENNReal.log_monotone hi_le)
-      (EReal.coe_nonneg.2 (ε i).2)).trans (mul_log_add_le_coe_add_max _ _ _))
+      (EReal.coe_nonneg.2 (ε i).val_nonneg)).trans (mul_log_add_le_coe_add_max _ _ _))
   have hgood : (c_i : EReal) + (z : EReal) < (z' : EReal) := by
     rw [← EReal.coe_add, EReal.coe_lt_coe_iff]; linarith [EReal.coe_lt_coe_iff.1 hz_z']
   rcases le_total dv dw with hvw | hwv
@@ -333,7 +339,7 @@ theorem hasWeakLDP_of_ball_bounds [PseudoMetricSpace X]
           limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i (Metric.ball (x : X) δ))) l) <
             (z : EReal) :=
         lt_of_le_of_lt ((hub x).trans (EReal.neg_le_neg_iff.2
-          (EReal.coe_ennreal_le_coe_ennreal_iff.2 (sInf_le (mem_image_of_mem I x.2))))) hz
+          (EReal.coe_ennreal_le_coe_ennreal_iff.2 (sInf_le (mem_image_of_mem I x.property))))) hz
       simp only [iInf_lt_iff, exists_prop] at hxlt
       obtain ⟨δ, hδ_pos, hδ_lt⟩ := hxlt
       exact ⟨δ, hδ_pos, hδ_lt.le⟩
@@ -438,7 +444,8 @@ theorem hasWeakLDP_of_continuous_injective_map (hε : Tendsto ε l (𝓝 0)) (hf
     have hlim : limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l ≤
         limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (((μ i).map f) (f '' K))) l :=
       limsup_le_limsup (Eventually.of_forall fun i ↦
-        mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hmeas i)) (EReal.coe_nonneg.2 (ε i).2))
+        mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hmeas i)) (EReal.coe_nonneg.2
+            (ε i).val_nonneg))
     exact hlim.trans ((hmap.upper_bound (f '' K) hKf).trans_eq (by rw [image_comp]))
 
 /-- **Inverse contraction principle.** If `f : X → Y` is continuous and injective into a Hausdorff
@@ -625,7 +632,7 @@ theorem hasWeakLDP_of_isExpGoodApprox [PseudoMetricSpace X] [BorelSpace X]
         hm1.le.trans (biInf_mono (Metric.closedBall_subset_ball (by dsimp [δ]; linarith)))
       have hup_m :=
         ((hLDP m).upper_bound _ (Metric.isClosed_closedBall (x := x) (ε := 2 * δ))).trans
-        (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸ EReal.coe_le_coe_ennreal_of_ofReal_le hm1'))
+        (neg_coe_ennreal_le_of_ofReal_neg_le' hm1')
       exact iInf₂_le_of_le δ hδ_pos (limsup_mul_log_le_of_le_add hε
         (fun i ↦ map_ball_le_map_closedBall_add (hY i) (hZ m i) x δ) hup_m hm2.le)
 
@@ -686,7 +693,7 @@ theorem hasLDP_of_isExpGoodApprox_of_isGoodRateFunction [MetricSpace X] [BorelSp
           ((ofReal_neg_lt_of_neg_lt' hz0 hz).trans_le (hdom _ hFδ_closed))
       obtain ⟨m, hm1, hm2⟩ := (hfreq.and_eventually hev_m).exists
       have hup_m := ((hLDP m).upper_bound _ hFδ_closed).trans
-        (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸ EReal.coe_le_coe_ennreal_of_ofReal_le hm1.le))
+        (neg_coe_ennreal_le_of_ofReal_neg_le' hm1.le)
       exact limsup_mul_log_le_of_le_add hε (hmeas m) hup_m hm2.le
   refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
   rcases lt_or_ge (-z) 0 with hzn | hz0
@@ -701,8 +708,7 @@ theorem hasLDP_of_isExpGoodApprox_of_isGoodRateFunction [MetricSpace X] [BorelSp
     obtain ⟨δ, hδ_pos, hdisj_δ⟩ := hdisj.exists_cthickenings hK hF
     have hsub_disj := hdisj_δ.mono_left (Metric.self_subset_cthickening _)
     refine (hbound_δ δ hδ_pos).trans
-      (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸
-        EReal.coe_le_coe_ennreal_of_ofReal_le (le_iInf₂ fun y hy ↦ ?_)))
+      (neg_coe_ennreal_le_of_ofReal_neg_le' (le_iInf₂ fun y hy ↦ ?_))
     by_contra hlt
     exact disjoint_left.1 hsub_disj (le_of_lt (not_le.1 hlt)) hy
 
@@ -733,7 +739,8 @@ theorem summable_exp_neg_mul_of_tendsto_div_log {v : ℕ → ℝ}
     linarith
   have hlog_inv : Real.exp (-(2 * Real.log ((k : ℝ) + 2))) = (((k : ℝ) + 2) ^ 2)⁻¹ := by
     rw [Real.exp_neg, show (2 : ℝ) * Real.log ((k : ℝ) + 2) =
-      ((2 : ℕ) : ℝ) * Real.log ((k : ℝ) + 2) by norm_num, Real.exp_nat_mul, Real.exp_log hk2_pos]
+      ((2 : ℕ) : ℝ) * Real.log ((k : ℝ) +
+          2) by norm_num, Real.exp_natCast_mul, Real.exp_log hk2_pos]
   exact (Real.exp_le_exp.2 (by linarith)).trans_eq hlog_inv
 
 variable {Ω X : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]

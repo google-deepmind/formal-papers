@@ -50,6 +50,8 @@ proved under standard Lean axioms:
 
 * Peter J. Cameron, *Oligomorphic Permutation Groups*, London Mathematical Society Lecture Note
   Series, Vol. 152, Cambridge University Press, Cambridge, 1990, ISBN 978-0-521-38836-8.
+* S. Bardyla, L. Elliott, J. D. Mitchell, Y. Péresse, *A note on intrinsic topologies of
+  groups*, arXiv:2506.11500 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +245,7 @@ theorem extendsPEquiv_pEquivInsert_iff (g : Equiv.Perm X) (b : X ≃. X) {q a : 
 /-- A partial bijection with finite domain has finite image. -/
 theorem finite_pEquivImg_of_finite_pEquivDom {b : X ≃. X} (hb : (pEquivDom b).Finite) :
     (pEquivImg b).Finite := by
-  have hsub : pEquivImg b ⊆ Set.range fun x : pEquivDom b ↦ (b x.1).get x.2 := by
+  have hsub : pEquivImg b ⊆ Set.range fun x : pEquivDom b ↦ (b x.val).get x.property := by
     intro y hy
     obtain ⟨x, hx⟩ := eq_some_of_mem_pEquivImg hy
     exact ⟨⟨x, mem_pEquivDom_of_eq_some hx⟩, by simp [hx]⟩

@@ -5,25 +5,22 @@ public import Mathlib.Probability.Moments.SubGaussian
 
 import PaperLib.Probability.RandomMatrix.GaussianComparison
 import PaperLib.Statistics.HighDimensional.SubgaussianProcess
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import Mathlib.Probability.Independence.Basic
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.Maximum
-import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Gaussian Width, Sudakov Minoration, Borell–TIS Concentration, and Talagrand's Growth Condition
 
 Finite-dimensional Gaussian geometry for Talagrand's majorizing measures theorem on `Fin d → ℝ`:
 Euclidean distance and Gaussian width, Sudakov minoration with explicit constant `1 / 200`,
-Borell–TIS sub-Gaussian concentration for finite Gaussian maxima via Log-Sum-Exp smoothing and
-the Maurey–Pisier inequality, Talagrand's growth condition, and Talagrand's abstract partitioning
-tree construction yielding an admissible chaining sequence controlled by `gaussianWidth`.
+Borell–TIS sub-Gaussian concentration for finite Gaussian maxima via Lipschitz Gaussian
+concentration (`LipschitzWith.hasSubgaussianMGF_stdGaussian_sub_integral`), Talagrand's growth
+condition, and Talagrand's abstract partitioning tree construction yielding an admissible chaining
+sequence controlled by `gaussianWidth`.
 
 ## Main declarations
 
@@ -205,168 +202,26 @@ end BasicDefs
 
 section SudakovMinoration
 
-private lemma measurePreserving_neg_pi_gaussianReal {ι : Type*} [Fintype ι] :
-    MeasurePreserving (fun h : ι → ℝ ↦ fun i ↦ -h i)
-      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  refine ⟨by fun_prop, (Measure.pi_map_pi (μ := fun _ : ι ↦ gaussianReal 0 1)
-    (f := fun (_ : ι) (x : ℝ) ↦ -x) (fun _ ↦ measurable_neg.aemeasurable)).trans ?_⟩
-  congr 1; funext _; simpa using gaussianReal_map_neg (μ := 0) (v := 1)
-
-private lemma integral_sup'_neg_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] :
-    ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ -h i)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) =
-      ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  have hmp := measurePreserving_neg_pi_gaussianReal (ι := ι)
-  have hcont : Continuous (fun h : ι → ℝ ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i) :=
-    Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦ continuous_apply i
-  have h := integral_map (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1)
-    hmp.measurable.aemeasurable hcont.aestronglyMeasurable
-  rw [hmp.map_eq] at h; exact h.symm
-
-private lemma integrable_sup'_coord_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] :
-    Integrable (fun h : ι → ℝ ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i)
-      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  refine (integrable_finsetSum Finset.univ fun i _ ↦
-      (integrable_eval_pi_gaussianReal i).norm).mono'
-    (Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦
-      continuous_apply i).aestronglyMeasurable (ae_of_all _ fun h ↦ ?_)
-  obtain ⟨i₀, hi₀, hsup⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i : ι ↦ h i)
-  rw [Real.norm_eq_abs, hsup]
-  exact Finset.single_le_sum (f := fun i : ι ↦ ‖h i‖) (fun _ _ ↦ norm_nonneg _) hi₀
-
-private lemma integrable_sup'_abs_coord_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] :
-    Integrable (fun h : ι → ℝ ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ |h i|)
-      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  refine (integrable_finsetSum Finset.univ fun i _ ↦
-      (integrable_eval_pi_gaussianReal i).norm).mono'
-    (Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦
-      (continuous_apply i).abs).aestronglyMeasurable (ae_of_all _ fun h ↦ ?_)
-  obtain ⟨i₀, hi₀, hsup⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i : ι ↦ |h i|)
-  rw [Real.norm_eq_abs, hsup, abs_abs]
-  exact Finset.single_le_sum (f := fun i : ι ↦ ‖h i‖) (fun _ _ ↦ norm_nonneg _) hi₀
-
-private lemma integral_sup'_pi_gaussianReal_ge_half_abs {ι : Type*} [Fintype ι] [Nonempty ι]
-    (i₀ : ι) :
-    (∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ |h i|)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1)) - √(2 / π) ≤
-      2 * ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  set μ : Measure (ι → ℝ) := Measure.pi fun _ : ι ↦ gaussianReal 0 1
-  have hpt (h : ι → ℝ) :
-      Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |h i|) ≤
-        Finset.univ.sup' Finset.univ_nonempty (fun i ↦ h i) +
-        Finset.univ.sup' Finset.univ_nonempty (fun i ↦ -h i) + |h i₀| :=
-    Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦ by
-      have := Finset.le_sup' (fun j ↦ h j) (Finset.mem_univ i)
-      have := Finset.le_sup' (fun j ↦ -h j) (Finset.mem_univ i)
-      have := Finset.le_sup' (fun j ↦ h j) (Finset.mem_univ i₀)
-      have := Finset.le_sup' (fun j ↦ -h j) (Finset.mem_univ i₀)
-      rcases le_total 0 (h i) with h0 | h0
-      · rw [abs_of_nonneg h0]; linarith [neg_le_abs (h i₀), le_abs_self (h i₀)]
-      · rw [abs_of_nonpos h0]; linarith [neg_le_abs (h i₀), le_abs_self (h i₀)]
-  have hint_pos := integrable_sup'_coord_pi_gaussianReal (ι := ι)
-  have hint_neg : Integrable (fun h : ι → ℝ ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ -h i)
-      μ := ((measurePreserving_neg_pi_gaussianReal (ι := ι)).integrable_comp
-    hint_pos.aestronglyMeasurable).mpr hint_pos
-  have hint_sum1 : Integrable (fun h : ι → ℝ ↦
-      (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i) +
-      Finset.univ.sup' Finset.univ_nonempty fun i ↦ -h i) μ := hint_pos.add hint_neg
-  have hint_abs0 : Integrable (fun h : ι → ℝ ↦ |h i₀|) μ := (integrable_eval_pi_gaussianReal i₀).abs
-  have hmono : ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ |h i|) ∂μ ≤
-      ∫ h : ι → ℝ, (((Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i) +
-        Finset.univ.sup' Finset.univ_nonempty fun i ↦ -h i) + |h i₀|) ∂μ :=
-    integral_mono integrable_sup'_abs_coord_pi_gaussianReal (hint_sum1.add hint_abs0) hpt
-  rw [integral_add hint_sum1 hint_abs0, integral_add hint_pos hint_neg,
-    integral_sup'_neg_pi_gaussianReal] at hmono
-  have habs0 : ∫ h : ι → ℝ, |h i₀| ∂μ = √(2 / π) := by
-    have hmp := measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i₀
-    have h := integral_map (μ := μ) hmp.measurable.aemeasurable
-      (f := fun x : ℝ ↦ |x|) continuous_abs.aestronglyMeasurable
-    rw [hmp.map_eq, TauCeti.Probability.integral_abs_gaussianReal] at h; simpa using h.symm
-  linarith
-
-private lemma integral_sup'_pi_gaussianReal_ge_two {ι : Type*} [Fintype ι] [Nonempty ι]
-    {i₀ i₁ : ι} (hne : i₀ ≠ i₁) :
-    (1 / √π) ≤
-      ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  classical
-  set μ : Measure (ι → ℝ) := Measure.pi fun _ : ι ↦ gaussianReal 0 1
-  have hmono : ∫ h : ι → ℝ, max (h i₀) (h i₁) ∂μ ≤
-      ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i) ∂μ :=
-    integral_mono ((integrable_eval_pi_gaussianReal i₀).sup (integrable_eval_pi_gaussianReal i₁))
-      integrable_sup'_coord_pi_gaussianReal fun h ↦
-        max_le (Finset.le_sup' (fun i ↦ h i) (Finset.mem_univ i₀))
-          (Finset.le_sup' (fun i ↦ h i) (Finset.mem_univ i₁))
-  have hdiff_law : HasLaw (fun h : ι → ℝ ↦ h i₀ - h i₁) (gaussianReal 0 2) μ := by
-    have hind01 := (iIndepFun_pi (μ := fun _ : ι ↦ gaussianReal 0 1)
-      fun _ ↦ measurable_id.aemeasurable).indepFun hne
-    have hlaw0 : HasLaw (fun h : ι → ℝ ↦ h i₀) (gaussianReal 0 1) μ :=
-      ⟨(measurable_pi_apply i₀).aemeasurable, (measurePreserving_eval _ i₀).map_eq⟩
-    have hlaw1 : HasLaw (fun h : ι → ℝ ↦ -h i₁) (gaussianReal 0 1) μ := by
-      refine ⟨(measurable_pi_apply i₁).neg.aemeasurable, ?_⟩
-      have hmap := Measure.map_map (μ := μ) measurable_neg (measurable_pi_apply i₁)
-      rw [show (fun h : ι → ℝ ↦ -h i₁) = (fun x : ℝ ↦ -x) ∘ fun h ↦ h i₁ from rfl,
-        ← hmap, (measurePreserving_eval _ i₁).map_eq]
-      simpa using gaussianReal_map_neg (μ := 0) (v := 1)
-    have hadd := gaussianReal_add_gaussianReal_of_indepFun
-      (hind01.comp measurable_id measurable_neg) hlaw0 hlaw1
-    exact ⟨((measurable_pi_apply i₀).sub (measurable_pi_apply i₁)).aemeasurable,
-      by simpa [sub_eq_add_neg, add_zero, one_add_one_eq_two, Pi.add_def] using hadd⟩
-  have hint_diff_abs : ∫ h : ι → ℝ, |h i₀ - h i₁| ∂μ = 2 / √π := by
-    have h := integral_map (μ := μ) hdiff_law.aemeasurable
-      (f := fun x : ℝ ↦ |x|) continuous_abs.aestronglyMeasurable
-    rw [hdiff_law.map_eq, TauCeti.Probability.integral_abs_gaussianReal] at h
-    rw [← h, NNReal.coe_ofNat, Real.sqrt_div (by norm_num),
-      show √(2 * 2 : ℝ) = 2 by rw [← sq]; exact Real.sqrt_sq zero_le_two]
-  have hmax_eq (h : ι → ℝ) : max (h i₀) (h i₁) = (h i₀ + h i₁) / 2 + |h i₀ - h i₁| / 2 := by
-    rcases le_total (h i₀) (h i₁) with hle | hle
-    · rw [max_eq_right hle, abs_of_nonpos (sub_nonpos.mpr hle)]; ring
-    · rw [max_eq_left hle, abs_of_nonneg (sub_nonneg.mpr hle)]; ring
-  have hint1 : Integrable (fun h : ι → ℝ ↦ (h i₀ + h i₁) / 2) μ :=
-    ((integrable_eval_pi_gaussianReal i₀).add (integrable_eval_pi_gaussianReal i₁)).div_const 2
-  have hint2 : Integrable (fun h : ι → ℝ ↦ |h i₀ - h i₁| / 2) μ :=
-    ((integrable_eval_pi_gaussianReal i₀).sub (integrable_eval_pi_gaussianReal i₁)).abs.div_const 2
-  have hmax_int : ∫ h : ι → ℝ, max (h i₀) (h i₁) ∂μ = 1 / √π := by
-    simp_rw [hmax_eq]
-    rw [integral_add hint1 hint2, integral_div,
-      integral_add (integrable_eval_pi_gaussianReal i₀) (integrable_eval_pi_gaussianReal i₁),
-      integral_eval_pi_gaussianReal, integral_eval_pi_gaussianReal, integral_div, hint_diff_abs]
-    ring
-  linarith
-
 private lemma sqrt_log_card_div_le_integral_sup'_pi_gaussianReal {ι : Type*} [Fintype ι]
     [Nonempty ι] :
     √(Real.log (Fintype.card ι)) / 128 ≤
       ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i)
         ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  classical
-  set μ : Measure (ι → ℝ) := Measure.pi fun _ : ι ↦ gaussianReal 0 1
-  set E : ℝ := ∫ h : ι → ℝ, (Finset.univ.sup' Finset.univ_nonempty fun i ↦ h i) ∂μ
-  by_cases hcard1 : Fintype.card ι = 1
-  · obtain ⟨i₀⟩ := ‹Nonempty ι›
-    have hE_nn : 0 ≤ E := by
-      have hle := integral_mono (integrable_eval_pi_gaussianReal i₀)
-        integrable_sup'_coord_pi_gaussianReal
-        fun h ↦ Finset.le_sup' (fun i ↦ h i) (Finset.mem_univ i₀)
-      rwa [integral_eval_pi_gaussianReal] at hle
-    simp [hcard1, hE_nn]
-  have hpos := Fintype.card_pos (α := ι)
-  obtain ⟨i₀, i₁, hne⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card ι)
-  have hE_ge_two : 1 / √π ≤ E := integral_sup'_pi_gaussianReal_ge_two hne
-  have htau := TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_abs
-    (iIndepFun_pi (μ := fun _ : ι ↦ gaussianReal 0 1) fun _ ↦ measurable_id.aemeasurable)
-    fun i ↦ ⟨(measurable_pi_apply i).aemeasurable, (measurePreserving_eval _ i).map_eq⟩
-  simp only [id_eq] at htau
-  have hhalf := integral_sup'_pi_gaussianReal_ge_half_abs i₀
-  have hsqrt_pi_le : √π ≤ 2 := by rw [Real.sqrt_le_left (by norm_num)]; linarith [Real.pi_lt_d2]
-  have hsqrt_2pi_le : √(2 / π) ≤ 1 := by
-    rw [Real.sqrt_le_left (by norm_num), one_pow, div_le_one Real.pi_pos]
-    linarith [Real.pi_gt_three]
-  by_cases hlog : √(Real.log (Fintype.card ι)) ≤ 64
-  · have hpi := one_div_le_one_div_of_le (Real.sqrt_pos.mpr Real.pi_pos) hsqrt_pi_le; linarith
-  · push Not at hlog; linarith
+  have hmp : MeasurePreserving (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+  have hcont : Continuous (fun x : EuclideanSpace ℝ ι ↦
+      Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i) :=
+    Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦
+      (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
+  have h := integral_map (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1)
+    hmp.measurable.aemeasurable hcont.aestronglyMeasurable
+  rw [hmp.map_eq] at h
+  have htau := TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian (ι := ι)
+  have hle : √(Real.log (Fintype.card ι)) / 128 ≤ √(Real.log (Fintype.card ι)) / 110 := by
+    have : 0 ≤ √(Real.log (Fintype.card ι)) := Real.sqrt_nonneg _
+    linarith
+  exact hle.trans (htau.trans_eq h)
 
 /-- **Sudakov minoration.** If `A ⊆ Fin d → ℝ` is a finite set whose distinct elements are pairwise
 at Euclidean distance at least `a ≥ 0`, then
@@ -377,15 +232,16 @@ theorem sudakov_minoration (d : ℕ) (A : Finset (Fin d → ℝ)) {a : ℝ} (ha 
   classical
   by_cases hA : A.Nonempty
   · have : Nonempty A := hA.to_subtype
-    let B : A → Fin d → ℝ := fun x i ↦ x.1 i
+    let B : A → Fin d → ℝ := fun x i ↦ x.val i
     let C : A → A → ℝ := fun x y ↦ if x = y then a / √2 else 0
     have hcomp : ∀ x y : A, ∑ z : A, (C x z - C y z) ^ 2 ≤ ∑ i : Fin d, (B x i - B y i) ^ 2 := by
       intro x y
       by_cases hxy : x = y
       · subst hxy; simp
-      · have hsq : a ^ 2 ≤ ∑ i : Fin d, (x.1 i - y.1 i) ^ 2 := by
+      · have hsq : a ^ 2 ≤ ∑ i : Fin d, (x.val i - y.val i) ^ 2 := by
           rw [← Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)]
-          exact pow_le_pow_left₀ ha (hsep x.1 x.2 y.1 y.2 (Subtype.coe_ne_coe.mpr hxy)) 2
+          exact pow_le_pow_left₀ ha (hsep x.val x.property y.val y.property
+              (Subtype.coe_ne_coe.mpr hxy)) 2
         have hC_sum : ∑ z : A, (C x z - C y z) ^ 2 = a ^ 2 := by
           have hterm (z : A) : (C x z - C y z) ^ 2 =
               (if z = x then (a / √2) ^ 2 else 0) + (if z = y then (a / √2) ^ 2 else 0) := by
@@ -411,7 +267,8 @@ theorem sudakov_minoration (d : ℕ) (A : Finset (Fin d → ℝ)) {a : ℝ} (ha 
         (Finset.univ.sup' Finset.univ_nonempty fun x : A ↦ ∑ i : Fin d, B x i * g i) =
           A.sup' hA (fun t ↦ ∑ i : Fin d, g i * t i) :=
       le_antisymm (Finset.sup'_le Finset.univ_nonempty _ fun x _ ↦ by
-          simp_rw [B, mul_comm (x.1 _)]; exact Finset.le_sup' (fun t ↦ ∑ i : Fin d, g i * t i) x.2)
+          simp_rw [B, mul_comm (x.val _)]; exact Finset.le_sup'
+              (fun t ↦ ∑ i : Fin d, g i * t i) x.property)
         (Finset.sup'_le hA _ fun t ht ↦ by
           simp_rw [mul_comm (g _)]
           exact Finset.le_sup' (fun x : A ↦ ∑ i : Fin d, B x i * g i) (Finset.mem_univ ⟨t, ht⟩))
@@ -438,114 +295,6 @@ end SudakovMinoration
 
 section BorellTIS
 
-private lemma sum_exp_inner_pos {d : ℕ} {A : Finset (Fin d → ℝ)} (hA : A.Nonempty)
-    (t₀ : Fin d → ℝ) (β : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    0 < ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) :=
-  Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hA
-
-private def lseEuclidean {d : ℕ} (A : Finset (Fin d → ℝ)) (t₀ : Fin d → ℝ) (β : ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  β⁻¹ * Real.log (∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)))
-
-private lemma contDiff_lseEuclidean {d : ℕ} {A : Finset (Fin d → ℝ)} (hA : A.Nonempty)
-    (t₀ : Fin d → ℝ) (β : ℝ) : ContDiff ℝ 1 (lseEuclidean A t₀ β) := by
-  have hsum_exp : ContDiff ℝ 1 (fun x : EuclideanSpace ℝ (Fin d) ↦
-      ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i))) :=
-    ContDiff.sum fun t _ ↦ (contDiff_const.mul <| ContDiff.sum fun i _ ↦
-      ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff).mul contDiff_const).exp
-  exact contDiff_const.mul (hsum_exp.log fun x ↦ (sum_exp_inner_pos hA t₀ β x).ne')
-
-private lemma norm_fderiv_lseEuclidean_le {d : ℕ} {A : Finset (Fin d → ℝ)} (hA : A.Nonempty)
-    (t₀ : Fin d → ℝ) {R : ℝ} (hR : 0 ≤ R)
-    (hRad : ∀ t ∈ A, euclideanDist d t t₀ ≤ R) {β : ℝ} (hβ : 0 < β)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    ‖fderiv ℝ (lseEuclidean A t₀ β) x‖ ≤ R := by
-  set S : ℝ := ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i))
-  have hS : 0 < S := sum_exp_inner_pos hA t₀ β x
-  let L : (Fin d → ℝ) → (EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) :=
-    fun t ↦ ∑ i : Fin d, (t i - t₀ i) • EuclideanSpace.proj (𝕜 := ℝ) i
-  have hL_apply (t : Fin d → ℝ) (v : EuclideanSpace ℝ (Fin d)) :
-      L t v = ∑ i : Fin d, v i * (t i - t₀ i) := by
-    simp only [L, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-      Pi.smul_apply, smul_eq_mul, mul_comm]; rfl
-  have hL_norm (t : Fin d → ℝ) (ht : t ∈ A) : ‖L t‖ ≤ R :=
-    ContinuousLinearMap.opNorm_le_bound _ hR fun v ↦ by
-      rw [hL_apply, Real.norm_eq_abs]
-      have hcs : |∑ i : Fin d, v i * (t i - t₀ i)| ≤ ‖v‖ * euclideanDist d t t₀ := by
-        rw [show ∑ i : Fin d, v i * (t i - t₀ i) =
-            inner ℝ v (WithLp.toLp 2 t - WithLp.toLp 2 t₀) by
-              simp [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm],
-          euclideanDist_eq_norm_toLp_sub]
-        exact abs_real_inner_le_norm _ _
-      exact hcs.trans <| by
-        rw [mul_comm]; exact mul_le_mul_of_nonneg_right (hRad t ht) (norm_nonneg v)
-  have hfd_sum :
-      HasFDerivAt (fun y : EuclideanSpace ℝ (Fin d) ↦
-          ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, y i * (t i - t₀ i)))
-        (∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) • (β • L t)) x :=
-    HasFDerivAt.fun_sum fun t _ ↦ by
-      have hlin : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin d) ↦
-          β * ∑ i : Fin d, y i * (t i - t₀ i)) (β • L t) x := by
-        rw [show (fun y : EuclideanSpace ℝ (Fin d) ↦ β * ∑ i : Fin d, y i * (t i - t₀ i)) =
-            fun y ↦ β • L t y from funext fun y ↦ by rw [hL_apply, smul_eq_mul]]
-        exact (L t).hasFDerivAt.const_smul β
-      exact hlin.exp
-  have hfd_lse : HasFDerivAt (lseEuclidean A t₀ β)
-      (β⁻¹ • (S⁻¹ • ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) • (β • L t))) x := by
-    have hlog := (Real.hasDerivAt_log hS.ne').comp_hasFDerivAt x hfd_sum
-    exact hlog.const_smul β⁻¹
-  rw [hfd_lse.fderiv]
-  set w : (Fin d → ℝ) → ℝ := fun t ↦ Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) / S
-  have hrew : β⁻¹ • (S⁻¹ • ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) • (β • L t)) =
-      ∑ t ∈ A, w t • L t := by
-    rw [Finset.smul_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [smul_smul, smul_smul, smul_smul]; congr 1
-    have hβne : β ≠ 0 := hβ.ne'; dsimp only [w]; field_simp
-  rw [hrew]
-  have hw_nn (t : Fin d → ℝ) : 0 ≤ w t := div_nonneg (Real.exp_pos _).le hS.le
-  have hw_sum : ∑ t ∈ A, w t = 1 := by simp only [w, ← Finset.sum_div]; exact div_self hS.ne'
-  calc ‖∑ t ∈ A, w t • L t‖
-      ≤ ∑ t ∈ A, ‖w t • L t‖ := norm_sum_le _ _
-    _ = ∑ t ∈ A, w t * ‖L t‖ := Finset.sum_congr rfl fun t _ ↦ by
-        rw [norm_smul, Real.norm_of_nonneg (hw_nn t)]
-    _ ≤ ∑ t ∈ A, w t * R := Finset.sum_le_sum fun t ht ↦
-        mul_le_mul_of_nonneg_left (hL_norm t ht) (hw_nn t)
-    _ = R := by rw [← Finset.sum_mul, hw_sum, one_mul]
-
-private lemma sup'_le_lseEuclidean {d : ℕ} {A : Finset (Fin d → ℝ)} (hA : A.Nonempty)
-    (t₀ : Fin d → ℝ) {β : ℝ} (hβ : 0 < β) (x : EuclideanSpace ℝ (Fin d)) :
-    A.sup' hA (fun t ↦ ∑ i : Fin d, x i * (t i - t₀ i)) ≤ lseEuclidean A t₀ β x := by
-  obtain ⟨t₁, ht₁, hsup⟩ := Finset.exists_mem_eq_sup' hA (fun t ↦ ∑ i : Fin d, x i * (t i - t₀ i))
-  have hlog : β * (∑ i : Fin d, x i * (t₁ i - t₀ i)) ≤
-      Real.log (∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i))) := by
-    rw [← Real.log_exp (β * ∑ i : Fin d, x i * (t₁ i - t₀ i))]
-    exact Real.log_le_log (Real.exp_pos _)
-      (Finset.single_le_sum (f := fun t ↦ Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)))
-        (fun _ _ ↦ (Real.exp_pos _).le) ht₁)
-  rw [hsup, lseEuclidean, mul_comm β⁻¹]; exact (le_mul_inv_iff₀ hβ).mpr (by linarith)
-
-private lemma lseEuclidean_le_sup'_add {d : ℕ} {A : Finset (Fin d → ℝ)} (hA : A.Nonempty)
-    (t₀ : Fin d → ℝ) {β : ℝ} (hβ : 0 < β) (x : EuclideanSpace ℝ (Fin d)) :
-    lseEuclidean A t₀ β x ≤
-      A.sup' hA (fun t ↦ ∑ i : Fin d, x i * (t i - t₀ i)) + β⁻¹ * Real.log A.card := by
-  set M := A.sup' hA (fun t ↦ ∑ i : Fin d, x i * (t i - t₀ i))
-  have hsum : ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i)) ≤
-      (A.card : ℝ) * Real.exp (β * M) :=
-    calc ∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i))
-        ≤ ∑ _t ∈ A, Real.exp (β * M) := Finset.sum_le_sum fun t ht ↦ Real.exp_le_exp.mpr
-          (mul_le_mul_of_nonneg_left
-            (Finset.le_sup' (fun s ↦ ∑ i : Fin d, x i * (s i - t₀ i)) ht) hβ.le)
-      _ = (A.card : ℝ) * Real.exp (β * M) := by simp
-  have hcard : (0 : ℝ) < A.card := Nat.cast_pos.mpr hA.card_pos
-  have hlog : Real.log (∑ t ∈ A, Real.exp (β * ∑ i : Fin d, x i * (t i - t₀ i))) ≤
-      Real.log A.card + β * M :=
-    (Real.log_le_log (sum_exp_inner_pos hA t₀ β x) hsum).trans_eq <| by
-      rw [Real.log_mul hcard.ne' (Real.exp_pos _).ne', Real.log_exp]
-  rw [lseEuclidean]
-  exact (mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr hβ.le)).trans_eq <| by
-    rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hβ.ne', one_mul, add_comm]
-
 /-- **Borell–TIS sub-Gaussian concentration for finite Gaussian maxima.**
 If `A ⊆ Fin d → ℝ` is nonempty and every `t ∈ A` satisfies `euclideanDist d t t₀ ≤ R`, then the
 centered maximum `g ↦ sup_{t ∈ A} ∑ i, g i * (t i - t₀ i) - 𝔼[sup_{t ∈ A} ∑ i, g i * (t i - t₀ i)]`
@@ -566,111 +315,48 @@ theorem hasSubgaussianMGF_sup'_sub_integral_pi_gaussianReal
   set c : ℝ≥0 := NNReal.pi ^ 2 / 4 * K ^ 2
   have hmp : MeasurePreserving (WithLp.toLp 2 : (Fin d → ℝ) → EuclideanSpace ℝ (Fin d)) γ μE :=
     ⟨by fun_prop, map_pi_eq_stdGaussian⟩
-  have hME_cont : Continuous ME :=
-    Continuous.finset_sup'_apply hA fun t _ ↦
-      (show Continuous (fun x : EuclideanSpace ℝ (Fin d) ↦
-          ∑ i : Fin d, (t i - t₀ i) • EuclideanSpace.proj (𝕜 := ℝ) i x) by fun_prop).congr
-        fun x ↦ Finset.sum_congr rfl fun i _ ↦ by simp [smul_eq_mul, mul_comm]
+  have hME_lip : LipschitzWith K ME := by
+    refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+    rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal R hR]
+    have hsub (u v : EuclideanSpace ℝ (Fin d)) : ME u - ME v ≤ R * ‖u - v‖ := by
+      obtain ⟨t, ht, hsup⟩ :=
+        Finset.exists_mem_eq_sup' hA fun t ↦ ∑ i : Fin d, u i * (t i - t₀ i)
+      have hv : ∑ i : Fin d, v i * (t i - t₀ i) ≤ ME v :=
+        Finset.le_sup' (fun s ↦ ∑ i : Fin d, v i * (s i - t₀ i)) ht
+      have hdiff : ∑ i : Fin d, u i * (t i - t₀ i) - ∑ i : Fin d, v i * (t i - t₀ i) =
+          ⟪u - v, WithLp.toLp 2 t - WithLp.toLp 2 t₀⟫ := by
+        rw [← Finset.sum_sub_distrib, PiLp.inner_apply]
+        exact Finset.sum_congr rfl fun i _ ↦ by
+          simp only [PiLp.sub_apply, RCLike.inner_apply, conj_trivial]; ring
+      calc ME u - ME v
+          ≤ ∑ i : Fin d, u i * (t i - t₀ i) - ∑ i : Fin d, v i * (t i - t₀ i) := by linarith
+        _ = ⟪u - v, WithLp.toLp 2 t - WithLp.toLp 2 t₀⟫ := hdiff
+        _ ≤ ‖u - v‖ * ‖WithLp.toLp 2 t - WithLp.toLp 2 t₀‖ := real_inner_le_norm _ _
+        _ = ‖u - v‖ * euclideanDist d t t₀ := by rw [euclideanDist_eq_norm_toLp_sub]
+        _ ≤ ‖u - v‖ * R := mul_le_mul_of_nonneg_left (hRad t ht) (norm_nonneg _)
+        _ = R * ‖u - v‖ := mul_comm _ _
+    exact abs_sub_le_iff.mpr ⟨hsub x y, by simpa only [norm_sub_rev] using hsub y x⟩
+  have hME_cont : Continuous ME := hME_lip.continuous
   have hM_int_eq : ∫ g', M g' ∂γ = ∫ x', ME x' ∂μE := by
     have h := integral_map (μ := γ) hmp.measurable.aemeasurable hME_cont.aestronglyMeasurable
     rw [hmp.map_eq] at h; exact h.symm
-  suffices hE : HasSubgaussianMGF (fun x ↦ ME x - ∫ x', ME x' ∂μE) c μE by
-    refine ⟨fun u ↦ ?_, fun u ↦ ?_⟩
-    · have hintE := hE.integrable_exp_mul u
-      rw [show (fun g ↦ Real.exp (u * (M g - ∫ g', M g' ∂γ))) =
-          (fun x ↦ Real.exp (u * (ME x - ∫ x', ME x' ∂μE))) ∘ WithLp.toLp 2 from
-            funext fun g ↦ by simp only [Function.comp_apply, hM_int_eq]; rfl]
-      exact (hmp.integrable_comp hintE.aestronglyMeasurable).mpr hintE
-    · rw [mgf]
-      have hcont_exp : Continuous (fun x ↦ Real.exp (u * (ME x - ∫ x', ME x' ∂μE))) :=
-        Real.continuous_exp.comp (continuous_const.mul (hME_cont.sub continuous_const))
-      have hmap := integral_map (μ := γ) hmp.measurable.aemeasurable hcont_exp.aestronglyMeasurable
-      rw [hmp.map_eq] at hmap
-      have heq_int : ∫ g, Real.exp (u * (M g - ∫ g', M g' ∂γ)) ∂γ =
-          ∫ x, Real.exp (u * (ME x - ∫ x', ME x' ∂μE)) ∂μE := by
-        rw [hmap]; exact integral_congr_ae (ae_of_all _ fun g ↦ by simp only [hM_int_eq]; rfl)
-      rw [heq_int]; exact hE.mgf_le u
-  have hsub_β (β : ℝ) (hβ : 0 < β) :
-      HasSubgaussianMGF (fun x ↦ lseEuclidean A t₀ β x - ∫ x', lseEuclidean A t₀ β x' ∂μE) c μE :=
-    TauCeti.Probability.hasSubgaussianMGF_stdGaussian_sub_integral (K := K)
-      (contDiff_lseEuclidean hA t₀ β)
-      (fun x ↦ Real.coe_toNNReal R hR ▸ norm_fderiv_lseEuclidean_le hA t₀ hR hRad hβ x)
-  have hlog_nn : 0 ≤ Real.log A.card := Real.log_nonneg (by exact_mod_cast hA.card_pos)
-  have hME_int : Integrable ME μE := by
-    have hdiff_bdd (x : EuclideanSpace ℝ (Fin d)) :
-        |ME x - (lseEuclidean A t₀ 1 x - ∫ x', lseEuclidean A t₀ 1 x' ∂μE)| ≤
-          |∫ x', lseEuclidean A t₀ 1 x' ∂μE| + Real.log A.card := by
-      have h1 := sup'_le_lseEuclidean hA t₀ one_pos x
-      have h2 := lseEuclidean_le_sup'_add hA t₀ one_pos x; rw [inv_one, one_mul] at h2
-      rw [abs_le]
-      constructor <;> linarith [neg_abs_le (∫ x', lseEuclidean A t₀ 1 x' ∂μE),
-        le_abs_self (∫ x', lseEuclidean A t₀ 1 x' ∂μE)]
-    have hdiff_cont : Continuous (fun x ↦
-        ME x - (lseEuclidean A t₀ 1 x - ∫ x', lseEuclidean A t₀ 1 x' ∂μE)) :=
-      hME_cont.sub ((contDiff_lseEuclidean hA t₀ 1).continuous.sub continuous_const)
-    exact ((hsub_β 1 one_pos).integrable.add
-      ((integrable_const (|∫ x', lseEuclidean A t₀ 1 x' ∂μE| + Real.log A.card)).mono'
-        hdiff_cont.aestronglyMeasurable
-        (ae_of_all _ fun x ↦ by rw [Real.norm_eq_abs]; exact hdiff_bdd x))).congr
-      (ae_of_all _ fun x ↦ by dsimp only [Pi.add_apply]; ring)
-  have hdiff_err (β : ℝ) (hβ : 0 < β) (x : EuclideanSpace ℝ (Fin d)) :
-      |(ME x - ∫ x', ME x' ∂μE) -
-        (lseEuclidean A t₀ β x - ∫ x', lseEuclidean A t₀ β x' ∂μE)| ≤ β⁻¹ * Real.log A.card := by
-    have h1 := sup'_le_lseEuclidean hA t₀ hβ x
-    have h2 := lseEuclidean_le_sup'_add hA t₀ hβ x
-    have hf_int : Integrable (lseEuclidean A t₀ β) μE :=
-      ((hsub_β β hβ).integrable.add (integrable_const _)).congr
-        (ae_of_all _ fun y ↦ by dsimp only [Pi.add_apply]; ring)
-    have hi1 : ∫ x', ME x' ∂μE ≤ ∫ x', lseEuclidean A t₀ β x' ∂μE :=
-      integral_mono hME_int hf_int (sup'_le_lseEuclidean hA t₀ hβ)
-    have hi2 : ∫ x', lseEuclidean A t₀ β x' ∂μE ≤ (∫ x', ME x' ∂μE) + β⁻¹ * Real.log A.card := by
-      have h : ∫ x', lseEuclidean A t₀ β x' ∂μE ≤ ∫ x', (ME x' + β⁻¹ * Real.log A.card) ∂μE :=
-        integral_mono hf_int (hME_int.add (integrable_const (β⁻¹ * Real.log A.card)))
-          (lseEuclidean_le_sup'_add hA t₀ hβ)
-      rwa [integral_add hME_int (integrable_const _), integral_const, probReal_univ, one_smul] at h
-    rw [abs_le]; constructor <;> linarith
-  have hexp_pt (u β : ℝ) (hβ : 0 < β) (x : EuclideanSpace ℝ (Fin d)) :
-      Real.exp (u * (ME x - ∫ x', ME x' ∂μE)) ≤
-        Real.exp (|u| * (β⁻¹ * Real.log A.card)) *
-          Real.exp (u * (lseEuclidean A t₀ β x - ∫ x', lseEuclidean A t₀ β x' ∂μE)) := by
-    rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
-    have hprod : u * ((ME x - ∫ x', ME x' ∂μE) -
-        (lseEuclidean A t₀ β x - ∫ x', lseEuclidean A t₀ β x' ∂μE)) ≤
-          |u| * (β⁻¹ * Real.log A.card) :=
-      (le_abs_self _).trans <| by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hdiff_err β hβ x) (abs_nonneg u)
-    linarith
-  have hexp_int (u : ℝ) : Integrable (fun x ↦ Real.exp (u * (ME x - ∫ x', ME x' ∂μE))) μE :=
-    (((hsub_β 1 one_pos).integrable_exp_mul u).const_mul _).mono'
-      (Real.continuous_exp.comp
-        (continuous_const.mul (hME_cont.sub continuous_const))).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hexp_pt u 1 one_pos x)
-  refine ⟨hexp_int, fun u ↦ ?_⟩
-  have hbound (β : ℝ) (hβ : 0 < β) :
-      mgf (fun x ↦ ME x - ∫ x', ME x' ∂μE) μE u ≤
-        Real.exp (|u| * (β⁻¹ * Real.log A.card)) * Real.exp ((c : ℝ) * u ^ 2 / 2) :=
-    ((integral_mono (hexp_int u) (((hsub_β β hβ).integrable_exp_mul u).const_mul _)
-        (hexp_pt u β hβ)).trans_eq (integral_const_mul _ _)).trans
-      (mul_le_mul_of_nonneg_left ((hsub_β β hβ).mgf_le u) (Real.exp_pos _).le)
-  by_contra hlt; push Not at hlt
-  set L : ℝ := Real.exp ((c : ℝ) * u ^ 2 / 2)
-  set M_val : ℝ := mgf (fun x ↦ ME x - ∫ x', ME x' ∂μE) μE u
-  have hL_pos : 0 < L := Real.exp_pos _
-  have hratio : 1 < M_val / L := (one_lt_div hL_pos).mpr hlt
-  have hlog_pos : 0 < Real.log (M_val / L) := Real.log_pos hratio
-  set β : ℝ := (|u| * Real.log A.card + 1) / (Real.log (M_val / L) / 2)
-  have hβ : 0 < β := div_pos (by positivity) (half_pos hlog_pos)
-  have hlog_le : Real.log (M_val / L) ≤ |u| * (β⁻¹ * Real.log A.card) := by
-    rw [← Real.log_exp (|u| * (β⁻¹ * Real.log A.card))]
-    exact Real.log_le_log (zero_lt_one.trans hratio) ((div_le_iff₀ hL_pos).mpr (hbound β hβ))
-  have hsmall : |u| * (β⁻¹ * Real.log A.card) ≤ Real.log (M_val / L) / 2 := by
-    have hden_pos : 0 < |u| * Real.log A.card + 1 := by positivity
-    rw [show |u| * (β⁻¹ * Real.log A.card) =
-        (Real.log (M_val / L) / 2) * ((|u| * Real.log A.card) / (|u| * Real.log A.card + 1)) by
-          dsimp only [β]; field_simp]
-    exact mul_le_of_le_one_right (half_pos hlog_pos).le ((div_le_one hden_pos).mpr (by linarith))
-  linarith
+  have hE : HasSubgaussianMGF (fun x ↦ ME x - ∫ x', ME x' ∂μE) c μE :=
+    hME_lip.hasSubgaussianMGF_stdGaussian_sub_integral
+  refine ⟨fun u ↦ ?_, fun u ↦ ?_⟩
+  · have hintE := hE.integrable_exp_mul u
+    rw [show (fun g ↦ Real.exp (u * (M g - ∫ g', M g' ∂γ))) =
+        (fun x ↦ Real.exp (u * (ME x - ∫ x', ME x' ∂μE))) ∘ WithLp.toLp 2 from
+          funext fun g ↦ by simp only [Function.comp_apply, hM_int_eq]; rfl]
+    exact (hmp.integrable_comp hintE.aestronglyMeasurable).mpr hintE
+  · rw [mgf]
+    have hcont_exp : Continuous (fun x ↦ Real.exp (u * (ME x - ∫ x', ME x' ∂μE))) :=
+      Real.continuous_exp.comp (continuous_const.mul (hME_cont.sub continuous_const))
+    have hmap := integral_map (μ := γ) hmp.measurable.aemeasurable hcont_exp.aestronglyMeasurable
+    rw [hmp.map_eq] at hmap
+    have heq_int : ∫ g, Real.exp (u * (M g - ∫ g', M g' ∂γ)) ∂γ =
+        ∫ x, Real.exp (u * (ME x - ∫ x', ME x' ∂μE)) ∂μE := by
+      rw [hmap]; exact integral_congr_ae (ae_of_all _ fun g ↦ by simp only [hM_int_eq]; rfl)
+    rw [heq_int]; exact hE.mgf_le u
 
 end BorellTIS
 
@@ -939,22 +625,23 @@ private lemma exists_greedy_split {d : ℕ} (A : Finset (Fin d → ℝ)) (j : �
     rcases hmem_ch p hp with ⟨hrem, rfl⟩ | hp'
     · have hlen_eq : res.1.length = M - 1 := hfull hrem
       let centers : Fin M → (Fin d → ℝ) := fun idx ↦
-        if hlt : idx.1 < res.1.length then res.1[idx.1].1 else t
+        if hlt : idx.val < res.1.length then res.1[idx.val].1 else t
       let sets : Fin M → Finset (Fin d → ℝ) := fun idx ↦
-        if hlt : idx.1 < res.1.length then
-          ballFilter d res.1[idx.1].2.1 res.1[idx.1].1 (partScale ^ (-(j + 2)))
+        if hlt : idx.val < res.1.length then
+          ballFilter d res.1[idx.val].2.1 res.1[idx.val].1 (partScale ^ (-(j + 2)))
         else ballFilter d res.2 t (partScale ^ (-(j + 2)))
       have hsep : ∀ idx₁ idx₂ : Fin M, idx₁ ≠ idx₂ →
           partScale ^ (-(j + 1)) / 2 ≤ euclideanDist d (centers idx₁) (centers idx₂) := by
-        have hpair : ∀ idx₁ idx₂ : Fin M, idx₁.1 < idx₂.1 →
+        have hpair : ∀ idx₁ idx₂ : Fin M, idx₁.val < idx₂.val →
             partScale ^ (-(j + 1)) / 2 ≤ euclideanDist d (centers idx₁) (centers idx₂) := by
           intro idx₁ idx₂ hlt
-          have h1 : idx₁.1 < res.1.length := by omega
-          have hq1 := hmem_q res.1[idx₁.1] (List.getElem_mem h1)
-          have hnot_in : centers idx₂ ∉ res.1[idx₁.1].2.2 ∧ centers idx₂ ∈ res.1[idx₁.1].2.1 := by
-            by_cases h2 : idx₂.1 < res.1.length
+          have h1 : idx₁.val < res.1.length := by omega
+          have hq1 := hmem_q res.1[idx₁.val] (List.getElem_mem h1)
+          have hnot_in : centers idx₂ ∉ res.1[idx₁.val].2.2 ∧
+              centers idx₂ ∈ res.1[idx₁.val].2.1 := by
+            by_cases h2 : idx₂.val < res.1.length
             · have hm := Finset.mem_sdiff.mp
-                (hchain idx₁.1 idx₂.1 h1 h2 hlt (hmem_q _ (List.getElem_mem h2)).1)
+                (hchain idx₁.val idx₂.val h1 h2 hlt (hmem_q _ (List.getElem_mem h2)).1)
               simpa [centers, h2] using ⟨hm.2, hm.1⟩
             · have hm := Finset.mem_sdiff.mp (hend_sub _ (List.getElem_mem h1) ht)
               simpa [centers, h2] using ⟨hm.2, hm.1⟩
@@ -969,19 +656,19 @@ private lemma exists_greedy_split {d : ℕ} (A : Finset (Fin d → ℝ)) (j : �
         rw [show -(j + 2) = -(j + 1) - 1 by ring, zpow_sub₀ hr_pos.ne', zpow_one]
         norm_num [partScale]; ring
       have hsets_ne : ∀ idx : Fin M, (sets idx).Nonempty := fun idx ↦ by
-        by_cases hlt : idx.1 < res.1.length
+        by_cases hlt : idx.val < res.1.length
         · simp only [sets, hlt, dite_eq_left]
-          exact ⟨res.1[idx.1].1,
+          exact ⟨res.1[idx.val].1,
             self_mem_ballFilter (hmem_q _ (List.getElem_mem hlt)).1 hrad2_pos.le⟩
         · simp only [sets, hlt, dite_false]; exact ⟨t, self_mem_ballFilter ht hrad2_pos.le⟩
       have hsets_rad : ∀ idx : Fin M, ∀ s ∈ sets idx,
           euclideanDist d s (centers idx) ≤ (partScale ^ (-(j + 1)) / 2) / 1600 := fun idx s hs ↦ by
-        rw [← hRad_eq]; by_cases hlt : idx.1 < res.1.length <;>
+        rw [← hRad_eq]; by_cases hlt : idx.val < res.1.length <;>
           simp only [sets, centers, hlt, dite_eq_left, dite_false] at hs ⊢ <;>
           exact (mem_ballFilter_iff.mp hs).2
       have hsets_sub : Finset.univ.biUnion sets ⊆ A := fun x hx ↦ by
         obtain ⟨idx, _, hx_set⟩ := Finset.mem_biUnion.mp hx
-        by_cases hlt : idx.1 < res.1.length
+        by_cases hlt : idx.val < res.1.length
         · simp only [sets, hlt, dite_eq_left] at hx_set
           exact (hmem_q _ (List.getElem_mem hlt)).2.1 (ballFilter_subset _ _ _ _ hx_set)
         · simp only [sets, hlt, dite_false] at hx_set
@@ -990,12 +677,12 @@ private lemma exists_greedy_split {d : ℕ} (A : Finset (Fin d → ℝ)) (j : �
           Finset.univ.inf' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp (by omega)))
             (fun idx : Fin M ↦ gaussianWidth d (sets idx)) :=
         Finset.le_inf' _ _ fun idx _ ↦ by
-          by_cases hlt : idx.1 < res.1.length
+          by_cases hlt : idx.val < res.1.length
           · simp only [sets, hlt, dite_eq_left]
-            have hsub_rem : res.2 ⊆ res.1[idx.1].2.1 :=
+            have hsub_rem : res.2 ⊆ res.1[idx.val].2.1 :=
               (hend_sub _ (List.getElem_mem hlt)).trans Finset.sdiff_subset
             have hball_sub : ballFilter d res.2 t (partScale ^ (-(j + 2))) ⊆
-                ballFilter d res.1[idx.1].2.1 t (partScale ^ (-(j + 2))) := fun x hx ↦
+                ballFilter d res.1[idx.val].2.1 t (partScale ^ (-(j + 2))) := fun x hx ↦
               mem_ballFilter_iff.mpr ⟨hsub_rem (mem_ballFilter_iff.mp hx).1,
                 (mem_ballFilter_iff.mp hx).2⟩
             exact (gaussianWidth_mono d hball_sub).trans
@@ -1290,19 +977,20 @@ private lemma treeLevel_branch_bound {d : ℕ} {T : Finset (Fin d → ℝ)} {j�
         (Nat.pow_le_pow_right (by norm_num) (Nat.one_le_pow n 2 (by norm_num)))))
   let nextNode (n : ℕ) (prev : {p : Finset (Fin d → ℝ) × ℤ // p ∈ treeLevel d T j₀ n ∧ t ∈ p.1}) :
       {p : Finset (Fin d → ℝ) × ℤ // p ∈ treeLevel d T j₀ (n + 1) ∧ t ∈ p.1} :=
-    let hc := (hsp n prev.1).2.2.1 t prev.2.2
-    ⟨Classical.choose hc, by simp only [treeLevel, List.mem_flatMap]; exact ⟨prev.1, prev.2.1,
+    let hc := (hsp n prev.val).2.2.1 t prev.property.2
+    ⟨Classical.choose hc, by simp only [treeLevel, List.mem_flatMap]; exact ⟨prev.val,
+        prev.property.1,
       (Classical.choose_spec hc).1⟩, (Classical.choose_spec hc).2⟩
   let br : ∀ n, {p : Finset (Fin d → ℝ) × ℤ // p ∈ treeLevel d T j₀ n ∧ t ∈ p.1} :=
     Nat.rec ⟨(T, j₀), by simp [treeLevel], ht⟩ nextNode
-  set j : ℕ → ℤ := fun n ↦ (br n).1.2
-  set W : ℕ → ℝ := fun n ↦ gaussianWidth d (br n).1.1
-  have hbc (n : ℕ) := (Classical.choose_spec ((hsp n (br n).1).2.2.1 t (br n).2.2)).1
-  have hbs (n : ℕ) := ((hsp n (br n).1).2.1 (br (n + 1)).1 (hbc n)).2.1
-  have hjc (n : ℕ) := ((hsp n (br n).1).2.1 (br (n + 1)).1 (hbc n)).2.2
+  set j : ℕ → ℤ := fun n ↦ (br n).val.2
+  set W : ℕ → ℝ := fun n ↦ gaussianWidth d (br n).val.1
+  have hbc (n : ℕ) := (Classical.choose_spec ((hsp n (br n).val).2.2.1 t (br n).property.2)).1
+  have hbs (n : ℕ) := ((hsp n (br n).val).2.1 (br (n + 1)).val (hbc n)).2.1
+  have hjc (n : ℕ) := ((hsp n (br n).val).2.1 (br (n + 1)).val (hbc n)).2.2
   have hjm (n : ℕ) : j n ≤ j (n + 1) := by dsimp only [j]; rcases hjc n with h | h <;> omega
   have hjs (n : ℕ) : j (n + 1) ≤ j n + 1 := by dsimp only [j]; rcases hjc n with h | h <;> omega
-  have hba : ∀ {a b : ℕ}, a ≤ b → (br b).1.1 ⊆ (br a).1.1 := fun hab ↦ by
+  have hba : ∀ {a b : ℕ}, a ≤ b → (br b).val.1 ⊆ (br a).val.1 := fun hab ↦ by
     induction hab with
     | refl => exact le_rfl
     | step _ ih => exact (hbs _).trans ih
@@ -1315,8 +1003,8 @@ private lemma treeLevel_branch_bound {d : ℕ} {T : Finset (Fin d → ℝ)} {j�
   have hce : 0 < c_e := mul_pos (by norm_num) (Real.sqrt_pos.mpr (Real.log_pos one_lt_two))
   have hgc (n : ℕ) (hfl : j (n + 1) = j n) :
       c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * partScale ^ (-(j n + 1)) +
-        gaussianWidth d (ballFilter d (br (n + 1)).1.1 t (partScale ^ (-(j n + 2)))) ≤ W n := by
-    have h := (hsp n (br n).1).2.2.2.2 (br (n + 1)).1 (hbc n) hfl t (br (n + 1)).2.2
+        gaussianWidth d (ballFilter d (br (n + 1)).val.1 t (partScale ^ (-(j n + 2)))) ≤ W n := by
+    have h := (hsp n (br n).val).2.2.2.2 (br (n + 1)).val (hbc n) hfl t (br (n + 1)).property.2
     push_cast at h; rw [hslp n] at h
     have : (1 / 800 : ℝ) * partScale ^ (-(j n + 1)) * (√(Real.log 2) * (2 : ℝ) ^ ((n : ℝ) / 2))
         = c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * partScale ^ (-(j n + 1)) := by dsimp only [c_e]; ring
@@ -1325,18 +1013,18 @@ private lemma treeLevel_branch_bound {d : ℕ} {T : Finset (Fin d → ℝ)} {j�
       c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * partScale ^ (-(j n + 1)) + W m ≤ W n := by
     have hnm : n + 1 ≤ m := by
       by_contra hlt; push Not at hlt; have := monotone_nat_of_le_succ hjm hlt.le; omega
-    have hsb : (br m).1.1 ⊆ ballFilter d (br (n + 1)).1.1 t (partScale ^ (-(j n + 2))) :=
+    have hsb : (br m).val.1 ⊆ ballFilter d (br (n + 1)).val.1 t (partScale ^ (-(j n + 2))) :=
       fun x hx ↦ mem_ballFilter_iff.mpr ⟨hba hnm hx,
-        (hlevel_diam m (br m).1 (br m).2.1 x hx t (br m).2.2).trans
+        (hlevel_diam m (br m).val (br m).property.1 x hx t (br m).property.2).trans
           (zpow_le_zpow_right₀ (by norm_num [partScale] : (1 : ℝ) ≤ partScale)
             (show -(j m) ≤ -(j n + 2) by omega))⟩
     linarith [hgc n hfl, gaussianWidth_mono d hsb]
   have hterm_le (n : ℕ) : (2 : ℝ) ^ ((n : ℝ) / 2) *
       (S n).inf' (hSne n) (fun s ↦ euclideanDist d t s) ≤ (2 : ℝ) ^ ((n : ℝ) / 2) *
         partScale ^ (-j n) := by
-    obtain ⟨s, hsS, hs_br⟩ := hS_rep n (br n).1 (br n).2.1
+    obtain ⟨s, hsS, hs_br⟩ := hS_rep n (br n).val (br n).property.1
     exact mul_le_mul_of_nonneg_left ((Finset.inf'_le (fun u ↦ euclideanDist d t u) hsS).trans
-      (hlevel_diam n (br n).1 (br n).2.1 t (br n).2.2 s hs_br)) (by positivity)
+      (hlevel_diam n (br n).val (br n).property.1 t (br n).property.2 s hs_br)) (by positivity)
   have hterm_nn (n : ℕ) : 0 ≤ (2 : ℝ) ^ ((n : ℝ) / 2) *
       (S n).inf' (hSne n) (fun s ↦ euclideanDist d t s) :=
     mul_nonneg (by positivity) (Finset.le_inf' (hSne n) _ fun s _ ↦ euclideanDist_nonneg d t s)
@@ -1347,7 +1035,7 @@ private lemma treeLevel_branch_bound {d : ℕ} {T : Finset (Fin d → ℝ)} {j�
       talagrand_branch_sum_bound (by norm_num [partScale]) hce j W
         (fun _ ↦ gaussianWidth_nonneg d _) hjm hjs (fun n ↦ gaussianWidth_mono d (hbs n))
         (fun n hfl ↦ by linarith [hgc n hfl,
-          gaussianWidth_nonneg d (ballFilter d (br (n + 1)).1.1 t (partScale ^ (-(j n + 2))))])
+          gaussianWidth_nonneg d (ballFilter d (br (n + 1)).val.1 t (partScale ^ (-(j n + 2))))])
         hgj N
   have htsum_le := (summable_of_sum_range_le hterm_nn hpartial).tsum_le_of_sum_range_le hpartial
   have hl2 : (1 / 2 : ℝ) ≤ √(Real.log 2) :=
@@ -1396,7 +1084,8 @@ theorem exists_admissible_chaining_le_gaussianWidth (d : ℕ) (T : Finset (Fin d
   obtain ⟨j₀, hj₀_diam, hj₀_width⟩ := exists_initial_scale hT hcard
   obtain ⟨hlevel_ne, hlevel_diam, hlevel_len⟩ := treeLevel_props hT hj₀_diam
   let nodeReps (n : ℕ) : Finset (Fin d → ℝ) :=
-    ((treeLevel d T j₀ n).attach.map fun p ↦ Classical.choose (hlevel_ne n p.1 p.2).1).toFinset
+    ((treeLevel d T j₀ n).attach.map fun p ↦ Classical.choose
+        (hlevel_ne n p.val p.property).1).toFinset
   have hreps_sub (n : ℕ) : nodeReps n ⊆ T := fun s hs ↦ by
     simp only [nodeReps, List.mem_toFinset, List.mem_map, List.mem_attach, true_and,
       Subtype.exists] at hs

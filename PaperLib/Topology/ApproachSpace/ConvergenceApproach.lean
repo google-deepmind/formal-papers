@@ -55,6 +55,11 @@ convergence operators $c(\lambda)$ and $r(\lambda)$.
 ## Formalization notes
 
 None.
+
+## References
+
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

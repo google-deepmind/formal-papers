@@ -64,12 +64,13 @@ private lemma Iso.isLamanSparse_imp {α β : Type*} {G₁ : SimpleGraph α} {G�
   let S : Finset α := T.map e.toEquiv.symm.toEmbedding
   have hcard : S.card = T.card := Finset.card_map _
   let iso : G₁.induce (S : Set α) ≃g G₂.induce (T : Set β) :=
-    { toFun := fun x ↦ ⟨e x.1, by
-        obtain ⟨y, hy, hyx⟩ := Finset.mem_map.mp (Finset.mem_coe.mp x.2)
-        exact Finset.mem_coe.mpr ((by rw [← hyx]; exact e.apply_symm_apply y : e x.1 = y) ▸ hy)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y.1, y.2, rfl⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e x.val, by
+        obtain ⟨y, hy, hyx⟩ := Finset.mem_map.mp (Finset.mem_coe.mp x.property)
+        exact Finset.mem_coe.mpr ((by rw [← hyx]; exact e.apply_symm_apply y : e x.val = y) ▸ hy)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, Finset.mem_coe.mpr
+          (Finset.mem_map.mpr ⟨y.val, y.property, rfl⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       map_rel_iff' := e.map_rel_iff' }
   rw [← Nat.card_congr iso.mapEdgeSet, ← hcard]; exact hG₁ S (hcard ▸ hT)
 
@@ -265,7 +266,8 @@ theorem two_le_degree_of_isLamanGraph (hG : G.IsLamanGraph) (hcard : 3 ≤ Finty
   rw [Nat.card_eq_fintype_card, (G.induce (S : Set ι)).card_edgeSet] at hind
   have hcoe : (S : Set ι) = {v}ᶜ := by ext x; simp [S]
   let iso : G.induce (S : Set ι) ≃g G.induce {v}ᶜ :=
-    { toFun := fun x ↦ ⟨x.1, hcoe ▸ x.2⟩, invFun := fun x ↦ ⟨x.1, hcoe.symm ▸ x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, hcoe ▸ x.property⟩, invFun :=
+        fun x ↦ ⟨x.val, hcoe.symm ▸ x.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   have hcompl : (G.induce (S : Set ι)).edgeFinset.card = G.edgeFinset.card - G.degree v := by
     rw [← card_edgeSet, Fintype.card_congr iso.mapEdgeSet, card_edgeSet,
@@ -302,7 +304,7 @@ private lemma card_edgeFinset_induce_option [Fintype ι] [DecidableEq ι]
   · simp only [hn, ↓reduceIte]
     let v0 : (S : Set (Option ι)) := ⟨none, hn⟩
     let iso : G₀.induce (S₀ : Set ι) ≃g K.induce {v0}ᶜ :=
-      { toFun := fun u ↦ ⟨⟨some u.1, by simpa [S₀] using u.2⟩, by simp [v0]⟩
+      { toFun := fun u ↦ ⟨⟨some u.val, by simpa [S₀] using u.property⟩, by simp [v0]⟩
         invFun := fun | ⟨⟨some u, hu⟩, _⟩ => ⟨u, by simpa [S₀] using hu⟩
                       | ⟨⟨none, _⟩, h⟩ => (h rfl).elim
         left_inv := fun _ ↦ rfl
@@ -316,8 +318,8 @@ private lemma card_edgeFinset_induce_option [Fintype ι] [DecidableEq ι]
         { toFun := fun | ⟨⟨some u, hu⟩, hadj_u⟩ =>
                          ⟨u, Finset.mem_filter.mpr ⟨by simpa [S₀] using hu, hadj_u⟩⟩
                        | ⟨⟨none, _⟩, h⟩ => (H.loopless.irrefl none h).elim
-          invFun := fun u ↦ ⟨⟨some u.1, by simpa [S₀] using (Finset.mem_filter.mp u.2).1⟩,
-            (Finset.mem_filter.mp u.2).2⟩
+          invFun := fun u ↦ ⟨⟨some u.val, by simpa [S₀] using (Finset.mem_filter.mp u.property).1⟩,
+            (Finset.mem_filter.mp u.property).2⟩
           left_inv := fun | ⟨⟨some _, _⟩, _⟩ => rfl
                           | ⟨⟨none, _⟩, h⟩ => (H.loopless.irrefl none h).elim
           right_inv := fun _ ↦ rfl }
@@ -326,7 +328,7 @@ private lemma card_edgeFinset_induce_option [Fintype ι] [DecidableEq ι]
       Finset.card_sdiff_add_card_eq_card (K.incidenceFinset_subset v0)]
   · simp only [hn, ↓reduceIte, add_zero]
     let iso : G₀.induce (S₀ : Set ι) ≃g K :=
-      { toFun := fun u ↦ ⟨some u.1, by simpa [S₀] using u.2⟩
+      { toFun := fun u ↦ ⟨some u.val, by simpa [S₀] using u.property⟩
         invFun := fun | ⟨some u, hu⟩ => ⟨u, by simpa [S₀] using hu⟩ | ⟨none, h⟩ => (hn h).elim
         left_inv := fun _ ↦ rfl
         right_inv := fun | ⟨some _, _⟩ => rfl | ⟨none, h⟩ => (hn h).elim
@@ -523,15 +525,15 @@ theorem undirectedRigidityRow_def {ι V : Type*} [NormedAddCommGroup V] [InnerPr
 private noncomputable def rangeRigidityEquivUndirected {ι V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] (G : SimpleGraph ι) (p : ι → V) :
     LinearMap.range (asimowRothRigidityMap G p) ≃ₗ[ℝ]
-      LinearMap.range (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.1) := by
+      LinearMap.range (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.val) := by
   have hker : LinearMap.ker (asimowRothRigidityMap G p) =
-      LinearMap.ker (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.1) := by
+      LinearMap.ker (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.val) := by
     ext u; simp only [LinearMap.mem_ker, funext_iff, asimowRothRigidityMap_apply,
       LinearMap.pi_apply, Pi.zero_apply, Subtype.forall, Prod.forall, Sym2.forall,
       SimpleGraph.mem_edgeSet, undirectedRigidityRow_mk]
   exact (asimowRothRigidityMap G p).quotKerEquivRange.symm.trans
     ((Submodule.quotEquivOfEq _ _ hker).trans
-      (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.1).quotKerEquivRange)
+      (LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.val).quotKerEquivRange)
 
 /-- For any finite simple graph `G` on `ι` and configuration `p : ι → V` in a real inner product
 space, the rank of the Asimow--Roth rigidity operator `R_{G, p}` is at most `|E_G|`. -/
@@ -557,10 +559,10 @@ theorem finrank_range_asimowRothRigidityMap_le_card_edgeFinset {ι V : Type*} [F
 theorem finrank_range_asimowRothRigidityMap_eq_card_edgeSet_iff {ι V : Type*} [Finite ι]
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] (G : SimpleGraph ι) (p : ι → V) :
     Module.finrank ℝ (LinearMap.range (asimowRothRigidityMap G p)) = Nat.card G.edgeSet ↔
-      LinearIndependent ℝ (fun e : G.edgeSet ↦ undirectedRigidityRow p e.1) := by
+      LinearIndependent ℝ (fun e : G.edgeSet ↦ undirectedRigidityRow p e.val) := by
   let _ : Fintype ι := Fintype.ofFinite ι
   classical
-  let R₀ := LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.1
+  let R₀ := LinearMap.pi fun e : G.edgeSet ↦ undirectedRigidityRow p e.val
   rw [(rangeRigidityEquivUndirected G p).finrank_eq, Nat.card_eq_fintype_card]
   refine ⟨fun h ↦ Fintype.linearIndependent_iff.mpr fun g hg e ↦ ?_, fun hli ↦ ?_⟩
   · have htop : LinearMap.range R₀ = ⊤ :=
@@ -569,11 +571,11 @@ theorem finrank_range_asimowRothRigidityMap_eq_card_edgeSet_iff {ι V : Type*} [
     have h0 := congrArg (fun φ : (ι → V) →ₗ[ℝ] ℝ ↦ φ u) hg
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
       LinearMap.zero_apply] at h0
-    have h1 : ∑ i : G.edgeSet, g i * undirectedRigidityRow p i.1 u = g e := by
+    have h1 : ∑ i : G.edgeSet, g i * undirectedRigidityRow p i.val u = g e := by
       rw [Finset.sum_eq_single e (fun i _ hie ↦ by
-        rw [show undirectedRigidityRow p i.1 u = R₀ u i from rfl, hu,
+        rw [show undirectedRigidityRow p i.val u = R₀ u i from rfl, hu,
           Pi.single_eq_of_ne hie, mul_zero]) (fun he ↦ (he (Finset.mem_univ e)).elim)]
-      rw [show undirectedRigidityRow p e.1 u = R₀ u e from rfl, hu, Pi.single_eq_same, mul_one]
+      rw [show undirectedRigidityRow p e.val u = R₀ u e from rfl, hu, Pi.single_eq_same, mul_one]
     exact h1.symm.trans h0
   · let f₀ : G.edgeSet → (LinearMap.range R₀ →ₗ[ℝ] ℝ) :=
       fun e ↦ (LinearMap.proj e).domRestrict (LinearMap.range R₀)
@@ -601,7 +603,7 @@ theorem IsInfinitesimallyRigid.card_edgeSet_eq_iff {ι : Type*} [Fintype ι] {d 
     {G : SimpleGraph ι} {p : ι → EuclideanSpace ℝ (Fin d)}
     (hp : affineSpan ℝ (Set.range p) = ⊤) (hrig : IsInfinitesimallyRigid G p) :
     Nat.card G.edgeSet = Fintype.card ι * d - d * (d + 1) / 2 ↔
-      LinearIndependent ℝ (fun e : G.edgeSet ↦ undirectedRigidityRow p e.1) := by
+      LinearIndependent ℝ (fun e : G.edgeSet ↦ undirectedRigidityRow p e.val) := by
   rw [eq_comm, ← (isInfinitesimallyRigid_iff_finrank_range_eq G hp).mp hrig,
     finrank_range_asimowRothRigidityMap_eq_card_edgeSet_iff]
 
@@ -642,7 +644,7 @@ theorem not_collinear_iff_linearIndependent_sub {V : Type*} [AddCommGroup V] [Mo
     { toFun := ![⟨1, by decide⟩, ⟨2, by decide⟩], invFun := fun | ⟨1, _⟩ => 0 | ⟨2, _⟩ => 1,
       left_inv := fun i ↦ by fin_cases i <;> rfl,
       right_inv := fun ⟨x, _⟩ ↦ by fin_cases x <;> first | contradiction | rfl }
-  rw [← linearIndependent_equiv e, show ((fun i : {x : Fin 3 // x ≠ 0} ↦ ![c, a, b] i.1 -ᵥ
+  rw [← linearIndependent_equiv e, show ((fun i : {x : Fin 3 // x ≠ 0} ↦ ![c, a, b] i.val -ᵥ
     ![c, a, b] 0) ∘ e) = ![a - c, b - c] by ext i; fin_cases i <;> rfl,
     LinearIndependent.pair_iff, LinearIndependent.pair_iff]
   exact ⟨fun h s t hst ↦ h (-s) (-t) (by convert hst using 1; module) |>.imp neg_eq_zero.mp
@@ -716,17 +718,17 @@ noncomputable def kerHennebergZeroExtLinearEquiv
     (hli : LinearIndependent ℝ ![xStar - p a, xStar - p b]) :
     LinearMap.ker (asimowRothRigidityMap (G.hennebergZeroExt a b) (extendConfig p xStar)) ≃ₗ[ℝ]
       LinearMap.ker (asimowRothRigidityMap G p) where
-  toFun uStar := ⟨fun i ↦ uStar.1 (some i), by
+  toFun uStar := ⟨fun i ↦ uStar.val (some i), by
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
     exact fun i j hij ↦ (mem_infinitesimalFlexSubmodule_iff (G := G.hennebergZeroExt a b)
-      (p := extendConfig p xStar)).mp uStar.2 (some i) (some j) hij⟩
+      (p := extendConfig p xStar)).mp uStar.property (some i) (some j) hij⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun u := ⟨extendConfig u.1
-    (solvePlanarPair hli ⟪xStar - p a, u.1 a⟫_ℝ ⟪xStar - p b, u.1 b⟫_ℝ), by
+  invFun u := ⟨extendConfig u.val
+    (solvePlanarPair hli ⟪xStar - p a, u.val a⟫_ℝ ⟪xStar - p b, u.val b⟫_ℝ), by
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
-    have hu := (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp u.2
-    obtain ⟨hs1, hs2⟩ := solvePlanarPair_spec hli ⟪xStar - p a, u.1 a⟫_ℝ ⟪xStar - p b, u.1 b⟫_ℝ
+    have hu := (mem_infinitesimalFlexSubmodule_iff (G := G) (p := p)).mp u.property
+    obtain ⟨hs1, hs2⟩ := solvePlanarPair_spec hli ⟪xStar - p a, u.val a⟫_ℝ ⟪xStar - p b, u.val b⟫_ℝ
     intro x y hxy; rcases x with _ | x₀ <;> rcases y with _ | y₀
     · exact hxy.elim
     · rcases hxy with rfl | rfl <;>
@@ -738,9 +740,11 @@ noncomputable def kerHennebergZeroExtLinearEquiv
   left_inv uStar := by
     apply Subtype.ext
     have hu := (mem_infinitesimalFlexSubmodule_iff (G := G.hennebergZeroExt a b)
-      (p := extendConfig p xStar)).mp uStar.2
-    have ha : ⟪xStar - p a, uStar.1 none - uStar.1 (some a)⟫_ℝ = 0 := hu none (some a) (Or.inl rfl)
-    have hb : ⟪xStar - p b, uStar.1 none - uStar.1 (some b)⟫_ℝ = 0 := hu none (some b) (Or.inr rfl)
+      (p := extendConfig p xStar)).mp uStar.property
+    have ha : ⟪xStar - p a, uStar.val none - uStar.val (some a)⟫_ℝ = 0 :=
+        hu none (some a) (Or.inl rfl)
+    have hb : ⟪xStar - p b, uStar.val none - uStar.val (some b)⟫_ℝ = 0 :=
+        hu none (some b) (Or.inr rfl)
     rw [inner_sub_right, sub_eq_zero] at ha hb
     exact funext fun | none => (eq_solvePlanarPair hli ha hb).symm | some _ => rfl
   right_inv _ := Subtype.ext rfl
@@ -749,20 +753,20 @@ noncomputable def kerHennebergZeroExtLinearEquiv
 theorem kerHennebergZeroExtLinearEquiv_def (hli : LinearIndependent ℝ ![xStar - p a, xStar - p b])
     (uStar : LinearMap.ker (asimowRothRigidityMap (G.hennebergZeroExt a b)
       (extendConfig p xStar))) :
-    (kerHennebergZeroExtLinearEquiv G p hli uStar : ι → _) = fun i ↦ uStar.1 (some i) := rfl
+    (kerHennebergZeroExtLinearEquiv G p hli uStar : ι → _) = fun i ↦ uStar.val (some i) := rfl
 
 /-- Vertex evaluation of the forward map of `EuclideanGeometry.kerHennebergZeroExtLinearEquiv`. -/
 @[simp, grind =] theorem kerHennebergZeroExtLinearEquiv_apply
     (hli : LinearIndependent ℝ ![xStar - p a, xStar - p b])
     (uStar : LinearMap.ker (asimowRothRigidityMap (G.hennebergZeroExt a b)
       (extendConfig p xStar))) (i : ι) :
-    (kerHennebergZeroExtLinearEquiv G p hli uStar : ι → _) i = uStar.1 (some i) := rfl
+    (kerHennebergZeroExtLinearEquiv G p hli uStar : ι → _) i = uStar.val (some i) := rfl
 
 /-- Evaluation of `(kerHennebergZeroExtLinearEquiv G p hli).symm` on an original vertex `some i`. -/
 @[simp, grind =] theorem kerHennebergZeroExtLinearEquiv_symm_apply_some
     (hli : LinearIndependent ℝ ![xStar - p a, xStar - p b])
     (u : LinearMap.ker (asimowRothRigidityMap G p)) (i : ι) :
-    ((kerHennebergZeroExtLinearEquiv G p hli).symm u : Option ι → _) (some i) = u.1 i := rfl
+    ((kerHennebergZeroExtLinearEquiv G p hli).symm u : Option ι → _) (some i) = u.val i := rfl
 
 /-- Evaluation of `(kerHennebergZeroExtLinearEquiv G p hli).symm` on the newly added vertex
 `none`. -/
@@ -770,7 +774,7 @@ theorem kerHennebergZeroExtLinearEquiv_def (hli : LinearIndependent ℝ ![xStar 
     (hli : LinearIndependent ℝ ![xStar - p a, xStar - p b])
     (u : LinearMap.ker (asimowRothRigidityMap G p)) :
     ((kerHennebergZeroExtLinearEquiv G p hli).symm u : Option ι → _) none =
-      solvePlanarPair hli ⟪xStar - p a, u.1 a⟫_ℝ ⟪xStar - p b, u.1 b⟫_ℝ := rfl
+      solvePlanarPair hli ⟪xStar - p a, u.val a⟫_ℝ ⟪xStar - p b, u.val b⟫_ℝ := rfl
 
 end ZeroExtRigidity
 /-- Rank formula for a non-collinear planar Henneberg `0`-extension:
@@ -802,13 +806,13 @@ theorem isInfinitesimallyRigid_hennebergZeroExt_iff
   rw [isInfinitesimallyRigid_iff, isInfinitesimallyRigid_iff]; constructor <;> intro hrig
   · refine le_antisymm (fun u hu ↦ ?_) (trivialFlexSubmodule_le_ker_asimowRothRigidityMap G p)
     let uStar := (kerHennebergZeroExtLinearEquiv G p hli).symm ⟨u, hu⟩
-    have htriv : uStar.1 ∈ trivialFlexSubmodule (extendConfig p xStar) := hrig ▸ uStar.2
+    have htriv : uStar.val ∈ trivialFlexSubmodule (extendConfig p xStar) := hrig ▸ uStar.property
     obtain ⟨v, hv, hv_eq⟩ := mem_trivialFlexSubmodule_iff.mp htriv
     exact mem_trivialFlexSubmodule_iff.mpr ⟨v, hv, funext fun i ↦ congr_fun hv_eq (some i)⟩
   · refine le_antisymm (fun uStar huStar ↦ ?_)
       (trivialFlexSubmodule_le_ker_asimowRothRigidityMap _ _)
     let u := kerHennebergZeroExtLinearEquiv G p hli ⟨uStar, huStar⟩
-    have htriv : u.1 ∈ trivialFlexSubmodule p := hrig ▸ u.2
+    have htriv : u.val ∈ trivialFlexSubmodule p := hrig ▸ u.property
     obtain ⟨v, hv, hv_eq⟩ := mem_trivialFlexSubmodule_iff.mp htriv
     have hvStar_mem : v ∘ extendConfig p xStar ∈
         LinearMap.ker (asimowRothRigidityMap (G.hennebergZeroExt a b) (extendConfig p xStar)) :=
@@ -899,8 +903,9 @@ theorem eventually_affineSpan_eq_top {κ : Type*} [Finite κ] {d : ℕ}
   obtain ⟨s, hs_sub, hs_span, hs_ind⟩ :=
     exists_affineIndependent ℝ (EuclideanSpace ℝ (Fin d)) (Set.range q₀)
   let _ : Fintype s := ((Set.finite_range q₀).subset hs_sub).fintype
-  let idx : s → κ := fun x ↦ (hs_sub x.2).choose
-  have hfun : (fun x : s ↦ q₀ (idx x)) = Subtype.val := funext fun x ↦ (hs_sub x.2).choose_spec
+  let idx : s → κ := fun x ↦ (hs_sub x.property).choose
+  have hfun : (fun x : s ↦ q₀ (idx x)) = Subtype.val :=
+      funext fun x ↦ (hs_sub x.property).choose_spec
   have hind₀ : AffineIndependent ℝ (fun x : s ↦ q₀ (idx x)) := hfun.symm ▸ hs_ind
   have hcard : Fintype.card s = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) + 1 :=
     hind₀.affineSpan_eq_top_iff_card_eq_finrank_add_one.mp
@@ -928,10 +933,12 @@ theorem eventually_affineSpan_eq_top_and_isInfinitesimallyRigid {κ : Type*} [Fi
   let M (q : κ → EuclideanSpace ℝ (Fin d)) :=
     LinearMap.toMatrix bDom bCod (asimowRothRigidityMap H q)
   have hcont_entry : ∀ e kj, Continuous (fun q ↦ M q e kj) := fun e kj ↦ by
-    have hval : ∀ q, M q e kj = ⟪q e.1.1 - q e.1.2, bDom kj e.1.1 - bDom kj e.1.2⟫_ℝ := fun q ↦ by
+    have hval : ∀ q, M q e kj = ⟪q e.val.1 - q e.val.2, bDom kj e.val.1 - bDom kj e.val.2⟫_ℝ :=
+        fun q ↦ by
       dsimp only [M]; rw [LinearMap.toMatrix_apply, Pi.basisFun_repr, asimowRothRigidityMap_apply]
     simp_rw [hval]
-    exact Continuous.inner ((continuous_apply e.1.1).sub (continuous_apply e.1.2)) continuous_const
+    exact Continuous.inner ((continuous_apply e.val.1).sub
+        (continuous_apply e.val.2)) continuous_const
   have hrank₀ : Fintype.card κ * d - d * (d + 1) / 2 ≤ (M q₀).rank := by
     rw [LinearMap.rank_toMatrix, (isInfinitesimallyRigid_iff_finrank_range_eq H hq₀).mp hrig]
   obtain ⟨rEmb, cEmb, hdet⟩ := Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp hrank₀

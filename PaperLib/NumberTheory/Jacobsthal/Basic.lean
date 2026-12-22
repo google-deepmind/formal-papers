@@ -33,6 +33,12 @@ Chinese Remainder Theorem monotonicity, radical invariance, and small-primorial 
   `Nat.jacobsthal_two_hundred_ten`, `Nat.jacobsthal_two_thousand_three_hundred_ten`,
   `Nat.jacobsthal_thirty_thousand_thirty`: exact evaluations $j(2) = 2$, $j(6) = 4$, $j(30) = 6$,
   $j(210) = 10$, $j(2310) = 14$, and $j(30030) = 22$.
+
+## References
+
+* Grace Natalie Jaffe, *Denominators in the Farey Sequence, the Stern Sequence, and the
+  Frobenius Problem with Relatively Prime Multipliers*, arXiv:2610.17267 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +146,7 @@ theorem primorialProd_le_prod_primeFactors {n k : ℕ} (hk : k ≤ ω n) :
   rw [ArithmeticFunction.cardDistinctFactors_eq_card_primeFactors] at hk
   let s := n.primeFactors
   let f := s.orderEmbOfFin rfl
-  have hnth : ∀ j : Fin s.card, Nat.nth Nat.Prime j.1 ≤ f j := by
+  have hnth : ∀ j : Fin s.card, Nat.nth Nat.Prime j.val ≤ f j := by
     rintro ⟨j, hj⟩
     induction j with
     | zero =>
@@ -153,9 +159,9 @@ theorem primorialProd_le_prod_primeFactors {n k : ℕ} (hk : k ≤ ω n) :
       have hp : (f ⟨j + 1, hj⟩).Prime :=
         Nat.prime_of_mem_primeFactors (s.orderEmbOfFin_mem rfl ⟨j + 1, hj⟩)
       exact (Nat.nth_add_one_le_iff Nat.infinite_setOfPred_prime hp).mpr hlt
-  have hprod_eq : primorialProd k = ∏ j : Fin k, Nat.nth Nat.Prime j.1 := by
+  have hprod_eq : primorialProd k = ∏ j : Fin k, Nat.nth Nat.Prime j.val := by
     rw [primorialProd_def, ← Fin.prod_univ_eq_prod_range]
-  have hle_emb : ∏ j : Fin k, Nat.nth Nat.Prime j.1 ≤ ∏ j : Fin k, f (Fin.castLE hk j) := by
+  have hle_emb : ∏ j : Fin k, Nat.nth Nat.Prime j.val ≤ ∏ j : Fin k, f (Fin.castLE hk j) := by
     gcongr with j
     exact hnth (Fin.castLE hk j)
   have hsub :

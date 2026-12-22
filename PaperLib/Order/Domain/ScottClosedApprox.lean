@@ -409,10 +409,10 @@ theorem scottClosedBelow_iff_forall_finite_bddAbove {A E : LowerSet Q} :
       subst hUeq
       have hch : ∀ q ∈ F, ∃ D ∈ 𝒟, q ∈ D := fun q hq ↦ LowerSet.mem_sSup_iff.mp (hFU hq)
       choose d hd𝒟 hqd using hch
-      have himg_sub : Set.range (fun q : F ↦ d q.1 q.2) ⊆ 𝒟 := by
+      have himg_sub : Set.range (fun q : F ↦ d q.val q.property) ⊆ 𝒟 := by
         rintro _ ⟨⟨q, hqF⟩, rfl⟩
         exact hd𝒟 q hqF
-      have himg_fin : (Set.range (fun q : F ↦ d q.1 q.2)).Finite :=
+      have himg_fin : (Set.range (fun q : F ↦ d q.val q.property)).Finite :=
         have := hFfin.to_subtype
         Set.finite_range _
       obtain ⟨D, hD𝒟, hD_ub⟩ :=

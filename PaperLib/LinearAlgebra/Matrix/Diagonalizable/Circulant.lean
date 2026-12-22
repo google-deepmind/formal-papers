@@ -65,6 +65,11 @@ identities, reality of eigenvalues for real symmetric circulants at roots of uni
    - `PaperLib.Matrix.circulantEigenvalue_im_eq_zero_of_isSymm` and
      `PaperLib.Matrix.circulantEigenvalue_im_eq_zero_of_isPrimitiveRoot`: vanishing imaginary part
      of complex eigenvalues for real symmetric circulant matrices.
+
+## References
+
+* Jacqueline Doan, Jan Minac, Lyle Muller, Tung T. Nguyen, Federico W. Pasini, *Joins of
+  circulant matrices*, arXiv:2111.10059 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

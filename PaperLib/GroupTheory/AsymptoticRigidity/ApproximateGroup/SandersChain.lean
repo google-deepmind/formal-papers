@@ -41,13 +41,13 @@ theorem ncard_iInter_mul_inv_ge {G : Type*} [Group G] {r : ℕ} (hr : 1 ≤ r)
   let i0 : Fin r := ⟨0, by omega⟩
   let dom : Finset (∀ j : Fin r, FB j) := Finset.univ
   let cod : Finset (Fin (r - 1) → FE2) := Finset.univ
-  let shift : Fin (r - 1) → Fin r := fun k ↦ ⟨k.1 + 1, by omega⟩
+  let shift : Fin (r - 1) → Fin r := fun k ↦ ⟨k.val + 1, by omega⟩
   let Φ : (∀ j : Fin r, FB j) → (Fin (r - 1) → FE2) := fun b k ↦
-    ⟨(b i0).1⁻¹ * (b (shift k)).1, by
-      have h1 : (b i0).1⁻¹ ∈ FE⁻¹ := Finset.mem_inv.mpr ⟨(b i0).1, by
-        rw [← Finset.mem_coe, hFE]; exact hBE i0 (hFB i0 ▸ (b i0).2), rfl⟩
-      have h2 : (b (shift k)).1 ∈ FE := by
-        rw [← Finset.mem_coe, hFE]; exact hBE (shift k) (hFB (shift k) ▸ (b (shift k)).2)
+    ⟨(b i0).val⁻¹ * (b (shift k)).val, by
+      have h1 : (b i0).val⁻¹ ∈ FE⁻¹ := Finset.mem_inv.mpr ⟨(b i0).val, by
+        rw [← Finset.mem_coe, hFE]; exact hBE i0 (hFB i0 ▸ (b i0).property), rfl⟩
+      have h2 : (b (shift k)).val ∈ FE := by
+        rw [← Finset.mem_coe, hFE]; exact hBE (shift k) (hFB (shift k) ▸ (b (shift k)).property)
       exact Finset.mul_mem_mul h1 h2⟩
   have hApos : (0 : ℝ) < (A.ncard : ℝ) := by exact_mod_cast hAne.ncard_pos hAfin
   have hFB_ge : ∀ j, c * (A.ncard : ℝ) ≤ ((FB j).card : ℝ) := fun j ↦ by
@@ -100,21 +100,21 @@ theorem ncard_iInter_mul_inv_ge {G : Type*} [Group G] {r : ℕ} (hr : 1 ≤ r)
       lt_of_lt_of_le (mul_pos (div_pos (pow_pos hc r) (pow_pos hM (r - 1))) hApos) hFy_density
     exact Finset.card_pos.mp (by exact_mod_cast hpos)
   rcases hFy_ne with ⟨b0, hb0⟩
-  let proj : (∀ j : Fin r, FB j) → G := fun b ↦ (b i0).1 * (b0 i0).1⁻¹
+  let proj : (∀ j : Fin r, FB j) → G := fun b ↦ (b i0).val * (b0 i0).val⁻¹
   have hproj_inj : Set.InjOn proj (Fy : Set _) := by
     intro b₁ hb₁ b₂ hb₂ hEq
-    have h0 : (b₁ i0).1 = (b₂ i0).1 := mul_right_cancel hEq
+    have h0 : (b₁ i0).val = (b₂ i0).val := mul_right_cancel hEq
     have hΦ1 := (Finset.mem_filter.mp hb₁).2
     have hΦ2 := (Finset.mem_filter.mp hb₂).2
     funext j
     apply Subtype.ext
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · have hj0 : j = i0 := Fin.ext hj
       rw [hj0, h0]
-    · let k : Fin (r - 1) := ⟨j.1 - 1, by omega⟩
+    · let k : Fin (r - 1) := ⟨j.val - 1, by omega⟩
       have hjk : shift k = j := Fin.ext (by simp [shift, k]; omega)
-      have hk : (b₁ i0).1⁻¹ * (b₁ (shift k)).1 = (b₂ i0).1⁻¹ * (b₂ (shift k)).1 :=
-        congrArg (fun f ↦ (f k).1) (hΦ1.trans hΦ2.symm)
+      have hk : (b₁ i0).val⁻¹ * (b₁ (shift k)).val = (b₂ i0).val⁻¹ * (b₂ (shift k)).val :=
+        congrArg (fun f ↦ (f k).val) (hΦ1.trans hΦ2.symm)
       rw [hjk, h0] at hk
       exact mul_left_cancel hk
   have hproj_sub : (Fy.image proj : Set G) ⊆ ⋂ j : Fin r, B j * (B j)⁻¹ := by
@@ -124,21 +124,21 @@ theorem ncard_iInter_mul_inv_ge {G : Type*} [Group G] {r : ℕ} (hr : 1 ≤ r)
     intro j
     have hΦb := (Finset.mem_filter.mp hb).2
     have hΦ0 := (Finset.mem_filter.mp hb0).2
-    have hEq : (b i0).1 * (b0 i0).1⁻¹ = (b j).1 * (b0 j).1⁻¹ := by
-      by_cases hj : j.1 = 0
+    have hEq : (b i0).val * (b0 i0).val⁻¹ = (b j).val * (b0 j).val⁻¹ := by
+      by_cases hj : j.val = 0
       · have hj0 : j = i0 := Fin.ext hj; rw [hj0]
-      · let k : Fin (r - 1) := ⟨j.1 - 1, by omega⟩
+      · let k : Fin (r - 1) := ⟨j.val - 1, by omega⟩
         have hjk : shift k = j := Fin.ext (by simp [shift, k]; omega)
-        have hk : (b i0).1⁻¹ * (b (shift k)).1 = (b0 i0).1⁻¹ * (b0 (shift k)).1 :=
-          congrArg (fun f ↦ (f k).1) (hΦb.trans hΦ0.symm)
+        have hk : (b i0).val⁻¹ * (b (shift k)).val = (b0 i0).val⁻¹ * (b0 (shift k)).val :=
+          congrArg (fun f ↦ (f k).val) (hΦb.trans hΦ0.symm)
         rw [hjk] at hk
-        calc (b i0).1 * (b0 i0).1⁻¹
-            = (b i0).1 * ((b i0).1⁻¹ * (b j).1 * (b0 j).1⁻¹) := by
+        calc (b i0).val * (b0 i0).val⁻¹
+            = (b i0).val * ((b i0).val⁻¹ * (b j).val * (b0 j).val⁻¹) := by
               congr 1; rw [hk]; group
-          _ = (b j).1 * (b0 j).1⁻¹ := by group
-    change (b i0).1 * (b0 i0).1⁻¹ ∈ B j * (B j)⁻¹
+          _ = (b j).val * (b0 j).val⁻¹ := by group
+    change (b i0).val * (b0 i0).val⁻¹ ∈ B j * (B j)⁻¹
     rw [hEq]
-    exact Set.mul_mem_mul (hFB j ▸ (b j).2) (Set.inv_mem_inv.mpr (hFB j ▸ (b0 j).2))
+    exact Set.mul_mem_mul (hFB j ▸ (b j).property) (Set.inv_mem_inv.mpr (hFB j ▸ (b0 j).property))
   have hinter_fin : (⋂ j : Fin r, B j * (B j)⁻¹).Finite :=
     ((hEfin.subset (hBE i0)).mul (hEfin.subset (hBE i0)).inv).subset (Set.iInter_subset _ i0)
   have hcard_le : Fy.card ≤ (⋂ j : Fin r, B j * (B j)⁻¹).ncard := by
@@ -224,8 +224,8 @@ private theorem exists_sandersChain_step (K L c : ℝ) (hK : 1 ≤ K) (hL : 1 �
     have hfl : r ≤ Nat.floor (K ^ 4 / cW + 1) := (Nat.le_floor_iff hnn).mpr hrcard
     omega
   let eY : Fin r ≃ FY := (Fintype.equivFinOfCardEq (Fintype.card_coe FY)).symm
-  let yfn : Fin r → G := fun j ↦ (eY j).1
-  have hyfn_mem : ∀ j, yfn j ∈ Y := fun j ↦ hFY ▸ (eY j).2
+  let yfn : Fin r → G := fun j ↦ (eY j).val
+  have hyfn_mem : ∀ j, yfn j ∈ Y := fun j ↦ hFY ▸ (eY j).property
   have hyfn_surj : ∀ y ∈ Y, ∃ j : Fin r, yfn j = y := fun y hy ↦ by
     let y' : FY := ⟨y, by rwa [← Finset.mem_coe, hFY]⟩
     exact ⟨eY.symm y', by simp [yfn, y']⟩
@@ -404,22 +404,22 @@ theorem exists_sandersChain {K : ℝ} (hK : 1 ≤ K) :
   -- Define sequences (L_i, c_i) by recursion using Classical.choose on exists_sandersChain_step
   let stepRec : ℕ → { p : ℝ × ℝ // 1 ≤ p.1 ∧ 0 < p.2 } :=
     Nat.rec ⟨(K, 1), hK, zero_lt_one⟩ fun _ prev ↦
-      let h := exists_sandersChain_step K prev.1.1 prev.1.2 hK prev.2.1 prev.2.2
+      let h := exists_sandersChain_step K prev.val.1 prev.val.2 hK prev.property.1 prev.property.2
       ⟨(Classical.choose h, Classical.choose (Classical.choose_spec h)),
         (Classical.choose_spec (Classical.choose_spec h)).1,
         (Classical.choose_spec (Classical.choose_spec h)).2.1⟩
-  let M : ℕ → ℝ := fun i ↦ max 1 (K ^ 4 / (stepRec i).1.2)
+  let M : ℕ → ℝ := fun i ↦ max 1 (K ^ 4 / (stepRec i).val.2)
   refine ⟨M, fun i ↦ le_max_left 1 _, fun {G} _ {A} hAfin hA ↦ ?_⟩
   -- Build T : ℕ → { T : Set G // ... } recursively
   let PropT : ℕ → Set G → Prop := fun i T ↦
-    T.Finite ∧ IsApproximateSubgroup (stepRec i).1.1 T ∧ T ^ 4 ⊆ A ^ 4 ∧
-      (stepRec i).1.2 * (A.ncard : ℝ) ≤ (T.ncard : ℝ)
+    T.Finite ∧ IsApproximateSubgroup (stepRec i).val.1 T ∧ T ^ 4 ⊆ A ^ 4 ∧
+      (stepRec i).val.2 * (A.ncard : ℝ) ≤ (T.ncard : ℝ)
   have hT0 : PropT 0 A := ⟨hAfin, hA, Subset.rfl, by simp [stepRec]⟩
   have hStep : ∀ i T, PropT i T →
       ∃ T', PropT (i + 1) T' ∧ (T' ^ 4) ^ 4 ⊆ T ^ 4 ∧
         (∀ a ∈ A, ∀ x ∈ T' ^ 4, a * x * a⁻¹ ∈ T ^ 4) := fun i T hT ↦ by
     let prev := stepRec i
-    let h := exists_sandersChain_step K prev.1.1 prev.1.2 hK prev.2.1 prev.2.2
+    let h := exists_sandersChain_step K prev.val.1 prev.val.2 hK prev.property.1 prev.property.2
     have hmain := (Classical.choose_spec (Classical.choose_spec h)).2.2 hAfin hA hT.1 hT.2.1
       hT.2.2.1 hT.2.2.2
     rcases hmain with ⟨T', h1, h2, h3, h4, h5, h6⟩
@@ -427,28 +427,28 @@ theorem exists_sandersChain {K : ℝ} (hK : 1 ≤ K) :
   -- Use Nat.rec directly on dependent subtype { T : Set G // PropT i T }
   let Tdep : (i : ℕ) → { T : Set G // PropT i T } :=
     Nat.rec ⟨A, hT0⟩ fun i prev ↦
-      ⟨Classical.choose (hStep i prev.1 prev.2),
-        (Classical.choose_spec (hStep i prev.1 prev.2)).1⟩
-  let S : ℕ → Set G := fun i ↦ (Tdep i).1 ^ 4
+      ⟨Classical.choose (hStep i prev.val prev.property),
+        (Classical.choose_spec (hStep i prev.val prev.property)).1⟩
+  let S : ℕ → Set G := fun i ↦ (Tdep i).val ^ 4
   have hS0 : S 0 = A ^ 4 := rfl
   have hSprops : ∀ i, (S i).Finite ∧ (1 : G) ∈ S i ∧ (S i)⁻¹ = S i ∧ S i ⊆ A ^ 4 := fun i ↦ by
-    have hTi := (Tdep i).2
+    have hTi := (Tdep i).property
     have hSfin : (S i).Finite := by
-      rw [show S i = cayleyBall (Tdep i).1 4 from (cayleyBall_def _ 4).symm]
+      rw [show S i = cayleyBall (Tdep i).val 4 from (cayleyBall_def _ 4).symm]
       exact finite_cayleyBall hTi.1 4
     refine ⟨hSfin, Set.one_mem_pow hTi.2.1.one_mem, ?_, hTi.2.2.1⟩
     simp [S, ← inv_pow, hTi.2.1.inv_eq_self]
   have hSstep : ∀ i, S (i + 1) ^ 4 ⊆ S i := fun i ↦
-    (Classical.choose_spec (hStep i (Tdep i).1 (Tdep i).2)).2.1
+    (Classical.choose_spec (hStep i (Tdep i).val (Tdep i).property)).2.1
   have hSconj : ∀ i, ∀ a ∈ A, ∀ x ∈ S (i + 1), a * x * a⁻¹ ∈ S i := fun i ↦
-    (Classical.choose_spec (hStep i (Tdep i).1 (Tdep i).2)).2.2
+    (Classical.choose_spec (hStep i (Tdep i).val (Tdep i).property)).2.2
   have hScov : ∀ i, ∃ X : Set G, X.Finite ∧ X ⊆ A ∧ (X.ncard : ℝ) ≤ M i ∧ A ⊆ X * S i := by
     intro i
-    have hTi := (Tdep i).2
-    have hTiA4 : (Tdep i).1 ⊆ A ^ 4 :=
+    have hTi := (Tdep i).property
+    have hTiA4 : (Tdep i).val ⊆ A ^ 4 :=
       (Set.subset_pow hTi.2.1.one_mem (by decide : 4 ≠ 0)).trans hTi.2.2.1
     obtain ⟨X, hXfin, hXA, hXcard, hcov⟩ := exists_ruzsa_cover_left hAfin hA hTi.1 hTi.2.1.one_mem
-      hTi.2.1.inv_eq_self hTiA4 (stepRec i).2.2 hTi.2.2.2
+      hTi.2.1.inv_eq_self hTiA4 (stepRec i).property.2 hTi.2.2.2
     refine ⟨X, hXfin, hXA, hXcard.trans (le_max_right 1 _), ?_⟩
     exact hcov.trans (Set.mul_subset_mul_left
       (Set.pow_subset_pow_right hTi.2.1.one_mem (by decide : 2 ≤ 4)))

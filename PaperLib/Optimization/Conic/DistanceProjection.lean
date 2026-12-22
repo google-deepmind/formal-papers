@@ -58,6 +58,11 @@ Chapters 6 and 11), building on `Optimization.metricProj`, `Optimization.normalC
 - **Concrete `ℝ²` nonnegative-orthant witnesses**:
   `Optimization.nonnegOrthant_half_infDist_sq_witness`,
   `Optimization.nonnegOrthant_polar_proximal_witness`.
+
+## References
+
+* Alberto De Marchi, *Affordable mixed-integer Lagrangian methods: optimality conditions and
+  convergence analysis*, arXiv:2406.12436 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ theorem dist_metricProj_eq_infDist {C : Set H} (hne : C.Nonempty) (hclosed : IsC
   rw [dist_eq_norm, metricProj_eq_hilbertProjection hne hclosed hconv,
     GameTheory.norm_sub_hilbertProjection_eq_iInf C hne hclosed.isComplete hconv x,
     Metric.infDist_eq_iInf]
-  exact iInf_congr fun y ↦ (dist_eq_norm x y.1).symm
+  exact iInf_congr fun y ↦ (dist_eq_norm x y.val).symm
 
 /-- Norm form of the point-to-set distance attainment `‖x - metricProj C x‖ = Metric.infDist x C`
 for a nonempty closed convex set `C ⊆ H`. -/

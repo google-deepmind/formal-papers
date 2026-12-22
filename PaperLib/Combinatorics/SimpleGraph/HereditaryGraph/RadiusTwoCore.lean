@@ -8,7 +8,6 @@ public import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 
 import PaperLib.Combinatorics.SimpleGraph.Degeneracy
-import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Ramsey.Basic
 
 /-!
 # Combinatorial Tools for Radius-Two Tree $\chi$-Boundedness
@@ -105,37 +104,37 @@ theorem radiusTwoTree_isIndContained_of_finset_leaves {V : Type*} {G : SimpleGra
   let φ : Option (Fin d × Option (Fin k)) → V
     | none => r
     | some (i, none) => c i
-    | some (i, some j) => (emb i j).1
+    | some (i, some j) => (emb i j).val
   have hφ_inj : Function.Injective φ := by
     rintro (_ | ⟨i₁, _ | j₁⟩) (_ | ⟨i₂, _ | j₂⟩) h
     · rfl
     · exact ((hc_adj i₂).ne h).elim
-    · exact ((hL_nonadj_r i₂ _ (emb i₂ j₂).2).1 h.symm).elim
+    · exact ((hL_nonadj_r i₂ _ (emb i₂ j₂).property).1 h.symm).elim
     · exact ((hc_adj i₁).ne h.symm).elim
     · exact congrArg (fun i ↦ some (i, none)) (hc_inj h)
     · by_cases hi : i₁ = i₂
       · subst hi
-        exact ((hL_adj i₁ _ (emb i₁ j₂).2).ne h).elim
-      · exact ((hL_nonadj_c i₂ i₁ (Ne.symm hi) _ (emb i₂ j₂).2).1 h.symm).elim
-    · exact ((hL_nonadj_r i₁ _ (emb i₁ j₁).2).1 h).elim
+        exact ((hL_adj i₁ _ (emb i₁ j₂).property).ne h).elim
+      · exact ((hL_nonadj_c i₂ i₁ (Ne.symm hi) _ (emb i₂ j₂).property).1 h.symm).elim
+    · exact ((hL_nonadj_r i₁ _ (emb i₁ j₁).property).1 h).elim
     · by_cases hi : i₁ = i₂
       · subst hi
-        exact ((hL_adj i₁ _ (emb i₁ j₁).2).ne h.symm).elim
-      · exact ((hL_nonadj_c i₁ i₂ hi _ (emb i₁ j₁).2).1 h).elim
+        exact ((hL_adj i₁ _ (emb i₁ j₁).property).ne h.symm).elim
+      · exact ((hL_nonadj_c i₁ i₂ hi _ (emb i₁ j₁).property).1 h).elim
     · by_cases hi : i₁ = i₂
       · subst hi
         have hj : j₁ = j₂ := (emb i₁).injective (Subtype.ext h)
         simp [hj]
       · dsimp [φ] at h
-        exact (Finset.disjoint_left.mp (hL_sep i₁ i₂ hi).1 (emb i₁ j₁).2
-          (h ▸ (emb i₂ j₂).2)).elim
+        exact (Finset.disjoint_left.mp (hL_sep i₁ i₂ hi).1 (emb i₁ j₁).property
+          (h ▸ (emb i₂ j₂).property)).elim
   refine ⟨⟨⟨φ, hφ_inj⟩, fun {u v} ↦ ?_⟩⟩
   rcases u with _ | ⟨i₁, _ | j₁⟩ <;> rcases v with _ | ⟨i₂, _ | j₂⟩
   · simp [φ]
   · simp only [φ, radiusTwoTree_adj_none_some_none, iff_true]
     exact hc_adj i₂
   · simp only [φ, not_radiusTwoTree_adj_none_some_some, iff_false]
-    exact (hL_nonadj_r i₂ _ (emb i₂ j₂).2).2
+    exact (hL_nonadj_r i₂ _ (emb i₂ j₂).property).2
   · simp only [φ, radiusTwoTree_adj_some_none_none, iff_true]
     exact (hc_adj i₁).symm
   · simp only [φ, radiusTwoTree_adj_some_iff, starForest_adj, SimpleGraph.irrefl, and_false,
@@ -146,30 +145,74 @@ theorem radiusTwoTree_isIndContained_of_finset_leaves {V : Type*} {G : SimpleGra
     constructor
     · intro hadj
       by_contra hne
-      exact (hL_nonadj_c i₂ i₁ (Ne.symm hne) _ (emb i₂ j₂).2).2 hadj
+      exact (hL_nonadj_c i₂ i₁ (Ne.symm hne) _ (emb i₂ j₂).property).2 hadj
     · rintro rfl
-      exact hL_adj i₁ _ (emb i₁ j₂).2
+      exact hL_adj i₁ _ (emb i₁ j₂).property
   · simp only [φ, not_radiusTwoTree_adj_some_some_none, iff_false]
-    exact fun hadj ↦ (hL_nonadj_r i₁ _ (emb i₁ j₁).2).2 hadj.symm
+    exact fun hadj ↦ (hL_nonadj_r i₁ _ (emb i₁ j₁).property).2 hadj.symm
   · simp only [φ, radiusTwoTree_adj_some_iff, starForest_adj, optionStarGraph_adj_some_none,
       and_true]
     constructor
     · intro hadj
       by_contra hne
-      exact (hL_nonadj_c i₁ i₂ hne _ (emb i₁ j₁).2).2 hadj.symm
+      exact (hL_nonadj_c i₁ i₂ hne _ (emb i₁ j₁).property).2 hadj.symm
     · rintro rfl
-      exact (hL_adj i₁ _ (emb i₁ j₁).2).symm
+      exact (hL_adj i₁ _ (emb i₁ j₁).property).symm
   · simp only [φ, radiusTwoTree_adj_some_iff, starForest_adj, not_optionStarGraph_adj_some_some,
       and_false, iff_false]
     by_cases hi : i₁ = i₂
     · subst hi
       intro hadj
-      exact hL_indep i₁ (emb i₁ j₁).2 (emb i₁ j₂).2 hadj.ne hadj
-    · exact (hL_sep i₁ i₂ hi).2 _ (emb i₁ j₁).2 _ (emb i₂ j₂).2
+      exact hL_indep i₁ (emb i₁ j₁).property (emb i₁ j₂).property hadj.ne hadj
+    · exact (hL_sep i₁ i₂ hi).2 _ (emb i₁ j₁).property _ (emb i₂ j₂).property
 
 end RadiusTwoTreeEmbedding
 
 section RamseyAndEquipartite
+
+private theorem exists_isNClique_or_isNIndepSet_of_choose_le {V : Type*} (G : SimpleGraph V) :
+    ∀ (a b : ℕ) (s : Finset V), (a + b).choose a ≤ s.card →
+      (∃ t ⊆ s, G.IsNClique (a + 1) t) ∨ ∃ t ⊆ s, G.IsNIndepSet (b + 1) t := by
+  classical
+  intro a
+  induction a with
+  | zero =>
+    intro b s hs
+    obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.1 (by simpa using hs)
+    exact .inl ⟨{v}, by simpa using hv, by simp⟩
+  | succ a iha =>
+    intro b
+    induction b with
+    | zero =>
+      intro s hs
+      obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.1 (by simpa using hs)
+      exact .inr ⟨{v}, by simpa using hv, by simp [isNIndepSet_iff]⟩
+    | succ b ihb =>
+      intro s hs
+      obtain ⟨v, hv⟩ : s.Nonempty :=
+        Finset.card_pos.1 (lt_of_lt_of_le (Nat.choose_pos (by omega)) hs)
+      set N := (s.erase v).filter (G.Adj v) with hN
+      set M := (s.erase v).filter (fun w => ¬ G.Adj v w) with hM
+      have hcard : N.card + M.card + 1 = s.card := by
+        have := Finset.card_pos.2 ⟨v, hv⟩
+        rw [hN, hM, Finset.card_filter_add_card_filter_not, Finset.card_erase_of_mem hv]
+        omega
+      have hpascal : (a + 1 + (b + 1)).choose (a + 1) =
+          (a + (b + 1)).choose a + (a + 1 + b).choose (a + 1) := by
+        rw [show a + 1 + (b + 1) = (a + (b + 1)) + 1 by omega, Nat.choose_succ_succ',
+          show a + (b + 1) = a + 1 + b by omega]
+      have hNs : N ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have hMs : M ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      by_cases hNc : (a + (b + 1)).choose a ≤ N.card
+      · exact (iha (b + 1) N hNc).imp
+          (fun ⟨t, ht, hcl⟩ => ⟨insert v t, Finset.insert_subset hv (ht.trans hNs),
+            hcl.insert fun _ hw => (Finset.mem_filter.1 (ht hw)).2⟩)
+          fun ⟨t, ht, hind⟩ => ⟨t, ht.trans hNs, hind⟩
+      · exact (ihb M (by omega)).imp (fun ⟨t, ht, hcl⟩ => ⟨t, ht.trans hMs, hcl⟩)
+          fun ⟨t, ht, hind⟩ => ⟨insert v t, Finset.insert_subset hv (ht.trans hMs),
+            (G.isNClique_compl).1 <| ((G.isNClique_compl).2 hind).insert fun w hw => by
+              obtain ⟨hw1, hw2⟩ := Finset.mem_filter.1 (ht hw)
+              exact (compl_adj G v w).2 ⟨fun h => (Finset.mem_erase.1 hw1).1 h.symm, hw2⟩⟩
 
 /-- In a `K_r`-free graph `G`, any finset `S` of cardinality at least `(r + k - 2).choose (r - 1)`
 contains an independent subset of cardinality `k`. -/
@@ -179,7 +222,7 @@ theorem exists_isNIndepSet_subset_of_cliqueFree {V : Type*} {G : SimpleGraph V} 
     ∃ B : Finset V, B ⊆ S ∧ G.IsNIndepSet k B := by
   have hS' : ((r - 1) + (k - 1)).choose (r - 1) ≤ S.card := by
     rwa [show (r - 1) + (k - 1) = r + k - 2 by omega]
-  rcases G.exists_isNClique_or_isNIndepSet_of_choose_le (r - 1) (k - 1) S hS' with
+  rcases exists_isNClique_or_isNIndepSet_of_choose_le G (r - 1) (k - 1) S hS' with
     ⟨A, -, hA⟩ | ⟨B, hBS, hB⟩
   · exact False.elim (hcf A (Nat.sub_add_cancel hr ▸ hA))
   · exact ⟨B, hBS, Nat.sub_add_cancel hk ▸ hB⟩
@@ -192,9 +235,9 @@ theorem cliqueFree_mul_of_not_completeEquipartiteGraph {V : Type*} {G : SimpleGr
   intro s hs
   apply hnot
   obtain ⟨e⟩ : Nonempty ((Fin p × Fin t) ≃ s) := Fintype.card_eq.mp (by
-    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_coe, hs.2])
-  refine ⟨⟨⟨fun x ↦ (e x).1, fun {x y} hxy ↦
-    hs.1 (e x).2 (e y).2 (fun h ↦ hxy.ne (e.injective (Subtype.ext h)))⟩,
+    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_coe, hs.card_eq])
+  refine ⟨⟨⟨fun x ↦ (e x).val, fun {x y} hxy ↦
+    hs.isClique (e x).property (e y).property (fun h ↦ hxy.ne (e.injective (Subtype.ext h)))⟩,
     fun x y hxy ↦ e.injective (Subtype.ext hxy)⟩⟩
 
 end RamseyAndEquipartite
@@ -210,7 +253,7 @@ theorem exists_cover_indep_of_rel_outDegree_le {ι : Type*} (I : Finset ι) (R :
       (∀ c, ∀ x ∈ P c, ∀ y ∈ P c, x ≠ y → ¬ R x y) := by
   classical
   let H : SimpleGraph I :=
-    { Adj x y := x ≠ y ∧ (R x.1 y.1 ∨ R y.1 x.1)
+    { Adj x y := x ≠ y ∧ (R x.val y.val ∨ R y.val x.val)
       symm := ⟨fun x y h ↦ ⟨h.1.symm, h.2.symm⟩⟩
       loopless := ⟨fun x h ↦ h.1 rfl⟩ }
   have hsubdeg : H.IsSubgraphDegenerate (2 * d) := by
@@ -221,45 +264,45 @@ theorem exists_cover_indep_of_rel_outDegree_le {ι : Type*} (I : Finset ι) (R :
       obtain ⟨x, hx⟩ := hSne
       exact ⟨x, hSfin.mem_toFinset.mpr hx⟩
     have hsum_le : ∑ x ∈ Sf, (Sf.filter (fun y ↦ H.Adj x y)).card ≤ 2 * d * Sf.card := by
-      have hdir : ∀ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card ≤ d := by
+      have hdir : ∀ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card ≤ d := by
         intro x _
-        have hle : (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card ≤
-            ({y ∈ (I : Set ι) | y ≠ x.1 ∧ R x.1 y} : Set ι).ncard := by
-          have hfin : ({y ∈ (I : Set ι) | y ≠ x.1 ∧ R x.1 y} : Set ι).Finite :=
+        have hle : (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card ≤
+            ({y ∈ (I : Set ι) | y ≠ x.val ∧ R x.val y} : Set ι).ncard := by
+          have hfin : ({y ∈ (I : Set ι) | y ≠ x.val ∧ R x.val y} : Set ι).Finite :=
             I.finite_toSet.subset fun _ hy ↦ hy.1
           rw [Set.ncard_eq_toFinset_card _ hfin]
           refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
           · intro y hy
             have hy' := Finset.mem_filter.mp hy
-            exact hfin.mem_toFinset.mpr ⟨y.2, fun h ↦ hy'.2.1 (Subtype.ext h), hy'.2.2⟩
+            exact hfin.mem_toFinset.mpr ⟨y.property, fun h ↦ hy'.2.1 (Subtype.ext h), hy'.2.2⟩
           · intro y₁ _ y₂ _ h
             exact Subtype.ext h
-        exact hle.trans (hdeg x.1 x.2)
+        exact hle.trans (hdeg x.val x.property)
       have hsplit : ∑ x ∈ Sf, (Sf.filter (fun y ↦ H.Adj x y)).card ≤
-          (∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card) +
-          (∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R y.1 x.1)).card) := by
+          (∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card) +
+          (∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R y.val x.val)).card) := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_le_sum fun x _ ↦ ?_
         calc (Sf.filter (fun y ↦ H.Adj x y)).card
-            ≤ (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1) ∪
-                Sf.filter (fun y ↦ y ≠ x ∧ R y.1 x.1)).card := by
+            ≤ (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val) ∪
+                Sf.filter (fun y ↦ y ≠ x ∧ R y.val x.val)).card := by
               refine Finset.card_le_card fun y hy ↦ ?_
               rcases Finset.mem_filter.mp hy with ⟨hyS, hne, hR | hR⟩
               · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hyS, hne.symm, hR⟩)
               · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hyS, hne.symm, hR⟩)
           _ ≤ _ := Finset.card_union_le _ _
-      have hswap : ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R y.1 x.1)).card =
-          ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card := by
+      have hswap : ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R y.val x.val)).card =
+          ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card := by
         simp_rw [Finset.card_filter]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
-        by_cases h : x ≠ y ∧ R y.1 x.1
-        · have h' : y ≠ x ∧ R y.1 x.1 := ⟨h.1.symm, h.2⟩
+        by_cases h : x ≠ y ∧ R y.val x.val
+        · have h' : y ≠ x ∧ R y.val x.val := ⟨h.1.symm, h.2⟩
           simp [h, h']
-        · have h' : ¬ (y ≠ x ∧ R y.1 x.1) := fun h' ↦ h ⟨h'.1.symm, h'.2⟩
+        · have h' : ¬ (y ≠ x ∧ R y.val x.val) := fun h' ↦ h ⟨h'.1.symm, h'.2⟩
           simp [h, h']
-      have hbound : ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card ≤ d * Sf.card := by
-        calc ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.1 y.1)).card
+      have hbound : ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card ≤ d * Sf.card := by
+        calc ∑ x ∈ Sf, (Sf.filter (fun y ↦ y ≠ x ∧ R x.val y.val)).card
             ≤ ∑ _x ∈ Sf, d := Finset.sum_le_sum hdir
           _ = d * Sf.card := by simp [Nat.mul_comm]
       nlinarith

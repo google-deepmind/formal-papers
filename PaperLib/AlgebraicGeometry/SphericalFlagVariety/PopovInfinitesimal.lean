@@ -7,8 +7,11 @@ module
 public import PaperLib.AlgebraicGeometry.SphericalFlagVariety.PopovKaehler
 public import PaperLib.AlgebraicGeometry.SphericalFlagVariety.PopovParabolicLie
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
-public import TauCeti.Algebra.DualNumber.Convolution
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 
 /-!
 # Infinitesimal Criterion for Generic Multi-Transitivity on Flag Varieties
@@ -271,17 +274,6 @@ theorem hopfPowDerivEquiv_apply (H : _root_.CommHopfAlgCat.{u} K) :
       exact hrec.trans (hsnd.trans (by rw [← LinearMap.comp_apply, ← derivationComp_comp]; rfl))
 
 end HopfPow
-
-/-- Composition of `BialgHom.mapDomain` along composed bialgebra homomorphisms. -/
-theorem mapDomain_comp {K : Type u} [Field K] {H₁ H₂ H₃ : Type u}
-    [CommRing H₁] [HopfAlgebra K H₁] [CommRing H₂] [HopfAlgebra K H₂]
-    [CommRing H₃] [HopfAlgebra K H₃] {R : Type*} [CommRing R] [Algebra K R]
-    (f : H₁ →ₐc[K] H₂) (g : H₂ →ₐc[K] H₃) (z : WithConv (H₃ →ₐ[K] R)) :
-    BialgHom.mapDomain (g.comp f) z = BialgHom.mapDomain f (BialgHom.mapDomain g z) := by
-  apply WithConv.ext
-  apply AlgHom.ext
-  intro a
-  simp [BialgHom.mapDomain_apply]
 
 /-! ### Part 2: Coordinate Morphism and Zariski Topology Bridge -/
 
@@ -638,7 +630,8 @@ theorem exists_comp_psiAlgHom_iff {J : Set (Fin t.rank)} {n : ℕ}
     have hpk_mem : pk ∈ D.standardParabolic K J := by
       rw [← D.map_quotientPointsSubgroup_parabolicHopfIdeal K J]
       exact ⟨BialgHom.mapDomain ((ιP k).comp πJ) (toConv y),
-        ⟨BialgHom.mapDomain (ιP k) (toConv y), (mapDomain_comp πJ (ιP k) (toConv y)).symm⟩, rfl⟩
+        ⟨BialgHom.mapDomain (ιP k) (toConv y),
+          (DFunLike.congr_fun (BialgHom.mapDomain_comp (ιP k) πJ) (toConv y)).symm⟩, rfl⟩
     change (a * g k : D.points K) = (h k : D.points K ⧸ D.standardParabolic K J)
     rw [QuotientGroup.eq]
     have heq : (a * g k)⁻¹ * h k = pk := by
@@ -676,7 +669,7 @@ theorem exists_comp_psiAlgHom_iff {J : Set (Fin t.rank)} {n : ℕ}
     change D.chevalleyPointsMulEquiv K
         (BialgHom.mapDomain (hopfPowIn K Q k) (toConv (y.comp (psiAlgHom D K J g)))) = h k
     rw [hk, map_mul, map_mul, hyG, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
-      mapDomain_comp, hyP k, hyp k]
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply, hyP k, hyp k]
     group
 
 /-- Generic `n`-transitivity on `G(K) / P_J(K)` is equivalent to existence of a tuple `g` for
@@ -749,25 +742,6 @@ section Differential
 
 variable {K : Type u} [Field K]
 
-/-- Over a field `K`, a linear map is injective iff its dual map is surjective. -/
-private theorem injective_iff_surjective_dualMap {V W : Type*}
-    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) :
-    Function.Injective f ↔ Function.Surjective f.dualMap := by
-  constructor
-  · intro hf α
-    obtain ⟨g, hg⟩ := f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
-    refine ⟨α.comp g, ?_⟩
-    change (α.comp g).comp f = α; rw [LinearMap.comp_assoc, hg, LinearMap.comp_id]
-  · intro hsurj
-    rw [injective_iff_map_eq_zero]
-    intro v hv
-    by_contra hv0
-    let b := Module.Basis.ofVectorSpace K V
-    have hrepr : b.repr v ≠ 0 := fun h ↦ hv0 (b.repr.injective (h.trans (map_zero _).symm))
-    obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hrepr
-    obtain ⟨β, hβ⟩ := hsurj (b.coord i)
-    exact hi (by change b.coord i v = 0; rw [← hβ]; change β (f v) = 0; rw [hv, map_zero])
-
 /-- The derivation-precomposition linear map dual to `cotangentMapOfCounitPreserving`. -/
 noncomputable def derivationPrecomp {A B : Type u} [CommRing A] [HopfAlgebra K A]
     [CommRing B] [HopfAlgebra K B] (φ : A →ₐ[K] B)
@@ -799,7 +773,7 @@ theorem injective_cotangentMap_iff_surjective_derivationPrecomp
     (hφ : (Bialgebra.counitAlgHom K B).comp φ = Bialgebra.counitAlgHom K A) :
     Function.Injective (cotangentMapOfCounitPreserving φ hφ) ↔
       Function.Surjective (derivationPrecomp φ hφ) := by
-  rw [injective_iff_surjective_dualMap]
+  rw [← LinearMap.dualMap_surjective_iff]
   let eA := Derivation.cotangentLinearEquiv (R := K) (A := A) (B := K)
   let eB := Derivation.cotangentLinearEquiv (R := K) (A := B) (B := K)
   constructor
@@ -812,192 +786,33 @@ theorem injective_cotangentMap_iff_surjective_derivationPrecomp
     obtain ⟨dB, hdB⟩ := hsurj (eA α)
     exact ⟨eB.symm dB, eA.injective hdB⟩
 
-/-- The dual-number point `h ↦ ε(h) + δ · d(h)` associated to a tangent derivation `d`. -/
-noncomputable def dualPoint {H : Type u} [CommRing H] [HopfAlgebra K H]
-    (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
-    WithConv (H →ₐ[K] DualNumber K) :=
-  let mk (a b : K) : DualNumber K := (a, b)
-  let ε : H → K := Coalgebra.counit (R := K)
-  let e (h : H) : K := Bialgebra.CounitAlgebra.algEquivSelf K H K (d h)
-  toConv
-    { toFun := fun h ↦ mk (ε h) (e h)
-      map_one' := TrivSqZeroExt.ext (by change ε 1 = 1; simp [ε])
-        (by change e 1 = 0; simp [e]; rfl)
-      map_mul' := fun x y ↦ TrivSqZeroExt.ext
-        (by rw [TrivSqZeroExt.fst_mul]; change ε (x * y) = ε x * ε y; simp [ε])
-        (by rw [DualNumber.snd_mul]; change e (x * y) = ε x * e y + e x * ε y
-            simp only [e, ε, Derivation.leibniz, map_add,
-              Bialgebra.CounitAlgebra.algEquivSelf_smul]
-            change Coalgebra.counit (R := K) x * _ + Coalgebra.counit (R := K) y * _ = _
-            ring)
-      map_zero' := TrivSqZeroExt.ext (by change ε 0 = 0; simp [ε])
-        (by change e 0 = 0; simp [e]; rfl)
-      map_add' := fun x y ↦ TrivSqZeroExt.ext (by change ε (x + y) = ε x + ε y; simp [ε])
-        (by change e (x + y) = e x + e y; simp [e]; rfl)
-      commutes' := fun c ↦ TrivSqZeroExt.ext
-        (by rw [TrivSqZeroExt.algebraMap_eq_inl, TrivSqZeroExt.fst_inl]
-            change ε (algebraMap K H c) = c; simp [ε])
-        (by rw [TrivSqZeroExt.algebraMap_eq_inl, TrivSqZeroExt.snd_inl]
-            change e (algebraMap K H c) = 0; simp [e]; rfl) }
-
-/-- The constant-part coordinate of `dualPoint d` is the counit of `H`. -/
-theorem fst_dualPoint {H : Type u} [CommRing H] [HopfAlgebra K H]
-    (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) (h : H) :
-    TrivSqZeroExt.fst ((dualPoint d).ofConv h) = Coalgebra.counit (R := K) h := by rfl
-
-/-- The dual-number coefficient of `dualPoint d` is the scalar value of `d`. -/
-theorem snd_dualPoint {H : Type u} [CommRing H] [HopfAlgebra K H]
-    (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) (h : H) :
-    TrivSqZeroExt.snd ((dualPoint d).ofConv h) =
-      Bialgebra.CounitAlgebra.algEquivSelf K H K (d h) := by rfl
-
-/-- `dualPoint` is injective on tangent derivations of `H`. -/
-theorem dualPoint_injective {H : Type u} [CommRing H] [HopfAlgebra K H] :
-    Function.Injective (dualPoint (K := K) (H := H)) := by
-  intro d₁ d₂ h; ext x
-  apply (Bialgebra.CounitAlgebra.algEquivSelf K H K).injective
-  have hx := congrArg (fun p : WithConv (H →ₐ[K] DualNumber K) ↦ TrivSqZeroExt.snd (p.ofConv x)) h
-  simpa only [snd_dualPoint] using hx
-
-/-- Pulling back `dualPoint d` along a bialgebra morphism `f` corresponds to `derivationComp f`. -/
-theorem mapDomain_dualPoint {H₁ H₂ : Type u} [CommRing H₁] [HopfAlgebra K H₁]
-    [CommRing H₂] [HopfAlgebra K H₂] (f : H₁ →ₐc[K] H₂)
-    (d : Derivation K H₂ (Bialgebra.CounitAlgebra K H₂ K)) :
-    BialgHom.mapDomain f (dualPoint d) = dualPoint (derivationComp (B := K) f d) := by
-  apply WithConv.ext; ext x
-  · simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-      fst_dualPoint, CoalgHomClass.counit_comp_apply]
-  · simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-      snd_dualPoint, algEquivSelf_derivationComp_apply]
-
-/-- Composing `dualPoint d` with a counit-preserving map corresponds to `derivationPrecomp`. -/
-theorem comp_dualPoint {A B : Type u} [CommRing A] [HopfAlgebra K A]
+/-- Composing `Derivation.dualNumberPoint d` with a counit-preserving map corresponds to
+`derivationPrecomp`. -/
+theorem comp_dualNumberPoint {A B : Type u} [CommRing A] [HopfAlgebra K A]
     [CommRing B] [HopfAlgebra K B] (φ : A →ₐ[K] B)
     (hφ : (Bialgebra.counitAlgHom K B).comp φ = Bialgebra.counitAlgHom K A)
     (d : Derivation K B (Bialgebra.CounitAlgebra K B K)) :
-    toConv ((dualPoint d).ofConv.comp φ) = dualPoint (derivationPrecomp φ hφ d) := by
+    toConv (d.dualNumberPoint.ofConv.comp φ) = (derivationPrecomp φ hφ d).dualNumberPoint := by
   apply WithConv.ext; ext a
-  · simp only [AlgHom.comp_apply, fst_dualPoint]
+  · simp only [AlgHom.comp_apply, Derivation.dualNumberPoint_apply, TrivSqZeroExt.fst_add,
+      TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, add_zero, Algebra.algebraMap_self,
+      RingHom.id_apply]
     simpa only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply] using AlgHom.congr_fun hφ a
-  · simp only [AlgHom.comp_apply, snd_dualPoint, algEquivSelf_derivationPrecomp_apply]
+  · simp only [AlgHom.comp_apply, Derivation.dualNumberPoint_apply, TrivSqZeroExt.snd_add,
+      TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
+      algEquivSelf_derivationPrecomp_apply]
 
-/-- Convolution multiplication of `dualPoint` turns addition of tangent derivations into product. -/
-theorem dualPoint_mul_dualPoint {H : Type u} [CommRing H] [HopfAlgebra K H]
-    (d₁ d₂ : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
-    dualPoint d₁ * dualPoint d₂ = dualPoint (d₁ + d₂) := by
-  apply WithConv.ext; ext x
-  · change (TrivSqZeroExt.fstHom K K K) ((dualPoint d₁ * dualPoint d₂).ofConv x) =
-      TrivSqZeroExt.fst ((dualPoint (d₁ + d₂)).ofConv x)
-    rw [fst_dualPoint]
-    have hfst : AlgHom.mapValue (TrivSqZeroExt.fstHom K K K) (dualPoint d₁ * dualPoint d₂) = 1 := by
-      have h1 (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
-          AlgHom.mapValue (TrivSqZeroExt.fstHom K K K) (dualPoint d) = 1 :=
-        WithConv.ext <| AlgHom.ext fun a ↦ by
-          simp [AlgHom.mapValue_apply, fst_dualPoint, AlgHom.convOne_apply]
-      rw [map_mul, h1, h1, one_mul]
-    simpa [AlgHom.mapValue_apply, AlgHom.convOne_apply] using
-      DFunLike.congr_fun (congrArg ofConv hfst) x
-  · have hF (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
-        (TrivSqZeroExt.fstHom K K K).toLinearMap ∘ₗ (dualPoint d).ofConv.toLinearMap =
-          (1 : WithConv (H →ₗ[K] K)).ofConv := LinearMap.ext fun a ↦ by simp [fst_dualPoint]
-    have hprod := WithConv.snd_comp_convMul
-      (toConv (dualPoint d₁).ofConv.toLinearMap) (toConv (dualPoint d₂).ofConv.toLinearMap)
-    rw [← AlgHom.toLinearMap_convMul, ofConv_toConv, ofConv_toConv, hF d₁, hF d₂] at hprod
-    simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TrivSqZeroExt.sndHom_apply,
-      AlgHom.toLinearMap_apply, toConv_ofConv, one_mul, mul_one, ofConv_add, LinearMap.add_apply,
-      snd_dualPoint, _root_.add_apply, map_add, add_comm] using LinearMap.congr_fun hprod x
-
-/-- Lift a `K`-point into `CounitAlgebra K H K`-valued points. -/
-noncomputable def toCounitPoint {H : Type u} [CommRing H] [HopfAlgebra K H]
-    (h : WithConv (H →ₐ[K] K)) :
-    WithConv (H →ₐ[K] Bialgebra.CounitAlgebra K H K) :=
-  AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf K H K).symm.toAlgHom h
-
-/-- Conjugating `dualPoint d` by a constant dual-number point `h` corresponds to `adDerivation`. -/
-theorem constDual_mul_dualPoint_mul_inv {H : Type u} [CommRing H] [HopfAlgebra K H]
+/-- Conjugating `Derivation.dualNumberPoint d` by a constant dual-number point `h` corresponds to
+`Derivation.adDerivation`. -/
+theorem constDual_mul_dualNumberPoint_mul_inv {H : Type u} [CommRing H] [HopfAlgebra K H]
     (h : WithConv (H →ₐ[K] K)) (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
-    AlgHom.mapValue (Algebra.ofId K (DualNumber K)) h * dualPoint d *
+    AlgHom.mapValue (Algebra.ofId K (DualNumber K)) h * d.dualNumberPoint *
       (AlgHom.mapValue (Algebra.ofId K (DualNumber K)) h)⁻¹ =
-      dualPoint (Derivation.adDerivation K (toCounitPoint h) d) := by
-  let q := AlgHom.mapValue (H := H) (Algebra.ofId K (DualNumber K))
-  have hF_q (g : WithConv (H →ₐ[K] K)) :
-      (TrivSqZeroExt.fstHom K K K).toLinearMap ∘ₗ (q g).ofConv.toLinearMap =
-        g.ofConv.toLinearMap :=
-    LinearMap.ext fun a ↦ by simp [q, AlgHom.mapValue_apply, TrivSqZeroExt.algebraMap_eq_inl]
-  have hS_q (g : WithConv (H →ₐ[K] K)) :
-      (TrivSqZeroExt.sndHom K K).restrictScalars K ∘ₗ (q g).ofConv.toLinearMap = 0 :=
-    LinearMap.ext fun a ↦ by simp [q, AlgHom.mapValue_apply, TrivSqZeroExt.algebraMap_eq_inl]
-  apply WithConv.ext; ext x
-  · change (TrivSqZeroExt.fstHom K K K) ((q h * dualPoint d * (q h)⁻¹).ofConv x) =
-      TrivSqZeroExt.fst ((dualPoint (Derivation.adDerivation K (toCounitPoint h) d)).ofConv x)
-    rw [fst_dualPoint]
-    have hfst : AlgHom.mapValue (TrivSqZeroExt.fstHom K K K)
-        (q h * dualPoint d * (q h)⁻¹) = 1 := by
-      have h1 : AlgHom.mapValue (TrivSqZeroExt.fstHom K K K) (q h) = h :=
-        WithConv.ext <| AlgHom.ext fun a ↦ by
-          simp [q, AlgHom.mapValue_apply, TrivSqZeroExt.algebraMap_eq_inl]
-      have h2 : AlgHom.mapValue (TrivSqZeroExt.fstHom K K K) (dualPoint d) = 1 :=
-        WithConv.ext <| AlgHom.ext fun a ↦ by
-          simp [AlgHom.mapValue_apply, fst_dualPoint, AlgHom.convOne_apply]
-      rw [map_mul, map_mul, map_inv, h1, h2, mul_one, mul_inv_cancel]
-    simpa [AlgHom.mapValue_apply, AlgHom.convOne_apply] using
-      DFunLike.congr_fun (congrArg ofConv hfst) x
-  · rw [snd_dualPoint, Derivation.adDerivation_apply]
-    have hprod : (TrivSqZeroExt.sndHom K K).restrictScalars K ∘ₗ
-        (q h * dualPoint d * (q h)⁻¹).ofConv.toLinearMap =
-        (toConv h.ofConv.toLinearMap *
-          toConv ((TrivSqZeroExt.sndHom K K).restrictScalars K ∘ₗ
-            (dualPoint d).ofConv.toLinearMap) *
-          toConv (h⁻¹).ofConv.toLinearMap).ofConv := by
-      rw [← map_inv q h, ← ofConv_toConv ((q h * dualPoint d * q h⁻¹).ofConv.toLinearMap),
-        AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_convMul,
-        WithConv.snd_comp_convMul, WithConv.snd_comp_convMul,
-        hS_q h, hS_q h⁻¹, hF_q h, hF_q h⁻¹]
-      simp only [toConv_zero, mul_zero, zero_mul, add_zero, zero_add, toConv_ofConv]
-    have hx := LinearMap.congr_fun hprod x
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TrivSqZeroExt.sndHom_apply,
-      AlgHom.toLinearMap_apply] at hx
-    rw [hx]
-    let eH := Bialgebra.CounitAlgebra.algEquivSelf K H K
-    have hconv_map (u v : WithConv (H →ₗ[K] Bialgebra.CounitAlgebra K H K)) :
-        eH.toLinearMap ∘ₗ (u * v).ofConv =
-          (toConv (eH.toLinearMap ∘ₗ u.ofConv) * toConv (eH.toLinearMap ∘ₗ v.ofConv)).ofConv :=
-      LinearMap.ext fun a ↦ by
-        simp [Coalgebra.Repr.convMul_apply (Coalgebra.Repr.arbitrary K a), map_sum, map_mul]
-    have h1 : eH.toLinearMap ∘ₗ (toCounitPoint h).ofConv.toLinearMap = h.ofConv.toLinearMap :=
-      LinearMap.ext fun a ↦ by simp [toCounitPoint, AlgHom.mapValue_apply, eH]
-    have h2 : eH.toLinearMap ∘ₗ ((toCounitPoint h)⁻¹).ofConv.toLinearMap =
-        (h⁻¹).ofConv.toLinearMap := by
-      rw [show (toCounitPoint h)⁻¹ = toCounitPoint h⁻¹ from (map_inv _ h).symm]
-      exact LinearMap.ext fun a ↦ by simp [toCounitPoint, AlgHom.mapValue_apply, eH]
-    have h3 : eH.toLinearMap ∘ₗ (d : H →ₗ[K] Bialgebra.CounitAlgebra K H K) =
-        (TrivSqZeroExt.sndHom K K).restrictScalars K ∘ₗ (dualPoint d).ofConv.toLinearMap :=
-      LinearMap.ext fun _ ↦ rfl
-    have hfull : eH.toLinearMap ∘ₗ
-        (toConv (toCounitPoint h).ofConv.toLinearMap *
-          toConv (d : H →ₗ[K] Bialgebra.CounitAlgebra K H K) *
-          toConv ((toCounitPoint h)⁻¹).ofConv.toLinearMap).ofConv =
-        (toConv h.ofConv.toLinearMap *
-          toConv ((TrivSqZeroExt.sndHom K K).restrictScalars K ∘ₗ
-            (dualPoint d).ofConv.toLinearMap) *
-          toConv (h⁻¹).ofConv.toLinearMap).ofConv := by
-      rw [hconv_map, hconv_map, ofConv_toConv, ofConv_toConv, ofConv_toConv, h1, h2, h3]
-    exact (LinearMap.congr_fun hfull x).symm
-
-/-- `derivationComp` along a `BialgHom` intertwines `Derivation.adDerivation`. -/
-theorem derivationComp_adDerivation {H₁ H₂ : Type u} [CommRing H₁] [HopfAlgebra K H₁]
-    [CommRing H₂] [HopfAlgebra K H₂] (f : H₁ →ₐc[K] H₂)
-    (h : WithConv (H₂ →ₐ[K] K)) (d : Derivation K H₂ (Bialgebra.CounitAlgebra K H₂ K)) :
-    derivationComp (B := K) f (Derivation.adDerivation K (toCounitPoint h) d) =
-      Derivation.adDerivation K (toCounitPoint (BialgHom.mapDomain f h))
-        (derivationComp (B := K) f d) := by
-  apply dualPoint_injective
-  rw [← mapDomain_dualPoint, ← constDual_mul_dualPoint_mul_inv, map_mul, map_mul, map_inv,
-    mapDomain_dualPoint, ← constDual_mul_dualPoint_mul_inv]
-  have hcomm : BialgHom.mapDomain f (AlgHom.mapValue (Algebra.ofId K (DualNumber K)) h) =
-      AlgHom.mapValue (Algebra.ofId K (DualNumber K)) (BialgHom.mapDomain f h) :=
-    WithConv.ext <| AlgHom.ext fun a ↦ by simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
-  rw [hcomm]
+      (Derivation.adDerivation K (Derivation.pointInCounitAlgebra K h) d).dualNumberPoint := by
+  rw [← TauCeti.HopfAlgebra.mapDomain_pointConjugationBialgEquiv,
+    Derivation.mapDomain_dualNumberPoint,
+    TauCeti.derivationComp_pointConjugationBialgEquiv,
+    Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
 end Differential
 
@@ -1015,7 +830,8 @@ private noncomputable def chevalleySubalgebraMatrixEquiv :
   let e := GeneralLinear.tangentLieEquivMatrix (R := K) (B := K) D.dim
   let f : (D.chevalleyHopfIdeal K).lieSubalgebra (B := K) →ₗ[K] lieImage D K :=
     { toFun := fun d ↦
-        ⟨e d.1, by rw [← map_tangentLieEquivMatrix_chevalleyHopfIdeal D K]; exact ⟨d.1, d.2, rfl⟩⟩
+        ⟨e d.val, by rw [← map_tangentLieEquivMatrix_chevalleyHopfIdeal D K]; exact ⟨d.val,
+            d.property, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun c d ↦ Subtype.ext (by simp [e]) }
   LinearEquiv.ofBijective f
@@ -1039,7 +855,7 @@ theorem tangentMatrix_quotientLieHom_chevalleyTangentEquiv (x : K ⊗[ℚ] t.lie
         (HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) (chevalleyTangentEquiv D K x)) =
       lieRepMatrix D K x := by
   have h1 : HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) (chevalleyTangentEquiv D K x) =
-      ((chevalleySubalgebraMatrixEquiv D K).symm (lieImageEquiv D K x)).1 := by
+      ((chevalleySubalgebraMatrixEquiv D K).symm (lieImageEquiv D K x)).val := by
     rw [← HopfIdeal.quotientLieEquiv_apply_coe]
     exact congrArg Subtype.val
       ((HopfIdeal.quotientLieEquiv (B := K) (D.chevalleyHopfIdeal K)).apply_symm_apply _)
@@ -1052,7 +868,8 @@ theorem tangentMatrix_quotientLieHom_chevalleyTangentEquiv (x : K ⊗[ℚ] t.lie
 theorem chevalleyTangentEquiv_adjointLieEquiv
     (h : WithConv (D.chevalleyHopfAlgebra K →ₐ[K] K)) (x : K ⊗[ℚ] t.lieAlgebra ht) :
     chevalleyTangentEquiv D K (adjointLieEquiv D K (D.chevalleyPointsMulEquiv K h) x) =
-      Derivation.adDerivation K (toCounitPoint h) (chevalleyTangentEquiv D K x) := by
+      Derivation.adDerivation K (Derivation.pointInCounitAlgebra K h)
+        (chevalleyTangentEquiv D K x) := by
   let πG := (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra K D.dim)
     (D.chevalleyHopfIdeal K)).hom
   apply HopfIdeal.quotientLieHom_injective (B := K) (D.chevalleyHopfIdeal K)
@@ -1062,24 +879,29 @@ theorem chevalleyTangentEquiv_adjointLieEquiv
   rw [GeneralLinear.tangentLieEquivMatrix_apply, GeneralLinear.tangentLieEquivMatrix_apply,
     tangentMatrix_quotientLieHom_chevalleyTangentEquiv, lieRepMatrix_adjointLieEquiv]
   have hcomm : HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K)
-      (Derivation.adDerivation K (toCounitPoint h) (chevalleyTangentEquiv D K x)) =
-      Derivation.adDerivation K (toCounitPoint (BialgHom.mapDomain πG h))
+      (Derivation.adDerivation K (Derivation.pointInCounitAlgebra K h)
+        (chevalleyTangentEquiv D K x)) =
+      Derivation.adDerivation K (Derivation.pointInCounitAlgebra K (BialgHom.mapDomain πG h))
         (HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) (chevalleyTangentEquiv D K x)) := by
     rw [HopfIdeal.quotientLieHom_apply, HopfIdeal.quotientLieHom_apply]
-    exact derivationComp_adDerivation πG h (chevalleyTangentEquiv D K x)
+    change derivationComp (B := K) πG _ =
+      Derivation.adDerivation K _ (derivationComp (B := K) πG _)
+    rw [TauCeti.derivationComp_adDerivation]
+    congr 1
+    simpa only [toConv_ofConv, ← BialgHom.mapDomain_apply] using
+      (Derivation.pointInCounitAlgebra_comp K πG h.ofConv).symm
   rw [hcomm, GeneralLinear.tangentMatrix_adDerivation,
     tangentMatrix_quotientLieHom_chevalleyTangentEquiv]
   have hcounit : GeneralLinear.counitPointsMulEquiv D.dim
-      (toCounitPoint (BialgHom.mapDomain πG h)) =
+      (Derivation.pointInCounitAlgebra K (BialgHom.mapDomain πG h)) =
       (D.chevalleyPointsMulEquiv K h : Matrix.GeneralLinearGroup (Fin D.dim) K) := by
     rw [GeneralLinear.counitPointsMulEquiv_eq_pointsMulEquiv, D.coe_chevalleyPointsMulEquiv K h]
     congr 1; apply WithConv.ext; ext a
-    simp only [toCounitPoint, AlgHom.mapValue_apply, BialgHom.mapDomain_apply,
-      ofConv_toConv, AlgHom.comp_apply]
+    simp only [Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+      AlgHom.mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
+      Bialgebra.CounitAlgebra.pointsMulEquiv_symm_apply]
     change (Bialgebra.CounitAlgebra.algEquivSelf K _ K)
-        ((Bialgebra.CounitAlgebra.algEquivSelf K _ K).symm (h.ofConv (πG a))) =
-      (CommHopfAlgCat.quotientPointsHom (GeneralLinear.coordinateHopfAlgebra K D.dim)
-        (D.chevalleyHopfIdeal K) (CommAlgCat.of K K) h).ofConv a
+        ((Bialgebra.CounitAlgebra.algEquivSelf K _ K).symm (h.ofConv (πG a))) = _
     rw [AlgEquiv.apply_symm_apply, CommHopfAlgCat.quotientPointsHom_apply]; rfl
   rw [hcounit]
 
@@ -1109,7 +931,7 @@ theorem range_derivationComp_parabolic_eq (J : Set (Fin t.rank)) :
       change derivationComp (Bialgebra.Quotient.mkBialgHom (D.parabolicHopfIdeal K J).toIdeal) dP ∈
         _
       rw [← HopfIdeal.quotientLieHom_apply, ← HopfIdeal.quotientLieEquiv_apply_coe]
-      exact (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicHopfIdeal K J) dP).2
+      exact (HopfIdeal.quotientLieEquiv (B := K) (D.parabolicHopfIdeal K J) dP).property
     obtain ⟨y, hy, hyx⟩ := hmem
     rwa [← lieRepMatrix_injective D K hyx]
   · intro hx
@@ -1158,7 +980,7 @@ private theorem derivationComp_derivationPrecomp_translated_psiAlgHom {J : Set (
         (derivationPrecomp (translatedAlgHom (psiAlgHom D K J g) y0)
           (counitAlgHom_comp_translatedAlgHom (psiAlgHom D K J g) y0) dB) =
       Derivation.adDerivation K
-          (toCounitPoint ((D.chevalleyPointsMulEquiv K).symm (g k) *
+          (Derivation.pointInCounitAlgebra K ((D.chevalleyPointsMulEquiv K).symm (g k) *
             BialgHom.mapDomain (ιP.comp πJ) y0)⁻¹)
           (derivationComp (B := K) ιG dB) +
         derivationComp (B := K) πJ (derivationComp (B := K) ιP dB) := by
@@ -1168,17 +990,17 @@ private theorem derivationComp_derivationPrecomp_translated_psiAlgHom {J : Set (
   let y0G : WithConv (Q →ₐ[K] K) := BialgHom.mapDomain ιG y0
   let y0PQ : WithConv (Q →ₐ[K] K) := BialgHom.mapDomain (ιP.comp πJ) y0
   let gQ : WithConv (Q →ₐ[K] K) := (D.chevalleyPointsMulEquiv K).symm (g k)
-  apply dualPoint_injective
-  rw [← mapDomain_dualPoint, ← comp_dualPoint φ_tr hφ_tr dB]
+  apply Derivation.dualNumberPoint_injective
+  rw [← Derivation.mapDomain_dualNumberPoint, ← comp_dualNumberPoint φ_tr hφ_tr dB]
   let x0 : WithConv (A →ₐ[K] K) := toConv (y0.ofConv.comp φ)
-  have hcomp_tr : toConv ((dualPoint dB).ofConv.comp φ_tr) =
+  have hcomp_tr : toConv (dB.dualNumberPoint.ofConv.comp φ_tr) =
       AlgHom.mapValue (Algebra.ofId K (DualNumber K)) x0⁻¹ *
         toConv ((AlgHom.mapValue (Algebra.ofId K (DualNumber K)) y0 *
-          dualPoint dB).ofConv.comp φ) := by
-    have hL1 := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv y0 (dualPoint dB)
+          dB.dualNumberPoint).ofConv.comp φ) := by
+    have hL1 := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv y0 dB.dualNumberPoint
     have hL2 := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv x0⁻¹
-      (toConv (((dualPoint dB).ofConv.comp (HopfAlgebra.leftTranslationAlgEquiv y0).toAlgHom).comp
-        φ))
+      (toConv ((dB.dualNumberPoint.ofConv.comp
+        (HopfAlgebra.leftTranslationAlgEquiv y0).toAlgHom).comp φ))
     rw [ofConv_toConv] at hL2
     dsimp only [φ_tr]
     rw [translatedAlgHom_eq φ y0, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc, hL2]
@@ -1192,20 +1014,22 @@ private theorem derivationComp_derivationPrecomp_translated_psiAlgHom {J : Set (
       [CommRing H₂] [HopfAlgebra K H₂] (f : H₁ →ₐc[K] H₂) (z : WithConv (H₂ →ₐ[K] K)) :
       BialgHom.mapDomain f (AlgHom.mapValue (Algebra.ofId K (DualNumber K)) z) =
         AlgHom.mapValue (Algebra.ofId K (DualNumber K)) (BialgHom.mapDomain f z) :=
-    WithConv.ext <| AlgHom.ext fun a ↦ by simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+    DFunLike.congr_fun (BialgHom.mapValue_mapDomain f (Algebra.ofId K (DualNumber K))) z
   have hcomp_d : derivationComp (B := K) (ιP.comp πJ) dB =
       derivationComp (B := K) πJ (derivationComp (B := K) ιP dB) := by
     rw [derivationComp_comp, LinearMap.comp_apply]
-  rw [hcomm_map, map_inv, hx0k, map_mul, map_mul, hcomm_map, hcomm_map, mapDomain_dualPoint,
-    mapDomain_dualPoint, hcomp_d, ← dualPoint_mul_dualPoint, ← constDual_mul_dualPoint_mul_inv]
+  rw [hcomm_map, map_inv, hx0k, map_mul, map_mul, hcomm_map, hcomm_map,
+    Derivation.mapDomain_dualNumberPoint, Derivation.mapDomain_dualNumberPoint, hcomp_d,
+    Derivation.dualNumberPoint_add, ← constDual_mul_dualNumberPoint_mul_inv]
   let c := AlgHom.mapValue (H := Q) (Algebra.ofId K (DualNumber K))
   have hc_mul (u v : WithConv (Q →ₐ[K] K)) : c (u * v) = c u * c v := map_mul c u v
   have hc_inv (u : WithConv (Q →ₐ[K] K)) : c u⁻¹ = (c u)⁻¹ := map_inv c u
   change c (y0G * gQ * y0PQ)⁻¹ *
-      (c y0G * dualPoint (derivationComp (B := K) ιG dB) * c gQ *
-        (c y0PQ * dualPoint (derivationComp (B := K) πJ (derivationComp (B := K) ιP dB)))) =
-    c (gQ * y0PQ)⁻¹ * dualPoint (derivationComp (B := K) ιG dB) * (c (gQ * y0PQ)⁻¹)⁻¹ *
-      dualPoint (derivationComp (B := K) πJ (derivationComp (B := K) ιP dB))
+      (c y0G * (derivationComp (B := K) ιG dB).dualNumberPoint * c gQ *
+        (c y0PQ *
+          (derivationComp (B := K) πJ (derivationComp (B := K) ιP dB)).dualNumberPoint)) =
+    c (gQ * y0PQ)⁻¹ * (derivationComp (B := K) ιG dB).dualNumberPoint * (c (gQ * y0PQ)⁻¹)⁻¹ *
+      (derivationComp (B := K) πJ (derivationComp (B := K) ιP dB)).dualNumberPoint
   simp only [hc_inv, hc_mul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
 
 /-- Transport surjectivity of `derivationPrecomp` of the translated map to `𝔤_K`. -/
@@ -1226,7 +1050,7 @@ private theorem surj_derivationPrecomp_translated_psiAlgHom_iff {J : Set (Fin t.
                       (hopfPowIn K (D.parabolicHopfAlgebra K J) k)).comp
                       (CommHopfAlgCat.mkQuotient (D.chevalleyHopfAlgebra K)
                         (D.parabolicHopfIdeal K J)).hom) y0))⁻¹ p.1 +
-              (p.2 k).1) := by
+              (p.2 k).val) := by
   let Q := D.chevalleyHopfAlgebra K; let QJ := D.parabolicHopfAlgebra K J
   let πJ : Q →ₐc[K] QJ := (CommHopfAlgCat.mkQuotient Q (D.parabolicHopfIdeal K J)).hom
   let ιP (k : Fin n) := domainInclP D K J k; let ιG := domainInclG D K J n
@@ -1289,10 +1113,10 @@ private theorem surj_derivationPrecomp_translated_psiAlgHom_iff {J : Set (Fin t.
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj (eA dA)
     have hdP_ex (k : Fin n) :
         ∃ dPk : Derivation K QJ (Bialgebra.CounitAlgebra K QJ K),
-          (chevalleyTangentEquiv D K).symm (derivationComp (B := K) πJ dPk) = (Y k).1 := by
-      have hmem : (Y k).1 ∈ LinearMap.range
+          (chevalleyTangentEquiv D K).symm (derivationComp (B := K) πJ dPk) = (Y k).val := by
+      have hmem : (Y k).val ∈ LinearMap.range
           ((chevalleyTangentEquiv D K).symm.toLinearMap.comp (derivationComp (B := K) πJ)) := by
-        rw [range_derivationComp_parabolic_eq D K J]; exact (Y k).2
+        rw [range_derivationComp_parabolic_eq D K J]; exact (Y k).property
       exact hmem
     choose dP hdP using hdP_ex
     let dB := eB.symm (chevalleyTangentEquiv D K X, dP)
@@ -1311,7 +1135,7 @@ theorem injective_cotangent_translated_psiAlgHom_iff {J : Set (Fin t.rank)} {n :
           (counitAlgHom_comp_translatedAlgHom (psiAlgHom D K J g) y0)) ↔
       Function.Surjective
         (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
-          fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).1) := by
+          fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).val) := by
   let Q := D.chevalleyHopfAlgebra K; let QJ := D.parabolicHopfAlgebra K J
   let πJ : Q →ₐc[K] QJ := (CommHopfAlgCat.mkQuotient Q (D.parabolicHopfIdeal K J)).hom
   let ιP (k : Fin n) := domainInclP D K J k
@@ -1320,7 +1144,8 @@ theorem injective_cotangent_translated_psiAlgHom_iff {J : Set (Fin t.rank)} {n :
   have hp0_mem (k : Fin n) : p0 k ∈ D.standardParabolic K J := by
     rw [← D.map_quotientPointsSubgroup_parabolicHopfIdeal K J]
     exact ⟨BialgHom.mapDomain ((ιP k).comp πJ) y0,
-      ⟨BialgHom.mapDomain (ιP k) y0, (mapDomain_comp πJ (ιP k) y0).symm⟩, rfl⟩
+      ⟨BialgHom.mapDomain (ιP k) y0,
+        (DFunLike.congr_fun (BialgHom.mapDomain_comp (ιP k) πJ) y0).symm⟩, rfl⟩
   rw [injective_cotangentMap_iff_surjective_derivationPrecomp,
     surj_derivationPrecomp_translated_psiAlgHom_iff D K g y0]
   have hadj_mul (a b : D.points K) (x : K ⊗[ℚ] t.lieAlgebra ht) :
@@ -1337,20 +1162,20 @@ theorem injective_cotangent_translated_psiAlgHom_iff {J : Set (Fin t.rank)} {n :
   constructor
   · intro hsurj Z
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj (fun k ↦ adjointLieEquiv D K (g k * p0 k)⁻¹ (Z k))
-    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p0 k) (Y k).1,
-        adjointLieEquiv_mem_parabolicLieSubalgebra t ht (hp0_mem k) (Y k).2⟩),
+    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p0 k) (Y k).val,
+        adjointLieEquiv_mem_parabolicLieSubalgebra t ht (hp0_mem k) (Y k).property⟩),
       funext fun k ↦ ?_⟩
     have hk := congrArg (adjointLieEquiv D K (g k * p0 k)) (congrFun hXY k)
     rwa [map_add, hadj_cancel, hadj_cancel, hadj_mul] at hk
   · intro hsurj Z
     obtain ⟨⟨X, Y⟩, hXY⟩ := hsurj (fun k ↦ adjointLieEquiv D K (g k * p0 k) (Z k))
-    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p0 k)⁻¹ (Y k).1,
-        adjointLieEquiv_mem_parabolicLieSubalgebra t ht (inv_mem (hp0_mem k)) (Y k).2⟩),
+    refine ⟨(X, fun k ↦ ⟨adjointLieEquiv D K (p0 k)⁻¹ (Y k).val,
+        adjointLieEquiv_mem_parabolicLieSubalgebra t ht (inv_mem (hp0_mem k)) (Y k).property⟩),
       funext fun k ↦ ?_⟩
     have hk := congrArg (adjointLieEquiv D K (g k * p0 k)⁻¹) (congrFun hXY k)
     rw [map_add, hadj_cancel'] at hk
-    rwa [show adjointLieEquiv D K (g k * p0 k)⁻¹ (adjointLieEquiv D K (g k) (Y k).1) =
-        adjointLieEquiv D K (p0 k)⁻¹ (Y k).1 by rw [mul_inv_rev, hadj_mul, hadj_cancel']] at hk
+    rwa [show adjointLieEquiv D K (g k * p0 k)⁻¹ (adjointLieEquiv D K (g k) (Y k).val) =
+        adjointLieEquiv D K (p0 k)⁻¹ (Y k).val by rw [mul_inv_rev, hadj_mul, hadj_cancel']] at hk
 
 /-- **Master Infinitesimal Criterion for Generic Multi-Transitivity**:
 over an algebraically closed field `K` of characteristic zero, `D.points K` acts generically
@@ -1363,7 +1188,7 @@ theorem isGenericallyTransitiveOnFlag_iff_exists_surjective_adjoint
       ∃ g : Fin n → D.points K,
         Function.Surjective
           (fun p : (K ⊗[ℚ] t.lieAlgebra ht) × (Fin n → parabolicLieSubalgebra t ht J K) ↦
-            fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).1) := by
+            fun k : Fin n ↦ p.1 + adjointLieEquiv D K (g k) (p.2 k).val) := by
   let A := hopfPow K (D.chevalleyHopfAlgebra K) n; let B := domainHopfAlgebra D K J n
   rw [isGenericallyTransitiveOnFlag_iff_exists_injective_psiAlgHom]
   constructor

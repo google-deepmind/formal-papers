@@ -50,6 +50,12 @@ maps `circleMulMap` for $C^2$ expanding circle maps $f : \mathbb{S} \to \mathbb{
 - `Dynamics.circleAsymptoticVariance_circleMulMap_circleLogDeriv`,
   `Dynamics.circleAsymptoticVariance_sinCosExpandingMap_pos`: linear zero-variance and analytic
   positive-variance witnesses.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

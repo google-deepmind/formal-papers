@@ -42,6 +42,12 @@ Combinatorial and convex-analytic partition results on `ℝ`:
   `selectLinearMax_eq_iff`, `convex_fiber_selectLinearMax`,
   `exists_convex_partition_selectLinearMax`: convex argmax fibers for affine score combinations.
 - `exists_nontrivial_convexPartition_witness`: concrete `[Nontrivial]` witnesses on `ℝ`.
+
+## References
+
+* Maria-Florina Balcan, Siddharth Prasad, Tuomas Sandholm, Ellen Vitercik, *Improved Sample
+  Complexity Bounds for Branch-and-Cut*, arXiv:2111.11207 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -368,15 +374,15 @@ theorem exists_convex_partition_refine {K : ℕ} (C : Fin K → Set ℝ) (hC : �
       dsimp only [active, piece, part]
       exact card_split_convex_single hE_conv hE_ne hE_disj hCK
     let e : Fin active.card ≃ active := (Fintype.equivFinOfCardEq (by simp)).symm
-    refine ⟨active.card, fun idx ↦ piece (e idx).1, by omega,
-      fun idx ↦ (hE_conv (e idx).1.1).inter (hpart_conv (e idx).1.2),
-      fun idx ↦ (Finset.mem_filter.mp (e idx).2).2,
+    refine ⟨active.card, fun idx ↦ piece (e idx).val, by omega,
+      fun idx ↦ (hE_conv (e idx).val.1).inter (hpart_conv (e idx).val.2),
+      fun idx ↦ (Finset.mem_filter.mp (e idx).property).2,
       fun idx₁ idx₂ hne ↦ Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_,
       fun x ↦ ?_, fun idx k ↦ ?_⟩
-    · have hp_ne : (e idx₁).1 ≠ (e idx₂).1 := fun heq ↦ hne (e.injective (Subtype.ext heq))
-      rcases ne_or_eq (e idx₁).1.1 (e idx₂).1.1 with hi_ne | hi_eq
+    · have hp_ne : (e idx₁).val ≠ (e idx₂).val := fun heq ↦ hne (e.injective (Subtype.ext heq))
+      rcases ne_or_eq (e idx₁).val.1 (e idx₂).val.1 with hi_ne | hi_eq
       · exact Set.disjoint_left.mp (hE_disj hi_ne) hx₁.1 hx₂.1
-      · have hj_ne : (e idx₁).1.2 ≠ (e idx₂).1.2 := fun hj_eq ↦
+      · have hj_ne : (e idx₁).val.2 ≠ (e idx₂).val.2 := fun hj_eq ↦
           hp_ne (Prod.ext hi_eq hj_eq)
         exact Set.disjoint_left.mp (hpart_disj hj_ne) hx₁.2 hx₂.2
     · obtain ⟨i, hi⟩ := hE_cov x
@@ -385,7 +391,7 @@ theorem exists_convex_partition_refine {K : ℕ} (C : Fin K → Set ℝ) (hC : �
       exact ⟨e.symm ⟨(i, j), hp_mem⟩, by simp [piece, hi, hj]⟩
     · induction k using Fin.lastCases with
       | last =>
-        have h2 : (e idx).1.2 = 0 ∨ (e idx).1.2 = 1 ∨ (e idx).1.2 = 2 := by omega
+        have h2 : (e idx).val.2 = 0 ∨ (e idx).val.2 = 1 ∨ (e idx).val.2 = 2 := by omega
         rcases h2 with h2 | h2 | h2
         · refine Or.inr ?_
           dsimp only [piece, part]
@@ -404,7 +410,7 @@ theorem exists_convex_partition_refine {K : ℕ} (C : Fin K → Set ℝ) (hC : �
           exact Set.disjoint_of_subset_left Set.inter_subset_right
             (disjoint_self_convexRight CK).symm
       | cast k' =>
-        rcases hE_ref (e idx).1.1 k' with hsub | hdisj
+        rcases hE_ref (e idx).val.1 k' with hsub | hdisj
         · exact Or.inl (Set.inter_subset_left.trans hsub)
         · exact Or.inr (Set.disjoint_of_subset_left Set.inter_subset_left hdisj)
 
@@ -420,7 +426,7 @@ theorem exists_convex_partition_of_finset (𝒞 : Finset (Set ℝ)) (h𝒞 : ∀
       (∀ i, ∀ C ∈ 𝒞, E i ⊆ C ∨ Disjoint (E i) C) := by
   let e : Fin 𝒞.card ≃ 𝒞 := (Fintype.equivFinOfCardEq (by simp)).symm
   obtain ⟨m, E, hm, hconv, hne, hdisj, hcov, href⟩ :=
-    exists_convex_partition_refine (fun k ↦ (e k).1) (fun k ↦ h𝒞 _ (e k).2)
+    exists_convex_partition_refine (fun k ↦ (e k).val) (fun k ↦ h𝒞 _ (e k).property)
   refine ⟨m, E, hm, hconv, hne, hdisj, hcov, fun i C hC ↦ ?_⟩
   simpa using href i (e.symm ⟨C, hC⟩)
 
@@ -551,15 +557,15 @@ theorem exists_convex_partition_of_two_partitions {I : Set ℝ} (hI : Convex ℝ
         _ ≤ (Finset.range (m + r - 1)).card := Finset.card_le_card hsub_rng
         _ = m + r - 1 := Finset.card_range _
   let e : Fin active.card ≃ active := (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨active.card, fun k ↦ piece (e k).1, hcard_add, hcard_prod,
-    fun k ↦ hI.inter ((hP_conv (e k).1.1).inter (hQ_conv (e k).1.2)),
-    fun k ↦ (Finset.mem_filter.mp (e k).2).2,
+  refine ⟨active.card, fun k ↦ piece (e k).val, hcard_add, hcard_prod,
+    fun k ↦ hI.inter ((hP_conv (e k).val.1).inter (hQ_conv (e k).val.2)),
+    fun k ↦ (Finset.mem_filter.mp (e k).property).2,
     fun k₁ k₂ hne ↦ Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_,
-    ?_, fun k ↦ ⟨(e k).1.1, (e k).1.2, rfl⟩⟩
-  · have hp_ne : (e k₁).1 ≠ (e k₂).1 := fun h ↦ hne (e.injective (Subtype.ext h))
-    rcases ne_or_eq (e k₁).1.1 (e k₂).1.1 with hi | hi
+    ?_, fun k ↦ ⟨(e k).val.1, (e k).val.2, rfl⟩⟩
+  · have hp_ne : (e k₁).val ≠ (e k₂).val := fun h ↦ hne (e.injective (Subtype.ext h))
+    rcases ne_or_eq (e k₁).val.1 (e k₂).val.1 with hi | hi
     · exact Set.disjoint_left.mp (hP_disj hi) hx₁.2.1 hx₂.2.1
-    · have hj : (e k₁).1.2 ≠ (e k₂).1.2 := fun hj ↦ hp_ne (Prod.ext hi hj)
+    · have hj : (e k₁).val.2 ≠ (e k₂).val.2 := fun hj ↦ hp_ne (Prod.ext hi hj)
       exact Set.disjoint_left.mp (hQ_disj hj) hx₁.2.2 hx₂.2.2
   · refine Subset.antisymm (fun x hxI ↦ ?_) (Set.iUnion_subset fun k ↦ Set.inter_subset_left)
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hP_cov hxI)
@@ -738,12 +744,12 @@ theorem exists_convex_partition_selectLinearMax {α : Type*} [LinearOrder α] (s
   let active : Finset α := S.filter fun a ↦ (cell a).Nonempty
   have hcard : active.card ≤ S.card := Finset.card_filter_le _ _
   let e : Fin active.card ≃ active := (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨active.card, fun j ↦ cell (e j).1, hcard,
-    fun j ↦ hI.inter (convex_fiber_selectLinearMax s₁ s₂ S hS (e j).1),
-    fun j ↦ (Finset.mem_filter.mp (e j).2).2,
+  refine ⟨active.card, fun j ↦ cell (e j).val, hcard,
+    fun j ↦ hI.inter (convex_fiber_selectLinearMax s₁ s₂ S hS (e j).val),
+    fun j ↦ (Finset.mem_filter.mp (e j).property).2,
     fun j₁ j₂ hne ↦ Set.disjoint_left.mpr fun μ h1 h2 ↦
       hne (e.injective (Subtype.ext (h1.2.symm.trans h2.2))),
-    ?_, fun j ↦ ⟨(e j).1, (Finset.mem_filter.mp (e j).2).1, fun _ hμ ↦ hμ.2⟩⟩
+    ?_, fun j ↦ ⟨(e j).val, (Finset.mem_filter.mp (e j).property).1, fun _ hμ ↦ hμ.2⟩⟩
   refine Subset.antisymm (fun μ hμI ↦ ?_) (Set.iUnion_subset fun j ↦ Set.inter_subset_left)
   let a := selectLinearMax s₁ s₂ S hS μ
   have ha_mem : a ∈ active := Finset.mem_filter.mpr

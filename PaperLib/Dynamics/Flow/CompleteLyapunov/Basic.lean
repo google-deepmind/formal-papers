@@ -52,6 +52,11 @@ for vector fields on open subsets of normed and inner product spaces under stand
   `ODE.IsCompleteLyapunovOn.gradient_eq_zero_of_mem_chainRecurrentSetOn`,
   `ODE.IsCompleteLyapunovOn.const_mul`, `ODE.isCompleteLyapunovOn_of_orbitalDeriv_neg`,
   `ODE.isCompleteLyapunovOn_of_eqOn_chainRecurrentSetOn`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,8 +488,8 @@ theorem ChainTransitiveRelOn.trans {U : Set E} {X : E → E} {p q r : E}
 /-- `ODE.ChainTransitiveRelOn U X` defines an equivalence relation on
 `ODE.chainRecurrentSetOn U X`. -/
 theorem equivalence_chainTransitiveRelOn_subtype {U : Set E} (X : E → E) :
-    Equivalence (fun a b : chainRecurrentSetOn U X ↦ ChainTransitiveRelOn U X a.1 b.1) where
-  refl a := a.2.chainTransitiveRelOn_self
+    Equivalence (fun a b : chainRecurrentSetOn U X ↦ ChainTransitiveRelOn U X a.val b.val) where
+  refl a := a.property.chainTransitiveRelOn_self
   symm h := h.symm
   trans h₁ h₂ := h₁.trans h₂
 
@@ -577,7 +582,7 @@ private lemma exists_localGaugeChain_for_subGauge [CompleteSpace E] {U : Set E} 
     {P : ℕ → (ℕ → E) → Prop}
     (hex : ∀ εE : E → ℝ, ContinuousOn εE U → (∀ x ∈ U, 0 < εE x) →
       ∃ m pts times, IsLocalGaugeChain U X εE T m pts times ∧
-        pts 0 = p.1 ∧ pts m = p.1 ∧ P m pts) :
+        pts 0 = p.val ∧ pts m = p.val ∧ P m pts) :
     ∃ (m : ℕ) (ptsU : ℕ → U) (times : ℕ → ℝ),
       Flow.IsGaugeChain (completeFlow hU hX hc) ε T m ptsU times ∧
       ptsU 0 = p ∧ ptsU m = p ∧ (∃ pts, (∀ i ≤ m, (ptsU i : E) = pts i) ∧ P m pts) := by
@@ -587,7 +592,7 @@ private lemma exists_localGaugeChain_for_subGauge [CompleteSpace E] {U : Set E} 
     classical exact dite_eq_left hx
   have hεE_cont : ContinuousOn εE U := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hfun : U.domRestrict εE = ε := funext fun y ↦ hεE_eq y.1 y.2
+    have hfun : U.domRestrict εE = ε := funext fun y ↦ hεE_eq y.val y.property
     rwa [hfun]
   have hεE_pos : ∀ x ∈ U, 0 < εE x := fun x hx ↦ by
     rw [hεE_eq x hx]
@@ -597,14 +602,14 @@ private lemma exists_localGaugeChain_for_subGauge [CompleteSpace E] {U : Set E} 
     by classical exact if hi : i ≤ m then ⟨pts i, hch.2.1 i hi⟩ else p
   have hptsU_le : ∀ i ≤ m, (ptsU i : E) = pts i := fun i hi ↦ by
     classical
-    change (if h : i ≤ m then (⟨pts i, hch.2.1 i h⟩ : U) else p).1 = pts i
+    change (if h : i ≤ m then (⟨pts i, hch.2.1 i h⟩ : U) else p).val = pts i
     rw [dite_eq_left hi]
   refine ⟨m, ptsU, times, Flow.isGaugeChain_iff.mpr ⟨hch.1, fun i hi ↦ ⟨(hch.2.2 i hi).1, ?_⟩⟩,
     Subtype.ext ((hptsU_le 0 (Nat.zero_le m)).trans h0),
     Subtype.ext ((hptsU_le m le_rfl).trans hm), pts, hptsU_le, hP⟩
   have hi_le : i ≤ m := hi.le
   have hi1_le : i + 1 ≤ m := hi
-  change dist ((completeFlow hU hX hc (times i) (ptsU i) : U) : E) (ptsU (i + 1)).1 ≤
+  change dist ((completeFlow hU hX hc (times i) (ptsU i) : U) : E) (ptsU (i + 1)).val ≤
     ε (completeFlow hU hX hc (times i) (ptsU i))
   rw [coe_completeFlow_apply, hptsU_le i hi_le, hptsU_le (i + 1) hi1_le]
   have hdist := (hch.2.2 i hi).2.2
@@ -619,20 +624,20 @@ private lemma exists_localGaugeChain_for_subGauge [CompleteSpace E] {U : Set E} 
 private lemma isLocalGaugeChain_of_completeFlow [CompleteSpace E] {U : Set E} (hU : IsOpen U)
     {X : E → E} (hX : ContDiffOn ℝ 1 X U) (hc : IsCompleteOn U X)
     {ε : E → ℝ} {T : ℝ} {m : ℕ} {ptsU : ℕ → U} {times : ℕ → ℝ}
-    (hch : Flow.IsGaugeChain (completeFlow hU hX hc) (fun y : U ↦ ε y.1) T m ptsU times) :
-    IsLocalGaugeChain U X ε T m (fun i ↦ (ptsU i).1) times := by
-  refine ⟨hch.one_le, fun i _ ↦ (ptsU i).2, fun i hi ↦ ?_⟩
-  refine ⟨hch.le_time hi, fun s _ ↦ (isCompleteOn_iff.mp hc) (ptsU i).1 (ptsU i).2 s, ?_⟩
+    (hch : Flow.IsGaugeChain (completeFlow hU hX hc) (fun y : U ↦ ε y.val) T m ptsU times) :
+    IsLocalGaugeChain U X ε T m (fun i ↦ (ptsU i).val) times := by
+  refine ⟨hch.one_le, fun i _ ↦ (ptsU i).property, fun i hi ↦ ?_⟩
+  refine ⟨hch.le_time hi, fun s _ ↦ (isCompleteOn_iff.mp hc) (ptsU i).val (ptsU i).property s, ?_⟩
   have hdist := hch.dist_le hi
-  change dist ((completeFlow hU hX hc (times i) (ptsU i) : U) : E) (ptsU (i + 1)).1 ≤
+  change dist ((completeFlow hU hX hc (times i) (ptsU i) : U) : E) (ptsU (i + 1)).val ≤
     ε ((completeFlow hU hX hc (times i) (ptsU i) : U) : E) at hdist
   rwa [coe_completeFlow_apply] at hdist
 
-/-- When $X$ is complete on open $U \subseteq E$, `ODE.IsChainRecurrentOn U X p.1` is equivalent to
-`Flow.IsChainRecurrent (ODE.completeFlow hU hX hc) p`. -/
+/-- When $X$ is complete on open $U \subseteq E$, `ODE.IsChainRecurrentOn U X p.val` is equivalent
+to `Flow.IsChainRecurrent (ODE.completeFlow hU hX hc) p`. -/
 theorem isChainRecurrentOn_iff_completeFlow [CompleteSpace E] {U : Set E} (hU : IsOpen U)
     {X : E → E} (hX : ContDiffOn ℝ 1 X U) (hc : IsCompleteOn U X) (p : U) :
-    IsChainRecurrentOn U X p.1 ↔ Flow.IsChainRecurrent (completeFlow hU hX hc) p := by
+    IsChainRecurrentOn U X p.val ↔ Flow.IsChainRecurrent (completeFlow hU hX hc) p := by
   rw [Flow.isChainRecurrent_iff]
   constructor
   · intro hp T hT ε hε_cont hε_pos
@@ -642,17 +647,18 @@ theorem isChainRecurrentOn_iff_completeFlow [CompleteSpace E] {U : Set E} (hU : 
         exact ⟨m, pts, times, hch, h0, hm, trivial⟩)
     exact ⟨m, ptsU, times, hch, h0, hm⟩
   · intro hp
-    refine ⟨p.2, fun T hT ε hε_cont hε_pos ↦ ?_⟩
-    obtain ⟨m, ptsU, times, hch, h0, hm⟩ := hp T hT (fun y : U ↦ ε y.1)
-      (continuousOn_iff_continuous_domRestrict.mp hε_cont) (fun y ↦ hε_pos y.1 y.2)
-    exact ⟨m, fun i ↦ (ptsU i).1, times, isLocalGaugeChain_of_completeFlow hU hX hc hch,
+    refine ⟨p.property, fun T hT ε hε_cont hε_pos ↦ ?_⟩
+    obtain ⟨m, ptsU, times, hch, h0, hm⟩ := hp T hT (fun y : U ↦ ε y.val)
+      (continuousOn_iff_continuous_domRestrict.mp hε_cont) (fun y ↦ hε_pos y.val y.property)
+    exact ⟨m, fun i ↦ (ptsU i).val, times, isLocalGaugeChain_of_completeFlow hU hX hc hch,
       congrArg Subtype.val h0, congrArg Subtype.val hm⟩
 
-/-- When $X$ is complete on open $U \subseteq E$, `ODE.ChainTransitiveRelOn U X p.1 q.1` is
+/-- When $X$ is complete on open $U \subseteq E$, `ODE.ChainTransitiveRelOn U X p.val q.val` is
 equivalent to `Flow.ChainTransitiveRel (ODE.completeFlow hU hX hc) p q`. -/
 theorem chainTransitiveRelOn_iff_completeFlow [CompleteSpace E] {U : Set E} (hU : IsOpen U)
     {X : E → E} (hX : ContDiffOn ℝ 1 X U) (hc : IsCompleteOn U X) (p q : U) :
-    ChainTransitiveRelOn U X p.1 q.1 ↔ Flow.ChainTransitiveRel (completeFlow hU hX hc) p q := by
+    ChainTransitiveRelOn U X p.val q.val ↔
+      Flow.ChainTransitiveRel (completeFlow hU hX hc) p q := by
   rw [chainTransitiveRelOn_iff, Flow.chainTransitiveRel_iff]
   refine and_congr (isChainRecurrentOn_iff_completeFlow hU hX hc p)
     (and_congr (isChainRecurrentOn_iff_completeFlow hU hX hc q) ?_)
@@ -661,12 +667,12 @@ theorem chainTransitiveRelOn_iff_completeFlow [CompleteSpace E] {U : Set E} (hU 
   · intro hchain ε hε_cont hε_pos
     obtain ⟨m, ptsU, times, hch, h0, hm, pts, hptsU_le, k, hk, hpts_k⟩ :=
       exists_localGaugeChain_for_subGauge hU hX hc p hε_cont hε_pos
-        (P := fun m pts ↦ ∃ k ≤ m, pts k = q.1) (fun εE hcont hpos ↦ hchain εE hcont hpos)
+        (P := fun m pts ↦ ∃ k ≤ m, pts k = q.val) (fun εE hcont hpos ↦ hchain εE hcont hpos)
     exact ⟨m, ptsU, times, hch, h0, hm, k, hk, Subtype.ext ((hptsU_le k hk).trans hpts_k)⟩
   · intro hchain ε hε_cont hε_pos
-    obtain ⟨m, ptsU, times, hch, h0, hm, k, hk, hpts_k⟩ := hchain (fun y : U ↦ ε y.1)
-      (continuousOn_iff_continuous_domRestrict.mp hε_cont) (fun y ↦ hε_pos y.1 y.2)
-    exact ⟨m, fun i ↦ (ptsU i).1, times, isLocalGaugeChain_of_completeFlow hU hX hc hch,
+    obtain ⟨m, ptsU, times, hch, h0, hm, k, hk, hpts_k⟩ := hchain (fun y : U ↦ ε y.val)
+      (continuousOn_iff_continuous_domRestrict.mp hε_cont) (fun y ↦ hε_pos y.val y.property)
+    exact ⟨m, fun i ↦ (ptsU i).val, times, isLocalGaugeChain_of_completeFlow hU hX hc hch,
       congrArg Subtype.val h0, congrArg Subtype.val hm, k, hk, congrArg Subtype.val hpts_k⟩
 
 /-- Relative closedness of `ODE.chainRecurrentSetOn U X` in $U$ when $X$ is complete on $U$:
@@ -721,7 +727,7 @@ theorem localFlow_mem_chainRecurrentSetOn_iff_of_isCompleteOn [CompleteSpace E] 
     localFlow U X t p ∈ chainRecurrentSetOn U X ↔ p ∈ chainRecurrentSetOn U X := by
   let pU : U := ⟨p, hp⟩
   let qU : U := completeFlow hU hX hc t pU
-  have hq : qU.1 = localFlow U X t p := coe_completeFlow_apply hU hX hc t pU
+  have hq : qU.val = localFlow U X t p := coe_completeFlow_apply hU hX hc t pU
   rw [← hq, mem_chainRecurrentSetOn_iff, isChainRecurrentOn_iff_completeFlow hU hX hc qU,
     mem_chainRecurrentSetOn_iff, isChainRecurrentOn_iff_completeFlow hU hX hc pU,
     ← Flow.mem_chainRecurrentSet_iff, ← Flow.mem_chainRecurrentSet_iff]
@@ -735,7 +741,7 @@ theorem chainTransitiveRelOn_localFlow_self_of_isCompleteOn [CompleteSpace E] {U
     ChainTransitiveRelOn U X p (localFlow U X s p) := by
   let pU : U := ⟨p, hp.1⟩
   let qU : U := completeFlow hU hX hc s pU
-  have hq : qU.1 = localFlow U X s p := coe_completeFlow_apply hU hX hc s pU
+  have hq : qU.val = localFlow U X s p := coe_completeFlow_apply hU hX hc s pU
   rw [← hq, chainTransitiveRelOn_iff_completeFlow hU hX hc pU qU]
   exact Flow.chainTransitiveRel_flow_self (completeFlow hU hX hc)
     (Flow.mem_chainRecurrentSet_iff.mpr

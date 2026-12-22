@@ -36,6 +36,11 @@ across the outer ray and every even and odd branch cut.
 - `Hyperelliptic.abelPrimitivePlus_add_abelPrimitiveMinus_ray`,
   `Hyperelliptic.abelPrimitiveMinus_sub_abelPrimitivePlus_odd`,
   `Hyperelliptic.abelPrimitivePlus_add_abelPrimitiveMinus_even`: exact slit-jump identities.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

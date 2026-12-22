@@ -170,7 +170,8 @@ private lemma sub_le_eLpNorm_mul_rpow_of_ae_deriv_le {F G : ℝ → ℝ} {t₀ s
   calc F t - F s = ∫ u in s..t, deriv F u := hF.integral_deriv_eq_sub.symm
     _ ≤ ∫ u in s..t, G u := intervalIntegral.integral_mono_ae_restrict hst
         hF.intervalIntegrable_deriv ((intervalIntegrable_iff_integrableOn_Ioc_of_le hst).mpr
-          (memLp_one_iff_integrable.mp (hnorm_le.trans_lt hrhs_lt)))
+          (memLp_one_iff_integrable.mp
+            ((memLp_iff_eLpNorm_of_pos one_pos).mpr (hnorm_le.trans_lt hrhs_lt))))
         (ae_restrict_of_ae_restrict_of_subset hsub_Icc hderiv)
     _ ≤ (eLpNorm G 1 (volume.restrict (Ioc s t))).toReal := by
         rw [intervalIntegral.integral_of_le hst, eLpNorm_one_eq_lintegral_eNorm hG_meas,

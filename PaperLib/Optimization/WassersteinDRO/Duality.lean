@@ -52,6 +52,12 @@ distributionally robust optimization using the Wasserstein metric*, Theorem 4.2)
   `Optimization.sInf_integral_wassersteinAmbiguityBall_eq_sSup_of_lipschitz`.
 - `Optimization.wasserstein_duality_real_witness`,
   `Optimization.wasserstein_duality_zero_radius_lipschitz_witness`.
+
+## References
+
+* Liviu Aolaritei, Boubacar Bangoura, Saverio Bolognani, Nicolas Lanzetti, Florian Dörfler,
+  *Hedging against Black Swans in Day-Ahead Energy Markets*, arXiv:2510.14328 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

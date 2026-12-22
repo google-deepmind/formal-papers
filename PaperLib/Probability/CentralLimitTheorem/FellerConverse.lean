@@ -43,6 +43,11 @@ v * t ^ 2 / 2`, then compares `1 - cos (t * X n j)` against `X n j ^ 2` on `{|X 
   `ProbabilityTheory.exists_tendstoInDistribution_div_not_feller_not_isLindebergArray`:
   Rademacher non-vacuity witnesses and geometric-variance Gaussian sharpness witnesses showing that
   the Feller–Lévy maximum-variance condition cannot be omitted.
+
+## References
+
+* N. T. Dung, H. T. P. Thao, *Total variation bounds in the Lindeberg central limit theorem*,
+  arXiv:2511.02391 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -637,12 +642,12 @@ section Witnesses
 private lemma integral_comp_pi (μ : ℕ → Measure ℝ)
     [∀ k, IsProbabilityMeasure (μ k)] {n j : ℕ} (hj : j < n + 1)
     (f : ℝ → ℝ) (hf : Measurable f) :
-    ∫ ω : Fin (n + 1) → ℝ, f (ω ⟨j, hj⟩) ∂Measure.pi (fun k : Fin (n + 1) ↦ μ k.1) =
+    ∫ ω : Fin (n + 1) → ℝ, f (ω ⟨j, hj⟩) ∂Measure.pi (fun k : Fin (n + 1) ↦ μ k.val) =
       ∫ x, f x ∂μ j := by
   let idx : Fin (n + 1) := ⟨j, hj⟩
   have hmap : μ j = Measure.map (fun ω : Fin (n + 1) → ℝ ↦ ω idx)
-      (Measure.pi (fun k : Fin (n + 1) ↦ μ k.1)) :=
-    (measurePreserving_eval (fun k : Fin (n + 1) ↦ μ k.1) idx).map_eq.symm
+      (Measure.pi (fun k : Fin (n + 1) ↦ μ k.val)) :=
+    (measurePreserving_eval (fun k : Fin (n + 1) ↦ μ k.val) idx).map_eq.symm
   rw [hmap, integral_map (φ := fun ω : Fin (n + 1) → ℝ ↦ ω idx)
     (measurable_pi_apply idx).aemeasurable (hmap ▸ hf.aestronglyMeasurable)]
 
@@ -867,7 +872,7 @@ condition and `ProbabilityTheory.IsLindebergArray` fail. -/
 theorem geometricGaussian_pi_tendstoInDistribution_not_feller :
     let vGeom : ℕ → ℝ≥0 := fun k ↦ ⟨(1 / 2 : ℝ) ^ k, by positivity⟩
     let μ : ℕ → Measure ℝ := fun k ↦ gaussianReal 0 (vGeom k)
-    let P : ∀ n, Measure (Fin (n + 1) → ℝ) := fun n ↦ Measure.pi (fun k : Fin (n + 1) ↦ μ k.1)
+    let P : ∀ n, Measure (Fin (n + 1) → ℝ) := fun n ↦ Measure.pi (fun k : Fin (n + 1) ↦ μ k.val)
     let s : ℕ → ℝ := fun n ↦ ∑ k ∈ Finset.range (n + 1), (1 / 2 : ℝ) ^ k
     let k : ℕ → ℕ := fun n ↦ n + 1
     let X : ∀ n, ℕ → (Fin (n + 1) → ℝ) → ℝ :=
@@ -888,14 +893,14 @@ theorem geometricGaussian_pi_tendstoInDistribution_not_feller :
   have hs_lt : ∀ n, s n < 2 := fun n ↦ sum_half_pow_lt_two (n + 1)
   have hlaw_eval : ∀ n {j : ℕ} (hj : j < n + 1),
       HasLaw (fun ω : Fin (n + 1) → ℝ ↦ ω ⟨j, hj⟩) (μ j) (P n) := fun n j hj ↦
-    (measurePreserving_eval (fun k : Fin (n + 1) ↦ μ k.1) ⟨j, hj⟩).hasLaw
+    (measurePreserving_eval (fun k : Fin (n + 1) ↦ μ k.val) ⟨j, hj⟩).hasLaw
   have hmem : ∀ n, ∀ j < k n, MemLp (X n j) 2 (P n) := fun n j hj ↦ by
     have hrew : X n j = fun ω ↦ c n * ω ⟨j, hj⟩ := by
       ext ω; dsimp only [X, c]; rw [dite_eq_left hj]
     rw [hrew]
     exact ((hlaw_eval n hj).memLp (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top)).const_mul (c n)
   have hindep : ∀ n, iIndepFun ((Finset.range (k n)).restrict (X n)) (P n) := fun n ↦ by
-    let e : ↥(Finset.range (k n)) → Fin (n + 1) := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let e : ↥(Finset.range (k n)) → Fin (n + 1) := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     have he : Function.Injective e := fun j₁ j₂ h ↦ Subtype.ext (Fin.mk.inj h)
     have hind : iIndepFun (fun (j : ↥(Finset.range (k n))) (ω : Fin (n + 1) → ℝ) ↦
         c n * ω (e j)) (P n) :=
@@ -904,7 +909,7 @@ theorem geometricGaussian_pi_tendstoInDistribution_not_feller :
         (fun _ x ↦ c n * x) (fun _ ↦ by fun_prop)
     refine hind.congr fun j ↦ .of_forall fun ω ↦ ?_
     dsimp only [Finset.restrict, X, c, e]
-    rw [dite_eq_left (Finset.mem_range.mp j.2)]
+    rw [dite_eq_left (Finset.mem_range.mp j.property)]
   have hmean : ∀ n, ∀ j < k n, ∫ ω, X n j ω ∂P n = 0 := fun n j hj ↦ by
     have hrew : X n j = fun ω ↦ c n * ω ⟨j, hj⟩ := by
       ext ω; dsimp only [X, c]; rw [dite_eq_left hj]
@@ -999,7 +1004,7 @@ theorem exists_tendstoInDistribution_div_not_feller_not_isLindebergArray :
   have hlaw : ∀ k, HasLaw (X k) (gaussianReal 0 (vGeom k)) P := fun k ↦
     ⟨(measurable_pi_apply k).aemeasurable, Measure.infinitePi_map_eval μ k⟩
   have hlaw0 : HasLaw (X 0) (gaussianReal 0 1) P := by
-    have hv0 : vGeom 0 = 1 := Subtype.ext (by simp [vGeom])
+    have hv0 : vGeom 0 = 1 := by ext; exact pow_zero _
     simpa [hv0] using hlaw 0
   have hlaw_succ : ∀ k,
       HasLaw (X (k + 1)) (gaussianReal 0 ⟨(1 / 2 : ℝ) ^ (k + 1), by positivity⟩) P :=

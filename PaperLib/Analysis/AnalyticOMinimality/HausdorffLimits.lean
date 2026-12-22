@@ -276,27 +276,30 @@ private lemma exists_diag_subseq_tendsto {f : ℕ → ℕ → ℝ}
   choose τ c hτ hlim using hstep
   let S : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} :=
     Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-      ⟨prev.1 ∘ τ k prev.1 prev.2, prev.2.comp (hτ k prev.1 prev.2)⟩
-  let φ : ℕ → ℕ := fun m ↦ (S (m + 1)).1 m
-  have hS_step : ∀ k, (S (k + 1)).1 = (S k).1 ∘ τ k (S k).1 (S k).2 := fun _ ↦ rfl
-  have hS_sub : ∀ {k₁ k₂ : ℕ}, k₁ ≤ k₂ → ∃ η : ℕ → ℕ, StrictMono η ∧ (S k₂).1 = (S k₁).1 ∘ η := by
+      ⟨prev.val ∘ τ k prev.val prev.property, prev.property.comp (hτ k prev.val prev.property)⟩
+  let φ : ℕ → ℕ := fun m ↦ (S (m + 1)).val m
+  have hS_step : ∀ k, (S (k + 1)).val = (S k).val ∘ τ k (S k).val (S k).property := fun _ ↦ rfl
+  have hS_sub : ∀ {k₁ k₂ : ℕ}, k₁ ≤ k₂ → ∃ η : ℕ →
+      ℕ, StrictMono η ∧ (S k₂).val = (S k₁).val ∘ η := by
     intro k₁ k₂ hle
     induction hle with
     | refl => exact ⟨id, strictMono_id, rfl⟩
     | @step m _ ih =>
       obtain ⟨η, hη, hEq⟩ := ih
-      refine ⟨η ∘ τ m (S m).1 (S m).2, hη.comp (hτ m (S m).1 (S m).2), ?_⟩
+      refine ⟨η ∘ τ m (S m).val (S m).property, hη.comp (hτ m (S m).val (S m).property), ?_⟩
       funext x
-      exact congrFun hEq (τ m (S m).1 (S m).2 x)
+      exact congrFun hEq (τ m (S m).val (S m).property x)
   have hφ_strict : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun m ↦ ?_
-    change (S (m + 1)).1 m < (S (m + 1)).1 (τ (m + 1) (S (m + 1)).1 (S (m + 1)).2 (m + 1))
-    exact (S (m + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self m)
-      ((hτ (m + 1) (S (m + 1)).1 (S (m + 1)).2).id_le (m + 1)))
-  refine ⟨φ, fun k ↦ c k (S k).1 (S k).2, hφ_strict, fun k ↦ ?_⟩
-  have hk_lim : Tendsto (fun m ↦ f k ((S (k + 1)).1 m)) atTop (𝓝 (c k (S k).1 (S k).2)) :=
-    hlim k (S k).1 (S k).2
-  have htail : ∀ m ≥ k, ∃ r ≥ m, φ m = (S (k + 1)).1 r := by
+    change (S (m + 1)).val m < (S (m + 1)).val (τ (m + 1) (S (m + 1)).val (S (m +
+        1)).property (m + 1))
+    exact (S (m + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self m)
+      ((hτ (m + 1) (S (m + 1)).val (S (m + 1)).property).id_le (m + 1)))
+  refine ⟨φ, fun k ↦ c k (S k).val (S k).property, hφ_strict, fun k ↦ ?_⟩
+  have hk_lim : Tendsto (fun m ↦ f k ((S (k +
+      1)).val m)) atTop (𝓝 (c k (S k).val (S k).property)) :=
+    hlim k (S k).val (S k).property
+  have htail : ∀ m ≥ k, ∃ r ≥ m, φ m = (S (k + 1)).val r := by
     intro m hm
     obtain ⟨η, hη, hEq⟩ := hS_sub (Nat.succ_le_succ hm)
     exact ⟨η m, hη.id_le m, congrFun hEq m⟩
@@ -333,11 +336,11 @@ theorem blaschke_selection {n : ℕ} (K : ℕ → Set (Fin n → ℝ))
     obtain ⟨N₀, hN₀⟩ : ∃ N₀ : ℕ, ∀ m ≥ N₀, (K m).Nonempty := by
       by_cases hne : {m : ℕ | K m = ∅}.Nonempty
       · obtain ⟨M, hM⟩ := hinf.bddAbove
-        refine ⟨M + 1, fun m hm ↦ Set.nonempty_iff_ne_empty.mpr fun h0 ↦ ?_⟩
+        refine ⟨M + 1, fun m hm ↦ Set.ne_empty_iff_nonempty.mp fun h0 ↦ ?_⟩
         have hle := hM h0
         omega
       · rw [Set.not_nonempty_iff_eq_empty] at hne
-        refine ⟨0, fun m _ ↦ Set.nonempty_iff_ne_empty.mpr fun h0 ↦ ?_⟩
+        refine ⟨0, fun m _ ↦ Set.ne_empty_iff_nonempty.mp fun h0 ↦ ?_⟩
         have : m ∈ ({m : ℕ | K m = ∅} : Set ℕ) := h0
         rw [hne] at this
         exact this
@@ -536,10 +539,10 @@ theorem hasBoundedComponents_of_hausdorffLimit {n N : ℕ}
       intro hmem
       have hconn : IsPreconnected ((Subtype.val : ↥A → Fin n → ℝ) ''
           connectedComponent (⟨a i, haA i⟩ : ↥A)) :=
-        isConnected_connectedComponent.isPreconnected.image _ continuous_subtype_val.continuousOn
+        isConnected_connectedComponent.isPreconnected.image _ continuous_subtypeVal.continuousOn
       have hsub : ((Subtype.val : ↥A → Fin n → ℝ) ''
           connectedComponent (⟨a i, haA i⟩ : ↥A)) ⊆ A := by
-        rintro _ ⟨z, -, rfl⟩; exact z.2
+        rintro _ ⟨z, -, rfl⟩; exact z.property
       have hi_mem : a i ∈ ((Subtype.val : ↥A → Fin n → ℝ) ''
           connectedComponent (⟨a i, haA i⟩ : ↥A)) := ⟨⟨a i, haA i⟩, mem_connectedComponent, rfl⟩
       have hj_mem : a j ∈ ((Subtype.val : ↥A → Fin n → ℝ) ''
@@ -622,7 +625,7 @@ theorem hasBoundedComponents_of_hausdorffLimit {n N : ℕ}
     · exact Set.disjoint_left.mp (hQ_disj i j hij) hzi hzj
   let F : Fin (N + 1) → Set (Fin n → ℝ) := fun i ↦ Subtype.val '' V i
   have hF_comp : ∀ i, IsCompact (F i) := fun i ↦
-    (hV_cl i).isClosed.isCompact.image continuous_subtype_val
+    (hV_cl i).isClosed.isCompact.image continuous_subtypeVal
   have hF_self : ∀ i, a i ∈ F i := fun i ↦ ⟨⟨a i, haA i⟩, hV_self i, rfl⟩
   have hF_cov : A ⊆ ⋃ i : Fin (N + 1), F i := fun x hx ↦ by
     obtain ⟨i, hi⟩ := hV_cov ⟨x, hx⟩

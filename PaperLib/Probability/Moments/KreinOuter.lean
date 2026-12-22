@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Order.Filter.AtTopBot.Group
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.StarConvex
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -60,6 +61,11 @@ horizontal contour moment and Cauchy integral identities.
   `ProbabilityTheory.integral_halfPlaneOuter_div_add_I_eq_zero`,
   `ProbabilityTheory.integral_halfPlaneOuter_div_sq_add_one`:
   sub-exponential integrability, vanishing horizontal moments, and Cauchy integral identities.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -592,7 +598,7 @@ private lemma integral_eq_zero_of_upperHalf_decay
       rw [Complex.Rectangle, Complex.mem_reProdIm, hz₀_im, hw₀_im, Set.uIcc_of_le hyR.le] at hp
       exact lt_of_lt_of_le hy hp.2.1
     have hcauchy := TauCeti.Contour.cauchyTheorem_starConvex hΩ_star hΩ_open hF_diff
-      (Complex.isPiecewiseC1On_rectBoundary z₀ w₀)
+      (Complex.isPiecewiseC1On_rectBoundary z₀ w₀).absolutelyContinuousOnInterval
       (fun t _ ↦ hrect_sub (Complex.rectBoundary_mem_rectangle t))
       (by rw [Complex.rectBoundary_zero, Complex.rectBoundary_four])
     have hcont_fr : ContinuousOn F (frontier (Complex.Rectangle z₀ w₀)) :=
@@ -765,7 +771,8 @@ theorem integral_halfPlaneOuter_div_sub_I {w : ℝ → ℝ}
       fun t _ h ↦ disjoint_left.1 disjoint_interior_frontier hint
         (h ▸ Complex.rectBoundary_mem_frontier (z := z₀) (w := w₀) t)
     have hform := TauCeti.Contour.cauchyIntegralFormula_starConvex hΩ_star hΩ_open
-      (differentiableOn_halfPlaneOuter hw_log) (Complex.isPiecewiseC1On_rectBoundary z₀ w₀)
+      (differentiableOn_halfPlaneOuter hw_log)
+      (Complex.isPiecewiseC1On_rectBoundary z₀ w₀).absolutelyContinuousOnInterval
       (fun t _ ↦ hrect_sub (Complex.rectBoundary_mem_rectangle t))
       (by rw [Complex.rectBoundary_zero, Complex.rectBoundary_four]) hI_off
     rw [TauCeti.Contour.windingNumber_rectBoundary_eq_one hI_mem, mul_one] at hform

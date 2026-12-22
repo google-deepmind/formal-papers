@@ -67,6 +67,11 @@ drift-transformation theorems to all Novikov-integrable drifts:
   `ProbabilityTheory.martingale_multiStochasticExp_min_of_novikov`,
   `ProbabilityTheory.martingale_jointLevyComplexExp_multiGirsanovDrift_of_novikov`,
   `ProbabilityTheory.isFilteredPreBrownianReal_multiGirsanovDrift_of_novikov`.
+
+## References
+
+* Bo Yuan, Qinsheng Zhang, Yongxin Chen, *An optimal control approach to particle filtering on
+  Lie groups*, arXiv:2212.02324 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,7 +225,7 @@ theorem brownianIntegrable_horizonRestrict_of_integrable {κ : Type*} [Fintype �
   let ℱ := multiWienerFiltration κ
   have hpred := isStronglyPredictable_horizonRestrict T (fun j ↦ (hH j).isStronglyPredictable) k
   refine ⟨hpred, fun u ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have haesm := (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
     (μ := (nnvolume.restrict (Set.Ioc 0 u)).prod μ)
   refine (memLp_two_iff_integrable_sq haesm).mpr ⟨haesm.pow 2, hasFiniteIntegral_iff_eNorm.mpr ?_⟩
@@ -362,8 +367,8 @@ theorem localItoIntegral_min_ae_eq_itoIntegral_horizonRestrict {κ : Type*} [Fin
     (hH k).ite_le (isStoppingTime_const ℱ T)
   have hH_le_bi : BrownianIntegrable ℱ P H_le :=
     hbi.congr hH_le_loc.isStronglyPredictable fun v ↦ by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using
-        (horizonRestrict_ae_eq_ite_le (μ := P) T v H k)
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
+      exact horizonRestrict_ae_eq_ite_le (μ := P) T v H k
   have hstop := (hW.stoppedProcess_localItoIntegral_eq_itoIntegral_indist hc (hH k)
     (isStoppingTime_const ℱ T) hH_le_bi).ae_eq_eval u
   have hcongr := (hW.itoIntegral_congr_indist hc hH_le_bi hbi.isStronglyPredictable
@@ -504,29 +509,29 @@ theorem exists_seq_tendsto_ae_clamp_multiStochasticExp {κ : Type*} [Fintype κ]
     exact eLpNorm_congr_ae
       (((hW k).itoIntegral_sub_indist (hc k) (hGT_bi n k) (hHT_bi k)).ae_eq_eval u)
   have hI_pi : TendstoInMeasure P
-      (fun n ω (p : κ × S) ↦ (hW p.1).itoIntegral (GT n p.1) p.2.1 ω) atTop
-      (fun ω (p : κ × S) ↦ (hW p.1).itoIntegral (HT p.1) p.2.1 ω) := by
+      (fun n ω (p : κ × S) ↦ (hW p.1).itoIntegral (GT n p.1) p.2.val ω) atTop
+      (fun ω (p : κ × S) ↦ (hW p.1).itoIntegral (HT p.1) p.2.val ω) := by
     intro ε hε
     have hsub (n : ℕ) :
-        {ω | ε ≤ edist (fun p : κ × S ↦ (hW p.1).itoIntegral (GT n p.1) p.2.1 ω)
-          (fun p : κ × S ↦ (hW p.1).itoIntegral (HT p.1) p.2.1 ω)} ⊆
-        ⋃ p : κ × S, {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.1 ω)
-          ((hW p.1).itoIntegral (HT p.1) p.2.1 ω)} := by
+        {ω | ε ≤ edist (fun p : κ × S ↦ (hW p.1).itoIntegral (GT n p.1) p.2.val ω)
+          (fun p : κ × S ↦ (hW p.1).itoIntegral (HT p.1) p.2.val ω)} ⊆
+        ⋃ p : κ × S, {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.val ω)
+          ((hW p.1).itoIntegral (HT p.1) p.2.val ω)} := by
       intro ω hω
       rw [Set.mem_ofPred_eq, edist_pi_def, Finset.le_sup_iff hε.bot_lt] at hω
       obtain ⟨p, _, hp⟩ := hω
       exact Set.mem_iUnion.mpr ⟨p, hp⟩
     have hsum_lim : Tendsto (fun n ↦ ∑ p : κ × S,
-        P {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.1 ω)
-          ((hW p.1).itoIntegral (HT p.1) p.2.1 ω)}) atTop (𝓝 0) := by
+        P {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.val ω)
+          ((hW p.1).itoIntegral (HT p.1) p.2.val ω)}) atTop (𝓝 0) := by
       have hS (T' : Finset (κ × S)) : Tendsto (fun n ↦ ∑ p ∈ T',
-          P {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.1 ω)
-            ((hW p.1).itoIntegral (HT p.1) p.2.1 ω)}) atTop (𝓝 0) := by
+          P {ω | ε ≤ edist ((hW p.1).itoIntegral (GT n p.1) p.2.val ω)
+            ((hW p.1).itoIntegral (HT p.1) p.2.val ω)}) atTop (𝓝 0) := by
         induction T' using Finset.induction with
         | empty => simp
         | @insert a T' ha ih =>
           simp_rw [Finset.sum_insert ha]
-          simpa only [zero_add] using (hI_meas a.1 a.2.1 ε hε).add ih
+          simpa only [zero_add] using (hI_meas a.1 a.2.val ε hε).add ih
       exact hS Finset.univ
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum_lim
       (fun _ ↦ zero_le) fun n ↦ (measure_mono (hsub n)).trans (measure_iUnion_fintype_le P _)
@@ -1331,7 +1336,7 @@ theorem martingale_multiStochasticExp_min_of_novikov {κ : Type*} [Fintype κ]
       (ℱ.mono (min_le_left t T))
   have hint (t : ℝ≥0) : Integrable (multiStochasticExp H (min t T)) P :=
     (integrable_and_integral_le_one_multiStochasticExp hH (min t T)).1
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
     (fun A _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ ?_)
     (hadp s).aestronglyMeasurable).symm
@@ -1394,7 +1399,7 @@ theorem martingale_jointLevyComplexExp_multiGirsanovDrift_of_novikov {κ : Type*
     filter_upwards [hpull, hcond_Z] with ω hp hcZ _
     dsimp only [B, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at hp
     rw [hp, hcZ, Complex.real_smul, mul_comm]
-  refine ⟨hlevy_sm, fun s t hst ↦ ?_⟩
+  refine ⟨hlevy_sm, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hlevy_int_Q t)
     (fun A _ _ ↦ (hlevy_int_Q s).integrableOn) (fun A hA _ ↦ ?_)
     (hlevy_sm s).aestronglyMeasurable).symm

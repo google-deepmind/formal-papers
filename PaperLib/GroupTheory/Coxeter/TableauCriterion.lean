@@ -57,6 +57,8 @@ representatives of maximal (Grassmannian) standard parabolic subgroups.
   **3** (1996), no. 1, Research Paper 22, `doi:10.37236/1246`.
 * A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Graduate Texts in Mathematics
   **231**, Springer, 2005, Sections 2.1, 2.4, and 2.6, `ISBN 978-3-540-44238-7`.
+* Aritra Bhattacharya, *The monomial expansion formula for Hall-Littlewood $P$-polynomials*,
+  arXiv:2407.14652 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,25 +73,13 @@ section ColumnOrder
 
 variable {n : ℕ}
 
-private theorem card_filter_val_lt (n k : ℕ) :
-    (Finset.univ.filter fun x : Fin n ↦ x.1 < k).card = min k n := by
-  have hbij : (Finset.univ.filter fun x : Fin n ↦ x.1 < k).card =
-      (Finset.univ : Finset (Fin (min k n))).card := by
-    refine Finset.card_bij
-      (fun x hx ↦ ⟨x.1, by have := (Finset.mem_filter.mp hx).2; omega⟩)
-      (fun _ _ ↦ Finset.mem_univ _)
-      (fun a _ b _ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h))
-      (fun b _ ↦ ⟨⟨b.1, by omega⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, rfl⟩)
-  rw [hbij, Finset.card_univ, Fintype.card_fin]
-
 /-- The number of elements of `I : Finset (Fin n)` strictly less than `m : ℕ`. -/
 def rankCount (I : Finset (Fin n)) (m : ℕ) : ℕ :=
-  (I.filter fun x : Fin n ↦ x.1 < m).card
+  (I.filter fun x : Fin n ↦ x.val < m).card
 
 /-- Definitional unfolding of `rankCount`. -/
 theorem rankCount_def (I : Finset (Fin n)) (m : ℕ) :
-    rankCount I m = (I.filter fun x : Fin n ↦ x.1 < m).card :=
+    rankCount I m = (I.filter fun x : Fin n ↦ x.val < m).card :=
   (rfl)
 
 @[simp]
@@ -117,7 +107,8 @@ theorem rankCount_add_compl (I : Finset (Fin n)) (m : ℕ) :
     rankCount I m + rankCount Iᶜ m = min m n := by
   rw [rankCount_def, rankCount_def, ← Finset.card_union_of_disjoint
     (Finset.disjoint_filter_filter disjoint_compl_right), ← Finset.filter_union,
-    Finset.union_compl, card_filter_val_lt]
+    Finset.union_compl, min_comm, ← (1 : Perm (Fin n)).card_filter_val_lt (m := m)]
+  congr 1
 
 /-- The `r`-th smallest element of `I : Finset (Fin n)`, obtained from `Finset.orderEmbOfFin`. -/
 def sortedGet (I : Finset (Fin n)) (r : Fin I.card) : Fin n :=
@@ -149,9 +140,9 @@ theorem sortedGet_le_iff (I : Finset (Fin n)) (r₁ r₂ : Fin I.card) :
 /-- The `r`-th smallest element of `I` is strictly less than `m` if and only if at least `r + 1`
 elements of `I` are strictly less than `m`. -/
 theorem sortedGet_val_lt_iff_le_rankCount (I : Finset (Fin n)) (r : Fin I.card) (m : ℕ) :
-    (sortedGet I r).1 < m ↔ r.1 + 1 ≤ rankCount I m := by
+    (sortedGet I r).val < m ↔ r.val + 1 ≤ rankCount I m := by
   have hcard : rankCount I m =
-      (Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).1 < m).card := by
+      (Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).val < m).card := by
     rw [rankCount_def]
     conv_lhs => rw [← Finset.map_orderEmbOfFin_univ I rfl]
     rw [Finset.filter_map, Finset.card_map]
@@ -159,17 +150,17 @@ theorem sortedGet_val_lt_iff_le_rankCount (I : Finset (Fin n)) (r : Fin I.card) 
   rw [hcard]
   constructor
   · intro hlt
-    have hsub : Finset.Iic r ⊆ Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).1 < m := by
+    have hsub : Finset.Iic r ⊆ Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).val < m := by
       intro j hj
       rw [Finset.mem_filter]
       exact ⟨Finset.mem_univ _,
         lt_of_le_of_lt ((sortedGet_le_iff I j r).mpr (Finset.mem_Iic.mp hj)) hlt⟩
-    calc r.1 + 1 = (Finset.Iic r).card := by rw [Fin.card_Iic]
+    calc r.val + 1 = (Finset.Iic r).card := by rw [Fin.card_Iic]
       _ ≤ _ := Finset.card_le_card hsub
   · intro hle
     by_contra hnot
     push Not at hnot
-    have hsub : (Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).1 < m) ⊆
+    have hsub : (Finset.univ.filter fun j : Fin I.card ↦ (sortedGet I j).val < m) ⊆
         Finset.Iio r := by
       intro j hj
       rw [Finset.mem_filter] at hj
@@ -224,14 +215,14 @@ theorem colLE_iff_rankCount {I J : Finset (Fin n)} (hcard : I.card = J.card) :
     · omega
     · have hcle : c ≤ I.card := hcard ▸ rankCount_le_card J m
       let r : Fin I.card := ⟨c - 1, by omega⟩
-      have hJr : (sortedGet J (r.cast hcard)).1 < m :=
+      have hJr : (sortedGet J (r.cast hcard)).val < m :=
         (sortedGet_val_lt_iff_le_rankCount J (r.cast hcard) m).mpr (by dsimp [r]; omega)
-      have hIr : (sortedGet I r).1 < m := lt_of_le_of_lt (h r) hJr
+      have hIr : (sortedGet I r).val < m := lt_of_le_of_lt (h r) hJr
       have hle := (sortedGet_val_lt_iff_le_rankCount I r m).mp hIr
       dsimp [r] at hle
       omega
   · intro h r
-    have hJr : (sortedGet J (r.cast hcard)).1 < (sortedGet J (r.cast hcard)).1 + 1 :=
+    have hJr : (sortedGet J (r.cast hcard)).val < (sortedGet J (r.cast hcard)).val + 1 :=
       Nat.lt_succ_self _
     have hle := (sortedGet_val_lt_iff_le_rankCount J (r.cast hcard) _).mp hJr
     have hIr := (sortedGet_val_lt_iff_le_rankCount I r _).mpr (hle.trans (h _))
@@ -270,16 +261,16 @@ theorem ColLE.antisymm {I J : Finset (Fin n)} (hIJ : ColLE I J) (hJI : ColLE J I
 value rather than a global instance. -/
 @[instance_reducible]
 def colPartialOrder (n k : ℕ) : PartialOrder {I : Finset (Fin n) // I.card = k} where
-  le I J := ColLE I.1 J.1
-  lt I J := ColLE I.1 J.1 ∧ ¬ ColLE J.1 I.1
-  le_refl I := colLE_refl I.1
+  le I J := ColLE I.val J.val
+  lt I J := ColLE I.val J.val ∧ ¬ ColLE J.val I.val
+  le_refl I := colLE_refl I.val
   le_trans _ _ _ := ColLE.trans
   lt_iff_le_not_ge _ _ := Iff.rfl
   le_antisymm _ _ h₁ h₂ := Subtype.ext (h₁.antisymm h₂)
 
 @[simp]
 theorem colPartialOrder_le (n k : ℕ) (I J : {S : Finset (Fin n) // S.card = k}) :
-    (colPartialOrder n k).le I J ↔ ColLE I.1 J.1 :=
+    (colPartialOrder n k).le I J ↔ ColLE I.val J.val :=
   Iff.rfl
 
 end ColumnOrder
@@ -292,16 +283,16 @@ variable {n : ℕ}
 
 /-- The image of the initial segment `{a : Fin n | a < k}` under a permutation `w`. -/
 def prefixImage (w : Perm (Fin n)) (k : ℕ) : Finset (Fin n) :=
-  (Finset.univ.filter fun a : Fin n ↦ a.1 < k).image w
+  (Finset.univ.filter fun a : Fin n ↦ a.val < k).image w
 
 /-- Definitional unfolding of `prefixImage`. -/
 theorem prefixImage_def (w : Perm (Fin n)) (k : ℕ) :
-    prefixImage w k = (Finset.univ.filter fun a : Fin n ↦ a.1 < k).image w :=
+    prefixImage w k = (Finset.univ.filter fun a : Fin n ↦ a.val < k).image w :=
   (rfl)
 
 /-- Membership in `prefixImage w k` characterizes elements with preimage index below `k`. -/
 theorem mem_prefixImage {w : Perm (Fin n)} {k : ℕ} {x : Fin n} :
-    x ∈ prefixImage w k ↔ (w⁻¹ x).1 < k := by
+    x ∈ prefixImage w k ↔ (w⁻¹ x).val < k := by
   rw [prefixImage_def, Finset.mem_image]
   constructor
   · rintro ⟨a, ha, rfl⟩
@@ -311,7 +302,9 @@ theorem mem_prefixImage {w : Perm (Fin n)} {k : ℕ} {x : Fin n} :
 
 @[simp]
 theorem card_prefixImage (w : Perm (Fin n)) (k : ℕ) : (prefixImage w k).card = min k n := by
-  rw [prefixImage_def, Finset.card_image_of_injective _ w.injective, card_filter_val_lt]
+  rw [prefixImage_def, Finset.card_image_of_injective _ w.injective, min_comm,
+    ← (1 : Perm (Fin n)).card_filter_val_lt (m := k)]
+  congr 1
 
 @[simp]
 theorem prefixImage_zero (w : Perm (Fin n)) : prefixImage w 0 = ∅ := by
@@ -327,11 +320,11 @@ theorem prefixImage_of_le (w : Perm (Fin n)) {k : ℕ} (hk : n ≤ k) :
 /-- The **permutation rank matrix** entry `rankMatrix w k m` counts positions `a < k` whose
 image `w a` satisfies `w a < m`. -/
 def rankMatrix (w : Perm (Fin n)) (k m : ℕ) : ℕ :=
-  (Finset.univ.filter fun a : Fin n ↦ a.1 < k ∧ (w a).1 < m).card
+  (Finset.univ.filter fun a : Fin n ↦ a.val < k ∧ (w a).val < m).card
 
 /-- Definitional unfolding of `rankMatrix`. -/
 theorem rankMatrix_def (w : Perm (Fin n)) (k m : ℕ) :
-    rankMatrix w k m = (Finset.univ.filter fun a : Fin n ↦ a.1 < k ∧ (w a).1 < m).card :=
+    rankMatrix w k m = (Finset.univ.filter fun a : Fin n ↦ a.val < k ∧ (w a).val < m).card :=
   (rfl)
 
 @[simp]
@@ -360,7 +353,7 @@ theorem rankMatrix_min_left (w : Perm (Fin n)) (k m : ℕ) :
 /-- The rank matrix of the identity permutation is `(k, m) ↦ min (min k m) n`. -/
 theorem rankMatrix_one (k m : ℕ) :
     rankMatrix (1 : Perm (Fin n)) k m = min (min k m) n := by
-  rw [rankMatrix_def, ← card_filter_val_lt n (min k m)]
+  rw [rankMatrix_def, min_comm, ← (1 : Perm (Fin n)).card_filter_val_lt (m := min k m)]
   congr 1
   ext a
   rw [Finset.mem_filter, Finset.mem_filter]
@@ -368,15 +361,15 @@ theorem rankMatrix_one (k m : ℕ) :
 
 /-- Advancing the prefix cutoff by one step adds `1` if `(w ⟨k, hk⟩).1 < m` and `0` otherwise. -/
 theorem rankMatrix_succ (w : Perm (Fin n)) {k : ℕ} (hk : k < n) (m : ℕ) :
-    rankMatrix w (k + 1) m = rankMatrix w k m + if (w ⟨k, hk⟩).1 < m then 1 else 0 := by
+    rankMatrix w (k + 1) m = rankMatrix w k m + if (w ⟨k, hk⟩).val < m then 1 else 0 := by
   rw [rankMatrix_def, rankMatrix_def]
-  have hset : (Finset.univ.filter fun a : Fin n ↦ a.1 < k + 1) =
-      insert ⟨k, hk⟩ (Finset.univ.filter fun a : Fin n ↦ a.1 < k) := by
+  have hset : (Finset.univ.filter fun a : Fin n ↦ a.val < k + 1) =
+      insert ⟨k, hk⟩ (Finset.univ.filter fun a : Fin n ↦ a.val < k) := by
     ext a
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
-  have hfilter : ∀ t : ℕ, (Finset.univ.filter fun a : Fin n ↦ a.1 < t ∧ (w a).1 < m) =
-      (Finset.univ.filter fun a : Fin n ↦ a.1 < t).filter fun a ↦ (w a).1 < m := fun _ ↦ by
+  have hfilter : ∀ t : ℕ, (Finset.univ.filter fun a : Fin n ↦ a.val < t ∧ (w a).val < m) =
+      (Finset.univ.filter fun a : Fin n ↦ a.val < t).filter fun a ↦ (w a).val < m := fun _ ↦ by
     rw [Finset.filter_filter]
   rw [hfilter (k + 1), hfilter k, hset, Finset.filter_insert]
   split_ifs with h
@@ -385,7 +378,7 @@ theorem rankMatrix_succ (w : Perm (Fin n)) {k : ℕ} (hk : k < n) (m : ℕ) :
   · rw [add_zero]
 
 private theorem rankMatrix_mul_swap_eq (u : Perm (Fin n)) {a b : Fin n} {k m : ℕ}
-    (hlt : ∀ x : Fin n, (Equiv.swap a b x).1 < k ↔ x.1 < k) :
+    (hlt : ∀ x : Fin n, (Equiv.swap a b x).val < k ↔ x.val < k) :
     rankMatrix (u * Equiv.swap a b) k m = rankMatrix u k m := by
   rw [rankMatrix_def, rankMatrix_def]
   refine Finset.card_bij (fun x _ ↦ Equiv.swap a b x)
@@ -401,7 +394,7 @@ private theorem rankMatrix_mul_swap_eq (u : Perm (Fin n)) {a b : Fin n} {k m : �
 
 /-- Right multiplication by `transposition i` preserves `rankMatrix w k m` whenever `k ≠ i + 1`. -/
 theorem rankMatrix_mul_transposition_of_ne (w : Perm (Fin n)) (i : Fin (n - 1)) {k : ℕ}
-    (hk : k ≠ i.1 + 1) (m : ℕ) :
+    (hk : k ≠ i.val + 1) (m : ℕ) :
     rankMatrix (w * transposition i) k m = rankMatrix w k m := by
   rw [transposition_eq_swap]
   refine rankMatrix_mul_swap_eq w fun a ↦ ?_
@@ -412,30 +405,30 @@ theorem rankMatrix_mul_transposition_of_ne (w : Perm (Fin n)) (i : Fin (n - 1)) 
 `rankMatrix (w * transposition i)` is `min (rankMatrix w i m + 1) (rankMatrix w (i + 2) m)`. -/
 theorem rankMatrix_mul_transposition_of_lt (w : Perm (Fin n)) (i : Fin (n - 1))
     (h : w (strandSucc i) < w (strand i)) (m : ℕ) :
-    rankMatrix (w * transposition i) (i.1 + 1) m =
-      min (rankMatrix w i.1 m + 1) (rankMatrix w (i.1 + 2) m) := by
-  have hi1 : i.1 < n := by omega
-  have hi2 : i.1 + 1 < n := by omega
-  have hprev : rankMatrix (w * transposition i) i.1 m = rankMatrix w i.1 m :=
+    rankMatrix (w * transposition i) (i.val + 1) m =
+      min (rankMatrix w i.val m + 1) (rankMatrix w (i.val + 2) m) := by
+  have hi1 : i.val < n := by omega
+  have hi2 : i.val + 1 < n := by omega
+  have hprev : rankMatrix (w * transposition i) i.val m = rankMatrix w i.val m :=
     rankMatrix_mul_transposition_of_ne w i (by omega) m
   have h1 := rankMatrix_succ (w * transposition i) hi1 m
   have h2 := rankMatrix_succ w hi1 m
   have h3 := rankMatrix_succ w hi2 m
-  have hs1 : (⟨i.1, hi1⟩ : Fin n) = strand i := Fin.ext (by simp)
-  have hs2 : (⟨i.1 + 1, hi2⟩ : Fin n) = strandSucc i := Fin.ext (by simp)
+  have hs1 : (⟨i.val, hi1⟩ : Fin n) = strand i := Fin.ext (by simp)
+  have hs2 : (⟨i.val + 1, hi2⟩ : Fin n) = strandSucc i := Fin.ext (by simp)
   rw [hprev, hs1, mul_apply, transposition_apply_strand] at h1
   rw [hs1] at h2
   rw [hs2, h2] at h3
   rw [h1, h3]
-  have : (w (strandSucc i)).1 < (w (strand i)).1 := h
+  have : (w (strandSucc i)).val < (w (strand i)).val := h
   split_ifs <;> omega
 
 /-- Right-ascent rank-matrix formula: if `w (strand i) < w (strandSucc i)`, then row `i + 1` of
 `rankMatrix w` is `min (rankMatrix w i m + 1) (rankMatrix w (i + 2) m)`. -/
 theorem rankMatrix_of_lt_strandSucc (w : Perm (Fin n)) (i : Fin (n - 1))
     (h : w (strand i) < w (strandSucc i)) (m : ℕ) :
-    rankMatrix w (i.1 + 1) m =
-      min (rankMatrix w i.1 m + 1) (rankMatrix w (i.1 + 2) m) := by
+    rankMatrix w (i.val + 1) m =
+      min (rankMatrix w i.val m + 1) (rankMatrix w (i.val + 2) m) := by
   have h' := rankMatrix_mul_transposition_of_lt (w * transposition i) i (by simpa using h) m
   rw [mul_transposition_mul_self] at h'
   rw [rankMatrix_mul_transposition_of_ne w i (by omega) m,
@@ -447,12 +440,12 @@ theorem rankMatrix_of_lt_strandSucc (w : Perm (Fin n)) (i : Fin (n - 1))
 theorem rankMatrix_mul_swap_le {u : Perm (Fin n)} {a b : Fin n} (hab : a < b) (hu : u a < u b)
     (k m : ℕ) :
     rankMatrix (u * Equiv.swap a b) k m ≤ rankMatrix u k m := by
-  rcases le_or_gt k a.1 with hka | hak
+  rcases le_or_gt k a.val with hka | hak
   · refine le_of_eq (rankMatrix_mul_swap_eq u fun x ↦ ?_)
     rw [Equiv.swap_apply_def]
-    have : a.1 < b.1 := hab
+    have : a.val < b.val := hab
     split_ifs <;> omega
-  · rcases lt_or_ge b.1 k with hbk | hkb
+  · rcases lt_or_ge b.val k with hbk | hkb
     · refine le_of_eq (rankMatrix_mul_swap_eq u fun x ↦ ?_)
       rw [Equiv.swap_apply_def]
       split_ifs <;> omega
@@ -496,7 +489,7 @@ theorem isReflection_permCoxeterSystem_iff {t : Equiv.Perm (Fin n)} :
     · exact ⟨w (strand k), w (strandSucc k), h, rfl⟩
     · exact ⟨w (strandSucc k), w (strand k), h, Equiv.swap_comm _ _⟩
   · rintro ⟨x, y, hxy, rfl⟩
-    let k : Fin (n - 1) := ⟨x.1, by have := y.isLt; have : x.1 < y.1 := hxy; omega⟩
+    let k : Fin (n - 1) := ⟨x.val, by have := y.isLt; have : x.val < y.val := hxy; omega⟩
     have hkx : strand k = x := Fin.ext (by simp [k])
     let σ : Equiv.Perm (Fin n) := Equiv.swap (strandSucc k) y
     have hσx : σ (strand k) = x := by
@@ -633,11 +626,12 @@ theorem bruhatStep_perm_iff_exists_mul_swap {u w : Equiv.Perm (Fin n)} :
       (isReflection_permCoxeterSystem_iff.mpr ⟨a, b, hab, rfl⟩).conj u,
       by group, (length_lt_mul_swap_perm_iff hab).mpr hu⟩
 
-private theorem eq_one_of_forall_val_le {u : Equiv.Perm (Fin n)} (h : ∀ a : Fin n, (u a).1 ≤ a.1) :
+private theorem eq_one_of_forall_val_le {u : Equiv.Perm (Fin n)} (h : ∀ a : Fin n, (u a).val ≤
+    a.val) :
     u = 1 := by
   suffices H : ∀ m : ℕ, ∀ hm : m < n, u ⟨m, hm⟩ = ⟨m, hm⟩ by
     ext a
-    exact congrArg Fin.val (H a.1 a.isLt)
+    exact congrArg Fin.val (H a.val a.isLt)
   intro m
   induction m using Nat.strong_induction_on with
   | _ m ih =>
@@ -645,7 +639,7 @@ private theorem eq_one_of_forall_val_le {u : Equiv.Perm (Fin n)} (h : ∀ a : Fi
     have hle := h ⟨m, hm⟩
     rcases Nat.lt_or_eq_of_le hle with hlt | heq
     · exfalso
-      have hfix : u (u ⟨m, hm⟩) = u ⟨m, hm⟩ := ih (u ⟨m, hm⟩).1 hlt (u ⟨m, hm⟩).isLt
+      have hfix : u (u ⟨m, hm⟩) = u ⟨m, hm⟩ := ih (u ⟨m, hm⟩).val hlt (u ⟨m, hm⟩).isLt
       have hinj := u.injective hfix
       have := congrArg Fin.val hinj
       omega
@@ -664,21 +658,22 @@ private theorem bruhatLE_of_rankMatrix_le :
     suffices hu : u = 1 by rw [hu]
     apply eq_one_of_forall_val_le
     intro a
-    have h1 := hle (a.1 + 1) (a.1 + 1)
-    rw [Equiv.Perm.rankMatrix_one, min_self, min_eq_left (by omega : a.1 + 1 ≤ n)] at h1
-    have hsub : (Finset.univ.filter fun x : Fin n ↦ x.1 < a.1 + 1 ∧ (u x).1 < a.1 + 1) ⊆
-        Finset.univ.filter fun x : Fin n ↦ x.1 < a.1 + 1 := fun x hx ↦ by
+    have h1 := hle (a.val + 1) (a.val + 1)
+    rw [Equiv.Perm.rankMatrix_one, min_self, min_eq_left (by omega : a.val + 1 ≤ n)] at h1
+    have hsub : (Finset.univ.filter fun x : Fin n ↦ x.val < a.val + 1 ∧ (u x).val < a.val + 1) ⊆
+        Finset.univ.filter fun x : Fin n ↦ x.val < a.val + 1 := fun x hx ↦ by
       rw [Finset.mem_filter] at hx ⊢
       exact ⟨Finset.mem_univ _, hx.2.1⟩
-    have hcard : (Finset.univ.filter fun x : Fin n ↦ x.1 < a.1 + 1).card = a.1 + 1 := by
-      have h := Equiv.Perm.card_prefixImage (1 : Equiv.Perm (Fin n)) (a.1 + 1)
+    have hcard : (Finset.univ.filter fun x : Fin n ↦ x.val < a.val + 1).card = a.val + 1 := by
+      have h := Equiv.Perm.card_prefixImage (1 : Equiv.Perm (Fin n)) (a.val + 1)
       rw [Equiv.Perm.prefixImage_def,
         Finset.card_image_of_injective _ (1 : Equiv.Perm (Fin n)).injective,
-        min_eq_left (by omega : a.1 + 1 ≤ n)] at h
+        min_eq_left (by omega : a.val + 1 ≤ n)] at h
       exact h
     rw [Equiv.Perm.rankMatrix_def] at h1
     have heq := Finset.eq_of_subset_of_card_le hsub (by omega)
-    have ha_mem : a ∈ Finset.univ.filter fun x : Fin n ↦ x.1 < a.1 + 1 ∧ (u x).1 < a.1 + 1 := by
+    have ha_mem : a ∈ Finset.univ.filter fun x : Fin n ↦ x.val < a.val + 1 ∧
+      (u x).val < a.val + 1 := by
       rw [heq, Finset.mem_filter]
       exact ⟨Finset.mem_univ _, Nat.lt_succ_self _⟩
     have ha_lt := (Finset.mem_filter.mp ha_mem).2.2
@@ -700,22 +695,22 @@ private theorem bruhatLE_of_rankMatrix_le :
     rcases (u.injective.ne (strand_ne_strandSucc i)).lt_or_gt with hu_asc | hu_desc
     · have hle' : ∀ k m : ℕ, (v * transposition i).rankMatrix k m ≤ u.rankMatrix k m := by
         intro k m
-        by_cases hk : k = i.1 + 1
+        by_cases hk : k = i.val + 1
         · subst hk
           rw [Equiv.Perm.rankMatrix_mul_transposition_of_lt v i hdesc_v m,
             Equiv.Perm.rankMatrix_of_lt_strandSucc u i hu_asc m]
-          exact min_le_min (Nat.add_le_add_right (hle i.1 m) 1) (hle (i.1 + 2) m)
+          exact min_le_min (Nat.add_le_add_right (hle i.val m) 1) (hle (i.val + 2) m)
         · rw [Equiv.Perm.rankMatrix_mul_transposition_of_ne v i hk m]
           exact hle k m
       exact (ih u (v * transposition i) hlen_vs hle').tail hstep_v
     · have hle' : ∀ k m : ℕ,
           (v * transposition i).rankMatrix k m ≤ (u * transposition i).rankMatrix k m := by
         intro k m
-        by_cases hk : k = i.1 + 1
+        by_cases hk : k = i.val + 1
         · subst hk
           rw [Equiv.Perm.rankMatrix_mul_transposition_of_lt v i hdesc_v m,
             Equiv.Perm.rankMatrix_mul_transposition_of_lt u i hu_desc m]
-          exact min_le_min (Nat.add_le_add_right (hle i.1 m) 1) (hle (i.1 + 2) m)
+          exact min_le_min (Nat.add_le_add_right (hle i.val m) 1) (hle (i.val + 2) m)
         · rw [Equiv.Perm.rankMatrix_mul_transposition_of_ne v i hk m,
             Equiv.Perm.rankMatrix_mul_transposition_of_ne u i hk m]
           exact hle k m
@@ -778,33 +773,33 @@ variable {n : ℕ}
 /-- The parabolic generator set `J_k = {i ∈ Fin (n - 1) | i + 1 ≠ k}` for the maximal parabolic
 subgroup $S_k \times S_{n-k} \le S_n$. -/
 def grassmannianGenSet (n k : ℕ) : Set (Fin (n - 1)) :=
-  {i : Fin (n - 1) | i.1 + 1 ≠ k}
+  {i : Fin (n - 1) | i.val + 1 ≠ k}
 
 @[simp]
 theorem mem_grassmannianGenSet_iff {k : ℕ} {i : Fin (n - 1)} :
-    i ∈ grassmannianGenSet n k ↔ i.1 + 1 ≠ k :=
+    i ∈ grassmannianGenSet n k ↔ i.val + 1 ≠ k :=
   Iff.rfl
 
 private def grassmannianFun (I : Finset (Fin n)) (a : Fin n) : Fin n :=
-  if ha : a.1 < I.card then
-    sortedGet I ⟨a.1, ha⟩
+  if ha : a.val < I.card then
+    sortedGet I ⟨a.val, ha⟩
   else
-    sortedGet Iᶜ ⟨a.1 - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩
+    sortedGet Iᶜ ⟨a.val - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩
 
 private theorem grassmannianFun_injective (I : Finset (Fin n)) :
     Function.Injective (grassmannianFun I) := by
   intro a b hab
-  by_cases ha : a.1 < I.card <;> by_cases hb : b.1 < I.card
+  by_cases ha : a.val < I.card <;> by_cases hb : b.val < I.card
   · simp only [grassmannianFun, ha, hb, ↓reduceDIte] at hab
     have h := (sortedGet_strictMono I).injective hab
     exact Fin.ext (by simpa [Fin.ext_iff] using h)
   · simp only [grassmannianFun, ha, hb, ↓reduceDIte] at hab
-    exact absurd (hab ▸ sortedGet_mem I ⟨a.1, ha⟩) (Finset.mem_compl.mp (sortedGet_mem Iᶜ _))
+    exact absurd (hab ▸ sortedGet_mem I ⟨a.val, ha⟩) (Finset.mem_compl.mp (sortedGet_mem Iᶜ _))
   · simp only [grassmannianFun, ha, hb, ↓reduceDIte] at hab
-    exact absurd (hab.symm ▸ sortedGet_mem I ⟨b.1, hb⟩) (Finset.mem_compl.mp (sortedGet_mem Iᶜ _))
+    exact absurd (hab.symm ▸ sortedGet_mem I ⟨b.val, hb⟩) (Finset.mem_compl.mp (sortedGet_mem Iᶜ _))
   · simp only [grassmannianFun, ha, hb, ↓reduceDIte] at hab
     have h := (sortedGet_strictMono Iᶜ).injective hab
-    have hval : a.1 - I.card = b.1 - I.card := by simpa [Fin.ext_iff] using h
+    have hval : a.val - I.card = b.val - I.card := by simpa [Fin.ext_iff] using h
     exact Fin.ext (by omega)
 
 /-- The **Grassmannian permutation** attached to `I : Finset (Fin n)`: the unique permutation
@@ -815,35 +810,35 @@ noncomputable def grassmannianPerm (I : Finset (Fin n)) : Perm (Fin n) :=
     (Finite.injective_iff_bijective.mp (grassmannianFun_injective I))
 
 /-- Explicit value of `grassmannianPerm I` on indices strictly below `I.card`. -/
-theorem grassmannianPerm_apply_lt (I : Finset (Fin n)) {a : Fin n} (ha : a.1 < I.card) :
-    grassmannianPerm I a = sortedGet I ⟨a.1, ha⟩ := by
+theorem grassmannianPerm_apply_lt (I : Finset (Fin n)) {a : Fin n} (ha : a.val < I.card) :
+    grassmannianPerm I a = sortedGet I ⟨a.val, ha⟩ := by
   change grassmannianFun I a = _
   simp only [grassmannianFun, ha, ↓reduceDIte]
 
 /-- Explicit value of `grassmannianPerm I` on indices at least `I.card`. -/
-theorem grassmannianPerm_apply_ge (I : Finset (Fin n)) {a : Fin n} (ha : I.card ≤ a.1) :
+theorem grassmannianPerm_apply_ge (I : Finset (Fin n)) {a : Fin n} (ha : I.card ≤ a.val) :
     grassmannianPerm I a =
-      sortedGet Iᶜ ⟨a.1 - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩ := by
+      sortedGet Iᶜ ⟨a.val - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩ := by
   change grassmannianFun I a = _
   simp only [grassmannianFun, not_lt.mpr ha, ↓reduceDIte]
 
 /-- `grassmannianPerm I` is strictly increasing on indices below `I.card`. -/
 theorem grassmannianPerm_strictMono_lt (I : Finset (Fin n)) {a b : Fin n}
-    (hab : a < b) (hb : b.1 < I.card) :
+    (hab : a < b) (hb : b.val < I.card) :
     grassmannianPerm I a < grassmannianPerm I b := by
-  have ha : a.1 < I.card := lt_trans hab hb
+  have ha : a.val < I.card := lt_trans hab hb
   rw [grassmannianPerm_apply_lt I ha, grassmannianPerm_apply_lt I hb, sortedGet_lt_iff]
   exact hab
 
 /-- `grassmannianPerm I` is strictly increasing on indices at least `I.card`. -/
 theorem grassmannianPerm_strictMono_ge (I : Finset (Fin n)) {a b : Fin n}
-    (hab : a < b) (ha : I.card ≤ a.1) :
+    (hab : a < b) (ha : I.card ≤ a.val) :
     grassmannianPerm I a < grassmannianPerm I b := by
-  have hb : I.card ≤ b.1 := le_trans ha (le_of_lt hab)
+  have hb : I.card ≤ b.val := le_trans ha (le_of_lt hab)
   rw [grassmannianPerm_apply_ge I ha, grassmannianPerm_apply_ge I hb, sortedGet_lt_iff]
   refine Fin.lt_def.mpr ?_
   dsimp only
-  have : a.1 < b.1 := hab
+  have : a.val < b.val := hab
   omega
 
 /-- The first `I.card` values of `grassmannianPerm I` form precisely the subset `I`. -/
@@ -854,7 +849,7 @@ theorem grassmannianPerm_prefixImage (I : Finset (Fin n)) :
   rw [prefixImage_def, Finset.mem_image]
   constructor
   · rintro ⟨a, ha, rfl⟩
-    have hlt : a.1 < I.card := (Finset.mem_filter.mp ha).2
+    have hlt : a.val < I.card := (Finset.mem_filter.mp ha).2
     rw [grassmannianPerm_apply_lt I hlt]
     exact sortedGet_mem I _
   · intro hx
@@ -862,8 +857,8 @@ theorem grassmannianPerm_prefixImage (I : Finset (Fin n)) :
       rwa [Finset.map_orderEmbOfFin_univ]
     rw [Finset.mem_map] at hmem
     obtain ⟨r, -, rfl⟩ := hmem
-    have hrn : r.1 < n := lt_of_lt_of_le r.isLt (by simpa using Finset.card_le_univ I)
-    refine ⟨⟨r.1, hrn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩, ?_⟩
+    have hrn : r.val < n := lt_of_lt_of_le r.isLt (by simpa using Finset.card_le_univ I)
+    refine ⟨⟨r.val, hrn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩, ?_⟩
     rw [grassmannianPerm_apply_lt I r.isLt, sortedGet_def]
     rfl
 
@@ -880,27 +875,27 @@ theorem isMinimalCosetRep_grassmannianPerm (I : Finset (Fin n)) :
   rw [isRightDescent_permCoxeterSystem_iff] at hdesc
   rw [mem_grassmannianGenSet_iff] at hi
   have hlt : strand i < strandSucc i := Fin.lt_def.mpr (by simp)
-  rcases lt_or_ge (i.1 + 1) I.card with h | h
+  rcases lt_or_ge (i.val + 1) I.card with h | h
   · exact lt_asymm hdesc (grassmannianPerm_strictMono_lt I hlt (by simpa only [val_strandSucc]))
-  · have hi_ge : I.card ≤ (strand i).1 := by simp only [val_strand]; omega
+  · have hi_ge : I.card ≤ (strand i).val := by simp only [val_strand]; omega
     exact lt_asymm hdesc (grassmannianPerm_strictMono_ge I hlt hi_ge)
 
 private theorem strictMono_of_forall_not_descent {u : Perm (Fin n)} {k : ℕ}
     (hu : (permCoxeterSystem n).IsMinimalCosetRep (grassmannianGenSet n k) u)
-    {a b : Fin n} (hab : a < b) (hseg : b.1 < k ∨ k ≤ a.1) :
+    {a b : Fin n} (hab : a < b) (hseg : b.val < k ∨ k ≤ a.val) :
     u a < u b := by
-  have hstep : ∀ i : Fin (n - 1), i.1 + 1 ≠ k → u (strand i) < u (strandSucc i) := fun i hi ↦ by
+  have hstep : ∀ i : Fin (n - 1), i.val + 1 ≠ k → u (strand i) < u (strandSucc i) := fun i hi ↦ by
     have hnot := (permCoxeterSystem n).isMinimalCosetRep_iff.mp hu i hi
     rw [isRightDescent_permCoxeterSystem_iff] at hnot
     exact lt_of_le_of_ne (not_lt.mp hnot) (u.injective.ne (strand_ne_strandSucc i))
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, b.1 - a.1 = d := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, b.val - a.val = d := ⟨_, rfl⟩
   induction d generalizing a with
   | zero =>
-    have : a.1 < b.1 := hab
+    have : a.val < b.val := hab
     omega
   | succ d ih =>
-    let i : Fin (n - 1) := ⟨a.1, by have := b.isLt; have : a.1 < b.1 := hab; omega⟩
-    have hi_ne : i.1 + 1 ≠ k := by
+    let i : Fin (n - 1) := ⟨a.val, by have := b.isLt; have : a.val < b.val := hab; omega⟩
+    have hi_ne : i.val + 1 ≠ k := by
       simp only [i]
       rcases hseg with h | h <;> omega
     have h1 : u a < u (strandSucc i) := by
@@ -910,7 +905,7 @@ private theorem strictMono_of_forall_not_descent {u : Perm (Fin n)} {k : ℕ}
     · have hb : strandSucc i = b := Fin.ext (by simp only [val_strandSucc, i]; omega)
       rwa [hb] at h1
     · have hlt : strandSucc i < b := Fin.lt_def.mpr (by simp only [val_strandSucc, i]; omega)
-      have hseg' : b.1 < k ∨ k ≤ (strandSucc i).1 := by
+      have hseg' : b.val < k ∨ k ≤ (strandSucc i).val := by
         rcases hseg with h | h
         · exact Or.inl h
         · exact Or.inr (by simp only [val_strandSucc, i]; omega)
@@ -924,7 +919,7 @@ theorem eq_grassmannianPerm_prefixImage_of_isMinimalCosetRep {k : ℕ} (hk : k �
   set I := u.prefixImage k
   have hIcard : I.card = k := by simp [I, hk]
   have hCcard : Iᶜ.card = n - k := by rw [Finset.card_compl, Fintype.card_fin, hIcard]
-  let f₁ : Fin I.card → Fin n := fun r ↦ u ⟨r.1, lt_of_lt_of_le r.isLt (by omega)⟩
+  let f₁ : Fin I.card → Fin n := fun r ↦ u ⟨r.val, lt_of_lt_of_le r.isLt (by omega)⟩
   have hf₁_mem : ∀ r, f₁ r ∈ I := fun r ↦ by
     rw [mem_prefixImage]
     simp only [f₁, inv_def, Equiv.symm_apply_apply]
@@ -932,26 +927,26 @@ theorem eq_grassmannianPerm_prefixImage_of_isMinimalCosetRep {k : ℕ} (hk : k �
   have hf₁_mono : StrictMono f₁ := fun r₁ r₂ hr ↦
     strictMono_of_forall_not_descent hu hr (Or.inl (by dsimp only; omega))
   have hf₁_eq : f₁ = I.orderEmbOfFin rfl := Finset.orderEmbOfFin_unique rfl hf₁_mem hf₁_mono
-  let f₂ : Fin Iᶜ.card → Fin n := fun r ↦ u ⟨k + r.1, by omega⟩
+  let f₂ : Fin Iᶜ.card → Fin n := fun r ↦ u ⟨k + r.val, by omega⟩
   have hf₂_mem : ∀ r, f₂ r ∈ Iᶜ := fun r ↦ by
     rw [Finset.mem_compl, mem_prefixImage]
     simp only [f₂, inv_def, Equiv.symm_apply_apply]
     omega
   have hf₂_mono : StrictMono f₂ := fun r₁ r₂ hr ↦
     strictMono_of_forall_not_descent hu
-      (Fin.lt_def.mpr (by dsimp only; have : r₁.1 < r₂.1 := hr; omega))
+      (Fin.lt_def.mpr (by dsimp only; have : r₁.val < r₂.val := hr; omega))
       (Or.inr (by dsimp only; omega))
   have hf₂_eq : f₂ = Iᶜ.orderEmbOfFin rfl := Finset.orderEmbOfFin_unique rfl hf₂_mem hf₂_mono
   ext a
-  by_cases ha : a.1 < I.card
+  by_cases ha : a.val < I.card
   · rw [grassmannianPerm_apply_lt I ha, sortedGet_def]
-    have h := congrFun hf₁_eq ⟨a.1, ha⟩
+    have h := congrFun hf₁_eq ⟨a.val, ha⟩
     simpa only [f₁, Fin.eta] using congrArg Fin.val h
-  · have ha_ge : I.card ≤ a.1 := not_lt.mp ha
+  · have ha_ge : I.card ≤ a.val := not_lt.mp ha
     rw [grassmannianPerm_apply_ge I ha_ge, sortedGet_def]
-    let r : Fin Iᶜ.card := ⟨a.1 - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩
+    let r : Fin Iᶜ.card := ⟨a.val - I.card, by rw [Finset.card_compl, Fintype.card_fin]; omega⟩
     have h := congrFun hf₂_eq r
-    have hidx : (⟨k + r.1, by omega⟩ : Fin n) = a := Fin.ext (by dsimp [r]; omega)
+    have hidx : (⟨k + r.val, by omega⟩ : Fin n) = a := Fin.ext (by dsimp [r]; omega)
     have hval : u a = f₂ r := congrArg u hidx.symm
     rw [hval]
     exact congrArg Fin.val h
@@ -972,29 +967,29 @@ theorem isMinimalCosetRep_grassmannian_iff {k : ℕ} (hk : k ≤ n) (u : Perm (F
 /-- The Grassmannian permutation of the initial `k`-element subset `{x | x < k}` (`k ≤ n`) is the
 identity permutation. -/
 theorem grassmannianPerm_Iio {k : ℕ} (hk : k ≤ n) :
-    grassmannianPerm (Finset.univ.filter fun x : Fin n ↦ x.1 < k) = 1 := by
+    grassmannianPerm (Finset.univ.filter fun x : Fin n ↦ x.val < k) = 1 := by
   have h1 := eq_grassmannianPerm_prefixImage_of_isMinimalCosetRep hk
     ((permCoxeterSystem n).isMinimalCosetRep_one (grassmannianGenSet n k))
-  have hpre : (1 : Perm (Fin n)).prefixImage k = Finset.univ.filter fun x : Fin n ↦ x.1 < k := by
+  have hpre : (1 : Perm (Fin n)).prefixImage k = Finset.univ.filter fun x : Fin n ↦ x.val < k := by
     simp [prefixImage_def]
   rw [hpre] at h1
   exact h1.symm
 
 private theorem card_filter_sortedGet_lt (S : Finset (Fin n)) {q : ℕ} (hq : q ≤ S.card)
     (m : ℕ) :
-    (Finset.univ.filter fun r : Fin S.card ↦ r.1 < q ∧ (sortedGet S r).1 < m).card =
+    (Finset.univ.filter fun r : Fin S.card ↦ r.val < q ∧ (sortedGet S r).val < m).card =
       min q (rankCount S m) := by
   have : rankCount S m ≤ S.card := rankCount_le_card S m
-  have hbij : (Finset.univ.filter fun r : Fin S.card ↦ r.1 < q ∧ (sortedGet S r).1 < m).card =
+  have hbij : (Finset.univ.filter fun r : Fin S.card ↦ r.val < q ∧ (sortedGet S r).val < m).card =
       (Finset.univ : Finset (Fin (min q (rankCount S m)))).card := by
     refine Finset.card_bij
-      (fun r hr ↦ ⟨r.1, by
+      (fun r hr ↦ ⟨r.val, by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and,
           sortedGet_val_lt_iff_le_rankCount] at hr
         omega⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun a _ b _ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h))
-      (fun b _ ↦ ⟨⟨b.1, by omega⟩, by
+      (fun b _ ↦ ⟨⟨b.val, by omega⟩, by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and,
           sortedGet_val_lt_iff_le_rankCount]
         omega, rfl⟩)
@@ -1011,15 +1006,16 @@ theorem rankMatrix_grassmannianPerm (I : Finset (Fin n)) (p m : ℕ) :
   have hI_le : I.card ≤ n := by simpa using Finset.card_le_univ I
   split_ifs with hp
   · rw [rankMatrix_def]
-    have hbij : (Finset.univ.filter fun a : Fin n ↦ a.1 < p ∧ (grassmannianPerm I a).1 < m).card =
-        (Finset.univ.filter fun r : Fin I.card ↦ r.1 < p ∧ (sortedGet I r).1 < m).card := by
+    have hbij : (Finset.univ.filter fun a : Fin n ↦ a.val < p ∧
+      (grassmannianPerm I a).val < m).card =
+        (Finset.univ.filter fun r : Fin I.card ↦ r.val < p ∧ (sortedGet I r).val < m).card := by
       refine Finset.card_bij
-        (fun a ha ↦ ⟨a.1, lt_of_lt_of_le (Finset.mem_filter.mp ha).2.1 hp⟩)
+        (fun a ha ↦ ⟨a.val, lt_of_lt_of_le (Finset.mem_filter.mp ha).2.1 hp⟩)
         (fun a ha ↦ ?_)
         (fun a _ b _ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h))
-        (fun r hr ↦ ⟨⟨r.1, lt_of_lt_of_le r.isLt hI_le⟩, ?_, rfl⟩)
+        (fun r hr ↦ ⟨⟨r.val, lt_of_lt_of_le r.isLt hI_le⟩, ?_, rfl⟩)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
-        have halt : a.1 < I.card := lt_of_lt_of_le ha.1 hp
+        have halt : a.val < I.card := lt_of_lt_of_le ha.1 hp
         rw [grassmannianPerm_apply_lt I halt] at ha
         exact ha
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
@@ -1027,30 +1023,30 @@ theorem rankMatrix_grassmannianPerm (I : Finset (Fin n)) (p m : ℕ) :
         exact hr
     rw [hbij, card_filter_sortedGet_lt I hp m]
   · have : I.card ≤ p := Nat.le_of_not_le hp
-    have hsplit : (Finset.univ.filter fun a : Fin n ↦ a.1 < p ∧ (grassmannianPerm I a).1 < m) =
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < I.card ∧ (grassmannianPerm I a).1 < m) ∪
+    have hsplit : (Finset.univ.filter fun a : Fin n ↦ a.val < p ∧ (grassmannianPerm I a).val < m) =
+        (Finset.univ.filter fun a : Fin n ↦ a.val < I.card ∧ (grassmannianPerm I a).val < m) ∪
         (Finset.univ.filter fun a : Fin n ↦
-          I.card ≤ a.1 ∧ a.1 < p ∧ (grassmannianPerm I a).1 < m) := by
+          I.card ≤ a.val ∧ a.val < p ∧ (grassmannianPerm I a).val < m) := by
       ext a
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
       omega
     have hdisj : _root_.Disjoint
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < I.card ∧ (grassmannianPerm I a).1 < m)
+        (Finset.univ.filter fun a : Fin n ↦ a.val < I.card ∧ (grassmannianPerm I a).val < m)
         (Finset.univ.filter fun a : Fin n ↦
-          I.card ≤ a.1 ∧ a.1 < p ∧ (grassmannianPerm I a).1 < m) := by
+          I.card ≤ a.val ∧ a.val < p ∧ (grassmannianPerm I a).val < m) := by
       rw [Finset.disjoint_filter]
       intro a _ h1 h2
       omega
     rw [rankMatrix_def, hsplit, Finset.card_union_of_disjoint hdisj]
     have hpart1 : (Finset.univ.filter fun a : Fin n ↦
-        a.1 < I.card ∧ (grassmannianPerm I a).1 < m).card = rankCount I m := by
+        a.val < I.card ∧ (grassmannianPerm I a).val < m).card = rankCount I m := by
       rw [← rankMatrix_def, ← rankCount_prefixImage, grassmannianPerm_prefixImage]
     have hpart2 : (Finset.univ.filter fun a : Fin n ↦
-        I.card ≤ a.1 ∧ a.1 < p ∧ (grassmannianPerm I a).1 < m).card =
+        I.card ≤ a.val ∧ a.val < p ∧ (grassmannianPerm I a).val < m).card =
         min (min (p - I.card) Iᶜ.card) (rankCount Iᶜ m) := by
       rw [← card_filter_sortedGet_lt Iᶜ (min_le_right _ _) m]
       refine Finset.card_bij
-        (fun a ha ↦ ⟨a.1 - I.card, by
+        (fun a ha ↦ ⟨a.val - I.card, by
           have := Finset.card_compl I; simp only [Fintype.card_fin] at this
           have := (Finset.mem_filter.mp ha).2.1
           omega⟩)
@@ -1058,21 +1054,21 @@ theorem rankMatrix_grassmannianPerm (I : Finset (Fin n)) (p m : ℕ) :
         (fun a ha b hb h ↦ by
           have ha' := (Finset.mem_filter.mp ha).2.1
           have hb' := (Finset.mem_filter.mp hb).2.1
-          have hval : a.1 - I.card = b.1 - I.card := by simpa [Fin.ext_iff] using h
+          have hval : a.val - I.card = b.val - I.card := by simpa [Fin.ext_iff] using h
           exact Fin.ext (by omega))
-        (fun r hr ↦ ⟨⟨I.card + r.1, by
+        (fun r hr ↦ ⟨⟨I.card + r.val, by
           have := Finset.card_compl I; simp only [Fintype.card_fin] at this; omega⟩, ?_,
           Fin.ext (by simp)⟩)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
         rw [grassmannianPerm_apply_ge I ha.1] at ha
-        have hlt : a.1 - I.card < Iᶜ.card := by
+        have hlt : a.val - I.card < Iᶜ.card := by
           rw [Finset.card_compl, Fintype.card_fin]; omega
         exact ⟨lt_min (by omega) hlt, ha.2.2⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-        have hge : I.card ≤ I.card + r.1 := Nat.le_add_right _ _
+        have hge : I.card ≤ I.card + r.val := Nat.le_add_right _ _
         refine ⟨hge, by omega, ?_⟩
         rw [grassmannianPerm_apply_ge I hge]
-        have hsub : (⟨I.card + r.1 - I.card, by have := r.isLt; omega⟩ :
+        have hsub : (⟨I.card + r.val - I.card, by have := r.isLt; omega⟩ :
             Fin Iᶜ.card) = r := Fin.ext (by simp)
         simpa only [hsub] using hr.2
     rw [hpart1, hpart2]
@@ -1102,9 +1098,9 @@ subgroup generated by `grassmannianGenSet n k` if and only if it preserves the i
 `{a : Fin n | a < k}` setwise. -/
 theorem mem_parabolic_grassmannianGenSet_iff {k : ℕ} {v : Perm (Fin n)} :
     v ∈ (permCoxeterSystem n).parabolic (grassmannianGenSet n k) ↔
-      ∀ a : Fin n, a.1 < k ↔ (v a).1 < k := by
+      ∀ a : Fin n, a.val < k ↔ (v a).val < k := by
   let H : Subgroup (Perm (Fin n)) :=
-    { carrier := {w | ∀ a : Fin n, a.1 < k ↔ (w a).1 < k}
+    { carrier := {w | ∀ a : Fin n, a.val < k ↔ (w a).val < k}
       one_mem' := fun _ ↦ Iff.rfl
       mul_mem' := fun hw₁ hw₂ a ↦ (hw₂ a).trans (hw₁ _)
       inv_mem' := fun {w} hw a ↦ by simpa using (hw (w⁻¹ a)).symm }
@@ -1124,13 +1120,13 @@ theorem mem_parabolic_grassmannianGenSet_iff {k : ℕ} {v : Perm (Fin n)} :
         (permCoxeterSystem n).isMinimalCosetRep_minimalCosetRep J v
       have hp_mem : u⁻¹ * v ∈ (permCoxeterSystem n).parabolic J := by
         simpa using inv_mem ((permCoxeterSystem n).inv_mul_minimalCosetRep_mem J v)
-      have hp : ∀ a : Fin n, a.1 < k ↔ ((u⁻¹ * v) a).1 < k := hle hp_mem
-      have hu_pres : ∀ a : Fin n, a.1 < k ↔ (u a).1 < k := fun a ↦ by
+      have hp : ∀ a : Fin n, a.val < k ↔ ((u⁻¹ * v) a).val < k := hle hp_mem
+      have hu_pres : ∀ a : Fin n, a.val < k ↔ (u a).val < k := fun a ↦ by
         have h1 := hp (v⁻¹ (u a))
         have h2 := hv (v⁻¹ (u a))
         simp only [mul_apply, inv_def, Equiv.apply_symm_apply, Equiv.symm_apply_apply] at h1 h2
         exact h1.symm.trans h2
-      have hpre : u.prefixImage k = Finset.univ.filter fun x : Fin n ↦ x.1 < k := by
+      have hpre : u.prefixImage k = Finset.univ.filter fun x : Fin n ↦ x.val < k := by
         ext x
         rw [mem_prefixImage, Finset.mem_filter]
         simp only [Finset.mem_univ, true_and]

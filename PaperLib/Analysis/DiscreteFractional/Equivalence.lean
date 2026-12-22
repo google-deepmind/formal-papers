@@ -45,6 +45,11 @@ Establishes the fundamental structural theorems of discrete fractional differenc
 * `DiscreteFractional.volterraMapSol_one_iff`,
   `DiscreteFractional.volterraMapOrbit_one_eq_iterate`,
   `DiscreteFractional.eq_const_of_periodic_volterraMapSol`.
+
+## References
+
+* Sachin Bhalekar, Janardhan Chevala, Prashant M. Gade, *Dynamical Analysis Of Fractional Order
+  Generalized Logistic Map*, arXiv:2409.07174 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

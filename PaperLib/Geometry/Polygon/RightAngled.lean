@@ -730,17 +730,17 @@ theorem IsBoundedRightAngledPolygon.interior_closure_eq (h : IsBoundedRightAngle
 theorem IsBoundedRightAngledPolygon.measure_frontier_eq_zero (h : IsBoundedRightAngledPolygon D) :
     MeasureTheory.volume (frontier D) = 0 := by
   classical
-  have hcov : ∀ p : frontier D, ∃ R > 0, volume (frontier D ∩ ball p.1 R) = 0 := fun p ↦ by
-    rcases h.2.2.2.2 p.1 p.2 with ⟨_, R, hf⟩ | ⟨_, R, hc | href⟩
+  have hcov : ∀ p : frontier D, ∃ R > 0, volume (frontier D ∩ ball p.val R) = 0 := fun p ↦ by
+    rcases h.2.2.2.2 p.val p.property with ⟨_, R, hf⟩ | ⟨_, R, hc | href⟩
     · exact ⟨R, hf.1, hf.volume_frontier_inter_ball⟩
     · exact ⟨R, hc.1, hc.volume_frontier_inter_ball⟩
     · exact ⟨R, href.1, href.volume_frontier_inter_ball⟩
   choose R hRpos hRvol using hcov
   have hcomp : IsCompact (frontier D) := isCompact_of_isClosed_isBounded isClosed_frontier
     (h.2.2.2.1.closure.subset frontier_subset_closure)
-  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun p : frontier D ↦ ball p.1 (R p))
+  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun p : frontier D ↦ ball p.val (R p))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hRpos ⟨x, hx⟩)⟩)
-  exact measure_mono_null (t := ⋃ p ∈ s, frontier D ∩ ball p.1 (R p))
+  exact measure_mono_null (t := ⋃ p ∈ s, frontier D ∩ ball p.val (R p))
     (fun x hx ↦ by obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hs hx); exact mem_biUnion hp ⟨hx, hxp⟩)
     ((measure_biUnion_null_iff s.countable_toSet).2 fun p _ ↦ hRvol p)
 

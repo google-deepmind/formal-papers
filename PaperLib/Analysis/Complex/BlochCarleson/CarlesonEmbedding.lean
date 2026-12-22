@@ -523,11 +523,11 @@ theorem planarPoissonIntegral_rescale (g : ℂ → ℝ) {R : ℝ} (hR : 0 < R) (
 private noncomputable def toUnitCircle (x : UnitAddCircle) : ℂ := (AddCircle.toCircle x : ℂ)
 
 private lemma continuous_toUnitCircle : Continuous toUnitCircle :=
-  continuous_subtype_val.comp AddCircle.continuous_toCircle
+  continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma toUnitCircle_coe (s : ℝ) :
     toUnitCircle (s : UnitAddCircle) = Complex.exp (2 * Real.pi * I * (s : ℂ)) := by
-  simpa [toUnitCircle, one_zsmul] using @fourier_coe_apply' (1 : ℝ) 1 s
+  simpa [toUnitCircle, one_zsmul] using @AddCircle.fourier_coe_apply' (1 : ℝ) 1 s
 
 private lemma toUnitCircle_coe_eq_circleMap (s : ℝ) :
     toUnitCircle (s : UnitAddCircle) = circleMap 0 1 (2 * Real.pi * s) := by
@@ -572,7 +572,7 @@ private lemma integrable_unitAddCircle_of_circleIntegrable {f : ℂ → ℝ}
     rw [zero_add, ← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
     exact hcomp.congr fun s _ ↦ by simp only [toUnitCircle_coe_eq_circleMap]
   rw [IntegrableOn, ← memLp_one_iff_integrable] at hioc; rw [← memLp_one_iff_integrable]
-  have hmp := (measurePreserving_subtype_coe measurableSet_Ioc).comp
+  have hmp := (measurePreserving_subtypeVal measurableSet_Ioc).comp
     (AddCircle.measurePreserving_equivIoc (1 : ℝ) (a := 0))
   have heq : ((fun s : ℝ ↦ f (toUnitCircle (s : UnitAddCircle))) ∘ Subtype.val ∘
       AddCircle.equivIoc (1 : ℝ) 0) = fun x : UnitAddCircle ↦ f (toUnitCircle x) :=

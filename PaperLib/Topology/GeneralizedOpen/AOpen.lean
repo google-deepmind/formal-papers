@@ -39,6 +39,11 @@ hull/interior operators, hierarchy inclusions, and product stability:
   `TopologicalSpace.aClosure`, `TopologicalSpace.aInterior`: Ekici's $a$-open/closed subsets,
   lattice/topology calculus, complement duality, $e$-open intersection stability, product
   stability, and semiregular coincidence.
+
+## References
+
+* Bilge İzci, Murad Özkoç, *On $a$-locally closed sets*, arXiv:2408.03169 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

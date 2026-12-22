@@ -71,17 +71,17 @@ theorem exists_clopen_partition_diam_lt {Y : Type*} [MetricSpace Y] [CompactSpac
     have hK : IsCompact ((Metric.ball y (ε / 2))ᶜ) := Metric.isOpen_ball.isClosed_compl.isCompact
     obtain ⟨t, ht⟩ := hK.elim_finite_subfamily_closed
       (fun U : {U : Set Y // IsClopen U ∧ y ∈ U} ↦ (U : Set Y))
-      (fun U ↦ U.2.1.isClosed) hdisj
+      (fun U ↦ U.property.1.isClosed) hdisj
     refine ⟨⋂ U ∈ t, (U : Set Y),
-      isClopen_biInter_finset fun U _ ↦ U.2.1,
-      mem_iInter₂.mpr fun U _ ↦ U.2.2, fun z hz ↦ ?_⟩
+      isClopen_biInter_finset fun U _ ↦ U.property.1,
+      mem_iInter₂.mpr fun U _ ↦ U.property.2, fun z hz ↦ ?_⟩
     by_contra hz'
     exact ht.le_bot ⟨hz', hz⟩
   choose U hU_clopen hU_mem hU_sub using hclopen_ball
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U (fun y ↦ (hU_clopen y).isOpen)
     fun y _ ↦ mem_iUnion.mpr ⟨y, hU_mem y⟩
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let V : Fin s.card → Set Y := fun i ↦ U (e i).1
+  let V : Fin s.card → Set Y := fun i ↦ U (e i).val
   let C : Fin s.card → Set Y := fun i ↦ V i \ ⋃ (j : Fin s.card) (_ : j < i), V j
   refine ⟨s.card, C, fun i ↦ ?_, fun i j hij ↦ ?_, ?_, fun i x hx y hy ↦ ?_⟩
   · have hcl_uni : IsClopen (⋃ (j : Fin s.card) (_ : j < i), V j) := by
@@ -89,8 +89,8 @@ theorem exists_clopen_partition_diam_lt {Y : Type*} [MetricSpace Y] [CompactSpac
           ⋃ j ∈ (Finset.univ.filter fun j : Fin s.card ↦ j < i), V j := by
         ext z; simp
       rw [heq]
-      exact isClopen_biUnion_finset fun j _ ↦ hU_clopen (e j).1
-    exact (hU_clopen (e i).1).diff hcl_uni
+      exact isClopen_biUnion_finset fun j _ ↦ hU_clopen (e j).val
+    exact (hU_clopen (e i).val).diff hcl_uni
   · dsimp only
     rw [Set.disjoint_left]
     intro z hzi hzj
@@ -109,9 +109,9 @@ theorem exists_clopen_partition_diam_lt {Y : Type*} [MetricSpace Y] [CompactSpac
     obtain ⟨j, hji, hzj⟩ := mem_iUnion₂.mp hlt
     have hle : i₀ ≤ j := S.min'_le j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzj⟩)
     exact (not_lt_of_ge hle) hji
-  · have hx' : dist x (e i).1 < ε / 2 := Metric.mem_ball.mp (hU_sub (e i).1 hx.1)
-    have hy' : dist y (e i).1 < ε / 2 := Metric.mem_ball.mp (hU_sub (e i).1 hy.1)
-    linarith [dist_triangle_right x y (e i).1]
+  · have hx' : dist x (e i).val < ε / 2 := Metric.mem_ball.mp (hU_sub (e i).val hx.1)
+    have hy' : dist y (e i).val < ε / 2 := Metric.mem_ball.mp (hU_sub (e i).val hy.1)
+    linarith [dist_triangle_right x y (e i).val]
 
 end ClopenPartition
 
@@ -185,7 +185,7 @@ theorem isGδ_infiniteSubsystems {X : Type*} [TopologicalSpace X] [T2Space X] (f
     · intro hinf n
       obtain ⟨s, hsY, hscard⟩ := hinf.exists_subset_card_eq n
       let e : Fin n ≃ s := (Fintype.equivFinOfCardEq (by simpa using hscard)).symm
-      exact ⟨fun i ↦ (e i).1, fun i j h ↦ e.injective (Subtype.ext h), fun i ↦ hsY (e i).2⟩
+      exact ⟨fun i ↦ (e i).val, fun i j h ↦ e.injective (Subtype.ext h), fun i ↦ hsY (e i).property⟩
     · intro h hfin
       obtain ⟨g, hg_inj, hg_mem⟩ := h (hfin.toFinset.card + 1)
       have hcard : Fintype.card (Fin (hfin.toFinset.card + 1)) ≤ Fintype.card hfin.toFinset :=
@@ -216,14 +216,14 @@ theorem isGδ_transitiveSubsystems {X : Type*} [MetricSpace X] [SecondCountableT
         · right
           let U' : Set Y := Subtype.val ⁻¹' U
           let V' : Set Y := Subtype.val ⁻¹' V
-          have hU'o : IsOpen U' := (hB_basis.isOpen hUB).preimage continuous_subtype_val
-          have hV'o : IsOpen V' := (hB_basis.isOpen hVB).preimage continuous_subtype_val
+          have hU'o : IsOpen U' := (hB_basis.isOpen hUB).preimage continuous_subtypeVal
+          have hV'o : IsOpen V' := (hB_basis.isOpen hVB).preimage continuous_subtypeVal
           rcases hYU with ⟨u, huY, huU⟩
           rcases hYV with ⟨v, hvY, hvV⟩
           obtain ⟨n, y₂, ⟨y₁, hy₁U, hy_eq⟩, hy₂V⟩ :=
             htr U' V' hU'o ⟨⟨u, huY⟩, huU⟩ hV'o ⟨⟨v, hvY⟩, hvV⟩
-          refine ⟨n, y₁.1, y₁.2, hy₁U, ?_⟩
-          have hval : (⇑f)^[n] y₁.1 = y₂.1 := by
+          refine ⟨n, y₁.val, y₁.property, hy₁U, ?_⟩
+          have hval : (⇑f)^[n] y₁.val = y₂.val := by
             rw [← Y.coe_restrictHomeomorph_iterate n y₁, hy_eq]
           rwa [mem_preimage, hval]
         · exact Or.inl (Or.inr hYV)
@@ -231,11 +231,11 @@ theorem isGδ_transitiveSubsystems {X : Type*} [MetricSpace X] [SecondCountableT
     · intro h U' V' hU' ⟨u, huU'⟩ hV' ⟨v, hvV'⟩
       obtain ⟨U₀, hU₀, rfl⟩ := isOpen_induced_iff.mp hU'
       obtain ⟨V₀, hV₀, rfl⟩ := isOpen_induced_iff.mp hV'
-      obtain ⟨U, hUB, huU, hUU₀⟩ := hB_basis.isOpen_iff.mp hU₀ u.1 huU'
-      obtain ⟨V, hVB, hvV, hVV₀⟩ := hB_basis.isOpen_iff.mp hV₀ v.1 hvV'
+      obtain ⟨U, hUB, huU, hUU₀⟩ := hB_basis.isOpen_iff.mp hU₀ u.val huU'
+      obtain ⟨V, hVB, hvV, hVV₀⟩ := hB_basis.isOpen_iff.mp hV₀ v.val hvV'
       rcases h U hUB V hVB with (hnoU | hnoV) | ⟨n, y, hyY, hyU, hfyV⟩
-      · exact absurd ⟨u.1, u.2, huU⟩ hnoU
-      · exact absurd ⟨v.1, v.2, hvV⟩ hnoV
+      · exact absurd ⟨u.val, u.property, huU⟩ hnoU
+      · exact absurd ⟨v.val, v.property, hvV⟩ hnoV
       · refine ⟨n, (⇑Y.restrictHomeomorph)^[n] ⟨y, hyY⟩, ⟨⟨y, hyY⟩, hUU₀ hyU, rfl⟩, ?_⟩
         change (((⇑Y.restrictHomeomorph)^[n] ⟨y, hyY⟩ : Y) : X) ∈ V₀
         rw [Y.coe_restrictHomeomorph_iterate]
@@ -283,16 +283,16 @@ theorem isGδ_totallyTransitiveSubsystems {X : Type*} [MetricSpace X] [SecondCou
         IsTopologicallyTransitive ((⇑Y.restrictHomeomorph)^[m]) ↔
           IsTopologicallyTransitive (⇑(Y.iteratePow m).restrictHomeomorph) := fun m ↦ by
       let e : Y ≃ₜ Y.iteratePow m :=
-        { toFun := fun y ↦ ⟨y.1, y.2⟩
-          invFun := fun y ↦ ⟨y.1, y.2⟩
+        { toFun := fun y ↦ ⟨y.val, y.property⟩
+          invFun := fun y ↦ ⟨y.val, y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
-          continuous_toFun := continuous_subtype_val.subtype_mk _
-          continuous_invFun := continuous_subtype_val.subtype_mk _ }
+          continuous_toFun := continuous_subtypeVal.subtype_mk _
+          continuous_invFun := continuous_subtypeVal.subtype_mk _ }
       have hsemi : Semiconj e ((⇑Y.restrictHomeomorph)^[m])
           (⇑(Y.iteratePow m).restrictHomeomorph) := fun y ↦ Subtype.ext <| by
         change (((⇑Y.restrictHomeomorph)^[m] y : Y) : X) =
-          (((Y.iteratePow m).restrictHomeomorph ⟨y.1, y.2⟩ : Y.iteratePow m) : X)
+          (((Y.iteratePow m).restrictHomeomorph ⟨y.val, y.property⟩ : Y.iteratePow m) : X)
         rw [Y.coe_restrictHomeomorph_iterate, SubsystemSpace.coe_restrictHomeomorph,
           homeomorph_pow_eq_iterate]
       have hsemi' : Semiconj e.symm (⇑(Y.iteratePow m).restrictHomeomorph)
@@ -387,7 +387,7 @@ theorem isGδ_totallyDisconnectedSubsystems {X : Type*} [MetricSpace X]
         exists_clopen_partition_diam_lt (Y := Y) (ε := 1 / ((m : ℝ) + 1)) hε
       let K : Fin k → Set X := fun i ↦ Subtype.val '' C i
       have hK_comp : ∀ i, IsCompact (K i) := fun i ↦
-        (hC_clopen i).isClosed.isCompact.image continuous_subtype_val
+        (hC_clopen i).isClosed.isCompact.image continuous_subtypeVal
       have hK_disj : Pairwise fun i j ↦ Disjoint (K i) (K j) := fun i j hij ↦ by
         dsimp only
         rw [Set.disjoint_left]
@@ -420,9 +420,9 @@ theorem isGδ_totallyDisconnectedSubsystems {X : Type*} [MetricSpace X]
               ((hK_comp i).prod (hK_comp i)).exists_isMaxOn hne continuous_dist.continuousOn
             rcases hab₀.1 with ⟨a₀', ha₀', rfl⟩
             rcases hab₀.2 with ⟨b₀', hb₀', rfl⟩
-            have hlt : dist a₀'.1 b₀'.1 < 1 / ((m : ℝ) + 1) := hC_diam i a₀' ha₀' b₀' hb₀'
-            refine ⟨(1 / ((m : ℝ) + 1) - dist a₀'.1 b₀'.1) / 4, by linarith, fun a ha b hb ↦ ?_⟩
-            have hle : dist a b ≤ dist a₀'.1 b₀'.1 := hmax (Set.mk_mem_prod ha hb)
+            have hlt : dist a₀'.val b₀'.val < 1 / ((m : ℝ) + 1) := hC_diam i a₀' ha₀' b₀' hb₀'
+            refine ⟨(1 / ((m : ℝ) + 1) - dist a₀'.val b₀'.val) / 4, by linarith, fun a ha b hb ↦ ?_⟩
+            have hle : dist a b ≤ dist a₀'.val b₀'.val := hmax (Set.mk_mem_prod ha hb)
             linarith
           · rw [Set.not_nonempty_iff_eq_empty] at hne
             refine ⟨1, zero_lt_one, fun a ha b hb ↦ ?_⟩
@@ -536,15 +536,15 @@ theorem coverEntropy_restrictHomeomorph_univ {f : X ≃ₜ X} (Y : SubsystemSpac
     rw [hsem]
     exact le_iSup₂ (f := fun (W : Set (Set X)) (_ : IsOpenCover (Y : Set X) W) ↦
       akmCoverEntropy (⇑f) (Y : Set X) W) U hU_open
-  · have hle := akmEntropy_image_le_of_semiconj continuous_subtype_val
+  · have hle := akmEntropy_image_le_of_semiconj continuous_subtypeVal
       Y.semiconj_subtype_val_restrictHomeomorph Set.univ
     rwa [Subtype.coe_image_univ] at hle
 
 private lemma coe_sInf_image_Ici_eq_iInf (g : ℕ → ℝ) (hbdd : BddBelow (g '' Ici 1)) :
-    ((sInf (g '' Ici 1) : ℝ) : EReal) = ⨅ n : {n : ℕ // 1 ≤ n}, (g n.1 : EReal) := by
+    ((sInf (g '' Ici 1) : ℝ) : EReal) = ⨅ n : {n : ℕ // 1 ≤ n}, (g n.val : EReal) := by
   have hne : (g '' Ici 1).Nonempty := ⟨g 1, 1, mem_Ici.mpr le_rfl, rfl⟩
   refine le_antisymm ?_ ?_
-  · exact le_iInf fun n ↦ EReal.coe_le_coe_iff.mpr (csInf_le hbdd ⟨n.1, n.2, rfl⟩)
+  · exact le_iInf fun n ↦ EReal.coe_le_coe_iff.mpr (csInf_le hbdd ⟨n.val, n.property, rfl⟩)
   · by_contra hlt
     push Not at hlt
     obtain ⟨r, hr1, hr2⟩ := EReal.exists_between_coe_real hlt
@@ -552,7 +552,7 @@ private lemma coe_sInf_image_Ici_eq_iInf (g : ℕ → ℝ) (hbdd : BddBelow (g '
       refine le_csInf hne ?_
       rintro _ ⟨n, hn, rfl⟩
       have hle : (r : EReal) ≤ (g n : EReal) :=
-        (le_of_lt hr2).trans (iInf_le (fun m : {m : ℕ // 1 ≤ m} ↦ (g m.1 : EReal)) ⟨n, hn⟩)
+        (le_of_lt hr2).trans (iInf_le (fun m : {m : ℕ // 1 ≤ m} ↦ (g m.val : EReal)) ⟨n, hn⟩)
       exact EReal.coe_le_coe_iff.mp hle
     exact not_lt_of_ge hr_le (EReal.coe_lt_coe_iff.mp hr1)
 
@@ -578,7 +578,8 @@ private lemma upperSemicontinuous_akmLogSubcoverSeq_div {f : X ≃ₜ X} {U : Se
     | succ m =>
       rw [mem_dynSetCover_succ_iff] at hEdyn
       rcases hEdyn with ⟨A, hAU, rfl⟩
-      exact isOpen_iInter_of_finite fun k ↦ (hU_open _ (hAU k)).preimage (f.continuous.iterate k.1)
+      exact isOpen_iInter_of_finite fun k ↦ (hU_open _ (hAU k)).preimage
+          (f.continuous.iterate k.val)
   have hnhds : {Z : SubsystemSpace f | (Z : Set X) ⊆ ⋃ E ∈ G, E} ∈ 𝓝 Y :=
     (SubsystemSpace.isOpen_subsets_of_isOpen hG_open).mem_nhds hG_cov
   filter_upwards [hnhds] with Z hZ
@@ -647,7 +648,7 @@ theorem upperSemicontinuous_coverEntropy_of_isTwoSidedExpansive {f : X ≃ₜ X}
       obtain ⟨G, hG_sub, hG_cov, hG_card⟩ :=
         (subcoverMincard_finite_iff (Y : Set X) (dynSetCover (⇑f) U (m + 1))).mp hfin
       let G' : Finset (Set X) := {B ∈ G | ((Y : Set X) ∩ B).Nonempty}
-      have hpick : ∀ B ∈ G', ∃ y : Y, y.1 ∈ B := fun B hB ↦ by
+      have hpick : ∀ B ∈ G', ∃ y : Y, y.val ∈ B := fun B hB ↦ by
         rcases (Finset.mem_filter.mp hB).2 with ⟨x, hxY, hxB⟩
         exact ⟨⟨x, hxY⟩, hxB⟩
       choose! pt hpt using hpick
@@ -655,16 +656,16 @@ theorem upperSemicontinuous_coverEntropy_of_isTwoSidedExpansive {f : X ≃ₜ X}
       have hS_span :
           IsMetricSpanning (⇑Y.restrictHomeomorph) Set.univ (m + 1) (c / 2) (S : Set Y) := by
         intro y _
-        obtain ⟨B, hBG, hyB⟩ := mem_iUnion₂.mp (hG_cov y.2)
-        have hBG' : B ∈ G' := Finset.mem_filter.mpr ⟨hBG, ⟨y.1, y.2, hyB⟩⟩
+        obtain ⟨B, hBG, hyB⟩ := mem_iUnion₂.mp (hG_cov y.property)
+        have hBG' : B ∈ G' := Finset.mem_filter.mpr ⟨hBG, ⟨y.val, y.property, hyB⟩⟩
         refine ⟨pt B, Finset.mem_coe.mpr (Finset.mem_image_of_mem pt hBG'), ?_⟩
         rw [mem_bowenBall_iff]
         intro k hk
         obtain ⟨A, hAU, hB_eq⟩ := hG_sub hBG
-        have hyB' : y.1 ∈ ⋂ k : Fin (m + 1), (⇑f)^[(k : ℕ)] ⁻¹' A k := hB_eq ▸ hyB
-        have hptB' : (pt B).1 ∈ ⋂ k : Fin (m + 1), (⇑f)^[(k : ℕ)] ⁻¹' A k := hB_eq ▸ hpt B hBG'
-        have hyk : (⇑f)^[k] y.1 ∈ A ⟨k, hk⟩ := (mem_iInter.mp hyB') ⟨k, hk⟩
-        have hpk : (⇑f)^[k] (pt B).1 ∈ A ⟨k, hk⟩ := (mem_iInter.mp hptB') ⟨k, hk⟩
+        have hyB' : y.val ∈ ⋂ k : Fin (m + 1), (⇑f)^[(k : ℕ)] ⁻¹' A k := hB_eq ▸ hyB
+        have hptB' : (pt B).val ∈ ⋂ k : Fin (m + 1), (⇑f)^[(k : ℕ)] ⁻¹' A k := hB_eq ▸ hpt B hBG'
+        have hyk : (⇑f)^[k] y.val ∈ A ⟨k, hk⟩ := (mem_iInter.mp hyB') ⟨k, hk⟩
+        have hpk : (⇑f)^[k] (pt B).val ∈ A ⟨k, hk⟩ := (mem_iInter.mp hptB') ⟨k, hk⟩
         simpa [Subtype.dist_eq, Y.coe_restrictHomeomorph_iterate] using
           hU_diam (A ⟨k, hk⟩) (hAU ⟨k, hk⟩) _ hyk _ hpk
       calc
@@ -682,7 +683,7 @@ theorem upperSemicontinuous_coverEntropy_of_isTwoSidedExpansive {f : X ≃ₜ X}
     subcoverMincard_lt_top_of_isCompact Y.isCompact ⟨hU_open, (subset_univ _).trans hU_cov_univ.2⟩
   have hfun_eq : (fun Y : SubsystemSpace f ↦ coverEntropy (⇑f) (Y : Set X)) =
       fun Y : SubsystemSpace f ↦ ⨅ n : {n : ℕ // 1 ≤ n},
-        ((akmLogSubcoverSeq (⇑f) (Y : Set X) U n.1 / (n.1 : ℝ) : ℝ) : EReal) := by
+        ((akmLogSubcoverSeq (⇑f) (Y : Set X) U n.val / (n.val : ℝ) : ℝ) : EReal) := by
     funext Y
     rw [hU_eq Y, akmCoverEntropy_eq_sInf Y.nonempty Y.mapsTo (hU_lt_top Y)]
     refine coe_sInf_image_Ici_eq_iInf _ ⟨0, ?_⟩
@@ -691,7 +692,7 @@ theorem upperSemicontinuous_coverEntropy_of_isTwoSidedExpansive {f : X ≃ₜ X}
       (Nat.cast_nonneg n)
   rw [hfun_eq]
   exact upperSemicontinuous_iInf fun n ↦
-    upperSemicontinuous_akmLogSubcoverSeq_div hU_open hU_cov_univ n.1
+    upperSemicontinuous_akmLogSubcoverSeq_div hU_open hU_cov_univ n.val
 
 /-- If `f : X ≃ₜ X` is two-sided expansive on a compact metric space `X`, then the zero-entropy
 locus `zeroEntropySubsystems f` is a $G_\delta$ set in `SubsystemSpace f`. -/

@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import PaperLib.Analysis.Convex.NewtonMaclaurin
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Clique
@@ -50,7 +52,7 @@ for finite simple graphs:
 
 - `SimpleGraph.cliquePoly`, `SimpleGraph.cliquePoly_def`, `SimpleGraph.cliquePoly_zero`,
   `SimpleGraph.cliquePoly_one`, `SimpleGraph.cliquePoly_two_eq_sum_edgeFinset`,
-  `SimpleGraph.card_cliqueFinset_two`, `SimpleGraph.two_mul_cliquePoly_two`,
+  `SimpleGraph.two_mul_cliquePoly_two`,
   `SimpleGraph.cliquePoly_of_cliqueFree`, `SimpleGraph.cliquePoly_bot`,
   `SimpleGraph.cliquePoly_smul`, `SimpleGraph.cliquePoly_nonneg`, `SimpleGraph.cliquePoly_mono`,
   `SimpleGraph.cliquePoly_eq_esymmSum_of_isClique`, `SimpleGraph.continuous_cliquePoly`,
@@ -81,6 +83,11 @@ for finite simple graphs:
   `SimpleGraph.cliqueLagrangian_cycleGraph_five_two`,
   `SimpleGraph.card_cliqueFinset_turanGraph_six_three_three`,
   `SimpleGraph.cliqueFinset_card_div_choose_rpow_turanGraph_six_three`
+
+## References
+
+* Chunmeng Liu, Changjiang Bu, *A tensor's spectral bound on the clique number*,
+  arXiv:2412.19481 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,17 +162,6 @@ theorem cliquePoly_two_eq_sum_edgeFinset (x : V → ℝ) :
   · intro e he
     induction e with | _ u v
     rw [mem_edgeFinset, mem_edgeSet] at he; simp [Finset.prod_pair he.ne]
-
-/-- Bijection between `2`-cliques and edges: `(G.cliqueFinset 2).card = G.edgeFinset.card`. -/
-theorem card_cliqueFinset_two : (G.cliqueFinset 2).card = G.edgeFinset.card := by
-  have h := G.cliquePoly_two_eq_sum_edgeFinset (fun _ ↦ (1 : ℝ))
-  rw [cliquePoly_def] at h
-  simp only [Finset.prod_const_one, Finset.sum_const, nsmul_eq_mul, mul_one] at h
-  have h1 : ∀ e ∈ G.edgeFinset,
-      Sym2.lift ⟨fun (_ _ : V) ↦ (1 : ℝ), fun _ _ ↦ rfl⟩ e = 1 := fun e _ ↦ by
-    induction e with | _ u v; rfl
-  rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one] at h
-  exact_mod_cast h
 
 /-- Twice `G.cliquePoly 2 x` equals the sum over ordered adjacent pairs `(u, v)`. -/
 theorem two_mul_cliquePoly_two (x : V → ℝ) :
@@ -814,9 +810,9 @@ theorem CliqueFree.cliquePoly_div_choose_pow_le {r s t : ℕ} (hG : G.CliqueFree
           (div_nonneg (Finset.esymmSum_nonneg A s fun v _ ↦ hx v) (Nat.cast_nonneg _)) t
       · have htA : t ≤ A.card := by omega
         let W := ↥A ⊕ Fin (r - A.card)
-        let z : W → ℝ := Sum.elim (fun a ↦ x a.1) (fun _ ↦ 0)
+        let z : W → ℝ := Sum.elim (fun a ↦ x a.val) (fun _ ↦ 0)
         have hz_nn : ∀ w ∈ (Finset.univ : Finset W), 0 ≤ z w := by
-          rintro (a | _) _; exacts [hx a.1, le_rfl]
+          rintro (a | _) _; exacts [hx a.val, le_rfl]
         have hWcard : (Finset.univ : Finset W).card = r := by
           simp [W, Fintype.card_sum, Nat.add_sub_of_le hAr]
         have hesymm_eq :
@@ -1094,23 +1090,23 @@ theorem card_cliqueFinset_completeEquipartiteGraph (r m t : ℕ) :
     obtain ⟨_, hSc⟩ := Finset.mem_powersetCard.mp hS
     have hbij : {s ∈ (completeEquipartiteGraph r m).cliqueFinset t | proj s = S}.card =
         (Finset.univ : Finset (S → Fin m)).card := by
-      refine (Finset.card_bij (fun (f : S → Fin m) _ ↦ S.attach.image fun a ↦ (a.1, f a))
+      refine (Finset.card_bij (fun (f : S → Fin m) _ ↦ S.attach.image fun a ↦ (a.val, f a))
         ?_ ?_ ?_).symm
       · intro f _
-        have hinj : Function.Injective (fun a : S ↦ (a.1, f a)) := fun a b hab ↦
+        have hinj : Function.Injective (fun a : S ↦ (a.val, f a)) := fun a b hab ↦
           Subtype.ext (congrArg Prod.fst hab)
         refine Finset.mem_filter.mpr ⟨mem_cliqueFinset_iff.mpr ⟨?_, ?_⟩, ?_⟩
         · intro x hx y hy hne heq
           rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨a, _, rfl⟩
           rcases Finset.mem_image.mp (Finset.mem_coe.mp hy) with ⟨b, _, rfl⟩
-          exact hne (congrArg (fun c : S ↦ (c.1, f c)) (Subtype.ext heq))
+          exact hne (congrArg (fun c : S ↦ (c.val, f c)) (Subtype.ext heq))
         · rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, hSc]
         · ext i
           simp only [proj, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
           exact ⟨fun ⟨_, ⟨a, ha, rfl⟩, h⟩ ↦ h ▸ ha, fun hi ↦ ⟨(i, f ⟨i, hi⟩), ⟨i, hi, rfl⟩, rfl⟩⟩
       · intro f _ g _ heq
         funext a
-        have hmem : (a.1, f a) ∈ S.attach.image (fun b ↦ (b.1, g b)) :=
+        have hmem : (a.val, f a) ∈ S.attach.image (fun b ↦ (b.val, g b)) :=
           heq ▸ Finset.mem_image_of_mem _ (Finset.mem_attach S a)
         rcases Finset.mem_image.mp hmem with ⟨b, _, hpair⟩
         obtain ⟨hba, hfg⟩ := (Prod.mk.injEq ..).mp hpair
@@ -1118,13 +1114,13 @@ theorem card_cliqueFinset_completeEquipartiteGraph (r m t : ℕ) :
       · intro s hs
         rw [Finset.mem_filter, mem_cliqueFinset_iff] at hs
         obtain ⟨hs', hproj⟩ := hs
-        have hex : ∀ a : S, ∃ j : Fin m, (a.1, j) ∈ s := fun a ↦ by
-          have ha : a.1 ∈ proj s := hproj ▸ a.2
+        have hex : ∀ a : S, ∃ j : Fin m, (a.val, j) ∈ s := fun a ↦ by
+          have ha : a.val ∈ proj s := hproj ▸ a.property
           rcases Finset.mem_image.mp ha with ⟨p, hp, hp1⟩; exact ⟨p.2, hp1 ▸ hp⟩
         choose f hf using hex
         refine ⟨f, Finset.mem_univ _, Finset.eq_of_subset_of_card_le ?_ ?_⟩
         · intro p hp; rcases Finset.mem_image.mp hp with ⟨a, _, rfl⟩; exact hf a
-        · have hinj : Function.Injective (fun a : S ↦ (a.1, f a)) := fun a b hab ↦
+        · have hinj : Function.Injective (fun a : S ↦ (a.val, f a)) := fun a b hab ↦
             Subtype.ext (congrArg Prod.fst hab)
           rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, hSc, hs'.card_eq]
     simpa [Fintype.card_fun, hSc] using hbij
@@ -1166,14 +1162,14 @@ theorem cliqueLagrangian_completeEquipartiteGraph {r m : ℕ} (hr : 1 ≤ r) (hm
 theorem cliqueNum_turanGraph {n r : ℕ} (hr : 1 ≤ r) (hrn : r ≤ n) :
     (turanGraph n r).cliqueNum = r := by
   refine le_antisymm (cliqueNum_le_of_cliqueFree (turanGraph_cliqueFree hr)) ?_
-  let K : Finset (Fin n) := Finset.univ.image fun i : Fin r ↦ ⟨i.1, i.2.trans_le hrn⟩
-  have hinj : Function.Injective (fun i : Fin r ↦ (⟨i.1, i.2.trans_le hrn⟩ : Fin n)) :=
+  let K : Finset (Fin n) := Finset.univ.image fun i : Fin r ↦ ⟨i.val, i.isLt.trans_le hrn⟩
+  have hinj : Function.Injective (fun i : Fin r ↦ (⟨i.val, i.isLt.trans_le hrn⟩ : Fin n)) :=
     fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h)
   have hK : (turanGraph n r).IsClique (K : Set (Fin n)) := by
     intro a ha b hb hab
     rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨i, _, rfl⟩
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hb) with ⟨j, _, rfl⟩
-    rw [turanGraph_adj, Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2]
+    rw [turanGraph_adj, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt]
     exact fun h ↦ hab (Fin.ext h)
   have hKc : K.card = r := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]

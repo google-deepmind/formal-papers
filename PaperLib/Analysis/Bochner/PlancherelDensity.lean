@@ -54,6 +54,11 @@ almost-everywhere convergent subsequence, and `Measure.ext_of_charFun`.
 * `MeasureTheory.not_absolutelyContinuous_dirac_zero_volume`,
   `MeasureTheory.not_memLp_charFun_dirac_zero_two`,
   `MeasureTheory.exists_probabilityMeasure_not_memLp_charFun_two`: Dirac sharpness counterexample.
+
+## References
+
+* Balázs Bárány, Michał Rams, *Smoothness of random self-similar measures on the line and the
+  existence of interior points*, arXiv:2412.06008 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

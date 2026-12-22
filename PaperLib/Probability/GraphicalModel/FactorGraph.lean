@@ -36,6 +36,12 @@ and variable-cluster beliefs, following F. R. Kschischang, B. J. Frey, and H.-A.
   `ProbabilityTheory.hasDisjointFactorNeighbors_chainFactorGraph`,
   `ProbabilityTheory.discountedBPStep_iterate_two_zero_ne_one_chainFactorGraph`: concrete
   disjoint-neighbor factor chain and discounting-exponent sensitivity witness.
+
+## References
+
+* Nouman Khan, Kangle Mu, Mehrdad Moharrami, Vijay Subramanian, *Backward and Forward Inference
+  in Interacting Independent-Cascade Processes: A Scalable and Convergent Message-Passing
+  Approach*, arXiv:2310.19138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,26 +56,26 @@ section ScopedConfigurations
 variable {I : Type*} {α : I → Type*}
 
 /-- Partial product configuration $\prod_{i \in S} \alpha_i$ supported on $S \subseteq I$. -/
-abbrev ScopedCfg (α : I → Type*) (S : Set I) : Type _ := ∀ i : S, α i.1
+abbrev ScopedCfg (α : I → Type*) (S : Set I) : Type _ := ∀ i : S, α i.val
 
 /-- Restriction of a global configuration $z \in \prod_{i \in I} \alpha_i$ to $S \subseteq I$. -/
-def restrictCfg (S : Set I) (z : ∀ i : I, α i) : ScopedCfg α S := fun i ↦ z i.1
+def restrictCfg (S : Set I) (z : ∀ i : I, α i) : ScopedCfg α S := fun i ↦ z i.val
 
 lemma restrictCfg_def (S : Set I) (z : ∀ i : I, α i) :
-    restrictCfg S z = fun (i : S) ↦ z i.1 := by rfl
+    restrictCfg S z = fun (i : S) ↦ z i.val := by rfl
 
 @[simp, grind =] lemma restrictCfg_apply (S : Set I) (z : ∀ i : I, α i) (i : S) :
-    restrictCfg S z i = z i.1 := by rfl
+    restrictCfg S z i = z i.val := by rfl
 
 /-- Restriction of a scoped configuration from $T \subseteq I$ to a subset $S \subseteq T$. -/
 def subRestrictCfg {S T : Set I} (hST : S ⊆ T) (z : ScopedCfg α T) : ScopedCfg α S :=
-  fun i ↦ z ⟨i.1, hST i.2⟩
+  fun i ↦ z ⟨i.val, hST i.property⟩
 
 lemma subRestrictCfg_def {S T : Set I} (hST : S ⊆ T) (z : ScopedCfg α T) :
-    subRestrictCfg hST z = fun (i : S) ↦ z ⟨i.1, hST i.2⟩ := by rfl
+    subRestrictCfg hST z = fun (i : S) ↦ z ⟨i.val, hST i.property⟩ := by rfl
 
 @[simp, grind =] lemma subRestrictCfg_apply {S T : Set I} (hST : S ⊆ T) (z : ScopedCfg α T)
-    (i : S) : subRestrictCfg hST z i = z ⟨i.1, hST i.2⟩ := by rfl
+    (i : S) : subRestrictCfg hST z i = z ⟨i.val, hST i.property⟩ := by rfl
 
 @[simp, grind =] lemma subRestrictCfg_restrictCfg {S T : Set I} (hST : S ⊆ T) (z : ∀ i : I, α i) :
     subRestrictCfg hST (restrictCfg T z) = restrictCfg S z := by rfl
@@ -84,32 +90,32 @@ lemma subRestrictCfg_def {S T : Set I} (hST : S ⊆ T) (z : ScopedCfg α T) :
 /-- Glues a configuration on $S$ with a configuration on $T \setminus S$ to form one on $T$. -/
 noncomputable def glueCfg {S T : Set I} (zS : ScopedCfg α S) (zRest : ScopedCfg α (T \ S)) :
     ScopedCfg α T := by
-  classical exact fun i ↦ if hi : i.1 ∈ S then zS ⟨i.1, hi⟩ else zRest ⟨i.1, i.2, hi⟩
+  classical exact fun i ↦ if hi : i.val ∈ S then zS ⟨i.val, hi⟩ else zRest ⟨i.val, i.property, hi⟩
 
 lemma glueCfg_def {S T : Set I} [DecidablePred (· ∈ S)] (zS : ScopedCfg α S)
     (zRest : ScopedCfg α (T \ S)) : glueCfg zS zRest =
-      fun (i : T) ↦ if hi : i.1 ∈ S then zS ⟨i.1, hi⟩ else zRest ⟨i.1, i.2, hi⟩ := by
+      fun (i : T) ↦ if hi : i.val ∈ S then zS ⟨i.val, hi⟩ else zRest ⟨i.val, i.property, hi⟩ := by
   ext i; dsimp only [glueCfg]; split_ifs <;> rfl
 
 @[simp, grind =] lemma glueCfg_mem {S T : Set I} (zS : ScopedCfg α S)
-    (zRest : ScopedCfg α (T \ S)) {i : T} (hi : i.1 ∈ S) :
-    glueCfg zS zRest i = zS ⟨i.1, hi⟩ := by dsimp only [glueCfg]; split_ifs; rfl
+    (zRest : ScopedCfg α (T \ S)) {i : T} (hi : i.val ∈ S) :
+    glueCfg zS zRest i = zS ⟨i.val, hi⟩ := by dsimp only [glueCfg]; split_ifs; rfl
 
 @[simp, grind =] lemma glueCfg_notMem {S T : Set I} (zS : ScopedCfg α S)
-    (zRest : ScopedCfg α (T \ S)) {i : T} (hi : i.1 ∉ S) :
-    glueCfg zS zRest i = zRest ⟨i.1, i.2, hi⟩ := by dsimp only [glueCfg]; split_ifs; rfl
+    (zRest : ScopedCfg α (T \ S)) {i : T} (hi : i.val ∉ S) :
+    glueCfg zS zRest i = zRest ⟨i.val, i.property, hi⟩ := by dsimp only [glueCfg]; split_ifs; rfl
 
 @[simp, grind =] lemma subRestrictCfg_glueCfg_left {S T : Set I} (hST : S ⊆ T)
     (zS : ScopedCfg α S) (zRest : ScopedCfg α (T \ S)) :
-    subRestrictCfg hST (glueCfg zS zRest) = zS := by ext i; simp [i.2]
+    subRestrictCfg hST (glueCfg zS zRest) = zS := by ext i; simp [i.property]
 
 @[simp, grind =] lemma subRestrictCfg_glueCfg_diff {S T : Set I} (zS : ScopedCfg α S)
     (zRest : ScopedCfg α (T \ S)) :
-    subRestrictCfg Set.sdiff_subset (glueCfg zS zRest) = zRest := by ext i; simp [i.2.2]
+    subRestrictCfg Set.sdiff_subset (glueCfg zS zRest) = zRest := by ext i; simp [i.property.2]
 
 @[simp, grind =] lemma glueCfg_subRestrictCfg {S T : Set I} (hST : S ⊆ T) (zT : ScopedCfg α T) :
     glueCfg (subRestrictCfg hST zT) (subRestrictCfg Set.sdiff_subset zT) = zT := by
-  ext i; by_cases hi : i.1 ∈ S <;> simp [hi]
+  ext i; by_cases hi : i.val ∈ S <;> simp [hi]
 
 /-- Canonical splitting equivalence between configurations on $T$ and pairs on
 $S \times (T \setminus S)$ when $S \subseteq T$. -/
@@ -185,13 +191,16 @@ variable-cluster nodes `V`, factor nodes `F`, bipartite adjacency `adj : F → V
 scopes `varScope : V → Set I`. -/
 @[ext]
 structure ClusterFactorGraph (I V F : Type*) where
-  /-- Bipartite incidence relation between factor nodes `f : F` and variable clusters `v : V`. -/
-  adj : F → V → Prop
+  /-- Bipartite incidence set of pairs `(f, v)` of factor nodes and variable clusters. -/
+  edges : Set (F × V)
   /-- Subset of underlying variable indices carried by each variable cluster `v : V`. -/
   varScope : V → Set I
 
 namespace ClusterFactorGraph
 variable {I V F : Type*}
+
+/-- Bipartite incidence relation between factor nodes `f : F` and variable clusters `v : V`. -/
+@[expose] def adj (G : ClusterFactorGraph I V F) (f : F) (v : V) : Prop := (f, v) ∈ G.edges
 
 /-- Factor scope $r(f) = \bigcup_{v : \mathrm{adj}\, f\, v} S_v$ of a factor node $f \in F$. -/
 def factorScope (G : ClusterFactorGraph I V F) (f : F) : Set I :=
@@ -404,8 +413,8 @@ noncomputable def rawDiscountedBPStep (G : ClusterFactorGraph I V F) (φ : Facto
   exact ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
     φ f (glueCfg zv zRest) *
       ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-          (m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+        ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+          (m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
             (glueCfg zv zRest))) ^ η
 
 lemma rawDiscountedBPStep_def (G : ClusterFactorGraph I V F) (φ : FactorPotential G α) (η : ℝ)
@@ -417,8 +426,8 @@ lemma rawDiscountedBPStep_def (G : ClusterFactorGraph I V F) (φ : FactorPotenti
       ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
         φ f (glueCfg zv zRest) *
           ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-            ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-              (m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+            ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+              (m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
                 (glueCfg zv zRest))) ^ η := by
   dsimp only [rawDiscountedBPStep]
   refine (congrArg (fun inst ↦ @Finset.sum _ ℝ _ (@Finset.univ _ inst) _)
@@ -453,9 +462,9 @@ theorem discountedBPStep_smul_of_pos (G : ClusterFactorGraph I V F) (φ : Factor
       discountedBPStep G φ η m f v := by
   classical
   let C : ℝ := ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-    ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f, (c g v'.1) ^ η
+    ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f, (c g v'.val) ^ η
   have hC : C ≠ 0 := Finset.prod_ne_zero_iff.mpr fun v' _ ↦
-    Finset.prod_ne_zero_iff.mpr fun g _ ↦ (Real.rpow_pos_of_pos (hc g v'.1) η).ne'
+    Finset.prod_ne_zero_iff.mpr fun g _ ↦ (Real.rpow_pos_of_pos (hc g v'.val) η).ne'
   have hraw : rawDiscountedBPStep G φ η (fun g v' ↦ c g v' • m g v') f v =
       C • rawDiscountedBPStep G φ η m f v := by
     ext zv; rw [rawDiscountedBPStep_def, Pi.smul_apply, smul_eq_mul, rawDiscountedBPStep_def,
@@ -464,17 +473,17 @@ theorem discountedBPStep_smul_of_pos (G : ClusterFactorGraph I V F) (φ : Factor
     simp_rw [Pi.smul_apply, smul_eq_mul]
     have hprod :
         (∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-          ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-            (c g v'.1 * m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+          ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+            (c g v'.val * m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
               (glueCfg zv zRest))) ^ η) =
         C * ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-          ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-            (m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+          ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+            (m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
               (glueCfg zv zRest))) ^ η := by
       dsimp only [C]; rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun v' _ ↦ ?_
       rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun g _ ↦ Real.mul_rpow (hc g v'.1).le (hm g v'.1 _)
+      exact Finset.prod_congr rfl fun g _ ↦ Real.mul_rpow (hc g v'.val).le (hm g v'.val _)
     rw [hprod]; ring
   rw [discountedBPStep_def, discountedBPStep_def, hraw, normalizeTable_smul_of_ne_zero hC]
 
@@ -486,8 +495,9 @@ noncomputable def rawSumProductFactorStep (G : ClusterFactorGraph I V F)
   exact ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
     φ f (glueCfg zv zRest) *
       ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-          m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1) (glueCfg zv zRest))
+        ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+          m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
+              (glueCfg zv zRest))
 
 lemma rawSumProductFactorStep_def (G : ClusterFactorGraph I V F) (φ : FactorPotential G α)
     (m : FactorMessage G α) (f : F) (v : V)
@@ -498,8 +508,8 @@ lemma rawSumProductFactorStep_def (G : ClusterFactorGraph I V F) (φ : FactorPot
       ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
         φ f (glueCfg zv zRest) *
           ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-            ∏ g ∈ Finset.univ with G.adj g v'.1 ∧ g ≠ f,
-              m g v'.1 (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+            ∏ g ∈ Finset.univ with G.adj g v'.val ∧ g ≠ f,
+              m g v'.val (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
                 (glueCfg zv zRest)) := by
   dsimp only [rawSumProductFactorStep]
   refine (congrArg (fun inst ↦ @Finset.sum _ ℝ _ (@Finset.univ _ inst) _)
@@ -601,7 +611,7 @@ noncomputable def rawTwoStageFactorStep [Fintype I] [Fintype V] [∀ i, Fintype 
   exact ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
     φ f (glueCfg zv zRest) *
       ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-        n v'.1 f (subRestrictCfg (G.varScope_subset_factorScope v'.2.1) (glueCfg zv zRest))
+        n v'.val f (subRestrictCfg (G.varScope_subset_factorScope v'.property.1) (glueCfg zv zRest))
 
 lemma rawTwoStageFactorStep_def [Fintype I] [Fintype V] [∀ i, Fintype (α i)]
     (G : ClusterFactorGraph I V F) (φ : FactorPotential G α)
@@ -612,7 +622,7 @@ lemma rawTwoStageFactorStep_def [Fintype I] [Fintype V] [∀ i, Fintype (α i)]
       ∑ zRest : ScopedCfg α (G.factorScope f \ G.varScope v),
         φ f (glueCfg zv zRest) *
           ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-            n v'.1 f (subRestrictCfg (G.varScope_subset_factorScope v'.2.1)
+            n v'.val f (subRestrictCfg (G.varScope_subset_factorScope v'.property.1)
               (glueCfg zv zRest)) := by
   dsimp only [rawTwoStageFactorStep]
   refine (congrArg (fun inst ↦ @Finset.sum _ ℝ _ (@Finset.univ _ inst) _)
@@ -653,8 +663,9 @@ theorem twoStageFactorStep_varToFactorMsg_eq [Fintype I] [Fintype V] [Fintype F]
     twoStageFactorStep G φ (varToFactorMsg G m) f v = sumProductFactorStep G φ m f v := by
   classical
   let c : ℝ := ∏ v' : {v' : V // G.adj f v' ∧ v' ≠ v},
-    (∑ z' : ScopedCfg α (G.varScope v'.1), rawVarToFactorMsg G m v'.1 f z')⁻¹
-  have hc : c ≠ 0 := Finset.prod_ne_zero_iff.mpr fun v' _ ↦ inv_ne_zero (hZ v'.1 v'.2.1 v'.2.2)
+    (∑ z' : ScopedCfg α (G.varScope v'.val), rawVarToFactorMsg G m v'.val f z')⁻¹
+  have hc : c ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun v' _ ↦ inv_ne_zero (hZ v'.val v'.property.1 v'.property.2)
   have hraw : rawTwoStageFactorStep G φ (varToFactorMsg G m) f v =
       c • rawSumProductFactorStep G φ m f v := by
     ext zv; rw [rawTwoStageFactorStep_def, Pi.smul_apply, smul_eq_mul, rawSumProductFactorStep_def,
@@ -663,15 +674,16 @@ theorem twoStageFactorStep_varToFactorMsg_eq [Fintype I] [Fintype V] [Fintype F]
     simp_rw [varToFactorMsg_apply, normalizeTable_apply, div_eq_inv_mul, Finset.prod_mul_distrib]
     have hprod :
         (∏ x : {v' : V // G.adj f v' ∧ v' ≠ v},
-          rawVarToFactorMsg G m x.1 f
-            (subRestrictCfg (G.varScope_subset_factorScope x.2.1) (glueCfg zv zRest))) =
+          rawVarToFactorMsg G m x.val f
+            (subRestrictCfg (G.varScope_subset_factorScope x.property.1) (glueCfg zv zRest))) =
         ∏ x : {v' : V // G.adj f v' ∧ v' ≠ v},
-          ∏ g ∈ Finset.univ with G.adj g x.1 ∧ g ≠ f,
-            m g x.1 (subRestrictCfg (G.varScope_subset_factorScope x.2.1) (glueCfg zv zRest)) :=
-      Finset.prod_congr rfl fun x _ ↦ rawVarToFactorMsg_apply G m x.1 f _
+          ∏ g ∈ Finset.univ with G.adj g x.val ∧ g ≠ f,
+            m g x.val (subRestrictCfg (G.varScope_subset_factorScope x.property.1)
+                (glueCfg zv zRest)) :=
+      Finset.prod_congr rfl fun x _ ↦ rawVarToFactorMsg_apply G m x.val f _
     have hc_eq :
         (∏ x : {v' : V // G.adj f v' ∧ v' ≠ v},
-          (∑ z' : ScopedCfg α (G.varScope x.1), rawVarToFactorMsg G m x.1 f z')⁻¹) = c := rfl
+          (∑ z' : ScopedCfg α (G.varScope x.val), rawVarToFactorMsg G m x.val f z')⁻¹) = c := rfl
     rw [hprod, hc_eq]; ring
   rw [twoStageFactorStep_def, sumProductFactorStep_def, hraw, normalizeTable_smul_of_ne_zero hc]
 
@@ -721,7 +733,7 @@ section DiscountedWitness
 `varScope v = {v}`, pairwise factor `0` incident to both clusters, and unary factor `1` incident
 to cluster `1`. -/
 def chainFactorGraph : ClusterFactorGraph (Fin 2) (Fin 2) (Fin 2) where
-  adj f v := f = 0 ∨ (f = 1 ∧ v = 1)
+  edges := {p | p.1 = 0 ∨ (p.1 = 1 ∧ p.2 = 1)}
   varScope v := {v}
 
 @[simp] private lemma chainFactorGraph_adj {f v : Fin 2} :
@@ -806,8 +818,8 @@ theorem discountedBPStep_iterate_two_zero_ne_one_chainFactorGraph :
     rw [rawSumProductFactorStep_def]
     let u1 : Unique (ScopedCfg (fun _ : Fin 2 ↦ Bool)
         (chainFactorGraph.factorScope 1 \ chainFactorGraph.varScope 1)) :=
-      { default := fun i ↦ False.elim (Set.notMem_empty i.1 (hdiff1 ▸ i.2))
-        uniq := fun _ ↦ funext fun i ↦ False.elim (Set.notMem_empty i.1 (hdiff1 ▸ i.2)) }
+      { default := fun i ↦ False.elim (Set.notMem_empty i.val (hdiff1 ▸ i.property))
+        uniq := fun _ ↦ funext fun i ↦ False.elim (Set.notMem_empty i.val (hdiff1 ▸ i.property)) }
     rw [@Fintype.sum_unique _ _ _ _ u1]
     simp only [unitFactorMessage_apply, Finset.prod_const_one, mul_one]
     change (if hf : (1 : Fin 2) = 0 then _ else _) = _
@@ -833,8 +845,8 @@ theorem discountedBPStep_iterate_two_zero_ne_one_chainFactorGraph :
     rw [rawSumProductFactorStep_def, ← eRest0.symm.sum_comp, Fintype.sum_bool]
     have hprod (b : Bool) :
         (∏ v' : {v' : Fin 2 // chainFactorGraph.adj 0 v' ∧ v' ≠ 0},
-          ∏ g ∈ Finset.univ with chainFactorGraph.adj g v'.1 ∧ g ≠ 0,
-            m1 g v'.1 (subRestrictCfg (chainFactorGraph.varScope_subset_factorScope v'.2.1)
+          ∏ g ∈ Finset.univ with chainFactorGraph.adj g v'.val ∧ g ≠ 0,
+            m1 g v'.val (subRestrictCfg (chainFactorGraph.varScope_subset_factorScope v'.property.1)
               (glueCfg zv (eRest0.symm b)))) = (if b = true then 3 else 1) / 4 := by
       let hv_uniq : Unique {v' : Fin 2 // chainFactorGraph.adj 0 v' ∧ v' ≠ 0} :=
         { default := ⟨1, Or.inl rfl, by decide⟩

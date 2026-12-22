@@ -64,6 +64,11 @@ embeddings and Cayley equivalence:
   `Complex.expIMulContBoundary`, `Complex.expIMul_notMem_halfPlaneVanishingAlg`,
   `Complex.expNegIDivRadial`, `Complex.expNegIDiv_notMem_range_toHalfPlaneRadialAlg`,
   `Complex.conjInvAddI_notMem_halfPlaneRadialAlg`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -93,14 +98,14 @@ instance instCompleteSpaceHalfPlaneContBoundaryAlg : CompleteSpace HalfPlaneCont
 
 /-- Pointwise evaluation bound `‖f.1 z‖ ≤ ‖f‖` for `f : HalfPlaneContBoundaryAlg`. -/
 lemma norm_halfPlaneContBoundaryAlg_apply_le (f : HalfPlaneContBoundaryAlg)
-    (z : closedUpperHalfPlane) : ‖f.1 z‖ ≤ ‖f‖ :=
-  BoundedContinuousFunction.norm_coe_le_norm f.1 z
+    (z : closedUpperHalfPlane) : ‖f.val z‖ ≤ ‖f‖ :=
+  BoundedContinuousFunction.norm_coe_le_norm f.val z
 
 private lemma tendsto_shiftClosedUHP_nhdsGT (z : closedUpperHalfPlane) :
     Tendsto (fun t : ℝ ↦ if ht : 0 < t then shiftClosedUHP z ht.le else z)
       (𝓝[>] (0 : ℝ)) (𝓝 z) := by
   rw [tendsto_subtype_rng]
-  have hlim : Tendsto (fun t : ℝ ↦ z.1 + (t : ℂ) * I) (𝓝[>] (0 : ℝ)) (𝓝 z.1) := by
+  have hlim : Tendsto (fun t : ℝ ↦ z.val + (t : ℂ) * I) (𝓝[>] (0 : ℝ)) (𝓝 z.val) := by
     simpa using tendsto_const_nhds.add
       (((Complex.continuous_ofReal.continuousAt (x := (0 : ℝ))).tendsto.mono_left
         nhdsWithin_le_nhds).mul_const I)
@@ -113,17 +118,17 @@ $\mathrm{C}_{\mathrm{A},\infty}(\mathbb{C}_+) \hookrightarrow$
 $H^\infty_{\mathrm{r}}(\mathbb{C}_+)$. -/
 noncomputable def HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg :
     HalfPlaneContBoundaryAlg →ₐ[ℂ] HalfPlaneRadialAlg where
-  toFun f := HalfPlaneRadialAlg.of (f := fun z : closedUpperHalfPlane ↦ f.1 z) ⟨
+  toFun f := HalfPlaneRadialAlg.of (f := fun z : closedUpperHalfPlane ↦ f.val z) ⟨
     memℓp_infty ⟨‖f‖, by rintro _ ⟨z, rfl⟩; exact norm_halfPlaneContBoundaryAlg_apply_le f z⟩,
-    f.2.congr fun z hz ↦ by
+    f.property.congr fun z hz ↦ by
       have hzc := upperHalfPlaneSet_subset_closedUpperHalfPlane hz
-      rw [uhpZeroExtend_of_mem _ hzc, bcfZeroExtendOn_of_mem _ f.1 hzc],
+      rw [uhpZeroExtend_of_mem _ hzc, bcfZeroExtendOn_of_mem _ f.val hzc],
     fun x ↦ by
       have hc : Tendsto
-          (fun t : ℝ ↦ f.1 (if ht : 0 < t then shiftClosedUHP (ofRealClosedUHP x) ht.le
+          (fun t : ℝ ↦ f.val (if ht : 0 < t then shiftClosedUHP (ofRealClosedUHP x) ht.le
             else ofRealClosedUHP x))
-          (𝓝[>] (0 : ℝ)) (𝓝 (f.1 (ofRealClosedUHP x))) :=
-        (f.1.continuous.tendsto (ofRealClosedUHP x)).comp
+          (𝓝[>] (0 : ℝ)) (𝓝 (f.val (ofRealClosedUHP x))) :=
+        (f.val.continuous.tendsto (ofRealClosedUHP x)).comp
           (tendsto_shiftClosedUHP_nhdsGT (ofRealClosedUHP x))
       refine hc.congr' ?_
       filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
@@ -140,7 +145,7 @@ noncomputable def HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg :
 @[simp, grind =]
 lemma HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg_apply (f : HalfPlaneContBoundaryAlg)
     (z : closedUpperHalfPlane) :
-    (HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg f).1 z = f.1 z := by rfl
+    (HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg f).val z = f.val z := by rfl
 
 /-- `Complex.HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg` preserves the supremum norm. -/
 theorem norm_halfPlaneContBoundaryAlg_toHalfPlaneRadialAlg (f : HalfPlaneContBoundaryAlg) :
@@ -168,7 +173,7 @@ theorem isClosed_range_halfPlaneContBoundaryAlg_toHalfPlaneRadialAlg :
 $\mathrm{C}_{\mathrm{A},\infty}(\mathbb{C}_+) \hookrightarrow C_b(\mathbb{R}, \mathbb{C})$. -/
 noncomputable def HalfPlaneContBoundaryAlg.toRealBCF :
     HalfPlaneContBoundaryAlg →ₐ[ℂ] (ℝ →ᵇ ℂ) where
-  toFun f := f.1.compContinuous ⟨ofRealClosedUHP, continuous_ofRealClosedUHP⟩
+  toFun f := f.val.compContinuous ⟨ofRealClosedUHP, continuous_ofRealClosedUHP⟩
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
   map_zero' := by ext x; rfl
@@ -182,16 +187,16 @@ noncomputable def HalfPlaneContBoundaryAlg.toRealBCF :
 
 @[simp, grind =]
 lemma HalfPlaneContBoundaryAlg.toRealBCF_apply (f : HalfPlaneContBoundaryAlg) (x : ℝ) :
-    HalfPlaneContBoundaryAlg.toRealBCF f x = f.1 (ofRealClosedUHP x) := by rfl
+    HalfPlaneContBoundaryAlg.toRealBCF f x = f.val (ofRealClosedUHP x) := by rfl
 
 /-- Boundary restriction `Complex.HalfPlaneContBoundaryAlg.toRealBCF` preserves the supremum
 norm. -/
 theorem norm_halfPlaneContBoundaryAlg_toRealBCF (f : HalfPlaneContBoundaryAlg) :
     ‖HalfPlaneContBoundaryAlg.toRealBCF f‖ = ‖f‖ := by
-  refine le_antisymm (norm_compContinuous_le f.1 _) ?_
+  refine le_antisymm (norm_compContinuous_le f.val _) ?_
   refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun z ↦ ?_
   exact norm_le_of_forall_ofReal_norm_le_halfPlaneRadial
-    (HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg f).2
+    (HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg f).property
     (fun x ↦ BoundedContinuousFunction.norm_coe_le_norm (HalfPlaneContBoundaryAlg.toRealBCF f) x)
     z
 
@@ -206,9 +211,9 @@ theorem isometry_halfPlaneContBoundaryAlg_toRealBCF :
 subalgebra of $C_b(\mathbb{R}, \mathbb{C})$. -/
 theorem isClosed_range_restrict_halfPlaneContBoundaryAlg :
     IsClosed
-      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneContBoundaryAlg, ∀ x : ℝ, f.1 (ofRealClosedUHP x) = g x} := by
+      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneContBoundaryAlg, ∀ x : ℝ, f.val (ofRealClosedUHP x) = g x} := by
   have heq :
-      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneContBoundaryAlg, ∀ x : ℝ, f.1 (ofRealClosedUHP x) = g x} =
+      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneContBoundaryAlg, ∀ x : ℝ, f.val (ofRealClosedUHP x) = g x} =
         Set.range HalfPlaneContBoundaryAlg.toRealBCF := by
     ext g
     simp only [Set.mem_ofPred_eq, Set.mem_range, BoundedContinuousFunction.ext_iff,
@@ -238,7 +243,7 @@ $\mathrm{C}_{\mathrm{A},\infty}(\mathbb{C}_+)$ admitting a finite limit at $\inf
 `Complex.closedUpperHalfPlane`. -/
 noncomputable def HalfPlaneVanishingAlg : Subalgebra ℂ HalfPlaneContBoundaryAlg where
   carrier := {f : HalfPlaneContBoundaryAlg |
-    ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.1 z)
+    ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.val z)
       (comap Subtype.val (cobounded ℂ)) (𝓝 L)}
   mul_mem' {f g} := by
     rintro ⟨Lf, hf⟩ ⟨Lg, hg⟩
@@ -257,28 +262,28 @@ noncomputable def HalfPlaneVanishingAlg : Subalgebra ℂ HalfPlaneContBoundaryAl
 lemma halfPlaneVanishingAlg_def :
     (HalfPlaneVanishingAlg : Set HalfPlaneContBoundaryAlg) =
       {f : HalfPlaneContBoundaryAlg |
-        ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.1 z)
+        ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.val z)
           (comap Subtype.val (cobounded ℂ)) (𝓝 L)} := by rfl
 
 @[simp, grind =]
 lemma mem_halfPlaneVanishingAlg_iff {f : HalfPlaneContBoundaryAlg} :
     f ∈ HalfPlaneVanishingAlg ↔
-      ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.1 z)
+      ∃ L : ℂ, Tendsto (fun z : closedUpperHalfPlane ↦ f.val z)
         (comap Subtype.val (cobounded ℂ)) (𝓝 L) := by rfl
 
 /-- The canonical limit at $\infty$ of an element $f \in \mathrm{C}_{\mathrm{A}}(\mathbb{C}_+)$. -/
 noncomputable def HalfPlaneVanishingAlg.limitAtInfty (f : HalfPlaneVanishingAlg) : ℂ :=
-  Classical.choose f.2
+  Classical.choose f.property
 
 /-- Limit convergence of `f` to `Complex.HalfPlaneVanishingAlg.limitAtInfty f`. -/
 lemma HalfPlaneVanishingAlg.tendsto_limitAtInfty (f : HalfPlaneVanishingAlg) :
-    Tendsto (fun z : closedUpperHalfPlane ↦ f.1.1 z)
+    Tendsto (fun z : closedUpperHalfPlane ↦ f.val.val z)
       (comap Subtype.val (cobounded ℂ)) (𝓝 (HalfPlaneVanishingAlg.limitAtInfty f)) :=
-  Classical.choose_spec f.2
+  Classical.choose_spec f.property
 
 /-- Uniqueness of `Complex.HalfPlaneVanishingAlg.limitAtInfty`. -/
 lemma HalfPlaneVanishingAlg.limitAtInfty_eq_of_tendsto {f : HalfPlaneVanishingAlg} {L : ℂ}
-    (hL : Tendsto (fun z : closedUpperHalfPlane ↦ f.1.1 z)
+    (hL : Tendsto (fun z : closedUpperHalfPlane ↦ f.val.val z)
       (comap Subtype.val (cobounded ℂ)) (𝓝 L)) :
     HalfPlaneVanishingAlg.limitAtInfty f = L :=
   have : NeBot (comap (Subtype.val : closedUpperHalfPlane → ℂ) (cobounded ℂ)) :=
@@ -291,7 +296,7 @@ lemma HalfPlaneVanishingAlg.norm_limitAtInfty_le (f : HalfPlaneVanishingAlg) :
   have : NeBot (comap (Subtype.val : closedUpperHalfPlane → ℂ) (cobounded ℂ)) :=
     neBot_comap_closedUpperHalfPlane_cobounded
   le_of_tendsto (HalfPlaneVanishingAlg.tendsto_limitAtInfty f).norm
-    (Eventually.of_forall fun z ↦ norm_halfPlaneContBoundaryAlg_apply_le f.1 z)
+    (Eventually.of_forall fun z ↦ norm_halfPlaneContBoundaryAlg_apply_le f.val z)
 
 @[simp]
 lemma HalfPlaneVanishingAlg.limitAtInfty_one :
@@ -356,7 +361,7 @@ theorem isClosed_halfPlaneVanishingAlg :
     rw [dist_eq_norm, hdiff]
     exact (HalfPlaneVanishingAlg.norm_limitAtInfty_le _).trans_lt hnorm
   obtain ⟨L₀, hL₀⟩ := CompleteSpace.complete hL_cauchy
-  have hunif : TendstoUniformly (fun n z ↦ (F n).1 z) f.1 atTop := by
+  have hunif : TendstoUniformly (fun n z ↦ (F n).val z) f.val atTop := by
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     filter_upwards [Metric.tendsto_nhds.mp hlim ε hε] with n hn z
@@ -382,27 +387,27 @@ lemma cayleyInv_mem_closedUpperHalfPlane {w : ℂ} (hw : w ∈ closedBall (0 : �
 
 private lemma continuous_toDiskAlgebraFun (f : HalfPlaneVanishingAlg) :
     Continuous (fun w : closedBall (0 : ℂ) 1 ↦
-      if hw : w.1 = 1 then HalfPlaneVanishingAlg.limitAtInfty f
-      else f.1.1 ⟨I * (1 + w.1) / (1 - w.1),
-        cayleyInv_mem_closedUpperHalfPlane w.2 hw⟩) := by
+      if hw : w.val = 1 then HalfPlaneVanishingAlg.limitAtInfty f
+      else f.val.val ⟨I * (1 + w.val) / (1 - w.val),
+        cayleyInv_mem_closedUpperHalfPlane w.property hw⟩) := by
   let F : closedBall (0 : ℂ) 1 → ℂ := fun w ↦
-    if hw : w.1 = 1 then HalfPlaneVanishingAlg.limitAtInfty f
-    else f.1.1 ⟨I * (1 + w.1) / (1 - w.1), cayleyInv_mem_closedUpperHalfPlane w.2 hw⟩
+    if hw : w.val = 1 then HalfPlaneVanishingAlg.limitAtInfty f
+    else f.val.val ⟨I * (1 + w.val) / (1 - w.val), cayleyInv_mem_closedUpperHalfPlane w.property hw⟩
   change Continuous F
   rw [continuous_iff_continuousAt]
   intro w
-  by_cases hw1 : w.1 = 1
+  by_cases hw1 : w.val = 1
   · have hFw : F w = HalfPlaneVanishingAlg.limitAtInfty f := dite_eq_left hw1
     rw [ContinuousAt, hFw, Metric.tendsto_nhds]
     intro ε hε
-    have hlim_sub : Tendsto (fun z : closedUpperHalfPlane ↦ f.1.1 z)
+    have hlim_sub : Tendsto (fun z : closedUpperHalfPlane ↦ f.val.val z)
         (comap Subtype.val (cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}))
         (𝓝 (HalfPlaneVanishingAlg.limitAtInfty f)) :=
       (HalfPlaneVanishingAlg.tendsto_limitAtInfty f).mono_left (comap_mono inf_le_left)
     have hcomp : Tendsto (fun ζ : ℂ ↦ by
           classical
           exact if hζ : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then
-            f.1.1 ⟨I * (1 + ζ) / (1 - ζ), cayleyInv_mem_closedUpperHalfPlane hζ.1 hζ.2⟩
+            f.val.val ⟨I * (1 + ζ) / (1 - ζ), cayleyInv_mem_closedUpperHalfPlane hζ.1 hζ.2⟩
           else HalfPlaneVanishingAlg.limitAtInfty f)
         (𝓝[closedBall (0 : ℂ) 1 \ {1}] (1 : ℂ))
         (𝓝 (HalfPlaneVanishingAlg.limitAtInfty f)) := by
@@ -420,63 +425,64 @@ private lemma continuous_toDiskAlgebraFun (f : HalfPlaneVanishingAlg) :
           (cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) := by
         refine hsub.congr' ?_
         filter_upwards [self_mem_nhdsWithin] with ζ hζ
-        change _ = (if h : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then _ else _ : closedUpperHalfPlane).1
+        change _ = (if h : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then _ else _ : closedUpperHalfPlane).val
         rw [dite_eq_left hζ]
       refine (hlim_sub.comp (tendsto_comap_iff.mpr hsub')).congr' ?_
       filter_upwards [self_mem_nhdsWithin] with ζ hζ
-      change f.1.1 (if h : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then _ else _) =
+      change f.val.val (if h : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then _ else _) =
         if h : ζ ∈ closedBall (0 : ℂ) 1 \ {1} then _ else _
       rw [dite_eq_left hζ, dite_eq_left hζ]
     obtain ⟨δ, hδ, hδ_ball⟩ := Metric.mem_nhdsWithin_iff.mp
       (hcomp (Metric.ball_mem_nhds (HalfPlaneVanishingAlg.limitAtInfty f) hε))
     filter_upwards [Metric.ball_mem_nhds w hδ] with u hu
-    by_cases hu1 : u.1 = 1
+    by_cases hu1 : u.val = 1
     · rw [show F u = HalfPlaneVanishingAlg.limitAtInfty f from dite_eq_left hu1, dist_self]
       exact hε
-    · have hu_sdiff : u.1 ∈ closedBall (0 : ℂ) 1 \ {1} := ⟨u.2, hu1⟩
-      have hu_b : u.1 ∈ Metric.ball (1 : ℂ) δ := by
+    · have hu_sdiff : u.val ∈ closedBall (0 : ℂ) 1 \ {1} := ⟨u.property, hu1⟩
+      have hu_b : u.val ∈ Metric.ball (1 : ℂ) δ := by
         rw [Metric.mem_ball, Subtype.dist_eq, hw1] at hu
         exact hu
       change dist (F u) (HalfPlaneVanishingAlg.limitAtInfty f) < ε
-      rw [show F u = f.1.1 ⟨I * (1 + u.1) / (1 - u.1),
-        cayleyInv_mem_closedUpperHalfPlane u.2 hu1⟩ from dite_eq_right hu1]
+      rw [show F u = f.val.val ⟨I * (1 + u.val) / (1 - u.val),
+        cayleyInv_mem_closedUpperHalfPlane u.property hu1⟩ from dite_eq_right hu1]
       have hres := hδ_ball ⟨hu_b, hu_sdiff⟩
       simpa only [Set.mem_preimage, Metric.mem_ball, dite_eq_left hu_sdiff] using hres
-  · have hopen : IsOpen {u : closedBall (0 : ℂ) 1 | u.1 ≠ 1} :=
-      isOpen_ne.preimage continuous_subtype_val
+  · have hopen : IsOpen {u : closedBall (0 : ℂ) 1 | u.val ≠ 1} :=
+      isOpen_ne.preimage continuous_subtypeVal
     let invMap : closedBall (0 : ℂ) 1 → closedUpperHalfPlane := fun u ↦
-      if hu : u.1 = 1 then ofRealClosedUHP 0
-      else ⟨I * (1 + u.1) / (1 - u.1), cayleyInv_mem_closedUpperHalfPlane u.2 hu⟩
+      if hu : u.val = 1 then ofRealClosedUHP 0
+      else ⟨I * (1 + u.val) / (1 - u.val), cayleyInv_mem_closedUpperHalfPlane u.property hu⟩
     have hcont_inv : ContinuousAt invMap w := by
       rw [ContinuousAt, tendsto_subtype_rng]
-      have h1 : (1 : ℂ) - w.1 ≠ 0 := sub_ne_zero.mpr (Ne.symm hw1)
-      have hc : ContinuousAt (fun u : closedBall (0 : ℂ) 1 ↦ I * (1 + u.1) / (1 - u.1)) w :=
-        (continuousAt_const.mul (continuousAt_const.add continuous_subtype_val.continuousAt)).div
-          (continuousAt_const.sub continuous_subtype_val.continuousAt) h1
+      have h1 : (1 : ℂ) - w.val ≠ 0 := sub_ne_zero.mpr (Ne.symm hw1)
+      have hc : ContinuousAt (fun u : closedBall (0 : ℂ) 1 ↦ I * (1 + u.val) / (1 - u.val)) w :=
+        (continuousAt_const.mul (continuousAt_const.add continuous_subtypeVal.continuousAt)).div
+          (continuousAt_const.sub continuous_subtypeVal.continuousAt) h1
       have hcongr : (fun u : closedBall (0 : ℂ) 1 ↦ (invMap u : ℂ)) =ᶠ[𝓝 w]
-          fun u : closedBall (0 : ℂ) 1 ↦ I * (1 + u.1) / (1 - u.1) := by
+          fun u : closedBall (0 : ℂ) 1 ↦ I * (1 + u.val) / (1 - u.val) := by
         filter_upwards [hopen.mem_nhds hw1] with u hu
-        have hu1 : u.1 ≠ 1 := hu
-        change (if h : u.1 = 1 then ofRealClosedUHP 0 else _ : closedUpperHalfPlane).1 = _
+        have hu1 : u.val ≠ 1 := hu
+        change (if h : u.val = 1 then ofRealClosedUHP 0 else _ : closedUpperHalfPlane).val = _
         rw [dite_eq_right hu1]
       change Tendsto (fun u : closedBall (0 : ℂ) 1 ↦ (invMap u : ℂ)) (𝓝 w) (𝓝 (invMap w : ℂ))
-      rw [show (invMap w : ℂ) = I * (1 + w.1) / (1 - w.1) by
-        change (if h : w.1 = 1 then ofRealClosedUHP 0 else _ : closedUpperHalfPlane).1 = _
+      rw [show (invMap w : ℂ) = I * (1 + w.val) / (1 - w.val) by
+        change (if h : w.val = 1 then ofRealClosedUHP 0 else _ : closedUpperHalfPlane).val = _
         rw [dite_eq_right hw1]]
       exact hc.tendsto.congr' hcongr.symm
-    have hcomp : ContinuousAt (fun u : closedBall (0 : ℂ) 1 ↦ f.1.1 (invMap u)) w :=
-      (f.1.1.continuous.continuousAt).comp hcont_inv
+    have hcomp : ContinuousAt (fun u : closedBall (0 : ℂ) 1 ↦ f.val.val (invMap u)) w :=
+      (f.val.val.continuous.continuousAt).comp hcont_inv
     refine hcomp.congr ?_
     filter_upwards [hopen.mem_nhds hw1] with u hu
-    have hu1 : u.1 ≠ 1 := hu
-    change f.1.1 (invMap u) = F u
+    have hu1 : u.val ≠ 1 := hu
+    change f.val.val (invMap u) = F u
     dsimp only [F, invMap]
     rw [dite_eq_right hu1, dite_eq_right hu1]
 
 private lemma differentiableOn_toDiskAlgebraFun (f : HalfPlaneVanishingAlg) :
     DifferentiableOn ℂ (diskZeroExtend ⟨fun w : closedBall (0 : ℂ) 1 ↦
-      if hw : w.1 = 1 then HalfPlaneVanishingAlg.limitAtInfty f
-      else f.1.1 ⟨I * (1 + w.1) / (1 - w.1), cayleyInv_mem_closedUpperHalfPlane w.2 hw⟩,
+      if hw : w.val = 1 then HalfPlaneVanishingAlg.limitAtInfty f
+      else f.val.val ⟨I * (1 +
+          w.val) / (1 - w.val), cayleyInv_mem_closedUpperHalfPlane w.property hw⟩,
       continuous_toDiskAlgebraFun f⟩) (ball (0 : ℂ) 1) := by
   have hmaps : MapsTo (fun ζ : ℂ ↦ I * (1 + ζ) / (1 - ζ)) (ball (0 : ℂ) 1)
       UpperHalfPlane.upperHalfPlaneSet :=
@@ -484,19 +490,20 @@ private lemma differentiableOn_toDiskAlgebraFun (f : HalfPlaneVanishingAlg) :
   have hdiff_inv : DifferentiableOn ℂ (fun ζ : ℂ ↦ I * (1 + ζ) / (1 - ζ)) (ball (0 : ℂ) 1) :=
     fun ζ hζ ↦ (TauCeti.hasDerivAt_I_mul_one_add_div_one_sub (by
       rintro rfl; simp at hζ)).differentiableAt.differentiableWithinAt
-  refine (f.1.2.comp hdiff_inv hmaps).congr fun ζ hζ ↦ ?_
+  refine (f.val.property.comp hdiff_inv hmaps).congr fun ζ hζ ↦ ?_
   have hζ1 : ζ ≠ 1 := by rintro rfl; simp at hζ
   have hζc := ball_subset_closedBall hζ
   have hmem := upperHalfPlaneSet_subset_closedUpperHalfPlane (hmaps hζ)
-  rw [Function.comp_apply, diskZeroExtend_of_mem _ hζc, bcfZeroExtendOn_of_mem _ f.1 hmem]
+  rw [Function.comp_apply, diskZeroExtend_of_mem _ hζc, bcfZeroExtendOn_of_mem _ f.val hmem]
   dsimp only [ContinuousMap.coe_mk]
   rw [dite_eq_right hζ1]
 
 /-- Forward Cayley map $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+) \to A(\mathbb{D})$. -/
 noncomputable def toDiskAlgebra (f : HalfPlaneVanishingAlg) : DiskAlgebra :=
   ⟨⟨fun w : closedBall (0 : ℂ) 1 ↦
-      if hw : w.1 = 1 then HalfPlaneVanishingAlg.limitAtInfty f
-      else f.1.1 ⟨I * (1 + w.1) / (1 - w.1), cayleyInv_mem_closedUpperHalfPlane w.2 hw⟩,
+      if hw : w.val = 1 then HalfPlaneVanishingAlg.limitAtInfty f
+      else f.val.val ⟨I * (1 +
+          w.val) / (1 - w.val), cayleyInv_mem_closedUpperHalfPlane w.property hw⟩,
     continuous_toDiskAlgebraFun f⟩,
    differentiableOn_toDiskAlgebraFun f⟩
 
@@ -505,11 +512,12 @@ noncomputable def ofDiskAlgebra (g : DiskAlgebra) : HalfPlaneVanishingAlg :=
   let f₀ : HalfPlaneContBoundaryAlg :=
     ⟨ofNormedAddCommGroup
       (fun z : closedUpperHalfPlane ↦
-        g.1 ⟨(z.1 - I) / (z.1 + I), (cayley_mem_closedBall_sdiff_one z.2).1⟩)
-      (g.1.continuous.comp (((continuous_subtype_val.sub continuous_const).div
-        (continuous_subtype_val.add continuous_const) fun z ↦
-          TauCeti.add_I_ne_zero_of_im_nonneg (mem_closedUpperHalfPlane_iff.mp z.2)).subtype_mk _))
-      ‖g‖ (fun z ↦ ContinuousMap.norm_coe_le_norm g.1 _), by
+        g.val ⟨(z.val - I) / (z.val + I), (cayley_mem_closedBall_sdiff_one z.property).1⟩)
+      (g.val.continuous.comp (((continuous_subtypeVal.sub continuous_const).div
+        (continuous_subtypeVal.add continuous_const) fun z ↦
+          TauCeti.add_I_ne_zero_of_im_nonneg
+              (mem_closedUpperHalfPlane_iff.mp z.property)).subtype_mk _))
+      ‖g‖ (fun z ↦ ContinuousMap.norm_coe_le_norm g.val _), by
       rw [mem_domainAlg_iff]
       have hmaps : MapsTo (fun z : ℂ ↦ (z - I) / (z + I)) UpperHalfPlane.upperHalfPlaneSet
           (ball (0 : ℂ) 1) :=
@@ -517,21 +525,21 @@ noncomputable def ofDiskAlgebra (g : DiskAlgebra) : HalfPlaneVanishingAlg :=
       have hdiff_c : DifferentiableOn ℂ (fun z : ℂ ↦ (z - I) / (z + I))
           UpperHalfPlane.upperHalfPlaneSet :=
         TauCeti.differentiableOn_sub_I_div_add_I_im_nonneg.mono fun _ (hz : 0 < _) ↦ hz.le
-      refine (g.2.comp hdiff_c hmaps).congr fun z hz ↦ ?_
+      refine (g.property.comp hdiff_c hmaps).congr fun z hz ↦ ?_
       have hzc := upperHalfPlaneSet_subset_closedUpperHalfPlane hz
       rw [Function.comp_apply, bcfZeroExtendOn_of_mem _ _ hzc,
         diskZeroExtend_of_mem _ (ball_subset_closedBall (hmaps hz))]
       rfl⟩
-  ⟨f₀, ⟨g.1 ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩, by
+  ⟨f₀, ⟨g.val ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩, by
     have hlim : Tendsto
         (fun z : closedUpperHalfPlane ↦
-          (⟨(z.1 - I) / (z.1 + I), (cayley_mem_closedBall_sdiff_one z.2).1⟩ :
+          (⟨(z.val - I) / (z.val + I), (cayley_mem_closedBall_sdiff_one z.property).1⟩ :
             closedBall (0 : ℂ) 1))
         (comap Subtype.val (cobounded ℂ))
         (𝓝 ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩) := by
       rw [tendsto_subtype_rng]
       exact TauCeti.tendsto_sub_I_div_add_I_cobounded.comp tendsto_comap
-    exact (g.1.continuous.tendsto _).comp hlim⟩⟩
+    exact (g.val.continuous.tendsto _).comp hlim⟩⟩
 
 /-- **Cayley algebra isomorphism** $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+) \simeq_a A(\mathbb{D})$
 via $z \mapsto (z - i)/(z + i)$. -/
@@ -541,26 +549,27 @@ noncomputable def halfPlaneVanishingEquivDiskAlgebra :
   invFun := ofDiskAlgebra
   left_inv f := by
     apply Subtype.ext; apply Subtype.ext; ext z
-    have hmem := cayley_mem_closedBall_sdiff_one z.2
-    change (if hw : (z.1 - I) / (z.1 + I) = 1 then HalfPlaneVanishingAlg.limitAtInfty f
-      else f.1.1 ⟨I * (1 + (z.1 - I) / (z.1 + I)) / (1 - (z.1 - I) / (z.1 + I)), _⟩) = f.1.1 z
+    have hmem := cayley_mem_closedBall_sdiff_one z.property
+    change (if hw : (z.val - I) / (z.val + I) = 1 then HalfPlaneVanishingAlg.limitAtInfty f
+      else f.val.val ⟨I * (1 + (z.val - I) / (z.val + I)) / (1 - (z.val - I) / (z.val +
+          I)), _⟩) = f.val.val z
     rw [dite_eq_right (Set.mem_singleton_iff.not.mp hmem.2)]
     congr 1; apply Subtype.ext
     exact TauCeti.I_mul_one_add_sub_I_div_add_I_div_one_sub
-      (TauCeti.add_I_ne_zero_of_im_nonneg (mem_closedUpperHalfPlane_iff.mp z.2))
+      (TauCeti.add_I_ne_zero_of_im_nonneg (mem_closedUpperHalfPlane_iff.mp z.property))
   right_inv g := by
     refine eq_of_eqOn_ball_diskAlgebra fun w ↦ ?_
-    have hw1 : w.1 ≠ 1 := fun h ↦ by simpa [h] using w.2
-    change (if h : w.1 = 1 then _ else (ofDiskAlgebra g).1.1 _) =
-      g.1 ⟨w.1, ball_subset_closedBall w.2⟩
+    have hw1 : w.val ≠ 1 := fun h ↦ by simpa [h] using w.property
+    change (if h : w.val = 1 then _ else (ofDiskAlgebra g).val.val _) =
+      g.val ⟨w.val, ball_subset_closedBall w.property⟩
     rw [dite_eq_right hw1]
-    change g.1 _ = g.1 _
+    change g.val _ = g.val _
     congr 1; apply Subtype.ext
-    have h1w : (1 : ℂ) - w.1 ≠ 0 := sub_ne_zero.mpr hw1.symm
-    have hden : I * (1 + w.1) / (1 - w.1) + I ≠ 0 := by
+    have h1w : (1 : ℂ) - w.val ≠ 0 := sub_ne_zero.mpr hw1.symm
+    have hden : I * (1 + w.val) / (1 - w.val) + I ≠ 0 := by
       intro heq
-      have h0 : I * (1 + w.1) + I * (1 - w.1) = 0 := by
-        have hmul := congrArg (· * (1 - w.1)) heq
+      have h0 : I * (1 + w.val) + I * (1 - w.val) = 0 := by
+        have hmul := congrArg (· * (1 - w.val)) heq
         simpa [div_mul_cancel₀ _ h1w, add_mul, zero_mul] using hmul
       have h2I : (2 : ℂ) * I = 0 := by linear_combination h0
       exact Complex.I_ne_zero (by linear_combination h2I / 2)
@@ -568,60 +577,60 @@ noncomputable def halfPlaneVanishingEquivDiskAlgebra :
     ring
   map_mul' f g := by
     refine eq_of_eqOn_ball_diskAlgebra fun w ↦ ?_
-    have hw1 : w.1 ≠ 1 := fun h ↦ by simpa [h] using w.2
-    change (if h : w.1 = 1 then _ else (f * g).1.1 _) =
-      (if h : w.1 = 1 then _ else f.1.1 _) * (if h : w.1 = 1 then _ else g.1.1 _)
+    have hw1 : w.val ≠ 1 := fun h ↦ by simpa [h] using w.property
+    change (if h : w.val = 1 then _ else (f * g).val.val _) =
+      (if h : w.val = 1 then _ else f.val.val _) * (if h : w.val = 1 then _ else g.val.val _)
     simp [hw1]
   map_add' f g := by
     refine eq_of_eqOn_ball_diskAlgebra fun w ↦ ?_
-    have hw1 : w.1 ≠ 1 := fun h ↦ by simpa [h] using w.2
-    change (if h : w.1 = 1 then _ else (f + g).1.1 _) =
-      (if h : w.1 = 1 then _ else f.1.1 _) + (if h : w.1 = 1 then _ else g.1.1 _)
+    have hw1 : w.val ≠ 1 := fun h ↦ by simpa [h] using w.property
+    change (if h : w.val = 1 then _ else (f + g).val.val _) =
+      (if h : w.val = 1 then _ else f.val.val _) + (if h : w.val = 1 then _ else g.val.val _)
     simp [hw1]
-  commutes' c := by
+  map_smul' c f := by
     refine eq_of_eqOn_ball_diskAlgebra fun w ↦ ?_
-    have hw1 : w.1 ≠ 1 := fun h ↦ by simpa [h] using w.2
-    change (if h : w.1 = 1 then _ else
-        (algebraMap ℂ (closure UpperHalfPlane.upperHalfPlaneSet →ᵇ ℂ) c) _) =
-      (algebraMap ℂ DiskAlgebra c).1 ⟨w.1, ball_subset_closedBall w.2⟩
-    simp [hw1, Algebra.algebraMap_eq_smul_one]
+    have hw1 : w.val ≠ 1 := fun h ↦ by simpa [h] using w.property
+    change (if h : w.val = 1 then _ else (c • f).val.val _) =
+      c • (if h : w.val = 1 then _ else f.val.val _)
+    simp [hw1]
 
 @[simp, grind =]
 lemma halfPlaneVanishingEquivDiskAlgebra_apply_of_ne_one (f : HalfPlaneVanishingAlg)
-    {w : closedBall (0 : ℂ) 1} (hw : w.1 ≠ 1) :
-    (halfPlaneVanishingEquivDiskAlgebra f).1 w =
-      f.1.1 ⟨I * (1 + w.1) / (1 - w.1), cayleyInv_mem_closedUpperHalfPlane w.2 hw⟩ := by
-  change (if h : w.1 = 1 then _ else _) = _
+    {w : closedBall (0 : ℂ) 1} (hw : w.val ≠ 1) :
+    (halfPlaneVanishingEquivDiskAlgebra f).val w =
+      f.val.val ⟨I * (1 +
+          w.val) / (1 - w.val), cayleyInv_mem_closedUpperHalfPlane w.property hw⟩ := by
+  change (if h : w.val = 1 then _ else _) = _
   rw [dite_eq_right hw]
 
 @[simp, grind =]
 lemma halfPlaneVanishingEquivDiskAlgebra_apply_one (f : HalfPlaneVanishingAlg) :
-    (halfPlaneVanishingEquivDiskAlgebra f).1 ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩ =
+    (halfPlaneVanishingEquivDiskAlgebra f).val ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩ =
       HalfPlaneVanishingAlg.limitAtInfty f := by
   change (if h : (1 : ℂ) = 1 then _ else _) = _
   rw [dite_eq_left rfl]
 
 @[simp, grind =]
 lemma halfPlaneVanishingEquivDiskAlgebra_symm_apply (g : DiskAlgebra) (z : closedUpperHalfPlane) :
-    (halfPlaneVanishingEquivDiskAlgebra.symm g).1.1 z =
-      g.1 ⟨(z.1 - I) / (z.1 + I), (cayley_mem_closedBall_sdiff_one z.2).1⟩ := by rfl
+    (halfPlaneVanishingEquivDiskAlgebra.symm g).val.val z =
+      g.val ⟨(z.val - I) / (z.val + I), (cayley_mem_closedBall_sdiff_one z.property).1⟩ := by rfl
 
 /-- `Complex.halfPlaneVanishingEquivDiskAlgebra` preserves the supremum norm. -/
 theorem norm_halfPlaneVanishingEquivDiskAlgebra (f : HalfPlaneVanishingAlg) :
     ‖halfPlaneVanishingEquivDiskAlgebra f‖ = ‖f‖ := by
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun w ↦ ?_) ?_
-  · change ‖(halfPlaneVanishingEquivDiskAlgebra f).1 w‖ ≤ ‖f‖
-    by_cases hw1 : w.1 = 1
+  · change ‖(halfPlaneVanishingEquivDiskAlgebra f).val w‖ ≤ ‖f‖
+    by_cases hw1 : w.val = 1
     · have hw_eq : w = ⟨1, mem_closedBall_zero_iff.mpr (by norm_num)⟩ := Subtype.ext hw1
       rw [hw_eq, halfPlaneVanishingEquivDiskAlgebra_apply_one]
       exact HalfPlaneVanishingAlg.norm_limitAtInfty_le f
     · rw [halfPlaneVanishingEquivDiskAlgebra_apply_of_ne_one f hw1]
-      exact norm_halfPlaneContBoundaryAlg_apply_le f.1 _
-  · change ‖f.1.1‖ ≤ ‖halfPlaneVanishingEquivDiskAlgebra f‖
+      exact norm_halfPlaneContBoundaryAlg_apply_le f.val _
+  · change ‖f.val.val‖ ≤ ‖halfPlaneVanishingEquivDiskAlgebra f‖
     refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun z ↦ ?_
-    have hz : f.1.1 z = (halfPlaneVanishingEquivDiskAlgebra f).1
-        ⟨(z.1 - I) / (z.1 + I), (cayley_mem_closedBall_sdiff_one z.2).1⟩ := by
-      have heq := congrArg (fun u : HalfPlaneVanishingAlg ↦ u.1.1 z)
+    have hz : f.val.val z = (halfPlaneVanishingEquivDiskAlgebra f).val
+        ⟨(z.val - I) / (z.val + I), (cayley_mem_closedBall_sdiff_one z.property).1⟩ := by
+      have heq := congrArg (fun u : HalfPlaneVanishingAlg ↦ u.val.val z)
         (halfPlaneVanishingEquivDiskAlgebra.symm_apply_apply f).symm
       exact heq.trans (halfPlaneVanishingEquivDiskAlgebra_symm_apply _ z)
     rw [hz]
@@ -640,7 +649,7 @@ $\overline{\mathbb{C}_+}$ at $\infty$ if and only if its real-line trace admits 
 `cobounded ℝ`. -/
 theorem mem_halfPlaneVanishingAlg_iff_tendsto_ofReal {f : HalfPlaneContBoundaryAlg} :
     f ∈ HalfPlaneVanishingAlg ↔
-      ∃ L : ℂ, Tendsto (fun x : ℝ ↦ f.1 (ofRealClosedUHP x)) (cobounded ℝ) (𝓝 L) := by
+      ∃ L : ℂ, Tendsto (fun x : ℝ ↦ f.val (ofRealClosedUHP x)) (cobounded ℝ) (𝓝 L) := by
   refine ⟨fun ⟨L, hL⟩ ↦ ⟨L, hL.comp tendsto_ofRealClosedUHP_comap_cobounded⟩, fun ⟨L, hL⟩ ↦ ?_⟩
   refine ⟨L, ?_⟩
   rw [Metric.tendsto_nhds]
@@ -649,98 +658,98 @@ theorem mem_halfPlaneVanishingAlg_iff_tendsto_ofReal {f : HalfPlaneContBoundaryA
     (Metric.tendsto_nhds.mp hL (ε / 2) (half_pos hε))
   let R₀ : ℝ := max R₁ 1
   have hR₀_pos : 0 < R₀ := lt_of_lt_of_le zero_lt_one (le_max_right R₁ 1)
-  have hfar_real : ∀ t : ℝ, R₀ ≤ |t| → ‖f.1 (ofRealClosedUHP t) - L‖ < ε / 2 := fun t ht ↦ by
+  have hfar_real : ∀ t : ℝ, R₀ ≤ |t| → ‖f.val (ofRealClosedUHP t) - L‖ < ε / 2 := fun t ht ↦ by
     have hmem : t ∈ (Metric.ball (0 : ℝ) R₁)ᶜ := by
       simp only [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, not_lt]
       exact (le_max_left R₁ 1).trans ht
     exact (dist_eq_norm _ _).symm.trans_lt (hR₁ hmem)
   let M : ℝ := ‖f‖ + ‖L‖ + 1
   have hM_pos : 0 < M := by positivity
-  have hbdd_real : ∀ t : ℝ, ‖f.1 (ofRealClosedUHP t) - L‖ ≤ M := fun t ↦
+  have hbdd_real : ∀ t : ℝ, ‖f.val (ofRealClosedUHP t) - L‖ ≤ M := fun t ↦
     (norm_sub_le _ _).trans (by
       linarith [norm_halfPlaneContBoundaryAlg_apply_le f (ofRealClosedUHP t)])
   let R : ℝ := max (4 * R₀) (64 * R₀ * M / (Real.pi * ε))
   have hR_pos : 0 < R := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   refine Filter.mem_comap.mpr ⟨(Metric.ball (0 : ℂ) R)ᶜ,
     (Metric.hasBasis_cobounded_compl_ball (0 : ℂ)).mem_of_mem trivial, fun z hz ↦ ?_⟩
-  have hzR : R ≤ ‖z.1‖ := by
+  have hzR : R ≤ ‖z.val‖ := by
     simpa only [Set.mem_preimage, Set.mem_compl_iff, Metric.mem_ball, dist_zero_right,
       not_lt] using hz
-  change dist (f.1 z) L < ε
+  change dist (f.val z) L < ε
   rw [dist_eq_norm]
-  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.2) with h0 | hpos
-  · have hz_eq : z = ofRealClosedUHP z.1.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
-    have hre_ge : R₀ ≤ |z.1.re| := by
-      have hnorm : |z.1.re| = ‖z.1‖ := by
+  rcases eq_or_lt_of_le (mem_closedUpperHalfPlane_iff.mp z.property) with h0 | hpos
+  · have hz_eq : z = ofRealClosedUHP z.val.re := Subtype.ext (Complex.ext rfl (by simp [h0]))
+    have hre_ge : R₀ ≤ |z.val.re| := by
+      have hnorm : |z.val.re| = ‖z.val‖ := by
         rw [hz_eq, coe_ofRealClosedUHP, Complex.norm_real, Real.norm_eq_abs, Complex.ofReal_re]
       linarith [le_max_left (4 * R₀) (64 * R₀ * M / (Real.pi * ε))]
     rw [hz_eq]
-    exact (hfar_real z.1.re hre_ge).trans (half_lt_self hε)
+    exact (hfar_real z.val.re hre_ge).trans (half_lt_self hε)
   · let g : HalfPlaneRadialAlg :=
       HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg f - algebraMap ℂ HalfPlaneRadialAlg L
-    have hg_z : g.1 z = f.1 z - L := by
+    have hg_z : g.val z = f.val z - L := by
       simp only [g, Subalgebra.coe_sub, Subalgebra.coe_smul, Subalgebra.coe_one,
-        Algebra.algebraMap_eq_smul_one, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply,
-        Pi.smul_apply, lp.infty_coeFn_one, Pi.one_apply, smul_eq_mul, mul_one,
+        Algebra.algebraMap_eq_smul_one, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
+        Pi.smul_apply, FunLike.coe_one, Pi.one_apply, smul_eq_mul, mul_one,
         HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg_apply]
-    have hg_real (t : ℝ) : g.1 (ofRealClosedUHP t) = f.1 (ofRealClosedUHP t) - L := by
+    have hg_real (t : ℝ) : g.val (ofRealClosedUHP t) = f.val (ofRealClosedUHP t) - L := by
       simp only [g, Subalgebra.coe_sub, Subalgebra.coe_smul, Subalgebra.coe_one,
-        Algebra.algebraMap_eq_smul_one, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply,
-        Pi.smul_apply, lp.infty_coeFn_one, Pi.one_apply, smul_eq_mul, mul_one,
+        Algebra.algebraMap_eq_smul_one, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
+        Pi.smul_apply, FunLike.coe_one, Pi.one_apply, smul_eq_mul, mul_one,
         HalfPlaneContBoundaryAlg.toHalfPlaneRadialAlg_apply]
-    have hpois : f.1 z - L =
-        ∫ t : ℝ, (poissonKernelUHP z.1 t : ℂ) * (f.1 (ofRealClosedUHP t) - L) := by
+    have hpois : f.val z - L =
+        ∫ t : ℝ, (poissonKernelUHP z.val t : ℂ) * (f.val (ofRealClosedUHP t) - L) := by
       rw [← hg_z]
-      refine (poissonIntegral_eq_of_memHalfPlaneRadial g.2 hpos).trans ?_
+      refine (poissonIntegral_eq_of_memHalfPlaneRadial g.property hpos).trans ?_
       simp_rw [hg_real]
     have hint_diff : Integrable
-        (fun t : ℝ ↦ (poissonKernelUHP z.1 t : ℂ) * (f.1 (ofRealClosedUHP t) - L)) := by
-      simpa only [hg_real] using integrable_poissonKernelUHP_mul_ofReal g.2 hpos
+        (fun t : ℝ ↦ (poissonKernelUHP z.val t : ℂ) * (f.val (ofRealClosedUHP t) - L)) := by
+      simpa only [hg_real] using integrable_poissonKernelUHP_mul_ofReal g.property hpos
     have hint_norm : Integrable
-        (fun t : ℝ ↦ poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖) := by
+        (fun t : ℝ ↦ poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖) := by
       have heq :
-          (fun t : ℝ ↦ poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖) =
+          (fun t : ℝ ↦ poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖) =
           fun t : ℝ ↦
-            ‖(poissonKernelUHP z.1 t : ℂ) * (f.1 (ofRealClosedUHP t) - L)‖ := by
+            ‖(poissonKernelUHP z.val t : ℂ) * (f.val (ofRealClosedUHP t) - L)‖ := by
         funext t
         rw [norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (poissonKernelUHP_nonneg hpos t)]
       rw [heq]
       exact hint_diff.norm
     have hsplit := integral_add_compl (s := Icc (-R₀) R₀) measurableSet_Icc hint_norm
-    have hker_le : ∀ t ∈ Icc (-R₀) R₀, poissonKernelUHP z.1 t ≤ 8 / (Real.pi * R) :=
+    have hker_le : ∀ t ∈ Icc (-R₀) R₀, poissonKernelUHP z.val t ≤ 8 / (Real.pi * R) :=
       fun t ht ↦ by
-        by_cases him : R / 2 ≤ z.1.im
-        · calc poissonKernelUHP z.1 t
-              ≤ 1 / (Real.pi * z.1.im) := poissonKernelUHP_le hpos t
+        by_cases him : R / 2 ≤ z.val.im
+        · calc poissonKernelUHP z.val t
+              ≤ 1 / (Real.pi * z.val.im) := poissonKernelUHP_le hpos t
             _ ≤ 1 / (Real.pi * (R / 2)) := by gcongr
             _ = 2 / (Real.pi * R) := by ring
             _ ≤ 8 / (Real.pi * R) := by gcongr; norm_num
         · push Not at him
-          have hre_ge : R / 2 ≤ |z.1.re| := by
-            have htri := Complex.norm_le_abs_re_add_abs_im z.1
+          have hre_ge : R / 2 ≤ |z.val.re| := by
+            have htri := Complex.norm_le_abs_re_add_abs_im z.val
             rw [abs_of_pos hpos] at htri
             linarith
           have ht_abs : |t| ≤ R₀ := abs_le.mpr ht
           have hR0_le : R₀ ≤ R / 4 := by
             linarith [le_max_left (4 * R₀) (64 * R₀ * M / (Real.pi * ε))]
-          have hsub_ge : R / 4 ≤ |z.1.re - t| := by
-            have htri := abs_sub_abs_le_abs_sub z.1.re t
+          have hsub_ge : R / 4 ≤ |z.val.re - t| := by
+            have htri := abs_sub_abs_le_abs_sub z.val.re t
             linarith
-          have hsq_ge : (R / 4) ^ 2 ≤ (z.1.re - t) ^ 2 + z.1.im ^ 2 := by
-            have h1 : (R / 4) ^ 2 ≤ |z.1.re - t| ^ 2 :=
+          have hsq_ge : (R / 4) ^ 2 ≤ (z.val.re - t) ^ 2 + z.val.im ^ 2 := by
+            have h1 : (R / 4) ^ 2 ≤ |z.val.re - t| ^ 2 :=
               pow_le_pow_left₀ (by positivity) hsub_ge 2
             rw [sq_abs] at h1
-            nlinarith [sq_nonneg z.1.im]
+            nlinarith [sq_nonneg z.val.im]
           rw [poissonKernelUHP_def]
-          calc (1 / Real.pi) * (z.1.im / ((z.1.re - t) ^ 2 + z.1.im ^ 2))
+          calc (1 / Real.pi) * (z.val.im / ((z.val.re - t) ^ 2 + z.val.im ^ 2))
               ≤ (1 / Real.pi) * ((R / 2) / (R / 4) ^ 2) := by
                 gcongr
             _ = 8 / (Real.pi * R) := by field_simp; ring
     have hnear : ∫ t in Icc (-R₀) R₀,
-        poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ ≤ ε / 4 := by
+        poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ ≤ ε / 4 := by
       have h1 : ∫ t in Icc (-R₀) R₀,
-          poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ ≤
+          poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ ≤
           ∫ _ in Icc (-R₀) R₀, (8 / (Real.pi * R)) * M := by
         refine setIntegral_mono_on hint_norm.integrableOn
           (integrableOn_const (hs := measure_Icc_lt_top.ne)) measurableSet_Icc fun t ht ↦ ?_
@@ -766,11 +775,11 @@ theorem mem_halfPlaneVanishingAlg_iff_tendsto_ofReal {f : HalfPlaneContBoundaryA
           _ = ε / 4 := mul_div_cancel_right₀ _ hR_pos.ne'
       exact h1.trans (hconst_int.le.trans hcalc)
     have hfar : ∫ t in (Icc (-R₀) R₀)ᶜ,
-        poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ ≤ ε / 2 := by
+        poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ ≤ ε / 2 := by
       have hint_P := integrable_poissonKernelUHP hpos
       have h1 : ∫ t in (Icc (-R₀) R₀)ᶜ,
-          poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ ≤
-          ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.1 t * (ε / 2) := by
+          poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ ≤
+          ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.val t * (ε / 2) := by
         refine setIntegral_mono_on hint_norm.integrableOn
           (hint_P.mul_const (ε / 2)).integrableOn measurableSet_Icc.compl fun t ht ↦ ?_
         have hnot : ¬ (-R₀ ≤ t ∧ t ≤ R₀) := ht
@@ -782,25 +791,25 @@ theorem mem_halfPlaneVanishingAlg_iff_tendsto_ofReal {f : HalfPlaneContBoundaryA
         exact mul_le_mul_of_nonneg_left (hfar_real t ht_ge).le
           (poissonKernelUHP_nonneg hpos t)
       calc ∫ t in (Icc (-R₀) R₀)ᶜ,
-            poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖
-          ≤ ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.1 t * (ε / 2) := h1
-        _ ≤ ∫ t : ℝ, poissonKernelUHP z.1 t * (ε / 2) :=
+            poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖
+          ≤ ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.val t * (ε / 2) := h1
+        _ ≤ ∫ t : ℝ, poissonKernelUHP z.val t * (ε / 2) :=
             setIntegral_le_integral (hint_P.mul_const (ε / 2))
               (.of_forall fun t ↦
                 mul_nonneg (poissonKernelUHP_nonneg hpos t) (by positivity))
         _ = ε / 2 := by rw [integral_mul_const, integral_poissonKernelUHP hpos, one_mul]
-    calc ‖f.1 z - L‖
-        = ‖∫ t : ℝ, (poissonKernelUHP z.1 t : ℂ) * (f.1 (ofRealClosedUHP t) - L)‖ := by
+    calc ‖f.val z - L‖
+        = ‖∫ t : ℝ, (poissonKernelUHP z.val t : ℂ) * (f.val (ofRealClosedUHP t) - L)‖ := by
           rw [hpois]
-      _ ≤ ∫ t : ℝ, ‖(poissonKernelUHP z.1 t : ℂ) * (f.1 (ofRealClosedUHP t) - L)‖ :=
+      _ ≤ ∫ t : ℝ, ‖(poissonKernelUHP z.val t : ℂ) * (f.val (ofRealClosedUHP t) - L)‖ :=
           norm_integral_le_integral_norm _
-      _ = ∫ t : ℝ, poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ :=
+      _ = ∫ t : ℝ, poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ :=
           integral_congr_ae (.of_forall fun t ↦ by
             dsimp only
             rw [norm_mul, Complex.norm_real,
               Real.norm_of_nonneg (poissonKernelUHP_nonneg hpos t)])
-      _ = (∫ t in Icc (-R₀) R₀, poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖) +
-          ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.1 t * ‖f.1 (ofRealClosedUHP t) - L‖ :=
+      _ = (∫ t in Icc (-R₀) R₀, poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖) +
+          ∫ t in (Icc (-R₀) R₀)ᶜ, poissonKernelUHP z.val t * ‖f.val (ofRealClosedUHP t) - L‖ :=
           hsplit.symm
       _ ≤ ε / 4 + ε / 2 := add_le_add hnear hfar
       _ < ε := by linarith
@@ -809,16 +818,16 @@ theorem mem_halfPlaneVanishingAlg_iff_tendsto_ofReal {f : HalfPlaneContBoundaryA
 $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+) \hookrightarrow C_b(\mathbb{R}, \mathbb{C})$
 is an isometry. -/
 theorem isometry_halfPlaneVanishingAlg_toRealBCF :
-    Isometry (fun f : HalfPlaneVanishingAlg ↦ HalfPlaneContBoundaryAlg.toRealBCF f.1) :=
-  fun f g ↦ isometry_halfPlaneContBoundaryAlg_toRealBCF f.1 g.1
+    Isometry (fun f : HalfPlaneVanishingAlg ↦ HalfPlaneContBoundaryAlg.toRealBCF f.val) :=
+  fun f g ↦ isometry_halfPlaneContBoundaryAlg_toRealBCF f.val g.val
 
 /-- The real-line trace of $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+)$ is a norm-closed subalgebra of
 $C_b(\mathbb{R}, \mathbb{C})$. -/
 theorem isClosed_range_restrict_halfPlaneVanishingAlg :
     IsClosed
-      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneVanishingAlg, ∀ x : ℝ, f.1.1 (ofRealClosedUHP x) = g x} := by
+      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneVanishingAlg, ∀ x : ℝ, f.val.val (ofRealClosedUHP x) = g x} := by
   have heq :
-      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneVanishingAlg, ∀ x : ℝ, f.1.1 (ofRealClosedUHP x) = g x} =
+      {g : ℝ →ᵇ ℂ | ∃ f : HalfPlaneVanishingAlg, ∀ x : ℝ, f.val.val (ofRealClosedUHP x) = g x} =
         Set.range (HalfPlaneContBoundaryAlg.toRealBCF.comp HalfPlaneVanishingAlg.val) := by
     ext g
     simp only [Set.mem_ofPred_eq, Set.mem_range, AlgHom.comp_apply, Subalgebra.coe_val,
@@ -827,7 +836,7 @@ theorem isClosed_range_restrict_halfPlaneVanishingAlg :
   exact isometry_halfPlaneVanishingAlg_toRealBCF.isClosedEmbedding.isClosed_range
 
 private lemma tendsto_ofReal_limitAtInfty (f : HalfPlaneVanishingAlg) :
-    Tendsto (fun x : ℝ ↦ f.1.1 (ofRealClosedUHP x)) (coclosedCompact ℝ)
+    Tendsto (fun x : ℝ ↦ f.val.val (ofRealClosedUHP x)) (coclosedCompact ℝ)
       (𝓝 (HalfPlaneVanishingAlg.limitAtInfty f)) := by
   rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
   exact (HalfPlaneVanishingAlg.tendsto_limitAtInfty f).comp
@@ -839,7 +848,7 @@ into continuous functions on the one-point compactification `OnePoint ℝ`. -/
 noncomputable def HalfPlaneVanishingAlg.toOnePointContinuousMap :
     HalfPlaneVanishingAlg →ₐ[ℂ] C(OnePoint ℝ, ℂ) where
   toFun f := OnePoint.continuousMapMk
-    (HalfPlaneContBoundaryAlg.toRealBCF f.1).toContinuousMap
+    (HalfPlaneContBoundaryAlg.toRealBCF f.val).toContinuousMap
     (HalfPlaneVanishingAlg.limitAtInfty f)
     (tendsto_ofReal_limitAtInfty f)
   map_one' := by
@@ -876,7 +885,7 @@ noncomputable def HalfPlaneVanishingAlg.toOnePointContinuousMap :
 lemma HalfPlaneVanishingAlg.coe_toOnePointContinuousMap_ofReal
     (f : HalfPlaneVanishingAlg) (x : ℝ) :
     (HalfPlaneVanishingAlg.toOnePointContinuousMap f) (x : OnePoint ℝ) =
-      f.1.1 (ofRealClosedUHP x) := by rfl
+      f.val.val (ofRealClosedUHP x) := by rfl
 
 @[simp, grind =]
 lemma HalfPlaneVanishingAlg.toOnePointContinuousMap_infty (f : HalfPlaneVanishingAlg) :
@@ -893,9 +902,9 @@ theorem norm_halfPlaneVanishingAlg_toOnePointContinuousMap (f : HalfPlaneVanishi
       exact HalfPlaneVanishingAlg.norm_limitAtInfty_le f
     | coe x =>
       rw [HalfPlaneVanishingAlg.coe_toOnePointContinuousMap_ofReal]
-      exact norm_halfPlaneContBoundaryAlg_apply_le f.1 (ofRealClosedUHP x)
-  · change ‖f.1‖ ≤ ‖HalfPlaneVanishingAlg.toOnePointContinuousMap f‖
-    rw [← norm_halfPlaneContBoundaryAlg_toRealBCF f.1]
+      exact norm_halfPlaneContBoundaryAlg_apply_le f.val (ofRealClosedUHP x)
+  · change ‖f.val‖ ≤ ‖HalfPlaneVanishingAlg.toOnePointContinuousMap f‖
+    rw [← norm_halfPlaneContBoundaryAlg_toRealBCF f.val]
     refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun x ↦ ?_
     rw [HalfPlaneContBoundaryAlg.toRealBCF_apply,
       ← HalfPlaneVanishingAlg.coe_toOnePointContinuousMap_ofReal f x]
@@ -942,14 +951,14 @@ noncomputable def invAddIContBoundary : HalfPlaneContBoundaryAlg :=
 
 @[simp, grind =]
 lemma invAddIContBoundary_apply (z : closedUpperHalfPlane) :
-    invAddIContBoundary.1 z = 1 / (z.1 + I) := by rfl
+    invAddIContBoundary.val z = 1 / (z.val + I) := by rfl
 
 /-- `Complex.invAddIContBoundary` belongs to $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+)$ with
 limit $0$ at $\infty$. -/
 theorem invAddI_mem_halfPlaneVanishingAlg :
     invAddIContBoundary ∈ HalfPlaneVanishingAlg := by
   refine ⟨0, ?_⟩
-  have hinv : Tendsto (fun z : closedUpperHalfPlane ↦ 1 / (z.1 + I))
+  have hinv : Tendsto (fun z : closedUpperHalfPlane ↦ 1 / (z.val + I))
       (comap Subtype.val (cobounded ℂ)) (𝓝 0) := by
     simpa only [Function.comp_def, one_div] using
       (tendsto_inv₀_cobounded.comp (tendsto_add_const_cobounded I)).comp tendsto_comap
@@ -970,7 +979,7 @@ noncomputable def expIMulContBoundary : HalfPlaneContBoundaryAlg :=
 
 @[simp, grind =]
 lemma expIMulContBoundary_apply (z : closedUpperHalfPlane) :
-    expIMulContBoundary.1 z = Complex.exp (I * z.1) := by rfl
+    expIMulContBoundary.val z = Complex.exp (I * z.val) := by rfl
 
 /-- Negative witness: `Complex.expIMulContBoundary` does not belong to
 $\mathrm{C}_{\mathrm{A}}(\mathbb{C}_+)$ because $x \mapsto \exp(i x)$ oscillates on
@@ -1014,18 +1023,19 @@ theorem expIMul_notMem_halfPlaneVanishingAlg :
 
 private lemma memHalfPlaneRadial_expNegIDiv :
     MemHalfPlaneRadial (fun z : closedUpperHalfPlane ↦
-      if z.1 = 0 then 0 else Complex.exp (-I / z.1)) := by
+      if z.val = 0 then 0 else Complex.exp (-I / z.val)) := by
   refine ⟨memℓp_infty ⟨1, ?_⟩, ?_, fun x ↦ ?_⟩
   · rintro _ ⟨z, rfl⟩
-    by_cases hz0 : z.1 = 0
+    by_cases hz0 : z.val = 0
     · simp [hz0]
     · simp only [hz0, ↓reduceIte, Complex.norm_exp, Real.exp_le_one_iff]
-      have hre : (-I / z.1).re = -z.1.im / Complex.normSq z.1 := by
+      have hre : (-I / z.val).re = -z.val.im / Complex.normSq z.val := by
         rw [Complex.div_re, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im]
         ring
       rw [hre]
-      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (mem_closedUpperHalfPlane_iff.mp z.2))
-        (Complex.normSq_nonneg z.1)
+      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr
+          (mem_closedUpperHalfPlane_iff.mp z.property))
+        (Complex.normSq_nonneg z.val)
   · have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ Complex.exp (-I / z))
         UpperHalfPlane.upperHalfPlaneSet := fun z (hz : 0 < z.im) ↦ by
       have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
@@ -1090,7 +1100,7 @@ noncomputable def expNegIDivRadial : HalfPlaneRadialAlg :=
 
 @[simp, grind =]
 lemma expNegIDivRadial_apply (z : closedUpperHalfPlane) :
-    expNegIDivRadial.1 z = if z.1 = 0 then 0 else Complex.exp (-I / z.1) := by rfl
+    expNegIDivRadial.val z = if z.val = 0 then 0 else Complex.exp (-I / z.val) := by rfl
 
 /-- Negative witness: `Complex.expNegIDivRadial` does not lie in the image of
 $\mathrm{C}_{\mathrm{A},\infty}(\mathbb{C}_+)$ inside $H^\infty_{\mathrm{r}}(\mathbb{C}_+)$. -/
@@ -1101,14 +1111,14 @@ theorem expNegIDiv_notMem_range_toHalfPlaneRadialAlg :
     tendsto_const_nhds.div_atTop
       ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).const_mul_atTop Real.two_pi_pos)
   have hcont : Tendsto (fun n : ℕ ↦
-      f.1 (ofRealClosedUHP (1 / (2 * Real.pi * ((n : ℝ) + 1))))) atTop
-      (𝓝 (f.1 (ofRealClosedUHP 0))) :=
-    ((f.1.continuous.comp continuous_ofRealClosedUHP).tendsto 0).comp hseq
+      f.val (ofRealClosedUHP (1 / (2 * Real.pi * ((n : ℝ) + 1))))) atTop
+      (𝓝 (f.val (ofRealClosedUHP 0))) :=
+    ((f.val.continuous.comp continuous_ofRealClosedUHP).tendsto 0).comp hseq
   have hf_eq (z : closedUpperHalfPlane) :
-      f.1 z = expNegIDivRadial.1 z :=
-    congrArg (fun u : HalfPlaneRadialAlg ↦ u.1 z) hf
-  have h0 : f.1 (ofRealClosedUHP 0) = 0 := by simp [hf_eq]
-  have h1 : ∀ n : ℕ, f.1 (ofRealClosedUHP (1 / (2 * Real.pi * ((n : ℝ) + 1)))) = 1 := fun n ↦ by
+      f.val z = expNegIDivRadial.val z :=
+    congrArg (fun u : HalfPlaneRadialAlg ↦ u.val z) hf
+  have h0 : f.val (ofRealClosedUHP 0) = 0 := by simp [hf_eq]
+  have h1 : ∀ n : ℕ, f.val (ofRealClosedUHP (1 / (2 * Real.pi * ((n : ℝ) + 1)))) = 1 := fun n ↦ by
     have hpos : (0 : ℝ) < 1 / (2 * Real.pi * ((n : ℝ) + 1)) := by positivity
     have hne : ((1 / (2 * Real.pi * ((n : ℝ) + 1)) : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr hpos.ne'
@@ -1125,7 +1135,7 @@ H^\infty_{\mathrm{r}}(\mathbb{C}_+)$: the conjugate $z \mapsto \overline{(z + i)
 bounded and continuous on `Complex.closedUpperHalfPlane`, yet not in
 `Complex.HalfPlaneRadialAlg`. -/
 theorem conjInvAddI_notMem_halfPlaneRadialAlg :
-    ¬ MemHalfPlaneRadial (fun z : closedUpperHalfPlane ↦ star (1 / (z.1 + I))) := by
+    ¬ MemHalfPlaneRadial (fun z : closedUpperHalfPlane ↦ star (1 / (z.val + I))) := by
   intro hmem
   have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ star (1 / (z + I)))
       UpperHalfPlane.upperHalfPlaneSet := by

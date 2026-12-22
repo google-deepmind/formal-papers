@@ -49,6 +49,8 @@ for every degree-$4$ extension of finite fields in characteristic $2$.
 * D. Bartoli, G. Marino, and A. Neri, *New MRD codes from linear cutting blocking sets*,
   Ann. Mat. Pura Appl. (4) **202** (2023), no. 1, 115–142,
   DOI: 10.1007/s10231-022-01234-6, Proposition 4.9.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,8 +461,8 @@ private lemma finrank_le_three_caseB (hm : Module.finrank F E = 4) (hchar : Char
       ext x
       simp [Submodule.mem_map]
     let eKer : LinearMap.ker (π.domRestrict W) ≃ₗ[E] Kπ :=
-      { toFun := fun z ↦ ⟨z.1.1, z.1.2, LinearMap.mem_ker.mp z.2⟩
-        invFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, LinearMap.mem_ker.mpr z.2.2⟩
+      { toFun := fun z ↦ ⟨z.val.val, z.val.property, LinearMap.mem_ker.mp z.property⟩
+        invFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, LinearMap.mem_ker.mpr z.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -484,8 +486,8 @@ private lemma finrank_le_three_caseB (hm : Module.finrank F E = 4) (hchar : Char
     · exact h.1
     · exact h.2
   obtain ⟨v0, hv0_ne, hv0_span⟩ := finrank_eq_one_iff'.mp hmap
-  obtain ⟨w0, hw0W, hw0_pi⟩ := Submodule.mem_map.mp v0.2
-  have hw0_pi' : (w0 0, w0 1) = v0.1 := by rw [← hπ, hw0_pi]
+  obtain ⟨w0, hw0W, hw0_pi⟩ := Submodule.mem_map.mp v0.property
+  have hw0_pi' : (w0 0, w0 1) = v0.val := by rw [← hπ, hw0_pi]
   have hdecomp : ∀ u ∈ W, ∃ c d : E, u = c • w0 + d • w1 := by
     intro u hu
     obtain ⟨c, hc⟩ := hv0_span ⟨π u, Submodule.mem_map_of_mem hu⟩
@@ -1179,7 +1181,7 @@ theorem isEvasive_two_three_evasiveFourSpaceSubmodule {F E : Type*} [Field F] [F
     have hcomp : K.map (evasiveFourSpaceMap F E b) =
         LinearMap.range ((evasiveFourSpaceMap F E b).comp K.subtype) := by
       ext v
-      simp [Submodule.mem_map, LinearMap.mem_range]
+      simp [Submodule.mem_map]
     rw [← hmapK, hcomp]
     exact LinearMap.finrank_range_of_inj
       ((evasiveFourSpaceMap_injective b).comp Subtype.val_injective)

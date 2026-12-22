@@ -3,9 +3,11 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Rayleigh Quotient Sandwiches, Gram Norm Bounds, and Congruence Eigenvalue Estimates
@@ -55,6 +57,11 @@ selects the largest eigenvalue `λ_max` and index
 - **Non-vacuity and sharpness witnesses**:
   `Matrix.rayleighBound_diag_two_five_attainment`,
   `Matrix.rayleighBound_diag_indefinite_counterexample`.
+
+## References
+
+* Wanting Lu, Heping Wang, *Approximation and quadrature by weighted least squares polynomials
+  on the sphere*, arXiv:2101.03658 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

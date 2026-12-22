@@ -40,6 +40,11 @@ arbitrary field `K` under standard Lean axioms:
   `Coalgebra.isCosimple_and_isPointed_matrixCoalgebra_fin_one_rat`,
   `Coalgebra.pointedPart_matrix_bot_and_finsupp_top_rat`,
   `Coalgebra.exists_coradical_retraction_pointedPrimitive_fin_one_rat`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,10 +74,10 @@ private noncomputable def subcoalgebraComapOfLe {C : Type v}
       exact hd)
     let ι' : E.carrier →ₗ[K]
         E.toSubmodule.comap (PaperLib.Subcoalgebra.subtypeCoalgHom D).toLinearMap :=
-      { toFun := fun x ↦ ⟨⟨x.1, hED x.2⟩, by
+      { toFun := fun x ↦ ⟨⟨x.val, hED x.property⟩, by
           rw [Submodule.mem_comap, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
             PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-          exact x.2⟩
+          exact x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     refine ⟨_root_.TensorProduct.map ι' ι' t, ?_⟩
@@ -133,7 +138,7 @@ private lemma exists_coradical_retraction_extend_of_finiteDimensional {F : Type 
     [AddCommGroup F] [Module K F] [Coalgebra K F] [FiniteDimensional K F]
     (hF : IsPointed K F) (A : TauCeti.Subcoalgebra K F) (hle : coradical K F ≤ A)
     (δA : A →ₗc[K] coradical K F) :
-    ∃ δF : F →ₗc[K] coradical K F, ∀ a : A, δF a.1 = δA a := by
+    ∃ δF : F →ₗc[K] coradical K F, ∀ a : A, δF a.val = δA a := by
   classical
   let e₀ : (GroupLike K F →₀ K) ≃ₗc[K] coradical K F := hF.groupLikeFinsuppEquivCoradical
   have _ : FiniteDimensional K (coradical K F) :=
@@ -145,14 +150,11 @@ private lemma exists_coradical_retraction_extend_of_finiteDimensional {F : Type 
       (Finsupp.basisSingleOne : Module.Basis (GroupLike K F) K (GroupLike K F →₀ K))
   cases nonempty_fintype (GroupLike K F)
   let coord : GroupLike K F → (coradical K F →ₗ[K] K) := fun g ↦
-    Finsupp.lapply (R := K) g ∘ₗ e₀.symm.toLinearMap
+    FunLike.evalLinearMap K (GroupLike K F →₀ K) g ∘ₗ e₀.symm.toLinearMap
   have hcoord_single : ∀ g h : GroupLike K F,
       coord g (e₀ (Finsupp.single h 1)) = if g = h then 1 else 0 := fun g h ↦ by
     change e₀.symm (e₀ (Finsupp.single h 1)) g = if g = h then 1 else 0
     rw [e₀.symm_apply_apply, Finsupp.single_apply]
-    by_cases hgh : g = h
-    · subst hgh; simp
-    · simp [hgh, Ne.symm hgh]
   have hsum_coord : ∀ x : coradical K F,
       ∑ g : GroupLike K F, coord g x • e₀ (Finsupp.single g 1) = x := fun x ↦ by
     have hx : e₀ (e₀.symm x) = x := e₀.apply_symm_apply x
@@ -277,9 +279,9 @@ private lemma exists_coradical_retraction_extend_of_finiteDimensional {F : Type 
           rw [hgh, zero_smul]
         · intro hg; exact absurd (Finset.mem_univ g) hg }
   refine ⟨δF, fun a ↦ ?_⟩
-  change δlin a.1 = δA a
+  change δlin a.val = δA a
   rw [hδlin_apply]
-  have hlift_a : ∀ g : GroupLike K F, (e g).ofConv a.1 = coord g (δA a) := fun g ↦ by
+  have hlift_a : ∀ g : GroupLike K F, (e g).ofConv a.val = coord g (δA a) := fun g ↦ by
     have h1 := congrFun he_lift g
     have h2 := DFunLike.congr_fun (congrArg WithConv.ofConv h1) a
     simpa [π, ebar, TauCeti.Subcoalgebra.dualRestrictAlgHom_apply] using h2
@@ -291,8 +293,8 @@ private noncomputable def subcoalgebraAddMap {C : Type*}
     [AddCommGroup C] [Module K C] [Coalgebra K C]
     (D₁ D₂ : TauCeti.Subcoalgebra K C) :
     D₁ × D₂ →ₗ[K] (D₁ ⊔ D₂ : TauCeti.Subcoalgebra K C) where
-  toFun p := ⟨p.1.1 + p.2.1,
-    TauCeti.Subcoalgebra.mem_sup.mpr ⟨p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩⟩
+  toFun p := ⟨p.1.val + p.2.val,
+    TauCeti.Subcoalgebra.mem_sup.mpr ⟨p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩⟩
   map_add' _ _ := Subtype.ext (by
     simp only [Prod.fst_add, Prod.snd_add, AddMemClass.coe_add]
     abel)
@@ -339,18 +341,18 @@ private noncomputable def glueSubcoalgebraCoalgHom {C E : Type*}
     have hq : qEquiv.symm (addMap (a, b)) = Submodule.Quotient.mk (a, b) :=
       qEquiv.injective (by
         rw [LinearEquiv.apply_symm_apply, LinearMap.quotKerEquivOfSurjective_apply_mk])
-    simp only [gLin, LinearMap.comp_apply, LinearEquiv.coe_coe, hq, Submodule.liftQ_apply]
+    simp only [gLin, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hq, Submodule.liftQ_apply]
     rfl
   let ι₁ : D₁ →ₗc[K] (D₁ ⊔ D₂ : TauCeti.Subcoalgebra K C) :=
     PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom D₁) (D₁ ⊔ D₂)
       fun x ↦ by
         rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-        exact (le_sup_left : D₁ ≤ D₁ ⊔ D₂) x.2
+        exact (le_sup_left : D₁ ≤ D₁ ⊔ D₂) x.property
   let ι₂ : D₂ →ₗc[K] (D₁ ⊔ D₂ : TauCeti.Subcoalgebra K C) :=
     PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom D₂) (D₁ ⊔ D₂)
       fun x ↦ by
         rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-        exact (le_sup_right : D₂ ≤ D₁ ⊔ D₂) x.2
+        exact (le_sup_right : D₂ ≤ D₁ ⊔ D₂) x.property
   have hg₁ : ∀ a : D₁, gLin (ι₁ a) = f₁ a := fun a ↦ by
     have h1 : ι₁ a = addMap (a, 0) := Subtype.ext (by
       simp [ι₁, addMap, subcoalgebraAddMap, PaperLib.CoalgHom.coe_codRestrict_apply,
@@ -396,12 +398,13 @@ private lemma glueSubcoalgebraCoalgHom_left {C E : Type*}
     [AddCommGroup E] [Module K E] [Coalgebra K E]
     (D₁ D₂ : TauCeti.Subcoalgebra K C) (f₁ : D₁ →ₗc[K] E) (f₂ : D₂ →ₗc[K] E)
     (hagree : ∀ (x : C) (h₁ : x ∈ D₁) (h₂ : x ∈ D₂), f₁ ⟨x, h₁⟩ = f₂ ⟨x, h₂⟩) (a : D₁) :
-    glueSubcoalgebraCoalgHom D₁ D₂ f₁ f₂ hagree ⟨a.1, (le_sup_left : D₁ ≤ D₁ ⊔ D₂) a.2⟩ =
+    glueSubcoalgebraCoalgHom D₁ D₂ f₁ f₂ hagree ⟨a.val, (le_sup_left : D₁ ≤ D₁ ⊔ D₂) a.property⟩ =
       f₁ a := by
   dsimp only [glueSubcoalgebraCoalgHom]
-  have h0 : (⟨a.1, (le_sup_left : D₁ ≤ D₁ ⊔ D₂) a.2⟩ : (D₁ ⊔ D₂ : TauCeti.Subcoalgebra K C)) =
+  have h0 : (⟨a.val, (le_sup_left : D₁ ≤
+      D₁ ⊔ D₂) a.property⟩ : (D₁ ⊔ D₂ : TauCeti.Subcoalgebra K C)) =
       subcoalgebraAddMap (K := K) D₁ D₂ (a, 0) :=
-    Subtype.ext (by change a.1 = a.1 + (0 : C); exact (add_zero a.1).symm)
+    Subtype.ext (by change a.val = a.val + (0 : C); exact (add_zero a.val).symm)
   rw [h0]
   have hmk :
       (LinearMap.quotKerEquivOfSurjective (subcoalgebraAddMap (K := K) D₁ D₂)
@@ -410,7 +413,7 @@ private lemma glueSubcoalgebraCoalgHom_left {C E : Type*}
       Submodule.Quotient.mk (a, (0 : D₂)) :=
     (LinearMap.quotKerEquivOfSurjective _ _).injective (by
       rw [LinearEquiv.apply_symm_apply, LinearMap.quotKerEquivOfSurjective_apply_mk])
-  simp only [CoalgHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [CoalgHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hmk]
   simp only [Submodule.liftQ_apply, LinearMap.add_apply, LinearMap.comp_apply,
     LinearMap.fst_apply, LinearMap.snd_apply, CoalgHom.toLinearMap_eq_ofClass,
@@ -422,16 +425,16 @@ private structure PartialCoradRetract (C : Type v)
   sub : TauCeti.Subcoalgebra K C
   le_sub : coradical K C ≤ sub
   retract : sub →ₗc[K] coradical K C
-  retract_corad : ∀ x : coradical K C, retract ⟨x.1, le_sub x.2⟩ = x
+  retract_corad : ∀ x : coradical K C, retract ⟨x.val, le_sub x.property⟩ = x
 
 variable (K) in
 private instance instPartialOrderPartialCoradRetract (C : Type v)
     [AddCommGroup C] [Module K C] [Coalgebra K C] :
     PartialOrder (PartialCoradRetract K C) where
-  le p q := ∃ h : p.sub ≤ q.sub, ∀ x : p.sub, q.retract ⟨x.1, h x.2⟩ = p.retract x
+  le p q := ∃ h : p.sub ≤ q.sub, ∀ x : p.sub, q.retract ⟨x.val, h x.property⟩ = p.retract x
   le_refl p := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans p q r := fun ⟨hpq, hfpq⟩ ⟨hqr, hfqr⟩ ↦
-    ⟨hpq.trans hqr, fun x ↦ (hfqr ⟨x.1, hpq x.2⟩).trans (hfpq x)⟩
+    ⟨hpq.trans hqr, fun x ↦ (hfqr ⟨x.val, hpq x.property⟩).trans (hfpq x)⟩
   le_antisymm p q := fun ⟨hpq, hfpq⟩ ⟨hqp, _⟩ ↦ by
     have hsub : p.sub = q.sub := le_antisymm hpq hqp
     rcases p with ⟨sp, lp, rp, rcp⟩
@@ -470,85 +473,85 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
           · exact (hfpq ⟨x, hp⟩).symm
           · exact hfqp ⟨x, hq⟩
       let val : D → coradical K C := fun x ↦
-        let p := ((hmemD x.1).mp x.2).choose
-        let hp := ((hmemD x.1).mp x.2).choose_spec
-        p.retract ⟨x.1, hp.2⟩
+        let p := ((hmemD x.val).mp x.property).choose
+        let hp := ((hmemD x.val).mp x.property).choose_spec
+        p.retract ⟨x.val, hp.2⟩
       have hval_eq : ∀ (p : PartialCoradRetract K C) (_ : p ∈ c) (x : C) (hx : x ∈ p.sub),
           val ⟨x, (hmemD x).mpr ⟨p, ‹p ∈ c›, hx⟩⟩ = p.retract ⟨x, hx⟩ := fun p hpc x hx ↦
         huniq _ p (((hmemD x).mp ((hmemD x).mpr ⟨p, hpc, hx⟩)).choose_spec.1) hpc x
           (((hmemD x).mp ((hmemD x).mpr ⟨p, hpc, hx⟩)).choose_spec.2) hx
-      have hval_eq' : ∀ (p : PartialCoradRetract K C) (_ : p ∈ c) (x : D) (hx : x.1 ∈ p.sub),
-          val x = p.retract ⟨x.1, hx⟩ := fun p hpc x hx ↦ by
-        have h := hval_eq p hpc x.1 hx
-        rwa [show (⟨x.1, (hmemD x.1).mpr ⟨p, hpc, hx⟩⟩ : D) = x from Subtype.ext rfl] at h
+      have hval_eq' : ∀ (p : PartialCoradRetract K C) (_ : p ∈ c) (x : D) (hx : x.val ∈ p.sub),
+          val x = p.retract ⟨x.val, hx⟩ := fun p hpc x hx ↦ by
+        have h := hval_eq p hpc x.val hx
+        rwa [show (⟨x.val, (hmemD x.val).mpr ⟨p, hpc, hx⟩⟩ : D) = x from Subtype.ext rfl] at h
       let valLin : D →ₗ[K] coradical K C :=
         { toFun := val
           map_add' := fun x y ↦ by
-            obtain ⟨p, hpc, hxp⟩ := (hmemD x.1).mp x.2
-            obtain ⟨q, hqc, hyq⟩ := (hmemD y.1).mp y.2
+            obtain ⟨p, hpc, hxp⟩ := (hmemD x.val).mp x.property
+            obtain ⟨q, hqc, hyq⟩ := (hmemD y.val).mp y.property
             rcases hc.total hpc hqc with ⟨hpq, _⟩ | ⟨hqp, _⟩
-            · have hx' : x.1 ∈ q.sub := hpq hxp
-              have hxy : (x + y : D).1 ∈ q.sub := by
+            · have hx' : x.val ∈ q.sub := hpq hxp
+              have hxy : (x + y : D).val ∈ q.sub := by
                 rw [AddMemClass.coe_add]; exact add_mem hx' hyq
               rw [hval_eq' q hqc (x + y) hxy, hval_eq' q hqc x hx', hval_eq' q hqc y hyq]
-              have heq : (⟨(x + y : D).1, hxy⟩ : q.sub) = ⟨x.1, hx'⟩ + ⟨y.1, hyq⟩ :=
+              have heq : (⟨(x + y : D).val, hxy⟩ : q.sub) = ⟨x.val, hx'⟩ + ⟨y.val, hyq⟩ :=
                 Subtype.ext (by rw [AddMemClass.coe_add, AddMemClass.coe_add])
               rw [heq, map_add]
-            · have hy' : y.1 ∈ p.sub := hqp hyq
-              have hxy : (x + y : D).1 ∈ p.sub := by
+            · have hy' : y.val ∈ p.sub := hqp hyq
+              have hxy : (x + y : D).val ∈ p.sub := by
                 rw [AddMemClass.coe_add]; exact add_mem hxp hy'
               rw [hval_eq' p hpc (x + y) hxy, hval_eq' p hpc x hxp, hval_eq' p hpc y hy']
-              have heq : (⟨(x + y : D).1, hxy⟩ : p.sub) = ⟨x.1, hxp⟩ + ⟨y.1, hy'⟩ :=
+              have heq : (⟨(x + y : D).val, hxy⟩ : p.sub) = ⟨x.val, hxp⟩ + ⟨y.val, hy'⟩ :=
                 Subtype.ext (by rw [AddMemClass.coe_add, AddMemClass.coe_add])
               rw [heq, map_add]
           map_smul' := fun r x ↦ by
-            obtain ⟨p, hpc, hxp⟩ := (hmemD x.1).mp x.2
-            have hrx : (r • x : D).1 ∈ p.sub := by
+            obtain ⟨p, hpc, hxp⟩ := (hmemD x.val).mp x.property
+            have hrx : (r • x : D).val ∈ p.sub := by
               rw [SetLike.val_smul]; exact SMulMemClass.smul_mem r hxp
             rw [hval_eq' p hpc (r • x) hrx, hval_eq' p hpc x hxp]
-            have heq : (⟨(r • x : D).1, hrx⟩ : p.sub) = r • ⟨x.1, hxp⟩ :=
+            have heq : (⟨(r • x : D).val, hrx⟩ : p.sub) = r • ⟨x.val, hxp⟩ :=
               Subtype.ext (by rw [SetLike.val_smul, SetLike.val_smul])
             rw [heq, map_smul]; rfl }
       let valCoalg : D →ₗc[K] coradical K C :=
         { toLinearMap := valLin
           counit_comp := LinearMap.ext fun x ↦ by
-            obtain ⟨p, hpc, hxp⟩ := (hmemD x.1).mp x.2
+            obtain ⟨p, hpc, hxp⟩ := (hmemD x.val).mp x.property
             rw [LinearMap.comp_apply]
             change Coalgebra.counit (R := K) (val x) = Coalgebra.counit (R := K) x
             rw [hval_eq' p hpc x hxp, CoalgHomClass.counit_comp_apply p.retract]
             have h1 := CoalgHomClass.counit_comp_apply
-              (PaperLib.Subcoalgebra.subtypeCoalgHom p.sub) ⟨x.1, hxp⟩
+              (PaperLib.Subcoalgebra.subtypeCoalgHom p.sub) ⟨x.val, hxp⟩
             have h2 := CoalgHomClass.counit_comp_apply
               (PaperLib.Subcoalgebra.subtypeCoalgHom D) x
             rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at h1 h2
             exact h1.symm.trans h2
           map_comp_comul := LinearMap.ext fun x ↦ by
-            obtain ⟨p, hpc, hxp⟩ := (hmemD x.1).mp x.2
+            obtain ⟨p, hpc, hxp⟩ := (hmemD x.val).mp x.property
             let ιp : p.sub →ₗc[K] D :=
               PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom p.sub) D
                 fun y ↦ by
                   rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-                  exact (hmemD y.1).mpr ⟨p, hpc, y.2⟩
-            have hιp_val : ∀ y : p.sub, (ιp y : C) = y.1 := fun y ↦ by
+                  exact (hmemD y.val).mpr ⟨p, hpc, y.property⟩
+            have hιp_val : ∀ y : p.sub, (ιp y : C) = y.val := fun y ↦ by
               simp [ιp, PaperLib.CoalgHom.coe_codRestrict_apply,
                 PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
             have hcomp : valLin ∘ₗ ιp.toLinearMap = p.retract.toLinearMap :=
               LinearMap.ext fun y ↦ by
                 change val (ιp y) = p.retract y
-                have hy : (ιp y : C) ∈ p.sub := by rw [hιp_val]; exact y.2
+                have hy : (ιp y : C) ∈ p.sub := by rw [hιp_val]; exact y.property
                 rw [hval_eq' p hpc (ιp y) hy]
                 exact congrArg p.retract (Subtype.ext (hιp_val y))
-            have hxι : x = ιp ⟨x.1, hxp⟩ := Subtype.ext (hιp_val ⟨x.1, hxp⟩).symm
+            have hxι : x = ιp ⟨x.val, hxp⟩ := Subtype.ext (hιp_val ⟨x.val, hxp⟩).symm
             rw [LinearMap.comp_apply, LinearMap.comp_apply, hxι,
               ← CoalgHomClass.map_comp_comul_apply ιp, ← CoalgHom.toLinearMap_eq_ofClass,
               ← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp, hcomp,
               CoalgHom.toLinearMap_eq_ofClass, CoalgHomClass.map_comp_comul_apply p.retract]
-            have heval : valLin (ιp ⟨x.1, hxp⟩) = p.retract ⟨x.1, hxp⟩ :=
-              LinearMap.congr_fun hcomp ⟨x.1, hxp⟩
+            have heval : valLin (ιp ⟨x.val, hxp⟩) = p.retract ⟨x.val, hxp⟩ :=
+              LinearMap.congr_fun hcomp ⟨x.val, hxp⟩
             rw [heval] }
       refine ⟨⟨D, hleD, valCoalg, fun x ↦ ?_⟩, fun p hpc ↦
-        ⟨le_sSup ⟨p, hpc, rfl⟩, fun x ↦ hval_eq' p hpc _ x.2⟩⟩
-      exact (hval_eq' p₀ hp₀ _ (p₀.le_sub x.2)).trans (p₀.retract_corad x)
+        ⟨le_sSup ⟨p, hpc, rfl⟩, fun x ↦ hval_eq' p hpc _ x.property⟩⟩
+      exact (hval_eq' p₀ hp₀ _ (p₀.le_sub x.property)).trans (p₀.retract_corad x)
     · refine ⟨⟨coradical K C, le_rfl, CoalgHom.id K _, fun _ ↦ rfl⟩, fun p hp ↦ ?_⟩
       exact absurd ⟨p, hp⟩ hne
   obtain ⟨m, hm⟩ := zorn_le hzorn
@@ -566,7 +569,7 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
     have _ : FiniteDimensional K MF := by
       have hle : LinearMap.range (m.sub.toSubmodule.subtype ∘ₗ MF.subtype) ≤ F.toSubmodule := by
         rintro c ⟨y, rfl⟩
-        exact y.2.2
+        exact y.property.2
       have _ : FiniteDimensional K (LinearMap.range (m.sub.toSubmodule.subtype ∘ₗ MF.subtype)) :=
         Submodule.finiteDimensional_of_le hle
       exact Module.Finite.equiv (LinearEquiv.ofInjective
@@ -634,9 +637,9 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
             ∑ g ∈ (e₀.symm (m.retract ⟨a, ham⟩)).support,
               (e₀.symm (m.retract ⟨a, ham⟩) g) • Finsupp.single g (1 : K) := by
           ext g
-          rw [Finset.sum_apply']
-          simp only [Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
-            mul_zero, Finset.sum_ite_eq']
+          rw [sum_apply]
+          simp only [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
+            mul_zero, Finset.sum_ite_eq]
           by_cases hg : g ∈ (e₀.symm (m.retract ⟨a, ham⟩)).support
           · simp [hg]
           · simp only [hg, ↓reduceIte]
@@ -657,7 +660,7 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
         rw [happly]
         exact sum_mem fun g hg ↦ SMulMemClass.smul_mem _
           (TauCeti.Subcoalgebra.groupLike_mem_groupLikeSetSpan (hsupp hg))
-      refine ⟨?_, (m.retract ⟨y, hym⟩).2⟩
+      refine ⟨?_, (m.retract ⟨y, hym⟩).property⟩
       rw [hsplit]
       change (m.retract ⟨a, ham⟩ : C) + (m.retract ⟨b, hbm⟩ : C) ∈ F'
       rw [hrb]
@@ -676,19 +679,19 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
         (coradical K C)
         fun u ↦ by
           have hm := TauCeti.Subcoalgebra.mem_map_of_mem
-            (PaperLib.Subcoalgebra.subtypeCoalgHom F') u.2
+            (PaperLib.Subcoalgebra.subtypeCoalgHom F') u.property
           rw [coradical_inf_eq, PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hm
           simpa [CoalgHom.comp_apply, PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using hm.2
     have hcorF'_mem : ∀ u : F', (u : C) ∈ coradical K C → u ∈ coradical K F' := fun u hu ↦ by
       have hm : (u : C) ∈ (coradical K F').map (PaperLib.Subcoalgebra.subtypeCoalgHom F') := by
-        rw [coradical_inf_eq]; exact ⟨u.2, hu⟩
+        rw [coradical_inf_eq]; exact ⟨u.property, hu⟩
       obtain ⟨v, hv, hvu⟩ := TauCeti.Subcoalgebra.mem_map.mp hm
       rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hvu
       exact (Subtype.ext hvu) ▸ hv
     let toMsubLin : A →ₗ[K] m.sub :=
-      { toFun := fun a ↦ ⟨a.1.1, by
-          have ha := a.2
-          change PaperLib.Subcoalgebra.subtypeCoalgHom F' a.1 ∈ (m.sub ⊓ F').toSubmodule at ha
+      { toFun := fun a ↦ ⟨a.val.val, by
+          have ha := a.property
+          change PaperLib.Subcoalgebra.subtypeCoalgHom F' a.val ∈ (m.sub ⊓ F').toSubmodule at ha
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply,
             TauCeti.Subcoalgebra.mem_toSubmodule] at ha
           exact ha.1⟩
@@ -701,7 +704,7 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
           have h1 := CoalgHomClass.counit_comp_apply
             (PaperLib.Subcoalgebra.subtypeCoalgHom m.sub) (toMsubLin a)
           have h2 := CoalgHomClass.counit_comp_apply
-            (PaperLib.Subcoalgebra.subtypeCoalgHom F') a.1
+            (PaperLib.Subcoalgebra.subtypeCoalgHom F') a.val
           have h3 := CoalgHomClass.counit_comp_apply (PaperLib.Subcoalgebra.subtypeCoalgHom A) a
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at h1 h2 h3
           exact h1.symm.trans (h2.trans h3)
@@ -731,12 +734,12 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
       PaperLib.CoalgHom.codRestrict
         (((PaperLib.Subcoalgebra.subtypeCoalgHom (coradical K C)).comp m.retract).comp toMsub)
         F' fun a ↦ by
-          have ha := a.2
-          change PaperLib.Subcoalgebra.subtypeCoalgHom F' a.1 ∈ (m.sub ⊓ F').toSubmodule at ha
+          have ha := a.property
+          change PaperLib.Subcoalgebra.subtypeCoalgHom F' a.val ∈ (m.sub ⊓ F').toSubmodule at ha
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply,
             TauCeti.Subcoalgebra.mem_toSubmodule] at ha
-          have hmem : (m.retract ⟨a.1.1, ha.1⟩ : C) ∈ F' := (hret_mem a.1.1 ha.1 ha.2).1
-          have hto : toMsub a = ⟨a.1.1, ha.1⟩ := rfl
+          have hmem : (m.retract ⟨a.val.val, ha.1⟩ : C) ∈ F' := (hret_mem a.val.val ha.1 ha.2).1
+          have hto : toMsub a = ⟨a.val.val, ha.1⟩ := rfl
           rw [CoalgHom.comp_apply, CoalgHom.comp_apply,
             PaperLib.Subcoalgebra.subtypeCoalgHom_apply, hto]
           exact hmem
@@ -766,7 +769,8 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
         le_sub := m.le_sub.trans le_sup_left
         retract := rGlue
         retract_corad := fun u ↦
-          (glueSubcoalgebraCoalgHom_left m.sub F' m.retract rF' hagree ⟨u.1, m.le_sub u.2⟩).trans
+          (glueSubcoalgebraCoalgHom_left m.sub F' m.retract rF' hagree ⟨u.val, m.le_sub
+              u.property⟩).trans
             (m.retract_corad u) }
     have hmq : m ≤ q :=
       ⟨le_sup_left, fun u ↦ glueSubcoalgebraCoalgHom_left m.sub F' m.retract rF' hagree u⟩
@@ -809,8 +813,8 @@ theorem IsPointed.exists_coradical_retraction {C : Type v}
   let eTop : C ≃ₗc[K] m.sub := CoalgEquiv.ofBijective (f := φTop) hφTop_bij
   refine ⟨m.retract.comp eTop.toCoalgHom, CoalgHom.ext fun x ↦ ?_⟩
   simp only [CoalgHom.comp_apply, CoalgHom.id_apply, PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-  change m.retract (eTop x.1) = x
-  rw [show eTop x.1 = ⟨x.1, m.le_sub x.2⟩ from Subtype.ext (by
+  change m.retract (eTop x.val) = x
+  rw [show eTop x.val = ⟨x.val, m.le_sub x.property⟩ from Subtype.ext (by
     dsimp only [eTop]; rw [CoalgEquiv.coe_ofBijective]; rfl)]
   exact m.retract_corad x
 
@@ -824,12 +828,12 @@ theorem IsPointed.exists_groupLike_retraction {C : Type v}
   let e₀ := hC.groupLikeFinsuppEquivCoradical
   refine ⟨e₀.symm.toCoalgHom.comp δ₀, Finsupp.coalgHom_ext_single fun g ↦ ?_⟩
   simp only [CoalgHom.comp_apply, CoalgHom.id_apply, evalGroupLikeCoalgHom_single, one_smul]
-  have h1 : δ₀ (g : C) = ⟨g.1, groupLikeSetSpan_univ_le_coradical
+  have h1 : δ₀ (g : C) = ⟨g.val, groupLikeSetSpan_univ_le_coradical
       (TauCeti.Subcoalgebra.groupLike_mem_groupLikeSetSpan trivial)⟩ := by
     simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using
-      CoalgHom.congr_fun hδ₀ ⟨g.1, groupLikeSetSpan_univ_le_coradical
+      CoalgHom.congr_fun hδ₀ ⟨g.val, groupLikeSetSpan_univ_le_coradical
         (TauCeti.Subcoalgebra.groupLike_mem_groupLikeSetSpan trivial)⟩
-  have h2 : e₀ (Finsupp.single g 1) = ⟨g.1, groupLikeSetSpan_univ_le_coradical
+  have h2 : e₀ (Finsupp.single g 1) = ⟨g.val, groupLikeSetSpan_univ_le_coradical
       (TauCeti.Subcoalgebra.groupLike_mem_groupLikeSetSpan trivial)⟩ :=
     Subtype.ext (by simp [e₀])
   rw [h1, ← h2]
@@ -985,7 +989,7 @@ noncomputable def adjunction : forgetToCoalgCat.{u, v} K ⊣ coreflector.{u, v} 
               ((PaperLib.Subcoalgebra.subtypeCoalgHom (pointedPart K Y)).comp g') x
             have hr :
                 ((PaperLib.Subcoalgebra.subtypeCoalgHom (pointedPart K Y)).comp g') x =
-                  (g' x).1 := by
+                  (g' x).val := by
               rw [CoalgHom.comp_apply, PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
             exact h.trans hr }
       homEquiv_naturality_left_symm := fun f g ↦ by
@@ -1063,8 +1067,8 @@ theorem exists_coradical_retraction_pointedPrimitive_fin_one_rat :
           (coradical ℚ (PointedPrimitive ℚ (Fin 1)))) =
         CoalgHom.id ℚ (coradical ℚ (PointedPrimitive ℚ (Fin 1))) := by
   have hpt : IsPointed ℚ (PointedPrimitive ℚ (Fin 1)) := (isPointed_def _ _).mpr fun S ↦ by
-    have hS : S.1 = PointedPrimitive.subcoalgebraG ℚ (Fin 1) :=
-      PointedPrimitive.eq_subcoalgebraG_of_isAtom S.2
+    have hS : S.val = PointedPrimitive.subcoalgebraG ℚ (Fin 1) :=
+      PointedPrimitive.eq_subcoalgebraG_of_isAtom S.property
     rw [hS,
       ← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv
         (PointedPrimitive.subcoalgebraG ℚ (Fin 1))).finrank_eq,

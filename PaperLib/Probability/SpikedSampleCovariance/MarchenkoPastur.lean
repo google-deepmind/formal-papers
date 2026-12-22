@@ -3,7 +3,7 @@ module
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 
-import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 
 /-!
 # The Marchenko–Pastur Distribution and Its Real Stieltjes Transform
@@ -60,6 +60,11 @@ bound, and exact range `(1, 1 + (√γ)⁻¹)` of `ψ_γ(z) = -z m_γ(z)`
   `ProbabilityTheory.image_marchenkoPasturMasterFun_Ioi`,
   `ProbabilityTheory.image_marchenkoPasturMasterFun_zero_Ioi`: edge value `1 + (√γ)⁻¹`, strict
   antitonicity, lower slope bound, and exact range on `(a_+(γ), ∞)`.
+
+## References
+
+* Ofir Lindenbaum, Stefan Steinerberger, *Refined Least Squares for Support Recovery*,
+  arXiv:2103.10949 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

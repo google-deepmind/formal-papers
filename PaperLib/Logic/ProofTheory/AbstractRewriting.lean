@@ -58,6 +58,11 @@ All proofs use only standard Lean axioms.
   `Relation.isConfluent_of_endomorphism_projection`: Hardin's interpretation method for confluence.
 * `Relation.ObsEquiv`, `Relation.obsEquiv_equivalence`,
   `Relation.obsEquiv_iff_of_characterization`: abstract contextual observational equivalence.
+
+## References
+
+* Lawrence C Paulson, *Ackermann's Function in Iterative Form: A Proof Assistant Experiment*,
+  arXiv:2104.11157 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

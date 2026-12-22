@@ -58,6 +58,12 @@ and the general one-step Runge–Kutta global convergence theorem.
   Runge–Kutta global convergence theorems (implicit contraction and explicit unconditional forms).
 - `NumericalAnalysis.RungeKutta.exists_butcherOrder_hierarchy_witnesses`: combined separation and
   sharpness witness across orders 1 through 4 and explicit stage-count barriers.
+
+## References
+
+* Daniel Doehring, Michael Schlottke-Lakemper, Gregor J. Gassner, Manuel Torrilhon, *Multirate
+  Time-Integration based on Dynamic ODE Partitioning through Adaptively Refined Meshes for
+  Compressible Fluid Dynamics*, arXiv:2403.05144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -740,7 +746,7 @@ theorem rk_global_error_bound [CompleteSpace E] (T : ButcherTableau s)
   have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
     (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
       pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hsum : h * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤ gronwallEnvelope Λ (n * h) := by
     rcases hΛ.eq_or_lt with hΛ0 | hΛ_pos
     · rw [← hΛ0]; simp [mul_comm]
@@ -848,7 +854,7 @@ theorem explicitRK_global_error_bound (T : ButcherTableau s)
   have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
     (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
       pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hsum : h * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤ gronwallEnvelope Λ (n * h) := by
     rcases hΛ.eq_or_lt with hΛ0 | hΛ_pos
     · rw [← hΛ0]; simp [mul_comm]

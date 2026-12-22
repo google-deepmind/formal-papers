@@ -51,6 +51,11 @@ exact cycle basis weight identities needed for stochastic Wishart fluctuations.
   `ProbabilityTheory.sum_dysonBasis_cycle_sq`,
   `ProbabilityTheory.sum_dysonBasis_cycle_mul_reverse`: Dyson cycle weights `ψ_β(ρ; r)` and exact
   cycle basis expectation identities.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,12 +81,12 @@ class DysonDivisionAlgebra (𝔽 : Type*) extends
   /-- The zeroth basis element is `1`. -/
   basis_zero : basis ⟨0, by rcases dim_cases with h | h | h <;> omega⟩ = 1
   /-- Involution on the canonical basis: `e_0^* = 1` and `e_u^* = -e_u` for `u ≠ 0`. -/
-  star_basis (u : Fin dim) : star (basis u) = if u.1 = 0 then 1 else -basis u
+  star_basis (u : Fin dim) : star (basis u) = if u.val = 0 then 1 else -basis u
   /-- Basis multiplication closes up to sign under bitwise XOR of indices. -/
   basis_mul (u v : Fin dim) :
-    ∃ (huv : u.1 ^^^ v.1 < dim),
-      basis u * basis v = basis ⟨u.1 ^^^ v.1, huv⟩ ∨
-        basis u * basis v = -basis ⟨u.1 ^^^ v.1, huv⟩
+    ∃ (huv : u.val ^^^ v.val < dim),
+      basis u * basis v = basis ⟨u.val ^^^ v.val, huv⟩ ∨
+        basis u * basis v = -basis ⟨u.val ^^^ v.val, huv⟩
   /-- `star x * x = ‖x‖ ^ 2 • 1` for all `x : 𝔽`. -/
   star_mul_self_eq_smul (x : 𝔽) : star x * x = (‖x‖ ^ 2) • (1 : 𝔽)
 
@@ -189,7 +194,7 @@ theorem dysonBasis_def {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] :
 theorem star_dysonBasis {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] (u : Fin (dysonDim 𝔽)) :
     star (dysonBasis u) = if u = 0 then 1 else -dysonBasis u := by
   have h : star (DysonDivisionAlgebra.basis (𝔽 := 𝔽) u) =
-      if u.1 = 0 then 1 else -DysonDivisionAlgebra.basis (𝔽 := 𝔽) u :=
+      if u.val = 0 then 1 else -DysonDivisionAlgebra.basis (𝔽 := 𝔽) u :=
     DysonDivisionAlgebra.star_basis (𝔽 := 𝔽) u
   change star (DysonDivisionAlgebra.basis (𝔽 := 𝔽) u) =
     if u = 0 then 1 else -DysonDivisionAlgebra.basis (𝔽 := 𝔽) u
@@ -200,9 +205,9 @@ theorem star_dysonBasis {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] (u : Fin (dys
 
 /-- Multiplication of canonical basis vectors closes up to sign under bitwise XOR. -/
 theorem dysonBasis_mul {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] (u v : Fin (dysonDim 𝔽)) :
-    ∃ (huv : u.1 ^^^ v.1 < dysonDim 𝔽),
-      dysonBasis u * dysonBasis v = dysonBasis ⟨u.1 ^^^ v.1, huv⟩ ∨
-        dysonBasis u * dysonBasis v = -dysonBasis ⟨u.1 ^^^ v.1, huv⟩ :=
+    ∃ (huv : u.val ^^^ v.val < dysonDim 𝔽),
+      dysonBasis u * dysonBasis v = dysonBasis ⟨u.val ^^^ v.val, huv⟩ ∨
+        dysonBasis u * dysonBasis v = -dysonBasis ⟨u.val ^^^ v.val, huv⟩ :=
   DysonDivisionAlgebra.basis_mul (𝔽 := 𝔽) u v
 
 theorem dysonBasis_real_apply (u : Fin 1) : dysonBasis (𝔽 := ℝ) u = 1 :=
@@ -293,9 +298,9 @@ theorem dysonRe_star (x : 𝔽) : dysonRe (star x) = dysonRe x := by
 
 private lemma dysonRe_dysonBasis_mul_of_ne {u v : Fin (dysonDim 𝔽)} (huv : u ≠ v) :
     dysonRe (dysonBasis u * dysonBasis v) = 0 := by
-  have hne : u.1 ^^^ v.1 ≠ 0 := fun h0 ↦ huv (Fin.ext (xor_eq_zero_iff.mp h0))
+  have hne : u.val ^^^ v.val ≠ 0 := fun h0 ↦ huv (Fin.ext (xor_eq_zero_iff.mp h0))
   obtain ⟨hlt, hmul⟩ := dysonBasis_mul u v
-  have hd : dysonRe (dysonBasis ⟨u.1 ^^^ v.1, hlt⟩) = 0 := by
+  have hd : dysonRe (dysonBasis ⟨u.val ^^^ v.val, hlt⟩) = 0 := by
     rw [dysonRe_dysonBasis]; simp [Fin.ext_iff, hne]
   rcases hmul with hmul | hmul <;> simp [hmul, hd]
 
@@ -470,10 +475,10 @@ theorem dysonRe_list_rotate (l : List 𝔽) (k : ℕ) :
 
 /-- `dysonRe` of an `ofFn` product is invariant under cyclic index shifts. -/
 theorem dysonRe_ofFn_prod_shift {n : ℕ} (hn : 0 < n) (f : Fin n → 𝔽) (s : ℕ) :
-    dysonRe (List.ofFn fun k : Fin n ↦ f ⟨(k.1 + s) % n, Nat.mod_lt _ hn⟩).prod =
+    dysonRe (List.ofFn fun k : Fin n ↦ f ⟨(k.val + s) % n, Nat.mod_lt _ hn⟩).prod =
       dysonRe (List.ofFn f).prod := by
   have hrot : (List.ofFn f).rotate s =
-      List.ofFn fun k : Fin n ↦ f ⟨(k.1 + s) % n, Nat.mod_lt _ hn⟩ := by
+      List.ofFn fun k : Fin n ↦ f ⟨(k.val + s) % n, Nat.mod_lt _ hn⟩ := by
     apply List.ext_getElem
     · simp
     · intro k hk1 hk2
@@ -513,15 +518,15 @@ theorem dysonRe_prod_star_cons_append (z : 𝔽) (mid : List 𝔽) :
 /-- Reversing the edge traversal of an alternating `2 * r`-cycle preserves `dysonRe`. -/
 theorem dysonRe_alternating_reverse (r : ℕ) (z : Fin (2 * r) → 𝔽) :
     dysonRe (List.ofFn fun k : Fin (2 * r) ↦
-      if k.1 % 2 = 0 then star (z ⟨2 * r - 1 - k.1, by omega⟩)
-      else z ⟨2 * r - 1 - k.1, by omega⟩).prod =
+      if k.val % 2 = 0 then star (z ⟨2 * r - 1 - k.val, by omega⟩)
+      else z ⟨2 * r - 1 - k.val, by omega⟩).prod =
     dysonRe (List.ofFn fun k : Fin (2 * r) ↦
-      if k.1 % 2 = 0 then star (z k) else z k).prod := by
-  let l : List 𝔽 := List.ofFn fun k : Fin (2 * r) ↦ if k.1 % 2 = 0 then star (z k) else z k
+      if k.val % 2 = 0 then star (z k) else z k).prod := by
+  let l : List 𝔽 := List.ofFn fun k : Fin (2 * r) ↦ if k.val % 2 = 0 then star (z k) else z k
   have hlist :
       (List.ofFn fun k : Fin (2 * r) ↦
-        if k.1 % 2 = 0 then star (z ⟨2 * r - 1 - k.1, by omega⟩)
-        else z ⟨2 * r - 1 - k.1, by omega⟩) = l.reverse.map star := by
+        if k.val % 2 = 0 then star (z ⟨2 * r - 1 - k.val, by omega⟩)
+        else z ⟨2 * r - 1 - k.val, by omega⟩) = l.reverse.map star := by
     apply List.ext_getElem
     · simp [l]
     · intro k hk1 hk2
@@ -650,7 +655,7 @@ theorem trace_pow_eq_sum_list_prod {n R : Type*} [Fintype n] [DecidableEq n] [Ri
     (A ^ p).trace =
       ∑ b : Fin p → n,
         (List.ofFn fun t : Fin p ↦
-          A (b t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          A (b t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
   have hdiag (i : n) : (A ^ k.succ).diag i =
       ∑ c : Fin k → n,
@@ -667,11 +672,11 @@ theorem trace_pow_eq_sum_list_prod {n R : Type*} [Fintype n] [DecidableEq n] [Ri
   congr 1
   refine Fin.lastCases (motive := fun t : Fin (k + 1) ↦
       Fin.snoc (α := fun _ ↦ n) c i t =
-        Fin.cons (α := fun _ ↦ n) i c ⟨(t.1 + 1) % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩)
+        Fin.cons (α := fun _ ↦ n) i c ⟨(t.val + 1) % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩)
     (by simp [Fin.snoc_last])
     (fun s ↦ by
-      have hmod : (s.1 + 1) % (k + 1) = s.1 + 1 := Nat.mod_eq_of_lt (by omega)
-      have hidx : (⟨(s.castSucc.1 + 1) % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩ :
+      have hmod : (s.val + 1) % (k + 1) = s.val + 1 := Nat.mod_eq_of_lt (by omega)
+      have hidx : (⟨(s.castSucc.val + 1) % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩ :
           Fin (k + 1)) = s.succ := by ext; simp [hmod]
       rw [hidx]
       simp [Fin.snoc_castSucc, Fin.cons_succ]) t
@@ -682,17 +687,17 @@ theorem trace_conjTranspose_mul_self_pow {m n R : Type*} [Fintype m] [Fintype n]
     ((Bᴴ * B) ^ p).trace =
       ∑ a : Fin p → m, ∑ b : Fin p → n,
         (List.ofFn fun t : Fin p ↦
-          star (B (a t) (b t)) * B (a t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          star (B (a t) (b t)) * B (a t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
   rw [trace_pow_eq_sum_list_prod (Bᴴ * B) hp]
   have hexp (b : Fin p → n) :
       (List.ofFn fun t : Fin p ↦
-        (Bᴴ * B) (b t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)).prod =
+        (Bᴴ * B) (b t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)).prod =
       ∑ a : Fin p → m,
         (List.ofFn fun t : Fin p ↦
-          star (B (a t) (b t)) * B (a t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          star (B (a t) (b t)) * B (a t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
     simp_rw [Matrix.mul_apply, Matrix.conjTranspose_apply]
     exact list_ofFn_prod_sum fun t a ↦
-      star (B a (b t)) * B a (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)
+      star (B a (b t)) * B a (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)
   simp_rw [hexp]
   exact Finset.sum_comm
 
@@ -702,7 +707,7 @@ theorem dysonRe_trace_conjTranspose_mul_self_pow {m n 𝔽 : Type*} [Fintype m] 
     dysonRe ((Bᴴ * B) ^ p).trace =
       ∑ a : Fin p → m, ∑ b : Fin p → n,
         dysonRe (List.ofFn fun t : Fin p ↦
-          star (B (a t) (b t)) * B (a t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          star (B (a t) (b t)) * B (a t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
   rw [trace_conjTranspose_mul_self_pow B hp]
   simp only [map_sum]
 
@@ -711,19 +716,19 @@ ordered product. -/
 theorem list_ofFn_prod_pair_eq_alternating {p : ℕ} {R : Type*} [Monoid R] (u v : Fin p → R) :
     (List.ofFn fun t : Fin p ↦ u t * v t).prod =
       (List.ofFn fun k : Fin (2 * p) ↦
-        if k.1 % 2 = 0 then u ⟨k.1 / 2, by omega⟩ else v ⟨k.1 / 2, by omega⟩).prod := by
+        if k.val % 2 = 0 then u ⟨k.val / 2, by omega⟩ else v ⟨k.val / 2, by omega⟩).prod := by
   induction p with
   | zero => simp
   | succ p ih =>
     rw [List.ofFn_succ, List.prod_cons, ih (fun t ↦ u t.succ) (fun t ↦ v t.succ)]
     let g : Fin (2 * (p + 1)) → R := fun k ↦
-      if k.1 % 2 = 0 then u ⟨k.1 / 2, by omega⟩ else v ⟨k.1 / 2, by omega⟩
+      if k.val % 2 = 0 then u ⟨k.val / 2, by omega⟩ else v ⟨k.val / 2, by omega⟩
     have hstep :
         (List.ofFn fun k : Fin (2 * (p + 1)) ↦ g k).prod =
-          u 0 * (v 0 * (List.ofFn fun k : Fin (2 * p) ↦ g ⟨k.1 + 2, by omega⟩).prod) := by
+          u 0 * (v 0 * (List.ofFn fun k : Fin (2 * p) ↦ g ⟨k.val + 2, by omega⟩).prod) := by
       rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ, List.prod_cons]
       have hg0 : g 0 = u 0 := by simp [g]
-      have hg1 : g ⟨(0 : Fin (2 * p + 1)).succ.1, by omega⟩ = v 0 := by
+      have hg1 : g ⟨(0 : Fin (2 * p + 1)).succ.val, by omega⟩ = v 0 := by
         simp only [g, Fin.val_succ, Fin.val_zero, Nat.zero_add, Nat.one_mod, one_ne_zero,
           ↓reduceIte]
         rfl
@@ -735,12 +740,12 @@ theorem list_ofFn_prod_pair_eq_alternating {p : ℕ} {R : Type*} [Monoid R] (u v
     apply congrArg List.prod
     apply List.ofFn_inj.mpr
     ext k
-    by_cases hk : k.1 % 2 = 0
-    · have hk2 : (k.1 + 2) % 2 = 0 := by omega
-      have hdiv : (k.1 + 2) / 2 = k.1 / 2 + 1 := by omega
+    by_cases hk : k.val % 2 = 0
+    · have hk2 : (k.val + 2) % 2 = 0 := by omega
+      have hdiv : (k.val + 2) / 2 = k.val / 2 + 1 := by omega
       simp [g, hk, hk2, hdiv]
-    · have hk2 : (k.1 + 2) % 2 ≠ 0 := by omega
-      have hdiv : (k.1 + 2) / 2 = k.1 / 2 + 1 := by omega
+    · have hk2 : (k.val + 2) % 2 ≠ 0 := by omega
+      have hdiv : (k.val + 2) / 2 = k.val / 2 + 1 := by omega
       simp [g, hk, hdiv]
 
 /-- Full `2 * p`-step alternating walk expansion of `dysonRe ((Bᴴ * B) ^ p).trace`. -/
@@ -749,14 +754,14 @@ theorem dysonRe_trace_conjTranspose_mul_self_pow_walk {m n 𝔽 : Type*} [Fintyp
     dysonRe ((Bᴴ * B) ^ p).trace =
       ∑ a : Fin p → m, ∑ b : Fin p → n,
         dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-          if k.1 % 2 = 0 then star (B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩))
-          else B (a ⟨k.1 / 2, by omega⟩)
-            (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          if k.val % 2 = 0 then star (B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩))
+          else B (a ⟨k.val / 2, by omega⟩)
+            (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
   rw [dysonRe_trace_conjTranspose_mul_self_pow B hp]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   rw [list_ofFn_prod_pair_eq_alternating
     (fun t : Fin p ↦ star (B (a t) (b t)))
-    (fun t : Fin p ↦ B (a t) (b ⟨(t.1 + 1) % p, Nat.mod_lt _ hp⟩))]
+    (fun t : Fin p ↦ B (a t) (b ⟨(t.val + 1) % p, Nat.mod_lt _ hp⟩))]
 
 /-- Full `2 * p`-step alternating walk expansion of `dysonRe (wishartMatrix L B ^ p).trace`. -/
 theorem dysonRe_trace_wishartMatrix_pow_walk {m n 𝔽 : Type*} [Fintype m] [Fintype n]
@@ -765,9 +770,9 @@ theorem dysonRe_trace_wishartMatrix_pow_walk {m n 𝔽 : Type*} [Fintype m] [Fin
     dysonRe (wishartMatrix L B ^ p).trace =
       L⁻¹ ^ p * ∑ a : Fin p → m, ∑ b : Fin p → n,
         dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-          if k.1 % 2 = 0 then star (B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩))
-          else B (a ⟨k.1 / 2, by omega⟩)
-            (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
+          if k.val % 2 = 0 then star (B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩))
+          else B (a ⟨k.val / 2, by omega⟩)
+            (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod := by
   rw [dysonRe_wishartMatrix_pow_trace, dysonRe_trace_conjTranspose_mul_self_pow_walk B hp]
 
 end TraceWalkExpansion
@@ -807,14 +812,14 @@ private lemma dysonChar_val_eq {σ u : ℕ} (hσ : σ < 4) (hu : u < 4) :
   simp
 
 private lemma sum_dysonChar_eq_ite {n : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 4) (w : Fin n) :
-    ∑ σ : Fin n, dysonChar σ.1 w.1 = if w.1 = 0 then (n : ℝ) else 0 := by
+    ∑ σ : Fin n, dysonChar σ.val w.val = if w.val = 0 then (n : ℝ) else 0 := by
   rcases hn with rfl | rfl | rfl
   · fin_cases w; simp (disch := omega) [dysonChar_val_eq]
   · fin_cases w <;> simp (disch := omega) [Fin.sum_univ_two, dysonChar_val_eq]
   · fin_cases w <;> simp (disch := omega) [Fin.sum_univ_four, dysonChar_val_eq]
 
 private lemma sum_dysonChar_right_eq_ite {n : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 4) (σ : Fin n) :
-    ∑ u : Fin n, dysonChar σ.1 u.1 = if σ.1 = 0 then (n : ℝ) else 0 := by
+    ∑ u : Fin n, dysonChar σ.val u.val = if σ.val = 0 then (n : ℝ) else 0 := by
   rcases hn with rfl | rfl | rfl
   · fin_cases σ; simp (disch := omega) [dysonChar_val_eq]
   · fin_cases σ <;> simp (disch := omega) [Fin.sum_univ_two, dysonChar_val_eq]
@@ -840,19 +845,19 @@ noncomputable def psiQuaternion (ρ : Fin 4 → ℝ) (r : ℕ) : ℝ :=
 noncomputable def psiDyson {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
     (ρ : Fin (dysonDim 𝔽) → ℝ) (r : ℕ) : ℝ :=
   ∑ σ : Fin (dysonDim 𝔽),
-    (∑ u : Fin (dysonDim 𝔽), dysonChar σ.1 u.1 * ρ u / (dysonDim 𝔽 : ℝ)) ^ (2 * r)
+    (∑ u : Fin (dysonDim 𝔽), dysonChar σ.val u.val * ρ u / (dysonDim 𝔽 : ℝ)) ^ (2 * r)
 
 /-- Evaluation of `psiDyson` on `ℝ`. -/
 @[simp, grind =]
 theorem psiDyson_real (ρ : Fin 1 → ℝ) (r : ℕ) : psiDyson (𝔽 := ℝ) ρ r = psiReal ρ r := by
-  change ∑ σ : Fin 1, (∑ u : Fin 1, dysonChar σ.1 u.1 * ρ u / ((1 : ℕ) : ℝ)) ^ (2 * r) =
+  change ∑ σ : Fin 1, (∑ u : Fin 1, dysonChar σ.val u.val * ρ u / ((1 : ℕ) : ℝ)) ^ (2 * r) =
     psiReal ρ r
   simp (disch := omega) [psiReal, dysonChar_val_eq]
 
 /-- Evaluation of `psiDyson` on `ℂ`. -/
 @[simp, grind =]
 theorem psiDyson_complex (ρ : Fin 2 → ℝ) (r : ℕ) : psiDyson (𝔽 := ℂ) ρ r = psiComplex ρ r := by
-  change ∑ σ : Fin 2, (∑ u : Fin 2, dysonChar σ.1 u.1 * ρ u / ((2 : ℕ) : ℝ)) ^ (2 * r) =
+  change ∑ σ : Fin 2, (∑ u : Fin 2, dysonChar σ.val u.val * ρ u / ((2 : ℕ) : ℝ)) ^ (2 * r) =
     psiComplex ρ r
   simp (disch := omega) [psiComplex, Fin.sum_univ_two, dysonChar_val_eq]
   ring
@@ -861,7 +866,7 @@ theorem psiDyson_complex (ρ : Fin 2 → ℝ) (r : ℕ) : psiDyson (𝔽 := ℂ)
 @[simp, grind =]
 theorem psiDyson_quaternion (ρ : Fin 4 → ℝ) (r : ℕ) :
     psiDyson (𝔽 := ℍ) ρ r = psiQuaternion ρ r := by
-  change ∑ σ : Fin 4, (∑ u : Fin 4, dysonChar σ.1 u.1 * ρ u / ((4 : ℕ) : ℝ)) ^ (2 * r) =
+  change ∑ σ : Fin 4, (∑ u : Fin 4, dysonChar σ.val u.val * ρ u / ((4 : ℕ) : ℝ)) ^ (2 * r) =
     psiQuaternion ρ r
   simp (disch := omega) [psiQuaternion, Fin.sum_univ_four, dysonChar_val_eq]
   ring
@@ -880,29 +885,29 @@ theorem psiDyson_const {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] (c : ℝ) {r :
   have h2r : 2 * r ≠ 0 := by omega
   simp only [psiDyson, ← Finset.sum_div, ← Finset.sum_mul]
   have hterm (σ : Fin (dysonDim 𝔽)) :
-      ((∑ u : Fin (dysonDim 𝔽), dysonChar σ.1 u.1) * c / (dysonDim 𝔽 : ℝ)) ^ (2 * r) =
+      ((∑ u : Fin (dysonDim 𝔽), dysonChar σ.val u.val) * c / (dysonDim 𝔽 : ℝ)) ^ (2 * r) =
         if σ = 0 then c ^ (2 * r) else 0 := by
     rw [sum_dysonChar_right_eq_ite (dysonDim_cases 𝔽) σ]
     by_cases hσ : σ = 0
     · simp only [hσ, ↓reduceIte, Fin.val_zero]
       field_simp [hdim_ne]
-    · have hσ1 : σ.1 ≠ 0 := fun h0 ↦ hσ (Fin.ext h0)
+    · have hσ1 : σ.val ≠ 0 := fun h0 ↦ hσ (Fin.ext h0)
       simp [hσ, hσ1, h2r]
   simp_rw [hterm]
   simp
 
 private lemma dysonBasis_signed_list_prod {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
     (l : List (Fin (dysonDim 𝔽) × Bool)) :
-    ∃ (hxor : (l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0) < dysonDim 𝔽),
+    ∃ (hxor : (l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0) < dysonDim 𝔽),
       (l.map fun x ↦ if x.2 then -dysonBasis x.1 else dysonBasis x.1).prod =
-        dysonBasis ⟨l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0, hxor⟩ ∨
+        dysonBasis ⟨l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0, hxor⟩ ∨
       (l.map fun x ↦ if x.2 then -dysonBasis x.1 else dysonBasis x.1).prod =
-        -dysonBasis ⟨l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0, hxor⟩ := by
+        -dysonBasis ⟨l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0, hxor⟩ := by
   induction l with
   | nil => exact ⟨dysonDim_pos 𝔽, Or.inl (by simp)⟩
   | cons x l ih =>
     obtain ⟨hl, hprod⟩ := ih
-    let w : Fin (dysonDim 𝔽) := ⟨l.foldr (fun y acc ↦ y.1.1 ^^^ acc) 0, hl⟩
+    let w : Fin (dysonDim 𝔽) := ⟨l.foldr (fun y acc ↦ y.1.val ^^^ acc) 0, hl⟩
     obtain ⟨hnew, hmul⟩ := dysonBasis_mul x.1 w
     refine ⟨hnew, ?_⟩
     simp only [List.map_cons, List.prod_cons, List.foldr_cons]
@@ -920,7 +925,7 @@ private lemma dysonRe_signed_ofFn_sq {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] 
     (u : Fin n → Fin (dysonDim 𝔽)) (s : Fin n → Bool) :
     (dysonRe (List.ofFn fun k : Fin n ↦
         if s k then star (dysonBasis (u k)) else dysonBasis (u k)).prod) ^ 2 =
-      if (List.ofFn fun k : Fin n ↦ (u k).1).foldr (· ^^^ ·) 0 = 0 then 1 else 0 := by
+      if (List.ofFn fun k : Fin n ↦ (u k).val).foldr (· ^^^ ·) 0 = 0 then 1 else 0 := by
   let l : List (Fin (dysonDim 𝔽) × Bool) :=
     List.ofFn fun k : Fin n ↦ (u k, s k && decide (u k ≠ 0))
   have hmap : (l.map fun x ↦ if x.2 then -dysonBasis x.1 else dysonBasis x.1) =
@@ -935,16 +940,16 @@ private lemma dysonRe_signed_ofFn_sq {𝔽 : Type*} [DysonDivisionAlgebra 𝔽] 
         by_cases hu : u ⟨k, hk⟩ = 0 <;> simp [hu]
       · simp [hs]
   obtain ⟨hxor, hprod⟩ := dysonBasis_signed_list_prod l
-  have hfold : l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0 =
-      (List.ofFn fun k : Fin n ↦ (u k).1).foldr (· ^^^ ·) 0 := by
-    have hml : l.map (fun x ↦ x.1.1) = List.ofFn fun k : Fin n ↦ (u k).1 := by
+  have hfold : l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0 =
+      (List.ofFn fun k : Fin n ↦ (u k).val).foldr (· ^^^ ·) 0 := by
+    have hml : l.map (fun x ↦ x.1.val) = List.ofFn fun k : Fin n ↦ (u k).val := by
       rw [List.map_ofFn]; rfl
     rw [← hml, List.foldr_map]
   rw [← hmap, ← hfold]
-  have hre : (dysonRe (dysonBasis ⟨l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0, hxor⟩)) ^ 2 =
-      if l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0 = 0 then 1 else 0 := by
+  have hre : (dysonRe (dysonBasis ⟨l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0, hxor⟩)) ^ 2 =
+      if l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0 = 0 then 1 else 0 := by
     rw [dysonRe_dysonBasis]
-    by_cases h0 : l.foldr (fun x acc ↦ x.1.1 ^^^ acc) 0 = 0 <;> simp [h0]
+    by_cases h0 : l.foldr (fun x acc ↦ x.1.val ^^^ acc) 0 = 0 <;> simp [h0]
   rcases hprod with hprod | hprod
   · rw [hprod, hre]
   · rw [hprod, map_neg, neg_sq, hre]
@@ -972,19 +977,19 @@ theorem sum_dysonBasis_signed_prod_sq {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
       (dysonRe (List.ofFn fun k : Fin (2 * r) ↦
         if s k then star (dysonBasis (u k)) else dysonBasis (u k)).prod) ^ 2 =
       (1 / (dysonDim 𝔽 : ℝ)) *
-        ∑ σ : Fin (dysonDim 𝔽), ∏ k : Fin (2 * r), dysonChar σ.1 (u k).1 := by
+        ∑ σ : Fin (dysonDim 𝔽), ∏ k : Fin (2 * r), dysonChar σ.val (u k).val := by
     rw [dysonRe_signed_ofFn_sq]
-    let l : List ℕ := List.ofFn fun k : Fin (2 * r) ↦ (u k).1
+    let l : List ℕ := List.ofFn fun k : Fin (2 * r) ↦ (u k).val
     have hlt : l.foldr (· ^^^ ·) 0 < dysonDim 𝔽 := by
       obtain ⟨hxor, _⟩ := dysonBasis_signed_list_prod
         (List.ofFn fun k : Fin (2 * r) ↦ (u k, false))
-      have hml : (List.ofFn fun k : Fin (2 * r) ↦ (u k, false)).map (fun x ↦ x.1.1) = l := by
+      have hml : (List.ofFn fun k : Fin (2 * r) ↦ (u k, false)).map (fun x ↦ x.1.val) = l := by
         rw [List.map_ofFn]; rfl
       rwa [← hml, List.foldr_map]
     have hsum := sum_dysonChar_eq_ite (dysonDim_cases 𝔽)
       (⟨l.foldr (· ^^^ ·) 0, hlt⟩ : Fin (dysonDim 𝔽))
     have hprod_char (σ : Fin (dysonDim 𝔽)) :
-        dysonChar σ.1 (l.foldr (· ^^^ ·) 0) = ∏ k : Fin (2 * r), dysonChar σ.1 (u k).1 := by
+        dysonChar σ.val (l.foldr (· ^^^ ·) 0) = ∏ k : Fin (2 * r), dysonChar σ.val (u k).val := by
       rw [dysonChar_foldr_xor]; simp [l, List.prod_ofFn]
     simp_rw [← hprod_char]; rw [hsum]
     change (if l.foldr (· ^^^ ·) 0 = 0 then (1 : ℝ) else 0) =
@@ -997,14 +1002,14 @@ theorem sum_dysonBasis_signed_prod_sq {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   have hprod_split (u : Fin (2 * r) → Fin (dysonDim 𝔽)) :
       (∏ k : Fin (2 * r), ρ (u k) / (dysonDim 𝔽 : ℝ)) *
-          (∏ k : Fin (2 * r), dysonChar σ.1 (u k).1) =
-        ∏ k : Fin (2 * r), dysonChar σ.1 (u k).1 * ρ (u k) / (dysonDim 𝔽 : ℝ) := by
+          (∏ k : Fin (2 * r), dysonChar σ.val (u k).val) =
+        ∏ k : Fin (2 * r), dysonChar σ.val (u k).val * ρ (u k) / (dysonDim 𝔽 : ℝ) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     ring
   simp_rw [hprod_split]
   rw [← Fintype.prod_sum (fun (_ : Fin (2 * r)) (u : Fin (dysonDim 𝔽)) ↦
-    dysonChar σ.1 u.1 * ρ u / (dysonDim 𝔽 : ℝ))]
+    dysonChar σ.val u.val * ρ u / (dysonDim 𝔽 : ℝ))]
   simp [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 /-- Exact alternating cycle basis expectation identity for a `2 * r`-cycle over a Dyson division
@@ -1014,9 +1019,9 @@ theorem sum_dysonBasis_cycle_sq {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
     ∑ u : Fin (2 * r) → Fin (dysonDim 𝔽),
       (∏ k : Fin (2 * r), ρ (u k) / (dysonDim 𝔽 : ℝ)) *
         (dysonRe (List.ofFn fun k : Fin (2 * r) ↦
-          if k.1 % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).prod) ^ 2 =
+          if k.val % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).prod) ^ 2 =
       (1 / (dysonDim 𝔽 : ℝ)) * psiDyson ρ r := by
-  convert sum_dysonBasis_signed_prod_sq ρ r (fun k ↦ decide (k.1 % 2 = 0)) using 4
+  convert sum_dysonBasis_signed_prod_sq ρ r (fun k ↦ decide (k.val % 2 = 0)) using 4
   simp
 
 /-- Reversed-orientation variant of `sum_dysonBasis_cycle_sq`. -/
@@ -1025,9 +1030,9 @@ theorem sum_dysonBasis_cycle_mul_reverse {𝔽 : Type*} [DysonDivisionAlgebra �
     ∑ u : Fin (2 * r) → Fin (dysonDim 𝔽),
       (∏ k : Fin (2 * r), ρ (u k) / (dysonDim 𝔽 : ℝ)) *
         (dysonRe (List.ofFn fun k : Fin (2 * r) ↦
-          if k.1 % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).prod *
+          if k.val % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).prod *
          dysonRe ((List.ofFn fun k : Fin (2 * r) ↦
-          if k.1 % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).reverse.map
+          if k.val % 2 = 0 then star (dysonBasis (u k)) else dysonBasis (u k)).reverse.map
             star).prod) =
       (1 / (dysonDim 𝔽 : ℝ)) * psiDyson ρ r := by
   simp_rw [dysonRe_prod_reverse_star, ← sq]

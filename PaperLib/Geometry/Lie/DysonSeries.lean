@@ -45,6 +45,12 @@ uniqueness, and invertibility of the Dyson time-ordered Picard series.
 * `LieGroup.dysonIter`, `LieGroup.dysonSeries`, `LieGroup.hasDerivWithinAt_dysonSeries`,
   `LieGroup.isUnit_dysonSeries`: global convergence, uniqueness, and invertibility of the Dyson
   Picard series solving `Y'(t) = A(t) * Y(t)`, `Y(0) = 1`.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,97 +63,6 @@ noncomputable section
 /-! ### 1. Global Exp–Log Inversion and Bernoulli Inverse of `dexp` -/
 
 namespace NormedSpace
-
-section ExpLogBall
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
-
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-private theorem convex_abs_mul_lt {c : ℝ} (hc : 0 ≤ c) (R : ℝ) :
-    Convex ℝ {t : ℝ | |t| * c < R} := by
-  intro t₁ ht₁ t₂ ht₂ a b ha hb hab
-  change |t₁| * c < R at ht₁
-  change |t₂| * c < R at ht₂
-  change |a * t₁ + b * t₂| * c < R
-  have habs : |a * t₁ + b * t₂| * c ≤ a * (|t₁| * c) + b * (|t₂| * c) := by
-    have h1 : |a * t₁ + b * t₂| ≤ a * |t₁| + b * |t₂| :=
-      (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb])
-    nlinarith
-  rcases eq_or_lt_of_le ha with rfl | ha'
-  · simp only [zero_add] at hab; subst b; simpa using ht₂
-  · rcases eq_or_lt_of_le hb with rfl | hb'
-    · simp only [add_zero] at hab; subst a; simpa using ht₁
-    · have hlt := add_lt_add (mul_lt_mul_of_pos_left ht₁ ha') (mul_lt_mul_of_pos_left ht₂ hb')
-      linarith [show a * R + b * R = R by linear_combination R * hab]
-
-private theorem norm_exp_sub_one_le_real_exp_sub_one (x : A) :
-    ‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1 := by
-  have hexp : exp x - 1 = ∑' n : ℕ, (((n + 1).factorial : ℝ)⁻¹) • x ^ (n + 1) := by
-    rw [← (exp_series_hasSum_exp' (𝕂 := ℝ) x).tsum_eq,
-      (expSeries_summable' (𝕂 := ℝ) x).tsum_eq_zero_add]
-    simp [Nat.factorial]
-  have hreal : HasSum (fun n : ℕ ↦ ‖x‖ ^ (n + 1) / ((n + 1).factorial : ℝ))
-      (Real.exp ‖x‖ - 1) := by
-    simpa [Real.exp_eq_exp_ℝ] using
-      (hasSum_nat_add_iff' 1).2 (expSeries_div_hasSum_exp (𝔸 := ℝ) ‖x‖)
-  rw [hexp]
-  refine tsum_of_norm_bounded hreal fun n ↦ ?_
-  rw [norm_smul, norm_inv, Real.norm_natCast, div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left (norm_pow_le' x n.succ_pos) (by positivity)
-
-/-- On the open unit ball `‖x - 1‖ < 1` in a complete normed real algebra, `exp (log x) = x`. -/
-theorem exp_log_of_norm_sub_one_lt_one {x : A} (hx : ‖x - 1‖ < 1) : exp (log x) = x := by
-  let u : A := x - 1
-  let U : Set ℝ := {t : ℝ | |t| * ‖u‖ < 1}
-  let γ : ℝ → A := fun t ↦ 1 + t • u
-  have hγ_ana : AnalyticOnNhd ℝ γ U := fun _ _ ↦
-    analyticAt_const.add (analyticAt_id.smul analyticAt_const)
-  have hγ_ball : ∀ t ∈ U, γ t ∈ Metric.eball (1 : A) 1 := fun t ht ↦ by
-    change |t| * ‖u‖ < 1 at ht
-    rw [Metric.mem_eball, edist_dist, dist_eq_norm, ENNReal.ofReal_lt_one]
-    simpa [γ, norm_smul, Real.norm_eq_abs] using ht
-  have hlhs_ana : AnalyticOnNhd ℝ (fun t : ℝ ↦ exp (log (γ t))) U :=
-    AnalyticOnNhd.comp (fun y _ ↦ exp_analytic y)
-      ((log_hasFPowerSeriesOnBall ℝ A).analyticOnNhd.comp hγ_ana hγ_ball)
-      (fun _ _ ↦ mem_univ _)
-  have hev : (fun t : ℝ ↦ exp (log (γ t))) =ᶠ[𝓝 0] γ := by
-    have hγ0 : Tendsto γ (𝓝 (0 : ℝ)) (𝓝 (1 : A)) := by
-      have hsm : Continuous fun t : ℝ ↦ t • u := continuous_id.smul continuous_const
-      simpa [γ] using (hsm.tendsto 0).const_add 1
-    exact hγ0.eventually (eventually_exp_log A)
-  have h1U : (1 : ℝ) ∈ U := by change |(1 : ℝ)| * ‖u‖ < 1; simpa [u] using hx
-  have heq := hlhs_ana.eqOn_of_preconnected_of_eventuallyEq hγ_ana
-    (convex_abs_mul_lt (norm_nonneg u) 1).isPreconnected (by simp [U]) hev h1U
-  simpa [γ, u] using heq
-
-/-- On the open ball `‖x‖ < Real.log 2` in a complete normed real algebra, `log (exp x) = x`. -/
-theorem log_exp_of_norm_lt_log_two {x : A} (hx : ‖x‖ < Real.log 2) : log (exp x) = x := by
-  let V : Set ℝ := {t : ℝ | |t| * ‖x‖ < Real.log 2}
-  let γ : ℝ → A := fun t ↦ t • x
-  have hγ_ana : AnalyticOnNhd ℝ γ V := fun _ _ ↦ analyticAt_id.smul analyticAt_const
-  have hexp_ball : ∀ t ∈ V, exp (γ t) ∈ Metric.eball (1 : A) 1 := fun t ht ↦ by
-    change |t| * ‖x‖ < Real.log 2 at ht
-    rw [Metric.mem_eball, edist_dist, dist_eq_norm, ENNReal.ofReal_lt_one]
-    have h1 : Real.exp ‖γ t‖ < 2 := by
-      rw [← Real.exp_log two_pos]
-      exact Real.exp_lt_exp.mpr (by simpa [γ, norm_smul, Real.norm_eq_abs] using ht)
-    linarith [norm_exp_sub_one_le_real_exp_sub_one (γ t)]
-  have hlhs_ana : AnalyticOnNhd ℝ (fun t : ℝ ↦ log (exp (γ t))) V :=
-    (log_hasFPowerSeriesOnBall ℝ A).analyticOnNhd.comp
-      (AnalyticOnNhd.comp (fun y _ ↦ exp_analytic y) hγ_ana (fun _ _ ↦ mem_univ _)) hexp_ball
-  have hev : (fun t : ℝ ↦ log (exp (γ t))) =ᶠ[𝓝 0] γ := by
-    have hγ0 : Tendsto γ (𝓝 (0 : ℝ)) (𝓝 (0 : A)) := by
-      have hsm : Continuous fun t : ℝ ↦ t • x := continuous_id.smul continuous_const
-      simpa [γ] using hsm.tendsto 0
-    exact hγ0.eventually (eventually_log_exp A)
-  have h1V : (1 : ℝ) ∈ V := by change |(1 : ℝ)| * ‖x‖ < Real.log 2; simpa using hx
-  have heq := hlhs_ana.eqOn_of_preconnected_of_eventuallyEq hγ_ana
-    (convex_abs_mul_lt (norm_nonneg x) (Real.log 2)).isPreconnected
-    (by simp [V, Real.log_pos one_lt_two]) hev h1V
-  simpa [γ] using heq
-
-end ExpLogBall
 
 section BernoulliSeries
 
@@ -252,10 +167,10 @@ theorem abs_bernoulli_div_factorial_le (n : ℕ) :
   rcases lt_or_ge n 2 with hn | hn
   · interval_cases n
     · simp
-    · simp only [bernoulli_one, Rat.cast_div, Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat,
-        Nat.factorial_one, Nat.cast_one, div_one, pow_one]
+    · simp only [bernoulli_one, Rat.cast_neg, Nat.factorial_one, Nat.cast_one,
+      div_one, pow_one]
       have hpi : Real.pi < 4 := Real.pi_lt_four
-      rw [abs_of_nonpos (by norm_num), neg_div, neg_neg, ← div_eq_mul_inv,
+      rw [abs_of_nonpos (by norm_num), neg_neg, ← div_eq_mul_inv,
         le_div_iff₀ (by positivity)]
       linarith
   · refine (abs_bernoulli_div_factorial_le_of_two_le hn).trans ?_

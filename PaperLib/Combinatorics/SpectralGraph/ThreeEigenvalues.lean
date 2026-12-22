@@ -52,6 +52,11 @@ Spectral theory of connected finite simple graphs with three distinct adjacency 
 - `SimpleGraph.hasThreeEigenvalues_pathGraph_three`, `SimpleGraph.isBiregular_pathGraph_three`,
   `SimpleGraph.not_hasThreeEigenvalues_top_fin_three`,
   `SimpleGraph.not_isBiregular_top_fin_three`.
+
+## References
+
+* Gary Greaves, Jose Yip, *Graphs with three eigenvalues from group divisible designs*,
+  arXiv:2610.21724 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,14 +606,14 @@ theorem HasThreeEigenvalues.isEquitablePartition_degree [DecidableEq V] {G : Sim
     fun x ↦ ⟨G.degree x, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
   have hπ_surj : Function.Surjective π := fun ⟨d, hd⟩ ↦ by
     obtain ⟨x, _, hx⟩ := Finset.mem_image.mp hd; exact ⟨x, Subtype.ext hx⟩
-  let a : G.degreeSet → ℝ := fun d ↦ Real.sqrt ((d.1 : ℝ) + θ₁ * θ₂)
+  let a : G.degreeSet → ℝ := fun d ↦ Real.sqrt ((d.val : ℝ) + θ₁ * θ₂)
   have hα_eq : ∀ x, α x = a (π x) := fun x ↦ by rw [← Real.sqrt_sq (hα_pos x).le, hα_deg x]
-  have ha_sq : ∀ d : G.degreeSet, (a d) ^ 2 = (d.1 : ℝ) + θ₁ * θ₂ := fun d ↦ by
+  have ha_sq : ∀ d : G.degreeSet, (a d) ^ 2 = (d.val : ℝ) + θ₁ * θ₂ := fun d ↦ by
     obtain ⟨x, rfl⟩ := hπ_surj d; rw [← hα_eq x, hα_deg x]
   have ha_inj : Function.Injective a := fun d₁ d₂ hEq ↦ by
     have hsq : (a d₁) ^ 2 = (a d₂) ^ 2 := by rw [hEq]
     rw [ha_sq, ha_sq] at hsq
-    exact Subtype.ext (Nat.cast_injective (by linarith : (d₁.1 : ℝ) = (d₂.1 : ℝ)))
+    exact Subtype.ext (Nat.cast_injective (by linarith : (d₁.val : ℝ) = (d₂.val : ℝ)))
   let N : V → G.degreeSet → ℕ :=
     fun x d ↦ (Finset.univ.filter fun y ↦ G.Adj x y ∧ π y = d).card
   have hN_sum : ∀ x d, ∑ y ∈ Finset.univ.filter (fun y ↦ π y = d), G.adjMatrix ℝ x y =

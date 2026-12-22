@@ -8,13 +8,15 @@ public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 import PaperLib.MeasureTheory.Measure.SignedRieszMarkov
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Module.Dual.KreinSmulian
-import TauCeti.Analysis.Normed.Module.WeakDual.Metric
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak\* Dual and Dual Mackey Saks Spaces
@@ -33,17 +35,15 @@ identifications, and C-sequentiality:
    for strongly weakly compactly generated (SWCG) Banach spaces via Krein's weak-compactness
    theorem for closed absolutely convex hulls.
 
-We also provide shared pointwise-convergence seminorm systems and separability/metrizability
-helpers used across dual, operator, and Radon-measure Saks spaces.
+We also provide shared pointwise-convergence seminorm systems used across dual, operator, and
+Radon-measure Saks spaces.
 
 All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 * `LocallyConvex.sotFinsetSeminorms`, `LocallyConvex.sot_induced_eq_pi`,
-  `LocallyConvex.isNormingSeminormSystem_sotFinsetSeminorms`,
-  `LocallyConvex.firstCountable_weakDual_closedBall`,
-  `LocallyConvex.separableSpace_continuousMap_of_compactMetric`.
+  `LocallyConvex.isNormingSeminormSystem_sotFinsetSeminorms`.
 * `LocallyConvex.weakStarSaks`, `LocallyConvex.isCompact_closedBall_weakStarSaks`,
   `LocallyConvex.completeSpace_weakStarSaks_mixed`,
   `LocallyConvex.isSemiReflexive_weakStarSaks_mixed`,
@@ -59,6 +59,11 @@ All results are proved under standard Lean axioms.
   `LocallyConvex.isCompact_closedBall_dualMackeySaks_lp_one`,
   `LocallyConvex.IsSWCGSpace`, `LocallyConvex.isSWCGSpace_of_isSemiReflexive`,
   `LocallyConvex.isCSequential_dualMackeySaks_mixed_of_isSWCGSpace`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +96,7 @@ private lemma sotEvalSeminorm_apply (x : X) (T : X →L[𝕜] Y) :
 closed unit ball `Metric.closedBall (0 : X) 1`. -/
 def sotFinsetSeminorms : Set (Seminorm 𝕜 (X →L[𝕜] Y)) :=
   Set.range fun s : Finset (Metric.closedBall (0 : X) 1) ↦
-    s.sup fun x ↦ sotEvalSeminorm 𝕜 X Y x.1
+    s.sup fun x ↦ sotEvalSeminorm 𝕜 X Y x.val
 
 /-- The strong operator topology on `X →L[𝕜] Y` induced by `PointwiseConvergenceCLM` agrees with
 the topology induced by the coercion `(T : X →L[𝕜] Y) ↦ (T : X → Y)`. -/
@@ -130,19 +135,21 @@ theorem isNormingSeminormSystem_sotFinsetSeminorms :
     rw [← htop] at h1
     exact h1.congr
       (fun x ↦ ⟨{⟨x, ()⟩}, 1, fun T ↦ by
-        simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe,
-          SeminormFamily.comp_apply, pPi, LinearMap.proj_apply, coe_normSeminorm]
+        simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply,
+          LinearEquiv.coe_toLinearMap, SeminormFamily.comp_apply, pPi, LinearMap.proj_apply,
+          coe_normSeminorm]
         rfl⟩)
       (fun ⟨x, _⟩ ↦ ⟨{x}, 1, fun T ↦ by
-        simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe,
-          SeminormFamily.comp_apply, pPi, LinearMap.proj_apply, coe_normSeminorm]
+        simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply,
+          LinearEquiv.coe_toLinearMap, SeminormFamily.comp_apply, pPi, LinearMap.proj_apply,
+          coe_normSeminorm]
         rfl⟩)
   have hws_fin : WithSeminorms (fun p : sotFinsetSeminorms 𝕜 X Y ↦
-      p.1.comp (toWithLinTop 𝕜 τ).symm.toLinearMap) := by
+      p.val.comp (toWithLinTop 𝕜 τ).symm.toLinearMap) := by
     refine hws_pt.congr (fun p ↦ ?_) (fun x ↦ ?_)
-    · rcases p.2 with ⟨s, hs⟩
+    · rcases p.property with ⟨s, hs⟩
       refine ⟨s.image Subtype.val, 1, fun T ↦ ?_⟩
-      simp only [one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe, ← hs]
+      simp only [one_smul, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, ← hs]
       exact Seminorm.finset_sup_apply_le (apply_nonneg _ _) fun y hy ↦
         Seminorm.le_finset_sup_apply (Finset.mem_image_of_mem Subtype.val hy)
     · by_cases hx : x = 0
@@ -151,10 +158,11 @@ theorem isNormingSeminormSystem_sotFinsetSeminorms :
         let y : Metric.closedBall (0 : X) 1 := ⟨(‖x‖ : 𝕜)⁻¹ • x, by
           rw [Metric.mem_closedBall, dist_zero_right, norm_smul, norm_inv, RCLike.norm_ofReal,
             abs_of_pos hx_pos, inv_mul_cancel₀ hx_pos.ne']⟩
-        refine ⟨{⟨({y} : Finset _).sup (fun z ↦ sotEvalSeminorm 𝕜 X Y z.1), ⟨{y}, rfl⟩⟩},
+        refine ⟨{⟨({y} : Finset _).sup (fun z ↦ sotEvalSeminorm 𝕜 X Y z.val), ⟨{y}, rfl⟩⟩},
           ‖x‖₊, fun T ↦ ?_⟩
         simp only [Finset.sup_singleton, Seminorm.comp_apply, smul_apply, NNReal.smul_def,
-          smul_eq_mul, coe_nnNorm, LinearEquiv.coe_coe, LinearMap.id_apply, sotEvalSeminorm_apply]
+          smul_eq_mul, coe_nnNorm, LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
+          sotEvalSeminorm_apply]
         change ‖(toWithLinTop 𝕜 τ).symm T x‖ ≤
           ‖x‖ * ‖(toWithLinTop 𝕜 τ).symm T ((‖x‖ : 𝕜)⁻¹ • x)‖
         rw [map_smul, norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hx_pos,
@@ -162,14 +170,15 @@ theorem isNormingSeminormSystem_sotFinsetSeminorms :
   have hsys : IsSeminormSystem 𝕜 τ (sotFinsetSeminorms 𝕜 X Y) :=
     isSeminormSystem_iff.mpr ⟨⟨⊥, ∅, by simp⟩, by
       rintro _ ⟨s₁, rfl⟩ _ ⟨s₂, rfl⟩
-      exact ⟨(s₁ ∪ s₂).sup fun x ↦ sotEvalSeminorm 𝕜 X Y x.1, ⟨s₁ ∪ s₂, rfl⟩,
+      exact ⟨(s₁ ∪ s₂).sup fun x ↦ sotEvalSeminorm 𝕜 X Y x.val, ⟨s₁ ∪ s₂, rfl⟩,
         Finset.sup_mono Finset.subset_union_left, Finset.sup_mono Finset.subset_union_right⟩,
       hws_fin⟩
   have hle : ∀ p ∈ sotFinsetSeminorms 𝕜 X Y, ∀ T : X →L[𝕜] Y, p T ≤ ‖T‖ := by
     rintro _ ⟨s, rfl⟩ T
     refine Seminorm.finset_sup_apply_le (norm_nonneg T) fun x _ ↦ ?_
-    have hx : ‖x.1‖ ≤ 1 := by have h := x.2; rwa [Metric.mem_closedBall, dist_zero_right] at h
-    exact (T.le_opNorm x.1).trans (mul_le_of_le_one_right (norm_nonneg T) hx)
+    have hx : ‖x.val‖ ≤ 1 := by
+      have h := x.property; rwa [Metric.mem_closedBall, dist_zero_right] at h
+    exact (T.le_opNorm x.val).trans (mul_le_of_le_one_right (norm_nonneg T) hx)
   refine isNormingSeminormSystem_iff.mpr ⟨hsys, hle, fun T ↦ le_antisymm
     (csSup_le (hsys.nonempty.image _) <| by rintro _ ⟨p, hp, rfl⟩; exact hle p hp T) ?_⟩
   refine ContinuousLinearMap.opNorm_le_bound T
@@ -180,10 +189,10 @@ theorem isNormingSeminormSystem_sotFinsetSeminorms :
     let y : Metric.closedBall (0 : X) 1 := ⟨(‖x‖ : 𝕜)⁻¹ • x, by
       rw [Metric.mem_closedBall, dist_zero_right, norm_smul, norm_inv, RCLike.norm_ofReal,
         abs_of_pos hx_pos, inv_mul_cancel₀ hx_pos.ne']⟩
-    have hbd : ‖T y.1‖ ≤
+    have hbd : ‖T y.val‖ ≤
         sSup ((fun p : Seminorm 𝕜 (X →L[𝕜] Y) ↦ p T) '' sotFinsetSeminorms 𝕜 X Y) :=
       le_csSup ⟨‖T‖, by rintro _ ⟨p, hp, rfl⟩; exact hle p hp T⟩
-        ⟨({y} : Finset _).sup fun z ↦ sotEvalSeminorm 𝕜 X Y z.1, ⟨{y}, rfl⟩, by simp⟩
+        ⟨({y} : Finset _).sup fun z ↦ sotEvalSeminorm 𝕜 X Y z.val, ⟨{y}, rfl⟩, by simp⟩
     simp only [y, map_smul, norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hx_pos] at hbd
     exact ((inv_mul_le_iff₀ hx_pos).mp hbd).trans_eq (mul_comm _ _)
 
@@ -207,58 +216,14 @@ theorem firstCountable_weakDual_closedBall [TopologicalSpace.SeparableSpace X] :
     FirstCountableTopology
       (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 X) 1 :
         Set (WeakDual 𝕜 X)) := by
-  let W₁ : Set (WeakDual 𝕜 X) := WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 X) 1
-  have _ : Nonempty (Metric.closedBall (0 : X) 1) := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq (Metric.closedBall (0 : X) 1)
-  have hW₁_cpt : IsCompact W₁ := WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 X) 1
-  let hM : MetricSpace W₁ := WeakDual.metricSpaceOfDenseSeq hW₁_cpt hu
-  have hfc : @FirstCountableTopology W₁ hM.toUniformSpace.toTopologicalSpace :=
-    let _ : MetricSpace W₁ := hM
-    inferInstance
-  convert hfc
-  exact (WeakDual.metricSpaceOfDenseSeq_toTopologicalSpace hW₁_cpt hu).symm
+  have := WeakDual.metrizable_of_isCompact 𝕜 X _
+    (WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 X) 1)
+  infer_instance
 
 /-- For any compact metric space `K`, the Banach space `C(K, ℝ)` is separable. -/
 theorem separableSpace_continuousMap_of_compactMetric {K : Type*} [MetricSpace K]
-    [CompactSpace K] : TopologicalSpace.SeparableSpace C(K, ℝ) := by
-  classical
-  by_cases hne : IsEmpty K
-  · infer_instance
-  · have _ : Nonempty K := not_isEmpty_iff.mp hne
-    obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq K
-    let g : ℕ → C(K, ℝ) := fun n ↦ ⟨fun x ↦ dist x (u n), continuous_id.dist continuous_const⟩
-    let M : Set C(K, ℝ) := Set.range fun l : List ℕ ↦ (l.map g).prod
-    have hM_mul {a b : C(K, ℝ)} (ha : a ∈ M) (hb : b ∈ M) : a * b ∈ M := by
-      rcases ha with ⟨l₁, rfl⟩; rcases hb with ⟨l₂, rfl⟩
-      exact ⟨l₁ ++ l₂, by simp⟩
-    have h1M : (1 : C(K, ℝ)) ∈ M := ⟨[], by simp⟩
-    let A : Subalgebra ℝ C(K, ℝ) :=
-      { Submodule.span ℝ M with
-        one_mem' := Submodule.subset_span h1M
-        mul_mem' := fun {a b} ha hb ↦
-          Submodule.span_induction (p := fun x _ ↦ x * b ∈ Submodule.span ℝ M)
-            (fun m hm ↦ Submodule.span_induction (p := fun y _ ↦ m * y ∈ Submodule.span ℝ M)
-              (fun m' hm' ↦ Submodule.subset_span (hM_mul hm hm'))
-              (by simp) (fun _ _ _ _ h1 h2 ↦ by rw [mul_add]; exact add_mem h1 h2)
-              (fun r _ _ h1 ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ r h1) hb)
-            (by simp) (fun _ _ _ _ h1 h2 ↦ by rw [add_mul]; exact add_mem h1 h2)
-            (fun r _ _ h1 ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ r h1) ha
-        algebraMap_mem' := fun r ↦ by
-          simpa [Algebra.algebraMap_eq_smul_one] using
-            Submodule.smul_mem (Submodule.span ℝ M) r (Submodule.subset_span h1M) }
-    have hA_sep : A.SeparatesPoints := fun x y hxy ↦ by
-      obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Metric.mem_closure_iff.mp (hu x) (dist x y / 2)
-        (half_pos (dist_pos.mpr hxy))
-      refine ⟨g n, ⟨g n, Submodule.subset_span ⟨[n], by simp⟩, rfl⟩, fun heq ↦ ?_⟩
-      have htri := dist_triangle x (u n) y
-      have hdx : dist x (u n) < dist x y / 2 := by simpa [dist_comm] using hn
-      rw [dist_comm (u n) y, show dist y (u n) = dist x (u n) from heq.symm] at htri; linarith
-    have hsep_univ : TopologicalSpace.IsSeparable (Set.univ : Set C(K, ℝ)) := by
-      rw [show (Set.univ : Set C(K, ℝ)) = (A.topologicalClosure : Set C(K, ℝ)) by
-        rw [ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hA_sep]; rfl]
-      exact ((Set.countable_range _).isSeparable.span (R := ℝ)).closure
-    obtain ⟨s, hs_cnt, hs_sub⟩ := hsep_univ
-    exact ⟨⟨s, hs_cnt, fun f ↦ hs_sub (mem_univ f)⟩⟩
+    [CompactSpace K] : TopologicalSpace.SeparableSpace C(K, ℝ) :=
+  inferInstance
 
 end Helpers
 
@@ -362,16 +327,18 @@ variable (𝕜 : Type u) [RCLike 𝕜] (X : Type v) [NormedAddCommGroup X] [Norm
 @[instance_reducible]
 def compactConvergenceTopology : TopologicalSpace (StrongDual 𝕜 X) :=
   (SeminormFamily.moduleFilterBasis (𝕜 := 𝕜)
-    (fun K : {K : Set X // IsCompact K} ↦ compactConvergenceSeminorm 𝕜 K.1 K.2)).topology
+    (fun K : {K : Set X // IsCompact K} ↦
+      compactConvergenceSeminorm 𝕜 K.val K.property)).topology
 
 theorem compactConvergenceTopology_def :
     compactConvergenceTopology 𝕜 X = (SeminormFamily.moduleFilterBasis (𝕜 := 𝕜)
-      (fun K : {K : Set X // IsCompact K} ↦ compactConvergenceSeminorm 𝕜 K.1 K.2)).topology := by
+      (fun K : {K : Set X // IsCompact K} ↦
+        compactConvergenceSeminorm 𝕜 K.val K.property)).topology := by
   rfl
 
 private lemma withSeminorms_compactConvergence :
     WithSeminorms (fun K : {K : Set X // IsCompact K} ↦
-      (compactConvergenceSeminorm 𝕜 K.1 K.2).comp
+      (compactConvergenceSeminorm 𝕜 K.val K.property).comp
         (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm.toLinearMap) :=
   WithSeminorms.mk rfl
 
@@ -400,13 +367,14 @@ theorem mixedTopology_weakStarSaks_eq_compactConvergence :
         hws_cc.continuous_of_isBounded hΓ.isSeminormSystem.withSeminorms
           ((toWithLinTop 𝕜 (weakStarSaks 𝕜 X).coarseTopology).toLinearMap.comp
             (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm.toLinearMap) fun p ↦ ?_
-      rcases p.2 with ⟨s, hs⟩
+      rcases p.property with ⟨s, hs⟩
       let K : Set X := Subtype.val '' (s : Set (Metric.closedBall (0 : X) 1))
       have hK : IsCompact K := (s.finite_toSet.image Subtype.val).isCompact
       refine ⟨{⟨K, hK⟩}, 1, fun φ ↦ ?_⟩
-      simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe, ← hs]
+      simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply,
+        LinearEquiv.coe_toLinearMap, ← hs]
       exact Seminorm.finset_sup_apply_le (apply_nonneg _ _) fun x hx ↦
-        (compactConvergenceSeminorm_le_iff 𝕜 X hK (apply_nonneg _ _)).mp le_rfl x.1
+        (compactConvergenceSeminorm_le_iff 𝕜 X hK (apply_nonneg _ _)).mp le_rfl x.val
           (mem_image_of_mem Subtype.val hx)
     · obtain ⟨R₀, hR₀⟩ := hB.exists_norm_le
       let R : ℝ := max R₀ 1; have hR_pos : 0 < R := by positivity
@@ -425,47 +393,51 @@ theorem mixedTopology_weakStarSaks_eq_compactConvergence :
         Filter.tendsto_comap_iff]
       intro U hU
       obtain ⟨s, ε, hε_pos, hsU⟩ := (hws_cc.mem_nhds_iff
-        (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ₀.1) U).mp hU
+        (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ₀.val) U).mp hU
       let δ : ℝ := ε / (6 * R)
-      obtain ⟨F, -, hcov⟩ := (s.isCompact_biUnion fun K' _ ↦ K'.2).elim_nhds_subcover
+      obtain ⟨F, -, hcov⟩ := (s.isCompact_biUnion fun K' _ ↦ K'.property).elim_nhds_subcover
         (fun x ↦ Metric.ball x δ)
         (fun x _ ↦ Metric.ball_mem_nhds x (div_pos hε_pos (by positivity)))
       rw [Filter.mem_map,
         @nhds_induced (StrongDual 𝕜 X) B (weakStarSaks 𝕜 X).coarseTopology Subtype.val φ₀,
         Filter.mem_comap]
-      let W : Set (StrongDual 𝕜 X) := ⋂ x : F, {φ | ‖(φ - φ₀.1) x.1‖ < ε / 2}
+      let W : Set (StrongDual 𝕜 X) := ⋂ x : F, {φ | ‖(φ - φ₀.val) x.val‖ < ε / 2}
       have hW_open : @IsOpen (StrongDual 𝕜 X) (weakStarSaks 𝕜 X).coarseTopology W := by
         let _ : TopologicalSpace (StrongDual 𝕜 X) := (weakStarSaks 𝕜 X).coarseTopology
         refine isOpen_iInter_of_finite fun x ↦ ?_
-        have hcont : Continuous fun φ : StrongDual 𝕜 X ↦ ‖(φ - φ₀.1) x.1‖ := by
-          have heq : (fun φ : StrongDual 𝕜 X ↦ ‖(φ - φ₀.1) x.1‖) =
-              fun φ ↦ ‖StrongDual.toWeakDual φ x.1 - φ₀.1 x.1‖ := funext fun φ ↦ by simp
+        have hcont : Continuous fun φ : StrongDual 𝕜 X ↦ ‖(φ - φ₀.val) x.val‖ := by
+          have heq : (fun φ : StrongDual 𝕜 X ↦ ‖(φ - φ₀.val) x.val‖) =
+              fun φ ↦ ‖StrongDual.toWeakDual φ x.val - φ₀.val x.val‖ := funext fun φ ↦ by simp
           rw [heq]
-          exact (((WeakBilin.eval_continuous (topDualPairing 𝕜 X) x.1).comp
-            continuous_induced_dom).sub continuous_const).norm
+          exact ((WeakDual.continuous_eval continuous_induced_dom x.val).sub
+            continuous_const).norm
         exact hcont.isOpen_preimage _ isOpen_Iio
       refine ⟨W, @IsOpen.mem_nhds _ (weakStarSaks 𝕜 X).coarseTopology _ _ hW_open
         (by simp [W, half_pos hε_pos]), fun φ hφW ↦ hsU ?_⟩
-      change toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ.1 ∈
-        (s.sup fun K' ↦ (compactConvergenceSeminorm 𝕜 K'.1 K'.2).comp
+      change toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ.val ∈
+        (s.sup fun K' ↦ (compactConvergenceSeminorm 𝕜 K'.val K'.property).comp
           (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm.toLinearMap).ball
-          (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ₀.1) ε
+          (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X) φ₀.val) ε
       rw [Seminorm.mem_ball]
       refine Seminorm.finset_sup_apply_lt hε_pos fun K' hK's ↦ ?_
-      change compactConvergenceSeminorm 𝕜 K'.1 K'.2 (φ.1 - φ₀.1) < ε
-      have hle : compactConvergenceSeminorm 𝕜 K'.1 K'.2 (φ.1 - φ₀.1) ≤ 5 / 6 * ε := by
-        refine (compactConvergenceSeminorm_le_iff 𝕜 X K'.2 (by positivity)).mpr fun y hy ↦ ?_
+      change compactConvergenceSeminorm 𝕜 K'.val K'.property (φ.val - φ₀.val) < ε
+      have hle :
+          compactConvergenceSeminorm 𝕜 K'.val K'.property (φ.val - φ₀.val) ≤ 5 / 6 * ε := by
+        refine (compactConvergenceSeminorm_le_iff 𝕜 X K'.property (by positivity)).mpr
+          fun y hy ↦ ?_
         obtain ⟨x, hxF, hyx⟩ := mem_iUnion₂.mp (hcov (mem_biUnion hK's hy))
-        have hfx : ‖(φ.1 - φ₀.1) x‖ < ε / 2 := mem_iInter.mp hφW ⟨x, hxF⟩
-        have hdiff_norm : ‖φ.1 - φ₀.1‖ ≤ 2 * R :=
-          (norm_sub_le φ.1 φ₀.1).trans (by linarith [hBR φ.1 φ.2, hBR φ₀.1 φ₀.2])
+        have hfx : ‖(φ.val - φ₀.val) x‖ < ε / 2 := mem_iInter.mp hφW ⟨x, hxF⟩
+        have hdiff_norm : ‖φ.val - φ₀.val‖ ≤ 2 * R :=
+          (norm_sub_le φ.val φ₀.val).trans
+            (by linarith [hBR φ.val φ.property, hBR φ₀.val φ₀.property])
         have hyx' : ‖y - x‖ < δ := by simpa [Metric.mem_ball, dist_eq_norm] using hyx
-        have hterm : ‖(φ.1 - φ₀.1) (y - x)‖ ≤ 2 * R * δ :=
-          ((φ.1 - φ₀.1).le_opNorm (y - x)).trans
+        have hterm : ‖(φ.val - φ₀.val) (y - x)‖ ≤ 2 * R * δ :=
+          ((φ.val - φ₀.val).le_opNorm (y - x)).trans
             (mul_le_mul hdiff_norm hyx'.le (norm_nonneg _) (by positivity))
         have h2Rd : 2 * R * δ = ε / 3 := by dsimp [δ]; field_simp [hR_pos.ne']; ring
-        have hsplit : ‖(φ.1 - φ₀.1) y‖ ≤ ‖(φ.1 - φ₀.1) x‖ + ‖(φ.1 - φ₀.1) (y - x)‖ :=
-          (show (φ.1 - φ₀.1) y = (φ.1 - φ₀.1) x + (φ.1 - φ₀.1) (y - x) by
+        have hsplit :
+            ‖(φ.val - φ₀.val) y‖ ≤ ‖(φ.val - φ₀.val) x‖ + ‖(φ.val - φ₀.val) (y - x)‖ :=
+          (show (φ.val - φ₀.val) y = (φ.val - φ₀.val) x + (φ.val - φ₀.val) (y - x) by
             rw [← map_add, add_sub_cancel]) ▸ norm_add_le _ _
         linarith
       linarith
@@ -480,20 +452,21 @@ theorem mixedTopology_weakStarSaks_eq_compactConvergence :
       hws_cc.continuous_of_isBounded hws_sub
         ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).toLinearMap.comp
           (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm.toLinearMap) fun q ↦ ?_
-    rcases (mem_submixedSeminorms_iff hΓ_le).mp q.2 with ⟨idx, hq⟩
+    rcases (mem_submixedSeminorms_iff hΓ_le).mp q.property with ⟨idx, hq⟩
     let F : ℕ → Finset (Metric.closedBall (0 : X) 1) :=
-      fun n ↦ Classical.choose (idx.seminormSeq n).2
-    have hF (n : ℕ) : (idx.seminormSeq n).1 = (F n).sup fun x ↦ sotEvalSeminorm 𝕜 X 𝕜 x.1 :=
-      (Classical.choose_spec (idx.seminormSeq n).2).symm
+      fun n ↦ Classical.choose (idx.seminormSeq n).property
+    have hF (n : ℕ) :
+        (idx.seminormSeq n).val = (F n).sup fun x ↦ sotEvalSeminorm 𝕜 X 𝕜 x.val :=
+      (Classical.choose_spec (idx.seminormSeq n).property).symm
     let K : Set X := insert (0 : X) (⋃ n : ℕ, (fun x : Metric.closedBall (0 : X) 1 ↦
-      (idx.weight n : 𝕜) • x.1) '' (F n : Set (Metric.closedBall (0 : X) 1)))
+      (idx.weight n : 𝕜) • x.val) '' (F n : Set (Metric.closedBall (0 : X) 1)))
     have hK_cpt : IsCompact K := by
       refine isCompact_iff_finite_subcover.mpr fun U hU_open hK_cov ↦ ?_
       obtain ⟨i₀, hi₀⟩ := mem_iUnion.mp (hK_cov (mem_insert 0 _))
       obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp (hU_open i₀) 0 hi₀
       obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp idx.tendsto_weight δ hδ_pos
       have hKfin_cpt : IsCompact (⋃ n ∈ Finset.range N, (fun x : Metric.closedBall (0 : X) 1 ↦
-          (idx.weight n : 𝕜) • x.1) '' (F n : Set (Metric.closedBall (0 : X) 1))) :=
+          (idx.weight n : 𝕜) • x.val) '' (F n : Set (Metric.closedBall (0 : X) 1))) :=
         (Finset.finite_toSet _).isCompact_biUnion fun n _ ↦ ((F n).finite_toSet.image _).isCompact
       obtain ⟨t, ht_cov⟩ := hKfin_cpt.elim_finite_subcover U hU_open fun x hx ↦
         hK_cov (mem_insert_of_mem _ (by
@@ -509,21 +482,21 @@ theorem mixedTopology_weakStarSaks_eq_compactConvergence :
         · push Not at hn
           have hwn : idx.weight n < δ := by
             simpa [Real.dist_eq, abs_of_nonneg (idx.weight_nonneg n)] using hN n hn
-          have hy_norm : ‖y.1‖ ≤ 1 := by
-            have h := y.2; rwa [Metric.mem_closedBall, dist_zero_right] at h
+          have hy_norm : ‖y.val‖ ≤ 1 := by
+            have h := y.property; rwa [Metric.mem_closedBall, dist_zero_right] at h
           refine mem_iUnion₂.mpr ⟨i₀, Finset.mem_insert_self _ _, hball ?_⟩
           rw [Metric.mem_ball, dist_zero_right, norm_smul, RCLike.norm_ofReal,
             abs_of_nonneg (idx.weight_nonneg n)]
           exact (mul_le_of_le_one_right (idx.weight_nonneg n) hy_norm).trans_lt hwn
     refine ⟨{⟨K, hK_cpt⟩}, 1, fun φ ↦ ?_⟩
-    simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe, ← hq,
-      submixedSeminorm_apply]
+    simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap,
+      ← hq, submixedSeminorm_apply]
     refine ciSup_le fun n ↦ ?_
     rw [hF n]
     by_cases hwn : idx.weight n = 0
     · rw [hwn, zero_mul]; exact apply_nonneg _ _
     · have hwn_pos : 0 < idx.weight n := lt_of_le_of_ne (idx.weight_nonneg n) (Ne.symm hwn)
-      have hsup : ((F n).sup fun x ↦ sotEvalSeminorm 𝕜 X 𝕜 x.1)
+      have hsup : ((F n).sup fun x ↦ sotEvalSeminorm 𝕜 X 𝕜 x.val)
           ((toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ) ≤
           (idx.weight n)⁻¹ * compactConvergenceSeminorm 𝕜 K hK_cpt
             ((toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ) := by
@@ -531,7 +504,7 @@ theorem mixedTopology_weakStarSaks_eq_compactConvergence :
         have hbd := (compactConvergenceSeminorm_le_iff 𝕜 X hK_cpt
             (φ := (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ)
             (apply_nonneg _ _)).mp le_rfl
-          ((idx.weight n : 𝕜) • x.1) (mem_insert_of_mem _ (mem_iUnion.mpr ⟨n, ⟨x, hx, rfl⟩⟩))
+          ((idx.weight n : 𝕜) • x.val) (mem_insert_of_mem _ (mem_iUnion.mpr ⟨n, ⟨x, hx, rfl⟩⟩))
         rw [map_smul, smul_eq_mul, norm_mul, RCLike.norm_ofReal, abs_of_pos hwn_pos] at hbd
         exact (le_inv_mul_iff₀ hwn_pos).mpr hbd
       exact (mul_le_mul_of_nonneg_left hsup hwn_pos.le).trans_eq
@@ -544,7 +517,7 @@ theorem isCSequential_weakStarSaks_mixed [TopologicalSpace.SeparableSpace X] :
   let B₁ : Set (StrongDual 𝕜 X) := Metric.closedBall (0 : StrongDual 𝕜 X) 1
   let W₁ : Set (WeakDual 𝕜 X) := WeakDual.toStrongDual ⁻¹' B₁
   have hfc_W₁ : FirstCountableTopology W₁ := firstCountable_weakDual_closedBall 𝕜 X
-  let e : B₁ → W₁ := fun φ ↦ ⟨StrongDual.toWeakDual φ.1, φ.2⟩
+  let e : B₁ → W₁ := fun φ ↦ ⟨StrongDual.toWeakDual φ.val, φ.property⟩
   let _ : TopologicalSpace B₁ :=
     TopologicalSpace.induced Subtype.val (weakStarSaks 𝕜 X).coarseTopology
   have hind : Topology.IsInducing e :=
@@ -587,16 +560,16 @@ private lemma norm_le_dualMackey :
     B.mackeyTopology).mp <|
     (norm_withSeminorms 𝕜 (StrongDual 𝕜 X)).continuous_of_isBounded (MackeySpace.withSeminorms B)
       (toWithLinTop 𝕜 B.mackeyTopology).toLinearMap fun K ↦ ?_
-  have hK_bdd : Bornology.IsBounded K.1 := by
-    have hpre : Bornology.IsBounded (toWeakSpace 𝕜 X ⁻¹' (toWeakSpace 𝕜 X '' K.1)) :=
-      K.2.isCompact.isBounded_toWeakSpace_preimage
+  have hK_bdd : Bornology.IsBounded K.val := by
+    have hpre : Bornology.IsBounded (toWeakSpace 𝕜 X ⁻¹' (toWeakSpace 𝕜 X '' K.val)) :=
+      K.property.isCompact.isBounded_toWeakSpace_preimage
     rwa [Set.preimage_image_eq _ (toWeakSpace 𝕜 X).injective] at hpre
   obtain ⟨R, hR⟩ := hK_bdd.exists_norm_le
   refine ⟨{()}, (max R 0).toNNReal, fun φ ↦ ?_⟩
   simp only [Finset.sup_singleton, smul_apply, NNReal.smul_def, smul_eq_mul, coe_normSeminorm,
     Real.coe_toNNReal _ (le_max_right R 0)]
-  change B.mackeySeminorm K.1 K.2 φ ≤ max R 0 * ‖φ‖
-  rw [B.mackeySeminorm_le_iff K.2]
+  change B.mackeySeminorm K.val K.property φ ≤ max R 0 * ‖φ‖
+  rw [B.mackeySeminorm_le_iff K.property]
   exact fun x hx ↦ (φ.le_opNorm x).trans <|
     (mul_le_mul_of_nonneg_left ((hR x hx).trans (le_max_left R 0)) (norm_nonneg φ)).trans_eq
       (mul_comm _ _)
@@ -664,7 +637,8 @@ private lemma isComplete_closedBall_dualMackey :
     (Filter.map toW ℱ) (hℱ_cauchy.map htoW_uc) hpush_le
   let φ₀ : StrongDual 𝕜 X := WeakDual.toStrongDual ψ₀
   have hws : WithSeminorms (fun K : {K : Set X // B.IsMackeyDisk K} ↦
-      (B.mackeySeminorm K.1 K.2).comp (toWithLinTop 𝕜 B.mackeyTopology).symm.toLinearMap) :=
+      (B.mackeySeminorm K.val K.property).comp
+        (toWithLinTop 𝕜 B.mackeyTopology).symm.toLinearMap) :=
     MackeySpace.withSeminorms B
   refine ⟨toWithLinTop 𝕜 B.mackeyTopology φ₀, ⟨φ₀, hψ₀B₁, rfl⟩, fun U hU ↦ ?_⟩
   obtain ⟨s, ε, hε_pos, hsU⟩ := (hws.mem_nhds_iff (toWithLinTop 𝕜 B.mackeyTopology φ₀) U).mp hU
@@ -682,15 +656,17 @@ private lemma isComplete_closedBall_dualMackey :
   refine Filter.mem_of_superset hA_mem fun z hzA ↦ hsU ?_
   rw [Seminorm.mem_ball]
   refine Seminorm.finset_sup_apply_lt hε_pos fun K hKs ↦ ?_
-  change B.mackeySeminorm K.1 K.2 ((toWithLinTop 𝕜 B.mackeyTopology).symm z - φ₀) < ε
-  have hle_half : B.mackeySeminorm K.1 K.2 ((toWithLinTop 𝕜 B.mackeyTopology).symm z - φ₀) ≤
-      ε / 2 := by
-    rw [B.mackeySeminorm_le_iff K.2]; intro x hx
+  change B.mackeySeminorm K.val K.property ((toWithLinTop 𝕜 B.mackeyTopology).symm z - φ₀) < ε
+  have hle_half :
+      B.mackeySeminorm K.val K.property ((toWithLinTop 𝕜 B.mackeyTopology).symm z - φ₀) ≤
+        ε / 2 := by
+    rw [B.mackeySeminorm_le_iff K.property]; intro x hx
     have hlim_x : Tendsto (fun w : WithLinTop B.mackeyTopology ↦
         ‖((toWithLinTop 𝕜 B.mackeyTopology).symm z -
           (toWithLinTop 𝕜 B.mackeyTopology).symm w) x‖)
         ℱ (𝓝 ‖((toWithLinTop 𝕜 B.mackeyTopology).symm z - φ₀) x‖) :=
-      (((continuous_const.sub (WeakBilin.eval_continuous B x)).norm.tendsto ψ₀).comp
+      (((continuous_const.sub
+        (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) x)).norm.tendsto ψ₀).comp
         hψ₀_lim).congr fun _ ↦ rfl
     refine le_of_tendsto hlim_x (Filter.mem_of_superset hA_mem fun w hwA ↦ ?_)
     have hlt : B.mackeySeminorm K₀ hK₀_disk
@@ -723,7 +699,7 @@ theorem isSemiReflexive_dualMackeySaks_mixed : IsSemiReflexive 𝕜 (dualMackeyS
       (Ψ.toLinearMap.comp (toWithLinTop 𝕜 B.mackeyTopology).toLinearMap)).mp hcont
     exact (show (fun ψ : WeakDual 𝕜 X ↦ (topDualPairing 𝕜 (dualMackeySaks 𝕜 X).Coarse).flip
       (f ψ) Ψ) = fun ψ ↦ ψ x from funext fun ψ ↦ hx (WeakDual.toStrongDual ψ)) ▸
-        WeakBilin.eval_continuous B x
+        LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) x
   have himg : f '' (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 X) 1) =
       toWeakSpace 𝕜 (dualMackeySaks 𝕜 X).Coarse ''
         (toWithLinTop 𝕜 (dualMackeySaks 𝕜 X).coarseTopology ''
@@ -745,7 +721,7 @@ theorem mixedTopology_dualMackeySaks_eq_coarse [CompleteSpace X] :
       (WeakBilin.instTopologicalSpace B : TopologicalSpace (StrongDual 𝕜 X)) :=
     (B.isCompatibleTopology_iff_mackeyTopology_le_and_le_weakBilin _).mpr
       ⟨WeakBilin.instIsTopologicalAddGroup B, WeakBilin.instContinuousSMul B,
-        (LinearMap.weakBilin_withSeminorms B).toLocallyConvexSpace,
+        WeakBilin.locallyConvexSpace (B := B),
         B.mackeyTopology_le_weakBilin, le_rfl⟩
   have hadd : @IsTopologicalAddGroup (StrongDual 𝕜 X) (dualMackeySaks 𝕜 X).mixedTopology _ :=
     (dualMackeySaks 𝕜 X).isHausdorffLCS_mixed.toIsTopologicalAddGroup
@@ -822,7 +798,7 @@ theorem mixedTopology_dualMackeySaks_eq_coarse [CompleteSpace X] :
     have hws_cont : @Continuous (StrongDual 𝕜 X) 𝕜
         (WeakBilin.instTopologicalSpace B : TopologicalSpace (StrongDual 𝕜 X)) _ Φ :=
       (show (Φ : StrongDual 𝕜 X → 𝕜) = fun φ ↦ B φ x from funext hx) ▸
-        WeakBilin.eval_continuous B x
+        LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) x
     exact (@continuous_def (StrongDual 𝕜 X) 𝕜 (dualMackeySaks 𝕜 X).mixedTopology _ Φ).mpr
       fun U hU ↦ ((dualMackeySaks 𝕜 X).mixed_le_coarse.trans B.mackeyTopology_le_weakBilin) _
         (@Continuous.isOpen_preimage (StrongDual 𝕜 X) 𝕜 (WeakBilin.instTopologicalSpace B) _ Φ
@@ -876,14 +852,16 @@ theorem isCompact_closedBall_dualMackeySaks_of_isCompact_weak_imp_norm
       (withSeminorms_compactConvergence 𝕜 X).continuous_of_isBounded (MackeySpace.withSeminorms B)
         ((toWithLinTop 𝕜 B.mackeyTopology).toLinearMap.comp
           (toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm.toLinearMap) fun K ↦ ?_
-    refine ⟨{⟨K.1, h K.1 K.2⟩}, 1, fun φ ↦ ?_⟩
-    simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_coe]
-    change B.mackeySeminorm K.1 K.2 ((toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ) ≤
-      compactConvergenceSeminorm 𝕜 K.1 (h K.1 K.2)
+    refine ⟨{⟨K.val, h K.val K.property⟩}, 1, fun φ ↦ ?_⟩
+    simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap]
+    change B.mackeySeminorm K.val K.property
+      ((toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ) ≤
+      compactConvergenceSeminorm 𝕜 K.val (h K.val K.property)
         ((toWithLinTop 𝕜 (compactConvergenceTopology 𝕜 X)).symm φ)
-    rw [B.mackeySeminorm_le_iff K.2]
-    exact fun x hx ↦ (compactConvergenceSeminorm_le_iff 𝕜 X (h K.1 K.2) (apply_nonneg _ _)).mp
-      le_rfl x hx
+    rw [B.mackeySeminorm_le_iff K.property]
+    exact fun x hx ↦
+      (compactConvergenceSeminorm_le_iff 𝕜 X (h K.val K.property) (apply_nonneg _ _)).mp
+        le_rfl x hx
   have hB₁_cc : @IsCompact (StrongDual 𝕜 X) (compactConvergenceTopology 𝕜 X)
       (Metric.closedBall (0 : StrongDual 𝕜 X) 1) := by
     rw [← mixedTopology_weakStarSaks_eq_compactConvergence 𝕜 X]
@@ -976,7 +954,7 @@ private lemma krein_isCompact_toWeakSpace_closedConvexHull_real {E : Type v}
     have _ : SecondCountableTopology Y := UniformSpace.secondCountable_of_separable Y
     have himg : (Subtype.val : Y → E) '' (Subtype.val ⁻¹' K₀ : Set Y) = K₀ := by
       ext x; simp [K₀]
-    exact himg ▸ (TopologicalSpace.IsSeparable.of_subtype _).image continuous_subtype_val
+    exact himg ▸ (TopologicalSpace.IsSeparable.of_subtype _).image continuous_subtypeVal
   let M : Type v := ↥(toWeakSpace ℝ E '' K₀)
   have _ : CompactSpace M := isCompact_iff_compactSpace.mp hK₀_cpt
   have _ : TopologicalSpace.MetrizableSpace M :=
@@ -990,17 +968,20 @@ private lemma krein_isCompact_toWeakSpace_closedConvexHull_real {E : Type v}
       (Submodule.subset_span (mem_iUnion.mpr ⟨n, hy⟩))⟩, rfl⟩
   let μ : ℕ → StrongDual ℝ C(M, ℝ) := fun n ↦
     LinearMap.mkContinuous
-      { toFun := fun f ↦ ∑ y ∈ (s n).attach, w n y.1 * f ⟨toWeakSpace ℝ E y.1, hsM n y.1 y.2⟩
+      { toFun := fun f ↦
+          ∑ y ∈ (s n).attach, w n y.val * f ⟨toWeakSpace ℝ E y.val, hsM n y.val y.property⟩
         map_add' := fun _ _ ↦ by simp [mul_add, Finset.sum_add_distrib]
         map_smul' := fun c f ↦ by simp [Finset.mul_sum, mul_left_comm] }
       1 fun f ↦ by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, one_mul, Real.norm_eq_abs]
-        calc |∑ y ∈ (s n).attach, w n y.1 * f ⟨toWeakSpace ℝ E y.1, hsM n y.1 y.2⟩|
-            ≤ ∑ y ∈ (s n).attach, |w n y.1 * f ⟨toWeakSpace ℝ E y.1, hsM n y.1 y.2⟩| :=
+        calc |∑ y ∈ (s n).attach,
+                w n y.val * f ⟨toWeakSpace ℝ E y.val, hsM n y.val y.property⟩|
+            ≤ ∑ y ∈ (s n).attach,
+                |w n y.val * f ⟨toWeakSpace ℝ E y.val, hsM n y.val y.property⟩| :=
               Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ y ∈ (s n).attach, w n y.1 * ‖f‖ := Finset.sum_le_sum fun y _ ↦ by
-              rw [abs_mul, abs_of_nonneg (hw0 n y.1 y.2)]
-              exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (hw0 n y.1 y.2)
+          _ ≤ ∑ y ∈ (s n).attach, w n y.val * ‖f‖ := Finset.sum_le_sum fun y _ ↦ by
+              rw [abs_mul, abs_of_nonneg (hw0 n y.val y.property)]
+              exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (hw0 n y.val y.property)
           _ = ‖f‖ := by rw [← Finset.sum_mul, Finset.sum_attach (s n) (w n), hw1 n, one_mul]
   let W_C : Set (WeakDual ℝ C(M, ℝ)) :=
     WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ C(M, ℝ)) 1
@@ -1012,23 +993,25 @@ private lemma krein_isCompact_toWeakSpace_closedConvexHull_real {E : Type v}
       have hnorm : ‖μ n‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
       simpa [W_C, mem_preimage, Metric.mem_closedBall, dist_zero_right] using hnorm⟩ : W_C))
   have hμ_lim : Tendsto (fun n ↦ StrongDual.toWeakDual (μ (σ n))) atTop (𝓝 μ₀_w) :=
-    (continuous_subtype_val.tendsto _).comp hμ_sub
+    (continuous_subtypeVal.tendsto _).comp hμ_sub
   let μ₀ : StrongDual ℝ C(M, ℝ) := WeakDual.toStrongDual μ₀_w
   let ν := MeasureTheory.signedRieszMarkovEquiv μ₀
   let ν_pos := ν.toSignedMeasure.toJordanDecomposition.posPart
   let ν_neg := ν.toSignedMeasure.toJordanDecomposition.negPart
-  have hM_memY (z : M) : (toWeakSpace ℝ E).symm z.1 ∈ Y := by
-    rcases z.2 with ⟨x, hx, hxz⟩
-    exact (hxz ▸ (toWeakSpace ℝ E).symm_apply_apply x : (toWeakSpace ℝ E).symm z.1 = x) ▸ hx.2
-  have hM_norm (z : M) : ‖(toWeakSpace ℝ E).symm z.1‖ ≤ R := by
-    rcases z.2 with ⟨x, hx, hxz⟩
-    exact (hxz ▸ (toWeakSpace ℝ E).symm_apply_apply x : (toWeakSpace ℝ E).symm z.1 = x) ▸ hKR x hx.1
+  have hM_memY (z : M) : (toWeakSpace ℝ E).symm z.val ∈ Y := by
+    rcases z.property with ⟨x, hx, hxz⟩
+    exact (hxz ▸ (toWeakSpace ℝ E).symm_apply_apply x : (toWeakSpace ℝ E).symm z.val = x) ▸ hx.2
+  have hM_norm (z : M) : ‖(toWeakSpace ℝ E).symm z.val‖ ≤ R := by
+    rcases z.property with ⟨x, hx, hxz⟩
+    exact (hxz ▸ (toWeakSpace ℝ E).symm_apply_apply x : (toWeakSpace ℝ E).symm z.val = x) ▸
+      hKR x hx.1
   let liftCont (ψ : StrongDual ℝ Y) : C(M, ℝ) :=
-    ⟨fun z ↦ ψ ⟨(toWeakSpace ℝ E).symm z.1, hM_memY z⟩, by
+    ⟨fun z ↦ ψ ⟨(toWeakSpace ℝ E).symm z.val, hM_memY z⟩, by
       obtain ⟨φ, hφ_eq, _⟩ := exists_extension_norm_eq Y ψ
-      exact (show (fun z : M ↦ ψ ⟨(toWeakSpace ℝ E).symm z.1, hM_memY z⟩) =
-        fun z : M ↦ φ ((toWeakSpace ℝ E).symm z.1) from funext fun z ↦ (hφ_eq _).symm) ▸
-          (WeakBilin.eval_continuous (topDualPairing ℝ E).flip φ).comp continuous_subtype_val⟩
+      exact (show (fun z : M ↦ ψ ⟨(toWeakSpace ℝ E).symm z.val, hM_memY z⟩) =
+        fun z : M ↦ φ ((toWeakSpace ℝ E).symm z.val) from funext fun z ↦ (hφ_eq _).symm) ▸
+          (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ E).flip) φ).comp
+            continuous_subtypeVal⟩
   let Φ : StrongDual ℝ Y →ₗ[ℝ] ℝ :=
     { toFun := fun ψ ↦ μ₀ (liftCont ψ)
       map_add' := fun ψ₁ ψ₂ ↦ by
@@ -1047,31 +1030,32 @@ private lemma krein_isCompact_toWeakSpace_closedConvexHull_real {E : Type v}
     have _ : FirstCountableTopology W_Y := firstCountable_weakDual_closedBall ℝ Y
     have hseq_cl : IsSeqClosed (Subtype.val ⁻¹' (G : Set (WeakDual ℝ Y)) : Set W_Y) := by
       intro ψ_seq ψ_lim hmem hlim
-      have hpt (z : M) : Tendsto (fun k ↦ liftCont (WeakDual.toStrongDual (ψ_seq k).1) z)
-          atTop (𝓝 (liftCont (WeakDual.toStrongDual ψ_lim.1) z)) :=
-        ((WeakBilin.eval_continuous (topDualPairing ℝ Y)
-          ⟨(toWeakSpace ℝ E).symm z.1, hM_memY z⟩).tendsto ψ_lim.1).comp
-            ((continuous_subtype_val.tendsto ψ_lim).comp hlim)
-      have hdom (k : ℕ) (z : M) : ‖liftCont (WeakDual.toStrongDual (ψ_seq k).1) z‖ ≤ R := by
-        have hk : ‖WeakDual.toStrongDual (ψ_seq k).1‖ ≤ 1 := by
-          have h : WeakDual.toStrongDual (ψ_seq k).1 ∈ Metric.closedBall (0 : StrongDual ℝ Y) 1 :=
-            (ψ_seq k).2
+      have hpt (z : M) : Tendsto (fun k ↦ liftCont (WeakDual.toStrongDual (ψ_seq k).val) z)
+          atTop (𝓝 (liftCont (WeakDual.toStrongDual ψ_lim.val) z)) :=
+        ((LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ Y))
+          ⟨(toWeakSpace ℝ E).symm z.val, hM_memY z⟩).tendsto ψ_lim.val).comp
+            ((continuous_subtypeVal.tendsto ψ_lim).comp hlim)
+      have hdom (k : ℕ) (z : M) : ‖liftCont (WeakDual.toStrongDual (ψ_seq k).val) z‖ ≤ R := by
+        have hk : ‖WeakDual.toStrongDual (ψ_seq k).val‖ ≤ 1 := by
+          have h : WeakDual.toStrongDual (ψ_seq k).val ∈ Metric.closedBall (0 : StrongDual ℝ Y) 1 :=
+            (ψ_seq k).property
           rw [Metric.mem_closedBall, dist_zero_right] at h; exact h
-        exact ((WeakDual.toStrongDual (ψ_seq k).1).le_opNorm _).trans
+        exact ((WeakDual.toStrongDual (ψ_seq k).val).le_opNorm _).trans
           ((mul_le_mul hk (hM_norm z) (norm_nonneg _) zero_le_one).trans_eq (one_mul R))
       have hInt (m : MeasureTheory.Measure M) [MeasureTheory.IsFiniteMeasure m] :
-          Tendsto (fun k ↦ ∫ z, liftCont (WeakDual.toStrongDual (ψ_seq k).1) z ∂m)
-            atTop (𝓝 (∫ z, liftCont (WeakDual.toStrongDual ψ_lim.1) z ∂m)) :=
+          Tendsto (fun k ↦ ∫ z, liftCont (WeakDual.toStrongDual (ψ_seq k).val) z ∂m)
+            atTop (𝓝 (∫ z, liftCont (WeakDual.toStrongDual ψ_lim.val) z ∂m)) :=
         MeasureTheory.tendsto_integral_of_dominated_convergence (fun _ ↦ R)
-          (fun k ↦ (liftCont (WeakDual.toStrongDual (ψ_seq k).1)).continuous.aestronglyMeasurable)
+          (fun k ↦
+            (liftCont (WeakDual.toStrongDual (ψ_seq k).val)).continuous.aestronglyMeasurable)
           (MeasureTheory.integrable_const R) (fun k ↦ Eventually.of_forall (hdom k))
           (Eventually.of_forall hpt)
-      have hΦ_lim : Tendsto (fun k ↦ Φ (WeakDual.toStrongDual (ψ_seq k).1))
-          atTop (𝓝 (Φ (WeakDual.toStrongDual ψ_lim.1))) := by
+      have hΦ_lim : Tendsto (fun k ↦ Φ (WeakDual.toStrongDual (ψ_seq k).val))
+          atTop (𝓝 (Φ (WeakDual.toStrongDual ψ_lim.val))) := by
         simp_rw [show ∀ ψ, Φ ψ = (∫ z, liftCont ψ z ∂ν_pos) - (∫ z, liftCont ψ z ∂ν_neg) from
           fun ψ ↦ MeasureTheory.signedRieszMarkovEquiv_apply_integral μ₀ (liftCont ψ)]
         exact (hInt ν_pos).sub (hInt ν_neg)
-      have h0 : ∀ k, Φ (WeakDual.toStrongDual (ψ_seq k).1) = 0 := fun k ↦ hmem k
+      have h0 : ∀ k, Φ (WeakDual.toStrongDual (ψ_seq k).val) = 0 := fun k ↦ hmem k
       exact tendsto_nhds_unique hΦ_lim (by simpa only [h0] using tendsto_const_nhds)
     have himg : (Subtype.val : W_Y → WeakDual ℝ Y) ''
         (Subtype.val ⁻¹' (G : Set (WeakDual ℝ Y))) = (G : Set (WeakDual ℝ Y)) ∩ W_Y := by
@@ -1090,17 +1074,17 @@ private lemma krein_isCompact_toWeakSpace_closedConvexHull_real {E : Type v}
         (topDualPairing ℝ Y).mackeyTopology_le_weakBilin, le_rfl⟩
   obtain ⟨y₀, hy₀⟩ := (hcompat_Y.isClosed_ker_iff Φ).mp
     ((Submodule.isClosed_iff_isClosed_inter_closedBall_zero_one G).mpr hG_inter)
-  refine ⟨y₀.1, σ, hσ, TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun φ ↦ ?_⟩
+  refine ⟨y₀.val, σ, hσ, TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun φ ↦ ?_⟩
   let ψ : StrongDual ℝ Y := φ.comp Y.subtypeL
   have hlim_f : Tendsto (fun n ↦ StrongDual.toWeakDual (μ (σ n)) (liftCont ψ)) atTop
       (𝓝 (μ₀_w (liftCont ψ))) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ C(M, ℝ))
+    ((LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ C(M, ℝ)))
       (liftCont ψ)).tendsto μ₀_w).comp hμ_lim
   have heq_n (n : ℕ) : StrongDual.toWeakDual (μ (σ n)) (liftCont ψ) = φ (u (σ n)) := by
-    change ∑ y ∈ (s (σ n)).attach, w (σ n) y.1 * φ y.1 = φ (u (σ n))
+    change ∑ y ∈ (s (σ n)).attach, w (σ n) y.val * φ y.val = φ (u (σ n))
     rw [← hsum (σ n), map_sum]; simp_rw [map_smul, smul_eq_mul]
     exact Finset.sum_attach (s (σ n)) (fun y ↦ w (σ n) y * φ y)
-  simpa only [heq_n, show μ₀_w (liftCont ψ) = φ y₀.1 from hy₀ ψ] using hlim_f
+  simpa only [heq_n, show μ₀_w (liftCont ψ) = φ y₀.val from hy₀ ψ] using hlim_f
 
 private lemma exists_isMackeyDisk_superset_of_isCompact_toWeakSpace
     {𝕜 : Type u} [RCLike 𝕜] {X : Type v} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -1135,7 +1119,8 @@ private lemma exists_isMackeyDisk_superset_of_isCompact_toWeakSpace
       ext z
       exact (WeakDual.re_extendRCLikeL_apply_apply (StrongDual.toWeakDual f)
         ((toWeakSpace 𝕜 X).symm z)).symm
-    exact heq ▸ RCLike.continuous_re.comp (WeakBilin.eval_continuous (topDualPairing 𝕜 X).flip f𝕜)
+    exact heq ▸ RCLike.continuous_re.comp
+      (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 X).flip) f𝕜)
   have hfromWReal_cont : Continuous fromWReal :=
     WeakBilin.continuous_of_continuous_eval _ fun g ↦ by
       let g_re : StrongDual ℝ X := RCLike.reCLM.comp (g.restrictScalars ℝ)
@@ -1145,9 +1130,10 @@ private lemma exists_isMackeyDisk_superset_of_isCompact_toWeakSpace
             (g_im ((toWeakSpace ℝ X).symm z) : 𝕜) * RCLike.I :=
         funext fun z ↦ (RCLike.re_add_im (g ((toWeakSpace ℝ X).symm z))).symm
       exact heq ▸ (RCLike.continuous_ofReal.comp
-        (WeakBilin.eval_continuous (topDualPairing ℝ X).flip g_re)).add
+        (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ X).flip) g_re)).add
         ((RCLike.continuous_ofReal.comp
-          (WeakBilin.eval_continuous (topDualPairing ℝ X).flip g_im)).mul continuous_const)
+          (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ X).flip)
+            g_im)).mul continuous_const)
   let D : Set X := closure (convexHull ℝ K₁)
   have hD_cpt_𝕜 : IsCompact (toWeakSpace 𝕜 X '' D) := by
     have h1 : IsCompact (toWeakSpace ℝ X '' K₁) :=
@@ -1221,9 +1207,10 @@ theorem isCSequential_dualMackeySaks_mixed_of_isSWCGSpace [CompleteSpace X] [IsS
   obtain ⟨K, hK_cpt, hK_abs⟩ := (isSWCGSpace_iff 𝕜 X).mp inferInstance
   obtain ⟨D, hD_disk, hKD⟩ := exists_isMackeyDisk_superset_of_isCompact_toWeakSpace hK_cpt
   let B₁ : Set (StrongDual 𝕜 X) := Metric.closedBall (0 : StrongDual 𝕜 X) 1
-  let U : ℕ → Set B₁ := fun m ↦ {φ : B₁ | B.mackeySeminorm D hD_disk φ.1 < (m + 1 : ℝ)⁻¹}
+  let U : ℕ → Set B₁ := fun m ↦ {φ : B₁ | B.mackeySeminorm D hD_disk φ.val < (m + 1 : ℝ)⁻¹}
   have hws : WithSeminorms (fun K' : {K' : Set X // B.IsMackeyDisk K'} ↦
-      (B.mackeySeminorm K'.1 K'.2).comp (toWithLinTop 𝕜 B.mackeyTopology).symm.toLinearMap) :=
+      (B.mackeySeminorm K'.val K'.property).comp
+        (toWithLinTop 𝕜 B.mackeyTopology).symm.toLinearMap) :=
     MackeySpace.withSeminorms B
   have hbasis : (@nhds B₁ (TopologicalSpace.induced Subtype.val
       (dualMackeySaks 𝕜 X).coarseTopology) ⟨0, Metric.mem_closedBall_self zero_le_one⟩).HasBasis
@@ -1238,34 +1225,35 @@ theorem isCSequential_dualMackeySaks_mixed_of_isSWCGSpace [CompleteSpace X] [IsS
       obtain ⟨n, hn⟩ := hK_abs L hL_disk.isCompact (ε / 2) (half_pos hε_pos)
       obtain ⟨m, hm⟩ := exists_nat_gt (2 * (n + 1 : ℝ) / ε)
       refine ⟨m, trivial, fun φ hφU ↦ hWV (hsW ?_)⟩
-      change toWithLinTop 𝕜 B.mackeyTopology φ.1 ∈ _
+      change toWithLinTop 𝕜 B.mackeyTopology φ.val ∈ _
       rw [Seminorm.mem_ball_zero]
       refine Seminorm.finset_sup_apply_lt hε_pos fun K' hK's ↦ ?_
-      change B.mackeySeminorm K'.1 K'.2 φ.1 < ε
-      have hφ_norm : ‖φ.1‖ ≤ 1 := by
-        have h := φ.2; rwa [Metric.mem_closedBall, dist_zero_right] at h
-      have hL_le : B.mackeySeminorm L hL_disk φ.1 ≤ (n : ℝ) * B.mackeySeminorm D hD_disk φ.1 +
+      change B.mackeySeminorm K'.val K'.property φ.val < ε
+      have hφ_norm : ‖φ.val‖ ≤ 1 := by
+        have h := φ.property; rwa [Metric.mem_closedBall, dist_zero_right] at h
+      have hL_le : B.mackeySeminorm L hL_disk φ.val ≤ (n : ℝ) * B.mackeySeminorm D hD_disk φ.val +
           ε / 2 := by
         rw [B.mackeySeminorm_le_iff hL_disk]; intro x hxL
         rcases hn hxL with ⟨_, ⟨y, hyK, rfl⟩, z, hz_ball, rfl⟩
         have hz_norm : ‖z‖ ≤ ε / 2 := by rwa [Metric.mem_closedBall, dist_zero_right] at hz_ball
-        have hny : ‖φ.1 ((n : ℝ) • y)‖ ≤ (n : ℝ) * B.mackeySeminorm D hD_disk φ.1 := by
+        have hny : ‖φ.val ((n : ℝ) • y)‖ ≤ (n : ℝ) * B.mackeySeminorm D hD_disk φ.val := by
           rw [show (n : ℝ) • y = ((n : ℝ) : 𝕜) • y by
             rw [← algebraMap_smul 𝕜 (n : ℝ) y, RCLike.algebraMap_eq_ofReal],
             map_smul, smul_eq_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (Nat.cast_nonneg n)]
-          exact mul_le_mul_of_nonneg_left (B.norm_apply_le_mackeySeminorm hD_disk φ.1 (hKD hyK))
-            (Nat.cast_nonneg n)
-        have hz_le : ‖φ.1 z‖ ≤ ε / 2 := (φ.1.le_opNorm z).trans
+          exact mul_le_mul_of_nonneg_left
+            (B.norm_apply_le_mackeySeminorm hD_disk φ.val (hKD hyK)) (Nat.cast_nonneg n)
+        have hz_le : ‖φ.val z‖ ≤ ε / 2 := (φ.val.le_opNorm z).trans
           ((mul_le_mul hφ_norm hz_norm (norm_nonneg z) zero_le_one).trans_eq (one_mul _))
-        exact (map_add φ.1 _ _ ▸ norm_add_le _ _).trans (add_le_add hny hz_le)
-      have hK'_le : B.mackeySeminorm K'.1 K'.2 φ.1 ≤ B.mackeySeminorm L hL_disk φ.1 :=
-        (B.mackeySeminorm_le_iff K'.2).mpr fun x hx ↦
-          B.norm_apply_le_mackeySeminorm hL_disk φ.1 (hL_sub K' hK's hx)
+        exact (map_add φ.val _ _ ▸ norm_add_le _ _).trans (add_le_add hny hz_le)
+      have hK'_le :
+          B.mackeySeminorm K'.val K'.property φ.val ≤ B.mackeySeminorm L hL_disk φ.val :=
+        (B.mackeySeminorm_le_iff K'.property).mpr fun x hx ↦
+          B.norm_apply_le_mackeySeminorm hL_disk φ.val (hL_sub K' hK's hx)
       have hinv : (m + 1 : ℝ)⁻¹ < ε / (2 * (n + 1 : ℝ)) := by
         rw [inv_lt_comm₀ (by positivity) (by positivity), inv_div]; linarith
-      have hterm : (n : ℝ) * B.mackeySeminorm D hD_disk φ.1 < ε / 2 :=
-        calc (n : ℝ) * B.mackeySeminorm D hD_disk φ.1
-            ≤ (n + 1 : ℝ) * B.mackeySeminorm D hD_disk φ.1 :=
+      have hterm : (n : ℝ) * B.mackeySeminorm D hD_disk φ.val < ε / 2 :=
+        calc (n : ℝ) * B.mackeySeminorm D hD_disk φ.val
+            ≤ (n + 1 : ℝ) * B.mackeySeminorm D hD_disk φ.val :=
               mul_le_mul_of_nonneg_right (by linarith) (apply_nonneg _ _)
           _ < (n + 1 : ℝ) * (m + 1 : ℝ)⁻¹ := mul_lt_mul_of_pos_left hφU (by positivity)
           _ < (n + 1 : ℝ) * (ε / (2 * (n + 1 : ℝ))) := mul_lt_mul_of_pos_left hinv (by positivity)

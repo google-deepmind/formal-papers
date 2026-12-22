@@ -13,7 +13,7 @@ import TauCeti.Probability.Process.Predictable.Basic
 
 This module provides reusable $L^2$ and predictability infrastructure for drift time integrals,
 multi-channel Itô integrals, and matrix-valued processes on `MultiWienerSpace κ`:
-- `timeMeasure_eq_nnvolume_restrict`, `setIntegral_Ioc_coe_pow_nnvolume`,
+- `setIntegral_Ioc_coe_pow_nnvolume`,
   `brownianIntegrable_of_uniform_L2_bound`, `ae_integrableOn_and_continuous_integral_Ioc`
 - Cauchy–Schwarz $L^2$ bounds `sq_setIntegral_Ioc_abs_le`,
   `memLp_and_integral_sq_setIntegral_abs_le`, `memLp_and_integral_sq_integral_Ioc_le`
@@ -34,11 +34,6 @@ namespace ProbabilityTheory
 section PredictableTimeIntegral
 
 variable {κ : Type*} [Fintype κ]
-
-/-- `timeMeasure T` equals `nnvolume.restrict (Set.Ioc 0 T)`. -/
-lemma timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
-    timeMeasure T = nnvolume.restrict (Set.Ioc 0 T) := by
-  rw [timeMeasure_def, ← nnvolume_def]
 
 /-- Integration of `(s : ℝ)^n` over `Set.Ioc 0 t` against `nnvolume` equals
 `(t : ℝ)^(n + 1) / (n + 1)`. -/
@@ -71,7 +66,7 @@ lemma brownianIntegrable_of_uniform_L2_bound
   let P := multiWienerMeasure κ
   let ℱ := multiWienerFiltration κ
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   obtain ⟨C, hC⟩ := hL2 T
   have hm : AEStronglyMeasurable (Function.uncurry H) ((timeMeasure T).prod P) :=
     (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable

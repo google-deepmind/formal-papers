@@ -17,6 +17,11 @@ elements `f, g ∈ hT.lInftySpace` with identical `L^q(T)` norms for all `1 < q`
 ## Main declarations
 
 - `VectorLattice.ConditionalRieszTriple.eq_of_lpNorm_eq`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -646,12 +651,12 @@ private lemma lInfty_exp_mul_fragment_le_of_lpNorm_eq (hT : ConditionalRieszTrip
   have hu_we0 : 0 ≤ u_we := add_nonneg hu0 (smul_nonneg hε.le hT1.nonneg_unit)
   have hu_we_rpow :=
     ConditionalRieszTriple.range_extCondExp_univRpow_mem_l1Cone hT hu_weR hu_we0 hq0
-  have hu_we_val : univRpow e u_we.1 q =
+  have hu_we_val : univRpow e u_we.val q =
       idealRpow (1 : UniversalCompletion e hT.nonneg_unit) (hT.lInftyNorm f + ε • 1) q := by
-    have hval : u_we.1 = hT.lInftyNorm f + ε • 1 := by
-      change u.1 + ε • (1 : UniversalCompletion e hT.nonneg_unit) = _; rw [hu_eq]
+    have hval : u_we.val = hT.lInftyNorm f + ε • 1 := by
+      change u.val + ε • (1 : UniversalCompletion e hT.nonneg_unit) = _; rw [hu_eq]
     rw [hval, univRpow_eq_idealRpow hT.nonneg_unit hwe0 hweI hq0]
-  let ur : ↥hT.l1Space := ⟨univRpow e u_we.1 q, by
+  let ur : ↥hT.l1Space := ⟨univRpow e u_we.val q, by
     rw [ConditionalRieszTriple.mem_l1Space_iff,
       abs_of_nonneg (univRpow_nonneg hT.nonneg_unit hu_we0 hq0)]
     exact hu_we_rpow.1⟩
@@ -663,7 +668,7 @@ private lemma lInfty_exp_mul_fragment_le_of_lpNorm_eq (hT : ConditionalRieszTrip
   have h_ext_pull :=
     (ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp hT
       hurR (univRpow_nonneg hT.nonneg_unit hu_we0 hq0) hp_cone).2
-  change hT.extCondExpPos (univRpow e u_we.1 q * p) = univRpow e u_we.1 q * hT.extCondExpPos p
+  change hT.extCondExpPos (univRpow e u_we.val q * p) = univRpow e u_we.val q * hT.extCondExpPos p
     at h_ext_pull
   rw [hu_we_val] at h_ext_pull
   rwa [univRpow_eq_idealRpow hT.nonneg_unit (IsFAlgebra.mul_nonneg hwe0 hp0) hwep_I hq0,
@@ -938,7 +943,7 @@ private lemma lInftyNorm_le_of_forall_lpNorm_eq (hT : ConditionalRieszTriple E e
   have h_comp_mem : ∀ (u : ↥hT.l1Space) (M : ℕ), u ∈ LinearMap.range hT.extCondExp →
       0 ≤ u →
       ∃ c : ↥hT.l1Space, c ∈ LinearMap.range hT.extCondExp ∧
-        c.1 = compOf (1 : UniversalCompletion e hT.nonneg_unit) (((M : ℝ) • 1 - u.1)⁺) := by
+        c.val = compOf (1 : UniversalCompletion e hT.nonneg_unit) (((M : ℝ) • 1 - u.val)⁺) := by
     intro u M huR _hu0
     let c1 : ↥hT.l1Space := compOf hT.l1Unit (((M : ℝ) • hT.l1Unit - u)⁺)
     have hc1R : c1 ∈ LinearMap.range hT.extCondExp := by
@@ -956,27 +961,27 @@ private lemma lInftyNorm_le_of_forall_lpNorm_eq (hT : ConditionalRieszTriple E e
         ((LinearMap.range hT.extCondExp).toAddSubmonoid.nsmul_mem
           (hT1.posPart_mem_range ((LinearMap.range hT.extCondExp).sub_mem
             ((LinearMap.range hT.extCondExp).smul_mem _ hT1.unit_mem_range) huR)) k)
-    have hc1_val : c1.1 =
-        compOf (1 : UniversalCompletion e hT.nonneg_unit) (((M : ℝ) • 1 - u.1)⁺) := by
+    have hc1_val : c1.val =
+        compOf (1 : UniversalCompletion e hT.nonneg_unit) (((M : ℝ) • 1 - u.val)⁺) := by
       have hlub1 := isLUB_inf_nsmul_compOf hT1.nonneg_unit
         (posPart_nonneg ((M : ℝ) • hT.l1Unit - u))
       have hlub_val := (ConditionalRieszTriple.isRegularSublattice_l1Space hT).isLUB
         (Set.range_nonempty _) hlub1
-      have hlub_eu := isLUB_inf_nsmul_compOf h1 (posPart_nonneg ((M : ℝ) • 1 - u.1))
-      have hl1u : (hT.l1Unit : ↥hT.l1Space).1 = 1 := by
+      have hlub_eu := isLUB_inf_nsmul_compOf h1 (posPart_nonneg ((M : ℝ) • 1 - u.val))
+      have hl1u : (hT.l1Unit : ↥hT.l1Space).val = 1 := by
         let _ : IsWeakOrderUnit e := hT.isWeakOrderUnit
         rw [← hT.l1Embed_unit, hT.coe_l1Embed, univEmbed_unit e]
       have hset_eq : Subtype.val '' Set.range (fun k : ℕ ↦
           hT.l1Unit ⊓ (k • ((M : ℝ) • hT.l1Unit - u)⁺)) =
           Set.range (fun k : ℕ ↦
-            (1 : UniversalCompletion e hT.nonneg_unit) ⊓ (k • ((M : ℝ) • 1 - u.1)⁺)) := by
+            (1 : UniversalCompletion e hT.nonneg_unit) ⊓ (k • ((M : ℝ) • 1 - u.val)⁺)) := by
         ext w
         simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
         have hcoe : ∀ k : ℕ,
-            (hT.l1Unit ⊓ (k • ((M : ℝ) • hT.l1Unit - u)⁺)).1 =
-              (1 : UniversalCompletion e hT.nonneg_unit) ⊓ (k • ((M : ℝ) • 1 - u.1)⁺) :=
+            (hT.l1Unit ⊓ (k • ((M : ℝ) • hT.l1Unit - u)⁺)).val =
+              (1 : UniversalCompletion e hT.nonneg_unit) ⊓ (k • ((M : ℝ) • 1 - u.val)⁺) :=
           fun k ↦ by
-            change hT.l1Unit.1 ⊓ (k • ((M : ℝ) • hT.l1Unit.1 - u.1)⁺) = _
+            change hT.l1Unit.val ⊓ (k • ((M : ℝ) • hT.l1Unit.val - u.val)⁺) = _
             rw [hl1u]
         simp only [hcoe]
       exact (hset_eq ▸ hlub_val).unique hlub_eu
@@ -985,58 +990,59 @@ private lemma lInftyNorm_le_of_forall_lpNorm_eq (hT : ConditionalRieszTriple E e
   let sN_seq : ℕ → ↥hT.l1Space := fun N ↦ (h_comp_mem ug N hugR hug0).choose
   have hrM_R : ∀ M, rM_seq M ∈ LinearMap.range hT.extCondExp := fun M ↦
     (h_comp_mem uf M hufR huf0).choose_spec.1
-  have hrM_val : ∀ M, (rM_seq M).1 =
+  have hrM_val : ∀ M, (rM_seq M).val =
       compOf (1 : UniversalCompletion e hT.nonneg_unit) (((M : ℝ) • 1 - wf)⁺) := fun M ↦
     (h_comp_mem uf M hufR huf0).choose_spec.2.trans (by rw [huf_eq])
   have hsN_R : ∀ N, sN_seq N ∈ LinearMap.range hT.extCondExp := fun N ↦
     (h_comp_mem ug N hugR hug0).choose_spec.1
-  have hsN_val : ∀ N, (sN_seq N).1 =
+  have hsN_val : ∀ N, (sN_seq N).val =
       compOf (1 : UniversalCompletion e hT.nonneg_unit) (((N : ℝ) • 1 - wg)⁺) := fun N ↦
     (h_comp_mem ug N hugR hug0).choose_spec.2.trans (by rw [hug_eq])
-  have hcut : ∀ M N : ℕ, ((rM_seq M).1 * (sN_seq N).1) * |g| ≤ wf := by
+  have hcut : ∀ M N : ℕ, ((rM_seq M).val * (sN_seq N).val) * |g| ≤ wf := by
     intro M N
     let r : ↥hT.l1Space := rM_seq M ⊓ sN_seq N
     have hrR : r ∈ LinearMap.range hT.extCondExp := hT1.inf_mem_range (hrM_R M) (hsN_R N)
-    have hr_frag_M : IsFragment (rM_seq M).1 1 := by
+    have hr_frag_M : IsFragment (rM_seq M).val 1 := by
       rw [hrM_val M]; exact isFragment_compOf 1 _
-    have hs_frag_N : IsFragment (sN_seq N).1 1 := by
+    have hs_frag_N : IsFragment (sN_seq N).val 1 := by
       rw [hsN_val N]; exact isFragment_compOf 1 _
-    have hr_val : r.1 = (rM_seq M).1 * (sN_seq N).1 := by
-      change (rM_seq M).1 ⊓ (sN_seq N).1 = (rM_seq M).1 * (sN_seq N).1
+    have hr_val : r.val = (rM_seq M).val * (sN_seq N).val := by
+      change (rM_seq M).val ⊓ (sN_seq N).val = (rM_seq M).val * (sN_seq N).val
       exact (frag_mul_frag_id hT.nonneg_unit hr_frag_M hs_frag_N).symm
-    have hr_frag : IsFragment r.1 1 := by
-      rw [show r.1 = (rM_seq M).1 ⊓ (sN_seq N).1 from rfl]
+    have hr_frag : IsFragment r.val 1 := by
+      rw [show r.val = (rM_seq M).val ⊓ (sN_seq N).val from rfl]
       exact hr_frag_M.inf_mem h1 hs_frag_N
-    have hr0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ r.1 :=
+    have hr0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ r.val :=
       (hr_frag.nonneg_of_nonneg h1).1
-    have hr1 : r.1 ≤ 1 := (hr_frag.nonneg_of_nonneg h1).2
-    have hrf_I : r.1 * f ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := by
+    have hr1 : r.val ≤ 1 := (hr_frag.nonneg_of_nonneg h1).2
+    have hrf_I : r.val * f ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := by
       refine (mem_principalOrderIdeal_iff_of_nonneg h1).mpr ⟨(M : ℝ), Nat.cast_nonneg M, ?_⟩
       rw [abs_mul, abs_of_nonneg hr0]
-      calc r.1 * |f| ≤ (rM_seq M).1 * |f| :=
-            mul_mono_right (inf_le_left : (rM_seq M).1 ⊓ (sN_seq N).1 ≤ (rM_seq M).1) (abs_nonneg f)
-        _ ≤ (rM_seq M).1 * wf :=
+      calc r.val * |f| ≤ (rM_seq M).val * |f| :=
+            mul_mono_right (inf_le_left : (rM_seq M).val ⊓ (sN_seq N).val ≤
+                (rM_seq M).val) (abs_nonneg f)
+        _ ≤ (rM_seq M).val * wf :=
             mul_mono_left (hr_frag_M.nonneg_of_nonneg h1).1
               (ConditionalRieszTriple.abs_le_lInftyNorm hT hf)
         _ ≤ (M : ℝ) • 1 := by
             rw [hrM_val M]; exact compOf_posPart_sub_mul_le hT.nonneg_unit hwf0 M
-    have hrg_I : r.1 * g ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := by
+    have hrg_I : r.val * g ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := by
       refine (mem_principalOrderIdeal_iff_of_nonneg h1).mpr ⟨(N : ℝ), Nat.cast_nonneg N, ?_⟩
       rw [abs_mul, abs_of_nonneg hr0]
-      calc r.1 * |g| ≤ (sN_seq N).1 * |g| :=
-            mul_mono_right (inf_le_right : (rM_seq M).1 ⊓ (sN_seq N).1 ≤ (sN_seq N).1)
+      calc r.val * |g| ≤ (sN_seq N).val * |g| :=
+            mul_mono_right (inf_le_right : (rM_seq M).val ⊓ (sN_seq N).val ≤ (sN_seq N).val)
               (abs_nonneg g)
-        _ ≤ (sN_seq N).1 * wg :=
+        _ ≤ (sN_seq N).val * wg :=
             mul_mono_left (hs_frag_N.nonneg_of_nonneg h1).1
               (ConditionalRieszTriple.abs_le_lInftyNorm hT hg)
         _ ≤ (N : ℝ) • 1 := by
             rw [hsN_val N]; exact compOf_posPart_sub_mul_le hT.nonneg_unit hwg0 N
-    have hlp_eq : ∀ q : ℝ, 1 < q → hT.lpNorm q (r.1 * f) = hT.lpNorm q (r.1 * g) := by
+    have hlp_eq : ∀ q : ℝ, 1 < q → hT.lpNorm q (r.val * f) = hT.lpNorm q (r.val * g) := by
       intro q hq
       have hq0 : 0 < q := zero_lt_one.trans hq
       have hq_inv0 : 0 < 1 / q := one_div_pos.mpr hq0
       have hpull : ∀ {h : UniversalCompletion e hT.nonneg_unit}, h ∈ hT.lInftySpace →
-          hT.lpNorm q (r.1 * h) = r.1 * hT.lpNorm q h := by
+          hT.lpNorm q (r.val * h) = r.val * hT.lpNorm q h := by
         intro h hh
         have hh_cone := (ConditionalRieszTriple.mem_lpSpace_iff hT hq.le).mp
           (ConditionalRieszTriple.lInftySpace_le_lpSpace hT hq.le hh)
@@ -1049,37 +1055,37 @@ private lemma lInftyNorm_le_of_forall_lpNorm_eq (hT : ConditionalRieszTriple E e
       rw [hpull hf, hpull hg, heq q hq]
     have hnorm_le :=
       lInftyNorm_le_of_forall_lpNorm_eq_of_mem_principalOrderIdeal hT hrf_I hrg_I hlp_eq
-    have hr_f_le : hT.lInftyNorm (r.1 * f) ≤ wf := by
+    have hr_f_le : hT.lInftyNorm (r.val * f) ≤ wf := by
       refine (ConditionalRieszTriple.lInftyNorm_le_of_abs_le_mem_range hT hufR ?_).trans_eq
         huf_eq
       rw [abs_mul, abs_of_nonneg hr0, huf_eq]
-      calc r.1 * |f| ≤ 1 * |f| := mul_mono_right hr1 (abs_nonneg f)
+      calc r.val * |f| ≤ 1 * |f| := mul_mono_right hr1 (abs_nonneg f)
         _ = |f| := one_mul _
         _ ≤ wf := ConditionalRieszTriple.abs_le_lInftyNorm hT hf
     have hrg_inf := ConditionalRieszTriple.principalOrderIdeal_one_le_lInftySpace hT hrg_I
-    calc ((rM_seq M).1 * (sN_seq N).1) * |g|
-        = r.1 * |g| := by rw [← hr_val]
-      _ = |r.1 * g| := by rw [abs_mul, abs_of_nonneg hr0]
-      _ ≤ hT.lInftyNorm (r.1 * g) := ConditionalRieszTriple.abs_le_lInftyNorm hT hrg_inf
-      _ ≤ hT.lInftyNorm (r.1 * f) := hnorm_le
+    calc ((rM_seq M).val * (sN_seq N).val) * |g|
+        = r.val * |g| := by rw [← hr_val]
+      _ = |r.val * g| := by rw [abs_mul, abs_of_nonneg hr0]
+      _ ≤ hT.lInftyNorm (r.val * g) := ConditionalRieszTriple.abs_le_lInftyNorm hT hrg_inf
+      _ ≤ hT.lInftyNorm (r.val * f) := hnorm_le
       _ ≤ wf := hr_f_le
-  have hcut_M : ∀ M : ℕ, (rM_seq M).1 * |g| ≤ wf := by
+  have hcut_M : ∀ M : ℕ, (rM_seq M).val * |g| ≤ wf := by
     intro M
-    have hlub_s : IsLUB (Set.range fun N : ℕ ↦ (sN_seq N).1) 1 := by
+    have hlub_s : IsLUB (Set.range fun N : ℕ ↦ (sN_seq N).val) 1 := by
       have h1' := isLUB_compOf_nat_sub_posPart_univ wg
       rw [abs_of_nonneg hwg0] at h1'
       convert h1' using 1; ext w; simp [hsN_val]
-    have hrM0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (rM_seq M).1 := by
+    have hrM0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (rM_seq M).val := by
       rw [hrM_val M]; exact ((isFragment_compOf 1 _).nonneg_of_nonneg h1).1
     have hlub_mul := isLUB_mul_left_univ_id (IsFAlgebra.mul_nonneg hrM0 (abs_nonneg g)) hlub_s
     rw [mul_one] at hlub_mul
     refine hlub_mul.2 ?_
     rintro _ ⟨N, rfl⟩
-    calc ((rM_seq M).1 * |g|) * (sN_seq N).1
-        = ((rM_seq M).1 * (sN_seq N).1) * |g| := by ring
+    calc ((rM_seq M).val * |g|) * (sN_seq N).val
+        = ((rM_seq M).val * (sN_seq N).val) * |g| := by ring
       _ ≤ wf := hcut M N
   have habs_g_le : |g| ≤ wf := by
-    have hlub_r : IsLUB (Set.range fun M : ℕ ↦ (rM_seq M).1) 1 := by
+    have hlub_r : IsLUB (Set.range fun M : ℕ ↦ (rM_seq M).val) 1 := by
       have h1' := isLUB_compOf_nat_sub_posPart_univ wf
       rw [abs_of_nonneg hwf0] at h1'
       convert h1' using 1; ext w; simp [hrM_val]

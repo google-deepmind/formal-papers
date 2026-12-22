@@ -51,6 +51,12 @@ and a truncation window schedule $m : \mathbb{N} \to \mathbb{N}$, this module de
 - `Matrix.fcgIterate_sub_mem_krylovSubspace`, `Matrix.fcgIterate_id_eq_cgIterate`.
 - `Matrix.exists_fcg_nonlinear_convergence_fin_two`,
   `Matrix.exists_fcg_unconstrained_window_counterexample_fin_three`.
+
+## References
+
+* Alexander Rudikov, Vladimir Fanaskov, Ekaterina Muravleva, Yuri M. Laevsky, Ivan Oseledets,
+  *Neural operators meet conjugate gradients: The FCG-NO method for efficient PDE solving*,
+  arXiv:2402.05598 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

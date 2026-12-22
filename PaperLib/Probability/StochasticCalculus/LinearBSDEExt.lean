@@ -33,6 +33,12 @@ base step for the Peng--Wu continuation method:
 3. **`ProbabilityTheory.exists_affineMonotoneFBSDESolution`**:
    global strong $L^2$ solvability of the decoupled-plus-affine monotone system ($\alpha = 0$,
    $s \in \{1, -1\}$) via the Peng--Wu reduction $P_t = Y_t + s X_t$.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +237,7 @@ private lemma brownianIntegrable_ite_exp_mul {T : ℝ≥0} (r : ℝ)
       ext s ω; simp only [Pi.mul_apply]; split_ifs <;> ring]
     exact hw_pred.mul hH.isStronglyPredictable
   refine ⟨hpred, fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   refine ((hH.memLp_timeMeasure S).const_mul (Real.exp (|r| * (T : ℝ)))).mono
     (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable (.of_forall fun p ↦ ?_)
   change ‖if p.1 ≤ T then Real.exp (r * (p.1 : ℝ)) * H p.1 p.2 else 0‖ ≤
@@ -253,7 +259,7 @@ private lemma brownianIntegrable_ite_Ioc_exp_mul
   have hpos : BrownianIntegrable ℱ P (fun u ω' ↦ if 0 < u then Q u ω' else 0) := by
     refine ⟨Measurable.isStronglyPredictable_ite_zero
         hQ.isStronglyPredictable.measurable measurableSet_Ioi, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact (hQ.memLp_timeMeasure S).mono
       ((Measurable.isStronglyPredictable_ite_zero
         hQ.isStronglyPredictable.measurable measurableSet_Ioi).mono
@@ -296,7 +302,7 @@ private lemma linearBSDE_coord_brownianIntegrable
         ℱ.measurable_fst_predictable).stronglyMeasurable
     exact hw.mul hM_pred
   refine ⟨hY_pred, hY_pred, fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have haesm : AEStronglyMeasurable (Function.uncurry Y) ((timeMeasure S).prod P) :=
     (hY_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
   have hint_prod : MemLp (Function.uncurry intH) 2 ((timeMeasure S).prod P) := by

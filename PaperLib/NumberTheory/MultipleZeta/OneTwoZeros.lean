@@ -34,6 +34,11 @@ $\prod_{j=0}^{m-1} (r + j)(2r - 1 - 2j)$, and deduces $O(r^{-2})$ decay as $r \t
   $\mathbb{R}$ for every $m \ge 1$
 - `MultipleZeta.tendsto_altOneTwoPoly_neg_cube`: $\lim_{k \to \infty} S_k(-m^3) = 0$ on
   $\mathbb{C}$ for every $m \ge 1$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +289,7 @@ private lemma coeff_shift_of_deg_le {p : ℚ[X]} {d : ℕ} (c : ℚ)
 private lemma odd_poly_eq_zero_of_odd_coeffs {s : ℚ[X]} {m : ℕ}
     (hodd : s.comp (-X) = -s)
     (hhi : ∀ n, 2 * m ≤ n → s.coeff n = 0)
-    (hodd_c : ∀ j : Fin m, s.coeff (2 * j.1 + 1) = 0) :
+    (hodd_c : ∀ j : Fin m, s.coeff (2 * j.val + 1) = 0) :
     s = 0 := by
   ext n
   rw [coeff_zero]
@@ -571,9 +576,9 @@ private lemma polyEq2_qBasis_coeffs (m j : ℕ) (hj : j < m) :
       ring
 
 private lemma polyEq1_linear (m : ℕ) (a b : Fin m → ℚ) :
-    polyEq1 m (∑ j : Fin m, C (a j) * qBasis j.1) (∑ j : Fin m, C (b j) * rBasis j.1) =
-      ∑ j : Fin m, C (a j) * polyEq1 m (qBasis j.1) 0 +
-      ∑ j : Fin m, C (b j) * polyEq1 m 0 (rBasis j.1) := by
+    polyEq1 m (∑ j : Fin m, C (a j) * qBasis j.val) (∑ j : Fin m, C (b j) * rBasis j.val) =
+      ∑ j : Fin m, C (a j) * polyEq1 m (qBasis j.val) 0 +
+      ∑ j : Fin m, C (b j) * polyEq1 m 0 (rBasis j.val) := by
   unfold polyEq1
   simp only [Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.zero_comp,
     mul_zero, add_zero, sub_zero, zero_add]
@@ -584,9 +589,9 @@ private lemma polyEq1_linear (m : ℕ) (a b : Fin m → ℚ) :
   · refine Finset.sum_congr rfl fun j _ ↦ ?_; ring
 
 private lemma polyEq2_linear (m : ℕ) (a b : Fin m → ℚ) :
-    polyEq2 m (∑ j : Fin m, C (a j) * qBasis j.1) (∑ j : Fin m, C (b j) * rBasis j.1) =
-      ∑ j : Fin m, C (a j) * polyEq2 m (qBasis j.1) 0 +
-      ∑ j : Fin m, C (b j) * polyEq2 m 0 (rBasis j.1) := by
+    polyEq2 m (∑ j : Fin m, C (a j) * qBasis j.val) (∑ j : Fin m, C (b j) * rBasis j.val) =
+      ∑ j : Fin m, C (a j) * polyEq2 m (qBasis j.val) 0 +
+      ∑ j : Fin m, C (b j) * polyEq2 m 0 (rBasis j.val) := by
   unfold polyEq2
   simp only [Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.zero_comp,
     mul_zero, add_zero, sub_zero, zero_add]
@@ -603,8 +608,8 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
       R.natDegree ≤ 2 * (m - 1) ∧
       polyEq1 m Q R = 0 ∧
       polyEq2 m Q R = 0 := by
-  let Qof : (Fin m → ℚ) → ℚ[X] := fun a ↦ ∑ j : Fin m, C (a j) * qBasis j.1
-  let Rof : (Fin m → ℚ) → ℚ[X] := fun b ↦ ∑ j : Fin m, C (b j) * rBasis j.1
+  let Qof : (Fin m → ℚ) → ℚ[X] := fun a ↦ ∑ j : Fin m, C (a j) * qBasis j.val
+  let Rof : (Fin m → ℚ) → ℚ[X] := fun b ↦ ∑ j : Fin m, C (b j) * rBasis j.val
   let S1 : (Fin m → ℚ) × (Fin m → ℚ) → ℚ[X] :=
     fun v ↦ (polyEq1 m (Qof v.1) (Rof v.2)).comp (X + C (-(1 / 4 : ℚ)))
   let S2 : (Fin m → ℚ) × (Fin m → ℚ) → ℚ[X] :=
@@ -646,7 +651,7 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
     simp only [Polynomial.add_comp, Polynomial.sub_comp, Polynomial.mul_comp, Polynomial.C_comp]
     ring
   let T : ((Fin m → ℚ) × (Fin m → ℚ)) →ₗ[ℚ] ((Fin m → ℚ) × (Fin (m - 1) → ℚ)) :=
-    { toFun := fun v ↦ (fun j ↦ (S1 v).coeff (2 * j.1 + 1), fun j ↦ (S2 v).coeff (2 * j.1 + 1))
+    { toFun := fun v ↦ (fun j ↦ (S1 v).coeff (2 * j.val + 1), fun j ↦ (S2 v).coeff (2 * j.val + 1))
       map_add' := fun v₁ v₂ ↦ by
         ext j
         · simp [hS1_add]
@@ -678,28 +683,28 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
     rw [polyEq1_linear, coeff_add, finset_sum_coeff', finset_sum_coeff']
     rw [Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
     · intro j _
-      rw [coeff_C_mul, (polyEq1_rBasis_coeffs m j.1 j.2).1 n hn, mul_zero]
+      rw [coeff_C_mul, (polyEq1_rBasis_coeffs m j.val j.isLt).1 n hn, mul_zero]
     · intro j _
-      rw [coeff_C_mul, (polyEq1_qBasis_coeffs m j.1 j.2).1 n hn, mul_zero]
+      rw [coeff_C_mul, (polyEq1_qBasis_coeffs m j.val j.isLt).1 n hn, mul_zero]
   have hP2_hi : ∀ n, 2 * m - 1 < n → (polyEq2 m (Qof a) (Rof b)).coeff n = 0 := by
     intro n hn
     rw [polyEq2_linear, coeff_add, finset_sum_coeff', finset_sum_coeff']
     rw [Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
     · intro j _
-      rw [coeff_C_mul, (polyEq2_rBasis_coeffs m j.1 j.2).1 n hn, mul_zero]
+      rw [coeff_C_mul, (polyEq2_rBasis_coeffs m j.val j.isLt).1 n hn, mul_zero]
     · intro j _
-      rw [coeff_C_mul, (polyEq2_qBasis_coeffs m j.1 j.2).1 n hn, mul_zero]
+      rw [coeff_C_mul, (polyEq2_qBasis_coeffs m j.val j.isLt).1 n hn, mul_zero]
   have hP1_top : (polyEq1 m (Qof a) (Rof b)).coeff (2 * m - 1) =
       -4 * a ⟨m - 1, by omega⟩ + 4 * b ⟨m - 1, by omega⟩ := by
     rw [polyEq1_linear, coeff_add, finset_sum_coeff', finset_sum_coeff']
-    have h1 : ∑ j : Fin m, (C (a j) * polyEq1 m (qBasis j.1) 0).coeff (2 * m - 1) =
+    have h1 : ∑ j : Fin m, (C (a j) * polyEq1 m (qBasis j.val) 0).coeff (2 * m - 1) =
         -4 * a ⟨m - 1, by omega⟩ := by
-      have hterm : ∀ j : Fin m, (C (a j) * polyEq1 m (qBasis j.1) 0).coeff (2 * m - 1) =
+      have hterm : ∀ j : Fin m, (C (a j) * polyEq1 m (qBasis j.val) 0).coeff (2 * m - 1) =
           if j = ⟨m - 1, by omega⟩ then -4 * a j else 0 := by
         intro j
-        rw [coeff_C_mul, (polyEq1_qBasis_coeffs m j.1 j.2).2]
-        by_cases hj : j.1 + 1 = m
-        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.1 = m - 1 by omega)
+        rw [coeff_C_mul, (polyEq1_qBasis_coeffs m j.val j.isLt).2]
+        by_cases hj : j.val + 1 = m
+        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.val = m - 1 by omega)
           simp only [hj, ↓reduceIte]
           rw [heq]; simp only [↓reduceIte]; ring
         · have hne : j ≠ ⟨m - 1, by omega⟩ := fun h ↦
@@ -707,14 +712,14 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
           simp only [hj, hne, ↓reduceIte, mul_zero]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_ite_eq']
       simp
-    have h2 : ∑ j : Fin m, (C (b j) * polyEq1 m 0 (rBasis j.1)).coeff (2 * m - 1) =
+    have h2 : ∑ j : Fin m, (C (b j) * polyEq1 m 0 (rBasis j.val)).coeff (2 * m - 1) =
         4 * b ⟨m - 1, by omega⟩ := by
-      have hterm : ∀ j : Fin m, (C (b j) * polyEq1 m 0 (rBasis j.1)).coeff (2 * m - 1) =
+      have hterm : ∀ j : Fin m, (C (b j) * polyEq1 m 0 (rBasis j.val)).coeff (2 * m - 1) =
           if j = ⟨m - 1, by omega⟩ then 4 * b j else 0 := by
         intro j
-        rw [coeff_C_mul, (polyEq1_rBasis_coeffs m j.1 j.2).2]
-        by_cases hj : j.1 + 1 = m
-        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.1 = m - 1 by omega)
+        rw [coeff_C_mul, (polyEq1_rBasis_coeffs m j.val j.isLt).2]
+        by_cases hj : j.val + 1 = m
+        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.val = m - 1 by omega)
           simp only [hj, ↓reduceIte]
           rw [heq]; simp only [↓reduceIte]; ring
         · have hne : j ≠ ⟨m - 1, by omega⟩ := fun h ↦
@@ -726,14 +731,14 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
   have hP2_top : (polyEq2 m (Qof a) (Rof b)).coeff (2 * m - 1) =
       4 * a ⟨m - 1, by omega⟩ - 4 * b ⟨m - 1, by omega⟩ := by
     rw [polyEq2_linear, coeff_add, finset_sum_coeff', finset_sum_coeff']
-    have h1 : ∑ j : Fin m, (C (a j) * polyEq2 m (qBasis j.1) 0).coeff (2 * m - 1) =
+    have h1 : ∑ j : Fin m, (C (a j) * polyEq2 m (qBasis j.val) 0).coeff (2 * m - 1) =
         4 * a ⟨m - 1, by omega⟩ := by
-      have hterm : ∀ j : Fin m, (C (a j) * polyEq2 m (qBasis j.1) 0).coeff (2 * m - 1) =
+      have hterm : ∀ j : Fin m, (C (a j) * polyEq2 m (qBasis j.val) 0).coeff (2 * m - 1) =
           if j = ⟨m - 1, by omega⟩ then 4 * a j else 0 := by
         intro j
-        rw [coeff_C_mul, (polyEq2_qBasis_coeffs m j.1 j.2).2]
-        by_cases hj : j.1 + 1 = m
-        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.1 = m - 1 by omega)
+        rw [coeff_C_mul, (polyEq2_qBasis_coeffs m j.val j.isLt).2]
+        by_cases hj : j.val + 1 = m
+        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.val = m - 1 by omega)
           simp only [hj, ↓reduceIte]
           rw [heq]; simp only [↓reduceIte]; ring
         · have hne : j ≠ ⟨m - 1, by omega⟩ := fun h ↦
@@ -741,14 +746,14 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
           simp only [hj, hne, ↓reduceIte, mul_zero]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_ite_eq']
       simp
-    have h2 : ∑ j : Fin m, (C (b j) * polyEq2 m 0 (rBasis j.1)).coeff (2 * m - 1) =
+    have h2 : ∑ j : Fin m, (C (b j) * polyEq2 m 0 (rBasis j.val)).coeff (2 * m - 1) =
         -4 * b ⟨m - 1, by omega⟩ := by
-      have hterm : ∀ j : Fin m, (C (b j) * polyEq2 m 0 (rBasis j.1)).coeff (2 * m - 1) =
+      have hterm : ∀ j : Fin m, (C (b j) * polyEq2 m 0 (rBasis j.val)).coeff (2 * m - 1) =
           if j = ⟨m - 1, by omega⟩ then -4 * b j else 0 := by
         intro j
-        rw [coeff_C_mul, (polyEq2_rBasis_coeffs m j.1 j.2).2]
-        by_cases hj : j.1 + 1 = m
-        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.1 = m - 1 by omega)
+        rw [coeff_C_mul, (polyEq2_rBasis_coeffs m j.val j.isLt).2]
+        by_cases hj : j.val + 1 = m
+        · have heq : j = ⟨m - 1, by omega⟩ := Fin.ext (show j.val = m - 1 by omega)
           simp only [hj, ↓reduceIte]
           rw [heq]; simp only [↓reduceIte]; ring
         · have hne : j ≠ ⟨m - 1, by omega⟩ := fun h ↦
@@ -782,10 +787,10 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
       simp only [eval_comp, eval_add, eval_sub, eval_neg, eval_X, eval_C]
       ring
     rw [hlin, ← Polynomial.comp_assoc, polyEq2_antisymm m hQ_sym hR_sym, Polynomial.neg_comp]
-  have hT1 : ∀ j : Fin m, (S1 (a, b)).coeff (2 * j.1 + 1) = 0 := fun j ↦ by
+  have hT1 : ∀ j : Fin m, (S1 (a, b)).coeff (2 * j.val + 1) = 0 := fun j ↦ by
     have := congr_arg (fun p ↦ p.1 j) hTab
     exact this
-  have hT2_lo : ∀ j : Fin (m - 1), (S2 (a, b)).coeff (2 * j.1 + 1) = 0 := fun j ↦ by
+  have hT2_lo : ∀ j : Fin (m - 1), (S2 (a, b)).coeff (2 * j.val + 1) = 0 := fun j ↦ by
     have := congr_arg (fun p ↦ p.2 j) hTab
     exact this
   have hS1_zero : S1 (a, b) = 0 :=
@@ -795,11 +800,11 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
     rw [hS1_shift.2, hP1_top] at h1
     rw [hS2_shift.2, hP2_top]
     linarith
-  have hT2 : ∀ j : Fin m, (S2 (a, b)).coeff (2 * j.1 + 1) = 0 := by
+  have hT2 : ∀ j : Fin m, (S2 (a, b)).coeff (2 * j.val + 1) = 0 := by
     intro j
-    by_cases hlt : j.1 < m - 1
-    · exact hT2_lo ⟨j.1, hlt⟩
-    · have heq : 2 * j.1 + 1 = 2 * m - 1 := by omega
+    by_cases hlt : j.val < m - 1
+    · exact hT2_lo ⟨j.val, hlt⟩
+    · have heq : 2 * j.val + 1 = 2 * m - 1 := by omega
       rw [heq]
       exact hS2_top_zero
   have hS2_zero : S2 (a, b) = 0 :=
@@ -826,25 +831,25 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
     exact h
   have hQ_deg : (Qof a).natDegree ≤ 2 * (m - 1) := by
     refine natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
-    calc (C (a j) * qBasis j.1).natDegree ≤ (qBasis j.1).natDegree := natDegree_C_mul_le _ _
-      _ ≤ 2 * j.1 := by
+    calc (C (a j) * qBasis j.val).natDegree ≤ (qBasis j.val).natDegree := natDegree_C_mul_le _ _
+      _ ≤ 2 * j.val := by
         by_contra hlt; push Not at hlt
         exact (leadingCoeff_ne_zero.mpr (by
             intro h0; unfold qBasis at hlt; rw [h0, natDegree_zero] at hlt; omega))
-          ((quad_pow_coeffs (-(1 / 2 : ℚ)) 0 j.1).1 _ hlt)
+          ((quad_pow_coeffs (-(1 / 2 : ℚ)) 0 j.val).1 _ hlt)
       _ ≤ 2 * (m - 1) := by omega
   have hR_deg : (Rof b).natDegree ≤ 2 * (m - 1) := by
     refine natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
-    calc (C (b j) * rBasis j.1).natDegree ≤ (rBasis j.1).natDegree := natDegree_C_mul_le _ _
-      _ ≤ 2 * j.1 := by
+    calc (C (b j) * rBasis j.val).natDegree ≤ (rBasis j.val).natDegree := natDegree_C_mul_le _ _
+      _ ≤ 2 * j.val := by
         by_contra hlt; push Not at hlt
         exact (leadingCoeff_ne_zero.mpr (by
             intro h0; unfold rBasis at hlt; rw [h0, natDegree_zero] at hlt; omega))
-          ((quad_pow_coeffs (1 / 2 : ℚ) 0 j.1).1 _ hlt)
+          ((quad_pow_coeffs (1 / 2 : ℚ) 0 j.val).1 _ hlt)
       _ ≤ 2 * (m - 1) := by omega
   have hQR_ne : Qof a ≠ 0 ∨ Rof b ≠ 0 := by
     have hlin : ∀ (c d : ℚ) (f : Fin m → ℚ),
-        (∑ j : Fin m, C (f j) * (X ^ 2 + C c * X + C d) ^ j.1) = 0 → f = 0 := by
+        (∑ j : Fin m, C (f j) * (X ^ 2 + C c * X + C d) ^ j.val) = 0 → f = 0 := by
       intro c d f hsum
       by_contra hne
       have hne' : (Finset.univ.filter fun j : Fin m ↦ f j ≠ 0).Nonempty := by
@@ -855,24 +860,24 @@ private lemma exists_poly_solution_neg_cube {m : ℕ} (hm : 1 ≤ m) :
       set jmax := (Finset.univ.filter fun j : Fin m ↦ f j ≠ 0).max' hne'
       have hjmax_ne : f jmax ≠ 0 := (Finset.mem_filter.mp (Finset.max'_mem _ hne')).2
       have hcoeff :
-          (∑ j : Fin m, C (f j) * (X ^ 2 + C c * X + C d) ^ j.1).coeff (2 * jmax.1) = 0 := by
+          (∑ j : Fin m, C (f j) * (X ^ 2 + C c * X + C d) ^ j.val).coeff (2 * jmax.val) = 0 := by
         rw [hsum, coeff_zero]
       rw [finset_sum_coeff'] at hcoeff
       have hterm : ∀ j : Fin m,
-          (C (f j) * (X ^ 2 + C c * X + C d) ^ j.1).coeff (2 * jmax.1) =
+          (C (f j) * (X ^ 2 + C c * X + C d) ^ j.val).coeff (2 * jmax.val) =
             if j = jmax then f jmax else 0 := by
         intro j
         rw [coeff_C_mul]
         by_cases hj : j = jmax
         · subst hj
-          simp only [↓reduceIte, (quad_pow_coeffs c d jmax.1).2.1, mul_one]
+          simp only [↓reduceIte, (quad_pow_coeffs c d jmax.val).2.1, mul_one]
         · simp only [hj, ↓reduceIte]
           by_cases hfj : f j = 0
           · rw [hfj, zero_mul]
           · have hle : j ≤ jmax :=
               Finset.le_max' _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hfj⟩)
-            have hlt : j.1 < jmax.1 := lt_of_le_of_ne hle (fun h ↦ hj (Fin.ext h))
-            rw [(quad_pow_coeffs c d j.1).1 (2 * jmax.1) (by omega), mul_zero]
+            have hlt : j.val < jmax.val := lt_of_le_of_ne hle (fun h ↦ hj (Fin.ext h))
+            rw [(quad_pow_coeffs c d j.val).1 (2 * jmax.val) (by omega), mul_zero]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_ite_eq'] at hcoeff
       simp only [Finset.mem_univ, ↓reduceIte] at hcoeff
       exact hjmax_ne hcoeff

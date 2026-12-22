@@ -41,6 +41,11 @@ unit-scale ($a = 1$) special cases:
   Fourier transforms.
 * `Real.integral_cexp_neg_I_mul_div_cosh_one`, `Real.fourier_inv_cosh_one_zero`: unit-scale
   special cases.
+
+## References
+
+* J. Douglas Wright, *A simple model of radiating solitary waves*, arXiv:2202.06339 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

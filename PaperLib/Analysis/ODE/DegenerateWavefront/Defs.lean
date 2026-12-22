@@ -58,6 +58,12 @@ or change sign on `[a₀, b₀]`.
   `ODE.isDegenerateTWSol_reflectProfile_iff`, `ODE.isKirchhoffTWSol_reflectProfile_iff`,
   `ODE.isClassicalTWOn_reflectProfile_iff`, `ODE.isClassicalAt_reflectProfile_iff`,
   `ODE.isSharpAt_reflectProfile_iff`: exact reflection duality `ρ ↦ a₀ + b₀ - ρ`, `ξ ↦ -ξ`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,8 +134,8 @@ theorem clampedDiffusivity_of_mem {a₀ b₀ : ℝ} (hab : a₀ ≤ b₀) (D : �
 theorem continuous_clampedDiffusivity {a₀ b₀ : ℝ} (hab : a₀ ≤ b₀) {D : ℝ → ℝ}
     (hD : ContinuousOn D (Icc a₀ b₀)) : Continuous (clampedDiffusivity a₀ b₀ hab D) :=
   hD.comp_continuous
-    (continuous_subtype_val.comp (continuous_projIcc (a := a₀) (b := b₀) (h := hab)))
-    fun ρ ↦ (Set.projIcc a₀ b₀ hab ρ).2
+    (continuous_subtypeVal.comp (continuous_projIcc (a := a₀) (b := b₀) (h := hab)))
+    fun ρ ↦ (Set.projIcc a₀ b₀ hab ρ).property
 
 /-- Kirchhoff flux antiderivative `A(ρ) = ∫ s in a₀..ρ, clampedDiffusivity a₀ b₀ hab D s`. -/
 def kirchhoffFlux (a₀ b₀ : ℝ) (hab : a₀ ≤ b₀) (D : ℝ → ℝ) (ρ : ℝ) : ℝ :=

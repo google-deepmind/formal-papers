@@ -239,18 +239,18 @@ theorem IsNuclearSpace.pi {𝕜 ι : Type*} {E : ι → Type*} [NontriviallyNorm
       fun y ↦ by simp [p_coord]
   have hdecomp : Seminorm.localLinkingOfLe hpq =
       ∑ i ∈ s.attach,
-        (ι_coord i.1).comp
-          ((Seminorm.localLinkingOfLe (hpq_coord i.1)).comp (π_coord i.1 i.2)) := by
+        (ι_coord i.val).comp
+          ((Seminorm.localLinkingOfLe (hpq_coord i.val)).comp (π_coord i.val i.property)) := by
     ext v
     induction v using q.localCompletionInduction with
     | hclosed => exact isClosed_eq (by fun_prop) (by fun_prop)
     | ih x =>
       rw [Seminorm.localLinkingOfLe_apply_toLocalCompletion, sum_apply]
       have hterm : ∀ i : s,
-          ((ι_coord i.1).comp
-              ((Seminorm.localLinkingOfLe (hpq_coord i.1)).comp (π_coord i.1 i.2)))
+          ((ι_coord i.val).comp
+              ((Seminorm.localLinkingOfLe (hpq_coord i.val)).comp (π_coord i.val i.property)))
             (q.toLocalCompletion x) =
-            p.toLocalCompletion (LinearMap.single 𝕜 E i.1 (x i.1)) := fun i ↦ by
+            p.toLocalCompletion (LinearMap.single 𝕜 E i.val (x i.val)) := fun i ↦ by
         simp [π_coord, ι_coord]
       simp_rw [hterm, Finset.sum_attach s
         fun i ↦ p.toLocalCompletion (LinearMap.single 𝕜 E i (x i)), ← map_sum]
@@ -265,8 +265,8 @@ theorem IsNuclearSpace.pi {𝕜 ι : Type*} {E : ι → Type*} [NontriviallyNorm
       simpa [map_sub, norm_sub_rev] using htail
   rw [hdecomp]
   exact Submodule.sum_mem _ fun i _ ↦
-    TauCeti.comp_left_mem_nuclearOperators (ι_coord i.1)
-      (TauCeti.comp_right_mem_nuclearOperators (hnuc_coord i.1) (π_coord i.1 i.2))
+    TauCeti.comp_left_mem_nuclearOperators (ι_coord i.val)
+      (TauCeti.comp_right_mem_nuclearOperators (hnuc_coord i.val) (π_coord i.val i.property))
 
 end ProductPermanence
 
@@ -300,13 +300,21 @@ private noncomputable def localCompletionEquivCompletion {𝕜 E : Type*} [Nontr
       ((p.completion hp).toLocalCompletion.comp
         (UniformSpace.Completion.toComplL (S := 𝕜)).toLinearMap)
       1 fun x ↦ by simp
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun z ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (by
+      ext y
+      induction y using p.localCompletionInduction with
+      | hclosed => exact isClosed_eq (fwd.continuous.comp bwd.continuous) continuous_id
+      | ih a =>
+        simp [fwd, bwd, htoCompl_coe])
+    (by
+      ext z
       induction z using (p.completion hp).localCompletionInduction with
       | hclosed => exact isClosed_eq (bwd.continuous.comp fwd.continuous) continuous_id
       | ih w =>
         dsimp only [fwd]
-        rw [Seminorm.localCompletionLift_apply_toLocalCompletion]
+        simp only [ContinuousLinearMap.comp_apply,
+          Seminorm.localCompletionLift_apply_toLocalCompletion, ContinuousLinearMap.id_apply]
         induction w using UniformSpace.Completion.induction_on with
         | hp =>
           exact isClosed_eq (bwd.continuous.comp toCompl.continuous)
@@ -314,11 +322,6 @@ private noncomputable def localCompletionEquivCompletion {𝕜 E : Type*} [Nontr
         | ih a =>
           simp only [ContinuousLinearMap.coe_coe, htoCompl_coe]
           simp [bwd])
-    (fun y ↦ by
-      induction y using p.localCompletionInduction with
-      | hclosed => exact isClosed_eq (fwd.continuous.comp bwd.continuous) continuous_id
-      | ih a =>
-        simp [fwd, bwd, htoCompl_coe])
 
 private theorem localLinking_completion_eq {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E]
@@ -359,20 +362,20 @@ theorem IsNuclearSpace.uniformCompletion {𝕜 E : Type*} [NontriviallyNormedFie
     IsNuclearSpace 𝕜 (UniformSpace.Completion E) := by
   let ι := {p : Seminorm 𝕜 E // Continuous p}
   have : Nonempty ι := ⟨⟨0, continuous_const⟩⟩
-  let f : SeminormFamily 𝕜 (UniformSpace.Completion E) ι := fun p ↦ p.1.completion p.2
+  let f : SeminormFamily 𝕜 (UniformSpace.Completion E) ι := fun p ↦ p.val.completion p.property
   have hf : WithSeminorms f := (PolynormableSpace.withSeminorms 𝕜 E).completion
   have hdir : Directed (· ≤ ·) f := fun p₁ p₂ ↦ by
     have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
-    refine ⟨⟨p₁.1 ⊔ p₂.1, p₁.2.sup p₂.2⟩, ?_, ?_⟩
-    · exact Seminorm.completion_le_of_le p₁.2 (p₁.2.sup p₂.2) le_sup_left
-    · exact Seminorm.completion_le_of_le p₂.2 (p₁.2.sup p₂.2) le_sup_right
+    refine ⟨⟨p₁.val ⊔ p₂.val, p₁.property.sup p₂.property⟩, ?_, ?_⟩
+    · exact Seminorm.completion_le_of_le p₁.property (p₁.property.sup p₂.property) le_sup_left
+    · exact Seminorm.completion_le_of_le p₂.property (p₁.property.sup p₂.property) le_sup_right
   refine IsNuclearSpace.of_withSeminorms hf hdir fun p ↦ ?_
-  obtain ⟨q, hq_cont, hpq, hnuc⟩ := IsNuclearSpace.exists_le_mem_nuclearOperators p.1 p.2
+  obtain ⟨q, hq_cont, hpq, hnuc⟩ := IsNuclearSpace.exists_le_mem_nuclearOperators p.val p.property
   have hpqHat : f p ≤ (1 : ℝ≥0) • f ⟨q, hq_cont⟩ := by
     rw [one_smul]
-    exact Seminorm.completion_le_of_le p.2 hq_cont hpq
+    exact Seminorm.completion_le_of_le p.property hq_cont hpq
   refine ⟨⟨q, hq_cont⟩, 1, hpqHat, ?_⟩
-  rw [localLinking_completion_eq p.2 hq_cont (by simpa only [one_smul] using hpq)]
+  rw [localLinking_completion_eq p.property hq_cont (by simpa only [one_smul] using hpq)]
   exact TauCeti.comp_left_mem_nuclearOperators _
     (TauCeti.comp_right_mem_nuclearOperators hnuc _)
 
@@ -512,15 +515,17 @@ private noncomputable def projectiveLocalCompletionEquiv {𝕜 E F : Type*} [RCL
     r.localCompletionLift
       (s.toLocalCompletion.comp (LocallyConvex.ProjectiveTensor.equiv 𝕜 E F).symm.toLinearMap) 1
       fun z ↦ by simp [s, r]
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun v ↦ by
-      induction v using s.localCompletionInduction with
-      | hclosed => exact isClosed_eq (bwd.continuous.comp fwd.continuous) continuous_id
-      | ih u => simp [fwd, bwd])
-    (fun w ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (by
+      ext w
       induction w using r.localCompletionInduction with
       | hclosed => exact isClosed_eq (fwd.continuous.comp bwd.continuous) continuous_id
       | ih z => simp [fwd, bwd])
+    (by
+      ext v
+      induction v using s.localCompletionInduction with
+      | hclosed => exact isClosed_eq (bwd.continuous.comp fwd.continuous) continuous_id
+      | ih u => simp [fwd, bwd])
 
 private theorem projectiveLocalCompletion_tmul_hasSum
     {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
@@ -594,12 +599,12 @@ theorem LocallyConvex.ProjectiveTensor.isNuclearSpace {𝕜 E F : Type*} [RCLike
   let ι := {p : Seminorm 𝕜 E // Continuous p} × {q : Seminorm 𝕜 F // Continuous q}
   have : Nonempty ι := ⟨(⟨0, continuous_const⟩, ⟨0, continuous_const⟩)⟩
   let fam : SeminormFamily 𝕜 (LocallyConvex.ProjectiveTensor 𝕜 E F) ι :=
-    fun pq ↦ LocallyConvex.ProjectiveTensor.seminorm pq.1.1 pq.2.1
+    fun pq ↦ LocallyConvex.ProjectiveTensor.seminorm pq.1.val pq.2.val
   have hfam : WithSeminorms fam := LocallyConvex.ProjectiveTensor.withSeminorms
   have hdir : Directed (· ≤ ·) fam := fun pq₁ pq₂ ↦ by
-    have hcontE : Continuous (pq₁.1.1 ⊔ pq₂.1.1) := pq₁.1.2.max pq₂.1.2
-    have hcontF : Continuous (pq₁.2.1 ⊔ pq₂.2.1) := pq₁.2.2.max pq₂.2.2
-    refine ⟨(⟨pq₁.1.1 ⊔ pq₂.1.1, hcontE⟩, ⟨pq₁.2.1 ⊔ pq₂.2.1, hcontF⟩), ?_, ?_⟩
+    have hcontE : Continuous (pq₁.1.val ⊔ pq₂.1.val) := pq₁.1.property.max pq₂.1.property
+    have hcontF : Continuous (pq₁.2.val ⊔ pq₂.2.val) := pq₁.2.property.max pq₂.2.property
+    refine ⟨(⟨pq₁.1.val ⊔ pq₂.1.val, hcontE⟩, ⟨pq₁.2.val ⊔ pq₂.2.val, hcontF⟩), ?_, ?_⟩
     · intro u
       exact Seminorm.projectiveTensor_mono le_sup_left le_sup_left u.toTensorProduct
     · intro u
@@ -874,17 +879,17 @@ private noncomputable def dualWeightSubmodule (h : ℕ → Seminorm 𝕜 E) (ω 
   carrier := {u | ∃ x : E, ∀ k : ℕ, u k = (ω k : 𝕜) • (h k).toLocalCompletion x}
   add_mem' := by
     rintro u v ⟨x, hx⟩ ⟨y, hy⟩
-    exact ⟨x + y, fun k ↦ by simp only [lp.coeFn_add, Pi.add_apply, hx k, hy k, map_add, smul_add]⟩
+    exact ⟨x + y, fun k ↦ by
+      simp only [FunLike.coe_add, Pi.add_apply, hx k, hy k, map_add, smul_add]⟩
   zero_mem' := ⟨0, fun k ↦ by simp⟩
   smul_mem' := by
     rintro c u ⟨x, hx⟩
     exact ⟨c • x, fun k ↦ by
-      simp only [lp.coeFn_smul, Pi.smul_apply, hx k, map_smul]; rw [smul_comm]⟩
+      simp only [FunLike.coe_smul, Pi.smul_apply, hx k, map_smul]; rw [smul_comm]⟩
 
 private noncomputable def mkDualWeight (h : ℕ → Seminorm 𝕜 E) {ω : ℕ → ℝ} (hω : ∀ k, 0 < ω k)
     (x : E) (hx : Summable fun k : ℕ ↦ (ω k * h k x) ^ 2) : dualWeightSubmodule h ω :=
   ⟨⟨fun k ↦ (ω k : 𝕜) • (h k).toLocalCompletion x, by
-    change Memℓp (fun k ↦ (ω k : 𝕜) • (h k).toLocalCompletion x) 2
     rw [memℓp_gen_iff (by norm_num)]
     exact hx.congr fun k ↦ by simp [norm_smul, abs_of_pos (hω k)]⟩, ⟨x, fun _ ↦ rfl⟩⟩
 
@@ -923,17 +928,17 @@ private theorem isClosed_dualWeightSubmodule
       have hcoord := (lp.norm_apply_le_norm (by norm_num) (u n - u m) k).trans_lt
         (by simpa [dist_eq_norm] using hN n hn m hm)
       have hsub : (u n - u m) k = (ω k : 𝕜) • (h k).toLocalCompletion (x n - x m) := by
-        simp only [lp.coeFn_sub, Pi.sub_apply, hx n k, hx m k, map_sub, smul_sub]
+        simp only [FunLike.coe_sub, Pi.sub_apply, hx n k, hx m k, map_sub, smul_sub]
       rw [hsub, norm_smul, RCLike.norm_ofReal, abs_of_pos (hω k),
         Seminorm.norm_toLocalCompletion] at hcoord
       exact lt_of_mul_lt_mul_left hcoord (hω k).le
     choose N hN using hstep
-    refine ⟨s.attach.sup (fun k ↦ N k.1 k.2), fun m hm n hn ↦ ?_⟩
+    refine ⟨s.attach.sup (fun k ↦ N k.val k.property), fun m hm n hn ↦ ?_⟩
     change x n - x m ∈ (s.sup h).ball 0 ε
     rw [Seminorm.mem_ball_zero]
     refine Seminorm.finset_sup_apply_lt hε fun k hk ↦ ?_
-    have hNk : N k hk ≤ s.attach.sup (fun j ↦ N j.1 j.2) :=
-      Finset.le_sup (f := fun j : {j // j ∈ s} ↦ N j.1 j.2) (Finset.mem_attach s ⟨k, hk⟩)
+    have hNk : N k hk ≤ s.attach.sup (fun j ↦ N j.val j.property) :=
+      Finset.le_sup (f := fun j : {j // j ∈ s} ↦ N j.val j.property) (Finset.mem_attach s ⟨k, hk⟩)
     exact hN k hk m (hNk.trans hm) n (hNk.trans hn)
   obtain ⟨x₀, hx₀⟩ := cauchySeq_tendsto_of_complete hx_cauchy
   refine ⟨x₀, fun k ↦ ?_⟩
@@ -972,19 +977,19 @@ private noncomputable def dualWeightToECLM
     dualWeightSubmodule h ω →L[𝕜] E :=
   have := (‹IsFrechetSpace 𝕜 E›).isUniformAddGroup
   let f : dualWeightSubmodule h ω →ₗ[𝕜] E :=
-    { toFun := fun u ↦ u.2.choose
+    { toFun := fun u ↦ u.property.choose
       map_add' := fun u v ↦
-        dualWeightSubmodule_val_unique h_ws hω (u := u + v) (u + v).2.choose_spec fun k ↦ by
-          simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply, u.2.choose_spec k,
-            v.2.choose_spec k, map_add, smul_add]
+        dualWeightSubmodule_val_unique h_ws hω (u := u + v) (u + v).property.choose_spec fun k ↦ by
+          simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, u.property.choose_spec k,
+            v.property.choose_spec k, map_add, smul_add]
       map_smul' := fun c u ↦
-        dualWeightSubmodule_val_unique h_ws hω (u := c • u) (c • u).2.choose_spec fun k ↦ by
-          simp only [Submodule.coe_smul, lp.coeFn_smul, Pi.smul_apply, u.2.choose_spec k,
+        dualWeightSubmodule_val_unique h_ws hω (u := c • u) (c • u).property.choose_spec fun k ↦ by
+          simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, u.property.choose_spec k,
             map_smul, RingHom.id_apply]; rw [smul_comm] }
   have hle : ∀ (u : dualWeightSubmodule h ω) (k : ℕ), h k (f u) ≤ (ω k)⁻¹ * ‖u‖ := fun u k ↦ by
     have h1 : ‖(u : lp (fun k : ℕ ↦ (h k).LocalCompletion) 2) k‖ ≤ ‖u‖ :=
       lp.norm_apply_le_norm (by norm_num) (u : lp (fun k : ℕ ↦ (h k).LocalCompletion) 2) k
-    rw [u.2.choose_spec k, norm_smul, RCLike.norm_ofReal, abs_of_pos (hω k),
+    rw [u.property.choose_spec k, norm_smul, RCLike.norm_ofReal, abs_of_pos (hω k),
       Seminorm.norm_toLocalCompletion] at h1
     exact (le_inv_mul_iff₀ (hω k)).mpr h1
   ⟨f, WithSeminorms.continuous_of_isBounded (norm_withSeminorms 𝕜 (dualWeightSubmodule h ω)) h_ws f
@@ -1005,7 +1010,7 @@ private theorem dualWeightToECLM_spec
     (u : dualWeightSubmodule h ω) (k : ℕ) :
     (u : lp (fun k : ℕ ↦ (h k).LocalCompletion) 2) k =
       (ω k : 𝕜) • (h k).toLocalCompletion (dualWeightToECLM h_ws hω u) :=
-  u.2.choose_spec k
+  u.property.choose_spec k
 
 private noncomputable def dualWeightIncl
     {h : ℕ → Seminorm 𝕜 E} (h_ws : WithSeminorms h)

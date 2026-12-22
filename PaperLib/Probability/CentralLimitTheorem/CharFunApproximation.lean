@@ -36,6 +36,12 @@ degenerate-safe Gaussian convergence, Billingsley Theorem 3.2 double-limit trans
   `ProbabilityTheory.tendstoInDistribution_gaussianReal_of_integral_sq_approx`.
 * `ProbabilityTheory.exists_doubleLimit_rademacher_tail_witness`,
   `ProbabilityTheory.exists_not_tendstoInDistribution_doubleLimit_without_tail_bound`.
+
+## References
+
+* Yasunari Hikima, Atsushi Iwasaki, Ken Umeno, *The reference distributions of Maurer's
+  universal statistical test and its improved tests*, arXiv:2103.10660 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +218,7 @@ theorem TendstoInDistribution.tendsto_charFun_filter [OpensMeasurableSpace E]
     {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E}
     (h : TendstoInDistribution X l Z P P') (t : E) :
     Tendsto (fun i ↦ charFun ((P i).map (X i)) t) l (𝓝 (charFun (P'.map Z) t)) := by
-  simpa only [ProbabilityMeasure.coe_mk] using
+  simpa only [Measure.coe_toProbabilityMeasure] using
     ProbabilityMeasure.tendsto_charFun_of_tendsto h.tendsto t
 
 section Borel
@@ -296,12 +302,11 @@ theorem tendstoInDistribution_gaussianReal_of_tendsto {Ω' : Type*} {Ω : ι →
     (hm : Tendsto m l (𝓝 m₀)) (hv : Tendsto v l (𝓝 v₀)) :
     TendstoInDistribution Z l Z₀ P P' := by
   refine ⟨fun i ↦ (hZ i).aemeasurable, hZ₀.aemeasurable, ?_⟩
-  rw [show (fun i ↦ (⟨(P i).map (Z i), inferInstance⟩ : ProbabilityMeasure ℝ)) =
+  rw [show (fun i ↦ ((P i).map (Z i)).toProbabilityMeasure) =
       fun i ↦ (gaussianReal (m i) (v i)).toProbabilityMeasure from
-      funext fun i ↦ ProbabilityMeasure.toMeasure_injective (hZ i).map_eq,
-    show (⟨P'.map Z₀, inferInstance⟩ : ProbabilityMeasure ℝ) =
-      (gaussianReal m₀ v₀).toProbabilityMeasure from
-      ProbabilityMeasure.toMeasure_injective hZ₀.map_eq]
+      funext fun i ↦ (Measure.toProbabilityMeasure_inj _ _).mpr (hZ i).map_eq,
+    show (P'.map Z₀).toProbabilityMeasure = (gaussianReal m₀ v₀).toProbabilityMeasure from
+      (Measure.toProbabilityMeasure_inj _ _).mpr hZ₀.map_eq]
   exact tendsto_gaussianReal_probabilityMeasure hm hv
 
 end DegenerateSafeGaussian
@@ -559,7 +564,7 @@ theorem exists_doubleLimit_rademacher_tail_witness :
       (fun J ↦ ⟨fun n ↦ (hsum_meas (Finset.range (min J (M n)))).aemeasurable,
         (hsum_meas (Finset.range J)).aemeasurable, tendsto_const_nhds.congr' <| by
           filter_upwards [hM_top.eventually (eventually_ge_atTop J)] with n hn
-          apply ProbabilityMeasure.toMeasure_injective; dsimp only [ProbabilityMeasure.coe_mk]
+          rw [Measure.toProbabilityMeasure_inj]
           congr 1; ext ω; simp only [min_eq_left hn]⟩)
       (tendstoInDistribution_of_ae_tendsto (fun J ↦ (hsum_meas (Finset.range J)).aemeasurable)
         hZ₀_meas <| by

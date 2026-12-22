@@ -84,6 +84,11 @@ real circuits (`K = ℝ`):
   `NumericalAnalysis.quadraticPolyCircuit_eval`,
   `NumericalAnalysis.complexReciprocalCircuit`,
   `NumericalAnalysis.complexNormSqViaDivWitness`.
+
+## References
+
+* Paweł Woźny, Filip Chudy, *Fast subdivision of Bézier curves*, arXiv:2509.15691 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -992,7 +997,7 @@ theorem finPi_size {K α β : Type*} (m : ℕ) (C : Fin m → ArithmeticCircuit 
 theorem finPi_size_const {K α β : Type*} (m : ℕ) (C₀ : ArithmeticCircuit K α β) :
     (finPi m (fun _ ↦ C₀)).size = m * C₀.size := by
   rw [finPi_size]
-  simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
 
 /-- Evaluation of `finPi m C` at output index `(i, b) : Fin m × β` equals `(C i).eval env b`. -/
 @[simp, grind =]

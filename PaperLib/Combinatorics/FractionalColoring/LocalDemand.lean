@@ -45,6 +45,11 @@ chromatic number.
   `SimpleGraph.not_hasDemandColoring_cycleGraph_five_one_half`,
   `SimpleGraph.hasDemandColoring_completeGraph_fin_three_one_third`, and
   `SimpleGraph.not_hasDemandColoring_completeGraph_fin_three_one_half`.
+
+## References
+
+* Anders Martinsson, Raphael Steiner, *Local Shearer bound*, arXiv:2501.00567 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,12 +69,12 @@ independent sets of `G` containing vertex `v`. -/
 noncomputable def indepVertexProb [Fintype V] (G : SimpleGraph V) (p : G.indepSets → ℝ)
     (v : V) : ℝ := by
   classical
-  exact ∑ I : G.indepSets, if v ∈ I.1 then p I else 0
+  exact ∑ I : G.indepSets, if v ∈ I.val then p I else 0
 
 /-- Pointwise sum formula for `SimpleGraph.indepVertexProb`. -/
 theorem indepVertexProb_def [Fintype V] (G : SimpleGraph V) (p : G.indepSets → ℝ) (v : V)
-    [∀ I : G.indepSets, Decidable (v ∈ I.1)] :
-    G.indepVertexProb p v = ∑ I : G.indepSets, if v ∈ I.1 then p I else 0 := by
+    [∀ I : G.indepSets, Decidable (v ∈ I.val)] :
+    G.indepVertexProb p v = ∑ I : G.indepSets, if v ∈ I.val then p I else 0 := by
   dsimp [indepVertexProb]
   exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> rfl
 
@@ -99,14 +104,14 @@ theorem indepVertexProb_le_one [Fintype V] {G : SimpleGraph V} {p : G.indepSets 
 vertices equals `∑ I : G.indepSets, p I * |I|`. -/
 theorem sum_indepVertexProb_eq_sum_card [Fintype V] (G : SimpleGraph V)
     (p : G.indepSets → ℝ) :
-    ∑ v : V, G.indepVertexProb p v = ∑ I : G.indepSets, p I * (I.1.card : ℝ) := by
+    ∑ v : V, G.indepVertexProb p v = ∑ I : G.indepSets, p I * (I.val.card : ℝ) := by
   classical
   calc
     ∑ v : V, G.indepVertexProb p v
-        = ∑ v : V, ∑ I : G.indepSets, if v ∈ I.1 then p I else 0 :=
+        = ∑ v : V, ∑ I : G.indepSets, if v ∈ I.val then p I else 0 :=
           Finset.sum_congr rfl fun v _ ↦ G.indepVertexProb_def p v
-    _ = ∑ I : G.indepSets, ∑ v : V, if v ∈ I.1 then p I else 0 := Finset.sum_comm
-    _ = ∑ I : G.indepSets, p I * (I.1.card : ℝ) :=
+    _ = ∑ I : G.indepSets, ∑ v : V, if v ∈ I.val then p I else 0 := Finset.sum_comm
+    _ = ∑ I : G.indepSets, p I * (I.val.card : ℝ) :=
           Finset.sum_congr rfl fun I _ ↦ by simp [Finset.sum_ite_mem, mul_comm]
 
 /-- First-moment bound: for any probability distribution `p` on `G.indepSets`, there exists an
@@ -117,10 +122,10 @@ theorem exists_isIndepSet_sum_indepVertexProb_le_card [Fintype V] {G : SimpleGra
   let M : ℝ := ∑ v : V, G.indepVertexProb p v
   by_contra! hlt
   obtain ⟨I₀, hI₀_pos⟩ := hp.exists_pos
-  have hlt_sum : ∑ I : G.indepSets, p I * (I.1.card : ℝ) < ∑ I : G.indepSets, p I * M := by
+  have hlt_sum : ∑ I : G.indepSets, p I * (I.val.card : ℝ) < ∑ I : G.indepSets, p I * M := by
     refine Finset.sum_lt_sum (fun I _ ↦ ?_) ⟨I₀, Finset.mem_univ I₀, ?_⟩
-    · exact mul_le_mul_of_nonneg_left (hlt I.1 I.2).le (hp.nonneg I)
-    · exact mul_lt_mul_of_pos_left (hlt I₀.1 I₀.2) hI₀_pos
+    · exact mul_le_mul_of_nonneg_left (hlt I.val I.property).le (hp.nonneg I)
+    · exact mul_lt_mul_of_pos_left (hlt I₀.val I₀.property) hI₀_pos
   rw [← G.sum_indepVertexProb_eq_sum_card p, ← Finset.sum_mul, hp.sum_eq_one, one_mul] at hlt_sum
   exact lt_irrefl M hlt_sum
 
@@ -133,7 +138,7 @@ theorem one_le_fractionalChromaticNumber_of_nonempty [Fintype V] [Nonempty V]
 
 private lemma vertexWeight_eq_sum_indepSets_subtype [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (γ : Finset V → ℝ) (v : V) :
-    G.vertexWeight γ v = ∑ I : G.indepSets, if v ∈ I.1 then γ I.1 else 0 := by
+    G.vertexWeight γ v = ∑ I : G.indepSets, if v ∈ I.val then γ I.val else 0 := by
   have h1 : G.vertexWeight γ v = ∑ S ∈ G.indepSets.filter (v ∈ ·), γ S := by
     rw [vertexWeight_def]
     refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -149,13 +154,14 @@ theorem fractionalChromaticNumber_le_of_indepProb [Fintype V] {G : SimpleGraph V
     G.fractionalChromaticNumber ≤ r := by
   classical
   let γ : Finset V → ℝ := fun S ↦ if hS : S ∈ G.indepSets then r * p ⟨S, hS⟩ else 0
-  have hγ_apply (I : G.indepSets) : γ I.1 = r * p I := dite_eq_left_of_eq_true (eq_true I.2)
+  have hγ_apply (I : G.indepSets) : γ I.val = r * p I :=
+      dite_eq_left_of_eq_true (eq_true I.property)
   have hγ_fc : G.IsFractionalColoring γ := by
     rw [isFractionalColoring_def]
     refine ⟨fun S hS ↦ ?_, fun v ↦ ?_⟩
     · rw [hγ_apply ⟨S, hS⟩]; exact mul_nonneg hr.le (hp.nonneg ⟨S, hS⟩)
     · rw [vertexWeight_eq_sum_indepSets_subtype]
-      have hvw : (∑ I : G.indepSets, if v ∈ I.1 then γ I.1 else 0) =
+      have hvw : (∑ I : G.indepSets, if v ∈ I.val then γ I.val else 0) =
           r * G.indepVertexProb p v := by
         rw [indepVertexProb_def, Finset.mul_sum]
         refine Finset.sum_congr rfl fun I _ ↦ ?_
@@ -166,7 +172,7 @@ theorem fractionalChromaticNumber_le_of_indepProb [Fintype V] {G : SimpleGraph V
   have htot : G.totalWeight γ = r := by
     rw [totalWeight_def, ← Finset.sum_coe_sort G.indepSets]
     calc
-      ∑ I : G.indepSets, γ I.1 = ∑ I : G.indepSets, r * p I :=
+      ∑ I : G.indepSets, γ I.val = ∑ I : G.indepSets, r * p I :=
         Finset.sum_congr rfl fun I _ ↦ hγ_apply I
       _ = r * ∑ I : G.indepSets, p I := (Finset.mul_sum ..).symm
       _ = r := by rw [hp.sum_eq_one, mul_one]
@@ -191,15 +197,15 @@ theorem exists_indepProb_fractionalChromaticNumber [Fintype V] [Nonempty V]
   have hpos : 0 < G.fractionalChromaticNumber :=
     lt_of_lt_of_le zero_lt_one G.one_le_fractionalChromaticNumber_of_nonempty
   obtain ⟨γ, hγ, htot⟩ := G.exists_isFractionalColoring_eq_fractionalChromaticNumber
-  let p : G.indepSets → ℝ := fun I ↦ γ I.1 / G.fractionalChromaticNumber
+  let p : G.indepSets → ℝ := fun I ↦ γ I.val / G.fractionalChromaticNumber
   have hp : ProbabilityTheory.IsProbDist p := by
     rw [ProbabilityTheory.isProbDist_iff]
-    refine ⟨fun I ↦ div_nonneg (hγ.nonneg I.2) hpos.le, ?_⟩
+    refine ⟨fun I ↦ div_nonneg (hγ.nonneg I.property) hpos.le, ?_⟩
     rw [← Finset.sum_div, Finset.sum_coe_sort G.indepSets, ← totalWeight_def, htot,
       div_self hpos.ne']
   refine ⟨p, hp, fun v ↦ ?_⟩
   rw [indepVertexProb_def]
-  have hvw : (∑ I : G.indepSets, if v ∈ I.1 then p I else 0) =
+  have hvw : (∑ I : G.indepSets, if v ∈ I.val then p I else 0) =
       G.vertexWeight γ v / G.fractionalChromaticNumber := by
     rw [vertexWeight_eq_sum_indepSets_subtype, Finset.sum_div]
     exact Finset.sum_congr rfl fun I _ ↦ by split_ifs <;> simp [p]
@@ -346,8 +352,8 @@ theorem HasDemandColoring.anti_graph {V : Type*} {G₁ G₂ : SimpleGraph V} {h 
 induced subgraph `G.induce s`. -/
 theorem HasDemandColoring.induce {V : Type*} {G : SimpleGraph V} {h : V → ℝ}
     (hc : G.HasDemandColoring h) (s : Set V) :
-    (G.induce s).HasDemandColoring (fun u : s ↦ h u.1) :=
-  let ⟨c, hc⟩ := hc; ⟨fun u ↦ c u.1, ⟨fun u ↦ hc.1 u.1, fun _ _ hadj ↦ hc.disjoint hadj⟩⟩
+    (G.induce s).HasDemandColoring (fun u : s ↦ h u.val) :=
+  let ⟨c, hc⟩ := hc; ⟨fun u ↦ c u.val, ⟨fun u ↦ hc.1 u.val, fun _ _ hadj ↦ hc.disjoint hadj⟩⟩
 
 /-- Graph isomorphism invariance of `HasDemandColoring`. -/
 theorem Iso.hasDemandColoring_iff {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
@@ -378,13 +384,13 @@ theorem hasDemandColoring_iff_exists_indepProb {V : Type*} [Fintype V] (G : Simp
       simp only [fib, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_univ, true_and] at hu hv
       exact Set.disjoint_left.mp (hc.disjoint hadj) hu hv
     let A : G.indepSets → Set ℝ := fun I ↦
-      Set.Icc (0 : ℝ) 1 ∩ ⋂ v : V, if v ∈ I.1 then c v else (c v)ᶜ
+      Set.Icc (0 : ℝ) 1 ∩ ⋂ v : V, if v ∈ I.val then c v else (c v)ᶜ
     have hmem_A (I : G.indepSets) (x : ℝ) :
-        x ∈ A I ↔ x ∈ Set.Icc (0 : ℝ) 1 ∧ fib x = I.1 := by
+        x ∈ A I ↔ x ∈ Set.Icc (0 : ℝ) 1 ∧ fib x = I.val := by
       simp only [A, Set.mem_inter_iff, Set.mem_iInter, fib, Finset.ext_iff, Finset.mem_filter,
         Finset.mem_univ, true_and]
       refine and_congr_right fun _ ↦ forall_congr' fun v ↦ ?_
-      by_cases hv : v ∈ I.1 <;> simp [hv]
+      by_cases hv : v ∈ I.val <;> simp [hv]
     have hA_meas (I : G.indepSets) : MeasurableSet (A I) :=
       measurableSet_Icc.inter <| MeasurableSet.iInter fun v ↦ by
         split_ifs
@@ -406,7 +412,7 @@ theorem hasDemandColoring_iff_exists_indepProb {V : Type*} [Fintype V] (G : Simp
       rw [← MeasureTheory.measureReal_iUnion_fintype hA_disj hA_meas hA_ne_top, hA_iUnion]
       simp
     refine ⟨p, hp, fun v ↦ ?_⟩
-    let Fv : Finset G.indepSets := Finset.univ.filter fun I : G.indepSets ↦ v ∈ I.1
+    let Fv : Finset G.indepSets := Finset.univ.filter fun I : G.indepSets ↦ v ∈ I.val
     have hA_cv : (⋃ I ∈ Fv, A I) = c v := by
       ext x
       simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, hmem_A, Fv]
@@ -459,7 +465,7 @@ theorem hasDemandColoring_iff_exists_indepProb {V : Type*} [Fintype V] (G : Simp
         Set.disjoint_left.mpr fun x hxa hxb ↦
           lt_irrefl x ((hxa.2.trans_le (hs_step hab)).trans_le hxb.1)
       exact fun k l hne ↦ (lt_or_gt_of_ne hne).elim hlt_disj fun hlk ↦ (hlt_disj hlk).symm
-    let K : V → Finset (Fin m) := fun v ↦ Finset.univ.filter fun k : Fin m ↦ v ∈ (e k).1
+    let K : V → Finset (Fin m) := fun v ↦ Finset.univ.filter fun k : Fin m ↦ v ∈ (e k).val
     let c : V → Set ℝ := fun v ↦ ⋃ k ∈ K v, J k
     refine ⟨c, ⟨fun v ↦ ?_, fun u v hadj ↦ ?_⟩⟩
     · refine ⟨Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_Ico,
@@ -477,7 +483,7 @@ theorem hasDemandColoring_iff_exists_indepProb {V : Type*} [Fintype V] (G : Simp
       obtain ⟨k, huk, hxk⟩ := hxu
       obtain ⟨l, hvl, hxl⟩ := hxv
       rcases eq_or_ne k l with rfl | hne
-      · exact (mem_indepSets_iff.mp (e k).2) huk hvl hadj.ne hadj
+      · exact (mem_indepSets_iff.mp (e k).property) huk hvl hadj.ne hadj
       · exact Set.disjoint_left.mp (hJ_disj hne) hxk hxl
 
 /-- On any nonempty finite graph `G` and for any `r > 0`, `G.fractionalChromaticNumber ≤ r` holds
@@ -572,7 +578,7 @@ theorem fractionalChromaticNumber_le_max_deleteVertex [Fintype V] (G : SimpleGra
         (one_div_nonneg.mpr hM_pos.le) (hc₀.le_volume_real u)
     choose c₁ hc₁_sub hc₁_meas hc₁_vol using htrunc
     let N : Finset {u : V // u ≠ v} :=
-      Finset.univ.filter fun u : {u : V // u ≠ v} ↦ G.Adj v u.1
+      Finset.univ.filter fun u : {u : V // u ≠ v} ↦ G.Adj v u.val
     let U : Set ℝ := ⋃ u ∈ N, c₁ u
     let c : V → Set ℝ := fun w ↦ if hw : w ≠ v then c₁ ⟨w, hw⟩ else Set.Icc (0 : ℝ) 1 \ U
     have hc_of_ne {w : V} (hw : w ≠ v) : c w = c₁ ⟨w, hw⟩ :=
@@ -680,7 +686,7 @@ theorem exists_induce_minDegree_ge_and_fractionalChromaticNumber_le [Fintype V]
           map_rel_iff' := Iff.rfl }
       refine ⟨S, fun u ↦ ?_, ?_⟩
       · rw [degree_eq_of_iso e u]
-        exact hall u.1
+        exact hall u.val
       · rw [← e.fractionalChromaticNumber_eq]
         exact le_max_left _ _
     · push Not at hall
@@ -695,17 +701,18 @@ theorem exists_induce_minDegree_ge_and_fractionalChromaticNumber_le [Fintype V]
         have hv_mem : v ∈ (Finset.univ : Finset {u : W // u ≠ v}).map
             ⟨Subtype.val, Subtype.val_injective⟩ := hEq ▸ Finset.mem_univ v
         obtain ⟨u, _, huv⟩ := Finset.mem_map.mp hv_mem
-        exact u.2 huv
+        exact u.property huv
       obtain ⟨S', hS'_deg, hS'_chi⟩ := ih _ hcard_lt (H.deleteVertex v) rfl
       let S : Finset W := S'.map ⟨Subtype.val, Subtype.val_injective⟩
       let e : (H.deleteVertex v).induce (S' : Set {u : W // u ≠ v}) ≃g H.induce (S : Set W) :=
         { toEquiv :=
-            { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr <|
-                Finset.mem_map.mpr ⟨x.1, Finset.mem_coe.mp x.2, rfl⟩⟩
+            { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr <|
+                Finset.mem_map.mpr ⟨x.val, Finset.mem_coe.mp x.property, rfl⟩⟩
               invFun := fun y ↦
-                have hy : ∃ u ∈ S', u.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
+                have hy : ∃ u ∈ S', u.val = y.val :=
+                    Finset.mem_map.mp (Finset.mem_coe.mp y.property)
                 let u₀ : {u : W // u ≠ v} :=
-                  ⟨y.1, fun hvy ↦ by obtain ⟨u, _, huy⟩ := hy; exact u.2 (huy.trans hvy)⟩
+                  ⟨y.val, fun hvy ↦ by obtain ⟨u, _, huy⟩ := hy; exact u.property (huy.trans hvy)⟩
                 ⟨u₀, Finset.mem_coe.mpr <| by
                   obtain ⟨u, huS', huy⟩ := hy
                   exact (Subtype.ext huy : u = u₀) ▸ huS'⟩
@@ -738,7 +745,7 @@ theorem fractionalChromaticNumber_eq_induce_pos_degree [Fintype V] (G : SimpleGr
   obtain ⟨p₀, hp₀, hcov₀⟩ := (G.induce W).exists_indepProb_fractionalChromaticNumber
   let isoSet : Finset V := Finset.univ.filter fun v : V ↦ G.degree v = 0
   let liftSet : (G.induce W).indepSets → Finset V := fun I₀ ↦
-    I₀.1.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ isoSet
+    I₀.val.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ isoSet
   have hlift_indep (I₀ : (G.induce W).indepSets) : liftSet I₀ ∈ G.indepSets := by
     rw [mem_indepSets_iff]
     intro x hx y hy hxy hadj
@@ -749,14 +756,14 @@ theorem fractionalChromaticNumber_eq_induce_pos_degree [Fintype V] (G : SimpleGr
     have hy_pos : 0 < G.degree y := (G.degree_pos y).mpr fun hiso ↦ hiso x hadj.symm
     rcases hx with ⟨x', hx', rfl⟩ | hx0
     · rcases hy with ⟨y', hy', rfl⟩ | hy0
-      · exact (mem_indepSets_iff.mp I₀.2) hx' hy' (Subtype.coe_ne_coe.mp hxy) hadj
+      · exact (mem_indepSets_iff.mp I₀.property) hx' hy' (Subtype.coe_ne_coe.mp hxy) hadj
       · omega
     · omega
   let Φ : (G.induce W).indepSets → G.indepSets := fun I₀ ↦ ⟨liftSet I₀, hlift_indep I₀⟩
   have hΦ_inj : Function.Injective Φ := fun I₁ I₂ hEq ↦ Subtype.ext <| Finset.ext fun w ↦ by
-    have hw_mem (I₀ : (G.induce W).indepSets) : w.1 ∈ (Φ I₀).1 ↔ w ∈ I₀.1 := by
+    have hw_mem (I₀ : (G.induce W).indepSets) : w.val ∈ (Φ I₀).val ↔ w ∈ I₀.val := by
       simp only [Φ, liftSet, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
-        isoSet, Finset.mem_filter, Finset.mem_univ, true_and, Nat.ne_of_gt w.2, or_false]
+        isoSet, Finset.mem_filter, Finset.mem_univ, true_and, Nat.ne_of_gt w.property, or_false]
       exact ⟨fun ⟨u, hu, huw⟩ ↦ (Subtype.ext huw : u = w) ▸ hu, fun hwI ↦ ⟨w, hwI, rfl⟩⟩
     rw [← hw_mem I₁, ← hw_mem I₂, hEq]
   let p : G.indepSets → ℝ := fun I ↦
@@ -779,8 +786,8 @@ theorem fractionalChromaticNumber_eq_induce_pos_degree [Fintype V] (G : SimpleGr
       exact (Finset.sum_congr rfl fun I₀ _ ↦ hp_apply I₀).trans hp₀.sum_eq_one
   refine fractionalChromaticNumber_le_of_indepProb hp_dist hr_pos fun v ↦ ?_
   rw [indepVertexProb_def]
-  have hsum_img : (∑ I : G.indepSets, if v ∈ I.1 then p I else 0) =
-      ∑ I₀ : (G.induce W).indepSets, if v ∈ (Φ I₀).1 then p₀ I₀ else 0 := by
+  have hsum_img : (∑ I : G.indepSets, if v ∈ I.val then p I else 0) =
+      ∑ I₀ : (G.induce W).indepSets, if v ∈ (Φ I₀).val then p₀ I₀ else 0 := by
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image Φ)) (fun I _ hnot ↦ by
         have hz : p I = 0 := hp_zero fun ⟨I₀, hEq⟩ ↦
           hnot (Finset.mem_image.mpr ⟨I₀, Finset.mem_univ _, hEq⟩)
@@ -790,17 +797,17 @@ theorem fractionalChromaticNumber_eq_induce_pos_degree [Fintype V] (G : SimpleGr
   rw [hsum_img]
   by_cases hv_pos : 0 < G.degree v
   · let w : W := ⟨v, hv_pos⟩
-    have hmem_iff (I₀ : (G.induce W).indepSets) : v ∈ (Φ I₀).1 ↔ w ∈ I₀.1 := by
+    have hmem_iff (I₀ : (G.induce W).indepSets) : v ∈ (Φ I₀).val ↔ w ∈ I₀.val := by
       simp only [Φ, liftSet, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
         isoSet, Finset.mem_filter, Finset.mem_univ, true_and, Nat.ne_of_gt hv_pos, or_false]
       exact ⟨fun ⟨u, hu, huv⟩ ↦ (Subtype.ext huv : u = w) ▸ hu, fun hwI ↦ ⟨w, hwI, rfl⟩⟩
-    have heq : (∑ I₀ : (G.induce W).indepSets, if v ∈ (Φ I₀).1 then p₀ I₀ else 0) =
+    have heq : (∑ I₀ : (G.induce W).indepSets, if v ∈ (Φ I₀).val then p₀ I₀ else 0) =
         (G.induce W).indepVertexProb p₀ w := by
       rw [(G.induce W).indepVertexProb_def p₀ w]
       exact Finset.sum_congr rfl fun I₀ _ ↦ by simp [hmem_iff I₀]
     exact heq ▸ hcov₀ w
   · have hv0 : G.degree v = 0 := Nat.eq_zero_of_not_pos hv_pos
-    have hv_mem (I₀ : (G.induce W).indepSets) : v ∈ (Φ I₀).1 :=
+    have hv_mem (I₀ : (G.induce W).indepSets) : v ∈ (Φ I₀).val :=
       Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv0⟩)
     simp only [hv_mem, ↓reduceIte, hp₀.sum_eq_one]
     exact div_le_one_of_le₀ hr_ge_one hr_pos.le
@@ -884,16 +891,16 @@ theorem hasDemandColoring_completeGraph_iff {V : Type*} [Fintype V] {h : V → �
     (completeGraph V).HasDemandColoring h ↔ ∑ v : V, h v ≤ 1 := by
   classical
   rw [hasDemandColoring_iff_exists_indepProb]
-  have hcard_one (I : (completeGraph V).indepSets) : I.1.card ≤ 1 :=
+  have hcard_one (I : (completeGraph V).indepSets) : I.val.card ≤ 1 :=
     Finset.card_le_one.mpr fun u hu v hv ↦ by
       by_contra huv
-      exact (mem_indepSets_iff.mp I.2) hu hv huv huv
+      exact (mem_indepSets_iff.mp I.property) hu hv huv huv
   constructor
   · rintro ⟨p, hp, hcov⟩
     calc
       ∑ v : V, h v ≤ ∑ v : V, (completeGraph V).indepVertexProb p v :=
         Finset.sum_le_sum fun v _ ↦ hcov v
-      _ = ∑ I : (completeGraph V).indepSets, p I * (I.1.card : ℝ) :=
+      _ = ∑ I : (completeGraph V).indepSets, p I * (I.val.card : ℝ) :=
         (completeGraph V).sum_indepVertexProb_eq_sum_card p
       _ ≤ ∑ I : (completeGraph V).indepSets, p I * 1 :=
         Finset.sum_le_sum fun I _ ↦
@@ -901,20 +908,20 @@ theorem hasDemandColoring_completeGraph_iff {V : Type*} [Fintype V] {h : V → �
       _ = 1 := by simp only [mul_one]; exact hp.sum_eq_one
   · intro hsum
     let p : (completeGraph V).indepSets → ℝ := fun I ↦
-      if I.1 = ∅ then 1 - ∑ v : V, h v
-      else if h1 : ∃ v : V, I.1 = {v} then h h1.choose else 0
+      if I.val = ∅ then 1 - ∑ v : V, h v
+      else if h1 : ∃ v : V, I.val = {v} then h h1.choose else 0
     have hp_empty : p ⟨∅, (completeGraph V).empty_mem_indepSets⟩ = 1 - ∑ v : V, h v := by simp [p]
     have hp_sing (v : V) : p ⟨{v}, (completeGraph V).singleton_mem_indepSets v⟩ = h v := by
       have hex : ∃ u : V, ({v} : Finset V) = {u} := ⟨v, rfl⟩
-      simp only [p, Finset.singleton_ne_empty, ↓reduceIte, hex, ↓reduceDIte]
+      simp only [p, (Finset.singleton_nonempty v).ne_empty, ↓reduceIte, hex, ↓reduceDIte]
       exact congrArg h (Finset.singleton_injective hex.choose_spec.symm)
     have hI_cases (I : (completeGraph V).indepSets) :
         I = ⟨∅, (completeGraph V).empty_mem_indepSets⟩ ∨
           ∃ v : V, I = ⟨{v}, (completeGraph V).singleton_mem_indepSets v⟩ := by
       have hle1 := hcard_one I
-      rcases Nat.eq_zero_or_eq_succ_pred I.1.card with h0 | h1
+      rcases Nat.eq_zero_or_eq_succ_pred I.val.card with h0 | h1
       · exact Or.inl (Subtype.ext (Finset.card_eq_zero.mp h0))
-      · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp (by omega : I.1.card = 1)
+      · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp (by omega : I.val.card = 1)
         exact Or.inr ⟨v, Subtype.ext hv⟩
     have hp_dist : ProbabilityTheory.IsProbDist p := by
       rw [ProbabilityTheory.isProbDist_iff]
@@ -928,7 +935,7 @@ theorem hasDemandColoring_completeGraph_iff {V : Type*} [Fintype V] {h : V → �
             fun _ _ huv ↦ Finset.singleton_injective (congrArg Subtype.val huv)⟩
         have he0_notMem : e0 ∉ Finset.univ.map sng := by
           simp only [Finset.mem_map, Finset.mem_univ, true_and]
-          exact fun ⟨v, hv⟩ ↦ Finset.singleton_ne_empty v (congrArg Subtype.val hv)
+          exact fun ⟨v, hv⟩ ↦ (Finset.singleton_nonempty v).ne_empty (congrArg Subtype.val hv)
         have huniv : (Finset.univ : Finset (completeGraph V).indepSets) =
             insert e0 (Finset.univ.map sng) := by
           ext I
@@ -942,7 +949,7 @@ theorem hasDemandColoring_completeGraph_iff {V : Type*} [Fintype V] {h : V → �
     refine ⟨p, hp_dist, fun v ↦ ?_⟩
     rw [indepVertexProb_def]
     let Iv : (completeGraph V).indepSets := ⟨{v}, (completeGraph V).singleton_mem_indepSets v⟩
-    have hsingle : (∑ I : (completeGraph V).indepSets, if v ∈ I.1 then p I else 0) = p Iv := by
+    have hsingle : (∑ I : (completeGraph V).indepSets, if v ∈ I.val then p I else 0) = p Iv := by
       rw [Finset.sum_eq_single Iv]
       · simp [Iv]
       · intro I _ hne

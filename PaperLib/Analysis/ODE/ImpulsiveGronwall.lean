@@ -51,6 +51,11 @@ grid and trajectory benchmarks under standard Lean axioms.
   `ODE.isImpulsiveGrid_log_add_one`, `ODE.one_half_le_harmonicExpSum_log_add_one`,
   `ODE.not_tendsto_harmonicExpSum_log_add_one`, `ODE.impulsive_gronwall_decay_witness`,
   `ODE.not_tendsto_zero_impulsive_gronwall_zero_rate`.
+
+## References
+
+* Ioannis Markou, *A simple consensus model for an increasing population of agents with i.i.d
+  incoming opinions*, arXiv:2311.11774 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1014,7 +1019,7 @@ private lemma exp_half_lower {x : ℝ} (hx : 0 ≤ x) : x ^ 2 / 4 ≤ Real.exp x
   have h2 : (x / 2) ^ 2 ≤ Real.exp (x / 2) ^ 2 := pow_le_pow_left₀ (by positivity) h1 2
   calc x ^ 2 / 4 = (x / 2) ^ 2 := by ring
     _ ≤ Real.exp (x / 2) ^ 2 := h2
-    _ = Real.exp x := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp x := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Positive harmonic-exponential witness: on the linear grid `t n = n`,
 `harmonicExpSum 1 (fun n : ℕ ↦ (n : ℝ))` tends to `0` (with explicit `O(1 / n)` rate). -/
@@ -1069,7 +1074,7 @@ theorem tendsto_harmonicExpSum_natCast :
         have hmap : ∑ k ∈ S₂, Real.exp (-1 * ((n : ℝ) - k)) =
             ∑ k ∈ S₂, (Real.exp (-1)) ^ (n - k) := Finset.sum_congr rfl fun k hk ↦ by
           have hkn : k ≤ n := (Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1).2
-          rw [← Real.exp_nat_mul]; congr 1; rw [Nat.cast_sub hkn]; ring
+          rw [← Real.exp_natCast_mul]; congr 1; rw [Nat.cast_sub hkn]; ring
         rw [hmap]
         have himg : ∑ k ∈ S₂, (Real.exp (-1)) ^ (n - k) =
             ∑ j ∈ S₂.image (fun k ↦ n - k), (Real.exp (-1)) ^ j := by

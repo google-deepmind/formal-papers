@@ -43,6 +43,11 @@ This module defines and studies the Giles--Lumer semi-inner product on complex S
 - `TauCeti.SchattenEnd.tendsto_operatorTrace_rpow_modulus_adjoint_comp`,
   `TauCeti.SchattenEnd.tendsto_semiInner_add_smul`,
   `TauCeti.SchattenEnd.tendsto_re_semiInner_add_smul`
+
+## References
+
+* Tamara Bottazzi, Cristian Conde, *Semi-inner product and angles in Schatten ideals*,
+  arXiv:2512.00227 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -679,7 +684,7 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
   have hA₂ : A₂.IsHilbertSchmidt := rpow_modulus_comp_isHilbertSchmidt hp1 X Y (U† ∘L V)
   set c : ℂ := hilbertSchmidtInner Z A₂
   have hproj_orth : hilbertSchmidtInner (A₂ - c • Z) A₁ = hilbertSchmidtInner A₂ A₁ := by
-    rw [ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c) hA₁,
+    rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c) hA₁,
       hilbertSchmidtInner_smul_left c Z A₁, hZ_orth, mul_zero, sub_zero]
   have hnorm_proj : (A₂ - c • Z).hilbertSchmidtNorm ^ 2 =
       A₂.hilbertSchmidtNorm ^ 2 - ‖hilbertSchmidtInner A₂ Z‖ ^ 2 := by
@@ -687,9 +692,10 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     simp only [Complex.ofReal_sub, Complex.ofReal_pow,
       ofReal_hilbertSchmidtNorm_sq (A₂ - c • Z),
       ofReal_hilbertSchmidtNorm_sq A₂,
-      ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c) (hA₂.sub (hZ.smul c)),
-      ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₂ hA₂ (hZ.smul c),
-      ContinuousLinearMap.hilbertSchmidtInner_sub_right (hZ.smul c) hA₂ (hZ.smul c),
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c)
+        (hA₂.sub (hZ.smul c)),
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₂ hA₂ (hZ.smul c),
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_right (hZ.smul c) hA₂ (hZ.smul c),
       hilbertSchmidtInner_smul_left c Z A₂,
       hilbertSchmidtInner_smul_right c A₂ Z,
       hilbertSchmidtInner_smul_right c (c • Z) Z,

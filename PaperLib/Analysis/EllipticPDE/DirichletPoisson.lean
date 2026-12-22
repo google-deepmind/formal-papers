@@ -3,8 +3,16 @@ module
 public import PaperLib.Analysis.EllipticPDE.DirichletOperator
 
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary
-import TauCeti.Analysis.PDE.Regularity.Interior
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Families
+import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
@@ -528,9 +536,10 @@ private lemma boundary_h2_weak_flat {n : ℕ} {hn : 0 < n}
   have hf_comp_mem : MemLp (fun y ↦ -f (ch.Ψ y)) 2 (volume.restrict (ch.flatSlice : Set _)) := by
     have h1 : MemLp ((f : EuclideanSpace ℝ (Fin n) → ℝ) ∘ ch.Ψ) 2
         (volume.restrict (ch.flatSlice : Set _)) :=
-      (eLpNorm_comp_le_of_map_le_smul (g := (f : _ → ℝ)) hΨ_aem hmapΨ 2).trans_lt
-        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) hf_dom_mem.eLpNorm_lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero (by simp)).2 <|
+        (eLpNorm_comp_le_of_map_le_smul (g := (f : _ → ℝ)) hΨ_aem hmapΨ 2).trans_lt
+          (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+            (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) hf_dom_mem.eLpNorm_lt_top)
     exact h1.neg
   have hf_tilde_mem : MemLp f_tilde_fn 2 (volume.restrict (ch.flatSlice : Set _)) := by
     refine (hf_comp_mem.const_mul ((Nat.factorial n : ℝ) * ch.L ^ n)).of_le
@@ -553,7 +562,7 @@ private lemma boundary_h2_weak_flat {n : ℕ} {hn : 0 < n}
   have hw_dom0 : w_dom ∈ w1p0Submodule volume ch.domainSlice 2 :=
     W1p.compL_mem_w1p0Submodule_of_leftInvOn ch.Φ ENNReal.ofNat_ne_top hΦ_diff hΦ_inj
       ch.mapsTo_Φ_slice hΦ_L ch.c_pos hΦ_det (ch.contDiffOn_Ψ.continuousOn.mono inf_le_right)
-      ch.mapsTo_Ψ_slice (ch.leftInvOn.mono inf_le_right) w.2
+      ch.mapsTo_Ψ_slice (ch.leftInvOn.mono inf_le_right) w.property
   let φ : W1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega 2 :=
     W1p0.extendByZeroL hdom ⟨w_dom, hw_dom0⟩
   have hφ_eq := hweak φ
@@ -670,7 +679,8 @@ private lemma exists_boundary_h2_local {n : ℕ} {hn : 0 < n}
       ∃ w : W1p0 volume ch.flatSlice 2,
         W1p.value (w : W1p volume ch.flatSlice 2) =ᵐ[volume.restrict ch.flatSlice]
           fun y ↦ ψ y * W1p.value v₁ y := fun ψ hψ hψc hψs ↦
-    exists_flat_w1p0_mul_of_mem_w1p0 ch ENNReal.ofNat_ne_top (u₁ : W1p volume Omega 2) u₁.2 v₁
+    exists_flat_w1p0_mul_of_mem_w1p0 ch ENNReal.ofNat_ne_top
+        (u₁ : W1p volume Omega 2) u₁.property v₁
       hv₁_u₁ hψ hψc (hψs.trans hUB_sub_V)
   -- Apply flat-boundary `H²` regularity on `ch.flatSlice ⊓ V_B`.
   let ν : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ 1
@@ -817,6 +827,70 @@ private lemma exists_interior_h2_local {n : ℕ}
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hON_le) hU_ae] with y h1 h2
   exact h1.trans h2
 
+private lemma hasWeakFDerivOn_value_of_firstOrder_eq {m : ℕ}
+    {Omega : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
+    {u₁ : W1p (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega 2}
+    {u₂ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega 2 2}
+    (hu₂_fo : Wkp.firstOrder 1 u₂ = u₁) :
+    HasWeakFDerivOn (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega
+      (Wkp.value 2 u₂) (fun x ↦ innerSL ℝ (W1p.gradient u₁ x)) := by
+  have h0 := Wkp.hasWeakFDerivOn_value (Wkp.lowerOrder 1 u₂)
+  rw [← Wkp.value_succ 1 u₂] at h0
+  have hgrad_eq : Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u₂) = W1p.gradient u₁ :=
+    (Wkp.gradient_firstOrder_one u₂).symm.trans (congrArg W1p.gradient hu₂_fo)
+  exact h0.congr_ae_deriv (Filter.Eventually.of_forall fun x ↦ by dsimp only; rw [hgrad_eq])
+
+private lemma integral_inner_gradient_testFunction_eq_setIntegral_dotProduct {m : ℕ}
+    {Omega : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
+    (u₁ : W1p (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega 2)
+    (φ : 𝓓(Omega, ℝ)) :
+    ∫ x, ⟪∇ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x, W1p.gradient u₁ x⟫_ℝ =
+      ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
+        W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 φ) x ⬝ᵥ W1p.gradient u₁ x := by
+  have hgrad_zero : ∀ x ∉ (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
+      ⟪∇ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x, W1p.gradient u₁ x⟫_ℝ = 0 := fun x hx ↦ by
+    have hnot : x ∉ tsupport (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) :=
+      fun ht ↦ hx (φ.tsupport_subset ht)
+    have hzero_nbhd : (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᶠ[nhds x] 0 :=
+      notMem_tsupport_iff_eventuallyEq.1 hnot
+    have hfd : fderiv ℝ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x = 0 := by
+      rw [hzero_nbhd.fderiv_eq]
+      exact fderiv_const_apply (0 : ℝ)
+    simp [gradient, hfd]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hgrad_zero]
+  refine integral_congr_ae ?_
+  have hgφ : (W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 φ) :
+      EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)))
+      =ᵐ[volume.restrict Omega] _root_.gradient (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) := by
+    rw [W1p.gradient_ofTestFunctionₗ]
+    exact gradientTestFunctionLp_apply_ae 2 φ
+  filter_upwards [hgφ] with x hx
+  rw [hx, EuclideanSpace.inner_eq_star_dotProduct]
+  simp [dotProduct_comm]
+
+private lemma integral_neg_mul_value_testFunction_eq {m : ℕ}
+    {Omega : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
+    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (m + 1))))))
+    (φ : 𝓓(Omega, ℝ)) :
+    ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
+        (-f x) * W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x =
+      -∫ x, (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x • f x := by
+  have hval_zero : ∀ x ∉ (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
+      (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x • f x = 0 := fun x hx ↦ by
+    have hnot : x ∉ tsupport (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) :=
+      fun ht ↦ hx (φ.tsupport_subset ht)
+    rw [image_eq_zero_of_notMem_tsupport hnot, zero_smul]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hval_zero, ← integral_neg]
+  refine integral_congr_ae ?_
+  have hvφ : (W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) :
+      EuclideanSpace ℝ (Fin (m + 1)) → ℝ)
+      =ᵐ[volume.restrict Omega] (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) := by
+    rw [W1p.value_ofTestFunctionₗ]
+    exact testFunctionLp_apply_ae 2 φ
+  filter_upwards [hvφ] with x hx
+  rw [hx, smul_eq_mul]
+  ring
+
 private lemma strong_trace_eq_of_weak_poisson {m : ℕ}
     {Omega : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
     {f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))))}
@@ -830,69 +904,23 @@ private lemma strong_trace_eq_of_weak_poisson {m : ℕ}
       ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
         (-f x) * W1p.value (φ : W1p volume Omega 2) x) :
     strongNonDivergenceOp (fun _ ↦ 1) 0 0 u₂ =ᵐ[volume.restrict Omega] f := by
+  have hw_val := hasWeakFDerivOn_value_of_firstOrder_eq hu₂_fo
   have htr_ae : (fun x ↦ LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (m + 1)))
       (Wkp.iteratedGradient 1 u₂ x)) =ᵐ[volume.restrict Omega] f := by
     rw [← Wkp.forall_integral_laplacian_smul_value_eq_iff u₂
       (locallyIntegrableOn_of_locallyIntegrable_restrict
         ((Lp.memLp f).locallyIntegrable (by norm_num)))]
     intro φ
-    have hw_val : HasWeakFDerivOn (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega
-        (Wkp.value 2 u₂)
-        (fun x ↦ innerSL ℝ (W1p.gradient (u₁ : W1p volume Omega 2) x)) := by
-      have h0 := Wkp.hasWeakFDerivOn_value (Wkp.lowerOrder 1 u₂)
-      rw [← Wkp.value_succ 1 u₂] at h0
-      have hgrad_eq : Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u₂) =
-          W1p.gradient (u₁ : W1p volume Omega 2) :=
-        (Wkp.gradient_firstOrder_one u₂).symm.trans (congrArg W1p.gradient hu₂_fo)
-      exact h0.congr_ae_deriv (Filter.Eventually.of_forall fun x ↦ by dsimp only; rw [hgrad_eq])
-    rw [hw_val.integral_laplacian_smul_eq_neg_integral_inner φ]
-    have hgrad_zero : ∀ x ∉ (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
-        ⟪∇ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x,
-          W1p.gradient (u₁ : W1p volume Omega 2) x⟫_ℝ = 0 := fun x hx ↦ by
-      have hnot : x ∉ tsupport (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) :=
-        fun ht ↦ hx (φ.tsupport_subset ht)
-      have hzero_nbhd : (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᶠ[nhds x] 0 :=
-        notMem_tsupport_iff_eventuallyEq.1 hnot
-      have hfd : fderiv ℝ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x = 0 := by
-        rw [hzero_nbhd.fderiv_eq]
-        exact fderiv_const_apply (0 : ℝ)
-      simp [gradient, hfd]
-    have hval_zero : ∀ x ∉ (Omega : Set (EuclideanSpace ℝ (Fin (m + 1)))),
-        (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x • f x = 0 := fun x hx ↦ by
-      have hnot : x ∉ tsupport (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) :=
-        fun ht ↦ hx (φ.tsupport_subset ht)
-      rw [image_eq_zero_of_notMem_tsupport hnot, zero_smul]
-    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hgrad_zero,
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero hval_zero]
+    rw [hw_val.integral_laplacian_smul_eq_neg_integral_inner φ,
+      integral_inner_gradient_testFunction_eq_setIntegral_dotProduct (u₁ : W1p volume Omega 2) φ]
     let vφ : W1p0 (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) Omega 2 :=
       ⟨W1p.ofTestFunctionₗ volume Omega 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
-    have htest := hweak_dot vφ
-    have hL : ∫ x in (Omega : Set _),
-        ⟪∇ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x,
-          W1p.gradient (u₁ : W1p volume Omega 2) x⟫_ℝ =
-        ∫ x in (Omega : Set _),
-          W1p.gradient (vφ : W1p volume Omega 2) x ⬝ᵥ
-            W1p.gradient (u₁ : W1p volume Omega 2) x := by
-      refine integral_congr_ae ?_
-      have hgφ : (W1p.gradient (vφ : W1p volume Omega 2) :
-          EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)))
-          =ᵐ[volume.restrict Omega] _root_.gradient (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) := by
-        change (W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 φ) : _) =ᵐ[_] _
-        rw [W1p.gradient_ofTestFunctionₗ]
-        exact gradientTestFunctionLp_apply_ae 2 φ
-      filter_upwards [hgφ] with x hx
-      rw [hx, EuclideanSpace.inner_eq_star_dotProduct]
-      simp [dotProduct_comm]
-    have hR : ∫ x in (Omega : Set _), (-f x) * W1p.value (vφ : W1p volume Omega 2) x =
-        -∫ x in (Omega : Set _), (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x • f x := by
-      rw [← integral_neg]
-      refine integral_congr_ae ?_
-      filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Omega) (p := 2) φ]
-        with x hx
-      change (-f x) * W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x = _
-      rw [hx, smul_eq_mul]
-      ring
-    rw [hL, htest, hR, neg_neg]
+    have htest : ∫ x in (Omega : Set _),
+        W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 φ) x ⬝ᵥ
+          W1p.gradient (u₁ : W1p volume Omega 2) x =
+      ∫ x in (Omega : Set _), (-f x) * W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x :=
+      hweak_dot vφ
+    rw [htest, integral_neg_mul_value_testFunction_eq f φ, neg_neg]
   filter_upwards [htr_ae] with x hx
   rw [strongNonDivergenceOp_one_zero_zero_eq_trace, hx]
 
@@ -905,7 +933,7 @@ theorem exists_poisson_h2_solution {n : ℕ} (hn : 0 < n)
     (hΩ : IsC11Domain hn (Omega : Set (EuclideanSpace ℝ (Fin n))))
     (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))))) :
     ∃ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega 2,
-      strongNonDivergenceOp (fun _ ↦ 1) 0 0 u.1 =ᵐ[volume.restrict Omega] f := by
+      strongNonDivergenceOp (fun _ ↦ 1) 0 0 u.val =ᵐ[volume.restrict Omega] f := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   obtain ⟨R, -, hball⟩ := hΩ.isBounded.subset_ball_lt 0 0
   obtain ⟨u₁, hu₁_weak, -⟩ :=
@@ -950,20 +978,20 @@ theorem exists_poisson_h2_solution {n : ℕ} (hn : 0 < n)
       (N x : Set (EuclideanSpace ℝ (Fin (m + 1)))))
     (fun x ↦ (N x).isOpen)
     (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hN_mem ⟨x, hx⟩⟩)
-  have hcov : Omega ≤ ⨆ i : d, Omega ⊓ N i.1 := by
+  have hcov : Omega ≤ ⨆ i : d, Omega ⊓ N i.val := by
     intro x hx
     have hmem := hd_cov (subset_closure hx)
     simp only [mem_iUnion, exists_prop] at hmem
     rcases hmem with ⟨i, hi, hxN⟩
     exact Opens.mem_iSup.2 ⟨⟨i, hi⟩, hx, hxN⟩
-  obtain ⟨u₂, hu₂_val, -, -⟩ := Wkp.exists_glue (V := fun i : d ↦ Omega ⊓ N i.1)
-    (fun _ ↦ inf_le_left) hcov 2 (fun i : d ↦ W i.1) (fun i : d ↦ hW_val i.1)
+  obtain ⟨u₂, hu₂_val, -, -⟩ := Wkp.exists_glue (V := fun i : d ↦ Omega ⊓ N i.val)
+    (fun _ ↦ inf_le_left) hcov 2 (fun i : d ↦ W i.val) (fun i : d ↦ hW_val i.val)
   have hu₂_fo : Wkp.firstOrder 1 u₂ = (u₁ : W1p volume Omega 2) := by
     refine W1p.ext_value (Lp.ext ?_)
     rw [Wkp.value_firstOrder]
     exact hu₂_val
   have hu₂_zero : u₂ ∈ zeroTraceW2pSubmodule volume Omega 2 :=
-    mem_zeroTraceW2pSubmodule.2 (hu₂_fo ▸ u₁.2)
+    mem_zeroTraceW2pSubmodule.2 (hu₂_fo ▸ u₁.property)
   exact ⟨⟨u₂, hu₂_zero⟩, strong_trace_eq_of_weak_poisson hu₂_fo hweak_dot⟩
 
 end PoissonSolver

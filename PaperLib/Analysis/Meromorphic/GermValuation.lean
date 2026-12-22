@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import PaperLib.Analysis.Analytic.TaylorHadamard
 import TauCeti.Analysis.Contour.Residue.PrincipalPart
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Discrete Valuation, Laurent Intertwining, and Differential Calculus of Meromorphic Germs
@@ -30,9 +31,8 @@ Wronskian linear-independence criteria, and complex differential residue pairing
   `maximalIdeal_valuationSubring_eq_span_coordinate`, `irreducible_coordinate_valuationSubring`.
 - `TauCeti.analyticGerms.range_toMeromorphicGerms_eq_regularSubalgebra`,
   `analyticGermsEquivRegularSubalgebra`, `analyticGermsRingEquivValuationSubring`.
-- `TauCeti.meromorphicGerms.orderTop_laurentSeries`,
-  `valuation_laurentSeries`, `coeff_laurentSeries_order`, `leadingCoeff_laurentSeries`,
-  `laurentSeries_derivation`, `order_le_order_derivation_add_one`,
+- `TauCeti.meromorphicGerms.valuation_laurentSeries`, `coeff_laurentSeries_order`,
+  `leadingCoeff_laurentSeries`, `laurentSeries_derivation`, `order_le_order_derivation_add_one`,
   `order_derivation_eq_sub_one_of_cast_ne_zero`, `trailingCoeff_derivation_of_cast_ne_zero`,
   `derivation_eq_zero_iff_exists_algebraMap`, `wronskian_derivation_ne_zero_iff`.
 - `TauCeti.meromorphicGerms.logDeriv`, `logDeriv_sub_smul_coordinate_inv_mem_orderGE_zero`,
@@ -41,6 +41,12 @@ Wronskian linear-independence criteria, and complex differential residue pairing
   `diffResiduePairing`, `diffResiduePairing_eq_laurentSeries_residuePairing`,
   `residue_derivation`, `residue_logDeriv_of_order_eq`,
   `diffResiduePairing_eq_zero_of_mem_orderGE_zero`.
+
+## References
+
+* Cristhian Garay-López, Johana Luviano-Flores, Carla Valencia-Negrete, *Elementary solutions of
+  ordinary tropical differential equations, and vanishing orders of solutions of algebraic
+  differential equations*, arXiv:2606.21829 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -132,9 +138,9 @@ theorem mem_valuationSubring_iff_principalPart_eq_zero {φ : meromorphicGerms �
 
 /-- An element of $R_a$ lies in $\mathfrak{m}_a$ iff its meromorphic order at $a$ is $\ge 1$. -/
 @[grind =] theorem mem_maximalIdeal_valuationSubring_iff {φ : (valuation a).valuationSubring} :
-    φ ∈ IsLocalRing.maximalIdeal (valuation a).valuationSubring ↔ φ.1 ∈ orderGE a 1 := by
+    φ ∈ IsLocalRing.maximalIdeal (valuation a).valuationSubring ↔ φ.val ∈ orderGE a 1 := by
   rw [Valuation.mem_maximalIdeal_iff, mem_orderGE, valuation_def]
-  cases order φ.1 with
+  cases order φ.val with
   | top => simp
   | coe n =>
     rw [WithTop.recTopCoe_coe, ← WithZero.exp_zero, WithZero.exp_lt_exp, WithTop.coe_le_coe]; omega
@@ -248,7 +254,7 @@ def analyticGermsEquivRegularSubalgebra (a : 𝕜) :
 recovers the underlying meromorphic germ. -/
 @[simp] theorem toMeromorphicGerms_analyticGermsEquivRegularSubalgebra_symm
     (φ : meromorphicGerms.regularSubalgebra (𝕜 := 𝕜) a) :
-    toMeromorphicGerms a ((analyticGermsEquivRegularSubalgebra a).symm φ) = φ.1 := by
+    toMeromorphicGerms a ((analyticGermsEquivRegularSubalgebra a).symm φ) = φ.val := by
   rw [← coe_analyticGermsEquivRegularSubalgebra, AlgEquiv.apply_symm_apply]
 
 /-- Canonical ring isomorphism $\mathcal{O}_a(\Bbbk) \simeq R_a$ with the valuation subring. -/
@@ -268,7 +274,7 @@ def analyticGermsRingEquivValuationSubring (a : 𝕜) :
 recovers the underlying meromorphic germ. -/
 @[simp] theorem toMeromorphicGerms_analyticGermsRingEquivValuationSubring_symm
     (φ : (meromorphicGerms.valuation (𝕜 := 𝕜) a).valuationSubring) :
-    toMeromorphicGerms a ((analyticGermsRingEquivValuationSubring a).symm φ) = φ.1 := by
+    toMeromorphicGerms a ((analyticGermsRingEquivValuationSubring a).symm φ) = φ.val := by
   simpa only [coe_analyticGermsRingEquivValuationSubring] using
     congrArg Subtype.val ((analyticGermsRingEquivValuationSubring a).apply_symm_apply φ)
 
@@ -284,12 +290,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
 
 /-- Trailing (leading nonzero Laurent) coefficient $\mathrm{lc}_a(\varphi) \in \Bbbk$. -/
 def trailingCoeff (φ : meromorphicGerms 𝕜 a) : 𝕜 :=
-  Germ.liftOn φ.1 (fun f ↦ meromorphicTrailingCoeffAt f a)
+  Germ.liftOn φ.val (fun f ↦ meromorphicTrailingCoeffAt f a)
     fun _ _ h ↦ meromorphicTrailingCoeffAt_congr_nhdsNE h
 
 /-- Definitional unfolding of `trailingCoeff` via `Filter.Germ.liftOn`. -/
 theorem trailingCoeff_def (φ : meromorphicGerms 𝕜 a) :
-    trailingCoeff φ = Germ.liftOn φ.1 (fun f ↦ meromorphicTrailingCoeffAt f a)
+    trailingCoeff φ = Germ.liftOn φ.val (fun f ↦ meromorphicTrailingCoeffAt f a)
       (fun _ _ h ↦ meromorphicTrailingCoeffAt_congr_nhdsNE h) := by rw [trailingCoeff]
 
 /-- The trailing coefficient of `mk f hf` equals `meromorphicTrailingCoeffAt f a`. -/
@@ -379,7 +385,7 @@ theorem evalRegular_surjective (a : 𝕜) : Surjective (evalRegular (𝕜 := �
 
 /-- A regular meromorphic germ lies in $\ker(\mathrm{ev}_a)$ iff its order at $a$ is $\ge 1$. -/
 @[simp, grind =] theorem evalRegular_eq_zero_iff {φ : regularSubalgebra (𝕜 := 𝕜) a} :
-    evalRegular a φ = 0 ↔ φ.1 ∈ orderGE a 1 := by
+    evalRegular a φ = 0 ↔ φ.val ∈ orderGE a 1 := by
   obtain ⟨ψ, rfl⟩ := (analyticGerms.analyticGermsEquivRegularSubalgebra a).surjective φ
   obtain ⟨g, hg, rfl⟩ := analyticGerms.exists_ofAnalyticAt ψ
   rw [evalRegular_analyticGermsEquivRegularSubalgebra, analyticGerms.eval_ofAnalyticAt,
@@ -395,14 +401,14 @@ theorem evalRegular_surjective (a : 𝕜) : Surjective (evalRegular (𝕜 := �
 
 /-- A regular meromorphic germ lies in $\ker(\mathrm{ev}_a)$ iff its order at $a$ is $\ge 1$. -/
 @[grind =] theorem mem_ker_evalRegular_iff {φ : regularSubalgebra (𝕜 := 𝕜) a} :
-    φ ∈ RingHom.ker (evalRegular a).toRingHom ↔ φ.1 ∈ orderGE a 1 :=
+    φ ∈ RingHom.ker (evalRegular a).toRingHom ↔ φ.val ∈ orderGE a 1 :=
   RingHom.mem_ker.trans evalRegular_eq_zero_iff
 
 /-- When $\mathrm{ord}_a(\varphi) = 0$, $\mathrm{ev}_a(\varphi) = \mathrm{lc}_a(\varphi)$. -/
 theorem evalRegular_eq_trailingCoeff_of_order_eq_zero {φ : regularSubalgebra (𝕜 := 𝕜) a}
-    (hord : order φ.1 = 0) : evalRegular a φ = trailingCoeff φ.1 := by
+    (hord : order φ.val = 0) : evalRegular a φ = trailingCoeff φ.val := by
   have hga : evalRegular a φ ≠ 0 := fun h0 ↦ by
-    have hmem : φ.1 ∈ orderGE a 1 := mem_ker_evalRegular_iff.mp (RingHom.mem_ker.mpr h0)
+    have hmem : φ.val ∈ orderGE a 1 := mem_ker_evalRegular_iff.mp (RingHom.mem_ker.mpr h0)
     rw [mem_orderGE, hord, ← WithTop.coe_zero, WithTop.coe_le_coe] at hmem; omega
   obtain ⟨ψ, rfl⟩ := (analyticGerms.analyticGermsEquivRegularSubalgebra a).surjective φ
   obtain ⟨g, hg, rfl⟩ := analyticGerms.exists_ofAnalyticAt ψ
@@ -413,7 +419,7 @@ theorem evalRegular_eq_trailingCoeff_of_order_eq_zero {φ : regularSubalgebra (�
 
 /-- When $\varphi \in \mathcal{F}^1 \mathcal{M}_a(\Bbbk)$, $\mathrm{ev}_a(\varphi) = 0$. -/
 theorem evalRegular_eq_zero_of_mem_orderGE_one {φ : regularSubalgebra (𝕜 := 𝕜) a}
-    (hφ : φ.1 ∈ orderGE a 1) : evalRegular a φ = 0 :=
+    (hφ : φ.val ∈ orderGE a 1) : evalRegular a φ = 0 :=
   evalRegular_eq_zero_iff.mpr hφ
 
 /-- Canonical ring isomorphism $R_a / \mathfrak{m}_a \simeq \Bbbk$ via evaluation at $a$. -/
@@ -426,11 +432,10 @@ def residueFieldEquiv (a : 𝕜) :
 /-- Applying `residueFieldEquiv a` to the residue class of `φ ∈ R_a` evaluates `φ` at `a`. -/
 @[simp] theorem residueFieldEquiv_residue (φ : (valuation (𝕜 := 𝕜) a).valuationSubring) :
     residueFieldEquiv a (IsLocalRing.residue _ φ) =
-      evalRegular a ⟨φ.1, mem_regularSubalgebra_iff.mpr
-        (mem_valuationSubring_iff_mem_orderGE.mp φ.2)⟩ := by
+      evalRegular a ⟨φ.val, mem_regularSubalgebra_iff.mpr
+        (mem_valuationSubring_iff_mem_orderGE.mp φ.property)⟩ := by
   rw [residueFieldEquiv, RingEquiv.trans_apply, IsLocalRing.ResidueField.mapEquiv_apply,
-    IsLocalRing.ResidueField.map_residue, RingEquiv.coe_toRingHom,
-    analyticGerms.residueFieldEquiv_residue, evalRegular_def]
+    IsLocalRing.ResidueField.map_residue, analyticGerms.residueFieldEquiv_residue, evalRegular_def]
   rfl
 
 /-- The inverse of `residueFieldEquiv a` sends a scalar `c : 𝕜` to the residue class of the
@@ -463,28 +468,6 @@ private theorem laurentSeries_eq_single_mul_of_order_eq {φ : meromorphicGerms �
   have hcoord : laurentSeries a (coordinate a ^ n) = single n 1 := by
     rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
   rw [hφ, map_mul, hcoord, laurentSeries_mk_of_analyticAt hg]
-
-/-- Formal Laurent order agrees with meromorphic order on $\mathcal{M}_a(\Bbbk)$. -/
-@[simp] theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
-    (laurentSeries a φ).orderTop = order φ := by
-  cases hord : order φ with
-  | top => rw [(order_eq_top_iff φ).mp hord, map_zero, orderTop_zero]
-  | coe n =>
-    obtain ⟨f, hf, rfl⟩ := exists_mk φ; rw [order_mk] at hord
-    obtain ⟨g, hg, hga, hfg⟩ := (meromorphicOrderAt_eq_int_iff hf).1 hord
-    have hφg : ((mk f hf : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =
-        (fun z ↦ (z - a) ^ n * g z : 𝕜 → 𝕜) :=
-      (coe_mk f hf).trans (Germ.coe_eq.mpr (hfg.mono fun _ hz ↦ by simpa [smul_eq_mul] using hz))
-    rw [laurentSeries_eq_single_mul_of_order_eq hg hφg]
-    have hT0 : PowerSeries.constantCoeff (taylorSeries g a) = g a := by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_taylorSeries]; rfl
-    have hT_unit : IsUnit (taylorSeries g a) :=
-      PowerSeries.isUnit_iff_constantCoeff.mpr (hT0 ▸ isUnit_iff_ne_zero.mpr hga)
-    rw [orderTop_mul_of_ne_zero, orderTop_single one_ne_zero, PowerSeries.orderTop_coe,
-      PowerSeries.order_zero_of_isUnit hT_unit, ENat.map_zero, Nat.cast_zero, WithTop.coe_zero,
-      add_zero]
-    rw [leadingCoeff_of_single, one_mul, HahnSeries.leadingCoeff_ne_zero]
-    exact (map_ne_zero_iff _ ofPowerSeries_injective).mpr hT_unit.ne_zero
 
 private theorem order_laurentSeries_eq_of_order_eq {φ : meromorphicGerms 𝕜 a} {n : ℤ}
     (hord : order φ = n) : (laurentSeries a φ).order = n := by
@@ -563,7 +546,7 @@ private theorem laurentSeries_derivation_coordinate_zpow (n : ℤ) :
 with $\frac{d}{dX}$: $\mathcal{L}_a(\partial_a \varphi) = \frac{d}{dX} \mathcal{L}_a(\varphi)$. -/
 @[simp] theorem laurentSeries_derivation (φ : meromorphicGerms 𝕜 a) :
     laurentSeries a (derivation φ) = LaurentSeries.derivative 𝕜 (laurentSeries a φ) := by
-  obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.2
+  obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.property
   have hφ_eq : φ = coordinate a ^ (-(N : ℤ)) * mk _ hN.meromorphicAt := Subtype.ext <| by
     rw [Subring.coe_mul, coe_zpow, coe_coordinate, coe_mk, ← hφ, ← Germ.coe_pow, ← Germ.coe_mul,
       Germ.coe_eq]
@@ -833,9 +816,9 @@ theorem diffResiduePairing_derivation_one (φ : meromorphicGerms ℂ a) :
 = n \in \mathbb{Z}$, then $\mathrm{Res}_a(\mathrm{dlog}_a(\varphi)) = n$. -/
 theorem residue_logDeriv_of_order_eq {φ : meromorphicGerms ℂ a} {n : ℤ} (hord : order φ = n) :
     residue a (logDeriv φ) = (n : ℂ) := by
-  rw [residue_eq_coeff_laurentSeries_neg_one, logDeriv_def, div_eq_mul_inv, map_mul, map_inv₀,
-    laurentSeries_derivation, LaurentSeries.coeff_neg_one_derivative_mul_inv,
-    order_laurentSeries_eq_of_order_eq hord]
+  have h1 := coeff_laurentSeries_neg (logDeriv φ) one_ne_zero; rw [Nat.cast_one] at h1
+  rw [residue_eq_coeff_laurentSeries_neg_one, h1, principalPart_logDeriv_of_order_eq hord]
+  simp
 
 /-- Vanishing on regular germs: $B_a^{\mathrm{diff}}(R_a, R_a) = \{0\}$. -/
 theorem diffResiduePairing_eq_zero_of_mem_orderGE_zero {φ ψ : meromorphicGerms ℂ a}

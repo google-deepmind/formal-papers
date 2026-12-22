@@ -40,6 +40,11 @@ axis-aligned rectangles.
 - `MeasureTheory.isSeqCRegular_geometric`, `MeasureTheory.not_isSeqCRegular_const_one`,
   `MeasureTheory.isLocallyUbiquitousRect_Icc`, `MeasureTheory.not_isLocallyUbiquitousRect_empty`,
   `MeasureTheory.volume_inter_rectLimsup_eq_zero_of_summable_witness`
+
+## References
+
+* Gerardo González Robert, Mumtaz Hussain, Nikita Shulga, Benjamin Ward, *Approximation by
+  uniformly distributed sequences*, arXiv:2507.06583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

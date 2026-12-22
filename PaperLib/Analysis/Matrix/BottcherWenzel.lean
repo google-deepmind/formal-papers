@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
-import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
@@ -35,6 +34,12 @@ constant).
   `Matrix.exists_isHermitian_and_frobenius_norm_sq_mul_sub_mul_eq`,
   `Matrix.isLeast_bottcherWenzel_const`: explicit sharpness witnesses and `IsLeast` optimality of
   the squared Böttcher–Wenzel constant `2` when `[Nontrivial n]`.
+
+## References
+
+* Dariusz Chruscinski, Ryohei Fujii, Gen Kimura, Hiromichi Ohno, *Constraints for the spectra of
+  generators of quantum dynamical semigroups*, arXiv:2106.08016 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ private lemma norm_toEuclideanLin_unitary {𝕜 n : Type*} [RCLike 𝕜] [Fintyp
     (U : unitaryGroup n 𝕜) (x : EuclideanSpace 𝕜 n) :
     ‖toEuclideanLin (U : Matrix n n 𝕜) x‖ = ‖x‖ := by
   have hU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hinner : ⟪toEuclideanLin (U : Matrix n n 𝕜) x, toEuclideanLin (U : Matrix n n 𝕜) x⟫_𝕜 =
       ⟪x, x⟫_𝕜 := by
     simpa [hU] using (U : Matrix n n 𝕜).inner_toEuclideanLin_toEuclideanLin (1 : Matrix n n 𝕜) x
@@ -427,8 +432,7 @@ theorem norm_toEuclideanLin_sq_add_conjTranspose_sub_le_two_frobenius_norm_sq
           rw [inner_smul_left, inner_smul_right, ← RCLike.star_def, mul_assoc]
         _ = ⟪u₀, toEuclideanLin M u₀⟫_𝕜 := by
           rw [hζ_mul, one_mul, Umat.inner_toEuclideanLin_toEuclideanLin B u₀]
-    have hfrob_M : ‖M‖ = ‖B‖ := by
-      simpa [M, U, star_eq_conjTranspose] using frobenius_norm_unitary_conj (star U) B
+    have hfrob_M : ‖M‖ = ‖B‖ := frobenius_norm_conj_unitary Umat B hU_mem
     rw [h1, h2, h3, h4, h5, h6, ← hfrob_M]
     exact coord_two_vector_frobenius_quad_le M hij hcs
 
@@ -496,7 +500,7 @@ theorem frobenius_norm_sq_mul_sub_mul_le {𝕜 n : Type*} [RCLike 𝕜] [Fintype
   have hA'_eq : A' = (U : Matrix (Fin m) (Fin m) 𝕜) * D * (V : Matrix (Fin m) (Fin m) 𝕜) := hA'
   have hA'_norm : ‖A'‖ ^ 2 = ∑ i : Fin m, s i ^ 2 := by
     have h1 : ‖A'‖ = ‖D‖ := by
-      rw [hA'_eq, frobenius_norm_mul_unitary, frobenius_norm_unitary_mul]
+      rw [hA'_eq, UnitaryGroup.frobenius_norm_mul_right, UnitaryGroup.frobenius_norm_mul_left]
     rw [h1, frobenius_norm_sq_eq_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_eq_single i]
@@ -512,9 +516,9 @@ theorem frobenius_norm_sq_mul_sub_mul_le {𝕜 n : Type*} [RCLike 𝕜] [Fintype
   have hcomm_eq : A' * B' - B' * A' =
       (U : Matrix (Fin m) (Fin m) 𝕜) * (D * X - Y * D) * (V : Matrix (Fin m) (Fin m) 𝕜) := by
     have hV : (V : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (V : Matrix (Fin m) (Fin m) 𝕜) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
     have hU : (U : Matrix (Fin m) (Fin m) 𝕜) * (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
     rw [hA'_eq, Matrix.mul_sub, Matrix.sub_mul]
     congr 1
     · simp only [X, Matrix.mul_assoc]
@@ -523,7 +527,7 @@ theorem frobenius_norm_sq_mul_sub_mul_le {𝕜 n : Type*} [RCLike 𝕜] [Fintype
       rw [← Matrix.mul_assoc (U : Matrix (Fin m) (Fin m) 𝕜) (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ,
         hU, Matrix.one_mul]
   have hcomm_norm : ‖A' * B' - B' * A'‖ ^ 2 = ‖D * X - Y * D‖ ^ 2 := by
-    rw [hcomm_eq, frobenius_norm_mul_unitary, frobenius_norm_unitary_mul]
+    rw [hcomm_eq, UnitaryGroup.frobenius_norm_mul_right, UnitaryGroup.frobenius_norm_mul_left]
   let G : Fin m → Fin m → ℝ := fun i j ↦
     (s i ^ 2 + s j ^ 2) * (‖X i j‖ ^ 2 + ‖Y i j‖ ^ 2) -
       if i = j then s i ^ 2 * ‖X i i + Y i i‖ ^ 2 else 0

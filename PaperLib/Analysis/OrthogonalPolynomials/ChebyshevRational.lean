@@ -123,6 +123,12 @@ complex exterior contours:
   `Polynomial.Chebyshev.not_bijOn_chebyshevMap_sharpness_witness`,
   `Polynomial.Chebyshev.rightMappedDiff_three_witness`,
   `Polynomial.Chebyshev.complexPath_decay_divergent_mode_witness`.
+
+## References
+
+* Evripides Georgiades, Michael J. S. Lowe, Richard V. Craster, *Computing leaky Lamb waves for
+  waveguides between elastic half-spaces using spectral collocation*, arXiv:2306.10064 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

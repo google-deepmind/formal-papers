@@ -112,8 +112,8 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_isCompact
   have : ν₂.InnerRegular := hν_inner μ₂ hμ₂_inner
   let evalBCF : A →ₐ[ℝ] (K →ᵇ ℝ) :=
     { toFun := fun a ↦ BoundedContinuousFunction.mkOfCompact
-        ⟨fun α : K ↦ α.1 a,
-          (TauCeti.PointTopology.continuous_eval a).comp continuous_subtype_val⟩
+        ⟨fun α : K ↦ α.val a,
+          (TauCeti.PointTopology.continuous_eval a).comp continuous_subtypeVal⟩
       map_one' := by ext α; simp
       map_mul' := fun a b ↦ by ext α; simp
       map_zero' := by ext α; simp
@@ -126,8 +126,8 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_isCompact
         rwa [hstar] }
   have hS_sep : (S.map (BoundedContinuousFunction.toContinuousMapStarₐ ℝ)).SeparatesPoints := by
     intro α β hαβ
-    have hne : α.1 ≠ β.1 := fun h ↦ hαβ (Subtype.ext h)
-    obtain ⟨a, ha⟩ : ∃ a : A, α.1 a ≠ β.1 a := by
+    have hne : α.val ≠ β.val := fun h ↦ hαβ (Subtype.ext h)
+    obtain ⟨a, ha⟩ : ∃ a : A, α.val a ≠ β.val a := by
       by_contra hall
       push Not at hall
       exact hne (AlgHom.ext hall)
@@ -137,12 +137,12 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_isCompact
     refine TauCeti.MeasureTheory.ext_of_forall_mem_subalgebra_integral_eq_of_innerRegular
       (A := S) hS_sep ?_
     rintro _ ⟨a, rfl⟩
-    change ∫ α : K, α.1 a ∂ν₁ = ∫ α : K, α.1 a ∂ν₂
+    change ∫ α : K, α.val a ∂ν₁ = ∫ α : K, α.val a ∂ν₂
     rw [integral_subtype_comap hKm (fun α : A →ₐ[ℝ] ℝ ↦ α a),
       integral_subtype_comap hKm (fun α : A →ₐ[ℝ] ℝ ↦ α a),
       hμ₁_r, hμ₂_r, ← (hμ₁_rep a).2, ← (hμ₂_rep a).2]
   have hmap := congrArg (Measure.map (Subtype.val : K → A →ₐ[ℝ] ℝ)) hν_eq
-  rwa [map_comap_subtype_coe hKm, map_comap_subtype_coe hKm, hμ₁_r, hμ₂_r] at hmap
+  rwa [map_comap_subtypeVal hKm, map_comap_subtypeVal hKm, hμ₁_r, hμ₂_r] at hmap
 
 /-- **General Jacobi–Prestel Positivstellensatz** on an arbitrary commutative $\mathbb{R}$-algebra:
 if $Q$ is an Archimedean quadratic module in $A$ and $\alpha(a) > 0$ for every
@@ -160,19 +160,19 @@ private lemma mem_of_forall_eval_pos_of_isArchimedeanOn {Q : AddSubmonoid A}
   let FG := {S : Subalgebra ℝ A // Algebra.FiniteType ℝ S ∧ a ∈ S}
   let Z : FG → Set (A → ℝ) := fun S ↦
     {f : A → ℝ | f 1 = 1} ∩ ({f : A → ℝ | f a ≤ 0} ∩
-      ({f : A → ℝ | ∀ x ∈ S.1, ∀ y ∈ S.1, f (x + y) = f x + f y ∧ f (x * y) = f x * f y} ∩
+      ({f : A → ℝ | ∀ x ∈ S.val, ∀ y ∈ S.val, f (x + y) = f x + f y ∧ f (x * y) = f x * f y} ∩
         ({f : A → ℝ | ∀ r : ℝ, f (algebraMap ℝ A r) = r} ∩
-          {f : A → ℝ | ∀ q ∈ S.1, q ∈ Q → 0 ≤ f q})))
+          {f : A → ℝ | ∀ q ∈ S.val, q ∈ Q → 0 ≤ f q})))
   have hZ_closed : ∀ S : FG, IsClosed (Z S) := fun S ↦ by
     have h1 : IsClosed {f : A → ℝ | f 1 = 1} :=
       isClosed_eq (continuous_apply 1) continuous_const
     have h2 : IsClosed {f : A → ℝ | f a ≤ 0} :=
       isClosed_le (continuous_apply a) continuous_const
-    have h3 : IsClosed {f : A → ℝ | ∀ x ∈ S.1, ∀ y ∈ S.1,
+    have h3 : IsClosed {f : A → ℝ | ∀ x ∈ S.val, ∀ y ∈ S.val,
         f (x + y) = f x + f y ∧ f (x * y) = f x * f y} := by
-      rw [show {f : A → ℝ | ∀ x ∈ S.1, ∀ y ∈ S.1,
+      rw [show {f : A → ℝ | ∀ x ∈ S.val, ∀ y ∈ S.val,
           f (x + y) = f x + f y ∧ f (x * y) = f x * f y} =
-          ⋂ x ∈ (S.1 : Set A), ⋂ y ∈ (S.1 : Set A),
+          ⋂ x ∈ (S.val : Set A), ⋂ y ∈ (S.val : Set A),
             ({f : A → ℝ | f (x + y) = f x + f y} ∩ {f : A → ℝ | f (x * y) = f x * f y}) by
         ext f; simp]
       exact isClosed_biInter fun x _ ↦ isClosed_biInter fun y _ ↦
@@ -185,16 +185,16 @@ private lemma mem_of_forall_eval_pos_of_isArchimedeanOn {Q : AddSubmonoid A}
           ⋂ r : ℝ, {f : A → ℝ | f (algebraMap ℝ A r) = r} by ext f; simp]
       exact isClosed_iInter fun r ↦
         isClosed_eq (continuous_apply (algebraMap ℝ A r)) continuous_const
-    have h5 : IsClosed {f : A → ℝ | ∀ q ∈ S.1, q ∈ Q → 0 ≤ f q} := by
-      rw [show {f : A → ℝ | ∀ q ∈ S.1, q ∈ Q → 0 ≤ f q} =
-          ⋂ q ∈ {q : A | q ∈ S.1 ∧ q ∈ Q}, {f : A → ℝ | 0 ≤ f q} by ext f; simp]
+    have h5 : IsClosed {f : A → ℝ | ∀ q ∈ S.val, q ∈ Q → 0 ≤ f q} := by
+      rw [show {f : A → ℝ | ∀ q ∈ S.val, q ∈ Q → 0 ≤ f q} =
+          ⋂ q ∈ {q : A | q ∈ S.val ∧ q ∈ Q}, {f : A → ℝ | 0 ≤ f q} by ext f; simp]
       exact isClosed_biInter fun q _ ↦ isClosed_le continuous_const (continuous_apply q)
     exact h1.inter (h2.inter (h3.inter (h4.inter h5)))
   have hInter_empty : Box ∩ ⋂ S : FG, Z S = ∅ := by
     ext f
     simp only [mem_inter_iff, mem_iInter, mem_empty_iff_false, iff_false, not_and]
     intro _ hf
-    have hfg_pair : ∀ x y : A, ∃ S : FG, x ∈ S.1 ∧ y ∈ S.1 := fun x y ↦
+    have hfg_pair : ∀ x y : A, ∃ S : FG, x ∈ S.val ∧ y ∈ S.val := fun x y ↦
       ⟨⟨Algebra.adjoin ℝ ({a, x, y} : Set A),
         Algebra.FiniteType.adjoin_of_finite (by simp),
         Algebra.subset_adjoin (by simp)⟩,
@@ -222,10 +222,10 @@ private lemma mem_of_forall_eval_pos_of_isArchimedeanOn {Q : AddSubmonoid A}
     exact absurd (ha α hαK) (not_lt.mpr ha_le)
   obtain ⟨t, ht⟩ := hBox_comp.elim_finite_subfamily_closed Z hZ_closed
     (Set.disjoint_iff_inter_eq_empty.mpr hInter_empty)
-  have hgens : ∀ S : FG, ∃ s : Finset A, Algebra.adjoin ℝ (s : Set A) = S.1 := fun S ↦ by
-    have : Algebra.FiniteType ℝ S.1 := S.2.1
-    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := ℝ) (A := S.1)
-    refine ⟨s.image S.1.val, ?_⟩
+  have hgens : ∀ S : FG, ∃ s : Finset A, Algebra.adjoin ℝ (s : Set A) = S.val := fun S ↦ by
+    have : Algebra.FiniteType ℝ S.val := S.property.1
+    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := ℝ) (A := S.val)
+    refine ⟨s.image S.val.val, ?_⟩
     rw [Finset.coe_image, ← AlgHom.map_adjoin, hs, Algebra.map_top, Subalgebra.range_val]
   choose sS hsS using hgens
   let S₀ : Subalgebra ℝ A := Algebra.adjoin ℝ (insert a (t.biUnion sS : Set A))
@@ -255,7 +255,7 @@ private lemma mem_of_forall_eval_pos_of_isArchimedeanOn {Q : AddSubmonoid A}
     have hf_Z : f ∈ ⋂ S ∈ t, Z S := by
       simp only [mem_iInter]
       intro S hSt
-      have hleS : S.1 ≤ S₀ := by
+      have hleS : S.val ≤ S₀ := by
         rw [← hsS S]
         exact Algebra.adjoin_mono fun x hx ↦
           Set.mem_insert_of_mem a (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨S, hSt, hx⟩))
@@ -315,8 +315,8 @@ theorem existsUnique_isCharRepresentingRadonMeasure_of_isArchimedeanOn_iff
   have : BorelSpace (A →ₐ[ℝ] ℝ) := ⟨rfl⟩
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let evalC : A →ₐ[ℝ] C(K, ℝ) :=
-    { toFun := fun a ↦ ⟨fun α : K ↦ α.1 a,
-        (TauCeti.PointTopology.continuous_eval a).comp continuous_subtype_val⟩
+    { toFun := fun a ↦ ⟨fun α : K ↦ α.val a,
+        (TauCeti.PointTopology.continuous_eval a).comp continuous_subtypeVal⟩
       map_one' := by ext α; simp
       map_mul' := fun a b ↦ by ext α; simp
       map_zero' := by ext α; simp
@@ -324,8 +324,8 @@ theorem existsUnique_isCharRepresentingRadonMeasure_of_isArchimedeanOn_iff
       commutes' := fun r ↦ by ext α; simp }
   have hsep : evalC.range.SeparatesPoints := by
     intro α β hαβ
-    have hne : α.1 ≠ β.1 := fun h ↦ hαβ (Subtype.ext h)
-    obtain ⟨a, ha⟩ : ∃ a : A, α.1 a ≠ β.1 a := by
+    have hne : α.val ≠ β.val := fun h ↦ hαβ (Subtype.ext h)
+    obtain ⟨a, ha⟩ : ∃ a : A, α.val a ≠ β.val a := by
       by_contra hall; push Not at hall; exact hne (AlgHom.ext hall)
     exact ⟨_, ⟨evalC a, AlgHom.mem_range_self evalC a, rfl⟩, ha⟩
   have hdense : DenseRange evalC.toLinearMap := by
@@ -340,7 +340,7 @@ theorem existsUnique_isCharRepresentingRadonMeasure_of_isArchimedeanOn_iff
   have hL1_nn : 0 ≤ L 1 := hLQ 1 hQ.1.one_mem
   have hnorm : ∀ a : A, ‖L a‖ ≤ L 1 * ‖evalC a‖ := fun a ↦ by
     rw [Real.norm_eq_abs, abs_le]
-    have hle : ∀ α : K, |α.1 a| ≤ ‖evalC a‖ := fun α ↦ by
+    have hle : ∀ α : K, |α.val a| ≤ ‖evalC a‖ := fun α ↦ by
       simpa [evalC, Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (evalC a) α
     have hpos1 : algebraMap ℝ A ‖evalC a‖ - a ∈ AlgHom.posCone K := fun α hα ↦ by
       rw [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply]
@@ -389,18 +389,18 @@ theorem existsUnique_isCharRepresentingRadonMeasure_of_isArchimedeanOn_iff
   have : μK.InnerRegular := inferInstance
   let μ : Measure (A →ₐ[ℝ] ℝ) := μK.map Subtype.val
   have : IsFiniteMeasure μ := Measure.isFiniteMeasure_map μK Subtype.val
-  have hμ_inner : μ.InnerRegular := Measure.InnerRegular.map_of_continuous continuous_subtype_val
+  have hμ_inner : μ.InnerRegular := Measure.InnerRegular.map_of_continuous continuous_subtypeVal
   have hμ_reg : μ.Regular := inferInstance
   have hμ_Kc : μ Kᶜ = 0 := by
-    rw [Measure.map_apply continuous_subtype_val.measurable hK.isClosed.isOpen_compl.measurableSet]
+    rw [Measure.map_apply continuous_subtypeVal.measurable hK.isClosed.isOpen_compl.measurableSet]
     simp
   have hμ_rep : ∀ a : A, Integrable (fun α : A →ₐ[ℝ] ℝ ↦ α a) μ ∧
       L a = ∫ α : A →ₐ[ℝ] ℝ, α a ∂μ := fun a ↦ by
     have hme := hK.isClosed.isClosedEmbedding_subtypeVal.measurableEmbedding
-    have hint_K : Integrable (fun α : K ↦ α.1 a) μK :=
+    have hint_K : Integrable (fun α : K ↦ α.val a) μK :=
       (evalC a).continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     refine ⟨(hme.integrable_map_iff (g := fun α : A →ₐ[ℝ] ℝ ↦ α a)).mpr hint_K, ?_⟩
-    rw [integral_map continuous_subtype_val.aemeasurable
+    rw [integral_map continuous_subtypeVal.aemeasurable
       (TauCeti.PointTopology.continuous_eval a).aestronglyMeasurable]
     exact (hΛ_eq a).symm.trans (hμK_int (evalC a)).symm
   refine ⟨μ, ⟨hμ_reg, hμ_inner, inferInstance, hμ_Kc, hμ_rep⟩, fun ν hν ↦
@@ -471,31 +471,31 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_hasComplexInvMultiplier
   have : BorelSpace (A →ₐ[ℝ] ℝ) := ⟨rfl⟩
   rcases hμ₁ with ⟨_, _, hμ₁_fin, _, hμ₁_rep⟩
   rcases hμ₂ with ⟨_, _, hμ₂_fin, _, hμ₂_rep⟩
-  let uFun (b : G) : (A →ₐ[ℝ] ℝ) → ℝ := fun α ↦ (1 + (α b.1) ^ 2)⁻¹
-  let vFun (b : G) : (A →ₐ[ℝ] ℝ) → ℝ := fun α ↦ α b.1 * (1 + (α b.1) ^ 2)⁻¹
+  let uFun (b : G) : (A →ₐ[ℝ] ℝ) → ℝ := fun α ↦ (1 + (α b.val) ^ 2)⁻¹
+  let vFun (b : G) : (A →ₐ[ℝ] ℝ) → ℝ := fun α ↦ α b.val * (1 + (α b.val) ^ 2)⁻¹
   let coordFun (j : G ⊕ G) : (A →ₐ[ℝ] ℝ) → ℝ := Sum.elim uFun vFun j
   have hcoord_cont : ∀ j : G ⊕ G, Continuous (coordFun j) := fun j ↦ by
     cases j with
     | inl b =>
       exact Continuous.inv₀
-        (continuous_const.add ((TauCeti.PointTopology.continuous_eval b.1).pow 2))
+        (continuous_const.add ((TauCeti.PointTopology.continuous_eval b.val).pow 2))
         fun α ↦ by positivity
     | inr b =>
-      exact (TauCeti.PointTopology.continuous_eval b.1).mul
+      exact (TauCeti.PointTopology.continuous_eval b.val).mul
         (Continuous.inv₀
-          (continuous_const.add ((TauCeti.PointTopology.continuous_eval b.1).pow 2))
+          (continuous_const.add ((TauCeti.PointTopology.continuous_eval b.val).pow 2))
           fun α ↦ by positivity)
   have hcoord_abs_le : ∀ (j : G ⊕ G) (α : A →ₐ[ℝ] ℝ), |coordFun j α| ≤ 1 := fun j α ↦ by
     cases j with
     | inl b =>
       dsimp only [coordFun, Sum.elim_inl, uFun]
       rw [abs_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg (α b.1)])
+      exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg (α b.val)])
     | inr b =>
       dsimp only [coordFun, Sum.elim_inr, vFun]
-      rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 + (α b.1) ^ 2)⁻¹),
+      rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 + (α b.val) ^ 2)⁻¹),
         mul_inv_le_iff₀ (by positivity)]
-      nlinarith [sq_nonneg (|α b.1| - 1), sq_abs (α b.1)]
+      nlinarith [sq_nonneg (|α b.val| - 1), sq_abs (α b.val)]
   -- Pointwise domination by `(1 - (1 + b^2) s)^2` gives the `L^2` bound for any representing `μ`.
   have hbound_int : ∀ (μ : Measure (A →ₐ[ℝ] ℝ))
       (hμ_r : ∀ x : A, Integrable (fun α : A →ₐ[ℝ] ℝ ↦ α x) μ ∧ L x = ∫ α, α x ∂μ)
@@ -516,37 +516,38 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_hasComplexInvMultiplier
     intro j
     cases j with
     | inl b =>
-      obtain ⟨c, hc⟩ := hG b.1 b.2
+      obtain ⟨c, hc⟩ := hG b.val b.property
       have hpt : ∀ (k : ℕ) (α : A →ₐ[ℝ] ℝ),
           (coordFun (Sum.inl b) α - α (complexTensorNormSq (c k))) ^ 2 ≤
-            α ((1 - (1 + b.1 ^ 2) * complexTensorNormSq (c k)) ^ 2) := fun k α ↦ by
-        have hpos : 0 < 1 + α b.1 ^ 2 := by positivity
+            α ((1 - (1 + b.val ^ 2) * complexTensorNormSq (c k)) ^ 2) := fun k α ↦ by
+        have hpos : 0 < 1 + α b.val ^ 2 := by positivity
         have hsq : (uFun b α - α (complexTensorNormSq (c k))) ^ 2 =
-            (1 - (1 + α b.1 ^ 2) * α (complexTensorNormSq (c k))) ^ 2 / (1 + α b.1 ^ 2) ^ 2 := by
+            (1 - (1 + α b.val ^ 2) * α (complexTensorNormSq (c k))) ^ 2 / (1 +
+                α b.val ^ 2) ^ 2 := by
           dsimp only [uFun]; field_simp
         dsimp only [coordFun, Sum.elim_inl]
         rw [hsq]; simp only [map_pow, map_sub, map_one, map_mul, map_add]
-        exact div_le_self (sq_nonneg _) (by nlinarith [sq_nonneg (α b.1)])
+        exact div_le_self (sq_nonneg _) (by nlinarith [sq_nonneg (α b.val)])
       exact ⟨fun k ↦ complexTensorNormSq (c k),
-        fun k ↦ L ((1 - (1 + b.1 ^ 2) * complexTensorNormSq (c k)) ^ 2), hc,
+        fun k ↦ L ((1 - (1 + b.val ^ 2) * complexTensorNormSq (c k)) ^ 2), hc,
         fun k ↦ hbound_int μ₁ hμ₁_rep (Sum.inl b) _ _ (hpt k),
         fun k ↦ hbound_int μ₂ hμ₂_rep (Sum.inl b) _ _ (hpt k)⟩
     | inr b =>
-      obtain ⟨c, hc⟩ := hG b.1 b.2
+      obtain ⟨c, hc⟩ := hG b.val b.property
       have hpt : ∀ (k : ℕ) (α : A →ₐ[ℝ] ℝ),
-          (coordFun (Sum.inr b) α - α (b.1 * complexTensorNormSq (c k))) ^ 2 ≤
-            α ((1 - (1 + b.1 ^ 2) * complexTensorNormSq (c k)) ^ 2) := fun k α ↦ by
-        have hpos : 0 < 1 + α b.1 ^ 2 := by positivity
-        have hsq : (vFun b α - α (b.1 * complexTensorNormSq (c k))) ^ 2 =
-            (α b.1 ^ 2 / (1 + α b.1 ^ 2) ^ 2) *
-              (1 - (1 + α b.1 ^ 2) * α (complexTensorNormSq (c k))) ^ 2 := by
+          (coordFun (Sum.inr b) α - α (b.val * complexTensorNormSq (c k))) ^ 2 ≤
+            α ((1 - (1 + b.val ^ 2) * complexTensorNormSq (c k)) ^ 2) := fun k α ↦ by
+        have hpos : 0 < 1 + α b.val ^ 2 := by positivity
+        have hsq : (vFun b α - α (b.val * complexTensorNormSq (c k))) ^ 2 =
+            (α b.val ^ 2 / (1 + α b.val ^ 2) ^ 2) *
+              (1 - (1 + α b.val ^ 2) * α (complexTensorNormSq (c k))) ^ 2 := by
           dsimp only [vFun]; rw [map_mul]; field_simp
         dsimp only [coordFun, Sum.elim_inr]
         rw [hsq]; simp only [map_pow, map_sub, map_one, map_mul, map_add]
         exact mul_le_of_le_one_left (sq_nonneg _)
-          ((div_le_one (by positivity)).mpr (by nlinarith [sq_nonneg (α b.1)]))
-      exact ⟨fun k ↦ b.1 * complexTensorNormSq (c k),
-        fun k ↦ L ((1 - (1 + b.1 ^ 2) * complexTensorNormSq (c k)) ^ 2), hc,
+          ((div_le_one (by positivity)).mpr (by nlinarith [sq_nonneg (α b.val)]))
+      exact ⟨fun k ↦ b.val * complexTensorNormSq (c k),
+        fun k ↦ L ((1 - (1 + b.val ^ 2) * complexTensorNormSq (c k)) ^ 2), hc,
         fun k ↦ hbound_int μ₁ hμ₁_rep (Sum.inr b) _ _ (hpt k),
         fun k ↦ hbound_int μ₂ hμ₂_rep (Sum.inr b) _ _ (hpt k)⟩
   -- Petersen-style induction on lists of coordinates `l : List (G ⊕ G)`.
@@ -655,7 +656,7 @@ theorem eq_of_isCharRepresentingRadonMeasure_of_hasComplexInvMultiplier
       simpa only [List.map_cons, List.prod_cons, F] using
         tendsto_nhds_unique h1 (h2.congr fun k ↦ (heq_k k).symm)
   -- Push both measures forward into the compact cube `[-1, 1]^(G ⊕ G)`.
-  let ι : (A →ₐ[ℝ] ℝ) → (G → ℝ) := fun α i ↦ α i.1
+  let ι : (A →ₐ[ℝ] ℝ) → (G → ℝ) := fun α i ↦ α i.val
   have hι : IsClosedEmbedding ι :=
     TauCeti.PointTopology.isClosedEmbedding_eval_generators (a := (Subtype.val : G → A))
       (by simpa using hG_gen)
@@ -862,21 +863,21 @@ theorem nonneg_of_mem_posCone_realCharacterLocus_of_hasComplexInvMultiplier
     rw [map_mul, map_pow, ← ha', ← hx, show 2 * (k + m) = 2 * k + 2 * m by omega, pow_add,
       mul_pow, ← pow_mul, show k * 2 = 2 * k by omega]
     ring
-  let uB (b : G) : B := algebraMap A B (∏ g ∈ G.erase b.1, (1 + g ^ 2)) * invP
-  let vB (b : G) : B := algebraMap A B b.1 * uB b
-  have huB_mul : ∀ b : G, algebraMap A B (1 + b.1 ^ 2) * uB b = 1 := fun b ↦ by
+  let uB (b : G) : B := algebraMap A B (∏ g ∈ G.erase b.val, (1 + g ^ 2)) * invP
+  let vB (b : G) : B := algebraMap A B b.val * uB b
+  have huB_mul : ∀ b : G, algebraMap A B (1 + b.val ^ 2) * uB b = 1 := fun b ↦ by
     dsimp only [uB]
-    rw [← mul_assoc, ← map_mul, Finset.mul_prod_erase G (fun g : A ↦ 1 + g ^ 2) b.2]
+    rw [← mul_assoc, ← map_mul, Finset.mul_prod_erase G (fun g : A ↦ 1 + g ^ 2) b.property]
     exact hmul_invP
   have huB_sq_add_vB_sq : ∀ b : G, uB b ^ 2 + vB b ^ 2 = uB b := fun b ↦ by
     dsimp only [vB]
-    calc uB b ^ 2 + (algebraMap A B b.1 * uB b) ^ 2
-      _ = (algebraMap A B (1 + b.1 ^ 2) * uB b) * uB b := by
+    calc uB b ^ 2 + (algebraMap A B b.val * uB b) ^ 2
+      _ = (algebraMap A B (1 + b.val ^ 2) * uB b) * uB b := by
           simp only [map_add, map_one, map_pow]; ring
       _ = uB b := by rw [huB_mul b, one_mul]
   have hprod_uB : ∏ b : G, uB b = invP := by
     have h1 : algebraMap A B p * ∏ b : G, uB b = 1 := by
-      have hp_eq : algebraMap A B p = ∏ b : G, algebraMap A B (1 + b.1 ^ 2) := by
+      have hp_eq : algebraMap A B p = ∏ b : G, algebraMap A B (1 + b.val ^ 2) := by
         dsimp only [p]; rw [map_prod, ← Finset.prod_coe_sort]
       rw [hp_eq, ← Finset.prod_mul_distrib]
       exact Finset.prod_eq_one fun b _ ↦ huB_mul b
@@ -911,7 +912,7 @@ theorem nonneg_of_mem_posCone_realCharacterLocus_of_hasComplexInvMultiplier
   have hQ_C_qm : Q_C.IsQuadraticModule :=
     AddSubmonoid.isQuadraticModule_iff.mpr
       ⟨by change (1 : B) ∈ Q_B; exact hQ_B.one_mem,
-       fun c x hx ↦ by change (c.1) ^ 2 * x.1 ∈ Q_B; exact hQ_B.sq_mul_mem c.1 hx⟩
+       fun c x hx ↦ by change (c.val) ^ 2 * x.val ∈ Q_B; exact hQ_B.sq_mul_mem c.val hx⟩
   have hQ_C_arch : Q_C.IsArchimedeanOn := by
     refine (AddSubmonoid.isArchimedeanOn_iff_of_adjoin_eq_top hC_gen).mpr ⟨hQ_C_qm, fun g hg ↦ ?_⟩
     rcases hg with ⟨b, rfl⟩ | ⟨b, rfl⟩

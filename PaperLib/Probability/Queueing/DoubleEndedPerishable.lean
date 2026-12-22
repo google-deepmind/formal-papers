@@ -41,6 +41,11 @@ explicit pairing and reset pools:
   `ProbabilityTheory.tendsto_vecMul_exp_smul_doubleEndedQueueGenerator`,
   `ProbabilityTheory.existsUnique_stationary_ergodic_doubleEndedQueueGenerator`.
 - `ProbabilityTheory.exists_doubleEndedQueue_witnesses`.
+
+## References
+
+* Van Sy Mai, Richard J. La, Abdella Battou, Abderrahim Amlou, Cory Nunn, *On the Swapping
+  Capacity of a Quantum Repeater*, arXiv:2608.11429 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,8 +81,8 @@ def DoubleEndedQueueState (K₀ K₁ : ℕ) : Type :=
 
 /-- Extensionality for `ProbabilityTheory.DoubleEndedQueueState`. -/
 @[ext] theorem DoubleEndedQueueState.ext {K₀ K₁ : ℕ} {s t : DoubleEndedQueueState K₀ K₁}
-    (h1 : s.1.1 = t.1.1) (h2 : s.1.2.1 = t.1.2.1)
-    (h3 : s.1.2.2.1 = t.1.2.2.1) (h4 : s.1.2.2.2 = t.1.2.2.2) : s = t := by
+    (h1 : s.val.1 = t.val.1) (h2 : s.val.2.1 = t.val.2.1)
+    (h3 : s.val.2.2.1 = t.val.2.2.1) (h4 : s.val.2.2.2 = t.val.2.2.2) : s = t := by
   rcases s with ⟨⟨a, b, c, d⟩, _⟩; rcases t with ⟨⟨a', b', c', d'⟩, _⟩
   simp only at h1 h2 h3 h4; subst h1 h2 h3 h4; rfl
 
@@ -88,10 +93,10 @@ instance (K₀ K₁ : ℕ) : DecidableEq (DoubleEndedQueueState K₀ K₁) :=
 
 /-- Coordinate bounds for any state in `ProbabilityTheory.DoubleEndedQueueState`. -/
 theorem queueState_bounds {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    -(K₀ : ℤ) ≤ s.1.1 ∧ s.1.1 ≤ (K₁ : ℤ) ∧
-    s.1.2.1 ≤ K₀ ∧ s.1.2.1 ≤ K₁ ∧ s.1.2.2.1 ≤ K₀ ∧ s.1.2.2.2 ≤ K₁ := by
-  have h1 := s.2.1; have h2 := s.2.2
-  rcases le_total s.1.1 0 with hn | hn
+    -(K₀ : ℤ) ≤ s.val.1 ∧ s.val.1 ≤ (K₁ : ℤ) ∧
+    s.val.2.1 ≤ K₀ ∧ s.val.2.1 ≤ K₁ ∧ s.val.2.2.1 ≤ K₀ ∧ s.val.2.2.2 ≤ K₁ := by
+  have h1 := s.property.1; have h2 := s.property.2
+  rcases le_total s.val.1 0 with hn | hn
   · rw [natAbs_min_zero_of_nonpos hn] at h1; rw [natAbs_max_zero_of_nonpos hn] at h2; omega
   · rw [natAbs_min_zero_of_nonneg hn] at h1; rw [natAbs_max_zero_of_nonneg hn] at h2; omega
 
@@ -99,15 +104,15 @@ theorem queueState_bounds {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁
 `Icc (-K₀) K₁ × Fin (K₀ + 1) × Fin (K₀ + 1) × Fin (K₁ + 1)`. -/
 def doubleEndedQueueBoxEquiv (K₀ K₁ : ℕ) :
     { x : Finset.Icc (-(K₀ : ℤ)) (K₁ : ℤ) × Fin (K₀ + 1) × Fin (K₀ + 1) × Fin (K₁ + 1) //
-      Int.natAbs (min x.1.1 0) + x.2.1.1 + x.2.2.1.1 ≤ K₀ ∧
-      Int.natAbs (max x.1.1 0) + x.2.1.1 + x.2.2.2.1 ≤ K₁ } ≃
+      Int.natAbs (min x.1.val 0) + x.2.1.val + x.2.2.1.val ≤ K₀ ∧
+      Int.natAbs (max x.1.val 0) + x.2.1.val + x.2.2.2.val ≤ K₁ } ≃
     DoubleEndedQueueState K₀ K₁ where
-  toFun x := ⟨(x.1.1.1, x.1.2.1.1, x.1.2.2.1.1, x.1.2.2.2.1), x.2⟩
+  toFun x := ⟨(x.val.1.val, x.val.2.1.val, x.val.2.2.1.val, x.val.2.2.2.val), x.property⟩
   invFun s :=
     have hb := queueState_bounds s
-    ⟨(⟨s.1.1, Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩⟩, ⟨s.1.2.1, Nat.lt_succ_of_le hb.2.2.1⟩,
-      ⟨s.1.2.2.1, Nat.lt_succ_of_le hb.2.2.2.2.1⟩,
-      ⟨s.1.2.2.2, Nat.lt_succ_of_le hb.2.2.2.2.2⟩), s.2⟩
+    ⟨(⟨s.val.1, Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩⟩, ⟨s.val.2.1, Nat.lt_succ_of_le hb.2.2.1⟩,
+      ⟨s.val.2.2.1, Nat.lt_succ_of_le hb.2.2.2.2.1⟩,
+      ⟨s.val.2.2.2, Nat.lt_succ_of_le hb.2.2.2.2.2⟩), s.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -120,16 +125,16 @@ instance (K₀ K₁ : ℕ) : Inhabited (DoubleEndedQueueState K₀ K₁) where
 instance (K₀ K₁ : ℕ) : Nonempty (DoubleEndedQueueState K₀ K₁) := ⟨default⟩
 
 @[simp] private lemma queueState_mk_val {K₀ K₁ : ℕ} (x : ℤ × ℕ × ℕ × ℕ) (h) :
-    (⟨x, h⟩ : DoubleEndedQueueState K₀ K₁).1 = x := rfl
+    (⟨x, h⟩ : DoubleEndedQueueState K₀ K₁).val = x := rfl
 
 @[simp] private lemma queueState_default_val {K₀ K₁ : ℕ} :
-    (default : DoubleEndedQueueState K₀ K₁).1 = (0, 0, 0, 0) := rfl
+    (default : DoubleEndedQueueState K₀ K₁).val = (0, 0, 0, 0) := rfl
 
 /-- Net queue imbalance `n : ℤ` (`n < 0` for queue `0`, `n > 0` for queue `1`). -/
-def netQueue {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℤ := s.1.1
+def netQueue {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℤ := s.val.1
 
 /-- Definitional expansion of `ProbabilityTheory.netQueue`. -/
-theorem netQueue_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : netQueue s = s.1.1 := rfl
+theorem netQueue_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : netQueue s = s.val.1 := rfl
 
 /-- Evaluation of `ProbabilityTheory.netQueue` on a subtype constructor. -/
 @[simp, grind =] theorem netQueue_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -141,11 +146,11 @@ theorem netQueue_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : n
     netQueue (default : DoubleEndedQueueState K₀ K₁) = 0 := rfl
 
 /-- Number `mₚ` of matched item pairs undergoing pairing completion. -/
-def pairingCount {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.1.2.1
+def pairingCount {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.val.2.1
 
 /-- Definitional expansion of `ProbabilityTheory.pairingCount`. -/
 theorem pairingCount_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    pairingCount s = s.1.2.1 := rfl
+    pairingCount s = s.val.2.1 := rfl
 
 /-- Evaluation of `ProbabilityTheory.pairingCount` on a subtype constructor. -/
 @[simp, grind =] theorem pairingCount_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -157,11 +162,11 @@ theorem pairingCount_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁)
     pairingCount (default : DoubleEndedQueueState K₀ K₁) = 0 := rfl
 
 /-- Number `m₀` of queue-`0` slots undergoing reset completion. -/
-def resetCount0 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.1.2.2.1
+def resetCount0 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.val.2.2.1
 
 /-- Definitional expansion of `ProbabilityTheory.resetCount0`. -/
 theorem resetCount0_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    resetCount0 s = s.1.2.2.1 := rfl
+    resetCount0 s = s.val.2.2.1 := rfl
 
 /-- Evaluation of `ProbabilityTheory.resetCount0` on a subtype constructor. -/
 @[simp, grind =] theorem resetCount0_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -173,11 +178,11 @@ theorem resetCount0_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) 
     resetCount0 (default : DoubleEndedQueueState K₀ K₁) = 0 := rfl
 
 /-- Number `m₁` of queue-`1` slots undergoing reset completion. -/
-def resetCount1 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.1.2.2.2
+def resetCount1 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ := s.val.2.2.2
 
 /-- Definitional expansion of `ProbabilityTheory.resetCount1`. -/
 theorem resetCount1_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    resetCount1 s = s.1.2.2.2 := rfl
+    resetCount1 s = s.val.2.2.2 := rfl
 
 /-- Evaluation of `ProbabilityTheory.resetCount1` on a subtype constructor. -/
 @[simp, grind =] theorem resetCount1_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -190,11 +195,11 @@ theorem resetCount1_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) 
 
 /-- Total queue-`0` occupancy `max 0 (-n) + mₚ + m₀` in `ℕ`. -/
 def occ0 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ :=
-  Int.natAbs (min s.1.1 0) + s.1.2.1 + s.1.2.2.1
+  Int.natAbs (min s.val.1 0) + s.val.2.1 + s.val.2.2.1
 
 /-- Definitional expansion of `ProbabilityTheory.occ0`. -/
 theorem occ0_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    occ0 s = Int.natAbs (min s.1.1 0) + s.1.2.1 + s.1.2.2.1 := rfl
+    occ0 s = Int.natAbs (min s.val.1 0) + s.val.2.1 + s.val.2.2.1 := rfl
 
 /-- Evaluation of `ProbabilityTheory.occ0` on a subtype constructor. -/
 @[simp, grind =] theorem occ0_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -207,23 +212,23 @@ theorem occ0_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
     occ0 (default : DoubleEndedQueueState K₀ K₁) = 0 := rfl
 
 /-- Queue-`0` occupancy never exceeds capacity `K₀`. -/
-theorem occ0_le {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : occ0 s ≤ K₀ := s.2.1
+theorem occ0_le {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : occ0 s ≤ K₀ := s.property.1
 
 /-- Integer identity `(occ0 s : ℤ) = max 0 (-netQueue s) + pairingCount s + resetCount0 s`. -/
 theorem occ0_eq_max {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
     (occ0 s : ℤ) = max 0 (-netQueue s) + pairingCount s + resetCount0 s := by
   rw [occ0_def, netQueue_def, pairingCount_def, resetCount0_def]
-  rcases le_total s.1.1 0 with hn | hn
+  rcases le_total s.val.1 0 with hn | hn
   · rw [natAbs_min_zero_of_nonpos hn]; omega
   · rw [natAbs_min_zero_of_nonneg hn]; omega
 
 /-- Total queue-`1` occupancy `max 0 n + mₚ + m₁` in `ℕ`. -/
 def occ1 {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ :=
-  Int.natAbs (max s.1.1 0) + s.1.2.1 + s.1.2.2.2
+  Int.natAbs (max s.val.1 0) + s.val.2.1 + s.val.2.2.2
 
 /-- Definitional expansion of `ProbabilityTheory.occ1`. -/
 theorem occ1_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
-    occ1 s = Int.natAbs (max s.1.1 0) + s.1.2.1 + s.1.2.2.2 := rfl
+    occ1 s = Int.natAbs (max s.val.1 0) + s.val.2.1 + s.val.2.2.2 := rfl
 
 /-- Evaluation of `ProbabilityTheory.occ1` on a subtype constructor. -/
 @[simp, grind =] theorem occ1_mk {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
@@ -236,13 +241,13 @@ theorem occ1_def {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
     occ1 (default : DoubleEndedQueueState K₀ K₁) = 0 := rfl
 
 /-- Queue-`1` occupancy never exceeds capacity `K₁`. -/
-theorem occ1_le {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : occ1 s ≤ K₁ := s.2.2
+theorem occ1_le {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : occ1 s ≤ K₁ := s.property.2
 
 /-- Integer identity `(occ1 s : ℤ) = max 0 (netQueue s) + pairingCount s + resetCount1 s`. -/
 theorem occ1_eq_max {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
     (occ1 s : ℤ) = max 0 (netQueue s) + pairingCount s + resetCount1 s := by
   rw [occ1_def, netQueue_def, pairingCount_def, resetCount1_def]
-  rcases le_total s.1.1 0 with hn | hn
+  rcases le_total s.val.1 0 with hn | hn
   · rw [natAbs_max_zero_of_nonpos hn]; omega
   · rw [natAbs_max_zero_of_nonneg hn]; omega
 
@@ -250,7 +255,8 @@ theorem occ1_eq_max {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) :
 theorem subsingleton_doubleEndedQueueState_zero_zero :
     Subsingleton (DoubleEndedQueueState 0 0) :=
   ⟨fun s t ↦ by
-    have hs1 := s.2.1; have hs2 := s.2.2; have ht1 := t.2.1; have ht2 := t.2.2
+    have hs1 := s.property.1; have hs2 := s.property.2; have ht1 := t.property.1; have ht2 :=
+        t.property.2
     exact DoubleEndedQueueState.ext (by omega) (by omega) (by omega) (by omega)⟩
 
 end QueueStateSpace
@@ -263,47 +269,47 @@ section QueueGenerator
 queue CTMC on `DoubleEndedQueueState K₀ K₁`. -/
 def doubleEndedQueueOffDiagRate (K₀ K₁ : ℕ) (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
     (s t : DoubleEndedQueueState K₀ K₁) : ℝ :=
-  (if s.1.1 ≤ 0 ∧ occ0 s < K₀ ∧ t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)
+  (if s.val.1 ≤ 0 ∧ occ0 s < K₀ ∧ t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)
     then lam₀ (occ0 s) else 0) +
-  (if 0 < s.1.1 ∧ occ0 s < K₀ ∧ t.1 = (s.1.1 - 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)
+  (if 0 < s.val.1 ∧ occ0 s < K₀ ∧ t.val = (s.val.1 - 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)
     then lam₀ (occ0 s) else 0) +
-  (if 0 ≤ s.1.1 ∧ occ1 s < K₁ ∧ t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)
+  (if 0 ≤ s.val.1 ∧ occ1 s < K₁ ∧ t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)
     then lam₁ (occ1 s) else 0) +
-  (if s.1.1 < 0 ∧ occ1 s < K₁ ∧ t.1 = (s.1.1 + 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)
+  (if s.val.1 < 0 ∧ occ1 s < K₁ ∧ t.val = (s.val.1 + 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)
     then lam₁ (occ1 s) else 0) +
-  (if s.1.1 < 0 ∧ t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1 + 1, s.1.2.2.2)
-    then (Int.natAbs s.1.1 : ℝ) * θ₀ else 0) +
-  (if 0 < s.1.1 ∧ t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 + 1)
-    then (s.1.1 : ℝ) * θ₁ else 0) +
-  (if 0 < s.1.2.2.1 ∧ t.1 = (s.1.1, s.1.2.1, s.1.2.2.1 - 1, s.1.2.2.2)
-    then (s.1.2.2.1 : ℝ) * μ₀ else 0) +
-  (if 0 < s.1.2.2.2 ∧ t.1 = (s.1.1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 - 1)
-    then (s.1.2.2.2 : ℝ) * μ₁ else 0) +
-  (if 0 < s.1.2.1 ∧ t.1 = (s.1.1, s.1.2.1 - 1, s.1.2.2.1 + 1, s.1.2.2.2 + 1)
-    then (s.1.2.1 : ℝ) * μₚ else 0)
+  (if s.val.1 < 0 ∧ t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1 + 1, s.val.2.2.2)
+    then (Int.natAbs s.val.1 : ℝ) * θ₀ else 0) +
+  (if 0 < s.val.1 ∧ t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 + 1)
+    then (s.val.1 : ℝ) * θ₁ else 0) +
+  (if 0 < s.val.2.2.1 ∧ t.val = (s.val.1, s.val.2.1, s.val.2.2.1 - 1, s.val.2.2.2)
+    then (s.val.2.2.1 : ℝ) * μ₀ else 0) +
+  (if 0 < s.val.2.2.2 ∧ t.val = (s.val.1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 - 1)
+    then (s.val.2.2.2 : ℝ) * μ₁ else 0) +
+  (if 0 < s.val.2.1 ∧ t.val = (s.val.1, s.val.2.1 - 1, s.val.2.2.1 + 1, s.val.2.2.2 + 1)
+    then (s.val.2.1 : ℝ) * μₚ else 0)
 
 /-- Definitional expansion of `ProbabilityTheory.doubleEndedQueueOffDiagRate`. -/
 theorem doubleEndedQueueOffDiagRate_def (K₀ K₁ : ℕ) (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
     (s t : DoubleEndedQueueState K₀ K₁) :
     doubleEndedQueueOffDiagRate K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t =
-      (if s.1.1 ≤ 0 ∧ occ0 s < K₀ ∧ t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)
+      (if s.val.1 ≤ 0 ∧ occ0 s < K₀ ∧ t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)
         then lam₀ (occ0 s) else 0) +
-      (if 0 < s.1.1 ∧ occ0 s < K₀ ∧ t.1 = (s.1.1 - 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)
+      (if 0 < s.val.1 ∧ occ0 s < K₀ ∧ t.val = (s.val.1 - 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)
         then lam₀ (occ0 s) else 0) +
-      (if 0 ≤ s.1.1 ∧ occ1 s < K₁ ∧ t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)
+      (if 0 ≤ s.val.1 ∧ occ1 s < K₁ ∧ t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)
         then lam₁ (occ1 s) else 0) +
-      (if s.1.1 < 0 ∧ occ1 s < K₁ ∧ t.1 = (s.1.1 + 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)
+      (if s.val.1 < 0 ∧ occ1 s < K₁ ∧ t.val = (s.val.1 + 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)
         then lam₁ (occ1 s) else 0) +
-      (if s.1.1 < 0 ∧ t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1 + 1, s.1.2.2.2)
-        then (Int.natAbs s.1.1 : ℝ) * θ₀ else 0) +
-      (if 0 < s.1.1 ∧ t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 + 1)
-        then (s.1.1 : ℝ) * θ₁ else 0) +
-      (if 0 < s.1.2.2.1 ∧ t.1 = (s.1.1, s.1.2.1, s.1.2.2.1 - 1, s.1.2.2.2)
-        then (s.1.2.2.1 : ℝ) * μ₀ else 0) +
-      (if 0 < s.1.2.2.2 ∧ t.1 = (s.1.1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 - 1)
-        then (s.1.2.2.2 : ℝ) * μ₁ else 0) +
-      (if 0 < s.1.2.1 ∧ t.1 = (s.1.1, s.1.2.1 - 1, s.1.2.2.1 + 1, s.1.2.2.2 + 1)
-        then (s.1.2.1 : ℝ) * μₚ else 0) := rfl
+      (if s.val.1 < 0 ∧ t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1 + 1, s.val.2.2.2)
+        then (Int.natAbs s.val.1 : ℝ) * θ₀ else 0) +
+      (if 0 < s.val.1 ∧ t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 + 1)
+        then (s.val.1 : ℝ) * θ₁ else 0) +
+      (if 0 < s.val.2.2.1 ∧ t.val = (s.val.1, s.val.2.1, s.val.2.2.1 - 1, s.val.2.2.2)
+        then (s.val.2.2.1 : ℝ) * μ₀ else 0) +
+      (if 0 < s.val.2.2.2 ∧ t.val = (s.val.1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 - 1)
+        then (s.val.2.2.2 : ℝ) * μ₁ else 0) +
+      (if 0 < s.val.2.1 ∧ t.val = (s.val.1, s.val.2.1 - 1, s.val.2.2.1 + 1, s.val.2.2.2 + 1)
+        then (s.val.2.1 : ℝ) * μₚ else 0) := rfl
 
 /-- Continuous-time Markov generator matrix of the finite-capacity double-ended perishable matching
 queue with pairing and reset pools. -/
@@ -349,97 +355,99 @@ private lemma queueGenerator_eq_of_offDiag_single {K₀ K₁ : ℕ} (lam₀ lam�
 
 /-- Transition 1 rate: queue-`0` arrival without match when `n ≤ 0` and `occ0 s < K₀`. -/
 theorem doubleEndedQueueGenerator_arr0_noMatch {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 ≤ 0)
-    (hocc : occ0 s < K₀) (ht : t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)) :
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 ≤ 0)
+    (hocc : occ0 s < K₀) (ht : t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)) :
     doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = lam₀ (occ0 s) :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, hocc, show ¬ (0 < s.1.1) by omega, show s.1.1 - 1 ≠ s.1.1 + 1 by omega])
+      simp [hn, hocc, show ¬ (0 < s.val.1) by omega, show s.val.1 - 1 ≠ s.val.1 + 1 by omega])
 
 /-- Transition 2 rate: queue-`0` arrival with match when `0 < n` and `occ0 s < K₀`. -/
 theorem doubleEndedQueueGenerator_arr0_match {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.1.1)
-    (hocc : occ0 s < K₀) (ht : t.1 = (s.1.1 - 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)) :
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.val.1)
+    (hocc : occ0 s < K₀) (ht : t.val = (s.val.1 - 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)) :
     doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = lam₀ (occ0 s) :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, hocc, show ¬ (s.1.1 ≤ 0) by omega, show s.1.1 - 1 ≠ s.1.1 + 1 by omega])
+      simp [hn, hocc, show ¬ (s.val.1 ≤ 0) by omega, show s.val.1 - 1 ≠ s.val.1 + 1 by omega])
 
 /-- Transition 3 rate: queue-`1` arrival without match when `0 ≤ n` and `occ1 s < K₁`. -/
 theorem doubleEndedQueueGenerator_arr1_noMatch {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 ≤ s.1.1)
-    (hocc : occ1 s < K₁) (ht : t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)) :
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 ≤ s.val.1)
+    (hocc : occ1 s < K₁) (ht : t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)) :
     doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = lam₁ (occ1 s) :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, hocc, show ¬ (s.1.1 < 0) by omega, show s.1.1 + 1 ≠ s.1.1 - 1 by omega])
+      simp [hn, hocc, show ¬ (s.val.1 < 0) by omega, show s.val.1 + 1 ≠ s.val.1 - 1 by omega])
 
 /-- Transition 4 rate: queue-`1` arrival with match when `n < 0` and `occ1 s < K₁`. -/
 theorem doubleEndedQueueGenerator_arr1_match {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 < 0)
-    (hocc : occ1 s < K₁) (ht : t.1 = (s.1.1 + 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)) :
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 < 0)
+    (hocc : occ1 s < K₁) (ht : t.val = (s.val.1 + 1, s.val.2.1 + 1, s.val.2.2.1, s.val.2.2.2)) :
     doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = lam₁ (occ1 s) :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, hocc, show ¬ (0 ≤ s.1.1) by omega, show s.1.1 + 1 ≠ s.1.1 - 1 by omega])
+      simp [hn, hocc, show ¬ (0 ≤ s.val.1) by omega, show s.val.1 + 1 ≠ s.val.1 - 1 by omega])
 
 /-- Transition 5 rate: queue-`0` item expiration when `n < 0`. -/
 theorem doubleEndedQueueGenerator_exp0 {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 < 0)
-    (ht : t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1 + 1, s.1.2.2.2)) :
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 < 0)
+    (ht : t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1 + 1, s.val.2.2.2)) :
     doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t =
-      (Int.natAbs s.1.1 : ℝ) * θ₀ :=
+      (Int.natAbs s.val.1 : ℝ) * θ₀ :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, show ¬ (0 ≤ s.1.1) by omega, show s.1.1 + 1 ≠ s.1.1 - 1 by omega])
+      simp [hn, show ¬ (0 ≤ s.val.1) by omega, show s.val.1 + 1 ≠ s.val.1 - 1 by omega])
 
 /-- Transition 6 rate: queue-`1` item expiration when `0 < n`. -/
 theorem doubleEndedQueueGenerator_exp1 {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.1.1)
-    (ht : t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 + 1)) :
-    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.1.1 : ℝ) * θ₁ :=
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.val.1)
+    (ht : t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 + 1)) :
+    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.val.1 : ℝ) * θ₁ :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hn, show ¬ (s.1.1 ≤ 0) by omega, show s.1.1 - 1 ≠ s.1.1 + 1 by omega])
+      simp [hn, show ¬ (s.val.1 ≤ 0) by omega, show s.val.1 - 1 ≠ s.val.1 + 1 by omega])
 
 /-- Transition 7 rate: queue-`0` reset completion when `0 < m₀`. -/
 theorem doubleEndedQueueGenerator_reset0 {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.2.1)
-    (ht : t.1 = (s.1.1, s.1.2.1, s.1.2.2.1 - 1, s.1.2.2.2)) :
-    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.1.2.2.1 : ℝ) * μ₀ :=
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.2.1)
+    (ht : t.val = (s.val.1, s.val.2.1, s.val.2.2.1 - 1, s.val.2.2.2)) :
+    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.val.2.2.1 : ℝ) * μ₀ :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hm, show s.1.1 ≠ s.1.1 - 1 by omega, show s.1.1 ≠ s.1.1 + 1 by omega,
-        show s.1.2.2.1 - 1 ≠ s.1.2.2.1 by omega, show s.1.2.2.1 - 1 ≠ s.1.2.2.1 + 1 by omega])
+      simp [hm, show s.val.1 ≠ s.val.1 - 1 by omega, show s.val.1 ≠ s.val.1 + 1 by omega,
+        show s.val.2.2.1 - 1 ≠ s.val.2.2.1 by omega, show s.val.2.2.1 - 1 ≠ s.val.2.2.1 +
+            1 by omega])
 
 /-- Transition 8 rate: queue-`1` reset completion when `0 < m₁`. -/
 theorem doubleEndedQueueGenerator_reset1 {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.2.2)
-    (ht : t.1 = (s.1.1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 - 1)) :
-    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.1.2.2.2 : ℝ) * μ₁ :=
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.2.2)
+    (ht : t.val = (s.val.1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 - 1)) :
+    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.val.2.2.2 : ℝ) * μ₁ :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hm, show s.1.1 ≠ s.1.1 - 1 by omega, show s.1.1 ≠ s.1.1 + 1 by omega,
-        show s.1.2.2.2 - 1 ≠ s.1.2.2.2 by omega, show s.1.2.2.2 - 1 ≠ s.1.2.2.2 + 1 by omega])
+      simp [hm, show s.val.1 ≠ s.val.1 - 1 by omega, show s.val.1 ≠ s.val.1 + 1 by omega,
+        show s.val.2.2.2 - 1 ≠ s.val.2.2.2 by omega, show s.val.2.2.2 - 1 ≠ s.val.2.2.2 +
+            1 by omega])
 
 /-- Transition 9 rate: pairing completion when `0 < mₚ`. -/
 theorem doubleEndedQueueGenerator_pair {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ)
-    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.1)
-    (ht : t.1 = (s.1.1, s.1.2.1 - 1, s.1.2.2.1 + 1, s.1.2.2.2 + 1)) :
-    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.1.2.1 : ℝ) * μₚ :=
+    (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ) {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.1)
+    (ht : t.val = (s.val.1, s.val.2.1 - 1, s.val.2.2.1 + 1, s.val.2.2.2 + 1)) :
+    doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ s t = (s.val.2.1 : ℝ) * μₚ :=
   queueGenerator_eq_of_offDiag_single _ _ _ _ _ _ _
     (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega) (by
       rw [doubleEndedQueueOffDiagRate_def, ht]
-      simp [hm, show s.1.1 ≠ s.1.1 - 1 by omega, show s.1.1 ≠ s.1.1 + 1 by omega,
-        show s.1.2.1 - 1 ≠ s.1.2.1 by omega])
+      simp [hm, show s.val.1 ≠ s.val.1 - 1 by omega, show s.val.1 ≠ s.val.1 + 1 by omega,
+        show s.val.2.1 - 1 ≠ s.val.2.1 by omega])
 
 /-- The nine-transition generator `doubleEndedQueueGenerator` is a conservative Markov generator
 whenever all active arrival, expiration, reset, and pairing rates are nonnegative. -/
@@ -540,71 +548,72 @@ private def mkQState {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ)
   ⟨(n, mₚ, m₀, m₁), ⟨h0, h1⟩⟩
 
 private lemma mkQState_val {K₀ K₁ : ℕ} (n : ℤ) (mₚ m₀ m₁ : ℕ) (h0 h1) :
-    (mkQState (K₀ := K₀) (K₁ := K₁) n mₚ m₀ m₁ h0 h1).1 = (n, mₚ, m₀, m₁) := rfl
+    (mkQState (K₀ := K₀) (K₁ := K₁) n mₚ m₀ m₁ h0 h1).val = (n, mₚ, m₀, m₁) := rfl
 
 private lemma queue_arr0_noMatch_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 ≤ 0) (hocc : occ0 s < K₀)
-    (ht : t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)) (hpos : 0 < lam₀ (occ0 s)) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 ≤ 0) (hocc : occ0 s < K₀)
+    (ht : t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)) (hpos : 0 < lam₀ (occ0 s)) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_arr0_noMatch lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hn hocc ht]; exact hpos)
 
 private lemma queue_arr1_noMatch_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 ≤ s.1.1) (hocc : occ1 s < K₁)
-    (ht : t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2)) (hpos : 0 < lam₁ (occ1 s)) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 ≤ s.val.1) (hocc : occ1 s < K₁)
+    (ht : t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2)) (hpos : 0 < lam₁ (occ1 s)) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_arr1_noMatch lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hn hocc ht]; exact hpos)
 
 private lemma queue_arr1_match_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 < 0) (hocc : occ1 s < K₁)
-    (ht : t.1 = (s.1.1 + 1, s.1.2.1 + 1, s.1.2.2.1, s.1.2.2.2)) (hpos : 0 < lam₁ (occ1 s)) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 < 0) (hocc : occ1 s < K₁)
+    (ht : t.val = (s.val.1 + 1, s.val.2.1 +
+        1, s.val.2.2.1, s.val.2.2.2)) (hpos : 0 < lam₁ (occ1 s)) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_arr1_match lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hn hocc ht]; exact hpos)
 
 private lemma queue_exp0_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.1.1 < 0)
-    (ht : t.1 = (s.1.1 + 1, s.1.2.1, s.1.2.2.1 + 1, s.1.2.2.2)) (hθ₀ : 0 < θ₀) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hn : s.val.1 < 0)
+    (ht : t.val = (s.val.1 + 1, s.val.2.1, s.val.2.2.1 + 1, s.val.2.2.2)) (hθ₀ : 0 < θ₀) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_exp0 lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hn ht]
         exact mul_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr hn.ne)) hθ₀)
 
 private lemma queue_exp1_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.1.1)
-    (ht : t.1 = (s.1.1 - 1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 + 1)) (hθ₁ : 0 < θ₁) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hn : 0 < s.val.1)
+    (ht : t.val = (s.val.1 - 1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 + 1)) (hθ₁ : 0 < θ₁) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_exp1 lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hn ht]
         exact mul_pos (Int.cast_pos.mpr hn) hθ₁)
 
 private lemma queue_reset0_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.2.1)
-    (ht : t.1 = (s.1.1, s.1.2.1, s.1.2.2.1 - 1, s.1.2.2.2)) (hμ₀ : 0 < μ₀) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.2.1)
+    (ht : t.val = (s.val.1, s.val.2.1, s.val.2.2.1 - 1, s.val.2.2.2)) (hμ₀ : 0 < μ₀) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_reset0 lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hm ht]
         exact mul_pos (Nat.cast_pos.mpr hm) hμ₀)
 
 private lemma queue_reset1_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.2.2)
-    (ht : t.1 = (s.1.1, s.1.2.1, s.1.2.2.1, s.1.2.2.2 - 1)) (hμ₁ : 0 < μ₁) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.2.2)
+    (ht : t.val = (s.val.1, s.val.2.1, s.val.2.2.1, s.val.2.2.2 - 1)) (hμ₁ : 0 < μ₁) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_reset1 lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hm ht]
         exact mul_pos (Nat.cast_pos.mpr hm) hμ₁)
 
 private lemma queue_pair_pos {K₀ K₁ : ℕ} (lam₀ lam₁ : ℕ → ℝ) (θ₀ θ₁ μ₀ μ₁ μₚ : ℝ)
-    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.1.2.1)
-    (ht : t.1 = (s.1.1, s.1.2.1 - 1, s.1.2.2.1 + 1, s.1.2.2.2 + 1)) (hμₚ : 0 < μₚ) :
+    {s t : DoubleEndedQueueState K₀ K₁} (hm : 0 < s.val.2.1)
+    (ht : t.val = (s.val.1, s.val.2.1 - 1, s.val.2.2.1 + 1, s.val.2.2.2 + 1)) (hμₚ : 0 < μₚ) :
     0 < (doubleEndedQueueGenerator K₀ K₁ lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ).offDiagPart s t :=
   offDiagPart_pos_of_ne (fun h ↦ by subst h; simp only [Prod.ext_iff] at ht; omega)
     (by rw [doubleEndedQueueGenerator_pair lam₀ lam₁ θ₀ θ₁ μ₀ μ₁ μₚ hm ht]
         exact mul_pos (Nat.cast_pos.mpr hm) hμₚ)
 
 private def queueDrainPotential {K₀ K₁ : ℕ} (s : DoubleEndedQueueState K₀ K₁) : ℕ :=
-  3 * s.1.2.1 + 2 * Int.natAbs s.1.1 + s.1.2.2.1 + s.1.2.2.2
+  3 * s.val.2.1 + 2 * Int.natAbs s.val.1 + s.val.2.2.1 + s.val.2.2.2
 
 private lemma queueHasPathZero_to_default {K₀ K₁ : ℕ} {lam₀ lam₁ : ℕ → ℝ}
     {θ₀ θ₁ μ₀ μ₁ μₚ : ℝ} (hθ₀ : 0 < θ₀) (hθ₁ : 0 < θ₁) (hμ₀ : 0 < μ₀) (hμ₁ : 0 < μ₁)

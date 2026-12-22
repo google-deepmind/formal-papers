@@ -49,7 +49,8 @@ axioms.
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
 - W. Woess, *Random Walks on Infinite Graphs and Groups*,
   Cambridge Tracts in Mathematics 138, Cambridge University Press, 2000.
--/
+* Andrea Adriani, Alberto G. Setti, *The $ L^1 $-Liouville property on graphs*, arXiv:2305.01300
+  (2023) (CC BY 4.0). -/
 
 public section
 
@@ -277,34 +278,34 @@ theorem dirichletGreenKernelFin_eq_tsum_uniformized [DecidableEq X] (hb : IsGrap
 
 private lemma uniformizedMatrix_rowSum_eq (hb : IsGraphWeight b) (m : X → ℝ) (S : Finset X)
     (Λ : ℝ) (u : S) : ∑ v : S, uniformizedMatrix b m S Λ u v =
-      1 - weightedDegree b u.1 / (Λ * m u.1) + (∑ v ∈ S, b u.1 v) / (Λ * m u.1) := by
+      1 - weightedDegree b u.val / (Λ * m u.val) + (∑ v ∈ S, b u.val v) / (Λ * m u.val) := by
   classical
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u), uniformizedMatrix_apply_self,
-    normWeightedDegree_apply, div_div, mul_comm (m u.1) Λ]
+    normWeightedDegree_apply, div_div, mul_comm (m u.val) Λ]
   congr 1
   calc ∑ v ∈ Finset.univ.erase u, uniformizedMatrix b m S Λ u v
-      = (∑ v ∈ Finset.univ.erase u, b u.1 v.1) / (Λ * m u.1) := by
+      = (∑ v ∈ Finset.univ.erase u, b u.val v.val) / (Λ * m u.val) := by
         rw [Finset.sum_div]; exact Finset.sum_congr rfl fun v hv ↦
           uniformizedMatrix_apply_ne b m S Λ (Finset.ne_of_mem_erase hv).symm
-    _ = (∑ v : S, b u.1 v.1) / (Λ * m u.1) := by
+    _ = (∑ v : S, b u.val v.val) / (Λ * m u.val) := by
         congr 1; rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u), hb.diag, zero_add]
-    _ = (∑ v ∈ S, b u.1 v) / (Λ * m u.1) := by rw [Finset.sum_coe_sort S (fun v ↦ b u.1 v)]
+    _ = (∑ v ∈ S, b u.val v) / (Λ * m u.val) := by rw [Finset.sum_coe_sort S (fun v ↦ b u.val v)]
 
 private lemma uniformizedMatrix_rowSum_lt_one_of_exit (hb : IsGraphWeight b)
     (hfin : IsLocallyFiniteWeight b) (hm : ∀ z, 0 < m z) {S : Finset X} {Λ : ℝ} (hΛ : 0 < Λ)
-    {u : S} {z : X} (hz : z ∉ S) (hadj : (supportGraph b hb).Adj u.1 z) :
+    {u : S} {z : X} (hz : z ∉ S) (hadj : (supportGraph b hb).Adj u.val z) :
     ∑ v : S, uniformizedMatrix b m S Λ u v < 1 := by
   classical
   rw [uniformizedMatrix_rowSum_eq hb m S Λ u]
-  have hbz_pos : 0 < b u.1 z := (supportGraph_adj b hb u.1 z).mp hadj
-  have hlt : ∑ v ∈ S, b u.1 v < weightedDegree b u.1 := by
-    rw [weightedDegree_eq_sum_of_subset (S := insert z (S ∪ (hfin u.1).toFinset)) fun y hy ↦
-      Finset.mem_insert_of_mem (Finset.mem_union_right _ ((hfin u.1).mem_toFinset.mpr hy))]
-    calc ∑ v ∈ S, b u.1 v < b u.1 z + ∑ v ∈ S, b u.1 v := by linarith
-      _ = ∑ v ∈ insert z S, b u.1 v := (Finset.sum_insert hz).symm
+  have hbz_pos : 0 < b u.val z := (supportGraph_adj b hb u.val z).mp hadj
+  have hlt : ∑ v ∈ S, b u.val v < weightedDegree b u.val := by
+    rw [weightedDegree_eq_sum_of_subset (S := insert z (S ∪ (hfin u.val).toFinset)) fun y hy ↦
+      Finset.mem_insert_of_mem (Finset.mem_union_right _ ((hfin u.val).mem_toFinset.mpr hy))]
+    calc ∑ v ∈ S, b u.val v < b u.val z + ∑ v ∈ S, b u.val v := by linarith
+      _ = ∑ v ∈ insert z S, b u.val v := (Finset.sum_insert hz).symm
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
           (Finset.insert_subset_insert z Finset.subset_union_left) fun w _ _ ↦ hb.nonneg _ w
-  linarith [div_lt_div_of_pos_right hlt (mul_pos hΛ (hm u.1))]
+  linarith [div_lt_div_of_pos_right hlt (mul_pos hΛ (hm u.val))]
 
 private lemma rowSum_mul_le_at {ι : Type*} [Fintype ι] {A B : Matrix ι ι ℝ}
     (hA : A.IsEntrywiseNonneg) {cB : ℝ} (hrB : ∀ w, ∑ v, B w v ≤ cB) (u : ι) :
@@ -326,7 +327,7 @@ private lemma pow_pos_of_walk [DecidableEq X] {hb : IsGraphWeight b} (hm : ∀ z
     rw [SimpleGraph.Walk.length_cons, pow_succ', Matrix.mul_apply]
     have hPac : 0 < uniformizedMatrix b m S Λ a c := by
       rw [uniformizedMatrix_apply_ne b m S Λ hadj.ne]
-      exact div_pos ((supportGraph_adj b hb a.1 c.1).mp hadj) (mul_pos hΛ (hm a.1))
+      exact div_pos ((supportGraph_adj b hb a.val c.val).mp hadj) (mul_pos hΛ (hm a.val))
     exact lt_of_lt_of_le (mul_pos hPac ih) (Finset.single_le_sum
       (fun z _ ↦ mul_nonneg (hPnn a z) ((hPnn.pow q.length) z d)) (Finset.mem_univ c))
 
@@ -341,25 +342,25 @@ private lemma uniformizedMatrix_pow_le_geom [DecidableEq X] (hb : IsGraphWeight 
   have hr1 := uniformizedMatrix_rowSum_le_one hb hm S hΛ
   have hrp := uniformizedMatrix_pow_rowSum_le_one hb hm hΛ hdeg
   have hlt_card : ∀ u : S, ∑ v : S, (P ^ S.card) u v < 1 := fun u ↦ by
-    obtain ⟨_, y, hy, z, hzS, ⟨walk⟩, hadj⟩ := hexit u.1 u.2
+    obtain ⟨_, y, hy, z, hzS, ⟨walk⟩, hadj⟩ := hexit u.val u.property
     let path := walk.toPath
-    have hlen : path.1.length + 1 ≤ S.card := by
+    have hlen : path.val.length + 1 ≤ S.card := by
       simpa [Fintype.card_coe, SimpleGraph.Walk.length_support] using
-        path.2.support_nodup.length_le_card
-    have hstep : ∑ v : S, (P ^ (path.1.length + 1)) u v < 1 := by
-      calc ∑ v : S, (P ^ (path.1.length + 1)) u v
-          = ∑ w : S, (P ^ path.1.length) u w * ∑ v : S, P w v := by
+        path.property.support_nodup.length_le_card
+    have hstep : ∑ v : S, (P ^ (path.val.length + 1)) u v < 1 := by
+      calc ∑ v : S, (P ^ (path.val.length + 1)) u v
+          = ∑ w : S, (P ^ path.val.length) u w * ∑ v : S, P w v := by
             simp only [pow_succ, Matrix.mul_apply]; rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun w _ ↦ (Finset.mul_sum _ _ _).symm
-        _ < ∑ w : S, (P ^ path.1.length) u w * 1 :=
-            Finset.sum_lt_sum (fun w _ ↦ mul_le_mul_of_nonneg_left (hr1 w)
-              ((hPnn.pow path.1.length) u w)) ⟨⟨y, hy⟩, Finset.mem_univ _, mul_lt_mul_of_pos_left
-                (uniformizedMatrix_rowSum_lt_one_of_exit hb hfin hm hΛ hzS hadj)
-                (pow_pos_of_walk hm hΛ hdeg path.1)⟩
-        _ ≤ 1 := by simpa using hrp path.1.length u
-    have hrem : S.card = path.1.length + 1 + (S.card - (path.1.length + 1)) := by omega
+        _ < ∑ w : S, (P ^ path.val.length) u w * 1 := Finset.sum_lt_sum
+            (fun w _ ↦ mul_le_mul_of_nonneg_left (hr1 w) ((hPnn.pow path.val.length) u w))
+            ⟨⟨y, hy⟩, Finset.mem_univ _, mul_lt_mul_of_pos_left
+              (uniformizedMatrix_rowSum_lt_one_of_exit hb hfin hm hΛ hzS hadj)
+              (pow_pos_of_walk hm hΛ hdeg path.val)⟩
+        _ ≤ 1 := by simpa using hrp path.val.length u
+    have hrem : S.card = path.val.length + 1 + (S.card - (path.val.length + 1)) := by omega
     rw [hrem, pow_add]
-    exact (rowSum_mul_le_at (hPnn.pow (path.1.length + 1))
+    exact (rowSum_mul_le_at (hPnn.pow (path.val.length + 1))
       (hrp _) u).trans_lt (by simpa using hstep)
   obtain ⟨ρ, hρ0, hρ1, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ u : S, ∑ v : S, (P ^ S.card) u v ≤ ρ := by
     by_cases hne : (Finset.univ : Finset S).Nonempty
@@ -1226,17 +1227,17 @@ theorem tendsto_dirichletMeanExitTimeFin_of_exhaustion (hb : IsGraphWeight b) (h
 
 private lemma uniformizedMatrix_pow_eq_zero_of_not_reachable [DecidableEq X]
     (hb : IsGraphWeight b) {S : Finset X} {Λ : ℝ} :
-    ∀ n : ℕ, ∀ u v : S, ¬ (supportGraph b hb).Reachable u.1 v.1 →
+    ∀ n : ℕ, ∀ u v : S, ¬ (supportGraph b hb).Reachable u.val v.val →
       (uniformizedMatrix b m S Λ ^ n) u v = 0
   | 0, u, v, hnr => by
     simp [Matrix.one_apply_ne (fun h : u = v ↦ hnr (h ▸ SimpleGraph.Reachable.refl _))]
   | n + 1, u, v, hnr => by
     rw [pow_succ, Matrix.mul_apply]; refine Finset.sum_eq_zero fun w _ ↦ ?_
-    by_cases hr : (supportGraph b hb).Reachable u.1 w.1
+    by_cases hr : (supportGraph b hb).Reachable u.val w.val
     · rw [uniformizedMatrix_apply_ne b m S Λ (fun h : w = v ↦ hnr (h ▸ hr))]
-      have hbwv : b w.1 v.1 = 0 := by
-        by_contra h0; exact hnr (hr.trans ((supportGraph_adj b hb w.1 v.1).mpr
-          (lt_of_le_of_ne (hb.nonneg w.1 v.1) (Ne.symm h0))).reachable)
+      have hbwv : b w.val v.val = 0 := by
+        by_contra h0; exact hnr (hr.trans ((supportGraph_adj b hb w.val v.val).mpr
+          (lt_of_le_of_ne (hb.nonneg w.val v.val) (Ne.symm h0))).reachable)
       simp [hbwv]
     · rw [uniformizedMatrix_pow_eq_zero_of_not_reachable hb n u w hr, zero_mul]
 
@@ -1275,17 +1276,17 @@ theorem dirichletMeanExitTime_eq_lintegral_tsum (hb : IsGraphWeight b)
   rw [dirichletMeanExitTime_def, ← tsum_subtype_eq_of_support_subset (s := C) fun y hy ↦ by
     by_contra hnot; apply hy
     simp [dirichletGreenKernel_def, domainHeatKernel_eq_zero_of_not_reachable hb hm U _ hnot]]
-  have hterm : ∀ y : C, dirichletGreenKernel b m U x y.1 * ENNReal.ofReal (m y.1) =
-      ∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal (domainHeatKernel b m U t x y.1 * m y.1) :=
+  have hterm : ∀ y : C, dirichletGreenKernel b m U x y.val * ENNReal.ofReal (m y.val) =
+      ∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal (domainHeatKernel b m U t x y.val * m y.val) :=
     fun y ↦ by
       rw [dirichletGreenKernel_def, ← lintegral_mul_const _
-        (measurable_domainHeatKernel hb hfin hm U x y.1).ennreal_ofReal]
+        (measurable_domainHeatKernel hb hfin hm U x y.val).ennreal_ofReal]
       exact setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦
-        (ENNReal.ofReal_mul (domainHeatKernel_nonneg hb hm U t x y.1)).symm
+        (ENNReal.ofReal_mul (domainHeatKernel_nonneg hb hm U t x y.val)).symm
   simp_rw [hterm]
   rw [← lintegral_tsum fun y : C ↦
-    ((measurable_domainHeatKernel hb hfin hm U x y.1).mul_const
-      (m y.1)).ennreal_ofReal.aemeasurable]
+    ((measurable_domainHeatKernel hb hfin hm U x y.val).mul_const
+      (m y.val)).ennreal_ofReal.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦
     tsum_subtype_eq_of_support_subset (s := C)
       (f := fun y ↦ ENNReal.ofReal (domainHeatKernel b m U t x y * m y)) fun y hy ↦ by
@@ -1391,9 +1392,9 @@ theorem forall_dirichletMeanExitTime_lt_top_of_exists (hb : IsGraphWeight b)
   obtain ⟨x₀, hx₀, hlt₀⟩ := hex; intro x hx
   obtain ⟨w⟩ := hUconn.preconnected ⟨x₀, hx₀⟩ ⟨x, hx⟩
   exact walk_prop_of_adj (u := ⟨x₀, hx₀⟩) (v := ⟨x, hx⟩)
-    (P := fun u : U ↦ dirichletMeanExitTime b m U u.1 < ⊤)
-    (fun a c hadj ha ↦ dirichletMeanExitTime_neighbor_lt_top hb hfin hm hmono huniv hexit a.2
-      ((supportGraph_adj b hb a.1 c.1).mp hadj).ne' ha) w hlt₀
+    (P := fun u : U ↦ dirichletMeanExitTime b m U u.val < ⊤) (fun a c hadj ha ↦
+      dirichletMeanExitTime_neighbor_lt_top hb hfin hm hmono huniv hexit a.property
+        ((supportGraph_adj b hb a.val c.val).mp hadj).ne' ha) w hlt₀
 
 /-- **Global mean exit time dichotomy** on a connected locally finite weighted graph. -/
 theorem forall_meanExitTime_lt_top_of_exists (hb : IsGraphWeight b)

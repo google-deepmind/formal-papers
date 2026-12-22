@@ -71,16 +71,33 @@ providing the geometric foundation for Golomb--Weinberger and Micchelli--Rivlin 
   `NumericalAnalysis.OptimalRecovery.exists_dist_eq_chebyshevRadius_of_isCompact`,
   `NumericalAnalysis.OptimalRecovery.exists_isChebyshevCenter_finset`,
   `NumericalAnalysis.OptimalRecovery.exists_mem_finset_dist_eq_chebyshevRadius`.
-- **Hilbert-space uniqueness, convex membership, and concrete witnesses**:
+- **Hilbert-space existence, uniqueness, convex membership, and concrete witnesses**:
   `NumericalAnalysis.OptimalRecovery.IsChebyshevCenter.eq_of_isBounded`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevEccentricity_toReal_midpoint_sq_le`,
+  `NumericalAnalysis.OptimalRecovery.existsUnique_isChebyshevCenter`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter_def`,
+  `NumericalAnalysis.OptimalRecovery.isChebyshevCenter_chebyshevCenter`,
+  `NumericalAnalysis.OptimalRecovery.eq_chebyshevCenter_of_isChebyshevCenter`,
+  `NumericalAnalysis.OptimalRecovery.subset_closedBall_chebyshevCenter`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter_empty`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter_singleton`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter_eq_of_symmetric`,
+  `NumericalAnalysis.OptimalRecovery.chebyshevCenter_closedBall`,
   `NumericalAnalysis.OptimalRecovery.IsChebyshevCenter.mem_of_isClosed_convex`,
   `NumericalAnalysis.OptimalRecovery.chebyshevRadius_Ioo_zero_two`,
   `NumericalAnalysis.OptimalRecovery.isChebyshevCenter_Ioo_zero_two`,
   `NumericalAnalysis.OptimalRecovery.chebyshevCenter_pair_neg_one_one`,
   `NumericalAnalysis.OptimalRecovery.chebyshevCenter_euclideanFin2_rightTriangle`.
+
+## References
+
+* Simon-Christian Klein, Thomas Sonar, *Entropy-aware non-oscillatory high-order finite volume
+  methods using the Dafermos entropy rate criterion*, arXiv:2302.08971 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ENNReal RealInnerProductSpace
 
@@ -94,7 +111,7 @@ variable {Y : Type*} [PseudoMetricSpace Y]
 
 /-- Extended Chebyshev eccentricity $\mathrm{ecc}_A(y) = \sup_{a \in A} \mathrm{edist}(y, a)$ of a
 candidate center `y : Y` relative to a subset `A : Set Y`. -/
-noncomputable def chebyshevEccentricity (A : Set Y) (y : Y) : ℝ≥0∞ :=
+@[expose] noncomputable def chebyshevEccentricity (A : Set Y) (y : Y) : ℝ≥0∞ :=
   ⨆ a ∈ A, edist y a
 
 /-- Definitional expansion of `chebyshevEccentricity`. -/
@@ -104,7 +121,7 @@ theorem chebyshevEccentricity_def (A : Set Y) (y : Y) :
 
 /-- Extended Chebyshev radius $\widehat{\mathrm{rad}}(A) = \inf_{y \in Y} \mathrm{ecc}_A(y)$ of a
 subset `A : Set Y` in `Y`. -/
-noncomputable def chebyshevERadius (A : Set Y) : ℝ≥0∞ :=
+@[expose] noncomputable def chebyshevERadius (A : Set Y) : ℝ≥0∞ :=
   ⨅ y : Y, chebyshevEccentricity A y
 
 /-- Definitional expansion of `chebyshevERadius`. -/
@@ -114,7 +131,7 @@ theorem chebyshevERadius_def (A : Set Y) :
 
 /-- Real Chebyshev radius $\mathrm{rad}(A)$ of `A : Set Y` in `Y`, defined as the real projection
 `(chebyshevERadius A).toReal`. -/
-noncomputable def chebyshevRadius (A : Set Y) : ℝ :=
+@[expose] noncomputable def chebyshevRadius (A : Set Y) : ℝ :=
   (chebyshevERadius A).toReal
 
 /-- Definitional expansion of `chebyshevRadius`. -/
@@ -124,7 +141,7 @@ theorem chebyshevRadius_def (A : Set Y) :
 
 /-- A point `c : Y` is a *Chebyshev center* of `A : Set Y` in `Y` if its Chebyshev eccentricity
 attains the extended Chebyshev radius `chebyshevERadius A`. -/
-def IsChebyshevCenter (A : Set Y) (c : Y) : Prop :=
+@[expose] def IsChebyshevCenter (A : Set Y) (c : Y) : Prop :=
   chebyshevEccentricity A c = chebyshevERadius A
 
 /-- Definitional expansion of `IsChebyshevCenter`. -/
@@ -133,7 +150,7 @@ theorem isChebyshevCenter_def (A : Set Y) (c : Y) :
   Iff.rfl
 
 /-- Set $\mathrm{cent}(A)$ of all Chebyshev centers of `A : Set Y` in `Y`. -/
-def chebyshevCenters (A : Set Y) : Set Y :=
+@[expose] def chebyshevCenters (A : Set Y) : Set Y :=
   {c : Y | IsChebyshevCenter A c}
 
 /-- Definitional expansion of `chebyshevCenters`. -/
@@ -822,6 +839,233 @@ theorem IsChebyshevCenter.mem_of_isClosed_convex [CompleteSpace E] {C : Set E}
     eq_zero_of_forall_dist_sq_add_le hCne (sq_nonneg _) hpyth
   have hcp : c = p := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hzero))
   exact hcp ▸ hp
+
+/-- Midpoint parallelogram inequality for real Chebyshev eccentricity: in a real inner product
+space, `(chebyshevEccentricity A ((2 : ℝ)⁻¹ • (v + w))).toReal ^ 2 + ‖v - w‖ ^ 2 / 4 ≤
+((chebyshevEccentricity A v).toReal ^ 2 + (chebyshevEccentricity A w).toReal ^ 2) / 2` for any
+nonempty bounded set `A`. -/
+theorem chebyshevEccentricity_toReal_midpoint_sq_le {A : Set E}
+    (hAne : A.Nonempty) (hbdd : Bornology.IsBounded A) (v w : E) :
+    (chebyshevEccentricity A ((2 : ℝ)⁻¹ • (v + w))).toReal ^ 2 + ‖v - w‖ ^ 2 / 4 ≤
+      ((chebyshevEccentricity A v).toReal ^ 2 +
+        (chebyshevEccentricity A w).toReal ^ 2) / 2 := by
+  let m : E := (2 : ℝ)⁻¹ • (v + w)
+  let rv : ℝ := (chebyshevEccentricity A v).toReal
+  let rw_ : ℝ := (chebyshevEccentricity A w).toReal
+  let B : ℝ := (rv ^ 2 + rw_ ^ 2) / 2 - ‖v - w‖ ^ 2 / 4
+  have hpoint : ∀ a ∈ A, ‖a - m‖ ^ 2 ≤ B := fun a ha ↦ by
+    have hv : ‖a - v‖ ≤ rv := by
+      rw [← dist_eq_norm, dist_comm, dist_edist]
+      exact ENNReal.toReal_mono (chebyshevEccentricity_lt_top_of_isBounded hbdd v).ne
+        (edist_le_chebyshevEccentricity ha v)
+    have hw : ‖a - w‖ ≤ rw_ := by
+      rw [← dist_eq_norm, dist_comm, dist_edist]
+      exact ENNReal.toReal_mono (chebyshevEccentricity_lt_top_of_isBounded hbdd w).ne
+        (edist_le_chebyshevEccentricity ha w)
+    have hsum : (a - v) + (a - w) = (2 : ℝ) • (a - m) := by
+      dsimp only [m]
+      rw [smul_sub, smul_smul]
+      norm_num
+      rw [two_smul]
+      abel
+    have hdiff : (a - v) - (a - w) = -(v - w) := by abel
+    have hpar := parallelogram_law_with_norm ℝ (a - v) (a - w)
+    rw [hsum, hdiff, norm_smul, Real.norm_ofNat, mul_pow, norm_neg] at hpar
+    have huv := pow_le_pow_left₀ (norm_nonneg _) hv 2
+    have huw := pow_le_pow_left₀ (norm_nonneg _) hw 2
+    dsimp only [B]
+    linarith
+  obtain ⟨a₀, ha₀⟩ := hAne
+  have hB_nonneg : 0 ≤ B := (sq_nonneg ‖a₀ - m‖).trans (hpoint a₀ ha₀)
+  have hecc_le : chebyshevEccentricity A m ≤ ENNReal.ofReal (Real.sqrt B) := by
+    refine iSup₂_le fun a ha ↦ ?_
+    rw [edist_dist, dist_eq_norm, norm_sub_rev]
+    exact ENNReal.ofReal_le_ofReal (Real.le_sqrt_of_sq_le (hpoint a ha))
+  have hreal_le : (chebyshevEccentricity A m).toReal ≤ Real.sqrt B :=
+    (ENNReal.toReal_mono ENNReal.ofReal_ne_top hecc_le).trans_eq
+      (ENNReal.toReal_ofReal (Real.sqrt_nonneg B))
+  have hsq : (chebyshevEccentricity A m).toReal ^ 2 ≤ B := by
+    simpa [Real.sq_sqrt hB_nonneg] using
+      pow_le_pow_left₀ ENNReal.toReal_nonneg hreal_le 2
+  dsimp only [m, B, rv, rw_] at hsq
+  linarith
+
+private lemma norm_sub_sq_le_of_chebyshevRadius {A : Set E} (hAne : A.Nonempty)
+    (hbdd : Bornology.IsBounded A) (v w : E) :
+    ‖v - w‖ ^ 2 ≤
+      2 * (chebyshevEccentricity A v).toReal ^ 2 +
+        2 * (chebyshevEccentricity A w).toReal ^ 2 - 4 * chebyshevRadius A ^ 2 := by
+  have hmid := chebyshevEccentricity_toReal_midpoint_sq_le hAne hbdd v w
+  let m : E := (2 : ℝ)⁻¹ • (v + w)
+  have hrad_le : chebyshevRadius A ≤ (chebyshevEccentricity A m).toReal := by
+    rw [chebyshevRadius_def]
+    exact ENNReal.toReal_mono (chebyshevEccentricity_lt_top_of_isBounded hbdd m).ne
+      (chebyshevERadius_le_chebyshevEccentricity A m)
+  have hrad_sq : chebyshevRadius A ^ 2 ≤ (chebyshevEccentricity A m).toReal ^ 2 :=
+    pow_le_pow_left₀ (chebyshevRadius_nonneg A) hrad_le 2
+  dsimp only [m] at hrad_sq
+  linarith
+
+/-- **Existence and uniqueness of Chebyshev centers in real Hilbert spaces**: every nonempty
+bounded subset `A` of a complete real inner product space admits a unique Chebyshev center. -/
+theorem existsUnique_isChebyshevCenter [CompleteSpace E] {A : Set E}
+    (hAne : A.Nonempty) (hbdd : Bornology.IsBounded A) :
+    ∃! c : E, IsChebyshevCenter A c := by
+  let r : ℝ := chebyshevRadius A
+  have hchoose : ∀ n : ℕ,
+      ∃ v : E, (chebyshevEccentricity A v).toReal < r + 1 / ((n : ℝ) + 1) := by
+    intro n
+    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+    have hlt_real : r < r + 1 / ((n : ℝ) + 1) := lt_add_of_pos_right r hpos
+    have hsum_pos : 0 < r + 1 / ((n : ℝ) + 1) :=
+      lt_of_le_of_lt (chebyshevRadius_nonneg A) hlt_real
+    have hlt : chebyshevERadius A < ENNReal.ofReal (r + 1 / ((n : ℝ) + 1)) := by
+      rw [← ofReal_chebyshevRadius hbdd]
+      exact (ENNReal.ofReal_lt_ofReal_iff hsum_pos).mpr hlt_real
+    rw [chebyshevERadius_def, iInf_lt_iff] at hlt
+    obtain ⟨v, hv⟩ := hlt
+    refine ⟨v, ?_⟩
+    have hv_lt := ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hv
+    rwa [ENNReal.toReal_ofReal hsum_pos.le] at hv_lt
+  choose v hv_lt using hchoose
+  have hv_ge : ∀ n : ℕ, r ≤ (chebyshevEccentricity A (v n)).toReal := fun n ↦ by
+    rw [show r = chebyshevRadius A from rfl, chebyshevRadius_def]
+    exact ENNReal.toReal_mono (chebyshevEccentricity_lt_top_of_isBounded hbdd (v n)).ne
+      (chebyshevERadius_le_chebyshevEccentricity A (v n))
+  have h0 : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) Filter.atTop (nhds 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have htend_upper :
+      Filter.Tendsto (fun n : ℕ ↦ r + 1 / ((n : ℝ) + 1)) Filter.atTop (nhds r) := by
+    simpa using tendsto_const_nhds.add h0
+  have htend_R :
+      Filter.Tendsto (fun n : ℕ ↦ (chebyshevEccentricity A (v n)).toReal)
+        Filter.atTop (nhds r) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htend_upper hv_ge
+      fun n ↦ (hv_lt n).le
+  have htend_sq := htend_R.pow 2
+  have hcauchy : CauchySeq v := by
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    rw [Metric.tendsto_atTop] at htend_sq
+    obtain ⟨N, hN⟩ := htend_sq (ε ^ 2 / 4) (by positivity)
+    refine ⟨N, fun j hj k hk ↦ ?_⟩
+    have hj_bound : (chebyshevEccentricity A (v j)).toReal ^ 2 < r ^ 2 + ε ^ 2 / 4 := by
+      have hj' := hN j hj
+      rw [Real.dist_eq] at hj'
+      linarith [le_abs_self ((chebyshevEccentricity A (v j)).toReal ^ 2 - r ^ 2)]
+    have hk_bound : (chebyshevEccentricity A (v k)).toReal ^ 2 < r ^ 2 + ε ^ 2 / 4 := by
+      have hk' := hN k hk
+      rw [Real.dist_eq] at hk'
+      linarith [le_abs_self ((chebyshevEccentricity A (v k)).toReal ^ 2 - r ^ 2)]
+    have hpar := norm_sub_sq_le_of_chebyshevRadius hAne hbdd (v j) (v k)
+    dsimp only [r] at hj_bound hk_bound
+    have hsq_lt : ‖v j - v k‖ ^ 2 < ε ^ 2 := by linarith
+    rw [dist_eq_norm]
+    nlinarith [norm_nonneg (v j - v k)]
+  obtain ⟨c, hc_lim⟩ := cauchySeq_tendsto_of_complete hcauchy
+  have hc_real : (chebyshevEccentricity A c).toReal = r :=
+    tendsto_nhds_unique
+      ((lipschitzWith_toReal_chebyshevEccentricity hbdd).continuous.continuousAt.tendsto.comp
+        hc_lim)
+      htend_R
+  have hc : IsChebyshevCenter A c := by
+    rw [isChebyshevCenter_def, ← ofReal_chebyshevRadius hbdd,
+      ← ENNReal.ofReal_toReal (chebyshevEccentricity_lt_top_of_isBounded hbdd c).ne, hc_real]
+  exact ⟨c, hc, fun c' hc' ↦ hc'.eq_of_isBounded hAne hbdd hc⟩
+
+/-- The unique Chebyshev center of a nonempty bounded subset `A` of a real Hilbert space `E`,
+equal to `0` when `A` is empty or unbounded. -/
+@[expose] noncomputable def chebyshevCenter [CompleteSpace E] (A : Set E) : E :=
+  have := Classical.propDecidable (A.Nonempty ∧ Bornology.IsBounded A)
+  if h : A.Nonempty ∧ Bornology.IsBounded A then
+    (existsUnique_isChebyshevCenter h.1 h.2).choose
+  else 0
+
+/-- Definitional expansion of `chebyshevCenter`. -/
+theorem chebyshevCenter_def [CompleteSpace E] (A : Set E) :
+    chebyshevCenter A =
+      have := Classical.propDecidable (A.Nonempty ∧ Bornology.IsBounded A)
+      if h : A.Nonempty ∧ Bornology.IsBounded A then
+        (existsUnique_isChebyshevCenter h.1 h.2).choose
+      else 0 :=
+  rfl
+
+/-- For any nonempty bounded set `A` in a real Hilbert space `E`, `chebyshevCenter A` is a
+Chebyshev center of `A`. -/
+theorem isChebyshevCenter_chebyshevCenter [CompleteSpace E] {A : Set E} (hAne : A.Nonempty)
+    (hbdd : Bornology.IsBounded A) : IsChebyshevCenter A (chebyshevCenter A) := by
+  classical
+  rw [chebyshevCenter_def, dite_eq_left ⟨hAne, hbdd⟩]
+  exact (existsUnique_isChebyshevCenter hAne hbdd).choose_spec.1
+
+/-- Any Chebyshev center of a nonempty bounded set `A` in a real Hilbert space coincides with
+`chebyshevCenter A`. -/
+theorem eq_chebyshevCenter_of_isChebyshevCenter [CompleteSpace E] {A : Set E}
+    (hAne : A.Nonempty) (hbdd : Bornology.IsBounded A) {c : E} (hc : IsChebyshevCenter A c) :
+    c = chebyshevCenter A :=
+  hc.eq_of_isBounded hAne hbdd (isChebyshevCenter_chebyshevCenter hAne hbdd)
+
+/-- Every bounded subset `A` of a real Hilbert space is contained in the closed ball centered at
+`chebyshevCenter A` of radius `chebyshevRadius A`. -/
+theorem subset_closedBall_chebyshevCenter [CompleteSpace E] {A : Set E}
+    (hbdd : Bornology.IsBounded A) :
+    A ⊆ Metric.closedBall (chebyshevCenter A) (chebyshevRadius A) := by
+  rcases A.eq_empty_or_nonempty with rfl | hAne
+  · exact Set.empty_subset _
+  · intro a ha
+    rw [Metric.mem_closedBall, dist_comm]
+    exact dist_le_chebyshevRadius_of_isChebyshevCenter hbdd
+      (isChebyshevCenter_chebyshevCenter hAne hbdd) ha
+
+@[simp, grind =]
+theorem chebyshevCenter_empty [CompleteSpace E] :
+    chebyshevCenter (∅ : Set E) = 0 := by
+  simp [chebyshevCenter_def]
+
+@[simp, grind =]
+theorem chebyshevCenter_singleton [CompleteSpace E] (a : E) :
+    chebyshevCenter ({a} : Set E) = a :=
+  (eq_chebyshevCenter_of_isChebyshevCenter (Set.singleton_nonempty a)
+    Bornology.isBounded_singleton (isChebyshevCenter_singleton_self a)).symm
+
+/-- If a nonempty bounded subset `A` of a real Hilbert space is centrally symmetric about `c₀`
+in the sense that `2 • c₀ - a ∈ A` for all `a ∈ A`, then `chebyshevCenter A = c₀`. -/
+theorem chebyshevCenter_eq_of_symmetric [CompleteSpace E] {A : Set E} {c₀ : E}
+    (hAne : A.Nonempty) (hbdd : Bornology.IsBounded A)
+    (hsym : ∀ a ∈ A, (2 : ℝ) • c₀ - a ∈ A) : chebyshevCenter A = c₀ := by
+  let c : E := chebyshevCenter A
+  let c' : E := (2 : ℝ) • c₀ - c
+  have hc : IsChebyshevCenter A c := isChebyshevCenter_chebyshevCenter hAne hbdd
+  have hc' : IsChebyshevCenter A c' := by
+    rw [isChebyshevCenter_iff_real hbdd]
+    intro a ha
+    have hdist : dist c' a = dist c ((2 : ℝ) • c₀ - a) := by
+      rw [dist_eq_norm, dist_eq_norm]
+      have heq : c' - a = -(c - ((2 : ℝ) • c₀ - a)) := by
+        dsimp only [c']
+        abel
+      rw [heq, norm_neg]
+    rw [hdist]
+    exact dist_le_chebyshevRadius_of_isChebyshevCenter hbdd hc (hsym a ha)
+  have heq : c' = c := hc'.eq_of_isBounded hAne hbdd hc
+  have h2 : (2 : ℝ) • (c - c₀) = 0 := by
+    have hsub : ((2 : ℝ) • c₀ - c) - c = 0 := sub_eq_zero.mpr heq
+    have hid : (2 : ℝ) • (c - c₀) = -(((2 : ℝ) • c₀ - c) - c) := by
+      rw [two_smul, two_smul]
+      abel
+    rw [hid, hsub, neg_zero]
+  exact sub_eq_zero.mp ((smul_eq_zero.mp h2).resolve_left two_ne_zero)
+
+/-- The Chebyshev center of any closed ball `Metric.closedBall c₀ r` (`0 ≤ r`) in a real Hilbert
+space `E` is `c₀`. -/
+@[simp, grind =]
+theorem chebyshevCenter_closedBall [CompleteSpace E] (c₀ : E) {r : ℝ} (hr : 0 ≤ r) :
+    chebyshevCenter (Metric.closedBall c₀ r) = c₀ := by
+  refine chebyshevCenter_eq_of_symmetric (Metric.nonempty_closedBall.mpr hr)
+    Metric.isBounded_closedBall fun u hu ↦ ?_
+  rw [Metric.mem_closedBall, dist_eq_norm] at hu ⊢
+  have heq : (2 : ℝ) • c₀ - u - c₀ = -(u - c₀) := by rw [two_smul]; abel
+  rwa [heq, norm_neg]
 
 end InnerProductSpace
 

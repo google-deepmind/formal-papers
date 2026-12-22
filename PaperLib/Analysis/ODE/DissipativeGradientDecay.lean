@@ -56,6 +56,11 @@ systems in real inner product spaces, all under standard Lean axioms (`propext`,
 * `ODE.gradU_eq_zero_and_tendsto_energy_of_cluster_point`
 * `ODE.damped_gradient_decay_exp_witness`
 * `ODE.undamped_oscillator_not_tendsto_zero`
+
+## References
+
+* Hemanta Ban, Seddik M. Djouadi, Kevin Tomsovic, *Distributed Attraction-Repulsion Potential
+  for Multi-Agent Formation Control*, arXiv:2605.01161 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,18 +240,18 @@ theorem exists_cluster_point_of_isCompact {X : Type*} [PseudoMetricSpace X]
   by_contra hnot
   push Not at hnot
   choose δ hδ_pos T hT using hnot
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun y : K ↦ Metric.ball y.1 (δ y.1 y.2))
+  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun y : K ↦ Metric.ball y.val (δ y.val y.property))
     (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hδ_pos y hy)⟩)
-  let t : ℝ := ∑ y ∈ s, max (T y.1 y.2) 0
+  let t : ℝ := ∑ y ∈ s, max (T y.val y.property) 0
   have ht0 : 0 ≤ t := Finset.sum_nonneg fun _ _ ↦ le_max_right _ _
   have hxt := hs (hx t ht0)
   simp only [Set.mem_iUnion, Metric.mem_ball, exists_prop] at hxt
   obtain ⟨y, hys, hdist⟩ := hxt
-  have hTy : T y.1 y.2 ≤ t := (le_max_left _ _).trans
-    (Finset.single_le_sum (f := fun z : K ↦ max (T z.1 z.2) 0)
+  have hTy : T y.val y.property ≤ t := (le_max_left _ _).trans
+    (Finset.single_le_sum (f := fun z : K ↦ max (T z.val z.property) 0)
       (fun _ _ ↦ le_max_right _ _) hys)
-  exact not_lt_of_ge (hT y.1 y.2 t hTy) hdist
+  exact not_lt_of_ge (hT y.val y.property t hTy) hdist
 
 /-- Every continuous real-valued function on a compact set $K$ is bounded in absolute value by a
 strictly positive constant $B > 0$. -/

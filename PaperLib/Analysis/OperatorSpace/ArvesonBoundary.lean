@@ -130,7 +130,8 @@ private def cpComp {A B C : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrdere
   toLinearMap := Ψ.toLinearMap.comp Φ.toLinearMap
   map_cstarMatrix_nonneg' _ M hM := by
     have heq : M.map (Ψ.toLinearMap.comp Φ.toLinearMap) = (M.map Φ).map Ψ := by ext i j; rfl
-    rw [heq]; exact Ψ.map_cstarMatrix_nonneg _ (Φ.map_cstarMatrix_nonneg M hM)
+    rw [LinearMap.toFun_eq_coe, heq]
+    exact Ψ.map_cstarMatrix_nonneg _ (Φ.map_cstarMatrix_nonneg M hM)
 
 private def cpIter {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     (Φ : A →CP A) : ℕ → (A →CP A)
@@ -243,10 +244,10 @@ algebra `⊤`. -/
   have hS'_closed : IsClosed (S' : Set A) := by
     have hcoe : (S' : Set A) = Subtype.val '' (S : Set E.cstarClosure) := rfl
     rw [hcoe]
-    exact E.isClosed_cstarClosure.isClosedMap_subtype_val _ E.toCStarClosure.isClosed_cstarClosure
+    exact E.isClosed_cstarClosure.isClosedMap_subtypeVal _ E.toCStarClosure.isClosed_cstarClosure
   have hle : E.cstarClosure ≤ S' := E.cstarClosure_minimal hES' hS'_closed
   refine top_unique fun a _ ↦ ?_
-  obtain ⟨b, hb, hba⟩ := hle a.2
+  obtain ⟨b, hb, hba⟩ := hle a.property
   exact Subtype.ext hba ▸ hb
 
 private def starSubmodule (S : Submodule ℂ A) : Submodule ℂ A where
@@ -366,8 +367,8 @@ theorem isBoundaryRepresentation_spanStar_iff {S : Submodule ℂ A} (h1 : (1 : A
           ∀ a : A, Φ a = π a := by
   rw [isBoundaryRepresentation_iff, cstarClosure_spanStar]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h Φ hΦ1 hΦS ↦ h Φ hΦ1 fun x ↦ ?_,
-    fun h Φ hΦ1 hΦE ↦ h Φ hΦ1 fun x ↦ hΦE ⟨x.1, le_carrier_spanStar S h1 x.2⟩⟩
-  obtain ⟨s, hs, t, ht, hx⟩ := (mem_spanStar_iff (h1 := h1)).mp x.2
+    fun h Φ hΦ1 hΦE ↦ h Φ hΦ1 fun x ↦ hΦE ⟨x.val, le_carrier_spanStar S h1 x.property⟩⟩
+  obtain ⟨s, hs, t, ht, hx⟩ := (mem_spanStar_iff (h1 := h1)).mp x.property
   rw [hx, map_add, map_add, cpMap_star_eq, map_star, hΦS ⟨s, hs⟩, hΦS ⟨t, ht⟩]
 
 end BoundaryRep
@@ -413,7 +414,7 @@ theorem isCompletelyPositiveOn_of_isCompleteContraction_hilbert {A H : Type*}
   have h1MS : (1 : CStarMatrix (Fin k) (Fin k) A) ∈ MS := fun i j ↦ by
     by_cases hij : i = j <;> simp [hij, CStarMatrix.one_apply, hS.one_mem, S.zero_mem]
   let blockOf (X : MS) : PiLp 2 (fun _ : Fin k ↦ H) →L[ℂ] PiLp 2 (fun _ : Fin k ↦ H) :=
-    ContinuousLinearMap.blockCLM (Matrix.of fun i j ↦ φ ⟨X.1 i j, X.2 i j⟩)
+    ContinuousLinearMap.blockCLM (Matrix.of fun i j ↦ φ ⟨X.val i j, X.property i j⟩)
   let f : MS →ₗ[ℂ] ℂ :=
     { toFun := fun X ↦ ⟪η, blockOf X η⟫_ℂ
       map_add' := fun X Y ↦ by
@@ -422,7 +423,8 @@ theorem isCompletelyPositiveOn_of_isCompleteContraction_hilbert {A H : Type*}
           simp only [blockOf, add_apply, WithLp.ofLp_add, Pi.add_apply,
             ContinuousLinearMap.blockCLM_apply, Matrix.of_apply, ← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [show (⟨(X + Y).1 i j, (X + Y).2 i j⟩ : S) = ⟨X.1 i j, X.2 i j⟩ + ⟨Y.1 i j, Y.2 i j⟩
+          rw [show (⟨(X + Y).val i j, (X + Y).property i j⟩ : S) =
+            ⟨X.val i j, X.property i j⟩ + ⟨Y.val i j, Y.property i j⟩
             from rfl, map_add, add_apply]
         rw [hadd, add_apply, inner_add_right]
       map_smul' := fun c X ↦ by
@@ -431,12 +433,13 @@ theorem isCompletelyPositiveOn_of_isCompleteContraction_hilbert {A H : Type*}
           simp only [blockOf, smul_apply, WithLp.ofLp_smul, Pi.smul_apply,
             ContinuousLinearMap.blockCLM_apply, Matrix.of_apply, Finset.smul_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [show (⟨(c • X).1 i j, (c • X).2 i j⟩ : S) = c • ⟨X.1 i j, X.2 i j⟩ from rfl,
+          rw [show (⟨(c • X).val i j, (c • X).property i j⟩ : S) =
+            c • ⟨X.val i j, X.property i j⟩ from rfl,
             map_smul, smul_apply]
         rw [hsmul, smul_apply, inner_smul_right, RingHom.id_apply, smul_eq_mul] }
   have hf_bound : ∀ X : MS, ‖f X‖ ≤ 1 * ‖X‖ := fun X ↦ by
     rw [one_mul]
-    let XS : Matrix (Fin k) (Fin k) S := Matrix.of fun i j ↦ ⟨X.1 i j, X.2 i j⟩
+    let XS : Matrix (Fin k) (Fin k) S := Matrix.of fun i j ↦ ⟨X.val i j, X.property i j⟩
     have hnorm_block : ‖blockOf X‖ = OperatorSpace.matrixNorm ℂ k k (XS.map φ) := by
       rw [ContinuousLinearMap.matrixNorm_apply]; rfl
     have hXS_norm : OperatorSpace.matrixNorm ℂ k k XS =
@@ -486,7 +489,7 @@ theorem isCompletelyPositiveOn_of_isCompleteContraction_hilbert {A H : Type*}
     rw [hg_norm, hnorm_fL]
     have hg1 : g 1 = fL ⟨1, h1MS⟩ := hg_ext ⟨1, h1MS⟩
     rw [hg1, hfL1, Complex.ofReal_one]
-  let M_MS : MS := ⟨M.map S.subtype, fun i j ↦ (M i j).2⟩
+  let M_MS : MS := ⟨M.map S.subtype, fun i j ↦ (M i j).property⟩
   have hpos_η : 0 ≤ f M_MS := by
     have h0 := hg_mono hM
     rw [map_zero] at h0
@@ -556,12 +559,12 @@ theorem exists_minimal_idempotent_ucp (E : OperatorSubsystem (H →L[ℂ] H)) :
     let Idx := OrderDual {p : (H →L[ℂ] H) → ℝ // p ∈ c}
     have _ : Nonempty Idx := ⟨OrderDual.toDual ⟨y, hy⟩⟩
     have _ : IsDirectedOrder Idx := ⟨fun p q ↦ by
-      rcases hc.total (OrderDual.ofDual p).2 (OrderDual.ofDual q).2 with hqp | hpq
-      · exact ⟨q, show (OrderDual.ofDual q).1 ≤ (OrderDual.ofDual p).1 from hqp, le_refl q⟩
-      · exact ⟨p, le_refl p, show (OrderDual.ofDual p).1 ≤ (OrderDual.ofDual q).1 from hpq⟩⟩
+      rcases hc.total (OrderDual.ofDual p).property (OrderDual.ofDual q).property with hqp | hpq
+      · exact ⟨q, show (OrderDual.ofDual q).val ≤ (OrderDual.ofDual p).val from hqp, le_refl q⟩
+      · exact ⟨p, le_refl p, show (OrderDual.ofDual p).val ≤ (OrderDual.ofDual q).val from hpq⟩⟩
     have hex (p : Idx) : ∃ Φ : (H →L[ℂ] H) →CP (H →L[ℂ] H),
         Φ 1 = 1 ∧ (∀ x : E, Φ (x : H →L[ℂ] H) = x) ∧
-          (OrderDual.ofDual p).1 = fun a ↦ ‖Φ a‖ := hcs (OrderDual.ofDual p).2
+          (OrderDual.ofDual p).val = fun a ↦ ‖Φ a‖ := hcs (OrderDual.ofDual p).property
     choose Φp hΦp1 hΦpE hΦp_eq using hex
     have hΦp_bound (p : Idx) (a : H →L[ℂ] H) : ‖Φp p a‖ ≤ ‖a‖ :=
       (Φp p).norm_apply_le a |>.trans <| by
@@ -651,7 +654,7 @@ theorem exists_minimal_idempotent_ucp (E : OperatorSubsystem (H →L[ℂ] H)) :
         (s := Set.Iic (z a * ‖u‖ * ‖v‖)) (Filter.eventually_map.mpr ?_))
       filter_upwards [Filter.eventually_ge_atTop (OrderDual.toDual ⟨z, hz⟩ : Idx)] with q hq
       have hqz : ‖Φp q a‖ ≤ z a := by
-        have h1 : (OrderDual.ofDual q).1 a ≤ z a := hq a
+        have h1 : (OrderDual.ofDual q).val a ≤ z a := hq a
         rwa [congrFun (hΦp_eq q) a] at h1
       change ‖⟪u, Φp q a v⟫_ℂ‖ ≤ z a * ‖u‖ * ‖v‖
       calc ‖⟪u, Φp q a v⟫_ℂ‖ ≤ ‖u‖ * ‖Φp q a v‖ := norm_inner_le_norm _ _
@@ -840,16 +843,17 @@ private lemma exists_ucp_retract_of_completeLinearIsometry {B : Type*}
   let _ : OperatorSpace ℂ B := CStarAlgebra.instOperatorSpace
   have _ : CStarAlgebra.IsCStarOperatorSpace B := ⟨rfl⟩
   set u := Q.toNonUnitalStarAlgHom.toContinuousLinearMap.comp E.subtypeCLM
+  have hu_apply (x : E) : u x = Q (x : H →L[ℂ] H) := by
+    simp [u, NonUnitalStarAlgHom.coe_toContinuousLinearMap]
   have hu_inj : Function.Injective u := fun x y hxy ↦ by
     have h0 : ‖x - y‖ = 0 := by rw [← hu.norm_map (x - y), map_sub, hxy, sub_self, norm_zero]
     exact sub_eq_zero.mp (norm_eq_zero.mp h0)
   let SQ : Submodule ℂ B := LinearMap.range u.toLinearMap
   have hSQ : PaperLib.Submodule.IsOperatorSystem SQ := by
     refine ⟨⟨1, ?_⟩, ?_⟩
-    · change Q (1 : H →L[ℂ] H) = 1; exact map_one Q
+    · change u 1 = 1; rw [hu_apply]; exact map_one Q
     · rintro _ ⟨x, rfl⟩
-      exact ⟨star x, by
-        change Q (star (x : H →L[ℂ] H)) = star (Q (x : H →L[ℂ] H)); exact map_star Q _⟩
+      exact ⟨star x, by change u (star x) = star (u x); rw [hu_apply, hu_apply]; exact map_star Q _⟩
   let eqv : E ≃ₗ[ℂ] SQ := LinearEquiv.ofBijective
     u.toLinearMap.rangeRestrict
     ⟨fun _ _ h ↦ hu_inj (congrArg Subtype.val h), LinearMap.surjective_rangeRestrict _⟩
@@ -862,7 +866,8 @@ private lemma exists_ucp_retract_of_completeLinearIsometry {B : Type*}
     exact (hu.norm_map (eqv.symm y)).ge
   let ψ₀ : SQ →L[ℂ] (H →L[ℂ] H) := ψ₀Lin.mkContinuous 1 hψ₀_norm
   have hψ₀1 : ψ₀ ⟨1, hSQ.one_mem⟩ = 1 := by
-    have h1eq : eqv 1 = ⟨1, hSQ.one_mem⟩ := Subtype.ext (by change Q 1 = 1; exact map_one Q)
+    have h1eq : eqv 1 = ⟨1, hSQ.one_mem⟩ :=
+      Subtype.ext (by change u 1 = 1; rw [hu_apply]; exact map_one Q)
     change E.subtype (eqv.symm ⟨1, hSQ.one_mem⟩) = 1
     rw [← h1eq, eqv.symm_apply_apply]; rfl
   have hψ₀_cc : ψ₀.IsCompleteContraction ℂ := by
@@ -882,7 +887,7 @@ private lemma exists_ucp_retract_of_completeLinearIsometry {B : Type*}
   obtain ⟨Ψ, hΨ_ext⟩ :=
     PaperLib.Submodule.exists_cp_extension_hilbert SQ hSQ (ψ₀ : SQ →ₗ[ℂ] (H →L[ℂ] H)) hψ₀_cp
   refine ⟨Ψ, fun x ↦ ?_⟩
-  have hval : (eqv x : B) = Q (x : H →L[ℂ] H) := rfl
+  have hval : (eqv x : B) = Q (x : H →L[ℂ] H) := hu_apply x
   have hx : Ψ (eqv x : B) = ψ₀ (eqv x) := hΨ_ext (eqv x)
   have h2 : ψ₀ (eqv x) = (x : H →L[ℂ] H) := by
     change E.subtype (eqv.symm (eqv x)) = (x : H →L[ℂ] H)
@@ -950,14 +955,14 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
         map_cstarMatrix_nonneg' := fun k M hM ↦ by
           have heq : M.map (Ψ.toLinearMap.comp QA.toAlgHom.toLinearMap) =
               (CStarMatrix.mapₙₐ QA.toNonUnitalStarAlgHom M).map Ψ := by ext i j; rfl
-          rw [heq]
+          rw [LinearMap.toFun_eq_coe, heq]
           exact Ψ.map_cstarMatrix_nonneg _
             (map_nonneg (CStarMatrix.mapₙₐ QA.toNonUnitalStarAlgHom) hM) }
     have hΦ1 : Φ 1 = 1 := by
       change Ψ (Q 1) = 1
       exact hΨQ 1
     have hΦE : ∀ x : E.toCStarClosure, Φ (x : E.cstarClosure) = E.cstarClosure.subtype x :=
-      fun x ↦ hΨQ ⟨(x : H →L[ℂ] H), x.2⟩
+      fun x ↦ hΨQ ⟨(x : H →L[ℂ] H), x.property⟩
     have hΦ_eq := hbdry.unique_ucp Φ hΦ1 hΦE
     obtain ⟨v, hv⟩ := exists_ne (0 : H)
     let R : H →L[ℂ] H := InnerProductSpace.rankOne ℂ v v
@@ -1004,12 +1009,12 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
       Ψ₀.map_mul_eq_zero_of_idempotent hΨ₀1 hΨ₀idem (hΨ₀E ⟨a, ha⟩) hv
     have hS_closed : IsClosed (S : Set (H →L[ℂ] H)) := by
       have heq : (S : Set (H →L[ℂ] H)) = ⋂ v : {v : H →L[ℂ] H // Ψ₀ v = 0},
-          ({a : H →L[ℂ] H | Ψ₀ (a * v.1) = 0} ∩ {a : H →L[ℂ] H | Ψ₀ (v.1 * a) = 0}) := by
+          ({a : H →L[ℂ] H | Ψ₀ (a * v.val) = 0} ∩ {a : H →L[ℂ] H | Ψ₀ (v.val * a) = 0}) := by
         ext a; simp [S]
       rw [heq]
       refine isClosed_iInter fun v ↦
-        (isClosed_eq (Ψ₀.continuous.comp (continuous_mul_const v.1)) continuous_const).inter
-          (isClosed_eq (Ψ₀.continuous.comp (continuous_const_mul v.1)) continuous_const)
+        (isClosed_eq (Ψ₀.continuous.comp (continuous_mul_const v.val)) continuous_const).inter
+          (isClosed_eq (Ψ₀.continuous.comp (continuous_const_mul v.val)) continuous_const)
     have hAS : E.cstarClosure ≤ S := E.cstarClosure_minimal hES hS_closed
     have hKS : ∀ K : H →L[ℂ] H, IsCompactOperator K → K ∈ S := fun K hKc ↦ hAS (hK K hKc)
     let J : TwoSidedIdeal (ContinuousLinearMap.compactTwoSidedIdeal ℂ H) :=
@@ -1022,15 +1027,15 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
         (fun {x} hx ↦ show Ψ₀ (-(x : H →L[ℂ] H)) = 0 by
           rw [map_neg, show Ψ₀ (x : H →L[ℂ] H) = 0 from hx, neg_zero])
         (fun {a x} hx ↦
-          (hKS a.1 (ContinuousLinearMap.mem_compactTwoSidedIdeal_iff.mp a.2) x.1 hx).1)
+          (hKS a.val (ContinuousLinearMap.mem_compactTwoSidedIdeal_iff.mp a.property) x.val hx).1)
         (fun {x a} hx ↦
-          (hKS a.1 (ContinuousLinearMap.mem_compactTwoSidedIdeal_iff.mp a.2) x.1 hx).2)
+          (hKS a.val (ContinuousLinearMap.mem_compactTwoSidedIdeal_iff.mp a.property) x.val hx).2)
     have _ : IsClosed (J : Set (ContinuousLinearMap.compactTwoSidedIdeal ℂ H)) := by
       have heq : (J : Set (ContinuousLinearMap.compactTwoSidedIdeal ℂ H)) =
           {k : ContinuousLinearMap.compactTwoSidedIdeal ℂ H | Ψ₀ (k : H →L[ℂ] H) = 0} := by
         ext k; exact TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _
       rw [heq]
-      exact isClosed_eq (Ψ₀.continuous.comp continuous_subtype_val) continuous_const
+      exact isClosed_eq (Ψ₀.continuous.comp continuous_subtypeVal) continuous_const
     rcases ContinuousLinearMap.eq_bot_or_eq_top_of_isClosed_compactTwoSidedIdeal J with
       hJbot | hJtop
     · have hΨ₀_inj : ∀ v : H →L[ℂ] H, Ψ₀ v = 0 → v = 0 := fun v hv ↦ by
@@ -1080,12 +1085,12 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
       have hSA : PaperLib.Submodule.IsOperatorSystem SA :=
         ⟨E.cstarClosure.one_mem, fun _ hx ↦ StarMemClass.star_mem (s := E.cstarClosure) hx⟩
       let φSub : SA →ₗ[ℂ] (H →L[ℂ] H) :=
-        { toFun := fun x ↦ φ ⟨x.1, x.2⟩
-          map_add' := fun x y ↦ φ.map_add ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-          map_smul' := fun c x ↦ φ.map_smul c ⟨x.1, x.2⟩ }
+        { toFun := fun x ↦ φ ⟨x.val, x.property⟩
+          map_add' := fun x y ↦ φ.map_add ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+          map_smul' := fun c x ↦ φ.map_smul c ⟨x.val, x.property⟩ }
       have hφSub_cp : PaperLib.Submodule.IsCompletelyPositiveOn SA φSub := fun k M hM ↦ by
         let MA : CStarMatrix (Fin k) (Fin k) E.cstarClosure :=
-          CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨(M i j).1, (M i j).2⟩)
+          CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨(M i j).val, (M i j).property⟩)
         let ιk : CStarMatrix (Fin k) (Fin k) E.cstarClosure →⋆ₙₐ[ℂ]
             CStarMatrix (Fin k) (Fin k) (H →L[ℂ] H) :=
           CStarMatrix.mapₙₐ E.cstarClosure.subtype.toNonUnitalStarAlgHom
@@ -1099,13 +1104,13 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
       obtain ⟨Φ, hΦ_ext⟩ := PaperLib.Submodule.exists_cp_extension_hilbert SA hSA φSub hφSub_cp
       have hΦ1 : Φ 1 = 1 := (hΦ_ext ⟨1, hSA.one_mem⟩).trans hφ1
       have hΦE : ∀ x : E, Φ (x : H →L[ℂ] H) = x := fun x ↦ by
-        have h := hΦ_ext ⟨x.1, E.subset_cstarClosure x.2⟩
-        have hE' := hφE ⟨⟨x.1, E.subset_cstarClosure x.2⟩, x.2⟩
+        have h := hΦ_ext ⟨x.val, E.subset_cstarClosure x.property⟩
+        have hE' := hφE ⟨⟨x.val, E.subset_cstarClosure x.property⟩, x.property⟩
         simpa [φSub] using h.trans hE'
       intro a
       have hΦa : Φ (a : H →L[ℂ] H) = (a : H →L[ℂ] H) :=
         eq_id_of_minimal_ucp_eq_id hmin_id Φ hΦ1 hΦE (a : H →L[ℂ] H)
-      have hExt := hΦ_ext ⟨a.1, a.2⟩
+      have hExt := hΦ_ext ⟨a.val, a.property⟩
       exact hExt.symm.trans hΦa
     · exfalso
       apply hnot_iso
@@ -1135,6 +1140,9 @@ theorem arveson_boundary_theorem [Nontrivial H] (E : OperatorSubsystem (H →L[�
             ‖CStarMatrix.mapₙₐ Q.toNonUnitalStarAlgHom Amat‖ := by
           rw [CStarAlgebra.cstar_matrixNorm_eq]
           congr 1
+          ext i j
+          exact congrFun (NonUnitalStarAlgHom.coe_toContinuousLinearMap Q.toNonUnitalStarAlgHom)
+            (X i j : H →L[ℂ] H)
         rw [hnormA, hnormQA]
         exact norm_le_cstarMatrix_map_of_kill_ker Q Ψ₀ hΨ₀1 hΨ₀K k Amat fun i j ↦ hΨ₀E (X i j)
 
@@ -1166,7 +1174,9 @@ theorem isBoundaryRepresentation_of_essentialNorm_lt_opNorm [Nontrivial H]
     have hq :
         (ContinuousLinearMap.calkinStarAlgHom H).toNonUnitalStarAlgHom.toContinuousLinearMap T =
           ContinuousLinearMap.calkinMk ℂ H T :=
-      ContinuousLinearMap.calkinStarAlgHom_apply T
+      (congrFun (NonUnitalStarAlgHom.coe_toContinuousLinearMap
+        (ContinuousLinearMap.calkinStarAlgHom H).toNonUnitalStarAlgHom) T).trans
+        (ContinuousLinearMap.calkinStarAlgHom_apply T)
     rw [hq, ContinuousLinearMap.norm_calkinMk] at heq
     exact hlt.ne heq
 
@@ -1212,7 +1222,9 @@ theorem isBoundaryRepresentation_of_column_essentialNorm_lt_opNorm [Nontrivial H
       have hq :
           (ContinuousLinearMap.calkinStarAlgHom H).toNonUnitalStarAlgHom.toContinuousLinearMap
             (W j) = ContinuousLinearMap.calkinMk ℂ H (W j) :=
-        ContinuousLinearMap.calkinStarAlgHom_apply (W j)
+        (congrFun (NonUnitalStarAlgHom.coe_toContinuousLinearMap
+          (ContinuousLinearMap.calkinStarAlgHom H).toNonUnitalStarAlgHom) (W j)).trans
+          (ContinuousLinearMap.calkinStarAlgHom_apply (W j))
       rw [hq, ContinuousLinearMap.star_calkinMk]
     rw [hmul, CStarMatrix.norm_ofMatrix_fin_one, ContinuousLinearMap.calkinStarAlgHom_apply,
       ContinuousLinearMap.norm_calkinMk]
@@ -1245,7 +1257,7 @@ theorem isBoundaryRepresentation_id_top [Nontrivial H] :
             (CStarMatrix.mapₙₐ
               (⊤ : OperatorSubsystem (H →L[ℂ] H)).cstarClosure.subtype.toNonUnitalStarAlgHom M).map
                 Φ := by ext i j; rfl
-        rw [heq]
+        rw [LinearMap.toFun_eq_coe, heq]
         exact Φ.map_cstarMatrix_nonneg _ (map_nonneg (CStarMatrix.mapₙₐ _) hM) }
   have hΦ'1 : Φ' 1 = 1 := hΦ1
   have hΦ'E : ∀ x : (⊤ : OperatorSubsystem (H →L[ℂ] H)).toCStarClosure,
@@ -1277,10 +1289,10 @@ theorem isBoundaryRepresentation_of_finiteDimensional [FiniteDimensional ℂ H] 
         have heq : M.map (Φ.toLinearMap.comp E.cstarClosure.subtype.toAlgHom.toLinearMap) =
             (CStarMatrix.mapₙₐ E.cstarClosure.subtype.toNonUnitalStarAlgHom M).map Φ := by
           ext i j; rfl
-        rw [heq]
+        rw [LinearMap.toFun_eq_coe, heq]
         exact Φ.map_cstarMatrix_nonneg _ (map_nonneg (CStarMatrix.mapₙₐ _) hM) }
   have hmem : a ∈ E.cstarClosure := by rw [hgen]; trivial
-  exact hbdry.unique_ucp Φ' hΦ1 (fun x ↦ hΦE ⟨(x : H →L[ℂ] H), x.2⟩) ⟨a, hmem⟩
+  exact hbdry.unique_ucp Φ' hΦ1 (fun x ↦ hΦE ⟨(x : H →L[ℂ] H), x.property⟩) ⟨a, hmem⟩
 
 end ArvesonBoundary
 
@@ -1336,8 +1348,9 @@ theorem exists_proper_isBoundaryRepresentation_finTwo :
         fun M hM ↦ ⟨e.symm M, E.subset_cstarClosure (by
           change e (e.symm M) ∈ toeplitzFinTwo.carrier
           rw [e.apply_symm_apply]; exact hM), e.apply_symm_apply M⟩
-      have hcont : Continuous e.symm :=
-        e.symm.toNonUnitalStarAlgHom.toContinuousLinearMap.continuous
+      have hcont : Continuous e.symm := by
+        have h := e.symm.toNonUnitalStarAlgHom.toContinuousLinearMap.continuous
+        rwa [NonUnitalStarAlgHom.coe_toContinuousLinearMap] at h
       have hclosed : IsClosed (Smap : Set (CStarMatrix (Fin 2) (Fin 2) ℂ)) := by
         have hpre : (Smap : Set (CStarMatrix (Fin 2) (Fin 2) ℂ)) =
             e.symm ⁻¹' (E.cstarClosure : Set (H →L[ℂ] H)) := by
@@ -1410,7 +1423,7 @@ theorem not_isBoundaryRepresentation_toCStarClosure_bot_finTwo :
   let K : Submodule ℂ H := Submodule.span ℂ {e₀}
   have hK_inv : E.cstarClosure.subtype.toNonUnitalStarAlgHom.IsInvariantSubspace K := by
     intro a ξ hξ
-    obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.mp (hle a.2)
+    obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.mp (hle a.property)
     change (a : H →L[ℂ] H) ξ ∈ K
     rw [← hc, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self]
     exact K.smul_mem c hξ

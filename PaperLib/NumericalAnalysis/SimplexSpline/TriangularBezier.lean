@@ -31,6 +31,11 @@ explicit degree-`2` evaluation.
   `Polynomial.triBezierPatch_zero_one`, `Polynomial.triBezierPatch_edge_eta_zero`,
   `Polynomial.triBezierPatch_edge_xi_zero`, `Polynomial.triBezierPatch_edge_diag`,
   `Polynomial.triBezierPatch_two_apply`: triangular Bézier patch evaluation and boundary properties.
+
+## References
+
+* Ema Češek, Aleš Vavpetič, *A Quadratic $G^1$ Spline Approximation of the Sphere over Uniform
+  Polyhedra*, arXiv:2606.25697 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +259,7 @@ convex hull of the degree-`d` control net. -/
 theorem triBezierPatch_mem_convexHull (d : ℕ) (b : ℕ × ℕ × ℕ → E) {ξ η : ℝ}
     (h : (ξ, η) ∈ stdSimplex2D) :
     triBezierPatch d b ξ η ∈
-      convexHull ℝ (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.1) := by
+      convexHull ℝ (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.val) := by
   let S := Finset.univ.sigma fun i : Fin (d + 1) ↦ Finset.univ (α := Fin (d + 1 - i))
   let w : (i : Fin (d + 1)) × Fin (d + 1 - i) → ℝ := fun p ↦
     triBernstein d p.1 p.2 (d - p.1 - p.2) ξ η
@@ -272,7 +277,7 @@ theorem triBezierPatch_mem_convexHull (d : ℕ) (b : ℕ × ℕ × ℕ → E) {�
     rfl
   have hz : ∀ p ∈ S,
       z p ∈ convexHull ℝ
-        (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.1) := by
+        (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.val) := by
     intro p _
     have hp : (p.1 : ℕ) + (p.2 : ℕ) + (d - (p.1 : ℕ) - (p.2 : ℕ)) = d := by
       have := p.1.isLt
@@ -280,7 +285,7 @@ theorem triBezierPatch_mem_convexHull (d : ℕ) (b : ℕ × ℕ × ℕ → E) {�
       omega
     exact subset_convexHull ℝ _ ⟨⟨((p.1 : ℕ), (p.2 : ℕ), d - (p.1 : ℕ) - (p.2 : ℕ)), hp⟩, rfl⟩
   have hmem := (convex_convexHull ℝ
-    (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.1)).sum_mem hw0 hw1 hz
+    (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = d} ↦ b q.val)).sum_mem hw0 hw1 hz
   have heq : ∑ p ∈ S, w p • z p = triBezierPatch d b ξ η := by
     rw [Finset.sum_sigma, triBezierPatch_apply]
     simp only [Finset.sum_fin_eq_sum_range]
@@ -424,7 +429,7 @@ theorem exists_nondegenerate_quadBezier_euclideanThree :
       triBezierPatch 2 b 1 0 = EuclideanSpace.single 0 1 ∧
       triBezierPatch 2 b 0 1 = EuclideanSpace.single 1 1 ∧
       triBezierPatch 2 b (1 / 3) (1 / 3) ∈
-        convexHull ℝ (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = 2} ↦ b q.1) := by
+        convexHull ℝ (Set.range fun q : {p : ℕ × ℕ × ℕ // p.1 + p.2.1 + p.2.2 = 2} ↦ b q.val) := by
   let b : ℕ × ℕ × ℕ → EuclideanSpace ℝ (Fin 3) := fun p ↦
     match p with
     | (0, 0, 2) => EuclideanSpace.single 2 1

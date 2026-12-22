@@ -7,7 +7,7 @@ module
 public import PaperLib.Analysis.Variational.InfimalConvolution
 
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Evenly Convex Sets, Functions, and Hulls
@@ -107,6 +107,9 @@ on functions.
 * M. Volle, J. E. Martínez-Legaz, and J. Vicente-Pérez, *Duality for closed convex functions and
   evenly convex functions*, J. Optim. Theory Appl. 167 (2015), 985–997,
   DOI `10.1007/s10957-013-0395-4`.
+* Maria Dolores Fajardo, José Vidal, *Lagrange duality on DC evenly convex optimization problems
+  via a generalized conjugation scheme*, arXiv:2403.11248 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -268,10 +271,10 @@ the intersection of all open half-spaces containing it. -/
 theorem isEvenlyConvex_iff_eq_iInter_openHalfSpaces {C : Set E} :
     IsEvenlyConvex C ↔
       C = ⋂ p : {p : StrongDual ℝ E × ℝ // ∀ x ∈ C, p.1 x < p.2},
-        {x : E | p.1.1 x < p.1.2} := by
+        {x : E | p.val.1 x < p.val.2} := by
   constructor
   · intro hC
-    refine Subset.antisymm (fun x hx ↦ mem_iInter.2 fun p ↦ p.2 x hx) fun x₀ hx₀ ↦ ?_
+    refine Subset.antisymm (fun x hx ↦ mem_iInter.2 fun p ↦ p.property x hx) fun x₀ hx₀ ↦ ?_
     by_contra hnot
     obtain ⟨xStar, hxStar⟩ := isEvenlyConvex_iff_lt.1 hC x₀ hnot
     have hmem := mem_iInter.1 hx₀ ⟨(xStar, xStar x₀), hxStar⟩
@@ -279,7 +282,7 @@ theorem isEvenlyConvex_iff_eq_iInter_openHalfSpaces {C : Set E} :
     exact lt_irrefl _ hmem
   · intro hC
     rw [hC]
-    exact isEvenlyConvex_iInter fun p ↦ isEvenlyConvex_setOf_lt p.1.1 p.1.2
+    exact isEvenlyConvex_iInter fun p ↦ isEvenlyConvex_setOf_lt p.val.1 p.val.2
 
 /-- Preimages of evenly convex sets under continuous linear maps are evenly convex. -/
 theorem IsEvenlyConvex.preimage {F : Type*} [TopologicalSpace F] [AddCommGroup F] [Module ℝ F]
@@ -673,34 +676,34 @@ variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Module ℝ E]
 /-- The *evenly convex hull* of `f : E → EReal` is the pointwise supremum of all evenly convex
 minorants of `f`. -/
 def evenlyConvexFunHull (f : E → EReal) (x : E) : EReal :=
-  ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.1 x
+  ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.val x
 
 /-- The function-level defining formula for `PaperLib.EvenlyConvex.evenlyConvexFunHull`. -/
 theorem evenlyConvexFunHull_def (f : E → EReal) :
     evenlyConvexFunHull f =
-      fun x ↦ ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.1 x := by
+      fun x ↦ ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.val x := by
   exact rfl
 
 /-- The pointwise defining formula for `PaperLib.EvenlyConvex.evenlyConvexFunHull`. -/
 theorem evenlyConvexFunHull_apply (f : E → EReal) (x : E) :
     evenlyConvexFunHull f x =
-      ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.1 x := by
+      ⨆ k : {k : E → EReal // IsEvenlyConvexFun k ∧ k ≤ f}, k.val x := by
   exact rfl
 
 /-- The evenly convex hull of any functional is evenly convex. -/
 theorem isEvenlyConvexFun_evenlyConvexFunHull (f : E → EReal) :
     IsEvenlyConvexFun (evenlyConvexFunHull f) := by
   rw [evenlyConvexFunHull_def]
-  exact isEvenlyConvexFun_iSup fun k ↦ k.2.1
+  exact isEvenlyConvexFun_iSup fun k ↦ k.property.1
 
 /-- `evenlyConvexFunHull f` lies pointwise below `f`. -/
 theorem evenlyConvexFunHull_le (f : E → EReal) : evenlyConvexFunHull f ≤ f :=
-  fun x ↦ iSup_le fun k ↦ k.2.2 x
+  fun x ↦ iSup_le fun k ↦ k.property.2 x
 
 /-- Any evenly convex functional lying below `f` also lies below `evenlyConvexFunHull f`. -/
 theorem le_evenlyConvexFunHull {f k : E → EReal} (hk : IsEvenlyConvexFun k) (hkf : k ≤ f) :
     k ≤ evenlyConvexFunHull f :=
-  fun x ↦ le_iSup (fun m : {m : E → EReal // IsEvenlyConvexFun m ∧ m ≤ f} ↦ m.1 x) ⟨k, hk, hkf⟩
+  fun x ↦ le_iSup (fun m : {m : E → EReal // IsEvenlyConvexFun m ∧ m ≤ f} ↦ m.val x) ⟨k, hk, hkf⟩
 
 /-- An evenly convex functional equals its own evenly convex hull. -/
 theorem IsEvenlyConvexFun.evenlyConvexFunHull_eq {f : E → EReal} (hf : IsEvenlyConvexFun f) :
@@ -748,9 +751,9 @@ theorem evenlyConvexFunHull_erealIndicator (C : Set E) :
   refine iSup_le fun k ↦ ?_
   by_cases hx : x ∈ evenlyConvexHull C
   · rw [erealIndicator_of_mem hx]
-    have hsub : C ⊆ {y : E | k.1 y ≤ 0} := fun y hy ↦
-      (k.2.2 y).trans (by rw [erealIndicator_of_mem hy])
-    exact evenlyConvexHull_min hsub (k.2.1.isEvenlyConvex_sublevel 0) hx
+    have hsub : C ⊆ {y : E | k.val y ≤ 0} := fun y hy ↦
+      (k.property.2 y).trans (by rw [erealIndicator_of_mem hy])
+    exact evenlyConvexHull_min hsub (k.property.1.isEvenlyConvex_sublevel 0) hx
   · rw [erealIndicator_of_notMem hx]
     exact le_top
 

@@ -3,7 +3,8 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Spectrum.Sequence
 
-import TauCeti.Analysis.PDE.Spectrum.Interval
+import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 
 /-!
 # Variational Comparison, Domain Monotonicity, and Spectral Semigroup Decay for Elliptic Operators
@@ -19,9 +20,9 @@ abstract Hilbert spaces.
 * `TauCeti.PDE.memLp_energyIntegrand_mono`, `TauCeti.PDE.energyFormH1L0_extendByZeroL`:
   restriction of essentially bounded jet integrands to open subdomains $\Omega_1 \subseteq
   \Omega_2$ and zero-extension invariance of the bundled $H^1_0$ energy form.
-* `TauCeti.PDE.isCoercive_energyFormH1L0_mono`, `TauCeti.PDE.energyFormH1_comm_mono`:
-  inheritance of coercivity and symmetry on $H^1_0(\Omega_1, \mu)$ from $H^1_0(\Omega_2, \mu)$
-  via isometric zero extension.
+* `TauCeti.PDE.energyFormH1_comm_mono`:
+  inheritance of symmetry on $H^1_0(\Omega_1, \mu)$ from $H^1_0(\Omega_2, \mu)$ via isometric zero
+  extension.
 * `TauCeti.PDE.firstDirichletEigenvalue_le_of_le`,
   `TauCeti.PDE.firstDirichletEigenvalue_anti_domain`: domain monotonicity
   $\lambda_1(\Omega_2; a, b, c) \le \lambda_1(\Omega_1; a, b, c)$ for $\Omega_1 \subseteq
@@ -43,6 +44,12 @@ abstract Hilbert spaces.
 * `TauCeti.PDE.exists_dirichletEigenbasis_modalParabolicSemigroup_decay`: synthesis of an
   orthonormal Dirichlet eigenbasis on $L^2(\Omega, \mu)$ and sharp $e^{-t \lambda_1}$ decay of its
   modal parabolic semigroup on nonempty bounded open domains in positive dimension.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y. H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem for semilinear evolution equations*, arXiv:2201.13337 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -103,22 +110,6 @@ theorem energyFormH1L0_extendByZeroL {Omega₁ Omega₂ : Opens (EuclideanSpace 
     energyFormH1L0 hcoeff₂ (W1p0.extendByZeroL hsub u) (W1p0.extendByZeroL hsub v) =
       energyFormH1L0 (memLp_energyIntegrand_mono hsub hcoeff₂) u v := by
   rw [energyFormH1L0_apply, energyFormH1L0_apply, energyFormH1_extendByZeroL]
-
-/-- **Subdomain inheritance of coercivity.** If the divergence-form energy is coercive on
-$H^1_0(\Omega_2, \mu)$, then it is coercive on $H^1_0(\Omega_1, \mu)$ for every open
-$\Omega_1 \subseteq \Omega_2$ with the same coercivity constant. -/
-theorem isCoercive_energyFormH1L0_mono {Omega₁ Omega₂ : Opens (EuclideanSpace ℝ ι)}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {c : EuclideanSpace ℝ ι → ℝ}
-    (hsub : Omega₁ ≤ Omega₂)
-    (hcoeff₂ : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega₂))
-    (hcoercive₂ : IsCoercive (energyFormH1L0 hcoeff₂)) :
-    IsCoercive (energyFormH1L0 (memLp_energyIntegrand_mono hsub hcoeff₂)) := by
-  obtain ⟨γ, hγ, hlow⟩ := hcoercive₂
-  refine ⟨γ, hγ, fun u ↦ ?_⟩
-  rw [← energyFormH1L0_extendByZeroL hsub hcoeff₂ u u, ← W1p0.norm_extendByZeroL hsub u]
-  exact hlow (W1p0.extendByZeroL hsub u)
 
 /-- **Subdomain inheritance of symmetry.** If the divergence-form energy is symmetric on
 $H^1_0(\Omega_2, \mu)$, then it is symmetric on $H^1_0(\Omega_1, \mu)$ for every open
@@ -181,10 +172,10 @@ theorem firstDirichletEigenvalue_anti_domain {Omega₁ Omega₂ : Opens (Euclide
         energyFormH1 a b c (v : W1p mu Omega₂ 2) (u : W1p mu Omega₂ 2)) :
     firstDirichletEigenvalue hcoeff₂ hcoercive₂ ≤
       firstDirichletEigenvalue (memLp_energyIntegrand_mono hsub hcoeff₂)
-        (isCoercive_energyFormH1L0_mono hsub hcoeff₂ hcoercive₂) :=
+        (isCoercive_energyFormH1L0_of_domain_le hsub hcoeff₂ hcoercive₂) :=
   firstDirichletEigenvalue_le_of_le hsub hne₁
     (memLp_energyIntegrand_mono hsub hcoeff₂)
-    (isCoercive_energyFormH1L0_mono hsub hcoeff₂ hcoercive₂)
+    (isCoercive_energyFormH1L0_of_domain_le hsub hcoeff₂ hcoercive₂)
     hcoeff₂ hcoercive₂ hsymm₂
 
 /-- **Quadratic-form comparison for the principal Dirichlet eigenvalue.** On a nonempty open set
@@ -410,8 +401,8 @@ private lemma modalFactor_of_monotone {κ : ℕ → ℝ} (hmono : Monotone κ) {
 
 private lemma memℓp_modalFactor_mul (κ : ℕ → ℝ) (t : ℝ) (c : lp (fun _ : ℕ ↦ ℝ) 2) :
     Memℓp (fun k : ℕ ↦ modalFactor κ t k * c k) 2 := by
-  refine (Real.exp (-t * κ 0) • c).prop.mono' fun k ↦ ?_
-  simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs,
+  refine (Real.exp (-t * κ 0) • c).memℓp.mono' fun k ↦ ?_
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs,
     abs_of_pos (Real.exp_pos _)]
   exact mul_le_mul_of_nonneg_right (abs_modalFactor_le κ t k) (abs_nonneg _)
 
@@ -420,8 +411,8 @@ private lemma norm_modalFactor_mul_le (κ : ℕ → ℝ) (t : ℝ) (c : lp (fun 
       Real.exp (-t * κ 0) * ‖c‖ := by
   calc ‖(⟨fun k ↦ modalFactor κ t k * c k, memℓp_modalFactor_mul κ t c⟩ : lp (fun _ : ℕ ↦ ℝ) 2)‖
       ≤ ‖Real.exp (-t * κ 0) • c‖ := lp.norm_mono two_ne_zero fun k ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs,
-          abs_of_pos (Real.exp_pos _)]
+        simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul,
+          Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
         exact mul_le_mul_of_nonneg_right (abs_modalFactor_le κ t k) (abs_nonneg _)
     _ = Real.exp (-t * κ 0) * ‖c‖ := by
         rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
@@ -500,7 +491,7 @@ theorem modalParabolicSemigroup_basis {H : Type*} [NormedAddCommGroup H] [InnerP
     modalParabolicSemigroup basis κ t (basis k) = Real.exp (-t * κ k) • basis k := by
   apply basis.repr.injective
   ext j
-  rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, basis.repr_apply_apply,
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, basis.repr_apply_apply,
     inner_basis_modalParabolicSemigroup basis hmono ht, basis.repr_self]
   by_cases hjk : j = k
   · subst hjk

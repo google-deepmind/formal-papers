@@ -74,6 +74,11 @@ Lean axioms:
   `SimpleGraph.EdgeDegDiamPowerThreeConjecture`, `SimpleGraph.EdgeDegDiamAsymptoticConjecture`,
   `SimpleGraph.ErdosNesetrilStrongChromaticConjecture.strongCliqueConjecture`,
   `SimpleGraph.cliqueNum_lineGraph_le_three_halves_maxDegree`.
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Shivaramakrishna Pragada, *An improved bound for the strong clique
+  index of graphs*, arXiv:2607.02698 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +156,7 @@ theorem strongCliqueIndex_le_toNat_strongChromaticIndex {V : Type*} [Finite V]
   obtain ⟨s, hs⟩ := (G.lineGraph.graphPower 2).exists_isNClique_cliqueNum
   have hcard : Nat.card s ≤ (G.lineGraph.graphPower 2).chromaticNumber.toNat :=
     hcol.card_le_of_pairwise_adj Subtype.val fun x y hne ↦
-      hs.isClique x.2 y.2 (Subtype.coe_ne_coe.mpr hne)
+      hs.isClique x.property y.property (Subtype.coe_ne_coe.mpr hne)
   simpa [hs.card_eq] using hcard
 
 /-- On a finite vertex type, the strong clique index is bounded above by the strong chromatic
@@ -331,7 +336,7 @@ theorem Subgraph.isStrongClique_of_adj {V : Type*} {G : SimpleGraph V} {H : G.Su
 def Subgraph.toInducedSubgraph {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) :
     (G.induce H.verts).Subgraph where
   verts := Set.univ
-  Adj x y := H.Adj x.1 y.1
+  Adj x y := H.Adj x.val y.val
   adj_sub h := H.adj_sub h
   edge_vert _ := Set.mem_univ _
   symm := ⟨fun _ _ h ↦ h.symm⟩
@@ -343,7 +348,7 @@ theorem Subgraph.toInducedSubgraph_verts {V : Type*} {G : SimpleGraph V} (H : G.
 
 @[simp]
 theorem Subgraph.toInducedSubgraph_adj {V : Type*} {G : SimpleGraph V} (H : G.Subgraph)
-    (x y : H.verts) : H.toInducedSubgraph.Adj x y ↔ H.Adj x.1 y.1 := Iff.rfl
+    (x y : H.verts) : H.toInducedSubgraph.Adj x y ↔ H.Adj x.val y.val := Iff.rfl
 
 /-- Canonical graph isomorphism between the coercion of `H.toInducedSubgraph` and `H.coe`. -/
 def Subgraph.toInducedSubgraphIso {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) :
@@ -355,7 +360,7 @@ def Subgraph.toInducedSubgraphIso {V : Type*} {G : SimpleGraph V} (H : G.Subgrap
 
 @[simp, grind =]
 theorem Subgraph.toInducedSubgraphIso_apply {V : Type*} {G : SimpleGraph V} (H : G.Subgraph)
-    (x : H.toInducedSubgraph.verts) : H.toInducedSubgraphIso x = x.1 := by
+    (x : H.toInducedSubgraph.verts) : H.toInducedSubgraphIso x = x.val := by
   rfl
 
 @[simp, grind =]
@@ -434,7 +439,7 @@ theorem exists_isStrongClique_ncard_edgeSet_eq {V : Type*} [Finite V] (G : Simpl
       Adj := fun u v ↦ ∃ e ∈ s, (e : Sym2 V) = s(u, v)
       adj_sub := by
         rintro u v ⟨e, _, he⟩
-        exact (G.mem_edgeSet).mp (he ▸ e.2)
+        exact (G.mem_edgeSet).mp (he ▸ e.property)
       edge_vert := fun _ ↦ Set.mem_univ _
       symm := ⟨by
         rintro u v ⟨e, hes, he⟩
@@ -484,7 +489,7 @@ theorem Subgraph.oreDegree_def {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) 
 /-- When $E(H) = \emptyset$, the Ore-degree $\sigma_G(H)$ is $0$. -/
 theorem Subgraph.oreDegree_of_edgeSet_eq_empty {V : Type*} {G : SimpleGraph V} {H : G.Subgraph}
     (h : H.edgeSet = ∅) : H.oreDegree = 0 := by
-  rw [Subgraph.oreDegree_def, h, Set.image_empty, csSup_empty]
+  rw [Subgraph.oreDegree_def, h, Set.image_empty, sSup_empty]
   rfl
 
 /-- The Ore-degree of the empty subgraph $\bot$ is $0$. -/
@@ -527,7 +532,7 @@ theorem Subgraph.oreDegree_le_iff {V : Type*} [Finite V] {G : SimpleGraph V} {H 
   by_cases hempty : H.edgeSet = ∅
   · rw [Subgraph.oreDegree_of_edgeSet_eq_empty hempty]
     exact Nat.zero_le m
-  · obtain ⟨e₀, he₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  · obtain ⟨e₀, he₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
     rw [Subgraph.oreDegree_def]
     refine csSup_le ⟨_, ⟨e₀, he₀, rfl⟩⟩ ?_
     rintro _ ⟨e, he, rfl⟩
@@ -556,8 +561,8 @@ theorem Subgraph.oreDegree_toInducedSubgraph_le {V : Type*} [Finite V] {G : Simp
   rw [Subgraph.oreDegree_le_iff]
   intro x y hxy
   have hinj : ∀ z : H.verts,
-      Nat.card ((G.induce H.verts).neighborSet z) ≤ Nat.card (G.neighborSet z.1) := fun z ↦
-    Nat.card_le_card_of_injective (fun w ↦ ⟨w.1.1, w.2⟩) fun a b hab ↦
+      Nat.card ((G.induce H.verts).neighborSet z) ≤ Nat.card (G.neighborSet z.val) := fun z ↦
+    Nat.card_le_card_of_injective (fun w ↦ ⟨w.val.val, w.property⟩) fun a b hab ↦
       Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
   exact (add_le_add (hinj x) (hinj y)).trans (H.le_oreDegree_of_adj hxy)
 
@@ -703,7 +708,7 @@ theorem ncard_edgeSet_le_two_mul_add_one_pow {V : Type*} [Finite V] (G : SimpleG
   | succ k =>
     by_cases hempty : G.edgeSet = ∅
     · simp [hempty]
-    · obtain ⟨e₀, he₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e₀, he₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
       have hdeg : ∀ v, G.degree v ≤ Δ := fun v ↦ by
         rw [← G.card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card]
         exact hΔ v
@@ -844,8 +849,8 @@ private lemma ncard_edgeSet_congr {α β : Type*} {G : SimpleGraph α} {H : Simp
 private lemma natCard_neighborSet_congr {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
     (f : G ≃g H) (v : α) : Nat.card (G.neighborSet v) = Nat.card (H.neighborSet (f v)) :=
   Nat.card_congr
-    { toFun := fun w ↦ ⟨f w.1, f.map_rel_iff.mpr w.2⟩
-      invFun := fun w ↦ ⟨f.symm w.1, by simpa using f.symm.map_rel_iff.mpr w.2⟩
+    { toFun := fun w ↦ ⟨f w.val, f.map_rel_iff.mpr w.property⟩
+      invFun := fun w ↦ ⟨f.symm w.val, by simpa using f.symm.map_rel_iff.mpr w.property⟩
       left_inv := fun w ↦ by ext; simp
       right_inv := fun w ↦ by ext; simp }
 
@@ -1057,15 +1062,15 @@ private def mapIsoSubgraph {α β : Type*} {G : SimpleGraph α} {G' : SimpleGrap
 private def mapIsoSubgraphCoeIso {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
     (f : G ≃g G') (H : G.Subgraph) : H.coe ≃g (mapIsoSubgraph f H).coe where
   toEquiv :=
-    { toFun := fun x ↦ ⟨f x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨f.symm y.1, by
-        rcases y.2 with ⟨x, hx, hfx⟩
+    { toFun := fun x ↦ ⟨f x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨f.symm y.val, by
+        rcases y.property with ⟨x, hx, hfx⟩
         simpa [← hfx] using hx⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by ext; simp }
   map_rel_iff' := by
     intro x y
-    change H.Adj (f.symm (f x.1)) (f.symm (f y.1)) ↔ H.Adj x.1 y.1
+    change H.Adj (f.symm (f x.val)) (f.symm (f y.val)) ↔ H.Adj x.val y.val
     simp
 
 private lemma mapIsoSubgraph_ncard_edgeSet {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
@@ -1263,7 +1268,7 @@ theorem cliqueNum_lineGraph_le_three_halves_maxDegree {V : Type*} [Fintype V] (G
     by_cases hstar : ∀ e ∈ s, u ∈ (e : Sym2 V)
     · have hinj : s.card ≤ (G.incidenceFinset u).card := by
         refine Finset.card_le_card_of_injOn (fun e ↦ (e : Sym2 V))
-          (fun e hes ↦ G.mem_incidenceFinset.mpr ⟨e.2, hstar e hes⟩) ?_
+          (fun e hes ↦ G.mem_incidenceFinset.mpr ⟨e.property, hstar e hes⟩) ?_
         intro a _ b _ hab
         exact Subtype.ext hab
       have hle : s.card ≤ G.maxDegree :=
@@ -1275,12 +1280,12 @@ theorem cliqueNum_lineGraph_le_three_halves_maxDegree {V : Type*} [Fintype V] (G
         obtain ⟨v, hv⟩ := Sym2.mem_iff_exists.mp hu₁
         refine ⟨v, ?_, hv⟩
         rintro rfl
-        exact G.not_isDiag_of_mem_edgeSet e₁.2 (hv ▸ Sym2.mk_isDiag_iff.mpr rfl)
+        exact G.not_isDiag_of_mem_edgeSet e₁.property (hv ▸ Sym2.mk_isDiag_iff.mpr rfl)
       obtain ⟨w, huw_ne, he₂_eq⟩ : ∃ w, u ≠ w ∧ (e₂ : Sym2 V) = s(u, w) := by
         obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp hu₂
         refine ⟨w, ?_, hw⟩
         rintro rfl
-        exact G.not_isDiag_of_mem_edgeSet e₂.2 (hw ▸ Sym2.mk_isDiag_iff.mpr rfl)
+        exact G.not_isDiag_of_mem_edgeSet e₂.property (hw ▸ Sym2.mk_isDiag_iff.mpr rfl)
       have hvw_ne : v ≠ w := by
         rintro rfl
         exact hne₁₂ (Subtype.ext (he₁_eq.trans he₂_eq.symm))
@@ -1335,9 +1340,9 @@ theorem cliqueNum_lineGraph_le_three_halves_maxDegree {V : Type*} [Fintype V] (G
           simp only [Finset.mem_insert, Finset.mem_singleton] at hx
           rcases hx with hxv | hxw
           · subst x
-            exact (G.mem_neighborFinset u v).mpr ((G.mem_edgeSet).mp (he₁_eq ▸ e₁.2))
+            exact (G.mem_neighborFinset u v).mpr ((G.mem_edgeSet).mp (he₁_eq ▸ e₁.property))
           · subst x
-            exact (G.mem_neighborFinset u w).mpr ((G.mem_edgeSet).mp (he₂_eq ▸ e₂.2))
+            exact (G.mem_neighborFinset u w).mpr ((G.mem_edgeSet).mp (he₂_eq ▸ e₂.property))
         have hc2 : ({v, w} : Finset V).card = 2 := Finset.card_pair hvw_ne
         calc
           2 = ({v, w} : Finset V).card := hc2.symm

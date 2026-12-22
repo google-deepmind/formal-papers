@@ -37,6 +37,12 @@ random variable by $\sqrt{2/\pi}$.
   interval `[0, 1]`.
 - `ProbabilityTheory.exists_tvDist_truncatedNormalMeasure_Icc_pos`: non-vacuity witness showing
   strictly positive total variation distance for distinct location parameters.
+
+## References
+
+* Yunus Emre Demirci, Ali Devran Kara, Serdar Yüksel, *Refined Bounds on Near Optimality Finite
+  Window Policies in POMDPs and Their Reinforcement Learning*, arXiv:2409.04351 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -1014,7 +1014,8 @@ private theorem pieriKBruhat_left_of_p1_no_flip {m : ℕ} {r : Fin (n - 1)} {w :
   obtain ⟨b, hb1, hb2⟩ := Finset.not_subset.mp
     (fun hsub ↦ not_le_of_gt hlt_card (Finset.card_le_card hsub))
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_lt] at hb1 hb2
-  have hwb_eq := eq_strandSucc_of_transposition_lt ((hb2 hb1.1).trans_lt hb1.2)
+  have hwb_eq := eq_strandSucc_of_transposition_lt (x := w b)
+    (by simpa [w', mul_apply] using (hb2 hb1.1).trans_lt hb1.2)
   have hub : u b = strand r :=
     le_antisymm (by simpa [w', mul_apply, hwb_eq.2] using hp2.kBruhatLE.le_apply_of_le hb1.1)
       (by simpa [w', mul_apply, hwb_eq.2] using hb2 hb1.1)
@@ -1373,7 +1374,8 @@ theorem pieriKBruhat_left_dichotomy {m : ℕ} {r : Fin (n - 1)} {w u : Perm (Fin
           obtain ⟨b, hb1, hb2⟩ := Finset.not_subset.mp
             (fun hsub ↦ not_le_of_gt hlt_card (Finset.card_le_card hsub))
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_lt] at hb1 hb2
-          have hub := eq_strandSucc_of_transposition_lt (hb1.2.trans_le (hb2 hb1.1))
+          have hub := eq_strandSucc_of_transposition_lt (x := u b)
+            (by simpa [u', mul_apply] using hb1.2.trans_le (hb2 hb1.1))
           have hw'b : w' b = strandSucc r := by
             have h1 : (w' b).val ≤ r.val + 1 := by
               have : w' b ≤ strandSucc r := hub.1 ▸ hb2 hb1.1
@@ -1415,7 +1417,8 @@ theorem pieriRevSupport_image_conj_revPerm_eq {m : ℕ} {r : Fin (n - 1)} {w u w
           ((Fin.revPerm : Perm (Fin n)) * transposition r * (Fin.revPerm : Perm (Fin n))) =
         ((pieriSupport m w' u').image (transposition r)).image Fin.rev := by
     rw [pieriRevSupport, Finset.image_image, Finset.image_image]
-    exact Finset.image_congr fun x _ ↦ by simp [Function.comp_apply, Fin.revPerm_apply]
+    exact Finset.image_congr fun x _ ↦ by
+      simp only [Function.comp_apply, mul_apply, Fin.revPerm_apply, Fin.rev_rev]
   rw [hcomm, pieriRevSupport]
   exact ⟨fun h ↦ congrArg (Finset.image Fin.rev) h, fun h ↦ by
     simpa [Finset.image_image, Function.comp_def] using congrArg (Finset.image Fin.rev) h⟩

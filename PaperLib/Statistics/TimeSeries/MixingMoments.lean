@@ -54,6 +54,8 @@ partial-sum variance convergence to the long-run variance series.
 - J. Davidson (1994), *Stochastic Limit Theory: An Introduction for Econometricians*,
   Oxford University Press.
 - E. Rio (2017), *Asymptotic Theory of Weakly Dependent Random Processes*, Springer.
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -786,9 +788,9 @@ private lemma natPastSigma_coord_eq_piLE {α : Type*} [MeasurableSpace α] (t : 
   refine le_antisymm (sSup_le fun _ ⟨s, hst, hm⟩ ↦ hm ▸ ?_)
     (Measurable.comap_le <| @measurable_pi_iff (ℕ → α) (Fin (t + 1)) (fun _ ↦ α)
       (natPastSigma (fun n (x : ℕ → α) ↦ x n) t) _ _ |>.mpr fun i ↦
-      measurable_natPastSigma_of_le (fun n (x : ℕ → α) ↦ x n) (Nat.lt_succ_iff.mp i.2))
+      measurable_natPastSigma_of_le (fun n (x : ℕ → α) ↦ x n) (Nat.lt_succ_iff.mp i.isLt))
   exact ((measurable_pi_apply (X := fun _ : Fin (t + 1) ↦ α) ⟨s, Nat.lt_succ_of_le hst⟩).comp
-    (comap_measurable (fun x : ℕ → α ↦ fun i : Fin (t + 1) ↦ x i.1))).comap_le
+    (comap_measurable (fun x : ℕ → α ↦ fun i : Fin (t + 1) ↦ x i.val))).comap_le
 
 private lemma natFutureSigma_coord_eq_comap_shift {α : Type*} [MeasurableSpace α] (t : ℕ) :
     natFutureSigma (fun n (x : ℕ → α) ↦ x n) t =
@@ -1117,7 +1119,7 @@ private lemma natPastSigma_eq_comap_path {Ω α : Type*} [MeasurableSpace α]
     rw [natPastSigma_coord_eq_piLE t, Filtration.piLE_eq_comap_prefix]
     refine Measurable.of_comap_le ?_; rw [MeasurableSpace.comap_comp]
     exact (@measurable_pi_iff Ω (Fin (t + 1)) (fun _ ↦ α) (natPastSigma X t) _ _
-      |>.mpr fun i ↦ measurable_natPastSigma_of_le X (Nat.lt_succ_iff.mp i.2)).comap_le
+      |>.mpr fun i ↦ measurable_natPastSigma_of_le X (Nat.lt_succ_iff.mp i.isLt)).comap_le
 
 private lemma natFutureSigma_eq_comap_path {Ω α : Type*} [MeasurableSpace α]
     (X : ℕ → Ω → α) (t : ℕ) :

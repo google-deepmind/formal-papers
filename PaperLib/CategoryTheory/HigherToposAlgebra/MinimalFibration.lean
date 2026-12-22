@@ -2,6 +2,7 @@ module
 
 public import PaperLib.AlgebraicTopology.SimplicialSet.MinimalKan
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.PushoutProduct
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 
@@ -16,8 +17,8 @@ This module develops the existence of minimal sub-fibrations and the local trivi
 Kan fibrations over standard simplices, following Quillen and Goerss–Jardine (Chapter I, §10):
 
 1. **Pushout-product lifting and anodyne inclusions**: a unified lifting helper for subcomplex
-   union-products (`SSet.exists_lift_unionProd`), anodyneness of cylinder ends `ι₀`, `ι₁`, and
-   anodyneness of the initial-vertex inclusion `const 0 : Δ[0] ⟶ Δ[n]`.
+   union-products (`SSet.exists_lift_unionProd`) and anodyneness of the initial-vertex inclusion
+   `const 0 : Δ[0] ⟶ Δ[n]` (`SSet.anodyneExtensions_const_zero`).
 2. **Equivalence relation properties of fiberwise relative boundary homotopy**: symmetry and
    transitivity of `SSet.FiberwiseRelBoundaryHomotopic` for any Kan fibration.
 3. **Minimal sub-fibrations**: every Kan fibration `p : E ⟶ B` admits a subcomplex
@@ -69,47 +70,6 @@ lemma exists_lift_unionProd {X Y E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
   · rw [← Subcomplex.unionProd.ι₁_ι, Category.assoc, hsq.fac_left, hpo.inl_desc]
   · rw [← Subcomplex.unionProd.ι₂_ι, Category.assoc, hsq.fac_left, hpo.inr_desc]
 
-private lemma const_le_horn_one (i : Fin 2) :
-    Subcomplex.range (const (X := Δ[0]) (stdSimplex.obj₀Equiv.{u}.symm i)) ≤ Λ[1, i] := by
-  rintro m _ ⟨y, rfl⟩
-  induction m using Opposite.rec with | op m =>
-  induction m using SimplexCategory.rec with | _ m =>
-  rw [mem_horn_iff_notMem_range]
-  refine ⟨1 - i, by fin_cases i <;> decide, ?_⟩
-  rintro ⟨k, hk⟩
-  change (const (stdSimplex.const 1 i (op ⦋0⦌))).app (op ⦋m⦌) y k = 1 - i at hk
-  rw [stdSimplex.const_app_apply] at hk
-  fin_cases i <;> simp at hk
-
-/-- The `1`-dimensional horn `Λ[1, i]` is isomorphic to `Δ[0]`. -/
-noncomputable def hornOneIsoStdSimplexZero (i : Fin 2) :
-    (Λ[1, i] : SSet.{u}) ≅ Δ[0] where
-  hom := stdSimplex.isTerminalObj₀.from _
-  inv := Subcomplex.lift (const (stdSimplex.obj₀Equiv.{u}.symm i)) (const_le_horn_one i)
-  hom_inv_id := by
-    rw [← cancel_mono Λ[1, i].ι, Category.id_comp, Category.assoc, Subcomplex.lift_ι,
-      horn_one_ι_eq_const i, comp_const]
-  inv_hom_id := stdSimplex.isTerminalObj₀.hom_ext _ _
-
-@[simp]
-lemma hornOneIsoStdSimplexZero_hom (i : Fin 2) :
-    (hornOneIsoStdSimplexZero.{u} i).hom = stdSimplex.isTerminalObj₀.from _ :=
-  stdSimplex.isTerminalObj₀.hom_ext _ _
-
-@[simp]
-lemma hornOneIsoStdSimplexZero_inv_ι (i : Fin 2) :
-    (hornOneIsoStdSimplexZero.{u} i).inv ≫ Λ[1, i].ι =
-      const (stdSimplex.obj₀Equiv.{u}.symm i) :=
-  Subcomplex.lift_ι _ (const_le_horn_one i)
-
-lemma whiskerLeft_hornOne_zero (X : SSet.{u}) :
-    X ◁ Λ[1, (0 : Fin 2)].ι = fst X (Λ[1, (0 : Fin 2)] : SSet.{u}) ≫ ι₀ := by
-  ext : 1 <;> simp [horn_one_ι_eq_const, comp_const]
-
-lemma whiskerLeft_hornOne_one (X : SSet.{u}) :
-    X ◁ Λ[1, (1 : Fin 2)].ι = fst X (Λ[1, (1 : Fin 2)] : SSet.{u}) ≫ ι₁ := by
-  ext : 1 <;> simp [horn_one_ι_eq_const, comp_const]
-
 private lemma whiskerLeft_const_zero (X Y : SSet.{u}) :
     X ◁ (const (X := Y) (stdSimplex.obj₀Equiv.{u}.symm 0) : Y ⟶ Δ[1]) =
       fst X Y ≫ ι₀ := by
@@ -119,53 +79,6 @@ private lemma whiskerLeft_const_one (X Y : SSet.{u}) :
     X ◁ (const (X := Y) (stdSimplex.obj₀Equiv.{u}.symm 1) : Y ⟶ Δ[1]) =
       fst X Y ≫ ι₁ := by
   ext : 1 <;> simp [comp_const]
-
-/-- The cylinder inclusion `ι₀ : X ⟶ X ⊗ Δ[1]` is an anodyne extension. -/
-lemma anodyneExtensions_ι₀ (X : SSet.{u}) : anodyneExtensions (ι₀ : X ⟶ X ⊗ Δ[1]) := by
-  have hfst : X ◁ (hornOneIsoStdSimplexZero.{u} 0).hom ≫ (fstStdSimplexZeroIso X).hom =
-      fst X (Λ[1, (0 : Fin 2)] : SSet.{u}) := by
-    rw [fstStdSimplexZeroIso_hom, whiskerLeft_fst]
-  have e : CategoryTheory.Arrow.mk (X ◁ Λ[1, (0 : Fin 2)].ι) ≅
-      CategoryTheory.Arrow.mk (ι₀ : X ⟶ X ⊗ Δ[1]) :=
-    CategoryTheory.Arrow.isoMk
-      (whiskerLeftIso X (hornOneIsoStdSimplexZero 0) ≪≫ fstStdSimplexZeroIso X)
-      (Iso.refl _) (by dsimp; rw [Category.comp_id, whiskerLeft_hornOne_zero, ← hfst]; rfl)
-  exact (anodyneExtensions.arrow_mk_iso_iff e).1 (anodyneExtensions.whiskerLeft (.horn_ι 0) X)
-
-/-- The cylinder inclusion `ι₁ : X ⟶ X ⊗ Δ[1]` is an anodyne extension. -/
-lemma anodyneExtensions_ι₁ (X : SSet.{u}) : anodyneExtensions (ι₁ : X ⟶ X ⊗ Δ[1]) := by
-  have hfst : X ◁ (hornOneIsoStdSimplexZero.{u} 1).hom ≫ (fstStdSimplexZeroIso X).hom =
-      fst X (Λ[1, (1 : Fin 2)] : SSet.{u}) := by
-    rw [fstStdSimplexZeroIso_hom, whiskerLeft_fst]
-  have e : CategoryTheory.Arrow.mk (X ◁ Λ[1, (1 : Fin 2)].ι) ≅
-      CategoryTheory.Arrow.mk (ι₁ : X ⟶ X ⊗ Δ[1]) :=
-    CategoryTheory.Arrow.isoMk
-      (whiskerLeftIso X (hornOneIsoStdSimplexZero 1) ≪≫ fstStdSimplexZeroIso X)
-      (Iso.refl _) (by dsimp; rw [Category.comp_id, whiskerLeft_hornOne_one, ← hfst]; rfl)
-  exact (anodyneExtensions.arrow_mk_iso_iff e).1 (anodyneExtensions.whiskerLeft (.horn_ι 1) X)
-
-/-- Explicit contraction `Δ[n] ⊗ Δ[1] ⟶ Δ[n]` sending `(i, 0) ↦ 0` and `(i, 1) ↦ i`. -/
-private noncomputable def stdSimplexContraction (n : ℕ) :
-    (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ Δ[n] where
-  app m := ↾fun p ↦ stdSimplex.objMk
-    ⟨fun k ↦ if stdSimplex.asOrderHom p.2 k = 0 then 0 else stdSimplex.asOrderHom p.1 k,
-      fun k l hkl ↦ by
-        dsimp only
-        split_ifs with hk hl hl
-        · exact le_rfl
-        · exact Fin.zero_le _
-        · exact absurd (Fin.le_zero_iff.1 (hl ▸ (stdSimplex.asOrderHom p.2).monotone hkl)) hk
-        · exact (stdSimplex.asOrderHom p.1).monotone hkl⟩
-  naturality m m' φ := by ext p; rfl
-
-private lemma stdSimplexContraction_ι₀ (n : ℕ) :
-    ι₀ ≫ stdSimplexContraction.{u} n =
-      const (stdSimplex.obj₀Equiv.{u}.symm (0 : Fin (n + 1))) := by
-  ext ⟨⟨m⟩⟩ p; rfl
-
-private lemma stdSimplexContraction_ι₁ (n : ℕ) :
-    ι₁ ≫ stdSimplexContraction.{u} n = 𝟙 Δ[n] := by
-  ext ⟨⟨m⟩⟩ p; rfl
 
 /-- The inclusion `const 0 : Δ[0] ⟶ Δ[n]` of the initial vertex is an anodyne extension, being a
 direct retract of `ι₀ : Δ[n] ⟶ Δ[n] ⊗ Δ[1]`. -/
@@ -198,16 +111,17 @@ lemma anodyneExtensions_const_zero (n : ℕ) :
           stdSimplex.const_app_apply]
         rfl)
       r := CategoryTheory.Arrow.homMk (stdSimplex.isTerminalObj₀.from Δ[n])
-        (stdSimplexContraction n) (by
+        (stdSimplex.contraction n).h (by
           dsimp only [CategoryTheory.Arrow.mk_hom]
-          rw [stdSimplexContraction_ι₀, comp_const])
+          rw [(stdSimplex.contraction n).h₀, comp_const])
       retract := by
         ext : 1
         · exact stdSimplex.isTerminalObj₀.hom_ext _ _
-        · change lift (𝟙 Δ[n]) g ≫ stdSimplexContraction n = 𝟙 Δ[n]
+        · change lift (𝟙 Δ[n]) g ≫ (stdSimplex.contraction n).h = 𝟙 Δ[n]
           ext ⟨⟨m⟩⟩ x k
-          change (if g.app (op ⦋m⦌) x k = 0 then (0 : Fin (n + 1)) else x k).val = (x k).val
-          rw [stdSimplex.hom_app_apply, Equiv.apply_symm_apply]
+          change ((stdSimplex.contraction n).h.app (op ⦋m⦌) (x, g.app (op ⦋m⦌) x) k).val =
+            (x k).val
+          rw [stdSimplex.contraction_h_app_apply, stdSimplex.hom_app_apply, Equiv.apply_symm_apply]
           change (if (if x k = 0 then (0 : Fin 2) else 1) = 0 then
             (0 : Fin (n + 1)) else x k).val = (x k).val
           by_cases hxk : x k = 0 <;> simp [hxk] }
@@ -488,7 +402,7 @@ private noncomputable def chooseMinimalRep {E B : SSet.{u}} (p : E ⟶ B) [Fibra
     {x : E _⦋n + 1⦌ // ∀ i, E.δ i x ∈ S_prev} :=
   fun q ↦
     @dite _ (∃ z : {x : E _⦋n + 1⦌ // ∀ i, E.δ i x ∈ S_prev},
-        Quotient.mk _ z = q ∧ z.1 ∈ E.degenerate (n + 1))
+        Quotient.mk _ z = q ∧ z.val ∈ E.degenerate (n + 1))
       (Classical.propDecidable _)
       (fun h ↦ h.choose)
       (fun _ ↦ Quotient.out q)
@@ -500,7 +414,7 @@ private lemma chooseMinimalRep_mk {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {
     Quotient.mk _ (chooseMinimalRep p S_prev q) = q := by
   unfold chooseMinimalRep
   by_cases h : ∃ z : {x : E _⦋n + 1⦌ // ∀ i, E.δ i x ∈ S_prev},
-      Quotient.mk _ z = q ∧ z.1 ∈ E.degenerate (n + 1)
+      Quotient.mk _ z = q ∧ z.val ∈ E.degenerate (n + 1)
   · simp [h, h.choose_spec.1]
   · simp [h, Quotient.out_eq q]
 
@@ -513,14 +427,14 @@ private noncomputable def minimalSimplices {E B : SSet.{u}} (p : E ⟶ B) [Fibra
     (fun m S_prev ↦
       Set.ofPred fun x ↦
         ∃ hx : ∀ i : Fin (m + 2), E.δ i x ∈ S_prev,
-          (chooseMinimalRep p S_prev (Quotient.mk _ ⟨x, hx⟩)).1 = x)
+          (chooseMinimalRep p S_prev (Quotient.mk _ ⟨x, hx⟩)).val = x)
     n
 
 private lemma mem_minimalSimplices_succ {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {n : ℕ}
     {x : E _⦋n + 1⦌} :
     x ∈ minimalSimplices p (n + 1) ↔
       ∃ hx : ∀ i : Fin (n + 2), E.δ i x ∈ minimalSimplices p n,
-        (chooseMinimalRep p (minimalSimplices p n) (Quotient.mk _ ⟨x, hx⟩)).1 = x :=
+        (chooseMinimalRep p (minimalSimplices p n) (Quotient.mk _ ⟨x, hx⟩)).val = x :=
   Iff.rfl
 
 private lemma minimalSimplices_δ {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {n : ℕ}
@@ -539,19 +453,19 @@ private lemma minimalSimplices_σ_of_cand {E B : SSet.{u}} (p : E ⟶ B) [Fibrat
       E _⦋n + 1⦌))
     ⟨E.σ j y, hcand⟩
   have hex : ∃ z : {x : E _⦋n + 1⦌ // ∀ i, E.δ i x ∈ minimalSimplices p n},
-      Quotient.mk _ z = q ∧ z.1 ∈ E.degenerate (n + 1) :=
+      Quotient.mk _ z = q ∧ z.val ∈ E.degenerate (n + 1) :=
     ⟨⟨E.σ j y, hcand⟩, rfl, E.σ_mem_degenerate j y⟩
   have hspec := hex.choose_spec
   have hchoose : chooseMinimalRep p (minimalSimplices p n) q = hex.choose := by
     simp [chooseMinimalRep, hex]
   rw [hchoose]
-  have hrel : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm hex.choose.1)
+  have hrel : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm hex.choose.val)
       (yonedaEquiv.symm (E.σ j y)) := Quotient.exact hspec.1
   rw [fiberwiseRelBoundaryHomotopic_iff] at hrel
-  have hfaces : ∀ i : Fin (n + 2), E.δ i hex.choose.1 = E.δ i (E.σ j y) := fun i ↦ by
+  have hfaces : ∀ i : Fin (n + 2), E.δ i hex.choose.val = E.δ i (E.σ j y) := fun i ↦ by
     have hi := congrArg yonedaEquiv (boundary.ι i ≫= hrel.1)
     simpa [boundary.ι_ι_assoc, stdSimplex.yonedaEquiv_δ_comp] using hi
-  have hdeg : hex.choose.1 ∈ ⋃ k : Fin (n + 1), Set.range (E.σ k) := by
+  have hdeg : hex.choose.val ∈ ⋃ k : Fin (n + 1), Set.range (E.σ k) := by
     simpa [degenerate_eq_iUnion_range_σ] using hspec.2
   rw [Set.mem_iUnion] at hdeg
   obtain ⟨k, b, hb⟩ := hdeg
@@ -616,7 +530,7 @@ private lemma minimalSubcomplex_unique {E B : SSet.{u}} (p : E ⟶ B) [Fibration
         (Subtype.val : {z : E _⦋m + 1⦌ // ∀ i, E.δ i z ∈ minimalSimplices p m} →
           E _⦋m + 1⦌))
         ⟨x, hxc⟩ = Quotient.mk _ ⟨y, hyc⟩ := Quotient.sound h
-    exact hxr.symm.trans ((congrArg (fun q ↦ (chooseMinimalRep p (minimalSimplices p m) q).1)
+    exact hxr.symm.trans ((congrArg (fun q ↦ (chooseMinimalRep p (minimalSimplices p m) q).val)
       hq).trans hyr)
 
 private lemma minimalSubcomplex_exists_rep {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {n : ℕ}
@@ -651,11 +565,11 @@ private lemma minimalSubcomplex_exists_rep {E B : SSet.{u}} (p : E ⟶ B) [Fibra
       ⟨x, hcand⟩
     let y := chooseMinimalRep p (minimalSimplices p m) q
     have hy_mk : Quotient.mk _ y = q := chooseMinimalRep_mk p (minimalSimplices p m) q
-    have hy : y.1 ∈ minimalSimplices p (m + 1) :=
-      (mem_minimalSimplices_succ p).2 ⟨y.2, by rw [hy_mk]⟩
-    have hrel : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.1) (yonedaEquiv.symm x) :=
+    have hy : y.val ∈ minimalSimplices p (m + 1) :=
+      (mem_minimalSimplices_succ p).2 ⟨y.property, by rw [hy_mk]⟩
+    have hrel : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.val) (yonedaEquiv.symm x) :=
       Quotient.exact hy_mk
-    refine ⟨yonedaEquiv.symm y.1, ?_, ?_⟩
+    refine ⟨yonedaEquiv.symm y.val, ?_, ?_⟩
     · rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, Equiv.apply_symm_apply]
       exact hy
     · simpa [x] using mlzFib_symm hrel
@@ -677,7 +591,7 @@ private noncomputable def deformStepZero {E B : SSet.{u}} (p : E ⟶ B) [Fibrati
     rintro m _ ⟨⟨x, hx⟩, rfl⟩
     rw [skeletonOfMono_zero] at hx
     rcases hx with ⟨y, rfl⟩
-    exact y.2
+    exact y.property
   hp := by simp
 
 private lemma deformStep_cell {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {d : ℕ}
@@ -694,26 +608,12 @@ private lemma deformStep_cell {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {d : 
   have ht_c : t_c ≫ (skeletonOfMono (minimalSubcomplex p).ι d).ι = ∂Δ[d].ι ≫ c.map := by
     dsimp [t_c]
     rw [Category.assoc, c.ι_t_ι_eq_ι_l_b_ι, c.ι_b_ι]
-  obtain ⟨Hc', hHc'₁, hHc'₂, hHc'p⟩ := exists_lift_unionProd (p := p)
-    ∂Δ[d] Λ[1, (0 : Fin 2)] (.horn_ι 0)
-    (fst _ _ ≫ c.map) (t_c ▷ Δ[1] ≫ s.H) (fst _ _ ≫ c.map ≫ p)
-    (by
-      rw [whiskerRight_fst_assoc, ← ht_c, ← s.h₀]
-      have h1 : (∂Δ[d] : SSet.{u}) ◁ Λ[1, (0 : Fin 2)].ι ≫ t_c ▷ Δ[1] =
-          fst _ _ ≫ t_c ≫ ι₀ := by
-        rw [whiskerLeft_hornOne_zero, Category.assoc, ι₀_comp]
-      rw [reassoc_of% h1])
-    (by rw [Category.assoc, whiskerLeft_fst_assoc])
+  obtain ⟨Hc', hHc'₀, hHc'₂, hHc'p⟩ := exists_lift_cylinder_ι₀_of_mono ∂Δ[d].ι p
+    (fst _ _ ≫ c.map ≫ p) c.map (t_c ▷ Δ[1] ≫ s.H)
+    (by rw [ι₀_fst_assoc])
     (by rw [Category.assoc, s.hp, whiskerRight_fst_assoc, reassoc_of% ht_c,
       whiskerRight_fst_assoc])
-  have hHc'₀ : ι₀ ≫ Hc' = c.map := by
-    rw [← cancel_epi (fstStdSimplexZeroIso Δ[d]).hom, ← cancel_epi
-      ((Δ[d] : SSet.{u}) ◁ (hornOneIsoStdSimplexZero 0).hom)]
-    have hcomp : (Δ[d] : SSet.{u}) ◁ (hornOneIsoStdSimplexZero 0).hom ≫
-        (fstStdSimplexZeroIso Δ[d]).hom ≫ ι₀ =
-        (Δ[d] : SSet.{u}) ◁ Λ[1, (0 : Fin 2)].ι := by
-      rw [whiskerLeft_hornOne_zero, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc]
-    rw [reassoc_of% hcomp, hHc'₁, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc]
+    (by rw [ι₀_comp_assoc, s.h₀, ht_c])
   let σ' : Δ[d] ⟶ E := ι₁ ≫ Hc'
   have hbd_σ' : Subcomplex.range (∂Δ[d].ι ≫ σ') ≤ minimalSubcomplex p := by
     have h1 : ∂Δ[d].ι ≫ σ' = t_c ≫ ι₁ ≫ s.H := by
@@ -850,7 +750,7 @@ private noncomputable def deformStepSucc {E B : SSet.{u}} (p : E ⟶ B) [Fibrati
 
 private noncomputable def deformStepRec {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] (d : ℕ) :
     DeformStep p d :=
-  Nat.rec (deformStepZero p) (fun _ s ↦ (deformStepSucc p s).1) d
+  Nat.rec (deformStepZero p) (fun _ s ↦ (deformStepSucc p s).val) d
 
 private lemma deformStepRec_compat {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {d d' : ℕ}
     (h : d ≤ d') :
@@ -869,8 +769,8 @@ private lemma deformStepRec_compat {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
           relativeCellComplexOfMono.r (minimalSubcomplex p).ι m := rfl
     rw [hcomp, comp_whiskerRight_assoc]
     change _ ▷ Δ[1] ≫ (relativeCellComplexOfMono.r (minimalSubcomplex p).ι m) ▷ Δ[1] ≫
-      (deformStepSucc p (deformStepRec p m)).1.H = _
-    rw [(deformStepSucc p (deformStepRec p m)).2, ih]
+      (deformStepSucc p (deformStepRec p m)).val.H = _
+    rw [(deformStepSucc p (deformStepRec p m)).property, ih]
 
 private lemma mem_skeletonOfMono_of_lt {E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
     {m : SimplexCategoryᵒᵖ} {d : ℕ} (h : m.unop.len < d) (x : E.obj m) :
@@ -1023,11 +923,11 @@ theorem sf_ex_minimalSubfib {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] :
         K ≫ M.ι, by rw [← Category.assoc, hK₀], by rw [← Category.assoc, hK₁],
         by rw [← Category.assoc, hKrel, Category.assoc, Category.assoc],
         by rw [Category.assoc, hKp, Category.assoc]⟩
-    have hσ : yonedaEquiv.symm (yonedaEquiv σ).1 = σ ≫ M.ι :=
+    have hσ : yonedaEquiv.symm (yonedaEquiv σ).val = σ ≫ M.ι :=
       yonedaEquiv.injective (by simp [yonedaEquiv_comp])
-    have hτ : yonedaEquiv.symm (yonedaEquiv τ).1 = τ ≫ M.ι :=
+    have hτ : yonedaEquiv.symm (yonedaEquiv τ).val = τ ≫ M.ι :=
       yonedaEquiv.injective (by simp [yonedaEquiv_comp])
-    have heq := minimalSubcomplex_unique p (yonedaEquiv σ).2 (yonedaEquiv τ).2
+    have heq := minimalSubcomplex_unique p (yonedaEquiv σ).property (yonedaEquiv τ).property
       (by rw [hσ, hτ]; exact hrelE)
     exact (cancel_mono M.ι).1 (yonedaEquiv.injective heq)
   exact ⟨M, r, H, hmin, hMr, hH₀, hrM.symm, hHrel, hHp⟩
@@ -1042,7 +942,7 @@ lemma fiber_deformRetract_of_fiberwise {M E B : SSet.{u}} {p : E ⟶ B} {i : M �
       Subcomplex.lift ((fiber (i ≫ p) b).ι ≫ i) (by
         rw [range_le_fiber_iff, Category.assoc]
         exact (range_le_fiber_iff (fiber (i ≫ p) b).ι (i ≫ p) b).1
-          (by rintro _ _ ⟨x, rfl⟩; exact x.2))
+          (by rintro _ _ ⟨x, rfl⟩; exact x.property))
     WeakEquivalence i_b ∧ IsWeakHomotopyEquivalence i_b := by
   intro i_b
   have hrp : r ≫ i ≫ p = p := by
@@ -1050,7 +950,7 @@ lemma fiber_deformRetract_of_fiberwise {M E B : SSet.{u}} {p : E ⟶ B} {i : M �
   let r_b : (fiber p b : SSet.{u}) ⟶ fiber (i ≫ p) b :=
     Subcomplex.lift ((fiber p b).ι ≫ r) (by
       rw [range_le_fiber_iff, Category.assoc, hrp]
-      exact (range_le_fiber_iff (fiber p b).ι p b).1 (by rintro _ _ ⟨x, rfl⟩; exact x.2))
+      exact (range_le_fiber_iff (fiber p b).ι p b).1 (by rintro _ _ ⟨x, rfl⟩; exact x.property))
   have hir_b : i_b ≫ r_b = 𝟙 (fiber (i ≫ p) b : SSet.{u}) := by
     rw [← cancel_mono (fiber (i ≫ p) b).ι, Category.assoc, Subcomplex.lift_ι,
       ← Category.assoc, Subcomplex.lift_ι, Category.assoc, hir, Category.comp_id,
@@ -1059,7 +959,7 @@ lemma fiber_deformRetract_of_fiberwise {M E B : SSet.{u}} {p : E ⟶ B} {i : M �
     Subcomplex.lift ((fiber p b).ι ▷ Δ[1] ≫ H) (by
       rw [range_le_fiber_iff, Category.assoc, hHp, whiskerRight_fst_assoc]
       have hf : (fiber p b).ι ≫ p = const b :=
-        (range_le_fiber_iff (fiber p b).ι p b).1 (by rintro _ _ ⟨x, rfl⟩; exact x.2)
+        (range_le_fiber_iff (fiber p b).ι p b).1 (by rintro _ _ ⟨x, rfl⟩; exact x.property)
       rw [hf, comp_const])
   have hHb₀ : ι₀ ≫ H_b = 𝟙 (fiber p b : SSet.{u}) := by
     rw [← cancel_mono (fiber p b).ι, Category.assoc, Subcomplex.lift_ι, ι₀_comp_assoc, hH₀,
@@ -1206,25 +1106,11 @@ theorem isIso_of_isMinimalFibration_of_fiberwiseHomotopy_id {E B : SSet.{u}} {p 
       have hφp : φ ≫ p = ∂Δ[m].ι ≫ τ ≫ p := by
         rw [← hgp, ← Category.assoc, hφg, Category.assoc, hgp]
       -- Step 1: lift `Δ[m] ⊗ Λ[1, 0] ∪ ∂Δ[m] ⊗ Δ[1] ↪ Δ[m] ⊗ Δ[1]`
-      obtain ⟨K, hK₁, hK₂, hKp⟩ := exists_lift_unionProd (p := p)
-        ∂Δ[m] Λ[1, (0 : Fin 2)] (.horn_ι 0)
-        (fst _ _ ≫ τ) (φ ▷ Δ[1] ≫ G) (fst _ _ ≫ τ ≫ p)
-        (by
-          rw [whiskerRight_fst_assoc, ← hφg, ← hG₀]
-          have h1 : (∂Δ[m] : SSet.{u}) ◁ Λ[1, (0 : Fin 2)].ι ≫ φ ▷ Δ[1] =
-              fst _ _ ≫ φ ≫ ι₀ := by
-            rw [whiskerLeft_hornOne_zero, Category.assoc, ι₀_comp]
-          rw [reassoc_of% h1])
-        (by rw [Category.assoc, whiskerLeft_fst_assoc])
+      obtain ⟨K, hK₀, hK₂, hKp⟩ := exists_lift_cylinder_ι₀_of_mono ∂Δ[m].ι p
+        (fst _ _ ≫ τ ≫ p) τ (φ ▷ Δ[1] ≫ G)
+        (by rw [ι₀_fst_assoc])
         (by rw [Category.assoc, hGp, whiskerRight_fst_assoc, hφp, whiskerRight_fst_assoc])
-      have hK₀ : ι₀ ≫ K = τ := by
-        rw [← cancel_epi (fstStdSimplexZeroIso Δ[m]).hom, ← cancel_epi
-          ((Δ[m] : SSet.{u}) ◁ (hornOneIsoStdSimplexZero 0).hom)]
-        have hcomp : (Δ[m] : SSet.{u}) ◁ (hornOneIsoStdSimplexZero 0).hom ≫
-            (fstStdSimplexZeroIso Δ[m]).hom ≫ ι₀ =
-            (Δ[m] : SSet.{u}) ◁ Λ[1, (0 : Fin 2)].ι := by
-          rw [whiskerLeft_hornOne_zero, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc]
-        rw [reassoc_of% hcomp, hK₁, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc]
+        (by rw [ι₀_comp_assoc, hG₀, hφg])
       let σ : Δ[m] ⟶ E := ι₁ ≫ K
       have hbd_σ : ∂Δ[m].ι ≫ σ = φ := by
         dsimp [σ]
@@ -1300,24 +1186,26 @@ private noncomputable def stdSimplexDoubleContraction (n : ℕ) :
 
 private lemma stdSimplexDoubleContraction_δ₂ (n : ℕ) :
     (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (2 : Fin 3) ≫ stdSimplexDoubleContraction n =
-      stdSimplexContraction n := by
+      (stdSimplex.contraction n).h := by
   ext ⟨⟨m⟩⟩ ⟨x, t⟩ k
   let d := (stdSimplex.δ (2 : Fin 3)).app (op ⦋m⦌) t k
   have ht : d = 0 ↔ t k = 0 := by
     dsimp [d]; rw [stdSimplex.hom_app_apply]; generalize t k = a; fin_cases a <;> decide
   change (if d = 0 then (0 : Fin (n + 1)) else x k).val =
-    (if t k = 0 then (0 : Fin (n + 1)) else x k).val
+    ((stdSimplex.contraction n).h.app (op ⦋m⦌) (x, t) k).val
+  rw [stdSimplex.contraction_h_app_apply]
   simp [ht]
 
 private lemma stdSimplexDoubleContraction_δ₁ (n : ℕ) :
     (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 3) ≫ stdSimplexDoubleContraction n =
-      stdSimplexContraction n := by
+      (stdSimplex.contraction n).h := by
   ext ⟨⟨m⟩⟩ ⟨x, t⟩ k
   let d := (stdSimplex.δ (1 : Fin 3)).app (op ⦋m⦌) t k
   have ht : d = 0 ↔ t k = 0 := by
     dsimp [d]; rw [stdSimplex.hom_app_apply]; generalize t k = a; fin_cases a <;> decide
   change (if d = 0 then (0 : Fin (n + 1)) else x k).val =
-    (if t k = 0 then (0 : Fin (n + 1)) else x k).val
+    ((stdSimplex.contraction n).h.app (op ⦋m⦌) (x, t) k).val
+  rw [stdSimplex.contraction_h_app_apply]
   simp [ht]
 
 private lemma stdSimplexDoubleContraction_δ₀ (n : ℕ) :
@@ -1338,31 +1226,23 @@ private lemma exists_contraction_lift {X : SSet.{u}} {n : ℕ} (q : X ⟶ Δ[n])
     ∃ K : X ⊗ Δ[1] ⟶ X,
       ι₁ ≫ K = 𝟙 X ∧
       F.ι ▷ Δ[1] ≫ K = fst _ _ ≫ F.ι ∧
-      K ≫ q = q ▷ Δ[1] ≫ stdSimplexContraction n := by
+      K ≫ q = q ▷ Δ[1] ≫ (stdSimplex.contraction n).h := by
   intro v₀ F
   have hFq : F.ι ≫ q = const v₀ :=
-    (range_le_fiber_iff F.ι q v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.2)
-  have hconst_c : (const v₀ : (F : SSet.{u}) ⟶ Δ[n]) ▷ Δ[1] ≫ stdSimplexContraction n =
+    (range_le_fiber_iff F.ι q v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.property)
+  have hconst_c : (const v₀ : (F : SSet.{u}) ⟶ Δ[n]) ▷ Δ[1] ≫ (stdSimplex.contraction n).h =
       fst _ _ ≫ const v₀ := by
     ext ⟨⟨m⟩⟩ ⟨x, t⟩ k
-    change (if t k = 0 then (0 : Fin (n + 1)) else
-      (const (stdSimplex.const n 0 (op ⦋0⦌))).app (op ⦋m⦌) x k).val =
+    change ((stdSimplex.contraction n).h.app (op ⦋m⦌)
+      ((const (stdSimplex.const n 0 (op ⦋0⦌))).app (op ⦋m⦌) x, t) k).val =
       ((const (stdSimplex.const n 0 (op ⦋0⦌))).app (op ⦋m⦌) x k).val
-    rw [stdSimplex.const_app_apply]; split_ifs <;> rfl
-  obtain ⟨K, hK₁, hK₂, hKq⟩ := exists_lift_unionProd (p := q)
-    F Λ[1, (1 : Fin 2)] (.horn_ι 1)
-    (fst X _) (fst _ _ ≫ F.ι) (q ▷ Δ[1] ≫ stdSimplexContraction n)
-    (by rw [whiskerRight_fst, whiskerLeft_fst_assoc])
-    (by rw [whiskerLeft_hornOne_one, Category.assoc, ι₁_comp_assoc, stdSimplexContraction_ι₁,
-      Category.comp_id])
+    rw [stdSimplex.contraction_h_app_apply, stdSimplex.const_app_apply]
+    split_ifs <;> rfl
+  exact exists_lift_cylinder_ι₁_of_mono F.ι q (q ▷ Δ[1] ≫ (stdSimplex.contraction n).h)
+    (𝟙 X) (fst _ _ ≫ F.ι)
+    (by rw [Category.id_comp, ι₁_comp_assoc, (stdSimplex.contraction n).h₁, Category.comp_id])
     (by rw [Category.assoc, hFq, ← comp_whiskerRight_assoc, hFq, hconst_c])
-  refine ⟨K, ?_, hK₂, hKq⟩
-  rw [← cancel_epi (fstStdSimplexZeroIso X).hom, ← cancel_epi
-    (X ◁ (hornOneIsoStdSimplexZero 1).hom)]
-  have hcomp : X ◁ (hornOneIsoStdSimplexZero 1).hom ≫
-      (fstStdSimplexZeroIso X).hom ≫ ι₁ = X ◁ Λ[1, (1 : Fin 2)].ι := by
-    rw [whiskerLeft_hornOne_one, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc]
-  rw [reassoc_of% hcomp, hK₁, fstStdSimplexZeroIso_hom, whiskerLeft_fst_assoc, Category.comp_id]
+    (by rw [Category.comp_id, ι₁_fst_assoc])
 
 /-- Any fiberwise endomorphism of a Kan fibration over `Δ[n]` restricting to the identity on the
 fiber over vertex `0` is fiberwise homotopic to the identity over `Δ[n]`. -/
@@ -1376,7 +1256,7 @@ private lemma exists_fiberwiseHomotopy_id_of_fiber_id {X : SSet.{u}} {n : ℕ} (
   let F := fiber q v₀
   obtain ⟨K, hK₁, hKrel, hKq⟩ := exists_contraction_lift q
   have hK₀_le : Subcomplex.range (ι₀ ≫ K) ≤ F := by
-    rw [range_le_fiber_iff, Category.assoc, hKq, ι₀_comp_assoc, stdSimplexContraction_ι₀,
+    rw [range_le_fiber_iff, Category.assoc, hKq, ι₀_comp_assoc, (stdSimplex.contraction n).h₀,
       comp_const]
   let rF : X ⟶ F := Subcomplex.lift (ι₀ ≫ K) hK₀_le
   have hrF : rF ≫ F.ι = ι₀ ≫ K := Subcomplex.lift_ι _ _
@@ -1433,7 +1313,7 @@ theorem exists_iso_fiber_tensor_stdSimplex {E : SSet.{u}} {n : ℕ} (p : E ⟶ �
   let v₀ : Δ[n] _⦋0⦌ := stdSimplex.obj₀Equiv.{u}.symm (0 : Fin (n + 1))
   let F := fiber p v₀
   have hFp : F.ι ≫ p = const v₀ :=
-    (range_le_fiber_iff F.ι p v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.2)
+    (range_le_fiber_iff F.ι p v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.property)
   -- Step 1: construct `φ : F ⊗ Δ[n] ⟶ E` over `Δ[n]` restricting to `F.ι` over `v₀`
   have hsq_φ : CommSq (fst (F : SSet.{u}) Δ[0] ≫ F.ι)
       ((F : SSet.{u}) ◁ (const v₀ : Δ[0] ⟶ Δ[n])) p (snd (F : SSet.{u}) Δ[n]) :=
@@ -1451,7 +1331,7 @@ theorem exists_iso_fiber_tensor_stdSimplex {E : SSet.{u}} {n : ℕ} (p : E ⟶ �
   -- Step 2: construct `ψ : E ⟶ F ⊗ Δ[n]` over `Δ[n]` extending `lift (𝟙 F) (const v₀)`
   obtain ⟨K, hK₁, hKrel, hKp⟩ := exists_contraction_lift p
   have hK₀_le : Subcomplex.range (ι₀ ≫ K) ≤ F := by
-    rw [range_le_fiber_iff, Category.assoc, hKp, ι₀_comp_assoc, stdSimplexContraction_ι₀,
+    rw [range_le_fiber_iff, Category.assoc, hKp, ι₀_comp_assoc, (stdSimplex.contraction n).h₀,
       comp_const]
   let rF : E ⟶ F := Subcomplex.lift (ι₀ ≫ K) hK₀_le
   have hFrF : F.ι ≫ rF = 𝟙 (F : SSet.{u}) := by
@@ -1477,7 +1357,7 @@ theorem exists_iso_fiber_tensor_stdSimplex {E : SSet.{u}} {n : ℕ} (p : E ⟶ �
         · simp
         · simp only [Category.assoc, lift_snd, comp_const]
           exact (range_le_fiber_iff (fiber (snd (F : SSet.{u}) Δ[n]) v₀).ι
-            (snd (F : SSet.{u}) Δ[n]) v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.2)
+            (snd (F : SSet.{u}) Δ[n]) v₀).1 (by rintro _ _ ⟨x, rfl⟩; exact x.property)
       conv_lhs => rw [hfactor]
       rw [Category.assoc, reassoc_of% hφ0, hψ0, ← hfactor]
     obtain ⟨G, hG₀, hG₁, hGp⟩ := exists_fiberwiseHomotopy_id_of_fiber_id

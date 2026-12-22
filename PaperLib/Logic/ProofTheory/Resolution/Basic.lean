@@ -41,6 +41,12 @@ Ben-Sasson–Wigderson boundary-expansion width lower bound under standard Lean 
   `PropositionalResolution.boundary_width_lower_bound`,
   `PropositionalResolution.boundary_minRefutationWidth_lower_bound`:
   variable restrictions and the boundary-expansion width lower bound.
+
+## References
+
+* Wen Fang, Xianxian Li, Jun Liu, Jie Luo, Yongxin Tong, et al., *Self-Referential $K$-SAT and
+  the Finite Analogue of Gödel's Incompleteness Theorem*, arXiv:2607.01671 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,7 +339,7 @@ structure Derivation [DecidableEq α] (F : CNFFormula α) where
   valid : ∀ i : Fin steps.length,
     steps[i] ∈ F ∨
       ∃ (j k : Fin steps.length) (v : α),
-        j.1 < i.1 ∧ k.1 < i.1 ∧ IsResolvent steps[j] steps[k] v steps[i]
+        j.val < i.val ∧ k.val < i.val ∧ IsResolvent steps[j] steps[k] v steps[i]
 
 /-- The size (number of steps) of a Resolution derivation. -/
 def Derivation.size [DecidableEq α] {F : CNFFormula α} (π : Derivation F) : ℕ := π.steps.length
@@ -399,7 +405,7 @@ theorem Derivation.entailsClause_of_mem [DecidableEq α] {F : CNFFormula α} (π
     intro hn
     rcases π.valid ⟨n, hn⟩ with hmem | ⟨j, k, v, hj, hk, hres⟩
     · exact fun σ hσ ↦ hσ _ hmem
-    · exact entailsClause_of_isResolvent (ih j.1 hj j.2) (ih k.1 hk k.2) hres
+    · exact entailsClause_of_isResolvent (ih j.val hj j.isLt) (ih k.val hk k.isLt) hres
 
 /-- A Resolution refutation of a CNF formula `F` is a derivation containing the empty clause. -/
 structure Refutation [DecidableEq α] (F : CNFFormula α) extends Derivation F where
@@ -420,22 +426,22 @@ private def Derivation.snoc [DecidableEq α] {F : CNFFormula α} (π : Derivatio
       IsResolvent π.steps[j] π.steps[k] v C) : Derivation F where
   steps := π.steps ++ [C]
   valid i := by
-    by_cases hi : i.1 < π.steps.length
-    · rw [show (π.steps ++ [C])[i] = π.steps[i.1]'hi from List.getElem_append_left hi]
-      rcases π.valid ⟨i.1, hi⟩ with h | ⟨j, k, v, hj, hk, hres⟩
+    by_cases hi : i.val < π.steps.length
+    · rw [show (π.steps ++ [C])[i] = π.steps[i.val]'hi from List.getElem_append_left hi]
+      rcases π.valid ⟨i.val, hi⟩ with h | ⟨j, k, v, hj, hk, hres⟩
       · exact Or.inl h
-      · refine Or.inr ⟨⟨j.1, Nat.lt_of_lt_of_le j.2 (by simp)⟩,
-          ⟨k.1, Nat.lt_of_lt_of_le k.2 (by simp)⟩, v, hj, hk, ?_⟩
-        simpa [List.getElem_append_left j.2, List.getElem_append_left k.2] using hres
-    · have hlen : i.1 < π.steps.length + 1 := by simpa using i.2
-      have hi_eq : i.1 = π.steps.length := by omega
-      rw [show (π.steps ++ [C])[i] = C by change (π.steps ++ [C])[i.1]'i.2 = C; simp [hi_eq]]
+      · refine Or.inr ⟨⟨j.val, Nat.lt_of_lt_of_le j.isLt (by simp)⟩,
+          ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by simp)⟩, v, hj, hk, ?_⟩
+        simpa [List.getElem_append_left j.isLt, List.getElem_append_left k.isLt] using hres
+    · have hlen : i.val < π.steps.length + 1 := by simpa using i.isLt
+      have hi_eq : i.val = π.steps.length := by omega
+      rw [show (π.steps ++ [C])[i] = C by change (π.steps ++ [C])[i.val]'i.isLt = C; simp [hi_eq]]
       rcases hC with h | ⟨j, k, v, hres⟩
       · exact Or.inl h
-      · refine Or.inr ⟨⟨j.1, Nat.lt_of_lt_of_le j.2 (by simp)⟩,
-          ⟨k.1, Nat.lt_of_lt_of_le k.2 (by simp)⟩, v,
+      · refine Or.inr ⟨⟨j.val, Nat.lt_of_lt_of_le j.isLt (by simp)⟩,
+          ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by simp)⟩, v,
           by dsimp only; omega, by dsimp only; omega, ?_⟩
-        simpa [List.getElem_append_left j.2, List.getElem_append_left k.2] using hres
+        simpa [List.getElem_append_left j.isLt, List.getElem_append_left k.isLt] using hres
 
 private theorem width_snoc_le [DecidableEq α] {F : CNFFormula α} {π : Derivation F} {C : Clause α}
     {hC : C ∈ F ∨ ∃ (j k : Fin π.steps.length) (v : α), IsResolvent π.steps[j] π.steps[k] v C}
@@ -545,10 +551,10 @@ private theorem lift_derivation_restrict [DecidableEq α] {F : CNFFormula α} {x
       by_cases hm : l₀ ∈ C
       · exact Or.inr (Finset.insert_erase hm).symm
       · exact Or.inl (Finset.erase_eq_of_notMem hm).symm
-    · have hReq' : C₀ = resolvent (π.steps[j.1]'j.2) (π.steps[k.1]'k.2) v := hReq
+    · have hReq' : C₀ = resolvent (π.steps[j.val]'j.isLt) (π.steps[k.val]'k.isLt) v := hReq
       have step : ∀ {E₁ E₂ : Clause α}, E₁ ∈ π'.steps → E₂ ∈ π'.steps →
-          (E₁ = π.steps[j.1]'j.2 ∨ E₁ = insert l₀ (π.steps[j.1]'j.2)) →
-          (E₂ = π.steps[k.1]'k.2 ∨ E₂ = insert l₀ (π.steps[k.1]'k.2)) →
+          (E₁ = π.steps[j.val]'j.isLt ∨ E₁ = insert l₀ (π.steps[j.val]'j.isLt)) →
+          (E₂ = π.steps[k.val]'k.isLt ∨ E₂ = insert l₀ (π.steps[k.val]'k.isLt)) →
           ∃ π'', P (n + 1) hn π'' := by
         intro E₁ E₂ hE₁m hE₂m hE₁ hE₂
         rcases List.getElem_of_mem hE₁m with ⟨j', hj', hj'_eq⟩
@@ -583,7 +589,7 @@ private theorem lift_derivation_restrict [DecidableEq α] {F : CNFFormula α} {x
             · exact Or.inr (by
                 rw [Finset.erase_insert_of_ne h1, Finset.erase_insert_of_ne h2,
                   Finset.insert_union, Finset.union_insert, Finset.insert_idem])
-      rcases hcov j.1 hj with h1 | h1 <;> rcases hcov k.1 hk with h2 | h2
+      rcases hcov j.val hj with h1 | h1 <;> rcases hcov k.val hk with h2 | h2
       · exact step h1 h2 (Or.inl rfl) (Or.inl rfl)
       · exact step h1 h2 (Or.inl rfl) (Or.inr rfl)
       · exact step h1 h2 (Or.inr rfl) (Or.inl rfl)
@@ -653,8 +659,8 @@ theorem combine_restrict_refutations [DecidableEq α] {F : CNFFormula α} {x : �
               rw [hiU_eq, hiC_eq, ← hCerD, resolvent, hbf]; simp
         · exact finish π ⟨hπw, hmem, hunit_mem⟩
             (Or.inl ((by rw [← hCerD, Finset.erase_eq_of_notMem hxb] : D = C) ▸ hC))
-      · rcases List.getElem_of_mem (hmem j.1 hj) with ⟨j', hj', hj'_eq⟩
-        rcases List.getElem_of_mem (hmem k.1 hk) with ⟨k', hk', hk'_eq⟩
+      · rcases List.getElem_of_mem (hmem j.val hj) with ⟨j', hj', hj'_eq⟩
+        rcases List.getElem_of_mem (hmem k.val hk) with ⟨k', hk', hk'_eq⟩
         exact finish π ⟨hπw, hmem, hunit_mem⟩
           (Or.inr ⟨⟨j', hj'⟩, ⟨k', hk'⟩, v, by simpa [hj'_eq, hk'_eq] using hres⟩)
 
@@ -669,7 +675,7 @@ private theorem exists_refutation_on_vars [DecidableEq α] :
     · exact ⟨refutationOfMemEmpty hmem⟩
     · exfalso; apply hunsat; refine ⟨fun _ ↦ false, fun C hC ↦ ?_⟩
       have : C = ∅ := by
-        by_contra hne; rcases Finset.nonempty_iff_ne_empty.mpr hne with ⟨l, hl⟩
+        by_contra hne; rcases Finset.ne_empty_iff_nonempty.mp hne with ⟨l, hl⟩
         exact absurd (hFV C hC (mem_clauseVars.mpr ⟨l, hl, rfl⟩)) (by simp)
       exact absurd (this ▸ hC) hmem
   | succ n ih =>
@@ -852,10 +858,10 @@ theorem boundary_width_lower_bound [DecidableEq α] {F : CNFFormula α} {m₀ W 
   have hμC_lt : μ (π.steps[i₀]'hi₀) < 2 * m₀ := by
     rcases π.valid ⟨i₀, hi₀⟩ with hC_in | ⟨j, k, v, hj, hk, hres⟩
     · have := hμ_le_one (π.steps[i₀]'hi₀) hC_in; omega
-    · have h1 := hmin_i₀ j.1 hj; have h2 := hmin_i₀ k.1 hk
-      have hle : μ (π.steps[i₀]'hi₀) ≤ μ (π.steps[j.1]'j.2) + μ (π.steps[k.1]'k.2) :=
-        hμ_res (π.toDerivation.entailsClause_of_mem (List.getElem_mem j.2))
-          (π.toDerivation.entailsClause_of_mem (List.getElem_mem k.2)) hres
+    · have h1 := hmin_i₀ j.val hj; have h2 := hmin_i₀ k.val hk
+      have hle : μ (π.steps[i₀]'hi₀) ≤ μ (π.steps[j.val]'j.isLt) + μ (π.steps[k.val]'k.isLt) :=
+        hμ_res (π.toDerivation.entailsClause_of_mem (List.getElem_mem j.isLt))
+          (π.toDerivation.entailsClause_of_mem (List.getElem_mem k.isLt)) hres
       omega
   rcases hμ_mem (π.steps[i₀]'hi₀) (π.toDerivation.entailsClause_of_mem (List.getElem_mem hi₀))
     with ⟨G, hGF, hGcard, hGEnt, hGMin⟩

@@ -68,6 +68,8 @@ sharpness with respect to boundedness, uniform continuity, and non-metrizability
 * J. R. Isbell, *Uniform Spaces*, Mathematical Surveys **12**, American Mathematical Society,
   1964, doi:10.1090/surv/012.
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, 1989, ISBN 3-88538-006-4.
+* Emanuele Zappala, *Universal approximation of continuous maps between topological vector
+  spaces*, arXiv:2609.07942 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -124,7 +126,7 @@ theorem PseudoMetricSpace.exists_lipschitzWith_approx_step {X : Type*} [PseudoMe
       intro x
       refine ⟨-C, ?_⟩
       rintro _ ⟨y, rfl⟩
-      have hy : -C ≤ r y := (abs_le.mp (hr_bdd y.1 y.2)).1
+      have hy : -C ≤ r y := (abs_le.mp (hr_bdd y.val y.property)).1
       have hd : 0 ≤ L * dist x y := mul_nonneg hL_nn dist_nonneg
       linarith
     have hψ_raw_lip : LipschitzWith (Real.toNNReal L) ψ_raw := by
@@ -152,7 +154,7 @@ theorem PseudoMetricSpace.exists_lipschitzWith_approx_step {X : Type*} [PseudoMe
       have h_lower : r x - C / 3 ≤ ψ_raw x := by
         refine le_ciInf fun y ↦ ?_
         have hxy : r x - r y ≤ C / 3 + L * dist x y :=
-          (le_abs_self (r x - r y)).trans (h_osc hx y.2)
+          (le_abs_self (r x - r y)).trans (h_osc hx y.property)
         linarith
       obtain ⟨hr_lo, hr_hi⟩ := abs_le.mp (hr_bdd x hx)
       rcases le_total (C / 3) (ψ_raw x) with htop | htop
@@ -224,19 +226,19 @@ theorem PseudoMetricSpace.exists_uniformContinuous_eqOn_Icc {X : Type*} [PseudoM
     let State (k : ℕ) :=
       { r : X → ℝ // UniformContinuousOn r S ∧ ∀ x ∈ S, |r x| ≤ C * (2 / 3 : ℝ) ^ k }
     let approx (k : ℕ) (st : State k) : X → ℝ :=
-      (katetovApproxChoice (hCk k) st.2.1 st.2.2).choose
+      (katetovApproxChoice (hCk k) st.property.1 st.property.2).choose
     have happrox_spec (k : ℕ) (st : State k) :
         UniformContinuous (approx k st) ∧
           (∀ x, |approx k st x| ≤ C * (2 / 3 : ℝ) ^ k / 3) ∧
-          ∀ x ∈ S, |st.1 x - approx k st x| ≤ 2 / 3 * (C * (2 / 3 : ℝ) ^ k) :=
-      (katetovApproxChoice (hCk k) st.2.1 st.2.2).choose_spec
+          ∀ x ∈ S, |st.val x - approx k st x| ≤ 2 / 3 * (C * (2 / 3 : ℝ) ^ k) :=
+      (katetovApproxChoice (hCk k) st.property.1 st.property.2).choose_spec
     let step (k : ℕ) (st : State k) : State (k + 1) :=
-      ⟨fun x ↦ st.1 x - approx k st x,
-        uniformContinuousOn_sub_real st.2.1 (happrox_spec k st).1.uniformContinuousOn,
+      ⟨fun x ↦ st.val x - approx k st x,
+        uniformContinuousOn_sub_real st.property.1 (happrox_spec k st).1.uniformContinuousOn,
         fun x hx ↦ by
           dsimp only
           calc
-            |st.1 x - approx k st x| ≤ 2 / 3 * (C * (2 / 3 : ℝ) ^ k) :=
+            |st.val x - approx k st x| ≤ 2 / 3 * (C * (2 / 3 : ℝ) ^ k) :=
               (happrox_spec k st).2.2 x hx
             _ = C * (2 / 3 : ℝ) ^ (k + 1) := by rw [pow_succ]; ring⟩
     let state0 : State 0 :=
@@ -249,7 +251,7 @@ theorem PseudoMetricSpace.exists_uniformContinuous_eqOn_Icc {X : Type*} [PseudoM
           exact abs_le.mpr ⟨by linarith [hmid, hC_eq], by linarith [hmid, hC_eq]⟩⟩
     let stateSeq : ∀ k : ℕ, State k := fun k ↦ Nat.rec state0 step k
     let ψ : ℕ → X → ℝ := fun k ↦ approx k (stateSeq k)
-    let r : ℕ → X → ℝ := fun k ↦ (stateSeq k).1
+    let r : ℕ → X → ℝ := fun k ↦ (stateSeq k).val
     have hr_succ : ∀ k x, r (k + 1) x = r k x - ψ k x := fun _ _ ↦ rfl
     have htelescope : ∀ N x, (∑ k ∈ Finset.range N, ψ k x) + r N x = f x - mid := by
       intro N x
@@ -297,7 +299,7 @@ theorem PseudoMetricSpace.exists_uniformContinuous_eqOn_Icc {X : Type*} [PseudoM
       have htend_r : Tendsto (fun N ↦ r N x) atTop (𝓝 0) := by
         refine squeeze_zero_norm (a := fun N ↦ C * (2 / 3 : ℝ) ^ N) (fun N ↦ ?_) ?_
         · rw [Real.norm_eq_abs]
-          exact (stateSeq N).2.2 x hx
+          exact (stateSeq N).property.2 x hx
         · simpa only [mul_zero] using
             (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 2 / 3)
               (by norm_num : (2 / 3 : ℝ) < 1)).const_mul C
@@ -347,28 +349,28 @@ theorem exists_pseudoMetricSpace_uniformContinuousOn {X Y : Type*} [u : UniformS
   have hU₀_sub : ∀ (n : ℕ) ⦃x y : X⦄, (x, y) ∈ U₀ n → x ∈ S → y ∈ S → (f x, f y) ∈ B n :=
     fun _ _ _ hxy hx hy ↦ hxy ⟨hx, hy⟩
   let base0 : { W : SetRel X X // W ∈ 𝓤[u] ∧ W.IsSymm } :=
-    ⟨(symmCompSub (hU₀_mem 0)).1, (symmCompSub (hU₀_mem 0)).2.1,
-      (symmCompSub (hU₀_mem 0)).2.2.1⟩
+    ⟨(symmCompSub (hU₀_mem 0)).val, (symmCompSub (hU₀_mem 0)).property.1,
+      (symmCompSub (hU₀_mem 0)).property.2.1⟩
   let stepV (m : ℕ) (prev : { W : SetRel X X // W ∈ 𝓤[u] ∧ W.IsSymm }) :
       { W : SetRel X X // W ∈ 𝓤[u] ∧ W.IsSymm } :=
-    ⟨(symmCompSub (inter_mem prev.2.1 (hU₀_mem (m + 1)))).1,
-      (symmCompSub (inter_mem prev.2.1 (hU₀_mem (m + 1)))).2.1,
-      (symmCompSub (inter_mem prev.2.1 (hU₀_mem (m + 1)))).2.2.1⟩
+    ⟨(symmCompSub (inter_mem prev.property.1 (hU₀_mem (m + 1)))).val,
+      (symmCompSub (inter_mem prev.property.1 (hU₀_mem (m + 1)))).property.1,
+      (symmCompSub (inter_mem prev.property.1 (hU₀_mem (m + 1)))).property.2.1⟩
   let V_pack : ℕ → { W : SetRel X X // W ∈ 𝓤[u] ∧ W.IsSymm } :=
     fun n ↦ Nat.rec base0 stepV n
-  let V : ℕ → SetRel X X := fun n ↦ (V_pack n).1
-  have hV_mem : ∀ n, V n ∈ 𝓤[u] := fun n ↦ (V_pack n).2.1
-  have hV_symm : ∀ n, (V n).IsSymm := fun n ↦ (V_pack n).2.2
+  let V : ℕ → SetRel X X := fun n ↦ (V_pack n).val
+  have hV_mem : ∀ n, V n ∈ 𝓤[u] := fun n ↦ (V_pack n).property.1
+  have hV_symm : ∀ n, (V n).IsSymm := fun n ↦ (V_pack n).property.2
   have hV_refl : ∀ n (x : X), (x, x) ∈ V n := fun n _ ↦ refl_le_uniformity (hV_mem n) rfl
   have hV_sub_comp : ∀ n, V n ⊆ V n ○ V n :=
     fun n p hp ↦ ⟨p.2, hp, hV_refl n p.2⟩
   have hV_comp_succ : ∀ n, V (n + 1) ○ V (n + 1) ⊆ V n ∩ U₀ (n + 1) :=
-    fun n ↦ (symmCompSub (inter_mem (V_pack n).2.1 (hU₀_mem (n + 1)))).2.2.2
+    fun n ↦ (symmCompSub (inter_mem (V_pack n).property.1 (hU₀_mem (n + 1)))).property.2.2
   have hV_sub_U₀ : ∀ n, V n ⊆ U₀ n := by
     intro n
     cases n with
     | zero =>
-      exact (hV_sub_comp 0).trans (symmCompSub (hU₀_mem 0)).2.2.2
+      exact (hV_sub_comp 0).trans (symmCompSub (hU₀_mem 0)).property.2.2
     | succ n =>
       exact (hV_sub_comp (n + 1)).trans ((hV_comp_succ n).trans inter_subset_right)
   have hV_step : ∀ n, V (n + 1) ⊆ V n :=

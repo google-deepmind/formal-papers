@@ -24,6 +24,11 @@ inequalities across `1 ≤ p ≤ q ≤ ∞`.
 - Discrete Muckenhoupt–Bradley characterization (`1 ≤ p ≤ q ≤ ∞`): `seqELpNorm_discreteHardy_le`,
   `seqELpNorm_norm_discreteHardy_le`, `discreteBradleyConst_le_of_bound`,
   `discreteBradleyConst_le_of_norm_bound`, `exists_discreteHardy_bound_iff`
+
+## References
+
+* Ludovick Bouthat, Pierre-Olivier Parisé, *Weighted Hardy Inequalities for Nested Averages*,
+  arXiv:2606.24044 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

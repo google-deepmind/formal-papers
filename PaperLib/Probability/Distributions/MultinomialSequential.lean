@@ -49,6 +49,12 @@ categorical sampling:
 - `ProbabilityTheory.finThreeSeqBinomialWitness`,
   `ProbabilityTheory.finFourTwoGroupedWitness`,
   `ProbabilityTheory.finFourTwoZeroFiberWitness`.
+
+## References
+
+* Lilith Orion Hafner, Adriano Meligrana, *Exact and Efficient Sampling from Dynamic Discrete
+  Distributions with Finite-Precision Weights*, arXiv:2506.14062 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,13 +188,13 @@ theorem nonempty_fiber_of_weights_map_ne_zero (p : StdSimplex ℝ≥0 J) (g : J 
 def fiberCondSimplex (p : StdSimplex ℝ≥0 J) (g : J → I) (i : I)
     (hi : (p.map g).weights i ≠ 0) : StdSimplex ℝ≥0 {j : J // g j = i} where
   weights := let _ : Fintype {j : J // g j = i} := Fintype.ofFinite _
-    Finsupp.equivFunOnFinite.symm fun j : {j : J // g j = i} ↦ p.weights j.1 / (p.map g).weights i
+    Finsupp.equivFunOnFinite.symm fun j : {j : J // g j = i} ↦ p.weights j.val / (p.map g).weights i
   nonneg _ := bot_le
   total := by
     classical
     let _ : Fintype J := Fintype.ofFinite J; rw [Finsupp.sum_fintype _ _ (by simp)]
     simp only [Finsupp.coe_equivFunOnFinite_symm, ← Finset.sum_div]
-    have hsub : (∑ j : {j : J // g j = i}, p.weights j.1) = (p.map g).weights i := by
+    have hsub : (∑ j : {j : J // g j = i}, p.weights j.val) = (p.map g).weights i := by
       rw [weights_map_apply]
       convert (Finset.sum_subtype (p := fun j : J ↦ g j = i)
         (Finset.univ.filter fun j : J ↦ g j = i)
@@ -198,13 +204,13 @@ def fiberCondSimplex (p : StdSimplex ℝ≥0 J) (g : J → I) (i : I)
 
 @[simp, grind =] theorem weights_fiberCondSimplex_apply (p : StdSimplex ℝ≥0 J) (g : J → I)
     (i : I) (hi : (p.map g).weights i ≠ 0) (j : {j : J // g j = i}) :
-    (p.fiberCondSimplex g i hi).weights j = p.weights j.1 / (p.map g).weights i := by
+    (p.fiberCondSimplex g i hi).weights j = p.weights j.val / (p.map g).weights i := by
   classical simp [fiberCondSimplex]
 
 theorem coe_weights_fiberCondSimplex_apply (p : StdSimplex ℝ≥0 J) (g : J → I) (i : I)
     (hi : (p.map g).weights i ≠ 0) (j : {j : J // g j = i}) :
     ((p.fiberCondSimplex g i hi).weights j : ℝ) =
-      (p.weights j.1 : ℝ) / ((p.map g).weights i : ℝ) := by
+      (p.weights j.val : ℝ) / ((p.map g).weights i : ℝ) := by
   rw [weights_fiberCondSimplex_apply, NNReal.coe_div]
 
 end FiberSimplex
@@ -598,7 +604,8 @@ theorem seqBinomialMeasure_succ_eq_multinomialMeasure (N m : ℕ)
             (ENNReal.mul_ne_top (by simp) (multinomialWeight_ne_top _ _))
             (multinomialWeight_ne_top _ _),
           ENNReal.toReal_mul, ENNReal.toReal_ofReal (by
-            have := p.condHeadProb.2.1; have := sub_nonneg.mpr p.condHeadProb.2.2; positivity),
+            have := p.condHeadProb.property.1; have :=
+              sub_nonneg.mpr p.condHeadProb.property.2; positivity),
           multinomialWeight_toReal, multinomialWeight_toReal, multinomialWeightReal_def,
           multinomialWeightReal_def, multinomial_fin_succ (N + 1) k, hsum]
         simp only [StdSimplex.coe_condHeadProb, Nat.cast_mul]; conv_rhs => rw [Fin.prod_univ_succ]
@@ -671,32 +678,32 @@ variable {J I : Type*} [Fintype J] [Fintype I]
 private lemma multinomial_fiberwise (g : J → I) (k : J → ℕ)
     [∀ i : I, Fintype {j : J // g j = i}] :
     Nat.multinomial Finset.univ k =
-      Nat.multinomial Finset.univ (fun i : I ↦ ∑ j : {j : J // g j = i}, k j.1) *
-        ∏ i : I, Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.1) := by
+      Nat.multinomial Finset.univ (fun i : I ↦ ∑ j : {j : J // g j = i}, k j.val) *
+        ∏ i : I, Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.val) := by
   classical
-  let c : I → ℕ := fun i ↦ ∑ j : {j : J // g j = i}, k j.1
+  let c : I → ℕ := fun i ↦ ∑ j : {j : J // g j = i}, k j.val
   have hpos : 0 < ∏ j : J, Nat.factorial (k j) := by positivity
   refine Nat.mul_left_cancel hpos ?_
   let e : (Σ i : I, {j : J // g j = i}) ≃ J := Equiv.sigmaFiberEquiv g
   have hprod_fact : (∏ j : J, Nat.factorial (k j)) =
-      ∏ i : I, ∏ j : {j : J // g j = i}, Nat.factorial (k j.1) := by
+      ∏ i : I, ∏ j : {j : J // g j = i}, Nat.factorial (k j.val) := by
     rw [← Equiv.prod_comp e (fun j ↦ Nat.factorial (k j))]
-    exact Fintype.prod_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ Nat.factorial (k q.2.1))
+    exact Fintype.prod_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ Nat.factorial (k q.2.val))
   have hsum_eq : ∑ j : J, k j = ∑ i : I, c i := by
     rw [← Equiv.sum_comp e k]
-    exact Fintype.sum_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ k q.2.1)
+    exact Fintype.sum_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ k q.2.val)
   calc (∏ j : J, Nat.factorial (k j)) * Nat.multinomial Finset.univ k
       = Nat.factorial (∑ j : J, k j) := Nat.multinomial_spec _ _
     _ = Nat.factorial (∑ i : I, c i) := by rw [hsum_eq]
     _ = (∏ i : I, Nat.factorial (c i)) * Nat.multinomial Finset.univ c :=
       (Nat.multinomial_spec _ _).symm
-    _ = (∏ i : I, ((∏ j : {j : J // g j = i}, Nat.factorial (k j.1)) *
-          Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.1))) *
+    _ = (∏ i : I, ((∏ j : {j : J // g j = i}, Nat.factorial (k j.val)) *
+          Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.val))) *
         Nat.multinomial Finset.univ c := by
       congr 1; exact Finset.prod_congr rfl fun i _ ↦
-        (Nat.multinomial_spec Finset.univ (fun j : {j : J // g j = i} ↦ k j.1)).symm
+        (Nat.multinomial_spec Finset.univ (fun j : {j : J // g j = i} ↦ k j.val)).symm
     _ = (∏ j : J, Nat.factorial (k j)) * (Nat.multinomial Finset.univ c *
-        ∏ i : I, Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.1)) := by
+        ∏ i : I, Nat.multinomial Finset.univ (fun j : {j : J // g j = i} ↦ k j.val)) := by
       rw [Finset.prod_mul_distrib, hprod_fact]; ring
 
 /-- **Hierarchical (grouped) multinomial decomposition**: drawing coarse group counts
@@ -710,8 +717,8 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
           (fun K j ↦ K (g j) ⟨j, rfl⟩) := by
   classical
   let _ : ∀ i : I, Fintype {j : J // g j = i} := fun i ↦ Fintype.ofFinite _
-  let split : (J → ℕ) → (∀ i : I, {j : J // g j = i} → ℕ) := fun k i j ↦ k j.1
-  let fiberSum : (J → ℕ) → (I → ℕ) := fun k i ↦ ∑ j : {j : J // g j = i}, k j.1
+  let split : (J → ℕ) → (∀ i : I, {j : J // g j = i} → ℕ) := fun k i j ↦ k j.val
+  let fiberSum : (J → ℕ) → (I → ℕ) := fun k i ↦ ∑ j : {j : J // g j = i}, k j.val
   refine Measure.ext_of_singleton fun k ↦ ?_; symm
   rw [Measure.bind_apply (MeasurableSet.singleton k) (measurable_of_countable _).aemeasurable]
   have hmap : ∀ C : I → ℕ, ((Measure.pi fun i : I ↦ groupedFiberMeasure p g i (C i)).map
@@ -742,7 +749,7 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
     · rfl
   · push Not at hzero_fib
     have hsplit_zero : ∀ i : I, (p.map g).weights i = 0 → split k i = 0 := fun i hi ↦ by
-      ext j; by_contra hkj; exact hzero_fib j.1 hkj (j.2.symm ▸ hi)
+      ext j; by_contra hkj; exact hzero_fib j.val hkj (j.property.symm ▸ hi)
     have hzero_outside : ∀ C : I → ℕ, C ≠ fiberSum k →
         (∏ i : I, groupedFiberMeasure p g i (C i) {split k i}) *
           multinomialMeasure m (p.map g) {C} = 0 := by
@@ -758,7 +765,7 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
           by_contra hall; push Not at hall; exact hC (funext hall)
         have hpi : (p.map g).weights i ≠ 0 := fun hzero ↦ hi_ne <|
           (by_contra fun h ↦ hC_supp i h hzero).trans <| by
-            have hkj : ∀ j : {j : J // g j = i}, k j.1 = 0 := fun j ↦
+            have hkj : ∀ j : {j : J // g j = i}, k j.val = 0 := fun j ↦
               congrFun (hsplit_zero i hzero) j
             simp [fiberSum, hkj]
         have hfac0 : groupedFiberMeasure p g i (C i) {split k i} = 0 := by
@@ -770,7 +777,7 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
     rw [tsum_eq_single (fiberSum k) hzero_outside]
     have hsum_fiber : ∑ i : I, fiberSum k i = ∑ j : J, k j := by
       rw [← Equiv.sum_comp (Equiv.sigmaFiberEquiv g) k]
-      exact (Fintype.sum_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ k q.2.1)).symm
+      exact (Fintype.sum_sigma (fun q : Σ i : I, {j : J // g j = i} ↦ k q.2.val)).symm
     by_cases hsum : ∑ j : J, k j = m
     · have hsum_c : ∑ i : I, fiberSum k i = m := hsum_fiber.trans hsum
       simp only [multinomialMeasure_singleton, hsum_c, ↓reduceIte, hsum]
@@ -783,9 +790,9 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
       have hterm_eq : ∀ i : I, (groupedFiberMeasure p g i (fiberSum k i) {split k i}).toReal *
             (((p.map g).weights i : ℝ) ^ fiberSum k i) =
           (Nat.multinomial Finset.univ (split k i) : ℝ) *
-            ∏ j : {j : J // g j = i}, (p.weights j.1 : ℝ) ^ k j.1 := by
+            ∏ j : {j : J // g j = i}, (p.weights j.val : ℝ) ^ k j.val := by
         intro i; by_cases hpi : (p.map g).weights i = 0
-        · have hkj0 : ∀ j : {j : J // g j = i}, k j.1 = 0 := fun j ↦
+        · have hkj0 : ∀ j : {j : J // g j = i}, k j.val = 0 := fun j ↦
             congrFun (hsplit_zero i hpi) j
           have hfib0 : fiberSum k i = 0 := by simp [fiberSum, hkj0]
           have hmn0 : Nat.multinomial Finset.univ (0 : {j : J // g j = i} → ℕ) = 1 := by
@@ -800,11 +807,12 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
           · rw [multinomialWeight_toReal, multinomialWeightReal_def]
             have hpow : (∏ j : {j : J // g j = i},
                   ((p.fiberCondSimplex g i hpi).weights j : ℝ) ^ split k i j) =
-                (∏ j : {j : J // g j = i}, (p.weights j.1 : ℝ) ^ k j.1) /
+                (∏ j : {j : J // g j = i}, (p.weights j.val : ℝ) ^ k j.val) /
                   ((p.map g).weights i : ℝ) ^ fiberSum k i := by
               have hfac : ∀ j : {j : J // g j = i},
                   ((p.fiberCondSimplex g i hpi).weights j : ℝ) ^ split k i j =
-                    (p.weights j.1 : ℝ) ^ k j.1 / ((p.map g).weights i : ℝ) ^ k j.1 := fun j ↦ by
+                    (p.weights j.val : ℝ) ^ k j.val / ((p.map g).weights i : ℝ) ^ k j.val :=
+                      fun j ↦ by
                 rw [StdSimplex.coe_weights_fiberCondSimplex_apply, div_pow]
               simp_rw [hfac, Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum]; congr 2
             rw [hpow]; field_simp [pow_ne_zero (fiberSum k i) (by exact_mod_cast hpi :
@@ -812,10 +820,10 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
       rw [multinomialWeightReal_def, multinomialWeightReal_def, multinomial_fiberwise g k]
       push_cast
       have hprod_p : (∏ j : J, (p.weights j : ℝ) ^ k j) =
-          ∏ i : I, ∏ j : {j : J // g j = i}, (p.weights j.1 : ℝ) ^ k j.1 := by
+          ∏ i : I, ∏ j : {j : J // g j = i}, (p.weights j.val : ℝ) ^ k j.val := by
         rw [← Equiv.prod_comp (Equiv.sigmaFiberEquiv g) (fun j ↦ (p.weights j : ℝ) ^ k j)]
         exact Fintype.prod_sigma
-          (fun q : Σ i : I, {j : J // g j = i} ↦ (p.weights q.2.1 : ℝ) ^ k q.2.1)
+          (fun q : Σ i : I, {j : J // g j = i} ↦ (p.weights q.2.val : ℝ) ^ k q.2.val)
       rw [hprod_p]
       calc (∏ i : I, (groupedFiberMeasure p g i (fiberSum k i) {split k i}).toReal) *
             ((Nat.multinomial Finset.univ (fiberSum k) : ℝ) *
@@ -825,7 +833,7 @@ theorem multinomialMeasure_eq_grouped_bind (m : ℕ) (p : StdSimplex ℝ≥0 J) 
                 ((p.map g).weights i : ℝ) ^ fiberSum k i) := by rw [Finset.prod_mul_distrib]; ring
         _ = (Nat.multinomial Finset.univ (fiberSum k) : ℝ) *
               ∏ i : I, ((Nat.multinomial Finset.univ (split k i) : ℝ) *
-                ∏ j : {j : J // g j = i}, (p.weights j.1 : ℝ) ^ k j.1) := by
+                ∏ j : {j : J // g j = i}, (p.weights j.val : ℝ) ^ k j.val) := by
             congr 1; exact Finset.prod_congr rfl fun i _ ↦ hterm_eq i
         _ = _ := by dsimp only [split, fiberSum]; rw [Finset.prod_mul_distrib, mul_assoc]
     · have hsum_c : ∑ i : I, fiberSum k i ≠ m := fun h ↦ hsum (hsum_fiber.symm.trans h)
@@ -862,12 +870,12 @@ private lemma orderEmbOfFin_congr_set {α : Type*} [LinearOrder α] {s₁ s₂ :
 private lemma orderEmbOfFin_val_eq {α : Type*} [LinearOrder α] {s₁ s₂ : Finset α}
     (hs : s₁ = s₂) {k₁ k₂ : ℕ} (h₁ : s₁.card = k₁) (h₂ : s₂.card = k₂)
     {r₁ : Fin k₁} {r₂ : Fin k₂} (heq : s₁.orderEmbOfFin h₁ r₁ = s₂.orderEmbOfFin h₂ r₂) :
-    r₁.1 = r₂.1 := by
+    r₁.val = r₂.val := by
   subst hs; have hk : k₁ = k₂ := h₁.symm.trans h₂; subst hk
   exact congrArg Fin.val ((s₁.orderEmbOfFin h₁).injective (by simpa using heq))
 
 private lemma sigma_fin_ext {A : Type*} {C : A → ℕ} {a b : A} {ra : Fin (C a)} {rb : Fin (C b)}
-    (hab : a = b) (hr : ra.1 = rb.1) : (⟨a, ra⟩ : Σ x : A, Fin (C x)) = ⟨b, rb⟩ := by
+    (hab : a = b) (hr : ra.val = rb.val) : (⟨a, ra⟩ : Σ x : A, Fin (C x)) = ⟨b, rb⟩ := by
   subst hab; congr 1; exact Fin.ext hr
 
 /-- Ordered fiber tuple extracted at positions `{t | g (ω t) = i}` whenever
@@ -887,7 +895,7 @@ theorem fiberOrderSample_apply {J I : Type*} [Finite J] [DecidableEq I] {m : ℕ
     (p : StdSimplex ℝ≥0 J) (g : J → I) (C : I → ℕ) (i : I) (hi : (p.map g).weights i ≠ 0)
     {ω : Fin m → J} (hcard : (Finset.univ.filter fun t : Fin m ↦ g (ω t) = i).card = C i)
     (r : Fin (C i)) :
-    (fiberOrderSample p g C i hi ω r).1 =
+    (fiberOrderSample p g C i hi ω r).val =
       ω ((Finset.univ.filter fun t : Fin m ↦ g (ω t) = i).orderEmbOfFin hcard r) := by
   classical
   have hcard' : (Finset.univ.filter (fun t : Fin m ↦ g (ω t) = i)).card = C i := by convert hcard
@@ -939,24 +947,24 @@ variable {I : Type*} [DecidableEq I]
 private def gammaFiberEquiv {m : ℕ} (γ : Fin m → I) (C : I → ℕ)
     (hcard : ∀ i : I, (Finset.univ.filter fun s : Fin m ↦ γ s = i).card = C i)
     (P : I → Prop) (hactive : ∀ t : Fin m, P (γ t)) :
-    Fin m ≃ Σ i : {i : I // P i}, Fin (C i.1) where
+    Fin m ≃ Σ i : {i : I // P i}, Fin (C i.val) where
   toFun t := ⟨⟨γ t, hactive t⟩, ((Finset.univ.filter fun s : Fin m ↦ γ s = γ t).orderIsoOfFin
     (hcard (γ t))).symm ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, rfl⟩⟩⟩
-  invFun x := (Finset.univ.filter fun s : Fin m ↦ γ s = x.1.1).orderEmbOfFin (hcard x.1.1) x.2
+  invFun x := (Finset.univ.filter fun s : Fin m ↦ γ s = x.1.val).orderEmbOfFin (hcard x.1.val) x.2
   left_inv t := congrArg Subtype.val
     ((Finset.univ.filter fun s : Fin m ↦ γ s = γ t).orderIsoOfFin (hcard (γ t))
       |>.apply_symm_apply ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, rfl⟩⟩)
   right_inv x := by
     rcases x with ⟨i, r⟩
-    let t := (Finset.univ.filter fun s : Fin m ↦ γ s = i.1).orderEmbOfFin (hcard i.1) r
-    have ht : γ t = i.1 := (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem _ (hcard i.1) r)).2
+    let t := (Finset.univ.filter fun s : Fin m ↦ γ s = i.val).orderEmbOfFin (hcard i.val) r
+    have ht : γ t = i.val := (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem _ (hcard i.val) r)).2
     let fib_t := Finset.univ.filter fun s : Fin m ↦ γ s = γ t
-    let fib_i := Finset.univ.filter fun s : Fin m ↦ γ s = i.1
+    let fib_i := Finset.univ.filter fun s : Fin m ↦ γ s = i.val
     let r' := (fib_t.orderIsoOfFin (hcard (γ t))).symm
       ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, rfl⟩⟩
-    exact sigma_fin_ext (C := fun x : {i : I // P i} ↦ C x.1) (Subtype.ext ht)
+    exact sigma_fin_ext (C := fun x : {i : I // P i} ↦ C x.val) (Subtype.ext ht)
       (orderEmbOfFin_val_eq (by ext s; simp [fib_t, fib_i, ht] : fib_t = fib_i)
-        (hcard (γ t)) (hcard i.1)
+        (hcard (γ t)) (hcard i.val)
         (congrArg Subtype.val ((fib_t.orderIsoOfFin (hcard (γ t))).apply_symm_apply _)))
 
 private lemma gammaFiberEquiv_fst {m : ℕ} (γ : Fin m → I) (C : I → ℕ)
@@ -966,9 +974,9 @@ private lemma gammaFiberEquiv_fst {m : ℕ} (γ : Fin m → I) (C : I → ℕ)
 
 private lemma gammaFiberEquiv_symm_apply {m : ℕ} (γ : Fin m → I) (C : I → ℕ)
     (hcard : ∀ i : I, (Finset.univ.filter fun s : Fin m ↦ γ s = i).card = C i)
-    (P : I → Prop) (hactive : ∀ t : Fin m, P (γ t)) (i : {i : I // P i}) (r : Fin (C i.1)) :
+    (P : I → Prop) (hactive : ∀ t : Fin m, P (γ t)) (i : {i : I // P i}) (r : Fin (C i.val)) :
     (gammaFiberEquiv γ C hcard P hactive).symm ⟨i, r⟩ =
-      (Finset.univ.filter fun s : Fin m ↦ γ s = i.1).orderEmbOfFin (hcard i.1) r := rfl
+      (Finset.univ.filter fun s : Fin m ↦ γ s = i.val).orderEmbOfFin (hcard i.val) r := rfl
 
 end GammaFiberEquivHelpers
 
@@ -984,17 +992,19 @@ theorem cond_pi_categoricalMeasure_map_fiberOrderSample (m : ℕ) (p : StdSimple
     (g : J → I) {C : I → ℕ} (hc : multinomialMeasure m (p.map g) {C} ≠ 0) :
     ((Measure.pi fun _ : Fin m ↦ categoricalMeasure p)[|
         {ω | categoricalGroupCounts g ω = C}]).map
-        (fun ω (i : {i : I // (p.map g).weights i ≠ 0}) ↦ fiberOrderSample p g C i.1 i.2 ω) =
+        (fun ω (i : {i : I // (p.map g).weights i ≠
+          0}) ↦ fiberOrderSample p g C i.val i.property ω) =
       Measure.pi fun i : {i : I // (p.map g).weights i ≠ 0} ↦
-        Measure.pi fun _ : Fin (C i.1) ↦ categoricalMeasure (p.fiberCondSimplex g i.1 i.2) := by
+        Measure.pi fun _ : Fin (C i.val) ↦
+          categoricalMeasure (p.fiberCondSimplex g i.val i.property) := by
   let _ : DecidableEq J := Classical.decEq J
   let _ : MeasurableSpace I := ⊤; have _ : MeasurableSingletonClass I := ⟨fun _ ↦ trivial⟩
   have _ := isProbabilityMeasure_multinomialMeasure m (p.map g)
   let P : Measure (Fin m → J) := Measure.pi fun _ : Fin m ↦ categoricalMeasure p
   let Q : Measure (Fin m → I) := Measure.pi fun _ : Fin m ↦ categoricalMeasure (p.map g)
   let A := {i : I // (p.map g).weights i ≠ 0}
-  let extract : (Fin m → J) → (∀ i : A, Fin (C i.1) → {j : J // g j = i.1}) :=
-    fun ω i ↦ fiberOrderSample p g C i.1 i.2 ω
+  let extract : (Fin m → J) → (∀ i : A, Fin (C i.val) → {j : J // g j = i.val}) :=
+    fun ω i ↦ fiberOrderSample p g C i.val i.property ω
   have hC_supp := (multinomialMeasure_singleton_ne_zero_iff m (p.map g) C).mp hc
   have hC_zero : ∀ i : I, (p.map g).weights i = 0 → C i = 0 := fun i hi ↦
     by_contra fun hCi ↦ hC_supp.2 i hCi hi
@@ -1017,9 +1027,10 @@ theorem cond_pi_categoricalMeasure_map_fiberOrderSample (m : ℕ) (p : StdSimple
   refine Measure.ext_of_singleton fun u ↦ ?_
   rw [Measure.map_apply Measurable.of_discrete (MeasurableSet.singleton u),
     cond_apply MeasurableSet.of_discrete]
-  have hR_singleton : (Measure.pi fun i : A ↦ Measure.pi fun _ : Fin (C i.1) ↦
-        categoricalMeasure (p.fiberCondSimplex g i.1 i.2)) {u} =
-      ∏ i : A, ∏ r : Fin (C i.1), ((p.fiberCondSimplex g i.1 i.2).weights (u i r) : ℝ≥0∞) := by
+  have hR_singleton : (Measure.pi fun i : A ↦ Measure.pi fun _ : Fin (C i.val) ↦
+        categoricalMeasure (p.fiberCondSimplex g i.val i.property)) {u} =
+      ∏ i : A, ∏ r : Fin (C i.val),
+        ((p.fiberCondSimplex g i.val i.property).weights (u i r) : ℝ≥0∞) := by
     rw [Measure.pi_singleton]; refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [Measure.pi_singleton]
     exact Finset.prod_congr rfl fun r _ ↦ categoricalMeasure_singleton _ _
@@ -1039,41 +1050,41 @@ theorem cond_pi_categoricalMeasure_map_fiberOrderSample (m : ℕ) (p : StdSimple
       fun i ↦ congrFun (Finset.mem_filter.mp hγ).2 i
     have hγ_active := hactive_of γ hcard_γ
     let e := gammaFiberEquiv γ C hcard_γ (fun i ↦ (p.map g).weights i ≠ 0) hγ_active
-    let ω₀ : Fin m → J := fun t ↦ (u (e t).1 (e t).2).1
+    let ω₀ : Fin m → J := fun t ↦ (u (e t).1 (e t).2).val
     have hω₀_g : (fun t ↦ g (ω₀ t)) = γ := funext fun t ↦
-      (u (e t).1 (e t).2).2.trans (gammaFiberEquiv_fst _ _ _ _ _ t)
+      (u (e t).1 (e t).2).property.trans (gammaFiberEquiv_fst _ _ _ _ _ t)
     have hω₀_counts : categoricalGroupCounts g ω₀ = C := by
       ext i; rw [categoricalGroupCounts_apply]
       simp_rw [show ∀ t, g (ω₀ t) = γ t from fun t ↦ congrFun hω₀_g t]; exact hcard_γ i
     have hω₀_extract : extract ω₀ = u := by
       ext i r
-      have hcard_i : (Finset.univ.filter fun t : Fin m ↦ g (ω₀ t) = i.1).card = C i.1 := by
-        simpa [categoricalGroupCounts_apply] using congrFun hω₀_counts i.1
-      change (fiberOrderSample p g C i.1 i.2 ω₀ r).1 = (u i r).1
-      rw [fiberOrderSample_apply p g C i.1 i.2 hcard_i r]
-      have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ g (ω₀ s) = i.1) =
-          Finset.univ.filter (fun s : Fin m ↦ γ s = i.1) := by ext s; simp [congrFun hω₀_g s]
-      have hemb : (Finset.univ.filter fun s : Fin m ↦ g (ω₀ s) = i.1).orderEmbOfFin hcard_i r =
+      have hcard_i : (Finset.univ.filter fun t : Fin m ↦ g (ω₀ t) = i.val).card = C i.val := by
+        simpa [categoricalGroupCounts_apply] using congrFun hω₀_counts i.val
+      change (fiberOrderSample p g C i.val i.property ω₀ r).val = (u i r).val
+      rw [fiberOrderSample_apply p g C i.val i.property hcard_i r]
+      have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ g (ω₀ s) = i.val) =
+          Finset.univ.filter (fun s : Fin m ↦ γ s = i.val) := by ext s; simp [congrFun hω₀_g s]
+      have hemb : (Finset.univ.filter fun s : Fin m ↦ g (ω₀ s) = i.val).orderEmbOfFin hcard_i r =
           e.symm ⟨i, r⟩ := by
         rw [gammaFiberEquiv_symm_apply]
-        exact orderEmbOfFin_congr_set hfib_eq hcard_i (hcard_γ i.1) r
-      rw [hemb]; change (u (e (e.symm ⟨i, r⟩)).1 (e (e.symm ⟨i, r⟩)).2).1 = (u i r).1
+        exact orderEmbOfFin_congr_set hfib_eq hcard_i (hcard_γ i.val) r
+      rw [hemb]; change (u (e (e.symm ⟨i, r⟩)).1 (e (e.symm ⟨i, r⟩)).2).val = (u i r).val
       rw [e.apply_symm_apply]
     refine ⟨ω₀, ⟨⟨hω₀_counts, hω₀_extract⟩, hω₀_g⟩, fun ω' ⟨⟨hω'c, hω'u⟩, hω'g⟩ ↦ ?_⟩; ext t
-    have hcard_t : (Finset.univ.filter fun s : Fin m ↦ g (ω' s) = (e t).1.1).card =
-        C (e t).1.1 := by simpa [categoricalGroupCounts_apply] using congrFun hω'c (e t).1.1
-    have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ g (ω' s) = (e t).1.1) =
-        Finset.univ.filter (fun s : Fin m ↦ γ s = (e t).1.1) := by ext s; simp [congrFun hω'g s]
-    have ht_eq : (Finset.univ.filter fun s : Fin m ↦ g (ω' s) = (e t).1.1).orderEmbOfFin
+    have hcard_t : (Finset.univ.filter fun s : Fin m ↦ g (ω' s) = (e t).1.val).card =
+        C (e t).1.val := by simpa [categoricalGroupCounts_apply] using congrFun hω'c (e t).1.val
+    have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ g (ω' s) = (e t).1.val) =
+        Finset.univ.filter (fun s : Fin m ↦ γ s = (e t).1.val) := by ext s; simp [congrFun hω'g s]
+    have ht_eq : (Finset.univ.filter fun s : Fin m ↦ g (ω' s) = (e t).1.val).orderEmbOfFin
         hcard_t (e t).2 = t := by
-      refine (orderEmbOfFin_congr_set hfib_eq hcard_t (hcard_γ (e t).1.1) (e t).2).trans ?_
+      refine (orderEmbOfFin_congr_set hfib_eq hcard_t (hcard_γ (e t).1.val) (e t).2).trans ?_
       rw [← gammaFiberEquiv_symm_apply γ C hcard_γ (fun i ↦ (p.map g).weights i ≠ 0) hγ_active
         (e t).1 (e t).2]; exact e.symm_apply_apply t
-    have hval := fiberOrderSample_apply p g C (e t).1.1 (e t).1.2 hcard_t (e t).2
+    have hval := fiberOrderSample_apply p g C (e t).1.val (e t).1.property hcard_t (e t).2
     rw [ht_eq] at hval; rw [← hval]
     exact congrArg Subtype.val (congrFun (congrFun hω'u (e t).1) (e t).2)
   choose ω_of hω_prop hω_uniq using hE_eq
-  have hE_set : E = Finset.image (fun γ : Sfin ↦ ω_of γ.1 γ.2) Finset.univ := by
+  have hE_set : E = Finset.image (fun γ : Sfin ↦ ω_of γ.val γ.property) Finset.univ := by
     ext ω; simp only [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range,
       Subtype.exists]; constructor
     · intro hω
@@ -1082,63 +1093,64 @@ theorem cond_pi_categoricalMeasure_map_fiberOrderSample (m : ℕ) (p : StdSimple
         ext i; simpa [S, categoricalGroupCounts_apply] using congrFun hω.1 i
       exact ⟨_, hg_mem, (hω_uniq _ hg_mem ω ⟨hω, rfl⟩).symm⟩
     · rintro ⟨γ, hγ, rfl⟩; exact (hω_prop γ hγ).1
-  have hω_inj : Function.Injective (fun γ : Sfin ↦ ω_of γ.1 γ.2) := by
+  have hω_inj : Function.Injective (fun γ : Sfin ↦ ω_of γ.val γ.property) := by
     rintro ⟨γ₁, hγ₁⟩ ⟨γ₂, hγ₂⟩ h; dsimp only at h
     exact Subtype.ext ((hω_prop γ₁ hγ₁).2.symm.trans (by rw [h]; exact (hω_prop γ₂ hγ₂).2))
-  have hPE_sum : P E = ∑ γ : Sfin, P {ω_of γ.1 γ.2} := by
+  have hPE_sum : P E = ∑ γ : Sfin, P {ω_of γ.val γ.property} := by
     rw [hE_set, ← Finset.sum_image (f := fun ω ↦ P {ω}) (fun _ _ _ _ h ↦ hω_inj h),
       sum_measure_singleton]
-  have hP_factor : ∀ γ : Sfin, P {ω_of γ.1 γ.2} = Q {γ.1} * ∏ i : A, ∏ r : Fin (C i.1),
-      ((p.fiberCondSimplex g i.1 i.2).weights (u i r) : ℝ≥0∞) := by
+  have hP_factor : ∀ γ : Sfin, P {ω_of γ.val γ.property} = Q {γ.val} * ∏ i : A, ∏ r : Fin (C i.val),
+      ((p.fiberCondSimplex g i.val i.property).weights (u i r) : ℝ≥0∞) := by
     intro ⟨γ, hγ⟩
     have hcard_γ : ∀ i : I, (Finset.univ.filter fun t : Fin m ↦ γ t = i).card = C i :=
       fun i ↦ congrFun (Finset.mem_filter.mp hγ).2 i
     let e := gammaFiberEquiv γ C hcard_γ (fun i ↦ (p.map g).weights i ≠ 0) (hactive_of γ hcard_γ)
     let ω := ω_of γ hγ; have hωE : ω ∈ E := (hω_prop γ hγ).1
     have hωg : (fun t ↦ g (ω t)) = γ := (hω_prop γ hγ).2
-    have hω_eval : ∀ i : A, ∀ r : Fin (C i.1), ω (e.symm ⟨i, r⟩) = (u i r).1 := fun i r ↦ by
-      have hcard_i : (Finset.univ.filter fun s : Fin m ↦ g (ω s) = i.1).card = C i.1 := by
-        simpa [categoricalGroupCounts_apply] using congrFun hωE.1 i.1
-      have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ γ s = i.1) =
-          Finset.univ.filter (fun s : Fin m ↦ g (ω s) = i.1) := by ext s; simp [congrFun hωg s]
+    have hω_eval : ∀ i : A, ∀ r : Fin (C i.val), ω (e.symm ⟨i, r⟩) = (u i r).val := fun i r ↦ by
+      have hcard_i : (Finset.univ.filter fun s : Fin m ↦ g (ω s) = i.val).card = C i.val := by
+        simpa [categoricalGroupCounts_apply] using congrFun hωE.1 i.val
+      have hfib_eq : Finset.univ.filter (fun s : Fin m ↦ γ s = i.val) =
+          Finset.univ.filter (fun s : Fin m ↦ g (ω s) = i.val) := by ext s; simp [congrFun hωg s]
       have hemb : e.symm ⟨i, r⟩ =
-          (Finset.univ.filter fun s : Fin m ↦ g (ω s) = i.1).orderEmbOfFin hcard_i r := by
+          (Finset.univ.filter fun s : Fin m ↦ g (ω s) = i.val).orderEmbOfFin hcard_i r := by
         rw [gammaFiberEquiv_symm_apply]
-        exact orderEmbOfFin_congr_set hfib_eq (hcard_γ i.1) hcard_i r
-      rw [hemb, ← fiberOrderSample_apply p g C i.1 i.2 hcard_i r]
+        exact orderEmbOfFin_congr_set hfib_eq (hcard_γ i.val) hcard_i r
+      rw [hemb, ← fiberOrderSample_apply p g C i.val i.property hcard_i r]
       exact congrArg Subtype.val (congrFun (congrFun hωE.2 i) r)
     have hP_re : (∏ t : Fin m, (p.weights (ω t) : ℝ≥0∞)) =
-          ∏ i : A, ∏ r : Fin (C i.1), (p.weights (u i r).1 : ℝ≥0∞) := by
+          ∏ i : A, ∏ r : Fin (C i.val), (p.weights (u i r).val : ℝ≥0∞) := by
       rw [← Equiv.prod_comp e.symm (fun t ↦ (p.weights (ω t) : ℝ≥0∞)),
-        Fintype.prod_sigma (fun q : Σ i : A, Fin (C i.1) ↦ (p.weights (ω (e.symm q)) : ℝ≥0∞))]
+        Fintype.prod_sigma (fun q : Σ i : A, Fin (C i.val) ↦ (p.weights (ω (e.symm q)) : ℝ≥0∞))]
       exact Finset.prod_congr rfl fun i _ ↦ Finset.prod_congr rfl fun r _ ↦ by rw [hω_eval i r]
     have hQ_re : (∏ t : Fin m, ((p.map g).weights (γ t) : ℝ≥0∞)) =
-          ∏ i : A, ((p.map g).weights i.1 : ℝ≥0∞) ^ (C i.1) := by
+          ∏ i : A, ((p.map g).weights i.val : ℝ≥0∞) ^ (C i.val) := by
       rw [← Equiv.prod_comp e.symm (fun t ↦ ((p.map g).weights (γ t) : ℝ≥0∞)),
-        Fintype.prod_sigma (fun q : Σ i : A, Fin (C i.1) ↦
+        Fintype.prod_sigma (fun q : Σ i : A, Fin (C i.val) ↦
           ((p.map g).weights (γ (e.symm q)) : ℝ≥0∞))]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hconst : ∀ r : Fin (C i.1), ((p.map g).weights (γ (e.symm ⟨i, r⟩)) : ℝ≥0∞) =
-          ((p.map g).weights i.1 : ℝ≥0∞) := fun r ↦ by
+      have hconst : ∀ r : Fin (C i.val), ((p.map g).weights (γ (e.symm ⟨i, r⟩)) : ℝ≥0∞) =
+          ((p.map g).weights i.val : ℝ≥0∞) := fun r ↦ by
         have hm := (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem
-          (Finset.univ.filter fun s : Fin m ↦ γ s = i.1) (hcard_γ i.1) r)).2
+          (Finset.univ.filter fun s : Fin m ↦ γ s = i.val) (hcard_γ i.val) r)).2
         rw [gammaFiberEquiv_symm_apply, hm]
       simp_rw [hconst, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    have hsplit_p : (∏ i : A, ∏ r : Fin (C i.1), (p.weights (u i r).1 : ℝ≥0∞)) =
-          (∏ i : A, ((p.map g).weights i.1 : ℝ≥0∞) ^ (C i.1)) *
-            ∏ i : A, ∏ r : Fin (C i.1),
-              ((p.fiberCondSimplex g i.1 i.2).weights (u i r) : ℝ≥0∞) := by
+    have hsplit_p : (∏ i : A, ∏ r : Fin (C i.val), (p.weights (u i r).val : ℝ≥0∞)) =
+          (∏ i : A, ((p.map g).weights i.val : ℝ≥0∞) ^ (C i.val)) *
+            ∏ i : A, ∏ r : Fin (C i.val),
+              ((p.fiberCondSimplex g i.val i.property).weights (u i r) : ℝ≥0∞) := by
       rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hfac : ∀ r : Fin (C i.1), (p.weights (u i r).1 : ℝ≥0∞) = ((p.map g).weights i.1 : ℝ≥0∞) *
-          ((p.fiberCondSimplex g i.1 i.2).weights (u i r) : ℝ≥0∞) := fun r ↦ by
+      have hfac : ∀ r : Fin (C i.val), (p.weights (u i r).val : ℝ≥0∞) =
+        ((p.map g).weights i.val : ℝ≥0∞) *
+          ((p.fiberCondSimplex g i.val i.property).weights (u i r) : ℝ≥0∞) := fun r ↦ by
         rw [← ENNReal.coe_mul]; congr 1
-        rw [StdSimplex.weights_fiberCondSimplex_apply, mul_div_cancel₀ _ i.2]
+        rw [StdSimplex.weights_fiberCondSimplex_apply, mul_div_cancel₀ _ i.property]
       simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [Measure.pi_singleton, Measure.pi_singleton]
     simp_rw [categoricalMeasure_singleton]
     rw [hP_re, hsplit_p, ← hQ_re]
-  have hP_E : P E = Q S * ∏ i : A, ∏ r : Fin (C i.1),
-      ((p.fiberCondSimplex g i.1 i.2).weights (u i r) : ℝ≥0∞) := by
+  have hP_E : P E = Q S * ∏ i : A, ∏ r : Fin (C i.val),
+      ((p.fiberCondSimplex g i.val i.property).weights (u i r) : ℝ≥0∞) := by
     rw [hPE_sum]; simp_rw [hP_factor, ← Finset.sum_mul]; congr 1
     rw [Finset.sum_coe_sort Sfin (fun γ ↦ Q {γ}), sum_measure_singleton]
     congr 1; ext γ; simp [Sfin]
@@ -1153,18 +1165,19 @@ theorem iIndepFun_fiberOrderSample_cond_pi_categoricalMeasure (m : ℕ) (p : Std
     (g : J → I) {C : I → ℕ} (hc : multinomialMeasure m (p.map g) {C} ≠ 0) :
     iIndepFun
         (fun (i : {i : I // (p.map g).weights i ≠ 0}) (ω : Fin m → J) ↦
-          fiberOrderSample p g C i.1 i.2 ω)
+          fiberOrderSample p g C i.val i.property ω)
         ((Measure.pi fun _ : Fin m ↦ categoricalMeasure p)[|
           {ω | categoricalGroupCounts g ω = C}]) ∧
       ∀ i : {i : I // (p.map g).weights i ≠ 0},
-        HasLaw (fiberOrderSample p g C i.1 i.2)
-          (Measure.pi fun _ : Fin (C i.1) ↦ categoricalMeasure (p.fiberCondSimplex g i.1 i.2))
+        HasLaw (fiberOrderSample p g C i.val i.property)
+          (Measure.pi fun _ : Fin (C i.val) ↦
+            categoricalMeasure (p.fiberCondSimplex g i.val i.property))
           ((Measure.pi fun _ : Fin m ↦ categoricalMeasure p)[|
             {ω | categoricalGroupCounts g ω = C}]) := by
   let P : Measure (Fin m → J) := Measure.pi fun _ : Fin m ↦ categoricalMeasure p
   let μ : Measure (Fin m → J) := P[| {ω | categoricalGroupCounts g ω = C}]
   let extract : (Fin m → J) → ∀ i : {i : I // (p.map g).weights i ≠ 0},
-      Fin (C i.1) → {j : J // g j = i.1} := fun ω j ↦ fiberOrderSample p g C j.1 j.2 ω
+      Fin (C i.val) → {j : J // g j = i.val} := fun ω j ↦ fiberOrderSample p g C j.val j.property ω
   have hmass : P {ω | categoricalGroupCounts g ω = C} ≠ 0 := by
     change P (categoricalGroupCounts g ⁻¹' {C}) ≠ 0
     rw [← Measure.map_apply Measurable.of_discrete (MeasurableSet.singleton C),
@@ -1172,11 +1185,11 @@ theorem iIndepFun_fiberOrderSample_cond_pi_categoricalMeasure (m : ℕ) (p : Std
   have _ : IsProbabilityMeasure μ := cond_isProbabilityMeasure hmass
   have hjoint := cond_pi_categoricalMeasure_map_fiberOrderSample m p g hc
   have hlaw : ∀ i : {i : I // (p.map g).weights i ≠ 0},
-      HasLaw (fiberOrderSample p g C i.1 i.2)
-        (Measure.pi fun _ : Fin (C i.1) ↦
-          categoricalMeasure (p.fiberCondSimplex g i.1 i.2)) μ := fun i ↦ by
+      HasLaw (fiberOrderSample p g C i.val i.property)
+        (Measure.pi fun _ : Fin (C i.val) ↦
+          categoricalMeasure (p.fiberCondSimplex g i.val i.property)) μ := fun i ↦ by
     refine ⟨Measurable.of_discrete.aemeasurable, ?_⟩
-    have heval : fiberOrderSample p g C i.1 i.2 = Function.eval i ∘ extract := rfl
+    have heval : fiberOrderSample p g C i.val i.property = Function.eval i ∘ extract := rfl
     rw [heval, ← Measure.map_map (measurable_pi_apply i) Measurable.of_discrete]
     change (μ.map extract).map (Function.eval i) = _; rw [hjoint]
     exact (measurePreserving_eval _ i).map_eq
@@ -1204,12 +1217,12 @@ theorem cond_pi_categoricalMeasure_map_categoricalItemCounts (m : ℕ) (p : StdS
   let P : Measure (Fin m → J) := Measure.pi fun _ : Fin m ↦ categoricalMeasure p
   let μ : Measure (Fin m → J) := P[| {ω | categoricalGroupCounts g ω = C}]
   let A := {i : I // (p.map g).weights i ≠ 0}
-  let extract : (Fin m → J) → (∀ i : A, Fin (C i.1) → {j : J // g j = i.1}) :=
-    fun ω i ↦ fiberOrderSample p g C i.1 i.2 ω
+  let extract : (Fin m → J) → (∀ i : A, Fin (C i.val) → {j : J // g j = i.val}) :=
+    fun ω i ↦ fiberOrderSample p g C i.val i.property ω
   have hC_supp := (multinomialMeasure_singleton_ne_zero_iff m (p.map g) C).mp hc
   have hC_zero : ∀ i : I, (p.map g).weights i = 0 → C i = 0 := fun i hi ↦
     by_contra fun hCi ↦ hC_supp.2 i hCi hi
-  let countByFiber : (∀ i : A, Fin (C i.1) → {j : J // g j = i.1}) →
+  let countByFiber : (∀ i : A, Fin (C i.val) → {j : J // g j = i.val}) →
       (∀ i : I, {j : J // g j = i} → ℕ) := fun z i j ↦
     if hi : (p.map g).weights i = 0 then 0
     else (Finset.univ.filter fun r : Fin (C i) ↦ z ⟨i, hi⟩ r = j).card
@@ -1235,7 +1248,7 @@ theorem cond_pi_categoricalMeasure_map_categoricalItemCounts (m : ℕ) (p : StdS
           ⟨Finset.mem_univ t, congrArg g (Finset.mem_filter.mp ht).2⟩⟩)
         (fun t ht ↦ ?_) (fun t₁ ht₁ t₂ ht₂ heq ↦ ?_) (fun r hr ↦ ?_)
       · rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, Subtype.ext ?_⟩
-        change (fiberOrderSample p g C (g j) hgj ω _).1 = j
+        change (fiberOrderSample p g C (g j) hgj ω _).val = j
         rw [fiberOrderSample_apply p g C (g j) hgj hcard]
         have hemb : fib.orderEmbOfFin hcard ((fib.orderIsoOfFin hcard).symm
             ⟨t, Finset.mem_filter.mpr
@@ -1246,7 +1259,7 @@ theorem cond_pi_categoricalMeasure_map_categoricalItemCounts (m : ℕ) (p : StdS
       · let t := fib.orderEmbOfFin hcard r
         have ht_mem : ω t = j := by
           have hval := congrArg Subtype.val (Finset.mem_filter.mp hr).2
-          change (fiberOrderSample p g C (g j) hgj ω r).1 = j at hval
+          change (fiberOrderSample p g C (g j) hgj ω r).val = j at hval
           rwa [fiberOrderSample_apply p g C (g j) hgj hcard r] at hval
         exact ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht_mem⟩,
           (fib.orderIsoOfFin hcard).injective (by simp [t]; rfl)⟩
@@ -1267,31 +1280,32 @@ theorem cond_pi_categoricalMeasure_map_categoricalItemCounts (m : ℕ) (p : StdS
       Measure.dirac_apply' _ (MeasurableSet.singleton _)]; simp [hKi₀]
   · push Not at hex
     have hpre : countByFiber ⁻¹' {K} = Set.pi Set.univ fun i : A ↦
-          (fun z : Fin (C i.1) → {j : J // g j = i.1} ↦ fun j : {j : J // g j = i.1} ↦
-            (Finset.univ.filter fun r : Fin (C i.1) ↦ z r = j).card) ⁻¹' {K i.1} := by
+          (fun z : Fin (C i.val) → {j : J // g j = i.val} ↦ fun j : {j : J // g j = i.val} ↦
+            (Finset.univ.filter fun r : Fin (C i.val) ↦ z r = j).card) ⁻¹' {K i.val} := by
       ext z; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_univ_pi]; constructor
-      · intro hz i; have hzi := congrFun hz i.1; dsimp only [countByFiber] at hzi
-        simp only [dite_eq_right_of_eq_false (eq_false i.2)] at hzi; exact hzi
+      · intro hz i; have hzi := congrFun hz i.val; dsimp only [countByFiber] at hzi
+        simp only [dite_eq_right_of_eq_false (eq_false i.property)] at hzi; exact hzi
       · intro hz; ext i j; dsimp only [countByFiber]; by_cases hi : (p.map g).weights i = 0
         · rw [dite_eq_left_of_eq_true (eq_true hi)]; exact (congrFun (hex i hi) j).symm
         · rw [dite_eq_right_of_eq_false (eq_false hi)]; exact congrFun (hz ⟨i, hi⟩) j
     rw [hpre, Measure.pi_pi]
     have hactive : ∀ i : A,
-        (Measure.pi fun _ : Fin (C i.1) ↦ categoricalMeasure (p.fiberCondSimplex g i.1 i.2))
-          ((fun (z : Fin (C i.1) → {j : J // g j = i.1}) (j : {j : J // g j = i.1}) ↦
-            (Finset.univ.filter fun r : Fin (C i.1) ↦ z r = j).card) ⁻¹' {K i.1}) =
-          groupedFiberMeasure p g i.1 (C i.1) {K i.1} := fun i ↦ by
-      let _ : Fintype {j : J // g j = i.1} := Fintype.ofFinite _
-      rw [← Measure.map_apply Measurable.of_discrete (MeasurableSet.singleton (K i.1)),
-        groupedFiberMeasure_of_weights_map_ne_zero p g i.2]
+        (Measure.pi fun _ : Fin (C i.val) ↦
+          categoricalMeasure (p.fiberCondSimplex g i.val i.property))
+          ((fun (z : Fin (C i.val) → {j : J // g j = i.val}) (j : {j : J // g j = i.val}) ↦
+            (Finset.univ.filter fun r : Fin (C i.val) ↦ z r = j).card) ⁻¹' {K i.val}) =
+          groupedFiberMeasure p g i.val (C i.val) {K i.val} := fun i ↦ by
+      let _ : Fintype {j : J // g j = i.val} := Fintype.ofFinite _
+      rw [← Measure.map_apply Measurable.of_discrete (MeasurableSet.singleton (K i.val)),
+        groupedFiberMeasure_of_weights_map_ne_zero p g i.property]
       convert congrFun (congrArg DFunLike.coe
-        (map_card_filter_pi_categoricalMeasure (J := Fin (C i.1))
-          (p.fiberCondSimplex g i.1 i.2))) {K i.1}; simp
+        (map_card_filter_pi_categoricalMeasure (J := Fin (C i.val))
+          (p.fiberCondSimplex g i.val i.property))) {K i.val}; simp
     rw [Finset.prod_congr rfl fun i _ ↦ hactive i]
     have hprod_split : (∏ i : I, groupedFiberMeasure p g i (C i) {K i}) =
-        (∏ i : A, groupedFiberMeasure p g i.1 (C i.1) {K i.1}) *
+        (∏ i : A, groupedFiberMeasure p g i.val (C i.val) {K i.val}) *
           ∏ i : {i : I // (p.map g).weights i = 0},
-            groupedFiberMeasure p g i.1 (C i.1) {K i.1} := by
+            groupedFiberMeasure p g i.val (C i.val) {K i.val} := by
       rw [← Finset.prod_filter_mul_prod_filter_not (s := Finset.univ)
         (p := fun i : I ↦ (p.map g).weights i ≠ 0)]
       congr 1
@@ -1302,8 +1316,8 @@ theorem cond_pi_categoricalMeasure_map_categoricalItemCounts (m : ℕ) (p : StdS
           (p := fun i : I ↦ (p.map g).weights i = 0) (by simp)
           (fun i ↦ groupedFiberMeasure p g i (C i) {K i})
     rw [hprod_split, show (∏ i : {i : I // (p.map g).weights i = 0},
-        groupedFiberMeasure p g i.1 (C i.1) {K i.1}) = 1 from Finset.prod_eq_one fun i _ ↦ by
-      rw [groupedFiberMeasure_of_weights_map_eq_zero p g i.2, hex i.1 i.2,
+        groupedFiberMeasure p g i.val (C i.val) {K i.val}) = 1 from Finset.prod_eq_one fun i _ ↦ by
+      rw [groupedFiberMeasure_of_weights_map_eq_zero p g i.property, hex i.val i.property,
         Measure.dirac_apply' _ (MeasurableSet.singleton 0)]; simp, mul_one]
 
 /-- **Bulk i.i.d. categorical sampling and grouped multinomial equivalence**:
@@ -1322,10 +1336,10 @@ theorem iid_categorical_eq_grouped_multinomial [DecidableEq I] (m : ℕ) (p : St
         ((Measure.pi fun _ : Fin m ↦ categoricalMeasure p)[|
             {ω | categoricalGroupCounts g ω = C}]).map
             (fun ω (i : {i : I // (p.map g).weights i ≠ 0}) ↦
-              fiberOrderSample p g C i.1 i.2 ω) =
+              fiberOrderSample p g C i.val i.property ω) =
           Measure.pi fun i : {i : I // (p.map g).weights i ≠ 0} ↦
-            Measure.pi fun _ : Fin (C i.1) ↦
-              categoricalMeasure (p.fiberCondSimplex g i.1 i.2)) ∧
+            Measure.pi fun _ : Fin (C i.val) ↦
+              categoricalMeasure (p.fiberCondSimplex g i.val i.property)) ∧
       (Measure.pi fun _ : Fin m ↦ categoricalMeasure p).map categoricalItemCounts =
         (multinomialMeasure m (p.map g)).bind fun C ↦
           (Measure.pi fun i : I ↦ groupedFiberMeasure p g i (C i)).map
@@ -1412,10 +1426,10 @@ theorem finFourTwoGroupedWitness :
       ((Measure.pi fun _ : Fin 3 ↦ categoricalMeasure p)[|
           {ω | categoricalGroupCounts g ω = ![2, 1]}]).map
           (fun ω (i : {i : Fin 2 // (p.map g).weights i ≠ 0}) ↦
-            fiberOrderSample p g ![2, 1] i.1 i.2 ω) =
+            fiberOrderSample p g ![2, 1] i.val i.property ω) =
         Measure.pi fun i : {i : Fin 2 // (p.map g).weights i ≠ 0} ↦
-          Measure.pi fun _ : Fin ((![2, 1] : Fin 2 → ℕ) i.1) ↦
-            categoricalMeasure (p.fiberCondSimplex g i.1 i.2) := by
+          Measure.pi fun _ : Fin ((![2, 1] : Fin 2 → ℕ) i.val) ↦
+            categoricalMeasure (p.fiberCondSimplex g i.val i.property) := by
   have hw0 : ((finFourWitnessSimplex.map finFourToTwoGroup).weights 0 : ℝ) = 3 / 5 := by
     rw [StdSimplex.weights_map_apply,
       show (Finset.univ.filter fun j : Fin 4 ↦ finFourToTwoGroup j = 0) = {0, 1} from by decide,

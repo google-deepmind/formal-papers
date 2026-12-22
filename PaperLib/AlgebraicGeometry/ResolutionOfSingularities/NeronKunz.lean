@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 public import TauCeti.RingTheory.Perfect.PerfectClosure
 public import TauCeti.RingTheory.Perfect.Tor
 public import TauCeti.RingTheory.RegularLocalRing.Frobenius
@@ -157,14 +158,14 @@ theorem isRegularLocalRing_of_flat_frobenius {R : Type u} [CommRing R] [IsLocalR
   obtain ⟨s, hs⟩ := hfg
   let eFin := s.equivFin
   let m : ℕ := s.card
-  let x : Fin m → R := fun j ↦ (eFin.symm j).1
+  let x : Fin m → R := fun j ↦ (eFin.symm j).val
   have hx_span : Ideal.span (Set.range x) = maximalIdeal R := by
     rw [← hs]
     congr 1
     ext r
     simp only [Set.mem_range, x, Finset.mem_coe]
     constructor
-    · rintro ⟨j, rfl⟩; exact (eFin.symm j).2
+    · rintro ⟨j, rfl⟩; exact (eFin.symm j).property
     · intro hr; exact ⟨eFin ⟨r, hr⟩, by simp⟩
   let J : Ideal P := (Ideal.span (Set.range (i ∘ x))).radical
   -- `J` is a proper ideal of `P`.
@@ -523,20 +524,20 @@ private noncomputable def baseChangeTensorEquiv {A₁ A₂ B₁ B₂ R : Type u}
     rw [← hR (eA.symm a), eA.apply_symm_apply]
   let fwd := baseChangeTensorFwd eA eB hB hR
   let bwd := baseChangeTensorFwd eA.symm eB.symm hB' hR'
-  { toFun := fwd.1
-    invFun := bwd.1
+  { toFun := fwd.val
+    invFun := bwd.val
     left_inv := fun z ↦ by
       induction z using TensorProduct.inductionOn with
       | tmul b r =>
-        rw [fwd.2, bwd.2, eB.symm_apply_apply]
+        rw [fwd.property, bwd.property, eB.symm_apply_apply]
       | add z₁ z₂ h₁ h₂ => simp only [map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
     right_inv := fun z ↦ by
       induction z using TensorProduct.inductionOn with
       | tmul b r =>
-        rw [bwd.2, fwd.2, eB.apply_symm_apply]
+        rw [bwd.property, fwd.property, eB.apply_symm_apply]
       | add z₁ z₂ h₁ h₂ => simp only [map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
-    map_mul' := map_mul fwd.1
-    map_add' := map_add fwd.1 }
+    map_mul' := map_mul fwd.val
+    map_add' := map_add fwd.val }
 
 private theorem baseChangeTensorEquiv_tmul {A₁ A₂ B₁ B₂ R : Type u} [CommRing A₁] [CommRing A₂]
     [CommRing B₁] [CommRing B₂] [CommRing R] [Algebra A₁ B₁] [Algebra A₂ B₂]
@@ -544,7 +545,7 @@ private theorem baseChangeTensorEquiv_tmul {A₁ A₂ B₁ B₂ R : Type u} [Com
     (hB : ∀ a : A₁, eB (algebraMap A₁ B₁ a) = algebraMap A₂ B₂ (eA a))
     (hR : ∀ a : A₁, algebraMap A₂ R (eA a) = algebraMap A₁ R a) (b : B₁) (r : R) :
     baseChangeTensorEquiv eA eB hB hR (b ⊗ₜ[A₁] r) = eB b ⊗ₜ[A₂] r :=
-  (baseChangeTensorFwd eA eB hB hR).2 b r
+  (baseChangeTensorFwd eA eB hB hR).property b r
 
 /-- **Radu–André Theorem (Converse)**: If `A → R` is a flat homomorphism of Noetherian rings of
 prime characteristic `p` whose relative Frobenius `FrobBase A p ⊗[A] R → R` is flat, then

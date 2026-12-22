@@ -25,18 +25,33 @@ uniqueness are built on top of this module in `PaperLib.LinearAlgebra.Quaternion
   `Matrix.conjTranspose_rectDiagonal_mul_rectDiagonal`,
   `Matrix.singularValues_toEuclideanLin_of_ordered_svd`.
 * `Matrix.IsHermitian.exists_unitary_mul_diagonal_mul_conjTranspose_quaternion`,
+  `Matrix.IsHermitian.exists_quatUnitary_conjTranspose_mul_mul_eq_diagonal`,
+  `Matrix.IsHermitian.exists_quatUnitary_mul_diagonal_mul_conjTranspose`,
+  `Matrix.IsHermitian.exists_real_eigenpair_quaternion`,
   `Matrix.posSemidef_quatToComplex_iff_exists_unitary_diagonal_nonneg`,
   `Matrix.exists_isHermitian_mul_self_of_posSemidef_quatToComplex`,
   `Matrix.posSemidef_quatToComplex_iff_exists_conjTranspose_mul`.
-* `Matrix.exists_ordered_svd_quaternion`, `Matrix.quatSingularValue`,
-  `Matrix.quatSingularValue_def`, `Matrix.quatSingularValue_antitone`,
-  `Matrix.quatSingularValue_nonneg`, `Matrix.singularValues_quatToComplex_two_mul`,
+* `Matrix.exists_ordered_svd_quaternion`, `Matrix.exists_quatUnitary_ext_orthonormal`,
+  `Matrix.exists_quatSVD`, `Matrix.quatSingularValue`, `Matrix.quatSingularValue_def`,
+  `Matrix.quatSingularValue_antitone`, `Matrix.quatSingularValue_nonneg`,
+  `Matrix.singularValues_quatToComplex_two_mul`,
   `Matrix.singularValues_quatToComplex_two_mul_add_one`,
   `Matrix.singularValues_quatToComplex_of_le`, `Matrix.quatSingularValue_eq_of_ordered_svd`,
   `Matrix.quatSingularValue_of_ge`, `Matrix.singularValues_quatToComplex_odd_eq_even`.
+
+## References
+
+* F. Zhang, *Quaternions and matrices of quaternions*, Linear Algebra Appl. 251 (1997), 21–57.
+* J. L. Brenner, *Matrices of quaternions*, Pacific J. Math. 1 (1951), 329–335.
+* G. H. Golub and C. H. Reinsch, *Singular value decomposition and least squares solutions*,
+  Numer. Math. 14 (1970), 403–420.
+* L. Rodman, *Topics in Quaternion Linear Algebra*, Princeton University Press, 2014.
+* R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013.
+* Thien Duc Hua, Mohammadali Mohammadi, Hien Quoc Ngo, Michail Matthaiou, *Tri-Hybrid SWIPT with
+  Reconfigurable Parasitic Antennas*, arXiv:2610.13402 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Quaternion Matrix ComplexConjugate InnerProductSpace
 
@@ -87,7 +102,7 @@ theorem rectDiagonal_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R]
       (fun _ _ ht ↦ by rw [rectDiagonal_apply_ne m p d (fun e ↦ ht (Fin.ext e.symm)), zero_mul])
       (fun hm ↦ (hm (Finset.mem_univ _)).elim), rectDiagonal_apply_same m p d i ⟨i, h.1⟩ rfl h.2]
   · refine Finset.sum_eq_zero fun t _ ↦ ?_; by_cases hit : (i : ℕ) = (t : ℕ)
-    · rw [rectDiagonal_apply_of_ge m p d (by by_contra; exact h ⟨hit ▸ t.2, by omega⟩), zero_mul]
+    · rw [rectDiagonal_apply_of_ge m p d (by by_contra; exact h ⟨hit ▸ t.isLt, by omega⟩), zero_mul]
     · rw [rectDiagonal_apply_ne m p d hit, zero_mul]
 
 /-- The product `(rectDiagonal m n d)ᴴ * rectDiagonal m n d` is diagonal. -/
@@ -121,7 +136,7 @@ theorem singularValues_toEuclideanLin_of_ordered_svd {A : Matrix (Fin m) (Fin n)
     singularValues_toEuclideanLin_unitary_mul _ ⟨U, hU⟩]
   let D := rectDiagonal m n (fun j : Fin (min m n) ↦ (σ j : 𝕜))
   let e := EuclideanSpace.basisFun (Fin n) 𝕜
-  let μ : Fin n → ℝ := fun j ↦ if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.2⟩ ^ 2 else 0
+  let μ : Fin n → ℝ := fun j ↦ if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.isLt⟩ ^ 2 else 0
   have hμ_anti : Antitone μ := fun j₁ j₂ hj ↦ by
     dsimp only [μ]; by_cases h₁ : (j₁ : ℕ) < m <;> by_cases h₂ : (j₂ : ℕ) < m
     · rw [dite_eq_left h₁, dite_eq_left h₂]; exact pow_le_pow_left₀ (hnonneg _) (hanti hj) 2
@@ -130,7 +145,7 @@ theorem singularValues_toEuclideanLin_of_ordered_svd {A : Matrix (Fin m) (Fin n)
     · rw [dite_eq_right h₁, dite_eq_right h₂]
   have hGram : Dᴴ * D = diagonal (fun j : Fin n ↦ (μ j : 𝕜)) := by
     rw [conjTranspose_rectDiagonal_mul_rectDiagonal]; congr 1; funext j; by_cases hj : (j : ℕ) < m
-    · rw [dite_eq_left ⟨hj, lt_min hj j.2⟩]; simp [μ, hj, sq]
+    · rw [dite_eq_left ⟨hj, lt_min hj j.isLt⟩]; simp [μ, hj, sq]
     · rw [dite_eq_right (fun h ↦ hj h.1)]; simp [μ, hj]
   have heig (j : Fin n) :
       (LinearMap.adjoint (toEuclideanLin D) ∘ₗ toEuclideanLin D) (e j) = (μ j : 𝕜) • e j := by
@@ -138,9 +153,9 @@ theorem singularValues_toEuclideanLin_of_ordered_svd {A : Matrix (Fin m) (Fin n)
       ← toEuclideanLin, hGram, toEuclideanLin_eq_toLin_orthonormal]
     exact Matrix.toLin_diagonal_apply_self e (fun t ↦ (μ t : 𝕜)) j
   have hsq' : (toEuclideanLin D).singularValues i ^ 2 = σ i ^ 2 := by
-    simpa [μ, lt_of_lt_of_le i.2 (min_le_left m n)] using
+    simpa [μ, lt_of_lt_of_le i.isLt (min_le_left m n)] using
       (toEuclideanLin D).sq_singularValues_eq_of_adjoint_comp_self_eigenbasis e hμ_anti heig
-        ⟨i, lt_of_lt_of_le i.2 (min_le_right m n)⟩
+        ⟨i, lt_of_lt_of_le i.isLt (min_le_right m n)⟩
   exact (sq_eq_sq₀ ((toEuclideanLin D).singularValues_nonneg _) (hnonneg i)).mp hsq'
 
 end RCLikeSVD
@@ -291,19 +306,19 @@ private lemma exists_kramers_eigenbasis_extension {n : ℕ}
       omega
     have : Nontrivial Sᗮ := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℂ Sᗮ)
     let Ts : Sᗮ →ₗ[ℂ] Sᗮ := T.restrict fun x hx ↦ hSorth_H x hx
-    have hTs_sym : Ts.IsSymmetric := fun x y ↦ hT_sym x.1 y.1
+    have hTs_sym : Ts.IsSymmetric := fun x y ↦ hT_sym x.val y.val
     let μ : ℝ := ⨆ x : {x : Sᗮ // x ≠ 0}, RCLike.re ⟪Ts x, x⟫_ℂ / ‖(x : Sᗮ)‖ ^ 2
     obtain ⟨w, hw_eig, hw_ne⟩ :=
       (hTs_sym.hasEigenvalue_iSup_of_finiteDimensional :
         Module.End.HasEigenvalue Ts (μ : ℂ)).exists_hasEigenvector
     let v₀ : EuclideanSpace ℂ (Fin n ⊕ Fin n) :=
-      (‖(w : EuclideanSpace ℂ (Fin n ⊕ Fin n))‖ : ℂ)⁻¹ • w.1
-    have hv₀_mem : v₀ ∈ Sᗮ := Sᗮ.smul_mem _ w.2
+      (‖(w : EuclideanSpace ℂ (Fin n ⊕ Fin n))‖ : ℂ)⁻¹ • w.val
+    have hv₀_mem : v₀ ∈ Sᗮ := Sᗮ.smul_mem _ w.property
     have hv₀_norm : ‖v₀‖ = 1 := by
       rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr fun h0 ↦ hw_ne (Subtype.ext h0))]
     have hv₀_eig : T v₀ = (μ : ℂ) • v₀ := by
-      have hTw : T w.1 = (μ : ℂ) • w.1 :=
+      have hTw : T w.val = (μ : ℂ) • w.val :=
         congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hw_eig)
       dsimp only [v₀]; rw [map_smul, hTw, smul_comm]
     have hJv₀_eig : T (kramersOp v₀) = (μ : ℂ) • kramersOp v₀ := by
@@ -315,11 +330,11 @@ private lemma exists_kramers_eigenbasis_extension {n : ℕ}
         rw [h1, norm_zero] at hxn; exact zero_ne_one hxn
       have hbdd : BddAbove (Set.range fun y : {y : Sᗮ // y ≠ 0} ↦
           RCLike.re ⟪Ts y, y⟫_ℂ / ‖(y : Sᗮ)‖ ^ 2) := ⟨‖Ts.toContinuousLinearMap‖, by
-        rintro _ ⟨y, rfl⟩; rw [div_le_iff₀ (sq_pos_of_pos (norm_pos_iff.mpr y.2))]
+        rintro _ ⟨y, rfl⟩; rw [div_le_iff₀ (sq_pos_of_pos (norm_pos_iff.mpr y.property))]
         calc RCLike.re ⟪Ts y, y⟫_ℂ ≤ ‖⟪Ts y, y⟫_ℂ‖ := RCLike.re_le_norm _
           _ ≤ ‖Ts y‖ * ‖(y : Sᗮ)‖ := norm_inner_le_norm _ _
           _ ≤ (‖Ts.toContinuousLinearMap‖ * ‖(y : Sᗮ)‖) * ‖(y : Sᗮ)‖ := by
-              gcongr; exact Ts.toContinuousLinearMap.le_opNorm y.1
+              gcongr; exact Ts.toContinuousLinearMap.le_opNorm y.val
           _ = ‖Ts.toContinuousLinearMap‖ * ‖(y : Sᗮ)‖ ^ 2 := by ring⟩
       simpa [μ, Ts, show ‖(⟨x, hx⟩ : Sᗮ)‖ = 1 from hxn] using le_ciSup hbdd ⟨⟨x, hx⟩, hx_ne⟩
     let P := Submodule.span ℂ (Set.range (Sum.elim (fun _ : Fin 1 ↦ v₀)
@@ -455,6 +470,98 @@ theorem IsHermitian.exists_unitary_mul_diagonal_mul_conjTranspose_quaternion {n 
     heig j]
   simp [hQ_inl, mul_comm]
 
+private lemma reindex_mem_unitary {m n : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] (e : m ≃ n) {U : Matrix m m ℍ[ℝ]}
+    (hU : U ∈ unitary (Matrix m m ℍ[ℝ])) :
+    Matrix.reindex e e U ∈ unitary (Matrix n n ℍ[ℝ]) := by
+  rw [Unitary.mem_iff, Matrix.star_eq_conjTranspose] at hU ⊢
+  constructor
+  · rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix,
+      Matrix.submatrix_mul_equiv _ _ _ e.symm, hU.1, Matrix.submatrix_one_equiv]
+  · rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix,
+      Matrix.submatrix_mul_equiv _ _ _ e.symm, hU.2, Matrix.submatrix_one_equiv]
+
+/-- **Quaternionic Hermitian spectral theorem (conjugation form)**: for every finite index set `n`
+and every Hermitian matrix $H \in M_n(\mathbb{H})$, there exist a quaternionic unitary matrix
+$U \in \mathrm{U}_n(\mathbb{H})$ and a real tuple $d : n \to \mathbb{R}$ such that
+$U^* H U = \mathrm{diag}(d)$. -/
+theorem IsHermitian.exists_quatUnitary_conjTranspose_mul_mul_eq_diagonal
+    {n : Type*} [Fintype n] [DecidableEq n] {H : Matrix n n ℍ[ℝ]} (hH : H.IsHermitian) :
+    ∃ (U : unitary (Matrix n n ℍ[ℝ])) (d : n → ℝ),
+      U.valᴴ * H * U.val = Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) := by
+  let e : n ≃ Fin (Fintype.card n) := Fintype.equivFin n
+  let Hfin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] := Matrix.reindex e e H
+  have hHfin : Hfin.IsHermitian := by
+    change (Matrix.reindex e e H)ᴴ = Matrix.reindex e e H
+    rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix, hH.eq]
+  obtain ⟨Q, dfin, hQ, _, hQeq⟩ := hHfin.exists_unitary_mul_diagonal_mul_conjTranspose_quaternion
+  have hdiag : Qᴴ * Hfin * Q = Matrix.diagonal (fun i ↦ (dfin i : ℍ[ℝ])) := by
+    rw [hQeq]
+    simp only [Matrix.mul_assoc, ← Matrix.mul_assoc Qᴴ Q, unitary_h_mul hQ,
+      Matrix.one_mul, Matrix.mul_one]
+  refine ⟨⟨Matrix.reindex e.symm e.symm Q, reindex_mem_unitary e.symm hQ⟩, dfin ∘ e, ?_⟩
+  have hmul : (Matrix.reindex e.symm e.symm Q)ᴴ * H * Matrix.reindex e.symm e.symm Q =
+      Matrix.reindex e.symm e.symm (Qᴴ * Hfin * Q) := by
+    rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix, Matrix.reindex_apply]
+    have hH' : H = Hfin.submatrix e e := Matrix.ext fun i j ↦ by simp [Hfin]
+    conv_lhs => rw [hH']
+    change (Qᴴ.submatrix e e * Hfin.submatrix e e) * Q.submatrix e e =
+      (Qᴴ * Hfin * Q).submatrix e e
+    rw [Matrix.submatrix_mul_equiv _ _ _ e, Matrix.submatrix_mul_equiv _ _ _ e]
+  rw [hmul, hdiag, Matrix.reindex_apply, Matrix.submatrix_diagonal_equiv]
+  rfl
+
+/-- **Quaternionic Hermitian spectral theorem (factorization form)**: for every finite index set `n`
+and every Hermitian matrix $H \in M_n(\mathbb{H})$, there exist a quaternionic unitary matrix
+$U \in \mathrm{U}_n(\mathbb{H})$ and a real tuple $d : n \to \mathbb{R}$ such that
+$H = U\,\mathrm{diag}(d)\,U^*$. -/
+theorem IsHermitian.exists_quatUnitary_mul_diagonal_mul_conjTranspose
+    {n : Type*} [Fintype n] [DecidableEq n] {H : Matrix n n ℍ[ℝ]} (hH : H.IsHermitian) :
+    ∃ (U : unitary (Matrix n n ℍ[ℝ])) (d : n → ℝ),
+      H = U.val * Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) * U.valᴴ := by
+  obtain ⟨U, d, hU⟩ := hH.exists_quatUnitary_conjTranspose_mul_mul_eq_diagonal
+  have hUU : U.val * U.valᴴ = 1 := by simpa [Matrix.star_eq_conjTranspose] using U.property.2
+  refine ⟨U, d, ?_⟩
+  calc
+    H = (U.val * U.valᴴ) * H * (U.val * U.valᴴ) := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
+    _ = U.val * (U.valᴴ * H * U.val) * U.valᴴ := by simp only [Matrix.mul_assoc]
+    _ = U.val * Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) * U.valᴴ := by rw [hU]
+
+/-- **Real unit eigenpair of a quaternionic Hermitian matrix**: every Hermitian matrix
+$H \in M_n(\mathbb{H})$ on a nonempty finite index set admits a real eigenvalue $\mu \in \mathbb{R}$
+and a unit eigenvector $v \in \mathbb{H}^n$ satisfying $v^* v = 1$ and $H v = \mu v$. -/
+theorem IsHermitian.exists_real_eigenpair_quaternion {n : Type*} [Fintype n] [Nonempty n]
+    {H : Matrix n n ℍ[ℝ]} (hH : H.IsHermitian) :
+    ∃ (μ : ℝ) (v : n → ℍ[ℝ]), star v ⬝ᵥ v = 1 ∧ H *ᵥ v = μ • v := by
+  classical
+  obtain ⟨U, d, hfac⟩ := hH.exists_quatUnitary_mul_diagonal_mul_conjTranspose
+  have hUhU : U.valᴴ * U.val = 1 := by simpa [Matrix.star_eq_conjTranspose] using U.property.1
+  let i₀ : n := Classical.arbitrary n
+  let v : n → ℍ[ℝ] := U.val *ᵥ Pi.single i₀ 1
+  refine ⟨d i₀, v, ?_, ?_⟩
+  · rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, hUhU,
+      Matrix.vecMul_one, dotProduct, Finset.sum_eq_single i₀]
+    · simp
+    · intro j _ hj; simp [Pi.single_eq_of_ne hj]
+    · intro h; exact (h (Finset.mem_univ _)).elim
+  · have hdiag : Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) *ᵥ Pi.single i₀ (1 : ℍ[ℝ]) =
+        d i₀ • Pi.single i₀ (1 : ℍ[ℝ]) := by
+      funext i
+      by_cases hi : i = i₀
+      · subst hi; simp [Matrix.mulVec_diagonal, ← Quaternion.coe_mul_eq_smul]
+      · simp [Matrix.mulVec_diagonal, hi]
+    calc H *ᵥ v
+        = (U.val * Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) * U.valᴴ) *ᵥ
+            (U.val *ᵥ Pi.single i₀ 1) := by
+          rw [hfac]
+      _ = (U.val * Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) *
+          (U.valᴴ * U.val)) *ᵥ Pi.single i₀ 1 := by
+          rw [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+      _ = U.val *ᵥ (Matrix.diagonal (fun i ↦ (d i : ℍ[ℝ])) *ᵥ Pi.single i₀ 1) := by
+          rw [hUhU, Matrix.mul_one, Matrix.mulVec_mulVec]
+      _ = U.val *ᵥ (d i₀ • Pi.single i₀ 1) := by rw [hdiag]
+      _ = d i₀ • v := by rw [Matrix.mulVec_smul]
+
 open scoped ComplexOrder in
 /-- `H.quatToComplex.PosSemidef` iff `H = Q * diagonal (fun i ↦ (d i : ℍ[ℝ])) * Qᴴ` with unitary
 `Q` and antitone nonnegative `d`. -/
@@ -496,7 +603,7 @@ theorem exists_isHermitian_mul_self_of_posSemidef_quatToComplex {n : ℕ}
       fun _ ↦ Real.sqrt_nonneg _, rfl⟩, ?_⟩
   · rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
       diagonal_conjTranspose, ← Matrix.mul_assoc]
-    congr 2; exact congrArg diagonal (funext fun i ↦ by simp [Quaternion.star_coe])
+    congr 2; exact congrArg diagonal (funext fun i ↦ by simp)
   · rw [hHd, show diagonal (fun i : Fin n ↦ (d i : ℍ[ℝ])) =
         diagonal (fun i ↦ (Real.sqrt (d i) : ℍ[ℝ])) *
           diagonal (fun i ↦ (Real.sqrt (d i) : ℍ[ℝ])) by
@@ -523,15 +630,16 @@ end QuaternionSpectral
 section QuaternionSVD
 
 /-- Interleaves `Fin k ⊕ Fin k` into `Fin (2 * k)` via `inl i ↦ 2 * i`, `inr i ↦ 2 * i + 1`. -/
-def quatInterleaveEquiv (k : ℕ) : Fin k ⊕ Fin k ≃ Fin (2 * k) where
-  toFun := Sum.elim (fun i ↦ ⟨2 * i.1, by omega⟩) (fun i ↦ ⟨2 * i.1 + 1, by omega⟩)
-  invFun j := if h : j.1 % 2 = 0 then Sum.inl ⟨j.1 / 2, by omega⟩ else Sum.inr ⟨j.1 / 2, by omega⟩
+@[expose] def quatInterleaveEquiv (k : ℕ) : Fin k ⊕ Fin k ≃ Fin (2 * k) where
+  toFun := Sum.elim (fun i ↦ ⟨2 * i.val, by omega⟩) (fun i ↦ ⟨2 * i.val + 1, by omega⟩)
+  invFun j := if h : j.val % 2 =
+      0 then Sum.inl ⟨j.val / 2, by omega⟩ else Sum.inr ⟨j.val / 2, by omega⟩
   left_inv s := by
     rcases s with i | i
     · simp
     · simp [Fin.ext_iff]; omega
   right_inv j := by
-    by_cases h : j.1 % 2 = 0 <;> simp only [h, ↓reduceDIte, Sum.elim_inl, Sum.elim_inr] <;>
+    by_cases h : j.val % 2 = 0 <;> simp only [h, ↓reduceDIte, Sum.elim_inl, Sum.elim_inr] <;>
       exact Fin.ext (by dsimp; omega)
 
 /-- Reindexing rows and columns preserves singular values of `toEuclideanLin M`. -/
@@ -544,7 +652,7 @@ theorem singularValues_reindex {α₁ α₂ β₁ β₂ : Type*} [Fintype α₁]
   have hlin : toEuclideanLin (reindex e₁ e₂ M) =
       (L₁ : EuclideanSpace ℂ α₁ →ₗ[ℂ] EuclideanSpace ℂ β₁) ∘ₗ toEuclideanLin M ∘ₗ
         (L₂ : EuclideanSpace ℂ β₂ →ₗ[ℂ] EuclideanSpace ℂ α₂) := by
-    ext x i; simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, L₁, L₂,
+    ext x i; simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, L₁, L₂,
       LinearIsometryEquiv.piLpCongrLeft_symm]
     change (reindex e₁ e₂ M *ᵥ x.ofLp) i = (M *ᵥ (fun a ↦ x.ofLp (e₂ a))) (e₁.symm i)
     rw [reindex_apply, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
@@ -553,15 +661,15 @@ theorem singularValues_reindex {α₁ α₂ β₁ β₂ : Type*} [Fintype α₁]
     LinearMap.singularValues_comp_linearIsometryEquiv _ L₂]
 
 /-- Repeats each entry of `d : Fin (min m n) → ℝ` twice on `Fin (min (2 * m) (2 * n))`. -/
-def doubleVec {m n : ℕ} (d : Fin (min m n) → ℝ) : Fin (min (2 * m) (2 * n)) → ℝ :=
-  fun j ↦ d ⟨j.1 / 2, lt_min (by have := (Nat.lt_min.mp j.2).1; omega)
-    (by have := (Nat.lt_min.mp j.2).2; omega)⟩
+@[expose] def doubleVec {m n : ℕ} (d : Fin (min m n) → ℝ) : Fin (min (2 * m) (2 * n)) → ℝ :=
+  fun j ↦ d ⟨j.val / 2, lt_min (by have := (Nat.lt_min.mp j.isLt).1; omega)
+    (by have := (Nat.lt_min.mp j.isLt).2; omega)⟩
 
 /-- Entrywise formula for `Matrix.doubleVec`. -/
 @[simp, grind =]
 theorem doubleVec_apply {m n : ℕ} (d : Fin (min m n) → ℝ) (j : Fin (min (2 * m) (2 * n))) :
-    doubleVec d j = d ⟨j.1 / 2, lt_min (by have := (Nat.lt_min.mp j.2).1; omega)
-      (by have := (Nat.lt_min.mp j.2).2; omega)⟩ := rfl
+    doubleVec d j = d ⟨j.val / 2, lt_min (by have := (Nat.lt_min.mp j.isLt).1; omega)
+      (by have := (Nat.lt_min.mp j.isLt).2; omega)⟩ := rfl
 
 /-- Interleaving `quatToComplex` of a real rectangular diagonal yields the doubled diagonal. -/
 theorem reindex_interleave_quatToComplex_rectDiagonal {m n : ℕ} (d : Fin (min m n) → ℝ) :
@@ -569,13 +677,13 @@ theorem reindex_interleave_quatToComplex_rectDiagonal {m n : ℕ} (d : Fin (min 
         (rectDiagonal m n (fun i ↦ (d i : ℍ[ℝ]))).quatToComplex =
       rectDiagonal (2 * m) (2 * n) (fun j ↦ (doubleVec d j : ℂ)) := by
   ext i j; rw [reindex_apply, submatrix_apply]
-  by_cases hi : i.1 % 2 = 0 <;> by_cases hj : j.1 % 2 = 0 <;>
+  by_cases hi : i.val % 2 = 0 <;> by_cases hj : j.val % 2 = 0 <;>
     simp only [quatInterleaveEquiv, Equiv.coe_fn_symm_mk, hi, hj, ↓reduceDIte,
       quatToComplex_inl_inl, quatToComplex_inl_inr, quatToComplex_inr_inl, quatToComplex_inr_inr]
   · by_cases hij : (i : ℕ) = (j : ℕ)
     · rw [rectDiagonal_apply_same m n _ _ _ (by dsimp; omega)
           (lt_min (by dsimp; omega) (by dsimp; omega)),
-        rectDiagonal_apply_same (2 * m) (2 * n) _ i j hij (lt_min i.2 (hij ▸ j.2)),
+        rectDiagonal_apply_same (2 * m) (2 * n) _ i j hij (lt_min i.isLt (hij ▸ j.isLt)),
         Quaternion.cFst_coe]; rfl
     · rw [rectDiagonal_apply_ne m n _ (by dsimp; omega),
         rectDiagonal_apply_ne (2 * m) (2 * n) _ hij, Quaternion.cFst_zero]
@@ -586,7 +694,7 @@ theorem reindex_interleave_quatToComplex_rectDiagonal {m n : ℕ} (d : Fin (min 
   · by_cases hij : (i : ℕ) = (j : ℕ)
     · rw [rectDiagonal_apply_same m n _ _ _ (by dsimp; omega)
           (lt_min (by dsimp; omega) (by dsimp; omega)),
-        rectDiagonal_apply_same (2 * m) (2 * n) _ i j hij (lt_min i.2 (hij ▸ j.2)),
+        rectDiagonal_apply_same (2 * m) (2 * n) _ i j hij (lt_min i.isLt (hij ▸ j.isLt)),
         Quaternion.cFst_coe, RCLike.star_def, Complex.conj_ofReal]; rfl
     · rw [rectDiagonal_apply_ne m n _ (by dsimp; omega),
         rectDiagonal_apply_ne (2 * m) (2 * n) _ hij, Quaternion.cFst_zero, star_zero]
@@ -615,7 +723,7 @@ theorem interleave_quatToComplex_ordered_svd {m n : ℕ} {A : Matrix (Fin m) (Fi
 private lemma card_fin_lt {p k : ℕ} (hk : k ≤ p) :
     (Finset.univ.filter fun i : Fin p ↦ (i : ℕ) < k).card = k :=
   Finset.card_eq_of_bijective (fun j hj ↦ ⟨j, lt_of_lt_of_le hj hk⟩)
-    (fun a ha ↦ ⟨a.1, (Finset.mem_filter.mp ha).2, Fin.ext rfl⟩)
+    (fun a ha ↦ ⟨a.val, (Finset.mem_filter.mp ha).2, Fin.ext rfl⟩)
     (fun _ hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩) (fun _ _ _ _ h ↦ congrArg Fin.val h)
 
 /-- For an antitone `f : Fin p → ℝ`, `0 < f j` iff `j` lies below the count of positive values. -/
@@ -628,11 +736,11 @@ theorem antitone_pos_iff_lt_card {p : ℕ} {f : Fin p → ℝ} (hf : Antitone f)
       Finset.univ.filter fun i : Fin p ↦ (i : ℕ) < r := by
     refine Finset.eq_of_subset_of_card_le (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩)
       (by rw [card_fin_lt hr_le])
-    have hle : (Finset.univ.filter fun i : Fin p ↦ (i : ℕ) < j.1 + 1).card ≤ r :=
+    have hle : (Finset.univ.filter fun i : Fin p ↦ (i : ℕ) < j.val + 1).card ≤ r :=
       Finset.card_le_card fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         lt_of_lt_of_le (Finset.mem_filter.mp hj).2
           (hf (Nat.le_of_lt_succ (Finset.mem_filter.mp hi).2))⟩
-    rw [card_fin_lt j.2] at hle; omega
+    rw [card_fin_lt j.isLt] at hle; omega
   exact fun j ↦ by simpa using Finset.ext_iff.mp hsub j
 
 /-- **Quaternion Singular Value Decomposition (QSVD)**: every `A : Matrix (Fin m) (Fin n) ℍ[ℝ]`
@@ -662,12 +770,12 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
   have hpos_iff (j : Fin n) : 0 < d j ↔ (j : ℕ) < r := antitone_pos_iff_lt_card hd_anti j
   have hr_le_n : r ≤ n := (Finset.card_filter_le _ _).trans (by simp)
   let u₀ : Fin r → EuclideanSpace ℂ (Fin m ⊕ Fin m) := fun j ↦
-    let j' : Fin n := ⟨j.1, lt_of_lt_of_le j.2 hr_le_n⟩
+    let j' : Fin n := ⟨j.val, lt_of_lt_of_le j.isLt hr_le_n⟩
     WithLp.toLp 2 fun t ↦ ((Real.sqrt (d j'))⁻¹ : ℂ) * B.quatToComplex t (Sum.inl j')
   have hu₀_Kramers (j : Fin r) (t : Fin m ⊕ Fin m) :
-      (kramersOp (u₀ j)).ofLp t = ((Real.sqrt (d ⟨j.1, lt_of_lt_of_le j.2 hr_le_n⟩))⁻¹ : ℂ) *
-        B.quatToComplex t (Sum.inr ⟨j.1, lt_of_lt_of_le j.2 hr_le_n⟩) := by
-    let j' : Fin n := ⟨j.1, lt_of_lt_of_le j.2 hr_le_n⟩
+      (kramersOp (u₀ j)).ofLp t = ((Real.sqrt (d ⟨j.val, lt_of_lt_of_le j.isLt hr_le_n⟩))⁻¹ : ℂ) *
+        B.quatToComplex t (Sum.inr ⟨j.val, lt_of_lt_of_le j.isLt hr_le_n⟩) := by
+    let j' : Fin n := ⟨j.val, lt_of_lt_of_le j.isLt hr_le_n⟩
     have hBK : B.quatToComplex t (Sum.inr j') =
         (Matrix.J (Fin m) ℂ *ᵥ star (fun s ↦ B.quatToComplex s (Sum.inl j'))) t := by
       have hJ := congr_fun₂ (Matrix.quatToComplex_mul_J B) t (Sum.inl j')
@@ -677,8 +785,8 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
       RCLike.star_def, Finset.mul_sum, map_inv₀, Complex.conj_ofReal]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hu₀_inner (a b : Fin r) : ⟪u₀ a, u₀ b⟫_ℂ = if a = b then 1 else 0 := by
-    let a' : Fin n := ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩
-    let b' : Fin n := ⟨b.1, lt_of_lt_of_le b.2 hr_le_n⟩
+    let a' : Fin n := ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩
+    let b' : Fin n := ⟨b.val, lt_of_lt_of_le b.isLt hr_le_n⟩
     rw [show ⟪u₀ a, u₀ b⟫_ℂ = ((Real.sqrt (d a'))⁻¹ : ℂ) * ((Real.sqrt (d b'))⁻¹ : ℂ) *
         (B.quatToComplexᴴ * B.quatToComplex) (Sum.inl a') (Sum.inl b') by
       rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.mul_apply, Finset.mul_sum]
@@ -686,15 +794,15 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
         simp only [u₀, conjTranspose_apply, Pi.star_apply, star_mul', RCLike.star_def,
           map_inv₀, Complex.conj_ofReal]; ring, hBgram]
     by_cases hab : a = b
-    · subst hab; have hda : 0 < d a' := (hpos_iff a').mpr a.2
+    · subst hab; have hda : 0 < d a' := (hpos_iff a').mpr a.isLt
       rw [show diagonal (Sum.elim (fun j : Fin n ↦ (d j : ℂ)) (fun j : Fin n ↦ (d j : ℂ)))
         (Sum.inl a') (Sum.inl a') = (d a' : ℂ) by simp, ite_eq_left rfl]
       norm_cast; rw [← mul_inv, Real.mul_self_sqrt hda.le, inv_mul_cancel₀ hda.ne']
     · have hab' : a' ≠ b' := fun h ↦ hab (Fin.ext (by simpa [a', b'] using congrArg Fin.val h))
       rw [diagonal_apply_ne _ (by simp [hab']), mul_zero, ite_eq_right hab]
   have hu₀_Jorth (a b : Fin r) : ⟪u₀ a, kramersOp (u₀ b)⟫_ℂ = 0 := by
-    let a' : Fin n := ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩
-    let b' : Fin n := ⟨b.1, lt_of_lt_of_le b.2 hr_le_n⟩
+    let a' : Fin n := ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩
+    let b' : Fin n := ⟨b.val, lt_of_lt_of_le b.isLt hr_le_n⟩
     rw [show ⟪u₀ a, kramersOp (u₀ b)⟫_ℂ = ((Real.sqrt (d a'))⁻¹ : ℂ) * ((Real.sqrt (d b'))⁻¹ : ℂ) *
         (B.quatToComplexᴴ * B.quatToComplex) (Sum.inl a') (Sum.inr b') by
       rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.mul_apply, Finset.mul_sum]
@@ -746,7 +854,8 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
         · exact (hkr a b).2.2.1
         · exact (hkr b a).2.2.2
         · exact hu₁_Jo a b⟩)
-  let σ : Fin (min m n) → ℝ := fun i ↦ Real.sqrt (d ⟨i.1, lt_of_lt_of_le i.2 (min_le_right m n)⟩)
+  let σ : Fin (min m n) → ℝ :=
+      fun i ↦ Real.sqrt (d ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right m n)⟩)
   refine ⟨U, V, σ, hU, hV, fun _ _ hij ↦ Real.sqrt_le_sqrt (hd_anti hij),
     fun _ ↦ Real.sqrt_nonneg _, ?_⟩
   suffices hBV : U * rectDiagonal m n (fun i ↦ (σ i : ℍ[ℝ])) = B by
@@ -761,13 +870,13 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
         split_ifs <;> simp [Quaternion.cSnd_coe, Quaternion.cSnd_zero], add_zero]
   by_cases hjr : (j : ℕ) < r
   · have hjm : (j : ℕ) < m := lt_of_lt_of_le hjr hr_le_m
-    have hcol : e_m.symm ⟨j.1, hjm⟩ = Sum.inl ⟨j.1, hjr⟩ := by apply e_m.injective; simp [e_m]
-    rw [Finset.sum_eq_single (⟨j.1, hjm⟩ : Fin m)
+    have hcol : e_m.symm ⟨j.val, hjm⟩ = Sum.inl ⟨j.val, hjr⟩ := by apply e_m.injective; simp [e_m]
+    rw [Finset.sum_eq_single (⟨j.val, hjm⟩ : Fin m)
       (fun x _ hx ↦ by rw [quatToComplex_inl_inl,
         rectDiagonal_apply_ne m n _ (fun h ↦ hx (Fin.ext h)), Quaternion.cFst_zero, mul_zero])
       (fun hm ↦ (hm (Finset.mem_univ _)).elim),
-      quatToComplex_inl_inl, rectDiagonal_apply_same m n _ ⟨j.1, hjm⟩ j rfl (lt_min hjm j.2),
-      Quaternion.cFst_coe, hU_inl, show u ⟨j.1, hjm⟩ = u₀ ⟨j.1, hjr⟩ by simp [u, hcol]]
+      quatToComplex_inl_inl, rectDiagonal_apply_same m n _ ⟨j.val, hjm⟩ j rfl (lt_min hjm j.isLt),
+      Quaternion.cFst_coe, hU_inl, show u ⟨j.val, hjm⟩ = u₀ ⟨j.val, hjr⟩ by simp [u, hcol]]
     simp only [u₀, σ]; rw [mul_comm, ← mul_assoc,
       show (Real.sqrt (d j) : ℂ) * ((Real.sqrt (d j))⁻¹ : ℂ) = 1 by
         norm_cast; exact mul_inv_cancel₀ (Real.sqrt_pos.mpr ((hpos_iff j).mpr hjr)).ne', one_mul]
@@ -788,8 +897,116 @@ theorem exists_ordered_svd_quaternion {m n : ℕ} (A : Matrix (Fin m) (Fin n) �
       simp [σ, hxj, hdj]
     · rw [rectDiagonal_def, of_apply, dite_eq_right hx, Quaternion.cFst_zero, mul_zero]
 
+/-- **Extension of quaternionic orthonormal tuples**: every $\mathbb{H}$-orthonormal $r$-tuple
+$v_0, \dots, v_{r-1} \in \mathbb{H}^n$ with $r \le n$ extends to the first $r$ columns of a
+quaternionic unitary matrix $U \in \mathrm{U}_n(\mathbb{H})$. -/
+theorem exists_quatUnitary_ext_orthonormal {r n : ℕ} (hr : r ≤ n)
+    (v : Fin r → Fin n → ℍ[ℝ]) (hv : ∀ a b, star (v a) ⬝ᵥ v b = if a = b then 1 else 0) :
+    ∃ U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]),
+      ∀ a : Fin r, U.val *ᵥ Pi.single (Fin.castLE hr a) 1 = v a := by
+  let A : Matrix (Fin n) (Fin r) ℍ[ℝ] := Matrix.of fun i a ↦ v a i
+  have hGram : Aᴴ * A = 1 := by
+    refine Matrix.ext fun a b ↦ ?_
+    simpa [A, Matrix.mul_apply, dotProduct, conjTranspose_apply, Matrix.one_apply] using hv a b
+  obtain ⟨U₀, V, σ, hU₀, hV, _, hnn, hA⟩ := exists_ordered_svd_quaternion A
+  let D : Matrix (Fin n) (Fin r) ℍ[ℝ] := rectDiagonal n r (fun i ↦ (σ i : ℍ[ℝ]))
+  have hDD : Dᴴ * D = 1 := by
+    have hVGram : V * (Dᴴ * D) * Vᴴ = 1 := by
+      calc
+        V * (Dᴴ * D) * Vᴴ = V * (Dᴴ * (U₀ᴴ * U₀) * D) * Vᴴ := by
+          rw [unitary_h_mul hU₀, Matrix.mul_one]
+        _ = (U₀ * D * Vᴴ)ᴴ * (U₀ * D * Vᴴ) := by
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+        _ = Aᴴ * A := by rw [← hA]
+        _ = 1 := hGram
+    calc
+      Dᴴ * D = (Vᴴ * V) * (Dᴴ * D) * (Vᴴ * V) := by
+        rw [unitary_h_mul hV, Matrix.one_mul, Matrix.mul_one]
+      _ = Vᴴ * (V * (Dᴴ * D) * Vᴴ) * V := by simp only [Matrix.mul_assoc]
+      _ = Vᴴ * 1 * V := by rw [hVGram]
+      _ = 1 := by rw [Matrix.mul_one, unitary_h_mul hV]
+  have hσ1 : ∀ i : Fin (min n r), σ i = 1 := by
+    intro i
+    let j : Fin r := ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right n r)⟩
+    have hjj := congr_fun₂ hDD j j
+    rw [conjTranspose_rectDiagonal_mul_rectDiagonal, diagonal_apply_eq, Matrix.one_apply_eq] at hjj
+    have hj : (j : ℕ) < n ∧ (j : ℕ) < min n r := ⟨lt_of_lt_of_le i.isLt (min_le_left n r), i.isLt⟩
+    rw [dite_eq_left hj, Quaternion.star_coe, ← Quaternion.coe_mul,
+      show (1 : ℍ[ℝ]) = ((1 : ℝ) : ℍ[ℝ]) from rfl, Quaternion.coe_inj] at hjj
+    have hsq : σ i * σ i = 1 := hjj
+    nlinarith [hnn i]
+  let e : Fin r ⊕ Fin (n - r) ≃ Fin n :=
+    finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hr))
+  let Wb : Matrix (Fin r ⊕ Fin (n - r)) (Fin r ⊕ Fin (n - r)) ℍ[ℝ] := Matrix.fromBlocks Vᴴ 0 0 1
+  have hWb : Wb ∈ unitary (Matrix (Fin r ⊕ Fin (n - r)) (Fin r ⊕ Fin (n - r)) ℍ[ℝ]) := by
+    rw [Unitary.mem_iff, star_eq_conjTranspose]
+    constructor <;>
+      simp [Wb, fromBlocks_conjTranspose, fromBlocks_multiply, unitary_mul_h hV, unitary_h_mul hV,
+        fromBlocks_one]
+  let W : Matrix (Fin n) (Fin n) ℍ[ℝ] := Matrix.reindex e e Wb
+  have hW : W ∈ unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]) := reindex_mem_unitary e hWb
+  refine ⟨⟨U₀ * W, Submonoid.mul_mem _ hU₀ hW⟩, fun a ↦ ?_⟩
+  have he_inl : e (Sum.inl a) = Fin.castLE hr a := Fin.ext (by simp [e])
+  have hWcol : ∀ k : Fin n, W k (Fin.castLE hr a) = (D * Vᴴ) k a := by
+    intro k
+    dsimp only [W, D]
+    rw [← he_inl, reindex_apply, submatrix_apply, Equiv.symm_apply_apply,
+      rectDiagonal_mul_apply]
+    by_cases hk : (k : ℕ) < r
+    · have hkmin : (k : ℕ) < min n r := lt_min k.isLt hk
+      have hsym : e.symm k = Sum.inl ⟨k.val, hk⟩ := by
+        apply e.injective
+        exact Fin.ext (by simp [e])
+      rw [dite_eq_left ⟨hk, hkmin⟩, hsym, hσ1, Quaternion.coe_one, one_mul]
+      rfl
+    · have hkr : ¬((k : ℕ) < r ∧ (k : ℕ) < min n r) := fun h ↦ hk h.1
+      have hsym : e.symm k = Sum.inr ⟨k.val - r, by omega⟩ := by
+        apply e.injective
+        exact Fin.ext (by simp [e]; omega)
+      rw [dite_eq_right hkr, hsym]
+      rfl
+  funext i
+  rw [Matrix.mulVec_single_one]
+  calc
+    (U₀ * W) i (Fin.castLE hr a) = ∑ k : Fin n, U₀ i k * W k (Fin.castLE hr a) :=
+      Matrix.mul_apply
+    _ = ∑ k : Fin n, U₀ i k * (D * Vᴴ) k a := Finset.sum_congr rfl fun k _ ↦ by rw [hWcol k]
+    _ = (U₀ * (D * Vᴴ)) i a := Matrix.mul_apply.symm
+    _ = (U₀ * D * Vᴴ) i a := by rw [Matrix.mul_assoc]
+    _ = A i a := congr_fun₂ hA.symm i a
+    _ = v a i := rfl
+
+/-- **Quaternionic Singular Value Decomposition (QSVD)**: every rectangular quaternionic matrix
+$A \in M_{n_1 \times n_2}(\mathbb{H})$ factors as $A = U \Sigma V^*$ with quaternionic unitary
+matrices $U \in \mathrm{U}_{n_1}(\mathbb{H})$ and $V \in \mathrm{U}_{n_2}(\mathbb{H})$ and a
+nonnegative real rectangular diagonal matrix $\Sigma \in M_{n_1 \times n_2}(\mathbb{R})$. -/
+theorem exists_quatSVD {n₁ n₂ : ℕ} (A : Matrix (Fin n₁) (Fin n₂) ℍ[ℝ]) :
+    ∃ (U : unitary (Matrix (Fin n₁) (Fin n₁) ℍ[ℝ]))
+      (V : unitary (Matrix (Fin n₂) (Fin n₂) ℍ[ℝ]))
+      (S : Matrix (Fin n₁) (Fin n₂) ℝ),
+      (∀ i j, i.val ≠ j.val → S i j = 0) ∧
+      (∀ i j, 0 ≤ S i j) ∧
+      A = U.val * S.map (↑) * V.valᴴ := by
+  obtain ⟨U, V, σ, hU, hV, _, hnn, hA⟩ := exists_ordered_svd_quaternion A
+  refine ⟨⟨U, hU⟩, ⟨V, hV⟩, rectDiagonal n₁ n₂ σ, ?_, ?_, ?_⟩
+  · intro i j hij
+    exact rectDiagonal_apply_ne n₁ n₂ σ hij
+  · intro i j
+    rw [rectDiagonal_def, of_apply]
+    split_ifs with h
+    · exact hnn ⟨i.val, h.2⟩
+    · exact le_rfl
+  · have hmap : (rectDiagonal n₁ n₂ σ).map (↑) =
+        rectDiagonal n₁ n₂ (fun i ↦ (σ i : ℍ[ℝ])) := by
+      refine Matrix.ext fun i j ↦ ?_
+      simp only [Matrix.map_apply, rectDiagonal_def, of_apply]
+      split_ifs <;> simp
+    rw [hmap]
+    exact hA
+
 /-- The `k`-th canonical singular value of a quaternion matrix `A : Matrix (Fin m) (Fin n) ℍ[ℝ]`. -/
-noncomputable def quatSingularValue {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[ℝ]) (k : ℕ) : ℝ :=
+@[expose] noncomputable def quatSingularValue {m n : ℕ}
+    (A : Matrix (Fin m) (Fin n) ℍ[ℝ]) (k : ℕ) : ℝ :=
   (toEuclideanLin A.quatToComplex).singularValues (2 * k)
 
 /-- Defining formula for `Matrix.quatSingularValue`. -/
@@ -826,10 +1043,10 @@ theorem singularValues_quatToComplex_two_mul {m n : ℕ} {A : Matrix (Fin m) (Fi
     (hV : V ∈ unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]))
     (hanti : Antitone σ) (hnn : ∀ i, 0 ≤ σ i)
     (hA : A = U * rectDiagonal m n (fun i ↦ (σ i : ℍ[ℝ])) * Vᴴ) (k : Fin (min m n)) :
-    (toEuclideanLin A.quatToComplex).singularValues (2 * k.1) = σ k := by
+    (toEuclideanLin A.quatToComplex).singularValues (2 * k.val) = σ k := by
   simpa [doubleVec] using singularValues_quatToComplex_eq_doubleVec hU hV hanti hnn hA
-    ⟨2 * k.1, lt_min (by have := (Nat.lt_min.mp k.2).1; omega)
-      (by have := (Nat.lt_min.mp k.2).2; omega)⟩
+    ⟨2 * k.val, lt_min (by have := (Nat.lt_min.mp k.isLt).1; omega)
+      (by have := (Nat.lt_min.mp k.isLt).2; omega)⟩
 
 /-- In any ordered QSVD `A = U * rectDiagonal m n σ * Vᴴ`, `A.quatToComplex` also has singular
 value `σ k` at the odd index `2 * k + 1` (Kramers multiplicity `2`). -/
@@ -839,11 +1056,11 @@ theorem singularValues_quatToComplex_two_mul_add_one {m n : ℕ} {A : Matrix (Fi
     (hV : V ∈ unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]))
     (hanti : Antitone σ) (hnn : ∀ i, 0 ≤ σ i)
     (hA : A = U * rectDiagonal m n (fun i ↦ (σ i : ℍ[ℝ])) * Vᴴ) (k : Fin (min m n)) :
-    (toEuclideanLin A.quatToComplex).singularValues (2 * k.1 + 1) = σ k := by
-  have hdiv : (2 * k.1 + 1) / 2 = k.1 := by omega
+    (toEuclideanLin A.quatToComplex).singularValues (2 * k.val + 1) = σ k := by
+  have hdiv : (2 * k.val + 1) / 2 = k.val := by omega
   simpa [doubleVec, hdiv] using singularValues_quatToComplex_eq_doubleVec hU hV hanti hnn hA
-    ⟨2 * k.1 + 1, lt_min (by have := (Nat.lt_min.mp k.2).1; omega)
-      (by have := (Nat.lt_min.mp k.2).2; omega)⟩
+    ⟨2 * k.val + 1, lt_min (by have := (Nat.lt_min.mp k.isLt).1; omega)
+      (by have := (Nat.lt_min.mp k.isLt).2; omega)⟩
 
 /-- All singular values of `A.quatToComplex` at indices `j ≥ 2 * min m n` vanish. -/
 theorem singularValues_quatToComplex_of_le {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[ℝ])

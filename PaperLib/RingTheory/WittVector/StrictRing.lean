@@ -2,42 +2,40 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.WittVector.TeichmullerCoeff
+public import TauCeti.RingTheory.WittVector.AdicLift
+public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
-import PaperLib.RingTheory.Frobenius.Perfect.Permanence
-import PaperLib.RingTheory.WittVector.Dwork
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.RingTheory.WittVector.Compare
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 
 /-!
-# Universal Adjunction of Perfect Witt Rings and Structure of Strict `p`-Rings
+# Teichmüller Coordinate Bijection and Structure of Strict `p`-Rings
 
 Over a perfect commutative ring `R` of prime characteristic `p`, every `p`-typical Witt vector
 `x : WittVector p R` is uniquely determined by its Teichmüller coordinate sequence
-`x.teichmullerCoeff : ℕ → R` (`TauCeti.RingTheory.WittVector.TeichmullerCoeff`). This module
+`x.teichmullerCoeff : ℕ → R` (`TauCeti.RingTheory.WittVector.Teichmuller.Coeff`). This module
 constructs the inverse assembly `WittVector.ofTeichmullerCoeff` and bijection
-`WittVector.teichmullerCoeffEquiv`, proves the Lazard–Illusie universal lifting adjunction
-`WittVector.liftPerfectEquiv : (WittVector p R →+* A) ≃ (R →+* A ⧸ Ideal.span {(p : A)})` and
-multiplicative Teichmüller lift `WittVector.teichmullerLift` into `p`-adically complete rings `A`,
-defines `IsStrictPRing p A`, and establishes Serre's structure isomorphism
-`IsStrictPRing.wittRingEquiv`, morphism bijection `IsStrictPRing.homEquiv`, unique Frobenius
-automorphism `IsStrictPRing.frobeniusLiftEquiv`, and independence of the three axioms over
-nontrivial commutative rings.
+`WittVector.teichmullerCoeffEquiv`, records nilpotent adic completeness and Frobenius/Teichmüller
+corollaries of `TauCeti.WittVector.adicLift` (`TauCeti.RingTheory.WittVector.AdicLift`), defines
+`IsStrictPRing p A`, and establishes Serre's structure isomorphism `IsStrictPRing.wittRingEquiv`,
+morphism bijection `IsStrictPRing.homEquiv`, unique Frobenius automorphism
+`IsStrictPRing.frobeniusLiftEquiv`, and independence of the three axioms over nontrivial
+commutative rings.
 
 ## Main declarations
 
 * `WittVector.ofTeichmullerCoeff`, `WittVector.teichmullerCoeffEquiv`: inverse Teichmüller
   coordinate assembly and bijection `WittVector p R ≃ (ℕ → R)`.
-* `IsAdicComplete.span_singleton_of_isNilpotent`, `WittVector.liftPerfect`,
-  `WittVector.modPRingHom`, `WittVector.liftPerfectEquiv`, `WittVector.teichmullerLift`:
-  nilpotent adic completeness, universal Witt lifting adjunction
-  `(WittVector p R →+* A) ≃ (R →+* A ⧸ Ideal.span {(p : A)})`, and unique multiplicative
-  Teichmüller section.
+* `IsAdicComplete.span_singleton_of_isNilpotent`, `WittVector.adicLift_comp_frobenius`,
+  `WittVector.eq_adicLift_teichmuller`: nilpotent adic completeness and Frobenius equivariance /
+  multiplicative Teichmüller uniqueness for `TauCeti.WittVector.adicLift`.
 * `IsStrictPRing`, `WittVector.ringEquivOfStrictQuotient`, `IsStrictPRing.wittRingEquiv`,
   `IsStrictPRing.homEquiv`, `IsStrictPRing.frobeniusLift`, `IsStrictPRing.frobeniusLiftEquiv`,
   `IsStrictPRing.not_isStrictPRing_int`, `IsStrictPRing.not_isStrictPRing_zmod`,
@@ -54,7 +52,7 @@ namespace WittVector
 section TeichmullerBijection
 
 section Def
-variable {p : ℕ} {R : Type*} [CommRing R]
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
 /-- Assembles a `p`-typical Witt vector from `c : ℕ → R` with `n`-th Witt coordinate `c n ^ p ^ n`.
 Over a perfect ring of characteristic `p`, this is inverse to `WittVector.teichmullerCoeff`. -/
@@ -137,7 +135,7 @@ end TeichmullerBijection
 
 end WittVector
 
-/-! ### 2. Universal Lifting from Perfect Witt Rings into `p`-Adically Complete Rings -/
+/-! ### 2. Adic Completeness for Nilpotents and Corollaries of `TauCeti.WittVector.adicLift` -/
 
 /-- Every commutative ring `A` in which `a : A` is nilpotent is adically complete with respect to
 the principal ideal `Ideal.span {a}`. -/
@@ -148,332 +146,29 @@ theorem IsAdicComplete.span_singleton_of_isNilpotent {A : Type*} [CommRing A] {a
 
 namespace WittVector
 
-private lemma eq_of_forall_pow_succ_dvd_sub (p : ℕ) {A : Type*} [CommRing A]
-    [IsAdicComplete (Ideal.span {(p : A)}) A] {a b : A}
-    (h : ∀ m : ℕ, (p : A) ^ (m + 1) ∣ a - b) : a = b :=
-  sub_eq_zero.mp <| congrFun (TauCeti.eq_zero_of_forall_pow_dvd (ι := Unit) (p : A)
-    (x := fun _ ↦ a - b) fun m _ ↦ (pow_dvd_pow (p : A) m.le_succ).trans (h m)) ()
+/-- Frobenius equivariance of `TauCeti.WittVector.adicLift`: precomposing with
+`WittVector.frobenius` equals lifting `f.comp (_root_.frobenius R p)`. -/
+theorem adicLift_comp_frobenius {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] (I : Ideal A)
+    {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p] [IsAdicComplete I A]
+    (f : R →+* A ⧸ I) :
+    (TauCeti.WittVector.adicLift I f).comp frobenius =
+      TauCeti.WittVector.adicLift I (f.comp (_root_.frobenius R p)) := by
+  rw [frobenius_eq_map_frobenius, TauCeti.WittVector.adicLift_comp_map]
 
-section LiftPerfectHelpers
-variable {p : ℕ} [Fact p.Prime] {R A : Type*} [CommRing R] [CommRing A]
-
-local notation "𝕎" => WittVector p
-
-private noncomputable def liftSection (f : R →+* A ⧸ Ideal.span {(p : A)}) (y : 𝕎 R) : 𝕎 A :=
-  mk p fun i ↦ (f (y.coeff i)).out
-
-private lemma map_mk_liftSection (f : R →+* A ⧸ Ideal.span {(p : A)}) (y : 𝕎 R) :
-    map (Ideal.Quotient.mk (Ideal.span {(p : A)})) (liftSection f y) = map f y := by
-  ext i; simp [liftSection]
-
-private lemma pow_dvd_liftSection_op (f : R →+* A ⧸ Ideal.span {(p : A)}) (m : ℕ)
-    {y : 𝕎 R} {u : 𝕎 A} (hmap : map f y = map (Ideal.Quotient.mk (Ideal.span {(p : A)})) u) :
-    (p : A) ^ (m + 1) ∣ ghostComponent m (liftSection f y) - ghostComponent m u := by
-  rw [← map_sub]
-  exact pow_dvd_ghostComponent_of_dvd_coeff fun i _ ↦ by
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← map_coeff, map_sub,
-      map_mk_liftSection, hmap, sub_self, zero_coeff]
-
-section Approx
-variable [CharP R p] [PerfectRing R p]
-
-private noncomputable def liftPerfectApprox (f : R →+* A ⧸ Ideal.span {(p : A)}) (m : ℕ)
-    (x : 𝕎 R) : A :=
-  ghostComponent m (liftSection f ((frobeniusEquiv p R).symm^[m] x))
-
-private lemma pow_dvd_liftPerfectApprox_succ_sub (f : R →+* A ⧸ Ideal.span {(p : A)}) (m : ℕ)
-    (x : 𝕎 R) : (p : A) ^ (m + 1) ∣ liftPerfectApprox f (m + 1) x - liftPerfectApprox f m x := by
-  set z : 𝕎 R := (frobeniusEquiv p R).symm^[m + 1] x
-  have hzm : (frobeniusEquiv p R).symm^[m] x = frobenius z := by
-    rw [← frobeniusEquiv_apply, show z = (frobeniusEquiv p R).symm ((frobeniusEquiv p R).symm^[m] x)
-      from Function.iterate_succ_apply' _ m x, RingEquiv.apply_symm_apply]
-  have hs_pow (i : ℕ) : (p : A) ∣ (f (z.coeff i)).out ^ p - (f (z.coeff i ^ p)).out := by
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow,
-      Ideal.Quotient.mk_out, Ideal.Quotient.mk_out, map_pow, sub_self]
-  rw [liftPerfectApprox, liftPerfectApprox, show (frobeniusEquiv p R).symm^[m + 1] x = z from rfl,
-    hzm, ghostComponent_apply, ghostComponent_apply, aeval_wittPolynomial, aeval_wittPolynomial,
-    Finset.sum_range_succ, tsub_self, pow_zero, pow_one, add_sub_right_comm,
-    ← Finset.sum_sub_distrib]
-  refine dvd_add (Finset.dvd_sum fun i hi ↦ ?_) (dvd_mul_right _ _)
-  rw [Finset.mem_range, Nat.lt_succ_iff] at hi
-  simp only [liftSection, coeff_mk, coeff_frobenius_charP, show m + 1 - i = (m - i) + 1 by omega]
-  rw [pow_succ' p (m - i), pow_mul, ← mul_sub, show m + 1 = i + (m - i + 1) by omega, pow_add]
-  exact mul_dvd_mul_left _ (pow_succ_dvd_pow_prime_pow_sub (hs_pow i) (m - i))
-
-/-- Induced mod-`p` ring homomorphism `R →+* A ⧸ Ideal.span {(p : A)}` attached to any ring
-homomorphism `g : WittVector p R →+* A` out of a perfect Witt ring, characterized by sending
-`x.coeff 0` to `Ideal.Quotient.mk (Ideal.span {(p : A)}) (g x)`. -/
-@[expose] noncomputable def modPRingHom (g : 𝕎 R →+* A) : R →+* A ⧸ Ideal.span {(p : A)} :=
-  (Ideal.quotientMap (I := Ideal.span {(p : 𝕎 R)}) (Ideal.span {(p : A)}) g
-    (by rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
-        exact Ideal.mem_span_singleton_self _)).comp
-    (quotientPEquiv (p := p) (k := R)).symm.toRingHom
-
-/-- Definitional unfolding of `WittVector.modPRingHom`. -/
-theorem modPRingHom_def (g : 𝕎 R →+* A) :
-    modPRingHom g =
-      (Ideal.quotientMap (I := Ideal.span {(p : 𝕎 R)}) (Ideal.span {(p : A)}) g
-        (by rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
-            exact Ideal.mem_span_singleton_self _)).comp
-        (quotientPEquiv (p := p) (k := R)).symm.toRingHom := rfl
-
-/-- Evaluating `WittVector.modPRingHom g` at `x.coeff 0` gives the mod-`p` residue of `g x`. -/
-@[grind =] theorem modPRingHom_apply_coeff_zero (g : 𝕎 R →+* A) (x : 𝕎 R) :
-    modPRingHom g (x.coeff 0) = Ideal.Quotient.mk (Ideal.span {(p : A)}) (g x) := by
-  have hq : (quotientPEquiv (p := p) (k := R)).symm (x.coeff 0) =
-      Ideal.Quotient.mk (Ideal.span {(p : 𝕎 R)}) x :=
-    (quotientPEquiv (p := p) (k := R)).injective (by rw [RingEquiv.apply_symm_apply]; rfl)
-  simp [modPRingHom_def, hq]
-
-/-- Evaluating `WittVector.modPRingHom g` at `r` equals the mod-`p` residue of
-`g (teichmuller p r)`. -/
-@[grind =] theorem modPRingHom_teichmuller (g : 𝕎 R →+* A) (r : R) :
-    modPRingHom g r = Ideal.Quotient.mk (Ideal.span {(p : A)}) (g (teichmuller p r)) := by
-  simpa using modPRingHom_apply_coeff_zero g (teichmuller p r)
-
-section Complete
-variable [IsAdicComplete (Ideal.span {(p : A)}) A]
-
-private lemma exists_liftPerfectFun (f : R →+* A ⧸ Ideal.span {(p : A)}) (x : 𝕎 R) :
-    ∃ L : A, ∀ m : ℕ, (p : A) ^ (m + 1) ∣ L - liftPerfectApprox f m x := by
-  obtain ⟨L, hL⟩ := TauCeti.exists_forall_pow_dvd_sub (ι := Unit) (p : A)
-    (fun n _ ↦ liftPerfectApprox f (n - 1) x) fun
-      | 0, _ => by simp
-      | m + 1, _ => pow_dvd_liftPerfectApprox_succ_sub f m x
-  exact ⟨L (), fun m ↦ hL (m + 1) ()⟩
-
-/-- Universal Lazard–Illusie Witt ring homomorphism `WittVector p R →+* A` lifting a ring
-homomorphism `f : R →+* A ⧸ Ideal.span {(p : A)}` from a perfect commutative ring `R` of prime
-characteristic `p` into a `p`-adically complete commutative ring `A`. -/
-noncomputable def liftPerfect (f : R →+* A ⧸ Ideal.span {(p : A)}) : 𝕎 R →+* A where
-  toFun x := (exists_liftPerfectFun f x).choose
-  map_zero' := eq_of_forall_pow_succ_dvd_sub p fun m ↦ by
-    have h2 : (p : A) ^ (m + 1) ∣ liftPerfectApprox f m 0 := by
-      simpa [liftPerfectApprox] using pow_dvd_liftSection_op f m (u := 0) (by simp)
-    simpa using dvd_add ((exists_liftPerfectFun f 0).choose_spec m) h2
-  map_one' := eq_of_forall_pow_succ_dvd_sub p fun m ↦ by
-    have h2 : (p : A) ^ (m + 1) ∣ liftPerfectApprox f m 1 - 1 := by
-      simpa [liftPerfectApprox] using pow_dvd_liftSection_op f m (u := 1) (by simp)
-    simpa using dvd_add ((exists_liftPerfectFun f 1).choose_spec m) h2
-  map_add' x y := eq_of_forall_pow_succ_dvd_sub p fun m ↦ by
-    obtain ⟨c₁, hc₁⟩ := (exists_liftPerfectFun f (x + y)).choose_spec m
-    obtain ⟨c₂, hc₂⟩ := (exists_liftPerfectFun f x).choose_spec m
-    obtain ⟨c₃, hc₃⟩ := (exists_liftPerfectFun f y).choose_spec m
-    have hiter : (frobeniusEquiv p R).symm^[m] (x + y) =
-        (frobeniusEquiv p R).symm^[m] x + (frobeniusEquiv p R).symm^[m] y :=
-      iterate_map_add (frobeniusEquiv p R).symm m x y
-    obtain ⟨c₄, hc₄⟩ : (p : A) ^ (m + 1) ∣
-        liftPerfectApprox f m (x + y) - (liftPerfectApprox f m x + liftPerfectApprox f m y) := by
-      rw [liftPerfectApprox, liftPerfectApprox, liftPerfectApprox, ← map_add (ghostComponent m)]
-      exact pow_dvd_liftSection_op f m
-        (by rw [hiter, map_add, map_add, map_mk_liftSection, map_mk_liftSection])
-    exact ⟨c₁ + c₄ - c₂ - c₃, by linear_combination hc₁ + hc₄ - hc₂ - hc₃⟩
-  map_mul' x y := eq_of_forall_pow_succ_dvd_sub p fun m ↦ by
-    set Ly := (exists_liftPerfectFun f y).choose
-    obtain ⟨c₁, hc₁⟩ := (exists_liftPerfectFun f (x * y)).choose_spec m
-    obtain ⟨c₂, hc₂⟩ := (exists_liftPerfectFun f x).choose_spec m
-    obtain ⟨c₃, hc₃⟩ := (exists_liftPerfectFun f y).choose_spec m
-    have hiter : (frobeniusEquiv p R).symm^[m] (x * y) =
-        (frobeniusEquiv p R).symm^[m] x * (frobeniusEquiv p R).symm^[m] y :=
-      iterate_map_mul (frobeniusEquiv p R).symm m x y
-    obtain ⟨c₄, hc₄⟩ : (p : A) ^ (m + 1) ∣
-        liftPerfectApprox f m (x * y) - liftPerfectApprox f m x * liftPerfectApprox f m y := by
-      rw [liftPerfectApprox, liftPerfectApprox, liftPerfectApprox, ← map_mul (ghostComponent m)]
-      exact pow_dvd_liftSection_op f m
-        (by rw [hiter, map_mul, map_mul, map_mk_liftSection, map_mk_liftSection])
-    exact ⟨c₁ + c₄ - c₂ * Ly - liftPerfectApprox f m x * c₃,
-      by linear_combination hc₁ + hc₄ - hc₂ * Ly - liftPerfectApprox f m x * hc₃⟩
-
-/-- Reducing `WittVector.liftPerfect f x` modulo `p` recovers `f (x.coeff 0)`. -/
-@[simp, grind =] theorem mk_liftPerfect (f : R →+* A ⧸ Ideal.span {(p : A)}) (x : 𝕎 R) :
-    Ideal.Quotient.mk (Ideal.span {(p : A)}) (liftPerfect f x) = f (x.coeff 0) := by
-  have h0 : (p : A) ∣ liftPerfect f x - liftPerfectApprox f 0 x := by
-    simpa [pow_one] using (show (p : A) ^ 1 ∣ liftPerfect f x - liftPerfectApprox f 0 x from
-      (exists_liftPerfectFun f x).choose_spec 0)
-  have happrox : liftPerfectApprox f 0 x = (f (x.coeff 0)).out := by
-    simp [liftPerfectApprox, liftSection, ghostComponent_apply]
-  rw [happrox] at h0
-  rwa [← sub_eq_zero, ← Ideal.Quotient.mk_out (f (x.coeff 0)), ← map_sub,
-    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-
-/-- Uniqueness of the universal Witt lift: any ring homomorphism `g : WittVector p R →+* A` into a
-`p`-adically complete ring `A` satisfying `mk (g x) = f (x.coeff 0)` equals `liftPerfect f`. -/
-theorem liftPerfect_unique {f : R →+* A ⧸ Ideal.span {(p : A)}} {g : 𝕎 R →+* A}
-    (hg : ∀ x : 𝕎 R, Ideal.Quotient.mk (Ideal.span {(p : A)}) (g x) = f (x.coeff 0)) :
-    g = liftPerfect f := by
-  ext x
-  refine eq_of_forall_pow_succ_dvd_sub p fun m ↦ ?_
-  let Im1 : Ideal A := Ideal.span {(p : A)} ^ (m + 1)
-  let π : A →+* A ⧸ Im1 := Ideal.Quotient.mk Im1
-  have hp_nil : IsNilpotent (p : A ⧸ Im1) := ⟨m + 1, by
-    rw [← map_natCast π, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) (m + 1)⟩
-  have heq : π.comp g = π.comp (liftPerfect f) := by
-    refine eq_of_apply_teichmuller_eq _ _ hp_nil fun r ↦ ?_
-    simp only [RingHom.comp_apply, π, Ideal.Quotient.eq, Im1, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton]
-    let z : R := (_root_.frobeniusEquiv R p).symm^[m + 1] r
-    have htr : teichmuller p r = teichmuller p z ^ p ^ (m + 1) := by
-      rw [← map_pow, iterate_frobeniusEquiv_symm_pow_p_pow R p r (m + 1)]
-    rw [htr, map_pow, map_pow]
-    have hmod : (p : A) ∣ g (teichmuller p z) - liftPerfect f (teichmuller p z) := by
-      rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, hg,
-        mk_liftPerfect, sub_self]
-    exact (pow_dvd_pow (p : A) (Nat.le_succ (m + 1))).trans
-      (pow_succ_dvd_pow_prime_pow_sub hmod (m + 1))
-  simpa only [RingHom.comp_apply, π, Ideal.Quotient.eq, Im1, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton] using RingHom.congr_fun heq x
-
-/-- Taking the mod-`p` reduction of `WittVector.liftPerfect f` recovers `f`. -/
-@[simp, grind =] theorem modPRingHom_liftPerfect (f : R →+* A ⧸ Ideal.span {(p : A)}) :
-    modPRingHom (liftPerfect f) = f := by
-  ext r; rw [modPRingHom_teichmuller, mk_liftPerfect, teichmuller_coeff_zero]
-
-/-- Lifting the mod-`p` reduction `WittVector.modPRingHom g` recovers `g`. -/
-@[simp, grind =] theorem liftPerfect_modPRingHom (g : 𝕎 R →+* A) :
-    liftPerfect (modPRingHom g) = g :=
-  (liftPerfect_unique fun x ↦ (modPRingHom_apply_coeff_zero g x).symm).symm
-
-/-- Canonical universal adjunction bijection
-`(WittVector p R →+* A) ≃ (R →+* A ⧸ Ideal.span {(p : A)})` for a perfect commutative ring `R` of
-characteristic `p` and a `p`-adically complete commutative ring `A`. -/
-@[expose] noncomputable def liftPerfectEquiv :
-    (𝕎 R →+* A) ≃ (R →+* A ⧸ Ideal.span {(p : A)}) where
-  toFun := modPRingHom
-  invFun := liftPerfect
-  left_inv := liftPerfect_modPRingHom
-  right_inv := modPRingHom_liftPerfect
-
-/-- Definitional unfolding of `WittVector.liftPerfectEquiv`. -/
-theorem liftPerfectEquiv_def :
-    liftPerfectEquiv (p := p) (R := R) (A := A) =
-      ⟨modPRingHom, liftPerfect, liftPerfect_modPRingHom, modPRingHom_liftPerfect⟩ := rfl
-
-/-- Applying `WittVector.liftPerfectEquiv` returns `WittVector.modPRingHom`. -/
-@[simp, grind =] theorem liftPerfectEquiv_apply (g : 𝕎 R →+* A) :
-    liftPerfectEquiv g = modPRingHom g := rfl
-
-/-- Applying `(WittVector.liftPerfectEquiv).symm` returns `WittVector.liftPerfect`. -/
-@[simp, grind =] theorem liftPerfectEquiv_symm_apply (f : R →+* A ⧸ Ideal.span {(p : A)}) :
-    liftPerfectEquiv.symm f = liftPerfect f := rfl
-
-/-- Unique multiplicative Teichmüller section `R →* A` lifting `f : R →+* A ⧸ Ideal.span {(p : A)}`
-for a perfect commutative ring `R` of characteristic `p` and `p`-adically complete ring `A`. -/
-@[expose] noncomputable def teichmullerLift (f : R →+* A ⧸ Ideal.span {(p : A)}) : R →* A :=
-  (liftPerfect f).toMonoidHom.comp (teichmuller p)
-
-/-- Definitional unfolding of `WittVector.teichmullerLift`. -/
-theorem teichmullerLift_def (f : R →+* A ⧸ Ideal.span {(p : A)}) :
-    teichmullerLift f = (liftPerfect f).toMonoidHom.comp (teichmuller p) := rfl
-
-/-- Evaluating `WittVector.liftPerfect f` at `teichmuller p r` equals
-`WittVector.teichmullerLift f r`. -/
-@[simp, grind =] theorem liftPerfect_teichmuller (f : R →+* A ⧸ Ideal.span {(p : A)}) (r : R) :
-    liftPerfect f (teichmuller p r) = teichmullerLift f r := rfl
-
-/-- The multiplicative Teichmüller lift sends `0` to `0`. -/
-@[simp, grind =] theorem teichmullerLift_zero (f : R →+* A ⧸ Ideal.span {(p : A)}) :
-    teichmullerLift f 0 = 0 := by
-  rw [teichmullerLift_def, MonoidHom.comp_apply, teichmuller_zero, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, map_zero]
-
-/-- Reducing `WittVector.teichmullerLift f r` modulo `p` recovers `f r`. -/
-@[simp, grind =] theorem mk_teichmullerLift (f : R →+* A ⧸ Ideal.span {(p : A)}) (r : R) :
-    Ideal.Quotient.mk (Ideal.span {(p : A)}) (teichmullerLift f r) = f r := by
-  rw [← liftPerfect_teichmuller, mk_liftPerfect, teichmuller_coeff_zero]
-
-/-- Uniqueness of the multiplicative Teichmüller lift: any multiplicative monoid homomorphism
-`τ : R →* A` lifting `f : R →+* A ⧸ Ideal.span {(p : A)}` modulo `p` coincides with
-`WittVector.teichmullerLift f`. -/
-theorem teichmullerLift_unique {f : R →+* A ⧸ Ideal.span {(p : A)}} (τ : R →* A)
-    (hτ : ∀ r : R, Ideal.Quotient.mk (Ideal.span {(p : A)}) (τ r) = f r) :
-    τ = teichmullerLift f := by
+/-- Uniqueness of the multiplicative Teichmüller section: any monoid homomorphism `τ : R →* A`
+from a perfect commutative ring `R` of characteristic `p` into an `I`-adically complete ring `A`
+lifting `f : R →+* A ⧸ I` modulo `I` coincides with `(adicLift I f) ∘ teichmuller p`. -/
+theorem eq_adicLift_teichmuller {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] (I : Ideal A)
+    {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p] [IsAdicComplete I A]
+    {f : R →+* A ⧸ I} (τ : R →* A) (hτ : ∀ r : R, Ideal.Quotient.mk I (τ r) = f r) :
+    τ = (TauCeti.WittVector.adicLift I f).toMonoidHom.comp (teichmuller p) := by
+  have hpI : (p : A) ∈ I := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast, ← map_natCast f, CharP.cast_eq_zero,
+      map_zero]
+  refine (IsAdicComplete.bijective_mk_comp_monoidHom (I := I) (J := I) hpI le_rfl
+    (fun _ hx ↦ Ideal.pow_mem_of_mem _ hx _ (Fact.out : p.Prime).pos)).1 ?_
   ext r
-  refine eq_of_forall_pow_succ_dvd_sub p fun m ↦ ?_
-  let z : R := (_root_.frobeniusEquiv R p).symm^[m] r
-  have hmod : (p : A) ∣ τ z - teichmullerLift f z := by
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, hτ,
-      mk_teichmullerLift, sub_self]
-  rw [← iterate_frobeniusEquiv_symm_pow_p_pow R p r m, map_pow, map_pow]
-  exact pow_succ_dvd_pow_prime_pow_sub hmod m
-
-/-- Frobenius equivariance of `WittVector.liftPerfect`: lifting `f.comp (_root_.frobenius R p)`
-equals `(liftPerfect f).comp WittVector.frobenius`. -/
-theorem liftPerfect_comp_frobenius (f : R →+* A ⧸ Ideal.span {(p : A)}) :
-    liftPerfect (f.comp (_root_.frobenius R p)) = (liftPerfect f).comp frobenius :=
-  (liftPerfect_unique fun x ↦ by
-    rw [RingHom.comp_apply, mk_liftPerfect, coeff_frobenius_charP, RingHom.comp_apply,
-      frobenius_def]).symm
-
-/-- Precomposition functoriality of `WittVector.liftPerfect` along a ring homomorphism
-`h : R' →+* R` between perfect commutative rings of characteristic `p`. -/
-theorem liftPerfect_comp_map {R' : Type*} [CommRing R'] [CharP R' p] [PerfectRing R' p]
-    (f : R →+* A ⧸ Ideal.span {(p : A)}) (h : R' →+* R) :
-    liftPerfect (f.comp h) = (liftPerfect f).comp (map h) :=
-  (liftPerfect_unique fun x ↦ by
-    rw [RingHom.comp_apply, mk_liftPerfect, map_coeff, RingHom.comp_apply]).symm
-
-/-- Postcomposition functoriality of `WittVector.liftPerfect` along a ring homomorphism
-`ψ : A →+* B` between `p`-adically complete commutative rings. -/
-theorem comp_liftPerfect {B : Type*} [CommRing B] [IsAdicComplete (Ideal.span {(p : B)}) B]
-    (ψ : A →+* B) (f : R →+* A ⧸ Ideal.span {(p : A)})
-    (hψ : Ideal.span {(p : A)} ≤ Ideal.comap ψ (Ideal.span {(p : B)}) := by
-      rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
-      exact Ideal.mem_span_singleton_self _) :
-    ψ.comp (liftPerfect f) =
-      liftPerfect ((Ideal.quotientMap (Ideal.span {(p : B)}) ψ hψ).comp f) :=
-  liftPerfect_unique fun x ↦ by
-    rw [RingHom.comp_apply, ← Ideal.quotientMap_mk (H := hψ), mk_liftPerfect, RingHom.comp_apply]
-
-end Complete
-
-/-- Specialization of `WittVector.liftPerfect` to a target commutative ring `S` in which `(p : S)`
-is nilpotent. -/
-@[expose] noncomputable def liftOfIsNilpotent {S : Type*} [CommRing S] (hp : IsNilpotent (p : S))
-    (f : R →+* S ⧸ Ideal.span {(p : S)}) : 𝕎 R →+* S :=
-  let _ := IsAdicComplete.span_singleton_of_isNilpotent hp
-  liftPerfect f
-
-/-- Definitional unfolding of `WittVector.liftOfIsNilpotent`. -/
-theorem liftOfIsNilpotent_def {S : Type*} [CommRing S] (hp : IsNilpotent (p : S))
-    (f : R →+* S ⧸ Ideal.span {(p : S)}) :
-    liftOfIsNilpotent hp f =
-      @liftPerfect p _ R S _ _ _ _ (IsAdicComplete.span_singleton_of_isNilpotent hp) f :=
-  rfl
-
-/-- Reducing `WittVector.liftOfIsNilpotent hp f x` modulo `p` recovers `f (x.coeff 0)`. -/
-@[simp, grind =] theorem mk_liftOfIsNilpotent {S : Type*} [CommRing S] (hp : IsNilpotent (p : S))
-    (f : R →+* S ⧸ Ideal.span {(p : S)}) (x : 𝕎 R) :
-    Ideal.Quotient.mk (Ideal.span {(p : S)}) (liftOfIsNilpotent hp f x) = f (x.coeff 0) := by
-  let _ := IsAdicComplete.span_singleton_of_isNilpotent hp
-  exact mk_liftPerfect f x
-
-/-- Specialization of `WittVector.liftPerfectEquiv` to a target commutative ring `S` in which
-`(p : S)` is nilpotent. -/
-@[expose] noncomputable def liftOfIsNilpotentEquiv {S : Type*} [CommRing S]
-    (hp : IsNilpotent (p : S)) : (𝕎 R →+* S) ≃ (R →+* S ⧸ Ideal.span {(p : S)}) :=
-  let _ := IsAdicComplete.span_singleton_of_isNilpotent hp
-  liftPerfectEquiv
-
-/-- Definitional unfolding of `WittVector.liftOfIsNilpotentEquiv`. -/
-theorem liftOfIsNilpotentEquiv_def {S : Type*} [CommRing S] (hp : IsNilpotent (p : S)) :
-    liftOfIsNilpotentEquiv (R := R) hp =
-      @liftPerfectEquiv p _ R S _ _ _ _ (IsAdicComplete.span_singleton_of_isNilpotent hp) := rfl
-
-/-- Applying `WittVector.liftOfIsNilpotentEquiv hp` returns `WittVector.modPRingHom`. -/
-@[simp, grind =] theorem liftOfIsNilpotentEquiv_apply {S : Type*} [CommRing S]
-    (hp : IsNilpotent (p : S)) (g : 𝕎 R →+* S) :
-    liftOfIsNilpotentEquiv hp g = modPRingHom g := rfl
-
-/-- Applying `(WittVector.liftOfIsNilpotentEquiv hp).symm` returns
-`WittVector.liftOfIsNilpotent hp`. -/
-@[simp, grind =] theorem liftOfIsNilpotentEquiv_symm_apply {S : Type*} [CommRing S]
-    (hp : IsNilpotent (p : S)) (f : R →+* S ⧸ Ideal.span {(p : S)}) :
-    (liftOfIsNilpotentEquiv hp).symm f = liftOfIsNilpotent hp f := rfl
-
-end Approx
-
-end LiftPerfectHelpers
+  simpa [TauCeti.WittVector.mk_adicLift, teichmuller_coeff_zero] using hτ r
 
 /-! ### 3. Serre's Structure Theorem for Strict Quotients -/
 
@@ -488,10 +183,12 @@ noncomputable def ringEquivOfStrictQuotient {p : ℕ} [hp : Fact p.Prime] {A R :
     (hq_ker : RingHom.ker q = Ideal.span {(p : A)}) : WittVector p R ≃+* A := by
   let qEquiv : A ⧸ Ideal.span {(p : A)} ≃+* R :=
     (Ideal.quotEquivOfEq hq_ker.symm).trans (RingHom.quotientKerEquivOfSurjective hq_surj)
-  let Φ : WittVector p R →+* A := liftPerfect qEquiv.symm.toRingHom
+  let Φ : WittVector p R →+* A :=
+    TauCeti.WittVector.adicLift (Ideal.span {(p : A)}) qEquiv.symm.toRingHom
   have hΦ : ∀ x : WittVector p R, q (Φ x) = x.coeff 0 := fun x ↦ by
     change qEquiv (Ideal.Quotient.mk (Ideal.span {(p : A)}) (Φ x)) = x.coeff 0
-    rw [mk_liftPerfect, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, qEquiv.apply_symm_apply]
+    rw [TauCeti.WittVector.mk_adicLift, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      qEquiv.apply_symm_apply]
   refine RingEquiv.ofBijective Φ ⟨?_, ?_⟩
   · rw [injective_iff_map_eq_zero]
     intro x hx0
@@ -530,7 +227,7 @@ noncomputable def ringEquivOfStrictQuotient {p : ℕ} [hp : Fact p.Prime] {A R :
         rw [Finset.sum_range_succ, ← sub_sub, ih, hsn]
         linear_combination (p : A) ^ m * hnext (seq m)
     let x : WittVector p R := ofTeichmullerCoeff c
-    refine ⟨x, eq_of_forall_pow_succ_dvd_sub p fun m ↦ ?_⟩
+    refine ⟨x, sub_eq_zero.mp <| IsHausdorff.eq_zero_of_forall_pow_dvd (p : A) fun m ↦ ?_⟩
     obtain ⟨w, hw⟩ := pow_dvd_sub_sum_teichmullerCoeff x m
     have hΦw : (p : A) ^ (m + 1) ∣
         Φ x - ∑ i ∈ Finset.range (m + 1), Φ (teichmuller p (c i)) * (p : A) ^ i := by
@@ -539,7 +236,8 @@ noncomputable def ringEquivOfStrictQuotient {p : ℕ} [hp : Fact p.Prime] {A R :
       rw [map_sub, map_sum, map_mul, map_pow, map_natCast] at hmap
       rw [Nat.range_succ_eq_Iic]
       simpa only [map_mul, map_pow, map_natCast, teichmullerCoeff_ofTeichmullerCoeff, x] using hmap
-    simpa only [sub_sub_sub_cancel_right] using dvd_sub hΦw ⟨seq (m + 1), hsum (m + 1)⟩
+    exact (pow_dvd_pow (p : A) m.le_succ).trans <| by
+      simpa only [sub_sub_sub_cancel_right] using dvd_sub hΦw ⟨seq (m + 1), hsum (m + 1)⟩
 
 /-- Evaluating `q` on `WittVector.ringEquivOfStrictQuotient` recovers the zeroth Witt coordinate. -/
 @[simp, grind =] theorem q_ringEquivOfStrictQuotient {p : ℕ} [Fact p.Prime] {A R : Type*}
@@ -550,9 +248,10 @@ noncomputable def ringEquivOfStrictQuotient {p : ℕ} [hp : Fact p.Prime] {A R :
     q (ringEquivOfStrictQuotient hreg q hq_surj hq_ker x) = x.coeff 0 := by
   let qEquiv : A ⧸ Ideal.span {(p : A)} ≃+* R :=
     (Ideal.quotEquivOfEq hq_ker.symm).trans (RingHom.quotientKerEquivOfSurjective hq_surj)
-  change qEquiv (Ideal.Quotient.mk (Ideal.span {(p : A)}) (liftPerfect qEquiv.symm.toRingHom x)) =
-    x.coeff 0
-  rw [mk_liftPerfect, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, qEquiv.apply_symm_apply]
+  change qEquiv (Ideal.Quotient.mk (Ideal.span {(p : A)})
+    (TauCeti.WittVector.adicLift (Ideal.span {(p : A)}) qEquiv.symm.toRingHom x)) = x.coeff 0
+  rw [TauCeti.WittVector.mk_adicLift, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    qEquiv.apply_symm_apply]
 
 end WittVector
 
@@ -576,7 +275,8 @@ attribute [instance] IsStrictPRing.isAdicComplete IsStrictPRing.perfectRing_quot
 theorem isStrictPRing_def (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A] :
     IsStrictPRing p A ↔ IsAdicComplete (Ideal.span {(p : A)}) A ∧ IsSMulRegular A (p : A) ∧
       PerfectRing (A ⧸ Ideal.span {(p : A)}) p :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  ⟨fun h ↦ ⟨h.isAdicComplete, h.isSMulRegular_p, h.perfectRing_quotient⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁,
+      h₂, h₃⟩⟩
 
 /-- Characterization of `IsStrictPRing p A` by `p`-adic completeness, `p`-regularity, and
 perfection of the mod-`p` quotient. -/
@@ -588,7 +288,7 @@ perfection of the mod-`p` quotient. -/
 private lemma isStrictPRing_of_ringEquiv {p : ℕ} [Fact p.Prime] {A B : Type*}
     [CommRing A] [CommRing B] (e : A ≃+* B) (hA : IsStrictPRing p A) : IsStrictPRing p B := by
   have hmap : Ideal.map (e : A →+* B) (Ideal.span {(p : A)}) = Ideal.span {(p : B)} := by
-    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom, map_natCast]
+    rw [Ideal.map_span, Set.image_singleton, map_natCast]
   have hcomp : IsAdicComplete (Ideal.span {(p : B)}) B := by
     rw [← hmap]
     exact (IsAdicComplete.congr_ringEquiv (I := Ideal.span {(p : A)}) (e := e)).mpr
@@ -598,8 +298,8 @@ private lemma isStrictPRing_of_ringEquiv {p : ℕ} [Fact p.Prime] {A B : Type*}
     simpa only [smul_eq_mul, map_mul, map_natCast] using congrArg e.symm hxy'
   have := hA.perfectRing_quotient
   exact ⟨hcomp, hreg,
-    PaperLib.RingEquiv.perfectRing
-      (Ideal.quotientEquiv (Ideal.span {(p : A)}) (Ideal.span {(p : B)}) e hmap.symm) p⟩
+    MulEquiv.perfectRing
+      (Ideal.quotientEquiv (Ideal.span {(p : A)}) (Ideal.span {(p : B)}) e hmap.symm).toMulEquiv p⟩
 
 /-- Ring isomorphisms preserve and reflect `IsStrictPRing`. -/
 theorem RingEquiv.isStrictPRing_iff {p : ℕ} [Fact p.Prime] {A B : Type*}
@@ -616,7 +316,7 @@ instance WittVector.instIsStrictPRing {p : ℕ} [Fact p.Prime] (R : Type*) [Comm
     have h : (p : WittVector p R) * x = (p : WittVector p R) * y := hxy
     linear_combination h
   perfectRing_quotient :=
-    PaperLib.RingEquiv.perfectRing (WittVector.quotientPEquiv (p := p) (k := R)).symm p
+    MulEquiv.perfectRing (WittVector.quotientPEquiv (p := p) (k := R)).symm.toMulEquiv p
 
 /-- The ring of `p`-adic integers `ℤ_[p]` is a strict `p`-ring. -/
 instance PadicInt.instIsStrictPRing (p : ℕ) [Fact p.Prime] : IsStrictPRing p ℤ_[p] :=
@@ -629,7 +329,7 @@ instance (priority := low) instOfSubsingleton (p : ℕ) [Fact p.Prime] (A : Type
     [Subsingleton A] : IsStrictPRing p A where
   isAdicComplete := inferInstance
   isSMulRegular_p _ _ _ := Subsingleton.elim _ _
-  perfectRing_quotient := PaperLib.Subsingleton.instPerfectRing p
+  perfectRing_quotient := ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 private lemma nontrivial_quotient_of_isAdicComplete (p : ℕ) {B : Type*} [CommRing B]
     [Nontrivial B] [IsAdicComplete (Ideal.span {(p : B)}) B] :
@@ -720,21 +420,25 @@ noncomputable def homEquiv (p : ℕ) [Fact p.Prime] (A B : Type*) [CommRing A] [
     let _ : Nontrivial A := not_subsingleton_iff_nontrivial.mp hA
     { toFun := quotMap p
       invFun := fun fbar ↦
-        (WittVector.liftPerfect fbar).comp (wittRingEquiv p A).symm.toRingHom
+        (TauCeti.WittVector.adicLift (Ideal.span {(p : B)}) fbar).comp
+          (wittRingEquiv p A).symm.toRingHom
       left_inv := fun g ↦ by
         have hg_comp :
-            g.comp (wittRingEquiv p A).toRingHom = WittVector.liftPerfect (quotMap p g) :=
-          WittVector.liftPerfect_unique fun x ↦ by
+            g.comp (wittRingEquiv p A).toRingHom =
+              TauCeti.WittVector.adicLift (Ideal.span {(p : B)}) (quotMap p g) :=
+          TauCeti.WittVector.eq_adicLift _ (by
+            ext x
             change quotMap p g (Ideal.Quotient.mk _ (wittRingEquiv p A x)) = quotMap p g (x.coeff 0)
-            rw [mk_wittRingEquiv]
+            rw [mk_wittRingEquiv])
         ext a
         have ha := RingHom.congr_fun hg_comp ((wittRingEquiv p A).symm a)
         simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
           RingEquiv.apply_symm_apply] using ha.symm
       right_inv := fun fbar ↦ Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by
-        change Ideal.Quotient.mk _ (WittVector.liftPerfect fbar ((wittRingEquiv p A).symm a)) =
+        change Ideal.Quotient.mk _
+          (TauCeti.WittVector.adicLift (Ideal.span {(p : B)}) fbar ((wittRingEquiv p A).symm a)) =
           fbar (Ideal.Quotient.mk _ a)
-        rw [WittVector.mk_liftPerfect, coeff_zero_wittRingEquiv_symm] }
+        rw [TauCeti.WittVector.mk_adicLift, coeff_zero_wittRingEquiv_symm] }
 
 /-- Evaluating `IsStrictPRing.homEquiv p A B g` on a mod-`p` residue class returns the mod-`p`
 residue of `g a`. -/
@@ -865,7 +569,7 @@ theorem not_isStrictPRing_int (p : ℕ) [hp : Fact p.Prime] :
   have hreg : IsSMulRegular ℤ (p : ℤ) :=
     fun a b hab ↦ mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero) hab
   have hperf : PerfectRing (ℤ ⧸ Ideal.span {(p : ℤ)}) p :=
-    PaperLib.RingEquiv.perfectRing (Int.quotientSpanNatEquivZMod p).symm p
+    MulEquiv.perfectRing (Int.quotientSpanNatEquivZMod p).symm.toMulEquiv p
   have hncomp : ¬ IsAdicComplete (Ideal.span {(p : ℤ)}) ℤ := fun hcomp ↦ by
     let _ := hcomp
     have hjac := IsAdicComplete.le_jacobson (Ideal.span {(p : ℤ)})
@@ -886,9 +590,9 @@ theorem not_isStrictPRing_zmod (p : ℕ) [Fact p.Prime] :
   have hcomp : IsAdicComplete (Ideal.span {(p : ZMod p)}) (ZMod p) := by
     rw [hp0]; exact IsAdicComplete.span_singleton_zero
   have hperf : PerfectRing (ZMod p ⧸ Ideal.span {(p : ZMod p)}) p :=
-    PaperLib.RingEquiv.perfectRing
-      ((Ideal.quotEquivOfEq (by rw [hp0, Ideal.span_singleton_zero])).trans
-        (RingEquiv.quotientBot (ZMod p))).symm p
+    MulEquiv.perfectRing
+      (((Ideal.quotEquivOfEq (by rw [hp0, Ideal.span_singleton_zero])).trans
+        (RingEquiv.quotientBot (ZMod p))).symm.toMulEquiv) p
   have hnreg : ¬ IsSMulRegular (ZMod p) (p : ZMod p) := fun hreg ↦
     one_ne_zero (α := ZMod p) (hreg (by simp [smul_eq_mul]))
   exact ⟨hcomp, hperf, hnreg, fun hs ↦ hnreg hs.isSMulRegular_p⟩

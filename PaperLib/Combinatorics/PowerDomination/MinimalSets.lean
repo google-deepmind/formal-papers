@@ -53,6 +53,12 @@ minimal dominating sets.
   `SimpleGraph.powerDomNumber_starGraph`,
   `SimpleGraph.not_isPowerDominatingSet_starGraph_three_leaf`,
   `SimpleGraph.exists_isMinimalDominatingSet_mem`.
+
+## References
+
+* Novi H. Bong, Joshua Carlson, Bryan Curtis, Ruth Haas, Leslie Hogben, *Isomorphisms and
+  properties of TAR reconfiguration graphs for zero forcing and other $X$-set parameters*,
+  arXiv:2205.09668 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,7 +128,7 @@ theorem isPowerDominatingSet_connectedComponents_iff {V : Type*}
   refine forall_congr' fun c ↦ ?_
   have hpre : Sigma.mk c ⁻¹' (e '' S) = (Subtype.val : c → V) ⁻¹' S := by
     ext x; simp only [Set.mem_preimage, Set.mem_image]
-    refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.1, hx, ?_⟩⟩
+    refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.val, hx, ?_⟩⟩
     · have hsymm := congrArg e.symm heq
       rw [e.symm_apply_apply, connectedComponentSigmaIso_symm_apply] at hsymm
       exact hsymm ▸ hv
@@ -141,7 +147,7 @@ theorem isDominatingSet_connectedComponents_iff {V : Type*}
   refine forall_congr' fun c ↦ ?_
   have hpre : Sigma.mk c ⁻¹' (e '' S) = (Subtype.val : c → V) ⁻¹' S := by
     ext x; simp only [Set.mem_preimage, Set.mem_image]
-    refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.1, hx, ?_⟩⟩
+    refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.val, hx, ?_⟩⟩
     · have hsymm := congrArg e.symm heq
       rw [e.symm_apply_apply, connectedComponentSigmaIso_symm_apply] at hsymm
       exact hsymm ▸ hv
@@ -417,7 +423,7 @@ theorem upperPowerDomNumber_bot [Finite V] :
 `S` is nonempty. -/
 theorem isPowerDominatingSet_top_iff [Nonempty V] (S : Set V) :
     (⊤ : SimpleGraph V).IsPowerDominatingSet S ↔ S.Nonempty := by
-  refine ⟨fun hS ↦ Set.nonempty_iff_ne_empty.mpr fun hempty ↦
+  refine ⟨fun hS ↦ Set.ne_empty_iff_nonempty.mp fun hempty ↦
       not_isEmpty_of_nonempty V (((⊤ : SimpleGraph V).isPowerDominatingSet_empty_iff).mp
         (hempty ▸ hS)),
     fun ⟨v, hv⟩ ↦ ?_⟩

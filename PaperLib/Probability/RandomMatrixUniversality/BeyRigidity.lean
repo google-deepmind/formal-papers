@@ -126,7 +126,8 @@ private lemma hs_diff_le_of_local_law {N : ℕ} [Nonempty (Fin N)] (hN : 1 ≤ N
       resolventTransform μN z = ((N : ℂ)⁻¹) * ∑ i : Fin N, (A - z • 1)⁻¹ i i := by
     have hspec : z ∉ spectrum ℂ A :=
       hA.notMem_spectrum_of_im_ne_zero (show RCLike.im z ≠ 0 from hz.ne')
-    rw [Matrix.resolventTransform_spectralMeasure A hA hspec, Fintype.card_fin, Matrix.trace]
+    rw [Matrix.resolventTransform_spectralMeasure A hA hspec, Matrix.normalizedResolventTrace_def,
+      Fintype.card_fin, Matrix.trace]
     rfl
   -- Local law bound on Δ(x + iy) = m_N(x + iy) - m_sc(x + iy) for x ∈ (-4, -7/2) ∪ (E, E + η)
   have hΔ_supp {x y : ℝ} (hx : x ∈ Ioo (-4 : ℝ) (-7 / 2) ∨ x ∈ Ioo E (E + η))

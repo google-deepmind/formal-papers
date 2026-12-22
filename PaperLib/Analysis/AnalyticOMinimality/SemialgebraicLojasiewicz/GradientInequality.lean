@@ -41,6 +41,11 @@ valuation theorem
 - `EuclideanSpace.hasLocalLojasiewiczGradientAt_of_isSemialgebraic`,
   `EuclideanSpace.hasLocalLojasiewiczGradientAt_mvPolynomial`: multivariate semialgebraic and
   polynomial specializations with rational exponent `θ ∈ [1 / 2, 1) ∩ ℚ`.
+
+## References
+
+* Dohyun Kim, Hansol Park, Woojoo Shim, *Higher-order interaction model from geometric
+  measurements*, arXiv:2211.13001 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -749,13 +754,15 @@ private lemma exists_one_sided_lojasiewicz_of_isDefinableFun {D : OMinimalStruct
   choose βf hβf_mem hβf_pos cf hcf_ne hβf_lim using
     fun i (hi : i ∈ Iplus) ↦ hIplus_pow i hi
   have hIplus_attach_ne : Iplus.attach.Nonempty := Finset.attach_nonempty_iff.2 hIplus_ne
-  let β_min : ℝ := Iplus.attach.inf' hIplus_attach_ne fun i ↦ βf i.1 i.2
-  obtain ⟨i_min, _, hi_min⟩ := Finset.exists_mem_eq_inf' hIplus_attach_ne (fun i ↦ βf i.1 i.2)
+  let β_min : ℝ := Iplus.attach.inf' hIplus_attach_ne fun i ↦ βf i.val i.property
+  obtain ⟨i_min, _, hi_min⟩ :=
+      Finset.exists_mem_eq_inf' hIplus_attach_ne (fun i ↦ βf i.val i.property)
   have hβ_min_mem : β_min ∈ D.definableExponents := by
-    dsimp only [β_min]; rw [hi_min]; exact hβf_mem i_min.1 i_min.2
-  have hβ_min_pos : 0 < β_min := (Finset.lt_inf'_iff hIplus_attach_ne).2 fun i _ ↦ hβf_pos i.1 i.2
+    dsimp only [β_min]; rw [hi_min]; exact hβf_mem i_min.val i_min.property
+  have hβ_min_pos : 0 < β_min :=
+      (Finset.lt_inf'_iff hIplus_attach_ne).2 fun i _ ↦ hβf_pos i.val i.property
   have hβ_min_le : ∀ (i : Fin n) (hi : i ∈ Iplus), β_min ≤ βf i hi := fun i hi ↦
-    Finset.inf'_le (fun j : Iplus ↦ βf j.1 j.2) (Finset.mem_attach Iplus ⟨i, hi⟩)
+    Finset.inf'_le (fun j : Iplus ↦ βf j.val j.property) (Finset.mem_attach Iplus ⟨i, hi⟩)
   have hcoord_deriv_bdd : ∀ i : Fin n,
       ∃ δ' > (0 : ℝ), ∃ C' ≥ (0 : ℝ), ∀ t ∈ Set.Ioo 0 δ',
         |deriv (fun r ↦ γ r i) t| ≤ C' * t ^ (β_min - 1) := by

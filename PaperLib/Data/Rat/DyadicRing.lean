@@ -74,6 +74,8 @@ standard Lean axioms:
 - G. H. Hardy, E. M. Wright, D. R. Heath-Brown, and J. H. Silverman, *An Introduction to the Theory
   of Numbers*, 6th ed., Oxford University Press, 2008, Chapter IX,
   `doi:10.1093/oso/9780199219858.001.0001`, ISBN `978-0-19-921986-5`.
+* A. Mućka, A. B. Romanowska, *Geometry of dyadic polygons II: isomorphisms of dyadic
+  triangles*, arXiv:2510.07244 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,12 +91,6 @@ theorem toRat_injective : Function.Injective Dyadic.toRat :=
 /-- Two dyadic rationals are equal if their images under `Dyadic.toRat` are equal. -/
 theorem ext {x y : Dyadic} (h : x.toRat = y.toRat) : x = y :=
   toRat_inj.mp h
-
-/-- `Dyadic.toRat` preserves numeric literals `ofNat(n)` for `n ≥ 2`. -/
-theorem toRat_ofNat (n : ℕ) [n.AtLeastTwo] :
-    (ofNat(n) : Dyadic).toRat = ofNat(n) := by
-  rw [← Nat.cast_ofNat (R := Dyadic), ← Nat.cast_ofNat (R := ℚ)]
-  exact toRat_natCast n
 
 /-- `Dyadic.toRat` preserves natural scalar multiplication. -/
 theorem toRat_nsmul (n : ℕ) (x : Dyadic) : (n • x).toRat = n • x.toRat := by

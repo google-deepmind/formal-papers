@@ -56,6 +56,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * [D. S. Dummit and R. M. Foote, *Abstract Algebra*][dummitfoote2004] (2004), 3rd ed., John Wiley
   & Sons, Ch. 13, §13.2, ISBN 978-0-471-43334-7.
+* Jack Stade, *Probabilistically checkable proofs for the Existential Theory of the Reals*,
+  arXiv:2605.23517 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -298,7 +300,7 @@ theorem mem_boundedDegreeGenerators_rat_iff {E : Type*} [Field E] [Algebra ℚ E
       ext k
       rw [Polynomial.coeff_map, Polynomial.coeff_C_mul, Polynomial.finsetSum_coeff]
       simp only [Polynomial.coeff_monomial, Finsupp.single_apply]
-      rw [Finset.sum_ite_eq']
+      rw [Finset.sum_ite_eq]
       by_cases hk : k ∈ Q.support
       · simp only [hk, ↓reduceIte, Int.coe_castRingHom]
         have hdvd : ((Q.coeff k).den : ℤ) ∣ (D : ℤ) := by

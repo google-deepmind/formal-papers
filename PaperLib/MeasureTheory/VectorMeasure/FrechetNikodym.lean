@@ -43,8 +43,8 @@ measures without assuming finite total variation:
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:frechet-nikodym-vitali-hahn-saks}`):
-  - Definition (`\label{def:frechet-nikodym-space}`): `MeasureTheory.FrechetNikodym`,
+- Subsection:
+  - Definition: `MeasureTheory.FrechetNikodym`,
     `MeasureTheory.FrechetNikodym.empty`, `MeasureTheory.FrechetNikodym.empty_def`,
     `MeasureTheory.FrechetNikodym.empty_set`, `MeasureTheory.FrechetNikodym.univ`,
     `MeasureTheory.FrechetNikodym.univ_def`, `MeasureTheory.FrechetNikodym.univ_set`,
@@ -72,7 +72,7 @@ measures without assuming finite total variation:
     `MeasureTheory.FrechetNikodym.coeFn_toLp`, `MeasureTheory.FrechetNikodym.toLp_bot`,
     `MeasureTheory.FrechetNikodym.dist_bot_top_dirac`,
     `MeasureTheory.FrechetNikodym.dist_bot_top_dirac_bool`
-  - Theorem (`\label{thm:frechet-nikodym-complete-baire}`):
+  - Theorem:
     `MeasureTheory.FrechetNikodym.dist_toLp`, `MeasureTheory.FrechetNikodym.isometry_toLp`,
     `MeasureTheory.FrechetNikodym.range_toLp_eq`,
     `MeasureTheory.FrechetNikodym.isClosed_range_toLp`,
@@ -95,7 +95,7 @@ measures without assuming finite total variation:
     `MeasureTheory.FrechetNikodym.lipschitzWith_measureReal`,
     `MeasureTheory.FrechetNikodym.uniformContinuous_eval_vectorMeasure`,
     `MeasureTheory.FrechetNikodym.continuous_eval_vectorMeasure`
-  - Theorem (`\label{thm:vitali-hahn-saks}`): `MeasureTheory.VectorMeasure.vitali_hahn_saks`,
+  - Theorem: `MeasureTheory.VectorMeasure.vitali_hahn_saks`,
     `MeasureTheory.VectorMeasure.vitali_hahn_saks_ennreal`,
     `MeasureTheory.VectorMeasure.vitali_hahn_saks_of_tendsto`,
     `MeasureTheory.VectorMeasure.vitali_hahn_saks_semivariation`,

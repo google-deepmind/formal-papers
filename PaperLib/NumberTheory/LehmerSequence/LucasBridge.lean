@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Algebra.LinearRecurrence.Lucas
 public import PaperLib.NumberTheory.LehmerSequence.FermatRank
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 
@@ -10,29 +11,34 @@ import Mathlib.RingTheory.Polynomial.RationalRoot
 # Lucas Pairs, Integer Lucas Sequences, Carmichael's Theorem, and Primitive Divisors
 
 This module establishes the (under standard Lean axioms) bridge from classical Lucas pairs and
-integer Lucas sequences
-$(L_m(P, Q))_{m \ge 0}$ to `PaperLib.NumberTheory.LehmerSequence`, proves Carmichael's Theorem
-on the rank of apparition $m_p$, develops primitive divisors, and records witnesses in Lean with
-standard axioms.
+integer Lucas sequences $(L_m(P, Q))_{m \ge 0}$ (realized via `LinearRecurrence.lucasU`) to
+`PaperLib.NumberTheory.LehmerSequence`, proves Carmichael's Theorem on the rank of apparition
+$m_p$, develops primitive divisors, and records witnesses in Lean with standard axioms.
 
 ## Main declarations
 
 * `IsLucasPair`, `isLucasPair_iff`, `IsLucasPair.symm`, `IsLucasPair.toIsLehmerPair`,
   `IsLucasPair.exists_isLehmerPair`, `isLucasPair_of_one_lt_natAbs_Q`, `isLucasPair_quadImag`.
-* `lucasSeqInt`, `sub_mul_cast_lucasSeqInt`, `lucasSeqInt_of_odd`, `lucasSeqInt_of_even`,
-  `IsLucasPair.cast_lucasSeqInt`, `IsLucasPair.lucasSeqInt_ne_zero`.
-* `lucasRank`, `lucasRank_eq_two_of_dvd_P`, `lucasRank_eq_lehmerRank_of_not_dvd_P`,
-  `lucasRank_two_eq_two_or_three`, `lucasRank_eq_zero_of_dvd_Q`,
-  `IsLucasPair.not_dvd_lucasSeqInt_of_dvd_Q`, `IsLucasPair.dvd_lucasSeqInt_iff`,
-  `IsLucasPair.lucasRank_eq_self_of_dvd_disc`,
+* `lucasSeqInt`, `LinearRecurrence.lucasU_int_eq_lucasSeqInt`, `sub_mul_cast_lucasSeqInt`,
+  `lucasSeqInt_of_odd`, `lucasSeqInt_of_even`, `IsLucasPair.cast_lucasSeqInt`,
+  `IsLucasPair.lucasSeqInt_ne_zero`.
+* `lucasRank`, `two_le_lucasRank_of_not_dvd_Q`, `lucasRank_eq_two_of_dvd_P`,
+  `lucasRank_eq_lehmerRank_of_not_dvd_P`, `lucasRank_two_eq_two_or_three`,
+  `lucasRank_eq_zero_of_dvd_Q`, `IsLucasPair.not_dvd_lucasSeqInt_of_dvd_Q`,
+  `IsLucasPair.dvd_lucasSeqInt_iff`, `IsLucasPair.lucasRank_eq_self_of_dvd_disc`,
   `IsLucasPair.lucasRank_dvd_sub_one_of_legendreSym_eq_one`,
   `IsLucasPair.lucasRank_dvd_add_one_of_legendreSym_eq_neg_one`.
 * `IsLucasPrimitiveDivisor`, `IsLucasPair.not_dvd_Q_of_isLucasPrimitiveDivisor`,
   `IsLucasPair.lucasRank_eq_of_isLucasPrimitiveDivisor`,
   `IsLucasPair.dvd_sub_one_or_add_one_of_isLucasPrimitiveDivisor`.
+
+## References
+
+* Michael A. Bennett, Samir Siksek, *Differences between perfect powers : the Lebesgue-Nagell
+  Equation*, arXiv:2109.09128 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section LucasPair
 
@@ -165,17 +171,21 @@ end LucasPair
 section LucasSequence
 
 /-- The integer Lucas sequence $(L_m)_{m \ge 0}$ with parameters $(P, Q) \in \mathbb{Z}^2$,
-defined by $L_0 = 0$, $L_1 = 1$, and $L_{m + 2} = P L_{m + 1} - Q L_m$. -/
-def lucasSeqInt (P Q : ℤ) : ℕ → ℤ
-  | 0 => 0
-  | 1 => 1
-  | m + 2 => P * lucasSeqInt P Q (m + 1) - Q * lucasSeqInt P Q m
+defined by $L_0 = 0$, $L_1 = 1$, and $L_{m + 2} = P L_{m + 1} - Q L_m$.
+Consolidated as an abbreviation for `LinearRecurrence.lucasU P Q` over `ℤ`. -/
+abbrev lucasSeqInt (P Q : ℤ) : ℕ → ℤ :=
+  LinearRecurrence.lucasU P Q
+
+/-- Over `ℤ`, `LinearRecurrence.lucasU p q n` coincides with `lucasSeqInt p q n`. -/
+theorem _root_.LinearRecurrence.lucasU_int_eq_lucasSeqInt (p q : ℤ) (n : ℕ) :
+    LinearRecurrence.lucasU p q n = lucasSeqInt p q n :=
+  rfl
 
 /-- Recursive unfolding equation for `lucasSeqInt`. -/
 lemma lucasSeqInt_def (P Q : ℤ) (m : ℕ) :
     lucasSeqInt P Q m = match m with
-      | 0 => 0 | 1 => 1 | m + 2 => P * lucasSeqInt P Q (m + 1) - Q * lucasSeqInt P Q m := by
-  cases m with | zero => rfl | succ m => cases m <;> rfl
+      | 0 => 0 | 1 => 1 | m + 2 => P * lucasSeqInt P Q (m + 1) - Q * lucasSeqInt P Q m :=
+  LinearRecurrence.lucasU_def P Q m
 
 @[simp, grind =] theorem lucasSeqInt_zero (P Q : ℤ) : lucasSeqInt P Q 0 = 0 := rfl
 
@@ -185,24 +195,22 @@ lemma lucasSeqInt_def (P Q : ℤ) (m : ℕ) :
     lucasSeqInt P Q (m + 2) = P * lucasSeqInt P Q (m + 1) - Q * lucasSeqInt P Q m := rfl
 
 /-- Evaluation $L_2 = P$. -/
-theorem lucasSeqInt_two (P Q : ℤ) : lucasSeqInt P Q 2 = P := by simp
+theorem lucasSeqInt_two (P Q : ℤ) : lucasSeqInt P Q 2 = P :=
+  LinearRecurrence.lucasU_two P Q
 
 /-- Evaluation $L_3 = P^2 - Q$. -/
-theorem lucasSeqInt_three (P Q : ℤ) : lucasSeqInt P Q 3 = P ^ 2 - Q := by simp [sq]
+theorem lucasSeqInt_three (P Q : ℤ) : lucasSeqInt P Q 3 = P ^ 2 - Q :=
+  LinearRecurrence.lucasU_three P Q
 
 /-- Division-free Binet formula: whenever $\gamma + \delta = P$ and $\gamma \delta = Q$,
 $(\gamma - \delta) L_m = \gamma^m - \delta^m$. -/
 theorem sub_mul_cast_lucasSeqInt {P Q : ℤ} {γ δ : ℂ} (hadd : γ + δ = (P : ℂ))
     (hmul : γ * δ = (Q : ℂ)) (m : ℕ) : (γ - δ) * (lucasSeqInt P Q m : ℂ) = γ ^ m - δ ^ m := by
-  induction m using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp
-  | more m ih0 ih1 =>
-    rw [lucasSeqInt_add_two]; push_cast
-    calc (γ - δ) * ((P : ℂ) * lucasSeqInt P Q (m + 1) - (Q : ℂ) * lucasSeqInt P Q m)
-        = (γ + δ) * ((γ - δ) * lucasSeqInt P Q (m + 1)) -
-            (γ * δ) * ((γ - δ) * lucasSeqInt P Q m) := by rw [hadd, hmul]; ring
-      _ = γ ^ (m + 2) - δ ^ (m + 2) := by rw [ih1, ih0]; ring
+  have hmap := LinearRecurrence.map_lucasU (Int.castRingHom ℂ) P Q m
+  simp only [eq_intCast] at hmap
+  rw [show (lucasSeqInt P Q m : ℂ) = LinearRecurrence.lucasU (P : ℂ) (Q : ℂ) m from hmap,
+    ← hadd, ← hmul]
+  exact LinearRecurrence.sub_mul_lucasU_eq_sub_pow γ δ m
 
 private lemma lucasSeqInt_eq_lehmerSeqInt_aux (P Q : ℤ) (m : ℕ) :
     lucasSeqInt P Q m = (if Odd m then 1 else P) * lehmerSeqInt (P ^ 2) Q m := by
@@ -269,11 +277,13 @@ end LucasSequence
 
 section LucasRankAndCarmichael
 
-/-- Rank of apparition $m_n$ of $n \in \mathbb{N}$ in `lucasSeqInt P Q`: the least $k \ge 1$ with
-$(n : \mathbb{Z}) \mid L_k(P, Q)$ when $n \ge 1$ and $\gcd(n, |Q|) = 1$, and $0$ otherwise. -/
+/-- Rank of apparition $m_n$ of $n \in \mathbb{N}$ in `LinearRecurrence.lucasU P Q`: the least
+$k \ge 1$ with $(n : \mathbb{Z}) \mid U_k(P, Q)$ when $n \ge 1$ and $\gcd(n, |Q|) = 1$, and $0$
+otherwise. -/
+@[expose]
 noncomputable def lucasRank (P Q : ℤ) (n : ℕ) : ℕ :=
   if 1 ≤ n ∧ Nat.Coprime n Q.natAbs then
-    sInf {k : ℕ | 1 ≤ k ∧ (n : ℤ) ∣ lucasSeqInt P Q k}
+    sInf {k : ℕ | 1 ≤ k ∧ (n : ℤ) ∣ LinearRecurrence.lucasU P Q k}
   else 0
 
 /-- Definitional unfolding of `lucasRank`. -/
@@ -316,6 +326,22 @@ private lemma coprime_natAbs_of_prime_not_dvd {p : ℕ} {a : ℤ} (hp : p.Prime)
     (hndvd : ¬ (p : ℤ) ∣ a) : Nat.Coprime p a.natAbs :=
   hp.coprime_iff_not_dvd.mpr fun h ↦ hndvd (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr h))
 
+/-- For any integers $P, Q$ and any prime $p \nmid Q$, $1 \le m_p$. -/
+theorem lucasRank_pos_of_not_dvd_Q (P : ℤ) {Q : ℤ} {p : ℕ} (hp : p.Prime)
+    (hpQ : ¬ (p : ℤ) ∣ Q) : 1 ≤ lucasRank P Q p :=
+  lucasRank_pos P hp.one_lt.le (coprime_natAbs_of_prime_not_dvd hp hpQ)
+
+/-- For any integers $P, Q$ and any prime $p \nmid Q$, $2 \le m_p$. -/
+theorem two_le_lucasRank_of_not_dvd_Q (P : ℤ) {Q : ℤ} {p : ℕ} (hp : p.Prime)
+    (hpQ : ¬ (p : ℤ) ∣ Q) : 2 ≤ lucasRank P Q p := by
+  have hcop := coprime_natAbs_of_prime_not_dvd hp hpQ
+  have hpos := lucasRank_pos P hp.one_lt.le hcop
+  have hne1 : lucasRank P Q p ≠ 1 := fun h1 ↦ by
+    have hdvd := dvd_lucasSeqInt_lucasRank P hp.one_lt.le hcop
+    rw [h1, lucasSeqInt_one] at hdvd
+    exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp hdvd)
+  omega
+
 private lemma dvd_lucasSeqInt_odd_sub_neg_pow_of_dvd_P {P : ℤ} (Q : ℤ) {p : ℕ}
     (hpP : (p : ℤ) ∣ P) : ∀ k : ℕ, (p : ℤ) ∣ lucasSeqInt P Q (2 * k + 1) - (-Q) ^ k
   | 0 => by simp
@@ -330,12 +356,9 @@ private lemma dvd_lucasSeqInt_odd_sub_neg_pow_of_dvd_P {P : ℤ} (Q : ℤ) {p : 
 theorem lucasRank_eq_two_of_dvd_P {P Q : ℤ} {p : ℕ} (hp : p.Prime) (hpP : (p : ℤ) ∣ P)
     (hpQ : ¬ (p : ℤ) ∣ Q) : lucasRank P Q p = 2 := by
   have hcop := coprime_natAbs_of_prime_not_dvd hp hpQ
-  have hpos := lucasRank_pos P hp.one_lt.le hcop
+  have h2le := two_le_lucasRank_of_not_dvd_Q P hp hpQ
   have hle : lucasRank P Q p ≤ 2 :=
     lucasRank_le_of_dvd hp.one_lt.le hcop (by omega) (by rw [lucasSeqInt_two]; exact hpP)
-  have hne1 : lucasRank P Q p ≠ 1 := fun h1 ↦ by
-    have hdvd := dvd_lucasSeqInt_lucasRank P hp.one_lt.le hcop
-    rw [h1, lucasSeqInt_one] at hdvd; exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp hdvd)
   omega
 
 /-- When a prime $p$ divides $P$ but not $Q$, $(p : \mathbb{Z}) \mid L_m(P, Q) \iff 2 \mid m$. -/
@@ -371,14 +394,13 @@ theorem lucasRank_eq_lehmerRank_of_not_dvd_P {P Q : ℤ} {p : ℕ} (hp : p.Prime
 theorem lucasRank_two_of_not_dvd_P {P Q : ℤ} (h2P : ¬ (2 : ℤ) ∣ P) (h2Q : ¬ (2 : ℤ) ∣ Q) :
     lucasRank P Q 2 = 3 := by
   have hcop := coprime_natAbs_of_prime_not_dvd Nat.prime_two h2Q
-  have hpos := lucasRank_pos P (by decide) hcop
+  have h2le := two_le_lucasRank_of_not_dvd_Q P Nat.prime_two h2Q
   have h2L3 : (2 : ℤ) ∣ lucasSeqInt P Q 3 := by
     have hP : P = 2 * (P / 2) + 1 := by omega
     have hQ : Q = 2 * (Q / 2) + 1 := by omega
     rw [lucasSeqInt_three, hP, hQ]; exact ⟨2 * (P / 2) ^ 2 + 2 * (P / 2) - Q / 2, by ring⟩
   have hle := lucasRank_le_of_dvd (by decide) hcop (by omega) h2L3
   have hdvd := dvd_lucasSeqInt_lucasRank P (by decide) hcop
-  have hne1 : lucasRank P Q 2 ≠ 1 := fun h1 ↦ by rw [h1, lucasSeqInt_one] at hdvd; omega
   have hne2 : lucasRank P Q 2 ≠ 2 := fun h2 ↦ h2P (by rwa [h2, lucasSeqInt_two] at hdvd)
   omega
 
@@ -394,11 +416,6 @@ theorem lucasRank_eq_zero_of_dvd_Q {P Q : ℤ} {p : ℕ} (hp : p.Prime)
   have hncop : ¬ Nat.Coprime p Q.natAbs := fun hcop ↦ hp.not_dvd_one <|
     hcop.gcd_eq_one ▸ Nat.dvd_gcd dvd_rfl (Int.natCast_dvd_natCast.mp (Int.dvd_natAbs.mpr hpQ))
   simp [lucasRank_def, hncop]
-
-/-- For any integers $P, Q$ and any prime $p \nmid Q$, $1 \le m_p$. -/
-theorem lucasRank_pos_of_not_dvd_Q (P : ℤ) {Q : ℤ} {p : ℕ} (hp : p.Prime)
-    (hpQ : ¬ (p : ℤ) ∣ Q) : 1 ≤ lucasRank P Q p :=
-  lucasRank_pos P hp.one_lt.le (coprime_natAbs_of_prime_not_dvd hp hpQ)
 
 namespace IsLucasPair
 
@@ -558,6 +575,7 @@ section LucasPrimitiveDivisor
 
 /-- Predicate asserting that $\ell$ is a primitive prime divisor of $L_m(P, Q)$: $\ell$ is prime,
 $\ell \mid L_m(P, Q)$, $\ell \nmid P^2 - 4 Q$, and $\ell \nmid L_k(P, Q)$ for $1 \le k < m$. -/
+@[expose]
 def IsLucasPrimitiveDivisor (P Q : ℤ) (m ℓ : ℕ) : Prop :=
   ℓ.Prime ∧ (ℓ : ℤ) ∣ lucasSeqInt P Q m ∧ ¬ (ℓ : ℤ) ∣ (P ^ 2 - 4 * Q) ∧
     ∀ k : ℕ, 1 ≤ k → k < m → ¬ (ℓ : ℤ) ∣ lucasSeqInt P Q k
@@ -667,9 +685,9 @@ theorem exists_isLucasPrimitiveDivisor_and_not :
       refine ⟨by decide, by decide, by decide, fun k _ _ ↦ ?_⟩; interval_cases k <;> decide⟩,
    ⟨2, -1, 2, 2, fun h ↦ h.2.2.1 (by decide)⟩⟩
 
-/-- Imaginary-quadratic Lucas pair witness $(1 + \sqrt{2}\, i, 1 - \sqrt{2}\, i, 2, 3)$ and
-negative rank witness $3 \nmid L_m(2, 3)$ ($m \ge 1$), $m_3(2, 3) = 0$ when $p \mid Q$. -/
-theorem quadImag_witness_not_dvd_and_rank_zero {m : ℕ} (hm : 1 ≤ m) :
+-- Imaginary-quadratic Lucas pair witness $(1 + \sqrt{2}\, i, 1 - \sqrt{2}\, i, 2, 3)$ and
+-- negative rank witness $3 \nmid L_m(2, 3)$ ($m \ge 1$), $m_3(2, 3) = 0$ when $p \mid Q$.
+example {m : ℕ} (hm : 1 ≤ m) :
     ¬ (3 : ℤ) ∣ lucasSeqInt 2 3 m ∧ lucasRank 2 3 3 = 0 := by
   have hLP := isLucasPair_quadImag (u := 1) (v := 1) (d := 2) (by decide) (by decide) (by decide)
     (Int.isCoprime_iff_nat_coprime.mpr (by decide)) (by decide)

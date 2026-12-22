@@ -13,6 +13,11 @@ $|V| > 33k$ and $|E(G)| > 33k(|V| - 2k)$ is $k$-linked.
 ## Main declarations
 
 * `SimpleGraph.isLinked_of_isVertexConnected_of_card_edgeFinset_gt`.
+
+## References
+
+* Wanting Sun, Guanghui Wang, Pingchuan Yang, *Subdivision-free graphs with the maximum spectral
+  radius*, arXiv:2507.04257 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -39,7 +44,7 @@ private lemma isVertexConnected_deleteEdges_singleton [Fintype V] [DecidableEq V
   have hadj_lift : ∀ {a b : ↑Tᶜ}, (G.induce Tᶜ).Adj a b →
       ((G.deleteEdges {s(u, v)}).induce Tᶜ).Reachable a b := by
     intro a b hab
-    by_cases he : s(a.1, b.1) = s(u, v)
+    by_cases he : s(a.val, b.val) = s(u, v)
     · have hT_fin : T.Finite := Set.toFinite T
       let Tf : Finset V := hT_fin.toFinset
       have hTf_coe : (Tf : Set V) = T := hT_fin.coe_toFinset
@@ -71,17 +76,17 @@ private lemma isVertexConnected_deleteEdges_singleton [Fintype V] [DecidableEq V
         · exact huv.ne h2.symm
       rcases Sym2.eq_iff.mp he with ⟨hau, hbv⟩ | ⟨hav, hbu⟩
       · have hadj_aw : ((G.deleteEdges {s(u, v)}).induce Tᶜ).Adj a ⟨w, hwT'⟩ := by
-          change (G.deleteEdges {s(u, v)}).Adj a.1 w
+          change (G.deleteEdges {s(u, v)}).Adj a.val w
           exact hau ▸ hadj_uw
         have hadj_wb : ((G.deleteEdges {s(u, v)}).induce Tᶜ).Adj ⟨w, hwT'⟩ b := by
-          change (G.deleteEdges {s(u, v)}).Adj w b.1
+          change (G.deleteEdges {s(u, v)}).Adj w b.val
           exact hbv ▸ hadj_wv
         exact (Adj.reachable hadj_aw).trans (Adj.reachable hadj_wb)
       · have hadj_aw : ((G.deleteEdges {s(u, v)}).induce Tᶜ).Adj a ⟨w, hwT'⟩ := by
-          change (G.deleteEdges {s(u, v)}).Adj a.1 w
+          change (G.deleteEdges {s(u, v)}).Adj a.val w
           exact hav ▸ hadj_wv.symm
         have hadj_wb : ((G.deleteEdges {s(u, v)}).induce Tᶜ).Adj ⟨w, hwT'⟩ b := by
-          change (G.deleteEdges {s(u, v)}).Adj w b.1
+          change (G.deleteEdges {s(u, v)}).Adj w b.val
           exact hbu ▸ hadj_uw.symm
         exact (Adj.reachable hadj_aw).trans (Adj.reachable hadj_wb)
     · refine Adj.reachable ⟨hab, fun h ↦ ?_⟩
@@ -387,7 +392,7 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
         have hW_ge : 33 * k + 2 ≤ Fintype.card W := by
           by_contra hle
           have hW_eq : Fintype.card W = 33 * k + 1 := by omega
-          have hc := card_edgeFinset_le_choose_two H
+          have hc := H.card_edgeFinset_le_card_choose_two
           rw [hW_eq] at hc hedgeH
           have hch : 2 * (33 * k + 1).choose 2 ≤ (33 * k + 1) * (33 * k) := by
             rw [Nat.choose_two_right, Nat.add_sub_cancel]
@@ -426,11 +431,11 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
           let S' : Finset W := S.image Subtype.val
           have isoS : (H.induce (S_del : Set W)).induce (S : Set (S_del : Set W)) ≃g
               H.induce (S' : Set W) :=
-            { toFun := fun x ↦ ⟨x.1.1, mem_image_of_mem Subtype.val x.2⟩
-              invFun := fun x ↦ ⟨⟨x.1, by
-                obtain ⟨⟨z, hz⟩, _, hzx⟩ := mem_image.mp x.2; exact hzx ▸ hz⟩, by
-                obtain ⟨⟨z, hz⟩, hzS, hzx⟩ := mem_image.mp x.2
-                have hx_eq : (⟨x.1, hzx ▸ hz⟩ : (S_del : Set W)) = ⟨z, hz⟩ :=
+            { toFun := fun x ↦ ⟨x.val.val, mem_image_of_mem Subtype.val x.property⟩
+              invFun := fun x ↦ ⟨⟨x.val, by
+                obtain ⟨⟨z, hz⟩, _, hzx⟩ := mem_image.mp x.property; exact hzx ▸ hz⟩, by
+                obtain ⟨⟨z, hz⟩, hzS, hzx⟩ := mem_image.mp x.property
+                have hx_eq : (⟨x.val, hzx ▸ hz⟩ : (S_del : Set W)) = ⟨z, hz⟩ :=
                   Subtype.ext hzx.symm
                 rw [hx_eq]; exact hzS⟩
               left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
@@ -444,7 +449,7 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
             omega
           have hS'_edge : #(H.induce (S' : Set W)).edgeFinset =
               #((H.induce (S_del : Set W)).induce (S : Set (S_del : Set W))).edgeFinset :=
-            (iso_card_edgeFinset isoS).symm
+            isoS.card_edgeFinset_eq.symm
           have hS'_conn : (H.induce (S' : Set W)).IsVertexConnected (2 * k) := by
             have hS_conn' :
                 ((H.induce (S_del : Set W)).induce (S : Set (S_del : Set W))).IsVertexConnected
@@ -679,7 +684,7 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
                       · exact ⟨huB, hwu⟩
                     · rintro ⟨_, hwu⟩; exact hwu
                   rw [himg, card_image_of_injective _ Subtype.val_injective]
-                let B'_sub : Finset (B : Set W) := Finset.univ.filter fun x ↦ x.1 ∈ B'
+                let B'_sub : Finset (B : Set W) := Finset.univ.filter fun x ↦ x.val ∈ B'
                 have hB'_sub_card : #B'_sub = #B' := by
                   have himg : B'_sub.image Subtype.val = B' := by
                     ext w
@@ -694,10 +699,10 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
                       B'_sub.sum (fun v ↦ HB.degree v) := by
                     refine Finset.sum_le_sum fun x hx ↦ ?_
                     rw [mem_filter] at hx
-                    obtain ⟨hwB, hdeq⟩ := hdeg_eq x.1 hx.2
-                    have hx_eq : x = ⟨x.1, hwB⟩ := Subtype.ext rfl
+                    obtain ⟨hwB, hdeq⟩ := hdeg_eq x.val hx.2
+                    have hx_eq : x = ⟨x.val, hwB⟩ := Subtype.ext rfl
                     rw [hx_eq, ← hdeq]
-                    exact hnone x.1 hx.2
+                    exact hnone x.val hx.2
                   rw [Finset.sum_const, smul_eq_mul, hB'_sub_card] at h1
                   exact h1.trans (Finset.sum_le_sum_of_subset (subset_univ _))
                 rw [HB.sum_degrees_eq_twice_card_edges] at hsum_B'
@@ -732,11 +737,11 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
                     (by omega : 2 * (2 * k) ≤ 33 * k) hB_gt hB_edge
                 let S' : Finset W := S.image Subtype.val
                 have isoS : HB.induce (S : Set (B : Set W)) ≃g H.induce (S' : Set W) :=
-                  { toFun := fun x ↦ ⟨x.1.1, mem_image_of_mem Subtype.val x.2⟩
-                    invFun := fun x ↦ ⟨⟨x.1, by
-                      obtain ⟨⟨z, hz⟩, _, hzx⟩ := mem_image.mp x.2; exact hzx ▸ hz⟩, by
-                      obtain ⟨⟨z, hz⟩, hzS, hzx⟩ := mem_image.mp x.2
-                      have hx_eq : (⟨x.1, hzx ▸ hz⟩ : (B : Set W)) = ⟨z, hz⟩ :=
+                  { toFun := fun x ↦ ⟨x.val.val, mem_image_of_mem Subtype.val x.property⟩
+                    invFun := fun x ↦ ⟨⟨x.val, by
+                      obtain ⟨⟨z, hz⟩, _, hzx⟩ := mem_image.mp x.property; exact hzx ▸ hz⟩, by
+                      obtain ⟨⟨z, hz⟩, hzS, hzx⟩ := mem_image.mp x.property
+                      have hx_eq : (⟨x.val, hzx ▸ hz⟩ : (B : Set W)) = ⟨z, hz⟩ :=
                         Subtype.ext hzx.symm
                       rw [hx_eq]; exact hzS⟩
                     left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
@@ -754,7 +759,7 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
                   exact (card_le_card hsub).trans_lt hB_lt
                 have hS'_edge : #(H.induce (S' : Set W)).edgeFinset =
                     #(HB.induce (S : Set (B : Set W))).edgeFinset :=
-                  (iso_card_edgeFinset isoS).symm
+                  isoS.card_edgeFinset_eq.symm
                 have hS'_conn : (H.induce (S' : Set W)).IsVertexConnected (2 * k) := by
                   have hS_conn' : (HB.induce (S : Set (B : Set W))).IsVertexConnected
                       (2 * k : ℕ∞) := by
@@ -922,11 +927,12 @@ theorem isLinked_of_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
             isLinked_of_two_mul_minDegree H₁ hU_ge (by rw [hU_card]; omega)
           let S₁ : Finset W := U.image Subtype.val
           have iso₁ : H₁ ≃g H.induce (S₁ : Set W) :=
-            { toFun := fun x ↦ ⟨x.1.1, mem_image_of_mem Subtype.val x.2⟩
-              invFun := fun x ↦ ⟨⟨x.1, by
-                obtain ⟨⟨u, hu⟩, _, hux⟩ := mem_image.mp x.2; exact hux ▸ hu⟩, by
-                obtain ⟨⟨u, hu⟩, huU, hux⟩ := mem_image.mp x.2
-                have hx_eq : (⟨x.1, hux ▸ hu⟩ : (S₀ : Set W)) = ⟨u, hu⟩ := Subtype.ext hux.symm
+            { toFun := fun x ↦ ⟨x.val.val, mem_image_of_mem Subtype.val x.property⟩
+              invFun := fun x ↦ ⟨⟨x.val, by
+                obtain ⟨⟨u, hu⟩, _, hux⟩ := mem_image.mp x.property; exact hux ▸ hu⟩, by
+                obtain ⟨⟨u, hu⟩, huU, hux⟩ := mem_image.mp x.property
+                have hx_eq : (⟨x.val, hux ▸ hu⟩ : (S₀ : Set W)) = ⟨u, hu⟩ :=
+                  Subtype.ext hux.symm
                 rw [hx_eq]; exact huU⟩
               left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
               right_inv := fun ⟨_, _⟩ ↦ rfl

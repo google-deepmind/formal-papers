@@ -47,6 +47,11 @@ unital subalgebras isomorphic to `Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) F` exist fo
 * `CliffordAlgebra.exists_matrixSubalgebra_of_finset`,
   `CliffordAlgebra.exists_matrixSubalgebra_pow_two`: local matrix subalgebra exhaustion of
   `CliffordAlgebra Q` by unital subalgebras isomorphic to `Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) F`.
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,11 +259,11 @@ private noncomputable def tensorFinTwoFwd {F M₁ M₂ : Type*} [Field F] [IsAlg
         ι Q₁ p.1 ⊗ₜ[F] pauliZ F +
           (1 : CliffordAlgebra Q₁) ⊗ₜ[F] (b.repr p.2 0 • pauliX F + b.repr p.2 1 • pauliY I)
       map_add' := fun p q ↦ by
-        simp only [Prod.fst_add, Prod.snd_add, map_add, Finsupp.add_apply, add_smul,
+        simp only [Prod.fst_add, Prod.snd_add, map_add, add_apply, add_smul,
           TensorProduct.tmul_add, TensorProduct.add_tmul]
         abel
       map_smul' := fun r p ↦ by
-        simp only [Prod.smul_fst, Prod.smul_snd, map_smul, Finsupp.smul_apply, smul_eq_mul,
+        simp only [Prod.smul_fst, Prod.smul_snd, map_smul, smul_apply, smul_eq_mul,
           mul_smul, smul_add, RingHom.id_apply]
         rw [TensorProduct.smul_tmul', ← TensorProduct.tmul_smul, ← smul_add] }
   CliffordAlgebra.lift (Q₁.prod Q₂)
@@ -767,9 +772,9 @@ private noncomputable def isometryEquivSumSquaresOfOrthonormal {F U : Type*} [Co
 
 private def splitProdLinearEquiv (F : Type*) [CommRing F] (k : ℕ) :
     (Fin (2 * (k + 1)) → F) ≃ₗ[F] (Fin (2 * k) → F) × (Fin 2 → F) where
-  toFun x := (fun i ↦ x (Fin.castLE (by omega) i), fun j ↦ x ⟨2 * k + j.1, by omega⟩)
+  toFun x := (fun i ↦ x (Fin.castLE (by omega) i), fun j ↦ x ⟨2 * k + j.val, by omega⟩)
   invFun p i :=
-    if hi : i.1 < 2 * k then p.1 ⟨i.1, hi⟩ else p.2 ⟨i.1 - 2 * k, by omega⟩
+    if hi : i.val < 2 * k then p.1 ⟨i.val, hi⟩ else p.2 ⟨i.val - 2 * k, by omega⟩
   left_inv x := by
     ext i
     dsimp only
@@ -877,7 +882,7 @@ private lemma disjoint_orthogonal_comp_nondegenerate {F V : Type*} [Field F] [Ne
       LinearMap.zero_apply] at h0
     rwa [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
       ← QuadraticMap.polarBilin_apply_apply] at h0
-  have hmem : (u : V) ∈ U ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin U := ⟨u.2, horth⟩
+  have hmem : (u : V) ∈ U ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin U := ⟨u.property, horth⟩
   rw [hdisj.eq_bot, Submodule.mem_bot] at hmem
   exact Subtype.ext hmem
 
@@ -1056,7 +1061,7 @@ private lemma isCompl_orthogonal_of_finiteDimensional {F V : Type*} [Field F]
         AddHom.coe_mk, LinearMap.zero_apply] at h0
       rwa [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
         ← QuadraticMap.polarBilin_apply_apply] at h0
-    have hmem : (u : V) ∈ U ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin U := ⟨u.2, horth⟩
+    have hmem : (u : V) ∈ U ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin U := ⟨u.property, horth⟩
     rw [hdisj.eq_bot, Submodule.mem_bot] at hmem
     exact Subtype.ext hmem
   have hfin : Module.finrank F U = Module.finrank F (U →ₗ[F] F) :=
@@ -1074,7 +1079,7 @@ private lemma isCompl_orthogonal_of_finiteDimensional {F V : Type*} [Field F]
       sub_self]
   have heq : v = (u : V) + (v - (u : V)) := (add_sub_cancel (u : V) v).symm
   rw [heq]
-  exact Submodule.add_mem_sup u.2 hvsub
+  exact Submodule.add_mem_sup u.property hvsub
 
 private lemma exists_anisotropic_mem_orthogonal {F V : Type*} [Field F]
     [AddCommGroup V] [Module F V] (hV : ¬ FiniteDimensional F V) {Q : QuadraticForm F V}
@@ -1248,7 +1253,7 @@ theorem exists_orthonormalFrame_two_mul (F : Type*) {V : Type*} [Field F] [IsAlg
         simpa only [Submodule.coe_sum, Submodule.coe_smul] using hrepr
       have hcoord : ∀ i : Fin (2 * (k + 1)), b₁.repr ⟨v, hvU₁⟩ i = b₁.repr 0 i := by
         intro i
-        have hvi' : Q.polarBilin (b₁ i) v = 0 := hvorth (b₁ i) (b₁ i).2
+        have hvi' : Q.polarBilin (b₁ i) v = 0 := hvorth (b₁ i) (b₁ i).property
         rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm, hsum,
           ← QuadraticMap.polarBilin_apply_apply, map_sum] at hvi'
         have hsingle : (∑ x : Fin (2 * (k + 1)),
@@ -1263,7 +1268,7 @@ theorem exists_orthonormalFrame_two_mul (F : Type*) {V : Type*} [Field F] [IsAlg
           · intro hi
             exact False.elim (hi (Finset.mem_univ i))
         rw [hsingle, mul_eq_zero] at hvi'
-        simp only [map_zero, Finsupp.zero_apply]
+        simp only [map_zero, zero_apply]
         exact hvi'.resolve_right (NeZero.ne 2)
       have hv0 : (⟨v, hvU₁⟩ : U₁) = 0 := b₁.ext_elem hcoord
       exact hvne (congrArg Subtype.val hv0)
@@ -1417,10 +1422,10 @@ theorem exists_matrixSubalgebra_of_finset (F : Type*) {V : Type*} [Field F] [IsA
   choose W hWfin hWmem using fun x : CliffordAlgebra Q ↦ exists_finiteDimensional_mem_range_map Q x
   let WS : Submodule F V := ⨆ x ∈ S, W x
   have hWSfin : FiniteDimensional F WS := by
-    have : ∀ x : S, FiniteDimensional F (W x.1) := fun x ↦ hWfin x.1
-    have heq : WS = ⨆ x : S, W x.1 := iSup_subtype'
+    have : ∀ x : S, FiniteDimensional F (W x.val) := fun x ↦ hWfin x.val
+    have heq : WS = ⨆ x : S, W x.val := iSup_subtype'
     rw [heq]
-    exact Submodule.finiteDimensional_iSup (fun x : S ↦ W x.1)
+    exact Submodule.finiteDimensional_iSup (fun x : S ↦ W x.val)
   obtain ⟨U, k, hWSU, hk1, b, hnorm, hortho⟩ :=
     QuadraticForm.exists_le_orthonormalFrame_even F hV hQ WS
   let φ := CliffordAlgebra.map (inclIsometry Q U)

@@ -40,6 +40,11 @@ All declarations in this module are proved using only standard Lean axioms.
   `EuclideanSpace.not_differentiableAt_sum_comp_of_isPreciselyHolder`.
 - **Open conjectures**:
   `EuclideanSpace.GirardiHowardConjectureOne`, `EuclideanSpace.GirardiHowardConjectureTwo`.
+
+## References
+
+* Maria Girardi, Ralph Howard, *Continuous nowhere differentiable multivariate functions*,
+  arXiv:2510.13061 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -620,13 +625,14 @@ variable {d : ℕ}
 its restriction to `U` is strongly nowhere differentiable on `U`. -/
 @[expose] def IsStronglyNowhereDiffOn {d : ℕ} (U : Set (EuclideanSpace ℝ (Fin d)))
     (f : C(closure U, ℝ)) : Prop :=
-  EuclideanSpace.IsStronglyNowhereDiffOn U (fun x : U ↦ f ⟨x.1, subset_closure x.2⟩)
+  EuclideanSpace.IsStronglyNowhereDiffOn U (fun x : U ↦ f ⟨x.val, subset_closure x.property⟩)
 
 /-- Definitional unfolding of `ContinuousMap.IsStronglyNowhereDiffOn`. -/
 theorem isStronglyNowhereDiffOn_def {U : Set (EuclideanSpace ℝ (Fin d))}
     {f : C(closure U, ℝ)} :
     f.IsStronglyNowhereDiffOn U =
-      EuclideanSpace.IsStronglyNowhereDiffOn U (fun x : U ↦ f ⟨x.1, subset_closure x.2⟩) := rfl
+      EuclideanSpace.IsStronglyNowhereDiffOn U (fun x : U ↦ f ⟨x.val, subset_closure x.property⟩) :=
+        rfl
 
 /-- Characterization of `ContinuousMap.IsStronglyNowhereDiffOn` in terms of the zero extension of
 `f` from `closure U` to `EuclideanSpace ℝ (Fin d)`. -/
@@ -634,10 +640,10 @@ theorem isStronglyNowhereDiffOn_iff_extend {U : Set (EuclideanSpace ℝ (Fin d))
     {f : C(closure U, ℝ)} :
     f.IsStronglyNowhereDiffOn U ↔
       EuclideanSpace.IsStronglyNowhereDiffOnFun U (Function.extend Subtype.val f 0) := by
-  have hres : (fun x : U ↦ f ⟨x.1, subset_closure x.2⟩) =
+  have hres : (fun x : U ↦ f ⟨x.val, subset_closure x.property⟩) =
       U.domRestrict (Function.extend Subtype.val (⇑f) 0) := by
     ext x
-    exact (Subtype.val_injective.extend_apply (⇑f) 0 ⟨x.1, subset_closure x.2⟩).symm
+    exact (Subtype.val_injective.extend_apply (⇑f) 0 ⟨x.val, subset_closure x.property⟩).symm
   rw [isStronglyNowhereDiffOn_def, hres, EuclideanSpace.isStronglyNowhereDiffOn_restrict_iff]
 
 /-- Applying strong nowhere differentiability of `f : C(closure U, ℝ)` along a test curve `c`

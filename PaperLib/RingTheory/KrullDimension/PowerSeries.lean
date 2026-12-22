@@ -241,7 +241,7 @@ maximal spectrum of `MvPowerSeries σ R`. -/
 noncomputable def maximalSpectrumEquiv :
     MaximalSpectrum R ≃ MaximalSpectrum (MvPowerSeries σ R) where
   toFun m := ⟨m.asIdeal.comap constantCoeff,
-    Ideal.comap_isMaximal_of_surjective constantCoeff constantCoeff_surjective⟩
+    Ideal.comap_isMaximal_of_surjective _ constantCoeff_surjective⟩
   invFun M := ⟨M.asIdeal.map constantCoeff, isMaximal_map_constantCoeff M.asIdeal⟩
   left_inv m := MaximalSpectrum.ext <|
     Ideal.map_comap_of_surjective constantCoeff constantCoeff_surjective m.asIdeal
@@ -251,7 +251,7 @@ noncomputable def maximalSpectrumEquiv :
 theorem maximalSpectrumEquiv_def (m : MaximalSpectrum R) :
     maximalSpectrumEquiv σ R m =
       ⟨m.asIdeal.comap constantCoeff,
-        Ideal.comap_isMaximal_of_surjective constantCoeff constantCoeff_surjective⟩ := by
+        Ideal.comap_isMaximal_of_surjective _ constantCoeff_surjective⟩ := by
   rfl
 
 /-- The underlying maximal ideal of `MvPowerSeries.maximalSpectrumEquiv σ R m` is the preimage
@@ -320,7 +320,7 @@ theorem isMaximal_iff_exists_isMaximal {M : Ideal R⟦X⟧} :
     eq_map_C_sup_span_X_of_isMaximal M⟩, ?_⟩
   rintro ⟨m, hm, rfl⟩
   rw [← comap_constantCoeff_eq_map_C_sup_span_X]
-  exact Ideal.comap_isMaximal_of_surjective constantCoeff constantCoeff_surj
+  exact Ideal.comap_isMaximal_of_surjective _ constantCoeff_surj
 
 variable (R) in
 /-- Contraction `m ↦ m.comap PowerSeries.constantCoeff` and extension
@@ -333,7 +333,7 @@ noncomputable def maximalSpectrumEquiv : MaximalSpectrum R ≃ MaximalSpectrum R
 theorem maximalSpectrumEquiv_def (m : MaximalSpectrum R) :
     maximalSpectrumEquiv R m =
       ⟨m.asIdeal.comap constantCoeff,
-        Ideal.comap_isMaximal_of_surjective constantCoeff constantCoeff_surj⟩ := by
+        Ideal.comap_isMaximal_of_surjective _ constantCoeff_surj⟩ := by
   rfl
 
 /-- The underlying maximal ideal of `PowerSeries.maximalSpectrumEquiv R m` is the preimage
@@ -517,18 +517,8 @@ variable {σ R : Type*} [CommRing R] [IsNoetherianRing R]
 `ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + Nat.card σ`. -/
 @[simp]
 theorem ringKrullDim_of_isNoetherianRing_of_finite [Finite σ] :
-    ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + Nat.card σ := by
-  induction σ using Finite.induction_empty_option with
-  | of_equiv e ih =>
-    convert ← ih using 1
-    · exact ringKrullDim_eq_of_ringEquiv (renameEquiv R e).toRingEquiv
-    · rw [Nat.card_congr e]
-  | h_empty => simp
-  | h_option ih =>
-    simp only [Nat.card_eq_fintype_card, Fintype.card_option, Nat.cast_add, Nat.cast_one,
-      ← add_assoc] at ih ⊢
-    rw [ringKrullDim_eq_of_ringEquiv (optionEquivLeft _ R).toRingEquiv,
-      PowerSeries.ringKrullDim_of_isNoetherianRing, ih]
+    ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + Nat.card σ :=
+  TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite
 
 /-- Over any Noetherian commutative ring `R` and arbitrary index type `σ`,
 `ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + ENat.card σ` (including `[Subsingleton R]`,

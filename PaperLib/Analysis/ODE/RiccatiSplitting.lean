@@ -33,6 +33,12 @@ discrete-to-continuous $O(1/N)$ convergence for the sequential Lie--Trotter Ricc
     `ODE.eventually_riccatiSplitIter_pos`, `ODE.tendsto_riccatiSplitIter`: sequential
     Lie--Trotter Riccati recursion, eventual substep positivity, and $O(1/N)$ convergence to
     `ODE.riccatiSplitSol (α / 2 + μ) c₀ t`.
+
+## References
+
+* Francesca Romana Crucinio, Sahani Pathiraja, *Preservation of Log-Concavity and Convergence of
+  Wasserstein-Fisher-Rao Gradient Flows*, arXiv:2609.18118 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -504,7 +510,7 @@ private theorem riccatiWHypSol_lipschitz_init {b τ u v : ℝ} (hb : 0 < b) (hτ
   have hE_pos : 0 < E := Real.exp_pos _
   have hE_le : E ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
   have hE_sq : Real.exp (-4 * b * τ) = E ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     ring_nf
   have hden_ge : ∀ x : ℝ, 0 < x → 2 * b * E ≤ (b + x) + E ^ 2 * (b - x) := by
     intro x hx

@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.CStarAlgebra.MaximalTensor.Basic
 
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 
 /-!
 # Infinite Maximal $C^*$-Tensor Powers, Symmetric States, and Stone–Weierstrass Density
@@ -39,6 +40,12 @@ symmetric product-state evaluations in $C(K(D), \mathbb{C})$.
 * `CStarAlgebra.productState_star`, `CStarAlgebra.productState_reindexHom_mul_of_disjoint`,
   `CStarAlgebra.denseRange_productStateEvalContinuousMap_nat`: $*$-preservation, disjoint-support
   multiplicativity, and Stone–Weierstrass density in $C(K(D), \mathbb{C})$.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -276,18 +283,18 @@ def liftFinitePowConeEquiv {E : Type w} [CStarAlgebra E] :
         ∀ {m n : ℕ} (h : m ≤ n), (f n).comp (castLeHom h) = f m} where
   toFun Φ := ⟨fun n ↦ Φ.comp (includeFinitePow n), fun h ↦ by
     rw [StarAlgHom.comp_assoc, includeFinitePow_comp_castLeHom]⟩
-  invFun f := liftFinitePowCone f.1 f.2
+  invFun f := liftFinitePowCone f.val f.property
   left_inv Φ := (eq_liftFinitePowCone_of_comp_eq _ fun _ ↦ rfl).symm
-  right_inv f := Subtype.ext (funext (liftFinitePowCone_comp_includeFinitePow f.1 f.2))
+  right_inv f := Subtype.ext (funext (liftFinitePowCone_comp_includeFinitePow f.val f.property))
 
 @[simp] theorem liftFinitePowConeEquiv_apply {E : Type w} [CStarAlgebra E]
     (Φ : MaxTensorInf D →⋆ₐ[ℂ] E) (n : ℕ) :
-    (liftFinitePowConeEquiv Φ).1 n = Φ.comp (includeFinitePow n) := by rfl
+    (liftFinitePowConeEquiv Φ).val n = Φ.comp (includeFinitePow n) := by rfl
 
 @[simp] theorem liftFinitePowConeEquiv_symm_apply {E : Type w} [CStarAlgebra E]
     (f : {f : ∀ n : ℕ, MaxTensorPow D n →⋆ₐ[ℂ] E //
       ∀ {m n : ℕ} (h : m ≤ n), (f n).comp (castLeHom h) = f m}) :
-    liftFinitePowConeEquiv.symm f = liftFinitePowCone f.1 f.2 := by rfl
+    liftFinitePowConeEquiv.symm f = liftFinitePowCone f.val f.property := by rfl
 end InductiveCone
 
 /-! ### 2. State Space Extensions and Product-State Compatibility -/
@@ -411,7 +418,7 @@ private lemma exists_finPerm_agree_on_finset (π : Equiv.Perm ℕ) (s : Finset �
   let π' : Equiv.Perm (Fin M) :=
     (Equiv.sumCompl (· ∈ A)).symm.trans ((e₁.sumCongr e₂).trans (Equiv.sumCompl (· ∈ B)))
   refine ⟨M, A, π', hA_map, fun i hi ↦ ?_⟩
-  have hπ'i : π' i = (e₁ ⟨i, hi⟩).1 := by
+  have hπ'i : π' i = (e₁ ⟨i, hi⟩).val := by
     change Equiv.sumCompl (· ∈ B) ((e₁.sumCongr e₂) ((Equiv.sumCompl (· ∈ A)).symm i)) = _
     rw [Equiv.sumCompl_symm_apply_of_pos hi, Equiv.sumCongr_apply, Sum.map_inl,
       Equiv.sumCompl_apply_inl]
@@ -489,7 +496,8 @@ theorem isClosed_setOf_isSymmetricState :
       ⋂ (π : Equiv.Perm ℕ) (x : MaxTensorInf D), {ρ | ρ (reindexEquiv π x) = ρ x} by
     ext; simp [IsSymmetricState]]
   exact isClosed_iInter fun π ↦ isClosed_iInter fun x ↦
-    isClosed_eq (eval_continuous (reindexEquiv π x)) (eval_continuous x)
+    isClosed_eq (continuous_eval continuous_id (reindexEquiv π x))
+      (continuous_eval continuous_id x)
 
 /-- The symmetric state space on `MaxTensorInf D` is weak-$*$ compact. -/
 theorem isCompact_stateSpace_inter_isSymmetricState :
@@ -597,26 +605,27 @@ private def productStateEvalRangeStarSubalgebra : StarSubalgebra ℂ C(TauCeti.s
   mul_mem' := by
     rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
     refine ⟨reindexHom evenNatEmb x * reindexHom oddNatEmb y, ?_⟩; ext σ
-    simpa using productState_reindexHom_mul_of_disjoint σ.1 σ.2
+    simpa using productState_reindexHom_mul_of_disjoint σ.val σ.property
       disjoint_range_evenNatEmb_oddNatEmb x y
   one_mem' := by
     refine ⟨1, ?_⟩; ext σ
-    exact TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.1 σ.2)
+    exact TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.val σ.property)
   add_mem' := by
     rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
-    exact ⟨x + y, by ext σ; exact (toStrongDual (productState ℕ σ.1 σ.2)).map_add x y⟩
-  zero_mem' := ⟨0, by ext σ; exact (toStrongDual (productState ℕ σ.1 σ.2)).map_zero⟩
+    exact ⟨x + y, by ext σ; exact (toStrongDual (productState ℕ σ.val σ.property)).map_add x y⟩
+  zero_mem' := ⟨0, by ext σ; exact (toStrongDual (productState ℕ σ.val σ.property)).map_zero⟩
   algebraMap_mem' c := by
     refine ⟨algebraMap ℂ _ c, ?_⟩; ext σ
-    change toStrongDual (productState ℕ σ.1 σ.2) (algebraMap ℂ (MaxTensorInf D) c) = c
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, show toStrongDual (productState ℕ σ.1 σ.2) 1 = 1
-      from TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.1 σ.2), smul_eq_mul,
-      mul_one]
+    change toStrongDual (productState ℕ σ.val σ.property) (algebraMap ℂ (MaxTensorInf D) c) = c
+    rw [Algebra.algebraMap_eq_smul_one, map_smul,
+      show toStrongDual (productState ℕ σ.val σ.property) 1 = 1 from
+        TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.val σ.property),
+      smul_eq_mul, mul_one]
   star_mem' := by
-    rintro _ ⟨x, rfl⟩; exact ⟨star x, by ext σ; exact productState_star σ.1 σ.2 x⟩
+    rintro _ ⟨x, rfl⟩; exact ⟨star x, by ext σ; exact productState_star σ.val σ.property x⟩
 
 /-- **Stone–Weierstrass density of symmetric product-state evaluations**: as `x` ranges over
-`MaxTensorInf D`, the continuous functions `σ ↦ productState ℕ σ.1 σ.2 x` form a norm-dense
+`MaxTensorInf D`, the continuous functions `σ ↦ productState ℕ σ.val σ.property x` form a norm-dense
 $*$-subalgebra of `C(TauCeti.stateSpace D, ℂ)`. -/
 theorem denseRange_productStateEvalContinuousMap_nat :
     DenseRange (productStateEvalContinuousMap (ι := ℕ) (D := D)) := by

@@ -184,11 +184,12 @@ private lemma norm_le_norm_of_mem_spectrum {S : E →L[ℂ] E} {μ : ℂ}
 
 private lemma continuousOn_resolvent_complex (S₀ : E →L[ℂ] E) :
     ContinuousOn (resolvent S₀) (resolventSet ℂ S₀) := fun μ hμ ↦ by
-  have hpmap := (mem_resolventSet_toPMap_top_iff S₀ μ).mpr hμ
+  have hpmap := (mem_continuousResolventSet_toPMap_top_iff S₀ μ).mpr hμ
   refine (((S₀.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent μ hpmap).continuousAt.congr
     ?_).continuousWithinAt
-  filter_upwards [(S₀.toLinearMap.toPMap ⊤).isOpen_resolventSet.mem_nhds hpmap] with s hs
-  exact resolvent_toPMap_top S₀ ((mem_resolventSet_toPMap_top_iff S₀ s).mp hs)
+  filter_upwards [(S₀.toLinearMap.toPMap ⊤).isOpen_continuousResolventSet.mem_nhds hpmap]
+    with s hs
+  exact resolvent_toPMap_top S₀ ((mem_continuousResolventSet_toPMap_top_iff S₀ s).mp hs)
 
 /-- **Upper semicontinuity of the spectrum.** -/
 theorem exists_pos_forall_spectrum_subset_of_isOpen {S₀ : E →L[ℂ] E} {U : Set ℂ}
@@ -240,36 +241,37 @@ section RieszProjectionPerturbation
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private lemma rieszProjection_eq_smul_cycleIntegral {S : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (S.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (S.toLinearMap.toPMap ⊤).continuousResolventSet) :
     (S.toLinearMap.toPMap ⊤).rieszProjection C =
       (2 * (Real.pi : ℂ) * Complex.I)⁻¹ • Cycle.integral (resolvent S) C := by
   rw [LinearPMap.rieszProjection_def, LinearPMap.rieszIntegral_def]; congr 1
   exact Cycle.integral_congr fun s hs ↦ by
     rw [one_smul, resolvent_toPMap_top S
-      ((mem_resolventSet_toPMap_top_iff S s).mp (Cycle.isIn_iff.mp hC hs))]
+      ((mem_continuousResolventSet_toPMap_top_iff S s).mp (Cycle.isIn_iff.mp hC hs))]
 
 variable [CompleteSpace E]
 
 private lemma exists_bound_resolvent_on_cycle {S₀ : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ∃ M : ℝ, 0 ≤ M ∧
       ∀ s ∈ Cycle.trace C, s ∈ resolventSet ℂ S₀ ∧ ‖resolvent S₀ s‖ ≤ M := by
   have htr : Cycle.trace C ⊆ resolventSet ℂ S₀ := fun s hs ↦
-    (mem_resolventSet_toPMap_top_iff S₀ s).mp (Cycle.isIn_iff.mp hC hs)
+    (mem_continuousResolventSet_toPMap_top_iff S₀ s).mp (Cycle.isIn_iff.mp hC hs)
   rcases (Cycle.trace C).eq_empty_or_nonempty with hemp | hne
   · exact ⟨0, le_rfl, fun s hs ↦ (hemp ▸ hs : s ∈ (∅ : Set ℂ)).elim⟩
   · obtain ⟨s₀, _, hs₀⟩ := (Cycle.isCompact_trace C).exists_isMaxOn hne
       (((continuousOn_resolvent_complex S₀).mono htr).norm)
     exact ⟨‖resolvent S₀ s₀‖, norm_nonneg _, fun s hs ↦ ⟨htr hs, hs₀ hs⟩⟩
 
-/-- Stability of `C.IsIn (S.toLinearMap.toPMap ⊤).resolventSet` under small perturbations. -/
+/-- Stability of `C.IsIn (S.toLinearMap.toPMap ⊤).continuousResolventSet` under small
+perturbations. -/
 theorem exists_pos_forall_isIn_resolventSet_cycle {S₀ : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ∃ δ > 0, ∀ S : E →L[ℂ] E,
-      ‖S - S₀‖ < δ → C.IsIn (S.toLinearMap.toPMap ⊤).resolventSet := by
+      ‖S - S₀‖ < δ → C.IsIn (S.toLinearMap.toPMap ⊤).continuousResolventSet := by
   obtain ⟨M, hM0, hM⟩ := exists_bound_resolvent_on_cycle hC
   refine ⟨(M + 1)⁻¹, inv_pos.mpr (by linarith), fun S hS ↦ Cycle.isIn_iff.mpr fun s hs ↦ ?_⟩
-  rw [mem_resolventSet_toPMap_top_iff]
+  rw [mem_continuousResolventSet_toPMap_top_iff]
   exact mem_resolventSet_of_norm_sub_mul_norm_resolvent_lt_one (hM s hs).1
     ((mul_le_mul_of_nonneg_left (hM s hs).2 (norm_nonneg _)).trans_lt
       (mul_lt_one_of_lt_inv_add_one (norm_nonneg _) hM0 hS))
@@ -278,8 +280,8 @@ private lemma exists_cycle_integral_bound (C : Cycle) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
       {f : ℂ → F} {B : ℝ}, (∀ s ∈ Cycle.trace C, ‖f s‖ ≤ B) →
         ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹ • Cycle.integral f C‖ ≤ K * B :=
-  ⟨‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * ∑ γ ∈ FreeAbelianGroup.support C,
-      |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖,
+  ⟨‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * ∑ γ ∈ FreeAddCommGroup.support C,
+      |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖,
     mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦
       mul_nonneg (abs_nonneg _) (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)),
     fun hf ↦ by
@@ -288,7 +290,7 @@ private lemma exists_cycle_integral_bound (C : Cycle) :
 
 /-- Operator-norm continuity of `S ↦ rieszProjection C` at `S₀`. -/
 theorem continuousAt_rieszProjection_cycle {S₀ : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (S₀.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ContinuousAt (fun S : E →L[ℂ] E ↦ (S.toLinearMap.toPMap ⊤).rieszProjection C) S₀ := by
   obtain ⟨M, hM0, hM⟩ := exists_bound_resolvent_on_cycle hC
   obtain ⟨K, hK0, hK⟩ := exists_cycle_integral_bound C
@@ -302,14 +304,15 @@ theorem continuousAt_rieszProjection_cycle {S₀ : E →L[ℂ] E} {C : Cycle}
         (by positivity)).trans_eq (by field_simp [show (M + 1) ≠ 0 by positivity])
     exact ((mul_le_mul_of_nonneg_left ((hM s hs).2.trans (by linarith))
       (norm_nonneg _)).trans_lt hlt).le
-  have hCS : C.IsIn (S.toLinearMap.toPMap ⊤).resolventSet := Cycle.isIn_iff.mpr fun s hs ↦
-    (mem_resolventSet_toPMap_top_iff S s).mpr
-      (mem_resolventSet_of_norm_sub_mul_norm_resolvent_lt_one (hM s hs).1
-        ((hhalf s hs).trans_lt (by norm_num)))
+  have hCS : C.IsIn (S.toLinearMap.toPMap ⊤).continuousResolventSet :=
+    Cycle.isIn_iff.mpr fun s hs ↦
+      (mem_continuousResolventSet_toPMap_top_iff S s).mpr
+        (mem_resolventSet_of_norm_sub_mul_norm_resolvent_lt_one (hM s hs).1
+          ((hhalf s hs).trans_lt (by norm_num)))
   rw [rieszProjection_eq_smul_cycleIntegral hCS, rieszProjection_eq_smul_cycleIntegral hC,
     ← smul_sub, ← Cycle.integral_sub
       ((continuousOn_resolvent_complex S).mono fun s hs ↦
-        (mem_resolventSet_toPMap_top_iff S s).mp (Cycle.isIn_iff.mp hCS hs))
+        (mem_continuousResolventSet_toPMap_top_iff S s).mp (Cycle.isIn_iff.mp hCS hs))
       ((continuousOn_resolvent_complex S₀).mono fun s hs ↦ (hM s hs).1)]
   have hbd : ∀ s ∈ Cycle.trace C,
       ‖resolvent S s - resolvent S₀ s‖ ≤ 2 * M ^ 2 * ‖S - S₀‖ := fun s hs ↦
@@ -342,7 +345,7 @@ private lemma cycleIntegral_range_sum {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- **Power-series analyticity of Riesz projections for affine families.** -/
 theorem hasFPowerSeriesOnBall_rieszProjection_affine {T₀ D : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (T₀.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (T₀.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ∃ ε > 0, HasFPowerSeriesOnBall
         (fun z : ℂ ↦ ((T₀ + z • D).toLinearMap.toPMap ⊤).rieszProjection C)
         (fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n)
@@ -377,9 +380,10 @@ theorem hasFPowerSeriesOnBall_rieszProjection_affine {T₀ D : E →L[ℂ] E} {C
         rw [add_sub_cancel_left, norm_smul]
         exact (mul_le_mul_of_nonneg_left (hM s hs).2 (by positivity)).trans_lt
           (by rwa [show ‖y‖ * ‖D‖ * M = ‖y‖ * (M * ‖D‖) by ring])
-    have hCy : C.IsIn ((T₀ + y • D).toLinearMap.toPMap ⊤).resolventSet :=
-      Cycle.isIn_iff.mpr fun s hs ↦ (mem_resolventSet_toPMap_top_iff _ s).mpr
-        (mem_resolventSet_of_norm_sub_mul_norm_resolvent_lt_one (hM s hs).1 (hmul_s s hs))
+    have hCy : C.IsIn ((T₀ + y • D).toLinearMap.toPMap ⊤).continuousResolventSet :=
+      Cycle.isIn_iff.mpr fun s hs ↦
+        (mem_continuousResolventSet_toPMap_top_iff _ s).mpr
+          (mem_resolventSet_of_norm_sub_mul_norm_resolvent_lt_one (hM s hs).1 (hmul_s s hs))
     rw [hasSum_iff_tendsto_nat_of_summable_norm]
     · rw [Metric.tendsto_atTop]; intro δ hδ
       obtain ⟨N₀, hN₀⟩ := (Metric.tendsto_atTop.mp (show Tendsto (fun N : ℕ ↦
@@ -402,7 +406,7 @@ theorem hasFPowerSeriesOnBall_rieszProjection_affine {T₀ D : E →L[ℂ] E} {C
       rw [hsum, rieszProjection_eq_smul_cycleIntegral hCy, ← smul_sub,
         ← Cycle.integral_sub (cycleIntegral_range_sum N hck).1
           ((continuousOn_resolvent_complex (T₀ + y • D)).mono fun s hs ↦
-            (mem_resolventSet_toPMap_top_iff _ s).mp (Cycle.isIn_iff.mp hCy hs))]
+            (mem_continuousResolventSet_toPMap_top_iff _ s).mp (Cycle.isIn_iff.mp hCy hs))]
       have hNb := hN₀ N hN
       rw [Real.dist_eq, sub_zero, abs_of_nonneg (by
         have : 0 < 1 - ‖y‖ * (M * ‖D‖) := sub_pos.mpr hq; positivity)] at hNb
@@ -422,7 +426,7 @@ theorem hasFPowerSeriesOnBall_rieszProjection_affine {T₀ D : E →L[ℂ] E} {C
 
 /-- **Analyticity of Riesz projections for affine families** on `Metric.ball 0 ε`. -/
 theorem analyticOnNhd_rieszProjection_affine {T₀ D : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (T₀.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (T₀.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ∃ ε > 0, AnalyticOnNhd ℂ
       (fun z : ℂ ↦ ((T₀ + z • D).toLinearMap.toPMap ⊤).rieszProjection C)
       (Metric.ball 0 ε) := by
@@ -455,16 +459,16 @@ theorem finrank_range_eq_of_isIdempotent_norm_sub_lt {P P₀ : E →L[ℂ] E}
       _ = V * (P * U) * V := by rw [mul_assoc V U P₀, hUP]
       _ = V * P := by rw [mul_assoc, mul_assoc, hUV, mul_one]
   let e : LinearMap.range P₀.toLinearMap ≃ₗ[ℂ] LinearMap.range P.toLinearMap :=
-    { toFun := fun x ↦ ⟨U x.1, by
-        obtain ⟨y, hy⟩ := x.2; exact ⟨U y, by
-          change (P * U) y = U x.1; rw [hUP, mul_apply_eq_comp]; exact congrArg U hy⟩⟩
-      invFun := fun x ↦ ⟨V x.1, by
-        obtain ⟨y, hy⟩ := x.2; exact ⟨V y, by
-          change (P₀ * V) y = V x.1; rw [hVP, mul_apply_eq_comp]; exact congrArg V hy⟩⟩
+    { toFun := fun x ↦ ⟨U x.val, by
+        obtain ⟨y, hy⟩ := x.property; exact ⟨U y, by
+          change (P * U) y = U x.val; rw [hUP, mul_apply_eq_comp]; exact congrArg U hy⟩⟩
+      invFun := fun x ↦ ⟨V x.val, by
+        obtain ⟨y, hy⟩ := x.property; exact ⟨V y, by
+          change (P₀ * V) y = V x.val; rw [hVP, mul_apply_eq_comp]; exact congrArg V hy⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (U.map_add _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (U.map_smul _ _)
-      left_inv := fun x ↦ Subtype.ext <| by change (V * U) x.1 = x.1; rw [hVU]; rfl
-      right_inv := fun x ↦ Subtype.ext <| by change (U * V) x.1 = x.1; rw [hUV]; rfl }
+      left_inv := fun x ↦ Subtype.ext <| by change (V * U) x.val = x.val; rw [hVU]; rfl
+      right_inv := fun x ↦ Subtype.ext <| by change (U * V) x.val = x.val; rw [hUV]; rfl }
   exact e.finrank_eq.symm
 
 private lemma eq_smul_one_of_finrank_eq_one {M : Type*} [NormedAddCommGroup M] [NormedSpace ℂ M]
@@ -535,14 +539,15 @@ theorem exists_analyticOnNhd_simpleEigenvalue_affine {T₀ D : E →L[ℂ] E} {�
     exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hu₀_ne))
   obtain ⟨δ₁, hδ₁, hspec_stab⟩ := exists_pos_forall_spectrum_subset_of_isOpen
     Metric.isClosed_sphere.isOpen_compl (fun s hs hsp ↦ hs <|
-      (mem_resolventSet_toPMap_top_iff T₀ s).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet
-        (by rwa [Cycle.trace_circleCycle, abs_of_pos hρ0])))
+      (mem_continuousResolventSet_toPMap_top_iff T₀ s).mp
+        (Cycle.isIn_iff.mp hC₀.isIn_resolventSet
+          (by rwa [Cycle.trace_circleCycle, abs_of_pos hρ0])))
   obtain ⟨ε₁, hε₁, hP_ana⟩ :=
     analyticOnNhd_rieszProjection_affine (D := D) hC₀.isIn_resolventSet
   let P : ℂ → E →L[ℂ] E := fun z ↦ ((T₀ + z • D).toLinearMap.toPMap ⊤).rieszProjection C
   have hP0 : P 0 = P₀ := by simp [P, P₀]
   have hP₀u₀ : P₀ (u₀ : E) = (u₀ : E) := by
-    obtain ⟨w, hw⟩ := u₀.2; rw [← (hw : P₀ w = (u₀ : E))]
+    obtain ⟨w, hw⟩ := u₀.property; rw [← (hw : P₀ w = (u₀ : E))]
     exact LinearPMap.rieszProjection_apply_idem hC₀ w
   let v : ℂ → E := fun z ↦ P z (u₀ : E)
   have hv0 : v 0 = (u₀ : E) := by change P 0 (u₀ : E) = (u₀ : E); rw [hP0, hP₀u₀]
@@ -588,7 +593,8 @@ theorem exists_analyticOnNhd_simpleEigenvalue_affine {T₀ D : E →L[ℂ] E} {�
   have hCz : ((T₀ + z • D).toLinearMap.toPMap ⊤).IsSpectralCycle
       (spectrum ℂ (T₀ + z • D) ∩ Metric.ball μ₀ ρ) C :=
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun s hs ↦ by
-        rw [mem_resolventSet_toPMap_top_iff]; rw [Cycle.trace_circleCycle, abs_of_pos hρ0] at hs
+        rw [mem_continuousResolventSet_toPMap_top_iff]
+        rw [Cycle.trace_circleCycle, abs_of_pos hρ0] at hs
         exact spectrum.notMem_iff.mp fun hss ↦ hspec_z hss hs
       subset_spectrum := by rw [spectrum_toPMap_top]; exact Set.inter_subset_left
       isCompact := (show spectrum ℂ (T₀ + z • D) ∩ Metric.ball μ₀ ρ =
@@ -596,12 +602,12 @@ theorem exists_analyticOnNhd_simpleEigenvalue_affine {T₀ D : E →L[ℂ] E} {�
         ext s; simp only [Set.mem_inter_iff, Metric.mem_ball, Metric.mem_closedBall]
         exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2.le⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, lt_of_le_of_ne h2 fun h ↦
           hspec_z h1 (Metric.mem_sphere.mpr h)⟩⟩) ▸
-        (isCompact_closedBall μ₀ ρ).inter_left (spectrum.isClosed _)
+        (isCompact_closedBall μ₀ ρ).inter_left (spectrum.isClosed ℂ _)
       isClosed_sdiff := by
         rw [spectrum_toPMap_top, show spectrum ℂ (T₀ + z • D) \
           (spectrum ℂ (T₀ + z • D) ∩ Metric.ball μ₀ ρ) =
             spectrum ℂ (T₀ + z • D) ∩ (Metric.ball μ₀ ρ)ᶜ by ext s; simp]
-        exact (spectrum.isClosed _).inter Metric.isOpen_ball.isClosed_compl
+        exact (spectrum.isClosed ℂ _).inter Metric.isOpen_ball.isClosed_compl
       windingNumber_eq_one := fun _ hs ↦ Cycle.windingNumber_circleCycle_eq_one_of_dist_lt hs.2
       windingNumber_eq_zero := fun s hs ↦ by
         rw [spectrum_toPMap_top] at hs

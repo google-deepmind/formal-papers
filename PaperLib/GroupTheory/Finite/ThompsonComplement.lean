@@ -11,7 +11,11 @@ import PaperLib.GroupTheory.Finite.PiNilpotent
 import Mathlib.GroupTheory.SchurZassenhaus
 import TauCeti.GroupTheory.Complement.Local
 import TauCeti.GroupTheory.Perm.FinFour.Alternating
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Thompson's Normal $p$-Complement and Odd Nilpotent Maximal Subgroup Theorems
@@ -32,6 +36,11 @@ $p = 2$) witnesses.
 - `Group.thompson_three_witness_alternatingGroup_fin_four`,
   `Group.thompson_two_sharpness_perm_fin_four`: concrete `[Nontrivial]` positive and sharpness
   witnesses on $A_4$ and $\mathrm{Sym}(4)$.
+
+## References
+
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +146,7 @@ private lemma centralizer_eq_subgroupOf_map_subtype {G : Type*} [Group G] (L : S
     Subgroup.centralizer (H : Set L) =
       (Subgroup.centralizer ((H.map L.subtype : Subgroup G) : Set G)).subgroupOf L := by
   ext x; simp only [Subgroup.mem_centralizer_iff, Subgroup.mem_subgroupOf, SetLike.mem_coe]
-  refine ⟨fun hx g hg ↦ ?_, fun hx h hh ↦ Subtype.ext (hx h.1 (Subgroup.mem_map_of_mem _ hh))⟩
+  refine ⟨fun hx g hg ↦ ?_, fun hx h hh ↦ Subtype.ext (hx h.val (Subgroup.mem_map_of_mem _ hh))⟩
   obtain ⟨h, hh, rfl⟩ := Subgroup.mem_map.mp hg; exact congrArg Subtype.val (hx h hh)
 
 private lemma normalizer_eq_subgroupOf_map_subtype {G : Type*} [Group G] (L : Subgroup G)
@@ -154,7 +163,8 @@ private lemma normalizer_eq_subgroupOf_map_subtype {G : Type*} [Group G] (L : Su
 private lemma isPNilpotent_subgroupOf_swap {p : ℕ} {G : Type*} [Group G] [Finite G]
     {K L : Subgroup G} (hK : Group.IsPNilpotent p K) : Group.IsPNilpotent p ↥(K.subgroupOf L) :=
   let e : ↥(L.subgroupOf K) ≃* ↥(K.subgroupOf L) :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩, invFun := fun y ↦ ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩, invFun :=
+        fun y ↦ ⟨⟨y.val.val, y.property⟩, y.val.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
   e.isPNilpotent_congr.mp (hK.subgroup _)
 
@@ -176,7 +186,7 @@ private lemma isPNilpotent_map_of_eq {p : ℕ} {G Gbar : Type*} [Group G] [Group
     (π : G →* Gbar) {H : Subgroup G} {K : Subgroup Gbar} (heq : H.map π = K)
     (hH : Group.IsPNilpotent p H) : Group.IsPNilpotent p K := by
   subst heq; exact hH.of_surjective ((π.comp H.subtype).codRestrict (H.map π) fun x ↦
-    Subgroup.mem_map_of_mem π x.2) fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
+    Subgroup.mem_map_of_mem π x.property) fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
 
 private lemma isPGroup_quotient_subgroupOf_of_le {p : ℕ} {G : Type*} [Group G]
     {C : Subgroup G} [C.Normal] (hGC : IsPGroup p (G ⧸ C)) (N : Subgroup G)
@@ -313,14 +323,14 @@ private lemma step1_piCore_compl_eq_bot {G : Type u} [Group G] [Finite G]
   have hPbar_coe : (Pbar : Subgroup Gbar) = (P : Subgroup G).map π :=
     Sylow.coe_mapSurjective (QuotientGroup.mk'_surjective K) P
   let fP : P →* Pbar := (π.comp (P : Subgroup G).subtype).codRestrict (Pbar : Subgroup Gbar)
-    fun x ↦ hPbar_coe ▸ Subgroup.mem_map_of_mem π x.2
+    fun x ↦ hPbar_coe ▸ Subgroup.mem_map_of_mem π x.property
   have hfP_bij : Function.Bijective fP := ⟨fun x y hxy ↦ by
     have h1 : π ((x * y⁻¹ : P) : G) = 1 := by
       simpa [fP, map_mul, map_inv] using congrArg Subtype.val (mul_inv_eq_one.mpr hxy)
     exact mul_inv_eq_one.mp (Subtype.ext
-      (Subgroup.disjoint_def.mp hdisj (x * y⁻¹).2 ((QuotientGroup.eq_one_iff _).mp h1))),
+      (Subgroup.disjoint_def.mp hdisj (x * y⁻¹).property ((QuotientGroup.eq_one_iff _).mp h1))),
     fun y ↦ by
-      have hy : (y : Gbar) ∈ (P : Subgroup G).map π := hPbar_coe ▸ y.2
+      have hy : (y : Gbar) ∈ (P : Subgroup G).map π := hPbar_coe ▸ y.property
       obtain ⟨x, hx, hxy⟩ := Subgroup.mem_map.mp hy; exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
   let eP : P ≃* Pbar := MulEquiv.ofBijective fP hfP_bij
   have hcomp : (Pbar : Subgroup Gbar).subtype.comp (eP : P →* Pbar) =
@@ -551,9 +561,10 @@ private lemma step1_centralizer_pCore_le {p : ℕ} [hp : Fact p.Prime]
             have hzN : (z : G) ∈ N := Subgroup.centralizer_le_normalizer _
               (Subgroup.mem_centralizer_iff.mpr fun h hh ↦
                 congrArg (P : Subgroup G).subtype (Subgroup.mem_center_iff.mp hz ⟨h, hH_le_P hh⟩))
-            exact ⟨⟨(z : G), hSG ▸ ⟨z.2, hzN⟩⟩, Subgroup.mem_center_iff.mpr fun s ↦ Subtype.ext
+            exact ⟨⟨(z : G), hSG ▸ ⟨z.property, hzN⟩⟩, Subgroup.mem_center_iff.mpr fun s ↦
+                Subtype.ext
               (congrArg (P : Subgroup G).subtype
-                (Subgroup.mem_center_iff.mp hz ⟨s.1, (hSG.le s.2).1⟩)), rfl⟩
+                (Subgroup.mem_center_iff.mp hz ⟨s.val, (hSG.le s.property).1⟩)), rfl⟩
           exact hnotG (isPNilpotent_top_of_eq_top P.isPGroup (eq_top_iff.mpr
             (hPC_top ▸ sup_le le_rfl
               ((Subgroup.le_pCore_of_piCore_compl_eq_bot_of_isPNilpotent hOp'
@@ -590,7 +601,7 @@ private lemma step1_centralizer_pCore_le {p : ℕ} [hp : Fact p.Prime]
             let f : S →* N ⧸ NC := (QuotientGroup.mk' NC).comp (S : Subgroup N).subtype
             have hf_ker : f.ker = T₀.subgroupOf S := by
               ext x; exact (QuotientGroup.eq_one_iff (x : N)).trans
-                ⟨fun hx ↦ ⟨x.2, hx⟩, fun hx ↦ hx.2⟩
+                ⟨fun hx ↦ ⟨x.property, hx⟩, fun hx ↦ hx.2⟩
             obtain ⟨a, ha⟩ := IsPGroup.iff_card.mp ((hN_NC_p.to_subgroup f.range).of_equiv
               (QuotientGroup.quotientKerEquivRange f).symm)
             obtain ⟨b, hb⟩ := IsPGroup.iff_card.mp hSNC_p
@@ -616,10 +627,11 @@ private lemma step1_centralizer_pCore_le {p : ℕ} [hp : Fact p.Prime]
             exact S.not_dvd_index (hidx_eq ▸ dvd_mul_of_dvd_right hdvd (p ^ d))
           refine isPNilpotent_of_sylow_le_center (hSNC_p.toSylow hSNC_idx) fun x hx ↦
             Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (Subtype.ext ?_)
-          have hxS : (x.1 : G) ∈ (S : Subgroup N).map N.subtype :=
+          have hxS : (x.val : G) ∈ (S : Subgroup N).map N.subtype :=
             Subgroup.mem_map_of_mem N.subtype hx.1
           rw [hS_map, ← hSG] at hxS
-          exact (Subgroup.mem_centralizer_iff.mp y.2 (x.1 : G) (hS₀Q ⟨hxS, x.2⟩)).symm
+          exact (Subgroup.mem_centralizer_iff.mp y.property (x.val : G)
+              (hS₀Q ⟨hxS, x.property⟩)).symm
         obtain ⟨x, ⟨hxSG, hxC⟩, hx_notQ⟩ : ∃ x ∈ S₀, x ∉ Q := by
           by_contra! hall; exact hS₀_not_le_Q hall
         obtain ⟨A₀, hA₀_comm, hA₀_card⟩ := Subgroup.maxAbelianSubgroups_nonempty (G := Q)
@@ -725,7 +737,7 @@ private lemma step1_main {G : Type u} [Group G] [Finite G]
     exact ⟨⟨(z : G), hCQ_le (Subgroup.mem_centralizer_iff.mpr fun q hq ↦ congrArg
       (P : Subgroup G).subtype (Subgroup.mem_center_iff.mp hz ⟨q, hQP hq⟩))⟩,
       Subgroup.mem_center_iff.mpr fun q ↦ Subtype.ext (congrArg (P : Subgroup G).subtype
-        (Subgroup.mem_center_iff.mp hz ⟨q.1, hQP q.2⟩)), rfl⟩
+        (Subgroup.mem_center_iff.mp hz ⟨q.val, hQP q.property⟩)), rfl⟩
   have hCZQ_eq_Q : Subgroup.centralizer (ZQ : Set G) = Q := by
     refine le_antisymm ?_ fun q hq ↦ Subgroup.mem_centralizer_iff.mpr fun z hz ↦ ?_
     · have : (Subgroup.centralizer (ZQ : Set G)).Normal := Subgroup.normal_centralizer
@@ -740,8 +752,8 @@ private lemma step1_main {G : Type u} [Group G] [Finite G]
   have hCV_eq_Q : Subgroup.centralizer (V : Set G) = Q :=
     Subgroup.centralizer_ohm_one_eq_pCore (Subgroup.map_subtype_le _) hCZQ_eq_Q
   let _instCommV : CommGroup V := ⟨fun a b ↦ Subtype.ext <| by
-    change a.1 * b.1 = b.1 * a.1
-    exact congrArg ZQ.subtype (mul_comm' (⟨a.1, hVZ a.2⟩ : ZQ) ⟨b.1, hVZ b.2⟩)⟩
+    change a.val * b.val = b.val * a.val
+    exact congrArg ZQ.subtype (mul_comm' (⟨a.val, hVZ a.property⟩ : ZQ) ⟨b.val, hVZ b.property⟩)⟩
   have : Nontrivial Q := Finite.one_lt_card_iff_nontrivial.mp (Q.one_lt_card_iff_ne_bot.mpr hQ_ne)
   have : Group.IsNilpotent Q := (Subgroup.isPGroup_pCore p G).isNilpotent
   have hZQ_ne : ZQ ≠ ⊥ := fun hbot ↦ Group.IsNilpotent.center_ne_bot Q
@@ -750,15 +762,15 @@ private lemma step1_main {G : Type u} [Group G] [Finite G]
     obtain ⟨z, hz⟩ := exists_prime_orderOf_dvd_card' (G := ZQ) p
       (prime_dvd_natCard_of_isPGroup_ne_bot
         ((Subgroup.isPGroup_pCore p G).to_le (Subgroup.map_subtype_le _)) hZQ_ne)
-    exact ⟨⟨1, ⟨z.1, Subgroup.mem_ohm_of_pow_eq_one z.2
+    exact ⟨⟨1, ⟨z.val, Subgroup.mem_ohm_of_pow_eq_one z.property
       (by rw [pow_one]; exact congrArg ZQ.subtype (hz ▸ pow_orderOf_eq_one z))⟩, fun h ↦
         hp.out.ne_one (hz.symm.trans ((Subtype.ext (congrArg V.subtype h).symm : z = 1) ▸
           orderOf_one))⟩⟩
   have hexpV : ∀ v : V, v ^ p = 1 := fun v ↦ Subtype.ext <| by
-    simpa [pow_one] using ((Subgroup.mem_ohm_iff_pow_eq_one_of_isMulCommutative ZQ).mp v.2).2
+    simpa [pow_one] using ((Subgroup.mem_ohm_iff_pow_eq_one_of_isMulCommutative ZQ).mp v.property).2
   have hker_conjV : Q ≤ (MulAut.conjNormal (H := V)).ker := fun q hq ↦ by
-    ext v; have hcomm := Subgroup.mem_centralizer_iff.mp (hCV_eq_Q.symm ▸ hq) v.1 v.2
-    change q * v.1 * q⁻¹ = v.1; rw [← hcomm, mul_inv_cancel_right]
+    ext v; have hcomm := Subgroup.mem_centralizer_iff.mp (hCV_eq_Q.symm ▸ hq) v.val v.property
+    change q * v.val * q⁻¹ = v.val; rw [← hcomm, mul_inv_cancel_right]
   let φ : Gbar →* MulAut V := QuotientGroup.lift Q (MulAut.conjNormal (H := V)) hker_conjV
   have hφ_inj : ∀ gbar : Gbar, φ gbar = 1 → gbar = 1 := fun gbar hφ1 ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective Q gbar
@@ -769,8 +781,8 @@ private lemma step1_main {G : Type u} [Group G] [Finite G]
     exact (congrArg (· * g) hval.symm).trans (by group)
   let VP : Subgroup P := V.subgroupOf P
   have : IsMulCommutative VP := ⟨⟨fun a b ↦ Subtype.ext <| Subtype.ext <| by
-    change (a.1 : G) * (b.1 : G) = (b.1 : G) * (a.1 : G)
-    exact congrArg V.subtype (mul_comm' (⟨a.1.1, a.2⟩ : V) ⟨b.1.1, b.2⟩)⟩⟩
+    change (a.val : G) * (b.val : G) = (b.val : G) * (a.val : G)
+    exact congrArg V.subtype (mul_comm' (⟨a.val.val, a.property⟩ : V) ⟨b.val.val, b.property⟩)⟩⟩
   have hCVP_eq : Subgroup.centralizer (VP : Set P) = Q.subgroupOf P := by
     rw [centralizer_eq_subgroupOf_map_subtype (P : Subgroup G) VP,
       Subgroup.map_subgroupOf_eq_of_le hVP, hCV_eq_Q]
@@ -787,26 +799,27 @@ private lemma step1_main {G : Type u} [Group G] [Finite G]
   obtain ⟨abar_sub, habar_ord⟩ := exists_prime_orderOf_dvd_card' (G := Abar) p
     (prime_dvd_natCard_of_isPGroup_ne_bot
       ((P.isPGroup.to_le (Subgroup.map_subtype_le A)).map π) hAbar_ne)
-  let abar : Gbar := abar_sub.1
+  let abar : Gbar := abar_sub.val
   have habar_ne1 : abar ≠ 1 := fun h1 ↦ hp.out.ne_one
-    (habar_ord.symm.trans ((Subgroup.orderOf_mk abar abar_sub.2).trans (h1 ▸ orderOf_one)))
+    (habar_ord.symm.trans ((Subgroup.orderOf_mk abar abar_sub.property).trans (h1 ▸ orderOf_one)))
   have habar_pow : abar ^ p = 1 :=
     congrArg Abar.subtype (habar_ord ▸ pow_orderOf_eq_one abar_sub)
-  have habar_Pbar : abar ∈ Pbar := Subgroup.map_mono (Subgroup.map_subtype_le A) abar_sub.2
-  obtain ⟨aG, haG_AG, haG_π⟩ := Subgroup.mem_map.mp abar_sub.2
+  have habar_Pbar : abar ∈ Pbar := Subgroup.map_mono (Subgroup.map_subtype_le A) abar_sub.property
+  obtain ⟨aG, haG_AG, haG_π⟩ := Subgroup.mem_map.mp abar_sub.property
   obtain ⟨aP, haP_A, rfl⟩ := Subgroup.mem_map.mp haG_AG
   have hquad_φ : ∀ v : V, φ abar (φ abar v * v⁻¹) = φ abar v * v⁻¹ := fun v ↦ by
     rw [show abar = π (aP : G) from haG_π.symm]; set w : V := φ (π (aP : G)) v * v⁻¹
-    have hwP_eq : (⟨w.1, hVP w.2⟩ : P) = (⁅(⟨v.1, hVP v.2⟩ : P), aP⁆)⁻¹ := Subtype.ext <| by
-      change ((aP : G) * v.1 * (aP : G)⁻¹) * v.1⁻¹ =
-        (v.1 * (aP : G) * v.1⁻¹ * (aP : G)⁻¹)⁻¹; group
-    have h1 : ⁅(⟨w.1, hVP w.2⟩ : P), aP⁆ = 1 := Subgroup.mem_bot.mp (hquad_A ▸
+    have hwP_eq : (⟨w.val, hVP w.property⟩ : P) = (⁅(⟨v.val, hVP v.property⟩ : P), aP⁆)⁻¹ :=
+        Subtype.ext <| by
+      change ((aP : G) * v.val * (aP : G)⁻¹) * v.val⁻¹ =
+        (v.val * (aP : G) * v.val⁻¹ * (aP : G)⁻¹)⁻¹; group
+    have h1 : ⁅(⟨w.val, hVP w.property⟩ : P), aP⁆ = 1 := Subgroup.mem_bot.mp (hquad_A ▸
       Subgroup.commutator_mem_commutator (hwP_eq ▸ (⁅VP, A⁆).inv_mem
-        (Subgroup.commutator_mem_commutator v.2 haP_A)) haP_A)
-    have hval2 : w.1 * (aP : G) * w.1⁻¹ * (aP : G)⁻¹ = 1 := by
+        (Subgroup.commutator_mem_commutator v.property haP_A)) haP_A)
+    have hval2 : w.val * (aP : G) * w.val⁻¹ * (aP : G)⁻¹ = 1 := by
       simpa [commutatorElement_def] using congrArg (P : Subgroup G).subtype h1
-    apply Subtype.ext; change (aP : G) * w.1 * (aP : G)⁻¹ = w.1
-    exact (show (aP : G) * w.1 * (aP : G)⁻¹ = (w.1 * (aP : G) * w.1⁻¹ * (aP : G)⁻¹)⁻¹ * w.1
+    apply Subtype.ext; change (aP : G) * w.val * (aP : G)⁻¹ = w.val
+    exact (show (aP : G) * w.val * (aP : G)⁻¹ = (w.val * (aP : G) * w.val⁻¹ * (aP : G)⁻¹)⁻¹ * w.val
       by group).trans (by rw [hval2, inv_one, one_mul])
   have : Nontrivial Gbar := QuotientGroup.nontrivial_iff.mpr fun htop ↦
     hJP_not_Q (le_top.trans htop.symm.le)
@@ -855,7 +868,7 @@ private lemma step2_isSolvable_of_normal_ne_bot_of_isSolvable {G : Type u} [Grou
   by_cases hNM : N ≤ M
   · let π := QuotientGroup.mk' N; let Mbar : Subgroup (G ⧸ N) := M.map π
     let fM : M →* Mbar :=
-      (π.comp M.subtype).codRestrict Mbar fun x ↦ Subgroup.mem_map_of_mem π x.2
+      (π.comp M.subtype).codRestrict Mbar fun x ↦ Subgroup.mem_map_of_mem π x.property
     have hfM_surj : Function.Surjective fM := by rintro ⟨_, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
     have hMbar_odd : Odd (Nat.card Mbar) := by
       obtain ⟨k, hk⟩ : Nat.card Mbar ∣ Nat.card M := by
@@ -910,7 +923,7 @@ private lemma step2_isPNilpotent_of_prime_dvd_maximal {G : Type u} [Group G] [Fi
       hNPG ▸ Subgroup.lt_inf_normalizer_of_isNilpotent (lt_of_le_of_ne hPG_P (Ne.symm hne))
     exact hinf_lt.ne ((congrArg (·.map M.subtype) (PM.maximal_isPGroup.eq_of_le
       ((P.isPGroup.to_le inf_le_left).of_equiv (Subgroup.subgroupOfEquivOfLe inf_le_right).symm)
-      fun x hx ↦ ⟨hPG_P (Subgroup.mem_map_of_mem M.subtype hx), x.2⟩)).trans
+      fun x hx ↦ ⟨hPG_P (Subgroup.mem_map_of_mem M.subtype hx), x.property⟩)).trans
       (Subgroup.map_subgroupOf_eq_of_le inf_le_right))
   let eP : PM ≃* P := (PM.toSubgroup.equivMapOfInjective M.subtype M.subtype_injective).trans
     (MulEquiv.subgroupCongr hPG_eq.symm)
@@ -1000,11 +1013,11 @@ private lemma step2_main {G : Type u} [Group G] [Finite G]
     obtain ⟨x, hx_ord⟩ := exists_prime_orderOf_dvd_card' (G := N) q
       ((Nat.minFac_dvd _).trans (Nat.gcd_dvd_left _ _))
     have hx_pi : (x : G) ∈ Subgroup.piCore ({q}ᶜ : Set ℕ) G :=
-      (Subgroup.mem_iInf.mp ((Subgroup.mem_iInf.mp x.2) q)) (Nat.mem_primeFactors.mpr
+      (Subgroup.mem_iInf.mp ((Subgroup.mem_iInf.mp x.property) q)) (Nat.mem_primeFactors.mpr
         ⟨hq, (Nat.minFac_dvd _).trans (Nat.gcd_dvd_right _ _), Nat.card_pos.ne'⟩)
     exact (Subgroup.isPiGroup_piCore ({q}ᶜ : Set ℕ) G).mem_of_prime_dvd_orderOf
       (g := ⟨(x : G), hx_pi⟩) hq
-      (by rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_mk (x : G) x.2, hx_ord]) rfl
+      (by rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_mk (x : G) x.property, hx_ord]) rfl
   have hdisj_NM : Disjoint N M := Subgroup.disjoint_def.mpr fun {x} hxN hxM ↦
     orderOf_eq_one_iff.mp (Nat.dvd_one.mp (hcop_NM ▸ Nat.dvd_gcd
       (Subgroup.orderOf_mk x hxN ▸ _root_.orderOf_dvd_natCard (⟨x, hxN⟩ : N))
@@ -1195,19 +1208,20 @@ theorem thompson_three_witness_alternatingGroup_fin_four :
     refine le_antisymm (fun g hg ↦ ?_) Subgroup.le_normalizer
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
       ((Subgroup.mem_normalizer_iff.mp hg c).mp (Subgroup.mem_zpowers c))
-    have hk' : a4_c₀ ^ (k % 3).toNat = g.1 * a4_c₀ * g.1⁻¹ := by
+    have hk' : a4_c₀ ^ (k % 3).toNat = g.val * a4_c₀ * g.val⁻¹ := by
       have hmod : c ^ k = c ^ (k % 3).toNat := by
         rw [← zpow_natCast, Int.toNat_of_nonneg (Int.emod_nonneg k (by decide)),
           ← zpow_mod_orderOf c k, hc_ord]; rfl
       exact congrArg Subtype.val (hmod.symm.trans hk)
-    have hconj : g.1 * a4_c₀ * g.1⁻¹ = 1 ∨ g.1 * a4_c₀ * g.1⁻¹ = a4_c₀ ∨
-        g.1 * a4_c₀ * g.1⁻¹ = a4_c₀ ^ 2 := by
+    have hconj : g.val * a4_c₀ * g.val⁻¹ = 1 ∨ g.val * a4_c₀ * g.val⁻¹ = a4_c₀ ∨
+        g.val * a4_c₀ * g.val⁻¹ = a4_c₀ ^ 2 := by
       have := Int.emod_lt_of_pos k (by decide : (0 : ℤ) < 3)
       rw [← hk']; rcases (by omega : (k % 3).toNat = 0 ∨ (k % 3).toNat = 1 ∨
         (k % 3).toNat = 2) with h | h | h <;> rw [h] <;> simp
     rcases (by decide : ∀ x : Equiv.Perm (Fin 4), Equiv.Perm.sign x = 1 →
         (x * a4_c₀ * x⁻¹ = 1 ∨ x * a4_c₀ * x⁻¹ = a4_c₀ ∨ x * a4_c₀ * x⁻¹ = a4_c₀ ^ 2) →
-        x = 1 ∨ x = a4_c₀ ∨ x = a4_c₀ ^ 2) g.1 (Equiv.Perm.mem_alternatingGroup.mp g.2) hconj
+        x = 1 ∨ x = a4_c₀ ∨
+            x = a4_c₀ ^ 2) g.val (Equiv.Perm.mem_alternatingGroup.mp g.property) hconj
       with h1 | h2 | h3
     · exact (Subtype.ext h1 : g = 1) ▸ P₀sub.one_mem
     · exact (Subtype.ext h2 : g = c) ▸ Subgroup.mem_zpowers c
@@ -1292,12 +1306,12 @@ theorem thompson_two_sharpness_perm_fin_four :
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, DihedralGroup.nat_card,
         hP₀_card]⟩)
   have hz_center : ⟨s4_z, hz_P₀⟩ ∈ Subgroup.center P₀sub :=
-    Subgroup.mem_center_iff.mpr fun g ↦ Subtype.ext ((hmem_P₀ g.1).mp g.2).symm
+    Subgroup.mem_center_iff.mpr fun g ↦ Subtype.ext ((hmem_P₀ g.val).mp g.property).symm
   have hZ_sub : ∀ x ∈ Subgroup.center P₀sub,
       (x : Equiv.Perm (Fin 4)) = 1 ∨ (x : Equiv.Perm (Fin 4)) = s4_z := fun x hx ↦
     (by decide : ∀ g : Equiv.Perm (Fin 4), s4_z * g = g * s4_z → s4_r₀ * g = g * s4_r₀ →
         s4_s₀ * g = g * s4_s₀ → g = 1 ∨ g = s4_z)
-      x.1 ((hmem_P₀ x.1).mp x.2)
+      x.val ((hmem_P₀ x.val).mp x.property)
       (congrArg Subtype.val (Subgroup.mem_center_iff.mp hx ⟨s4_r₀, hr₀_P₀⟩))
       (congrArg Subtype.val (Subgroup.mem_center_iff.mp hx ⟨s4_s₀, hs₀_P₀⟩))
   have hCZ₀_eq : Subgroup.centralizer

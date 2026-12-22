@@ -52,9 +52,6 @@ specializations. All results are proved under standard Lean axioms.
 
 ## Main results
 
-* `PaperLib.Analysis.ParabolicCauchyRegularity.exp_mul_euclideanBackwardParabolicOperatorL_eq`:
-  spatial weight conjugation identity for the backward parabolic operator
-  `euclideanBackwardParabolicOperatorL`.
 * `PaperLib.Analysis.ParabolicCauchyRegularity.WeightedForwardSolution.u_init`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.WeightedForwardSolution.u_pde`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.WeightedForwardSolution.u_nonneg`,
@@ -237,91 +234,6 @@ private theorem hasDerivAt_weightedZerothOrderCoeff {d : ℕ} {t₀ t₁ : ℝ} 
   simp only [weightedZerothOrderDeriv_apply, space_slabMk, Pi.add_apply, Pi.mul_apply,
     zero_smul, add_zero, add_assoc]
 
-/-- Backward spatial weight conjugation identity obtained from
-`exp_mul_euclideanParabolicOperatorL_eq` by negating `(a, b, c)`. -/
-public theorem exp_mul_euclideanBackwardParabolicOperatorL_eq {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α : ℝ≥0} (hα : α ≤ 1)
-    (a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
-    (b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
-    {ℓ : EuclideanSpace ℝ (Fin d) → ℝ} (hℓ : ContDiff ℝ 2 ℓ)
-    (dℓ : Fin d → HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ)
-    (d2ℓ : Fin d → Fin d → HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ)
-    (hdℓ : ∀ i x, fderiv ℝ ℓ x (EuclideanSpace.single i 1) = dℓ i x)
-    (hd2ℓ : ∀ i j x, fderiv ℝ (fderiv ℝ ℓ) x (EuclideanSpace.single i 1)
-      (EuclideanSpace.single j 1) = d2ℓ i j x)
-    (v : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ ht)
-    {u : EuclideanSpace ℝ (Fin d) → ℝ → ℝ}
-    (hu : ∀ y (s : Icc t₀ t₁), u y s = Real.exp (ℓ y) * v (slabMk y s))
-    (x : EuclideanSpace ℝ (Fin d)) (t : Icc t₀ t₁) :
-    Real.exp (ℓ x) * euclideanBackwardParabolicOperatorL hα a
-        (euclideanWeightedFirstOrderCoeff a b dℓ)
-        (euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ) v (slabMk x t) =
-      derivWithin (u x) (Icc t₀ t₁) t +
-        (∑ i, ∑ j, a i j (slabMk x t) * fderiv ℝ (fderiv ℝ fun y ↦ u y t) x
-            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-          ∑ i, b i (slabMk x t) * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
-          c (slabMk x t) * u x t) := by
-  have h := exp_mul_euclideanParabolicOperatorL_eq
-    (a := fun i j ↦ -a i j) (b := fun i ↦ -b i) (c := -c) hα hℓ hdℓ hd2ℓ v hu x t
-  have hbw : ∀ i p, euclideanWeightedFirstOrderCoeff (fun i j ↦ -a i j) (fun i ↦ -b i) dℓ i p =
-      -euclideanWeightedFirstOrderCoeff a b dℓ i p := fun i p ↦ by
-    simp only [euclideanWeightedFirstOrderCoeff_apply, HolderSpace.neg_apply]
-    have hsum : ∑ j : Fin d, (-a i j p + -a j i p) * dℓ j (p : ParabolicSpaceTime _).space =
-        -(∑ j : Fin d, (a i j p + a j i p) * dℓ j (p : ParabolicSpaceTime _).space) := by
-      rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hsum]; ring
-  have hcw : ∀ p,
-      euclideanWeightedZerothOrderCoeff (fun i j ↦ -a i j) (fun i ↦ -b i) (-c) dℓ d2ℓ p =
-      -euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ p := fun p ↦ by
-    simp only [euclideanWeightedZerothOrderCoeff_apply, HolderSpace.neg_apply]
-    have hs1 : ∑ i : Fin d, ∑ j : Fin d, -a i j p *
-          (d2ℓ i j (p : ParabolicSpaceTime _).space +
-            dℓ i (p : ParabolicSpaceTime _).space * dℓ j (p : ParabolicSpaceTime _).space) =
-        -(∑ i : Fin d, ∑ j : Fin d, a i j p *
-          (d2ℓ i j (p : ParabolicSpaceTime _).space +
-            dℓ i (p : ParabolicSpaceTime _).space * dℓ j (p : ParabolicSpaceTime _).space)) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hs2 : ∑ i : Fin d, -b i p * dℓ i (p : ParabolicSpaceTime _).space =
-        -(∑ i : Fin d, b i p * dℓ i (p : ParabolicSpaceTime _).space) := by
-      rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [hs1, hs2]; ring
-  simp only [euclideanParabolicOperatorL_apply, hbw, hcw, HolderSpace.neg_apply] at h
-  simp only [euclideanBackwardParabolicOperatorL_apply]
-  have hlhs : timeDerivL v (slabMk x t) -
-      (∑ i, ∑ j, -a i j (slabMk x t) *
-          spatialSecondFDerivL v (slabMk x t)
-            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-        ∑ i, -euclideanWeightedFirstOrderCoeff a b dℓ i (slabMk x t) *
-          spatialFDerivL v (slabMk x t) (EuclideanSpace.single i 1) +
-        -euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ (slabMk x t) * v (slabMk x t)) =
-      timeDerivL v (slabMk x t) +
-        (∑ i, ∑ j, a i j (slabMk x t) *
-            spatialSecondFDerivL v (slabMk x t)
-              (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-          ∑ i, euclideanWeightedFirstOrderCoeff a b dℓ i (slabMk x t) *
-            spatialFDerivL v (slabMk x t) (EuclideanSpace.single i 1) +
-          euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ (slabMk x t) * v (slabMk x t)) := by
-    simp only [neg_mul, Finset.sum_neg_distrib]; ring
-  have hrhs : derivWithin (u x) (Icc t₀ t₁) t -
-      (∑ i, ∑ j, -a i j (slabMk x t) * fderiv ℝ (fderiv ℝ fun y ↦ u y t) x
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-        ∑ i, -b i (slabMk x t) * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
-        -c (slabMk x t) * u x t) =
-      derivWithin (u x) (Icc t₀ t₁) t +
-        (∑ i, ∑ j, a i j (slabMk x t) * fderiv ℝ (fderiv ℝ fun y ↦ u y t) x
-            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-          ∑ i, b i (slabMk x t) * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
-          c (slabMk x t) * u x t) := by
-    simp only [neg_mul, Finset.sum_neg_distrib]; ring
-  rw [hlhs, hrhs] at h
-  exact h
-
 end WeightedCoefficientDerivatives
 
 /-! ### General weighted forward and backward parabolic solvers -/
@@ -332,7 +244,7 @@ section WeightedParabolicSolvers
 `∂_t u = ∑ i j, a i j ∂_i ∂_j u + ∑ i, b i ∂_i u` on `[t₀, t₁] × ℝ^d` with initial datum `g`,
 together with its `ParabolicC2HolderSpace α'` spatial first derivatives. -/
 public structure WeightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ < t₁)
-    {α α' : ℝ≥0} (hα : α ≤ 1) (hα' : α' ≤ α) (hα0 : α ≠ 0) (r : ℝ)
+    {α α' : ℝ≥0} (hα : α ≤ 1) (hα' : α' ≤ α) (r : ℝ)
     (a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
     (b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
     (da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
@@ -354,10 +266,10 @@ public structure WeightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ 
   /-- Differentiated forward parabolic equation satisfied by each spatial derivative `dv k`. -/
   dv_pde : ∀ k p,
     euclideanParabolicOperatorL (hα'.trans hα)
-      (fun i j ↦ holderSpaceCast hα' hα0 (a i j))
-      (fun i ↦ holderSpaceCast hα' hα0
+      (fun i j ↦ HolderSpace.inclusionL hα' (a i j))
+      (fun i ↦ HolderSpace.inclusionL hα'
         (euclideanWeightedFirstOrderCoeff a b (dLogJapaneseBracketHolder hα r) i))
-      (holderSpaceCast hα' hα0
+      (HolderSpace.inclusionL hα'
         (euclideanWeightedZerothOrderCoeff a b 0
           (dLogJapaneseBracketHolder hα r) (d2LogJapaneseBracketHolder hα r))) (dv k) p =
       ∑ i, ∑ j, da k i j p *
@@ -368,39 +280,39 @@ public structure WeightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ 
 
 /-- Unweighted forward solution `u(t, x) = ⟨x⟩^r v(x, projIcc t)`. -/
 public def WeightedForwardSolution.u {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedForwardSolution ht hα hα' hα0 r a b da db g)
+    (sol : WeightedForwardSolution ht hα hα' r a b da db g)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   japaneseBracket x ^ r * sol.v (slabMk x (projIcc t₀ t₁ ht.le t))
 
 /-- Pointwise evaluation formula for `WeightedForwardSolution.u`. -/
 @[simp]
 public theorem WeightedForwardSolution.u_apply {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedForwardSolution ht hα hα' hα0 r a b da db g)
+    (sol : WeightedForwardSolution ht hα hα' r a b da db g)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     sol.u t x = japaneseBracket x ^ r * sol.v (slabMk x (projIcc t₀ t₁ ht.le t)) := by
   simp [WeightedForwardSolution.u]
 
 /-- Initial trace `sol.u t₀ x = g x` of the unweighted weighted-forward solution. -/
 public theorem WeightedForwardSolution.u_init {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedForwardSolution ht hα hα' hα0 r a b da db g)
+    (sol : WeightedForwardSolution ht hα hα' r a b da db g)
     (x : EuclideanSpace ℝ (Fin d)) :
     sol.u t₀ x = g x := by
   rw [WeightedForwardSolution.u, projIcc_of_mem ht.le (left_mem_Icc.2 ht.le), sol.v_init,
@@ -409,13 +321,13 @@ public theorem WeightedForwardSolution.u_init {d : ℕ} {t₀ t₁ : ℝ} {ht : 
 /-- The unweighted forward solution `sol.u` solves the non-divergence linear parabolic equation
 `∂_t u = ∑ i j, a i j ∂_i ∂_j u + ∑ i, b i ∂_i u` on `[t₀, t₁] × ℝ^d`. -/
 public theorem WeightedForwardSolution.u_pde {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedForwardSolution ht hα hα' hα0 r a b da db g)
+    (sol : WeightedForwardSolution ht hα hα' r a b da db g)
     (t : Icc t₀ t₁) (x : EuclideanSpace ℝ (Fin d)) :
     derivWithin (fun s ↦ sol.u s x) (Icc t₀ t₁) t =
       ∑ i, ∑ j, a i j (slabMk x t) *
@@ -439,13 +351,13 @@ public theorem WeightedForwardSolution.u_pde {d : ℕ} {t₀ t₁ : ℝ} {ht : t
 /-- Nonnegativity `0 ≤ sol.u t x` on `[t₀, t₁] × ℝ^d` for nonnegative initial data `g` and
 positive-semidefinite principal symbol `a`. -/
 public theorem WeightedForwardSolution.u_nonneg {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedForwardSolution ht hα hα' hα0 r a b da db g)
+    (sol : WeightedForwardSolution ht hα hα' r a b da db g)
     (ha_nonneg : ∀ (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) (ξ : EuclideanSpace ℝ (Fin d)),
       0 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (hg0 : ∀ x, 0 ≤ g x)
@@ -490,8 +402,7 @@ public theorem exists_weightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : 
       HasDerivAt (fun s : ℝ ↦ b i (slabMk (x + s • EuclideanSpace.single k 1) t))
         (db k i (slabMk x t)) 0)
     {g : EuclideanSpace ℝ (Fin d) → ℝ} (hg : ContDiff ℝ ∞ g) (hsupp : HasCompactSupport g) :
-    Nonempty (WeightedForwardSolution ht hα1.le hα'α.le (hα'_pos.trans hα'α).ne'
-      r a b da db g) := by
+    Nonempty (WeightedForwardSolution ht hα1.le hα'α.le r a b da db g) := by
   have hα_pos : 0 < α := hα'_pos.trans hα'α
   let b_w := euclideanWeightedFirstOrderCoeff a b (dLogJapaneseBracketHolder hα1.le r)
   let c_w := euclideanWeightedZerothOrderCoeff a b 0
@@ -517,9 +428,9 @@ public theorem exists_weightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : 
   have hdv_ex : ∀ k : Fin d, ∃ w : ParabolicC2HolderSpace α' (EuclideanSpace ℝ (Fin d)) ℝ ht,
       (∀ p, w p = spatialFDerivL v p (EuclideanSpace.single k 1)) ∧
       (∀ p, euclideanParabolicOperatorL (hα'α.le.trans hα1.le)
-          (fun i j ↦ holderSpaceCast hα'α.le hα_pos.ne' (a i j))
-          (fun i ↦ holderSpaceCast hα'α.le hα_pos.ne' (b_w i))
-          (holderSpaceCast hα'α.le hα_pos.ne' c_w) w p =
+          (fun i j ↦ HolderSpace.inclusionL hα'α.le (a i j))
+          (fun i ↦ HolderSpace.inclusionL hα'α.le (b_w i))
+          (HolderSpace.inclusionL hα'α.le c_w) w p =
         ∑ i, ∑ j, da k i j p *
             spatialSecondFDerivL v p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
           ∑ i, weightedFirstOrderDeriv hα1.le r a da db k i p *
@@ -541,7 +452,7 @@ public theorem exists_weightedForwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : 
 `∂_t ψ + ∑ i j, a i j ∂_i ∂_j ψ + ∑ i, b i ∂_i ψ = 0` on `[t₀, t₁] × ℝ^d` with terminal datum
 `ψ(t₁, x) = ⟨x⟩^r F(x)`, together with its `ParabolicC2HolderSpace α'` spatial derivatives. -/
 public structure WeightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ < t₁)
-    {α α' : ℝ≥0} (hα : α ≤ 1) (hα' : α' ≤ α) (hα0 : α ≠ 0) (r : ℝ)
+    {α α' : ℝ≥0} (hα : α ≤ 1) (hα' : α' ≤ α) (r : ℝ)
     (a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
     (b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
     (da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
@@ -563,10 +474,10 @@ public structure WeightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀
   /-- Differentiated backward parabolic equation satisfied by each spatial derivative `dv k`. -/
   dv_pde : ∀ k p,
     euclideanBackwardParabolicOperatorL (hα'.trans hα)
-      (fun i j ↦ holderSpaceCast hα' hα0 (a i j))
-      (fun i ↦ holderSpaceCast hα' hα0
+      (fun i j ↦ HolderSpace.inclusionL hα' (a i j))
+      (fun i ↦ HolderSpace.inclusionL hα'
         (euclideanWeightedFirstOrderCoeff a b (dLogJapaneseBracketHolder hα r) i))
-      (holderSpaceCast hα' hα0
+      (HolderSpace.inclusionL hα'
         (euclideanWeightedZerothOrderCoeff a b 0
           (dLogJapaneseBracketHolder hα r) (d2LogJapaneseBracketHolder hα r))) (dv k) p +
       (∑ i, ∑ j, da k i j p *
@@ -577,39 +488,39 @@ public structure WeightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀
 
 /-- Unweighted backward solution `ψ(t, x) = ⟨x⟩^r v(x, projIcc t)`. -/
 public def WeightedBackwardSolution.psi {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedBackwardSolution ht hα hα' hα0 r a b da db F)
+    (sol : WeightedBackwardSolution ht hα hα' r a b da db F)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   japaneseBracket x ^ r * sol.v (slabMk x (projIcc t₀ t₁ ht.le t))
 
 /-- Pointwise evaluation formula for `WeightedBackwardSolution.psi`. -/
 @[simp]
 public theorem WeightedBackwardSolution.psi_apply {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedBackwardSolution ht hα hα' hα0 r a b da db F)
+    (sol : WeightedBackwardSolution ht hα hα' r a b da db F)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     sol.psi t x = japaneseBracket x ^ r * sol.v (slabMk x (projIcc t₀ t₁ ht.le t)) := by
   simp [WeightedBackwardSolution.psi]
 
 /-- Terminal trace `sol.psi t₁ x = ⟨x⟩^r F(x)` of the unweighted backward solution. -/
 public theorem WeightedBackwardSolution.psi_term {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedBackwardSolution ht hα hα' hα0 r a b da db F)
+    (sol : WeightedBackwardSolution ht hα hα' r a b da db F)
     (x : EuclideanSpace ℝ (Fin d)) :
     sol.psi t₁ x = japaneseBracket x ^ r * F x := by
   rw [WeightedBackwardSolution.psi, projIcc_of_mem ht.le (right_mem_Icc.2 ht.le), sol.v_term]
@@ -617,13 +528,13 @@ public theorem WeightedBackwardSolution.psi_term {d : ℕ} {t₀ t₁ : ℝ} {ht
 /-- The unweighted backward solution `sol.psi` solves the non-divergence backward linear parabolic
 equation `∂_t ψ + ∑ i j, a i j ∂_i ∂_j ψ + ∑ i, b i ∂_i ψ = 0` on `[t₀, t₁] × ℝ^d`. -/
 public theorem WeightedBackwardSolution.psi_pde {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {hα0 : α ≠ 0} {r : ℝ}
+    {α α' : ℝ≥0} {hα : α ≤ 1} {hα' : α' ≤ α} {r : ℝ}
     {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {b : Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {da : Fin d → Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {db : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
     {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (sol : WeightedBackwardSolution ht hα hα' hα0 r a b da db F)
+    (sol : WeightedBackwardSolution ht hα hα' r a b da db F)
     (t : Icc t₀ t₁) (x : EuclideanSpace ℝ (Fin d)) :
     derivWithin (fun s ↦ sol.psi s x) (Icc t₀ t₁) t +
       (∑ i, ∑ j, a i j (slabMk x t) *
@@ -633,7 +544,7 @@ public theorem WeightedBackwardSolution.psi_pde {d : ℕ} {t₀ t₁ : ℝ} {ht 
   have hconj := exp_mul_euclideanBackwardParabolicOperatorL_eq
     (a := a) (b := b) (c := 0) hα
     ((contDiff_logJapaneseBracket r).of_le (by simp))
-    (dLogJapaneseBracketHolder hα r) (d2LogJapaneseBracketHolder hα r)
+    (dℓ := dLogJapaneseBracketHolder hα r) (d2ℓ := d2LogJapaneseBracketHolder hα r)
     (fun i w ↦ by simp [fderiv_logJapaneseBracket_single])
     (fun i j w ↦ by simp [fderiv_fderiv_logJapaneseBracket_single])
     sol.v (u := fun w s ↦ sol.psi s w)
@@ -664,16 +575,15 @@ public theorem exists_weightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht :
       HasDerivAt (fun s : ℝ ↦ b i (slabMk (x + s • EuclideanSpace.single k 1) t))
         (db k i (slabMk x t)) 0)
     {F : EuclideanSpace ℝ (Fin d) → ℝ} (hF : ContDiff ℝ ∞ F) (hsupp : HasCompactSupport F) :
-    Nonempty (WeightedBackwardSolution ht hα1.le hα'α.le (hα'_pos.trans hα'α).ne'
-      r a b da db F) := by
+    Nonempty (WeightedBackwardSolution ht hα1.le hα'α.le r a b da db F) := by
   have hα_pos : 0 < α := hα'_pos.trans hα'α
   let b_w := euclideanWeightedFirstOrderCoeff a b (dLogJapaneseBracketHolder hα1.le r)
   let c_w := euclideanWeightedZerothOrderCoeff a b 0
     (dLogJapaneseBracketHolder hα1.le r) (d2LogJapaneseBracketHolder hα1.le r)
   let F_ck : CkHolderSpace 2 α (EuclideanSpace ℝ (Fin d)) ℝ :=
     ckHolderSpaceOfCompactSupport hα1.le (hF.of_le (by norm_num)) hsupp
-  let v := (euclideanTerminalDataCLE ht hα_pos hα1 a b_w c_w hlam ha_low).symm (0, F_ck)
-  have hv_eq := (euclideanTerminalDataCLE_symm_eq_iff (ht := ht) (hα := hα_pos)
+  let v := (euclideanSlabTerminalDataCLE ht hα_pos hα1 a b_w c_w hlam ha_low).symm (0, F_ck)
+  have hv_eq := (euclideanSlabTerminalDataCLE_symm_eq_iff (ht := ht) (hα := hα_pos)
     (hα1 := hα1) a b_w c_w hlam ha_low 0 F_ck v).mp rfl
   have hv_term : ∀ x, v (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = F x := fun x ↦ by
     have hx := congrArg (fun f : CkHolderSpace 2 α _ ℝ ↦ f x) hv_eq.right
@@ -681,9 +591,9 @@ public theorem exists_weightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht :
   have hdv_ex : ∀ k : Fin d, ∃ w : ParabolicC2HolderSpace α' (EuclideanSpace ℝ (Fin d)) ℝ ht,
       (∀ p, w p = spatialFDerivL v p (EuclideanSpace.single k 1)) ∧
       (∀ p, euclideanBackwardParabolicOperatorL (hα'α.le.trans hα1.le)
-          (fun i j ↦ holderSpaceCast hα'α.le hα_pos.ne' (a i j))
-          (fun i ↦ holderSpaceCast hα'α.le hα_pos.ne' (b_w i))
-          (holderSpaceCast hα'α.le hα_pos.ne' c_w) w p +
+          (fun i j ↦ HolderSpace.inclusionL hα'α.le (a i j))
+          (fun i ↦ HolderSpace.inclusionL hα'α.le (b_w i))
+          (HolderSpace.inclusionL hα'α.le c_w) w p +
         (∑ i, ∑ j, da k i j p *
             spatialSecondFDerivL v p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
           ∑ i, weightedFirstOrderDeriv hα1.le r a da db k i p *
@@ -704,14 +614,12 @@ public theorem exists_weightedBackwardSolution {d : ℕ} {t₀ t₁ : ℝ} (ht :
 private theorem exists_weighted_solver_nonvacuous {d : ℕ} (r : ℝ) :
     Nonempty (WeightedForwardSolution (d := d) (t₀ := (0 : ℝ)) (t₁ := (1 : ℝ)) zero_lt_one
       (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
-      (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-      (by norm_num : (1 / 2 : ℝ≥0) ≠ 0) r
+      (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2) r
       (fun i j ↦ HolderSpace.const ((1 : Matrix (Fin d) (Fin d) ℝ) i j)) 0 0 0
       (mollifierBump d one_pos)) ∧
     Nonempty (WeightedBackwardSolution (d := d) (t₀ := (0 : ℝ)) (t₁ := (1 : ℝ)) zero_lt_one
       (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
-      (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-      (by norm_num : (1 / 2 : ℝ≥0) ≠ 0) r
+      (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2) r
       (fun i j ↦ HolderSpace.const ((1 : Matrix (Fin d) (Fin d) ℝ) i j)) 0 0 0
       (mollifierBump d one_pos)) ∧
     (mollifierBump d one_pos) 0 = 1 := by
@@ -776,7 +684,7 @@ private lemma mollifiedCoeffs_quadraticForm_ge {d m : ℕ}
     ext i j
     rw [Matrix.of_apply, mollifyDiffusion_apply, ← coeffs.a_eq, slabMk_space_slabTime]
   rw [heq, EuclideanSpace.WithLpInterop.toQuadraticForm'_eq_inner_toEuclideanLin]
-  exact (hB.mollifyDiffusion_elliptic (mollifierBump d hε) (hyK _ (slabTime p).2) _ ξ).1
+  exact (hB.mollifyDiffusion_elliptic (mollifierBump d hε) (hyK _ (slabTime p).property) _ ξ).1
 
 /-- Packaged classical rapidly decaying (`⟨·⟩^{-(d+3)}`) forward solution of
 `∂_t u = div(A_ε ∇u)` on `[t₀, t₁] × ℝ^d` with initial datum `g ∈ C_c^∞`, together with its
@@ -790,7 +698,6 @@ public structure DecayingForwardSolution {d m : ℕ}
   /-- Underlying `⟨·⟩^{-(d+3)}`-weighted classical forward parabolic solution. -/
   toWeighted : WeightedForwardSolution ht (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
     (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-    (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
     (-((d : ℝ) + 3)) coeffs.a coeffs.b coeffs.da coeffs.db g
 
 /-- Weighted forward solution `v(x, t) = ⟨x⟩^{d+3} u(t, x)` in
@@ -856,17 +763,15 @@ public theorem DecayingForwardSolution.dv_pde {d m : ℕ}
     ∀ k p,
       euclideanParabolicOperatorL
         (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1)
-        (fun i j ↦ holderSpaceCast
+        (fun i j ↦ HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0) (sol.coeffs.a i j))
-        (fun i ↦ holderSpaceCast
+          (sol.coeffs.a i j))
+        (fun i ↦ HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
           (euclideanWeightedFirstOrderCoeff sol.coeffs.a sol.coeffs.b
             (dLogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (-((d : ℝ) + 3))) i))
-        (holderSpaceCast
+        (HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
           (euclideanWeightedZerothOrderCoeff sol.coeffs.a sol.coeffs.b 0
             (dLogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (-((d : ℝ) + 3)))
             (d2LogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
@@ -980,7 +885,6 @@ public structure BracketBackwardSolution {d m : ℕ}
   /-- Underlying `⟨·⟩`-weighted classical backward parabolic solution. -/
   toWeighted : WeightedBackwardSolution ht (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
     (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-    (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
     1 coeffs.a coeffs.b coeffs.da coeffs.db F
 
 /-- Weighted backward solution `v(x, t) = ⟨x⟩⁻¹ ψ(t, x)` in
@@ -1044,17 +948,15 @@ public theorem BracketBackwardSolution.dv_pde {d m : ℕ}
     ∀ k p,
       euclideanBackwardParabolicOperatorL
         (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1)
-        (fun i j ↦ holderSpaceCast
+        (fun i j ↦ HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0) (sol.coeffs.a i j))
-        (fun i ↦ holderSpaceCast
+          (sol.coeffs.a i j))
+        (fun i ↦ HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
           (euclideanWeightedFirstOrderCoeff sol.coeffs.a sol.coeffs.b
             (dLogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) 1) i))
-        (holderSpaceCast
+        (HolderSpace.inclusionL
           (NNReal.coe_le_coe.mp (by push_cast; norm_num) : (1 / 4 : ℝ≥0) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ≥0) ≠ 0)
           (euclideanWeightedZerothOrderCoeff sol.coeffs.a sol.coeffs.b 0
             (dLogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) 1)
             (d2LogJapaneseBracketHolder (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) 1))) (sol.dv k) p +

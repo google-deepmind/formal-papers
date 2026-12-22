@@ -35,6 +35,12 @@ unanchored higher-order Sobolev spaces (`UnanchoredSobolev.lean`) to prove:
 - `QMC.summable_norm_walshCoeffMulti`, `QMC.summable_walshCoeffMulti_mul`,
   `QMC.walshMulti_tsum_eq`: absolute summability and exact pointwise Walsh-series expansion on
   `[0, 1)^s`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

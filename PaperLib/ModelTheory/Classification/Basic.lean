@@ -298,7 +298,7 @@ theorem FixesPointwise.realize_formula_iff {σ : M ≃[L] M} {A : Set M}
   have hsum : Sum.elim (fun a : A ↦ (L.con a : M)) (σ ∘ v) =
       σ ∘ Sum.elim (fun a : A ↦ (L.con a : M)) v := by
     ext (a | c)
-    · simp [hσ a.1 a.2]
+    · simp [hσ a.val a.property]
     · rfl
   rw [hsum, StrongHomClass.realize_formula]
 
@@ -471,7 +471,7 @@ private theorem IsTypeSaturated.realize_fin {κ : Cardinal.{w}} (hκ : ℵ₀ �
       classical
       let splitFin : Fin (n + 1) → Unit ⊕ Fin n := Fin.cases (Sum.inl ()) Sum.inr
       let proj : Finset (L[[A]].Formula (Fin (n + 1))) → L[[A]].Formula Unit :=
-        fun Δ ↦ ((Formula.iInf fun ψ : Δ ↦ ψ.1).relabel splitFin).iExs (Fin n)
+        fun Δ ↦ ((Formula.iInf fun ψ : Δ ↦ ψ.val).relabel splitFin).iExs (Fin n)
       have hproj : ∀ (Δ : Finset (L[[A]].Formula (Fin (n + 1)))) (d : M),
           (proj Δ).Realize (fun _ ↦ d) ↔
             ∃ tail : Fin n → M, ∀ ψ ∈ Δ, ψ.Realize (Fin.cons d tail) := by
@@ -489,11 +489,11 @@ private theorem IsTypeSaturated.realize_fin {κ : Cardinal.{w}} (hκ : ℵ₀ �
           ∃ d : M, ∀ θ ∈ Γ, θ.Realize (fun _ ↦ d) := by
         intro Γ hΓ
         let chooseΔ : Γ → Finset (L[[A]].Formula (Fin (n + 1))) :=
-          fun θ ↦ Classical.choose (hΓ θ.2)
+          fun θ ↦ Classical.choose (hΓ θ.property)
         have hchoose_sub : ∀ θ : Γ, (chooseΔ θ : Set _) ⊆ Φ :=
-          fun θ ↦ (Classical.choose_spec (hΓ θ.2)).1
-        have hchoose_eq : ∀ θ : Γ, θ.1 = proj (chooseΔ θ) :=
-          fun θ ↦ (Classical.choose_spec (hΓ θ.2)).2
+          fun θ ↦ (Classical.choose_spec (hΓ θ.property)).1
+        have hchoose_eq : ∀ θ : Γ, θ.val = proj (chooseΔ θ) :=
+          fun θ ↦ (Classical.choose_spec (hΓ θ.property)).2
         let Δ_all : Finset (L[[A]].Formula (Fin (n + 1))) := Finset.univ.biUnion chooseΔ
         have hΔ_all : (Δ_all : Set _) ⊆ Φ := by
           intro ψ hψ
@@ -534,11 +534,11 @@ private theorem IsTypeSaturated.realize_fin {κ : Cardinal.{w}} (hκ : ℵ₀ �
           ∃ tail : Fin n → M, ∀ φ ∈ Δ₂, φ.Realize tail := by
         intro Δ₂ hΔ₂
         let chooseΨ : Δ₂ → L[[A]].Formula (Fin (n + 1)) :=
-          fun φ ↦ Classical.choose (hΔ₂ φ.2)
+          fun φ ↦ Classical.choose (hΔ₂ φ.property)
         have hchoose_mem : ∀ φ : Δ₂, chooseΨ φ ∈ Φ :=
-          fun φ ↦ (Classical.choose_spec (hΔ₂ φ.2)).1
-        have hchoose_subst : ∀ φ : Δ₂, substHead (chooseΨ φ) = φ.1 :=
-          fun φ ↦ (Classical.choose_spec (hΔ₂ φ.2)).2
+          fun φ ↦ (Classical.choose_spec (hΔ₂ φ.property)).1
+        have hchoose_subst : ∀ φ : Δ₂, substHead (chooseΨ φ) = φ.val :=
+          fun φ ↦ (Classical.choose_spec (hΔ₂ φ.property)).2
         let Δ₀ : Finset (L[[A]].Formula (Fin (n + 1))) := Finset.univ.image chooseΨ
         have hΔ₀ : (Δ₀ : Set _) ⊆ Φ := by
           intro ψ hψ
@@ -566,10 +566,10 @@ theorem IsTypeSaturated.realize_finite {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ)
   have hΦ' : ∀ Δ' : Finset (L[[A]].Formula (Fin n)), (Δ' : Set _) ⊆ Φ' →
       ∃ a₀ : Fin n → M, ∀ φ ∈ Δ', φ.Realize a₀ := by
     intro Δ' hΔ'
-    let chooseΨ : Δ' → L[[A]].Formula α := fun φ ↦ Classical.choose (hΔ' φ.2)
-    have hmem : ∀ φ : Δ', chooseΨ φ ∈ Φ := fun φ ↦ (Classical.choose_spec (hΔ' φ.2)).1
-    have heq : ∀ φ : Δ', (chooseΨ φ).relabel e = φ.1 :=
-      fun φ ↦ (Classical.choose_spec (hΔ' φ.2)).2
+    let chooseΨ : Δ' → L[[A]].Formula α := fun φ ↦ Classical.choose (hΔ' φ.property)
+    have hmem : ∀ φ : Δ', chooseΨ φ ∈ Φ := fun φ ↦ (Classical.choose_spec (hΔ' φ.property)).1
+    have heq : ∀ φ : Δ', (chooseΨ φ).relabel e = φ.val :=
+      fun φ ↦ (Classical.choose_spec (hΔ' φ.property)).2
     let Δ : Finset (L[[A]].Formula α) := Finset.univ.image chooseΨ
     have hΔ : (Δ : Set _) ⊆ Φ := by
       intro ψ hψ
@@ -594,14 +594,14 @@ defined on a subset of cardinality `< κ` extends to an `L`-automorphism of `M`.
 def IsStronglyHomogeneous (L : Language.{u, v}) (M : Type w) [L.Structure M]
     (κ : Cardinal.{w}) : Prop :=
   ∀ (D : Set M), #D < κ → ∀ (f : D → M), L.IsPartialElementaryMap f →
-    ∃ σ : M ≃[L] M, ∀ x : D, σ x.1 = f x
+    ∃ σ : M ≃[L] M, ∀ x : D, σ x.val = f x
 
 /-- Definitional equality for `IsStronglyHomogeneous`. -/
 theorem isStronglyHomogeneous_def (L : Language.{u, v}) (M : Type w) [L.Structure M]
     (κ : Cardinal.{w}) :
     L.IsStronglyHomogeneous M κ =
       (∀ (D : Set M), #D < κ → ∀ (f : D → M), L.IsPartialElementaryMap f →
-        ∃ σ : M ≃[L] M, ∀ x : D, σ x.1 = f x) :=
+        ∃ σ : M ≃[L] M, ∀ x : D, σ x.val = f x) :=
   rfl
 
 section StronglyHomogeneous
@@ -613,7 +613,7 @@ variable {L : Language.{u, v}} {M : Type w} [L.Structure M]
 theorem isStronglyHomogeneous_iff {κ : Cardinal.{w}} :
     L.IsStronglyHomogeneous M κ ↔
       ∀ (D : Set M), #D < κ → ∀ (f : D → M), L.IsPartialElementaryMap f →
-        ∃ σ : M ≃[L] M, ∀ x : D, σ x.1 = f x :=
+        ∃ σ : M ≃[L] M, ∀ x : D, σ x.val = f x :=
   Iff.rfl
 
 /-- **Galois Orbit Characterization of Syntactic Types**: in a strongly `κ`-homogeneous structure
@@ -630,7 +630,7 @@ theorem sameTupleTypeOver_iff_exists_equiv_of_range_lt {κ : Cardinal.{w}} (hκ 
     have hD : #D < κ :=
       (Cardinal.mk_union_le A (Set.range b)).trans_lt (Cardinal.add_lt_of_lt hκ hA hb)
     let f : D → M := fun x ↦
-      if hx : x.1 ∈ A then x.1 else b' (Classical.choose (x.2.resolve_left hx))
+      if hx : x.val ∈ A then x.val else b' (Classical.choose (x.property.resolve_left hx))
     have hf_A : ∀ {a : M} (ha : a ∈ A), f ⟨a, Set.mem_union_left _ ha⟩ = a :=
       fun ha ↦ by simp [f, ha]
     have hf_b : ∀ j : β, f ⟨b j, Set.mem_union_right _ ⟨j, rfl⟩⟩ = b' j := by
@@ -644,8 +644,8 @@ theorem sameTupleTypeOver_iff_exists_equiv_of_range_lt {κ : Cardinal.{w}} (hκ 
     have hf_elem : L.IsPartialElementaryMap f := by
       intro n φ x
       let t : Fin n → L[[A]].Term β := fun i ↦
-        if hi : (x i).1 ∈ A then (L.con ⟨(x i).1, hi⟩).term
-        else Term.var (Classical.choose ((x i).2.resolve_left hi))
+        if hi : (x i).val ∈ A then (L.con ⟨(x i).val, hi⟩).term
+        else Term.var (Classical.choose ((x i).property.resolve_left hi))
       let ψ : L[[A]].Formula β := ((L.lhomWithConstants A).onFormula φ).subst t
       have hψ_realize : ∀ v : β → M, ψ.Realize v ↔ φ.Realize (fun i ↦ (t i).realize v) := by
         intro v
@@ -658,7 +658,7 @@ theorem sameTupleTypeOver_iff_exists_equiv_of_range_lt {κ : Cardinal.{w}} (hκ 
         dsimp only [t, Function.comp_apply]
         split_ifs with hi
         · simp
-        · exact Classical.choose_spec ((x i).2.resolve_left hi)
+        · exact Classical.choose_spec ((x i).property.resolve_left hi)
       have hψb' : ψ.Realize b' ↔ φ.Realize (f ∘ x) := by
         rw [hψ_realize]
         refine Eq.to_iff (congrArg φ.Realize ?_)
@@ -694,7 +694,7 @@ theorem sameTupleTypeOver_iff_exists_equiv_of_finite {κ : Cardinal.{w}} (hκ : 
     Finite.of_surjective (fun j : β ↦ (⟨b j, j, rfl⟩ : Set.range b))
       fun ⟨_, j, hj⟩ ↦ ⟨j, Subtype.ext hj⟩
   sameTupleTypeOver_iff_exists_equiv_of_range_lt hκ hM hA
-    ((Cardinal.lt_aleph0_of_finite (Set.range b)).trans_le hκ)
+    ((mk_lt_aleph0 (Set.range b)).trans_le hκ)
 
 end StronglyHomogeneous
 
@@ -780,8 +780,8 @@ theorem IsIndiscernibleSeq.congr_equiv {A : Set M} {I : Type u₃} [LinearOrder 
     L.IsIndiscernibleSeq (σ '' A) (fun i v ↦ σ (a i v)) := by
   intro n f g hf hg ψ
   let eA : ↥(σ '' A) → A := fun x ↦
-    ⟨σ.symm x.1, by
-      obtain ⟨a₀, ha₀, hEq⟩ := x.2
+    ⟨σ.symm x.val, by
+      obtain ⟨a₀, ha₀, hEq⟩ := x.property
       simpa [← hEq] using ha₀⟩
   let ψ₀ : L[[A]].Formula (Fin n × α) :=
     BoundedFormula.constantsVarsEquiv.symm
@@ -864,46 +864,46 @@ theorem isIndiscernibleSeq_empty_of_injective {M : Type w} [Language.empty.Struc
   let eS : Fin n ≃ ↥S := _root_.Equiv.ofBijective
     (fun k ↦ ⟨d (f k), Finset.mem_image_of_mem _ (Finset.mem_univ k)⟩)
     ⟨fun k₁ k₂ hk ↦ hfinj (Subtype.ext_iff.mp hk), fun x ↦ by
-      rcases Finset.mem_image.mp x.2 with ⟨k, -, hk⟩
+      rcases Finset.mem_image.mp x.property with ⟨k, -, hk⟩
       exact ⟨k, Subtype.ext hk⟩⟩
   let eT : Fin n ≃ ↥T := _root_.Equiv.ofBijective
     (fun k ↦ ⟨d (g k), Finset.mem_image_of_mem _ (Finset.mem_univ k)⟩)
     ⟨fun k₁ k₂ hk ↦ hginj (Subtype.ext_iff.mp hk), fun x ↦ by
-      rcases Finset.mem_image.mp x.2 with ⟨k, -, hk⟩
+      rcases Finset.mem_image.mp x.property with ⟨k, -, hk⟩
       exact ⟨k, Subtype.ext hk⟩⟩
   let e₁ : ↥S ≃ ↥T := eS.symm.trans eT
   have he₂_card : Fintype.card ↥(U \ S) = Fintype.card ↥(U \ T) := by
     rw [Fintype.card_coe, Fintype.card_coe, hdiff_card]
   let e₂ : ↥(U \ S) ≃ ↥(U \ T) := Fintype.equivOfCardEq he₂_card
   let toFun : M → M := fun x ↦
-    if hxS : x ∈ S then (e₁ ⟨x, hxS⟩).1
-    else if hxU : x ∈ U then (e₂ ⟨x, Finset.mem_sdiff.mpr ⟨hxU, hxS⟩⟩).1
+    if hxS : x ∈ S then (e₁ ⟨x, hxS⟩).val
+    else if hxU : x ∈ U then (e₂ ⟨x, Finset.mem_sdiff.mpr ⟨hxU, hxS⟩⟩).val
     else x
   let invFun : M → M := fun y ↦
-    if hyT : y ∈ T then (e₁.symm ⟨y, hyT⟩).1
-    else if hyU : y ∈ U then (e₂.symm ⟨y, Finset.mem_sdiff.mpr ⟨hyU, hyT⟩⟩).1
+    if hyT : y ∈ T then (e₁.symm ⟨y, hyT⟩).val
+    else if hyU : y ∈ U then (e₂.symm ⟨y, Finset.mem_sdiff.mpr ⟨hyU, hyT⟩⟩).val
     else y
   let e₀ : M ≃ M :=
     { toFun := toFun
       invFun := invFun
       left_inv := fun x ↦ by
         by_cases hxS : x ∈ S
-        · have hyT : (e₁ ⟨x, hxS⟩).1 ∈ T := (e₁ ⟨x, hxS⟩).2
+        · have hyT : (e₁ ⟨x, hxS⟩).val ∈ T := (e₁ ⟨x, hxS⟩).property
           simp only [toFun, invFun, hxS, hyT, ↓reduceDIte]
           exact congrArg Subtype.val (e₁.symm_apply_apply ⟨x, hxS⟩)
         · by_cases hxU : x ∈ U
-          · have hmem := Finset.mem_sdiff.mp (e₂ ⟨x, Finset.mem_sdiff.mpr ⟨hxU, hxS⟩⟩).2
+          · have hmem := Finset.mem_sdiff.mp (e₂ ⟨x, Finset.mem_sdiff.mpr ⟨hxU, hxS⟩⟩).property
             simp only [toFun, invFun, hxS, hxU, hmem.1, hmem.2, ↓reduceDIte]
             exact congrArg Subtype.val (e₂.symm_apply_apply ⟨x, Finset.mem_sdiff.mpr ⟨hxU, hxS⟩⟩)
           · have hxT : x ∉ T := fun hT ↦ hxU (Finset.subset_union_right hT)
             simp [toFun, invFun, hxS, hxU, hxT]
       right_inv := fun y ↦ by
         by_cases hyT : y ∈ T
-        · have hxS : (e₁.symm ⟨y, hyT⟩).1 ∈ S := (e₁.symm ⟨y, hyT⟩).2
+        · have hxS : (e₁.symm ⟨y, hyT⟩).val ∈ S := (e₁.symm ⟨y, hyT⟩).property
           simp only [toFun, invFun, hyT, hxS, ↓reduceDIte]
           exact congrArg Subtype.val (e₁.apply_symm_apply ⟨y, hyT⟩)
         · by_cases hyU : y ∈ U
-          · have hmem := Finset.mem_sdiff.mp (e₂.symm ⟨y, Finset.mem_sdiff.mpr ⟨hyU, hyT⟩⟩).2
+          · have hmem := Finset.mem_sdiff.mp (e₂.symm ⟨y, Finset.mem_sdiff.mpr ⟨hyU, hyT⟩⟩).property
             simp only [toFun, invFun, hyT, hyU, hmem.1, hmem.2, ↓reduceDIte]
             exact congrArg Subtype.val
               (e₂.apply_symm_apply ⟨y, Finset.mem_sdiff.mpr ⟨hyU, hyT⟩⟩)
@@ -918,7 +918,7 @@ theorem isIndiscernibleSeq_empty_of_injective {M : Type w} [Language.empty.Struc
     have hkS : d (f k) ∈ S := Finset.mem_image_of_mem _ (Finset.mem_univ k)
     change toFun (d (f k)) = d (g k)
     simp only [toFun, hkS, ↓reduceDIte]
-    exact congrArg (fun j ↦ (eT j).1) (eS.symm_apply_apply k)
+    exact congrArg (fun j ↦ (eT j).val) (eS.symm_apply_apply k)
   have hcomp : (fun p : Fin n × Unit ↦ d (g p.1)) = σ ∘ fun p : Fin n × Unit ↦ d (f p.1) := by
     ext p
     exact (hσ_map p.1).symm

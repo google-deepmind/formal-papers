@@ -70,6 +70,11 @@ estimates:
 * `Fourier.sincSqKernel_half`, `Fourier.sincSqKernel_one`, `Fourier.tentFun_two`,
   `Fourier.trapWindow_witness_plateau`, `Fourier.trapWindow_witness_zero`,
   `Fourier.trapFourier_witness_half`: concrete sharpness and non-vacuity witnesses.
+
+## References
+
+* Ataleshvara Bhargava, *Mean Value Estimates for a Real-Exponent Analogue of Waring's Problem*,
+  arXiv:2608.18356 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

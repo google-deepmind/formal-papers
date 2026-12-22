@@ -34,6 +34,11 @@ basis-conjugating automorphisms of $\mathrm{FreeGroup}(\mathrm{Fin}\;n)$.
   identification and commutativity of `ker (killLast n)`, and semidirect-style factorization.
 - `ReducedFreeGroup.orderedGenProd`, `ReducedFreeGroup.descendBasisConjAut`: ordered product of
   generators and descent of basis-conjugating free-group automorphisms.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,7 +105,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (Fin n)} : mk n x = 1 ↔ x ∈ r
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : ReducedFreeGroup n → Prop} (g : ReducedFreeGroup n)
     (h : ∀ w : FreeGroup (Fin n), P (mk n w)) : P g :=
-  Quotient.inductionOn' g h
+  Quotient.inductionOn g h
 
 /-- The `i`-th standard generator of `ReducedFreeGroup n`. -/
 def of {n : ℕ} (i : Fin n) : ReducedFreeGroup n :=

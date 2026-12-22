@@ -67,6 +67,11 @@ $\dim_F V = 2k - 1$:
   `Submodule.exists_middle_rigidity_witness_zmod_two_fin_four`,
   `Submodule.exists_two_mul_sub_one_witness_zmod_two_fin_three`: unified $2k \le \dim_F V$
   classification, sub-middle $\dim_F V = 2k - 1$ classification, and `[Nontrivial]` witnesses.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -812,7 +817,7 @@ private lemma exists_line_not_le_of_finrank_lt {F V : Type*} [DivisionRing F] [A
     have hle := finrank_mono htop
     rw [finrank_top] at hle
     omega
-  obtain ⟨v, -, hvA⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+  obtain ⟨v, -, hvA⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
   have hv0 : v ≠ 0 := fun h0 ↦ hvA (h0 ▸ A.zero_mem)
   exact ⟨⟨F ∙ v, inferInstance, finrank_span_singleton hv0⟩,
     fun hle ↦ hvA (hle (mem_span_singleton_self v))⟩
@@ -1007,7 +1012,7 @@ private lemma exists_hyperplane_of_forall_local_finrank_ne_one {F V : Type*} [Di
       have := finrank_mono hle
       rw [L_neg.finrank_submodule, finrank_bot] at this
       omega
-    obtain ⟨z, hzL, hz0⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_bot
+    obtain ⟨z, hzL, hz0⟩ := not_le_iff_exists_mem_notMem.mp hnot_bot
     have hz_ne : z ≠ 0 := by simpa using hz0
     have hzY : z ∈ Y := hY_top ▸ trivial
     rcases hzY with ⟨A, hA, hzA⟩

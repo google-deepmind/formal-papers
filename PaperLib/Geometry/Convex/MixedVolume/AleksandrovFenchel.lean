@@ -356,7 +356,7 @@ theorem eq_const_of_pow_eq_of_log_concave {m : ℕ} (hm : 1 ≤ m) {a : Fin (m +
     · exact (pow_lt_pow_left₀ hlt (ha _).le (by omega)).ne ha1_pow
     · exact (pow_lt_pow_left₀ hgt hw_pos.le (by omega)).ne' ha1_pow
   have hratios := eq_mul_of_pow_eq_of_log_concave hm ha hlc heq
-  suffices hall : ∀ r : ℕ, (hr : r ≤ m) → a ⟨r, by omega⟩ = w from fun k ↦ hall k.1 (by omega)
+  suffices hall : ∀ r : ℕ, (hr : r ≤ m) → a ⟨r, by omega⟩ = w from fun k ↦ hall k.val (by omega)
   intro r; induction r with
   | zero => intro _; exact h0
   | succ r ih =>
@@ -380,13 +380,14 @@ private lemma mixedQuermassintegral_sub_two_eq_integral_of_isC2Plus {n : ℕ} (h
           X.innerSupportFun (u : EuclideanSpace ℝ (Fin n)) *
             LinearMap.mixedDiscriminant
               (fun j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ) ↦
-                if j.1 = 0 then
+                if j.val = 0 then
                   tangentialHessian M.innerSupportFun (u : EuclideanSpace ℝ (Fin n))
                 else LinearMap.id)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   have hn1 : 1 ≤ n := by omega
   let T : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-    fun r ↦ if r.1 = 0 then X else if r.1 = 1 then M else unitBall n
+    fun r ↦ if r.val = 0 then X else if r.val = 1 then M else
+      closedUnitBall (EuclideanSpace ℝ (Fin n))
   have hperm : mixedQuermassintegral (n - 2) X M = mixedVolume T := by
     rw [mixedQuermassintegral_def]; congr 1; funext r; dsimp only [T]
     split_ifs <;> first | rfl | omega
@@ -394,15 +395,15 @@ private lemma mixedQuermassintegral_sub_two_eq_integral_of_isC2Plus {n : ℕ} (h
     dsimp only [T]; split_ifs with h0
     · exact (hr h0).elim
     · exact hM
-    · exact isC2Plus_unitBall n]
+    · exact isC2Plus_closedUnitBall n]
   congr 1; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only [T]
   simp only [↓reduceIte]; congr 2; funext j
-  have hj0 : (tailIdx hn1 u j).1 ≠ 0 := by rw [val_tailIdx]; omega
+  have hj0 : (tailIdx hn1 u j).val ≠ 0 := by rw [val_tailIdx]; omega
   simp only [hj0, ↓reduceIte]
-  by_cases hj : j.1 = 0 <;> simp [hj, tangentialHessian_unitBall]
+  by_cases hj : j.val = 0 <;> simp [hj, tangentialHessian_closedUnitBall]
 
-/-- **Spherical-Harmonic Translation Uniqueness** (`\label{thm:mv-basic-properties}` (vi)):
-if `2 ≤ n` and two convex bodies `K, L : ConvexBody (EuclideanSpace ℝ (Fin n))` satisfy
+/-- **Spherical-Harmonic Translation Uniqueness** ( (vi)):
+if `2 ≤ n` and two convex bodies `K, L: ConvexBody (EuclideanSpace ℝ (Fin n))` satisfy
 `mixedQuermassintegral (n - 2) K M = mixedQuermassintegral (n - 2) L M`
 (i.e. $V(K, M, B[n - 2]) = V(L, M, B[n - 2])$) for every convex body `M`, then `K` and `L` are
 translates of each other. -/
@@ -422,7 +423,7 @@ theorem isTranslateSet_of_forall_mixedVolume_unitBall_eq {n : ℕ} (hn : 2 ≤ n
         rw [Real.dist_eq, dist_eq_norm]; exact B.abs_supportFun_sub_le g₁ g₂
     rw [funext fun u : S ↦ B.innerSupportFun_eq_supportFun_toDual (u : E)]
     exact hlip.continuous.comp
-      ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtype_val)
+      ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtypeVal)
   let g : C(S, ℝ) := ⟨fun u ↦ K.innerSupportFun (u : E) - L.innerSupportFun (u : E),
     (hcont_supp K).sub (hcont_supp L)⟩
   have horth : ∀ d : ℕ, d ≠ 1 → ∀ Y ∈ MvPolynomial.sphericalHarmonicSubmodule (Fin n) d,
@@ -437,22 +438,24 @@ theorem isTranslateSet_of_forall_mixedVolume_unitBall_eq {n : ℕ} (hn : 2 ≤ n
     let mdFun (H : E → ℝ) (u : S) : ℝ :=
       LinearMap.mixedDiscriminant
         (fun j : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ) ↦
-          if j.1 = 0 then tangentialHessian H (u : E) else LinearMap.id)
+          if j.val = 0 then tangentialHessian H (u : E) else LinearMap.id)
     have hD_cont_of_c2 (M : ConvexBody E) (hM : M.IsC2Plus) :
         Continuous (mdFun M.innerSupportFun) := by
       let G : Fin (n - 1) → E → ℝ :=
-        fun r ↦ if r.1 = 0 then M.innerSupportFun else (unitBall n).innerSupportFun
+        fun r ↦ if r.val = 0 then M.innerSupportFun else (closedUnitBall E).innerSupportFun
       have hG_cont := continuous_mixedDiscriminant_tangentialHessian (by omega : 1 ≤ n) (F := G)
         (fun r ↦ by
           dsimp only [G]; split_ifs
           · exact (isC2Plus_iff.mp hM).1
-          · exact (isC2Plus_iff.mp (isC2Plus_unitBall n)).1)
+          · exact (isC2Plus_iff.mp (isC2Plus_closedUnitBall n)).1)
         (fun r x c hc ↦ by
           dsimp only [G]; split_ifs <;> exact innerSupportFun_smul_of_nonneg _ x hc)
       refine hG_cont.congr fun u ↦ ?_
       dsimp only [mdFun]; congr 1; funext j; dsimp only [G]
-      have hjval : (finCongr (finrank_orth_span_sphere (by omega : 1 ≤ n) u) j).1 = j.1 := rfl
-      rw [hjval]; split_ifs <;> simp [tangentialHessian_unitBall]
+      have hjval : (finCongr (finrank_orth_span_sphere (by omega : 1 ≤ n) u) j).val = j.val := rfl
+      rw [hjval]; split_ifs
+      · rfl
+      · exact tangentialHessian_closedUnitBall u
     have hM_diff_int (M : ConvexBody E) (hM : M.IsC2Plus) :
         ∫ u : S, g u * mdFun M.innerSupportFun u ∂μ = 0 := by
       have hint (B : ConvexBody E) :
@@ -480,11 +483,11 @@ theorem isTranslateSet_of_forall_mixedVolume_unitBall_eq {n : ℕ} (hn : 2 ≤ n
         fun _ ↦ LinearMap.id
       have hupd (T : (ℝ ∙ (u : E))ᗮ →ₗ[ℝ] (ℝ ∙ (u : E))ᗮ) :
           (fun j : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ) ↦
-              if j.1 = 0 then T else LinearMap.id) =
+              if j.val = 0 then T else LinearMap.id) =
             Function.update base ⟨0, hm⟩ T := by
         funext j; by_cases hj : j = ⟨0, hm⟩
         · subst hj; simp
-        · simp [hj, show j.1 ≠ 0 from fun h ↦ hj (Fin.ext h), base]
+        · simp [hj, show j.val ≠ 0 from fun h ↦ hj (Fin.ext h), base]
       dsimp only [mdFun]
       rw [hupd (tangentialHessian F (u : E)), hupd (tangentialHessian M₁.innerSupportFun (u : E)),
         hupd (tangentialHessian M₂.innerSupportFun (u : E)), hF_add,
@@ -559,12 +562,12 @@ private lemma mixedVolume_eq_of_forall_card_filter_eq {n : ℕ}
       ∃ e : {s : Fin n // F s = X} ≃ {s : Fin n // G s = X}, True :=
     ⟨Fintype.equivOfCardEq (by rw [Fintype.card_subtype, Fintype.card_subtype, hcard X]), trivial⟩
   choose e _ using he
-  let f : Fin n → Fin n := fun s ↦ (e (F s) ⟨s, rfl⟩).1
-  have hGf : ∀ s : Fin n, G (f s) = F s := fun s ↦ (e (F s) ⟨s, rfl⟩).2
+  let f : Fin n → Fin n := fun s ↦ (e (F s) ⟨s, rfl⟩).val
+  have hGf : ∀ s : Fin n, G (f s) = F s := fun s ↦ (e (F s) ⟨s, rfl⟩).property
   have hinj : Function.Injective f := by
     have hcast : ∀ {X Y : ConvexBody (EuclideanSpace ℝ (Fin n))} (s₂ : Fin n)
         (hXY : X = Y) (hs₂ : F s₂ = Y),
-        (e Y ⟨s₂, hs₂⟩).1 = (e X ⟨s₂, hs₂.trans hXY.symm⟩).1 := by
+        (e Y ⟨s₂, hs₂⟩).val = (e X ⟨s₂, hs₂.trans hXY.symm⟩).val := by
       rintro X _ s₂ rfl hs₂; rfl
     intro s₁ s₂ hfs
     have hF : F s₁ = F s₂ := by rw [← hGf s₁, ← hGf s₂, hfs]
@@ -574,24 +577,24 @@ private lemma mixedVolume_eq_of_forall_card_filter_eq {n : ℕ}
   congr 1; funext s; exact (hGf s).symm
 
 private lemma card_filter_fin_lt_sub_eq {n b a : ℕ} (hab : a ≤ b) (hbn : b ≤ n) :
-    (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1 ∧ s.1 < b)).card = b - a := by
-  have hbij : (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1 ∧ s.1 < b)).card =
+    (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val ∧ s.val < b)).card = b - a := by
+  have hbij : (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val ∧ s.val < b)).card =
       (Finset.univ : Finset (Fin (b - a))).card :=
     Finset.card_bij
-      (fun s hs ↦ ⟨s.1 - a, by have := (Finset.mem_filter.mp hs).2; omega⟩)
+      (fun s hs ↦ ⟨s.val - a, by have := (Finset.mem_filter.mp hs).2; omega⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun s₁ hs₁ s₂ hs₂ h ↦ Fin.ext (by
         have h1 := (Finset.mem_filter.mp hs₁).2
         have h2 := (Finset.mem_filter.mp hs₂).2
         have hv := congrArg Fin.val h; dsimp at hv; omega))
-      (fun j _ ↦ ⟨⟨j.1 + a, by have := j.2; omega⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := j.2; dsimp; omega⟩,
+      (fun j _ ↦ ⟨⟨j.val + a, by have := j.isLt; omega⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := j.isLt; dsimp; omega⟩,
         Fin.ext (by dsimp; omega)⟩)
   rw [hbij, Finset.card_univ, Fintype.card_fin]
 
 private lemma card_filter_fin_lt_eq_ite {n a b : ℕ} (hab : a ≤ b) (hbn : b ≤ n)
     {α : Type*} [DecidableEq α] (U V : α) :
-    (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1 ∧ s.1 < b ∧ U = V)).card =
+    (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val ∧ s.val < b ∧ U = V)).card =
       if U = V then b - a else 0 := by
   by_cases h : U = V
   · simp only [h, and_true, ↓reduceIte]; exact card_filter_fin_lt_sub_eq hab hbn
@@ -616,14 +619,14 @@ private lemma mixedVolume_afTuple_variational_eq {n : ℕ} (hn : 2 ≤ n)
     · by_cases hr1 : r = ⟨1, by omega⟩
       · subst hr1; rw [Equiv.swap_apply_right]; simp [i₀, afTuple_one hn, afTuple_zero hn]
       · rw [Equiv.swap_apply_of_ne_of_ne hr0 hr1]
-        simp [afTuple_def, show r.1 ≠ 0 from fun h ↦ hr0 (Fin.ext h),
-          show r.1 ≠ 1 from fun h ↦ hr1 (Fin.ext h)]
+        simp [afTuple_def, show r.val ≠ 0 from fun h ↦ hr0 (Fin.ext h),
+          show r.val ≠ 1 from fun h ↦ hr1 (Fin.ext h)]
   have hupd0 (X Y Z : ConvexBody E) :
       afTuple X Z A = Function.update (afTuple Y Z A) i₀ X := by
     funext r; by_cases hr : r = i₀
     · subst hr; simp [i₀, afTuple_zero hn]
     · rw [Function.update_of_ne hr]
-      simp [afTuple_def, show r.1 ≠ 0 from fun h ↦ hr (Fin.ext h)]
+      simp [afTuple_def, show r.val ≠ 0 from fun h ↦ hr (Fin.ext h)]
   have hexp_left (X Y : ConvexBody E) {t : ℝ} (ht : 0 ≤ t) :
       mixedVolume (afTuple (X + t • M) Y A) =
         mixedVolume (afTuple X Y A) + t * mixedVolume (afTuple M Y A) := by
@@ -658,7 +661,8 @@ private lemma mixedVolume_afTuple_variational_eq {n : ℕ} (hn : 2 ≤ n)
 private def qSeqTuple {n : ℕ} (i r : ℕ)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun s ↦ if s.1 < i - r then K else if s.1 < i then L else unitBall n
+  fun s ↦ if s.val < i - r then K else if s.val < i then L else
+    closedUnitBall (EuclideanSpace ℝ (Fin n))
 
 private lemma mixedVolume_qSeqTuple_zero {n i : ℕ} (hin : i ≤ n)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
@@ -681,30 +685,32 @@ private lemma mixedVolume_qSeqTuple_self {n i : ℕ} (hin : i ≤ n)
 private def qTail {n : ℕ} (i r : ℕ)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun j ↦ if j.1 < i - 2 - r then K else if j.1 < i - 2 then L else unitBall n
+  fun j ↦ if j.val < i - 2 - r then K else if j.val < i - 2 then L else
+    closedUnitBall (EuclideanSpace ℝ (Fin n))
 
 private def mSeqTuple {n : ℕ} (i r : ℕ)
     (M K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun s ↦ if s.1 = 0 then M else if s.1 < i - r then K else if s.1 < i then L else unitBall n
+  fun s ↦ if s.val = 0 then M else if s.val < i - r then K else if s.val < i then L else
+    closedUnitBall (EuclideanSpace ℝ (Fin n))
 
 private lemma card_filter_three_zones {n a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) (hcn : c ≤ n)
     {α : Type*} [DecidableEq α] (F : Fin n → α) (K L B X : α)
-    (hK : ∀ s : Fin n, a ≤ s.1 → s.1 < b → F s = K)
-    (hL : ∀ s : Fin n, b ≤ s.1 → s.1 < c → F s = L)
-    (hB : ∀ s : Fin n, c ≤ s.1 → F s = B) :
-    ((Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1)).filter (fun s ↦ F s = X)).card =
+    (hK : ∀ s : Fin n, a ≤ s.val → s.val < b → F s = K)
+    (hL : ∀ s : Fin n, b ≤ s.val → s.val < c → F s = L)
+    (hB : ∀ s : Fin n, c ≤ s.val → F s = B) :
+    ((Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val)).filter (fun s ↦ F s = X)).card =
       (if K = X then b - a else 0) + (if L = X then c - b else 0) +
       (if B = X then n - c else 0) := by
-  have hpart : (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1)).filter (fun s ↦ F s = X) =
-      (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.1 ∧ s.1 < b ∧ K = X)) ∪
-      ((Finset.univ.filter (fun s : Fin n ↦ b ≤ s.1 ∧ s.1 < c ∧ L = X)) ∪
-       (Finset.univ.filter (fun s : Fin n ↦ c ≤ s.1 ∧ s.1 < n ∧ B = X))) := by
-    ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, s.2]
-    by_cases h1 : s.1 < b
+  have hpart : (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val)).filter (fun s ↦ F s = X) =
+      (Finset.univ.filter (fun s : Fin n ↦ a ≤ s.val ∧ s.val < b ∧ K = X)) ∪
+      ((Finset.univ.filter (fun s : Fin n ↦ b ≤ s.val ∧ s.val < c ∧ L = X)) ∪
+       (Finset.univ.filter (fun s : Fin n ↦ c ≤ s.val ∧ s.val < n ∧ B = X))) := by
+    ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, s.isLt]
+    by_cases h1 : s.val < b
     · exact ⟨fun ⟨ha, hX⟩ ↦ Or.inl ⟨ha, h1, (hK s ha h1).symm.trans hX⟩, fun h ↦ by
         rcases h with ⟨ha, _, rfl⟩ | ⟨_, _, _⟩ | ⟨_, _⟩ <;> first | exact ⟨ha, hK s ha h1⟩ | omega⟩
-    · by_cases h2 : s.1 < c
+    · by_cases h2 : s.val < c
       · exact ⟨fun ⟨_, hX⟩ ↦ Or.inr (Or.inl ⟨by omega, h2, (hL s (by omega) h2).symm.trans hX⟩),
           fun h ↦ by
             rcases h with ⟨_, _, _⟩ | ⟨_, _, rfl⟩ | ⟨_, _⟩ <;>
@@ -727,12 +733,12 @@ private lemma card_filter_afTuple_qTail {n i r : ℕ} (hr : r + 2 ≤ i) (hin : 
     (Finset.univ.filter (fun s : Fin n ↦ afTuple Z W (qTail i r K L) s = X)).card =
       (if Z = X then 1 else 0) + (if W = X then 1 else 0) +
       (if K = X then i - 2 - r else 0) + (if L = X then r else 0) +
-      (if unitBall n = X then n - i else 0) := by
+      (if closedUnitBall (EuclideanSpace ℝ (Fin n)) = X then n - i else 0) := by
   have hn : 2 ≤ n := by omega
   let i₀ : Fin n := ⟨0, by omega⟩
   let i₁ : Fin n := ⟨1, by omega⟩
   have hsplit : (Finset.univ : Finset (Fin n)) =
-      insert i₀ (insert i₁ (Finset.univ.filter (fun s : Fin n ↦ 2 ≤ s.1))) := by
+      insert i₀ (insert i₁ (Finset.univ.filter (fun s : Fin n ↦ 2 ≤ s.val))) := by
     ext s; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and, true_iff,
       Fin.ext_iff, i₀, i₁]; omega
   rw [hsplit, Finset.filter_insert, Finset.filter_insert]
@@ -744,7 +750,7 @@ private lemma card_filter_afTuple_qTail {n i r : ℕ} (hr : r + 2 ≤ i) (hin : 
   rw [hc_ins (V := Z) (by split_ifs <;> simp [Fin.ext_iff]) (afTuple_zero hn _ _ _),
     hc_ins (V := W) (by simp) (afTuple_one hn _ _ _),
     card_filter_three_zones (a := 2) (b := i - r) (c := i) (by omega) (by omega) hin _ K L
-      (unitBall n) X
+      (closedUnitBall (EuclideanSpace ℝ (Fin n))) X
       (fun s hs2 hslt ↦ by rw [afTuple_def]; dsimp only [qTail]; split_ifs <;> first | rfl | omega)
       (fun s hsge hslt ↦ by rw [afTuple_def]; dsimp only [qTail]; split_ifs <;> first | rfl | omega)
       (fun s hsge ↦ by rw [afTuple_def]; dsimp only [qTail]; split_ifs <;> first | rfl | omega),
@@ -756,12 +762,12 @@ private lemma card_filter_qSeqTuple {n i q : ℕ} (hq : q ≤ i) (hin : i ≤ n)
     (K L X : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     (Finset.univ.filter (fun s : Fin n ↦ qSeqTuple i q K L s = X)).card =
       (if K = X then i - q else 0) + (if L = X then q else 0) +
-      (if unitBall n = X then n - i else 0) := by
+      (if closedUnitBall (EuclideanSpace ℝ (Fin n)) = X then n - i else 0) := by
   conv_lhs =>
-    rw [show (Finset.univ : Finset (Fin n)) = Finset.univ.filter (fun s : Fin n ↦ 0 ≤ s.1) from
+    rw [show (Finset.univ : Finset (Fin n)) = Finset.univ.filter (fun s : Fin n ↦ 0 ≤ s.val) from
       by ext s; simp]
   rw [card_filter_three_zones (a := 0) (b := i - q) (c := i) (by omega) (by omega) hin _ K L
-    (unitBall n) X
+    (closedUnitBall (EuclideanSpace ℝ (Fin n))) X
     (fun s _ hslt ↦ by dsimp only [qSeqTuple]; rw [ite_eq_left hslt])
     (fun s hsge hslt ↦ by dsimp only [qSeqTuple]; rw [ite_eq_right (by omega), ite_eq_left hslt])
     (fun s hsge ↦ by dsimp only [qSeqTuple]; rw [ite_eq_right (by omega), ite_eq_right (by omega)]),
@@ -772,10 +778,11 @@ private lemma card_filter_mSeqTuple {n i r : ℕ} (hi1 : 1 ≤ i) (hr : r ≤ i 
     (M K L X : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     (Finset.univ.filter (fun s : Fin n ↦ mSeqTuple i r M K L s = X)).card =
       (if M = X then 1 else 0) + (if K = X then i - 1 - r else 0) +
-      (if L = X then r else 0) + (if unitBall n = X then n - i else 0) := by
+      (if L = X then r else 0) +
+      (if closedUnitBall (EuclideanSpace ℝ (Fin n)) = X then n - i else 0) := by
   let i₀ : Fin n := ⟨0, by omega⟩
   have hsplit : (Finset.univ : Finset (Fin n)) =
-      insert i₀ (Finset.univ.filter (fun s : Fin n ↦ 1 ≤ s.1)) := by
+      insert i₀ (Finset.univ.filter (fun s : Fin n ↦ 1 ≤ s.val)) := by
     ext s; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and, true_iff,
       Fin.ext_iff, i₀]; omega
   rw [hsplit, Finset.filter_insert, show mSeqTuple i r M K L i₀ = M by simp [mSeqTuple, i₀]]
@@ -784,7 +791,7 @@ private lemma card_filter_mSeqTuple {n i r : ℕ} (hi1 : 1 ≤ i) (hr : r ≤ i 
     intro S hS; split_ifs <;> simp [Finset.card_insert_of_notMem hS]; omega
   rw [hc_ins _ (by simp [i₀]),
     card_filter_three_zones (a := 1) (b := i - r) (c := i) (by omega) (by omega) hin _ K L
-      (unitBall n) X
+      (closedUnitBall (EuclideanSpace ℝ (Fin n))) X
       (fun s hs1 hslt ↦ by dsimp only [mSeqTuple]; split_ifs <;> first | rfl | omega)
       (fun s hsge hslt ↦ by dsimp only [mSeqTuple]; split_ifs <;> first | rfl | omega)
       (fun s hsge ↦ by dsimp only [mSeqTuple]; split_ifs <;> first | rfl | omega),
@@ -829,7 +836,7 @@ private lemma mixedVolume_qSeqTuple_sq_ge_mul {n i r : ℕ} (hr : r + 2 ≤ i) (
   rw [← h0, ← h1, ← h2]
   exact mixedVolume_afTuple_sq_ge_mul (by omega) K L (qTail i r K L)
 
-/-- **Generalized Minkowski Inequality** (`\label{thm:mv-aleksandrov-fenchel}` (ii)):
+/-- **Generalized Minkowski Inequality** ( (ii)):
 for `2 ≤ i ≤ n` and all convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)` (with no interior
 assumptions),
 $$W_{n - i}(K)^{i - 1} W_{n - i}(L) \le W_{n - i}(K, L)^i.$$ -/
@@ -838,7 +845,7 @@ theorem quermassintegralMixed_genMinkowski {n i : ℕ} (hi2 : 2 ≤ i) (hin : i 
     quermassintegralMixed (n - i) K ^ (i - 1) * quermassintegralMixed (n - i) L ≤
       mixedQuermassintegral (n - i) K L ^ i := by
   let E := EuclideanSpace ℝ (Fin n)
-  let B := unitBall n
+  let B := closedUnitBall E
   let Kseq (k : ℕ) : ConvexBody E := K + (((k : ℝ) + 1)⁻¹) • B
   let Lseq (k : ℕ) : ConvexBody E := L + (((k : ℝ) + 1)⁻¹) • B
   have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
@@ -871,18 +878,18 @@ theorem quermassintegralMixed_genMinkowski {n i : ℕ} (hi2 : 2 ≤ i) (hin : i 
     have hk_pos : (0 : ℝ) < (k : ℝ) + 1 := Nat.cast_add_one_pos k
     refine ⟨x, interior_maximal (fun z hz ↦ ?_) Metric.isOpen_ball
       (Metric.mem_ball_self (inv_pos.mpr hk_pos))⟩
-    rw [coe_add, coe_smul, coe_unitBall]
+    rw [coe_add, coe_smul, coe_closedUnitBall]
     refine Set.mem_add.mpr ⟨x, hx, (((k : ℝ) + 1)⁻¹) • (((k : ℝ) + 1) • (z - x)),
       Set.smul_mem_smul_set (mem_closedBall_zero_iff.mpr ?_), ?_⟩
     · rw [Metric.mem_ball, dist_eq_norm] at hz
       rw [norm_smul, Real.norm_of_nonneg hk_pos.le]
       exact (mul_le_mul_of_nonneg_left hz.le hk_pos.le).trans_eq (mul_inv_cancel₀ hk_pos.ne')
     · rw [smul_smul, inv_mul_cancel₀ hk_pos.ne', one_smul, add_sub_cancel]
-  let a : Fin (i + 1) → ℝ := fun r ↦ mixedVolume (qSeqTuple i r.1 (Kseq k) (Lseq k))
+  let a : Fin (i + 1) → ℝ := fun r ↦ mixedVolume (qSeqTuple i r.val (Kseq k) (Lseq k))
   have ha_pos : ∀ r : Fin (i + 1), 0 < a r := fun r ↦
     mixedVolume_pos_of_nonempty_interior fun s ↦ by
       dsimp only [qSeqTuple]; split_ifs
-      exacts [hint_add K, hint_add L, interior_unitBall_nonempty n]
+      exacts [hint_add K, hint_add L, interior_closedUnitBall_nonempty]
   have hlc : ∀ r : ℕ, 1 ≤ r → (hr : r + 1 ≤ i) →
       a ⟨r - 1, by omega⟩ * a ⟨r + 1, by omega⟩ ≤ a ⟨r, by omega⟩ ^ 2 := fun r hr1 hri ↦ by
     have h := mixedVolume_qSeqTuple_sq_ge_mul (r := r - 1) (by omega) hin (Kseq k) (Lseq k)
@@ -945,18 +952,19 @@ private lemma isTranslateSet_of_const_qSeqTuple {n i : ℕ} (hi2 : 2 ≤ i) (hin
       have hw' : 0 < mixedVolume (qSeqTuple m 0 K L) :=
         mixedVolume_pos_of_nonempty_interior fun s ↦ by
           dsimp only [qSeqTuple]; split_ifs
-          exacts [hK, hL, interior_unitBall_nonempty n]
+          exacts [hK, hL, interior_closedUnitBall_nonempty]
       refine ih hm2 (by omega) hw' fun r hrm ↦ ?_
       have hB {q : ℕ} (hq : q ≤ m) :
-          mixedVolume (mSeqTuple (m + 1) q (unitBall n) K L) = mixedVolume (qSeqTuple m q K L) :=
+          mixedVolume (mSeqTuple (m + 1) q (closedUnitBall (EuclideanSpace ℝ (Fin n))) K L) =
+            mixedVolume (qSeqTuple m q K L) :=
         mixedVolume_eq_of_forall_card_filter_eq _ _ fun X ↦ by
           rw [card_filter_mSeqTuple (by omega) (by omega) hin, card_filter_qSeqTuple hq (by omega)]
           split_ifs <;> omega
       rw [← hB hrm, ← hB (Nat.zero_le m)]
-      exact hchain_M (unitBall n) r hrm
+      exact hchain_M (closedUnitBall (EuclideanSpace ℝ (Fin n))) r hrm
 
 /-- **Equality Characterization in the Generalized Minkowski Inequality**
-(`\label{thm:mv-aleksandrov-fenchel}` (ii)):
+( (ii)):
 for `2 ≤ i ≤ n` and convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)` with nonempty interiors,
 $$W_{n - i}(K, L)^i = W_{n - i}(K)^{i - 1} W_{n - i}(L)$$
 holds if and only if `K` and `L` are positively homothetic. -/
@@ -991,11 +999,11 @@ theorem quermassintegralMixed_genMinkowski_eq_iff {n i : ℕ} (hi2 : 2 ≤ i) (h
         quermassintegralMixed (n - i) K ^ (i - 1) * quermassintegralMixed (n - i) L' := by
       rw [mixedQuermassintegral_smul_right (by omega : n - i < n) hc_pos.le, mul_pow, heq,
         quermassintegralMixed_smul (Nat.sub_le n i) hc_pos.le, Nat.sub_sub_self hin]; ring
-    let a : Fin (i + 1) → ℝ := fun r ↦ mixedVolume (qSeqTuple i r.1 K L')
+    let a : Fin (i + 1) → ℝ := fun r ↦ mixedVolume (qSeqTuple i r.val K L')
     have ha_pos : ∀ r : Fin (i + 1), 0 < a r := fun r ↦
       mixedVolume_pos_of_nonempty_interior fun s ↦ by
         dsimp only [qSeqTuple]; split_ifs
-        exacts [hK, hL'_int, interior_unitBall_nonempty n]
+        exacts [hK, hL'_int, interior_closedUnitBall_nonempty]
     have hlc : ∀ r : ℕ, 1 ≤ r → (hr : r + 1 ≤ i) →
         a ⟨r - 1, by omega⟩ * a ⟨r + 1, by omega⟩ ≤ a ⟨r, by omega⟩ ^ 2 := by
       intro r hr1 hri; dsimp only [a]
@@ -1105,7 +1113,7 @@ private lemma quermassintegralMixed_convexComb_rpow_le {n i : ℕ} (hi2 : 2 ≤ 
         (quermassintegralMixed_convexComb_split hi2 hin ht0 ht1 K L).symm
 
 /-- **Multiplicative Brunn–Minkowski Inequality (Log-Concavity) for Quermassintegrals**
-(`\label{thm:mv-aleksandrov-fenchel}` (iii)):
+( (iii)):
 for `2 ≤ i ≤ n`, `0 < t < 1`, and all convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)`,
 $$W_{n - i}(t K + (1 - t) L) \ge W_{n - i}(K)^t\, W_{n - i}(L)^{1 - t}.$$ -/
 theorem quermassintegralMixed_logConcave {n i : ℕ} (hi2 : 2 ≤ i) (hin : i ≤ n)
@@ -1145,7 +1153,7 @@ theorem quermassintegralMixed_logConcave {n i : ℕ} (hi2 : 2 ≤ i) (hin : i �
       one_div_mul_cancel hi_pos.ne', Real.rpow_one] at hpow
 
 /-- **Equality Characterization in the Multiplicative Brunn–Minkowski Inequality for
-Quermassintegrals** (`\label{thm:mv-aleksandrov-fenchel}` (iii)):
+Quermassintegrals** ( (iii)):
 for `2 ≤ i ≤ n`, `0 < t < 1`, and convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)` with nonempty
 interiors,
 $$W_{n - i}(t K + (1 - t) L) = W_{n - i}(K)^t\, W_{n - i}(L)^{1 - t}$$
@@ -1257,7 +1265,7 @@ private lemma intrinsicVolume_rpow_mul_rpow {n i : ℕ} (hin : i ≤ n) {t : ℝ
         ring
 
 /-- **Multiplicative Brunn–Minkowski Inequality (Log-Concavity) for Intrinsic Volumes**
-(`\label{thm:mv-aleksandrov-fenchel}` (iii)):
+( (iii)):
 for `2 ≤ i ≤ n`, `0 < t < 1`, and all convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)`,
 $$V_i(t K + (1 - t) L) \ge V_i(K)^t\, V_i(L)^{1 - t}.$$ -/
 theorem intrinsicVolume_logConcave {n i : ℕ} (hi2 : 2 ≤ i) (hin : i ≤ n)
@@ -1271,7 +1279,7 @@ theorem intrinsicVolume_logConcave {n i : ℕ} (hi2 : 2 ≤ i) (hin : i ≤ n)
   exact mul_le_mul_of_nonneg_left (quermassintegralMixed_logConcave hi2 hin ht0 ht1 K L) hc_pos.le
 
 /-- **Equality Characterization in the Multiplicative Brunn–Minkowski Inequality for Intrinsic
-Volumes** (`\label{thm:mv-aleksandrov-fenchel}` (iii)):
+Volumes** ( (iii)):
 for `2 ≤ i ≤ n`, `0 < t < 1`, and convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)` with nonempty
 interiors,
 $$V_i(t K + (1 - t) L) = V_i(K)^t\, V_i(L)^{1 - t}$$
@@ -1297,54 +1305,64 @@ end QuermassintegralLogConcave
 section Witnesses
 
 /-- Concrete 3-dimensional witness for equality in `quermassintegralMixed_genMinkowski` on
-non-translate positively homothetic bodies `unitBall 3` and `(2 : ℝ) • unitBall 3`. -/
+non-translate positively homothetic bodies `closedUnitBall (EuclideanSpace ℝ (Fin 3))` and
+`(2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3))`. -/
 theorem quermassintegralMixed_genMinkowski_eq_fin_three :
-    ¬ PaperLib.Convex.IsTranslateSet (unitBall 3 : Set (EuclideanSpace ℝ (Fin 3)))
-        (((2 : ℝ) • unitBall 3 : ConvexBody (EuclideanSpace ℝ (Fin 3))) : Set _) ∧
-      mixedQuermassintegral 0 (unitBall 3) ((2 : ℝ) • unitBall 3) ^ 3 =
-        quermassintegralMixed 0 (unitBall 3) ^ 2 *
-          quermassintegralMixed 0 ((2 : ℝ) • unitBall 3) := by
-  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := (2 : ℝ) • unitBall 3
+    ¬ PaperLib.Convex.IsTranslateSet
+        (closedUnitBall (EuclideanSpace ℝ (Fin 3)) : Set (EuclideanSpace ℝ (Fin 3)))
+        (((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3)) :
+          ConvexBody (EuclideanSpace ℝ (Fin 3))) : Set _) ∧
+      mixedQuermassintegral 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3)))
+          ((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^ 3 =
+        quermassintegralMixed 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^ 2 *
+          quermassintegralMixed 0 ((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3))) := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 3))
+  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := (2 : ℝ) • B
   refine ⟨fun htr ↦ ?_, ?_⟩
   · obtain ⟨x, hx⟩ := isTranslateSet_coe_iff.mp htr
     have hW := congrArg (quermassintegralMixed 0) hx
     rw [quermassintegralMixed_vadd, quermassintegralMixed_smul (Nat.zero_le 3) (by norm_num),
       Nat.sub_zero, quermassintegralMixed_unitBall] at hW
     linarith [unitBallVol_pos 3]
-  · have hhom : PaperLib.Convex.IsHomotheticSet (unitBall 3 : Set (EuclideanSpace ℝ (Fin 3)))
+  · have hhom : PaperLib.Convex.IsHomotheticSet (B : Set (EuclideanSpace ℝ (Fin 3)))
         (L : Set (EuclideanSpace ℝ (Fin 3))) := by
       dsimp only [L]; rw [coe_smul]
       exact PaperLib.Convex.isHomotheticSet_smul_of_pos _ (by norm_num)
     exact (quermassintegralMixed_genMinkowski_eq_iff (n := 3) (i := 3) (by omega) le_rfl
-      (interior_unitBall_nonempty 3)
-      (hhom.nonempty_interior (interior_unitBall_nonempty 3))).mpr hhom
+      interior_closedUnitBall_nonempty
+      (hhom.nonempty_interior interior_closedUnitBall_nonempty)).mpr hhom
 
 /-- Concrete 3-dimensional witness for **strict** inequality in
 `quermassintegralMixed_genMinkowski` (`i = 3`, `n = 3`) between the Euclidean unit ball
-`unitBall 3` and the Minkowski sum `unitBall 3 + orthDisk (single 0 1)`. -/
+`closedUnitBall (EuclideanSpace ℝ (Fin 3))` and the Minkowski sum
+`closedUnitBall (EuclideanSpace ℝ (Fin 3)) + orthDisk (single 0 1)`. -/
 theorem quermassintegralMixed_genMinkowski_strict_fin_three :
-    quermassintegralMixed 0 (unitBall 3) ^ 2 *
+    quermassintegralMixed 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^ 2 *
         quermassintegralMixed 0
-          (unitBall 3 + orthDisk (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))) <
-      mixedQuermassintegral 0 (unitBall 3)
-        (unitBall 3 + orthDisk (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))) ^ 3 := by
+          (closedUnitBall (EuclideanSpace ℝ (Fin 3)) +
+            orthDisk (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))) <
+      mixedQuermassintegral 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 3)) +
+          orthDisk (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))) ^ 3 := by
   let E3 := EuclideanSpace ℝ (Fin 3)
+  let B : ConvexBody E3 := closedUnitBall E3
   let e₀ : E3 := EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
   let e₁ : E3 := EuclideanSpace.single (1 : Fin 3) (1 : ℝ)
-  let L : ConvexBody E3 := unitBall 3 + orthDisk e₀
+  let L : ConvexBody E3 := B + orthDisk e₀
   refine lt_of_le_of_ne
-    (quermassintegralMixed_genMinkowski (n := 3) (i := 3) (by omega) le_rfl (unitBall 3) L)
+    (quermassintegralMixed_genMinkowski (n := 3) (i := 3) (by omega) le_rfl B L)
     fun heq ↦ ?_
-  have hsubL : unitBall 3 ≤ L := fun z hz ↦
+  have hsubL : B ≤ L := fun z hz ↦
     Set.mem_add.mpr ⟨z, hz, 0, zero_mem_orthDisk e₀, add_zero z⟩
   have hL_int : (interior (L : Set E3)).Nonempty :=
-    ⟨_, interior_mono (SetLike.coe_subset_coe.mpr hsubL) (interior_unitBall_nonempty 3).some_mem⟩
-  have hhom : PaperLib.Convex.IsHomotheticSet (unitBall 3 : Set E3) (L : Set E3) :=
+    ⟨_, interior_mono (SetLike.coe_subset_coe.mpr hsubL)
+      (interior_closedUnitBall_nonempty (E := E3)).some_mem⟩
+  have hhom : PaperLib.Convex.IsHomotheticSet (B : Set E3) (L : Set E3) :=
     (quermassintegralMixed_genMinkowski_eq_iff (n := 3) (i := 3) (by omega) le_rfl
-      (interior_unitBall_nonempty 3) hL_int).mp heq.symm
-  have hsymB : (unitBall 3).IsOriginSymmetric := isOriginSymmetric_iff.mpr fun x hx ↦ by
-    change -x ∈ (unitBall 3 : Set E3); change x ∈ (unitBall 3 : Set E3) at hx
-    rw [coe_unitBall, mem_closedBall_zero_iff] at hx ⊢; rwa [norm_neg]
+      interior_closedUnitBall_nonempty hL_int).mp heq.symm
+  have hsymB : B.IsOriginSymmetric := isOriginSymmetric_iff.mpr fun x hx ↦ by
+    change -x ∈ (B : Set E3); change x ∈ (B : Set E3) at hx
+    rw [coe_closedUnitBall, mem_closedBall_zero_iff] at hx ⊢; rwa [norm_neg]
   have hsymL : L.IsOriginSymmetric := isOriginSymmetric_iff.mpr fun x hx ↦ by
     obtain ⟨y, hy, z, hz, rfl⟩ := Set.mem_add.mp hx
     exact Set.mem_add.mpr ⟨-y, hsymB.neg_mem hy, -z, mem_orthDisk.mpr
@@ -1364,57 +1382,71 @@ theorem quermassintegralMixed_genMinkowski_strict_fin_three :
     have h := (orthDisk e₀).inner_le_innerSupportFun e₁ he₁_mem
     rwa [real_inner_self_eq_norm_sq, he₁_norm, one_pow] at h
   have hv0 := congrArg (fun X : ConvexBody E3 ↦ X.innerSupportFun e₀) ha_eq
-  rw [innerSupportFun_unitBall, he₀_norm, innerSupportFun_smul ha_pos.le,
-    innerSupportFun_add, innerSupportFun_unitBall, he₀_norm, hdisk_e₀, add_zero, mul_one] at hv0
+  rw [innerSupportFun_closedUnitBall, he₀_norm, innerSupportFun_smul ha_pos.le,
+    innerSupportFun_add, innerSupportFun_closedUnitBall, he₀_norm, hdisk_e₀,
+    add_zero, mul_one] at hv0
   have hv1 := congrArg (fun X : ConvexBody E3 ↦ X.innerSupportFun e₁) ha_eq
-  rw [innerSupportFun_unitBall, he₁_norm, innerSupportFun_smul ha_pos.le,
-    innerSupportFun_add, innerSupportFun_unitBall, he₁_norm, ← hv0, one_mul] at hv1
+  rw [innerSupportFun_closedUnitBall, he₁_norm, innerSupportFun_smul ha_pos.le,
+    innerSupportFun_add, innerSupportFun_closedUnitBall, he₁_norm, ← hv0, one_mul] at hv1
   linarith
 
 /-- Concrete 3-dimensional witness for equality in `quermassintegralMixed_logConcave` on distinct
-translates `unitBall 3` and `single 0 1 +ᵥ unitBall 3` at `t = 1 / 2`. -/
+translates `closedUnitBall (EuclideanSpace ℝ (Fin 3))` and
+`single 0 1 +ᵥ closedUnitBall (EuclideanSpace ℝ (Fin 3))` at `t = 1 / 2`. -/
 theorem quermassintegralMixed_logConcave_eq_fin_three :
-    unitBall 3 ≠ EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ unitBall 3 ∧
+    closedUnitBall (EuclideanSpace ℝ (Fin 3)) ≠
+        EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ
+          closedUnitBall (EuclideanSpace ℝ (Fin 3)) ∧
       quermassintegralMixed 0
-          ((1 / 2 : ℝ) • unitBall 3 +
-            (1 - (1 / 2 : ℝ)) • (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ unitBall 3)) =
-        quermassintegralMixed 0 (unitBall 3) ^ (1 / 2 : ℝ) *
-          quermassintegralMixed 0 (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ unitBall 3) ^
+          ((1 / 2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3)) +
+            (1 - (1 / 2 : ℝ)) •
+              (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ
+                closedUnitBall (EuclideanSpace ℝ (Fin 3)))) =
+        quermassintegralMixed 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^ (1 / 2 : ℝ) *
+          quermassintegralMixed 0
+            (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +ᵥ
+              closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^
             (1 - (1 / 2 : ℝ)) := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 3))
   let e₀ : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
-  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := e₀ +ᵥ unitBall 3
+  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := e₀ +ᵥ B
   refine ⟨fun heq ↦ ?_, ?_⟩
-  · have hs := congrArg (fun X : ConvexBody (EuclideanSpace ℝ (Fin 3)) ↦ X.innerSupportFun e₀) heq
-    rw [innerSupportFun_vadd, innerSupportFun_unitBall,
+  · have hs := congrArg
+      (fun X : ConvexBody (EuclideanSpace ℝ (Fin 3)) ↦ X.innerSupportFun e₀) heq
+    rw [innerSupportFun_vadd, innerSupportFun_closedUnitBall,
       real_inner_self_eq_norm_sq, PiLp.norm_single, norm_one] at hs
     linarith
-  · have htr : PaperLib.Convex.IsTranslateSet (unitBall 3 : Set (EuclideanSpace ℝ (Fin 3)))
+  · have htr : PaperLib.Convex.IsTranslateSet (B : Set (EuclideanSpace ℝ (Fin 3)))
         (L : Set (EuclideanSpace ℝ (Fin 3))) :=
       isTranslateSet_coe_iff.mpr ⟨-e₀, by simp [L]⟩
     exact (quermassintegralMixed_logConcave_eq_iff (n := 3) (i := 3) (by omega) le_rfl
-      (by norm_num) (by norm_num) (interior_unitBall_nonempty 3)
-      (htr.isHomotheticSet.nonempty_interior (interior_unitBall_nonempty 3))).mpr htr
+      (by norm_num) (by norm_num) interior_closedUnitBall_nonempty
+      (htr.isHomotheticSet.nonempty_interior interior_closedUnitBall_nonempty)).mpr htr
 
 /-- Concrete 3-dimensional witness for **strict** inequality in
-`quermassintegralMixed_logConcave` (`i = 3`, `n = 3`, `t = 1 / 2`) between `unitBall 3` and its
-nontrivial dilate `(2 : ℝ) • unitBall 3`. -/
+`quermassintegralMixed_logConcave` (`i = 3`, `n = 3`, `t = 1 / 2`) between
+`closedUnitBall (EuclideanSpace ℝ (Fin 3))` and its nontrivial dilate
+`(2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3))`. -/
 theorem quermassintegralMixed_logConcave_strict_fin_three :
-    quermassintegralMixed 0 (unitBall 3) ^ (1 / 2 : ℝ) *
-        quermassintegralMixed 0 ((2 : ℝ) • unitBall 3) ^ (1 - (1 / 2 : ℝ)) <
+    quermassintegralMixed 0 (closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^ (1 / 2 : ℝ) *
+        quermassintegralMixed 0 ((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3))) ^
+          (1 - (1 / 2 : ℝ)) <
       quermassintegralMixed 0
-        ((1 / 2 : ℝ) • unitBall 3 + (1 - (1 / 2 : ℝ)) • ((2 : ℝ) • unitBall 3)) := by
-  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := (2 : ℝ) • unitBall 3
+        ((1 / 2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3)) +
+          (1 - (1 / 2 : ℝ)) • ((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 3)))) := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 3))
+  let L : ConvexBody (EuclideanSpace ℝ (Fin 3)) := (2 : ℝ) • B
   have hle := quermassintegralMixed_logConcave (n := 3) (i := 3) (by omega) le_rfl
-    (t := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (unitBall 3) L
+    (t := (1 / 2 : ℝ)) (by norm_num) (by norm_num) B L
   refine lt_of_le_of_ne hle fun heq ↦ ?_
-  have hhom : PaperLib.Convex.IsHomotheticSet (unitBall 3 : Set (EuclideanSpace ℝ (Fin 3)))
+  have hhom : PaperLib.Convex.IsHomotheticSet (B : Set (EuclideanSpace ℝ (Fin 3)))
       (L : Set (EuclideanSpace ℝ (Fin 3))) := by
     dsimp only [L]; rw [coe_smul]
     exact PaperLib.Convex.isHomotheticSet_smul_of_pos _ (by norm_num)
   exact quermassintegralMixed_genMinkowski_eq_fin_three.1
     ((quermassintegralMixed_logConcave_eq_iff (n := 3) (i := 3) (by omega) le_rfl
-      (t := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (interior_unitBall_nonempty 3)
-      (hhom.nonempty_interior (interior_unitBall_nonempty 3))).mp heq.symm)
+      (t := (1 / 2 : ℝ)) (by norm_num) (by norm_num) interior_closedUnitBall_nonempty
+      (hhom.nonempty_interior interior_closedUnitBall_nonempty)).mp heq.symm)
 
 end Witnesses
 

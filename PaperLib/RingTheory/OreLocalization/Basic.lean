@@ -44,6 +44,11 @@ finite families, and multiplicative-opposite regular Ore duality.
   `OreLocalization.satisfiesRightOre_nonZeroDivisors_iff_satisfiesLeftOre_op`: preservation of
   two-sided regular elements under `MulOpposite.op` and equivalence between `SatisfiesRightOre A⁰`
   and `SatisfiesLeftOre (Aᵐᵒᵖ)⁰`.
+
+## References
+
+* Vitor O. Ferreira, Érica Z. Fornaroli, Javier Sánchez, *Algebraic aspects of general free skew
+  extensions of rings*, arXiv:2502.21058 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,7 +346,7 @@ noncomputable def oreSetOfRegularAndLeftOre {S : Submonoid A}
     OreSet S where
   ore_right_cancel r₁ r₂ s h := by
     refine ⟨1, ?_⟩
-    have hs := (mem_nonZeroDivisors_iff.mp (hreg s.2)).2
+    have hs := (mem_nonZeroDivisors_iff.mp (hreg s.property)).2
     have hsub : (r₁ - r₂) * (s : A) = 0 := by rw [sub_mul, h, sub_self]
     rw [sub_eq_zero.mp (hs (r₁ - r₂) hsub)]
   oreNum r s := (hore r s).choose
@@ -728,12 +733,13 @@ $(A^{\mathrm{op}})^0$ satisfies the left Ore condition in $A^{\mathrm{op}}$. -/
 theorem satisfiesRightOre_nonZeroDivisors_iff_satisfiesLeftOre_op :
     SatisfiesRightOre A⁰ ↔ SatisfiesLeftOre (Aᵐᵒᵖ)⁰ := by
   refine ⟨fun h a s ↦ ?_, fun h a s ↦ ?_⟩
-  · obtain ⟨a', s', heq⟩ := h a.unop ⟨s.1.unop, mem_nonZeroDivisors_mulOpposite_iff.mp s.2⟩
-    exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, mem_nonZeroDivisors_mulOpposite_iff.mpr s'.2⟩,
+  · obtain ⟨a', s', heq⟩ := h a.unop ⟨s.val.unop, mem_nonZeroDivisors_mulOpposite_iff.mp s.property⟩
+    exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val,
+      mem_nonZeroDivisors_mulOpposite_iff.mpr s'.property⟩,
       MulOpposite.unop_injective (by simpa using heq)⟩
   · obtain ⟨a', s', heq⟩ := h (MulOpposite.op a)
-      ⟨MulOpposite.op s.1, mem_nonZeroDivisors_mulOpposite_iff.mpr s.2⟩
-    exact ⟨a'.unop, ⟨s'.1.unop, mem_nonZeroDivisors_mulOpposite_iff.mp s'.2⟩,
+      ⟨MulOpposite.op s.val, mem_nonZeroDivisors_mulOpposite_iff.mpr s.property⟩
+    exact ⟨a'.unop, ⟨s'.val.unop, mem_nonZeroDivisors_mulOpposite_iff.mp s'.property⟩,
       by simpa using congr_arg MulOpposite.unop heq⟩
 
 end OreLocalizationRingProperties

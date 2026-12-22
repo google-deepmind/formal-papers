@@ -93,7 +93,7 @@ theorem condExpRow_replaceRow_other {N : ℕ} (ν : UpperTri N → Measure ℝ) 
   rw [condExpRow_def, condExpRow_def]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
   let w' : {p : UpperTri N // rowIncident k p} → ℝ :=
-    fun p ↦ if hj : rowIncident j p.1 then y ⟨p.1, hj⟩ else w p
+    fun p ↦ if hj : rowIncident j p.val then y ⟨p.val, hj⟩ else w p
   have hcomm : replaceRow j (replaceRow k x w) y = replaceRow k (replaceRow j x y) w' := by
     funext p
     rw [replaceRow_def, replaceRow_def, replaceRow_def, replaceRow_def]
@@ -112,7 +112,7 @@ theorem fluctRow_replaceRow_other {N : ℕ} (ν : UpperTri N → Measure ℝ) (j
 theorem upperTriIdx_injective_right {N : ℕ} (i : Fin N) :
     Function.Injective (fun a : Fin N ↦ upperTriIdx i a) := by
   intro a₁ a₂ h
-  have hp := congrArg (fun q : UpperTri N ↦ q.1) h
+  have hp := congrArg (fun q : UpperTri N ↦ q.val) h
   dsimp only at hp
   rw [upperTriIdx_def, upperTriIdx_def] at hp
   split_ifs at hp with h1 h2 h2
@@ -125,13 +125,13 @@ theorem upperTriIdx_injective_right {N : ℕ} (i : Fin N) :
 
 /-- `upperTriIdx i a` is always incident to row `i`. -/
 private lemma rowIncident_upperTriIdx {N : ℕ} (i a : Fin N) : rowIncident i (upperTriIdx i a) := by
-  change (upperTriIdx i a).1.1 = i ∨ (upperTriIdx i a).1.2 = i
+  change (upperTriIdx i a).val.1 = i ∨ (upperTriIdx i a).val.2 = i
   rw [upperTriIdx_def]
   split_ifs <;> simp
 
 /-- For `a ≠ i`, the upper-triangular index `upperTriIdx i a` is strictly off-diagonal. -/
 private lemma upperTriIdx_strict_lt {N : ℕ} {i a : Fin N} (hne : a ≠ i) :
-    (upperTriIdx i a).1.1 < (upperTriIdx i a).1.2 := by
+    (upperTriIdx i a).val.1 < (upperTriIdx i a).val.2 := by
   rw [upperTriIdx_def]
   split_ifs with h
   · exact lt_of_le_of_ne h hne.symm
@@ -184,20 +184,20 @@ private lemma condExpRow_symmMatrixOfUpper_diag_eq_zero {N : ℕ}
   rw [isStandardRealWignerFamily_def] at hW
   rcases hW with ⟨hprob, hzero, _, _, hmom⟩
   rw [condExpRow_def]
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   let p0 : {p : UpperTri N // rowIncident i p} := ⟨upperTriIdx i i, rowIncident_upperTriIdx i i⟩
   have hfun : (fun y : {p : UpperTri N // rowIncident i p} → ℝ ↦
       symmMatrixOfUpper N (replaceRow i x y) i i) = fun y ↦ (y p0 : ℂ) := by
     funext y
-    rw [symmMatrixOfUpper_def, replaceRow_apply_of_mem i x y p0.2]
+    rw [symmMatrixOfUpper_def, replaceRow_apply_of_mem i x y p0.property]
   have hint0 : Integrable (fun y : {p : UpperTri N // rowIncident i p} → ℝ ↦ y p0)
       (Measure.pi νRow) :=
-    integrable_eval_of_memLp (μ := νRow) (by simpa using ((hmom 1 (le_refl 1)).2 p0.1).1)
+    integrable_eval_of_memLp (μ := νRow) (by simpa using ((hmom 1 (le_refl 1)).2 p0.val).1)
   have hof := Complex.ofRealCLM.integral_comp_comm hint0
   simp only [Complex.ofRealCLM_apply] at hof
-  have heval : ∫ y, y p0 ∂(Measure.pi νRow) = ∫ t, t ∂(ν p0.1) := integral_eval
+  have heval : ∫ y, y p0 ∂(Measure.pi νRow) = ∫ t, t ∂(ν p0.val) := integral_eval
   change ∫ y, symmMatrixOfUpper N (replaceRow i x y) i i ∂(Measure.pi νRow) = 0
-  rw [hfun, hof, heval, hzero p0.1, Complex.ofReal_zero]
+  rw [hfun, hof, heval, hzero p0.val, Complex.ofReal_zero]
 
 /-- Helper: `condExpRow ν i` of `schurQuadFluct N u T z i` is `0`. -/
 private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
@@ -207,7 +207,7 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
     condExpRow ν i (fun u ↦ schurQuadFluct N u T z i) x = 0 := by
   rw [isStandardRealWignerFamily_def] at hW
   rcases hW with ⟨hprob, hzero, hoff, _, hmom⟩
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   let G : Fin N → Fin N → ℂ := fun a b ↦
     Matrix.jMinRes (symmMatrixOfUpper N x) (insert i T) z a b
   have hG_indep : ∀ y a b,
@@ -223,8 +223,8 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
     by_cases hab : a = b
     · subst hab
       have hmp := measurePreserving_eval νRow pa
-      have hmem2 := ((hmom 2 (by norm_num)).2 pa.1).1
-      have hsq : Integrable (fun t : ℝ ↦ t * t) (ν pa.1) := by
+      have hmem2 := ((hmom 2 (by norm_num)).2 pa.val).1
+      have hsq : Integrable (fun t : ℝ ↦ t * t) (ν pa.val) := by
         have hn := hmem2.integrable_norm_pow two_ne_zero
         refine hn.mono' (continuous_id.mul continuous_id).measurable.aestronglyMeasurable ?_
         filter_upwards with t
@@ -232,9 +232,9 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
       exact hmp.integrable_comp_of_integrable hsq
     · have hpne : pa ≠ pb := fun h ↦
         hab (upperTriIdx_injective_right i (congrArg Subtype.val h))
-      exact (integral_eval_mul_eval_eq_zero (μ := νRow) hpne (hzero pa.1)
-        (by simpa using ((hmom 1 (le_refl 1)).2 pa.1).1)
-        (by simpa using ((hmom 1 (le_refl 1)).2 pb.1).1)).1
+      exact (integral_eval_mul_eval_eq_zero (μ := νRow) hpne (hzero pa.val)
+        (by simpa using ((hmom 1 (le_refl 1)).2 pa.val).1)
+        (by simpa using ((hmom 1 (le_refl 1)).2 pb.val).1)).1
   have hterm_int : ∀ a b : Fin N, Integrable (fun y : {p : UpperTri N // rowIncident i p} → ℝ ↦
       symmMatrixOfUpper N (replaceRow i x y) i a * G a b *
         symmMatrixOfUpper N (replaceRow i x y) b i) (Measure.pi νRow) := fun a b ↦ by
@@ -246,7 +246,7 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
         fun y ↦ G a b * ((y pa * y pb : ℝ) : ℂ) := by
       funext y
       rw [symmMatrixOfUpper_def, symmMatrixOfUpper_def, upperTriIdx_comm b i,
-        replaceRow_apply_of_mem i x y pa.2, replaceRow_apply_of_mem i x y pb.2]
+        replaceRow_apply_of_mem i x y pa.property, replaceRow_apply_of_mem i x y pb.property]
       push_cast; ring
     rw [hfun]
     exact (hreal_int a b).ofReal.const_mul (G a b)
@@ -263,7 +263,7 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
         fun y ↦ G a b * ((y pa * y pb : ℝ) : ℂ) := by
       funext y
       rw [symmMatrixOfUpper_def, symmMatrixOfUpper_def, upperTriIdx_comm b i,
-        replaceRow_apply_of_mem i x y pa.2, replaceRow_apply_of_mem i x y pb.2]
+        replaceRow_apply_of_mem i x y pa.property, replaceRow_apply_of_mem i x y pb.property]
       push_cast; ring
     have hof := Complex.ofRealCLM.integral_comp_comm (hreal_int a b)
     simp only [Complex.ofRealCLM_apply] at hof
@@ -275,17 +275,17 @@ private lemma condExpRow_schurQuadFluct_eq_zero {N : ℕ}
         have hG0 : G a a = 0 :=
           Matrix.minorRes_apply_of_mem_left _ (Finset.mem_insert_self a T) a
         rw [hG0, zero_mul, mul_zero]
-      · have hsq : ∫ y, y pa * y pa ∂(Measure.pi νRow) = ∫ t, t ^ 2 ∂(ν pa.1) := by
+      · have hsq : ∫ y, y pa * y pa ∂(Measure.pi νRow) = ∫ t, t ^ 2 ∂(ν pa.val) := by
           simpa only [sq] using
             (integral_comp_eval (μ := νRow) (i := pa) (f := fun t : ℝ ↦ t ^ 2)
               (continuous_pow 2).aestronglyMeasurable)
-        rw [hsq, hoff pa.1 (upperTriIdx_strict_lt hai)]
+        rw [hsq, hoff pa.val (upperTriIdx_strict_lt hai)]
         push_cast; ring
     · have hpne : pa ≠ pb := fun h ↦
         hab (upperTriIdx_injective_right i (congrArg Subtype.val h))
-      rw [(integral_eval_mul_eval_eq_zero (μ := νRow) hpne (hzero pa.1)
-        (by simpa using ((hmom 1 (le_refl 1)).2 pa.1).1)
-        (by simpa using ((hmom 1 (le_refl 1)).2 pb.1).1)).2,
+      rw [(integral_eval_mul_eval_eq_zero (μ := νRow) hpne (hzero pa.val)
+        (by simpa using ((hmom 1 (le_refl 1)).2 pa.val).1)
+        (by simpa using ((hmom 1 (le_refl 1)).2 pb.val).1)).2,
         Complex.ofReal_zero, mul_zero]
   rw [condExpRow_def]
   have hfun : (fun y : {p : UpperTri N // rowIncident i p} → ℝ ↦
@@ -339,14 +339,15 @@ theorem fluctRow_inv_minorRes_diag_eq {N : ℕ} {ν : UpperTri N → Measure ℝ
     dsimp only [f₁, f₂, f₃]
     rw [hsch, schurQuadFluct_def]
     ring
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   have hf₁_int : Integrable (fun y ↦ f₁ (replaceRow i x y)) (Measure.pi νRow) := by
     let p0 : {p : UpperTri N // rowIncident i p} := ⟨upperTriIdx i i, rowIncident_upperTriIdx i i⟩
     have hfun : (fun y ↦ f₁ (replaceRow i x y)) = fun y ↦ (y p0 : ℂ) := by
-      funext y; dsimp only [f₁]; rw [symmMatrixOfUpper_def, replaceRow_apply_of_mem i x y p0.2]
+      funext y; dsimp only [f₁]; rw [symmMatrixOfUpper_def, replaceRow_apply_of_mem i x y
+          p0.property]
     rw [hfun]
     exact (integrable_eval_of_memLp (μ := νRow)
-      (by simpa using ((hmom 1 (le_refl 1)).2 p0.1).1)).ofReal
+      (by simpa using ((hmom 1 (le_refl 1)).2 p0.val).1)).ofReal
   have hf₂_int : Integrable (fun y ↦ f₂ (replaceRow i x y)) (Measure.pi νRow) := by
     let G : Fin N → Fin N → ℂ := fun a b ↦
       Matrix.jMinRes (symmMatrixOfUpper N x) (insert i T) z a b
@@ -378,8 +379,8 @@ theorem fluctRow_inv_minorRes_diag_eq {N : ℕ} {ν : UpperTri N → Measure ℝ
       by_cases hab : a = b
       · subst hab
         have hmp := measurePreserving_eval νRow pa
-        have hmem2 := ((hmom 2 (by norm_num)).2 pa.1).1
-        have hsq : Integrable (fun t : ℝ ↦ t * t) (ν pa.1) := by
+        have hmem2 := ((hmom 2 (by norm_num)).2 pa.val).1
+        have hsq : Integrable (fun t : ℝ ↦ t * t) (ν pa.val) := by
           refine (hmem2.integrable_norm_pow two_ne_zero).mono'
             (continuous_id.mul continuous_id).measurable.aestronglyMeasurable ?_
           filter_upwards with t; simp [Real.norm_eq_abs, sq]
@@ -387,9 +388,9 @@ theorem fluctRow_inv_minorRes_diag_eq {N : ℕ} {ν : UpperTri N → Measure ℝ
       · have hpne : pa ≠ pb := fun h ↦
           hab (upperTriIdx_injective_right i (congrArg Subtype.val h))
         exact (integral_eval_mul_eval_eq_zero (μ := νRow) hpne
-          ((isStandardRealWignerFamily_def N ν c₂ μ).mp hW |>.2.1 pa.1)
-          (by simpa using ((hmom 1 (le_refl 1)).2 pa.1).1)
-          (by simpa using ((hmom 1 (le_refl 1)).2 pb.1).1)).1
+          ((isStandardRealWignerFamily_def N ν c₂ μ).mp hW |>.2.1 pa.val)
+          (by simpa using ((hmom 1 (le_refl 1)).2 pa.val).1)
+          (by simpa using ((hmom 1 (le_refl 1)).2 pb.val).1)).1
     exact hreal.ofReal
   have hf₃_indep : ∀ y, f₃ (replaceRow i x y) = f₃ x := fun y ↦ by
     dsimp only [f₃]
@@ -429,14 +430,14 @@ theorem rowFluct_eq_fluctRow_inv_diag {N : ℕ} {ν : UpperTri N → Measure ℝ
 /-- Product-space split equivalence for `rowIncident i` (local helper). -/
 private lemma measurePreserving_rowIncident_split_aux {N : ℕ} (ν : UpperTri N → Measure ℝ)
     [∀ p, IsProbabilityMeasure (ν p)] (i : Fin N) :
-    let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
-    let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+    let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
+    let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
     MeasurePreserving (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i))
       (Measure.pi ν) ((Measure.pi νRow).prod (Measure.pi νRest)) := by
   intro νRow νRest
   have hmp0 := measurePreserving_piEquivPiSubtypeProd ν (rowIncident i)
-  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p ↦ ν p.1)) = (Measure.pi νRow).prod (Measure.pi νRest) := by
+  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p ↦ ν p.val)) = (Measure.pi νRow).prod (Measure.pi νRest) := by
     congr!
   exact hmeas_eq ▸ hmp0
 
@@ -447,8 +448,8 @@ theorem integral_norm_condExpRow_pow_le {N : ℕ} {ν : UpperTri N → Measure �
     (hint : Integrable (fun x ↦ ‖f x‖ ^ m) (Measure.pi ν)) :
     Integrable (fun x ↦ ‖condExpRow ν i f x‖ ^ m) (Measure.pi ν) ∧
       ∫ x, ‖condExpRow ν i f x‖ ^ m ∂(Measure.pi ν) ≤ ∫ x, ‖f x‖ ^ m ∂(Measure.pi ν) := by
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
-  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
+  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i)
   have hmp := measurePreserving_rowIncident_split_aux ν i
   have hreass : ∀ x y, replaceRow i x y = e.symm (y, (e x).2) := fun x y ↦ by

@@ -46,6 +46,8 @@ and positive-definiteness.
 * R. Askey, *"Radial characteristic functions"*, Technical Summary Report MRC-1262, Mathematics
   Research Center, University of Wisconsin–Madison (1973).
 * H. Wendland, *Scattered Data Approximation*, Cambridge University Press (2005), Section 6.2.
+* Hartmut Führ, Max Getter, *Energy Propagation in Scattering Convolution Networks Can Be
+  Arbitrarily Slow*, arXiv:2406.05121 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

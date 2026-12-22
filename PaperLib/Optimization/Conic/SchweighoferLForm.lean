@@ -35,6 +35,12 @@ Lean axioms:
   `MvPolynomial.schweighoferLForm_X_sq_mul_X`, `MvPolynomial.schweighoferLForm_X_mul_X_mul_X`.
 * `MvPolynomial.schweighoferLForm_aeval_linear_monomial`,
   `MvPolynomial.schweighoferLForm_aeval_linear`.
+
+## References
+
+* Alejandro González Nevado, *Guessing sequences of eigenvectors for LMPs defining spectrahedral
+  relaxations of Eulerian rigidly convex sets*, arXiv:2507.18434 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -104,7 +110,8 @@ noncomputable def schweighoferLForm (p : MvPolynomial σ ℝ) : MvPolynomial σ 
       r * ∑ α ∈ f.support, f.coeff α * schweighoferMonomialWeight p α
     rw [Finset.sum_subset support_smul fun α _ hα ↦ by rw [notMem_support_iff.mp hα, zero_mul],
       Finset.mul_sum]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [coeff_smul, smul_eq_mul, mul_assoc]
+    exact Finset.sum_congr rfl fun α _ ↦ by
+      rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_assoc]
 
 /-- Definitional expansion of `MvPolynomial.schweighoferLForm` over monomial support. -/
 theorem schweighoferLForm_def (p f : MvPolynomial σ ℝ) :
@@ -225,7 +232,9 @@ private lemma coeff_aeval_neg_X (p : MvPolynomial σ ℝ) (α : σ →₀ ℕ) :
       rw [h1, ← map_prod, Finset.prod_pow_eq_pow_sum, monomial_eq, map_one, one_mul]; rfl
     rw [hprod, ← mul_assoc, ← map_mul, mul_comm (p.coeff β), C_mul_monomial, mul_one,
       coeff_monomial]
-    split_ifs with hβα <;> [subst hβα; skip] <;> rfl
+    by_cases hβα : β = α
+    · subst hβα; simp
+    · simp [hβα, Ne.symm hβα]
   rw [Finset.sum_congr rfl hmon, Finset.sum_ite_eq']
   split_ifs with hα <;> [rfl; rw [notMem_support_iff.mp hα, mul_zero]]
 
@@ -301,7 +310,7 @@ private lemma coeff_deg2_sq {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.cons
   have hmem : ∀ m ∈ α.support, emb m ∈ Finset.antidiagonal α := fun m hm ↦ by
     rw [Finset.mem_antidiagonal]; ext j; by_cases hjm : j = m
     · subst hjm; have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hm)
-      simp only [emb, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      simp only [emb, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [emb, Finsupp.single_eq_of_ne hjm]
   have hinj : Set.InjOn emb α.support := fun m₁ _ m₂ _ heq ↦ by
     by_contra hne
@@ -321,7 +330,7 @@ private lemma coeff_deg2_sq {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.cons
   obtain ⟨m, hm⟩ := eq_single_one_of_sum_eq_one (x := x.1) (by omega)
   refine Finset.mem_image.mpr ⟨m, by rw [Finsupp.mem_support_iff, ← hx, hm]; simp,
     Prod.ext hm.symm (Finsupp.ext fun j ↦ ?_)⟩
-  have hj := DFunLike.congr_fun hx j; rw [hm, Finsupp.add_apply] at hj; dsimp [emb]; omega
+  have hj := DFunLike.congr_fun hx j; rw [hm, add_apply] at hj; dsimp [emb]; omega
 
 private lemma coeff_deg3_sq {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.constantCoeff v = 0)
     {α : σ →₀ ℕ} (hdeg : (α.sum fun _ k ↦ k) = 3) :
@@ -336,7 +345,7 @@ private lemma coeff_deg3_sq {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.cons
   have hmemL : ∀ m ∈ α.support, eL m ∈ Finset.antidiagonal α := fun m hm ↦ by
     rw [Finset.mem_antidiagonal]; ext j; by_cases hjm : j = m
     · subst hjm; have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hm)
-      simp only [eL, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      simp only [eL, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [eL, Finsupp.single_eq_of_ne hjm]
   have hmemR : ∀ m ∈ α.support, eR m ∈ Finset.antidiagonal α := fun m hm ↦ by
     rw [Finset.mem_antidiagonal, add_comm]; exact Finset.mem_antidiagonal.mp (hmemL m hm)
@@ -375,11 +384,11 @@ private lemma coeff_deg3_sq {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.cons
     · obtain ⟨m, hm⟩ := eq_single_one_of_sum_eq_one hd1
       refine Finset.mem_union_left _ (Finset.mem_image.mpr ⟨m,
         by rw [Finsupp.mem_support_iff, ← hx, hm]; simp, Prod.ext hm.symm (Finsupp.ext fun j ↦ ?_)⟩)
-      have hj := DFunLike.congr_fun hx j; rw [hm, Finsupp.add_apply] at hj; dsimp [eL]; omega
+      have hj := DFunLike.congr_fun hx j; rw [hm, add_apply] at hj; dsimp [eL]; omega
     · obtain ⟨m, hm⟩ := eq_single_one_of_sum_eq_one hd2
       refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨m,
         by rw [Finsupp.mem_support_iff, ← hx, hm]; simp, Prod.ext (Finsupp.ext fun j ↦ ?_) hm.symm⟩)
-      have hj := DFunLike.congr_fun hx j; rw [hm, Finsupp.add_apply] at hj; dsimp [eR]; omega
+      have hj := DFunLike.congr_fun hx j; rw [hm, add_apply] at hj; dsimp [eR]; omega
 
 private lemma coeff_deg3_cube {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.constantCoeff v = 0)
     {α : σ →₀ ℕ} (hdeg : (α.sum fun _ k ↦ k) = 3) :
@@ -393,7 +402,7 @@ private lemma coeff_deg3_cube {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.co
   have hmemR : ∀ m ∈ α.support, eR m ∈ Finset.antidiagonal α := fun m hm ↦ by
     rw [Finset.mem_antidiagonal]; ext j; by_cases hjm : j = m
     · subst hjm; have := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hm)
-      simp only [eR, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      simp only [eR, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [eR, Finsupp.single_eq_of_ne hjm]
   have hinjR : Set.InjOn eR α.support := fun m₁ _ m₂ _ heq ↦ by
     by_contra hne; have hv := DFunLike.congr_fun (congrArg Prod.snd heq) m₁
@@ -411,7 +420,7 @@ private lemma coeff_deg3_cube {v : MvPowerSeries σ ℝ} (hv0 : MvPowerSeries.co
   obtain ⟨m, hm⟩ := eq_single_one_of_sum_eq_one (x := x.2) (by omega)
   refine Finset.mem_image.mpr ⟨m, by rw [Finsupp.mem_support_iff, ← hx, hm]; simp,
     Prod.ext (Finsupp.ext fun j ↦ ?_) hm.symm⟩
-  have hj := DFunLike.congr_fun hx j; rw [hm, Finsupp.add_apply] at hj; dsimp [eR]; omega
+  have hj := DFunLike.congr_fun hx j; rw [hm, add_apply] at hj; dsimp [eR]; omega
 
 private lemma normalizedReflected_eval_one {p : MvPolynomial σ ℝ} (hp0 : eval 0 p = 1) :
     MvPowerSeries.constantCoeff (normalizedReflectedSeries p) = 1 ∧
@@ -443,7 +452,7 @@ private lemma schweighoferLForm_monomial_one_of_ne_zero {p : MvPolynomial σ ℝ
 private lemma support_pair_single [DecidableEq σ] {i j : σ} (hij : i ≠ j) {a b : ℕ}
     (ha : a ≠ 0) (hb : b ≠ 0) :
     (Finsupp.single i a + Finsupp.single j b).support = {i, j} := by
-  ext m; simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert,
+  ext m; simp only [Finsupp.mem_support_iff, add_apply, Finset.mem_insert,
     Finset.mem_singleton]
   by_cases hmi : m = i
   · subst hmi; simp [Finsupp.single_eq_of_ne hij, ha]
@@ -631,7 +640,7 @@ theorem schweighoferLForm_X_mul_X_mul_X {p : MvPolynomial σ ℝ} (hp0 : eval 0 
   set βij := Finsupp.single i 1 + Finsupp.single j 1
   have hi_not : i ∉ ({j, k} : Finset σ) := by simp [hij, hik]
   have hsα : α.support = insert i {j, k} := by
-    ext m; simp only [α, Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert,
+    ext m; simp only [α, Finsupp.mem_support_iff, add_apply, Finset.mem_insert,
       Finset.mem_singleton]
     by_cases hmi : m = i
     · subst hmi; simp [Finsupp.single_eq_of_ne hij, Finsupp.single_eq_of_ne hik]
@@ -792,7 +801,7 @@ private lemma coeff_single_neg_formalLog_subst_eq {ι : Type*} [Fintype ι]
     rw [ite_eq_right fun heq ↦ hsum_ne (by
       have h0 := DFunLike.congr_fun heq 0
       simp only [Finsupp.single_eq_same] at h0
-      exact h0), mul_zero]
+      exact h0.symm), mul_zero]
   rw [finsum_eq_sum_of_support_subset _ hsupp_sub, Finset.sum_map,
     Finset.sum_pow_eq_sum_piAntidiag Finset.univ (fun i : ι ↦ C (u i) * X i) k,
     map_sum, Finset.mul_sum]
@@ -917,7 +926,7 @@ theorem schweighoferLForm_aeval_linear_monomial {σ τ : Type*} [Fintype σ] [Fi
         coeff_monomial, ite_eq_left rfl]
     · exact fun d _ hd_ne ↦ by
         rw [coeff_monomial, ite_eq_right fun heq ↦
-          hd_ne (_root_.funext fun j ↦ DFunLike.congr_fun heq j)]
+          hd_ne (_root_.funext fun j ↦ (DFunLike.congr_fun heq j).symm)]
     · exact fun hnot ↦ absurd hβ_mem hnot
   dsimp [P₁, P₂] at hcoeff
   rw [hcoeff_sum, hcoeff_sum, show emb (β : τ → ℕ) = β from

@@ -39,6 +39,11 @@ moving-boundary problems `0 < x < s(t)`, `0 < t ≤ T`.
   `MovingBoundaryHeat.derivWithin_derivWithin_Icc_eq_deriv_deriv`,
   `MovingBoundaryHeat.hasDerivAt_derivWithin_Icc_of_contDiffAt`,
   `MovingBoundaryHeat.hasDerivWithinAt_derivWithin_Icc_of_contDiffAt`.
+
+## References
+
+* Evangelos F. Magirou, Paraskevas Vassalos, Nikolaos Barakitis, *On a Boundary Updating Method
+  for the Scalar Stefan Problem*, arXiv:2202.06418 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

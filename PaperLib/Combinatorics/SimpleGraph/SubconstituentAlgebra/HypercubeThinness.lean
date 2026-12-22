@@ -28,6 +28,11 @@ axioms:
 - `SimpleGraph.isThinAt_hypercubeGraph`, `SimpleGraph.isThinAt_hypercubeGraph_three`.
 - `SimpleGraph.isThinAt_top_fin_two`, `SimpleGraph.isThinAt_pathGraph_four_zero`,
   `SimpleGraph.not_isThinAt_pathGraph_four_one`.
+
+## References
+
+* Erika Pirnes, *Minimal relations for the balanced algebra*, arXiv:2305.00102 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

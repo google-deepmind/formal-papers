@@ -140,7 +140,7 @@ private theorem sum_inner_cov_cov_rotatedGradient_eq
   have hK_eq (u : TangentSpace I x) : cov K x u = J x (A u) :=
     J.leviCivitaConnection_rotatedGradient hJ f x u
   have hA_symm (u v : TangentSpace I x) : ⟪A u, v⟫_ℝ = ⟪A v, u⟫_ℝ := by
-    simpa only [Manifold.hessian_def] using
+    simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient] using
       Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp)) u v
   have hterm (i : ι) : ⟪cov K x (cov K x (b i)), b i⟫_ℝ = -⟪J x (A (b i)), A (J x (b i))⟫_ℝ := by
     rw [hK_eq, hK_eq, hJ.isRiemannianHermitian.inner_apply_left, hA_symm, real_inner_comm]
@@ -153,7 +153,7 @@ private theorem sum_inner_cov_cov_rotatedGradient_eq
           Manifold.hessian I f x (J x (b i)) (J x (b j))
         = ∑ j, ⟪A (b i), b j⟫_ℝ * ⟪-J x (A (J x (b i))), b j⟫_ℝ := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            simp only [Manifold.hessian_def, A]
+            simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, A]
             rw [hJ.isRiemannianHermitian.inner_apply_right, inner_neg_left]
       _ = ⟪A (b i), -J x (A (J x (b i)))⟫_ℝ := by
             rw [← b.sum_inner_mul_inner (A (b i)) (-J x (A (J x (b i))))]

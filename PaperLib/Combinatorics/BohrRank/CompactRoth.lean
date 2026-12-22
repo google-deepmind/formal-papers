@@ -36,6 +36,11 @@ This module builds on `PaperLib.Combinatorics.BohrRank.BohrRegularity`,
 - `TopologicalAddGroup.exists_containsBohrSetOfRank_add3_image_zmodTwo`,
   `TopologicalAddGroup.not_containsBohrSet_add3_image_without_sum_zero_zmodTwo`:
   positive and sharpness witnesses on `ZMod 2`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -818,7 +823,7 @@ theorem exists_containsBohrSetOfRank_add3_image_zmodTwo :
   let zH : ZMod 2 →ₜ+ ZMod 2 := 0
   have htop : idH.toAddMonoidHom.range = ⊤ := by
     ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨x, rfl⟩⟩
-  have hbot : zH.toAddMonoidHom.range = ⊥ := by ext x; simp [zH, eq_comm]
+  have hbot : zH.toAddMonoidHom.range = ⊥ := by ext x; simp [zH]
   have _ : idH.toAddMonoidHom.range.FiniteIndex :=
     ⟨by rw [htop, AddSubgroup.index_top]; norm_num⟩
   have _ : zH.toAddMonoidHom.range.FiniteIndex :=
@@ -845,7 +850,7 @@ theorem not_containsBohrSet_add3_image_without_sum_zero_zmodTwo :
        (ContinuousAddMonoidHom.id (ZMod 2)) '' ({(1 : ZMod 2)} : Set (ZMod 2))) =
         ({(1 : ZMod 2)} : Set (ZMod 2)) := by
     ext x
-    simp only [Set.image_singleton, ContinuousAddMonoidHom.coe_zero, Pi.zero_apply,
+    simp only [Set.image_singleton, FunLike.coe_zero, Pi.zero_apply,
       ContinuousAddMonoidHom.coe_id, id_eq, Set.singleton_add_singleton, zero_add]
   rw [heq]
   rintro ⟨k, η, h⟩

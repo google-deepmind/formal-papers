@@ -18,8 +18,8 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Topology.MetricSpace.Lipschitz
-import TauCeti.Analysis.ODE.Gronwall
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.BrownianMotion.UsualFiltration
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.UniformLimit
@@ -46,6 +46,11 @@ proved under standard Lean axioms.
   `ProbabilityTheory.exists_isTwoBarrierReflectedSDESolution_initialJump`,
   `ProbabilityTheory.not_isTwoBarrierReflectedSDESolution_of_le`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ private lemma stronglyAdapted_adaptedReflect {Ω : Type*} {mΩ : MeasurableSpace
     {ℱ : Filtration ℝ≥0 mΩ} {α β : ℝ} (hαβ : α < β) {Y : ℝ≥0 → Ω → ℝ}
     (hY : StronglyAdapted ℱ Y) : StronglyAdapted ℱ (adaptedReflect α β hαβ Y) := fun t ↦ by
   let : MeasurableSpace Ω := ℱ t
-  exact (continuous_subtype_val.comp continuous_projIcc).comp_stronglyMeasurable
+  exact (continuous_subtypeVal.comp continuous_projIcc).comp_stronglyMeasurable
     (StronglyMeasurable.limUnder fun m ↦ RoughPath.StronglyAdapted.twoBarrierReflect hαβ
       (stronglyAdapted_leftInterp hY m) (continuous_leftInterp Y m) t)
 
@@ -248,7 +253,7 @@ private lemma adaptedRegNeg_eq_of_continuous {Ω : Type*} {α β : ℝ} (hαβ :
     fun hf hfn hu ↦ RoughPath.tendstoUniformlyOn_twoBarrierRegNegOn hαβ hf hfn hu
 
 private def ratSup {Ω : Type*} (f : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) : ℝ :=
-  ⨆ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ t}, |f ⟨(q.1 : ℝ), Rat.cast_nonneg.mpr q.2.1⟩ ω|
+  ⨆ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ t}, |f ⟨(q.val : ℝ), Rat.cast_nonneg.mpr q.property.1⟩ ω|
 
 private lemma ratSup_nonneg {Ω : Type*} (f : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
     0 ≤ ratSup f t ω := Real.iSup_nonneg fun _ ↦ abs_nonneg _
@@ -258,7 +263,8 @@ private lemma stronglyMeasurable_ratSup {Ω : Type*} {mΩ : MeasurableSpace Ω}
     StronglyMeasurable[ℱ t] (ratSup f t) := by
   let : MeasurableSpace Ω := ℱ t
   exact (Measurable.iSup fun q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ t} ↦
-    ((hf _).mono (ℱ.mono (q.2.2 : (⟨(q.1 : ℝ), _⟩ : ℝ≥0) ≤ t))).norm.measurable).stronglyMeasurable
+    ((hf _).mono (ℱ.mono (q.property.2 : (⟨(q.val : ℝ), _⟩ : ℝ≥0) ≤
+        t))).norm.measurable).stronglyMeasurable
 
 private lemma ratSup_eq_sSup {Ω : Type*} {f : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hf : Continuous fun s ↦ f s ω) (t : ℝ≥0) :
@@ -266,9 +272,9 @@ private lemma ratSup_eq_sSup {Ω : Type*} {f : ℝ≥0 → Ω → ℝ} {ω : Ω}
   have : Nonempty {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ t} := ⟨⟨0, le_rfl, by simp⟩⟩
   have hbdd : BddAbove ((fun s ↦ |f s ω|) '' Icc 0 t) := (isCompact_Icc.image hf.abs).bddAbove
   have hbdd_q : BddAbove (range fun q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ t} ↦
-      |f ⟨(q.1 : ℝ), Rat.cast_nonneg.mpr q.2.1⟩ ω|) :=
-    ⟨sSup _, by rintro _ ⟨q, rfl⟩; exact le_csSup hbdd ⟨_, ⟨zero_le, q.2.2⟩, rfl⟩⟩
-  refine le_antisymm (ciSup_le fun q ↦ le_csSup hbdd ⟨_, ⟨zero_le, q.2.2⟩, rfl⟩)
+      |f ⟨(q.val : ℝ), Rat.cast_nonneg.mpr q.property.1⟩ ω|) :=
+    ⟨sSup _, by rintro _ ⟨q, rfl⟩; exact le_csSup hbdd ⟨_, ⟨zero_le, q.property.2⟩, rfl⟩⟩
+  refine le_antisymm (ciSup_le fun q ↦ le_csSup hbdd ⟨_, ⟨zero_le, q.property.2⟩, rfl⟩)
     (csSup_le ⟨|f 0 ω|, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_)
   rintro _ ⟨s, hs, rfl⟩
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t) with rfl | ht0
@@ -435,7 +441,7 @@ private lemma integral_sq_ratSup_step_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
             Ioc_subset_Icc_self) (.of_forall fun _ ↦ ratSup_nonneg _ _ _)
           (.of_forall fun _ hs ↦ Ioc_subset_Ioc_right hq hs)) hCd)
         (le_csSup (isCompact_Icc.image hcI.abs).bddAbove ⟨q, ⟨zero_le, hq⟩, rfl⟩))
-    have hcs := TauCeti.MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    have hcs := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
       (fun s ↦ ratSup D₀ s ω) (Ioc 0 t) (by rw [nnvolume_Ioc]; exact ENNReal.coe_ne_top)
       (((continuous_ratSup_nnreal_of_continuous hc₀).pow 2
         ).continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
@@ -462,8 +468,8 @@ private lemma integral_sq_ratSup_step_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hB_bound : ∫ ω, 2 * B ω ^ 2 ∂P ≤
       8 * C_σ ^ 2 * ∫ r in (0 : ℝ)..(t : ℝ), ∫ ω, (ratSup D₀ r.toNNReal ω) ^ 2 ∂P := by
     have hH2 := integral_mono_ae (by
-        simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Function.uncurry_def]
-          using (hH.memLp t).integrable_sq) ((hRpred_int.congr hrat_eq.symm).const_mul (C_σ ^ 2))
+        simpa only [Function.uncurry_def] using (hH.memLp_timeMeasure t).integrable_sq)
+      ((hRpred_int.congr hrat_eq.symm).const_mul (C_σ ^ 2))
       ((Measure.quasiMeasurePreserving_snd.ae hH_bound).mono fun p hω ↦ by
         dsimp only; rw [← sq_abs (H p.1 p.2), ← mul_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (hω p.1) 2)
@@ -492,14 +498,16 @@ private lemma indist_zero_of_ratSup_bound {Ω : Type*} {mΩ : MeasurableSpace Ω
   have hT_zero : ∀ T : ℝ≥0, ∀ᵐ ω ∂P, ∀ t ≤ T, D t ω = 0 := fun T ↦ by
     obtain ⟨hT_lp, hu_cont⟩ := memLp_ratSup_of_ito_bound hW hcW hD_sa hD_cont hH hM₀ hD_bdd T
     let u : ℝ → ℝ := fun t ↦ ∫ ω, (ratSup D t.toNNReal ω) ^ 2 ∂P
-    have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral (c := 0)
-      (K := 2 * C_d ^ 2 * (T : ℝ) + 8 * C_σ ^ 2) hu_cont (by positivity)
-      (fun t ht ↦ by
-        simpa only [u, Real.coe_toNNReal t ht.1, zero_add] using
-          integral_sq_ratSup_step_le hW hcW hD_sa hD_sa hD_cont hD_cont hH hH hCd hM₀ hD_bdd
-            hD_bound hH_bound (Real.toNNReal_le_iff_le_coe.mpr ht.2))
-      (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
-    simp only [Real.toNNReal_coe, zero_mul] at hgron
+    have hu_le : ∀ t ∈ Icc (0 : ℝ) (T : ℝ), u t ≤ 0 + (2 * C_d ^ 2 * (T : ℝ) + 8 * C_σ ^ 2) *
+        ∫ r in (0 : ℝ)..t, u r := fun t ht ↦ by
+      simpa only [u, Real.coe_toNNReal t ht.1, zero_add] using
+        integral_sq_ratSup_step_le hW hcW hD_sa hD_sa hD_cont hD_cont hH hH hCd hM₀ hD_bdd
+          hD_bound hH_bound (Real.toNNReal_le_iff_le_coe.mpr ht.2)
+    have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral (φ := u) (a := 0) (b := (T : ℝ))
+      (c := 0) (K := 2 * C_d ^ 2 * (T : ℝ) + 8 * C_σ ^ 2) hu_cont.integrableOn_Icc (by positivity)
+      ((ae_restrict_mem measurableSet_Icc).mono hu_le) ⟨T.coe_nonneg, le_rfl⟩
+      (hu_le (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
+    simp only [u, Real.toNNReal_coe, zero_mul] at hgron
     have hae_sq := (integral_eq_zero_iff_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
       hT_lp.integrable_sq).mp (le_antisymm hgron (integral_nonneg fun _ ↦ sq_nonneg _))
     filter_upwards [hae_sq, hD_cont] with ω hω hcD t ht
@@ -520,13 +528,15 @@ private lemma exists_bound_clamp_of_lipschitz {α β K : ℝ} (hαβ : α < β) 
       ∃ M : ℝ, 0 ≤ M ∧ ∀ y : ℝ, |f (Set.projIcc α β hαβ.le y : ℝ)| ≤ M := by
   have hf_cont := continuousOn_of_lipschitzOn_Icc hK hf
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf_cont
-  refine ⟨hf_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun y ↦ (Set.projIcc α β hαβ.le y).2,
-    fun y₁ y₂ ↦ (hf _ (Set.projIcc α β hαβ.le y₁).2 _ (Set.projIcc α β hαβ.le y₂).2).trans
+  refine ⟨hf_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun y ↦ (Set.projIcc α β hαβ.le y).property,
+    fun y₁ y₂ ↦ (hf _ (Set.projIcc α β hαβ.le y₁).property _
+        (Set.projIcc α β hαβ.le y₂).property).trans
       (mul_le_mul_of_nonneg_left (by simpa [Subtype.dist_eq, Real.dist_eq] using
         (LipschitzWith.projIcc hαβ.le).dist_le_mul y₁ y₂) hK),
     max M 0, le_max_right _ _, fun y ↦ (show |f (Set.projIcc α β hαβ.le y : ℝ)| ≤ M by
-      simpa [Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le y).2).trans (le_max_left _ _)⟩
+      simpa [Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le y).property).trans
+          (le_max_left _ _)⟩
 
 private lemma brownianIntegrable_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {H K : ℝ≥0 → Ω → ℝ}
@@ -572,13 +582,13 @@ private lemma localIto_clamp_eq {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let σC : ℝ → ℝ := fun y ↦ σ (Set.projIcc α β hαβ.le y : ℝ)
   have hσc : Continuous σC := hσ_cont.comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun y ↦ (Set.projIcc α β hαβ.le y).2
+    (continuous_subtypeVal.comp continuous_projIcc) fun y ↦ (Set.projIcc α β hαβ.le y).property
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hσ_cont
   have hH_sp := isStronglyPredictable_comp_of_continuous
     (isStronglyPredictable_predictableLeftSample hX_sa) hσc
   have hH_bi : BrownianIntegrable ℱ P (fun t ω ↦ σC (predictableLeftSample X t ω)) :=
     brownianIntegrable_of_bound hH_sp fun t ω ↦ by
-      simpa [σC, Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le _).2
+      simpa [σC, Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le _).property
   refine ⟨hH_bi, (hW.localItoIntegral_congr_indist hcW hσ_loc hH_sp fun _ ↦ ?_).trans
     (hW.localItoIntegral_eq_itoIntegral_indist hcW hH_bi)⟩
   filter_upwards [hX_cont, hX_mem] with ω hcX hmem
@@ -891,9 +901,10 @@ private lemma twoBarrierPicard_summable_tail {Ω : Type*} {mΩ : MeasurableSpace
       intro t ht
       let B : Ω → ℝ := fun ω ↦ sSup ((fun q ↦ |hW.itoIntegral (Hseq 0) q ω|) '' Icc 0 T)
       have h_int_H0 : ∫ p, (Hseq 0 p.1 p.2) ^ 2 ∂((timeMeasure T).prod P) ≤ Mσ ^ 2 * (T : ℝ) :=
-        (integral_mono_ae (by
-            simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Function.uncurry_def]
-              using ((hprops 0).2.2.2.memLp T).integrable_sq) (integrable_const (Mσ ^ 2))
+        (integral_mono_ae
+          (by simpa only [Function.uncurry_def] using
+            ((hprops 0).2.2.2.memLp_timeMeasure T).integrable_sq)
+          (integrable_const (Mσ ^ 2))
           (.of_forall fun p ↦ by
             dsimp only; rw [← sq_abs (Hseq 0 p.1 p.2), ← sq_abs Mσ]
             exact pow_le_pow_left₀ (abs_nonneg _)
@@ -990,8 +1001,8 @@ private lemma exists_isTwoBarrierReflectedSDESolution_of_global {Ω : Type*}
   have hY_sp := isStronglyPredictable_predictableLeftSample hY_lim_sa
   have hX_sp : IsStronglyPredictable ℱ X := isStronglyPredictable_comp_of_continuous
     (isStronglyPredictable_predictableLeftSample (stronglyAdapted_adaptedReflect hαβ hY_lim_sa))
-    (continuous_subtype_val.comp continuous_projIcc)
-  have hX_mem : ∀ t ω, X t ω ∈ Icc α β := fun t ω ↦ (Set.projIcc α β hαβ.le _).2
+    (continuous_subtypeVal.comp continuous_projIcc)
+  have hX_mem : ∀ t ω, X t ω ∈ Icc α β := fun t ω ↦ (Set.projIcc α β hαβ.le _).property
   have hY_eq_lim : ∀ᵐ ω ∂P, ∀ t, Y t ω = Y_lim t ω :=
     hY_lim_ae.mono fun ω ⟨hc, _⟩ t ↦ predictableLeftSample_eq_of_continuous hc t
   have hY_cont : ∀ᵐ ω ∂P, Continuous fun t ↦ Y t ω :=

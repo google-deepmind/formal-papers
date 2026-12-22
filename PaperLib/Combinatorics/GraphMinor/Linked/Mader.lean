@@ -24,13 +24,17 @@ fragment lemma for $2k$-vertex-connected graphs:
 
 ## Main declarations
 
-* `SimpleGraph.iso_card_edgeFinset`, `SimpleGraph.card_edgeFinset_le_choose_two`,
+* `SimpleGraph.exists_separation_of_not_isVertexConnected`,
   `SimpleGraph.card_edgeFinset_erase_ge`,
-  `SimpleGraph.exists_separation_of_not_isVertexConnected`,
-  `SimpleGraph.card_inter_ge_of_separation`.
-* `SimpleGraph.exists_induce_isVertexConnected_of_card_edgeFinset_gt`,
-  `SimpleGraph.exists_induce_isVertexConnected_of_card_edgeFinset_gt_mul`.
-* `SimpleGraph.exists_adj_isVertexConnected_contractEdge`.
+  `SimpleGraph.exists_induce_isVertexConnected_of_card_edgeFinset_gt`,
+  `SimpleGraph.exists_induce_isVertexConnected_of_card_edgeFinset_gt_mul`,
+  `SimpleGraph.card_inter_ge_of_separation`,
+  `SimpleGraph.exists_adj_isVertexConnected_contractEdge`.
+
+## References
+
+* Wanting Sun, Guanghui Wang, Pingchuan Yang, *Subdivision-free graphs with the maximum spectral
+  radius*, arXiv:2507.04257 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,26 +47,6 @@ section MaderConnectivity
 
 variable {V W : Type*}
 
-/-- Isomorphic finite simple graphs have the same number of edges. -/
-theorem iso_card_edgeFinset [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
-    [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
-    #G.edgeFinset = #H.edgeFinset := by
-  classical
-  refine Finset.card_bij (fun f _ ↦ Sym2.map e f) ?_ ?_ ?_
-  · intro f hf
-    rw [mem_edgeFinset] at hf ⊢
-    induction f with
-    | h u v => exact H.mem_edgeSet.mpr (e.map_rel_iff.mpr (G.mem_edgeSet.mp hf))
-  · intro f₁ _ f₂ _ h
-    exact Sym2.map.injective e.injective h
-  · intro g hg
-    rw [mem_edgeFinset] at hg
-    induction g with
-    | h u v =>
-      refine ⟨s(e.symm u, e.symm v), mem_edgeFinset.mpr ?_, ?_⟩
-      · exact G.mem_edgeSet.mpr (e.symm.map_rel_iff.mpr (H.mem_edgeSet.mp hg))
-      · simp [Sym2.map_mk]
-
 private lemma card_edgeFinset_induce_univ [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     #(G.induce (Finset.univ : Finset V)).edgeFinset = #G.edgeFinset := by
@@ -73,22 +57,7 @@ private lemma card_edgeFinset_induce_univ [Fintype V]
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by intro _ _; rfl }
-  exact iso_card_edgeFinset he
-
-/-- Upper bound `#G.edgeFinset ≤ (Fintype.card V).choose 2` on a finite simple graph. -/
-theorem card_edgeFinset_le_choose_two [Fintype V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] :
-    #G.edgeFinset ≤ (Fintype.card V).choose 2 := by
-  classical
-  have hsub : G.edgeFinset ⊆ (⊤ : SimpleGraph V).edgeFinset := by
-    intro e he
-    rw [mem_edgeFinset] at he ⊢
-    induction e with
-    | h u v =>
-      have hne : u ≠ v := (G.mem_edgeSet.mp he).ne
-      exact (⊤ : SimpleGraph V).mem_edgeSet.mpr hne
-  have hle := card_le_card hsub
-  rwa [card_edgeFinset_top_eq_card_choose_two] at hle
+  exact he.card_edgeFinset_eq
 
 /-- If a finite graph on at least `κ + 1` vertices is not `κ`-vertex-connected, it admits a
 separation `(A, B)` with `A ∪ B = univ`, `#(A ∩ B) < κ`, both sides `A \ B` and `B \ A`
@@ -208,7 +177,7 @@ private lemma card_edgeFinset_induce_le_sum_of_separation [Fintype V] [Decidable
     intro e he
     rw [mem_edgeFinset] at he
     induction e with
-    | h u v =>
+    | mk u v =>
       have huv : G.Adj u v := G.mem_edgeSet.mp he
       have hu : u ∈ A ∨ u ∈ B := mem_union.mp (hunion ▸ mem_univ u)
       have hv : v ∈ A ∨ v ∈ B := mem_union.mp (hunion ▸ mem_univ v)
@@ -245,8 +214,8 @@ private lemma card_edgeFinset_induce_le_sum_of_separation_subset [DecidableEq V]
   classical
   have hAS : A ⊆ S := hunion ▸ subset_union_left
   have hBS : B ⊆ S := hunion ▸ subset_union_right
-  let A' : Finset (S : Set V) := Finset.univ.filter fun x ↦ x.1 ∈ A
-  let B' : Finset (S : Set V) := Finset.univ.filter fun x ↦ x.1 ∈ B
+  let A' : Finset (S : Set V) := Finset.univ.filter fun x ↦ x.val ∈ A
+  let B' : Finset (S : Set V) := Finset.univ.filter fun x ↦ x.val ∈ B
   have hunion' : A' ∪ B' = Finset.univ := by
     ext ⟨x, hx⟩
     simp only [mem_union, mem_filter, mem_univ, true_and, iff_true, A', B']
@@ -258,30 +227,30 @@ private lemma card_edgeFinset_induce_le_sum_of_separation_subset [DecidableEq V]
     exact hnoedge a (mem_sdiff.mpr ha) b (mem_sdiff.mpr hb) hadj
   have hmain := card_edgeFinset_induce_le_sum_of_separation (G.induce (S : Set V)) hunion' hnoedge'
   have isoA : (G.induce (S : Set V)).induce (A' : Set (S : Set V)) ≃g G.induce (A : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hx := x.2
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hx := x.property
         simp only [SetLike.coe_sort_coe, SetLike.mem_coe, mem_filter, mem_univ, true_and,
           A'] at hx
         exact hx⟩
-      invFun := fun x ↦ ⟨⟨x.1, hAS x.2⟩, by
+      invFun := fun x ↦ ⟨⟨x.val, hAS x.property⟩, by
         simp only [SetLike.coe_sort_coe, SetLike.mem_coe, mem_filter, mem_univ, true_and, A']
-        exact x.2⟩
+        exact x.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_rel_iff' := by intro _ _; rfl }
   have isoB : (G.induce (S : Set V)).induce (B' : Set (S : Set V)) ≃g G.induce (B : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hx := x.2
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hx := x.property
         simp only [SetLike.coe_sort_coe, SetLike.mem_coe, mem_filter, mem_univ, true_and,
           B'] at hx
         exact hx⟩
-      invFun := fun x ↦ ⟨⟨x.1, hBS x.2⟩, by
+      invFun := fun x ↦ ⟨⟨x.val, hBS x.property⟩, by
         simp only [SetLike.coe_sort_coe, SetLike.mem_coe, mem_filter, mem_univ, true_and, B']
-        exact x.2⟩
+        exact x.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_rel_iff' := by intro _ _; rfl }
-  rw [iso_card_edgeFinset isoA, iso_card_edgeFinset isoB] at hmain
+  rw [isoA.card_edgeFinset_eq, isoB.card_edgeFinset_eq] at hmain
   exact hmain
 
 /-- Deleting a vertex `v` removes at most `G.degree v` edges. -/
@@ -305,7 +274,7 @@ theorem card_edgeFinset_erase_ge [Fintype V] [DecidableEq V]
     intro e he
     rw [mem_edgeFinset] at he
     induction e with
-    | h a b =>
+    | mk a b =>
       have hab : G.Adj a b := G.mem_edgeSet.mp he
       by_cases hav : a = v
       · subst hav
@@ -344,7 +313,7 @@ theorem exists_induce_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
   obtain ⟨hS_card, hS_edge⟩ := (mem_filter.mp hS_mem).2
   have hS_ne : #S ≠ c + 1 := by
     intro heq
-    have hle := card_edgeFinset_le_choose_two (G.induce (S : Set V))
+    have hle := (G.induce (S : Set V)).card_edgeFinset_le_card_choose_two
     have hcard_S : Fintype.card (S : Set V) = #S := Fintype.card_coe S
     rw [hcard_S, heq] at hle
     have hchoose : (c + 1).choose 2 ≤ c * (c + 1 - κ) := by
@@ -374,18 +343,18 @@ theorem exists_induce_isVertexConnected_of_card_edgeFinset_gt [Fintype V]
     have isoS' : (G.induce (S : Set V)).induce
         ((Finset.univ.erase (⟨v, hv⟩ : (S : Set V)) : Finset (S : Set V)) : Set (S : Set V)) ≃g
         G.induce (S' : Set V) :=
-      { toFun := fun x ↦ ⟨x.1.1, by
-          have := x.2
+      { toFun := fun x ↦ ⟨x.val.val, by
+          have := x.property
           simp only [mem_coe, mem_erase, ne_eq, Subtype.ext_iff, mem_univ, and_true] at this
-          exact mem_erase.mpr ⟨this, x.1.2⟩⟩
-        invFun := fun x ↦ ⟨⟨x.1, mem_of_mem_erase x.2⟩, by
+          exact mem_erase.mpr ⟨this, x.val.property⟩⟩
+        invFun := fun x ↦ ⟨⟨x.val, mem_of_mem_erase x.property⟩, by
           simp only [mem_coe, mem_erase, ne_eq, Subtype.ext_iff, mem_univ, and_true]
-          exact (mem_erase.mp x.2).1⟩
+          exact (mem_erase.mp x.property).1⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl
         map_rel_iff' := by intro _ _; rfl }
     have herase := card_edgeFinset_erase_ge (G.induce (S : Set V)) ⟨v, hv⟩
-    rw [iso_card_edgeFinset isoS'] at herase
+    rw [isoS'.card_edgeFinset_eq] at herase
     have hS'_edge : c * (#S' - κ) < #(G.induce (S' : Set V)).edgeFinset := by
       have hmul : c * (#S - κ) = c * (#S' - κ) + c := by
         have : #S - κ = (#S' - κ) + 1 := by omega
@@ -517,7 +486,7 @@ theorem exists_induce_isVertexConnected_of_card_edgeFinset_gt_mul [Fintype V]
   have hcV : c < Fintype.card V := by
     by_contra hle
     push Not at hle
-    have h1 := card_edgeFinset_le_choose_two G
+    have h1 := G.card_edgeFinset_le_card_choose_two
     have h2 : 2 * (Fintype.card V).choose 2 ≤ Fintype.card V * (Fintype.card V - 1) := by
       rw [Nat.choose_two_right]
       omega
@@ -679,17 +648,17 @@ theorem card_inter_ge_of_separation [Fintype V] [DecidableEq V]
         False := by
     have hgen : ∀ (u v : ↑((A ∩ B : Finset V) : Set V)ᶜ),
         (G.induce ((A ∩ B : Finset V) : Set V)ᶜ).Walk u v →
-        u.1 ∈ A \ B → v.1 ∈ B \ A → False := by
+        u.val ∈ A \ B → v.val ∈ B \ A → False := by
       intro u v p hu hv
       induction p with
       | nil => exact (mem_sdiff.mp hv).2 (mem_sdiff.mp hu).1
       | @cons u w _ huw _ ih =>
-        have hw_mem : w.1 ∈ A ∪ B := hunion ▸ mem_univ w.1
+        have hw_mem : w.val ∈ A ∪ B := hunion ▸ mem_univ w.val
         rcases mem_union.mp hw_mem with hwA | hwB
-        · have hw_notB : w.1 ∉ B := fun hwB ↦ w.2 (mem_inter.mpr ⟨hwA, hwB⟩)
+        · have hw_notB : w.val ∉ B := fun hwB ↦ w.property (mem_inter.mpr ⟨hwA, hwB⟩)
           exact ih (mem_sdiff.mpr ⟨hwA, hw_notB⟩) hv
-        · have hw_notA : w.1 ∉ A := fun hwA ↦ w.2 (mem_inter.mpr ⟨hwA, hwB⟩)
-          exact hnoedge u.1 hu w.1 (mem_sdiff.mpr ⟨hwB, hw_notA⟩) huw
+        · have hw_notA : w.val ∉ A := fun hwA ↦ w.property (mem_inter.mpr ⟨hwA, hwB⟩)
+          exact hnoedge u.val hu w.val (mem_sdiff.mpr ⟨hwB, hw_notA⟩) huw
     exact fun p ↦ hgen ⟨a, ha_not⟩ ⟨b, hb_not⟩ p ha hb
   exact hwalk_no q
 
@@ -1066,10 +1035,10 @@ theorem exists_adj_isVertexConnected_contractEdge [Fintype V] [DecidableEq V]
   rcases hA_non with hAC | hAD <;> rcases hB_non with hBC | hBD
   · have hS_AD_emp : S_AD = ∅ := by
       by_contra hne
-      exact hnot_AD_BC ⟨nonempty_iff_ne_empty.mpr hne, hBC⟩
+      exact hnot_AD_BC ⟨ne_empty_iff_nonempty.mp hne, hBC⟩
     have hS_BD_emp : S_BD = ∅ := by
       by_contra hne
-      exact hnot_AC_BD ⟨hAC, nonempty_iff_ne_empty.mpr hne⟩
+      exact hnot_AC_BD ⟨hAC, ne_empty_iff_nonempty.mp hne⟩
     have hsub : D \ C ⊆ A ∩ B := by
       intro z hz
       have hz_mem : z ∈ A ∪ B := hAB_union ▸ mem_univ z
@@ -1087,10 +1056,10 @@ theorem exists_adj_isVertexConnected_contractEdge [Fintype V] [DecidableEq V]
   · exact hnot_AD_BC ⟨hAD, hBC⟩
   · have hS_AC_emp : S_AC = ∅ := by
       by_contra hne
-      exact hnot_AC_BD ⟨nonempty_iff_ne_empty.mpr hne, hBD⟩
+      exact hnot_AC_BD ⟨ne_empty_iff_nonempty.mp hne, hBD⟩
     have hS_BC_emp : S_BC = ∅ := by
       by_contra hne
-      exact hnot_AD_BC ⟨hAD, nonempty_iff_ne_empty.mpr hne⟩
+      exact hnot_AD_BC ⟨hAD, ne_empty_iff_nonempty.mp hne⟩
     have hsub : C \ D ⊆ A ∩ B := by
       intro z hz
       have hz_mem : z ∈ A ∪ B := hAB_union ▸ mem_univ z

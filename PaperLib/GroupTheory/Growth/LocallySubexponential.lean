@@ -57,6 +57,11 @@ amenable in every topological group topology.
   `Group.exists_nontrivial_not_isFCGroup`,
   `Group.exists_nontrivial_hasLocallySubexponentialGrowth`,
   `Group.exists_nontrivial_not_hasLocallySubexponentialGrowth`.
+
+## References
+
+* Petr Naryshkin, *URP, comparison, mean dimension, and sharp shift embeddability*,
+  arXiv:2410.01757 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,11 +253,11 @@ private lemma hasLocallySubexponentialGrowth_of_mulEquiv {A B : Type*} [Group A]
     have : IsMulFG K := hK
     infer_instance
   let eK : K' ≃* K :=
-    { toFun := fun x ↦ ⟨φ x.1, x.2⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, by simp [K']⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1)
-      map_mul' := fun x y ↦ Subtype.ext (φ.map_mul x.1 y.1) }
+    { toFun := fun x ↦ ⟨φ x.val, x.property⟩
+      invFun := fun y ↦ ⟨φ.symm y.val, by simp [K']⟩
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val)
+      map_mul' := fun x y ↦ Subtype.ext (φ.map_mul x.val y.val) }
   have := hA.hasSubexponentialGrowth_of_fg K' hK'
   exact (hasSubexponentialGrowth_congr eK).mp this
 
@@ -327,7 +332,8 @@ theorem HasLocallySubexponentialGrowth.of_surjective {G Q : Type*} [Group G] [Gr
     ext q
     simp only [Set.mem_image, hσ]
     exact ⟨fun ⟨t, ht, hqt⟩ ↦ hqt ▸ ht, fun hq ↦ ⟨q, hq, rfl⟩⟩
-  let g : H →* K := (f.comp H.subtype).codRestrict K fun x ↦ hmap ▸ Subgroup.mem_map_of_mem f x.2
+  let g : H →* K :=
+      (f.comp H.subtype).codRestrict K fun x ↦ hmap ▸ Subgroup.mem_map_of_mem f x.property
   have hg : Function.Surjective g := fun ⟨q, hq⟩ ↦ by
     have hq' : q ∈ H.map f := hmap.symm ▸ hq
     obtain ⟨x, hx, hfx⟩ := Subgroup.mem_map.mp hq'
@@ -390,15 +396,15 @@ theorem le_finiteNormalRadical {G : Type*} [Group G] (N : Subgroup G) [hN : N.No
   le_iSup_of_le N (le_iSup_of_le hN (le_iSup_of_le hfin le_rfl))
 
 private lemma finiteNormalRadical_eq_iSup_subtype (G : Type*) [Group G] :
-    finiteNormalRadical G = ⨆ N : {N : Subgroup G // N.Normal ∧ Finite N}, N.1 := by
+    finiteNormalRadical G = ⨆ N : {N : Subgroup G // N.Normal ∧ Finite N}, N.val := by
   refine le_antisymm ?_ ?_
   · refine iSup₂_le fun N hN ↦ iSup_le fun hfin ↦ ?_
-    exact le_iSup (fun M : {N : Subgroup G // N.Normal ∧ Finite N} ↦ M.1) ⟨N, hN, hfin⟩
+    exact le_iSup (fun M : {N : Subgroup G // N.Normal ∧ Finite N} ↦ M.val) ⟨N, hN, hfin⟩
   · refine iSup_le fun ⟨N, hN, hfin⟩ ↦ ?_
     exact @le_finiteNormalRadical G _ N hN hfin
 
 private lemma directed_finiteNormalSubgroup (G : Type*) [Group G] :
-    Directed (· ≤ ·) (fun N : {N : Subgroup G // N.Normal ∧ Finite N} ↦ N.1) := by
+    Directed (· ≤ ·) (fun N : {N : Subgroup G // N.Normal ∧ Finite N} ↦ N.val) := by
   rintro ⟨N₁, hN₁, hfin₁⟩ ⟨N₂, hN₂, hfin₂⟩
   have hnorm : (N₁ ⊔ N₂).Normal := Subgroup.sup_normal N₁ N₂
   have hset : ((N₁ ⊔ N₂ : Subgroup G) : Set G).Finite := by
@@ -421,7 +427,7 @@ finite normal subgroup of `G`. -/
 instance instNormalFiniteNormalRadical (G : Type*) [Group G] :
     (finiteNormalRadical G).Normal := by
   rw [finiteNormalRadical_eq_iSup_subtype]
-  have : ∀ N : {N : Subgroup G // N.Normal ∧ Finite N}, N.1.Normal := fun N ↦ N.2.1
+  have : ∀ N : {N : Subgroup G // N.Normal ∧ Finite N}, N.val.Normal := fun N ↦ N.property.1
   exact Subgroup.iSup_normal _
 
 /-- Every finitely generated subgroup of `Group.finiteNormalRadical G` is finite. -/
@@ -432,14 +438,14 @@ theorem finite_of_fg_finiteNormalRadical {G : Type*} [Group G]
     ⟨⟨⊥, inferInstance, inferInstance⟩⟩
   obtain ⟨s, hs⟩ := Subgroup.isMulFG_iff.mp hH
   have hdir : Directed (· ⊆ ·)
-      (fun N : {N : Subgroup G // N.Normal ∧ Finite N} ↦ (N.1 : Set G)) :=
+      (fun N : {N : Subgroup G // N.Normal ∧ Finite N} ↦ (N.val : Set G)) :=
     (directed_finiteNormalSubgroup G).mono_comp _ fun _ _ ↦ SetLike.coe_subset_coe.mpr
   have hsub : ((s.image Subtype.val : Finset G) : Set G) ⊆
-      ⋃ N : {N : Subgroup G // N.Normal ∧ Finite N}, (N.1 : Set G) := by
+      ⋃ N : {N : Subgroup G // N.Normal ∧ Finite N}, (N.val : Set G) := by
     rw [Finset.coe_image, ← Subgroup.coe_iSup_of_directed (directed_finiteNormalSubgroup G),
       ← finiteNormalRadical_eq_iSup_subtype]
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   obtain ⟨⟨N, _, hfin⟩, hNs⟩ :=
     hdir.exists_mem_subset_of_finset_subset_biUnion hsub
   have hH'le : H.map (finiteNormalRadical G).subtype ≤ N := by

@@ -289,7 +289,7 @@ lemma iterated_singleDir_deriv_comp {E_in : Type*} [NormedAddCommGroup E_in]
       HasDerivAt (fun s : ℝ ↦ Y j (x + s • e) t) (Y (j + 1) x t) 0) :
     ∀ k : ℕ, 1 ≤ k → ∀ x t, (x, t) ∈ O →
       canonDirDeriv e (fun x' t' ↦ H_op (Y 0 x' t')) k x t =
-        fderiv ℝ H_op (Y 0 x t) (Y k x t) + ΦStep H_op k (fun j : Fin k ↦ Y j.1 x t) := by
+        fderiv ℝ H_op (Y 0 x t) (Y k x t) + ΦStep H_op k (fun j : Fin k ↦ Y j.val x t) := by
   intro k hk
   induction k with
   | zero => omega
@@ -313,7 +313,7 @@ lemma iterated_singleDir_deriv_comp {E_in : Type*} [NormedAddCommGroup E_in]
       have hev : (fun s : ℝ ↦ canonDirDeriv e (fun x' t' ↦ H_op (Y 0 x' t')) (k' + 1)
             (x + s • e) t) =ᶠ[𝓝 0]
           fun s : ℝ ↦ fderiv ℝ H_op (Y 0 (x + s • e) t) (Y (k' + 1) (x + s • e) t) +
-            ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.1 (x + s • e) t) := by
+            ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.val (x + s • e) t) := by
         filter_upwards [hcont.preimage_mem_nhds (hO.mem_nhds (by simpa using hxt))] with s hs
         exact ih hk1 _ _ hs
       have hd_fderiv : HasDerivAt
@@ -330,36 +330,37 @@ lemma iterated_singleDir_deriv_comp {E_in : Type*} [NormedAddCommGroup E_in]
         have h1 := hfd1.clm_apply (hY_deriv (k' + 1) x t hxt)
         simpa [zero_smul, add_zero] using h1
       have hd_phi : HasDerivAt
-          (fun s : ℝ ↦ ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.1 (x + s • e) t))
-          (fderiv ℝ (ΦStep H_op (k' + 1)) (fun j : Fin (k' + 1) ↦ Y j.1 x t)
-            (fun j : Fin (k' + 1) ↦ Y (j.1 + 1) x t)) 0 := by
-        have hpi : HasDerivAt (fun s : ℝ ↦ fun j : Fin (k' + 1) ↦ Y j.1 (x + s • e) t)
-            (fun j : Fin (k' + 1) ↦ Y (j.1 + 1) x t) 0 := by
-          have hfd_pi := hasFDerivAt_pi.2 fun j : Fin (k' + 1) ↦ (hY_deriv j.1 x t hxt).hasFDerivAt
+          (fun s : ℝ ↦ ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.val (x + s • e) t))
+          (fderiv ℝ (ΦStep H_op (k' + 1)) (fun j : Fin (k' + 1) ↦ Y j.val x t)
+            (fun j : Fin (k' + 1) ↦ Y (j.val + 1) x t)) 0 := by
+        have hpi : HasDerivAt (fun s : ℝ ↦ fun j : Fin (k' + 1) ↦ Y j.val (x + s • e) t)
+            (fun j : Fin (k' + 1) ↦ Y (j.val + 1) x t) 0 := by
+          have hfd_pi := hasFDerivAt_pi.2 fun j : Fin (k' +
+              1) ↦ (hY_deriv j.val x t hxt).hasFDerivAt
           simpa using hfd_pi.hasDerivAt
         have hfd := ((contDiff_ΦStep hH (k' + 1)).differentiable (by simp)
-          (fun j : Fin (k' + 1) ↦ Y j.1 x t)).hasFDerivAt
-        have h0 : (fun j : Fin (k' + 1) ↦ Y j.1 (x + (0 : ℝ) • e) t) =
-            fun j : Fin (k' + 1) ↦ Y j.1 x t := by simp
+          (fun j : Fin (k' + 1) ↦ Y j.val x t)).hasFDerivAt
+        have h0 : (fun j : Fin (k' + 1) ↦ Y j.val (x + (0 : ℝ) • e) t) =
+            fun j : Fin (k' + 1) ↦ Y j.val x t := by simp
         rw [← h0] at hfd
         simpa [Function.comp_def] using hfd.comp_hasDerivAt 0 hpi
       have hadd : deriv (fun s : ℝ ↦
           fderiv ℝ H_op (Y 0 (x + s • e) t) (Y (k' + 1) (x + s • e) t) +
-            ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.1 (x + s • e) t)) 0 =
+            ΦStep H_op (k' + 1) (fun j : Fin (k' + 1) ↦ Y j.val (x + s • e) t)) 0 =
           fderiv ℝ (fderiv ℝ H_op) (Y 0 x t) (Y 1 x t) (Y (k' + 1) x t) +
             fderiv ℝ H_op (Y 0 x t) (Y (k' + 2) x t) +
-            fderiv ℝ (ΦStep H_op (k' + 1)) (fun j : Fin (k' + 1) ↦ Y j.1 x t)
-              (fun j : Fin (k' + 1) ↦ Y (j.1 + 1) x t) :=
+            fderiv ℝ (ΦStep H_op (k' + 1)) (fun j : Fin (k' + 1) ↦ Y j.val x t)
+              (fun j : Fin (k' + 1) ↦ Y (j.val + 1) x t) :=
         (hd_fderiv.add hd_phi).deriv
       rw [canonDirDeriv, hev.deriv_eq, hadd, ΦStep_add_two]
       change fderiv ℝ (fderiv ℝ H_op) (Y 0 x t) (Y 1 x t) (Y (k' + 1) x t) +
           fderiv ℝ H_op (Y 0 x t) (Y (k' + 2) x t) +
-          fderiv ℝ (ΦStep H_op (k' + 1)) (fun i : Fin (k' + 1) ↦ Y i.1 x t)
-            (fun i : Fin (k' + 1) ↦ Y (i.1 + 1) x t) =
+          fderiv ℝ (ΦStep H_op (k' + 1)) (fun i : Fin (k' + 1) ↦ Y i.val x t)
+            (fun i : Fin (k' + 1) ↦ Y (i.val + 1) x t) =
         fderiv ℝ H_op (Y 0 x t) (Y (k' + 2) x t) +
           (fderiv ℝ (fderiv ℝ H_op) (Y 0 x t) (Y 1 x t) (Y (k' + 1) x t) +
-            fderiv ℝ (ΦStep H_op (k' + 1)) (fun i : Fin (k' + 1) ↦ Y i.1 x t)
-              (fun i : Fin (k' + 1) ↦ Y (i.1 + 1) x t))
+            fderiv ℝ (ΦStep H_op (k' + 1)) (fun i : Fin (k' + 1) ↦ Y i.val x t)
+              (fun i : Fin (k' + 1) ↦ Y (i.val + 1) x t))
       ring
 
 end CanonicalDerivs
@@ -376,11 +377,11 @@ lemma bootJetOf_eq_of_ball_eq {τ τ₁ : ℝ} {hτ : 0 < τ} {hτ₁ : 0 < τ�
     {w₁ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ₁}
     {w₀ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ}
     (heq : ∀ y (t : Icc (0 : ℝ) τ₁),
-      w₁ (slabMk y t) = w₀ (slabMk y ⟨t.1, t.2.1, t.2.2.trans hle⟩))
+      w₁ (slabMk y t) = w₀ (slabMk y ⟨t.val, t.property.1, t.property.2.trans hle⟩))
     (y : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ₁) :
-    bootJetOf w₁ y t = bootJetOf w₀ y ⟨t.1, t.2.1, t.2.2.trans hle⟩ := by
+    bootJetOf w₁ y t = bootJetOf w₀ y ⟨t.val, t.property.1, t.property.2.trans hle⟩ := by
   have hfn : (fun z ↦ w₁ (slabMk z t)) =
-      fun z ↦ w₀ (slabMk z ⟨t.1, t.2.1, t.2.2.trans hle⟩) :=
+      fun z ↦ w₀ (slabMk z ⟨t.val, t.property.1, t.property.2.trans hle⟩) :=
     funext fun z ↦ heq z t
   simp only [bootJetOf_apply, jet4Of_apply, hfn, heq y t]
 

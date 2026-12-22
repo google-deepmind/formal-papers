@@ -237,7 +237,7 @@ private lemma normAbs_sum_le {F : Type*} [Field F] [NumberField F]
         mul_inv_cancel₀ hα.ne', Real.rpow_one] at h1
     have hw_sum : w (∑ r : ι, f r) ≤ (Fintype.card ι : ℝ) * B ^ α⁻¹ :=
       calc w (∑ r : ι, f r)
-          ≤ ∑ r : ι, w (f r) := w.1.sum_le Finset.univ f
+          ≤ ∑ r : ι, w (f r) := w.val.sum_le Finset.univ f
         _ ≤ ∑ _r : ι, B ^ α⁻¹ := Finset.sum_le_sum fun r _ ↦ hw_each r
         _ = (Fintype.card ι : ℝ) * B ^ α⁻¹ := by simp
     rw [normAbs_inr]
@@ -344,11 +344,11 @@ private lemma span_map_ringHom_eq {F₁ F₂ : Type*} [Field F₁] [Field F₂]
 
 private lemma not_mem_span_prefix {F : Type*} [Field F] {n m k : ℕ} (hk : k < m)
     {y : Fin m → Fin n → F} (hy : LinearIndependent F y) :
-    y ⟨k, hk⟩ ∉ Submodule.span F (Set.range fun l : Fin k ↦ y ⟨l.1, by omega⟩) := by
+    y ⟨k, hk⟩ ∉ Submodule.span F (Set.range fun l : Fin k ↦ y ⟨l.val, by omega⟩) := by
   intro hmem
-  have hsub : Set.range (fun l : Fin k ↦ y ⟨l.1, by omega⟩) ⊆ y '' {a : Fin m | a ≠ ⟨k, hk⟩} := by
+  have hsub : Set.range (fun l : Fin k ↦ y ⟨l.val, by omega⟩) ⊆ y '' {a : Fin m | a ≠ ⟨k, hk⟩} := by
     rintro _ ⟨l, rfl⟩
-    exact ⟨⟨l.1, by omega⟩, fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega, rfl⟩
+    exact ⟨⟨l.val, by omega⟩, fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega, rfl⟩
   exact hy.notMem_span_image (s := {a : Fin m | a ≠ ⟨k, hk⟩}) (fun h ↦ h rfl)
     (Submodule.span_mono hsub hmem)
 
@@ -386,27 +386,27 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
     {y : Fin (N - 1) → Fin N → K} (hy : LinearIndependent K y) :
     ∃ (vK : Fin (N - 1) → Fin N → K) (π : Equiv.Perm (Fin N)),
       (∀ a : Fin (N - 1),
-        vK a - y a ∈ Submodule.span K (Set.range fun l : Fin a.1 ↦ y ⟨l.1, by omega⟩)) ∧
-      (∀ (i : Fin N) (a : Fin (N - 1)), i.1 < a.1 → L (Sum.inr w₀) (π i) ⬝ᵥ vK a = 0) ∧
+        vK a - y a ∈ Submodule.span K (Set.range fun l : Fin a.val ↦ y ⟨l.val, by omega⟩)) ∧
+      (∀ (i : Fin N) (a : Fin (N - 1)), i.val < a.val → L (Sum.inr w₀) (π i) ⬝ᵥ vK a = 0) ∧
       (∀ (a : Fin (N - 1)) (j : Fin N),
         localCoord L c Q (Sum.inr w₀) (vK a) j ≤
-          (2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
+          (2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
             twistedLocalHeight L c Q (Sum.inr w₀) (y a)) := by
   classical
   have hbuild : ∀ k : ℕ, (hk : k ≤ N - 1) →
       ∃ (vK : Fin k → Fin N → K) (p : Fin k → Fin N),
         Function.Injective p ∧
-        (∀ a : Fin k, vK a - y ⟨a.1, by omega⟩ ∈
-          Submodule.span K (Set.range fun l : Fin a.1 ↦ y ⟨l.1, by omega⟩)) ∧
-        (∀ (l a : Fin k), l.1 < a.1 → L (Sum.inr w₀) (p l) ⬝ᵥ vK a = 0) ∧
+        (∀ a : Fin k, vK a - y ⟨a.val, by omega⟩ ∈
+          Submodule.span K (Set.range fun l : Fin a.val ↦ y ⟨l.val, by omega⟩)) ∧
+        (∀ (l a : Fin k), l.val < a.val → L (Sum.inr w₀) (p l) ⬝ᵥ vK a = 0) ∧
         (∀ a : Fin k, L (Sum.inr w₀) (p a) ⬝ᵥ vK a ≠ 0) ∧
         (∀ (a : Fin k) (j : Fin N),
           localCoord L c Q (Sum.inr w₀) (vK a) j ≤
             localCoord L c Q (Sum.inr w₀) (vK a) (p a)) ∧
         (∀ (a : Fin k) (j : Fin N),
           localCoord L c Q (Sum.inr w₀) (vK a) j ≤
-            (2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
-              twistedLocalHeight L c Q (Sum.inr w₀) (y ⟨a.1, by omega⟩)) := by
+            (2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
+              twistedLocalHeight L c Q (Sum.inr w₀) (y ⟨a.val, by omega⟩)) := by
     intro k
     induction k with
     | zero =>
@@ -421,8 +421,8 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
       let ak : Fin (N - 1) := ⟨k, by omega⟩
       have hinner : ∀ m : ℕ, (hm : m ≤ k) →
           ∃ t : Fin N → K,
-            (t - y ak ∈ Submodule.span K (Set.range fun l : Fin m ↦ y ⟨l.1, by omega⟩)) ∧
-            (∀ l : Fin k, l.1 < m → L (Sum.inr w₀) (p l) ⬝ᵥ t = 0) ∧
+            (t - y ak ∈ Submodule.span K (Set.range fun l : Fin m ↦ y ⟨l.val, by omega⟩)) ∧
+            (∀ l : Fin k, l.val < m → L (Sum.inr w₀) (p l) ⬝ᵥ t = 0) ∧
             (∀ j : Fin N, localCoord L c Q (Sum.inr w₀) t j ≤
               (2 : ℝ) ^ ((m : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
                 twistedLocalHeight L c Q (Sum.inr w₀) (y ak)) := by
@@ -441,17 +441,17 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
           let c₀ : K := (L (Sum.inr w₀) (p l₀) ⬝ᵥ t) / denom
           let t' : Fin N → K := t - c₀ • vK l₀
           refine ⟨t', ?_, ?_, ?_⟩
-          · have hsub1 : Submodule.span K (Set.range fun l : Fin m ↦ y ⟨l.1, by omega⟩) ≤
-                Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.1, by omega⟩) := by
+          · have hsub1 : Submodule.span K (Set.range fun l : Fin m ↦ y ⟨l.val, by omega⟩) ≤
+                Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.val, by omega⟩) := by
               rw [Submodule.span_le]; rintro _ ⟨l, rfl⟩
-              exact Submodule.subset_span ⟨⟨l.1, by omega⟩, rfl⟩
+              exact Submodule.subset_span ⟨⟨l.val, by omega⟩, rfl⟩
             have hv_mem : vK l₀ ∈
-                Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.1, by omega⟩) := by
+                Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.val, by omega⟩) := by
               have h1 : vK l₀ - y ⟨m, by omega⟩ ∈
-                  Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.1, by omega⟩) :=
+                  Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.val, by omega⟩) :=
                 hsub1 (hv_span l₀)
               have h2 : y ⟨m, by omega⟩ ∈
-                  Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.1, by omega⟩) :=
+                  Submodule.span K (Set.range fun l : Fin (m + 1) ↦ y ⟨l.val, by omega⟩) :=
                 Submodule.subset_span ⟨⟨m, by omega⟩, rfl⟩
               simpa [sub_add_cancel] using Submodule.add_mem _ h1 h2
             rw [show t' - y ak = (t - y ak) - c₀ • vK l₀ by dsimp only [t']; abel]
@@ -521,12 +521,12 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
           | last => rfl
           | cast b₀ =>
             simp only [Fin.snoc_last, Fin.snoc_castSucc] at hab
-            exact absurd (hab ▸ hvNew_zero b₀ b₀.2) hpNew_ne
+            exact absurd (hab ▸ hvNew_zero b₀ b₀.isLt) hpNew_ne
         | cast a₀ =>
           cases b using Fin.lastCases with
           | last =>
             simp only [Fin.snoc_castSucc, Fin.snoc_last] at hab
-            exact absurd (hab.symm ▸ hvNew_zero a₀ a₀.2) hpNew_ne
+            exact absurd (hab.symm ▸ hvNew_zero a₀ a₀.isLt) hpNew_ne
           | cast b₀ =>
             simp only [Fin.snoc_castSucc] at hab
             exact congrArg Fin.castSucc (hp_inj hab)
@@ -536,7 +536,7 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
         | last =>
           cases l using Fin.lastCases with
           | last => exact absurd hla (lt_irrefl _)
-          | cast l₀ => simpa using hvNew_zero l₀ l₀.2
+          | cast l₀ => simpa using hvNew_zero l₀ l₀.isLt
         | cast a₀ =>
           cases l using Fin.lastCases with
           | last => simp at hla; omega
@@ -559,21 +559,21 @@ private theorem exists_pivoted_elimination {K : Type*} [Field K] [NumberField K]
   obtain ⟨lastIdx, hlastIdx⟩ := Finset.card_pos.mp hcompl_pos
   have hlast_not : ∀ a : Fin (N - 1), p a ≠ lastIdx := fun a hEq ↦
     (Finset.mem_compl.mp hlastIdx) (Finset.mem_image.mpr ⟨a, Finset.mem_univ a, hEq⟩)
-  let f : Fin N → Fin N := fun i ↦ if h : i.1 < N - 1 then p ⟨i.1, h⟩ else lastIdx
+  let f : Fin N → Fin N := fun i ↦ if h : i.val < N - 1 then p ⟨i.val, h⟩ else lastIdx
   have hf_inj : Function.Injective f := by
     intro i₁ i₂ hEq
     dsimp only [f] at hEq
     split_ifs at hEq with h₁ h₂ h₂
-    · exact Fin.ext (congrArg (fun x : Fin (N - 1) ↦ x.1) (hp_inj hEq))
+    · exact Fin.ext (congrArg (fun x : Fin (N - 1) ↦ x.val) (hp_inj hEq))
     · exact absurd hEq (hlast_not _)
     · exact absurd hEq.symm (hlast_not _)
     · exact Fin.ext (by omega)
   let π : Equiv.Perm (Fin N) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
   refine ⟨vK, π, hv_span, ?_, hv_bd⟩
   intro i a hia
-  have hi : i.1 < N - 1 := lt_trans hia a.2
-  rw [show π i = p ⟨i.1, hi⟩ by simp [π, f, hi]]
-  exact hv_zero ⟨i.1, hi⟩ a hia
+  have hi : i.val < N - 1 := lt_trans hia a.isLt
+  rw [show π i = p ⟨i.val, hi⟩ by simp [π, f, hi]]
+  exact hv_zero ⟨i.val, hi⟩ a hia
 
 end StageOneElimination
 
@@ -806,7 +806,7 @@ private def Stage3Inv {K : Type*} [Field K] [NumberField K]
   LinearIndependent Ek w ∧
   Submodule.span Ek (Set.range w) =
     Submodule.span Ek (Set.range fun l : Fin k ↦
-      fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨l.1, by omega⟩ j)) ∧
+      fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨l.val, by omega⟩ j)) ∧
   (∀ u, 1 ≤ Ak u) ∧
   HasFiniteMulSupport Ak ∧
   ∏ᶠ u : Place Ek, Ak u ≤ (2 : ℝ) ^ N * (k.factorial : ℝ) * (5 : ℝ) ^ (k * (k - 1) / 2) ∧
@@ -821,7 +821,7 @@ private def Stage3Inv {K : Type*} [Field K] [NumberField K]
     localCoord (pullbackForms K Ek L) (pullbackWeights K Ek c) Q u (w l) j ≤ Ak u) ∧
   (∀ (l : Fin k) (u : Place Ek), placeComap K Ek u = Sum.inr w₀ → ∀ i : Fin N,
     localCoord (pullbackForms K Ek L) (pullbackWeights K Ek c) Q u (w l) (π i) ≤
-      Ak u * (μ ⟨min i.1 l.1, by omega⟩) ^
+      Ak u * (μ ⟨min i.val l.val, by omega⟩) ^
         ((placeLocalDeg K Ek u : ℝ) / (Module.finrank K Ek : ℝ)))
 
 private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
@@ -832,8 +832,8 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
     (E₀ : IntermediateField K (AlgebraicClosure K))
     (z vE : Fin (N - 1) → Fin N → E₀) (hz_li : LinearIndependent E₀ z)
     (hzv_span : ∀ a : Fin (N - 1),
-      z a - vE a ∈ Submodule.span E₀ (Set.range fun l : Fin a.1 ↦ z ⟨l.1, by omega⟩))
-    (hvE_zero : ∀ (i : Fin N) (a : Fin (N - 1)), i.1 < a.1 →
+      z a - vE a ∈ Submodule.span E₀ (Set.range fun l : Fin a.val ↦ z ⟨l.val, by omega⟩))
+    (hvE_zero : ∀ (i : Fin N) (a : Fin (N - 1)), i.val < a.val →
       (fun j ↦ algebraMap K E₀ (L (Sum.inr w₀) (π i) j)) ⬝ᵥ vE a = 0)
     {k : ℕ} (hk : k + 1 ≤ N - 1)
     (Ek : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K Ek] [NumberField Ek]
@@ -939,29 +939,29 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
   have hwLift_li : LinearIndependent Ek1 wLift :=
     linearIndependent_map_ringHom inclStep.toRingHom hw_li
   have hwLift_span : Submodule.span Ek1 (Set.range wLift) =
-      Submodule.span Ek1 (Set.range fun l : Fin k ↦ fun j ↦ incl₀ (z ⟨l.1, by omega⟩ j)) :=
+      Submodule.span Ek1 (Set.range fun l : Fin k ↦ fun j ↦ incl₀ (z ⟨l.val, by omega⟩ j)) :=
     span_map_ringHom_eq inclStep.toRingHom hw_span
   have hwNew_not : wNew ∉ Submodule.span Ek1 (Set.range wLift) := by
     intro hmem
     have hsum_mem : (∑ l : Fin k, ξ l • wLift l) ∈ Submodule.span Ek1 (Set.range wLift) :=
       Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
     have hzk_mem : zk' ∈ Submodule.span Ek1
-        (Set.range fun l : Fin k ↦ fun j ↦ incl₀ (z ⟨l.1, by omega⟩ j)) := by
+        (Set.range fun l : Fin k ↦ fun j ↦ incl₀ (z ⟨l.val, by omega⟩ j)) := by
       rw [← hwLift_span]
       simpa [wNew, sub_add_cancel] using Submodule.add_mem _ hmem hsum_mem
     exact not_mem_span_prefix (show k < N - 1 by omega)
       (linearIndependent_map_ringHom incl₀.toRingHom hz_li) hzk_mem
   have hw'_span : Submodule.span Ek1 (Set.range w') =
       Submodule.span Ek1 (Set.range fun l : Fin (k + 1) ↦
-        fun j : Fin N ↦ incl₀ (z ⟨l.1, by omega⟩ j)) := by
+        fun j : Fin N ↦ incl₀ (z ⟨l.val, by omega⟩ j)) := by
     apply le_antisymm
     · rw [Submodule.span_le]
       rintro _ ⟨l, rfl⟩
       have hsub : Submodule.span Ek1 (Set.range wLift) ≤
           Submodule.span Ek1 (Set.range fun r : Fin (k + 1) ↦
-            fun j ↦ incl₀ (z ⟨r.1, by omega⟩ j)) := by
+            fun j ↦ incl₀ (z ⟨r.val, by omega⟩ j)) := by
         rw [hwLift_span, Submodule.span_le]; rintro _ ⟨r, rfl⟩
-        exact Submodule.subset_span ⟨⟨r.1, by omega⟩, rfl⟩
+        exact Submodule.subset_span ⟨⟨r.val, by omega⟩, rfl⟩
       cases l using Fin.lastCases with
       | last =>
         simp only [w', Fin.snoc_last, wNew]
@@ -1002,7 +1002,7 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
   have hpull_w_above : ∀ (l : Fin k) (u : Place Ek1), placeComap K Ek1 u = Sum.inr w₀ →
       ∀ i : Fin N, localCoord (pullbackForms K Ek1 L) (pullbackWeights K Ek1 c) Q u
         (wLift l) (π i) ≤
-        Apull u * (μ ⟨min i.1 l.1, by omega⟩) ^
+        Apull u * (μ ⟨min i.val l.val, by omega⟩) ^
           ((placeLocalDeg K Ek1 u : ℝ) / (Module.finrank K Ek1 : ℝ)) := fun l u hu i ↦
     localCoord_pullback_tower_above w₀ L c hQ (w l) (π i)
       (fun v ↦ zero_le_one.trans (hAk1 v)) (hμ_pos _).le (fun v hv ↦ hAk_w_above l v hv i) u hu
@@ -1052,7 +1052,7 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
     | last =>
       simp only [w', Fin.snoc_last, Fin.val_last]
       set α : ℝ := (placeLocalDeg K Ek1 u : ℝ) / (Module.finrank K Ek1 : ℝ)
-      set Htarget : ℝ := (μ ⟨min i.1 k, by omega⟩) ^ α
+      set Htarget : ℝ := (μ ⟨min i.val k, by omega⟩) ^ α
       have hH_nn : 0 ≤ Htarget := Real.rpow_nonneg (hμ_pos _).le _
       let terms : Fin (k + 1) → Fin N → Ek1 :=
         Fin.snoc (fun r : Fin k ↦ (inclStep (γ r) - ξ r) • wLift r) vk'
@@ -1067,7 +1067,7 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
         terms (π i) hB_nn (Fin.lastCases
           (by
             simp only [terms, Fin.snoc_last]
-            by_cases hik : i.1 < k
+            by_cases hik : i.val < k
             · have hdot0 : pullbackForms K Ek1 L u (π i) ⬝ᵥ vk' = 0 := by
                 have heq : pullbackForms K Ek1 L u (π i) ⬝ᵥ vk' =
                     incl₀ ((fun j ↦ algebraMap K E₀ (L (Sum.inr w₀) (π i) j)) ⬝ᵥ vE ak) := by
@@ -1076,7 +1076,7 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
                 rw [heq, hvE_zero i ak hik, map_zero]
               simp only [localCoord, hdot0, map_zero, zero_mul]
               exact hB_nn
-            · have hmin : (⟨min i.1 k, by omega⟩ : Fin (N - 1)) = ak :=
+            · have hmin : (⟨min i.val k, by omega⟩ : Fin (N - 1)) = ak :=
                 Fin.ext (by simp [ak]; omega)
               have hHt : Htarget = (μ ak) ^ α := by dsimp only [Htarget]; rw [hmin]
               rw [hHt]
@@ -1085,15 +1085,15 @@ private theorem stage3_gluing_step {K : Type*} [Field K] [NumberField K]
                 (Real.rpow_nonneg (hμ_pos _).le _)))
           (fun r ↦ by
             simp only [terms, Fin.snoc_castSucc, localCoord_smul]
-            have hμ_le : μ ⟨min i.1 r.1, by omega⟩ ≤ μ ⟨min i.1 k, by omega⟩ :=
-              hmono (show (⟨min i.1 r.1, by omega⟩ : Fin (N - 1)) ≤
-                ⟨min i.1 k, by omega⟩ from min_le_min_left i.1 r.2.le)
-            have hH_le : (μ ⟨min i.1 r.1, by omega⟩) ^ α ≤ Htarget :=
+            have hμ_le : μ ⟨min i.val r.val, by omega⟩ ≤ μ ⟨min i.val k, by omega⟩ :=
+              hmono (show (⟨min i.val r.val, by omega⟩ : Fin (N - 1)) ≤
+                ⟨min i.val k, by omega⟩ from min_le_min_left i.val r.isLt.le)
+            have hH_le : (μ ⟨min i.val r.val, by omega⟩) ^ α ≤ Htarget :=
               Real.rpow_le_rpow (hμ_pos _).le hμ_le (by positivity)
             calc normAbs u (inclStep (γ r) - ξ r) *
                   localCoord (pullbackForms K Ek1 L) (pullbackWeights K Ek1 c) Q u
                     (wLift r) (π i)
-                ≤ g r u * (Apull u * (μ ⟨min i.1 r.1, by omega⟩) ^ α) :=
+                ≤ g r u * (Apull u * (μ ⟨min i.val r.val, by omega⟩) ^ α) :=
                   mul_le_mul (hg_above r u hu) (hpull_w_above r u hu i)
                     (localCoord_nonneg _ _ hQ.le _ _ _) (zero_le_one.trans (hg1 r u))
               _ ≤ G u * (Apull u * Htarget) :=
@@ -1140,7 +1140,7 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
         (∀ (a : Fin (N - 1)) (u : Place E), placeComap K E u = Sum.inr w₀ → ∀ i : Fin N,
           normAbs u (pullbackForms K E L u (π i) ⬝ᵥ w a) *
             Q ^ (-pullbackWeights K E c u (π i)) ≤
-            A u * (twistedHeight L c Q (y ⟨min i.1 a.1, by omega⟩)) ^
+            A u * (twistedHeight L c Q (y ⟨min i.val a.val, by omega⟩)) ^
               ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) := by
   classical
   let μ : Fin (N - 1) → ℝ := fun a ↦ twistedHeight L c Q (y a)
@@ -1161,23 +1161,23 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
       simpa only [z, smul_smul] using hg
     exact (mul_eq_zero.mp (hyE₀ (fun b ↦ g b * s b) hg' a)).resolve_right (hs_ne a)
   have hzv_span : ∀ a : Fin (N - 1),
-      z a - vE a ∈ Submodule.span E₀ (Set.range fun l : Fin a.1 ↦ z ⟨l.1, by omega⟩) := by
+      z a - vE a ∈ Submodule.span E₀ (Set.range fun l : Fin a.val ↦ z ⟨l.val, by omega⟩) := by
     intro a
     obtain ⟨r, hr⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp (hvK_span a)
     refine (Submodule.mem_span_range_iff_exists_fun E₀).mpr
-      ⟨fun l ↦ -(s a * algebraMap K E₀ (r l) * (s ⟨l.1, by omega⟩)⁻¹), ?_⟩
+      ⟨fun l ↦ -(s a * algebraMap K E₀ (r l) * (s ⟨l.val, by omega⟩)⁻¹), ?_⟩
     funext j
     have hj := congrFun hr j
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.sub_apply] at hj ⊢
-    have hstep : ∀ l : Fin a.1,
-        -(s a * algebraMap K E₀ (r l) * (s ⟨l.1, by omega⟩)⁻¹) * z ⟨l.1, by omega⟩ j =
-          -(s a * algebraMap K E₀ (r l * y ⟨l.1, by omega⟩ j)) := fun l ↦ by
+    have hstep : ∀ l : Fin a.val,
+        -(s a * algebraMap K E₀ (r l) * (s ⟨l.val, by omega⟩)⁻¹) * z ⟨l.val, by omega⟩ j =
+          -(s a * algebraMap K E₀ (r l * y ⟨l.val, by omega⟩ j)) := fun l ↦ by
       simp only [z, Pi.smul_apply, smul_eq_mul, map_mul]
-      have hs0 := hs_ne ⟨l.1, by omega⟩
+      have hs0 := hs_ne ⟨l.val, by omega⟩
       field_simp [hs0]
     simp_rw [hstep, Finset.sum_neg_distrib, ← Finset.mul_sum, ← map_sum, hj, map_sub]
     simp only [z, vE, Pi.smul_apply, smul_eq_mul]; ring
-  have hvE_zero : ∀ (i : Fin N) (a : Fin (N - 1)), i.1 < a.1 →
+  have hvE_zero : ∀ (i : Fin N) (a : Fin (N - 1)), i.val < a.val →
       (fun j ↦ algebraMap K E₀ (L (Sum.inr w₀) (π i) j)) ⬝ᵥ vE a = 0 := by
     intro i a hia
     have heq : (fun j ↦ algebraMap K E₀ (L (Sum.inr w₀) (π i) j)) ⬝ᵥ vE a =
@@ -1210,7 +1210,7 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
     | inr w =>
       have hw₀ : w.comap (algebraMap K E₀) = w₀ := by simpa [placeComap_inr] using hu
       set α : ℝ := (placeLocalDeg K E₀ (Sum.inr w) : ℝ) / (Module.finrank K E₀ : ℝ)
-      have hfac1 : ((2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α ≤
+      have hfac1 : ((2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α ≤
           infPlacePow E₀ ((2 : ℝ) ^ (N - 1)) (Sum.inr w) := by
         dsimp only [infPlacePow]
         rw [← Real.rpow_mul zero_le_two, ← Real.rpow_natCast (2 : ℝ) (N - 1),
@@ -1218,7 +1218,7 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
         refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
         have hexp := mult_div_finrank_mul_placeLocalDeg_div (K := K) (E := E₀) w
         rw [hw₀] at hexp; rw [mul_div_assoc, mul_assoc, hexp]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast a.2.le) (by positivity)
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast a.isLt.le) (by positivity)
       have hfac2 : normAbs (Sum.inr w) (s a) *
           twistedLocalHeight L c Q (Sum.inr w₀) (y a) ^ α ≤ B (Sum.inr w) * (μ a) ^ α := by
         have hpull := twistedLocalHeight_pullback K E₀ L c hQ (Sum.inr w) (y a)
@@ -1228,24 +1228,24 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
         rw [← hpull, ← hsm]; exact hB_above a (Sum.inr w) hu
       have hstep : localCoord (pullbackForms K E₀ L) (pullbackWeights K E₀ c) Q (Sum.inr w)
             (vE a) j ≤
-          ((2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
+          ((2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
             (normAbs (Sum.inr w) (s a) *
               twistedLocalHeight L c Q (Sum.inr w₀) (y a) ^ α) := by
         dsimp only [vE]; rw [localCoord_smul, localCoord_pullback _ _ hQ, hu]
         calc normAbs (Sum.inr w) (s a) * localCoord L c Q (Sum.inr w₀) (vK a) j ^ α
             ≤ normAbs (Sum.inr w) (s a) *
-                ((2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
+                ((2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ)) *
                   twistedLocalHeight L c Q (Sum.inr w₀) (y a)) ^ α :=
               mul_le_mul_of_nonneg_left
                 (Real.rpow_le_rpow (localCoord_nonneg _ _ hQ.le _ _ _) (hvK_bd a j) (by positivity))
                 (normAbs_nonneg _ _)
-          _ = ((2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
+          _ = ((2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
                 (normAbs (Sum.inr w) (s a) *
                   twistedLocalHeight L c Q (Sum.inr w₀) (y a) ^ α) := by
               rw [Real.mul_rpow (Real.rpow_nonneg zero_le_two _)
                 (twistedLocalHeight_nonneg hQ.le _ _)]; ring
       calc localCoord (pullbackForms K E₀ L) (pullbackWeights K E₀ c) Q (Sum.inr w) (vE a) j
-          ≤ ((2 : ℝ) ^ ((a.1 : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
+          ≤ ((2 : ℝ) ^ ((a.val : ℝ) * (w₀.mult : ℝ) / (Module.finrank ℚ K : ℝ))) ^ α *
               (normAbs (Sum.inr w) (s a) *
                 twistedLocalHeight L c Q (Sum.inr w₀) (y a) ^ α) := hstep
         _ ≤ infPlacePow E₀ ((2 : ℝ) ^ (N - 1)) (Sum.inr w) * (B (Sum.inr w) * (μ a) ^ α) :=
@@ -1286,7 +1286,7 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
     · rw [Submodule.span_le]
       rintro _ ⟨a, rfl⟩
       dsimp only
-      have heq : (fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨a.1, a.2⟩ j)) =
+      have heq : (fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨a.val, a.isLt⟩ j)) =
           incl₀E (s a) • (fun j : Fin N ↦ algebraMap K E (y a j)) := by
         funext j
         simp only [z, Pi.smul_apply, smul_eq_mul, Fin.eta]
@@ -1298,7 +1298,7 @@ theorem exists_triangular_basis_at_place {K : Type*} [Field K] [NumberField K]
       have hsE : incl₀E (s a) ≠ 0 := (map_ne_zero incl₀E).mpr (hs_ne a)
       have heq : (fun j : Fin N ↦ algebraMap K E (y a j)) =
           (incl₀E (s a))⁻¹ •
-            (fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨a.1, a.2⟩ j)) := by
+            (fun j : Fin N ↦ IntermediateField.inclusion hE₀ (z ⟨a.val, a.isLt⟩ j)) := by
         funext j
         simp only [z, Pi.smul_apply, smul_eq_mul, Fin.eta]
         rw [show IntermediateField.inclusion hE₀ = incl₀E from rfl, map_mul, incl₀E.commutes,
@@ -1340,7 +1340,7 @@ theorem exists_triangular_basis_family {K : Type*} [Field K] [NumberField K]
           (∀ (a : Fin (N - 1)) (u : Place E), placeComap K E u = Sum.inr w₀ → ∀ i : Fin N,
             normAbs u (pullbackForms K E (L h) u (π h i) ⬝ᵥ w h a) *
               (Q h) ^ (-pullbackWeights K E (c h) u (π h i)) ≤
-              A h u * (twistedHeight (L h) (c h) (Q h) (y h ⟨min i.1 a.1, by omega⟩)) ^
+              A h u * (twistedHeight (L h) (c h) (Q h) (y h ⟨min i.val a.val, by omega⟩)) ^
                 ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) := by
   classical
   choose Eh hfinEh wh πh Ah hli hspan hA1 hAfin hAprod haway habove using
@@ -1400,7 +1400,7 @@ theorem localCoord_sum_zsmul_le {K E : Type*} [Field K] [NumberField K]
     (habove : ∀ (a : Fin (N - 1)) (u : Place E), placeComap K E u = Sum.inr w₀ → ∀ i : Fin N,
       normAbs u (pullbackForms K E L u (π i) ⬝ᵥ w a) *
         Q ^ (-pullbackWeights K E c u (π i)) ≤
-        A u * μ ⟨min i.1 a.1, by omega⟩ ^
+        A u * μ ⟨min i.val a.val, by omega⟩ ^
           ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ)))
     (t : Fin (N - 1) → ℤ) {Z : ℝ} (hZ : 1 ≤ Z) (ht : ∀ a, |(t a : ℝ)| ≤ Z) :
     let T : Place E → ℝ := fun u ↦
@@ -1416,7 +1416,7 @@ theorem localCoord_sum_zsmul_le {K E : Type*} [Field K] [NumberField K]
         T u * A u) ∧
     (∀ u : Place E, placeComap K E u = Sum.inr w₀ → ∀ i : Fin N,
       normAbs u (pullbackForms K E L u (π i) ⬝ᵥ x) * Q ^ (-pullbackWeights K E c u (π i)) ≤
-        T u * A u * μ ⟨min i.1 (N - 2), by omega⟩ ^
+        T u * A u * μ ⟨min i.val (N - 2), by omega⟩ ^
           ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) := by
   have hN1_ge1 : (1 : ℝ) ≤ ((N - 1 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ N - 1 by omega)
   have hNZ_ge1 : (1 : ℝ) ≤ ((N - 1 : ℕ) : ℝ) * Z := one_le_mul_of_one_le_of_one_le hN1_ge1 hZ
@@ -1444,15 +1444,15 @@ theorem localCoord_sum_zsmul_le {K E : Type*} [Field K] [NumberField K]
       congr 1; exact (Real.mul_rpow (Nat.cast_nonneg _) (zero_le_one.trans hZ)).symm
   · intro u hu i
     set α : ℝ := (placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ)
-    set H : ℝ := μ ⟨min i.1 (N - 2), by omega⟩ ^ α
+    set H : ℝ := μ ⟨min i.val (N - 2), by omega⟩ ^ α
     have hH_nn : 0 ≤ H := Real.rpow_nonneg (hμ_nn _) _
     have hterm : ∀ a : Fin (N - 1),
         localCoord (pullbackForms K E L) (pullbackWeights K E c) Q u ((t a : E) • w a) (π i) ≤
           infPlacePow E Z u * (A u * H) := fun a ↦ by
       rw [localCoord_smul]
-      have hμ_le : μ ⟨min i.1 a.1, by omega⟩ ≤ μ ⟨min i.1 (N - 2), by omega⟩ :=
-        hmono (show (⟨min i.1 a.1, by omega⟩ : Fin (N - 1)) ≤
-          ⟨min i.1 (N - 2), by omega⟩ from min_le_min_left i.1 (by omega))
+      have hμ_le : μ ⟨min i.val a.val, by omega⟩ ≤ μ ⟨min i.val (N - 2), by omega⟩ :=
+        hmono (show (⟨min i.val a.val, by omega⟩ : Fin (N - 1)) ≤
+          ⟨min i.val (N - 2), by omega⟩ from min_le_min_left i.val (by omega))
       have hab : localCoord (pullbackForms K E L) (pullbackWeights K E c) Q u (w a) (π i) ≤
           A u * H :=
         (habove a u hu i).trans (mul_le_mul_of_nonneg_left

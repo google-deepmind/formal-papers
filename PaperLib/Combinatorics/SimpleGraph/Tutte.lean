@@ -54,6 +54,11 @@ This module bridges Mathlib's `SimpleGraph.tutte` / `IsTutteViolator` / `oddComp
   `SimpleGraph.exists_all_oddComponents_of_not_exists_isPerfectMatching`.
 - `SimpleGraph.exists_isPerfectMatching_top_fin_two`,
   `SimpleGraph.not_exists_isPerfectMatching_completeBipartiteGraph_fin_one_three`.
+
+## References
+
+* Yuke Zhang, Huiqiu Lin, *Perfect matching and distance spectral radius in graphs and bipartite
+  graphs*, arXiv:2101.04324 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,13 +114,13 @@ private lemma reachable_lift_reachComp {G : SimpleGraph V} {U : Finset V} {u : V
     {x y : (U : Set V)}
     (hux : (G.induce (U : Set V)).Reachable ⟨u, huU⟩ x)
     (p : (G.induce (U : Set V)).Walk x y)
-    (hxK : x.1 ∈ G.reachComp U u) (hyK : y.1 ∈ G.reachComp U u) :
-    (G.induce (G.reachComp U u : Set V)).Reachable ⟨x.1, hxK⟩ ⟨y.1, hyK⟩ := by
+    (hxK : x.val ∈ G.reachComp U u) (hyK : y.val ∈ G.reachComp U u) :
+    (G.induce (G.reachComp U u : Set V)).Reachable ⟨x.val, hxK⟩ ⟨y.val, hyK⟩ := by
   induction p with
   | nil => exact Reachable.refl _
   | @cons a b c hab _ ih =>
-    have hbK : b.1 ∈ G.reachComp U u :=
-      mem_reachComp_iff.mpr ⟨huU, b.2, hux.trans (Adj.reachable (by simpa using hab))⟩
+    have hbK : b.val ∈ G.reachComp U u :=
+      mem_reachComp_iff.mpr ⟨huU, b.property, hux.trans (Adj.reachable (by simpa using hab))⟩
     have hub : (G.induce (U : Set V)).Reachable ⟨u, huU⟩ b :=
       hux.trans (Adj.reachable (by simpa using hab))
     exact (Adj.reachable (by simpa using hab)).trans (ih hub hbK hyK)
@@ -132,10 +137,10 @@ theorem vertexCompsOn_props [DecidableEq V] (G : SimpleGraph V) (U : Finset V) :
     have huK : u ∈ G.reachComp U u := mem_reachComp_iff.mpr ⟨huU, huU, Reachable.refl _⟩
     refine ⟨⟨u, huK⟩, fun v hv ↦ (mem_reachComp_iff.mp hv).2.1,
       Connected.mk (nonempty := ⟨⟨u, huK⟩⟩) fun a b ↦ ?_⟩
-    obtain ⟨_, haU, hua⟩ := mem_reachComp_iff.mp a.2
-    obtain ⟨_, hbU, hub⟩ := mem_reachComp_iff.mp b.2
+    obtain ⟨_, haU, hua⟩ := mem_reachComp_iff.mp a.property
+    obtain ⟨_, hbU, hub⟩ := mem_reachComp_iff.mp b.property
     obtain ⟨p⟩ := hua.symm.trans hub
-    exact reachable_lift_reachComp huU hua p a.2 b.2
+    exact reachable_lift_reachComp huU hua p a.property b.property
   · intro K hK u huK v hvU huv
     obtain ⟨w, hwU, rfl⟩ := mem_vertexCompsOn_iff.mp hK
     obtain ⟨_, _, hwu⟩ := mem_reachComp_iff.mp huK
@@ -157,44 +162,45 @@ theorem vertexCompsOn_props [DecidableEq V] (G : SimpleGraph V) (U : Finset V) :
 private lemma walk_mem_reachComp_of_closed {G : SimpleGraph V} {U W : Finset V} {u : V}
     (huU : u ∈ U) (hclosed : ∀ x ∈ G.reachComp U u, ∀ v ∈ W, G.Adj x v → v ∈ U)
     {a b : (W : Set V)} (q : (G.induce (W : Set V)).Walk a b)
-    (ha : a.1 ∈ G.reachComp U u) : b.1 ∈ G.reachComp U u := by
+    (ha : a.val ∈ G.reachComp U u) : b.val ∈ G.reachComp U u := by
   induction q with
   | nil => exact ha
   | @cons x y z hxy _ ih =>
-    have hyU : y.1 ∈ U := hclosed x.1 ha y.1 y.2 hxy
+    have hyU : y.val ∈ U := hclosed x.val ha y.val y.property hxy
     obtain ⟨_, _, hux⟩ := mem_reachComp_iff.mp ha
-    have hyK : y.1 ∈ G.reachComp U u :=
+    have hyK : y.val ∈ G.reachComp U u :=
       mem_reachComp_iff.mpr ⟨huU, hyU, hux.trans (Adj.reachable (by simpa using hxy))⟩
     exact ih hyK
 
 private lemma reachable_lift_subset {G : SimpleGraph V} {U W : Finset V} (hUW : U ⊆ W)
     {a b : (U : Set V)} (q : (G.induce (U : Set V)).Walk a b) :
-    (G.induce (W : Set V)).Reachable ⟨a.1, hUW a.2⟩ ⟨b.1, hUW b.2⟩ := by
+    (G.induce (W : Set V)).Reachable ⟨a.val, hUW a.property⟩ ⟨b.val, hUW b.property⟩ := by
   induction q with
   | nil => exact Reachable.refl _
   | @cons x y z hxy _ ih => exact (Adj.reachable (by simpa using hxy)).trans ih
 
 private lemma walk_mem_reachComp {G : SimpleGraph V} {U : Finset V} {u : V} (huU : u ∈ U)
     {a b : (U : Set V)} (q : (G.induce (U : Set V)).Walk a b)
-    (ha : a.1 ∈ G.reachComp U u) : b.1 ∈ G.reachComp U u := by
+    (ha : a.val ∈ G.reachComp U u) : b.val ∈ G.reachComp U u := by
   induction q with
   | nil => exact ha
   | @cons x y z hxy _ ih =>
     obtain ⟨_, _, hux⟩ := mem_reachComp_iff.mp ha
-    exact ih (mem_reachComp_iff.mpr ⟨huU, y.2, hux.trans (Adj.reachable (by simpa using hxy))⟩)
+    exact ih (mem_reachComp_iff.mpr ⟨huU, y.property, hux.trans (Adj.reachable
+        (by simpa using hxy))⟩)
 
 private lemma reachable_restrict_subset {G : SimpleGraph V} {U W : Finset V} {u : V}
     (huU : u ∈ U) (hKW : G.reachComp U u ⊆ W)
     {a b : (U : Set V)} (q : (G.induce (U : Set V)).Walk a b)
-    (ha : a.1 ∈ G.reachComp U u) :
-    (G.induce (W : Set V)).Reachable ⟨a.1, hKW ha⟩
-      ⟨b.1, hKW (walk_mem_reachComp huU q ha)⟩ := by
+    (ha : a.val ∈ G.reachComp U u) :
+    (G.induce (W : Set V)).Reachable ⟨a.val, hKW ha⟩
+      ⟨b.val, hKW (walk_mem_reachComp huU q ha)⟩ := by
   induction q with
   | nil => exact Reachable.refl _
   | @cons x y z hxy rest ih =>
     obtain ⟨_, _, hux⟩ := mem_reachComp_iff.mp ha
-    have hyK : y.1 ∈ G.reachComp U u :=
-      mem_reachComp_iff.mpr ⟨huU, y.2, hux.trans (Adj.reachable (by simpa using hxy))⟩
+    have hyK : y.val ∈ G.reachComp U u :=
+      mem_reachComp_iff.mpr ⟨huU, y.property, hux.trans (Adj.reachable (by simpa using hxy))⟩
     exact (Adj.reachable (by simpa using hxy)).trans (ih hyK)
 
 /-- Every connected component `K ∈ G.vertexCompsOn U` is an element of `G.vertexCompsOn W`
@@ -262,11 +268,11 @@ private def induceComplIsoDeleteVertsTop [DecidableEq V] [Fintype V]
   right_inv := fun _ ↦ rfl
   map_rel_iff' := by
     intro u v
-    change ((⊤ : G.Subgraph).deleteVerts (S : Set V)).Adj u.1 v.1 ↔ G.Adj u.1 v.1
+    change ((⊤ : G.Subgraph).deleteVerts (S : Set V)).Adj u.val v.val ↔ G.Adj u.val v.val
     rw [Subgraph.deleteVerts_adj]
     exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦
-      ⟨Set.mem_univ _, (Finset.mem_sdiff.mp (Finset.mem_coe.mp u.2)).2,
-       Set.mem_univ _, (Finset.mem_sdiff.mp (Finset.mem_coe.mp v.2)).2, h⟩⟩
+      ⟨Set.mem_univ _, (Finset.mem_sdiff.mp (Finset.mem_coe.mp u.property)).2,
+       Set.mem_univ _, (Finset.mem_sdiff.mp (Finset.mem_coe.mp v.property)).2, h⟩⟩
 
 /-- Canonical cardinality-preserving equivalence between `G.vertexCompsOn (Finset.univ \ S)` and
 Mathlib's `((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.ConnectedComponent`. -/
@@ -282,8 +288,8 @@ noncomputable def vertexCompsOnComplEquivDeleteVerts [DecidableEq V] [Fintype V]
     invFun := fun C ↦
       let c₀ := iso.connectedComponentEquiv.symm C
       let w := c₀.exists_rep.choose
-      ⟨G.reachComp (Finset.univ \ S) w.1,
-        mem_vertexCompsOn_iff.mpr ⟨w.1, w.2, rfl⟩⟩
+      ⟨G.reachComp (Finset.univ \ S) w.val,
+        mem_vertexCompsOn_iff.mpr ⟨w.val, w.property, rfl⟩⟩
     left_inv := fun ⟨K, hK⟩ ↦ by
       classical
       let spec := Classical.choose_spec (mem_vertexCompsOn_iff.mp hK)
@@ -299,24 +305,24 @@ noncomputable def vertexCompsOnComplEquivDeleteVerts [DecidableEq V] [Fintype V]
           (iso.connectedComponentEquiv c₀)).exists_rep.choose_spec.trans hsymm
       have hreach : (G.induce _).Reachable w ⟨u, hu⟩ :=
         ConnectedComponent.exact hw
-      have hreq : G.reachComp (Finset.univ \ S) w.1 = G.reachComp (Finset.univ \ S) u := by
+      have hreq : G.reachComp (Finset.univ \ S) w.val = G.reachComp (Finset.univ \ S) u := by
         apply reachComp_eq_of_mem
-        exact mem_reachComp_iff.mpr ⟨hu, w.2, hreach.symm⟩
+        exact mem_reachComp_iff.mpr ⟨hu, w.property, hreach.symm⟩
       exact Subtype.ext (hreq.trans hKu)
     right_inv := fun C ↦ by
       classical
       let c₀ := iso.connectedComponentEquiv.symm C
       let w := c₀.exists_rep.choose
       have hw_mk : (G.induce _).connectedComponentMk w = c₀ := c₀.exists_rep.choose_spec
-      have hK : G.reachComp (Finset.univ \ S) w.1 ∈ G.vertexCompsOn (Finset.univ \ S) :=
-        mem_vertexCompsOn_iff.mpr ⟨w.1, w.2, rfl⟩
+      have hK : G.reachComp (Finset.univ \ S) w.val ∈ G.vertexCompsOn (Finset.univ \ S) :=
+        mem_vertexCompsOn_iff.mpr ⟨w.val, w.property, rfl⟩
       let u := Classical.choose (mem_vertexCompsOn_iff.mp hK)
       let hu := (Classical.choose_spec (mem_vertexCompsOn_iff.mp hK)).1
-      have hKu : G.reachComp (Finset.univ \ S) u = G.reachComp (Finset.univ \ S) w.1 :=
+      have hKu : G.reachComp (Finset.univ \ S) u = G.reachComp (Finset.univ \ S) w.val :=
         (Classical.choose_spec (mem_vertexCompsOn_iff.mp hK)).2
-      have hw_mem : w.1 ∈ G.reachComp (Finset.univ \ S) u := by
+      have hw_mem : w.val ∈ G.reachComp (Finset.univ \ S) u := by
         rw [hKu]
-        exact mem_reachComp_iff.mpr ⟨w.2, w.2, Reachable.refl _⟩
+        exact mem_reachComp_iff.mpr ⟨w.property, w.property, Reachable.refl _⟩
       obtain ⟨_, _, huw⟩ := mem_reachComp_iff.mp hw_mem
       have hc_eq : (G.induce _).connectedComponentMk ⟨u, hu⟩ = c₀ :=
         (ConnectedComponent.eq.mpr huw).trans hw_mk
@@ -326,14 +332,14 @@ noncomputable def vertexCompsOnComplEquivDeleteVerts [DecidableEq V] [Fintype V]
 
 private lemma card_eq_supp_ncard_vertexCompsOn_compl_equiv [DecidableEq V] [Fintype V]
     (G : SimpleGraph V) (S : Finset V) (K : G.vertexCompsOn (Finset.univ \ S)) :
-    K.1.card = (vertexCompsOnComplEquivDeleteVerts G S K).supp.ncard := by
+    K.val.card = (vertexCompsOnComplEquivDeleteVerts G S K).supp.ncard := by
   classical
   let iso := induceComplIsoDeleteVertsTop G S
-  let u := Classical.choose (mem_vertexCompsOn_iff.mp K.2)
-  have spec := Classical.choose_spec (mem_vertexCompsOn_iff.mp K.2)
+  let u := Classical.choose (mem_vertexCompsOn_iff.mp K.property)
+  have spec := Classical.choose_spec (mem_vertexCompsOn_iff.mp K.property)
   let hu := spec.1
-  have hKu : G.reachComp (Finset.univ \ S) u = K.1 := spec.2
-  change K.1.card =
+  have hKu : G.reachComp (Finset.univ \ S) u = K.val := spec.2
+  change K.val.card =
     (iso.connectedComponentEquiv ((G.induce _).connectedComponentMk ⟨u, hu⟩)).supp.ncard
   have heq_supp :
       ((G.induce _).connectedComponentMk ⟨u, hu⟩).supp =
@@ -353,17 +359,17 @@ private lemma card_eq_supp_ncard_vertexCompsOn_compl_equiv [DecidableEq V] [Fint
         ((G.induce _).connectedComponentMk ⟨u, hu⟩).supp.ncard := by
     rw [heq_supp, Set.ncard_image_of_injective _ iso.symm.injective]
   rw [hncard_iso]
-  let f : K.1 → ((G.induce _).connectedComponentMk ⟨u, hu⟩).supp := fun ⟨v, hv⟩ ↦
+  let f : K.val → ((G.induce _).connectedComponentMk ⟨u, hu⟩).supp := fun ⟨v, hv⟩ ↦
     let h := mem_reachComp_iff.mp (hKu.symm ▸ hv)
     ⟨⟨v, h.2.1⟩, (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.eq.mpr h.2.2.symm)⟩
   have hf_bij : Function.Bijective f := by
-    refine ⟨fun ⟨v₁, _⟩ ⟨v₂, _⟩ h ↦ Subtype.ext (congrArg (fun x ↦ x.1.1) h),
+    refine ⟨fun ⟨v₁, _⟩ ⟨v₂, _⟩ h ↦ Subtype.ext (congrArg (fun x ↦ x.val.val) h),
       fun ⟨⟨v, hvU⟩, hvsupp⟩ ↦ ?_⟩
     have hreach : (G.induce _).Reachable ⟨v, hvU⟩ ⟨u, hu⟩ :=
       ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp hvsupp)
-    have hvK : v ∈ K.1 := hKu ▸ mem_reachComp_iff.mpr ⟨hu, hvU, hreach.symm⟩
+    have hvK : v ∈ K.val := hKu ▸ mem_reachComp_iff.mpr ⟨hu, hvU, hreach.symm⟩
     exact ⟨⟨v, hvK⟩, rfl⟩
-  rw [← Fintype.card_coe K.1, ← Nat.card_eq_fintype_card, ← Nat.card_coe_set_eq]
+  rw [← Fintype.card_coe K.val, ← Nat.card_eq_fintype_card, ← Nat.card_coe_set_eq]
   exact Nat.card_congr (Equiv.ofBijective f hf_bij)
 
 /-- Canonical bridge equating `G.oddComponentCount S` with the cardinality of Mathlib's
@@ -374,7 +380,7 @@ theorem oddComponentCount_eq_ncard_oddComponents [Fintype V] (G : SimpleGraph V)
   classical
   rw [oddComponentCount_def]
   let e := vertexCompsOnComplEquivDeleteVerts G S
-  let odds : Set (G.vertexCompsOn (Finset.univ \ S)) := {K | Odd K.1.card}
+  let odds : Set (G.vertexCompsOn (Finset.univ \ S)) := {K | Odd K.val.card}
   have himg : e '' odds =
       ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.oddComponents := by
     ext C
@@ -393,7 +399,7 @@ theorem oddComponentCount_eq_ncard_oddComponents [Fintype V] (G : SimpleGraph V)
     let g : ↥((G.vertexCompsOn (Finset.univ \ S)).filter fun K ↦ Odd K.card) → odds :=
       fun ⟨K, hK⟩ ↦ ⟨⟨K, (Finset.mem_filter.mp hK).1⟩, (Finset.mem_filter.mp hK).2⟩
     have hg_bij : Function.Bijective g :=
-      ⟨fun ⟨K₁, _⟩ ⟨K₂, _⟩ hab ↦ Subtype.ext (congrArg (fun x ↦ x.1.1) hab),
+      ⟨fun ⟨K₁, _⟩ ⟨K₂, _⟩ hab ↦ Subtype.ext (congrArg (fun x ↦ x.val.val) hab),
        fun ⟨⟨K, hK₁⟩, hK₂⟩ ↦ ⟨⟨K, Finset.mem_filter.mpr ⟨hK₁, hK₂⟩⟩, rfl⟩⟩
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     exact Nat.card_congr (Equiv.ofBijective g hg_bij)
@@ -756,10 +762,10 @@ private lemma reachComp_completeBipartiteGraph_fin_one_three (i : Fin 3) :
     | nil => rfl
     | @cons a b c hab _ =>
       exfalso
-      have hb_ne : b.1 ≠ Sum.inl 0 := by
-        have hb2 := Finset.mem_sdiff.mp b.2
+      have hb_ne : b.val ≠ Sum.inl 0 := by
+        have hb2 := Finset.mem_sdiff.mp b.property
         simpa using hb2.2
-      have hadj : (completeBipartiteGraph (Fin 1) (Fin 3)).Adj (Sum.inr i) b.1 := hab
+      have hadj : (completeBipartiteGraph (Fin 1) (Fin 3)).Adj (Sum.inr i) b.val := hab
       rcases b with ⟨j | k, hb2⟩
       · fin_cases j; exact hb_ne rfl
       · simp at hadj

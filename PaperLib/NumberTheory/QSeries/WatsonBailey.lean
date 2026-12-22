@@ -17,6 +17,11 @@ fields in `R⸨X⸩` and `K⸨X⸩`, together with the formal weak Bailey lemma
   and `K⸨X⸩`.
 * `QCalculus.IsBaileyPair.weakBailey_hsum`: formal weak Bailey lemma in `K⸨X⸩`.
 * `QCalculus.weakBailey_hsum_rat_witness`: concrete active-hypothesis witness on `ℚ⸨X⸩`.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

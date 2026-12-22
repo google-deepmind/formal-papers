@@ -10,7 +10,13 @@ public import PaperLib.Analysis.EllipticBoundarySystems.NeumannTrace
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -330,10 +336,9 @@ private lemma neumann_chart_build_test {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     have hg_top_sum : W1p.gradient (v_top a) =
         ∑ b : Fin d, (g.symm.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
           W1p.gradient (W1p.compAffineIsometryEquivL g.symm htop_gsymm (v_mid_top b)) := by
-      rw [← W1p.gradientL_apply]
       dsimp only [v_top]
       rw [pullVecAffineL_apply, map_sum]
-      exact Finset.sum_congr rfl fun b _ ↦ by rw [map_smul, W1p.gradientL_apply]
+      exact Finset.sum_congr rfl fun b _ ↦ map_smul _ _ _
     have hg_aff : ∀ b : Fin d,
         (W1p.gradient (W1p.compAffineIsometryEquivL g.symm htop_gsymm (v_mid_top b)) :
           EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d))
@@ -554,7 +559,7 @@ private lemma neumann_chart_f_integral {Ω : Opens (EuclideanSpace ℝ (Fin d))}
         (SetLike.coe_subset_coe.mpr (inf_le_right : H ⊓ W_mid ≤ W_mid))
         (W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) (φ a))] with z h1 h2 h3
     rw [← h1, ← pullVecShearW1p_apply, hcomp, h2, h3]
-  filter_upwards [ae_all_iff.mpr fun a ↦ Wkp.value_compL_ae hcov_f (by simp) (f_mid_wkp a),
+  filter_upwards [ae_all_iff.mpr fun a ↦ Wkp.value_compL_ae hcov_f (f_mid_wkp a),
     ae_all_iff.mpr fun a ↦ hmp_s.quasiMeasurePreserving.ae (hf_mid_ae a),
     ae_all_iff.mpr hv_flat_ae] with z h1 h2 h3
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -758,10 +763,9 @@ private lemma neumann_chart_G_rot_flat_ae {Ω : Opens (EuclideanSpace ℝ (Fin d
   have hG_rot_val : W1p.value G_rot_b =
       ∑ a : Fin d, (g.linearIsometryEquiv (EuclideanSpace.single b (1 : ℝ)) a) •
         W1p.value (G1 a) := by
-    rw [← W1p.valueL_apply]
     dsimp only [G_rot_b]
     rw [map_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ by rw [map_smul, W1p.valueL_apply]
+    exact Finset.sum_congr rfl fun a _ ↦ map_smul _ _ _
   have hG_rot_ae : (W1p.value G_rot_b : EuclideanSpace ℝ (Fin d) → ℝ)
       =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ ∑ a : Fin d,
         g.linearIsometryEquiv (EuclideanSpace.single b (1 : ℝ)) a * W1p.value (G1 a) x := by
@@ -777,7 +781,7 @@ private lemma neumann_chart_G_rot_flat_ae {Ω : Opens (EuclideanSpace ℝ (Fin d
       Wkp.value (k + 1) (G_flat_wkp b) := by
     rw [sobolevHkVecCastLEL_apply, ← Wkp.value_one, value_wkpCastLEL]
   rw [hcast, hG_flat, pullVecWkp_apply]
-  filter_upwards [Wkp.value_compL_ae hcov_G (by simp) (G_mid_wkp b),
+  filter_upwards [Wkp.value_compL_ae hcov_G (G_mid_wkp b),
     hmp_s.quasiMeasurePreserving.ae (pullVecAffineWkp_value_ae (k + 1) g
       (hpre_Ny ▸ mapsTo_preimage g _) (restrictVecHk (k + 1) inf_le_left G_N_lift) b),
     ae_all_iff.mpr fun a ↦ hmp_s.quasiMeasurePreserving.ae (hmp_g.quasiMeasurePreserving.ae

@@ -352,7 +352,7 @@ private theorem chart_step_hcov_bound
     (hbd_up : ∀ σ : Fin ((1 + (k + 1)) + 1) → ι, ∀ τ ≥ τ₀, ∀ z ∈ K,
       ‖iteratedFDeriv ℝ m (Hcov τ (k + 1) σ) z‖ ≤ A_up * Real.exp (-α_up * τ))
     (hbd_lo : ∀ (r : Fin (m + 1)) (σ : Fin ((1 + k) + 1) → ι), ∀ τ ≥ τ₀, ∀ z ∈ K,
-      ‖iteratedFDeriv ℝ r.1 (Hcov τ k σ) z‖ ≤ A_lo r * Real.exp (-α_lo r * τ))
+      ‖iteratedFDeriv ℝ r.val (Hcov τ k σ) z‖ ≤ A_lo r * Real.exp (-α_lo r * τ))
     (C_Γ0 C_Γ1 : ℝ) (S : ℝ → E → ℝ) (hC0 : 0 ≤ C_Γ0) (hC1 : 0 ≤ C_Γ1)
     (hS_nn : ∀ τ z, 0 ≤ S τ z)
     (hΓ_lt : ∀ r < m, ∀ i j l : ι, ∀ τ ≥ τ₀, ∀ z ∈ K,
@@ -813,8 +813,8 @@ theorem chart_bootstrap_exp_decay_on_compact [I.Boundaryless] [T2Space M]
           (fun j hj i l ↦ hG_bd_m j hj i l τ hτ z hz)
       obtain ⟨A_up, hA_up, α_up, hα_up, hbd_up⟩ := hH_bd_m m le_rfl 1
       have hlo_ex : ∀ r : Fin (m + 1), ∃ A > 0, ∃ α > 0, ∀ σ : Fin ((1 + 0) + 1) → ι, ∀ τ ≥ τ₀,
-          ∀ z ∈ K, ‖iteratedFDeriv ℝ r.1 (Hcov τ 0 σ) z‖ ≤ A * Real.exp (-α * τ) :=
-        fun r ↦ hH_bd_m r.1 (Nat.lt_succ_iff.mp r.2) 0
+          ∀ z ∈ K, ‖iteratedFDeriv ℝ r.val (Hcov τ 0 σ) z‖ ≤ A * Real.exp (-α * τ) :=
+        fun r ↦ hH_bd_m r.val (Nat.lt_succ_iff.mp r.isLt) 0
       choose A_lo hA_lo α_lo hα_lo hbd_lo using hlo_ex
       obtain ⟨A_a, hA_a, α_a, hα_a, A_b, hA_b, α_b, hα_b, hH0_step⟩ :=
         chart_step_hcov_bound b hV_open hKV hHcov_sm hΓ_sm hfderiv_Hcov
@@ -908,8 +908,8 @@ theorem chart_bootstrap_exp_decay_on_compact [I.Boundaryless] [T2Space M]
       · exact hH_bd_m r hrm k
       · obtain ⟨A_up_k, hA_up_k, α_up_k, hα_up_k, hbd_up_k⟩ := hH_bd_m m le_rfl (k + 1)
         have hlo_k_ex : ∀ q : Fin (m + 1), ∃ A > 0, ∃ α > 0, ∀ σ : Fin ((1 + k) + 1) → ι,
-            ∀ τ ≥ τ₀, ∀ z ∈ K, ‖iteratedFDeriv ℝ q.1 (Hcov τ k σ) z‖ ≤ A * Real.exp (-α * τ) :=
-          fun q ↦ hH_bd_m q.1 (Nat.lt_succ_iff.mp q.2) k
+            ∀ τ ≥ τ₀, ∀ z ∈ K, ‖iteratedFDeriv ℝ q.val (Hcov τ k σ) z‖ ≤ A * Real.exp (-α * τ) :=
+          fun q ↦ hH_bd_m q.val (Nat.lt_succ_iff.mp q.isLt) k
         choose A_lo_k hA_lo_k α_lo_k hα_lo_k hbd_lo_k using hlo_k_ex
         let C_Γ_tot : ℝ := C_Γ0 + C_Γ1 * ((Fintype.card ι : ℝ) ^ 2 * B_succ)
         have hCΓtot_nn : 0 ≤ C_Γ_tot := by

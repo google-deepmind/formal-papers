@@ -9,12 +9,15 @@ public import PaperLib.Analysis.Fredholm.CalkinAlgebra
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Analysis.Normed.Lp.Reindex
 
 import PaperLib.Analysis.CStarAlgebra.PureState
-import PaperLib.Analysis.InvariantSubspace.Universal
-import TauCeti.Analysis.InnerProductSpace.StarAlgHom
+import Mathlib.Analysis.CStarAlgebra.Spectrum
+import TauCeti.Analysis.CStarAlgebra.Representation.HilbertSum
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
+import TauCeti.Analysis.InnerProductSpace.StarHom
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 
 /-!
@@ -29,7 +32,7 @@ $\ell^2(\mathbb{N})$:
    `CStarAlgebra.exists_faithful_rep_ell2_calkin_injective`, realizing every separable nontrivial
    unital $C^*$-algebra faithfully on $\ell^2(\mathbb{N})$ with trivial intersection with the
    compact operators.
-2. **Bilateral shift on $\ell^2(\mathbb{Z})$ and $\ell^2(\mathbb{N})$**: `lpEquivOfEquiv`,
+2. **Bilateral shift on $\ell^2(\mathbb{Z})$ and $\ell^2(\mathbb{N})$**:
    `bilateralShiftEquiv`, `bilateralShift`, `spectrum_bilateralShift`,
    `bilateralShiftStarAlgEquiv`, `eq_zero_of_commute_bilateralShift_of_isCompactOperator`,
    `eq_zero_of_mem_adjoin_bilateralShift_of_isCompactOperator`, `bilateralShiftEll2`,
@@ -40,7 +43,7 @@ $\ell^2(\mathbb{N})$:
 
 - `CStarAlgebra.Ell2`, `CStarAlgebra.exists_faithful_rep_ell2_disjoint_compact`,
   `CStarAlgebra.exists_faithful_rep_ell2_calkin_injective`.
-- `ContinuousLinearMap.lpEquivOfEquiv`, `ContinuousLinearMap.bilateralShiftEquiv`,
+- `ContinuousLinearMap.bilateralShiftEquiv`,
   `ContinuousLinearMap.bilateralShift`, `ContinuousLinearMap.spectrum_bilateralShift`,
   `ContinuousLinearMap.bilateralShiftStarAlgEquiv`,
   `ContinuousLinearMap.eq_zero_of_commute_bilateralShift_of_isCompactOperator`,
@@ -54,6 +57,12 @@ $\ell^2(\mathbb{N})$:
 - Infinite-multiplicity Calkin-faithful representations on $\ell^2(\mathbb{N})$ and the bilateral
   shift on $\ell^2(\mathbb{Z})$ and $\ell^2(\mathbb{N})$ supporting operator-space and
   lifting-theoretic applications in `PaperLib.Analysis.OperatorSpace`.
+
+## References
+
+* Douglas Farenick, Chi-Kwong Li, Sushil Singla, *Geometry of essential matrix ranges and the
+  Smith–Ward problem for operator systems*, arXiv:2510.08322 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -91,7 +100,7 @@ private lemma norm_ampliation_not_compact {H : Type*} [NormedAddCommGroup H]
     rw [dist_eq_norm, lp.ampliation_single, lp.ampliation_single]
     have hcoord : (lp.single (E := fun _ : ℕ ↦ H) 2 m (T v) -
         lp.single (E := fun _ : ℕ ↦ H) 2 n (T v)) m = T v := by
-      rw [lp.coeFn_sub, Pi.sub_apply, lp.single_apply, lp.single_apply, Pi.single_eq_same,
+      rw [FunLike.coe_sub, Pi.sub_apply, lp.single_apply, lp.single_apply, Pi.single_eq_same,
         Pi.single_eq_of_ne hmn.ne, sub_zero]
     calc ‖T v‖
         = ‖(lp.single (E := fun _ : ℕ ↦ H) 2 m (T v) -
@@ -116,7 +125,7 @@ private lemma not_finiteDimensional_lp_nat_of_nontrivial {H : Type*} [NormedAddC
     have hk := congrArg (fun x : lp (fun _ : ℕ ↦ H) 2 ↦ x k) hf
     have heval : emb f k = f k • v := by
       dsimp only [emb]
-      rw [Finsupp.linearCombination_apply, Finsupp.sum, lp.coeFn_sum, Finset.sum_apply]
+      rw [Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum, Finset.sum_apply]
       by_cases hkf : k ∈ f.support
       · rw [Finset.sum_eq_single k]
         · simp [lp.single_apply]
@@ -126,46 +135,11 @@ private lemma not_finiteDimensional_lp_nat_of_nontrivial {H : Type*} [NormedAddC
         refine Finset.sum_eq_zero fun j hj ↦ ?_
         have hjk : k ≠ j := fun h ↦ hkf (h ▸ hj)
         simp [lp.single_apply, Pi.single_eq_of_ne hjk]
-    rw [heval, lp.coeFn_zero, Pi.zero_apply, smul_eq_zero] at hk
+    rw [heval, FunLike.coe_zero, Pi.zero_apply, smul_eq_zero] at hk
     exact hk.resolve_right hv
   have : FiniteDimensional ℂ (ℕ →₀ ℂ) := Module.Finite.of_injective emb hinj
   have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ))
   exact not_finite ℕ
-
-private def directSumStarAlgHom {A : Type u} [CStarAlgebra A]
-    (H : ℕ → Type u) [∀ n, NormedAddCommGroup (H n)] [∀ n, InnerProductSpace ℂ (H n)]
-    [∀ n, CompleteSpace (H n)] (ρ : ∀ n, A →⋆ₐ[ℂ] (H n →L[ℂ] H n)) :
-    A →⋆ₐ[ℂ] (lp H 2 →L[ℂ] lp H 2) where
-  toFun a := lp.mapCLM 2 (fun n ↦ ρ n a) (norm_nonneg a)
-    fun n ↦ NonUnitalStarAlgHom.norm_apply_le (ρ n) a
-  map_one' := by ext ξ n; simp
-  map_mul' a b := by ext ξ n; simp [ContinuousLinearMap.mul_def]
-  map_zero' := by ext ξ n; simp
-  map_add' a b := by ext ξ n; simp
-  commutes' c := by
-    ext ξ n
-    change ρ n (algebraMap ℂ A c) (ξ n) = c • ξ n
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, map_one]; rfl
-  map_star' a := by
-    have hstar : ∀ n : ℕ, ‖(ρ n a).adjoint‖ ≤ ‖a‖ := fun n ↦ by
-      rw [LinearIsometryEquiv.norm_map]; exact NonUnitalStarAlgHom.norm_apply_le (ρ n) a
-    rw [ContinuousLinearMap.star_eq_adjoint,
-      lp.adjoint_mapCLM (fun n ↦ ρ n a) (norm_nonneg a) _ (norm_nonneg a) hstar]
-    ext ξ n; simp [← ContinuousLinearMap.star_eq_adjoint, map_star]
-
-private def ampliationStarAlgHom {A : Type u} [CStarAlgebra A]
-    {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (π₀ : A →⋆ₐ[ℂ] (H →L[ℂ] H)) :
-    A →⋆ₐ[ℂ] (lp (fun _ : ℕ ↦ H) 2 →L[ℂ] lp (fun _ : ℕ ↦ H) 2) where
-  toFun a := lp.ampliation ℕ 2 (π₀ a)
-  map_one' := by rw [map_one, lp.ampliation_one]
-  map_mul' a b := by rw [map_mul, lp.ampliation_mul]
-  map_zero' := by rw [map_zero, map_zero]
-  map_add' a b := by rw [map_add, map_add]
-  commutes' c := by
-    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smul, map_one,
-      map_smul, lp.ampliation_one]
-  map_star' a := by rw [map_star, lp.star_ampliation]
 
 /-- **Infinite-multiplicity faithful representation on $\ell^2(\mathbb{N})$ disjoint from the
 compact operators**: every separable nontrivial unital $C^*$-algebra `A` admits an isometric
@@ -191,16 +165,33 @@ theorem exists_faithful_rep_ell2_disjoint_compact {A : Type u} [CStarAlgebra A]
   have _ : SeparableSpace H₀ := lp.separableSpace (by simp : (2 : ℝ≥0∞) ≠ ⊤)
   have _ : Nontrivial H₀ := by
     refine ⟨⟨lp.single 2 0 (ω 0).gnsVector, 0, fun h0 ↦ ?_⟩⟩
-    have hvec : (ω 0).gnsVector = 0 := by simpa using congrArg (fun x : H₀ ↦ x 0) h0
+    have hvec : (ω 0).gnsVector = 0 := by
+      simpa using congrArg (fun x : lp (fun n : ℕ ↦ (ω n).GNS) 2 ↦ x 0) h0
     have hnorm := (ω 0).norm_gnsVector (hω1 0)
     rw [hvec, norm_zero] at hnorm; exact zero_ne_one hnorm
+  let π₀NonUnital : A →⋆ₙₐ[ℂ] (H₀ →L[ℂ] H₀) :=
+    NonUnitalStarAlgHom.hilbertSum fun n ↦ (ω n).gnsStarAlgHom.toNonUnitalStarAlgHom
   let π₀ : A →⋆ₐ[ℂ] (H₀ →L[ℂ] H₀) :=
-    directSumStarAlgHom (fun n ↦ (ω n).GNS) (fun n ↦ (ω n).gnsStarAlgHom)
+    { toFun := π₀NonUnital
+      map_zero' := map_zero π₀NonUnital
+      map_add' := map_add π₀NonUnital
+      map_mul' := map_mul π₀NonUnital
+      map_star' := map_star π₀NonUnital
+      map_one' := by
+        ext ξ n
+        have h1 : (ω n).gnsStarAlgHom.toNonUnitalStarAlgHom 1 = 1 := map_one (ω n).gnsStarAlgHom
+        exact (NonUnitalStarAlgHom.hilbertSum_apply_apply _ 1 ξ n).trans (by rw [h1]; rfl)
+      commutes' := fun c ↦ by
+        ext ξ n
+        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smul]
+        change c • (π₀NonUnital 1 ξ) n = c • ξ n
+        have h1 : (ω n).gnsStarAlgHom.toNonUnitalStarAlgHom 1 = 1 := map_one (ω n).gnsStarAlgHom
+        rw [NonUnitalStarAlgHom.hilbertSum_apply_apply, h1]; rfl }
   have hnorm_seq : ∀ n : ℕ, ‖π₀ (seq n)‖ = ‖seq n‖ := fun n ↦ by
     refine le_antisymm (NonUnitalStarAlgHom.norm_apply_le π₀ (seq n)) ?_
     have hvec_norm : ‖(ω n).gnsVector‖ = 1 := (ω n).norm_gnsVector (hω1 n)
     have hsq : ‖seq n‖ ^ 2 = ‖(ω n).gnsStarAlgHom (seq n) (ω n).gnsVector‖ ^ 2 := by
-      rw [StarAlgHom.norm_sq_apply_eq_re_inner_star_mul]
+      rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul]
       have hinner : ⟪(ω n).gnsVector,
           (ω n).gnsStarAlgHom (star (seq n) * seq n) (ω n).gnsVector⟫_ℂ =
           ω n (star (seq n) * seq n) := by simp [PositiveLinearMap.gnsStarAlgHom]
@@ -208,9 +199,11 @@ theorem exists_faithful_rep_ell2_disjoint_compact {A : Type u} [CStarAlgebra A]
     have hle1 : ‖(ω n).gnsStarAlgHom (seq n) (ω n).gnsVector‖ ≤
         ‖(ω n).gnsStarAlgHom (seq n)‖ := by
       simpa [hvec_norm] using ((ω n).gnsStarAlgHom (seq n)).le_opNorm (ω n).gnsVector
-    have hle2 : ‖(ω n).gnsStarAlgHom (seq n)‖ ≤ ‖π₀ (seq n)‖ :=
-      lp.norm_le_norm_mapCLM (fun k ↦ (ω k).gnsStarAlgHom (seq n)) (norm_nonneg (seq n))
-        (fun k ↦ NonUnitalStarAlgHom.norm_apply_le (ω k).gnsStarAlgHom (seq n)) n
+    have hle2 : ‖(ω n).gnsStarAlgHom (seq n)‖ ≤ ‖π₀ (seq n)‖ := by
+      change ‖(ω n).gnsStarAlgHom (seq n)‖ ≤ ‖π₀NonUnital (seq n)‖
+      rw [NonUnitalStarAlgHom.norm_hilbertSum_apply]
+      exact le_ciSup (f := fun k ↦ ‖(ω k).gnsStarAlgHom.toNonUnitalStarAlgHom (seq n)‖)
+        ⟨‖seq n‖, Set.forall_mem_range.2 fun k ↦ NonUnitalStarAlgHom.norm_apply_le _ _⟩ n
     have hge : ‖seq n‖ ≤ ‖(ω n).gnsStarAlgHom (seq n) (ω n).gnsVector‖ := by
       nlinarith [norm_nonneg (seq n), norm_nonneg ((ω n).gnsStarAlgHom (seq n) (ω n).gnsVector)]
     exact hge.trans (hle1.trans hle2)
@@ -220,21 +213,26 @@ theorem exists_faithful_rep_ell2_disjoint_compact {A : Type u} [CStarAlgebra A]
   let H₁ : Type u := lp (fun _ : ℕ ↦ H₀) 2
   have _ : SeparableSpace H₁ := lp.separableSpace (by simp : (2 : ℝ≥0∞) ≠ ⊤)
   have hinf_H₁ : ¬ FiniteDimensional ℂ H₁ := not_finiteDimensional_lp_nat_of_nontrivial
-  let π₁ : A →⋆ₐ[ℂ] (H₁ →L[ℂ] H₁) := ampliationStarAlgHom π₀
-  obtain ⟨U⟩ := ContinuousLinearMap.exists_linearIsometryEquiv_l2 H₁ hinf_H₁
+  let π₁ : A →⋆ₐ[ℂ] (H₁ →L[ℂ] H₁) := (lp.ampliationStarAlgHom ℕ ℂ H₀).comp π₀
+  obtain ⟨U⟩ := (TauCeti.nonempty_linearIsometryEquiv_lp_nat_iff (𝕜 := ℂ) (E := H₁)).2
+    ⟨inferInstance, hinf_H₁⟩
   let π : A →⋆ₐ[ℂ] (Ell2 →L[ℂ] Ell2) := U.conjStarAlgEquiv.toStarAlgHom.comp π₁
   have hisom : Isometry π := by
     refine AddMonoidHomClass.isometry_of_norm π fun a ↦ ?_
-    change ‖U.conjStarAlgEquiv (lp.ampliation ℕ 2 (π₀ a))‖ = ‖a‖
-    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply,
+    dsimp only [π, π₁]
+    rw [StarAlgHom.comp_apply, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+      lp.ampliationStarAlgHom_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply,
       ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
       ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
       lp.norm_ampliation, hnorm_π₀]
   refine ⟨π, hisom, hisom.injective, fun a hK ↦ ?_⟩
   have hK₁ : IsCompactOperator ⇑(lp.ampliation ℕ 2 (π₀ a)) := by
     have hcomp := hK.conjStarAlgEquiv U.symm
-    have heq : U.symm.conjStarAlgEquiv (π a) = lp.ampliation ℕ 2 (π₀ a) :=
-      U.conjStarAlgEquiv.symm_apply_apply (lp.ampliation ℕ 2 (π₀ a))
+    have heq : U.symm.conjStarAlgEquiv (π a) = lp.ampliation ℕ 2 (π₀ a) := by
+      ext x
+      simp only [π, π₁, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+        lp.ampliationStarAlgHom_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
+      simp
     rwa [heq] at hcomp
   have hπ₀_zero : π₀ a = 0 := norm_ampliation_not_compact hK₁
   exact norm_eq_zero.mp (by rw [← hnorm_π₀ a, hπ₀_zero, norm_zero])
@@ -262,44 +260,10 @@ namespace ContinuousLinearMap
 
 section BilateralShift
 
-/-- Linear isometric equivalence `lp (fun _ : α ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : β ↦ ℂ) 2` induced by
-reindexing along a bijection `e : α ≃ β`. -/
-def lpEquivOfEquiv {α β : Type*} (e : α ≃ β) :
-    lp (fun _ : α ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : β ↦ ℂ) 2 :=
-  LinearIsometryEquiv.ofBounds
-    { toFun := fun ψ ↦
-        ⟨fun b ↦ ψ (e.symm b), by
-          have h := (lp.memℓp ψ).indicator_comp (s := Set.univ) (g := e.symm)
-            e.symm.injective.injOn
-          rwa [Set.indicator_univ] at h⟩
-      invFun := fun ψ ↦
-        ⟨fun a ↦ ψ (e a), by
-          have h := (lp.memℓp ψ).indicator_comp (s := Set.univ) (g := e)
-            e.injective.injOn
-          rwa [Set.indicator_univ] at h⟩
-      left_inv := fun ψ ↦ by ext a; simp
-      right_inv := fun ψ ↦ by ext b; simp
-      map_add' := fun _ _ ↦ by ext _; rfl
-      map_smul' := fun _ _ ↦ by ext _; rfl }
-    (fun ψ ↦ by
-      exact lp.norm_le_of_forall_eq_indicator_comp
-        (s := Set.univ) (g := e.symm) e.symm.injective.injOn fun _ ↦ by simp)
-    (fun ψ ↦ by
-      exact lp.norm_le_of_forall_eq_indicator_comp
-        (s := Set.univ) (g := e) e.injective.injOn fun _ ↦ by simp)
-
-/-- Coordinate evaluation of `lpEquivOfEquiv e`. -/
-@[simp, grind =] theorem lpEquivOfEquiv_apply {α β : Type*} (e : α ≃ β)
-    (ψ : lp (fun _ : α ↦ ℂ) 2) (b : β) : lpEquivOfEquiv e ψ b = ψ (e.symm b) := rfl
-
-/-- Coordinate evaluation of `(lpEquivOfEquiv e).symm`. -/
-@[simp, grind =] theorem lpEquivOfEquiv_symm_apply {α β : Type*} (e : α ≃ β)
-    (ψ : lp (fun _ : β ↦ ℂ) 2) (a : α) : (lpEquivOfEquiv e).symm ψ a = ψ (e a) := rfl
-
 /-- The unitary bilateral right-shift equivalence $S$ on $\ell^2(\mathbb{Z})$ acting by
 $(S\psi)_n = \psi_{n - 1}$. -/
 def bilateralShiftEquiv : lp (fun _ : ℤ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
-  lpEquivOfEquiv (Equiv.addRight (1 : ℤ))
+  LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ (Equiv.addRight (1 : ℤ))
 
 /-- The unitary bilateral right-shift operator $S \in \mathcal{B}(\ell^2(\mathbb{Z}))$ acting by
 $(S\psi)_n = \psi_{n - 1}$. -/
@@ -312,7 +276,8 @@ theorem bilateralShift_def :
 
 /-- Coordinate evaluation of the bilateral shift: `(bilateralShift ψ) n = ψ (n - 1)`. -/
 @[simp, grind =] theorem bilateralShift_apply (ψ : lp (fun _ : ℤ ↦ ℂ) 2) (n : ℤ) :
-    bilateralShift ψ n = ψ (n - 1) := rfl
+    bilateralShift ψ n = ψ (n - 1) := by
+  simp [bilateralShift_def, bilateralShiftEquiv, sub_eq_add_neg]
 
 /-- Coordinate evaluation of the adjoint of `bilateralShift`:
 `(star bilateralShift ψ) n = ψ (n + 1)`. -/
@@ -325,7 +290,8 @@ theorem bilateralShift_def :
     simp only [bilateralShift_def, LinearIsometry.coe_toContinuousLinearMap,
       LinearIsometryEquiv.coe_toLinearIsometry]
     rw [← inner_conj_symm, ← bilateralShiftEquiv.inner_map_eq_flip χ ϕ, inner_conj_symm]
-  rw [hadj]; rfl
+  rw [hadj]
+  simp [bilateralShiftEquiv]
 
 /-- Left-unitary identity `star bilateralShift * bilateralShift = 1`. -/
 @[simp] theorem star_mul_bilateralShift : star bilateralShift * bilateralShift = 1 := by
@@ -344,39 +310,6 @@ theorem bilateralShift_mem_unitary :
 instance isStarNormal_bilateralShift : IsStarNormal bilateralShift :=
   ⟨by rw [commute_iff_eq, star_mul_bilateralShift, bilateralShift_mul_star]⟩
 
-private lemma spectrum_subset_sphere_of_mem_unitary {A : Type*} [CStarAlgebra A] [Nontrivial A]
-    {u : A} (hu : u ∈ unitary A) : spectrum ℂ u ⊆ Metric.sphere (0 : ℂ) 1 := by
-  intro ζ hζ
-  rw [Metric.mem_sphere, dist_zero_right]
-  have hu_le : ‖u‖ ≤ 1 := by
-    have hsq : ‖u‖ * ‖u‖ = 1 := by
-      rw [← CStarRing.norm_star_mul_self, (Unitary.mem_iff.mp hu).1, norm_one]
-    nlinarith [norm_nonneg u]
-  have hle : ‖ζ‖ ≤ 1 := (spectrum.norm_le_norm_of_mem hζ).trans hu_le
-  have hunit : IsUnit u := ⟨Unitary.toUnits ⟨u, hu⟩, rfl⟩
-  have hζ0 : ζ ≠ 0 := by
-    intro h0; subst h0
-    rw [spectrum.mem_iff, map_zero, zero_sub] at hζ; exact hζ hunit.neg
-  have hinv_mem : ζ⁻¹ ∈ spectrum ℂ (star u) := by
-    rw [spectrum.mem_iff] at hζ ⊢
-    intro hinv_unit
-    apply hζ
-    have hprod : algebraMap ℂ A ζ - u =
-        (algebraMap ℂ A ζ) * ((algebraMap ℂ A ζ⁻¹ - star u) * (-u)) := by
-      have hsu : star u * u = 1 := (Unitary.mem_iff.mp hu).1
-      calc algebraMap ℂ A ζ - u
-          = -(1 * u) + algebraMap ℂ A ζ * (star u * u) := by rw [hsu, one_mul, mul_one]; abel
-        _ = (algebraMap ℂ A ζ * algebraMap ℂ A ζ⁻¹) * (-u) +
-              algebraMap ℂ A ζ * star u * u := by
-            rw [← map_mul, mul_inv_cancel₀ hζ0, map_one, mul_neg, one_mul, mul_assoc]
-        _ = algebraMap ℂ A ζ * ((algebraMap ℂ A ζ⁻¹ - star u) * (-u)) := by noncomm_ring
-    rw [hprod]
-    exact (IsUnit.map (algebraMap ℂ A) (isUnit_iff_ne_zero.mpr hζ0)).mul (hinv_unit.mul hunit.neg)
-  have hinv_le : ‖ζ⁻¹‖ ≤ 1 :=
-    (spectrum.norm_le_norm_of_mem hinv_mem).trans (by rw [norm_star]; exact hu_le)
-  rw [norm_inv] at hinv_le
-  exact le_antisymm hle ((inv_le_one₀ (norm_pos_iff.mpr hζ0)).mp hinv_le)
-
 /-- The complex spectrum of `bilateralShift` on $\ell^2(\mathbb{Z})$ is the unit circle
 `Metric.sphere (0 : ℂ) 1`. -/
 theorem spectrum_bilateralShift :
@@ -388,7 +321,7 @@ theorem spectrum_bilateralShift :
     ⟨⟨1, 0, fun h10 ↦ by
       obtain ⟨v, hv⟩ := exists_ne (0 : lp (fun _ : ℤ ↦ ℂ) 2)
       exact hv (by simpa using congrArg (fun op : _ →L[ℂ] _ ↦ op v) h10)⟩⟩
-  refine Subset.antisymm (spectrum_subset_sphere_of_mem_unitary bilateralShift_mem_unitary) ?_
+  refine Subset.antisymm (spectrum.subset_circle_of_unitary bilateralShift_mem_unitary) ?_
   intro ζ hζ
   rw [Metric.mem_sphere, dist_zero_right] at hζ
   by_contra hnot
@@ -434,7 +367,7 @@ theorem spectrum_bilateralShift :
     have hTval : T ψ = ζ • ψ - bilateralShift ψ := by
       change (algebraMap ℂ _ ζ - bilateralShift) ψ = _
       rw [Algebra.algebraMap_eq_smul_one, sub_apply, smul_apply, one_apply_eq_self]
-    rw [hTval, lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    rw [hTval, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       bilateralShift_apply]
     change ζ * f k - f (k - 1) = _
     by_cases hk0 : k = 0
@@ -498,16 +431,16 @@ def bilateralShiftStarAlgEquiv :
 /-- `bilateralShiftStarAlgEquiv` maps the coordinate function `z ↦ z` on the unit circle to
 `bilateralShift`. -/
 @[simp] theorem bilateralShiftStarAlgEquiv_id :
-    (bilateralShiftStarAlgEquiv ⟨Subtype.val, continuous_subtype_val⟩ :
+    (bilateralShiftStarAlgEquiv ⟨Subtype.val, continuous_subtypeVal⟩ :
       lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2) = bilateralShift := by
   have hid : (Homeomorph.compStarAlgEquiv' ℂ ℂ
-      (Homeomorph.setCongr spectrum_bilateralShift) ⟨Subtype.val, continuous_subtype_val⟩ :
+      (Homeomorph.setCongr spectrum_bilateralShift) ⟨Subtype.val, continuous_subtypeVal⟩ :
       C(spectrum ℂ bilateralShift, ℂ)) = ContinuousMap.restrict (spectrum ℂ bilateralShift)
       (ContinuousMap.id ℂ) := by
     ext ⟨z, hz⟩; rfl
   change cfcHom (R := ℂ) isStarNormal_bilateralShift
     (Homeomorph.compStarAlgEquiv' ℂ ℂ (Homeomorph.setCongr spectrum_bilateralShift)
-      ⟨Subtype.val, continuous_subtype_val⟩) = bilateralShift
+      ⟨Subtype.val, continuous_subtypeVal⟩) = bilateralShift
   rw [hid]; exact cfcHom_id isStarNormal_bilateralShift
 
 /-- Any compact operator on $\ell^2(\mathbb{Z})$ commuting with `bilateralShift` must be zero. -/
@@ -566,7 +499,7 @@ theorem eq_zero_of_commute_bilateralShift_of_isCompactOperator
     let idx : ℤ := n₀ + (m₁ * L : ℕ)
     have hcoord : (shiftPow (m₁ * L) y - shiftPow (m₂ * L) y) idx =
         y n₀ - y (idx - (m₂ * L : ℕ)) := by
-      rw [lp.coeFn_sub, Pi.sub_apply, hshift_apply, hshift_apply]; simp [idx]
+      rw [FunLike.coe_sub, Pi.sub_apply, hshift_apply, hshift_apply]; simp [idx]
     have hfar : L ≤ ((idx - (m₂ * L : ℕ)) - n₀).natAbs := by
       have hdiff : (idx - (m₂ * L : ℕ)) - n₀ = ((m₁ : ℤ) - (m₂ : ℤ)) * (L : ℤ) := by
         dsimp [idx]; ring
@@ -619,11 +552,13 @@ theorem eq_zero_of_mem_adjoin_bilateralShift_of_isCompactOperator
 /-- The unitary bilateral shift conjugated onto $\ell^2(\mathbb{N})$ (`CStarAlgebra.Ell2`) via
 `Equiv.intEquivNat`. -/
 def bilateralShiftEll2 : CStarAlgebra.Ell2 →L[ℂ] CStarAlgebra.Ell2 :=
-  (lpEquivOfEquiv Equiv.intEquivNat).conjStarAlgEquiv bilateralShift
+  (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat).conjStarAlgEquiv bilateralShift
 
 /-- Definitional formula for `ContinuousLinearMap.bilateralShiftEll2`. -/
 theorem bilateralShiftEll2_def :
-    bilateralShiftEll2 = (lpEquivOfEquiv Equiv.intEquivNat).conjStarAlgEquiv bilateralShift := rfl
+    bilateralShiftEll2 =
+      (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat).conjStarAlgEquiv
+        bilateralShift := rfl
 
 /-- `bilateralShiftEll2` is unitary on `CStarAlgebra.Ell2`. -/
 theorem bilateralShiftEll2_mem_unitary :
@@ -636,7 +571,8 @@ theorem bilateralShiftEll2_mem_unitary :
 theorem spectrum_bilateralShiftEll2 :
     spectrum ℂ bilateralShiftEll2 = Metric.sphere (0 : ℂ) 1 := by
   have heq : bilateralShiftEll2 =
-      ((lpEquivOfEquiv Equiv.intEquivNat).conjStarAlgEquiv.toAlgEquiv) bilateralShift := rfl
+      ((LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat).conjStarAlgEquiv.toAlgEquiv)
+        bilateralShift := rfl
   rw [heq, AlgEquiv.spectrum_eq, spectrum_bilateralShift]
 
 /-- Canonical unital $*$-isomorphism
@@ -646,7 +582,7 @@ sending the coordinate function $z \mapsto z$ on `Metric.sphere (0 : ℂ) 1` to
 def bilateralShiftEll2StarAlgEquiv :
     C(Metric.sphere (0 : ℂ) 1, ℂ) ≃⋆ₐ[ℂ]
       (StarAlgebra.adjoin ℂ {bilateralShiftEll2}).topologicalClosure := by
-  let U := lpEquivOfEquiv Equiv.intEquivNat
+  let U := LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat
   let eConj := U.conjStarAlgEquiv
   have hmap : StarSubalgebra.map eConj.toStarAlgHom
       (StarAlgebra.adjoin ℂ {bilateralShift}).topologicalClosure =
@@ -659,7 +595,7 @@ def bilateralShiftEll2StarAlgEquiv :
       (StarAlgebra.adjoin ℂ {bilateralShiftEll2}).topologicalClosure :=
     StarAlgEquiv.ofBijective
       ((eConj.toStarAlgHom.comp (StarSubalgebra.subtype _)).codRestrict _ fun x ↦
-        hmap ▸ ⟨x.1, x.2, rfl⟩)
+        hmap ▸ ⟨x.val, x.property, rfl⟩)
       ⟨fun x y h ↦ Subtype.ext (eConj.injective (congrArg Subtype.val h)),
        fun ⟨T, hT⟩ ↦ by rw [← hmap] at hT; rcases hT with ⟨S, hS, rfl⟩; exact ⟨⟨S, hS⟩, rfl⟩⟩
   exact bilateralShiftStarAlgEquiv.trans eSub
@@ -667,10 +603,10 @@ def bilateralShiftEll2StarAlgEquiv :
 /-- `bilateralShiftEll2StarAlgEquiv` maps the coordinate function `z ↦ z` on the unit circle to
 `bilateralShiftEll2`. -/
 @[simp] theorem bilateralShiftEll2StarAlgEquiv_id :
-    (bilateralShiftEll2StarAlgEquiv ⟨Subtype.val, continuous_subtype_val⟩ :
+    (bilateralShiftEll2StarAlgEquiv ⟨Subtype.val, continuous_subtypeVal⟩ :
       CStarAlgebra.Ell2 →L[ℂ] CStarAlgebra.Ell2) = bilateralShiftEll2 := by
-  change (lpEquivOfEquiv Equiv.intEquivNat).conjStarAlgEquiv
-    (bilateralShiftStarAlgEquiv ⟨Subtype.val, continuous_subtype_val⟩ :
+  change (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat).conjStarAlgEquiv
+    (bilateralShiftStarAlgEquiv ⟨Subtype.val, continuous_subtypeVal⟩ :
       lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2) = bilateralShiftEll2
   rw [bilateralShiftStarAlgEquiv_id, bilateralShiftEll2_def]
 
@@ -680,7 +616,7 @@ theorem eq_zero_of_mem_adjoin_bilateralShiftEll2_of_isCompactOperator
     {T : CStarAlgebra.Ell2 →L[ℂ] CStarAlgebra.Ell2}
     (hT : T ∈ (StarAlgebra.adjoin ℂ {bilateralShiftEll2}).topologicalClosure)
     (hK : IsCompactOperator ⇑T) : T = 0 := by
-  let U := lpEquivOfEquiv Equiv.intEquivNat
+  let U := LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ Equiv.intEquivNat
   let eConj := U.conjStarAlgEquiv
   let S : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 := eConj.symm T
   have hS_mem : S ∈ (StarAlgebra.adjoin ℂ {bilateralShift}).topologicalClosure := by

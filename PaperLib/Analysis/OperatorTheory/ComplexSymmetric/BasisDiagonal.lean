@@ -48,6 +48,8 @@ non-normal witness:
   Cambridge University Press (2016), DOI: `10.1017/cbo9781316258231`.
 - J. B. Conway, *A Course in Functional Analysis*,
   Springer (1985), DOI: `10.1007/978-1-4757-3828-5`.
+* Aakriti Sharma, *Complex symmetric generalized product type operators on weighted Bergman
+  spaces*, arXiv:2606.25633 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

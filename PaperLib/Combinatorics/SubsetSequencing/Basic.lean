@@ -80,6 +80,11 @@ canonical set-level predicates in `PaperLib.GroupTheory.Sequenceable.Subset`:
   `Finset.addDissociated_splitting_prob_le`, `Finset.addDissociated_splitting_prob_le_quarter`,
   `Finset.uniformOn_addDissociated_splitting_le`,
   `Finset.uniformOn_addDissociated_splitting_toReal_le`: balanced 4-partition anti-concentration.
+
+## References
+
+* Simone Costa, Stefano Della Fiore, *New bounds for (weak) sequenceability in $\mathbb{Z}_k$*,
+  arXiv:2602.19989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +156,7 @@ theorem IsOrdering.sum_eq {M : Type*} [AddCommMonoid M] {A : Finset M} {a : Fin 
 
 /-- Every finite set `A : Finset G` admits at least one ordering `a : Fin #A → G`. -/
 theorem exists_isOrdering (A : Finset G) : ∃ a : Fin #A → G, A.IsOrdering a := by
-  refine ⟨fun i ↦ (A.equivFin.symm i).1, fun i j hij ↦ ?_, fun i ↦ (A.equivFin.symm i).2⟩
+  refine ⟨fun i ↦ (A.equivFin.symm i).val, fun i j hij ↦ ?_, fun i ↦ (A.equivFin.symm i).property⟩
   exact A.equivFin.symm.injective (Subtype.ext hij)
 
 end IsOrdering
@@ -189,57 +194,57 @@ theorem hasDistinctPartialSum_iff_injective_and_hasDistinctPartialSums {m : ℕ}
 /-- A sequence `a : Fin m → G` is a partial-sum sequencing if all its partial sums are distinct
 and every proper prefix partial sum `partialSum a i` (`i + 1 < m`) is nonzero. -/
 @[expose] def IsPartialSumSequencing {m : ℕ} (a : Fin m → G) : Prop :=
-  Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.1 + 1 < m → partialSum a i ≠ 0
+  Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.val + 1 < m → partialSum a i ≠ 0
 
 /-- Definitional unfolding of `SubsetSequencing.IsPartialSumSequencing`. -/
 theorem isPartialSumSequencing_def {m : ℕ} (a : Fin m → G) :
     IsPartialSumSequencing a ↔
-      Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.1 + 1 < m → partialSum a i ≠ 0 :=
+      Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.val + 1 < m → partialSum a i ≠ 0 :=
   Iff.rfl
 
 @[simp, grind =]
 theorem isPartialSumSequencing_iff {m : ℕ} (a : Fin m → G) :
     IsPartialSumSequencing a ↔
-      Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.1 + 1 < m → partialSum a i ≠ 0 :=
+      Function.Injective (partialSum a) ∧ ∀ i : Fin m, i.val + 1 < m → partialSum a i ≠ 0 :=
   Iff.rfl
 
 /-- A sequence `a : Fin m → G` is a `t`-weak partial-sum sequencing if partial sums within index
 distance `≤ t` are distinct and proper prefix partial sums of length `≤ t` are nonzero. -/
 @[expose] def IsWeakPartialSumSequencing (t : ℕ) {m : ℕ} (a : Fin m → G) : Prop :=
-  (∀ i j : Fin m, i < j → j.1 - i.1 ≤ t → partialSum a i ≠ partialSum a j) ∧
-    (∀ i : Fin m, i.1 + 1 < m → i.1 + 1 ≤ t → partialSum a i ≠ 0)
+  (∀ i j : Fin m, i < j → j.val - i.val ≤ t → partialSum a i ≠ partialSum a j) ∧
+    (∀ i : Fin m, i.val + 1 < m → i.val + 1 ≤ t → partialSum a i ≠ 0)
 
 /-- Definitional unfolding of `SubsetSequencing.IsWeakPartialSumSequencing`. -/
 theorem isWeakPartialSumSequencing_def (t : ℕ) {m : ℕ} (a : Fin m → G) :
     IsWeakPartialSumSequencing t a ↔
-      (∀ i j : Fin m, i < j → j.1 - i.1 ≤ t → partialSum a i ≠ partialSum a j) ∧
-        (∀ i : Fin m, i.1 + 1 < m → i.1 + 1 ≤ t → partialSum a i ≠ 0) :=
+      (∀ i j : Fin m, i < j → j.val - i.val ≤ t → partialSum a i ≠ partialSum a j) ∧
+        (∀ i : Fin m, i.val + 1 < m → i.val + 1 ≤ t → partialSum a i ≠ 0) :=
   Iff.rfl
 
 @[simp, grind =]
 theorem isWeakPartialSumSequencing_iff (t : ℕ) {m : ℕ} (a : Fin m → G) :
     IsWeakPartialSumSequencing t a ↔
-      (∀ i j : Fin m, i < j → j.1 - i.1 ≤ t → partialSum a i ≠ partialSum a j) ∧
-        (∀ i : Fin m, i.1 + 1 < m → i.1 + 1 ≤ t → partialSum a i ≠ 0) :=
+      (∀ i j : Fin m, i < j → j.val - i.val ≤ t → partialSum a i ≠ partialSum a j) ∧
+        (∀ i : Fin m, i.val + 1 < m → i.val + 1 ≤ t → partialSum a i ≠ 0) :=
   Iff.rfl
 
 /-- A sequence `a : Fin m → G` is a strict `t`-weak partial-sum sequencing if any two distinct
 indices at distance at most `t` have nonzero, distinct partial sums. -/
 @[expose] def IsStrictWeakPartialSumSequencing (t : ℕ) {m : ℕ} (a : Fin m → G) : Prop :=
-  ∀ i j : Fin m, i ≠ j → (i.1 : ℤ) - j.1 ≤ t → (j.1 : ℤ) - i.1 ≤ t →
+  ∀ i j : Fin m, i ≠ j → (i.val : ℤ) - j.val ≤ t → (j.val : ℤ) - i.val ≤ t →
     partialSum a i ≠ 0 ∧ partialSum a j ≠ 0 ∧ partialSum a i ≠ partialSum a j
 
 /-- Definitional unfolding of `SubsetSequencing.IsStrictWeakPartialSumSequencing`. -/
 theorem isStrictWeakPartialSumSequencing_def (t : ℕ) {m : ℕ} (a : Fin m → G) :
     IsStrictWeakPartialSumSequencing t a ↔
-      ∀ i j : Fin m, i ≠ j → (i.1 : ℤ) - j.1 ≤ t → (j.1 : ℤ) - i.1 ≤ t →
+      ∀ i j : Fin m, i ≠ j → (i.val : ℤ) - j.val ≤ t → (j.val : ℤ) - i.val ≤ t →
         partialSum a i ≠ 0 ∧ partialSum a j ≠ 0 ∧ partialSum a i ≠ partialSum a j :=
   Iff.rfl
 
 @[simp, grind =]
 theorem isStrictWeakPartialSumSequencing_iff (t : ℕ) {m : ℕ} (a : Fin m → G) :
     IsStrictWeakPartialSumSequencing t a ↔
-      ∀ i j : Fin m, i ≠ j → (i.1 : ℤ) - j.1 ≤ t → (j.1 : ℤ) - i.1 ≤ t →
+      ∀ i j : Fin m, i ≠ j → (i.val : ℤ) - j.val ≤ t → (j.val : ℤ) - i.val ≤ t →
         partialSum a i ≠ 0 ∧ partialSum a j ≠ 0 ∧ partialSum a i ≠ partialSum a j :=
   Iff.rfl
 
@@ -247,14 +252,14 @@ theorem isStrictWeakPartialSumSequencing_iff (t : ℕ) {m : ℕ} (a : Fin m → 
 theorem IsStrictWeakPartialSumSequencing.isWeakPartialSumSequencing {t m : ℕ} {a : Fin m → G}
     (ha : IsStrictWeakPartialSumSequencing t a) : IsWeakPartialSumSequencing t a := by
   refine ⟨fun i j hij hdist ↦ (ha i j hij.ne (by omega) (by omega)).2.2, fun i him hle ↦ ?_⟩
-  let j : Fin m := ⟨i.1 + 1, him⟩
-  have hne_val : i.1 ≠ i.1 + 1 := by omega
+  let j : Fin m := ⟨i.val + 1, him⟩
+  have hne_val : i.val ≠ i.val + 1 := by omega
   have hij : i ≠ j := fun h ↦ hne_val (congrArg Fin.val h)
-  have h1 : (i.1 : ℤ) - j.1 ≤ t := by
-    change ((i.1 : ℕ) : ℤ) - ((i.1 + 1 : ℕ) : ℤ) ≤ t
+  have h1 : (i.val : ℤ) - j.val ≤ t := by
+    change ((i.val : ℕ) : ℤ) - ((i.val + 1 : ℕ) : ℤ) ≤ t
     omega
-  have h2 : (j.1 : ℤ) - i.1 ≤ t := by
-    change ((i.1 + 1 : ℕ) : ℤ) - ((i.1 : ℕ) : ℤ) ≤ t
+  have h2 : (j.val : ℤ) - i.val ≤ t := by
+    change ((i.val + 1 : ℕ) : ℤ) - ((i.val : ℕ) : ℤ) ≤ t
     omega
   exact (ha i j hij h1 h2).1
 
@@ -502,14 +507,14 @@ theorem isWeakPartialSumSequencing_anti {G : Type*} [AddGroup G]
 
 private lemma sum_subinterval_zero_eq {G : Type*} [AddCommGroup G] {m : ℕ}
     (a : Fin m → G) {r : ℕ} (hr : r < m) :
-    ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ 0 ≤ k.1 ∧ k.1 ≤ r), a k =
+    ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ 0 ≤ k.val ∧ k.val ≤ r), a k =
       partialSum a ⟨r, hr⟩ := by
   rw [partialSum_eq_sum_filter]
   congr 1
 
 private lemma sum_subinterval_succ_eq {G : Type*} [AddCommGroup G] {m : ℕ}
     (a : Fin m → G) {i r : ℕ} (hir : i + 1 ≤ r) (hr : r < m) :
-    ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ i + 1 ≤ k.1 ∧ k.1 ≤ r), a k =
+    ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ i + 1 ≤ k.val ∧ k.val ≤ r), a k =
       partialSum a ⟨r, hr⟩ - partialSum a ⟨i, by omega⟩ := by
   have hi : i < m := by omega
   have hij : (⟨i, hi⟩ : Fin m) ≤ ⟨r, hr⟩ := by simp [Fin.le_def]; omega
@@ -522,7 +527,7 @@ theorem isWeakPartialSumSequencing_iff_forall_subinterval {G : Type*} [AddCommGr
     (t : ℕ) {m : ℕ} (a : Fin m → G) :
     IsWeakPartialSumSequencing t a ↔
       ∀ l r : ℕ, l ≤ r → r < m → r - l + 1 < m → r - l + 1 ≤ t →
-        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ l ≤ k.1 ∧ k.1 ≤ r), a k ≠ 0 := by
+        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ l ≤ k.val ∧ k.val ≤ r), a k ≠ 0 := by
   constructor
   · rintro ⟨h1, h2⟩ l r hlr hr hproper ht
     rcases l with _ | i
@@ -534,11 +539,11 @@ theorem isWeakPartialSumSequencing_iff_forall_subinterval {G : Type*} [AddCommGr
       exact sub_ne_zero.mpr (Ne.symm (h1 ⟨i, hi⟩ ⟨r, hr⟩ hir (by simp; omega)))
   · intro hsub
     refine ⟨fun i j hij hdist ↦ ?_, fun i him hit ↦ ?_⟩
-    · have hne := hsub (i.1 + 1) j.1 hij j.2 (by omega) (by omega)
-      rw [sum_subinterval_succ_eq a hij j.2] at hne
+    · have hne := hsub (i.val + 1) j.val hij j.isLt (by omega) (by omega)
+      rw [sum_subinterval_succ_eq a hij j.isLt] at hne
       exact fun h ↦ hne (sub_eq_zero.mpr h.symm)
-    · have hne := hsub 0 i.1 (Nat.zero_le _) i.2 (by simpa using him) (by simpa using hit)
-      rwa [sum_subinterval_zero_eq a i.2] at hne
+    · have hne := hsub 0 i.val (Nat.zero_le _) i.isLt (by simpa using him) (by simpa using hit)
+      rwa [sum_subinterval_zero_eq a i.isLt] at hne
 
 /-- A sequence `a : Fin m → G` is a partial-sum sequencing if and only if every proper nonempty
 contiguous subinterval (`Finset.Icc i j`) has nonzero sum, delegating to
@@ -546,7 +551,7 @@ contiguous subinterval (`Finset.Icc i j`) has nonzero sum, delegating to
 theorem isPartialSumSequencing_iff_forall_Icc {G : Type*} [AddCommGroup G]
     {m : ℕ} (a : Fin m → G) :
     IsPartialSumSequencing a ↔
-      ∀ i j : Fin m, i ≤ j → ¬(i.1 = 0 ∧ j.1 + 1 = m) → ∑ l ∈ Finset.Icc i j, a l ≠ 0 :=
+      ∀ i j : Fin m, i ≤ j → ¬(i.val = 0 ∧ j.val + 1 = m) → ∑ l ∈ Finset.Icc i j, a l ≠ 0 :=
   isAddSubsetSequencing_iff_forall_subinterval_sum_ne_zero a
 
 /-- A sequence `a : Fin m → G` is a partial-sum sequencing if and only if every proper nonempty
@@ -555,11 +560,11 @@ theorem isPartialSumSequencing_iff_forall_subinterval {G : Type*} [AddCommGroup 
     {m : ℕ} (a : Fin m → G) :
     IsPartialSumSequencing a ↔
       ∀ l r : ℕ, l ≤ r → r < m → r - l + 1 < m →
-        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ l ≤ k.1 ∧ k.1 ≤ r), a k ≠ 0 := by
+        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ l ≤ k.val ∧ k.val ≤ r), a k ≠ 0 := by
   rw [isPartialSumSequencing_iff_forall_Icc]
   constructor
   · intro h l r hlr hr hproper
-    have hfilt : Finset.univ.filter (fun k : Fin m ↦ l ≤ k.1 ∧ k.1 ≤ r) =
+    have hfilt : Finset.univ.filter (fun k : Fin m ↦ l ≤ k.val ∧ k.val ≤ r) =
         Finset.Icc (⟨l, Nat.lt_of_le_of_lt hlr hr⟩ : Fin m) ⟨r, hr⟩ := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc, Fin.le_def]
@@ -567,15 +572,15 @@ theorem isPartialSumSequencing_iff_forall_subinterval {G : Type*} [AddCommGroup 
     exact h ⟨l, Nat.lt_of_le_of_lt hlr hr⟩ ⟨r, hr⟩ hlr (by dsimp; omega)
   · intro h i j hij hnot
     have hfilt : Finset.Icc i j =
-        Finset.univ.filter (fun k : Fin m ↦ i.1 ≤ k.1 ∧ k.1 ≤ j.1) := by
+        Finset.univ.filter (fun k : Fin m ↦ i.val ≤ k.val ∧ k.val ≤ j.val) := by
       ext k
       simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]
     rw [hfilt]
-    have hlt : j.1 - i.1 + 1 < m := by
-      have hi_le : i.1 ≤ j.1 := hij
-      have hj_lt : j.1 < m := j.2
+    have hlt : j.val - i.val + 1 < m := by
+      have hi_le : i.val ≤ j.val := hij
+      have hj_lt : j.val < m := j.isLt
       omega
-    exact h i.1 j.1 hij j.2 hlt
+    exact h i.val j.val hij j.isLt hlt
 
 end SubintervalAPI
 
@@ -621,14 +626,14 @@ theorem IsOrdering.isWeakSequencing_of_le_one {G : Type*} [AddGroup G] {A : Fins
     {a : Fin #A → G} (ha : A.IsOrdering a) (h0 : (0 : G) ∉ A) {t : ℕ} (ht : t ≤ 1) :
     A.IsWeakSequencing t a := by
   refine ⟨ha, fun i j hij hdist ↦ ?_, fun i him hit ↦ ?_⟩
-  · have hsucc : j.1 = i.1 + 1 := by omega
-    have hjlt : i.1 + 1 < #A := by omega
-    have hj_eq : j = ⟨i.1 + 1, hjlt⟩ := Fin.ext hsucc
+  · have hsucc : j.val = i.val + 1 := by omega
+    have hjlt : i.val + 1 < #A := by omega
+    have hj_eq : j = ⟨i.val + 1, hjlt⟩ := Fin.ext hsucc
     rw [hj_eq, partialSum_mk_succ]
     intro h
-    have ha0 : a ⟨i.1 + 1, hjlt⟩ = 0 := left_eq_add.mp h
+    have ha0 : a ⟨i.val + 1, hjlt⟩ = 0 := left_eq_add.mp h
     exact h0 (ha0 ▸ ha.mem _)
-  · have hi0 : i.1 = 0 := by omega
+  · have hi0 : i.val = 0 := by omega
     have hilt : 0 < #A := by omega
     have hi_eq : i = ⟨0, hilt⟩ := Fin.ext hi0
     rw [hi_eq, partialSum_mk_zero]
@@ -704,10 +709,10 @@ theorem not_isStrictWeakSequenceable_one_erase_zero (p : ℕ) (hp : Nat.Prime p)
   let i : Fin #A := ⟨#A - 2, by omega⟩
   have hne_val : #A - 2 ≠ #A - 1 := by omega
   have hij : i ≠ j := fun h ↦ hne_val (congrArg Fin.val h)
-  have h1 : (i.1 : ℤ) - j.1 ≤ 1 := by
+  have h1 : (i.val : ℤ) - j.val ≤ 1 := by
     change ((#A - 2 : ℕ) : ℤ) - ((#A - 1 : ℕ) : ℤ) ≤ 1
     omega
-  have h2 : (j.1 : ℤ) - i.1 ≤ 1 := by
+  have h2 : (j.val : ℤ) - i.val ≤ 1 := by
     change ((#A - 1 : ℕ) : ℤ) - ((#A - 2 : ℕ) : ℤ) ≤ 1
     omega
   have hlast_ne : partialSum a j ≠ 0 := (ha_strict i j hij h1 h2).2.1
@@ -964,7 +969,7 @@ private def quadPreimage {G : Type*} [DecidableEq G] (D : Finset G) (I : Finset 
 
 private lemma mem_quadPreimage_iff {G : Type*} [DecidableEq G] (D : Finset G)
     (I : Finset (Fin 4)) (f : D → Fin 4) (y : G) :
-    y ∈ quadPreimage D I f ↔ ∃ d : D, f d ∈ I ∧ d.1 = y := by
+    y ∈ quadPreimage D I f ↔ ∃ d : D, f d ∈ I ∧ d.val = y := by
   simp [quadPreimage]
 
 private lemma quadPreimage_subset {G : Type*} [DecidableEq G] (D : Finset G)
@@ -972,15 +977,15 @@ private lemma quadPreimage_subset {G : Type*} [DecidableEq G] (D : Finset G)
     quadPreimage D I f ⊆ D := by
   intro y hy
   rcases (mem_quadPreimage_iff D I f y).mp hy with ⟨d, _, rfl⟩
-  exact d.2
+  exact d.property
 
 private lemma sum_quadPreimage_eq {G : Type*} [AddCommGroup G] [DecidableEq G]
     (D : Finset G) (I : Finset (Fin 4)) (f : D → Fin 4) :
     ∑ y ∈ quadPreimage D I f, y =
-      ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 := by
+      ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val := by
   rw [quadPreimage, Finset.sum_image (fun d₁ _ d₂ _ h ↦ Subtype.ext h)]
-  have hfib : (∑ i ∈ I, ∑ d ∈ (D.attach.filter fun d ↦ f d ∈ I).filter (fun d ↦ f d = i), d.1) =
-      ∑ d ∈ D.attach.filter fun d ↦ f d ∈ I, d.1 :=
+  have hfib : (∑ i ∈ I, ∑ d ∈ (D.attach.filter fun d ↦ f d ∈ I).filter (fun d ↦ f d = i), d.val) =
+      ∑ d ∈ D.attach.filter fun d ↦ f d ∈ I, d.val :=
     Finset.sum_fiberwise_of_maps_to (fun d hd ↦ (Finset.mem_filter.mp hd).2) _
   rw [← hfib]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -1020,8 +1025,8 @@ private lemma card_filter_quadPreimage_eq {G : Type*} [DecidableEq G] (D : Finse
       (D.balancedQuadPartitions.filter fun f ↦ quadPreimage D I f = S₂).card := by
   obtain ⟨hS₁D, hc₁⟩ := Finset.mem_powersetCard.mp hS₁
   obtain ⟨hS₂D, hc₂⟩ := Finset.mem_powersetCard.mp hS₂
-  let T₁ : Finset D := Finset.univ.filter fun d : D ↦ d.1 ∈ S₁
-  let T₂ : Finset D := Finset.univ.filter fun d : D ↦ d.1 ∈ S₂
+  let T₁ : Finset D := Finset.univ.filter fun d : D ↦ d.val ∈ S₁
+  let T₂ : Finset D := Finset.univ.filter fun d : D ↦ d.val ∈ S₂
   have hT₁_card : #T₁ = r := by
     have himg : T₁.image Subtype.val = S₁ := by
       ext x
@@ -1036,50 +1041,50 @@ private lemma card_filter_quadPreimage_eq {G : Type*} [DecidableEq G] (D : Finse
       exact ⟨fun ⟨d, hd, hdx⟩ ↦ hdx ▸ hd, fun hx ↦ ⟨⟨x, hS₂D hx⟩, hx, rfl⟩⟩
     rw [← himg, Finset.card_image_of_injective _ Subtype.coe_injective] at hc₂
     exact hc₂
-  let C₁ : Finset D := Finset.univ.filter fun d : D ↦ d.1 ∉ S₁
-  let C₂ : Finset D := Finset.univ.filter fun d : D ↦ d.1 ∉ S₂
+  let C₁ : Finset D := Finset.univ.filter fun d : D ↦ d.val ∉ S₁
+  let C₂ : Finset D := Finset.univ.filter fun d : D ↦ d.val ∉ S₂
   have hC₁_card : #C₁ = #D - r := by
     have hadd := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset D))
-      (p := fun d : D ↦ d.1 ∈ S₁)
+      (p := fun d : D ↦ d.val ∈ S₁)
     simp only [Finset.card_univ, Fintype.card_coe] at hadd
     change #T₁ + #C₁ = #D at hadd
     omega
   have hC₂_card : #C₂ = #D - r := by
     have hadd := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset D))
-      (p := fun d : D ↦ d.1 ∈ S₂)
+      (p := fun d : D ↦ d.val ∈ S₂)
     simp only [Finset.card_univ, Fintype.card_coe] at hadd
     change #T₂ + #C₂ = #D at hadd
     omega
-  let eT : {d : D // d.1 ∈ S₁} ≃ {d : D // d.1 ∈ S₂} :=
+  let eT : {d : D // d.val ∈ S₁} ≃ {d : D // d.val ∈ S₂} :=
     (Equiv.subtypeEquivRight (fun d ↦ by simp [T₁])).symm.trans
       (T₁.equivFin.trans ((finCongr (hT₁_card.trans hT₂_card.symm)).trans
         (T₂.equivFin.symm.trans (Equiv.subtypeEquivRight (fun d ↦ by simp [T₂])))))
-  let eC : {d : D // d.1 ∉ S₁} ≃ {d : D // d.1 ∉ S₂} :=
+  let eC : {d : D // d.val ∉ S₁} ≃ {d : D // d.val ∉ S₂} :=
     (Equiv.subtypeEquivRight (fun d ↦ by simp [C₁])).symm.trans
       (C₁.equivFin.trans ((finCongr (hC₁_card.trans hC₂_card.symm)).trans
         (C₂.equivFin.symm.trans (Equiv.subtypeEquivRight (fun d ↦ by simp [C₂])))))
   let σ : Equiv.Perm D :=
-    (Equiv.sumCompl (fun d : D ↦ d.1 ∈ S₁)).symm.trans
-      ((Equiv.sumCongr eT eC).trans (Equiv.sumCompl (fun d : D ↦ d.1 ∈ S₂)))
-  have hσ_mem : ∀ d : D, (σ d).1 ∈ S₂ ↔ d.1 ∈ S₁ := by
+    (Equiv.sumCompl (fun d : D ↦ d.val ∈ S₁)).symm.trans
+      ((Equiv.sumCongr eT eC).trans (Equiv.sumCompl (fun d : D ↦ d.val ∈ S₂)))
+  have hσ_mem : ∀ d : D, (σ d).val ∈ S₂ ↔ d.val ∈ S₁ := by
     intro d
-    by_cases hd : d.1 ∈ S₁
-    · have h1 : (Equiv.sumCompl (fun d : D ↦ d.1 ∈ S₁)).symm d = Sum.inl ⟨d, hd⟩ :=
-        @Equiv.sumCompl_symm_apply_of_pos D (fun d : D ↦ d.1 ∈ S₁) _ d hd
-      have hσd : σ d = (eT ⟨d, hd⟩).1 := by
+    by_cases hd : d.val ∈ S₁
+    · have h1 : (Equiv.sumCompl (fun d : D ↦ d.val ∈ S₁)).symm d = Sum.inl ⟨d, hd⟩ :=
+        @Equiv.sumCompl_symm_apply_of_pos D (fun d : D ↦ d.val ∈ S₁) _ d hd
+      have hσd : σ d = (eT ⟨d, hd⟩).val := by
         dsimp [σ]
         rw [h1]
         rfl
       rw [hσd]
-      exact ⟨fun _ ↦ hd, fun _ ↦ (eT ⟨d, hd⟩).2⟩
-    · have h1 : (Equiv.sumCompl (fun d : D ↦ d.1 ∈ S₁)).symm d = Sum.inr ⟨d, hd⟩ :=
-        @Equiv.sumCompl_symm_apply_of_neg D (fun d : D ↦ d.1 ∈ S₁) _ d hd
-      have hσd : σ d = (eC ⟨d, hd⟩).1 := by
+      exact ⟨fun _ ↦ hd, fun _ ↦ (eT ⟨d, hd⟩).property⟩
+    · have h1 : (Equiv.sumCompl (fun d : D ↦ d.val ∈ S₁)).symm d = Sum.inr ⟨d, hd⟩ :=
+        @Equiv.sumCompl_symm_apply_of_neg D (fun d : D ↦ d.val ∈ S₁) _ d hd
+      have hσd : σ d = (eC ⟨d, hd⟩).val := by
         dsimp [σ]
         rw [h1]
         rfl
       rw [hσd]
-      exact ⟨fun h ↦ absurd h (eC ⟨d, hd⟩).2, fun h ↦ absurd h hd⟩
+      exact ⟨fun h ↦ absurd h (eC ⟨d, hd⟩).property, fun h ↦ absurd h hd⟩
   have hbal_comp : ∀ (τ : Equiv.Perm D) (f : D → Fin 4),
       f ∘ τ ∈ D.balancedQuadPartitions ↔ f ∈ D.balancedQuadPartitions := by
     intro τ f
@@ -1100,11 +1105,11 @@ private lemma card_filter_quadPreimage_eq {G : Type*} [DecidableEq G] (D : Finse
     rw [mem_quadPreimage_iff]
     constructor
     · rintro ⟨d, hdI, rfl⟩
-      have hmem1 : (σ.symm d).1 ∈ S₁ :=
+      have hmem1 : (σ.symm d).val ∈ S₁ :=
         hf ▸ (mem_quadPreimage_iff D I f _).mpr ⟨σ.symm d, hdI, rfl⟩
       simpa using (hσ_mem (σ.symm d)).mpr hmem1
     · intro hy
-      have hmem1 : (σ.symm ⟨y, hS₂D hy⟩).1 ∈ S₁ := by
+      have hmem1 : (σ.symm ⟨y, hS₂D hy⟩).val ∈ S₁ := by
         rw [← hσ_mem]
         simpa using hy
       obtain ⟨d', hd'I, hd'eq⟩ := (mem_quadPreimage_iff D I f _).mp (hf ▸ hmem1)
@@ -1122,11 +1127,11 @@ private lemma card_filter_quadPreimage_eq {G : Type*} [DecidableEq G] (D : Finse
     rw [mem_quadPreimage_iff]
     constructor
     · rintro ⟨d, hdI, rfl⟩
-      have hmem2 : (σ d).1 ∈ S₂ :=
+      have hmem2 : (σ d).val ∈ S₂ :=
         hg_pre ▸ (mem_quadPreimage_iff D I g _).mpr ⟨σ d, hdI, rfl⟩
       exact (hσ_mem d).mp hmem2
     · intro hy
-      have hmem2 : (σ ⟨y, hS₁D hy⟩).1 ∈ S₂ := (hσ_mem ⟨y, hS₁D hy⟩).mpr hy
+      have hmem2 : (σ ⟨y, hS₁D hy⟩).val ∈ S₂ := (hσ_mem ⟨y, hS₁D hy⟩).mpr hy
       obtain ⟨d', hd'I, hd'eq⟩ := (mem_quadPreimage_iff D I g _).mp (hg_pre ▸ hmem2)
       have hd'eq' : d' = σ ⟨y, hS₁D hy⟩ := Subtype.ext hd'eq
       refine ⟨⟨y, hS₁D hy⟩, ?_, rfl⟩
@@ -1140,12 +1145,12 @@ theorem addDissociated_splitting_prob_le {G : Type*} [AddCommGroup G] [Decidable
     {D : Finset G} (hD : AddDissociated (D : Set G)) (hD4 : 4 ∣ #D)
     (I : Finset (Fin 4)) (x : G) :
     ((D.balancedQuadPartitions.filter fun f ↦
-        ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x).card : ℝ) /
+        ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x).card : ℝ) /
       (D.balancedQuadPartitions.card : ℝ) ≤ (Nat.choose #D (#D * #I / 4) : ℝ)⁻¹ := by
   let r : ℕ := #D * #I / 4
   let P : Finset (Finset G) := D.powersetCard r
   let E : Finset (D → Fin 4) := D.balancedQuadPartitions.filter fun f ↦
-    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x
+    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x
   have hE_eq : E = D.balancedQuadPartitions.filter fun f ↦ ∑ y ∈ quadPreimage D I f, y = x := by
     ext f
     simp only [E, Finset.mem_filter, sum_quadPreimage_eq]
@@ -1213,7 +1218,7 @@ theorem addDissociated_splitting_prob_le_quarter {G : Type*} [AddCommGroup G] [D
     {D : Finset G} (hD : AddDissociated (D : Set G)) (hD4 : 4 ∣ #D)
     {I : Finset (Fin 4)} (hI_ne : I.Nonempty) (hI_univ : I ≠ Finset.univ) (x : G) :
     ((D.balancedQuadPartitions.filter fun f ↦
-        ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x).card : ℝ) /
+        ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x).card : ℝ) /
       (D.balancedQuadPartitions.card : ℝ) ≤ (Nat.choose #D (#D / 4) : ℝ)⁻¹ := by
   refine (addDissociated_splitting_prob_le hD hD4 I x).trans ?_
   obtain ⟨k, hk⟩ := hD4
@@ -1243,12 +1248,12 @@ theorem uniformOn_addDissociated_splitting_toReal_le {G : Type*} [AddCommGroup G
     (hD : AddDissociated (D : Set G)) (hD4 : 4 ∣ #D) (I : Finset (Fin 4)) (x : G) :
     (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
         {f : D → Fin 4 |
-          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x}).toReal ≤
+          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x}).toReal ≤
       (Nat.choose #D (#D * #I / 4) : ℝ)⁻¹ := by
   let E : Finset (D → Fin 4) := D.balancedQuadPartitions.filter fun f ↦
-    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x
+    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x
   have hset : (D.balancedQuadPartitions : Set (D → Fin 4)) ∩
-      {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x} =
+      {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x} =
       (E : Set (D → Fin 4)) := by
     ext f
     simp [E]
@@ -1263,7 +1268,7 @@ theorem uniformOn_addDissociated_splitting_le {G : Type*} [AddCommGroup G] [Deci
     {D : Finset G} [MeasurableSpace (D → Fin 4)] [MeasurableSingletonClass (D → Fin 4)]
     (hD : AddDissociated (D : Set G)) (hD4 : 4 ∣ #D) (I : Finset (Fin 4)) (x : G) :
     ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
-        {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x} ≤
+        {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x} ≤
       (Nat.choose #D (#D * #I / 4) : ENNReal)⁻¹ := by
   have : MeasureTheory.IsProbabilityMeasure
       (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))) :=
@@ -1273,7 +1278,7 @@ theorem uniformOn_addDissociated_splitting_le {G : Type*} [AddCommGroup G] [Deci
   have hle : ENNReal.ofReal
       (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
         {f : D → Fin 4 |
-          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x}).toReal ≤
+          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x}).toReal ≤
       ENNReal.ofReal ((Nat.choose #D (#D * #I / 4) : ℝ)⁻¹) :=
     ENNReal.ofReal_le_ofReal hreal
   rw [ENNReal.ofReal_toReal (MeasureTheory.measure_ne_top _ _)] at hle
@@ -1294,12 +1299,12 @@ theorem uniformOn_addDissociated_splitting_toReal_le_quarter {G : Type*} [AddCom
     {I : Finset (Fin 4)} (hI_ne : I.Nonempty) (hI_univ : I ≠ Finset.univ) (x : G) :
     (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
         {f : D → Fin 4 |
-          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x}).toReal ≤
+          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x}).toReal ≤
       (Nat.choose #D (#D / 4) : ℝ)⁻¹ := by
   let E : Finset (D → Fin 4) := D.balancedQuadPartitions.filter fun f ↦
-    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x
+    ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x
   have hset : (D.balancedQuadPartitions : Set (D → Fin 4)) ∩
-      {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x} =
+      {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x} =
       (E : Set (D → Fin 4)) := by
     ext f
     simp [E]
@@ -1315,7 +1320,7 @@ theorem uniformOn_addDissociated_splitting_le_quarter {G : Type*} [AddCommGroup 
     (hD : AddDissociated (D : Set G)) (hD4 : 4 ∣ #D)
     {I : Finset (Fin 4)} (hI_ne : I.Nonempty) (hI_univ : I ≠ Finset.univ) (x : G) :
     ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
-        {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x} ≤
+        {f : D → Fin 4 | ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x} ≤
       (Nat.choose #D (#D / 4) : ENNReal)⁻¹ := by
   have : MeasureTheory.IsProbabilityMeasure
       (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))) :=
@@ -1325,7 +1330,7 @@ theorem uniformOn_addDissociated_splitting_le_quarter {G : Type*} [AddCommGroup 
   have hle : ENNReal.ofReal
       (ProbabilityTheory.uniformOn (D.balancedQuadPartitions : Set (D → Fin 4))
         {f : D → Fin 4 |
-          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.1 = x}).toReal ≤
+          ∑ i ∈ I, ∑ d ∈ D.attach.filter (fun d ↦ f d = i), d.val = x}).toReal ≤
       ENNReal.ofReal ((Nat.choose #D (#D / 4) : ℝ)⁻¹) :=
     ENNReal.ofReal_le_ofReal hreal
   rw [ENNReal.ofReal_toReal (MeasureTheory.measure_ne_top _ _)] at hle

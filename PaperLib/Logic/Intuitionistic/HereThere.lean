@@ -36,6 +36,22 @@ unique coatom below $\mathrm{CPC}$ in `IntermediateLogic` (`htLogic ⋖ cpcLogic
   `HeytingAlgebra.exists_injective_hom_fin_three_of_not_heytingValid_em`,
   `le_htLogic_of_lt_cpcLogic`, `lt_cpcLogic_iff_le_htLogic`, `covBy_htLogic_cpcLogic`:
   Hosoi–Jankov maximality of `htLogic` immediately below `cpcLogic`.
+
+## References
+
+* Chagrov, A. & Zakharyaschev, M. (1997), Modal Logic, Oxford University Press — standard
+  textbook reference for Here-and-There logic (HT/G3), Hosoi-Jankov maximality, and tree
+  unraveling / finite tree-poset completeness of IPC.
+* Hosoi, T. (1967), On intermediate logics I, J. Fac. Sci. Univ. Tokyo 14:293-312 & Jankov, V.
+  A. (1968), The calculus of the weak law of excluded middle, Izv. Akad. Nauk SSSR — classical
+  sources for maximality of HT below CPC.
+* Smetanich, Ya. S. (1960), On completeness of a propositional calculus with an additional
+  operation of one argument, Trudy Moskov. Mat. Obshch. 9 (note: HereThere.lean spells the name
+  'Smetanov' while annotations spell 'Smetanich')
+* Kripke, S. A. (1965), Semantical analysis of intuitionistic logic I, in Formal Systems and
+  Recursive Functions — classical source for Kripke frame semantics and tree models of IPC.
+* Takahiro Yamada, *Wright's Strict Finitistic Logic in the Classical Metatheory: The
+  Propositional Case*, arXiv:2301.12070 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -450,7 +466,7 @@ variable {H : Type*} [HeytingAlgebra H]
 /-- Canonical `HeytingHom (Fin 3) H` built from an element `b : H`:
 `0 ↦ ⊥`, `1 ↦ b ⊔ bᶜ`, `2 ↦ ⊤`, using `(b ⊔ bᶜ)ᶜ = ⊥`. -/
 def homFinThreeOfSupComplNeTop (b : H) : HeytingHom (Fin 3) H where
-  toFun i := match i.1 with
+  toFun i := match i.val with
     | 0 => ⊥
     | 1 => b ⊔ bᶜ
     | _ => ⊤
@@ -482,8 +498,8 @@ def homFinThreeOfSupComplNeTop (b : H) : HeytingHom (Fin 3) H where
     · rw [hx0, hx1]; simp [show (0 : Fin 3) ⇨ 1 = 2 from rfl]
     · rw [hx0, hx2]; simp [show (0 : Fin 3) ⇨ 2 = 2 from rfl]
     · omega
-    · rw [hx1, hx0]; change (match ((1 : Fin 3) ⇨ 0).1 with | 0 => ⊥ | 1 => b ⊔ bᶜ | _ => ⊤) =
-        (b ⊔ bᶜ) ⇨ ⊥; rw [show ((1 : Fin 3) ⇨ 0).1 = 0 from rfl]; exact hc.symm
+    · rw [hx1, hx0]; change (match ((1 : Fin 3) ⇨ 0).val with | 0 => ⊥ | 1 => b ⊔ bᶜ | _ => ⊤) =
+        (b ⊔ bᶜ) ⇨ ⊥; rw [show ((1 : Fin 3) ⇨ 0).val = 0 from rfl]; exact hc.symm
     · rw [hx1]; simp
     · rw [hx1, hx2]; simp [show (1 : Fin 3) ⇨ 2 = 2 from rfl]
     · omega

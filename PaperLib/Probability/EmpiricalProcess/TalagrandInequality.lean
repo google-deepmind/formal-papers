@@ -9,6 +9,8 @@ import PaperLib.Probability.LogSobolev.Entropy
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Probability.Moments.Basic
+import TauCeti.MeasureTheory.Integral.Entropy.Duality
+import TauCeti.MeasureTheory.Integral.Entropy.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -771,9 +773,10 @@ private lemma selfBounding_entropy_le {n : ℕ} {S ι : Type*} [MeasurableSpace 
   have hcoord (i : Fin n) : ∫ x, (P i).entropy (fun y ↦ exp (t * H (Function.update x i y))) ∂ν ≤
       ∫ x, exp (t * H x) * phiNeg (t * (H x - Hi i x)) ∂ν := by
     rw [← TauCeti.integral_integral_update_pi P i (hphi_int i)]
-    refine integral_mono (Measure.integrable_entropy_update_pi P (fun _ ↦ (exp_pos _).le)
-      (integrable_exp_mul_of_bdd ν hH_mb.1 hH_mb.2 t).1
-      (integrable_exp_mul_of_bdd ν hH_mb.1 hH_mb.2 t).2 i)
+    refine integral_mono ((TauCeti.integrable_entropyAlong P
+          (hH_mb.1.const_mul t).exp.aestronglyMeasurable
+          (integrable_exp_mul_of_bdd ν hH_mb.1 hH_mb.2 t).2 i).congr
+        (.of_forall fun _ ↦ TauCeti.entropyAlong_def ..))
       (((TauCeti.measurePreserving_update_prod_pi P i).integrable_comp_of_integrable
         (hphi_int i)).integral_prod_left) fun x ↦ ?_
     have hsm : Measurable fun y : S ↦ H (Function.update x i y) :=
@@ -784,10 +787,11 @@ private lemma selfBounding_entropy_le {n : ℕ} {S ι : Type*} [MeasurableSpace 
       (integrable_exp_mul_of_bdd (P i) hsm (fun _ ↦ hH_mb.2 _) t).2
       (exp_pos (t * Hi i x))).trans_eq (integral_congr_ae (.of_forall fun y ↦ ?_))
     dsimp only; rw [entropyDefect_exp_eq, hHi_upd i x y]
-  refine (((Measure.entropy_pi_le P (fun _ ↦ (exp_pos _).le)
-    (integrable_exp_mul_of_bdd ν hH_mb.1 hH_mb.2 t).1
+  refine (((TauCeti.entropy_pi_le_sum_integral P (ae_of_all _ fun _ ↦ (exp_pos _).le)
+    (hH_mb.1.const_mul t).exp.aestronglyMeasurable
     (integrable_exp_mul_of_bdd ν hH_mb.1 hH_mb.2 t).2).trans
-      (Finset.sum_le_sum fun i _ ↦ hcoord i)).trans_eq
+      (Finset.sum_le_sum fun i _ ↦ by
+        simpa only [TauCeti.entropyAlong_def] using hcoord i)).trans_eq
       (integral_finsetSum _ fun i _ ↦ hphi_int i).symm).trans <|
     (integral_mono (integrable_finsetSum _ fun i _ ↦ hphi_int i) (hHexp_int.const_mul _) fun x ↦ by
       have hterm (i : Fin n) : exp (t * H x) * phiNeg (t * (H x - Hi i x)) ≤
@@ -1002,15 +1006,19 @@ private lemma entropy_exp_pi_le_sum_update {n : ℕ} {S : Type*} [MeasurableSpac
     (Measure.pi P).entropy (fun x ↦ exp (c * Z x)) ≤
       ∑ i, ∫ x, ∫ y', updateKernel Z c i x y' ∂P i ∂Measure.pi P := by
   set ν : Measure (Fin n → S) := Measure.pi P
-  refine (Measure.entropy_pi_le P (fun _ ↦ (exp_pos _).le)
-    (integrable_exp_mul_of_bdd ν hZ hM c).1 (integrable_exp_mul_of_bdd ν hZ hM c).2).trans
+  refine (TauCeti.entropy_pi_le_sum_integral P (ae_of_all _ fun _ ↦ (exp_pos _).le)
+    (hZ.const_mul c).exp.aestronglyMeasurable
+    (integrable_exp_mul_of_bdd ν hZ hM c).2).trans
       (Finset.sum_le_sum fun i _ ↦ ?_)
   have hK := updateKernel_meas_bdd hZ hM c i
   have hmean_int : Integrable (fun x ↦ ∫ y', updateKernel Z c i x y' ∂P i) ν :=
     (integrable_of_abs_le_const (ν := ν.prod (P i)) hK.1 fun q ↦ hK.2 q.1 q.2).integral_prod_left
   rw [← TauCeti.integral_integral_update_pi P i hmean_int]
-  refine integral_mono (Measure.integrable_entropy_update_pi P (fun _ ↦ (exp_pos _).le)
-    (integrable_exp_mul_of_bdd ν hZ hM c).1 (integrable_exp_mul_of_bdd ν hZ hM c).2 i)
+  simp_rw [TauCeti.entropyAlong_def]
+  refine integral_mono ((TauCeti.integrable_entropyAlong P
+        (hZ.const_mul c).exp.aestronglyMeasurable
+        (integrable_exp_mul_of_bdd ν hZ hM c).2 i).congr
+      (.of_forall fun _ ↦ TauCeti.entropyAlong_def ..))
     (((TauCeti.measurePreserving_update_prod_pi P i).integrable_comp_of_integrable
       hmean_int).integral_prod_left) fun x ↦ ?_
   have hprod_int : Integrable (fun p : S × S ↦ updateKernel Z c i (Function.update x i p.1) p.2)
@@ -1112,12 +1120,12 @@ private lemma talagrand_entropy_master_finset_pi {n : ℕ} {S ι : Type*} [Measu
       (mul_le_mul_of_nonneg_left (add_le_add (by classical
         exact Finset.le_sup' (fun k ↦ ∑ i, q k (x i)) hj₀) hU_mean) (exp_pos _).le).trans_eq
         (by ring)
-  have hdv := Measure.integral_mul_sub_mul_log_integral_exp_le_entropy (μ := ν)
-    (g := fun x ↦ exp (c * Z x)) (u := fun x ↦ 2 * U x) (ae_of_all _ fun _ ↦ (exp_pos _).le)
+  have hdv := Measure.integral_mul_le_entropy_add_mul_log_integral_exp (μ := ν)
+    (g := fun x ↦ exp (c * Z x)) (W := fun x ↦ 2 * U x) (ae_of_all _ fun _ ↦ (exp_pos _).le)
     hexpZ_int (integrable_exp_mul_of_bdd ν hZ_mb.1 hZ_mb.2 c).2
-    (by simpa only [mul_left_comm] using hexpZU_int.const_mul 2)
     (integrable_exp_mul_of_bdd ν hU_mb.1 hU_mb.2 2).1
-  rw [show ∫ x, exp (c * Z x) * (2 * U x) ∂ν = 2 * ∫ x, exp (c * Z x) * U x ∂ν by
+    (by simpa only [mul_left_comm, mul_comm (2 * U _)] using hexpZU_int.const_mul 2)
+  rw [show ∫ x, (2 * U x) * exp (c * Z x) ∂ν = 2 * ∫ x, exp (c * Z x) * U x ∂ν by
     rw [← integral_const_mul]; exact integral_congr_ae (.of_forall fun _ ↦ by ring)] at hdv
   have hsb2 : log (∫ x, exp (2 * U x) ∂ν) ≤ 2 * exp (2 * Q) * ∫ x, U x ∂ν :=
     (selfBounding_log_mgf_le P hs hq_meas hQ hq_nn hq_le (by norm_num)).trans <|

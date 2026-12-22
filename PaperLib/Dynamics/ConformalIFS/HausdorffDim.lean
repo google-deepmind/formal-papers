@@ -24,6 +24,11 @@ Moran's dimension equation for similarity CIFSs, and middle-thirds Cantor witnes
   similarity CIFSs.
 - `Dynamics.dimH_cantor_limitSet_eq`, `Dynamics.dimH_cantor_limitSet_lt_one`: exact dimension and
   strict-inequality non-vacuity witnesses for the middle-thirds Cantor CIFS.
+
+## References
+
+* Jiangtao Li, *Rational deformations of the set of multiple zeta-star values*, arXiv:2309.10259
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -42,9 +47,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*}
 
 private lemma summable_rpow_of_cifsPressureSum_lt_top {n : ℕ} {s : ℝ}
     (hs : cifsPressureSum S V n s < ⊤) :
-    Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.1 ^ s := by
+    Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.val ^ s := by
   let f : {w : Word ι // w.length = n} → ℝ≥0 :=
-    fun w ↦ ⟨derivSupNorm S V w.1 ^ s, Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) s⟩
+    fun w ↦ ⟨derivSupNorm S V w.val ^ s, Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) s⟩
   have hcoe : (∑' w, (f w : ℝ≥0∞)) ≠ ∞ := by
     rw [show (fun w ↦ (f w : ℝ≥0∞)) = _ from funext fun w ↦
       (ENNReal.ofReal_eq_coe_nnreal (Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) s)).symm]
@@ -52,9 +57,9 @@ private lemma summable_rpow_of_cifsPressureSum_lt_top {n : ℕ} {s : ℝ}
   exact NNReal.summable_coe.mpr (ENNReal.tsum_coe_ne_top_iff_summable.mp hcoe)
 
 private lemma toReal_cifsPressureSum_eq_tsum {n : ℕ} {s : ℝ}
-    (hsum : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.1 ^ s) :
+    (hsum : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.val ^ s) :
     (cifsPressureSum S V n s).toReal =
-      ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ s := by
+      ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ s := by
   rw [cifsPressureSum_def, ← ENNReal.ofReal_tsum_of_nonneg
     (fun w ↦ Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) s) hsum,
     ENNReal.toReal_ofReal (tsum_nonneg fun w ↦ Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) s)]
@@ -74,10 +79,10 @@ private lemma derivSupNorm_le_one (h : IsConformalIFS S X V) (w : Word ι) :
 
 private lemma summable_rpow_of_le [Nontrivial E] (h : IsConformalIFS S X V) {n : ℕ}
     {t₁ t₂ : ℝ} (ht : t₁ ≤ t₂)
-    (hs : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.1 ^ t₁) :
-    Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.1 ^ t₂ :=
+    (hs : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.val ^ t₁) :
+    Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.val ^ t₂ :=
   hs.of_nonneg_of_le (fun _ ↦ Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) t₂) fun w ↦
-    Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.1) (derivSupNorm_le_one h w.1) ht
+    Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.val) (derivSupNorm_le_one h w.val) ht
 
 private lemma exists_tendsto_log_div_pos [Nontrivial E] (h : IsConformalIFS S X V)
     {t : ℝ} (h1lt : cifsPressureSum S V 1 t < ⊤) (hP : 0 < cifsPressure S V t) :
@@ -162,13 +167,13 @@ private lemma cifsPressure_ge_of_bdp [Nontrivial E] (h : IsConformalIFS S X V)
 
 private lemma continuousOn_tsum_rpow [Nontrivial E] (h : IsConformalIFS S X V)
     {n : ℕ} {t₀ : ℝ}
-    (hsum : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.1 ^ t₀) :
-    ContinuousOn (fun r : ℝ ↦ ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ r)
+    (hsum : Summable fun w : {w : Word ι // w.length = n} ↦ derivSupNorm S V w.val ^ t₀) :
+    ContinuousOn (fun r : ℝ ↦ ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ r)
       (Ici t₀) := by
   refine continuousOn_tsum (fun w ↦ (Real.continuous_const_rpow
-    (h.derivSupNorm_pos w.1).ne').continuousOn) hsum fun w r hr ↦ ?_
+    (h.derivSupNorm_pos w.val).ne').continuousOn) hsum fun w r hr ↦ ?_
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) r)]
-  exact Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.1) (derivSupNorm_le_one h w.1) hr
+  exact Real.rpow_le_rpow_of_exponent_ge (h.derivSupNorm_pos w.val) (derivSupNorm_le_one h w.val) hr
 
 private lemma dimH_limitSet_le_of_cifsPressure_le_zero [Nontrivial E] (h : IsConformalIFS S X V)
     {t : ℝ≥0} (ht : cifsPressure S V t ≤ 0) : dimH h.limitSet ≤ (t : ℝ≥0∞) := by
@@ -198,11 +203,11 @@ private lemma dimH_limitSet_le_of_cifsPressure_le_zero [Nontrivial E] (h : IsCon
   have hr_n : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (C_d * ξ ^ n)) atTop (𝓝 0) := by
     simpa [Function.comp_def, ENNReal.ofReal_zero] using
       (ENNReal.continuous_ofReal.tendsto 0).comp h0
-  let cov : ∀ n : ℕ, {w : Word ι // w.length = n} → Set E := fun _ w ↦ wordMap S w.1 '' X
+  let cov : ∀ n : ℕ, {w : Word ι // w.length = n} → Set E := fun _ w ↦ wordMap S w.val '' X
   have hμH_le := MeasureTheory.Measure.hausdorffMeasure_le_liminf_tsum (t' : ℝ) h.limitSet
     (fun n ↦ ENNReal.ofReal (C_d * ξ ^ n)) hr_n cov (Eventually.of_forall fun n w ↦ by
-      rw [← ENNReal.ofReal_toReal (h.isCompact_wordMap_image_X w.1).isBounded.ediam_ne_top]
-      exact ENNReal.ofReal_le_ofReal (by have hdp := hdiam_pow w.1; rwa [w.2] at hdp))
+      rw [← ENNReal.ofReal_toReal (h.isCompact_wordMap_image_X w.val).isBounded.ediam_ne_top]
+      exact ENNReal.ofReal_le_ofReal (by have hdp := hdiam_pow w.val; rwa [w.property] at hdp))
     (Eventually.of_forall fun n x hx ↦ by
       rw [IsConformalIFS.limitSet_def] at hx; obtain ⟨ω, rfl⟩ := hx
       exact mem_iUnion.mpr
@@ -211,8 +216,8 @@ private lemma dimH_limitSet_le_of_cifsPressure_le_zero [Nontrivial E] (h : IsCon
       ∑' w : {w : Word ι // w.length = n}, ediam (cov n w) ^ (t' : ℝ) ≤
         ENNReal.ofReal (D₁ ^ (t' : ℝ)) * cifsPressureSum S V n t' := fun n ↦ by
     rw [cifsPressureSum_def, ← ENNReal.tsum_mul_left]; refine tsum_le_tsum fun w ↦ ?_
-    rw [← ENNReal.ofReal_toReal (h.isCompact_wordMap_image_X w.1).isBounded.ediam_ne_top]
-    refine (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hdiam_X w.1).2)
+    rw [← ENNReal.ofReal_toReal (h.isCompact_wordMap_image_X w.val).isBounded.ediam_ne_top]
+    refine (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hdiam_X w.val).2)
       t'.coe_nonneg).trans_eq ?_
     rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hD₁p.le (derivSupNorm_nonneg _ _ _))
       t'.coe_nonneg, Real.mul_rpow hD₁p.le (derivSupNorm_nonneg _ _ _),
@@ -232,27 +237,28 @@ section FlatBlock
 
 variable {ι : Type*} {N : ℕ} (W : Finset {w : Word ι // w.length = N})
 
-private def flatBlock (b : Word W) : Word ι := b.flatMap fun a ↦ a.1.1
+private def flatBlock (b : Word W) : Word ι := b.flatMap fun a ↦ a.val.val
 
 private lemma flatBlock_cons (a : W) (b : Word W) :
-    flatBlock W (a :: b) = a.1.1 ++ flatBlock W b := rfl
+    flatBlock W (a :: b) = a.val.val ++ flatBlock W b := rfl
 
 private lemma length_flatBlock (b : Word W) : (flatBlock W b).length = b.length * N := by
   induction b with
   | nil => simp [flatBlock]
-  | cons a u ih => rw [flatBlock_cons, List.length_append, List.length_cons, a.1.2, ih]; ring
+  | cons a u ih =>
+    rw [flatBlock_cons, List.length_append, List.length_cons, a.val.property, ih]; ring
 
 private lemma getElem_flatBlock (b : Word W) {q r : ℕ} (hq : q < b.length) (hr : r < N) :
     (flatBlock W b)[q * N + r]'(by rw [length_flatBlock]; nlinarith) =
-      (b[q]'hq).1.1[r]'((b[q]'hq).1.2.symm ▸ hr) := by
+      (b[q]'hq).val.val[r]'((b[q]'hq).val.property.symm ▸ hr) := by
   induction b generalizing q with
   | nil => simp at hq
   | cons a u ih => cases q with
     | zero =>
       simp only [flatBlock_cons, Nat.zero_mul, Nat.zero_add, List.getElem_cons_zero]
-      exact List.getElem_append_left (by rw [a.1.2]; exact hr)
+      exact List.getElem_append_left (by rw [a.val.property]; exact hr)
     | succ q' =>
-      have hlen := a.1.2; simp only [flatBlock_cons, List.getElem_cons_succ]
+      have hlen := a.val.property; simp only [flatBlock_cons, List.getElem_cons_succ]
       rw [List.getElem_append_right (by rw [hlen, Nat.succ_mul]; omega)]
       convert ih (Nat.lt_of_succ_lt_succ hq) using 2; rw [hlen, Nat.succ_mul]; omega
 
@@ -266,7 +272,7 @@ private lemma flatBlock_isPrefix_iff (hN : 0 < N) (b₁ b₂ : Word W) :
       | nil => have hlen := hp.length_le; simp [length_flatBlock, Nat.succ_mul] at hlen; omega
       | cons a₂ u₂ =>
         rcases hp with ⟨t, ht⟩; rw [flatBlock_cons, flatBlock_cons, List.append_assoc] at ht
-        obtain ⟨ha_eq, hu_eq⟩ := List.append_inj ht (by rw [a₁.1.2, a₂.1.2])
+        obtain ⟨ha_eq, hu_eq⟩ := List.append_inj ht (by rw [a₁.val.property, a₂.val.property])
         have ha : a₁ = a₂ := Subtype.ext (Subtype.ext ha_eq); subst ha
         exact List.cons_prefix_cons.mpr ⟨rfl, ih u₂ ⟨t, hu_eq⟩⟩
   · rintro ⟨t, rfl⟩; simp [flatBlock, List.flatMap_append, List.prefix_append]
@@ -305,7 +311,7 @@ private lemma wordProd_derivSupNorm_le_flatBlock [Nontrivial E] (h : IsConformal
     {K : ℝ} (hK : 1 ≤ K) (hbdp : ∀ w : Word ι, ∀ x ∈ V, ∀ y ∈ V,
       ‖fderiv ℝ (wordMap S w) y‖ ≤ K * ‖fderiv ℝ (wordMap S w) x‖)
     {N : ℕ} (W : Finset {w : Word ι // w.length = N}) (b : Word W) :
-    (K⁻¹) ^ b.length * wordProd (fun a : W ↦ derivSupNorm S V a.1.1) b ≤
+    (K⁻¹) ^ b.length * wordProd (fun a : W ↦ derivSupNorm S V a.val.val) b ≤
       derivSupNorm S V (flatBlock W b) := by
   have hKpos := zero_lt_one.trans_le hK
   induction b with
@@ -313,26 +319,26 @@ private lemma wordProd_derivSupNorm_le_flatBlock [Nontrivial E] (h : IsConformal
   | cons a u ih =>
     rw [flatBlock_cons, List.length_cons, pow_succ', wordProd_cons]
     calc (K⁻¹ * (K⁻¹) ^ u.length) *
-          (derivSupNorm S V a.1.1 * wordProd (fun a : W ↦ derivSupNorm S V a.1.1) u)
-        = K⁻¹ * derivSupNorm S V a.1.1 *
-            ((K⁻¹) ^ u.length * wordProd (fun a : W ↦ derivSupNorm S V a.1.1) u) := by ring
-      _ ≤ K⁻¹ * derivSupNorm S V a.1.1 * derivSupNorm S V (flatBlock W u) := by
-          have := derivSupNorm_nonneg S V a.1.1; gcongr
-      _ ≤ derivSupNorm S V (a.1.1 ++ flatBlock W u) :=
-          h.le_derivSupNorm_append hKpos hbdp a.1.1 (flatBlock W u)
+          (derivSupNorm S V a.val.val * wordProd (fun a : W ↦ derivSupNorm S V a.val.val) u)
+        = K⁻¹ * derivSupNorm S V a.val.val *
+            ((K⁻¹) ^ u.length * wordProd (fun a : W ↦ derivSupNorm S V a.val.val) u) := by ring
+      _ ≤ K⁻¹ * derivSupNorm S V a.val.val * derivSupNorm S V (flatBlock W u) := by
+          have := derivSupNorm_nonneg S V a.val.val; gcongr
+      _ ≤ derivSupNorm S V (a.val.val ++ flatBlock W u) :=
+          h.le_derivSupNorm_append hKpos hbdp a.val.val (flatBlock W u)
 
 private lemma wordProd_p_le_derivSupNorm_flatBlock [Nontrivial E] (h : IsConformalIFS S X V)
     {K SW t : ℝ} (hK : 1 ≤ K) (ht : 0 ≤ t) (hSW_gt : K ^ t < SW)
     (hbdp : ∀ w : Word ι, ∀ x ∈ V, ∀ y ∈ V,
       ‖fderiv ℝ (wordMap S w) y‖ ≤ K * ‖fderiv ℝ (wordMap S w) x‖)
     {N : ℕ} (W : Finset {w : Word ι // w.length = N}) (b : Word W) :
-    wordProd (fun a : W ↦ derivSupNorm S V a.1.1 ^ t / SW) b ≤
+    wordProd (fun a : W ↦ derivSupNorm S V a.val.val ^ t / SW) b ≤
       derivSupNorm S V (flatBlock W b) ^ t := by
   have hKpos := zero_lt_one.trans_le hK; have hKt_pos := Real.rpow_pos_of_pos hKpos t
-  rw [wordProd_div_const, ← wordProd_rpow_nonneg _ (fun a : W ↦ derivSupNorm_nonneg S V a.1.1),
+  rw [wordProd_div_const, ← wordProd_rpow_nonneg _ (fun a : W ↦ derivSupNorm_nonneg S V a.val.val),
     div_le_iff₀ (pow_pos (hKt_pos.trans hSW_gt) b.length), mul_comm _ (SW ^ b.length)]
   have hnn_k := pow_nonneg (inv_nonneg.mpr hKpos.le) b.length
-  have hnn_w := wordProd_nonneg (fun x : W ↦ derivSupNorm_nonneg S V x.1.1) b
+  have hnn_w := wordProd_nonneg (fun x : W ↦ derivSupNorm_nonneg S V x.val.val) b
   have hr := Real.rpow_le_rpow (mul_nonneg hnn_k hnn_w)
     (wordProd_derivSupNorm_le_flatBlock h hK hbdp W b) ht
   rw [Real.mul_rpow hnn_k hnn_w] at hr
@@ -350,11 +356,11 @@ private lemma wordProd_p_le_derivSupNorm_flatBlock [Nontrivial E] (h : IsConform
 private lemma exists_block_finset_gt [Nontrivial E] (h : IsConformalIFS S X V)
     {K t : ℝ} (hK : 0 < K) (hP : 0 < cifsPressure S V t) :
     ∃ (N : ℕ) (W : Finset {w : Word ι // w.length = N}),
-      1 ≤ N ∧ W.Nonempty ∧ K ^ t < ∑ w ∈ W, derivSupNorm S V w.1 ^ t := by
+      1 ≤ N ∧ W.Nonempty ∧ K ^ t < ∑ w ∈ W, derivSupNorm S V w.val ^ t := by
   have hKt_pos := Real.rpow_pos_of_pos hK t
   have extract : ∀ {N : ℕ}, 1 ≤ N → ENNReal.ofReal (K ^ t) < cifsPressureSum S V N t →
       ∃ (N' : ℕ) (W : Finset {w : Word ι // w.length = N'}), 1 ≤ N' ∧ W.Nonempty ∧
-        K ^ t < ∑ w ∈ W, derivSupNorm S V w.1 ^ t := fun hN hlt ↦ by
+        K ^ t < ∑ w ∈ W, derivSupNorm S V w.val ^ t := fun hN hlt ↦ by
     rw [cifsPressureSum_def, tsum_eq_iSup_sum] at hlt; obtain ⟨W, hW⟩ := lt_iSup_iff.mp hlt
     rw [← ENNReal.ofReal_sum_of_nonneg
       (fun w _ ↦ Real.rpow_nonneg (derivSupNorm_nonneg _ _ _) t)] at hW
@@ -393,23 +399,24 @@ private lemma ofReal_le_dimH_limitSet_of_cifsPressure_pos [Nontrivial E]
   classical
   obtain ⟨K, hK1, hbdp⟩ := h.bdp; have hK := zero_lt_one.trans_le hK1
   obtain ⟨N, W, hN1, hWne, hSW_gt⟩ := exists_block_finset_gt h hK hP
-  let SW : ℝ := ∑ w ∈ W, derivSupNorm S V w.1 ^ t
+  let SW : ℝ := ∑ w ∈ W, derivSupNorm S V w.val ^ t
   have hSW_pos := (Real.rpow_pos_of_pos hK t).trans hSW_gt
   let A := ↥W; have _ : Nonempty A := hWne.to_subtype
   let _ : TopologicalSpace A := ⊥; have _ : DiscreteTopology A := ⟨rfl⟩
   let _ : MeasurableSpace A := ⊤; have _ : DiscreteMeasurableSpace A := ⟨fun _ ↦ trivial⟩
   let _ : TopologicalSpace ι := ⊥; have _ : DiscreteTopology ι := ⟨rfl⟩
-  let p : A → ℝ := fun a ↦ derivSupNorm S V a.1.1 ^ t / SW
+  let p : A → ℝ := fun a ↦ derivSupNorm S V a.val.val ^ t / SW
   have hp0 : ∀ a : A, 0 ≤ p a := fun a ↦
-    div_nonneg (Real.rpow_nonneg (derivSupNorm_nonneg S V a.1.1) t) hSW_pos.le
+    div_nonneg (Real.rpow_nonneg (derivSupNorm_nonneg S V a.val.val) t) hSW_pos.le
   have hp1 : ∑ a : A, p a = 1 := by
-    dsimp [p]; rw [← Finset.sum_div, Finset.sum_coe_sort W (fun w ↦ derivSupNorm S V w.1 ^ t),
+    dsimp [p]; rw [← Finset.sum_div, Finset.sum_coe_sort W (fun w ↦ derivSupNorm S V w.val ^ t),
       div_self hSW_pos.ne']
   let ν : Measure (ℕ → A) := bernoulliSymMeasure p
   let unpack : (ℕ → A) → (ℕ → ι) := fun ω k ↦
-    (ω (k / N)).1.1[k % N]'(by rw [(ω (k / N)).1.2]; exact Nat.mod_lt k hN1)
+    (ω (k / N)).val.val[k % N]'(by rw [(ω (k / N)).val.property]; exact Nat.mod_lt k hN1)
   have hunpack_cont : Continuous unpack := continuous_pi fun k ↦ by
-    change Continuous ((fun a : A ↦ a.1.1[k % N]'(by rw [a.1.2]; exact Nat.mod_lt k hN1)) ∘
+    change Continuous ((fun a : A ↦
+        a.val.val[k % N]'(by rw [a.val.property]; exact Nat.mod_lt k hN1)) ∘
       fun ω : ℕ → A ↦ ω (k / N))
     exact continuous_of_discreteTopology.comp (continuous_apply (k / N))
   let φ : (ℕ → A) → E := h.codingMap ∘ unpack
@@ -427,8 +434,8 @@ private lemma ofReal_le_dimH_limitSet_of_cifsPressure_pos [Nontrivial E]
   obtain ⟨M, _, hoverlap⟩ := h.exists_bounded_overlap
   obtain ⟨C_d, _, ξ, hξI, hdiam_pow⟩ := h.exists_diam_wordMap_le_pow
   let c_min : ℝ :=
-    W.attach.inf' (Finset.attach_nonempty_iff.mpr hWne) fun w ↦ derivSupNorm S V w.1.1
-  have hc_min : 0 < c_min := (Finset.lt_inf'_iff _).mpr fun w _ ↦ h.derivSupNorm_pos w.1.1
+    W.attach.inf' (Finset.attach_nonempty_iff.mpr hWne) fun w ↦ derivSupNorm S V w.val.val
+  have hc_min : 0 < c_min := (Finset.lt_inf'_iff _).mpr fun w _ ↦ h.derivSupNorm_pos w.val.val
   let c_scale : ℝ := min (1 / 2) (D₁⁻¹ * D₁⁻¹ * K⁻¹ * c_min / 2)
   have hc_scale_pos : 0 < c_scale := lt_min (by norm_num) (by positivity)
   let M_tot : ℕ := Nat.ceil ((1 + 2 / c_scale) ^ Module.finrank ℝ E * (M : ℝ))
@@ -451,8 +458,9 @@ private lemma ofReal_le_dimH_limitSet_of_cifsPressure_pos [Nontrivial E]
     have hmod := Nat.mod_lt j hN1
     have hget := getElem_flatBlock W (seqRestrict ω k) (by rwa [length_seqRestrict]) hmod
     have hget_rhs : (flatBlock W (seqRestrict ω k))[j]'hj2 =
-        ((seqRestrict ω k)[j / N]'(by rwa [length_seqRestrict])).1.1[j % N]'(by
-          rw [((seqRestrict ω k)[j / N]'(by rwa [length_seqRestrict])).1.2]; exact hmod) := by
+        ((seqRestrict ω k)[j / N]'(by rwa [length_seqRestrict])).val.val[j % N]'(by
+          rw [((seqRestrict ω k)[j / N]'(by rwa [length_seqRestrict])).val.property]
+          exact hmod) := by
       convert hget using 2; rw [mul_comm, Nat.div_add_mod]
     rw [hget_rhs]; simp [unpack, getElem_seqRestrict ω k (j / N) hdiv]
   have hcov : φ ⁻¹' ball z r ⊆ ⋃ b ∈ S_set, PiNat.wordCylinder b := fun ω hω ↦ by
@@ -502,15 +510,15 @@ private lemma ofReal_le_dimH_limitSet_of_cifsPressure_pos [Nontrivial E]
     have hu_dsn : D₁⁻¹ * (r / 2) ≤ derivSupNorm S V (flatBlock W u) := by
       have h1 := hu_diam.trans (hdiam_X (flatBlock W u)).2
       rwa [← div_le_iff₀' hD₁p, div_eq_inv_mul] at h1
-    have ha_ge : c_min ≤ derivSupNorm S V a.1.1 :=
-      Finset.inf'_le (fun w : {x // x ∈ W} ↦ derivSupNorm S V w.1.1) (Finset.mem_attach W a)
+    have ha_ge : c_min ≤ derivSupNorm S V a.val.val :=
+      Finset.inf'_le (fun w : {x // x ∈ W} ↦ derivSupNorm S V w.val.val) (Finset.mem_attach W a)
     have hdsn_b :
         K⁻¹ * (D₁⁻¹ * (r / 2)) * c_min ≤ derivSupNorm S V (flatBlock W (u ++ [a])) := by
-      rw [show flatBlock W (u ++ [a]) = flatBlock W u ++ a.1.1 by
+      rw [show flatBlock W (u ++ [a]) = flatBlock W u ++ a.val.val by
         simp [flatBlock, List.flatMap_append]]
       exact (mul_le_mul (mul_le_mul_of_nonneg_left hu_dsn (inv_nonneg.mpr hK.le)) ha_ge hc_min.le
         (mul_nonneg (inv_nonneg.mpr hK.le) (derivSupNorm_nonneg _ _ _))).trans
-        (h.le_derivSupNorm_append hK hbdp (flatBlock W u) a.1.1)
+        (h.le_derivSupNorm_append hK hbdp (flatBlock W u) a.val.val)
     exact ((mul_le_mul_of_nonneg_right (min_le_right _ _) hr0.le).trans_eq (by ring)).trans
       ((mul_le_mul_of_nonneg_left hdsn_b (inv_nonneg.mpr hD₁p.le)).trans
         (hdiam_X (flatBlock W (u ++ [a]))).1)
@@ -623,9 +631,9 @@ theorem IsConformalIFS.cifsPressure_dimH_le_zero [Nontrivial E] (h : IsConformal
       have hlt : ENNReal.ofReal M < cifsPressureSum S V 1 s := h1 ▸ ENNReal.ofReal_lt_top
       rw [cifsPressureSum_def, tsum_eq_iSup_sum] at hlt; obtain ⟨F, hF⟩ := lt_iSup_iff.mp hlt
       have hcont : Continuous fun r : ℝ ↦
-          ∑ w ∈ F, ENNReal.ofReal (derivSupNorm S V w.1 ^ r) :=
+          ∑ w ∈ F, ENNReal.ofReal (derivSupNorm S V w.val ^ r) :=
         continuous_finsetSum _ fun w _ ↦ ENNReal.continuous_ofReal.comp
-          (Real.continuous_const_rpow (h.derivSupNorm_pos w.1).ne')
+          (Real.continuous_const_rpow (h.derivSupNorm_pos w.val).ne')
       obtain ⟨δ, hδ_pos, hδ⟩ :=
         Metric.mem_nhds_iff.mp (hcont.continuousAt.eventually (lt_mem_nhds hF))
       let r : ℝ := s + min (1 / 2) (δ / 2)
@@ -668,12 +676,12 @@ theorem IsConformalIFS.cifsPressure_dimH_le_zero [Nontrivial E] (h : IsConformal
         (lt_mem_nhds hL0)).and (eventually_ge_atTop 1)).exists
       have hsum_s := summable_rpow_of_cifsPressureSum_lt_top
         (h.cifsPressureSum_lt_top_of_one_lt_top h1lt n)
-      have hsum_s_pos : 0 < ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ s := by
+      have hsum_s_pos : 0 < ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ s := by
         rw [← toReal_cifsPressureSum_eq_tsum hsum_s]
         exact ENNReal.toReal_pos (h.cifsPressureSum_pos n s).ne'
           (h.cifsPressureSum_lt_top_of_one_lt_top h1lt n).ne
       have hcont : ContinuousWithinAt (fun r : ℝ ↦ Real.log (K ^ (-r)) / (n : ℝ) +
-          Real.log (∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ r) / (n : ℝ))
+          Real.log (∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ r) / (n : ℝ))
           (Ici s) s :=
         ((((Real.continuous_const_rpow hK.ne').comp continuous_neg).continuousAt.log
           (Real.rpow_pos_of_pos hK (-s)).ne').div_const (n : ℝ)).continuousWithinAt.add
@@ -727,12 +735,12 @@ theorem IsConformalIFS.cifsPressure_eq_zero_of_lt_dimH [Nontrivial E] (h : IsCon
   have hsum_t₀ := summable_rpow_of_cifsPressureSum_lt_top
     (h.cifsPressureSum_lt_top_of_one_lt_top ht₀_1lt n)
   have hsum_s := summable_rpow_of_le h ht₀_s.le hsum_t₀
-  have hsum_s_pos : 0 < ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ s := by
+  have hsum_s_pos : 0 < ∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ s := by
     rw [← toReal_cifsPressureSum_eq_tsum hsum_s]
     exact ENNReal.toReal_pos (h.cifsPressureSum_pos n s).ne'
       (h.cifsPressureSum_lt_top_of_one_lt_top hs_1lt n).ne
   have hcont : ContinuousWithinAt (fun r : ℝ ↦
-      Real.log (∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.1 ^ r) / (n : ℝ))
+      Real.log (∑' w : {w : Word ι // w.length = n}, derivSupNorm S V w.val ^ r) / (n : ℝ))
       (Ici (t₀ : ℝ)) s :=
     (((continuousOn_tsum_rpow h hsum_t₀ s ht₀_s.le).log hsum_s_pos.ne').div_const (n : ℝ))
   rw [toReal_cifsPressureSum_eq_tsum hsum_s] at hn_neg

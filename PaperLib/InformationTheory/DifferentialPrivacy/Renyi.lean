@@ -1,9 +1,11 @@
 module
 
 public import PaperLib.InformationTheory.DifferentialPrivacy.Basic
+public import PaperLib.InformationTheory.DifferentialPrivacy.GaussianDifferentialPrivacy.Defs
 public import PaperLib.InformationTheory.DifferentialPrivacy.Indistinguishability
 public import PaperLib.InformationTheory.Renyi.Gaussian
 
+import PaperLib.InformationTheory.DifferentialPrivacy.RenyiMoments
 import PaperLib.InformationTheory.Renyi.DataProcessing
 import PaperLib.InformationTheory.Renyi.Monotonicity
 
@@ -17,9 +19,10 @@ cumulant-generating-function convexity interpolation, proved unconditionally und
 axioms:
 
 1. **General-adjacency measure DP, metric privacy, and Rényi differential privacy**:
-   `InformationTheory.IsMeasureApproxDP`, `InformationTheory.IsMetricPrivate`, and
-   `InformationTheory.IsMeasureRenyiDP` on arbitrary measurable outcome spaces, with symmetric
-   one-sided event characterizations, bridges to dataset Hamming differential privacy
+   `InformationTheory.IsMeasureApproxDP` (factored onto `InformationTheory.IsRelApproxDP`),
+   `InformationTheory.IsMetricPrivate`, and `InformationTheory.IsMeasureRenyiDP` (factored onto
+   `PaperLib.InformationTheory.IsRelRenyiDP`) on arbitrary measurable outcome spaces, with
+   symmetric one-sided event characterizations, bridges to dataset Hamming differential privacy
    (`InformationTheory.IsDifferentiallyPrivate`) and discrete Markov kernels
    (`InformationTheory.IsApproxDP`), post-processing under measurable maps and Markov kernels,
    monotonicity in order and budget, finite-product composition, and the univariate Gaussian
@@ -68,6 +71,12 @@ axioms:
   `InformationTheory.renyiDiv_ofReal_convex_combo_le`,
   `InformationTheory.renyiDiv_ofReal_le_of_nat_floor`: Hölder CGF convexity interpolation for
   supercritical Rényi divergences.
+
+## References
+
+* Sayan Biswas, Mark Dras, Pedro Faustini, Natasha Fernandes, Annabelle McIver, et al.,
+  *Comparing privacy notions for protection against reconstruction attacks in machine learning*,
+  arXiv:2502.04045 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,8 +97,8 @@ variable {X Y : Type*} [MeasurableSpace Y]
 /-- A randomized mechanism $M : X \to \mathrm{Measure}\,Y$ satisfies measure-theoretic
 $(\varepsilon, \delta)$-differential privacy with respect to an adjacency relation $\mathrm{Adj}$
 on $X$ if $M(x) \approx_{\varepsilon, \delta} M(x')$ for all adjacent inputs $x, x' \in X$. -/
-def IsMeasureApproxDP (Adj : X → X → Prop) (M : X → Measure Y) (ε δ : ℝ) : Prop :=
-  ∀ ⦃x x' : X⦄, Adj x x' → IsApproxIndistinguishable ε δ (M x) (M x')
+@[expose] def IsMeasureApproxDP (Adj : X → X → Prop) (M : X → Measure Y) (ε δ : ℝ) : Prop :=
+  IsRelApproxDP Adj M ε δ
 
 lemma isMeasureApproxDP_def (Adj : X → X → Prop) (M : X → Measure Y) (ε δ : ℝ) :
     IsMeasureApproxDP Adj M ε δ =
@@ -103,20 +112,20 @@ lemma isMeasureApproxDP_iff {Adj : X → X → Prop} {M : X → Measure Y} {ε �
 /-- Any input-independent finite-measure mechanism is $(0, 0)$-differentially private. -/
 lemma isMeasureApproxDP_const (Adj : X → X → Prop) (P : Measure Y) [IsFiniteMeasure P] :
     IsMeasureApproxDP Adj (fun _ ↦ P) 0 0 :=
-  fun _ _ _ ↦ isApproxIndistinguishable_zero_zero_refl P
+  isRelApproxDP_const Adj P
 
 /-- Parameter monotonicity of `InformationTheory.IsMeasureApproxDP`. -/
 lemma IsMeasureApproxDP.mono {Adj : X → X → Prop} {M : X → Measure Y} {ε₁ ε₂ δ₁ δ₂ : ℝ}
     (h : IsMeasureApproxDP Adj M ε₁ δ₁) (hε : ε₁ ≤ ε₂) (hδ : δ₁ ≤ δ₂) :
     IsMeasureApproxDP Adj M ε₂ δ₂ :=
-  fun _ _ hAdj ↦ (h hAdj).mono hε hδ
+  IsRelApproxDP.mono h hε hδ
 
 /-- Post-processing invariance of `InformationTheory.IsMeasureApproxDP` under measurable maps. -/
 theorem IsMeasureApproxDP.map {Y' : Type*} [MeasurableSpace Y']
     {Adj : X → X → Prop} {M : X → Measure Y} {ε δ : ℝ}
     (h : IsMeasureApproxDP Adj M ε δ) {f : Y → Y'} (hf : Measurable f) :
     IsMeasureApproxDP Adj (fun x ↦ (M x).map f) ε δ :=
-  fun _ _ hAdj ↦ (h hAdj).map hf
+  IsRelApproxDP.map h hf
 
 /-- Under a symmetric adjacency relation and finite output measures, `IsMeasureApproxDP` is
 equivalent to the one-sided measurable-event bound $M(x)(S) \le e^\varepsilon M(x')(S) + \delta$. -/
@@ -124,17 +133,15 @@ theorem isMeasureApproxDP_iff_forall_measurableSet {Adj : X → X → Prop}
     (hSymm : Std.Symm Adj) (M : X → Measure Y) [∀ x, IsFiniteMeasure (M x)] (ε δ : ℝ) :
     IsMeasureApproxDP Adj M ε δ ↔
       ∀ ⦃x x' : X⦄, Adj x x' → ∀ S : Set Y, MeasurableSet S →
-        (M x).real S ≤ Real.exp ε * (M x').real S + δ := by
-  refine ⟨fun h x x' hAdj S hS ↦ ((h hAdj).approxIndistinguishableReal hS).le_exp_mul_add_left,
-    fun h x x' hAdj ↦ (isApproxIndistinguishable_iff_forall ε δ (M x) (M x')).2 fun S hS ↦ ?_⟩
-  exact (approxIndistinguishableReal_iff ε δ _ _).2 ⟨h hAdj S hS, h (hSymm.symm _ _ hAdj) S hS⟩
+        (M x).real S ≤ Real.exp ε * (M x').real S + δ :=
+  isRelApproxDP_iff_forall_measurableSet (fun _ _ h ↦ hSymm.symm _ _ h) M ε δ
 
 /-- On $n$-sample datasets under Hamming-1 replacement adjacency `AdjacentDatasets`,
 `IsMeasureApproxDP` coincides with `IsDifferentiallyPrivate`. -/
 theorem isMeasureApproxDP_adjacentDatasets_iff {Z : Type*} {n : ℕ}
     (A : (Fin n → Z) → Measure Y) (ε δ : ℝ) :
-    IsMeasureApproxDP AdjacentDatasets A ε δ ↔ IsDifferentiallyPrivate A ε δ := by
-  rw [isMeasureApproxDP_iff, isDifferentiallyPrivate_iff]
+    IsMeasureApproxDP AdjacentDatasets A ε δ ↔ IsDifferentiallyPrivate A ε δ :=
+  (isDifferentiallyPrivate_iff_isRelApproxDP A ε δ).symm
 
 end MeasureApproxDP
 
@@ -220,8 +227,8 @@ variable {X Y : Type*} [MeasurableSpace Y]
 /-- A randomized mechanism $M : X \to \mathrm{Measure}\,Y$ satisfies $(\alpha, \tau)$-Rényi
 differential privacy with respect to $\mathrm{Adj}$ if
 $D_\alpha(M(x) \Vert M(x')) \le \tau$ for all adjacent inputs $x, x' \in X$. -/
-def IsMeasureRenyiDP (Adj : X → X → Prop) (M : X → Measure Y) (α τ : ℝ) : Prop :=
-  ∀ ⦃x x' : X⦄, Adj x x' → renyiDiv (ENNReal.ofReal α) (M x) (M x') ≤ ENNReal.ofReal τ
+@[expose] def IsMeasureRenyiDP (Adj : X → X → Prop) (M : X → Measure Y) (α τ : ℝ) : Prop :=
+  PaperLib.InformationTheory.IsRelRenyiDP Adj (ENNReal.ofReal α) (ENNReal.ofReal τ) M
 
 lemma isMeasureRenyiDP_def (Adj : X → X → Prop) (M : X → Measure Y) (α τ : ℝ) :
     IsMeasureRenyiDP Adj M α τ =
@@ -235,12 +242,13 @@ lemma isMeasureRenyiDP_iff {Adj : X → X → Prop} {M : X → Measure Y} {α τ
 
 /-- Any input-independent probability-measure mechanism satisfies $(\alpha, \tau)$-Rényi DP. -/
 lemma isMeasureRenyiDP_const (Adj : X → X → Prop) (P : Measure Y) [IsProbabilityMeasure P]
-    (α τ : ℝ) : IsMeasureRenyiDP Adj (fun _ ↦ P) α τ := fun _ _ _ ↦ by simp
+    (α τ : ℝ) : IsMeasureRenyiDP Adj (fun _ ↦ P) α τ :=
+  PaperLib.InformationTheory.isRelRenyiDP_const Adj (ENNReal.ofReal α) (ENNReal.ofReal τ) P
 
 /-- Monotonicity of `InformationTheory.IsMeasureRenyiDP` in the divergence budget $\tau$. -/
 lemma IsMeasureRenyiDP.mono_tau {Adj : X → X → Prop} {M : X → Measure Y} {α τ₁ τ₂ : ℝ}
     (h : IsMeasureRenyiDP Adj M α τ₁) (hτ : τ₁ ≤ τ₂) : IsMeasureRenyiDP Adj M α τ₂ :=
-  fun _ _ hAdj ↦ (h hAdj).trans (ENNReal.ofReal_le_ofReal hτ)
+  PaperLib.InformationTheory.IsRelRenyiDP.mono h (ENNReal.ofReal_le_ofReal hτ)
 
 /-- Order monotonicity of `InformationTheory.IsMeasureRenyiDP`: if a probability-measure mechanism
 is $(\alpha_2, \tau)$-Rényi DP and $\alpha_1 \le \alpha_2$, then it is $(\alpha_1, \tau)$-Rényi DP.
@@ -320,22 +328,13 @@ private lemma hellingerIntegral_le_of_renyiDiv_le {Y : Type*} [MeasurableSpace Y
     {α τ : ℝ} (hα : 1 < α) (hτ : 0 ≤ τ)
     (h : renyiDiv (ENNReal.ofReal α) P Q ≤ ENNReal.ofReal τ) :
     P ≪ Q ∧ hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * τ)) := by
-  have hα₀ : 0 < α := zero_lt_one.trans hα
-  have h0 : ENNReal.ofReal α ≠ 0 := (ENNReal.ofReal_pos.2 hα₀).ne'
-  have h1 : ENNReal.ofReal α ≠ 1 := fun heq ↦
-    hα.ne' (by simpa [hα₀.le] using congrArg ENNReal.toReal heq)
-  have hexp := exp_mul_renyiDiv (μ := P) (ν := Q) h0 h1 ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hα₀.le] at hexp
-  have hcoe : (renyiDiv (ENNReal.ofReal α) P Q : EReal) ≤ (τ : EReal) :=
-    (EReal.coe_ennreal_le_coe_ennreal_iff.2 h).trans_eq
-      (by rw [EReal.coe_ennreal_ofReal, max_eq_left hτ])
-  have hle_ereal :
-      (((α - 1 : ℝ) : EReal) * (renyiDiv (ENNReal.ofReal α) P Q : EReal)) ≤
-        (((α - 1) * τ : ℝ) : EReal) :=
-    (mul_le_mul_of_nonneg_left hcoe (EReal.coe_nonneg.2 (sub_pos.2 hα).le)).trans_eq
-      (EReal.coe_mul _ _).symm
+  have hlam : 0 < α - 1 := sub_pos.2 hα
+  have hMGF : privacyLogMGF (α - 1) P Q ≤ ENNReal.ofReal ((α - 1) * τ) := by
+    rw [privacyLogMGF_def, sub_add_cancel, ENNReal.ofReal_mul hlam.le]
+    exact mul_le_mul_right h _
   have hH : hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * τ)) := by
-    rw [← hexp, ← EReal.exp_coe]; exact EReal.exp_monotone hle_ereal
+    simpa [sub_add_cancel] using
+      (privacyLogMGF_le_ofReal_iff_hellingerIntegral_le hlam (mul_nonneg hlam.le hτ)).1 hMGF
   refine ⟨?_, hH⟩
   by_contra hnot
   rw [hellingerIntegral_of_one_lt_of_not_ac hα hnot] at hH

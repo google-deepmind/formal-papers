@@ -62,7 +62,7 @@ section HermiteCoeff
 private lemma memLp_two_aeval_hermite_gaussianReal (q : ℕ) :
     MemLp (fun x : ℝ ↦ Polynomial.aeval x (Polynomial.hermite q)) 2 (gaussianReal 0 1) := by
   simpa only [TauCeti.eval_hermiteℝ] using
-    TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ q)
+    TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ q) ENNReal.ofNat_ne_top
 
 private lemma integrable_mul_hermite_of_memLp {f : ℝ → ℝ}
     (hf : MemLp f 2 (gaussianReal 0 1)) (q : ℕ) :

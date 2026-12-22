@@ -5,10 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!

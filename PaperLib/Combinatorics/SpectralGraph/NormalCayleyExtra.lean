@@ -6,7 +6,7 @@ public import PaperLib.RepresentationTheory.Character.NormalCayleySpectrum
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Normal Cayley Weighted Adjacency Bridges and Extreme Character Eigenvalues
@@ -30,6 +30,11 @@ Bridges `RepresentationTheory.realRightWalkMatrix` and `RepresentationTheory.cay
   `SimpleGraph.exists_weightedMinEigenvalue_realRightWalkMatrix`,
   `SimpleGraph.exists_weightedMinEigenvalue_realRightWalkMatrix_irreducibleRepresentation`,
   `SimpleGraph.permFinThreeTransWeight_weightedHoffman_benchmark`
+
+## References
+
+* Anirban Banerjee, Abisek Dewan, Rajiv Mishra, *Even-Intersecting Families of Permutations*,
+  arXiv:2609.21645 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,8 @@ generalized coloring numbers, and $r$-admissibility.
   and Combinatorics 28, Springer, 2012, `doi:10.1007/978-3-642-27875-4`, ISBN 978-3-642-27874-7.
 - Z. Dvořák, *Constant-factor approximation of the domination number in sparse graphs*, European
   Journal of Combinatorics 34 (2013), 833–840, `doi:10.1016/j.ejc.2012.12.004`.
+* Michael Breen-McKay, Brian Lavallee, Blair D. Sullivan, *Hardness of the Generalized Coloring
+  Numbers*, arXiv:2112.10562 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,17 +395,17 @@ theorem prefixListRel_append_singleton {p : List V} {u : V} (hu : u ∉ p) :
   · rintro (⟨ha | rfl, hb, hbu⟩ | ⟨iu, iv, hiuv, ha, hb⟩)
     · exact Or.inl (Or.inl ⟨ha, hb⟩)
     · exact Or.inr ⟨rfl, hb, hbu⟩
-    · have hiv_le : iv.1 ≤ p.length := by
-        have hlt : iv.1 < p.length + 1 := by simpa using iv.isLt
+    · have hiv_le : iv.val ≤ p.length := by
+        have hlt : iv.val < p.length + 1 := by simpa using iv.isLt
         omega
       simp only [Fin.getElem_fin] at ha hb
       rcases lt_or_eq_of_le hiv_le with hiv | hiv
-      · have hiu : iu.1 < p.length := lt_trans hiuv hiv
-        exact Or.inl (Or.inr ⟨⟨iu.1, hiu⟩, ⟨iv.1, hiv⟩, hiuv,
+      · have hiu : iu.val < p.length := lt_trans hiuv hiv
+        exact Or.inl (Or.inr ⟨⟨iu.val, hiu⟩, ⟨iv.val, hiv⟩, hiuv,
           by simpa [List.getElem_append_left hiu] using ha,
           by simpa [List.getElem_append_left hiv] using hb⟩)
-      · have hiu : iu.1 < p.length := hiv ▸ hiuv
-        have ha' : p[iu.1] = a := by simpa [List.getElem_append_left hiu] using ha
+      · have hiu : iu.val < p.length := hiv ▸ hiuv
+        have ha' : p[iu.val] = a := by simpa [List.getElem_append_left hiu] using ha
         have hb' : b = u := by
           rw [List.getElem_append_right (by omega)] at hb
           simpa [hiv] using hb.symm
@@ -416,7 +418,7 @@ theorem prefixListRel_append_singleton {p : List V} {u : V} (hu : u ∉ p) :
         refine Or.inr ⟨⟨iu, by simp; omega⟩, ⟨p.length, by simp⟩, hiu, ?_, by simp⟩
         simp [List.getElem_append_left hiu]
       · exact Or.inl ⟨Or.inl ha, hb, hbu⟩
-    · refine Or.inr ⟨⟨iu.1, by simp; omega⟩, ⟨iv.1, by simp; omega⟩, hiuv, ?_, ?_⟩
+    · refine Or.inr ⟨⟨iu.val, by simp; omega⟩, ⟨iv.val, by simp; omega⟩, hiuv, ?_, ?_⟩
       · simp [List.getElem_append_left iu.isLt]
       · simp [List.getElem_append_left iv.isLt]
     · exact Or.inl ⟨Or.inr rfl, hb, hbu⟩

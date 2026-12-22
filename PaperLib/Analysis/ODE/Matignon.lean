@@ -64,6 +64,12 @@ ${}^C D_0^\beta X = M X$ (`0 < β ≤ 1`) on finite-dimensional real spaces, ext
   `Matrix.exists_fin_two_matignon_saddle_and_fold_witnesses`,
   `Matrix.exists_fin_two_matignon_fold_witness`,
   `Matrix.exists_fin_four_symm_block_matignon_witness`.
+
+## References
+
+* Indranil Ghosh, Hammed Olawale Fatoyinbo, *Fractional order induced bifurcations in
+  Caputo-type denatured Morris-Lecar neurons*, arXiv:2502.17798 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

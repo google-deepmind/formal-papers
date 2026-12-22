@@ -54,6 +54,11 @@ indispensable.
   `AdelicCurve.integral_le_of_hasHGap_of_isColumnBounding_rat_two_adic`,
   `AdelicCurve.not_integral_le_of_not_isProper`: unmarked base-case verifications and properness
   sharpness counterexample proved under standard Lean axioms.
+
+## References
+
+* Paolo Dolce, *A note on some Diophantine inequalities over adelic curves*, arXiv:2308.02998
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,23 +293,23 @@ theorem boxRho'_neg_right (X : AdelicCurve K Ω) {n N : ℕ} (α : Fin n → Fin
 /-- The **`h`-gap property** for `(α, β)` on an adelic curve `X`: every consecutive column pair
 `(j, j + 1)` satisfies `log ρ_j / log ρ'_{j+1} < 1 / (4 * n * N^2 * N!)`. -/
 def HasHGap (X : AdelicCurve K Ω) {n N : ℕ} (α : Fin n → Fin N → K) (β : Fin N → K) : Prop :=
-  ∀ j : Fin N, (hj : j.1 + 1 < N) →
-    Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.1 + 1, hj⟩) <
+  ∀ j : Fin N, (hj : j.val + 1 < N) →
+    Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.val + 1, hj⟩) <
       1 / (4 * (n : ℝ) * (N : ℝ) ^ 2 * (N.factorial : ℝ))
 
 /-- Propositional unfolding equation for `AdelicCurve.HasHGap`. -/
 theorem hasHGap_def (X : AdelicCurve K Ω) {n N : ℕ} (α : Fin n → Fin N → K) (β : Fin N → K) :
     X.HasHGap α β =
-      (∀ j : Fin N, (hj : j.1 + 1 < N) →
-        Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.1 + 1, hj⟩) <
+      (∀ j : Fin N, (hj : j.val + 1 < N) →
+        Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.val + 1, hj⟩) <
           1 / (4 * (n : ℝ) * (N : ℝ) ^ 2 * (N.factorial : ℝ))) := rfl
 
 /-- Logical equivalence characterization of `AdelicCurve.HasHGap`. -/
 @[grind =]
 theorem hasHGap_iff (X : AdelicCurve K Ω) {n N : ℕ} {α : Fin n → Fin N → K} {β : Fin N → K} :
     X.HasHGap α β ↔
-      ∀ j : Fin N, (hj : j.1 + 1 < N) →
-        Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.1 + 1, hj⟩) <
+      ∀ j : Fin N, (hj : j.val + 1 < N) →
+        Real.log (X.boxRho α β j) / Real.log (X.boxRho' α β ⟨j.val + 1, hj⟩) <
           1 / (4 * (n : ℝ) * (N : ℝ) ^ 2 * (N.factorial : ℝ)) := Iff.rfl
 
 /-- An exponent function `θ : Ω → ℝ` and indexed family `S : Fin n → Set Ω` are
@@ -532,19 +537,19 @@ private lemma four_mul_factorial_lt_ratTowerExp {N : ℕ} (hN : 1 ≤ N) (m : �
 private lemma hasHGap_adelicCurve_rat_tower {N : ℕ} (hN : 1 ≤ N) :
     let C : ℕ := 8 * N ^ 2 * N.factorial
     (NumberField.adelicCurve ℚ).HasHGap (fun (_ : Fin 1) (_ : Fin N) ↦ (0 : ℚ))
-      (fun j : Fin N ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))) := by
+      (fun j : Fin N ↦ (2 : ℚ) ^ (C ^ (j.val + 1))) := by
   intro C
   rw [hasHGap_iff]
   intro j hj
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
   set F : ℝ := (N.factorial : ℝ)
-  set E : ℝ := ((C ^ (j.1 + 1) : ℕ) : ℝ)
+  set E : ℝ := ((C ^ (j.val + 1) : ℕ) : ℝ)
   have hF_pos : 0 < F := Nat.cast_pos.mpr (Nat.factorial_pos N)
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   have h4F_lt_E : 4 * F < E := by
     dsimp only [F, E]
-    have hcast : ((4 * N.factorial : ℕ) : ℝ) < ((C ^ (j.1 + 1) : ℕ) : ℝ) :=
-      Nat.cast_lt.mpr (four_mul_factorial_lt_ratTowerExp hN j.1)
+    have hcast : ((4 * N.factorial : ℕ) : ℝ) < ((C ^ (j.val + 1) : ℕ) : ℝ) :=
+      Nat.cast_lt.mpr (four_mul_factorial_lt_ratTowerExp hN j.val)
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using hcast
   have hE_pos : 0 < E := by linarith
   have hC_real : (C : ℝ) = 8 * (N : ℝ) ^ 2 * F := by
@@ -555,7 +560,7 @@ private lemma hasHGap_adelicCurve_rat_tower {N : ℕ} (hN : 1 ≤ N) :
   have hlog_rho :
       Real.log ((NumberField.adelicCurve ℚ).boxRho
         (fun (_ : Fin 1) (_ : Fin N) ↦ (0 : ℚ))
-        (fun i : Fin N ↦ (2 : ℚ) ^ (C ^ (i.1 + 1))) j) =
+        (fun i : Fin N ↦ (2 : ℚ) ^ (C ^ (i.val + 1))) j) =
         (4 * F + E) * Real.log 2 := by
     rw [(NumberField.adelicCurve ℚ).log_boxRho_eq, logHeight_adelicCurve_rat_two_pow,
       Real.log_four_eq]
@@ -564,12 +569,12 @@ private lemma hasHGap_adelicCurve_rat_tower {N : ℕ} (hN : 1 ≤ N) :
   have hlog_rho' :
       Real.log ((NumberField.adelicCurve ℚ).boxRho'
         (fun (_ : Fin 1) (_ : Fin N) ↦ (0 : ℚ))
-        (fun i : Fin N ↦ (2 : ℚ) ^ (C ^ (i.1 + 1))) ⟨j.1 + 1, hj⟩) =
+        (fun i : Fin N ↦ (2 : ℚ) ^ (C ^ (i.val + 1))) ⟨j.val + 1, hj⟩) =
         (2 * F + (C : ℝ) * E) * Real.log 2 := by
     rw [(NumberField.adelicCurve ℚ).log_boxRho'_eq, logHeight_adelicCurve_rat_two_pow,
       Real.log_four_eq]
     simp only [logHeight_zero, Finset.sum_const_zero, mul_zero, add_zero]
-    have hexp : ((C ^ (j.1 + 1 + 1) : ℕ) : ℝ) = (C : ℝ) * E := by
+    have hexp : ((C ^ (j.val + 1 + 1) : ℕ) : ℝ) = (C : ℝ) * E := by
       rw [pow_succ', Nat.cast_mul]
     rw [hexp]
     ring
@@ -595,20 +600,20 @@ private lemma half_le_neg_log_twoAdic_div_log_boxRho {N : ℕ} (hN : 1 ≤ N) (j
     let X := NumberField.adelicCurve ℚ
     let C : ℕ := 8 * N ^ 2 * N.factorial
     let α : Fin 1 → Fin N → ℚ := fun _ _ ↦ (0 : ℚ)
-    let β : Fin N → ℚ := fun i ↦ (2 : ℚ) ^ (C ^ (i.1 + 1))
+    let β : Fin N → ℚ := fun i ↦ (2 : ℚ) ^ (C ^ (i.val + 1))
     (1 / 2 : ℝ) ≤
       -(Real.log (X.absVal (Sum.inr twoAdicPlaceRat) (0 - β j)) / Real.log (X.boxRho α β j)) := by
   intro X C α β
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
   set F : ℝ := (N.factorial : ℝ)
-  set E : ℝ := ((C ^ (j.1 + 1) : ℕ) : ℝ)
+  set E : ℝ := ((C ^ (j.val + 1) : ℕ) : ℝ)
   have hF_pos : 0 < F := Nat.cast_pos.mpr (Nat.factorial_pos N)
   have h4F_lt : 4 * F < E := by
     dsimp only [F, E]
-    have hcast : ((4 * N.factorial : ℕ) : ℝ) < ((C ^ (j.1 + 1) : ℕ) : ℝ) :=
-      Nat.cast_lt.mpr (four_mul_factorial_lt_ratTowerExp hN j.1)
+    have hcast : ((4 * N.factorial : ℕ) : ℝ) < ((C ^ (j.val + 1) : ℕ) : ℝ) :=
+      Nat.cast_lt.mpr (four_mul_factorial_lt_ratTowerExp hN j.val)
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using hcast
-  have habs : X.absVal (Sum.inr twoAdicPlaceRat) (0 - β j) = ((2 : ℝ) ^ (C ^ (j.1 + 1)))⁻¹ := by
+  have habs : X.absVal (Sum.inr twoAdicPlaceRat) (0 - β j) = ((2 : ℝ) ^ (C ^ (j.val + 1)))⁻¹ := by
     rw [zero_sub, (X.absVal _).map_neg, NumberField.adelicCurve_absVal_inr,
       ← NumberField.FinitePlace.coe_apply]
     dsimp only [β]
@@ -634,7 +639,7 @@ private lemma rat_two_adic_base_props {N : ℕ} (hN : 1 ≤ N) :
     let X := NumberField.adelicCurve ℚ
     let C : ℕ := 8 * N ^ 2 * N.factorial
     let α : Fin 1 → Fin N → ℚ := fun _ _ ↦ (0 : ℚ)
-    let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))
+    let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.val + 1))
     let S : Fin 1 → Set (NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ) :=
       fun _ ↦ {Sum.inr twoAdicPlaceRat}
     let θ : NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ → ℝ := fun _ ↦ (1 / 2 : ℝ)
@@ -674,7 +679,7 @@ private lemma nonproper_rat_two_adic_props {N : ℕ} (hN : 1 ≤ N) :
       ¬ X'.IsProper ∧
       let C : ℕ := 8 * N ^ 2 * N.factorial
       let α : Fin 1 → Fin N → ℚ := fun _ _ ↦ (0 : ℚ)
-      let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))
+      let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.val + 1))
       let S : Fin 1 → Set (NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ) :=
         fun _ ↦ {Sum.inr twoAdicPlaceRat}
       let θ : NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ → ℝ := fun _ ↦ (1 / 2 : ℝ)
@@ -750,7 +755,7 @@ private lemma nonproper_rat_two_adic_props {N : ℕ} (hN : 1 ≤ N) :
     linarith
   let C : ℕ := 8 * N ^ 2 * N.factorial
   let α : Fin 1 → Fin N → ℚ := fun _ _ ↦ (0 : ℚ)
-  let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))
+  let β : Fin N → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.val + 1))
   let S : Fin 1 → Set (NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ) := fun _ ↦ {ω₀}
   let θ : NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ → ℝ := fun _ ↦ (1 / 2 : ℝ)
   have hmulH_β : ∀ j : Fin N, X'.mulHeight (β j) = X.mulHeight (β j) := fun j ↦ by
@@ -764,7 +769,7 @@ private lemma nonproper_rat_two_adic_props {N : ℕ} (hN : 1 ≤ N) :
   have hgap' : X'.HasHGap α β := by
     rw [hasHGap_iff]
     intro j hj
-    rw [hrho_eq j, hrho'_eq ⟨j.1 + 1, hj⟩]
+    rw [hrho_eq j, hrho'_eq ⟨j.val + 1, hj⟩]
     exact (X.hasHGap_iff.mp (hasHGap_adelicCurve_rat_tower hN)) j hj
   obtain ⟨hdistinct, -, -, -⟩ := rat_two_adic_base_props hN
   have hU_eq : (⋃ h, S h) = {ω₀} := Set.iUnion_const {ω₀}
@@ -793,7 +798,7 @@ theorem integral_le_of_hasHGap_of_isColumnBounding_rat_two_adic :
       let X := NumberField.adelicCurve ℚ
       let C : ℕ := 8 * 306 ^ 2 * (306 : ℕ).factorial
       let α : Fin 1 → Fin 306 → ℚ := fun _ _ ↦ (0 : ℚ)
-      let β : Fin 306 → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))
+      let β : Fin 306 → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.val + 1))
       let S : Fin 1 → Set (NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ) :=
         fun _ ↦ {Sum.inr p₂}
       let θ : NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ → ℝ := fun _ ↦ (1 / 2 : ℝ)
@@ -824,7 +829,7 @@ theorem not_integral_le_of_not_isProper :
       ¬ X'.IsProper ∧
       let C : ℕ := 8 * 306 ^ 2 * (306 : ℕ).factorial
       let α : Fin 1 → Fin 306 → ℚ := fun _ _ ↦ (0 : ℚ)
-      let β : Fin 306 → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.1 + 1))
+      let β : Fin 306 → ℚ := fun j ↦ (2 : ℚ) ^ (C ^ (j.val + 1))
       let S : Fin 1 → Set (NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ) :=
         fun _ ↦ {Sum.inr p₂}
       let θ : NumberField.InfinitePlace ℚ ⊕ NumberField.FinitePlace ℚ → ℝ := fun _ ↦ (1 / 2 : ℝ)

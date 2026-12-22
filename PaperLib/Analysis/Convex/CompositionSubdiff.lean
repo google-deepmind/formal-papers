@@ -8,9 +8,9 @@ public import PaperLib.Analysis.Variational.DirectMethod
 public import PaperLib.Optimization.VariationalAnalysis.ClarkeCalculus
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
-import PaperLib.Analysis.Convex.FenchelRockafellar
+import PaperLib.Optimization.Convex.FenchelRockafellar
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Subdifferential Calculus for Norms, Monotone Convex Compositions, and Solution-Set Duality
@@ -36,6 +36,12 @@ real normed spaces, and Burke–Ferris / Hieu–Cuong dual optimality and soluti
   `TauCeti.isMinOn_comp_iff_exists_subdifferential`, `TauCeti.setOf_isMinOn_comp_eq`,
   `TauCeti.setOf_isMinOn_abs_add_one_add_abs_sub_one_eq_Icc`,
   `TauCeti.exists_not_monotoneOn_not_convexOn_comp`
+
+## References
+
+* Tim Hoheisel, Elliot Paquette, *Flatness of the nuclear norm sphere, simultaneous
+  polarization, and uniqueness in nuclear norm minimization*, arXiv:2205.08442 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,9 +500,17 @@ private lemma subdifferential_finset_sum_mem {E : Type*} [AddCommGroup E] [Modul
     have hsum_eq : (fun x ↦ ((∑ i ∈ insert a s, α i * f i x : ℝ) : EReal)) =
         fun x ↦ (g₁ x : EReal) + (g₂ x : EReal) := funext fun x ↦ by
       simp only [g₁, g₂, Finset.sum_insert ha, EReal.coe_add, add_comm]
-    rw [hsum_eq, subdifferential_add_coe_of_continuousAt
-      (by simpa using convexOn_iff_convex_epigraph_ite.1 hg₁_conv) (fun _ ↦ EReal.coe_ne_bot _)
-      (EReal.coe_ne_top _) hg₂_conv hg₂_cont x₀] at hξ
+    have hqual : HasFenchelQualification (fun x ↦ (g₁ x : EReal)) (fun x ↦ (g₂ x : EReal))
+        (ContinuousLinearMap.id ℝ E) :=
+      (hasFenchelQualification_def _ _ _).2 ⟨fun _ ↦ EReal.coe_ne_bot _, fun _ ↦ EReal.coe_ne_bot _,
+        x₀, g₂ ⁻¹' Set.Iio (g₂ x₀ + 1), g₂ x₀ + 1,
+        hg₂_cont.preimage_mem_nhds (isOpen_Iio.mem_nhds (lt_add_one _)),
+        EReal.coe_ne_top _, fun _ hy ↦ EReal.coe_le_coe_iff.2 hy.le⟩
+    have hadd := hqual.subdifferential_add_eq
+      (by simpa using convexOn_iff_convex_epigraph_ite.1 hg₁_conv)
+      (by simpa using convexOn_iff_convex_epigraph_ite.1 hg₂_conv) x₀
+    rw [strongDualPairing_def] at hadd
+    rw [hsum_eq, hadd] at hξ
     rcases Set.mem_add.1 hξ with ⟨ξ₁, hξ₁, ξ₂, hξ₂, rfl⟩
     obtain ⟨y, hy, hξ₁_eq⟩ := ih hξ₁
     refine ⟨Function.update y a ξ₂, fun i hi ↦ ?_, ?_⟩

@@ -51,9 +51,9 @@ instance instMulActionOrbitRelQuotient {G H X : Type*} [Group G] [Group H]
     MulAction H (orbitRel.Quotient G X) where
   smul h := Quotient.map' (h • ·) fun a b ⟨g, hg⟩ ↦
     ⟨g, by dsimp at hg ⊢; rw [← hg, smul_comm g h b]⟩
-  one_smul q := Quotient.inductionOn' q fun x ↦ congrArg Quotient.mk'' (one_smul H x)
+  one_smul q := Quotient.inductionOn q fun x ↦ congrArg Quotient.mk'' (one_smul H x)
   mul_smul h₁ h₂ q :=
-    Quotient.inductionOn' q fun x ↦ congrArg Quotient.mk'' (mul_smul h₁ h₂ x)
+    Quotient.inductionOn q fun x ↦ congrArg Quotient.mk'' (mul_smul h₁ h₂ x)
 
 /-- Evaluating the descended `H`-action on a `G`-orbit representative class `⟦x⟧`. -/
 @[simp]
@@ -108,7 +108,7 @@ def iteratedOrbitEquivDoubleOrbit :
     (Quotient.lift (Quotient.mk (doubleOrbitRel G H X)) fun a b ⟨g, hg⟩ ↦
       Quotient.sound ⟨g, 1, by simpa using hg⟩)
     fun q₁ q₂ ⟨h, hh⟩ ↦ by
-      induction q₂ using Quotient.inductionOn' with | h b =>
+      induction q₂ using Quotient.inductionOn with | h b =>
       subst hh
       exact Quotient.sound ⟨1, h, by simp⟩
   invFun := Quotient.lift
@@ -117,8 +117,8 @@ def iteratedOrbitEquivDoubleOrbit :
       Quotient.sound ⟨h, Quotient.sound ⟨g⁻¹, by
         dsimp
         rw [← hgh, inv_smul_smul]⟩⟩
-  left_inv q := Quotient.inductionOn' q fun r ↦ Quotient.inductionOn' r fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
+  left_inv q := Quotient.inductionOn q fun r ↦ Quotient.inductionOn r fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Forward evaluation of `iteratedOrbitEquivDoubleOrbit` on an iterated orbit class. -/
 @[simp, grind =]
@@ -342,7 +342,7 @@ def subgroupRightInvOrbitEquivQuotient (K : Subgroup Γ) :
     · rintro ⟨k, hk⟩
       change b * (k : Γ)⁻¹ = a at hk
       subst hk
-      simp [k.2]
+      simp [k.property]
     · intro hab
       refine ⟨⟨a⁻¹ * b, hab⟩, ?_⟩
       change b * (a⁻¹ * b)⁻¹ = a
@@ -379,7 +379,7 @@ def doubleOrbitRightInvEquivDoubleCoset (H K : Subgroup Γ) :
     rw [DoubleCoset.rel_iff]
     constructor
     · rintro ⟨h, k, rfl⟩
-      refine ⟨(h : Γ)⁻¹, H.inv_mem h.2, (k : Γ), k.2, ?_⟩
+      refine ⟨(h : Γ)⁻¹, H.inv_mem h.property, (k : Γ), k.property, ?_⟩
       simp [mul_assoc]
     · rintro ⟨h, hh, k, hk, rfl⟩
       refine ⟨⟨h⁻¹, H.inv_mem hh⟩, ⟨k, hk⟩, ?_⟩
@@ -416,8 +416,8 @@ def doubleOrbitOpEquivDoubleCoset (H K : Subgroup Γ) :
     rw [DoubleCoset.rel_iff]
     constructor
     · rintro ⟨h, k, rfl⟩
-      refine ⟨(h : Γ)⁻¹, H.inv_mem h.2, (MulOpposite.unop (k : Γᵐᵒᵖ))⁻¹,
-        K.inv_mem (K.mem_op.mp k.2), ?_⟩
+      refine ⟨(h : Γ)⁻¹, H.inv_mem h.property, (MulOpposite.unop (k : Γᵐᵒᵖ))⁻¹,
+        K.inv_mem (K.mem_op.mp k.property), ?_⟩
       simp [mul_assoc]
     · rintro ⟨h, hh, k, hk, rfl⟩
       refine ⟨⟨h⁻¹, H.inv_mem hh⟩,

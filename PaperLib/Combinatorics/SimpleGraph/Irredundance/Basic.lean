@@ -65,6 +65,8 @@ standard Lean axioms.
 - B. Bollobás, *Modern Graph Theory*, Springer, 1998. DOI: `10.1007/978-1-4612-0619-4`.
 - G. Chartrand, L. Lesniak, and P. Zhang, *Graphs & Digraphs*, CRC Press, 2015.
   DOI: `10.1201/b19731`.
+* C. M. Mynhardt, A. Roux, *Irredundance Trees of Diameter 3*, arXiv:2104.09004 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -472,7 +474,7 @@ variable {V W : Type*}
 its vertices are the `IR(G)`-sets, and two `IR(G)`-sets `X` and `Y` are adjacent iff `Y` is
 obtained from `X` by swapping a vertex `u ∈ X` for an adjacent vertex `v ∈ Y \ X`. -/
 def irGraph (G : SimpleGraph V) : SimpleGraph {D : Set V // IsIRSet G D} where
-  Adj X Y := ∃ u ∈ X.1, ∃ v ∈ Y.1, v ∉ X.1 ∧ G.Adj u v ∧ Y.1 = insert v (X.1 \ {u})
+  Adj X Y := ∃ u ∈ X.val, ∃ v ∈ Y.val, v ∉ X.val ∧ G.Adj u v ∧ Y.val = insert v (X.val \ {u})
   symm := ⟨by
     rintro X Y ⟨u, hu, v, hv, hvX, huv, hY⟩
     refine ⟨v, hv, u, hu, ?_, huv.symm, ?_⟩
@@ -502,14 +504,14 @@ def irGraph (G : SimpleGraph V) : SimpleGraph {D : Set V // IsIRSet G D} where
 @[simp, grind =]
 lemma irGraph_adj (G : SimpleGraph V) (X Y : {D : Set V // IsIRSet G D}) :
     (irGraph G).Adj X Y ↔
-      ∃ u ∈ X.1, ∃ v ∈ Y.1, v ∉ X.1 ∧ G.Adj u v ∧ Y.1 = insert v (X.1 \ {u}) :=
+      ∃ u ∈ X.val, ∃ v ∈ Y.val, v ∉ X.val ∧ G.Adj u v ∧ Y.val = insert v (X.val \ {u}) :=
   Iff.rfl
 
 /-- Symmetric-difference characterization of adjacency in `irGraph G`: `X ~ Y` iff `X \ Y = {u}`
 and `Y \ X = {v}` for adjacent vertices `u` and `v`. -/
 theorem irGraph_adj_iff_sdiff (G : SimpleGraph V)
     (X Y : {D : Set V // IsIRSet G D}) :
-    (irGraph G).Adj X Y ↔ ∃ u v : V, X.1 \ Y.1 = {u} ∧ Y.1 \ X.1 = {v} ∧ G.Adj u v := by
+    (irGraph G).Adj X Y ↔ ∃ u v : V, X.val \ Y.val = {u} ∧ Y.val \ X.val = {v} ∧ G.Adj u v := by
   refine ⟨?_, ?_⟩
   · rintro ⟨u, hu, v, hv, hvX, huv, hY⟩
     refine ⟨u, v, ?_, ?_, huv⟩
@@ -525,34 +527,34 @@ theorem irGraph_adj_iff_sdiff (G : SimpleGraph V)
       subst h
       exact ⟨Or.inl rfl, hvX⟩
   · rintro ⟨u, v, hXY, hYX, huv⟩
-    have hu : u ∈ X.1 \ Y.1 := by rw [hXY]; rfl
-    have hv : v ∈ Y.1 \ X.1 := by rw [hYX]; rfl
+    have hu : u ∈ X.val \ Y.val := by rw [hXY]; rfl
+    have hv : v ∈ Y.val \ X.val := by rw [hYX]; rfl
     refine ⟨u, hu.1, v, hv.1, hv.2, huv, ?_⟩
     ext w
     simp only [Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
     refine ⟨fun hwY ↦ ?_, ?_⟩
-    · by_cases hwX : w ∈ X.1
+    · by_cases hwX : w ∈ X.val
       · right; exact ⟨hwX, fun hwu ↦ hu.2 (hwu ▸ hwY)⟩
-      · left; have : w ∈ Y.1 \ X.1 := ⟨hwY, hwX⟩; rw [hYX] at this; exact this
+      · left; have : w ∈ Y.val \ X.val := ⟨hwY, hwX⟩; rw [hYX] at this; exact this
     · rintro (rfl | ⟨hwX, hwu⟩)
       · exact hv.1
       · by_contra hwY
-        have : w ∈ X.1 \ Y.1 := ⟨hwX, hwY⟩
+        have : w ∈ X.val \ Y.val := ⟨hwX, hwY⟩
         rw [hXY] at this
         exact hwu this
 
 /-- Any two adjacent `IR`-sets differ by single-element differences `(X \ Y).ncard = 1`. -/
 theorem ncard_sdiff_eq_one_of_irGraph_adj {G : SimpleGraph V}
     {X Y : {D : Set V // IsIRSet G D}} (hadj : (irGraph G).Adj X Y) :
-    (X.1 \ Y.1).ncard = 1 := by
+    (X.val \ Y.val).ncard = 1 := by
   obtain ⟨u, _, hXY, -, -⟩ := (irGraph_adj_iff_sdiff G X Y).mp hadj
   rw [hXY, Set.ncard_singleton]
 
 /-- Graph isomorphism induces an isomorphism of irredundance graphs. -/
 def Iso.irGraphIso [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : irGraph G ≃g irGraph H where
-  toFun X := ⟨e '' X.1, (Iso.isIRSet_image_iff e X.1).mpr X.2⟩
-  invFun Y := ⟨e.symm '' Y.1, (Iso.isIRSet_image_iff e.symm Y.1).mpr Y.2⟩
+  toFun X := ⟨e '' X.val, (Iso.isIRSet_image_iff e X.val).mpr X.property⟩
+  invFun Y := ⟨e.symm '' Y.val, (Iso.isIRSet_image_iff e.symm Y.val).mpr Y.property⟩
   left_inv X := Subtype.ext <| by ext x; simp
   right_inv Y := Subtype.ext <| by ext y; simp
   map_rel_iff' := by
@@ -569,18 +571,18 @@ def Iso.irGraphIso [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
       refine ⟨e u, ⟨u, hu, rfl⟩, e v, ⟨v, hv, rfl⟩, ?_, e.map_adj_iff.mpr huv, ?_⟩
       · rintro ⟨w, hwX, hwe⟩
         exact hvX ((e.injective hwe) ▸ hwX)
-      · change e '' Y.1 = insert (e v) ((e '' X.1) \ {e u})
+      · change e '' Y.val = insert (e v) ((e '' X.val) \ {e u})
         rw [hY, Set.image_insert_eq, Set.image_sdiff e.injective, Set.image_singleton]
 
 @[simp]
 lemma Iso.irGraphIso_apply_coe [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (X : {D : Set V // IsIRSet G D}) :
-    (Iso.irGraphIso e X : Set W) = e '' X.1 := by rfl
+    (Iso.irGraphIso e X : Set W) = e '' X.val := by rfl
 
 /-- Underlying vertex set of `(Iso.irGraphIso e).symm Y`. -/
 lemma Iso.irGraphIso_symm_apply_coe [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (Y : {D : Set W // IsIRSet H D}) :
-    ((Iso.irGraphIso e).symm Y : Set V) = e.symm '' Y.1 := by rfl
+    ((Iso.irGraphIso e).symm Y : Set V) = e.symm '' Y.val := by rfl
 
 /-- `PaperLib.SimpleGraph.Iso.irGraphIso` maps the identity isomorphism to the identity
 isomorphism. -/
@@ -601,7 +603,7 @@ lemma Iso.irGraphIso_trans {U : Type*} [Finite U] [Finite V] [Finite W]
     {G : SimpleGraph U} {H : SimpleGraph V} {K : SimpleGraph W}
     (e₁ : G ≃g H) (e₂ : H ≃g K) :
     Iso.irGraphIso (e₁.trans e₂) = (Iso.irGraphIso e₁).trans (Iso.irGraphIso e₂) :=
-  RelIso.ext fun X ↦ Subtype.ext (Set.image_image e₂ e₁ X.1).symm
+  RelIso.ext fun X ↦ Subtype.ext (Set.image_image e₂ e₁ X.val).symm
 
 /-- A simple graph `G` has an **$\mathrm{IR}$-tree** (written `IsIRTree G`) when
 its irredundance graph `irGraph G` is a tree. -/
@@ -664,11 +666,11 @@ is a tree. -/
 theorem isIRTree_top_fin_two : IsIRTree (⊤ : SimpleGraph (Fin 2)) := by
   let e : irGraph (⊤ : SimpleGraph (Fin 2)) ≃g (⊤ : SimpleGraph (Fin 2)) :=
     { toFun := fun X ↦
-        have hnc : X.1.ncard = 1 := X.2.ncard_eq.trans irNumber_top
+        have hnc : X.val.ncard = 1 := X.property.ncard_eq.trans irNumber_top
         (Set.ncard_eq_one.mp hnc).choose
       invFun := fun v ↦ ⟨{v}, isIrredundantSet_singleton _ v, by simp⟩
       left_inv := fun X ↦ Subtype.ext <| by
-        have hnc : X.1.ncard = 1 := X.2.ncard_eq.trans irNumber_top
+        have hnc : X.val.ncard = 1 := X.property.ncard_eq.trans irNumber_top
         exact (Set.ncard_eq_one.mp hnc).choose_spec.symm
       right_inv := fun v ↦ by
         dsimp only
@@ -678,19 +680,19 @@ theorem isIRTree_top_fin_two : IsIRTree (⊤ : SimpleGraph (Fin 2)) := by
         exact hspec.symm
       map_rel_iff' := by
         intro X Y
-        have hX : X.1.ncard = 1 := X.2.ncard_eq.trans irNumber_top
-        have hY : Y.1.ncard = 1 := Y.2.ncard_eq.trans irNumber_top
+        have hX : X.val.ncard = 1 := X.property.ncard_eq.trans irNumber_top
+        have hY : Y.val.ncard = 1 := Y.property.ncard_eq.trans irNumber_top
         let x := (Set.ncard_eq_one.mp hX).choose
         let y := (Set.ncard_eq_one.mp hY).choose
-        have hx : X.1 = {x} := (Set.ncard_eq_one.mp hX).choose_spec
-        have hy : Y.1 = {y} := (Set.ncard_eq_one.mp hY).choose_spec
+        have hx : X.val = {x} := (Set.ncard_eq_one.mp hX).choose_spec
+        have hy : Y.val = {y} := (Set.ncard_eq_one.mp hY).choose_spec
         change (⊤ : SimpleGraph (Fin 2)).Adj x y ↔ (irGraph (⊤ : SimpleGraph (Fin 2))).Adj X Y
         simp only [top_adj, irGraph_adj_iff_sdiff, hx, hy]
         refine ⟨fun hxy ↦ ⟨x, y, Set.sdiff_singleton_eq_self (by simpa using hxy.symm),
           Set.sdiff_singleton_eq_self (by simpa using hxy), hxy⟩,
           fun ⟨u, _, hXY, _, _⟩ hxeq ↦ ?_⟩
         rw [hxeq, Set.sdiff_self] at hXY
-        exact Set.singleton_ne_empty u hXY.symm }
+        exact (Set.singleton_nonempty u).ne_empty hXY.symm }
   rw [isIRTree_iff, e.isTree_iff]
   refine ⟨connected_top, fun _ c hc ↦ ?_⟩
   have hlen := hc.support_nodup.length_le_card
@@ -718,13 +720,13 @@ theorem not_isIRTree_top_fin_three : ¬ IsIRTree (⊤ : SimpleGraph (Fin 3)) := 
     ⟨2, rfl, 0, rfl, by simp [X₂], by decide,
       by ext x; simp only [X₀, X₂, Set.mem_singleton_iff, Set.mem_insert_iff, Set.mem_sdiff]; omega⟩
   have hne01 : X₀ ≠ X₁ := fun h ↦ by
-    have : (0 : Fin 3) ∈ X₁.1 := (congrArg Subtype.val h) ▸ (rfl : (0 : Fin 3) ∈ X₀.1)
+    have : (0 : Fin 3) ∈ X₁.val := (congrArg Subtype.val h) ▸ (rfl : (0 : Fin 3) ∈ X₀.val)
     simp [X₁] at this
   have hne12 : X₁ ≠ X₂ := fun h ↦ by
-    have : (1 : Fin 3) ∈ X₂.1 := (congrArg Subtype.val h) ▸ (rfl : (1 : Fin 3) ∈ X₁.1)
+    have : (1 : Fin 3) ∈ X₂.val := (congrArg Subtype.val h) ▸ (rfl : (1 : Fin 3) ∈ X₁.val)
     simp [X₂] at this
   have hne20 : X₂ ≠ X₀ := fun h ↦ by
-    have : (2 : Fin 3) ∈ X₀.1 := (congrArg Subtype.val h) ▸ (rfl : (2 : Fin 3) ∈ X₂.1)
+    have : (2 : Fin 3) ∈ X₀.val := (congrArg Subtype.val h) ▸ (rfl : (2 : Fin 3) ∈ X₂.val)
     simp [X₀] at this
   have hc : (Walk.cons h01 (Walk.cons h12 (Walk.cons h20 Walk.nil))).IsCycle := by
     rw [Walk.cons_isCycle_iff]

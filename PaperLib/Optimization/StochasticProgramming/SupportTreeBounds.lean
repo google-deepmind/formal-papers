@@ -41,6 +41,12 @@ partition trees `Optimization.SupportPartitionTree`:
   `partitionTreeLowerBound_mono_refines`, `expectation_le_partitionTreeUpperBound`,
   `partitionTreeUpperBound_antitone_refines`.
 - **Witness**: `exists_strict_supportPartitionTree_chain`.
+
+## References
+
+* Hugh Medal, Samuel Affar, *A Successive Refinement for Solving Stochastic Programs with
+  Decision-Dependent Random Capacities*, arXiv:2409.08403 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

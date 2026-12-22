@@ -38,6 +38,11 @@ convergent Taylor expansions on $\|z\| < \pi$ and $\lvert t \rvert < \pi$.
   `ofReal_eulerFun_eq_aeval`, `hasSum_eulerFun_mul_pow_div_factorial`,
   `tsum_eulerFun_mul_pow_div_factorial`, `hasSum_eulerFun_zero_div_factorial_one`: regularity,
   Taylor derivatives at $0$, and convergent complex/real series
+
+## References
+
+* Serkan Araci, Mehmet Acikgoz, Aynur Gursul, *Analytic Continuation of weighted q-Genocchi
+  numbers and polynomials*, arXiv:1204.1996 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

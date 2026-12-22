@@ -7,9 +7,9 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import PaperLib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -43,7 +43,8 @@ concatenation `tensorConstruct`, diagonal arrays `diagArray`, aligned partial di
 * P. Bürgisser, M. Clausen, and M. A. Shokrollahi, *Algebraic Complexity Theory*, Springer, 1997.
 * A. Wigderson and J. Zuiddam, *Asymptotic spectra: Theory, applications, and extensions*,
   Bull. Amer. Math. Soc. 63 (2026), 199–331.
--/
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (CC BY 4.0). -/
 
 public section
 
@@ -129,11 +130,11 @@ in the right block, and `0` otherwise. -/
   dims d := A.dims d + B.dims d
   dims_pos d := Nat.add_pos_left (A.dims_pos d) (B.dims d)
   entry u :=
-    if hL : ∀ d : Fin k, (u d).1 < A.dims d then
-      A.entry fun d ↦ ⟨(u d).1, hL d⟩
-    else if hR : ∀ d : Fin k, A.dims d ≤ (u d).1 then
-      B.entry fun d ↦ ⟨(u d).1 - A.dims d,
-        Nat.sub_lt_left_of_lt_add (hR d) (u d).2⟩
+    if hL : ∀ d : Fin k, (u d).val < A.dims d then
+      A.entry fun d ↦ ⟨(u d).val, hL d⟩
+    else if hR : ∀ d : Fin k, A.dims d ≤ (u d).val then
+      B.entry fun d ↦ ⟨(u d).val - A.dims d,
+        Nat.sub_lt_left_of_lt_add (hR d) (u d).isLt⟩
     else 0
 
 @[simp]
@@ -142,33 +143,33 @@ theorem kroneckerAdd_dims (A B : TensorArray k R) (d : Fin k) :
 
 theorem kroneckerAdd_entry_left (A B : TensorArray k R) (i : ∀ d, Fin (A.dims d)) :
     (A.kroneckerAdd B).entry (fun d ↦ Fin.castAdd (B.dims d) (i d)) = A.entry i := by
-  have hL : ∀ d : Fin k, (Fin.castAdd (B.dims d) (i d)).1 < A.dims d := fun d ↦ (i d).2
+  have hL : ∀ d : Fin k, (Fin.castAdd (B.dims d) (i d)).val < A.dims d := fun d ↦ (i d).isLt
   dsimp only [kroneckerAdd]
   rw [difPos hL]; rfl
 
 theorem kroneckerAdd_entry_right [NeZero k] (A B : TensorArray k R) (j : ∀ d, Fin (B.dims d)) :
     (A.kroneckerAdd B).entry (fun d ↦ Fin.natAdd (A.dims d) (j d)) = B.entry j := by
   have d₀ : Fin k := ⟨0, NeZero.pos k⟩
-  have hnotL : ¬ ∀ d : Fin k, (Fin.natAdd (A.dims d) (j d)).1 < A.dims d := by
+  have hnotL : ¬ ∀ d : Fin k, (Fin.natAdd (A.dims d) (j d)).val < A.dims d := by
     intro h; have := h d₀; simp at this
-  have hR : ∀ d : Fin k, A.dims d ≤ (Fin.natAdd (A.dims d) (j d)).1 := fun d ↦ by simp
+  have hR : ∀ d : Fin k, A.dims d ≤ (Fin.natAdd (A.dims d) (j d)).val := fun d ↦ by simp
   dsimp only [kroneckerAdd]
   rw [difNeg hnotL, difPos hR]
   congr 1; funext d; ext; simp
 
 theorem kroneckerAdd_entry_of_lt (A B : TensorArray k R) (u : ∀ d, Fin (A.dims d + B.dims d))
-    (hL : ∀ d : Fin k, (u d).1 < A.dims d) :
-    (A.kroneckerAdd B).entry u = A.entry fun d ↦ ⟨(u d).1, hL d⟩ := by
+    (hL : ∀ d : Fin k, (u d).val < A.dims d) :
+    (A.kroneckerAdd B).entry u = A.entry fun d ↦ ⟨(u d).val, hL d⟩ := by
   dsimp only [kroneckerAdd]; exact difPos hL
 
 theorem kroneckerAdd_entry_of_ge (A B : TensorArray k R) (u : ∀ d, Fin (A.dims d + B.dims d))
-    (hnotL : ¬ ∀ d : Fin k, (u d).1 < A.dims d) (hR : ∀ d : Fin k, A.dims d ≤ (u d).1) :
+    (hnotL : ¬ ∀ d : Fin k, (u d).val < A.dims d) (hR : ∀ d : Fin k, A.dims d ≤ (u d).val) :
     (A.kroneckerAdd B).entry u =
-      B.entry fun d ↦ ⟨(u d).1 - A.dims d, Nat.sub_lt_left_of_lt_add (hR d) (u d).2⟩ := by
+      B.entry fun d ↦ ⟨(u d).val - A.dims d, Nat.sub_lt_left_of_lt_add (hR d) (u d).isLt⟩ := by
   dsimp only [kroneckerAdd]; rw [difNeg hnotL, difPos hR]
 
 theorem kroneckerAdd_entry_of_mixed (A B : TensorArray k R) (u : ∀ d, Fin (A.dims d + B.dims d))
-    (hnotL : ¬ ∀ d : Fin k, (u d).1 < A.dims d) (hnotR : ¬ ∀ d : Fin k, A.dims d ≤ (u d).1) :
+    (hnotL : ¬ ∀ d : Fin k, (u d).val < A.dims d) (hnotR : ¬ ∀ d : Fin k, A.dims d ≤ (u d).val) :
     (A.kroneckerAdd B).entry u = 0 := by
   dsimp only [kroneckerAdd]; rw [difNeg hnotL, difNeg hnotR]
 
@@ -263,13 +264,13 @@ theorem diagArray_one_entry (k : ℕ) (i : Fin k → Fin 1) :
   dsimp [sectorOffset]
   exact Finset.sum_eq_zero fun t ht ↦ False.elim (Fin.not_lt_zero t (Finset.mem_filter.mp ht).2)
 
-theorem sectorOffset_add_one {M : ℕ} (n : Fin M → ℕ) (h : Fin M) (hlt : h.1 + 1 < M) :
-    sectorOffset n ⟨h.1 + 1, hlt⟩ = sectorOffset n h + n h := by
+theorem sectorOffset_add_one {M : ℕ} (n : Fin M → ℕ) (h : Fin M) (hlt : h.val + 1 < M) :
+    sectorOffset n ⟨h.val + 1, hlt⟩ = sectorOffset n h + n h := by
   dsimp [sectorOffset]
-  have hfilt : Finset.univ.filter (· < (⟨h.1 + 1, hlt⟩ : Fin M)) =
+  have hfilt : Finset.univ.filter (· < (⟨h.val + 1, hlt⟩ : Fin M)) =
       insert h (Finset.univ.filter (· < h)) := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.lt_def]
-    exact ⟨fun hx ↦ if hxe : x.1 = h.1 then .inl (Fin.ext hxe) else .inr (by omega),
+    exact ⟨fun hx ↦ if hxe : x.val = h.val then .inl (Fin.ext hxe) else .inr (by omega),
       by rintro (rfl | hx) <;> omega⟩
   rw [hfilt, Finset.sum_insert (by simp), add_comm]
 
@@ -341,15 +342,15 @@ theorem eq_of_sectorOffset_overlap {M : ℕ} {n : Fin M → ℕ} {h₁ h₂ : Fi
     · exact hshared d
   entry idx :=
     ∑ h : Fin M,
-      if hsec : sectorOffset nu h ≤ (idx u).1 ∧ (idx u).1 < sectorOffset nu h + nu h ∧
-          sectorOffset nv h ≤ (idx v).1 ∧ (idx v).1 < sectorOffset nv h + nv h then
+      if hsec : sectorOffset nu h ≤ (idx u).val ∧ (idx u).val < sectorOffset nu h + nu h ∧
+          sectorOffset nv h ≤ (idx v).val ∧ (idx v).val < sectorOffset nv h + nv h then
         blocks h fun d ↦
           if hdu : d = u then
             Fin.cast (by simp [hdu])
-              ⟨(idx u).1 - sectorOffset nu h, Nat.sub_lt_left_of_lt_add hsec.1 hsec.2.1⟩
+              ⟨(idx u).val - sectorOffset nu h, Nat.sub_lt_left_of_lt_add hsec.1 hsec.2.1⟩
           else if hdv : d = v then
             Fin.cast (by simp [hdv, huv.symm])
-              ⟨(idx v).1 - sectorOffset nv h,
+              ⟨(idx v).val - sectorOffset nv h,
                 Nat.sub_lt_left_of_lt_add hsec.2.2.1 hsec.2.2.2⟩
           else
             Fin.cast (by simp [hdu, hdv]) (idx d)
@@ -373,15 +374,15 @@ theorem partialDirectSum_entry {M : ℕ} (hM : 0 < M) (u v : Fin k) (huv : u ≠
       Fin ((partialDirectSum hM u v huv shared hshared nu nv hnu hnv blocks).dims d)) :
     (partialDirectSum hM u v huv shared hshared nu nv hnu hnv blocks).entry idx =
       ∑ h : Fin M,
-        if hsec : sectorOffset nu h ≤ (idx u).1 ∧ (idx u).1 < sectorOffset nu h + nu h ∧
-            sectorOffset nv h ≤ (idx v).1 ∧ (idx v).1 < sectorOffset nv h + nv h then
+        if hsec : sectorOffset nu h ≤ (idx u).val ∧ (idx u).val < sectorOffset nu h + nu h ∧
+            sectorOffset nv h ≤ (idx v).val ∧ (idx v).val < sectorOffset nv h + nv h then
           blocks h fun d ↦
             if hdu : d = u then
               Fin.cast (by simp [hdu])
-                ⟨(idx u).1 - sectorOffset nu h, Nat.sub_lt_left_of_lt_add hsec.1 hsec.2.1⟩
+                ⟨(idx u).val - sectorOffset nu h, Nat.sub_lt_left_of_lt_add hsec.1 hsec.2.1⟩
             else if hdv : d = v then
               Fin.cast (by simp [hdv, huv.symm])
-                ⟨(idx v).1 - sectorOffset nv h,
+                ⟨(idx v).val - sectorOffset nv h,
                   Nat.sub_lt_left_of_lt_add hsec.2.2.1 hsec.2.2.2⟩
             else Fin.cast (by rw [partialDirectSum_dims]; simp [hdu, hdv]) (idx d)
         else 0 := rfl
@@ -608,12 +609,12 @@ theorem CoordPermEquiv.restrictsTo {A B : TensorArray k R} (h : A.CoordPermEquiv
 
 /-! ### Semiring-Up-To-Permutation Identities and Compatibility -/
 
-private theorem finSumFinEquiv_symm_inl {m n : ℕ} (x : Fin (m + n)) (hlt : x.1 < m) :
-    finSumFinEquiv.symm x = Sum.inl ⟨x.1, hlt⟩ :=
+private theorem finSumFinEquiv_symm_inl {m n : ℕ} (x : Fin (m + n)) (hlt : x.val < m) :
+    finSumFinEquiv.symm x = Sum.inl ⟨x.val, hlt⟩ :=
   finSumFinEquiv.injective (by simp [Fin.castAdd])
 
-private theorem finSumFinEquiv_symm_inr {m n : ℕ} (x : Fin (m + n)) (hge : m ≤ x.1) :
-    finSumFinEquiv.symm x = Sum.inr ⟨x.1 - m, Nat.sub_lt_left_of_lt_add hge x.2⟩ :=
+private theorem finSumFinEquiv_symm_inr {m n : ℕ} (x : Fin (m + n)) (hge : m ≤ x.val) :
+    finSumFinEquiv.symm x = Sum.inr ⟨x.val - m, Nat.sub_lt_left_of_lt_add hge x.isLt⟩ :=
   finSumFinEquiv.injective (by ext; simp [Fin.natAdd]; omega)
 
 theorem kroneckerAdd_coordPermEquiv {A₁ A₂ B₁ B₂ : TensorArray k R}
@@ -622,34 +623,34 @@ theorem kroneckerAdd_coordPermEquiv {A₁ A₂ B₁ B₂ : TensorArray k R}
   obtain ⟨σA, hσA⟩ := hA; obtain ⟨σB, hσB⟩ := hB
   let τ : ∀ d : Fin k, Fin (A₂.dims d + B₂.dims d) ≃ Fin (A₁.dims d + B₁.dims d) :=
     fun d ↦ finSumFinEquiv.symm.trans ((Equiv.sumCongr (σA d) (σB d)).trans finSumFinEquiv)
-  have hτ_left : ∀ d (u : Fin (A₂.dims d + B₂.dims d)) (hlt : u.1 < A₂.dims d),
-      τ d u = Fin.castAdd (B₁.dims d) (σA d ⟨u.1, hlt⟩) := fun d u hlt ↦ by
+  have hτ_left : ∀ d (u : Fin (A₂.dims d + B₂.dims d)) (hlt : u.val < A₂.dims d),
+      τ d u = Fin.castAdd (B₁.dims d) (σA d ⟨u.val, hlt⟩) := fun d u hlt ↦ by
     dsimp only [τ]; simp only [Equiv.trans_apply, finSumFinEquiv_symm_inl u hlt]; rfl
-  have hτ_right : ∀ d (u : Fin (A₂.dims d + B₂.dims d)) (hge : A₂.dims d ≤ u.1),
+  have hτ_right : ∀ d (u : Fin (A₂.dims d + B₂.dims d)) (hge : A₂.dims d ≤ u.val),
       τ d u = Fin.natAdd (A₁.dims d)
-        (σB d ⟨u.1 - A₂.dims d, Nat.sub_lt_left_of_lt_add hge u.2⟩) := fun d u hge ↦ by
+        (σB d ⟨u.val - A₂.dims d, Nat.sub_lt_left_of_lt_add hge u.isLt⟩) := fun d u hge ↦ by
     dsimp only [τ]; simp only [Equiv.trans_apply, finSumFinEquiv_symm_inr u hge]; rfl
   unfold kroneckerAdd; refine coordPermEquiv_mk τ fun u ↦ ?_
-  by_cases hL₂ : ∀ d : Fin k, (u d).1 < A₂.dims d
-  · have hL₁ : ∀ d : Fin k, (τ d (u d)).1 < A₁.dims d := fun d ↦ by
-      rw [hτ_left d (u d) (hL₂ d)]; exact (σA d _).2
+  by_cases hL₂ : ∀ d : Fin k, (u d).val < A₂.dims d
+  · have hL₁ : ∀ d : Fin k, (τ d (u d)).val < A₁.dims d := fun d ↦ by
+      rw [hτ_left d (u d) (hL₂ d)]; exact (σA d _).isLt
     rw [difPos hL₂, difPos hL₁, hσA]
     congr 1; funext d; ext; simp [hτ_left d (u d) (hL₂ d)]
   · rw [difNeg hL₂]
-    have hnotL₁ : ¬ ∀ d : Fin k, (τ d (u d)).1 < A₁.dims d := fun hall ↦ hL₂ fun d ↦ by
+    have hnotL₁ : ¬ ∀ d : Fin k, (τ d (u d)).val < A₁.dims d := fun hall ↦ hL₂ fun d ↦ by
       by_contra hnot
       have := hall d; rw [hτ_right d (u d) (Nat.not_lt.mp hnot)] at this; simp at this
     rw [difNeg hnotL₁]
-    by_cases hR₂ : ∀ d : Fin k, A₂.dims d ≤ (u d).1
-    · have hR₁ : ∀ d : Fin k, A₁.dims d ≤ (τ d (u d)).1 := fun d ↦ by
+    by_cases hR₂ : ∀ d : Fin k, A₂.dims d ≤ (u d).val
+    · have hR₁ : ∀ d : Fin k, A₁.dims d ≤ (τ d (u d)).val := fun d ↦ by
         rw [hτ_right d (u d) (hR₂ d)]; simp
       rw [difPos hR₂, difPos hR₁, hσB]
       congr 1; funext d; ext; simp [hτ_right d (u d) (hR₂ d)]
-    · have hnotR₁ : ¬ ∀ d : Fin k, A₁.dims d ≤ (τ d (u d)).1 := fun hall ↦ hR₂ fun d ↦ by
+    · have hnotR₁ : ¬ ∀ d : Fin k, A₁.dims d ≤ (τ d (u d)).val := fun hall ↦ hR₂ fun d ↦ by
         by_contra hnot
-        have hlt : (u d).1 < A₂.dims d := Nat.lt_of_not_ge hnot
+        have hlt : (u d).val < A₂.dims d := Nat.lt_of_not_ge hnot
         have := hall d; rw [hτ_left d (u d) hlt] at this
-        exact not_le_of_gt (σA d ⟨(u d).1, hlt⟩).2 this
+        exact not_le_of_gt (σA d ⟨(u d).val, hlt⟩).isLt this
       rw [difNeg hR₂, difNeg hnotR₁]
 
 theorem kroneckerMul_coordPermEquiv {A₁ A₂ B₁ B₂ : TensorArray k R}
@@ -668,34 +669,34 @@ theorem kroneckerAdd_comm_coordPermEquiv [NeZero k] (A B : TensorArray k R) :
     (A.kroneckerAdd B).CoordPermEquiv (B.kroneckerAdd A) := by
   let τ : ∀ d : Fin k, Fin (B.dims d + A.dims d) ≃ Fin (A.dims d + B.dims d) :=
     fun d ↦ finSumFinEquiv.symm.trans ((Equiv.sumComm _ _).trans finSumFinEquiv)
-  have hτ_left : ∀ d (u : Fin (B.dims d + A.dims d)) (hlt : u.1 < B.dims d),
-      τ d u = Fin.natAdd (A.dims d) ⟨u.1, hlt⟩ := fun d u hlt ↦ by
+  have hτ_left : ∀ d (u : Fin (B.dims d + A.dims d)) (hlt : u.val < B.dims d),
+      τ d u = Fin.natAdd (A.dims d) ⟨u.val, hlt⟩ := fun d u hlt ↦ by
     dsimp only [τ]; simp only [Equiv.trans_apply, finSumFinEquiv_symm_inl u hlt]; rfl
-  have hτ_right : ∀ d (u : Fin (B.dims d + A.dims d)) (hge : B.dims d ≤ u.1),
-      τ d u = Fin.castAdd (B.dims d) ⟨u.1 - B.dims d, Nat.sub_lt_left_of_lt_add hge u.2⟩ :=
+  have hτ_right : ∀ d (u : Fin (B.dims d + A.dims d)) (hge : B.dims d ≤ u.val),
+      τ d u = Fin.castAdd (B.dims d) ⟨u.val - B.dims d, Nat.sub_lt_left_of_lt_add hge u.isLt⟩ :=
     fun d u hge ↦ by
       dsimp only [τ]; simp only [Equiv.trans_apply, finSumFinEquiv_symm_inr u hge]; rfl
   unfold kroneckerAdd; refine coordPermEquiv_mk τ fun u ↦ ?_
   have d₀ : Fin k := ⟨0, NeZero.pos k⟩
-  by_cases hL : ∀ d : Fin k, (u d).1 < B.dims d
-  · have hnotL' : ¬ ∀ d : Fin k, (τ d (u d)).1 < A.dims d := fun h ↦ by
+  by_cases hL : ∀ d : Fin k, (u d).val < B.dims d
+  · have hnotL' : ¬ ∀ d : Fin k, (τ d (u d)).val < A.dims d := fun h ↦ by
       have := h d₀; rw [hτ_left d₀ (u d₀) (hL d₀)] at this; simp at this
-    have hR' : ∀ d : Fin k, A.dims d ≤ (τ d (u d)).1 := fun d ↦ by
+    have hR' : ∀ d : Fin k, A.dims d ≤ (τ d (u d)).val := fun d ↦ by
       rw [hτ_left d (u d) (hL d)]; simp
     rw [difPos hL, difNeg hnotL', difPos hR']
     congr 1; funext d; ext; simp [hτ_left d (u d) (hL d)]
   · rw [difNeg hL]
-    by_cases hR : ∀ d : Fin k, B.dims d ≤ (u d).1
-    · have hL' : ∀ d : Fin k, (τ d (u d)).1 < A.dims d := fun d ↦ by
-        rw [hτ_right d (u d) (hR d)]; exact Nat.sub_lt_left_of_lt_add (hR d) (u d).2
+    by_cases hR : ∀ d : Fin k, B.dims d ≤ (u d).val
+    · have hL' : ∀ d : Fin k, (τ d (u d)).val < A.dims d := fun d ↦ by
+        rw [hτ_right d (u d) (hR d)]; exact Nat.sub_lt_left_of_lt_add (hR d) (u d).isLt
       rw [difPos hR, difPos hL']; congr 1; funext d; ext; simp [hτ_right d (u d) (hR d)]
-    · have hnotL' : ¬ ∀ d : Fin k, (τ d (u d)).1 < A.dims d := fun hall ↦ hR fun d ↦ by
+    · have hnotL' : ¬ ∀ d : Fin k, (τ d (u d)).val < A.dims d := fun hall ↦ hR fun d ↦ by
         by_contra hnot
         have := hall d; rw [hτ_left d (u d) (Nat.lt_of_not_ge hnot)] at this; simp at this
-      have hnotR' : ¬ ∀ d : Fin k, A.dims d ≤ (τ d (u d)).1 := fun hall ↦ hL fun d ↦ by
+      have hnotR' : ¬ ∀ d : Fin k, A.dims d ≤ (τ d (u d)).val := fun hall ↦ hL fun d ↦ by
         by_contra hnot
         have hge := Nat.not_lt.mp hnot; have := hall d; rw [hτ_right d (u d) hge] at this
-        exact not_le_of_gt (Nat.sub_lt_left_of_lt_add hge (u d).2) this
+        exact not_le_of_gt (Nat.sub_lt_left_of_lt_add hge (u d).isLt) this
       rw [difNeg hR, difNeg hnotL', difNeg hnotR']
 
 theorem kroneckerAdd_assoc_coordPermEquiv [NeZero k] (A B C : TensorArray k R) :
@@ -706,17 +707,17 @@ theorem kroneckerAdd_assoc_coordPermEquiv [NeZero k] (A B C : TensorArray k R) :
   unfold kroneckerAdd; refine coordPermEquiv_mk σ fun u ↦ ?_
   have d₀ : Fin k := ⟨0, NeZero.pos k⟩
   simp only [σ, finCongr_apply, Fin.val_cast]
-  by_cases hA : ∀ d : Fin k, (u d).1 < A.dims d
+  by_cases hA : ∀ d : Fin k, (u d).val < A.dims d
   · rw [difPos hA, difPos fun d ↦ lt_trans (hA d) (Nat.lt_add_of_pos_right (B.dims_pos d)),
       difPos hA]
   · rw [difNeg hA]
-    by_cases hgeA : ∀ d : Fin k, A.dims d ≤ (u d).1
+    by_cases hgeA : ∀ d : Fin k, A.dims d ≤ (u d).val
     · rw [difPos hgeA]
-      by_cases hAB : ∀ d : Fin k, (u d).1 < A.dims d + B.dims d
+      by_cases hAB : ∀ d : Fin k, (u d).val < A.dims d + B.dims d
       · rw [difPos fun d ↦ Nat.sub_lt_left_of_lt_add (hgeA d) (hAB d), difPos hAB, difNeg hA,
           difPos hgeA]
       · rw [difNeg hAB]
-        by_cases hgeAB : ∀ d : Fin k, A.dims d + B.dims d ≤ (u d).1
+        by_cases hgeAB : ∀ d : Fin k, A.dims d + B.dims d ≤ (u d).val
         · rw [difNeg fun hall ↦ by have := hall d₀; have := hgeAB d₀; omega,
             difPos fun d ↦ by have := hgeAB d; omega, difPos hgeAB]
           congr 1; funext d; ext; dsimp; omega
@@ -724,7 +725,7 @@ theorem kroneckerAdd_assoc_coordPermEquiv [NeZero k] (A B C : TensorArray k R) :
             difNeg fun hall ↦ hgeAB fun d ↦ by have := hall d; have := hgeA d; omega,
             difNeg hgeAB]
     · rw [difNeg hgeA]
-      by_cases hAB : ∀ d : Fin k, (u d).1 < A.dims d + B.dims d
+      by_cases hAB : ∀ d : Fin k, (u d).val < A.dims d + B.dims d
       · rw [difPos hAB, difNeg hA, difNeg hgeA]
       · rw [difNeg hAB, difNeg fun hall ↦ hgeA fun d ↦ by have := hall d; omega]
 
@@ -761,27 +762,27 @@ theorem kroneckerMul_kroneckerAdd_distrib [NeZero k] (A B C : TensorArray k R) :
         ((Equiv.prodSumDistrib _ _ _).symm.trans
           ((Equiv.prodCongrRight fun _ ↦ finSumFinEquiv).trans finProdFinEquiv)))
   have hσ_left : ∀ d (v : Fin (A.dims d * B.dims d + A.dims d * C.dims d))
-      (hlt : v.1 < A.dims d * B.dims d), finProdFinEquiv.symm (σ d v) =
-        ((finProdFinEquiv.symm ⟨v.1, hlt⟩).1,
-         Fin.castAdd (C.dims d) (finProdFinEquiv.symm ⟨v.1, hlt⟩).2) := fun d v hlt ↦ by
+      (hlt : v.val < A.dims d * B.dims d), finProdFinEquiv.symm (σ d v) =
+        ((finProdFinEquiv.symm ⟨v.val, hlt⟩).1,
+         Fin.castAdd (C.dims d) (finProdFinEquiv.symm ⟨v.val, hlt⟩).2) := fun d v hlt ↦ by
     dsimp only [σ]; simp only [Equiv.trans_apply, Equiv.symm_apply_apply,
       finSumFinEquiv_symm_inl v hlt]; rfl
   have hσ_right : ∀ d (v : Fin (A.dims d * B.dims d + A.dims d * C.dims d))
-      (hge : A.dims d * B.dims d ≤ v.1), finProdFinEquiv.symm (σ d v) =
-        ((finProdFinEquiv.symm ⟨v.1 - A.dims d * B.dims d,
-          Nat.sub_lt_left_of_lt_add hge v.2⟩).1, Fin.natAdd (B.dims d)
-          (finProdFinEquiv.symm ⟨v.1 - A.dims d * B.dims d,
-            Nat.sub_lt_left_of_lt_add hge v.2⟩).2) := fun d v hge ↦ by
+      (hge : A.dims d * B.dims d ≤ v.val), finProdFinEquiv.symm (σ d v) =
+        ((finProdFinEquiv.symm ⟨v.val - A.dims d * B.dims d,
+          Nat.sub_lt_left_of_lt_add hge v.isLt⟩).1, Fin.natAdd (B.dims d)
+          (finProdFinEquiv.symm ⟨v.val - A.dims d * B.dims d,
+            Nat.sub_lt_left_of_lt_add hge v.isLt⟩).2) := fun d v hge ↦ by
     dsimp only [σ]; simp only [Equiv.trans_apply, Equiv.symm_apply_apply,
       finSumFinEquiv_symm_inr v hge]; rfl
   unfold kroneckerMul kroneckerAdd; dsimp only; refine coordPermEquiv_mk σ fun u ↦ ?_; dsimp only
   have d₀ : Fin k := ⟨0, NeZero.pos k⟩
-  by_cases hL : ∀ d : Fin k, (u d).1 < A.dims d * B.dims d
+  by_cases hL : ∀ d : Fin k, (u d).val < A.dims d * B.dims d
   · rw [difPos hL,
-      difPos fun d ↦ by rw [hσ_left d (u d) (hL d)]; exact (finProdFinEquiv.symm _).2.2]
+      difPos fun d ↦ by rw [hσ_left d (u d) (hL d)]; exact (finProdFinEquiv.symm _).2.isLt]
     congr 1 <;> (congr 1; funext d; ext; simp [hσ_left d (u d) (hL d)])
   · rw [difNeg hL]
-    by_cases hR : ∀ d : Fin k, A.dims d * B.dims d ≤ (u d).1
+    by_cases hR : ∀ d : Fin k, A.dims d * B.dims d ≤ (u d).val
     · rw [difPos hR, difNeg fun hall ↦ by
           have := hall d₀; rw [hσ_right d₀ (u d₀) (hR d₀)] at this; simp at this,
         difPos fun d ↦ by rw [hσ_right d (u d) (hR d)]; simp]
@@ -792,7 +793,7 @@ theorem kroneckerMul_kroneckerAdd_distrib [NeZero k] (A B C : TensorArray k R) :
         difNeg fun hall ↦ hR fun d ↦ by
           by_contra hlt; have hlt' := Nat.lt_of_not_ge hlt
           have := hall d; rw [hσ_left d (u d) hlt'] at this
-          exact not_le_of_gt (finProdFinEquiv.symm ⟨(u d).1, hlt'⟩).2.2 this, mul_zero]
+          exact not_le_of_gt (finProdFinEquiv.symm ⟨(u d).val, hlt'⟩).2.isLt this, mul_zero]
 
 theorem diagArray_one_kroneckerMul_coordPermEquiv (A : TensorArray k R) :
     ((diagArray (R := R) k 1 Nat.one_pos).kroneckerMul A).CoordPermEquiv A := by
@@ -814,37 +815,37 @@ theorem diagArray_add_coordPermEquiv [NeZero k] {p q : ℕ} (hp : 0 < p) (hq : 0
   unfold diagArray kroneckerAdd; dsimp only
   refine coordPermEquiv_id_mk fun i ↦ ?_
   rw [sum_prod_ite_eq]
-  by_cases hL : ∀ d : Fin k, (i d).1 < p
+  by_cases hL : ∀ d : Fin k, (i d).val < p
   · rw [difPos hL, sum_prod_ite_eq]
     by_cases hall : ∀ h : Fin k, i h = i ⟨0, NeZero.pos k⟩
     · have hallL : ∀ h : Fin k,
-          (⟨(i h).1, hL h⟩ : Fin p) = ⟨(i ⟨0, NeZero.pos k⟩).1, hL _⟩ :=
+          (⟨(i h).val, hL h⟩ : Fin p) = ⟨(i ⟨0, NeZero.pos k⟩).val, hL _⟩ :=
         fun h ↦ Fin.ext (congrArg (Fin.val : Fin (p + q) → ℕ) (hall h))
       rw [ifPos hall, ifPos hallL]
     · have hnotL : ¬ ∀ h : Fin k,
-          (⟨(i h).1, hL h⟩ : Fin p) = ⟨(i ⟨0, NeZero.pos k⟩).1, hL _⟩ :=
+          (⟨(i h).val, hL h⟩ : Fin p) = ⟨(i ⟨0, NeZero.pos k⟩).val, hL _⟩ :=
         fun hall' ↦ hall fun h ↦ Fin.ext (congrArg (Fin.val : Fin p → ℕ) (hall' h))
       rw [ifNeg hall, ifNeg hnotL]
   · rw [difNeg hL]
-    by_cases hR : ∀ d : Fin k, p ≤ (i d).1
+    by_cases hR : ∀ d : Fin k, p ≤ (i d).val
     · rw [difPos hR, sum_prod_ite_eq]
       by_cases hall : ∀ h : Fin k, i h = i ⟨0, NeZero.pos k⟩
       · have hallR : ∀ h : Fin k,
-            (⟨(i h).1 - p, Nat.sub_lt_left_of_lt_add (hR h) (i h).2⟩ : Fin q) =
-              ⟨(i ⟨0, NeZero.pos k⟩).1 - p, Nat.sub_lt_left_of_lt_add (hR _) (i _).2⟩ :=
-          fun h ↦ Fin.ext (congrArg (fun x : Fin (p + q) ↦ x.1 - p) (hall h))
+            (⟨(i h).val - p, Nat.sub_lt_left_of_lt_add (hR h) (i h).isLt⟩ : Fin q) =
+              ⟨(i ⟨0, NeZero.pos k⟩).val - p, Nat.sub_lt_left_of_lt_add (hR _) (i _).isLt⟩ :=
+          fun h ↦ Fin.ext (congrArg (fun x : Fin (p + q) ↦ x.val - p) (hall h))
         rw [ifPos hall, ifPos hallR]
       · have hnotR : ¬ ∀ h : Fin k,
-            (⟨(i h).1 - p, Nat.sub_lt_left_of_lt_add (hR h) (i h).2⟩ : Fin q) =
-              ⟨(i ⟨0, NeZero.pos k⟩).1 - p, Nat.sub_lt_left_of_lt_add (hR _) (i _).2⟩ := by
+            (⟨(i h).val - p, Nat.sub_lt_left_of_lt_add (hR h) (i h).isLt⟩ : Fin q) =
+              ⟨(i ⟨0, NeZero.pos k⟩).val - p, Nat.sub_lt_left_of_lt_add (hR _) (i _).isLt⟩ := by
           intro hall'; apply hall; intro h; ext
-          have h1 : (i h).1 - p = (i ⟨0, NeZero.pos k⟩).1 - p :=
+          have h1 : (i h).val - p = (i ⟨0, NeZero.pos k⟩).val - p :=
             congrArg (Fin.val : Fin q → ℕ) (hall' h)
           have := hR h; have := hR ⟨0, NeZero.pos k⟩; omega
         rw [ifNeg hall, ifNeg hnotR]
     · rw [difNeg hR, ifNeg]
       intro hall
-      by_cases hp0 : (i ⟨0, NeZero.pos k⟩).1 < p
+      by_cases hp0 : (i ⟨0, NeZero.pos k⟩).val < p
       · exact hL fun d ↦ by rw [hall d]; exact hp0
       · exact hR fun d ↦ by rw [hall d]; exact Nat.not_lt.mp hp0
 
@@ -903,7 +904,7 @@ theorem RestrictsTo.kroneckerAdd_left (A B : TensorArray k R) :
   refine restrictsTo_mk L fun j ↦ ?_
   rw [Finset.sum_eq_single (fun d ↦ Fin.castAdd (bd d) (j d))]
   · simp only [L, Matrix.of_apply, ↓reduceIte, Fin.val_castAdd, Finset.prod_const_one, mul_one]
-    rw [difPos (fun d ↦ (j d).2)]
+    rw [difPos (fun d ↦ (j d).isLt)]
   · intro i _ hij
     have hex : ∃ d, i d ≠ Fin.castAdd (bd d) (j d) := by
       by_contra hall; push Not at hall; exact hij (funext hall)
@@ -928,21 +929,21 @@ theorem RestrictsTo.kroneckerAdd [NeZero k] {A₁ A₂ B₁ B₂ : TensorArray k
   unfold TensorArray.kroneckerAdd; dsimp only
   refine restrictsTo_mk L fun u ↦ ?_
   have d₀ : Fin k := ⟨0, NeZero.pos k⟩
-  by_cases huL : ∀ d : Fin k, (u d).1 < a1d d
+  by_cases huL : ∀ d : Fin k, (u d).val < a1d d
   · rw [difPos huL]
     let embA : (∀ d, Fin (a2d d)) ↪ (∀ d, Fin (a2d d + b2d d)) :=
       ⟨fun iA d ↦ Fin.castAdd (b2d d) (iA d), fun i₁ i₂ h ↦ funext fun d ↦
         Fin.castAdd_injective _ _ (congrFun h d)⟩
     have hvanish : ∀ i : (∀ d, Fin (a2d d + b2d d)),
         i ∉ Finset.univ.map embA →
-        (if hL : ∀ d, (i d).1 < a2d d then a2e fun d ↦ ⟨(i d).1, hL d⟩
-         else if hR : ∀ d, a2d d ≤ (i d).1 then
-           b2e fun d ↦ ⟨(i d).1 - a2d d, Nat.sub_lt_left_of_lt_add (hR d) (i d).2⟩
+        (if hL : ∀ d, (i d).val < a2d d then a2e fun d ↦ ⟨(i d).val, hL d⟩
+         else if hR : ∀ d, a2d d ≤ (i d).val then
+           b2e fun d ↦ ⟨(i d).val - a2d d, Nat.sub_lt_left_of_lt_add (hR d) (i d).isLt⟩
          else 0) * ∏ d : Fin k, L d (u d) (i d) = 0 := by
       intro i hi
-      have hex : ∃ d : Fin k, ¬ (i d).1 < a2d d := by
+      have hex : ∃ d : Fin k, ¬ (i d).val < a2d d := by
         by_contra hall; push Not at hall
-        exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).1, hall d⟩, Finset.mem_univ _,
+        exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).val, hall d⟩, Finset.mem_univ _,
           funext fun d ↦ Fin.ext rfl⟩)
       obtain ⟨d, hd⟩ := hex
       rw [Finset.prod_eq_zero (Finset.mem_univ d), mul_zero]
@@ -952,13 +953,13 @@ theorem RestrictsTo.kroneckerAdd [NeZero k] {A₁ A₂ B₁ B₂ : TensorArray k
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map embA))
       (fun i _ hi ↦ hvanish i hi), Finset.sum_map]
     have hLA_entry : (∑ iA : ∀ d, Fin (a2d d),
-        a2e iA * ∏ d : Fin k, LA d ⟨(u d).1, huL d⟩ (iA d)) =
-        a1e (fun d ↦ ⟨(u d).1, huL d⟩) := by
+        a2e iA * ∏ d : Fin k, LA d ⟨(u d).val, huL d⟩ (iA d)) =
+        a1e (fun d ↦ ⟨(u d).val, huL d⟩) := by
       change TensorArray.mk a1d a1p _ = TensorArray.mk a1d a1p a1e at hLA
       injection hLA with _ h; exact congrFun h _
     rw [← hLA_entry]
     refine Finset.sum_congr rfl fun iA _ ↦ ?_
-    have hL_emb : ∀ d : Fin k, (embA iA d).1 < a2d d := fun d ↦ (iA d).2
+    have hL_emb : ∀ d : Fin k, (embA iA d).val < a2d d := fun d ↦ (iA d).isLt
     rw [difPos hL_emb]
     congr 1; refine Finset.prod_congr rfl fun d _ ↦ ?_
     have hud := finSumFinEquiv_symm_inl (u d) (huL d)
@@ -966,26 +967,26 @@ theorem RestrictsTo.kroneckerAdd [NeZero k] {A₁ A₂ B₁ B₂ : TensorArray k
       finSumFinEquiv.injective (by simp [embA, Fin.castAdd])
     simp [L, hud, hembA]
   · rw [difNeg huL]
-    by_cases huR : ∀ d : Fin k, a1d d ≤ (u d).1
+    by_cases huR : ∀ d : Fin k, a1d d ≤ (u d).val
     · rw [difPos huR]
       let embB : (∀ d, Fin (b2d d)) ↪ (∀ d, Fin (a2d d + b2d d)) :=
         ⟨fun iB d ↦ Fin.natAdd (a2d d) (iB d), fun i₁ i₂ h ↦ funext fun d ↦
           Fin.natAdd_injective _ _ (congrFun h d)⟩
       have hvanish : ∀ i : (∀ d, Fin (a2d d + b2d d)),
           i ∉ Finset.univ.map embB →
-          (if hL : ∀ d, (i d).1 < a2d d then a2e fun d ↦ ⟨(i d).1, hL d⟩
-           else if hR : ∀ d, a2d d ≤ (i d).1 then
-             b2e fun d ↦ ⟨(i d).1 - a2d d, Nat.sub_lt_left_of_lt_add (hR d) (i d).2⟩
+          (if hL : ∀ d, (i d).val < a2d d then a2e fun d ↦ ⟨(i d).val, hL d⟩
+           else if hR : ∀ d, a2d d ≤ (i d).val then
+             b2e fun d ↦ ⟨(i d).val - a2d d, Nat.sub_lt_left_of_lt_add (hR d) (i d).isLt⟩
            else 0) * ∏ d : Fin k, L d (u d) (i d) = 0 := by
         intro i hi
-        have hex : ∃ d : Fin k, (i d).1 < a2d d := by
+        have hex : ∃ d : Fin k, (i d).val < a2d d := by
           by_contra hall; push Not at hall
-          exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).1 - a2d d,
-            Nat.sub_lt_left_of_lt_add (hall d) (i d).2⟩, Finset.mem_univ _,
+          exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).val - a2d d,
+            Nat.sub_lt_left_of_lt_add (hall d) (i d).isLt⟩, Finset.mem_univ _,
             funext fun d ↦ Fin.ext (by
-              have hval := Fin.val_natAdd (a2d d) ⟨(i d).1 - a2d d,
-                Nat.sub_lt_left_of_lt_add (hall d) (i d).2⟩
-              change (Fin.natAdd (a2d d) _).1 = (i d).1
+              have hval := Fin.val_natAdd (a2d d) ⟨(i d).val - a2d d,
+                Nat.sub_lt_left_of_lt_add (hall d) (i d).isLt⟩
+              change (Fin.natAdd (a2d d) _).val = (i d).val
               rw [hval]; dsimp; have := hall d; omega)⟩)
         obtain ⟨d, hd⟩ := hex
         rw [Finset.prod_eq_zero (Finset.mem_univ d), mul_zero]
@@ -996,21 +997,21 @@ theorem RestrictsTo.kroneckerAdd [NeZero k] {A₁ A₂ B₁ B₂ : TensorArray k
         (fun i _ hi ↦ hvanish i hi), Finset.sum_map]
       have hLB_entry : (∑ iB : ∀ d, Fin (b2d d),
           b2e iB * ∏ d : Fin k,
-            LB d ⟨(u d).1 - a1d d, Nat.sub_lt_left_of_lt_add (huR d) (u d).2⟩ (iB d)) =
-          b1e (fun d ↦ ⟨(u d).1 - a1d d, Nat.sub_lt_left_of_lt_add (huR d) (u d).2⟩) := by
+            LB d ⟨(u d).val - a1d d, Nat.sub_lt_left_of_lt_add (huR d) (u d).isLt⟩ (iB d)) =
+          b1e (fun d ↦ ⟨(u d).val - a1d d, Nat.sub_lt_left_of_lt_add (huR d) (u d).isLt⟩) := by
         change TensorArray.mk b1d b1p _ = TensorArray.mk b1d b1p b1e at hLB
         injection hLB with _ h; exact congrFun h _
       rw [← hLB_entry]
       refine Finset.sum_congr rfl fun iB _ ↦ ?_
-      have hembB_val : ∀ d : Fin k, (embB iB d).1 = a2d d + (iB d).1 :=
+      have hembB_val : ∀ d : Fin k, (embB iB d).val = a2d d + (iB d).val :=
         fun d ↦ Fin.val_natAdd (a2d d) (iB d)
-      have hnotL_emb : ¬ ∀ d : Fin k, (embB iB d).1 < a2d d := by
+      have hnotL_emb : ¬ ∀ d : Fin k, (embB iB d).val < a2d d := by
         intro h; have := h d₀; rw [hembB_val d₀] at this; omega
-      have hR_emb : ∀ d : Fin k, a2d d ≤ (embB iB d).1 := fun d ↦ by
+      have hR_emb : ∀ d : Fin k, a2d d ≤ (embB iB d).val := fun d ↦ by
         rw [hembB_val d]; omega
       rw [difNeg hnotL_emb, difPos hR_emb]
-      have hb2_eq : (b2e fun d ↦ ⟨(embB iB d).1 - a2d d,
-          Nat.sub_lt_left_of_lt_add (hR_emb d) (embB iB d).2⟩) = b2e iB := by
+      have hb2_eq : (b2e fun d ↦ ⟨(embB iB d).val - a2d d,
+          Nat.sub_lt_left_of_lt_add (hR_emb d) (embB iB d).isLt⟩) = b2e iB := by
         congr 1; funext d; ext
         simp only [hembB_val d, add_tsub_cancel_left]
       rw [hb2_eq]
@@ -1024,12 +1025,12 @@ theorem RestrictsTo.kroneckerAdd [NeZero k] {A₁ A₂ B₁ B₂ : TensorArray k
       obtain ⟨d₁, hd₁⟩ := huL
       obtain ⟨d₂, hd₂⟩ := huR
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      by_cases hi1 : (i d₁).1 < a2d d₁
+      by_cases hi1 : (i d₁).val < a2d d₁
       · rw [Finset.prod_eq_zero (Finset.mem_univ d₁), mul_zero]
         have hud1 := finSumFinEquiv_symm_inr (u d₁) hd₁
         have hid1 := finSumFinEquiv_symm_inl (i d₁) hi1
         simp [L, hud1, hid1]
-      · by_cases hi2 : (i d₂).1 < a2d d₂
+      · by_cases hi2 : (i d₂).val < a2d d₂
         · rw [difNeg (fun h ↦ hi1 (h d₁)), difNeg (fun h ↦ not_le_of_gt hi2 (h d₂)), zero_mul]
         · rw [Finset.prod_eq_zero (Finset.mem_univ d₂), mul_zero]
           have hud2 := finSumFinEquiv_symm_inl (u d₂) hd₂
@@ -1084,11 +1085,11 @@ variable {k : ℕ}
 
 /-- Row index type of the matrix flattening across `U : Set (Fin k)`. -/
 abbrev FlatteningRow (U : Set (Fin k)) (dims : Fin k → ℕ) : Type :=
-  ∀ d : {d : Fin k // d ∈ U}, Fin (dims d.1)
+  ∀ d : {d : Fin k // d ∈ U}, Fin (dims d.val)
 
 /-- Column index type of the matrix flattening across `U : Set (Fin k)`. -/
 abbrev FlatteningCol (U : Set (Fin k)) (dims : Fin k → ℕ) : Type :=
-  ∀ d : {d : Fin k // d ∉ U}, Fin (dims d.1)
+  ∀ d : {d : Fin k // d ∉ U}, Fin (dims d.val)
 
 /-- Combine row and column indices across `U` into a full tensor coordinate tuple. -/
 @[expose] def joinFlatteningIdx (U : Set (Fin k)) [DecidablePred (· ∈ U)] {dims : Fin k → ℕ}
@@ -1108,11 +1109,11 @@ abbrev FlatteningCol (U : Set (Fin k)) (dims : Fin k → ℕ) : Type :=
 @[expose] def flatteningIdxEquiv (U : Set (Fin k)) [DecidablePred (· ∈ U)] (dims : Fin k → ℕ) :
     FlatteningRow U dims × FlatteningCol U dims ≃ (∀ d : Fin k, Fin (dims d)) where
   toFun p := joinFlatteningIdx U p.1 p.2
-  invFun i := (fun d ↦ i d.1, fun d ↦ i d.1)
+  invFun i := (fun d ↦ i d.val, fun d ↦ i d.val)
   left_inv p := by
     rcases p with ⟨r, c⟩
-    exact Prod.ext (funext fun d ↦ by simp [joinFlatteningIdx, d.2])
-      (funext fun d ↦ by simp [joinFlatteningIdx, d.2])
+    exact Prod.ext (funext fun d ↦ by simp [joinFlatteningIdx, d.property])
+      (funext fun d ↦ by simp [joinFlatteningIdx, d.property])
   right_inv i := by
     funext d
     by_cases hd : d ∈ U <;> simp [joinFlatteningIdx, hd]
@@ -1153,10 +1154,10 @@ theorem flatteningMatrix_applyLocal {R : Type u} [CommSemiring R]
     (L : ∀ d : Fin k, Matrix (Fin (m d)) (Fin (T.dims d)) R) :
     (applyLocal T hm L).flatteningMatrix U =
       (Matrix.of fun (r : FlatteningRow U m) (r' : FlatteningRow U T.dims) ↦
-        ∏ d : {d : Fin k // d ∈ U}, L d.1 (r d) (r' d)) *
+        ∏ d : {d : Fin k // d ∈ U}, L d.val (r d) (r' d)) *
       T.flatteningMatrix U *
       (Matrix.of fun (c' : FlatteningCol U T.dims) (c : FlatteningCol U m) ↦
-        ∏ d : {d : Fin k // d ∉ U}, L d.1 (c d) (c' d)) := by
+        ∏ d : {d : Fin k // d ∉ U}, L d.val (c d) (c' d)) := by
   rcases T with ⟨tdims, thpos, tentry⟩
   dsimp only at L ⊢
   unfold applyLocal flatteningMatrix
@@ -1167,14 +1168,14 @@ theorem flatteningMatrix_applyLocal {R : Type u} [CommSemiring R]
     Finset.sum_comm]
   refine Finset.sum_congr rfl fun c' _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
   have hsplit : ∏ d : Fin k, L d (joinFlatteningIdx U r c d) (joinFlatteningIdx U r' c' d) =
-      (∏ d : {d : Fin k // d ∈ U}, L d.1 (r d) (r' d)) *
-        (∏ d : {d : Fin k // d ∉ U}, L d.1 (c d) (c' d)) := by
+      (∏ d : {d : Fin k // d ∈ U}, L d.val (r d) (r' d)) *
+        (∏ d : {d : Fin k // d ∉ U}, L d.val (c d) (c' d)) := by
     rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (· ∈ U)]
     congr 1
     · rw [Finset.prod_subtype (Finset.univ.filter (· ∈ U)) (p := (· ∈ U)) (fun _ ↦ by simp)]
-      exact Finset.prod_congr rfl fun d _ ↦ by simp [joinFlatteningIdx, d.2]
+      exact Finset.prod_congr rfl fun d _ ↦ by simp [joinFlatteningIdx, d.property]
     · rw [Finset.prod_subtype (Finset.univ.filter (· ∉ U)) (p := (· ∉ U)) (fun _ ↦ by simp)]
-      exact Finset.prod_congr rfl fun d _ ↦ by simp [joinFlatteningIdx, d.2]
+      exact Finset.prod_congr rfl fun d _ ↦ by simp [joinFlatteningIdx, d.property]
   dsimp [flatteningIdxEquiv]
   rw [hsplit]
   ring
@@ -1200,7 +1201,7 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
   classical
   rcases A with ⟨ad, ap, ae⟩; rcases B with ⟨bd, bp, be⟩
   obtain ⟨u₀, hu₀⟩ := hU; obtain ⟨v₀, hv₀⟩ := hUc
-  have : NeZero k := ⟨Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) u₀.2)⟩
+  have : NeZero k := ⟨Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) u₀.isLt)⟩
   unfold flatteningRank flatteningMatrix kroneckerAdd; dsimp only
   set MA : Matrix (FlatteningRow U ad) (FlatteningCol U ad) F :=
     Matrix.of fun r c ↦ ae (joinFlatteningIdx U r c)
@@ -1208,20 +1209,20 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
     Matrix.of fun r c ↦ be (joinFlatteningIdx U r c)
   set MAB : Matrix (FlatteningRow U fun d ↦ ad d + bd d) (FlatteningCol U fun d ↦ ad d + bd d) F :=
     Matrix.of fun r c ↦
-      if hL : ∀ d : Fin k, (joinFlatteningIdx U r c d).1 < ad d then
-        ae fun d ↦ ⟨(joinFlatteningIdx U r c d).1, hL d⟩
-      else if hR : ∀ d : Fin k, ad d ≤ (joinFlatteningIdx U r c d).1 then
-        be fun d ↦ ⟨(joinFlatteningIdx U r c d).1 - ad d,
-          Nat.sub_lt_left_of_lt_add (hR d) (joinFlatteningIdx U r c d).2⟩
+      if hL : ∀ d : Fin k, (joinFlatteningIdx U r c d).val < ad d then
+        ae fun d ↦ ⟨(joinFlatteningIdx U r c d).val, hL d⟩
+      else if hR : ∀ d : Fin k, ad d ≤ (joinFlatteningIdx U r c d).val then
+        be fun d ↦ ⟨(joinFlatteningIdx U r c d).val - ad d,
+          Nat.sub_lt_left_of_lt_add (hR d) (joinFlatteningIdx U r c d).isLt⟩
       else 0
   let rowEmbA (rA : FlatteningRow U ad) : FlatteningRow U (fun d ↦ ad d + bd d) :=
-    fun d ↦ Fin.castAdd (bd d.1) (rA d)
+    fun d ↦ Fin.castAdd (bd d.val) (rA d)
   let rowEmbB (rB : FlatteningRow U bd) : FlatteningRow U (fun d ↦ ad d + bd d) :=
-    fun d ↦ Fin.natAdd (ad d.1) (rB d)
+    fun d ↦ Fin.natAdd (ad d.val) (rB d)
   let colEmbA (cA : FlatteningCol U ad) : FlatteningCol U (fun d ↦ ad d + bd d) :=
-    fun d ↦ Fin.castAdd (bd d.1) (cA d)
+    fun d ↦ Fin.castAdd (bd d.val) (cA d)
   let colEmbB (cB : FlatteningCol U bd) : FlatteningCol U (fun d ↦ ad d + bd d) :=
-    fun d ↦ Fin.natAdd (ad d.1) (cB d)
+    fun d ↦ Fin.natAdd (ad d.val) (cB d)
   have rowEmbA_inj : Function.Injective rowEmbA := fun _ _ h ↦
     funext fun d ↦ Fin.castAdd_injective _ _ (congrFun h d)
   have rowEmbB_inj : Function.Injective rowEmbB := fun _ _ h ↦
@@ -1249,20 +1250,22 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
   have hdisj_row : ∀ rA rB, rowEmbA rA ≠ rowEmbB rB := fun rA rB heq ↦ by
     have := congrArg Fin.val (congrFun heq ⟨u₀, hu₀⟩)
     simp only [rowEmbA, rowEmbB, Fin.val_castAdd, Fin.val_natAdd] at this
-    have := (rA ⟨u₀, hu₀⟩).2; omega
+    have := (rA ⟨u₀, hu₀⟩).isLt; omega
   have hdisj_col : ∀ cA cB, colEmbA cA ≠ colEmbB cB := fun cA cB heq ↦ by
     have := congrArg Fin.val (congrFun heq ⟨v₀, hv₀⟩)
     simp only [colEmbA, colEmbB, Fin.val_castAdd, Fin.val_natAdd] at this
-    have := (cA ⟨v₀, hv₀⟩).2; omega
+    have := (cA ⟨v₀, hv₀⟩).isLt; omega
   have hMAB_AA : ∀ rA cA, MAB (rowEmbA rA) (colEmbA cA) = MA rA cA := fun rA cA ↦ by
-    have hL : ∀ d : Fin k, (joinFlatteningIdx U (rowEmbA rA) (colEmbA cA) d).1 < ad d := fun d ↦ by
+    have hL : ∀ d : Fin k, (joinFlatteningIdx U (rowEmbA rA) (colEmbA cA) d).val < ad d :=
+        fun d ↦ by
       by_cases hd : d ∈ U <;> simp [hd, rowEmbA, colEmbA]
     dsimp only [MAB, MA]; simp only [Matrix.of_apply]; rw [difPos hL]
     congr 1; funext d; ext; by_cases hd : d ∈ U <;> simp [hd, rowEmbA, colEmbA]
   have hMAB_BB : ∀ rB cB, MAB (rowEmbB rB) (colEmbB cB) = MB rB cB := fun rB cB ↦ by
-    have hnotL : ¬ ∀ d : Fin k, (joinFlatteningIdx U (rowEmbB rB) (colEmbB cB) d).1 < ad d :=
+    have hnotL : ¬ ∀ d : Fin k, (joinFlatteningIdx U (rowEmbB rB) (colEmbB cB) d).val < ad d :=
       fun h ↦ by have := h u₀; simp [hu₀, rowEmbB] at this
-    have hR : ∀ d : Fin k, ad d ≤ (joinFlatteningIdx U (rowEmbB rB) (colEmbB cB) d).1 := fun d ↦ by
+    have hR : ∀ d : Fin k, ad d ≤ (joinFlatteningIdx U (rowEmbB rB) (colEmbB cB) d).val :=
+        fun d ↦ by
       by_cases hd : d ∈ U <;> simp [hd, rowEmbB, colEmbB]
     dsimp only [MAB, MB]; simp only [Matrix.of_apply]; rw [difNeg hnotL, difPos hR]
     congr 1; funext d; ext; by_cases hd : d ∈ U <;> simp [hd, rowEmbB, colEmbB]
@@ -1284,7 +1287,7 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [↓reduceIte, one_mul, MAB, Matrix.of_apply]
       rw [difNeg fun h ↦ by have := h v₀; simp [show v₀ ∉ U from hv₀, colEmbB] at this,
-        difNeg fun h ↦ not_le_of_gt (rA ⟨u₀, hu₀⟩).2 (by simpa [hu₀, rowEmbA] using h u₀)]
+        difNeg fun h ↦ not_le_of_gt (rA ⟨u₀, hu₀⟩).isLt (by simpa [hu₀, rowEmbA] using h u₀)]
     · rw [Finset.sum_eq_single (colEmbA cA) (fun c _ hc ↦ by simp [hc])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [↓reduceIte, mul_one]
@@ -1292,7 +1295,7 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [↓reduceIte, one_mul, MAB, Matrix.of_apply]
       rw [difNeg fun h ↦ by have := h u₀; simp [hu₀, rowEmbB] at this,
-        difNeg fun h ↦ not_le_of_gt (cA ⟨v₀, hv₀⟩).2
+        difNeg fun h ↦ not_le_of_gt (cA ⟨v₀, hv₀⟩).isLt
           (by simpa [show v₀ ∉ U from hv₀, colEmbA] using h v₀)]
     · rw [Finset.sum_eq_single (colEmbB cB) (fun c _ hc ↦ by simp [hc])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
@@ -1302,11 +1305,11 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
       simp [hMAB_BB]
   have hMAB_eq : Q_row * Matrix.fromBlocks MA 0 0 MB * Q_col = MAB := by
     ext r c; simp only [Q_row, Q_col, Matrix.mul_apply, Matrix.of_apply]
-    by_cases hrL : ∀ d : {d : Fin k // d ∈ U}, (r d).1 < ad d.1
-    · let rA : FlatteningRow U ad := fun d ↦ ⟨(r d).1, hrL d⟩
+    by_cases hrL : ∀ d : {d : Fin k // d ∈ U}, (r d).val < ad d.val
+    · let rA : FlatteningRow U ad := fun d ↦ ⟨(r d).val, hrL d⟩
       have hr_eq : r = rowEmbA rA := funext fun _ ↦ Fin.ext rfl
-      by_cases hcL : ∀ d : {d : Fin k // d ∉ U}, (c d).1 < ad d.1
-      · let cA : FlatteningCol U ad := fun d ↦ ⟨(c d).1, hcL d⟩
+      by_cases hcL : ∀ d : {d : Fin k // d ∉ U}, (c d).val < ad d.val
+      · let cA : FlatteningCol U ad := fun d ↦ ⟨(c d).val, hcL d⟩
         have hc_eq : c = colEmbA cA := funext fun _ ↦ Fin.ext rfl
         rw [Finset.sum_eq_single (Sum.inl cA)]
         · simp only [hc_eq, Sum.elim_inl, ↓reduceIte, mul_one]
@@ -1325,11 +1328,11 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
       · have hMAB0 : MAB r c = 0 := by
           push Not at hcL; obtain ⟨d₁, hd₁⟩ := hcL
           dsimp only [MAB]; simp only [Matrix.of_apply]
-          rw [difNeg fun h ↦ not_lt_of_ge hd₁ (by simpa [d₁.2] using h d₁.1),
+          rw [difNeg fun h ↦ not_lt_of_ge hd₁ (by simpa [d₁.property] using h d₁.val),
             difNeg fun h ↦ not_le_of_gt (hrL ⟨u₀, hu₀⟩) (by simpa [hu₀] using h u₀)]
         rw [hMAB0]; refine Finset.sum_eq_zero fun t _ ↦ ?_
         rcases t with cA' | cB'
-        · simp [show c ≠ colEmbA cA' from fun heq ↦ hcL fun d ↦ by rw [heq]; exact (cA' d).2]
+        · simp [show c ≠ colEmbA cA' from fun heq ↦ hcL fun d ↦ by rw [heq]; exact (cA' d).isLt]
         · by_cases hce : c = colEmbB cB'
           · simp only [hce, Sum.elim_inr, ↓reduceIte, mul_one]
             rw [Finset.sum_eq_single (Sum.inl rA)]
@@ -1340,14 +1343,14 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
               · simp [hr_eq, hdisj_row rA rB']
             · intro h; exact absurd (Finset.mem_univ _) h
           · simp [hce]
-    · by_cases hrR : ∀ d : {d : Fin k // d ∈ U}, ad d.1 ≤ (r d).1
-      · let rB : FlatteningRow U bd := fun d ↦ ⟨(r d).1 - ad d.1,
-          Nat.sub_lt_left_of_lt_add (hrR d) (r d).2⟩
+    · by_cases hrR : ∀ d : {d : Fin k // d ∈ U}, ad d.val ≤ (r d).val
+      · let rB : FlatteningRow U bd := fun d ↦ ⟨(r d).val - ad d.val,
+          Nat.sub_lt_left_of_lt_add (hrR d) (r d).isLt⟩
         have hr_eq : r = rowEmbB rB :=
           funext fun d ↦ Fin.ext (by simp only [rowEmbB, rB, Fin.val_natAdd]; have := hrR d; omega)
-        by_cases hcR : ∀ d : {d : Fin k // d ∉ U}, ad d.1 ≤ (c d).1
-        · let cB : FlatteningCol U bd := fun d ↦ ⟨(c d).1 - ad d.1,
-            Nat.sub_lt_left_of_lt_add (hcR d) (c d).2⟩
+        by_cases hcR : ∀ d : {d : Fin k // d ∉ U}, ad d.val ≤ (c d).val
+        · let cB : FlatteningCol U bd := fun d ↦ ⟨(c d).val - ad d.val,
+            Nat.sub_lt_left_of_lt_add (hcR d) (c d).isLt⟩
           have hc_eq : c = colEmbB cB := funext fun d ↦ Fin.ext
             (by simp only [colEmbB, cB, Fin.val_natAdd]; have := hcR d; omega)
           rw [Finset.sum_eq_single (Sum.inr cB)]
@@ -1368,7 +1371,7 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
             push Not at hcR; obtain ⟨d₁, hd₁⟩ := hcR
             dsimp only [MAB]; simp only [Matrix.of_apply]
             rw [difNeg fun h ↦ not_lt_of_ge (hrR ⟨u₀, hu₀⟩) (by simpa [hu₀] using h u₀),
-              difNeg fun h ↦ not_le_of_gt hd₁ (by simpa [d₁.2] using h d₁.1)]
+              difNeg fun h ↦ not_le_of_gt hd₁ (by simpa [d₁.property] using h d₁.val)]
           rw [hMAB0]; refine Finset.sum_eq_zero fun t _ ↦ ?_
           rcases t with cA' | cB'
           · by_cases hce : c = colEmbA cA'
@@ -1383,14 +1386,14 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
             · simp [hce]
           · simp [show c ≠ colEmbB cB' from fun heq ↦ hcR fun d ↦ by rw [heq]; simp [colEmbB]]
       · have hr_noA : ∀ rA', r ≠ rowEmbA rA' := fun rA' heq ↦ hrL fun d ↦ by
-          rw [heq]; exact (rA' d).2
+          rw [heq]; exact (rA' d).isLt
         have hr_noB : ∀ rB', r ≠ rowEmbB rB' := fun rB' heq ↦ hrR fun d ↦ by
           rw [heq]; simp [rowEmbB]
         push Not at hrL hrR; obtain ⟨d₁, hd₁⟩ := hrL; obtain ⟨d₂, hd₂⟩ := hrR
         rw [show MAB r c = 0 by
             dsimp only [MAB]; simp only [Matrix.of_apply]
-            rw [difNeg fun h ↦ not_lt_of_ge hd₁ (by simpa [d₁.2] using h d₁.1),
-              difNeg fun h ↦ not_le_of_gt hd₂ (by simpa [d₂.2] using h d₂.1)]]
+            rw [difNeg fun h ↦ not_lt_of_ge hd₁ (by simpa [d₁.property] using h d₁.val),
+              difNeg fun h ↦ not_le_of_gt hd₂ (by simpa [d₂.property] using h d₂.val)]]
         refine Finset.sum_eq_zero fun t _ ↦ ?_
         rw [Finset.sum_eq_zero fun x _ ↦ by rcases x with rA' | rB' <;> simp [hr_noA, hr_noB],
           zero_mul]
@@ -1398,24 +1401,8 @@ theorem flatteningRank_kroneckerAdd {F : Type*} [Field F] {U : Set (Fin k)}
     rw [← hblock_eq]; exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
   have hle2 : MAB.rank ≤ (Matrix.fromBlocks MA 0 0 MB).rank := by
     rw [← hMAB_eq]; exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
-  have hblk_rank : (Matrix.fromBlocks MA 0 0 MB).rank = MA.rank + MB.rank := by
-    dsimp [Matrix.rank]
-    let eIn := LinearEquiv.sumArrowLequivProdArrow (FlatteningCol U ad) (FlatteningCol U bd) F F
-    let eOut := LinearEquiv.sumArrowLequivProdArrow (FlatteningRow U ad) (FlatteningRow U bd) F F
-    have hmap : eOut.toLinearMap.comp
-        ((Matrix.fromBlocks MA 0 0 MB).mulVecLin.comp eIn.symm.toLinearMap) =
-        MA.mulVecLin.prodMap MB.mulVecLin := by
-      apply LinearMap.ext; rintro ⟨xA, xB⟩
-      have hsymm : eIn.symm (xA, xB) = Sum.elim xA xB := by
-        ext t; rcases t with cA | cB <;> simp [eIn]
-      apply Prod.ext <;> (ext r; simp [eOut, hsymm, Matrix.fromBlocks_mulVec])
-    have hr2 : Module.finrank F (LinearMap.range (MA.mulVecLin.prodMap MB.mulVecLin)) =
-        Module.finrank F (LinearMap.range (Matrix.fromBlocks MA 0 0 MB).mulVecLin) := by
-      rw [← hmap, LinearMap.range_comp,
-        LinearMap.range_comp_of_range_eq_top _ eIn.symm.range]
-      exact LinearEquiv.finrank_map_eq eOut _
-    rw [← hr2, LinearMap.range_prodMap, LinearEquiv.finrank_eq (Submodule.prodEquiv _ _),
-      Module.finrank_prod]
+  have hblk_rank : (Matrix.fromBlocks MA 0 0 MB).rank = MA.rank + MB.rank :=
+    Matrix.rank_fromBlocks_zero₁₂_zero₂₁ MA MB
   omega
 
 /-- **Flattening rank of Kronecker product**: over any field `F`,
@@ -1462,7 +1449,7 @@ theorem flatteningRank_diagArray {F : Type*} [Field F] {U : Set (Fin k)}
     (diagArray (R := F) k q hq).flatteningRank U = q := by
   classical
   have ⟨u₀, hu₀⟩ := hU
-  have : NeZero k := ⟨Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) u₀.2)⟩
+  have : NeZero k := ⟨Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) u₀.isLt)⟩
   have hbase : (diagArray (R := F) k 1 Nat.one_pos).flatteningRank U = 1 := by
     dsimp [flatteningRank]
     let er := Fintype.equivFinOfCardEq (show Fintype.card

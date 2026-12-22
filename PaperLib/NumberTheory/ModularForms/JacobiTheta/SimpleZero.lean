@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Module.Cardinality
@@ -30,8 +31,7 @@ quasi-periodicity, removable singularities at the lattice $\mathbb{Z}\tau + \mat
 Liouville's theorem proves that the two functions differ by a nonzero constant depending only on
 $\tau$. Because $\theta_q(e^{2\pi i z})$ vanishes precisely on $\mathbb{Z}\tau + \mathbb{Z}$ and
 has a nonzero derivative at $z = 0$, the exact zero locus and simple-zero derivative nonvanishing
-of $\theta(z, \tau)$, together with nonvanishing of $\theta(0, \tau) = \theta(\tau)$, follow
-immediately.
+of $\theta(z, \tau)$, together with nonvanishing of $\theta(0, \tau)$, follow immediately.
 
 ## Main declarations
 
@@ -41,15 +41,19 @@ immediately.
 - `exists_jacobiTheta₂_eq_mul_qTheta`: proportionality of $z \mapsto \theta(z - (1 + \tau)/2, \tau)$
   to `TauCeti.qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z))` by a nonzero constant.
 - `jacobiTheta₂_eq_zero_iff`, `jacobiTheta₂_neg_one_add_div_two_eq_zero`,
-  `jacobiTheta₂_zero_ne_zero`, `jacobiTheta_ne_zero`: exact zero locus
+  `jacobiTheta₂_zero_ne_zero`: exact zero locus
   $\theta(z, \tau) = 0 \iff z + (1 + \tau)/2 \in \mathbb{Z}\tau + \mathbb{Z}$, vanishing at
-  $z = -(1 + \tau)/2$, and nonvanishing of $\theta(0, \tau)$ and $\theta(\tau)$ on the upper
-  half-plane.
+  $z = -(1 + \tau)/2$, and nonvanishing of $\theta(0, \tau)$ on the upper half-plane.
 - `jacobiTheta₂'_neg_one_add_div_two_ne_zero`, `jacobiTheta₂'_one_add_div_two_ne_zero`,
   `deriv_jacobiTheta₂_periodPair_zero_ne_zero`: simple-zero derivative nonvanishing at
   $\mp(1 + \tau)/2$ and for the period-pair normalized shifted theta function at $z = 0$.
 - `jacobiTheta₂_neg_one_add_I_div_two_eq_zero`, `jacobiTheta₂'_neg_one_add_I_div_two_ne_zero`,
   `jacobiTheta_I_ne_zero`: concrete vanishing and nonvanishing witnesses at $\tau = i$.
+
+## References
+
+* Minoru Wakimoto, *Mock theta functions and indefinite modular forms II*, arXiv:2210.02280
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -206,7 +210,7 @@ private lemma qThetaExp_add_tau {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
 private lemma qThetaExp_ne_zero_of_notMem_lattice {τ : ℂ} (hτ : 0 < τ.im) {z : ℂ}
     (hz : z ∉ (UpperHalfPlane.periodPair ⟨τ, hτ⟩).lattice) : qThetaExp τ z ≠ 0 := by
   refine TauCeti.qTheta_ne_zero (norm_exp_two_pi_I_mul_lt_one hτ) fun k hk ↦ hz ?_
-  rw [← Complex.exp_int_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
+  rw [← exp_intCast_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hk
   refine PeriodPair.mem_lattice.mpr ⟨k, n, ?_⟩
   have h2 : (2 : ℂ) * π * I ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
@@ -331,22 +335,16 @@ theorem jacobiTheta₂_neg_one_add_div_two_eq_zero {τ : ℂ} (hτ : 0 < τ.im) 
 theorem jacobiTheta₂_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta₂ 0 τ ≠ 0 := by
   rw [ne_eq, jacobiTheta₂_eq_zero_iff hτ, zero_add]
   intro hmem
-  have hdiv : (((1 : ℤ) : ℂ) * (⟨τ, hτ⟩ : UpperHalfPlane) + ((1 : ℤ) : ℂ)) / (2 : ℕ) ∈
+  have hdiv : (((1 : ℤ) : ℂ) * (UpperHalfPlane.periodPair ⟨τ, hτ⟩).ω₁ +
+      ((1 : ℤ) : ℂ) * (UpperHalfPlane.periodPair ⟨τ, hτ⟩).ω₂) / (2 : ℕ) ∈
       (UpperHalfPlane.periodPair ⟨τ, hτ⟩).lattice := by
     convert hmem using 1
-    simp only [Int.cast_one, one_mul, Nat.cast_ofNat]
+    simp only [Int.cast_one, one_mul, UpperHalfPlane.periodPair_ω₁,
+      UpperHalfPlane.periodPair_ω₂, Nat.cast_ofNat]
     ring
-  have hzero :=
-    UpperHalfPlane.intCast_comp_eq_zero_of_div_mem_lattice_periodPair (N := 2)
-      (b := ![1, 1]) (z := ⟨τ, hτ⟩) hdiv
-  have h0 := congrFun hzero 0
-  simp at h0
-
-/-- For every $\tau \in \mathbb{C}$ with $\mathrm{Im}\,\tau > 0$, the one-variable Jacobi theta
-function satisfies $\theta(\tau) \neq 0$. -/
-theorem jacobiTheta_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta τ ≠ 0 := by
-  rw [jacobiTheta_eq_jacobiTheta₂]
-  exact jacobiTheta₂_zero_ne_zero hτ
+  have hzero := ((UpperHalfPlane.periodPair ⟨τ, hτ⟩).div_mem_lattice_iff_intCast_eq_zero
+    (N := 2) (m := 1) (n := 1)).mp hdiv
+  exact absurd hzero.1 (by decide)
 
 /-! ### Simple-Zero Derivative Nonvanishing -/
 
@@ -409,7 +407,8 @@ theorem jacobiTheta₂'_neg_one_add_I_div_two_ne_zero :
   jacobiTheta₂'_neg_one_add_div_two_ne_zero (by simp)
 
 /-- Concrete nonvanishing witness at $\tau = i$: $\theta(i) \neq 0$. -/
-theorem jacobiTheta_I_ne_zero : jacobiTheta Complex.I ≠ 0 :=
-  jacobiTheta_ne_zero (by simp)
+theorem jacobiTheta_I_ne_zero : jacobiTheta Complex.I ≠ 0 := by
+  rw [jacobiTheta_eq_jacobiTheta₂]
+  exact jacobiTheta₂_zero_ne_zero (by simp)
 
 end

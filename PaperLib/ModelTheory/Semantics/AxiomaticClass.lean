@@ -85,6 +85,8 @@ uniformly nonempty and uniformly empty families.
   ISBN 0-521-58713-1.
 * [K. Tent and M. Ziegler, *A Course in Model Theory*][Tent_Ziegler], Lecture Notes in Logic,
   Cambridge University Press, 2012, doi:10.1017/cbo9781139015417.
+* Christian Herrmann, Dale R. Worley, *S-Glued sums of lattices*, arXiv:2409.10738 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -279,7 +281,7 @@ empty. -/
 theorem isEmpty_of_exists_isEmpty {I : Type*} (U : Ultrafilter I) (M : I → Type*)
     (h : ∃ i, IsEmpty (M i)) : IsEmpty ((U : Filter I).Product M) := by
   obtain ⟨i, hi⟩ := h
-  refine ⟨fun x ↦ Quotient.inductionOn' x (fun f ↦ hi.false (f i))⟩
+  refine ⟨fun x ↦ Quotient.inductionOn x (fun f ↦ hi.false (f i))⟩
 
 private lemma boundedFormula_realize_of_isEmpty {L : Language.{u, v}} {I : Type*}
     (U : Ultrafilter I) (M : I → Type*) [∀ i, L.Structure (M i)]
@@ -467,10 +469,10 @@ private lemma realize_cardGe_one_iff_nonempty {L : Language.{u, v}} {M : Type w}
 private lemma exists_ultrafilter_of_model {L : Language.{u, v}} {M : Type (max u v w)}
     [L.Structure M] :
     ∃ U : Ultrafilter (ModelFinset L M),
-      ∀ σ : L.Sentence, M ⊨ σ → {i : ModelFinset L M | σ ∈ i.down.1} ∈ U := by
+      ∀ σ : L.Sentence, M ⊨ σ → {i : ModelFinset L M | σ ∈ i.down.val} ∈ U := by
   classical
   let T : Type (max u v) := {σ : L.Sentence // M ⊨ σ}
-  let B : T → Set (ModelFinset L M) := fun σ ↦ {i : ModelFinset L M | σ.1 ∈ i.down.1}
+  let B : T → Set (ModelFinset L M) := fun σ ↦ {i : ModelFinset L M | σ.val ∈ i.down.val}
   have hFIP : Ultrafilter.HasFiniteIntersectionProperty (Set.range B) := by
     refine Ultrafilter.hasFiniteIntersectionProperty_range fun s ↦ ?_
     refine ⟨ULift.up ⟨s.image Subtype.val, fun φ hφ ↦ ?_⟩, ?_⟩
@@ -497,8 +499,8 @@ private lemma elementarilyEquivalent_ultraproduct_of_finset {L : Language.{u, v}
     {M : Type (max u v w)} [L.Structure M]
     {N : ModelFinset L M → Type (max u v w)} [∀ i, L.Structure (N i)]
     (U : Ultrafilter (ModelFinset L M))
-    (hU : ∀ σ : L.Sentence, M ⊨ σ → {i : ModelFinset L M | σ ∈ i.down.1} ∈ U)
-    (hNsat : ∀ i : ModelFinset L M, ∀ φ ∈ i.down.1, N i ⊨ φ)
+    (hU : ∀ σ : L.Sentence, M ⊨ σ → {i : ModelFinset L M | σ ∈ i.down.val} ∈ U)
+    (hNsat : ∀ i : ModelFinset L M, ∀ φ ∈ i.down.val, N i ⊨ φ)
     (hLos : ∀ σ : L.Sentence,
       (U : Filter (ModelFinset L M)).Product N ⊨ σ ↔ ∀ᶠ i in U, N i ⊨ σ) :
     M ≅[L] (U : Filter (ModelFinset L M)).Product N := by
@@ -542,10 +544,10 @@ private theorem axiomatic_of_closed_aux {L : Language.{u, v}}
         obtain ⟨A₀, SA₀, hKA₀, hEA₀⟩ := hAllNE
         exact ClosedUnderEquiv.mp hEquiv (Equiv.ofIsEmpty A₀ M) hKA₀
     · have hN : ∀ i : ModelFinset L M, ∃ (N : Type (max u v w)) (SN : L.Structure N),
-          IsEmpty N ∧ @K N SN ∧ ∀ φ ∈ i.down.1, @Sentence.Realize L N SN φ := by
+          IsEmpty N ∧ @K N SN ∧ ∀ φ ∈ i.down.val, @Sentence.Realize L N SN φ := by
         intro i
         by_contra! hno
-        let ψ : L.Sentence := (Sentence.cardGe L 1) ⊔ (finsetConj i.down.1).not
+        let ψ : L.Sentence := (Sentence.cardGe L 1) ⊔ (finsetConj i.down.val).not
         have hψT : ψ ∈ T := by
           intro A SA hKA
           rw [Sentence.realize_sup, Sentence.realize_not, realize_finsetConj]
@@ -556,7 +558,7 @@ private theorem axiomatic_of_closed_aux {L : Language.{u, v}}
         rw [Sentence.realize_sup, Sentence.realize_not, realize_finsetConj] at hMψ
         rcases hMψ with hNE | hNot
         · exact (not_nonempty_iff.mpr hEM (realize_cardGe_one_iff_nonempty.mp hNE)).elim
-        · exact hNot i.down.2
+        · exact hNot i.down.property
       choose N SN hEN hKN hNsat using hN
       let _ := SN
       obtain ⟨U, hU⟩ := exists_ultrafilter_of_model.{u, v, w} (L := L) (M := M)
@@ -571,10 +573,10 @@ private theorem axiomatic_of_closed_aux {L : Language.{u, v}}
         (Equiv.ofIsEmptyOfElementarilyEquivalent P M hMP.symm) hKP
   · -- Step 3 (Nonempty carrier): realize finite fragments in `K`-models and apply Frayne's theorem.
     have hN : ∀ i : ModelFinset L M, ∃ (N : Type (max u v w)) (SN : L.Structure N),
-        Nonempty N ∧ @K N SN ∧ ∀ φ ∈ i.down.1, @Sentence.Realize L N SN φ := by
+        Nonempty N ∧ @K N SN ∧ ∀ φ ∈ i.down.val, @Sentence.Realize L N SN φ := by
       intro i
       by_contra! hno
-      let ψ : L.Sentence := (Sentence.cardGe L 1).imp (finsetConj i.down.1).not
+      let ψ : L.Sentence := (Sentence.cardGe L 1).imp (finsetConj i.down.val).not
       have hψT : ψ ∈ T := by
         intro A SA hKA
         rw [Sentence.realize_imp, Sentence.realize_not, realize_finsetConj]
@@ -583,7 +585,7 @@ private theorem axiomatic_of_closed_aux {L : Language.{u, v}}
         exact hno A SA (realize_cardGe_one_iff_nonempty.mp hCard) hKA
       have hMψ := hMT.realize_of_mem ψ hψT
       rw [Sentence.realize_imp, Sentence.realize_not, realize_finsetConj] at hMψ
-      exact hMψ (realize_cardGe_one_iff_nonempty.mpr hNEM) i.down.2
+      exact hMψ (realize_cardGe_one_iff_nonempty.mpr hNEM) i.down.property
     choose N SN hNEN hKN hNsat using hN
     let _ := SN
     let _ : ∀ i, Nonempty (N i) := hNEN
@@ -869,7 +871,7 @@ theorem exists_closedNonemptyUltraproduct_not_isAxiomaticClass :
   · intro M _ S hM
     rcases hM with hNE | ⟨hE, n, hn⟩
     · exact Or.inl inferInstance
-    · refine Or.inr ⟨⟨fun x ↦ hE.false x.1⟩, n, fun hS ↦ hn ?_⟩
+    · refine Or.inr ⟨⟨fun x ↦ hE.false x.val⟩, n, fun hS ↦ hn ?_⟩
       have hmap := S.subtype.map_rel (r n) (finZeroElim : Fin 0 → S)
       rw [show ((S.subtype : S → M) ∘ (finZeroElim : Fin 0 → S)) = finZeroElim from
         Subsingleton.elim _ _] at hmap

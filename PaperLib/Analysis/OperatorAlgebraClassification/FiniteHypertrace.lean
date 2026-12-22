@@ -58,10 +58,10 @@ lemma exists_proj_oscillation_bound_tracial {M : VonNeumannAlgebra H}
       fun z₁ ⟨T₁, hT₁, hz₁⟩ z₂ ⟨T₂, hT₂, hz₂⟩ hne ↦ (hch.total hT₁ hT₂).elim
         (fun h ↦ (hc hT₂).2 (h hz₁) hz₂ hne) (fun h ↦ (hc hT₁).2 hz₁ (h hz₂) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-  let N₀ : M := projSupFamily fun u : S₀ ↦ u.1
+  let N₀ : M := projSupFamily fun u : S₀ ↦ u.val
   have hN₀_proj : IsStarProjection N₀ := isStarProjection_projSupFamily _
   have hN₀_ξ : (N₀ : H →L[ℂ] H) ξ = 0 := by
-    let K₀ : Submodule ℂ H := ⨆ u : S₀, (u.1 : H →L[ℂ] H).range.topologicalClosure
+    let K₀ : Submodule ℂ H := ⨆ u : S₀, (u.val : H →L[ℂ] H).range.topologicalClosure
     have hN₀_def : (N₀ : H →L[ℂ] H) = K₀.topologicalClosure.starProjection :=
       projSupFamily_def _
     rw [hN₀_def, Submodule.starProjection_apply_eq_zero_iff K₀.topologicalClosure,
@@ -74,9 +74,9 @@ lemma exists_proj_oscillation_bound_tracial {M : VonNeumannAlgebra H}
         (isClosed_singleton.preimage (innerSL ℂ ξ).continuous)
       rintro _ ⟨v, rfl⟩
       rw [LinearMap.mem_ker]
-      change ⟪ξ, (u.1 : H →L[ℂ] H) v⟫_ℂ = 0
-      have hu_sa := (M.isStarProjection_coe (hS₀P.1 u.1 u.2).1).isSelfAdjoint
-      have huξ : (u.1 : H →L[ℂ] H) ξ = 0 := (hS₀P.1 u.1 u.2).2.2
+      change ⟪ξ, (u.val : H →L[ℂ] H) v⟫_ℂ = 0
+      have hu_sa := (M.isStarProjection_coe (hS₀P.1 u.val u.property).1).isSelfAdjoint
+      have huξ : (u.val : H →L[ℂ] H) ξ = 0 := (hS₀P.1 u.val u.property).2.2
       rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
         hu_sa.star_eq, huξ, inner_zero_left]
     exact inner_eq_zero_symm.mp (hker hy)
@@ -102,7 +102,7 @@ lemma exists_proj_oscillation_bound_tracial {M : VonNeumannAlgebra H}
       exact sub_eq_self.mp h1
     have horth : ∀ u ∈ S₀, p * u = 0 ∧ u * p = 0 := fun u hu ↦ by
       have huN₀ : StarProjection.ProjLe u N₀ :=
-        projLe_projSupFamily (fun v : S₀ ↦ v.1) (fun v ↦ (hS₀P.1 v.1 v.2).1) ⟨u, hu⟩
+        projLe_projSupFamily (fun v : S₀ ↦ v.val) (fun v ↦ (hS₀P.1 v.val v.property).1) ⟨u, hu⟩
       have hpu : p * u = 0 := by
         calc p * u = p * (u * N₀) := by rw [huN₀.mul_eq]
           _ = p * (N₀ * u) := by
@@ -143,43 +143,43 @@ lemma exists_proj_oscillation_bound_tracial {M : VonNeumannAlgebra H}
       fun q₁ ⟨T₁, hT₁, hq₁⟩ q₂ ⟨T₂, hT₂, hq₂⟩ hne ↦ (hchain.total hT₁ hT₂).elim
         (fun h ↦ (hch hT₂).2 (h hq₁) hq₂ hne) (fun h ↦ (hch hT₁).2 hq₁ (h hq₂) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-  let Q : M := projSupFamily fun u : S₁ ↦ u.1
+  let Q : M := projSupFamily fun u : S₁ ↦ u.val
   have hQ_proj : IsStarProjection Q := isStarProjection_projSupFamily _
   have hQ_le : StarProjection.ProjLe Q s :=
-    projSupFamily_projLe (fun u : S₁ ↦ (hS₁P.1 u.1 u.2).1) hs_proj
-      fun u ↦ (hS₁P.1 u.1 u.2).2.2.1
+    projSupFamily_projLe (fun u : S₁ ↦ (hS₁P.1 u.val u.property).1) hs_proj
+      fun u ↦ (hS₁P.1 u.val u.property).2.2.1
   have hτQ_bound : c * (τ Q).re ≤ 1 := by
-    have hhas : HasSum (fun u : S₁ ↦ c * (τ u.1).re) (c * (τ Q).re) :=
+    have hhas : HasSum (fun u : S₁ ↦ c * (τ u.val).re) (c * (τ Q).re) :=
       (hasSum_trace_projSupFamily_of_isUltraweakNormLimit hτ_ul hfaith
-        (fun u : S₁ ↦ u.1) (fun u ↦ (hS₁P.1 u.1 u.2).1)
-        (fun u₁ u₂ hne ↦ hS₁P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))).mul_left c
+        (fun u : S₁ ↦ u.val) (fun u ↦ (hS₁P.1 u.val u.property).1)
+        (fun u₁ u₂ hne ↦ hS₁P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))).mul_left c
     refine le_of_tendsto hhas (Filter.Eventually.of_forall fun F ↦ ?_)
-    have hF_proj : IsStarProjection (∑ u ∈ F, u.1) :=
-      isStarProjection_finset_sum F (fun u : S₁ ↦ u.1)
-        (fun u _ ↦ (hS₁P.1 u.1 u.2).1)
-        (fun u₁ _ u₂ _ hne ↦ hS₁P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))
-    have hF_norm : ‖(∑ u ∈ F, u.1 : M)‖ ≤ 1 := norm_isStarProjection_le_one hF_proj
-    have hF_inner_le : (⟪ξ, ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ⟫_ℂ).re ≤ 1 := by
-      calc (⟪ξ, ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ⟫_ℂ).re
-          ≤ ‖⟪ξ, ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ⟫_ℂ‖ := Complex.re_le_norm _
-        _ ≤ ‖ξ‖ * ‖((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ‖ := norm_inner_le_norm _ _
-        _ ≤ ‖ξ‖ * (‖(∑ u ∈ F, u.1 : M)‖ * ‖ξ‖) :=
+    have hF_proj : IsStarProjection (∑ u ∈ F, u.val) :=
+      isStarProjection_finset_sum F (fun u : S₁ ↦ u.val)
+        (fun u _ ↦ (hS₁P.1 u.val u.property).1)
+        (fun u₁ _ u₂ _ hne ↦ hS₁P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))
+    have hF_norm : ‖(∑ u ∈ F, u.val : M)‖ ≤ 1 := norm_isStarProjection_le_one hF_proj
+    have hF_inner_le : (⟪ξ, ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ⟫_ℂ).re ≤ 1 := by
+      calc (⟪ξ, ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ⟫_ℂ).re
+          ≤ ‖⟪ξ, ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ⟫_ℂ‖ := Complex.re_le_norm _
+        _ ≤ ‖ξ‖ * ‖((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ‖ := norm_inner_le_norm _ _
+        _ ≤ ‖ξ‖ * (‖(∑ u ∈ F, u.val : M)‖ * ‖ξ‖) :=
             mul_le_mul_of_nonneg_left
-              (((∑ u ∈ F, u.1 : M) : H →L[ℂ] H).le_opNorm ξ) (norm_nonneg _)
+              (((∑ u ∈ F, u.val : M) : H →L[ℂ] H).le_opNorm ξ) (norm_nonneg _)
         _ ≤ 1 * (1 * 1) := by
             rw [hξ_norm]
             exact mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_right hF_norm zero_le_one) zero_le_one
         _ = 1 := by norm_num
-    have hF_inner_sum : (⟪ξ, ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ⟫_ℂ).re =
-        ∑ u ∈ F, (⟪ξ, (u.1 : H →L[ℂ] H) ξ⟫_ℂ).re := by
-      have hcoe : ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) = ∑ u ∈ F, (u.1 : H →L[ℂ] H) :=
+    have hF_inner_sum : (⟪ξ, ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ⟫_ℂ).re =
+        ∑ u ∈ F, (⟪ξ, (u.val : H →L[ℂ] H) ξ⟫_ℂ).re := by
+      have hcoe : ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) = ∑ u ∈ F, (u.val : H →L[ℂ] H) :=
         map_sum M.toStarSubalgebra.subtype _ _
       rw [hcoe, FunLike.coe_sum, Finset.sum_apply, inner_sum, Complex.re_sum]
-    calc ∑ u ∈ F, c * (τ u.1).re
-        ≤ ∑ u ∈ F, (⟪ξ, (u.1 : H →L[ℂ] H) ξ⟫_ℂ).re :=
-          Finset.sum_le_sum fun u _ ↦ (hS₁P.1 u.1 u.2).2.2.2
-      _ = (⟪ξ, ((∑ u ∈ F, u.1 : M) : H →L[ℂ] H) ξ⟫_ℂ).re := hF_inner_sum.symm
+    calc ∑ u ∈ F, c * (τ u.val).re
+        ≤ ∑ u ∈ F, (⟪ξ, (u.val : H →L[ℂ] H) ξ⟫_ℂ).re :=
+          Finset.sum_le_sum fun u _ ↦ (hS₁P.1 u.val u.property).2.2.2
+      _ = (⟪ξ, ((∑ u ∈ F, u.val : M) : H →L[ℂ] H) ξ⟫_ℂ).re := hF_inner_sum.symm
       _ ≤ 1 := hF_inner_le
   have hτQ_half : (τ Q).re ≤ (τ s).re / 2 := by
     have h1 : c * (τ Q).re ≤ 1 := hτQ_bound
@@ -214,7 +214,7 @@ lemma exists_proj_oscillation_bound_tracial {M : VonNeumannAlgebra H}
     exact sub_eq_self.mp h1
   have horth : ∀ u ∈ S₁, p * u = 0 ∧ u * p = 0 := fun u hu ↦ by
     have huQ : StarProjection.ProjLe u Q :=
-      projLe_projSupFamily (fun v : S₁ ↦ v.1) (fun v ↦ (hS₁P.1 v.1 v.2).1) ⟨u, hu⟩
+      projLe_projSupFamily (fun v : S₁ ↦ v.val) (fun v ↦ (hS₁P.1 v.val v.property).1) ⟨u, hu⟩
     have hpu : p * u = 0 := by
       calc p * u = p * (u * Q) := by rw [huQ.mul_eq]
         _ = p * (Q * u) := by
@@ -566,8 +566,8 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
     (hdense : DenseRange ι) :
     ∃ s : Set (H →L[ℂ] K),
       (∀ V ∈ s, ∀ a : M, V ∘L (a : H →L[ℂ] H) = π a ∘L V) ∧
-      (∀ x : H, HasSum (fun V : s ↦ ‖V.1 x‖ ^ 2) (‖x‖ ^ 2)) ∧
-      (∀ x : H, HasSum (fun V : s ↦ (V.1† ∘L V.1) x) x) := by
+      (∀ x : H, HasSum (fun V : s ↦ ‖V.val x‖ ^ 2) (‖x‖ ^ 2)) ∧
+      (∀ x : H, HasSum (fun V : s ↦ (V.val† ∘L V.val) x) x) := by
   let ℱ : Set (Set (H →L[ℂ] K)) :=
     {s | (∀ V ∈ s, V ≠ 0 ∧ IsStarProjection (V† ∘L V) ∧
             ∀ a : M, V ∘L (a : H →L[ℂ] H) = π a ∘L V) ∧
@@ -695,22 +695,22 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
     rw [eq_top_iff]; intro x _
     have hx := Submodule.starProjection_apply_mem Ksub x
     simpa [Q, hQ1] using hx
-  have hQF_proj : ∀ F : Finset s, IsStarProjection (∑ V ∈ F, (V.1† ∘L V.1)) := fun F ↦ by
+  have hQF_proj : ∀ F : Finset s, IsStarProjection (∑ V ∈ F, (V.val† ∘L V.val)) := fun F ↦ by
     refine ⟨?_, ?_⟩
-    · change (∑ V ∈ F, (V.1† ∘L V.1)) * (∑ V ∈ F, (V.1† ∘L V.1)) =
-        ∑ V ∈ F, (V.1† ∘L V.1)
+    · change (∑ V ∈ F, (V.val† ∘L V.val)) * (∑ V ∈ F, (V.val† ∘L V.val)) =
+        ∑ V ∈ F, (V.val† ∘L V.val)
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun V hVF ↦ ?_
       rw [Finset.mul_sum, Finset.sum_eq_single V]
-      · exact (hs_mem.1 V.1 V.2).2.1.isIdempotentElem.eq
+      · exact (hs_mem.1 V.val V.property).2.1.isIdempotentElem.eq
       · intro W _ hWV
-        exact hs_mem.2 V.1 V.2 W.1 W.2 (fun h ↦ hWV (Subtype.ext h.symm))
+        exact hs_mem.2 V.val V.property W.val W.property (fun h ↦ hWV (Subtype.ext h.symm))
       · intro h; exact (h hVF).elim
     · rw [IsSelfAdjoint, star_sum]
-      exact Finset.sum_congr rfl fun V _ ↦ (hs_mem.1 V.1 V.2).2.1.isSelfAdjoint.star_eq
+      exact Finset.sum_congr rfl fun V _ ↦ (hs_mem.1 V.val V.property).2.1.isSelfAdjoint.star_eq
   have hQF_vec : ∀ (F : Finset s) (x : H),
-      ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ ^ 2 = ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.1 x‖ ^ 2 := fun F x ↦ by
-    set QF : H →L[ℂ] H := ∑ V ∈ F, (V.1† ∘L V.1)
+      ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ ^ 2 = ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.val x‖ ^ 2 := fun F x ↦ by
+    set QF : H →L[ℂ] H := ∑ V ∈ F, (V.val† ∘L V.val)
     have hQpF : IsStarProjection QF := hQF_proj F
     have hre_sq : ∀ r : ℝ, ((RCLike.ofReal (K := ℂ) r) ^ 2).re = r ^ 2 := fun r ↦ by
       rw [← map_pow]; exact Complex.ofReal_re (r ^ 2)
@@ -727,15 +727,15 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
       have hre := congrArg Complex.re h0
       simp only [inner_self_eq_norm_sq_to_K, Complex.sub_re, hre_sq] at hre
       exact hre
-    have h2 : (⟪x, QF x⟫_ℂ).re = ∑ V ∈ F, ‖V.1 x‖ ^ 2 := by
+    have h2 : (⟪x, QF x⟫_ℂ).re = ∑ V ∈ F, ‖V.val x‖ ^ 2 := by
       simp only [QF, FunLike.coe_sum, Finset.sum_apply, inner_sum, Complex.re_sum]
       refine Finset.sum_congr rfl fun V _ ↦ ?_
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
         inner_self_eq_norm_sq_to_K]
-      exact hre_sq ‖V.1 x‖
+      exact hre_sq ‖V.val x‖
     rw [h1, h2]
   have hK0_fin : ∀ y ∈ K₀, ∃ F₀ : Finset s,
-      ∀ F : Finset s, F₀ ⊆ F → (∑ V ∈ F, (V.1† ∘L V.1)) y = y := by
+      ∀ F : Finset s, F₀ ⊆ F → (∑ V ∈ F, (V.val† ∘L V.val)) y = y := by
     intro y hy
     have hmem : y ∈ Submodule.span ℂ (⋃ V ∈ s, ((V† ∘L V).range : Set H)) := by
       have hspan : K₀ ≤ Submodule.span ℂ (⋃ V ∈ s, ((V† ∘L V).range : Set H)) :=
@@ -751,7 +751,7 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
       · exact congrArg (fun S : H →L[ℂ] H ↦ S x) (hs_mem.1 V hVs).2.1.isIdempotentElem.eq
       · intro W _ hWV
         exact congrArg (fun S : H →L[ℂ] H ↦ S x)
-          (hs_mem.2 W.1 W.2 V hVs (fun h ↦ hWV (Subtype.ext h)))
+          (hs_mem.2 W.val W.property V hVs (fun h ↦ hWV (Subtype.ext h)))
       · intro h; exact (h hVF).elim
     · exact ⟨∅, fun _ _ ↦ map_zero _⟩
     · rintro y₁ y₂ _ _ ⟨F₁, hF₁⟩ ⟨F₂, hF₂⟩
@@ -760,7 +760,7 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
         hF₂ F (Finset.subset_union_right.trans hF)]
     · rintro c y₁ _ ⟨F₁, hF₁⟩
       exact ⟨F₁, fun F hF ↦ by rw [map_smul, hF₁ F hF]⟩
-  have hhasSum_vec : ∀ x : H, HasSum (fun V : s ↦ (V.1† ∘L V.1) x) x := fun x ↦ by
+  have hhasSum_vec : ∀ x : H, HasSum (fun V : s ↦ (V.val† ∘L V.val) x) x := fun x ↦ by
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop]
     intro ε hε
     have hx_mem : x ∈ closure (K₀ : Set H) := by
@@ -771,44 +771,44 @@ private lemma exists_equivariant_isometry_resolution_tracial {M : VonNeumannAlge
     obtain ⟨F₀, hF₀⟩ := hK0_fin y hyK0
     refine ⟨F₀, fun F hF ↦ ?_⟩
     rw [dist_eq_norm, norm_sub_rev]
-    have hsum_eq : ∑ V ∈ F, (V.1† ∘L V.1) x = (∑ V ∈ F, (V.1† ∘L V.1)) x := by
+    have hsum_eq : ∑ V ∈ F, (V.val† ∘L V.val) x = (∑ V ∈ F, (V.val† ∘L V.val)) x := by
       rw [FunLike.coe_sum, Finset.sum_apply]
     rw [hsum_eq]
-    have hdiff : x - (∑ V ∈ F, (V.1† ∘L V.1)) x =
-        (1 - ∑ V ∈ F, (V.1† ∘L V.1)) (x - y) := by
+    have hdiff : x - (∑ V ∈ F, (V.val† ∘L V.val)) x =
+        (1 - ∑ V ∈ F, (V.val† ∘L V.val)) (x - y) := by
       rw [sub_apply, one_apply_eq_self, map_sub, hF₀ F hF]
       abel
     rw [hdiff]
-    have hPnorm : ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ ≤ 1 := by
+    have hPnorm : ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ ≤ 1 := by
       have hp := (hQF_proj F).one_sub
-      have hsq : ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ ^ 2 = ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ := by
+      have hsq : ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ ^ 2 = ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ := by
         rw [sq, ← CStarRing.norm_star_mul_self, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
-      nlinarith [norm_nonneg (1 - ∑ V ∈ F, (V.1† ∘L V.1))]
-    calc ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1)) (x - y)‖
-        ≤ ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ * ‖x - y‖ :=
-          (1 - ∑ V ∈ F, (V.1† ∘L V.1)).le_opNorm _
+      nlinarith [norm_nonneg (1 - ∑ V ∈ F, (V.val† ∘L V.val))]
+    calc ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val)) (x - y)‖
+        ≤ ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ * ‖x - y‖ :=
+          (1 - ∑ V ∈ F, (V.val† ∘L V.val)).le_opNorm _
       _ ≤ 1 * ‖x - y‖ := mul_le_mul_of_nonneg_right hPnorm (norm_nonneg _)
       _ = dist x y := by rw [one_mul, dist_eq_norm]
       _ < ε := hxy
   have hhasSum_norm : ∀ x : H,
-      HasSum (fun V : s ↦ ‖V.1 x‖ ^ 2) (‖x‖ ^ 2) := fun x ↦ by
+      HasSum (fun V : s ↦ ‖V.val x‖ ^ 2) (‖x‖ ^ 2) := fun x ↦ by
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop]
     intro ε hε
     have hv := hhasSum_vec x
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop] at hv
     obtain ⟨F₀, hF₀⟩ := hv (Real.sqrt ε) (Real.sqrt_pos.mpr hε)
     refine ⟨F₀, fun F hF ↦ ?_⟩
-    have hdist : ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ < Real.sqrt ε := by
+    have hdist : ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ < Real.sqrt ε := by
       have h := hF₀ F hF
       rw [dist_eq_norm, norm_sub_rev] at h
       simpa [FunLike.coe_sum, Finset.sum_apply] using h
     have hdiff_eq := hQF_vec F x
     rw [Real.dist_eq, abs_sub_comm]
-    have hnn : 0 ≤ ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.1 x‖ ^ 2 := by rw [← hdiff_eq]; positivity
+    have hnn : 0 ≤ ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.val x‖ ^ 2 := by rw [← hdiff_eq]; positivity
     rw [abs_of_nonneg hnn, ← hdiff_eq]
-    calc ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ ^ 2
+    calc ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ ^ 2
         < (Real.sqrt ε) ^ 2 :=
-          sq_lt_sq' (by linarith [norm_nonneg (x - (∑ V ∈ F, (V.1† ∘L V.1)) x)]) hdist
+          sq_lt_sq' (by linarith [norm_nonneg (x - (∑ V ∈ F, (V.val† ∘L V.val)) x)]) hdist
       _ = ε := Real.sq_sqrt hε.le
   exact ⟨s, fun V hV ↦ (hs_mem.1 V hV).2.2, hhasSum_norm, hhasSum_vec⟩
 
@@ -827,55 +827,55 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
   obtain ⟨s, hs_equiv, hs_norm, hs_vec⟩ :=
     exists_equivariant_isometry_resolution_tracial hτ_tr hfaith hτ_ul π ι hπ_apply hnorm_sq hdense
   have hs_summable : ∀ (S : K →L[ℂ] K) (x y : H),
-      Summable (fun V : s ↦ ⟪S (V.1 y), V.1 x⟫_ℂ) := fun S x y ↦ by
-    have hmaj : Summable (fun V : s ↦ (‖S‖ / 2) * (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2)) :=
+      Summable (fun V : s ↦ ⟪S (V.val y), V.val x⟫_ℂ) := fun S x y ↦ by
+    have hmaj : Summable (fun V : s ↦ (‖S‖ / 2) * (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2)) :=
       ((hs_norm y).summable.add (hs_norm x).summable).mul_left (‖S‖ / 2)
     refine Summable.of_norm_bounded hmaj fun V ↦ ?_
-    have hsq : ‖V.1 y‖ * ‖V.1 x‖ ≤ (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) / 2 := by
-      nlinarith [sq_nonneg (‖V.1 y‖ - ‖V.1 x‖)]
-    calc ‖⟪S (V.1 y), V.1 x⟫_ℂ‖
-        ≤ ‖S (V.1 y)‖ * ‖V.1 x‖ := norm_inner_le_norm _ _
-      _ ≤ (‖S‖ * ‖V.1 y‖) * ‖V.1 x‖ :=
+    have hsq : ‖V.val y‖ * ‖V.val x‖ ≤ (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) / 2 := by
+      nlinarith [sq_nonneg (‖V.val y‖ - ‖V.val x‖)]
+    calc ‖⟪S (V.val y), V.val x⟫_ℂ‖
+        ≤ ‖S (V.val y)‖ * ‖V.val x‖ := norm_inner_le_norm _ _
+      _ ≤ (‖S‖ * ‖V.val y‖) * ‖V.val x‖ :=
           mul_le_mul_of_nonneg_right (S.le_opNorm _) (norm_nonneg _)
-      _ = ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := by ring
-      _ ≤ ‖S‖ * ((‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) / 2) :=
+      _ = ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := by ring
+      _ ≤ ‖S‖ * ((‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) / 2) :=
           mul_le_mul_of_nonneg_left hsq (norm_nonneg S)
-      _ = (‖S‖ / 2) * (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) := by ring
+      _ = (‖S‖ / 2) * (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) := by ring
   have hs_bound : ∀ (S : K →L[ℂ] K) (x y : H),
-      ‖∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ‖ ≤ ‖S‖ * ‖y‖ * ‖x‖ := fun S x y ↦ by
+      ‖∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ‖ ≤ ‖S‖ * ‖y‖ * ‖x‖ := fun S x y ↦ by
     refine le_of_tendsto (hs_summable S x y).hasSum.norm
       (Filter.Eventually.of_forall fun F ↦ ?_)
-    have hcs : ∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖ ≤
-        Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) * Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2) := by
+    have hcs : ∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖ ≤
+        Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) * Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2) := by
       have h := Finset.sum_mul_sq_le_sq_mul_sq F
-        (fun V : s ↦ ‖V.1 y‖) (fun V : s ↦ ‖V.1 x‖)
-      have hr : (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-          Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) ^ 2 =
-          (∑ V ∈ F, ‖V.1 y‖ ^ 2) * (∑ V ∈ F, ‖V.1 x‖ ^ 2) := by
+        (fun V : s ↦ ‖V.val y‖) (fun V : s ↦ ‖V.val x‖)
+      have hr : (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+          Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) ^ 2 =
+          (∑ V ∈ F, ‖V.val y‖ ^ 2) * (∑ V ∈ F, ‖V.val x‖ ^ 2) := by
         rw [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
           Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
-      have h1 : (∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖) ^ 2 ≤
-          (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-            Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) ^ 2 :=
+      have h1 : (∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖) ^ 2 ≤
+          (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+            Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) ^ 2 :=
         hr.symm ▸ h
       exact le_of_sq_le_sq h1 (by positivity)
-    have hFy : ∑ V ∈ F, ‖V.1 y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
+    have hFy : ∑ V ∈ F, ‖V.val y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
       rw [← (hs_norm y).tsum_eq]
       exact (hs_norm y).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
-    have hFx : ∑ V ∈ F, ‖V.1 x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+    have hFx : ∑ V ∈ F, ‖V.val x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
       rw [← (hs_norm x).tsum_eq]
       exact (hs_norm x).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
-    calc ‖∑ V ∈ F, ⟪S (V.1 y), V.1 x⟫_ℂ‖
-        ≤ ∑ V ∈ F, ‖⟪S (V.1 y), V.1 x⟫_ℂ‖ := norm_sum_le _ _
-      _ ≤ ∑ V ∈ F, ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := Finset.sum_le_sum fun V _ ↦ by
-          calc ‖⟪S (V.1 y), V.1 x⟫_ℂ‖
-              ≤ ‖S (V.1 y)‖ * ‖V.1 x‖ := norm_inner_le_norm _ _
-            _ ≤ (‖S‖ * ‖V.1 y‖) * ‖V.1 x‖ :=
+    calc ‖∑ V ∈ F, ⟪S (V.val y), V.val x⟫_ℂ‖
+        ≤ ∑ V ∈ F, ‖⟪S (V.val y), V.val x⟫_ℂ‖ := norm_sum_le _ _
+      _ ≤ ∑ V ∈ F, ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := Finset.sum_le_sum fun V _ ↦ by
+          calc ‖⟪S (V.val y), V.val x⟫_ℂ‖
+              ≤ ‖S (V.val y)‖ * ‖V.val x‖ := norm_inner_le_norm _ _
+            _ ≤ (‖S‖ * ‖V.val y‖) * ‖V.val x‖ :=
                 mul_le_mul_of_nonneg_right (S.le_opNorm _) (norm_nonneg _)
-            _ = ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := by ring
-      _ = ‖S‖ * ∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖ := by rw [← Finset.mul_sum]
-      _ ≤ ‖S‖ * (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-            Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) :=
+            _ = ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := by ring
+      _ = ‖S‖ * ∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖ := by rw [← Finset.mul_sum]
+      _ ≤ ‖S‖ * (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+            Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left hcs (norm_nonneg S)
       _ ≤ ‖S‖ * (Real.sqrt (‖y‖ ^ 2) * Real.sqrt (‖x‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left
@@ -885,7 +885,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
           rw [Real.sqrt_sq (norm_nonneg y), Real.sqrt_sq (norm_nonneg x)]; ring
   let φ_func : (K →L[ℂ] K) → H → StrongDual ℂ H := fun S y ↦
     LinearMap.mkContinuous
-      { toFun := fun x ↦ ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ
+      { toFun := fun x ↦ ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ
         map_add' := fun x₁ x₂ ↦ by
           simp_rw [map_add, inner_add_right]
           exact (hs_summable S x₁ y).tsum_add (hs_summable S x₂ y)
@@ -900,7 +900,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
           refine ext_inner_right ℂ fun x ↦ ?_
           rw [inner_add_left]
           have h : ∀ y : H, ⟪(InnerProductSpace.toDual ℂ H).symm (φ_func S y), x⟫_ℂ =
-              ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ := fun y ↦ by
+              ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ := fun y ↦ by
             have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
               ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S y))
             rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -912,7 +912,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
           refine ext_inner_right ℂ fun x ↦ ?_
           rw [RingHom.id_apply, inner_smul_left]
           have h : ∀ w : H, ⟪(InnerProductSpace.toDual ℂ H).symm (φ_func S w), x⟫_ℂ =
-              ∑' V : s, ⟪S (V.1 w), V.1 x⟫_ℂ := fun w ↦ by
+              ∑' V : s, ⟪S (V.val w), V.val x⟫_ℂ := fun w ↦ by
             have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
               ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S w))
             rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -925,8 +925,8 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
         rw [(InnerProductSpace.toDual ℂ H).symm.norm_map]
         exact LinearMap.mkContinuous_norm_le _ (by positivity) _)
   have hΨ_inner : ∀ (S : K →L[ℂ] K) (x y : H),
-      ⟪x, Ψfun S y⟫_ℂ = ∑' V : s, ⟪V.1 x, S (V.1 y)⟫_ℂ := fun S x y ↦ by
-    have h1 : ⟪Ψfun S y, x⟫_ℂ = ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ := by
+      ⟪x, Ψfun S y⟫_ℂ = ∑' V : s, ⟪V.val x, S (V.val y)⟫_ℂ := fun S x y ↦ by
+    have h1 : ⟪Ψfun S y, x⟫_ℂ = ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ := by
       have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
         ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S y))
       rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -935,7 +935,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
     have hconj := (Complex.conjCLE.toContinuousLinearMap.map_tsum (hs_summable S x y))
     simpa [inner_conj_symm] using hconj
   have hΨ_summable_xy : ∀ (S : K →L[ℂ] K) (x y : H),
-      Summable (fun V : s ↦ ⟪V.1 x, S (V.1 y)⟫_ℂ) := fun S x y ↦ by
+      Summable (fun V : s ↦ ⟪V.val x, S (V.val y)⟫_ℂ) := fun S x y ↦ by
     have h := ((hs_summable S x y).hasSum.map Complex.conjCLE.toLinearMap
       Complex.conjCLE.continuous).summable
     simpa [Function.comp_def, inner_conj_symm] using h
@@ -960,18 +960,18 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
           change ⟪Ψfun S x, y⟫_ℂ = ⟪x, Ψfun S y⟫_ℂ
           rw [← inner_conj_symm (Ψfun S x) y, hΨ_inner, hΨ_inner]
           have hconj := Complex.conjCLE.toContinuousLinearMap.map_tsum (hΨ_summable_xy S y x)
-          change Complex.conjCLE.toContinuousLinearMap (∑' V : s, ⟪V.1 y, S (V.1 x)⟫_ℂ) = _
+          change Complex.conjCLE.toContinuousLinearMap (∑' V : s, ⟪V.val y, S (V.val x)⟫_ℂ) = _
           rw [hconj]
           refine tsum_congr fun V ↦ ?_
-          change (starRingEnd ℂ) ⟪V.1 y, S (V.1 x)⟫_ℂ = ⟪V.1 x, S (V.1 y)⟫_ℂ
+          change (starRingEnd ℂ) ⟪V.val y, S (V.val x)⟫_ℂ = ⟪V.val x, S (V.val y)⟫_ℂ
           rw [inner_conj_symm]
-          exact hSpos.1 (V.1 x) (V.1 y)
+          exact hSpos.1 (V.val x) (V.val y)
         · change 0 ≤ (Ψfun S).reApplyInnerSelf x
           rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_conj_symm,
             RCLike.conj_re, RCLike.re_eq_complex_re,
             hΨ_inner, ← Complex.reCLM_apply, Complex.reCLM.map_tsum (hΨ_summable_xy S x x)]
           refine tsum_nonneg fun V ↦ ?_
-          have hV := hSpos.2 (V.1 x)
+          have hV := hSpos.2 (V.val x)
           rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_conj_symm,
             RCLike.conj_re, RCLike.re_eq_complex_re] at hV
           exact hV)
@@ -979,8 +979,8 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
     refine ContinuousLinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_
     change ⟪x, Ψfun 1 y⟫_ℂ = ⟪x, y⟫_ℂ
     rw [hΨ_inner]
-    have h1 : ∀ V : s, ⟪V.1 x, (1 : K →L[ℂ] K) (V.1 y)⟫_ℂ =
-        ⟪x, (V.1† ∘L V.1) y⟫_ℂ := fun V ↦ by
+    have h1 : ∀ V : s, ⟪V.val x, (1 : K →L[ℂ] K) (V.val y)⟫_ℂ =
+        ⟪x, (V.val† ∘L V.val) y⟫_ℂ := fun V ↦ by
       simp [ContinuousLinearMap.adjoint_inner_right]
     simp_rw [h1]
     have hinner := (InnerProductSpace.toDual ℂ H x).map_tsum (hs_vec y).summable
@@ -995,7 +995,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
     refine tsum_congr fun V ↦ ?_
     rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
       ← ContinuousLinearMap.star_eq_adjoint, ← map_star]
-    have heq := congrArg (fun T : H →L[ℂ] K ↦ T x) (hs_equiv V.1 V.2 (star a))
+    have heq := congrArg (fun T : H →L[ℂ] K ↦ T x) (hs_equiv V.val V.property (star a))
     simp only [ContinuousLinearMap.comp_apply] at heq
     rw [← heq]
     rfl
@@ -1006,7 +1006,7 @@ lemma exists_hypertrace_of_rep_tracial {M : VonNeumannAlgebra H}
     rw [hΨ_inner, mul_apply_eq_comp, hΨ_inner]
     refine tsum_congr fun V ↦ ?_
     rw [mul_apply_eq_comp]
-    have heq := congrArg (fun T : H →L[ℂ] K ↦ T y) (hs_equiv V.1 V.2 a)
+    have heq := congrArg (fun T : H →L[ℂ] K ↦ T y) (hs_equiv V.val V.property a)
     simp only [ContinuousLinearMap.comp_apply] at heq
     rw [← heq]
   obtain ⟨E⟩ := isInjective_iff_nonempty_subtype.mp hM

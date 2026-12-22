@@ -9,7 +9,9 @@ import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.Interval.Jumps
+import TauCeti.Topology.Order.Interval.LocallyCompact
 
 /-!
 # One-Dimensional Homogeneous Dirichlet Sobolev Spaces and Sharp Wirtinger Inequalities
@@ -45,6 +47,12 @@ together with the fundamental sine extremal and localized subinterval unit-norm 
   `TauCeti.D1p0.subintervalUnitMode`, `TauCeti.D1p0.norm_subintervalUnitMode`,
   `TauCeti.D1p0.intervalRepresentativeL_subintervalUnitMode_eq_zero_of_notMem`,
   `TauCeti.D1p0.exists_mem_Ioo_pos_intervalRepresentativeL_subintervalUnitMode`
+
+## References
+
+* Wangjin Yao, Liping Dong, Jing Zeng, *Variational approach to the existence of solutions for
+  non-instantaneous impulsive differential equations with perturbation*, arXiv:2103.16114 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,14 +78,12 @@ namespace TauCeti.W1p
 theorem gradient_mem_d1p0Submodule {u : W1p mu Omega p}
     (hu : u ∈ w1p0Submodule mu Omega p) : W1p.gradient u ∈ d1p0Submodule mu Omega p := by
   have hclosed : IsClosed {v : W1p mu Omega p |
-      W1p.gradientL v ∈ (d1p0Submodule mu Omega p : Set _)} :=
-    (d1p0Submodule mu Omega p).isClosed.preimage W1p.gradientL.continuous
-  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun phi ↦ by
-    change W1p.gradientL (W1p.ofTestFunctionₗ mu Omega p phi) ∈ d1p0Submodule mu Omega p
-    rw [W1p.gradientL_apply, W1p.gradient_ofTestFunctionₗ, ← D1p0.coe_ofTestFunctionₗ]
-    exact (D1p0.ofTestFunctionₗ mu Omega p phi).2) hu
-  change W1p.gradientL u ∈ d1p0Submodule mu Omega p at hmem
-  rwa [W1p.gradientL_apply] at hmem
+      W1p.gradient v ∈ (d1p0Submodule mu Omega p : Set _)} :=
+    (d1p0Submodule mu Omega p).isClosed.preimage W1p.gradient.continuous
+  exact w1p0Submodule_subset_of_isClosed hclosed (fun phi ↦ by
+    change W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) ∈ d1p0Submodule mu Omega p
+    rw [W1p.gradient_ofTestFunctionₗ, ← D1p0.coe_ofTestFunctionₗ]
+    exact (D1p0.ofTestFunctionₗ mu Omega p phi).property) hu
 
 end TauCeti.W1p
 
@@ -85,21 +91,18 @@ namespace TauCeti.W1p0
 
 /-- Continuous weak-gradient operator `W^{1,p}_0(Ω, μ) →L[ℝ] D^{1,p}_0(Ω, μ)`. -/
 def toD1p0L : W1p0 mu Omega p →L[ℝ] D1p0 mu Omega p :=
-  (W1p.gradientL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL).codRestrict
-    (d1p0Submodule mu Omega p).toSubmodule fun u ↦ by
-      change W1p.gradientL (u : W1p mu Omega p) ∈ d1p0Submodule mu Omega p
-      rw [W1p.gradientL_apply]; exact W1p.gradient_mem_d1p0Submodule u.2
+  (W1p.gradient.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL).codRestrict
+    (d1p0Submodule mu Omega p).toSubmodule fun u ↦ W1p.gradient_mem_d1p0Submodule u.property
 
 /-- Subtype-composition characterization of `TauCeti.W1p0.toD1p0L`. -/
 theorem toD1p0L_def :
     (D1p0 mu Omega p).subtypeL.comp (W1p0.toD1p0L (mu := mu) (Omega := Omega) (p := p)) =
-      W1p.gradientL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by ext; rfl
+      W1p.gradient.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by ext; rfl
 
 /-- Coercion of `W1p0.toD1p0L u` to `L^p(Ω, μ; E)` equals `W1p.gradient u`. -/
 @[simp, grind =]
 theorem coe_toD1p0L (u : W1p0 mu Omega p) :
-    (W1p0.toD1p0L u : Lp E p (mu.restrict Omega)) = W1p.gradient (u : W1p mu Omega p) :=
-  W1p.gradientL_apply _
+    (W1p0.toD1p0L u : Lp E p (mu.restrict Omega)) = W1p.gradient (u : W1p mu Omega p) := by rfl
 
 /-- `W1p0.toD1p0L` is a norm contraction (`‖W1p0.toD1p0L u‖ ≤ ‖u‖`). -/
 theorem norm_toD1p0L_le (u : W1p0 mu Omega p) : ‖W1p0.toD1p0L u‖ ≤ ‖u‖ := by
@@ -141,7 +144,7 @@ theorem intervalIntegral_eq_zero (hab : a ≤ b) (u : D1p0 volume ⟨Ioo a b, is
     ∫ s in a..b, (u : ℝ → ℝ) s = 0 := by
   have hcont : Continuous (fun v : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ p ↦
       ∫ s in a..b, (v : ℝ → ℝ) s) :=
-    (continuous_intervalIntegral_lp (p := p) hab).comp continuous_subtype_val
+    (continuous_intervalIntegral_lp (p := p) hab).comp continuous_subtypeVal
   refine (D1p0.denseRange_ofTestFunctionₗ (mu := volume)
     (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)).induction_on u
     (isClosed_eq hcont continuous_const) fun phi ↦ ?_
@@ -209,7 +212,9 @@ theorem mem_d1p0Submodule_Ioo_iff (hp : p ≠ ⊤) (hab : a < b)
     rw [W1p.mem_w1p0Submodule_Ioo_iff hp hab w]
     simp only [w, gradient_mkW1pOfPrimitive]
     exact ⟨value_mkW1pOfPrimitive_ae hab.le g, h0⟩
-  simpa [w, gradient_mkW1pOfPrimitive] using W1p.gradient_mem_d1p0Submodule hw_mem
+  have hmem := W1p.gradient_mem_d1p0Submodule hw_mem
+  dsimp only [w] at hmem
+  rwa [gradient_mkW1pOfPrimitive] at hmem
 
 end Sobolev
 
@@ -226,7 +231,7 @@ private lemma leftInv_intervalPrimitiveFn (hp : p ≠ ⊤) (hab : a < b) :
       (W1p0.toD1p0L (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)) := fun u ↦
   Subtype.ext <| W1p.ext_value <| Lp.ext <| (value_mkW1pOfPrimitive_ae hab.le _).trans
     (by rw [W1p0.coe_toD1p0L]; exact
-      (W1p.value_ae_eq_intervalIntegral_gradient_of_mem_w1p0Submodule u.2).symm)
+      (W1p.value_ae_eq_intervalIntegral_gradient_of_mem_w1p0Submodule u.property).symm)
 
 private lemma rightInv_intervalPrimitiveFn (hp : p ≠ ⊤) (hab : a < b) :
     Function.RightInverse (intervalPrimitiveFn (p := p) hp hab)
@@ -262,11 +267,11 @@ namespace TauCeti.W1p0
 weak differentiation for `1 ≤ p < ∞` and `a < b`. -/
 def intervalGradientCLE (hp : p ≠ ⊤) (hab : a < b) :
     W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ p ≃L[ℝ] D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ p :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (W1p0.toD1p0L (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p))
     (D1p0.intervalPrimitiveL hp hab)
-    (leftInv_intervalPrimitiveFn hp hab)
-    (rightInv_intervalPrimitiveFn hp hab)
+    (ContinuousLinearMap.ext (rightInv_intervalPrimitiveFn hp hab))
+    (ContinuousLinearMap.ext (leftInv_intervalPrimitiveFn hp hab))
 
 /-- Unfolding identity identifying `W1p0.intervalGradientCLE` with `W1p0.toD1p0L` and its inverse
 with `D1p0.intervalPrimitiveL`. -/
@@ -359,7 +364,7 @@ theorem intervalRepresentativeL_left (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     D1p0.intervalRepresentativeL hab u ⟨a, left_mem_Icc.mpr hab.le⟩ = 0 := by
   have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab
-    ((W1p0.intervalGradientCLE (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hab).symm u).2
+    ((W1p0.intervalGradientCLE (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hab).symm u).property
   rw [W1p.intervalTraceL_apply] at htr; exact congrArg Prod.fst htr
 
 /-- Right-endpoint vanishing of `TauCeti.D1p0.intervalRepresentativeL` at `b`. -/
@@ -368,14 +373,14 @@ theorem intervalRepresentativeL_right (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     D1p0.intervalRepresentativeL hab u ⟨b, right_mem_Icc.mpr hab.le⟩ = 0 := by
   have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab
-    ((W1p0.intervalGradientCLE (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hab).symm u).2
+    ((W1p0.intervalGradientCLE (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hab).symm u).property
   rw [W1p.intervalTraceL_apply] at htr; exact congrArg Prod.snd htr
 
 /-- Fundamental theorem of calculus on `[a, b]` for `TauCeti.D1p0.intervalRepresentativeL`. -/
 theorem intervalRepresentativeL_sub_eq (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (s t : Icc a b) :
     D1p0.intervalRepresentativeL hab u t - D1p0.intervalRepresentativeL hab u s =
-      ∫ τ in s.1..t.1, (u : ℝ → ℝ) τ := by
+      ∫ τ in s.val..t.val, (u : ℝ → ℝ) τ := by
   rw [D1p0.intervalRepresentativeL_def]
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     ContinuousLinearEquiv.coe_coe]
@@ -385,7 +390,7 @@ theorem intervalRepresentativeL_sub_eq (hab : a < b)
 /-- Pointwise left-endpoint primitive formula for `TauCeti.D1p0.intervalRepresentativeL`. -/
 theorem intervalRepresentativeL_apply (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (t : Icc a b) :
-    D1p0.intervalRepresentativeL hab u t = ∫ s in a..t.1, (u : ℝ → ℝ) s := by
+    D1p0.intervalRepresentativeL hab u t = ∫ s in a..t.val, (u : ℝ → ℝ) s := by
   have h := D1p0.intervalRepresentativeL_sub_eq hab u ⟨a, left_mem_Icc.mpr hab.le⟩ t
   rwa [D1p0.intervalRepresentativeL_left, sub_zero] at h
 
@@ -430,9 +435,10 @@ namespace TauCeti.D1p0
 theorem abs_intervalRepresentativeL_sub_le (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (s t : Icc a b) :
     |D1p0.intervalRepresentativeL hab u t - D1p0.intervalRepresentativeL hab u s| ≤
-      Real.sqrt |t.1 - s.1| * ‖u‖ := by
-  have hsub : uIoc s.1 t.1 ⊆ Ioc a b := fun τ hτ ↦
-    ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hτ.1, le_trans hτ.2 (max_le s.2.2 t.2.2)⟩
+      Real.sqrt |t.val - s.val| * ‖u‖ := by
+  have hsub : uIoc s.val t.val ⊆ Ioc a b := fun τ hτ ↦
+    ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hτ.1, le_trans hτ.2
+        (max_le s.property.2 t.property.2)⟩
   rw [D1p0.intervalRepresentativeL_sub_eq hab u s t, ← Real.norm_eq_abs]
   exact intervalIntegral.norm_integral_le_integral_norm_uIoc.trans <| by
     simpa [measureReal_def, Real.volume_uIoc, abs_sub_comm] using
@@ -442,24 +448,25 @@ theorem abs_intervalRepresentativeL_sub_le (hab : a < b)
 theorem abs_intervalRepresentativeL_le (hab : a < b)
     (u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (t : Icc a b) :
     |D1p0.intervalRepresentativeL hab u t| ≤ Real.sqrt (b - a) / 2 * ‖u‖ := by
-  have hleft : |D1p0.intervalRepresentativeL hab u t| ≤ ∫ τ in Ioc a t.1, ‖(u : ℝ → ℝ) τ‖ := by
+  have hleft : |D1p0.intervalRepresentativeL hab u t| ≤ ∫ τ in Ioc a t.val, ‖(u : ℝ → ℝ) τ‖ := by
     have h1 := D1p0.intervalRepresentativeL_sub_eq hab u ⟨a, left_mem_Icc.mpr hab.le⟩ t
     rw [D1p0.intervalRepresentativeL_left, sub_zero] at h1
-    rw [h1, ← Real.norm_eq_abs, ← uIoc_of_le t.2.1]
+    rw [h1, ← Real.norm_eq_abs, ← uIoc_of_le t.property.1]
     exact intervalIntegral.norm_integral_le_integral_norm_uIoc
-  have hright : |D1p0.intervalRepresentativeL hab u t| ≤ ∫ τ in Ioc t.1 b, ‖(u : ℝ → ℝ) τ‖ := by
+  have hright : |D1p0.intervalRepresentativeL hab u t| ≤ ∫ τ in Ioc t.val b, ‖(u : ℝ → ℝ) τ‖ := by
     have h1 := D1p0.intervalRepresentativeL_sub_eq hab u t ⟨b, right_mem_Icc.mpr hab.le⟩
     rw [D1p0.intervalRepresentativeL_right, zero_sub] at h1
-    rw [← abs_neg, h1, ← Real.norm_eq_abs, ← uIoc_of_le t.2.2]
+    rw [← abs_neg, h1, ← Real.norm_eq_abs, ← uIoc_of_le t.property.2]
     exact intervalIntegral.norm_integral_le_integral_norm_uIoc
   have hu_int : IntegrableOn (fun τ ↦ ‖(u : ℝ → ℝ) τ‖) (Ioc a b) volume := by
     rw [integrableOn_Ioc_iff_integrableOn_Ioo]
     exact ((Lp.memLp (u : Lp ℝ 2 (volume.restrict (Ioo a b)))).integrable one_le_two).norm
-  have hunion : (∫ τ in Ioc a t.1, ‖(u : ℝ → ℝ) τ‖) + ∫ τ in Ioc t.1 b, ‖(u : ℝ → ℝ) τ‖ =
+  have hunion : (∫ τ in Ioc a t.val, ‖(u : ℝ → ℝ) τ‖) + ∫ τ in Ioc t.val b, ‖(u : ℝ → ℝ) τ‖ =
       ∫ τ in Ioc a b, ‖(u : ℝ → ℝ) τ‖ := by
     rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-      (hu_int.mono_set (Ioc_subset_Ioc_right t.2.2))
-      (hu_int.mono_set (Ioc_subset_Ioc_left t.2.1)), Ioc_union_Ioc_eq_Ioc t.2.1 t.2.2]
+      (hu_int.mono_set (Ioc_subset_Ioc_right t.property.2))
+      (hu_int.mono_set (Ioc_subset_Ioc_left t.property.1)), Ioc_union_Ioc_eq_Ioc t.property.1
+          t.property.2]
   have hcs : ∫ τ in Ioc a b, ‖(u : ℝ → ℝ) τ‖ ≤ Real.sqrt (b - a) * ‖u‖ := by
     simpa [measureReal_def, Real.volume_Ioc, sub_nonneg.mpr hab.le] using
       setIntegral_norm_le_sqrt_mul_norm u Subset.rfl
@@ -495,11 +502,11 @@ theorem tendsto_intervalRepresentativeL_of_tendsto_toWeakSpace (hab : a < b)
     let ℓ : StrongDual ℝ (D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :=
       (ContinuousMap.evalCLM ℝ s).comp (D1p0.intervalRepresentativeL hab)
     have hℓ : Tendsto (fun k ↦ ℓ (u k)) atTop (𝓝 (ℓ u_star)) :=
-      (((WeakBilin.eval_continuous
-        (topDualPairing ℝ (D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)).flip ℓ).tendsto _).comp
+      (((LinearMap.IsWeak.continuous_eval
+        (WeakSpace.pairing ℝ (D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)) ℓ).tendsto _).comp
           hweak).congr fun _ ↦ rfl
     simpa only [ℓ, map_sub, ContinuousLinearMap.comp_apply, ContinuousMap.evalCLM_apply,
-      ContinuousMap.sub_apply, sub_self] using hℓ.sub_const (ℓ u_star)
+      sub_apply, sub_self] using hℓ.sub_const (ℓ u_star)
   rw [tendsto_iff_norm_sub_tendsto_zero, Metric.tendsto_atTop]
   intro ε hε
   let δ : ℝ := (ε / (2 * M)) ^ 2
@@ -507,13 +514,13 @@ theorem tendsto_intervalRepresentativeL_of_tendsto_toWeakSpace (hab : a < b)
   obtain ⟨F, _, hF_cover⟩ := isCompact_univ.elim_nhds_subcover
     (fun s : Icc a b ↦ Metric.ball s δ) (fun s _ ↦ Metric.ball_mem_nhds s (by positivity))
   obtain ⟨N, hN⟩ := eventually_atTop.mp <| eventually_all.mpr fun s : F ↦
-    (Metric.tendsto_nhds.mp (hpt s.1) (ε / 2) (half_pos hε)).mono fun k hk ↦ by
+    (Metric.tendsto_nhds.mp (hpt s.val) (ε / 2) (half_pos hε)).mono fun k hk ↦ by
       simpa only [Real.dist_eq, sub_zero] using hk
   refine ⟨N, fun k hk ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), ← map_sub]
   refine (ContinuousMap.norm_lt_iff _ hε).mpr fun t ↦ ?_
   obtain ⟨s, hsF, hts⟩ := mem_iUnion₂.mp (hF_cover (mem_univ t))
-  have hdist : |t.1 - s.1| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using mem_ball.mp hts
+  have hdist : |t.val - s.val| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using mem_ball.mp hts
   rw [Real.norm_eq_abs]
   calc
     |D1p0.intervalRepresentativeL hab (u k - u_star) t|
@@ -524,7 +531,7 @@ theorem tendsto_intervalRepresentativeL_of_tendsto_toWeakSpace (hab : a < b)
             abs_add_le (D1p0.intervalRepresentativeL hab (u k - u_star) s)
               (D1p0.intervalRepresentativeL hab (u k - u_star) t -
                 D1p0.intervalRepresentativeL hab (u k - u_star) s)
-    _ < ε / 2 + Real.sqrt |t.1 - s.1| * ‖u k - u_star‖ :=
+    _ < ε / 2 + Real.sqrt |t.val - s.val| * ‖u k - u_star‖ :=
         add_lt_add_of_lt_of_le (hN k hk ⟨s, hsF⟩)
           (D1p0.abs_intervalRepresentativeL_sub_le hab (u k - u_star) s t)
     _ ≤ ε / 2 + Real.sqrt δ * M :=
@@ -579,7 +586,7 @@ local instance instIsFiniteMeasureRestrictIooPoincare : IsFiniteMeasure (volume.
 private lemma intervalRepresentativeL_ofTestFunctionₗ_apply (hab : a < b)
     (phi : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)) (t : Icc a b) :
     D1p0.intervalRepresentativeL hab
-      (D1p0.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 phi) t = phi t.1 := by
+      (D1p0.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 phi) t = phi t.val := by
   let u₀ : W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
     ⟨W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 phi,
       W1p.ofTestFunctionₗ_mem_w1p0Submodule phi⟩
@@ -591,7 +598,7 @@ private lemma intervalRepresentativeL_ofTestFunctionₗ_apply (hab : a < b)
         ((W1p.gradient_ofTestFunctionₗ phi).symm.trans
           (W1p0.coe_intervalGradientCLE (by norm_num) hab u₀).symm))
   have hrep : W1p.intervalRepresentativeL hab (u₀ : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) =
-      ⟨fun s : Icc a b ↦ phi s.1, phi.continuous.comp continuous_subtype_val⟩ := by
+      ⟨fun s : Icc a b ↦ phi s.val, phi.continuous.comp continuous_subtypeVal⟩ := by
     apply (W1p.intervalRepresentativeL_eq_iff hab _ _).mpr
     filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) phi,
       ae_restrict_mem measurableSet_Ioo] with x hx hmem
@@ -613,7 +620,8 @@ private lemma picone_subinterval_le (ω a : ℝ) {α β : ℝ} (hαβ : α ≤ �
     have hcot := (((Real.hasDerivAt_cos _).comp t hθ).div
       ((Real.hasDerivAt_sin _).comp t hθ) (hsin0 t ht)).const_mul ω
     have hsq : HasDerivAt (fun s ↦ (φ s) ^ 2) (2 * φ t * deriv φ t) t := by
-      convert ((hφ.differentiable one_ne_zero t).hasDerivAt.pow 2) using 1; ring
+      have hd := (hφ.differentiable one_ne_zero t).hasDerivAt
+      simpa only [sq] using (hd.fun_mul hd).congr_deriv (by ring)
     refine (hcot.mul hsq).congr_deriv ?_
     have hs := hsin0 t ht; have hsc := Real.sin_sq_add_cos_sq (ω * (t - a))
     dsimp only [Φ', Function.comp_apply, Pi.div_apply]
@@ -739,7 +747,7 @@ private lemma exists_d1p0_of_hasDerivAt_Icc (hab : a < b) {f g : ℝ → ℝ}
     (hg_cont : ContinuousOn g (Icc a b)) (hfa : f a = 0) (hfb : f b = 0) :
     ∃ u : D1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
       ((u : Lp ℝ 2 (volume.restrict (Ioo a b))) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] g ∧
-      (∀ t : Icc a b, D1p0.intervalRepresentativeL hab u t = f t.1) ∧
+      (∀ t : Icc a b, D1p0.intervalRepresentativeL hab u t = f t.val) ∧
       ‖u‖ ^ 2 = ∫ t in a..b, (g t) ^ 2 := by
   have hg_mem : MemLp g 2 (volume.restrict (Ioo a b)) :=
     hg_cont.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
@@ -759,7 +767,7 @@ private lemma exists_d1p0_of_hasDerivAt_Icc (hab : a < b) {f g : ℝ → ℝ}
     rw [Sobolev.mem_d1p0Submodule_Ioo_iff (by norm_num) hab,
       hftc b (right_mem_Icc.mpr hab.le), hfb]
   refine ⟨⟨G, hG_mem⟩, hg_mem.coeFn_toLp,
-    fun t ↦ (D1p0.intervalRepresentativeL_apply hab _ t).trans (hftc t.1 t.2), ?_⟩
+    fun t ↦ (D1p0.intervalRepresentativeL_apply hab _ t).trans (hftc t.val t.property), ?_⟩
   rw [D1p0.norm_sq_eq_intervalIntegral hab.le, intervalIntegral.integral_of_le hab.le,
     intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo,
     integral_Ioc_eq_integral_Ioo]
@@ -804,7 +812,7 @@ private lemma exists_dirichletSineMode (hab : a < b) :
       ((u : Lp ℝ 2 (volume.restrict (Ioo a b))) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
         (fun t ↦ (Real.pi / (b - a)) * Real.cos (Real.pi * (t - a) / (b - a))) ∧
       (∀ t : Icc a b,
-        D1p0.intervalRepresentativeL hab u t = Real.sin (Real.pi * (t.1 - a) / (b - a))) ∧
+        D1p0.intervalRepresentativeL hab u t = Real.sin (Real.pi * (t.val - a) / (b - a))) ∧
       ‖u‖ ^ 2 = ∫ t in a..b,
         ((Real.pi / (b - a)) * Real.cos (Real.pi * (t - a) / (b - a))) ^ 2 := by
   have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
@@ -840,7 +848,7 @@ theorem coe_dirichletSineMode_ae (hab : a < b) :
 @[simp↓, grind =]
 theorem intervalRepresentativeL_dirichletSineMode (hab : a < b) (t : Icc a b) :
     D1p0.intervalRepresentativeL hab (D1p0.dirichletSineMode hab) t =
-      Real.sin (Real.pi * (t.1 - a) / (b - a)) :=
+      Real.sin (Real.pi * (t.val - a) / (b - a)) :=
   (exists_dirichletSineMode hab).choose_spec.2.1 t
 
 /-- The fundamental Dirichlet sine mode is nonzero for `a < b`. -/
@@ -848,8 +856,8 @@ theorem dirichletSineMode_ne_zero (hab : a < b) : D1p0.dirichletSineMode hab ≠
   intro h0
   let m : Icc a b := ⟨(a + b) / 2, ⟨by linarith, by linarith⟩⟩
   have hval := D1p0.intervalRepresentativeL_dirichletSineMode hab m
-  rw [h0, map_zero, ContinuousMap.zero_apply] at hval
-  have harg : Real.pi * (m.1 - a) / (b - a) = Real.pi / 2 := by
+  rw [h0, map_zero, zero_apply] at hval
+  have harg : Real.pi * (m.val - a) / (b - a) = Real.pi / 2 := by
     dsimp [m]; have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'; field_simp [hba]; ring
   rw [harg, Real.sin_pi_div_two] at hval; norm_num at hval
 
@@ -1031,26 +1039,28 @@ theorem norm_subintervalUnitMode (hab : a < b) (hac : a ≤ c) (hcd : c < d) (hd
 /-- Outside `(c, d)`, the continuous representative of `TauCeti.D1p0.subintervalUnitMode` vanishes
 identically on `[a, b]`. -/
 theorem intervalRepresentativeL_subintervalUnitMode_eq_zero_of_notMem (hab : a < b)
-    (hac : a ≤ c) (hcd : c < d) (hdb : d ≤ b) (t : Icc a b) (ht : t.1 ∉ Ioo c d) :
+    (hac : a ≤ c) (hcd : c < d) (hdb : d ≤ b) (t : Icc a b) (ht : t.val ∉ Ioo c d) :
     D1p0.intervalRepresentativeL hab (D1p0.subintervalUnitMode hab hac hcd hdb) t = 0 := by
   let w := D1p0.subintervalUnitMode hab hac hcd hdb
   let m : ℝ := (c + d) / 2
   have hcm : c < m := by dsimp [m]; linarith
   have hmd : m < d := by dsimp [m]; linarith
-  rcases le_or_gt t.1 c with htc | hct
-  · rw [D1p0.intervalRepresentativeL_apply hab w t, intervalIntegral.integral_of_le t.2.1]
+  rcases le_or_gt t.val c with htc | hct
+  · rw [D1p0.intervalRepresentativeL_apply hab w t, intervalIntegral.integral_of_le t.property.1]
     refine integral_eq_zero_of_ae ?_
-    filter_upwards [ae_restrict_subintervalStepFn hab hac hcd hdb (Ioc_subset_Ioc_right t.2.2),
+    filter_upwards [ae_restrict_subintervalStepFn hab hac hcd hdb
+        (Ioc_subset_Ioc_right t.property.2),
       ae_restrict_mem measurableSet_Ioc] with s hs hsmem
     rw [hs]; simp [subintervalStepFn, m,
       show s ∉ Ioo c m from fun h ↦ (lt_of_le_of_lt (hsmem.2.trans htc) h.1).false,
       show s ∉ Ioo m d from fun h ↦ (lt_of_le_of_lt (hsmem.2.trans (htc.trans hcm.le)) h.1).false]
-  · have hdt : d ≤ t.1 := le_of_not_gt fun htd ↦ ht ⟨hct, htd⟩
+  · have hdt : d ≤ t.val := le_of_not_gt fun htd ↦ ht ⟨hct, htd⟩
     have hsub_eq := D1p0.intervalRepresentativeL_sub_eq hab w t ⟨b, right_mem_Icc.mpr hab.le⟩
     rw [D1p0.intervalRepresentativeL_right, zero_sub, neg_eq_iff_eq_neg] at hsub_eq
-    rw [hsub_eq, intervalIntegral.integral_of_le t.2.2, neg_eq_zero]
+    rw [hsub_eq, intervalIntegral.integral_of_le t.property.2, neg_eq_zero]
     refine integral_eq_zero_of_ae ?_
-    filter_upwards [ae_restrict_subintervalStepFn hab hac hcd hdb (Ioc_subset_Ioc_left t.2.1),
+    filter_upwards [ae_restrict_subintervalStepFn hab hac hcd hdb
+        (Ioc_subset_Ioc_left t.property.1),
       ae_restrict_mem measurableSet_Ioc] with s hs hsmem
     rw [hs]; simp [subintervalStepFn, m,
       show s ∉ Ioo c m from fun h ↦
@@ -1091,7 +1101,7 @@ theorem intervalRepresentativeL_subintervalUnitMode_midpoint (hab : a < b) (hac 
 /-- Strict interior positivity witness for `TauCeti.D1p0.subintervalUnitMode` inside `(c, d)`. -/
 theorem exists_mem_Ioo_pos_intervalRepresentativeL_subintervalUnitMode (hab : a < b)
     (hac : a ≤ c) (hcd : c < d) (hdb : d ≤ b) :
-    ∃ t : Icc a b, t.1 ∈ Ioo c d ∧
+    ∃ t : Icc a b, t.val ∈ Ioo c d ∧
       0 < D1p0.intervalRepresentativeL hab (D1p0.subintervalUnitMode hab hac hcd hdb) t := by
   refine ⟨⟨(c + d) / 2, ⟨by linarith, by linarith⟩⟩, ⟨by linarith, by linarith⟩, ?_⟩
   rw [D1p0.intervalRepresentativeL_subintervalUnitMode_midpoint hab hac hcd hdb]

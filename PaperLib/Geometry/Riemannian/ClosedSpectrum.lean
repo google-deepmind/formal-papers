@@ -17,7 +17,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Isometry
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -31,7 +31,7 @@ This module develops two complementary pieces of Riemannian and hyperbolic spect
    On a compact smooth boundaryless Riemannian manifold `(M, g)`:
    - the continuous `L²` mass bilinear form `SobolevH1.massForm` on `SobolevH1 I M` and smooth
      bilinear forms `closedMassBilinForm` and `closedDirichletBilinForm` on `C^∞⟮I, M; ℝ⟯`, with
-     positivity, symmetry, and injectivity of `SobolevH1.ofSmooth`;
+     positivity and symmetry;
    - the `0`-indexed variational Laplace–Beltrami eigenvalues `laplaceEigenvalue I M k`
      (`λ₀ = 0 ≤ λ₁ ≤ λ₂ ≤ ...`), smooth density reduction `laplaceEigenvalue_eq_smooth`,
      subspace upper bounds, Dirichlet domain comparison
@@ -56,8 +56,7 @@ This module develops two complementary pieces of Riemannian and hyperbolic spect
 ## Main declarations
 
 * `TauCeti.Manifold.SobolevH1.massForm`, `TauCeti.Manifold.SobolevH1.isPosDefOn_massForm`,
-  `TauCeti.Manifold.SobolevH1.dirichletForm_isNonnegOn`,
-  `TauCeti.Manifold.SobolevH1.ofSmooth_injective`.
+  `TauCeti.Manifold.SobolevH1.dirichletForm_isNonnegOn`.
 * `TauCeti.Manifold.closedMassBilinForm`, `TauCeti.Manifold.closedDirichletBilinForm`,
   `TauCeti.Manifold.isPosDefOn_closedMassBilinForm`.
 * `TauCeti.Manifold.laplaceEigenvalue`, `TauCeti.Manifold.laplaceEigenvalue_zero`,
@@ -76,6 +75,11 @@ This module develops two complementary pieces of Riemannian and hyperbolic spect
 * `TauCeti.Manifold.witness_laplaceEigenvalue_flatAddCircle`,
   `UpperHalfPlane.witness_volume_ball_zero_and_one`,
   `Subgroup.witness_log_three_le_diam_hyperbolicSurfaceGroup`.
+
+## References
+
+* Yunhui Wu, Haohao Zhang, Xuwen Zhu, *Degenerating hyperbolic surfaces and spectral gaps for
+  large genus*, arXiv:2201.03056 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,17 +240,6 @@ theorem isPosDefOn_closedMassBilinForm :
     continuous_const |>.mp hae
   exact DFunLike.ext _ _ fun x ↦ mul_self_eq_zero.mp (congrFun heq x)
 
-/-- Canonical inclusion `SobolevH1.ofSmooth : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] SobolevH1 I M` is injective. -/
-theorem SobolevH1.ofSmooth_injective :
-    Function.Injective (SobolevH1.ofSmooth (I := I) (M := M)) := by
-  rw [injective_iff_map_eq_zero]
-  intro u hu
-  have h0 : closedMassBilinForm I M u u = 0 := by
-    rw [closedMassBilinForm_apply, ← SobolevH1.massForm_ofSmooth, hu]
-    simp
-  by_contra hune
-  exact (isPosDefOn_closedMassBilinForm u trivial hune).ne' h0
-
 end ClosedForms
 
 /-! ### Variational Laplace–Beltrami Eigenvalues -/
@@ -287,12 +280,7 @@ theorem laplaceEigenvalue_nonneg (k : ℕ) : 0 ≤ laplaceEigenvalue I M k := by
 theorem laplaceEigenvalue_zero [Nonempty M] : laplaceEigenvalue I M 0 = 0 := by
   refine le_antisymm ?_ (laplaceEigenvalue_nonneg 0)
   let u₁ : C^∞⟮I, M; ℝ⟯ := 1
-  have hu₁_ne : SobolevH1.ofSmooth u₁ ≠ 0 := by
-    intro h0
-    have h1 : u₁ = 0 := SobolevH1.ofSmooth_injective (by simpa using h0)
-    obtain ⟨x₀⟩ := ‹Nonempty M›
-    have hx := DFunLike.congr_fun h1 x₀
-    simp [u₁] at hx
+  have hu₁_ne : SobolevH1.ofSmooth u₁ ≠ 0 := SobolevH1.ofSmooth_one_ne_zero
   have hle := LinearMap.BilinForm.courantFischer_zero_le_rayleighQuotient
     (a := (SobolevH1.dirichletForm (I := I) (M := M)).toBilinForm)
     (b := (SobolevH1.massForm (I := I) (M := M)).toBilinForm)
@@ -573,158 +561,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContinuousRiemannianBundle E (fun y : N ↦ TangentSpace J y)]
 
-private lemma closed_forms_comp_isometry (Φ : RiemannianIsometry I J M N) :
-    let e := smoothMapIsometryEquiv Φ
-    (closedMassBilinForm I M).comp e.toLinearMap e.toLinearMap = closedMassBilinForm J N ∧
-      (closedDirichletBilinForm I M).comp e.toLinearMap e.toLinearMap =
-        closedDirichletBilinForm J N := by
-  let e := smoothMapIsometryEquiv Φ
-  have hmp := Φ.measurePreserving_riemannianVolume
-  have hemb := Φ.toDiffeomorph.toHomeomorph.measurableEmbedding
-  refine ⟨?_, ?_⟩
-  · ext u v
-    simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
-      closedMassBilinForm_apply, smoothMapIsometryEquiv_coe, Function.comp_apply]
-    exact hmp.integral_comp hemb (fun y ↦ u y * v y)
-  · ext u v
-    simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
-      closedDirichletBilinForm_apply]
-    have hpt : ∀ x : M,
-        ⟪mgradient I (e u : M → ℝ) x, mgradient I (e v : M → ℝ) x⟫_ℝ =
-        ⟪mgradient J (u : N → ℝ) (Φ x), mgradient J (v : N → ℝ) (Φ x)⟫_ℝ := fun x ↦ by
-      rw [smoothMapIsometryEquiv_coe, smoothMapIsometryEquiv_coe,
-        ← Φ.inner_mfderiv x,
-        Φ.isLocalRiemannianIsometry.mfderiv_mgradient_comp
-          ((u.contMDiff.of_le (by simp) |>.mdifferentiable one_ne_zero) (Φ x)),
-        Φ.isLocalRiemannianIsometry.mfderiv_mgradient_comp
-          ((v.contMDiff.of_le (by simp) |>.mdifferentiable one_ne_zero) (Φ x))]
-    rw [integral_congr_ae (Filter.Eventually.of_forall hpt)]
-    exact hmp.integral_comp hemb
-      (fun y ↦ ⟪mgradient J (u : N → ℝ) y, mgradient J (v : N → ℝ) y⟫_ℝ)
-
-/-- Lift a smooth Riemannian isometry `Φ` to a continuous linear equivalence between `SobolevH1`
-spaces. -/
-private def sobolevH1IsometryEquiv (Φ : RiemannianIsometry I J M N) :
-    SobolevH1 J N ≃L[ℝ] SobolevH1 I M := by
-  obtain ⟨hmass, hdir⟩ := closed_forms_comp_isometry Φ
-  let e := smoothMapIsometryEquiv Φ
-  have hmass_apply : ∀ u v : C^∞⟮J, N; ℝ⟯,
-      closedMassBilinForm I M (e u) (e v) = closedMassBilinForm J N u v := fun u v ↦
-    LinearMap.congr_fun₂ hmass u v
-  have hdir_apply : ∀ u v : C^∞⟮J, N; ℝ⟯,
-      closedDirichletBilinForm I M (e u) (e v) = closedDirichletBilinForm J N u v := fun u v ↦
-    LinearMap.congr_fun₂ hdir u v
-  have hinner_e : ∀ u v : C^∞⟮J, N; ℝ⟯,
-      ⟪SobolevH1.ofSmooth (e u), SobolevH1.ofSmooth (e v)⟫_ℝ =
-        ⟪SobolevH1.ofSmooth u, SobolevH1.ofSmooth v⟫_ℝ := fun u v ↦ by
-    rw [SobolevH1.inner_ofSmooth, SobolevH1.inner_ofSmooth]
-    have hm := hmass_apply u v
-    have hd := hdir_apply u v
-    simp only [closedMassBilinForm_apply, closedDirichletBilinForm_apply] at hm hd
-    rw [hm, hd]
-  let preF : PreSobolevH1 J N →L[ℝ] SobolevH1 I M :=
-    LinearMap.mkContinuous
-      (SobolevH1.ofSmooth ∘ₗ e.toLinearMap ∘ₗ PreSobolevH1.ofPreSobolevH1.toLinearMap) 1
-      fun u ↦ by
-        obtain ⟨u, rfl⟩ := PreSobolevH1.toPreSobolevH1.surjective u
-        rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-          ← real_inner_self_eq_norm_sq]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          PreSobolevH1.ofPreSobolevH1_toPreSobolevH1]
-        rw [hinner_e u u, SobolevH1.inner_ofSmooth, PreSobolevH1.inner_toPreSobolevH1]
-  have hmass_symm : ∀ u v : C^∞⟮I, M; ℝ⟯,
-      closedMassBilinForm J N (e.symm u) (e.symm v) = closedMassBilinForm I M u v := fun u v ↦ by
-    have hm := hmass_apply (e.symm u) (e.symm v)
-    rw [e.apply_symm_apply, e.apply_symm_apply] at hm
-    exact hm.symm
-  have hdir_symm : ∀ u v : C^∞⟮I, M; ℝ⟯,
-      closedDirichletBilinForm J N (e.symm u) (e.symm v) = closedDirichletBilinForm I M u v :=
-    fun u v ↦ by
-      have hd := hdir_apply (e.symm u) (e.symm v)
-      rw [e.apply_symm_apply, e.apply_symm_apply] at hd
-      exact hd.symm
-  let preG : PreSobolevH1 I M →L[ℝ] SobolevH1 J N :=
-    LinearMap.mkContinuous
-      (SobolevH1.ofSmooth ∘ₗ e.symm.toLinearMap ∘ₗ PreSobolevH1.ofPreSobolevH1.toLinearMap) 1
-      fun u ↦ by
-        obtain ⟨u, rfl⟩ := PreSobolevH1.toPreSobolevH1.surjective u
-        rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-          ← real_inner_self_eq_norm_sq]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          PreSobolevH1.ofPreSobolevH1_toPreSobolevH1]
-        rw [SobolevH1.inner_ofSmooth, PreSobolevH1.inner_toPreSobolevH1]
-        have hm := hmass_symm u u
-        have hd := hdir_symm u u
-        simp only [closedMassBilinForm_apply, closedDirichletBilinForm_apply] at hm hd
-        rw [hm, hd]
-  let F : SobolevH1 J N →L[ℝ] SobolevH1 I M := preF.fromCompletion
-  let G : SobolevH1 I M →L[ℝ] SobolevH1 J N := preG.fromCompletion
-  have hF_smooth : ∀ u : C^∞⟮J, N; ℝ⟯, F (SobolevH1.ofSmooth u) = SobolevH1.ofSmooth (e u) :=
-    fun u ↦ by
-      rw [SobolevH1.ofSmooth_apply]
-      exact (ContinuousLinearMap.fromCompletion_apply_coe preF
-        (PreSobolevH1.toPreSobolevH1 u)).trans (by simp [preF])
-  have hG_smooth : ∀ v : C^∞⟮I, M; ℝ⟯, G (SobolevH1.ofSmooth v) = SobolevH1.ofSmooth (e.symm v) :=
-    fun v ↦ by
-      rw [SobolevH1.ofSmooth_apply]
-      exact (ContinuousLinearMap.fromCompletion_apply_coe preG
-        (PreSobolevH1.toPreSobolevH1 v)).trans (by simp [preG])
-  exact
-    { toFun := F
-      invFun := G
-      left_inv := fun w ↦ by
-        refine SobolevH1.induction_on w (isClosed_eq (by fun_prop) continuous_id) fun u ↦ ?_
-        rw [hF_smooth, hG_smooth, e.symm_apply_apply]
-      right_inv := fun w ↦ by
-        refine SobolevH1.induction_on w (isClosed_eq (by fun_prop) continuous_id) fun v ↦ ?_
-        rw [hG_smooth, hF_smooth, e.apply_symm_apply]
-      map_add' := F.map_add
-      map_smul' := F.map_smul
-      continuous_toFun := F.continuous
-      continuous_invFun := G.continuous }
-
-private lemma sobolevH1IsometryEquiv_ofSmooth (Φ : RiemannianIsometry I J M N)
-    (u : C^∞⟮J, N; ℝ⟯) :
-    sobolevH1IsometryEquiv Φ (SobolevH1.ofSmooth u) =
-      SobolevH1.ofSmooth (smoothMapIsometryEquiv Φ u) := by
-  dsimp only [sobolevH1IsometryEquiv]
-  rw [SobolevH1.ofSmooth_apply]
-  exact (ContinuousLinearMap.fromCompletion_apply_coe _ _).trans (by simp)
-
 /-- **Isometry invariance of variational Laplace–Beltrami eigenvalues** on closed Riemannian
 manifolds. -/
 theorem laplaceEigenvalue_eq_of_isometry (Φ : RiemannianIsometry I J M N) (k : ℕ) :
     laplaceEigenvalue I M k = laplaceEigenvalue J N k := by
-  let E_iso := sobolevH1IsometryEquiv Φ
-  obtain ⟨hmass_sm, hdir_sm⟩ := closed_forms_comp_isometry Φ
-  have hmass_pt : ∀ w v : SobolevH1 J N,
-      SobolevH1.massForm (E_iso w) (E_iso v) = SobolevH1.massForm w v := fun w v ↦ by
-    refine SobolevH1.induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-    refine SobolevH1.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun z ↦ ?_
-    rw [sobolevH1IsometryEquiv_ofSmooth, sobolevH1IsometryEquiv_ofSmooth,
-      SobolevH1.massForm_ofSmooth, SobolevH1.massForm_ofSmooth]
-    have h := LinearMap.congr_fun₂ hmass_sm u z
-    simpa only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
-      closedMassBilinForm_apply] using h
-  have hdir_pt : ∀ w v : SobolevH1 J N,
-      SobolevH1.dirichletForm (E_iso w) (E_iso v) = SobolevH1.dirichletForm w v := fun w v ↦ by
-    refine SobolevH1.induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-    refine SobolevH1.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun z ↦ ?_
-    rw [sobolevH1IsometryEquiv_ofSmooth, sobolevH1IsometryEquiv_ofSmooth,
-      SobolevH1.dirichletForm_ofSmooth, SobolevH1.dirichletForm_ofSmooth]
-    have h := LinearMap.congr_fun₂ hdir_sm u z
-    simpa only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
-      closedDirichletBilinForm_apply] using h
+  let E_iso := SobolevH1.compRiemannianIsometry Φ
   have hmass :
       (SobolevH1.massForm (I := I) (M := M)).toBilinForm.comp
         E_iso.toLinearEquiv.toLinearMap E_iso.toLinearEquiv.toLinearMap =
       (SobolevH1.massForm (I := J) (M := N)).toBilinForm := by
-    ext w v; exact hmass_pt w v
+    ext w v
+    exact SobolevH1.inner_toLp_compRiemannianIsometry Φ w v
   have hdir :
       (SobolevH1.dirichletForm (I := I) (M := M)).toBilinForm.comp
         E_iso.toLinearEquiv.toLinearMap E_iso.toLinearEquiv.toLinearMap =
       (SobolevH1.dirichletForm (I := J) (M := N)).toBilinForm := by
-    ext w v; exact hdir_pt w v
+    ext w v
+    exact SobolevH1.dirichletForm_compRiemannianIsometry Φ w v
   have htop : (⊤ : Submodule ℝ (SobolevH1 J N)).map E_iso.toLinearEquiv.toLinearMap = ⊤ := by
     rw [Submodule.map_top, LinearMap.range_eq_top]; exact E_iso.surjective
   rw [laplaceEigenvalue_def, laplaceEigenvalue_def, ← htop,
@@ -752,14 +605,15 @@ private lemma det_toSpanSingleton_restrictScalars (c : ℂ) :
   simp [L, LinearMap.toMatrix_apply, Complex.coe_basisOneI_repr, Complex.normSq_apply]
 
 private lemma invCayley_im_pos {w : ℂ} (hw : ‖w‖ < 1) :
-    0 < (((I : ℂ) - starRingEnd ℂ (I : ℂ) * w) / (1 - w)).im := by
+    0 < (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w)).im := by
   have hw1 : (1 : ℂ) - w ≠ 0 := sub_ne_zero.mpr (by rintro rfl; norm_num at hw)
-  have him : (((I : ℂ) - starRingEnd ℂ (I : ℂ) * w) / (1 - w)).im =
-      (1 - Complex.normSq w) / Complex.normSq (1 - w) := by
+  have him :
+      (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w)).im =
+        (1 - Complex.normSq w) / Complex.normSq (1 - w) := by
     rw [Complex.div_im]
-    simp only [Complex.sub_im, Complex.mul_im, Complex.conj_im, Complex.conj_re,
-      Complex.sub_re, Complex.mul_re, Complex.one_re, Complex.one_im, coe_im, coe_re,
-      I_re, I_im, Complex.normSq_apply]
+    simp only [Complex.sub_im, Complex.mul_im, Complex.conj_im, Complex.conj_re, Complex.sub_re,
+      Complex.mul_re, Complex.one_re, Complex.one_im, coe_im, coe_re, I_re, I_im,
+      Complex.normSq_apply]
     ring
   rw [him]
   refine div_pos ?_ (Complex.normSq_pos.mpr hw1)
@@ -771,7 +625,7 @@ private lemma invCayley_im_pos {w : ℂ} (hw : ‖w‖ < 1) :
 and `0 ≤ R`. -/
 theorem volume_ball_eq (z : ℍ) {R : ℝ} (hR : 0 ≤ R) :
     volume (Metric.ball z R) = ENNReal.ofReal (2 * Real.pi * (Real.cosh R - 1)) := by
-  rw [measure_ball_eq_measure_ball (G := PSL(2, ℝ)) volume z I R]
+  rw [measure_ball_eq_measure_ball (G := PSL(2, ℝ)) volume z UpperHalfPlane.I R]
   rcases eq_or_lt_of_le hR with rfl | hR_pos
   · simp
   set r : ℝ := Real.tanh (R / 2)
@@ -779,63 +633,67 @@ theorem volume_ball_eq (z : ℍ) {R : ℝ} (hR : 0 ≤ R) :
     rw [show r = Real.tanh (R / 2) from rfl, Real.tanh_eq_sinh_div_cosh]
     exact div_pos (Real.sinh_pos_iff.mpr (half_pos hR_pos)) (Real.cosh_pos _)
   have hr_lt : r < 1 := Real.tanh_lt_one (R / 2)
-  let ψ : ℂ → ℂ := fun w ↦ ((I : ℂ) - starRingEnd ℂ (I : ℂ) * w) / (1 - w)
-  have himage : UpperHalfPlane.coe '' Metric.ball I R = ψ '' Metric.ball (0 : ℂ) r := by
+  let ψ : ℂ → ℂ := fun w ↦
+    ((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w)
+  have himage :
+      UpperHalfPlane.coe '' Metric.ball UpperHalfPlane.I R = ψ '' Metric.ball (0 : ℂ) r := by
     ext ζ
     refine ⟨?_, ?_⟩
     · rintro ⟨τ, hτ, rfl⟩
-      have hτ_ball : discCoordinate I τ ∈ Metric.ball (0 : ℂ) r := by
-        rw [← image_discCoordinate_ball I R]
+      have hτ_ball : discCoordinate .I τ ∈ Metric.ball (0 : ℂ) r := by
+        rw [← image_discCoordinate_ball .I R]
         exact ⟨τ, hτ, rfl⟩
-      refine ⟨discCoordinate I τ, hτ_ball, ?_⟩
+      refine ⟨discCoordinate .I τ, hτ_ball, ?_⟩
       let w𝔻 : Complex.UnitDisc :=
-        ⟨discCoordinate I τ, mem_ball_zero_iff.mpr (norm_discCoordinate_lt_one I τ)⟩
-      have hleft : (discCoordinateHomeomorph I).symm w𝔻 = τ := by
-        apply (discCoordinateHomeomorph I).injective
+        ⟨discCoordinate .I τ, mem_ball_zero_iff.mpr (norm_discCoordinate_lt_one .I τ)⟩
+      have hleft : (discCoordinateHomeomorph .I).symm w𝔻 = τ := by
+        apply (discCoordinateHomeomorph .I).injective
         ext
         rw [coe_discCoordinateHomeomorph_apply, coe_discCoordinateHomeomorph_apply]
-        exact discCoordinate_discCoordinateHomeomorph_symm I w𝔻
-      exact (coe_discCoordinateHomeomorph_symm_apply I w𝔻).symm.trans
+        exact discCoordinate_discCoordinateHomeomorph_symm .I w𝔻
+      exact (coe_discCoordinateHomeomorph_symm_apply .I w𝔻).symm.trans
         (congrArg UpperHalfPlane.coe hleft)
     · rintro ⟨w, hw, rfl⟩
       have hw1 : ‖w‖ < 1 := (mem_ball_zero_iff.mp hw).trans hr_lt
       let w𝔻 : Complex.UnitDisc := ⟨w, mem_ball_zero_iff.mpr hw1⟩
-      let τ : ℍ := (discCoordinateHomeomorph I).symm w𝔻
-      have hτ_coord : discCoordinate I τ = w := discCoordinate_discCoordinateHomeomorph_symm I w𝔻
-      have hτ_ball : τ ∈ Metric.ball I R := by
+      let τ : ℍ := (discCoordinateHomeomorph .I).symm w𝔻
+      have hτ_coord : discCoordinate .I τ = w :=
+        discCoordinate_discCoordinateHomeomorph_symm .I w𝔻
+      have hτ_ball : τ ∈ Metric.ball UpperHalfPlane.I R := by
         rw [mem_ball_iff_norm_discCoordinate_lt, hτ_coord]
         exact mem_ball_zero_iff.mp hw
-      exact ⟨τ, hτ_ball, coe_discCoordinateHomeomorph_symm_apply I w𝔻⟩
+      exact ⟨τ, hτ_ball, coe_discCoordinateHomeomorph_symm_apply .I w𝔻⟩
   have hinj : Set.InjOn ψ (Metric.ball (0 : ℂ) r) := by
     intro w₁ hw₁ w₂ hw₂ heq
     have h₁ : ‖w₁‖ < 1 := (mem_ball_zero_iff.mp hw₁).trans hr_lt
     have h₂ : ‖w₂‖ < 1 := (mem_ball_zero_iff.mp hw₂).trans hr_lt
     let d₁ : Complex.UnitDisc := ⟨w₁, mem_ball_zero_iff.mpr h₁⟩
     let d₂ : Complex.UnitDisc := ⟨w₂, mem_ball_zero_iff.mpr h₂⟩
-    have hcoe : ((discCoordinateHomeomorph I).symm d₁ : ℂ) =
-        ((discCoordinateHomeomorph I).symm d₂ : ℂ) :=
-      (coe_discCoordinateHomeomorph_symm_apply I d₁).trans
-        (heq.trans (coe_discCoordinateHomeomorph_symm_apply I d₂).symm)
+    have hcoe : ((discCoordinateHomeomorph .I).symm d₁ : ℂ) =
+        ((discCoordinateHomeomorph .I).symm d₂ : ℂ) :=
+      (coe_discCoordinateHomeomorph_symm_apply .I d₁).trans
+        (heq.trans (coe_discCoordinateHomeomorph_symm_apply .I d₂).symm)
     have hd : d₁ = d₂ :=
-      (discCoordinateHomeomorph I).symm.injective (UpperHalfPlane.ext hcoe)
+      (discCoordinateHomeomorph .I).symm.injective (UpperHalfPlane.ext hcoe)
     exact congrArg Subtype.val hd
   have hderiv : ∀ w ∈ Metric.ball (0 : ℂ) r,
       HasFDerivWithinAt ψ
         ((ContinuousLinearMap.toSpanSingleton ℂ
-          (((I : ℂ) - starRingEnd ℂ (I : ℂ)) / (1 - w) ^ 2)).restrictScalars ℝ)
+          (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2))
+            |>.restrictScalars ℝ)
         (Metric.ball (0 : ℂ) r) w := fun w hw ↦ by
     have hw_ne : w ≠ 1 := by
       rintro rfl
       rw [Metric.mem_ball, dist_zero_right, norm_one] at hw
       linarith
-    exact (hasDerivAt_discCoordinateHomeomorph_symm I hw_ne).hasFDerivAt.restrictScalars
+    exact (hasDerivAt_discCoordinateHomeomorph_symm .I hw_ne).hasFDerivAt.restrictScalars
       ℝ |>.hasFDerivWithinAt
   rw [volume_eq_lintegral, himage,
     MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul volume
       measurableSet_ball hderiv hinj]
   have hcongr : ∀ w ∈ Metric.ball (0 : ℂ) r,
       ENNReal.ofReal |(ContinuousLinearMap.toSpanSingleton ℂ
-          (((I : ℂ) - starRingEnd ℂ (I : ℂ)) / (1 - w) ^ 2)
+          (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2)
         |>.restrictScalars ℝ).det| * ↑((1 / ‖(ψ w).im‖₊) ^ 2 : NNReal) =
       ENNReal.ofReal (4 / (1 - ‖w‖ ^ 2) ^ 2) := fun w hw ↦ by
     have hw_norm : ‖w‖ < 1 := (mem_ball_zero_iff.mp hw).trans hr_lt
@@ -849,10 +707,12 @@ theorem volume_ball_eq (z : ℍ) {R : ℝ} (hR : 0 ≤ R) :
         I_re, I_im, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
       ring
     have hdet : ((ContinuousLinearMap.toSpanSingleton ℂ
-          (((I : ℂ) - starRingEnd ℂ (I : ℂ)) / (1 - w) ^ 2)).restrictScalars ℝ).det =
+          (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2))
+            |>.restrictScalars ℝ).det =
         4 / ‖1 - w‖ ^ 4 := by
       rw [det_toSpanSingleton_restrictScalars, Complex.normSq_div, map_pow]
-      have hnum : Complex.normSq ((I : ℂ) - starRingEnd ℂ (I : ℂ)) = 4 := by
+      have hnum :
+          Complex.normSq ((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) = 4 := by
         simp [Complex.normSq_apply]; norm_num
       rw [hnum, Complex.normSq_eq_norm_sq, show (‖1 - w‖ ^ 2) ^ 2 = ‖1 - w‖ ^ 4 by ring]
     have hnn_eq : (↑((1 / ‖(ψ w).im‖₊) ^ 2 : NNReal) : ℝ≥0∞) =

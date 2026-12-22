@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Basic
 
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.Number.Reverse
 import TauCeti.Analysis.Green.AbsolutelyContinuous
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -35,8 +34,8 @@ This module develops potential-gradient Green identities on `ℂ`:
 4. **Planar Green's third identity and logarithmic single-pole flux witness**: winding-weighted,
    Jordan, and `TauCeti.Contour.Cycle` Green's third identities against
    `TauCeti.planarNewtonianKernel`, harmonic boundary-layer representation and exterior vanishing,
-   the punctured-plane logarithmic circle-flux witness (`-1 ≠ 0`), and `circlePiecewiseC1` /
-   `annulusCycle` annular harmonic representation.
+   the punctured-plane logarithmic circle-flux witness (`-1 ≠ 0`), and `annulusCycle` annular
+   harmonic representation (built directly on `TauCeti.Contour.circleCycle`).
 
 ## Main declarations
 
@@ -60,7 +59,7 @@ This module develops potential-gradient Green identities on `ℂ`:
   `PaperLib.Contour.Cycle.green_third_identity_harmonic`,
   `PaperLib.Contour.Cycle.green_third_identity_harmonic_of_windingNumber_eq_zero`,
   `PaperLib.Green.integral_normalDerivFlux_planarNewtonianKernel_circleMap`,
-  `PaperLib.Green.circlePiecewiseC1`, `PaperLib.Green.annulusCycle`,
+  `PaperLib.Green.annulusCycle`,
   `PaperLib.Green.windingNumber_annulusCycle_eq_one`,
   `PaperLib.Green.windingNumber_annulusCycle_eq_zero`,
   `PaperLib.Green.annulusCycle_green_third_identity_harmonic`
@@ -444,11 +443,11 @@ theorem Contour.Cycle.green_first_identity (C : Contour.Cycle) {U : Set ℂ}
     {u v : ℂ → ℝ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hu : ContDiffOn ℝ 2 u U) (hv : ContDiffOn ℝ 1 v U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (Green.normalDerivFlux v u γ) volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ C.windingWeight z *
         (v z * Δ u z + ⟪Green.planarGrad v z, Green.planarGrad u z⟫_ℝ)) U ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux v u γ t) =
         ∫ z in U, C.windingWeight z *
           (v z * Δ u z + ⟪Green.planarGrad v z, Green.planarGrad u z⟫_ℝ) := by
@@ -542,11 +541,11 @@ theorem Contour.Cycle.green_second_identity (C : Contour.Cycle) {U : Set ℂ}
     {u v : ℂ → ℝ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hu : ContDiffOn ℝ 2 u U) (hv : ContDiffOn ℝ 2 v U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (fun t ↦ Green.normalDerivFlux u v γ t - Green.normalDerivFlux v u γ t)
         volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ C.windingWeight z * (u z * Δ v z - v z * Δ u z)) U ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux u v γ t - Green.normalDerivFlux v u γ t) =
         ∫ z in U, C.windingWeight z * (u z * Δ v z - v z * Δ u z) := by
   have h1 := PaperLib.Contour.Cycle.green_first_identity C hU htrace hv
@@ -560,11 +559,11 @@ theorem Contour.Cycle.green_second_identity (C : Contour.Cycle) {U : Set ℂ}
     dsimp only; rw [real_inner_comm (Green.planarGrad u z) (Green.planarGrad v z)]; ring
   refine ⟨fun γ hγ ↦ (h1.1 γ hγ).sub (h2.1 γ hγ),
     (h1.2.1.sub h2.2.1).congr_fun harea_eq hU.measurableSet, ?_⟩
-  have hsum : (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+  have hsum : (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux u v γ t - Green.normalDerivFlux v u γ t) =
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux u v γ t) -
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux v u γ t) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun γ hγ ↦ ?_
@@ -630,9 +629,9 @@ theorem Contour.Cycle.integral_normalDerivFlux_eq_zero_of_harmonicOn
     (C : Contour.Cycle) {U : Set ℂ} {u : ℂ → ℝ} (hU : IsOpen U)
     (htrace : Contour.Cycle.IsIn C U) (hu : HarmonicOnNhd u U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (Green.normalDerivFlux 1 u γ) volume γ.a γ.b) ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.normalDerivFlux 1 u γ t) = 0 := by
   have h := PaperLib.Contour.Cycle.green_first_identity C hU htrace hu.contDiffOn
     contDiffOn_const hindex (v := 1)
@@ -769,7 +768,7 @@ theorem eq_const_of_harmonicOn_eq_const_jordan
       ext h
       rw [← real_inner_planarGrad_eq_fderiv, hgrad_zero w (hED hw), inner_zero_left,
         Pi.zero_apply, zero_apply]
-    have hE_ne : E ≠ ∅ := Set.nonempty_iff_ne_empty.mp ⟨z, mem_connectedComponentIn hzD⟩
+    have hE_ne : E ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨z, mem_connectedComponentIn hzD⟩
     have hE_bnd : IsBounded E :=
       (isBounded_filledHull.mpr hΓ_cpt.isBounded).subset (hED.trans sdiff_subset)
     have hE_ne_univ : E ≠ univ := fun h ↦
@@ -1106,7 +1105,7 @@ theorem Contour.Cycle.green_third_identity (C : Contour.Cycle) {U : Set ℂ}
     {u : ℂ → ℝ} {w : ℂ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hu : ContDiffOn ℝ 2 u U) (hindex : Contour.Cycle.IsNullHomologous C U)
     (hwU : w ∈ U) (hw_trace : w ∉ C.trace) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (fun t ↦
         Green.normalDerivFlux (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) u γ t -
           Green.normalDerivFlux u (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) γ t)
@@ -1114,7 +1113,7 @@ theorem Contour.Cycle.green_third_identity (C : Contour.Cycle) {U : Set ℂ}
       IntegrableOn (fun z ↦ C.windingWeight z *
         (TauCeti.planarNewtonianKernel (z - w) * Δ u z)) U ∧
       (C.windingNumber w).re * u w =
-        (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+        (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
           ∫ t in γ.a..γ.b,
             Green.normalDerivFlux (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) u γ t -
               Green.normalDerivFlux u (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) γ t) -
@@ -1134,7 +1133,7 @@ theorem Contour.Cycle.green_third_identity (C : Contour.Cycle) {U : Set ℂ}
       rfl
     exact (notMem_tsupport_iff_eventuallyEq.mpr hev) hz
   let B : (ℂ → ℝ) → (ℂ → ℝ) → ℝ := fun f g ↦
-    ∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+    ∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
       ∫ t in γ.a..γ.b, Green.normalDerivFlux f g γ t - Green.normalDerivFlux g f γ t
   have hB_congr : ∀ f₁ f₂ g₁ g₂ : ℂ → ℝ,
       EqOn f₁ f₂ C.trace → EqOn (Green.planarGrad f₁) (Green.planarGrad f₂) C.trace →
@@ -1163,12 +1162,12 @@ theorem Contour.Cycle.green_third_identity (C : Contour.Cycle) {U : Set ℂ}
           (mem_closedBall_self hδ.le) hcball hz
       rw [C.windingWeight_eq_of_notMem (hcball hz),
         Contour.Cycle.windingNumber_eq_of_mem_connectedComponentIn hconn])
-  have htr_sub : ∀ γ ∈ FreeAbelianGroup.support C, γ '' uIcc γ.a γ.b ⊆ U := fun γ hγ z hz ↦
+  have htr_sub : ∀ γ ∈ FreeAddCommGroup.support C, γ '' uIcc γ.a γ.b ⊆ U := fun γ hγ z hz ↦
     (Contour.Cycle.isIn_iff.mp htrace) (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hz⟩)
-  have htr_avoid : ∀ γ ∈ FreeAbelianGroup.support C, w ∉ γ '' uIcc γ.a γ.b := fun γ hγ hm ↦
+  have htr_avoid : ∀ γ ∈ FreeAddCommGroup.support C, w ∉ γ '' uIcc γ.a γ.b := fun γ hγ hm ↦
     hw_trace (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hm⟩)
   refine ⟨fun γ hγ ↦ Green.intervalIntegrable_normalDerivFlux_sub_kernel
-      γ.isPiecewiseC1On.absolutelyContinuousOnInterval hU (htr_sub γ hγ) hu (htr_avoid γ hγ),
+      γ.absolutelyContinuousOnInterval hU (htr_sub γ hγ) hu (htr_avoid γ hγ),
     hint_U, hformula⟩
 
 /-- **Boundary-layer representation of harmonic functions for null-homologous contour cycles**:
@@ -1177,13 +1176,13 @@ theorem Contour.Cycle.green_third_identity_harmonic (C : Contour.Cycle)
     {U : Set ℂ} {u : ℂ → ℝ} {w : ℂ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hu : HarmonicOnNhd u U) (hindex : Contour.Cycle.IsNullHomologous C U)
     (hwU : w ∈ U) (hw_trace : w ∉ C.trace) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (fun t ↦
         Green.normalDerivFlux (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) u γ t -
           Green.normalDerivFlux u (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) γ t)
         volume γ.a γ.b) ∧
       (C.windingNumber w).re * u w =
-        ∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+        ∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
           ∫ t in γ.a..γ.b,
             Green.normalDerivFlux (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) u γ t -
               Green.normalDerivFlux u (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) γ t := by
@@ -1204,7 +1203,7 @@ theorem Contour.Cycle.green_third_identity_harmonic_of_windingNumber_eq_zero
     (htrace : Contour.Cycle.IsIn C U) (hu : HarmonicOnNhd u U)
     (hindex : Contour.Cycle.IsNullHomologous C U)
     (hw_trace : w ∉ C.trace) (hwind : C.windingNumber w = 0) :
-    (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+    (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
       ∫ t in γ.a..γ.b,
         Green.normalDerivFlux (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) u γ t -
           Green.normalDerivFlux u (fun z ↦ TauCeti.planarNewtonianKernel (z - w)) γ t) = 0 := by
@@ -1252,100 +1251,32 @@ theorem integral_normalDerivFlux_planarNewtonianKernel_circleMap (w : ℂ) {R : 
   rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
   refine ⟨by field_simp, by norm_num⟩
 
-/-- The positively oriented circle `circleMap z₀ r` on `[0, 2π]` (`0 < r`) bundled as a
-`Contour.PiecewiseC1ClosedCurve`. -/
-def circlePiecewiseC1 (z₀ : ℂ) (r : ℝ) (_hr : 0 < r) : Contour.PiecewiseC1ClosedCurve :=
-  Contour.circleCurve z₀ r
-
-/-- Defining formula for `circlePiecewiseC1`. -/
-theorem circlePiecewiseC1_def (z₀ : ℂ) (r : ℝ) (hr : 0 < r) :
-    circlePiecewiseC1 z₀ r hr = Contour.circleCurve z₀ r := by rfl
-
-/-- Initial parameter of `circlePiecewiseC1` is `0`. -/
-@[simp, grind =]
-theorem circlePiecewiseC1_a (z₀ : ℂ) (r : ℝ) (hr : 0 < r) :
-    (circlePiecewiseC1 z₀ r hr).a = 0 := by
-  rw [circlePiecewiseC1_def, Contour.circleCurve_a]
-
-/-- Terminal parameter of `circlePiecewiseC1` is `2π`. -/
-@[simp, grind =]
-theorem circlePiecewiseC1_b (z₀ : ℂ) (r : ℝ) (hr : 0 < r) :
-    (circlePiecewiseC1 z₀ r hr).b = 2 * Real.pi := by
-  rw [circlePiecewiseC1_def, Contour.circleCurve_b]
-
-/-- On `[0, 2π]`, `circlePiecewiseC1 z₀ r hr` agrees with `circleMap z₀ r`. -/
-@[simp, grind =]
-theorem circlePiecewiseC1_apply {z₀ : ℂ} {r t : ℝ} (hr : 0 < r) (ht : t ∈ uIcc 0 (2 * Real.pi)) :
-    circlePiecewiseC1 z₀ r hr t = circleMap z₀ r t := by
-  rw [circlePiecewiseC1_def, Contour.circleCurve_apply ht]
-
-private lemma trace_circlePiecewiseC1 (z₀ : ℂ) (r : ℝ) (hr : 0 < r) :
-    Contour.Cycle.trace (FreeAbelianGroup.of (circlePiecewiseC1 z₀ r hr)) = sphere z₀ r := by
-  let γ := circlePiecewiseC1 z₀ r hr
-  let f : ℝ → ℂ := γ
-  have htr : Contour.Cycle.trace (FreeAbelianGroup.of γ) = f '' uIcc γ.a γ.b :=
-    Contour.Cycle.trace_of γ
-  have ha : γ.a = 0 := circlePiecewiseC1_a z₀ r hr
-  have hb : γ.b = 2 * Real.pi := circlePiecewiseC1_b z₀ r hr
-  have him : f '' uIcc 0 (2 * Real.pi) = circleMap z₀ r '' uIcc 0 (2 * Real.pi) :=
-    image_congr fun t ht ↦ circlePiecewiseC1_apply hr ht
-  change Contour.Cycle.trace (FreeAbelianGroup.of γ) = sphere z₀ r
-  rw [htr, ha, hb, him, Complex.image_circleMap_uIcc, abs_of_pos hr]
-
-private lemma windingNumber_circlePiecewiseC1_eq_one {z₀ w : ℂ} {r : ℝ} (hr : 0 < r)
-    (hw : ‖w - z₀‖ < r) :
-    Contour.Cycle.windingNumber w (FreeAbelianGroup.of (circlePiecewiseC1 z₀ r hr)) = 1 := by
-  let γ := circlePiecewiseC1 z₀ r hr
-  let f : ℝ → ℂ := γ
-  have hof : Contour.Cycle.windingNumber w (FreeAbelianGroup.of γ) =
-      Contour.windingNumber f γ.a γ.b w := Contour.Cycle.windingNumber_of γ w
-  have ha : γ.a = 0 := circlePiecewiseC1_a z₀ r hr
-  have hb : γ.b = 2 * Real.pi := circlePiecewiseC1_b z₀ r hr
-  change Contour.Cycle.windingNumber w (FreeAbelianGroup.of γ) = 1
-  rw [hof, ha, hb, Contour.windingNumber_congr_curve (γ₂ := circleMap z₀ r) fun t ht ↦
-    circlePiecewiseC1_apply hr (uIoo_subset_uIcc_self ht)]
-  exact Contour.windingNumber_circleMap_eq_one_of_dist_lt (by simpa only [dist_eq_norm] using hw)
-
-private lemma windingNumber_circlePiecewiseC1_eq_zero {z₀ w : ℂ} {r : ℝ} (hr : 0 < r)
-    (hw : r < ‖w - z₀‖) :
-    Contour.Cycle.windingNumber w (FreeAbelianGroup.of (circlePiecewiseC1 z₀ r hr)) = 0 := by
-  let γ := circlePiecewiseC1 z₀ r hr
-  let f : ℝ → ℂ := γ
-  have hof : Contour.Cycle.windingNumber w (FreeAbelianGroup.of γ) =
-      Contour.windingNumber f γ.a γ.b w := Contour.Cycle.windingNumber_of γ w
-  have ha : γ.a = 0 := circlePiecewiseC1_a z₀ r hr
-  have hb : γ.b = 2 * Real.pi := circlePiecewiseC1_b z₀ r hr
-  change Contour.Cycle.windingNumber w (FreeAbelianGroup.of γ) = 0
-  rw [hof, ha, hb, Contour.windingNumber_congr_curve (γ₂ := circleMap z₀ r) fun t ht ↦
-    circlePiecewiseC1_apply hr (uIoo_subset_uIcc_self ht)]
-  exact Contour.windingNumber_circleMap_eq_zero_of_lt_dist hr.le
-    (by simpa only [dist_eq_norm] using hw)
-
 /-- Positively oriented annular boundary `1`-cycle: outer positive circle of radius `r₂` minus
 inner positive circle of radius `r₁`, centered at `z₀`. -/
-def annulusCycle (z₀ : ℂ) (r₁ r₂ : ℝ) (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) : Contour.Cycle :=
-  FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₂ hr₂) -
-    FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₁ hr₁)
+def annulusCycle (z₀ : ℂ) (r₁ r₂ : ℝ) (_hr₁ : 0 < r₁) (_hr₂ : 0 < r₂) : Contour.Cycle :=
+  Contour.circleCycle z₀ r₂ - Contour.circleCycle z₀ r₁
 
 /-- Defining formula for `annulusCycle`. -/
 theorem annulusCycle_def (z₀ : ℂ) (r₁ r₂ : ℝ) (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) :
     annulusCycle z₀ r₁ r₂ hr₁ hr₂ =
-      FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₂ hr₂) -
-        FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₁ hr₁) := by rfl
+      Contour.circleCycle z₀ r₂ - Contour.circleCycle z₀ r₁ := by rfl
 
 /-- The geometric trace of `annulusCycle z₀ r₁ r₂` lies in `sphere z₀ r₂ ∪ sphere z₀ r₁`. -/
 theorem trace_annulusCycle_subset (z₀ : ℂ) (r₁ r₂ : ℝ) (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) :
     (annulusCycle z₀ r₁ r₂ hr₁ hr₂).trace ⊆ sphere z₀ r₂ ∪ sphere z₀ r₁ := by
   rw [annulusCycle_def, sub_eq_add_neg]
   refine (Contour.Cycle.trace_add_subset _ _).trans ?_
-  rw [Contour.Cycle.trace_neg, trace_circlePiecewiseC1, trace_circlePiecewiseC1]
+  rw [Contour.Cycle.trace_neg, Contour.Cycle.trace_circleCycle,
+    Contour.Cycle.trace_circleCycle, abs_of_pos hr₂, abs_of_pos hr₁]
 
 /-- Inside the open annulus `r₁ < ‖w - z₀‖ < r₂`, `annulusCycle` has winding number `1`. -/
 theorem windingNumber_annulusCycle_eq_one {z₀ w : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
     (hw₁ : r₁ < ‖w - z₀‖) (hw₂ : ‖w - z₀‖ < r₂) :
     Contour.Cycle.windingNumber w (annulusCycle z₀ r₁ r₂ hr₁ hr₂) = 1 := by
-  rw [annulusCycle_def, map_sub, windingNumber_circlePiecewiseC1_eq_one hr₂ hw₂,
-    windingNumber_circlePiecewiseC1_eq_zero hr₁ hw₁, sub_zero]
+  rw [annulusCycle_def, map_sub,
+    Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (by simpa [dist_eq_norm] using hw₂),
+    Contour.Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hr₁.le
+      (by simpa [dist_eq_norm] using hw₁), sub_zero]
 
 /-- Outside the closed annulus (`‖w - z₀‖ < r₁` or `r₂ < ‖w - z₀‖`, with `r₁ ≤ r₂`),
 `annulusCycle` has winding number `0`. -/
@@ -1354,10 +1285,14 @@ theorem windingNumber_annulusCycle_eq_zero {z₀ w : ℂ} {r₁ r₂ : ℝ} (hr�
     Contour.Cycle.windingNumber w (annulusCycle z₀ r₁ r₂ hr₁ hr₂) = 0 := by
   rw [annulusCycle_def, map_sub]
   rcases hw with hlt | hgt
-  · rw [windingNumber_circlePiecewiseC1_eq_one hr₂ (hlt.trans_le hr₁₂),
-      windingNumber_circlePiecewiseC1_eq_one hr₁ hlt, sub_self]
-  · rw [windingNumber_circlePiecewiseC1_eq_zero hr₂ hgt,
-      windingNumber_circlePiecewiseC1_eq_zero hr₁ (hr₁₂.trans_lt hgt), sub_self]
+  · rw [Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt
+        (by simpa [dist_eq_norm] using hlt.trans_le hr₁₂),
+      Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt
+        (by simpa [dist_eq_norm] using hlt), sub_self]
+  · rw [Contour.Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hr₂.le
+        (by simpa [dist_eq_norm] using hgt),
+      Contour.Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hr₁.le
+        (by simpa [dist_eq_norm] using hr₁₂.trans_lt hgt), sub_self]
 
 /-- An open set `U` containing the closed annulus `{z | r₁ ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r₂}`
 contains the trace of `annulusCycle`, and `annulusCycle` is null-homologous in `U`. -/
@@ -1408,28 +1343,28 @@ theorem annulusCycle_green_third_identity_harmonic
   rw [windingNumber_annulusCycle_eq_one hr₁ hr₂ hw₁ hw₂, Complex.one_re, one_mul] at h3
   let Gw : ℂ → ℝ := fun z ↦ TauCeti.planarNewtonianKernel (z - w)
   let L : Contour.Cycle →+ ℝ :=
-    FreeAbelianGroup.lift fun γ : Contour.PiecewiseC1ClosedCurve ↦
+    FreeAddCommGroup.lift fun γ : Contour.AbsolutelyContinuousClosedCurve ↦
       ∫ t in γ.a..γ.b, normalDerivFlux Gw u γ t - normalDerivFlux u Gw γ t
-  have hL_sum : L C = ∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+  have hL_sum : L C = ∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
       ∫ t in γ.a..γ.b, normalDerivFlux Gw u γ t - normalDerivFlux u Gw γ t := by
-    conv_lhs => rw [FreeAbelianGroup.eq_sum_support_coeff_smul_of C]
-    simp only [map_sum, map_zsmul, L, FreeAbelianGroup.lift_apply_of, zsmul_eq_mul]
-  have hL_circle (r : ℝ) (hr : 0 < r) :
-      L (FreeAbelianGroup.of (circlePiecewiseC1 z₀ r hr)) =
+    conv_lhs => rw [FreeAddCommGroup.eq_sum_support_coeff_smul_of C]
+    simp only [map_sum, map_zsmul, L, FreeAddCommGroup.lift_apply_of, zsmul_eq_mul]
+  have hL_circle (r : ℝ) :
+      L (Contour.circleCycle z₀ r) =
         ∫ t in (0 : ℝ)..(2 * Real.pi),
           normalDerivFlux Gw u (circleMap z₀ r) t - normalDerivFlux u Gw (circleMap z₀ r) t := by
-    simp only [L, FreeAbelianGroup.lift_apply_of, circlePiecewiseC1_a, circlePiecewiseC1_b]
+    simp only [L, Contour.circleCycle_def, FreeAddCommGroup.lift_apply_of,
+      Contour.circleCurve_a, Contour.circleCurve_b]
     refine intervalIntegral.integral_congr_uIoo fun t ht ↦ ?_
-    have heq : EqOn (circlePiecewiseC1 z₀ r hr) (circleMap z₀ r) (uIoo 0 (2 * Real.pi)) :=
-      fun s hs ↦ circlePiecewiseC1_apply hr (uIoo_subset_uIcc_self hs)
-    have hval : circlePiecewiseC1 z₀ r hr t = circleMap z₀ r t := heq ht
-    have hder : deriv (circlePiecewiseC1 z₀ r hr) t = deriv (circleMap z₀ r) t :=
+    have heq : EqOn (Contour.circleCurve z₀ r) (circleMap z₀ r) (uIoo 0 (2 * Real.pi)) :=
+      fun s hs ↦ Contour.circleCurve_apply (uIoo_subset_uIcc_self hs)
+    have hval : Contour.circleCurve z₀ r t = circleMap z₀ r t := heq ht
+    have hder : deriv (Contour.circleCurve z₀ r) t = deriv (circleMap z₀ r) t :=
       heq.deriv isOpen_Ioo ht
     simp only [normalDerivFlux_apply, hval, hder]
   rw [h3, ← hL_sum]
-  change L (FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₂ hr₂) -
-      FreeAbelianGroup.of (circlePiecewiseC1 z₀ r₁ hr₁)) = _
-  rw [map_sub, hL_circle r₂ hr₂, hL_circle r₁ hr₁]
+  change L (Contour.circleCycle z₀ r₂ - Contour.circleCycle z₀ r₁) = _
+  rw [map_sub, hL_circle r₂, hL_circle r₁]
 
 /-- Non-vacuity witness on a non-simply-connected punctured domain `{z₀}ᶜ`: `G_{z₀}` is harmonic
 on `{z₀}ᶜ`, yet `annulusCycle_green_third_identity_harmonic` recovers `G_{z₀}(w)` on every

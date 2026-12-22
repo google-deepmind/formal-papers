@@ -166,7 +166,7 @@ lemma isBalanced3_of_injective_prod {r c : Fin 9 → Fin 3}
     have hr : Fintype.card {p : Fin 3 × Fin 3 // p.1 = i} = 3 := by
       let e' : Fin 3 ≃ {p : Fin 3 × Fin 3 // p.1 = i} :=
         { toFun := fun j ↦ ⟨(i, j), rfl⟩
-          invFun := fun p ↦ p.1.2
+          invFun := fun p ↦ p.val.2
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨a, b⟩, hab⟩ ↦ Subtype.ext (Prod.ext hab.symm rfl) }
       simpa using (Fintype.card_congr e').symm
@@ -178,7 +178,7 @@ lemma isBalanced3_of_injective_prod {r c : Fin 9 → Fin 3}
     have hc : Fintype.card {p : Fin 3 × Fin 3 // p.2 = j} = 3 := by
       let e' : Fin 3 ≃ {p : Fin 3 × Fin 3 // p.2 = j} :=
         { toFun := fun i ↦ ⟨(i, j), rfl⟩
-          invFun := fun p ↦ p.1.1
+          invFun := fun p ↦ p.val.1
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨a, b⟩, hab⟩ ↦ Subtype.ext (Prod.ext rfl hab.symm) }
       simpa using (Fintype.card_congr e').symm
@@ -335,8 +335,8 @@ lemma canonColorPerm_comp_isCanonPart3 (σ : Equiv.Perm (Fin 3)) {f : Fin 9 → 
 def balanced3Equiv :
     Equiv.Perm (Fin 3) × {f : Fin 9 → Fin 3 // IsCanonPart3 f} ≃
       {f : Fin 9 → Fin 3 // IsBalanced3 f} where
-  toFun p := ⟨p.1 ∘ p.2.1, isBalanced3_comp_left p.2.2.1 p.1⟩
-  invFun f := (canonColorPerm f.2, ⟨canonize3 f.1, isCanonPart3_canonize3 f.2⟩)
+  toFun p := ⟨p.1 ∘ p.2.val, isBalanced3_comp_left p.2.property.1 p.1⟩
+  invFun f := (canonColorPerm f.property, ⟨canonize3 f.val, isCanonPart3_canonize3 f.property⟩)
   left_inv p := by
     rcases p with ⟨σ, ⟨f, hf⟩⟩
     have hperm := canonColorPerm_comp_isCanonPart3 σ hf
@@ -348,7 +348,7 @@ def balanced3Equiv :
   right_inv f := by
     refine Subtype.ext ?_
     dsimp only
-    rw [canonize3_eq_symm_comp f.2]
+    rw [canonize3_eq_symm_comp f.property]
     ext x
     simp
 
@@ -360,40 +360,40 @@ theorem card_balanced3 : Fintype.card {f : Fin 9 → Fin 3 // IsBalanced3 f} = 1
   let e : {f : Fin 9 → Fin 3 // IsBalanced3 f} ≃
       {p : Finset (Fin 9) × Finset (Fin 9) // P3 p} :=
     { toFun := fun f ↦
-        ⟨(Finset.univ.filter fun x ↦ f.1 x = 0, Finset.univ.filter fun x ↦ f.1 x = 1),
-          ⟨f.2 0, Finset.subset_compl_iff_disjoint_left.mpr
+        ⟨(Finset.univ.filter fun x ↦ f.val x = 0, Finset.univ.filter fun x ↦ f.val x = 1),
+          ⟨f.property 0, Finset.subset_compl_iff_disjoint_left.mpr
             (Finset.disjoint_left.mpr fun x h0 h1 ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
               rw [h0] at h1
               exact absurd h1 (by decide)),
-            f.2 1⟩⟩
+            f.property 1⟩⟩
       invFun := fun p ↦
-        ⟨fun x ↦ if x ∈ p.1.1 then 0 else if x ∈ p.1.2 then 1 else 2, by
-          obtain ⟨h0, hsub, h1⟩ := p.2
-          have hdisj : Disjoint p.1.1 p.1.2 :=
+        ⟨fun x ↦ if x ∈ p.val.1 then 0 else if x ∈ p.val.2 then 1 else 2, by
+          obtain ⟨h0, hsub, h1⟩ := p.property
+          have hdisj : Disjoint p.val.1 p.val.2 :=
             Finset.subset_compl_iff_disjoint_left.mp hsub
           intro i
           fin_cases i
           · convert h0 using 2
             ext x
             simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            by_cases hx0 : x ∈ p.1.1 <;> by_cases hx1 : x ∈ p.1.2 <;> simp [hx0, hx1]
+            by_cases hx0 : x ∈ p.val.1 <;> by_cases hx1 : x ∈ p.val.2 <;> simp [hx0, hx1]
           · convert h1 using 2
             ext x
             simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            by_cases hx0 : x ∈ p.1.1
-            · have hx1 : x ∉ p.1.2 := Finset.disjoint_left.mp hdisj hx0
+            by_cases hx0 : x ∈ p.val.1
+            · have hx1 : x ∉ p.val.2 := Finset.disjoint_left.mp hdisj hx0
               simp [hx0, hx1]
-            · by_cases hx1 : x ∈ p.1.2 <;> simp [hx0, hx1]
+            · by_cases hx1 : x ∈ p.val.2 <;> simp [hx0, hx1]
           · have h2 : (Finset.univ.filter fun x : Fin 9 ↦
-                (if x ∈ p.1.1 then (0 : Fin 3) else if x ∈ p.1.2 then 1 else 2) = 2) =
-                (p.1.1 ∪ p.1.2)ᶜ := by
+                (if x ∈ p.val.1 then (0 : Fin 3) else if x ∈ p.val.2 then 1 else 2) = 2) =
+                (p.val.1 ∪ p.val.2)ᶜ := by
               ext x
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl,
                 Finset.mem_union, not_or]
-              by_cases hx0 : x ∈ p.1.1 <;> by_cases hx1 : x ∈ p.1.2 <;> simp [hx0, hx1]
+              by_cases hx0 : x ∈ p.val.1 <;> by_cases hx1 : x ∈ p.val.2 <;> simp [hx0, hx1]
             change (Finset.univ.filter fun x : Fin 9 ↦
-              (if x ∈ p.1.1 then (0 : Fin 3) else if x ∈ p.1.2 then 1 else 2) = 2).card = 3
+              (if x ∈ p.val.1 then (0 : Fin 3) else if x ∈ p.val.2 then 1 else 2) = 2).card = 3
             rw [h2, Finset.card_compl, Finset.card_union_of_disjoint hdisj, h0, h1,
               Fintype.card_fin]⟩
       left_inv := fun ⟨f, _⟩ ↦ by
@@ -580,13 +580,13 @@ theorem partOfIdx_idxOfPart {f : Fin 9 → Fin 3} (hf : IsCanonPart3 f) :
 /-- Computable bijection `Fin 280 ≃ {f // IsCanonPart3 f}`. -/
 def canonPart3Equiv : Fin 280 ≃ {f : Fin 9 → Fin 3 // IsCanonPart3 f} where
   toFun i := ⟨partOfIdx i, isCanonPart3_partOfIdx i⟩
-  invFun f := idxOfPart f.1
+  invFun f := idxOfPart f.val
   left_inv i := idxOfPart_partOfIdx i
-  right_inv f := Subtype.ext (partOfIdx_idxOfPart f.2)
+  right_inv f := Subtype.ext (partOfIdx_idxOfPart f.property)
 
 @[simp]
 lemma canonPart3Equiv_apply_val (i : Fin 280) :
-    (canonPart3Equiv i).1 = partOfIdx i :=
+    (canonPart3Equiv i).val = partOfIdx i :=
   rfl
 
 /-- Explicit computable bijection `Equiv.Perm (Fin 3) × Fin 280 ≃ {f // IsBalanced3 f}`. -/
@@ -596,7 +596,7 @@ def balanced3FinEquiv :
 
 @[simp]
 lemma balanced3FinEquiv_apply_val (p : Equiv.Perm (Fin 3) × Fin 280) :
-    (balanced3FinEquiv p).1 = p.1 ∘ partOfIdx p.2 :=
+    (balanced3FinEquiv p).val = p.1 ∘ partOfIdx p.2 :=
   rfl
 
 end ExplicitEnumeration
@@ -749,8 +749,8 @@ private lemma card_validBlockCarrier_fiber
       { toFun := fun ⟨⟨σ, τ⟩, h⟩ ↦
           (fun k ↦ ⟨fun l ↦ σ k l, h.2.1 k⟩, fun l ↦ ⟨fun k ↦ τ k l, h.2.2 l⟩)
         invFun := fun p ↦
-          ⟨(fun k l ↦ (p.1 k).1 l, fun k l ↦ (p.2 l).1 k),
-            ⟨hortho, fun k ↦ (p.1 k).2, fun l ↦ (p.2 l).2⟩⟩
+          ⟨(fun k l ↦ (p.1 k).val l, fun k l ↦ (p.2 l).val k),
+            ⟨hortho, fun k ↦ (p.1 k).property, fun l ↦ (p.2 l).property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr eST, Fintype.card_prod, Fintype.card_pi, Fintype.card_pi]

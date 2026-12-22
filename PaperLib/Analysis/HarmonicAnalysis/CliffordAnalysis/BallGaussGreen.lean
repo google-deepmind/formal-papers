@@ -203,8 +203,8 @@ private lemma integral_toSphere_inner_const_eq_zero {n : ℕ} (v : EuclideanSpac
     (Homeomorph.mk
       ⟨g, g, fun θ ↦ Subtype.ext (neg_neg (θ : En)),
         fun θ ↦ Subtype.ext (neg_neg (θ : En))⟩
-      (continuous_subtype_val.neg.subtype_mk _)
-      (continuous_subtype_val.neg.subtype_mk _)).measurableEmbedding
+      (continuous_subtypeVal.neg.subtype_mk _)
+      (continuous_subtypeVal.neg.subtype_mk _)).measurableEmbedding
   have hI : (∫ θ : sphere (0 : En) 1, ⟪v, (θ : En)⟫_ℝ ∂σ) =
       -(∫ θ : sphere (0 : En) 1, ⟪v, (θ : En)⟫_ℝ ∂σ) := by
     conv_lhs => rw [← hmap_σ]
@@ -235,8 +235,8 @@ private lemma continuousOn_integral_toSphere_inner {n : ℕ} {R : ℝ}
   · have hc_smul : Continuous fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
         r • (θ : EuclideanSpace ℝ (Fin n)) :=
       (continuous_const : Continuous fun _ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ r).smul
-        continuous_subtype_val
-    exact ((hF.comp hc_smul).inner (𝕜 := ℝ) continuous_subtype_val).aestronglyMeasurable
+        continuous_subtypeVal
+    exact ((hF.comp hc_smul).inner (𝕜 := ℝ) continuous_subtypeVal).aestronglyMeasurable
   · refine ae_of_all _ fun θ ↦ ?_
     calc ‖⟪F (r • (θ : EuclideanSpace ℝ (Fin n))), (θ : EuclideanSpace ℝ (Fin n))⟫_ℝ‖
       _ ≤ ‖F (r • (θ : EuclideanSpace ℝ (Fin n)))‖ * ‖(θ : EuclideanSpace ℝ (Fin n))‖ :=
@@ -315,14 +315,14 @@ private lemma gaussGreen_ball_zero_gen {n : ℕ} (hn : 1 ≤ n) {R : ℝ} (hR : 
           (2 * deriv ρ (r ^ 2) * r) * ⟪F (r • (θ : En)), (θ : En)⟫_ℝ +
             ρ (r ^ 2) * g (r • (θ : En)) := fun θ ↦ by
         have hnorm : ‖r • (θ : En)‖ = r := by
-          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.property, mul_one]
         rw [fderivDivergence_radial_smul_gen hρ hF, hnorm, inner_smul_right]; ring
       have : IsFiniteMeasure σ :=
         ⟨by rw [TauCeti.toSphere_volume_apply_univ]; exact ENNReal.ofReal_lt_top⟩
       have hc_smul : Continuous fun θ : sphere (0 : En) 1 ↦ r • (θ : En) :=
-        (continuous_const : Continuous fun _ : sphere (0 : En) 1 ↦ r).smul continuous_subtype_val
+        (continuous_const : Continuous fun _ : sphere (0 : En) 1 ↦ r).smul continuous_subtypeVal
       have hc1 : Continuous fun θ : sphere (0 : En) 1 ↦ ⟪F (r • (θ : En)), (θ : En)⟫_ℝ :=
-        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtype_val
+        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtypeVal
       have hc2 : Continuous fun θ : sphere (0 : En) 1 ↦ g (r • (θ : En)) := hg_cont.comp hc_smul
       have hi1 : Integrable (fun θ : sphere (0 : En) 1 ↦ ⟪F (r • (θ : En)), (θ : En)⟫_ℝ) σ :=
         hc1.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -382,13 +382,14 @@ private lemma gaussGreen_ball_zero_gen {n : ℕ} (hn : 1 ≤ n) {R : ℝ} (hR : 
     have hfin : n - 1 = Module.finrank ℝ En - 1 := by rw [finrank_euclideanSpace_fin]
     rw [TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one (n - 1) 0 hR, hfin,
       TauCeti.euclideanHausdorffMeasure_restrict_sphere,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map, ← hfin,
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map, ← hfin,
       smul_eq_mul]
     dsimp only [Φ, σ]
     congr 1; refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
     dsimp only
     have hnorm : ‖(0 : En) + R • (θ : En)‖ = R := by
-      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.property,
+          mul_one]
     rw [hnorm, zero_add, inv_smul_smul₀ hR.ne']
   exact hΨR.symm.trans (hR_eq.symm.trans hΦR)
 
@@ -476,8 +477,8 @@ theorem exists_contDiff_eqOn_nhds_of_isCompact {E F : Type*} [NormedAddCommGroup
       ∃ V : Set E, IsOpen V ∧ K ⊆ V ∧ V ⊆ W ∧ EqOn g f V := by
   classical
   have hpoint : ∀ x : K, ∃ φ : E → ℝ, tsupport φ ⊆ W ∧ HasCompactSupport φ ∧ ContDiff ℝ ∞ φ ∧
-      range φ ⊆ Icc 0 1 ∧ φ x.1 = 1 :=
-    fun x ↦ exists_contDiff_tsupport_subset (hW.mem_nhds (hKW x.2))
+      range φ ⊆ Icc 0 1 ∧ φ x.val = 1 :=
+    fun x ↦ exists_contDiff_tsupport_subset (hW.mem_nhds (hKW x.property))
   choose φ hφ_ts hφ_cs hφ_cd hφ_rng hφ_one using hpoint
   let U : K → Set E := fun x ↦ {y : E | (1 / 2 : ℝ) < φ x y}
   have hU_open : ∀ x : K, IsOpen (U x) :=

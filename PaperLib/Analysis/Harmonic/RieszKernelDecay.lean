@@ -69,6 +69,11 @@ against the regularized polynomial weight `(lam + ‖y‖ ^ 2) ^ (-σ / 2)`:
   `MeasureTheory.not_integrable_abs_inv_mul_one_add_sq_inv_real`: standard Lean axioms positive and
   sharpness
   witnesses on `(ℝ, volume)`.
+
+## References
+
+* Roberta Filippucci, Marius Ghergu, *Higher order evolution inequalities with nonlinear
+  convolution terms*, arXiv:2203.10911 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ $y(n + 2) + A(n)\,y(n + 1) + B(n)\,y(n) = 0$ whose coefficients $A, B \colon \ma
 * `DifferenceEquation.witness_rational_distinct_minimal`,
   `DifferenceEquation.witness_equimodular_no_minimal`,
   `DifferenceEquation.witness_rational_subexp_minimal`
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma cpow_nat_succ_eq_mul {n : ℕ} (hn : 1 ≤ n) (α : ℂ) :
   have hnC : (n : ℂ) ≠ 0 := nat_cast_ne_zero_C hn
   have hmul : ((n + 1 : ℕ) : ℂ) = (((n : ℝ) * (1 + (n : ℝ)⁻¹) : ℝ) : ℂ) := by
     push_cast; field_simp [hnC]
-  rw [hmul, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg n) (by positivity)]
+  rw [hmul, Complex.ofReal_mul, Complex.ofReal_mul_cpow (Nat.cast_nonneg n)]
   simp only [Complex.ofReal_natCast, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_inv]
 
 private lemma tendsto_of_hasAllOrders_invNat {f c : ℕ → ℂ}

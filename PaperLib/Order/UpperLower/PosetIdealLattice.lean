@@ -66,6 +66,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   University Press, 2002, `doi:10.1017/cbo9780511809088`, ISBN 0-521-78451-4.
 * G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, ISBN 978-3-0348-0018-1.
+* Michal Botur, Ivan Chajda, Helmut Länger, *Orthogonal adjointness in posets with $0$*,
+  arXiv:2608.29732 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

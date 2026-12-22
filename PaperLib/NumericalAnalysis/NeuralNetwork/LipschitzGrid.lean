@@ -22,6 +22,12 @@ axioms, establishes an explicit Euclidean open-ball covering bound for hypercube
   `exists_relu_lipschitz_grid_approx`, `exists_relu_lipschitz_grid_approx_small_eps`.
 - **Hypercube Euclidean ball coverings and minimum-width obstruction**:
   `exists_ball_cover_hypercube`, `not_exists_relu_lipschitz_grid_approx_width_lt`.
+
+## References
+
+* Adrien Weihs, Jingmin Sun, Zecheng Zhang, Hayden Schaeffer, *A Deep Learning Framework for
+  Multi-Operator Learning: Architectures and Approximation Theory*, arXiv:2510.25379 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

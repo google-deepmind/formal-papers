@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.Semicircle.Moments
 
 import PaperLib.Analysis.SpecialFunctions.BesselAsymptotics
@@ -56,6 +56,11 @@ Wigner semicircle measure `TauCeti.Probability.semicircleReal`, and the Catalan 
   `Real.integral_exp_semicircleReal_zero_one_one`,
   `Real.pi_rpow_mul_two_pow_mul_gamma_ratio_even_two`: concrete non-vacuity witnesses at `ε = 1`,
   `(v, c) = (1, 1)`, and `m = 2`.
+
+## References
+
+* Lukasz Stepien, Krzysztof Pomorski, *Bogomolny approach in description of superconducting
+  structures*, arXiv:2308.09172 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

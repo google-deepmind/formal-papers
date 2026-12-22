@@ -40,6 +40,8 @@ homogeneous nilpotence ideal (as well as graded algebra equivalences from algebr
 
 * I. Assem, M. A. Gatica, R. Schiffler, and R. Taillefer, *Hochschild cohomology of relation
   extension algebras*, J. Pure Appl. Algebra 220 (2016), no. 7, 2471--2499.
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,10 +403,10 @@ noncomputable def cohomologyRetractDegHom (p : Γ →ₐ[R] Λ) (ι : Λ →ₐ[
     HochschildCohomologyDeg R Γ n →ₗ[R] HochschildCohomologyDeg R Λ n :=
   let gr : hochschildCohomologyGrading R Γ (n : ℤ) →ₗ[R]
       hochschildCohomologyGrading R Λ (n : ℤ) :=
-    { toFun := fun x ↦ ⟨cohomologyRetractHom p ι hpι x.1,
-        (cohomologyRetractHom p ι hpι).map_mem x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add _ x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul _ r x.1) }
+    { toFun := fun x ↦ ⟨cohomologyRetractHom p ι hpι x.val,
+        (cohomologyRetractHom p ι hpι).map_mem x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add _ x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul _ r x.val) }
   (HochschildCohomology.gradingEquivDeg R Λ n).toLinearMap ∘ₗ
     (gr ∘ₗ (HochschildCohomology.gradingEquivDeg R Γ n).symm.toLinearMap)
 
@@ -414,9 +416,9 @@ theorem cohomologyRetractDegHom_def (p : Γ →ₐ[R] Λ) (ι : Λ →ₐ[R] Γ)
     cohomologyRetractDegHom p ι hpι n x =
       HochschildCohomology.gradingEquivDeg R Λ n
         ⟨cohomologyRetractHom p ι hpι
-          ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).1,
+          ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).val,
           (cohomologyRetractHom p ι hpι).map_mem
-            ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).2⟩ := by
+            ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).property⟩ := by
   rfl
 
 /-- `cohomologyRetractDegHom` intertwines `(gradingEquivDeg).symm` with `cohomologyRetractHom`. -/
@@ -425,7 +427,7 @@ theorem gradingEquivDeg_symm_cohomologyRetractDegHom (p : Γ →ₐ[R] Λ) (ι :
     ((HochschildCohomology.gradingEquivDeg R Λ n).symm
         (cohomologyRetractDegHom p ι hpι n x) : HochschildCohomology R Λ) =
       cohomologyRetractHom p ι hpι
-        ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).1 := by
+        ((HochschildCohomology.gradingEquivDeg R Γ n).symm x).val := by
   rw [cohomologyRetractDegHom_def, LinearEquiv.symm_apply_apply]
 
 /-- `cohomologyRetractDegHom` intertwines `gradingEquivDeg` with `cohomologyRetractHom`. -/
@@ -434,7 +436,8 @@ theorem cohomologyRetractDegHom_gradingEquivDeg (p : Γ →ₐ[R] Λ) (ι : Λ �
     (x : hochschildCohomologyGrading R Γ (n : ℤ)) :
     cohomologyRetractDegHom p ι hpι n (HochschildCohomology.gradingEquivDeg R Γ n x) =
       HochschildCohomology.gradingEquivDeg R Λ n
-        ⟨cohomologyRetractHom p ι hpι x.1, (cohomologyRetractHom p ι hpι).map_mem x.2⟩ := by
+        ⟨cohomologyRetractHom p ι hpι x.val,
+            (cohomologyRetractHom p ι hpι).map_mem x.property⟩ := by
   rw [cohomologyRetractDegHom_def]
   exact congrArg (HochschildCohomology.gradingEquivDeg R Λ n)
     (Subtype.ext (by simp))

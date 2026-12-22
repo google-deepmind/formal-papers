@@ -42,6 +42,11 @@ the preservation of well-filteredness under the Smyth powerspace functor
   `TopologicalSpace.isStronglyWellFilteredSpace_real`,
   `TopologicalSpace.not_weaklyHausdorffSpace_cofinite_nat`: nontrivial positive and negative
   separating witnesses.
+
+## References
+
+* Rongqi Xiao, Xiaodong Jia, *Coherence of Smyth powerspaces*, arXiv:2607.05828 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section

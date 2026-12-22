@@ -43,6 +43,11 @@ punctured `2`-dimensional Minkowski non-vacuity witness, under standard Lean axi
   `H⁻(S)`.
 * `Manifold.exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness`: non-vacuity
   witness on punctured `2`-dimensional Minkowski space `ℝ² \ {(0, 1)}`.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,25 +70,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ChartedSpace H X] [IsManifold I ∞ X]
   {n : ℕ} {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [SecondCountableTopology X]
-  [PreconnectedSpace X] in
-private theorem reverseTimeOrientation_reverseTimeOrientation (τ_or : TimeOrientation g) :
-    reverseTimeOrientation (reverseTimeOrientation τ_or) = τ_or := by
-  refine TimeOrientation.ext (ContMDiffSection.ext fun x ↦ ?_)
-  change (reverseTimeOrientation (reverseTimeOrientation τ_or)) x = τ_or x
-  simp only [reverseTimeOrientation_apply, neg_neg]
-
 /-- If `S` is an acausal hypersurface, `p ≤ q` with `q ∈ closure (D⁺(S))`, and
 `p ∉ closure (I⁻(S))`, then `p ∈ closure (D⁺(S))`. -/
 theorem closure_futureCauchyDev_mem_of_lipCausalLe_not_mem_closure_chronoPastSet
     (hg : IsLorentzianMetric n g) {τ_or : TimeOrientation g} {S : Set X}
     (hS : IsAcausalHypersurface τ_or S) {p q : X} (hpq : LipCausalLe τ_or p q)
-    (hq : q ∈ closure (futureCauchyDev τ_or S)) (hp : p ∉ closure (chronoPastSet τ_or S)) :
+    (hq : q ∈ closure (futureCauchyDev τ_or S))
+    (hp : p ∉ closure (Lorentzian.chronoPastSet τ_or S)) :
     p ∈ closure (futureCauchyDev τ_or S) := by
   obtain ⟨g_R, -, hcomp⟩ := exists_complete_contMDiffRiemannianMetric (I := I) (M := X)
   rw [_root_.mem_closure_iff]
   intro U hU hpU
-  let V : Set X := U ∩ (closure (chronoPastSet τ_or S))ᶜ
+  let V : Set X := U ∩ (closure (Lorentzian.chronoPastSet τ_or S))ᶜ
   have hV : IsOpen V := hU.inter isClosed_closure.isOpen_compl
   have hpV : p ∈ V := ⟨hpU, hp⟩
   have hcont : Continuous (fun t : ℝ ↦ timelikeFlow τ_or g_R t p) :=
@@ -98,13 +96,15 @@ theorem closure_futureCauchyDev_mem_of_lipCausalLe_not_mem_closure_chronoPastSet
   have hp'V : p' ∈ V := hδ₁_sub <| by
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hδ_pos]
     exact half_lt_self hδ₁_pos
-  have hp'_lt_p : ChronoLt τ_or p' p := by
+  have hp'_lt_p : Lorentzian.ChronoLt τ_or p' p := by
     simpa only [p', timelikeFlow_zero] using chronoLt_timelikeFlow_of_lt τ_or g_R hcomp hδ_pos p
-  have hp'_lt_q : ChronoLt τ_or p' q := ChronoLt.trans_lipCausalLe hg hp'_lt_p hpq
-  obtain ⟨y, hy_fut, hy_dev⟩ := _root_.mem_closure_iff.mp hq (chronoFuture τ_or p')
-    (isOpen_chronoFuture τ_or p') ((mem_chronoFuture_iff τ_or p' q).mpr hp'_lt_q)
-  have hp'y : LipCausalLe τ_or p' y := ((mem_chronoFuture_iff τ_or p' y).mp hy_fut).lipCausalLe
-  have hp'_not : p' ∉ chronoPastSet τ_or S := fun hmem ↦ hp'V.2 (subset_closure hmem)
+  have hp'_lt_q : Lorentzian.ChronoLt τ_or p' q := ChronoLt.trans_lipCausalLe hg hp'_lt_p hpq
+  obtain ⟨y, hy_fut, hy_dev⟩ := _root_.mem_closure_iff.mp hq (Lorentzian.chronoFuture τ_or p')
+    (Lorentzian.isOpen_chronoFuture_of_boundaryless τ_or p')
+    ((Lorentzian.mem_chronoFuture_iff τ_or p' q).mpr hp'_lt_q)
+  have hp'y : LipCausalLe τ_or p' y :=
+    ((Lorentzian.mem_chronoFuture_iff τ_or p' y).mp hy_fut).lipCausalLe
+  have hp'_not : p' ∉ Lorentzian.chronoPastSet τ_or S := fun hmem ↦ hp'V.2 (subset_closure hmem)
   exact ⟨p', hp'V.1,
     mem_futureCauchyDev_of_lipCausalLe_not_mem_chronoPastSet hg hS hy_dev hp'y hp'_not⟩
 
@@ -202,10 +202,11 @@ private theorem eventually_mapsTo_open_of_tendstoUniformlyOn
     obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.mp (hO.mem_nhds (hf_maps ht))
     exact ⟨r / 2, half_pos hr, by simpa only [mul_div_cancel₀ r (two_ne_zero' ℝ)] using hsub⟩
   choose r hr_pos hr_sub using hloc
-  have hcov : ∀ t : Icc a b, ∃ u : Set ℝ, IsOpen u ∧ t.1 ∈ u ∧
-      ∀ s ∈ Icc a b ∩ u, f s ∈ Metric.ball (f t.1) (r t.1 t.2) := fun t ↦ by
-    have hpre : f ⁻¹' Metric.ball (f t.1) (r t.1 t.2) ∈ 𝓝[Icc a b] t.1 :=
-      (hf_cont t.1 t.2).preimage_mem_nhdsWithin (Metric.ball_mem_nhds _ (hr_pos t.1 t.2))
+  have hcov : ∀ t : Icc a b, ∃ u : Set ℝ, IsOpen u ∧ t.val ∈ u ∧
+      ∀ s ∈ Icc a b ∩ u, f s ∈ Metric.ball (f t.val) (r t.val t.property) := fun t ↦ by
+    have hpre : f ⁻¹' Metric.ball (f t.val) (r t.val t.property) ∈ 𝓝[Icc a b] t.val :=
+      (hf_cont t.val t.property).preimage_mem_nhdsWithin (Metric.ball_mem_nhds _
+          (hr_pos t.val t.property))
     obtain ⟨u, hu_nhds, hu_sub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hpre
     obtain ⟨v, hv_sub, hv_open, ht_v⟩ := _root_.mem_nhds_iff.mp hu_nhds
     exact ⟨v, hv_open, ht_v, fun s hs ↦ hu_sub ⟨hv_sub hs.2, hs.1⟩⟩
@@ -216,24 +217,24 @@ private theorem eventually_mapsTo_open_of_tendstoUniformlyOn
   have hF_ne : F.Nonempty := by
     obtain ⟨i, hi, _⟩ := mem_iUnion₂.mp (hF_cov (left_mem_Icc.mpr hab))
     exact ⟨i, hi⟩
-  let ε : ℝ := F.inf' hF_ne fun i ↦ r i.1 i.2
-  have hε_pos : 0 < ε := (Finset.lt_inf'_iff hF_ne).mpr fun i _ ↦ hr_pos i.1 i.2
+  let ε : ℝ := F.inf' hF_ne fun i ↦ r i.val i.property
+  have hε_pos : 0 < ε := (Finset.lt_inf'_iff hF_ne).mpr fun i _ ↦ hr_pos i.val i.property
   obtain ⟨N, hN⟩ := eventually_atTop.mp (Metric.tendstoUniformlyOn_iff.mp hunif ε hε_pos)
   refine eventually_atTop.mpr ⟨N, fun k hk s hs ↦ ?_⟩
   obtain ⟨i, hiF, hsu⟩ := mem_iUnion₂.mp (hF_cov hs)
-  have hs_ball : dist (f s) (f i.1) < r i.1 i.2 := by
+  have hs_ball : dist (f s) (f i.val) < r i.val i.property := by
     simpa only [Metric.mem_ball] using hu_ball i s ⟨hs, hsu⟩
   have hk_ball : dist (f s) (WithMetric.toWithMetric g_R (β_seq k s)) < ε := hN k hk s hs
-  have hε_le : ε ≤ r i.1 i.2 := Finset.inf'_le _ hiF
-  have h2r : dist (WithMetric.toWithMetric g_R (β_seq k s)) (f i.1) < 2 * r i.1 i.2 := by
-    calc dist (WithMetric.toWithMetric g_R (β_seq k s)) (f i.1)
-        ≤ dist (WithMetric.toWithMetric g_R (β_seq k s)) (f s) + dist (f s) (f i.1) :=
+  have hε_le : ε ≤ r i.val i.property := Finset.inf'_le _ hiF
+  have h2r : dist (WithMetric.toWithMetric g_R (β_seq k s)) (f i.val) < 2 * r i.val i.property := by
+    calc dist (WithMetric.toWithMetric g_R (β_seq k s)) (f i.val)
+        ≤ dist (WithMetric.toWithMetric g_R (β_seq k s)) (f s) + dist (f s) (f i.val) :=
           dist_triangle _ _ _
-      _ = dist (f s) (WithMetric.toWithMetric g_R (β_seq k s)) + dist (f s) (f i.1) := by
+      _ = dist (f s) (WithMetric.toWithMetric g_R (β_seq k s)) + dist (f s) (f i.val) := by
           rw [dist_comm]
-      _ < ε + r i.1 i.2 := add_lt_add hk_ball hs_ball
-      _ ≤ 2 * r i.1 i.2 := by linarith
-  have hm := hr_sub i.1 i.2 h2r
+      _ < ε + r i.val i.property := add_lt_add hk_ball hs_ball
+      _ ≤ 2 * r i.val i.property := by linarith
+  have hm := hr_sub i.val i.property h2r
   simpa only [O, mem_preimage, WithMetric.ofWithMetric_toWithMetric] using hm
 
 omit [SecondCountableTopology X] in
@@ -286,14 +287,15 @@ theorem not_exists_unitSpeed_pastCausal_limit_crossing_of_isClosed
       (hδ_sub ⟨by linarith, by linarith⟩).2.le
   have hβ_maps_rev : MapsTo (fun t ↦ β (2 * s₀ - δ - t)) (Icc (s₀ - δ) s₀) W₀ := fun t ht ↦
     hβ_maps ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  let τ_neg := reverseTimeOrientation τ_or
+  let τ_neg := Lorentzian.reverseTimeOrientation τ_or
   have hS_ac_rev : IsAcausalHypersurface τ_neg S :=
     (isAcausalHypersurface_iff τ_neg S).mpr
       ⟨(isAcausal_reverseTimeOrientation_iff τ_or S).mpr hS_ac.isAcausal, by
         rw [edgeSet_reverseTimeOrientation]; exact hS_ac.disjoint_edgeSet⟩
   have h_fut_l : IsLipPastCausalCurveOn τ_neg (fun t ↦ β (2 * s₀ - δ - t)) (s₀ - δ) s₀ :=
     (isLipPastCausalCurveOn_iff_reverseTimeOrientation τ_neg _ _ _).mpr <| by
-      rw [reverseTimeOrientation_reverseTimeOrientation]
+      dsimp only [reverseTimeOrientation]
+      rw [Lorentzian.reverseTimeOrientation_involutive]
       have hrev := hpast_l.reverse
       rwa [show s₀ - δ + s₀ = 2 * s₀ - δ by ring] at hrev
   have hcomp_rev :
@@ -437,10 +439,10 @@ theorem exists_timelikeFlow_neg_mem_futureCauchyDev_of_mem
       simpa only [pPos', timelikeFlow_zero, mem_chronoFutureIn_iff] using
         chronoLtIn_timelikeFlow_of_mapsTo τ_or g_R hcomp (neg_lt_zero.mpr hd₁_pos) hmaps_flow_W₀
     have hflow_not_S : ∀ t < (0 : ℝ), timelikeFlow τ_or g_R t q ∉ S := fun t ht htS ↦ by
-      have hlt : ChronoLt τ_or q (timelikeFlow τ_or g_R t q) := by
+      have hlt : Lorentzian.ChronoLt τ_or q (timelikeFlow τ_or g_R t q) := by
         simpa only [timelikeFlow_zero] using chronoLt_timelikeFlow_of_lt τ_or g_R hcomp ht q
       exact (disjoint_self_chronoFutureSet_of_isAcausal hS_ac.isAcausal).notMem_of_mem_left htS
-        ((mem_chronoFutureSet_iff τ_or S _).mpr ⟨q, hqS, hlt⟩)
+        ((Lorentzian.mem_chronoFutureSet_iff τ_or S _).mpr ⟨q, hqS, hlt⟩)
     have hV : IsOpen (W₀ \ S) := hW₀.sdiff hS_cl
     have hev_t : ∀ᶠ k in atTop, t_seq (φ k) < d₁ :=
       (ht_tend.comp hφ_mono.tendsto_atTop).eventually (Iio_mem_nhds hd₁_pos)
@@ -480,17 +482,17 @@ theorem exists_timelikeFlow_neg_mem_futureCauchyDev_of_mem
 theorem subset_chronoPastSet_futureCauchyDev_of_isClosed (hg : IsLorentzianMetric n g)
     {τ_or : TimeOrientation g} {S : Set X} (hS_cl : IsClosed S)
     (hS_ac : IsAcausalHypersurface τ_or S) :
-    futureCauchyDev τ_or S ⊆ chronoPastSet τ_or (futureCauchyDev τ_or S) := by
+    futureCauchyDev τ_or S ⊆ Lorentzian.chronoPastSet τ_or (futureCauchyDev τ_or S) := by
   intro q hq
   obtain ⟨g_R, -, hcomp⟩ := exists_complete_contMDiffRiemannianMetric (I := I) (M := X)
   obtain ⟨δ, hδ_pos, hδ⟩ :=
     exists_timelikeFlow_neg_mem_futureCauchyDev_of_mem hg τ_or g_R hcomp hS_cl hS_ac hq
   have hp_mem : timelikeFlow τ_or g_R (-(δ / 2)) q ∈ futureCauchyDev τ_or S :=
     hδ (δ / 2) ⟨(half_pos hδ_pos).le, half_lt_self hδ_pos⟩
-  have hlt : ChronoLt τ_or q (timelikeFlow τ_or g_R (-(δ / 2)) q) := by
+  have hlt : Lorentzian.ChronoLt τ_or q (timelikeFlow τ_or g_R (-(δ / 2)) q) := by
     simpa only [timelikeFlow_zero] using
       chronoLt_timelikeFlow_of_lt τ_or g_R hcomp (neg_lt_zero.mpr (half_pos hδ_pos)) q
-  exact (mem_chronoPastSet_iff τ_or _ q).mpr ⟨_, hp_mem, hlt⟩
+  exact (Lorentzian.mem_chronoPastSet_iff τ_or _ q).mpr ⟨_, hp_mem, hlt⟩
 
 private theorem disjoint_futureCauchyDev_futureCauchyHorizon_of_isClosed
     (hg : IsLorentzianMetric n g) {τ_or : TimeOrientation g} {S : Set X} (hS_cl : IsClosed S)
@@ -523,7 +525,7 @@ theorem exists_pastInextendible_subset_futureCauchyHorizon (hg : IsLorentzianMet
       hq
   have hq_not_S : q ∉ S :=
     (disjoint_self_futureCauchyHorizon_of_isClosed hg hS_cl hS_ac).notMem_of_mem_right hq
-  have hq_not_cl_past : q ∉ closure (chronoPastSet τ_or S) := fun hmem ↦ hq_not_S <| by
+  have hq_not_cl_past : q ∉ closure (Lorentzian.chronoPastSet τ_or S) := fun hmem ↦ hq_not_S <| by
     have hcl := closure_futureCauchyDev_inter_closure_chronoPastSet_subset hS_ac.isAcausal
       ⟨hq_mem.1, hmem⟩
     rwa [hS_cl.closure_eq] at hcl
@@ -532,10 +534,10 @@ theorem exists_pastInextendible_subset_futureCauchyHorizon (hg : IsLorentzianMet
     push Not at hq_not_dev
     exact hq_not_dev
   obtain ⟨η, hη, hη_not_S⟩ := hη_ex
-  have hnot_cl_past : ∀ s ≥ 0, η s ∉ closure (chronoPastSet τ_or S) := by
+  have hnot_cl_past : ∀ s ≥ 0, η s ∉ closure (Lorentzian.chronoPastSet τ_or S) := by
     by_contra hbad
     push Not at hbad
-    let A : Set ℝ := {s : ℝ | s ∈ Ici 0 ∧ η s ∈ closure (chronoPastSet τ_or S)}
+    let A : Set ℝ := {s : ℝ | s ∈ Ici 0 ∧ η s ∈ closure (Lorentzian.chronoPastSet τ_or S)}
     have hA_ne : A.Nonempty := hbad
     have hA_bdd : BddBelow A := ⟨0, fun _ hs ↦ hs.1⟩
     have hA_cl : IsClosed A :=
@@ -548,7 +550,8 @@ theorem exists_pastInextendible_subset_futureCauchyHorizon (hg : IsLorentzianMet
       exact hq_not_cl_past hmem
     have hIco_cl : ∀ s ∈ Ico 0 s_star, η s ∈ closure (futureCauchyDev τ_or S) := fun s hs ↦ by
       have hs_not_A : s ∉ A := notMem_of_lt_csInf hs.2 hA_bdd
-      have hs_not_cl : η s ∉ closure (chronoPastSet τ_or S) := fun hmem ↦ hs_not_A ⟨hs.1, hmem⟩
+      have hs_not_cl : η s ∉ closure (Lorentzian.chronoPastSet τ_or S) :=
+        fun hmem ↦ hs_not_A ⟨hs.1, hmem⟩
       have hle : LipCausalLe τ_or (η s) q := hη.zero_eq ▸ hη.lipCausalLe le_rfl hs.1
       exact closure_futureCauchyDev_mem_of_lipCausalLe_not_mem_closure_chronoPastSet hg hS_ac
         hle hq_mem.1 hs_not_cl
@@ -571,7 +574,7 @@ theorem exists_pastInextendible_subset_futureCauchyHorizon (hg : IsLorentzianMet
   · exact closure_futureCauchyDev_mem_of_lipCausalLe_not_mem_closure_chronoPastSet hg hS_ac
       (hη.zero_eq ▸ hη.lipCausalLe le_rfl hs) hq_mem.1 (hnot_cl_past s hs)
   · intro hmem
-    obtain ⟨p, hp_dev, hsp⟩ := (mem_chronoPastSet_iff τ_or _ _).mp hmem
+    obtain ⟨p, hp_dev, hsp⟩ := (Lorentzian.mem_chronoPastSet_iff τ_or _ _).mp hmem
     have hη_dev : η s ∈ futureCauchyDev τ_or S :=
       mem_futureCauchyDev_of_lipCausalLe_not_mem_chronoPastSet hg hS_ac hp_dev hsp.lipCausalLe
         (fun h ↦ hnot_cl_past s hs (subset_closure h))
@@ -587,18 +590,18 @@ theorem exists_futureInextendible_subset_pastCauchyHorizon (hg : IsLorentzianMet
     (hS_ac : IsAcausalHypersurface τ_or S) {q : X} (hq : q ∈ pastCauchyHorizon τ_or S) :
     ∃ γ : ℝ → X, IsFutureInextendibleLipCausalFrom τ_or q γ ∧
       ∀ s ≥ 0, γ s ∈ pastCauchyHorizon τ_or S := by
-  have hS_ac_rev : IsAcausalHypersurface (reverseTimeOrientation τ_or) S :=
-    (isAcausalHypersurface_iff (reverseTimeOrientation τ_or) S).mpr
+  have hS_ac_rev : IsAcausalHypersurface (Lorentzian.reverseTimeOrientation τ_or) S :=
+    (isAcausalHypersurface_iff (Lorentzian.reverseTimeOrientation τ_or) S).mpr
       ⟨(isAcausal_reverseTimeOrientation_iff τ_or S).mpr hS_ac.isAcausal, by
         rw [edgeSet_reverseTimeOrientation]; exact hS_ac.disjoint_edgeSet⟩
-  have hq_rev : q ∈ futureCauchyHorizon (reverseTimeOrientation τ_or) S := by
+  have hq_rev : q ∈ futureCauchyHorizon (Lorentzian.reverseTimeOrientation τ_or) S := by
     rwa [futureCauchyHorizon_reverseTimeOrientation]
   obtain ⟨γ, hγ_past, hγ_sub⟩ :=
     exists_pastInextendible_subset_futureCauchyHorizon hg hS_cl hS_ac_rev hq_rev
   refine ⟨γ, ?_, fun s hs ↦ ?_⟩
   · have h := (isPastInextendibleLipCausalFrom_iff_reverseTimeOrientation
-      (reverseTimeOrientation τ_or) q γ).mp hγ_past
-    rwa [reverseTimeOrientation_reverseTimeOrientation] at h
+      (Lorentzian.reverseTimeOrientation τ_or) q γ).mp hγ_past
+    rwa [Lorentzian.reverseTimeOrientation_involutive] at h
   · have hs_mem := hγ_sub s hs
     rwa [futureCauchyHorizon_reverseTimeOrientation] at hs_mem
 
@@ -641,9 +644,9 @@ private theorem minkowski_le_of_lipCausalLe {p₁ p₂ : ℝ × ℝ}
     · change 0 ≤ v.2 + v.1; nlinarith
 
 private theorem minkowski_lt_of_chronoLt {p₁ p₂ : ℝ × ℝ}
-    (hp : ChronoLt minkowskiTimeOrientation2 p₁ p₂) :
+    (hp : Lorentzian.ChronoLt minkowskiTimeOrientation2 p₁ p₂) :
     p₁.2 - p₁.1 < p₂.2 - p₂.1 ∧ p₁.2 + p₁.1 < p₂.2 + p₂.1 := by
-  obtain ⟨γ, a, b, hγ, rfl, rfl⟩ := (chronoLt_iff _ _ _).mp hp
+  obtain ⟨γ, a, b, hγ, rfl, rfl⟩ := (Lorentzian.chronoLt_iff _ _ _).mp hp
   have hbound : ∀ L : ℝ × ℝ →L[ℝ] ℝ,
       (∀ v : ℝ × ℝ, v.1 * v.1 - v.2 * v.2 < 0 → 0 * v.1 - 1 * v.2 < 0 → 0 < L v) →
       L (γ a) < L (γ b) := fun L hL ↦ by
@@ -703,7 +706,7 @@ theorem exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness 
   have htime_U : IsTimeFunction τ_U (Prod.snd ∘ Subtype.val : U → ℝ) :=
     isTimeFunction_restrictOpen_comp htime U
   have hS_cl : IsClosed S :=
-    isClosed_singleton.preimage (continuous_snd.comp continuous_subtype_val)
+    isClosed_singleton.preimage (continuous_snd.comp continuous_subtypeVal)
   have hS_ac : IsAcausalHypersurface τ_U S := isAcausalHypersurface_levelSet htime_U 0
   have hq_cl : q ∈ closure (futureCauchyDev τ_U S) := by
     rw [Metric.mem_closure_iff]
@@ -723,7 +726,7 @@ theorem exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness 
         push Not at hle
         have hcont : ContinuousOn (fun r ↦ (η r : ℝ × ℝ).2) (Icc 0 s) :=
           continuous_snd.comp_continuousOn
-            (continuous_subtype_val.comp_continuousOn (hη.continuousOn.mono Icc_subset_Ici_self))
+            (continuous_subtypeVal.comp_continuousOn (hη.continuousOn.mono Icc_subset_Ici_self))
         have h0 : (η 0 : ℝ × ℝ).2 = 2 := by rw [hη.zero_eq]
         obtain ⟨r, hr, hr0⟩ :=
           intermediate_value_Icc' hs hcont ⟨hle, by linarith⟩
@@ -757,9 +760,9 @@ theorem exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness 
           show (1 : ℝ) - (1 + ε) = -ε by ring, abs_neg, abs_of_pos hε_pos, max_eq_left hε_pos.le]
       rw [hdist]
       exact half_lt_self hδ_pos
-  have hq_not_past : q ∉ chronoPastSet τ_U (futureCauchyDev τ_U S) := by
+  have hq_not_past : q ∉ Lorentzian.chronoPastSet τ_U (futureCauchyDev τ_U S) := by
     intro hmem
-    obtain ⟨y, hy_dev, hqy⟩ := (mem_chronoPastSet_iff τ_U _ _).mp hmem
+    obtain ⟨y, hy_dev, hqy⟩ := (Lorentzian.mem_chronoPastSet_iff τ_U _ _).mp hmem
     obtain ⟨hsub, hadd⟩ := minkowski_lt_of_chronoLt (chronoLt_subtypeVal hqy)
     have hq_eq : (q : ℝ × ℝ) = (1, 2) := rfl
     rw [hq_eq] at hsub hadd
@@ -833,7 +836,7 @@ theorem exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness 
         exact hX_past.congr (hη_eq.mono fun t ht ↦ ha.trans ht.1)
       · rintro ⟨p, hp⟩
         have hp_X : Tendsto (Subtype.val ∘ η) atTop (𝓝 (p : ℝ × ℝ)) :=
-          continuous_subtype_val.continuousAt.tendsto.comp hp
+          continuous_subtypeVal.continuousAt.tendsto.comp hp
         have h01_X : Tendsto η_X atTop (𝓝 ((0 : ℝ), (1 : ℝ))) := by
           have hinv : Tendsto (fun r : ℝ ↦ (1 + r)⁻¹) atTop (𝓝 0) :=
             tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_left atTop 1 tendsto_id)
@@ -843,7 +846,7 @@ theorem exists_pastInextendible_futureCauchyHorizon_punctured_minkowski_witness 
         have hp_eq : Tendsto (Subtype.val ∘ η) atTop (𝓝 ((0 : ℝ), (1 : ℝ))) :=
           h01_X.congr' (eventually_atTop.mpr ⟨0, fun r hr ↦ (hη_eq hr).symm⟩)
         have heq := tendsto_nhds_unique hp_X hp_eq
-        exact p.2 (by simp [U, heq])
+        exact p.property (by simp [U, heq])
     obtain ⟨s, hs_nn, hs_S⟩ := (mem_futureCauchyDev_iff τ_U S y).mp hy_dev η hη_inext
     have hs_eq : (η s : ℝ × ℝ).2 = 1 + (1 + s)⁻¹ * ((y : ℝ × ℝ).2 - 1) := by
       have h := congrArg Prod.snd (hη_eq hs_nn)

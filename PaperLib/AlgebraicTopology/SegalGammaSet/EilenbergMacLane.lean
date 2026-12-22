@@ -103,8 +103,9 @@ with level-$k$ carrier $\mathrm{Fin}\;k \to A$ pointed at $0$ and fiber-sum func
 functions on $k_+$. -/
 @[simps!] def emDivisorEquiv (A : Type u) [Zero A] (k : ℕ) :
     (Fin k → A) ≃ {φ : Fin (k + 1) → A // φ 0 = 0} where
-  toFun x := ⟨Fin.cases 0 x, rfl⟩; invFun φ i := φ.1 i.succ; left_inv _ := funext fun _ ↦ rfl
-  right_inv φ := Subtype.ext (funext fun i ↦ by refine Fin.cases ?_ (fun _ ↦ rfl) i; exact φ.2.symm)
+  toFun x := ⟨Fin.cases 0 x, rfl⟩; invFun φ i := φ.val i.succ; left_inv _ := funext fun _ ↦ rfl
+  right_inv φ := Subtype.ext (funext fun i ↦ by
+    refine Fin.cases ?_ (fun _ ↦ rfl) i; exact φ.property.symm)
 
 /-- Pointed evaluation equivalence $HA(1_+) \simeq A$ at the unique non-basepoint coordinate. -/
 @[simps] def emObjOneEquiv (A : Type u) [AddCommMonoid A] : (emSModule A).obj 1 ≃ A where
@@ -250,14 +251,15 @@ for $K \le A$. -/
 def emSpmSubgroupIso {A : Type u} [AddCommGroup A] (K : AddSubgroup A) :
     emSpmModule K ≅ (SubSpmModule.ofAddSubgroup K).toSpmModule where
   hom := SpmModule.homMk (SModule.homMk
-    (fun k (x : Fin k → K) ↦ (⟨fun i ↦ (x i).1, fun i ↦ (x i).2⟩ :
+    (fun k (x : Fin k → K) ↦ (⟨fun i ↦ (x i).val, fun i ↦ (x i).property⟩ :
       (SubSpmModule.ofAddSubgroup K).toSpmModule.obj k)) (fun _ ↦ rfl)
     (fun f x ↦ Subtype.ext ((emMap K.subtype).naturality' f x))) (fun _ _ ↦ rfl)
   inv := SpmModule.homMk (SModule.homMk
     (fun k (x : (SubSpmModule.ofAddSubgroup K).toSpmModule.obj k) ↦
-      (fun i : Fin k ↦ (⟨x.1 i, x.2 i⟩ : K) : (emSpmModule K).obj k)) (fun _ ↦ rfl)
+      (fun i : Fin k ↦ (⟨x.val i, x.property i⟩ : K) : (emSpmModule K).obj k)) (fun _ ↦ rfl)
     (fun f x ↦ funext fun j ↦ Subtype.ext
-      (congrFun ((emMap K.subtype).naturality' f fun i ↦ ⟨x.1 i, x.2 i⟩).symm j))) (fun _ _ ↦ rfl)
+      (congrFun ((emMap K.subtype).naturality' f fun i ↦ ⟨x.val i, x.property i⟩).symm j)))
+    (fun _ _ ↦ rfl)
   hom_inv_id := SpmModule.hom_ext fun _ _ ↦ rfl; inv_hom_id := SpmModule.hom_ext fun _ _ ↦ rfl
 
 /-- Canonical product isomorphism $H(A \times B) \cong HA \times HB$ of $\mathbb{S}$-modules. -/
@@ -974,22 +976,23 @@ def normSubSpmModule (A : Type u) [SeminormedAddCommGroup A] (r : ℝ) (hr : 0 �
 /-- Pointed level-$1$ equivalence $\|HA\|_r(1_+) \simeq \{a \in A \mid \|a\| \le r\}$. -/
 def normSubObjOneEquiv (A : Type u) [SeminormedAddCommGroup A] (r : ℝ) (hr : 0 ≤ r) :
     (normSubSpmModule A r hr).toSpmModule.obj 1 ≃ {a : A // ‖a‖ ≤ r} :=
-  ⟨fun x ↦ ⟨x.1 0, by
-    have hx : ∑ i : Fin 1, ‖x.1 i‖ ≤ r := x.2
+  ⟨fun x ↦ ⟨x.val 0, by
+    have hx : ∑ i : Fin 1, ‖x.val i‖ ≤ r := x.property
     rwa [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton] at hx⟩,
-   fun a ↦ ⟨fun _ ↦ a.1, by
-    change ∑ i : Fin 1, ‖a.1‖ ≤ r; rw [Finset.univ_unique, Finset.sum_singleton]; exact a.2⟩,
-   fun x ↦ Subtype.ext (funext fun i ↦ congrArg x.1 (Subsingleton.elim 0 i)), fun _ ↦ rfl⟩
+   fun a ↦ ⟨fun _ ↦ a.val, by
+    change ∑ i : Fin 1, ‖a.val‖ ≤ r
+    rw [Finset.univ_unique, Finset.sum_singleton]; exact a.property⟩,
+   fun x ↦ Subtype.ext (funext fun i ↦ congrArg x.val (Subsingleton.elim 0 i)), fun _ ↦ rfl⟩
 
 /-- Underlying value of `normSubObjOneEquiv` evaluates at coordinate $0$. -/
 @[simp, grind =] lemma normSubObjOneEquiv_coe {A : Type u} [SeminormedAddCommGroup A] {r : ℝ}
     (hr : 0 ≤ r) (x : (normSubSpmModule A r hr).toSpmModule.obj 1) :
-    (normSubObjOneEquiv A r hr x).1 = x.1 0 := rfl
+    (normSubObjOneEquiv A r hr x).val = x.val 0 := rfl
 
 /-- Underlying value of the inverse of `normSubObjOneEquiv` is the constant $1$-tuple. -/
 @[simp, grind =] lemma normSubObjOneEquiv_symm_coe {A : Type u} [SeminormedAddCommGroup A] {r : ℝ}
     (hr : 0 ≤ r) (a : {a : A // ‖a‖ ≤ r}) (i : Fin 1) :
-    ((normSubObjOneEquiv A r hr).symm a).1 i = a.1 := rfl
+    ((normSubObjOneEquiv A r hr).symm a).val i = a.val := rfl
 
 /-- Monotonicity of $\|HA\|_r$ in the bound $r \ge 0$. -/
 theorem normSubSpmModule_mono (A : Type u) [SeminormedAddCommGroup A] {r₁ r₂ : ℝ}
@@ -1002,14 +1005,14 @@ theorem normSubSpmModule_isPartialSum_iff {A : Type u} [SeminormedAddCommGroup A
     (hr : 0 ≤ r) {k : ℕ} (x : Fin k → (normSubSpmModule A r hr).toSModule.obj 1)
     (s : (normSubSpmModule A r hr).toSModule.obj 1) :
     (normSubSpmModule A r hr).toSModule.IsPartialSum x s ↔
-      (∑ j : Fin k, ‖(x j).1 0‖ ≤ r) ∧ s.1 0 = ∑ j : Fin k, (x j).1 0 := by
+      (∑ j : Fin k, ‖(x j).val 0‖ ≤ r) ∧ s.val 0 = ∑ j : Fin k, (x j).val 0 := by
   rw [SModule.subSModule_isPartialSum_iff]; refine ⟨fun ⟨z, hzm, hzj, hzs⟩ ↦ ?_, fun ⟨hb, hs⟩ ↦ ?_⟩
-  · have hz_eq (j : Fin k) : z j = (x j).1 0 :=
+  · have hz_eq (j : Fin k) : z j = (x j).val 0 :=
       (congrFun (emSModule_map_coordProj k j z) 0).symm.trans (congrFun (hzj j) 0)
     have hzs' := (congrFun (emSModule_map_foldMap k z) 0).symm.trans (congrFun hzs 0)
     refine ⟨?_, hzs'.symm.trans (Finset.sum_congr rfl fun j _ ↦ hz_eq j)⟩
     change ∑ j : Fin k, ‖z j‖ ≤ r at hzm; simpa [hz_eq] using hzm
-  · exact ⟨fun j ↦ (x j).1 0, hb,
+  · exact ⟨fun j ↦ (x j).val 0, hb,
       fun j ↦ (emSModule_map_coordProj k j _).trans (funext fun i ↦ by rw [Subsingleton.elim i 0]),
       (emSModule_map_foldMap k _).trans (funext fun i ↦ by rw [Subsingleton.elim i 0, hs])⟩
 
@@ -1047,15 +1050,15 @@ noncomputable def normMulToInternalHom (R : Type u) [SeminormedRing R] {r s : �
     (normSubSpmModule R (s / r) (div_nonneg hs hr.le)).toSModule ⟶
       ((normSubSpmModule R r hr.le).toSModule).internalHom (normSubSpmModule R s hs).toSModule :=
   SModule.homMk (fun k x ↦ SModule.homMk
-      (fun _ y ↦ ⟨(emSAlgebra R).mul x.1 y.1, x.2.emSAlgebra_mul_div hr y.2⟩)
-      (fun _ ↦ Subtype.ext ((emSAlgebra R).mul_zero_right x.1))
+      (fun _ y ↦ ⟨(emSAlgebra R).mul x.val y.val, x.property.emSAlgebra_mul_div hr y.property⟩)
+      (fun _ ↦ Subtype.ext ((emSAlgebra R).mul_zero_right x.val))
       (fun g y ↦ Subtype.ext (by
-        have h := (emSAlgebra R).mul_naturality (𝟙 (SegalGammaOp.mk k)) g x.1 y.1
-        rw [(emSAlgebra R).map_id k x.1] at h; exact h.symm)))
-    (fun _ ↦ SModule.hom_ext fun _ y ↦ Subtype.ext ((emSAlgebra R).mul_zero_left y.1))
+        have h := (emSAlgebra R).mul_naturality (𝟙 (SegalGammaOp.mk k)) g x.val y.val
+        rw [(emSAlgebra R).map_id k x.val] at h; exact h.symm)))
+    (fun _ ↦ SModule.hom_ext fun _ y ↦ Subtype.ext ((emSAlgebra R).mul_zero_left y.val))
     (fun f x ↦ SModule.hom_ext fun ℓ y ↦ Subtype.ext (by
-      have h := (emSAlgebra R).mul_naturality f (𝟙 (SegalGammaOp.mk ℓ)) x.1 y.1
-      rw [(emSAlgebra R).map_id ℓ y.1] at h; exact h.symm))
+      have h := (emSAlgebra R).mul_naturality f (𝟙 (SegalGammaOp.mk ℓ)) x.val y.val
+      rw [(emSAlgebra R).map_id ℓ y.val] at h; exact h.symm))
 
 /-- Underlying value of `normMulToInternalHom` acts as smash multiplication in $HR$. -/
 @[simp, grind =] lemma normMulToInternalHom_app (R : Type u) [SeminormedRing R] {r s : ℝ}
@@ -1064,8 +1067,8 @@ noncomputable def normMulToInternalHom (R : Type u) [SeminormedRing R] {r s : �
     (y : (normSubSpmModule R r hr.le).toSModule.obj ℓ) :
     ((((normMulToInternalHom R hr hs).app k x :
       (normSubSpmModule R r hr.le).toSModule ⟶
-        ((normSubSpmModule R s hs).toSModule).shift k)).app ℓ y).1 =
-      (emSAlgebra R).mul x.1 y.1 := rfl
+        ((normSubSpmModule R s hs).toSModule).shift k)).app ℓ y).val =
+      (emSAlgebra R).mul x.val y.val := rfl
 
 /-- Upgrade of `normMulToInternalHom` to an $\mathbb{S}[\pm 1]$-module morphism. -/
 noncomputable def normMulToInternalSpmHom (R : Type u) [SeminormedRing R] {r s : ℝ}
@@ -1078,12 +1081,12 @@ noncomputable def normMulToInternalSpmHom (R : Type u) [SeminormedRing R] {r s :
       let M₁ := normSubSpmModule R (s / r) (div_nonneg hs hr.le)
       let M₂ := normSubSpmModule R r hr.le; let M₃ := normSubSpmModule R s hs
       have h1 : ((((normMulToInternalHom R hr hs).app k (M₁.toSpmModule.neg.app k x) :
-          M₂.toSModule ⟶ M₃.toSModule.shift k)).app ℓ y).1 p =
-          (-(x.1 (finProdFinEquiv.symm p).1)) * y.1 (finProdFinEquiv.symm p).2 := rfl
+          M₂.toSModule ⟶ M₃.toSModule.shift k)).app ℓ y).val p =
+          (-(x.val (finProdFinEquiv.symm p).1)) * y.val (finProdFinEquiv.symm p).2 := rfl
       have h2 : ((((SpmModule.internalHom M₂.toSModule M₃.toSpmModule).neg.app k
           ((normMulToInternalHom R hr hs).app k x) :
-            M₂.toSModule ⟶ M₃.toSModule.shift k)).app ℓ y).1 p =
-          -(x.1 (finProdFinEquiv.symm p).1 * y.1 (finProdFinEquiv.symm p).2) := rfl
+            M₂.toSModule ⟶ M₃.toSModule.shift k)).app ℓ y).val p =
+          -(x.val (finProdFinEquiv.symm p).1 * y.val (finProdFinEquiv.symm p).2) := rfl
       rw [h1, h2]; exact neg_mul _ _))
 
 /-- Underlying $\mathbb{S}$-module morphism of `normMulToInternalSpmHom` is

@@ -1,32 +1,26 @@
 module
 
 public import PaperLib.LinearAlgebra.Determinant.LexicographicCompound
-public import PaperLib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 
-import PaperLib.LinearAlgebra.Determinant.LaplaceExpansion
 import PaperLib.LinearAlgebra.ExteriorPower.SylvesterFranke
 
 /-!
-# Paired Laplace Expansions, Compound Adjugates, and Matrix Group Homomorphisms
+# Lexicographic Compound Adjugates, Codimension-One Compounds, and Matrix Group Homomorphisms
 
-This file establishes off-diagonal row and column paired Laplace vanishing over arbitrary
-commutative rings, constructs the complementary compound matrix `Matrix.lexComplCompound` and
-compound adjugate `Matrix.lexCompoundAdjugate` (`lexCompound p A * lexCompoundAdjugate p hp A =
-A.det • 1`), derives the codimension-one classical adjugate bridge `Matrix.lexCodimOneCompound`
-and its double-iteration identity `lexCodimOneCompound hn (lexCodimOneCompound hn A) =
-A.det ^ (n - 2) • A`, and constructs the induced group homomorphisms on `GL`, `SL`, and `SO`
-together with the exact kernel of `GeneralLinearGroup.lexCompoundHom`.
+This file constructs the complementary lexicographic compound matrix `Matrix.lexComplCompound` and
+lexicographic compound adjugate `Matrix.lexCompoundAdjugate` (bridging it to
+`Matrix.higherAdjugate` from `TauCeti.LinearAlgebra.Matrix.Compound` to obtain
+`lexCompound p A * lexCompoundAdjugate p hp A = A.det • 1`), derives the codimension-one classical
+adjugate bridge `Matrix.lexCodimOneCompound` and its double-iteration identity
+`lexCodimOneCompound hn (lexCodimOneCompound hn A) = A.det ^ (n - 2) • A`, characterizes the exact
+kernel of `Matrix.compound` and `Matrix.lexCompound`, and constructs the induced group homomorphisms
+on `GL`, `SL`, and `SO` together with the exact kernel of `GeneralLinearGroup.lexCompoundHom`.
 
 ## Main declarations
 
-* `Matrix.laplaceRowPairSum`, `Matrix.laplaceRowPairSum_def`,
-  `Matrix.sum_sign_smul_det_submatrix_compl_eq_zero_of_ne`,
-  `Matrix.laplaceRowPairSum_eq_zero_of_ne`,
-  `Matrix.laplaceRowPairSum_self`, `Matrix.laplaceRowPairSum_eq_ite`, `Matrix.laplaceColPairSum`,
-  `Matrix.laplaceColPairSum_def`, `Matrix.laplaceColPairSum_transpose`,
-  `Matrix.laplaceColPairSum_eq_ite`, `Matrix.laplaceColPairSum_eq_zero_of_ne`
 * `Matrix.lexComplCompound`, `Matrix.lexComplCompound_def`, `Matrix.lexComplCompound_apply`,
   `Matrix.lexComplCompound_apply_eq_lexCompound`, `Matrix.lexComplCompound_transpose`,
   `Matrix.transpose_lexComplCompound_eq_antitranspose`,
@@ -34,6 +28,7 @@ together with the exact kernel of `GeneralLinearGroup.lexCompoundHom`.
   `Matrix.laplaceSignDiag_def`, `Matrix.laplaceSignDiag_apply`, `Matrix.laplaceSignDiag_mul_self`,
   `Matrix.transpose_laplaceSignDiag`, `Matrix.lexCompoundAdjugate`,
   `Matrix.lexCompoundAdjugate_def`, `Matrix.lexCompoundAdjugate_apply`,
+  `Matrix.lexCompoundAdjugate_eq_higherAdjugate_submatrix`,
   `Matrix.lexCompoundAdjugate_eq_revMatrix`, `Matrix.lexCompoundAdjugate_transpose`,
   `Matrix.lexCompound_mul_lexCompoundAdjugate`, `Matrix.lexCompoundAdjugate_mul_lexCompound`,
   `Matrix.inv_lexCompound_of_isUnit_det`, `Matrix.inv_lexCompound`
@@ -42,171 +37,24 @@ together with the exact kernel of `GeneralLinearGroup.lexCompoundHom`.
   `Matrix.lexCodimOneCompound_one`, `Matrix.lexCodimOneCompound_mul`,
   `Matrix.lexCodimOneCompound_transpose`, `Matrix.det_lexCodimOneCompound`,
   `Matrix.adjugate_eq_lexCodimOneCompound`, `Matrix.lexCodimOneCompound_lexCodimOneCompound`
-* `Matrix.lexCompound_eq_one_iff`, `Matrix.GeneralLinearGroup.lexCompoundHom`,
-  `Matrix.GeneralLinearGroup.coe_lexCompoundHom`,
+* `Matrix.compound_eq_one_iff`, `Matrix.lexCompound_eq_one_iff`,
+  `Matrix.GeneralLinearGroup.lexCompoundHom`, `Matrix.GeneralLinearGroup.coe_lexCompoundHom`,
   `Matrix.GeneralLinearGroup.mem_ker_lexCompoundHom_iff`,
   `Matrix.SpecialLinearGroup.lexCompoundHom`, `Matrix.SpecialLinearGroup.coe_lexCompoundHom`,
   `Matrix.SpecialOrthogonalGroup.lexCompoundHom`, `Matrix.SpecialOrthogonalGroup.coe_lexCompoundHom`
 * `Matrix.lexCompoundAdjugate_four_two_int_witness`,
   `Matrix.GeneralLinearGroup.neg_one_mem_ker_lexCompoundHom_four_two_int`,
   `Matrix.GeneralLinearGroup.exists_mem_ker_lexCompoundHom_two_not_scalar_int`
+
+## References
+
+* Elisabeth Remm, *D\'eterminant d'une matrice carr\'ee*, arXiv:2406.03998 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 namespace Matrix
-
-section LaplacePair
-
-variable {R : Type*} [CommRing R]
-
-/-- Normalized paired row Laplace sum of `A : Matrix (Fin n) (Fin n) R` for `I, J`. -/
-noncomputable def laplaceRowPairSum {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) : R :=
-  Set.powersetCard.sign J • ∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-    ((A.submatrix (I.val.orderEmbOfFin (Set.powersetCard.card_eq I))
-        (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))).det *
-      (A.submatrix
-        (J.valᶜ.orderEmbOfFin (k := n - p)
-          (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))
-        (S.valᶜ.orderEmbOfFin (k := n - p)
-          (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det)
-
-/-- Definitional formula for `Matrix.laplaceRowPairSum`. -/
-theorem laplaceRowPairSum_def {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) :
-    A.laplaceRowPairSum I J =
-      Set.powersetCard.sign J • ∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-        ((A.submatrix (I.val.orderEmbOfFin (Set.powersetCard.card_eq I))
-            (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))).det *
-          (A.submatrix
-            (J.valᶜ.orderEmbOfFin (k := n - p)
-              (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))
-            (S.valᶜ.orderEmbOfFin (k := n - p)
-              (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det) := rfl
-
-/-- **Off-diagonal row Laplace vanishing (unnormalized form).** For `I ≠ J`, pairing `p × p` minors
-on `I` with complementary `(n - p) × (n - p)` minors on `Jᶜ` sums to `0`. -/
-theorem sum_sign_smul_det_submatrix_compl_eq_zero_of_ne {n p : ℕ}
-    (A : Matrix (Fin n) (Fin n) R) {I J : Set.powersetCard (Fin n) p} (hIJ : I ≠ J) :
-    (∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-      ((A.submatrix (I.val.orderEmbOfFin (Set.powersetCard.card_eq I))
-          (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))).det *
-        (A.submatrix
-          (J.valᶜ.orderEmbOfFin (k := n - p)
-            (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))
-          (S.valᶜ.orderEmbOfFin (k := n - p)
-            (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det)) =
-      0 := by
-  have hIcard : I.val.card = p := Set.powersetCard.card_eq I
-  have hIc : I.valᶜ.card = n - p := by rw [Finset.card_compl, Fintype.card_fin, hIcard]
-  have hJc : J.valᶜ.card = n - p := by
-    rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]
-  let B : Matrix (Fin n) (Fin n) R := Matrix.of fun i j ↦
-    if hi : i ∈ I.val then A i j
-    else A (J.valᶜ.orderEmbOfFin hJc
-      ((I.valᶜ.orderIsoOfFin hIc).symm ⟨i, Finset.mem_compl.mpr hi⟩)) j
-  have hBI (a : Fin p) : B (I.val.orderEmbOfFin hIcard a) = A (I.val.orderEmbOfFin hIcard a) := by
-    ext j; simp [B, Finset.orderEmbOfFin_mem I.val hIcard a]
-  have hBIc (b : Fin (n - p)) :
-      B (I.valᶜ.orderEmbOfFin hIc b) = A (J.valᶜ.orderEmbOfFin hJc b) := by
-    ext j
-    have hb_not : I.valᶜ.orderEmbOfFin hIc b ∉ I.val :=
-      Finset.mem_compl.mp (Finset.orderEmbOfFin_mem I.valᶜ hIc b)
-    have hsub : (⟨I.valᶜ.orderEmbOfFin hIc b, Finset.mem_compl.mpr hb_not⟩ : ↥(I.valᶜ)) =
-        I.valᶜ.orderIsoOfFin hIc b := rfl
-    change (if hi : I.valᶜ.orderEmbOfFin hIc b ∈ I.val then A _ j
-      else A (J.valᶜ.orderEmbOfFin hJc
-        ((I.valᶜ.orderIsoOfFin hIc).symm ⟨_, Finset.mem_compl.mpr hi⟩)) j) =
-      A (J.valᶜ.orderEmbOfFin hJc b) j
-    split_ifs; rw [hsub, OrderIso.symm_apply_apply]
-  have hsum : (∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-      ((A.submatrix (I.val.orderEmbOfFin hIcard)
-          (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))).det *
-        (A.submatrix (J.valᶜ.orderEmbOfFin hJc)
-          (S.valᶜ.orderEmbOfFin (k := n - p)
-            (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det)) =
-      B.rowMinorSum I.val hIcard := by
-    rw [rowMinorSum_def]; refine Finset.sum_congr rfl fun S _ ↦ congrArg (_ • ·) ?_
-    congr 2 <;> [ext a c; ext b c] <;> [exact (congrFun (hBI a) _).symm;
-      exact (congrFun (hBIc b) _).symm]
-  rw [hsum, rowMinorSum_eq_sign_smul_det]
-  obtain ⟨x, hxI, hxJ⟩ := (Set.powersetCard.exists_mem_notMem_iff_ne I J).mp hIJ
-  obtain ⟨b, hb⟩ : x ∈ Set.range (J.valᶜ.orderEmbOfFin hJc) := by
-    rw [Finset.range_orderEmbOfFin]; exact Finset.mem_compl.mpr hxJ
-  let y : Fin n := I.valᶜ.orderEmbOfFin hIc b
-  have hxy : x ≠ y := fun heq ↦ by
-    have hy : y ∉ I.val := Finset.mem_compl.mp (Finset.orderEmbOfFin_mem I.valᶜ hIc b)
-    exact hy (by rwa [← heq])
-  have hrow_eq : B x = B y := by
-    have hBx : B x = A x := funext fun _ ↦ dite_eq_left_iff.mpr fun h ↦ False.elim (h hxI)
-    rw [hBx, hBIc b, hb]
-  rw [det_zero_of_row_eq hxy hrow_eq, smul_zero]
-
-/-- **Off-diagonal row Laplace vanishing.** For `I ≠ J`, `A.laplaceRowPairSum I J = 0`. -/
-theorem laplaceRowPairSum_eq_zero_of_ne {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    {I J : Set.powersetCard (Fin n) p} (hIJ : I ≠ J) : A.laplaceRowPairSum I J = 0 := by
-  rw [laplaceRowPairSum_def, sum_sign_smul_det_submatrix_compl_eq_zero_of_ne A hIJ, smul_zero]
-
-@[simp] theorem laplaceRowPairSum_self {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I : Set.powersetCard (Fin n) p) : A.laplaceRowPairSum I I = A.det := by
-  have h := det_eq_sign_mul_rowMinorSum A I.val (Set.powersetCard.card_eq I)
-  rw [rowMinorSum_def] at h; exact h.symm
-
-/-- **Kronecker–Laplace row expansion identity.** -/
-theorem laplaceRowPairSum_eq_ite {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) :
-    A.laplaceRowPairSum I J = if I = J then A.det else 0 := by
-  split_ifs with hIJ
-  · subst hIJ; exact laplaceRowPairSum_self A I
-  · exact laplaceRowPairSum_eq_zero_of_ne A hIJ
-
-/-- Normalized paired column Laplace sum of `A : Matrix (Fin n) (Fin n) R` for `I, J`. -/
-noncomputable def laplaceColPairSum {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) : R :=
-  Set.powersetCard.sign I • ∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-    ((A.submatrix (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))
-        (J.val.orderEmbOfFin (Set.powersetCard.card_eq J))).det *
-      (A.submatrix
-        (S.valᶜ.orderEmbOfFin (k := n - p)
-          (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))
-        (I.valᶜ.orderEmbOfFin (k := n - p)
-          (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det)
-
-/-- Definitional formula for `Matrix.laplaceColPairSum`. -/
-theorem laplaceColPairSum_def {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) :
-    A.laplaceColPairSum I J =
-      Set.powersetCard.sign I • ∑ S : Set.powersetCard (Fin n) p, Set.powersetCard.sign S •
-        ((A.submatrix (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))
-            (J.val.orderEmbOfFin (Set.powersetCard.card_eq J))).det *
-          (A.submatrix
-            (S.valᶜ.orderEmbOfFin (k := n - p)
-              (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))
-            (I.valᶜ.orderEmbOfFin (k := n - p)
-              (by rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]))).det) := rfl
-
-@[simp] theorem laplaceColPairSum_transpose {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) :
-    Aᵀ.laplaceColPairSum I J = A.laplaceRowPairSum J I := by
-  simp only [laplaceColPairSum_def, laplaceRowPairSum_def]; congr 1
-  refine Finset.sum_congr rfl fun S _ ↦ ?_
-  rw [← transpose_submatrix, ← transpose_submatrix, det_transpose, det_transpose]
-
-/-- **Kronecker–Laplace column expansion identity.** -/
-theorem laplaceColPairSum_eq_ite {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    (I J : Set.powersetCard (Fin n) p) :
-    A.laplaceColPairSum I J = if I = J then A.det else 0 := by
-  have h := laplaceColPairSum_transpose Aᵀ I J
-  rw [transpose_transpose, laplaceRowPairSum_eq_ite, det_transpose] at h
-  simpa only [eq_comm] using h
-
-/-- **Off-diagonal column Laplace vanishing.** For `I ≠ J`, `A.laplaceColPairSum I J = 0`. -/
-theorem laplaceColPairSum_eq_zero_of_ne {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
-    {I J : Set.powersetCard (Fin n) p} (hIJ : I ≠ J) : A.laplaceColPairSum I J = 0 := by
-  rw [laplaceColPairSum_eq_ite]; exact ite_eq_right_iff.mpr fun h ↦ False.elim (hIJ h)
-
-end LaplacePair
 
 section LexComplCompound
 
@@ -337,6 +185,21 @@ theorem lexCompoundAdjugate_def (p : ℕ) {n : ℕ} (hp : p ≤ n) (A : Matrix (
   rw [lexCompoundAdjugate_def, laplaceSignDiag_def, Matrix.mul_diagonal, Matrix.diagonal_mul,
     transpose_apply]
 
+/-- `lexCompoundAdjugate p hp A` equals `A.higherAdjugate p` reindexed in lexicographic order. -/
+theorem lexCompoundAdjugate_eq_higherAdjugate_submatrix (p : ℕ) {n : ℕ} (hp : p ≤ n)
+    (A : Matrix (Fin n) (Fin n) R) :
+    lexCompoundAdjugate p hp A =
+      (A.higherAdjugate p).submatrix
+        (Set.powersetCard.lexFinChooseEquiv n p).symm
+        (Set.powersetCard.lexFinChooseEquiv n p).symm := by
+  have hnp : (n - p) + p = Fintype.card (Fin n) := by
+    rw [Fintype.card_fin]; exact Nat.sub_add_cancel hp
+  ext r c
+  rw [lexCompoundAdjugate_apply, submatrix_apply, higherAdjugate_apply_of_add_eq A hnp,
+    lexComplCompound_def, of_apply, compound_apply, Units.smul_def, zsmul_eq_mul,
+    Units.val_mul, Int.cast_mul]
+  ring
+
 /-- Explicit factorization of `lexCompoundAdjugate p hp A` via `revMatrix` and
 `lexCompound (n - p) A`. -/
 theorem lexCompoundAdjugate_eq_revMatrix (p : ℕ) {n : ℕ} (hp : p ≤ n)
@@ -355,50 +218,23 @@ theorem lexCompoundAdjugate_eq_revMatrix (p : ℕ) {n : ℕ} (hp : p ≤ n)
     transpose_laplaceSignDiag, transpose_transpose, lexComplCompound_transpose,
     transpose_transpose, Matrix.mul_assoc]
 
-private lemma orderEmbOfFin_congr_eq {n k : ℕ} {U V : Finset (Fin n)} (hUV : U = V)
-    (hU : U.card = k) (hV : V.card = k) :
-    (U.orderEmbOfFin hU : Fin k → Fin n) = V.orderEmbOfFin hV := by
-  subst hUV; funext b; exact Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr rfl
-
 /-- **Right compound adjugate theorem.** `lexCompound p A * lexCompoundAdjugate p hp A = A.det • 1`.
 -/
 theorem lexCompound_mul_lexCompoundAdjugate {p n : ℕ} (hp : p ≤ n)
     (A : Matrix (Fin n) (Fin n) R) :
     lexCompound p A * lexCompoundAdjugate p hp A = A.det • 1 := by
-  ext r c; rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  let e := Set.powersetCard.lexFinChooseEquiv n p; rw [← e.sum_comp]
-  have hsum : (∑ S : Set.powersetCard (Fin n) p,
-      lexCompound p A r (e S) * lexCompoundAdjugate p hp A (e S) c) =
-      A.laplaceRowPairSum (e.symm r) (e.symm c) := by
-    rw [laplaceRowPairSum_def, Finset.smul_sum]; refine Finset.sum_congr rfl fun S _ ↦ ?_
-    have heS : (Set.powersetCard.lexFinChooseEquiv n p).symm (e S) = S := e.symm_apply_apply S
-    have hSc : S.valᶜ.card = n - p := by
-      rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]
-    have hcc : (e.symm c).valᶜ.card = n - p := by
-      rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq]
-    have hleft : lexCompound p A r (e S) =
-        (A.submatrix ((e.symm r).val.orderEmbOfFin (Set.powersetCard.card_eq _))
-          (S.val.orderEmbOfFin (Set.powersetCard.card_eq S))).det := by
-      rw [lexCompound_apply, ← Set.powersetCard.orderEmbOfFin_lexFinChooseEquiv_symm n p r,
-        Set.powersetCard.lexOrderEmb_lexFinChooseEquiv]; rfl
-    have hcompl : lexComplCompound p hp A c (e S) =
-        (A.submatrix ((e.symm c).valᶜ.orderEmbOfFin hcc) (S.valᶜ.orderEmbOfFin hSc)).det := by
-      rw [lexComplCompound_apply]; congr 2
-      exact orderEmbOfFin_congr_eq (congrArg (fun T : Set.powersetCard (Fin n) p ↦ T.valᶜ) heS)
-        _ hSc
-    rw [hleft, lexCompoundAdjugate_apply, hcompl, heS, Units.smul_def, Units.smul_def,
-      zsmul_eq_mul, zsmul_eq_mul]; ring
-  rw [hsum, laplaceRowPairSum_eq_ite]; simp [e.symm.injective.eq_iff]
+  rw [lexCompound_eq_compound_submatrix, lexCompoundAdjugate_eq_higherAdjugate_submatrix,
+    submatrix_mul_equiv _ _ _ (Set.powersetCard.lexFinChooseEquiv n p).symm,
+    compound_mul_higherAdjugate, submatrix_smul, Pi.smul_apply, Pi.smul_apply, submatrix_one_equiv]
 
 /-- **Left compound adjugate theorem.** `lexCompoundAdjugate p hp A * lexCompound p A = A.det • 1`.
 -/
 theorem lexCompoundAdjugate_mul_lexCompound {p n : ℕ} (hp : p ≤ n)
     (A : Matrix (Fin n) (Fin n) R) :
     lexCompoundAdjugate p hp A * lexCompound p A = A.det • 1 := by
-  apply transpose_injective
-  rw [transpose_mul, lexCompoundAdjugate_transpose, ← lexCompound_transpose,
-    lexCompound_mul_lexCompoundAdjugate hp Aᵀ, det_transpose, transpose_smul, transpose_one]
+  rw [lexCompoundAdjugate_eq_higherAdjugate_submatrix, lexCompound_eq_compound_submatrix,
+    submatrix_mul_equiv _ _ _ (Set.powersetCard.lexFinChooseEquiv n p).symm,
+    higherAdjugate_mul_compound, submatrix_smul, Pi.smul_apply, Pi.smul_apply, submatrix_one_equiv]
 
 /-- **Compound matrix inverse over a commutative ring.** When `IsUnit A.det` and `p ≤ n`,
 `(lexCompound p A)⁻¹ = Ring.inverse A.det • lexCompoundAdjugate p hp A`. -/
@@ -569,31 +405,41 @@ theorem lexCodimOneCompound_lexCodimOneCompound {n : ℕ} (hn : 1 ≤ n) (hn2 : 
     _ = A.det ^ (n - 2) • A := by
       rw [adjugate_adjugate A (by rw [Fintype.card_fin]; omega), Fintype.card_fin]
 
+/-- **Exact kernel of `Matrix.compound` on square matrices.** When `1 ≤ p` and
+`p + 1 ≤ Fintype.card ι`, `A.compound p = 1` holds if and only if `A = c • 1` for some `c : R`
+with `c ^ p = 1`. -/
+theorem compound_eq_one_iff {ι : Type*} [LinearOrder ι] [Fintype ι] {p : ℕ}
+    (hp : 1 ≤ p) (hpι : p + 1 ≤ Fintype.card ι) (A : Matrix ι ι R) :
+    A.compound p = 1 ↔ ∃ c : R, c ^ p = 1 ∧ A = c • 1 := by
+  have hext_iff : A.compound p = 1 ↔ exteriorPower.map p A.toLin' = LinearMap.id := by
+    rw [← Matrix.toMatrix_exteriorPower_map_toLin' A p,
+      ← LinearMap.toMatrix_id (v₁ := (Pi.basisFun R ι).exteriorPower p),
+      (LinearMap.toMatrix ((Pi.basisFun R ι).exteriorPower p)
+        ((Pi.basisFun R ι).exteriorPower p)).injective.eq_iff]
+  have hcard : (p + 1 : ℕ) ≤ ENat.card ι := by
+    rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hpι
+  rw [hext_iff,
+    (Pi.basisFun R ι).exteriorPower_map_linearMap_eq_id_iff_of_lt hp hcard A.toLin']
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  have hsmul : c • (LinearMap.id : Module.End R (ι → R)) =
+      (c • (1 : Matrix ι ι R)).toLin' := by
+    ext v i
+    simp
+  rw [hsmul, Matrix.toLin'.injective.eq_iff]
+
 /-- **Exact kernel of `Matrix.lexCompound` on square matrices.** When `1 ≤ p` and `p + 1 ≤ n`,
 `lexCompound p A = 1` holds if and only if `A = c • 1` for some `c : R` with `c ^ p = 1`. -/
 theorem lexCompound_eq_one_iff {p n : ℕ} (hp : 1 ≤ p) (hpn : p + 1 ≤ n)
     (A : Matrix (Fin n) (Fin n) R) :
     lexCompound p A = 1 ↔ ∃ c : R, c ^ p = 1 ∧ A = c • 1 := by
-  have hcomp_iff : lexCompound p A = 1 ↔ compound p A = 1 := by
+  have hcomp_iff : lexCompound p A = 1 ↔ A.compound p = 1 := by
     rw [lexCompound_eq_compound_submatrix]
     refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, submatrix_one_equiv]⟩
     have hsub := congrArg (fun M : Matrix _ _ R ↦
-      M.submatrix (lexCompoundPerm n p).symm (lexCompoundPerm n p).symm) h
+      M.submatrix (Set.powersetCard.lexFinChooseEquiv n p)
+        (Set.powersetCard.lexFinChooseEquiv n p)) h
     simpa [submatrix_submatrix, submatrix_one_equiv] using hsub
-  have hext_iff : compound p A = 1 ↔ exteriorPower.map p A.mulVecLin = LinearMap.id := by
-    rw [compound_def, ← LinearMap.toMatrix'_id,
-      (LinearMap.toMatrix' : _ ≃ₗ[R] _).injective.eq_iff]
-    exact ⟨fun h ↦ LinearMap.ext fun x ↦ (exteriorPower.piEquiv R n p).injective <| by
-        simpa using LinearMap.congr_fun h (exteriorPower.piEquiv R n p x),
-      fun h ↦ LinearMap.ext fun v ↦ (exteriorPower.piEquiv R n p).symm.injective <| by
-        rw [LinearMap.piEquiv_symm_exteriorPowerCoords, h, LinearMap.id_apply, LinearMap.id_apply]⟩
-  have hcard : (p + 1 : ℕ) ≤ ENat.card (Fin n) := by
-    rw [ENat.card_eq_coe_fintype_card, Fintype.card_fin]; exact_mod_cast hpn
-  rw [hcomp_iff, hext_iff,
-    (Pi.basisFun R (Fin n)).exteriorPower_map_linearMap_eq_id_iff_of_lt hp hcard A.mulVecLin]
-  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
-  rw [← Matrix.toLin'_apply', ← Matrix.toLin'_one, ← map_smul,
-    (Matrix.toLin' : _ ≃ₗ[R] _).injective.eq_iff]
+  rw [hcomp_iff, compound_eq_one_iff hp (by simpa using hpn) A]
 
 end CompoundAdjugate
 
@@ -644,7 +490,7 @@ noncomputable def lexCompoundHom (p : ℕ) {n : ℕ} :
   toFun g := ⟨Matrix.lexCompound p (g : Matrix (Fin n) (Fin n) R), by
     rcases Nat.eq_zero_or_pos p with rfl | hp
     · rw [Matrix.lexCompound_zero, det_one]
-    · rw [Matrix.det_lexCompound hp, g.2, one_pow]⟩
+    · rw [Matrix.det_lexCompound hp, g.property, one_pow]⟩
   map_one' := Subtype.ext (Matrix.lexCompound_one p n)
   map_mul' g h := Subtype.ext
     (Matrix.lexCompound_mul p (g : Matrix (Fin n) (Fin n) R) (h : Matrix (Fin n) (Fin n) R))
@@ -665,7 +511,7 @@ attribute [local instance] starRingOfComm
 noncomputable def lexCompoundHom (p : ℕ) {n : ℕ} :
     specialOrthogonalGroup (Fin n) R →* specialOrthogonalGroup (Fin (n.choose p)) R where
   toFun g := ⟨Matrix.lexCompound p (g : Matrix (Fin n) (Fin n) R), by
-    have hA := g.2; rw [mem_specialOrthogonalGroup_iff, mem_orthogonalGroup_iff] at hA ⊢
+    have hA := g.property; rw [mem_specialOrthogonalGroup_iff, mem_orthogonalGroup_iff] at hA ⊢
     refine ⟨?_, ?_⟩
     · rw [← Matrix.lexCompound_transpose, ← Matrix.lexCompound_mul, hA.1, Matrix.lexCompound_one]
     · rcases Nat.eq_zero_or_pos p with rfl | hp

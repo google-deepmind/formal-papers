@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.Analysis.Approximation.ExtendedWidth
+public import PaperLib.Analysis.Approximation.L2SamplingWidth.Basic
+public import PaperLib.Analysis.Approximation.SamplingWidths
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -10,11 +12,14 @@ import Mathlib.Analysis.Real.Cardinality
 /-!
 # Sampling Numbers in $L^2(\mu)$ and Assumption A
 
-This module defines linear $n$-point sampling approximation `MeasureTheory.samplingApprox`,
-worst-case $L^2(\mu)$ sampling error `MeasureTheory.samplingErrorAtE`, and extended-real
-($\mathbb{R}_{\ge 0}^\infty$) $n$-th sampling numbers `MeasureTheory.samplingNumberE` for
-function classes $F \subseteq (D \to \mathbb{K})$ over a normed ring $\mathbb{K}$, together
-with `Function.IsAssumptionA` (the Krieg--Ullrich separability/continuity hypothesis guaranteeing
+This module develops linear $n$-point sampling approximation `MeasureTheory.samplingApprox`,
+worst-case $L^2(\mu)$ sampling error `MeasureTheory.samplingErrorAtE` (factored onto
+`PaperLib.Approximation.lpSamplingError`), and extended-real ($\mathbb{R}_{\ge 0}^\infty$) $n$-th
+sampling numbers `MeasureTheory.samplingNumberE` (factored onto
+`PaperLib.Approximation.eLpLinearSamplingNumber` and definitionally equal to
+`MeasureTheory.eLinearSamplingWidth` on the closed unit ball of a `FunctionSpaceL2`) for function
+classes $F \subseteq (D \to \mathbb{K})$ over a normed ring $\mathbb{K}$, together with
+`Function.IsAssumptionA` (the Krieg--Ullrich separability/continuity hypothesis guaranteeing
 countable-subset reduction of both sampling numbers and $L^2(\mu)$ Kolmogorov widths).
 
 ## Main declarations
@@ -23,9 +28,12 @@ countable-subset reduction of both sampling numbers and $L^2(\mu)$ Kolmogorov wi
   `MeasureTheory.samplingApprox_add`, `MeasureTheory.samplingApprox_smul`: $n$-point linear
   sampling operator `∑ i, f (x i) • φ i` in `Lp 𝕜 2 μ`.
 * `MeasureTheory.samplingErrorAtE`, `MeasureTheory.samplingErrorAtE_def`,
+  `MeasureTheory.samplingErrorAtE_eq_lpSamplingError`,
   `MeasureTheory.samplingErrorAtE_empty`, `MeasureTheory.samplingErrorAtE_mono_set`,
   `MeasureTheory.samplingErrorAtE_eq_iSup_edist`: worst-case $L^2(\mu)$ sampling error.
 * `MeasureTheory.samplingNumberE`, `MeasureTheory.samplingNumberE_def`,
+  `MeasureTheory.samplingNumberE_eq_eLpLinearSamplingNumber`,
+  `MeasureTheory.samplingNumberE_coeCLM_closedBall_eq_eLinearSamplingWidth`,
   `MeasureTheory.samplingNumberE_le_samplingErrorAtE`, `MeasureTheory.le_samplingNumberE_iff`,
   `MeasureTheory.samplingNumberE_eq_iInf_memLp`,
   `MeasureTheory.kolmogorovWidthE_range_toLp_le_samplingNumberE`,
@@ -33,14 +41,15 @@ countable-subset reduction of both sampling numbers and $L^2(\mu)$ Kolmogorov wi
   `MeasureTheory.samplingNumberE_empty`, `MeasureTheory.samplingNumberE_zero`,
   `MeasureTheory.samplingNumberE_subset_dense`,
   `MeasureTheory.kolmogorovWidthE_range_toLp_eq_of_dense`: extended $n$-th sampling number,
-  equivalence with raw `MemLp` formulations, lower bound by `Metric.kolmogorovWidthE`,
-  calculus laws, and dense-subset invariance.
+  canonical carrier bridges, equivalence with raw `MemLp` formulations, lower bound by
+  `Metric.kolmogorovWidthE`, calculus laws, and dense-subset invariance.
 * `Function.IsAssumptionA`, `Function.IsAssumptionA.memLp`,
   `Function.IsAssumptionA.exists_countable_subset_samplingNumberE_eq`,
   `Function.IsAssumptionA.exists_countable_subset_kolmogorovWidthE_eq`,
   `Function.isAssumptionA_of_separable_supDist`, `Function.isAssumptionA_of_separable_lpInfty`,
-  `Function.isAssumptionA_of_separable_normedSpace`, `Function.isAssumptionA_of_countable`:
-  Assumption A, countable-subset reduction, and three sufficient criteria.
+  `Function.isAssumptionA_of_separable_normedSpace`, `Function.isAssumptionA_of_functionSpaceL2`,
+  `Function.isAssumptionA_of_countable`:
+  Assumption A, countable-subset reduction, and sufficient criteria.
 * `Function.isAssumptionA_unitInterval_ramp`,
   `MeasureTheory.samplingNumberE_unitInterval_ramp_one`,
   `MeasureTheory.samplingNumberE_unitInterval_ramp_zero_pos`,
@@ -51,9 +60,14 @@ countable-subset reduction of both sampling numbers and $L^2(\mu)$ Kolmogorov wi
 ## Formalization Notes
 
 None.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ENNReal NNReal
 
@@ -65,8 +79,8 @@ variable {D 𝕜 : Type*} [NormedRing 𝕜] {mD : MeasurableSpace D} {μ : Measu
 
 /-- Linear $n$-point sampling approximation operator sending `f : D → 𝕜` to
 `∑ i, f (x i) • φ i` in `Lp 𝕜 2 μ`. -/
-noncomputable def samplingApprox {n : ℕ} (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) (f : D → 𝕜) :
-    Lp 𝕜 2 μ :=
+@[expose] noncomputable def samplingApprox {n : ℕ} (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ)
+    (f : D → 𝕜) : Lp 𝕜 2 μ :=
   ∑ i, f (x i) • φ i
 
 @[simp]
@@ -90,55 +104,76 @@ theorem samplingApprox_smul {D 𝕜 : Type*} [NormedCommRing 𝕜] {mD : Measura
   simp [samplingApprox, Finset.smul_sum, smul_smul]
 
 /-- Worst-case $L^2(\mu)$ error of the $n$-point sampling scheme `(x, φ)` over a function class
-`F : Set (D → 𝕜)`. -/
-noncomputable def samplingErrorAtE (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
+`F : Set (D → 𝕜)`, factored onto `PaperLib.Approximation.lpSamplingError`. -/
+@[expose] noncomputable def samplingErrorAtE (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ)
     (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) : ℝ≥0∞ :=
-  ⨆ f : F, eLpNorm (fun t ↦ f.1 t - (samplingApprox x φ f.1 : D → 𝕜) t) 2 μ
+  PaperLib.Approximation.lpSamplingError F 2 μ x φ
+
+/-- Canonical carrier identity: `MeasureTheory.samplingErrorAtE` coincides definitionally with
+`PaperLib.Approximation.lpSamplingError` at $p = 2$. -/
+theorem samplingErrorAtE_eq_lpSamplingError (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
+    {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ)
+    (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
+    samplingErrorAtE 𝕜 μ F n x φ = PaperLib.Approximation.lpSamplingError F 2 μ x φ :=
+  rfl
 
 /-- Definitional formula for `MeasureTheory.samplingErrorAtE`. -/
 theorem samplingErrorAtE_def (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ)
     (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
     samplingErrorAtE 𝕜 μ F n x φ =
-      ⨆ f : F, eLpNorm (fun t ↦ f.1 t - (samplingApprox x φ f.1 : D → 𝕜) t) 2 μ :=
+      ⨆ f : F, eLpNorm (fun t ↦ f.val t - (samplingApprox x φ f.val : D → 𝕜) t) 2 μ := by
+  rw [samplingErrorAtE, PaperLib.Approximation.lpSamplingError_eq_iSup_sub_sum_smul, iSup_subtype']
   rfl
 
 @[simp, grind =]
 theorem samplingErrorAtE_empty (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (n : ℕ)
     (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
-    samplingErrorAtE 𝕜 μ (∅ : Set (D → 𝕜)) n x φ = 0 := by
-  simp [samplingErrorAtE_def]
+    samplingErrorAtE 𝕜 μ (∅ : Set (D → 𝕜)) n x φ = 0 :=
+  PaperLib.Approximation.lpSamplingError_empty 2 μ x φ
 
 /-- Monotonicity of `MeasureTheory.samplingErrorAtE` in the function class `F`. -/
 theorem samplingErrorAtE_mono_set (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) {F₁ F₂ : Set (D → 𝕜)} (hsub : F₁ ⊆ F₂)
     (n : ℕ) (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
-    samplingErrorAtE 𝕜 μ F₁ n x φ ≤ samplingErrorAtE 𝕜 μ F₂ n x φ := by
-  refine iSup_le fun f ↦ ?_
-  exact le_iSup (fun g : F₂ ↦ eLpNorm (fun t ↦ g.1 t - (samplingApprox x φ g.1 : D → 𝕜) t) 2 μ)
-    ⟨f.1, hsub f.2⟩
+    samplingErrorAtE 𝕜 μ F₁ n x φ ≤ samplingErrorAtE 𝕜 μ F₂ n x φ :=
+  PaperLib.Approximation.lpSamplingError_mono_set hsub 2 μ x φ
 
 /-- When every `f ∈ F` lies in `MemLp f 2 μ`, `MeasureTheory.samplingErrorAtE` equals the
-supremum of extended `Lp` distances `edist ((hf f.1 f.2).toLp f.1) (samplingApprox x φ f.1)`. -/
+supremum of extended `Lp` distances `edist ((hf f.val f.property).toLp f.val)
+(samplingApprox x φ f.val)`. -/
 theorem samplingErrorAtE_eq_iSup_edist {D 𝕜 : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} {μ : Measure D} {F : Set (D → 𝕜)}
     (hf : ∀ f ∈ F, MemLp f 2 μ) {n : ℕ} (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
     samplingErrorAtE 𝕜 μ F n x φ =
-      ⨆ f : F, edist ((hf f.1 f.2).toLp f.1) (samplingApprox x φ f.1) := by
-  rw [samplingErrorAtE_def]
-  refine iSup_congr fun f ↦ ?_
-  rw [Lp.edist_def]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [(hf f.1 f.2).coeFn_toLp] with t ht
-  simp [ht]
+      ⨆ f : F, edist ((hf f.val f.property).toLp f.val) (samplingApprox x φ f.val) :=
+  PaperLib.Approximation.lpSamplingError_eq_iSup_edist hf x φ
 
 /-- Extended-real $n$-th linear sampling number of a function class `F : Set (D → 𝕜)` in
-`L²(μ)`. -/
-noncomputable def samplingNumberE (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
+`L²(μ)`, factored onto `PaperLib.Approximation.eLpLinearSamplingNumber`. -/
+@[expose] noncomputable def samplingNumberE (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ) : ℝ≥0∞ :=
-  ⨅ (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ), samplingErrorAtE 𝕜 μ F n x φ
+  PaperLib.Approximation.eLpLinearSamplingNumber n F 2 μ
+
+/-- Canonical carrier identity: `MeasureTheory.samplingNumberE` coincides definitionally with
+`PaperLib.Approximation.eLpLinearSamplingNumber` at $p = 2$. -/
+theorem samplingNumberE_eq_eLpLinearSamplingNumber (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
+    {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ) :
+    samplingNumberE 𝕜 μ F n = PaperLib.Approximation.eLpLinearSamplingNumber n F 2 μ :=
+  rfl
+
+/-- Canonical carrier identity: on the closed unit ball of any `FunctionSpaceL2 𝕜 F D μ`,
+`MeasureTheory.samplingNumberE` coincides with `MeasureTheory.eLinearSamplingWidth`. -/
+theorem samplingNumberE_coeCLM_closedBall_eq_eLinearSamplingWidth {𝕜 F D : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace D] (μ : Measure D)
+    [FunctionSpaceL2 𝕜 F D μ] (n : ℕ) :
+    samplingNumberE 𝕜 μ
+        (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) ''
+          Metric.closedBall (0 : F) 1) n =
+      eLinearSamplingWidth 𝕜 F D μ n :=
+  (eLinearSamplingWidth_eq_eLpLinearSamplingNumber n).symm
 
 /-- Definitional formula for `MeasureTheory.samplingNumberE`. -/
 theorem samplingNumberE_def (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
@@ -153,38 +188,18 @@ theorem samplingNumberE_le_samplingErrorAtE (𝕜 : Type*) {D : Type*} [NormedRi
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) {n : ℕ}
     (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
     samplingNumberE 𝕜 μ F n ≤ samplingErrorAtE 𝕜 μ F n x φ :=
-  iInf_le_of_le x (iInf_le_of_le φ le_rfl)
+  PaperLib.Approximation.eLpLinearSamplingNumber_le_lpSamplingError x φ
 
 /-- Lower-bound characterization of `MeasureTheory.samplingNumberE`. -/
 theorem le_samplingNumberE_iff (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ) {r : ℝ≥0∞} :
     r ≤ samplingNumberE 𝕜 μ F n ↔
-      ∀ (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ), r ≤ samplingErrorAtE 𝕜 μ F n x φ := by
-  simp only [samplingNumberE_def, le_iInf_iff]
+      ∀ (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ), r ≤ samplingErrorAtE 𝕜 μ F n x φ :=
+  PaperLib.Approximation.le_eLpLinearSamplingNumber_iff n F 2 μ
 
 end SamplingDefs
 
 section SamplingCalculus
-
-private lemma eLpNorm_sub_samplingApprox_eq_sum {D 𝕜 : Type*} [NormedRing 𝕜]
-    {mD : MeasurableSpace D} {μ : Measure D} {n : ℕ} (x : Fin n → D)
-    (φ : Fin n → Lp 𝕜 2 μ) (ψ : Fin n → D → 𝕜) (hφψ : ∀ i, ⇑(φ i) =ᵐ[μ] ψ i)
-    (f : D → 𝕜) :
-    eLpNorm (fun t ↦ f t - (samplingApprox x φ f : D → 𝕜) t) 2 μ =
-      eLpNorm (fun t ↦ f t - ∑ i, f (x i) * ψ i t) 2 μ := by
-  refine eLpNorm_congr_ae ?_
-  have hsum : ⇑(samplingApprox x φ f) =ᵐ[μ] fun t ↦ ∑ i, f (x i) * ψ i t := by
-    have h1 : ⇑(∑ i, f (x i) • φ i) =ᵐ[μ] fun t ↦ ∑ i, (f (x i) • φ i) t :=
-      Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ f (x i) • φ i
-    have h2 : (fun t ↦ ∑ i, (f (x i) • φ i) t) =ᵐ[μ] fun t ↦ ∑ i, f (x i) * ψ i t := by
-      have hcoord : ∀ i : Fin n, ∀ᵐ t ∂μ, (f (x i) • φ i) t = f (x i) * ψ i t := fun i ↦ by
-        filter_upwards [Lp.coeFn_smul (f (x i)) (φ i), hφψ i] with t ht1 ht2
-        simp [ht1, ht2, smul_eq_mul]
-      filter_upwards [Filter.eventually_all.mpr hcoord] with t ht
-      exact Finset.sum_congr rfl fun i _ ↦ ht i
-    exact h1.trans h2
-  filter_upwards [hsum] with t ht
-  simp [ht]
 
 /-- `MeasureTheory.samplingNumberE` coincides with the infimum over sampling nodes `x : Fin n → D`
 and families of raw square-integrable functions `ψ : Fin n → D → 𝕜` satisfying
@@ -193,31 +208,29 @@ theorem samplingNumberE_eq_iInf_memLp (𝕜 : Type*) {D : Type*} [NormedRing �
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) (n : ℕ) :
     samplingNumberE 𝕜 μ F n =
       ⨅ (x : Fin n → D) (ψ : Fin n → D → 𝕜) (_ : ∀ i, MemLp (ψ i) 2 μ),
-        ⨆ f : F, eLpNorm (fun t ↦ f.1 t - ∑ i, f.1 (x i) * ψ i t) 2 μ := by
+        ⨆ f : F, eLpNorm (fun t ↦ f.val t - ∑ i, f.val (x i) * ψ i t) 2 μ := by
   rw [samplingNumberE_def]
   refine le_antisymm ?_ ?_
   · refine le_iInf fun x ↦ le_iInf fun ψ ↦ le_iInf fun hψ ↦ ?_
     let φ : Fin n → Lp 𝕜 2 μ := fun i ↦ (hψ i).toLp (ψ i)
     refine iInf_le_of_le x (iInf_le_of_le φ ?_)
-    rw [samplingErrorAtE_def]
+    rw [samplingErrorAtE, PaperLib.Approximation.lpSamplingError, iSup_subtype']
     refine iSup_le fun f ↦ ?_
-    rw [eLpNorm_sub_samplingApprox_eq_sum x φ ψ (fun i ↦ (hψ i).coeFn_toLp) f.1]
-    exact le_iSup (fun g : F ↦ eLpNorm (fun t ↦ g.1 t - ∑ i, g.1 (x i) * ψ i t) 2 μ) f
+    refine le_trans (eLpNorm_congr_ae ?_).le
+      (le_iSup (fun g : F ↦ eLpNorm (fun t ↦ g.val t - ∑ i, g.val (x i) * ψ i t) 2 μ) f)
+    filter_upwards [Filter.eventually_all.mpr fun i ↦ (hψ i).coeFn_toLp] with t ht
+    simp [φ, ht]
   · refine le_iInf fun x ↦ le_iInf fun φ ↦ ?_
-    let ψ : Fin n → D → 𝕜 := fun i ↦ ⇑(φ i)
-    have hψ : ∀ i, MemLp (ψ i) 2 μ := fun i ↦ Lp.memLp (φ i)
-    refine iInf_le_of_le x (iInf_le_of_le ψ (iInf_le_of_le hψ ?_))
-    rw [samplingErrorAtE_def]
-    refine iSup_le fun f ↦ ?_
-    rw [← eLpNorm_sub_samplingApprox_eq_sum x φ ψ (fun _ ↦ ae_eq_rfl) f.1]
-    exact le_iSup (fun g : F ↦ eLpNorm (fun t ↦ g.1 t - (samplingApprox x φ g.1 : D → 𝕜) t) 2 μ) f
+    refine iInf_le_of_le x (iInf_le_of_le (fun i ↦ ⇑(φ i))
+      (iInf_le_of_le (fun i ↦ Lp.memLp (φ i)) ?_))
+    rw [samplingErrorAtE, PaperLib.Approximation.lpSamplingError, iSup_subtype']
 
 /-- For any class `F` of `MemLp` functions, the extended Kolmogorov $n$-width of the $L^2(\mu)$
 image of `F` is at most the extended $n$-th sampling number `MeasureTheory.samplingNumberE`. -/
 theorem kolmogorovWidthE_range_toLp_le_samplingNumberE {D 𝕜 : Type*} [NormedRing 𝕜]
     [StrongRankCondition 𝕜] {mD : MeasurableSpace D} {μ : Measure D} {F : Set (D → 𝕜)}
     (hf : ∀ f ∈ F, MemLp f 2 μ) (n : ℕ) :
-    Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F ↦ (hf f.1 f.2).toLp f.1) n ≤
+    Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F ↦ (hf f.val f.property).toLp f.val) n ≤
       samplingNumberE 𝕜 μ F n := by
   rw [samplingNumberE_def]
   refine le_iInf₂ fun x φ ↦ ?_
@@ -230,79 +243,36 @@ theorem kolmogorovWidthE_range_toLp_le_samplingNumberE {D 𝕜 : Type*} [NormedR
   rw [samplingErrorAtE_eq_iSup_edist hf x φ]
   refine Metric.worstApproxErrorE_le ?_
   rintro _ ⟨f, rfl⟩
-  have hmem : samplingApprox x φ f.1 ∈ (V : Set (Lp 𝕜 2 μ)) :=
+  have hmem : samplingApprox x φ f.val ∈ (V : Set (Lp 𝕜 2 μ)) :=
     Submodule.sum_mem V fun i _ ↦ Submodule.smul_mem V _ (Submodule.subset_span ⟨i, rfl⟩)
   exact (Metric.infEDist_le_edist_of_mem hmem).trans
-    (le_iSup (fun g : F ↦ edist ((hf g.1 g.2).toLp g.1) (samplingApprox x φ g.1)) f)
+    (le_iSup (fun g : F ↦ edist ((hf g.val g.property).toLp g.val) (samplingApprox x φ g.val)) f)
 
 /-- Extended sampling numbers are antitone (nonincreasing) in `n` when the domain `D` is
 nonempty. -/
 theorem samplingNumberE_antitone (𝕜 : Type*) {D : Type*} [NormedRing 𝕜] [Nonempty D]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) :
-    Antitone (samplingNumberE 𝕜 μ F) := by
-  intro m n hmn
-  refine (le_samplingNumberE_iff 𝕜 μ F m).mpr fun x φ ↦ ?_
-  let d₀ : D := Classical.arbitrary D
-  let x' : Fin n → D := fun i ↦ if hi : i.1 < m then x ⟨i.1, hi⟩ else d₀
-  let φ' : Fin n → Lp 𝕜 2 μ := fun i ↦ if hi : i.1 < m then φ ⟨i.1, hi⟩ else 0
-  have happrox (f : D → 𝕜) : samplingApprox x' φ' f = samplingApprox x φ f := by
-    rw [samplingApprox, samplingApprox]
-    have hsub :
-        ∑ i : Fin n, f (x' i) • φ' i =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < m), f (x' i) • φ' i := by
-      refine (Finset.sum_subset (Finset.filter_subset _ _) ?_).symm
-      intro i _ hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      simp [φ', hi]
-    rw [hsub]
-    refine (Finset.sum_bij (i := fun j _ ↦ Fin.castLE hmn j) ?_ ?_ ?_ ?_).symm
-    · intro j _
-      simp [j.2]
-    · intro j₁ _ j₂ _ hj
-      exact Fin.castLE_injective hmn hj
-    · intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      exact ⟨⟨i.1, hi⟩, Finset.mem_univ _, Fin.ext rfl⟩
-    · intro j _
-      simp [x', φ', j.2]
-  refine (samplingNumberE_le_samplingErrorAtE 𝕜 μ F x' φ').trans ?_
-  simp only [samplingErrorAtE_def, happrox]
-  exact le_rfl
+    Antitone (samplingNumberE 𝕜 μ F) := fun _ _ hmn ↦
+  PaperLib.Approximation.eLpLinearSamplingNumber_anti hmn F 2 μ
 
 /-- Extended sampling numbers are monotone under subset inclusion of the function class `F`. -/
 theorem samplingNumberE_mono_set (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) {F₁ F₂ : Set (D → 𝕜)}
     (hsub : F₁ ⊆ F₂) (n : ℕ) :
-    samplingNumberE 𝕜 μ F₁ n ≤ samplingNumberE 𝕜 μ F₂ n := by
-  refine (le_samplingNumberE_iff 𝕜 μ F₂ n).mpr fun x φ ↦ ?_
-  exact (samplingNumberE_le_samplingErrorAtE 𝕜 μ F₁ x φ).trans
-    (samplingErrorAtE_mono_set 𝕜 μ hsub n x φ)
+    samplingNumberE 𝕜 μ F₁ n ≤ samplingNumberE 𝕜 μ F₂ n :=
+  PaperLib.Approximation.eLpLinearSamplingNumber_mono_set hsub 2 μ
 
 @[simp, grind =]
 theorem samplingNumberE_empty (𝕜 : Type*) {D : Type*} [NormedRing 𝕜] [Nonempty D]
     {mD : MeasurableSpace D} (μ : Measure D) (n : ℕ) :
-    samplingNumberE 𝕜 μ (∅ : Set (D → 𝕜)) n = 0 := by
-  let x : Fin n → D := fun _ ↦ Classical.arbitrary D
-  let φ : Fin n → Lp 𝕜 2 μ := fun _ ↦ 0
-  exact eq_bot_iff.mpr ((samplingNumberE_le_samplingErrorAtE 𝕜 μ ∅ x φ).trans_eq (by simp))
+    samplingNumberE 𝕜 μ (∅ : Set (D → 𝕜)) n = 0 :=
+  PaperLib.Approximation.eLpLinearSamplingNumber_empty n 2 μ
 
-/-- The $0$-th extended sampling number equals `⨆ f : F, eLpNorm f.1 2 μ`. -/
+/-- The $0$-th extended sampling number equals `⨆ f : F, eLpNorm f.val 2 μ`. -/
 theorem samplingNumberE_zero (𝕜 : Type*) {D : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) (F : Set (D → 𝕜)) :
-    samplingNumberE 𝕜 μ F 0 = ⨆ f : F, eLpNorm f.1 2 μ := by
-  rw [samplingNumberE_def]
-  have hzero (x : Fin 0 → D) (φ : Fin 0 → Lp 𝕜 2 μ) :
-      samplingErrorAtE 𝕜 μ F 0 x φ = ⨆ f : F, eLpNorm f.1 2 μ := by
-    rw [samplingErrorAtE_def]
-    refine iSup_congr fun f ↦ ?_
-    have hap : samplingApprox x φ f.1 = 0 := by simp [samplingApprox]
-    rw [hap]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_zero (E := 𝕜) (p := 2) (μ := μ)] with t ht
-    rw [ht]
-    simp
-  refine le_antisymm ?_ (le_iInf₂ fun x φ ↦ (hzero x φ).ge)
-  exact iInf_le_of_le Fin.elim0 (iInf_le_of_le Fin.elim0 (hzero Fin.elim0 Fin.elim0).le)
+    samplingNumberE 𝕜 μ F 0 = ⨆ f : F, eLpNorm f.val 2 μ := by
+  rw [samplingNumberE, PaperLib.Approximation.eLpLinearSamplingNumber_zero, iSup_subtype']
 
 /-- Dense-subset invariance of `MeasureTheory.samplingNumberE`: if `F₀ ⊆ F` is dense in `F` for
 a topology making both `toLp` and every point evaluation continuous, then `F` and `F₀` have the
@@ -311,31 +281,32 @@ theorem samplingNumberE_subset_dense {D 𝕜 : Type*} [NormedRing 𝕜]
     {mD : MeasurableSpace D} (μ : Measure D) {F F₀ : Set (D → 𝕜)} (hsub : F₀ ⊆ F)
     [τ : TopologicalSpace F] (hdense : Dense (Subtype.val ⁻¹' F₀ : Set F))
     (hf : ∀ f ∈ F, MemLp f 2 μ)
-    (htoLp : Continuous fun f : F ↦ (hf f.1 f.2).toLp f.1)
-    (heval : ∀ x : D, Continuous fun f : F ↦ f.1 x) (n : ℕ) :
+    (htoLp : Continuous fun f : F ↦ (hf f.val f.property).toLp f.val)
+    (heval : ∀ x : D, Continuous fun f : F ↦ f.val x) (n : ℕ) :
     samplingNumberE 𝕜 μ F n = samplingNumberE 𝕜 μ F₀ n := by
   refine le_antisymm ?_ (samplingNumberE_mono_set 𝕜 μ hsub n)
   refine (le_samplingNumberE_iff 𝕜 μ F₀ n).mpr fun x φ ↦ ?_
   refine (samplingNumberE_le_samplingErrorAtE 𝕜 μ F x φ).trans ?_
   have hf₀ : ∀ f ∈ F₀, MemLp f 2 μ := fun f hf0 ↦ hf f (hsub hf0)
   rw [samplingErrorAtE_eq_iSup_edist hf x φ, samplingErrorAtE_eq_iSup_edist hf₀ x φ]
-  set r := ⨆ f : F₀, edist ((hf₀ f.1 f.2).toLp f.1) (samplingApprox x φ f.1)
-  have hcont_approx : Continuous fun f : F ↦ samplingApprox x φ f.1 := by
-    rw [show (fun f : F ↦ samplingApprox x φ f.1) = fun f : F ↦ ∑ i, f.1 (x i) • φ i by rfl]
+  set r := ⨆ f : F₀, edist ((hf₀ f.val f.property).toLp f.val) (samplingApprox x φ f.val)
+  have hcont_approx : Continuous fun f : F ↦ samplingApprox x φ f.val := by
+    rw [show (fun f : F ↦ samplingApprox x φ f.val) = fun f : F ↦ ∑ i, f.val (x i) • φ i by rfl]
     refine continuous_finsetSum Finset.univ fun i _ ↦ ?_
     exact (heval (x i)).smul continuous_const
   have hcont_dist :
-      Continuous fun f : F ↦ edist ((hf f.1 f.2).toLp f.1) (samplingApprox x φ f.1) :=
+      Continuous fun f : F ↦ edist ((hf f.val f.property).toLp f.val) (samplingApprox x φ f.val) :=
     htoLp.edist hcont_approx
   have hclosed :
-      IsClosed {f : F | edist ((hf f.1 f.2).toLp f.1) (samplingApprox x φ f.1) ≤ r} :=
+      IsClosed {f : F | edist ((hf f.val f.property).toLp f.val) (samplingApprox x φ f.val) ≤ r} :=
     isClosed_Iic.preimage hcont_dist
   have hmem :
       (Subtype.val ⁻¹' F₀ : Set F) ⊆
-        {f : F | edist ((hf f.1 f.2).toLp f.1) (samplingApprox x φ f.1) ≤ r} := by
+        {f : F | edist ((hf f.val f.property).toLp f.val) (samplingApprox x φ f.val) ≤ r} := by
     intro f hf0
-    exact le_iSup (fun g : F₀ ↦ edist ((hf₀ g.1 g.2).toLp g.1) (samplingApprox x φ g.1))
-      ⟨f.1, hf0⟩
+    exact le_iSup
+      (fun g : F₀ ↦ edist ((hf₀ g.val g.property).toLp g.val) (samplingApprox x φ g.val))
+      ⟨f.val, hf0⟩
   refine iSup_le fun f ↦ ?_
   exact (hdense.closure_eq ▸ hclosed.closure_subset_iff.mpr hmem) (Set.mem_univ f)
 
@@ -345,12 +316,13 @@ theorem kolmogorovWidthE_range_toLp_eq_of_dense {D 𝕜 : Type*} [NormedRing �
     {mD : MeasurableSpace D} (μ : Measure D) {F F₀ : Set (D → 𝕜)} (hsub : F₀ ⊆ F)
     [τ : TopologicalSpace F] (hdense : Dense (Subtype.val ⁻¹' F₀ : Set F))
     (hf : ∀ f ∈ F, MemLp f 2 μ)
-    (htoLp : Continuous fun f : F ↦ (hf f.1 f.2).toLp f.1) (n : ℕ) :
-    Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F ↦ (hf f.1 f.2).toLp f.1) n =
-      Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F₀ ↦ (hf f.1 (hsub f.2)).toLp f.1) n := by
-  let ι : F → Lp 𝕜 2 μ := fun f ↦ (hf f.1 f.2).toLp f.1
+    (htoLp : Continuous fun f : F ↦ (hf f.val f.property).toLp f.val) (n : ℕ) :
+    Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F ↦ (hf f.val f.property).toLp f.val) n =
+      Metric.kolmogorovWidthE 𝕜
+        (Set.range fun f : F₀ ↦ (hf f.val (hsub f.property)).toLp f.val) n := by
+  let ι : F → Lp 𝕜 2 μ := fun f ↦ (hf f.val f.property).toLp f.val
   let S : Set (Lp 𝕜 2 μ) := Set.range ι
-  let S₀ : Set (Lp 𝕜 2 μ) := Set.range fun f : F₀ ↦ (hf f.1 (hsub f.2)).toLp f.1
+  let S₀ : Set (Lp 𝕜 2 μ) := Set.range fun f : F₀ ↦ (hf f.val (hsub f.property)).toLp f.val
   have hS₀_eq : S₀ = ι '' (Subtype.val ⁻¹' F₀ : Set F) := by
     ext y
     constructor
@@ -387,13 +359,13 @@ section AssumptionA
 /-- **Assumption A** for a class `F : Set (D → 𝕜)` relative to `μ : Measure D`: there exists a
 separable metric on `F` such that every `f ∈ F` lies in `L²(μ)`, the canonical embedding
 `F → Lp 𝕜 2 μ` is continuous, and every point evaluation `f ↦ f x` is continuous. -/
-def IsAssumptionA {D 𝕜 : Type*} [RCLike 𝕜] {mD : MeasurableSpace D}
+@[expose] def IsAssumptionA {D 𝕜 : Type*} [RCLike 𝕜] {mD : MeasurableSpace D}
     (μ : Measure D) (F : Set (D → 𝕜)) : Prop :=
   ∃ (m : MetricSpace F) (hf : ∀ f ∈ F, MemLp f 2 μ),
     @TopologicalSpace.SeparableSpace F m.toUniformSpace.toTopologicalSpace ∧
     @Continuous F (Lp 𝕜 2 μ) m.toUniformSpace.toTopologicalSpace _
-      (fun f ↦ (hf f.1 f.2).toLp f.1) ∧
-    ∀ x : D, @Continuous F 𝕜 m.toUniformSpace.toTopologicalSpace _ (fun f ↦ f.1 x)
+      (fun f ↦ (hf f.val f.property).toLp f.val) ∧
+    ∀ x : D, @Continuous F 𝕜 m.toUniformSpace.toTopologicalSpace _ (fun f ↦ f.val x)
 
 /-- Every function in a class satisfying Assumption A lies in `MemLp · 2 μ`. -/
 theorem IsAssumptionA.memLp {D 𝕜 : Type*} [RCLike 𝕜] {mD : MeasurableSpace D}
@@ -426,9 +398,10 @@ theorem IsAssumptionA.exists_countable_subset_kolmogorovWidthE_eq {D 𝕜 : Type
     {mD : MeasurableSpace D} {μ : Measure D} {F : Set (D → 𝕜)} (hA : IsAssumptionA μ F) :
     ∃ (F₀ : Set (D → 𝕜)) (hsub : F₀ ⊆ F), F₀.Countable ∧
       ∀ n : ℕ,
-        Metric.kolmogorovWidthE 𝕜 (Set.range fun f : F ↦ (hA.memLp f.1 f.2).toLp f.1) n =
+        Metric.kolmogorovWidthE 𝕜
+          (Set.range fun f : F ↦ (hA.memLp f.val f.property).toLp f.val) n =
           Metric.kolmogorovWidthE 𝕜
-            (Set.range fun f : F₀ ↦ (hA.memLp f.1 (hsub f.2)).toLp f.1) n := by
+            (Set.range fun f : F₀ ↦ (hA.memLp f.val (hsub f.property)).toLp f.val) n := by
   rcases hA with ⟨m, hf, hsep, htoLp, _⟩
   obtain ⟨T₀, hT₀_cnt, hT₀_dense⟩ :=
     @TopologicalSpace.exists_countable_dense F m.toUniformSpace.toTopologicalSpace hsep
@@ -475,13 +448,13 @@ theorem isAssumptionA_of_separable_supDist {D 𝕜 : Type*} [RCLike 𝕜] {mD : 
     (hsep : ∃ S₀ : Set (D → 𝕜), S₀ ⊆ F ∧ S₀.Countable ∧
       ∀ f ∈ F, ∀ ε > (0 : ℝ), ∃ g ∈ S₀, ∀ x : D, dist (f x) (g x) < ε) :
     IsAssumptionA μ F := by
-  let ι : F → lp (fun _ : D ↦ 𝕜) ∞ := fun f ↦ ⟨f.1, memℓp_infty (hbdd f.1 f.2)⟩
+  let ι : F → lp (fun _ : D ↦ 𝕜) ∞ := fun f ↦ ⟨f.val, memℓp_infty (hbdd f.val f.property)⟩
   have hι_inj : Function.Injective ι := fun _ _ h ↦
     Subtype.ext (funext fun x ↦ congrArg (fun u : lp (fun _ : D ↦ 𝕜) ∞ ↦ u x) h)
   let m : MetricSpace F := MetricSpace.induced ι hι_inj inferInstance
   have hm_dist (f g : F) : @dist F m.toDist f g = ‖ι f - ι g‖ :=
     dist_eq_norm (ι f) (ι g)
-  have hm_le (f g : F) (x : D) : ‖f.1 x - g.1 x‖ ≤ @dist F m.toDist f g := by
+  have hm_le (f g : F) (x : D) : ‖f.val x - g.val x‖ ≤ @dist F m.toDist f g := by
     rw [hm_dist]
     exact lp.norm_apply_le_norm (p := ∞) (by simp) (ι f - ι g) x
   have hmem : ∀ f ∈ F, MemLp f 2 μ := fun f hfF ↦ by
@@ -491,23 +464,23 @@ theorem isAssumptionA_of_separable_supDist {D 𝕜 : Type*} [RCLike 𝕜] {mD : 
   · obtain ⟨S₀, hS₀_sub, hS₀_cnt, hS₀_dense⟩ := hsep
     refine @separableSpace_of_dense_metric F m.toPseudoMetricSpace (Subtype.val ⁻¹' S₀)
       (hS₀_cnt.preimage Subtype.coe_injective) fun f ε hε ↦ ?_
-    obtain ⟨g, hgS₀, hg_dist⟩ := hS₀_dense f.1 f.2 (ε / 2) (half_pos hε)
+    obtain ⟨g, hgS₀, hg_dist⟩ := hS₀_dense f.val f.property (ε / 2) (half_pos hε)
     refine ⟨⟨g, hS₀_sub hgS₀⟩, hgS₀, ?_⟩
     rw [hm_dist]
     have hnorm : ‖ι f - ι ⟨g, hS₀_sub hgS₀⟩‖ ≤ ε / 2 :=
       lp.norm_le_of_forall_le (half_pos hε).le fun x ↦ by
-        simpa [dist_eq_norm] using (hg_dist x).le
+        simpa [ι, dist_eq_norm] using (hg_dist x).le
     exact hnorm.trans_lt (half_lt_self hε)
   · have hC_top : μ Set.univ ^ ((2 : ℝ≥0∞).toReal⁻¹) ≠ ⊤ :=
       ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top μ Set.univ)
     let M : ℝ := (μ Set.univ ^ ((2 : ℝ≥0∞).toReal⁻¹)).toReal
     have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
     refine @continuous_of_metric F (Lp 𝕜 2 μ) m.toPseudoMetricSpace _
-      (fun f ↦ (hmem f.1 f.2).toLp f.1) fun f ε hε ↦ ?_
+      (fun f ↦ (hmem f.val f.property).toLp f.val) fun f ε hε ↦ ?_
     refine ⟨ε / (M + 1), div_pos hε (by linarith), fun g hg ↦ ?_⟩
-    have hbound : eLpNorm (g.1 - f.1) 2 μ ≤
+    have hbound : eLpNorm (g.val - f.val) 2 μ ≤
         μ Set.univ ^ ((2 : ℝ≥0∞).toReal⁻¹) * ENNReal.ofReal (@dist F m.toDist g f) :=
-      eLpNorm_le_of_ae_bound ((hmeas g.1 g.2).sub (hmeas f.1 f.2))
+      eLpNorm_le_of_ae_bound ((hmeas g.val g.property).sub (hmeas f.val f.property))
         (Filter.Eventually.of_forall fun x ↦ hm_le g f x)
     have htoReal := ENNReal.toReal_mono (ENNReal.mul_ne_top hC_top ENNReal.ofReal_ne_top) hbound
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (@dist_nonneg F m.toPseudoMetricSpace g f)]
@@ -522,7 +495,7 @@ theorem isAssumptionA_of_separable_supDist {D 𝕜 : Type*} [RCLike 𝕜] {mD : 
     have hdiv : (M + 1) * (ε / (M + 1)) = ε := by field_simp
     exact htoReal.trans_lt (hmul.trans_eq hdiv)
   · intro x
-    refine @continuous_of_metric F 𝕜 m.toPseudoMetricSpace _ (fun f ↦ f.1 x) fun f ε hε ↦ ?_
+    refine @continuous_of_metric F 𝕜 m.toPseudoMetricSpace _ (fun f ↦ f.val x) fun f ε hε ↦ ?_
     refine ⟨ε, hε, fun g hg ↦ ?_⟩
     simpa [dist_eq_norm] using (hm_le g f x).trans_lt hg
 
@@ -539,9 +512,9 @@ theorem isAssumptionA_of_separable_lpInfty {D 𝕜 : Type*} [RCLike 𝕜] {mD : 
   · rintro _ ⟨f, hf, rfl⟩
     exact hmeas f hf
   · obtain ⟨T₀, hT₀_cnt, hT₀_dense⟩ := TopologicalSpace.exists_countable_dense F
-    refine ⟨(fun f : F ↦ (f.1 : D → 𝕜)) '' T₀, ?_, hT₀_cnt.image _, ?_⟩
+    refine ⟨(fun f : F ↦ (f.val : D → 𝕜)) '' T₀, ?_, hT₀_cnt.image _, ?_⟩
     · rintro _ ⟨f, -, rfl⟩
-      exact ⟨f.1, f.2, rfl⟩
+      exact ⟨f.val, f.property, rfl⟩
     · rintro _ ⟨f, hf, rfl⟩ ε hε
       obtain ⟨⟨g, hgF⟩, hdist, hgT₀⟩ :=
         Metric.dense_iff.mp hT₀_dense ⟨f, hf⟩ ε hε
@@ -588,23 +561,40 @@ theorem isAssumptionA_of_separable_normedSpace {D 𝕜 V : Type*} [RCLike 𝕜]
     @continuous_of_metric (toFun '' B) V m.toPseudoMetricSpace _ (fun f ↦ (e.symm f : V))
       fun _ ε hε ↦ ⟨ε, hε, fun _ hf' ↦ hf'⟩
   refine ⟨m, hf, hm_sep, ?_, ?_⟩
-  · have hEq : (fun f : toFun '' B ↦ (hf f.1 f.2).toLp f.1) =
+  · have hEq : (fun f : toFun '' B ↦ (hf f.val f.property).toLp f.val) =
         fun f : toFun '' B ↦ toLpMap (e.symm f : V) := by
       funext f
       refine Lp.ext ?_
-      have hval : toFun (e.symm f : V) = f.1 := congrArg Subtype.val (e.apply_symm_apply f)
-      filter_upwards [(hf f.1 f.2).coeFn_toLp, hcompat (e.symm f : V)] with t ht1 ht2
+      have hval : toFun (e.symm f : V) = f.val := congrArg Subtype.val (e.apply_symm_apply f)
+      filter_upwards [(hf f.val f.property).coeFn_toLp, hcompat (e.symm f : V)] with t ht1 ht2
       rw [ht1, ht2, hval]
     rw [hEq]
     exact @continuous_comp_metric (toFun '' B) V (Lp 𝕜 2 μ) m.toPseudoMetricSpace _ _
       toLpMap (fun f ↦ (e.symm f : V)) toLpMap.continuous hval_cont
   · intro x
-    have hEq : (fun f : toFun '' B ↦ f.1 x) = fun f : toFun '' B ↦ toFun (e.symm f : V) x := by
+    have hEq : (fun f : toFun '' B ↦ f.val x) = fun f : toFun '' B ↦ toFun (e.symm f : V) x := by
       funext f
       exact congrArg (fun g : D → 𝕜 ↦ g x) (congrArg Subtype.val (e.apply_symm_apply f)).symm
     rw [hEq]
     exact @continuous_comp_metric (toFun '' B) V 𝕜 m.toPseudoMetricSpace _ _
       (fun v : V ↦ toFun v x) (fun f ↦ (e.symm f : V)) (heval x) hval_cont
+
+/-- **Separable `FunctionSpaceL2` criterion for Assumption A**: the unit-ball image of any
+separable `MeasureTheory.FunctionSpaceL2` satisfies Assumption A. -/
+theorem isAssumptionA_of_functionSpaceL2 {D 𝕜 F : Type*} [RCLike 𝕜]
+    {mD : MeasurableSpace D} (μ : Measure D)
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace.SeparableSpace F]
+    [FunctionSpaceL2 𝕜 F D μ] :
+    IsAssumptionA μ
+      (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) ''
+        Metric.closedBall (0 : F) 1) :=
+  isAssumptionA_of_separable_normedSpace μ
+    (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).toLinearMap
+    (FunctionSpaceL2.coeCLM_injective (𝕜 := 𝕜) (F := F) (D := D) (μ := μ))
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ))
+    (FunctionSpaceL2.coeFn_toLpCLM_ae μ)
+    (fun x ↦ (continuous_apply x).comp
+      (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).continuous)
 
 /-- **Countable-class criterion for Assumption A**: every countable family `F ⊆ (D → 𝕜)` of
 `MemLp · 2 μ` functions satisfies Assumption A via a discrete metric on `F`. -/
@@ -753,7 +743,7 @@ theorem samplingNumberE_unitInterval_ramp_zero_pos :
     ⟨1, ⟨zero_le_one, le_rfl⟩, by ext t; simp [Function.unitRamp]⟩
   refine lt_of_lt_of_le ?_
     (le_iSup (fun f : {fun t : ℝ ↦ c * max 0 (min 1 t) | c ∈ Set.Icc (0 : ℝ) 1} ↦
-      eLpNorm f.1 2 (volume.restrict (Set.Icc (0 : ℝ) 1))) ⟨Function.unitRamp, hramp_mem⟩)
+      eLpNorm f.val 2 (volume.restrict (Set.Icc (0 : ℝ) 1))) ⟨Function.unitRamp, hramp_mem⟩)
   rw [pos_iff_ne_zero]
   intro hzero
   have hae : ∀ᵐ t ∂volume.restrict (Set.Icc (0 : ℝ) 1), Function.unitRamp t = 0 :=
@@ -794,22 +784,22 @@ theorem not_isAssumptionA_singletonIndicators :
   let g : ℝ → F := fun x ↦ ⟨Set.indicator {x} (fun _ ↦ (1 : ℝ)), ⟨x, rfl⟩⟩
   have hg_inj : Function.Injective g := by
     intro x y hxy
-    have hval : (g x).1 x = (g y).1 x := congrArg (fun f : F ↦ f.1 x) hxy
+    have hval : (g x).val x = (g y).val x := congrArg (fun f : F ↦ f.val x) hxy
     by_contra hne
     simp [g, hne] at hval
   have hdisc : @DiscreteTopology F m.toUniformSpace.toTopologicalSpace := by
     refine (@discreteTopology_iff_isOpen_singleton F m.toUniformSpace.toTopologicalSpace).mpr
       fun f ↦ ?_
-    obtain ⟨x, hx⟩ := f.2
-    have hpre : (fun h : F ↦ h.1 x) ⁻¹' Set.Ioi (1 / 2 : ℝ) = {f} := by
+    obtain ⟨x, hx⟩ := f.property
+    have hpre : (fun h : F ↦ h.val x) ⁻¹' Set.Ioi (1 / 2 : ℝ) = {f} := by
       ext h
-      obtain ⟨y, hy⟩ := h.2
+      obtain ⟨y, hy⟩ := h.property
       simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_singleton_iff]
       constructor
       · intro hgt
         have hxy : y = x := by
           by_contra hne
-          have h0 : h.1 x = 0 := by simp [← hy, Ne.symm hne]
+          have h0 : h.val x = 0 := by simp [← hy, Ne.symm hne]
           linarith
         subst hxy
         exact Subtype.ext (hy.symm.trans hx)
@@ -818,8 +808,8 @@ theorem not_isAssumptionA_singletonIndicators :
         simp [← hx]
         norm_num
     rw [← hpre]
-    exact @IsOpen.preimage F ℝ m.toUniformSpace.toTopologicalSpace _ (fun h : F ↦ h.1 x) (heval x)
-      (Set.Ioi (1 / 2 : ℝ)) isOpen_Ioi
+    exact @IsOpen.preimage F ℝ m.toUniformSpace.toTopologicalSpace _
+      (fun h : F ↦ h.val x) (heval x) (Set.Ioi (1 / 2 : ℝ)) isOpen_Ioi
   have hcnt : Countable F :=
     (@TopologicalSpace.separableSpace_iff_countable F m.toUniformSpace.toTopologicalSpace
       hdisc).mp hsep

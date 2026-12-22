@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.ODE.PeriodicStability.AnalyticFlow
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 
 import TauCeti.Analysis.Calculus.JointImplicitFunction
 
@@ -19,12 +20,17 @@ witnesses.
 - `ODE.exists_analyticOnNhd_periodic_branch`: Poincaré real-analytic periodic continuation theorem
   for `T`-periodic planar systems around an equilibrium `zStar` when `(M₀ - 1).det ≠ 0`, with
   local uniqueness among all `T`-periodic solutions starting near `zStar`.
-- `ODE.rotMat`, `ODE.rotMat_zero`, `ODE.rotMat_add`, `ODE.hasDerivAt_rotMat`: planar rotation
-  matrix family and its exponential-derivative identities.
-- `ODE.monodromyOp_rotMat` and `ODE.det_monodromyOp_rotMat_sub_one_ne_zero_iff`: period-`2π`
-  rotation monodromy formula and nonresonance equivalence `lam ∉ ℤ`.
+- `ODE.hasDerivAt_coe_rotation`: derivative identity for the planar rotation family
+  `Matrix.SpecialLinearGroup.rotation`.
+- `ODE.monodromyOp_rotation` and `ODE.det_monodromyOp_rotation_sub_one_ne_zero_iff`:
+  period-`2π` rotation monodromy formula and nonresonance equivalence `lam ∉ ℤ`.
 - `ODE.exists_periodic_branch_witnesses`: concrete nonresonant forced oscillator branch witness and
   resonant Fredholm non-existence witness.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -36,24 +42,18 @@ namespace ODE
 
 section PoincareAnalyticContinuation
 
-private def prodFinTwoCLE' : (ℝ × ℝ) ≃L[ℝ] (Fin 2 → ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦
-      if i = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ)
-    ((ContinuousLinearMap.proj (0 : Fin 2)).prod (ContinuousLinearMap.proj (1 : Fin 2)))
-    (fun ⟨_, _⟩ ↦ rfl) (fun y ↦ by ext i; fin_cases i <;> rfl)
-
-private lemma prodFinTwoCLE'_mulVec (M : Matrix (Fin 2) (Fin 2) ℝ) (p : ℝ × ℝ) :
-    prodFinTwoCLE' (prodMatrixCLM M p) = M *ᵥ prodFinTwoCLE' p := by
+private lemma finTwoArrow_symm_prodMatrixCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (p : ℝ × ℝ) :
+    (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (prodMatrixCLM M p) =
+      M *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p := by
   ext i; fin_cases i <;>
-    simp [prodFinTwoCLE', Matrix.mulVec, dotProduct, Fin.sum_univ_two, prodMatrixCLM_apply]
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, prodMatrixCLM_apply]
 
 private lemma prodMatrixCLM_mul (M N : Matrix (Fin 2) (Fin 2) ℝ) :
     prodMatrixCLM (M * N) = (prodMatrixCLM M).comp (prodMatrixCLM N) := by
   refine ContinuousLinearMap.ext fun p ↦ ?_
-  apply prodFinTwoCLE'.injective
-  rw [prodFinTwoCLE'_mulVec, ContinuousLinearMap.comp_apply, prodFinTwoCLE'_mulVec,
-    prodFinTwoCLE'_mulVec, Matrix.mulVec_mulVec]
+  apply (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.injective
+  rw [finTwoArrow_symm_prodMatrixCLM, ContinuousLinearMap.comp_apply,
+    finTwoArrow_symm_prodMatrixCLM, finTwoArrow_symm_prodMatrixCLM, Matrix.mulVec_mulVec]
 
 private lemma prodMatrixCLM_sub (M N : Matrix (Fin 2) (Fin 2) ℝ) :
     prodMatrixCLM (M - N) = prodMatrixCLM M - prodMatrixCLM N := by
@@ -197,14 +197,14 @@ private lemma prodMatrixCLM_isInvertible_iff (M : Matrix (Fin 2) (Fin 2) ℝ) :
       refine ⟨u - v, sub_ne_zero.mpr hne, ?_⟩
       rw [Matrix.mulVec_sub, huv, sub_self]
     obtain ⟨v, hv_ne, hv_zero⟩ := hker
-    let p : ℝ × ℝ := prodFinTwoCLE'.symm v
+    let p : ℝ × ℝ := ContinuousLinearEquiv.finTwoArrow ℝ ℝ v
     have hp_ne : p ≠ 0 := fun hp ↦ hv_ne (by
-      have h1 := congrArg prodFinTwoCLE' hp
-      simpa [p] using h1)
+      have h1 := congrArg (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm hp
+      simpa only [p, ContinuousLinearEquiv.symm_apply_apply, map_zero] using h1)
     have hp_zero : prodMatrixCLM M p = 0 := by
-      apply prodFinTwoCLE'.injective
-      rw [prodFinTwoCLE'_mulVec, map_zero]
-      simpa [p] using hv_zero
+      apply (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.injective
+      rw [finTwoArrow_symm_prodMatrixCLM, map_zero]
+      simpa only [p, ContinuousLinearEquiv.symm_apply_apply] using hv_zero
     have he_inj : e p = 0 := by
       have h1 : (e : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) p = 0 := by
         rw [he]; exact hp_zero
@@ -214,13 +214,9 @@ private lemma prodMatrixCLM_isInvertible_iff (M : Matrix (Fin 2) (Fin 2) ℝ) :
     let Minv : Matrix (Fin 2) (Fin 2) ℝ := M⁻¹
     have hmul1 : M * Minv = 1 := Matrix.mul_nonsing_inv M (isUnit_iff_ne_zero.mpr hdet)
     have hmul2 : Minv * M = 1 := Matrix.nonsing_inv_mul M (isUnit_iff_ne_zero.mpr hdet)
-    refine ⟨ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM M) (prodMatrixCLM Minv)
-      (fun p ↦ by
-        change (prodMatrixCLM Minv).comp (prodMatrixCLM M) p = p
-        rw [← prodMatrixCLM_mul, hmul2, prodMatrixCLM_one, ContinuousLinearMap.id_apply])
-      (fun p ↦ by
-        change (prodMatrixCLM M).comp (prodMatrixCLM Minv) p = p
-        rw [← prodMatrixCLM_mul, hmul1, prodMatrixCLM_one, ContinuousLinearMap.id_apply]), rfl⟩
+    refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap (prodMatrixCLM M) (prodMatrixCLM Minv)
+      (by rw [← prodMatrixCLM_mul, hmul1, prodMatrixCLM_one])
+      (by rw [← prodMatrixCLM_mul, hmul2, prodMatrixCLM_one]), rfl⟩
 
 /-- **Poincaré real-analytic periodic continuation theorem**:
 suppose `0 < T`, `U ⊆ ℝ × (P × (ℝ × ℝ))` is open, `f : ℝ → P → ℝ × ℝ → ℝ × ℝ` has uncurried form
@@ -268,7 +264,7 @@ theorem exists_analyticOnNhd_periodic_branch
   obtain ⟨W, hW_open, hbase_W, Φ, hΦ_an, hΦ_eq_γ₀, hΦ_U, hΦ_int, hΦ_deriv, hΦ_uniq,
       hΦ_eval_an, hspatial_var, _⟩ :=
     exists_analyticOnNhd_nonaut_picard_flow hT.le (left_mem_Icc.mpr hT.le) hU hf_an
-      p₀ zStar γ₀ (fun t ↦ hzStar_U t.1 t.2) hγ₀_int
+      p₀ zStar γ₀ (fun t ↦ hzStar_U t.val t.property) hγ₀_int
   let Tpt : Icc (0 : ℝ) T := ⟨T, right_mem_Icc.mpr hT.le⟩
   let G : P × (ℝ × ℝ) → (ℝ × ℝ) := fun q ↦ Φ q Tpt - q.2
   have hG_an : AnalyticOnNhd ℝ G W :=
@@ -323,9 +319,9 @@ theorem exists_analyticOnNhd_periodic_branch
               (hasFDerivAt_prodMk_right (𝕜 := ℝ) p.2.1 p.2.2))
         exact hsub.fderiv
       have hpath : Continuous (fun t : ℝ ↦ ((projIcc 0 T hT.le t : ℝ), p₀, zStar)) :=
-        (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).prodMk
+        (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).prodMk
           (continuous_const.prodMk continuous_const)
-      exact hcont_dz.comp_continuous hpath fun t ↦ hzStar_U _ (projIcc 0 T hT.le t).2
+      exact hcont_dz.comp_continuous hpath fun t ↦ hzStar_U _ (projIcc 0 T hT.le t).property
     rw [hM₀_eq] at hF_eval
     have hcomp := clmToFinTwoMatrix_CLM.continuous.comp hF_eval
     refine hcomp.congr fun t ↦ ?_
@@ -480,28 +476,20 @@ theorem exists_analyticOnNhd_periodic_branch
     rw [hy_shift, hx_shift]
     exact h_eq_Icc hr_mem
 
-/-- **Planar rotation matrix** `rotMat θ`: `[[cos θ, -sin θ], [sin θ, cos θ]]`. -/
-noncomputable def rotMat (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  Matrix.of fun i j : Fin 2 ↦
-    match i, j with
-    | 0, 0 => Real.cos θ
-    | 0, 1 => -Real.sin θ
-    | 1, 0 => Real.sin θ
-    | 1, 1 => Real.cos θ
-
-@[simp, grind =]
-theorem rotMat_zero : rotMat 0 = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rotMat]
-
-theorem rotMat_add (θ₁ θ₂ : ℝ) : rotMat (θ₁ + θ₂) = rotMat θ₁ * rotMat θ₂ := by
-  ext i j; fin_cases i <;> fin_cases j <;>
-    simp [rotMat, Matrix.mul_apply, Fin.sum_univ_two, Real.cos_add, Real.sin_add] <;> ring
-
-theorem hasDerivAt_rotMat (θ : ℝ) :
-    HasDerivAt rotMat (Matrix.of ![![0, -1], ![1, 0]] * rotMat θ) θ := by
-  have h1 : rotMat = fun t ↦ Real.cos t • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      Real.sin t • Matrix.of ![![0, -1], ![1, 0]] := by
-    ext t i j; fin_cases i <;> fin_cases j <;> simp [rotMat]
+/-- Derivative identity for the planar rotation family `Matrix.SpecialLinearGroup.rotation`
+coerced into `Matrix (Fin 2) (Fin 2) ℝ`. -/
+theorem hasDerivAt_coe_rotation (θ : ℝ) :
+    HasDerivAt
+      (fun t ↦ (Matrix.SpecialLinearGroup.rotation t : Matrix (Fin 2) (Fin 2) ℝ))
+      (Matrix.of ![![0, 1], ![-1, 0]] *
+        (Matrix.SpecialLinearGroup.rotation θ : Matrix (Fin 2) (Fin 2) ℝ)) θ := by
+  have h1 :
+      (fun t ↦ (Matrix.SpecialLinearGroup.rotation t : Matrix (Fin 2) (Fin 2) ℝ)) =
+        fun t ↦ Real.cos t • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
+          Real.sin t • Matrix.of ![![0, 1], ![-1, 0]] := by
+    ext t i j
+    rw [Matrix.SpecialLinearGroup.coe_rotation]
+    fin_cases i <;> fin_cases j <;> simp
   rw [h1]
   refine (((Real.hasDerivAt_cos θ).smul_const _).add
     ((Real.hasDerivAt_sin θ).smul_const _)).congr_deriv ?_
@@ -509,34 +497,46 @@ theorem hasDerivAt_rotMat (θ : ℝ) :
     simp [Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **Planar rotation monodromy formula**: the period-`2π` monodromy matrix of the constant
-rotation generator `lam • [[0, -1], [1, 0]]` equals `rotMat (2π * lam)`. -/
-theorem monodromyOp_rotMat (lam : ℝ) :
+rotation generator `lam • [[0, -1], [1, 0]]` equals `rotation (-(2π * lam))`. -/
+theorem monodromyOp_rotation (lam : ℝ) :
     TauCeti.monodromyOp (fun _ : ℝ ↦ lam • Matrix.of ![![0, -(1 : ℝ)], ![1, 0]])
-      (2 * Real.pi) 0 = rotMat (2 * Real.pi * lam) := by
+      (2 * Real.pi) 0 =
+      (Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * lam)) :
+        Matrix (Fin 2) (Fin 2) ℝ) := by
   rw [TauCeti.monodromyOp_zero_right]
-  let Y : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦ rotMat (lam * t)
+  let Y : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦
+    (Matrix.SpecialLinearGroup.rotation (-(lam * t)) : Matrix (Fin 2) (Fin 2) ℝ)
   have hY : ∀ t : ℝ, HasDerivAt Y ((lam • Matrix.of ![![0, -(1 : ℝ)], ![1, 0]]) * Y t) t :=
     fun t ↦ by
-      have hlin : HasDerivAt (fun s : ℝ ↦ lam * s) lam t := by
-        simpa using (hasDerivAt_id t).const_mul lam
-      have hc := (hasDerivAt_rotMat (lam * t)).scomp t hlin
+      have hlin : HasDerivAt (fun s : ℝ ↦ -(lam * s)) (-lam) t := by
+        simpa [neg_mul] using (hasDerivAt_id t).const_mul (-lam)
+      have hc := (hasDerivAt_coe_rotation (-(lam * t))).scomp t hlin
       refine hc.congr_deriv ?_
       rw [← smul_mul_assoc]
+      congr 1
+      ext i j; fin_cases i <;> fin_cases j <;> simp
   have heq := (TauCeti.eq_dysonSeriesLeft_mul continuous_const hY (2 * Real.pi)).symm
-  simpa [Y, rotMat_zero, mul_comm lam] using heq
+  have hY0 : Y 0 = 1 := by
+    simp only [Y, mul_zero, neg_zero, Matrix.SpecialLinearGroup.rotation_zero,
+      Matrix.SpecialLinearGroup.coe_one]
+  rw [hY0, mul_one] at heq
+  simpa only [Y, mul_comm lam] using heq
 
 /-- **Nonresonance criterion for planar rotation**: `(monodromyOp (lam • J) (2π) 0 - 1).det ≠ 0`
 if and only if `lam` is not an integer (`∀ k : ℤ, lam ≠ k`). -/
-theorem det_monodromyOp_rotMat_sub_one_ne_zero_iff (lam : ℝ) :
+theorem det_monodromyOp_rotation_sub_one_ne_zero_iff (lam : ℝ) :
     (TauCeti.monodromyOp (fun _ : ℝ ↦ lam • Matrix.of ![![0, -(1 : ℝ)], ![1, 0]])
       (2 * Real.pi) 0 - 1).det ≠ 0 ↔ ∀ k : ℤ, lam ≠ k := by
-  rw [monodromyOp_rotMat lam]
-  have hdet : (rotMat (2 * Real.pi * lam) - 1).det =
+  rw [monodromyOp_rotation lam]
+  have hdet :
+      ((Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * lam)) :
+        Matrix (Fin 2) (Fin 2) ℝ) - 1).det =
       2 - 2 * Real.cos (2 * Real.pi * lam) := by
-    rw [Matrix.det_fin_two]
-    simp only [Matrix.sub_apply, rotMat, Matrix.of_apply, Matrix.one_apply_eq,
+    rw [Matrix.SpecialLinearGroup.coe_rotation, Matrix.det_fin_two]
+    simp only [Matrix.sub_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.one_apply_eq,
       Matrix.one_apply_ne (by decide : (0 : Fin 2) ≠ 1),
-      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0), sub_zero]
+      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0), sub_zero, Real.cos_neg, Real.sin_neg]
     have hcs := Real.cos_sq_add_sin_sq (2 * Real.pi * lam)
     nlinarith
   rw [hdet, ne_iff_lt_or_gt]
@@ -618,7 +618,7 @@ theorem exists_periodic_branch_witnesses :
             ((1 / 2 : ℝ) • ContinuousLinearMap.fst ℝ ℝ ℝ)).hasFDerivAt
         rw [hf_clm.fderiv]
         fin_cases i <;> fin_cases j <;> simp
-      rw [hmat, det_monodromyOp_rotMat_sub_one_ne_zero_iff]
+      rw [hmat, det_monodromyOp_rotation_sub_one_ne_zero_iff]
       intro k hk
       have hk2 : (1 : ℤ) = 2 * k := by exact_mod_cast (by linarith : (1 : ℝ) = 2 * (k : ℝ))
       omega

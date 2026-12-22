@@ -42,6 +42,11 @@ Turing degrees into $\mathcal{D}_{\mathrm{e}}$.
   `PaperLib.Enumeration.enumerationEquiv_totalGraph_turingJoin`,
   `PaperLib.Enumeration.enumerationEquiv_totalGraph_empty`, `PaperLib.Enumeration.SetTuringDegree`,
   `PaperLib.Enumeration.totalGraphOrderEmbedding`: Friedberg--Rogers Turing embedding.
+
+## References
+
+* Ang Li, *Introenumerability, Autoreducibility, and Randomness*, arXiv:2402.08247 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +271,7 @@ theorem enumOp_enumOpComp (W₂ W₁ A : Set ℕ) :
     enumOp_mono Set.Subset.rfl (enumOp_mono Set.Subset.rfl hwA) (pair_mem_enumOpComp.mp hw_comp),
     fun ⟨u, huW₂, hu_sub⟩ ↦ ?_⟩
   choose E hEA hyE using fun y : Finset.equivBitIndices u ↦
-    mem_enumOp_iff_exists_finset.mp (hu_sub y.2)
+    mem_enumOp_iff_exists_finset.mp (hu_sub y.property)
   let F : Finset ℕ := (Finset.equivBitIndices u).attach.biUnion E
   have hFA : (F : Set ℕ) ⊆ A := fun z hz ↦ by
     rw [Finset.coe_biUnion, Set.mem_iUnion₂] at hz; obtain ⟨y, -, hzE⟩ := hz; exact hEA y hzE
@@ -493,10 +498,10 @@ instance instPartialOrderEnumerationDegree : PartialOrder EnumerationDegree wher
     (fun A B ↦ EnumerationReducible A B ∧ ¬ EnumerationReducible B A) fun _ _ _ _ h₁ h₂ ↦ propext
       ⟨fun h ↦ ⟨h₁.2.trans (h.1.trans h₂.1), fun hg ↦ h.2 (h₂.1.trans (hg.trans h₁.2))⟩,
         fun h ↦ ⟨h₁.1.trans (h.1.trans h₂.2), fun hg ↦ h.2 (h₂.2.trans (hg.trans h₁.1))⟩⟩
-  le_refl a := Quotient.inductionOn' a EnumerationReducible.refl
-  le_trans a b c := Quotient.inductionOn₃' a b c fun _ _ _ ↦ EnumerationReducible.trans
-  lt_iff_le_not_ge a b := Quotient.inductionOn₂' a b fun _ _ ↦ Iff.rfl
-  le_antisymm a b := Quotient.inductionOn₂' a b fun _ _ hab hba ↦
+  le_refl a := Quotient.inductionOn a EnumerationReducible.refl
+  le_trans a b c := Quotient.inductionOn₃ a b c fun _ _ _ ↦ EnumerationReducible.trans
+  lt_iff_le_not_ge a b := Quotient.inductionOn₂ a b fun _ _ ↦ Iff.rfl
+  le_antisymm a b := Quotient.inductionOn₂ a b fun _ _ hab hba ↦
     Quotient.sound (s := AntisymmRel.setoid _ EnumerationReducible) ⟨hab, hba⟩
 
 /-- Order on `EnumerationDegree` representatives coincides with `EnumerationReducible`. -/
@@ -524,9 +529,9 @@ instance instSemilatticeSupEnumerationDegree : SemilatticeSup EnumerationDegree 
     (sb := AntisymmRel.setoid (Set ℕ) EnumerationReducible)
     (sc := AntisymmRel.setoid (Set ℕ) EnumerationReducible) Set.turingJoin
     fun _ _ hA _ _ hB ↦ ⟨hA.1.turingJoin hB.1, hA.2.turingJoin hB.2⟩
-  le_sup_left a b := Quotient.inductionOn₂' a b enumerationReducible_turingJoin_left
-  le_sup_right a b := Quotient.inductionOn₂' a b enumerationReducible_turingJoin_right
-  sup_le a b c := Quotient.inductionOn₃' a b c fun _ _ _ ↦ turingJoin_enumerationReducible
+  le_sup_left a b := Quotient.inductionOn₂ a b enumerationReducible_turingJoin_left
+  le_sup_right a b := Quotient.inductionOn₂ a b enumerationReducible_turingJoin_right
+  sup_le a b c := Quotient.inductionOn₃ a b c fun _ _ _ ↦ turingJoin_enumerationReducible
 
 /-- Binary supremum on `EnumerationDegree` representatives is given by `Set.turingJoin`. -/
 @[simp, grind =]
@@ -537,7 +542,7 @@ theorem toAntisymmetrization_enumerationReducible_sup (A B : Set ℕ) :
 /-- Least element $\mathbf{0}_{\mathrm{e}} = [\emptyset]_{\mathrm{e}}$ of `EnumerationDegree`. -/
 instance instOrderBotEnumerationDegree : OrderBot EnumerationDegree where
   bot := toAntisymmetrization EnumerationReducible ∅
-  bot_le a := Quotient.inductionOn' a fun A ↦
+  bot_le a := Quotient.inductionOn a fun A ↦
     (rePred_iff_forall_enumerationReducible.mp REPred.empty) A
 
 /-- Definitional unfolding of `(⊥ : EnumerationDegree)`. -/
@@ -918,28 +923,29 @@ abbrev SetTuringDegree : Type :=
 
 /-- Set Turing degrees inherit binary suprema from `TuringDegree` via parity join. -/
 noncomputable instance instSemilatticeSupSetTuringDegree : SemilatticeSup SetTuringDegree where
-  sup x y := ⟨x.1 ⊔ y.1, by
-    obtain ⟨A, hA⟩ := x.2; obtain ⟨B, hB⟩ := y.2
+  sup x y := ⟨x.val ⊔ y.val, by
+    obtain ⟨A, hA⟩ := x.property; obtain ⟨B, hB⟩ := y.property
     exact ⟨A.turingJoin B, by rw [hA, hB, TuringDegree.toAntisymmetrization_oracle_turingJoin]⟩⟩
-  le_sup_left x y := le_sup_left (a := x.1) (b := y.1)
-  le_sup_right x y := le_sup_right (a := x.1) (b := y.1)
-  sup_le x y z := sup_le (a := x.1) (b := y.1) (c := z.1)
+  le_sup_left x y := le_sup_left (a := x.val) (b := y.val)
+  le_sup_right x y := le_sup_right (a := x.val) (b := y.val)
+  sup_le x y z := sup_le (a := x.val) (b := y.val) (c := z.val)
 
 /-- The computable Turing degree `[(∅ : Set ℕ).oracle]_T` is the least element of
 `SetTuringDegree`. -/
 noncomputable instance instOrderBotSetTuringDegree : OrderBot SetTuringDegree where
   bot := ⟨toAntisymmetrization TuringReducible (∅ : Set ℕ).oracle, ∅, rfl⟩
   bot_le x := by
-    obtain ⟨A, hA⟩ := x.2
-    change toAntisymmetrization TuringReducible (∅ : Set ℕ).oracle ≤ x.1
+    obtain ⟨A, hA⟩ := x.property
+    change toAntisymmetrization TuringReducible (∅ : Set ℕ).oracle ≤ x.val
     rw [hA, TauCeti.turingDegree_le_iff]; exact Set.empty_turingReducible A.oracle
 
 private lemma setTuringDegree_le_iff_choose {x y : SetTuringDegree} :
-    x ≤ y ↔ EnumerationReducible (Set.totalGraph x.2.choose) (Set.totalGraph y.2.choose) := by
-  let A : Set ℕ := x.2.choose; let B : Set ℕ := y.2.choose
-  have hx : x.1 = toAntisymmetrization TuringReducible A.oracle := x.2.choose_spec
-  have hy : y.1 = toAntisymmetrization TuringReducible B.oracle := y.2.choose_spec
-  change x.1 ≤ y.1 ↔ EnumerationReducible (Set.totalGraph A) (Set.totalGraph B)
+    x ≤ y ↔ EnumerationReducible (Set.totalGraph x.property.choose)
+        (Set.totalGraph y.property.choose) := by
+  let A : Set ℕ := x.property.choose; let B : Set ℕ := y.property.choose
+  have hx : x.val = toAntisymmetrization TuringReducible A.oracle := x.property.choose_spec
+  have hy : y.val = toAntisymmetrization TuringReducible B.oracle := y.property.choose_spec
+  change x.val ≤ y.val ↔ EnumerationReducible (Set.totalGraph A) (Set.totalGraph B)
   rw [hx, hy, TauCeti.turingDegree_le_iff,
     turingReducible_oracle_iff_enumerationReducible_totalGraph]
 
@@ -947,7 +953,7 @@ private lemma setTuringDegree_le_iff_choose {x y : SetTuringDegree} :
 enumeration degree `[Set.totalGraph A]_e` embeds `SetTuringDegree` order-isomorphically onto its
 image inside `EnumerationDegree`. -/
 noncomputable def totalGraphOrderEmbedding : SetTuringDegree ↪o EnumerationDegree where
-  toFun x := toAntisymmetrization EnumerationReducible (Set.totalGraph x.2.choose)
+  toFun x := toAntisymmetrization EnumerationReducible (Set.totalGraph x.property.choose)
   inj' _ _ hxy := le_antisymm
     (setTuringDegree_le_iff_choose.mpr (enumerationDegree_eq_iff.mp hxy).1)
     (setTuringDegree_le_iff_choose.mpr (enumerationDegree_eq_iff.mp hxy).2)
@@ -960,7 +966,7 @@ theorem totalGraphOrderEmbedding_apply (A : Set ℕ) :
     totalGraphOrderEmbedding ⟨toAntisymmetrization TuringReducible A.oracle, A, rfl⟩ =
       toAntisymmetrization EnumerationReducible (Set.totalGraph A) := by
   let x : SetTuringDegree := ⟨toAntisymmetrization TuringReducible A.oracle, A, rfl⟩
-  obtain ⟨h1, h2⟩ := (toAntisymmetrization_eq TuringReducible _ _).mp x.2.choose_spec.symm
+  obtain ⟨h1, h2⟩ := (toAntisymmetrization_eq TuringReducible _ _).mp x.property.choose_spec.symm
   exact enumerationDegree_eq_iff.mpr
     ⟨turingReducible_oracle_iff_enumerationReducible_totalGraph.mp h1,
       turingReducible_oracle_iff_enumerationReducible_totalGraph.mp h2⟩

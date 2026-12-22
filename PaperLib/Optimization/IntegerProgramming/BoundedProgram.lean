@@ -24,6 +24,12 @@ from `PaperLib.Optimization.IntegerProgramming.Basic`:
   coordinatewise monotonicity of linear objectives (`obj_between_of_obj_le`).
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Peng Lin, Shaowei Cai, Mengchuan Zou, Jinkun Lin, *New Characterizations and Efficient Local
+  Search for General Integer Linear Programming*, arXiv:2305.00188 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -35,8 +41,8 @@ namespace Optimization.IntegerProgramming
 /-- Casting a single-coordinate integer shift `x + t • Pi.single j 1` to `ℝ`. -/
 lemma intCastAddMonoidHom_add_zsmul_single {n : Type*} [DecidableEq n]
     (x : n → ℤ) (j : n) (t : ℤ) :
-    Pi.intCastAddMonoidHom n (x + t • Pi.single j 1) =
-      Pi.intCastAddMonoidHom n x + (t : ℝ) • Pi.single j (1 : ℝ) := by
+    (Int.castAddHom ℝ).compLeft n (x + t • Pi.single j 1) =
+      (Int.castAddHom ℝ).compLeft n x + (t : ℝ) • Pi.single j (1 : ℝ) := by
   ext k
   by_cases hk : k = j
   · subst hk
@@ -46,8 +52,8 @@ lemma intCastAddMonoidHom_add_zsmul_single {n : Type*} [DecidableEq n]
 /-- Casting a single-coordinate update `Function.update x j v` to `ℝ`. -/
 lemma intCastAddMonoidHom_update {n : Type*} [DecidableEq n]
     (x : n → ℤ) (j : n) (v : ℤ) :
-    Pi.intCastAddMonoidHom n (Function.update x j v) =
-      Pi.intCastAddMonoidHom n x + ((v : ℝ) - (x j : ℝ)) • Pi.single j (1 : ℝ) := by
+    (Int.castAddHom ℝ).compLeft n (Function.update x j v) =
+      (Int.castAddHom ℝ).compLeft n x + ((v : ℝ) - (x j : ℝ)) • Pi.single j (1 : ℝ) := by
   ext k
   by_cases hk : k = j
   · subst hk
@@ -110,11 +116,11 @@ lemma integerHull_def (Q : ILPInstance m n) :
 /-- The linear objective value $c^\top x$ evaluated on an integer assignment `x : n → ℤ`. -/
 @[expose]
 def obj (Q : ILPInstance m n) (x : n → ℤ) : ℝ :=
-  Q.c ⬝ᵥ Pi.intCastAddMonoidHom n x
+  Q.c ⬝ᵥ (Int.castAddHom ℝ).compLeft n x
 
 /-- Definitional equality for `ILPInstance.obj`. -/
 lemma obj_def (Q : ILPInstance m n) (x : n → ℤ) :
-    Q.obj x = Q.c ⬝ᵥ Pi.intCastAddMonoidHom n x :=
+    Q.obj x = Q.c ⬝ᵥ (Int.castAddHom ℝ).compLeft n x :=
   rfl
 
 /-- Objective change under a single-coordinate integer shift `x + t • Pi.single j 1`. -/
@@ -149,18 +155,18 @@ lemma obj_update [DecidableEq n] (Q : ILPInstance m n) (x : n → ℤ) (j : n) (
 /-- The slack $\Delta_i(x) = b_i - (A x)_i$ of constraint `i` at integer assignment `x`. -/
 @[expose]
 def slack (Q : ILPInstance m n) (i : m) (x : n → ℤ) : ℝ :=
-  Q.b i - Q.A.mulVec (Pi.intCastAddMonoidHom n x) i
+  Q.b i - Q.A.mulVec ((Int.castAddHom ℝ).compLeft n x) i
 
 /-- Definitional equality for `ILPInstance.slack`. -/
 lemma slack_def (Q : ILPInstance m n) (i : m) (x : n → ℤ) :
-    Q.slack i x = Q.b i - Q.A.mulVec (Pi.intCastAddMonoidHom n x) i :=
+    Q.slack i x = Q.b i - Q.A.mulVec ((Int.castAddHom ℝ).compLeft n x) i :=
   rfl
 
 /-- Constraint activity under a single-coordinate integer shift `x + t • Pi.single j 1`. -/
 lemma mulVec_add_zsmul_single [DecidableEq n] (Q : ILPInstance m n)
     (i : m) (x : n → ℤ) (j : n) (t : ℤ) :
-    Q.A.mulVec (Pi.intCastAddMonoidHom n (x + t • Pi.single j 1)) i =
-      Q.A.mulVec (Pi.intCastAddMonoidHom n x) i + Q.A i j * (t : ℝ) := by
+    Q.A.mulVec ((Int.castAddHom ℝ).compLeft n (x + t • Pi.single j 1)) i =
+      Q.A.mulVec ((Int.castAddHom ℝ).compLeft n x) i + Q.A i j * (t : ℝ) := by
   rw [intCastAddMonoidHom_add_zsmul_single, Matrix.mulVec_add, Matrix.mulVec_smul]
   simp [Matrix.mulVec_single, mul_comm]
 
@@ -188,11 +194,11 @@ lemma slack_update [DecidableEq n] (Q : ILPInstance m n)
 /-- Assignment `x` satisfies constraint `i` if $(A x)_i \le b_i$. -/
 @[expose]
 def SatisfiesConstraint (Q : ILPInstance m n) (i : m) (x : n → ℤ) : Prop :=
-  Q.A.mulVec (Pi.intCastAddMonoidHom n x) i ≤ Q.b i
+  Q.A.mulVec ((Int.castAddHom ℝ).compLeft n x) i ≤ Q.b i
 
 /-- Definitional equality for `ILPInstance.SatisfiesConstraint`. -/
 lemma satisfiesConstraint_def (Q : ILPInstance m n) (i : m) (x : n → ℤ) :
-    Q.SatisfiesConstraint i x ↔ Q.A.mulVec (Pi.intCastAddMonoidHom n x) i ≤ Q.b i :=
+    Q.SatisfiesConstraint i x ↔ Q.A.mulVec ((Int.castAddHom ℝ).compLeft n x) i ≤ Q.b i :=
   Iff.rfl
 
 /-- Constraint `i` is satisfied at `x` if and only if its slack is nonnegative. -/
@@ -205,11 +211,11 @@ lemma satisfiesConstraint_iff_slack_nonneg (Q : ILPInstance m n) (i : m) (x : n 
 `Q.polyhedron`. -/
 @[expose]
 def IsFeasible (Q : ILPInstance m n) (x : n → ℤ) : Prop :=
-  Pi.intCastAddMonoidHom n x ∈ Q.polyhedron
+  (Int.castAddHom ℝ).compLeft n x ∈ Q.polyhedron
 
 /-- Definitional equality for `ILPInstance.IsFeasible`. -/
 lemma isFeasible_def (Q : ILPInstance m n) (x : n → ℤ) :
-    Q.IsFeasible x ↔ Pi.intCastAddMonoidHom n x ∈ Q.polyhedron :=
+    Q.IsFeasible x ↔ (Int.castAddHom ℝ).compLeft n x ∈ Q.polyhedron :=
   Iff.rfl
 
 /-- Feasibility holds if and only if every linear constraint is satisfied. -/
@@ -225,7 +231,7 @@ lemma isFeasible_iff_forall_slack_nonneg (Q : ILPInstance m n) (x : n → ℤ) :
 /-- Every feasible integer solution embeds into the integer hull `Q.integerHull`. -/
 lemma intCast_mem_integerHull_of_isFeasible (Q : ILPInstance m n) {x : n → ℤ}
     (hx : Q.IsFeasible x) :
-    Pi.intCastAddMonoidHom n x ∈ Q.integerHull :=
+    (Int.castAddHom ℝ).compLeft n x ∈ Q.integerHull :=
   inter_intPoints_subset_integerHull Q.polyhedron ⟨hx, intCast_mem_intPoints x⟩
 
 /-- The set of feasible integer assignments $P \cap \mathbb{Z}^n$ viewed as a subset of `n → ℤ`. -/
@@ -542,12 +548,12 @@ noncomputable def toFullILP (Q : BoundedILPInstance m n) :
   refine
     { A := fun r k ↦ match r with
         | Sum.inl i => Q.A i k
-        | Sum.inr (Sum.inl j) => if k = j.1 then -1 else 0
-        | Sum.inr (Sum.inr j) => if k = j.1 then 1 else 0
+        | Sum.inr (Sum.inl j) => if k = j.val then -1 else 0
+        | Sum.inr (Sum.inr j) => if k = j.val then 1 else 0
       b := fun r ↦ match r with
         | Sum.inl i => Q.b i
-        | Sum.inr (Sum.inl j) => -((Q.lb j.1).unbot j.2 : ℝ)
-        | Sum.inr (Sum.inr j) => ((Q.ub j.1).untop j.2 : ℝ)
+        | Sum.inr (Sum.inl j) => -((Q.lb j.val).unbot j.property : ℝ)
+        | Sum.inr (Sum.inr j) => ((Q.ub j.val).untop j.property : ℝ)
       c := Q.c }
 
 /-- `toFullILP` preserves the objective function identically. -/
@@ -570,7 +576,7 @@ theorem toFullILP_isFeasible_iff (Q : BoundedILPInstance m n) (x : n → ℤ) :
       have hne : Q.lb j ≠ ⊥ := by rw [hlj]; exact WithBot.coe_ne_bot
       have hrow := h (Sum.inr (Sum.inl ⟨j, hne⟩))
       simp only [ILPInstance.SatisfiesConstraint, toFullILP, Matrix.mulVec, dotProduct,
-        Pi.intCastAddMonoidHom_apply] at hrow
+        AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom] at hrow
       have hsum : (∑ k : n, (if k = j then (-1 : ℝ) else 0) * (x k : ℝ)) = -(x j : ℝ) := by
         simp [Finset.sum_ite_eq']
       rw [hsum] at hrow
@@ -583,7 +589,7 @@ theorem toFullILP_isFeasible_iff (Q : BoundedILPInstance m n) (x : n → ℤ) :
       have hne : Q.ub j ≠ ⊤ := by rw [huj]; exact WithTop.coe_ne_top
       have hrow := h (Sum.inr (Sum.inr ⟨j, hne⟩))
       simp only [ILPInstance.SatisfiesConstraint, toFullILP, Matrix.mulVec, dotProduct,
-        Pi.intCastAddMonoidHom_apply] at hrow
+        AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom] at hrow
       have hsum : (∑ k : n, (if k = j then (1 : ℝ) else 0) * (x k : ℝ)) = (x j : ℝ) := by
         simp [Finset.sum_ite_eq']
       rw [hsum] at hrow
@@ -595,7 +601,7 @@ theorem toFullILP_isFeasible_iff (Q : BoundedILPInstance m n) (x : n → ℤ) :
     rcases r with i | ⟨⟨j, hne⟩ | ⟨j, hne⟩⟩
     · exact hlin i
     · simp only [ILPInstance.SatisfiesConstraint, toFullILP, Matrix.mulVec, dotProduct,
-        Pi.intCastAddMonoidHom_apply]
+        AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom]
       have hsum : (∑ k : n, (if k = j then (-1 : ℝ) else 0) * (x k : ℝ)) = -(x j : ℝ) := by
         simp [Finset.sum_ite_eq']
       rw [hsum]
@@ -604,7 +610,7 @@ theorem toFullILP_isFeasible_iff (Q : BoundedILPInstance m n) (x : n → ℤ) :
       have hleR : ((Q.lb j).unbot hne : ℝ) ≤ (x j : ℝ) := Int.cast_le.mpr hle
       linarith
     · simp only [ILPInstance.SatisfiesConstraint, toFullILP, Matrix.mulVec, dotProduct,
-        Pi.intCastAddMonoidHom_apply]
+        AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom]
       have hsum : (∑ k : n, (if k = j then (1 : ℝ) else 0) * (x k : ℝ)) = (x j : ℝ) := by
         simp [Finset.sum_ite_eq']
       rw [hsum]

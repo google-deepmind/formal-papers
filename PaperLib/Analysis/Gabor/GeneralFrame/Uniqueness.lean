@@ -24,6 +24,12 @@ shifted tent window.
   `isUniquenessSetInfty_neg_add_of_isGeneralGaborFrame_int`.
 - Tent-window applications (`Gabor`): `isUniquenessSetInfty_shiftedTentWindow_quarter_neg_add`,
   `isUniquenessSetInfty_shiftedTentWindow_quarter`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,10 +141,10 @@ private lemma summable_sq_of_nonneg_summable {W : ℤ → ℝ} (hW0 : ∀ k, 0 �
 
 private def intCastEquiv : ℤ ≃ ↥(Set.range ((↑) : ℤ → ℝ)) where
   toFun m := ⟨m, m, rfl⟩
-  invFun y := Classical.choose y.2
+  invFun y := Classical.choose y.property
   left_inv m := Int.cast_injective
     (Classical.choose_spec (⟨m, rfl⟩ : (m : ℝ) ∈ Set.range ((↑) : ℤ → ℝ)))
-  right_inv y := Subtype.ext (Classical.choose_spec y.2)
+  right_inv y := Subtype.ext (Classical.choose_spec y.property)
 
 /-! ### 1. Shifted fundamental-domain fibered Parseval identity -/
 
@@ -250,9 +256,9 @@ theorem hasSum_norm_inner_timeFreqShiftLp_int {g : ℝ → ℂ} (hg : MemWienerS
     (memLp_two_iff_integrable_sq_norm hP_meas).mpr
       ((hfib_int.const_mul (C₁ ^ 2)).mono' (hP_meas.norm.pow 2) (hP_ae.mono fun _ hξ ↦ by
         rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hξ.2))
-  have hcoeff : ∀ m : ℤ, fourierCoeffOn hab P m =
+  have hcoeff : ∀ m : ℤ, AddCircle.fourierCoeffOn hab P m =
       ⟪timeFreqShiftLp lam (m : ℝ) (hg.memLp_two.toLp g), f⟫_ℂ := fun m ↦ by
-    rw [fourierCoeffOn_eq_integral, show x₀ + 1 / 2 - a = 1 by dsimp [a]; ring,
+    rw [AddCircle.fourierCoeffOn_eq_integral, show x₀ + 1 / 2 - a = 1 by dsimp [a]; ring,
       one_div_one, one_smul, intervalIntegral.integral_of_le hab.le,
       ← Measure.restrict_congr_set Ico_ae_eq_Ioc, ← ha_eq, L2.inner_def]
     have hint_gf : Integrable (fun x : ℝ ↦ star (g (x - lam)) * (f : ℝ → ℂ) x) volume :=
@@ -261,10 +267,10 @@ theorem hasSum_norm_inner_timeFreqShiftLp_int {g : ℝ → ℂ} (hg : MemWienerS
           (hg.aestronglyMeasurable.comp_quasiMeasurePreserving
             (measurePreserving_sub_right volume lam).quasiMeasurePreserving))
         (.of_forall fun _ ↦ by simp)).integrable_mul (Lp.memLp f)
-    simp_rw [show ∀ ξ : ℝ, fourier (T := (1 : ℝ)) (-m) (ξ : AddCircle (1 : ℝ)) • P ξ =
+    simp_rw [show ∀ ξ : ℝ, AddCircle.fourier (T := (1 : ℝ)) (-m) (ξ : AddCircle (1 : ℝ)) • P ξ =
         ∑' n : ℤ, Complex.exp (-(2 * Real.pi * Complex.I * (m : ℂ) * ((ξ + n : ℝ) : ℂ))) *
           (star (g (ξ + n - lam)) * (f : ℝ → ℂ) (ξ + n)) from fun ξ ↦ by
-      simp only [fourier_coe_apply, smul_eq_mul, P, ← tsum_mul_left]
+      simp only [AddCircle.fourier_coe_apply, smul_eq_mul, P, ← tsum_mul_left]
       refine tsum_congr fun n ↦ ?_; congr 1
       rw [show -(2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * ((ξ + (n : ℝ) : ℝ) : ℂ)) =
           -(2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (ξ : ℂ)) +
@@ -315,7 +321,7 @@ theorem hasSum_norm_inner_timeFreqShiftLp_int {g : ℝ → ℂ} (hg : MemWienerS
       ← Complex.star_def, star_intCast]
     rw [show Complex.exp (2 * (Real.pi : ℂ) * -Complex.I * (m : ℂ) * (x : ℂ)) =
       Complex.exp (-(2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (x : ℂ))) by congr 1; ring]; ring
-  have hP' := hasSum_sq_fourierCoeffOn hab
+  have hP' := AddCircle.hasSum_sq_fourierCoeffOn hab
     (by rw [← Measure.restrict_congr_set Ico_ae_eq_Ioc, ← ha_eq]; exact hP_memLp :
       MemLp P 2 (volume.restrict (Set.Ioc a (x₀ + 1 / 2))))
   simp only [show x₀ + 1 / 2 - a = 1 by dsimp [a]; ring, inv_one, one_smul, hcoeff] at hP'
@@ -523,9 +529,9 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
     (hframe : InnerProductSpace.IsHilbertFrame ℂ
       (generalGaborSystemLp (hg.memLp_two.toLp g) Λ (Set.range ((↑) : ℤ → ℝ))) A B)
     (x₀ : ℝ) (d : ℤ →₀ ℂ) :
-    Summable (fun lam : ↥Λ ↦ ‖∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k‖ ^ 2) ∧
+    Summable (fun lam : ↥Λ ↦ ‖∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k‖ ^ 2) ∧
       A * (∑ k ∈ d.support, ‖d k‖ ^ 2) ≤
-        ∑' lam : ↥Λ, ‖∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k‖ ^ 2 := by
+        ∑' lam : ↥Λ, ‖∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k‖ ^ 2 := by
   classical
   have hg_ne : g ≠ 0 := by
     rintro rfl
@@ -555,34 +561,36 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
         simpa only [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
           nsmul_eq_mul] using hu_int_sum.mul_left (N : ℝ)⟩
     exact hprod.comp_injective ι.injective
-  let F : ↥Λ → ℝ → ℝ := fun lam ξ ↦ ‖∑ k ∈ S, g (ξ - k - lam.1) * d k‖ ^ 2
+  let F : ↥Λ → ℝ → ℝ := fun lam ξ ↦ ‖∑ k ∈ S, g (ξ - k - lam.val) * d k‖ ^ 2
   let U : Set ℝ := Set.Ioo (x₀ - 1 / 2) (x₀ + 1 / 2)
   have hF_bound : ∀ (lam : ↥Λ) (ξ : ℝ), ξ ∈ U → ‖F lam ξ‖ ≤ u lam := fun lam ξ hξ ↦ by
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     let m : ℤ := (ι lam).1
-    have hm1 : (m : ℝ) ≤ lam.1 := by dsimp [m]; rw [hι lam]; exact Int.floor_le lam.1
-    have hm2 : lam.1 < (m : ℝ) + 1 := by dsimp [m]; rw [hι lam]; exact Int.lt_floor_add_one lam.1
-    have hW_pt : ∀ k : ℤ, ‖g (ξ - (k : ℝ) - lam.1)‖ ≤ W (q₀ - k - m) := fun k ↦ by
-      let n : ℤ := ⌊ξ - (k : ℝ) - lam.1⌋
-      have hgn : ‖g (ξ - (k : ℝ) - lam.1)‖ ≤ w n := by
-        simpa only [show (ξ - (k : ℝ) - lam.1 - (n : ℝ)) + (n : ℝ) = ξ - (k : ℝ) - lam.1 by ring]
-          using hbound n (ξ - (k : ℝ) - lam.1 - n)
+    have hm1 : (m : ℝ) ≤ lam.val := by dsimp [m]; rw [hι lam]; exact Int.floor_le lam.val
+    have hm2 : lam.val < (m : ℝ) + 1 := by
+      dsimp [m]; rw [hι lam]; exact Int.lt_floor_add_one lam.val
+    have hW_pt : ∀ k : ℤ, ‖g (ξ - (k : ℝ) - lam.val)‖ ≤ W (q₀ - k - m) := fun k ↦ by
+      let n : ℤ := ⌊ξ - (k : ℝ) - lam.val⌋
+      have hgn : ‖g (ξ - (k : ℝ) - lam.val)‖ ≤ w n := by
+        simpa only [show (ξ - (k : ℝ) - lam.val - (n : ℝ)) + (n : ℝ) =
+            ξ - (k : ℝ) - lam.val by ring]
+          using hbound n (ξ - (k : ℝ) - lam.val - n)
             ⟨sub_nonneg.mpr (Int.floor_le _), sub_lt_iff_lt_add'.mpr (Int.lt_floor_add_one _)⟩
       have hlo : q₀ - k - m - 3 < n := by
         exact_mod_cast (show ((q₀ - k - m - 3 : ℤ) : ℝ) < (n : ℝ) by
           push_cast; linarith [Int.floor_le x₀, hξ.1, hm2,
-            Int.lt_floor_add_one (ξ - (k : ℝ) - lam.1)])
+            Int.lt_floor_add_one (ξ - (k : ℝ) - lam.val)])
       have hhi : n < q₀ - k - m + 2 := by
         exact_mod_cast (show (n : ℝ) < ((q₀ - k - m + 2 : ℤ) : ℝ) by
           push_cast; linarith [Int.lt_floor_add_one x₀, hξ.2, hm1,
-            Int.floor_le (ξ - (k : ℝ) - lam.1)])
+            Int.floor_le (ξ - (k : ℝ) - lam.val)])
       rcases (show n = q₀ - k - m - 2 ∨ n = q₀ - k - m - 1 ∨ n = q₀ - k - m ∨
           n = q₀ - k - m + 1 ∨ n = q₀ - k - m + 2 by omega) with h | h | h | h | h <;>
         rw [h] at hgn <;> exact hgn.trans (by
           dsimp [W]
           linarith [hw0 (q₀ - k - m - 2), hw0 (q₀ - k - m - 1), hw0 (q₀ - k - m),
             hw0 (q₀ - k - m + 1), hw0 (q₀ - k - m + 2)])
-    calc F lam ξ ≤ (∑ k ∈ S, ‖g (ξ - (k : ℝ) - lam.1)‖ * ‖d k‖) ^ 2 :=
+    calc F lam ξ ≤ (∑ k ∈ S, ‖g (ξ - (k : ℝ) - lam.val)‖ * ‖d k‖) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _)
             ((norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ (norm_mul _ _).le)) 2
       _ ≤ (∑ k ∈ S, W (q₀ - k - m) * ‖d k‖) ^ 2 :=
@@ -592,10 +600,10 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
           Finset.sum_mul_sq_le_sq_mul_sq S (fun k ↦ W (q₀ - k - m)) (fun k ↦ ‖d k‖)
       _ = u lam := by dsimp [u, u_int, m]; ring
   have hx₀U : x₀ ∈ U := ⟨by linarith, by linarith⟩
-  have hF_x₀ : ∀ lam : ↥Λ, F lam x₀ = ‖∑ k ∈ S, g (-lam.1 + x₀ - k) * d k‖ ^ 2 := fun lam ↦ by
-    change ‖∑ k ∈ S, g (x₀ - k - lam.1) * d k‖ ^ 2 = _
+  have hF_x₀ : ∀ lam : ↥Λ, F lam x₀ = ‖∑ k ∈ S, g (-lam.val + x₀ - k) * d k‖ ^ 2 := fun lam ↦ by
+    change ‖∑ k ∈ S, g (x₀ - k - lam.val) * d k‖ ^ 2 = _
     congr 2; exact Finset.sum_congr rfl fun k _ ↦ by congr 2; ring
-  have hsum_x₀ : Summable (fun lam : ↥Λ ↦ ‖∑ k ∈ S, g (-lam.1 + x₀ - k) * d k‖ ^ 2) :=
+  have hsum_x₀ : Summable (fun lam : ↥Λ ↦ ‖∑ k ∈ S, g (-lam.val + x₀ - k) * d k‖ ^ 2) :=
     (Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun lam ↦ by
       have hb := hF_bound lam x₀ hx₀U
       rw [Real.norm_of_nonneg (sq_nonneg _)] at hb; exact hb) hu_sum).congr hF_x₀
@@ -603,10 +611,10 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
   let Φ : ℝ → ℝ := fun ξ ↦ ∑' lam : ↥Λ, F lam ξ
   have hF_cont : ∀ lam : ↥Λ, ContinuousOn (F lam) U := fun lam ↦
     ((by fun_prop : Continuous fun ξ : ℝ ↦
-      ∑ k ∈ S, g (ξ - (k : ℝ) - lam.1) * d k).norm.pow 2).continuousOn
+      ∑ k ∈ S, g (ξ - (k : ℝ) - lam.val) * d k).norm.pow 2).continuousOn
   have hΦ_contOn : ContinuousOn Φ U := continuousOn_tsum hF_cont hu_sum hF_bound
   have hΦ_cont : ContinuousAt Φ x₀ := hΦ_contOn.continuousAt (isOpen_Ioo.mem_nhds hx₀U)
-  have hΦ_eq : Φ x₀ = ∑' lam : ↥Λ, ‖∑ k ∈ S, g (-lam.1 + x₀ - k) * d k‖ ^ 2 :=
+  have hΦ_eq : Φ x₀ = ∑' lam : ↥Λ, ‖∑ k ∈ S, g (-lam.val + x₀ - k) * d k‖ ^ 2 :=
     tsum_congr hF_x₀
   rw [← hΦ_eq]
   have havg_ge : ∀ δ : ℝ, 0 < δ → δ < 1 / 4 →
@@ -618,7 +626,7 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
     let σ : ↥Λ × ℤ ≃ ↥Λ × ↥(Set.range ((↑) : ℤ → ℝ)) :=
       Equiv.prodCongr (Equiv.refl ↥Λ) intCastEquiv
     have hsum_σ : Summable (fun p : ↥Λ × ℤ ↦
-        ‖⟪timeFreqShiftLp p.1.1 (p.2 : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2) :=
+        ‖⟪timeFreqShiftLp p.1.val (p.2 : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2) :=
       (σ.summable_iff.mpr hframe_ψ.1).congr fun ⟨lam, m⟩ ↦ by
         simp [σ, intCastEquiv, generalGaborSystemLp_apply]
     have htsum_swap : (∑' p : ↥Λ × ↥(Set.range ((↑) : ℤ → ℝ)),
@@ -628,13 +636,13 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
       rw [← σ.tsum_eq]
       have heq : (∑' p : ↥Λ × ℤ, ‖⟪generalGaborSystemLp (hg.memLp_two.toLp g) Λ
             (Set.range ((↑) : ℤ → ℝ)) (σ p), ψ⟫_ℂ‖ ^ 2) =
-          ∑' p : ↥Λ × ℤ, ‖⟪timeFreqShiftLp p.1.1 (p.2 : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2 :=
+          ∑' p : ↥Λ × ℤ, ‖⟪timeFreqShiftLp p.1.val (p.2 : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2 :=
         tsum_congr fun ⟨lam, m⟩ ↦ by simp [σ, intCastEquiv, generalGaborSystemLp_apply]
       rw [heq, hsum_σ.tsum_prod]
       have hlam_eq : ∀ lam : ↥Λ,
-          (∑' m : ℤ, ‖⟪timeFreqShiftLp lam.1 (m : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2) =
+          (∑' m : ℤ, ‖⟪timeFreqShiftLp lam.val (m : ℝ) (hg.memLp_two.toLp g), ψ⟫_ℂ‖ ^ 2) =
             (2 * δ)⁻¹ * ∫ ξ in Set.Ico (x₀ - δ) (x₀ + δ), F lam ξ ∂volume :=
-        fun lam ↦ parseval_samplingTestVec hg hδ0 hδ14 d lam.1
+        fun lam ↦ parseval_samplingTestVec hg hδ0 hδ14 d lam.val
       rw [tsum_congr hlam_eq, ← tsum_mul_left]
     have htot_δ : ∑' lam : ↥Λ, ∫⁻ ξ in Set.Ico (x₀ - δ) (x₀ + δ), ‖F lam ξ‖ₑ ∂volume ≠ ⊤ := by
       have hsub_U : Set.Ico (x₀ - δ) (x₀ + δ) ⊆ U := fun ξ hξ ↦
@@ -656,7 +664,7 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
     have hF_meas : ∀ lam : ↥Λ,
         AEStronglyMeasurable (F lam) (volume.restrict (Set.Ico (x₀ - δ) (x₀ + δ))) := fun lam ↦
       (by fun_prop : Continuous fun ξ : ℝ ↦
-        ‖∑ k ∈ S, g (ξ - (k : ℝ) - lam.1) * d k‖ ^ 2).aestronglyMeasurable
+        ‖∑ k ∈ S, g (ξ - (k : ℝ) - lam.val) * d k‖ ^ 2).aestronglyMeasurable
     rw [← integral_tsum hF_meas htot_δ] at htsum_swap
     exact hframe_ψ.2.1.trans_eq htsum_swap
   refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
@@ -686,27 +694,28 @@ theorem generalGabor_l2_sampling_of_frame {g : ℝ → ℂ} (hcont : Continuous 
 /-! ### 3. Wiener Gram matrix inversion and uniqueness sets for `V^∞(g)` -/
 
 private def gaborGramMatrix (g : ℝ → ℂ) (Λ : Set ℝ) (x₀ : ℝ) : ℤ → ℤ → ℂ :=
-  fun j k ↦ ∑' lam : ↥Λ, star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)
+  fun j k ↦ ∑' lam : ↥Λ, star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)
 
 private lemma wiener_gram_pointwise_bound {g : ℝ → ℂ} {w : ℤ → ℝ} (hw0 : ∀ k, 0 ≤ w k)
     (hbound : ∀ (k : ℤ) (x : ℝ), x ∈ Set.Ico (0 : ℝ) 1 → ‖g (x + k)‖ ≤ w k)
-    {Λ : Set ℝ} {N : ℕ} {ι : ↥Λ ↪ ℤ × Fin N} (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.1⌋)
+    {Λ : Set ℝ} {N : ℕ} {ι : ↥Λ ↪ ℤ × Fin N} (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.val⌋)
     (x₀ : ℝ) (lam : ↥Λ) (j : ℤ) :
-    ‖g (-lam.1 + x₀ - j)‖ ≤ w (⌊x₀⌋ - (ι lam).1 - j - 1) + w (⌊x₀⌋ - (ι lam).1 - j) := by
+    ‖g (-lam.val + x₀ - j)‖ ≤ w (⌊x₀⌋ - (ι lam).1 - j - 1) + w (⌊x₀⌋ - (ι lam).1 - j) := by
   let m : ℤ := (ι lam).1
-  have hm1 : (m : ℝ) ≤ lam.1 := by dsimp [m]; rw [hι lam]; exact Int.floor_le lam.1
-  have hm2 : lam.1 < (m : ℝ) + 1 := by dsimp [m]; rw [hι lam]; exact Int.lt_floor_add_one lam.1
-  let n : ℤ := ⌊-lam.1 + x₀ - j⌋
-  have hgn : ‖g (-lam.1 + x₀ - j)‖ ≤ w n := by
-    simpa only [show (-lam.1 + x₀ - (j : ℝ) - (n : ℝ)) + (n : ℝ) = -lam.1 + x₀ - (j : ℝ) by ring]
-      using hbound n (-lam.1 + x₀ - j - n)
+  have hm1 : (m : ℝ) ≤ lam.val := by dsimp [m]; rw [hι lam]; exact Int.floor_le lam.val
+  have hm2 : lam.val < (m : ℝ) + 1 := by dsimp [m]; rw [hι lam]; exact Int.lt_floor_add_one lam.val
+  let n : ℤ := ⌊-lam.val + x₀ - j⌋
+  have hgn : ‖g (-lam.val + x₀ - j)‖ ≤ w n := by
+    simpa only [show (-lam.val + x₀ - (j : ℝ) - (n : ℝ)) + (n : ℝ) =
+        -lam.val + x₀ - (j : ℝ) by ring]
+      using hbound n (-lam.val + x₀ - j - n)
         ⟨sub_nonneg.mpr (Int.floor_le _), sub_lt_iff_lt_add'.mpr (Int.lt_floor_add_one _)⟩
   have hlo : ⌊x₀⌋ - m - j - 2 < n := by
     exact_mod_cast (show ((⌊x₀⌋ - m - j - 2 : ℤ) : ℝ) < (n : ℝ) by
-      push_cast; linarith [Int.floor_le x₀, hm2, Int.lt_floor_add_one (-lam.1 + x₀ - j)])
+      push_cast; linarith [Int.floor_le x₀, hm2, Int.lt_floor_add_one (-lam.val + x₀ - j)])
   have hhi : n < ⌊x₀⌋ - m - j + 1 := by
     exact_mod_cast (show (n : ℝ) < ((⌊x₀⌋ - m - j + 1 : ℤ) : ℝ) by
-      push_cast; linarith [Int.lt_floor_add_one x₀, hm1, Int.floor_le (-lam.1 + x₀ - j)])
+      push_cast; linarith [Int.lt_floor_add_one x₀, hm1, Int.floor_le (-lam.val + x₀ - j)])
   rcases (show n = ⌊x₀⌋ - m - j - 1 ∨ n = ⌊x₀⌋ - m - j by omega) with h | h <;> rw [h] at hgn
   · exact hgn.trans (le_add_of_nonneg_right (hw0 _))
   · exact hgn.trans (le_add_of_nonneg_left (hw0 _))
@@ -746,15 +755,16 @@ private lemma summable_prod_shift_W {W : ℤ → ℝ} (hW0 : ∀ r : ℤ, 0 ≤ 
   exact e2.summable_iff.mpr hs2
 
 private lemma isWienerMatrix_gaborGramMatrix {g : ℝ → ℂ} (hg : MemWienerShiftSpace g)
-    {Λ : Set ℝ} {N : ℕ} (ι : ↥Λ ↪ ℤ × Fin N) (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.1⌋)
+    {Λ : Set ℝ} {N : ℕ} (ι : ↥Λ ↪ ℤ × Fin N) (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.val⌋)
     (x₀ : ℝ) :
     WienerMatrix.IsWienerMatrix (gaborGramMatrix g Λ x₀) ∧
-      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)) := by
+      ∀ j k : ℤ,
+        Summable (fun lam : ↥Λ ↦ star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)) := by
   obtain ⟨_, w, hw0, hwsum, hbound⟩ := memWienerShiftSpace_iff.mp hg
   let W : ℤ → ℝ := fun r ↦ w (r - 1) + w r
   have hW0 : ∀ r : ℤ, 0 ≤ W r := fun r ↦ add_nonneg (hw0 _) (hw0 _)
   have hWsum : Summable W := ((Equiv.subRight (1 : ℤ)).summable_iff.mpr hwsum).add hwsum
-  have hW_pt : ∀ (lam : ↥Λ) (j : ℤ), ‖g (-lam.1 + x₀ - j)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - j) :=
+  have hW_pt : ∀ (lam : ↥Λ) (j : ℤ), ‖g (-lam.val + x₀ - j)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - j) :=
     fun lam j ↦ wiener_gram_pointwise_bound hw0 hbound hι x₀ lam j
   have hW_int_prod : ∀ j k : ℤ,
       Summable (fun p : ℤ × Fin N ↦ W (⌊x₀⌋ - p.1 - j) * W (⌊x₀⌋ - p.1 - k)) := fun j k ↦
@@ -768,7 +778,7 @@ private lemma isWienerMatrix_gaborGramMatrix {g : ℝ → ℂ} (hg : MemWienerSh
       (g := fun p : ℤ × Fin N ↦ W (⌊x₀⌋ - p.1 - j) * W (⌊x₀⌋ - p.1 - k))
       (fun _ ↦ mul_nonneg (hW0 _) (hW0 _)) (hW_int_prod j k) ι.injective
   have hM_sum : ∀ j k : ℤ,
-      Summable (fun lam : ↥Λ ↦ star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)) := fun j k ↦
+      Summable (fun lam : ↥Λ ↦ star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)) := fun j k ↦
     Summable.of_norm <| Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun lam ↦ by
       rw [norm_mul, norm_star]
       exact mul_le_mul (hW_pt lam j) (hW_pt lam k) (norm_nonneg _) (hW0 _)) (hW_Λ_prod j k)
@@ -790,7 +800,7 @@ private lemma isWienerMatrix_gaborGramMatrix {g : ℝ → ℂ} (hg : MemWienerSh
   have hnorm_sum := (hM_sum j k).norm
   have : Countable ↥Λ := ι.countable
   calc ‖gaborGramMatrix g Λ x₀ j k‖
-      ≤ ∑' lam : ↥Λ, ‖star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)‖ :=
+      ≤ ∑' lam : ↥Λ, ‖star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)‖ :=
         norm_tsum_le_tsum_norm hnorm_sum
     _ ≤ ∑' lam : ↥Λ, W (⌊x₀⌋ - (ι lam).1 - j) * W (⌊x₀⌋ - (ι lam).1 - k) :=
         hnorm_sum.tsum_le_tsum (fun lam ↦ by
@@ -816,7 +826,7 @@ private lemma finset_coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continu
       (generalGaborSystemLp (hg.memLp_two.toLp g) Λ (Set.range ((↑) : ℤ → ℝ))) A B)
     (x₀ : ℝ) (hM : WienerMatrix.IsWienerMatrix (gaborGramMatrix g Λ x₀))
     (hM_sum :
-      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)))
+      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)))
     (S : Finset ℤ) (v : ℤ → ℂ) :
     A * (∑ k ∈ S, ‖v k‖ ^ 2) ≤
       (⟪∑ k ∈ S, v k • lp.single (E := fun _ : ℤ ↦ ℂ) 2 k (1 : ℂ),
@@ -830,7 +840,7 @@ private lemma finset_coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continu
     have h0 := Finsupp.notMem_support_iff.mp hnot; rwa [hd_eq k hk] at h0
   let ud : WienerMatrix.Ell2 := ∑ k ∈ S, v k • lp.single (E := fun _ : ℤ ↦ ℂ) 2 k (1 : ℂ)
   have hud_apply : ∀ j : ℤ, ud j = if j ∈ S then v j else 0 := fun j ↦ by
-    dsimp [ud]; rw [lp.coeFn_sum, Finset.sum_apply]
+    dsimp [ud]; rw [FunLike.coe_sum, Finset.sum_apply]
     by_cases hj : j ∈ S
     · rw [Finset.sum_eq_single j (fun k _ hkj ↦ by simp [lp.single_apply, hkj.symm])
         (fun h ↦ absurd hj h)]; simp [hj, lp.single_apply]
@@ -852,16 +862,16 @@ private lemma finset_coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continu
     rw [RCLike.star_def]
     ring
   have hsum_term : ∀ j ∈ S, ∀ k ∈ S,
-      Summable (fun lam : ↥Λ ↦ (star (v j) * star (g (-lam.1 + x₀ - j))) *
-        (g (-lam.1 + x₀ - k) * v k)) := fun j _ k _ ↦ by
+      Summable (fun lam : ↥Λ ↦ (star (v j) * star (g (-lam.val + x₀ - j))) *
+        (g (-lam.val + x₀ - k) * v k)) := fun j _ k _ ↦ by
     simpa only [mul_assoc, mul_left_comm] using
       ((hM_sum j k).mul_left (star (v j))).mul_right (v k)
   have hswap : (∑ j ∈ S, ∑ k ∈ S, star (v j) * gaborGramMatrix g Λ x₀ j k * v k) =
-      ∑' lam : ↥Λ, (∑ j ∈ S, star (v j) * star (g (-lam.1 + x₀ - j))) *
-        (∑ k ∈ S, g (-lam.1 + x₀ - k) * v k) := by
+      ∑' lam : ↥Λ, (∑ j ∈ S, star (v j) * star (g (-lam.val + x₀ - j))) *
+        (∑ k ∈ S, g (-lam.val + x₀ - k) * v k) := by
     have hstep : ∀ j ∈ S, (∑ k ∈ S, star (v j) * gaborGramMatrix g Λ x₀ j k * v k) =
         ∑' lam : ↥Λ, ∑ k ∈ S,
-          (star (v j) * star (g (-lam.1 + x₀ - j))) * (g (-lam.1 + x₀ - k) * v k) :=
+          (star (v j) * star (g (-lam.val + x₀ - j))) * (g (-lam.val + x₀ - k) * v k) :=
       fun j hj ↦ by
         rw [Summable.tsum_finsetSum fun k hk ↦ hsum_term j hj k hk]
         exact Finset.sum_congr rfl fun k _ ↦ by
@@ -872,18 +882,18 @@ private lemma finset_coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continu
     refine tsum_congr fun lam ↦ ?_; rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ (Finset.mul_sum _ _ _).symm
   have hinner_eq : ⟪ud, hM.toL2CLM ud⟫_ℂ =
-      ∑' lam : ↥Λ, ((‖∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k‖ ^ 2 : ℝ) : ℂ) := by
+      ∑' lam : ↥Λ, ((‖∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k‖ ^ 2 : ℝ) : ℂ) := by
     rw [hsum_inn, hswap]; refine tsum_congr fun lam ↦ ?_
-    have hS_eq : ∑ k ∈ S, g (-lam.1 + x₀ - k) * v k =
-        ∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k :=
+    have hS_eq : ∑ k ∈ S, g (-lam.val + x₀ - k) * v k =
+        ∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k :=
       (Finset.sum_subset hd_sub fun k hk hnot ↦ by simp [hd_zero k hk hnot]).symm.trans
         (Finset.sum_congr rfl fun k hk ↦ by rw [hd_eq k (hd_sub hk)])
-    rw [hS_eq, show ∑ j ∈ S, star (v j) * star (g (-lam.1 + x₀ - j)) =
-        star (∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k) by
+    rw [hS_eq, show ∑ j ∈ S, star (v j) * star (g (-lam.val + x₀ - j)) =
+        star (∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k) by
       rw [← hS_eq, star_sum]; exact Finset.sum_congr rfl fun k _ ↦ by rw [star_mul, mul_comm]]
     rw [RCLike.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq]
   have hre : (⟪ud, hM.toL2CLM ud⟫_ℂ).re =
-      ∑' lam : ↥Λ, ‖∑ k ∈ d.support, g (-lam.1 + x₀ - k) * d k‖ ^ 2 := by
+      ∑' lam : ↥Λ, ‖∑ k ∈ d.support, g (-lam.val + x₀ - k) * d k‖ ^ 2 := by
     rw [hinner_eq, ← Complex.ofReal_tsum]; exact Complex.ofReal_re _
   have hnorm_d : ∑ k ∈ d.support, ‖d k‖ ^ 2 = ∑ k ∈ S, ‖v k‖ ^ 2 :=
     (Finset.sum_congr rfl fun k hk ↦ by rw [hd_eq k (hd_sub hk)]).trans
@@ -896,7 +906,7 @@ private lemma coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continuous g)
       (generalGaborSystemLp (hg.memLp_two.toLp g) Λ (Set.range ((↑) : ℤ → ℝ))) A B)
     (x₀ : ℝ) (hM : WienerMatrix.IsWienerMatrix (gaborGramMatrix g Λ x₀))
     (hM_sum :
-      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)))
+      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)))
     (u : WienerMatrix.Ell2) :
     A * ‖u‖ ^ 2 ≤ (⟪u, hM.toL2CLM u⟫_ℂ).re := by
   let uN : ℕ → WienerMatrix.Ell2 := fun R ↦
@@ -911,7 +921,7 @@ private lemma coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continuous g)
       simp only [h2, Real.rpow_two] at hsum_nn; rw [← hsum_nn.tsum_eq]
       have huN_apply : ∀ j : ℤ, (uN R) j = if j ∈ Finset.Icc (-(R : ℤ)) R then u j else 0 :=
         fun j ↦ by
-          dsimp [uN]; rw [lp.coeFn_sum, Finset.sum_apply]
+          dsimp [uN]; rw [FunLike.coe_sum, Finset.sum_apply]
           by_cases hj : j ∈ Finset.Icc (-(R : ℤ)) R
           · rw [Finset.sum_eq_single j (fun k _ hkj ↦ by simp [lp.single_apply, hkj.symm])
               (fun h ↦ absurd hj h)]; simp [hj, lp.single_apply]
@@ -928,9 +938,9 @@ private lemma coercive_gaborGramMatrix {g : ℝ → ℂ} (hcont : Continuous g)
       hM.toL2CLM.continuous)).continuousAt.tendsto).comp huN_tend) (.of_forall huN_le)
 
 private lemma mul_ellInfty_gaborGramMatrix_eq_zero {g : ℝ → ℂ} (hg : MemWienerShiftSpace g)
-    {Λ : Set ℝ} {N : ℕ} (ι : ↥Λ ↪ ℤ × Fin N) (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.1⌋) (x₀ : ℝ)
+    {Λ : Set ℝ} {N : ℕ} (ι : ↥Λ ↪ ℤ × Fin N) (hι : ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.val⌋) (x₀ : ℝ)
     (hM_sum :
-      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.1 + x₀ - j)) * g (-lam.1 + x₀ - k)))
+      ∀ j k : ℤ, Summable (fun lam : ↥Λ ↦ star (g (-lam.val + x₀ - j)) * g (-lam.val + x₀ - k)))
     {c : ℤ → ℂ} (hc : BddAbove (Set.range fun n : ℤ ↦ ‖c n‖))
     (hvan : ∀ lam ∈ Λ, shiftSeries g c (-lam + x₀) = 0) {M_c : ℝ} (hM_c0 : 0 ≤ M_c)
     (hM_c : ∀ k : ℤ, ‖c k‖ ≤ M_c) (j : ℤ) :
@@ -940,7 +950,7 @@ private lemma mul_ellInfty_gaborGramMatrix_eq_zero {g : ℝ → ℂ} (hg : MemWi
   let W : ℤ → ℝ := fun r ↦ w (r - 1) + w r
   have hW0 : ∀ r : ℤ, 0 ≤ W r := fun r ↦ add_nonneg (hw0 _) (hw0 _)
   have hWsum : Summable W := ((Equiv.subRight (1 : ℤ)).summable_iff.mpr hwsum).add hwsum
-  let F : ↥Λ × ℤ → ℂ := fun p ↦ (star (g (-p.1.1 + x₀ - j)) * g (-p.1.1 + x₀ - p.2)) * c p.2
+  let F : ↥Λ × ℤ → ℂ := fun p ↦ (star (g (-p.1.val + x₀ - j)) * g (-p.1.val + x₀ - p.2)) * c p.2
   have hW_dom0 : Summable (fun q : (ℤ × Fin N) × ℤ ↦
       W (⌊x₀⌋ - q.1.1 - j) * W (⌊x₀⌋ - q.1.1 - q.2)) :=
     summable_prod_shift_W hW0 hWsum N ⌊x₀⌋ j
@@ -957,9 +967,9 @@ private lemma mul_ellInfty_gaborGramMatrix_eq_zero {g : ℝ → ℂ} (hg : MemWi
   have hF_sum : Summable F := Summable.of_norm <| Summable.of_nonneg_of_le
     (fun _ ↦ norm_nonneg _) (fun ⟨lam, k⟩ ↦ by
       dsimp [F]; rw [norm_mul, norm_mul, RCLike.norm_conj, mul_comm _ ‖c k‖]
-      have h1 : ‖g (-lam.1 + x₀ - j)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - j) :=
+      have h1 : ‖g (-lam.val + x₀ - j)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - j) :=
         wiener_gram_pointwise_bound hw0 hbound hι x₀ lam j
-      have h2 : ‖g (-lam.1 + x₀ - k)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - k) :=
+      have h2 : ‖g (-lam.val + x₀ - k)‖ ≤ W (⌊x₀⌋ - (ι lam).1 - k) :=
         wiener_gram_pointwise_bound hw0 hbound hι x₀ lam k
       exact mul_le_mul (hM_c k) (mul_le_mul h1 h2 (norm_nonneg _) (hW0 _))
         (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hM_c0) hF_dom
@@ -973,14 +983,14 @@ private lemma mul_ellInfty_gaborGramMatrix_eq_zero {g : ℝ → ℂ} (hg : MemWi
     _ = ∑' p : ↥Λ × ℤ, F p := (Equiv.prodComm ℤ ↥Λ).tsum_eq F
     _ = ∑' lam : ↥Λ, ∑' k : ℤ, F (lam, k) :=
         hF_sum.tsum_prod' fun lam ↦
-          ((summable_shiftSeries_of_bdd hg hc (-lam.1 + x₀)).mul_left
-            (star (g (-lam.1 + x₀ - j)))).congr fun k ↦ by dsimp [F]; ring
-    _ = ∑' lam : ↥Λ, star (g (-lam.1 + x₀ - j)) * shiftSeries g c (-lam.1 + x₀) :=
+          ((summable_shiftSeries_of_bdd hg hc (-lam.val + x₀)).mul_left
+            (star (g (-lam.val + x₀ - j)))).congr fun k ↦ by dsimp [F]; ring
+    _ = ∑' lam : ↥Λ, star (g (-lam.val + x₀ - j)) * shiftSeries g c (-lam.val + x₀) :=
         tsum_congr fun lam ↦ by
-          have hc_sum := summable_shiftSeries_of_bdd hg hc (-lam.1 + x₀)
+          have hc_sum := summable_shiftSeries_of_bdd hg hc (-lam.val + x₀)
           rw [shiftSeries_apply, ← hc_sum.tsum_mul_left]
           exact tsum_congr fun k ↦ by dsimp [F]; ring
-    _ = 0 := (tsum_congr fun lam ↦ by rw [hvan lam.1 lam.2, mul_zero]).trans tsum_zero
+    _ = 0 := (tsum_congr fun lam ↦ by rw [hvan lam.val lam.property, mul_zero]).trans tsum_zero
 
 /-- **Shift-invariant uniqueness from Gabor frames**: if `g ∈ W₀` generates a Gabor frame
 `G(g, Λ × ℤ)` and a bounded sequence `c ∈ ℓ^∞(ℤ)` satisfies `shiftSeries g c (-lam + x₀) = 0` for

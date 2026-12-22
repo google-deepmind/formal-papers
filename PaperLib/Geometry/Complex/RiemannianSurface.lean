@@ -6,7 +6,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 import TauCeti.Analysis.InnerProductSpace.TwoDim
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Oriented Riemannian Surfaces, Compatible Metrics, and Conformal Holomorphicity
@@ -35,10 +38,10 @@ complex structure APIs:
 
 ## Main declarations
 
-* `TauCeti.AlmostComplexStructure.basisOfNeZero`, `TauCeti.AlmostComplexStructure.orientation`:
-  canonical orientation of a two-dimensional real vector space with an almost complex structure.
-* `TauCeti.SmoothAlmostComplexStructure.orientation`: canonical manifold orientation of a
-  two-dimensional smooth almost complex manifold, with `orientationAt_orientation`.
+* `TauCeti.AlmostComplexStructure.basisOfNeZero`,
+  `TauCeti.AlmostComplexStructure.basisOfNeZero_orientation`:
+  adapted basis `(v, J v)` of a two-dimensional real vector space with an almost complex structure
+  and agreement with `TauCeti.AlmostComplexStructure.orientation`.
 * `TauCeti.Manifold.Orientation.rightAngleRotationSection`,
   `TauCeti.Manifold.Orientation.almostComplexStructure`: canonical `+π/2`-rotation smooth almost
   complex structure of an oriented smooth Riemannian surface.
@@ -182,36 +185,16 @@ theorem basisOfNeZero_orientation_eq (J : AlmostComplexStructure V) (hV : Module
   rw [Module.Basis.orientation_eq_iff_det_pos]
   linarith
 
-/-- The canonical orientation induced by an almost complex structure on a two-dimensional real
-vector space, represented by `(v, J v)` for any nonzero vector `v`. -/
-def orientation (J : AlmostComplexStructure V) (hV : Module.finrank ℝ V = 2) :
-    _root_.Orientation ℝ V (Fin 2) :=
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  let v : V := Classical.choose (exists_ne (0 : V))
-  have hv : v ≠ 0 := Classical.choose_spec (exists_ne (0 : V))
-  (J.basisOfNeZero hV hv).orientation
-
 /-- Every basis `(v, J v)` with `v ≠ 0` realizes the canonical orientation of `J`. -/
-theorem basisOfNeZero_orientation (J : AlmostComplexStructure V) (hV : Module.finrank ℝ V = 2)
+theorem basisOfNeZero_orientation [FiniteDimensional ℝ V]
+    (J : AlmostComplexStructure V) (hV : Module.finrank ℝ V = 2)
     {v : V} (hv : v ≠ 0) :
     (J.basisOfNeZero hV hv).orientation = J.orientation hV := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  exact J.basisOfNeZero_orientation_eq hV hv (Classical.choose_spec (exists_ne (0 : V)))
-
-/-- Transporting `J` along a linear equivalence transports its canonical orientation. -/
-theorem map_orientation {W : Type*} [AddCommGroup W] [Module ℝ W]
-    (J : AlmostComplexStructure V) (J' : AlmostComplexStructure W)
-    (hV : Module.finrank ℝ V = 2) (hW : Module.finrank ℝ W = 2)
-    (e : V ≃ₗ[ℝ] W) (hcomm : ∀ v, e (J v) = J' (e v)) :
-    _root_.Orientation.map (Fin 2) e (J.orientation hV) = J'.orientation hW := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hev : e v ≠ 0 := fun h0 ↦ hv (e.map_eq_zero_iff.mp h0)
-  rw [← J.basisOfNeZero_orientation hV hv, ← J'.basisOfNeZero_orientation hW hev,
-    ← Module.Basis.orientation_map]
-  congr 1
-  ext i
-  fin_cases i <;> simp [hcomm]
+  symm
+  refine J.orientation_eq_basis_orientation (n := 1) (b := J.basisOfNeZero hV hv) ?_ hV
+  intro i
+  fin_cases i
+  simp
 
 /-- Pointwise linear-algebraic heart of metric compatibility in dimension two: if two symmetric
 positive-definite bilinear forms `g₁, g₂` on a two-dimensional space are both `J`-orthogonal,
@@ -258,6 +241,7 @@ a conformal linear equivalence between two-dimensional almost complex spaces wit
 inner products preserves orientation if and only if it is `J`-linear. -/
 theorem map_apply_eq_of_conformal_of_orientation
     {W : Type*} [AddCommGroup W] [Module ℝ W]
+    [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
     (J : AlmostComplexStructure V) (J' : AlmostComplexStructure W)
     (hV : Module.finrank ℝ V = 2) (hW : Module.finrank ℝ W = 2)
     (g : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (g' : W →ₗ[ℝ] W →ₗ[ℝ] ℝ)
@@ -333,139 +317,6 @@ theorem map_apply_eq_of_conformal_of_orientation
   rw [heJv, ha0, hd1, zero_smul, zero_add, one_smul]
 
 end AlmostComplexStructure
-
-/-! ### Canonical orientation of a two-dimensional smooth almost complex manifold -/
-
-namespace SmoothAlmostComplexStructure
-
-section
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The tangent space at any point of a manifold modelled on a two-dimensional space `E` has real
-dimension two. -/
-private theorem finrank_tangentSpace_eq_two (hE : Module.finrank ℝ E = 2) (x : M) :
-    Module.finrank ℝ (TangentSpace I x) = 2 :=
-  (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq.trans hE
-
-end
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- Locally constant tangent-bundle orientation induced by a smooth almost complex structure on a
-two-dimensional manifold. -/
-private theorem eventually_mapOrientation_orientation_eq (J : SmoothAlmostComplexStructure I M)
-    (hE : Module.finrank ℝ E = 2) (b : M) :
-    ∀ᶠ x in 𝓝 b, ∀ hx : x ∈ (trivializationAt E (TangentSpace I) b).baseSet,
-      (trivializationAt E (TangentSpace I) b).mapOrientation (Fin 2) hx
-          ((J.almostComplexStructureAt x).orientation (finrank_tangentSpace_eq_two hE x)) =
-        (trivializationAt E (TangentSpace I) b).mapOrientation (Fin 2)
-          (FiberBundle.mem_baseSet_trivializationAt' b)
-          ((J.almostComplexStructureAt b).orientation (finrank_tangentSpace_eq_two hE b)) := by
-  set e := trivializationAt E (TangentSpace I) b
-  have hb : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
-  let bE : Module.Basis (Fin 2) ℝ E := (Module.finBasis ℝ E).reindex (finCongr hE)
-  let u₀ : E := bE 0
-  have hu₀ : u₀ ≠ 0 := bE.ne_zero 0
-  let f : M → E := fun y ↦ (e (TotalSpace.mk' E y (J y (e.symm y u₀)))).2
-  have hf_cont : ContinuousAt f b := by
-    have hX : ContMDiffAt I I.tangent ∞ (fun y ↦ TotalSpace.mk' E y (e.symm y u₀)) b :=
-      (Manifold.contMDiffOn_symm_baseSet (I := I) (n := ∞) (e := e) u₀).contMDiffAt
-        (e.open_baseSet.mem_nhds hb)
-    have hJX : ContMDiffAt I I.tangent ∞ (fun y ↦ TotalSpace.mk' E y (J y (e.symm y u₀))) b :=
-      (J.toEndomorphism.contMDiff b).clm_bundle_apply hX
-    exact (contMDiffAt_totalSpace_iff.mp hJX).2.continuousAt
-  let detF : M → ℝ := fun y ↦ bE.det ![u₀, f y]
-  have hdetF_eq : ∀ y, detF y = (bE.coord 1) (f y) := fun y ↦ by
-    dsimp [detF, u₀]
-    rw [Module.Basis.det_apply, Matrix.det_fin_two]
-    simp [Module.Basis.toMatrix_apply, Module.Basis.coord_apply]
-  have hdet_cont : ContinuousAt detF b := by
-    have hfun : detF = fun y ↦ (bE.coord 1) (f y) := funext hdetF_eq
-    rw [hfun]
-    exact (bE.coord 1).continuous_of_finiteDimensional.continuousAt.comp hf_cont
-  have hbasis_map : ∀ y (hy : y ∈ e.baseSet),
-      ∃ by_ : Module.Basis (Fin 2) ℝ E,
-        (∀ i, by_ i = ![u₀, f y] i) ∧
-        by_.orientation = e.mapOrientation (Fin 2) hy
-          ((J.almostComplexStructureAt y).orientation (finrank_tangentSpace_eq_two hE y)) := by
-    intro y hy
-    let vy : TangentSpace I y := e.symm y u₀
-    have hvy_eq : e.linearEquivAt ℝ y hy vy = u₀ := by
-      rw [e.linearEquivAt_apply (R := ℝ) y hy]
-      exact congrArg Prod.snd (e.apply_mk_symm hy u₀)
-    have hvy : vy ≠ 0 := fun h0 ↦ hu₀ (by rw [← hvy_eq, h0, map_zero])
-    let byT := (J.almostComplexStructureAt y).basisOfNeZero (finrank_tangentSpace_eq_two hE y) hvy
-    let byE := byT.map (e.linearEquivAt ℝ y hy)
-    refine ⟨byE, fun i ↦ ?_, ?_⟩
-    · fin_cases i
-      · change e.linearEquivAt ℝ y hy (byT 0) = u₀
-        rw [AlmostComplexStructure.basisOfNeZero_zero]
-        exact hvy_eq
-      · change e.linearEquivAt ℝ y hy (byT 1) = f y
-        rw [AlmostComplexStructure.basisOfNeZero_one,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-          e.linearEquivAt_apply (R := ℝ) y hy]
-    · rw [Module.Basis.orientation_map, Trivialization.mapOrientation_apply,
-        (J.almostComplexStructureAt y).basisOfNeZero_orientation
-          (finrank_tangentSpace_eq_two hE y) hvy]
-  obtain ⟨bb, hbb_eq, hbb_or⟩ := hbasis_map b hb
-  have hdet_b_ne : detF b ≠ 0 := by
-    have hEq : detF b = bE.det bb := by
-      dsimp [detF]; congr 1; ext i; exact (hbb_eq i).symm
-    rw [hEq]
-    have hmul1 : bE.det bb * bb.det bE = 1 := by
-      rw [Module.Basis.det_apply, Module.Basis.det_apply, ← Matrix.det_mul,
-        Module.Basis.toMatrix_mul_toMatrix_flip, Matrix.det_one]
-    exact left_ne_zero_of_mul_eq_one hmul1
-  have hsame_sign : ∀ᶠ y in 𝓝 b, 0 < detF b * detF y := by
-    have hmul_cont : ContinuousAt (fun y ↦ detF b * detF y) b :=
-      continuousAt_const.mul hdet_cont
-    exact hmul_cont.eventually (Ioi_mem_nhds (mul_self_pos.mpr hdet_b_ne))
-  filter_upwards [hsame_sign, e.open_baseSet.mem_nhds hb] with y hy hyb hyb'
-  obtain ⟨byE, hby_eq, hby_or⟩ := hbasis_map y hyb'
-  rw [← hby_or, ← hbb_or]
-  have hdet_y : bE.det byE = detF y := by
-    dsimp [detF]; congr 1; ext i; exact hby_eq i
-  have hdet_b : bE.det bb = detF b := by
-    dsimp [detF]; congr 1; ext i; exact hbb_eq i
-  have hpos_rel : 0 < bb.det byE := by
-    have hmul : bE.det bb * bb.det byE = bE.det byE := by
-      rw [Module.Basis.det_apply, Module.Basis.det_apply, Module.Basis.det_apply,
-        ← Matrix.det_mul, Module.Basis.toMatrix_mul_toMatrix]
-    have h1 : 0 < (bE.det bb) ^ 2 * bb.det byE := by
-      calc 0 < detF b * detF y := hy
-        _ = bE.det bb * bE.det byE := by rw [hdet_b, hdet_y]
-        _ = bE.det bb * (bE.det bb * bb.det byE) := by rw [hmul]
-        _ = (bE.det bb) ^ 2 * bb.det byE := by ring
-    exact pos_of_mul_pos_right h1 (sq_nonneg _)
-  exact ((Module.Basis.orientation_eq_iff_det_pos bb byE).mpr hpos_rel).symm
-
-/-- The canonical manifold orientation of a two-dimensional smooth almost complex manifold `(M, J)`,
-in which every basis `(v, J_x v)` (`v ≠ 0`) of `T_x M` is positively oriented. -/
-def orientation (J : SmoothAlmostComplexStructure I M) (hE : Module.finrank ℝ E = 2) :
-    Manifold.Orientation I M (Fin 2) :=
-  Manifold.Orientation.ofVectorBundleOrientation
-    ((Module.finBasis ℝ E).reindex (finCongr hE)).orientation
-    (by simp [hE])
-    ⟨fun x ↦ (J.almostComplexStructureAt x).orientation (finrank_tangentSpace_eq_two hE x),
-      J.eventually_mapOrientation_orientation_eq hE⟩
-
-/-- The tangent orientation of `J.orientation hE` at `x` is the pointwise orientation of
-`J.almostComplexStructureAt x`. -/
-@[simp]
-theorem orientationAt_orientation (J : SmoothAlmostComplexStructure I M)
-    (hE : Module.finrank ℝ E = 2) (x : M) :
-    (J.orientation hE).orientationAt x =
-      (J.almostComplexStructureAt x).orientation
-        ((tangentSpaceCastModel I x).toLinearEquiv.finrank_eq.trans hE) := by
-  simp [orientation]
-
-end SmoothAlmostComplexStructure
 
 /-! ### Canonical integrable almost complex structure of an oriented Riemannian surface -/
 
@@ -833,18 +684,10 @@ theorem compatible_metrics_conformallyEquivalent [FiniteDimensional ℝ E]
 linear equivalence of tangent spaces. -/
 private def diffeomorphMFDerivCLE (f : Diffeomorph I I' M M' ∞) (x : M) :
     TangentSpace I x ≃L[ℝ] TangentSpace I' (f x) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (mfderiv I I' f x)
     (mfderiv I' I f.symm (f x))
-    (fun v ↦ by
-      have hf : MDifferentiableAt I I' f x := f.contMDiff.mdifferentiable (by simp) x
-      have hfs : MDifferentiableAt I' I f.symm (f x) :=
-        f.symm.contMDiff.mdifferentiable (by simp) (f x)
-      have h := mfderiv_comp x hfs hf
-      have hid : f.symm ∘ f = id := funext f.symm_apply_apply
-      rw [hid, mfderiv_id] at h
-      exact congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L v) h.symm)
-    (fun w ↦ by
+    (ContinuousLinearMap.ext fun w ↦ by
       have hright : ∀ (y : M') (x' : M) (_ : x' = f.symm y) (u : TangentSpace I' y),
           mfderiv I I' f x' (mfderiv I' I f.symm y u) = u := by
         rintro y _ rfl u
@@ -857,6 +700,14 @@ private def diffeomorphMFDerivCLE (f : Diffeomorph I I' M M' ∞) (x : M) :
         rw [hid, mfderiv_id] at h
         exact congrArg (fun L : TangentSpace I' y →L[ℝ] TangentSpace I' y ↦ L u) h.symm
       exact hright (f x) x (f.symm_apply_apply x).symm w)
+    (ContinuousLinearMap.ext fun v ↦ by
+      have hf : MDifferentiableAt I I' f x := f.contMDiff.mdifferentiable (by simp) x
+      have hfs : MDifferentiableAt I' I f.symm (f x) :=
+        f.symm.contMDiff.mdifferentiable (by simp) (f x)
+      have h := mfderiv_comp x hfs hf
+      have hid : f.symm ∘ f = id := funext f.symm_apply_apply
+      rw [hid, mfderiv_id] at h
+      exact congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L v) h.symm)
 
 /-- **Holomorphic = conformal + orientation-preserving on surfaces.**
 Let `(M, J, g)` and `(M', J', g')` be smooth two-dimensional manifolds with compatible Riemannian
@@ -943,19 +794,8 @@ theorem isPseudoholomorphic_iff_isConformal_and_isOrientationPreserving
       change c y = g'.inner (f y) (mfderiv I I' f y (s y)) (mfderiv I I' f y (s y)) /
         g.inner y (s y) (s y)
       rw [hc_eq y (s y) (s y), mul_div_cancel_right₀ _ hpos_y.ne']
-    · refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq
-        (J.orientation hE) (J'.orientation hE') f x (diffeomorphMFDerivCLE f x) rfl).mpr ?_
-      rw [SmoothAlmostComplexStructure.orientationAt_orientation,
-        SmoothAlmostComplexStructure.orientationAt_orientation]
-      exact AlmostComplexStructure.map_orientation
-        (J.almostComplexStructureAt x) (J'.almostComplexStructureAt (f x))
-        ((tangentSpaceCastModel I x).toLinearEquiv.finrank_eq.trans hE)
-        ((tangentSpaceCastModel I' (f x)).toLinearEquiv.finrank_eq.trans hE')
-        (diffeomorphMFDerivCLE f x).toLinearEquiv
-        (fun v ↦ by
-          change mfderiv I I' f x ((J.almostComplexStructureAt x) v) =
-            (J'.almostComplexStructureAt (f x)) (mfderiv I I' f x v)
-          simpa [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hcomm x v)
+    · exact J.isOrientationPreservingAt_orientation hE hE' (hcomm x)
+        (diffeomorphMFDerivCLE f x).injective
   · rintro ⟨⟨c, -, -, hconf⟩, horient⟩
     rw [isPseudoholomorphic_iff]
     intro x

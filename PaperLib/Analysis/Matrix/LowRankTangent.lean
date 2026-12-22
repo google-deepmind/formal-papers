@@ -81,6 +81,12 @@ Riemannian / iterative hard thresholding over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike �
 - `Matrix.exists_mem_lowRankTangentSubspace_fin_two`,
   `Matrix.exists_not_mem_lowRankTangentSubspace_fin_two`,
   `Matrix.exists_bestRankApprox_ne_self_fin_two`.
+
+## References
+
+* Junhyung Lyle Kim, George Kollias, Amir Kalev, Ken X. Wei, Anastasios Kyrillidis, *Fast
+  quantum state reconstruction via accelerated non-convex programming*, arXiv:2104.07006 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1164,7 +1170,7 @@ theorem exists_measurable_bestRankApprox (r : ℕ) :
       IsClosed {W : Matrix m n 𝕜 | (S W ∩ K).Nonempty} := by
     have : CompactSpace K := isCompact_iff_compactSpace.mp hK
     have hc : IsClosed {q : Matrix m n 𝕜 × K | (q.2 : Matrix m n 𝕜) ∈ S q.1} :=
-      hgraph.preimage (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+      hgraph.preimage (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
     convert isClosedMap_fst_of_compactSpace _ hc using 1
     ext W
     simp only [Set.mem_ofPred_eq, Set.mem_image, Prod.exists, exists_and_right, exists_eq_right,

@@ -75,19 +75,19 @@ lemma measurable_pathCount (n L : ℕ) (b : Fin L → Bool) :
 
 /-- Projection extracting the `L` Gaussians along the root-to-leaf path for `m < 2^L`. -/
 def pathProj (L : ℕ) {m : ℕ} (hm : m < 2 ^ L) (z : DyadicIdx L → ℝ) : Fin L → ℝ :=
-  fun j ↦ z ⟨j, ⟨m / 2 ^ (L - j.1), Nat.div_lt_of_lt_mul (by
-    rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact hm)⟩⟩
+  fun j ↦ z ⟨j, ⟨m / 2 ^ (L - j.val), Nat.div_lt_of_lt_mul (by
+    rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact hm)⟩⟩
 
 lemma pathProj_apply (L : ℕ) {m : ℕ} (hm : m < 2 ^ L) (z : DyadicIdx L → ℝ) (j : Fin L) :
     pathProj L hm z j =
-      z ⟨j, ⟨m / 2 ^ (L - j.1), Nat.div_lt_of_lt_mul (by
-        rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact hm)⟩⟩ := by rfl
+      z ⟨j, ⟨m / 2 ^ (L - j.val), Nat.div_lt_of_lt_mul (by
+        rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact hm)⟩⟩ := by rfl
 
 lemma measurePreserving_pathProj (L : ℕ) {m : ℕ} (hm : m < 2 ^ L) :
     MeasurePreserving (pathProj L hm) (dyadicTreeMeasure L) (pathGaussMeasure L) := by
   let ι : Fin L → DyadicIdx L := fun j ↦
-    ⟨j, ⟨m / 2 ^ (L - j.1), Nat.div_lt_of_lt_mul (by
-      rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact hm)⟩⟩
+    ⟨j, ⟨m / 2 ^ (L - j.val), Nat.div_lt_of_lt_mul (by
+      rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact hm)⟩⟩
   have hmeas : Measurable (pathProj L hm) :=
     Measurable.of_eval fun j ↦ measurable_pi_apply (ι j)
   refine ⟨hmeas, ?_⟩
@@ -107,7 +107,7 @@ lemma measurePreserving_pathProj (L : ℕ) {m : ℕ} (hm : m < 2 ^ L) :
       simpa [ι] using this
   rw [hpre, dyadicTreeMeasure_def, Measure.pi_pi, Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  let k₀ : Fin (2 ^ j.1) := (ι j).2
+  let k₀ : Fin (2 ^ j.val) := (ι j).2
   rw [Finset.prod_eq_single k₀]
   · have hEq : (⟨j, k₀⟩ : DyadicIdx L) = ι j := rfl
     simp [t, hEq, ι]
@@ -121,7 +121,7 @@ lemma measurePreserving_pathProj (L : ℕ) {m : ℕ} (hm : m < 2 ^ L) :
 lemma dyadicTreeCount_eq_pathCount (n L : ℕ) {m : ℕ} (hm : m < 2 ^ L) (z : DyadicIdx L → ℝ) :
     ∀ j ≤ L,
       dyadicTreeCount n z j (m / 2 ^ (L - j)) =
-        pathCount n (fun i : Fin L ↦ dyadicBit L m i.1) (pathProj L hm z) j
+        pathCount n (fun i : Fin L ↦ dyadicBit L m i.val) (pathProj L hm z) j
   | 0, _ => by simp [Nat.div_eq_of_lt hm]
   | j + 1, hj => by
     have hjL : j < L := by omega
@@ -216,26 +216,26 @@ private lemma path_piece1_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → �
     (pathGaussMeasure L).real
         {w | 733 * (L : ℝ) + y <
           |∑ i : Fin L, c i *
-            ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-              ((pathCount n b w i.1 : ℝ) / 2 +
-                Real.sqrt (pathCount n b w i.1 : ℝ) / 2 * w i))|} ≤
+            ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+              ((pathCount n b w i.val : ℝ) / 2 +
+                Real.sqrt (pathCount n b w i.val : ℝ) / 2 * w i))|} ≤
       Real.exp (-2 * (L : ℝ) - y / 144) := by
   let S : (Fin L → ℝ) → ℝ := fun w ↦ (1 / 4 : ℝ) * ∑ i : Fin L, (w i) ^ 2
   have hsub :
       {w : Fin L → ℝ | 733 * (L : ℝ) + y <
           |∑ i : Fin L, c i *
-            ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-              ((pathCount n b w i.1 : ℝ) / 2 +
-                Real.sqrt (pathCount n b w i.1 : ℝ) / 2 * w i))|} ⊆
+            ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+              ((pathCount n b w i.val : ℝ) / 2 +
+                Real.sqrt (pathCount n b w i.val : ℝ) / 2 * w i))|} ⊆
         {w | ENNReal.ofReal (Real.exp (3 * (L : ℝ) + y / 144)) ≤
           ENNReal.ofReal (Real.exp (S w))} := by
     intro w hw
     refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
     have htri :
         |∑ i : Fin L, c i *
-            ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-              ((pathCount n b w i.1 : ℝ) / 2 +
-                Real.sqrt (pathCount n b w i.1 : ℝ) / 2 * w i))| ≤
+            ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+              ((pathCount n b w i.val : ℝ) / 2 +
+                Real.sqrt (pathCount n b w i.val : ℝ) / 2 * w i))| ≤
           301 * (L : ℝ) + 36 * ∑ i : Fin L, (w i) ^ 2 := by
       calc
         |∑ i : Fin L, c i * _| ≤ ∑ i : Fin L, |c i * _| := Finset.abs_sum_le_sum_abs _ _
@@ -257,9 +257,9 @@ private lemma path_piece1_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → �
   have hmul : ENNReal.ofReal (Real.exp (3 * (L : ℝ) + y / 144)) *
       (pathGaussMeasure L) {w | 733 * (L : ℝ) + y <
           |∑ i : Fin L, c i *
-            ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-              ((pathCount n b w i.1 : ℝ) / 2 +
-                Real.sqrt (pathCount n b w i.1 : ℝ) / 2 * w i))|} ≤
+            ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+              ((pathCount n b w i.val : ℝ) / 2 +
+                Real.sqrt (pathCount n b w i.val : ℝ) / 2 * w i))|} ≤
       ENNReal.ofReal (Real.exp (L : ℝ)) :=
     (mul_le_mul_right (measure_mono hsub) _).trans
       (hmarkov.trans (lintegral_exp_sum_sq_div_four L))
@@ -287,10 +287,10 @@ private lemma sq_add_div_sqrt_two_le (a b : ℝ) :
 
 private lemma sum_sqrt_sub_sq_le_twelve_mul (L n : ℕ) (b : Fin L → Bool) (w : Fin L → ℝ) :
     ∑ i : Fin L,
-        (Real.sqrt (pathCount n b w i.1 : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2 ≤
+        (Real.sqrt (pathCount n b w i.val : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2 ≤
       12 * ∑ i : Fin L,
-        (Real.sqrt (pathCount n b w (i.1 + 1) : ℝ) -
-          Real.sqrt ((pathCount n b w i.1 : ℝ) / 2)) ^ 2 := by
+        (Real.sqrt (pathCount n b w (i.val + 1) : ℝ) -
+          Real.sqrt ((pathCount n b w i.val : ℝ) / 2)) ^ 2 := by
   let x : ℕ → ℝ := fun j ↦
     Real.sqrt (pathCount n b w j : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j)
   let Δ : ℕ → ℝ := fun j ↦
@@ -351,8 +351,8 @@ private lemma lintegral_exp_path_step_hellinger (n : ℕ) :
       ∫⁻ w : Fin L → ℝ,
           ENNReal.ofReal (Real.exp ((1 / 4 : ℝ) *
             ∑ i : Fin L,
-              (Real.sqrt (pathCount n b w (i.1 + 1) : ℝ) -
-                Real.sqrt ((pathCount n b w i.1 : ℝ) / 2)) ^ 2))
+              (Real.sqrt (pathCount n b w (i.val + 1) : ℝ) -
+                Real.sqrt ((pathCount n b w i.val : ℝ) / 2)) ^ 2))
           ∂(pathGaussMeasure L) ≤
         ENNReal.ofReal (Real.exp (L : ℝ)) := by
   intro L
@@ -367,8 +367,8 @@ private lemma lintegral_exp_path_step_hellinger (n : ℕ) :
     let b' : Fin L → Bool := fun i ↦ b i.castSucc
     let pre : (Fin L → ℝ) → ℝ := fun w' ↦
       (1 / 4 : ℝ) * ∑ i : Fin L,
-        (Real.sqrt (pathCount n b' w' (i.1 + 1) : ℝ) -
-          Real.sqrt ((pathCount n b' w' i.1 : ℝ) / 2)) ^ 2
+        (Real.sqrt (pathCount n b' w' (i.val + 1) : ℝ) -
+          Real.sqrt ((pathCount n b' w' i.val : ℝ) / 2)) ^ 2
     let lastTerm : ℝ → (Fin L → ℝ) → ℝ := fun z w' ↦
       let m := pathCount n b' w' L
       let nxt := if b (Fin.last L) then m - dyadicSplit m z else dyadicSplit m z
@@ -376,8 +376,8 @@ private lemma lintegral_exp_path_step_hellinger (n : ℕ) :
     have hsplit : ∀ pair : ℝ × (Fin L → ℝ),
         ENNReal.ofReal (Real.exp ((1 / 4 : ℝ) *
             ∑ i : Fin (L + 1),
-              (Real.sqrt (pathCount n b (e.symm pair) (i.1 + 1) : ℝ) -
-                Real.sqrt ((pathCount n b (e.symm pair) i.1 : ℝ) / 2)) ^ 2)) =
+              (Real.sqrt (pathCount n b (e.symm pair) (i.val + 1) : ℝ) -
+                Real.sqrt ((pathCount n b (e.symm pair) i.val : ℝ) / 2)) ^ 2)) =
           ENNReal.ofReal (Real.exp (pre pair.2)) *
             ENNReal.ofReal (Real.exp (lastTerm pair.1 pair.2)) := by
       rintro ⟨z, w'⟩
@@ -398,13 +398,13 @@ private lemma lintegral_exp_path_step_hellinger (n : ℕ) :
       congr 2
       have hsum_eq :
           ∑ i : Fin L,
-              (Real.sqrt (pathCount n b (e.symm (z, w')) (i.castSucc.1 + 1) : ℝ) -
-                Real.sqrt ((pathCount n b (e.symm (z, w')) i.castSucc.1 : ℝ) / 2)) ^ 2 =
+              (Real.sqrt (pathCount n b (e.symm (z, w')) (i.castSucc.val + 1) : ℝ) -
+                Real.sqrt ((pathCount n b (e.symm (z, w')) i.castSucc.val : ℝ) / 2)) ^ 2 =
             ∑ i : Fin L,
-              (Real.sqrt (pathCount n b' w' (i.1 + 1) : ℝ) -
-                Real.sqrt ((pathCount n b' w' i.1 : ℝ) / 2)) ^ 2 :=
+              (Real.sqrt (pathCount n b' w' (i.val + 1) : ℝ) -
+                Real.sqrt ((pathCount n b' w' i.val : ℝ) / 2)) ^ 2 :=
         Finset.sum_congr rfl fun i _ ↦ by
-          rw [Fin.val_castSucc, hpc (i.1 + 1) i.2, hpc i.1 i.2.le]
+          rw [Fin.val_castSucc, hpc (i.val + 1) i.isLt, hpc i.val i.isLt.le]
       rw [hsum_eq, Fin.val_last, hpc_last, hpc L le_rfl]
       dsimp only [pre, lastTerm]; ring
     rw [lintegral_congr hsplit]
@@ -412,10 +412,10 @@ private lemma lintegral_exp_path_step_hellinger (n : ℕ) :
       ENNReal.measurable_ofReal.comp (Real.continuous_exp.measurable.comp
         (measurable_const.mul (Finset.measurable_sum _ fun i _ ↦
           (((Real.continuous_sqrt.measurable.comp
-              ((measurable_of_countable _).comp (measurable_pathCount n L b' (i.1 + 1)))).sub
+              ((measurable_of_countable _).comp (measurable_pathCount n L b' (i.val + 1)))).sub
             (Real.continuous_sqrt.measurable.comp
               (((measurable_of_countable _).comp
-                (measurable_pathCount n L b' i.1)).div_const 2))).pow_const 2))))
+                (measurable_pathCount n L b' i.val)).div_const 2))).pow_const 2))))
     have hm_nxt : Measurable (fun pair : ℝ × (Fin L → ℝ) ↦
         if b (Fin.last L) then
           pathCount n b' pair.2 L - dyadicSplit (pathCount n b' pair.2 L) pair.1
@@ -482,8 +482,8 @@ private lemma lintegral_exp_path_hellinger_le (L n : ℕ) (b : Fin L → Bool) :
     ∫⁻ w : Fin L → ℝ,
         ENNReal.ofReal (Real.exp ((1 / 48 : ℝ) *
           ∑ i : Fin L,
-            (Real.sqrt (pathCount n b w i.1 : ℝ) -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2))
+            (Real.sqrt (pathCount n b w i.val : ℝ) -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2))
         ∂(pathGaussMeasure L) ≤
       ENNReal.ofReal (Real.exp (L : ℝ)) := by
   refine (lintegral_mono fun w ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)).trans
@@ -504,11 +504,11 @@ private lemma lintegral_exp_path_martingale_eq_one (n : ℕ) (θ : ℝ) :
       ∫⁻ w : Fin L → ℝ,
           ENNReal.ofReal (Real.exp
             (θ * ∑ i : Fin L,
-                (c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) -
-                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) * w i -
+                (c i * ((Real.sqrt (pathCount n b w i.val : ℝ) -
+                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) * w i -
               (θ ^ 2 / 2) * ∑ i : Fin L,
-                (c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) -
-                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) ^ 2))
+                (c i * ((Real.sqrt (pathCount n b w i.val : ℝ) -
+                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) ^ 2))
           ∂(pathGaussMeasure L) = 1 := by
   intro L
   induction L with
@@ -522,7 +522,7 @@ private lemma lintegral_exp_path_martingale_eq_one (n : ℕ) (θ : ℝ) :
     let b' : Fin L → Bool := fun i ↦ b i.castSucc
     let c' : Fin L → ℝ := fun i ↦ c i.castSucc
     let V' : Fin L → (Fin L → ℝ) → ℝ := fun i w' ↦
-      c' i * ((Real.sqrt (pathCount n b' w' i.1 : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)
+      c' i * ((Real.sqrt (pathCount n b' w' i.val : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)
     let Vlast : (Fin L → ℝ) → ℝ := fun w' ↦
       c (Fin.last L) * ((Real.sqrt (pathCount n b' w' L : ℝ) -
         Real.sqrt ((n : ℝ) / (2 : ℝ) ^ L)) / 2)
@@ -533,11 +533,11 @@ private lemma lintegral_exp_path_martingale_eq_one (n : ℕ) (θ : ℝ) :
     have hsplit : ∀ pair : ℝ × (Fin L → ℝ),
         ENNReal.ofReal (Real.exp
             (θ * ∑ i : Fin (L + 1),
-                (c i * ((Real.sqrt (pathCount n b (e.symm pair) i.1 : ℝ) -
-                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) * e.symm pair i -
+                (c i * ((Real.sqrt (pathCount n b (e.symm pair) i.val : ℝ) -
+                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) * e.symm pair i -
               (θ ^ 2 / 2) * ∑ i : Fin (L + 1),
-                (c i * ((Real.sqrt (pathCount n b (e.symm pair) i.1 : ℝ) -
-                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) ^ 2)) =
+                (c i * ((Real.sqrt (pathCount n b (e.symm pair) i.val : ℝ) -
+                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) ^ 2)) =
           ENNReal.ofReal (Real.exp (pre pair.2)) *
             ENNReal.ofReal (Real.exp (lastExp pair.1 pair.2)) := by
       rintro ⟨z, w'⟩
@@ -551,25 +551,25 @@ private lemma lintegral_exp_path_martingale_eq_one (n : ℕ) (θ : ℝ) :
       congr 2
       have hsum1 :
           ∑ i : Fin L,
-              (c i.castSucc * ((Real.sqrt (pathCount n b (e.symm (z, w')) i.castSucc.1 : ℝ) -
-                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.castSucc.1)) / 2)) * e.symm (z, w') i.castSucc =
+              (c i.castSucc * ((Real.sqrt (pathCount n b (e.symm (z, w')) i.castSucc.val : ℝ) -
+                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.castSucc.val)) / 2)) * e.symm (z, w') i.castSucc =
             ∑ i : Fin L, V' i w' * w' i :=
         Finset.sum_congr rfl fun i _ ↦ by
-          rw [Fin.val_castSucc, hpc i.1 i.2.le, piFinSuccAbove_last_symm_castSucc]
+          rw [Fin.val_castSucc, hpc i.val i.isLt.le, piFinSuccAbove_last_symm_castSucc]
       have hsum2 :
           ∑ i : Fin L,
-              (c i.castSucc * ((Real.sqrt (pathCount n b (e.symm (z, w')) i.castSucc.1 : ℝ) -
-                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.castSucc.1)) / 2)) ^ 2 =
+              (c i.castSucc * ((Real.sqrt (pathCount n b (e.symm (z, w')) i.castSucc.val : ℝ) -
+                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.castSucc.val)) / 2)) ^ 2 =
             ∑ i : Fin L, (V' i w') ^ 2 :=
         Finset.sum_congr rfl fun i _ ↦ by
-          rw [Fin.val_castSucc, hpc i.1 i.2.le]
+          rw [Fin.val_castSucc, hpc i.val i.isLt.le]
       rw [hsum1, hsum2, Fin.val_last, hpc L le_rfl, hlast]
       dsimp only [pre, lastExp, Vlast]; ring
     rw [lintegral_congr hsplit]
     have hm_V' : ∀ i : Fin L, Measurable (V' i) := fun i ↦
       measurable_const.mul
         (((Real.continuous_sqrt.measurable.comp
-            ((measurable_of_countable _).comp (measurable_pathCount n L b' i.1))).sub
+            ((measurable_of_countable _).comp (measurable_pathCount n L b' i.val))).sub
           measurable_const).div_const 2)
     have hm_Vlast : Measurable Vlast :=
       measurable_const.mul
@@ -620,18 +620,18 @@ private lemma path_piece2_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → �
     (pathGaussMeasure L).real
         {w | 30 * (L : ℝ) + y <
           |∑ i : Fin L,
-            (c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) * w i|} ≤
+            (c i * ((Real.sqrt (pathCount n b w i.val : ℝ) -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) * w i|} ≤
       3 * Real.exp (-2 * (L : ℝ) - y / 16) := by
   let V : Fin L → (Fin L → ℝ) → ℝ := fun i w ↦
-    c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)
+    c i * ((Real.sqrt (pathCount n b w i.val : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)
   let M : (Fin L → ℝ) → ℝ := fun w ↦ ∑ i : Fin L, V i w * w i
   let Q : (Fin L → ℝ) → ℝ := fun w ↦ ∑ i : Fin L, (V i w) ^ 2
   let R : ℝ := 36 * (L : ℝ) + 6 * y
   have hm_V : ∀ i : Fin L, Measurable (V i) := fun i ↦
     measurable_const.mul
       (((Real.continuous_sqrt.measurable.comp
-          ((measurable_of_countable _).comp (measurable_pathCount n L b i.1))).sub
+          ((measurable_of_countable _).comp (measurable_pathCount n L b i.val))).sub
         measurable_const).div_const 2)
   have hm_M : Measurable M :=
     Finset.measurable_sum _ fun i _ ↦ (hm_V i).mul (measurable_pi_apply i)
@@ -643,21 +643,23 @@ private lemma path_piece2_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → �
         {w | ENNReal.ofReal (Real.exp (3 * (L : ℝ) + y / 2)) ≤
           ENNReal.ofReal (Real.exp ((1 / 48 : ℝ) *
             ∑ i : Fin L,
-              (Real.sqrt (pathCount n b w i.1 : ℝ) -
-                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2))} := by
+              (Real.sqrt (pathCount n b w i.val : ℝ) -
+                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2))} := by
       intro w hw
       refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
       have hQ_le : Q w ≤ (1 / 4 : ℝ) *
           ∑ i : Fin L,
-            (Real.sqrt (pathCount n b w i.1 : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2 := by
+            (Real.sqrt (pathCount n b w i.val : ℝ) -
+                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2 := by
         rw [Finset.mul_sum]
         refine Finset.sum_le_sum fun i _ ↦ ?_
         dsimp only [V]
         have hci : (c i) ^ 2 ≤ 1 := by nlinarith [(hc i).1, (hc i).2]
-        have hsq : (c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) -
-            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) ^ 2 =
+        have hsq : (c i * ((Real.sqrt (pathCount n b w i.val : ℝ) -
+            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) ^ 2 =
             (c i) ^ 2 * ((1 / 4 : ℝ) *
-              (Real.sqrt (pathCount n b w i.1 : ℝ) - Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2) := by
+              (Real.sqrt (pathCount n b w i.val : ℝ) -
+                  Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2) := by
           ring
         rw [hsq]
         exact mul_le_of_le_one_left (by positivity) hci
@@ -666,12 +668,12 @@ private lemma path_piece2_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → �
     have hm_hell : Measurable (fun w : Fin L → ℝ ↦
         ENNReal.ofReal (Real.exp ((1 / 48 : ℝ) *
           ∑ i : Fin L,
-            (Real.sqrt (pathCount n b w i.1 : ℝ) -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) ^ 2))) :=
+            (Real.sqrt (pathCount n b w i.val : ℝ) -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) ^ 2))) :=
       ENNReal.measurable_ofReal.comp (Real.continuous_exp.measurable.comp
         (measurable_const.mul (Finset.measurable_sum _ fun i _ ↦
           (((Real.continuous_sqrt.measurable.comp
-              ((measurable_of_countable _).comp (measurable_pathCount n L b i.1))).sub
+              ((measurable_of_countable _).comp (measurable_pathCount n L b i.val))).sub
             measurable_const).pow_const 2))))
     have hmarkov := mul_meas_ge_le_lintegral₀ (μ := pathGaussMeasure L) hm_hell.aemeasurable
       (ENNReal.ofReal (Real.exp (3 * (L : ℝ) + y / 2)))
@@ -763,23 +765,23 @@ theorem dyadic_path_tail (L n : ℕ) (b : Fin L → Bool) {c : Fin L → ℝ}
     (pathGaussMeasure L).real
         {w | 763 * (L : ℝ) + y <
           |∑ i : Fin L, c i *
-            ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-              (pathCount n b w i.1 : ℝ) / 2 -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1) / 2 * w i)|} ≤
+            ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+              (pathCount n b w i.val : ℝ) / 2 -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val) / 2 * w i)|} ≤
       4 * Real.exp (-2 * (L : ℝ) - y / 288) := by
   let A : (Fin L → ℝ) → ℝ := fun w ↦
     ∑ i : Fin L, c i *
-      ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-        ((pathCount n b w i.1 : ℝ) / 2 + Real.sqrt (pathCount n b w i.1 : ℝ) / 2 * w i))
+      ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+        ((pathCount n b w i.val : ℝ) / 2 + Real.sqrt (pathCount n b w i.val : ℝ) / 2 * w i))
   let B : (Fin L → ℝ) → ℝ := fun w ↦
     ∑ i : Fin L,
-      (c i * ((Real.sqrt (pathCount n b w i.1 : ℝ) -
-        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1)) / 2)) * w i
+      (c i * ((Real.sqrt (pathCount n b w i.val : ℝ) -
+        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val)) / 2)) * w i
   have hdecomp : ∀ w : Fin L → ℝ,
       ∑ i : Fin L, c i *
-          ((dyadicSplit (pathCount n b w i.1) (w i) : ℝ) -
-            (pathCount n b w i.1 : ℝ) / 2 -
-            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.1) / 2 * w i) = A w + B w := fun w ↦ by
+          ((dyadicSplit (pathCount n b w i.val) (w i) : ℝ) -
+            (pathCount n b w i.val : ℝ) / 2 -
+            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ i.val) / 2 * w i) = A w + B w := fun w ↦ by
     dsimp only [A, B]
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ by ring
@@ -814,53 +816,53 @@ probability at most `4 * exp (-2 * L - y / 288)`. -/
 theorem dyadic_grid_point_tail (L n : ℕ) {m : ℕ} (hm : m < 2 ^ L) {y : ℝ} (hy : 0 ≤ y) :
     (dyadicTreeMeasure L).real
         {z | 763 * (L : ℝ) + y <
-          |∑ j : Fin L, schauderWeight L j.1 m *
-            ((dyadicSplit (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)))
+          |∑ j : Fin L, schauderWeight L j.val m *
+            ((dyadicSplit (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)))
                 (pathProj L hm z j) : ℝ) -
-              (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)) : ℝ) / 2 -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm z j)|} ≤
+              (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)) : ℝ) / 2 -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm z j)|} ≤
       4 * Real.exp (-2 * (L : ℝ) - y / 288) := by
-  let b : Fin L → Bool := fun j ↦ dyadicBit L m j.1
-  let c : Fin L → ℝ := fun j ↦ schauderWeight L j.1 m
+  let b : Fin L → Bool := fun j ↦ dyadicBit L m j.val
+  let c : Fin L → ℝ := fun j ↦ schauderWeight L j.val m
   have hc : ∀ j : Fin L, 0 ≤ c j ∧ c j ≤ 1 := fun j ↦
-    ⟨schauderWeight_nonneg L j.1 m, schauderWeight_le_one L j.2 m⟩
+    ⟨schauderWeight_nonneg L j.val m, schauderWeight_le_one L j.isLt m⟩
   let S : Set (Fin L → ℝ) :=
     {w | 763 * (L : ℝ) + y <
       |∑ j : Fin L, c j *
-        ((dyadicSplit (pathCount n b w j.1) (w j) : ℝ) -
-          (pathCount n b w j.1 : ℝ) / 2 -
-          Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * w j)|}
+        ((dyadicSplit (pathCount n b w j.val) (w j) : ℝ) -
+          (pathCount n b w j.val : ℝ) / 2 -
+          Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * w j)|}
   have hS_meas : MeasurableSet S := by
     refine measurableSet_lt measurable_const (continuous_abs.measurable.comp
       (Finset.measurable_sum _ fun j _ ↦ measurable_const.mul ?_))
-    have hm_pc : Measurable (fun w : Fin L → ℝ ↦ pathCount n b w j.1) :=
-      measurable_pathCount n L b j.1
-    have hm_sp : Measurable (fun w : Fin L → ℝ ↦ dyadicSplit (pathCount n b w j.1) (w j)) :=
+    have hm_pc : Measurable (fun w : Fin L → ℝ ↦ pathCount n b w j.val) :=
+      measurable_pathCount n L b j.val
+    have hm_sp : Measurable (fun w : Fin L → ℝ ↦ dyadicSplit (pathCount n b w j.val) (w j)) :=
       measurable_uncurry_dyadicSplit.comp (hm_pc.prodMk (measurable_pi_apply j))
     exact (((measurable_of_countable _).comp hm_sp).sub
       (((measurable_of_countable _).comp hm_pc).div_const 2)).sub
       (measurable_const.mul (measurable_pi_apply j))
   have hpre : pathProj L hm ⁻¹' S =
       {z | 763 * (L : ℝ) + y <
-        |∑ j : Fin L, schauderWeight L j.1 m *
-          ((dyadicSplit (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)))
+        |∑ j : Fin L, schauderWeight L j.val m *
+          ((dyadicSplit (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)))
               (pathProj L hm z j) : ℝ) -
-            (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)) : ℝ) / 2 -
-            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm z j)|} := by
+            (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)) : ℝ) / 2 -
+            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm z j)|} := by
     ext z
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, S, c]
     have hsum :
-        (∑ j : Fin L, schauderWeight L j.1 m *
-            ((dyadicSplit (pathCount n b (pathProj L hm z) j.1) (pathProj L hm z j) : ℝ) -
-              (pathCount n b (pathProj L hm z) j.1 : ℝ) / 2 -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm z j)) =
-          ∑ j : Fin L, schauderWeight L j.1 m *
-            ((dyadicSplit (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)))
+        (∑ j : Fin L, schauderWeight L j.val m *
+            ((dyadicSplit (pathCount n b (pathProj L hm z) j.val) (pathProj L hm z j) : ℝ) -
+              (pathCount n b (pathProj L hm z) j.val : ℝ) / 2 -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm z j)) =
+          ∑ j : Fin L, schauderWeight L j.val m *
+            ((dyadicSplit (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)))
                 (pathProj L hm z j) : ℝ) -
-              (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)) : ℝ) / 2 -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm z j) :=
+              (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)) : ℝ) / 2 -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm z j) :=
       Finset.sum_congr rfl fun j _ ↦ by
-        rw [dyadicTreeCount_eq_pathCount n L hm z j.1 j.2.le]
+        rw [dyadicTreeCount_eq_pathCount n L hm z j.val j.isLt.le]
     rw [hsum]
   rw [← hpre, (measurePreserving_pathProj L hm).measureReal_preimage hS_meas.nullMeasurableSet]
   exact dyadic_path_tail L n b hc hy
@@ -895,18 +897,18 @@ lemma dyadicUnitPt_refine (j L k : ℕ) (hjL : j ≤ L) (hk : k ≤ 2 ^ j) :
 /-- Normalized Haar midpoint residuals of a continuous path `γ ∈ C(unitInterval, ℝ)` at all
 internal nodes of the depth-`L` dyadic tree. -/
 noncomputable def haarZ (L : ℕ) (γ : C(unitInterval, ℝ)) (p : DyadicIdx L) : ℝ :=
-  Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) *
-    (γ (dyadicUnitPt (p.1.1 + 1) (2 * p.2.1 + 1) (by rw [pow_succ]; omega)) -
-      (γ (dyadicUnitPt p.1.1 p.2.1 p.2.2.le) +
-        γ (dyadicUnitPt p.1.1 (p.2.1 + 1) p.2.2)) / 2)
+  Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) *
+    (γ (dyadicUnitPt (p.1.val + 1) (2 * p.2.val + 1) (by rw [pow_succ]; omega)) -
+      (γ (dyadicUnitPt p.1.val p.2.val p.2.isLt.le) +
+        γ (dyadicUnitPt p.1.val (p.2.val + 1) p.2.isLt)) / 2)
 
 /-- Coordinate evaluation of `haarZ`. -/
 lemma haarZ_apply (L : ℕ) (γ : C(unitInterval, ℝ)) (p : DyadicIdx L) :
     haarZ L γ p =
-      Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) *
-        (γ (dyadicUnitPt (p.1.1 + 1) (2 * p.2.1 + 1) (by rw [pow_succ]; omega)) -
-          (γ (dyadicUnitPt p.1.1 p.2.1 p.2.2.le) +
-            γ (dyadicUnitPt p.1.1 (p.2.1 + 1) p.2.2)) / 2) := by rfl
+      Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) *
+        (γ (dyadicUnitPt (p.1.val + 1) (2 * p.2.val + 1) (by rw [pow_succ]; omega)) -
+          (γ (dyadicUnitPt p.1.val p.2.val p.2.isLt.le) +
+            γ (dyadicUnitPt p.1.val (p.2.val + 1) p.2.isLt)) / 2) := by rfl
 
 lemma measurable_haarZ (L : ℕ) : Measurable (haarZ L) :=
   Measurable.of_eval fun _ ↦
@@ -954,14 +956,14 @@ private lemma tentCov_mid_sub_avg_zero_of_le {a b c d : ℝ} (hab : a ≤ b) (hc
 private lemma covariance_haarZ_eval (L : ℕ) (p : DyadicIdx L) (s : unitInterval) :
     cov[fun γ : C(unitInterval, ℝ) ↦ haarZ L γ p, fun γ ↦ γ s;
         (stdWienerMeasure : Measure C(unitInterval, ℝ))] =
-      Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) *
-        tentCov ((p.2.1 : ℝ) / (2 ^ p.1.1 : ℝ))
-          (((p.2.1 + 1 : ℕ) : ℝ) / (2 ^ p.1.1 : ℝ)) s := by
+      Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) *
+        tentCov ((p.2.val : ℝ) / (2 ^ p.1.val : ℝ))
+          (((p.2.val + 1 : ℕ) : ℝ) / (2 ^ p.1.val : ℝ)) s := by
   let W : Measure C(unitInterval, ℝ) := (stdWienerMeasure : Measure C(unitInterval, ℝ))
   have hW : IsWienerMeasure 1 W := isWienerMeasure_wienerMeasure 1
-  let tm := dyadicUnitPt (p.1.1 + 1) (2 * p.2.1 + 1) (by rw [pow_succ]; omega)
-  let ta := dyadicUnitPt p.1.1 p.2.1 p.2.2.le
-  let tb := dyadicUnitPt p.1.1 (p.2.1 + 1) p.2.2
+  let tm := dyadicUnitPt (p.1.val + 1) (2 * p.2.val + 1) (by rw [pow_succ]; omega)
+  let ta := dyadicUnitPt p.1.val p.2.val p.2.isLt.le
+  let tb := dyadicUnitPt p.1.val (p.2.val + 1) p.2.isLt
   have hm_m : MemLp (fun γ : C(unitInterval, ℝ) ↦ γ tm) 2 W := (hW.hasGaussianLaw_eval tm).memLp_two
   have hm_a : MemLp (fun γ : C(unitInterval, ℝ) ↦ γ ta) 2 W := (hW.hasGaussianLaw_eval ta).memLp_two
   have hm_b : MemLp (fun γ : C(unitInterval, ℝ) ↦ γ tb) 2 W := (hW.hasGaussianLaw_eval tb).memLp_two
@@ -971,7 +973,7 @@ private lemma covariance_haarZ_eval (L : ℕ) (p : DyadicIdx L) (s : unitInterva
     rw [show (fun γ : C(unitInterval, ℝ) ↦ (γ ta + γ tb) / 2) =
         fun γ ↦ (2 : ℝ)⁻¹ * (γ ta + γ tb) by ext γ; ring]
     exact hadd.const_mul (2 : ℝ)⁻¹
-  change cov[fun γ ↦ Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) * (γ tm - (γ ta + γ tb) / 2),
+  change cov[fun γ ↦ Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) * (γ tm - (γ ta + γ tb) / 2),
       fun γ ↦ γ s; W] = _
   rw [covariance_const_mul_left, covariance_fun_sub_left hm_m havg hm_s]
   have hdiv : cov[fun γ : C(unitInterval, ℝ) ↦ (γ ta + γ tb) / 2, fun γ ↦ γ s; W] =
@@ -982,8 +984,8 @@ private lemma covariance_haarZ_eval (L : ℕ) (p : DyadicIdx L) (s : unitInterva
     rw [covariance_add_left hm_a hm_b hm_s]; ring
   rw [hdiv, hW.covariance_eval tm s, hW.covariance_eval ta s, hW.covariance_eval tb s]
   simp only [NNReal.coe_one, one_mul, tm, ta, tb, dyadicUnitPt_coe, tentCov]
-  have hmid : (((2 * p.2.1 + 1 : ℕ) : ℝ) / (2 ^ (p.1.1 + 1) : ℝ)) =
-      ((p.2.1 : ℝ) / (2 ^ p.1.1 : ℝ) + ((p.2.1 + 1 : ℕ) : ℝ) / (2 ^ p.1.1 : ℝ)) / 2 := by
+  have hmid : (((2 * p.2.val + 1 : ℕ) : ℝ) / (2 ^ (p.1.val + 1) : ℝ)) =
+      ((p.2.val : ℝ) / (2 ^ p.1.val : ℝ) + ((p.2.val + 1 : ℕ) : ℝ) / (2 ^ p.1.val : ℝ)) / 2 := by
     push_cast; rw [pow_succ]; ring
   rw [hmid]
 
@@ -995,37 +997,39 @@ private lemma covariance_haarZ_eq (L : ℕ) (p q : DyadicIdx L) :
   have hW : IsWienerMeasure 1 W := isWienerMeasure_wienerMeasure 1
   have hmem_haar : ∀ r : DyadicIdx L, MemLp (fun γ : C(unitInterval, ℝ) ↦ haarZ L γ r) 2 W := by
     intro r
-    have h1 := (hW.hasGaussianLaw_eval (dyadicUnitPt (r.1.1 + 1) (2 * r.2.1 + 1)
+    have h1 := (hW.hasGaussianLaw_eval (dyadicUnitPt (r.1.val + 1) (2 * r.2.val + 1)
       (by rw [pow_succ]; omega))).memLp_two
-    have h2 := (hW.hasGaussianLaw_eval (dyadicUnitPt r.1.1 r.2.1 r.2.2.le)).memLp_two
-    have h3 := (hW.hasGaussianLaw_eval (dyadicUnitPt r.1.1 (r.2.1 + 1) r.2.2)).memLp_two
+    have h2 := (hW.hasGaussianLaw_eval (dyadicUnitPt r.1.val r.2.val r.2.isLt.le)).memLp_two
+    have h3 := (hW.hasGaussianLaw_eval (dyadicUnitPt r.1.val (r.2.val + 1) r.2.isLt)).memLp_two
     have hadd : MemLp (fun γ : C(unitInterval, ℝ) ↦
-        γ (dyadicUnitPt r.1.1 r.2.1 r.2.2.le) +
-          γ (dyadicUnitPt r.1.1 (r.2.1 + 1) r.2.2)) 2 W := h2.add h3
+        γ (dyadicUnitPt r.1.val r.2.val r.2.isLt.le) +
+          γ (dyadicUnitPt r.1.val (r.2.val + 1) r.2.isLt)) 2 W := h2.add h3
     have havg : MemLp (fun γ : C(unitInterval, ℝ) ↦
-        (γ (dyadicUnitPt r.1.1 r.2.1 r.2.2.le) +
-          γ (dyadicUnitPt r.1.1 (r.2.1 + 1) r.2.2)) / 2) 2 W := by
+        (γ (dyadicUnitPt r.1.val r.2.val r.2.isLt.le) +
+          γ (dyadicUnitPt r.1.val (r.2.val + 1) r.2.isLt)) / 2) 2 W := by
       rw [show (fun γ : C(unitInterval, ℝ) ↦
-          (γ (dyadicUnitPt r.1.1 r.2.1 r.2.2.le) +
-            γ (dyadicUnitPt r.1.1 (r.2.1 + 1) r.2.2)) / 2) =
-          fun γ ↦ (2 : ℝ)⁻¹ * (γ (dyadicUnitPt r.1.1 r.2.1 r.2.2.le) +
-            γ (dyadicUnitPt r.1.1 (r.2.1 + 1) r.2.2)) by ext γ; ring]
+          (γ (dyadicUnitPt r.1.val r.2.val r.2.isLt.le) +
+            γ (dyadicUnitPt r.1.val (r.2.val + 1) r.2.isLt)) / 2) =
+          fun γ ↦ (2 : ℝ)⁻¹ * (γ (dyadicUnitPt r.1.val r.2.val r.2.isLt.le) +
+            γ (dyadicUnitPt r.1.val (r.2.val + 1) r.2.isLt)) by ext γ; ring]
       exact hadd.const_mul (2 : ℝ)⁻¹
     exact (h1.sub havg).const_mul _
   have hformula : ∀ r s : DyadicIdx L,
       cov[fun γ : C(unitInterval, ℝ) ↦ haarZ L γ r, fun γ ↦ haarZ L γ s; W] =
-        Real.sqrt ((2 : ℝ) ^ (r.1.1 + 2)) * Real.sqrt ((2 : ℝ) ^ (s.1.1 + 2)) *
-          (tentCov ((r.2.1 : ℝ) / (2 ^ r.1.1 : ℝ)) (((r.2.1 + 1 : ℕ) : ℝ) / (2 ^ r.1.1 : ℝ))
-              ((((s.2.1 : ℝ) / (2 ^ s.1.1 : ℝ)) +
-                (((s.2.1 + 1 : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ))) / 2) -
-            (tentCov ((r.2.1 : ℝ) / (2 ^ r.1.1 : ℝ)) (((r.2.1 + 1 : ℕ) : ℝ) / (2 ^ r.1.1 : ℝ))
-                ((s.2.1 : ℝ) / (2 ^ s.1.1 : ℝ)) +
-              tentCov ((r.2.1 : ℝ) / (2 ^ r.1.1 : ℝ)) (((r.2.1 + 1 : ℕ) : ℝ) / (2 ^ r.1.1 : ℝ))
-                (((s.2.1 + 1 : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ))) / 2) := by
+        Real.sqrt ((2 : ℝ) ^ (r.1.val + 2)) * Real.sqrt ((2 : ℝ) ^ (s.1.val + 2)) *
+          (tentCov ((r.2.val : ℝ) / (2 ^ r.1.val : ℝ)) (((r.2.val + 1 : ℕ) : ℝ) / (2 ^ r.1.val : ℝ))
+              ((((s.2.val : ℝ) / (2 ^ s.1.val : ℝ)) +
+                (((s.2.val + 1 : ℕ) : ℝ) / (2 ^ s.1.val : ℝ))) / 2) -
+            (tentCov ((r.2.val : ℝ) / (2 ^ r.1.val : ℝ)) (((r.2.val +
+                1 : ℕ) : ℝ) / (2 ^ r.1.val : ℝ))
+                ((s.2.val : ℝ) / (2 ^ s.1.val : ℝ)) +
+              tentCov ((r.2.val : ℝ) / (2 ^ r.1.val : ℝ)) (((r.2.val +
+                  1 : ℕ) : ℝ) / (2 ^ r.1.val : ℝ))
+                (((s.2.val + 1 : ℕ) : ℝ) / (2 ^ s.1.val : ℝ))) / 2) := by
     intro r s
-    let sm := dyadicUnitPt (s.1.1 + 1) (2 * s.2.1 + 1) (by rw [pow_succ]; omega)
-    let sa := dyadicUnitPt s.1.1 s.2.1 s.2.2.le
-    let sb := dyadicUnitPt s.1.1 (s.2.1 + 1) s.2.2
+    let sm := dyadicUnitPt (s.1.val + 1) (2 * s.2.val + 1) (by rw [pow_succ]; omega)
+    let sa := dyadicUnitPt s.1.val s.2.val s.2.isLt.le
+    let sb := dyadicUnitPt s.1.val (s.2.val + 1) s.2.isLt
     have hm_m := (hW.hasGaussianLaw_eval sm).memLp_two
     have hm_a := (hW.hasGaussianLaw_eval sa).memLp_two
     have hm_b := (hW.hasGaussianLaw_eval sb).memLp_two
@@ -1035,7 +1039,7 @@ private lemma covariance_haarZ_eq (L : ℕ) (p q : DyadicIdx L) :
           fun γ ↦ (2 : ℝ)⁻¹ * (γ sa + γ sb) by ext γ; ring]
       exact hadd.const_mul (2 : ℝ)⁻¹
     change cov[fun γ ↦ haarZ L γ r,
-        fun γ ↦ Real.sqrt ((2 : ℝ) ^ (s.1.1 + 2)) * (γ sm - (γ sa + γ sb) / 2); W] = _
+        fun γ ↦ Real.sqrt ((2 : ℝ) ^ (s.1.val + 2)) * (γ sm - (γ sa + γ sb) / 2); W] = _
     rw [covariance_const_mul_right, covariance_fun_sub_right (hmem_haar r) hm_m havg]
     have hdiv : cov[fun γ ↦ haarZ L γ r, fun γ ↦ (γ sa + γ sb) / 2; W] =
         (cov[fun γ ↦ haarZ L γ r, fun γ ↦ γ sa; W] +
@@ -1047,58 +1051,58 @@ private lemma covariance_haarZ_eq (L : ℕ) (p q : DyadicIdx L) :
     rw [hdiv, covariance_haarZ_eval L r sm, covariance_haarZ_eval L r sa,
       covariance_haarZ_eval L r sb]
     simp only [sm, sa, sb, dyadicUnitPt_coe]
-    have hmid : (((2 * s.2.1 + 1 : ℕ) : ℝ) / (2 ^ (s.1.1 + 1) : ℝ)) =
-        ((s.2.1 : ℝ) / (2 ^ s.1.1 : ℝ) + ((s.2.1 + 1 : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ)) / 2 := by
+    have hmid : (((2 * s.2.val + 1 : ℕ) : ℝ) / (2 ^ (s.1.val + 1) : ℝ)) =
+        ((s.2.val : ℝ) / (2 ^ s.1.val : ℝ) + ((s.2.val + 1 : ℕ) : ℝ) / (2 ^ s.1.val : ℝ)) / 2 := by
       push_cast; rw [pow_succ]; ring
     rw [hmid]; ring
-  have hzero_of_le : ∀ r s : DyadicIdx L, r ≠ s → r.1.1 ≤ s.1.1 →
+  have hzero_of_le : ∀ r s : DyadicIdx L, r ≠ s → r.1.val ≤ s.1.val →
       cov[fun γ : C(unitInterval, ℝ) ↦ haarZ L γ r, fun γ ↦ haarZ L γ s; W] = 0 := by
     intro r s hne hle
     rw [hformula r s]
-    set a := (r.2.1 : ℝ) / (2 ^ r.1.1 : ℝ)
-    set b := ((r.2.1 + 1 : ℕ) : ℝ) / (2 ^ r.1.1 : ℝ)
-    set c := (s.2.1 : ℝ) / (2 ^ s.1.1 : ℝ)
-    set d := ((s.2.1 + 1 : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ)
+    set a := (r.2.val : ℝ) / (2 ^ r.1.val : ℝ)
+    set b := ((r.2.val + 1 : ℕ) : ℝ) / (2 ^ r.1.val : ℝ)
+    set c := (s.2.val : ℝ) / (2 ^ s.1.val : ℝ)
+    set d := ((s.2.val + 1 : ℕ) : ℝ) / (2 ^ s.1.val : ℝ)
     have hab : a ≤ b := div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ _) (by positivity)
     have hcd : c ≤ d := div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ _) (by positivity)
     have hcases : d ≤ a ∨ (a ≤ c ∧ d ≤ (a + b) / 2) ∨ ((a + b) / 2 ≤ c ∧ d ≤ b) ∨ b ≤ c := by
       rcases eq_or_lt_of_le hle with heq | hlt
-      · have hkne : r.2.1 ≠ s.2.1 := by
+      · have hkne : r.2.val ≠ s.2.val := by
           intro hk
           apply hne
           rcases r with ⟨⟨jr, hjr⟩, ⟨kr, hkr⟩⟩
           rcases s with ⟨⟨js, hjs⟩, ⟨ks, hks⟩⟩
           dsimp only at heq hk
           subst heq; subst hk; rfl
-        have hpos : (0 : ℝ) < (2 ^ r.1.1 : ℝ) := by positivity
-        have hpow_eq : (2 ^ s.1.1 : ℝ) = (2 ^ r.1.1 : ℝ) := by rw [heq]
+        have hpos : (0 : ℝ) < (2 ^ r.1.val : ℝ) := by positivity
+        have hpow_eq : (2 ^ s.1.val : ℝ) = (2 ^ r.1.val : ℝ) := by rw [heq]
         rcases lt_or_gt_of_ne hkne with hkl | hkl
         · right; right; right
-          change ((r.2.1 + 1 : ℕ) : ℝ) / (2 ^ r.1.1 : ℝ) ≤ (s.2.1 : ℝ) / (2 ^ s.1.1 : ℝ)
+          change ((r.2.val + 1 : ℕ) : ℝ) / (2 ^ r.1.val : ℝ) ≤ (s.2.val : ℝ) / (2 ^ s.1.val : ℝ)
           rw [hpow_eq]
           exact div_le_div_of_nonneg_right (by exact_mod_cast hkl) hpos.le
         · left
-          change ((s.2.1 + 1 : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ) ≤ (r.2.1 : ℝ) / (2 ^ r.1.1 : ℝ)
+          change ((s.2.val + 1 : ℕ) : ℝ) / (2 ^ s.1.val : ℝ) ≤ (r.2.val : ℝ) / (2 ^ r.1.val : ℝ)
           rw [hpow_eq]
           exact div_le_div_of_nonneg_right (by exact_mod_cast hkl) hpos.le
-      · let e : ℕ := s.1.1 - (r.1.1 + 1)
-        have hpow_nat : 2 ^ s.1.1 = 2 ^ (r.1.1 + 1) * 2 ^ e := by
-          rw [← pow_add, show r.1.1 + 1 + e = s.1.1 by omega]
-        have hpow_r : (2 : ℝ) ^ s.1.1 = 2 * (2 : ℝ) ^ r.1.1 * (2 : ℝ) ^ e := by
-          have : (2 : ℝ) ^ s.1.1 = (2 : ℝ) ^ (r.1.1 + 1) * (2 : ℝ) ^ e := by
+      · let e : ℕ := s.1.val - (r.1.val + 1)
+        have hpow_nat : 2 ^ s.1.val = 2 ^ (r.1.val + 1) * 2 ^ e := by
+          rw [← pow_add, show r.1.val + 1 + e = s.1.val by omega]
+        have hpow_r : (2 : ℝ) ^ s.1.val = 2 * (2 : ℝ) ^ r.1.val * (2 : ℝ) ^ e := by
+          have : (2 : ℝ) ^ s.1.val = (2 : ℝ) ^ (r.1.val + 1) * (2 : ℝ) ^ e := by
             exact_mod_cast hpow_nat
           rw [this, pow_succ]; ring
-        have hpos : (0 : ℝ) < (2 ^ s.1.1 : ℝ) := by positivity
-        have ha_eq : a = ((2 * r.2.1 * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ) := by
+        have hpos : (0 : ℝ) < (2 ^ s.1.val : ℝ) := by positivity
+        have ha_eq : a = ((2 * r.2.val * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.val : ℝ) := by
           dsimp only [a]; rw [hpow_r]; push_cast; field_simp
-        have hm_eq : (a + b) / 2 = (((2 * r.2.1 + 1) * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ) := by
+        have hm_eq : (a + b) / 2 = (((2 * r.2.val + 1) * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.val : ℝ) := by
           dsimp only [a, b]; rw [hpow_r]; push_cast; field_simp; ring
-        have hb_eq : b = (((2 * r.2.1 + 2) * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.1 : ℝ) := by
+        have hb_eq : b = (((2 * r.2.val + 2) * 2 ^ e : ℕ) : ℝ) / (2 ^ s.1.val : ℝ) := by
           dsimp only [b]; rw [hpow_r]; push_cast; field_simp
-        have hnat : s.2.1 + 1 ≤ 2 * r.2.1 * 2 ^ e ∨
-            (2 * r.2.1 * 2 ^ e ≤ s.2.1 ∧ s.2.1 + 1 ≤ (2 * r.2.1 + 1) * 2 ^ e) ∨
-            ((2 * r.2.1 + 1) * 2 ^ e ≤ s.2.1 ∧ s.2.1 + 1 ≤ (2 * r.2.1 + 2) * 2 ^ e) ∨
-            (2 * r.2.1 + 2) * 2 ^ e ≤ s.2.1 := by omega
+        have hnat : s.2.val + 1 ≤ 2 * r.2.val * 2 ^ e ∨
+            (2 * r.2.val * 2 ^ e ≤ s.2.val ∧ s.2.val + 1 ≤ (2 * r.2.val + 1) * 2 ^ e) ∨
+            ((2 * r.2.val + 1) * 2 ^ e ≤ s.2.val ∧ s.2.val + 1 ≤ (2 * r.2.val + 2) * 2 ^ e) ∨
+            (2 * r.2.val + 2) * 2 ^ e ≤ s.2.val := by omega
         rcases hnat with h1 | ⟨h1, h2⟩ | ⟨h1, h2⟩ | h1
         · left; rw [ha_eq]; exact div_le_div_of_nonneg_right (by exact_mod_cast h1) hpos.le
         · right; left; rw [hm_eq, ha_eq]
@@ -1113,16 +1117,16 @@ private lemma covariance_haarZ_eq (L : ℕ) (p q : DyadicIdx L) :
   split_ifs with heq
   · subst heq
     rw [hformula p p]
-    set a := (p.2.1 : ℝ) / (2 ^ p.1.1 : ℝ)
-    set b := ((p.2.1 + 1 : ℕ) : ℝ) / (2 ^ p.1.1 : ℝ)
+    set a := (p.2.val : ℝ) / (2 ^ p.1.val : ℝ)
+    set b := ((p.2.val + 1 : ℕ) : ℝ) / (2 ^ p.1.val : ℝ)
     have hab : a ≤ b := div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ _) (by positivity)
     rw [tentCov_of_le_left hab le_rfl, tentCov_of_right_le hab le_rfl,
       tentCov_of_left_half (by linarith) le_rfl]
-    have hdiff : ((a + b) / 2 - a) / 2 = 1 / (2 : ℝ) ^ (p.1.1 + 2) := by
+    have hdiff : ((a + b) / 2 - a) / 2 = 1 / (2 : ℝ) ^ (p.1.val + 2) := by
       dsimp only [a, b]; push_cast; rw [pow_add]; field_simp; ring
     rw [add_zero, zero_div, sub_zero, hdiff, Real.mul_self_sqrt (by positivity),
       mul_one_div_cancel (by positivity)]
-  · rcases le_total p.1.1 q.1.1 with hle | hle
+  · rcases le_total p.1.val q.1.val with hle | hle
     · exact hzero_of_le p q heq hle
     · rw [covariance_comm]; exact hzero_of_le q p (Ne.symm heq) hle
 
@@ -1132,7 +1136,7 @@ theorem hasLaw_haarZ (L : ℕ) :
   let W : Measure C(unitInterval, ℝ) := (stdWienerMeasure : Measure C(unitInterval, ℝ))
   have hW : IsWienerMeasure 1 W := isWienerMeasure_wienerMeasure 1
   let J : Finset unitInterval :=
-    Finset.univ.image fun r : Fin (2 ^ L + 1) ↦ dyadicUnitPt L r.1 (Nat.lt_succ_iff.mp r.2)
+    Finset.univ.image fun r : Fin (2 ^ L + 1) ↦ dyadicUnitPt L r.val (Nat.lt_succ_iff.mp r.isLt)
   have hmemJ : ∀ (j k : ℕ) (hjL : j ≤ L) (hk : k ≤ 2 ^ j), dyadicUnitPt j k hk ∈ J := by
     intro j k hjL hk
     rw [dyadicUnitPt_refine j L k hjL hk]
@@ -1144,13 +1148,13 @@ theorem hasLaw_haarZ (L : ℕ) :
     exact Finset.mem_image.mpr ⟨⟨k * 2 ^ (L - j), hlt⟩, Finset.mem_univ _, rfl⟩
   let A : (J → ℝ) →ₗ[ℝ] (DyadicIdx L → ℝ) :=
     { toFun := fun x p ↦
-        Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) *
-          (x ⟨dyadicUnitPt (p.1.1 + 1) (2 * p.2.1 + 1) (by rw [pow_succ]; omega),
-                hmemJ (p.1.1 + 1) (2 * p.2.1 + 1) p.1.2 (by rw [pow_succ]; omega)⟩ -
-            (x ⟨dyadicUnitPt p.1.1 p.2.1 p.2.2.le,
-                  hmemJ p.1.1 p.2.1 p.1.2.le p.2.2.le⟩ +
-              x ⟨dyadicUnitPt p.1.1 (p.2.1 + 1) p.2.2,
-                  hmemJ p.1.1 (p.2.1 + 1) p.1.2.le p.2.2⟩) / 2)
+        Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) *
+          (x ⟨dyadicUnitPt (p.1.val + 1) (2 * p.2.val + 1) (by rw [pow_succ]; omega),
+                hmemJ (p.1.val + 1) (2 * p.2.val + 1) p.1.isLt (by rw [pow_succ]; omega)⟩ -
+            (x ⟨dyadicUnitPt p.1.val p.2.val p.2.isLt.le,
+                  hmemJ p.1.val p.2.val p.1.isLt.le p.2.isLt.le⟩ +
+              x ⟨dyadicUnitPt p.1.val (p.2.val + 1) p.2.isLt,
+                  hmemJ p.1.val (p.2.val + 1) p.1.isLt.le p.2.isLt⟩) / 2)
       map_add' := fun x y ↦ by ext p; simp only [Pi.add_apply]; ring
       map_smul' := fun c x ↦ by
         ext p; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
@@ -1170,9 +1174,9 @@ theorem hasLaw_haarZ (L : ℕ) :
     have hgp : HasGaussianLaw (fun γ ↦ haarZ L γ p) W := hgauss.eval p
     rw [hgp.map_eq_gaussianReal]
     have hmean : ∫ γ, haarZ L γ p ∂W = 0 := by
-      let tm := dyadicUnitPt (p.1.1 + 1) (2 * p.2.1 + 1) (by rw [pow_succ]; omega)
-      let ta := dyadicUnitPt p.1.1 p.2.1 p.2.2.le
-      let tb := dyadicUnitPt p.1.1 (p.2.1 + 1) p.2.2
+      let tm := dyadicUnitPt (p.1.val + 1) (2 * p.2.val + 1) (by rw [pow_succ]; omega)
+      let ta := dyadicUnitPt p.1.val p.2.val p.2.isLt.le
+      let tb := dyadicUnitPt p.1.val (p.2.val + 1) p.2.isLt
       have hi_m : Integrable (fun γ : C(unitInterval, ℝ) ↦ γ tm) W :=
         (hW.hasGaussianLaw_eval tm).memLp_two.integrable one_le_two
       have hi_a : Integrable (fun γ : C(unitInterval, ℝ) ↦ γ ta) W :=
@@ -1180,7 +1184,7 @@ theorem hasLaw_haarZ (L : ℕ) :
       have hi_b : Integrable (fun γ : C(unitInterval, ℝ) ↦ γ tb) W :=
         (hW.hasGaussianLaw_eval tb).memLp_two.integrable one_le_two
       have hi_ab : Integrable (fun γ : C(unitInterval, ℝ) ↦ γ ta + γ tb) W := hi_a.add hi_b
-      change ∫ γ, Real.sqrt ((2 : ℝ) ^ (p.1.1 + 2)) * (γ tm - (γ ta + γ tb) / 2) ∂W = 0
+      change ∫ γ, Real.sqrt ((2 : ℝ) ^ (p.1.val + 2)) * (γ tm - (γ ta + γ tb) / 2) ∂W = 0
       rw [integral_const_mul, integral_sub hi_m (hi_ab.div_const 2),
         integral_div, integral_add hi_a hi_b,
         hW.integral_eval tm, hW.integral_eval ta, hW.integral_eval tb]

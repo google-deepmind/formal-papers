@@ -8,17 +8,13 @@ public import TauCeti.ModelTheory.Infinitary.LanguageMap
 This module provides reusable syntactic helper lemmas for infinitary first-order formulas
 (`FirstOrder.Language.BoundedFormulaInf`), complementing
 `TauCeti.ModelTheory.Infinitary.Operations`, `TauCeti.ModelTheory.Infinitary.CodedConnectives`,
-and `TauCeti.ModelTheory.Infinitary.LanguageMap`: commutation of language homomorphisms with
-binary conjunction and disjunction, commutation of bound-variable relabelling (`mapBound`) with
-derived connectives and existential quantification, and generic closure principles for iterated
-quantifier prefixes (`exs`, `exsLast`, `alls`) and coded infinitary connectives (`iInfAlong`,
-`iSupAlong`).
+and `TauCeti.ModelTheory.Infinitary.LanguageMap`: commutation of bound-variable relabelling
+(`mapBound`) with derived connectives and existential quantification, and generic closure
+principles for iterated quantifier prefixes (`exs`, `exsLast`, `alls`) and coded infinitary
+connectives (`iInfAlong`, `iSupAlong`).
 
 ## Main declarations
 
-- `FirstOrder.Language.LHom.onBoundedFormulaInf_inf`,
-  `FirstOrder.Language.LHom.onBoundedFormulaInf_sup`: a language homomorphism commutes with binary
-  conjunction and disjunction on `BoundedFormulaInf`.
 - `FirstOrder.Language.BoundedFormulaInf.mapBound_not`,
   `FirstOrder.Language.BoundedFormulaInf.mapBound_inf`,
   `FirstOrder.Language.BoundedFormulaInf.mapBound_sup`,
@@ -30,35 +26,16 @@ quantifier prefixes (`exs`, `exsLast`, `alls`) and coded infinitary connectives 
   `FirstOrder.Language.BoundedFormulaInf.close_iInfAlong`,
   `FirstOrder.Language.BoundedFormulaInf.close_iSupAlong`: predicate closure principles for
   iterated quantifier prefixes and coded infinitary conjunctions and disjunctions.
+
+## References
+
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 namespace FirstOrder.Language
-
-namespace LHom
-
-universe u v u' v' uα uι
-
-variable {L : Language.{u, v}} {L' : Language.{u', v'}} {ι : Type uι} {α : Type uα}
-
-/-- A language homomorphism commutes with binary conjunction of infinitary bounded formulas. -/
-@[simp, grind =]
-theorem onBoundedFormulaInf_inf (g : L →ᴸ L') {n : ℕ}
-    (φ ψ : L.BoundedFormulaInf ι α n) :
-    g.onBoundedFormulaInf (φ ⊓ ψ) = g.onBoundedFormulaInf φ ⊓ g.onBoundedFormulaInf ψ := by
-  rw [BoundedFormulaInf.inf_def, BoundedFormulaInf.inf_def, onBoundedFormulaInf_not,
-    onBoundedFormulaInf_imp, onBoundedFormulaInf_not]
-
-/-- A language homomorphism commutes with binary disjunction of infinitary bounded formulas. -/
-@[simp, grind =]
-theorem onBoundedFormulaInf_sup (g : L →ᴸ L') {n : ℕ}
-    (φ ψ : L.BoundedFormulaInf ι α n) :
-    g.onBoundedFormulaInf (φ ⊔ ψ) = g.onBoundedFormulaInf φ ⊔ g.onBoundedFormulaInf ψ := by
-  rw [BoundedFormulaInf.sup_def, BoundedFormulaInf.sup_def, onBoundedFormulaInf_imp,
-    onBoundedFormulaInf_not]
-
-end LHom
 
 namespace BoundedFormulaInf
 

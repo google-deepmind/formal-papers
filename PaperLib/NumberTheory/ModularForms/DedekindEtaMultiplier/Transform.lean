@@ -23,6 +23,8 @@ $24$-th root multiplier `ModularForm.etaMultiplier`.
 ## References
 
 - M. I. Knopp, *Modular Functions in Analytic Number Theory*, Markham, 1970, Chapter 3.
+* Kazuhide Matsuda, *Analogue of the theta group $Γ_θ$*, arXiv:2602.22471 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +78,7 @@ private lemma sqrt_I_inv_eq_exp : (Complex.sqrt I)⁻¹ = Complex.exp (-π * I /
 private lemma csqrt_sq (z : ℂ) : (Complex.sqrt z) ^ 2 = z := by
   by_cases hz : z = 0
   · simp [hz]
-  · rw [Complex.sqrt, Complex.cpow_def_of_ne_zero hz, ← Complex.exp_nat_mul]
+  · rw [Complex.sqrt, Complex.cpow_def_of_ne_zero hz, ← exp_natCast_mul]
     rw [Nat.cast_ofNat, show (2 : ℂ) * (Complex.log z * 2⁻¹) = Complex.log z by ring,
       Complex.exp_log hz]
 

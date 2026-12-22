@@ -30,15 +30,20 @@ endomorphisms, and equivalence conjugation, and proves a spanning-set criterion.
 
 - Cariñena, Grabowski, and Marmo (2004), *Quantum bi-Hamiltonian systems*, and
   Mondal and Saha (2024), *Nijenhuis operators on Leibniz algebras*:
-  `\label{def:leibniz_nijenhuis_op}` (`LeftLeibnizAlgebra.IsNijenhuisOp`,
+ (`LeftLeibnizAlgebra.IsNijenhuisOp`,
   `LeftLeibnizAlgebra.isNijenhuisOp_def`, `LeftLeibnizAlgebra.isNijenhuisOp_iff`),
-  `\label{thm:leibniz_nijenhuis_zero_id}` (`LeftLeibnizAlgebra.isNijenhuisOp_zero`,
+ (`LeftLeibnizAlgebra.isNijenhuisOp_zero`,
   `LeftLeibnizAlgebra.isNijenhuisOp_id`, `LeftLeibnizAlgebra.IsNijenhuisOp.smul`,
   `LeftLeibnizAlgebra.IsNijenhuisOp.neg`),
-  `\label{thm:leibniz_nijenhuis_idempotent}`
+
   (`LeftLeibnizAlgebra.IsNijenhuisOp.of_leibnizHom_idempotent`),
-  `\label{thm:leibniz_nijenhuis_equiv}` (`LeibnizEquiv.isNijenhuisOp_conj_iff`), and
-  `\label{thm:leibniz_nijenhuis_spanning}` (`LeftLeibnizAlgebra.isNijenhuisOp_iff_spanning`).
+ (`LeibnizEquiv.isNijenhuisOp_conj_iff`), and
+ (`LeftLeibnizAlgebra.isNijenhuisOp_iff_spanning`).
+
+## References
+
+* Tianshui Ma, Chan Zhao, *Classification of three-dimensional Nijenhuis Leibniz algebras*,
+  arXiv:2507.12692 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,11 @@ evaluations, first and second moments, and multiplicative Mellin / Gauss-sum con
   `AddChar.card_sub_one_mul_kloostermanSum_eq_sum_gaussSum_sq`: finite-field sum splitting,
   Gauss-sum unit reduction, degenerate values, first and second moments, Mellin and Gauss-sum
   Fourier identities, and `ZMod 5` witnesses.
+
+## References
+
+* Daewoong Cheong, Hunseok Kang, Jinbeom Kim, *The Mattila-Sjölin problem for the k-distance
+  over a finite field*, arXiv:2601.00529 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

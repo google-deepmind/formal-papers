@@ -54,6 +54,9 @@ The proof combines two ingredients:
   Mathematics 201, Springer, 2000, ISBN 978-0-387-98981-5.
 * C. L. Siegel, *Über einige Anwendungen diophantischer Approximationen*, Abhandlungen der
   Preußischen Akademie der Wissenschaften, Physikalisch-mathematische Klasse 1, 1–70, 1929.
+* Ali Asadi, Krishnendu Chatterjee, Alipasha Montaseri, Ali Shafiee, *On the Complexity of
+  Discounted Robust MDPs with $L_p$ Uncertainty Sets*, arXiv:2605.07459 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -95,11 +98,11 @@ binary scales `⌊log₂ |y_i|⌋` separated by at least `dyadicScaleGap c`, the
 `c`-linearly independent over `ℤ`. -/
 theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {y : Fin N → ℝ}
     (hne : ∀ i, y i ≠ 0)
-    (hgap : ∀ i j : Fin N, i.1 + 1 = j.1 →
+    (hgap : ∀ i j : Fin N, i.val + 1 = j.val →
       ⌊Real.logb 2 |y i|⌋ + (dyadicScaleGap c : ℤ) ≤ ⌊Real.logb 2 |y j|⌋) :
     IsBoundedIntLinearIndependent c y := by
   -- Step 1: Consecutive elements grow by strictly more than `2 * c`.
-  have hstep : ∀ i j : Fin N, i.1 + 1 = j.1 → (2 * c : ℝ) * |y i| < |y j| := by
+  have hstep : ∀ i j : Fin N, i.val + 1 = j.val → (2 * c : ℝ) * |y i| < |y j| := by
     intro i j hij
     have hyi_pos : 0 < |y i| := abs_pos.mpr (hne i)
     have hyj_pos : 0 < |y j| := abs_pos.mpr (hne j)
@@ -132,23 +135,23 @@ theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {
       _ ≤ |y j| := hzpow_mono.trans hlb_j
   -- Step 2: Every entry dominates `c` times the sum of all preceding magnitudes.
   have hdom : ∀ (k : ℕ) (hk : k < N),
-      (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < k), |y i| < |y ⟨k, hk⟩| := by
+      (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < k), |y i| < |y ⟨k, hk⟩| := by
     intro k
     induction k with
     | zero =>
       intro hk
-      have hemp : univ.filter (fun i : Fin N ↦ i.1 < 0) = ∅ := by ext i; simp
+      have hemp : univ.filter (fun i : Fin N ↦ i.val < 0) = ∅ := by ext i; simp
       rw [hemp, sum_empty, mul_zero]
       exact abs_pos.mpr (hne ⟨0, hk⟩)
     | succ k ih =>
       intro hk1
       have hk : k < N := Nat.lt_of_succ_lt hk1
-      have hfilt : univ.filter (fun i : Fin N ↦ i.1 < k + 1) =
-          insert ⟨k, hk⟩ (univ.filter (fun i : Fin N ↦ i.1 < k)) := by
+      have hfilt : univ.filter (fun i : Fin N ↦ i.val < k + 1) =
+          insert ⟨k, hk⟩ (univ.filter (fun i : Fin N ↦ i.val < k)) := by
         ext i
         simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
         omega
-      have hnotmem : (⟨k, hk⟩ : Fin N) ∉ univ.filter (fun i : Fin N ↦ i.1 < k) := by simp
+      have hnotmem : (⟨k, hk⟩ : Fin N) ∉ univ.filter (fun i : Fin N ↦ i.val < k) := by simp
       rw [hfilt, sum_insert hnotmem, mul_add]
       have hih := ih hk
       have hgrow := hstep ⟨k, hk⟩ ⟨k + 1, hk1⟩ rfl
@@ -156,7 +159,7 @@ theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {
         have : (1 : ℝ) ≤ (c : ℝ) := by exact_mod_cast hc
         linarith
       calc
-        (c : ℝ) * |y ⟨k, hk⟩| + (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < k), |y i|
+        (c : ℝ) * |y ⟨k, hk⟩| + (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < k), |y i|
           < (c : ℝ) * |y ⟨k, hk⟩| + |y ⟨k, hk⟩| := by linarith
         _ = ((c : ℝ) + 1) * |y ⟨k, hk⟩| := by ring
         _ ≤ (2 * (c : ℝ)) * |y ⟨k, hk⟩| :=
@@ -176,10 +179,10 @@ theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {
     by_contra hxi
     exact not_le_of_gt hmi (le_max' _ i (mem_filter.mpr ⟨mem_univ i, hxi⟩))
   have hsplit_sum : ∑ i : Fin N, (x i : ℝ) * y i =
-      (x m : ℝ) * y m + ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), (x i : ℝ) * y i := by
-    rw [← sum_filter_add_sum_filter_not univ (fun i : Fin N ↦ i.1 < m.1), add_comm]
+      (x m : ℝ) * y m + ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), (x i : ℝ) * y i := by
+    rw [← sum_filter_add_sum_filter_not univ (fun i : Fin N ↦ i.val < m.val), add_comm]
     congr 1
-    have hrest : ∑ i ∈ univ.filter (fun i : Fin N ↦ ¬i.1 < m.1), (x i : ℝ) * y i =
+    have hrest : ∑ i ∈ univ.filter (fun i : Fin N ↦ ¬i.val < m.val), (x i : ℝ) * y i =
         ∑ i ∈ ({m} : Finset (Fin N)), (x i : ℝ) * y i := by
       refine (sum_subset (s₁ := {m}) (by simp) (fun i hi hnot ↦ ?_)).symm
       have hge : m ≤ i := not_lt.mp (mem_filter.mp hi).2
@@ -188,7 +191,7 @@ theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {
       simp [hxm_above i hgt]
     simpa using hrest
   have heq_top : (x m : ℝ) * y m =
-      -∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), (x i : ℝ) * y i := by
+      -∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), (x i : ℝ) * y i := by
     linarith [hsum, hsplit_sum]
   have hxm_ge_one : (1 : ℝ) ≤ |(x m : ℝ)| := by
     rw [← Int.cast_abs]
@@ -199,19 +202,19 @@ theorem isBoundedIntLinearIndependent_of_dyadic_gap {N c : ℕ} (hc : 1 ≤ c) {
       |y m| = 1 * |y m| := (one_mul _).symm
       _ ≤ |(x m : ℝ)| * |y m| := mul_le_mul_of_nonneg_right hxm_ge_one (abs_nonneg _)
   have hupper : |(x m : ℝ) * y m| ≤
-      (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), |y i| := by
+      (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), |y i| := by
     rw [heq_top, abs_neg]
     calc
-      |∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), (x i : ℝ) * y i|
-        ≤ ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), |(x i : ℝ) * y i| :=
+      |∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), (x i : ℝ) * y i|
+        ≤ ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), |(x i : ℝ) * y i| :=
           abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), (c : ℝ) * |y i| := by
+      _ ≤ ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), (c : ℝ) * |y i| := by
         gcongr with i
         rw [abs_mul, ← Int.cast_abs]
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast hx i) (abs_nonneg _)
-      _ = (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.1 < m.1), |y i| :=
+      _ = (c : ℝ) * ∑ i ∈ univ.filter (fun i : Fin N ↦ i.val < m.val), |y i| :=
         (mul_sum _ _ _).symm
-  linarith [hlower, hupper, hdom m.1 m.2]
+  linarith [hlower, hupper, hdom m.val m.isLt]
 
 /-- Set of all bounded-coefficient subset-sum magnitudes `|∑ i, d_i w_i|` with `|d_i| ≤ c`
 generated by an indexed family `w : ι → ℝ`. -/
@@ -245,14 +248,14 @@ theorem boundedCoeffFinsetSums_eq_boundedCoeffSums (c : ℕ) (W : Finset ℝ) :
   ext y
   constructor
   · rintro ⟨d, hd, rfl⟩
-    refine ⟨fun x : W ↦ d x.1, fun x ↦ hd x.1 x.2, ?_⟩
+    refine ⟨fun x : W ↦ d x.val, fun x ↦ hd x.val x.property, ?_⟩
     rw [Finset.sum_coe_sort W (fun w ↦ (d w : ℝ) * w)]
   · rintro ⟨d, hd, rfl⟩
     refine ⟨fun w ↦ if hw : w ∈ W then d ⟨w, hw⟩ else 0, fun w hw ↦ by simp [hw, hd ⟨w, hw⟩], ?_⟩
     congr 1
     rw [← Finset.sum_attach W]
     refine sum_congr rfl fun x _ ↦ ?_
-    simp [x.2]
+    simp [x.property]
 
 /-- Set of distinct binary scales `⌊log₂ y⌋` attained by positive elements `y ∈ Y`. -/
 @[expose]
@@ -415,13 +418,14 @@ theorem dyadicDegree_boundedCoeffSums_le {ι : Type u} [Fintype ι] {c : ℕ} (h
     -- `S.card ≥ D * N + 1`, so picking indices `D * j` for `j : Fin N` stays in `Fin S.card`.
     have hD_pos : 0 < D := dyadicScaleGap_pos (4 * c)
     let emb := S.orderEmbOfFin rfl
-    have hin_bounds : ∀ j : Fin N, D * j.1 < S.card := by
+    have hin_bounds : ∀ j : Fin N, D * j.val < S.card := by
       intro j
-      have hj : j.1 + 1 ≤ N := j.2
-      have hmul : D * (j.1 + 1) ≤ D * N := Nat.mul_le_mul_left D hj
+      have hj : j.val + 1 ≤ N := j.isLt
+      have hmul : D * (j.val + 1) ≤ D * N := Nat.mul_le_mul_left D hj
       rw [Nat.mul_add, Nat.mul_one] at hmul
       omega
-    have hmem_S : ∀ j : Fin N, emb ⟨D * j.1, hin_bounds j⟩ ∈ dyadicScales (boundedCoeffSums c w) :=
+    have hmem_S : ∀ j : Fin N, emb ⟨D * j.val,
+      hin_bounds j⟩ ∈ dyadicScales (boundedCoeffSums c w) :=
       fun j ↦ hfin.mem_toFinset.mp (Finset.orderEmbOfFin_mem S rfl _)
     choose y hy_mem hy_pos hy_scale using hmem_S
     have hex_signed : ∀ j : Fin N, ∃ d : ι → ℤ,
@@ -435,7 +439,7 @@ theorem dyadicDegree_boundedCoeffSums_le {ι : Type u} [Fintype ι] {c : ℕ} (h
         simp [neg_mul, sum_neg_distrib]
     choose d hd_bound hy_eq using hex_signed
     -- Check `dyadicScaleGap (4 * c)` separation of consecutive `y j`.
-    have hstep_strict : ∀ (k : ℕ) (a b : Fin S.card), a.1 + k = b.1 →
+    have hstep_strict : ∀ (k : ℕ) (a b : Fin S.card), a.val + k = b.val →
         emb a + (k : ℤ) ≤ emb b := by
       intro k
       induction k with
@@ -446,17 +450,17 @@ theorem dyadicDegree_boundedCoeffSums_le {ι : Type u} [Fintype ι] {c : ℕ} (h
         simp
       | succ k ihk =>
         intro a b hab
-        have hmid_lt : a.1 + k < S.card := by omega
-        let mid : Fin S.card := ⟨a.1 + k, hmid_lt⟩
+        have hmid_lt : a.val + k < S.card := by omega
+        let mid : Fin S.card := ⟨a.val + k, hmid_lt⟩
         have h1 : emb a + (k : ℤ) ≤ emb mid := ihk a mid rfl
         have h2 : emb mid < emb b := emb.strictMono (Fin.mk_lt_mk.mpr (by omega))
         omega
-    have hgap_y : ∀ j₁ j₂ : Fin N, j₁.1 + 1 = j₂.1 →
+    have hgap_y : ∀ j₁ j₂ : Fin N, j₁.val + 1 = j₂.val →
         ⌊Real.logb 2 |y j₁|⌋ + (D : ℤ) ≤ ⌊Real.logb 2 |y j₂|⌋ := by
       intro j₁ j₂ hj
       rw [abs_of_pos (hy_pos j₁), abs_of_pos (hy_pos j₂), hy_scale j₁, hy_scale j₂]
-      refine hstep_strict D ⟨D * j₁.1, hin_bounds j₁⟩ ⟨D * j₂.1, hin_bounds j₂⟩ ?_
-      change D * j₁.1 + D = D * j₂.1
+      refine hstep_strict D ⟨D * j₁.val, hin_bounds j₁⟩ ⟨D * j₂.val, hin_bounds j₂⟩ ?_
+      change D * j₁.val + D = D * j₂.val
       rw [← hj, Nat.mul_add, Nat.mul_one]
     have hindep : IsBoundedIntLinearIndependent (4 * c) y :=
       isBoundedIntLinearIndependent_of_dyadic_gap (by omega) (fun j ↦ (hy_pos j).ne') hgap_y

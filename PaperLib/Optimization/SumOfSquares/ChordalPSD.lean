@@ -33,6 +33,11 @@ vectors supported on maximal cliques.
   concrete non-diagonal positive witness on `SimpleGraph.pathGraph 3`
 - `Matrix.cycleFourWitnessMatrix`, `Matrix.not_exists_clique_decomp_cycleFourWitnessMatrix`:
   concrete sharpness witness on `SimpleGraph.cycleGraph 4` showing chordality cannot be dropped
+
+## References
+
+* Ahmad Al-Sulami, Hamza Fawzi, Shengding Sun, *Exact algorithms for quadratic optimization over
+  roots of unity*, arXiv:2508.02006 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ yields a matrix with sparsity pattern `G.induce S`. -/
 theorem HasSparsityPattern.submatrix_induce [Zero R] {A : Matrix V V R} {G : SimpleGraph V}
     (hA : A.HasSparsityPattern G) (S : Set V) :
     (A.submatrix (Subtype.val : S → V) Subtype.val).HasSparsityPattern (G.induce S) :=
-  fun i j hij hnadj ↦ hA i.1 j.1 (Subtype.coe_ne_coe.mpr hij) hnadj
+  fun i j hij hnadj ↦ hA i.val j.val (Subtype.coe_ne_coe.mpr hij) hnadj
 
 /-- A square matrix `A : Matrix V V R` has principal support on `C : Set V` if `A i j = 0`
 whenever `i ∉ C` or `j ∉ C`. -/
@@ -207,23 +212,23 @@ private lemma zeroExtend_posSemidef {V : Type*} [Finite V] (U : Set V) [Decidabl
     · simp [hi, hj]
     · simp [hi, hj]
   · have hquad : star x ⬝ᵥ (zeroExtend U B) *ᵥ x =
-        star (fun u : U ↦ x u.1) ⬝ᵥ B *ᵥ (fun u : U ↦ x u.1) := by
+        star (fun u : U ↦ x u.val) ⬝ᵥ B *ᵥ (fun u : U ↦ x u.val) := by
       simp only [dotProduct, mulVec, Pi.star_apply, zeroExtend]
       have sum_ite_eq : ∀ f : V → ℂ, (∀ i, i ∉ U → f i = 0) →
-          ∑ i : V, f i = ∑ u : U, f u.1 := fun f hf ↦ by
+          ∑ i : V, f i = ∑ u : U, f u.val := fun f hf ↦ by
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter (· ∈ U)))
           (fun i _ hi ↦ hf i (by simpa using hi))]
         exact Finset.sum_bij (fun i hi ↦ (⟨i, (Finset.mem_filter.mp hi).2⟩ : U))
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-          (fun u _ ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩, rfl⟩)
+          (fun u _ ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property⟩, rfl⟩)
           (fun _ _ ↦ rfl)
       rw [sum_ite_eq _ fun i hi ↦ by simp [hi]]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       congr 1
-      rw [sum_ite_eq _ fun j hj ↦ by simp [i.2, hj]]
-      refine Finset.sum_congr rfl fun j _ ↦ by simp [i.2, j.2]
+      rw [sum_ite_eq _ fun j hj ↦ by simp [i.property, hj]]
+      refine Finset.sum_congr rfl fun j _ ↦ by simp [i.property, j.property]
     rw [hquad]
-    exact hB.dotProduct_mulVec_nonneg (fun u : U ↦ x u.1)
+    exact hB.dotProduct_mulVec_nonneg (fun u : U ↦ x u.val)
 
 private lemma zeroExtend_hasPrincipalSupport {V : Type*} (U : Set V) [DecidablePred (· ∈ U)]
     {B : Matrix U U ℂ} {S : Set U} (hB : B.HasPrincipalSupport S) :
@@ -525,24 +530,25 @@ theorem PosSemidef.exists_chordal_vecMulVec_decomp {V : Type*} [Fintype V]
   classical
   obtain ⟨B, hB, hM_eq⟩ := hM.exists_chordal_clique_decomp hG hsp
   have hdecomp : ∀ C : {C : Finset V // C ∈ G.maximalCliquesFinset},
-      ∃ w : V → V → ℂ, (∀ j i, i ∉ (C.1 : Set V) → w j i = 0) ∧
-        B C.1 = ∑ j : V, Matrix.vecMulVec (w j) (star (w j)) :=
-    fun C ↦ (hB C.1 C.2).1.exists_vecMulVec_decomp_of_hasPrincipalSupport (hB C.1 C.2).2
+      ∃ w : V → V → ℂ, (∀ j i, i ∉ (C.val : Set V) → w j i = 0) ∧
+        B C.val = ∑ j : V, Matrix.vecMulVec (w j) (star (w j)) :=
+    fun C ↦ (hB C.val C.property).1.exists_vecMulVec_decomp_of_hasPrincipalSupport
+        (hB C.val C.property).2
   let w : {C : Finset V // C ∈ G.maximalCliquesFinset} → V → V → ℂ :=
     fun C ↦ Classical.choose (hdecomp C)
-  have hw_supp : ∀ C j i, i ∉ C.1 → w C j i = 0 :=
+  have hw_supp : ∀ C j i, i ∉ C.val → w C j i = 0 :=
     fun C j i hi ↦ (Classical.choose_spec (hdecomp C)).1 j i hi
-  have hw_eq : ∀ C, B C.1 = ∑ j : V, Matrix.vecMulVec (w C j) (star (w C j)) :=
+  have hw_eq : ∀ C, B C.val = ∑ j : V, Matrix.vecMulVec (w C j) (star (w C j)) :=
     fun C ↦ (Classical.choose_spec (hdecomp C)).2
   let ι := {C : Finset V // C ∈ G.maximalCliquesFinset} × V
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun k ↦ (e.symm k).1.1, fun k ↦ w (e.symm k).1 (e.symm k).2,
-    fun k ↦ (e.symm k).1.2, fun k i hi ↦ hw_supp _ _ _ hi, ?_⟩
+  refine ⟨Fintype.card ι, fun k ↦ (e.symm k).1.val, fun k ↦ w (e.symm k).1 (e.symm k).2,
+    fun k ↦ (e.symm k).1.property, fun k i hi ↦ hw_supp _ _ _ hi, ?_⟩
   rw [hM_eq, ← Finset.sum_attach G.maximalCliquesFinset B]
   have hsum :
-      ∑ C ∈ G.maximalCliquesFinset.attach, B C.1 =
+      ∑ C ∈ G.maximalCliquesFinset.attach, B C.val =
         ∑ p : ι, Matrix.vecMulVec (w p.1 p.2) (star (w p.1 p.2)) := by
-    calc ∑ C ∈ G.maximalCliquesFinset.attach, B C.1
+    calc ∑ C ∈ G.maximalCliquesFinset.attach, B C.val
         = ∑ C : {C : Finset V // C ∈ G.maximalCliquesFinset},
             ∑ j : V, Matrix.vecMulVec (w C j) (star (w C j)) := by
           refine Finset.sum_congr rfl fun C _ ↦ hw_eq C

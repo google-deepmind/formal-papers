@@ -42,8 +42,8 @@ private lemma norm_avg_le {N : ℕ} (hN : 0 < N) (f : Fin N → ℂ) {C : ℝ} (
       nsmul_eq_mul, inv_mul_cancel_left₀ hNp.ne'])
 
 private lemma sum_subtype_ne_eq_erase {N : ℕ} {α : Type*} [AddCommMonoid α] (i : Fin N)
-    (f : Fin N → α) : ∑ k : {x // x ≠ i}, f k.1 = ∑ k ∈ Finset.univ.erase i, f k :=
-  Finset.sum_nbij (fun k ↦ k.1) (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩)
+    (f : Fin N → α) : ∑ k : {x // x ≠ i}, f k.val = ∑ k ∈ Finset.univ.erase i, f k :=
+  Finset.sum_nbij (fun k ↦ k.val) (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -327,16 +327,17 @@ private lemma schurY_identities {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ)
   have h2 : ((M - z • 1)⁻¹ i i)⁻¹ = schurA S z i M + schurY S z i M := by
     rw [goeWignerSchurError_def, offDiagQuadForm_def] at h1
     have hdiag (k : {x // x ≠ i}) := (minorResolvent_singleton_eq_submatrix hMh hz i k k).symm
-    have hoff : ∑ k : {x // x ≠ i}, ∑ l ∈ Finset.univ.erase k, star (M k.1 i) *
+    have hoff : ∑ k : {x // x ≠ i}, ∑ l ∈ Finset.univ.erase k, star (M k.val i) *
         ((M.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹ k l) *
-          M l.1 i = ∑ k ∈ Finset.univ.erase i, ∑ l ∈ (Finset.univ.erase i).erase k,
+          M l.val i = ∑ k ∈ Finset.univ.erase i, ∑ l ∈ (Finset.univ.erase i).erase k,
           star (M k i) * twMinorRes₁ M {i} z k l * M l i :=
-      Finset.sum_nbij (fun k : {x // x ≠ i} ↦ k.1)
-        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+      Finset.sum_nbij (fun k : {x // x ≠ i} ↦ k.val)
+        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
+            (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦
-        Finset.sum_nbij (fun l : {x // x ≠ i} ↦ l.1)
+        Finset.sum_nbij (fun l : {x // x ≠ i} ↦ l.val)
           (fun l hl ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hl).1 (Subtype.ext h),
-            Finset.mem_erase.mpr ⟨l.2, Finset.mem_univ _⟩⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+            Finset.mem_erase.mpr ⟨l.property, Finset.mem_univ _⟩⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun l hl ↦ ⟨⟨l, (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1⟩,
             Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hl).1 (congr_arg Subtype.val h),
               Finset.mem_univ _⟩, rfl⟩) fun l _ ↦ by
@@ -448,7 +449,7 @@ private lemma condExpRow_schurY_eq_zero {Ω : Type*} [MeasurableSpace Ω] {N : �
          exact (Finset.mem_erase.mp hk).1 (Prod.mk.inj hv).1;
          exact (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1 (Prod.mk.inj hv).1.symm;
          exact (Finset.mem_erase.mp hl).1.symm (Prod.mk.inj hv).2]
-    have hre_eq (a : Fin N) (ω' : Ω) : (H ω' a i).re = (H ω' (e a).1.1 (e a).1.2).re := by
+    have hre_eq (a : Fin N) (ω' : Ω) : (H ω' a i).re = (H ω' (e a).val.1 (e a).val.2).re := by
       dsimp only [e]; split_ifs
       · rfl
       · simpa only [Complex.star_def, Complex.conj_re] using
@@ -983,30 +984,31 @@ theorem strongLocal_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN
           div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
       linarith [norm_sub_norm_le (msc z) ((H ω - z • 1)⁻¹ i i)]
     have hGd (k l : {a // a ≠ i}) :
-        ‖(H ω - z • 1)⁻¹ k.1 i * (H ω - z • 1)⁻¹ i l.1 / (H ω - z • 1)⁻¹ i i‖ ≤ Λ / 2 := by
+        ‖(H ω - z • 1)⁻¹ k.val i * (H ω - z • 1)⁻¹ i l.val / (H ω - z • 1)⁻¹ i i‖ ≤ Λ / 2 := by
       rw [norm_div, norm_mul, div_eq_mul_inv]
       have h4M : 2 * M₀ * Λ ≤ 1 / 2 := by
         linarith [(le_div_iff₀ (by positivity : (0 : ℝ) < 4 * M₀)).mp (one_div (4 * M₀) ▸ hΛl)]
-      have h1 : ‖(H ω - z • 1)⁻¹ k.1 i‖ * ‖(H ω - z • 1)⁻¹ i l.1‖ *
+      have h1 : ‖(H ω - z • 1)⁻¹ k.val i‖ * ‖(H ω - z • 1)⁻¹ i l.val‖ *
           ‖(H ω - z • 1)⁻¹ i i‖⁻¹ ≤ (Λ * Λ) * (2 * M₀) := mul_le_mul (mul_le_mul
-        (by simpa [errG, k.2] using hΛ k.1 i) (by simpa [errG, l.2.symm] using hΛ i l.1)
+        (by simpa [errG, k.property] using hΛ k.val i)
+            (by simpa [errG, l.property.symm] using hΛ i l.val)
         (norm_nonneg _) hΛn) ((inv_anti₀ (by positivity) hGl).trans_eq (inv_inv _))
         (by positivity) (by positivity)
       nlinarith
     have hGib (k l : {a // a ≠ i}) : ‖Gi i ω k l‖ ≤ 3 := by
-      rw [show Gi i ω k l = (H ω - z • 1)⁻¹ k.1 l.1 -
-        (H ω - z • 1)⁻¹ k.1 i * (H ω - z • 1)⁻¹ i l.1 / (H ω - z • 1)⁻¹ i i by
+      rw [show Gi i ω k l = (H ω - z • 1)⁻¹ k.val l.val -
+        (H ω - z • 1)⁻¹ k.val i * (H ω - z • 1)⁻¹ i l.val / (H ω - z • 1)⁻¹ i i by
           linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k l)]
-      exact (norm_sub_le _ _).trans (by linarith [hGb k.1 l.1, hGd k l])
+      exact (norm_sub_le _ _).trans (by linarith [hGb k.val l.val, hGd k l])
     have hGim (a : Fin N) : ((H ω - z • 1)⁻¹ a a).im ≤ (msc z).im + Λ := by
       have h1 := (Complex.abs_im_le_norm _).trans (by simpa [errG] using hΛ a a)
       simp only [sub_im] at h1; linarith [(abs_le.mp h1).2]
     have himb (k : {a // a ≠ i}) : (Gi i ω k k).im ≤ Γ := by
-      rw [show Gi i ω k k = (H ω - z • 1)⁻¹ k.1 k.1 -
-        (H ω - z • 1)⁻¹ k.1 i * (H ω - z • 1)⁻¹ i k.1 / (H ω - z • 1)⁻¹ i i by
+      rw [show Gi i ω k k = (H ω - z • 1)⁻¹ k.val k.val -
+        (H ω - z • 1)⁻¹ k.val i * (H ω - z • 1)⁻¹ i k.val / (H ω - z • 1)⁻¹ i i by
           linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k k), sub_im]
       have h1 := (abs_le.mp ((Complex.abs_im_le_norm _).trans (hGd k k))).1
-      dsimp only [Γ]; linarith [hGim k.1]
+      dsimp only [Γ]; linarith [hGim k.val]
     have hcard : (Fintype.card {a // a ≠ i} : ℝ) ≤ N := by
       exact_mod_cast (Fintype.card_subtype_le fun a : Fin N ↦ a ≠ i).trans_eq (Fintype.card_fin N)
     exact ⟨hGb, hGib, himb, (Finset.sum_le_sum fun k _ ↦ himb k).trans (by
@@ -1015,11 +1017,11 @@ theorem strongLocal_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN
   let BS (i : Fin N) : Set Ω := {ω | (∀ k : {a // a ≠ i}, ‖Gi i ω k k‖ ≤ 3) ∧
     (∀ k l : {a // a ≠ i}, k ≠ l → ‖Gi i ω k l‖ ≤ 3) ∧ (∀ k : {a // a ≠ i}, (Gi i ω k k).im ≤ Γ) ∧
     (∑ k : {a // a ≠ i}, (Gi i ω k k).im ≤ (N : ℝ) * Γ) ∧
-    (td ≤ ‖∑ k : {a // a ≠ i}, (star (H ω k.1 i) * H ω k.1 i - (S i k.1 : ℂ)) * Gi i ω k k‖ ∨
-      Toff < ‖offDiagQuadForm (Gi i ω) (fun k _ ↦ H ω k.1 i) ()‖)}
+    (td ≤ ‖∑ k : {a // a ≠ i}, (star (H ω k.val i) * H ω k.val i - (S i k.val : ℂ)) * Gi i ω k k‖ ∨
+      Toff < ‖offDiagQuadForm (Gi i ω) (fun k _ ↦ H ω k.val i) ()‖)}
   let BO (p : Σ j : Fin N, {a // a ≠ j}) : Set Ω :=
     {ω | (∀ k : {a // a ≠ p.1}, ‖Gi p.1 ω p.2 k‖ ≤ 3) ∧ (Gi p.1 ω p.2 p.2).im ≤ Γ ∧
-      toff ≤ ‖∑ k : {a // a ≠ p.1}, Gi p.1 ω p.2 k * H ω k.1 p.1‖}
+      toff ≤ ‖∑ k : {a // a ≠ p.1}, Gi p.1 ω p.2 k * H ω k.val p.1‖}
   have hsub : {ω | (∀ i j : Fin N, ‖errG (H ω) z i j‖ ≤ Λ) ∧
       ((∃ i : Fin N, Ψc < ‖goeWignerSchurError (H ω) S z i‖) ∨
         (∃ i j : Fin N, i ≠ j ∧ Ψc < ‖(H ω - z • 1)⁻¹ i j‖))} ⊆
@@ -1034,33 +1036,34 @@ theorem strongLocal_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hSn i i)]
         linarith [mul_le_mul (hvar i i : S i i ≤ _) (hGb i i) (norm_nonneg _) (by positivity),
           show 0 ≤ c₂ / (N : ℝ) by positivity]
-      have hward : ‖∑ k : {a // a ≠ i}, (S i k.1 : ℂ) * (Gi i ω k k - (H ω - z • 1)⁻¹ k.1 k.1)‖ ≤
+      have hward : ‖∑ k : {a // a ≠ i}, (S i k.val : ℂ) * (Gi i ω k k - (H ω -
+          z • 1)⁻¹ k.val k.val)‖ ≤
           2 * M₀ * c₂ * (Γ / ((N : ℝ) * z.im)) := by
         set G := (H ω - z • 1)⁻¹
-        have hcol : ∑ k : {a // a ≠ i}, ‖G k.1 i‖ ^ 2 ≤ Γ / z.im := by
+        have hcol : ∑ k : {a // a ≠ i}, ‖G k.val i‖ ^ 2 ≤ Γ / z.im := by
           rw [sum_subtype_ne_eq_erase i fun k ↦ ‖G k i‖ ^ 2]
           exact ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun _ _ _ ↦
             sq_nonneg _).trans_eq ((hherm ω).sum_norm_inv_sub_smul_one_apply_col_sq hz.ne' i)).trans
             (div_le_div_of_nonneg_right hGim hz.le)
-        have hrow' : ∑ k : {a // a ≠ i}, ‖G i k.1‖ ^ 2 ≤ Γ / z.im := by
+        have hrow' : ∑ k : {a // a ≠ i}, ‖G i k.val‖ ^ 2 ≤ Γ / z.im := by
           rw [sum_subtype_ne_eq_erase i fun k ↦ ‖G i k‖ ^ 2]
           exact ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun _ _ _ ↦
             sq_nonneg _).trans_eq (by simpa only [RCLike.im_eq_complex_im] using
               (hherm ω).sum_norm_inv_sub_smul_one_apply_sq hz.ne' i)).trans
             (div_le_div_of_nonneg_right hGim hz.le)
-        have hcs : ∑ k : {a // a ≠ i}, ‖G k.1 i‖ * ‖G i k.1‖ ≤ Γ / z.im :=
-          le_of_sq_le_sq ((Finset.sum_mul_sq_le_sq_mul_sq _ (fun k : {a // a ≠ i} ↦ ‖G k.1 i‖)
-            (fun k ↦ ‖G i k.1‖)).trans ((mul_le_mul hcol hrow'
+        have hcs : ∑ k : {a // a ≠ i}, ‖G k.val i‖ * ‖G i k.val‖ ≤ Γ / z.im :=
+          le_of_sq_le_sq ((Finset.sum_mul_sq_le_sq_mul_sq _ (fun k : {a // a ≠ i} ↦ ‖G k.val i‖)
+            (fun k ↦ ‖G i k.val‖)).trans ((mul_le_mul hcol hrow'
               (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity)).trans_eq (sq _).symm))
             (by positivity)
         refine ((norm_sum_le _ _).trans (Finset.sum_le_sum (g := fun k : {a // a ≠ i} ↦
-          (c₂ / (N : ℝ)) * (2 * M₀ * (‖G k.1 i‖ * ‖G i k.1‖))) fun k _ ↦ ?_)).trans (by
+          (c₂ / (N : ℝ)) * (2 * M₀ * (‖G k.val i‖ * ‖G i k.val‖))) fun k _ ↦ ?_)).trans (by
             rw [← Finset.mul_sum, ← Finset.mul_sum]
             exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hcs (by positivity))
               (by positivity)).trans_eq (by ring))
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hSn i k.1)]
-        refine mul_le_mul (hvar i k.1) ?_ (norm_nonneg _) (by positivity)
-        rw [show Gi i ω k k - G k.1 k.1 = -(G k.1 i * G i k.1 / G i i) by
+        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hSn i k.val)]
+        refine mul_le_mul (hvar i k.val) ?_ (norm_nonneg _) (by positivity)
+        rw [show Gi i ω k k - G k.val k.val = -(G k.val i * G i k.val / G i i) by
           linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k k),
           norm_neg, norm_div, norm_mul, div_eq_mul_inv]
         exact (mul_le_mul_of_nonneg_left ((inv_anti₀ (by positivity) hGl).trans_eq (inv_inv _))
@@ -1075,7 +1078,7 @@ theorem strongLocal_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN
     · right; refine ⟨⟨j, ⟨i, hij⟩⟩, ?_⟩; obtain ⟨hGb, hGib, himb, _, _, _⟩ := hmin ω hΛ j
       refine ⟨fun k ↦ hGib ⟨i, hij⟩ k, himb ⟨i, hij⟩, ?_⟩
       have hnorm : ‖(H ω - z • 1)⁻¹ i j‖ ≤
-          2 * ‖∑ k : {a // a ≠ j}, Gi j ω ⟨i, hij⟩ k * H ω k.1 j‖ := by
+          2 * ‖∑ k : {a // a ≠ j}, Gi j ω ⟨i, hij⟩ k * H ω k.val j‖ := by
         rw [inv_sub_smul_one_apply_offDiag_eq (hherm ω) hz.ne' j i hij, norm_mul, norm_neg]
         exact mul_le_mul_of_nonneg_right ((hGb j j).trans (by norm_num)) (norm_nonneg _)
       linarith [hΨge.2]
@@ -1096,7 +1099,7 @@ theorem strongLocal_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN
         show Real.exp (-r) ≤ Real.exp (-r / 40) from Real.exp_le_exp.mpr (by linarith)])
   have hBO (p : Σ j : Fin N, {a // a ≠ j}) : P.real (BO p) ≤ 4 * Real.exp (-r / 40) :=
     (measureReal_offDiag_linearForm_ge_le hW hreal hB.le (by norm_num : (0 : ℝ) ≤ 3)
-      (by positivity : 0 ≤ toff) hbd hz p.1 p.2.1 p.2.2).trans
+      (by positivity : 0 ≤ toff) hbd hz p.1 p.2.val p.2.property).trans
       (mul_le_mul_of_nonneg_left ((Real.exp_le_exp.mpr (by
         rw [neg_div, neg_div]
         refine neg_le_neg (div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) ?_)
@@ -1269,7 +1272,7 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
           resolventTransform (semicircleReal 0 1) z‖} ≤
       P.real {ω | Rop < ‖H ω‖} + pp +
         ∑ p : Fin (ME + 1) × Fin (Mη + 1),
-          let k := p.1.1; let j := p.2.1; let z : ℂ := ⟨Eg k, ηg j⟩
+          let k := p.1.val; let j := p.2.val; let z : ℂ := ⟨Eg k, ηg j⟩
           let Dd := 2 + (ηg j)⁻¹ + B + ‖z‖ + (N : ℝ) * B ^ 2 / ηg j
           let pg := pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40)
           16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) + τp⁻¹ * pg +
@@ -1288,25 +1291,25 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
   let idx := Fin (ME + 1) × Fin (Mη + 1)
   let Bprev : Set Ω :=
     {ω | ∃ k ≤ ME, ∃ j ≤ Mη, ∃ a b : Fin N, Λp k j < ‖errG (H ω) ⟨Eg k, ηg j⟩ a b‖}
-  let Gmat (p : idx) : Set (Matrix (Fin N) (Fin N) ℂ) := let z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
+  let Gmat (p : idx) : Set (Matrix (Fin N) (Fin N) ℂ) := let z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
     {M | M.IsHermitian ∧ (∀ a : Fin N, ‖(M - z • 1)⁻¹ a a - msc z‖ ≤ Λm) ∧
-      (∀ a b : Fin N, a ≠ b → ‖(M - z • 1)⁻¹ a b‖ ≤ Ψf p.1.1 p.2.1) ∧
-      ∀ a : Fin N, ‖goeWignerSchurError M S z a‖ ≤ Ψf p.1.1 p.2.1}
-  let Bconc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
-    let Γ := (msc z).im + 2 * Λp p.1.1 p.2.1
+      (∀ a b : Fin N, a ≠ b → ‖(M - z • 1)⁻¹ a b‖ ≤ Ψf p.1.val p.2.val) ∧
+      ∀ a : Fin N, ‖goeWignerSchurError M S z a‖ ≤ Ψf p.1.val p.2.val}
+  let Bconc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
+    let Γ := (msc z).im + 2 * Λp p.1.val p.2.val
     let Ψc := 100 * (c₂ + 1) * M₀ * r ^ 2 * (Real.sqrt (Γ / ((N : ℝ) * z.im)) + B + (N : ℝ)⁻¹)
-    {ω | (∀ a b : Fin N, ‖errG (H ω) z a b‖ ≤ Λp p.1.1 p.2.1) ∧
+    {ω | (∀ a b : Fin N, ‖errG (H ω) z a b‖ ≤ Λp p.1.val p.2.val) ∧
         ((∃ i : Fin N, Ψc < ‖goeWignerSchurError (H ω) S z i‖) ∨
           (∃ a b : Fin N, a ≠ b ∧ Ψc < ‖(H ω - z • 1)⁻¹ a b‖))}
   let pavg (p : idx) (ω : Ω) : ℝ :=
     ((N : ℝ)⁻¹) * ∑ i : Fin N, P.real {ω' | insRC H i ω ω' ∉ Gmat p}
   let Bpavg (p : idx) : Set Ω := {ω | τp < pavg p ω}
-  let Bfluc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
-    {ω | tf p.1.1 p.2.1 <
+  let Bfluc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
+    {ω | tf p.1.val p.2.val <
       ‖((N : ℂ)⁻¹) * ∑ i : Fin N, flucRow H P i (fun M ↦ (M - z • 1)⁻¹ i i) (H ω)‖}
   have hGm (p : idx) : MeasurableSet (Gmat p) := by
-    set z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
-    have hz : 0 < z.im := hηm.trans_le (hηr p.2.1 (Nat.lt_succ_iff.mp p.2.2)).1
+    set z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
+    have hz : 0 < z.im := hηm.trans_le (hηr p.2.val (Nat.lt_succ_iff.mp p.2.isLt)).1
     have hHs : MeasurableSet {M : Matrix (Fin N) (Fin N) ℂ | M.IsHermitian} := by
       rw [show {M : Matrix (Fin N) (Fin N) ℂ | M.IsHermitian} =
           ⋂ a, ⋂ b, {M | star (M b a) = M a b} by
@@ -1319,9 +1322,9 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
         ((measurable_pi_apply b).comp (measurable_pi_apply a))
     rw [show Gmat p = {M | M.IsHermitian} ∩
         ((⋂ a, {M | ‖twMinorRes₁ M ∅ z a a - msc z‖ ≤ Λm}) ∩
-        ((⋂ a, ⋂ b, {M | a ≠ b → ‖twMinorRes₁ M ∅ z a b‖ ≤ Ψf p.1.1 p.2.1}) ∩
+        ((⋂ a, ⋂ b, {M | a ≠ b → ‖twMinorRes₁ M ∅ z a b‖ ≤ Ψf p.1.val p.2.val}) ∩
         (⋂ a, {M | ‖(twMinorRes₁ M ∅ z a a)⁻¹ + z +
-          ∑ k, (S a k : ℂ) * twMinorRes₁ M ∅ z k k‖ ≤ Ψf p.1.1 p.2.1}))) by
+          ∑ k, (S a k : ℂ) * twMinorRes₁ M ∅ z k k‖ ≤ Ψf p.1.val p.2.val}))) by
       ext M; simp only [Gmat, mem_inter_iff, mem_iInter, mem_ofPred_eq, twMinorRes_empty₁]
       have hsch (hMh : M.IsHermitian) (a : Fin N) : goeWignerSchurError M S z a =
           ((M - z • 1)⁻¹ a a)⁻¹ + z + ∑ k, (S a k : ℂ) * (M - z • 1)⁻¹ k k := by
@@ -1342,25 +1345,25 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
           measurable_const)))
   have hsub_pt (p : idx) : {ω | H ω ∉ Gmat p} ⊆ Bprev ∪ Bconc p := by
     intro ω hω; by_contra hnot; simp only [mem_union, not_or] at hnot
-    have hk := Nat.lt_succ_iff.mp p.1.2; have hj := Nat.lt_succ_iff.mp p.2.2
-    have hΛp : ∀ a b : Fin N, ‖errG (H ω) ⟨Eg p.1.1, ηg p.2.1⟩ a b‖ ≤ Λp p.1.1 p.2.1 :=
-      fun a b ↦ le_of_not_gt fun hgt ↦ hnot.1 ⟨p.1.1, hk, p.2.1, hj, a, b, hgt⟩
+    have hk := Nat.lt_succ_iff.mp p.1.isLt; have hj := Nat.lt_succ_iff.mp p.2.isLt
+    have hΛp : ∀ a b : Fin N, ‖errG (H ω) ⟨Eg p.1.val, ηg p.2.val⟩ a b‖ ≤ Λp p.1.val p.2.val :=
+      fun a b ↦ le_of_not_gt fun hgt ↦ hnot.1 ⟨p.1.val, hk, p.2.val, hj, a, b, hgt⟩
     have hc := hnot.2; dsimp only [Bconc, mem_ofPred_eq] at hc; push Not at hc
-    obtain ⟨hZ, hO⟩ := hc hΛp; have hp := hpar p.1.1 hk p.2.1 hj
-    exact hω ⟨hherm ω, fun a ↦ (show ‖(H ω - (⟨Eg p.1.1, ηg p.2.1⟩ : ℂ) • 1)⁻¹ a a -
-        msc ⟨Eg p.1.1, ηg p.2.1⟩‖ ≤ Λp p.1.1 p.2.1 by simpa [errG] using hΛp a a).trans
-        (hpl p.1.1 hk p.2.1 hj).2,
+    obtain ⟨hZ, hO⟩ := hc hΛp; have hp := hpar p.1.val hk p.2.val hj
+    exact hω ⟨hherm ω, fun a ↦ (show ‖(H ω - (⟨Eg p.1.val, ηg p.2.val⟩ : ℂ) • 1)⁻¹ a a -
+        msc ⟨Eg p.1.val, ηg p.2.val⟩‖ ≤ Λp p.1.val p.2.val by simpa [errG] using hΛp a a).trans
+        (hpl p.1.val hk p.2.val hj).2,
       fun a b hab ↦ (hO a b hab).trans hp.1, fun a ↦ (hZ a).trans hp.1⟩
   have hsharp (p : idx) := by
-    have hk := Nat.lt_succ_iff.mp p.1.2; have hj := Nat.lt_succ_iff.mp p.2.2
-    have hp := hpar p.1.1 hk p.2.1 hj
-    have hΨn : 0 ≤ Ψf p.1.1 p.2.1 := le_trans (by positivity) hp.2.1
-    have h4M : 4 * M₀ * Ψf p.1.1 p.2.1 ≤ 1 := by
-      have h1 : Ψf p.1.1 p.2.1 ≤ (4 * M₀)⁻¹ := hp.2.2.1.trans (inv_anti₀ (by positivity)
+    have hk := Nat.lt_succ_iff.mp p.1.isLt; have hj := Nat.lt_succ_iff.mp p.2.isLt
+    have hp := hpar p.1.val hk p.2.val hj
+    have hΨn : 0 ≤ Ψf p.1.val p.2.val := le_trans (by positivity) hp.2.1
+    have h4M : 4 * M₀ * Ψf p.1.val p.2.val ≤ 1 := by
+      have h1 : Ψf p.1.val p.2.val ≤ (4 * M₀)⁻¹ := hp.2.2.1.trans (inv_anti₀ (by positivity)
         (by nlinarith [show (1 : ℝ) ≤ pm from Nat.one_le_cast.mpr hpm]))
       rwa [inv_eq_one_div, le_div_iff₀ (by positivity), mul_comm] at h1
     exact avg_goeWignerSchurError_le_of_flucRow_sharp hN hW hreal hB.le hbd
-      (hηm.trans_le (hηr p.2.1 hj).1) hM₀ (hm_lo p.1.1 hk p.2.1 hj) hNα hc₃N hΛn hΛl hΨn h4M
+      (hηm.trans_le (hηr p.2.val hj).1) hM₀ (hm_lo p.1.val hk p.2.val hj) hNα hc₃N hΛn hΛl hΨn h4M
       hp.2.2.2.2.2.1 (hGm p) (fun M hM ↦ hM)
   have hsub : {ω | ∃ k ≤ ME, ∃ j ≤ Mη, let z : ℂ := ⟨Eg k, ηg j⟩
       (∃ a b : Fin N, max (5 * Real.sqrt (Rf k j) + Wf k j) (Ψf k j) < ‖errG (H ω) z a b‖) ∨
@@ -1397,14 +1400,14 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
   refine ((measureReal_mono hsub).trans (measureReal_union_le _ _)).trans
     (add_le_add ((measureReal_union_le _ _).trans (add_le_add le_rfl hpb))
       ((measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun p _ ↦ ?_)))
-  have hk := Nat.lt_succ_iff.mp p.1.2; have hj := Nat.lt_succ_iff.mp p.2.2
-  have hp := hpar p.1.1 hk p.2.1 hj; set z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
-  have hz : 0 < z.im := hηm.trans_le (hηr p.2.1 hj).1
+  have hk := Nat.lt_succ_iff.mp p.1.isLt; have hj := Nat.lt_succ_iff.mp p.2.isLt
+  have hp := hpar p.1.val hk p.2.val hj; set z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
+  have hz : 0 < z.im := hηm.trans_le (hηr p.2.val hj).1
   have hbc : P.real (Bconc p) ≤ 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) :=
     strongLocal_point_bad_le hN hW hreal hB hB1 hbd hM₀ hz
-      (hNη.trans (mul_le_mul_of_nonneg_left (hηr p.2.1 hj).1 (Nat.cast_nonneg N)))
-      (hm_lo p.1.1 hk p.2.1 hj) (hpl p.1.1 hk p.2.1 hj).1
-      ((hpl p.1.1 hk p.2.1 hj).2.trans (hΛl.trans (min_le_right _ _))) hr
+      (hNη.trans (mul_le_mul_of_nonneg_left (hηr p.2.val hj).1 (Nat.cast_nonneg N)))
+      (hm_lo p.1.val hk p.2.val hj) (hpl p.1.val hk p.2.val hj).1
+      ((hpl p.1.val hk p.2.val hj).2.trans (hΛl.trans (min_le_right _ _))) hr
   have hpg : P.real {ω | H ω ∉ Gmat p} ≤ pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) :=
     ((measureReal_mono (hsub_pt p)).trans (measureReal_union_le _ _)).trans (add_le_add hpb hbc)
   have hbp : P.real (Bpavg p) ≤ τp⁻¹ * (pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40)) := by
@@ -1416,10 +1419,11 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
       (show τp < pavg p ω from hω).le) hτp.le).trans hm1).trans ((hsharp p).1.2.le.trans hpg)
   have hbf : P.real (Bfluc p) ≤ (((2 * (pm : ℝ)) ^ (2 * pm + 1) *
       (8 * (pm : ℝ) + 6) ^ (4 * pm ^ 2) *
-      (4 * (2 * M₀ + 2) ^ (8 * pm + 5)) ^ (2 * pm)) * (2 * Ψf p.1.1 p.2.1) ^ (4 * pm) +
+      (4 * (2 * M₀ + 2) ^ (8 * pm + 5)) ^ (2 * pm)) * (2 * Ψf p.1.val p.2.val) ^ (4 * pm) +
       ((2 * (pm : ℝ)) ^ (2 * pm + 1) * (8 * (pm : ℝ) + 6) ^ (4 * pm ^ 2) *
-        (8 * (2 + (ηg p.2.1)⁻¹ + B + ‖z‖ + (N : ℝ) * B ^ 2 / ηg p.2.1) ^ (8 * pm + 5)) ^ (2 * pm)) *
-        (pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40))) / (tf p.1.1 p.2.1) ^ (2 * pm) := by
+        (8 * (2 + (ηg p.2.val)⁻¹ + B + ‖z‖ + (N : ℝ) * B ^ 2 / ηg p.2.val) ^ (8 * pm +
+            5)) ^ (2 * pm)) *
+        (pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40))) / (tf p.1.val p.2.val) ^ (2 * pm) := by
     let q : Ω → ℝ := fun ω ↦ ‖((N : ℂ)⁻¹) * ∑ i : Fin N,
       flucRow H P i (fun M ↦ (M - z • 1)⁻¹ i i) (H ω)‖ ^ (2 * pm)
     have hqm : Measurable q := ((((Finset.measurable_sum _ fun i _ ↦ (measurable_flucRow hm i
@@ -1441,12 +1445,12 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
             ).trans (by rw [integral_const, probReal_univ, one_smul]))
         linarith)
     have hmk := mul_meas_ge_le_integral_of_nonneg (ae_of_all P fun _ ↦ pow_nonneg (norm_nonneg _) _)
-      hqint ((tf p.1.1 p.2.1) ^ (2 * pm))
+      hqint ((tf p.1.val p.2.val) ^ (2 * pm))
     have hfa := fluctuation_averaging_Q_moment_offDiag hN hW hreal hB.le hbd hz hpm hM₀
-      (hm_lo p.1.1 hk p.2.1 hj) hp.2.1 hp.2.2.1 hc₃N hp.2.2.2.1
+      (hm_lo p.1.val hk p.2.val hj) hp.2.1 hp.2.2.1 hc₃N hp.2.2.2.1
     have hGb : P.real {ω | (∃ a : Fin N, (4 * M₀)⁻¹ < ‖(H ω - z • 1)⁻¹ a a - msc z‖) ∨
-        (∃ a b : Fin N, a ≠ b ∧ Ψf p.1.1 p.2.1 < ‖(H ω - z • 1)⁻¹ a b‖) ∨
-        (∃ a : Fin N, Ψf p.1.1 p.2.1 < ‖goeWignerSchurError (H ω) S z a‖)} ≤
+        (∃ a b : Fin N, a ≠ b ∧ Ψf p.1.val p.2.val < ‖(H ω - z • 1)⁻¹ a b‖) ∨
+        (∃ a : Fin N, Ψf p.1.val p.2.val < ‖goeWignerSchurError (H ω) S z a‖)} ≤
         pp + 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) :=
       (measureReal_mono (s₂ := {ω | H ω ∉ Gmat p}) fun ω hω hG ↦ by
         rcases hω with ⟨a, ha⟩ | ⟨a, b, hab, h⟩ | ⟨a, ha⟩
@@ -1455,7 +1459,7 @@ theorem strongLocal_grid_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {N : �
         · linarith [hG.2.2.2 a]).trans hpg
     rw [le_div_iff₀ (pow_pos hp.2.2.2.2.1 _), mul_comm]
     exact ((mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω ↦
-      pow_le_pow_left₀ hp.2.2.2.2.1.le (show tf p.1.1 p.2.1 < _ from hω).le _)
+      pow_le_pow_left₀ hp.2.2.2.2.1.le (show tf p.1.val p.2.val < _ from hω).le _)
       (pow_nonneg hp.2.2.2.2.1.le _)).trans hmk).trans (hfa.trans (add_le_add le_rfl
       (mul_le_mul_of_nonneg_left hGb (by positivity))))
   exact ((measureReal_union_le _ _).trans (add_le_add hbc ((measureReal_union_le _ _).trans

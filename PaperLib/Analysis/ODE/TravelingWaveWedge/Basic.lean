@@ -55,25 +55,31 @@ $$
 * W. Huang, *A geometric approach in the study of traveling wave solutions for some classes
   of non-monotone reaction–diffusion systems*, J. Differential Equations 260(3 (2016),
   2190–2224, `DOI: 10.1016/j.jde.2015.09.060`),
-  `\label{sec:ode-twwbasic}`, `\label{subsec:twwbasic-linear-geometry}`,
-  `\label{subsec:twwbasic-sturm-nonexistence}`.
-* `\label{def:twwbasic-4d-field}`: `ODE.travWave4DField`, `ODE.travWave4DField_def`,
+
+.
+* `ODE.travWave4DField`, `ODE.travWave4DField_def`,
   `ODE.travWave4DField_apply`, `ODE.huangLinearWedgeField`, `ODE.huangLinearWedgeField_def`,
   `ODE.huangLinearWedgeField_apply`, `ODE.huangWedgeSlope`, `ODE.huangWedgeSlope_def`,
   `ODE.huangWedgeEigenval`, `ODE.huangWedgeEigenval_def`.
-* `\label{lem:twwbasic-spectral-identities}`: `ODE.one_lt_huangWedgeSlope`,
+* `ODE.one_lt_huangWedgeSlope`,
   `ODE.huangWedgeSlope_pos`, `ODE.huangWedgeEigenval_neg`, `ODE.huangWedgeSlope_eq`,
   `ODE.huangWedgeEigenval_eq_div_slope`, `ODE.huangWedgeEigenval_mul_huangWedgeSlope`.
-* `\label{prop:twwbasic-linear-manifold}`: `ODE.huangLinearWedge_line_invariant`,
+* `ODE.huangLinearWedge_line_invariant`,
   `ODE.huangLinearWedge_stableManifold`.
-* `\label{def:twwbasic-wedge-surfaces}`: `ODE.huangWedge`, `ODE.huangWedgeB₁`–`ODE.huangWedgeB₄`,
+* `ODE.huangWedge`, `ODE.huangWedgeB₁`–`ODE.huangWedgeB₄`,
   `ODE.huangWedgeC₃`–`ODE.huangWedgeC₅`.
-* `\label{lem:twwbasic-wedge-inclusions}`: `ODE.huangWedgeB₁_subset_huangWedge`–
+* `ODE.huangWedgeB₁_subset_huangWedge`–
   `ODE.huangWedgeB₄_subset_huangWedge`, `ODE.huangWedgeC₃_subset_huangWedge`–
   `ODE.huangWedgeC₅_subset_huangWedge`.
-* `\label{lem:twwbasic-4d-equivalence}`: `ODE.hasDerivAt_travWave4DField_of_secondOrder`,
+* `ODE.hasDerivAt_travWave4DField_of_secondOrder`,
   `ODE.secondOrder_of_hasDerivAt_travWave4DField`.
-* `\label{thm:twwbasic-subcritical-nonexistence}`: `ODE.eq_zero_of_subcritical_waveSpeed`.
+* `ODE.eq_zero_of_subcritical_waveSpeed`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

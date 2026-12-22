@@ -34,7 +34,7 @@ arc reversal and vertex partitions for tournaments (`Digraph.IsTournament`):
 6. **Concrete `[Nontrivial]` witnesses on `Fin 3`**: positive and negative witnesses on
    `Digraph.cycTournamentFinThree` and `Digraph.ofLinearOrder`.
 
-### Boundary regimes (`\label{rem:digraph_tournament_domination_boundaries}`)
+### Boundary regimes
 Because `Digraph.tournamentGameMatrix` tests `D.Adj u v` before `D.Adj v u`, a self-loop `(v, v)`
 evaluates to `1` rather than `0`, so `Digraph.tournamentGameMatrix_self` guards with `¬ D.Adj v v`
 and skew-symmetry requires `D.IsOriented`. Degree averaging, Fisher–Ryan weights, and greedy
@@ -62,6 +62,12 @@ domination require `[Nonempty V]`, whereas chromatic continuity holds for all `[
 - `Digraph.exists_fin_three_fisher_ryan_witness`,
   `Digraph.exists_fin_three_greedy_domination_witness`,
   `Digraph.exists_fin_three_chromatic_continuity_witness`
+
+## References
+
+* António Girão, Kevin Hendrey, Freddie Illingworth, Florian Lehner, Lukas Michel, et al.,
+  *Chromatic number is not tournament-local*, arXiv:2305.15585 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -385,21 +391,21 @@ theorem IsTournament.exists_dominating_finset_card_le_ceil_logb_two {V : Type*} 
         exact (Set.ncard_le_ncard hsub (Set.finite_singleton x)).trans_eq (Set.ncard_singleton x)
       · by_cases hr1 : Fintype.card R = 1
         · obtain ⟨y⟩ : Nonempty R := Fintype.card_pos_iff.mp (by omega)
-          have hR_eq : R = {y.1} := by
+          have hR_eq : R = {y.val} := by
             have hnc : R.ncard = 1 := by rw [← inDegree_eq_ncard, ← hR_card, hr1]
-            exact (Set.eq_of_subset_of_ncard_le (Set.singleton_subset_iff.mpr y.2)
+            exact (Set.eq_of_subset_of_ncard_le (Set.singleton_subset_iff.mpr y.property)
               (by rw [hnc, Set.ncard_singleton]) (Set.toFinite R)).symm
-          let S : Finset W := {x, y.1}
+          let S : Finset W := {x, y.val}
           refine ⟨S, Finset.card_le_two.trans (two_le_ceil_logb_two (by omega)), ?_,
             fun _ ↦ ⟨x, by simp [S]⟩⟩
-          have hsub : Set.univ \ D.outImage (S : Set W) ⊆ {y.1} := by
+          have hsub : Set.univ \ D.outImage (S : Set W) ⊆ {y.val} := by
             intro w hw
-            have hnot_x : w ≠ x := fun hwx ↦ hw.2 ⟨y.1, by simp [S], hwx ▸ y.2⟩
+            have hnot_x : w ≠ x := fun hwx ↦ hw.2 ⟨y.val, by simp [S], hwx ▸ y.property⟩
             have hwR : w ∈ R :=
               (hD.adj_iff_not_adj hnot_x).mpr fun h ↦ hw.2 ⟨x, by simp [S], h⟩
             rwa [hR_eq] at hwR
-          exact (Set.ncard_le_ncard hsub (Set.finite_singleton y.1)).trans_eq
-            (Set.ncard_singleton y.1)
+          exact (Set.ncard_le_ncard hsub (Set.finite_singleton y.val)).trans_eq
+            (Set.ncard_singleton y.val)
         · have hr2 : 2 ≤ Fintype.card R := by omega
           have _ : Nonempty R := Fintype.card_pos_iff.mp (by omega)
           obtain ⟨S', hS'_card, hS'_dom, hS'_ne⟩ := ih (Fintype.card R) (by omega) (hD.induce R) rfl
@@ -413,10 +419,10 @@ theorem IsTournament.exists_dominating_finset_card_le_ceil_logb_two {V : Type*} 
               (by rw [hcardW]; exact one_add_ceil_logb_two_le (by omega) (by omega)))
           · have hsub : Set.univ \ D.outImage (S : Set W) ⊆
                 Subtype.val '' (Set.univ \ (D.induce R).outImage (S' : Set R)) := fun w hw ↦ by
-              have hwx : w ≠ x := fun heq ↦ hw.2 ⟨y₀.1, by simp [S, hy₀], heq ▸ y₀.2⟩
+              have hwx : w ≠ x := fun heq ↦ hw.2 ⟨y₀.val, by simp [S, hy₀], heq ▸ y₀.property⟩
               have hwR : w ∈ R := (hD.adj_iff_not_adj hwx).mpr fun h ↦ hw.2 ⟨x, by simp [S], h⟩
               exact ⟨⟨w, hwR⟩, ⟨Set.mem_univ _, fun ⟨z, hzS', hzw⟩ ↦
-                hw.2 ⟨z.1, by simp [S, Finset.mem_coe.mp hzS'], induce_adj.mp hzw⟩⟩, rfl⟩
+                hw.2 ⟨z.val, by simp [S, Finset.mem_coe.mp hzS'], induce_adj.mp hzw⟩⟩, rfl⟩
             exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans
               ((Set.ncard_image_of_injective _ Subtype.val_injective).trans_le hS'_dom)
 
@@ -463,7 +469,7 @@ theorem exists_paradoxical_floor_half_log :
   have h2m_le_sqrt : (2 : ℝ) ^ m ≤ Real.sqrt (n : ℝ) := by
     have h2_le_e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     calc (2 : ℝ) ^ m ≤ (Real.exp 1) ^ m := pow_le_pow_left₀ (by norm_num) h2_le_e m
-      _ = Real.exp (m : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+      _ = Real.exp (m : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
       _ ≤ Real.exp y := Real.exp_le_exp.mpr hm_le_y
       _ = Real.sqrt (n : ℝ) := hexp_y
   have hsqrt_le_half_n : Real.sqrt (n : ℝ) ≤ (n : ℝ) / 2 := by
@@ -487,7 +493,7 @@ theorem exists_paradoxical_floor_half_log :
       exact_mod_cast hnat.trans (Nat.descFactorial_le_pow n m)
     have h2 : (n : ℝ) ^ m = Real.exp ((m : ℝ) * (2 * y)) := by
       have hlog : Real.log (n : ℝ) = 2 * y := by dsimp only [y]; ring
-      conv_lhs => rw [← Real.exp_log hn_pos, hlog, ← Real.exp_nat_mul]
+      conv_lhs => rw [← Real.exp_log hn_pos, hlog, ← Real.exp_natCast_mul]
     rw [h2] at h1
     have hm2y : (m : ℝ) * (2 * y) ≤ 2 * y ^ 2 :=
       (mul_le_mul_of_nonneg_right hm_le_y (by linarith)).trans_eq (by ring)
@@ -531,9 +537,9 @@ private lemma isAcyclic_induce_of_subsingleton {D : Digraph V} (hD : D.IsLooples
     (hS : S.Subsingleton) : (D.induce S).IsAcyclic := by
   intro x hx
   obtain ⟨y, hxy, -⟩ := Relation.TransGen.head'_iff.mp hx
-  have hEq : x.1 = y.1 := hS x.2 y.2
-  have hadj : D.Adj x.1 y.1 := induce_adj.mp hxy
-  exact hD.not_adj_self x.1 (hEq ▸ hadj)
+  have hEq : x.val = y.val := hS x.property y.property
+  have hadj : D.Adj x.val y.val := induce_adj.mp hxy
+  exact hD.not_adj_self x.val (hEq ▸ hadj)
 
 /-- **Single-arc reversal chromatic continuity**: reversing any single pair `(u, v)` in a finite
 tournament `T` increases its chromatic number by at most `1`. -/
@@ -553,15 +559,15 @@ theorem IsTournament.chromaticNumber_reverseArc_le_add_one [Finite V] {T : Digra
       exact Fin.castSucc_ne_last (c x) hx
     exact isAcyclic_induce_of_subsingleton (hT.reverseArc u v).isLoopless
       fun x hx y hy ↦ (hmem_last x hx).trans (hmem_last y hy).symm
-  · have hmem : ∀ x : c' ⁻¹' {b.castSucc}, x.1 ≠ u ∧ c x.1 = b := fun x ↦ by
-      have hx' : c' x.1 = b.castSucc := x.2
-      by_cases hxu : x.1 = u
+  · have hmem : ∀ x : c' ⁻¹' {b.castSucc}, x.val ≠ u ∧ c x.val = b := fun x ↦ by
+      have hx' : c' x.val = b.castSucc := x.property
+      by_cases hxu : x.val = u
       · simp only [c', ite_eq_left hxu] at hx'
         exact (Fin.castSucc_ne_last b hx'.symm).elim
       · simp only [c', ite_eq_right hxu] at hx'
         exact ⟨hxu, Fin.castSucc_injective _ hx'⟩
     let φ : ((T.reverseArc u v).induce (c' ⁻¹' {b.castSucc})).Hom (T.induce (c ⁻¹' {b})) :=
-      ⟨fun x ↦ ⟨x.1, (hmem x).2⟩, fun {x y} hxy ↦ induce_adj.mpr <|
+      ⟨fun x ↦ ⟨x.val, (hmem x).2⟩, fun {x y} hxy ↦ induce_adj.mpr <|
         (reverseArc_adj_of_ne (fun h ↦ (hmem x).1 h.1) (fun h ↦ (hmem y).1 h.2)).mp
           (induce_adj.mp hxy)⟩
     exact φ.isAcyclic_of_codomain (hc b)
@@ -581,28 +587,28 @@ theorem IsTournament.chromaticNumber_le_add_of_union [Finite V] {T : Digraph V}
   let c : V → Fin (kA + kB) := fun v ↦
     if hv : v ∈ A then Fin.castAdd kB (cA ⟨v, hv⟩) else Fin.natAdd kA (cB ⟨v, hmemB hv⟩)
   refine ⟨c, fun a ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a⟩
-  · have hmem : ∀ x : c ⁻¹' {Fin.castAdd kB i}, ∃ hxA : x.1 ∈ A, cA ⟨x.1, hxA⟩ = i := fun x ↦ by
-      have hx' : c x.1 = Fin.castAdd kB i := x.2
-      by_cases hxA : x.1 ∈ A
+  · have hmem : ∀ x : c ⁻¹' {Fin.castAdd kB i}, ∃ hxA : x.val ∈ A, cA ⟨x.val, hxA⟩ = i := fun x ↦ by
+      have hx' : c x.val = Fin.castAdd kB i := x.property
+      by_cases hxA : x.val ∈ A
       · simp only [c, dite_eq_left hxA] at hx'; exact ⟨hxA, Fin.castAdd_injective kA kB hx'⟩
       · simp only [c, dite_eq_right hxA] at hx'
-        have hlt := i.2; have heq := congrArg Fin.val hx'
+        have hlt := i.isLt; have heq := congrArg Fin.val hx'
         simp only [Fin.val_natAdd, Fin.val_castAdd] at heq; omega
     let φ : (T.induce (c ⁻¹' {Fin.castAdd kB i})).Hom ((T.induce A).induce (cA ⁻¹' {i})) :=
-      ⟨fun x ↦ ⟨⟨x.1, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
-        have h1 : T.Adj x.1 y.1 := induce_adj.mp hxy; exact induce_adj.mpr (induce_adj.mpr h1)⟩
+      ⟨fun x ↦ ⟨⟨x.val, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
+        have h1 : T.Adj x.val y.val := induce_adj.mp hxy; exact induce_adj.mpr (induce_adj.mpr h1)⟩
     exact φ.isAcyclic_of_codomain (hcA i)
-  · have hmem : ∀ x : c ⁻¹' {Fin.natAdd kA j}, ∃ hxB : x.1 ∈ B, cB ⟨x.1, hxB⟩ = j := fun x ↦ by
-      have hx' : c x.1 = Fin.natAdd kA j := x.2
-      by_cases hxA : x.1 ∈ A
+  · have hmem : ∀ x : c ⁻¹' {Fin.natAdd kA j}, ∃ hxB : x.val ∈ B, cB ⟨x.val, hxB⟩ = j := fun x ↦ by
+      have hx' : c x.val = Fin.natAdd kA j := x.property
+      by_cases hxA : x.val ∈ A
       · simp only [c, dite_eq_left hxA] at hx'
-        have hlt := (cA ⟨x.1, hxA⟩).2; have heq := congrArg Fin.val hx'
+        have hlt := (cA ⟨x.val, hxA⟩).isLt; have heq := congrArg Fin.val hx'
         simp only [Fin.val_castAdd, Fin.val_natAdd] at heq; omega
       · simp only [c, dite_eq_right hxA] at hx'
         exact ⟨hmemB hxA, Fin.natAdd_injective kB kA hx'⟩
     let φ : (T.induce (c ⁻¹' {Fin.natAdd kA j})).Hom ((T.induce B).induce (cB ⁻¹' {j})) :=
-      ⟨fun x ↦ ⟨⟨x.1, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
-        have h1 : T.Adj x.1 y.1 := induce_adj.mp hxy; exact induce_adj.mpr (induce_adj.mpr h1)⟩
+      ⟨fun x ↦ ⟨⟨x.val, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
+        have h1 : T.Adj x.val y.val := induce_adj.mp hxy; exact induce_adj.mpr (induce_adj.mpr h1)⟩
     exact φ.isAcyclic_of_codomain (hcB j)
 
 /-- **One-vertex insertion chromatic continuity**: inserting a vertex `v` into `S` in a finite
@@ -615,25 +621,26 @@ theorem IsTournament.chromaticNumber_induce_insert_le_add_one [Finite V] {T : Di
   obtain ⟨c, hc⟩ := (hT.induce S).chromaticNumber_le_iff_acyclicColorable.mp le_rfl
   rw [(hT.induce (insert v S)).chromaticNumber_le_iff_acyclicColorable]
   let c' : ↥(insert v S) → Fin (k + 1) :=
-    fun x ↦ if hx : x.1 ∈ S then (c ⟨x.1, hx⟩).castSucc else Fin.last k
+    fun x ↦ if hx : x.val ∈ S then (c ⟨x.val, hx⟩).castSucc else Fin.last k
   refine ⟨c', fun a ↦ Fin.lastCases ?_ (fun b ↦ ?_) a⟩
-  · have hmem_last : ∀ x : ↥(insert v S), c' x = Fin.last k → x.1 = v := fun x hx ↦ by
-      by_cases hxS : x.1 ∈ S
+  · have hmem_last : ∀ x : ↥(insert v S), c' x = Fin.last k → x.val = v := fun x hx ↦ by
+      by_cases hxS : x.val ∈ S
       · simp only [c', dite_eq_left hxS] at hx
-        exact (Fin.castSucc_ne_last (c ⟨x.1, hxS⟩) hx).elim
-      · exact (Set.mem_insert_iff.mp x.2).resolve_right hxS
+        exact (Fin.castSucc_ne_last (c ⟨x.val, hxS⟩) hx).elim
+      · exact (Set.mem_insert_iff.mp x.property).resolve_right hxS
     exact isAcyclic_induce_of_subsingleton (hT.induce (insert v S)).isLoopless
       fun x hx y hy ↦ Subtype.ext ((hmem_last x hx).trans (hmem_last y hy).symm)
-  · have hmem : ∀ x : c' ⁻¹' {b.castSucc}, ∃ hxS : x.1.1 ∈ S, c ⟨x.1.1, hxS⟩ = b := fun x ↦ by
-      have hx' : c' x.1 = b.castSucc := x.2
-      by_cases hxS : x.1.1 ∈ S
+  · have hmem : ∀ x : c' ⁻¹' {b.castSucc}, ∃ hxS : x.val.val ∈ S, c ⟨x.val.val, hxS⟩ = b :=
+      fun x ↦ by
+      have hx' : c' x.val = b.castSucc := x.property
+      by_cases hxS : x.val.val ∈ S
       · simp only [c', dite_eq_left hxS] at hx'; exact ⟨hxS, Fin.castSucc_injective _ hx'⟩
       · simp only [c', dite_eq_right hxS] at hx'; exact (Fin.castSucc_ne_last b hx'.symm).elim
     let φ : ((T.induce (insert v S)).induce (c' ⁻¹' {b.castSucc})).Hom
         ((T.induce S).induce (c ⁻¹' {b})) :=
-      ⟨fun x ↦ ⟨⟨x.1.1, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
-        have h1 : (T.induce (insert v S)).Adj x.1 y.1 := induce_adj.mp hxy
-        have h2 : T.Adj x.1.1 y.1.1 := induce_adj.mp h1
+      ⟨fun x ↦ ⟨⟨x.val.val, (hmem x).1⟩, (hmem x).2⟩, fun {x y} hxy ↦ by
+        have h1 : (T.induce (insert v S)).Adj x.val y.val := induce_adj.mp hxy
+        have h2 : T.Adj x.val.val y.val.val := induce_adj.mp h1
         exact induce_adj.mpr (induce_adj.mpr h2)⟩
     exact φ.isAcyclic_of_codomain (hc b)
 
@@ -658,7 +665,7 @@ theorem IsTournament.exists_partition_chromaticNumber_ge [Finite V] {T : Digraph
   cases nonempty_fintype V
   let n := Fintype.card V
   let e : Fin n ≃ V := (Fintype.equivFin V).symm
-  let P : ℕ → Set V := fun i ↦ {v : V | (e.symm v).1 < i}
+  let P : ℕ → Set V := fun i ↦ {v : V | (e.symm v).val < i}
   let f : ℕ → ℕ := fun i ↦ (T.induce (P i)).chromaticNumber
   have hf0 : f 0 = 0 := by
     have hP0 : P 0 = ∅ := by ext v; simp [P]
@@ -667,14 +674,14 @@ theorem IsTournament.exists_partition_chromaticNumber_ge [Finite V] {T : Digraph
   have hfn : f n = T.chromaticNumber := by
     have hPn : P n = Set.univ := by ext v; simp [P, n]
     let φ : (T.induce (P n)).Iso T :=
-      ⟨⟨fun x ↦ x.1, fun v ↦ ⟨v, hPn.symm ▸ Set.mem_univ v⟩,
+      ⟨⟨fun x ↦ x.val, fun v ↦ ⟨v, hPn.symm ▸ Set.mem_univ v⟩,
         fun _ ↦ Subtype.ext rfl, fun _ ↦ rfl⟩, fun {_ _} ↦ induce_adj.symm⟩
     exact φ.chromaticNumber_eq
   have hstep : ∀ j < n, f (j + 1) ≤ f j + 1 := fun j hj ↦ by
     have hPins : P (j + 1) = insert (e ⟨j, hj⟩) (P j) := by
       ext v; simp only [P, Set.mem_ofPred_eq, Set.mem_insert_iff]
       refine ⟨fun hv ↦ ?_, fun h ↦ h.elim (fun heq ↦ by simp [heq]) (fun hv ↦ by omega)⟩
-      by_cases hjeq : (e.symm v).1 = j
+      by_cases hjeq : (e.symm v).val = j
       · exact .inl (by simpa using congrArg e (Fin.ext hjeq : e.symm v = ⟨j, hj⟩))
       · exact .inr (by omega)
     dsimp only [f]; rw [hPins]

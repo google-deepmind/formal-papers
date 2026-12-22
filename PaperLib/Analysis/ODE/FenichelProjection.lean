@@ -44,6 +44,9 @@ $\dot{x} = N(x) f(x) + \varepsilon G(x, \varepsilon)$ under standard Lean axioms
   Physica D 345, 11–26.
 * M. Wechselberger (2020), *Geometric Singular Perturbation Theory Beyond the Standard Forms*,
   Springer, Chapter 3.
+* Justin Eilertsen, Malgorzata Anna Tyczynska, Santiago Schnell, *Hunting $\varepsilon$: The
+  origin and validity of quasi-steady-state reductions in enzyme kinetics*, arXiv:2109.03957
+  (2021) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -61,14 +64,14 @@ $\dot{x} = N(x) f(x) + \varepsilon G(x, \varepsilon)$ under standard Lean axioms
 
 ## Source correspondence
 
-- `\label{sec:ode-fenichel-projection}`:
-  `\label{def:ode-fenichel-critical-set}`, `\label{thm:ode-fenichel-factored-linearization}`
-  (Section 1); `\label{def:ode-fenichel-projector}`,
-  `\label{thm:ode-fenichel-projector-properties}`, `\label{thm:ode-fenichel-reduced-invariance}`
-  (Section 2); `\label{def:ode-fenichel-matrix-projector}`,
-  `\label{thm:ode-fenichel-matrix-properties}` (Section 3);
-  `\label{def:ode-fenichel-standard-form}`, `\label{thm:ode-fenichel-standard-graph}` (Section 4);
-  `\label{thm:ode-fenichel-rank-drop}`, `\label{prop:ode-fenichel-witnesses}` (Sections 5–6).
+-
+
+  (Section 1);
+
+  (Section 2);
+ (Section 3);
+  (Section 4);
+  (Sections 5–6).
 -/
 
 public section

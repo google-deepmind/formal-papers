@@ -47,6 +47,11 @@ benchmark witnesses for Generalized Tempered Stable (GTS) laws `ProbabilityTheor
   `ProbabilityTheory.gtsMeasure_lowerTail_lower_bound`.
 - `ProbabilityTheory.witness_gts_interior`, `ProbabilityTheory.witness_gts_infiniteVariation`,
   `ProbabilityTheory.witness_gts_zeroActivity`.
+
+## References
+
+* A. H. Nzokem, *Comparing Bitcoin and Ethereum tail behavior via Q-Q analysis of cryptocurrency
+  returns*, arXiv:2507.01983 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,9 @@ first-order and stochastic optimization methods, proved unconditionally under st
   Research and Financial Engineering, Springer, New York, 2006, `doi:10.1007/978-0-387-40065-5`.
 * V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007,
   `doi:10.1007/978-3-540-34514-5`.
+* Jonas Kusch, Steffen Schotthöfer, Alexandra Walter, *An Augmented Backward-Corrected Projector
+  Splitting Integrator for Dynamical Low-Rank Training*, arXiv:2502.03006 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

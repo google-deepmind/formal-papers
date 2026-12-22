@@ -8,6 +8,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
 
 /-!

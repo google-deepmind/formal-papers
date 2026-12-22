@@ -39,6 +39,11 @@ asymptotic bounds for `∫ t in 0..ε, exp (±i c t^N)` and `∫ t in (-ε)..ε,
   `Complex.norm_integral_Icc_exp_I_mul_pow_odd_sub_le`
 * `Complex.norm_integral_exp_I_mul_rpow_half_sub_le`, `Complex.norm_integral_exp_I_mul_sq_sub_le`,
   `Complex.norm_integral_Icc_exp_I_mul_sq_sub_le`
+
+## References
+
+* Alexander Borichev, Karine Fouchet, Rachid Zarouf, *On the Fourier coefficients of powers of a
+  finite Blaschke product*, arXiv:2401.17520 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

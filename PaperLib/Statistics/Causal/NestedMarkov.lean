@@ -35,6 +35,11 @@ and Shpitser 2023, *Ann. Statist.* 51(1):334–361).
   `ProbabilityTheory.MixedGraph.isNestedMarkov_prodDist`,
   `ProbabilityTheory.MixedGraph.isNestedMarkov_uniformConfigDist`,
   `ProbabilityTheory.MixedGraph.isNestedMarkov_aridProjection_iff_of_isArid_of_isMaximal`
+
+## References
+
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,10 +213,10 @@ section InducedDistricts
 variable {V : Type*}
 
 private lemma induce_dir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.1 y.1 := by rw [dir_induce, Digraph.induce_adj]
+    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.val y.val := by rw [dir_induce, Digraph.induce_adj]
 
 private lemma induce_bidir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by rw [bidir_induce]; rfl
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by rw [bidir_induce]; rfl
 
 private lemma district_fixSet_compl_subset {G : MixedGraph V} {R : Set V} {v : V} (hv : v ∈ R) :
     (G.fixSet Rᶜ).district v ⊆ R := by
@@ -242,7 +247,7 @@ private lemma exists_mem_sdiff_forall_not_transGen {W : Type*} [Finite W] {H : M
     exact hH.isAcyclic_dir.not_transGen_self v (hflat hvv)
   have _ : Nonempty T := Set.nonempty_coe_sort.mpr hT
   obtain ⟨u, hu⟩ := (hDt.induce T).exists_isSink
-  exact ⟨u.1, u.2, fun w hw htr ↦ hu.not_adj ⟨w, hw⟩ (Digraph.induce_adj.mpr htr)⟩
+  exact ⟨u.val, u.property, fun w hw htr ↦ hu.not_adj ⟨w, hw⟩ (Digraph.induce_adj.mpr htr)⟩
 
 private lemma exists_reachable_subset_forall_not_isFixableIn [Finite V] {G : MixedGraph V}
     {B U₀ : Set V} (hU₀ : G.IsReachableSet U₀) (hBU₀ : B ⊆ U₀) {P : Set V → Prop} (hP₀ : P U₀)
@@ -329,7 +334,8 @@ private lemma prod_inducedDistricts_setFinset (G : MixedGraph V) (R : Set V) (f 
 private lemma isBidirectedConnected_of_mem_inducedDistricts {G : MixedGraph V} {R D : Set V}
     (hD : D ∈ G.inducedDistricts R) : G.IsBidirectedConnected D := by
   obtain ⟨v, _, rfl⟩ := mem_inducedDistricts_iff.mp hD
-  exact ((G.fixSet Rᶜ).isBidirectedConnected_district v).mono_graph (G.fixSet_le Rᶜ).2
+  exact ((G.fixSet Rᶜ).isBidirectedConnected_district v).mono_graph
+    (le_iff.mp (G.fixSet_le Rᶜ)).2
 
 /-- When `R` is bidirected-connected in `G`, `G.inducedDistricts R` is the singleton `{R}`. -/
 theorem inducedDistricts_eq_singleton_of_isBidirectedConnected {G : MixedGraph V} {R : Set V}
@@ -337,13 +343,14 @@ theorem inducedDistricts_eq_singleton_of_isBidirectedConnected {G : MixedGraph V
   have hd (v : V) (hv : v ∈ R) : (G.fixSet Rᶜ).district v = R := by
     refine Subset.antisymm (district_fixSet_compl_subset hv) fun u hu ↦ mem_district_iff.mpr ?_
     obtain ⟨p⟩ := (isBidirectedConnected_iff.mp hconn).2 hv hu
-    suffices ∀ {a b : R}, (G.bidir.induce R).Walk a b → (G.fixSet Rᶜ).bidir.Reachable a.1 b.1 from
+    suffices ∀ {a b : R}, (G.bidir.induce R).Walk a b →
+        (G.fixSet Rᶜ).bidir.Reachable a.val b.val from
       this p
     intro a b q; induction q with
     | nil => exact .refl _
     | @cons a b _ hadj _ ih =>
-      exact ((G.bidir_fixSet_adj Rᶜ a.1 b.1).mpr
-        ⟨notMem_compl_iff.mpr a.2, notMem_compl_iff.mpr b.2, hadj⟩).reachable.trans ih
+      exact ((G.bidir_fixSet_adj Rᶜ a.val b.val).mpr
+        ⟨notMem_compl_iff.mpr a.property, notMem_compl_iff.mpr b.property, hadj⟩).reachable.trans ih
   ext D; simp only [mem_inducedDistricts_iff, Finset.mem_singleton]
   obtain ⟨v₀, hv₀⟩ := hconn.nonempty
   exact ⟨fun ⟨v, hv, hD⟩ ↦ hD.symm.trans (hd v hv), fun hDR ↦ ⟨v₀, hv₀, hDR.symm ▸ hd v₀ hv₀⟩⟩
@@ -360,20 +367,21 @@ theorem IsADMG.isIntrinsicSet_of_mem_inducedDistricts {G : MixedGraph V} (hG : G
   suffices U = D from isIntrinsicSet_iff.mpr
     ⟨this ▸ hU, isBidirectedConnected_of_mem_inducedDistricts hD⟩
   refine Subset.antisymm (fun x hxU ↦ by_contra fun hxnD ↦ ?_) hDU
-  let T : Set U := {y | y.1 ∉ D}
+  let T : Set U := {y | y.val ∉ D}
   have hxT : (⟨x, hxU⟩ : U) ∈ T := hxnD
   obtain ⟨u, huT, humax⟩ := exists_mem_sdiff_forall_not_transGen (hG.induce U) ⟨⟨x, hxU⟩, hxT⟩
-  refine hno u.1 ⟨u.2, huT⟩ (isFixableIn_iff_isFixable_induce.mpr
-    ⟨u.2, isFixable_iff_forall.mpr fun w hbi hdir ↦ ?_⟩)
+  refine hno u.val ⟨u.property, huT⟩ (isFixableIn_iff_isFixable_induce.mpr
+    ⟨u.property, isFixable_iff_forall.mpr fun w hbi hdir ↦ ?_⟩)
   have hwT : w ∈ T := fun hwD ↦ by
     rcases hbi.symm with ⟨p⟩
-    suffices ∀ {a b : U}, (G.induce U).bidir.Walk a b → (G.fixSet Rᶜ).bidir.Reachable a.1 b.1 from
+    suffices ∀ {a b : U}, (G.induce U).bidir.Walk a b →
+        (G.fixSet Rᶜ).bidir.Reachable a.val b.val from
       huT (hd₀ ▸ mem_district_iff.mpr ((mem_district_iff.mp (hd₀.symm ▸ hwD)).trans (this p)))
     intro a b q; induction q with
     | nil => exact .refl _
     | @cons a b _ hadj _ ihq =>
-      exact ((G.bidir_fixSet_adj Rᶜ a.1 b.1).mpr
-        ⟨notMem_compl_iff.mpr (hUR a.2), notMem_compl_iff.mpr (hUR b.2),
+      exact ((G.bidir_fixSet_adj Rᶜ a.val b.val).mpr
+        ⟨notMem_compl_iff.mpr (hUR a.property), notMem_compl_iff.mpr (hUR b.property),
           induce_bidir_adj.mp hadj⟩).reachable.trans ihq
   rcases ReflTransGen.cases_head hdir with rfl | ⟨_, huz, hzw⟩
   · rfl

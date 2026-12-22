@@ -89,6 +89,9 @@ modulators, and arc-modification sets towards transitivity:
 * M. Weller, C. Komusiewicz, R. Niedermeier, and J. Uhlmann, *On making directed graphs transitive*,
   Journal of Computer and System Sciences **78** (2012), no. 2, 559–574,
   doi:10.1016/j.jcss.2011.07.001.
+* Arnaud Casteigts, Nils Morawietz, Petra Wolf, *Distance to Transitivity: New Parameters for
+  Taming Reachability in Temporal Graphs*, arXiv:2406.19514 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -108,11 +111,11 @@ variable {V : Type*}
 
 /-- The induced subdigraph of `G` on a vertex subset `S : Set V`. -/
 def induce (G : Digraph V) (S : Set V) : Digraph S where
-  Adj u v := G.Adj u.1 v.1
+  Adj u v := G.Adj u.val v.val
 
 @[simp]
 theorem induce_adj (G : Digraph V) (S : Set V) (u v : S) :
-    (induce G S).Adj u v ↔ G.Adj u.1 v.1 := by
+    (induce G S).Adj u v ↔ G.Adj u.val v.val := by
   rfl
 
 /-- The subdigraph `G - S` obtained by deleting a vertex subset `S : Set V` from `G`. -/
@@ -121,7 +124,7 @@ def deleteVerts (G : Digraph V) (S : Set V) : Digraph (↑(Sᶜ : Set V)) :=
 
 @[simp]
 theorem deleteVerts_adj (G : Digraph V) (S : Set V) (u v : ↑(Sᶜ : Set V)) :
-    (deleteVerts G S).Adj u v ↔ G.Adj u.1 v.1 := by
+    (deleteVerts G S).Adj u v ↔ G.Adj u.val v.val := by
   rfl
 
 /-- A directed graph `G` is transitive if its arc relation `G.Adj` is transitive. -/
@@ -651,12 +654,12 @@ transitivity modulator of `G` and `U : Set V` any vertex subset inducing
 `G' = G.toSimpleGraphStrict.induce U`. If two white vertices `u, v ∈ U` (`u.1 ∉ B`, `v.1 ∉ B`) are
 adjacent in `G'`, then they have identical closed neighborhoods in `G'`. -/
 theorem trueTwins_of_isInherentTransitivityModulator {G : Digraph V} {B U : Set V}
-    (hB : IsInherentTransitivityModulator G B) {u v : U} (hu : u.1 ∉ B) (hv : v.1 ∉ B)
+    (hB : IsInherentTransitivityModulator G B) {u v : U} (hu : u.val ∉ B) (hv : v.val ∉ B)
     (huv : (G.toSimpleGraphStrict.induce U).Adj u v) (w : U) :
     (w = u ∨ (G.toSimpleGraphStrict.induce U).Adj u w) ↔
       (w = v ∨ (G.toSimpleGraphStrict.induce U).Adj v w) := by
   rcases hB with ⟨M, hMB, hM⟩
-  have step : ∀ {x y : U}, x.1 ∉ B → y.1 ∉ B →
+  have step : ∀ {x y : U}, x.val ∉ B → y.val ∉ B →
       (G.toSimpleGraphStrict.induce U).Adj x y →
       w = x ∨ (G.toSimpleGraphStrict.induce U).Adj x w →
       w = y ∨ (G.toSimpleGraphStrict.induce U).Adj y w := by
@@ -666,15 +669,15 @@ theorem trueTwins_of_isInherentTransitivityModulator {G : Digraph V} {B U : Set 
     rcases hwx with rfl | hxw
     · exact Or.inr hxy.symm
     · refine Or.inr ⟨Subtype.coe_ne_coe.mpr (Ne.symm hwy), ?_, ?_⟩
-      · have hyxM : (y.1, x.1) ∉ M := fun h ↦ hy (hMB h).1
-        have hxwM : (x.1, w.1) ∉ M := fun h ↦ hx (hMB h).1
-        have hywM : (y.1, w.1) ∉ M := fun h ↦ hy (hMB h).1
+      · have hyxM : (y.val, x.val) ∉ M := fun h ↦ hy (hMB h).1
+        have hxwM : (x.val, w.val) ∉ M := fun h ↦ hx (hMB h).1
+        have hywM : (y.val, w.val) ∉ M := fun h ↦ hy (hMB h).1
         exact (modifyArcs_adj_of_notMem hywM).mp <|
           hM ((modifyArcs_adj_of_notMem hyxM).mpr hxy.2.2)
             ((modifyArcs_adj_of_notMem hxwM).mpr hxw.2.1)
-      · have hwxM : (w.1, x.1) ∉ M := fun h ↦ hx (hMB h).2
-        have hxyM : (x.1, y.1) ∉ M := fun h ↦ hx (hMB h).1
-        have hwyM : (w.1, y.1) ∉ M := fun h ↦ hy (hMB h).2
+      · have hwxM : (w.val, x.val) ∉ M := fun h ↦ hx (hMB h).2
+        have hxyM : (x.val, y.val) ∉ M := fun h ↦ hx (hMB h).1
+        have hwyM : (w.val, y.val) ∉ M := fun h ↦ hy (hMB h).2
         exact (modifyArcs_adj_of_notMem hwyM).mp <|
           hM ((modifyArcs_adj_of_notMem hwxM).mpr hxw.2.2)
             ((modifyArcs_adj_of_notMem hxyM).mpr hxy.2.1)
@@ -685,17 +688,17 @@ and any vertex `w ∈ U` (in particular a blue vertex `w.1 ∈ B`) is adjacent i
 `G' = G.toSimpleGraphStrict.induce U` to two distinct white vertices `u, v ∈ U` (`u.1 ∉ B`,
 `v.1 ∉ B`), then `u` and `v` are directly adjacent in `G'`. -/
 theorem adj_of_common_neighbor_of_isInherentTransitivityModulator {G : Digraph V} {B U : Set V}
-    (hB : IsInherentTransitivityModulator G B) {w u v : U} (hu : u.1 ∉ B) (hv : v.1 ∉ B)
+    (hB : IsInherentTransitivityModulator G B) {w u v : U} (hu : u.val ∉ B) (hv : v.val ∉ B)
     (hwu : (G.toSimpleGraphStrict.induce U).Adj w u)
     (hwv : (G.toSimpleGraphStrict.induce U).Adj w v) (huv : u ≠ v) :
     (G.toSimpleGraphStrict.induce U).Adj u v := by
   rcases hB with ⟨M, hMB, hM⟩
-  have huwM : (u.1, w.1) ∉ M := fun h ↦ hu (hMB h).1
-  have hwvM : (w.1, v.1) ∉ M := fun h ↦ hv (hMB h).2
-  have huvM : (u.1, v.1) ∉ M := fun h ↦ hu (hMB h).1
-  have hvwM : (v.1, w.1) ∉ M := fun h ↦ hv (hMB h).1
-  have hwuM : (w.1, u.1) ∉ M := fun h ↦ hu (hMB h).2
-  have hvuM : (v.1, u.1) ∉ M := fun h ↦ hv (hMB h).1
+  have huwM : (u.val, w.val) ∉ M := fun h ↦ hu (hMB h).1
+  have hwvM : (w.val, v.val) ∉ M := fun h ↦ hv (hMB h).2
+  have huvM : (u.val, v.val) ∉ M := fun h ↦ hu (hMB h).1
+  have hvwM : (v.val, w.val) ∉ M := fun h ↦ hv (hMB h).1
+  have hwuM : (w.val, u.val) ∉ M := fun h ↦ hu (hMB h).2
+  have hvuM : (v.val, u.val) ∉ M := fun h ↦ hv (hMB h).1
   refine ⟨Subtype.coe_ne_coe.mpr huv, ?_, ?_⟩
   · exact (modifyArcs_adj_of_notMem huvM).mp <|
       hM ((modifyArcs_adj_of_notMem huwM).mpr hwu.2.2)
@@ -706,7 +709,7 @@ theorem adj_of_common_neighbor_of_isInherentTransitivityModulator {G : Digraph V
 
 private theorem adj_of_walk_to_white_of_isArcAdditionSet {G : Digraph V} {B U : Set V}
     {M : Set (V × V)} (hMB : M ⊆ B ×ˢ B) (hM : IsArcAdditionSet G M) {x a : U}
-    (q : (G.toSimpleGraphStrict.induce U).Walk x a) (ha : a.1 ∉ B) (hax : a ≠ x) :
+    (q : (G.toSimpleGraphStrict.induce U).Walk x a) (ha : a.val ∉ B) (hax : a ≠ x) :
     (G.toSimpleGraphStrict.induce U).Adj a x := by
   induction q with
   | nil => exact absurd rfl hax
@@ -716,8 +719,8 @@ private theorem adj_of_walk_to_white_of_isArcAdditionSet {G : Digraph V} {B U : 
     have hzw_adj : (G.toSimpleGraphStrict.induce U).Adj z w := ih ha hzw
     have liftAdj : ∀ {p₁ p₂ : V}, G.Adj p₁ p₂ → (modifyArcs G M).Adj p₁ p₂ :=
       fun hp ↦ (hM.modifyArcs_adj_iff _ _).mpr (Or.inl hp)
-    have hzyM : (z.1, y.1) ∉ M := fun hm ↦ ha (hMB hm).1
-    have hyzM : (y.1, z.1) ∉ M := fun hm ↦ ha (hMB hm).2
+    have hzyM : (z.val, y.val) ∉ M := fun hm ↦ ha (hMB hm).1
+    have hyzM : (y.val, z.val) ∉ M := fun hm ↦ ha (hMB hm).2
     refine ⟨Subtype.coe_ne_coe.mpr hax, ?_, ?_⟩
     · exact (modifyArcs_adj_of_notMem hzyM).mp <|
         hM.2 (liftAdj hzw_adj.2.1) (liftAdj hyw.2.2)
@@ -729,7 +732,7 @@ set towards transitivity of `G`, then every white vertex `u ∈ U` (`u.1 ∉ B`)
 `G' = G.toSimpleGraphStrict.induce U` to every other vertex `z ∈ U` in its connected component in
 `G'`. -/
 theorem adj_of_reachable_of_isArcAdditionSet {G : Digraph V} {B U : Set V} {M : Set (V × V)}
-    (hMB : M ⊆ B ×ˢ B) (hM : IsArcAdditionSet G M) {u z : U} (hu : u.1 ∉ B)
+    (hMB : M ⊆ B ×ˢ B) (hM : IsArcAdditionSet G M) {u z : U} (hu : u.val ∉ B)
     (hreach : (G.toSimpleGraphStrict.induce U).Reachable u z) (huz : u ≠ z) :
     (G.toSimpleGraphStrict.induce U).Adj u z := by
   obtain ⟨p⟩ := hreach

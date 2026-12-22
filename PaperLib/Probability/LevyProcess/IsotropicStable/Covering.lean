@@ -43,6 +43,11 @@ $C > 0$).
   `ProbabilityTheory.IsIsotropicStableLevyProcess.expected_dyadicPathCubeSet_encard_le`,
   `ProbabilityTheory.exists_stable_expected_cube_cover`: Pruitt–Taylor [PT69] uniform
   expected dyadic-cube cover theorem.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +184,9 @@ private lemma lintegral_inv_exp_rpow {c q : ℝ} (hc : 0 < c) (hq : -1 < q) :
             Real.exp (-u)) := by simp only [Real.rpow_one]; ring
       _ = c ^ (-q) * (u ^ q * Real.exp (-u)) := by
           rw [← Real.rpow_add hc, ← Real.rpow_add hc, ← Real.rpow_add hu]
-          congr 2 <;> [congr 1; congr 1] <;> ring
+          congr 2
+          · ring
+          · congr 1; ring
   have hint_g : IntegrableOn (fun u : ℝ ↦ c ^ (-q) * (u ^ q * Real.exp (-u))) (Ioi 0) volume :=
     (integrableOn_rpow_mul_exp_neg_rpow (p := 1) hq one_pos |>.congr_fun
       (fun u _ ↦ by simp) measurableSet_Ioi).const_mul _
@@ -750,24 +757,24 @@ length `a`: all `z : Fin d → ℤ` hit by `X (s₀ + k / 2 ^ n * c) ω` for som
 def dyadicPathCubeSet {Ω : Type*} {d : ℕ} (X : ℝ → Ω → EuclideanSpace ℝ (Fin d))
     (s₀ c a : ℝ) (ω : Ω) : Set (Fin d → ℤ) :=
   ⋃ n : ℕ, {z | ∃ k : Fin (2 ^ n + 1),
-    X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z}
+    X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z}
 
 theorem dyadicPathCubeSet_def {Ω : Type*} {d : ℕ} (X : ℝ → Ω → EuclideanSpace ℝ (Fin d))
     (s₀ c a : ℝ) (ω : Ω) :
     dyadicPathCubeSet X s₀ c a ω = ⋃ n : ℕ, {z | ∃ k : Fin (2 ^ n + 1),
-      X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z} := rfl
+      X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z} := rfl
 
 @[simp, grind =]
 theorem mem_dyadicPathCubeSet_iff {Ω : Type*} {d : ℕ}
     {X : ℝ → Ω → EuclideanSpace ℝ (Fin d)} {s₀ c a : ℝ} {ω : Ω} {z : Fin d → ℤ} :
     z ∈ dyadicPathCubeSet X s₀ c a ω ↔ ∃ n : ℕ, ∃ k : Fin (2 ^ n + 1),
-      X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z := by
+      X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z := by
   simp [dyadicPathCubeSet_def]
 
 private lemma dyadic_time_mem_Icc {s₀ c : ℝ} (hc : 0 < c) (n : ℕ) (k : Fin (2 ^ n + 1)) :
-    s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c ∈ Icc s₀ (s₀ + c) := by
-  have hk : (k.1 : ℝ) ≤ (2 ^ n : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.2
-  have hdiv : (k.1 : ℝ) / (2 ^ n : ℝ) ≤ 1 := (div_le_one (by positivity)).mpr hk
+    s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c ∈ Icc s₀ (s₀ + c) := by
+  have hk : (k.val : ℝ) ≤ (2 ^ n : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
+  have hdiv : (k.val : ℝ) / (2 ^ n : ℝ) ≤ 1 := (div_le_one (by positivity)).mpr hk
   exact ⟨le_add_of_nonneg_right (by positivity),
     add_le_add_right (mul_le_of_le_one_left hc.le hdiv) s₀⟩
 
@@ -776,7 +783,7 @@ theorem measurableSet_mem_dyadicPathCubeSet {Ω : Type*} [MeasurableSpace Ω] {d
     (hX : IsIsotropicStableLevyProcess P X α C) (hs₀ : 0 ≤ s₀) (hc : 0 < c) (z : Fin d → ℤ) :
     MeasurableSet {ω | z ∈ dyadicPathCubeSet X s₀ c a ω} := by
   have heq : {ω | z ∈ dyadicPathCubeSet X s₀ c a ω} = ⋃ n : ℕ, ⋃ k : Fin (2 ^ n + 1),
-      (X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c)) ⁻¹' closedGridCube d a z := by
+      (X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c)) ⁻¹' closedGridCube d a z := by
     ext ω; simp [dyadicPathCubeSet_def]
   rw [heq]
   refine MeasurableSet.iUnion fun n ↦ MeasurableSet.iUnion fun k ↦
@@ -821,7 +828,7 @@ theorem finite_dyadicPathCubeSet {Ω : Type*} [MeasurableSpace Ω] {d : ℕ}
   refine F.finite_toSet.subset fun z hz ↦ ?_
   rw [dyadicPathCubeSet_def, mem_iUnion] at hz
   obtain ⟨n, k, hk⟩ := hz
-  let q : ℝ := s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c
+  let q : ℝ := s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c
   have hq : q ∈ Icc s₀ (s₀ + c) := dyadic_time_mem_Icc hc n k
   have hnorm : ‖X q ω‖ ≤ R := by
     have hmem : X q ω ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) R :=
@@ -901,20 +908,20 @@ theorem mem_biUnion_dyadicPathCubeSet {Ω : Type*} [MeasurableSpace Ω] {d : ℕ
           (by exact_mod_cast hmul)
       omega
     let k : Fin (2 ^ n + 1) := ⟨kNat, hk_lt_pow⟩
-    let q : ℝ := s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c
+    let q : ℝ := s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c
     have h2n : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     have ht_lt_q : t < q := by
-      have h1 : (t - s₀) / c * (2 : ℝ) ^ n < (k.1 : ℝ) := by
+      have h1 : (t - s₀) / c * (2 : ℝ) ^ n < (k.val : ℝ) := by
         dsimp [k, kNat]; push_cast; exact Nat.lt_floor_add_one _
-      have h2 : t - s₀ < (k.1 : ℝ) / (2 ^ n : ℝ) * c := by
-        have h1' : (t - s₀) / c < (k.1 : ℝ) / (2 ^ n : ℝ) := (lt_div_iff₀ h2n).mpr h1
+      have h2 : t - s₀ < (k.val : ℝ) / (2 ^ n : ℝ) * c := by
+        have h1' : (t - s₀) / c < (k.val : ℝ) / (2 ^ n : ℝ) := (lt_div_iff₀ h2n).mpr h1
         calc t - s₀ = (t - s₀) / c * c := by field_simp [hc.ne']
-          _ < (k.1 : ℝ) / (2 ^ n : ℝ) * c := mul_lt_mul_of_pos_right h1' hc
+          _ < (k.val : ℝ) / (2 ^ n : ℝ) * c := mul_lt_mul_of_pos_right h1' hc
       dsimp [q]; linarith
     have hq_le : q ≤ t + c / (2 : ℝ) ^ n := by
       have h1 : (⌊(t - s₀) / c * (2 : ℝ) ^ n⌋₊ : ℝ) ≤ (t - s₀) / c * (2 : ℝ) ^ n :=
         Nat.floor_le (mul_nonneg (div_nonneg (sub_nonneg.mpr ht.1) hc.le) h2n.le)
-      have h2 : (k.1 : ℝ) / (2 ^ n : ℝ) * c ≤ (t - s₀) + c / (2 : ℝ) ^ n := by
+      have h2 : (k.val : ℝ) / (2 ^ n : ℝ) * c ≤ (t - s₀) + c / (2 : ℝ) ^ n := by
         dsimp [k, kNat]; push_cast
         calc ((⌊(t - s₀) / c * (2 : ℝ) ^ n⌋₊ : ℝ) + 1) / (2 ^ n : ℝ) * c
             ≤ ((t - s₀) / c * (2 : ℝ) ^ n + 1) / (2 ^ n : ℝ) * c := by gcongr
@@ -958,13 +965,13 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
   have hbp : 0 < stableBoxOneProb d α C :=
     stableBoxOneProb_pos hX.alpha_pos hX.alpha_le_two hX.scale_pos
   let S_n (n : ℕ) (ω : Ω) : Set (Fin d → ℤ) := {z | ∃ k : Fin (2 ^ n + 1),
-    X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z}
+    X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c) ω ∈ closedGridCube d a z}
   have hSn_mono : ∀ n ω, S_n n ω ⊆ S_n (n + 1) ω := by
     intro n ω z ⟨k, hk⟩
-    refine ⟨⟨2 * k.1, by have := k.2; rw [pow_succ]; omega⟩, ?_⟩
-    have hq_eq : s₀ + ((⟨2 * k.1, by have := k.2; rw [pow_succ]; omega⟩ :
-          Fin (2 ^ (n + 1) + 1)).1 : ℝ) / (2 ^ (n + 1) : ℝ) * c =
-        s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c := by
+    refine ⟨⟨2 * k.val, by have := k.isLt; rw [pow_succ]; omega⟩, ?_⟩
+    have hq_eq : s₀ + ((⟨2 * k.val, by have := k.isLt; rw [pow_succ]; omega⟩ :
+          Fin (2 ^ (n + 1) + 1)).val : ℝ) / (2 ^ (n + 1) : ℝ) * c =
+        s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c := by
       push_cast; rw [pow_succ]; ring
     rwa [hq_eq]
   have hSn_mono' : ∀ ω, Monotone (fun n ↦ S_n n ω) := fun ω ↦
@@ -985,7 +992,7 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
     rw [heq]
     refine Measurable.tsum fun z ↦ measurable_const.indicator ?_
     have hz_eq : {ω | z ∈ S_n n ω} = ⋃ k : Fin (2 ^ n + 1),
-        (X (s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c)) ⁻¹' closedGridCube d a z := by
+        (X (s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c)) ⁻¹' closedGridCube d a z := by
       ext ω; simp [S_n]
     rw [hz_eq]
     exact MeasurableSet.iUnion fun k ↦ (measurableSet_closedGridCube d a z).preimage
@@ -993,7 +1000,7 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
   have h_step : ∀ n : ℕ, ∫⁻ ω, ((S_n n ω).encard : ℝ≥0∞) ∂P ≤
       ENNReal.ofReal ((3 : ℝ) ^ d / stableBoxOneProb d α C) := by
     intro n
-    let q (k : Fin (2 ^ n + 1)) : ℝ := s₀ + (k.1 : ℝ) / (2 ^ n : ℝ) * c
+    let q (k : Fin (2 ^ n + 1)) : ℝ := s₀ + (k.val : ℝ) / (2 ^ n : ℝ) * c
     have hq_mem : ∀ k : Fin (2 ^ n + 1), q k ∈ Icc s₀ (s₀ + c) := fun k ↦
       dyadic_time_mem_Icc hc n k
     have hq_nonneg : ∀ k : Fin (2 ^ n + 1), 0 ≤ q k := fun k ↦ hs₀.trans (hq_mem k).1
@@ -1025,11 +1032,11 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
         classical
         let P_hit (m : ℕ) : Prop :=
           ∃ hm : m < 2 ^ n + 1, X (q ⟨m, hm⟩) ω ∈ closedGridCube d a z
-        have hex : ∃ m, P_hit m := by rcases hz with ⟨k, hk⟩; exact ⟨k.1, k.2, hk⟩
+        have hex : ∃ m, P_hit m := by rcases hz with ⟨k, hk⟩; exact ⟨k.val, k.isLt, hk⟩
         let m₀ : ℕ := Nat.find hex
         obtain ⟨hm₀, hit⟩ := Nat.find_spec hex
         refine mem_iUnion.mpr ⟨⟨m₀, hm₀⟩, hit, fun i hi hhit ↦ ?_⟩
-        exact Nat.find_min hex (show i.1 < m₀ from hi) ⟨i.2, hhit⟩
+        exact Nat.find_min hex (show i.val < m₀ from hi) ⟨i.isLt, hhit⟩
       · intro h; rcases mem_iUnion.mp h with ⟨k, hk, _⟩; exact ⟨k, hk⟩
     let qnn (j : Fin (2 ^ n + 1)) : ℝ≥0 := ⟨q j, hq_nonneg j⟩
     let τ : Fin (2 ^ n + 2) → ℝ≥0 := Fin.cases 0 qnn
@@ -1045,17 +1052,17 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
     let Δ : Fin (2 ^ n + 1) → Ω → EuclideanSpace ℝ (Fin d) :=
       fun m ω ↦ X (τ m.succ : ℝ) ω - X (τ m.castSucc : ℝ) ω
     have hΔm : ∀ m, Measurable (Δ m) := fun m ↦
-      (hX.isLevyProcess.measurable_eval (τ m.succ).2).sub
-        (hX.isLevyProcess.measurable_eval (τ m.castSucc).2)
+      (hX.isLevyProcess.measurable_eval (τ m.succ).val_nonneg).sub
+        (hX.isLevyProcess.measurable_eval (τ m.castSucc).val_nonneg)
     have h_ind : iIndepFun Δ P := hX.isLevyProcess.hasIndepIncrements (2 ^ n + 1) τ hτ_mono
     have h_tel : ∀ (m : ℕ) (hm : m < 2 ^ n + 1) (ω : Ω),
-        ∑ r ∈ Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ m), Δ r ω =
+        ∑ r ∈ Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ m), Δ r ω =
           X (q ⟨m, hm⟩) ω := by
       intro m
       induction m with
       | zero =>
         intro hm ω
-        have hflt : Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ 0) = {⟨0, hm⟩} := by
+        have hflt : Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ 0) = {⟨0, hm⟩} := by
           ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff]; omega
         rw [hflt, Finset.sum_singleton]
@@ -1066,12 +1073,12 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
       | succ m ih =>
         intro hm ω
         have hm' : m < 2 ^ n + 1 := Nat.lt_of_succ_lt hm
-        have hflt : Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ m + 1) =
-            insert ⟨m + 1, hm⟩ (Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ m)) := by
+        have hflt : Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ m + 1) =
+            insert ⟨m + 1, hm⟩ (Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ m)) := by
           ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]; omega
         have hnot : (⟨m + 1, hm⟩ : Fin (2 ^ n + 1)) ∉
-            Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ m) := fun h ↦
+            Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ m) := fun h ↦
           Nat.not_succ_le_self m (Finset.mem_filter.mp h).2
         rw [hflt, Finset.sum_insert hnot, ih hm' ω]
         have hΔeq : Δ ⟨m + 1, hm⟩ ω = X (q ⟨m + 1, hm⟩) ω - X (q ⟨m, hm'⟩) ω := by
@@ -1085,14 +1092,14 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
     have h_indep_AB : ∀ z k, P (A z k ∩ B k) = P (A z k) * P (B k) := by
       intro z k
       let I₁ : Finset (Fin (2 ^ n + 1)) :=
-        Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ m.1 ≤ k.1)
+        Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ m.val ≤ k.val)
       let I₂ : Finset (Fin (2 ^ n + 1)) :=
-        Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ k.1 < m.1)
+        Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ k.val < m.val)
       have hdisj : Disjoint I₁ I₂ := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
       have hind := h_ind.indepFun_finset I₁ I₂ hdisj hΔm
       let S₁ : Set (I₁ → EuclideanSpace ℝ (Fin d)) :=
         {v | (∑ m : I₁, v m) ∈ closedGridCube d a z ∧ ∀ i : Fin (2 ^ n + 1), i < k →
-          (∑ m : I₁, if m.1.1 ≤ i.1 then v m else 0) ∉ closedGridCube d a z}
+          (∑ m : I₁, if m.val.val ≤ i.val then v m else 0) ∉ closedGridCube d a z}
       let S₂ : Set (I₂ → EuclideanSpace ℝ (Fin d)) :=
         {v | ∀ j : Fin d, |(∑ m : I₂, v m) j| < a}
       have hS₁ : MeasurableSet S₁ := by
@@ -1100,7 +1107,7 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
               closedGridCube d a z) ∩
             ⋂ i : Fin (2 ^ n + 1), ⋂ (_ : i < k),
               ((fun v : I₁ → EuclideanSpace ℝ (Fin d) ↦
-                ∑ m : I₁, if m.1.1 ≤ i.1 then v m else 0) ⁻¹' closedGridCube d a z)ᶜ := by
+                ∑ m : I₁, if m.val.val ≤ i.val then v m else 0) ⁻¹' closedGridCube d a z)ᶜ := by
           ext v; simp [S₁]
         rw [heq]
         refine ((measurableSet_closedGridCube d a z).preimage
@@ -1108,7 +1115,7 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
         exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦
           ((measurableSet_closedGridCube d a z).preimage
             (Finset.measurable_sum Finset.univ fun m _ ↦ by
-              by_cases hm : m.1.1 ≤ i.1
+              by_cases hm : m.val.val ≤ i.val
               · simp only [hm, ↓reduceIte]; exact measurable_pi_apply m
               · simp [hm])).compl
       have hS₂ : MeasurableSet S₂ := by
@@ -1117,40 +1124,41 @@ theorem expected_dyadicPathCubeSet_encard_le (hX : IsIsotropicStableLevyProcess 
         exact MeasurableSet.iInter fun j ↦ measurableSet_Iio.preimage
           (continuous_abs.measurable.comp ((PiLp.continuous_apply 2 (fun _ ↦ ℝ) j).measurable.comp
             (Finset.measurable_sum Finset.univ fun m _ ↦ measurable_pi_apply m)))
-      have hA_pre : A z k = (fun ω (m : I₁) ↦ Δ m.1 ω) ⁻¹' S₁ := by
+      have hA_pre : A z k = (fun ω (m : I₁) ↦ Δ m.val ω) ⁻¹' S₁ := by
         ext ω
         have hsum_i : ∀ (i : Fin (2 ^ n + 1)), i ≤ k →
-            ∑ m : I₁, (if m.1.1 ≤ i.1 then Δ m.1 ω else 0) = X (q i) ω := fun i hik ↦ by
+            ∑ m : I₁, (if m.val.val ≤ i.val then Δ m.val ω else 0) = X (q i) ω := fun i hik ↦ by
           rw [Finset.univ_eq_attach, Finset.sum_attach I₁
-            (fun m ↦ if m.1 ≤ i.1 then Δ m ω else 0),
+            (fun m ↦ if m.val ≤ i.val then Δ m ω else 0),
             ← Finset.sum_filter]
-          have hflt : I₁.filter (fun m : Fin (2 ^ n + 1) ↦ m.1 ≤ i.1) =
-              Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ m.1 ≤ i.1) := by
+          have hflt : I₁.filter (fun m : Fin (2 ^ n + 1) ↦ m.val ≤ i.val) =
+              Finset.univ.filter (fun m : Fin (2 ^ n + 1) ↦ m.val ≤ i.val) := by
             ext m; simp only [I₁, Finset.mem_filter, Finset.mem_univ, true_and]; constructor
             · intro h; exact h.2
             · intro h; exact ⟨h.trans hik, h⟩
-          rw [hflt]; exact h_tel i.1 i.2 ω
-        have hsum_k : ∑ m : I₁, Δ m.1 ω = X (q k) ω := by
-          have hcon : ∑ m : I₁, Δ m.1 ω = ∑ m : I₁, (if m.1.1 ≤ k.1 then Δ m.1 ω else 0) :=
-            Finset.sum_congr rfl fun m _ ↦ by simp [(Finset.mem_filter.mp m.2).2]
+          rw [hflt]; exact h_tel i.val i.isLt ω
+        have hsum_k : ∑ m : I₁, Δ m.val ω = X (q k) ω := by
+          have hcon : ∑ m : I₁, Δ m.val ω =
+              ∑ m : I₁, (if m.val.val ≤ k.val then Δ m.val ω else 0) :=
+            Finset.sum_congr rfl fun m _ ↦ by simp [(Finset.mem_filter.mp m.property).2]
           exact hcon.trans (hsum_i k le_rfl)
         simp only [mem_preimage, S₁, mem_ofPred_eq, hsum_k]
         exact and_congr_right fun _ ↦ forall₂_congr fun i hik ↦ by rw [hsum_i i hik.le]
-      have hB_pre : B k = (fun ω (m : I₂) ↦ Δ m.1 ω) ⁻¹' S₂ := by
+      have hB_pre : B k = (fun ω (m : I₂) ↦ Δ m.val ω) ⁻¹' S₂ := by
         ext ω
         have hsplit_univ : ∑ m : Fin (2 ^ n + 1), Δ m ω =
             (∑ m ∈ I₁, Δ m ω) + (∑ m ∈ I₂, Δ m ω) := by
           rw [← Finset.sum_union hdisj, show I₁ ∪ I₂ = Finset.univ from by
             ext m; simp only [I₁, I₂, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-              true_and, iff_true]; exact le_or_gt m.1 k.1]
+              true_and, iff_true]; exact le_or_gt m.val k.val]
         have hsum_all : ∑ m : Fin (2 ^ n + 1), Δ m ω = X (s₀ + c) ω := by
           have h_univ : (Finset.univ : Finset (Fin (2 ^ n + 1))) =
-              Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.1 ≤ 2 ^ n) := by
+              Finset.univ.filter (fun r : Fin (2 ^ n + 1) ↦ r.val ≤ 2 ^ n) := by
             ext r; simp only [Finset.mem_univ, Finset.mem_filter, true_and, true_iff]
-            exact Nat.lt_succ_iff.mp r.2
+            exact Nat.lt_succ_iff.mp r.isLt
           rw [h_univ, h_tel (2 ^ n) (Nat.lt_succ_self (2 ^ n)) ω]
           congr 2; dsimp [q]; push_cast; rw [div_self (by positivity), one_mul]
-        have hsum_I₁ : ∑ m ∈ I₁, Δ m ω = X (q k) ω := h_tel k.1 k.2 ω
+        have hsum_I₁ : ∑ m ∈ I₁, Δ m ω = X (q k) ω := h_tel k.val k.isLt ω
         have hsum_I₂ : ∑ m : I₂, Δ m ω = X (s₀ + c) ω - X (q k) ω := by
           rw [Finset.univ_eq_attach, Finset.sum_attach I₂ (fun m ↦ Δ m ω)]
           exact eq_sub_of_add_eq' (hsum_I₁ ▸ hsplit_univ.symm.trans hsum_all)

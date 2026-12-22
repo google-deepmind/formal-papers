@@ -39,6 +39,11 @@ from the MV-algebra and Gödel-algebra subvarieties (`Fin 2` over `TAlgebra TNor
 - `PosetProduct.not_prelinear_forkPoset`, `PosetProduct.not_isMVAlgebra_finTwo_lukasiewicz`,
   `PosetProduct.not_isGodelAlgebra_finTwo_lukasiewicz`: separation witnesses on `Order.ForkPoset`
   and `Fin 2`.
+
+## References
+
+* Andrew Lewis-Smith, *A Kripke Semantics for Hajek's BL*, arXiv:2308.04518 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1036,8 +1041,8 @@ theorem not_isMVAlgebra_finTwo_lukasiewicz :
     by_cases hi : i = 0
     · subst hi; exact (hi0 (by simp [fFun])).elim
     · have hi1 : i = 1 :=
-        Fin.ext (by have := i.isLt; have h0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
-      subst hi1; exfalso; have hj1 : 1 < j.1 := hij; have hj2 : j.1 < 2 := j.isLt; omega
+        Fin.ext (by have := i.isLt; have h0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
+      subst hi1; exfalso; have hj1 : 1 < j.val := hij; have hj2 : j.val < 2 := j.isLt; omega
   let f : PosetProduct (Fin 2) (fun _ ↦ TAlgebra TNorm.lukasiewicz) := ⟨fFun, hfSloping⟩
   have hf0 : f 0 = 0 := by simp [f, fFun]
   have hf1 : f 1 = 1 := by simp [f, fFun]
@@ -1051,11 +1056,11 @@ theorem not_isMVAlgebra_finTwo_lukasiewicz :
       rw [hf1, BLAlgebra.neg_one]
       exact BLAlgebra.zero_ne_one_of_nontrivial
     · have hi1 : i = 1 :=
-        Fin.ext (by have := i.isLt; have h0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
+        Fin.ext (by have := i.isLt; have h0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
       subst hi1
       rw [neg_apply, BLAlgebra.slopingInf_of_forall, hf1, BLAlgebra.neg_one]
       intro v hv
-      exfalso; have hv1 : 1 < v.1 := hv; have hv2 : v.1 < 2 := v.isLt; omega
+      exfalso; have hv1 : 1 < v.val := hv; have hv2 : v.val < 2 := v.isLt; omega
   have hnn : BLAlgebra.neg (BLAlgebra.neg f) = 1 := by rw [hnegf, BLAlgebra.neg_zero]
   have h1f : (1 : PosetProduct (Fin 2) (fun _ ↦ TAlgebra TNorm.lukasiewicz)) = f :=
     hnn.symm.trans (hMV f)
@@ -1077,8 +1082,8 @@ theorem not_isGodelAlgebra_finTwo_lukasiewicz :
     by_cases hi : i = 0
     · subst hi; exact (hi0 (by simp [gFun])).elim
     · have hi1 : i = 1 :=
-        Fin.ext (by have := i.isLt; have h0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
-      subst hi1; exfalso; have hj1 : 1 < j.1 := hij; have hj2 : j.1 < 2 := j.isLt; omega
+        Fin.ext (by have := i.isLt; have h0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
+      subst hi1; exfalso; have hj1 : 1 < j.val := hij; have hj2 : j.val < 2 := j.isLt; omega
   let g : PosetProduct (Fin 2) (fun _ ↦ TAlgebra TNorm.lukasiewicz) := ⟨gFun, hgSloping⟩
   have hg1 : g 1 = ⟨halfUnitInterval⟩ := by simp [g, gFun]
   have hgg := congrArg (fun x : PosetProduct (Fin 2) (fun _ ↦ TAlgebra TNorm.lukasiewicz) ↦ x 1)

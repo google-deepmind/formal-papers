@@ -48,6 +48,8 @@ arising from fields, the Krasner hyperfield $\mathbb{K}$, and the tropical hyper
 * M. Baker and N. Bowler, *Matroids over partial hyperstructures*, Adv. Math. 343 (2019), 821--863.
 * M. Baker and O. Lorscheid, *Foundations of Matroids, Part 1: Matroids without Large Uniform
   Minors*, Mem. Amer. Math. Soc. 305 (2025), no. 1536.
+* Ari Pomeranz, *Caged Retractions of Polymatroids*, arXiv:2608.17130 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -707,7 +709,7 @@ private lemma formalSumCard_eq_zero_iff {G : Type*} [Monoid G] {x : MonoidAlgebr
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
   rw [formalSumCard_eq_sum, Finsupp.sum] at h
   ext g
-  simp only [MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   by_contra hg
   have hle := Finset.single_le_sum (f := x.coeff) (fun _ _ ↦ Nat.zero_le _)
     (Finsupp.mem_support_iff.mpr hg)
@@ -731,7 +733,7 @@ private lemma exists_single_of_formalSumCard_eq_one {G : Type*} [Monoid G]
   · subst hga; omega
   · by_contra hane
     have hle := Finset.single_le_sum (f := x.coeff) (fun _ _ ↦ Nat.zero_le _)
-      (Finset.mem_erase.mpr ⟨Ne.symm hga, Finsupp.mem_support_iff.mpr hane⟩)
+      (Finset.mem_erase.mpr ⟨hga, Finsupp.mem_support_iff.mpr hane⟩)
     omega
 
 private lemma formalSumCard_mapFormalSum {F₁ F₂ : Type*} [CommGroupWithZero F₁]
@@ -1121,25 +1123,25 @@ noncomputable instance instTractTropical : Tract TropicalTract where
         · simp [toFormalSum_of_ne_zero ha] at hc
         · rw [toFormalSum_of_ne_zero ha, toFormalSum_of_ne_zero hb,
             MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-            Finsupp.add_apply, Finsupp.single_eq_same] at hc
-          simp only [MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+            add_apply, Finsupp.single_eq_same] at hc
+          simp only [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hc
           omega
     · have hle1 : (toFormalSum a + toFormalSum b).coeff u ≤ 1 := by
-        rw [MonoidAlgebra.coeff_add, Finsupp.add_apply]
+        rw [MonoidAlgebra.coeff_add, add_apply]
         rcases eq_or_ne a 0 with rfl | ha <;> rcases eq_or_ne b 0 with rfl | hb
         · simp
         · rw [toFormalSum_zero, toFormalSum_of_ne_zero hb]
-          simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_single, Finsupp.coe_zero,
+          simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_single, FunLike.coe_zero,
             Pi.zero_apply, Finsupp.single_apply]
           split_ifs <;> omega
         · rw [toFormalSum_of_ne_zero ha, toFormalSum_zero]
-          simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_single, Finsupp.coe_zero,
+          simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_single, FunLike.coe_zero,
             Pi.zero_apply, Finsupp.single_apply]
           split_ifs <;> omega
         · rw [toFormalSum_of_ne_zero ha, toFormalSum_of_ne_zero hb]
           simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
           split_ifs with h1 h2
-          · exfalso; exact hba (congrArg Units.val (h1.trans h2.symm)).symm
+          · exfalso; exact hba (congrArg Units.val (h2.symm.trans h1))
           · omega
           · omega
           · omega
@@ -1170,20 +1172,20 @@ theorem isNearIdempotent_tropical : Tract.IsNearIdempotent TropicalTract := by
   rw [hsum]
   refine ⟨1, ?_, fun v hv ↦ ?_, ?_⟩
   · rw [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-      Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply]
+      Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same, Finsupp.single_apply]
     split_ifs with h1
-    · exact absurd h1.symm hw1
+    · exact absurd h1 hw1
     · omega
   · rw [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-      Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply] at hv
-    by_cases hv1 : 1 = v
+      Finsupp.mem_support_iff, add_apply, Finsupp.single_apply, Finsupp.single_apply] at hv
+    by_cases hv1 : v = 1
     · subst hv1; exact le_rfl
-    · by_cases hvw : w = v
+    · by_cases hvw : v = w
       · subst hvw; norm_num [w]
       · simp only [hv1, hvw, ↓reduceIte] at hv
         exact (hv rfl).elim
   · rw [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-      Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply]
+      add_apply, Finsupp.single_eq_same, Finsupp.single_apply]
     split_ifs <;> omega
 
 /-- No tract morphism exists from $\mathbb{K}$ into any field tract `FieldTract K`. -/

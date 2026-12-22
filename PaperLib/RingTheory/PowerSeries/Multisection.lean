@@ -51,6 +51,11 @@ the explicit elementary-symmetric Vandermonde cofactor inverse.
   cofactor inverse and its closed form at primitive roots of unity.
 * `PowerSeries.fibSeries`, `PowerSeries.quadSeries`, and concrete non-vacuity and sharpness
   witnesses over `ZMod 7`, `CyclotomicField 3 ℚ`, `ℤ`, `ℚ`, and `ZMod 8`.
+
+## References
+
+* Gary Detlefs, Wolfdieter Lang, *Improved Formula for the Multi-Section of the Linear
+  Three-Term Recurrence Sequence*, arXiv:2304.12937 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

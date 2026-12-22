@@ -82,16 +82,16 @@ theorem starGraph_isContained_iff_exists_le_degree {V : Type*} [Fintype V] {G : 
     rw [← card_neighborFinset_eq_degree] at hv
     obtain ⟨e⟩ : Nonempty (Fin k ↪ G.neighborFinset v) :=
       Function.Embedding.nonempty_of_card_le (by simpa only [Fintype.card_fin, Fintype.card_coe])
-    let f : Fin (k + 1) → V := Fin.cases v (fun i ↦ (e i).1)
+    let f : Fin (k + 1) → V := Fin.cases v (fun i ↦ (e i).val)
     have hf_adj : ∀ {x y : Fin (k + 1)},
         (starGraph (0 : Fin (k + 1))).Adj x y → G.Adj (f x) (f y) := by
       intro x y hxy
       rw [starGraph_adj] at hxy
       rcases hxy.2 with rfl | rfl
       · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.mpr hxy.1.symm
-        exact (G.mem_neighborFinset v _).mp (e i).2
+        exact (G.mem_neighborFinset v _).mp (e i).property
       · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.mpr hxy.1
-        exact ((G.mem_neighborFinset v _).mp (e i).2).symm
+        exact ((G.mem_neighborFinset v _).mp (e i).property).symm
     have hf_inj : Function.Injective f := by
       intro x y hxy
       by_cases hx : x = 0
@@ -99,15 +99,15 @@ theorem starGraph_isContained_iff_exists_le_degree {V : Type*} [Fintype V] {G : 
         by_cases hy : y = 0
         · exact hy.symm
         · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hy
-          have hve : v = (e j).1 := hxy
-          have hadj := (G.mem_neighborFinset v _).mp (e j).2
+          have hve : v = (e j).val := hxy
+          have hadj := (G.mem_neighborFinset v _).mp (e j).property
           rw [← hve] at hadj
           exact False.elim (G.loopless.irrefl v hadj)
       · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.mpr hx
         by_cases hy : y = 0
         · subst hy
-          have hve : v = (e i).1 := hxy.symm
-          have hadj := (G.mem_neighborFinset v _).mp (e i).2
+          have hve : v = (e i).val := hxy.symm
+          have hadj := (G.mem_neighborFinset v _).mp (e i).property
           rw [← hve] at hadj
           exact False.elim (G.loopless.irrefl v hadj)
         · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hy
@@ -139,7 +139,7 @@ theorem isEdgeRamsey₂_starGraph_top_iff {V : Type*} [Finite V] {G : SimpleGrap
   rw [isEdgeRamsey₂_iff]
   constructor
   · intro h R hRG hdeg
-    let C : G.EdgeLabeling (Fin 2) := fun e ↦ if e.1 ∈ R.edgeSet then 0 else 1
+    let C : G.EdgeLabeling (Fin 2) := fun e ↦ if e.val ∈ R.edgeSet then 0 else 1
     have hC0 : C.labelGraph 0 = R := by
       ext u v
       rw [EdgeLabeling.labelGraph_adj]
@@ -197,11 +197,11 @@ private lemma exists_isNClique_compl_of_forall_degree_lt {k : ℕ} :
       change k * m + 1 ≤ #(Finset.univ \ insert v₀ (R.neighborFinset v₀))
       omega
     have hdeg_ind : ∀ u : (S : Set V), (R.induce (S : Set V)).degree u < k := fun u ↦ by
-      have hle : (R.induce (S : Set V)).degree u ≤ R.degree u.1 := by
+      have hle : (R.induce (S : Set V)).degree u ≤ R.degree u.val := by
         rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
         refine card_le_card_of_injOn Subtype.val (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         exact (R.mem_neighborFinset _ _).mpr (((R.induce _).mem_neighborFinset u w).mp hw)
-      exact lt_of_le_of_lt hle (hdeg u.1)
+      exact lt_of_le_of_lt hle (hdeg u.val)
     obtain ⟨C', hC'⟩ := exists_isNClique_compl_of_forall_degree_lt (k := k) (m := m)
       (R := R.induce (S : Set V)) hdeg_ind (by simpa using hcard_S)
     have hcompl : (R.induce (S : Set V))ᶜ = Rᶜ.induce (S : Set V) := by
@@ -268,14 +268,14 @@ theorem edgeRamseyNumber₂_starGraph_top (k : ℕ) {n : ℕ} (hn : 1 ≤ n) :
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · have : IsEmpty (Fin (0 * (n - 1))) := ⟨fun x ↦ Fin.elim0 (Fin.cast (by simp) x)⟩
       have : #C = 0 := by rw [Finset.eq_empty_of_isEmpty C, Finset.card_empty]
-      have := hC.2; omega
+      have := hC.card_eq; omega
     · let g : Fin N → Fin (n - 1) := fun u ↦
         ⟨u.val / k, Nat.div_lt_of_lt_mul (show u.val < k * (n - 1) from u.isLt)⟩
       have hinj : Set.InjOn g (C : Set (Fin N)) := fun x hx y hy hxy ↦ by
         by_contra hne
-        exact ((sdiff_adj ..).mp (hC.1 hx hy hne)).2 ⟨hne, congrArg Fin.val hxy⟩
+        exact ((sdiff_adj ..).mp (hC.isClique hx hy hne)).2 ⟨hne, congrArg Fin.val hxy⟩
       have hcard_le := Finset.card_le_card_of_injOn g (fun _ _ ↦ Finset.mem_univ _) hinj
-      rw [Finset.card_univ, Fintype.card_fin, hC.2] at hcard_le
+      rw [Finset.card_univ, Fintype.card_fin, hC.card_eq] at hcard_le
       omega
 
 /-- Every finite graph `G` satisfying `G.IsEdgeRamsey₂ (starGraph (0 : Fin (k + 1))) K_n`
@@ -399,7 +399,7 @@ private lemma no_isolated_map_subtype {V : Type*} {G : SimpleGraph V} {s : Set V
   intro u hu
   obtain ⟨x, hxA, rfl⟩ := Finset.mem_map.mp hu
   obtain ⟨y, hyA, hxy⟩ := hA x hxA
-  exact ⟨y.1, Finset.mem_map.mpr ⟨y, hyA, rfl⟩, hxy⟩
+  exact ⟨y.val, Finset.mem_map.mpr ⟨y, hyA, rfl⟩, hxy⟩
 
 private lemma notMem_of_delete_unique_edge {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hdeg : ∀ v : V, G.degree v ≤ 1) {u w : V} {A : Finset V}
@@ -590,7 +590,7 @@ private lemma exists_step_from_matching_G' {V : Type*} [Fintype V] [DecidableEq 
       exists_subset_no_isolated_of_forall_degree_le_one (r := t + 1) (G := G') hG'deg hr
     exact ⟨A'.map (.subtype _), by rw [Finset.card_map, hA'card]; omega,
       no_isolated_map_subtype hA'iso⟩
-  · by_cases hconn : ∃ (x : ({v}ᶜ : Set V)), G.Adj v x.1 ∧ ∃ (y : ({v}ᶜ : Set V)), G'.Adj x y
+  · by_cases hconn : ∃ (x : ({v}ᶜ : Set V)), G.Adj v x.val ∧ ∃ (y : ({v}ᶜ : Set V)), G'.Adj x y
     · obtain ⟨x', hvx, y', hxy⟩ := hconn
       let G'' : SimpleGraph ({v}ᶜ : Set V) := G'.deleteEdges {s(x', y')}
       have hdeg'' : ∀ u, G''.degree u ≤ 1 := fun u ↦
@@ -606,17 +606,17 @@ private lemma exists_step_from_matching_G' {V : Type*} [Fintype V] [DecidableEq 
       obtain ⟨A', hA'card, hA'iso⟩ :=
         exists_subset_no_isolated_of_forall_degree_le_one (r := t) (G := G'') hdeg'' hedge''
       let B : Finset V := A'.map (.subtype _)
-      have hdisj : Disjoint ({v, x'.1, y'.1} : Finset V) B :=
+      have hdisj : Disjoint ({v, x'.val, y'.val} : Finset V) B :=
         Finset.disjoint_left.mpr fun u hu huB ↦ by
           obtain ⟨w, hwA, rfl⟩ := Finset.mem_map.mp huB
           simp only [Finset.mem_insert, Finset.mem_singleton] at hu
           rcases hu with h | h | h
-          exacts [w.2 h,
+          exacts [w.property h,
             notMem_of_delete_unique_edge hG'deg hA'iso hxy rfl (Subtype.ext h ▸ hwA),
             notMem_of_delete_unique_edge hG'deg hA'iso hxy.symm Sym2.eq_swap (Subtype.ext h ▸ hwA)]
       obtain ⟨ht_card, ht_iso⟩ :=
-        card_and_no_isolated_triple hvx (show G.Adj x'.1 y'.1 from hxy) (Ne.symm y'.2)
-      exact ⟨({v, x'.1, y'.1} : Finset V) ∪ B,
+        card_and_no_isolated_triple hvx (show G.Adj x'.val y'.val from hxy) (Ne.symm y'.property)
+      exact ⟨({v, x'.val, y'.val} : Finset V) ∪ B,
         by rw [Finset.card_union_of_disjoint hdisj, ht_card, Finset.card_map, hA'card]; omega,
         no_isolated_union ht_iso (no_isolated_map_subtype fun w hw ↦ by
           obtain ⟨z, hz, hwz⟩ := hA'iso w hw; exact ⟨z, hz, G'.deleteEdges_le _ hwz⟩)⟩
@@ -637,9 +637,9 @@ private lemma exists_step_from_matching_G' {V : Type*} [Fintype V] [DecidableEq 
           obtain ⟨z, _, hwz⟩ := hA'iso w hwA
           simp only [Finset.mem_insert, Finset.mem_singleton] at hu
           rcases hu with h | h | h
-          · have hw : w.1 = x₁ := h; exact hconn w (hw.symm ▸ hvx₁) z hwz
-          · exact w.2 h
-          · have hw : w.1 = x₂ := h; exact hconn w (hw.symm ▸ hvx₂) z hwz
+          · have hw : w.val = x₁ := h; exact hconn w (hw.symm ▸ hvx₁) z hwz
+          · exact w.property h
+          · have hw : w.val = x₂ := h; exact hconn w (hw.symm ▸ hvx₂) z hwz
       obtain ⟨ht_card, ht_iso⟩ := card_and_no_isolated_triple hvx₁.symm hvx₂ hx₁₂
       exact ⟨({x₁, v, x₂} : Finset V) ∪ B,
         by rw [Finset.card_union_of_disjoint hdisj, ht_card, Finset.card_map, hA'card]; omega,
@@ -859,7 +859,7 @@ theorem exists_cutPeeling_subset {V : Type*} [Fintype V] [DecidableEq V] (G : Si
       have hdeg_eq : (G.induce ((Tᶜ : Finset V) : Set V)).degree ⟨v, hv⟩ =
           #(G.neighborFinset v ∩ Tᶜ) := by
         rw [← card_neighborFinset_eq_degree]
-        refine Finset.card_bij (fun (w : ((Tᶜ : Finset V) : Set V)) _ ↦ w.1) ?_
+        refine Finset.card_bij (fun (w : ((Tᶜ : Finset V) : Set V)) _ ↦ w.val) ?_
           (fun _ _ _ _ h ↦ Subtype.ext h) ?_
         · intro ⟨w, hw⟩ hvw
           exact Finset.mem_inter.mpr
@@ -941,7 +941,7 @@ theorem isEdgeRamsey₂_induce_of_compl_maxDegree_lt {V : Type*} [Fintype V] [De
       Finset.union_compl, Finset.inter_univ]
   obtain ⟨C₀, hC₀sub, hC₀card⟩ := Finset.exists_subset_card_eq (by omega : n ≤ #(C ∩ T))
   let C_T : Finset (T : Set V) := C₀.attach.map
-    ⟨fun x ↦ ⟨x.1, (Finset.mem_inter.mp (hC₀sub x.2)).2⟩,
+    ⟨fun x ↦ ⟨x.val, (Finset.mem_inter.mp (hC₀sub x.property)).2⟩,
       fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (by cases h; rfl)⟩
   refine ⟨C_T, ?_, by simpa only [C_T, Finset.card_map, Finset.card_attach] using hC₀card⟩
   intro x hx y hy hxy
@@ -970,10 +970,10 @@ private lemma card_induce_add_cut_le_card_edgeFinset {V : Type*} [Fintype V] [De
     obtain ⟨⟨u, w⟩, huw, heq⟩ := Finset.mem_image.mp hcut
     rw [Finset.mem_sigma, Finset.mem_inter, Finset.mem_compl] at huw
     induction e' using Sym2.ind with | _ x y =>
-    change s(u, w) = s(x.1, y.1) at heq
+    change s(u, w) = s(x.val, y.val) at heq
     rw [Sym2.eq_iff] at heq
     rcases heq with ⟨_, hwy⟩ | ⟨_, hwx⟩
-    exacts [huw.2.2 (hwy ▸ y.2), huw.2.2 (hwx ▸ x.2)]
+    exacts [huw.2.2 (hwy ▸ y.property), huw.2.2 (hwx ▸ x.property)]
   have hcard_in : #E_in = #(G.induce (T : Set V)).edgeFinset :=
     Finset.card_image_of_injective _ (Sym2.map.injective Subtype.val_injective)
   have hcard_cut : #E_cut = ∑ u ∈ T, #(G.neighborFinset u ∩ Tᶜ) := by

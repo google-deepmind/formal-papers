@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.ErdosHajnal.Basic
 public import PaperLib.Combinatorics.SimpleGraph.SymmetricDifference
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Bipartite Complements, Bi-Modules, and Skew-Star Witness Infrastructure
@@ -93,7 +96,7 @@ theorem bipartiteComplOn_bipartiteComplOn {G : SimpleGraph V} {A B : Set V}
   ext u v
   simp only [bipartiteComplOn_adj, not_and, Classical.not_not]
   refine ⟨fun ⟨hne, hcross, h⟩ ↦ h hne hcross, fun hadj ↦ ?_⟩
-  exact ⟨G.ne_of_adj hadj, hbip.2 hadj, fun _ _ ↦ hadj⟩
+  exact ⟨G.ne_of_adj hadj, hbip.mem_of_adj hadj, fun _ _ ↦ hadj⟩
 
 theorem induce_bipartiteComplOn (G : SimpleGraph V) (A B S : Set V) :
     (G.bipartiteComplOn A B).induce S =
@@ -105,9 +108,9 @@ theorem induce_bipartiteComplOn (G : SimpleGraph V) (A B S : Set V) :
 theorem IsBipartiteWith.not_adj_of_mem_left {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) {x y : V} (hx : x ∈ A) (hy : y ∈ A) : ¬ G.Adj x y := by
   intro hadj
-  rcases hbip.2 hadj with ⟨_, h⟩ | ⟨h, _⟩
-  · exact Set.disjoint_left.mp hbip.1 hy h
-  · exact Set.disjoint_left.mp hbip.1 hx h
+  rcases hbip.mem_of_adj hadj with ⟨_, h⟩ | ⟨h, _⟩
+  · exact Set.disjoint_left.mp hbip.disjoint hy h
+  · exact Set.disjoint_left.mp hbip.disjoint hx h
 
 /-- In a bipartite graph with bipartition `(A, B)`, no two vertices in `B` are adjacent. -/
 theorem IsBipartiteWith.not_adj_of_mem_right {G : SimpleGraph V} {A B : Set V}
@@ -117,9 +120,9 @@ theorem IsBipartiteWith.not_adj_of_mem_right {G : SimpleGraph V} {A B : Set V}
 /-- In a bipartite graph `(G, A, B)`, every neighbor of a vertex in `A` lies in `B`. -/
 theorem IsBipartiteWith.mem_right_of_adj {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) {u v : V} (hu : u ∈ A) (hadj : G.Adj u v) : v ∈ B := by
-  rcases hbip.2 hadj with ⟨_, hv⟩ | ⟨huB, _⟩
+  rcases hbip.mem_of_adj hadj with ⟨_, hv⟩ | ⟨huB, _⟩
   · exact hv
-  · exact False.elim (Set.disjoint_left.mp hbip.1 hu huB)
+  · exact False.elim (Set.disjoint_left.mp hbip.disjoint hu huB)
 
 /-- In a bipartite graph `(G, A, B)`, every neighbor of a vertex in `B` lies in `A`. -/
 theorem IsBipartiteWith.mem_left_of_adj {G : SimpleGraph V} {A B : Set V}
@@ -134,11 +137,11 @@ theorem symmDiffPair_bipartiteComplOn_of_mem_left {G : SimpleGraph V} {A B : Set
   rw [symmDiffPair_def, symmDiffPair_def]
   congr 1; ext z
   simp only [Set.mem_ofPred_eq]
-  have hbipH := isBipartiteWith_bipartiteComplOn G hbip.1
+  have hbipH := isBipartiteWith_bipartiteComplOn G hbip.disjoint
   refine ⟨fun ⟨hzx, hzy, h⟩ ↦ ⟨hzx, hzy, ?_⟩, fun ⟨hzx, hzy, h⟩ ↦ ⟨hzx, hzy, ?_⟩⟩
   · by_cases hzB : z ∈ B
-    · have h1 := bipartiteComplOn_adj_of_mem (G := G) hbip.1 hx hzB
-      have h2 := bipartiteComplOn_adj_of_mem (G := G) hbip.1 hy hzB
+    · have h1 := bipartiteComplOn_adj_of_mem (G := G) hbip.disjoint hx hzB
+      have h2 := bipartiteComplOn_adj_of_mem (G := G) hbip.disjoint hy hzB
       rw [h1, h2] at h; exact not_iff_not.mp h
     · exfalso
       have hnx : ¬ (G.bipartiteComplOn A B).Adj x z := fun hxz ↦
@@ -147,7 +150,8 @@ theorem symmDiffPair_bipartiteComplOn_of_mem_left {G : SimpleGraph V} {A B : Set
         hzB (hbipH.mem_right_of_adj hy hyz)
       exact hnx (h.mpr hny)
   · by_cases hzB : z ∈ B
-    · rw [bipartiteComplOn_adj_of_mem hbip.1 hx hzB, bipartiteComplOn_adj_of_mem hbip.1 hy hzB]
+    · rw [bipartiteComplOn_adj_of_mem hbip.disjoint hx hzB, bipartiteComplOn_adj_of_mem
+        hbip.disjoint hy hzB]
       exact not_iff_not.mpr h
     · exfalso
       have hnx : ¬ G.Adj x z := fun hxz ↦ hzB (hbip.mem_right_of_adj hx hxz)
@@ -200,7 +204,7 @@ theorem hasSameSideSymmDiffLE_bipartiteComplOn_iff {G : SimpleGraph V} {A B : Se
     (hbip : G.IsBipartiteWith A B) :
     (G.bipartiteComplOn A B).HasSameSideSymmDiffLE A B s ↔ G.HasSameSideSymmDiffLE A B s :=
   ⟨fun h ↦ by
-    have h' := h.bipartiteComplOn (isBipartiteWith_bipartiteComplOn G hbip.1)
+    have h' := h.bipartiteComplOn (isBipartiteWith_bipartiteComplOn G hbip.disjoint)
     rwa [bipartiteComplOn_bipartiteComplOn hbip] at h',
    fun h ↦ h.bipartiteComplOn hbip⟩
 
@@ -240,7 +244,7 @@ theorem HasSameSideSymmDiffLE.of_card_le_four [Finite V] {G : SimpleGraph V} {A 
     (hbip : G.IsBipartiteWith A B) (hcard : Nat.card V ≤ 4)
     (hpart : 2 ≤ A.ncard ∨ 2 ≤ B.ncard) : G.HasSameSideSymmDiffLE A B 2 := by
   have hsum : A.ncard + B.ncard ≤ Nat.card V := by
-    rw [← Set.ncard_union_eq hbip.1 (Set.toFinite A) (Set.toFinite B), ← Set.ncard_univ]
+    rw [← Set.ncard_union_eq hbip.disjoint (Set.toFinite A) (Set.toFinite B), ← Set.ncard_univ]
     exact Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
   rcases hpart with hA | hB
   · have hB2 : B.ncard ≤ 2 := by omega
@@ -292,26 +296,26 @@ theorem IsBipartiteBiModule.bipartiteComplOn {G : SimpleGraph V} {A B U : Set V}
 symmetric difference in the ambient graph `G`. -/
 theorem symmDiffPair_eq_induce_of_isBipartiteBiModule_left {G : SimpleGraph V} {A B U : Set V}
     (hbip : G.IsBipartiteWith A B) (hU : G.IsBipartiteBiModule A B U)
-    {x y : U} (hx : x.1 ∈ A) (hy : y.1 ∈ A) :
-    G.symmDiffPair x.1 y.1 = (G.induce U).symmDiffPair x y := by
+    {x y : U} (hx : x.val ∈ A) (hy : y.val ∈ A) :
+    G.symmDiffPair x.val y.val = (G.induce U).symmDiffPair x y := by
   rw [symmDiffPair_def, symmDiffPair_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   refine Nat.card_congr
-    { toFun := fun z ↦ ⟨⟨z.1, ?_⟩, ?_⟩
-      invFun := fun z ↦ ⟨z.1.1, ?_⟩
+    { toFun := fun z ↦ ⟨⟨z.val, ?_⟩, ?_⟩
+      invFun := fun z ↦ ⟨z.val.val, ?_⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
-  · obtain ⟨_, _, hdiff⟩ := z.2
+  · obtain ⟨_, _, hdiff⟩ := z.property
     by_contra hzU
-    have hzB : z.1 ∈ B := by
-      by_cases hxz : G.Adj x.1 z.1
+    have hzB : z.val ∈ B := by
+      by_cases hxz : G.Adj x.val z.val
       · exact hbip.mem_right_of_adj hx hxz
       · exact hbip.mem_right_of_adj hy (of_not_not (mt hdiff.mpr hxz))
-    rcases hU.1 z.1 ⟨hzB, hzU⟩ with hall | hnone
-    · exact hdiff.mp (hall x.1 ⟨hx, x.2⟩) (hall y.1 ⟨hy, y.2⟩)
-    · exact hnone y.1 ⟨hy, y.2⟩ (of_not_not (mt hdiff.mpr (hnone x.1 ⟨hx, x.2⟩)))
-  · obtain ⟨hzx, hzy, hdiff⟩ := z.2
+    rcases hU.1 z.val ⟨hzB, hzU⟩ with hall | hnone
+    · exact hdiff.mp (hall x.val ⟨hx, x.property⟩) (hall y.val ⟨hy, y.property⟩)
+    · exact hnone y.val ⟨hy, y.property⟩ (of_not_not (mt hdiff.mpr (hnone x.val ⟨hx, x.property⟩)))
+  · obtain ⟨hzx, hzy, hdiff⟩ := z.property
     exact ⟨fun h ↦ hzx (congrArg Subtype.val h), fun h ↦ hzy (congrArg Subtype.val h), hdiff⟩
-  · obtain ⟨hzx, hzy, hdiff⟩ := z.2
+  · obtain ⟨hzx, hzy, hdiff⟩ := z.property
     exact ⟨fun h ↦ hzx (Subtype.ext h), fun h ↦ hzy (Subtype.ext h), hdiff⟩
 
 /-- Lifting `HasSameSideSymmDiffLE` from a bipartite bi-module `U` to the ambient graph `G`. -/
@@ -320,9 +324,9 @@ theorem HasSameSideSymmDiffLE.of_isBipartiteBiModule {G : SimpleGraph V} {A B U 
     (h : (G.induce U).HasSameSideSymmDiffLE ((↑) ⁻¹' A) ((↑) ⁻¹' B) s) :
     G.HasSameSideSymmDiffLE A B s := by
   rcases h with ⟨x, y, hne, ⟨hx, hy⟩ | ⟨hx, hy⟩, hsd⟩
-  · refine ⟨x.1, y.1, fun hEq ↦ hne (Subtype.ext hEq), Or.inl ⟨hx, hy⟩, ?_⟩
+  · refine ⟨x.val, y.val, fun hEq ↦ hne (Subtype.ext hEq), Or.inl ⟨hx, hy⟩, ?_⟩
     rwa [symmDiffPair_eq_induce_of_isBipartiteBiModule_left hbip hU hx hy]
-  · refine ⟨x.1, y.1, fun hEq ↦ hne (Subtype.ext hEq), Or.inr ⟨hx, hy⟩, ?_⟩
+  · refine ⟨x.val, y.val, fun hEq ↦ hne (Subtype.ext hEq), Or.inr ⟨hx, hy⟩, ?_⟩
     rwa [symmDiffPair_eq_induce_of_isBipartiteBiModule_left hbip.symm hU.symm hx hy]
 
 /-- Any set `U` with no edges crossing between `U` and `Uᶜ` is a bipartite bi-module. -/
@@ -488,14 +492,14 @@ theorem not_hasSkewStar_bipartiteComplOn {G : SimpleGraph V} {A B : Set V}
     h1, h2, h3, h4, h5, h6,
     _, _, nrc₃, _, na₁b₂, _, na₁c₂, _, _, nb₁c₂, _, nb₂c₁, _, nb₂c₃, _⟩
   let H := G.bipartiteComplOn A B
-  have hbipH : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.1
+  have hbipH : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.disjoint
   have hr_side : r ∈ A ∨ r ∈ B := by
     rcases h1.2.1 with ⟨hrA, _⟩ | ⟨hrB, _⟩
     · exact Or.inl hrA
     · exact Or.inr hrB
   have hflip : ∀ {X Y : Set V}, G.IsBipartiteWith X Y → H = G.bipartiteComplOn X Y →
       r ∈ X → G.HasSkewStar := fun {X Y} hGXY hHeq hrX ↦ by
-    have hHXY : H.IsBipartiteWith X Y := hHeq ▸ isBipartiteWith_bipartiteComplOn G hGXY.1
+    have hHXY : H.IsBipartiteWith X Y := hHeq ▸ isBipartiteWith_bipartiteComplOn G hGXY.disjoint
     have ha₁Y : a₁ ∈ Y := hHXY.mem_right_of_adj hrX h1
     have hb₁Y : b₁ ∈ Y := hHXY.mem_right_of_adj hrX h2
     have hc₁Y : c₁ ∈ Y := hHXY.mem_right_of_adj hrX h3
@@ -503,7 +507,7 @@ theorem not_hasSkewStar_bipartiteComplOn {G : SimpleGraph V} {A B : Set V}
     have hc₂X : c₂ ∈ X := hHXY.mem_left_of_adj hc₁Y h5.symm
     have hc₃Y : c₃ ∈ Y := hHXY.mem_right_of_adj hc₂X h6
     have hE : ∀ {x y : V}, x ∈ X → y ∈ Y → (G.Adj x y ↔ ¬ H.Adj x y) := fun hx hy ↦ by
-      rw [hHeq, bipartiteComplOn_adj_of_mem hGXY.1 hx hy, not_not]
+      rw [hHeq, bipartiteComplOn_adj_of_mem hGXY.disjoint hx hy, not_not]
     -- In G, b₂ is center, arms are (c₁), (c₃, r), and (a₁, c₂, b₁).
     exact hasSkewStar_of_bipartite_witness hGXY
       hb₂X hrX hc₂X hc₁Y hc₃Y ha₁Y hb₁Y
@@ -533,7 +537,7 @@ private lemma bipartite_six_distinct {G : SimpleGraph V} {A B : Set V}
     a₀ ≠ a₁ ∧ a₀ ≠ a₂ ∧ a₁ ≠ a₂ ∧ b₀ ≠ b₁ ∧ b₀ ≠ b₂ ∧ b₁ ≠ b₂ :=
   ⟨fun _ hx _ hy ↦ hbip.not_adj_of_mem_left hx hy,
    fun _ hx _ hy ↦ hbip.not_adj_of_mem_right hx hy,
-   fun _ hx _ hy h ↦ Set.disjoint_left.mp hbip.1 hx (h ▸ hy),
+   fun _ hx _ hy h ↦ Set.disjoint_left.mp hbip.disjoint hx (h ▸ hy),
    fun h ↦ hn03 (h ▸ h23), fun h ↦ hn41 (h ▸ h01), fun h ↦ hn41 (h ▸ h12),
    fun h ↦ hn03 (h ▸ h01), hb02, hb12⟩
 
@@ -622,7 +626,7 @@ theorem isInducedSubgraphFree_pathSeven_bipartiteComplOn {G : SimpleGraph V} {A 
     have := emb.map_rel_iff.mp h; simp [pathGraph_adj] at this
   have hflip : ∀ {X Y : Set V}, G.IsBipartiteWith X Y → H = G.bipartiteComplOn X Y →
       emb 0 ∈ X → False := fun {X Y} hGXY hHeq h0X ↦ by
-    have hHXY : H.IsBipartiteWith X Y := hHeq ▸ isBipartiteWith_bipartiteComplOn G hGXY.1
+    have hHXY : H.IsBipartiteWith X Y := hHeq ▸ isBipartiteWith_bipartiteComplOn G hGXY.disjoint
     have h1Y : emb 1 ∈ Y := hHXY.mem_right_of_adj h0X h01
     have h2X : emb 2 ∈ X := hHXY.mem_left_of_adj h1Y h12.symm
     have h3Y : emb 3 ∈ Y := hHXY.mem_right_of_adj h2X h23
@@ -630,7 +634,7 @@ theorem isInducedSubgraphFree_pathSeven_bipartiteComplOn {G : SimpleGraph V} {A 
     have h5Y : emb 5 ∈ Y := hHXY.mem_right_of_adj h4X h45
     have h6X : emb 6 ∈ X := hHXY.mem_left_of_adj h5Y h56.symm
     have hE : ∀ {x y : V}, x ∈ X → y ∈ Y → (G.Adj x y ↔ ¬ H.Adj x y) := fun hx hy ↦ by
-      rw [hHeq, bipartiteComplOn_adj_of_mem hGXY.1 hx hy, not_not]
+      rw [hHeq, bipartiteComplOn_adj_of_mem hGXY.disjoint hx hy, not_not]
     -- In G, the path is: emb 2 - emb 5 - emb 0 - emb 3 - emb 6 - emb 1 - emb 4.
     exact not_isInducedSubgraphFree_pathSeven_of_bipartite_witness hGXY
       h2X h0X h6X h4X h5Y h3Y h1Y
@@ -763,13 +767,13 @@ theorem exists_p4PlusP2_bipartiteComplOn_of_pathSix {G : SimpleGraph V} {A B : S
     have := emb.map_rel_iff.mp h; simp [pathGraph_adj] at this
   -- In H = bipartiteComplOn G A B:
   -- P_4 is emb 2 - emb 5 - emb 0 - emb 3, and P_2 is emb 4 - emb 1!
-  rcases hbip.2 h01 with ⟨h0A, h1B⟩ | ⟨h0B, h1A⟩
+  rcases hbip.mem_of_adj h01 with ⟨h0A, h1B⟩ | ⟨h0B, h1A⟩
   · have h2A : emb 2 ∈ A := hbip.mem_left_of_adj h1B h12.symm
     have h3B : emb 3 ∈ B := hbip.mem_right_of_adj h2A h23
     have h4A : emb 4 ∈ A := hbip.mem_left_of_adj h3B h34.symm
     have h5B : emb 5 ∈ B := hbip.mem_right_of_adj h4A h45
     have hE := fun {x y} (hx : x ∈ A) (hy : y ∈ B) ↦
-      bipartiteComplOn_adj_of_mem (G := G) hbip.1 hx hy
+      bipartiteComplOn_adj_of_mem (G := G) hbip.disjoint hx hy
     exact ⟨emb 2, emb 0, emb 4, emb 5, emb 3, emb 1,
       Or.inl ⟨h2A, h0A, h4A, h5B, h3B, h1B⟩,
       (hE h2A h5B).mpr n25, (hE h0A h5B).mpr n05, (hE h0A h3B).mpr n03,
@@ -785,7 +789,7 @@ theorem exists_p4PlusP2_bipartiteComplOn_of_pathSix {G : SimpleGraph V} {A B : S
     have h5A : emb 5 ∈ A := hbip.mem_left_of_adj h4B h45
     have hE : ∀ {x y : V}, x ∈ B → y ∈ A → (H.Adj x y ↔ ¬ G.Adj x y) := fun hx hy ↦ by
       rw [show H = G.bipartiteComplOn B A from bipartiteComplOn_comm G A B,
-        bipartiteComplOn_adj_of_mem hbip.1.symm hx hy]
+        bipartiteComplOn_adj_of_mem hbip.disjoint.symm hx hy]
     exact ⟨emb 2, emb 0, emb 4, emb 5, emb 3, emb 1,
       Or.inr ⟨h2B, h0B, h4B, h5A, h3A, h1A⟩,
       (hE h2B h5A).mpr n25, (hE h0B h5A).mpr n05, (hE h0B h3A).mpr n03,

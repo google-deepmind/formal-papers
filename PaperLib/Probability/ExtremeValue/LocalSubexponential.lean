@@ -31,6 +31,11 @@ $\mathcal{S}_\delta$ on $\mathbb{R}$ (Asmussen, Foss, and Korshunov 2003; Klüpp
   `ProbabilityTheory.IsLocalSubexponential.exists_kesten_bound`
 - `ProbabilityTheory.not_isLocalLongTailed_withDensity_exp`,
   `ProbabilityTheory.not_isLocalSubexponential_withDensity_exp`
+
+## References
+
+* Hao Wu, Wei Xu, *Uniform Local Asymptotics for Lévy Processes with Subexponential Jumps*,
+  arXiv:2608.11637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

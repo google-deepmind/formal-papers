@@ -67,6 +67,11 @@ inclusion-maximal cliques `G.cliqueHyperedgesFinset` and the corresponding set-b
   `SimpleGraph.cliqueHyperedgesFinset_cycleGraph_three_boxProd_pathGraph_two`,
   `SimpleGraph.card_filter_cliqueHyperedgesFinset_cycleGraph_three_boxProd_pathGraph_two`,
   `SimpleGraph.cliqueHyperedgesFinset_cycleGraph_three_boxProd_pathGraph_four_subset`
+
+## References
+
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klav zar, *Thresholds for the monochromatic clique
+  transversal game*, arXiv:2207.03203 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

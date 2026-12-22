@@ -208,30 +208,30 @@ private lemma iterate_period_of_iterate_ne [Fintype V] {G : SimpleGraph V} {μ�
     (μ₂ ∘ μ₁)^[m] v₀ = v₀ := by
   classical
   let f := μ₂ ∘ μ₁
-  have hfin_inj : Function.Injective (fun k : Fin m ↦ f^[k.1] v₀) :=
-    fun a b hab ↦ Fin.ext (iterate_inj_lt hμ₁ hμ₂ horb a.2 b.2 hab)
-  have hfin_inj₁ : Function.Injective (fun k : Fin m ↦ μ₁ (f^[k.1] v₀)) :=
+  have hfin_inj : Function.Injective (fun k : Fin m ↦ f^[k.val] v₀) :=
+    fun a b hab ↦ Fin.ext (iterate_inj_lt hμ₁ hμ₂ horb a.isLt b.isLt hab)
+  have hfin_inj₁ : Function.Injective (fun k : Fin m ↦ μ₁ (f^[k.val] v₀)) :=
     hμ₁.involutive.injective.comp hfin_inj
-  let O₀ : Finset V := Finset.univ.image (fun k : Fin m ↦ f^[k.1] v₀)
-  let O₁ : Finset V := Finset.univ.image (fun k : Fin m ↦ μ₁ (f^[k.1] v₀))
+  let O₀ : Finset V := Finset.univ.image (fun k : Fin m ↦ f^[k.val] v₀)
+  let O₁ : Finset V := Finset.univ.image (fun k : Fin m ↦ μ₁ (f^[k.val] v₀))
   have hdisjO : Disjoint O₀ O₁ := Finset.disjoint_left.mpr fun _ hv₀ hv₁ ↦ by
     rcases Finset.mem_image.mp hv₀ with ⟨a, -, rfl⟩
     rcases Finset.mem_image.mp hv₁ with ⟨b, -, hb⟩
-    exact oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ b.1 a.1 hb
+    exact oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ b.val a.val hb
   have hunion : O₀ ∪ O₁ = Finset.univ := Finset.eq_univ_of_card _ <| by
     rw [Finset.card_union_of_disjoint hdisjO, Finset.card_image_of_injective _ hfin_inj,
       Finset.card_image_of_injective _ hfin_inj₁, Finset.card_fin, hcard]
     omega
   rcases Finset.mem_union.mp (hunion ▸ Finset.mem_univ (f^[m] v₀)) with h0 | h1
   · rcases Finset.mem_image.mp h0 with ⟨k, -, hk⟩
-    have h2 : f^[k.1] v₀ = f^[k.1] (f^[m - k.1] v₀) := by
-      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' k.2.le]; exact hk
-    have h3 : f^[m - k.1] v₀ = v₀ := ((comp_involutive_injective hμ₁ hμ₂).iterate k.1 h2).symm
-    by_cases hk0 : k.1 = 0
+    have h2 : f^[k.val] v₀ = f^[k.val] (f^[m - k.val] v₀) := by
+      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' k.isLt.le]; exact hk
+    have h3 : f^[m - k.val] v₀ = v₀ := ((comp_involutive_injective hμ₁ hμ₂).iterate k.val h2).symm
+    by_cases hk0 : k.val = 0
     · simpa [hk0] using h3
-    · exact absurd h3 (horb (m - k.1) (by omega) (by omega))
+    · exact absurd h3 (horb (m - k.val) (by omega) (by omega))
   · rcases Finset.mem_image.mp h1 with ⟨k, -, hk⟩
-    exact absurd hk (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ k.1 m)
+    exact absurd hk (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ k.val m)
 
 /-- If two `1`-factors `μ₁` and `μ₂` on a finite graph of even order `2 * m` (`2 ≤ m`) satisfy
 `(μ₂ ∘ μ₁)^[k] v₀ ≠ v₀` for all `0 < k < m`, then the union
@@ -245,43 +245,44 @@ theorem IsOneFactor.nonempty_iso_cycleGraph_sup_of_iterate_ne [Fintype V] {G : S
   let f := μ₂ ∘ μ₁
   have hper : f^[m] v₀ = v₀ := iterate_period_of_iterate_ne hμ₁ hμ₂ hcard v₀ horb
   let φ : Fin (2 * m) → V := fun i ↦
-    if i.1 % 2 = 0 then f^[i.1 / 2] v₀ else μ₁ (f^[i.1 / 2] v₀)
+    if i.val % 2 = 0 then f^[i.val / 2] v₀ else μ₁ (f^[i.val / 2] v₀)
   have hφ_inj : Function.Injective φ := by
     intro i j hij
-    by_cases hi : i.1 % 2 = 0 <;> by_cases hj : j.1 % 2 = 0 <;>
+    by_cases hi : i.val % 2 = 0 <;> by_cases hj : j.val % 2 = 0 <;>
       simp only [φ, hi, hj, ↓reduceIte] at hij
-    · have := iterate_inj_lt hμ₁ hμ₂ horb (by omega : i.1 / 2 < m) (by omega) hij
+    · have := iterate_inj_lt hμ₁ hμ₂ horb (by omega : i.val / 2 < m) (by omega) hij
       exact Fin.ext (by omega)
-    · exact absurd hij.symm (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ (j.1 / 2) (i.1 / 2))
-    · exact absurd hij (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ (i.1 / 2) (j.1 / 2))
-    · have := iterate_inj_lt hμ₁ hμ₂ horb (by omega : i.1 / 2 < m) (by omega)
+    · exact absurd hij.symm (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ (j.val / 2) (i.val / 2))
+    · exact absurd hij (oneFactor_apply_iterate_ne_iterate hμ₁ hμ₂ v₀ (i.val / 2) (j.val / 2))
+    · have := iterate_inj_lt hμ₁ hμ₂ horb (by omega : i.val / 2 < m) (by omega)
         (hμ₁.involutive.injective hij)
       exact Fin.ext (by omega)
   let e : Fin (2 * m) ≃ V := Equiv.ofBijective φ
     ((Fintype.bijective_iff_injective_and_card φ).mpr ⟨hφ_inj, by rw [Fintype.card_fin, hcard]⟩)
-  have hne_one : (1 : Fin (2 * m)).1 = 1 := by
+  have hne_one : (1 : Fin (2 * m)).val = 1 := by
     rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega : 1 < 2 * m)
   have hμ_step : ∀ i : Fin (2 * m),
       (μ₁ (φ i) = φ (i + 1) ∧ μ₂ (φ i) = φ (i - 1)) ∨
         (μ₁ (φ i) = φ (i - 1) ∧ μ₂ (φ i) = φ (i + 1)) := by
     intro i
-    have hadd_val : (i + 1 : Fin (2 * m)).1 = (i.1 + 1) % (2 * m) := by rw [Fin.val_add, hne_one]
-    have hsub_val : (i - 1 : Fin (2 * m)).1 = (2 * m - 1 + i.1) % (2 * m) := by
+    have hadd_val : (i + 1 : Fin (2 * m)).val = (i.val + 1) % (2 * m) := by
+        rw [Fin.val_add, hne_one]
+    have hsub_val : (i - 1 : Fin (2 * m)).val = (2 * m - 1 + i.val) % (2 * m) := by
       rw [Fin.val_sub, hne_one]
-    have hsub_pos (hi0 : i.1 ≠ 0) : (i - 1 : Fin (2 * m)).1 = i.1 - 1 := by
-      rw [hsub_val, show 2 * m - 1 + i.1 = 2 * m + (i.1 - 1) by omega, Nat.add_mod_left]
+    have hsub_pos (hi0 : i.val ≠ 0) : (i - 1 : Fin (2 * m)).val = i.val - 1 := by
+      rw [hsub_val, show 2 * m - 1 + i.val = 2 * m + (i.val - 1) by omega, Nat.add_mod_left]
       exact Nat.mod_eq_of_lt (by omega)
-    by_cases hi : i.1 % 2 = 0
+    by_cases hi : i.val % 2 = 0
     · refine Or.inl ⟨?_, ?_⟩
-      · have hadd : (i + 1 : Fin (2 * m)).1 = i.1 + 1 :=
+      · have hadd : (i + 1 : Fin (2 * m)).val = i.val + 1 :=
           hadd_val.trans (Nat.mod_eq_of_lt (by omega))
-        simp only [φ, hi, show (i + 1 : Fin (2 * m)).1 % 2 ≠ 0 by omega,
-          show (i + 1 : Fin (2 * m)).1 / 2 = i.1 / 2 by omega, ↓reduceIte]
-      · by_cases hi0 : i.1 = 0
-        · have hsub : (i - 1 : Fin (2 * m)).1 = 2 * m - 1 := by
+        simp only [φ, hi, show (i + 1 : Fin (2 * m)).val % 2 ≠ 0 by omega,
+          show (i + 1 : Fin (2 * m)).val / 2 = i.val / 2 by omega, ↓reduceIte]
+      · by_cases hi0 : i.val = 0
+        · have hsub : (i - 1 : Fin (2 * m)).val = 2 * m - 1 := by
             rw [hsub_val, hi0, add_zero]; exact Nat.mod_eq_of_lt (by omega)
-          simp only [φ, hi0, show (i - 1 : Fin (2 * m)).1 % 2 ≠ 0 by omega,
-            show (i - 1 : Fin (2 * m)).1 / 2 = m - 1 by omega, ↓reduceIte, Nat.zero_div,
+          simp only [φ, hi0, show (i - 1 : Fin (2 * m)).val % 2 ≠ 0 by omega,
+            show (i - 1 : Fin (2 * m)).val / 2 = m - 1 by omega, ↓reduceIte, Nat.zero_div,
             Function.iterate_zero_apply]
           calc
             μ₂ v₀ = μ₂ (f^[m] v₀) := by rw [hper]
@@ -289,26 +290,28 @@ theorem IsOneFactor.nonempty_iso_cycleGraph_sup_of_iterate_ne [Fintype V] {G : S
               conv_lhs => rw [show m = (m - 1) + 1 by omega, Function.iterate_succ_apply']
             _ = μ₁ (f^[m - 1] v₀) := hμ₂.apply_apply _
         · have hsub := hsub_pos hi0
-          simp only [φ, hi, show (i - 1 : Fin (2 * m)).1 % 2 ≠ 0 by omega, ↓reduceIte]
-          rw [show i.1 / 2 = (i - 1 : Fin (2 * m)).1 / 2 + 1 by omega, Function.iterate_succ_apply']
+          simp only [φ, hi, show (i - 1 : Fin (2 * m)).val % 2 ≠ 0 by omega, ↓reduceIte]
+          rw [show i.val / 2 =
+              (i - 1 : Fin (2 * m)).val / 2 + 1 by omega, Function.iterate_succ_apply']
           exact hμ₂.apply_apply _
     · refine Or.inr ⟨?_, ?_⟩
       · have hsub := hsub_pos (by omega)
-        simp only [φ, hi, show (i - 1 : Fin (2 * m)).1 % 2 = 0 by omega,
-          show (i - 1 : Fin (2 * m)).1 / 2 = i.1 / 2 by omega, ↓reduceIte, hμ₁.apply_apply]
-      · by_cases hilast : i.1 = 2 * m - 1
-        · have hadd : (i + 1 : Fin (2 * m)).1 = 0 := by
+        simp only [φ, hi, show (i - 1 : Fin (2 * m)).val % 2 = 0 by omega,
+          show (i - 1 : Fin (2 * m)).val / 2 = i.val / 2 by omega, ↓reduceIte, hμ₁.apply_apply]
+      · by_cases hilast : i.val = 2 * m - 1
+        · have hadd : (i + 1 : Fin (2 * m)).val = 0 := by
             rw [hadd_val, hilast, show 2 * m - 1 + 1 = 2 * m by omega, Nat.mod_self]
-          simp only [φ, hi, show (i + 1 : Fin (2 * m)).1 % 2 = 0 by omega,
-            show (i + 1 : Fin (2 * m)).1 / 2 = 0 by omega, ↓reduceIte, Function.iterate_zero_apply]
-          change f (f^[i.1 / 2] v₀) = v₀
-          rw [← Function.iterate_succ_apply' f (i.1 / 2) v₀,
-            show (i.1 / 2).succ = m by omega, hper]
-        · have hadd : (i + 1 : Fin (2 * m)).1 = i.1 + 1 :=
+          simp only [φ, hi, show (i + 1 : Fin (2 * m)).val % 2 = 0 by omega,
+            show (i + 1 : Fin (2 * m)).val / 2 =
+                0 by omega, ↓reduceIte, Function.iterate_zero_apply]
+          change f (f^[i.val / 2] v₀) = v₀
+          rw [← Function.iterate_succ_apply' f (i.val / 2) v₀,
+            show (i.val / 2).succ = m by omega, hper]
+        · have hadd : (i + 1 : Fin (2 * m)).val = i.val + 1 :=
             hadd_val.trans (Nat.mod_eq_of_lt (by omega))
-          simp only [φ, hi, show (i + 1 : Fin (2 * m)).1 % 2 = 0 by omega,
-            show (i + 1 : Fin (2 * m)).1 / 2 = i.1 / 2 + 1 by omega, ↓reduceIte]
-          exact (Function.iterate_succ_apply' f (i.1 / 2) v₀).symm
+          simp only [φ, hi, show (i + 1 : Fin (2 * m)).val % 2 = 0 by omega,
+            show (i + 1 : Fin (2 * m)).val / 2 = i.val / 2 + 1 by omega, ↓reduceIte]
+          exact (Function.iterate_succ_apply' f (i.val / 2) v₀).symm
   have hadj : ∀ i j : Fin (2 * m),
       (hμ₁.toSimpleGraph ⊔ hμ₂.toSimpleGraph).Adj (e i) (e j) ↔ (cycleGraph (2 * m)).Adj i j := by
     intro i j
@@ -347,8 +350,8 @@ private lemma iterate_ne_of_connected_sup [Fintype V] {G : SimpleGraph V} {μ₁
   intro k hkpos hkm hper
   let f := μ₂ ∘ μ₁
   let S : Finset V :=
-    Finset.univ.image (fun j : Fin k ↦ f^[j.1] v₀) ∪
-      Finset.univ.image (fun j : Fin k ↦ μ₁ (f^[j.1] v₀))
+    Finset.univ.image (fun j : Fin k ↦ f^[j.val] v₀) ∪
+      Finset.univ.image (fun j : Fin k ↦ μ₁ (f^[j.val] v₀))
   have hmem_f : ∀ j : ℕ, j < k → f^[j] v₀ ∈ S := fun j hj ↦
     Finset.mem_union_left _ (Finset.mem_image.mpr ⟨⟨j, hj⟩, Finset.mem_univ _, rfl⟩)
   have hmem_μ₁f : ∀ j : ℕ, j < k → μ₁ (f^[j] v₀) ∈ S := fun j hj ↦
@@ -620,7 +623,8 @@ theorem areIsomorphicFactorizations_iff_exists_equiv [Nonempty V₁]
     have h1 : (f₁ i).Adj (e u) (e v) ↔ (f₁ j).Adj (e u) (e v) := by rw [hij]
     rwa [map_adj_equiv, map_adj_equiv] at h1
   let setEq : Set.range f₁ ≃ Set.range H₂ :=
-    ⟨fun x ↦ ⟨x.1, hrange ▸ x.2⟩, fun y ↦ ⟨y.1, hrange.symm ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, hrange ▸ x.property⟩, fun y ↦ ⟨y.val, hrange.symm ▸ y.property⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
   let π : ι₁ ≃ ι₂ := (Equiv.ofInjective f₁ hf₁_inj).trans
     (setEq.trans (Equiv.ofInjective H₂ (IsKFactorization.injective hH₂ Nat.one_pos)).symm)
   have hπ : ∀ i : ι₁, H₂ (π i) = f₁ i := fun i ↦ congrArg Subtype.val
@@ -696,7 +700,8 @@ noncomputable def IsKFactorization.factorizationIsoOfMemAutGroup [Nonempty V]
     exact (map_adj_apply (f := σ.toEmbedding) (G := H i)).symm.trans
       (h1.trans (map_adj_apply (f := σ.toEmbedding) (G := H j)))
   let setEq : Set.range f ≃ Set.range H :=
-    ⟨fun x ↦ ⟨x.1, hσ ▸ x.2⟩, fun y ↦ ⟨y.1, hσ.symm ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, hσ ▸ x.property⟩, fun y ↦ ⟨y.val, hσ.symm ▸ y.property⟩, fun _ ↦ rfl, fun _ ↦
+        rfl⟩
   let π : ι ≃ ι := (Equiv.ofInjective f hf_inj).trans
     (setEq.trans (Equiv.ofInjective H hH_inj).symm)
   exact ⟨σ, π, fun i u v ↦ by
@@ -929,14 +934,14 @@ theorem eq_of_regular_of_fixedPoints_le_one {X : Type*} [Fintype X]
   classical
   obtain ⟨x₀⟩ := Fintype.card_pos_iff.mp (hT₁_card ▸ Nat.card_pos : 0 < Fintype.card X)
   have htrans : ∀ x : X, ∃ g ∈ H, g x₀ = x := by
-    have hinj : Function.Injective (fun t : T₁ ↦ t.1 x₀) := fun a b hab ↦ by
+    have hinj : Function.Injective (fun t : T₁ ↦ t.val x₀) := fun a b hab ↦ by
       by_contra hne
-      exact hT₁_free _ (T₁.mul_mem (T₁.inv_mem b.2) a.2)
+      exact hT₁_free _ (T₁.mul_mem (T₁.inv_mem b.property) a.property)
         (fun h1 ↦ hne (Subtype.ext (inv_mul_eq_one.mp h1).symm)) x₀
         (by simp [Equiv.Perm.mul_apply, hab])
-    have hsurj := ((Fintype.bijective_iff_injective_and_card (fun t : T₁ ↦ t.1 x₀)).mpr
+    have hsurj := ((Fintype.bijective_iff_injective_and_card (fun t : T₁ ↦ t.val x₀)).mpr
       ⟨hinj, by rw [← Nat.card_eq_fintype_card, hT₁_card]⟩).2
-    exact fun x ↦ let ⟨t, ht⟩ := hsurj x; ⟨t.1, hT₁H t.2, ht⟩
+    exact fun x ↦ let ⟨t, ht⟩ := hsurj x; ⟨t.val, hT₁H t.property, ht⟩
   let HF : Finset (Equiv.Perm X) := Finset.univ.filter (fun h ↦ h ∈ H)
   let S : X → Finset (Equiv.Perm X) := fun x ↦ HF.filter (fun h ↦ h x = x)
   let C : X → Finset (Equiv.Perm X) := fun x ↦ HF.filter (fun h ↦ h x₀ = x)
@@ -965,7 +970,7 @@ theorem eq_of_regular_of_fixedPoints_le_one {X : Type*} [Fintype X]
       simp only [C, Finset.mem_filter] at hx hy; exact hxy (hx.2.symm.trans hy.2)
   have hHF_card : HF.card = Fintype.card X * (S x₀).card := by
     rw [show HF = Finset.univ.biUnion C by ext h; simp [C, HF], Finset.card_biUnion hC_disj]
-    simp [hC_card, Finset.sum_const, smul_eq_mul]
+    simp [hC_card, Finset.sum_const]
   let D : X → Finset (Equiv.Perm X) := fun x ↦ (S x).erase 1
   have h1_mem_S : ∀ x : X, (1 : Equiv.Perm X) ∈ S x := fun x ↦ by simp [S, HF, H.one_mem]
   have hD_disj : ((Finset.univ : Finset X) : Set X).PairwiseDisjoint D := fun x _ y _ hxy ↦
@@ -978,7 +983,7 @@ theorem eq_of_regular_of_fixedPoints_le_one {X : Type*} [Fintype X]
     exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase hx)).1
   have hU_card : U.card = Fintype.card X * ((S x₀).card - 1) := by
     rw [Finset.card_biUnion hD_disj]
-    simp [D, Finset.card_erase_of_mem (h1_mem_S _), hS_card, Finset.sum_const, smul_eq_mul]
+    simp [D, Finset.card_erase_of_mem (h1_mem_S _), hS_card, Finset.sum_const]
   let K : Finset (Equiv.Perm X) := HF \ U
   have hS0_pos : 1 ≤ (S x₀).card := Finset.one_le_card.mpr ⟨1, h1_mem_S x₀⟩
   have hK_card : K.card = Fintype.card X := by

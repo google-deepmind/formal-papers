@@ -42,6 +42,11 @@ specializations and a rank-`2` degenerate example on `Fin 3 → ZMod 2`).
   `Matrix.degAltCongrFin3ZMod2_transpose_mul_eq_altNormalForm`,
   `LinearMap.BilinForm.isSymplecticRadicalBasis_degAltMatrixFin3ZMod2`: concrete degenerate
   rank-`2` example on `Fin 3 → ZMod 2` with `k = 1, d = 1`.
+
+## References
+
+* Ahmet Seven, İbrahim Ünal, *Congruence invariants of matrix mutation*, arXiv:2403.10626 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +329,7 @@ theorem IsAlt.exists_isSymplecticRadicalBasis [FiniteDimensional K V] (hB : B.Is
     have hl : h l = (bK l : V) := by
       simp [h, bV, Submodule.coe_prodEquivOfIsCompl']
     rw [hl]
-    exact (bK l).2
+    exact (bK l).property
 
 end SymplecticRadicalField
 
@@ -379,8 +384,8 @@ theorem altNormalForm_apply (R : Type*) [Zero R] [One R] [Neg R] (k d : ℕ)
 theorem altNormalForm_submatrix_two_by_two (R : Type*) [Zero R] [One R] [Neg R] (k d : ℕ)
     (r : Fin k) :
     (altNormalForm R k d).submatrix
-      ![⟨2 * r.1, by omega⟩, ⟨2 * r.1 + 1, by omega⟩]
-      ![⟨2 * r.1, by omega⟩, ⟨2 * r.1 + 1, by omega⟩] =
+      ![⟨2 * r.val, by omega⟩, ⟨2 * r.val + 1, by omega⟩]
+      ![⟨2 * r.val, by omega⟩, ⟨2 * r.val + 1, by omega⟩] =
       Matrix.of ![![0, 1], ![-1, 0]] := by
   ext a b
   fin_cases a <;> fin_cases b <;> simp [altNormalForm]
@@ -391,8 +396,8 @@ to `Matrix.of ![![0, 1], ![1, 0]]`. -/
 theorem altNormalForm_submatrix_two_by_two_charTwo (R : Type*) [Ring R] [CharP R 2] (k d : ℕ)
     (r : Fin k) :
     (altNormalForm R k d).submatrix
-      ![⟨2 * r.1, by omega⟩, ⟨2 * r.1 + 1, by omega⟩]
-      ![⟨2 * r.1, by omega⟩, ⟨2 * r.1 + 1, by omega⟩] =
+      ![⟨2 * r.val, by omega⟩, ⟨2 * r.val + 1, by omega⟩]
+      ![⟨2 * r.val, by omega⟩, ⟨2 * r.val + 1, by omega⟩] =
       Matrix.of ![![0, 1], ![1, 0]] := by
   rw [altNormalForm_submatrix_two_by_two, ← altBlock_def, altBlock_charTwo]
 
@@ -424,8 +429,8 @@ theorem altNormalForm_apply_charTwo (R : Type*) [Ring R] [CharP R 2] (k d : ℕ)
 @[simp, grind =]
 theorem altNormalForm_submatrix_zero_block (R : Type*) [Zero R] [One R] [Neg R] (k d : ℕ) :
     (altNormalForm R k d).submatrix
-      (fun l : Fin d ↦ ⟨2 * k + l.1, by omega⟩)
-      (fun l : Fin d ↦ ⟨2 * k + l.1, by omega⟩) = 0 := by
+      (fun l : Fin d ↦ ⟨2 * k + l.val, by omega⟩)
+      (fun l : Fin d ↦ ⟨2 * k + l.val, by omega⟩) = 0 := by
   ext l m
   simp [altNormalForm]
 
@@ -434,13 +439,13 @@ private def finSymplecticRadicalEquiv (k d : ℕ) :
   (Equiv.sumCongr (finSumEquivTwoMul k) (Equiv.refl (Fin d))).trans finSumFinEquiv
 
 private lemma finSymplecticRadicalEquiv_inl_inl (k d : ℕ) (r : Fin k) :
-    (finSymplecticRadicalEquiv k d (.inl (.inl r)) : ℕ) = 2 * r.1 := rfl
+    (finSymplecticRadicalEquiv k d (.inl (.inl r)) : ℕ) = 2 * r.val := rfl
 
 private lemma finSymplecticRadicalEquiv_inl_inr (k d : ℕ) (r : Fin k) :
-    (finSymplecticRadicalEquiv k d (.inl (.inr r)) : ℕ) = 2 * r.1 + 1 := rfl
+    (finSymplecticRadicalEquiv k d (.inl (.inr r)) : ℕ) = 2 * r.val + 1 := rfl
 
 private lemma finSymplecticRadicalEquiv_inr (k d : ℕ) (l : Fin d) :
-    (finSymplecticRadicalEquiv k d (.inr l) : ℕ) = 2 * k + l.1 := rfl
+    (finSymplecticRadicalEquiv k d (.inr l) : ℕ) = 2 * k + l.val := rfl
 
 private lemma isAlt_toBilin'_of_diag_zero_of_skew {R : Type*} [CommRing R] {n : ℕ}
     {M : Matrix (Fin n) (Fin n) R} (hAlt : ∀ i, M i i = 0) (hSkew : Mᵀ = -M) :
@@ -561,7 +566,7 @@ theorem exists_isUnit_det_transpose_mul_self_eq_altNormalForm {K : Type*} [Field
     rw [← ker_toBilin'_eq_ker_mulVecLin hSkew]
     exact (hb.finrank_ker_eq hB).symm
   have hrank : 2 * k = M.rank := by
-    rw [Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin]
     have hrn := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
     rw [Module.finrank_fin_fun] at hrn
     omega

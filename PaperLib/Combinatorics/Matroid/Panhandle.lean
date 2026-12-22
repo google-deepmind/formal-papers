@@ -64,6 +64,12 @@ conjecture for connected matroids:
   `Matroid.ferroniEhrhartUpperBoundConjecture_iff`,
   `Matroid.FerroniEhrhartUpperBoundConjecture.coeff_le_of_panhandle`,
   `Matroid.panhandle_two_two_four_witness`, `Matroid.panhandle_three_three_five_not_isPaving`.
+
+## References
+
+* Danai Deligeorgaki, Daniel McGinnis, Andrés R. Vindas-Meléndez, *Ehrhart Bounds for Panhandle
+  and Paving Matroids through Enumeration of Chain Forests*, arXiv:2311.01640 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,15 +89,15 @@ private lemma disjoint_unifOn_compl_head {α : Type*} (H : Set α) (a b : ℕ) :
 
 /-- For `s ≤ n`, the initial segment `{i : Fin n | i.1 < s}` has cardinality `s`. -/
 theorem ncard_panhandleHead {s n : ℕ} (hsn : s ≤ n) :
-    ({i : Fin n | i.1 < s} : Set (Fin n)).ncard = s := by
-  have heq : ({i : Fin n | i.1 < s} : Set (Fin n)) = Set.range (Fin.castLE hsn) := by
+    ({i : Fin n | i.val < s} : Set (Fin n)).ncard = s := by
+  have heq : ({i : Fin n | i.val < s} : Set (Fin n)) = Set.range (Fin.castLE hsn) := by
     ext i
     simp only [mem_ofPred_eq, mem_range]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [heq, ncard_range_of_injective (Fin.castLE_injective hsn), Nat.card_fin]
 
 private lemma disjointSum_panhandle_props {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n) :
-    let H : Set (Fin n) := {i : Fin n | i.1 < s}
+    let H : Set (Fin n) := {i : Fin n | i.val < s}
     let M₀ : Matroid (Fin n) :=
       (unifOn H (r - 1)).disjointSum (unifOn Hᶜ 1) (disjoint_unifOn_compl_head H (r - 1) 1)
     M₀.E = univ ∧ M₀.rank = r ∧ M₀.IsStressedHyperplane H ∧
@@ -120,7 +126,7 @@ private lemma disjointSum_panhandle_props {r s n : ℕ} (hr : 1 ≤ r) (hrs : r 
     simp only [inter_subset_right, true_and, union_compl_self, subset_univ, and_true]
     rw [← (toFinite (B ∩ H)).cast_ncard_eq, ← (toFinite (B ∩ Hᶜ)).cast_ncard_eq,
       Nat.cast_inj, Nat.cast_inj]
-  let I₀ : Set (Fin n) := {i : Fin n | i.1 < r - 1}
+  let I₀ : Set (Fin n) := {i : Fin n | i.val < r - 1}
   have hI₀H : I₀ ⊆ H := fun i hi ↦ by
     simp only [I₀, H, mem_ofPred_eq] at hi ⊢
     omega
@@ -221,16 +227,16 @@ private lemma disjointSum_panhandle_props {r s n : ℕ} (hr : 1 ≤ r) (hrs : r 
 hyperplane of `(unifOn H_s (r - 1)).disjointSum (unifOn H_sᶜ 1) disjoint_compl_right`. -/
 theorem isStressedHyperplane_disjointSum_unifOn {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s)
     (hsn : s < n) :
-    ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-      (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).IsStressedHyperplane
-      {i : Fin n | i.1 < s} :=
+    ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+      (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).IsStressedHyperplane
+      {i : Fin n | i.val < s} :=
   (disjointSum_panhandle_props hr hrs hsn).2.2.1
 
 /-- For `1 ≤ r ≤ s < n`, the direct sum
 `(unifOn H_s (r - 1)).disjointSum (unifOn H_sᶜ 1) disjoint_compl_right` has ambient rank `r`. -/
 theorem rank_disjointSum_unifOn {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n) :
-    ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-      (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).rank = r :=
+    ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+      (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).rank = r :=
   (disjointSum_panhandle_props hr hrs hsn).2.1
 
 /-- The panhandle matroid $\mathrm{Pan}_{r, s, n}$ on `Fin n`: when `1 ≤ r ∧ r ≤ s ∧ s < n`, its
@@ -239,9 +245,9 @@ ground set is `Set.univ` and its bases are the `r`-element subsets `B ⊆ Set.un
 `U_{r - 1, H_s} ⊕ U_{1, H_sᶜ}`; outside that parameter range it defaults to `unif r n`. -/
 noncomputable def panhandle (r s n : ℕ) : Matroid (Fin n) :=
   if 1 ≤ r ∧ r ≤ s ∧ s < n then
-    ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-      (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).relaxSet
-      {i : Fin n | i.1 < s}
+    ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+      (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).relaxSet
+      {i : Fin n | i.val < s}
   else
     unif r n
 
@@ -249,9 +255,9 @@ noncomputable def panhandle (r s n : ℕ) : Matroid (Fin n) :=
 theorem panhandle_def (r s n : ℕ) :
     panhandle r s n =
       if 1 ≤ r ∧ r ≤ s ∧ s < n then
-        ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-          (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).relaxSet
-          {i : Fin n | i.1 < s}
+        ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+          (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).relaxSet
+          {i : Fin n | i.val < s}
       else
         unif r n := by
   rfl
@@ -272,9 +278,9 @@ instance instFinitePanhandle (r s n : ℕ) : (panhandle r s n).Finite := inferIn
 in `(unifOn H_s (r - 1)).disjointSum (unifOn H_sᶜ 1) disjoint_compl_right`. -/
 theorem panhandle_eq_relaxSet_disjointSum {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n) :
     panhandle r s n =
-      ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-        (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).relaxSet
-        {i : Fin n | i.1 < s} := by
+      ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+        (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).relaxSet
+        {i : Fin n | i.val < s} := by
   rw [panhandle_def]
   exact ite_eq_left_iff.mpr fun hnot ↦ absurd ⟨hr, hrs, hsn⟩ hnot
 
@@ -282,7 +288,7 @@ theorem panhandle_eq_relaxSet_disjointSum {r s n : ℕ} (hr : 1 ≤ r) (hrs : r 
 theorem panhandle_isBase_iff {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n)
     {B : Set (Fin n)} :
     (panhandle r s n).IsBase B ↔
-      B.ncard = r ∧ r - 1 ≤ (B ∩ {i : Fin n | i.1 < s}).ncard := by
+      B.ncard = r ∧ r - 1 ≤ (B ∩ {i : Fin n | i.val < s}).ncard := by
   rw [panhandle_eq_relaxSet_disjointSum hr hrs hsn]
   exact (disjointSum_panhandle_props hr hrs hsn).2.2.2 B
 
@@ -292,17 +298,17 @@ theorem panhandle_isBase_iff {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn :
 theorem panhandle_indep_iff {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n)
     {I : Set (Fin n)} :
     (panhandle r s n).Indep I ↔
-      I.ncard ≤ r ∧ (I ∩ {i : Fin n | s ≤ i.1}).ncard ≤ 1 := by
-  let H : Set (Fin n) := {i : Fin n | i.1 < s}
-  have hHc_eq : Hᶜ = {i : Fin n | s ≤ i.1} := by
+      I.ncard ≤ r ∧ (I ∩ {i : Fin n | s ≤ i.val}).ncard ≤ 1 := by
+  let H : Set (Fin n) := {i : Fin n | i.val < s}
+  have hHc_eq : Hᶜ = {i : Fin n | s ≤ i.val} := by
     ext i; simp [H]
   have hStressed := isStressedHyperplane_disjointSum_unifOn hr hrs hsn
   have hrkM₀ := rank_disjointSum_unifOn hr hrs hsn
   have hHcard : H.ncard = s := ncard_panhandleHead hsn.le
   have hle_ncard :
-      ((unifOn {i : Fin n | i.1 < s} (r - 1)).disjointSum
-        (unifOn {i : Fin n | i.1 < s}ᶜ 1) disjoint_compl_right).rank ≤
-        ({i : Fin n | i.1 < s} : Set (Fin n)).ncard := by
+      ((unifOn {i : Fin n | i.val < s} (r - 1)).disjointSum
+        (unifOn {i : Fin n | i.val < s}ᶜ 1) disjoint_compl_right).rank ≤
+        ({i : Fin n | i.val < s} : Set (Fin n)).ncard := by
     rw [hrkM₀]
     exact hrs.trans_eq hHcard.symm
   rw [panhandle_eq_relaxSet_disjointSum hr hrs hsn,
@@ -346,8 +352,8 @@ theorem panhandle_rank {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n
 theorem panhandle_rk_eq {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n)
     (S : Set (Fin n)) :
     (panhandle r s n).rk S =
-      min S.ncard (min r ((S ∩ {i : Fin n | i.1 < s}).ncard + 1)) := by
-  let H : Set (Fin n) := {i : Fin n | i.1 < s}
+      min S.ncard (min r ((S ∩ {i : Fin n | i.val < s}).ncard + 1)) := by
+  let H : Set (Fin n) := {i : Fin n | i.val < s}
   have hStressed := isStressedHyperplane_disjointSum_unifOn hr hrs hsn
   have hrkM₀ := rank_disjointSum_unifOn hr hrs hsn
   have hHcard : H.ncard = s := ncard_panhandleHead hsn.le
@@ -439,7 +445,7 @@ theorem panhandle_eq_unif {r n : ℕ} (hr : 1 ≤ r) (hrn : r ≤ n - 1) (hn : 2
   rw [panhandle_isBase_iff hr hrn (by omega), unif_isBase_iff (by omega),
     ← (toFinite B).cast_ncard_eq, Nat.cast_inj]
   refine ⟨fun h ↦ h.1, fun hBcard ↦ ⟨hBcard, ?_⟩⟩
-  set H : Set (Fin n) := {i : Fin n | i.1 < n - 1}
+  set H : Set (Fin n) := {i : Fin n | i.val < n - 1}
   have hHc_sub : B ∩ Hᶜ ⊆ {⟨n - 1, by omega⟩} := by
     intro i ⟨_, hiHc⟩
     simp only [H, mem_compl_iff, mem_ofPred_eq, not_lt, mem_singleton_iff, Fin.ext_iff] at hiHc ⊢
@@ -474,9 +480,9 @@ theorem basePolytopeDim_panhandle {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (
 
 private lemma tail_finset_rk_eq_one {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hsn : s < n) :
     (panhandle r s n).rk
-      ((Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1) : Finset (Fin n)) : Set (Fin n)) = 1 := by
-  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1)
-  have hTH_empty : (T : Set (Fin n)) ∩ {i : Fin n | i.1 < s} = ∅ := by
+      ((Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val) : Finset (Fin n)) : Set (Fin n)) = 1 := by
+  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val)
+  have hTH_empty : (T : Set (Fin n)) ∩ {i : Fin n | i.val < s} = ∅ := by
     ext i
     simp only [T, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, mem_inter_iff,
       mem_ofPred_eq, mem_empty_iff_false, iff_false]
@@ -489,8 +495,8 @@ private lemma tail_finset_rk_eq_one {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s)
   omega
 
 private lemma filter_lt_ncard_eq_card {s n : ℕ} (S : Finset (Fin n)) :
-    (S.filter (fun i : Fin n ↦ i.1 < s)).card =
-      ((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard := by
+    (S.filter (fun i : Fin n ↦ i.val < s)).card =
+      ((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard := by
   rw [← ncard_coe_finset]
   congr 1
   ext i
@@ -503,8 +509,8 @@ theorem mem_basePolytope_panhandle_iff {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤
     {x : Fin n → ℝ} :
     x ∈ (panhandle r s n).basePolytope ↔
       (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧ (∑ i, x i = (r : ℝ)) ∧
-        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1), x i ≤ 1) := by
-  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1)
+        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val), x i ≤ 1) := by
+  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val)
   constructor
   · intro hx
     have hbounds := (mem_basePolytope_bounds hx).1
@@ -524,21 +530,21 @@ theorem mem_basePolytope_panhandle_iff {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤
         _ = ((S : Set (Fin n)).ncard : ℝ) := by rw [ncard_coe_finset]
     · rw [← hsum]
       exact Finset.sum_le_univ_sum_of_nonneg fun i ↦ (hbounds i).1
-    · rw [← Finset.sum_filter_add_sum_filter_not S (fun i : Fin n ↦ i.1 < s)]
-      have hhead : ∑ i ∈ S.filter (fun i : Fin n ↦ i.1 < s), x i ≤
-          (((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard : ℝ) := by
+    · rw [← Finset.sum_filter_add_sum_filter_not S (fun i : Fin n ↦ i.val < s)]
+      have hhead : ∑ i ∈ S.filter (fun i : Fin n ↦ i.val < s), x i ≤
+          (((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard : ℝ) := by
         calc
-          ∑ i ∈ S.filter (fun i : Fin n ↦ i.1 < s), x i
-            ≤ ∑ _ ∈ S.filter (fun i : Fin n ↦ i.1 < s), (1 : ℝ) :=
+          ∑ i ∈ S.filter (fun i : Fin n ↦ i.val < s), x i
+            ≤ ∑ _ ∈ S.filter (fun i : Fin n ↦ i.val < s), (1 : ℝ) :=
               Finset.sum_le_sum fun i _ ↦ (hbounds i).2
-          _ = ((S.filter (fun i : Fin n ↦ i.1 < s)).card : ℝ) := by simp
-          _ = (((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard : ℝ) := by
+          _ = ((S.filter (fun i : Fin n ↦ i.val < s)).card : ℝ) := by simp
+          _ = (((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard : ℝ) := by
               rw [filter_lt_ncard_eq_card]
-      have hsubT : S.filter (fun i : Fin n ↦ ¬ i.1 < s) ⊆ T := by
+      have hsubT : S.filter (fun i : Fin n ↦ ¬ i.val < s) ⊆ T := by
         intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, T] at hi ⊢
         exact hi.2
-      have htailS : ∑ i ∈ S.filter (fun i : Fin n ↦ ¬ i.1 < s), x i ≤ 1 :=
+      have htailS : ∑ i ∈ S.filter (fun i : Fin n ↦ ¬ i.val < s), x i ≤ 1 :=
         (Finset.sum_le_sum_of_subset_of_nonneg hsubT fun i _ _ ↦ (hbounds i).1).trans htail
       push_cast
       linarith
@@ -552,8 +558,8 @@ theorem ehrhartCount_panhandle_eq_card {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤
       Set.ncard {z : Fin n → ℤ |
         (∀ i, 0 ≤ z i ∧ z i ≤ (t : ℤ)) ∧
         (∑ i, z i = (t * r : ℤ)) ∧
-        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1), z i ≤ (t : ℤ))} := by
-  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.1)
+        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val), z i ≤ (t : ℤ))} := by
+  set T : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ s ≤ i.val)
   rw [ehrhartCount_eq_card_rankIneq, panhandle_rank hr hrs hsn]
   congr 1
   ext z
@@ -585,26 +591,26 @@ theorem ehrhartCount_panhandle_eq_card {r s n : ℕ} (hr : 1 ≤ r) (hrs : r ≤
       rw [← hsum]
       exact Finset.sum_le_univ_sum_of_nonneg fun i ↦ (hbounds i).1
     have h3 : ∑ i ∈ S, z i ≤
-        (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard + 1 : ℤ) := by
-      rw [← Finset.sum_filter_add_sum_filter_not S (fun i : Fin n ↦ i.1 < s)]
-      have hhead : ∑ i ∈ S.filter (fun i : Fin n ↦ i.1 < s), z i ≤
-          (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard : ℤ) := by
+        (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard + 1 : ℤ) := by
+      rw [← Finset.sum_filter_add_sum_filter_not S (fun i : Fin n ↦ i.val < s)]
+      have hhead : ∑ i ∈ S.filter (fun i : Fin n ↦ i.val < s), z i ≤
+          (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard : ℤ) := by
         calc
-          ∑ i ∈ S.filter (fun i : Fin n ↦ i.1 < s), z i
-            ≤ ∑ _ ∈ S.filter (fun i : Fin n ↦ i.1 < s), (t : ℤ) :=
+          ∑ i ∈ S.filter (fun i : Fin n ↦ i.val < s), z i
+            ≤ ∑ _ ∈ S.filter (fun i : Fin n ↦ i.val < s), (t : ℤ) :=
               Finset.sum_le_sum fun i _ ↦ (hbounds i).2
-          _ = ((S.filter (fun i : Fin n ↦ i.1 < s)).card : ℤ) * (t : ℤ) := by simp
-          _ = (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard : ℤ) := by
+          _ = ((S.filter (fun i : Fin n ↦ i.val < s)).card : ℤ) * (t : ℤ) := by simp
+          _ = (t : ℤ) * (((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard : ℤ) := by
               rw [filter_lt_ncard_eq_card, mul_comm]
-      have hsubT : S.filter (fun i : Fin n ↦ ¬ i.1 < s) ⊆ T := by
+      have hsubT : S.filter (fun i : Fin n ↦ ¬ i.val < s) ⊆ T := by
         intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, T] at hi ⊢
         exact hi.2
-      have htailS : ∑ i ∈ S.filter (fun i : Fin n ↦ ¬ i.1 < s), z i ≤ (t : ℤ) :=
+      have htailS : ∑ i ∈ S.filter (fun i : Fin n ↦ ¬ i.val < s), z i ≤ (t : ℤ) :=
         (Finset.sum_le_sum_of_subset_of_nonneg hsubT fun i _ _ ↦ (hbounds i).1).trans htail
       linarith
     set a := (S : Set (Fin n)).ncard
-    set b := ((S : Set (Fin n)) ∩ {i : Fin n | i.1 < s}).ncard + 1
+    set b := ((S : Set (Fin n)) ∩ {i : Fin n | i.val < s}).ncard + 1
     rcases le_total a (min r b) with ha | ha
     · rw [min_eq_left ha]
       exact h1
@@ -675,7 +681,7 @@ theorem panhandle_two_two_four_witness :
   have hdim := basePolytopeDim_panhandle (r := 2) (s := 2) (n := 4) (by omega) le_rfl (by omega)
   have hb01 : (panhandle 2 2 4).IsBase ({(0 : Fin 4), 1} : Set (Fin 4)) := by
     rw [panhandle_isBase_iff (by omega) le_rfl (by omega)]
-    have hsub : ({(0 : Fin 4), 1} : Set (Fin 4)) ⊆ {i : Fin 4 | i.1 < 2} := by
+    have hsub : ({(0 : Fin 4), 1} : Set (Fin 4)) ⊆ {i : Fin 4 | i.val < 2} := by
       intro i hi
       rcases hi with rfl | rfl <;> decide
     rw [inter_eq_self_of_subset_left hsub, ncard_pair (by decide)]
@@ -683,7 +689,7 @@ theorem panhandle_two_two_four_witness :
   have hnot23 : ¬ (panhandle 2 2 4).IsBase ({(2 : Fin 4), 3} : Set (Fin 4)) := by
     rw [panhandle_isBase_iff (by omega) le_rfl (by omega)]
     rintro ⟨_, hle⟩
-    have hemp : ({(2 : Fin 4), 3} : Set (Fin 4)) ∩ {i : Fin 4 | i.1 < 2} = ∅ := by
+    have hemp : ({(2 : Fin 4), 3} : Set (Fin 4)) ∩ {i : Fin 4 | i.val < 2} = ∅ := by
       ext i
       simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq,
         mem_empty_iff_false, iff_false]
@@ -702,11 +708,11 @@ theorem panhandle_two_two_four_witness :
           (by omega) le_rfl (by omega)).mpr ⟨hcard, hle⟩)⟩,
         fun ⟨hcard, hne⟩ ↦ ⟨hcard, ?_⟩⟩
       by_contra! hlt
-      have h0 : (B ∩ {i : Fin 4 | i.1 < 2}).ncard = 0 := by omega
-      have hemp : B ∩ {i : Fin 4 | i.1 < 2} = ∅ := (ncard_eq_zero (toFinite _)).mp h0
+      have h0 : (B ∩ {i : Fin 4 | i.val < 2}).ncard = 0 := by omega
+      have hemp : B ∩ {i : Fin 4 | i.val < 2} = ∅ := (ncard_eq_zero (toFinite _)).mp h0
       have hsub : B ⊆ {(2 : Fin 4), 3} := by
         intro x hxB
-        have hxnot : ¬ x.1 < 2 := fun hlt' ↦ by
+        have hxnot : ¬ x.val < 2 := fun hlt' ↦ by
           have : x ∈ (∅ : Set (Fin 4)) := hemp ▸ ⟨hxB, hlt'⟩
           exact this
         fin_cases x <;> simp_all
@@ -748,7 +754,7 @@ theorem panhandle_three_three_five_not_isPaving :
     omega
   have hCind : (panhandle 3 3 5).Indep C := hP.indep_of_ncard_lt_rank hCE (toFinite C) hCcard
   rw [panhandle_indep_iff (by omega) (by omega) (by omega)] at hCind
-  have htail : C ∩ {i : Fin 5 | 3 ≤ i.1} = C := by
+  have htail : C ∩ {i : Fin 5 | 3 ≤ i.val} = C := by
     refine inter_eq_self_of_subset_left fun i hi ↦ ?_
     rcases hi with rfl | rfl <;> decide
   have hle := hCind.2

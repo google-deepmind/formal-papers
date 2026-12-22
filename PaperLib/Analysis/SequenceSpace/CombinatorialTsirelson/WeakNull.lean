@@ -51,6 +51,8 @@ $L \in \mathbb{N}_+$.
   1989. DOI: `10.1007/bfb0085267`.
 - J. Lindenstrauss and L. Tzafriri, *Classical Banach Spaces II*, Springer, 1979.
   DOI: `10.1007/978-3-662-35347-9`.
+* Natalia Maślany, *Isometries of combinatorial Tsirelson spaces*, arXiv:2209.00113 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -875,7 +877,7 @@ private lemma exists_convex_comb_norm_le {𝕜 : Type*} [RCLike 𝕜]
               rw [hPs_empty] at hpPs; exact Finset.notMem_empty p hpPs
             simp only [h0, norm_zero, Finset.sum_const_zero, mul_zero]
             positivity
-          · have hPs_ne : Ps.Nonempty := Finset.nonempty_iff_ne_empty.mpr hPs_empty
+          · have hPs_ne : Ps.Nonempty := Finset.ne_empty_iff_nonempty.mp hPs_empty
             let p₀ : ℕ := Ps.min' hPs_ne
             rcases Finset.mem_filter.mp (Finset.min'_mem Ps hPs_ne) with ⟨_, i₀, x₀, hx₀⟩
             rcases Finset.mem_inter.mp hx₀ with ⟨hx₀_Ei₀, hx₀_Ip₀⟩
@@ -1041,7 +1043,7 @@ theorem exists_finitely_supported_image_basisVec_approx {𝕜 : Type*} [RCLike �
     exact ⟨N_r, fun j hj ↦ by
       have h1 := hN_r j hj; rwa [dist_zero_right, Space.coordCLM_apply] at h1⟩
   choose N_fun hN_fun using hcoord_small
-  set sup_N : ℕ+ := (Finset.Iic L).attach.sup (fun r ↦ N_fun r.1 r.2)
+  set sup_N : ℕ+ := (Finset.Iic L).attach.sup (fun r ↦ N_fun r.val r.property)
   let j : ℕ+ := sup_N + (L + 1)
   have hL_lt_j : L < j := by
     have h1 : (L : ℕ) < ((L + 1 : ℕ+) : ℕ) := PNat.lt_succ_self L
@@ -1081,8 +1083,9 @@ theorem exists_finitely_supported_image_basisVec_approx {𝕜 : Type*} [RCLike �
         le_trans (norm_sum_le _ _) (Finset.sum_le_sum fun r _ ↦ by
           rw [norm_smul, Space.norm_basisVec 𝕜 θ (schreierFamily sys α) r, mul_one])
       _ ≤ ∑ _r ∈ Finset.Iic L, ε₁ := Finset.sum_le_sum fun r hr ↦ le_of_lt (hN_fun r hr j <|
-        le_trans (Finset.le_sup (f := fun s : {x // x ∈ Finset.Iic L} ↦ N_fun s.1 s.2)
-          (Finset.mem_attach _ ⟨r, hr⟩)) (le_of_lt (PNat.lt_add_right _ _)))
+        le_trans
+          (Finset.le_sup (f := fun s : {x // x ∈ Finset.Iic L} ↦ N_fun s.val s.property)
+            (Finset.mem_attach _ ⟨r, hr⟩)) (le_of_lt (PNat.lt_add_right _ _)))
       _ = ε / 2 := by
         rw [Finset.sum_const, hcard_Iic, nsmul_eq_mul]; dsimp only [ε₁]
         field_simp [ne_of_gt hL_pos]

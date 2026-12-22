@@ -38,6 +38,11 @@ oriented deletion, contraction, and restriction minors.
   characterizations.
 - `Matroid.Orientation.freeOn`, `Matroid.unifTwoThreeOrientation`:
   concrete orientation and Farkas witnesses on `freeOn` and `unif 2 3`.
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

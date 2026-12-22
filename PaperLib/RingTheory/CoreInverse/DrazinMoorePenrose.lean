@@ -2,7 +2,7 @@ module
 
 public import PaperLib.RingTheory.CoreInverse.StarPenrose
 public import PaperLib.RingTheory.GeneralizedInverse.SpectralIdempotent
-public import TauCeti.Algebra.Star.PartialIsometry
+public import Mathlib.Algebra.Star.PartialIsometry
 
 import Mathlib.Tactic.NoncommRing
 
@@ -41,6 +41,11 @@ monoids, and `StarRing`s:
   `StarRing.drazinInverse_mul_moorePenroseInverse_drazinInverse`,
   `StarRing.moorePenroseInverse_drazinInverse_mul_drazinInverse`,
   `StarRing.drazinInverse_moorePenroseInverse`.
+
+## References
+
+* Hua Yao, Junchao Wei, *One sided a_idempotent, one sided a_equivalent and SEP elements in a
+  ring with involution*, arXiv:2309.13642 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,7 @@ theorem isStarProjection_iff_eq_star_mul_self {R : Type*} [Mul R] [StarMul R] {e
 if and only if `a` is Moore–Penrose invertible and `star a = moorePenroseInverse a`. -/
 theorem isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq
     {R : Type*} [Semigroup R] [Zero R] [StarMul R] {a : R} :
-    TauCeti.IsPartialIsometry a ↔ IsMoorePenroseInvertible a ∧ star a = moorePenroseInverse a := by
+    IsStarPartialIsometry a ↔ IsMoorePenroseInvertible a ∧ star a = moorePenroseInverse a := by
   refine ⟨fun ha ↦ ?_, fun ⟨ha, hst⟩ ↦ ?_⟩
   · have hmp : IsMoorePenroseInverse a (star a) := by
       rw [isMoorePenroseInverse_iff]
@@ -90,14 +95,14 @@ theorem isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq
       · rw [star_mul, star_star]
       · rw [star_mul, star_star]
     exact ⟨hmp.isMoorePenroseInvertible, hmp.eq_moorePenroseInverse⟩
-  · rw [TauCeti.isPartialIsometry_iff, hst]
+  · rw [isStarPartialIsometry_iff, hst]
     exact (IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse ha).1
 
 /-- When `a` is Moore–Penrose invertible, `a` is a partial isometry if and only if
 `star a = moorePenroseInverse a`. -/
 theorem IsMoorePenroseInvertible.isPartialIsometry_iff_star_eq
     {R : Type*} [Semigroup R] [Zero R] [StarMul R] {a : R} (ha : IsMoorePenroseInvertible a) :
-    TauCeti.IsPartialIsometry a ↔ star a = moorePenroseInverse a := by
+    IsStarPartialIsometry a ↔ star a = moorePenroseInverse a := by
   rw [isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨ha, h⟩⟩
 
@@ -105,9 +110,9 @@ theorem IsMoorePenroseInvertible.isPartialIsometry_iff_star_eq
 and only if `a * star a` is a star projection (Mosić, 2018). -/
 theorem IsMoorePenroseInvertible.isPartialIsometry_iff_isStarProjection_mul_star
     {R : Type*} [Semigroup R] [Zero R] [StarMul R] {a : R} (ha : IsMoorePenroseInvertible a) :
-    TauCeti.IsPartialIsometry a ↔ IsStarProjection (a * star a) := by
+    IsStarPartialIsometry a ↔ IsStarProjection (a * star a) := by
   refine ⟨fun hpi ↦ hpi.isStarProjection_mul_star_self, fun hproj ↦ ?_⟩
-  rw [TauCeti.isPartialIsometry_iff]
+  rw [isStarPartialIsometry_iff]
   have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse ha
   rw [isMoorePenroseInverse_iff] at hmp
   have h1 : star a * star (moorePenroseInverse a) = moorePenroseInverse a * a := by
@@ -127,9 +132,9 @@ theorem IsMoorePenroseInvertible.isPartialIsometry_iff_isStarProjection_mul_star
 and only if `star a * a` is a star projection (Mosić, 2018). -/
 theorem IsMoorePenroseInvertible.isPartialIsometry_iff_isStarProjection_star_mul
     {R : Type*} [Semigroup R] [Zero R] [StarMul R] {a : R} (ha : IsMoorePenroseInvertible a) :
-    TauCeti.IsPartialIsometry a ↔ IsStarProjection (star a * a) := by
+    IsStarPartialIsometry a ↔ IsStarProjection (star a * a) := by
   refine ⟨fun hpi ↦ hpi.isStarProjection_star_mul_self, fun hproj ↦ ?_⟩
-  rw [TauCeti.isPartialIsometry_iff]
+  rw [isStarPartialIsometry_iff]
   have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse ha
   rw [isMoorePenroseInverse_iff] at hmp
   have h1 : star (moorePenroseInverse a) * star a = a * moorePenroseInverse a := by

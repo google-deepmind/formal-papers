@@ -41,6 +41,8 @@ non-vacuity and sub-one-bit compression witnesses.
   (2006), DOI `10.1002/047174882x`, ISBN `978-0-471-24195-9`.
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press (2011), ISBN `978-0-521-19681-9`.
+* Shashank Vatedka, Venkat Chandar, Aslan Tchamkerten, *Local Decoding in Distributed
+  Compression*, arXiv:2204.07518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,10 +390,10 @@ private lemma prod_bernoulli_tail_bound {Y : Type*} [Fintype Y] (Q : PMF Y) (T :
     _ = (2 : ℝ) ^ (-γ * (m : ℝ)) := by rw [← Real.rpow_sub (by norm_num)]; congr 1; ring
 
 private lemma block_coord_lt {n b : ℕ} (j : Fin (n / b)) (u : Fin b) :
-    j.1 * b + u.1 < n := by
+    j.val * b + u.val < n := by
   have h1 : b * (n / b) + n % b = n := Nat.div_add_mod n b
-  have h2 : b * (j.1 + 1) ≤ b * (n / b) := Nat.mul_le_mul_left b j.2
-  have h3 : j.1 * b + u.1 < b * (j.1 + 1) := by have := u.2; linarith
+  have h2 : b * (j.val + 1) ≤ b * (n / b) := Nat.mul_le_mul_left b j.isLt
+  have h3 : j.val * b + u.val < b * (j.val + 1) := by have := u.isLt; linarith
   omega
 
 private lemma div_lt_div_of_lt_mul {i n b : ℕ} (hi : i < (n / b) * b) : i / b < n / b :=
@@ -406,7 +408,7 @@ private lemma sub_mul_lt_mod {i n b : ℕ} (hin : i < n) (hi : ¬ i < (n / b) * 
 private lemma sum_pi_block_rem_indicator {α : Type*} [Fintype α] (p : PMF α) (b n : ℕ)
     (P : (Fin (n / b) → (Fin b → α)) → Prop) [DecidablePred P] :
     (∑ x : Fin n → α,
-      if P (fun j u ↦ x ⟨j.1 * b + u.1, block_coord_lt j u⟩) then
+      if P (fun j u ↦ x ⟨j.val * b + u.val, block_coord_lt j u⟩) then
         (PMF.pi (fun _ : Fin n ↦ p) x).toReal
       else 0) =
     (∑ B : Fin (n / b) → (Fin b → α),
@@ -437,7 +439,7 @@ private lemma sum_pi_block_rem_indicator {α : Type*} [Fintype α] (p : PMF α) 
         · have hi : i = splitFin (Sum.inr s) := (Equiv.symm_apply_eq splitFin).mp h
           subst hi; simp }
   have hblock_idx : ∀ (j : Fin m) (u : Fin b),
-      (splitFin (Sum.inl (blockFin (j, u)))).1 = j.1 * b + u.1 := fun j u ↦ by
+      (splitFin (Sum.inl (blockFin (j, u)))).val = j.val * b + u.val := fun j u ↦ by
     simp [splitFin, blockFin, finSumFinEquiv, finProdFinEquiv]; ring
   have hpi_factor : ∀ (B : Fin m → (Fin b → α)) (R : Fin q → α),
       (PMF.pi (fun _ : Fin n ↦ p) (e (B, R))).toReal =
@@ -454,13 +456,13 @@ private lemma sum_pi_block_rem_indicator {α : Type*} [Fintype α] (p : PMF α) 
   rw [← e.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun B _ ↦ ?_
   have hPB : ∀ R : Fin q → α,
-      (fun j u ↦ e (B, R) ⟨j.1 * b + u.1, block_coord_lt j u⟩) = B := fun R ↦ by
+      (fun j u ↦ e (B, R) ⟨j.val * b + u.val, block_coord_lt j u⟩) = B := fun R ↦ by
     ext j u
-    have hidx : (⟨j.1 * b + u.1, block_coord_lt j u⟩ : Fin n) =
+    have hidx : (⟨j.val * b + u.val, block_coord_lt j u⟩ : Fin n) =
         splitFin (Sum.inl (blockFin (j, u))) := by ext; exact (hblock_idx j u).symm
     rw [hidx]; simp [e]
   have hinner : ∀ R : Fin q → α,
-      (if P (fun j u ↦ e (B, R) ⟨j.1 * b + u.1, block_coord_lt j u⟩) then
+      (if P (fun j u ↦ e (B, R) ⟨j.val * b + u.val, block_coord_lt j u⟩) then
         (PMF.pi (fun _ : Fin n ↦ p) (e (B, R))).toReal
       else 0) =
       (if P B then (PMF.pi (fun _ : Fin m ↦ PMF.pi (fun _ : Fin b ↦ p)) B).toReal else 0) *
@@ -604,7 +606,7 @@ theorem exists_strongly_local_source_code {α : Type*} [Fintype α] [Nonempty α
           (∀ i : Fin n, (I i).card ≤ r) ∧
           (∀ i : Fin n,
             (∑ x : Fin n → α,
-              if dec i (fun j ↦ enc x j.1) ≠ x i then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤
+              if dec i (fun j ↦ enc x j.val) ≠ x i then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤
               (2 : ℝ) ^ (-c * (n : ℝ))) ∧
           (∑ x : Fin n → α,
             if decAll (enc x) ≠ x then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤
@@ -697,16 +699,16 @@ theorem exists_strongly_local_source_code {α : Type*} [Fintype α] [Nonempty α
   let typIdx : (Fin b → α) → Fin (Tb.card + 1) := fun y ↦
     if hy : y ∈ Tb then (eT ⟨y, hy⟩).succ else 0
   let idxToBlock : Fin (Tb.card + 1) → (Fin b → α) :=
-    Fin.cases (fun _ ↦ Classical.arbitrary α) (fun j ↦ (eT.symm j).1)
+    Fin.cases (fun _ ↦ Classical.arbitrary α) (fun j ↦ (eT.symm j).val)
   have hidx_inv : ∀ y ∈ Tb, idxToBlock (typIdx y) = y := fun y hy ↦ by
     simp [typIdx, hy, idxToBlock]
   let blockOf : (Fin n → α) → Fin m → (Fin b → α) := fun x j u ↦
-    x ⟨j.1 * b + u.1, block_coord_lt j u⟩
+    x ⟨j.val * b + u.val, block_coord_lt j u⟩
   let remOf : (Fin n → α) → Fin q → α := fun x s ↦
-    x ⟨m * b + s.1, by
+    x ⟨m * b + s.val, by
       have h1 := Nat.div_add_mod n b
       have h2 : m * b = b * (n / b) := mul_comm _ _
-      have h3 := s.2; dsimp only [q] at h3; omega⟩
+      have h3 := s.isLt; dsimp only [q] at h3; omega⟩
   let atypVec : (Fin n → α) → Fin m → Option (Fin b → α) := fun x j ↦
     if blockOf x j ∈ Tb then none else some (blockOf x j)
   let k₁ : ℕ := m * ℓTyp
@@ -736,40 +738,40 @@ theorem exists_strongly_local_source_code {α : Type*} [Fintype α] [Nonempty α
   have henc3 : ∀ x s l, enc x (idx3 s l) = symToBits bSym (remOf x s) l := fun x s l ↦ by
     dsimp only [enc, idx3]; simp only [Equiv.symm_apply_apply]
   let I : Fin n → Finset (Fin k) := fun i ↦
-    if hi : i.1 < m * b then
-      let j : Fin m := ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩
+    if hi : i.val < m * b then
+      let j : Fin m := ⟨i.val / b, div_lt_div_of_lt_mul hi⟩
       (Finset.univ.image (fun l : Fin ℓTyp ↦ idx1 j l)) ∪ ((ISp j).image idx2)
     else
-      let s : Fin q := ⟨i.1 - m * b, sub_mul_lt_mod i.2 hi⟩
+      let s : Fin q := ⟨i.val - m * b, sub_mul_lt_mod i.isLt hi⟩
       Finset.univ.image (fun l : Fin bSym ↦ idx3 s l)
-  have hmem1 : ∀ (i : Fin n) (hi : i.1 < m * b) (l : Fin ℓTyp),
-      idx1 ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩ l ∈ I i := fun i hi l ↦ by
+  have hmem1 : ∀ (i : Fin n) (hi : i.val < m * b) (l : Fin ℓTyp),
+      idx1 ⟨i.val / b, div_lt_div_of_lt_mul hi⟩ l ∈ I i := fun i hi l ↦ by
     dsimp only [I]; split_ifs
     exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ l))
-  have hmem2 : ∀ (i : Fin n) (hi : i.1 < m * b) (z : ISp ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩),
-      idx2 z.1 ∈ I i := fun i hi z ↦ by
+  have hmem2 : ∀ (i : Fin n) (hi : i.val < m * b) (z : ISp ⟨i.val / b, div_lt_div_of_lt_mul hi⟩),
+      idx2 z.val ∈ I i := fun i hi z ↦ by
     dsimp only [I]; split_ifs
-    exact Finset.mem_union_right _ (Finset.mem_image_of_mem idx2 z.2)
-  have hmem3 : ∀ (i : Fin n) (hi : ¬ i.1 < m * b) (l : Fin bSym),
-      idx3 ⟨i.1 - m * b, sub_mul_lt_mod i.2 hi⟩ l ∈ I i := fun i hi l ↦ by
+    exact Finset.mem_union_right _ (Finset.mem_image_of_mem idx2 z.property)
+  have hmem3 : ∀ (i : Fin n) (hi : ¬ i.val < m * b) (l : Fin bSym),
+      idx3 ⟨i.val - m * b, sub_mul_lt_mod i.isLt hi⟩ l ∈ I i := fun i hi l ↦ by
     dsimp only [I]; split_ifs
     exact Finset.mem_image_of_mem _ (Finset.mem_univ l)
   let dec : ∀ i : Fin n, (I i → Bool) → α := fun i w ↦
-    if hi : i.1 < m * b then
-      let j : Fin m := ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩
-      let u : Fin b := ⟨i.1 % b, Nat.mod_lt i.1 hb1⟩
-      match decSp j (fun z ↦ w ⟨idx2 z.1, hmem2 i hi z⟩) with
+    if hi : i.val < m * b then
+      let j : Fin m := ⟨i.val / b, div_lt_div_of_lt_mul hi⟩
+      let u : Fin b := ⟨i.val % b, Nat.mod_lt i.val hb1⟩
+      match decSp j (fun z ↦ w ⟨idx2 z.val, hmem2 i hi z⟩) with
       | some y => y u
       | none =>
           idxToBlock (bitsToFin ℓTyp (Nat.succ_pos Tb.card)
             (fun l ↦ w ⟨idx1 j l, hmem1 i hi l⟩)) u
     else
-      let s : Fin q := ⟨i.1 - m * b, sub_mul_lt_mod i.2 hi⟩
+      let s : Fin q := ⟨i.val - m * b, sub_mul_lt_mod i.isLt hi⟩
       bitsToSym bSym (fun l ↦ w ⟨idx3 s l, hmem3 i hi l⟩)
-  let decAll : (Fin k → Bool) → (Fin n → α) := fun w i ↦ dec i (fun z ↦ w z.1)
+  let decAll : (Fin k → Bool) → (Fin n → α) := fun w i ↦ dec i (fun z ↦ w z.val)
   have hgood_exact : ∀ x : Fin n → α,
       (Finset.univ.filter (fun j : Fin m ↦ blockOf x j ∉ Tb)).card ≤ kSp →
-        ∀ i : Fin n, dec i (fun z ↦ enc x z.1) = x i := by
+        ∀ i : Fin n, dec i (fun z ↦ enc x z.val) = x i := by
     intro x hsp_x i
     have hatyp_card : (Finset.univ.filter (fun j : Fin m ↦ atypVec x j ≠ none)).card ≤ kSp := by
       refine (Finset.card_le_card fun j hj ↦ ?_).trans hsp_x
@@ -777,25 +779,25 @@ theorem exists_strongly_local_source_code {α : Type*} [Fintype α] [Nonempty α
       exact ⟨Finset.mem_univ j, fun hmem ↦ hj.2 (by simp [atypVec, hmem])⟩
     dsimp only [dec]
     split_ifs with hi
-    · let j : Fin m := ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩
-      let u : Fin b := ⟨i.1 % b, Nat.mod_lt i.1 hb1⟩
-      have hwSp_eq : (fun z : ISp j ↦ enc x (⟨idx2 z.1, hmem2 i hi z⟩ : ↥(I i)).1) =
-          fun z : ISp j ↦ encSp (atypVec x) z.1 := by ext z; exact henc2 x z.1
+    · let j : Fin m := ⟨i.val / b, div_lt_div_of_lt_mul hi⟩
+      let u : Fin b := ⟨i.val % b, Nat.mod_lt i.val hb1⟩
+      have hwSp_eq : (fun z : ISp j ↦ enc x (⟨idx2 z.val, hmem2 i hi z⟩ : ↥(I i)).val) =
+          fun z : ISp j ↦ encSp (atypVec x) z.val := by ext z; exact henc2 x z.val
       have hdecSp_j := hdecSp (atypVec x) hatyp_card j
-      have hiju : (⟨j.1 * b + u.1, block_coord_lt j u⟩ : Fin n) = i := by
-        ext; have := Nat.div_add_mod i.1 b; dsimp only [j, u]; linarith
+      have hiju : (⟨j.val * b + u.val, block_coord_lt j u⟩ : Fin n) = i := by
+        ext; have := Nat.div_add_mod i.val b; dsimp only [j, u]; linarith
       rw [hwSp_eq, hdecSp_j]
       by_cases hmem : blockOf x j ∈ Tb
       · rw [(by dsimp only [atypVec]; split_ifs; rfl : atypVec x j = none)]
-        have hwTyp_eq : (fun l : Fin ℓTyp ↦ enc x (⟨idx1 j l, hmem1 i hi l⟩ : ↥(I i)).1) =
+        have hwTyp_eq : (fun l : Fin ℓTyp ↦ enc x (⟨idx1 j l, hmem1 i hi l⟩ : ↥(I i)).val) =
             finToBits ℓTyp (typIdx (blockOf x j)) := by ext l; exact henc1 x j l
         rw [hwTyp_eq, bitsToFin_finToBits ℓTyp (Nat.succ_pos Tb.card) hTb_bits,
           hidx_inv _ hmem]
         exact congrArg x hiju
       · rw [(by dsimp only [atypVec]; split_ifs; rfl : atypVec x j = some (blockOf x j))]
         exact congrArg x hiju
-    · let s : Fin q := ⟨i.1 - m * b, sub_mul_lt_mod i.2 hi⟩
-      have hwRem_eq : (fun l : Fin bSym ↦ enc x (⟨idx3 s l, hmem3 i hi l⟩ : ↥(I i)).1) =
+    · let s : Fin q := ⟨i.val - m * b, sub_mul_lt_mod i.isLt hi⟩
+      have hwRem_eq : (fun l : Fin bSym ↦ enc x (⟨idx3 s l, hmem3 i hi l⟩ : ↥(I i)).val) =
           symToBits bSym (remOf x s) := by ext l; exact henc3 x s l
       rw [hwRem_eq, bitsToSym_symToBits (le_two_pow_bitWidth (Fintype.card α))]
       dsimp only [remOf]; congr 1; ext; dsimp only [s]; omega
@@ -875,14 +877,14 @@ theorem exists_strongly_local_source_code {α : Type*} [Fintype α] [Nonempty α
   · intro i
     dsimp only [I]
     split_ifs with hi
-    · let j : Fin m := ⟨i.1 / b, div_lt_div_of_lt_mul hi⟩
+    · let j : Fin m := ⟨i.val / b, div_lt_div_of_lt_mul hi⟩
       have h1 : (Finset.univ.image (fun l : Fin ℓTyp ↦ idx1 j l)).card ≤ ℓTyp :=
         Finset.card_image_le.trans (by rw [Finset.card_univ, Fintype.card_fin])
       have h2 : ((ISp j).image idx2).card ≤ 6 * (⌈E * (b : ℝ)⌉₊ + 3) * (2 * b * bSym) :=
         Finset.card_image_le.trans ((hISp_bound j).trans
           (Nat.mul_le_mul (Nat.mul_le_mul_left 6 (by omega)) hopt_card))
       exact (Finset.card_union_le _ _).trans ((Nat.add_le_add h1 h2).trans (Nat.le_add_right _ _))
-    · let s : Fin q := ⟨i.1 - m * b, sub_mul_lt_mod i.2 hi⟩
+    · let s : Fin q := ⟨i.val - m * b, sub_mul_lt_mod i.isLt hi⟩
       have hcard3 : (Finset.univ.image (fun l : Fin bSym ↦ idx3 s l)).card ≤ bSym :=
         Finset.card_image_le.trans (by rw [Finset.card_univ, Fintype.card_fin])
       exact hcard3.trans (Nat.le_add_left _ _)
@@ -941,7 +943,7 @@ theorem exists_bool_sparse_vector_compressor :
       ∃ I : Fin 6 → Finset (Fin M), ∃ dec : ∀ i : Fin 6, (I i → Bool) → Bool,
         M ≤ 180000 ∧ (∀ i : Fin 6, (I i).card ≤ 36) ∧
         ∀ v : Fin 6 → Bool, (Finset.univ.filter (fun i ↦ v i ≠ false)).card ≤ 2 →
-          ∀ i : Fin 6, dec i (fun j ↦ enc v j.1) = v i := by
+          ∀ i : Fin 6, dec i (fun j ↦ enc v j.val) = v i := by
   obtain ⟨M, enc, I, dec, hM, hI, hdec⟩ :=
     exists_sparse_vector_compressor (m := 6) (k := 2) (by omega) (by omega) false
   rw [(by decide : Nat.clog 2 (4 * 6 / 2) + 2 = 6),
@@ -961,7 +963,7 @@ theorem exists_biased_bool_strongly_local_source_code :
             (∀ i : Fin n, (I i).card ≤ r) ∧
             (∀ i : Fin n,
               (∑ x : Fin n → Bool,
-                if dec i (fun j ↦ enc x j.1) ≠ x i then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤
+                if dec i (fun j ↦ enc x j.val) ≠ x i then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤
                 (2 : ℝ) ^ (-c * (n : ℝ))) ∧
             (∑ x : Fin n → Bool,
               if decAll (enc x) ≠ x then (PMF.pi (fun _ ↦ p) x).toReal else 0) ≤

@@ -244,19 +244,19 @@ theorem IsSemiConvexOn.ae_existsUnique_isSymmetric_isLittleO {K : ℝ} {Ω : Set
       (A + K • ContinuousLinearMap.id ℝ E).IsPositive ∧
       (fun x' ↦ w x' - w x - ⟪∇ w x, x' - x⟫ - ⟪A (x' - x), x' - x⟫ / 2)
         =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 := by
-  choose r hr hrΩ using fun x : Ω ↦ Metric.isOpen_iff.1 hΩ x.1 x.2
-  obtain ⟨c, hc, hΩeq⟩ := TopologicalSpace.isOpen_iUnion_countable (fun x : Ω ↦ ball x.1 (r x))
+  choose r hr hrΩ using fun x : Ω ↦ Metric.isOpen_iff.1 hΩ x.val x.property
+  obtain ⟨c, hc, hΩeq⟩ := TopologicalSpace.isOpen_iUnion_countable (fun x : Ω ↦ ball x.val (r x))
     fun _ ↦ isOpen_ball
-  have hΩsub : Ω ⊆ ⋃ x ∈ c, ball x.1 (r x) := by
+  have hΩsub : Ω ⊆ ⋃ x ∈ c, ball x.val (r x) := by
     rw [hΩeq]; exact fun y hy ↦ mem_iUnion.2 ⟨⟨y, hy⟩, mem_ball_self (hr ⟨y, hy⟩)⟩
-  have hballs : ∀ x ∈ c, ∀ᵐ z ∂μ, z ∈ ball x.1 (r x) →
+  have hballs : ∀ x ∈ c, ∀ᵐ z ∂μ, z ∈ ball x.val (r x) →
       DifferentiableAt ℝ (fun y ↦ w y + (K / 2) * ‖y‖ ^ 2) z ∧
       ∃! B : E →L[ℝ] E, B.IsPositive ∧
         (fun x' ↦ (w x' + (K / 2) * ‖x'‖ ^ 2) - (w z + (K / 2) * ‖z‖ ^ 2) -
             ⟪∇ (fun y ↦ w y + (K / 2) * ‖y‖ ^ 2) z, x' - z⟫ - ⟪B (x' - z), x' - z⟫ / 2)
           =o[𝓝 z] fun x' ↦ ‖x' - z‖ ^ 2 := fun x _ ↦
     ((hw.subset (hrΩ x)).convexOn_add_half_mul_norm_sq
-      (convex_ball x.1 (r x))).ae_existsUnique_isPositive_isLittleO
+      (convex_ball x.val (r x))).ae_existsUnique_isPositive_isLittleO
   filter_upwards [(ae_ball_iff hc).2 hballs] with z hz hzΩ
   obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hΩsub hzΩ)
   obtain ⟨hdiff, B, ⟨hBpos, hBT⟩, -⟩ := hz x hx hzx
@@ -370,15 +370,16 @@ theorem contDiffOn_one_of_convexOn_of_differentiableOn {U V : Set E} {u : E → 
       exact (((hd x hx).differentiableAt (hV.mem_nhds hx)).congr_of_eventuallyEq
         (hf_eq x hx)).hasGradientAt
     obtain ⟨δ, hδ, hclose⟩ := Metric.eventually_nhds_iff.1
-      ((eventually_forall_mem_subdifferential_norm_sub_le hdom
-        hgd (half_pos hε)).and (hV.eventually_mem hx))
+      ((eventually_subdifferentialNhds.1
+        ((tendsto_snd_subdifferentialNhds hdom hgd).eventually
+          (Metric.ball_mem_nhds (∇ u x) hε))).and (hV.eventually_mem hx))
     refine ⟨δ, hδ, fun y hy ↦ ?_⟩; obtain ⟨hcl, hyV⟩ := hclose hy
     have hduy : DifferentiableAt ℝ (fun z' ↦ (f z').toReal) y :=
       ((hd y hyV).differentiableAt (hV.mem_nhds hyV)).congr_of_eventuallyEq (hf_eq y hyV)
     have hmem : ∇ u y ∈ subdifferential (innerₗ E) f y := by
       rw [← (hf_eq y hyV).gradient_eq]
       exact gradient_toReal_mem_subdifferential hconv_f ite_ne_bot (by simp [f, hVU hyV]) hduy
-    rw [dist_eq_norm]; exact (hcl (∇ u y) hmem).trans_lt (half_lt_self hε)
+    exact hcl (∇ u y) hmem
   rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_fderiv_of_isOpen hV]
   refine ⟨hd, by simp, contDiffOn_zero.2 ?_⟩
   refine ContinuousOn.congr ((InnerProductSpace.toDual ℝ E).continuous.comp_continuousOn
@@ -606,7 +607,8 @@ theorem ae_differentiableAt_gradient_and_isLittleO_of_convexOn_of_isSemiConcaveO
         (eventually_of_mem (hU.mem_nhds (hVU hx'V)) fun z hz ↦ by simp [f, hz]) hdu'
       rw [(hf_eq x' hx'V).gradient_eq] at this; exact this.symm
     simpa only [hy'eq] using hx'
-  have hT := isLittleO_of_forall_mem_subdifferential_norm_sub_le hne hexp
+  have hT :=
+    isLittleO_of_isLittleO_subdifferentialNhds hne (isLittleO_subdifferentialNhds_iff.2 hexp)
   refine ⟨hdu, hdG, hpos, hT.congr' ?_ EventuallyEq.rfl⟩
   filter_upwards [hf_eq x hxV] with x' hx'; rw [hx', (hf_eq x hxV).eq_of_nhds]
 
@@ -661,12 +663,12 @@ theorem mongeAmpereMeasure_ite_apply_eq_setLIntegral_det_of_isSemiConcaveOn {U V
       (ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ (∇ u))))
   have hP : ∀ x ∈ t, subdifferential (innerₗ E) f x = {(∇ fun x' ↦ (f x').toReal) x} ∧
       (fderiv ℝ (∇ u) x).IsPositive ∧
-      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' ↦ (f x').toReal) x - fderiv ℝ (∇ u) x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+      (fun p ↦ p.2 - (∇ fun x' ↦ (f x').toReal) x - fderiv ℝ (∇ u) x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p ↦ p.1 - x := by
     intro x hx; have hxV : x ∈ V := ht_sub hx
     have hdG : DifferentiableAt ℝ (∇ u) x := by by_contra hnd; exact hx.2 (hNsub ⟨hxV, hnd⟩)
     have hgrad_eq : (∇ fun x' ↦ (f x').toReal) x = ∇ u x := (hf_eq x hxV).gradient_eq
-    refine ⟨by rw [hgrad_eq, hsub_eq x hxV], ?_, fun ε hε ↦ ?_⟩
+    refine ⟨by rw [hgrad_eq, hsub_eq x hxV], ?_, isLittleO_subdifferentialNhds_iff.2 fun ε hε ↦ ?_⟩
     · exact (ContinuousLinearMap.isPositive_toLinearMap_iff _).1
         (hu.isPositive_of_hasFDerivAt_gradient (hU.mem_nhds (hVU hxV))
           (eventually_of_mem (hV.mem_nhds hxV) fun y hy ↦

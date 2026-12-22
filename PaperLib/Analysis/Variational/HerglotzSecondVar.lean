@@ -38,6 +38,11 @@ conservative reduction when `L` is independent of `S`.
   second variation along Herglotz Euler–Lagrange extremals.
 * `Variational.herglotzSecondVar_of_indep_S`: conservative reduction of the second variation when
   `L` does not depend on `S`.
+
+## References
+
+* Joseph Ryan, *When action is not least for systems with action-dependent Lagrangians*,
+  arXiv:2205.10318 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,25 +110,26 @@ private lemma continuousOn_of_hasDerivAt_param₂ {a b δ c₀ c₁ : ℝ} {S : 
     ContinuousOn (fun p : ℝ × ℝ ↦ S p.1 p.2) (Icc c₀ c₁ ×ˢ Icc a b) := by
   have hc0c1 : c₀ ≤ c₁ := h0.1.trans h0.2
   let g : ↥(Icc c₀ c₁ ×ˢ Icc a b) → ℝ → ℝ := fun q r ↦
-    deriv (fun u ↦ S u q.1.2) (projIcc c₀ c₁ hc0c1 r)
+    deriv (fun u ↦ S u q.val.2) (projIcc c₀ c₁ hc0c1 r)
   have hg_cont : Continuous g.uncurry := hS'_cont.comp_continuous
-    ((continuous_subtype_val.comp ((continuous_projIcc (h := hc0c1)).comp continuous_snd)).prodMk
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_fst)))
-    fun p ↦ ⟨hc (projIcc c₀ c₁ hc0c1 p.2).2, p.1.2.2⟩
+    ((continuous_subtypeVal.comp ((continuous_projIcc (h := hc0c1)).comp continuous_snd)).prodMk
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)))
+    fun p ↦ ⟨hc (projIcc c₀ c₁ hc0c1 p.2).property, p.1.property.2⟩
   rw [continuousOn_iff_continuous_domRestrict]
-  refine ((hS0.comp_continuous (continuous_snd.comp continuous_subtype_val) fun q ↦ q.2.2).add
+  refine ((hS0.comp_continuous (continuous_snd.comp continuous_subtypeVal) fun q ↦ q.property.2).add
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (μ := volume)
-      (a₀ := (0 : ℝ)) hg_cont (continuous_fst.comp continuous_subtype_val))).congr fun q ↦ ?_
-  have hcongr : (∫ r in (0 : ℝ)..q.1.1, g q r) =
-      ∫ r in (0 : ℝ)..q.1.1, deriv (fun u ↦ S u q.1.2) r :=
+      (a₀ := (0 : ℝ)) hg_cont (continuous_fst.comp continuous_subtypeVal))).congr fun q ↦ ?_
+  have hcongr : (∫ r in (0 : ℝ)..q.val.1, g q r) =
+      ∫ r in (0 : ℝ)..q.val.1, deriv (fun u ↦ S u q.val.2) r :=
     intervalIntegral.integral_congr fun r hr ↦ by
-      simp only [g, projIcc_of_mem hc0c1 (uIcc_subset_Icc h0 q.2.1 hr)]
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := q.1.1)
-    (f := fun u ↦ S u q.1.2)
-    (fun r hr ↦ (hS_diff r (hc (uIcc_subset_Icc h0 q.2.1 hr)) q.1.2 q.2.2).hasDerivAt)
+      simp only [g, projIcc_of_mem hc0c1 (uIcc_subset_Icc h0 q.property.1 hr)]
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := q.val.1)
+    (f := fun u ↦ S u q.val.2)
+    (fun r hr ↦ (hS_diff r (hc
+        (uIcc_subset_Icc h0 q.property.1 hr)) q.val.2 q.property.2).hasDerivAt)
     ((hS'_cont.comp (continuous_id.prodMk continuous_const).continuousOn
-      fun r hr ↦ ⟨hc (uIcc_subset_Icc h0 q.2.1 hr), q.2.2⟩).intervalIntegrable)
-  change S 0 q.1.2 + ∫ r in (0 : ℝ)..q.1.1, g q r = S q.1.1 q.1.2
+      fun r hr ↦ ⟨hc (uIcc_subset_Icc h0 q.property.1 hr), q.property.2⟩).intervalIntegrable)
+  change S 0 q.val.2 + ∫ r in (0 : ℝ)..q.val.1, g q r = S q.val.1 q.val.2
   rw [hcongr, hftc]; ring
 
 private lemma continuousOn_jet4_param₂ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

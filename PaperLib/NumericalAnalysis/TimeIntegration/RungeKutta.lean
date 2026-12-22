@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.Dynamics.Flow.OfLipschitz
+public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 
 /-!
@@ -11,6 +13,8 @@ stability preservation for one-step time integrators and Runge–Kutta schemes.
 
 ## Main declarations
 - `oneStepIncrement`, `localTruncationDefect`, `HasLipschitzIncrement`, `gronwallEnvelope`,
+  `PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp`,
+  `PaperLib.NumericalAnalysis.mul_geom_sum_le_gronwallEnvelope`,
   `norm_iterate_sub_le_geom_sum`, `norm_iterate_sub_le_gronwallEnvelope`,
   `norm_iterate_sub_flowOfLipschitz_le_gronwallEnvelope`.
 - `ButcherTableau`, `ButcherTableau.IsNodeConsistent`, `ButcherTableau.IsExplicit`,
@@ -25,15 +29,20 @@ stability preservation for one-step time integrators and Runge–Kutta schemes.
 - `forwardEulerStep`, `shuOsherStages`, `gottlieb_shu_osher_ssp`, `shuOsherRK3Alpha`,
   `shuOsherRK3Beta`, `shuOsherRK3_strong_stability`, `shuOsherRK3Tableau_isStageSolution`,
   `shuOsherStages_three_eq_stageOut`.
+
+## References
+
+* Samala Rathan, Biswarup Biswas, *Arc length based WENO scheme for Hamilton-Jacobi Equations*,
+  arXiv:1909.13263 (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### One-Step Numerical Flows and Ladyzhenskaya–Discrete Grönwall -/
 section OneStepAlgebraic
 variable {E : Type*} [AddCommGroup E]
 /-- The local truncation defect `d_h(y) = Φ_h(y) - φ_h(y)` of `Φ` relative to `φ`. -/
-def localTruncationDefect (Φ φ : ℝ → E → E) (h : ℝ) (y : E) : E := Φ h y - φ h y
+@[expose] def localTruncationDefect (Φ φ : ℝ → E → E) (h : ℝ) (y : E) : E := Φ h y - φ h y
 
 /-- Definitional unfolding of `localTruncationDefect`. -/
 lemma localTruncationDefect_def (Φ φ : ℝ → E → E) :
@@ -45,7 +54,7 @@ lemma localTruncationDefect_def (Φ φ : ℝ → E → E) :
 section Module
 variable [Module ℝ E]
 /-- Increment map `Ψ_h(y) = h⁻¹ • (Φ h y - y)` for `h ≠ 0`, and `0` at `h = 0`. -/
-noncomputable def oneStepIncrement (Φ : ℝ → E → E) (h : ℝ) (y : E) : E :=
+@[expose] noncomputable def oneStepIncrement (Φ : ℝ → E → E) (h : ℝ) (y : E) : E :=
   if h = 0 then 0 else h⁻¹ • (Φ h y - y)
 
 /-- Definitional unfolding of `oneStepIncrement`. -/
@@ -69,7 +78,8 @@ end OneStepAlgebraic
 section GronwallEnvelope
 /-- The Grönwall amplification envelope `ψ_Λ(t)`, equal to `t` at `Λ = 0` and
 `(exp (Λ * t) - 1) / Λ` for `Λ ≠ 0`. -/
-noncomputable def gronwallEnvelope (Λ t : ℝ) : ℝ := if Λ = 0 then t else (Real.exp (Λ * t) - 1) / Λ
+@[expose] noncomputable def gronwallEnvelope (Λ t : ℝ) : ℝ :=
+  if Λ = 0 then t else (Real.exp (Λ * t) - 1) / Λ
 
 /-- Definitional unfolding of `gronwallEnvelope`. -/
 lemma gronwallEnvelope_def (Λ t : ℝ) :
@@ -98,7 +108,20 @@ theorem le_gronwallEnvelope {Λ : ℝ} (hΛ : 0 ≤ Λ) (t : ℝ) : t ≤ gronwa
 theorem gronwallEnvelope_nonneg {Λ t : ℝ} (hΛ : 0 ≤ Λ) (ht : 0 ≤ t) :
     0 ≤ gronwallEnvelope Λ t := ht.trans (le_gronwallEnvelope hΛ t)
 
-private lemma mul_geom_sum_le_gronwallEnvelope {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (n : ℕ) :
+namespace PaperLib.NumericalAnalysis
+
+/-- Convexity exponential bound `(1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h))` for `0 ≤ h`,
+`0 ≤ Λ`. -/
+theorem pow_one_add_mul_le_exp {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (n : ℕ) :
+    (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := by
+  calc
+    (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
+      pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
+    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_natCast_mul]; ring_nf
+
+/-- Finite geometric-sum envelope bound `h * ∑ j < n, (1 + h * Λ) ^ j ≤ gronwallEnvelope Λ (n * h)`
+for `0 ≤ h`, `0 ≤ Λ`. -/
+theorem mul_geom_sum_le_gronwallEnvelope {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (n : ℕ) :
     h * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤ gronwallEnvelope Λ (n * h) := by
   rcases hΛ.eq_or_lt with rfl | hΛ_pos
   · simp [mul_comm]
@@ -106,14 +129,13 @@ private lemma mul_geom_sum_le_gronwallEnvelope {h Λ : ℝ} (hh : 0 ≤ h) (hΛ 
     · simp
     · have hhΛ_pos : 0 < h * Λ := mul_pos hh_pos hΛ_pos
       rw [geom_sum_eq (by linarith), gronwallEnvelope_of_ne_zero hΛ_pos.ne']
-      have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
-        (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
-          pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-        _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+      have hpow := pow_one_add_mul_le_exp hh hΛ n
       have hident : h * (((1 + h * Λ) ^ n - 1) / (1 + h * Λ - 1)) =
           ((1 + h * Λ) ^ n - 1) / Λ := by
         have := hh_pos.ne'; have := hΛ_pos.ne'; field_simp; ring
       rw [hident]; exact div_le_div_of_nonneg_right (by linarith) hΛ_pos.le
+
+end PaperLib.NumericalAnalysis
 end GronwallEnvelope
 section OneStepNormed
 variable {E : Type*} [NormedAddCommGroup E]
@@ -156,10 +178,7 @@ theorem norm_iterate_sub_le_gronwallEnvelope {Φ φ : ℝ → E → E} {y : ℝ 
     ‖(Φ h)^[n] y₀ - y (n * h)‖ ≤
       Real.exp (Λ * (n * h)) * ‖y₀ - y 0‖ + C_loc * h ^ p * gronwallEnvelope Λ (n * h) := by
   have hgeom := norm_iterate_sub_le_geom_sum y₀ hh hΛ hstab href hloc
-  have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
-    (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
-      pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+  have hpow := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh hΛ n
   calc
     ‖(Φ h)^[n] y₀ - y (n * h)‖
         ≤ (1 + h * Λ) ^ n * ‖y₀ - y 0‖ +
@@ -167,12 +186,13 @@ theorem norm_iterate_sub_le_gronwallEnvelope {Φ φ : ℝ → E → E} {y : ℝ 
           hgeom.trans_eq (by rw [pow_succ]; ring)
     _ ≤ Real.exp (Λ * (n * h)) * ‖y₀ - y 0‖ + C_loc * h ^ p * gronwallEnvelope Λ (n * h) :=
       add_le_add (mul_le_mul_of_nonneg_right hpow (norm_nonneg _))
-        (mul_le_mul_of_nonneg_left (mul_geom_sum_le_gronwallEnvelope hh hΛ n)
+        (mul_le_mul_of_nonneg_left
+          (PaperLib.NumericalAnalysis.mul_geom_sum_le_gronwallEnvelope hh hΛ n)
           (mul_nonneg hC (pow_nonneg hh p)))
 section NormedSpace
 variable [NormedSpace ℝ E]
 /-- A step family `Φ : ℝ → E → E` has Lipschitz increment constant `Λ` on `(0, h₀]`. -/
-def HasLipschitzIncrement (Φ : ℝ → E → E) (h₀ Λ : ℝ) : Prop :=
+@[expose] def HasLipschitzIncrement (Φ : ℝ → E → E) (h₀ Λ : ℝ) : Prop :=
   ∀ h ∈ Set.Ioc 0 h₀, ∀ u v : E, ‖oneStepIncrement Φ h u - oneStepIncrement Φ h v‖ ≤ Λ * ‖u - v‖
 
 /-- Definitional equality unfolding `HasLipschitzIncrement`. -/
@@ -263,7 +283,7 @@ namespace ButcherTableau
 section StructureAndNorms
 variable {s : ℕ}
 /-- A Butcher tableau `T` is node-consistent if `c_i = ∑_j a_{ij}` for every stage `i : Fin s`. -/
-def IsNodeConsistent (T : ButcherTableau s) : Prop :=
+@[expose] def IsNodeConsistent (T : ButcherTableau s) : Prop :=
   ∀ i : Fin s, T.nodes i = ∑ j : Fin s, T.matrix i j
 
 /-- Definitional equality unfolding `IsNodeConsistent`. -/
@@ -275,7 +295,7 @@ lemma isNodeConsistent_def (T : ButcherTableau s) :
     T.IsNodeConsistent ↔ ∀ i : Fin s, T.nodes i = ∑ j : Fin s, T.matrix i j := Iff.rfl
 
 /-- A Butcher tableau `T` is explicit if `a_{ij} = 0` whenever `i ≤ j`. -/
-def IsExplicit (T : ButcherTableau s) : Prop := ∀ i j : Fin s, i ≤ j → T.matrix i j = 0
+@[expose] def IsExplicit (T : ButcherTableau s) : Prop := ∀ i j : Fin s, i ≤ j → T.matrix i j = 0
 
 /-- Definitional equality unfolding `IsExplicit`. -/
 lemma isExplicit_def (T : ButcherTableau s) :
@@ -286,7 +306,8 @@ lemma isExplicit_def (T : ButcherTableau s) :
     T.IsExplicit ↔ ∀ i j : Fin s, i ≤ j → T.matrix i j = 0 := Iff.rfl
 
 /-- A Butcher tableau `T` is diagonally implicit if `a_{ij} = 0` whenever `i < j`. -/
-def IsDiagonallyImplicit (T : ButcherTableau s) : Prop := ∀ i j : Fin s, i < j → T.matrix i j = 0
+@[expose] def IsDiagonallyImplicit (T : ButcherTableau s) : Prop :=
+  ∀ i j : Fin s, i < j → T.matrix i j = 0
 
 /-- Definitional equality unfolding `IsDiagonallyImplicit`. -/
 lemma isDiagonallyImplicit_def (T : ButcherTableau s) :
@@ -301,7 +322,7 @@ theorem IsExplicit.isDiagonallyImplicit {T : ButcherTableau s} (h : T.IsExplicit
     T.IsDiagonallyImplicit := fun i j hij ↦ h i j hij.le
 
 /-- The `ℓ^∞` row-sum matrix norm `‖A‖_∞ = max_i ∑_j |a_{ij}|` (`0` when `s = 0`). -/
-noncomputable def rowSumNorm (T : ButcherTableau s) : ℝ :=
+@[expose] noncomputable def rowSumNorm (T : ButcherTableau s) : ℝ :=
   ↑(Finset.univ.sup fun i : Fin s ↦ ∑ j : Fin s, ‖T.matrix i j‖₊)
 
 /-- Definitional unfolding of `rowSumNorm`. -/
@@ -320,7 +341,7 @@ theorem sum_abs_matrix_le_rowSumNorm (T : ButcherTableau s) (i : Fin s) :
   simpa [NNReal.coe_sum, coe_nnNorm, Real.norm_eq_abs] using hsup
 
 /-- The `ℓ^1` quadrature weight norm `‖b‖_1 = ∑_i |b_i|` of a Butcher tableau. -/
-noncomputable def weightNorm (T : ButcherTableau s) : ℝ := ∑ i : Fin s, |T.weights i|
+@[expose] noncomputable def weightNorm (T : ButcherTableau s) : ℝ := ∑ i : Fin s, |T.weights i|
 
 /-- Definitional unfolding of `weightNorm`. -/
 lemma weightNorm_def (T : ButcherTableau s) : T.weightNorm = ∑ i : Fin s, |T.weights i| := rfl
@@ -332,7 +353,8 @@ end StructureAndNorms
 section StageEquations
 variable {s : ℕ} {E : Type*} [AddCommMonoid E] [Module ℝ E]
 /-- The Runge–Kutta stage fixed-point map `G_{T,f,h,y₀} : (Fin s → E) → (Fin s → E)`. -/
-def stageMap (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E) (i : Fin s) : E :=
+@[expose] def stageMap (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E)
+    (i : Fin s) : E :=
   y₀ + h • ∑ j : Fin s, T.matrix i j • f (Y j)
 
 /-- Definitional unfolding of `stageMap`. -/
@@ -345,7 +367,7 @@ lemma stageMap_def (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y 
     T.stageMap f h y₀ Y i = y₀ + h • ∑ j : Fin s, T.matrix i j • f (Y j) := rfl
 
 /-- The Runge–Kutta stage readout map `Φ^{out}_{T,f,h}(y₀, Y) = y₀ + h • ∑_i b_i • f(Y_i)`. -/
-def stageOut (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E) : E :=
+@[expose] def stageOut (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E) : E :=
   y₀ + h • ∑ i : Fin s, T.weights i • f (Y i)
 
 /-- Definitional unfolding of `stageOut`. -/
@@ -359,7 +381,8 @@ lemma stageOut_def (T : ButcherTableau s) (f : E → E) (h : ℝ) :
 
 /-- A tuple `Y : Fin s → E` is a Runge–Kutta stage solution at `(h, y₀)` if
 `T.stageMap f h y₀ Y = Y`. -/
-def IsStageSolution (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E) : Prop :=
+@[expose] def IsStageSolution (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E)
+    (Y : Fin s → E) : Prop :=
   T.stageMap f h y₀ Y = Y
 
 /-- Definitional equality unfolding `IsStageSolution`. -/
@@ -420,7 +443,7 @@ variable [CompleteSpace E] (T : ButcherTableau s) {f : E → E} {L θ h : ℝ}
   (hθ : θ ∈ Set.Ico (0 : ℝ) 1) (hh : |h| * T.rowSumNorm * L ≤ θ)
 /-- The unique Runge–Kutta stage tuple solving `T.stageMap f h y₀ Y = Y` on a Banach space `E`
 under `|h| * T.rowSumNorm * L ≤ θ < 1`. -/
-noncomputable def stages (y₀ : E) : Fin s → E :=
+@[expose] noncomputable def stages (y₀ : E) : Fin s → E :=
   (T.contractingWith_stageMap hf hL hθ hh y₀).fixedPoint (T.stageMap f h y₀)
 
 /-- Definitional unfolding of `ButcherTableau.stages`. -/
@@ -471,7 +494,7 @@ theorem norm_stages_sub_le (u v : E) :
   rw [inv_mul_eq_div, le_div_iff₀ (sub_pos.mpr hθ.2)]; linarith
 
 /-- The Runge–Kutta increment map `Ψ_h^{RK}(w) = ∑_i b_i • f(Y_i(h, w))`. -/
-noncomputable def rkIncrement (y₀ : E) : E :=
+@[expose] noncomputable def rkIncrement (y₀ : E) : E :=
   ∑ i : Fin s, T.weights i • f (T.stages hf hL hθ hh y₀ i)
 
 /-- Definitional unfolding of `ButcherTableau.rkIncrement`. -/
@@ -484,7 +507,7 @@ lemma rkIncrement_def :
     T.rkIncrement hf hL hθ hh y₀ = ∑ i : Fin s, T.weights i • f (T.stages hf hL hθ hh y₀ i) := rfl
 
 /-- The Runge–Kutta one-step map `Φ_h^{RK}(w) = Φ^{out}_{T,f,h}(w, Y(h, w))`. -/
-noncomputable def rkStep (y₀ : E) : E := T.stageOut f h y₀ (T.stages hf hL hθ hh y₀)
+@[expose] noncomputable def rkStep (y₀ : E) : E := T.stageOut f h y₀ (T.stages hf hL hθ hh y₀)
 
 /-- Definitional unfolding of `ButcherTableau.rkStep`. -/
 lemma rkStep_def :
@@ -540,7 +563,7 @@ end ContractionSolvability
 section OrderConditions
 variable {s : ℕ}
 /-- A Butcher tableau satisfies the classical order-1 condition if `∑_i b_i = 1`. -/
-def IsOrderOne (T : ButcherTableau s) : Prop := (∑ i : Fin s, T.weights i) = 1
+@[expose] def IsOrderOne (T : ButcherTableau s) : Prop := (∑ i : Fin s, T.weights i) = 1
 
 /-- Definitional equality unfolding `IsOrderOne`. -/
 lemma isOrderOne_def (T : ButcherTableau s) : T.IsOrderOne = ((∑ i : Fin s, T.weights i) = 1) := rfl
@@ -551,7 +574,7 @@ lemma isOrderOne_def (T : ButcherTableau s) : T.IsOrderOne = ((∑ i : Fin s, T.
 
 /-- A Butcher tableau satisfies the classical order-2 conditions if `IsOrderOne` and
 `∑_i b_i c_i = 1 / 2`. -/
-def IsOrderTwo (T : ButcherTableau s) : Prop :=
+@[expose] def IsOrderTwo (T : ButcherTableau s) : Prop :=
   T.IsOrderOne ∧ (∑ i : Fin s, T.weights i * T.nodes i) = 1 / 2
 
 /-- Definitional equality unfolding `IsOrderTwo`. -/
@@ -567,7 +590,7 @@ theorem IsOrderTwo.isOrderOne {T : ButcherTableau s} (h : T.IsOrderTwo) : T.IsOr
 
 /-- A Butcher tableau satisfies the classical order-3 conditions if `IsOrderTwo`,
 `∑_i b_i c_i^2 = 1 / 3`, and `∑_i ∑_j b_i a_{ij} c_j = 1 / 6`. -/
-def IsOrderThree (T : ButcherTableau s) : Prop :=
+@[expose] def IsOrderThree (T : ButcherTableau s) : Prop :=
   T.IsOrderTwo ∧ (∑ i : Fin s, T.weights i * T.nodes i ^ 2) = 1 / 3 ∧
     (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.matrix i j * T.nodes j) = 1 / 6
 
@@ -593,7 +616,8 @@ end ButcherTableau
 /-! ### Canonical Butcher Tableaus and Implicit Midpoint Consistency -/
 section CanonicalTableaus
 /-- The 1-stage explicit Forward Euler Butcher tableau (`A = (0)`, `b = (1)`, `c = (0)`). -/
-def forwardEulerTableau : ButcherTableau 1 := ⟨Matrix.of fun _ _ ↦ 0, fun _ ↦ 1, fun _ ↦ 0⟩
+@[expose] def forwardEulerTableau : ButcherTableau 1 :=
+  ⟨Matrix.of fun _ _ ↦ 0, fun _ ↦ 1, fun _ ↦ 0⟩
 
 /-- Definitional unfolding of `forwardEulerTableau`. -/
 lemma forwardEulerTableau_def :
@@ -634,7 +658,7 @@ theorem not_forwardEulerTableau_isOrderTwo : ¬ forwardEulerTableau.IsOrderTwo :
 
 /-- The 1-stage Implicit Midpoint (Gauss–Legendre) Butcher tableau (`A = (1/2)`, `b = (1)`,
 `c = (1/2)`). -/
-noncomputable def implicitMidpointTableau : ButcherTableau 1 :=
+@[expose] noncomputable def implicitMidpointTableau : ButcherTableau 1 :=
   ⟨Matrix.of fun _ _ ↦ 1 / 2, fun _ ↦ 1, fun _ ↦ 1 / 2⟩
 
 /-- Definitional unfolding of `implicitMidpointTableau`. -/
@@ -683,7 +707,8 @@ theorem not_implicitMidpointTableau_isOrderThree : ¬ implicitMidpointTableau.Is
   norm_num [ButcherTableau.isOrderThree_iff]
 
 /-- The 1-stage Backward Euler Butcher tableau (`A = (1)`, `b = (1)`, `c = (1)`). -/
-def backwardEulerTableau : ButcherTableau 1 := ⟨Matrix.of fun _ _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1⟩
+@[expose] def backwardEulerTableau : ButcherTableau 1 :=
+  ⟨Matrix.of fun _ _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1⟩
 
 /-- Definitional unfolding of `backwardEulerTableau`. -/
 lemma backwardEulerTableau_def :
@@ -730,17 +755,17 @@ theorem not_backwardEulerTableau_isOrderTwo : ¬ backwardEulerTableau.IsOrderTwo
 
 /-- The explicit 3-stage, 3rd-order Strong Stability Preserving (Gottlieb–Shu–Osher) Butcher
 tableau with `c = (0, 1, 1/2)` and `b = (1/6, 1/6, 2/3)`. -/
-noncomputable def shuOsherRK3Tableau : ButcherTableau 3 where
+@[expose] noncomputable def shuOsherRK3Tableau : ButcherTableau 3 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 | 2, 0 => 1 / 4 | 2, 1 => 1 / 4 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 6 | _ => 2 / 3
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 | _ => 1 / 2
+    match i.val, j.val with | 1, 0 => 1 | 2, 0 => 1 / 4 | 2, 1 => 1 / 4 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 6 | _ => 2 / 3
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => 1 | _ => 1 / 2
 
 /-- Definitional unfolding of `shuOsherRK3Tableau`. -/
 lemma shuOsherRK3Tableau_def : shuOsherRK3Tableau = ⟨Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 | 2, 0 => 1 / 4 | 2, 1 => 1 / 4 | _, _ => 0,
-    fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 6 | _ => 2 / 3,
-    fun i ↦ match i.1 with | 0 => 0 | 1 => 1 | _ => 1 / 2⟩ := rfl
+    match i.val, j.val with | 1, 0 => 1 | 2, 0 => 1 / 4 | 2, 1 => 1 / 4 | _, _ => 0,
+    fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 6 | _ => 2 / 3,
+    fun i ↦ match i.val with | 0 => 0 | 1 => 1 | _ => 1 / 2⟩ := rfl
 
 /-- Upper-triangular entries `i ≤ j` of `shuOsherRK3Tableau.matrix` vanish. -/
 @[simp, grind =] lemma shuOsherRK3Tableau_matrix_of_le {i j : Fin 3} (hij : i ≤ j) :
@@ -983,10 +1008,10 @@ end Complete
 end ImplicitMidpointConsistency
 
 /-! ### Gottlieb–Shu–Osher Strong Stability Preserving Runge–Kutta -/
-section StrongStabilityPreserving
-variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+section ForwardEulerStep
+variable {V : Type*} [AddCommMonoid V] [Module ℝ V]
 /-- The forward-Euler step `E_τ(u) = u + τ • L(u)` associated with `L : V → V` and step `τ : ℝ`. -/
-def forwardEulerStep (L : V → V) (τ : ℝ) (u : V) : V := u + τ • L u
+@[expose] def forwardEulerStep (L : V → V) (τ : ℝ) (u : V) : V := u + τ • L u
 
 /-- Definitional unfolding of `forwardEulerStep`. -/
 lemma forwardEulerStep_def (L : V → V) : forwardEulerStep L = fun τ u ↦ u + τ • L u := rfl
@@ -994,10 +1019,14 @@ lemma forwardEulerStep_def (L : V → V) : forwardEulerStep L = fun τ u ↦ u +
 /-- Evaluation formula for `forwardEulerStep`. -/
 @[simp, grind =] lemma forwardEulerStep_apply (L : V → V) (τ : ℝ) (u : V) :
     forwardEulerStep L τ u = u + τ • L u := rfl
+end ForwardEulerStep
+
+section StrongStabilityPreserving
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- The Shu–Osher stage sequence advancing `u^{(0)} = u₀` recursively via
 `u^{(i+1)} = ∑_{k=0}^i (α_{i+1, k} • u^{(k)} + (Δt * β_{i+1, k}) • L(u^{(k)}))`. -/
-def shuOsherStages (α β : ℕ → ℕ → ℝ) (L : V → V) (Δt : ℝ) (u₀ : V) : ℕ → V
+@[expose] def shuOsherStages (α β : ℕ → ℕ → ℝ) (L : V → V) (Δt : ℝ) (u₀ : V) : ℕ → V
   | 0 => u₀
   | i + 1 => ∑ k : Fin (i + 1),
       (α (i + 1) k • shuOsherStages α β L Δt u₀ k +
@@ -1063,7 +1092,7 @@ theorem gottlieb_shu_osher_ssp {J : V → ℝ} {L : V → V} {α β : ℕ → �
             exact ⟨div_nonneg (mul_nonneg hΔt (hβ_nonneg (m + 1) hm1 hi k)) hα_pos.le,
               (div_le_iff₀ hα_pos).mpr (hcfl (m + 1) hm1 hi k)⟩
           exact mul_le_mul_of_nonneg_left ((hFE (τ k) hτ_mem _).trans
-            (ih k k.2 ((Nat.le_of_lt_succ k.2).trans (Nat.le_of_succ_le hi)))) hα_pos.le
+            (ih k k.isLt ((Nat.le_of_lt_succ k.isLt).trans (Nat.le_of_succ_le hi)))) hα_pos.le
       rw [hstage_eq]; refine hjensen.trans (hsum_le.trans_eq ?_)
       simp_rw [smul_eq_mul, ← Finset.sum_mul, hα_sum (m + 1) hm1 hi, one_mul]
 
@@ -1079,11 +1108,11 @@ theorem gottlieb_shu_osher_ssp_final {J : V → ℝ} {L : V → V} {α β : ℕ 
   gottlieb_shu_osher_ssp u₀ hJ hFE hα_nonneg hα_sum hβ_nonneg hΔt hcfl s le_rfl
 
 /-- Convex-combination coefficients `α_{ik}` of the optimal 3-stage, 3rd-order Shu–Osher scheme. -/
-noncomputable def shuOsherRK3Alpha : ℕ → ℕ → ℝ
+@[expose] noncomputable def shuOsherRK3Alpha : ℕ → ℕ → ℝ
   | 1, 0 => 1 | 2, 0 => 3 / 4 | 2, 1 => 1 / 4 | 3, 0 => 1 / 3 | 3, 2 => 2 / 3 | _, _ => 0
 
 /-- Forward-Euler coefficients `β_{ik}` of the optimal 3-stage, 3rd-order Shu–Osher scheme. -/
-noncomputable def shuOsherRK3Beta : ℕ → ℕ → ℝ
+@[expose] noncomputable def shuOsherRK3Beta : ℕ → ℕ → ℝ
   | 1, 0 => 1 | 2, 1 => 1 / 4 | 3, 2 => 2 / 3 | _, _ => 0
 
 private lemma shuOsherRK3_coeff_props (i k : ℕ) :

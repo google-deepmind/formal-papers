@@ -38,6 +38,11 @@ polynomial finite Tate kernel `EtaleOrder.finiteTateKernel`.
   `IsNonarchimedeanLocalField.exists_isPrimitiveQuotientAddChar_padic_three_one`,
   `IsNonarchimedeanLocalField.not_isPrimitiveQuotientAddChar_zero`.
 - `thm:tf-finite-tate-fourier`: `EtaleOrder.sum_aeval_finiteTateKernel_mul_addChar`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,17 +125,17 @@ $\mathfrak{m}_F^m / \mathfrak{m}_F^D$ ($m \le D$) for a primitive additive chara
 private lemma sum_addChar_map_maximalIdeal_pow {D m : ℕ} (hD : 1 ≤ D) (hm : m ≤ D)
     {χ : AddChar (𝒪[F] ⧸ 𝓂[F] ^ D) ℂ} (hχ : IsPrimitiveQuotientAddChar F D χ)
     (y : 𝒪[F] ⧸ 𝓂[F] ^ D) :
-    ∑ z : ↥((𝓂[F] ^ m).map (Ideal.Quotient.mk (𝓂[F] ^ D))), χ (y * z.1) =
+    ∑ z : ↥((𝓂[F] ^ m).map (Ideal.Quotient.mk (𝓂[F] ^ D))), χ (y * z.val) =
       if D - quotientTruncVal F D y ≤ m then
         (Nat.card 𝓀[F] : ℂ) ^ (D - m)
       else 0 := by
   set M := (𝓂[F] ^ m).map (Ideal.Quotient.mk (𝓂[F] ^ D))
   let ψ : AddChar ↥M ℂ :=
-    { toFun := fun z ↦ χ (y * z.1)
+    { toFun := fun z ↦ χ (y * z.val)
       map_zero_eq_one' := by simp
       map_add_eq_mul' := fun z₁ z₂ ↦ by
         rw [Submodule.coe_add, mul_add, χ.map_add_eq_mul] }
-  have hsum : ∑ z : ↥M, χ (y * z.1) = if ψ = 0 then (Fintype.card ↥M : ℂ) else 0 :=
+  have hsum : ∑ z : ↥M, χ (y * z.val) = if ψ = 0 then (Fintype.card ↥M : ℂ) else 0 :=
     AddChar.sum_eq_ite ψ
   have hcard : (Fintype.card ↥M : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (D - m) := by
     rw [← Nat.card_eq_fintype_card, natCard_map_maximalIdeal_pow_quotient hm, Nat.cast_pow]
@@ -259,7 +264,7 @@ private lemma addChar_mul_eq_one_of_sub_le {D : ℕ} (hD : 1 ≤ D)
   have ht_le : t ≤ D := Nat.sub_le D _
   let M_t := (𝓂[F] ^ t).map (Ideal.Quotient.mk (𝓂[F] ^ D))
   let ψ : AddChar ↥M_t ℂ :=
-    { toFun := fun w ↦ χ (y * w.1)
+    { toFun := fun w ↦ χ (y * w.val)
       map_zero_eq_one' := by simp
       map_add_eq_mul' := fun w₁ w₂ ↦ by rw [Submodule.coe_add, mul_add, χ.map_add_eq_mul] }
   have hQ0 : (Nat.card 𝓀[F] : ℂ) ≠ 0 :=
@@ -332,7 +337,7 @@ theorem sum_aeval_finiteTateKernel_mul_addChar {D : ℕ} (hD : 1 ≤ D)
           Polynomial.aeval x (finiteTateKernel K F D z) =
         Polynomial.aeval x
           (∑ z : ↥((𝓂[F] ^ t).map (Ideal.Quotient.mk (𝓂[F] ^ D))),
-            finiteTateKernel K F D z.1) := by
+            finiteTateKernel K F D z.val) := by
       rw [map_sum]
       refine Finset.sum_subtype _ (fun z ↦ ?_) _
       simp [mem_map_maximalIdeal_pow_iff_le_quotientTruncVal ht]

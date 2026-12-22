@@ -49,6 +49,13 @@ inside `namespace Optimization`:
   `Optimization.ftqacGraphRound_bounds_consensus`
 - `Optimization.ftqac_stop_accuracy`, `Optimization.ftqacGraphRun_stopping_consensus_and_accuracy`
 - `Optimization.ftqacGraphRun_directedThreeCycle_witness`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

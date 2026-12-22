@@ -69,6 +69,12 @@ estimates:
 - `Matrix.rank_reachabilityMatrix_shiftMatrixFinTwo_two`,
   `Matrix.rank_reachabilityMatrix_one_replicateCol_single_zero`,
   `Matrix.exists_reachabilityMatrix_fin_two_witnesses`.
+
+## References
+
+* Debasish Chatterjee, Peter Hokayem, Federico Ramponi, John Lygeros, *On mean-square
+  boundedness of stochastic linear systems with quantized observations*, arXiv:1103.4959 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -398,7 +404,7 @@ theorem windowBlockVec_smul {α : Type*} [SMul α R] (c : α) (f : ℕ → m →
 theorem windowBlockVec_congr {f g : ℕ → m → R} {t k : ℕ} (h : ∀ j < k, f (t + j) = g (t + j)) :
     windowBlockVec f t k = windowBlockVec g t k := by
   ext p
-  simp [h p.1.1 p.1.isLt]
+  simp [h p.1.val p.1.isLt]
 
 end BlockVec
 
@@ -484,7 +490,7 @@ theorem range_reachabilityMatrix_mulVecLin_eq_reachableSubmoduleUpTo [Fintype m]
     refine ⟨fun p ↦ if p.1 = t₀ then v p.2 else 0, ?_⟩
     rw [mulVecLin_apply, reachabilityMatrix_mulVec, Finset.sum_eq_single t₀]
     · have hexp : k - 1 - (t₀ : ℕ) = j := by simp [t₀]; omega
-      simp [hexp]
+      simp only [hexp, ↓reduceIte, mulVecLin_apply]
     · intro t _ hne
       simp [hne, show (fun _ : m ↦ (0 : R)) = 0 from rfl]
     · intro hmem
@@ -529,7 +535,8 @@ to `Matrix.controllabilityRank A B` for every horizon $k \ge |n|$. -/
 theorem rank_reachabilityMatrix_eq_controllabilityRank_of_card_le [Fintype m]
     {A : Matrix n n R} {B : Matrix n m R} {k : ℕ} (hk : Fintype.card n ≤ k) :
     (reachabilityMatrix A B k).rank = controllabilityRank A B := by
-  rw [Matrix.rank, range_reachabilityMatrix_mulVecLin_eq_controllabilitySubspace_of_card_le hk,
+  rw [← Matrix.finrank_range_mulVecLin,
+    range_reachabilityMatrix_mulVecLin_eq_controllabilitySubspace_of_card_le hk,
     controllabilityRank_def]
 
 /-- Over any commutative ring `R`, the matrix rank of
@@ -549,13 +556,13 @@ theorem rank_reachabilityMatrix_le_controllabilityRank [Fintype m]
     rw [range_reachabilityMatrix_mulVecLin_eq_reachableSubmoduleUpTo, ← controllabilitySubspace_def,
       controllabilitySubspace_eq_reachableSubmodule]
     exact reachableSubmoduleUpTo_le_reachableSubmodule A B k
+  rw [← Matrix.finrank_range_mulVecLin, controllabilityRank_def, controllabilitySubspace_def]
   rcases subsingleton_or_nontrivial R with hR | hR
-  · rw [Matrix.rank, controllabilityRank_eq_rank, Matrix.rank, Subsingleton.elim
+  · rw [Subsingleton.elim
       (LinearMap.range (reachabilityMatrix A B k).mulVecLin)
       (LinearMap.range (controllabilityMatrix A B).mulVecLin)]
   · have : Module.Finite R (LinearMap.range (controllabilityMatrix A B).mulVecLin) :=
       Module.Finite.range _
-    rw [Matrix.rank, controllabilityRank_eq_rank, Matrix.rank]
     exact Submodule.finrank_mono hle
 
 /-- Over a field `K`, `(A, B)` is controllable if and only if
@@ -584,7 +591,7 @@ theorem posDef_controllabilityGramian_iff_rank_reachabilityMatrix [Fintype m]
       (reachabilityMatrix A B k).rank = Fintype.card n := by
   rw [posDef_controllabilityGramian_iff,
     ← range_reachabilityMatrix_mulVecLin_eq_reachableSubmoduleUpTo,
-    Matrix.rank, ← Module.finrank_fintype_fun_eq_card ℝ]
+    ← Matrix.finrank_range_mulVecLin, ← Module.finrank_fintype_fun_eq_card ℝ]
   exact ⟨fun h ↦ by rw [h, finrank_top], Submodule.eq_top_of_finrank_eq⟩
 
 /-- Similarity / conjugation identity for `Matrix.reachabilityMatrix`: when `P` is invertible
@@ -627,7 +634,7 @@ theorem reachabilityMatrix_conj_inv {P : Matrix n n R} (hP : IsUnit P)
 
 /-- Similarity invariance of the rank of `Matrix.reachabilityMatrix` over any commutative ring `R`
 when `IsUnit P`. -/
-theorem rank_reachabilityMatrix_conj [Fintype m] {P : Matrix n n R} (hP : IsUnit P)
+theorem rank_reachabilityMatrix_conj [Finite m] {P : Matrix n n R} (hP : IsUnit P)
     (A : Matrix n n R) (M : Matrix n m R) (k : ℕ) :
     (reachabilityMatrix (P * A * P⁻¹) (P * M) k).rank = (reachabilityMatrix A M k).rank := by
   rw [reachabilityMatrix_conj hP,
@@ -732,7 +739,7 @@ theorem norm_toLp_windowBlockVec_le_sqrt_mul {f : ℕ → m → E} {t k : ℕ} {
   calc
     ∑ j : Fin k, ‖WithLp.toLp 2 (f (t + j))‖ ^ 2 ≤ ∑ _j : Fin k, C ^ 2 := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      exact (sq_le_sq₀ (norm_nonneg _) hC).mpr (hf j.1 j.isLt)
+      exact (sq_le_sq₀ (norm_nonneg _) hC).mpr (hf j.val j.isLt)
     _ = (k : ℝ) * C ^ 2 := by simp
 
 end EuclideanNorms
@@ -819,7 +826,7 @@ theorem rank_reachabilityMatrix_one_replicateCol_single_zero :
     intro h
     have h0 := congrFun h 0
     simp [b] at h0
-  rw [Matrix.rank, hspan, finrank_span_singleton hbne]
+  rw [← Matrix.finrank_range_mulVecLin, hspan, finrank_span_singleton hbne]
 
 /-- The uncontrollable pair `(1, e₀)` on `Fin 2` over $\mathbb{R}$ fails `Matrix.IsControllable`. -/
 theorem not_isControllable_one_replicateCol_single_zero :

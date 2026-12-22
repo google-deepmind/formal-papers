@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Dynamics.Flow.OfLipschitz
 
 /-!
@@ -61,6 +61,11 @@ finite-dimensional real inner product space `E` satisfying a global linear-growt
 - `ODE.flowOfLinearGrowth_congr`, `ODE.flowOfLinearGrowth_eq_add_integral`.
 - `ODE.flowOfLinearGrowth_neg_id_witness`, `ODE.flowOfLinearGrowth_nonLipschitz_witness`: concrete
   non-degenerate witnesses, including a smooth linear-growth non-Lipschitz planar field.
+
+## References
+
+* Andrew Flynn, Vassilios A. Tsachouridis, Andreas Amann, *Seeing double with a multifunctional
+  reservoir computer*, arXiv:2305.05799 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +194,9 @@ private lemma norm_le_of_hasDerivWithinAt_nonneg {E : Type*}
     rw [hF_eq] at hnorm_le
     have hB_rt : B * r ≤ B * t := mul_le_mul_of_nonneg_left hr.2 hB
     linarith
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ hA hint_le t ⟨ht0, le_rfl⟩
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc hA
+    ((ae_restrict_mem measurableSet_Icc).mono fun r hr ↦ hint_le r hr)
+    ⟨ht0, le_rfl⟩ (hint_le t ⟨ht0, le_rfl⟩)
   simpa [φ] using hgron
 
 private lemma norm_le_of_isIntegralCurveOn_uIcc {E : Type*}

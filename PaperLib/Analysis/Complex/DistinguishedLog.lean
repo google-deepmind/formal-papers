@@ -95,6 +95,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1007/978-0-387-09819-7`.
 * D. Berger and A. Lindner, *A Cramér–Wold device for infinite divisibility of $\mathbb{Z}^d$-valued
   distributions*, Bernoulli **28** (2022), 1276–1283, `doi:10.3150/21-bej1386`.
+* David Berger, Alexander Lindner, *A Cram\'er--Wold device for infinite divisibility of
+  $\mathbb{Z}^d$-valued distributions*, arXiv:2011.08530 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -212,14 +215,14 @@ theorem IsDistinguishedLog.div {f₁ f₂ ψ₁ ψ₂ : X → ℂ}
 /-- Distinguished logarithms scale by `n : ℕ` under pointwise natural powers. -/
 theorem IsDistinguishedLog.pow {f ψ : X → ℂ} (h : IsDistinguishedLog f ψ) (n : ℕ) :
     IsDistinguishedLog (f ^ n) (n • ψ) := by
-  refine ⟨?_, by simp [h.map_zero], fun x ↦ by simp [nsmul_eq_mul, exp_nat_mul, h.exp_eq x]⟩
+  refine ⟨?_, by simp [h.map_zero], fun x ↦ by simp [nsmul_eq_mul, exp_natCast_mul, h.exp_eq x]⟩
   have hcont : Continuous fun x ↦ (n : ℂ) * ψ x := continuous_const.mul h.continuous
   simpa only [Pi.smul_def, nsmul_eq_mul] using hcont
 
 /-- Distinguished logarithms scale by `n : ℤ` under pointwise integer powers. -/
 theorem IsDistinguishedLog.zpow {f ψ : X → ℂ} (h : IsDistinguishedLog f ψ) (n : ℤ) :
     IsDistinguishedLog (f ^ n) (n • ψ) := by
-  refine ⟨?_, by simp [h.map_zero], fun x ↦ by simp [zsmul_eq_mul, exp_int_mul, h.exp_eq x]⟩
+  refine ⟨?_, by simp [h.map_zero], fun x ↦ by simp [zsmul_eq_mul, exp_intCast_mul, h.exp_eq x]⟩
   have hcont : Continuous fun x ↦ (n : ℂ) * ψ x := continuous_const.mul h.continuous
   simpa only [Pi.smul_def, zsmul_eq_mul] using hcont
 

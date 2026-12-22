@@ -1149,7 +1149,7 @@ theorem tendsto_discreteHardyEQuasinorm_of_atomic_series {n : ℕ} (hn : 1 ≤ n
         rw [eNorm_mul]
         refine mul_le_mul_of_nonneg_left ?_ bot_le
         exact le_iSup (fun s : {t : ℝ // 0 < t} ↦
-          ‖discretePoissonConv (a (k + N)) s.1 j‖ₑ) ⟨t, ht⟩
+          ‖discretePoissonConv (a (k + N)) s.val j‖ₑ) ⟨t, ht⟩
       refine (ENNReal.rpow_le_rpow h1 hp₀.le).trans ?_
       refine (ennreal_tsum_rpow_le _ hp₀ hp₁).trans_eq ?_
       exact tsum_congr fun k ↦ ENNReal.mul_rpow_of_nonneg _ _ hp₀.le

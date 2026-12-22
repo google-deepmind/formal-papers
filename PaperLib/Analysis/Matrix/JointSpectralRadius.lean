@@ -72,6 +72,11 @@ standard Lean axioms:
   `Matrix.familyJointSpectralRadius_le_of_blockTriangular`,
   `Matrix.familyJointSpectralRadius_eq_iSup_diag_of_blockTriangular`,
   `Matrix.familyJointSpectralRadius_pair_eq_max`
+
+## References
+
+* Lenka Ptackova, Franco Vivaldi, *Bézier curves and the Takagi function*, arXiv:2401.16178
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -661,7 +666,7 @@ private lemma norm_triMonomial_le {ι n : Type*} [Fintype n] [DecidableEq n]
 private def subsetEncode {L d : ℕ} (c : Fin L → Bool) : Fin d → Option (Fin L) :=
   fun r ↦
     let s := (Finset.univ.filter fun k : Fin L ↦ c k = true).sort (· ≤ ·)
-    s[r.1]?
+    s[r.val]?
 
 private lemma subsetEncode_injOn {L d : ℕ} :
     Set.InjOn (subsetEncode (L := L) (d := d)) {c : Fin L → Bool | trueCount c ≤ d} := by

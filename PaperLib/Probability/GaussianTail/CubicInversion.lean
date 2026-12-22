@@ -61,6 +61,11 @@ prefactor against $1$ and $2$.
   `ProbabilityTheory.sInf_even_cubic_div_dirac_zero_eq_two`: non-vacuity witness at $x = 1$,
   failure of the unshifted $h = 0$ cubic Markov bound at $x = 1$, impossibility of prefactor $1$
   for $\mathcal{N}(1, 0)$ at $x = 0$, and exact infimum $2$ for the symmetric Dirac mass at $0$.
+
+## References
+
+* Tomas Juškevičius, Matas Šileikis, *Concentration inequalities for vector-valued martingales*,
+  arXiv:2610.31449 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +371,7 @@ theorem exists_lt_integral_posPart_sub_cube_div_le_gaussianReal_zero_one (x : �
 private lemma exp_three_gt_125_div_8 : (125 : ℝ) / 8 < Real.exp 3 := by
   have hexp1 : (5 / 2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
   have hexp3 : Real.exp 3 = Real.exp 1 ^ 3 := by
-    rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
   rw [hexp3]
   have hpow : (5 / 2 : ℝ) ^ 3 < Real.exp 1 ^ 3 := pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
   linarith [show (5 / 2 : ℝ) ^ 3 = 125 / 8 by norm_num]
@@ -716,7 +721,7 @@ theorem cubicInversion_markov_zero_fails_at_one :
           rw [sq, ← Real.exp_add]
           norm_num
         _ = Real.exp 1 ^ 5 := by
-          rw [show (5 : ℝ) = (5 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+          rw [show (5 : ℝ) = (5 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
         _ < (272 / 100 : ℝ) ^ 5 := pow_lt_pow_left₀ hexp1 (Real.exp_pos 1).le (by norm_num)
         _ < (27 / 2 : ℝ) ^ 2 := by norm_num
     nlinarith [Real.exp_pos (5 / 2 : ℝ)]

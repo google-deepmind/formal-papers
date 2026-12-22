@@ -1,13 +1,10 @@
 module
 
-public import CslibFrontier.Computability.RandomizedCost
-public import CslibFrontier.Computability.Streaming.MultiPass
-public import CslibFrontier.Probability.IID
+public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
-import CslibFrontier.Foundations.Data.ENat.IInf
-import CslibFrontier.Foundations.Data.Nat.Power
-import CslibFrontier.Probability.PMF.Event
-import CslibFrontier.Probability.PMF.ToReal
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -72,7 +69,188 @@ public section
 
 namespace PaperLib.CommunicationComplexity
 
-open Finset Cslib Cslib.Probability
+open Finset
+open scoped ENNReal
+
+/-- Length-`b` bit-string (`Fin b → Bool`). -/
+abbrev BlockBitString (b : ℕ) := Fin b → Bool
+
+namespace Streaming
+
+/-- A deterministic single-pass streaming algorithm with state space `σ`, token alphabet `α`,
+and output type `Z`. -/
+structure Algorithm (σ α Z : Type*) where
+  /-- Initial state before reading any stream tokens. -/
+  init : σ
+  /-- State transition function consuming a single token. -/
+  update : σ → α → σ
+  /-- Output readout function applied to the final state. -/
+  output : σ → Z
+
+namespace Algorithm
+
+/-- State reached from `s` after reading token list `w`. -/
+@[expose] def stateFrom {σ α Z : Type*} (A : Algorithm σ α Z) (s : σ) (w : List α) : σ :=
+  w.foldl A.update s
+
+@[simp] lemma stateFrom_nil {σ α Z : Type*} (A : Algorithm σ α Z) (s : σ) :
+    A.stateFrom s [] = s := rfl
+
+@[simp] lemma stateFrom_cons {σ α Z : Type*} (A : Algorithm σ α Z) (s : σ) (a : α) (w : List α) :
+    A.stateFrom s (a :: w) = A.stateFrom (A.update s a) w := rfl
+
+lemma stateFrom_append {σ α Z : Type*} (A : Algorithm σ α Z) (s : σ) (u v : List α) :
+    A.stateFrom s (u ++ v) = A.stateFrom (A.stateFrom s u) v :=
+  List.foldl_append
+
+/-- State reached from `A.init` after reading `w`. -/
+@[expose] def state {σ α Z : Type*} (A : Algorithm σ α Z) (w : List α) : σ :=
+  A.stateFrom A.init w
+
+/-- Output produced by `A` on stream `w`. -/
+@[expose] def run {σ α Z : Type*} (A : Algorithm σ α Z) (w : List α) : Z :=
+  A.output (A.state w)
+
+/-- States reachable by `A` on streams of length at most `m`. -/
+@[expose] def reachable {σ α Z : Type*} (A : Algorithm σ α Z) (m : ℕ) : Set σ :=
+  {s | ∃ w : List α, w.length ≤ m ∧ A.state w = s}
+
+/-- `A` uses at most `b` bits of space on streams of length at most `m`. -/
+@[expose] def SpaceLE {σ α Z : Type*} (A : Algorithm σ α Z) (m b : ℕ) : Prop :=
+  ∃ enc : σ → BlockBitString b, Set.InjOn enc (A.reachable m)
+
+lemma state_mem_reachable {σ α Z : Type*} (A : Algorithm σ α Z) {w : List α} {m : ℕ}
+    (hw : w.length ≤ m) : A.state w ∈ A.reachable m :=
+  ⟨w, hw, rfl⟩
+
+lemma state_append {σ α Z : Type*} (A : Algorithm σ α Z) (u v : List α) :
+    A.state (u ++ v) = A.stateFrom (A.state u) v :=
+  A.stateFrom_append A.init u v
+
+lemma spaceLE_of_card_le {σ α Z : Type*} [Fintype σ] (A : Algorithm σ α Z) {m b : ℕ}
+    (hcard : Fintype.card σ ≤ 2 ^ b) : A.SpaceLE m b := by
+  have hle : Fintype.card σ ≤ Fintype.card (BlockBitString b) := by
+    simpa [BlockBitString, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using hcard
+  obtain ⟨f, hf⟩ := Function.Embedding.nonempty_of_card_le hle
+  exact ⟨f, hf.injOn⟩
+
+end Algorithm
+
+/-- A randomized single-pass streaming algorithm (`PMF` over deterministic algorithms). -/
+abbrev Randomized (σ α Z : Type*) := PMF (Algorithm σ α Z)
+
+/-- Every algorithm in the support of `μ` satisfies `SpaceLE m b`. -/
+@[expose] def Randomized.SpaceLE {σ α Z : Type*} (μ : Randomized σ α Z) (m b : ℕ) : Prop :=
+  ∀ A ∈ μ.support, A.SpaceLE m b
+
+end Streaming
+
+/-- Abstract randomized cost model with deterministic evaluation `eval` and nonnegative cost
+`cost`. -/
+structure RandomizedCost (P X Z : Type*) where
+  /-- Deterministic evaluation of protocol/algorithm `p` on input `x`. -/
+  eval : P → X → Z
+  /-- Worst-case deterministic cost of `p`. -/
+  cost : P → ℕ
+
+namespace RandomizedCost
+
+/-- Error probability of randomized protocol `μ` on input `x` with respect to relation `R`. -/
+@[expose] noncomputable def errorProb {P X Z : Type*} (M : RandomizedCost P X Z)
+    (μ : PMF P) (R : X → Z → Prop) (x : X) : ℝ :=
+  (μ.toOuterMeasure {p | ¬R x (M.eval p x)}).toReal
+
+/-- Worst-case cost over the support of `μ`. -/
+@[expose] noncomputable def maxCost {P : Type*} (cost : P → ℕ) (μ : PMF P) : ENat :=
+  ⨆ p ∈ μ.support, (cost p : ENat)
+
+/-- Public-coin `δ`-error randomized complexity of relation `R` on domain `S`. -/
+@[expose] noncomputable def ecomplexity {P X Z : Type*} (M : RandomizedCost P X Z)
+    (δ : ℝ) (R : X → Z → Prop) (S : Set X) : ENat :=
+  ⨅ (μ : PMF P) (_ : ∀ x ∈ S, M.errorProb μ R x ≤ δ), maxCost M.cost μ
+
+lemma ecomplexity_le_maxCost {P X Z : Type*} {M : RandomizedCost P X Z} {δ : ℝ}
+    {R : X → Z → Prop} {S : Set X} {μ : PMF P} (h : ∀ x ∈ S, M.errorProb μ R x ≤ δ) :
+    M.ecomplexity δ R S ≤ maxCost M.cost μ :=
+  iInf₂_le μ h
+
+lemma maxCost_pure {P : Type*} (cost : P → ℕ) (p : P) :
+    maxCost cost (PMF.pure p) = cost p := by
+  simp [maxCost]
+
+lemma maxCost_map_le_of_le {α β : Type*} (cost : β → ℕ) (F : α → β) (μ : PMF α) {c : ENat}
+    (h : ∀ a ∈ μ.support, (cost (F a) : ENat) ≤ c) :
+    maxCost cost (μ.map F) ≤ c := by
+  refine iSup₂_le fun b hb ↦ ?_
+  rw [PMF.support_map] at hb
+  rcases hb with ⟨a, ha, rfl⟩
+  exact h a ha
+
+end RandomizedCost
+
+/-- `n`-fold i.i.d. product distribution of a `PMF` over a finite type. -/
+noncomputable def iidPMF {α : Type*} [Fintype α] (q : PMF α) (n : ℕ) : PMF (Fin n → α) :=
+  PMF.ofFintype (fun v ↦ ∏ i : Fin n, q (v i)) (by
+    rw [← Fintype.prod_sum]
+    have hq : ∑ a : α, q a = 1 := by
+      have := q.tsum_coe
+      rwa [tsum_fintype] at this
+    simp [hq])
+
+private lemma iidPMF_apply {α : Type*} [Fintype α] (q : PMF α) (n : ℕ) (v : Fin n → α) :
+    iidPMF q n v = ∏ i : Fin n, q (v i) := rfl
+
+private lemma pmf_sum_toReal {α : Type*} [Fintype α] (q : PMF α) :
+    ∑ a : α, (q a).toReal = 1 := by
+  have htsum := q.tsum_coe
+  rw [tsum_fintype] at htsum
+  rw [← ENNReal.toReal_sum (fun a _ ↦ q.apply_ne_top a), htsum, ENNReal.toReal_one]
+
+private lemma pmf_toOuterMeasure_apply_toReal {α : Type*} [Finite α] (p : PMF α) (S : Finset α) :
+    (p.toOuterMeasure (S : Set α)).toReal = ∑ a ∈ S, (p a).toReal := by
+  classical
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [PMF.toOuterMeasure_apply, tsum_fintype,
+    ENNReal.toReal_sum (fun a _ ↦ by
+      by_cases h : a ∈ (S : Set α)
+      · simpa [h] using p.apply_ne_top a
+      · simp [h])]
+  simp_rw [Set.indicator_apply, apply_ite ENNReal.toReal, ENNReal.toReal_zero, Finset.mem_coe]
+  rw [← Finset.sum_filter]
+  refine Finset.sum_congr (by ext a; simp) fun _ _ ↦ rfl
+
+private lemma pmf_toOuterMeasure_ne_top {α : Type*} (p : PMF α) (s : Set α) :
+    p.toOuterMeasure s ≠ ⊤ := by
+  have hle : p.toOuterMeasure s ≤ p.toOuterMeasure Set.univ :=
+    p.toOuterMeasure.mono (Set.subset_univ s)
+  have huniv : p.toOuterMeasure Set.univ = 1 := by
+    rw [PMF.toOuterMeasure_apply, Set.indicator_univ, p.tsum_coe]
+  exact ne_top_of_le_ne_top ENNReal.one_ne_top (huniv ▸ hle)
+
+private lemma pmf_toOuterMeasure_map_apply {α β : Type*} (p : PMF α) (f : α → β) (s : Set β) :
+    (p.map f).toOuterMeasure s = p.toOuterMeasure (f ⁻¹' s) := by
+  classical
+  rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply]
+  have h1 : ∀ b, (s.indicator (p.map f) b) =
+      ∑' a, if b = f a then (f ⁻¹' s).indicator p a else 0 := by
+    intro b
+    by_cases hb : b ∈ s
+    · rw [Set.indicator_of_mem hb, PMF.map_apply]
+      refine tsum_congr fun a ↦ ?_
+      split_ifs with hfa
+      · rw [Set.indicator_of_mem (show a ∈ f ⁻¹' s by simpa [← hfa] using hb)]
+      · rfl
+    · rw [Set.indicator_of_notMem hb]
+      symm
+      refine (tsum_eq_zero_iff (f := fun a ↦ if b = f a then (f ⁻¹' s).indicator p a else 0)).mpr
+        fun a ↦ ?_
+      split_ifs with hfa
+      · rw [Set.indicator_of_notMem (show a ∉ f ⁻¹' s by simpa [← hfa] using hb)]
+      · rfl
+  simp_rw [h1]
+  rw [tsum_comm]
+  refine tsum_congr fun a ↦ ?_
+  rw [tsum_ite_eq]
 
 /-! ### 1. Symmetric Multiparty Functions and Combinatorial Rectangles -/
 
@@ -193,7 +371,13 @@ theorem leafCount_pos (P : NIHProtocol X Z) : 0 < P.leafCount := by
 theorem leafCount_le_two_pow_depth (P : NIHProtocol X Z) : P.leafCount ≤ 2 ^ P.depth := by
   induction P with
   | output _ => simp
-  | send _ _ _ _ ih₀ ih₁ => exact Nat.add_le_two_pow_max_succ ih₀ ih₁
+  | send _ _ p₀ p₁ ih₀ ih₁ =>
+    simp only [leafCount_send, depth_send, pow_succ]
+    have h0 : 2 ^ p₀.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by decide) (le_max_left _ _)
+    have h1 : 2 ^ p₁.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by decide) (le_max_right _ _)
+    omega
 
 /-- Index of the unique leaf reached by `P` on input profile `x`. -/
 @[expose] def leaf : (P : NIHProtocol X Z) → (∀ i, X i) → Fin P.leafCount
@@ -308,7 +492,7 @@ theorem isRectangle_leafSet (P : NIHProtocol X Z) (ℓ : Fin P.leafCount) :
 
 /-- Player `p` broadcasts a `b`-bit string `msg (x p)` and execution continues with `cont`. -/
 def playerSend (p : Fin t) :
-    (b : ℕ) → (X p → BitString b) → (BitString b → NIHProtocol X Z) → NIHProtocol X Z
+    (b : ℕ) → (X p → BlockBitString b) → (BlockBitString b → NIHProtocol X Z) → NIHProtocol X Z
   | 0, _, cont => cont Fin.elim0
   | b + 1, msg, cont =>
       send p (fun u ↦ msg u 0)
@@ -316,8 +500,8 @@ def playerSend (p : Fin t) :
         (playerSend p b (fun u ↦ Fin.tail (msg u)) fun m ↦ cont (Fin.cons true m))
 
 @[simp]
-theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BitString b)
-    (cont : BitString b → NIHProtocol X Z) (x : ∀ i, X i) :
+theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BlockBitString b)
+    (cont : BlockBitString b → NIHProtocol X Z) (x : ∀ i, X i) :
     (playerSend p b msg cont).run x = (cont (msg (x p))).run x := by
   induction b with
   | zero => rw [playerSend, Subsingleton.elim (msg (x p)) Fin.elim0]
@@ -327,8 +511,8 @@ theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BitString b)
     cases msg (x p) 0 <;> rfl
 
 /-- Broadcasting `b` bits adds at most `b` to the protocol depth. -/
-theorem depth_playerSend_le (p : Fin t) {b d : ℕ} {msg : X p → BitString b}
-    {cont : BitString b → NIHProtocol X Z} (h : ∀ m, (cont m).depth ≤ d) :
+theorem depth_playerSend_le (p : Fin t) {b d : ℕ} {msg : X p → BlockBitString b}
+    {cont : BlockBitString b → NIHProtocol X Z} (h : ∀ m, (cont m).depth ≤ d) :
     (playerSend p b msg cont).depth ≤ b + d := by
   induction b generalizing d with
   | zero => simpa [playerSend] using h _
@@ -441,11 +625,11 @@ structure OneWayProtocol {t : ℕ} (X : Fin (t + 1) → Type*) (Z : Type*) where
   /-- First message function when `t > 0`, or step transition taking incoming bits to outgoing
   bits. -/
   step : ∀ i : Fin t, X i.castSucc →
-    (if h : 0 < i.val then BitString (msgLen ⟨i.val - 1, by omega⟩) else Unit) →
-      BitString (msgLen i)
+    (if h : 0 < i.val then BlockBitString (msgLen ⟨i.val - 1, by omega⟩) else Unit) →
+      BlockBitString (msgLen i)
   /-- Local output map of the final player `Fin.last t`. -/
   finish : X (Fin.last t) →
-    (if h : 0 < t then BitString (msgLen ⟨t - 1, by omega⟩) else Unit) → Z
+    (if h : 0 < t then BlockBitString (msgLen ⟨t - 1, by omega⟩) else Unit) → Z
 
 namespace OneWayProtocol
 
@@ -458,9 +642,10 @@ variable {t : ℕ} {X : Fin (t + 1) → Type*} {Z : Type*}
 @[simp]
 theorem cost_mk (m : Fin t → ℕ)
     (s : ∀ i : Fin t, X i.castSucc →
-      (if h : 0 < i.val then BitString (m ⟨i.val - 1, by omega⟩) else Unit) → BitString (m i))
+      (if h : 0 < i.val then BlockBitString (m ⟨i.val - 1, by omega⟩) else Unit) → BlockBitString
+        (m i))
     (f : X (Fin.last t) →
-      (if h : 0 < t then BitString (m ⟨t - 1, by omega⟩) else Unit) → Z) :
+      (if h : 0 < t then BlockBitString (m ⟨t - 1, by omega⟩) else Unit) → Z) :
     ({ msgLen := m, step := s, finish := f } : OneWayProtocol X Z).cost = ∑ i : Fin t, m i := rfl
 
 /-- Sum formula for `OneWayProtocol.cost`. -/
@@ -473,13 +658,13 @@ theorem cost_eq_sum (P : OneWayProtocol X Z) : P.cost = ∑ i : Fin t, P.msgLen 
 /-- Message produced after the first `s` speakers (`0 ≤ s ≤ t`) on input profile `x`. -/
 @[expose] def prefixMsg (P : OneWayProtocol X Z) (x : ∀ i, X i) :
     (s : ℕ) → (hs : s ≤ t) →
-      if h : 0 < s then BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit
+      if h : 0 < s then BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit
   | 0, _ => ()
   | s + 1, hs =>
       let prev := P.prefixMsg x s (by omega)
       have hsub : (if h : 0 < (⟨s, hs⟩ : Fin t).val then
-          BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) =
-          (if h : 0 < s then BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) := rfl
+          BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) =
+          (if h : 0 < s then BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) := rfl
       P.step ⟨s, hs⟩ (x (Fin.castSucc ⟨s, hs⟩)) (hsub ▸ prev)
 
 @[simp]
@@ -540,7 +725,7 @@ private def extractMsg {P : Prop} [inst : Decidable P] {α β : Type} (hP : P)
 /-- Simulate a single-pass `b`-bit streaming algorithm `A : Streaming.Algorithm σ α Z` on streams
 `u 0 (x 0) ++ … ++ u t (x t)` whose prefix up to player `t - 1` has total length at most `m`. -/
 noncomputable def ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z)
-    (m b : ℕ) (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
+    (m b : ℕ) (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
     OneWayProtocol X Z where
   msgLen _ := b
   step i xi prev :=
@@ -561,10 +746,10 @@ noncomputable def ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z)
     A.output (A.stateFrom q (u (Fin.last t) xt))
 
 private theorem ofStreaming_step {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α)
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α)
     (i : Fin t) (xi : X i.castSucc)
     (prev : if h : 0 < i.val then
-      BitString ((ofStreaming A m b enc u).msgLen ⟨i.val - 1, by omega⟩) else Unit) :
+      BlockBitString ((ofStreaming A m b enc u).msgLen ⟨i.val - 1, by omega⟩) else Unit) :
     (ofStreaming A m b enc u).step i xi prev =
       have : Nonempty σ := ⟨A.init⟩
       enc (A.stateFrom
@@ -573,10 +758,10 @@ private theorem ofStreaming_step {σ α : Type*} (A : Streaming.Algorithm σ α 
         (u i.castSucc xi)) := rfl
 
 private theorem ofStreaming_finish {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α)
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α)
     (xt : X (Fin.last t))
     (lastMsg : if h : 0 < t then
-      BitString ((ofStreaming A m b enc u).msgLen ⟨t - 1, by omega⟩) else Unit) :
+      BlockBitString ((ofStreaming A m b enc u).msgLen ⟨t - 1, by omega⟩) else Unit) :
     (ofStreaming A m b enc u).finish xt lastMsg =
       have : Nonempty σ := ⟨A.init⟩
       A.output (A.stateFrom
@@ -587,7 +772,7 @@ private theorem ofStreaming_finish {σ α : Type*} (A : Streaming.Algorithm σ �
 /-- The one-way protocol simulating a `b`-bit streaming algorithm across `t + 1` players sends
 exactly `t * b` bits in total. -/
 theorem cost_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
     (ofStreaming A m b enc u).cost = t * b := by
   simp [cost, ofStreaming]
 
@@ -607,7 +792,7 @@ theorem streamPrefix_succ {α : Type*} (u : ∀ i : Fin (t + 1), X i → List α
     streamPrefix u x (s + 1) hs = streamPrefix u x s (by omega) ++ u ⟨s, hs⟩ (x ⟨s, hs⟩) := by rfl
 
 private theorem prefixMsg_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) {m b : ℕ}
-    {enc : σ → BitString b} (henc : Set.InjOn enc (A.reachable m))
+    {enc : σ → BlockBitString b} (henc : Set.InjOn enc (A.reachable m))
     (u : ∀ i : Fin (t + 1), X i → List α) (x : ∀ i, X i) :
     ∀ (s : ℕ) (hs : s ≤ t),
       (streamPrefix u x s (by omega)).length ≤ m →
@@ -637,7 +822,7 @@ private theorem prefixMsg_ofStreaming {σ α : Type*} (A : Streaming.Algorithm �
 stream blocks have combined length at most `m`, `(ofStreaming A m b enc u).run x` equals the
 streaming output `A.run` on the full concatenated stream. -/
 theorem run_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) {m b : ℕ}
-    {enc : σ → BitString b} (henc : Set.InjOn enc (A.reachable m))
+    {enc : σ → BlockBitString b} (henc : Set.InjOn enc (A.reachable m))
     (u : ∀ i : Fin (t + 1), X i → List α) (x : ∀ i, X i)
     (hlen : (streamPrefix u x t (by omega)).length ≤ m) :
     (ofStreaming A m b enc u).run x = A.run (streamPrefix u x (t + 1) le_rfl) := by
@@ -677,8 +862,9 @@ theorem oneWay_cost_le_of_spaceLE {t : ℕ} {X : Fin (t + 1) → Type*} {σ α Z
     refine (RandomizedCost.ecomplexity_le_maxCost
       (μ := PMF.pure (OneWayProtocol.ofStreaming A₀ m b enc₀ u))
       (fun x hx ↦ absurd hx (Set.notMem_empty x))).trans ?_
-    simp [OneWayProtocol.randomizedCost, OneWayProtocol.cost_ofStreaming]
-  · obtain ⟨x₀, hx₀⟩ := Set.nonempty_iff_ne_empty.mpr hS
+    simp [RandomizedCost.maxCost_pure, OneWayProtocol.randomizedCost,
+      OneWayProtocol.cost_ofStreaming]
+  · obtain ⟨x₀, hx₀⟩ := Set.ne_empty_iff_nonempty.mp hS
     rcases μ.support_nonempty with ⟨A₀, _⟩
     let z₀ : Z := A₀.run []
     let F : Streaming.Algorithm σ α Z → OneWayProtocol X Z := fun A ↦
@@ -688,15 +874,24 @@ theorem oneWay_cost_le_of_spaceLE {t : ℕ} {X : Fin (t + 1) → Type*} {σ α Z
         { msgLen := fun _ ↦ 0, step := fun _ _ _ ↦ Fin.elim0, finish := fun _ _ ↦ z₀ }
     refine (RandomizedCost.ecomplexity_le_maxCost (μ := μ.map F) fun x hx ↦ ?_).trans ?_
     · refine le_trans ?_ (hsol x hx)
-      unfold RandomizedCost.errorProb PMF.errorProb
-      rw [PMF.toOuterMeasure_map_apply]
-      refine ENNReal.toReal_mono (PMF.toOuterMeasure_ne_top _ _)
-        (PMF.toOuterMeasure_mono _ fun A ⟨hA, hsupp⟩ ↦ ?_)
-      have hs := hμ A hsupp
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, F, dite_eq_left hs,
-        OneWayProtocol.randomizedCost] at hA ⊢
-      rwa [OneWayProtocol.run_ofStreaming A hs.choose_spec u x (hlen x)] at hA
-    · refine PMF.maxCost_map_le_of_le (OneWayProtocol.randomizedCost X Z).cost F μ fun A hA ↦ ?_
+      unfold RandomizedCost.errorProb
+      rw [pmf_toOuterMeasure_map_apply]
+      refine ENNReal.toReal_mono (pmf_toOuterMeasure_ne_top _ _) ?_
+      rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply]
+      refine tsum_le_tsum fun A ↦ ?_
+      by_cases hsupp : A ∈ μ.support
+      · by_cases hA : A ∈ F ⁻¹' {p | ¬R x ((OneWayProtocol.randomizedCost X Z).eval p x)}
+        · have hs := hμ A hsupp
+          have hA' : ¬R x (A.run (OneWayProtocol.streamPrefix u x (t + 1) le_rfl)) := by
+            simp only [Set.mem_preimage, Set.mem_ofPred_eq, F, dite_eq_left hs,
+              OneWayProtocol.randomizedCost] at hA
+            rwa [OneWayProtocol.run_ofStreaming A hs.choose_spec u x (hlen x)] at hA
+          rw [Set.indicator_of_mem hA, Set.indicator_of_mem hA']
+        · rw [Set.indicator_of_notMem hA]; exact bot_le
+      · have hzero : μ A = 0 := by simpa [PMF.mem_support_iff] using hsupp
+        simp [Set.indicator_apply, hzero]
+    · refine RandomizedCost.maxCost_map_le_of_le (OneWayProtocol.randomizedCost X Z).cost F μ
+        fun A hA ↦ ?_
       simp [F, dite_eq_left (hμ A hA), OneWayProtocol.randomizedCost,
         OneWayProtocol.cost_ofStreaming]
 
@@ -707,9 +902,9 @@ structure SimProtocol {t : ℕ} (X : Fin (t + 1) → Type*) (Z : Type*) where
   /-- Bit-length of player `i.castSucc`'s message to the referee. -/
   msgLen : Fin t → ℕ
   /-- Message map of non-referee player `i.castSucc`. -/
-  send : ∀ i : Fin t, X i.castSucc → BitString (msgLen i)
+  send : ∀ i : Fin t, X i.castSucc → BlockBitString (msgLen i)
   /-- Referee decision map using `x (Fin.last t)` and all `t` received messages. -/
-  decide : X (Fin.last t) → (∀ i : Fin t, BitString (msgLen i)) → Z
+  decide : X (Fin.last t) → (∀ i : Fin t, BlockBitString (msgLen i)) → Z
 
 namespace SimProtocol
 
@@ -721,8 +916,8 @@ variable {t : ℕ} {X : Fin (t + 1) → Type*} {Z : Type*}
 
 @[simp]
 theorem cost_mk (m : Fin t → ℕ)
-    (s : ∀ i : Fin t, X i.castSucc → BitString (m i))
-    (d : X (Fin.last t) → (∀ i : Fin t, BitString (m i)) → Z) :
+    (s : ∀ i : Fin t, X i.castSucc → BlockBitString (m i))
+    (d : X (Fin.last t) → (∀ i : Fin t, BlockBitString (m i)) → Z) :
     ({ msgLen := m, send := s, decide := d } : SimProtocol X Z).cost = ∑ i : Fin t, m i := rfl
 
 /-- Sum formula for `SimProtocol.cost`. -/
@@ -838,22 +1033,22 @@ theorem glueSplit_sliceVec {α : Type*} {m : ℕ} (k : ℕ) (hk : k ≤ m) (x : 
 /-- **Deterministic 2-player one-way communication simulates in single-pass streaming**: if for
 every split `0 ≤ k ≤ m` of `Fin m` (`m ≥ 1`) there is a deterministic 2-player one-way protocol of
 message length at most `c` computing `f : (Fin m → α) → β`, then there is a deterministic
-single-pass streaming algorithm over finite state `Fin m × BitString c` using at most
+single-pass streaming algorithm over finite state `Fin m × BlockBitString c` using at most
 `c + Nat.clog 2 m` bits of memory that computes `f` on every `m`-item stream. -/
 theorem streaming_spaceLE_of_twoPartyOneWay {α β : Type*} [Nonempty α] {m c : ℕ} (hm : 0 < m)
     (f : (Fin m → α) → β)
     (hprot : ∀ (k : ℕ) (hk : k ≤ m),
-      ∃ (send : (Fin k → α) → BitString c) (dec : (Fin (m - k) → α) → BitString c → β),
+      ∃ (send : (Fin k → α) → BlockBitString c) (dec : (Fin (m - k) → α) → BlockBitString c → β),
         ∀ (u : Fin k → α) (v : Fin (m - k) → α), dec v (send u) = f (glueSplit k hk u v)) :
-    ∃ A : Streaming.Algorithm (Fin m × BitString c) α β,
+    ∃ A : Streaming.Algorithm (Fin m × BlockBitString c) α β,
       A.SpaceLE m (c + Nat.clog 2 m) ∧ ∀ x : Fin m → α, A.run (vecToList x) = f x := by
   classical
   choose send dec hcorrect using hprot
-  let guess (k : ℕ) (hk : k ≤ m) (msg : BitString c) : Fin k → α :=
+  let guess (k : ℕ) (hk : k ≤ m) (msg : BlockBitString c) : Fin k → α :=
     if h : ∃ u : Fin k → α, send k hk u = msg then Classical.choose h
     else fun _ ↦ Classical.arbitrary α
   let emp : Fin (m - m) → α := fun q ↦ absurd q.isLt (by omega)
-  let A : Streaming.Algorithm (Fin m × BitString c) α β :=
+  let A : Streaming.Algorithm (Fin m × BlockBitString c) α β :=
     { init := (⟨0, hm⟩, send 0 (Nat.zero_le m) Fin.elim0)
       update := fun ⟨idx, msg⟩ a ↦
         let uPrev : Fin idx.val → α :=
@@ -865,7 +1060,7 @@ theorem streaming_spaceLE_of_twoPartyOneWay {α β : Type*} [Nonempty α] {m c :
       output := fun ⟨_, msg⟩ ↦ dec m le_rfl emp msg }
   refine ⟨A, ?_, fun x ↦ ?_⟩
   · refine A.spaceLE_of_card_le ?_
-    calc Fintype.card (Fin m × BitString c)
+    calc Fintype.card (Fin m × BlockBitString c)
         = m * 2 ^ c := by simp [Fintype.card_prod]
       _ ≤ 2 ^ Nat.clog 2 m * 2 ^ c :=
           Nat.mul_le_mul_right _ (Nat.le_pow_clog one_lt_two m)
@@ -960,14 +1155,14 @@ are each `true` with probability at most `δ ≤ 1 / 2`, strictly more than `r` 
 probability at most `δ * (4 * δ * (1 - δ)) ^ r`. -/
 theorem iid_strictMajority_odd_tail {q : PMF Bool} {δ : ℝ} (hq : (q true).toReal ≤ δ)
     (hδ : δ ≤ 1 / 2) (r : ℕ) :
-    ((PMF.iid q (2 * r + 1)).toOuterMeasure
+    ((iidPMF q (2 * r + 1)).toOuterMeasure
       {v | r + 1 ≤ (Finset.univ.filter fun i ↦ v i = true).card}).toReal ≤
         δ * (4 * δ * (1 - δ)) ^ r := by
   classical
   set a := (q true).toReal
   set b := (q false).toReal
   have hab : a + b = 1 := by
-    have hsum := PMF.sum_toReal q
+    have hsum := pmf_sum_toReal q
     rw [Fintype.sum_bool] at hsum
     linarith
   have ha : 0 ≤ a := ENNReal.toReal_nonneg
@@ -1031,15 +1226,14 @@ theorem iid_strictMajority_odd_tail {q : PMF Bool} {δ : ℝ} (hq : (q true).toR
         (S : Set (Fin (2 * r + 1) → Bool)) := by
     ext v
     simp [S]
-  rw [hset, PMF.toOuterMeasure_apply_toReal]
-  simp only [Finset.mem_coe, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  rw [hset, pmf_toOuterMeasure_apply_toReal]
   have hb0 : 0 ≤ b := ha.trans hab'
   have hab_nn : 0 ≤ 4 * (a * b) := mul_nonneg (by norm_num) (mul_nonneg ha hb0)
   have hδ_nn : 0 ≤ 4 * δ * (1 - δ) := by nlinarith [ha.trans hq]
-  calc ∑ v ∈ S, (PMF.iid q (2 * r + 1) v).toReal
+  calc ∑ v ∈ S, (iidPMF q (2 * r + 1) v).toReal
       ≤ ∑ _v ∈ S, a * (a * b) ^ r := by
         refine Finset.sum_le_sum fun v hv ↦ ?_
-        rw [PMF.iid_apply, ENNReal.toReal_prod]
+        rw [iidPMF_apply, ENNReal.toReal_prod]
         exact hterm v (Finset.mem_filter.mp hv).2
     _ = S.card * (a * (a * b) ^ r) := by
         rw [Finset.sum_const, nsmul_eq_mul]
@@ -1061,7 +1255,7 @@ theorem iid_strictMajority_odd_tail {q : PMF Bool} {δ : ℝ} (hq : (q true).toR
 end Amplification
 
 -- Non-vacuity sanity check on concrete 2-party XOR streaming equivalence
-example : ∃ A : Streaming.Algorithm (Fin 2 × BitString 1) Bool Bool,
+example : ∃ A : Streaming.Algorithm (Fin 2 × BlockBitString 1) Bool Bool,
     A.SpaceLE 2 (1 + Nat.clog 2 2) ∧
       ∀ x : Fin 2 → Bool, A.run (vecToList x) = xor (x 0) (x 1) := by
   refine streaming_spaceLE_of_twoPartyOneWay (by decide) (fun x ↦ xor (x 0) (x 1)) fun k hk ↦ ?_

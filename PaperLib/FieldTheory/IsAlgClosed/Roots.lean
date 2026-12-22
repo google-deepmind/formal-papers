@@ -198,7 +198,7 @@ theorem radicalPoly_dvd {p : K[X]} (hp : p ≠ 0) : p.radicalPoly ∣ p := by
   refine Finset.prod_dvd_of_coprime
     (fun a _ b _ hab ↦ pairwise_coprime_X_sub_C Subtype.coe_injective hab) fun a _ ↦ ?_
   rw [dvd_iff_isRoot, IsRoot.def]
-  simpa using (mem_rootSet_of_ne hp).mp a.2
+  simpa using (mem_rootSet_of_ne hp).mp a.property
 
 end RadicalPolyField
 
@@ -455,13 +455,14 @@ private theorem eval_sum_mul_divByMonic_X_sub_C {q : K[X]} (hq : q ≠ 0)
     (∑ b : q.rootSet K, r b * (q /ₘ (X - C (b : K)))).eval (a : K) =
       (r a).eval (a : K) * q.derivative.eval (a : K) := by
   classical
-  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.2
+  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.property
   rw [eval_finsetSum, ← Finset.add_sum_erase _ _ (Finset.mem_univ a)]
   have hrest : ∑ b ∈ Finset.univ.erase a,
       (r b * (q /ₘ (X - C (b : K)))).eval (a : K) = 0 := by
     refine Finset.sum_eq_zero fun b hb ↦ ?_
     have hba : (a : K) ≠ (b : K) := Subtype.coe_injective.ne (Finset.mem_erase.mp hb).1.symm
-    have hb_root : q.IsRoot (b : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp b.2
+    have hb_root : q.IsRoot (b : K) := by
+      simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp b.property
     rw [eval_mul, eval_divByMonic_X_sub_C_of_ne ha hb_root hba, mul_zero]
   rw [hrest, add_zero, eval_mul, eval_divByMonic_X_sub_C_self]
 
@@ -477,7 +478,7 @@ private theorem rootMultiplicity_eq_one_of_separable {q : K[X]} (hq : q ≠ 0) (
     (a : q.rootSet K) :
     q.rootMultiplicity (a : K) = 1 := by
   classical
-  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.2
+  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.property
   have hpos : 1 ≤ q.rootMultiplicity (a : K) := (rootMultiplicity_pos hq).mpr ha
   have hle : q.rootMultiplicity (a : K) ≤ 1 := by
     rw [← count_roots]
@@ -654,7 +655,7 @@ theorem eq_sum_rootSet_lagrange {p q : K[X]} (hq : q ≠ 0) (hsep : q.Separable)
   have hp_eq1 : p = ∑ b : q.rootSet K, r b * (q /ₘ (X - C (b : K))) := by simpa [hm1] using hp_eq
   have hr_eq : ∀ a : q.rootSet K, r a = C (p.eval (a : K) / q.derivative.eval (a : K)) := by
     intro a
-    have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.2
+    have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.property
     have hda : q.derivative.eval (a : K) ≠ 0 := eval_derivative_ne_zero_of_separable hsep ha
     have hdeg1 : (r a).degree < 1 := by simpa [hm1 a] using hr_deg a
     have hrC : r a = C ((r a).eval (a : K)) := by
@@ -703,7 +704,7 @@ theorem eq_eval_div_derivative_of_forall_eval_div_eq {p q : K[X]} (hq : q ≠ 0)
         ∑ b : q.rootSet K, (C (c b)).eval z / (z - (b : K)) ^ q.rootMultiplicity (b : K) :=
       fun z hz ↦ by simpa [hm1] using hc z hz
     simpa [hm1] using (forall_eval_div_eq_sum_rootSet_pow_iff hq).mp hpow
-  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.2
+  have ha : q.IsRoot (a : K) := by simpa [IsRoot.def] using (mem_rootSet_of_ne hq).mp a.property
   have hda : q.derivative.eval (a : K) ≠ 0 := eval_derivative_ne_zero_of_separable hsep ha
   have heval_a : p.eval (a : K) = c a * q.derivative.eval (a : K) := by
     simpa [eval_C] using (congrArg (eval (a : K)) hp_eq).trans
@@ -735,7 +736,8 @@ private theorem X_sq_sub_one_eq_X_add_one_sq_algClosure_zmod_two :
     (X ^ 2 - 1 : (AlgebraicClosure (ZMod 2))[X]) = (X + 1) ^ 2 := by
   have : CharP (AlgebraicClosure (ZMod 2)) 2 :=
     charP_of_injective_algebraMap (algebraMap (ZMod 2) (AlgebraicClosure (ZMod 2))).injective 2
-  have : CharP (AlgebraicClosure (ZMod 2))[X] 2 := Polynomial.charP
+  have : CharP (AlgebraicClosure (ZMod 2))[X] 2 :=
+    charP_of_injective_algebraMap (R := AlgebraicClosure (ZMod 2)) Polynomial.C_injective 2
   have h2 : (2 : (AlgebraicClosure (ZMod 2))[X]) = 0 := by
     simpa using (CharP.cast_eq_zero (AlgebraicClosure (ZMod 2))[X] 2)
   calc (X ^ 2 - 1 : (AlgebraicClosure (ZMod 2))[X])

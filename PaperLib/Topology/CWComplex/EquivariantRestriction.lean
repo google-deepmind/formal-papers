@@ -33,6 +33,11 @@ all unconditionally under standard Lean axioms.
   compact Hausdorff topological groups (witnessed by `TopologicalGroup.CantorGroup`).
 
 All results in this module are proved strictly under standard Lean axioms.
+
+## References
+
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ theorem illman_homogeneous_space_equivariantFiniteCWSkeleton
   let T : Fin r → Set (Fin P → ℝ) := fun j ↦ (Subtype.val ∘ θ) '' S_K j
   have hT_sub : ∀ j : Fin r, T j ⊆ Y := by
     rintro j _ ⟨q, _, rfl⟩
-    exact (θ q).2
+    exact (θ q).property
   have hT_closed : ∀ j : Fin r, IsClosed (T j) := fun j ↦ (hStrata (K_rep j) (hK_closed j)).2.1
   have hT_sa : ∀ j : Fin r, TauCeti.IsSemialgebraic (T j) :=
     fun j ↦ (hStrata (K_rep j) (hK_closed j)).2.2
@@ -93,13 +98,13 @@ theorem illman_homogeneous_space_equivariantFiniteCWSkeleton
   have hΦ_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : G ⧸ L, Quotient.mk (MulAction.orbitRel H (G ⧸ L)) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer H y)) ↔
-        x.1.support ∈ P_sub j := by
+        x.val.support ∈ P_sub j := by
     intro j x
     rw [← hP_iff j x]
     constructor
     · intro hx
       refine ⟨Φ x, hx, ?_⟩
-      change (θ (θ.symm (Ψ x))).1 = (Ψ x).1
+      change (θ (θ.symm (Ψ x))).val = (Ψ x).val
       rw [θ.apply_symm_apply]
     · rintro ⟨q, hq, hq_eq⟩
       have hθ : θ q = Ψ x := Subtype.ext hq_eq
@@ -119,10 +124,10 @@ theorem equivariantFiniteCWSkeleton_homogeneous_top_left
     Nonempty (@EquivariantFiniteCWSkeleton (⊤ : Subgroup G) _ _ 0 (G ⧸ L) _
       (MulAction.compHom (G ⧸ L) (⊤ : Subgroup G).subtype)) := by
   let Lsub : Subgroup (⊤ : Subgroup G) := L.subgroupOf (⊤ : Subgroup G)
-  have hLsub : IsClosed (Lsub : Set (⊤ : Subgroup G)) := hL.preimage continuous_subtype_val
+  have hLsub : IsClosed (Lsub : Set (⊤ : Subgroup G)) := hL.preimage continuous_subtypeVal
   let sk₀ := @EquivariantFiniteCWSkeleton.orbit (⊤ : Subgroup G) _ _ Lsub hLsub
   let e : ((⊤ : Subgroup G) ⧸ Lsub) ≃ₜ (G ⧸ L) :=
-    { toFun := Quotient.lift (fun x : (⊤ : Subgroup G) ↦ (QuotientGroup.mk x.1 : G ⧸ L))
+    { toFun := Quotient.lift (fun x : (⊤ : Subgroup G) ↦ (QuotientGroup.mk x.val : G ⧸ L))
         fun _ _ hab ↦ QuotientGroup.eq.mpr ((QuotientGroup.leftRel_apply (s := Lsub)).mp hab)
       invFun := Quotient.lift (fun g : G ↦
           (QuotientGroup.mk (⟨g, trivial⟩ : (⊤ : Subgroup G)) : (⊤ : Subgroup G) ⧸ Lsub))
@@ -130,7 +135,7 @@ theorem equivariantFiniteCWSkeleton_homogeneous_top_left
       left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
       right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
       continuous_toFun :=
-        continuous_coinduced_dom.mpr (QuotientGroup.continuous_mk.comp continuous_subtype_val)
+        continuous_coinduced_dom.mpr (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
       continuous_invFun :=
         continuous_coinduced_dom.mpr
           (QuotientGroup.continuous_mk.comp (continuous_id.subtype_mk _)) }
@@ -166,7 +171,7 @@ theorem equivariantFiniteCWSkeleton_homogeneous_top_right
       e (@SMul.smul H PUnit.{u + 1} actPUnit.toSMul h x) = @SMul.smul H (G ⧸ (⊤ : Subgroup G))
         (MulAction.compHom (G ⧸ (⊤ : Subgroup G)) H.subtype).toSMul h (e x) :=
     fun h _ ↦ by
-      change (QuotientGroup.mk (1 : G) : G ⧸ (⊤ : Subgroup G)) = QuotientGroup.mk (h.1 * 1)
+      change (QuotientGroup.mk (1 : G) : G ⧸ (⊤ : Subgroup G)) = QuotientGroup.mk (h.val * 1)
       exact QuotientGroup.eq.mpr trivial
   exact ⟨@EquivariantFiniteCWSkeleton.equivariantHomeomorph H _ _ 0 PUnit.{u + 1}
     (G ⧸ (⊤ : Subgroup G)) _ actPUnit _ (MulAction.compHom (G ⧸ (⊤ : Subgroup G)) H.subtype)
@@ -228,7 +233,7 @@ theorem not_equivariantFiniteCWSkeleton_cantorGroup :
       (MulAction.compHom _ (⊥ : Subgroup TopologicalGroup.CantorGroup).subtype)) := by
   rintro d ⟨sk⟩
   have _ : Subsingleton (⊥ : Subgroup TopologicalGroup.CantorGroup) :=
-    ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+    ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   have :
       Finite (ConnectedComponents
         (TopologicalGroup.CantorGroup ⧸ (⊥ : Subgroup TopologicalGroup.CantorGroup))) :=

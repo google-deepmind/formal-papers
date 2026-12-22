@@ -44,6 +44,11 @@ $\mathbb{N}^S$ and $(\mathbb{N}^S) \times A$, and uniform and partial threshold 
   `Order.omegaIdeal_eq_iUnion_Iic_instantiateTop`, `Order.omegaIdeal_subset_biUnion_iff`:
   order-reflection, single-threshold characterization, principal-cone exhaustion, and
   join-irreducibility of downward $\omega$-ideals.
+
+## References
+
+* Haoran Zhu, *The k-aggregation Closure for Covering Sets*, arXiv:1911.12943 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,7 +226,7 @@ def boundedWithTopEquivFin (m : ℕ) :
 lemma boundedWithTopEquivFin_def (m : ℕ)
     (x : {x : WithTop ℕ // x = ⊤ ∨ x ≤ (m : WithTop ℕ)}) :
     boundedWithTopEquivFin m x =
-      ⟨x.1.untopD (m + 1), x.2.elim
+      ⟨x.val.untopD (m + 1), x.property.elim
         (fun htop ↦ (congrArg (·.untopD (m + 1)) htop).symm ▸ Nat.lt_succ_self (m + 1))
         (fun hle ↦ Nat.lt_succ_of_le (Nat.le_succ_of_le (WithTop.untopD_le hle)))⟩ := rfl
 
@@ -229,7 +234,7 @@ lemma boundedWithTopEquivFin_def (m : ℕ)
 @[simp, grind =]
 lemma val_boundedWithTopEquivFin_apply (m : ℕ)
     (x : {x : WithTop ℕ // x = ⊤ ∨ x ≤ (m : WithTop ℕ)}) :
-    ((boundedWithTopEquivFin m x : Fin (m + 2)) : ℕ) = x.1.untopD (m + 1) := rfl
+    ((boundedWithTopEquivFin m x : Fin (m + 2)) : ℕ) = x.val.untopD (m + 1) := rfl
 
 /-- The inverse of `Order.boundedWithTopEquivFin m` maps $i \le m$ to $i$ and $m + 1$ to $\top$. -/
 @[simp, grind =]
@@ -242,28 +247,28 @@ variable (S) in
 $S \to \mathrm{Fin}\,(m + 2)$. -/
 def boundedOmegaVecEquiv (m : ℕ) :
     {v : S → WithTop ℕ // IsBoundedOmegaVec m v} ≃ (S → Fin (m + 2)) where
-  toFun v s := boundedWithTopEquivFin m ⟨v.1 s, v.2 s⟩
-  invFun f := ⟨fun s ↦ ((boundedWithTopEquivFin m).symm (f s)).1,
-    fun s ↦ ((boundedWithTopEquivFin m).symm (f s)).2⟩
+  toFun v s := boundedWithTopEquivFin m ⟨v.val s, v.property s⟩
+  invFun f := ⟨fun s ↦ ((boundedWithTopEquivFin m).symm (f s)).val,
+    fun s ↦ ((boundedWithTopEquivFin m).symm (f s)).property⟩
   left_inv v := Subtype.ext <| funext fun s ↦
-    congrArg Subtype.val ((boundedWithTopEquivFin m).left_inv ⟨v.1 s, v.2 s⟩)
+    congrArg Subtype.val ((boundedWithTopEquivFin m).left_inv ⟨v.val s, v.property s⟩)
   right_inv f := funext fun s ↦ (boundedWithTopEquivFin m).right_inv (f s)
 
 /-- Definitional equation for the forward map of `Order.boundedOmegaVecEquiv S m`. -/
 lemma boundedOmegaVecEquiv_def (m : ℕ)
     (v : {v : S → WithTop ℕ // IsBoundedOmegaVec m v}) :
-    boundedOmegaVecEquiv S m v = fun s ↦ boundedWithTopEquivFin m ⟨v.1 s, v.2 s⟩ := rfl
+    boundedOmegaVecEquiv S m v = fun s ↦ boundedWithTopEquivFin m ⟨v.val s, v.property s⟩ := rfl
 
 /-- The `ℕ`-value of `Order.boundedOmegaVecEquiv S m v s` is `(v.1 s).untopD (m + 1)`. -/
 @[simp, grind =]
 lemma val_boundedOmegaVecEquiv_apply (m : ℕ)
     (v : {v : S → WithTop ℕ // IsBoundedOmegaVec m v}) (s : S) :
-    ((boundedOmegaVecEquiv S m v s : Fin (m + 2)) : ℕ) = (v.1 s).untopD (m + 1) := rfl
+    ((boundedOmegaVecEquiv S m v s : Fin (m + 2)) : ℕ) = (v.val s).untopD (m + 1) := rfl
 
 /-- Coordinate evaluation of the inverse `(Order.boundedOmegaVecEquiv S m).symm f` at $s$. -/
 @[simp, grind =]
 lemma val_boundedOmegaVecEquiv_symm_apply (m : ℕ) (f : S → Fin (m + 2)) (s : S) :
-    ((boundedOmegaVecEquiv S m).symm f).1 s =
+    ((boundedOmegaVecEquiv S m).symm f).val s =
       if (f s : ℕ) ≤ m then ((f s : ℕ) : WithTop ℕ) else ⊤ := rfl
 
 /-- On a finite index type $S$, the set of $m$-bounded extended vectors is finite. -/
@@ -305,14 +310,14 @@ variable (S) in
 noncomputable def boundedOmegaVecFinset [Fintype S] (m : ℕ) : Finset (S → WithTop ℕ) := by
   classical
   exact (Finset.univ : Finset (S → Fin (m + 2))).map
-    ⟨fun f ↦ ((boundedOmegaVecEquiv S m).symm f).1,
+    ⟨fun f ↦ ((boundedOmegaVecEquiv S m).symm f).val,
       fun _ _ h ↦ (boundedOmegaVecEquiv S m).symm.injective (Subtype.ext h)⟩
 
 variable (S) in
 /-- Definitional equation for the `Finset` enumeration `Order.boundedOmegaVecFinset S m`. -/
 lemma boundedOmegaVecFinset_def [Fintype S] (m : ℕ) :
     boundedOmegaVecFinset S m =
-      @Finset.map _ _ ⟨fun f ↦ ((boundedOmegaVecEquiv S m).symm f).1,
+      @Finset.map _ _ ⟨fun f ↦ ((boundedOmegaVecEquiv S m).symm f).val,
         fun _ _ h ↦ (boundedOmegaVecEquiv S m).symm.injective (Subtype.ext h)⟩
         (@Finset.univ (S → Fin (m + 2)) (by classical infer_instance)) := by
   classical ext v; simp [boundedOmegaVecFinset]
@@ -323,7 +328,7 @@ lemma mem_boundedOmegaVecFinset_iff [Fintype S] {m : ℕ} {v : S → WithTop ℕ
     v ∈ boundedOmegaVecFinset S m ↔ IsBoundedOmegaVec m v := by
   classical
   simp only [boundedOmegaVecFinset, Finset.mem_map, Finset.mem_univ, true_and]
-  refine ⟨fun ⟨f, hf⟩ ↦ hf ▸ ((boundedOmegaVecEquiv S m).symm f).2,
+  refine ⟨fun ⟨f, hf⟩ ↦ hf ▸ ((boundedOmegaVecEquiv S m).symm f).property,
     fun hv ↦ ⟨boundedOmegaVecEquiv S m ⟨v, hv⟩,
       congrArg Subtype.val ((boundedOmegaVecEquiv S m).left_inv ⟨v, hv⟩)⟩⟩
 

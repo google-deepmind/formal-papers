@@ -196,13 +196,13 @@ lemma IsTightCut.smul {G : SimpleGraph V} (g : G ≃g G) {A : Set V} (h : G.IsTi
   have hind : ∀ S : Set V, (G.induce S).Connected → (G.induce ((g : V → V) '' S)).Connected := by
     intro S hS
     let e : G.induce S ≃g G.induce ((g : V → V) '' S) :=
-      { toFun := fun x ↦ ⟨g x.1, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨g.symm y.1, by
-          rcases y.2 with ⟨x, hx, hxy⟩
-          have : x = g.symm y.1 := by rw [← hxy, g.symm_apply_apply]
+      { toFun := fun x ↦ ⟨g x.val, ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨g.symm y.val, by
+          rcases y.property with ⟨x, hx, hxy⟩
+          have : x = g.symm y.val := by rw [← hxy, g.symm_apply_apply]
           exact this ▸ hx⟩
-        left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.1)
+        left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.val)
         map_rel_iff' := fun {a b} ↦ g.map_adj_iff }
     exact (connected_iff _).mpr ⟨fun a b ↦ by
       obtain ⟨w⟩ := hS.preconnected (e.symm a) (e.symm b)
@@ -314,14 +314,14 @@ theorem finite_tightCuts_separating :
         simp only [H', comap_adj, deleteEdges_adj, Set.mem_singleton_iff]
         refine ⟨fun h ↦ h.1, fun hadj ↦ ⟨hadj, fun hEq ↦ ?_⟩⟩
         rcases Sym2.eq_iff.mp hEq with ⟨_, rfl⟩ | ⟨rfl, _⟩
-        · exact hyA b.2
-        · exact hyA a.2
+        · exact hyA b.property
+        · exact hyA a.property
       · ext a b
         simp only [H', comap_adj, deleteEdges_adj, Set.mem_singleton_iff]
         refine ⟨fun h ↦ h.1, fun hadj ↦ ⟨hadj, fun hEq ↦ ?_⟩⟩
         rcases Sym2.eq_iff.mp hEq with ⟨rfl, _⟩ | ⟨_, rfl⟩
-        · exact a.2 hxA
-        · exact b.2 hxA
+        · exact a.property hxA
+        · exact b.property hxA
     by_cases hreach' : H'.Reachable u v
     · refine (finite_tightCuts_separating k H' u v hreach').subset ?_
       intro A ⟨ht, hle, hu, hv, heA⟩
@@ -387,7 +387,7 @@ theorem finite_tightCuts_crossing {G : SimpleGraph V} (hconn : G.Connected) {A :
     have ha₁_supp : a₁ ∈ (wB.map ιB).support := Walk.fst_mem_support_of_mem_edges _ he₁w
     rw [Walk.support_map] at ha₁_supp
     obtain ⟨uB, -, rfl⟩ := List.mem_map.mp ha₁_supp
-    have huV : uB.1 ∈ Vbdry := ⟨s(uB.1, b₁), he₁E, Sym2.mem_mk_left _ _⟩
+    have huV : uB.val ∈ Vbdry := ⟨s(uB.val, b₁), he₁E, Sym2.mem_mk_left _ _⟩
     obtain ⟨wBc⟩ := hBt.2.2.2.2.preconnected ⟨x₂, hx₂Bc⟩ ⟨x₄, hx₄Bc⟩
     let ιBc : G.induce Bᶜ →g G := { toFun := Subtype.val, map_rel' := id }
     obtain ⟨e₂, he₂w, he₂E⟩ := exists_mem_edgeBoundary_of_walk (wBc.map ιBc) hx₂A hx₄Ac
@@ -395,9 +395,9 @@ theorem finite_tightCuts_crossing {G : SimpleGraph V} (hconn : G.Connected) {A :
     have ha₂_supp : a₂ ∈ (wBc.map ιBc).support := Walk.fst_mem_support_of_mem_edges _ he₂w
     rw [Walk.support_map] at ha₂_supp
     obtain ⟨vBc, -, rfl⟩ := List.mem_map.mp ha₂_supp
-    have hvV : vBc.1 ∈ Vbdry := ⟨s(vBc.1, b₂), he₂E, Sym2.mem_mk_left _ _⟩
-    exact Set.mem_biUnion (show (uB.1, vBc.1) ∈ Vbdry ×ˢ Vbdry from ⟨huV, hvV⟩)
-      ⟨hBt, hBle, uB.2, vBc.2⟩
+    have hvV : vBc.val ∈ Vbdry := ⟨s(vBc.val, b₂), he₂E, Sym2.mem_mk_left _ _⟩
+    exact Set.mem_biUnion (show (uB.val, vBc.val) ∈ Vbdry ×ˢ Vbdry from ⟨huV, hvV⟩)
+      ⟨hBt, hBle, uB.property, vBc.property⟩
   exact ((hVfin.prod hVfin).biUnion fun p _ ↦
     finite_tightCuts_separating k G p.1 p.2 (hconn.preconnected p.1 p.2)).subset hsub
 
@@ -414,7 +414,7 @@ lemma component_of_compl_isTightCut {G : SimpleGraph V} (hconn : G.Connected) {A
     G.IsTightCut D ∧ c₂ ∈ D ∧ A₁ ⊆ Dᶜ ∧ edgeBoundary G D ⊆ edgeBoundary G A₁ := by
   classical
   intro K D
-  have hDsub : D ⊆ A₁ᶜ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+  have hDsub : D ⊆ A₁ᶜ := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
   have hc₂D : c₂ ∈ D := ⟨⟨c₂, hc₂⟩, rfl, rfl⟩
   have hA₁sub : A₁ ⊆ Dᶜ := Set.subset_compl_comm.mp hDsub
   have hno_edge : ∀ {u v : V}, u ∈ D → v ∈ A₁ᶜ \ D → ¬ G.Adj u v := by
@@ -440,14 +440,14 @@ lemma component_of_compl_isTightCut {G : SimpleGraph V} (hconn : G.Connected) {A
       exact Or.inl ⟨huA₁, hDsub hvD⟩
   have hDconn : (G.induce D).Connected := by
     refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨c₂, hc₂D⟩⟩⟩
-    obtain ⟨xa, hxaK, hxa⟩ := a.2
-    obtain ⟨xb, hxbK, hxb⟩ := b.2
+    obtain ⟨xa, hxaK, hxa⟩ := a.property
+    obtain ⟨xb, hxbK, hxb⟩ := b.property
     obtain ⟨w⟩ := ConnectedComponent.exact (hxaK.trans hxbK.symm)
-    have hw_in : ∀ z ∈ w.support, z.1 ∈ D := fun z hz ↦ by
+    have hw_in : ∀ z ∈ w.support, z.val ∈ D := fun z hz ↦ by
       have hzx : (G.induce A₁ᶜ).connectedComponentMk z = K :=
         (ConnectedComponent.sound (w.takeUntil z hz).reachable.symm).trans hxaK
       exact ⟨z, hzx, rfl⟩
-    let q : (G.induce D).Walk ⟨xa.1, ⟨xa, hxaK, rfl⟩⟩ ⟨xb.1, ⟨xb, hxbK, rfl⟩⟩ :=
+    let q : (G.induce D).Walk ⟨xa.val, ⟨xa, hxaK, rfl⟩⟩ ⟨xb.val, ⟨xb, hxbK, rfl⟩⟩ :=
       (w.map { toFun := Subtype.val, map_rel' := id }).induce D (fun z hz ↦ by
         rw [Walk.support_map] at hz
         obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
@@ -455,17 +455,18 @@ lemma component_of_compl_isTightCut {G : SimpleGraph V} (hconn : G.Connected) {A
     exact ⟨q.copy (Subtype.ext hxa) (Subtype.ext hxb)⟩
   have hDcconn : (G.induce Dᶜ).Connected := by
     obtain ⟨a₀⟩ := hA₁conn.nonempty
-    have hreach_a₀ : ∀ x : (Dᶜ : Set V), (G.induce Dᶜ).Reachable x ⟨a₀.1, hA₁sub a₀.2⟩ := by
+    have hreach_a₀ : ∀ x : (Dᶜ : Set V),
+        (G.induce Dᶜ).Reachable x ⟨a₀.val, hA₁sub a₀.property⟩ := by
       intro x
-      by_cases hxA₁ : x.1 ∈ A₁
-      · obtain ⟨w⟩ := hA₁conn.preconnected ⟨x.1, hxA₁⟩ a₀
+      by_cases hxA₁ : x.val ∈ A₁
+      · obtain ⟨w⟩ := hA₁conn.preconnected ⟨x.val, hxA₁⟩ a₀
         let f : G.induce A₁ →g G.induce Dᶜ :=
-          { toFun := fun z ↦ ⟨z.1, hA₁sub z.2⟩, map_rel' := id }
+          { toFun := fun z ↦ ⟨z.val, hA₁sub z.property⟩, map_rel' := id }
         exact ⟨(w.map f).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
-      · obtain ⟨p⟩ := hconn.preconnected x.1 a₀.1
+      · obtain ⟨p⟩ := hconn.preconnected x.val a₀.val
         obtain ⟨w, q, hwT, hq_int, _⟩ :=
-          exists_first_hit_walk (T := A₁ ∪ D) p (Or.inl a₀.2)
-        have hxw : x.1 ≠ w := fun h ↦ hwT.elim (h ▸ hxA₁) (h ▸ x.2)
+          exists_first_hit_walk (T := A₁ ∪ D) p (Or.inl a₀.property)
+        have hxw : x.val ≠ w := fun h ↦ hwT.elim (h ▸ hxA₁) (h ▸ x.property)
         have hwA₁ : w ∈ A₁ := by
           rcases hwT with h | hwD
           · exact h
@@ -496,11 +497,11 @@ lemma component_of_compl_isTightCut {G : SimpleGraph V} (hconn : G.Connected) {A
           ⟨(q.induce Dᶜ hq_Dc).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
         obtain ⟨p₂⟩ := hA₁conn.preconnected ⟨w, hwA₁⟩ a₀
         let f : G.induce A₁ →g G.induce Dᶜ :=
-          { toFun := fun z ↦ ⟨z.1, hA₁sub z.2⟩, map_rel' := id }
+          { toFun := fun z ↦ ⟨z.val, hA₁sub z.property⟩, map_rel' := id }
         exact hrxw.trans ⟨(p₂.map f).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
     exact (connected_iff _).mpr
-      ⟨fun a b ↦ (hreach_a₀ a).trans (hreach_a₀ b).symm, ⟨⟨a₀.1, hA₁sub a₀.2⟩⟩⟩
-  refine ⟨⟨⟨c₂, hc₂D⟩, ⟨hA₁conn.nonempty.some.1, hA₁sub hA₁conn.nonempty.some.2⟩,
+      ⟨fun a b ↦ (hreach_a₀ a).trans (hreach_a₀ b).symm, ⟨⟨a₀.val, hA₁sub a₀.property⟩⟩⟩
+  refine ⟨⟨⟨c₂, hc₂D⟩, ⟨hA₁conn.nonempty.some.val, hA₁sub hA₁conn.nonempty.some.property⟩,
     hA₁fin.subset hbdry_sub, hDconn, hDcconn⟩, hc₂D, hA₁sub, hbdry_sub⟩
 
 /-- Every connected, locally finite graph with more than one end admits a tight cut whose two
@@ -517,11 +518,11 @@ theorem exists_infinite_tightCut_of_not_hasAtMostOneEnd {G : SimpleGraph V} [G.L
   have hA₁inf : A₁.Infinite := hC₁inf.image (Subtype.val_injective.injOn)
   have hA₁conn : (G.induce A₁).Connected := by
     obtain ⟨x₀, hx₀⟩ := hC₁inf.nonempty
-    refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x₀.1, ⟨x₀, hx₀, rfl⟩⟩⟩⟩
-    obtain ⟨xa, hxa, hxa_eq⟩ := a.2
-    obtain ⟨xb, hxb, hxb_eq⟩ := b.2
+    refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x₀.val, ⟨x₀, hx₀, rfl⟩⟩⟩⟩
+    obtain ⟨xa, hxa, hxa_eq⟩ := a.property
+    obtain ⟨xb, hxb, hxb_eq⟩ := b.property
     obtain ⟨w⟩ := ConnectedComponent.exact (hxa.trans hxb.symm)
-    let q : (G.induce A₁).Walk ⟨xa.1, ⟨xa, hxa, rfl⟩⟩ ⟨xb.1, ⟨xb, hxb, rfl⟩⟩ :=
+    let q : (G.induce A₁).Walk ⟨xa.val, ⟨xa, hxa, rfl⟩⟩ ⟨xb.val, ⟨xb, hxb, rfl⟩⟩ :=
       (w.map { toFun := Subtype.val, map_rel' := id }).induce A₁ (fun z hz ↦ by
         rw [Walk.support_map] at hz
         obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
@@ -537,12 +538,12 @@ theorem exists_infinite_tightCut_of_not_hasAtMostOneEnd {G : SimpleGraph V} [G.L
           by_contra hvSc
           have hadj' : (G.induce Sᶜ).Adj x ⟨v, hvSc⟩ := hadj
           exact hvA₁ ⟨⟨v, hvSc⟩, (ConnectedComponent.sound hadj'.symm.reachable).trans hxC₁, rfl⟩
-        exact Set.mem_biUnion hvS ⟨x.1, hadj.symm, rfl⟩
+        exact Set.mem_biUnion hvS ⟨x.val, hadj.symm, rfl⟩
       · have huS : u ∈ S := by
           by_contra huSc
           have hadj' : (G.induce Sᶜ).Adj x ⟨u, huSc⟩ := hadj.symm
           exact huA₁ ⟨⟨u, huSc⟩, (ConnectedComponent.sound hadj'.symm.reachable).trans hxC₁, rfl⟩
-        exact Set.mem_biUnion huS ⟨x.1, hadj, Sym2.eq_swap⟩
+        exact Set.mem_biUnion huS ⟨x.val, hadj, Sym2.eq_swap⟩
     refine (hSfin.biUnion fun s _ ↦ ?_).subset hsub
     have hnb : (G.neighborSet s).Finite := by
       rw [← G.coe_neighborFinset s]; exact (G.neighborFinset s).finite_toSet
@@ -552,20 +553,20 @@ theorem exists_infinite_tightCut_of_not_hasAtMostOneEnd {G : SimpleGraph V} [G.L
     have heq : x = y := Subtype.ext hxy
     exact hCne (hxC₁.symm.trans (heq ▸ hyC₂))
   obtain ⟨y₀, hy₀C₂⟩ := hC₂inf.nonempty
-  have hy₀_mem : y₀.1 ∈ A₁ᶜ := hC₂_sub ⟨y₀, hy₀C₂, rfl⟩
-  let K : (G.induce A₁ᶜ).ConnectedComponent := (G.induce A₁ᶜ).connectedComponentMk ⟨y₀.1, hy₀_mem⟩
+  have hy₀_mem : y₀.val ∈ A₁ᶜ := hC₂_sub ⟨y₀, hy₀C₂, rfl⟩
+  let K : (G.induce A₁ᶜ).ConnectedComponent := (G.induce A₁ᶜ).connectedComponentMk ⟨y₀.val, hy₀_mem⟩
   let D : Set V := Subtype.val '' K.supp
   obtain ⟨hDtight, _, hA₁sub, _⟩ := component_of_compl_isTightCut hconn hA₁conn hA₁fin hy₀_mem
   have hC₂_sub_D : Subtype.val '' C₂.supp ⊆ D := by
     rintro v ⟨y, hyC₂, rfl⟩
     obtain ⟨w⟩ := ConnectedComponent.exact (hy₀C₂.trans hyC₂.symm)
-    let q : (G.induce A₁ᶜ).Walk ⟨y₀.1, hy₀_mem⟩ ⟨y.1, hC₂_sub ⟨y, hyC₂, rfl⟩⟩ :=
+    let q : (G.induce A₁ᶜ).Walk ⟨y₀.val, hy₀_mem⟩ ⟨y.val, hC₂_sub ⟨y, hyC₂, rfl⟩⟩ :=
       (w.map { toFun := Subtype.val, map_rel' := id }).induce A₁ᶜ (fun z hz ↦ by
         rw [Walk.support_map] at hz
         obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
         exact hC₂_sub ⟨z',
           (ConnectedComponent.sound (w.takeUntil z' hz').reachable.symm).trans hy₀C₂, rfl⟩)
-    exact ⟨⟨y.1, hC₂_sub ⟨y, hyC₂, rfl⟩⟩, ConnectedComponent.sound q.reachable.symm, rfl⟩
+    exact ⟨⟨y.val, hC₂_sub ⟨y, hyC₂, rfl⟩⟩, ConnectedComponent.sound q.reachable.symm, rfl⟩
   have hDinf : D.Infinite := (hC₂inf.image Subtype.val_injective.injOn).mono hC₂_sub_D
   have hDcinf : Dᶜ.Infinite := hA₁inf.mono hA₁sub
   exact ⟨D, hDtight, hDinf, hDcinf⟩
@@ -682,57 +683,57 @@ def principalCutNode {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V
       ⟨hA, hv, fun h ↦ hu ⟨hA, h⟩⟩⟩
 
 lemma CutNode.mem_or_compl_mem {ℰ : Set (Set V)} (O : CutNode ℰ) {A : Set V} (hA : A ∈ ℰ) :
-    A ∈ O.1 ∨ Aᶜ ∈ O.1 :=
-  (O.2.2.1 A hA).elim (fun h ↦ Or.inl h.1) (fun h ↦ Or.inr h.1)
+    A ∈ O.val ∨ Aᶜ ∈ O.val :=
+  (O.property.2.1 A hA).elim (fun h ↦ Or.inl h.1) (fun h ↦ Or.inr h.1)
 
-lemma CutNode.not_mem_compl {ℰ : Set (Set V)} (O : CutNode ℰ) {A : Set V} (hA : A ∈ O.1) :
-    Aᶜ ∉ O.1 := by
-  rcases O.2.2.1 A (O.2.1 hA) with ⟨_, h⟩ | ⟨_, h⟩
+lemma CutNode.not_mem_compl {ℰ : Set (Set V)} (O : CutNode ℰ) {A : Set V} (hA : A ∈ O.val) :
+    Aᶜ ∉ O.val := by
+  rcases O.property.2.1 A (O.property.1 hA) with ⟨_, h⟩ | ⟨_, h⟩
   · exact h
   · exact (h hA).elim
 
 lemma CutNode.compl_mem_iff_not_mem {ℰ : Set (Set V)} (O : CutNode ℰ) {A : Set V} (hA : A ∈ ℰ) :
-    Aᶜ ∈ O.1 ↔ A ∉ O.1 := by
-  rcases O.2.2.1 A hA with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    Aᶜ ∈ O.val ↔ A ∉ O.val := by
+  rcases O.property.2.1 A hA with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact ⟨fun h ↦ (h2 h).elim, fun h ↦ (h h1).elim⟩
   · exact ⟨fun _ ↦ h2, fun _ ↦ h1⟩
 
-lemma CutNode.eq_of_subset {ℰ : Set (Set V)} {O₁ O₂ : CutNode ℰ} (hsub : O₁.1 ⊆ O₂.1) :
+lemma CutNode.eq_of_subset {ℰ : Set (Set V)} {O₁ O₂ : CutNode ℰ} (hsub : O₁.val ⊆ O₂.val) :
     O₁ = O₂ := by
   apply Subtype.ext
   refine Set.Subset.antisymm hsub fun A hA₂ ↦ ?_
   by_contra hA₁
-  have hAc₁ : Aᶜ ∈ O₁.1 := (O₁.compl_mem_iff_not_mem (O₂.2.1 hA₂)).mpr hA₁
+  have hAc₁ : Aᶜ ∈ O₁.val := (O₁.compl_mem_iff_not_mem (O₂.property.1 hA₂)).mpr hA₁
   exact O₂.not_mem_compl hA₂ (hsub hAc₁)
 
 lemma CutNode.finite_sdiff {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
-    (O₁ O₂ : CutNode ℰ) : (O₁.1 \ O₂.1).Finite := by
+    (O₁ O₂ : CutNode ℰ) : (O₁.val \ O₂.val).Finite := by
   obtain ⟨v₀⟩ := hconn.nonempty
-  have hsub : O₁.1 \ O₂.1 ⊆
-      (O₁.1 \ principalOrient ℰ v₀) ∪ (fun A ↦ Aᶜ) '' (O₂.1 \ principalOrient ℰ v₀) := by
+  have hsub : O₁.val \ O₂.val ⊆
+      (O₁.val \ principalOrient ℰ v₀) ∪ (fun A ↦ Aᶜ) '' (O₂.val \ principalOrient ℰ v₀) := by
     intro A ⟨hA₁, hA₂⟩
     by_cases hv : v₀ ∈ A
     · right
-      have hAℰ : A ∈ ℰ := O₁.2.1 hA₁
-      have hAc₂ : Aᶜ ∈ O₂.1 := (O₂.compl_mem_iff_not_mem hAℰ).mpr hA₂
+      have hAℰ : A ∈ ℰ := O₁.property.1 hA₁
+      have hAc₂ : Aᶜ ∈ O₂.val := (O₂.compl_mem_iff_not_mem hAℰ).mpr hA₂
       exact ⟨Aᶜ, ⟨hAc₂, fun h ↦ h.2 hv⟩, compl_compl A⟩
     · exact Or.inl ⟨hA₁, fun h ↦ hv h.2⟩
-  exact ((O₁.2.2.2.2 v₀).union ((O₂.2.2.2.2 v₀).image _)).subset hsub
+  exact ((O₁.property.2.2.2 v₀).union ((O₂.property.2.2.2 v₀).image _)).subset hsub
 
 /-- The structure tree on `CutNode ℰ`: two orientations are adjacent iff they differ by flipping
 a single cut pair `{A, Aᶜ}`. -/
 def cutTree (ℰ : Set (Set V)) : SimpleGraph (CutNode ℰ) where
-  Adj O₁ O₂ := ∃ A ∈ O₁.1, Aᶜ ∈ O₂.1 ∧ O₁.1 \ {A} = O₂.1 \ {Aᶜ}
+  Adj O₁ O₂ := ∃ A ∈ O₁.val, Aᶜ ∈ O₂.val ∧ O₁.val \ {A} = O₂.val \ {Aᶜ}
   symm := ⟨fun _ _ ⟨A, hA₁, hAc₂, heq⟩ ↦
     ⟨Aᶜ, hAc₂, by rwa [compl_compl], by rw [compl_compl]; exact heq.symm⟩⟩
   loopless := ⟨fun O ⟨A, hA, hAc, _⟩ ↦ O.not_mem_compl hA hAc⟩
 
 /-- The vertex bag `cutPart ℰ O` consists of all vertices whose principal orientation equals `O`. -/
 def cutPart (ℰ : Set (Set V)) (O : CutNode ℰ) : Set V :=
-  {v : V | ∀ A ∈ O.1, v ∈ A}
+  {v : V | ∀ A ∈ O.val, v ∈ A}
 
 @[simp] lemma mem_cutPart_iff {ℰ : Set (Set V)} {O : CutNode ℰ} {v : V} :
-    v ∈ cutPart ℰ O ↔ ∀ A ∈ O.1, v ∈ A :=
+    v ∈ cutPart ℰ O ↔ ∀ A ∈ O.val, v ∈ A :=
   Iff.rfl
 
 lemma mem_cutPart_iff_principalCutNode_eq {G : SimpleGraph V} (hconn : G.Connected)
@@ -741,40 +742,40 @@ lemma mem_cutPart_iff_principalCutNode_eq {G : SimpleGraph V} (hconn : G.Connect
   constructor
   · intro hv
     exact (CutNode.eq_of_subset (O₁ := O) (O₂ := principalCutNode hconn hCS v)
-      fun A hA ↦ ⟨O.2.1 hA, hv A hA⟩).symm
+      fun A hA ↦ ⟨O.property.1 hA, hv A hA⟩).symm
   · rintro rfl A hA
     exact hA.2
 
 /-- Every cut `A ∈ ℰ` is flipped by at most one directed edge `(O₁, O₂)` of `cutTree ℰ`. -/
 lemma cutTree_unique_flip {G : SimpleGraph V} {ℰ : Set (Set V)} (hCS : G.IsCutSystem ℰ)
     {O₁ O₂ P₁ P₂ : CutNode ℰ} {A : Set V}
-    (h1 : A ∈ O₁.1) (h2 : Aᶜ ∈ O₂.1) (heqO : O₁.1 \ {A} = O₂.1 \ {Aᶜ})
-    (hp1 : A ∈ P₁.1) (hp2 : Aᶜ ∈ P₂.1) (heqP : P₁.1 \ {A} = P₂.1 \ {Aᶜ}) :
+    (h1 : A ∈ O₁.val) (h2 : Aᶜ ∈ O₂.val) (heqO : O₁.val \ {A} = O₂.val \ {Aᶜ})
+    (hp1 : A ∈ P₁.val) (hp2 : Aᶜ ∈ P₂.val) (heqP : P₁.val \ {A} = P₂.val \ {Aᶜ}) :
     O₁ = P₁ ∧ O₂ = P₂ := by
-  have hAℰ : A ∈ ℰ := O₁.2.1 h1
-  have hsub : O₁.1 ⊆ P₁.1 := by
+  have hAℰ : A ∈ ℰ := O₁.property.1 h1
+  have hsub : O₁.val ⊆ P₁.val := by
     intro B hBO₁
     by_cases hBA : B = A
     · exact hBA ▸ hp1
-    · have hBℰ : B ∈ ℰ := O₁.2.1 hBO₁
-      have hBO₂ : B ∈ O₂.1 := by
-        have hmem : B ∈ O₁.1 \ {A} := ⟨hBO₁, hBA⟩
+    · have hBℰ : B ∈ ℰ := O₁.property.1 hBO₁
+      have hBO₂ : B ∈ O₂.val := by
+        have hmem : B ∈ O₁.val \ {A} := ⟨hBO₁, hBA⟩
         rw [heqO] at hmem; exact hmem.1
       have hBneAc : B ≠ Aᶜ := fun h ↦ O₁.not_mem_compl h1 (h ▸ hBO₁)
       rcases hCS.nested A hAℰ B hBℰ with h | h | h | h
-      · exact P₁.2.2.2.1 A hp1 B hBℰ h
-      · exact (O₁.not_mem_compl hBO₁ (O₁.2.2.2.1 A h1 Bᶜ (hCS.compl_mem B hBℰ) h)).elim
-      · have hBP₂ : B ∈ P₂.1 := P₂.2.2.2.1 Aᶜ hp2 B hBℰ h
-        have hmem : B ∈ P₂.1 \ {Aᶜ} := ⟨hBP₂, hBneAc⟩
+      · exact P₁.property.2.2.1 A hp1 B hBℰ h
+      · exact (O₁.not_mem_compl hBO₁ (O₁.property.2.2.1 A h1 Bᶜ (hCS.compl_mem B hBℰ) h)).elim
+      · have hBP₂ : B ∈ P₂.val := P₂.property.2.2.1 Aᶜ hp2 B hBℰ h
+        have hmem : B ∈ P₂.val \ {Aᶜ} := ⟨hBP₂, hBneAc⟩
         rw [← heqP] at hmem; exact hmem.1
-      · exact (O₂.not_mem_compl hBO₂ (O₂.2.2.2.1 Aᶜ h2 Bᶜ (hCS.compl_mem B hBℰ) h)).elim
+      · exact (O₂.not_mem_compl hBO₂ (O₂.property.2.2.1 Aᶜ h2 Bᶜ (hCS.compl_mem B hBℰ) h)).elim
   have hO₁P₁ : O₁ = P₁ := CutNode.eq_of_subset hsub
   have hO₂P₂ : O₂ = P₂ := by
     apply CutNode.eq_of_subset
     intro B hBO₂
     by_cases hBAc : B = Aᶜ
     · exact hBAc ▸ hp2
-    · have hmem : B ∈ O₂.1 \ {Aᶜ} := ⟨hBO₂, hBAc⟩
+    · have hmem : B ∈ O₂.val \ {Aᶜ} := ⟨hBO₂, hBAc⟩
       rw [← heqO, hO₁P₁, heqP] at hmem
       exact hmem.1
   exact ⟨hO₁P₁, hO₂P₂⟩
@@ -784,30 +785,30 @@ produces an adjacent node `O'` strictly reducing `(O₁ \ O₂).ncard`. -/
 lemma exists_flip_step {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {O₁ O₂ : CutNode ℰ} (hne : O₁ ≠ O₂) :
     ∃ (O' : CutNode ℰ) (A : Set V),
-      A ∈ O₁.1 \ O₂.1 ∧ Aᶜ ∈ O'.1 ∧ O₁.1 \ {A} = O'.1 \ {Aᶜ} ∧
-      O'.1 \ O₂.1 = (O₁.1 \ O₂.1) \ {A} := by
+      A ∈ O₁.val \ O₂.val ∧ Aᶜ ∈ O'.val ∧ O₁.val \ {A} = O'.val \ {Aᶜ} ∧
+      O'.val \ O₂.val = (O₁.val \ O₂.val) \ {A} := by
   classical
-  let Δ : Set (Set V) := O₁.1 \ O₂.1
+  let Δ : Set (Set V) := O₁.val \ O₂.val
   have hΔfin : Δ.Finite := CutNode.finite_sdiff hconn O₁ O₂
   have hΔne : Δ.Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hemp
     exact hne (CutNode.eq_of_subset hemp)
   obtain ⟨A, hAΔ, hAmin⟩ := hΔfin.exists_minimalFor id Δ hΔne
-  have hA₁ : A ∈ O₁.1 := hAΔ.1
-  have hA₂ : A ∉ O₂.1 := hAΔ.2
-  have hAℰ : A ∈ ℰ := O₁.2.1 hA₁
+  have hA₁ : A ∈ O₁.val := hAΔ.1
+  have hA₂ : A ∉ O₂.val := hAΔ.2
+  have hAℰ : A ∈ ℰ := O₁.property.1 hA₁
   have hAcℰ : Aᶜ ∈ ℰ := hCS.compl_mem A hAℰ
-  have hAc₂ : Aᶜ ∈ O₂.1 := (O₂.compl_mem_iff_not_mem hAℰ).mpr hA₂
-  have hAc₁ : Aᶜ ∉ O₁.1 := O₁.not_mem_compl hA₁
+  have hAc₂ : Aᶜ ∈ O₂.val := (O₂.compl_mem_iff_not_mem hAℰ).mpr hA₂
+  have hAc₁ : Aᶜ ∉ O₁.val := O₁.not_mem_compl hA₁
   have hAneAc : A ≠ Aᶜ := fun h ↦ by
     obtain ⟨x, hx⟩ := (hCS.tight A hAℰ).1.1
     have : x ∈ Aᶜ := h ▸ hx
     exact this hx
-  let S' : Set (Set V) := (O₁.1 \ {A}) ∪ {Aᶜ}
+  let S' : Set (Set V) := (O₁.val \ {A}) ∪ {Aᶜ}
   have hS'_sub : S' ⊆ ℰ := by
     rintro B (⟨hB, _⟩ | rfl)
-    · exact O₁.2.1 hB
+    · exact O₁.property.1 hB
     · exact hAcℰ
   have hS'_choice : ∀ B ∈ ℰ, (B ∈ S' ∧ Bᶜ ∉ S') ∨ (Bᶜ ∈ S' ∧ B ∉ S') := by
     intro B hB
@@ -824,7 +825,7 @@ lemma exists_flip_step {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
         rcases h with ⟨_, hneA⟩ | hEq
         · exact hneA rfl
         · exact hAneAc hEq
-      · rcases O₁.2.2.1 B hB with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · rcases O₁.property.2.1 B hB with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · left
           refine ⟨Or.inl ⟨h1, hBA⟩, ?_⟩
           rintro (⟨hc, _⟩ | hEq)
@@ -839,14 +840,14 @@ lemma exists_flip_step {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
   have hS'_up : ∀ B ∈ S', ∀ C ∈ ℰ, B ⊆ C → C ∈ S' := by
     intro B hB C hC hBC
     rcases hB with ⟨hB₁, hBneA⟩ | rfl
-    · have hC₁ : C ∈ O₁.1 := O₁.2.2.2.1 B hB₁ C hC hBC
+    · have hC₁ : C ∈ O₁.val := O₁.property.2.2.1 B hB₁ C hC hBC
       refine Or.inl ⟨hC₁, fun hCA ↦ ?_⟩
       have hBA : B ⊆ A := hCA ▸ hBC
-      have hB₂ : B ∈ O₂.1 := by
+      have hB₂ : B ∈ O₂.val := by
         by_contra hBnot₂
         have hAB : A ⊆ B := hAmin ⟨hB₁, hBnot₂⟩ hBA
         exact hBneA (Set.Subset.antisymm hBA hAB)
-      exact hA₂ (O₂.2.2.2.1 B hB₂ A hAℰ hBA)
+      exact hA₂ (O₂.property.2.2.1 B hB₂ A hAℰ hBA)
     · by_cases hCAc : C = Aᶜ
       · exact Or.inr hCAc
       · have hCneA : C ≠ A := fun hCA ↦ by
@@ -854,17 +855,17 @@ lemma exists_flip_step {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
           exact hx (hCA ▸ hBC hx)
         refine Or.inl ⟨?_, hCneA⟩
         by_contra hCnot₁
-        have hCc₁ : Cᶜ ∈ O₁.1 := (O₁.compl_mem_iff_not_mem hC).mpr hCnot₁
+        have hCc₁ : Cᶜ ∈ O₁.val := (O₁.compl_mem_iff_not_mem hC).mpr hCnot₁
         have hCc_sub_A : Cᶜ ⊆ A := Set.compl_subset_comm.mp hBC
         have hCc_ne_A : Cᶜ ≠ A := fun h ↦ hCAc (by rw [← h, compl_compl])
-        have hCc₂ : Cᶜ ∈ O₂.1 := by
+        have hCc₂ : Cᶜ ∈ O₂.val := by
           by_contra hCcnot₂
           have hAsubCc : A ⊆ Cᶜ := hAmin ⟨hCc₁, hCcnot₂⟩ hCc_sub_A
           exact hCc_ne_A (Set.Subset.antisymm hCc_sub_A hAsubCc)
-        have hA_in_O₂ : A ∈ O₂.1 := O₂.2.2.2.1 Cᶜ hCc₂ A hAℰ hCc_sub_A
+        have hA_in_O₂ : A ∈ O₂.val := O₂.property.2.2.1 Cᶜ hCc₂ A hAℰ hCc_sub_A
         exact hA₂ hA_in_O₂
   have hS'_fin : ∀ v : V, (S' \ principalOrient ℰ v).Finite := fun v ↦
-    ((O₁.2.2.2.2 v).union (Set.finite_singleton Aᶜ)).subset fun B ⟨hB, hv⟩ ↦ by
+    ((O₁.property.2.2.2 v).union (Set.finite_singleton Aᶜ)).subset fun B ⟨hB, hv⟩ ↦ by
       rcases hB with ⟨hB₁, _⟩ | rfl
       · exact Or.inl ⟨hB₁, hv⟩
       · exact Or.inr rfl
@@ -890,17 +891,17 @@ lemma exists_flip_step {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
 lemma exists_greedy_walk {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) (O₁ O₂ : CutNode ℰ) :
     ∃ w : (cutTree ℰ).Walk O₁ O₂,
-      ∀ A ∈ ℰ, A ∈ O₁.1 → A ∈ O₂.1 → ∀ P ∈ w.support, A ∈ P.1 := by
+      ∀ A ∈ ℰ, A ∈ O₁.val → A ∈ O₂.val → ∀ P ∈ w.support, A ∈ P.val := by
   classical
-  suffices h : ∀ (n : ℕ) (O₁ O₂ : CutNode ℰ), (O₁.1 \ O₂.1).ncard = n →
+  suffices h : ∀ (n : ℕ) (O₁ O₂ : CutNode ℰ), (O₁.val \ O₂.val).ncard = n →
       ∃ w : (cutTree ℰ).Walk O₁ O₂,
-        ∀ A ∈ ℰ, A ∈ O₁.1 → A ∈ O₂.1 → ∀ P ∈ w.support, A ∈ P.1 by
-    exact h (O₁.1 \ O₂.1).ncard O₁ O₂ rfl
+        ∀ A ∈ ℰ, A ∈ O₁.val → A ∈ O₂.val → ∀ P ∈ w.support, A ∈ P.val by
+    exact h (O₁.val \ O₂.val).ncard O₁ O₂ rfl
   intro n
   induction n with
   | zero =>
     intro O₁ O₂ h0
-    have hemp : O₁.1 \ O₂.1 = ∅ :=
+    have hemp : O₁.val \ O₂.val = ∅ :=
       (Set.ncard_eq_zero (CutNode.finite_sdiff hconn O₁ O₂)).mp h0
     have heq : O₁ = O₂ := CutNode.eq_of_subset (Set.sdiff_eq_empty.mp hemp)
     subst heq
@@ -910,10 +911,10 @@ lemma exists_greedy_walk {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (S
     intro O₁ O₂ hn
     have hne : O₁ ≠ O₂ := fun h ↦ by subst h; simp at hn
     obtain ⟨O', B, hBΔ, hBc', heq1, hdiff⟩ := exists_flip_step hconn hCS hne
-    have hcard' : (O'.1 \ O₂.1).ncard = n := by
-      have hfin' : (O'.1 \ O₂.1).Finite := CutNode.finite_sdiff hconn O' O₂
-      have hnotB : B ∉ O'.1 \ O₂.1 := by rw [hdiff]; exact fun h ↦ h.2 rfl
-      have hins : insert B (O'.1 \ O₂.1) = O₁.1 \ O₂.1 := by
+    have hcard' : (O'.val \ O₂.val).ncard = n := by
+      have hfin' : (O'.val \ O₂.val).Finite := CutNode.finite_sdiff hconn O' O₂
+      have hnotB : B ∉ O'.val \ O₂.val := by rw [hdiff]; exact fun h ↦ h.2 rfl
+      have hins : insert B (O'.val \ O₂.val) = O₁.val \ O₂.val := by
         rw [hdiff]; ext X; simp only [Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
         exact ⟨fun h ↦ h.elim (fun h1 ↦ h1 ▸ hBΔ) (fun h1 ↦ h1.1),
           fun h ↦ by by_cases hX : X = B <;> tauto⟩
@@ -926,8 +927,8 @@ lemma exists_greedy_walk {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (S
     rcases List.mem_cons.mp hP with rfl | hP'
     · exact hA₁
     · have hAneB : A ≠ B := fun h ↦ hBΔ.2 (h ▸ hA₂)
-      have hA' : A ∈ O'.1 := by
-        have hmem : A ∈ O₁.1 \ {B} := ⟨hA₁, hAneB⟩
+      have hA' : A ∈ O'.val := by
+        have hmem : A ∈ O₁.val \ {B} := ⟨hA₁, hAneB⟩
         rw [heq1] at hmem; exact hmem.1
       exact hw' A hA hA' hA₂ P hP'
 
@@ -935,9 +936,9 @@ lemma exists_greedy_walk {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (S
 `A`. -/
 lemma mem_of_walk_deleteEdge_cutTree {G : SimpleGraph V} {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {O₁ O₂ : CutNode ℰ} {A : Set V}
-    (h1 : A ∈ O₁.1) (h2 : Aᶜ ∈ O₂.1) (heqO : O₁.1 \ {A} = O₂.1 \ {Aᶜ})
-    {P Q : CutNode ℰ} (w : ((cutTree ℰ).deleteEdges {s(O₁, O₂)}).Walk P Q) (hAP : A ∈ P.1) :
-    A ∈ Q.1 := by
+    (h1 : A ∈ O₁.val) (h2 : Aᶜ ∈ O₂.val) (heqO : O₁.val \ {A} = O₂.val \ {Aᶜ})
+    {P Q : CutNode ℰ} (w : ((cutTree ℰ).deleteEdges {s(O₁, O₂)}).Walk P Q) (hAP : A ∈ P.val) :
+    A ∈ Q.val := by
   induction w with
   | nil => exact hAP
   | @cons X Y Z hXY q ih =>
@@ -947,8 +948,8 @@ lemma mem_of_walk_deleteEdge_cutTree {G : SimpleGraph V} {ℰ : Set (Set V)}
       obtain ⟨rfl, rfl⟩ := cutTree_unique_flip hCS h1 h2 heqO hBX hBcY heqXY
       have hneO : O₁ ≠ O₂ := fun h ↦ O₁.not_mem_compl h1 (h ▸ h2)
       exact hneEdge ⟨Set.mem_singleton _, hneO⟩
-    have hAY : A ∈ Y.1 := by
-      have hmem : A ∈ X.1 \ {B} := ⟨hAP, hAneB⟩
+    have hAY : A ∈ Y.val := by
+      have hmem : A ∈ X.val \ {B} := ⟨hAP, hAneB⟩
       rw [heqXY] at hmem; exact hmem.1
     exact ih hAY
 
@@ -966,7 +967,7 @@ theorem isTree_cutTree {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
     have hreach : ((cutTree ℰ).deleteEdges {s(O, O')}).Reachable O' O :=
       reachable_deleteEdges_iff_exists_walk.mpr ⟨q, hnot_edge⟩
     obtain ⟨q'⟩ := hreach
-    have hAcO : Aᶜ ∈ O.1 :=
+    have hAcO : Aᶜ ∈ O.val :=
       mem_of_walk_deleteEdge_cutTree hCS (O₁ := O') (O₂ := O) (A := Aᶜ)
         hAc₂ (by rwa [compl_compl]) (by rw [compl_compl]; exact heqO.symm)
         (by
@@ -977,8 +978,8 @@ theorem isTree_cutTree {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set
 /-- Characterization of `treeSide (cutTree ℰ) O₁ O₂` as `{O | A ∈ O}` for the flipped cut `A`. -/
 lemma treeSide_cutTree_eq {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {O₁ O₂ : CutNode ℰ} {A : Set V}
-    (h1 : A ∈ O₁.1) (h2 : Aᶜ ∈ O₂.1) (heqO : O₁.1 \ {A} = O₂.1 \ {Aᶜ}) :
-    treeSide (cutTree ℰ) O₁ O₂ = {O : CutNode ℰ | A ∈ O.1} := by
+    (h1 : A ∈ O₁.val) (h2 : Aᶜ ∈ O₂.val) (heqO : O₁.val \ {A} = O₂.val \ {Aᶜ}) :
+    treeSide (cutTree ℰ) O₁ O₂ = {O : CutNode ℰ | A ∈ O.val} := by
   ext O
   rw [mem_treeSide_iff]
   constructor
@@ -988,44 +989,44 @@ lemma treeSide_cutTree_eq {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (
     obtain ⟨w, hw⟩ := exists_greedy_walk hconn hCS O₁ O
     refine reachable_deleteEdges_iff_exists_walk.mpr ⟨w, fun hedge ↦ ?_⟩
     have hO₂_mem : O₂ ∈ w.support := Walk.snd_mem_support_of_mem_edges w hedge
-    have hAO₂ : A ∈ O₂.1 := hw A (O₁.2.1 h1) h1 hAO O₂ hO₂_mem
+    have hAO₂ : A ∈ O₂.val := hw A (O₁.property.1 h1) h1 hAO O₂ hO₂_mem
     exact O₂.not_mem_compl hAO₂ h2
 
 /-- The branch side of a directed edge `(O₁, O₂)` flipping `A` in `cutTree ℰ` is literally `A`. -/
 lemma branchSide_cutTree_eq {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {O₁ O₂ : CutNode ℰ} {A : Set V}
-    (h1 : A ∈ O₁.1) (h2 : Aᶜ ∈ O₂.1) (heqO : O₁.1 \ {A} = O₂.1 \ {Aᶜ}) :
+    (h1 : A ∈ O₁.val) (h2 : Aᶜ ∈ O₂.val) (heqO : O₁.val \ {A} = O₂.val \ {Aᶜ}) :
     branchSide (cutTree ℰ) (cutPart ℰ) O₁ O₂ = A := by
   ext v
   rw [mem_branchSide_iff, treeSide_cutTree_eq hconn hCS h1 h2 heqO]
   constructor
   · rintro ⟨O, hAO, hvO⟩; exact hvO A hAO
   · intro hvA
-    exact ⟨principalCutNode hconn hCS v, ⟨O₁.2.1 h1, hvA⟩,
+    exact ⟨principalCutNode hconn hCS v, ⟨O₁.property.1 h1, hvA⟩,
       (mem_cutPart_iff_principalCutNode_eq hconn hCS).mpr rfl⟩
 
 /-- Every cut `A ∈ ℰ` is realized as the flip of some directed edge of `cutTree ℰ`. -/
 lemma exists_edge_of_mem_cutSystem {G : SimpleGraph V} (hconn : G.Connected) {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {A : Set V} (hA : A ∈ ℰ) :
-    ∃ O₁ O₂ : CutNode ℰ, A ∈ O₁.1 ∧ Aᶜ ∈ O₂.1 ∧ O₁.1 \ {A} = O₂.1 \ {Aᶜ} := by
+    ∃ O₁ O₂ : CutNode ℰ, A ∈ O₁.val ∧ Aᶜ ∈ O₂.val ∧ O₁.val \ {A} = O₂.val \ {Aᶜ} := by
   obtain ⟨u, hu⟩ := (hCS.tight A hA).1.1
   obtain ⟨v, hv⟩ := (hCS.tight A hA).1.2.1
   let Ou := principalCutNode hconn hCS u
   let Ov := principalCutNode hconn hCS v
-  obtain ⟨w⟩ := (isTree_cutTree hconn hCS).1.preconnected Ou Ov
+  obtain ⟨w⟩ := (isTree_cutTree hconn hCS).connected.preconnected Ou Ov
   have hflip : ∀ {X Y : CutNode ℰ} (p : (cutTree ℰ).Walk X Y),
-      A ∈ X.1 → A ∉ Y.1 →
-      ∃ O₁ O₂ : CutNode ℰ, A ∈ O₁.1 ∧ Aᶜ ∈ O₂.1 ∧ O₁.1 \ {A} = O₂.1 \ {Aᶜ} := by
+      A ∈ X.val → A ∉ Y.val →
+      ∃ O₁ O₂ : CutNode ℰ, A ∈ O₁.val ∧ Aᶜ ∈ O₂.val ∧ O₁.val \ {A} = O₂.val \ {Aᶜ} := by
     intro X Y p hAX hAY
     induction p with
     | nil => exact (hAY hAX).elim
     | @cons P Q R hPQ q ih =>
-      by_cases hAQ : A ∈ Q.1
+      by_cases hAQ : A ∈ Q.val
       · exact ih hAQ hAY
       · obtain ⟨B, hBP, hBcQ, heqPQ⟩ := hPQ
         have hBA : B = A := by
           by_contra hne
-          have hmem : A ∈ P.1 \ {B} := ⟨hAX, fun h ↦ hne h.symm⟩
+          have hmem : A ∈ P.val \ {B} := ⟨hAX, fun h ↦ hne h.symm⟩
           rw [heqPQ] at hmem; exact hAQ hmem.1
         subst hBA
         exact ⟨P, Q, hBP, hBcQ, heqPQ⟩
@@ -1046,12 +1047,12 @@ def cutNodeAction {G : SimpleGraph V} {ℰ : Set (Set V)} (hCS : G.IsCutSystem �
       ext v; simp only [im, Set.mem_image]
       exact ⟨by rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩; simpa using hy,
         fun hv ↦ ⟨g.symm v, ⟨v, hv, rfl⟩, g.apply_symm_apply v⟩⟩
-    ⟨im '' O.1,
-      by rintro _ ⟨A, hA, rfl⟩; exact hCS.smul_mem g (O.2.1 hA),
+    ⟨im '' O.val,
+      by rintro _ ⟨A, hA, rfl⟩; exact hCS.smul_mem g (O.property.1 hA),
       fun A hA ↦ by
         have hA' : (g.symm : V → V) '' A ∈ ℰ := hCS.smul_mem g.symm hA
         have hinj : Function.Injective im := Set.image_injective.mpr g.injective
-        rcases O.2.2.1 _ hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        rcases O.property.2.1 _ hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · left
           refine ⟨⟨_, h1, hpre A⟩, fun ⟨B, hBO, hBeq⟩ ↦ h2 ?_⟩
           have : B = ((g.symm : V → V) '' A)ᶜ := hinj (hBeq.trans ((hcmpl _).symm ▸ by rw [hpre]))
@@ -1065,18 +1066,18 @@ def cutNodeAction {G : SimpleGraph V} {ℰ : Set (Set V)} (hCS : G.IsCutSystem �
         have hB' : (g.symm : V → V) '' B ∈ ℰ := hCS.smul_mem g.symm hB
         have hsub : A ⊆ (g.symm : V → V) '' B := fun x hx ↦
           ⟨g x, hAB ⟨x, hx, rfl⟩, g.symm_apply_apply x⟩
-        exact ⟨_, O.2.2.2.1 A hAO _ hB' hsub, hpre B⟩,
-      fun v ↦ ((O.2.2.2.2 (g.symm v)).image im).subset (by
+        exact ⟨_, O.property.2.2.1 A hAO _ hB' hsub, hpre B⟩,
+      fun v ↦ ((O.property.2.2.2 (g.symm v)).image im).subset (by
         rintro _ ⟨⟨A, hAO, rfl⟩, hnot⟩
         exact ⟨A, ⟨hAO, fun h ↦ hnot ⟨hCS.smul_mem g h.1, ⟨g.symm v, h.2, g.apply_symm_apply v⟩⟩⟩,
           rfl⟩)⟩
   one_smul O := Subtype.ext (by
-    change (fun A : Set V ↦ ((1 : G ≃g G) : V → V) '' A) '' O.1 = O.1
+    change (fun A : Set V ↦ ((1 : G ≃g G) : V → V) '' A) '' O.val = O.val
     ext A; simp only [Set.mem_image]
     exact ⟨by rintro ⟨B, hB, rfl⟩; simpa using hB, fun hA ↦ ⟨A, hA, by simp⟩⟩)
   mul_smul g₁ g₂ O := Subtype.ext (by
-    change (fun A : Set V ↦ ((g₁ * g₂ : G ≃g G) : V → V) '' A) '' O.1 =
-      (fun A : Set V ↦ (g₁ : V → V) '' A) '' ((fun A : Set V ↦ (g₂ : V → V) '' A) '' O.1)
+    change (fun A : Set V ↦ ((g₁ * g₂ : G ≃g G) : V → V) '' A) '' O.val =
+      (fun A : Set V ↦ (g₁ : V → V) '' A) '' ((fun A : Set V ↦ (g₂ : V → V) '' A) '' O.val)
     ext A; simp only [Set.mem_image, RelIso.coe_mul]
     constructor
     · rintro ⟨B, hB, rfl⟩
@@ -1103,7 +1104,7 @@ theorem isCanonicalPartitionTree_cutTree {G : SimpleGraph V} (hconn : G.Connecte
       connected_branch := fun {O₁ O₂} hOO' ↦ by
         obtain ⟨A, h1, h2, heq⟩ := hOO'
         rw [branchSide_cutTree_eq hconn hCS h1 h2 heq]
-        exact (hCS.tight A (O₁.2.1 h1)).1.2.2.2.1
+        exact (hCS.tight A (O₁.property.1 h1)).1.2.2.2.1
       finite_cut := fun {O₁ O₂} hOO' ↦ by
         obtain ⟨A, h1, h2, heq⟩ := hOO'
         have hside1 := branchSide_cutTree_eq hconn hCS h1 h2 heq
@@ -1121,13 +1122,13 @@ theorem isCanonicalPartitionTree_cutTree {G : SimpleGraph V} (hconn : G.Connecte
           rintro _ ⟨p, hp, rfl⟩
           rw [mem_cutEdges_iff, hside1, hside2] at hp
           exact sym2_mem_edgeBoundary_iff.mpr ⟨hp.1, Or.inl ⟨hp.2.1, hp.2.2⟩⟩
-        exact ((hCS.tight A (O₁.2.1 h1)).1.2.2.1.subset him).of_finite_image hinj
+        exact ((hCS.tight A (O₁.property.1 h1)).1.2.2.1.subset him).of_finite_image hinj
       nonempty_cut := fun {O₁ O₂} hOO' ↦ by
         obtain ⟨A, h1, h2, heq⟩ := hOO'
         have hside1 := branchSide_cutTree_eq hconn hCS h1 h2 heq
         have hside2 := branchSide_cutTree_eq hconn hCS (O₁ := O₂) (O₂ := O₁) (A := Aᶜ)
           h2 (by rwa [compl_compl]) (by rw [compl_compl]; exact heq.symm)
-        have hAt := (hCS.tight A (O₁.2.1 h1)).1
+        have hAt := (hCS.tight A (O₁.property.1 h1)).1
         obtain ⟨e, he⟩ := edgeBoundary_nonempty_of_connected hconn hAt.1 hAt.2.1
         obtain ⟨hadj, u, hu, v, hv, rfl⟩ := mem_edgeBoundary_iff.mp he
         exact ⟨(u, v), mem_cutEdges_iff.mpr ⟨hadj, hside1 ▸ hu, hside2 ▸ hv⟩⟩ }
@@ -1146,13 +1147,13 @@ theorem isCanonicalPartitionTree_cutTree {G : SimpleGraph V} (hconn : G.Connecte
       have hBAc : B = Aᶜ := hinj (hBeq.trans (hcmpl A).symm)
       subst hBAc
       refine ⟨A, hAO₁, hBO₂, ?_⟩
-      change im '' O₁.1 \ {im A} = im '' O₂.1 \ {(im A)ᶜ} at heq
+      change im '' O₁.val \ {im A} = im '' O₂.val \ {(im A)ᶜ} at heq
       rw [← hcmpl A, ← Set.image_singleton, ← Set.image_sdiff hinj,
         ← Set.image_singleton, ← Set.image_sdiff hinj] at heq
       exact (Set.image_eq_image hinj).mp heq
     · rintro ⟨A, hAO₁, hAcO₂, heq⟩
       refine ⟨im A, ⟨A, hAO₁, rfl⟩, ⟨Aᶜ, hAcO₂, hcmpl A⟩, ?_⟩
-      change im '' O₁.1 \ {im A} = im '' O₂.1 \ {(im A)ᶜ}
+      change im '' O₁.val \ {im A} = im '' O₂.val \ {(im A)ᶜ}
       rw [← hcmpl A, ← Set.image_singleton, ← Set.image_sdiff hinj,
         ← Set.image_singleton, ← Set.image_sdiff hinj, heq]
   · ext v

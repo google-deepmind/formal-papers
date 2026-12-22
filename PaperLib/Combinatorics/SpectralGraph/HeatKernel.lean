@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import PaperLib.Combinatorics.SpectralGraph.SpectralProjection
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -42,7 +43,6 @@ together with explicit formulas for monotonic normalized heat diffusion (MNHD) o
   `SimpleGraph.Connected.lapEuclideanEigenspace_zero`,
   `SimpleGraph.Connected.lapSpectralProj_zero`,
   `SimpleGraph.Connected.lapSpectralProj_zero_apply`,
-  `SimpleGraph.IsRegularOfDegree.lapMatrix_eq`,
   `SimpleGraph.IsRegularOfDegree.lapEuclideanEigenspace_eq`,
   `SimpleGraph.IsRegularOfDegree.lapSpectralProj_eq_spectralProj`,
   `SimpleGraph.IsRegularOfDegree.mem_lapSpectrumFinset_iff`.
@@ -61,6 +61,12 @@ together with explicit formulas for monotonic normalized heat diffusion (MNHD) o
   `SimpleGraph.hasMonotonicNormalizedHeatDiffusion_top`,
   `SimpleGraph.hasMonotonicNormalizedHeatDiffusion_top_fin_three`,
   `SimpleGraph.not_tendsto_normalizedHeatKernel_atTop_bot_fin_two`.
+
+## References
+
+* Shiping Liu, Heng Zhang, *Monotonic normalized heat diffusion for distance-regular graphs with
+  classical parameters of diameter $3$*, arXiv:2505.04314 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,16 +74,6 @@ public section
 open scoped Matrix Polynomial Topology
 
 namespace SimpleGraph
-
-private lemma iso_lapMatrix_apply {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
-    [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) (u v : V) :
-    H.lapMatrix ℝ (e u) (e v) = G.lapMatrix ℝ u v := by
-  rw [lapMatrix, lapMatrix, Matrix.sub_apply, Matrix.sub_apply]
-  by_cases huv : u = v
-  · subst huv; simp [degMatrix, adjMatrix_apply, e.degree_eq]
-  · simp [degMatrix, Matrix.diagonal_apply_ne _ huv,
-      Matrix.diagonal_apply_ne _ (e.injective.ne huv), adjMatrix_apply, e.map_rel_iff]
 
 /-! ### 1. Laplacian Euclidean Eigenspaces and Orthogonal Spectral Projections -/
 
@@ -393,19 +389,13 @@ theorem Connected.lapSpectralProj_zero (hG : G.Connected) :
     G.lapSpectralProj 0 = (Fintype.card V : ℝ)⁻¹ • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
   ext u v; simp [hG.lapSpectralProj_zero_apply]
 
-/-- For a `d`-regular graph `G`, `G.lapMatrix ℝ = d • 1 - G.adjMatrix ℝ`. -/
-theorem IsRegularOfDegree.lapMatrix_eq {d : ℕ} (hreg : G.IsRegularOfDegree d) :
-    G.lapMatrix ℝ = (d : ℝ) • 1 - G.adjMatrix ℝ := by
-  rw [lapMatrix, hreg.degMatrix_eq ℝ]; congr 1; ext u v
-  by_cases huv : u = v <;> simp [huv, Matrix.natCast_apply]
-
 /-- For a `d`-regular graph `G`, `G.lapEuclideanEigenspace μ = G.adjEuclideanEigenspace (d - μ)`. -/
 theorem IsRegularOfDegree.lapEuclideanEigenspace_eq {d : ℕ} (hreg : G.IsRegularOfDegree d)
     (μ : ℝ) :
     G.lapEuclideanEigenspace μ = G.adjEuclideanEigenspace ((d : ℝ) - μ) := by
   ext x
-  rw [G.mem_lapEuclideanEigenspace_iff, G.mem_adjEuclideanEigenspace_iff, hreg.lapMatrix_eq,
-    Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+  rw [G.mem_lapEuclideanEigenspace_iff, G.mem_adjEuclideanEigenspace_iff, hreg.lapMatrix_eq ℝ,
+    Matrix.sub_mulVec, Matrix.natCast_mulVec]
   constructor <;> intro h <;> funext u <;>
     { have hu := congrFun h u; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hu ⊢
       linarith }
@@ -612,12 +602,11 @@ theorem Iso.heatKernel_apply {W : Type*} [Fintype W] [DecidableEq W]
     change Continuous fun M : Matrix W W ℝ ↦ Matrix.of fun x₁ x₂ ↦ M (e x₁) (e x₂)
     fun_prop
   have hφ_lap : φ ((-t) • G.lapMatrix ℝ) = (-t) • H.lapMatrix ℝ := by
+    rw [← e.reindex_lapMatrix (R := ℝ)]
     ext y₁ y₂
-    have h := iso_lapMatrix_apply e (e.symm y₁) (e.symm y₂)
-    rw [e.apply_symm_apply, e.apply_symm_apply] at h
     simp only [φ, Matrix.coe_reindexAlgEquiv, Matrix.reindex_apply, Matrix.submatrix_apply,
-      Matrix.smul_apply, smul_eq_mul]
-    exact congrArg ((-t) * ·) h.symm
+      Matrix.smul_apply]
+    rfl
   have htsum : φ (∑' k : ℕ, (k.factorial : ℚ)⁻¹ • ((-t) • G.lapMatrix ℝ) ^ k) =
       ∑' k : ℕ, φ ((k.factorial : ℚ)⁻¹ • ((-t) • G.lapMatrix ℝ) ^ k) :=
     Function.LeftInverse.map_tsum

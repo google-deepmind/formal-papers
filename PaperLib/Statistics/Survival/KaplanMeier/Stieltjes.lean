@@ -43,6 +43,11 @@ distribution of minima of independent real random variables.
 - `ProbabilityTheory.survivalFun_map_min_prod`, `ProbabilityTheory.cdf_map_min_prod`,
   `ProbabilityTheory.hasLaw_min_of_indepFun`: survival, CDF, and law of independent bivariate
   minima.
+
+## References
+
+* Taiki Miyagawa, Akinori F. Ebihara, *Accurate Evaluation of Quickest Changepoint Detectors via
+  Non-parametric Survival Analysis*, arXiv:2605.18798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

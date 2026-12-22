@@ -45,6 +45,11 @@ local rings (`IsLocalRing.IsAlmostGorenstein`):
   `IsLocalRing.isAlmostGorenstein_iff_exists_normalized_canonical`.
 - `IsLocalRing.isAlmostGorenstein_powerSeries_rat`,
   `IsLocalRing.not_isAlmostGorenstein_rat`: positive and negative witnesses.
+
+## References
+
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +222,7 @@ private lemma fracIdeal_isCanonical_map_of_ringEquiv {R S : Type*} [CommRing R] 
     · rintro ⟨s, hs, hse⟩
       refine ⟨e.symm s, ?_, ?_⟩
       · obtain ⟨r, hr, hrs⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp hs
-        exact (by rw [← hrs, e.symm_apply_apply] : e.symm s = r) ▸ hr
+        exact (by rw [← hrs]; exact e.symm_apply_apply r : e.symm s = r) ▸ hr
       · apply eQ.injective; rw [heQ_alg, e.apply_symm_apply, hse]
   rw [← htr_coe]
   refine ⟨(hreg_tr _).mpr hω.isRegular, fun K hK ↦ ?_⟩
@@ -298,15 +303,15 @@ private lemma module_length_socle_quot_span_singleton {R : Type*} [CommRing R] [
     rw [← Module.length_eq_finrank (ResidueField R) (TauCeti.socle R (R ⧸ I))]
     exact (LinearMap.length_eq_of_bijective idS Function.bijective_id).symm
   let f : ↥J →ₗ[R] TauCeti.socle R (R ⧸ I) :=
-    { toFun := fun r ↦ ⟨Ideal.Quotient.mk I r.1, by
+    { toFun := fun r ↦ ⟨Ideal.Quotient.mk I r.val, by
         rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
         rintro ⟨m, hm⟩
-        change Ideal.Quotient.mk I (m * r.1) = 0
+        change Ideal.Quotient.mk I (m * r.val) = 0
         rw [Ideal.Quotient.eq_zero_iff_mem]
-        exact mul_comm m r.1 ▸
-          (by simpa only [smul_eq_mul] using (Submodule.mem_colon.mp r.2) m hm)⟩
+        exact mul_comm m r.val ▸
+          (by simpa only [smul_eq_mul] using (Submodule.mem_colon.mp r.property) m hm)⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun c r ↦ Subtype.ext (I.mkQ.map_smul c r.1) }
+      map_smul' := fun c r ↦ Subtype.ext (I.mkQ.map_smul c r.val) }
   have hf_surj : Function.Surjective f := fun ⟨q, hq⟩ ↦ by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff] at hq
@@ -332,7 +337,7 @@ private lemma spanFinrank_eq_length_quot_maximalIdeal_mul {R : Type*} [CommRing 
   let _ : Field (R ⧸ m) := Ideal.Quotient.field m
   let mω : Submodule R ↥ω := Submodule.comap ω.subtype (m * ω)
   have hmω_eq : mω = m • (⊤ : Submodule R ↥ω) := by
-    refine le_antisymm ?_ (Submodule.smul_le.mpr fun _ ha y _ ↦ Ideal.mul_mem_mul ha y.2)
+    refine le_antisymm ?_ (Submodule.smul_le.mpr fun _ ha y _ ↦ Ideal.mul_mem_mul ha y.property)
     rintro ⟨x, hx⟩ hxm
     have hmap : (m • (⊤ : Submodule R ↥ω)).map ω.subtype = m * ω := by
       rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul]
@@ -383,32 +388,32 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
   let eSoc :
       TauCeti.socle R (R ⧸ Ideal.ofList [x] • (⊤ : Submodule R R)) ≃ₗ[ResidueField R]
         TauCeti.socle R (R ⧸ Ideal.span {x}) :=
-    { toFun := fun v ↦ ⟨eQuot v.1, by
+    { toFun := fun v ↦ ⟨eQuot v.val, by
         rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
         rintro ⟨m, hm⟩
-        set q := v.1
-        have hv_mem : q ∈ TauCeti.socle R (R ⧸ Ideal.ofList [x] • (⊤ : Submodule R R)) := v.2
+        set q := v.val
+        have hv_mem : q ∈ TauCeti.socle R (R ⧸ Ideal.ofList [x] • (⊤ : Submodule R R)) := v.property
         rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff] at hv_mem
         have hv0 := hv_mem ⟨m, hm⟩
         change (m : R) • eQuot q = 0
         rw [← eQuot.map_smul]
         exact congrArg eQuot hv0 |>.trans (map_zero eQuot)⟩
-      invFun := fun w ↦ ⟨eQuot.symm w.1, by
+      invFun := fun w ↦ ⟨eQuot.symm w.val, by
         rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
         rintro ⟨m, hm⟩
-        set q := w.1
-        have hw_mem : q ∈ TauCeti.socle R (R ⧸ Ideal.span {x}) := w.2
+        set q := w.val
+        have hw_mem : q ∈ TauCeti.socle R (R ⧸ Ideal.span {x}) := w.property
         rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff] at hw_mem
         have hw0 := hw_mem ⟨m, hm⟩
         change (m : R) • eQuot.symm q = 0
         rw [← eQuot.symm.map_smul]
         exact congrArg eQuot.symm hw0 |>.trans (map_zero eQuot.symm)⟩
-      left_inv := fun v ↦ Subtype.ext (eQuot.symm_apply_apply v.1)
-      right_inv := fun w ↦ Subtype.ext (eQuot.apply_symm_apply w.1)
+      left_inv := fun v ↦ Subtype.ext (eQuot.symm_apply_apply v.val)
+      right_inv := fun w ↦ Subtype.ext (eQuot.apply_symm_apply w.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun c v ↦ by
         obtain ⟨r, rfl⟩ := residue_surjective c
-        exact Subtype.ext (eQuot.map_smul r v.1) }
+        exact Subtype.ext (eQuot.map_smul r v.val) }
   have htype_enat : (moduleType (ModuleCat.of R R) : ℕ∞) =
       Module.length R
         (↥((Ideal.span {x}).colon (maximalIdeal R)) ⧸
@@ -422,16 +427,16 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
     rw [mul_right_comm, Units.mul_inv, one_mul]
   let f : ↥((Ideal.span ({x} : Set R)).colon (maximalIdeal R)) →ₗ[R]
       ↥(PaperLib.FractionalIdeal.colon (1 : FractionalIdeal R⁰ Q) mF hM : Submodule R Q) :=
-    { toFun := fun r ↦ ⟨algebraMap R Q r.1 * (↑ux⁻¹ : Q), fun y hy ↦ by
+    { toFun := fun r ↦ ⟨algebraMap R Q r.val * (↑ux⁻¹ : Q), fun y hy ↦ by
         obtain ⟨m, hm, rfl⟩ := (FractionalIdeal.mem_coeIdeal R⁰).mp hy
         obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp
-          (by simpa [smul_eq_mul] using (Submodule.mem_colon.mp r.2) m hm)
+          (by simpa [smul_eq_mul] using (Submodule.mem_colon.mp r.property) m hm)
         refine (FractionalIdeal.mem_one_iff R⁰).mpr ⟨a, (hux_cancel _).symm.trans ?_⟩
         change algebraMap R Q x * algebraMap R Q a * (↑ux⁻¹ : Q) = _
         rw [← map_mul, ← ha, map_mul]; ring⟩
       map_add' := fun a b ↦ Subtype.ext (by
-        change algebraMap R Q (a.1 + b.1) * (↑ux⁻¹ : Q) =
-          algebraMap R Q a.1 * (↑ux⁻¹ : Q) + algebraMap R Q b.1 * (↑ux⁻¹ : Q)
+        change algebraMap R Q (a.val + b.val) * (↑ux⁻¹ : Q) =
+          algebraMap R Q a.val * (↑ux⁻¹ : Q) + algebraMap R Q b.val * (↑ux⁻¹ : Q)
         rw [map_add, add_mul])
       map_smul' := fun c r ↦ Subtype.ext (by
         simp only [SetLike.val_smul, smul_eq_mul, RingHom.id_apply, Algebra.smul_def, map_mul,
@@ -439,10 +444,10 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
   have hf_bij : Function.Bijective f := by
     refine ⟨fun r₁ r₂ h ↦ Subtype.ext (IsFractionRing.injective R Q
         (ux⁻¹.isUnit.mul_right_cancel (congrArg Subtype.val h))), fun q ↦ ?_⟩
-    obtain ⟨r, hr⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (q.2 _
+    obtain ⟨r, hr⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (q.property _
       (FractionalIdeal.mem_coeIdeal_of_mem R⁰ hxm))
     refine ⟨⟨r, Submodule.mem_colon.mpr fun m hm ↦ ?_⟩, Subtype.ext ?_⟩
-    · obtain ⟨a, ha⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (q.2 _
+    · obtain ⟨a, ha⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (q.property _
         (FractionalIdeal.mem_coeIdeal_of_mem R⁰ hm))
       refine Ideal.mem_span_singleton.mpr ⟨a, IsFractionRing.injective R Q ?_⟩
       calc algebraMap R Q (r * m) = ((q : Q) * algebraMap R Q x) * algebraMap R Q m := by
@@ -463,7 +468,7 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
         rw [Submodule.mem_comap, Submodule.coe_subtype, FractionalIdeal.mem_coeToSubmodule,
           FractionalIdeal.mem_one_iff]
         refine ⟨a, ?_⟩; rw [← congrArg Subtype.val hrq]
-        change algebraMap R Q a = algebraMap R Q r.1 * (↑ux⁻¹ : Q)
+        change algebraMap R Q a = algebraMap R Q r.val * (↑ux⁻¹ : Q)
         rw [ha, map_mul]; exact (hux_cancel _).symm
       · obtain ⟨a, ha⟩ := (FractionalIdeal.mem_one_iff R⁰).mp hq
         rw [Submodule.coe_subtype] at ha
@@ -491,7 +496,7 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
       have hcol1 : PaperLib.FractionalIdeal.colon ωF ωF hω.isRegular = 1 := hω.colon_self
       ext ⟨y, hy⟩
       simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype,
-        LinearEquiv.coe_coe, FractionalIdeal.mem_coeToSubmodule]
+        LinearEquiv.coe_toLinearMap, FractionalIdeal.mem_coeToSubmodule]
       refine ⟨fun ⟨⟨a, ha⟩, ha1, hya⟩ ↦ ?_, fun hy1 ↦ ?_⟩
       · have hval : a = y := congrArg Subtype.val hya
         rw [← hval, ← hcol1]
@@ -505,14 +510,14 @@ theorem spanFinrank_eq_moduleType_of_isCanonical {R : Type*} [CommRing R]
             (ωF : Submodule R Q).subtype) ≃ₗ[R]
         (↥ω ⧸ Submodule.comap ω.subtype (maximalIdeal R * ω)) := by
     let g : ↥ω →ₗ[R] ↥(ωF : Submodule R Q) :=
-      { toFun := fun r ↦ ⟨algebraMap R Q r.1, FractionalIdeal.mem_coeIdeal_of_mem R⁰ r.2⟩
+      { toFun := fun r ↦ ⟨algebraMap R Q r.val, FractionalIdeal.mem_coeIdeal_of_mem R⁰ r.property⟩
         map_add' := fun a b ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun c a ↦ Subtype.ext (by
           simp only [SetLike.val_smul, RingHom.id_apply, smul_eq_mul, Algebra.smul_def, map_mul]) }
     have hg_bij : Function.Bijective g :=
       ⟨fun a b h ↦ Subtype.ext (IsFractionRing.injective R Q (congrArg Subtype.val h)),
         fun z ↦ by
-          obtain ⟨r, hr, hrz⟩ := (FractionalIdeal.mem_coeIdeal R⁰).mp z.2
+          obtain ⟨r, hr, hrz⟩ := (FractionalIdeal.mem_coeIdeal R⁰).mp z.property
           exact ⟨⟨r, hr⟩, Subtype.ext hrz⟩⟩
     let eg : ↥ω ≃ₗ[R] ↥(ωF : Submodule R Q) := LinearEquiv.ofBijective g hg_bij
     let eω : ↥(ωF : Submodule R Q) ≃ₗ[R] ↥ω := eg.symm
@@ -805,7 +810,7 @@ theorem isAlmostGorenstein_iff_exists_normalized_canonical {R : Type*} [CommRing
       rw [hwQ, ← mul_assoc, Units.inv_mul, one_mul]
     change (↑uz⁻¹ : Q) • algebraMap R Q w ∈ (hred.integralClosureFractionalIdeal : Submodule R Q)
     rw [smul_eq_mul, hxeq]
-    exact s.2
+    exact s.property
   · have hfrac_le : (maximalIdeal R : FractionalIdeal R⁰ Q) * (ω : FractionalIdeal R⁰ Q) ≤
         FractionalIdeal.spanSingleton R⁰ (uz : Q) := by
       rw [huz, ← coeIdeal_span_singleton_eq_spanSingleton z, ← FractionalIdeal.coeIdeal_mul]

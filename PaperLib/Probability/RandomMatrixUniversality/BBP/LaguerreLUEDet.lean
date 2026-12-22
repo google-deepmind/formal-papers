@@ -177,7 +177,7 @@ private lemma sum_det_submatrix_eq_factorial_mul_powersetCard {k N : ℕ}
       ext x
       simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply, emb]
       constructor
-      · rintro ⟨i, rfl⟩; exact (e (p i)).2
+      · rintro ⟨i, rfl⟩; exact (e (p i)).property
       · intro hx
         refine ⟨p.symm (e.symm ⟨x, hx⟩), ?_⟩
         simp

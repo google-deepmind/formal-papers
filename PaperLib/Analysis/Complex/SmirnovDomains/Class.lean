@@ -7,7 +7,10 @@ module
 
 public import PaperLib.Analysis.Complex.SmirnovDomains.Jordan
 public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.Poisson
 
+import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
@@ -55,6 +58,12 @@ counterexamples.
   `PaperLib.SmirnovDomains.windingNumber_unitCircleCurve_zero`) and non-tautology counterexamples
   (`PaperLib.SmirnovDomains.not_isOuterFunction_zero`,
   `PaperLib.SmirnovDomains.not_memHInfty_inv_one_sub_unitDisc`).
+
+## References
+
+* Maria F. Gamal', *On existence of hyperinvariant subspaces for quasinilpotent operators with a
+  nonsymmetry in the growth of the resolvent*, arXiv:2404.04348 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -588,12 +597,14 @@ theorem unitDiscRadialLimit_eq_of_tendsto {g : ℂ → ℂ} {θ : ℝ} {L : ℂ}
 theorem unitDiscRadialLimit_const (c : ℂ) (θ : ℝ) : unitDiscRadialLimit (fun _ ↦ c) θ = c :=
   unitDiscRadialLimit_eq_of_tendsto tendsto_const_nhds
 
-/-- Poisson kernel $P(w, e^{i\theta}) = (1 - \|w\|^2) / \|e^{i\theta} - w\|^2$ on $\mathbb{D}$. -/
-@[expose] noncomputable def poissonKernel (w : ℂ) (θ : ℝ) : ℝ :=
-  (1 - ‖w‖ ^ 2) / ‖Complex.exp (θ * Complex.I) - w‖ ^ 2
+/-- Poisson kernel $P(w, e^{i\theta}) = (1 - \|w\|^2) / \|e^{i\theta} - w\|^2$ on $\mathbb{D}$,
+defined via Mathlib's `poissonKernel`. -/
+noncomputable abbrev poissonKernel (w : ℂ) (θ : ℝ) : ℝ :=
+  _root_.poissonKernel 0 w (Complex.exp (θ * Complex.I))
 
 theorem poissonKernel_def (w : ℂ) (θ : ℝ) :
-    poissonKernel w θ = (1 - ‖w‖ ^ 2) / ‖Complex.exp (θ * Complex.I) - w‖ ^ 2 := rfl
+    poissonKernel w θ = (1 - ‖w‖ ^ 2) / ‖Complex.exp (θ * Complex.I) - w‖ ^ 2 := by
+  simp [_root_.poissonKernel_def, Complex.norm_exp_ofReal_mul_I]
 
 theorem poissonKernel_nonneg {w : ℂ} (hw : w ∈ unitDisc) (θ : ℝ) : 0 ≤ poissonKernel w θ := by
   rw [poissonKernel_def]

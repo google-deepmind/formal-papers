@@ -56,6 +56,12 @@ Canonical Layer 3 analysis of classical `C²` two-point Dirichlet half-wave solu
   `ODE.halfWaveMoment_four_two`, `ODE.sq_mul_halfWaveMoment_four_two`).
 - **Non-vacuity and non-tautology witnesses**: `ODE.exists_isDirichletHalfWaveOn_witness`,
   `ODE.not_isDirichletHalfWaveOn_zero`, `ODE.not_isDirichletHalfWaveOn_pos_one_of_nonpos`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,11 +455,12 @@ theorem finite_zeros_of_contDiffOn_planarForceQ {μ ε q a b : ℝ} {u : ℝ →
       have h := hball x hxI hxb; simp [hx0, Real.dist_eq] at h
   choose r hr_pos hr_iso using hiso
   obtain ⟨t, ht_cov⟩ := isCompact_Icc.elim_finite_subcover
-    (fun z : {z // z ∈ Icc a b} ↦ Metric.ball z.1 (r z.1 z.2)) (fun _ ↦ Metric.isOpen_ball)
+    (fun z : {z // z ∈ Icc a b} ↦ Metric.ball z.val (r z.val z.property))
+        (fun _ ↦ Metric.isOpen_ball)
     fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hr_pos z hz)⟩
   refine (t.finite_toSet.image Subtype.val).subset fun x ⟨hxI, hx0⟩ ↦ ?_
   have hx_cov := ht_cov hxI; simp only [mem_iUnion, exists_prop] at hx_cov
-  obtain ⟨z, hzt, hxz⟩ := hx_cov; exact ⟨z, hzt, (hr_iso z.1 z.2 x ⟨hxI, hxz⟩ hx0).symm⟩
+  obtain ⟨z, hzt, hxz⟩ := hx_cov; exact ⟨z, hzt, (hr_iso z.val z.property x ⟨hxI, hxz⟩ hx0).symm⟩
 /-- When `1 < q`, the finiteness clause in `ODE.IsDirichletHalfWaveOn` holds automatically. -/
 theorem isDirichletHalfWaveOn_iff_of_one_lt {μ ε q a b : ℝ} {k : ℕ} {u : ℝ → ℝ} (hq : 1 < q) :
     IsDirichletHalfWaveOn μ ε q a b k u ↔ a < b ∧ 1 ≤ k ∧ ContDiffOn ℝ 2 u (Icc a b) ∧

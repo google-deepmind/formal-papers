@@ -90,6 +90,8 @@ structure oracles, proved unconditionally under standard Lean axioms (`propext`,
   Berlin, doi:10.1007/978-3-662-02460-7, ISBN 3-540-15299-7, MR882921.
 - R. G. Downey and D. R. Hirschfeldt, *Algorithmic Randomness and Complexity*, Springer, 2010.
 - A. Nies, *Computability and Randomness*, Oxford University Press, 2009.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -256,7 +258,7 @@ private lemma tsum_nat_sq_mul_two_inv_pow_ne_top :
 private lemma tsum_guessable_level_le {P : ℕ × List Bool → Prop} {C : ℕ}
     (hlen : ∀ n σ, P (n, σ) → σ.length = n)
     (hcard : ∀ n, 1 ≤ n → ({σ : List Bool | P (n, σ)}).encard ≤ C * n ^ 2) (n : ℕ) :
-    (∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ≤
+    (∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ≤
       (C : ℝ≥0∞) * ((n : ℝ≥0∞) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ n) := by
   by_cases hn : 1 ≤ n
   · have hSfin : {σ : List Bool | P (n, σ)}.Finite :=
@@ -268,11 +270,11 @@ private lemma tsum_guessable_level_le {P : ℕ × List Bool → Prop} {C : ℕ}
     have hcard_le : Fintype.card {σ : List Bool | P (n, σ) ∧ 1 ≤ n} ≤ C * n ^ 2 := by
       rw [← Nat.cast_le (α := ℕ∞), Set.coe_fintypeCard, hSubEq]
       exact hcard n hn
-    calc (∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length)
-        = ∑ σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := tsum_fintype _
+    calc (∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length)
+        = ∑ σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := tsum_fintype _
       _ = ∑ _σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ n := by
           refine Finset.sum_congr rfl fun σ _ ↦ ?_
-          rw [hlen n σ.1 σ.2.1]
+          rw [hlen n σ.val σ.property.1]
       _ = (Fintype.card {σ : List Bool | P (n, σ) ∧ 1 ≤ n} : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ n := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       _ ≤ ((C * n ^ 2 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ n :=
@@ -285,21 +287,21 @@ private lemma tsum_guessable_level_le {P : ℕ × List Bool → Prop} {C : ℕ}
 private lemma tsum_guessable_ne_top {P : ℕ × List Bool → Prop} {C : ℕ}
     (hlen : ∀ n σ, P (n, σ) → σ.length = n)
     (hcard : ∀ n, 1 ≤ n → ({σ : List Bool | P (n, σ)}).encard ≤ C * n ^ 2) :
-    (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length) ≠ ⊤ := by
+    (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length) ≠ ⊤ := by
   let e : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1} ≃
       Σ n : ℕ, {σ : List Bool | P (n, σ) ∧ 1 ≤ n} :=
-    { toFun := fun p ↦ ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
-      invFun := fun q ↦ ⟨(q.1, q.2.1), q.2.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, ⟨p.val.2, p.property⟩⟩
+      invFun := fun q ↦ ⟨(q.1, q.2.val), q.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsum_le :
-      (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length) ≤
+      (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length) ≤
         (C : ℝ≥0∞) * ∑' n : ℕ, (n : ℝ≥0∞) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ n := by
-    calc (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length)
+    calc (∑' p : {p : ℕ × List Bool | P p ∧ 1 ≤ p.1}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length)
         = ∑' q : (Σ n : ℕ, {σ : List Bool | P (n, σ) ∧ 1 ≤ n}),
-            (2 : ℝ≥0∞)⁻¹ ^ q.2.1.length :=
-          Equiv.tsum_eq e (fun q ↦ (2 : ℝ≥0∞)⁻¹ ^ q.2.1.length)
-      _ = ∑' n : ℕ, ∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length :=
+            (2 : ℝ≥0∞)⁻¹ ^ q.2.val.length :=
+          Equiv.tsum_eq e (fun q ↦ (2 : ℝ≥0∞)⁻¹ ^ q.2.val.length)
+      _ = ∑' n : ℕ, ∑' σ : {σ : List Bool | P (n, σ) ∧ 1 ≤ n}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length :=
           tsum_sigma' _
       _ ≤ ∑' n : ℕ, (C : ℝ≥0∞) * ((n : ℝ≥0∞) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ n) :=
           tsum_le_tsum (tsum_guessable_level_le hlen hcard)
@@ -321,7 +323,7 @@ theorem IsMartinLofRandom.not_isGuessable {X : ℕ → Bool} (hX : IsMartinLofRa
     (Primrec.nat_le.comp (Primrec.const 1) Primrec.fst).computablePred.to_re
   have hR : REPred R :=
     rePredIn_empty_iff.mp ((rePredIn_empty_iff.mpr hP).and (rePredIn_empty_iff.mpr hge1))
-  have hsum : (∑' p : {p : ℕ × List Bool | R p}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length) ≠ ⊤ :=
+  have hsum : (∑' p : {p : ℕ × List Bool | R p}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length) ≠ ⊤ :=
     tsum_guessable_ne_top hlen hcard
   -- Step 2: Apply Solovay finiteness and inject `{n | 1 ≤ n}` via `n ↦ (n, prefixWord X n)`.
   have hfin : {p : ℕ × List Bool | R p ∧ X ∈ PiNat.wordCylinder p.2}.Finite :=

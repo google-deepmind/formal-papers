@@ -210,7 +210,8 @@ variable (𝓡 : (H ⊗[R] H)ˣ) [IsUniversalRMatrix R 𝓡]
       rw [rTensor_contract (counitLeftAlgHom R H).toLinearMap
         ((TensorProduct.lid R H).toLinearMap ∘ₗ (counit (R := R)).rTensor H) (· ⊗ₜ[R] ·)
         (fun _ _ _ ↦ add_tmul _ _ _) (fun _ _ _ ↦ rfl), LinearMap.comp_apply,
-        LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul])
+        LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul,
+          one_smul])
       fun _ _ hx hy ↦ by simp only [map_add, hx, hy]
   have h13 (z : H ⊗[R] H) : counitLeftAlgHom R H (include13 H z) =
       1 ⊗ₜ[R] TensorProduct.lid R H ((counit (R := R)).rTensor H z) :=
@@ -240,7 +241,8 @@ variable (𝓡 : (H ⊗[R] H)ˣ) [IsUniversalRMatrix R 𝓡]
       rw [lTensor_contract (counitRightAlgHom R H).toLinearMap
         ((TensorProduct.rid R H).toLinearMap ∘ₗ (counit (R := R)).lTensor H) (· ⊗ₜ[R] ·)
         (fun _ _ _ ↦ tmul_add _ _ _) (fun _ _ _ ↦ rfl), LinearMap.comp_apply,
-        LinearEquiv.coe_coe, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul])
+        LinearEquiv.coe_toLinearMap, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul,
+          one_smul])
       fun _ _ hx hy ↦ by simp only [map_add, hx, hy]
   have h13 (z : H ⊗[R] H) : counitRightAlgHom R H (include13 H z) =
       TensorProduct.rid R H ((counit (R := R)).lTensor H z) ⊗ₜ[R] 1 :=
@@ -396,8 +398,7 @@ def rMatrixConjAlgEquiv (R : Type*) {H : Type*} [CommSemiring R] [Semiring H] [A
           rw [Units.inv_mul, mul_one]; simp only [mul_assoc]
       _ = _ := by simp only [mul_assoc]
   map_add' x y := by rw [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, Units.mul_inv]
+  map_smul' r z := by rw [mul_smul_comm, smul_mul_assoc]
 
 private def conjAlgHom (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (u : Aˣ) : A →ₐ[R] A where
@@ -888,7 +889,7 @@ theorem universalRMatrix_val_ne_one [Nontrivial R] :
   have hφ := congrArg ((TensorProduct.lid R R).toLinearMap ∘ₗ TensorProduct.map c1Hom cgHom) h
   rw [val_universalRMatrix, Algebra.TensorProduct.one_def] at hφ
   simp only [map_smul, map_add, map_sub, LinearMap.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, c1Hom_apply, cgHom_apply,
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, c1Hom_apply, cgHom_apply,
     one_c1, one_cg, g_c1, g_cg, smul_eq_mul, mul_zero, mul_one, add_zero, zero_add, sub_zero] at hφ
   have h2 := congrArg (· * (2 : R)) hφ
   simp only [invOf_mul_self, zero_mul] at h2; exact one_ne_zero h2

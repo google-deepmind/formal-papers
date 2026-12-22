@@ -24,11 +24,18 @@ Complements `scripts/check_source_options.py`, `lake build`, `lake exe module-sy
 - `import all`
 - compiler overrides (`@[csimp]`, `@[extern]`, `@[implemented_by]`)
 - `unsafe` declarations and `initialize` / `@[init]` hooks
+- disproof/refutation/counterexample theorems whose kernel proof terms (directly, via tactics
+  such as `simp`/`norm_num`, or through module-local `private`/auxiliary helpers) rely on
+  unambiguous Lean/Mathlib totalization junk-value lemmas (e.g., `div_zero`, `integral_undef`,
+  `deriv_zero_of_not_differentiableAt`, `Real.sSup_empty`, `riemannZeta_one`)
+- public non-`@[expose]` definitions in strict-`module` `PaperLib.*` content modules that are not
+  referenced in any public theorem or lemma signature of the module (including bundled equivalences
+  and definitions mentioned only in unreferenced abbreviations or private bodies)
 - newly minted axioms or megatheorems (when `--forbid-new-axioms` is passed)
 - deletions, signature edits, visibility reductions, or non-proof definition/opaque body edits to
   pre-existing public declarations (when `--baseline <Mod> <Base.lean>` is passed).
 
-Baseline elaboration mirrors `FormalPapers` `lakefile.toml` `[leanOptions]`. Reducibility and
+Baseline elaboration mirrors `PaperLib` `lakefile.toml` `[leanOptions]`. Reducibility and
 attributes (`abbrev` vs `@[expose] def`, `@[simp]`, `@[instance]`, `@[ext]`) and indirect `private`
 helper edits are intentionally not compared.
 
@@ -133,6 +140,217 @@ private def isCompilerCtorIdx (env : Environment) (modIdx : ModuleIdx) (n target
   | .str ind "ctorIdx" => target == .str n "_impl" && isLocalMultiCtorInd env modIdx ind
   | _ => false
 
+/-- Unambiguous Lean/Mathlib totalization junk-value lemmas forbidden in
+disproof/refutation/counterexample proofs. -/
+private def disproofJunkLemmas : NameSet :=
+  ([ `MeasureTheory.integral_undef
+   , `intervalIntegral.integral_undef
+   , `circleIntegral.integral_undef
+   , `MeasureTheory.VectorMeasure.integral_undef
+   , `deriv_zero_of_not_differentiableAt
+   , `fderiv_zero_of_not_differentiableAt
+   , `gradient_eq_zero_of_not_differentiableAt
+   , `SimpleGraph.dist_eq_zero_of_not_reachable
+   , `Real.sSup_of_not_bddAbove
+   , `Real.sInf_of_not_bddBelow
+   , `csSup_of_not_bddAbove
+   , `csInf_of_not_bddBelow
+   , `tsum_eq_zero_of_not_summable
+   , `Real.sSup_empty
+   , `Real.sInf_empty
+   , `div_zero
+   , `Nat.div_zero
+   , `Int.ediv_zero
+   , `EuclideanDomain.div_zero
+   , `EReal.div_zero
+   , `Ordinal.div_zero
+   , `Real.sqrt_eq_zero_of_nonpos
+   , `ZMod.inv_zero
+   , `Complex.Gamma_zero
+   , `Real.Gamma_zero
+   , `Complex.Gamma_neg_nat_eq_zero
+   , `Real.Gamma_neg_nat_eq_zero
+   , `Matrix.nonsing_inv_apply_not_isUnit
+   , `riemannZeta_one
+   , `Mathlib.Meta.NormNum.isNat_inv_zero
+   , `Mathlib.Meta.NormNum.isInt_ediv_zero
+   ] : List Name).foldl (·.insert ·) {}
+
+private def startsWithChars : List Char → List Char → Bool
+  | _, [] => true
+  | [], _ :: _ => false
+  | x :: xs, y :: ys => x == y && startsWithChars xs ys
+
+private def containsChars (pat : List Char) : List Char → Bool
+  | [] => pat.isEmpty
+  | s@(_ :: xs) => startsWithChars s pat || containsChars pat xs
+
+/-- True when `s` contains `"refut"` not immediately preceded by `"ir"`. -/
+private def containsRefutNotIrrefut (s : List Char) : Bool :=
+  let rec go (p2 p1 : Option Char) : List Char → Bool
+    | [] => false
+    | cur@(c :: xs) =>
+      (startsWithChars cur ['r', 'e', 'f', 'u', 't'] && !(p2 == some 'i' && p1 == some 'r')) ||
+        go p1 (some c) xs
+  go none none s
+
+private def disproofKeywords : List (List Char) :=
+  ["disproof", "disprov", "counterexample", "errata", "erratum", "literal_false"].map String.toList
+
+private def isDisproofSegment (s : String) : Bool :=
+  let cs := s.toLower.toList
+  disproofKeywords.any (containsChars · cs) || containsRefutNotIrrefut cs
+
+private def isDigitsOnly (s : String) : Bool :=
+  !s.isEmpty && s.all Char.isDigit
+
+private def isCompilerAuxSegment (s : String) : Bool :=
+  s == "eq_def" || s == "eq_unfold" || s == "eq_spec" ||
+    s == "congr_simp" || s == "splitter" ||
+    s == "induct" || s == "induct_unfolding" ||
+    s == "fun_cases" || s == "fun_cases_unfolding" || s == "mutual_induct" ||
+    (s.startsWith "eq_" && isDigitsOnly (s.drop 3).toString) ||
+    (s.startsWith "match_" && isDigitsOnly (s.drop 6).toString) ||
+    (s.startsWith "proof_" && isDigitsOnly (s.drop 6).toString) ||
+    (s.startsWith "_proof_" && isDigitsOnly (s.drop 7).toString)
+
+private def isCompilerAuxName (n : Name) : Bool :=
+  n.isInternalDetail || match n with
+    | .str _ s => isCompilerAuxSegment s
+    | .num (.str _ "_auxLemma") _ => true
+    | _ => false
+
+/-- True for non-`Meta`, non-root `PaperLib.*` content modules subject to the opacity gate. -/
+private def isCheckedPaperLibMod (mod : Name) : Bool :=
+  (`PaperLib).isPrefixOf mod && mod != `PaperLib && mod != `PaperLib.SmokeTest &&
+    !(`PaperLib.Meta).isPrefixOf mod
+
+/-- True for auto-generated constructor `.inj`, `.injEq`, and `.sizeOf_spec` theorems. -/
+private def isCtorBoilerplateThm (env : Environment) : Name → Bool
+  | .str parent s =>
+    (s == "inj" || s == "injEq" || s == "sizeOf_spec") &&
+      (env.checked.get.find? parent matches some (.ctorInfo _))
+  | _ => false
+
+/-- True when `n` or an enclosing parent name is a registered global or scoped instance
+(covering both `@[no_expose] instance` declarations and `deriving` helpers like `instBEqT.beq`). -/
+private def hasInstanceAncestor (instNames : NameSet) : Name → Bool
+  | .anonymous => false
+  | n@(.str parent _) => instNames.contains n || hasInstanceAncestor instNames parent
+  | n@(.num parent _) => instNames.contains n || hasInstanceAncestor instNames parent
+
+/-- Finds public non-`@[expose]` definitions in a `PaperLib.*` `module` (present in `expMd` with
+`hasValue = false` and in `privEnv` as `.defnInfo`) that are not referenced in any public
+theorem/lemma signature of `mod` (transitively unfolding module-local exposed definitions such as
+`abbrev`s). Runs in a `@[noinline]` frame so `expMd`'s region can be freed immediately after. -/
+@[noinline] private def findOpaquePublicDefIssues
+    (mod : Name) (expMd : ModuleData) (privEnv : Environment) (modIdx : ModuleIdx)
+    (modData : ModuleData) (baseLocal : PHashMap Name ConstantInfo) : BaseIO (Array String) := do
+  if !expMd.isModule then return #[]
+  let mut expHasValue : NameMap Bool := {}
+  for c in expMd.constants do
+    expHasValue := expHasValue.insert c.name c.hasValue
+  let mut instNames : NameSet := {}
+  for entry in Meta.instanceExtension.ext.getModuleEntries privEnv modIdx do
+    let gn? := match entry with
+      | .scoped _ se => se.globalName?
+      | .global ge => ge.globalName?
+    if let some gn := gn? then
+      instNames := instNames.insert gn
+  let mut pubThmUsed : NameSet := {}
+  for name in modData.constNames do
+    if !isPrivateName name && !isCompilerAuxName name && !isCtorBoilerplateThm privEnv name &&
+        !privEnv.isProjectionFn name && expHasValue.contains name then
+      if let some (.thmInfo tv) := privEnv.checked.get.find? name then
+        for c in tv.type.getUsedConstants do
+          pubThmUsed := pubThmUsed.insert c
+  let mut worklist := pubThmUsed.toArray
+  let mut head : Nat := 0
+  while head < worklist.size do
+    let cur := worklist[head]!
+    head := head + 1
+    if expHasValue.find? cur == some true then
+      if let some (.defnInfo dv) := privEnv.checked.get.find? cur then
+        for c in dv.type.getUsedConstants do
+          if !pubThmUsed.contains c then
+            pubThmUsed := pubThmUsed.insert c
+            worklist := worklist.push c
+        for c in dv.value.getUsedConstants do
+          if !pubThmUsed.contains c then
+            pubThmUsed := pubThmUsed.insert c
+            worklist := worklist.push c
+  let mut opaqueDefs : Array Name := #[]
+  for name in modData.constNames do
+    if !isPrivateName name && !isCompilerAuxName name && !baseLocal.contains name &&
+        expHasValue.find? name == some false then
+      if privEnv.checked.get.find? name matches some (.defnInfo _) then
+        if !isMarkedMeta privEnv name && !hasInstanceAncestor instNames name &&
+            !privEnv.isProjectionFn name && !isAuxRecursor privEnv name &&
+            !isNoConfusion privEnv name && !pubThmUsed.contains name then
+          opaqueDefs := opaqueDefs.push name
+  let sorted := opaqueDefs.qsort Name.lt
+  return sorted.map fun name =>
+    let lineTag := match declRangeExt.find? privEnv name with
+      | some r => s!" (line {r.range.pos.line})"
+      | none => ""
+    s!"{mod}: {name}{lineTag}: public non-`@[expose]` def is not referenced in any public \
+      theorem/lemma signature (mark `@[expose]`, add a public specification/unfolding theorem, \
+      or make it `private`)"
+
+/-- Checks `mod`'s exported `.olean` for unreferenced opaque public definitions in `PaperLib.*`. -/
+private unsafe def checkPaperLibOpaquePublicDefs
+    (mod : Name) (privEnv : Environment) (modIdx : ModuleIdx) (modData : ModuleData)
+    (baseLocal : PHashMap Name ConstantInfo) : IO (Array String) := do
+  if !isCheckedPaperLibMod mod then return #[]
+  let oleanPath ← try findOLean mod catch _ => return #[]
+  if !(← oleanPath.pathExists) then return #[]
+  let (expMd, expReg) ← readModuleData oleanPath
+  let msgs ← findOpaquePublicDefIssues mod expMd privEnv modIdx modData baseLocal
+  expReg.free
+  return msgs
+
+/-- True for user-authored public or private theorem names denoting a disproof, refutation,
+counterexample, or erratum (excluding `irrefut*` and compiler-synthesized auxiliary constants). -/
+private def isDisproofDeclName (env : Environment) (n : Name) : Bool :=
+  let user := (privateToUserName? n).getD n
+  if (declRangeExt.find? env n).isNone && isCompilerAuxName user then false
+  else match user with
+    | .str _ s => isDisproofSegment s
+    | _ => false
+
+/-- Walks the kernel proof term of `root` together with any module-local `private` declarations
+and compiler-synthesized auxiliary constants it references, stopping at imported modules so
+upstream library proofs are not traversed. Returns sorted `(junkLemma, helperChain)` pairs. -/
+private partial def findDisproofJunkUses (env : Environment) (modIdx : ModuleIdx) (root : Name) :
+    Array (Name × List Name) := Id.run do
+  let mut visited : NameSet := ({} : NameSet).insert root
+  let mut found : NameMap (List Name) := {}
+  let mut queue : Array (Name × List Name) := #[(root, [])]
+  let mut head : Nat := 0
+  while head < queue.size do
+    let (cur, path) := queue[head]!
+    head := head + 1
+    let curUser := (privateToUserName? cur).getD cur
+    let value? : Option Expr :=
+      match env.checked.get.find? cur with
+      | some (.thmInfo v) => some v.value
+      | some (.defnInfo v) =>
+        if isPrivateName cur || isCompilerAuxName curUser then some v.value else none
+      | _ => none
+    if let some val := value? then
+      for c in val.getUsedConstants do
+        if disproofJunkLemmas.contains c then
+          if !found.contains c then
+            found := found.insert c path
+        else if !visited.contains c && env.getModuleIdxFor? c == some modIdx then
+          let user := (privateToUserName? c).getD c
+          let isAux := isCompilerAuxName user
+          if isPrivateName c || isAux then
+            visited := visited.insert c
+            let nextPath := if isAux then path else path ++ [user]
+            queue := queue.push (c, nextPath)
+  return found.toArray.qsort fun a b => Name.lt a.1 b.1
+
 private unsafe def checkModule
     (mod : Name) (hasBaseline : Bool) (baseEnv? : Option Environment) (forbidNewAxioms : Bool) :
     IO (Array String) := do
@@ -159,6 +377,14 @@ private unsafe def checkModule
     if let some ci := privEnv.checked.get.find? name then
       if ci.isUnsafe && !isCompilerCtorIdxImpl privEnv modIdx name then
         issues := issues.push (note s!"{name}: unsafe declaration")
+      if (ci matches .thmInfo _) && isDisproofDeclName privEnv name then
+        let displayName := (privateToUserName? name).getD name
+        for (junk, chain) in findDisproofJunkUses privEnv modIdx name do
+          let via :=
+            if chain.isEmpty then ""
+            else s!" (via {" -> ".intercalate (chain.map toString)})"
+          issues := issues.push <| note
+            s!"{displayName}: disproof/counterexample proof uses totalization junk lemma `{junk}`{via}"
       if forbidNewAxioms then
         if let .axiomInfo av := ci then
           let kept ← match basePriv?, baseLocal.find? name with
@@ -176,6 +402,8 @@ private unsafe def checkModule
     if hasInitAttr privEnv name || isIOUnitInitFn privEnv name
         || (getInitFnNameFor? privEnv name).isSome then
       issues := issues.push (note s!"{name}: initialize/@[init] is forbidden")
+  issues := issues ++
+    (← checkPaperLibOpaquePublicDefs mod privEnv modIdx modData baseLocal)
   if let (some baseEnv, some pubEnv) := (baseEnv?, pubEnv?) then
     let basePub := baseEnv.setExporting true
     let basePriv := baseEnv.setExporting false

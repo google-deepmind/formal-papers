@@ -36,9 +36,15 @@ sharpness witnesses.
   `TauCeti.tendsto_vecDiscreteH1Norm`
 * `TauCeti.not_exists_uniform_bound_independent_of_length`, `TauCeti.one_lt_exp_neg_sobolev_ratio`,
   `TauCeti.exists_w1p_norm_lt_abs_intervalRepresentativeL`
+
+## References
+
+* Milena Ispiryan, Vahagn Makaryan, Lusine Poghosyan, Tigran Bakaryan, *Beyond periodicity:
+  Fourier methods for optimal control*, arXiv:2610.17386 (2026) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -52,7 +58,7 @@ namespace TauCeti
 section SobolevConst
 
 /-- The explicit constant `√(1 + 1 / L)` governing `H¹(a, b) ↪ C([a, b])` on `L = b - a > 0`. -/
-def sobolevIntervalConst (L : ℝ) : ℝ := Real.sqrt (1 + 1 / L)
+@[expose] def sobolevIntervalConst (L : ℝ) : ℝ := Real.sqrt (1 + 1 / L)
 
 /-- Unfolding identity for `TauCeti.sobolevIntervalConst`. -/
 theorem sobolevIntervalConst_def (L : ℝ) : sobolevIntervalConst L = Real.sqrt (1 + 1 / L) := rfl
@@ -150,8 +156,9 @@ namespace W1p
 
 section HilbertNorm
 
-local instance {a b : ℝ} : IsFiniteMeasure (volume.restrict
-    ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
+local instance instIsFiniteMeasureIntervalEmbeddingIoo {a b : ℝ} :
+    IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
+  ⟨by simp⟩
 
 /-- Exact squared Hilbert `H¹(a, b)` norm as a set integral over `(a, b)`. -/
 theorem norm_sq_eq_setIntegral_Ioo {a b : ℝ} (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
@@ -264,10 +271,10 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   {ι : Type*} [Fintype ι]
 
 /-- Squared Euclidean `H¹` norm `∑ i, ‖r i‖ ^ 2` of a finite family `r : ι → W1p mu Omega 2`. -/
-def vecH1NormSq (r : ι → W1p mu Omega 2) : ℝ := ∑ i, ‖r i‖ ^ 2
+@[expose] def vecH1NormSq (r : ι → W1p mu Omega 2) : ℝ := ∑ i, ‖r i‖ ^ 2
 
 /-- Euclidean `H¹` norm `√(∑ i, ‖r i‖ ^ 2)` of a finite family `r : ι → W1p mu Omega 2`. -/
-def vecH1Norm (r : ι → W1p mu Omega 2) : ℝ := Real.sqrt (vecH1NormSq r)
+@[expose] def vecH1Norm (r : ι → W1p mu Omega 2) : ℝ := Real.sqrt (vecH1NormSq r)
 
 /-- Unfolding identity for `TauCeti.W1p.vecH1NormSq`. -/
 theorem vecH1NormSq_def (r : ι → W1p mu Omega 2) : vecH1NormSq r = ∑ i, ‖r i‖ ^ 2 := rfl
@@ -476,14 +483,15 @@ section DiscreteH1
 
 /-- Squared uniform-grid discrete `H¹` norm on `[a, b]` with `m` subintervals (`K = m + 1` nodes),
 combining the composite trapezoidal rule for `v ^ 2` with the finite-difference Dirichlet energy. -/
-def discreteH1NormSq (a b : ℝ) (m : ℕ) (v : ℝ → ℝ) : ℝ :=
+@[expose] def discreteH1NormSq (a b : ℝ) (m : ℕ) (v : ℝ → ℝ) : ℝ :=
   intervalIntegral.compositeTrapezoidal (fun t ↦ v t ^ 2) a b m +
     ((m : ℝ) / (b - a)) * ∑ k ∈ Finset.range m,
       (v (intervalIntegral.trapezoidalNode a b m (k + 1)) -
         v (intervalIntegral.trapezoidalNode a b m k)) ^ 2
 
 /-- Uniform-grid discrete `H¹` norm `ℋ_{m+1}(v) = √(discreteH1NormSq a b m v)` on `[a, b]`. -/
-def discreteH1Norm (a b : ℝ) (m : ℕ) (v : ℝ → ℝ) : ℝ := Real.sqrt (discreteH1NormSq a b m v)
+@[expose] def discreteH1Norm (a b : ℝ) (m : ℕ) (v : ℝ → ℝ) : ℝ :=
+  Real.sqrt (discreteH1NormSq a b m v)
 
 /-- Unfolding identity for `TauCeti.discreteH1NormSq`. -/
 theorem discreteH1NormSq_def (a b : ℝ) (m : ℕ) (v : ℝ → ℝ) :
@@ -585,11 +593,11 @@ section VectorDiscreteH1
 variable {ι : Type*} [Fintype ι]
 
 /-- Squared uniform-grid discrete `H¹` norm of `r : ℝ → ι → ℝ`. -/
-def vecDiscreteH1NormSq (a b : ℝ) (m : ℕ) (r : ℝ → ι → ℝ) : ℝ :=
+@[expose] def vecDiscreteH1NormSq (a b : ℝ) (m : ℕ) (r : ℝ → ι → ℝ) : ℝ :=
   ∑ i, discreteH1NormSq a b m (fun t ↦ r t i)
 
 /-- Uniform-grid discrete `H¹` norm of `r : ℝ → ι → ℝ`. -/
-def vecDiscreteH1Norm (a b : ℝ) (m : ℕ) (r : ℝ → ι → ℝ) : ℝ :=
+@[expose] def vecDiscreteH1Norm (a b : ℝ) (m : ℕ) (r : ℝ → ι → ℝ) : ℝ :=
   Real.sqrt (vecDiscreteH1NormSq a b m r)
 
 /-- Unfolding identity for `TauCeti.vecDiscreteH1NormSq`. -/
@@ -884,8 +892,9 @@ end DiscreteH1
 
 section Sharpness
 
-local instance {T : ℝ} : IsFiniteMeasure (volume.restrict
-    ((⟨Ioo 0 T, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
+local instance instIsFiniteMeasureIntervalEmbeddingIooZero {T : ℝ} :
+    IsFiniteMeasure (volume.restrict ((⟨Ioo 0 T, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
+  ⟨by simp⟩
 
 /-- **Necessity of length dependence as `T → 0⁺`**: no constant `C : ℝ` independent of `T > 0`
 satisfies `|u(t)| ≤ C * ‖u‖` for all `u ∈ H¹(0, T)` and `t ∈ [0, T]`. -/
@@ -948,7 +957,7 @@ theorem exists_w1p_norm_lt_abs_intervalRepresentativeL {T : ℝ} (hT : 0 < T) :
   obtain ⟨u, hu_val, hu_grad⟩ :=
     hf_cd.contDiffOn.absolutelyContinuousOnInterval.exists_w1p_value_gradient_ae_eq hdf_mem
   have hrep : W1p.intervalRepresentativeL hT u =
-      ⟨fun t : Icc (0 : ℝ) T ↦ f t.val, hf_cd.continuous.comp continuous_subtype_val⟩ := by
+      ⟨fun t : Icc (0 : ℝ) T ↦ f t.val, hf_cd.continuous.comp continuous_subtypeVal⟩ := by
     refine (W1p.intervalRepresentativeL_eq_iff hT u _).mpr ?_
     filter_upwards [hu_val, ae_restrict_mem measurableSet_Ioo] with t ht hmem
     simpa only [ContinuousMap.coe_mk, projIcc_of_mem hT.le (Ioo_subset_Icc_self hmem)] using ht

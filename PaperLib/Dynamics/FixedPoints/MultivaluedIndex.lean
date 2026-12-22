@@ -68,6 +68,11 @@ continuous multivalued maps in standard Lean axioms:
   `Dynamics.countable_of_isQuotientCoveringMap`,
   `Dynamics.metrizableSpace_of_isQuotientCoveringMap`,
   `Dynamics.isAbsoluteNeighborhoodRetractForMetrizable_of_isQuotientCoveringMap`
+
+## References
+
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,15 +114,16 @@ satisfying `mk (G w) = F w.1` for all `w : W`. -/
 theorem exists_isOpen_ordered_lift_at {P : Type*} [TopologicalSpace P] [TopologicalSpace X]
     [T2Space X] [Finite I] (F : C(P, UnorderedConfigurationSpace X I)) (p₀ : P) :
     ∃ (W : Set P) (G : C(W, OrderedConfigurationSpace X I)),
-      IsOpen W ∧ p₀ ∈ W ∧ ∀ w : W, mk (G w) = F w.1 := by
+      IsOpen W ∧ p₀ ∈ W ∧ ∀ w : W, mk (G w) = F w.val := by
   obtain ⟨q₀, hq₀⟩ := mk_surjective (F p₀)
   obtain ⟨e, hq₀_src, he_eq⟩ := isLocalHomeomorph_mk q₀
   have hFp₀_tgt : F p₀ ∈ e.target := by rw [← hq₀, he_eq]; exact e.map_source hq₀_src
   refine ⟨F ⁻¹' e.target,
-    ⟨fun w ↦ e.symm (F w.1),
-      e.continuousOn_symm.comp_continuous (F.continuous.comp continuous_subtype_val) fun w ↦ w.2⟩,
+    ⟨fun w ↦ e.symm (F w.val),
+      e.continuousOn_symm.comp_continuous
+          (F.continuous.comp continuous_subtypeVal) fun w ↦ w.property⟩,
     e.open_target.preimage F.continuous, hFp₀_tgt, fun w ↦ ?_⟩
-  rw [he_eq]; exact e.right_inv w.2
+  rw [he_eq]; exact e.right_inv w.property
 
 /-- Over a Hausdorff space `X` and finite index type `I`, `fixedPoints f` is closed in `X`. -/
 theorem isClosed_fixedPoints [TopologicalSpace X] [T2Space X] [Finite I]
@@ -127,11 +133,11 @@ theorem isClosed_fixedPoints [TopologicalSpace X] [T2Space X] [Finite I]
   obtain ⟨W, G, hW_open, hx₀W, hG⟩ := exists_isOpen_ordered_lift_at f x₀
   have hne : ∀ i : I, G ⟨x₀, hx₀W⟩ i ≠ x₀ := fun i hEq ↦ hx₀ <| by
     rw [mem_fixedPoints_iff, ← hG ⟨x₀, hx₀W⟩, mem_support_mk]; exact ⟨i, hEq⟩
-  let V_sub : Set W := ⋂ i : I, {w : W | G w i ≠ w.1}
+  let V_sub : Set W := ⋂ i : I, {w : W | G w i ≠ w.val}
   have hV_sub_open : IsOpen V_sub := isOpen_iInter_of_finite fun i ↦
     isOpen_ne_fun ((OrderedConfigurationSpace.continuous_eval i).comp G.continuous)
-      continuous_subtype_val
-  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtype_val _ hV_sub_open,
+      continuous_subtypeVal
+  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtypeVal _ hV_sub_open,
     ⟨⟨x₀, hx₀W⟩, mem_iInter.mpr hne, rfl⟩⟩
   rintro x ⟨w, hwV, rfl⟩ hfix
   rw [mem_fixedPoints_iff, ← hG w, mem_support_mk] at hfix
@@ -450,11 +456,11 @@ theorem isOpen_multivaluedSelectionDomain
     UnorderedConfigurationSpace.exists_isOpen_ordered_lift_at F p₀
   rw [← hG ⟨p₀, hp₀W⟩, UnorderedConfigurationSpace.mem_support_mk] at hu₀
   obtain ⟨i₀, rfl⟩ := hu₀
-  let V_sub : Set W := {w : W | dist (G w i₀) (base w.1) < δ / 2}
+  let V_sub : Set W := {w : W | dist (G w i₀) (base w.val) < δ / 2}
   have hV_open : IsOpen V_sub :=
     isOpen_lt (Continuous.dist ((OrderedConfigurationSpace.continuous_eval i₀).comp G.continuous)
-      (base.continuous.comp continuous_subtype_val)) continuous_const
-  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtype_val _ hV_open, ⟨⟨p₀, hp₀W⟩, hd₀, rfl⟩⟩
+      (base.continuous.comp continuous_subtypeVal)) continuous_const
+  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtypeVal _ hV_open, ⟨⟨p₀, hp₀W⟩, hd₀, rfl⟩⟩
   rintro _ ⟨w, hw, rfl⟩
   refine ⟨G w i₀, ?_, hw⟩
   rw [← hG w, UnorderedConfigurationSpace.mem_support_mk]; exact ⟨i₀, rfl⟩
@@ -471,24 +477,24 @@ theorem continuousOn_multivaluedSelection
     UnorderedConfigurationSpace.exists_isOpen_ordered_lift_at F p₀
   rw [← hG ⟨p₀, hp₀W⟩, UnorderedConfigurationSpace.mem_support_mk] at hu₀
   obtain ⟨i₀, rfl⟩ := hu₀
-  let V_sub : Set W := {w : W | dist (G w i₀) (base w.1) < δ / 2}
+  let V_sub : Set W := {w : W | dist (G w i₀) (base w.val) < δ / 2}
   have hV_open : IsOpen V_sub :=
     isOpen_lt (Continuous.dist ((OrderedConfigurationSpace.continuous_eval i₀).comp G.continuous)
-      (base.continuous.comp continuous_subtype_val)) continuous_const
+      (base.continuous.comp continuous_subtypeVal)) continuous_const
   have hV_nhds : Subtype.val '' V_sub ∈ 𝓝 p₀ :=
-    (hW_open.isOpenMap_subtype_val _ hV_open).mem_nhds ⟨⟨p₀, hp₀W⟩, hd₀, rfl⟩
+    (hW_open.isOpenMap_subtypeVal _ hV_open).mem_nhds ⟨⟨p₀, hp₀W⟩, hd₀, rfl⟩
   let loc : P → X := fun p ↦ by classical exact if hpW : p ∈ W then G ⟨p, hpW⟩ i₀ else base p
   have hloc_contOn : ContinuousOn loc W := by
     rw [continuousOn_iff_continuous_domRestrict]
     exact ((OrderedConfigurationSpace.continuous_eval i₀).comp G.continuous).congr fun w ↦ by
-      classical simp [loc, w.2]
+      classical simp [loc, w.property]
   refine (hloc_contOn.continuousAt (hW_open.mem_nhds hp₀W)).congr
     (Filter.eventually_of_mem hV_nhds ?_)
   rintro _ ⟨w, hw, rfl⟩
-  have hmem : G w i₀ ∈ (F w.1).support := by
+  have hmem : G w i₀ ∈ (F w.val).support := by
     rw [← hG w, UnorderedConfigurationSpace.mem_support_mk]; exact ⟨i₀, rfl⟩
-  have hsel := multivaluedSelection_eq_of_dist_lt (base := base) (hgap w.1) hmem hw
-  classical simpa [loc, w.2] using hsel.symm
+  have hsel := multivaluedSelection_eq_of_dist_lt (base := base) (hgap w.val) hmem hw
+  classical simpa [loc, w.property] using hsel.symm
 
 theorem isOpen_sheetSelectionDomain (f : C(X, UnorderedConfigurationSpace X I)) (δ : ℝ) :
     IsOpen (sheetSelectionDomain f δ) :=
@@ -948,19 +954,20 @@ theorem multivaluedFixedPointIndex_homotopy_slice
     refine Filter.eventually_of_mem (Metric.ball_mem_nhds s₀ hr_pos) fun s hs_ball ↦ ?_
     let seg : ℝ → unitInterval := fun τ ↦
       let θ : ℝ := (projIcc 0 1 zero_le_one τ : ℝ)
-      ⟨(1 - θ) * s₀.1 + θ * s.1, by
-        have hθ := (projIcc 0 1 zero_le_one τ).2
-        constructor <;> nlinarith [s₀.2.1, s₀.2.2, s.2.1, s.2.2, hθ.1, hθ.2]⟩
+      ⟨(1 - θ) * s₀.val + θ * s.val, by
+        have hθ := (projIcc 0 1 zero_le_one τ).property
+        constructor <;> nlinarith [s₀.property.1, s₀.property.2, s.property.1, s.property.2, hθ.1,
+            hθ.2]⟩
     have hseg_cont : Continuous seg :=
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_projIcc)).mul continuous_const
-        |>.add ((continuous_subtype_val.comp continuous_projIcc).mul continuous_const)).subtype_mk _
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_projIcc)).mul continuous_const
+        |>.add ((continuous_subtypeVal.comp continuous_projIcc).mul continuous_const)).subtype_mk _
     have hseg_mem : ∀ τ : ℝ, seg τ ∈ J₁ ∩ J₂ := fun τ ↦ hball_sub <| by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
       set θ : ℝ := (projIcc 0 1 zero_le_one τ : ℝ)
-      have hθ := (projIcc 0 1 zero_le_one τ).2
-      have hds : |s.1 - s₀.1| < r := by
+      have hθ := (projIcc 0 1 zero_le_one τ).property
+      have hds : |s.val - s₀.val| < r := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using hs_ball
-      have hrewrite : (seg τ).1 - s₀.1 = θ * (s.1 - s₀.1) := by simp [seg, θ]; ring
+      have hrewrite : (seg τ).val - s₀.val = θ * (s.val - s₀.val) := by simp [seg, θ]; ring
       rw [hrewrite, abs_mul, abs_of_nonneg hθ.1]
       exact (mul_le_of_le_one_left (abs_nonneg _) hθ.2).trans_lt hds
     have hK_in_V : ∀ t ∈ J₂, K t ⊆ V := fun t ht x hxK ↦ by
@@ -1015,14 +1022,14 @@ theorem isClosed_homotopyFixedPoints {Y : Type*} [TopologicalSpace Y] [T2Space Y
   have hne : ∀ j : J, G ⟨p₀, hp₀W⟩ j ≠ p₀.2 := fun j hEq ↦ hp₀ <| by
     change p₀.2 ∈ (H p₀).support
     rw [← hG ⟨p₀, hp₀W⟩, UnorderedConfigurationSpace.mem_support_mk]; exact ⟨j, hEq⟩
-  let V_sub : Set W := ⋂ j : J, {w : W | G w j ≠ w.1.2}
+  let V_sub : Set W := ⋂ j : J, {w : W | G w j ≠ w.val.2}
   have hV_open : IsOpen V_sub := isOpen_iInter_of_finite fun j ↦
     isOpen_ne_fun ((OrderedConfigurationSpace.continuous_eval j).comp G.continuous)
-      (continuous_snd.comp continuous_subtype_val)
-  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtype_val _ hV_open,
+      (continuous_snd.comp continuous_subtypeVal)
+  refine ⟨Subtype.val '' V_sub, ?_, hW_open.isOpenMap_subtypeVal _ hV_open,
     ⟨⟨p₀, hp₀W⟩, mem_iInter.mpr hne, rfl⟩⟩
   rintro _ ⟨w, hwV, rfl⟩ hfix
-  change w.1.2 ∈ (H w.1).support at hfix
+  change w.val.2 ∈ (H w.val).support at hfix
   rw [← hG w, UnorderedConfigurationSpace.mem_support_mk] at hfix
   obtain ⟨j, hj⟩ := hfix; exact mem_iInter.mp hwV j hj
 
@@ -1061,23 +1068,23 @@ theorem locallyCompactSpace_of_isLocalHomeomorph {E X : Type*} [TopologicalSpace
     have _ : LocallyCompactSpace ↥φ.source :=
       φ.toHomeomorphSourceTarget.isClosedEmbedding.locallyCompactSpace
     obtain ⟨K, hK_nhds, hK_sub, hK_comp⟩ :=
-      local_compact_nhds (continuous_subtype_val.continuousAt.preimage_mem_nhds
+      local_compact_nhds (continuous_subtypeVal.continuousAt.preimage_mem_nhds
         (x := (⟨e, he_src⟩ : ↥φ.source)) hU)
-    exact ⟨Subtype.val '' K, φ.open_source.isOpenMap_subtype_val.image_mem_nhds hK_nhds,
-      image_subset_iff.mpr hK_sub, hK_comp.image continuous_subtype_val⟩
+    exact ⟨Subtype.val '' K, φ.open_source.isOpenMap_subtypeVal.image_mem_nhds hK_nhds,
+      image_subset_iff.mpr hK_sub, hK_comp.image continuous_subtypeVal⟩
 
 private lemma isInducing_restrict_of_isOpen_injOn {E X : Type*} [TopologicalSpace E]
     [TopologicalSpace X] {p : E → X} (hp_cont : Continuous p) (hp_open : IsOpenMap p)
     {V : Set E} (hV_o : IsOpen V) (hV_inj : Set.InjOn p V) :
-    IsInducing (fun z : ↥V ↦ p z.1) := by
+    IsInducing (fun z : ↥V ↦ p z.val) := by
   refine isInducing_iff_nhds.mpr fun z ↦ le_antisymm
-    ((hp_cont.comp continuous_subtype_val).continuousAt.tendsto.le_comap) ?_
+    ((hp_cont.comp continuous_subtypeVal).continuousAt.tendsto.le_comap) ?_
   refine Filter.le_def.mpr fun S hS ↦ ?_
   obtain ⟨O, hOS, hO_open, hzO⟩ := mem_nhds_iff.mp hS
   refine ⟨p '' (Subtype.val '' O),
-    (hp_open _ (hV_o.isOpenMap_subtype_val _ hO_open)).mem_nhds ⟨z.1, ⟨z, hzO, rfl⟩, rfl⟩, ?_⟩
+    (hp_open _ (hV_o.isOpenMap_subtypeVal _ hO_open)).mem_nhds ⟨z.val, ⟨z, hzO, rfl⟩, rfl⟩, ?_⟩
   rintro w ⟨_, ⟨u, huO, rfl⟩, hpuw⟩
-  exact hOS (Subtype.ext (hV_inj u.2 w.2 hpuw) ▸ huO)
+  exact hOS (Subtype.ext (hV_inj u.property w.property hpuw) ▸ huO)
 
 /-- Over a compact metric space `X`, the deck group `π` of any quotient covering map
 `hp : IsQuotientCoveringMap p π` with nonempty preconnected total space `E` is countable. -/
@@ -1117,15 +1124,15 @@ theorem countable_of_isQuotientCoveringMap {E : Type u} [TopologicalSpace E] [Pr
       ((Homeomorph.smul g).image (V e)).symm.isInducing.secondCountableTopology
     obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense ↥(g • V e)
     let T := {h : π | ((g • V e) ∩ (h • V e')).Nonempty}
-    have hex_d : ∀ h : T, ∃ d : D, (d.1 : E) ∈ h.1 • V e' := fun ⟨h, z, hzg, hzh⟩ ↦ by
+    have hex_d : ∀ h : T, ∃ d : D, (d.val : E) ∈ h.val • V e' := fun ⟨h, z, hzg, hzh⟩ ↦ by
       have hO_o : IsOpen (Subtype.val ⁻¹' (h • V e') : Set ↥(g • V e)) :=
-        ((Homeomorph.smul h).isOpenMap _ (hV_o e')).preimage continuous_subtype_val
+        ((Homeomorph.smul h).isOpenMap _ (hV_o e')).preimage continuous_subtypeVal
       obtain ⟨w, hwO, hwD⟩ :=
         hD_dense.inter_open_nonempty (Subtype.val ⁻¹' (h • V e')) hO_o ⟨⟨z, hzg⟩, hzh⟩
       exact ⟨⟨w, hwD⟩, hwO⟩
     choose d_of hd_mem using hex_d
     have hinj : Function.Injective d_of := fun h₁ h₂ hd ↦ Subtype.ext <|
-      hV_disj e' h₁.1 h₂.1 ⟨(d_of h₁).1.1, hd_mem h₁, hd ▸ hd_mem h₂⟩
+      hV_disj e' h₁.val h₂.val ⟨(d_of h₁).val.val, hd_mem h₁, hd ▸ hd_mem h₂⟩
     have _ : Countable D := hD_count.to_subtype
     have _ : Countable T := Function.Injective.countable hinj
     exact Set.countable_coe_iff.mp inferInstance
@@ -1190,11 +1197,11 @@ theorem metrizableSpace_of_isQuotientCoveringMap {E : Type u} [TopologicalSpace 
     (fun e ↦ hp.isOpenQuotientMap.isOpenMap _ (hV_o e)) fun x _ ↦ by
       obtain ⟨e, rfl⟩ := hp.surjective x; exact mem_iUnion.mpr ⟨e, e, heV e, rfl⟩
   let idx := π × ↥s
-  let U : idx → Set E := fun ge ↦ ge.1 • V ge.2.1
-  have hU_o : ∀ i : idx, IsOpen (U i) := fun ge ↦ (Homeomorph.smul ge.1).isOpenMap _ (hV_o ge.2.1)
+  let U : idx → Set E := fun ge ↦ ge.1 • V ge.2.val
+  have hU_o : ∀ i : idx, IsOpen (U i) := fun ge ↦ (Homeomorph.smul ge.1).isOpenMap _ (hV_o ge.2.val)
   have hU_sc : ∀ i : idx, SecondCountableTopology ↥(U i) := fun ge ↦ by
-    have _ := hV_sc ge.2.1
-    exact ((Homeomorph.smul ge.1).image (V ge.2.1)).symm.isInducing.secondCountableTopology
+    have _ := hV_sc ge.2.val
+    exact ((Homeomorph.smul ge.1).image (V ge.2.val)).symm.isInducing.secondCountableTopology
   let 𝓑 : Set (Set E) := ⋃ i : idx,
     (fun b : Set ↥(U i) ↦ Subtype.val '' b) '' @countableBasis ↥(U i) _ (hU_sc i)
   have h𝓑_count : 𝓑.Countable := countable_iUnion fun i ↦
@@ -1203,7 +1210,7 @@ theorem metrizableSpace_of_isQuotientCoveringMap {E : Type u} [TopologicalSpace 
     (fun B hB ↦ by
       obtain ⟨i, b, hb, rfl⟩ := mem_iUnion.mp hB
       let _ := hU_sc i
-      exact (hU_o i).isOpenMap_subtype_val _ (isOpen_of_mem_countableBasis hb))
+      exact (hU_o i).isOpenMap_subtypeVal _ (isOpen_of_mem_countableBasis hb))
     fun y O hyO hO_o ↦ by
       obtain ⟨e, hes, z, hzV, hpzy⟩ := mem_iUnion₂.mp (hs_cov (mem_univ (p y)))
       obtain ⟨g, rfl⟩ := hp.apply_eq_iff_mem_orbit.mp hpzy.symm
@@ -1213,7 +1220,7 @@ theorem metrizableSpace_of_isQuotientCoveringMap {E : Type u} [TopologicalSpace 
       let _ := hU_sc i
       obtain ⟨b, hb_mem, hyb, hb_sub⟩ :=
         (isBasis_countableBasis ↥(U i)).exists_subset_of_mem_open hyO'
-          (hO_o.preimage continuous_subtype_val)
+          (hO_o.preimage continuous_subtypeVal)
       exact ⟨Subtype.val '' b, mem_iUnion.mpr ⟨i, b, hb_mem, rfl⟩, ⟨⟨g • z, hyUi⟩, hyb, rfl⟩,
         image_subset_iff.mpr hb_sub⟩
   have _ : SecondCountableTopology E := ⟨⟨𝓑, h𝓑_count, h𝓑_basis.eq_generateFrom⟩⟩

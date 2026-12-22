@@ -29,6 +29,11 @@ reproducing-kernel defect identity on $M$,
 * `Hardy.hittW`, `Hardy.hittQuotient`, `Hardy.hittKernel`: the Hitt contraction, contractive
   quotient map, and projected Szegő kernel on $M$, together with `Hardy.inner_adjoint_hittW` and
   `Hardy.hitt_kernel_identity`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,14 +338,15 @@ private lemma hittW_norm_le {M : Submodule ℂ HardySpace}
     (huM : u ∈ M) (hu_norm : ‖u‖ = 1)
     (hu_orth : ∀ f ∈ M ⊓ LinearMap.range (hardyShift : HardySpace →ₗ[ℂ] HardySpace), ⟪u, f⟫_ℂ = 0)
     (f : M) :
-    ‖(⟨ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u),
-        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.2).2⟩ : M)‖ ≤ 1 * ‖f‖ := by
+    ‖(⟨ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u),
+        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.property).2⟩ : M)‖ ≤ 1 * ‖f‖ := by
   rw [one_mul, ← Submodule.norm_coe, ← Submodule.norm_coe f]
-  have hpyth := (hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth f.2).2.2.2
-  have hsq : ‖ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u)‖ ^ 2 ≤ ‖f.1‖ ^ 2 := by
-    linarith [sq_nonneg ‖⟪u, f.1⟫_ℂ‖]
-  nlinarith [norm_nonneg (ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u)),
-    norm_nonneg f.1]
+  have hpyth := (hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth f.property).2.2.2
+  have hsq : ‖ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u)‖ ^ 2 ≤
+      ‖f.val‖ ^ 2 := by
+    linarith [sq_nonneg ‖⟪u, f.val⟫_ℂ‖]
+  nlinarith [norm_nonneg (ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u)),
+    norm_nonneg f.val]
 
 /-- The Hitt contraction $W : M \to M$, $W f = S^\dagger(f - \langle u, f \rangle u)$. -/
 def hittW {M : Submodule ℂ HardySpace}
@@ -350,18 +356,18 @@ def hittW {M : Submodule ℂ HardySpace}
     (hu_orth : ∀ f ∈ M ⊓ LinearMap.range (hardyShift : HardySpace →ₗ[ℂ] HardySpace), ⟪u, f⟫_ℂ = 0) :
     M →L[ℂ] M :=
   LinearMap.mkContinuous
-    ({ toFun := fun f ↦ ⟨ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u),
-        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.2).2⟩
+    ({ toFun := fun f ↦ ⟨ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u),
+        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.property).2⟩
        map_add' := fun f g ↦ Subtype.ext <| by
         change ContinuousLinearMap.adjoint hardyShift
-            ((f.1 + g.1) - ⟪u, f.1 + g.1⟫_ℂ • u) =
-          ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u) +
-            ContinuousLinearMap.adjoint hardyShift (g.1 - ⟪u, g.1⟫_ℂ • u)
+            ((f.val + g.val) - ⟪u, f.val + g.val⟫_ℂ • u) =
+          ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u) +
+            ContinuousLinearMap.adjoint hardyShift (g.val - ⟪u, g.val⟫_ℂ • u)
         rw [inner_add_right, add_smul, add_sub_add_comm, map_add]
        map_smul' := fun c f ↦ Subtype.ext <| by
         change ContinuousLinearMap.adjoint hardyShift
-            ((c • f.1) - ⟪u, c • f.1⟫_ℂ • u) =
-          c • ContinuousLinearMap.adjoint hardyShift (f.1 - ⟪u, f.1⟫_ℂ • u)
+            ((c • f.val) - ⟪u, c • f.val⟫_ℂ • u) =
+          c • ContinuousLinearMap.adjoint hardyShift (f.val - ⟪u, f.val⟫_ℂ • u)
         rw [inner_smul_right, mul_smul, ← smul_sub, map_smul] } : M →ₗ[ℂ] M)
     1 (hittW_norm_le hM_closed hM_inv huM hu_norm hu_orth)
 
@@ -374,7 +380,7 @@ theorem hittW_def {M : Submodule ℂ HardySpace}
     (f : M) :
     hittW hM_closed hM_inv huM hu_norm hu_orth f =
       ⟨ContinuousLinearMap.adjoint hardyShift ((f : HardySpace) - ⟪u, (f : HardySpace)⟫_ℂ • u),
-        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.2).2⟩ := by
+        (hittStep_mem hM_closed hM_inv huM hu_norm hu_orth f.property).2⟩ := by
   ext
   simp [hittW]
 
@@ -402,8 +408,8 @@ theorem hittW_inner {M : Submodule ℂ HardySpace}
     ⟪hittW hM_closed hM_inv huM hu_norm hu_orth x,
       hittW hM_closed hM_inv huM hu_norm hu_orth y⟫_ℂ =
       ⟪x, y⟫_ℂ - starRingEnd ℂ ⟪u, (x : HardySpace)⟫_ℂ * ⟪u, (y : HardySpace)⟫_ℂ := by
-  have hx := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth x.2
-  have hy := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth y.2
+  have hx := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth x.property
+  have hy := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth y.property
   have hSx : hardyShift (hittW hM_closed hM_inv huM hu_norm hu_orth x : HardySpace) =
       (x : HardySpace) - ⟪u, (x : HardySpace)⟫_ℂ • u := by
     rw [coe_hittW_apply]
@@ -461,7 +467,7 @@ theorem hittW_iter_decomp {M : Submodule ℂ HardySpace}
   | zero => simp
   | succ k ih =>
     rcases ih with ⟨hsum, hnorm⟩
-    have hstep := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth ((W ^ k) f).2
+    have hstep := hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth ((W ^ k) f).property
     have hWk1 : (((W ^ (k + 1)) f : M) : HardySpace) =
         ContinuousLinearMap.adjoint hardyShift
           (((W ^ k) f : HardySpace) - ⟪u, ((W ^ k) f : HardySpace)⟫_ℂ • u) := by
@@ -513,7 +519,7 @@ private lemma hittQuotient_norm_le {M : Submodule ℂ HardySpace}
     simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hl
     rw [hl]
     have hsum : Summable fun j : ℕ ↦ ‖s j‖ ^ 2 := by
-      have := s.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
+      have := s.memℓp.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
       simpa [Real.rpow_two] using this
     refine hsum.tsum_le_of_sum_range_le fun n ↦ ?_
     have hn := (hittW_iter_decomp hM_closed hM_inv huM hu_norm hu_orth f n).2
@@ -679,19 +685,20 @@ private lemma inner_adjoint_of_rank_one_defect {E : Type*}
   have hR_closed : IsClosed (R : Set E) := by
     let U : Submodule ℂ E := (Submodule.span ℂ ({v₀} : Set E))ᗮ
     have hU_closed : IsClosed (U : Set E) := Submodule.isClosed_orthogonal _
-    have hW_iso : Isometry fun z : U ↦ W z.1 := AddMonoidHomClass.isometry_of_norm
+    have hW_iso : Isometry fun z : U ↦ W z.val := AddMonoidHomClass.isometry_of_norm
       (W.toLinearMap.comp U.subtype) fun z ↦ by
-        have hz0 : ⟪v₀, z.1⟫_ℂ = 0 :=
-          (Submodule.mem_orthogonal _ z.1).mp z.2 v₀ (Submodule.subset_span (Set.mem_singleton _))
-        have hsq : ‖W z.1‖ ^ 2 = ‖z.1‖ ^ 2 := by
-          have h := congrArg Complex.re (hW_inner z.1 z.1)
+        have hz0 : ⟪v₀, z.val⟫_ℂ = 0 :=
+          (Submodule.mem_orthogonal _ z.val).mp z.property v₀ (Submodule.subset_span
+              (Set.mem_singleton _))
+        have hsq : ‖W z.val‖ ^ 2 = ‖z.val‖ ^ 2 := by
+          have h := congrArg Complex.re (hW_inner z.val z.val)
           rw [hz0, map_zero, zero_mul, sub_zero, inner_self_eq_norm_sq_to_K,
             inner_self_eq_norm_sq_to_K] at h
           exact_mod_cast h
-        change ‖W z.1‖ = ‖z‖
+        change ‖W z.val‖ = ‖z‖
         rw [← Submodule.norm_coe z]
-        nlinarith [norm_nonneg (W z.1), norm_nonneg z.1]
-    have hR_eq : (R : Set E) = Set.range (fun z : U ↦ W z.1) := by
+        nlinarith [norm_nonneg (W z.val), norm_nonneg z.val]
+    have hR_eq : (R : Set E) = Set.range (fun z : U ↦ W z.val) := by
       ext v
       constructor
       · intro hv
@@ -812,7 +819,7 @@ theorem inner_hittKernel {M : Submodule ℂ HardySpace} [CompleteSpace M]
   rw [← hsplit, inner_add_left] at h1
   have horth0 : ⟪Mᗮ.starProjection (HardySpace.reproducingKernel w), (f : HardySpace)⟫_ℂ = 0 :=
     inner_eq_zero_symm.mp ((Submodule.mem_orthogonal M _).mp
-      (Submodule.starProjection_apply_mem Mᗮ _) _ f.2)
+      (Submodule.starProjection_apply_mem Mᗮ _) _ f.property)
   rwa [horth0, add_zero] at h1
 
 private lemma kernel_identity_of_rank_one_defect {E : Type*}
@@ -879,10 +886,11 @@ theorem hitt_kernel_identity {M : Submodule ℂ HardySpace} [CompleteSpace M]
     intro f
     rw [inner_hittKernel w f, inner_add_left, inner_smul_left, inner_smul_left,
       ContinuousLinearMap.adjoint_inner_left, inner_hittKernel w _]
-    have hstep := (hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth f.2).2.2.1
+    have hstep := (hittStep_decomp hM_closed hM_inv huM hu_norm hu_orth f.property).2.2.1
     conv_lhs => rw [hstep]
-    rw [HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp w.2), HardySpace.diskFunction_smul,
-      diskFunction_hardyShift _ (mem_ball_zero_iff.mp w.2),
+    rw [HardySpace.diskFunction_add _ _
+        (mem_ball_zero_iff.mp w.property), HardySpace.diskFunction_smul,
+      diskFunction_hardyShift _ (mem_ball_zero_iff.mp w.property),
       ← coe_hittW_apply hM_closed hM_inv huM hu_norm hu_orth f]
     have huf : ⟪(⟨u, huM⟩ : M), f⟫_ℂ = ⟪u, (f : HardySpace)⟫_ℂ := rfl
     simp only [RingHomCompTriple.comp_apply, RingHom.id_apply, huf]

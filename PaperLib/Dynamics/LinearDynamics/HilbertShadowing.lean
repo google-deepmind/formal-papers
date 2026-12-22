@@ -40,6 +40,12 @@ solving the two-sided defect equation by convolution with the Laurent coefficien
   shadowing property.
 * `Dynamics.hasLinearShadowing_smul_refl_complex`: scalar dilation witnesses on $\mathbb{C}$ with
   modulus $\neq 1$ satisfying the criterion.
+
+## References
+
+* Artur Blois, Ben-Hur Eidt, Paulo Lupatini, Osmar R. Severiano, *Shadowing phenomenon for
+  composition operators on the Hardy space $H^2(\mathbb{D})$*, arXiv:2603.10575 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

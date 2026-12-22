@@ -1,14 +1,13 @@
 module
 
 public import PaperLib.Computability.ProofComplexity.SumOfSquares.Basic
-public import CslibFrontier.Foundations.Data.BitString.Parity
-public import CslibFrontier.Logics.Propositional.Algebraic.SumOfSquares.Parity
-import CslibFrontier.Foundations.Data.Finset.SymmDiff
+
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Degrees
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Prod
@@ -21,7 +20,7 @@ import Mathlib.Tactic.Ring
 This module proves Grigoriev's linear Sum-of-Squares degree lower bound for Boolean XOR
 constraint satisfaction problems over left-regular bipartite vertex expanders, under standard
 Lean axioms, connecting bipartite unique-neighbor expansion to Schoenebeck's parity
-pseudo-expectation (`Cslib.Logic.PL.ParitySystem.not_sos_refutableInDegree_toPolys`).
+pseudo-expectation (`PaperLib.ProofComplexity.ParitySystem.not_sos_refutableInDegree_toPolys`).
 
 For a bipartite incidence relation `adj : U → V → Prop` where every left vertex `u ∈ U` has
 degree `k` and every subset `W ⊆ U` with `W.card ≤ r` satisfies
@@ -85,8 +84,428 @@ public section
 namespace PaperLib.ProofComplexity
 
 open MvPolynomial Finset
-open Cslib.Logic.PL
 open scoped symmDiff
+
+/-! ### Parity Functions, Bounded-Width Parity Systems, and Schoenebeck Pseudo-Expectation -/
+
+section ParitySystemSection
+
+/-- XOR parity of a Boolean assignment `x` restricted to a finset `B`. -/
+@[expose] def parityOn {E : Type*} (B : Finset E) (x : E → Bool) : Bool :=
+  decide ((∑ e ∈ B, (x e).toNat) % 2 = 1)
+
+@[simp] theorem parityOn_empty {E : Type*} (x : E → Bool) :
+    parityOn (∅ : Finset E) x = false := rfl
+
+@[simp] theorem parityOn_singleton {E : Type*} (e : E) (x : E → Bool) :
+    parityOn {e} x = x e := by
+  cases h : x e <;> simp [parityOn, h]
+
+theorem parityOn_insert {E : Type*} [DecidableEq E] {a : E} {s : Finset E} (h : a ∉ s)
+    (x : E → Bool) : parityOn (insert a s) x = xor (x a) (parityOn s x) := by
+  simp only [parityOn, Finset.sum_insert h]
+  cases x a <;> by_cases hm : (∑ e ∈ s, (x e).toNat) % 2 = 1 <;> simp [hm] <;> omega
+
+theorem parityOn_symmDiff {E : Type*} [DecidableEq E] (W₁ W₂ : Finset E) (x : E → Bool) :
+    parityOn (W₁ ∆ W₂) x = xor (parityOn W₁ x) (parityOn W₂ x) := by
+  have h1 : (∑ e ∈ W₁ \ W₂, (x e).toNat) + (∑ e ∈ W₁ ∩ W₂, (x e).toNat) =
+      ∑ e ∈ W₁, (x e).toNat := by
+    rw [← Finset.sum_union (disjoint_sdiff_inter W₁ W₂), Finset.sdiff_union_inter]
+  have h2 : (∑ e ∈ W₂ \ W₁, (x e).toNat) + (∑ e ∈ W₁ ∩ W₂, (x e).toNat) =
+      ∑ e ∈ W₂, (x e).toNat := by
+    rw [Finset.inter_comm, ← Finset.sum_union (disjoint_sdiff_inter W₂ W₁),
+      Finset.sdiff_union_inter]
+  have hsum : ∑ e ∈ W₁ ∆ W₂, (x e).toNat =
+      (∑ e ∈ W₁ \ W₂, (x e).toNat) + (∑ e ∈ W₂ \ W₁, (x e).toNat) := by
+    rw [symmDiff_def, Finset.sum_union disjoint_sdiff_sdiff]
+  simp only [parityOn, hsum]
+  by_cases hm1 : (∑ e ∈ W₁, (x e).toNat) % 2 = 1 <;>
+    by_cases hm2 : (∑ e ∈ W₂, (x e).toNat) % 2 = 1 <;>
+    simp [hm1, hm2] <;> omega
+
+private lemma card_symmDiff_le {α : Type*} [DecidableEq α] (s t : Finset α) :
+    (s ∆ t).card ≤ s.card + t.card := by
+  rw [symmDiff_def]
+  exact (Finset.card_union_le _ _).trans
+    (Nat.add_le_add (Finset.card_le_card sdiff_subset) (Finset.card_le_card sdiff_subset))
+
+/-- A parity equation `⨁_{v ∈ vars} x_v = rhs` over variable type `V`. -/
+structure ParityEquation (V : Type*) where
+  /-- Support of the parity equation. -/
+  vars : Finset V
+  /-- Target parity bit. -/
+  rhs : Bool
+
+/-- A finite list of parity equations over `V`. -/
+abbrev ParitySystem (V : Type*) := List (ParityEquation V)
+
+namespace ParitySystem
+
+/-- Bounded-width parity derivation: equations derivable from `sys` by symmetric difference while
+keeping every intermediate equation of width at most `w`. -/
+inductive Derives {V : Type*} [DecidableEq V] (sys : ParitySystem V) (w : ℕ) :
+    Finset V → Bool → Prop where
+  | empty : Derives sys w ∅ false
+  | mem {S : Finset V} {b : Bool} : ⟨S, b⟩ ∈ sys → S.card ≤ w → Derives sys w S b
+  | symmDiff {S₁ S₂ : Finset V} {b₁ b₂ : Bool} :
+      Derives sys w S₁ b₁ → Derives sys w S₂ b₂ → (S₁ ∆ S₂).card ≤ w →
+      Derives sys w (S₁ ∆ S₂) (xor b₁ b₂)
+
+/-- `±1`-domain polynomial `(∏ v ∈ S, X v) - (±1)` encoding `⨁_{v ∈ S} x_v = c`. -/
+@[expose] noncomputable def parityPoly (R : Type*) [CommRing R] {V : Type*}
+    (S : Finset V) (c : Bool) : MvPolynomial V R :=
+  (∏ v ∈ S, X v) - C (if c then (-1 : R) else 1)
+
+/-- Full `±1`-domain polynomial system of `sys`: parity polynomials plus `X v ^ 2 - 1`. -/
+@[expose] noncomputable def toPolys (R : Type*) [CommRing R] {V : Type*} [Fintype V]
+    (sys : ParitySystem V) : List (MvPolynomial V R) :=
+  (sys.map fun e ↦ parityPoly R e.vars e.rhs) ++
+    (Finset.univ.toList.map fun v : V ↦ (X v : MvPolynomial V R) ^ 2 - 1)
+
+theorem parityPoly_mem_toPolys {R V : Type*} [CommRing R] [Fintype V]
+    {sys : ParitySystem V} {e : ParityEquation V} (he : e ∈ sys) :
+    parityPoly R e.vars e.rhs ∈ sys.toPolys R :=
+  List.mem_append_left _ (List.mem_map_of_mem he)
+
+theorem X_sq_sub_one_mem_toPolys {R V : Type*} [CommRing R] [Fintype V]
+    (sys : ParitySystem V) (v : V) :
+    ((X v : MvPolynomial V R) ^ 2 - 1) ∈ sys.toPolys R :=
+  List.mem_append_right _ (List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ v)))
+
+private def oddSupport {V : Type*} (m : V →₀ ℕ) : Finset V :=
+  m.support.filter fun v ↦ Odd (m v)
+
+private lemma mem_oddSupport {V : Type*} {m : V →₀ ℕ} {v : V} :
+    v ∈ oddSupport m ↔ Odd (m v) := by
+  simp only [oddSupport, Finset.mem_filter, Finsupp.mem_support_iff, and_iff_right_iff_imp]
+  intro hodd h0
+  rw [h0] at hodd
+  exact Nat.not_odd_zero hodd
+
+private lemma oddSupport_zero {V : Type*} : oddSupport (0 : V →₀ ℕ) = ∅ := by
+  ext v; simp [mem_oddSupport]
+
+private lemma oddSupport_add {V : Type*} [DecidableEq V] (m₁ m₂ : V →₀ ℕ) :
+    oddSupport (m₁ + m₂) = oddSupport m₁ ∆ oddSupport m₂ := by
+  ext v
+  simp only [mem_oddSupport, Finset.mem_symmDiff, add_apply, Nat.odd_iff]
+  omega
+
+private lemma oddSupport_add_single_two {V : Type*} (m : V →₀ ℕ) (v : V) :
+    oddSupport (m + Finsupp.single v 2) = oddSupport m := by
+  classical
+  ext u
+  by_cases huv : u = v
+  · subst huv; simp [mem_oddSupport, Nat.odd_iff]
+  · simp [mem_oddSupport, huv]
+
+private lemma oddSupport_card_le {V : Type*} (m : V →₀ ℕ) :
+    (oddSupport m).card ≤ m.sum fun _ k ↦ k := by
+  calc
+    (oddSupport m).card = ∑ _v ∈ oddSupport m, 1 := by simp
+    _ ≤ ∑ v ∈ oddSupport m, m v := Finset.sum_le_sum fun v hv ↦ by
+        obtain ⟨k, hk⟩ := mem_oddSupport.mp hv; omega
+    _ ≤ ∑ v ∈ m.support, m v := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+    _ = m.sum fun _ k ↦ k := rfl
+
+private noncomputable def finsetExp {V : Type*} (S : Finset V) : V →₀ ℕ :=
+  ∑ v ∈ S, Finsupp.single v 1
+
+private lemma finsetExp_apply {V : Type*} [DecidableEq V] (S : Finset V) (u : V) :
+    finsetExp S u = if u ∈ S then 1 else 0 := by
+  induction S using Finset.induction_on with
+  | empty => simp [finsetExp]
+  | insert a s ha ih =>
+    simp only [finsetExp, Finset.sum_insert ha, add_apply, Finsupp.single_apply,
+      Finset.mem_insert]
+    rw [show (∑ v ∈ s, Finsupp.single v 1) u = finsetExp s u from rfl, ih]
+    by_cases hua : u = a
+    · subst hua; simp [ha]
+    · simp [hua]
+
+private lemma oddSupport_finsetExp {V : Type*} (S : Finset V) :
+    oddSupport (finsetExp S) = S := by
+  classical
+  ext u
+  simp only [mem_oddSupport, finsetExp_apply]
+  split_ifs with h <;> simp [h]
+
+private lemma prod_X_eq_monomial_finsetExp {V R : Type*} [CommRing R] (S : Finset V) :
+    (∏ v ∈ S, (X v : MvPolynomial V R)) = monomial (finsetExp S) 1 := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [finsetExp]
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, ih, X, monomial_mul_monomial, one_mul]
+    simp [finsetExp, Finset.sum_insert ha]
+
+private lemma finsetExp_sum {V : Type*} (S : Finset V) :
+    (finsetExp S).sum (fun _ k ↦ k) = S.card := by
+  classical
+  calc
+    (finsetExp S).sum (fun _ k ↦ k) = ∑ v ∈ S, finsetExp S v := by
+      refine Finset.sum_subset (fun v hv ↦ ?_) (fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv)
+      rw [Finsupp.mem_support_iff, finsetExp_apply] at hv
+      by_contra hnot; simp [hnot] at hv
+    _ = ∑ _v ∈ S, 1 := Finset.sum_congr rfl fun v hv ↦ by simp [finsetExp_apply, hv]
+    _ = S.card := by simp
+
+private lemma totalDegree_parityPoly_eq_of_nonempty {V : Type*} {S : Finset V}
+    (hS : S.Nonempty) (c : Bool) :
+    (parityPoly ℝ S c).totalDegree = S.card ∧ parityPoly ℝ S c ≠ 0 := by
+  classical
+  have hne0 : finsetExp S ≠ 0 := by
+    obtain ⟨v, hv⟩ := hS
+    intro h0
+    have := congrArg (fun f : V →₀ ℕ ↦ f v) h0
+    simp [finsetExp_apply, hv] at this
+  have hcoeff : (parityPoly ℝ S c).coeff (finsetExp S) = 1 := by
+    simp [parityPoly, prod_X_eq_monomial_finsetExp, coeff_monomial, coeff_C, hne0]
+  have hpoly_ne : parityPoly ℝ S c ≠ 0 := fun h0 ↦ by
+    rw [h0] at hcoeff; simp at hcoeff
+  have hmem : finsetExp S ∈ (parityPoly ℝ S c).support :=
+    mem_support_iff.mpr (by rw [hcoeff]; norm_num)
+  have hge : S.card ≤ (parityPoly ℝ S c).totalDegree := by
+    rw [← finsetExp_sum S]
+    exact le_totalDegree hmem
+  have hle : (parityPoly ℝ S c).totalDegree ≤ S.card := by
+    rw [parityPoly, prod_X_eq_monomial_finsetExp]
+    refine (totalDegree_sub _ _).trans (max_le ?_ (by simp))
+    exact (totalDegree_monomial_le _ _).trans (by
+      change (finsetExp S).sum (fun _ k ↦ k) ≤ S.card
+      exact (finsetExp_sum S).le)
+  exact ⟨le_antisymm hle hge, hpoly_ne⟩
+
+/-- **Schoenebeck's parity pseudo-expectation theorem**: if a parity system `sys` cannot derive
+`0 = 1` in width `d`, then its `±1`-domain polynomial system `sys.toPolys ℝ` has no degree-`d`
+Sum-of-Squares refutation. -/
+theorem not_sos_refutableInDegree_toPolys {V : Type*} [Fintype V] [DecidableEq V]
+    {sys : ParitySystem V} {d : ℕ} (hnd : ¬ sys.Derives d ∅ true) :
+    ¬ SOS.RefutableInDegree (sys.toPolys ℝ) d := by
+  classical
+  have huniq : ∀ {S : Finset V} {b₁ b₂ : Bool},
+      sys.Derives d S b₁ → sys.Derives d S b₂ → b₁ = b₂ := by
+    intro S b₁ b₂ h1 h2
+    by_contra hne
+    have hsym := Derives.symmDiff h1 h2 (by simp)
+    rw [symmDiff_self] at hsym
+    cases b₁ <;> cases b₂ <;> simp_all
+  let signVal : Finset V → ℝ := fun S ↦
+    if sys.Derives d S false then 1 else if sys.Derives d S true then -1 else 0
+  have hsign_of : ∀ {S : Finset V} {c : Bool},
+      sys.Derives d S c → signVal S = if c then -1 else 1 := by
+    intro S c hc
+    cases c
+    · simp [signVal, hc]
+    · have hnf : ¬ sys.Derives d S false := fun hf ↦ Bool.false_ne_true (huniq hf hc)
+      simp [signVal, hc, hnf]
+  have hsign_none : ∀ {S : Finset V}, (∀ c : Bool, ¬ sys.Derives d S c) → signVal S = 0 := by
+    intro S hno
+    simp [signVal, hno false, hno true]
+  let pExp : MvPolynomial V ℝ →ₗ[ℝ] ℝ :=
+    { toFun := fun p ↦ ∑ m ∈ p.support, p.coeff m * signVal (oddSupport m)
+      map_add' := fun p q ↦ by
+        have hsum : ∀ (r : MvPolynomial V ℝ) (S : Finset (V →₀ ℕ)), r.support ⊆ S →
+            ∑ m ∈ r.support, r.coeff m * signVal (oddSupport m) =
+            ∑ m ∈ S, r.coeff m * signVal (oddSupport m) := fun r S hS ↦
+          Finset.sum_subset hS fun m _ hm ↦ by
+            rw [notMem_support_iff.mp hm, zero_mul]
+        rw [hsum (p + q) (p.support ∪ q.support) support_add,
+            hsum p (p.support ∪ q.support) Finset.subset_union_left,
+            hsum q (p.support ∪ q.support) Finset.subset_union_right,
+            ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun m _ ↦ by simp [add_mul]
+      map_smul' := fun r p ↦ by
+        simp only [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
+        rw [Finset.sum_subset support_smul fun m _ hm ↦ by
+              rw [notMem_support_iff.mp hm, zero_mul]]
+        exact Finset.sum_congr rfl fun m _ ↦ by simp [mul_assoc] }
+  have hpExp_monomial : ∀ (m : V →₀ ℕ) (a : ℝ),
+      pExp (monomial m a) = a * signVal (oddSupport m) := by
+    intro m a
+    by_cases ha : a = 0
+    · subst ha; simp [pExp]
+    · simp [pExp, support_monomial, ha]
+  have hpExp_one : pExp 1 = 1 := by
+    rw [show (1 : MvPolynomial V ℝ) = monomial 0 1 from rfl, hpExp_monomial, oddSupport_zero,
+      one_mul, hsign_of Derives.empty]
+    rfl
+  have hpExp_bool : ∀ (v : V) (q : MvPolynomial V ℝ), pExp (q * (X v ^ 2 - 1)) = 0 := by
+    intro v q
+    rw [q.as_sum, Finset.sum_mul, map_sum]
+    refine Finset.sum_eq_zero fun m _ ↦ ?_
+    have hsq : (X v : MvPolynomial V ℝ) ^ 2 = monomial (Finsupp.single v 2) 1 := by
+      rw [sq, X, monomial_mul_monomial, one_mul, ← Finsupp.single_add]
+    rw [mul_sub, mul_one, hsq, monomial_mul_monomial, mul_one, map_sub, hpExp_monomial,
+      hpExp_monomial, oddSupport_add_single_two, sub_self]
+  have hpExp_par : ∀ {S : Finset V} {b : Bool}, ⟨S, b⟩ ∈ sys →
+      ∀ q : MvPolynomial V ℝ, (q * parityPoly ℝ S b).totalDegree ≤ d →
+        pExp (q * parityPoly ℝ S b) = 0 := by
+    intro S b hmem q hdeg
+    rcases S.eq_empty_or_nonempty with rfl | hSne
+    · cases b
+      · simp [parityPoly]
+      · exact (hnd (Derives.mem hmem (by simp))).elim
+    · by_cases hq0 : q = 0
+      · simp [hq0]
+      · obtain ⟨hpar_deg, hpar_ne⟩ := totalDegree_parityPoly_eq_of_nonempty hSne b
+        have hsum_deg : q.totalDegree + S.card ≤ d := by
+          rw [← hpar_deg, ← totalDegree_mul_of_isDomain hq0 hpar_ne]
+          exact hdeg
+        have hderS : sys.Derives d S b := Derives.mem hmem (by omega)
+        rw [q.as_sum, Finset.sum_mul, map_sum]
+        refine Finset.sum_eq_zero fun m hm ↦ ?_
+        have hm_deg : (oddSupport m).card ≤ q.totalDegree :=
+          (oddSupport_card_le m).trans (le_totalDegree hm)
+        have hsd_le : (oddSupport m ∆ S).card ≤ d :=
+          (card_symmDiff_le _ _).trans (by omega)
+        have hsign_eq : signVal (oddSupport m ∆ S) =
+            (if b then -1 else 1) * signVal (oddSupport m) := by
+          by_cases hex : ∃ c : Bool, sys.Derives d (oddSupport m) c
+          · obtain ⟨c, hc⟩ := hex
+            have hc' : sys.Derives d (oddSupport m ∆ S) (xor c b) :=
+              Derives.symmDiff hc hderS hsd_le
+            rw [hsign_of hc', hsign_of hc]
+            cases b <;> cases c <;> norm_num
+          · have hno : ∀ c : Bool, ¬ sys.Derives d (oddSupport m) c := fun c hc ↦ hex ⟨c, hc⟩
+            have hno' : ∀ c' : Bool, ¬ sys.Derives d (oddSupport m ∆ S) c' := fun c' hc' ↦ by
+              have hback : sys.Derives d ((oddSupport m ∆ S) ∆ S) (xor c' b) :=
+                Derives.symmDiff hc' hderS (by rw [symmDiff_symmDiff_cancel_right]; omega)
+              rw [symmDiff_symmDiff_cancel_right] at hback
+              exact hno (xor c' b) hback
+            rw [hsign_none hno, hsign_none hno', mul_zero]
+        have hmul_eq : monomial m (q.coeff m) * parityPoly ℝ S b =
+            monomial (m + finsetExp S) (q.coeff m) -
+              monomial m (q.coeff m * (if b then (-1 : ℝ) else 1)) := by
+          rw [parityPoly, prod_X_eq_monomial_finsetExp, mul_sub, monomial_mul_monomial, mul_one,
+            C_apply, monomial_mul_monomial, add_zero]
+        rw [hmul_eq, map_sub, hpExp_monomial, hpExp_monomial, oddSupport_add,
+          oddSupport_finsetExp, hsign_eq]
+        ring
+  have hpExp_sq : ∀ s : MvPolynomial V ℝ, 2 * s.totalDegree ≤ d → 0 ≤ pExp (s ^ 2) := by
+    intro s hsdeg
+    let equiv : (V →₀ ℕ) → (V →₀ ℕ) → Prop := fun m₁ m₂ ↦
+      ∃ c : Bool, sys.Derives d (oddSupport m₁ ∆ oddSupport m₂) c
+    have hm_le : ∀ m ∈ s.support, (oddSupport m).card ≤ s.totalDegree := fun m hm ↦
+      (oddSupport_card_le m).trans (le_totalDegree hm)
+    have hequiv_refl : ∀ m, equiv m m := fun m ↦ ⟨false, by simpa using Derives.empty⟩
+    have hequiv_symm : ∀ {m₁ m₂}, equiv m₁ m₂ → equiv m₂ m₁ := fun ⟨c, hc⟩ ↦
+      ⟨c, by rwa [symmDiff_comm]⟩
+    have hequiv_trans : ∀ {m₁ m₂ m₃}, m₁ ∈ s.support → m₃ ∈ s.support →
+        equiv m₁ m₂ → equiv m₂ m₃ → equiv m₁ m₃ := by
+      intro m₁ m₂ m₃ h1 h3 ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩
+      have hcard : (oddSupport m₁ ∆ oddSupport m₃).card ≤ d :=
+        (card_symmDiff_le _ _).trans (by have := hm_le m₁ h1; have := hm_le m₃ h3; omega)
+      have hsd : (oddSupport m₁ ∆ oddSupport m₂) ∆ (oddSupport m₂ ∆ oddSupport m₃) =
+          oddSupport m₁ ∆ oddSupport m₃ := by
+        rw [symmDiff_assoc, symmDiff_symmDiff_cancel_left]
+      exact ⟨xor c₁ c₂, hsd ▸ Derives.symmDiff hc₁ hc₂ (hsd.symm ▸ hcard)⟩
+    let cls : (V →₀ ℕ) → Finset (V →₀ ℕ) := fun m ↦ s.support.filter (equiv m)
+    have hcls_eq : ∀ {m₁ m₂}, m₁ ∈ s.support → m₂ ∈ s.support →
+        (cls m₁ = cls m₂ ↔ equiv m₁ m₂) := by
+      intro m₁ m₂ h1 h2
+      constructor
+      · intro h
+        have hm2 : m₂ ∈ cls m₂ := Finset.mem_filter.mpr ⟨h2, hequiv_refl m₂⟩
+        rw [← h] at hm2
+        exact (Finset.mem_filter.mp hm2).2
+      · intro heq
+        ext m
+        simp only [cls, Finset.mem_filter, and_congr_right_iff]
+        intro hm
+        exact ⟨fun h ↦ hequiv_trans h2 hm (hequiv_symm heq) h,
+          fun h ↦ hequiv_trans h1 hm heq h⟩
+    let classes : Finset (Finset (V →₀ ℕ)) := s.support.image cls
+    let rep : Finset (V →₀ ℕ) → (V →₀ ℕ) := fun C ↦
+      if h : C.Nonempty then h.choose else 0
+    have hrep_mem : ∀ m ∈ s.support, rep (cls m) ∈ cls m := fun m hm ↦ by
+      have hne : (cls m).Nonempty := ⟨m, Finset.mem_filter.mpr ⟨hm, hequiv_refl m⟩⟩
+      simp only [rep, hne, ↓reduceDIte]
+      exact hne.choose_spec
+    let rSign : (V →₀ ℕ) → ℝ := fun m ↦ signVal (oddSupport m ∆ oddSupport (rep (cls m)))
+    have hval_pair : ∀ m₁ ∈ s.support, ∀ m₂ ∈ s.support,
+        signVal (oddSupport m₁ ∆ oddSupport m₂) =
+          if cls m₁ = cls m₂ then rSign m₁ * rSign m₂ else 0 := by
+      intro m₁ h1 m₂ h2
+      by_cases hceq : cls m₁ = cls m₂
+      · simp only [hceq, ↓reduceIte]
+        have hr1 : rep (cls m₁) ∈ cls m₁ := hrep_mem m₁ h1
+        have hr2 : rep (cls m₂) ∈ cls m₂ := hrep_mem m₂ h2
+        obtain ⟨c₁, hc₁⟩ := (Finset.mem_filter.mp hr1).2
+        obtain ⟨c₂, hc₂⟩ := (Finset.mem_filter.mp hr2).2
+        have hsd : (oddSupport m₁ ∆ oddSupport (rep (cls m₂))) ∆
+            (oddSupport m₂ ∆ oddSupport (rep (cls m₂))) =
+            oddSupport m₁ ∆ oddSupport m₂ := by
+          rw [symmDiff_comm (oddSupport m₂), ← symmDiff_assoc,
+            symmDiff_symmDiff_cancel_right]
+        have hcard : (oddSupport m₁ ∆ oddSupport m₂).card ≤ d :=
+          (card_symmDiff_le _ _).trans (by have := hm_le m₁ h1; have := hm_le m₂ h2; omega)
+        have hc₁' : sys.Derives d (oddSupport m₁ ∆ oddSupport (rep (cls m₂))) c₁ := by
+          simpa [hceq] using hc₁
+        have h12 : sys.Derives d (oddSupport m₁ ∆ oddSupport m₂) (xor c₁ c₂) :=
+          hsd ▸ Derives.symmDiff hc₁' hc₂ (hsd.symm ▸ hcard)
+        rw [hsign_of h12]
+        dsimp only [rSign]
+        rw [hceq, hsign_of hc₁', hsign_of hc₂]
+        cases c₁ <;> cases c₂ <;> norm_num
+      · simp only [hceq, ↓reduceIte]
+        have hno : ∀ c : Bool, ¬ sys.Derives d (oddSupport m₁ ∆ oddSupport m₂) c :=
+          fun c hc ↦ hceq ((hcls_eq h1 h2).mpr ⟨c, hc⟩)
+        exact hsign_none hno
+    have hexpand : pExp (s ^ 2) =
+        ∑ m₁ ∈ s.support, ∑ m₂ ∈ s.support,
+          s.coeff m₁ * s.coeff m₂ * signVal (oddSupport m₁ ∆ oddSupport m₂) := by
+      conv_lhs => rw [sq, s.as_sum]
+      simp_rw [Finset.sum_mul, Finset.mul_sum, map_sum, monomial_mul_monomial, hpExp_monomial,
+        oddSupport_add]
+    rw [hexpand]
+    have hfact : ∑ m₁ ∈ s.support, ∑ m₂ ∈ s.support,
+        s.coeff m₁ * s.coeff m₂ * signVal (oddSupport m₁ ∆ oddSupport m₂) =
+        ∑ C ∈ classes, (∑ m ∈ s.support with cls m = C, s.coeff m * rSign m) ^ 2 := by
+      have h1 : ∀ m₁ ∈ s.support,
+          ∑ m₂ ∈ s.support, s.coeff m₁ * s.coeff m₂ * signVal (oddSupport m₁ ∆ oddSupport m₂) =
+          ∑ m₂ ∈ s.support with cls m₂ = cls m₁,
+            (s.coeff m₁ * rSign m₁) * (s.coeff m₂ * rSign m₂) := by
+        intro m₁ h1
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun m₂ h2 ↦ ?_
+        rw [hval_pair m₁ h1 m₂ h2]
+        by_cases hceq : cls m₁ = cls m₂
+        · simp only [hceq, ↓reduceIte]; ring
+        · simp only [hceq, Ne.symm hceq, ↓reduceIte, mul_zero]
+      rw [Finset.sum_congr rfl h1]
+      rw [← Finset.sum_fiberwise_of_maps_to (g := cls) (t := classes)
+        (fun m hm ↦ Finset.mem_image_of_mem cls hm)]
+      refine Finset.sum_congr rfl fun C _ ↦ ?_
+      rw [sq, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun m₁ hm₁ ↦ ?_
+      rw [(Finset.mem_filter.mp hm₁).2, Finset.mul_sum]
+    rw [hfact]
+    exact Finset.sum_nonneg fun C _ ↦ sq_nonneg _
+  rintro ⟨r⟩
+  have hval := congrArg pExp r.eq
+  simp only [map_add, map_sum, map_list_sum, List.map_map, map_neg, hpExp_one] at hval
+  have h1 : ∑ i : Fin (sys.toPolys ℝ).length, pExp (r.mult i * (sys.toPolys ℝ).get i) = 0 := by
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    have hmem := List.get_mem (sys.toPolys ℝ) i
+    rcases List.mem_append.mp hmem with hpar | hbool
+    · obtain ⟨e, he, hfeq⟩ := List.mem_map.mp hpar
+      rw [← hfeq]
+      exact hpExp_par he (r.mult i) (hfeq ▸ r.totalDegree_mul_le i)
+    · obtain ⟨v, _, hfeq⟩ := List.mem_map.mp hbool
+      rw [← hfeq]
+      exact hpExp_bool v (r.mult i)
+  have h2 : 0 ≤ (r.squares.map (pExp ∘ fun p ↦ C p.1 * p.2 ^ 2)).sum := by
+    refine List.sum_nonneg fun y hy ↦ ?_
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy
+    simp only [Function.comp_apply, C_mul', map_smul, smul_eq_mul]
+    exact mul_nonneg (r.weight_nonneg p hp) (hpExp_sq p.2 (r.two_mul_totalDegree_le p hp))
+  rw [h1, zero_add] at hval
+  linarith
+
+end ParitySystem
+
+end ParitySystemSection
 
 /-! ### Bipartite Vertex Expansion and Odd-Neighbor Boundary -/
 
@@ -290,22 +709,22 @@ theorem not_derives_empty_true_of_isBipartiteExpander [DecidableEq V]
   · -- Case `2 ≤ r`: every derived equation comes from `W ⊆ U` with `2 * |W| ≤ r`.
     have hinv : ∀ {T : Finset V} {c : Bool},
         (bipartiteParitySystem adj us b).Derives w T c →
-        ∃ W : Finset U, oddNeighborSet adj W = T ∧ Cslib.parityOn W b = c ∧
+        ∃ W : Finset U, oddNeighborSet adj W = T ∧ parityOn W b = c ∧
           2 * (W.card : ℝ) ≤ (r : ℝ) := by
       intro T c hd
       induction hd with
       | empty =>
-        exact ⟨∅, oddNeighborSet_empty adj, Cslib.parityOn_empty b, by simp⟩
+        exact ⟨∅, oddNeighborSet_empty adj, parityOn_empty b, by simp⟩
       | mem he _ =>
         obtain ⟨u, _, heq⟩ := List.mem_map.mp he
         obtain ⟨rfl, rfl⟩ := ParityEquation.mk.inj heq
         have hr2' : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr2
-        exact ⟨{u}, oddNeighborSet_singleton adj u, Cslib.parityOn_singleton u b,
+        exact ⟨{u}, oddNeighborSet_singleton adj u, parityOn_singleton u b,
           by simp; linarith⟩
       | symmDiff _ _ hST ih1 ih2 =>
         obtain ⟨W₁, rfl, rfl, h1⟩ := ih1
         obtain ⟨W₂, rfl, rfl, h2⟩ := ih2
-        refine ⟨W₁ ∆ W₂, oddNeighborSet_symmDiff adj W₁ W₂, Cslib.parityOn_symmDiff W₁ W₂ b, ?_⟩
+        refine ⟨W₁ ∆ W₂, oddNeighborSet_symmDiff adj W₁ W₂, parityOn_symmDiff W₁ W₂ b, ?_⟩
         have hW_le : (W₁ ∆ W₂).card ≤ r := by
           have hc : (((W₁ ∆ W₂).card : ℕ) : ℝ) ≤ ((W₁.card + W₂.card : ℕ) : ℝ) :=
             Nat.cast_le.mpr (card_symmDiff_le W₁ W₂)
@@ -329,7 +748,7 @@ theorem not_derives_empty_true_of_isBipartiteExpander [DecidableEq V]
     have hW0 : (W.card : ℝ) ≤ 0 := nonpos_of_mul_nonpos_right hex hdk
     have hWempty : W = ∅ :=
       Finset.card_eq_zero.mp (by exact_mod_cast le_antisymm hW0 (Nat.cast_nonneg _))
-    rw [hWempty, Cslib.parityOn_empty] at hW_par
+    rw [hWempty, parityOn_empty] at hW_par
     exact Bool.false_ne_true hW_par
 
 end Expansion
@@ -337,8 +756,6 @@ end Expansion
 /-! ### Boolean `{0, 1}` XOR-CSP Encodings and Grigoriev's Theorem -/
 
 section XorBoolPoly
-
-open Cslib
 
 variable {V : Type*}
 

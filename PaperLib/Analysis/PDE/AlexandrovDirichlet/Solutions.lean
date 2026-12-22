@@ -553,7 +553,7 @@ theorem exists_atomic_vague_approx_on [ProperSpace E] [MeasurableSpace E] [Borel
     let n := posFin.card
     let e' : Fin n ≃ posFin := (Fintype.equivFinOfCardEq (Fintype.card_coe posFin)).symm
     let P : Fin n → Set E := fun i ↦ B (e' i : Fin m)
-    have hPpos : ∀ i, 0 < ν (P i) := fun i ↦ (Finset.mem_filter.1 (e' i).2).2
+    have hPpos : ∀ i, 0 < ν (P i) := fun i ↦ (Finset.mem_filter.1 (e' i).property).2
     have hPne : ∀ i, (P i).Nonempty := fun i ↦ by
       by_contra h
       have hpos := hPpos i

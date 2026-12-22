@@ -46,6 +46,11 @@ developed in `PaperLib.Algebra.Quaternion.RigidScrew`.
   `Quaternion.mem_unitary_dualNumber_iff`,
   `Quaternion.mem_unitary_dualNumber_iff_of_isRegular_two`.
 - `Quaternion.unitary_dualNumber_rat_witness`, `Quaternion.not_unitary_dualNumber_int_witness`.
+
+## References
+
+* Johannes Siegele, Martin Pfurner, *An Overconstrained Vertical Darboux Mechanism*,
+  arXiv:2307.16546 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,9 +76,9 @@ def dualNumberEquiv : ℍ[R[ε],inl c₁,inl c₂,inl c₃] ≃ₐ[R] ℍ[R,c₁
     (d.fst.imJ, d.snd.imJ), (d.fst.imK, d.snd.imK)⟩
   map_mul' _ _ := by
     ext1; · rfl
-    refine .trans ?_ (DualNumber.snd_mul _ _).symm; dsimp [-TrivSqZeroExt.snd_mul]; ext <;> ring
+    refine .trans ?_ (DualNumber.snd_mul _ _).symm; dsimp; ext <;> ring
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Explicit forward formula for `QuaternionAlgebra.dualNumberEquiv`. -/
 theorem dualNumberEquiv_def (q : ℍ[R[ε],inl c₁,inl c₂,inl c₃]) :
@@ -124,9 +129,9 @@ def dualNumberEquivTwoParams (a b : R) : ℍ[R[ε],inl a,0,inl b] ≃ₐ[R] ℍ[
     (d.fst.imJ, d.snd.imJ), (d.fst.imK, d.snd.imK)⟩
   map_mul' _ _ := by
     ext1; · rfl
-    refine .trans ?_ (DualNumber.snd_mul _ _).symm; dsimp [-TrivSqZeroExt.snd_mul]; ext <;> ring
+    refine .trans ?_ (DualNumber.snd_mul _ _).symm; dsimp; ext <;> ring
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Explicit forward formula for `QuaternionAlgebra.dualNumberEquivTwoParams`. -/
 theorem dualNumberEquivTwoParams_def (a b : R) (q : ℍ[R[ε],inl a,0,inl b]) :

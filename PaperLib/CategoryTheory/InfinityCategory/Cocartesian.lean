@@ -2,30 +2,41 @@ module
 
 public import PaperLib.CategoryTheory.InfinityCategory.OppositeDuality.Basic
 public import PaperLib.CategoryTheory.InfinityCategory.OppositeDuality.Coslice
-public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn
-public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian
+public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.MappingSpace
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration
+public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 
 /-!
 # Cocartesian Edges and Cocartesian Fibrations
 
-This module develops cocartesian edges and cocartesian fibrations of simplicial sets via opposite
-duality with cartesian fibrations, proves their coslice trivial-fibration characterization and base
-change/composition closure, and shows that cartesian and cocartesian lifts of equivalences between
-quasicategories are equivalences.
+Building on TauCeti's definitions and basic closure properties in
+`TauCeti.AlgebraicTopology.SimplicialSet.Coslice` and
+`TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic` (which provide
+`SSet.coslice.restrictionMap`, `SSet.Edge.IsCoCartesian`, `SSet.CoCartesianFibration`, and their
+isomorphism, pullback, and composition closure), this module proves the coslice trivial-fibration
+characterization of coCartesian edges, opposite duality between coCartesian and Cartesian
+fibrations, chosen-lift accessors, equivalence lifting for Cartesian and coCartesian edges, and the
+fact that every coCartesian fibration over a quasicategory is a categorical fibration.
 
 ## Main declarations
 
-- `SSet.coslice.restrictionMap`, `SSet.Edge.IsCocartesian`, `SSet.Edge.isCocartesian_iff`,
-  `SSet.CocartesianFibration`: coslice restriction morphism, cocartesian edges, and cocartesian
-  fibrations.
-- `SSet.cocartesianFibration_iff_cartesianFibration_op`, `SSet.Edge.IsCocartesian.of_isPullback`,
-  `SSet.Edge.IsCocartesian.comp`, `SSet.CocartesianFibration.of_isPullback`,
-  `SSet.CocartesianFibration.comp`: opposite duality, base change, and composition closure.
+- `SSet.Edge.isCartesian_opEquiv_iff`, `SSet.Edge.isCoCartesian_iff`,
+  `SSet.Edge.isCoCartesian_opEquiv_iff`: opposite-duality equivalences and coslice
+  trivial-fibration characterization of coCartesian edges.
 - `SSet.Edge.IsCartesian.isEquivalence_of_isEquivalence_map`,
-  `SSet.Edge.IsCocartesian.isEquivalence_of_isEquivalence_map`,
-  `SSet.CocartesianFibration.categoricalFibration`,
-  `SSet.stdSimplex.not_cocartesianFibration_δ_one`: equivalence lifting and `Δ[1]` witnesses.
+  `SSet.Edge.IsCoCartesian.isEquivalence_of_isEquivalence_map`: Cartesian and coCartesian lifts of
+  equivalences between quasicategories are equivalences.
+- `SSet.coCartesianFibration_iff_cartesianFibration_op`, `SSet.cartesianFibration_op_iff`,
+  `SSet.coCartesianFibration_op_iff`, `SSet.CoCartesianFibration.chosenLiftTarget`,
+  `SSet.CoCartesianFibration.chosenLiftEdge`, `SSet.CoCartesianFibration.categoricalFibration`,
+  `SSet.stdSimplex.not_coCartesianFibration_δ_one`: opposite duality, chosen lifts, categorical
+  fibration instance, and `Δ[1]` witnesses.
 -/
 
 public section
@@ -35,74 +46,24 @@ open CategoryTheory Limits MorphismProperty Opposite Simplicial
 universe u
 
 namespace SSet
-/-! ### Cocartesian edges and cocartesian fibrations -/
-
-namespace coslice
-
-/-- For morphisms `i : L ⟶ K`, `p : X ⟶ S`, and a diagram `σ : K ⟶ X`, the coslice
-restriction morphism `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}` restricting a cocone
-under `σ` along `i` and pushing it forward along `p`. -/
-noncomputable def restrictionMap {K L X S : SSet.{u}} (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
-    coslice σ ⟶
-      Limits.pullback (map (𝟙 L) p (by simp) : coslice (i ≫ σ) ⟶ coslice (i ≫ σ ≫ p))
-        (map i (𝟙 S) (by simp) : coslice (σ ≫ p) ⟶ coslice (i ≫ σ ≫ p)) :=
-  Limits.pullback.lift (map i (𝟙 X) (by simp)) (map (𝟙 K) p (by simp))
-    (by rw [map_comp, map_comp]; simp)
-
-/-- Propositional unfolding of `SSet.coslice.restrictionMap`. -/
-lemma restrictionMap_def {K L X S : SSet.{u}} (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
-    restrictionMap i p σ =
-      Limits.pullback.lift (map i (𝟙 X) (by simp)) (map (𝟙 K) p (by simp))
-        (by rw [map_comp, map_comp]; simp) := by rfl
-
-@[reassoc (attr := simp)]
-lemma restrictionMap_fst {K L X S : SSet.{u}} (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
-    restrictionMap i p σ ≫ Limits.pullback.fst _ _ = map i (𝟙 X) (by simp) :=
-  Limits.pullback.lift_fst _ _ _
-
-@[reassoc (attr := simp)]
-lemma restrictionMap_snd {K L X S : SSet.{u}} (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
-    restrictionMap i p σ ≫ Limits.pullback.snd _ _ = map (𝟙 K) p (by simp) :=
-  Limits.pullback.lift_snd _ _ _
-
-end coslice
+/-! ### Coslice characterization of coCartesian edges -/
 
 namespace Edge
 section Defs
 variable {X S : SSet.{u}} {x y : X _⦋0⦌}
 
-/-- An edge `f : x ⟶ y` of `X` is *`p`-cocartesian* for `p : X ⟶ S` if its opposite edge
-`Edge.opEquiv f` in `X.op` is `(opFunctor.map p)`-cartesian (equivalently, the coslice restriction
-morphism `X_{f/} ⟶ X_{x/} ×_{S_{p x/}} S_{p f/}` is a trivial fibration). -/
-def IsCocartesian (f : X.Edge x y) (p : X ⟶ S) : Prop :=
-  (Edge.opEquiv f).IsCartesian (opFunctor.map p)
-
-/-- Propositional unfolding of `SSet.Edge.IsCocartesian`. -/
-lemma isCocartesian_def (f : X.Edge x y) (p : X ⟶ S) :
-    f.IsCocartesian p = (Edge.opEquiv f).IsCartesian (opFunctor.map p) := by rfl
-
-/-- An edge `f` is `p`-cocartesian if and only if `Edge.opEquiv f` is
-`(opFunctor.map p)`-cartesian. -/
-lemma isCocartesian_iff_isCartesian_op (f : X.Edge x y) (p : X ⟶ S) :
-    f.IsCocartesian p ↔ (Edge.opEquiv f).IsCartesian (opFunctor.map p) := by rfl
-
 /-- The opposite edge `Edge.opEquiv f` is `(opFunctor.map p)`-cartesian if and only if `f` is
-`p`-cocartesian. -/
+`p`-coCartesian. -/
 @[simp, grind =]
 lemma isCartesian_opEquiv_iff (f : X.Edge x y) (p : X ⟶ S) :
-    (Edge.opEquiv f).IsCartesian (opFunctor.map p) ↔ f.IsCocartesian p := by rfl
+    (Edge.opEquiv f).IsCartesian (opFunctor.map p) ↔ f.IsCoCartesian p :=
+  (isCoCartesian_iff_isCartesian_opEquiv f p).symm
 
-/-- Being `p`-cocartesian depends only on the underlying `1`-simplex of an edge. -/
-lemma IsCocartesian.of_edge_eq {x' y' : X _⦋0⦌} {f : X.Edge x y} {f' : X.Edge x' y'}
-    {p : X ⟶ S} (hf : f.IsCocartesian p) (h : f.edge = f'.edge) : f'.IsCocartesian p := by
-  rw [isCocartesian_iff_isCartesian_op] at hf ⊢
-  exact hf.of_edge_eq (by rw [Edge.opEquiv_edge, Edge.opEquiv_edge, h])
-
-/-- An edge `f : x ⟶ y` is `p`-cocartesian if and only if the coslice restriction morphism
+/-- An edge `f : x ⟶ y` is `p`-coCartesian if and only if the coslice restriction morphism
 `coslice.restrictionMap (stdSimplex.δ 1) p (yonedaEquiv.symm f.edge)` has the right lifting
 property with respect to all monomorphisms. -/
-theorem isCocartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
-    f.IsCocartesian p ↔
+theorem isCoCartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
+    f.IsCoCartesian p ↔
       (monomorphisms SSet.{u}).rlp
         (coslice.restrictionMap (stdSimplex.δ 1) p (yonedaEquiv.symm f.edge)) := by
   let σ : Δ[1] ⟶ X := yonedaEquiv.symm f.edge
@@ -119,7 +80,7 @@ theorem isCocartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
     change SSet.stdSimplex.map (SimplexCategory.δ 0) ≫ (stdSimplex.opIso ⦋1⦌).inv =
       (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (SSet.stdSimplex.map (SimplexCategory.δ 1))
     rw [stdSimplex.map_comp_opIso_inv, hrev]
-  rw [isCocartesian_iff_isCartesian_op, Edge.isCartesian_iff,
+  rw [isCoCartesian_iff_isCartesian_opEquiv, Edge.isCartesian_iff,
     ← opFunctor.rlp_monomorphisms_map_iff (coslice.restrictionMap _ _ _)]
   let i : Δ[0] ⟶ Δ[1] := stdSimplex.δ 1
   let i' : Δ[0] ⟶ Δ[1] := stdSimplex.δ 0
@@ -161,22 +122,22 @@ theorem isCocartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
   have hslice_map {W K L C D M : SSet.{u}} {q₁ : K ⟶ C} {q₂ : L ⟶ D}
       (F : W ⟶ slice q₁) (j : L ⟶ K) (g : C ⟶ D) (h : j ≫ q₁ ≫ g = q₂)
       (u : M ⟶ L) :
-      join.map (F ≫ slice.map j g h) u ≫ (slice.homEquiv (𝟙 (slice q₂))).1 =
-        join.map F (u ≫ j) ≫ (slice.homEquiv (𝟙 (slice q₁))).1 ≫ g := by
-    have h1 : join.map (F ≫ slice.map j g h) (𝟙 L) ≫ (slice.homEquiv (𝟙 (slice q₂))).1 =
-        (slice.homEquiv (F ≫ slice.map j g h)).1 := by
+      join.map (F ≫ slice.map j g h) u ≫ (slice.homEquiv (𝟙 (slice q₂))).val =
+        join.map F (u ≫ j) ≫ (slice.homEquiv (𝟙 (slice q₁))).val ≫ g := by
+    have h1 : join.map (F ≫ slice.map j g h) (𝟙 L) ≫ (slice.homEquiv (𝟙 (slice q₂))).val =
+        (slice.homEquiv (F ≫ slice.map j g h)).val := by
       rw [← slice.homEquiv_comp_coe, Category.comp_id]
-    have h2 : join.map F (𝟙 K) ≫ (slice.homEquiv (𝟙 (slice q₁))).1 =
-        (slice.homEquiv F).1 := by
+    have h2 : join.map F (𝟙 K) ≫ (slice.homEquiv (𝟙 (slice q₁))).val =
+        (slice.homEquiv F).val := by
       rw [← slice.homEquiv_comp_coe, Category.comp_id]
-    calc join.map (F ≫ slice.map j g h) u ≫ (slice.homEquiv (𝟙 (slice q₂))).1
+    calc join.map (F ≫ slice.map j g h) u ≫ (slice.homEquiv (𝟙 (slice q₂))).val
         = join.map (𝟙 W) u ≫ join.map (F ≫ slice.map j g h) (𝟙 L) ≫
-            (slice.homEquiv (𝟙 (slice q₂))).1 := by
+            (slice.homEquiv (𝟙 (slice q₂))).val := by
           rw [← join.map_comp_assoc, Category.id_comp, Category.comp_id]
-      _ = join.map (𝟙 W) u ≫ (slice.homEquiv (F ≫ slice.map j g h)).1 := by rw [h1]
-      _ = join.map (𝟙 W) (u ≫ j) ≫ (slice.homEquiv F).1 ≫ g := by
+      _ = join.map (𝟙 W) u ≫ (slice.homEquiv (F ≫ slice.map j g h)).val := by rw [h1]
+      _ = join.map (𝟙 W) (u ≫ j) ≫ (slice.homEquiv F).val ≫ g := by
           rw [slice.homEquiv_comp_map_coe, ← join.map_comp_assoc, Category.id_comp]
-      _ = join.map F (u ≫ j) ≫ (slice.homEquiv (𝟙 (slice q₁))).1 ≫ g := by
+      _ = join.map F (u ≫ j) ≫ (slice.homEquiv (𝟙 (slice q₁))).val ≫ g := by
           rw [← h2, Category.assoc, ← join.map_comp_assoc, Category.id_comp, Category.comp_id]
   have hw₂ : f₂ ≫ e_C.hom = e_B.hom ≫ g₂ := by
     apply slice.hom_ext
@@ -200,9 +161,9 @@ theorem isCocartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
         Limits.pullbackComparison_comp_fst_assoc, ← opFunctor.map_comp_assoc,
         coslice.restrictionMap_fst]
     change (slice.homEquiv ((opFunctor.map (coslice.restrictionMap i p σ) ≫ e_bot.hom) ≫
-      Limits.pullback.fst g₁ g₂)).1 =
+      Limits.pullback.fst g₁ g₂)).val =
       (slice.homEquiv (e_top.hom ≫ (slice.restrictionMap i' (opFunctor.map p) σ' ≫
-        Limits.pullback.fst g₁ g₂))).1
+        Limits.pullback.fst g₁ g₂))).val
     rw [hL, slice.restrictionMap_fst]
     dsimp [e_A, e_top]
     simp only [slice.mapIso_hom, Iso.refl_hom, Iso.symm_hom, slice.homEquiv_comp_coe,
@@ -218,9 +179,9 @@ theorem isCocartesian_iff (f : X.Edge x y) (p : X ⟶ S) :
         Limits.pullbackComparison_comp_snd_assoc, ← opFunctor.map_comp_assoc,
         coslice.restrictionMap_snd]
     change (slice.homEquiv ((opFunctor.map (coslice.restrictionMap i p σ) ≫ e_bot.hom) ≫
-      Limits.pullback.snd g₁ g₂)).1 =
+      Limits.pullback.snd g₁ g₂)).val =
       (slice.homEquiv (e_top.hom ≫ (slice.restrictionMap i' (opFunctor.map p) σ' ≫
-        Limits.pullback.snd g₁ g₂))).1
+        Limits.pullback.snd g₁ g₂))).val
     rw [hL, slice.restrictionMap_snd]
     dsimp [e_B, e_top]
     simp only [slice.mapIso_hom, Iso.refl_hom, Iso.symm_hom, slice.homEquiv_comp_coe,
@@ -233,7 +194,7 @@ end Defs
 /-! ### Opposite duality, base change, and equivalence lifting -/
 
 section Properties
-variable {X S Z : SSet.{u}} {x y : X _⦋0⦌}
+variable {X S : SSet.{u}} {x y : X _⦋0⦌}
 private lemma isCartesian_iff_of_iso {X' S' : SSet.{u}} {x' y' : X' _⦋0⦌}
     (f : X.Edge x y) (f' : X'.Edge x' y') (p : X ⟶ S) (p' : X' ⟶ S')
     (eX : X ≅ X') (eS : S ≅ S') (hp : eX.hom ≫ p' = p ≫ eS.hom)
@@ -247,43 +208,17 @@ private lemma isCartesian_iff_of_iso {X' S' : SSet.{u}} {x' y' : X' _⦋0⦌}
   rw [Edge.map_edge, ← hf, ← NatTrans.comp_app_apply, eX.hom_inv_id, NatTrans.id_app,
     ConcreteCategory.id_apply]
 
-/-- The opposite edge `Edge.opEquiv f` is `(opFunctor.map p)`-cocartesian if and only if `f` is
+/-- The opposite edge `Edge.opEquiv f` is `(opFunctor.map p)`-coCartesian if and only if `f` is
 `p`-cartesian. -/
 @[simp, grind =]
-lemma isCocartesian_opEquiv_iff (f : X.Edge x y) (p : X ⟶ S) :
-    (Edge.opEquiv f).IsCocartesian (opFunctor.map p) ↔ f.IsCartesian p := by
-  rw [isCocartesian_iff_isCartesian_op]
+lemma isCoCartesian_opEquiv_iff (f : X.Edge x y) (p : X ⟶ S) :
+    (Edge.opEquiv f).IsCoCartesian (opFunctor.map p) ↔ f.IsCartesian p := by
+  rw [isCoCartesian_iff_isCartesian_opEquiv]
   refine isCartesian_iff_of_iso (Edge.opEquiv (Edge.opEquiv f)) f
     (opFunctor.map (opFunctor.map p)) p
     (opFunctorCompOpFunctorIso.app X) (opFunctorCompOpFunctorIso.app S)
     (opFunctorCompOpFunctorIso.hom.naturality p).symm ?_
   simp [Edge.opEquiv_edge]
-
-/-- Every edge is cocartesian along an isomorphism. -/
-lemma isCocartesian_of_isIso (f : X.Edge x y) (p : X ⟶ S) [IsIso p] : f.IsCocartesian p :=
-  (isCocartesian_iff_isCartesian_op f p).2
-    (Edge.isCartesian_of_isIso (Edge.opEquiv f) (opFunctor.map p))
-
-/-- Cocartesian edges are stable under pullback (base change): for a pullback square with top
-`t : X' ⟶ X`, left `p' : X' ⟶ S'`, right `p : X ⟶ S`, and bottom `b : S' ⟶ S`, an edge `f` of
-`X'` is `p'`-cocartesian whenever `f.map t` is `p`-cocartesian. -/
-lemma IsCocartesian.of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S}
-    {b : S' ⟶ S} (sq : IsPullback t p' p b) {x' y' : X' _⦋0⦌} {f : X'.Edge x' y'}
-    (hf : (f.map t).IsCocartesian p) : f.IsCocartesian p' := by
-  rw [isCocartesian_iff_isCartesian_op] at hf ⊢
-  refine Edge.IsCartesian.of_isPullback (sq.map opFunctor) (hf.of_edge_eq ?_)
-  rw [Edge.opEquiv_edge, Edge.map_edge, Edge.map_edge, opFunctor_map, Edge.opEquiv_edge,
-    Equiv.apply_symm_apply]
-
-/-- If `f` is `p`-cocartesian and `f.map p` is `r`-cocartesian, then `f` is
-`(p ≫ r)`-cocartesian. -/
-lemma IsCocartesian.comp {f : X.Edge x y} {p : X ⟶ S} {r : S ⟶ Z}
-    (hf : f.IsCocartesian p) (hpf : (f.map p).IsCocartesian r) : f.IsCocartesian (p ≫ r) := by
-  rw [isCocartesian_iff_isCartesian_op, opFunctor.map_comp]
-  rw [isCocartesian_iff_isCartesian_op] at hf hpf
-  refine hf.comp (hpf.of_edge_eq ?_)
-  rw [Edge.opEquiv_edge, Edge.map_edge, Edge.map_edge, opFunctor_map, Edge.opEquiv_edge,
-    Equiv.apply_symm_apply]
 
 private lemma join_map_stdSimplex_eq (n₁ n₂ m₁ m₂ : ℕ)
     (f : ⦋n₁⦌ ⟶ ⦋n₂⦌) (g : ⦋m₁⦌ ⟶ ⦋m₂⦌)
@@ -372,9 +307,9 @@ private lemma exists_leftInverse_of_isCartesian_of_isEquivalence_map
       cS ≫ slice.map (p := σf ≫ p) (q := i₀ ≫ σf ≫ p) i₀ (𝟙 S) (by simp) := by
     apply slice.hom_ext
     rw [slice.homEquiv_comp_map_coe, slice.homEquiv_comp_map_coe]
-    have hcy_coe : (slice.homEquiv cy).1 = (join.stdSimplexIso 0 0).hom ≫ e_idy :=
+    have hcy_coe : (slice.homEquiv cy).val = (join.stdSimplexIso 0 0).hom ≫ e_idy :=
       congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
-    have hcS_coe : (slice.homEquiv cS).1 =
+    have hcS_coe : (slice.homEquiv cS).val =
         (join.stdSimplexIso 0 1).hom ≫ yonedaEquiv.symm I.invHomId.simplex :=
       congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
     rw [hcy_coe, hcS_coe, join.map_id, Category.id_comp, Category.comp_id,
@@ -388,11 +323,11 @@ private lemma exists_leftInverse_of_isCartesian_of_isEquivalence_map
   have := hrf _ (monomorphisms.infer_property (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι)
   have sq₀ : CommSq (Subcomplex.isInitialBot.to _) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι rf b₀ :=
     ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
-  let τ₂ : join Δ[0] Δ[1] ⟶ X := (slice.homEquiv sq₀.lift).1
+  let τ₂ : join Δ[0] Δ[1] ⟶ X := (slice.homEquiv sq₀.lift).val
   let σ₂ : X _⦋2⦌ := yonedaEquiv ((join.stdSimplexIso 0 1).inv ≫ τ₂)
-  have hτ₂_inr : join.inr Δ[0] Δ[1] ≫ τ₂ = σf := (slice.homEquiv sq₀.lift).2
+  have hτ₂_inr : join.inr Δ[0] Δ[1] ≫ τ₂ = σf := (slice.homEquiv sq₀.lift).property
   have hτ₂_fst : join.map (𝟙 Δ[0]) i₀ ≫ τ₂ = (join.stdSimplexIso 0 0).hom ≫ e_idy := by
-    have h := congrArg (fun F ↦ (slice.homEquiv F).1) (sq₀.fac_right =≫ Limits.pullback.fst _ _)
+    have h := congrArg (fun F ↦ (slice.homEquiv F).val) (sq₀.fac_right =≫ Limits.pullback.fst _ _)
     rw [Category.assoc, slice.restrictionMap_fst, Limits.pullback.lift_fst,
       slice.homEquiv_comp_map_coe, Category.comp_id] at h
     exact h.trans (congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _))
@@ -542,16 +477,16 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
     slice.homEquiv.symm ⟨(join.stdSimplexIso 1 1).hom ≫ ω, by
       rw [reassoc_of% stdSimplex_one_one_inr, hω₀, stdSimplex.δ_comp_yonedaEquiv_symm,
         (CompStruct.idComp (f.map p)).d₀, Edge.map_edge, yonedaEquiv_symm_comp]⟩
-  have hv₀_coe : (slice.homEquiv v₀).1 =
+  have hv₀_coe : (slice.homEquiv v₀).val =
       (join.stdSimplexIso 0 1).hom ≫ yonedaEquiv.symm c_hf.simplex :=
     congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
-  have hv₁_coe : (slice.homEquiv v₁).1 =
+  have hv₁_coe : (slice.homEquiv v₁).val =
       (join.stdSimplexIso 0 1).hom ≫ yonedaEquiv.symm c_id.simplex :=
     congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
-  have hbX_coe : (slice.homEquiv bX).1 =
+  have hbX_coe : (slice.homEquiv bX).val =
       (join.stdSimplexIso 1 0).hom ≫ yonedaEquiv.symm c_id.simplex :=
     congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
-  have hbS_coe : (slice.homEquiv bS).1 = (join.stdSimplexIso 1 1).hom ≫ ω :=
+  have hbS_coe : (slice.homEquiv bS).val = (join.stdSimplexIso 1 1).hom ≫ ω :=
     congrArg Subtype.val (Equiv.apply_symm_apply slice.homEquiv _)
   have hbXS : bX ≫ slice.map (p := i₀ ≫ σf) (q := i₀ ≫ σf ≫ p) (𝟙 Δ[0]) p (by simp) =
       bS ≫ slice.map (p := σf ≫ p) (q := i₀ ≫ σf ≫ p) i₀ (𝟙 S) (by simp) := by
@@ -572,7 +507,7 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
       rw [Category.assoc, slice.restrictionMap_fst, Category.assoc, Limits.pullback.lift_fst,
         slice.homEquiv_comp_map_coe, slice.homEquiv_comp_coe, hbX_coe, Category.comp_id]
       fin_cases j
-      · change join.map (𝟙 Δ[0]) i₀ ≫ (slice.homEquiv v₁).1 =
+      · change join.map (𝟙 Δ[0]) i₀ ≫ (slice.homEquiv v₁).val =
           join.map (stdSimplex.δ 0) (𝟙 Δ[0]) ≫ (join.stdSimplexIso 1 0).hom ≫
             yonedaEquiv.symm c_id.simplex
         rw [hv₁_coe, ← cancel_epi (join.stdSimplexIso 0 0).inv, ← Category.assoc,
@@ -582,7 +517,7 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
           stdSimplex.δ 0 ≫ yonedaEquiv.symm c_id.simplex
         rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm,
           c_id.d₁, c_id.d₀]
-      · change join.map (𝟙 Δ[0]) i₀ ≫ (slice.homEquiv v₀).1 =
+      · change join.map (𝟙 Δ[0]) i₀ ≫ (slice.homEquiv v₀).val =
           join.map (stdSimplex.δ 1) (𝟙 Δ[0]) ≫ (join.stdSimplexIso 1 0).hom ≫
             yonedaEquiv.symm c_id.simplex
         rw [hv₀_coe, ← cancel_epi (join.stdSimplexIso 0 0).inv, ← Category.assoc,
@@ -597,7 +532,7 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
         slice.homEquiv_comp_map_coe, slice.homEquiv_comp_coe, hbS_coe, join.map_id,
         Category.id_comp]
       fin_cases j
-      · change (slice.homEquiv v₁).1 ≫ p =
+      · change (slice.homEquiv v₁).val ≫ p =
           join.map (stdSimplex.δ 0) (𝟙 Δ[1]) ≫ (join.stdSimplexIso 1 1).hom ≫ ω
         rw [hv₁_coe, ← cancel_epi (join.stdSimplexIso 0 1).inv,
           ← Category.assoc (join.stdSimplexIso 0 1).inv, Iso.inv_hom_id_assoc, ← Category.assoc,
@@ -605,7 +540,7 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
         change yonedaEquiv.symm c_id.simplex ≫ p = stdSimplex.δ 0 ≫ ω
         rw [hω₀, ← hc_id_map, yonedaEquiv_symm_comp]
         rfl
-      · change (slice.homEquiv v₀).1 ≫ p =
+      · change (slice.homEquiv v₀).val ≫ p =
           join.map (stdSimplex.δ 1) (𝟙 Δ[1]) ≫ (join.stdSimplexIso 1 1).hom ≫ ω
         rw [hv₀_coe, ← cancel_epi (join.stdSimplexIso 0 1).inv,
           ← Category.assoc (join.stdSimplexIso 0 1).inv, Iso.inv_hom_id_assoc, ← Category.assoc,
@@ -615,17 +550,17 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
         rfl
   have := hrf _ (monomorphisms.infer_property ∂Δ[1].ι)
   have sq₁ : CommSq hcomp_t.desc ∂Δ[1].ι rf b₁ := ⟨hsq₁⟩
-  obtain ⟨c_ξ⟩ := compStruct_id_id_of_join_hom c_hf (slice.homEquiv sq₁.lift).1
+  obtain ⟨c_ξ⟩ := compStruct_id_id_of_join_hom c_hf (slice.homEquiv sq₁.lift).val
     (by
-      have h1 := congrArg (fun F ↦ (slice.homEquiv F).1) (boundary.ι 1 ≫= sq₁.fac_left)
+      have h1 := congrArg (fun F ↦ (slice.homEquiv F).val) (boundary.ι 1 ≫= sq₁.fac_left)
       simpa only [boundary.ι_ι_assoc, hcomp_t.ι_desc, Fin.one_eq_zero_iff, Nat.succ_ne_self,
         ↓reduceIte, slice.homEquiv_comp_coe, hv₀_coe] using h1)
     (by
-      have h1 := congrArg (fun F ↦ (slice.homEquiv F).1) (boundary.ι 0 ≫= sq₁.fac_left)
+      have h1 := congrArg (fun F ↦ (slice.homEquiv F).val) (boundary.ι 0 ≫= sq₁.fac_left)
       simpa only [boundary.ι_ι_assoc, hcomp_t.ι_desc, ↓reduceIte,
         slice.homEquiv_comp_coe, hv₁_coe] using h1)
     (by
-      have h1 := congrArg (fun F ↦ (slice.homEquiv F).1)
+      have h1 := congrArg (fun F ↦ (slice.homEquiv F).val)
         (sq₁.fac_right =≫ Limits.pullback.fst _ _)
       rw [Category.assoc, slice.restrictionMap_fst, Limits.pullback.lift_fst,
         slice.homEquiv_comp_map_coe, Category.comp_id] at h1
@@ -640,16 +575,16 @@ theorem IsCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasic
   rw [isEquivalence_iff_isIso]
   exact ⟨homMk g.toTruncated, h_fg_ho, h_gf_ho⟩
 
-/-- Between quasicategories `X` and `S`, every `p`-cocartesian edge `f` of `X` whose base image
+/-- Between quasicategories `X` and `S`, every `p`-coCartesian edge `f` of `X` whose base image
 `f.map p` is an equivalence in `S` is itself an equivalence in `X`. -/
-theorem IsCocartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasicategory S]
-    {f : X.Edge x y} {p : X ⟶ S} (hf : f.IsCocartesian p) (he : (f.map p).IsEquivalence) :
+theorem IsCoCartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quasicategory S]
+    {f : X.Edge x y} {p : X ⟶ S} (hf : f.IsCoCartesian p) (he : (f.map p).IsEquivalence) :
     f.IsEquivalence := by
   have : Quasicategory X.op := (quasicategory_op_iff X).2 inferInstance
   have : Quasicategory S.op := (quasicategory_op_iff S).2 inferInstance
   rw [← isEquivalence_opEquiv_iff]
   refine IsCartesian.isEquivalence_of_isEquivalence_map
-    ((isCocartesian_iff_isCartesian_op f p).1 hf) ?_
+    ((isCoCartesian_iff_isCartesian_opEquiv f p).1 hf) ?_
   refine (isEquivalence_iff_of_edge_eq (e := Edge.opEquiv (f.map p)) ?_).1
     ((isEquivalence_opEquiv_iff (f.map p)).2 he)
   rw [Edge.opEquiv_edge, Edge.map_edge, Edge.map_edge, opFunctor_map, Edge.opEquiv_edge,
@@ -657,22 +592,14 @@ theorem IsCocartesian.isEquivalence_of_isEquivalence_map [Quasicategory X] [Quas
 
 end Properties
 end Edge
-/-- A morphism of simplicial sets `p : X ⟶ S` is a *cocartesian fibration* if it is an inner
-fibration and every edge `e : p x ⟶ s'` of `S` starting at the image of a vertex `x` of `X` lifts
-to a `p`-cocartesian edge `f : x ⟶ y` in `X` with `(f.map p).edge = e.edge`. -/
-@[mk_iff]
-class CocartesianFibration {X S : SSet.{u}} (p : X ⟶ S) : Prop extends InnerFibration p where
-  /-- Every base edge starting at `p.app _ x` admits a `p`-cocartesian lift starting at `x`. -/
-  exists_isCocartesian_lift {x : X _⦋0⦌} {s' : S _⦋0⦌} (e : S.Edge (p.app _ x) s') :
-    ∃ (y : X _⦋0⦌) (f : X.Edge x y), f.IsCocartesian p ∧ (f.map p).edge = e.edge
 
-/-- A morphism `p : X ⟶ S` is a cocartesian fibration if and only if its opposite
-`opFunctor.map p : X.op ⟶ S.op` is a cartesian fibration. -/
-theorem cocartesianFibration_iff_cartesianFibration_op {X S : SSet.{u}} (p : X ⟶ S) :
-    CocartesianFibration p ↔ CartesianFibration (opFunctor.map p) := by
+/-- A morphism `p : X ⟶ S` is a coCartesian fibration if and only if its opposite
+`opFunctor.map p : X.op ⟶ S.op` is a Cartesian fibration. -/
+theorem coCartesianFibration_iff_cartesianFibration_op {X S : SSet.{u}} (p : X ⟶ S) :
+    CoCartesianFibration p ↔ CartesianFibration (opFunctor.map p) := by
   constructor
   · intro hp
-    refine { mem := ((innerFibration_op_iff p).2 inferInstance).mem,
+    refine { mem := ((innerFibration_opFunctor_map_iff p).2 inferInstance).mem,
              exists_isCartesian_lift := fun {y' s'} e' ↦ ?_ }
     let x : X _⦋0⦌ := X.opObjEquiv y'
     let s : S _⦋0⦌ := S.opObjEquiv s'
@@ -682,18 +609,18 @@ theorem cocartesianFibration_iff_cartesianFibration_op {X S : SSet.{u}} (p : X �
     let e : S.Edge (p.app _ x) s := Edge.mk (S.opObjEquiv e'.edge)
       (S.opObjEquiv.symm.injective ((S.op_δ 0 e'.edge).symm.trans (e'.tgt_eq.trans hx)))
       (S.opObjEquiv.symm.injective ((S.op_δ 1 e'.edge).symm.trans (e'.src_eq.trans hs.symm)))
-    obtain ⟨y, f, hf, hfe⟩ := CocartesianFibration.exists_isCocartesian_lift (p := p) e
+    obtain ⟨y, f, hf, hfe⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) e
     have hy' : X.opObjEquiv.symm x = y' := Equiv.symm_apply_apply _ _
     let f' : X.op.Edge (X.opObjEquiv.symm y) y' := (Edge.opEquiv f).ofEq rfl hy'
     have hf'_edge : f'.edge = (Edge.opEquiv f).edge := Edge.ofEq_edge (Edge.opEquiv f) rfl hy'
     refine ⟨X.opObjEquiv.symm y, f',
-      ((Edge.isCocartesian_iff_isCartesian_op f p).1 hf).of_edge_eq hf'_edge.symm, ?_⟩
+      ((Edge.isCoCartesian_iff_isCartesian_opEquiv f p).1 hf).of_edge_eq hf'_edge.symm, ?_⟩
     rw [Edge.map_edge, hf'_edge, Edge.opEquiv_edge, opFunctor_map, Equiv.apply_symm_apply,
       ← Edge.map_edge f p, hfe]
     exact S.opObjEquiv.symm_apply_apply e'.edge
   · intro hp
-    refine { mem := ((innerFibration_op_iff p).1 inferInstance).mem,
-             exists_isCocartesian_lift := fun {x s'} e ↦ ?_ }
+    refine { mem := ((innerFibration_opFunctor_map_iff p).1 inferInstance).mem,
+             exists_isCoCartesian_lift := fun {x s'} e ↦ ?_ }
     let y' : X.op _⦋0⦌ := X.opObjEquiv.symm x
     have hy' : S.opObjEquiv.symm (p.app _ x) = (opFunctor.map p).app _ y' := by
       simp [y', opFunctor_map]
@@ -708,8 +635,8 @@ theorem cocartesianFibration_iff_cartesianFibration_op {X S : SSet.{u}} (p : X �
       (X.opObjEquiv.symm.injective ((X.op_δ 0 f'.edge).symm.trans f'.tgt_eq))
       (X.opObjEquiv.symm.injective
         ((X.op_δ 1 f'.edge).symm.trans (f'.src_eq.trans (X.opObjEquiv.symm_apply_apply x').symm)))
-    have hf : f.IsCocartesian p := by
-      rw [Edge.isCocartesian_iff_isCartesian_op]
+    have hf : f.IsCoCartesian p := by
+      rw [Edge.isCoCartesian_iff_isCartesian_opEquiv]
       exact hf'.of_edge_eq (by simp [f, Edge.opEquiv_edge])
     refine ⟨y, f, hf, ?_⟩
     apply S.opObjEquiv.symm.injective
@@ -718,19 +645,19 @@ theorem cocartesianFibration_iff_cartesianFibration_op {X S : SSet.{u}} (p : X �
       rfl
     rw [h1, hfe', he'_edge]
 
-/-- The opposite `opFunctor.map p` is a cartesian fibration if and only if `p` is a cocartesian
+/-- The opposite `opFunctor.map p` is a Cartesian fibration if and only if `p` is a coCartesian
 fibration. -/
 @[simp, grind =]
 theorem cartesianFibration_op_iff {X S : SSet.{u}} (p : X ⟶ S) :
-    CartesianFibration (opFunctor.map p) ↔ CocartesianFibration p :=
-  (cocartesianFibration_iff_cartesianFibration_op p).symm
+    CartesianFibration (opFunctor.map p) ↔ CoCartesianFibration p :=
+  (coCartesianFibration_iff_cartesianFibration_op p).symm
 
-/-- The opposite `opFunctor.map p` is a cocartesian fibration if and only if `p` is a cartesian
+/-- The opposite `opFunctor.map p` is a coCartesian fibration if and only if `p` is a Cartesian
 fibration. -/
 @[simp, grind =]
-theorem cocartesianFibration_op_iff {X S : SSet.{u}} (p : X ⟶ S) :
-    CocartesianFibration (opFunctor.map p) ↔ CartesianFibration p := by
-  rw [cocartesianFibration_iff_cartesianFibration_op]
+theorem coCartesianFibration_op_iff {X S : SSet.{u}} (p : X ⟶ S) :
+    CoCartesianFibration (opFunctor.map p) ↔ CartesianFibration p := by
+  rw [coCartesianFibration_iff_cartesianFibration_op]
   have hp : (opFunctorCompOpFunctorIso.app X).hom ≫ p =
       opFunctor.map (opFunctor.map p) ≫ (opFunctorCompOpFunctorIso.app S).hom :=
     (opFunctorCompOpFunctorIso.hom.naturality p).symm
@@ -744,78 +671,63 @@ theorem cocartesianFibration_op_iff {X S : SSet.{u}} (p : X ⟶ S) :
   exact ⟨fun _ ↦ CartesianFibration.of_isPullback sq',
     fun _ ↦ CartesianFibration.of_isPullback sq⟩
 
-namespace CocartesianFibration
-variable {X S Z : SSet.{u}}
+namespace CoCartesianFibration
+variable {X S : SSet.{u}}
 
-/-- Chosen target vertex of a `p`-cocartesian lift of `e : p x ⟶ s'` starting at `x`. -/
-noncomputable def chosenLiftTarget (p : X ⟶ S) [CocartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
+/-- Chosen target vertex of a `p`-coCartesian lift of `e : p x ⟶ s'` starting at `x`. -/
+noncomputable def chosenLiftTarget (p : X ⟶ S) [CoCartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
     (e : S.Edge (p.app _ x) s') : X _⦋0⦌ :=
-  (exists_isCocartesian_lift (p := p) e).choose
+  (exists_isCoCartesian_lift (p := p) e).choose
 
-/-- Chosen `p`-cocartesian edge `x ⟶ chosenLiftTarget p e` lifting `e : p x ⟶ s'`. -/
-noncomputable def chosenLiftEdge (p : X ⟶ S) [CocartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
+/-- Chosen `p`-coCartesian edge `x ⟶ chosenLiftTarget p e` lifting `e : p x ⟶ s'`. -/
+noncomputable def chosenLiftEdge (p : X ⟶ S) [CoCartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
     (e : S.Edge (p.app _ x) s') : X.Edge x (chosenLiftTarget p e) :=
-  (exists_isCocartesian_lift (p := p) e).choose_spec.choose
+  (exists_isCoCartesian_lift (p := p) e).choose_spec.choose
 
-/-- The chosen lift `chosenLiftEdge p e` is `p`-cocartesian. -/
-lemma isCocartesian_chosenLiftEdge (p : X ⟶ S) [CocartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
-    (e : S.Edge (p.app _ x) s') : (chosenLiftEdge p e).IsCocartesian p :=
-  (exists_isCocartesian_lift (p := p) e).choose_spec.choose_spec.1
+/-- The chosen lift `chosenLiftEdge p e` is `p`-coCartesian. -/
+lemma isCoCartesian_chosenLiftEdge (p : X ⟶ S) [CoCartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
+    (e : S.Edge (p.app _ x) s') : (chosenLiftEdge p e).IsCoCartesian p :=
+  (exists_isCoCartesian_lift (p := p) e).choose_spec.choose_spec.1
 
 /-- Pushing `chosenLiftEdge p e` forward along `p` recovers the underlying `1`-simplex of `e`. -/
-lemma map_chosenLiftEdge (p : X ⟶ S) [CocartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
+lemma map_chosenLiftEdge (p : X ⟶ S) [CoCartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
     (e : S.Edge (p.app _ x) s') : ((chosenLiftEdge p e).map p).edge = e.edge :=
-  (exists_isCocartesian_lift (p := p) e).choose_spec.choose_spec.2
+  (exists_isCoCartesian_lift (p := p) e).choose_spec.choose_spec.2
 
 /-- Applying `p` to the underlying `1`-simplex of `chosenLiftEdge p e` yields `e.edge`. -/
 @[simp]
-lemma app_chosenLiftEdge_edge (p : X ⟶ S) [CocartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
+lemma app_chosenLiftEdge_edge (p : X ⟶ S) [CoCartesianFibration p] {x : X _⦋0⦌} {s' : S _⦋0⦌}
     (e : S.Edge (p.app _ x) s') : p.app _ (chosenLiftEdge p e).edge = e.edge :=
   map_chosenLiftEdge p e
 
-/-- The opposite of a cocartesian fibration is a cartesian fibration. -/
-instance cartesianFibration_op (p : X ⟶ S) [CocartesianFibration p] :
+/-- The opposite of a coCartesian fibration is a Cartesian fibration. -/
+instance cartesianFibration_op (p : X ⟶ S) [CoCartesianFibration p] :
     CartesianFibration (opFunctor.map p) :=
-  (cocartesianFibration_iff_cartesianFibration_op p).1 inferInstance
+  (coCartesianFibration_iff_cartesianFibration_op p).1 inferInstance
 
-/-- The opposite of a cartesian fibration is a cocartesian fibration. -/
+/-- The opposite of a Cartesian fibration is a coCartesian fibration. -/
 instance op_of_cartesianFibration (p : X ⟶ S) [CartesianFibration p] :
-    CocartesianFibration (opFunctor.map p) :=
-  (cocartesianFibration_op_iff p).2 inferInstance
+    CoCartesianFibration (opFunctor.map p) :=
+  (coCartesianFibration_op_iff p).2 inferInstance
 
-/-- Every isomorphism of simplicial sets is a cocartesian fibration. -/
-instance of_isIso (p : X ⟶ S) [IsIso p] : CocartesianFibration p :=
-  (cocartesianFibration_iff_cartesianFibration_op p).2 inferInstance
-
-/-- Cocartesian fibrations are stable under pullback (base change). -/
-lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
-    (sq : IsPullback t p' p b) [CocartesianFibration p] : CocartesianFibration p' :=
-  (cocartesianFibration_iff_cartesianFibration_op p').2
-    (CartesianFibration.of_isPullback (sq.map opFunctor))
-
-/-- Cocartesian fibrations are closed under composition. -/
-instance comp (p : X ⟶ S) (r : S ⟶ Z) [CocartesianFibration p] [CocartesianFibration r] :
-    CocartesianFibration (p ≫ r) := by
-  rw [cocartesianFibration_iff_cartesianFibration_op, opFunctor.map_comp]
-  infer_instance
-
-/-- Every cocartesian fibration whose codomain `S` is a quasicategory is a categorical fibration. -/
-instance categoricalFibration [Quasicategory S] (p : X ⟶ S) [CocartesianFibration p] :
+/-- Every coCartesian fibration whose codomain `S` is a quasicategory is a categorical fibration. -/
+instance categoricalFibration [Quasicategory S] (p : X ⟶ S) [CoCartesianFibration p] :
     CategoricalFibration p where
   exists_isEquivalence_lift x₀ {s₁} e he := by
     have : Quasicategory X := quasicategory_of_innerFibration p
     refine ⟨chosenLiftTarget p e, chosenLiftEdge p e, ?_, map_chosenLiftEdge p e⟩
-    exact (isCocartesian_chosenLiftEdge p e).isEquivalence_of_isEquivalence_map
+    exact (isCoCartesian_chosenLiftEdge p e).isEquivalence_of_isEquivalence_map
       ((Edge.isEquivalence_iff_of_edge_eq (map_chosenLiftEdge p e)).2 he)
 
-end CocartesianFibration
-/-- Positive and negative witnesses for `CocartesianFibration` on the nontrivial simplicial set
-`Δ[1]`: `𝟙 Δ[1]` is a cocartesian fibration, whereas the vertex inclusion `stdSimplex.δ 1 : Δ[0] ⟶
-Δ[1]` (selecting vertex `0`) is an inner fibration that is not a cocartesian fibration. -/
-theorem stdSimplex.not_cocartesianFibration_δ_one :
-    CocartesianFibration (𝟙 (Δ[1] : SSet.{u})) ∧
+end CoCartesianFibration
+
+/-- Positive and negative witnesses for `CoCartesianFibration` on the nontrivial simplicial set
+`Δ[1]`: `𝟙 Δ[1]` is a coCartesian fibration, whereas the vertex inclusion `stdSimplex.δ 1 : Δ[0] ⟶
+Δ[1]` (selecting vertex `0`) is an inner fibration that is not a coCartesian fibration. -/
+theorem stdSimplex.not_coCartesianFibration_δ_one :
+    CoCartesianFibration (𝟙 (Δ[1] : SSet.{u})) ∧
       InnerFibration (stdSimplex.δ (1 : Fin 2) : Δ[0] ⟶ (Δ[1] : SSet.{u})) ∧
-      ¬ CocartesianFibration (stdSimplex.δ (1 : Fin 2) : Δ[0] ⟶ (Δ[1] : SSet.{u})) := by
+      ¬ CoCartesianFibration (stdSimplex.δ (1 : Fin 2) : Δ[0] ⟶ (Δ[1] : SSet.{u})) := by
   refine ⟨inferInstance, inferInstance, fun h ↦ ?_⟩
   let x₀ : (Δ[0] : SSet.{u}) _⦋0⦌ := stdSimplex.obj₀Equiv.symm 0
   let v₀ : (Δ[1] : SSet.{u}) _⦋0⦌ := (stdSimplex.δ (1 : Fin 2)).app _ x₀
@@ -824,7 +736,7 @@ theorem stdSimplex.not_cocartesianFibration_δ_one :
   let e : (Δ[1] : SSet.{u}).Edge v₀ v₁ := Edge.mk (yonedaEquiv (𝟙 Δ[1]))
     (by rw [hv₀]; exact stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)
     (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)
-  obtain ⟨y, f, -, hfe⟩ := h.exists_isCocartesian_lift e
+  obtain ⟨y, f, -, hfe⟩ := h.exists_isCoCartesian_lift e
   have h01 := congrArg (fun s : (Δ[1] : SSet.{u}) _⦋1⦌ ↦ s 1) hfe
   have hl : ((f.map (stdSimplex.δ (1 : Fin 2))).edge : Δ[1] _⦋1⦌) 1 = 0 := by
     change ((stdSimplex.δ (1 : Fin 2)).app _ f.edge) 1 = 0

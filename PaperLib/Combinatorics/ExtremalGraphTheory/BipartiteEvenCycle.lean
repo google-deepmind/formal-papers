@@ -1177,8 +1177,9 @@ private lemma erase_vertex_induce_bipartite {V : Type*} [Fintype V] [DecidableEq
     (hUW : G.IsBipartiteWith (U : Set V) (W : Set V)) {m : ℕ}
     (hfree : (cycleGraph m).Free G) {u : V} (hu : u ∈ U) :
     let G'' := G.induce ((Finset.univ.erase u : Finset V) : Set V)
-    let U'' : Finset (Finset.univ.erase u : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U.erase u
-    let W'' : Finset (Finset.univ.erase u : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W
+    let U'' : Finset (Finset.univ.erase u : Finset V) :=
+        Finset.univ.filter fun x ↦ x.val ∈ U.erase u
+    let W'' : Finset (Finset.univ.erase u : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W
     G''.IsBipartiteWith (U'' : Set _) (W'' : Set _) ∧
       U''.card = U.card - 1 ∧ W''.card = W.card ∧
       (cycleGraph m).Free G'' ∧
@@ -1189,19 +1190,19 @@ private lemma erase_vertex_induce_bipartite {V : Type*} [Fintype V] [DecidableEq
   refine ⟨⟨Set.disjoint_left.mpr fun x hxU hxW ↦ ?_, fun x y hadj ↦ ?_⟩, ?_, ?_, fun ⟨f⟩ ↦ ?_, ?_⟩
   · simp only [U'', W'', mem_coe, mem_filter, mem_univ, true_and] at hxU hxW
     exact Finset.disjoint_left.mp hdisj (mem_of_mem_erase hxU) hxW
-  · have hxne : x.1 ≠ u := (mem_erase.mp x.2).1
-    have hyne : y.1 ≠ u := (mem_erase.mp y.2).1
+  · have hxne : x.val ≠ u := (mem_erase.mp x.property).1
+    have hyne : y.val ≠ u := (mem_erase.mp y.property).1
     rcases hUW.mem_of_adj hadj with ⟨hxU, hyW⟩ | ⟨hxW, hyU⟩
     · exact Or.inl ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ x, mem_erase.mpr ⟨hxne, hxU⟩⟩),
         mem_coe.mpr (mem_filter.mpr ⟨mem_univ y, hyW⟩)⟩
     · exact Or.inr ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ x, hxW⟩),
         mem_coe.mpr (mem_filter.mpr ⟨mem_univ y, mem_erase.mpr ⟨hyne, hyU⟩⟩)⟩
   · rw [← card_erase_of_mem hu]
-    exact card_bij (fun x _ ↦ x.1) (fun _ hx ↦ (mem_filter.mp hx).2)
+    exact card_bij (fun x _ ↦ x.val) (fun _ hx ↦ (mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, mem_erase.mpr ⟨ne_of_mem_erase hx, mem_univ x⟩⟩,
         mem_filter.mpr ⟨mem_univ _, hx⟩, rfl⟩)
-  · exact card_bij (fun x _ ↦ x.1) (fun _ hx ↦ (mem_filter.mp hx).2)
+  · exact card_bij (fun x _ ↦ x.val) (fun _ hx ↦ (mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, mem_erase.mpr ⟨fun h ↦ Finset.disjoint_left.mp hdisj hu (h ▸ hw),
         mem_univ w⟩⟩, mem_filter.mpr ⟨mem_univ _, hw⟩, rfl⟩)
@@ -1259,8 +1260,8 @@ private lemma card_edgeFinset_le_nvPotential_of_le {k : ℕ} (hk : 3 ≤ k) :
         obtain ⟨_, _, hSA_pos, _, hApart, hBpart, hHbip, hHfree, _⟩ :=
           card_edgeFinset_le_bfsBall_add_parts G hAB (by omega) hr1 hrk hv₀A hfree'
         let H := G.induce ((Finset.univ \ S : Finset V) : Set V)
-        let A'' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun z ↦ z.1 ∈ A \ S
-        let B'' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun z ↦ z.1 ∈ B \ S
+        let A'' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun z ↦ z.val ∈ A \ S
+        let B'' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun z ↦ z.val ∈ B \ S
         have hA''_eq : A''.card = A.card - (S ∩ A).card := Nat.eq_sub_of_add_eq hApart
         have hB''_eq : B''.card = B.card - (S ∩ B).card := Nat.eq_sub_of_add_eq hBpart
         have hlt_N : A''.card + B''.card < N := by
@@ -1299,8 +1300,8 @@ theorem card_edgeFinset_le_of_isBipartite_free_cycleGraph_two_mul_even {V : Type
   classical
   obtain ⟨hAB, hA_card, hB_card, hE_card, hH_free⟩ := exists_fintype_bipartite_eq_edgeFinset hUW
   set H := G.induce ((U ∪ W : Finset V) : Set V)
-  set A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U
-  set B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W
+  set A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ U
+  set B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W
   rw [← hE_card, ← hA_card, ← hB_card]
   rcases eq_or_lt_of_le hk with rfl | hk3
   · have hkst := card_edgeFinset_le_of_free_cycleGraph_four hAB (hH_free hfree)
@@ -1388,8 +1389,8 @@ theorem card_edgeFinset_le_of_isBipartite_free_cycleGraph_two_mul {V : Type*}
       · exact hgt
     obtain ⟨hAB, hA_card, hB_card, hE_card, hH_free⟩ := exists_fintype_bipartite_eq_edgeFinset hUW
     set H := G.induce ((U ∪ W : Finset V) : Set V)
-    set A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U
-    set B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W
+    set A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ U
+    set B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W
     rw [← hE_card, ← hA_card, ← hB_card]
     have hbd := card_edgeFinset_le_nvPotential_of_le hk3 (A.card + B.card) H A B le_rfl
       hAB (hH_free hfree)

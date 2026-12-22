@@ -63,14 +63,14 @@ lemma lowerUnitriangularToeplitz_def {R : Type*} [Zero R] [One R] (α : ℕ → 
 lemma lowerUnitriangularToeplitz_apply {R : Type*} [Zero R] [One R] (α : ℕ → R) (T : ℕ)
     (i j : Fin T) :
     lowerUnitriangularToeplitz α T i j =
-      if i.1 = j.1 then 1 else if j.1 < i.1 then α (i.1 - j.1 + 1) else 0 := by
+      if i.val = j.val then 1 else if j.val < i.val then α (i.val - j.val + 1) else 0 := by
   rw [lowerUnitriangularToeplitz_def, Matrix.toeplitzOfInt_apply]
-  rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
+  rcases lt_trichotomy i.val j.val with hlt | heq | hgt
   · have h1 : (i : ℤ) - j ≠ 0 := by omega
     simp [hlt.ne, not_lt_of_gt hlt, h1]
   · simp [heq]
   · have h1 : (i : ℤ) - j ≠ 0 := by omega
-    have hto : ((i : ℤ) - j).toNat = i.1 - j.1 := by omega
+    have hto : ((i : ℤ) - j).toNat = i.val - j.val := by omega
     simp [hgt.ne', hgt, h1, hto]
 
 /-- `Matrix.lowerUnitriangularToeplitz α T` satisfies `Matrix.IsToeplitz`. -/
@@ -88,7 +88,7 @@ lemma isLowerTriangular_lowerUnitriangularToeplitz {R : Type*} [Zero R] [One R]
     (α : ℕ → R) (T : ℕ) :
     (lowerUnitriangularToeplitz α T).IsLowerTriangular := by
   intro i j hij
-  have hij' : i.1 < j.1 := hij
+  have hij' : i.val < j.val := hij
   simp [ne_of_lt hij', not_lt_of_gt hij']
 
 /-- The determinant of `Matrix.lowerUnitriangularToeplitz α T` over any commutative ring equals
@@ -113,14 +113,16 @@ $$x_k = \beta(k + 1) - \sum_{t = 0}^{k - 1} x_t \, \alpha(k + 1 - t).$$ -/
 def lowerUnitriangularForwardSub {R : Type*} [Ring R] (α β : ℕ → R) : ℕ → R
   | k =>
     β (k + 1) -
-      ∑ t : Fin k, lowerUnitriangularForwardSub α β t.1 * α (k + 1 - t.1)
+      ∑ t : Fin k, lowerUnitriangularForwardSub α β t.val * α (k + 1 - t.val)
 
 /-- Explicit recurrence for `Matrix.lowerUnitriangularForwardSub` using `Finset.range`. -/
 lemma lowerUnitriangularForwardSub_def {R : Type*} [Ring R] (α β : ℕ → R) (k : ℕ) :
     lowerUnitriangularForwardSub α β k =
       β (k + 1) -
         ∑ t ∈ range k, lowerUnitriangularForwardSub α β t * α (k + 1 - t) := by
-  rw [lowerUnitriangularForwardSub, Finset.sum_fin_eq_sum_range]
+  rw [lowerUnitriangularForwardSub]
+  dsimp only
+  rw [Finset.sum_fin_eq_sum_range]
   refine congrArg _ (sum_congr rfl fun t ht ↦ ?_)
   simp [mem_range.mp ht]
 
@@ -152,58 +154,58 @@ lemma lowerUnitriangularForwardSub_two {R : Type*} [CommRing R] (α β : ℕ →
 theorem lowerUnitriangularToeplitz_mulVec_forwardSub {R : Type*} [CommRing R]
     (α β : ℕ → R) (T : ℕ) :
     lowerUnitriangularToeplitz α T *ᵥ
-        (fun j : Fin T ↦ lowerUnitriangularForwardSub α β j.1) =
-      fun i : Fin T ↦ β (i.1 + 1) := by
+        (fun j : Fin T ↦ lowerUnitriangularForwardSub α β j.val) =
+      fun i : Fin T ↦ β (i.val + 1) := by
   ext i
   let x : ℕ → R := lowerUnitriangularForwardSub α β
   let g : ℕ → R := fun j ↦
-    if j = i.1 then x i.1 else if j < i.1 then α (i.1 - j + 1) * x j else 0
-  have hfin : ∑ j : Fin T, lowerUnitriangularToeplitz α T i j * x j.1 =
+    if j = i.val then x i.val else if j < i.val then α (i.val - j + 1) * x j else 0
+  have hfin : ∑ j : Fin T, lowerUnitriangularToeplitz α T i j * x j.val =
       ∑ j ∈ range T, g j := by
     rw [Finset.sum_fin_eq_sum_range]
     refine sum_congr rfl fun j hj ↦ ?_
     have hjT : j < T := mem_range.mp hj
     dsimp only
     rw [dite_eq_left hjT]
-    rcases lt_trichotomy j i.1 with hlt | rfl | hgt
-    · have h1 : lowerUnitriangularToeplitz α T i ⟨j, hjT⟩ = α (i.1 - j + 1) := by
+    rcases lt_trichotomy j i.val with hlt | rfl | hgt
+    · have h1 : lowerUnitriangularToeplitz α T i ⟨j, hjT⟩ = α (i.val - j + 1) := by
         simp [hlt.ne', hlt]
-      have h2 : g j = α (i.1 - j + 1) * x j := by
+      have h2 : g j = α (i.val - j + 1) * x j := by
         simp [g, hlt.ne, hlt]
       rw [h1, h2, mul_comm]
     · simp [g]
-    · have hnot : ¬ (j < i.1) := not_lt_of_gt hgt
+    · have hnot : ¬ (j < i.val) := not_lt_of_gt hgt
       have h1 : lowerUnitriangularToeplitz α T i ⟨j, hjT⟩ = 0 := by
         simp [hgt.ne, hnot]
       have h2 : g j = 0 := by
         simp [g, hgt.ne', hnot]
       rw [h1, h2, zero_mul]
   have hsumT : ∑ j ∈ range T, g j =
-      (∑ j ∈ range i.1, g j) + ∑ t ∈ range (T - i.1), g (i.1 + t) := by
-    have hTi : i.1 + (T - i.1) = T := Nat.add_sub_of_le i.isLt.le
+      (∑ j ∈ range i.val, g j) + ∑ t ∈ range (T - i.val), g (i.val + t) := by
+    have hTi : i.val + (T - i.val) = T := Nat.add_sub_of_le i.isLt.le
     conv_lhs => rw [← hTi]
-    exact sum_range_add g i.1 (T - i.1)
-  have hleft : ∑ j ∈ range i.1, g j = ∑ t ∈ range i.1, α (i.1 - t + 1) * x t := by
+    exact sum_range_add g i.val (T - i.val)
+  have hleft : ∑ j ∈ range i.val, g j = ∑ t ∈ range i.val, α (i.val - t + 1) * x t := by
     refine sum_congr rfl fun t ht ↦ ?_
-    have hti : t < i.1 := mem_range.mp ht
+    have hti : t < i.val := mem_range.mp ht
     simp [g, ne_of_lt hti, hti]
-  have hright : ∑ t ∈ range (T - i.1), g (i.1 + t) = x i.1 := by
-    obtain ⟨m, hm⟩ : ∃ m, T - i.1 = m + 1 := ⟨T - i.1 - 1, by omega⟩
+  have hright : ∑ t ∈ range (T - i.val), g (i.val + t) = x i.val := by
+    obtain ⟨m, hm⟩ : ∃ m, T - i.val = m + 1 := ⟨T - i.val - 1, by omega⟩
     rw [hm, sum_range_succ']
-    have h0 : g (i.1 + 0) = x i.1 := by simp [g]
-    have hrest : ∑ t ∈ range m, g (i.1 + (t + 1)) = 0 := by
+    have h0 : g (i.val + 0) = x i.val := by simp [g]
+    have hrest : ∑ t ∈ range m, g (i.val + (t + 1)) = 0 := by
       refine sum_eq_zero fun t _ ↦ ?_
-      have hgt : i.1 < i.1 + (t + 1) := by omega
+      have hgt : i.val < i.val + (t + 1) := by omega
       simp [g, not_lt_of_gt hgt]
     rw [h0, hrest, zero_add]
-  have hsum_eq : ∑ t ∈ range i.1, α (i.1 - t + 1) * x t =
-      ∑ t ∈ range i.1, x t * α (i.1 + 1 - t) := by
+  have hsum_eq : ∑ t ∈ range i.val, α (i.val - t + 1) * x t =
+      ∑ t ∈ range i.val, x t * α (i.val + 1 - t) := by
     refine sum_congr rfl fun t ht ↦ ?_
-    have hti : t < i.1 := mem_range.mp ht
-    have hidx : i.1 - t + 1 = i.1 + 1 - t := by omega
+    have hti : t < i.val := mem_range.mp ht
+    have hidx : i.val - t + 1 = i.val + 1 - t := by omega
     rw [hidx, mul_comm]
   rw [Matrix.mulVec_apply]
-  change ∑ j : Fin T, lowerUnitriangularToeplitz α T i j * x j.1 = β (i.1 + 1)
+  change ∑ j : Fin T, lowerUnitriangularToeplitz α T i j * x j.val = β (i.val + 1)
   rw [hfin, hsumT, hleft, hright, hsum_eq]
   dsimp only [x]
   conv_lhs => rhs; rw [lowerUnitriangularForwardSub_def]
@@ -214,8 +216,8 @@ commutative ring: `x` satisfies `lowerUnitriangularToeplitz α T *ᵥ x = (fun i
 if and only if `x j = lowerUnitriangularForwardSub α β j` for every `j : Fin T`. -/
 theorem lowerUnitriangularToeplitz_mulVec_eq_iff {R : Type*} [CommRing R]
     (α β : ℕ → R) (T : ℕ) (x : Fin T → R) :
-    lowerUnitriangularToeplitz α T *ᵥ x = (fun i : Fin T ↦ β (i.1 + 1)) ↔
-      x = fun j : Fin T ↦ lowerUnitriangularForwardSub α β j.1 := by
+    lowerUnitriangularToeplitz α T *ᵥ x = (fun i : Fin T ↦ β (i.val + 1)) ↔
+      x = fun j : Fin T ↦ lowerUnitriangularForwardSub α β j.val := by
   have hinj : Function.Injective (lowerUnitriangularToeplitz α T).mulVec :=
     Matrix.mulVec_injective_of_isUnit
       ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_det_lowerUnitriangularToeplitz α T))
@@ -241,7 +243,7 @@ theorem exists_lowerUnitriangularToeplitz_witness_three :
       lowerUnitriangularForwardSub α β 0 = 1 ∧
       lowerUnitriangularForwardSub α β 1 = 3 ∧
       lowerUnitriangularForwardSub α β 2 = 9 / 2 ∧
-      M *ᵥ ![1, 3, 9 / 2] = fun i : Fin 3 ↦ β (i.1 + 1) := by
+      M *ᵥ ![1, 3, 9 / 2] = fun i : Fin 3 ↦ β (i.val + 1) := by
   dsimp only
   let α : ℕ → ℝ := fun k ↦ (k : ℝ) / 2
   let β : ℕ → ℝ := fun k ↦ (k : ℝ) ^ 2
@@ -253,11 +255,11 @@ theorem exists_lowerUnitriangularToeplitz_witness_three :
   have hx2 : lowerUnitriangularForwardSub α β 2 = 9 / 2 := by
     rw [lowerUnitriangularForwardSub_two]
     norm_num [α, β]
-  have hvec : (fun j : Fin 3 ↦ lowerUnitriangularForwardSub α β j.1) = ![1, 3, 9 / 2] := by
+  have hvec : (fun j : Fin 3 ↦ lowerUnitriangularForwardSub α β j.val) = ![1, 3, 9 / 2] := by
     ext j
     fin_cases j <;> simp [hx0, hx1, hx2]
   have hmv : lowerUnitriangularToeplitz α 3 *ᵥ ![1, 3, 9 / 2] =
-      fun i : Fin 3 ↦ β (i.1 + 1) := by
+      fun i : Fin 3 ↦ β (i.val + 1) := by
     rw [← hvec]
     exact lowerUnitriangularToeplitz_mulVec_forwardSub α β 3
   exact ⟨isToeplitz_lowerUnitriangularToeplitz α 3,

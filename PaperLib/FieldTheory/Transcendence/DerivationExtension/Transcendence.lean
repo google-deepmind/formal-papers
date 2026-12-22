@@ -90,6 +90,8 @@ dropped in uniqueness across algebraic extensions.
 - M. Kuczma, *An Introduction to the Theory of Functional Equations and Inequalities*, 2nd edition,
   Birkhäuser Basel, 2009, DOI: 10.1007/978-3-7643-8749-5.
 - N. Bourbaki, *Algebra. II. Chapters 4--7*, Springer-Verlag, Berlin, 1990, ISBN: 3-540-19375-8.
+* Włodzimierz Fechner, Eszter Gselmann, *A characterization of differential operators in the
+  ring of complex polynomials*, arXiv:2311.04671 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -467,7 +469,7 @@ theorem zmodTwoFormalDerivation_algebraMap_adjoin_X_sq
       algebraMap_mem' := fun c ↦ D₀.map_algebraMap c }
   have hle : IntermediateField.adjoin (ZMod 2) ({(_root_.RatFunc.X : K) ^ 2} : Set K) ≤ E :=
     IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr zmodTwoFormalDerivation_X_sq)
-  exact hle y.2
+  exact hle y.property
 
 /-- **Positive-characteristic sharpness of `[CharZero K]`**: on `K = RatFunc (ZMod 2)` over its
 algebraic subfield `F = IntermediateField.adjoin (ZMod 2) {RatFunc.X ^ 2}` (for which `s = ∅` is a
@@ -483,7 +485,7 @@ theorem exists_ne_zero_zderivation_vanishing_on_algebraic_subfield_charTwo :
           ∀ x : (∅ : Set (_root_.RatFunc (ZMod 2))), D (x : _root_.RatFunc (ZMod 2)) = 0 :=
   ⟨isTranscendenceBasis_empty_adjoin_X_sq_zmod_two, zmodTwoFormalDerivation,
     zmodTwoFormalDerivation_ne_zero, zmodTwoFormalDerivation_algebraMap_adjoin_X_sq,
-    fun x ↦ x.2.elim⟩
+    fun x ↦ x.property.elim⟩
 
 end RatFunc
 

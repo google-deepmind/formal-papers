@@ -10,7 +10,7 @@ public import PaperLib.RepresentationTheory.ClassicalGroups.UnitaryWeylIntegrati
 public import TauCeti.Combinatorics.Young.RimHook
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
 import TauCeti.RepresentationTheory.Compact.Intertwiner.Dimension
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MurnaghanNakayama
@@ -50,6 +50,11 @@ $\mathrm{tr}(U^r)$, $\mathrm{tr}(U)$, and $\mathrm{tr}(U^{-1})$.
   `TauCeti.dominantWeight_isBorderStrip_witness_pos_neg`,
   `TauCeti.unitaryWeylChar_two_orthogonality_witness`,
   `TauCeti.weylDimension_two_pieri_witness`.
+
+## References
+
+* Thibaut Lemoine, *Almost flat highest weights and application to Wilson loops on compact
+  surfaces*, arXiv:2303.11286 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,23 +273,23 @@ variable {N : ℕ}
 /-- A dominant weight `μ` **covers** `l` in the Pieri / Young-lattice sense when `μ` is obtained
 from `l` by incrementing a single coordinate by `1`. -/
 def Covers (μ l : DominantWeight N) : Prop :=
-  ∃ i : Fin N, μ.1 i = l.1 i + 1 ∧ ∀ j ≠ i, μ.1 j = l.1 j
+  ∃ i : Fin N, μ.val i = l.val i + 1 ∧ ∀ j ≠ i, μ.val j = l.val j
 
 /-- Definitional unfolding of `TauCeti.DominantWeight.Covers`. -/
 theorem covers_def (μ l : DominantWeight N) :
-    μ.Covers l ↔ ∃ i : Fin N, μ.1 i = l.1 i + 1 ∧ ∀ j ≠ i, μ.1 j = l.1 j :=
+    μ.Covers l ↔ ∃ i : Fin N, μ.val i = l.val i + 1 ∧ ∀ j ≠ i, μ.val j = l.val j :=
   Iff.rfl
 
 /-- Characterization of `TauCeti.DominantWeight.Covers`. -/
 @[simp, grind =]
 theorem covers_iff (μ l : DominantWeight N) :
-    μ.Covers l ↔ ∃ i : Fin N, μ.1 i = l.1 i + 1 ∧ ∀ j ≠ i, μ.1 j = l.1 j :=
+    μ.Covers l ↔ ∃ i : Fin N, μ.val i = l.val i + 1 ∧ ∀ j ≠ i, μ.val j = l.val j :=
   Iff.rfl
 
 private noncomputable def addOneOption (l : DominantWeight N) (i : Fin N) :
     Option (DominantWeight N) :=
-  @dite _ (Antitone (Function.update l.1 i (l.1 i + 1))) (Classical.propDecidable _)
-    (fun h ↦ some ⟨Function.update l.1 i (l.1 i + 1), h⟩)
+  @dite _ (Antitone (Function.update l.val i (l.val i + 1))) (Classical.propDecidable _)
+    (fun h ↦ some ⟨Function.update l.val i (l.val i + 1), h⟩)
     (fun _ ↦ none)
 
 private theorem addOneOption_inj (l : DominantWeight N) {i₁ i₂ : Fin N} {μ : DominantWeight N}
@@ -318,11 +323,11 @@ theorem mem_upperCovers {μ l : DominantWeight N} : μ ∈ l.upperCovers ↔ μ.
     subst hi
     exact ⟨i, by simp, fun j hj ↦ by simp [Function.update_of_ne hj]⟩
   · rintro ⟨i, hi, hne⟩
-    have hfun : Function.update l.1 i (l.1 i + 1) = μ.1 := funext fun j ↦ by
+    have hfun : Function.update l.val i (l.val i + 1) = μ.val := funext fun j ↦ by
       by_cases hj : j = i
       · subst hj; simpa using hi.symm
       · simp [Function.update_of_ne hj, hne j hj]
-    have hanti : Antitone (Function.update l.1 i (l.1 i + 1)) := hfun ▸ μ.antitone
+    have hanti : Antitone (Function.update l.val i (l.val i + 1)) := hfun ▸ μ.antitone
     refine ⟨i, ?_⟩
     split_ifs
     exact congrArg some (Subtype.ext hfun)
@@ -331,7 +336,7 @@ theorem mem_upperCovers {μ l : DominantWeight N} : μ ∈ l.upperCovers ↔ μ.
 `l.upperCovers` is nonempty. -/
 theorem upperCovers_nonempty [NeZero N] (l : DominantWeight N) : l.upperCovers.Nonempty := by
   let i₀ : Fin N := ⟨0, Nat.pos_of_ne_zero (NeZero.ne N)⟩
-  have hanti : Antitone (Function.update l.1 i₀ (l.1 i₀ + 1)) := fun a b hab ↦ by
+  have hanti : Antitone (Function.update l.val i₀ (l.val i₀ + 1)) := fun a b hab ↦ by
     by_cases ha : a = i₀
     · subst ha
       by_cases hb : b = i₀
@@ -344,7 +349,7 @@ theorem upperCovers_nonempty [NeZero N] (l : DominantWeight N) : l.upperCovers.N
         omega))
       rw [Function.update_of_ne ha, Function.update_of_ne hb]
       exact l.antitone hab
-  exact ⟨⟨Function.update l.1 i₀ (l.1 i₀ + 1), hanti⟩, mem_upperCovers.mpr
+  exact ⟨⟨Function.update l.val i₀ (l.val i₀ + 1), hanti⟩, mem_upperCovers.mpr
     ⟨i₀, by simp, fun j hj ↦ Function.update_of_ne hj _ _⟩⟩
 
 /-- The finite set of all dominant weights `l` covered by `μ` (`μ.Covers l`). -/
@@ -546,7 +551,7 @@ theorem isBorderStrip_one_iff_covers (μ l : DominantWeight N) :
           omega
       · rw [rowLen_shape_eq_zero_of_le _ (Nat.not_lt.mp hk),
           rowLen_detShiftShape_eq_zero_of_le _ (Nat.not_lt.mp hk), ite_eq_right]
-        intro heq; exfalso; exact hk (heq ▸ i.2)
+        intro heq; exfalso; exact hk (heq ▸ i.isLt)
     have hc : (μ.shift (-l.detShift)).shape.IsCorner c := by
       refine (YoungDiagram.isCorner_def _ _).mpr ⟨?_, ?_, ?_⟩
       · dsimp only [c]; rw [YoungDiagram.mem_iff_lt_rowLen, hrow i, ite_eq_left rfl]
@@ -586,7 +591,7 @@ theorem borderStripHeight_eq_zero_of_covers {μ l : DominantWeight N} (h : μ.Co
         omega
     · rw [rowLen_shape_eq_zero_of_le _ (Nat.not_lt.mp hk),
         rowLen_detShiftShape_eq_zero_of_le _ (Nat.not_lt.mp hk), ite_eq_right]
-      intro heq; exact absurd (heq ▸ i.2) hk
+      intro heq; exact absurd (heq ▸ i.isLt) hk
   have hrows : (μ.shift (-l.detShift)).shape.rimHookRows l.detShiftShape =
       Finset.Icc (i : ℕ) (i : ℕ) := by
     ext k
@@ -713,7 +718,7 @@ theorem trace_pow_mul_unitaryWeylChar {N r : ℕ} (hr : 0 < r) (l : DominantWeig
   let t : Fin N → ℂˣ := fun j ↦ Circle.toUnits (z j)
   have hdiag : ∀ κ : DominantWeight N,
       unitaryWeylChar N κ (unitaryTorusHom (Fin N) z) =
-        (rationalWeylRep ℂ N κ).character (diagGL t) := fun κ ↦ by
+        (rationalWeylRep ℂ N κ).character (Matrix.GeneralLinearGroup.diagonal t) := fun κ ↦ by
     rw [unitaryWeylChar_apply, toUnits_unitaryTorusHom]
   rw [trace_pow_unitaryTorusHom, hdiag l,
     char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly]
@@ -870,11 +875,11 @@ theorem domWeightTwo_def (a b : ℤ) (hab : b ≤ a) :
 
 /-- First coordinate of `TauCeti.domWeightTwo`. -/
 @[simp]
-theorem domWeightTwo_zero (a b : ℤ) (hab : b ≤ a) : (domWeightTwo a b hab).1 0 = a := rfl
+theorem domWeightTwo_zero (a b : ℤ) (hab : b ≤ a) : (domWeightTwo a b hab).val 0 = a := rfl
 
 /-- Second coordinate of `TauCeti.domWeightTwo`. -/
 @[simp]
-theorem domWeightTwo_one (a b : ℤ) (hab : b ≤ a) : (domWeightTwo a b hab).1 1 = b := rfl
+theorem domWeightTwo_one (a b : ℤ) (hab : b ≤ a) : (domWeightTwo a b hab).val 1 = b := rfl
 
 /-- Positive and negative witnesses for `TauCeti.DominantWeight.Covers` on `DominantWeight 2`:
 `(1, 0)` covers `(0, 0)`, whereas `(0, 0)` does not cover `(0, 0)`. -/
@@ -905,25 +910,25 @@ theorem dominantWeight_adjacent_witness_pos_neg :
       · simp
       · exact absurd rfl hj
   · rintro ⟨ν, ⟨i, hi, hne⟩, ⟨j, hj, hjne⟩⟩
-    have hsum1 : ν.1 0 + ν.1 1 = 1 := by
+    have hsum1 : ν.val 0 + ν.val 1 = 1 := by
       fin_cases i
       · have h1 := hne 1 (by decide)
-        change ν.1 0 = 0 + 1 at hi
-        change ν.1 1 = 0 at h1
+        change ν.val 0 = 0 + 1 at hi
+        change ν.val 1 = 0 at h1
         omega
       · have h0 := hne 0 (by decide)
-        change ν.1 1 = 0 + 1 at hi
-        change ν.1 0 = 0 at h0
+        change ν.val 1 = 0 + 1 at hi
+        change ν.val 0 = 0 at h0
         omega
-    have hsum2 : ν.1 0 + ν.1 1 = 3 := by
+    have hsum2 : ν.val 0 + ν.val 1 = 3 := by
       fin_cases j
       · have h1 := hjne 1 (by decide)
-        change ν.1 0 = 2 + 1 at hj
-        change ν.1 1 = 0 at h1
+        change ν.val 0 = 2 + 1 at hj
+        change ν.val 1 = 0 at h1
         omega
       · have h0 := hjne 0 (by decide)
-        change ν.1 1 = 0 + 1 at hj
-        change ν.1 0 = 2 at h0
+        change ν.val 1 = 0 + 1 at hj
+        change ν.val 0 = 2 at h0
         omega
     omega
 
@@ -953,7 +958,7 @@ theorem dominantWeight_isBorderStrip_witness_pos_neg :
     by_cases hi : i < 2
     · have h := DominantWeight.rowLen_detShiftShape l0 ⟨i, hi⟩
       rw [hdet0] at h
-      have h0 : l0.1 ⟨i, hi⟩ = 0 := by
+      have h0 : l0.val ⟨i, hi⟩ = 0 := by
         have : i = 0 ∨ i = 1 := by omega
         rcases this with rfl | rfl <;> rfl
       rw [h, h0]; simp
@@ -965,7 +970,7 @@ theorem dominantWeight_isBorderStrip_witness_pos_neg :
     intro i; by_cases hi : i < 2
     · rw [ite_eq_left hi, hdet0, neg_zero, DominantWeight.shift_zero]
       have h := DominantWeight.rowLen_shape μ11 ⟨i, hi⟩
-      have h1 : μ11.1 ⟨i, hi⟩ = 1 := by
+      have h1 : μ11.val ⟨i, hi⟩ = 1 := by
         have : i = 0 ∨ i = 1 := by omega
         rcases this with rfl | rfl <;> rfl
       rw [h1] at h
@@ -1002,7 +1007,7 @@ theorem dominantWeight_isBorderStrip_witness_pos_neg :
       by_cases hi : i < 2
       · rw [ite_eq_left hi, hdet0, neg_zero, DominantWeight.shift_zero]
         have h := DominantWeight.rowLen_shape μ22 ⟨i, hi⟩
-        have h2 : μ22.1 ⟨i, hi⟩ = 2 := by
+        have h2 : μ22.val ⟨i, hi⟩ = 2 := by
           have : i = 0 ∨ i = 1 := by omega
           rcases this with rfl | rfl <;> rfl
         rw [h2] at h
@@ -1028,7 +1033,7 @@ theorem unitaryWeylChar_two_orthogonality_witness :
   refine ⟨by rw [integral_haarProb_unitaryWeylChar_mul_inv, ite_eq_left rfl], ?_⟩
   rw [integral_haarProb_unitaryWeylChar_mul_inv, ite_eq_right]
   intro h
-  have h0 := congrArg (fun l : DominantWeight 2 ↦ l.1 0) h
+  have h0 := congrArg (fun l : DominantWeight 2 ↦ l.val 0) h
   revert h0; decide
 
 /-- Non-vacuity witness for the $U(2)$ Pieri dimension identity at `stdWeightTwo`:

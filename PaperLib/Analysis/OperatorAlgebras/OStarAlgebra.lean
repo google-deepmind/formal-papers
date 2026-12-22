@@ -64,6 +64,11 @@ following Lassner (1972) and Schmüdgen (*Unbounded Operator Algebras and Repres
   `OperatorAlgebra.OStarAlgebra.fullComplex`,
   `OperatorAlgebra.OStarAlgebra.fullComplex_witness`: $\mathcal{M}_a$, countable $*$-generation, and
   witness on $\mathbb{C}$.
+
+## References
+
+* Konrad Schmüdgen, *On the Moment Functionals with Signed Representing Measures*,
+  arXiv:2405.08899 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,12 +175,13 @@ theorem ext_inner {A : OStarAlgebra D} {a b : A}
   exact h2
 
 noncomputable instance instStar : Star A where
-  star a := ⟨(A.adjoint_mem' a.1 a.2).choose, (A.adjoint_mem' a.1 a.2).choose_spec.1⟩
+  star a := ⟨(A.adjoint_mem' a.val a.property).choose,
+      (A.adjoint_mem' a.val a.property).choose_spec.1⟩
 
 /-- Formal adjoint identity on the right: `⟪a φ, ψ⟫_ℂ = ⟪φ, (star a) ψ⟫_ℂ`. -/
 theorem inner_star_right {A : OStarAlgebra D} (a : A) (φ ψ : D) :
     ⟪(a : Module.End ℂ D) φ, ψ⟫_ℂ = ⟪φ, ((star a : A) : Module.End ℂ D) ψ⟫_ℂ :=
-  (A.adjoint_mem' a.1 a.2).choose_spec.2 φ ψ
+  (A.adjoint_mem' a.val a.property).choose_spec.2 φ ψ
 
 /-- Formal adjoint identity on the left: `⟪(star a) φ, ψ⟫_ℂ = ⟪φ, a ψ⟫_ℂ`. -/
 theorem inner_star_left {A : OStarAlgebra D} (a : A) (φ ψ : D) :
@@ -254,7 +260,7 @@ noncomputable def posCone (A : OStarAlgebra D) : PointedCone ℝ (selfAdjoint A)
       rw [← Nonneg.coe_smul r a, selfAdjoint.val_smul (r : ℝ) a]
     rw [hr, coe_real_smul, LinearMap.smul_apply, ← algebraMap_smul ℂ (r : ℝ),
       Complex.coe_algebraMap, inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
-    exact mul_nonneg r.2 (ha φ)
+    exact mul_nonneg r.val_nonneg (ha φ)
 
 /-- Definitional unfolding of `OperatorAlgebra.OStarAlgebra.posCone`. -/
 lemma posCone_def (A : OStarAlgebra D) :
@@ -638,35 +644,35 @@ theorem uniformSeminorm_le_uniformQuadSeminorm_polar {A : OStarAlgebra D} {M : S
 @[instance_reducible]
 noncomputable def uniformTopology (A : OStarAlgebra D) : TopologicalSpace A :=
   (SeminormFamily.moduleFilterBasis
-    (fun M : {M : Set D // A.IsBoundedGraph M} ↦ A.uniformSeminorm M.2)).topology
+    (fun M : {M : Set D // A.IsBoundedGraph M} ↦ A.uniformSeminorm M.property)).topology
 
 /-- Definitional unfolding of `OperatorAlgebra.OStarAlgebra.uniformTopology`. -/
 lemma uniformTopology_def (A : OStarAlgebra D) :
     uniformTopology A =
       (SeminormFamily.moduleFilterBasis
-        (fun M : {M : Set D // A.IsBoundedGraph M} ↦ A.uniformSeminorm M.2)).topology := by
+        (fun M : {M : Set D // A.IsBoundedGraph M} ↦ A.uniformSeminorm M.property)).topology := by
   rfl
 
 /-- `A.uniformTopology` is induced by the bilinear uniform seminorms `uniformSeminorm`. -/
 theorem withSeminorms_uniformSeminorm (A : OStarAlgebra D) :
     @WithSeminorms ℂ A {M : Set D // A.IsBoundedGraph M} _ _ _
-      (fun M ↦ A.uniformSeminorm M.2) A.uniformTopology :=
+      (fun M ↦ A.uniformSeminorm M.property) A.uniformTopology :=
   @WithSeminorms.mk ℂ A {M : Set D // A.IsBoundedGraph M} _ _ _
-    (fun M ↦ A.uniformSeminorm M.2) A.uniformTopology rfl
+    (fun M ↦ A.uniformSeminorm M.property) A.uniformTopology rfl
 
 /-- Polarization equivalence: `A.uniformTopology` is equally induced by the quadratic uniform
 seminorms `uniformQuadSeminorm`. -/
 theorem withSeminorms_uniformQuadSeminorm (A : OStarAlgebra D) :
     @WithSeminorms ℂ A {M : Set D // A.IsBoundedGraph M} _ _ _
-      (fun M ↦ A.uniformQuadSeminorm M.2) A.uniformTopology := by
+      (fun M ↦ A.uniformQuadSeminorm M.property) A.uniformTopology := by
   let : TopologicalSpace A := A.uniformTopology
   refine A.withSeminorms_uniformSeminorm.congr ?_ ?_
   · intro M
     exact ⟨{M}, 1, fun a ↦ by
-      simpa using uniformQuadSeminorm_le_uniformSeminorm M.2 a⟩
+      simpa using uniformQuadSeminorm_le_uniformSeminorm M.property a⟩
   · intro M
-    exact ⟨{⟨polarSet M.1, M.2.polarSet⟩}, 1, fun a ↦ by
-      simpa using uniformSeminorm_le_uniformQuadSeminorm_polar M.2 a⟩
+    exact ⟨{⟨polarSet M.val, M.property.polarSet⟩}, 1, fun a ↦ by
+      simpa using uniformSeminorm_le_uniformQuadSeminorm_polar M.property a⟩
 
 theorem isTopologicalAddGroup_uniformTopology (A : OStarAlgebra D) :
     @IsTopologicalAddGroup A A.uniformTopology _ := by
@@ -747,15 +753,15 @@ theorem hermitianQuadSeminorm_monotone_posCone (A : OStarAlgebra D) {M : Set D}
 /-- Real-scalar form of `withSeminorms_uniformQuadSeminorm` for `A.uniformTopology`. -/
 theorem withSeminorms_uniformQuadSeminorm_real (A : OStarAlgebra D) :
     @WithSeminorms ℝ A {M : Set D // A.IsBoundedGraph M} _ _ _
-      (fun M ↦ (A.uniformQuadSeminorm M.2).restrictScalars ℝ) A.uniformTopology := by
+      (fun M ↦ (A.uniformQuadSeminorm M.property).restrictScalars ℝ) A.uniformTopology := by
   let : TopologicalSpace A := A.uniformTopology
   let pR : SeminormFamily ℝ A {M : Set D // A.IsBoundedGraph M} :=
-    fun M ↦ (A.uniformQuadSeminorm M.2).restrictScalars ℝ
+    fun M ↦ (A.uniformQuadSeminorm M.property).restrictScalars ℝ
   refine ⟨IsTopologicalAddGroup.ext A.isTopologicalAddGroup_uniformTopology
     pR.moduleFilterBasis.toAddGroupFilterBasis.isTopologicalAddGroup ?_⟩
   have h1 : @nhds A A.uniformTopology 0 =
       ⨅ M : {M : Set D // A.IsBoundedGraph M},
-        comap (fun a : A ↦ A.uniformQuadSeminorm M.2 a) (𝓝 0) :=
+        comap (fun a : A ↦ A.uniformQuadSeminorm M.property a) (𝓝 0) :=
     (SeminormFamily.withSeminorms_iff_nhds_eq_iInf _).mp A.withSeminorms_uniformQuadSeminorm
   have h2 : @nhds A pR.moduleFilterBasis.topology 0 =
       ⨅ M : {M : Set D // A.IsBoundedGraph M}, comap (fun a : A ↦ pR M a) (𝓝 0) := by
@@ -765,7 +771,7 @@ theorem withSeminorms_uniformQuadSeminorm_real (A : OStarAlgebra D) :
 /-- The family of restricted quadratic uniform seminorms generates `A.hermitianUniformTopology`. -/
 theorem withSeminorms_hermitianUniformTopology (A : OStarAlgebra D) :
     @WithSeminorms ℝ (selfAdjoint A) {M : Set D // A.IsBoundedGraph M} _ _ _
-      (fun M ↦ hermitianQuadSeminorm A M.2) A.hermitianUniformTopology := by
+      (fun M ↦ hermitianQuadSeminorm A M.property) A.hermitianUniformTopology := by
   let : TopologicalSpace A := A.uniformTopology
   let : TopologicalSpace (selfAdjoint A) := A.hermitianUniformTopology
   exact LinearMap.withSeminorms_induced A.withSeminorms_uniformQuadSeminorm_real
@@ -779,7 +785,7 @@ theorem isSeminormNormal_posCone (A : OStarAlgebra D) :
   refine PointedCone.IsSeminormNormal.of_withSeminorms A.withSeminorms_hermitianUniformTopology ?_
   intro M x hx y hy
   simpa only [hermitianQuadSeminorm_apply] using
-    A.hermitianQuadSeminorm_monotone_posCone M.2 hx hy
+    A.hermitianQuadSeminorm_monotone_posCone M.property hx hy
 
 /-- **Weak normality on $\mathcal{A}_h$**: every real-linear functional on `selfAdjoint A` that
 is continuous for `A.hermitianUniformTopology` decomposes as `L = L₁ - L₂` for two
@@ -889,7 +895,7 @@ theorem IsCountablyStarGenerated.exists_countable_span {A : OStarAlgebra D}
       | nil => simp
       | cons hd tl ih =>
         simp only [List.map_cons, List.prod_cons]
-        exact Submonoid.mul_mem _ (Submonoid.subset_closure hd.2) ih
+        exact Submonoid.mul_mem _ (Submonoid.subset_closure hd.property) ih
   have hspan_top : Submodule.span ℂ (Submonoid.closure s' : Set A) = ⊤ := by
     have h1 := congrArg (fun S : StarSubalgebra ℂ A ↦ Subalgebra.toSubmodule S.toSubalgebra) htop
     simpa [StarAlgebra.adjoin_eq_span, s'] using h1

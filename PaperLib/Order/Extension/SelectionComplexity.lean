@@ -12,6 +12,11 @@ Decision-tree theory of order-statistic selection on finite posets: `Order.discr
 `Order.ComparisonTree`, `Order.ComparisonTree.SelectsRank`, unreachable-branch pruning,
 `Order.posetSelectionComplexity`, `Order.selectionComplexity`, order-dual symmetry,
 $V_1(n) = V_n(n) = n - 1$, and the Hadian--Sobel bound (`Order.selectionComplexity_le_hadianSobel`).
+
+## References
+
+* Jonathan Cremer, *Selecting the 7th Smallest of 16 Elements Takes Exactly 28 Comparisons*,
+  arXiv:2610.18740 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,8 +235,9 @@ private lemma card_filter_lt_equiv_fin {α : Type u} [Fintype α] {m : ℕ} (f :
   refine Finset.card_bij (fun x hx ↦ (⟨(f x : ℕ), (Finset.mem_filter.mp hx).2⟩ : Fin (k : ℕ)))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun a _ b _ h ↦ f.injective (Fin.ext (congr_arg (Fin.val : Fin (k : ℕ) → ℕ) h))) fun j _ ↦
-    ⟨f.symm ⟨j.1, j.2.trans k.2⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [Equiv.apply_symm_apply]; exact j.2⟩, by simp⟩
+    ⟨f.symm ⟨j.val, j.isLt.trans k.isLt⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [Equiv.apply_symm_apply]; exact j.isLt⟩, by
+          simp⟩
 
 private lemma card_filter_ge_equiv_fin {α : Type u} [Fintype α] {m : ℕ} (f : α ≃ Fin m)
     (k : Fin m) : (Finset.univ.filter fun x : α ↦ k ≤ f x).card = m - (k : ℕ) := by

@@ -55,6 +55,11 @@ threshold and large-load / low-occupancy asymptotic regimes:
   `ProbabilityTheory.tendsto_ballsBinsRate_sub_low_occ`,
   `ProbabilityTheory.tendsto_ballsBinsRate_atTop_low_occ`
 - `ProbabilityTheory.ballsBinsRate_one_half_pos`
+
+## References
+
+* Yan Hao Ling, Jonathan Scarlett, *Exact Error Exponents of Concatenated Codes for DNA
+  Storage*, arXiv:2409.01223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,7 +509,7 @@ private lemma eventually_neg_div_log_ballsBinsLeProb_floor_ge {c δ : ℝ} (hc :
             (M₀ : ℝ) * Real.binEntropy ((K_M : ℝ) / M₀)) := by
           rw [div_div_eq_mul_div, mul_comm, Real.exp_sub, mul_div_assoc]
   have hpow_eq : ((M₀ : ℝ) / M) ^ N_M = Real.exp ((N_M : ℝ) * Real.log ((M₀ : ℝ) / M)) := by
-    rw [Real.exp_nat_mul, Real.exp_log (div_pos hM0pos hMpos)]
+    rw [Real.exp_natCast_mul, Real.exp_log (div_pos hM0pos hMpos)]
   have hp_le : ballsBinsLeProb N_M M K_M ≤ ((M₀ : ℝ) + 1) *
       Real.exp ((M : ℝ) * Real.binEntropy ((K_M : ℝ) / M) -
         (M₀ : ℝ) * Real.binEntropy ((K_M : ℝ) / M₀) +
@@ -797,7 +802,7 @@ private lemma eventually_neg_div_log_ballsBinsLeProb_floor_le {c δ : ℝ} (hc :
       (Nat.cast_pos.mpr (Nat.choose_pos (hK'K.trans hKM0)))
       (Real.choose_le_exp_mul_binEntropy hM0_ge1 (hK'K.trans hKM0))
   have hpow_eq : ((M₀ : ℝ) / M) ^ N_M = Real.exp ((N_M : ℝ) * Real.log ((M₀ : ℝ) / M)) := by
-    rw [Real.exp_nat_mul, Real.exp_log (div_pos hM0pos hMpos)]
+    rw [Real.exp_natCast_mul, Real.exp_log (div_pos hM0pos hMpos)]
   have hconst_pos : 0 < (1 : ℝ) / (2 * ((K_M : ℝ) + 1)) * (δ / (2 * r)) ^ d := by positivity
   have hp_ge : Real.exp ((M : ℝ) * Real.binEntropy ((K'_M : ℝ) / M) -
       (M₀ : ℝ) * Real.binEntropy ((K'_M : ℝ) / M₀) +

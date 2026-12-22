@@ -55,6 +55,12 @@ specialize to the multi-qubit Hilbert space `QuantumInformation.QubitSpace` via
   `RationalQKZ.exists_qubitSpace_three_shifted_converse_witness`,
   `RationalQKZ.exists_qubitSpace_three_leftShifted_converse_witness`: multi-qubit specialization and
   concrete non-vacuity/sharpness witnesses on `QubitSpace 3`.
+
+## References
+
+* Parameshwar R. Pasnoori, *Beyond Integrability Preserving Renormalization-Group Protocol in
+  Non-Hermitian Hamiltonians with Time-Dependent Interaction Strengths*, arXiv:2608.19519 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

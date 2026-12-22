@@ -48,6 +48,12 @@ dimension formula, symplectic parity-check matrix lifts, logical centralizers, a
   `InformationTheory.Coding.StabilizerCode.minDistENat_eq_coe_minDist`,
   `InformationTheory.Coding.StabilizerCode.IsCorrectable`,
   `InformationTheory.Coding.StabilizerCode.isCorrectable_of_card_lt_minDist`.
+
+## References
+
+* François Arnault, Philippe Gaborit, Wouter Rozendaal, Nicolas Saussay, Gilles Zémor, *A
+  Variant of the Bravyi–Terhal Bound for Arbitrary Boundary Conditions*, arXiv:2502.04995 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -764,8 +770,9 @@ theorem symplecticSubspace_def (C : StabilizerCode ι) :
 /-- Canonical bijection between `C.stabilizer` and `C.symplecticSubspace`. -/
 def stabilizerEquivSymplecticSubspace (C : StabilizerCode ι) :
     C.stabilizer ≃ C.symplecticSubspace :=
-  Equiv.ofBijective (fun P ↦ ⟨P.1.symplecticVec, ⟨P.1, P.2, rfl⟩⟩)
-    ⟨fun P Q h ↦ Subtype.ext (C.injOn_symplecticVec_stabilizer P.2 Q.2 (congrArg Subtype.val h)),
+  Equiv.ofBijective (fun P ↦ ⟨P.val.symplecticVec, ⟨P.val, P.property, rfl⟩⟩)
+    ⟨fun P Q h ↦
+      Subtype.ext (C.injOn_symplecticVec_stabilizer P.property Q.property (congrArg Subtype.val h)),
       fun ⟨_, P, hP, rfl⟩ ↦ ⟨⟨P, hP⟩, rfl⟩⟩
 
 /-- The cardinality of `C.stabilizer` equals `2 ^ Module.finrank (ZMod 2) C.symplecticSubspace`. -/
@@ -805,9 +812,9 @@ theorem finrank_codeSubspace (C : StabilizerCode ι) :
     Module.finrank ℂ C.codeSubspace = 2 ^ C.numLogicalQubits := by
   let _ : Fintype C.stabilizer := Fintype.ofFinite C.stabilizer
   let projMat : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
-    ((Fintype.card C.stabilizer : ℂ)⁻¹) • ∑ P : C.stabilizer, P.1.toMatrix
+    ((Fintype.card C.stabilizer : ℂ)⁻¹) • ∑ P : C.stabilizer, P.val.toMatrix
   let projLin : QubitHilbert ι →ₗ[ℂ] QubitHilbert ι := Matrix.toEuclideanLin projMat
-  have hlin : projLin = ((Fintype.card C.stabilizer : ℂ)⁻¹) • ∑ P : C.stabilizer, P.1.toLin := by
+  have hlin : projLin = ((Fintype.card C.stabilizer : ℂ)⁻¹) • ∑ P : C.stabilizer, P.val.toLin := by
     simp [projLin, projMat, map_smul, map_sum, PauliOp.toLin]
   have hcard_eq : Fintype.card C.stabilizer = 2 ^ Module.finrank (ZMod 2) C.symplecticSubspace := by
     rw [← Nat.card_eq_fintype_card, C.natCard_stabilizer]
@@ -818,8 +825,8 @@ theorem finrank_codeSubspace (C : StabilizerCode ι) :
       refine Fintype.sum_equiv (Equiv.mulLeft (⟨Q, hQ⟩ : C.stabilizer)) _ _ fun P ↦ ?_
       simp [PauliOp.toLin_mul]
     · rw [hlin, LinearMap.smul_apply, LinearMap.sum_apply]
-      have hsum : (∑ P : C.stabilizer, P.1.toLin ψ) = (Fintype.card C.stabilizer : ℂ) • ψ := by
-        rw [Finset.sum_congr rfl fun P _ ↦ hψ P.1 P.2, Finset.sum_const, Finset.card_univ,
+      have hsum : (∑ P : C.stabilizer, P.val.toLin ψ) = (Fintype.card C.stabilizer : ℂ) • ψ := by
+        rw [Finset.sum_congr rfl fun P _ ↦ hψ P.val P.property, Finset.sum_const, Finset.card_univ,
           Nat.cast_smul_eq_nsmul]
       rw [hsum, inv_smul_smul₀]
       rw [Nat.cast_ne_zero, hcard_eq]; exact pow_ne_zero _ (by decide)
@@ -831,13 +838,13 @@ theorem finrank_codeSubspace (C : StabilizerCode ι) :
     simp [projLin, b, Matrix.toEuclideanLin_eq_toLin_orthonormal]
   have htr3 : projMat.trace = (2 ^ C.numLogicalQubits : ℂ) := by
     rw [ Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul]
-    have hsingle : (∑ P : C.stabilizer, P.1.toMatrix.trace) = (1 : PauliOp ι).toMatrix.trace := by
+    have hsingle : (∑ P : C.stabilizer, P.val.toMatrix.trace) = (1 : PauliOp ι).toMatrix.trace := by
       refine Finset.sum_eq_single (1 : C.stabilizer) (fun P _ hne ↦ ?_)
         (fun h ↦ (h (mem_univ _)).elim)
       rw [PauliOp.trace_toMatrix, ite_eq_right_iff]
       rintro ⟨hx, hz⟩
-      have h0 : P.1.symplecticVec = 0 := by ext q <;> simp [hx, hz]
-      exact (hne (Subtype.ext (C.eq_one_of_symplecticVec_eq_zero P.2 h0))).elim
+      have h0 : P.val.symplecticVec = 0 := by ext q <;> simp [hx, hz]
+      exact (hne (Subtype.ext (C.eq_one_of_symplecticVec_eq_zero P.property h0))).elim
     rw [hsingle, PauliOp.trace_toMatrix]
     simp only [PauliOp.xVec_one, PauliOp.zVec_one, and_self, ↓reduceIte, PauliOp.phase_one,
       ZMod.val_zero, pow_zero, one_mul, hcard_eq, Nat.cast_pow, Nat.cast_ofNat]
@@ -925,7 +932,7 @@ theorem exists_isNontrivialLogical_iff (C : StabilizerCode ι) :
     have hnot_le :
         ¬ PauliOp.symplecticBilin.orthogonal C.symplecticSubspace ≤ C.symplecticSubspace :=
       fun h ↦ (not_le_of_gt hlt_rk) (Submodule.finrank_mono h)
-    obtain ⟨w, hw_orth, hw_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+    obtain ⟨w, hw_orth, hw_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
     let L : PauliOp ι := ⟨0, fun q ↦ (w q).1, fun q ↦ (w q).2⟩
     have hsymp : L.symplecticVec = w := by ext q <;> rfl
     exact ⟨L, mem_centralizer_iff_mem_orthogonal.mpr (hsymp ▸ hw_orth), hsymp ▸ hw_not⟩

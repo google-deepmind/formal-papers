@@ -60,6 +60,11 @@ $\mathcal{L}_{\omega_1\omega}$ across all countable ordinals $1 \le \alpha < \om
   `TauCeti.RelationalConfiguration.natPredZeroTrueSet`,
   `TauCeti.RelationalConfiguration.not_exists_isLevySigma_one_modelsOf_eq_natPredAllFalseSet`,
   `TauCeti.RelationalConfiguration.not_exists_modelsOf_eq_natPredZeroTrueSet`
+
+## References
+
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -368,11 +373,11 @@ theorem exists_eq_iUnion_evalModelsOf_of_isOpen [∀ n, Countable (L.Relations n
       choose b hb using fun a (ha : a ∈ I) ↦ hm a ha
       choose ψ hψqf hψeval using fun a (ha : a ∈ I) ↦ exists_signedAtomQF (b a ha) (c.eval a)
       let l : List (L.BoundedFormula Empty m) :=
-        I.attach.toList.map fun a ↦ ψ a.1 a.2
+        I.attach.toList.map fun a ↦ ψ a.val a.property
       let θ : L.BoundedFormula Empty m := l.foldr (· ⊓ ·) ⊤
       have hθ : θ.IsQF := isQF_foldr_inf l fun φ hφ ↦ by
         obtain ⟨a, _, rfl⟩ := List.mem_map.mp hφ
-        exact hψqf a.1 a.2
+        exact hψqf a.val a.property
       have hmem : ∀ d : RelationalConfiguration L ℕ,
           d ∈ evalModelsOf θ.toOmega Fin.val ↔ ∀ a ∈ I, d.eval a = c.eval a := by
         intro d
@@ -408,13 +413,13 @@ theorem exists_eq_iUnion_evalModelsOf_of_isOpen [∀ n, Countable (L.Relations n
   · have hne : Nonempty S := hSne.to_subtype
     have hcnt : Countable S := hScnt.to_subtype
     obtain ⟨e, he⟩ := exists_surjective_nat S
-    choose m θ hθ heq using fun s : S ↦ hSsub s.2
+    choose m θ hθ heq using fun s : S ↦ hSsub s.property
     refine ⟨fun n ↦ m (e n), fun n ↦ θ (e n), fun n ↦ hθ (e n), ?_⟩
     rw [hBS]
     ext c
     simp only [mem_iUnion, exists_prop]
     refine ⟨fun ⟨s, hsS, hcs⟩ ↦ ?_,
-      fun ⟨n, hcn⟩ ↦ ⟨(e n).1, (e n).2, heq (e n) ▸ hcn⟩⟩
+      fun ⟨n, hcn⟩ ↦ ⟨(e n).val, (e n).property, heq (e n) ▸ hcn⟩⟩
     obtain ⟨n, hn⟩ := he ⟨s, hsS⟩
     exact ⟨n, by rwa [hn, ← heq ⟨s, hsS⟩]⟩
 
@@ -454,8 +459,8 @@ private theorem vaughtDelta_evalModelsOf_eq {m : ℕ} {θ : L.BoundedFormula Emp
     simp_rw [BoundedFormulaInf.realize_inf, realize_pairwiseDistinctω_iff,
       BoundedFormulaInf.realize_mapBound]
     refine ⟨fun ⟨g, hgu, hgc⟩ ↦ ?_, fun ⟨w, huw, hcw⟩ ↦ ?_⟩
-    · let w : Fin (m - k) → ℕ := fun j ↦ g (k + j.1)
-      have heq : ∀ z : Fin (k + (m - k)), Fin.append u w z = g z.1 := fun z ↦
+    · let w : Fin (m - k) → ℕ := fun j ↦ g (k + j.val)
+      have heq : ∀ z : Fin (k + (m - k)), Fin.append u w z = g z.val := fun z ↦
         Fin.addCases
           (fun i ↦ by
             rw [Fin.append_left, Fin.val_castAdd, Equiv.Perm.mem_cylinder_iff.mp hgu i])
@@ -792,7 +797,7 @@ theorem not_isBorelSigma_one_natPredAllFalseSet : ¬ IsBorelSigma 1 natPredAllFa
         rw [Atom.map_atom]
         rcases R with ⟨i⟩
         rw [eval_singleTrueConfig_pred, decide_eq_false_iff_not]
-        exact (x 0).2.ne
+        exact (x 0).isLt.ne
     have hda : d a = (mk fun _ ↦ false) a :=
       (eval_def d a).symm.trans
         (hdfalse.trans ((eval_mk (fun _ ↦ false) a).symm.trans (eval_def (mk fun _ ↦ false) a)))

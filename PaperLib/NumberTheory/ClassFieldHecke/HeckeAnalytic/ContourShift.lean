@@ -13,7 +13,14 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Simple-Pole Vertical Contour Shifts and Gamma Vertical Bounds
@@ -46,7 +53,7 @@ theorem exp_linear_le_const_mul_pow_self (B : ℝ) :
   set M : ℝ := max (Real.exp B) 1
   have hM : 1 ≤ M := le_max_right _ _
   refine ⟨M ^ ⌈M⌉₊, by positivity, fun n hn ↦ ?_⟩
-  rw [show Real.exp (B * (n : ℝ)) = (Real.exp B) ^ n by rw [← Real.exp_nat_mul]; ring_nf]
+  rw [show Real.exp (B * (n : ℝ)) = (Real.exp B) ^ n by rw [← Real.exp_natCast_mul]; ring_nf]
   have h1 : (Real.exp B) ^ n ≤ M ^ n := pow_le_pow_left₀ (Real.exp_pos B).le (le_max_left _ _) n
   refine h1.trans ?_
   rw [Nat.cast_pow]

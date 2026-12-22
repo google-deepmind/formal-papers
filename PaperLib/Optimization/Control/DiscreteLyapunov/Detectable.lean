@@ -34,6 +34,11 @@ explicit two-dimensional witnesses separating Schur stability, stabilizability, 
   `Matrix.exists_isSchurStable_and_not_fin_two`,
   `Matrix.exists_isStabilizable_not_isSchurStable_fin_two`,
   `Matrix.exists_isStabilizable_and_not_fin_two`, `Matrix.exists_isDetectable_and_not_fin_two`.
+
+## References
+
+* Behrooz Amini, Robert R. Bitmead, *LQG Control Performance with Low Bitrate Periodic Coding*,
+  arXiv:2004.03648 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

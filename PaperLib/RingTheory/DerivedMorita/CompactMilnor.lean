@@ -42,6 +42,11 @@ in Rickard's descent of derived equivalences to perfect complexes:
   `TauCeti.RickardDescent.hasConstCoprodCompactness_of_isCompactIn`,
   `TauCeti.RickardDescent.hasConstCoprodCompactness_of_boundedEquiv`,
   `TauCeti.RickardDescent.exists_retract_bounded_projective_of_isCompactIn_nat`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -815,19 +820,19 @@ private theorem milnor_shortExact_of_eventually_isIso
     · let K : ℕ := max N (z.support.sup id)
       have hK_le : ∀ m ∈ z.support, m ≤ K := fun m hm ↦
         le_trans (Finset.le_sup (f := id) hm) (le_max_right N _)
-      let w' : M K := ∑ m ∈ z.support.attach, (t m.1 K (hK_le m.1 m.2)).hom (z m.1)
+      let w' : M K := ∑ m ∈ z.support.attach, (t m.val K (hK_le m.val m.property)).hom (z m.val)
       have hdiff : z - DirectSum.lof B ℕ (fun k ↦ M k) K w' ∈ LinearMap.range φ_DS.hom := by
         have hz_eq : z = ∑ m ∈ z.support.attach,
-            DirectSum.lof B ℕ (fun k ↦ M k) m.1 (z m.1) := by
+            DirectSum.lof B ℕ (fun k ↦ M k) m.val (z m.val) := by
           rw [Finset.sum_attach (s := z.support)
             (f := fun m ↦ DirectSum.lof B ℕ (fun k ↦ M k) m (z m))]
           exact (hsum_single z).symm
         have hw_eq : DirectSum.lof B ℕ (fun k ↦ M k) K w' =
             ∑ m ∈ z.support.attach, DirectSum.lof B ℕ (fun k ↦ M k) K
-              ((t m.1 K (hK_le m.1 m.2)).hom (z m.1)) := by
+              ((t m.val K (hK_le m.val m.property)).hom (z m.val)) := by
           simp [w', map_sum]
         rw [hz_eq, hw_eq, ← Finset.sum_sub_distrib]
-        exact Submodule.sum_mem _ fun m _ ↦ htelescope m.1 K (hK_le m.1 m.2) (z m.1)
+        exact Submodule.sum_mem _ fun m _ ↦ htelescope m.val K (hK_le m.val m.property) (z m.val)
       obtain ⟨u, hu⟩ := hdiff
       have hw0 : ((c.ι.app K).f i).hom w' = 0 := by
         rw [← hψ_lof K w']
@@ -994,13 +999,14 @@ private theorem exists_retract_of_eventually_isIso_cocone
   obtain ⟨S, α, hα⟩ := hT (fun m ↦ DerivedCategory.Q.obj (F.obj m)) (v ≫ eQ.hom)
   let N : ℕ := S.sup id
   let iT : T ⟶ DerivedCategory.Q.obj (F.obj N) :=
-    ∑ m ∈ S.attach, α m.1 ≫ DerivedCategory.Q.map (F.map (homOfLE (Finset.le_sup (f := id) m.2)))
+    ∑ m ∈ S.attach, α m.val ≫ DerivedCategory.Q.map (F.map (homOfLE (Finset.le_sup (f :=
+        id) m.property)))
   refine ⟨N, ⟨{ i := iT, r := DerivedCategory.Q.map (c.ι.app N) ≫ eL.inv, retract := ?_ }⟩⟩
   rw [← Category.assoc, Preadditive.sum_comp]
-  have hcomp : (∑ m ∈ S.attach, (α m.1 ≫
-      DerivedCategory.Q.map (F.map (homOfLE (Finset.le_sup (f := id) m.2)))) ≫
+  have hcomp : (∑ m ∈ S.attach, (α m.val ≫
+      DerivedCategory.Q.map (F.map (homOfLE (Finset.le_sup (f := id) m.property)))) ≫
       DerivedCategory.Q.map (c.ι.app N)) = eL.hom := by
-    calc _ = ∑ m ∈ S.attach, α m.1 ≫ DerivedCategory.Q.map (c.ι.app m.1) := by
+    calc _ = ∑ m ∈ S.attach, α m.val ≫ DerivedCategory.Q.map (c.ι.app m.val) := by
           refine Finset.sum_congr rfl fun m _ ↦ by
             rw [Category.assoc, ← DerivedCategory.Q.map_comp, c.w]
       _ = ∑ m ∈ S, α m ≫ DerivedCategory.Q.map (c.ι.app m) :=

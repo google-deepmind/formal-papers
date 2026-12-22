@@ -95,6 +95,11 @@ backbone of simplex bases and Dantzig–Wolfe column generation:
   `PaperLib.LinearProgramming.card_posCoords_le_add_tight_of_mem_extremePoints_mixedFeasible`,
   `PaperLib.LinearProgramming.finite_extremePoints_mixedFeasible`,
   `PaperLib.LinearProgramming.exists_mem_extremePoints_mixedFeasible_isMinOn_of_bddBelow`.
+
+## References
+
+* Nagisa Sugishita, Andreas Grothey, Ken McKinnon, *Primal heuristics for Dantzig-Wolfe
+  decomposition for unit commitment*, arXiv:2110.12531 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem sum_posCoords_eq_sum_of_nonneg [AddCommMonoid K] [PartialOrder K] {x : n
 /-- If `x` is coordinatewise nonnegative and `0 < ∑ j, x j`, then `posCoords x` is nonempty. -/
 theorem posCoords_nonempty_of_sum_pos [AddCommMonoid K] [PartialOrder K] {x : n → K}
     (hx : ∀ j, 0 ≤ x j) (hsum : 0 < ∑ j, x j) : (posCoords x).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro hemp
   rw [(posCoords_eq_empty_iff_of_nonneg hx).mp hemp] at hsum
   simp at hsum
@@ -355,19 +360,19 @@ variable {m n K : Type*} [Fintype n] [CommRing K] [PartialOrder K]
 is primal feasible and the columns of `A` indexed by `{j : n // 0 < x j}` are linearly independent
 over `K`. -/
 def IsBasicFeasible (A : Matrix m n K) (b : m → K) (x : n → K) : Prop :=
-  IsPrimalFeasible A b x ∧ LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1)
+  IsPrimalFeasible A b x ∧ LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val)
 
 lemma isBasicFeasible_def (A : Matrix m n K) (b : m → K) (x : n → K) :
     IsBasicFeasible A b x =
       (IsPrimalFeasible A b x ∧
-        LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1)) := by rfl
+        LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val)) := by rfl
 
 variable {A : Matrix m n K} {b : m → K} {c x : n → K}
 
 @[simp, grind =] lemma isBasicFeasible_iff :
     IsBasicFeasible A b x ↔
       IsPrimalFeasible A b x ∧
-        LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1) := .rfl
+        LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val) := .rfl
 
 /-- Every basic feasible solution is primal feasible. -/
 theorem IsBasicFeasible.isPrimalFeasible (hx : IsBasicFeasible A b x) :
@@ -376,7 +381,7 @@ theorem IsBasicFeasible.isPrimalFeasible (hx : IsBasicFeasible A b x) :
 /-- The columns of `A` indexed by the strictly positive coordinates of a basic feasible solution
 are linearly independent. -/
 theorem IsBasicFeasible.linearIndependent (hx : IsBasicFeasible A b x) :
-    LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.1) := hx.2
+    LinearIndependent K (fun j : {j : n // 0 < x j} ↦ fun i : m ↦ A i j.val) := hx.2
 
 /-- **Nullspace characterization of basic feasibility**: `x` is basic feasible if and only if `x`
 is primal feasible and the only vector `w : n → K` in `ker (A *ᵥ ·)` vanishing wherever `x j = 0`
@@ -390,10 +395,10 @@ theorem isBasicFeasible_iff_ker_zero :
   rw [Fintype.linearIndependent_iff]
   constructor
   · intro hli w hAw hw0
-    have hw_sub : ∑ j : {j : n // 0 < x j}, w j.1 • (fun i : m ↦ A i j.1) = 0 := by
+    have hw_sub : ∑ j : {j : n // 0 < x j}, w j.val • (fun i : m ↦ A i j.val) = 0 := by
       ext i
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-      have hsum : ∑ j : {j : n // 0 < x j}, w j.1 * A i j.1 = ∑ j : n, A i j * w j := by
+      have hsum : ∑ j : {j : n // 0 < x j}, w j.val * A i j.val = ∑ j : n, A i j * w j := by
         rw [← Finset.sum_subtype (posCoords x) (fun _ ↦ mem_posCoords_iff)
           (fun j ↦ w j * A i j)]
         calc ∑ j ∈ posCoords x, w j * A i j
@@ -403,7 +408,7 @@ theorem isBasicFeasible_iff_ker_zero :
               Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ by
                 rw [hw0 j ((notMem_posCoords_iff_eq_zero_of_nonneg hx.nonneg).mp hj), mul_zero]
       exact hsum.trans (congrFun hAw i)
-    have hzero := hli (fun j ↦ w j.1) hw_sub
+    have hzero := hli (fun j ↦ w j.val) hw_sub
     ext j
     by_cases hj : 0 < x j
     · exact hzero ⟨j, hj⟩
@@ -423,15 +428,15 @@ theorem isBasicFeasible_iff_ker_zero :
             (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ by
               have hj' : ¬ 0 < x j := mt mem_posCoords_iff.mpr hj
               simp [w, hj']).symm
-        _ = ∑ j : {j : n // 0 < x j}, g j * A i j.1 := by
+        _ = ∑ j : {j : n // 0 < x j}, g j * A i j.val := by
             rw [Finset.sum_subtype (posCoords x) (fun _ ↦ mem_posCoords_iff)]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            simp [w, j.2, mul_comm]
+            simp [w, j.property, mul_comm]
         _ = 0 := hgi
     have hw := hker w hAw hw0
     intro j
-    have hwj := congrFun hw j.1
-    simpa [w, j.2] using hwj
+    have hwj := congrFun hw j.val
+    simpa [w, j.property] using hwj
 
 /-- A vector `x` is a *basic optimal solution* of `min {c ⬝ᵥ x | A *ᵥ x = b, x ≥ 0}` if `x` is
 both primal optimal and basic feasible. -/
@@ -494,10 +499,11 @@ theorem IsBasicFeasible.card_posCoords_le_rank {m n K : Type*} [Fintype n] [Fiel
   classical
   have hmem : ∀ j : n, (fun i : m ↦ A i j) ∈ LinearMap.range A.mulVecLin := fun j ↦
     ⟨Pi.single j 1, Matrix.mulVec_single_one A j⟩
-  let v : {j : n // 0 < x j} → LinearMap.range A.mulVecLin := fun j ↦ ⟨fun i ↦ A i j.1, hmem j.1⟩
+  let v : {j : n // 0 < x j} → LinearMap.range A.mulVecLin :=
+      fun j ↦ ⟨fun i ↦ A i j.val, hmem j.val⟩
   have hli : LinearIndependent K v :=
     LinearIndependent.of_comp (LinearMap.range A.mulVecLin).subtype hx.linearIndependent
-  rw [card_posCoords_eq_card_subtype x, Matrix.rank]
+  rw [card_posCoords_eq_card_subtype x, ← Matrix.finrank_range_mulVecLin]
   exact hli.fintype_card_le_finrank
 
 /-- The rank of an `m × n` matrix is bounded above by `min (Fintype.card m) (Fintype.card n)`. -/

@@ -49,6 +49,12 @@ worst-case expectation reduction over `Optimization.momentAmbiguitySet`:
   `Optimization.sSup_integral_momentAmbiguitySet_eq_finiteSupport`.
 - `Optimization.richterRogosinski_unitInterval_witness`,
   `Optimization.richterRogosinski_finThree_sharpness_witness`.
+
+## References
+
+* Yiqi Tian, Bo Zeng, *A Primal Perspective on Distributionally Robust Optimization: An
+  Investigation on Modeling and Solution Strategies*, arXiv:2608.04123 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,7 +127,7 @@ private lemma affineSpan_shifted_eq_top {E : Type*} [NormedAddCommGroup E] [Norm
     exact ⟨⟨y -ᵥ p₀, hyV⟩, Submodule.subset_span (by simpa [S₀, vsub_eq_sub] using hy), rfl⟩
   rw [eq_top_iff]
   intro w _
-  obtain ⟨w', hw', hww'⟩ := hsub_span w.2
+  obtain ⟨w', hw', hww'⟩ := hsub_span w.property
   rw [← Subtype.ext hww']
   have hspan_dir : Submodule.span ℝ S₀ = (affineSpan ℝ S₀).direction := by
     rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ h0]
@@ -219,7 +225,7 @@ private lemma mem_convexHull_image_aux {Ξ E : Type*} [MeasurableSpace Ξ]
       have hV'_lt_V : V' < V := lt_of_le_of_ne hV'_le_V fun heq ↦ by
         obtain ⟨b₀, hb₀⟩ := hK₀_int
         have hfb : f (x₀ - b₀) ≠ 0 := by rw [map_sub]; exact sub_ne_zero.mpr (hf_lt b₀ hb₀).ne'
-        have hker : F ((x₀ - b₀ : V) : E) = 0 := hV'_le_ker (by rw [heq]; exact (x₀ - b₀).2)
+        have hker : F ((x₀ - b₀ : V) : E) = 0 := hV'_le_ker (by rw [heq]; exact (x₀ - b₀).property)
         rw [hFV] at hker; exact hfb hker
       have hdim' : Module.finrank ℝ V' < d :=
         (Submodule.finrank_lt_finrank_of_lt hV'_lt_V).trans_le hdim
@@ -241,18 +247,18 @@ end Barycenter
 section RichterRogosinski
 
 private lemma sum_fin_pad_zero {r n : ℕ} (h : r ≤ n) (u : Fin r → ℝ) :
-    (∑ k : Fin n, if hk : k.1 < r then u ⟨k.1, hk⟩ else 0) = ∑ j : Fin r, u j := by
+    (∑ k : Fin n, if hk : k.val < r then u ⟨k.val, hk⟩ else 0) = ∑ j : Fin r, u j := by
   let e : Fin (r + (n - r)) ≃ Fin n := finCongr (Nat.add_sub_of_le h)
   rw [← e.sum_comp, Fin.sum_univ_add]
   have h1 : (∑ j : Fin r,
-      (if hk : (e (Fin.castAdd (n - r) j)).1 < r then
-        u ⟨(e (Fin.castAdd (n - r) j)).1, hk⟩ else 0)) = ∑ j : Fin r, u j :=
-    Finset.sum_congr rfl fun j _ ↦ by simp [show (e (Fin.castAdd (n - r) j)).1 = j.1 from rfl]
+      (if hk : (e (Fin.castAdd (n - r) j)).val < r then
+        u ⟨(e (Fin.castAdd (n - r) j)).val, hk⟩ else 0)) = ∑ j : Fin r, u j :=
+    Finset.sum_congr rfl fun j _ ↦ by simp [show (e (Fin.castAdd (n - r) j)).val = j.val from rfl]
   have h2 : (∑ j : Fin (n - r),
-      (if hk : (e (Fin.natAdd r j)).1 < r then
-        u ⟨(e (Fin.natAdd r j)).1, hk⟩ else 0)) = 0 :=
+      (if hk : (e (Fin.natAdd r j)).val < r then
+        u ⟨(e (Fin.natAdd r j)).val, hk⟩ else 0)) = 0 :=
     Finset.sum_eq_zero fun j _ ↦ by
-      simp [show ¬ (e (Fin.natAdd r j)).1 < r by change ¬ (r + j.1 < r); omega]
+      simp [show ¬ (e (Fin.natAdd r j)).val < r by change ¬ (r + j.val < r); omega]
   rw [h1, h2, add_zero]
 
 private lemma compress_simplex_support {r n : ℕ} {Ξ : Type*} {S : Set Ξ}
@@ -275,8 +281,8 @@ private lemma compress_simplex_support {r n : ℕ} {Ξ : Type*} {S : Set Ξ}
   let m : ℕ := P.card
   let e : Fin m ≃ P := (Fintype.equivFinOfCardEq (Fintype.card_coe P)).symm
   let a : Fin n → Ξ := fun k ↦
-    if hk : k.1 < m then a₀ (e ⟨k.1, hk⟩).1 else a₀ (e ⟨0, Finset.card_pos.mpr hP_ne⟩).1
-  let w : Fin n → ℝ := fun k ↦ if hk : k.1 < m then p (e ⟨k.1, hk⟩).1 else 0
+    if hk : k.val < m then a₀ (e ⟨k.val, hk⟩).val else a₀ (e ⟨0, Finset.card_pos.mpr hP_ne⟩).val
+  let w : Fin n → ℝ := fun k ↦ if hk : k.val < m then p (e ⟨k.val, hk⟩).val else 0
   have hsum_eq : ∀ φ : Ξ → ℝ, ∑ k, w k * φ (a k) = ∑ j, p j * φ (a₀ j) := fun φ ↦ by
     have hp_sum_P : ∑ j ∈ P, p j * φ (a₀ j) = ∑ j, p j * φ (a₀ j) :=
       Finset.sum_subset (Finset.subset_univ P) fun j _ hj ↦ by
@@ -285,11 +291,12 @@ private lemma compress_simplex_support {r n : ℕ} {Ξ : Type*} {S : Set Ξ}
           linarith [hp0 j]
         simp [hpj0]
     calc ∑ k, w k * φ (a k)
-        = ∑ k : Fin n, if hk : k.1 < m then p (e ⟨k.1, hk⟩).1 * φ (a₀ (e ⟨k.1, hk⟩).1) else 0 :=
+        = ∑ k : Fin n, if hk : k.val < m then p (e ⟨k.val, hk⟩).val * φ (a₀
+            (e ⟨k.val, hk⟩).val) else 0 :=
           Finset.sum_congr rfl fun k _ ↦ by dsimp [a, w]; split_ifs <;> simp
-      _ = ∑ j : Fin m, p (e j).1 * φ (a₀ (e j).1) :=
-          sum_fin_pad_zero hcard (fun j ↦ p (e j).1 * φ (a₀ (e j).1))
-      _ = ∑ j : P, p j.1 * φ (a₀ j.1) := e.sum_comp (fun j : P ↦ p j.1 * φ (a₀ j.1))
+      _ = ∑ j : Fin m, p (e j).val * φ (a₀ (e j).val) :=
+          sum_fin_pad_zero hcard (fun j ↦ p (e j).val * φ (a₀ (e j).val))
+      _ = ∑ j : P, p j.val * φ (a₀ j.val) := e.sum_comp (fun j : P ↦ p j.val * φ (a₀ j.val))
       _ = ∑ j ∈ P, p j * φ (a₀ j) := Finset.sum_coe_sort P (fun j ↦ p j * φ (a₀ j))
       _ = ∑ j, p j * φ (a₀ j) := hp_sum_P
   have hw_sum : ∑ k, w k = 1 := by simpa using (hsum_eq (fun _ ↦ 1)).trans (by simpa using hp1)
@@ -391,7 +398,7 @@ private lemma exists_simplex_kernel_dir {r : ℕ} {ι : Type*} [Fintype ι]
       (0 ≤ ∑ j, u j * c j) ∧ ∀ j, j ∉ I → u j = 0 := by
   classical
   let L : (I → ℝ) →ₗ[ℝ] (ℝ × (ι → ℝ)) :=
-    { toFun := fun v ↦ (∑ j : I, v j, fun i ↦ ∑ j : I, E i j.1 * v j)
+    { toFun := fun v ↦ (∑ j : I, v j, fun i ↦ ∑ j : I, E i j.val * v j)
       map_add' := fun _ _ ↦ by ext <;> simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by ext <;> simp [Finset.mul_sum, mul_left_comm] }
   have hfin_lt : Module.finrank ℝ (ℝ × (ι → ℝ)) < Module.finrank ℝ (I → ℝ) := by
@@ -408,11 +415,11 @@ private lemma exists_simplex_kernel_dir {r : ℕ} {ι : Type*} [Fintype ι]
   have hu₀_sum : ∑ j, u₀ j = 0 := by
     rw [← Finset.sum_subset (Finset.subset_univ I) (fun j _ hj ↦ by simp [u₀, hj]),
       ← Finset.sum_coe_sort I u₀]
-    exact (Finset.sum_congr rfl fun j _ ↦ by simp [u₀, j.2]).trans (congrArg Prod.fst hv₀_eq)
+    exact (Finset.sum_congr rfl fun j _ ↦ by simp [u₀, j.property]).trans (congrArg Prod.fst hv₀_eq)
   have hu₀_E : ∀ i, ∑ j, E i j * u₀ j = 0 := fun i ↦ by
     rw [← Finset.sum_subset (Finset.subset_univ I) (fun j _ hj ↦ by simp [u₀, hj]),
       ← Finset.sum_coe_sort I (fun j ↦ E i j * u₀ j)]
-    exact (Finset.sum_congr rfl fun j _ ↦ by simp [u₀, j.2]).trans
+    exact (Finset.sum_congr rfl fun j _ ↦ by simp [u₀, j.property]).trans
       (congrFun (congrArg Prod.snd hv₀_eq) i)
   let u : Fin r → ℝ := if 0 ≤ ∑ j, u₀ j * c j then u₀ else -u₀
   refine ⟨u, ?_, ?_, fun i ↦ ?_, ?_, fun j hj ↦ ?_⟩
@@ -584,15 +591,15 @@ theorem finiteSupport_iSup_eq_momentAmbiguitySet
     (hf : ∀ μ ∈ momentAmbiguitySet S g c, Integrable f μ) :
     (⨆ p : {p : (Fin (Fintype.card ι + 1) → Ξ) × (Fin (Fintype.card ι + 1) → ℝ) //
         (∀ k, p.1 k ∈ S) ∧ IsWeightVec p.2 ∧ ∀ i, ∑ k, p.2 k * g i (p.1 k) ≤ c i},
-        ((∑ k, p.1.2 k * f (p.1.1 k) : ℝ) : EReal)) =
-      ⨆ μ : momentAmbiguitySet S g c, ((∫ ξ, f ξ ∂μ.1 : ℝ) : EReal) := by
+        ((∑ k, p.val.2 k * f (p.val.1 k) : ℝ) : EReal)) =
+      ⨆ μ : momentAmbiguitySet S g c, ((∫ ξ, f ξ ∂μ.val : ℝ) : EReal) := by
   refine le_antisymm ?_ ?_
   · refine iSup_le fun ⟨⟨a, w⟩, ha, hw, hle⟩ ↦ ?_
     have hmem := (finiteProbMeasure_mem_momentAmbiguitySet_iff ha hw).mpr hle
     have hint : ((∑ k, w k * f (a k) : ℝ) : EReal) =
         ((∫ ξ, f ξ ∂finiteProbMeasure a w : ℝ) : EReal) := by
       congr 1; rw [integral_finiteProbMeasure a hw.nonneg f]; simp [smul_eq_mul]
-    exact hint ▸ le_iSup (fun μ : momentAmbiguitySet S g c ↦ ((∫ ξ, f ξ ∂μ.1 : ℝ) : EReal))
+    exact hint ▸ le_iSup (fun μ : momentAmbiguitySet S g c ↦ ((∫ ξ, f ξ ∂μ.val : ℝ) : EReal))
       ⟨finiteProbMeasure a w, hmem⟩
   · refine iSup_le fun ⟨μ, hμ⟩ ↦ ?_
     obtain ⟨a, w, ha, hw, hmem, hle⟩ := exists_finiteSupport_momentAmbiguitySet_le hμ (hf μ hμ)
@@ -601,7 +608,7 @@ theorem finiteSupport_iSup_eq_momentAmbiguitySet
       (le_iSup (fun p : {p : (Fin (Fintype.card ι + 1) → Ξ) ×
           (Fin (Fintype.card ι + 1) → ℝ) //
           (∀ k, p.1 k ∈ S) ∧ IsWeightVec p.2 ∧ ∀ i, ∑ k, p.2 k * g i (p.1 k) ≤ c i} ↦
-          ((∑ k, p.1.2 k * f (p.1.1 k) : ℝ) : EReal)) ⟨(a, w), ha, hw, hmom⟩)
+          ((∑ k, p.val.2 k * f (p.val.1 k) : ℝ) : EReal)) ⟨(a, w), ha, hw, hmom⟩)
 
 /-- **Richter–Rogosinski real supremum identity**: when `f` is integrable and bounded in
 expectation over `momentAmbiguitySet S g c`, the real primal supremum equals the supremum over

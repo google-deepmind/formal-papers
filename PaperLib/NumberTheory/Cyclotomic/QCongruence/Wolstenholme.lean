@@ -52,6 +52,11 @@ Ljunggren--Wolstenholme theorem with sharpness witnesses:
   `PaperLib.Nat.not_three_cube_dvd_choose_six_three_sub_two`
 - `PaperLib.QAnalogue.not_cyclotomic_two_pow_four_dvd_polyQBinom_six_two`,
   `PaperLib.QAnalogue.not_qModEq_polyQBinom_six_two_cyclotomic_two_pow_four`
+
+## References
+
+* Ji-Cai Liu, *On the divisibility of $q$-trinomial coefficients*, arXiv:2106.13613 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 public section

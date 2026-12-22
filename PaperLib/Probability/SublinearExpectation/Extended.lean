@@ -59,6 +59,12 @@ We establish:
   `ProbabilityTheory.credalExtendedUpperExpectation_indicator_one`,
   `ProbabilityTheory.exists_isExtendedSublinearExpectation_strict_gap_bool`: credal extended
   upper expectation and `Bool` Knightian separation witness.
+
+## References
+
+* Nyanga Honda Masasila, István Fazekas, *Strong law of large numbers for $φ$-sub-Gaussian
+  random variables under sub-linear expectation spaces*, arXiv:2602.18175 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

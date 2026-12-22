@@ -45,6 +45,11 @@ This module develops closure and structural results for the integral closure of 
   `Ideal.not_isIntegrallyClosedIdeal_monomialSquareIdeal` and re-exporting
   `Ideal.not_isIntegrallyClosedIdeal_bot_zmod_four` from
   `PaperLib.RingTheory.Filtration.IntegralClosure`).
+
+## References
+
+* Darij Grinberg, *Powers of matrices with all principal minors equal to 1*, arXiv:2606.28976
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem isIntegrallyClosedIdeal_of_isPruferDomain {R : Type*} [CommRing R] [IsDo
   obtain ⟨n, a, ha, heq⟩ :=
     (isIntegralOverIdeal_iff I x).mp ((mem_integralClosureIdeal_iff_isIntegralOverIdeal I x).mp hx)
   choose S hSI haS using fun k : Fin (n + 1) ↦
-    exists_finset_subset_mem_span_pow (ha k.1 (Nat.lt_succ_iff.mp k.2))
+    exists_finset_subset_mem_span_pow (ha k.val (Nat.lt_succ_iff.mp k.isLt))
   let T : Finset R := Finset.univ.biUnion S
   have hTI : (T : Set R) ⊆ I := by
     intro r hr
@@ -429,16 +434,16 @@ theorem IsPruferDomain.iff_forall_isIntegrallyClosedIdeal {R : Type*} [CommRing 
   refine ⟨fun u v ↦ ?_⟩
   obtain ⟨⟨a₁, s₁⟩, hu⟩ := IsLocalization.surj P.primeCompl u
   obtain ⟨⟨a₂, s₂⟩, hv⟩ := IsLocalization.surj P.primeCompl v
-  let a : R := a₁ * s₂.1
-  let b : R := a₂ * s₁.1
+  let a : R := a₁ * s₂.val
+  let b : R := a₂ * s₁.val
   obtain ⟨w₁, hw₁⟩ := IsLocalization.map_units V s₁
   obtain ⟨w₂, hw₂⟩ := IsLocalization.map_units V s₂
   let w : Vˣ := w₁ * w₂
   have huw : u * ↑w = algebraMap R V a := by
-    change u * (↑w₁ * ↑w₂) = algebraMap R V (a₁ * s₂.1)
+    change u * (↑w₁ * ↑w₂) = algebraMap R V (a₁ * s₂.val)
     rw [← mul_assoc, hw₁, hu, hw₂, map_mul]
   have hvw : v * ↑w = algebraMap R V b := by
-    change v * (↑w₁ * ↑w₂) = algebraMap R V (a₂ * s₁.1)
+    change v * (↑w₁ * ↑w₂) = algebraMap R V (a₂ * s₁.val)
     rw [mul_comm (w₁ : V) ↑w₂, ← mul_assoc, hw₂, hv, hw₁, map_mul]
   rcases localization_dvd_total_of_forall_isIntegrallyClosedIdeal h P a b with ⟨c, hc⟩ | ⟨c, hc⟩
   · left

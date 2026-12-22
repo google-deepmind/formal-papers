@@ -25,6 +25,11 @@ from a metric space $X$ to a real normed vector space $Y$.
 - `TauCeti.VariableHolderSpace.exists_nonconst_variableHolderSpace_real`,
   `TauCeti.exists_memVarHolder_and_not_memVarHolder`,
   `TauCeti.forall_memVarHolder_iff_of_jump_at_zero`: non-vacuity and scale-separation witnesses.
+
+## References
+
+* Piotr Michał Bies, Michał Gaczkowski, Przemysław Górka, *Maximal operator in Hölder spaces*,
+  arXiv:2303.16713 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,10 +346,11 @@ variable {X : Type u} {Y : Type v} [MetricSpace X] [NormedAddCommGroup Y] [Norme
 section Basic
 variable {α : X → ℝ}
 /-- Coercion of a `VariableHolderSpace` element to a bare function `X → Y`. -/
-instance instCoeFun : CoeFun (VariableHolderSpace α Y) fun _ ↦ X → Y := ⟨fun f ↦ f.1.1⟩
+instance instCoeFun : CoeFun (VariableHolderSpace α Y) fun _ ↦ X → Y :=
+    ⟨fun f ↦ f.toVarHolderSubmodule.val⟩
 
 /-- The underlying bounded continuous function. -/
-def toBoundedContinuousFunction (f : VariableHolderSpace α Y) : X →ᵇ Y := f.1.1
+def toBoundedContinuousFunction (f : VariableHolderSpace α Y) : X →ᵇ Y := f.toVarHolderSubmodule.val
 
 /-- Construct an element of `VariableHolderSpace α Y` from `f : X →ᵇ Y` and `MemVarHolder α f`. -/
 def ofBoundedContinuousFunction (f : X →ᵇ Y) (hf : MemVarHolder α (f : X → Y)) :
@@ -369,10 +375,10 @@ theorem continuous (f : VariableHolderSpace α Y) : Continuous (f : X → Y) :=
 
 /-- Every element of `VariableHolderSpace α Y` satisfies `MemVarHolder α`. -/
 theorem memVarHolder (f : VariableHolderSpace α Y) : MemVarHolder α (f : X → Y) :=
-  f.toVarHolderSubmodule.2
+  f.toVarHolderSubmodule.property
 
 private theorem memVarHolder_bcf (f : VariableHolderSpace α Y) :
-    MemVarHolder α (f.toBoundedContinuousFunction : X → Y) := f.toVarHolderSubmodule.2
+    MemVarHolder α (f.toBoundedContinuousFunction : X → Y) := f.toVarHolderSubmodule.property
 
 /-- Pointwise extensionality on `VariableHolderSpace α Y`. -/
 @[ext] theorem ext {f g : VariableHolderSpace α Y} (h : ∀ x, f x = g x) : f = g := by
@@ -388,17 +394,19 @@ private theorem norm_apply_le_bcf (f : VariableHolderSpace α Y) (x : X) :
 
 instance : Zero (VariableHolderSpace α Y) := ⟨⟨0⟩⟩
 
-instance : Add (VariableHolderSpace α Y) := ⟨fun f g ↦ ⟨f.1 + g.1⟩⟩
+instance : Add (VariableHolderSpace α Y) :=
+    ⟨fun f g ↦ ⟨f.toVarHolderSubmodule + g.toVarHolderSubmodule⟩⟩
 
-instance : Neg (VariableHolderSpace α Y) := ⟨fun f ↦ ⟨-f.1⟩⟩
+instance : Neg (VariableHolderSpace α Y) := ⟨fun f ↦ ⟨-f.toVarHolderSubmodule⟩⟩
 
-instance : Sub (VariableHolderSpace α Y) := ⟨fun f g ↦ ⟨f.1 - g.1⟩⟩
+instance : Sub (VariableHolderSpace α Y) :=
+    ⟨fun f g ↦ ⟨f.toVarHolderSubmodule - g.toVarHolderSubmodule⟩⟩
 
-instance : SMul ℝ (VariableHolderSpace α Y) := ⟨fun c f ↦ ⟨c • f.1⟩⟩
+instance : SMul ℝ (VariableHolderSpace α Y) := ⟨fun c f ↦ ⟨c • f.toVarHolderSubmodule⟩⟩
 
-instance : SMul ℕ (VariableHolderSpace α Y) := ⟨fun n f ↦ ⟨n • f.1⟩⟩
+instance : SMul ℕ (VariableHolderSpace α Y) := ⟨fun n f ↦ ⟨n • f.toVarHolderSubmodule⟩⟩
 
-instance : SMul ℤ (VariableHolderSpace α Y) := ⟨fun n f ↦ ⟨n • f.1⟩⟩
+instance : SMul ℤ (VariableHolderSpace α Y) := ⟨fun n f ↦ ⟨n • f.toVarHolderSubmodule⟩⟩
 
 section AlgSimp
 variable (f g : VariableHolderSpace α Y) (c : ℝ) (x : X) (n : ℕ) (m : ℤ)

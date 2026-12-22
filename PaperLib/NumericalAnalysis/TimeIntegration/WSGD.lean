@@ -738,7 +738,7 @@ theorem arg_wsgdSymbol_cpow_exp_I_mul {α τ θ : ℝ} (hα₀ : 0 < α) (hα₁
   have h_eq : wsgdSymbol α τ ζ ^ (α : ℂ) = (((τ ^ α)⁻¹ : ℝ) : ℂ) * wsgdGamma α ζ := by
     rw [wsgdSymbol_cpow_eq_wsgdGamma_div hα₀ hτ.le hζ_norm, div_eq_inv_mul,
       ← Complex.ofReal_cpow hτ.le, ← Complex.ofReal_inv]
-  rw [h_eq, Complex.arg_real_mul _ (inv_pos.mpr (Real.rpow_pos_of_pos hτ α))]
+  rw [h_eq, Complex.arg_ofReal_mul (inv_pos.mpr (Real.rpow_pos_of_pos hτ α))]
   have hlog := congr_arg Complex.im (log_wsgdGamma hα₀ hα₁ hζ_norm hζ_ne)
   simp only [Complex.log_im, Complex.add_im, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, mul_zero, zero_add] at hlog

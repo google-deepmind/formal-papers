@@ -291,7 +291,9 @@ lemma mFourierCoeff_toUnitTorus_lineDerivR {g : EuclideanSpace ℝ ι → ℝ}
     UnitAddTorus.mFourierCoeff (toUnitTorus (lineDerivR g v)) m =
       (Complex.I * (freqPairing m v.ofLp : ℂ)) * UnitAddTorus.mFourierCoeff (toUnitTorus g) m := by
   rw [← toUnitTorus_lineDerivR hg_sm hg_per v,
-    UnitAddTorus.mFourierCoeff_lineDeriv (toUnitTorus_mem_smoothFunctions hg_sm hg_per)]
+    UnitAddTorus.mFourierCoeff_lineDeriv
+      ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+        (toUnitTorus_mem_smoothFunctions hg_sm hg_per)).of_le (by simp))]
   congr 1; rw [freqPairing_def]; push_cast
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   rw [Finset.mul_sum, Finset.mul_sum]
@@ -330,10 +332,10 @@ lemma eq_zero_of_lineDerivR_eq_zero_of_torusMeanV_zero
       have hne : Complex.I * (freqPairing m ω.ofLp : ℂ) ≠ 0 :=
         mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr (hdioph.freqPairing_ne_zero hm))
       exact (mul_eq_zero.mp h1.symm).resolve_left hne
-  have heq : toUnitTorus g = 0 := TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq
+  have hhs := TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier
     (toUnitTorus_mem_smoothFunctions hg_sm hg_per)
-    (TauCeti.UnitAddTorus.smoothFunctions ι).zero_mem
-    fun m ↦ by rw [hcoeff m]; simp [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
+  simp_rw [hcoeff, zero_smul] at hhs
+  have heq : toUnitTorus g = 0 := hhs.unique hasSum_zero
   intro θ
   have hpt := congrFun heq (fun i ↦ ((scaleTorusEquiv ι).symm θ i : UnitAddCircle))
   rw [toUnitTorus_coe hg_per, ContinuousLinearEquiv.apply_symm_apply] at hpt
@@ -821,7 +823,7 @@ theorem cNorm_sub_fourierTrunc_le (r s N : ℕ) (hN : 1 ≤ N) (hs : r + Fintype
       simp only [term, Complex.reCLM_apply, Pi.smul_apply, smul_eq_mul]
       rw [← fourierMode_scaleTorusEquiv, ContinuousLinearEquiv.apply_symm_apply]
   have hdiff_eq : g - fourierTrunc N g =
-      fun θ ↦ ∑' m : {m : ι → ℤ // m ∉ modeBox ι N}, term m.1 θ := by
+      fun θ ↦ ∑' m : {m : ι → ℤ // m ∉ modeBox ι N}, term m.val θ := by
     funext θ
     have hhs := hhasSum θ
     have hsplit := hhs.summable.sum_add_tsum_subtype_compl (modeBox ι N)
@@ -842,9 +844,9 @@ theorem cNorm_sub_fourierTrunc_le (r s N : ℕ) (hN : 1 ≤ N) (hs : r + Fintype
   have hs_split : s = r + (Fintype.card ι + 1) + d := by omega
   have hNpos : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have htsum_sub : (∑' m : {m : ι → ℤ // m ∉ modeBox ι N},
-      ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹) ≤ latticeWeightSum ι := by
-    have hfull := (TauCeti.summable_pi_int_inv_one_add_norm_pow (d := ι)).sum_add_tsum_subtype_compl
-      (modeBox ι N)
+      ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹) ≤ latticeWeightSum ι := by
+    have hfull := (TauCeti.summable_pi_int_one_add_norm_pow_inv (d := ι)
+      (Nat.lt_succ_self _)).sum_add_tsum_subtype_compl (modeBox ι N)
     have hfin_nn : 0 ≤ ∑ m ∈ modeBox ι N, ((1 + ‖m‖) ^ (Fintype.card ι + 1))⁻¹ :=
       Finset.sum_nonneg fun _ _ ↦ by positivity
     change _ ≤ ∑' m : ι → ℤ, ((1 + ‖m‖) ^ (Fintype.card ι + 1))⁻¹
@@ -858,58 +860,59 @@ theorem cNorm_sub_fourierTrunc_le (r s N : ℕ) (hN : 1 ≤ N) (hs : r + Fintype
     refine derivSup_le fun θ ↦ ?_
     rw [hdiff_eq]
     have hD := iteratedFDeriv_tsum_apply (𝕜 := ℝ) (N := (r : ℕ∞))
-      (f := fun m : {m : ι → ℤ // m ∉ modeBox ι N} ↦ term m.1)
+      (f := fun m : {m : ι → ℤ // m ∉ modeBox ι N} ↦ term m.val)
       (v := fun k (m : {m : ι → ℤ // m ∉ modeBox ι N}) ↦
-        ‖c m.1‖ * ((Fintype.card ι : ℝ) * ‖m.1‖) ^ k)
+        ‖c m.val‖ * ((Fintype.card ι : ℝ) * ‖m.val‖) ^ k)
       (fun m ↦ (Complex.reCLM.contDiff.comp (contDiff_const.mul
-        (contDiff_fourierMode m.1))).of_le (by simp))
+        (contDiff_fourierMode m.val))).of_le (by simp))
       (fun k _ ↦ (hw_summable k).subtype _)
-      (fun k m y _ ↦ norm_iteratedFDeriv_re_mul_fourierMode_le (c m.1) m.1 k y)
+      (fun k m y _ ↦ norm_iteratedFDeriv_re_mul_fourierMode_le (c m.val) m.val k y)
       (k := j) (by exact_mod_cast hj) θ
     rw [hD]
     have hbound : ∀ m : {m : ι → ℤ // m ∉ modeBox ι N},
-        ‖iteratedFDeriv ℝ j (term m.1) θ‖ ≤
-          M * ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹ := by
+        ‖iteratedFDeriv ℝ j (term m.val) θ‖ ≤
+          M * ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹ := by
       intro m
-      refine (norm_iteratedFDeriv_re_mul_fourierMode_le (c m.1) m.1 j θ).trans ?_
+      refine (norm_iteratedFDeriv_re_mul_fourierMode_le (c m.val) m.val j θ).trans ?_
       have hdec := TauCeti.UnitAddTorus.one_add_norm_pow_mul_norm_mFourierCoeff_le
-        (k := s) hsmooth hdb m.1
-      have h1m : 1 ≤ 1 + ‖m.1‖ := le_add_of_nonneg_right (norm_nonneg _)
-      have hNm : (N : ℝ) ≤ 1 + ‖m.1‖ := by
-        have := le_norm_of_notMem_modeBox m.2; linarith
+        (k := s) hsmooth hdb m.val
+      have h1m : 1 ≤ 1 + ‖m.val‖ := le_add_of_nonneg_right (norm_nonneg _)
+      have hNm : (N : ℝ) ≤ 1 + ‖m.val‖ := by
+        have := le_norm_of_notMem_modeBox m.property; linarith
       have hn_le : (Fintype.card ι : ℝ) ^ j ≤ ((Fintype.card ι + 1 : ℕ) : ℝ) ^ r :=
         (pow_le_pow_left₀ (Nat.cast_nonneg _) (by push_cast; linarith) j).trans
           (pow_le_pow_right₀ (by exact_mod_cast Nat.succ_pos _) hj)
-      have hm_le : ‖m.1‖ ^ j ≤ (1 + ‖m.1‖) ^ r :=
+      have hm_le : ‖m.val‖ ^ j ≤ (1 + ‖m.val‖) ^ r :=
         (pow_le_pow_left₀ (norm_nonneg _) (by linarith) j).trans (pow_le_pow_right₀ h1m hj)
-      have hinv_d : ((1 + ‖m.1‖) ^ d)⁻¹ ≤ ((N : ℝ) ^ d)⁻¹ :=
+      have hinv_d : ((1 + ‖m.val‖) ^ d)⁻¹ ≤ ((N : ℝ) ^ d)⁻¹ :=
         inv_anti₀ (pow_pos hNpos d) (pow_le_pow_left₀ hNpos.le hNm d)
-      have hcm_eq : (1 + ‖m.1‖) ^ r * ‖c m.1‖ =
-          ((1 + ‖m.1‖) ^ s * ‖c m.1‖) * ((1 + ‖m.1‖) ^ d)⁻¹ *
-            ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹ := by
+      have hcm_eq : (1 + ‖m.val‖) ^ r * ‖c m.val‖ =
+          ((1 + ‖m.val‖) ^ s * ‖c m.val‖) * ((1 + ‖m.val‖) ^ d)⁻¹ *
+            ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹ := by
         rw [hs_split, pow_add, pow_add]
-        have hp1 : (1 + ‖m.1‖) ^ (Fintype.card ι + 1) ≠ 0 := by positivity
-        have hp2 : (1 + ‖m.1‖) ^ d ≠ 0 := by positivity
+        have hp1 : (1 + ‖m.val‖) ^ (Fintype.card ι + 1) ≠ 0 := by positivity
+        have hp2 : (1 + ‖m.val‖) ^ d ≠ 0 := by positivity
         field_simp [hp1, hp2]
-      have hcm_le : (1 + ‖m.1‖) ^ r * ‖c m.1‖ ≤
+      have hcm_le : (1 + ‖m.val‖) ^ r * ‖c m.val‖ ≤
           (2 : ℝ) ^ (s + 1) * torusScaleConst ι ^ s * cNorm s g *
-            ((N : ℝ) ^ d)⁻¹ * ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹ := by
+            ((N : ℝ) ^ d)⁻¹ * ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹ := by
         rw [hcm_eq]
         have h2 := mul_le_mul hdec hinv_d (by positivity) (by
           have := one_le_torusScaleConst ι; have := cNorm_nonneg s g; positivity)
         exact (mul_le_mul_of_nonneg_right h2 (by positivity)).trans_eq (by ring)
       rw [mul_pow]
-      calc ‖c m.1‖ * ((Fintype.card ι : ℝ) ^ j * ‖m.1‖ ^ j)
-          = (Fintype.card ι : ℝ) ^ j * (‖m.1‖ ^ j * ‖c m.1‖) := by ring
-        _ ≤ ((Fintype.card ι + 1 : ℕ) : ℝ) ^ r * ((1 + ‖m.1‖) ^ r * ‖c m.1‖) :=
+      calc ‖c m.val‖ * ((Fintype.card ι : ℝ) ^ j * ‖m.val‖ ^ j)
+          = (Fintype.card ι : ℝ) ^ j * (‖m.val‖ ^ j * ‖c m.val‖) := by ring
+        _ ≤ ((Fintype.card ι + 1 : ℕ) : ℝ) ^ r * ((1 + ‖m.val‖) ^ r * ‖c m.val‖) :=
             mul_le_mul hn_le (mul_le_mul_of_nonneg_right hm_le (norm_nonneg _))
               (by positivity) (by positivity)
         _ ≤ ((Fintype.card ι + 1 : ℕ) : ℝ) ^ r *
               ((2 : ℝ) ^ (s + 1) * torusScaleConst ι ^ s * cNorm s g *
-                ((N : ℝ) ^ d)⁻¹ * ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹) :=
+                ((N : ℝ) ^ d)⁻¹ * ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹) :=
             mul_le_mul_of_nonneg_left hcm_le (by positivity)
-        _ = M * ((1 + ‖m.1‖) ^ (Fintype.card ι + 1))⁻¹ := by simp only [M]; ring
-    have hhas := (((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := ι)).subtype
+        _ = M * ((1 + ‖m.val‖) ^ (Fintype.card ι + 1))⁻¹ := by simp only [M]; ring
+    have hhas := (((TauCeti.summable_pi_int_one_add_norm_pow_inv (d := ι)
+      (Nat.lt_succ_self _)).subtype
       (fun m : ι → ℤ ↦ m ∉ modeBox ι N)).hasSum).mul_left M
     exact (tsum_of_norm_bounded hhas hbound).trans (mul_le_mul_of_nonneg_left htsum_sub hM0)
   calc cNorm r (g - fourierTrunc N g)

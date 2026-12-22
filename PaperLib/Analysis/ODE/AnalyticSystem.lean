@@ -9,6 +9,7 @@ import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -47,6 +48,11 @@ bound `‖p k‖ * r ^ k ≤ M`, we construct the formal Taylor coefficients `a 
 - `ODE.exists_analytic_extension_exp_witness`, `ODE.not_unique_autonomous_ode_two_sqrt_abs`:
   nontrivial active witness (`Z' = Z`, `Z = exp` on `[0, 1]`) and sharpness counterexample
   (`P z = 2 * √|z|`, Peano non-uniqueness when analyticity fails).
+
+## References
+
+* Andronikos Paliathanasis, *New cosmological solutions in hybrid metric-Palatini gravity from
+  dynamical symmetries*, arXiv:2011.05615 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,15 +350,16 @@ private lemma exists_pos_lt_radius_vecSeries_cauchyCoeff {E : Type*} [NormedAddC
   obtain ⟨ρ0, hρ0⟩ := hmaj_fps
   have hρ0_pos : 0 < (vecSeries (cauchyCoeff (majorantSeries C (r0 : ℝ)))).radius :=
     lt_of_lt_of_le hρ0.r_pos hρ0.r_le
-  obtain ⟨ρ, hρ_pos, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hρ0_pos
-  have hle : (ρ : ℝ≥0∞) ≤ (vecSeries (cauchyCoeff p)).radius := by
-    refine FormalMultilinearSeries.le_radius_of_norm_le_mul_pow (c := 1) (r := ρ)
-      (p := vecSeries (cauchyCoeff (majorantSeries C (r0 : ℝ))))
-      (q := vecSeries (cauchyCoeff p)) (fun n ↦ ?_) (by simpa using hρ_lt)
-    simp only [NNReal.coe_one, one_pow, one_mul, norm_vecSeries, Real.norm_of_nonneg
-      (cauchyCoeff_majorant_nonneg hC_pos.le hr_pos n)]
-    exact norm_cauchyCoeff_le_majorant hC_pos.le hr_pos hC n
-  exact lt_of_lt_of_le hρ_pos hle
+  have hle : (vecSeries (cauchyCoeff (majorantSeries C (r0 : ℝ)))).radius ≤
+      (vecSeries (cauchyCoeff p)).radius := by
+    have hbigO : (fun n ↦ ‖vecSeries (cauchyCoeff p) n‖) =O[atTop]
+        fun n ↦ ((1 : ℝ≥0) : ℝ) ^ n * ‖vecSeries (cauchyCoeff (majorantSeries C (r0 : ℝ))) n‖ := by
+      refine Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun n ↦ ?_)
+      simp only [NNReal.coe_one, one_pow, one_mul, Real.norm_of_nonneg (norm_nonneg _),
+        norm_vecSeries, Real.norm_of_nonneg (cauchyCoeff_majorant_nonneg hC_pos.le hr_pos n)]
+      exact norm_cauchyCoeff_le_majorant hC_pos.le hr_pos hC n
+    simpa using FormalMultilinearSeries.div_le_radius_of_isBigO hbigO
+  exact lt_of_lt_of_le hρ0_pos hle
 
 /-- Local real-analytic autonomous Cauchy existence centered at `t₀ = 0`, `z₀ = 0`. -/
 private lemma exists_analyticAt_autonomous_ode_zero {E : Type*} [NormedAddCommGroup E]
@@ -612,15 +619,15 @@ theorem eqOn_Icc_of_hasDerivWithinAt_autonomous_ode {P : E → E} {Z₁ Z₂ : �
     rw [isOpen_iff_mem_nhds]
     intro x hx
     have hev : Z₁ =ᶠ[𝓝[Icc a b] (x : ℝ)] Z₂ :=
-      eventuallyEq_of_hasDerivWithinAt_autonomous_ode_aux x.2 hx (hP x x.2)
+      eventuallyEq_of_hasDerivWithinAt_autonomous_ode_aux x.property hx (hP x x.property)
         hZ₁_cont hZ₂_cont hZ₁_ode hZ₂_ode
     rw [eventuallyEq_iff_exists_mem] at hev
     obtain ⟨U, hU_mem, hU_eq⟩ := hev
     rw [mem_nhdsWithin] at hU_mem
     obtain ⟨V, hV_open, hxV, hVU⟩ := hU_mem
-    refine Filter.mem_of_superset (hV_open.preimage continuous_subtype_val |>.mem_nhds hxV) ?_
+    refine Filter.mem_of_superset (hV_open.preimage continuous_subtypeVal |>.mem_nhds hxV) ?_
     intro y hy
-    exact hU_eq (hVU ⟨hy, y.2⟩)
+    exact hU_eq (hVU ⟨hy, y.property⟩)
   have : PreconnectedSpace (Icc a b) := Subtype.preconnectedSpace isPreconnected_Icc
   have hclopen : IsClopen S := ⟨hS_closed, hS_open⟩
   have hne : S.Nonempty := ⟨⟨t₀, ht₀⟩, hZ₁_eq⟩

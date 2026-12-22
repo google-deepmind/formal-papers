@@ -59,6 +59,12 @@ fourth-order Yoshida triple-step composition.
 * `HierarchicalSplitting.not_exists_stormerVerlet_bilinear_at_two`,
   `HierarchicalSplitting.nonlinear_twoLevel_hierarchical_witness`: sharpness and non-vacuity
   witnesses.
+
+## References
+
+* Ana Silva, Eitan Ben Av, Efi Efrati, *Explicit, time-reversible and symplectic integrator for
+  Hamiltonians in isotropic uniformly curved geometries*, arXiv:2104.10908 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,13 +666,13 @@ def IsGeneralizedStormerVerlet
 private lemma forwardSweepAux_eq_of_ge
     (Gp : Fin d → (Fin d → E) → (Fin d → E) → (Fin d → E))
     (h : ℝ) (p q : Fin d → E) :
-    ∀ (m : ℕ) (k : Fin d), m ≤ k.1 → forwardSweepAux Gp h p m q k = q k
+    ∀ (m : ℕ) (k : Fin d), m ≤ k.val → forwardSweepAux Gp h p m q k = q k
   | 0, _, _ => rfl
   | m + 1, k, hmk => by
       dsimp only [forwardSweepAux]
       split_ifs with hm
       · have hne : k ≠ ⟨m, hm⟩ := fun heq ↦ by
-          have hv : k.1 = m := congrArg Fin.val heq
+          have hv : k.val = m := congrArg Fin.val heq
           omega
         rw [Function.update_of_ne hne, forwardSweepAux_eq_of_ge Gp h p q m k (by omega)]
       · exact forwardSweepAux_eq_of_ge Gp h p q m k (by omega)
@@ -674,16 +680,16 @@ private lemma forwardSweepAux_eq_of_ge
 private lemma forwardSweepAux_eq_of_lt
     (Gp : Fin d → (Fin d → E) → (Fin d → E) → (Fin d → E))
     (h : ℝ) (p q : Fin d → E) :
-    ∀ (m : ℕ) (k : Fin d), k.1 < m →
+    ∀ (m : ℕ) (k : Fin d), k.val < m →
       forwardSweepAux Gp h p m q k = explicitForwardQ Gp h q p k
   | 0, _, hk => by omega
   | m + 1, k, hk => by
-      have hkd : k.1 < d := k.2
+      have hkd : k.val < d := k.isLt
       dsimp only [forwardSweepAux]
       split_ifs with hm
       · rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hk) with hlt | heq_val
         · have hne : k ≠ ⟨m, hm⟩ := fun h' ↦ by
-            have hv : k.1 = m := congrArg Fin.val h'
+            have hv : k.val = m := congrArg Fin.val h'
             omega
           rw [Function.update_of_ne hne, forwardSweepAux_eq_of_lt Gp h p q m k hlt]
         · have hk_eq : k = ⟨m, hm⟩ := Fin.ext heq_val
@@ -713,15 +719,15 @@ private lemma explicitForwardQ_apply
     (hG : IsHierarchicalGradient Gp Gq) (h : ℝ) (q p : Fin d → E) (i : Fin d) :
     explicitForwardQ Gp h q p i =
       q i + (h / 2) • (∑ j : Fin d, Gp j (explicitForwardQ Gp h q p) p) i := by
-  have hi_lt : i.1 < d := i.2
-  have hstep : explicitForwardQ Gp h q p i = forwardSweepAux Gp h p (i.1 + 1) q i :=
-    (forwardSweepAux_eq_of_lt Gp h p q (i.1 + 1) i (Nat.lt_succ_self _)).symm
+  have hi_lt : i.val < d := i.isLt
+  have hstep : explicitForwardQ Gp h q p i = forwardSweepAux Gp h p (i.val + 1) q i :=
+    (forwardSweepAux_eq_of_lt Gp h p q (i.val + 1) i (Nat.lt_succ_self _)).symm
   rw [hstep]
   simp only [forwardSweepAux, hi_lt, ↓reduceDIte]
-  have hfin : (⟨i.1, hi_lt⟩ : Fin d) = i := Fin.ext rfl
-  rw [hfin, Function.update_self, forwardSweepAux_eq_of_ge Gp h p q i.1 i le_rfl]
-  have hgp_eq : Gp i (forwardSweepAux Gp h p i.1 q) p = Gp i (explicitForwardQ Gp h q p) p :=
-    ((hG i).2.2 _ _ p p (fun k hk ↦ forwardSweepAux_eq_of_lt Gp h p q i.1 k hk) rfl).1
+  have hfin : (⟨i.val, hi_lt⟩ : Fin d) = i := Fin.ext rfl
+  rw [hfin, Function.update_self, forwardSweepAux_eq_of_ge Gp h p q i.val i le_rfl]
+  have hgp_eq : Gp i (forwardSweepAux Gp h p i.val q) p = Gp i (explicitForwardQ Gp h q p) p :=
+    ((hG i).2.2 _ _ p p (fun k hk ↦ forwardSweepAux_eq_of_lt Gp h p q i.val k hk) rfl).1
   rw [hgp_eq, Finset.sum_apply, Finset.sum_eq_single i]
   · intro j _ hji; exact (hG j).1 _ p i hji.symm
   · intro hi_mem; exact absurd (Finset.mem_univ i) hi_mem
@@ -730,14 +736,14 @@ private lemma backwardSweepAux_eq_of_le
     (Gq : Fin d → (Fin d → E) → (Fin d → E) → (Fin d → E))
     (GV : (Fin d → E) → (Fin d → E))
     (h : ℝ) (qHalf pHalf : Fin d → E) :
-    ∀ (r : ℕ) (k : Fin d), k.1 + r < d →
+    ∀ (r : ℕ) (k : Fin d), k.val + r < d →
       backwardSweepAux Gq GV h qHalf r pHalf k = pHalf k
   | 0, _, _ => rfl
   | r + 1, k, hkr => by
       dsimp only [backwardSweepAux]
       split_ifs with hr
       · have hne : k ≠ ⟨d - 1 - r, by omega⟩ := fun heq ↦ by
-          have hv : k.1 = d - 1 - r := congrArg Fin.val heq
+          have hv : k.val = d - 1 - r := congrArg Fin.val heq
           omega
         rw [Function.update_of_ne hne,
           backwardSweepAux_eq_of_le Gq GV h qHalf pHalf r k (by omega)]
@@ -747,28 +753,28 @@ private lemma backwardSweepAux_eq_of_gt
     (Gq : Fin d → (Fin d → E) → (Fin d → E) → (Fin d → E))
     (GV : (Fin d → E) → (Fin d → E))
     (h : ℝ) (qHalf pHalf : Fin d → E) :
-    ∀ (r : ℕ) (k : Fin d), d ≤ k.1 + r →
+    ∀ (r : ℕ) (k : Fin d), d ≤ k.val + r →
       backwardSweepAux Gq GV h qHalf r pHalf k = explicitBackwardP Gq GV h qHalf pHalf k
-  | 0, k, hk => by have := k.2; omega
+  | 0, k, hk => by have := k.isLt; omega
   | r + 1, k, hk => by
-      have hkd : k.1 < d := k.2
+      have hkd : k.val < d := k.isLt
       dsimp only [backwardSweepAux]
       split_ifs with hr
       · have hidx_lt : d - 1 - r < d :=
           Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt (Nat.zero_lt_of_lt hr) zero_lt_one)
-        by_cases hle_step : d ≤ k.1 + r
+        by_cases hle_step : d ≤ k.val + r
         · have hne : k ≠ ⟨d - 1 - r, hidx_lt⟩ := fun h' ↦ by
-            have hv : k.1 = d - 1 - r := congrArg Fin.val h'
-            have hlt_sub : d - 1 - r < k.1 := by
+            have hv : k.val = d - 1 - r := congrArg Fin.val h'
+            have hlt_sub : d - 1 - r < k.val := by
               rw [Nat.sub_sub]
               exact Nat.sub_lt_left_of_lt_add (by omega) (by omega)
             exact absurd hv (ne_of_gt hlt_sub)
           rw [Function.update_of_ne hne,
             backwardSweepAux_eq_of_gt Gq GV h qHalf pHalf r k hle_step]
-        · have heq_val : d = k.1 + r + 1 := by omega
-          have hkr_eq : d - 1 - r = k.1 := calc
-            d - 1 - r = k.1 + r + 1 - 1 - r := congrArg (fun x ↦ x - 1 - r) heq_val
-            _ = k.1 := by omega
+        · have heq_val : d = k.val + r + 1 := by omega
+          have hkr_eq : d - 1 - r = k.val := calc
+            d - 1 - r = k.val + r + 1 - 1 - r := congrArg (fun x ↦ x - 1 - r) heq_val
+            _ = k.val := by omega
           have hk_eq : k = ⟨d - 1 - r, hidx_lt⟩ := Fin.ext hkr_eq.symm
           subst hk_eq
           dsimp only [explicitBackwardP]
@@ -799,7 +805,7 @@ private lemma explicitBackwardP_apply
     explicitBackwardP Gq GV h qHalf pHalf i =
       pHalf i - (h / 2) • (∑ j : Fin d, Gq j qHalf (explicitBackwardP Gq GV h qHalf pHalf) +
         GV qHalf) i := by
-  let r : ℕ := d - 1 - i.1
+  let r : ℕ := d - 1 - i.val
   have hr_lt : r < d := by dsimp [r]; omega
   have hi_eq : (⟨d - 1 - r, by omega⟩ : Fin d) = i := Fin.ext (by dsimp [r]; omega)
   have hstep : explicitBackwardP Gq GV h qHalf pHalf i =
@@ -840,7 +846,7 @@ theorem IsHierarchicalGradient.isGeneralizedStormerVerlet_iff_eq_explicitSweep
     have hqH_eq : zHalf.1 = explicitForwardQ Gp h z.1 z.2 := by
       suffices ∀ (n : ℕ) (hn : n < d),
           zHalf.1 ⟨n, hn⟩ = explicitForwardQ Gp h z.1 z.2 ⟨n, hn⟩ from
-        funext fun i ↦ this i.1 i.2
+        funext fun i ↦ this i.val i.isLt
       intro n
       induction n using Nat.strong_induction_on with
       | ind n ih =>
@@ -855,7 +861,7 @@ theorem IsHierarchicalGradient.isGeneralizedStormerVerlet_iff_eq_explicitSweep
           by_cases hji : j = i
           · subst hji
             have hgp := ((hG i).2.2 zHalf.1 (explicitForwardQ Gp h z.1 z.2) z.2 z.2
-              (fun k hk ↦ (ih k.1 hk k.2).symm) rfl).1
+              (fun k hk ↦ (ih k.val hk k.isLt).symm) rfl).1
             rw [hgp]
           · rw [(hG j).1 _ z.2 i (Ne.symm hji), (hG j).1 _ z.2 i (Ne.symm hji)]
     have hpH_eq : zHalf.2 = explicitMidP Gq GV h (explicitForwardQ Gp h z.1 z.2) z.2 := by
@@ -863,7 +869,7 @@ theorem IsHierarchicalGradient.isGeneralizedStormerVerlet_iff_eq_explicitSweep
     have hpP_eq : zPlus.2 = explicitBackwardP Gq GV h (explicitForwardQ Gp h z.1 z.2)
         (explicitMidP Gq GV h (explicitForwardQ Gp h z.1 z.2) z.2) := by
       ext i
-      have hdesc : ∀ (r : ℕ) (k : Fin d), d - 1 - k.1 ≤ r →
+      have hdesc : ∀ (r : ℕ) (k : Fin d), d - 1 - k.val ≤ r →
           zPlus.2 k = explicitBackwardP Gq GV h (explicitForwardQ Gp h z.1 z.2)
             (explicitMidP Gq GV h (explicitForwardQ Gp h z.1 z.2) z.2) k := by
         intro r
@@ -895,7 +901,7 @@ theorem IsHierarchicalGradient.isGeneralizedStormerVerlet_iff_eq_explicitSweep
               rw [← hgq]; rfl
             · have hjk : j ≤ k := not_lt.mp hkj
               rw [(hG j).2.1 _ _ k hjk, (hG j).2.1 _ _ k hjk]
-      exact hdesc (d - 1 - i.1) i le_rfl
+      exact hdesc (d - 1 - i.val) i le_rfl
     have hqP_eq : zPlus.1 = explicitFinalQ Gp h (explicitForwardQ Gp h z.1 z.2)
         (explicitBackwardP Gq GV h (explicitForwardQ Gp h z.1 z.2)
           (explicitMidP Gq GV h (explicitForwardQ Gp h z.1 z.2) z.2)) := by

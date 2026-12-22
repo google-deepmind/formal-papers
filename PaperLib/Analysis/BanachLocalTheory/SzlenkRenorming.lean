@@ -48,6 +48,8 @@ with `Sz(X) ≤ ω`, and derives the full renorming equivalences, all under stan
   221–228.
 * G. Lancien, A. Procházka, and M. Raja, *Szlenk indices of convex hulls*, J. Funct. Anal. 272
   (2017), no. 2, 498–521.
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,8 +135,12 @@ private lemma exists_nhds_zero_approx_of_mem_weakStarCofSubspaces
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
       (Submodule.Quotient.mk_eq_zero W).mpr hw, map_zero]
   let φCLM : Fin d → StrongDual 𝕜 (WeakDual 𝕜 X) := fun i ↦ ⟨φ i, hφ_cont i⟩
-  have hx_ex (i : Fin d) : ∃ x : X, WeakBilin.eval (topDualPairing 𝕜 X) x = φCLM i :=
-    LinearMap.dualEmbedding_surjective (topDualPairing 𝕜 X) (φCLM i)
+  have hx_ex (i : Fin d) :
+      ∃ x : X, LinearMap.IsWeak.eval (WeakBilin.pairing (topDualPairing 𝕜 X)) x = φCLM i :=
+    LinearMap.IsCompatibleDual.toStrongDual_surjective
+      (hB := LinearMap.IsWeak.isCompatibleDual (E := WeakBilin (topDualPairing 𝕜 X))
+        (WeakBilin.pairing (topDualPairing 𝕜 X)))
+      (WeakBilin.pairing (topDualPairing 𝕜 X)) (φCLM i)
   let x : Fin d → X := fun i ↦ (hx_ex i).choose
   have hx_eval (i : Fin d) (w : WeakDual 𝕜 X) : w (x i) = b.coord i (W.mkQ w) :=
     congrArg (fun f : StrongDual 𝕜 (WeakDual 𝕜 X) ↦ f w) (hx_ex i).choose_spec
@@ -151,7 +157,7 @@ private lemma exists_nhds_zero_approx_of_mem_weakStarCofSubspaces
   have hη_pos : 0 < η := div_pos hμ hM_pos
   let U : Set (WeakDual 𝕜 X) := ⋂ i : Fin d, {w : WeakDual 𝕜 X | ‖w (x i)‖ < η}
   have hU_open : IsOpen U := isOpen_iInter_of_finite fun i ↦
-    isOpen_lt (WeakDual.eval_continuous (x i)).norm continuous_const
+    isOpen_lt (WeakDual.continuous_eval continuous_id (x i)).norm continuous_const
   have hU_zero : (0 : WeakDual 𝕜 X) ∈ U := mem_iInter.mpr fun i ↦ by
     change ‖(0 : WeakDual 𝕜 X) (x i)‖ < η
     have hz0 : (0 : WeakDual 𝕜 X) (x i) = 0 := by
@@ -202,7 +208,7 @@ private lemma exists_weakStarKerInterSubspace_subset_of_mem_nhds_zero
   have hW0 : W ∈ 𝓝 (0 : X → 𝕜) := hzero_fn ▸ hW
   obtain ⟨s, t, ht, hst⟩ := Filter.mem_pi'.mp (by rwa [nhds_pi] at hW0)
   let eFin : Fin s.card ≃ s := s.equivFin.symm
-  let x : Fin s.card → X := fun i ↦ (eFin i).1
+  let x : Fin s.card → X := fun i ↦ (eFin i).val
   refine ⟨s.card, x, fun z hz ↦ hWU (hst fun y hy ↦ ?_)⟩
   rw [AsymptoticConvexity.mem_weakStarKerInterSubspace_iff] at hz
   let i : Fin s.card := eFin.symm ⟨y, hy⟩
@@ -327,7 +333,7 @@ theorem isWeakStarAUC_iff_isUKKStar {𝕜 X : Type*} [RCLike 𝕜]
     refine ⟨Z, AsymptoticConvexity.weakStarKerInterSubspace_mem_weakStarCofSubspaces 𝕜 X x,
       fun zStar hzStar ↦ ?_⟩
     let z₁ : StrongDual 𝕜 X := ((r * t : ℝ) : 𝕜) • (zStar : StrongDual 𝕜 X)
-    have hz₁_mem : z₁ ∈ Z := Z.smul_mem _ zStar.2
+    have hz₁_mem : z₁ ∈ Z := Z.smul_mem _ zStar.property
     have hw_in_V : StrongDual.toWeakDual (𝕜 := 𝕜) (E := X) wStar ∈ V := mem_of_mem_nhds hV
     have hwz₁_in_V : StrongDual.toWeakDual (𝕜 := 𝕜) (E := X) (wStar + z₁) ∈ V := by
       have h := hxU z₁ hz₁_mem
@@ -498,7 +504,7 @@ theorem omega_lt_szlenkIndex_lp_one :
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
     rw [one_mul, FunLike.coe_sum, Finset.sum_apply, Real.norm_eq_abs]
     have hsumm1 : Summable fun n : ℕ ↦ ‖x n‖ ^ (1 : ℝ≥0∞).toReal :=
-      (memℓp_gen_iff (by norm_num)).mp x.2
+      (memℓp_gen_iff (by norm_num)).mp x.memℓp
     simp only [ENNReal.toReal_one, Real.rpow_one] at hsumm1
     have hnorm_x : ∑' n : ℕ, ‖x n‖ = ‖x‖ := by
       simpa using (lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal) x).symm
@@ -514,10 +520,11 @@ theorem omega_lt_szlenkIndex_lp_one :
       _ = ‖x‖ := hnorm_x
   have htendsto_eStar : Tendsto (fun m : ℕ ↦ StrongDual.toWeakDual (eStar m)) atTop
       (𝓝 (0 : WeakDual ℝ E)) := by
-    refine (WeakBilin.tendsto_iff_forall_eval_tendsto (B := topDualPairing ℝ E)
+    refine (LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto
+      (B := WeakBilin.pairing (topDualPairing ℝ E))
       ContinuousLinearMap.coe_injective).mpr fun x ↦ ?_
     have hsumm1 : Summable fun n : ℕ ↦ ‖x n‖ ^ (1 : ℝ≥0∞).toReal :=
-      (memℓp_gen_iff (by norm_num)).mp x.2
+      (memℓp_gen_iff (by norm_num)).mp x.memℓp
     simp only [ENNReal.toReal_one, Real.rpow_one] at hsumm1
     exact tendsto_zero_iff_norm_tendsto_zero.mpr hsumm1.tendsto_atTop_zero
   have hφ_iter : ∀ (k : ℕ) (s : Finset ℕ) (σ : ℕ → ℝ),
@@ -607,7 +614,7 @@ theorem exists_pWeakStarAUC_equiv_of_szlenkIndex_le_omega
   let φ : WeakDual ℝ Y → WeakDual ℝ X := fun w ↦
     StrongDual.toWeakDual (𝕜 := ℝ) (E := X) ((WeakDual.toStrongDual w).comp (e : X →L[ℝ] Y))
   have hφ_cont : Continuous φ :=
-    WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (e x)
+    WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.continuous_eval continuous_id (e x)
   have hφ_eq (g : StrongDual ℝ Y) :
       φ (StrongDual.toWeakDual (𝕜 := ℝ) (E := Y) g) =
         StrongDual.toWeakDual (𝕜 := ℝ) (E := X) (g.comp (e : X →L[ℝ] Y)) := by

@@ -375,7 +375,7 @@ theorem greedy_approx_of_weakSubmodularityConstant {E : Type*} [DecidableEq E]
     · push Not at hrem
       let Ri := T \ seq i
       have hRi_ne : Ri.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hRi0
         linarith [hf (Finset.sdiff_eq_empty_iff_subset.mp hRi0)]
       have hD_ne : D.Nonempty := hRi_ne.mono (Finset.sdiff_subset.trans hTD)

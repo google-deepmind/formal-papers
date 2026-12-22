@@ -258,7 +258,7 @@ noncomputable def oneSidedLaplaceEquiv : 𝓓(posHalfLine, ℂ) ≃ₗ[ℂ] OneS
     exact oneSidedLaplace_add h₁ φ.continuous h₂ ψ.continuous z
   map_smul' c φ := by ext z; exact oneSidedLaplace_smul c φ z
   invFun w :=
-    let h := isOneSidedPaleyWiener_iff_exists_on.mp w.2
+    let h := isOneSidedPaleyWiener_iff_exists_on.mp w.property
     mkPosTest h.choose_spec.1
       (contDiff_bromwichInversion_zero h.choose_spec.2.choose_spec.1 h.choose_spec.2.choose_spec.2)
       (isSupportedOnIcc_bromwichInversion_zero h.choose_spec.2.choose_spec.1
@@ -269,7 +269,7 @@ noncomputable def oneSidedLaplaceEquiv : 𝓓(posHalfLine, ℂ) ≃ₗ[ℂ] OneS
     exact congr_fun (bromwichInversion_zero_oneSidedLaplace ha₀ ha φ.contDiff hsupp) t
   right_inv w := by
     ext z
-    let h := isOneSidedPaleyWiener_iff_exists_on.mp w.2
+    let h := isOneSidedPaleyWiener_iff_exists_on.mp w.property
     exact congr_fun (oneSidedLaplace_bromwichInversion_zero h.choose_spec.1
       h.choose_spec.2.choose_spec.1 h.choose_spec.2.choose_spec.2) z
 
@@ -314,7 +314,7 @@ theorem isSeqTendstoOneSidedPW_iff {w : ℕ → OneSidedPaleyWienerSpace}
 `IsSeqTendstoOneSidedPW`. -/
 theorem isSeqTendstoOneSidedPW_const (w₀ : OneSidedPaleyWienerSpace) :
     IsSeqTendstoOneSidedPW (fun _ ↦ w₀) w₀ := by
-  obtain ⟨a₀, ha₀, a, ha, hon⟩ := isOneSidedPaleyWiener_iff_exists_on.mp w₀.2
+  obtain ⟨a₀, ha₀, a, ha, hon⟩ := isOneSidedPaleyWiener_iff_exists_on.mp w₀.property
   refine ⟨a₀, ha₀, a, ha, fun _ ↦ hon, hon, fun _ _ hε ↦ Eventually.of_forall fun _ ↦ ?_⟩
   simp [hε.le]
 
@@ -515,16 +515,16 @@ lemma oneSidedPaleyWienerSeqDual_def :
 continuous linear functionals. -/
 noncomputable def oneSidedLaplaceTransposeEquiv :
     oneSidedPaleyWienerSeqDual ≃ₗ[ℂ] posTestSeqDual where
-  toFun L := ⟨L.1.comp oneSidedLaplaceEquiv.toLinearMap, fun _ _ hu ↦
-    L.2 (isSeqTendstoOneSidedPW_oneSidedLaplaceEquiv_iff.mpr hu)⟩
+  toFun L := ⟨L.val.comp oneSidedLaplaceEquiv.toLinearMap, fun _ _ hu ↦
+    L.property (isSeqTendstoOneSidedPW_oneSidedLaplaceEquiv_iff.mpr hu)⟩
   map_add' _ _ := by ext φ; rfl
   map_smul' _ _ := by ext φ; rfl
-  invFun T := ⟨T.1.comp oneSidedLaplaceEquiv.symm.toLinearMap, fun w w₀ hw ↦ by
+  invFun T := ⟨T.val.comp oneSidedLaplaceEquiv.symm.toLinearMap, fun w w₀ hw ↦ by
     have hu : IsSeqTendstoPosTest (fun k ↦ oneSidedLaplaceEquiv.symm (w k))
         (oneSidedLaplaceEquiv.symm w₀) := by
       rw [← isSeqTendstoOneSidedPW_oneSidedLaplaceEquiv_iff]
       simpa using hw
-    exact T.2 hu⟩
+    exact T.property hu⟩
   left_inv L := by ext w; simp
   right_inv T := by ext φ; simp
 
@@ -550,7 +550,7 @@ theorem isSeqContinuousOneSidedPWLinear_bromwichThreeHalves :
     IsSeqContinuousOneSidedPWLinear
       ((posTestEvalLM (3 / 2)).comp oneSidedLaplaceEquiv.symm.toLinearMap) :=
   (oneSidedLaplaceTransposeEquiv.symm
-    ⟨posTestEvalLM (3 / 2), posTestEvalLM_mem_posTestSeqDual (3 / 2)⟩).2
+    ⟨posTestEvalLM (3 / 2), posTestEvalLM_mem_posTestSeqDual (3 / 2)⟩).property
 
 /-- Non-triviality of `oneSidedPaleyWienerSeqDual`. -/
 instance instNontrivialOneSidedPaleyWienerSeqDual : Nontrivial oneSidedPaleyWienerSeqDual :=

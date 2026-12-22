@@ -582,7 +582,7 @@ theorem quatDivSolCountMod_eq_sum_nonempty_powerset (p : ℕ) (m : ℤ) :
                 rw [← Finset.sum_neg_distrib]
                 refine Finset.sum_congr rfl fun I hI ↦ ?_
                 have hpos : 1 ≤ I.card := Finset.card_pos.mpr
-                  (Finset.nonempty_iff_ne_empty.mpr (mem_erase.mp hI).1)
+                  (Finset.ne_empty_iff_nonempty.mp (mem_erase.mp hI).1)
                 conv_rhs => rw [show I.card = (I.card - 1) + 1 by omega, pow_succ]
                 ring
               simp only [card_empty, pow_zero] at hadd; linarith

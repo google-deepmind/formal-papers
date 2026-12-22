@@ -39,6 +39,11 @@ Lean axioms (Clavier, Guo, Paycha, and Zhang, *Eur. J. Math.* **5**, 2019, 356�
   `Locality.disjointCoordLocalityCommAlgebra`,
   `Locality.disjointCoord_nonFull_localityCommAlgebra_witness`: genuinely non-full locality
   module and commutative locality algebra witnesses.
+
+## References
+
+* Li Guo, Wenchuan Hu, Hongyu Xiang, Bin Zhang, *Hopf algebras for the shuffle algebra and
+  fractions from multiple zeta values*, arXiv:2401.01372 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -653,7 +658,7 @@ noncomputable def ofInjective {R A E : Type*} [CommSemiring R] [AddCommMonoid A]
             map_smul' := fun r x ↦ by rw [map_smul, Algebra.mul_smul_comm]; rfl }
         map_add' := fun a b ↦ by ext t; simp [map_add, add_mul]
         map_smul' := fun r a ↦ by ext t; simp [map_smul, Algebra.smul_mul_assoc] }
-  have he : ∀ z : LinearMap.range ι, ι (e z) = z.1 := fun z ↦
+  have he : ∀ z : LinearMap.range ι, ι (e z) = z.val := fun z ↦
     congrArg Subtype.val ((LinearEquiv.ofInjective ι hι).apply_symm_apply z)
   { lmul := lmul
     lmulTensor := e.toLinearMap.comp <|
@@ -733,9 +738,9 @@ noncomputable def ofField {K A : Type*} [Field K] [AddCommGroup A] [Module K A]
   let q : Submodule K (A ⊗[K] A) := (Submodule.exists_isCompl (localTensor K A)).choose
   let hq : IsCompl (localTensor K A) q := (Submodule.exists_isCompl (localTensor K A)).choose_spec
   let proj : A ⊗[K] A →ₗ[K] localTensor K A :=
-    (Submodule.isComplEquivProj (p := localTensor K A) ⟨q, hq⟩).1
+    (Submodule.isComplEquivProj (p := localTensor K A) ⟨q, hq⟩).val
   let hproj : ∀ x : localTensor K A, proj (x : A ⊗[K] A) = x :=
-    (Submodule.isComplEquivProj (p := localTensor K A) ⟨q, hq⟩).2
+    (Submodule.isComplEquivProj (p := localTensor K A) ⟨q, hq⟩).property
   let extendMul : A ⊗[K] A →ₗ[K] A := lmulTensor.comp proj
   let mul3 : A ⊗[K] (A ⊗[K] A) →ₗ[K] A :=
     TensorProduct.lift
@@ -781,7 +786,7 @@ theorem isLocalPairSubmodule_iff (M N : Submodule R A) :
 def lmulSubmodule {M N : Submodule R A} (hMN : IsLocalPairSubmodule M N) :
     M →ₗ[R] N →ₗ[R] A where
   toFun a :=
-    { toFun := fun b ↦ lmul a.1 b.1 (hMN a.1 a.2 b.1 b.2)
+    { toFun := fun b ↦ lmul a.val b.val (hMN a.val a.property b.val b.property)
       map_add' := fun _ _ ↦ lmul_add_right (R := R) _ _
       map_smul' := fun r _ ↦ lmul_smul_right r _ }
   map_add' _ _ := by ext _; exact lmul_add_left (R := R) _ _
@@ -790,7 +795,8 @@ def lmulSubmodule {M N : Submodule R A} (hMN : IsLocalPairSubmodule M N) :
 /-- Evaluation of `lmulSubmodule hMN` at `(a, b) ∈ M × N`. -/
 @[simp, grind =]
 theorem lmulSubmodule_apply {M N : Submodule R A} (hMN : IsLocalPairSubmodule M N)
-    (a : M) (b : N) : lmulSubmodule hMN a b = lmul a.1 b.1 (hMN a.1 a.2 b.1 b.2) := by rfl
+    (a : M) (b : N) : lmulSubmodule hMN a b =
+      lmul a.val b.val (hMN a.val a.property b.val b.property) := by rfl
 
 /-- Auxiliary row sum `∑ q ∈ t, (p.1 · q.1) ⊗ (p.2 · q.2)` for `listTensorLmul`. -/
 def listTensorLmulRow (p : A × A) :

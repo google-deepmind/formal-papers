@@ -34,7 +34,7 @@ private lemma poly_eq_zero_of_grid_eval_eq_zero : ∀ (n d : ℕ) (u : Fin n →
     (v : {β // β ∈ polyIndexSet n d} → ℝ),
     (∀ a : Fin n → Fin (d + 1),
       ∑ β : {β // β ∈ polyIndexSet n d},
-        v β * ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l = 0) →
+        v β * ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l = 0) →
     v = 0
   | 0, d, _, v, hev => by
       funext ⟨β, hβ⟩
@@ -51,8 +51,8 @@ private lemma poly_eq_zero_of_grid_eval_eq_zero : ∀ (n d : ℕ) (u : Fin n →
       let u' : Fin n → ℝ := fun i ↦ u i.succ
       let c_k (k : ℕ) (a' : Fin n → Fin (d + 1)) : ℝ :=
         ∑ β : {β // β ∈ polyIndexSet (n + 1) d},
-          if β.1 0 = k then
-            v β * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 i.succ
+          if β.val 0 = k then
+            v β * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val i.succ
           else 0
       -- For each fixed tail a', P(X) = ∑_{k ≤ d} c_k(a') X^k vanishes at d + 1 distinct points
       have hc_zero : ∀ (a' : Fin n → Fin (d + 1)) (k : ℕ), k ≤ d → c_k k a' = 0 := by
@@ -84,18 +84,18 @@ private lemma poly_eq_zero_of_grid_eval_eq_zero : ∀ (n d : ℕ) (u : Fin n →
           let a : Fin (n + 1) → Fin (d + 1) := Fin.cons a0 a'
           have hsum_eq : ∑ r ∈ Finset.range (d + 1), c_k r a' * (f a0) ^ r =
               ∑ β : {β // β ∈ polyIndexSet (n + 1) d},
-                v β * ∏ l : Fin (n + 1), (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l := by
+                v β * ∏ l : Fin (n + 1), (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l := by
             dsimp only [c_k]
             simp_rw [Finset.sum_mul]
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun β _ ↦ ?_
-            have hβ0_lt : β.1 0 ∈ Finset.range (d + 1) := by
+            have hβ0_lt : β.val 0 ∈ Finset.range (d + 1) := by
               rw [Finset.mem_range]
-              have hle := mem_polyIndexSet_iff.mp β.2
-              have h0 : β.1 0 ≤ ∑ l : Fin (n + 1), β.1 l :=
+              have hle := mem_polyIndexSet_iff.mp β.property
+              have h0 : β.val 0 ≤ ∑ l : Fin (n + 1), β.val l :=
                 Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ 0)
               omega
-            rw [Finset.sum_eq_single (β.1 0) (fun r _ hr ↦ by simp [Ne.symm hr])
+            rw [Finset.sum_eq_single (β.val 0) (fun r _ hr ↦ by simp [Ne.symm hr])
               (fun hnot ↦ False.elim (hnot hβ0_lt))]
             simp only [↓reduceIte, Fin.prod_univ_succ, a, Fin.cons_zero, Fin.cons_succ, f, u']
             ring
@@ -117,57 +117,57 @@ private lemma poly_eq_zero_of_grid_eval_eq_zero : ∀ (n d : ℕ) (u : Fin n →
           Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ 0)
         omega
       let v' : {γ // γ ∈ polyIndexSet n d} → ℝ := fun γ ↦
-        if hmem : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d then v ⟨Fin.cons k₀ γ.1, hmem⟩ else 0
+        if hmem : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d then v ⟨Fin.cons k₀ γ.val, hmem⟩ else 0
       have hv'_eval : ∀ a' : Fin n → Fin (d + 1),
           ∑ γ : {γ // γ ∈ polyIndexSet n d},
-            v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.1 i = 0 := by
+            v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.val i = 0 := by
         intro a'
         have h0 := hc_zero a' k₀ hk₀_le
         rw [← h0]
         dsimp only [c_k]
         rw [← Finset.sum_filter]
         have hlhs : (∑ γ : {γ // γ ∈ polyIndexSet n d},
-            v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.1 i) =
+            v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.val i) =
             ∑ γ ∈ Finset.univ.filter
               (fun γ : {γ // γ ∈ polyIndexSet n d} ↦
-                Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d),
-              v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.1 i := by
+                Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d),
+              v' γ * ∏ i : Fin n, (u' i + (a' i : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ γ.val i := by
           rw [Finset.sum_filter]
           refine Finset.sum_congr rfl fun γ _ ↦ ?_
-          by_cases hmem : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d
+          by_cases hmem : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d
           · simp [hmem]
           · simp [v', hmem]
         rw [hlhs]
         refine Finset.sum_nbij'
-          (fun γ ↦ if h : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d then
-            ⟨Fin.cons k₀ γ.1, h⟩ else ⟨0, zero_mem_polyIndexSet (n + 1) d⟩)
-          (fun β ↦ ⟨fun i ↦ β.1 i.succ, by
+          (fun γ ↦ if h : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d then
+            ⟨Fin.cons k₀ γ.val, h⟩ else ⟨0, zero_mem_polyIndexSet (n + 1) d⟩)
+          (fun β ↦ ⟨fun i ↦ β.val i.succ, by
             rw [mem_polyIndexSet_iff]
-            have hle := mem_polyIndexSet_iff.mp β.2
+            have hle := mem_polyIndexSet_iff.mp β.property
             rw [Fin.sum_univ_succ] at hle; omega⟩)
           ?_ ?_ ?_ ?_ ?_
         · intro γ hγ
-          have hmem : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
+          have hmem : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
           simp [hmem]
         · intro β hβ
-          have hβ0 : β.1 0 = k₀ := (Finset.mem_filter.mp hβ).2
+          have hβ0 : β.val 0 = k₀ := (Finset.mem_filter.mp hβ).2
           rw [Finset.mem_filter]
           refine ⟨Finset.mem_univ _, ?_⟩
-          have heq : Fin.cons k₀ (fun i ↦ β.1 i.succ) = β.1 := by
+          have heq : Fin.cons k₀ (fun i ↦ β.val i.succ) = β.val := by
             ext l; refine Fin.cases ?_ ?_ l <;> simp [hβ0]
-          rw [heq]; exact β.2
+          rw [heq]; exact β.property
         · intro γ hγ
-          have hmem : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
+          have hmem : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
           ext i; simp [hmem]
         · intro β hβ
-          have hβ0 : β.1 0 = k₀ := (Finset.mem_filter.mp hβ).2
-          have heq : Fin.cons k₀ (fun i ↦ β.1 i.succ) = β.1 := by
+          have hβ0 : β.val 0 = k₀ := (Finset.mem_filter.mp hβ).2
+          have heq : Fin.cons k₀ (fun i ↦ β.val i.succ) = β.val := by
             ext l; refine Fin.cases ?_ ?_ l <;> simp [hβ0]
-          have hmem : Fin.cons k₀ (fun i ↦ β.1 i.succ) ∈ polyIndexSet (n + 1) d := by
-            rw [heq]; exact β.2
+          have hmem : Fin.cons k₀ (fun i ↦ β.val i.succ) ∈ polyIndexSet (n + 1) d := by
+            rw [heq]; exact β.property
           ext l; simp [heq]
         · intro γ hγ
-          have hmem : Fin.cons k₀ γ.1 ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
+          have hmem : Fin.cons k₀ γ.val ∈ polyIndexSet (n + 1) d := (Finset.mem_filter.mp hγ).2
           simp [v', hmem]
       have hv'0 : v' = 0 := poly_eq_zero_of_grid_eval_eq_zero n d u' v' hv'_eval
       let γ₀ : {γ // γ ∈ polyIndexSet n d} :=
@@ -175,7 +175,7 @@ private lemma poly_eq_zero_of_grid_eval_eq_zero : ∀ (n d : ℕ) (u : Fin n →
           rw [mem_polyIndexSet_iff]
           have hle := mem_polyIndexSet_iff.mp hβ₀
           rw [Fin.sum_univ_succ] at hle; omega⟩
-      have hcons : Fin.cons k₀ γ₀.1 = β₀ := by
+      have hcons : Fin.cons k₀ γ₀.val = β₀ := by
         ext l; refine Fin.cases ?_ ?_ l <;> simp [k₀, γ₀]
       have hval := congrFun hv'0 γ₀
       simp only [v', hcons, hβ₀, ↓reduceDIte, Pi.zero_apply] at hval
@@ -189,7 +189,7 @@ private lemma exists_grid_coercivity (n d : ℕ) :
         c₀ * ∑ β, (v β) ^ 2 ≤
           ∑ a : Fin n → Fin (d + 1),
             (∑ β : {β // β ∈ polyIndexSet n d},
-              v β * ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l) ^ 2 := by
+              v β * ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l) ^ 2 := by
   let B := {β // β ∈ polyIndexSet n d}
   let Ku : Set (Fin n → ℝ) := Set.univ.pi fun _ ↦ Set.Icc (-1 : ℝ) 1
   let Sv : Set (EuclideanSpace ℝ B) := Metric.sphere 0 1
@@ -203,7 +203,7 @@ private lemma exists_grid_coercivity (n d : ℕ) :
   have hK_ne : (Ku ×ˢ Sv).Nonempty := ⟨(0, v0), ⟨fun _ _ ↦ by norm_num, hv0_mem⟩⟩
   let F : (Fin n → ℝ) × EuclideanSpace ℝ B → ℝ := fun p ↦
     ∑ a : Fin n → Fin (d + 1),
-      (∑ β : B, p.2.ofLp β * ∏ l : Fin n, (p.1 l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l) ^ 2
+      (∑ β : B, p.2.ofLp β * ∏ l : Fin n, (p.1 l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l) ^ 2
   have hF_cont : Continuous F := by
     dsimp only [F]
     fun_prop
@@ -213,7 +213,7 @@ private lemma exists_grid_coercivity (n d : ℕ) :
     rcases eq_or_lt_of_le hnn with heq | hpos
     · exfalso
       have hzero_a : ∀ a : Fin n → Fin (d + 1),
-          ∑ β : B, w₀.ofLp β * ∏ l : Fin n, (u₀ l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l = 0 :=
+          ∑ β : B, w₀.ofLp β * ∏ l : Fin n, (u₀ l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l = 0 :=
         fun a ↦ by
           have hsq := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ sq_nonneg _)).mp heq.symm a
             (Finset.mem_univ a)
@@ -246,9 +246,9 @@ private lemma exists_grid_coercivity (n d : ℕ) :
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       have hlin : (∑ β : B, (‖w‖⁻¹ • w).ofLp β *
-            ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l) =
+            ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l) =
           ‖w‖⁻¹ * ∑ β : B, w.ofLp β *
-            ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.1 l := by
+            ∏ l : Fin n, (u l + (a l : ℝ) / ((d + 1 : ℕ) : ℝ)) ^ β.val l := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun β _ ↦ by simp [mul_assoc]
       rw [hlin, mul_pow, inv_pow]
@@ -265,7 +265,7 @@ private lemma exists_dyadicCube_poly_coercivity (n d : ℕ) :
       c * ∑ β, (v β) ^ 2 ≤
         ((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ *
           ∑ j ∈ dyadicCube d Q.1 Q.2,
-            (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 j) ^ 2 := by
+            (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val j) ^ 2 := by
   obtain ⟨c₀, hc₀_pos, hc₀⟩ := exists_grid_coercivity n d
   let c : ℝ := c₀ / ((d + 1 : ℕ) : ℝ) ^ n
   refine ⟨c, by positivity, fun Q v ↦ ?_⟩
@@ -307,20 +307,20 @@ private lemma exists_dyadicCube_poly_coercivity (n d : ℕ) :
       exact ⟨Fin.ext ht_eq, Fin.ext ha_eq⟩
     exact Prod.ext (funext fun l ↦ (hcoord l).1) (funext fun l ↦ (hcoord l).2)
   have hsum_ge : ∑ t : Fin n → Fin r, ∑ a : Fin n → Fin (d + 1),
-      (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 (φ (t, a))) ^ 2 ≤
+      (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val (φ (t, a))) ^ 2 ≤
       ∑ j ∈ dyadicCube d Q.1 Q.2,
-        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 j) ^ 2 := by
+        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val j) ^ 2 := by
     rw [← Fintype.sum_prod_type']
     have hinj_on : Set.InjOn φ (Finset.univ : Finset ((Fin n → Fin r) × (Fin n → Fin (d + 1)))) :=
       fun _ _ _ _ h ↦ hφ_inj h
     rw [← Finset.sum_image (f := fun j ↦
-      (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 j) ^ 2) hinj_on]
+      (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val j) ^ 2) hinj_on]
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun j hj ↦ by rcases Finset.mem_image.mp hj with ⟨p, _, rfl⟩; exact hφ_mem p)
       fun _ _ _ ↦ sq_nonneg _
   have hslice : ∀ t : Fin n → Fin r,
       c₀ * ∑ β, (v β) ^ 2 ≤ ∑ a : Fin n → Fin (d + 1),
-        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 (φ (t, a))) ^ 2 := by
+        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val (φ (t, a))) ^ 2 := by
     intro t
     let u : Fin n → ℝ := fun l ↦ (t l : ℝ) / (L : ℝ) - 1 / 2
     have hu : ∀ l : Fin n, |u l| ≤ 1 := fun l ↦ by
@@ -335,7 +335,7 @@ private lemma exists_dyadicCube_poly_coercivity (n d : ℕ) :
     refine Finset.sum_congr rfl fun a _ ↦ congrArg (· ^ 2) ?_
     refine Finset.sum_congr rfl fun β _ ↦ congrArg (v β * ·) ?_
     rw [rescaledMonomial_def]
-    refine Finset.prod_congr rfl fun l _ ↦ congrArg (· ^ β.1 l) ?_
+    refine Finset.prod_congr rfl fun l _ ↦ congrArg (· ^ β.val l) ?_
     rw [dyadicCenter_apply]
     have hL_r : (L : ℝ) = ((d + 1 : ℕ) : ℝ) * (r : ℝ) := by exact_mod_cast hL_eq
     have hd1_pos : (0 : ℝ) < ((d + 1 : ℕ) : ℝ) := by positivity
@@ -352,14 +352,14 @@ private lemma exists_dyadicCube_poly_coercivity (n d : ℕ) :
     ring
   have htot : (r : ℝ) ^ n * (c₀ * ∑ β, (v β) ^ 2) ≤
       ∑ j ∈ dyadicCube d Q.1 Q.2,
-        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 j) ^ 2 := by
+        (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val j) ^ 2 := by
     calc
       (r : ℝ) ^ n * (c₀ * ∑ β, (v β) ^ 2)
         = ∑ _t : Fin n → Fin r, (c₀ * ∑ β, (v β) ^ 2) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
             Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
       _ ≤ ∑ t : Fin n → Fin r, ∑ a : Fin n → Fin (d + 1),
-            (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.1 (φ (t, a))) ^ 2 :=
+            (∑ β : {β // β ∈ polyIndexSet n d}, v β * rescaledMonomial d Q β.val (φ (t, a))) ^ 2 :=
           Finset.sum_le_sum fun t _ ↦ hslice t
       _ ≤ _ := hsum_ge
   have hcard_eq : ((dyadicCube d Q.1 Q.2).card : ℝ) = ((d + 1 : ℕ) : ℝ) ^ n * (r : ℝ) ^ n := by
@@ -386,8 +386,8 @@ private noncomputable def gramOp {n : ℕ} (d : ℕ) (Ω : Finset (Fin n → ℤ
     (((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ : ℂ) *
       ∑ j ∈ supportCube d Q,
         (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ) *
-          (rescaledMonomial d Q β.1 j : ℂ) *
-          (∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ))
+          (rescaledMonomial d Q β.val j : ℂ) *
+          (∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ))
   map_add' v w := by
     ext β
     simp only [PiLp.add_apply, add_mul, Finset.sum_add_distrib, mul_add]
@@ -395,18 +395,18 @@ private noncomputable def gramOp {n : ℕ} (d : ℕ) (Ω : Finset (Fin n → ℤ
     ext β
     simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply]
     have hinner : ∀ j : Fin n → ℤ,
-        (∑ γ : {γ // γ ∈ polyIndexSet n d}, c * v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ)) =
-          c * ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ) :=
+        (∑ γ : {γ // γ ∈ polyIndexSet n d}, c * v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ)) =
+          c * ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ) :=
       fun j ↦ by rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
     simp_rw [hinner]
     rw [show (∑ j ∈ supportCube d Q,
         (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ) *
-          (rescaledMonomial d Q β.1 j : ℂ) *
-          (c * ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ))) =
+          (rescaledMonomial d Q β.val j : ℂ) *
+          (c * ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ))) =
         c * ∑ j ∈ supportCube d Q,
           (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ) *
-            (rescaledMonomial d Q β.1 j : ℂ) *
-            (∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ)) by
+            (rescaledMonomial d Q β.val j : ℂ) *
+            (∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ)) by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring]
     ring
 
@@ -421,7 +421,7 @@ private lemma exists_gramOp_coercive (n d : ℕ) (hn : 1 ≤ n) :
   refine ⟨cG, by positivity, fun Ω Q hQ v ↦ ?_⟩
   -- Compute Re ⟨v, gramOp v⟩ ≥ cG * ‖v‖^2
   let Pval : (Fin n → ℤ) → ℂ := fun j ↦
-    ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.1 j : ℂ)
+    ∑ γ : {γ // γ ∈ polyIndexSet n d}, v.ofLp γ * (rescaledMonomial d Q γ.val j : ℂ)
   have hre_inner : (inner ℂ v (gramOp d Ω Q v)).re =
       ((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ *
         ∑ j ∈ supportCube d Q,
@@ -440,7 +440,7 @@ private lemma exists_gramOp_coercive (n d : ℕ) (hn : 1 ≤ n) :
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hstar : star (Pval j) = ∑ β : {β // β ∈ polyIndexSet n d},
-          (rescaledMonomial d Q β.1 j : ℂ) * star (v.ofLp β) := by
+          (rescaledMonomial d Q β.val j : ℂ) * star (v.ofLp β) := by
         dsimp only [Pval]; simp [mul_comm]
       rw [hstar, Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun β _ ↦ by dsimp only [Pval]; ring
@@ -461,15 +461,15 @@ private lemma exists_gramOp_coercive (n d : ℕ) (hn : 1 ≤ n) :
       exact Finset.sum_le_sum_of_subset_of_nonneg (dyadicCube_subset_supportCube d Q)
         fun j _ _ ↦ mul_nonneg (whitneyWeight_nonneg hn d Ω hQ _) (sq_nonneg _)
     have hsplit_norm : ∀ j : Fin n → ℤ, ‖Pval j‖ ^ 2 =
-        (∑ β : {β // β ∈ polyIndexSet n d}, (v.ofLp β).re * rescaledMonomial d Q β.1 j) ^ 2 +
-        (∑ β : {β // β ∈ polyIndexSet n d}, (v.ofLp β).im * rescaledMonomial d Q β.1 j) ^ 2 :=
+        (∑ β : {β // β ∈ polyIndexSet n d}, (v.ofLp β).re * rescaledMonomial d Q β.val j) ^ 2 +
+        (∑ β : {β // β ∈ polyIndexSet n d}, (v.ofLp β).im * rescaledMonomial d Q β.val j) ^ 2 :=
       fun j ↦ by
         rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
         have hre : (Pval j).re = ∑ β : {β // β ∈ polyIndexSet n d},
-            (v.ofLp β).re * rescaledMonomial d Q β.1 j := by
+            (v.ofLp β).re * rescaledMonomial d Q β.val j := by
           dsimp only [Pval]; simp [Complex.re_sum]
         have him : (Pval j).im = ∑ β : {β // β ∈ polyIndexSet n d},
-            (v.ofLp β).im * rescaledMonomial d Q β.1 j := by
+            (v.ofLp β).im * rescaledMonomial d Q β.val j := by
           dsimp only [Pval]; simp [Complex.im_sum]
         rw [hre, him, sq, sq]
     have hv_norm : ‖v‖ ^ 2 =
@@ -493,10 +493,10 @@ private lemma exists_gramOp_coercive (n d : ℕ) (hn : 1 ≤ n) :
             c * ∑ β, (v.ofLp β).re ^ 2 + c * ∑ β, (v.ofLp β).im ^ 2
               ≤ ((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ *
                   ∑ j ∈ dyadicCube d Q.1 Q.2,
-                    (∑ β, (v.ofLp β).re * rescaledMonomial d Q β.1 j) ^ 2 +
+                    (∑ β, (v.ofLp β).re * rescaledMonomial d Q β.val j) ^ 2 +
                 ((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ *
                   ∑ j ∈ dyadicCube d Q.1 Q.2,
-                    (∑ β, (v.ofLp β).im * rescaledMonomial d Q β.1 j) ^ 2 :=
+                    (∑ β, (v.ofLp β).im * rescaledMonomial d Q β.val j) ^ 2 :=
                 add_le_add h1 h2
             _ = ((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ *
                   ∑ j ∈ dyadicCube d Q.1 Q.2, ‖Pval j‖ ^ 2 := by
@@ -521,7 +521,7 @@ private noncomputable def momentVec {n : ℕ} (d : ℕ) (Q : (Fin n → ℤ) × 
     (h : (Fin n → ℤ) → ℂ) : EuclideanSpace ℂ {β // β ∈ polyIndexSet n d} :=
   WithLp.toLp 2 fun β ↦
     (((dyadicCube d Q.1 Q.2).card : ℝ)⁻¹ : ℂ) *
-      ∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q β.1 j : ℂ)
+      ∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q β.val j : ℂ)
 
 /-- Linear inverse of `gramOp d Ω Q` (when `Q ∈ whitneyCubes d Ω` and `n ≥ 1`). -/
 private noncomputable def gramOpEquiv {n : ℕ} (hn : 1 ≤ n) (d : ℕ) (Ω : Finset (Fin n → ℤ))
@@ -548,7 +548,7 @@ noncomputable def whitneyPolyProj {n : ℕ} (hn : 1 ≤ n) (d : ℕ) (Ω : Finse
     (Fin n → ℤ) → ℂ := fun j ↦
   ∑ β : {β // β ∈ polyIndexSet n d},
     ((gramOpEquiv hn d Ω hQ).symm (momentVec d Q h)).ofLp β *
-      (rescaledMonomial d Q β.1 j : ℂ)
+      (rescaledMonomial d Q β.val j : ℂ)
 
 /-- Linearity of `whitneyPolyProj` under finite sums. -/
 theorem whitneyPolyProj_sum {n : ℕ} (hn : 1 ≤ n) (d : ℕ) (Ω : Finset (Fin n → ℤ))
@@ -634,7 +634,7 @@ theorem sum_sub_whitneyPolyProj_mul_weight_eq_zero {n : ℕ} (hn : 1 ≤ n) (d :
         (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ)) = 0 := by
   -- First prove cancellation against every rescaledMonomial d Q γ (|γ| ≤ d)
   have hres_zero : ∀ γ : {γ // γ ∈ polyIndexSet n d},
-      ∑ j ∈ supportCube d Q, (rescaledMonomial d Q γ.1 j : ℂ) *
+      ∑ j ∈ supportCube d Q, (rescaledMonomial d Q γ.val j : ℂ) *
         (h j - whitneyPolyProj hn d Ω hQ h j *
           (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ)) = 0 := by
     intro γ
@@ -645,7 +645,7 @@ theorem sum_sub_whitneyPolyProj_mul_weight_eq_zero {n : ℕ} (hn : 1 ≤ n) (d :
     simp only [gramOp, LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp] at happ
     have hrhs_m : (momentVec d Q h).ofLp γ =
         (((dyadicCube d Q.1 Q.2).card : ℝ) : ℂ)⁻¹ *
-          ∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q γ.1 j : ℂ) := by
+          ∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q γ.val j : ℂ) := by
       simp [momentVec]
     rw [hrhs_m] at happ
     have hcard_ne : (((dyadicCube d Q.1 Q.2).card : ℝ) : ℂ)⁻¹ ≠ 0 := by
@@ -653,16 +653,16 @@ theorem sum_sub_whitneyPolyProj_mul_weight_eq_zero {n : ℕ} (hn : 1 ≤ n) (d :
       rw [Complex.ofReal_ne_zero, Nat.cast_ne_zero, card_dyadicCube]
       exact pow_ne_zero n (by linarith [dyadicSide_pos d Q.2])
     have heq := mul_left_cancel₀ hcard_ne happ
-    have hrew : ∑ j ∈ supportCube d Q, (rescaledMonomial d Q γ.1 j : ℂ) *
+    have hrew : ∑ j ∈ supportCube d Q, (rescaledMonomial d Q γ.val j : ℂ) *
         (h j - whitneyPolyProj hn d Ω hQ h j *
           (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ)) =
-      (∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q γ.1 j : ℂ)) -
+      (∑ j ∈ supportCube d Q, h j * (rescaledMonomial d Q γ.val j : ℂ)) -
       ∑ j ∈ supportCube d Q,
         (whitneyWeight d Ω Q (MeasureTheory.latticeToEuclid j) : ℂ) *
-          (rescaledMonomial d Q γ.1 j : ℂ) *
+          (rescaledMonomial d Q γ.val j : ℂ) *
           (∑ δ : {δ // δ ∈ polyIndexSet n d},
             ((gramOpEquiv hn d Ω hQ).symm (momentVec d Q h)).ofLp δ *
-              (rescaledMonomial d Q δ.1 j : ℂ)) := by
+              (rescaledMonomial d Q δ.val j : ℂ)) := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ by unfold whitneyPolyProj; ring
     rw [hrew, heq, sub_self]
@@ -742,7 +742,7 @@ theorem exists_norm_whitneyPolyProj_le (n d : ℕ) (hn : 1 ≤ n) :
     calc
       ∑ β : {β // β ∈ polyIndexSet n d}, ‖(momentVec d Q h).ofLp β‖ ^ 2
         ≤ ∑ _β : {β // β ∈ polyIndexSet n d}, M ^ 2 := Finset.sum_le_sum fun β _ ↦ by
-          have h1 := hbd β.1 β.2
+          have h1 := hbd β.val β.property
           dsimp only [momentVec, WithLp.ofLp_toLp]
           exact pow_le_pow_left₀ (norm_nonneg _) h1 2
       _ = (D : ℝ) * M ^ 2 := by
@@ -790,11 +790,11 @@ theorem exists_norm_whitneyPolyProj_le (n d : ℕ) (hn : 1 ≤ n) :
   calc
     ‖whitneyPolyProj hn d Ω hQ h j‖
       ≤ ∑ β : {β // β ∈ polyIndexSet n d},
-          ‖v.ofLp β * (rescaledMonomial d Q β.1 j : ℂ)‖ := norm_sum_le _ _
+          ‖v.ofLp β * (rescaledMonomial d Q β.val j : ℂ)‖ := norm_sum_le _ _
     _ ≤ ∑ β : {β // β ∈ polyIndexSet n d}, ‖v.ofLp β‖ * (2 : ℝ) ^ d := by
         refine Finset.sum_le_sum fun β _ ↦ ?_
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_left (hres_bd β.1 β.2) (norm_nonneg _)
+        exact mul_le_mul_of_nonneg_left (hres_bd β.val β.property) (norm_nonneg _)
     _ = (∑ β : {β // β ∈ polyIndexSet n d}, ‖v.ofLp β‖) * (2 : ℝ) ^ d := (Finset.sum_mul _ _ _).symm
     _ ≤ (√(D : ℝ) * (cG⁻¹ * (√(D : ℝ) * M))) * (2 : ℝ) ^ d := by
         refine mul_le_mul_of_nonneg_right ?_ (by positivity)

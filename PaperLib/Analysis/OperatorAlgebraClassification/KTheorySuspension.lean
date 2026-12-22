@@ -29,9 +29,16 @@ $$\theta_A : K_1(A) \xrightarrow{\;\simeq_+\;} K_0(SA).$$
 - `CStarAlgebra.NonUnitalK1.suspHom`, `CStarAlgebra.NonUnitalK1.suspHom_bijective`,
   `CStarAlgebra.NonUnitalK1.suspEquiv`, `CStarAlgebra.NonUnitalK1.suspEquiv_natural`: the natural
   suspension isomorphism $\theta_A : K_1(A) \simeq_+ K_0(SA)$.
+
+## References
+
+- B. Blackadar, *K-Theory for Operator Algebras*, Springer, 1986.
+- M. Rørdam, F. Larsen, N. J. Laustsen, *An Introduction to K-Theory for $C^*$-Algebras*,
+  Cambridge University Press, 2000.
+- N. E. Wegge-Olsen, *K-Theory and $C^*$-Algebras*, Oxford University Press, 1993.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Topology
 
@@ -42,7 +49,7 @@ namespace CStarAlgebra
 section ConeAndSuspension
 
 /-- The cone $CA = \{f \in C([0, 1], A) \mid f(0) = 0\}$ as a `NonUnitalStarSubalgebra`. -/
-def coneSubalgebra (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] def coneSubalgebra (A : Type*) [NonUnitalCStarAlgebra A] :
     NonUnitalStarSubalgebra ℂ C(unitInterval, A) where
   carrier := {f | f 0 = 0}
   add_mem' {f g} hf hg := by change f 0 + g 0 = 0; rw [hf, hg, add_zero]
@@ -73,15 +80,15 @@ theorem ConeCStar.nontrivial (A : Type*) [NonUnitalCStarAlgebra A] [Nontrivial A
   obtain ⟨a, ha⟩ := exists_ne (0 : A)
   let f : ConeCStar A :=
     ⟨⟨fun t ↦ ((t : ℝ) : ℂ) • a,
-      (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const⟩,
+      (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const⟩,
       by change ((0 : ℝ) : ℂ) • a = 0; simp⟩
   refine ⟨⟨f, 0, fun h ↦ ha ?_⟩⟩
-  have h1 : f.1 1 = 0 := congrArg (fun g : ConeCStar A ↦ g.1 1) h
+  have h1 : f.val 1 = 0 := congrArg (fun g : ConeCStar A ↦ g.val 1) h
   simpa [f] using h1
 
 /-- The suspension $SA = \{f \in C([0, 1], A) \mid f(0) = 0 \land f(1) = 0\}$ as a
 `NonUnitalStarSubalgebra`. -/
-def suspSubalgebra (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] def suspSubalgebra (A : Type*) [NonUnitalCStarAlgebra A] :
     NonUnitalStarSubalgebra ℂ C(unitInterval, A) where
   carrier := {f | f 0 = 0 ∧ f 1 = 0}
   add_mem' {f g} hf hg := ⟨by change f 0 + g 0 = 0; rw [hf.1, hg.1, add_zero],
@@ -112,20 +119,21 @@ theorem SuspCStar.nontrivial (A : Type*) [NonUnitalCStarAlgebra A] [Nontrivial A
   let f : SuspCStar A :=
     ⟨⟨fun t ↦ (((t : ℝ) * (1 - (t : ℝ)) : ℝ) : ℂ) • a,
       (Complex.continuous_ofReal.comp
-        (continuous_subtype_val.mul (continuous_const.sub continuous_subtype_val))).smul
+        (continuous_subtypeVal.mul (continuous_const.sub continuous_subtypeVal))).smul
         continuous_const⟩,
       ⟨by change ((((0 : ℝ) * (1 - (0 : ℝ)) : ℝ) : ℂ) • a) = 0; simp,
        by change ((((1 : ℝ) * (1 - (1 : ℝ)) : ℝ) : ℂ) • a) = 0; simp⟩⟩
   refine ⟨⟨f, 0, fun h ↦ ha ?_⟩⟩
   let mid : unitInterval := ⟨(1 / 2 : ℝ), by norm_num, by norm_num⟩
-  have hmid : f.1 mid = 0 := congrArg (fun g : SuspCStar A ↦ g.1 mid) h
+  have hmid : f.val mid = 0 := congrArg (fun g : SuspCStar A ↦ g.val mid) h
   have hscalar : (((mid : ℝ) * (1 - (mid : ℝ)) : ℝ) : ℂ) ≠ 0 := by
     norm_num [mid]
   exact (smul_eq_zero.mp hmid).resolve_left hscalar
 
 /-- Canonical inclusion $SA \hookrightarrow CA$. -/
-def suspToCone (A : Type*) [NonUnitalCStarAlgebra A] : SuspCStar A →⋆ₙₐ[ℂ] ConeCStar A where
-  toFun f := ⟨f.1, f.2.1⟩
+@[expose] def suspToCone (A : Type*) [NonUnitalCStarAlgebra A] :
+    SuspCStar A →⋆ₙₐ[ℂ] ConeCStar A where
+  toFun f := ⟨f.val, f.property.1⟩
   map_add' _ _ := rfl
   map_zero' := rfl
   map_mul' _ _ := rfl
@@ -134,16 +142,16 @@ def suspToCone (A : Type*) [NonUnitalCStarAlgebra A] : SuspCStar A →⋆ₙₐ[
 
 /-- Underlying continuous map of `suspToCone A f`. -/
 @[simp] lemma suspToCone_apply {A : Type*} [NonUnitalCStarAlgebra A] (f : SuspCStar A) :
-    (suspToCone A f).1 = f.1 := rfl
+    (suspToCone A f).val = f.val := rfl
 
 /-- The canonical inclusion $SA \hookrightarrow CA$ is injective. -/
 lemma suspToCone_injective (A : Type*) [NonUnitalCStarAlgebra A] :
     Function.Injective (suspToCone A) :=
-  fun _ _ h ↦ Subtype.ext (congrArg (fun f : ConeCStar A ↦ f.1) h)
+  fun _ _ h ↦ Subtype.ext (congrArg (fun f : ConeCStar A ↦ f.val) h)
 
 /-- Canonical evaluation $CA \to A$ at $t = 1$. -/
-def coneEvalOne (A : Type*) [NonUnitalCStarAlgebra A] : ConeCStar A →⋆ₙₐ[ℂ] A where
-  toFun f := f.1 1
+@[expose] def coneEvalOne (A : Type*) [NonUnitalCStarAlgebra A] : ConeCStar A →⋆ₙₐ[ℂ] A where
+  toFun f := f.val 1
   map_add' _ _ := rfl
   map_zero' := rfl
   map_mul' _ _ := rfl
@@ -152,7 +160,7 @@ def coneEvalOne (A : Type*) [NonUnitalCStarAlgebra A] : ConeCStar A →⋆ₙₐ
 
 /-- Evaluation formula for `coneEvalOne A f`. -/
 @[simp] lemma coneEvalOne_apply {A : Type*} [NonUnitalCStarAlgebra A] (f : ConeCStar A) :
-    coneEvalOne A f = f.1 1 := rfl
+    coneEvalOne A f = f.val 1 := rfl
 
 /-- Endpoint evaluation $\mathrm{ev}_1 : CA \to^{\star} A$ is surjective. -/
 lemma coneEvalOne_surjective (A : Type*) [NonUnitalCStarAlgebra A] :
@@ -160,7 +168,7 @@ lemma coneEvalOne_surjective (A : Type*) [NonUnitalCStarAlgebra A] :
   intro a
   let f : C(unitInterval, A) :=
     ⟨fun t ↦ ((t : ℝ) : ℂ) • a,
-      (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const⟩
+      (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const⟩
   have hf0 : f 0 = 0 := by change ((0 : ℝ) : ℂ) • a = 0; simp
   exact ⟨⟨f, hf0⟩, by change ((1 : ℝ) : ℂ) • a = a; simp⟩
 
@@ -169,15 +177,15 @@ lemma coneExact (A : Type*) [NonUnitalCStarAlgebra A] (f : ConeCStar A) :
     coneEvalOne A f = 0 ↔ f ∈ Set.range (suspToCone A) := by
   constructor
   · intro h1
-    exact ⟨⟨f.1, f.2, h1⟩, Subtype.ext rfl⟩
+    exact ⟨⟨f.val, f.property, h1⟩, Subtype.ext rfl⟩
   · rintro ⟨g, rfl⟩
-    exact g.2.2
+    exact g.property.2
 
 /-- Functoriality of `ConeCStar`. -/
-def ConeCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+@[expose] def ConeCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (φ : A →⋆ₙₐ[ℂ] B) : ConeCStar A →⋆ₙₐ[ℂ] ConeCStar B where
-  toFun f := ⟨⟨fun t ↦ φ (f.1 t), (map_continuous φ).comp f.1.continuous⟩, by
-    change φ (f.1 0) = 0; rw [f.2, map_zero]⟩
+  toFun f := ⟨⟨fun t ↦ φ (f.val t), (map_continuous φ).comp f.val.continuous⟩, by
+    change φ (f.val 0) = 0; rw [f.property, map_zero]⟩
   map_add' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ map_add φ _ _)
   map_zero' := Subtype.ext (ContinuousMap.ext fun _ ↦ map_zero φ)
   map_mul' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ map_mul φ _ _)
@@ -187,14 +195,14 @@ def ConeCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra
 /-- Pointwise evaluation of `ConeCStar.map φ f`. -/
 @[simp] lemma ConeCStar.map_apply {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (φ : A →⋆ₙₐ[ℂ] B) (f : ConeCStar A) (t : unitInterval) :
-    (ConeCStar.map φ f).1 t = φ (f.1 t) := rfl
+    (ConeCStar.map φ f).val t = φ (f.val t) := rfl
 
 /-- Functoriality of `SuspCStar`. -/
-def SuspCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+@[expose] def SuspCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (φ : A →⋆ₙₐ[ℂ] B) : SuspCStar A →⋆ₙₐ[ℂ] SuspCStar B where
-  toFun f := ⟨⟨fun t ↦ φ (f.1 t), (map_continuous φ).comp f.1.continuous⟩,
-    ⟨by change φ (f.1 0) = 0; rw [f.2.1, map_zero],
-     by change φ (f.1 1) = 0; rw [f.2.2, map_zero]⟩⟩
+  toFun f := ⟨⟨fun t ↦ φ (f.val t), (map_continuous φ).comp f.val.continuous⟩,
+    ⟨by change φ (f.val 0) = 0; rw [f.property.1, map_zero],
+     by change φ (f.val 1) = 0; rw [f.property.2, map_zero]⟩⟩
   map_add' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ map_add φ _ _)
   map_zero' := Subtype.ext (ContinuousMap.ext fun _ ↦ map_zero φ)
   map_mul' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ map_mul φ _ _)
@@ -204,7 +212,7 @@ def SuspCStar.map {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra
 /-- Pointwise evaluation of `SuspCStar.map φ f`. -/
 @[simp] lemma SuspCStar.map_apply {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (φ : A →⋆ₙₐ[ℂ] B) (f : SuspCStar A) (t : unitInterval) :
-    (SuspCStar.map φ f).1 t = φ (f.1 t) := rfl
+    (SuspCStar.map φ f).val t = φ (f.val t) := rfl
 
 /-- `SuspCStar.map` sends the identity morphism to the identity morphism. -/
 @[simp] lemma SuspCStar.map_id (A : Type*) [NonUnitalCStarAlgebra A] :
@@ -220,19 +228,12 @@ lemma SuspCStar.map_comp {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCSt
 /-! ### Contractibility of the Cone -/
 
 /-- Rescaling homotopy $H_t(f)(s) = f(t s)$ contracting `ConeCStar A` to $0$. -/
-def coneHomotopy (A : Type*) [NonUnitalCStarAlgebra A] (t : unitInterval) :
+@[expose] def coneHomotopy (A : Type*) [NonUnitalCStarAlgebra A] (t : unitInterval) :
     ConeCStar A →⋆ₙₐ[ℂ] ConeCStar A where
   toFun f :=
-    ⟨⟨fun s ↦ f.1 ⟨(t : ℝ) * (s : ℝ), mul_nonneg t.2.1 s.2.1,
-        by nlinarith [t.2.1, t.2.2, s.2.1, s.2.2]⟩,
-      f.1.continuous.comp (continuous_induced_rng.mpr
-        (continuous_const.mul continuous_subtype_val))⟩,
-      by
-        change f.1 ⟨(t : ℝ) * 0, _⟩ = 0
-        have h0 : (⟨(t : ℝ) * 0, mul_nonneg t.2.1 (by norm_num),
-            by nlinarith [t.2.1, t.2.2]⟩ : unitInterval) = 0 :=
-          Subtype.ext (mul_zero _)
-        rw [h0]; exact f.2⟩
+    ⟨⟨fun s ↦ f.val (t * s),
+      f.val.continuous.comp (continuous_const.mul continuous_id)⟩,
+      by change f.val (t * 0) = 0; rw [mul_zero]; exact f.property⟩
   map_add' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
   map_zero' := Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
   map_mul' _ _ := Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
@@ -243,39 +244,37 @@ def coneHomotopy (A : Type*) [NonUnitalCStarAlgebra A] (t : unitInterval) :
 lemma coneHomotopy_zero (A : Type*) [NonUnitalCStarAlgebra A] :
     coneHomotopy A 0 = 0 := by
   refine NonUnitalStarAlgHom.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
-  change f.1 ⟨0 * (s : ℝ), _⟩ = 0
-  have h0 : (⟨0 * (s : ℝ), mul_nonneg (by norm_num) s.2.1,
-      by nlinarith [s.2.1, s.2.2]⟩ : unitInterval) = 0 := Subtype.ext (zero_mul _)
-  rw [h0]; exact f.2
+  change f.val (0 * s) = 0
+  rw [zero_mul]
+  exact f.property
 
 /-- At $t = 1$, the contraction homotopy `coneHomotopy A` is the identity. -/
 lemma coneHomotopy_one (A : Type*) [NonUnitalCStarAlgebra A] :
     coneHomotopy A 1 = NonUnitalStarAlgHom.id ℂ (ConeCStar A) := by
   refine NonUnitalStarAlgHom.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
-  change f.1 ⟨1 * (s : ℝ), _⟩ = f.1 s
-  have h1 : (⟨1 * (s : ℝ), mul_nonneg (by norm_num) s.2.1,
-      by nlinarith [s.2.1, s.2.2]⟩ : unitInterval) = s := Subtype.ext (one_mul _)
-  rw [h1]
+  change f.val (1 * s) = f.val s
+  rw [one_mul]
 
 /-- Pointwise norm-continuity of the cone contraction homotopy $t \mapsto H_t(f)$. -/
 lemma continuous_coneHomotopy (A : Type*) [NonUnitalCStarAlgebra A] (f : ConeCStar A) :
     Continuous fun t : unitInterval ↦ coneHomotopy A t f := by
   rw [Metric.continuous_iff]
   intro t₀ ε hε
-  have huc : UniformContinuous f.1 := CompactSpace.uniformContinuous_of_continuous f.1.continuous
+  have huc : UniformContinuous f.val :=
+      CompactSpace.uniformContinuous_of_continuous f.val.continuous
   obtain ⟨δ, hδpos, hδ⟩ := Metric.uniformContinuous_iff.mp huc (ε / 2) (half_pos hε)
   refine ⟨δ, hδpos, fun t ht ↦ ?_⟩
-  change dist (coneHomotopy A t f).1 (coneHomotopy A t₀ f).1 < ε
+  change dist (coneHomotopy A t f).val (coneHomotopy A t₀ f).val < ε
   rw [dist_eq_norm]
   refine lt_of_le_of_lt ((ContinuousMap.norm_le _ (le_of_lt (half_pos hε))).mpr fun s ↦ ?_)
     (half_lt_self hε)
-  change ‖f.1 ⟨(t : ℝ) * (s : ℝ), _⟩ - f.1 ⟨(t₀ : ℝ) * (s : ℝ), _⟩‖ ≤ ε / 2
+  change ‖f.val (t * s) - f.val (t₀ * s)‖ ≤ ε / 2
   rw [← dist_eq_norm]
   refine le_of_lt (hδ ?_)
   change |(t : ℝ) * (s : ℝ) - (t₀ : ℝ) * (s : ℝ)| < δ
-  rw [← sub_mul, abs_mul, abs_of_nonneg s.2.1]
+  rw [← sub_mul, abs_mul, abs_of_nonneg s.property.1]
   calc |(t : ℝ) - (t₀ : ℝ)| * (s : ℝ)
-      ≤ |(t : ℝ) - (t₀ : ℝ)| * 1 := mul_le_mul_of_nonneg_left s.2.2 (abs_nonneg _)
+      ≤ |(t : ℝ) - (t₀ : ℝ)| * 1 := mul_le_mul_of_nonneg_left s.property.2 (abs_nonneg _)
     _ = dist t t₀ := by rw [mul_one, Subtype.dist_eq, Real.dist_eq]
     _ < δ := ht
 
@@ -283,48 +282,33 @@ lemma continuous_coneHomotopy (A : Type*) [NonUnitalCStarAlgebra A] (f : ConeCSt
 theorem NonUnitalK0.cone_eq_zero (A : Type*) [NonUnitalCStarAlgebra A]
     (x : NonUnitalK0 (ConeCStar A)) : x = 0 := by
   have hhom := NonUnitalK0.map_eq_of_homotopy (continuous_coneHomotopy A)
-  rw [coneHomotopy_zero, coneHomotopy_one, NonUnitalK0.map_id] at hhom
-  have hx := DFunLike.congr_fun hhom x
-  rw [AddMonoidHom.id_apply] at hx
-  rw [← hx]
-  apply NonUnitalK0.ext
-  rw [NonUnitalK0.val_map, NonUnitalK0.val_zero, starMap_zero_eq]
-  have hcomp := orderedK0_map_comp_eq (unitizationInl (ConeCStar A)) (unitizationFst (ConeCStar A))
-    ((unitizationInl (ConeCStar A)).comp (unitizationFst (ConeCStar A))) (fun _ ↦ rfl)
-  rw [← DFunLike.congr_fun hcomp x.val, AddMonoidHom.comp_apply, x.val_mem, map_zero]
+  rw [coneHomotopy_zero, coneHomotopy_one, NonUnitalK0.map_id, NonUnitalK0.map_zero_hom] at hhom
+  exact (DFunLike.congr_fun hhom x).symm
 
 /-- $K_1(CA) = 0$ for every $C^*$-algebra $A$. -/
 theorem NonUnitalK1.cone_eq_zero (A : Type*) [NonUnitalCStarAlgebra A]
     (x : NonUnitalK1 (ConeCStar A)) : x = 0 := by
-  let _ : PartialOrder (Unitization ℂ (ConeCStar A)) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (Unitization ℂ (ConeCStar A)) := CStarAlgebra.spectralOrderedRing _
   have hhom := NonUnitalK1.map_eq_of_homotopy (continuous_coneHomotopy A)
-  rw [coneHomotopy_zero, coneHomotopy_one, NonUnitalK1.map_id] at hhom
-  have hx := DFunLike.congr_fun hhom x
-  rw [AddMonoidHom.id_apply] at hx
-  rw [← hx]
-  let y : K1Group (Unitization ℂ (ConeCStar A)) := x
-  change K1Group.map (Unitization.starMap (0 : ConeCStar A →⋆ₙₐ[ℂ] ConeCStar A)) y = 0
-  rw [starMap_zero_eq, K1Group.map_comp, AddMonoidHom.comp_apply,
-    NonUnitalK1.k1Group_complex_eq_zero (K1Group.map (unitizationFst (ConeCStar A)) y), map_zero]
+  rw [coneHomotopy_zero, coneHomotopy_one, NonUnitalK1.map_id, NonUnitalK1.map_zero_hom] at hhom
+  exact (DFunLike.congr_fun hhom x).symm
 
 /-! ### Exactness of the Suspension Functor -/
 
 /-- Tent function $\varphi_k(t) = \max(0, 1 - N |t - k/N|)$ on $[0, 1]$. -/
-noncomputable def tentFun (N : ℕ) (k : Fin (N + 1)) (t : unitInterval) : ℝ :=
+@[expose] noncomputable def tentFun (N : ℕ) (k : Fin (N + 1)) (t : unitInterval) : ℝ :=
   max 0 (1 - (N : ℝ) * |(t : ℝ) - (k : ℝ) / (N : ℝ)|)
 
 /-- Each tent function `tentFun N k` is continuous on $[0, 1]$. -/
 lemma continuous_tentFun (N : ℕ) (k : Fin (N + 1)) : Continuous (tentFun N k) :=
   continuous_const.max (continuous_const.sub
-    (continuous_const.mul ((continuous_subtype_val.sub continuous_const).abs)))
+    (continuous_const.mul ((continuous_subtypeVal.sub continuous_const).abs)))
 
 /-- Tent functions take nonnegative values on $[0, 1]$. -/
 lemma tentFun_nonneg (N : ℕ) (k : Fin (N + 1)) (t : unitInterval) : 0 ≤ tentFun N k t :=
   le_max_left _ _
 
 /-- For $N > 0$ and $k > 0$, the tent function `tentFun N k` vanishes at $0$. -/
-lemma tentFun_zero_of_pos {N : ℕ} (hN : 0 < N) (k : Fin (N + 1)) (hk : 0 < k.1) :
+lemma tentFun_zero_of_pos {N : ℕ} (hN : 0 < N) (k : Fin (N + 1)) (hk : 0 < k.val) :
     tentFun N k 0 = 0 := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
@@ -333,7 +317,7 @@ lemma tentFun_zero_of_pos {N : ℕ} (hN : 0 < N) (k : Fin (N + 1)) (hk : 0 < k.1
   exact max_eq_left (by linarith)
 
 /-- For $N > 0$ and $k < N$, the tent function `tentFun N k` vanishes at $1$. -/
-lemma tentFun_one_of_lt {N : ℕ} (hN : 0 < N) (k : Fin (N + 1)) (hk : k.1 < N) :
+lemma tentFun_one_of_lt {N : ℕ} (hN : 0 < N) (k : Fin (N + 1)) (hk : k.val < N) :
     tentFun N k 1 = 0 := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hle : (k : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast hk
@@ -353,14 +337,14 @@ lemma sum_tentFun {N : ℕ} (hN : 0 < N) (t : unitInterval) :
         mul_zero, sub_zero]
       exact max_eq_right zero_le_one
     · intro k _ hk
-      have hklt : k.1 < N := by
-        have := k.2; have hne : k.1 ≠ N := fun h ↦ hk (Fin.ext h); omega
+      have hklt : k.val < N := by
+        have := k.isLt; have hne : k.val ≠ N := fun h ↦ hk (Fin.ext h); omega
       have : t = 1 := Subtype.ext ht1
       rw [this]; exact tentFun_one_of_lt hN k hklt
     · intro h; exact (h (Finset.mem_univ _)).elim
-  · have htlt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht1
+  · have htlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
     let m := Nat.floor ((N : ℝ) * (t : ℝ))
-    have hm_le : (m : ℝ) ≤ (N : ℝ) * (t : ℝ) := Nat.floor_le (mul_nonneg hNpos.le t.2.1)
+    have hm_le : (m : ℝ) ≤ (N : ℝ) * (t : ℝ) := Nat.floor_le (mul_nonneg hNpos.le t.property.1)
     have hm_lt : (N : ℝ) * (t : ℝ) < (m : ℝ) + 1 := Nat.lt_floor_add_one _
     have hmN : m < N := by
       have : (m : ℝ) < (N : ℝ) := lt_of_le_of_lt hm_le (by nlinarith)
@@ -377,14 +361,14 @@ lemma sum_tentFun {N : ℕ} (hN : 0 < N) (t : unitInterval) :
       symm
       refine Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ ?_
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      have hk_ne1 : k.1 ≠ m := fun h ↦ hk.1 (Fin.ext h)
-      have hk_ne2 : k.1 ≠ m + 1 := fun h ↦ hk.2 (Fin.ext h)
+      have hk_ne1 : k.val ≠ m := fun h ↦ hk.1 (Fin.ext h)
+      have hk_ne2 : k.val ≠ m + 1 := fun h ↦ hk.2 (Fin.ext h)
       rw [tentFun, hmul_gen k]
       apply max_eq_left
       rcases lt_or_gt_of_ne hk_ne1 with hlt | hgt
       · have hk_le : (k : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hlt
         rw [abs_of_nonneg (by linarith)]; linarith
-      · have hk_ge : (m : ℝ) + 2 ≤ (k : ℝ) := by exact_mod_cast (show m + 1 < k.1 by omega)
+      · have hk_ge : (m : ℝ) + 2 ≤ (k : ℝ) := by exact_mod_cast (show m + 1 < k.val by omega)
         rw [abs_of_neg (by linarith)]; linarith
     rw [hsum]
     have hmul_m : (N : ℝ) * |(t : ℝ) - (km : ℝ) / (N : ℝ)| = (N : ℝ) * (t : ℝ) - (m : ℝ) := by
@@ -421,20 +405,20 @@ lemma SuspCStar.exact {I E Q : Type*} [NonUnitalCStarAlgebra I] [NonUnitalCStarA
     SuspCStar.map q f = 0 ↔ f ∈ Set.range (SuspCStar.map j) := by
   constructor
   · intro hqf
-    have hlift : ∀ t : unitInterval, ∃ a : I, j a = f.1 t := fun t ↦
-      (hexact (f.1 t)).mp (congrFun (congrArg DFunLike.coe (congrArg Subtype.val hqf)) t)
+    have hlift : ∀ t : unitInterval, ∃ a : I, j a = f.val t := fun t ↦
+      (hexact (f.val t)).mp (congrFun (congrArg DFunLike.coe (congrArg Subtype.val hqf)) t)
     choose g hg using hlift
     have hj_iso : Isometry j := NonUnitalStarAlgHom.isometry j hj
     have hg_cont : Continuous g := by
       rw [hj_iso.isUniformInducing.isInducing.continuous_iff]
       change Continuous fun t ↦ j (g t)
-      simp_rw [hg]; exact f.1.continuous
-    have hg0 : g 0 = 0 := hj (by rw [hg, f.2.1, map_zero])
-    have hg1 : g 1 = 0 := hj (by rw [hg, f.2.2, map_zero])
+      simp_rw [hg]; exact f.val.continuous
+    have hg0 : g 0 = 0 := hj (by rw [hg, f.property.1, map_zero])
+    have hg1 : g 1 = 0 := hj (by rw [hg, f.property.2, map_zero])
     exact ⟨⟨⟨g, hg_cont⟩, hg0, hg1⟩, Subtype.ext (ContinuousMap.ext hg)⟩
   · rintro ⟨g, rfl⟩
     refine Subtype.ext (ContinuousMap.ext fun t ↦ ?_)
-    exact (hexact (j (g.1 t))).mpr ⟨g.1 t, rfl⟩
+    exact (hexact (j (g.val t))).mpr ⟨g.val t, rfl⟩
 
 /-- `SuspCStar.map` preserves surjectivity (via tent-function approximation +
 `NonUnitalStarAlgHom.surjective_of_denseRange`). -/
@@ -444,7 +428,8 @@ theorem SuspCStar.map_surjective {E Q : Type*} [NonUnitalCStarAlgebra E] [NonUni
   refine NonUnitalStarAlgHom.surjective_of_denseRange ?_
   rw [Metric.denseRange_iff]
   intro g ε hε
-  have huc : UniformContinuous g.1 := CompactSpace.uniformContinuous_of_continuous g.1.continuous
+  have huc : UniformContinuous g.val :=
+      CompactSpace.uniformContinuous_of_continuous g.val.continuous
   obtain ⟨δ, hδpos, hδ⟩ := Metric.uniformContinuous_iff.mp huc (ε / 2) (half_pos hε)
   obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
   have hNpos : 0 < N := by
@@ -458,19 +443,19 @@ theorem SuspCStar.map_surjective {E Q : Type*} [NonUnitalCStarAlgebra E] [NonUni
     linarith
   let gridPt : Fin (N + 1) → unitInterval := fun k ↦
     ⟨(k : ℝ) / (N : ℝ), div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
-      (div_le_one (Nat.cast_pos.mpr hNpos)).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩
-  have hlift : ∀ k : Fin (N + 1), ∃ e : E, q e = g.1 (gridPt k) ∧
-      (k.1 = 0 ∨ k.1 = N → e = 0) := fun k ↦ by
-    by_cases hk0 : k.1 = 0
+      (div_le_one (Nat.cast_pos.mpr hNpos)).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩
+  have hlift : ∀ k : Fin (N + 1), ∃ e : E, q e = g.val (gridPt k) ∧
+      (k.val = 0 ∨ k.val = N → e = 0) := fun k ↦ by
+    by_cases hk0 : k.val = 0
     · refine ⟨0, ?_, fun _ ↦ rfl⟩
       have hpt : gridPt k = 0 := Subtype.ext (by simp [gridPt, hk0])
-      rw [hpt, map_zero]; exact g.2.1.symm
-    · by_cases hkN : k.1 = N
+      rw [hpt, map_zero]; exact g.property.1.symm
+    · by_cases hkN : k.val = N
       · refine ⟨0, ?_, fun _ ↦ rfl⟩
         have hpt : gridPt k = 1 := Subtype.ext (by
           simp [gridPt, hkN, (Nat.cast_pos.mpr hNpos).ne'])
-        rw [hpt, map_zero]; exact g.2.2.symm
-      · obtain ⟨e, he⟩ := hq (g.1 (gridPt k))
+        rw [hpt, map_zero]; exact g.property.2.symm
+      · obtain ⟨e, he⟩ := hq (g.val (gridPt k))
         exact ⟨e, he, fun h ↦ (h.elim hk0 hkN).elim⟩
   choose e heq he0 using hlift
   let fFun : unitInterval → E := fun t ↦
@@ -486,34 +471,34 @@ theorem SuspCStar.map_surjective {E Q : Type*} [NonUnitalCStarAlgebra E] [NonUni
       simp only [Finset.sum_insert hk]
       exact hterm.add ih
   have hf0 : fFun 0 = 0 := Finset.sum_eq_zero fun k _ ↦ by
-    by_cases hk : k.1 = 0
+    by_cases hk : k.val = 0
     · rw [he0 k (Or.inl hk), smul_zero]
     · rw [tentFun_zero_of_pos hNpos k (Nat.pos_of_ne_zero hk), Complex.ofReal_zero, zero_smul]
   have hf1 : fFun 1 = 0 := Finset.sum_eq_zero fun k _ ↦ by
-    by_cases hk : k.1 = N
+    by_cases hk : k.val = N
     · rw [he0 k (Or.inr hk), smul_zero]
-    · have hklt : k.1 < N := by have := k.2; omega
+    · have hklt : k.val < N := by have := k.isLt; omega
       rw [tentFun_one_of_lt hNpos k hklt, Complex.ofReal_zero, zero_smul]
   refine ⟨⟨⟨fFun, hf_cont⟩, hf0, hf1⟩, ?_⟩
-  change dist g.1 (SuspCStar.map q ⟨⟨fFun, hf_cont⟩, hf0, hf1⟩).1 < ε
+  change dist g.val (SuspCStar.map q ⟨⟨fFun, hf_cont⟩, hf0, hf1⟩).val < ε
   rw [dist_comm, dist_eq_norm]
   refine lt_of_le_of_lt ((ContinuousMap.norm_le _ (le_of_lt (half_pos hε))).mpr fun t ↦ ?_)
     (half_lt_self hε)
-  change ‖q (fFun t) - g.1 t‖ ≤ ε / 2
-  have hqf : q (fFun t) = ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g.1 (gridPt k) := by
+  change ‖q (fFun t) - g.val t‖ ≤ ε / 2
+  have hqf : q (fFun t) = ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g.val (gridPt k) := by
     simp only [fFun, map_sum, map_smul, heq]
-  have hgt : g.1 t = ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g.1 t := by
+  have hgt : g.val t = ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g.val t := by
     rw [← Finset.sum_smul]
     have hsumC : (∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ)) = 1 := by
       rw [← Complex.ofReal_sum, sum_tentFun hNpos t, Complex.ofReal_one]
     rw [hsumC, one_smul]
   rw [hqf, hgt, ← Finset.sum_sub_distrib]
-  calc ‖∑ k : Fin (N + 1), (((tentFun N k t : ℝ) : ℂ) • g.1 (gridPt k) -
-          ((tentFun N k t : ℝ) : ℂ) • g.1 t)‖
-      ≤ ∑ k : Fin (N + 1), ‖((tentFun N k t : ℝ) : ℂ) • (g.1 (gridPt k) - g.1 t)‖ := by
+  calc ‖∑ k : Fin (N + 1), (((tentFun N k t : ℝ) : ℂ) • g.val (gridPt k) -
+          ((tentFun N k t : ℝ) : ℂ) • g.val t)‖
+      ≤ ∑ k : Fin (N + 1), ‖((tentFun N k t : ℝ) : ℂ) • (g.val (gridPt k) - g.val t)‖ := by
         simpa [smul_sub] using norm_sum_le Finset.univ
-          (fun k ↦ ((tentFun N k t : ℝ) : ℂ) • (g.1 (gridPt k) - g.1 t))
-    _ = ∑ k : Fin (N + 1), tentFun N k t * ‖g.1 (gridPt k) - g.1 t‖ := by
+          (fun k ↦ ((tentFun N k t : ℝ) : ℂ) • (g.val (gridPt k) - g.val t))
+    _ = ∑ k : Fin (N + 1), tentFun N k t * ‖g.val (gridPt k) - g.val t‖ := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (tentFun_nonneg N k t)]
     _ ≤ ∑ k : Fin (N + 1), tentFun N k t * (ε / 2) := by
@@ -534,7 +519,7 @@ theorem SuspCStar.map_surjective {E Q : Type*} [NonUnitalCStarAlgebra E] [NonUni
 
 /-- The canonical connecting homomorphism $\theta_A : K_1(A) \to_+ K_0(SA)$ of the cone short exact
 sequence $0 \to SA \to CA \to A \to 0$. -/
-noncomputable def NonUnitalK1.suspHom (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable def NonUnitalK1.suspHom (A : Type*) [NonUnitalCStarAlgebra A] :
     NonUnitalK1 A →+ NonUnitalK0 (SuspCStar A) :=
   NonUnitalK1.indexMap (suspToCone_injective A) (coneEvalOne_surjective A) (coneExact A)
 
@@ -552,7 +537,7 @@ theorem NonUnitalK1.suspHom_bijective (A : Type*) [NonUnitalCStarAlgebra A] :
       (suspToCone_injective A) (coneEvalOne_surjective A) (coneExact A) y).mp hy
 
 /-- The natural **suspension isomorphism** $\theta_A : K_1(A) \simeq_+ K_0(SA)$. -/
-noncomputable def NonUnitalK1.suspEquiv (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable def NonUnitalK1.suspEquiv (A : Type*) [NonUnitalCStarAlgebra A] :
     NonUnitalK1 A ≃+ NonUnitalK0 (SuspCStar A) :=
   AddEquiv.ofBijective (NonUnitalK1.suspHom A) (NonUnitalK1.suspHom_bijective A)
 

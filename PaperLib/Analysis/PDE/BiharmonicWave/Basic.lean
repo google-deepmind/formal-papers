@@ -51,6 +51,11 @@ product space $E$ equipped with Lebesgue measure `volume`:
   `TauCeti.PDE.platePrimitive_energy_identity`.
 * `TauCeti.PDE.eq_zero_of_isPlateEnergySolution_zero`,
   `TauCeti.PDE.eq_of_isPlateEnergySolution`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

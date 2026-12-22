@@ -359,7 +359,7 @@ theorem natCard_pow_eq_sum_nontrivialTorsionFinset [Finite F] {d : ℕ} (hd : 0 
     rw [Nat.card_congr (α := {x : F // x ^ d = y}) (β := {u : Fˣ // u ^ d = yu})
       { toFun := fun ⟨x, hx⟩ ↦ ⟨Units.mk0 x (fun h0 ↦ hy (by rw [← hx, h0, zero_pow hd.ne'])),
           Units.ext (by simpa [yu] using hx)⟩
-        invFun := fun ⟨u, hu⟩ ↦ ⟨u.1, by simpa [yu] using congrArg Units.val hu⟩
+        invFun := fun ⟨u, hu⟩ ↦ ⟨u.val, by simpa [yu] using congrArg Units.val hu⟩
         left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext (Units.ext rfl) }]
     have hexp_ne : Monoid.exponent Fˣ ≠ 0 := Monoid.exponent_ne_zero_of_finite
     have _ : NeZero (Monoid.exponent Fˣ) := ⟨hexp_ne⟩
@@ -428,7 +428,7 @@ private theorem exists_nontrivial_addChar_complex {F : Type*} [Field F] [Finite 
     ∃ ψ : AddChar F ℂ, ψ ≠ 1 := by
   let p := ringChar F; have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
   let _ : Algebra (ZMod p) F := ZMod.algebra F p
-  have hζ_prim := Complex.isPrimitiveRoot_exp p hp.1.ne_zero
+  have hζ_prim := Complex.isPrimitiveRoot_exp p hp.out.ne_zero
   let ψ := (AddChar.zmodChar p hζ_prim.pow_eq_one).compAddMonoidHom
     (Algebra.trace (ZMod p) F).toAddMonoidHom
   have hψ_prim_zmod := AddChar.zmodChar_primitive_of_primitive_root p hζ_prim

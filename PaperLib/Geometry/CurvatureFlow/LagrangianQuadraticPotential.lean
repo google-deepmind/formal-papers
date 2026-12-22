@@ -43,6 +43,11 @@ $\partial_t u(t, x) = \Theta(D^2_x u(t, x)) - \Theta_0$:
   `CurvatureFlow.IsAncientLagrangianPotentialFlow.isParabolicViscositySolutionOn`,
   `CurvatureFlow.isAncientLagrangianPotentialFlow_fin2_witness`,
   `CurvatureFlow.not_isAncientLagrangianPotentialFlow_stationary_norm_sq_fin2`.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,8 +182,8 @@ theorem deriv_time_lagrangianQuadraticPotential (A : Matrix (Fin n) (Fin n) ℝ)
     have h1 := ((hasDerivAt_id' t).const_mul (lagrangianHessianAngle A - Θ₀)).const_add
       (c + ⟪b, x⟫ + (2⁻¹ : ℝ) * TauCeti.PDE.quadForm A x)
     rw [mul_one] at h1
-    exact h1.congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun s ↦ (lagrangianQuadraticPotential_def A b c Θ₀ s x).symm)
+    exact HasDerivAt.congr_of_eventuallyEq h1
+      (Filter.Eventually.of_forall fun s ↦ lagrangianQuadraticPotential_def A b c Θ₀ s x)
   exact hd.deriv
 
 private lemma hasFDerivAt_lagrangianQuadraticPotential_space {A : Matrix (Fin n) (Fin n) ℝ}

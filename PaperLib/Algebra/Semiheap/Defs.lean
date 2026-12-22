@@ -39,6 +39,11 @@ Foundational algebraic hierarchy for ternary brackets, semiheaps, biunits, and h
   `Pi.instHeap`, `Function.Injective.heap`, `Subsemiheap.instHeap`.
 - `Int.subAddHeap`, `Int.dihedralHeap`, `Int.addSemiheap`, `Int.addOneSemiheap`,
   `Int.leftZeroSemiheap`.
+
+## References
+
+* Bernard Rybołowicz, Carlos Zapata-Carratalá, *Biunit pairs in semiheaps and associated
+  semigroups*, arXiv:2209.07203 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -575,7 +580,7 @@ theorem br_mem (H : Subsemiheap S) {a b c : S} (ha : a ∈ H) (hb : b ∈ H) (hc
 
 /-- Induced `Ternar` structure on the subtype `↥H` of a subsemiheap. -/
 instance instTernar (H : Subsemiheap S) : Ternar H where
-  br a b c := ⟨Ternar.br a.1 b.1 c.1, H.br_mem a.2 b.2 c.2⟩
+  br a b c := ⟨Ternar.br a.val b.val c.val, H.br_mem a.property b.property c.property⟩
 
 @[simp, grind =] theorem coe_br (H : Subsemiheap S) (a b c : H) :
     ((Ternar.br a b c : H) : S) = Ternar.br (a : S) (b : S) (c : S) := rfl
@@ -587,7 +592,7 @@ instance instSemiheap {S₀ : Type*} [Semiheap S₀] (H : Subsemiheap S₀) : Se
 /-- Canonical inclusion homomorphism `H → S` of a subsemiheap. -/
 def subtype (H : Subsemiheap S) : TernarHom H S where toFun := Subtype.val; map_br' _ _ _ := rfl
 
-@[simp, grind =] theorem subtype_apply (H : Subsemiheap S) (x : H) : H.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (H : Subsemiheap S) (x : H) : H.subtype x = x.val := rfl
 
 /-- Top subsemiheap `⊤ = Set.univ`. -/
 instance instTop : Top (Subsemiheap S) where top := ⟨Set.univ, fun _ _ _ ↦ trivial⟩

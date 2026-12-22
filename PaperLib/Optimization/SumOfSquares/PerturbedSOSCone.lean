@@ -2,10 +2,14 @@ module
 
 public import PaperLib.Optimization.SumOfSquares.GramMatrix
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
-import PaperLib.Optimization.SumOfSquares.MarkovLukacs
 import PaperLib.Optimization.SumOfSquares.SOSConvex
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Data.Finsupp.Encodable
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Eval.OneSided
+import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
 
 /-!
 # Closedness of the Bounded-Degree SOS Cone and Perturbed SOS Separation Helpers
@@ -17,13 +21,9 @@ approximations (`Optimization.SumOfSquares`).
 
 ## Main declarations
 
-- `Optimization.SumOfSquares.restrictTotalDegreeEquiv`,
-  `Optimization.SumOfSquares.restrictTotalDegreeEquiv_def`,
-  `Optimization.SumOfSquares.restrictTotalDegreeEquiv_apply`,
-  `Optimization.SumOfSquares.coe_restrictTotalDegreeEquiv_symm`.
 - `Optimization.SumOfSquares.convex_setOf_isBoundedDegreeSOS_coeff`,
   `Optimization.SumOfSquares.isClosed_setOf_isBoundedDegreeSOS_coeff`,
-  `Optimization.SumOfSquares.isClosed_image_restrictTotalDegreeEquiv_isBoundedDegreeSOS`.
+  `Optimization.SumOfSquares.isClosed_image_basisRestrictTotalDegree_equivFun_isBoundedDegreeSOS`.
 - `Optimization.SumOfSquares.isBoundedDegreeSOS_dyadic_am_gm`,
   `Optimization.SumOfSquares.am_gm_monomial_bound`,
   `Optimization.SumOfSquares.isBoundedDegreeSOS_univariate_eval`,
@@ -35,6 +35,12 @@ approximations (`Optimization.SumOfSquares`).
   `Optimization.SumOfSquares.linearMap_pos_one_of_sos`,
   `Optimization.SumOfSquares.linearMap_cluster_of_bounded`,
   `Optimization.SumOfSquares.logConvex_bounded_first_le_zero`.
+
+## References
+
+* Masakazu Muramatsu, Hayato Waki, Levent Tuncel, *A Perturbed Sums of Squares Theorem for
+  Polynomial Optimization and its Applications*, arXiv:1304.0065 (2013) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -48,96 +54,13 @@ namespace Optimization.SumOfSquares
 
 section Closedness
 
-private lemma totalDegree_finsetSum_le {σ ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ ℝ)
-    {m : ℕ} (hf : ∀ i ∈ s, (f i).totalDegree ≤ m) :
-    (∑ i ∈ s, f i).totalDegree ≤ m := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (totalDegree_add _ _).trans <|
-      max_le (hf a (Finset.mem_insert_self a s))
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private lemma totalDegree_sum_boundedDegreeIndex_le' {σ : Type*} [Fintype σ] {m : ℕ}
     (c : BoundedDegreeIndex σ m → ℝ) :
-    (∑ α : BoundedDegreeIndex σ m, C (c α) * monomial α.1 (1 : ℝ)).totalDegree ≤ m :=
-  totalDegree_finsetSum_le Finset.univ _ fun α _ ↦
+    (∑ α : BoundedDegreeIndex σ m, C (c α) * monomial α.val (1 : ℝ)).totalDegree ≤ m :=
+  MvPolynomial.totalDegree_finsetSum_le fun α _ ↦
     (totalDegree_mul _ _).trans <| by
       rw [totalDegree_C, zero_add]
-      exact (totalDegree_monomial_le α.1 1).trans α.2
-
-private lemma eq_sum_boundedDegreeIndex {σ : Type*} [Fintype σ] {m : ℕ} {p : MvPolynomial σ ℝ}
-    (hp : p.totalDegree ≤ m) :
-    p = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.1) * monomial α.1 1 := by
-  classical
-  have hsub : p.support ⊆
-      (Finset.univ : Finset (BoundedDegreeIndex σ m)).map ⟨Subtype.val, Subtype.val_injective⟩ := by
-    intro s hs
-    exact Finset.mem_map.mpr ⟨⟨s, (le_totalDegree hs).trans hp⟩, Finset.mem_univ _, rfl⟩
-  calc p = ∑ s ∈ p.support, monomial s (p.coeff s) := p.as_sum
-    _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ m)).map
-          ⟨Subtype.val, Subtype.val_injective⟩, monomial s (p.coeff s) :=
-        Finset.sum_subset hsub fun s _ hs ↦ by rw [notMem_support_iff.mp hs, monomial_zero]
-    _ = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.1) * monomial α.1 1 := by
-        rw [Finset.sum_map]
-        exact Finset.sum_congr rfl fun α _ ↦ by rw [C_mul_monomial, mul_one]; rfl
-
-/-- Canonical `ℝ`-linear equivalence between `MvPolynomial.restrictTotalDegree σ ℝ m` and its
-coefficient space `BoundedDegreeIndex σ m → ℝ`. -/
-noncomputable def restrictTotalDegreeEquiv (σ : Type*) [Fintype σ] (m : ℕ) :
-    MvPolynomial.restrictTotalDegree σ ℝ m ≃ₗ[ℝ] (BoundedDegreeIndex σ m → ℝ) where
-  toFun p α := p.1.coeff α.1
-  map_add' p q := by ext α; simp
-  map_smul' r p := by ext α; simp
-  invFun c := ⟨∑ α : BoundedDegreeIndex σ m, C (c α) * monomial α.1 1,
-    (MvPolynomial.mem_restrictTotalDegree σ m _).mpr <| by
-      classical
-      refine MvPolynomial.totalDegree_finsetSum_le fun α _ ↦ ?_
-      exact (totalDegree_mul _ _).trans <| by
-        rw [totalDegree_C, zero_add]
-        exact (totalDegree_monomial_le α.1 1).trans α.2⟩
-  left_inv p := Subtype.ext <| by
-    classical
-    have hp : p.1.totalDegree ≤ m := (MvPolynomial.mem_restrictTotalDegree σ m p.1).mp p.2
-    have hsub : p.1.support ⊆
-        (Finset.univ : Finset (BoundedDegreeIndex σ m)).map
-          ⟨Subtype.val, Subtype.val_injective⟩ := by
-      intro s hs
-      exact Finset.mem_map.mpr ⟨⟨s, (le_totalDegree hs).trans hp⟩, Finset.mem_univ _, rfl⟩
-    symm
-    calc p.1 = ∑ s ∈ p.1.support, monomial s (p.1.coeff s) := p.1.as_sum
-      _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ m)).map
-            ⟨Subtype.val, Subtype.val_injective⟩, monomial s (p.1.coeff s) :=
-          Finset.sum_subset hsub fun s _ hs ↦ by rw [notMem_support_iff.mp hs, monomial_zero]
-      _ = ∑ α : BoundedDegreeIndex σ m, C (p.1.coeff α.1) * monomial α.1 1 := by
-          rw [Finset.sum_map]
-          exact Finset.sum_congr rfl fun α _ ↦ by rw [C_mul_monomial, mul_one]; rfl
-  right_inv c := by
-    classical
-    ext α
-    simp only [coeff_sum, coeff_C_mul, coeff_monomial, mul_ite, mul_one, mul_zero]
-    rw [Finset.sum_eq_single α]
-    · simp
-    · intro β _ hβα
-      have hne : β.1 ≠ α.1 := fun h ↦ hβα (Subtype.ext h)
-      simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ α) habs
-
-/-- Definitional coefficient formula for `Optimization.SumOfSquares.restrictTotalDegreeEquiv`. -/
-theorem restrictTotalDegreeEquiv_def (σ : Type*) [Fintype σ] (m : ℕ)
-    (p : MvPolynomial.restrictTotalDegree σ ℝ m) (α : BoundedDegreeIndex σ m) :
-    restrictTotalDegreeEquiv σ m p α = p.1.coeff α.1 := rfl
-
-@[simp, grind =] theorem restrictTotalDegreeEquiv_apply {σ : Type*} [Fintype σ] (m : ℕ)
-    (p : MvPolynomial.restrictTotalDegree σ ℝ m) (α : BoundedDegreeIndex σ m) :
-    restrictTotalDegreeEquiv σ m p α = p.1.coeff α.1 := rfl
-
-@[simp, grind =] theorem coe_restrictTotalDegreeEquiv_symm {σ : Type*} [Fintype σ] (m : ℕ)
-    (c : BoundedDegreeIndex σ m → ℝ) :
-    ((restrictTotalDegreeEquiv σ m).symm c : MvPolynomial σ ℝ) =
-      ∑ α : BoundedDegreeIndex σ m, C (c α) * monomial α.1 1 := rfl
+      exact (totalDegree_monomial_le α.val 1).trans α.property
 
 private lemma exists_grid_eval_ne_zero {σ : Type*} {d : ℕ} :
     ∀ (s : Finset σ) (h : MvPolynomial σ ℝ),
@@ -208,7 +131,7 @@ private lemma exists_grid_eval_ne_zero {σ : Type*} {d : ℕ} :
             (Finset.mem_filter.mp hαf).1
       · exact absurd rfl hα_ne
     have hp_deg : ∀ k, (p k).totalDegree ≤ d := fun k ↦
-      totalDegree_finsetSum_le _ _ fun α hα ↦
+      MvPolynomial.totalDegree_finsetSum_le fun α hα ↦
         (totalDegree_monomial_le _ _).trans <| by
           have hle : (α.erase a).degree ≤ α.degree := by
             simp only [Finsupp.degree]
@@ -276,20 +199,27 @@ private lemma exists_grid_eval_ne_zero {σ : Type*} {d : ℕ} :
 
 private lemma exists_posDef_momentMatrix (σ : Type*) [Finite σ] (d : ℕ) :
     ∃ Λ : MvPolynomial σ ℝ →ₗ[ℝ] ℝ, (momentMatrix d Λ).PosDef := by
-  classical
   cases nonempty_fintype σ
+  let : Fintype (σ → Fin (d + 1)) := Fintype.ofFinite _
   let Λ : MvPolynomial σ ℝ →ₗ[ℝ] ℝ :=
     ∑ x : σ → Fin (d + 1), (aeval (fun i : σ ↦ ((x i : ℕ) : ℝ))).toLinearMap
   refine ⟨Λ, Matrix.PosDef.of_dotProduct_mulVec_pos (momentMatrix_isHermitian d Λ) fun c hc ↦ ?_⟩
   rw [star_trivial, dotProduct_momentMatrix_mulVec]
-  let h : MvPolynomial σ ℝ := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.1 1
+  let h : MvPolynomial σ ℝ := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.val 1
   have hh_ne : h ≠ 0 := by
     obtain ⟨α, hα⟩ := Function.ne_iff.mp hc
     intro h0
-    have hcα : (restrictTotalDegreeEquiv σ d ((restrictTotalDegreeEquiv σ d).symm c)) α = c α := by
-      rw [LinearEquiv.apply_symm_apply]
-    have heq : ((restrictTotalDegreeEquiv σ d).symm c : MvPolynomial σ ℝ) = h := rfl
-    rw [restrictTotalDegreeEquiv_apply, heq, h0] at hcα
+    have hcα : h.coeff α.val = c α := by
+      simp only [h, coeff_sum, coeff_C_mul]
+      rw [Finset.sum_eq_single α]
+      · classical
+        simp [coeff_monomial]
+      · intro β _ hβα
+        have hne : α.val ≠ β.val := fun h' ↦ hβα (Subtype.ext h'.symm)
+        classical
+        simp [coeff_monomial, hne]
+      · intro habs; exact absurd (Finset.mem_univ α) habs
+    rw [h0] at hcα
     simp only [AddMonoidAlgebra.coeff_zero] at hcα
     exact hα hcα.symm
   have hh_deg : h.totalDegree ≤ d := totalDegree_sum_boundedDegreeIndex_le' c
@@ -301,42 +231,49 @@ private lemma exists_posDef_momentMatrix (σ : Type*) [Finite σ] (d : ℕ) :
 
 /-- The coefficient cone of bounded-degree sums of squares in `BoundedDegreeIndex σ (2 * d) → ℝ`
 is convex. -/
-theorem convex_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Fintype σ] (d : ℕ) :
+theorem convex_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Finite σ] (d : ℕ) :
     Convex ℝ {c : BoundedDegreeIndex σ (2 * d) → ℝ |
-      IsBoundedDegreeSOS d ((restrictTotalDegreeEquiv σ (2 * d)).symm c : MvPolynomial σ ℝ)} := by
+      IsBoundedDegreeSOS d
+        (((MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun.symm c :
+          MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)} := by
   intro c₁ hc₁ c₂ hc₂ a b ha hb _
-  simp only [Set.mem_ofPred_eq, map_add, map_smul] at hc₁ hc₂ ⊢
+  simp only [Set.mem_ofPred_eq, map_add, map_smul, Submodule.coe_add,
+    Submodule.coe_smul_of_tower] at hc₁ hc₂ ⊢
   exact (hc₁.smul ha).add (hc₂.smul hb)
 
 /-- **Closedness of the Bounded-Degree SOS Cone**: in the finite-dimensional coefficient space
 `BoundedDegreeIndex σ (2 * d) → ℝ`, the cone of bounded-degree sums of squares of half-degree at
 most `d` is closed. -/
-theorem isClosed_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Fintype σ] (d : ℕ) :
+theorem isClosed_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Finite σ] (d : ℕ) :
     IsClosed {c : BoundedDegreeIndex σ (2 * d) → ℝ |
-      IsBoundedDegreeSOS d ((restrictTotalDegreeEquiv σ (2 * d)).symm c : MvPolynomial σ ℝ)} := by
+      IsBoundedDegreeSOS d
+        (((MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun.symm c :
+          MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)} := by
+  have : Fintype σ := Fintype.ofFinite σ
+  let e := (MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun
   let E := Matrix.SymmFrobenius (BoundedDegreeIndex σ d)
   let V := BoundedDegreeIndex σ (2 * d) → ℝ
   let φ : E →ₗ[ℝ] V :=
-    { toFun Q α := (gramPoly Q.toMatrix).coeff α.1
+    { toFun Q α := (gramPoly Q.toMatrix).coeff α.val
       map_add' Q₁ Q₂ := by ext α; simp; rfl
       map_smul' r Q := by ext α; simp; rfl }
   have hset_eq : {c : V |
-      IsBoundedDegreeSOS d ((restrictTotalDegreeEquiv σ (2 * d)).symm c : MvPolynomial σ ℝ)} =
+      IsBoundedDegreeSOS d
+        ((e.symm c : MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)} =
       φ '' (ProperCone.psdCone (BoundedDegreeIndex σ d) : Set E) := by
     ext c
     simp only [Set.mem_ofPred_eq, isBoundedDegreeSOS_iff_exists_mem_psdCone, Set.mem_image]
     refine ⟨fun ⟨Q, hQ, hgram⟩ ↦ ⟨Q, hQ, ?_⟩, fun ⟨Q, hQ, hφ⟩ ↦ ⟨Q, hQ, ?_⟩⟩
     · ext α
-      change (gramPoly Q.toMatrix).coeff α.1 = c α
-      rw [hgram, ← restrictTotalDegreeEquiv_apply (σ := σ) (2 * d)
-        ((restrictTotalDegreeEquiv σ (2 * d)).symm c) α,
-        LinearEquiv.apply_symm_apply]
-    · have h1 : c = restrictTotalDegreeEquiv σ (2 * d)
-          ⟨gramPoly Q.toMatrix, (MvPolynomial.mem_restrictTotalDegree σ (2 * d) _).mpr
+      change (gramPoly Q.toMatrix).coeff α.val = c α
+      rw [hgram, MvPolynomial.coeff_basisRestrictTotalDegree_equivFun_symm]
+    · have h1 : c = e ⟨gramPoly Q.toMatrix,
+          (MvPolynomial.mem_restrictTotalDegree σ (2 * d) _).mpr
             (gramPoly_totalDegree_le Q.toMatrix)⟩ := by
         ext α
-        exact (congrFun hφ α).symm
-      exact congrArg Subtype.val ((restrictTotalDegreeEquiv σ (2 * d)).symm_apply_eq.mpr h1).symm
+        simpa [φ, e, Module.Basis.equivFun_apply, MvPolynomial.basisRestrictTotalDegree_repr_apply]
+          using (congrFun hφ α).symm
+      exact congrArg Subtype.val (e.symm_apply_eq.mpr h1).symm
   rw [hset_eq]
   obtain ⟨Λ, hΛ_pos⟩ := exists_posDef_momentMatrix σ d
   let M : E := Matrix.SymmFrobenius.ofIsSymm (momentMatrix d Λ) (momentMatrix_isSymm d Λ)
@@ -347,17 +284,19 @@ theorem isClosed_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Fintype σ] (d : �
     (ProperCone.mem_interior_iff_forall_innerDual_pos.mp hM_int)
   rw [ProperCone.innerDual_psdCone] at hcoerc
   let Λ_vec : V →ₗ[ℝ] ℝ :=
-    Λ.comp ((MvPolynomial.restrictTotalDegree σ ℝ (2 * d)).subtype.comp
-      (restrictTotalDegreeEquiv σ (2 * d)).symm.toLinearMap)
+    Λ.comp ((MvPolynomial.restrictTotalDegree σ ℝ (2 * d)).subtype.comp e.symm.toLinearMap)
   have hΛ_φ : ∀ Q : E, Λ_vec (φ Q) = inner ℝ M Q := fun Q ↦ by
     let p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) :=
       ⟨gramPoly Q.toMatrix, (MvPolynomial.mem_restrictTotalDegree σ (2 * d) _).mpr
         (gramPoly_totalDegree_le Q.toMatrix)⟩
-    have hφ_eq : φ Q = restrictTotalDegreeEquiv σ (2 * d) p := rfl
-    have hpoly : ((restrictTotalDegreeEquiv σ (2 * d)).symm (φ Q) : MvPolynomial σ ℝ) =
-        gramPoly Q.toMatrix := by
+    have hφ_eq : φ Q = e p := by
+      ext α
+      simp [φ, e, p, Module.Basis.equivFun_apply, MvPolynomial.basisRestrictTotalDegree_repr_apply]
+    have hpoly : ((e.symm (φ Q) : MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) :
+        MvPolynomial σ ℝ) = gramPoly Q.toMatrix := by
       rw [hφ_eq, LinearEquiv.symm_apply_apply]
-    change Λ (((restrictTotalDegreeEquiv σ (2 * d)).symm (φ Q) : MvPolynomial σ ℝ)) = inner ℝ M Q
+    change Λ ((e.symm (φ Q) : MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ) =
+      inner ℝ M Q
     rw [hpoly, real_inner_comm, rieszLinearMap_gramPoly_eq_inner_momentMatrix]
   refine IsSeqClosed.isClosed fun u c hu huc ↦ ?_
   choose Q hQ_mem hQ_eq using hu
@@ -388,20 +327,24 @@ theorem isClosed_setOf_isBoundedDegreeSOS_coeff (σ : Type*) [Fintype σ] (d : �
   have hφ_eq : φ Q₀ = c := tendsto_nhds_unique (by simpa only [hQ_eq] using hφ_lim) hu_sub
   exact ⟨Q₀, hQ₀_cone, hφ_eq⟩
 
-/-- The image of `{p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.1}`
-under `restrictTotalDegreeEquiv σ (2 * d)` is closed in `BoundedDegreeIndex σ (2 * d) → ℝ`. -/
-theorem isClosed_image_restrictTotalDegreeEquiv_isBoundedDegreeSOS (σ : Type*) [Fintype σ]
-    (d : ℕ) :
-    IsClosed ((restrictTotalDegreeEquiv σ (2 * d)) ''
-      {p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.1}) := by
-  have heq : (restrictTotalDegreeEquiv σ (2 * d)) ''
-      {p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.1} =
+/-- The image of `{p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.val}`
+under `(MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun` is closed in
+`BoundedDegreeIndex σ (2 * d) → ℝ`. -/
+theorem isClosed_image_basisRestrictTotalDegree_equivFun_isBoundedDegreeSOS
+    (σ : Type*) [Finite σ] (d : ℕ) :
+    IsClosed ((MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun ''
+      {p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.val}) := by
+  have heq : (MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun ''
+      {p : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) | IsBoundedDegreeSOS d p.val} =
       {c : BoundedDegreeIndex σ (2 * d) → ℝ |
-        IsBoundedDegreeSOS d ((restrictTotalDegreeEquiv σ (2 * d)).symm c : MvPolynomial σ ℝ)} := by
+        IsBoundedDegreeSOS d
+          (((MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun.symm c :
+            MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)} := by
     ext c
     simp only [Set.mem_image, Set.mem_ofPred_eq]
     exact ⟨fun ⟨p, hp, hpc⟩ ↦ by rwa [← hpc, LinearEquiv.symm_apply_apply],
-      fun hc ↦ ⟨(restrictTotalDegreeEquiv σ (2 * d)).symm c, hc, LinearEquiv.apply_symm_apply _ _⟩⟩
+      fun hc ↦ ⟨(MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun.symm c, hc,
+        LinearEquiv.apply_symm_apply _ _⟩⟩
   rw [heq]
   exact isClosed_setOf_isBoundedDegreeSOS_coeff σ d
 
@@ -483,22 +426,13 @@ private lemma isSumSq_dyadic_am_gm {σ : Type*} :
     rw [hid]
     exact (hs1.add hs2).add hsq
 
-/-- Total degree of a polynomial difference `p - q`. -/
-theorem totalDegree_sub_le' {σ : Type*} (p q : MvPolynomial σ ℝ) :
-    (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
-  have hneg : (-q).totalDegree ≤ q.totalDegree := by
-    rw [show -q = C (-1) * q by simp]
-    exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add])
-  rw [sub_eq_add_neg]
-  exact (totalDegree_add _ _).trans (max_le_max_left _ hneg)
-
 /-- Dyadic AM–GM polynomial difference lies in `IsBoundedDegreeSOS (2 ^ k)`. -/
 theorem isBoundedDegreeSOS_dyadic_am_gm {σ : Type*} (k : ℕ)
     (z : Fin (2 ^ k) → MvPolynomial σ ℝ) (hz : ∀ j, (z j).totalDegree ≤ 1) :
     IsBoundedDegreeSOS (2 ^ k) (∑ j : Fin (2 ^ k), z j ^ (2 * 2 ^ k) -
       ((2 ^ k : ℕ) : MvPolynomial σ ℝ) * ∏ j : Fin (2 ^ k), z j ^ 2) := by
   have h1 : (∑ j : Fin (2 ^ k), z j ^ (2 * 2 ^ k)).totalDegree ≤ 2 * 2 ^ k :=
-    totalDegree_finsetSum_le Finset.univ _ fun j _ ↦
+    MvPolynomial.totalDegree_finsetSum_le fun j _ ↦
       (totalDegree_pow (z j) _).trans
         ((Nat.mul_le_mul_left (2 * 2 ^ k) (hz j)).trans_eq (mul_one _))
   have h2 : (((2 ^ k : ℕ) : MvPolynomial σ ℝ) * ∏ j : Fin (2 ^ k), z j ^ 2).totalDegree ≤
@@ -512,21 +446,97 @@ theorem isBoundedDegreeSOS_dyadic_am_gm {σ : Type*} (k : ℕ)
           (totalDegree_pow (z j) 2).trans ((Nat.mul_le_mul_left 2 (hz j)).trans_eq (mul_one _))
       _ = 2 * 2 ^ k := by simp [mul_comm]
   exact isBoundedDegreeSOS_of_isSumSq_of_totalDegree_le (isSumSq_dyadic_am_gm k z)
-    ((totalDegree_sub_le' _ _).trans (max_le h1 h2))
+    ((MvPolynomial.totalDegree_sub _ _).trans (max_le h1 h2))
+
+private lemma exists_sq_add_sq_of_forall_eval_nonneg (q : Polynomial ℝ)
+    (hq_nn : ∀ t : ℝ, 0 ≤ q.eval t) :
+    ∃ u v : Polynomial ℝ, q = u ^ 2 + v ^ 2 := by
+  induction hn : q.natDegree using Nat.strong_induction_on generalizing q with
+  | ind n ih =>
+    by_cases h0 : q.natDegree = 0
+    · rw [Polynomial.eq_C_of_natDegree_eq_zero h0]
+      have hc : 0 ≤ q.coeff 0 := by
+        have hq0 := hq_nn 0
+        rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.eval_C] at hq0
+        exact hq0
+      refine ⟨Polynomial.C (Real.sqrt (q.coeff 0)), 0, ?_⟩
+      simp [← Polynomial.C_pow, Real.sq_sqrt hc]
+    · have hpos : 0 < q.natDegree := Nat.pos_of_ne_zero h0
+      have hq_ne : q ≠ 0 := by
+        intro hq0
+        rw [hq0, Polynomial.natDegree_zero] at hpos
+        exact Nat.lt_irrefl 0 hpos
+      by_cases hroot : ∃ a : ℝ, q.IsRoot a
+      · obtain ⟨a, ha⟩ := hroot
+        obtain ⟨r, hr⟩ := Polynomial.sq_dvd_of_forall_eval_nonneg_of_isRoot hq_nn ha
+        have hfac_ne : (Polynomial.X - Polynomial.C a) ^ 2 ≠ 0 :=
+          pow_ne_zero 2 (Polynomial.X_sub_C_ne_zero a)
+        have hr_ne : r ≠ 0 := fun hr0 ↦ hq_ne (by rw [hr, hr0, mul_zero])
+        have hfac_deg : ((Polynomial.X - Polynomial.C a) ^ 2).natDegree = 2 := by
+          rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C]
+        have hr_deg : r.natDegree < n := by
+          rw [← hn, hr, Polynomial.natDegree_mul hfac_ne hr_ne, hfac_deg]
+          omega
+        have hr_nn : ∀ t : ℝ, 0 ≤ r.eval t := fun t ↦ by
+          by_cases hta : t = a
+          · subst hta
+            have hne_ev : ∀ᶠ x in 𝓝[≠] t, 0 ≤ r.eval x := by
+              filter_upwards [self_mem_nhdsWithin] with x hx
+              have hsq_pos : 0 < (x - t) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hx)
+              have hprod : 0 ≤ (x - t) ^ 2 * r.eval x := by
+                simpa [hr] using hq_nn x
+              exact nonneg_of_mul_nonneg_right hprod hsq_pos
+            exact ge_of_tendsto (r.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+              hne_ev
+          · have hsq_pos : 0 < (t - a) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hta)
+            have hprod : 0 ≤ (t - a) ^ 2 * r.eval t := by
+              simpa [hr] using hq_nn t
+            exact nonneg_of_mul_nonneg_right hprod hsq_pos
+        obtain ⟨u, v, rfl⟩ := ih r.natDegree hr_deg r hr_nn rfl
+        refine ⟨(Polynomial.X - Polynomial.C a) * u, (Polynomial.X - Polynomial.C a) * v, ?_⟩
+        rw [hr]; ring
+      · push Not at hroot
+        obtain ⟨a, b, hb, r, hr⟩ :=
+          Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot hroot hpos
+        have hfac_deg :
+            ((Polynomial.X - Polynomial.C a) ^ 2 + Polynomial.C b ^ 2).natDegree = 2 := by
+          rw [Polynomial.natDegree_sq_add_sq, Polynomial.natDegree_X_sub_C, Polynomial.natDegree_C]
+          simp
+        have hfac_ne : (Polynomial.X - Polynomial.C a) ^ 2 + Polynomial.C b ^ 2 ≠ 0 := by
+          intro hzero
+          rw [hzero, Polynomial.natDegree_zero] at hfac_deg
+          omega
+        have hr_ne : r ≠ 0 := fun hr0 ↦ hq_ne (by rw [hr, hr0, mul_zero])
+        have hr_deg : r.natDegree < n := by
+          rw [← hn, hr, Polynomial.natDegree_mul hfac_ne hr_ne, hfac_deg]
+          omega
+        have hr_nn : ∀ t : ℝ, 0 ≤ r.eval t := fun t ↦ by
+          have hq_pos : 0 < (t - a) ^ 2 + b ^ 2 := by
+            have := sq_nonneg (t - a)
+            have := sq_pos_of_ne_zero hb
+            linarith
+          have hprod : 0 ≤ ((t - a) ^ 2 + b ^ 2) * r.eval t := by
+            simpa [hr] using hq_nn t
+          exact nonneg_of_mul_nonneg_right hprod hq_pos
+        obtain ⟨u, v, rfl⟩ := ih r.natDegree hr_deg r hr_nn rfl
+        refine ⟨(Polynomial.X - Polynomial.C a) * u - Polynomial.C b * v,
+          (Polynomial.X - Polynomial.C a) * v + Polynomial.C b * u, ?_⟩
+        rw [hr]; ring
 
 /-- Lifting a nonnegative univariate polynomial of degree at most `2 * d` to `IsBoundedDegreeSOS d`
 along any coordinate variable `X i`. -/
 theorem isBoundedDegreeSOS_univariate_eval {σ : Type*} (d : ℕ) (i : σ) (q : Polynomial ℝ)
     (hq_deg : q.natDegree ≤ 2 * d) (hq_nn : ∀ t : ℝ, 0 ≤ q.eval t) :
     IsBoundedDegreeSOS d (Polynomial.aeval (X i : MvPolynomial σ ℝ) q) := by
-  obtain ⟨u, v, hu, hv, rfl⟩ :=
-    (isUniBoundedSOS_iff_exists_sq_add_sq.mp
-      (isUniBoundedSOS_iff_eval_nonneg.mpr ⟨hq_deg, hq_nn⟩))
+  obtain ⟨u, v, rfl⟩ := exists_sq_add_sq_of_forall_eval_nonneg q hq_nn
+  rw [Polynomial.natDegree_sq_add_sq] at hq_deg
+  have hu : u.natDegree ≤ d := by omega
+  have hv : v.natDegree ≤ d := by omega
   rw [map_add, map_pow, map_pow]
   have hdeg : ∀ p : Polynomial ℝ, p.natDegree ≤ d →
       (Polynomial.aeval (X i : MvPolynomial σ ℝ) p).totalDegree ≤ d := fun p hp ↦ by
     rw [Polynomial.aeval_eq_sum_range]
-    refine totalDegree_finsetSum_le (Finset.range (p.natDegree + 1)) _ fun k hk ↦ ?_
+    refine MvPolynomial.totalDegree_finsetSum_le fun k hk ↦ ?_
     have hkd : k ≤ d := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)).trans hp
     rw [Algebra.smul_def, algebraMap_eq]
     exact (totalDegree_mul _ _).trans <| by
@@ -734,7 +744,7 @@ theorem am_gm_monomial_bound {σ : Type*} [Fintype σ] {d : ℕ}
         ∏ i : σ, (X i : MvPolynomial σ ℝ) ^ (2 * α i) :=
       Finset.prod_congr rfl fun i _ ↦ by rw [← pow_mul]
     rw [hprod_eq, monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-    simp [smul_eq_mul]
+    simp
   have hsum : ∑ j : Fin (2 ^ k), z j ^ (2 * 2 ^ k) =
       ((2 ^ k - α.degree : ℕ) : MvPolynomial σ ℝ) * 1 +
         ∑ i : σ, (α i : MvPolynomial σ ℝ) * (X i : MvPolynomial σ ℝ) ^ (2 * 2 ^ k) := by
@@ -803,12 +813,14 @@ theorem exists_separating_linearMap {σ : Type*} [Finite σ] {d : ℕ} {p : MvPo
       L p < 0 := by
   classical
   cases nonempty_fintype σ
+  let e := (MvPolynomial.basisRestrictTotalDegree σ ℝ (2 * d)).equivFun
   let V := BoundedDegreeIndex σ (2 * d) → ℝ
   let K : Set V := {c : V |
-    IsBoundedDegreeSOS d ((restrictTotalDegreeEquiv σ (2 * d)).symm c : MvPolynomial σ ℝ)}
+    IsBoundedDegreeSOS d
+      ((e.symm c : MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)}
   let p_sub : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) :=
     ⟨p, (MvPolynomial.mem_restrictTotalDegree σ (2 * d) p).mpr hp_deg⟩
-  let x : V := restrictTotalDegreeEquiv σ (2 * d) p_sub
+  let x : V := e p_sub
   have hx_not : x ∉ K := fun hxK ↦ by
     simp only [K, Set.mem_ofPred_eq, x, LinearEquiv.symm_apply_apply] at hxK
     exact hp_not hxK
@@ -833,28 +845,34 @@ theorem exists_separating_linearMap {σ : Type*} [Finite σ] {d : ℕ} {p : MvPo
     rw [map_smul, smul_eq_mul, show t * f c = u - 1 by dsimp [t]; field_simp [hneg.ne]] at hft
     linarith
   let L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ :=
-    { toFun q := f (fun α : BoundedDegreeIndex σ (2 * d) ↦ q.coeff α.1)
+    { toFun q := f (fun α : BoundedDegreeIndex σ (2 * d) ↦ q.coeff α.val)
       map_add' q₁ q₂ := by rw [← map_add]; congr 1
       map_smul' r q := by rw [← map_smul]; congr 1 }
   refine ⟨L, fun α hα ↦ ?_, fun q hq ↦ ?_, ?_⟩
-  · have hzero : (fun β : BoundedDegreeIndex σ (2 * d) ↦ (monomial α (1 : ℝ)).coeff β.1) = 0 := by
+  · have hzero : (fun β : BoundedDegreeIndex σ (2 * d) ↦ (monomial α (1 : ℝ)).coeff β.val) = 0 := by
       ext β
       rw [coeff_monomial, Pi.zero_apply]
       split_ifs with hβα
-      · subst hβα; have := β.2; omega
+      · subst hβα; have := β.property; omega
       · rfl
-    change f (fun β : BoundedDegreeIndex σ (2 * d) ↦ (monomial α (1 : ℝ)).coeff β.1) = 0
+    change f (fun β : BoundedDegreeIndex σ (2 * d) ↦ (monomial α (1 : ℝ)).coeff β.val) = 0
     rw [hzero, map_zero]
   · let q_sub : MvPolynomial.restrictTotalDegree σ ℝ (2 * d) :=
       ⟨q, (MvPolynomial.mem_restrictTotalDegree σ (2 * d) q).mpr hq.totalDegree_le⟩
-    have hq_mem : restrictTotalDegreeEquiv σ (2 * d) q_sub ∈ K := by
+    have hq_mem : e q_sub ∈ K := by
       change IsBoundedDegreeSOS d
-        ((restrictTotalDegreeEquiv σ (2 * d)).symm (restrictTotalDegreeEquiv σ (2 * d) q_sub) :
-          MvPolynomial σ ℝ)
+        ((e.symm (e q_sub) : MvPolynomial.restrictTotalDegree σ ℝ (2 * d)) : MvPolynomial σ ℝ)
       rw [LinearEquiv.symm_apply_apply]
       exact hq
+    have hLq : L q = f (e q_sub) := congrArg f <| funext fun α ↦ by
+      simp [e, q_sub, Module.Basis.equivFun_apply, MvPolynomial.basisRestrictTotalDegree_repr_apply]
+    rw [hLq]
     exact hf_cone _ hq_mem
-  · exact hfx.trans hu_neg
+  · have hLp : L p = f x := congrArg f <| funext fun α ↦ by
+      simp [x, e, p_sub, Module.Basis.equivFun_apply,
+        MvPolynomial.basisRestrictTotalDegree_repr_apply]
+    rw [hLp]
+    exact hfx.trans hu_neg
 
 /-- Any linear functional nonnegative on `IsBoundedDegreeSOS d` that is negative on a polynomial `f`
 of total degree at most `d` satisfies `0 < L 1`. -/
@@ -862,7 +880,6 @@ theorem linearMap_pos_one_of_sos {σ : Type*} [Finite σ] {d : ℕ} {f : MvPolyn
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hd : f.totalDegree ≤ d)
     (hL_sos : ∀ q, IsBoundedDegreeSOS d q → 0 ≤ L q) (hLf : L f < 0) :
     0 < L 1 := by
-  cases nonempty_fintype σ
   have h1_nn : 0 ≤ L 1 := hL_sos 1 (isBoundedDegreeSOS_one d)
   refine lt_of_le_of_ne h1_nn fun h1_eq ↦ ?_
   have h1_zero : L 1 = 0 := h1_eq.symm
@@ -873,9 +890,10 @@ theorem linearMap_pos_one_of_sos {σ : Type*} [Finite σ] {d : ℕ} {f : MvPolyn
     rw [one_pow, h1_zero, zero_mul, one_mul] at hcs
     exact sq_eq_zero_iff.mp (le_antisymm hcs (sq_nonneg _))
   have hL_f0 : L f = 0 := by
-    rw [eq_sum_boundedDegreeIndex hd, map_sum]
-    exact Finset.sum_eq_zero fun α _ ↦ by
-      rw [← smul_eq_C_mul, map_smul, hmon_zero α.1 α.2, smul_zero]
+    rw [f.as_sum, map_sum]
+    exact Finset.sum_eq_zero fun α hα ↦ by
+      rw [← mul_one (f.coeff α), ← C_mul_monomial, ← smul_eq_C_mul, map_smul,
+        hmon_zero α ((le_totalDegree hα).trans hd), smul_zero]
   linarith
 
 private lemma linearMap_of_monomial_values {σ : Type*} (y : (σ →₀ ℕ) → ℝ) :
@@ -910,7 +928,8 @@ private lemma linearMap_of_monomial_values {σ : Type*} (y : (σ →₀ ℕ) →
           = ∑ α ∈ p.support, (r * p.coeff α) * y α := by
               rw [Finset.sum_subset hsub fun α _ hα ↦ by
                 rw [notMem_support_iff.mp hα, zero_mul]]
-              exact Finset.sum_congr rfl fun α _ ↦ by rw [coeff_smul, smul_eq_mul]
+              exact Finset.sum_congr rfl fun α _ ↦ by
+                rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
         _ = r * ∑ α ∈ p.support, p.coeff α * y α := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun α _ ↦ by ring

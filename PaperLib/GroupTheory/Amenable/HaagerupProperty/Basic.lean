@@ -75,6 +75,8 @@ This module develops the kernel-theoretic and group-theoretic foundations of the
 * P.-A. Cherix, M. Cowling, P. Jolissaint, P. Julg, and A. Valette, *Groups with the Haagerup
   Property: Gromov's a-T-menability*, Progress in Mathematics, Birkhäuser, Basel (2001),
   doi:10.1007/978-3-0348-8237-8.
+* Shubhabrata Das, Partha Sarathi Ghosh, *Stability of Haagerup property under graph product*,
+  arXiv:2602.03568 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,14 +356,15 @@ theorem IsComplexConditionallyNegDef.posSemidef_exp_of_nonneg {K : X → X → �
         ext x y; simp [Matrix.smul_apply, Complex.real_smul]
       exact heq ▸ hsmul
     let g : X → ℂ := fun x ↦ star (Complex.exp ((t / 2 : ℂ) * K x₀ x₀ - (t : ℂ) * K x x₀))
-    have hhad := (posSemidef_rankOne g).hadamard hB.complex_exp
-    have heq : (Matrix.of fun x y : X ↦ star (g x) * g y) ⊙
+    have hhad := (Matrix.posSemidef_vecMulVec_star_self g).hadamard hB.complex_exp
+    have heq : Matrix.vecMulVec (star g) g ⊙
           Matrix.of (fun x y : X ↦ Complex.exp ((2 * t : ℂ) * B x y)) =
         fun x y : X ↦ Complex.exp (-(t : ℂ) * K x y) := by
       have ht_star : star (t : ℂ) = (t : ℂ) := by simp
       have hexp_star (w : ℂ) : star (Complex.exp w) = Complex.exp (star w) := by
         simpa only [RCLike.star_def] using (Complex.exp_conj w).symm
-      ext x y; simp only [Matrix.hadamard_apply, Matrix.of_apply, g, star_star]
+      ext x y; simp only [Matrix.hadamard_apply, Matrix.vecMulVec_apply, Matrix.of_apply,
+        Pi.star_apply, g, star_star]
       have hgy : star (Complex.exp ((t / 2 : ℂ) * K x₀ x₀ - (t : ℂ) * K y x₀)) =
           Complex.exp ((t / 2 : ℂ) * K x₀ x₀ - (t : ℂ) * K x₀ y) := by
         rw [hexp_star]; congr 1
@@ -587,7 +590,7 @@ private lemma posSemidef_real_exp_neg_schoenbergModFourFun :
   have hem3 : Real.exp (-3) ≤ 64 / 729 := by
     have heq : Real.exp (-3) = Real.exp (-1) ^ 3 := by
       have h3 : (-3 : ℝ) = -1 * (3 : ℕ) := by norm_num
-      rw [h3, mul_comm, Real.exp_nat_mul]
+      rw [h3, mul_comm, Real.exp_natCast_mul]
     rw [heq]
     have hpow : Real.exp (-1) ^ 3 ≤ (4 / 9 : ℝ) ^ 3 :=
       pow_le_pow_left₀ (Real.exp_nonneg _) hem1 3
@@ -747,7 +750,7 @@ theorem extendZero_def (H : Subgroup G) (φ : H → α) (g : G) [Decidable (g �
 @[simp, grind =]
 theorem extendZero_coe (H : Subgroup G) (φ : H → α) (x : H) :
     extendZero H φ (x : G) = φ x := by
-  unfold extendZero; simp only [x.2, ↓reduceDIte]
+  unfold extendZero; simp only [x.property, ↓reduceDIte]
 
 /-- Evaluating `PaperLib.Subgroup.extendZero H φ` at `g : G` with `hg : g ∈ H` yields
 `φ ⟨g, hg⟩`. -/
@@ -826,19 +829,19 @@ theorem posSemidef_extendZero {G : Type*} [Group G] (H : Subgroup G) {φ : H →
     by_cases hFq : Fq.Nonempty
     · obtain ⟨i₀, hi₀⟩ := hFq
       have hi₀q : π (v i₀) = q := (Finset.mem_filter.mp hi₀).2
-      have hmemH (i : Fq) : (v i₀)⁻¹ * v i.1 ∈ H :=
-        QuotientGroup.eq.mp (hi₀q.trans (Finset.mem_filter.mp i.2).2.symm)
-      let w : Fq → H := fun i ↦ ⟨(v i₀)⁻¹ * v i.1, hmemH i⟩
+      have hmemH (i : Fq) : (v i₀)⁻¹ * v i.val ∈ H :=
+        QuotientGroup.eq.mp (hi₀q.trans (Finset.mem_filter.mp i.property).2.symm)
+      let w : Fq → H := fun i ↦ ⟨(v i₀)⁻¹ * v i.val, hmemH i⟩
       have hw_mul (i j : Fq) :
-          extendZero H φ ((v i.1)⁻¹ * v j.1) = φ ((w i)⁻¹ * w j) := by
-        have hval : (((w i)⁻¹ * w j : H) : G) = (v i.1)⁻¹ * v j.1 := by
+          extendZero H φ ((v i.val)⁻¹ * v j.val) = φ ((w i)⁻¹ * w j) := by
+        have hval : (((w i)⁻¹ * w j : H) : G) = (v i.val)⁻¹ * v j.val := by
           simp only [Subgroup.coe_mul, Subgroup.coe_inv, w]; group
         rw [← hval, extendZero_coe]
       have hattach : (∑ i ∈ Fq, ∑ j ∈ Fq, star (c i) * extendZero H φ ((v i)⁻¹ * v j) * c j) =
-          ∑ i : Fq, ∑ j : Fq, star (c i.1) * φ ((w i)⁻¹ * w j) * c j.1 := by
+          ∑ i : Fq, ∑ j : Fq, star (c i.val) * φ ((w i)⁻¹ * w j) * c j.val := by
         rw [← Finset.sum_coe_sort Fq]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [← Finset.sum_coe_sort Fq]; exact Finset.sum_congr rfl fun j _ ↦ by rw [hw_mul i j]
-      rw [hattach]; exact hpos w (fun i : Fq ↦ c i.1)
+      rw [hattach]; exact hpos w (fun i : Fq ↦ c i.val)
     · rw [Finset.not_nonempty_iff_eq_empty.mp hFq, Finset.sum_empty]
 
 end PaperLib.Subgroup

@@ -4,24 +4,21 @@ public import PaperLib.Analysis.Pseudodifferential.SobolevCalculus.Algebra
 
 import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 import TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Localized Elliptic Parametrices and Quantitative Sobolev Regularity
 
 This module lifts frequency-independent spatial multipliers to classical symbols
-(`ClassicalSymbol.ofSpatial`, `ClassicalSymbol.ofSpatialSchwartz`), constructs localized Sobolev
-left parametrices for elliptic classical symbols matching a compactly spatially supported symbol
-near `tsupport χ`, and derives quantitative elliptic a priori estimates, cutoff-invariant norm
-bounds, Sobolev regularity lifting on the `L²` Bessel-potential scale `H^{s}(CoordinateSpace n, V)`,
-and a concrete `ℝ¹` non-vacuity witness.
+(`ClassicalSymbol.ofSpatialSchwartz`, over upstream `TauCeti.ClassicalSymbol.ofSpatial`),
+constructs localized Sobolev left parametrices for elliptic classical symbols matching a compactly
+spatially supported symbol near `tsupport χ`, and derives quantitative elliptic a priori estimates,
+cutoff-invariant norm bounds, Sobolev regularity lifting on the `L²` Bessel-potential scale
+`H^{s}(CoordinateSpace n, V)`, and a concrete `ℝ¹` non-vacuity witness.
 
 ## Main declarations
 
-* `TauCeti.ClassicalSymbol.ofSpatial`, `TauCeti.ClassicalSymbol.ofSpatial_def`,
-  `TauCeti.ClassicalSymbol.toSymbol_ofSpatial`, `TauCeti.ClassicalSymbol.term_ofSpatial_succ`,
-  `TauCeti.ClassicalSymbol.coefficient_principal_ofSpatial_of_ne_zero`,
-  `TauCeti.ClassicalSymbol.frequencyDeriv_principal_ofSpatial`
+* `TauCeti.ClassicalSymbol.frequencyDeriv_principal_ofSpatial`
 * `TauCeti.ClassicalSymbol.ofSpatialSchwartz`, `TauCeti.ClassicalSymbol.ofSpatialSchwartz_def`,
   `TauCeti.ClassicalSymbol.toSymbol_ofSpatialSchwartz`,
   `TauCeti.ClassicalSymbol.term_ofSpatialSchwartz_succ`,
@@ -83,7 +80,7 @@ private theorem term_coefficient_eq_of_toSymbol_coefficient_eq {n : ℕ} {V W : 
       b.remainder default (j + 1) - a.remainder default (j + 1)
     obtain ⟨C, hC0, hC⟩ := rem.exists_bound {y} isCompact_singleton [] []
     have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-    set D := C * 2 ^ (|m - (j + 1 : ℕ)| / 2) * ‖ξ‖ ^ (m - (j + 1 : ℕ))
+    set D := C * max 1 (2 ^ ((m - (j + 1 : ℕ)) / 2)) * ‖ξ‖ ^ (m - (j + 1 : ℕ))
     have key : ∀ᶠ t in atTop,
         ‖(a.term j).coefficient (y, ξ) - (b.term j).coefficient (y, ξ)‖ ≤
           D * t ^ (-1 : ℝ) := by
@@ -102,13 +99,16 @@ private theorem term_coefficient_eq_of_toSymbol_coefficient_eq {n : ℕ} {V W : 
         abel
       have h := hC y rfl (t • ξ)
       rw [mixedDeriv_nil_nil, hrem, HomogeneousSymbol.norm_homogeneous _ y ξ ht0] at h
-      have hw :=
-        one_add_norm_sq_rpow_le_norm_rpow (by linarith : 1 ≤ ‖t • ξ‖) (m - (j + 1 : ℕ))
+      have htξ1 : 1 ≤ ‖t • ξ‖ := by linarith
+      have hw : (1 + ‖t • ξ‖ ^ 2) ^ ((m - (j + 1 : ℕ)) / 2) ≤
+          max 1 (2 ^ ((m - (j + 1 : ℕ)) / 2)) * ‖t • ξ‖ ^ (m - (j + 1 : ℕ)) := by
+        simpa [Real.one_rpow] using one_add_norm_sq_rpow_le_max_mul_rpow zero_lt_one
+          (by linarith : 0 < ‖t • ξ‖) ⟨by nlinarith, by nlinarith⟩ (m - (j + 1 : ℕ))
       simp only [List.length_nil, Nat.cast_zero, sub_zero, HomogeneousSymbol.coefficient_sub,
         Pi.sub_apply, norm_smul, Real.norm_of_nonneg ht0.le, Real.mul_rpow ht0.le hξ0.le] at h hw
       refine le_of_mul_le_mul_left ?_ (Real.rpow_pos_of_pos ht0 (m - j))
       calc t ^ (m - ↑j) * ‖(a.term j).coefficient (y, ξ) - (b.term j).coefficient (y, ξ)‖
-          ≤ C * (2 ^ (|m - ↑(j + 1)| / 2) *
+          ≤ C * (max 1 (2 ^ ((m - ↑(j + 1)) / 2)) *
               (t ^ (m - ↑(j + 1)) * ‖ξ‖ ^ (m - ↑(j + 1)))) :=
             h.trans (mul_le_mul_of_nonneg_left hw hC0)
         _ = t ^ (m - ↑j) * (D * t ^ (-1 : ℝ)) := by
@@ -206,67 +206,6 @@ section Spatial
 variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-- A smooth frequency-independent operator field `x ↦ f(x)` as an order-`0` classical symbol,
-with principal symbol `(x, ξ) ↦ f(x)` away from `ξ = 0` and zero lower homogeneous terms. -/
-def ofSpatial (f : CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f) :
-    ClassicalSymbol n V W 0 where
-  toSymbol := Symbol.ofSpatial f hf
-  term
-    | 0 => (HomogeneousSymbol.mk' (m := 0) (fun p ↦ f p.1) (hf.comp contDiff_fst).contDiffOn
-        (fun _ _ _ _ _ ↦ by simp)).castDegree (by simp)
-    | _ + 1 => 0
-  exists_remainder' := ⟨default, fun
-    | 0 => ⟨Symbol.inclusion (by simp) (Symbol.ofSpatial f hf), fun p ↦ by simp⟩
-    | N + 1 => ⟨Symbol.ofBoundedFrequencySupport
-        (fun p ↦ (1 - (default : FrequencyCutoff (CoordinateSpace n)) p.2) • f p.1)
-        ((contDiff_const.sub (FrequencyCutoff.contDiff default)).comp contDiff_snd |>.smul
-          (hf.comp contDiff_fst))
-        2
-        (fun x ξ hξ ↦ by
-          rw [FrequencyCutoff.apply_eq_one_of_two_le_norm default hξ, sub_self, zero_smul]),
-        fun ⟨x, ξ⟩ ↦ by
-          rw [Symbol.coefficient_ofBoundedFrequencySupport, Finset.sum_range_succ']
-          simp only [HomogeneousSymbol.coefficient_zero, Pi.zero_apply, smul_zero,
-            Finset.sum_const_zero, zero_add, HomogeneousSymbol.coefficient_castDegree,
-            Symbol.coefficient_ofSpatial]
-          rcases eq_or_ne ξ 0 with rfl | hξ
-          · simp
-          · rw [HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, sub_smul, one_smul]⟩⟩
-
-/-- Definitional characterization of `ClassicalSymbol.ofSpatial`, giving its full symbol,
-principal symbol away from zero frequency, and vanishing of all higher-index homogeneous terms. -/
-theorem ofSpatial_def (f : CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f) :
-    (ofSpatial f hf).toSymbol = Symbol.ofSpatial f hf ∧
-      (∀ x ξ, ξ ≠ 0 → (ofSpatial f hf).principal.coefficient (x, ξ) = f x) ∧
-      ∀ j, (ofSpatial f hf).term (j + 1) = 0 :=
-  ⟨rfl, fun x _ hξ ↦ by
-    rw [coefficient_principal, ofSpatial, HomogeneousSymbol.coefficient_castDegree,
-      HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ],
-    fun _ ↦ rfl⟩
-
-/-- The underlying full symbol of `ClassicalSymbol.ofSpatial f hf` is `Symbol.ofSpatial f hf`. -/
-@[simp, grind =]
-theorem toSymbol_ofSpatial (f : CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f) :
-    (ofSpatial f hf).toSymbol = Symbol.ofSpatial f hf :=
-  (rfl)
-
-/-- Every strictly subleading homogeneous term (`j + 1`) of `ClassicalSymbol.ofSpatial f hf`
-vanishes identically. -/
-@[simp, grind =]
-theorem term_ofSpatial_succ (f : CoordinateSpace n → V →L[ℂ] W)
-    (hf : ContDiff ℝ ∞ f) (j : ℕ) :
-    (ofSpatial f hf).term (j + 1) = 0 :=
-  (rfl)
-
-/-- Away from the zero frequency `ξ ≠ 0`, the principal symbol of `ClassicalSymbol.ofSpatial f hf`
-evaluates to `f x`. -/
-@[simp, grind =]
-theorem coefficient_principal_ofSpatial_of_ne_zero (f : CoordinateSpace n → V →L[ℂ] W)
-    (hf : ContDiff ℝ ∞ f) (x : CoordinateSpace n) {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    (ofSpatial f hf).principal.coefficient (x, ξ) = f x := by
-  rw [coefficient_principal, ofSpatial, HomogeneousSymbol.coefficient_castDegree,
-    HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ]
-
 /-- All frequency derivatives of the principal symbol of a frequency-independent classical symbol
 vanish. -/
 theorem frequencyDeriv_principal_ofSpatial (f : CoordinateSpace n → V →L[ℂ] W)
@@ -279,7 +218,7 @@ theorem frequencyDeriv_principal_ofSpatial (f : CoordinateSpace n → V →L[ℂ
       (fun η : CoordinateSpace n ↦ (ofSpatial f hf).principal.coefficient (x, η)) =ᶠ[nhds ξ]
       Function.const (CoordinateSpace n) (f x) := by
     filter_upwards [isOpen_compl_singleton.mem_nhds hξ] with η hη
-    exact coefficient_principal_ofSpatial_of_ne_zero f hf x hη
+    exact coefficient_principal_ofSpatial f hf hη
   rw [hev.fderiv_eq, fderiv_const, Pi.zero_apply, zero_apply]
 
 variable (V) in
@@ -317,7 +256,7 @@ theorem coefficient_principal_ofSpatialSchwartz_of_ne_zero (χ : 𝓢(Coordinate
     (x : CoordinateSpace n) {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
     (ofSpatialSchwartz V χ).principal.coefficient (x, ξ) =
       χ x • ContinuousLinearMap.id ℂ V := by
-  rw [ofSpatialSchwartz_def, coefficient_principal_ofSpatial_of_ne_zero _ _ x hξ]
+  rw [ofSpatialSchwartz_def, coefficient_principal_ofSpatial _ _ hξ]
 
 private theorem coefficient_sharpTerms_ofSpatial_comp {m' : ℝ} {U : Type*}
     [NormedAddCommGroup U] [NormedSpace ℂ U]

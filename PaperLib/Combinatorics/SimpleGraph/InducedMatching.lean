@@ -35,6 +35,12 @@ independent sets and `2`-edge induced matchings in the original graph.
   `SimpleGraph.exists_isInducedMatching_card_two_pathGraph_five`,
   `SimpleGraph.exists_nontrivial_isInducedMatching`,
   `SimpleGraph.exists_nontrivial_not_isInducedMatching`.
+
+## References
+
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,46 +308,46 @@ theorem nonempty_cycleGraph_four_embedding_compl_induce_union_iff
         H.Adj a₁ b₁ ∧ H.Adj a₂ b₂ ∧ ¬ H.Adj a₁ b₂ ∧ ¬ H.Adj a₂ b₁ := by
   constructor
   · rintro ⟨f⟩
-    have hne : ∀ {i j : Fin 4}, i ≠ j → (f i).1 ≠ (f j).1 := fun hij heq ↦
+    have hne : ∀ {i j : Fin 4}, i ≠ j → (f i).val ≠ (f j).val := fun hij heq ↦
       hij (f.injective (Subtype.ext heq))
     have hadj_H : ∀ {i j : Fin 4}, i ≠ j → ¬ (cycleGraph 4).Adj i j →
-        H.Adj (f i).1 (f j).1 := fun {i j} hij hnadj ↦ by
+        H.Adj (f i).val (f j).val := fun {i j} hij hnadj ↦ by
       have hnc : ¬ (Hᶜ.induce (D₂ ∪ D₃)).Adj (f i) (f j) := fun h ↦
         hnadj (f.map_adj_iff.mp h)
       simp only [induce_adj, compl_adj, not_and, not_not] at hnc
       exact hnc (hne hij)
-    have hnadj_H : ∀ {i j : Fin 4}, (cycleGraph 4).Adj i j → ¬ H.Adj (f i).1 (f j).1 :=
+    have hnadj_H : ∀ {i j : Fin 4}, (cycleGraph 4).Adj i j → ¬ H.Adj (f i).val (f j).val :=
       fun {i j} hadj ↦ ((f.map_adj_iff.mpr hadj : (Hᶜ.induce (D₂ ∪ D₃)).Adj (f i) (f j)).2)
-    have h02 : H.Adj (f 0).1 (f 2).1 := hadj_H (by decide) (by decide)
-    have h13 : H.Adj (f 1).1 (f 3).1 := hadj_H (by decide) (by decide)
-    have h01 : ¬ H.Adj (f 0).1 (f 1).1 := hnadj_H (by decide)
-    have h12 : ¬ H.Adj (f 1).1 (f 2).1 := hnadj_H (by decide)
-    have h23 : ¬ H.Adj (f 2).1 (f 3).1 := hnadj_H (by decide)
-    have h30 : ¬ H.Adj (f 3).1 (f 0).1 := hnadj_H (by decide)
-    rcases (f 0).2 with h0D₂ | h0D₃ <;> rcases (f 1).2 with h1D₂ | h1D₃
-    · have h2D₃ : (f 2).1 ∈ D₃ := (f 2).2.resolve_left fun h2D₂ ↦
+    have h02 : H.Adj (f 0).val (f 2).val := hadj_H (by decide) (by decide)
+    have h13 : H.Adj (f 1).val (f 3).val := hadj_H (by decide) (by decide)
+    have h01 : ¬ H.Adj (f 0).val (f 1).val := hnadj_H (by decide)
+    have h12 : ¬ H.Adj (f 1).val (f 2).val := hnadj_H (by decide)
+    have h23 : ¬ H.Adj (f 2).val (f 3).val := hnadj_H (by decide)
+    have h30 : ¬ H.Adj (f 3).val (f 0).val := hnadj_H (by decide)
+    rcases (f 0).property with h0D₂ | h0D₃ <;> rcases (f 1).property with h1D₂ | h1D₃
+    · have h2D₃ : (f 2).val ∈ D₃ := (f 2).property.resolve_left fun h2D₂ ↦
         hD₂ h0D₂ h2D₂ h02.ne h02
-      have h3D₃ : (f 3).1 ∈ D₃ := (f 3).2.resolve_left fun h3D₂ ↦
+      have h3D₃ : (f 3).val ∈ D₃ := (f 3).property.resolve_left fun h3D₂ ↦
         hD₂ h1D₂ h3D₂ h13.ne h13
-      exact ⟨(f 0).1, (f 1).1, (f 2).1, (f 3).1, h0D₂, h1D₂, hne (by decide),
+      exact ⟨(f 0).val, (f 1).val, (f 2).val, (f 3).val, h0D₂, h1D₂, hne (by decide),
         h2D₃, h3D₃, hne (by decide), h02, h13, fun h ↦ h30 h.symm, h12⟩
-    · have h2D₃ : (f 2).1 ∈ D₃ := (f 2).2.resolve_left fun h2D₂ ↦
+    · have h2D₃ : (f 2).val ∈ D₃ := (f 2).property.resolve_left fun h2D₂ ↦
         hD₂ h0D₂ h2D₂ h02.ne h02
-      have h3D₂ : (f 3).1 ∈ D₂ := (f 3).2.resolve_right fun h3D₃ ↦
+      have h3D₂ : (f 3).val ∈ D₂ := (f 3).property.resolve_right fun h3D₃ ↦
         hD₃ h1D₃ h3D₃ h13.ne h13
-      exact ⟨(f 0).1, (f 3).1, (f 2).1, (f 1).1, h0D₂, h3D₂, hne (by decide),
+      exact ⟨(f 0).val, (f 3).val, (f 2).val, (f 1).val, h0D₂, h3D₂, hne (by decide),
         h2D₃, h1D₃, hne (by decide), h02, h13.symm, h01, fun h ↦ h23 h.symm⟩
-    · have h2D₂ : (f 2).1 ∈ D₂ := (f 2).2.resolve_right fun h2D₃ ↦
+    · have h2D₂ : (f 2).val ∈ D₂ := (f 2).property.resolve_right fun h2D₃ ↦
         hD₃ h0D₃ h2D₃ h02.ne h02
-      have h3D₃ : (f 3).1 ∈ D₃ := (f 3).2.resolve_left fun h3D₂ ↦
+      have h3D₃ : (f 3).val ∈ D₃ := (f 3).property.resolve_left fun h3D₂ ↦
         hD₂ h1D₂ h3D₂ h13.ne h13
-      exact ⟨(f 2).1, (f 1).1, (f 0).1, (f 3).1, h2D₂, h1D₂, hne (by decide),
+      exact ⟨(f 2).val, (f 1).val, (f 0).val, (f 3).val, h2D₂, h1D₂, hne (by decide),
         h0D₃, h3D₃, hne (by decide), h02.symm, h13, h23, fun h ↦ h01 h.symm⟩
-    · have h2D₂ : (f 2).1 ∈ D₂ := (f 2).2.resolve_right fun h2D₃ ↦
+    · have h2D₂ : (f 2).val ∈ D₂ := (f 2).property.resolve_right fun h2D₃ ↦
         hD₃ h0D₃ h2D₃ h02.ne h02
-      have h3D₂ : (f 3).1 ∈ D₂ := (f 3).2.resolve_right fun h3D₃ ↦
+      have h3D₂ : (f 3).val ∈ D₂ := (f 3).property.resolve_right fun h3D₃ ↦
         hD₃ h1D₃ h3D₃ h13.ne h13
-      exact ⟨(f 2).1, (f 3).1, (f 0).1, (f 1).1, h2D₂, h3D₂, hne (by decide),
+      exact ⟨(f 2).val, (f 3).val, (f 0).val, (f 1).val, h2D₂, h3D₂, hne (by decide),
         h0D₃, h1D₃, hne (by decide), h02.symm, h13.symm, fun h ↦ h12 h.symm, h30⟩
   · rintro ⟨a₁, a₂, b₁, b₂, ha₁, ha₂, ha_ne, hb₁, hb₂, hb_ne, hab₁, hab₂, hn₁₂, hn₂₁⟩
     have ha₁b₁ : a₁ ≠ b₁ := fun h ↦ Set.disjoint_left.mp hdisj ha₁ (h ▸ hb₁)
@@ -357,7 +363,7 @@ theorem nonempty_cycleGraph_four_embedding_compl_induce_union_iff
       | 3 => ⟨b₂, Or.inr hb₂⟩
     have hginj : Function.Injective g := by
       intro i j hij
-      have hval : (g i).1 = (g j).1 := congrArg Subtype.val hij
+      have hval : (g i).val = (g j).val := congrArg Subtype.val hij
       fin_cases i <;> fin_cases j <;> dsimp only [g] at hval <;>
         first
         | rfl
@@ -379,11 +385,9 @@ theorem nonempty_cycleGraph_four_embedding_compl_induce_union_iff
     have hnb₂b₁ : ¬ H.Adj b₂ b₁ := fun h ↦ hb₁b₂_nadj h.symm
     refine ⟨{ toFun := g, inj' := hginj, map_rel_iff' := fun {i j} ↦ ?_ }⟩
     change (Hᶜ.induce (D₂ ∪ D₃)).Adj (g i) (g j) ↔ (cycleGraph 4).Adj i j
-    rw [cycleGraph_four_adj_iff]
+    rw [induce_compl, compl_adj, hginj.ne_iff, induce_adj, cycleGraph_four_adj_iff]
     fin_cases i <;> fin_cases j <;>
-      simp [g, compl_adj, ha_ne, ha_ne.symm, hb_ne, hb_ne.symm,
-        ha₁b₁, ha₁b₁.symm, ha₁b₂, ha₁b₂.symm, ha₂b₁, ha₂b₁.symm, ha₂b₂, ha₂b₂.symm,
-        hab₁, hab₁.symm, hab₂, hab₂.symm, hn₁₂, hnb₂a₁, hn₂₁, hnb₁a₂,
+      simp [g, hab₁, hab₁.symm, hab₂, hab₂.symm, hn₁₂, hnb₂a₁, hn₂₁, hnb₁a₂,
         ha₁a₂_nadj, hna₂a₁, hb₁b₂_nadj, hnb₂b₁]
 
 /-- For two disjoint independent sets `D₂` and `D₃` of `H`, the complement subgraph
@@ -421,34 +425,34 @@ theorem nonempty_cycleGraph_four_embedding_compl_induce_union_iff_exists_isInduc
     · exact hD₃ hb₁ hb₂ hb_ne
   · rintro ⟨u₁, v₁, u₂, v₂, _, hu₁u₂, hu₁v₂, hv₁u₂, hv₁v₂, _, huv₁, huv₂, hnu₁u₂, hnu₁v₂,
       hnv₁u₂, hnv₁v₂⟩
-    have hv_ne : ∀ {x y : (D₂ ∪ D₃ : Set V)}, x ≠ y → x.1 ≠ y.1 := fun h heq ↦
+    have hv_ne : ∀ {x y : (D₂ ∪ D₃ : Set V)}, x ≠ y → x.val ≠ y.val := fun h heq ↦
       h (Subtype.ext heq)
-    have huv₁_ne : u₁.1 ≠ v₁.1 := hv_ne huv₁.ne
-    have huv₂_ne : u₂.1 ≠ v₂.1 := hv_ne huv₂.ne
-    rcases u₁.2 with hu₁D₂ | hu₁D₃ <;> rcases u₂.2 with hu₂D₂ | hu₂D₃
-    · have hv₁D₃ : v₁.1 ∈ D₃ := v₁.2.resolve_left fun hv₁D₂ ↦
+    have huv₁_ne : u₁.val ≠ v₁.val := hv_ne huv₁.ne
+    have huv₂_ne : u₂.val ≠ v₂.val := hv_ne huv₂.ne
+    rcases u₁.property with hu₁D₂ | hu₁D₃ <;> rcases u₂.property with hu₂D₂ | hu₂D₃
+    · have hv₁D₃ : v₁.val ∈ D₃ := v₁.property.resolve_left fun hv₁D₂ ↦
         hD₂ hu₁D₂ hv₁D₂ huv₁_ne huv₁
-      have hv₂D₃ : v₂.1 ∈ D₃ := v₂.2.resolve_left fun hv₂D₂ ↦
+      have hv₂D₃ : v₂.val ∈ D₃ := v₂.property.resolve_left fun hv₂D₂ ↦
         hD₂ hu₂D₂ hv₂D₂ huv₂_ne huv₂
-      exact ⟨u₁.1, u₂.1, v₁.1, v₂.1, hu₁D₂, hu₂D₂, hv_ne hu₁u₂, hv₁D₃, hv₂D₃, hv_ne hv₁v₂,
+      exact ⟨u₁.val, u₂.val, v₁.val, v₂.val, hu₁D₂, hu₂D₂, hv_ne hu₁u₂, hv₁D₃, hv₂D₃, hv_ne hv₁v₂,
         huv₁, huv₂, hnu₁v₂, fun h ↦ hnv₁u₂ h.symm⟩
-    · have hv₁D₃ : v₁.1 ∈ D₃ := v₁.2.resolve_left fun hv₁D₂ ↦
+    · have hv₁D₃ : v₁.val ∈ D₃ := v₁.property.resolve_left fun hv₁D₂ ↦
         hD₂ hu₁D₂ hv₁D₂ huv₁_ne huv₁
-      have hv₂D₂ : v₂.1 ∈ D₂ := v₂.2.resolve_right fun hv₂D₃ ↦
+      have hv₂D₂ : v₂.val ∈ D₂ := v₂.property.resolve_right fun hv₂D₃ ↦
         hD₃ hu₂D₃ hv₂D₃ huv₂_ne huv₂
-      exact ⟨u₁.1, v₂.1, v₁.1, u₂.1, hu₁D₂, hv₂D₂, hv_ne hu₁v₂, hv₁D₃, hu₂D₃, hv_ne hv₁u₂,
+      exact ⟨u₁.val, v₂.val, v₁.val, u₂.val, hu₁D₂, hv₂D₂, hv_ne hu₁v₂, hv₁D₃, hu₂D₃, hv_ne hv₁u₂,
         huv₁, huv₂.symm, hnu₁u₂, fun h ↦ hnv₁v₂ h.symm⟩
-    · have hv₁D₂ : v₁.1 ∈ D₂ := v₁.2.resolve_right fun hv₁D₃ ↦
+    · have hv₁D₂ : v₁.val ∈ D₂ := v₁.property.resolve_right fun hv₁D₃ ↦
         hD₃ hu₁D₃ hv₁D₃ huv₁_ne huv₁
-      have hv₂D₃ : v₂.1 ∈ D₃ := v₂.2.resolve_left fun hv₂D₂ ↦
+      have hv₂D₃ : v₂.val ∈ D₃ := v₂.property.resolve_left fun hv₂D₂ ↦
         hD₂ hu₂D₂ hv₂D₂ huv₂_ne huv₂
-      exact ⟨v₁.1, u₂.1, u₁.1, v₂.1, hv₁D₂, hu₂D₂, hv_ne hv₁u₂, hu₁D₃, hv₂D₃, hv_ne hu₁v₂,
+      exact ⟨v₁.val, u₂.val, u₁.val, v₂.val, hv₁D₂, hu₂D₂, hv_ne hv₁u₂, hu₁D₃, hv₂D₃, hv_ne hu₁v₂,
         huv₁.symm, huv₂, hnv₁v₂, fun h ↦ hnu₁u₂ h.symm⟩
-    · have hv₁D₂ : v₁.1 ∈ D₂ := v₁.2.resolve_right fun hv₁D₃ ↦
+    · have hv₁D₂ : v₁.val ∈ D₂ := v₁.property.resolve_right fun hv₁D₃ ↦
         hD₃ hu₁D₃ hv₁D₃ huv₁_ne huv₁
-      have hv₂D₂ : v₂.1 ∈ D₂ := v₂.2.resolve_right fun hv₂D₃ ↦
+      have hv₂D₂ : v₂.val ∈ D₂ := v₂.property.resolve_right fun hv₂D₃ ↦
         hD₃ hu₂D₃ hv₂D₃ huv₂_ne huv₂
-      exact ⟨v₁.1, v₂.1, u₁.1, u₂.1, hv₁D₂, hv₂D₂, hv_ne hv₁v₂, hu₁D₃, hu₂D₃, hv_ne hu₁u₂,
+      exact ⟨v₁.val, v₂.val, u₁.val, u₂.val, hv₁D₂, hv₂D₂, hv_ne hv₁v₂, hu₁D₃, hu₂D₃, hv_ne hu₁u₂,
         huv₁.symm, huv₂.symm, hnv₁u₂, fun h ↦ hnu₁v₂ h.symm⟩
 
 /-- `Set.ncard` form of

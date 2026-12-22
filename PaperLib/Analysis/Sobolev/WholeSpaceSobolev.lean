@@ -363,12 +363,12 @@ private lemma eLpNorm_value_le_dim1 {q : ℝ≥0∞} (hq : 2 ≤ q) :
     have hlim : Tendsto (fun k ↦ W1p.ofTestFunctionₗ volume ⊤Ω[1] 2 (φ k)) atTop (𝓝 v) :=
       hu_lim.congr fun k ↦ (hφ k).symm
     obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-      ((W1p.valueL.continuous.tendsto v).comp hlim)).exists_seq_tendsto_ae
+      ((W1p.value.continuous.tendsto v).comp hlim)).exists_seq_tendsto_ae
     have hns' : ∀ᵐ x : ℝ^[1],
         Tendsto (fun i ↦ W1p.value (W1p.ofTestFunctionₗ volume ⊤Ω[1] 2 (φ (ns i))) x)
           atTop (𝓝 (W1p.value v x)) := by
       rw [← hae_top]
-      simpa only [Function.comp_apply, W1p.valueL_apply] using hns
+      simpa only [Function.comp_apply] using hns
     have hval_ae : ∀ᵐ x : ℝ^[1], ∀ k,
         W1p.value (W1p.ofTestFunctionₗ volume ⊤Ω[1] 2 (φ k)) x = (φ k : ℝ^[1] → ℝ) x := by
       rw [ae_all_iff]; intro k
@@ -491,12 +491,12 @@ private lemma eLpNorm_value_le_dim2_even (n : ℕ) :
   have hlim : Tendsto (fun k ↦ W1p.ofTestFunctionₗ volume ⊤Ω[2] 2 (φ k)) atTop (𝓝 v) :=
     hu_lim.congr fun k ↦ (hφ k).symm
   obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((W1p.valueL.continuous.tendsto v).comp hlim)).exists_seq_tendsto_ae
+    ((W1p.value.continuous.tendsto v).comp hlim)).exists_seq_tendsto_ae
   have hns' : ∀ᵐ x : ℝ^[2],
       Tendsto (fun i ↦ W1p.value (W1p.ofTestFunctionₗ volume ⊤Ω[2] 2 (φ (ns i))) x)
         atTop (𝓝 (W1p.value v x)) := by
     rw [← hae_top]
-    simpa only [Function.comp_apply, W1p.valueL_apply] using hns
+    simpa only [Function.comp_apply] using hns
   have hval_ae : ∀ᵐ x : ℝ^[2], ∀ k,
       W1p.value (W1p.ofTestFunctionₗ volume ⊤Ω[2] 2 (φ k)) x = (φ k : ℝ^[2] → ℝ) x := by
     rw [ae_all_iff]; intro k
@@ -615,7 +615,8 @@ theorem memLp_value_of_sobolev {N : ℕ} (hN : 1 ≤ N) {q : ℝ≥0∞}
     (v : H¹(⊤Ω[N])) :
     MemLp (W1p.value v : ℝ^[N] → ℝ) q volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_value_le hN hq2 hq_dim2 hq_dim3
-  exact memLp_iff.mpr ((hC v).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans_le hq2).ne').mpr
+    ((hC v).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
 
 /-- Dual-exponent whole-space Sobolev embedding
 $H^1(\mathbb{R}^N) \hookrightarrow L^{2\ell'}(\mathbb{R}^N)$ for
@@ -859,7 +860,7 @@ private lemma ibpDefect_sub_left {N : ℕ} (φ : 𝓓(⊤Ω[N], ℝ)) (w : ℝ^[
   have hg_sub : ∀ᵐ x : ℝ^[N], W1p.gradient (u₁ - u₂) x = W1p.gradient u₁ x - W1p.gradient u₂ x := by
     rw [← hae_top]
     have h := Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₂)
-    rw [← W1p.gradient_sub] at h
+    rw [← map_sub W1p.gradient] at h
     exact h
   have hi1 : ∀ u : H¹(⊤Ω[N]), Integrable
       (fun x : ℝ^[N] ↦ lineDeriv ℝ (φ : ℝ^[N] → ℝ) x w * W1p.value u x * W1p.value v x)

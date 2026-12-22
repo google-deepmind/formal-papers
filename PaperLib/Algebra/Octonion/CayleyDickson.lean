@@ -16,9 +16,9 @@ split and compact octonion forms over linearly ordered commutative rings, and ch
 Allison structurability of conic alternative and octonion algebras:
 
 1. **General Cayley--Dickson doubling calculus
-   (`\label{def:octonion-cayley-dickson-doubling-invariants}`)**:
-   - Canonical base ring embedding `TauCeti.CayleyDickson.inl : A →+* CayleyDickson A`, imaginary
-     slot injection `TauCeti.CayleyDickson.inr : A → CayleyDickson A`, and doubling generator
+**:
+   - Canonical base ring embedding `TauCeti.CayleyDickson.inl: A →+* CayleyDickson A`, imaginary
+     slot injection `TauCeti.CayleyDickson.inr: A → CayleyDickson A`, and doubling generator
      `TauCeti.CayleyDickson.doublingUnit` ($\ell = \langle 0, 1 \rangle$) satisfying $\ell^2 = -1$,
      $\bar{\ell} = -\ell$, $\iota(b) \ell = \langle 0, b \rangle$, and unique decomposition
      $x = \iota(x_1) + \iota(x_2) \ell$.
@@ -31,12 +31,12 @@ Allison structurability of conic alternative and octonion algebras:
      `x * star x = star x * x = inl (cdNorm x)`, and the quadratic rank-two identity
      `mul_self_eq_cdTrace_sub_cdNorm`.
 2. **Cayley--Dickson algebraic ladder criteria
-   (`\label{thm:octonion-cayley-dickson-algebraic-ladder}`)**:
+**:
    - Exact commutativity criterion `TauCeti.CayleyDickson.forall_mul_comm_iff`: `CayleyDickson A`
      is commutative iff `A` is commutative and `star` on `A` is the identity.
    - Exact associativity criterion `TauCeti.CayleyDickson.forall_mul_assoc_iff`: `CayleyDickson A`
      is associative iff `A` is commutative and associative (hence `CayleyDickson ℍ[R]` is
-     associative iff `(2 : R) = 0`, `associative_mul_quaternion_iff`).
+     associative iff `(2: R) = 0`, `associative_mul_quaternion_iff`).
    - Retention of flexibility (`TauCeti.CayleyDickson.isFlexible_of_isAlternative_of_conic`,
      `instIsFlexibleCayleyDicksonOctonion`) and loss of both left and right alternativity at the
      `16`-dimensional sedenion step `CayleyDickson (Octonion R)` over any nontrivial commutative
@@ -44,10 +44,10 @@ Allison structurability of conic alternative and octonion algebras:
      `not_isRightAlternative_cayleyDickson_octonion`,
      `not_isAlternative_cayleyDickson_octonion`).
 3. **Split Cayley--Dickson isomorphism and real-form separation
-   (`\label{thm:octonion-cayley-dickson-isomorphism-real-forms}`)**:
+**:
    - Canonical `Star`, `StarRing`, and `PaperLib.StructurableAlgebra.IsLinearStar R` instances on
      `TauCeti.Octonion R` via octonion conjugation `conj`, together with bundled star-preserving
-     `R`-algebra isomorphism `TauCeti.Octonion.cayleyDicksonRingEquiv :
+     `R`-algebra isomorphism `TauCeti.Octonion.cayleyDicksonRingEquiv:
      CayleyDickson ℍ[R,0,1,1] ≃+* Octonion R` commuting with `star`, scalar action, `norm`, and
      `trace`.
    - Over any linearly ordered commutative ring `R`, `CayleyDickson ℍ[R]` has no nonzero nilpotents
@@ -58,7 +58,7 @@ Allison structurability of conic alternative and octonion algebras:
      (`TauCeti.Octonion.not_injective_nonUnitalRingHom_cayleyDickson_quaternion`) and
      `IsEmpty (Octonion R ≃+* CayleyDickson ℍ[R])`
      (`TauCeti.Octonion.isEmpty_ringEquiv_cayleyDickson_quaternion`).
-4. **Allison structurability of octonion algebras (`\label{thm:octonion-structurability}`)**:
+4. **Allison structurability of octonion algebras**:
    - Characteristic-free master theorem
      `StructurableAlgebra.isStructurable_of_alternative_of_add_star_eq_smul_one`: every unital
      alternative `R`-algebra with `R`-linear involution whose trace `z + star z` lies in `R • 1`
@@ -483,7 +483,7 @@ instance instStarRing : StarRing (Octonion R) where
 
 /-- Octonion conjugation `star` on `TauCeti.Octonion R` is `R`-linear. -/
 instance instIsLinearStar : PaperLib.StructurableAlgebra.IsLinearStar R (Octonion R) where
-  star_smul := map_smul conj
+  star_smul := LinearMap.map_smul conj
 
 /-- Octonion conjugation `star` preserves `Octonion.norm`. -/
 @[simp, grind =] theorem norm_star (x : Octonion R) : norm (star x) = norm x := norm_conj x

@@ -62,6 +62,12 @@ function `Real.meromorphicIncompleteBeta` (`B_z(a, b)`) and its first-parameter 
 * `Real.meromorphicIncompleteBeta_one_neg_half_half`,
   `Real.meromorphicIncompleteBeta_one_neg_half_half_pos`,
   `Real.meromorphicIncompleteBeta_half_neg_half_add`.
+
+## References
+
+* Carl A. Wesolowski, Jane Alcorn, Geoffrey T. Tucker, *A series acceleration algorithm for the
+  gamma-Pareto (type I) convolution and related functions of interest for pharmacokinetics*,
+  arXiv:2109.04038 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

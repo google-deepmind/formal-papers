@@ -72,6 +72,8 @@ concludes by Fenchel–Young duality against any finite-second-moment competitor
   **338**, Springer-Verlag, Berlin, 2009, doi:10.1007/978-3-540-71050-9, ISBN 978-3-540-71049-3.
 - F. Santambrogio, *Optimal Transport for Applied Mathematicians: Calculus of Variations, PDEs, and
   Modeling*, Birkhäuser, Cham, 2015, doi:10.1007/978-3-319-20828-2, ISBN 978-3-319-20827-5.
+* Marshall Mueller, Shuchin Aeron, James M. Murphy, Abiy Tasissa, *Geometric Sparse Coding in
+  Wasserstein Space*, arXiv:2210.12135 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

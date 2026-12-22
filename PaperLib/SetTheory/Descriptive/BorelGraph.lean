@@ -231,8 +231,8 @@ private lemma eq_of_eZero_of_orientedGS_invariant {α : Type*} {ψ : (ℕ → Bo
   obtain ⟨n, hn⟩ := eventually_atTop.mp (TauCeti.eZero_iff.mp hyz)
   let t : ℕ → Bool := fun k ↦ y (n + k)
   have ht_z : t = fun k ↦ z (n + k) := funext fun k ↦ hn (n + k) (Nat.le_add_right n k)
-  let uy : List Bool := List.ofFn (fun i : Fin n ↦ y i.1)
-  let uz : List Bool := List.ofFn (fun i : Fin n ↦ z i.1)
+  let uy : List Bool := List.ofFn (fun i : Fin n ↦ y i.val)
+  let uz : List Bool := List.ofFn (fun i : Fin n ↦ z i.val)
   have hy_eq : prependWord uy t = y := by
     simpa [uy, List.length_ofFn] using
       prependWord_eq_self (w := uy) (y := y) (fun i hi ↦ by simp [uy, List.getElem_ofFn])
@@ -328,23 +328,23 @@ theorem _root_.MeasurableSet.exists_countable_encard_verticalSection_le_one
   let τR : TopologicalSpace R := (upgradeStandardBorel R).toTopologicalSpace
   have : @PolishSpace R τR := (upgradeStandardBorel R).toPolishSpace
   have : @BorelSpace R τR _ := (upgradeStandardBorel R).toBorelSpace
-  let π : R → X := fun r ↦ r.1.1
-  have hπ_meas : Measurable π := measurable_fst.comp measurable_subtype_coe
+  let π : R → X := fun r ↦ r.val.1
+  have hπ_meas : Measurable π := measurable_fst.comp measurable_subtypeVal
   have hπ_cnt : ∀ x : X, (π ⁻¹' {x}).Countable := fun x ↦ by
     refine (((hcnt x).image (fun y ↦ (x, y))).preimage Subtype.coe_injective).mono ?_
-    rintro r (hrx : r.1.1 = x)
-    exact ⟨r.1.2, by rw [mem_verticalSection, ← hrx]; exact r.2, Prod.ext hrx.symm rfl⟩
+    rintro r (hrx : r.val.1 = x)
+    exact ⟨r.val.2, by rw [mem_verticalSection, ← hrx]; exact r.property, Prod.ext hrx.symm rfl⟩
   obtain ⟨B, hB, hcov⟩ := SetRel.hasCountableBorelColoring_iff_exists_cover.mp
     (hasCountableBorelColoring_fiber_neq_polish hπ_meas hπ_cnt)
   refine ⟨fun n ↦ Subtype.val '' B n,
-    fun n ↦ (MeasurableEmbedding.subtype_coe hR).measurableSet_image.mpr (hB n).1,
+    fun n ↦ (MeasurableEmbedding.subtypeVal hR).measurableSet_image.mpr (hB n).1,
     fun n x ↦ ?_, ?_⟩
   · rw [encard_le_one_iff_subsingleton]; rintro y₁ hy₁ y₂ hy₂
     rw [mem_verticalSection, mem_image] at hy₁ hy₂
     obtain ⟨r₁, hr₁B, hr₁eq⟩ := hy₁; obtain ⟨r₂, hr₂B, hr₂eq⟩ := hy₂; by_contra hne
     have hr_ne : r₁ ≠ r₂ := fun h ↦ hne (by
-      have := congrArg (fun r : R ↦ r.1.2) h; simpa [hr₁eq, hr₂eq] using this)
-    have hπ_eq : π r₁ = π r₂ := by change r₁.1.1 = r₂.1.1; rw [hr₁eq, hr₂eq]
+      have := congrArg (fun r : R ↦ r.val.2) h; simpa [hr₁eq, hr₂eq] using this)
+    have hπ_eq : π r₁ = π r₂ := by change r₁.val.1 = r₂.val.1; rw [hr₁eq, hr₂eq]
     exact SetRel.isIndependent_iff.mp (hB n).2 hr₁B hr₂B ⟨hπ_eq, hr_ne⟩
   · rw [← image_iUnion, hcov, image_univ, Subtype.range_coe]
 

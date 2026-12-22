@@ -67,6 +67,12 @@ Bergman, Cire, van Hoeve, and Hooker (2016) and Cire and van Hoeve (2013).
   `Optimization.DecisionDiagram.knapsackWeightDP`,
   `Optimization.DecisionDiagram.isDPCoarsening_knapsack`,
   `Optimization.DecisionDiagram.knapsack_coarsening_strict_reduction`.
+
+## References
+
+* Nicolás Casassus, Margarita Castro, Gustavo Angulo, *A Decision Diagram Approach for the
+  Parallel Machine Scheduling Problem with Chance Constraints*, arXiv:2504.20889 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -585,14 +591,14 @@ variable {S V : Type*} {k : ℕ} {M : StagedDP S V k}
 intermediate node `mid l hl s`, and `none` at `terminal`). -/
 def nodeState? : TopDownNode M → Option S
   | .root => some M.init
-  | .mid _ _ s => some s.1
+  | .mid _ _ s => some s.val
   | .terminal => none
 
 lemma nodeState?_def (n : TopDownNode M) :
     n.nodeState? =
       match n with
       | .root => some M.init
-      | .mid _ _ s => some s.1
+      | .mid _ _ s => some s.val
       | .terminal => none := by
   cases n <;> rfl
 
@@ -601,7 +607,7 @@ theorem nodeState?_root : (TopDownNode.root : TopDownNode M).nodeState? = some M
 
 @[simp, grind =]
 theorem nodeState?_mid (l : Fin k) (hl : 0 < l.val) (s : M.reachableStates l.val l.isLt.le) :
-    (TopDownNode.mid l hl s).nodeState? = some s.1 := rfl
+    (TopDownNode.mid l hl s).nodeState? = some s.val := rfl
 
 @[simp, grind =]
 theorem nodeState?_terminal : (TopDownNode.terminal : TopDownNode M).nodeState? = none := rfl
@@ -626,11 +632,11 @@ theorem ofReachable_of_val_eq_zero {l : Fin k} (hl : l.val = 0)
 
 @[simp]
 theorem nodeState?_ofReachable (l : Fin k) (s : M.reachableStates l.val l.isLt.le) :
-    (ofReachable l s).nodeState? = some s.1 := by
+    (ofReachable l s).nodeState? = some s.val := by
   by_cases hl : 0 < l.val
   · simp [ofReachable_of_pos hl]
   · have hl0 : l.val = 0 := by omega
-    have hs : s.1 = M.init := by simpa [hl0] using s.2
+    have hs : s.val = M.init := by simpa [hl0] using s.property
     simp [hl0, hs]
 
 @[simp]
@@ -644,7 +650,8 @@ end TopDownNode
 pairs `(l, s)` with `0 < l.val`, and `terminal`. -/
 def topDownNodeEquiv {S V : Type*} {k : ℕ} (M : StagedDP S V k) :
     TopDownNode M ≃
-      Unit ⊕ ((l : {l : Fin k // 0 < l.val}) × M.reachableStates l.1.val l.1.isLt.le) ⊕ Unit where
+      Unit ⊕ ((l : {l : Fin k // 0 < l.val}) × M.reachableStates l.val.val l.val.isLt.le) ⊕
+        Unit where
   toFun
     | .root => Sum.inl ()
     | .mid l hl s => Sum.inr (Sum.inl ⟨⟨l, hl⟩, s⟩)
@@ -666,7 +673,7 @@ noncomputable instance instFintypeTopDownNode {S V : Type*} {k : ℕ} (M : Stage
 state set cardinalities across intermediate layers `1 ≤ l ≤ k - 1`. -/
 theorem StagedDP.card_topDownNode {S V : Type*} {k : ℕ} (M : StagedDP S V k) :
     Fintype.card (TopDownNode M) =
-      2 + ∑ l : {l : Fin k // 0 < l.val}, (M.reachableStates l.1.val l.1.isLt.le).card := by
+      2 + ∑ l : {l : Fin k // 0 < l.val}, (M.reachableStates l.val.val l.val.isLt.le).card := by
   classical
   rw [Fintype.card_congr (topDownNodeEquiv M), Fintype.card_sum, Fintype.card_sum,
     Fintype.card_unit, Fintype.card_sigma]
@@ -681,13 +688,13 @@ structure TopDownArc {S V : Type*} {k : ℕ} (M : StagedDP S V k) where
   /-- Reachable source state `s ∈ R_l(M)` at stage `stage`. -/
   srcState : M.reachableStates stage.val stage.isLt.le
   /-- Admissible control decision `v ∈ M.dom stage s` taken on this arc. -/
-  control : M.dom stage srcState.1
+  control : M.dom stage srcState.val
 
 /-- Extensionality for `Optimization.DecisionDiagram.TopDownArc` via underlying stage, state, and
 control values. -/
 theorem TopDownArc.ext {S V : Type*} {k : ℕ} {M : StagedDP S V k} {a b : TopDownArc M}
-    (hstage : a.stage = b.stage) (hstate : a.srcState.1 = b.srcState.1)
-    (hctrl : a.control.1 = b.control.1) : a = b := by
+    (hstage : a.stage = b.stage) (hstate : a.srcState.val = b.srcState.val)
+    (hctrl : a.control.val = b.control.val) : a = b := by
   rcases a with ⟨stage₁, src₁, ctrl₁⟩
   rcases b with ⟨stage₂, src₂, ctrl₂⟩
   simp only at hstage hstate hctrl
@@ -697,7 +704,7 @@ theorem TopDownArc.ext {S V : Type*} {k : ℕ} {M : StagedDP S V k} {a b : TopDo
 /-- Structural equivalence identifying `TopDownArc M` with the dependent sigma type of valid
 `(stage, srcState, control)` triples. -/
 def topDownArcEquiv {S V : Type*} {k : ℕ} (M : StagedDP S V k) :
-    TopDownArc M ≃ (l : Fin k) × (s : M.reachableStates l.val l.isLt.le) × M.dom l s.1 where
+    TopDownArc M ≃ (l : Fin k) × (s : M.reachableStates l.val l.isLt.le) × M.dom l s.val where
   toFun a := ⟨a.stage, a.srcState, a.control⟩
   invFun t := ⟨t.1, t.2.1, t.2.2⟩
   left_inv := fun ⟨_, _, _⟩ ↦ rfl
@@ -712,7 +719,7 @@ noncomputable instance instFintypeTopDownArc {S V : Type*} {k : ℕ} (M : Staged
 /-- Exact arc-count formula for `TopDownArc M`. -/
 theorem StagedDP.card_topDownArc {S V : Type*} {k : ℕ} (M : StagedDP S V k) :
     Fintype.card (TopDownArc M) =
-      ∑ l : Fin k, ∑ s : M.reachableStates l.val l.isLt.le, (M.dom l s.1).card := by
+      ∑ l : Fin k, ∑ s : M.reachableStates l.val l.isLt.le, (M.dom l s.val).card := by
   classical
   rw [Fintype.card_congr (topDownArcEquiv M), Fintype.card_sigma]
   simp only [Fintype.card_sigma, Fintype.card_coe]
@@ -736,11 +743,11 @@ noncomputable def topDownDD (M : StagedDP S V k) (_hk : 0 < k) :
   arcIn a :=
     if hnext : a.stage.val + 1 < k then
       TopDownNode.ofReachable ⟨a.stage.val + 1, hnext⟩
-        ⟨M.tran a.stage a.srcState.1 a.control.1,
-          M.tran_mem_reachableStates_succ hnext.le a.srcState.2 a.control.2⟩
+        ⟨M.tran a.stage a.srcState.val a.control.val,
+          M.tran_mem_reachableStates_succ hnext.le a.srcState.property a.control.property⟩
     else
       .terminal
-  arcVal a := a.control.1
+  arcVal a := a.control.val
 
 @[simp]
 theorem topDownDD_root (M : StagedDP S V k) (hk : 0 < k) : (M.topDownDD hk).root = .root := rfl
@@ -781,21 +788,21 @@ theorem topDownDD_arcIn (M : StagedDP S V k) (hk : 0 < k) (a : TopDownArc M) :
     (M.topDownDD hk).arcIn a =
       if hnext : a.stage.val + 1 < k then
         TopDownNode.ofReachable ⟨a.stage.val + 1, hnext⟩
-          ⟨M.tran a.stage a.srcState.1 a.control.1,
-            M.tran_mem_reachableStates_succ hnext.le a.srcState.2 a.control.2⟩
+          ⟨M.tran a.stage a.srcState.val a.control.val,
+            M.tran_mem_reachableStates_succ hnext.le a.srcState.property a.control.property⟩
       else
         .terminal := rfl
 
 @[simp]
 theorem topDownDD_arcVal (M : StagedDP S V k) (hk : 0 < k) (a : TopDownArc M) :
-    (M.topDownDD hk).arcVal a = a.control.1 := rfl
+    (M.topDownDD hk).arcVal a = a.control.val := rfl
 
 /-- `TopDownNode.ofReachable` is globally injective across all stages `l : Fin k` and reachable
 states `s ∈ R_l(M)`. -/
 theorem ofReachable_inj {M : StagedDP S V k} {l₁ l₂ : Fin k}
     {s₁ : M.reachableStates l₁.val l₁.isLt.le} {s₂ : M.reachableStates l₂.val l₂.isLt.le}
     (h : TopDownNode.ofReachable l₁ s₁ = TopDownNode.ofReachable l₂ s₂) :
-    l₁ = l₂ ∧ s₁.1 = s₂.1 := by
+    l₁ = l₂ ∧ s₁.val = s₂.val := by
   have hk : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) l₁.isLt
   have hlayer := congrArg (M.topDownDD hk).layer h
   rw [M.topDownDD_layer_ofReachable hk, M.topDownDD_layer_ofReachable hk] at hlayer
@@ -889,16 +896,16 @@ theorem eq_of_mem_layerNodes_of_nodeState?_eq (M : StagedDP S V k) (hk : 0 < k) 
 noncomputable def layerNodesCastSuccEquiv (M : StagedDP S V k) (hk : 0 < k) (l : Fin k) :
     ↥((M.topDownDD hk).layerNodes l.castSucc) ≃ ↥(M.reachableStates l.val l.isLt.le) where
   toFun n :=
-    ⟨match n.1 with
+    ⟨match n.val with
       | .root => M.init
-      | .mid _ _ s' => s'.1
+      | .mid _ _ s' => s'.val
       | .terminal => M.init,
      by
-      have h := (ArcLayeredDD.mem_layerNodes_iff (M.topDownDD hk)).mp n.2
+      have h := (ArcLayeredDD.mem_layerNodes_iff (M.topDownDD hk)).mp n.property
       rcases n with ⟨_ | ⟨l', _, s'⟩ | _, _⟩
       · have hl0 : l = ⟨0, hk⟩ := Fin.ext (by simpa using (congrArg Fin.val h).symm)
         exact hl0 ▸ M.init_mem_reachableStates_zero _
-      · exact Fin.castSucc_inj.mp h ▸ s'.2
+      · exact Fin.castSucc_inj.mp h ▸ s'.property
       · exact absurd (by simpa using (congrArg Fin.val h).symm : l.val = k) (Nat.ne_of_lt l.isLt)⟩
   invFun s :=
     ⟨TopDownNode.ofReachable l s,
@@ -921,14 +928,14 @@ noncomputable def layerNodesCastSuccEquiv (M : StagedDP S V k) (hk : 0 < k) (l :
     by_cases hl : 0 < l.val
     · simp [TopDownNode.ofReachable_of_pos hl]
     · have hl0 : l.val = 0 := by omega
-      have hmem := s.2
+      have hmem := s.property
       simp only [hl0, mem_reachableStates_zero_iff] at hmem
       simp [TopDownNode.ofReachable_of_val_eq_zero hl0, hmem]
 
 @[simp]
 theorem nodeState?_layerNodesCastSuccEquiv (M : StagedDP S V k) (hk : 0 < k) (l : Fin k)
     (n : ↥((M.topDownDD hk).layerNodes l.castSucc)) :
-    some (M.layerNodesCastSuccEquiv hk l n).1 = n.1.nodeState? := by
+    some (M.layerNodesCastSuccEquiv hk l n).val = n.val.nodeState? := by
   rcases n with ⟨_ | ⟨l', hl', s'⟩ | _, hn⟩
   · rfl
   · rfl
@@ -957,23 +964,23 @@ theorem card_layerNodes_castSucc (M : StagedDP S V k) (hk : 0 < k) (l : Fin k) :
 
 /-- Canonical stage-induced arc cost `c_M(l, s, v) := stageCost l s v` on `TopDownArc M`. -/
 def topDownArcCost (M : StagedDP S V k) (stageCost : Fin k → S → V → ℝ) (a : TopDownArc M) : ℝ :=
-  stageCost a.stage a.srcState.1 a.control.1
+  stageCost a.stage a.srcState.val a.control.val
 
 lemma topDownArcCost_def (M : StagedDP S V k) (stageCost : Fin k → S → V → ℝ) (a : TopDownArc M) :
-    M.topDownArcCost stageCost a = stageCost a.stage a.srcState.1 a.control.1 := rfl
+    M.topDownArcCost stageCost a = stageCost a.stage a.srcState.val a.control.val := rfl
 
 @[simp, grind =]
 theorem topDownArcCost_apply (M : StagedDP S V k) (stageCost : Fin k → S → V → ℝ)
     (a : TopDownArc M) :
-    M.topDownArcCost stageCost a = stageCost a.stage a.srcState.1 a.control.1 := rfl
+    M.topDownArcCost stageCost a = stageCost a.stage a.srcState.val a.control.val := rfl
 
 private theorem isArcPath_to_terminal_sound (M : StagedDP S V k) (hk : 0 < k) :
     ∀ (p : List (TopDownArc M)) (l : Fin k) (s : M.reachableStates l.val l.isLt.le),
       (M.topDownDD hk).IsArcPath (TopDownNode.ofReachable l s) .terminal p →
-        M.IsDPFeasibleFrom l.val s.1 ((M.topDownDD hk).pathVals p) ∧
+        M.IsDPFeasibleFrom l.val s.val ((M.topDownDD hk).pathVals p) ∧
           ∀ stageCost : Fin k → S → V → ℝ,
             pathCost (M.topDownArcCost stageCost) p =
-              M.seqCostFrom stageCost l.val s.1 ((M.topDownDD hk).pathVals p) := by
+              M.seqCostFrom stageCost l.val s.val ((M.topDownDD hk).pathVals p) := by
   intro p
   induction p with
   | nil =>
@@ -986,19 +993,21 @@ private theorem isArcPath_to_terminal_sound (M : StagedDP S V k) (hk : 0 < k) :
     obtain ⟨hout, hq⟩ := hp
     rw [topDownDD_arcOut] at hout
     obtain ⟨hstage, hstate⟩ := ofReachable_inj hout
-    have ha_ctrl : a.control.1 ∈ M.dom l s.1 := by simpa [hstage, hstate] using a.control.2
+    have ha_ctrl : a.control.val ∈ M.dom l s.val := by
+      simpa [hstage, hstate] using a.control.property
     have hcost_a : ∀ stageCost : Fin k → S → V → ℝ,
-        M.topDownArcCost stageCost a = stageCost l s.1 a.control.1 := fun stageCost ↦ by
+        M.topDownArcCost stageCost a = stageCost l s.val a.control.val := fun stageCost ↦ by
       simp [topDownArcCost_apply, hstage, hstate]
     rw [M.topDownDD_arcIn hk] at hq
     split_ifs at hq with hnext
     · have hnext_l : l.val + 1 < k := hstage ▸ hnext
       let sNext : M.reachableStates (l.val + 1) hnext_l.le :=
-        ⟨M.tran l s.1 a.control.1, M.tran_mem_reachableStates_succ hnext_l.le s.2 ha_ctrl⟩
+        ⟨M.tran l s.val a.control.val,
+          M.tran_mem_reachableStates_succ hnext_l.le s.property ha_ctrl⟩
       have hnode_eq :
           TopDownNode.ofReachable ⟨a.stage.val + 1, hnext⟩
-            ⟨M.tran a.stage a.srcState.1 a.control.1,
-              M.tran_mem_reachableStates_succ hnext.le a.srcState.2 a.control.2⟩ =
+            ⟨M.tran a.stage a.srcState.val a.control.val,
+              M.tran_mem_reachableStates_succ hnext.le a.srcState.property a.control.property⟩ =
             TopDownNode.ofReachable ⟨l.val + 1, hnext_l⟩ sNext := by
         rcases a with ⟨stage, srcState, control⟩
         simp only at hstage hstate ⊢; subst hstage
@@ -1048,21 +1057,22 @@ theorem pathCost_eq_seqCost_of_isRootTerminalPath (M : StagedDP S V k) (hk : 0 <
 and reachable state `s`. -/
 def dpFeasibleFromToPath (M : StagedDP S V k) :
     ∀ (l : ℕ) (hl : l ≤ k) (s : M.reachableStates l hl) (vs : List V),
-      M.IsDPFeasibleFrom l s.1 vs → List (TopDownArc M)
+      M.IsDPFeasibleFrom l s.val vs → List (TopDownArc M)
   | _, _, _, [], _ => []
   | l, _, s, v :: vs, hfeas =>
     have hlt : l < k := let ⟨h, _⟩ := hfeas; h
-    have hv : v ∈ M.dom ⟨l, hlt⟩ s.1 := let ⟨_, hv, _⟩ := hfeas; hv
-    have hrest : M.IsDPFeasibleFrom (l + 1) (M.tran ⟨l, hlt⟩ s.1 v) vs :=
+    have hv : v ∈ M.dom ⟨l, hlt⟩ s.val := let ⟨_, hv, _⟩ := hfeas; hv
+    have hrest : M.IsDPFeasibleFrom (l + 1) (M.tran ⟨l, hlt⟩ s.val v) vs :=
       let ⟨_, _, hr⟩ := hfeas; hr
-    ⟨⟨l, hlt⟩, ⟨s.1, s.2⟩, ⟨v, hv⟩⟩ ::
+    ⟨⟨l, hlt⟩, ⟨s.val, s.property⟩, ⟨v, hv⟩⟩ ::
       M.dpFeasibleFromToPath (l + 1) (Nat.succ_le_of_lt hlt)
-        ⟨M.tran ⟨l, hlt⟩ s.1 v, M.tran_mem_reachableStates_succ (Nat.succ_le_of_lt hlt) s.2 hv⟩
+        ⟨M.tran ⟨l, hlt⟩ s.val v,
+          M.tran_mem_reachableStates_succ (Nat.succ_le_of_lt hlt) s.property hv⟩
         vs hrest
 
 private theorem pathVals_dpFeasibleFromToPath (M : StagedDP S V k) (hk : 0 < k) :
     ∀ (l : ℕ) (hl : l ≤ k) (s : M.reachableStates l hl) (vs : List V)
-      (hfeas : M.IsDPFeasibleFrom l s.1 vs),
+      (hfeas : M.IsDPFeasibleFrom l s.val vs),
       (M.topDownDD hk).pathVals (M.dpFeasibleFromToPath l hl s vs hfeas) = vs := by
   intro l hl s vs
   induction vs generalizing l s with
@@ -1075,7 +1085,7 @@ private theorem pathVals_dpFeasibleFromToPath (M : StagedDP S V k) (hk : 0 < k) 
 
 private theorem isArcPath_dpFeasibleFromToPath (M : StagedDP S V k) (hk : 0 < k) :
     ∀ (l : ℕ) (hlt : l < k) (s : M.reachableStates l hlt.le) (vs : List V)
-      (hfeas : M.IsDPFeasibleFrom l s.1 vs),
+      (hfeas : M.IsDPFeasibleFrom l s.val vs),
       (M.topDownDD hk).IsArcPath (TopDownNode.ofReachable ⟨l, hlt⟩ s) .terminal
         (M.dpFeasibleFromToPath l hlt.le s vs hfeas) := by
   intro l hlt s vs
@@ -1086,15 +1096,16 @@ private theorem isArcPath_dpFeasibleFromToPath (M : StagedDP S V k) (hk : 0 < k)
     omega
   | cons v vs ih =>
     intro hfeas
-    have hv : v ∈ M.dom ⟨l, hlt⟩ s.1 := let ⟨_, hv, _⟩ := hfeas; hv
-    have hrest : M.IsDPFeasibleFrom (l + 1) (M.tran ⟨l, hlt⟩ s.1 v) vs :=
+    have hv : v ∈ M.dom ⟨l, hlt⟩ s.val := let ⟨_, hv, _⟩ := hfeas; hv
+    have hrest : M.IsDPFeasibleFrom (l + 1) (M.tran ⟨l, hlt⟩ s.val v) vs :=
       let ⟨_, _, hr⟩ := hfeas; hr
     simp only [dpFeasibleFromToPath, ArcLayeredDD.isArcPath_cons_iff, topDownDD_arcOut,
       true_and]
     rw [M.topDownDD_arcIn hk]
     split_ifs with hnext
     · exact ih (l + 1) hnext
-        ⟨M.tran ⟨l, hlt⟩ s.1 v, M.tran_mem_reachableStates_succ (Nat.succ_le_of_lt hlt) s.2 hv⟩
+        ⟨M.tran ⟨l, hlt⟩ s.val v,
+          M.tran_mem_reachableStates_succ (Nat.succ_le_of_lt hlt) s.property hv⟩
         hrest
     · have hnext' : ¬ l + 1 < k := hnext
       have hlen := M.add_length_eq_of_isDPFeasibleFrom hrest
@@ -1144,23 +1155,26 @@ noncomputable def topDownPathEquiv (M : StagedDP S V k) (hk : 0 < k) :
     {p : List (TopDownArc M) // (M.topDownDD hk).IsRootTerminalPath p} ≃
       {vs : List V // M.IsDPFeasibleSeq vs} where
   toFun p :=
-    ⟨(M.topDownDD hk).pathVals p.1, M.isDPFeasibleSeq_pathVals_of_isRootTerminalPath hk p.2⟩
-  invFun vs := ⟨M.dpFeasibleSeqToPath vs.2, M.isRootTerminalPath_dpFeasibleSeqToPath hk vs.2⟩
+    ⟨(M.topDownDD hk).pathVals p.val,
+      M.isDPFeasibleSeq_pathVals_of_isRootTerminalPath hk p.property⟩
+  invFun vs :=
+    ⟨M.dpFeasibleSeqToPath vs.property,
+      M.isRootTerminalPath_dpFeasibleSeqToPath hk vs.property⟩
   left_inv p := Subtype.ext <|
     (M.topDownDD hk).eq_of_isRootTerminalPath_of_pathVals_eq
-      (M.isRootTerminalPath_dpFeasibleSeqToPath hk _) p.2
+      (M.isRootTerminalPath_dpFeasibleSeqToPath hk _) p.property
       (M.pathVals_dpFeasibleSeqToPath hk _)
-  right_inv vs := Subtype.ext (M.pathVals_dpFeasibleSeqToPath hk vs.2)
+  right_inv vs := Subtype.ext (M.pathVals_dpFeasibleSeqToPath hk vs.property)
 
 @[simp]
 theorem topDownPathEquiv_apply_coe (M : StagedDP S V k) (hk : 0 < k)
     (p : {p : List (TopDownArc M) // (M.topDownDD hk).IsRootTerminalPath p}) :
-    (M.topDownPathEquiv hk p).1 = (M.topDownDD hk).pathVals p.1 := rfl
+    (M.topDownPathEquiv hk p).val = (M.topDownDD hk).pathVals p.val := rfl
 
 @[simp]
 theorem topDownPathEquiv_symm_apply_coe (M : StagedDP S V k) (hk : 0 < k)
     (vs : {vs : List V // M.IsDPFeasibleSeq vs}) :
-    ((M.topDownPathEquiv hk).symm vs).1 = M.dpFeasibleSeqToPath vs.2 := rfl
+    ((M.topDownPathEquiv hk).symm vs).val = M.dpFeasibleSeqToPath vs.property := rfl
 
 /-- **Top-Down Exactness Theorem**: for any stage-additive cost `stageCost : Fin k → S → V → ℝ`,
 `M.topDownDD hk` with arc costs `M.topDownArcCost stageCost` is an exact decision diagram
@@ -1207,7 +1221,7 @@ theorem isDPCoarsening_iff {M₁ : StagedDP S₁ V k} {M₂ : StagedDP S₂ V k}
           M₂.dom l (π s) = M₁.dom l s) ∧
         (∀ (l : Fin k) (s : S₁), s ∈ M₁.reachableStates l.val l.isLt.le →
           ∀ v ∈ M₁.dom l s, π (M₁.tran l s v) = M₂.tran l (π s) v) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.map_init, h.dom_eq, h.map_tran⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Convenience constructor building `IsDPCoarsening` from global domain and transition
 compatibility across all `s : S₁`. -/
@@ -1346,7 +1360,7 @@ theorem card_topDownNode_le (hπ : IsDPCoarsening M₁ M₂ π) :
     Fintype.card (TopDownNode M₂) ≤ Fintype.card (TopDownNode M₁) := by
   rw [M₂.card_topDownNode, M₁.card_topDownNode]
   exact Nat.add_le_add_left
-    (Finset.sum_le_sum fun m _ ↦ hπ.card_reachableStates_le m.1.val m.1.isLt.le) 2
+    (Finset.sum_le_sum fun m _ ↦ hπ.card_reachableStates_le m.val.val m.val.isLt.le) 2
 
 /-- **Strict node-count reduction**: whenever `π` merges two distinct reachable states `s₁ ≠ s₂`
 at an intermediate stage `l : Fin k` (`0 < l.val`), the coarsened top-down diagram has strictly
@@ -1358,7 +1372,7 @@ theorem card_topDownNode_lt_of_merge (hπ : IsDPCoarsening M₁ M₂ π) {l : Fi
   rw [M₂.card_topDownNode, M₁.card_topDownNode]
   refine Nat.add_lt_add_left (Finset.sum_lt_sum ?_ ?_) 2
   · intro m _
-    exact hπ.card_reachableStates_le m.1.val m.1.isLt.le
+    exact hπ.card_reachableStates_le m.val.val m.val.isLt.le
   · exact ⟨⟨l, hl⟩, Finset.mem_univ _,
       hπ.card_reachableStates_lt_of_merge l.isLt.le hs₁ hs₂ hne hmerge⟩
 

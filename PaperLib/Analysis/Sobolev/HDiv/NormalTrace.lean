@@ -14,6 +14,8 @@ import PaperLib.Analysis.Elasticity.BiotPoroelasticity
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -43,6 +45,11 @@ uniformly SPD permeability operators `K⁻¹` and `K^{-1/2}`, mixed Darcy well-p
   `PaperLib.PDE.isUniformlySPDOn_one`, `PaperLib.PDE.satisfiesInfSupWith_hDiv_l2_of_isBounded`,
   `PaperLib.PDE.existsUnique_mixedDarcy_unitBall_two`,
   `PaperLib.PDE.existsUnique_mixedDarcy_finiteDim_unitBall_two`.
+
+## References
+
+* Tameem Almani, Kundan Kumar, *Fixed stress splitting approach for contact problems in a porous
+  medium*, arXiv:2407.13459 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +80,7 @@ def HDiv.normalTraceFunctional (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
         (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] ℝ := innerSL ℝ
   let iSca : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] ℝ := innerSL ℝ
-  iVec.bilinearComp HDiv.valueL W1p.gradientL + iSca.bilinearComp HDiv.divL W1p.valueL
+  iVec.bilinearComp HDiv.valueL W1p.gradient + iSca.bilinearComp HDiv.divL W1p.value
 
 /-- Definitional unfolding of `PaperLib.PDE.HDiv.normalTraceFunctional`. -/
 theorem HDiv.normalTraceFunctional_def (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
@@ -82,10 +89,10 @@ theorem HDiv.normalTraceFunctional_def (Ω : Opens (EuclideanSpace ℝ (Fin d)))
           (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ]
           Lp (EuclideanSpace ℝ (Fin d)) 2
             (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] ℝ).bilinearComp
-        HDiv.valueL W1p.gradientL +
+        HDiv.valueL W1p.gradient +
         (innerSL ℝ : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ]
           Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] ℝ).bilinearComp
-          HDiv.divL W1p.valueL := by rfl
+          HDiv.divL W1p.value := by rfl
 
 @[simp, grind =]
 theorem HDiv.normalTraceFunctional_apply (Ω : Opens (EuclideanSpace ℝ (Fin d)))
@@ -94,7 +101,7 @@ theorem HDiv.normalTraceFunctional_apply (Ω : Opens (EuclideanSpace ℝ (Fin d)
       ⟪HDiv.value z, W1p.gradient w⟫_ℝ + ⟪HDiv.div z, W1p.value w⟫_ℝ := by
   rw [HDiv.normalTraceFunctional_def]
   simp only [add_apply, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
-    HDiv.valueL_apply, HDiv.divL_apply, W1p.gradientL_apply, W1p.valueL_apply]
+    HDiv.valueL_apply, HDiv.divL_apply]
 
 /-- Operator-norm bound `‖HDiv.normalTraceFunctional Ω‖ ≤ 1`. -/
 theorem norm_normalTraceFunctional_le (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
@@ -251,7 +258,7 @@ theorem mem_hDivPartialZeroSubmodule_iff (hd : 0 < d) {Ω : Opens (EuclideanSpac
   rw [hDivPartialZeroSubmodule_def]
   simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     ContinuousLinearMap.flip_apply]
-  exact ⟨fun h w hw ↦ h ⟨w, hw⟩, fun h w ↦ h w.1 w.2⟩
+  exact ⟨fun h w hw ↦ h ⟨w, hw⟩, fun h w ↦ h w.val w.property⟩
 
 /-- `hDivPartialZeroSubmodule hd hΩ Γ` is norm-closed in `H(div; Ω)`. -/
 theorem isClosed_hDivPartialZeroSubmodule (hd : 0 < d) {Ω : Opens (EuclideanSpace ℝ (Fin d))}
@@ -263,7 +270,7 @@ theorem isClosed_hDivPartialZeroSubmodule (hd : 0 < d) {Ω : Opens (EuclideanSpa
           (frontier (Ω : Set (EuclideanSpace ℝ (Fin d))) \ Γ)).toLinearMap,
         (LinearMap.ker ((HDiv.normalTraceFunctional Ω).flip (w : W1p volume Ω 2)).toLinearMap :
           Set (HDiv Ω)) := by ext z; simp [hDivPartialZeroSubmodule_def]
-  exact hset ▸ isClosed_iInter fun w ↦ ((HDiv.normalTraceFunctional Ω).flip w.1).isClosed_ker
+  exact hset ▸ isClosed_iInter fun w ↦ ((HDiv.normalTraceFunctional Ω).flip w.val).isClosed_ker
 
 /-- `H_{0,Γ}(div; Ω)` is a complete real Hilbert space. -/
 instance completeSpace_hDivPartialZeroSubmodule (hd : 0 < d) {Ω : Opens (EuclideanSpace ℝ (Fin d))}
@@ -335,9 +342,8 @@ private lemma inner_w1p_value_partial_add_eq_zero_of_mem_w1p0
     (hu₀ : u₀ ∈ w1p0Submodule volume Ω 2) (w : W1p volume Ω 2) :
     ⟪W1p.value u₀, w1pPartialDerivL i w⟫_ℝ + ⟪w1pPartialDerivL i u₀, W1p.value w⟫_ℝ = 0 := by
   have hcont : Continuous (fun v : W1p volume Ω 2 ↦
-      ⟪W1p.value v, w1pPartialDerivL i w⟫_ℝ + ⟪w1pPartialDerivL i v, W1p.value w⟫_ℝ) := by
-    simp_rw [← W1p.valueL_apply]
-    exact ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.inner
+      ⟪W1p.value v, w1pPartialDerivL i w⟫_ℝ + ⟪w1pPartialDerivL i v, W1p.value w⟫_ℝ) :=
+    ((W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.inner
       continuous_const).add ((w1pPartialDerivL i).continuous.inner continuous_const)
   refine w1p0Submodule_subset_of_isClosed (isClosed_eq hcont continuous_const) (fun φ ↦ ?_) hu₀
   change ⟪W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ), w1pPartialDerivL i w⟫_ℝ +
@@ -418,7 +424,7 @@ theorem sobolevH10VecInclL_mem_hDivZeroSubmodule {Ω : Opens (EuclideanSpace ℝ
     (u : SobolevH10Vec Ω) :
     sobolevH1VecToHDivL (sobolevH10VecInclL u) ∈ hDivZeroSubmodule Ω :=
   sobolevH1VecToHDivL_mem_hDivZeroSubmodule_of_mem_w1p0 fun i ↦ by
-    rw [sobolevH10VecInclL_apply]; exact (u i).2
+    rw [sobolevH10VecInclL_apply]; exact (u i).property
 
 end HDivZero
 
@@ -1013,8 +1019,8 @@ private lemma darcyAugFluxSubspace_apply {Ω : Opens (EuclideanSpace ℝ (Fin d)
     (hK : IsUniformlySPDOn (Ω : Set (EuclideanSpace ℝ (Fin d))) kMin kMax K)
     (Z_h : Submodule ℝ (HDiv Ω)) (x y : Z_h) :
     ((darcyAugFluxBilinHDiv hK).bilinearComp Z_h.subtypeL Z_h.subtypeL) x y =
-      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value x.1), HDiv.value y.1⟫_ℝ +
-        ⟪HDiv.div x.1, HDiv.div y.1⟫_ℝ := by
+      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value x.val), HDiv.value y.val⟫_ℝ +
+        ⟪HDiv.div x.val, HDiv.div y.val⟫_ℝ := by
   rw [ContinuousLinearMap.bilinearComp_apply]; rfl
 
 private lemma isCoercive_darcyAugFluxBilin {Ω : Opens (EuclideanSpace ℝ (Fin d))} {kMin kMax : ℝ}
@@ -1023,16 +1029,16 @@ private lemma isCoercive_darcyAugFluxBilin {Ω : Opens (EuclideanSpace ℝ (Fin 
     (Z_h : Submodule ℝ (HDiv Ω)) :
     IsCoercive ((darcyAugFluxBilinHDiv hK).bilinearComp Z_h.subtypeL Z_h.subtypeL) := by
   refine ⟨min kMax⁻¹ 1, lt_min (inv_pos.mpr hK.kMax_pos) zero_lt_one, fun z ↦ ?_⟩
-  have hval := kMax_inv_mul_norm_sq_le_inner_invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.1)
-  have hnorm : ‖z‖ ^ 2 = ‖HDiv.value z.1‖ ^ 2 + ‖HDiv.div z.1‖ ^ 2 := by
-    rw [← Submodule.norm_coe z]; exact norm_sq_hdiv_eq z.1
-  have h1 : min kMax⁻¹ 1 * ‖HDiv.value z.1‖ ^ 2 ≤
-      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.1), HDiv.value z.1⟫_ℝ :=
+  have hval := kMax_inv_mul_norm_sq_le_inner_invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.val)
+  have hnorm : ‖z‖ ^ 2 = ‖HDiv.value z.val‖ ^ 2 + ‖HDiv.div z.val‖ ^ 2 := by
+    rw [← Submodule.norm_coe z]; exact norm_sq_hdiv_eq z.val
+  have h1 : min kMax⁻¹ 1 * ‖HDiv.value z.val‖ ^ 2 ≤
+      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.val), HDiv.value z.val⟫_ℝ :=
     (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)).trans hval
-  have h2 : min kMax⁻¹ 1 * ‖HDiv.div z.1‖ ^ 2 ≤ ‖HDiv.div z.1‖ ^ 2 :=
+  have h2 : min kMax⁻¹ 1 * ‖HDiv.div z.val‖ ^ 2 ≤ ‖HDiv.div z.val‖ ^ 2 :=
     (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans_eq (one_mul _)
   rw [mul_assoc, ← sq, darcyAugFluxSubspace_apply hK Z_h,
-    real_inner_self_eq_norm_sq (HDiv.div z.1), hnorm, mul_add]
+    real_inner_self_eq_norm_sq (HDiv.div z.val), hnorm, mul_add]
   exact add_le_add h1 h2
 
 private lemma darcyFluxSubspace_apply {Ω : Opens (EuclideanSpace ℝ (Fin d))} {kMin kMax : ℝ}
@@ -1040,14 +1046,14 @@ private lemma darcyFluxSubspace_apply {Ω : Opens (EuclideanSpace ℝ (Fin d))} 
     (hK : IsUniformlySPDOn (Ω : Set (EuclideanSpace ℝ (Fin d))) kMin kMax K)
     (Z_h : Submodule ℝ (HDiv Ω)) (x y : Z_h) :
     ((darcyFluxBilin hK).bilinearComp Z_h.subtypeL Z_h.subtypeL) x y =
-      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value x.1), HDiv.value y.1⟫_ℝ := by
+      ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value x.val), HDiv.value y.val⟫_ℝ := by
   rw [ContinuousLinearMap.bilinearComp_apply]; rfl
 
 private lemma darcyDivSubspace_apply {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (Z_h : Submodule ℝ (HDiv Ω))
     (Q_h : Submodule ℝ (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))))
     (x : Z_h) (q : Q_h) :
-    ((darcyDivBilin Ω).bilinearComp Z_h.subtypeL Q_h.subtypeL) x q = ⟪HDiv.div x.1, q.1⟫_ℝ := by
+    ((darcyDivBilin Ω).bilinearComp Z_h.subtypeL Q_h.subtypeL) x q = ⟪HDiv.div x.val, q.val⟫_ℝ := by
   rw [ContinuousLinearMap.bilinearComp_apply]; rfl
 
 /-- **Mixed Darcy well-posedness (`div(Z_h) ⊆ Q_h`, general closed subspaces)**:
@@ -1065,29 +1071,31 @@ theorem existsUnique_mixedDarcy_of_div_subset {Ω : Opens (EuclideanSpace ℝ (F
     (f : StrongDual ℝ Z_h) (g : StrongDual ℝ Q_h) :
     ∃! zp : Z_h × Q_h,
       (∀ w : Z_h,
-        ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.1), HDiv.value w.1⟫_ℝ -
-          ⟪HDiv.div w.1, zp.2.1⟫_ℝ = f w) ∧
-      (∀ q : Q_h, ⟪HDiv.div zp.1.1, q.1⟫_ℝ = g q) := by
+        ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.val), HDiv.value w.val⟫_ℝ -
+          ⟪HDiv.div w.val, zp.2.val⟫_ℝ = f w) ∧
+      (∀ q : Q_h, ⟪HDiv.div zp.1.val, q.val⟫_ℝ = g q) := by
   have : CompleteSpace Z_h := hZ.completeSpace_coe
   have : CompleteSpace Q_h := hQ.completeSpace_coe
   let g₀ : Q_h := (InnerProductSpace.toDual ℝ Q_h).symm g
-  have hg₀ (q : Q_h) : ⟪g₀.1, q.1⟫_ℝ = g q := by
+  have hg₀ (q : Q_h) : ⟪g₀.val, q.val⟫_ℝ = g q := by
     change ⟪g₀, q⟫_ℝ = g q; exact InnerProductSpace.toDual_symm_apply
-  let fAug : StrongDual ℝ Z_h := f + (innerSL ℝ g₀.1).comp (HDiv.divL.comp Z_h.subtypeL)
-  have hfAug_app (w : Z_h) : fAug w = f w + ⟪g₀.1, HDiv.div w.1⟫_ℝ := by
+  let fAug : StrongDual ℝ Z_h := f + (innerSL ℝ g₀.val).comp (HDiv.divL.comp Z_h.subtypeL)
+  have hfAug_app (w : Z_h) : fAug w = f w + ⟪g₀.val, HDiv.div w.val⟫_ℝ := by
     simp only [fAug, add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
       HDiv.divL_apply, Submodule.coe_subtypeL, Submodule.coe_subtype]
-  have hdiv_eq : ∀ z : Z_h, (∀ q : Q_h, ⟪HDiv.div z.1, q.1⟫_ℝ = g q) → HDiv.div z.1 = g₀.1 := by
+  have hdiv_eq : ∀ z : Z_h, (∀ q : Q_h, ⟪HDiv.div z.val, q.val⟫_ℝ = g q) →
+      HDiv.div z.val = g₀.val := by
     intro z hz
-    let r : Q_h := ⟨HDiv.div z.1, by simpa only [HDiv.divL_apply] using hdiv z.1 z.2⟩ - g₀
-    have hr : ⟪r.1, r.1⟫_ℝ = 0 := by
-      change ⟪HDiv.div z.1 - g₀.1, r.1⟫_ℝ = 0; rw [inner_sub_left, hz r, hg₀ r, sub_self]
+    let r : Q_h := ⟨HDiv.div z.val, by simpa only [HDiv.divL_apply] using hdiv z.val z.property⟩ -
+        g₀
+    have hr : ⟪r.val, r.val⟫_ℝ = 0 := by
+      change ⟪HDiv.div z.val - g₀.val, r.val⟫_ℝ = 0; rw [inner_sub_left, hz r, hg₀ r, sub_self]
     exact sub_eq_zero.mp (inner_self_eq_zero.mp hr)
   obtain ⟨zp, ⟨hzp1, hzp2⟩, huniq⟩ :=
     existsUnique_saddlePoint_of_coercive (isCoercive_darcyAugFluxBilin hK Z_h) hβ fAug g
   refine ⟨zp, ⟨fun w ↦ ?_, fun q ↦ ?_⟩, fun zp' ⟨hzp'1, hzp'2⟩ ↦ ?_⟩
   · have h1 := hzp1 w
-    have hd : HDiv.div zp.1.1 = g₀.1 :=
+    have hd : HDiv.div zp.1.val = g₀.val :=
       hdiv_eq zp.1 fun q ↦ by rw [← darcyDivSubspace_apply Z_h Q_h]; exact hzp2 q
     rw [darcyAugFluxSubspace_apply hK Z_h, darcyDivSubspace_apply Z_h Q_h, hfAug_app, hd] at h1
     linarith
@@ -1095,7 +1103,7 @@ theorem existsUnique_mixedDarcy_of_div_subset {Ω : Opens (EuclideanSpace ℝ (F
   · rcases zp' with ⟨z', p'⟩
     dsimp only at hzp'1 hzp'2
     refine huniq (z', p') ⟨fun w ↦ ?_, fun q ↦ ?_⟩
-    · have hd' : HDiv.div z'.1 = g₀.1 := hdiv_eq z' hzp'2
+    · have hd' : HDiv.div z'.val = g₀.val := hdiv_eq z' hzp'2
       have h_aug := darcyAugFluxSubspace_apply hK Z_h z' w
       have h_div := darcyDivSubspace_apply Z_h Q_h w p'
       have h_f := hfAug_app w
@@ -1112,21 +1120,21 @@ private lemma isCoercive_darcyFluxSubspace_of_finiteDimensional
   let L : Z_h →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     HDiv.valueL.comp Z_h.subtypeL
-  have hL_app (z : Z_h) : L z = HDiv.value z.1 := by
+  have hL_app (z : Z_h) : L z = HDiv.value z.val := by
     simp only [L, ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
       HDiv.valueL_apply]
   have hL_inj : Function.Injective L := fun x y hxy ↦ by
     rw [hL_app x, hL_app y] at hxy; exact Subtype.ext (HDiv.ext_value hxy)
   obtain ⟨c, hc, hval_coer⟩ := exists_norm_sq_le_norm_apply_sq_of_injective L hL_inj
   refine ⟨kMax⁻¹ * c, mul_pos (inv_pos.mpr hK.kMax_pos) hc, fun z ↦ ?_⟩
-  have h1 := kMax_inv_mul_norm_sq_le_inner_invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.1)
-  have hvalz : c * ‖z‖ ^ 2 ≤ ‖HDiv.value z.1‖ ^ 2 := by rw [← hL_app z]; exact hval_coer z
-  have h2 : kMax⁻¹ * (c * ‖z‖ ^ 2) ≤ kMax⁻¹ * ‖HDiv.value z.1‖ ^ 2 :=
+  have h1 := kMax_inv_mul_norm_sq_le_inner_invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.val)
+  have hvalz : c * ‖z‖ ^ 2 ≤ ‖HDiv.value z.val‖ ^ 2 := by rw [← hL_app z]; exact hval_coer z
+  have h2 : kMax⁻¹ * (c * ‖z‖ ^ 2) ≤ kMax⁻¹ * ‖HDiv.value z.val‖ ^ 2 :=
     mul_le_mul_of_nonneg_left hvalz (inv_nonneg.mpr hK.kMax_pos.le)
   rw [darcyFluxSubspace_apply hK Z_h]
   calc (kMax⁻¹ * c) * ‖z‖ * ‖z‖ = kMax⁻¹ * (c * ‖z‖ ^ 2) := by ring
-    _ ≤ kMax⁻¹ * ‖HDiv.value z.1‖ ^ 2 := h2
-    _ ≤ ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.1), HDiv.value z.1⟫_ℝ := h1
+    _ ≤ kMax⁻¹ * ‖HDiv.value z.val‖ ^ 2 := h2
+    _ ≤ ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value z.val), HDiv.value z.val⟫_ℝ := h1
 
 /-- **Mixed Darcy well-posedness (arbitrary `Q_h`, finite-dimensional `Z_h`)**:
 when `[FiniteDimensional ℝ Z_h]`, injectivity of `HDiv.valueL` and unit-sphere compactness yield
@@ -1142,9 +1150,9 @@ theorem existsUnique_mixedDarcy_of_finiteDimensional {Ω : Opens (EuclideanSpace
     (f : StrongDual ℝ Z_h) (g : StrongDual ℝ Q_h) :
     ∃! zp : Z_h × Q_h,
       (∀ w : Z_h,
-        ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.1), HDiv.value w.1⟫_ℝ -
-          ⟪HDiv.div w.1, zp.2.1⟫_ℝ = f w) ∧
-      (∀ q : Q_h, ⟪HDiv.div zp.1.1, q.1⟫_ℝ = g q) := by
+        ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.val), HDiv.value w.val⟫_ℝ -
+          ⟪HDiv.div w.val, zp.2.val⟫_ℝ = f w) ∧
+      (∀ q : Q_h, ⟪HDiv.div zp.1.val, q.val⟫_ℝ = g q) := by
   have : CompleteSpace Z_h := FiniteDimensional.completeSpace ℝ Z_h
   have : CompleteSpace Q_h := hQ.completeSpace_coe
   obtain ⟨zp, ⟨h1, h2⟩, huniq⟩ := existsUnique_saddlePoint_of_coercive
@@ -1170,17 +1178,17 @@ theorem nontrivial_hDivZero {d : ℕ} (hd : 0 < d) {Ω : Opens (EuclideanSpace �
   let z : HDivZero Ω := ⟨sobolevH1VecToHDivL (sobolevH10VecInclL u),
     sobolevH10VecInclL_mem_hDivZeroSubmodule u⟩
   refine ⟨⟨z, 0, fun h0 ↦ hw ?_⟩⟩
-  have hval : HDiv.value z.1 = 0 := by
-    have hz0 : z.1 = 0 := congrArg Subtype.val h0; rw [hz0, HDiv.value_zero]
+  have hval : HDiv.value z.val = 0 := by
+    have hz0 : z.val = 0 := congrArg Subtype.val h0; rw [hz0, HDiv.value_zero]
   apply Lp.ext
-  have h0ae : (HDiv.value z.1 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[
+  have h0ae : (HDiv.value z.val : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] 0 :=
     hval ▸ Lp.coeFn_zero (EuclideanSpace ℝ (Fin d)) 2 _
   filter_upwards [HDiv.value_sobolevH1VecToHDivL_ae (sobolevH10VecInclL u), h0ae,
     Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))] with x hx1 hx2 hx3
   have hui : (sobolevH10VecInclL u) i₀ = (w : W1p volume Ω 2) := by
     rw [sobolevH10VecInclL_apply]; simp [u]
-  have hxi : HDiv.value z.1 x i₀ = 0 := by rw [hx2]; rfl
+  have hxi : HDiv.value z.val x i₀ = 0 := by rw [hx2]; rfl
   rw [hx1 i₀, hui] at hxi; exact hxi.trans hx3.symm
 
 /-- Strict boundary separation on `B(0, 1) ⊆ ℝ^d` (`0 < d`): `e₀ ∉ H₀(div; B(0, 1))`. -/
@@ -1268,7 +1276,7 @@ private lemma norm_gradient_le_of_laplacian_subset_ball {n : ℕ}
     (q : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     {φ : W1p0 volume Ω 2} (hφ : IsWeakSolutionDirichlet (fun _ ↦ 1) 0 0 q φ) :
     ‖W1p.gradient (φ : W1p volume Ω 2)‖ ≤ 2 * R * ‖q‖ := by
-  have hpoinc := W1p.norm_value_le_mul_norm_gradient_of_subset_ball hsub φ.2
+  have hpoinc := W1p.norm_value_le_mul_norm_gradient_of_subset_ball hsub φ.property
   have heq := (isWeakSolutionDirichlet_iff (a := fun _ ↦ 1) (b := 0) (c := 0) q φ).1 hφ φ
   rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at heq
   have hinner : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -1326,7 +1334,7 @@ private lemma satisfiesInfSupWith_top_of_rightInverse {V Q : Type*} [NormedAddCo
     (B.bilinearComp (⊤ : Submodule ℝ V).subtypeL
       (⊤ : Submodule ℝ Q).subtypeL).flip.SatisfiesInfSupWith C⁻¹ := by
   refine satisfiesInfSupWith_of_rightInverse (inv_pos.mpr hC) fun q ↦ ?_
-  obtain ⟨z, hz_eq, hz_norm⟩ := hinv q.1
+  obtain ⟨z, hz_eq, hz_norm⟩ := hinv q.val
   refine ⟨⟨z, Submodule.mem_top⟩, ?_, ?_⟩
   · rw [ContinuousLinearMap.bilinearComp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
       Submodule.coe_subtypeL, Submodule.coe_subtype, hz_eq, ← Submodule.norm_coe q]
@@ -1358,10 +1366,10 @@ theorem existsUnique_mixedDarcy_unitBall_two
         (⊤ : Submodule ℝ (Lp ℝ 2 (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)))),
       (∀ w : (⊤ : Submodule ℝ (HDiv ⟨ball (0 : EuclideanSpace ℝ (Fin 2)) 1, isOpen_ball⟩)),
         ⟪invPermOp (isUniformlySPDOn_one (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))
-          isOpen_ball.measurableSet (HDiv.value zp.1.1), HDiv.value w.1⟫_ℝ -
-          ⟪HDiv.div w.1, zp.2.1⟫_ℝ = f w) ∧
+          isOpen_ball.measurableSet (HDiv.value zp.1.val), HDiv.value w.val⟫_ℝ -
+          ⟪HDiv.div w.val, zp.2.val⟫_ℝ = f w) ∧
       (∀ q : (⊤ : Submodule ℝ (Lp ℝ 2 (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)))),
-        ⟪HDiv.div zp.1.1, q.1⟫_ℝ = g q) := by
+        ⟪HDiv.div zp.1.val, q.val⟫_ℝ = g q) := by
   let Ω : Opens (EuclideanSpace ℝ (Fin 2)) := ⟨ball 0 1, isOpen_ball⟩
   obtain ⟨β, hβ⟩ := satisfiesInfSupWith_hDiv_l2_of_isBounded (n := 1) (Ω := Ω) isBounded_ball
   exact existsUnique_mixedDarcy_of_div_subset (Ω := Ω)
@@ -1426,7 +1434,7 @@ private lemma satisfiesInfSupWith_span_singleton_abstract {V Q : Type*} [NormedA
   have hq_pos : 0 < ‖q₀‖ := norm_pos_iff.mpr hq₀
   have hβ_pos : 0 < 2 * ‖q₀‖ / ‖v₀‖ := div_pos (mul_pos zero_lt_two hq_pos) hv_pos
   refine satisfiesInfSupWith_of_rightInverse hβ_pos fun q ↦ ?_
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp q.2
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp q.property
   have hq_norm : ‖q‖ = |c| * ‖q₀‖ := by
     rw [← Submodule.norm_coe q, ← hc, norm_smul, Real.norm_eq_abs]
   rcases eq_or_ne c 0 with rfl | hc0
@@ -1434,7 +1442,7 @@ private lemma satisfiesInfSupWith_span_singleton_abstract {V Q : Type*} [NormedA
     refine ⟨0, ?_, ?_⟩ <;> simp [hq0]
   · refine ⟨(c / 2) • z0, ?_, ?_⟩
     · rw [map_smul, smul_apply, ContinuousLinearMap.bilinearComp_apply, Submodule.coe_subtypeL,
-        Submodule.coe_subtype, Submodule.coe_subtypeL, Submodule.coe_subtype, hB q.1, ← hc,
+        Submodule.coe_subtype, Submodule.coe_subtypeL, Submodule.coe_subtype, hB q.val, ← hc,
         real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, smul_eq_mul,
         hq_norm, mul_pow, sq_abs]; ring
     · rw [norm_smul, Real.norm_eq_abs, abs_div, show |(2 : ℝ)| = 2 from abs_of_pos zero_lt_two,
@@ -1457,9 +1465,9 @@ theorem existsUnique_mixedDarcy_finiteDim_unitBall_two :
             (f : StrongDual ℝ Z_h) (g : StrongDual ℝ Q_h),
             ∃! zp : Z_h × Q_h,
               (∀ w : Z_h,
-                ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.1), HDiv.value w.1⟫_ℝ -
-                  ⟪HDiv.div w.1, zp.2.1⟫_ℝ = f w) ∧
-              (∀ q : Q_h, ⟪HDiv.div zp.1.1, q.1⟫_ℝ = g q) := by
+                ⟪invPermOp hK Ω.isOpen.measurableSet (HDiv.value zp.1.val), HDiv.value w.val⟫_ℝ -
+                  ⟪HDiv.div w.val, zp.2.val⟫_ℝ = f w) ∧
+              (∀ q : Q_h, ⟪HDiv.div zp.1.val, q.val⟫_ℝ = g q) := by
   intro Ω K
   obtain ⟨z_rad, oneLp, hz_ne, hone_ne, hz_div⟩ := exists_unitBall_two_rad_pair
   let Z_h : Submodule ℝ (HDiv Ω) := ℝ ∙ z_rad

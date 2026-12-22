@@ -61,6 +61,11 @@ Zykov maximization theorem for arbitrary clique-linear objectives, and the unive
   `SimpleGraph.minTriangleHitting_top_fin_four`,
   `SimpleGraph.maxEdgeDisjointTriangles_top_fin_four`,
   `SimpleGraph.minTriangleHitting_top_fin_four_eq_two_mul`.
+
+## References
+
+* Luis Chahua, Juan Gutiérrez, *On Tuza's Conjecture in Dense Graphs*, arXiv:2405.11409 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -375,15 +380,15 @@ theorem IsEdgeDisjointTriangleFamily.card_le_card_of_cliqueFree_deleteEdges {V :
     have hadj : G.Adj u v := hs3.isClique hu hv huv
     rw [deleteEdges_adj, Finset.mem_coe, not_and, not_not] at hnadj
     exact ⟨s(u, v), hnadj hadj, u, v, huv, hu, hv, rfl⟩
-  choose φ hφ_mem hφ_verts using fun (x : {s // s ∈ 𝒯}) ↦ hex x.1 x.2
+  choose φ hφ_mem hφ_verts using fun (x : {s // s ∈ 𝒯}) ↦ hex x.val x.property
   have hinj : Function.Injective φ := by
     intro x y hEq
     by_contra hne
-    have hne_val : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
+    have hne_val : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨u₁, v₁, huv₁, hu₁, hv₁, hφ₁⟩ := hφ_verts x
     obtain ⟨u₂, v₂, _, hu₂, hv₂, hφ₂⟩ := hφ_verts y
     have hsym : (s(u₁, v₁) : Sym2 V) = s(u₂, v₂) := hφ₁.symm.trans (hEq.trans hφ₂)
-    have hsub : ({u₁, v₁} : Finset V) ⊆ x.1 ∩ y.1 := by
+    have hsub : ({u₁, v₁} : Finset V) ⊆ x.val ∩ y.val := by
       intro w hw
       rcases Finset.mem_insert.mp hw with rfl | hw'
       · refine Finset.mem_inter.mpr ⟨hu₁, ?_⟩
@@ -393,8 +398,8 @@ theorem IsEdgeDisjointTriangleFamily.card_le_card_of_cliqueFree_deleteEdges {V :
         refine Finset.mem_inter.mpr ⟨hv₁, ?_⟩
         have hm : v₁ ∈ (s(u₂, v₂) : Sym2 V) := hsym ▸ Sym2.mem_mk_right u₁ v₁
         rcases Sym2.mem_iff.mp hm with rfl | rfl <;> assumption
-    have hle1 := h𝒯.card_inter_le_one x.2 y.2 hne_val
-    have hge2 : 2 ≤ #(x.1 ∩ y.1) := (Finset.card_pair huv₁).symm ▸ Finset.card_le_card hsub
+    have hle1 := h𝒯.card_inter_le_one x.property y.property hne_val
+    have hge2 : 2 ≤ #(x.val ∩ y.val) := (Finset.card_pair huv₁).symm ▸ Finset.card_le_card hsub
     omega
   rw [← Finset.card_attach]
   exact Finset.card_le_card_of_injOn φ (fun x _ ↦ Finset.mem_coe.mpr (hφ_mem x))
@@ -502,7 +507,7 @@ theorem minTriangleHitting_eq_maxEdgeDisjointTriangles_of_edgeDisjointTriangles 
     obtain ⟨a, b, _, hab, _, _, rfl⟩ := is3Clique_iff.mp (mem_cliqueFinset_iff.mp hs)
     refine ⟨s(a, b), G.mem_edgeFinset.mpr hab, Finset.mem_sym2_iff.mpr fun z hz ↦ ?_⟩
     rcases Sym2.mem_iff.mp hz with rfl | rfl <;> simp
-  choose φ hφ_edge hφ_sym using fun (x : {s // s ∈ G.cliqueFinset 3}) ↦ hex x.1 x.2
+  choose φ hφ_edge hφ_sym using fun (x : {s // s ∈ G.cliqueFinset 3}) ↦ hex x.val x.property
   let E : Finset (Sym2 V) := (G.cliqueFinset 3).attach.image φ
   have hcf : (G.deleteEdges (E : Set (Sym2 V))).CliqueFree 3 := by
     intro s hs
@@ -685,11 +690,11 @@ theorem minTriangleHitting_le_two_of_card_le_four {V : Type*} [Fintype V] [Decid
       let E : Finset (Sym2 V) := {s(e.symm 0, e.symm 1), s(e.symm 2, e.symm 3)}
       have hcardE : #E ≤ 2 := (Finset.card_insert_le _ _).trans (by simp)
       have hcol : (G.deleteEdges (E : Set (Sym2 V))).Colorable 2 := by
-        refine ⟨Coloring.mk (fun v ↦ if (e v).1 < 2 then (0 : Fin 2) else 1) ?_⟩
+        refine ⟨Coloring.mk (fun v ↦ if (e v).val < 2 then (0 : Fin 2) else 1) ?_⟩
         intro u v huv hc
         rw [deleteEdges_adj, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at huv
         have hne_fin : e u ≠ e v := e.injective.ne huv.1.ne
-        by_cases hu : (e u).1 < 2 <;> by_cases hv : (e v).1 < 2
+        by_cases hu : (e u).val < 2 <;> by_cases hv : (e v).val < 2
         · have hpair : (s(u, v) : Sym2 V) = s(e.symm 0, e.symm 1) := by
             have hu01 : e u = 0 ∨ e u = 1 := by omega
             have hv01 : e v = 0 ∨ e v = 1 := by omega
@@ -749,7 +754,7 @@ private lemma card_image_le_of_eq_imp_eq {α β γ : Type*} [DecidableEq β] [De
     (s : Finset α) {f : α → β} {g : α → γ}
     (hfg : ∀ x ∈ s, ∀ y ∈ s, f x = f y → g x = g y) :
     #(s.image g) ≤ #(s.image f) := by
-  choose φ hφ_mem hφ_eq using fun (c : {c // c ∈ s.image g}) ↦ Finset.mem_image.mp c.2
+  choose φ hφ_mem hφ_eq using fun (c : {c // c ∈ s.image g}) ↦ Finset.mem_image.mp c.property
   rw [← Finset.card_attach]
   exact Finset.card_le_card_of_injOn (fun c ↦ f (φ c))
     (fun c _ ↦ Finset.mem_coe.mpr (Finset.mem_image_of_mem f (hφ_mem c)))

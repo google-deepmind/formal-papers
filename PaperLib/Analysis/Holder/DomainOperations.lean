@@ -41,6 +41,12 @@ positive dilations `r • Ω` and perforation `Ωo \ closure Ωi` (`closure Ωi 
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapter 6.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

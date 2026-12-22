@@ -58,6 +58,8 @@ Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollar
   Math. 55, no. 2, 177–197 (DOI 10.7169/facm/2016.55.2.3).
 - Michaela Cully-Hugill (2023), *Primes between consecutive powers*, J. Number Theory 247,
   100–117 (DOI 10.1016/j.jnt.2022.12.002), Section 4.
+* Madieyna Diouf, *The gap $g_n$ between two consecutive primes satisfies $g_n=O({p_n}^{2/3})$*,
+  arXiv:2004.10528 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -123,7 +125,7 @@ private lemma log_396738_le : Real.log 396738 ≤ 129 / 10 := by
     calc (396738 : ℝ) ^ 10
         ≤ (27182 / 10000 : ℝ) ^ 129 := by norm_num
       _ ≤ (Real.exp 1) ^ 129 := pow_le_pow_left₀ (by norm_num) he 129
-      _ = Real.exp 129 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 129 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlog := Real.log_le_log (by positivity) hpow
   rw [Real.log_pow, Real.log_exp] at hlog
   push_cast at hlog
@@ -133,7 +135,7 @@ private lemma le_log_396737 : (103 / 8 : ℝ) ≤ Real.log 396737 := by
   have he : Real.exp 1 ≤ 27183 / 10000 := by linarith [Real.exp_one_lt_d9]
   have hpow : Real.exp 103 ≤ (396737 : ℝ) ^ 8 := by
     calc Real.exp 103
-        = (Real.exp 1) ^ 103 := by rw [← Real.exp_nat_mul]; norm_num
+        = (Real.exp 1) ^ 103 := by rw [← Real.exp_natCast_mul]; norm_num
       _ ≤ (27183 / 10000 : ℝ) ^ 103 := pow_le_pow_left₀ (Real.exp_pos 1).le he 103
       _ ≤ (396737 : ℝ) ^ 8 := by norm_num
   have hlog := Real.log_le_log (Real.exp_pos 103) hpow
@@ -380,7 +382,7 @@ theorem cullyHugill_exists_prime_between_cubes {x : ℝ}
   have hx_pos : 0 < x := lt_of_lt_of_le (Real.exp_pos E) hx
   have hcube_ge : Real.exp (3 * E) ≤ x ^ 3 := by
     have hexp_eq : Real.exp (3 * E) = (Real.exp E) ^ 3 := by
-      simpa using Real.exp_nat_mul E 3
+      simpa using Real.exp_natCast_mul 3 E
     rw [hexp_eq]
     exact pow_le_pow_left₀ (Real.exp_pos E).le hx 3
   obtain ⟨p, hp, hp_gt, hp_le⟩ := cullyHugill_dudek_exists_prime_Ioc_two_thirds hcube_ge
@@ -406,7 +408,7 @@ theorem cullyHugill_dudek_exists_prime_Ioc_of_two_pow_two_pow_fifty_le {N : ℕ}
   have hexp33 : Real.exp (32892 / 1000) ≤ (272 / 100 : ℝ) ^ 33 := by
     calc Real.exp (32892 / 1000)
         ≤ Real.exp 33 := Real.exp_le_exp.mpr (by norm_num)
-      _ = (Real.exp 1) ^ 33 := by simp [← Real.exp_nat_mul]
+      _ = (Real.exp 1) ^ 33 := by simp [← Real.exp_natCast_mul]
       _ ≤ (272 / 100 : ℝ) ^ 33 := pow_le_pow_left₀ (Real.exp_pos 1).le he_le 33
   have hexponent : 3 * Real.exp (32892 / 1000) ≤ ((2 ^ 50 : ℕ) : ℝ) * Real.log 2 := by
     rw [Nat.cast_pow, Nat.cast_ofNat]
@@ -415,7 +417,7 @@ theorem cullyHugill_dudek_exists_prime_Ioc_of_two_pow_two_pow_fifty_le {N : ℕ}
       mul_le_mul_of_nonneg_left hlog2_ge (by positivity)
     linarith [hnum, hmul, hexp33]
   have hpow_eq : Real.exp (((2 ^ 50 : ℕ) : ℝ) * Real.log 2) = ((2 ^ (2 ^ 50) : ℕ) : ℝ) := by
-    rw [Real.exp_nat_mul, Real.exp_log two_pos, Nat.cast_pow, Nat.cast_ofNat]
+    rw [Real.exp_natCast_mul, Real.exp_log two_pos, Nat.cast_pow, Nat.cast_ofNat]
   have hthresh : Real.exp (3 * Real.exp (32892 / 1000)) ≤ (N : ℝ) :=
     ((Real.exp_le_exp.mpr hexponent).trans_eq hpow_eq).trans (Nat.cast_le.mpr hN)
   exact cullyHugill_dudek_exists_prime_Ioc_two_thirds hthresh

@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 public import PaperLib.Combinatorics.WeightedSpectrum.Multipartite
+public import TauCeti.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.SpectralGraph.JoinSpectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # Adjacency Spectra of Complete Multipartite Graphs and Smith's Theorem
@@ -22,18 +23,18 @@ Smith's theorem characterizing finite simple graphs with exactly one positive ad
 
 ## Main declarations
 
-- **Esser–Harary characteristic polynomial** (`\label{thm:specgraph-esser-harary-charpoly}`):
+- **Esser–Harary characteristic polynomial**:
   `SimpleGraph.charpoly_completeMultipartiteQuotientMatrix_adjWeight`,
   `SimpleGraph.charpoly_adjMatrix_completeMultipartiteGraphFin`,
   `SimpleGraph.charpoly_adjMatrix_completeMultipartiteGraphFin_two`,
   `SimpleGraph.charpoly_adjMatrix_completeMultipartiteGraphFin_three`.
 - **Degree bounds & Esser–Harary largest-eigenvalue bounds**
-  (`\label{prop:specgraph-degree-bounds-radius}`):
+:
   `SimpleGraph.avgDegree_le_adjSpectralRadius`, `SimpleGraph.minDegree_le_adjSpectralRadius`,
   `SimpleGraph.adjSpectralRadius_le_maxDegree`,
   `SimpleGraph.sub_last_le_adjEigenvalues_zero_completeMultipartiteGraphFin`,
   `SimpleGraph.adjEigenvalues_zero_completeMultipartiteGraphFin_le_sub_first`.
-- **Esser–Harary interlacing & sign counts** (`\label{thm:specgraph-esser-harary-interlace}`):
+- **Esser–Harary interlacing & sign counts**:
   `SimpleGraph.symmCompleteMultipartiteQuotientMatrix_adjWeight_eq_diagonal_add_vecMulVec`,
   `SimpleGraph.quotientEigenvalues_completeMultipartite_interlace`,
   `SimpleGraph.quotientEigenvalues_completeMultipartite_zero_pos`,
@@ -45,7 +46,7 @@ Smith's theorem characterizing finite simple graphs with exactly one positive ad
   `SimpleGraph.card_zero_adjEigenvalues_completeMultipartiteGraphFin`,
   `SimpleGraph.card_neg_adjEigenvalues_completeMultipartiteGraphFin`.
 - **Isolated-vertex zero insertion & equipartite spectra**
-  (`\label{prop:specgraph-bot-sum-equipartite}`):
+:
   `SimpleGraph.adjEigenvalues_bot_sum`, `SimpleGraph.adjEigenvalues_bot_sum_of_lt`,
   `SimpleGraph.adjEigenvalues_bot_sum_of_mem`, `SimpleGraph.adjEigenvalues_bot_sum_of_le`,
   `SimpleGraph.card_pos_adjEigenvalues_bot_sum`, `SimpleGraph.card_zero_adjEigenvalues_bot_sum`,
@@ -56,17 +57,22 @@ Smith's theorem characterizing finite simple graphs with exactly one positive ad
   `SimpleGraph.adjEigenvalues_completeEquipartiteGraph_three`,
   `SimpleGraph.adjEigenvalues_completeMultipartiteGraphFin_two_const`,
   `SimpleGraph.adjEigenvalues_completeMultipartiteGraphFin_three_const`.
-- **Smith's theorem** (`\label{thm:specgraph-smith}`):
+- **Smith's theorem**:
   `SimpleGraph.isCompleteMultipartite_iff_forall`, `SimpleGraph.Iso.isCompleteMultipartite_iff`,
   `SimpleGraph.isCompleteMultipartite_iff_exists_iso_completeMultipartiteGraphFin`,
   `SimpleGraph.support_nonempty_and_isCompleteMultipartite_induce_support_iff`,
   `SimpleGraph.card_pos_adjEigenvalues_eq_one_iff`,
   `SimpleGraph.card_pos_adjEigenvalues_eq_one_iff_exists_iso_bot_sum_completeMultipartite`.
-- **Concrete `[Nontrivial]` witnesses** (`\label{prop:specgraph-multipartite-witnesses}`):
+- **Concrete `[Nontrivial]` witnesses**:
   `SimpleGraph.isCompleteMultipartite_completeMultipartiteGraphFin_one_two`,
   `SimpleGraph.card_pos_adjEigenvalues_completeMultipartiteGraphFin_one_two`,
   `SimpleGraph.not_isCompleteMultipartite_pathGraph_four`,
   `SimpleGraph.card_pos_adjEigenvalues_pathGraph_four`.
+
+## References
+
+* Arthur Braida, Simon Martiel, Ioan Todinca, *Anti-crossings occurrence as exponentially
+  closing gaps in Quantum Annealing*, arXiv:2304.12872 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,31 +97,31 @@ private lemma eigenvalues₀_eq_of_roots_charpoly_eq {ι : Type*} [Fintype ι] [
 
 private lemma multiset_map_fin_congr {m n : ℕ} (h : m = n) (f : Fin m → ℝ) :
     Multiset.map f Finset.univ.val =
-      Multiset.map (fun i : Fin n ↦ f ⟨i.1, h ▸ i.2⟩) Finset.univ.val := by
+      Multiset.map (fun i : Fin n ↦ f ⟨i.val, h ▸ i.isLt⟩) Finset.univ.val := by
   subst h; rfl
 
 private lemma multiset_map_fin_add {a b : ℕ} (f : Fin (a + b) → ℝ) :
     Multiset.map f Finset.univ.val =
-      Multiset.map (fun i : Fin a ↦ f ⟨i.1, by omega⟩) Finset.univ.val +
-        Multiset.map (fun i : Fin b ↦ f ⟨a + i.1, by omega⟩) Finset.univ.val := by
+      Multiset.map (fun i : Fin a ↦ f ⟨i.val, by omega⟩) Finset.univ.val +
+        Multiset.map (fun i : Fin b ↦ f ⟨a + i.val, by omega⟩) Finset.univ.val := by
   rw [Fin.univ_val_map, Fin.univ_val_map, Fin.univ_val_map]
   change (↑(List.ofFn f) : Multiset ℝ) =
-    ↑((List.ofFn fun i : Fin a ↦ f ⟨i.1, by omega⟩) ++
-      (List.ofFn fun i : Fin b ↦ f ⟨a + i.1, by omega⟩))
+    ↑((List.ofFn fun i : Fin a ↦ f ⟨i.val, by omega⟩) ++
+      (List.ofFn fun i : Fin b ↦ f ⟨a + i.val, by omega⟩))
   congr 1
   refine List.ext_getElem (by simp) fun i hi1 _ ↦ ?_
   rw [List.length_ofFn] at hi1
   by_cases h : i < a
   · rw [List.getElem_ofFn, List.getElem_append_left (by simp [h]), List.getElem_ofFn]
-  · have hge : (List.ofFn fun j : Fin a ↦ f ⟨j.1, by omega⟩).length ≤ i := by simp; omega
+  · have hge : (List.ofFn fun j : Fin a ↦ f ⟨j.val, by omega⟩).length ≤ i := by simp; omega
     rw [List.getElem_ofFn, List.getElem_append_right hge, List.getElem_ofFn]
     congr 1; exact Fin.ext (by simp; omega)
 
 private lemma multiset_map_fin_split3 {N a b c : ℕ} (h : N = a + b + c) (f : Fin N → ℝ) :
     Multiset.map f Finset.univ.val =
-      Multiset.map (fun i : Fin a ↦ f ⟨i.1, by omega⟩) Finset.univ.val +
-        Multiset.map (fun i : Fin b ↦ f ⟨a + i.1, by omega⟩) Finset.univ.val +
-        Multiset.map (fun i : Fin c ↦ f ⟨a + b + i.1, by omega⟩) Finset.univ.val := by
+      Multiset.map (fun i : Fin a ↦ f ⟨i.val, by omega⟩) Finset.univ.val +
+        Multiset.map (fun i : Fin b ↦ f ⟨a + i.val, by omega⟩) Finset.univ.val +
+        Multiset.map (fun i : Fin c ↦ f ⟨a + b + i.val, by omega⟩) Finset.univ.val := by
   subst h; rw [multiset_map_fin_add, multiset_map_fin_add]
 
 private lemma multiset_map_fin_one (f : Fin 1 → ℝ) :
@@ -383,10 +389,10 @@ eigenvalues `μ` of `symmCompleteMultipartiteQuotientMatrix p adjWeight` satisfy
 theorem quotientEigenvalues_completeMultipartite_interlace {r : ℕ} {p : Fin r → ℕ}
     (hmono : Monotone p) (j : Fin (r - 1)) :
     let hS := isHermitian_symmCompleteMultipartiteQuotientMatrix p adjWeight adjWeight_comm
-    (p ⟨j.1, by omega⟩ : ℝ) ≤ -hS.eigenvalues₀ ⟨j.1 + 1, by simp; omega⟩ ∧
-      -hS.eigenvalues₀ ⟨j.1 + 1, by simp; omega⟩ ≤ (p ⟨j.1 + 1, by omega⟩ : ℝ) := by
+    (p ⟨j.val, by omega⟩ : ℝ) ≤ -hS.eigenvalues₀ ⟨j.val + 1, by simp; omega⟩ ∧
+      -hS.eigenvalues₀ ⟨j.val + 1, by simp; omega⟩ ≤ (p ⟨j.val + 1, by omega⟩ : ℝ) := by
   intro hS
-  have hjlt : j.1 < r - 1 := j.isLt
+  have hjlt : j.val < r - 1 := j.isLt
   let D : Matrix (Fin r) (Fin r) ℝ := Matrix.diagonal (fun i : Fin r ↦ -(p i : ℝ))
   let v : Fin r → ℝ := fun i : Fin r ↦ Real.sqrt (p i : ℝ)
   let P : Matrix (Fin r) (Fin r) ℝ := Matrix.vecMulVec v v
@@ -405,31 +411,31 @@ theorem quotientEigenvalues_completeMultipartite_interlace {r : ℕ} {p : Fin r 
     rw [hDeq, (hD.add hP).roots_charpoly_eq_eigenvalues₀]; rfl
   constructor
   · have hup := hD.eigenvalues₀_add_le hP
-      (i := ⟨j.1, by simp; omega⟩) (j := ⟨1, by simp; omega⟩) (k := ⟨j.1 + 1, by simp; omega⟩)
+      (i := ⟨j.val, by simp; omega⟩) (j := ⟨1, by simp; omega⟩) (k := ⟨j.val + 1, by simp; omega⟩)
       (by simp)
     have hP1 : hP.eigenvalues₀ ⟨1, by simp; omega⟩ = 0 :=
       hP_psd.eigenvalues₀_eq_zero_of_rank_le hP_rank _ le_rfl
-    have hDj : hD.eigenvalues₀ ⟨j.1, by simp; omega⟩ = -(p ⟨j.1, by omega⟩ : ℝ) := by
+    have hDj : hD.eigenvalues₀ ⟨j.val, by simp; omega⟩ = -(p ⟨j.val, by omega⟩ : ℝ) := by
       rw [hDeig]; rfl
     rw [hSeig]; linarith
   · have hlo := hD.le_eigenvalues₀_add hP
-      (i := ⟨j.1 + 1, by simp; omega⟩) (j := ⟨r - 1, by simp; omega⟩)
-      (k := ⟨j.1 + 1, by simp; omega⟩) (by simp; omega)
+      (i := ⟨j.val + 1, by simp; omega⟩) (j := ⟨r - 1, by simp; omega⟩)
+      (k := ⟨j.val + 1, by simp; omega⟩) (by simp; omega)
     have hPlast : 0 ≤ hP.eigenvalues₀ ⟨r - 1, by simp; omega⟩ := hP_psd.eigenvalues₀_nonneg _
-    have hDj1 : hD.eigenvalues₀ ⟨j.1 + 1, by simp; omega⟩ = -(p ⟨j.1 + 1, by omega⟩ : ℝ) := by
+    have hDj1 : hD.eigenvalues₀ ⟨j.val + 1, by simp; omega⟩ = -(p ⟨j.val + 1, by omega⟩ : ℝ) := by
       rw [hDeig]; rfl
     rw [hSeig]; linarith
 
 private lemma quotientEigenvalues_completeMultipartite_neg {r : ℕ} {p : Fin r → ℕ}
-    (hmono : Monotone p) (hp : ∀ i, 1 ≤ p i) (k : Fin (Fintype.card (Fin r))) (hk : 1 ≤ k.1) :
+    (hmono : Monotone p) (hp : ∀ i, 1 ≤ p i) (k : Fin (Fintype.card (Fin r))) (hk : 1 ≤ k.val) :
     (isHermitian_symmCompleteMultipartiteQuotientMatrix p adjWeight adjWeight_comm).eigenvalues₀
       k < 0 := by
-  have hk_lt : k.1 < r := by simpa using k.isLt
-  have hle := (quotientEigenvalues_completeMultipartite_interlace hmono ⟨k.1 - 1, by omega⟩).1
-  have hidx : (⟨(k.1 - 1) + 1, by simp; omega⟩ : Fin (Fintype.card (Fin r))) = k :=
+  have hk_lt : k.val < r := by simpa using k.isLt
+  have hle := (quotientEigenvalues_completeMultipartite_interlace hmono ⟨k.val - 1, by omega⟩).1
+  have hidx : (⟨(k.val - 1) + 1, by simp; omega⟩ : Fin (Fintype.card (Fin r))) = k :=
     Fin.ext (by simp; omega)
   rw [hidx] at hle
-  linarith [show (1 : ℝ) ≤ (p ⟨k.1 - 1, by omega⟩ : ℝ) from Nat.one_le_cast.mpr (hp _)]
+  linarith [show (1 : ℝ) ≤ (p ⟨k.val - 1, by omega⟩ : ℝ) from Nat.one_le_cast.mpr (hp _)]
 
 /-- For `2 ≤ r` and monotone nonempty part sizes `p : Fin r → ℕ`, the largest eigenvalue of
 `symmCompleteMultipartiteQuotientMatrix p adjWeight` is strictly positive. -/
@@ -466,10 +472,10 @@ private lemma adjEigenvalues_completeMultipartiteGraphFin_eq_piecewise {r : ℕ}
     let N := ∑ i : Fin r, p i
     ∀ k : Fin (Fintype.card (Σ i : Fin r, Fin (p i))),
       (completeMultipartiteGraphFin p).adjEigenvalues k =
-        if k.1 = 0 then hS.eigenvalues₀ ⟨0, by simp; omega⟩
-        else if k.1 ≤ N - r then 0
-        else hS.eigenvalues₀ ⟨k.1 - (N - r), by
-          have hk : k.1 < N := by simpa [N, card_sigma_fin] using k.isLt
+        if k.val = 0 then hS.eigenvalues₀ ⟨0, by simp; omega⟩
+        else if k.val ≤ N - r then 0
+        else hS.eigenvalues₀ ⟨k.val - (N - r), by
+          have hk : k.val < N := by simpa [N, card_sigma_fin] using k.isLt
           have hNr : r ≤ N := sum_ge_card_of_one_le hp
           simp; omega⟩ := by
   intro hS N
@@ -478,14 +484,14 @@ private lemma adjEigenvalues_completeMultipartiteGraphFin_eq_piecewise {r : ℕ}
   have hμ0 : 0 < hS.eigenvalues₀ ⟨0, by simp; omega⟩ :=
     quotientEigenvalues_completeMultipartite_zero_pos hr hmono hp
   let f : Fin (Fintype.card (Σ i : Fin r, Fin (p i))) → ℝ := fun k ↦
-    if k.1 = 0 then hS.eigenvalues₀ ⟨0, by simp; omega⟩
-    else if k.1 ≤ N - r then 0
-    else hS.eigenvalues₀ ⟨k.1 - (N - r), by
-      have hk : k.1 < N := by rw [← hcardN]; exact k.isLt
+    if k.val = 0 then hS.eigenvalues₀ ⟨0, by simp; omega⟩
+    else if k.val ≤ N - r then 0
+    else hS.eigenvalues₀ ⟨k.val - (N - r), by
+      have hk : k.val < N := by rw [← hcardN]; exact k.isLt
       simp; omega⟩
   have hf_anti : Antitone f := by
     intro a b hab
-    have hab' : a.1 ≤ b.1 := hab
+    have hab' : a.val ≤ b.val := hab
     dsimp only [f]
     split_ifs with hb0 ha0 ha1 hb1 ha2 ha3
     · exact le_rfl
@@ -509,22 +515,22 @@ private lemma adjEigenvalues_completeMultipartiteGraphFin_eq_piecewise {r : ℕ}
       multiset_map_fin_congr (show Fintype.card (Fin r) = 1 + (r - 1) by simp; omega)
         hS.eigenvalues₀,
       multiset_map_fin_add]
-    have h1 : Multiset.map (fun i : Fin 1 ↦ f ⟨i.1, by rw [hcardN]; omega⟩) Finset.univ.val =
-        Multiset.map (fun i : Fin 1 ↦ hS.eigenvalues₀ ⟨i.1, by simp; omega⟩) Finset.univ.val :=
+    have h1 : Multiset.map (fun i : Fin 1 ↦ f ⟨i.val, by rw [hcardN]; omega⟩) Finset.univ.val =
+        Multiset.map (fun i : Fin 1 ↦ hS.eigenvalues₀ ⟨i.val, by simp; omega⟩) Finset.univ.val :=
       Multiset.map_congr rfl fun i _ ↦ by
-        simp only [f, show i.1 = 0 by omega, ↓reduceIte]
-    have h2 : Multiset.map (fun i : Fin (N - r) ↦ f ⟨1 + i.1, by rw [hcardN]; omega⟩)
+        simp only [f, show i.val = 0 by omega, ↓reduceIte]
+    have h2 : Multiset.map (fun i : Fin (N - r) ↦ f ⟨1 + i.val, by rw [hcardN]; omega⟩)
         Finset.univ.val = Multiset.replicate (N - r) 0 := by
       rw [← multiset_map_fin_const (N - r) 0]
       exact Multiset.map_congr rfl fun i _ ↦ by
-        simp only [f, show 1 + i.1 ≠ 0 by omega, show 1 + i.1 ≤ N - r by omega, ↓reduceIte]
-    have h3 : Multiset.map (fun i : Fin (r - 1) ↦ f ⟨1 + (N - r) + i.1, by rw [hcardN]; omega⟩)
+        simp only [f, show 1 + i.val ≠ 0 by omega, show 1 + i.val ≤ N - r by omega, ↓reduceIte]
+    have h3 : Multiset.map (fun i : Fin (r - 1) ↦ f ⟨1 + (N - r) + i.val, by rw [hcardN]; omega⟩)
         Finset.univ.val =
-        Multiset.map (fun i : Fin (r - 1) ↦ hS.eigenvalues₀ ⟨1 + i.1, by simp; omega⟩)
+        Multiset.map (fun i : Fin (r - 1) ↦ hS.eigenvalues₀ ⟨1 + i.val, by simp; omega⟩)
           Finset.univ.val :=
       Multiset.map_congr rfl fun i _ ↦ by
-        simp only [f, show 1 + (N - r) + i.1 ≠ 0 by omega,
-          show ¬ (1 + (N - r) + i.1 ≤ N - r) by omega, ↓reduceIte]
+        simp only [f, show 1 + (N - r) + i.val ≠ 0 by omega,
+          show ¬ (1 + (N - r) + i.val ≤ N - r) by omega, ↓reduceIte]
         congr 1; exact Fin.ext (by simp; omega)
     rw [h1, h2, h3]; abel
   intro k
@@ -552,10 +558,10 @@ theorem adjEigenvalues_completeMultipartiteGraphFin_zero {r : ℕ} (hr : 2 ≤ r
 theorem adjEigenvalues_completeMultipartiteGraphFin_middle {r : ℕ} (hr : 2 ≤ r) {p : Fin r → ℕ}
     (hmono : Monotone p) (hp : ∀ i, 1 ≤ p i)
     (k : Fin (Fintype.card (Σ i : Fin r, Fin (p i))))
-    (hk₁ : 1 ≤ k.1) (hk₂ : k.1 ≤ (∑ i : Fin r, p i) - r) :
+    (hk₁ : 1 ≤ k.val) (hk₂ : k.val ≤ (∑ i : Fin r, p i) - r) :
     (completeMultipartiteGraphFin p).adjEigenvalues k = 0 := by
   have heq := adjEigenvalues_completeMultipartiteGraphFin_eq_piecewise hr hmono hp k
-  simp only [show k.1 ≠ 0 by omega, ↓reduceIte, hk₂] at heq
+  simp only [show k.val ≠ 0 by omega, ↓reduceIte, hk₂] at heq
   exact heq
 
 /-- **Esser–Harary interlacing (negative tail identification)**: for `2 ≤ r` and monotone nonempty
@@ -564,15 +570,15 @@ part sizes `p : Fin r → ℕ`, the last `r - 1` adjacency eigenvalues of
 theorem adjEigenvalues_completeMultipartiteGraphFin_tail {r : ℕ} (hr : 2 ≤ r) {p : Fin r → ℕ}
     (hmono : Monotone p) (hp : ∀ i, 1 ≤ p i) (j : Fin (r - 1)) :
     (completeMultipartiteGraphFin p).adjEigenvalues
-        ⟨(∑ i : Fin r, p i) - r + 1 + j.1, by
+        ⟨(∑ i : Fin r, p i) - r + 1 + j.val, by
           rw [card_sigma_fin]; have := sum_ge_card_of_one_le hp; omega⟩ =
       (isHermitian_symmCompleteMultipartiteQuotientMatrix p adjWeight adjWeight_comm).eigenvalues₀
-        ⟨j.1 + 1, by simp; omega⟩ := by
+        ⟨j.val + 1, by simp; omega⟩ := by
   have hNr := sum_ge_card_of_one_le hp
   have heq := adjEigenvalues_completeMultipartiteGraphFin_eq_piecewise hr hmono hp
-    ⟨(∑ i : Fin r, p i) - r + 1 + j.1, by rw [card_sigma_fin]; omega⟩
-  simp only [show (∑ i : Fin r, p i) - r + 1 + j.1 ≠ 0 by omega,
-    show ¬ ((∑ i : Fin r, p i) - r + 1 + j.1 ≤ (∑ i : Fin r, p i) - r) by omega,
+    ⟨(∑ i : Fin r, p i) - r + 1 + j.val, by rw [card_sigma_fin]; omega⟩
+  simp only [show (∑ i : Fin r, p i) - r + 1 + j.val ≠ 0 by omega,
+    show ¬ ((∑ i : Fin r, p i) - r + 1 + j.val ≤ (∑ i : Fin r, p i) - r) by omega,
     ↓reduceIte] at heq
   rw [heq]; congr 1; exact Fin.ext (by simp; omega)
 
@@ -582,14 +588,14 @@ interlace the negated part sizes: `p j ≤ -λ_{(∑ p_i) - r + 1 + j} ≤ p (j 
 `j : Fin (r - 1)`. -/
 theorem adjEigenvalues_completeMultipartiteGraphFin_interlace {r : ℕ} (hr : 2 ≤ r) {p : Fin r → ℕ}
     (hmono : Monotone p) (hp : ∀ i, 1 ≤ p i) (j : Fin (r - 1)) :
-    (p ⟨j.1, by omega⟩ : ℝ) ≤
+    (p ⟨j.val, by omega⟩ : ℝ) ≤
         -(completeMultipartiteGraphFin p).adjEigenvalues
-          ⟨(∑ i : Fin r, p i) - r + 1 + j.1, by
+          ⟨(∑ i : Fin r, p i) - r + 1 + j.val, by
             rw [card_sigma_fin]; have := sum_ge_card_of_one_le hp; omega⟩ ∧
       -(completeMultipartiteGraphFin p).adjEigenvalues
-          ⟨(∑ i : Fin r, p i) - r + 1 + j.1, by
+          ⟨(∑ i : Fin r, p i) - r + 1 + j.val, by
             rw [card_sigma_fin]; have := sum_ge_card_of_one_le hp; omega⟩ ≤
-        (p ⟨j.1 + 1, by omega⟩ : ℝ) := by
+        (p ⟨j.val + 1, by omega⟩ : ℝ) := by
   rw [adjEigenvalues_completeMultipartiteGraphFin_tail hr hmono hp j]
   exact quotientEigenvalues_completeMultipartite_interlace hmono j
 
@@ -619,10 +625,10 @@ private lemma sign_counts_completeMultipartiteGraphFin_of_monotone {r : ℕ} (hr
   let hS := isHermitian_symmCompleteMultipartiteQuotientMatrix p adjWeight adjWeight_comm
   have hμ0 : 0 < hS.eigenvalues₀ ⟨0, by simp; omega⟩ :=
     quotientEigenvalues_completeMultipartite_zero_pos hr hmono hp
-  have hμneg : ∀ j : Fin (r - 1), hS.eigenvalues₀ ⟨1 + j.1, by simp; omega⟩ < 0 := fun j ↦
+  have hμneg : ∀ j : Fin (r - 1), hS.eigenvalues₀ ⟨1 + j.val, by simp; omega⟩ < 0 := fun j ↦
     quotientEigenvalues_completeMultipartite_neg hmono hp _ (by simp)
   let tail : Multiset ℝ :=
-    Multiset.map (fun j : Fin (r - 1) ↦ hS.eigenvalues₀ ⟨1 + j.1, by simp; omega⟩) Finset.univ.val
+    Multiset.map (fun j : Fin (r - 1) ↦ hS.eigenvalues₀ ⟨1 + j.val, by simp; omega⟩) Finset.univ.val
   have hroots : ((completeMultipartiteGraphFin p).adjMatrix ℝ).charpoly.roots =
       {hS.eigenvalues₀ ⟨0, by simp; omega⟩} + tail +
         Multiset.replicate ((∑ i : Fin r, p i) - r) 0 := by
@@ -712,7 +718,7 @@ private lemma roots_charpoly_bot_sum_adjMatrix_real {W : Type*} [Fintype W] [Dec
   have hbot : ((⊥ : SimpleGraph (Fin t)).adjMatrix ℝ).charpoly = Polynomial.X ^ t := by
     rw [show (⊥ : SimpleGraph (Fin t)).adjMatrix ℝ = 0 by ext; simp [adjMatrix_apply],
       Matrix.charpoly_zero, Fintype.card_fin]
-  rw [charpoly_adjMatrix_sum, hbot,
+  rw [adjMatrix_sum, Matrix.charpoly_fromBlocks_zero₁₂, hbot,
     Polynomial.roots_mul (mul_ne_zero (Polynomial.monic_X_pow t).ne_zero
       (Matrix.charpoly_monic _).ne_zero),
     Polynomial.roots_X_pow, Multiset.nsmul_singleton]
@@ -726,54 +732,54 @@ theorem adjEigenvalues_bot_sum {W : Type*} [Fintype W] [DecidableEq W]
     (i : Fin (Fintype.card (Fin t ⊕ W))) :
     let k := (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card
     ((⊥ : SimpleGraph (Fin t)) ⊕g G).adjEigenvalues i =
-      if h₁ : i.1 < k then
-        G.adjEigenvalues ⟨i.1, lt_of_lt_of_le h₁ (by
+      if h₁ : i.val < k then
+        G.adjEigenvalues ⟨i.val, lt_of_lt_of_le h₁ (by
           simpa using Finset.card_le_univ
             (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j))⟩
-      else if h₂ : i.1 < k + t then 0
+      else if h₂ : i.val < k + t then 0
       else
-        G.adjEigenvalues ⟨i.1 - t, by
-          have hi : i.1 < t + Fintype.card W := by simpa [Fintype.card_sum] using i.isLt
+        G.adjEigenvalues ⟨i.val - t, by
+          have hi : i.val < t + Fintype.card W := by simpa [Fintype.card_sum] using i.isLt
           omega⟩ := by
   intro k
   have hk_le : k ≤ Fintype.card W := by
     simpa [k] using Finset.card_le_univ (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j)
   have hcard : Fintype.card (Fin t ⊕ W) = t + Fintype.card W := by simp
-  have hpos_iff : ∀ j : Fin (Fintype.card W), 0 < G.adjEigenvalues j ↔ j.1 < k := fun j ↦
+  have hpos_iff : ∀ j : Fin (Fintype.card W), 0 < G.adjEigenvalues j ↔ j.val < k := fun j ↦
     (Tuple.lt_card_gt_iff_apply_gt_of_antitone G.adjEigenvalues_antitone).symm
   let f : Fin (Fintype.card (Fin t ⊕ W)) → ℝ := fun m ↦
-    if h₁ : m.1 < k then G.adjEigenvalues ⟨m.1, lt_of_lt_of_le h₁ hk_le⟩
-    else if h₂ : m.1 < k + t then 0
-    else G.adjEigenvalues ⟨m.1 - t, by
-      have hm : m.1 < t + Fintype.card W := by rw [← hcard]; exact m.isLt
+    if h₁ : m.val < k then G.adjEigenvalues ⟨m.val, lt_of_lt_of_le h₁ hk_le⟩
+    else if h₂ : m.val < k + t then 0
+    else G.adjEigenvalues ⟨m.val - t, by
+      have hm : m.val < t + Fintype.card W := by rw [← hcard]; exact m.isLt
       omega⟩
   have hf_anti : Antitone f := by
     intro a b hab
-    have hab' : a.1 ≤ b.1 := hab
-    have hb_lt : b.1 < t + Fintype.card W := by rw [← hcard]; exact b.isLt
+    have hab' : a.val ≤ b.val := hab
+    have hb_lt : b.val < t + Fintype.card W := by rw [← hcard]; exact b.isLt
     dsimp only [f]
-    by_cases ha1 : a.1 < k
+    by_cases ha1 : a.val < k
     · simp only [ha1, ↓reduceDIte]
-      by_cases hb1 : b.1 < k
+      by_cases hb1 : b.val < k
       · simp only [hb1, ↓reduceDIte]
         exact G.adjEigenvalues_antitone (by simp only [Fin.le_def]; omega)
       · simp only [hb1, ↓reduceDIte]
-        by_cases hb2 : b.1 < k + t
+        by_cases hb2 : b.val < k + t
         · simp only [hb2, ↓reduceDIte]
-          exact ((hpos_iff ⟨a.1, lt_of_lt_of_le ha1 hk_le⟩).mpr ha1).le
+          exact ((hpos_iff ⟨a.val, lt_of_lt_of_le ha1 hk_le⟩).mpr ha1).le
         · simp only [hb2, ↓reduceDIte]
           exact G.adjEigenvalues_antitone (by simp only [Fin.le_def]; omega)
-    · have hb1 : ¬ b.1 < k := by omega
+    · have hb1 : ¬ b.val < k := by omega
       simp only [ha1, hb1, ↓reduceDIte]
-      by_cases ha2 : a.1 < k + t
+      by_cases ha2 : a.val < k + t
       · simp only [ha2, ↓reduceDIte]
-        by_cases hb2 : b.1 < k + t
+        by_cases hb2 : b.val < k + t
         · simp only [hb2, ↓reduceDIte, le_rfl]
         · simp only [hb2, ↓reduceDIte]
           exact le_of_not_gt fun hpos ↦ by
-            have := (hpos_iff ⟨b.1 - t, by omega⟩).mp hpos
+            have := (hpos_iff ⟨b.val - t, by omega⟩).mp hpos
             simp at this; omega
-      · simp only [ha2, show ¬ b.1 < k + t by omega, ↓reduceDIte]
+      · simp only [ha2, show ¬ b.val < k + t by omega, ↓reduceDIte]
         exact G.adjEigenvalues_antitone (by simp only [Fin.le_def]; omega)
   have hroots : (((⊥ : SimpleGraph (Fin t)) ⊕g G).adjMatrix ℝ).charpoly.roots =
       Multiset.map f Finset.univ.val := by
@@ -783,21 +789,21 @@ theorem adjEigenvalues_bot_sum {W : Type*} [Fintype W] [DecidableEq W]
       multiset_map_fin_congr (show Fintype.card W = k + (Fintype.card W - k) by omega)
         G.adjEigenvalues,
       multiset_map_fin_add]
-    have h1 : Multiset.map (fun j : Fin k ↦ f ⟨j.1, by rw [hcard]; omega⟩) Finset.univ.val =
-        Multiset.map (fun j : Fin k ↦ G.adjEigenvalues ⟨j.1, by omega⟩) Finset.univ.val :=
+    have h1 : Multiset.map (fun j : Fin k ↦ f ⟨j.val, by rw [hcard]; omega⟩) Finset.univ.val =
+        Multiset.map (fun j : Fin k ↦ G.adjEigenvalues ⟨j.val, by omega⟩) Finset.univ.val :=
       Multiset.map_congr rfl fun j _ ↦ by simp only [f, j.isLt, ↓reduceDIte]
-    have h2 : Multiset.map (fun j : Fin t ↦ f ⟨k + j.1, by rw [hcard]; omega⟩) Finset.univ.val =
+    have h2 : Multiset.map (fun j : Fin t ↦ f ⟨k + j.val, by rw [hcard]; omega⟩) Finset.univ.val =
         Multiset.replicate t 0 := by
       rw [← multiset_map_fin_const t 0]
       exact Multiset.map_congr rfl fun j _ ↦ by
-        simp only [f, show ¬ (k + j.1 < k) by omega, show k + j.1 < k + t by omega, ↓reduceDIte]
+        simp only [f, show ¬ (k + j.val < k) by omega, show k + j.val < k + t by omega, ↓reduceDIte]
     have h3 : Multiset.map (fun j : Fin (Fintype.card W - k) ↦
-        f ⟨k + t + j.1, by rw [hcard]; omega⟩) Finset.univ.val =
-        Multiset.map (fun j : Fin (Fintype.card W - k) ↦ G.adjEigenvalues ⟨k + j.1, by omega⟩)
+        f ⟨k + t + j.val, by rw [hcard]; omega⟩) Finset.univ.val =
+        Multiset.map (fun j : Fin (Fintype.card W - k) ↦ G.adjEigenvalues ⟨k + j.val, by omega⟩)
           Finset.univ.val :=
       Multiset.map_congr rfl fun j _ ↦ by
-        simp only [f, show ¬ (k + t + j.1 < k) by omega,
-          show ¬ (k + t + j.1 < k + t) by omega, ↓reduceDIte]
+        simp only [f, show ¬ (k + t + j.val < k) by omega,
+          show ¬ (k + t + j.val < k + t) by omega, ↓reduceDIte]
         congr 1; exact Fin.ext (by simp; omega)
     rw [h1, h2, h3]; abel
   exact congrFun (adjEigenvalues_eq_of_roots_eq ((⊥ : SimpleGraph (Fin t)) ⊕g G) f hf_anti hroots) i
@@ -807,9 +813,9 @@ eigenvalues of `G`, `((⊥ : SimpleGraph (Fin t)) ⊕g G).adjEigenvalues i = G.a
 theorem adjEigenvalues_bot_sum_of_lt {W : Type*} [Fintype W] [DecidableEq W]
     (t : ℕ) (G : SimpleGraph W) [DecidableRel G.Adj]
     (i : Fin (Fintype.card (Fin t ⊕ W)))
-    (hi : i.1 < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card) :
+    (hi : i.val < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card) :
     ((⊥ : SimpleGraph (Fin t)) ⊕g G).adjEigenvalues i =
-      G.adjEigenvalues ⟨i.1, lt_of_lt_of_le hi (by
+      G.adjEigenvalues ⟨i.val, lt_of_lt_of_le hi (by
         simpa using Finset.card_le_univ
           (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j))⟩ := by
   rw [adjEigenvalues_bot_sum]; simp only [hi, ↓reduceDIte]
@@ -819,8 +825,8 @@ theorem adjEigenvalues_bot_sum_of_lt {W : Type*} [Fintype W] [DecidableEq W]
 theorem adjEigenvalues_bot_sum_of_mem {W : Type*} [Fintype W] [DecidableEq W]
     (t : ℕ) (G : SimpleGraph W) [DecidableRel G.Adj]
     (i : Fin (Fintype.card (Fin t ⊕ W)))
-    (hi₁ : (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card ≤ i.1)
-    (hi₂ : i.1 < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card + t) :
+    (hi₁ : (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card ≤ i.val)
+    (hi₂ : i.val < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card + t) :
     ((⊥ : SimpleGraph (Fin t)) ⊕g G).adjEigenvalues i = 0 := by
   rw [adjEigenvalues_bot_sum]; simp only [not_lt.mpr hi₁, hi₂, ↓reduceDIte]
 
@@ -829,12 +835,12 @@ theorem adjEigenvalues_bot_sum_of_mem {W : Type*} [Fintype W] [DecidableEq W]
 theorem adjEigenvalues_bot_sum_of_le {W : Type*} [Fintype W] [DecidableEq W]
     (t : ℕ) (G : SimpleGraph W) [DecidableRel G.Adj]
     (i : Fin (Fintype.card (Fin t ⊕ W)))
-    (hi : (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card + t ≤ i.1) :
+    (hi : (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card + t ≤ i.val) :
     ((⊥ : SimpleGraph (Fin t)) ⊕g G).adjEigenvalues i =
-      G.adjEigenvalues ⟨i.1 - t, by
-        have hlt : i.1 < t + Fintype.card W := by simpa [Fintype.card_sum] using i.isLt
+      G.adjEigenvalues ⟨i.val - t, by
+        have hlt : i.val < t + Fintype.card W := by simpa [Fintype.card_sum] using i.isLt
         omega⟩ := by
-  have hnot1 : ¬ (i.1 < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card) := by omega
+  have hnot1 : ¬ (i.val < (Finset.univ.filter fun j ↦ 0 < G.adjEigenvalues j).card) := by omega
   rw [adjEigenvalues_bot_sum]; simp only [hnot1, not_lt.mpr hi, ↓reduceDIte]
 
 private lemma card_filter_bot_sum_of_not_zero {W : Type*} [Fintype W] [DecidableEq W]
@@ -896,16 +902,16 @@ for `2 ≤ r` and `1 ≤ n`: `(r - 1) * n` at index `0`, `0` on `1 ≤ i ≤ r *
 theorem adjEigenvalues_completeEquipartiteGraph {r n : ℕ} (hr : 2 ≤ r) (hn : 1 ≤ n)
     (i : Fin (Fintype.card (Fin r × Fin n))) :
     (completeEquipartiteGraph r n).adjEigenvalues i =
-      if i.1 = 0 then ((r - 1 : ℕ) : ℝ) * (n : ℝ)
-      else if i.1 ≤ r * (n - 1) then 0 else -(n : ℝ) := by
+      if i.val = 0 then ((r - 1 : ℕ) : ℝ) * (n : ℝ)
+      else if i.val ≤ r * (n - 1) then 0 else -(n : ℝ) := by
   have hsub : r * n - r = r * (n - 1) := by rw [Nat.mul_sub, mul_one]
   have hr_le : r ≤ r * n := Nat.le_mul_of_pos_right r (by omega)
   have hsplit_eq : Fintype.card (Fin r × Fin n) = 1 + r * (n - 1) + (r - 1) := by
     rw [show Fintype.card (Fin r × Fin n) = r * n by simp, ← hsub]; omega
   let f : Fin (Fintype.card (Fin r × Fin n)) → ℝ := fun k ↦
-    if k.1 = 0 then ((r - 1 : ℕ) : ℝ) * (n : ℝ)
-    else if k.1 ≤ r * (n - 1) then 0 else -(n : ℝ)
-  have hf_anti : Antitone f := fun a b (hab : a.1 ≤ b.1) ↦ by
+    if k.val = 0 then ((r - 1 : ℕ) : ℝ) * (n : ℝ)
+    else if k.val ≤ r * (n - 1) then 0 else -(n : ℝ)
+  have hf_anti : Antitone f := fun a b (hab : a.val ≤ b.val) ↦ by
     have hpos : (0 : ℝ) ≤ ((r - 1 : ℕ) : ℝ) * (n : ℝ) := by positivity
     have hneg : -(n : ℝ) ≤ 0 := neg_nonpos.mpr (Nat.cast_nonneg _)
     dsimp only [f]; split_ifs <;> first | omega | linarith
@@ -915,20 +921,21 @@ theorem adjEigenvalues_completeEquipartiteGraph {r n : ℕ} (hr : 2 ≤ r) (hn :
       roots_charpoly_weightedAdjMatrix_completeEquipartiteGraph (by omega) hn adjWeight]
     simp only [adjWeight_self, mul_one]
     rw [multiset_map_fin_split3 hsplit_eq f]
-    have h1 : Multiset.map (fun j : Fin 1 ↦ f ⟨j.1, by omega⟩) Finset.univ.val =
+    have h1 : Multiset.map (fun j : Fin 1 ↦ f ⟨j.val, by omega⟩) Finset.univ.val =
         {((r - 1 : ℕ) : ℝ) * (n : ℝ)} := by
       rw [multiset_map_fin_one]; simp only [f, Fin.val_zero, ↓reduceIte]
-    have h2 : Multiset.map (fun j : Fin (r * (n - 1)) ↦ f ⟨1 + j.1, by omega⟩)
+    have h2 : Multiset.map (fun j : Fin (r * (n - 1)) ↦ f ⟨1 + j.val, by omega⟩)
         Finset.univ.val = Multiset.replicate (r * n - r) 0 := by
       rw [hsub, ← multiset_map_fin_const (r * (n - 1)) 0]
       exact Multiset.map_congr rfl fun j _ ↦ by
-        simp only [f, show 1 + j.1 ≠ 0 by omega, show 1 + j.1 ≤ r * (n - 1) by omega, ↓reduceIte]
-    have h3 : Multiset.map (fun j : Fin (r - 1) ↦ f ⟨1 + r * (n - 1) + j.1, by omega⟩)
+        simp only [f, show 1 + j.val ≠ 0 by omega, show 1 + j.val ≤
+            r * (n - 1) by omega, ↓reduceIte]
+    have h3 : Multiset.map (fun j : Fin (r - 1) ↦ f ⟨1 + r * (n - 1) + j.val, by omega⟩)
         Finset.univ.val = Multiset.replicate (r - 1) (-(n : ℝ)) := by
       rw [← multiset_map_fin_const (r - 1) (-(n : ℝ))]
       exact Multiset.map_congr rfl fun j _ ↦ by
-        simp only [f, show 1 + r * (n - 1) + j.1 ≠ 0 by omega,
-          show ¬ (1 + r * (n - 1) + j.1 ≤ r * (n - 1)) by omega, ↓reduceIte]
+        simp only [f, show 1 + r * (n - 1) + j.val ≠ 0 by omega,
+          show ¬ (1 + r * (n - 1) + j.val ≤ r * (n - 1)) by omega, ↓reduceIte]
     rw [h1, h2, h3]; abel
   exact congrFun (adjEigenvalues_eq_of_roots_eq (completeEquipartiteGraph r n) f hf_anti hroots) i
 
@@ -936,7 +943,7 @@ theorem adjEigenvalues_completeEquipartiteGraph {r n : ℕ} (hr : 2 ≤ r) (hn :
 theorem adjEigenvalues_completeEquipartiteGraph_two {n : ℕ} (hn : 1 ≤ n)
     (i : Fin (Fintype.card (Fin 2 × Fin n))) :
     (completeEquipartiteGraph 2 n).adjEigenvalues i =
-      if i.1 = 0 then (n : ℝ) else if i.1 ≤ 2 * (n - 1) then 0 else -(n : ℝ) := by
+      if i.val = 0 then (n : ℝ) else if i.val ≤ 2 * (n - 1) then 0 else -(n : ℝ) := by
   simpa using adjEigenvalues_completeEquipartiteGraph (r := 2) (by omega) hn i
 
 /-- Exact sorted adjacency spectrum of the balanced complete tripartite graph `K_{n,n,n}` (`1 ≤ n`).
@@ -944,7 +951,7 @@ theorem adjEigenvalues_completeEquipartiteGraph_two {n : ℕ} (hn : 1 ≤ n)
 theorem adjEigenvalues_completeEquipartiteGraph_three {n : ℕ} (hn : 1 ≤ n)
     (i : Fin (Fintype.card (Fin 3 × Fin n))) :
     (completeEquipartiteGraph 3 n).adjEigenvalues i =
-      if i.1 = 0 then 2 * (n : ℝ) else if i.1 ≤ 3 * (n - 1) then 0 else -(n : ℝ) := by
+      if i.val = 0 then 2 * (n : ℝ) else if i.val ≤ 3 * (n - 1) then 0 else -(n : ℝ) := by
   simpa using adjEigenvalues_completeEquipartiteGraph (r := 3) (by omega) hn i
 
 private def completeMultipartiteConstIso {r n : ℕ} {p : Fin r → ℕ} (hp : ∀ j, p j = n) :
@@ -959,7 +966,7 @@ private def completeMultipartiteConstIso {r n : ℕ} {p : Fin r → ℕ} (hp : �
 theorem adjEigenvalues_completeMultipartiteGraphFin_two_const {n : ℕ} (hn : 1 ≤ n)
     (i : Fin (Fintype.card (Σ j : Fin 2, Fin ((![n, n] : Fin 2 → ℕ) j)))) :
     (completeMultipartiteGraphFin ![n, n]).adjEigenvalues i =
-      if i.1 = 0 then (n : ℝ) else if i.1 ≤ 2 * (n - 1) then 0 else -(n : ℝ) := by
+      if i.val = 0 then (n : ℝ) else if i.val ≤ 2 * (n - 1) then 0 else -(n : ℝ) := by
   have hp : ∀ j : Fin 2, (![n, n] : Fin 2 → ℕ) j = n := fun j ↦ by fin_cases j <;> rfl
   rw [(completeMultipartiteConstIso hp).adjEigenvalues_eq, Function.comp_apply,
     adjEigenvalues_completeEquipartiteGraph_two hn]; rfl
@@ -968,7 +975,7 @@ theorem adjEigenvalues_completeMultipartiteGraphFin_two_const {n : ℕ} (hn : 1 
 theorem adjEigenvalues_completeMultipartiteGraphFin_three_const {n : ℕ} (hn : 1 ≤ n)
     (i : Fin (Fintype.card (Σ j : Fin 3, Fin ((![n, n, n] : Fin 3 → ℕ) j)))) :
     (completeMultipartiteGraphFin ![n, n, n]).adjEigenvalues i =
-      if i.1 = 0 then 2 * (n : ℝ) else if i.1 ≤ 3 * (n - 1) then 0 else -(n : ℝ) := by
+      if i.val = 0 then 2 * (n : ℝ) else if i.val ≤ 3 * (n - 1) then 0 else -(n : ℝ) := by
   have hp : ∀ j : Fin 3, (![n, n, n] : Fin 3 → ℕ) j = n := fun j ↦ by fin_cases j <;> rfl
   rw [(completeMultipartiteConstIso hp).adjEigenvalues_eq, Function.comp_apply,
     adjEigenvalues_completeEquipartiteGraph_three hn]; rfl
@@ -1050,13 +1057,13 @@ theorem support_nonempty_and_isCompleteMultipartite_induce_support_iff {V : Type
       if h : v ∈ G.support then Sum.inr (eSupp ⟨v, h⟩) else Sum.inl (eIso ⟨v, h⟩)
     let eSplit : G ≃g (⊥ : SimpleGraph (Fin t)) ⊕g completeMultipartiteGraphFin p :=
       { toFun := fFun
-        invFun := fun | Sum.inl a => (eIso.symm a).1 | Sum.inr b => (eSupp.symm b).1
+        invFun := fun | Sum.inl a => (eIso.symm a).val | Sum.inr b => (eSupp.symm b).val
         left_inv := fun v ↦ by by_cases h : v ∈ G.support <;> simp [fFun, h]
         right_inv := fun
           | Sum.inl a => by
-            have hmem : (eIso.symm a).1 ∉ G.support := (eIso.symm a).2; simp [fFun, hmem]
+            have hmem : (eIso.symm a).val ∉ G.support := (eIso.symm a).property; simp [fFun, hmem]
           | Sum.inr b => by
-            have hmem : (eSupp.symm b).1 ∈ G.support := (eSupp.symm b).2; simp [fFun, hmem]
+            have hmem : (eSupp.symm b).val ∈ G.support := (eSupp.symm b).property; simp [fFun, hmem]
         map_rel_iff' := fun {u v} ↦ by
           change ((⊥ : SimpleGraph (Fin t)) ⊕g completeMultipartiteGraphFin p).Adj
             (fFun u) (fFun v) ↔ G.Adj u v
@@ -1082,7 +1089,7 @@ theorem support_nonempty_and_isCompleteMultipartite_induce_support_iff {V : Type
           · exact False.elim (not_adj_sum_inl_inr a d hadj)
         · exact ⟨b, rfl⟩
       · rintro ⟨⟨i, _⟩, hv⟩
-        let j : Fin r := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+        let j : Fin r := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
         have hij : i ≠ j := fun h ↦ by
           have hv' := congrArg Fin.val h; dsimp only [j] at hv'; split_ifs at hv' <;> simp_all
         refine ⟨e.symm (Sum.inr ⟨j, ⟨0, hp j⟩⟩), e.map_rel_iff.mp ?_⟩
@@ -1090,19 +1097,20 @@ theorem support_nonempty_and_isCompleteMultipartite_induce_support_iff {V : Type
     have hne : G.support.Nonempty :=
       ⟨e.symm (Sum.inr ⟨⟨0, by omega⟩, ⟨0, hp ⟨0, by omega⟩⟩⟩),
         (hsupp_iff _).mpr ⟨_, e.apply_symm_apply _⟩⟩
-    let toF : ↑G.support → Σ i : Fin r, Fin (p i) := fun v ↦ ((hsupp_iff v.1).mp v.2).choose
-    have htoF : ∀ v : ↑G.support, e v.1 = Sum.inr (toF v) :=
-      fun v ↦ ((hsupp_iff v.1).mp v.2).choose_spec
+    let toF : ↑G.support → Σ i : Fin r, Fin (p i) :=
+        fun v ↦ ((hsupp_iff v.val).mp v.property).choose
+    have htoF : ∀ v : ↑G.support, e v.val = Sum.inr (toF v) :=
+      fun v ↦ ((hsupp_iff v.val).mp v.property).choose_spec
     let invF : (Σ i : Fin r, Fin (p i)) → ↑G.support :=
       fun b ↦ ⟨e.symm (Sum.inr b), (hsupp_iff _).mpr ⟨b, e.apply_symm_apply _⟩⟩
     let eInd : G.induce G.support ≃g completeMultipartiteGraphFin p :=
       { toFun := toF, invFun := invF
         left_inv := fun v ↦ Subtype.ext (by
-          change e.symm (Sum.inr (toF v)) = v.1; rw [← htoF v, e.symm_apply_apply])
+          change e.symm (Sum.inr (toF v)) = v.val; rw [← htoF v, e.symm_apply_apply])
         right_inv := fun b ↦ Sum.inr.inj
           ((htoF (invF b)).symm.trans (e.apply_symm_apply (Sum.inr b)))
         map_rel_iff' := fun {u v} ↦ by
-          change (completeMultipartiteGraphFin p).Adj (toF u) (toF v) ↔ G.Adj u.1 v.1
+          change (completeMultipartiteGraphFin p).Adj (toF u) (toF v) ↔ G.Adj u.val v.val
           rw [← e.map_rel_iff, htoF u, htoF v, sum_adj_inr] }
     exact ⟨hne, eInd.isCompleteMultipartite_iff.mpr
       (completeMultipartiteGraph.isCompleteMultipartite _)⟩
@@ -1204,7 +1212,7 @@ theorem card_pos_adjEigenvalues_eq_one_iff {V : Type*} [Fintype V] [DecidableEq 
   constructor
   · intro hcard
     have hsupp_ne : G.support.Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]; intro hempty
+      rw [← Set.ne_empty_iff_nonempty]; intro hempty
       have hA0 : G.adjMatrix ℝ = 0 := by
         ext; simp [adjMatrix_apply, G.support_eq_bot_iff.mp hempty]
       rw [card_filter_adjEigenvalues_eq_card_filter_roots G (fun x ↦ 0 < x), hA0,
@@ -1215,19 +1223,19 @@ theorem card_pos_adjEigenvalues_eq_one_iff {V : Type*} [Fintype V] [DecidableEq 
     refine ⟨hsupp_ne, ?_⟩
     by_contra hnot_cm
     obtain ⟨w', u', v', hp3⟩ := exists_isPathGraph3Compl_of_not_isCompleteMultipartite hnot_cm
-    obtain ⟨z, hwz⟩ := G.mem_support.mp w'.2
-    have hcard_pos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨u'.1⟩
+    obtain ⟨z, hwz⟩ := G.mem_support.mp w'.property
+    have hcard_pos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨u'.val⟩
     have hnonpos : ∀ i : Fin (Fintype.card V), i ≠ ⟨0, hcard_pos⟩ → G.adjEigenvalues i ≤ 0 := by
       intro i hi; by_contra hpos; push Not at hpos
-      have hlt : i.1 < 1 := by
+      have hlt : i.val < 1 := by
         rw [← hcard]
         exact (Tuple.lt_card_gt_iff_apply_gt_of_antitone G.adjEigenvalues_antitone).mpr hpos
       exact hi (Fin.ext (Nat.lt_one_iff.mp hlt))
     let hA := G.isHermitian_adjMatrix_real
     let eV : Fin (Fintype.card V) ≃ V := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
     let u₀ : EuclideanSpace ℝ V := hA.eigenvectorBasis (eV ⟨0, hcard_pos⟩)
-    let x₁ : V → ℝ := Pi.single u'.1 1 + Pi.single v'.1 1
-    let x₂ : V → ℝ := Pi.single w'.1 2 + Pi.single z 1
+    let x₁ : V → ℝ := Pi.single u'.val 1 + Pi.single v'.val 1
+    let x₂ : V → ℝ := Pi.single w'.val 2 + Pi.single z 1
     let α : ℝ := inner ℝ u₀ (WithLp.toLp 2 x₁)
     let β : ℝ := inner ℝ u₀ (WithLp.toLp 2 x₂)
     let a : ℝ := if α = 0 ∧ β = 0 then 1 else -β
@@ -1258,8 +1266,7 @@ theorem card_pos_adjEigenvalues_eq_one_iff {V : Type*} [Fintype V] [DecidableEq 
       · have hne : eV.symm k ≠ ⟨0, hcard_pos⟩ := fun h ↦ hk (by simpa using congrArg eV h)
         have hle0 : hA.eigenvalues k ≤ 0 := by
           have heig : hA.eigenvalues k = G.adjEigenvalues (eV.symm k) := by
-            simpa [adjEigenvalues_def, hA, eV] using
-              (hA.eigenvalues_apply_equivOfCardEq (eV.symm k))
+            rw [adjEigenvalues_def]; rfl
           rw [heig]; exact hnonpos (eV.symm k) hne
         exact mul_nonpos_of_nonpos_of_nonneg hle0 (sq_nonneg _)
     linarith
@@ -1311,22 +1318,22 @@ theorem not_isCompleteMultipartite_pathGraph_four :
 positive adjacency eigenvalues (`2 cos(π/5)` and `2 cos(2π/5)`). -/
 theorem card_pos_adjEigenvalues_pathGraph_four :
     (Finset.univ.filter fun i ↦ 0 < (pathGraph 4).adjEigenvalues i).card = 2 := by
-  have heig : ∀ i : Fin 4, (pathGraph 4).adjEigenvalues ⟨i.1, by simp [i.isLt]⟩ =
-      2 * Real.cos (((i.1 : ℝ) + 1) * Real.pi / 5) := fun i ↦ by
-    rw [show (⟨i.1, by simp [i.isLt]⟩ : Fin (Fintype.card (Fin 4))) =
+  have heig : ∀ i : Fin 4, (pathGraph 4).adjEigenvalues ⟨i.val, by simp [i.isLt]⟩ =
+      2 * Real.cos (((i.val : ℝ) + 1) * Real.pi / 5) := fun i ↦ by
+    rw [show (⟨i.val, by simp [i.isLt]⟩ : Fin (Fintype.card (Fin 4))) =
       Fin.cast (Fintype.card_fin 4).symm i from Fin.ext rfl,
       adjEigenvalues_pathGraph_eq_pathAdjEigenvalue 4 i, pathAdjEigenvalue_apply]
     norm_num
   have hpos1 : 0 < (pathGraph 4).adjEigenvalues ⟨1, by simp⟩ := by
     rw [heig ⟨1, by decide⟩]
-    have hc : ((((⟨1, by decide⟩ : Fin 4).1 : ℝ) + 1) * Real.pi / 5) = 2 * Real.pi / 5 := by
+    have hc : ((((⟨1, by decide⟩ : Fin 4).val : ℝ) + 1) * Real.pi / 5) = 2 * Real.pi / 5 := by
       norm_num
     rw [hc]
     exact mul_pos two_pos
       (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
   have hneg2 : (pathGraph 4).adjEigenvalues ⟨2, by simp⟩ < 0 := by
     rw [heig ⟨2, by decide⟩]
-    have hc : ((((⟨2, by decide⟩ : Fin 4).1 : ℝ) + 1) * Real.pi / 5) = 3 * Real.pi / 5 := by
+    have hc : ((((⟨2, by decide⟩ : Fin 4).val : ℝ) + 1) * Real.pi / 5) = 3 * Real.pi / 5 := by
       norm_num
     rw [hc]
     exact mul_neg_of_pos_of_neg two_pos
@@ -1340,8 +1347,8 @@ theorem card_pos_adjEigenvalues_pathGraph_four :
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton]
-    have hi : i.1 < 4 := by simpa using i.isLt
-    interval_cases h : i.1
+    have hi : i.val < 4 := by simpa using i.isLt
+    interval_cases h : i.val
     · have hi0 : i = ⟨0, by simp⟩ := Fin.ext h; subst hi0; exact iff_of_true hpos0 (Or.inl rfl)
     · have hi1 : i = ⟨1, by simp⟩ := Fin.ext h; subst hi1; exact iff_of_true hpos1 (Or.inr rfl)
     · have hi2 : i = ⟨2, by simp⟩ := Fin.ext h; subst hi2; simp [not_lt.mpr hneg2.le, Fin.ext_iff]

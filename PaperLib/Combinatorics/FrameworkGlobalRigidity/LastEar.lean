@@ -71,7 +71,7 @@ theorem isMConnected_induce_edgeVertices [DecidableEq V] {H : SimpleGraph V}
   have h4 : 4 ≤ Fintype.card ↥(S : Set V) := hcard ▸ hrig.1
   have hno : ∀ u : ↥(S : Set V), ∃ w : ↥(S : Set V), HS.Adj u w := by
     intro u
-    obtain ⟨e, he, hu⟩ := mem_edgeVertices.mp u.2
+    obtain ⟨e, he, hu⟩ := mem_edgeVertices.mp u.property
     induction e using Sym2.inductionOn with
     | _ a b =>
       have hab : H.Adj a b := mem_edgeFinset.mp he
@@ -94,8 +94,8 @@ theorem isMConnected_induce_edgeVertices [DecidableEq V] {H : SimpleGraph V}
       · rintro ⟨e', he', heq⟩
         induction e' using Sym2.inductionOn with
         | _ x y =>
-          have hxy : H.Adj x.1 y.1 := he'
-          change s(x.1, y.1) = s(a, b) at heq
+          have hxy : H.Adj x.val y.val := he'
+          change s(x.val, y.val) = s(a, b) at heq
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · exact hxy
           · exact hxy.symm
@@ -456,10 +456,10 @@ private lemma isPlanarCircuit_induce_of_isCircuit [DecidableEq V] {G : SimpleGra
     let U : Finset V := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have hUcard : U.card = S.card := Finset.card_map _
     have hU_sub : U ⊆ V_C := fun u hu ↦ by
-      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp x.2
+      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp x.property
     have hU_ssub : U ⊂ V_C := Finset.ssubset_iff_subset_ne.mpr ⟨hU_sub, fun hUV ↦ hSne (by
       ext x; simp only [Finset.mem_univ, iff_true]
-      have hxU : x.1 ∈ U := by rw [hUV]; exact Finset.mem_coe.mp x.2
+      have hxU : x.val ∈ U := by rw [hUV]; exact Finset.mem_coe.mp x.property
       obtain ⟨y, hyS, hyx⟩ := Finset.mem_map.mp hxU
       exact Subtype.ext hyx ▸ hyS)⟩
     have hS_eq : ((C.induce (V_C : Set V)).edgeFinsetOn S).card = (C.edgeFinsetOn U).card := by
@@ -676,18 +676,18 @@ private lemma isCritical_inter_of_card_sdiff [DecidableEq V] {G H C : SimpleGrap
     (hdiff_eq : (C.edgeFinset \ H.edgeFinset).card = 2 * (edgeVertices H.edgeFinset)ᶜ.card + 1) :
     (C.induce (edgeVertices C.edgeFinset : Set V)).IsCritical
       (Finset.univ.filter fun u : ↥(edgeVertices C.edgeFinset : Set V) ↦
-        u.1 ∈ edgeVertices H.edgeFinset) := by
+        u.val ∈ edgeVertices H.edgeFinset) := by
   classical
   let V_H := edgeVertices H.edgeFinset
   let V_C := edgeVertices C.edgeFinset
   let X := V_Hᶜ
   let W : Finset V := V_C ∩ V_H
-  let W_C : Finset ↥(V_C : Set V) := Finset.univ.filter fun u ↦ u.1 ∈ V_H
+  let W_C : Finset ↥(V_C : Set V) := Finset.univ.filter fun u ↦ u.val ∈ V_H
   have hC_spec := isCircuit_planar_spec (G := G) (F := C.edgeFinset) (by rwa [coe_edgeFinset])
   have hmap : W_C.map ⟨Subtype.val, Subtype.val_injective⟩ = W := by
     ext u; simp only [Finset.mem_map, W_C, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coeFn_mk, W, Finset.mem_inter]
-    exact ⟨fun ⟨x, hxH, hxu⟩ ↦ ⟨hxu ▸ x.2, hxu ▸ hxH⟩, fun ⟨huC, huH⟩ ↦ ⟨⟨u, huC⟩, huH, rfl⟩⟩
+    exact ⟨fun ⟨x, hxH, hxu⟩ ↦ ⟨hxu ▸ x.property, hxu ▸ hxH⟩, fun ⟨huC, huH⟩ ↦ ⟨⟨u, huC⟩, huH, rfl⟩⟩
   have hW_card : W.card = W_C.card := by rw [← hmap, Finset.card_map]
   have hVC_split : V_C.card = W.card + X.card := by
     have hu : W ∪ X = V_C := by
@@ -774,7 +774,7 @@ theorem exists_last_ear_of_isMinMConnected_not_circuit [DecidableEq V] {G : Simp
         (C.induce (edgeVertices C.edgeFinset : Set V)).IsPlanarCircuit ∧
         (C.induce (edgeVertices C.edgeFinset : Set V)).IsCritical
           (Finset.univ.filter fun u : ↥(edgeVertices C.edgeFinset : Set V) ↦
-            u.1 ∈ edgeVertices H.edgeFinset)) := by
+            u.val ∈ edgeVertices H.edgeFinset)) := by
   classical
   let M := G.rigidityMatroid 2
   obtain ⟨d, hcd, hne_e⟩ : ∃ d : V, G.Adj c d ∧ s(c, d) ≠ s(a, b) := by

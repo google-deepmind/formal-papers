@@ -21,6 +21,11 @@ unitary and antiunitary conjugation of bounded linear operators on a complex Hil
   `ContinuousLinearMap.mem_jointSpectrum_antiunitaryConj`,
   `ContinuousLinearMap.jointSpectrum_antiunitaryConj_of_isSelfAdjoint`,
   `ContinuousLinearMap.range_antiunitaryConj`.
+
+## References
+
+* Wenhua Qian, Dandan Xiao, Tanghong Tao, Wenming Wu, Xin Yi, *Joint spectrum shrinking maps on
+  projections*, arXiv:2212.12895 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,8 +271,7 @@ theorem unitaryStarConj_unitaryStarConj_symm (U : H ≃ₗᵢ[ℂ] H) (T : H →
   right_inv := unitaryStarConj_unitaryStarConj_symm U
   map_mul' := unitaryStarConj_mul U
   map_add' := unitaryStarConj_add U
-  commutes' c := by
-    rw [Algebra.algebraMap_eq_smul_one, unitaryStarConj_smul, unitaryStarConj_one]
+  map_smul' := unitaryStarConj_smul U
 
 @[simp]
 theorem unitaryStarConjAlgEquiv_apply (U : H ≃ₗᵢ[ℂ] H) (T : H →L[ℂ] H) :

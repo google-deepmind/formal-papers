@@ -59,6 +59,11 @@ acting compatibly on one another by automorphisms:
 - `Group.NonabelianTensorProduct.instFinite`,
   `Group.NonabelianTensorProduct.instCommGroupOfTrivial`,
   `Group.NonabelianTensorProduct.trivialMulEquivTensorProduct`.
+
+## References
+
+* Ahmad M. A. Alghamdi, Francesco G. Russo, *Remarks on the tensor degree of finite groups*,
+  arXiv:1309.5983 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -419,9 +424,9 @@ non-abelian tensor maps `H → K → Q`. -/
 def liftEquiv :
     (NonabelianTensorProduct φ ψ →* Q) ≃ {f : H → K → Q // IsNonabelianTensorMap φ ψ f} where
   toFun Φ := ⟨fun h k ↦ Φ (tprod φ ψ h k), isNonabelianTensorMap_comp_tprod Φ⟩
-  invFun f := lift f.1 f.2
+  invFun f := lift f.val f.property
   left_inv Φ := (lift_unique (isNonabelianTensorMap_comp_tprod Φ) fun _ _ ↦ rfl).symm
-  right_inv f := Subtype.ext <| funext₂ fun h k ↦ lift_tprod f.1 f.2 h k
+  right_inv f := Subtype.ext <| funext₂ fun h k ↦ lift_tprod f.val f.property h k
 
 @[simp, grind =]
 theorem liftEquiv_apply_coe (Φ : NonabelianTensorProduct φ ψ →* Q) (h : H) (k : K) :
@@ -435,7 +440,7 @@ theorem liftEquiv_apply (Φ : NonabelianTensorProduct φ ψ →* Q) :
 
 @[simp, grind =]
 theorem liftEquiv_symm_apply (f : {f : H → K → Q // IsNonabelianTensorMap φ ψ f}) :
-    liftEquiv.symm f = lift f.1 f.2 :=
+    liftEquiv.symm f = lift f.val f.property :=
   rfl
 
 /-- Induction principle on `NonabelianTensorProduct φ ψ` via pure tensors `tprod φ ψ h k`. -/

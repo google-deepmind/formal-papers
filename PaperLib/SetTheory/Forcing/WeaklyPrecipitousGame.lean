@@ -66,6 +66,11 @@ parameterized weakly precipitous infinite game $\Game(\mathbb{J})$ on an ordered
 - `Order.Ideal.isEverywhereWeaklyPrecipitous_singleton_principal_compl_top`,
   `Order.Ideal.isEverywhereWeaklyPrecipitous_withTop_nat`,
   `Order.Ideal.not_isSuitableParam_empty`, `Order.Ideal.not_isWeaklyPrecipitous_empty`
+
+## References
+
+* Todd Eisworth, *Galvin's Conjecture and Weakly Precipitous Ideals*, arXiv:2307.07369 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,7 +247,7 @@ theorem prevIdeal_succ (J_start : Order.Ideal (Set α)) {n : ℕ}
 /-- `prevIdeal` is invariant under extending or truncating the history beyond index `k`. -/
 theorem prevIdeal_prefix (J_start : Order.Ideal (Set α)) {m n : ℕ} (hmn : m ≤ n)
     (hist : Fin n → Order.Ideal (Set α)) (k : ℕ) (hk : k ≤ m) :
-    prevIdeal J_start (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le hmn⟩) k hk =
+    prevIdeal J_start (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le hmn⟩) k hk =
       prevIdeal J_start hist k (hk.trans hmn) := by
   cases k <;> rfl
 
@@ -252,16 +257,16 @@ extends `(prevIdeal J_start hist k.1 k.2.le).restrict (A_k)`. -/
 def IsLegalPartialPlay (𝕁 : Set (Order.Ideal (Set α))) (J_start : Order.Ideal (Set α))
     (σ : WeaklyPrecipitousStrategy α) {n : ℕ} (hist : Fin n → Order.Ideal (Set α)) : Prop :=
   ∀ k : Fin n, hist k ∈ 𝕁 ∧
-    (prevIdeal J_start hist k.1 k.2.le).restrict
-      (σ.move k.1 (fun j : Fin k.1 ↦ hist ⟨j.1, j.2.trans k.2⟩)) ≤ hist k
+    (prevIdeal J_start hist k.val k.isLt.le).restrict
+      (σ.move k.val (fun j : Fin k.val ↦ hist ⟨j.val, j.isLt.trans k.isLt⟩)) ≤ hist k
 
 /-- Unfolding equation for `Order.Ideal.IsLegalPartialPlay`. -/
 theorem isLegalPartialPlay_def (𝕁 : Set (Order.Ideal (Set α))) (J_start : Order.Ideal (Set α))
     (σ : WeaklyPrecipitousStrategy α) {n : ℕ} (hist : Fin n → Order.Ideal (Set α)) :
     IsLegalPartialPlay 𝕁 J_start σ hist =
       (∀ k : Fin n, hist k ∈ 𝕁 ∧
-        (prevIdeal J_start hist k.1 k.2.le).restrict
-          (σ.move k.1 (fun j : Fin k.1 ↦ hist ⟨j.1, j.2.trans k.2⟩)) ≤ hist k) := rfl
+        (prevIdeal J_start hist k.val k.isLt.le).restrict
+          (σ.move k.val (fun j : Fin k.val ↦ hist ⟨j.val, j.isLt.trans k.isLt⟩)) ≤ hist k) := rfl
 
 /-- Characterization of `Order.Ideal.IsLegalPartialPlay`. -/
 @[simp, grind =]
@@ -269,8 +274,8 @@ theorem isLegalPartialPlay_iff {𝕁 : Set (Order.Ideal (Set α))} {J_start : Or
     {σ : WeaklyPrecipitousStrategy α} {n : ℕ} {hist : Fin n → Order.Ideal (Set α)} :
     IsLegalPartialPlay 𝕁 J_start σ hist ↔
       ∀ k : Fin n, hist k ∈ 𝕁 ∧
-        (prevIdeal J_start hist k.1 k.2.le).restrict
-          (σ.move k.1 (fun j : Fin k.1 ↦ hist ⟨j.1, j.2.trans k.2⟩)) ≤ hist k := Iff.rfl
+        (prevIdeal J_start hist k.val k.isLt.le).restrict
+          (σ.move k.val (fun j : Fin k.val ↦ hist ⟨j.val, j.isLt.trans k.isLt⟩)) ≤ hist k := Iff.rfl
 
 /-- The empty history `Fin 0 → Order.Ideal (Set α)` is vacuously a valid partial play. -/
 theorem isLegalPartialPlay_zero (𝕁 : Set (Order.Ideal (Set α))) (J_start : Order.Ideal (Set α))
@@ -282,10 +287,10 @@ theorem isLegalPartialPlay_zero (𝕁 : Set (Order.Ideal (Set α))) (J_start : O
 theorem IsLegalPartialPlay.prefix {𝕁 : Set (Order.Ideal (Set α))} {J_start : Order.Ideal (Set α)}
     {σ : WeaklyPrecipitousStrategy α} {m n : ℕ} (hmn : m ≤ n)
     {hist : Fin n → Order.Ideal (Set α)} (h : IsLegalPartialPlay 𝕁 J_start σ hist) :
-    IsLegalPartialPlay 𝕁 J_start σ (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le hmn⟩) := by
+    IsLegalPartialPlay 𝕁 J_start σ (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le hmn⟩) := by
   intro k
-  rw [prevIdeal_prefix J_start hmn hist k.1 k.2.le]
-  exact h ⟨k.1, k.2.trans_le hmn⟩
+  rw [prevIdeal_prefix J_start hmn hist k.val k.isLt.le]
+  exact h ⟨k.val, k.isLt.trans_le hmn⟩
 
 /-- Appending a single legal Player II move `J_next ∈ 𝕁` with
 `(prevIdeal J_start hist n le_rfl).restrict (σ.move n hist) ≤ J_next` to a valid partial play `hist`
@@ -297,7 +302,7 @@ theorem IsLegalPartialPlay.snoc {𝕁 : Set (Order.Ideal (Set α))} {J_start : O
     (hle : (prevIdeal J_start hist n le_rfl).restrict (σ.move n hist) ≤ J_next) :
     IsLegalPartialPlay 𝕁 J_start σ (Fin.snoc hist J_next) := by
   have hinit : (fun j : Fin n ↦ Fin.snoc (α := fun _ ↦ Order.Ideal (Set α))
-      hist J_next ⟨j.1, j.2.trans_le (Nat.le_succ n)⟩) = hist :=
+      hist J_next ⟨j.val, j.isLt.trans_le (Nat.le_succ n)⟩) = hist :=
     funext fun j ↦ Fin.snoc_castSucc (α := fun _ ↦ Order.Ideal (Set α)) J_next hist j
   intro k
   refine Fin.lastCases ?_ (fun i ↦ ?_) k
@@ -309,14 +314,15 @@ theorem IsLegalPartialPlay.snoc {𝕁 : Set (Order.Ideal (Set α))} {J_start : O
     exact ⟨hmem, hle⟩
   · simp only [Fin.val_castSucc, Fin.snoc_castSucc]
     have hprev := prevIdeal_prefix J_start (Nat.le_succ n)
-      (Fin.snoc (α := fun _ ↦ Order.Ideal (Set α)) hist J_next) i.1 i.2.le
+      (Fin.snoc (α := fun _ ↦ Order.Ideal (Set α)) hist J_next) i.val i.isLt.le
     rw [hinit] at hprev
-    have hpref : (fun j : Fin i.1 ↦
+    have hpref : (fun j : Fin i.val ↦
         Fin.snoc (α := fun _ ↦ Order.Ideal (Set α)) hist J_next
-          ⟨j.1, j.2.trans (i.2.trans (Nat.lt_succ_self n))⟩) =
-        (fun j : Fin i.1 ↦ hist ⟨j.1, j.2.trans i.2⟩) :=
+          ⟨j.val, j.isLt.trans (i.isLt.trans (Nat.lt_succ_self n))⟩) =
+        (fun j : Fin i.val ↦ hist ⟨j.val, j.isLt.trans i.isLt⟩) :=
       funext fun j ↦
-        Fin.snoc_castSucc (α := fun _ ↦ Order.Ideal (Set α)) J_next hist ⟨j.1, j.2.trans i.2⟩
+        Fin.snoc_castSucc (α :=
+            fun _ ↦ Order.Ideal (Set α)) J_next hist ⟨j.val, j.isLt.trans i.isLt⟩
     rw [← hprev, hpref]
     exact hhist i
 
@@ -329,7 +335,8 @@ theorem IsLegalPartialPlay.le_prevIdeal {𝕁 : Set (Order.Ideal (Set α))}
   induction n with
   | zero => exact le_rfl
   | succ m ih =>
-    have hm : IsLegalPartialPlay 𝕁 J_start σ (fun j : Fin m ↦ hist ⟨j.1, j.2.trans_le m.le_succ⟩) :=
+    have hm : IsLegalPartialPlay 𝕁 J_start σ
+        (fun j : Fin m ↦ hist ⟨j.val, j.isLt.trans_le m.le_succ⟩) :=
       h.prefix m.le_succ
     have hstep := (h ⟨m, Nat.lt_succ_self m⟩).2
     have hprev_eq := prevIdeal_prefix J_start m.le_succ hist m le_rfl
@@ -372,7 +379,7 @@ def WeaklyPrecipitousStrategy.IsLegalResponse (σ : WeaklyPrecipitousStrategy α
     (Jseq : ℕ → Order.Ideal (Set α)) : Prop :=
   ∀ n : ℕ, Jseq n ∈ 𝕁 ∧
     (match n with | 0 => J_start | m + 1 => Jseq m).restrict
-      (σ.move n (fun j : Fin n ↦ Jseq j.1)) ≤ Jseq n
+      (σ.move n (fun j : Fin n ↦ Jseq j.val)) ≤ Jseq n
 
 /-- Unfolding equation for `WeaklyPrecipitousStrategy.IsLegalResponse`. -/
 theorem WeaklyPrecipitousStrategy.isLegalResponse_def (σ : WeaklyPrecipitousStrategy α)
@@ -381,7 +388,7 @@ theorem WeaklyPrecipitousStrategy.isLegalResponse_def (σ : WeaklyPrecipitousStr
     σ.IsLegalResponse 𝕁 J_start Jseq =
       (∀ n : ℕ, Jseq n ∈ 𝕁 ∧
         (match n with | 0 => J_start | m + 1 => Jseq m).restrict
-          (σ.move n (fun j : Fin n ↦ Jseq j.1)) ≤ Jseq n) := rfl
+          (σ.move n (fun j : Fin n ↦ Jseq j.val)) ≤ Jseq n) := rfl
 
 /-- Characterization of `WeaklyPrecipitousStrategy.IsLegalResponse`. -/
 @[simp, grind =]
@@ -391,14 +398,14 @@ theorem WeaklyPrecipitousStrategy.isLegalResponse_iff {σ : WeaklyPrecipitousStr
     σ.IsLegalResponse 𝕁 J_start Jseq ↔
       ∀ n : ℕ, Jseq n ∈ 𝕁 ∧
         (match n with | 0 => J_start | m + 1 => Jseq m).restrict
-          (σ.move n (fun j : Fin n ↦ Jseq j.1)) ≤ Jseq n := Iff.rfl
+          (σ.move n (fun j : Fin n ↦ Jseq j.val)) ≤ Jseq n := Iff.rfl
 
 /-- Every finite prefix of a valid infinite response `Jseq` is a valid partial play. -/
 theorem WeaklyPrecipitousStrategy.IsLegalResponse.isLegalPartialPlay
     {σ : WeaklyPrecipitousStrategy α} {𝕁 : Set (Order.Ideal (Set α))}
     {J_start : Order.Ideal (Set α)} {Jseq : ℕ → Order.Ideal (Set α)}
     (hJseq : σ.IsLegalResponse 𝕁 J_start Jseq) (n : ℕ) :
-    IsLegalPartialPlay 𝕁 J_start σ (fun j : Fin n ↦ Jseq j.1) := by
+    IsLegalPartialPlay 𝕁 J_start σ (fun j : Fin n ↦ Jseq j.val) := by
   rintro ⟨k, hk_lt⟩
   have hk := hJseq k
   refine ⟨hk.1, ?_⟩
@@ -412,7 +419,7 @@ theorem WeaklyPrecipitousStrategy.IsLegalResponse.move_mem_dualFilter
     {σ : WeaklyPrecipitousStrategy α} {𝕁 : Set (Order.Ideal (Set α))}
     {J_start : Order.Ideal (Set α)} {Jseq : ℕ → Order.Ideal (Set α)}
     (hJseq : σ.IsLegalResponse 𝕁 J_start Jseq) (n : ℕ) :
-    σ.move n (fun j : Fin n ↦ Jseq j.1) ∈ (Jseq n).dualFilter := by
+    σ.move n (fun j : Fin n ↦ Jseq j.val) ∈ (Jseq n).dualFilter := by
   rw [mem_dualFilter_iff]
   exact (hJseq n).2 (compl_mem_restrict _ _)
 
@@ -452,7 +459,7 @@ theorem isLegalPartialPlay_tail_iff {𝕁 : Set (Order.Ideal (Set α))}
       IsLegalPartialPlay 𝕁 J_start σ hist := by
   refine ⟨fun h k ↦ ⟨(h k).1.1, (h k).2⟩, fun h k ↦ ⟨⟨(h k).1, ?_⟩, (h k).2⟩⟩
   have hpref : IsLegalPartialPlay 𝕁 J_start σ
-      (fun j : Fin (k.1 + 1) ↦ hist ⟨j.1, j.2.trans_le k.2⟩) := h.prefix k.2
+      (fun j : Fin (k.val + 1) ↦ hist ⟨j.val, j.isLt.trans_le k.isLt⟩) := h.prefix k.isLt
   simpa only [prevIdeal_succ] using hpref.le_prevIdeal
 
 /-- Equivalence between `IsLegalFrom` in `{I ∈ 𝕁 | J_start ≤ I}` from `J_start` and `IsLegalFrom`
@@ -470,7 +477,7 @@ def WeaklyPrecipitousStrategy.IsWinningFrom (σ : WeaklyPrecipitousStrategy α)
     (𝕁 : Set (Order.Ideal (Set α))) (J_start : Order.Ideal (Set α)) : Prop :=
   σ.IsLegalFrom 𝕁 J_start ∧
     ∀ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J_start Jseq →
-      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)) = ∅
+      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)) = ∅
 
 /-- Unfolding equation for `WeaklyPrecipitousStrategy.IsWinningFrom`. -/
 theorem WeaklyPrecipitousStrategy.isWinningFrom_def (σ : WeaklyPrecipitousStrategy α)
@@ -478,7 +485,7 @@ theorem WeaklyPrecipitousStrategy.isWinningFrom_def (σ : WeaklyPrecipitousStrat
     σ.IsWinningFrom 𝕁 J_start =
       (σ.IsLegalFrom 𝕁 J_start ∧
         ∀ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J_start Jseq →
-          (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)) = ∅) := rfl
+          (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)) = ∅) := rfl
 
 /-- Characterization of `WeaklyPrecipitousStrategy.IsWinningFrom`. -/
 @[simp, grind =]
@@ -487,7 +494,7 @@ theorem WeaklyPrecipitousStrategy.isWinningFrom_iff {σ : WeaklyPrecipitousStrat
     σ.IsWinningFrom 𝕁 J_start ↔
       σ.IsLegalFrom 𝕁 J_start ∧
         ∀ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J_start Jseq →
-          (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)) = ∅ := Iff.rfl
+          (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)) = ∅ := Iff.rfl
 
 /-- Equivalence between `IsWinningFrom` in `{I ∈ 𝕁 | J_start ≤ I}` from `J_start` and
 `IsWinningFrom` in `𝕁` from `J_start`. -/
@@ -504,7 +511,7 @@ theorem WeaklyPrecipitousStrategy.exists_nonempty_iInter_of_not_isWinningFrom
     {J_start : Order.Ideal (Set α)} (hvalid : σ.IsLegalFrom 𝕁 J_start)
     (hnotwin : ¬ σ.IsWinningFrom 𝕁 J_start) :
     ∃ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J_start Jseq ∧
-      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)).Nonempty := by
+      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)).Nonempty := by
   rw [isWinningFrom_iff, not_and] at hnotwin
   have hex := hnotwin hvalid
   push Not at hex
@@ -531,32 +538,32 @@ theorem IsSuitableParam.exists_isLegalResponse {𝕁 : Set (Order.Ideal (Set α)
     | succ m => exact (hhist ⟨m, Nat.lt_succ_self m⟩).1
   have hstep : ∀ (n : ℕ) (p : {hist : Fin n → Order.Ideal (Set α) //
       IsLegalPartialPlay 𝕁 J_start σ hist}),
-      ∃ I ∈ 𝕁, (prevIdeal J_start p.1 n le_rfl).restrict (σ.move n p.1) ≤ I :=
-    fun n p ↦ h𝕁.exists_restrict_le (hprev_mem p.1 p.2) (hσ n p.1 p.2)
+      ∃ I ∈ 𝕁, (prevIdeal J_start p.val n le_rfl).restrict (σ.move n p.val) ≤ I :=
+    fun n p ↦ h𝕁.exists_restrict_le (hprev_mem p.val p.property) (hσ n p.val p.property)
   choose nextIdeal hnext_mem hnext_le using hstep
   let build : ∀ n : ℕ, {hist : Fin n → Order.Ideal (Set α) //
       IsLegalPartialPlay 𝕁 J_start σ hist} :=
     Nat.rec ⟨Fin.elim0, isLegalPartialPlay_zero 𝕁 J_start σ Fin.elim0⟩ fun n p ↦
-      ⟨Fin.snoc p.1 (nextIdeal n p), p.2.snoc (hnext_mem n p) (hnext_le n p)⟩
+      ⟨Fin.snoc p.val (nextIdeal n p), p.property.snoc (hnext_mem n p) (hnext_le n p)⟩
   have hbuild_prefix : ∀ {m n : ℕ} (hmn : m ≤ n) (j : Fin m),
-      (build n).1 ⟨j.1, j.2.trans_le hmn⟩ = (build m).1 j := by
+      (build n).val ⟨j.val, j.isLt.trans_le hmn⟩ = (build m).val j := by
     intro m n hmn
     induction hmn with
     | refl => intro _; rfl
     | @step k hmk ih =>
       intro j
       exact (Fin.snoc_castSucc (α := fun _ ↦ Order.Ideal (Set α))
-        (nextIdeal k (build k)) (build k).1 ⟨j.1, j.2.trans_le hmk⟩).trans (ih j)
-  let Jseq : ℕ → Order.Ideal (Set α) := fun n ↦ (build (n + 1)).1 (Fin.last n)
-  have hJseq_eq : ∀ (n : ℕ) (j : Fin n), Jseq j.1 = (build n).1 j := by
+        (nextIdeal k (build k)) (build k).val ⟨j.val, j.isLt.trans_le hmk⟩).trans (ih j)
+  let Jseq : ℕ → Order.Ideal (Set α) := fun n ↦ (build (n + 1)).val (Fin.last n)
+  have hJseq_eq : ∀ (n : ℕ) (j : Fin n), Jseq j.val = (build n).val j := by
     intro n j
     dsimp only [Jseq]
-    have hp := hbuild_prefix j.2 (Fin.last j.1)
+    have hp := hbuild_prefix j.isLt (Fin.last j.val)
     exact hp.symm
   refine ⟨Jseq, fun n ↦ ?_⟩
-  have hfun : (fun j : Fin n ↦ Jseq j.1) = (build n).1 := funext (hJseq_eq n)
+  have hfun : (fun j : Fin n ↦ Jseq j.val) = (build n).val := funext (hJseq_eq n)
   have hlast : Jseq n = nextIdeal n (build n) :=
-    Fin.snoc_last (α := fun _ ↦ Order.Ideal (Set α)) (nextIdeal n (build n)) (build n).1
+    Fin.snoc_last (α := fun _ ↦ Order.Ideal (Set α)) (nextIdeal n (build n)) (build n).val
   rw [hfun, hlast]
   refine ⟨hnext_mem n (build n), ?_⟩
   cases n with
@@ -601,7 +608,7 @@ theorem IsWeaklyPrecipitous.exists_nonempty_iInter_of_isLegalFrom {𝕁 : Set (O
     (h : IsWeaklyPrecipitous 𝕁) {J₀ : Order.Ideal (Set α)} (hJ₀ : J₀ ∈ 𝕁)
     (hmin : ∀ J ∈ 𝕁, J₀ ≤ J) {σ : WeaklyPrecipitousStrategy α} (hσ : σ.IsLegalFrom 𝕁 J₀) :
     ∃ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J₀ Jseq ∧
-      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)).Nonempty :=
+      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)).Nonempty :=
   σ.exists_nonempty_iInter_of_not_isWinningFrom hσ fun hwin ↦ h.2 J₀ hJ₀ hmin ⟨σ, hwin⟩
 
 /-- A family `𝕁 : Set (Order.Ideal (Set α))` of ideals on `α` is *everywhere weakly precipitous* if
@@ -670,7 +677,7 @@ theorem IsEverywhereWeaklyPrecipitous.exists_nonempty_iInter_of_isLegalFrom
     {J : Order.Ideal (Set α)} (hJ : J ∈ 𝕁) {σ : WeaklyPrecipitousStrategy α}
     (hσ : σ.IsLegalFrom 𝕁 J) :
     ∃ Jseq : ℕ → Order.Ideal (Set α), σ.IsLegalResponse 𝕁 J Jseq ∧
-      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)).Nonempty :=
+      (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)).Nonempty :=
   σ.exists_nonempty_iInter_of_not_isWinningFrom hσ fun hwin ↦ h.2 J hJ ⟨σ, hwin⟩
 
 end PrecipitousFamilies
@@ -700,14 +707,14 @@ theorem isEverywhereWeaklyPrecipitous_singleton_principal_compl_top {α : Type*}
   obtain ⟨Jseq, hresp⟩ := hsuit.exists_isLegalResponse rfl hvalid
   have hJseq_eq : ∀ n, Jseq n = J₀ := fun n ↦ (hresp n).1
   have hempty := hwin Jseq hresp
-  have htop_in : (⊤ : α) ∈ ⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1) := by
+  have htop_in : (⊤ : α) ∈ ⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val) := by
     refine Set.mem_iInter.mpr fun n ↦ htop_mem ?_
-    have hprev_eq : prevIdeal J₀ (fun j : Fin n ↦ Jseq j.1) n le_rfl = J₀ := by
+    have hprev_eq : prevIdeal J₀ (fun j : Fin n ↦ Jseq j.val) n le_rfl = J₀ := by
       cases n with
       | zero => rfl
       | succ m => exact hJseq_eq m
     rw [← hprev_eq]
-    exact hvalid n (fun j : Fin n ↦ Jseq j.1) (hresp.isLegalPartialPlay n)
+    exact hvalid n (fun j : Fin n ↦ Jseq j.val) (hresp.isLegalPartialPlay n)
   rw [hempty] at htop_in
   exact htop_in
 
@@ -746,7 +753,7 @@ theorem isLegalFrom_and_not_isWinningFrom_const_univ_aleph_one.{u} :
   obtain ⟨Jseq, hresp⟩ :=
     isSuitableParam_setOf_isFineNormal_aleph_one.exists_isLegalResponse hNS hvalid
   have hempty := hwin Jseq hresp
-  have huniv : (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.1)) = Set.univ := by
+  have huniv : (⋂ n : ℕ, σ.move n (fun j : Fin n ↦ Jseq j.val)) = Set.univ := by
     simp [σ]
   rw [huniv] at hempty
   have : Nonempty Ω₁ := by

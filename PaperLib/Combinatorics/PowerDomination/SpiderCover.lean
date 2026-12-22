@@ -33,6 +33,11 @@ Theorem 12) equating the power domination number and the spider number on every 
   spider covers, and the spider number `sp(G)`.
 - `SimpleGraph.IsTree.powerDomNumber_eq_spiderNumber`: for every finite tree `T`,
   `T.powerDomNumber = T.spiderNumber`.
+
+## References
+
+* Beth Bjorkman, Esther Conrad, *Introduction to Robust Power Domination*, arXiv:2305.13430
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ theorem isPowerDominatingSet_singleton_of_deg_le_two [Finite V] {G : SimpleGraph
   have hx : G.closedNeighborSet x ⊆ G.zeroForcingClosure (G.setClosedNeighborSet {x}) := by
     rw [← setClosedNeighborSet_singleton]
     exact subset_zeroForcingClosure G _
-  exact closedNeighborSet_subset_of_walk_deg_le_two hC hx q.1 q.2 (fun y _ ↦ hdeg y)
+  exact closedNeighborSet_subset_of_walk_deg_le_two hC hx q.val q.property (fun y _ ↦ hdeg y)
     (self_mem_closedNeighborSet G v)
 
 /-- The power domination number of a finite connected graph with maximum degree at most `2` is `1`.
@@ -393,7 +398,8 @@ theorem isSpiderCover_singletons (G : SimpleGraph V) :
     simp
   · rintro _ ⟨v, rfl⟩
     have hsub : ∀ x y : ({v} : Set V), x = y := fun x y ↦
-      Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans (Set.mem_singleton_iff.mp y.2).symm)
+      Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+          (Set.mem_singleton_iff.mp y.property).symm)
     have hconn : (G.induce {v}).Connected :=
       @Connected.mk _ _ (fun x y ↦ by rw [hsub x y]) ⟨⟨v, rfl⟩⟩
     refine ⟨⟨hconn, fun x c hc ↦ ?_⟩, fun x _ y _ ↦ hsub x y⟩
@@ -432,97 +438,97 @@ private lemma spiderCover_part_nonempty {G : SimpleGraph V} {P : Set (Set V)}
 /-- Helper: given a spider cover `P` with chosen centers `f : P → V` and `B = P(range f)`, any part
 meeting `Bᶜ` sends a bridge edge from `B` to `Bᶜ` into a different part. -/
 private lemma exists_bridge_of_spiderCover [Finite V] {G : SimpleGraph V} {P : Set (Set V)}
-    (hP : G.IsSpiderCover P) (f : P → V) (hf_mem : ∀ s : P, f s ∈ s.1)
-    (hf_deg : ∀ s : P, ∀ x : s.1, x.1 ≠ f s → ((G.induce s.1).neighborSet x).encard ≤ 2)
-    (part : V → P) (hpart_mem : ∀ v : V, v ∈ (part v).1) :
+    (hP : G.IsSpiderCover P) (f : P → V) (hf_mem : ∀ s : P, f s ∈ s.val)
+    (hf_deg : ∀ s : P, ∀ x : s.val, x.val ≠ f s → ((G.induce s.val).neighborSet x).encard ≤ 2)
+    (part : V → P) (hpart_mem : ∀ v : V, v ∈ (part v).val) :
     let B := G.zeroForcingClosure (G.setClosedNeighborSet (Set.range f))
-    ∀ s : P, (s.1 \ B).Nonempty →
-      ∃ w y : V, w ∈ s.1 ∧ w ∈ B ∧ y ∉ B ∧ G.Adj w y ∧ part y ≠ s := by
+    ∀ s : P, (s.val \ B).Nonempty →
+      ∃ w y : V, w ∈ s.val ∧ w ∈ B ∧ y ∉ B ∧ G.Adj w y ∧ part y ≠ s := by
   classical
   intro B s ⟨u, hus, huB⟩
   have hBclosed : G.zeroForcingStep B = B := G.zeroForcingStep_zeroForcingClosure _
   have hSsubB : G.setClosedNeighborSet (Set.range f) ⊆ B := G.subset_zeroForcingClosure _
-  have hsp := hP.2.2 s.1 s.2
+  have hsp := hP.2.2 s.val s.property
   have hcsB : f s ∈ B := hSsubB ((mem_setClosedNeighborSet G _ _).mpr (Or.inl ⟨s, rfl⟩))
   let p := hsp.1.uniquePath ⟨f s, hf_mem s⟩ ⟨u, hus⟩
   let bad : Finset (Fin p.support.length) :=
-    Finset.univ.filter (fun j ↦ (p.support[j.1] : V) ∉ B)
+    Finset.univ.filter (fun j ↦ (p.support[j.val] : V) ∉ B)
   have hbad_ne : bad.Nonempty := by
     refine ⟨⟨p.support.length - 1, by simp⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
     have hlast := Walk.getLast_support p
     rw [List.getLast_eq_getElem] at hlast
     simpa [hlast] using huB
   let j := bad.min' hbad_ne
-  have hj_notB : (p.support[j.1] : V) ∉ B := (Finset.mem_filter.mp (bad.min'_mem hbad_ne)).2
-  have hj_pos : 0 < j.1 := by
+  have hj_notB : (p.support[j.val] : V) ∉ B := (Finset.mem_filter.mp (bad.min'_mem hbad_ne)).2
+  have hj_pos : 0 < j.val := by
     by_contra h0
-    have hj0 : j.1 = 0 := by omega
+    have hj0 : j.val = 0 := by omega
     have hhead : p.support[0] = ⟨f s, hf_mem s⟩ := by simp [p]
-    have h0eq : (p.support[j.1] : V) = f s := by
-      have : p.support[j.1] = p.support[0] := by congr 1
+    have h0eq : (p.support[j.val] : V) = f s := by
+      have : p.support[j.val] = p.support[0] := by congr 1
       rw [this, hhead]
     exact hj_notB (h0eq.symm ▸ hcsB)
-  have hprevB : ∀ i : ℕ, (hi : i < j.1) → (p.support[i]'(by omega) : V) ∈ B := by
+  have hprevB : ∀ i : ℕ, (hi : i < j.val) → (p.support[i]'(by omega) : V) ∈ B := by
     intro i hi
     by_contra hnot
     have hmem : (⟨i, by omega⟩ : Fin p.support.length) ∈ bad :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩
     have hle : j ≤ ⟨i, by omega⟩ := bad.min'_le _ hmem
-    change j.1 ≤ i at hle
+    change j.val ≤ i at hle
     omega
-  set w_sub : s.1 := p.support[j.1 - 1]'(by omega)
-  set z_sub : s.1 := p.support[j.1]
-  have hwB : w_sub.1 ∈ B := hprevB (j.1 - 1) (by omega)
-  have hwz_ind : (G.induce s.1).Adj w_sub z_sub := by
-    have h := List.isChain_iff_getElem.mp p.isChain_adj_support (j.1 - 1) (by omega)
+  set w_sub : s.val := p.support[j.val - 1]'(by omega)
+  set z_sub : s.val := p.support[j.val]
+  have hwB : w_sub.val ∈ B := hprevB (j.val - 1) (by omega)
+  have hwz_ind : (G.induce s.val).Adj w_sub z_sub := by
+    have h := List.isChain_iff_getElem.mp p.isChain_adj_support (j.val - 1) (by omega)
     simpa [w_sub, z_sub, Nat.sub_add_cancel hj_pos] using h
-  have hw_ne_c : w_sub.1 ≠ f s := by
+  have hw_ne_c : w_sub.val ≠ f s := by
     intro hwc
-    exact hj_notB (hSsubB ((mem_setClosedNeighborSet G _ z_sub.1).mpr
+    exact hj_notB (hSsubB ((mem_setClosedNeighborSet G _ z_sub.val).mpr
       (Or.inr ⟨f s, ⟨s, rfl⟩, hwc ▸ hwz_ind⟩)))
-  have hj_ge2 : 2 ≤ j.1 := by
+  have hj_ge2 : 2 ≤ j.val := by
     by_contra hlt2
-    have hj1 : j.1 = 1 := by omega
+    have hj1 : j.val = 1 := by omega
     have hhead : p.support[0] = ⟨f s, hf_mem s⟩ := by simp [p]
     have h0eq : w_sub = ⟨f s, hf_mem s⟩ := by
       have : w_sub = p.support[0] := by simp [w_sub, hj1]
       exact this.trans hhead
     exact hw_ne_c (congrArg Subtype.val h0eq)
-  set a_sub : s.1 := p.support[j.1 - 2]'(by omega)
-  have haB : a_sub.1 ∈ B := hprevB (j.1 - 2) (by omega)
-  have haw_ind : (G.induce s.1).Adj a_sub w_sub := by
-    have h := List.isChain_iff_getElem.mp p.isChain_adj_support (j.1 - 2) (by omega)
-    have hidx : j.1 - 2 + 1 = j.1 - 1 := by omega
+  set a_sub : s.val := p.support[j.val - 2]'(by omega)
+  have haB : a_sub.val ∈ B := hprevB (j.val - 2) (by omega)
+  have haw_ind : (G.induce s.val).Adj a_sub w_sub := by
+    have h := List.isChain_iff_getElem.mp p.isChain_adj_support (j.val - 2) (by omega)
+    have hidx : j.val - 2 + 1 = j.val - 1 := by omega
     simpa [a_sub, w_sub, hidx] using h
   have haz_ne : a_sub ≠ z_sub := by
     have hnd := (hsp.1.uniquePath_isPath ⟨f s, hf_mem s⟩ ⟨u, hus⟩).support_nodup
     intro heq
     have := (List.Nodup.getElem_inj_iff hnd).mp heq
     omega
-  have hy_ex : ∃ y : V, G.Adj w_sub.1 y ∧ y ∉ B ∧ y ≠ z_sub.1 := by
+  have hy_ex : ∃ y : V, G.Adj w_sub.val y ∧ y ∉ B ∧ y ≠ z_sub.val := by
     by_contra hno
     push Not at hno
-    have hzf : G.ZeroForces B w_sub.1 z_sub.1 :=
-      (zeroForces_iff G B w_sub.1 z_sub.1).mpr
+    have hzf : G.ZeroForces B w_sub.val z_sub.val :=
+      (zeroForces_iff G B w_sub.val z_sub.val).mpr
         ⟨hwB, hj_notB, hwz_ind, fun y hwy hyB ↦ hno y hwy hyB⟩
-    have hzB : z_sub.1 ∈ G.zeroForcingStep B :=
-      (mem_zeroForcingStep G B _).mpr (Or.inr ⟨w_sub.1, hzf⟩)
+    have hzB : z_sub.val ∈ G.zeroForcingStep B :=
+      (mem_zeroForcingStep G B _).mpr (Or.inr ⟨w_sub.val, hzf⟩)
     rw [hBclosed] at hzB
     exact hj_notB hzB
   obtain ⟨y, hwy, hyB, hyz⟩ := hy_ex
-  have hy_not_s : y ∉ s.1 := by
+  have hy_not_s : y ∉ s.val := by
     intro hys
-    have hya : (⟨y, hys⟩ : s.1) ≠ a_sub := fun h ↦ by
-      have hy_eq : y = a_sub.1 := congrArg Subtype.val h
+    have hya : (⟨y, hys⟩ : s.val) ≠ a_sub := fun h ↦ by
+      have hy_eq : y = a_sub.val := congrArg Subtype.val h
       exact hyB (hy_eq ▸ haB)
-    have hyz' : (⟨y, hys⟩ : s.1) ≠ z_sub := fun h ↦ hyz (congrArg Subtype.val h)
-    have hsub3 : ({a_sub, z_sub, ⟨y, hys⟩} : Set s.1) ⊆ (G.induce s.1).neighborSet w_sub := by
+    have hyz' : (⟨y, hys⟩ : s.val) ≠ z_sub := fun h ↦ hyz (congrArg Subtype.val h)
+    have hsub3 : ({a_sub, z_sub, ⟨y, hys⟩} : Set s.val) ⊆ (G.induce s.val).neighborSet w_sub := by
       intro q hq
       rcases hq with rfl | rfl | rfl
       · exact haw_ind.symm
       · exact hwz_ind
       · exact hwy
-    have hcard3 : ({a_sub, z_sub, ⟨y, hys⟩} : Set s.1).encard = 3 := by
+    have hcard3 : ({a_sub, z_sub, ⟨y, hys⟩} : Set s.val).encard = 3 := by
       rw [Set.encard_insert_of_notMem, Set.encard_insert_of_notMem, Set.encard_singleton]
       · norm_num
       · exact fun h ↦ hyz' (Set.mem_singleton_iff.mp h).symm
@@ -530,15 +536,15 @@ private lemma exists_bridge_of_spiderCover [Finite V] {G : SimpleGraph V} {P : S
     have hle := Set.encard_le_encard hsub3
     rw [hcard3] at hle
     exact absurd (hle.trans (hf_deg s w_sub hw_ne_c)) (by decide)
-  exact ⟨w_sub.1, y, w_sub.2, hwB, hyB, hwy, fun h ↦ hy_not_s (h ▸ hpart_mem y)⟩
+  exact ⟨w_sub.val, y, w_sub.property, hwB, hyB, hwy, fun h ↦ hy_not_s (h ▸ hpart_mem y)⟩
 
 /-- Helper: in a finite tree, `G.powerDomNumber ≤ G.spiderNumber`. -/
 private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleGraph V}
     (hT : G.IsTree) : G.powerDomNumber ≤ G.spiderNumber := by
   classical
   obtain ⟨P, hP, hPcard⟩ := G.exists_isSpiderCover_ncard_eq
-  have hcenter : ∀ s : P, ∃ c : V, c ∈ s.1 ∧
-      ∀ x : s.1, x.1 ≠ c → ((G.induce s.1).neighborSet x).encard ≤ 2 := by
+  have hcenter : ∀ s : P, ∃ c : V, c ∈ s.val ∧
+      ∀ x : s.val, x.val ≠ c → ((G.induce s.val).neighborSet x).encard ≤ 2 := by
     intro ⟨s, hs⟩
     have hsp := hP.2.2 s hs
     by_cases hex : ∃ c : s, 3 ≤ ((G.induce s).neighborSet c).encard
@@ -564,19 +570,19 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
   set B := G.zeroForcingClosure (G.setClosedNeighborSet S)
   rw [isPowerDominatingSet_iff_isZeroForcingSet, isZeroForcingSet_iff]
   by_contra hne_univ
-  have hpart_ex : ∀ v : V, ∃ s : P, v ∈ s.1 := by
+  have hpart_ex : ∀ v : V, ∃ s : P, v ∈ s.val := by
     intro v
     have hv : v ∈ ⋃ s ∈ P, s := by rw [hP.2.1]; trivial
     rw [Set.mem_iUnion₂] at hv
     obtain ⟨s, hs, hvs⟩ := hv
     exact ⟨⟨s, hs⟩, hvs⟩
   choose part hpart_mem using hpart_ex
-  have hpart_eq : ∀ {v : V} {s : P}, v ∈ s.1 → part v = s := by
+  have hpart_eq : ∀ {v : V} {s : P}, v ∈ s.val → part v = s := by
     intro v s hvs
     by_contra hne
-    have hdisj := hP.1 (part v).2 s.2 (fun h ↦ hne (Subtype.ext h))
+    have hdisj := hP.1 (part v).property s.property (fun h ↦ hne (Subtype.ext h))
     exact Set.disjoint_left.mp hdisj (hpart_mem v) hvs
-  let Q : Set P := {s : P | (s.1 \ B).Nonempty}
+  let Q : Set P := {s : P | (s.val \ B).Nonempty}
   have hQ_ne : Q.Nonempty := by
     have hex : ∃ v : V, v ∉ B := by
       by_contra hall; push Not at hall
@@ -584,7 +590,7 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
     obtain ⟨v, hvB⟩ := hex
     exact ⟨part v, v, hpart_mem v, hvB⟩
   have hnext : ∀ s : Q, ∃ t : Q, ∃ w y : V,
-      w ∈ s.1.1 ∧ w ∈ B ∧ y ∈ t.1.1 ∧ y ∉ B ∧ G.Adj w y ∧ t ≠ s := by
+      w ∈ s.val.val ∧ w ∈ B ∧ y ∈ t.val.val ∧ y ∉ B ∧ G.Adj w y ∧ t ≠ s := by
     intro ⟨s, hs⟩
     obtain ⟨w, y, hws, hwB, hyB, hwy, hpy_ne⟩ :=
       exists_bridge_of_spiderCover hP f hf_mem hf_deg part hpart_mem s hs
@@ -624,16 +630,16 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
     intro i hi him heq_e
     rw [Sym2.eq_iff] at heq_e
     rcases heq_e with ⟨h1, _⟩ | ⟨h1, _⟩
-    · have hdisj := hP.1 (c i).1.2 (c 0).1.2
+    · have hdisj := hP.1 (c i).val.property (c 0).val.property
         (fun h ↦ hc_inj i 0 him (by omega) (by omega) (Subtype.ext (Subtype.ext h)))
       exact Set.disjoint_left.mp hdisj (hnw_mem (c i)) (h1 ▸ hnw_mem (c 0))
     · exact hny_nB (c 0) (h1 ▸ hnw_B (c i))
-  have hwalk_in_part : ∀ (s : P) (u v : V), u ∈ s.1 → v ∈ s.1 →
+  have hwalk_in_part : ∀ (s : P) (u v : V), u ∈ s.val → v ∈ s.val →
       ∃ q : G.Walk u v, e₀ ∉ q.edges := by
     intro s u v hu hv
-    obtain ⟨q_ind⟩ := (hP.2.2 s.1 s.2).1.connected ⟨u, hu⟩ ⟨v, hv⟩
-    let q_map : G.Walk ((Embedding.induce s.1).toHom ⟨u, hu⟩)
-        ((Embedding.induce s.1).toHom ⟨v, hv⟩) := q_ind.map (Embedding.induce s.1).toHom
+    obtain ⟨q_ind⟩ := (hP.2.2 s.val s.property).1.connected ⟨u, hu⟩ ⟨v, hv⟩
+    let q_map : G.Walk ((Embedding.induce s.val).toHom ⟨u, hu⟩)
+        ((Embedding.induce s.val).toHom ⟨v, hv⟩) := q_ind.map (Embedding.induce s.val).toHom
     refine ⟨q_map, ?_⟩
     intro he0
     have he0' : e₀ ∈ q_map.edges := he0
@@ -641,15 +647,17 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
     obtain ⟨e, _, he⟩ := he0'
     induction e using Sym2.ind with
     | _ a b =>
-      change s(a.1, b.1) = s(nw (c 0), ny (c 0)) at he
-      have hmem1 : ny (c 0) ∈ (c 1).1.1 := by rw [hc_step 0]; exact hny_mem (c 0)
+      change s(a.val, b.val) = s(nw (c 0), ny (c 0)) at he
+      have hmem1 : ny (c 0) ∈ (c 1).val.val := by rw [hc_step 0]; exact hny_mem (c 0)
       rw [Sym2.eq_iff] at he
       rcases he with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have h0 : s = (c 0).1 := (hpart_eq (h1 ▸ a.2)).symm.trans (hpart_eq (hnw_mem (c 0)))
-        have h1' : s = (c 1).1 := (hpart_eq (h2 ▸ b.2)).symm.trans (hpart_eq hmem1)
+      · have h0 : s = (c 0).val :=
+          (hpart_eq (h1 ▸ a.property)).symm.trans (hpart_eq (hnw_mem (c 0)))
+        have h1' : s = (c 1).val := (hpart_eq (h2 ▸ b.property)).symm.trans (hpart_eq hmem1)
         exact hc_inj 0 1 (by omega) (by omega) (by omega) (Subtype.ext (h0.symm.trans h1'))
-      · have h0 : s = (c 0).1 := (hpart_eq (h2 ▸ b.2)).symm.trans (hpart_eq (hnw_mem (c 0)))
-        have h1' : s = (c 1).1 := (hpart_eq (h1 ▸ a.2)).symm.trans (hpart_eq hmem1)
+      · have h0 : s = (c 0).val :=
+          (hpart_eq (h2 ▸ b.property)).symm.trans (hpart_eq (hnw_mem (c 0)))
+        have h1' : s = (c 1).val := (hpart_eq (h1 ▸ a.property)).symm.trans (hpart_eq hmem1)
         exact hc_inj 0 1 (by omega) (by omega) (by omega) (Subtype.ext (h0.symm.trans h1'))
   have hwalk_k : ∀ k : ℕ, 1 ≤ k → k ≤ m →
       ∃ q : G.Walk (ny (c 0)) (nw (c k)), e₀ ∉ q.edges := by
@@ -659,11 +667,11 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
     | succ k ih =>
       by_cases hk0 : k = 0
       · subst hk0
-        have hmem1 : ny (c 0) ∈ (c 1).1.1 := by rw [hc_step 0]; exact hny_mem (c 0)
-        exact hwalk_in_part (c 1).1 _ _ hmem1 (hnw_mem (c 1))
+        have hmem1 : ny (c 0) ∈ (c 1).val.val := by rw [hc_step 0]; exact hny_mem (c 0)
+        exact hwalk_in_part (c 1).val _ _ hmem1 (hnw_mem (c 1))
       · obtain ⟨q₁, hq₁⟩ := ih (by omega) (by omega)
-        have hmem_nxt : ny (c k) ∈ (c (k + 1)).1.1 := by rw [hc_step k]; exact hny_mem (c k)
-        obtain ⟨q₂, hq₂⟩ := hwalk_in_part (c (k + 1)).1 _ _ hmem_nxt (hnw_mem (c (k + 1)))
+        have hmem_nxt : ny (c k) ∈ (c (k + 1)).val.val := by rw [hc_step k]; exact hny_mem (c k)
+        obtain ⟨q₂, hq₂⟩ := hwalk_in_part (c (k + 1)).val _ _ hmem_nxt (hnw_mem (c (k + 1)))
         refine ⟨q₁.append (.cons (h_adj (c k)) q₂), ?_⟩
         rw [Walk.edges_append, List.mem_append, Walk.edges_cons, List.mem_cons]
         rintro (h | h | h)
@@ -677,9 +685,9 @@ private theorem powerDomNumber_le_spiderNumber_of_isTree [Finite V] {G : SimpleG
   let q_back' : G.Walk (ny (c 0)) (nw (c 0)) := q_back.copy rfl hend
   have hq_back' : e₀ ∉ q_back'.edges := by rw [Walk.edges_copy]; exact hq_back
   let r := q_back'.toPath
-  have hr_e0 : e₀ ∉ r.1.edges := fun h ↦ hq_back' (Walk.edges_toPath_subset_edges q_back' h)
-  have hcyc : (Walk.cons (h_adj (c 0)) r.1).IsCycle :=
-    (Walk.cons_isCycle_iff r.1 (h_adj (c 0))).mpr ⟨r.2, hr_e0⟩
+  have hr_e0 : e₀ ∉ r.val.edges := fun h ↦ hq_back' (Walk.edges_toPath_subset_edges q_back' h)
+  have hcyc : (Walk.cons (h_adj (c 0)) r.val).IsCycle :=
+    (Walk.cons_isCycle_iff r.val (h_adj (c 0))).mpr ⟨r.property, hr_e0⟩
   exact hT.isAcyclic _ hcyc
 
 /-- Helper: given a forcing-parent function `par` with strictly decreasing rank `rk` outside `S`
@@ -725,7 +733,7 @@ private lemma spiderNumber_le_of_forcing_parent [Finite V] {G : SimpleGraph V}
         ∃ p : (G.induce (F s)).Walk ⟨v, hv⟩ s₀,
           p.IsPath ∧
           (∀ hvS : v ∉ S, ∃ hpar : par v ∈ F s, ⟨par v, hpar⟩ ∈ p.support) ∧
-          (∀ u ∈ p.support, rk u.1 ≤ rk v) := by
+          (∀ u ∈ p.support, rk u.val ≤ rk v) := by
       intro v
       induction h : rk v using Nat.strong_induction_on generalizing v with
       | ind n ih =>
@@ -754,22 +762,22 @@ private lemma spiderNumber_le_of_forcing_parent [Finite V] {G : SimpleGraph V}
             · exact (hp'_rk u hu').trans (le_of_lt (h ▸ hlt))
     have hconn_s : (G.induce (F s)).Connected :=
       @Connected.mk _ _ (fun x y ↦
-        let ⟨px, _, _, _⟩ := hpar_path x.1 x.2
-        let ⟨py, _, _, _⟩ := hpar_path y.1 y.2
+        let ⟨px, _, _, _⟩ := hpar_path x.val x.property
+        let ⟨py, _, _, _⟩ := hpar_path y.val y.property
         px.reachable.trans py.reachable.symm) ⟨s₀⟩
     have htree_s : (G.induce (F s)).IsTree :=
       ⟨hconn_s, fun x c hc ↦
         hT.isAcyclic _ (hc.map (f := (Embedding.induce (G := G) (F s)).toHom)
           (Embedding.induce (G := G) (F s)).injective)⟩
     refine ⟨htree_s, ?_⟩
-    have hpar_eq_tp : ∀ v : F s, v ≠ s₀ → (htree_s.treeParent s₀ v).1 = par v.1 := by
+    have hpar_eq_tp : ∀ v : F s, v ≠ s₀ → (htree_s.treeParent s₀ v).val = par v.val := by
       intro v hvne
-      have hvS : v.1 ∉ S := fun h ↦ hvne (Subtype.ext ((howner_mem h).symm.trans v.2))
-      obtain ⟨p, hp_path, hp_mem, _⟩ := hpar_path v.1 v.2
+      have hvS : v.val ∉ S := fun h ↦ hvne (Subtype.ext ((howner_mem h).symm.trans v.property))
+      obtain ⟨p, hp_path, hp_mem, _⟩ := hpar_path v.val v.property
       obtain ⟨hpar_in, hmem_supp⟩ := hp_mem hvS
-      have hchild : htree_s.IsChild s₀ ⟨par v.1, hpar_in⟩ v := by
+      have hchild : htree_s.IsChild s₀ ⟨par v.val, hpar_in⟩ v := by
         rw [htree_s.isChild_def]
-        refine ⟨hpar_adj v.1 hvS, ?_⟩
+        refine ⟨hpar_adj v.val hvS, ?_⟩
         rw [htree_s.isAncestor_def]
         have huniq := htree_s.uniquePath_eq_of_isPath hp_path.reverse
         rw [← huniq, Walk.support_reverse, List.mem_reverse]
@@ -777,7 +785,7 @@ private lemma spiderNumber_le_of_forcing_parent [Finite V] {G : SimpleGraph V}
       exact congrArg Subtype.val (htree_s.isAncestor_treeParent_of_isChild hchild)
     have hdeg_le2 : ∀ x : F s, x ≠ s₀ → ((G.induce (F s)).neighborSet x).encard ≤ 2 := by
       intro x hxne
-      have hxS : x.1 ∉ S := fun h ↦ hxne (Subtype.ext ((howner_mem h).symm.trans x.2))
+      have hxS : x.val ∉ S := fun h ↦ hxne (Subtype.ext ((howner_mem h).symm.trans x.property))
       set p_x : F s := htree_s.treeParent s₀ x
       by_cases hch : ∃ y : F s, htree_s.IsChild s₀ x y
       · obtain ⟨y₀, hy₀⟩ := hch
@@ -786,14 +794,14 @@ private lemma spiderNumber_le_of_forcing_parent [Finite V] {G : SimpleGraph V}
           rw [mem_neighborSet, htree_s.adj_iff_isChild_or_isChild (o := s₀)] at hy
           rcases hy with hxy | hyx
           · right
-            have hyS : y.1 ∉ S :=
-              fun h ↦ hxy.ne_root (Subtype.ext ((howner_mem h).symm.trans y.2))
-            have hy₀S : y₀.1 ∉ S :=
-              fun h ↦ hy₀.ne_root (Subtype.ext ((howner_mem h).symm.trans y₀.2))
-            have hpy : par y.1 = x.1 :=
+            have hyS : y.val ∉ S :=
+              fun h ↦ hxy.ne_root (Subtype.ext ((howner_mem h).symm.trans y.property))
+            have hy₀S : y₀.val ∉ S :=
+              fun h ↦ hy₀.ne_root (Subtype.ext ((howner_mem h).symm.trans y₀.property))
+            have hpy : par y.val = x.val :=
               (hpar_eq_tp y hxy.ne_root).symm.trans
                 (congrArg Subtype.val (htree_s.isAncestor_treeParent_of_isChild hxy))
-            have hpy₀ : par y₀.1 = x.1 :=
+            have hpy₀ : par y₀.val = x.val :=
               (hpar_eq_tp y₀ hy₀.ne_root).symm.trans
                 (congrArg Subtype.val (htree_s.isAncestor_treeParent_of_isChild hy₀))
             exact Subtype.ext (hpar_inj hyS hy₀S (hpy ▸ hxS) (hpy.trans hpy₀.symm))
@@ -845,7 +853,7 @@ private theorem spiderNumber_le_powerDomNumber_of_isTree [Finite V] {G : SimpleG
           exact ⟨⟨i, hi⟩, congrArg Prod.snd heq⟩
   have hi_uniq : ∀ {i j : Fin L.length}, L[i].2 = L[j].2 → i = j := by
     intro i j hij
-    have h1 : (L.map Prod.snd)[i.1]'(by simp) = (L.map Prod.snd)[j.1]'(by simp) := by
+    have h1 : (L.map Prod.snd)[i.val]'(by simp) = (L.map Prod.snd)[j.val]'(by simp) := by
       simpa using hij
     exact Fin.ext ((List.Nodup.getElem_inj_iff hLnodup).mp h1)
   have hdom_pick : ∀ v : V, v ∈ G.setClosedNeighborSet S → v ∉ S → ∃ s ∈ S, G.Adj s v :=
@@ -853,7 +861,7 @@ private theorem spiderNumber_le_powerDomNumber_of_isTree [Finite V] {G : SimpleG
   let rk : V → ℕ := fun v ↦
     if v ∈ S then 0
     else if v ∈ G.setClosedNeighborSet S then 1
-    else if h : ∃ i : Fin L.length, L[i].2 = v then h.choose.1 + 2 else 0
+    else if h : ∃ i : Fin L.length, L[i].2 = v then h.choose.val + 2 else 0
   let par : V → V := fun v ↦
     if hvS : v ∈ S then v
     else if hvB : v ∈ G.setClosedNeighborSet S then (hdom_pick v hvB hvS).choose
@@ -883,7 +891,7 @@ private theorem spiderNumber_le_powerDomNumber_of_isTree [Finite V] {G : SimpleG
       set i := hL'.choose
       have hp_eq : par v = L[i].1 := by
         simp only [par, dite_eq_right hvS, dite_eq_right hvB, dite_eq_left hL', i]
-      have hrk_v : rk v = i.1 + 2 := by
+      have hrk_v : rk v = i.val + 2 := by
         simp only [rk, ite_eq_right hvS, ite_eq_right hvB, dite_eq_left hL', i]
       have hzf := (isForcingSeq_iff G _ L).mp hL i
       have hu_pre := (mem_forcingPrefix _ _ _ _).mp ((zeroForces_iff _ _ _ _).mp hzf).1
@@ -897,8 +905,8 @@ private theorem spiderNumber_le_powerDomNumber_of_isTree [Finite V] {G : SimpleG
       · rw [List.mem_map] at huL
         obtain ⟨e, he_take, he_snd⟩ := huL
         obtain ⟨j, hj_len, hj_eq⟩ := List.getElem_of_mem he_take
-        have hj_lt : j < i.1 := by
-          have := List.length_take (i := i.1) (l := L); omega
+        have hj_lt : j < i.val := by
+          have := List.length_take (i := i.val) (l := L); omega
         have hLj : L[j]'(by omega) = e := by simpa [List.getElem_take] using hj_eq
         have hu_notB : L[i].1 ∉ G.setClosedNeighborSet S := by
           intro hB
@@ -934,8 +942,8 @@ private theorem spiderNumber_le_powerDomNumber_of_isTree [Finite V] {G : SimpleG
       simp only [par, dite_eq_right hv₁, dite_eq_right hv₁B, dite_eq_left h₁]
     have hp2 : par v₂ = L[h₂.choose].1 := by
       simp only [par, dite_eq_right hv₂, dite_eq_right hv₂B, dite_eq_left h₂]
-    have hfst_eq : (L.map Prod.fst)[h₁.choose.1]'(by simp) =
-        (L.map Prod.fst)[h₂.choose.1]'(by simp) := by
+    have hfst_eq : (L.map Prod.fst)[h₁.choose.val]'(by simp) =
+        (L.map Prod.fst)[h₂.choose.val]'(by simp) := by
       simpa [hp1, hp2] using hpeq
     have hidx_eq : h₁.choose = h₂.choose :=
       Fin.ext ((List.Nodup.getElem_inj_iff hL_fst_nodup).mp hfst_eq)

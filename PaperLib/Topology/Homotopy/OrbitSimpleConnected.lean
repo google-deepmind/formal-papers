@@ -97,9 +97,9 @@ theorem simplyConnectedSpace_union_of_isOpen {U V : Set X} (hU : IsOpen U) (hV :
     (homeomorphPreimageVal (subset_union_right (s := U) (t := V))).toHomotopyEquiv
       |>.simplyConnectedSpace
   have hcover : interior U' ∪ interior V' = univ := by
-    rw [(hU.preimage continuous_subtype_val).interior_eq,
-      (hV.preimage continuous_subtype_val).interior_eq]
-    exact eq_univ_of_forall fun z ↦ z.2
+    rw [(hU.preimage continuous_subtypeVal).interior_eq,
+      (hV.preimage continuous_subtypeVal).interior_eq]
+    exact eq_univ_of_forall fun z ↦ z.property
   exact TauCeti.simplyConnectedSpace_of_interior_union hcover
     (hUV.preimage_coe (inter_subset_left.trans subset_union_left))
 
@@ -142,8 +142,8 @@ theorem simplyConnectedSpace_iUnion_of_directed_isOpen {ι : Type*} [Nonempty ι
   have hVsc : ∀ i, SimplyConnectedSpace (V i) := fun i ↦
     have := hsc i; (homeomorphPreimageVal (subset_iUnion U i)).toHomotopyEquiv.simplyConnectedSpace
   exact simplyConnectedSpace_of_directed_iUnion_isOpen hVdir
-    (fun i ↦ (hopen i).preimage continuous_subtype_val) hVsc
-    (by ext y; simpa [V] using mem_iUnion.mp y.2)
+    (fun i ↦ (hopen i).preimage continuous_subtypeVal) hVsc
+    (by ext y; simpa [V] using mem_iUnion.mp y.property)
 
 /-- **Star open-cover Seifert--van Kampen criterion for simple connectedness.**
 If a nonempty family of open simply connected subsets shares a common basepoint `x₀` and has
@@ -155,16 +155,16 @@ theorem simplyConnectedSpace_of_star_isOpen {ι : Type*} [Nonempty ι] {U : ι �
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   let y₀ : ↥(⋃ i, U i) := ⟨x₀, mem_iUnion.mpr ⟨i₀, hx₀ i₀⟩⟩
   let V : ι → Set ↥(⋃ i, U i) := fun i ↦ Subtype.val ⁻¹' U i
-  have hVopen : ∀ i, IsOpen (V i) := fun i ↦ (hopen i).preimage continuous_subtype_val
+  have hVopen : ∀ i, IsOpen (V i) := fun i ↦ (hopen i).preimage continuous_subtypeVal
   have hVcover : ∀ y : ↥(⋃ i, U i), ∃ i, V i ∈ 𝓝 y := fun y ↦
-    let ⟨i, hi⟩ := mem_iUnion.mp y.2; ⟨i, (hVopen i).mem_nhds hi⟩
+    let ⟨i, hi⟩ := mem_iUnion.mp y.property; ⟨i, (hVopen i).mem_nhds hi⟩
   have hy₀ : ∀ i, y₀ ∈ V i := hx₀
   have hVsc : ∀ i, SimplyConnectedSpace (V i) := fun i ↦
     have := hsc i; (homeomorphPreimageVal (subset_iUnion U i)).toHomotopyEquiv.simplyConnectedSpace
   have hVinter : ∀ i j, IsPathConnected (V i ∩ V j) := fun i j ↦
     (hinter i j).preimage_coe (inter_subset_left.trans (subset_iUnion U i))
   have _ : PathConnectedSpace ↥(⋃ i, U i) := ⟨⟨y₀⟩, fun y z ↦ by
-    obtain ⟨iy, hiy⟩ := mem_iUnion.mp y.2; obtain ⟨iz, hiz⟩ := mem_iUnion.mp z.2
+    obtain ⟨iy, hiy⟩ := mem_iUnion.mp y.property; obtain ⟨iz, hiz⟩ := mem_iUnion.mp z.property
     exact (((isPathConnected_of_sc (hVsc iy)).joinedIn y hiy y₀ (hy₀ iy)).joined).trans
       (((isPathConnected_of_sc (hVsc iz)).joinedIn y₀ (hy₀ iz) z hiz).joined)⟩
   have hsurj := TauCeti.vanKampenWideLift_surjective hVcover hy₀ hVinter
@@ -531,7 +531,7 @@ theorem simplyConnectedSpace_of_freeGroup_orbit_cover {α X : Type*} [Topologica
       exact hU0 ▸ hVsc
     | succ n ih =>
       let Idx := { p : FreeGroup α × α // p.1.syllableLength = n ∧ p.1.lastGen? ≠ some p.2 }
-      let Star : Idx → Set X := fun p ↦ ⋃ m : ℤ, (p.1.1 * FreeGroup.of p.1.2 ^ m) • V₀
+      let Star : Idx → Set X := fun p ↦ ⋃ m : ℤ, (p.val.1 * FreeGroup.of p.val.2 ^ m) • V₀
       have hStarOpen : ∀ p : Idx, IsOpen (Star p) := fun _ ↦ isOpen_iUnion fun _ ↦ hOpenTr _
       have hStarSc : ∀ p : Idx, SimplyConnectedSpace (Star p) := by
         rintro ⟨⟨u, a⟩, _, _⟩
@@ -549,7 +549,7 @@ theorem simplyConnectedSpace_of_freeGroup_orbit_cover {α X : Type*} [Topologica
               ← smul_set_inter, hCoreInter a (m - k) (sub_ne_zero.mpr hmk), mul_smul,
               hCoreInv a k]
           exact hinter ▸ (hCorePC a).image (continuous_const_smul u)
-      have hStarInter : ∀ p : Idx, Star p ∩ U n = p.1.1 • V₀ := by
+      have hStarInter : ∀ p : Idx, Star p ∩ U n = p.val.1 • V₀ := by
         rintro ⟨⟨u, a⟩, huLen, huLast⟩; ext x
         refine ⟨?_, fun hxu ↦ ⟨mem_iUnion.mpr ⟨0, by simpa using hxu⟩,
           mem_iUnion₂.mpr ⟨u, huLen.le, hxu⟩⟩⟩
@@ -652,7 +652,7 @@ theorem simplyConnectedSpace_of_freeGroup_orbit_cover {α X : Type*} [Topologica
             · rw [FreeGroup.syllableLength_mul_of_zpow hm huLast, huLen]
       rw [hUsucc]
       exact simplyConnectedSpace_of_attach_disjoint_isOpen (hUopen n) ih hStarOpen hStarSc
-        (fun p ↦ (hStarInter p).symm ▸ isPathConnected_of_sc (hScTr p.1.1)) hStarDisj
+        (fun p ↦ (hStarInter p).symm ▸ isPathConnected_of_sc (hScTr p.val.1)) hStarDisj
   have hUdir : Directed (· ⊆ ·) U := fun n₁ n₂ ↦
     ⟨max n₁ n₂,
       fun _ hx ↦ let ⟨w, hl, hxw⟩ := mem_iUnion₂.mp hx
@@ -874,15 +874,17 @@ theorem bridgelandChamberSwap_mem_chamberSpace_iff {x : ℝ × ℝ × ℝ × ℝ
 /-- Restriction of `bridgelandChamberSwap` to an involutive homeomorphism of
 `bridgelandChamberSpace`. -/
 def bridgelandChamberSpaceSwap : bridgelandChamberSpace ≃ₜ bridgelandChamberSpace where
-  toFun x := ⟨bridgelandChamberSwap x.1, bridgelandChamberSwap_mem_chamberSpace_iff.mpr x.2⟩
-  invFun x := ⟨bridgelandChamberSwap x.1, bridgelandChamberSwap_mem_chamberSpace_iff.mpr x.2⟩
+  toFun x := ⟨bridgelandChamberSwap x.val,
+    bridgelandChamberSwap_mem_chamberSpace_iff.mpr x.property⟩
+  invFun x := ⟨bridgelandChamberSwap x.val,
+    bridgelandChamberSwap_mem_chamberSpace_iff.mpr x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
-  continuous_toFun := (bridgelandChamberSwap.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (bridgelandChamberSwap.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (bridgelandChamberSwap.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (bridgelandChamberSwap.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =] theorem bridgelandChamberSpaceSwap_val (x : bridgelandChamberSpace) :
-    (bridgelandChamberSpaceSwap x).1 = bridgelandChamberSwap x.1 := rfl
+    (bridgelandChamberSpaceSwap x).val = bridgelandChamberSwap x.val := rfl
 @[simp, grind =] theorem bridgelandChamberSpaceSwap_symm :
     bridgelandChamberSpaceSwap.symm = bridgelandChamberSpaceSwap := rfl
 
@@ -1308,18 +1310,18 @@ def combPlane : Set (ℝ × ℝ) := {p | 0 < p.2 ∨ ∀ k : ℤ, p.1 ≠ (k : �
 /-- `combPlane` is nontrivial. -/
 instance instNontrivialCombPlane : Nontrivial combPlane where
   exists_pair_ne := ⟨⟨(0, 1), Or.inl one_pos⟩, ⟨(1, 1), Or.inl one_pos⟩,
-    fun h ↦ zero_ne_one (congrArg (fun p : combPlane ↦ p.1.1) h)⟩
+    fun h ↦ zero_ne_one (congrArg (fun p : combPlane ↦ p.val.1) h)⟩
 
 @[instance_reducible]
 private noncomputable def combPlaneAction : MulAction (FreeGroup Unit) combPlane where
-  smul w p := ⟨(p.1.1 + (FreeGroup.equivIntOfUnique w : ℝ), p.1.2),
-    p.2.imp id fun hx k hEq ↦ hx (k - FreeGroup.equivIntOfUnique w) (by push_cast; linarith)⟩
+  smul w p := ⟨(p.val.1 + (FreeGroup.equivIntOfUnique w : ℝ), p.val.2),
+    p.property.imp id fun hx k hEq ↦ hx (k - FreeGroup.equivIntOfUnique w) (by push_cast; linarith)⟩
   one_smul p := Subtype.ext <| Prod.ext
-    (by change p.1.1 + (FreeGroup.equivIntOfUnique (1 : FreeGroup Unit) : ℝ) = p.1.1
+    (by change p.val.1 + (FreeGroup.equivIntOfUnique (1 : FreeGroup Unit) : ℝ) = p.val.1
         rw [equivInt_unit_one]; simp) rfl
   mul_smul w₁ w₂ p := Subtype.ext <| Prod.ext
-    (by change p.1.1 + (FreeGroup.equivIntOfUnique (w₁ * w₂) : ℝ) =
-          p.1.1 + (FreeGroup.equivIntOfUnique w₂ : ℝ) + (FreeGroup.equivIntOfUnique w₁ : ℝ)
+    (by change p.val.1 + (FreeGroup.equivIntOfUnique (w₁ * w₂) : ℝ) =
+          p.val.1 + (FreeGroup.equivIntOfUnique w₂ : ℝ) + (FreeGroup.equivIntOfUnique w₁ : ℝ)
         rw [equivInt_unit_mul, Int.cast_add]; ring) rfl
 
 /-- Authentic direct witness for `simplyConnectedSpace_of_freeGroup_orbit_cover`: the comb plane
@@ -1328,15 +1330,15 @@ T-shaped charts `{y > 0} ∪ {0 < x < 1}` intersecting along `{y > 0}` for every
 theorem simplyConnectedSpace_combPlane : SimplyConnectedSpace combPlane := by
   let _ : MulAction (FreeGroup Unit) combPlane := combPlaneAction
   have _ : ContinuousConstSMul (FreeGroup Unit) combPlane :=
-    ⟨fun w ↦ Continuous.subtype_mk (((continuous_fst.comp continuous_subtype_val).add
-      continuous_const).prodMk (continuous_snd.comp continuous_subtype_val)) _⟩
-  let U₁ : Set combPlane := {p | 0 < p.1.2}
-  let U₂ : Set combPlane := {p | 0 < p.1.1 ∧ p.1.1 < 1}
+    ⟨fun w ↦ Continuous.subtype_mk (((continuous_fst.comp continuous_subtypeVal).add
+      continuous_const).prodMk (continuous_snd.comp continuous_subtypeVal)) _⟩
+  let U₁ : Set combPlane := {p | 0 < p.val.2}
+  let U₂ : Set combPlane := {p | 0 < p.val.1 ∧ p.val.1 < 1}
   have hU₁open : IsOpen U₁ :=
-    isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)
+    isOpen_lt continuous_const (continuous_snd.comp continuous_subtypeVal)
   have hU₂open : IsOpen U₂ := (isOpen_lt continuous_const
-    (continuous_fst.comp continuous_subtype_val)).inter
-    (isOpen_lt (continuous_fst.comp continuous_subtype_val) continuous_const)
+    (continuous_fst.comp continuous_subtypeVal)).inter
+    (isOpen_lt (continuous_fst.comp continuous_subtypeVal) continuous_const)
   have hU₁conv : Convex ℝ {p : ℝ × ℝ | 0 < p.2} := fun _ hx _ hy _ _ ha hb hab ↦
     convex_strict_combo ha hb hab hx hy
   have hU₂conv : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ p.1 < 1} := fun x hx y hy a b ha hb hab ↦
@@ -1361,32 +1363,32 @@ theorem simplyConnectedSpace_combPlane : SimplyConnectedSpace combPlane := by
       ((hU₁conv.inter hU₂conv).isPathConnected ⟨(1 / 2, 1), by norm_num⟩).preimage_coe
         fun _ hp ↦ Or.inl hp.1
   have hsmul_fst : ∀ (m : ℤ) (q : combPlane),
-      ((FreeGroup.of () ^ m • q : combPlane)).1.1 = q.1.1 + (m : ℝ) := fun m q ↦ by
-    change q.1.1 + (FreeGroup.equivIntOfUnique (FreeGroup.of () ^ m) : ℝ) = q.1.1 + (m : ℝ)
+      ((FreeGroup.of () ^ m • q : combPlane)).val.1 = q.val.1 + (m : ℝ) := fun m q ↦ by
+    change q.val.1 + (FreeGroup.equivIntOfUnique (FreeGroup.of () ^ m) : ℝ) = q.val.1 + (m : ℝ)
     rw [show FreeGroup.equivIntOfUnique (FreeGroup.of () ^ m) = m from
       FreeGroup.equivIntOfUnique.apply_symm_apply m]
   have hcover : ⋃ w : FreeGroup Unit, w • (U₁ ∪ U₂) = univ := by
     ext p; simp only [mem_iUnion, mem_univ, iff_true]
-    rcases p.2 with hy | hx
+    rcases p.property with hy | hx
     · exact ⟨1, p, Or.inl hy, one_smul _ _⟩
-    · let n : ℤ := ⌊p.1.1⌋
-      refine ⟨FreeGroup.of () ^ n, ⟨(p.1.1 - (n : ℝ), p.1.2),
+    · let n : ℤ := ⌊p.val.1⌋
+      refine ⟨FreeGroup.of () ^ n, ⟨(p.val.1 - (n : ℝ), p.val.2),
         Or.inr fun k hEq ↦ hx (k + n) (by push_cast; linarith)⟩,
-        Or.inr ⟨sub_pos.mpr (lt_of_le_of_ne (Int.floor_le p.1.1) (Ne.symm (hx n))),
-          by linarith [Int.lt_floor_add_one p.1.1]⟩,
+        Or.inr ⟨sub_pos.mpr (lt_of_le_of_ne (Int.floor_le p.val.1) (Ne.symm (hx n))),
+          by linarith [Int.lt_floor_add_one p.val.1]⟩,
         Subtype.ext (Prod.ext (by rw [hsmul_fst]; ring) rfl)⟩
   have hCoreInter : ∀ (_ : Unit) (m : ℤ), m ≠ 0 →
       (FreeGroup.of () ^ m • (U₁ ∪ U₂)) ∩ (U₁ ∪ U₂) = U₁ := fun _ m hm ↦ by
-    ext p; refine ⟨?_, fun hpY ↦ ⟨⟨⟨(p.1.1 - (m : ℝ), p.1.2), Or.inl hpY⟩, Or.inl hpY,
+    ext p; refine ⟨?_, fun hpY ↦ ⟨⟨⟨(p.val.1 - (m : ℝ), p.val.2), Or.inl hpY⟩, Or.inl hpY,
       Subtype.ext (Prod.ext (by rw [hsmul_fst]; ring) rfl)⟩, Or.inl hpY⟩⟩
     rintro ⟨⟨q, hq, hqp⟩, hpY | ⟨hp0, hp1⟩⟩
     · exact hpY
     · rcases hq with hqY | ⟨hq0, hq1⟩
-      · have hyEq : ((FreeGroup.of () ^ m • q : combPlane)).1.2 = p.1.2 :=
-          congrArg (fun r : combPlane ↦ r.1.2) hqp
-        change 0 < p.1.2; rw [← hyEq]; exact hqY
+      · have hyEq : ((FreeGroup.of () ^ m • q : combPlane)).val.2 = p.val.2 :=
+          congrArg (fun r : combPlane ↦ r.val.2) hqp
+        change 0 < p.val.2; rw [← hyEq]; exact hqY
       · exfalso
-        have hxEq : q.1.1 + (m : ℝ) = p.1.1 := by rw [← hqp]; exact (hsmul_fst m q).symm
+        have hxEq : q.val.1 + (m : ℝ) = p.val.1 := by rw [← hqp]; exact (hsmul_fst m q).symm
         rcases lt_or_gt_of_ne hm with hlt | hgt
         · linarith [show (m : ℝ) ≤ -1 by exact_mod_cast Int.le_sub_one_of_lt hlt]
         · linarith [show (1 : ℝ) ≤ (m : ℝ) by exact_mod_cast hgt]

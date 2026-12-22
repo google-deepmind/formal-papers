@@ -39,6 +39,11 @@ nonnegative coefficients in `1 + cos (2 π u)`:
   `Polynomial.Chebyshev.nonnegOneAdd_eval_nonneg`.
 * `AddCircle.cosTwoPi`, `AddCircle.cosTwoPi_coe`, `AddCircle.cosTwoPi_zero`,
   `AddCircle.sum_eval_cosTwoPi_ge_equispaced_of_nonnegOneAdd`.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

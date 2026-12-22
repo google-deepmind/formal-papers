@@ -371,7 +371,7 @@ theorem core_nonempty_iff_isBalanced (v : CooperativeGame ι) :
       by_cases hT : T = ∅
       · subst hT; simp [b]
       · have hpos : (1 : ℝ) ≤ (T.card : ℝ) := by
-          exact_mod_cast Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hT)
+          exact_mod_cast Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp hT)
         have hM0 : 0 ≤ M := Finset.sum_nonneg (fun _ _ ↦ abs_nonneg _)
         have hbM : b T ≤ M :=
           (le_abs_self (b T)).trans
@@ -1187,7 +1187,7 @@ theorem dotProduct_le_marginalVector_of_monotone (v : CooperativeGame ι)
       Equiv.sum_comp τ.symm y
     have hsum_pref : ∀ (y : ι → ℝ) (m : Fin n),
         (∑ j : Fin (n + 1) with j ≤ m.castSucc, y (τ.symm j)) =
-          ∑ i ∈ Finset.univ.filter (fun i : ι ↦ (σ i : ℕ) < m.1 + 1), y i := by
+          ∑ i ∈ Finset.univ.filter (fun i : ι ↦ (σ i : ℕ) < m.val + 1), y i := by
       intro y m
       rw [Finset.sum_filter, Finset.sum_filter, ← Equiv.sum_comp τ.symm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1205,7 +1205,7 @@ theorem dotProduct_le_marginalVector_of_monotone (v : CooperativeGame ι)
           ∑ j : Fin (n + 1) with j ≤ m.castSucc, v.marginalVector σ (τ.symm j) := by
       refine Finset.sum_le_sum fun m _ ↦ ?_
       rw [hsum_pref x m, hsum_pref (v.marginalVector σ) m,
-        sum_marginalVector_prefix v σ (m.1 + 1) (by omega)]
+        sum_marginalVector_prefix v σ (m.val + 1) (by omega)]
       have hcoeff : c (τ.symm m.castSucc) - c (τ.symm m.succ) ≤ 0 := by
         have hm := hmonoτ (Fin.castSucc_le_succ m)
         dsimp [Function.comp] at hm

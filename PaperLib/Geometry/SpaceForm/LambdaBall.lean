@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Basic
 
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Convex.Caratheodory
@@ -49,6 +50,11 @@ inscribed balls.
   `SpaceForm.exists_finset_touching_hyperbolic`, `SpaceForm.sphereLambdaBall_witness`,
   `SpaceForm.hyperbolicLambdaBall_three_regimes_witness`,
   `SpaceForm.inradius_closedBall_hyperbolic_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *A complete solution to the reverse isoperimetric problem
+  for $λ$-convex bodies*, arXiv:2610.40291 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -818,7 +824,7 @@ theorem exists_finset_not_subset_openHemisphere (hn : 1 ≤ n) {S : Set S₁} (h
   have h0_mem : (0 : E) ∈ convexHull ℝ (Subtype.val '' S) := by
     by_contra h0
     obtain ⟨f, t, hft0, hft⟩ := geometric_hahn_banach_point_closed (convex_convexHull ℝ _)
-      (hSc.image continuous_subtype_val).convexHull.isClosed h0
+      (hSc.image continuous_subtypeVal).convexHull.isClosed h0
     simp only [map_zero] at hft0; set v := (InnerProductSpace.toDual ℝ E).symm f
     have hfv : ∀ x : E, f x = ⟪v, x⟫ := fun x ↦
       (InnerProductSpace.toDual_symm_apply (x := x) (y := f)).symm
@@ -997,7 +1003,7 @@ private lemma sphere_touching_shift_step {c r : ℝ} (hc : 0 < c) (hr : 0 < r)
   set α := ⟪(x₀.val : E₁), eu⟫
   have h1 : ∀ᶠ j in atTop, α / 2 < ⟪((x (φ j)).val : E₁), eu⟫ := by
     simpa only [comp_apply, SphereSpace.toSphereHomeomorph_apply] using
-      ((((continuous_subtype_val.comp (SphereSpace.toSphereHomeomorph n c).continuous).inner
+      ((((continuous_subtypeVal.comp (SphereSpace.toSphereHomeomorph n c).continuous).inner
         continuous_const).continuousAt.tendsto.comp hx_lim).eventually (lt_mem_nhds
         (by rw [comp_apply, SphereSpace.toSphereHomeomorph_apply]; exact half_lt_self hpos₀)))
   have h2 := (tendsto_inv_add_one_comp hφ).eventually (gt_mem_nhds (lt_min
@@ -1078,9 +1084,10 @@ theorem exists_finset_touching_sphere (hn : 1 ≤ n) {c : ℝ} (hc : 0 < c) {K :
       simp only [SphereSpace.toSphereHomeomorph_apply]
       have hc' : Continuous (fun q : S₁ ↦ ((sphereNorthExp c r q).val : E₁)) :=
         (continuous_const.add ((continuous_const_smul (Real.sin (Real.sqrt c * r))).comp
-          (hcont_lift.comp continuous_subtype_val))).congr
+          (hcont_lift.comp continuous_subtypeVal))).congr
             fun q ↦ (coe_val_sphereNorthExp c r q).symm
-      exact (hc'.subtype_mk fun q ↦ (sphereNorthExp c r q).val.2).congr fun _ ↦ Subtype.ext rfl
+      exact (hc'.subtype_mk fun q ↦
+          (sphereNorthExp c r q).val.property).congr fun _ ↦ Subtype.ext rfl
     exact ((SphereSpace.toSphereHomeomorph n c).symm.continuous.comp hval).congr
       fun q ↦ (SphereSpace.toSphereHomeomorph n c).symm_apply_apply (sphereNorthExp c r q)
   have hSc : IsCompact S := isCompact_sphere_preimage hcont_exp
@@ -1242,7 +1249,7 @@ theorem exists_finset_touching_hyperbolic (hn : 1 ≤ n) {c : ℝ} (hc : c < 0)
       rw [norm_smul, Real.norm_of_nonneg hsinh_pos.le, norm_eq_of_mem_sphere q, mul_one,
         ← Real.cosh_sq', Real.sqrt_sq (Real.cosh_pos _).le]
     rw [heq]; exact (HyperbolicSpace.homeomorphEuclidean n c).symm.continuous.comp
-      ((continuous_const_smul (Real.sinh (Real.sqrt (-c) * r))).comp continuous_subtype_val)
+      ((continuous_const_smul (Real.sinh (Real.sqrt (-c) * r))).comp continuous_subtypeVal)
   have hSc : IsCompact S := isCompact_sphere_preimage hcont_exp
   have hS : ∀ u : S₁, ¬ S ⊆ Metric.openHemisphere (u : E) := fun u hu ↦ by
     let center (k : ℕ) : HyperbolicSpace n c :=

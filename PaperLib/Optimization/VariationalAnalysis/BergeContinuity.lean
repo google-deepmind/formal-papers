@@ -68,6 +68,8 @@ sequential characterizations, and Berge's parametric maximum and minimum theorem
 - E. Hernández and L. Rodríguez-Marín, *Nonconvex scalarization in set optimization with
   set-valued maps*, Journal of Mathematical Analysis and Applications (2006),
   doi:10.1016/j.jmaa.2006.01.033.
+* Kuntal Som, Thirumulanathan D, Joydeep Dutta, *Bilevel Programming Problems: A view through
+  Set-valued Optimization*, arXiv:2510.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,7 +152,7 @@ theorem IsGraphClosed.isGraphClosedOn {G : X → Set Z} (h : IsGraphClosed G) (S
   rw [isGraphClosedOn_iff]
   have hpre : {p : ↥S × Z | p.2 ∈ G p.1} =
       Prod.map (Subtype.val : ↥S → X) id ⁻¹' SetValuedMap.graph G := by ext ⟨x, z⟩; simp
-  exact hpre ▸ h.preimage (continuous_subtype_val.prodMap continuous_id)
+  exact hpre ▸ h.preimage (continuous_subtypeVal.prodMap continuous_id)
 
 /-- If $G : X \to \mathcal{P}(Z)$ is graph-closed on $S \subseteq X$, $x_n \in S$ converges to
 $x_0 \in S$, $y_n \in G(x_n)$ for all $n \in \mathbb{N}$, and $y_n \to y_0$ in $Z$, then
@@ -563,12 +565,13 @@ theorem IsSeqCompactMapOn.isGraphClosedOn {X Z : Type*}
     (h : IsSeqCompactMapOn S G) : IsGraphClosedOn S G := by
   rw [isGraphClosedOn_iff]
   refine IsSeqClosed.isClosed fun p p₀ hp htp ↦ ?_
-  have htx : Tendsto (fun n ↦ (p n).1.1) atTop (𝓝 p₀.1.1) :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp htp
+  have htx : Tendsto (fun n ↦ (p n).1.val) atTop (𝓝 p₀.1.val) :=
+    (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp htp
   have htz : Tendsto (fun n ↦ (p n).2) atTop (𝓝 p₀.2) :=
     continuous_snd.continuousAt.tendsto.comp htp
   obtain ⟨y', hy'G, φ, hφ_mono, htz'⟩ :=
-    (h p₀.1.1 p₀.1.2).2 (fun n ↦ (p n).1.1) (fun n ↦ (p n).2) (fun n ↦ (p n).1.2) htx hp
+    (h p₀.1.val p₀.1.property).2 (fun n ↦ (p n).1.val) (fun n ↦ (p n).2)
+      (fun n ↦ (p n).1.property) htx hp
   have heq : p₀.2 = y' := tendsto_nhds_unique (htz.comp hφ_mono.tendsto_atTop) htz'
   simpa [heq] using hy'G
 

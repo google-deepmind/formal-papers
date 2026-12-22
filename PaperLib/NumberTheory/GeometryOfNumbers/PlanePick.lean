@@ -40,6 +40,11 @@ two-dimensional subspaces of `EuclideanSpace ℝ (Fin 3)`, specializing to integ
   `ZLattice.pick_theorem_planeIntLattice`.
 - `ZLattice.area_elementary_triangle_eq_half_covolume`.
 - `ZLattice.interior_empty_triangle_area_ne_half`, `ZLattice.non_integer_lattice_pick_fails`.
+
+## References
+
+* Max Aldrich, Daniel Gulbrandsen, Clara Keddy, *Enumerating Integral Points on Triangles in
+  $\mathbb{R}^3$*, arXiv:2610.20899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ theorem euclideanHausdorffMeasure_real_image_hull_eq_signedArea
     {V : Submodule ℝ (EuclideanSpace ℝ (Fin 3))} [Fact (Module.finrank ℝ V = 2)]
     {o : Orientation ℝ V (Fin 2)} {n : ℕ} {poly : Polygon V n} (h : poly.IsStrictlyPosConvex o) :
     μHE[2].real (Subtype.val '' poly.hull ℝ) = poly.signedArea o := by
-  rw [measureReal_def, isometry_subtype_coe.euclideanHausdorffMeasure_image,
+  rw [measureReal_def, isometry_subtypeVal.euclideanHausdorffMeasure_image,
     ← measureReal_def]
   exact h.euclideanHausdorffMeasure_real_hull_eq_signedArea
 
@@ -340,8 +345,8 @@ theorem area_elementary_triangle_eq_half_covolume
     fin_cases i
     · simpa [hb0] using hu
     · simpa [hb1] using hv
-  have hinter : parallelepiped b ∩ (Λ : Set V) ⊆ parallelepipedVertices b := by
-    have hsub_le_one : ∀ x ∈ parallelepiped b ∩ (Λ : Set V),
+  have hinter : parallelepiped ℝ b ∩ (Λ : Set V) ⊆ parallelepipedVertices b := by
+    have hsub_le_one : ∀ x ∈ parallelepiped ℝ b ∩ (Λ : Set V),
         ∀ c : Fin 2 → ℝ, (0 ≤ c 0 ∧ c 0 ≤ 1) → (0 ≤ c 1 ∧ c 1 ≤ 1) →
           c 0 + c 1 ≤ 1 → x = c 0 • u + c 1 • v →
           x = 0 ∨ x = u ∨ x = v := by
@@ -391,7 +396,7 @@ theorem area_elementary_triangle_eq_half_covolume
     · push Not at hsum
       let x' : V := u + v - (c 0 • u + c 1 • v)
       let c' : Fin 2 → ℝ := ![1 - c 0, 1 - c 1]
-      have hx'_par : x' ∈ parallelepiped b := by
+      have hx'_par : x' ∈ parallelepiped ℝ b := by
         rw [mem_parallelepiped_iff]
         refine ⟨c', ⟨fun i ↦ ?_, fun i ↦ ?_⟩, ?_⟩
         · fin_cases i <;> change (0 : ℝ) ≤ c' _ <;> dsimp [c'] <;> linarith [hc0.2, hc1.2]
@@ -432,7 +437,7 @@ theorem area_elementary_triangle_eq_half_covolume
   have ht_hull : t.closedInterior = convexHull ℝ ({p₀, p₁, p₂} : Set V) :=
     triangle_closedInterior_eq_convexHull t
   have hvol_img : μHE[2].real (Subtype.val '' convexHull ℝ ({p₀, p₁, p₂} : Set V)) = t.volume := by
-    rw [measureReal_def, isometry_subtype_coe.euclideanHausdorffMeasure_image, ← measureReal_def,
+    rw [measureReal_def, isometry_subtypeVal.euclideanHausdorffMeasure_image, ← measureReal_def,
       ← ht_hull, t.volume_eq_euclideanHausdorffMeasure_real_closedInterior]
   have hcov : ZLattice.covolume Λ = |o.areaForm u v| := by
     rw [covolume_eq_abs_areaForm Λ o bℤ]
@@ -577,7 +582,7 @@ theorem interior_empty_triangle_area_ne_half :
     let t : Affine.Triangle ℝ V := ⟨![p₀, p₁, p₂], haff⟩
     have ht_hull : t.closedInterior = convexHull ℝ ({p₀, p₁, p₂} : Set V) :=
       triangle_closedInterior_eq_convexHull t
-    rw [measureReal_def, isometry_subtype_coe.euclideanHausdorffMeasure_image, ← measureReal_def,
+    rw [measureReal_def, isometry_subtypeVal.euclideanHausdorffMeasure_image, ← measureReal_def,
       ← ht_hull, ← t.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
       ← t.abs_signedArea_toPolygon_eq_volume plane001Orientation, Polygon.signedArea_three]
     change |2⁻¹ * plane001Orientation.areaForm (p₁ - p₀) (p₂ - p₀)| = 1
@@ -631,7 +636,7 @@ theorem non_integer_lattice_pick_fails :
         B₂.repr y i = (y : EuclideanSpace ℝ (Fin 3)) i.castSucc / 2 := by
       intro y i
       have hy_plane : (y : EuclideanSpace ℝ (Fin 3)) 2 = 0 := by
-        have hm := mem_planeSubmodule_iff.mp y.2
+        have hm := mem_planeSubmodule_iff.mp y.property
         simpa using hm
       have hy_eq : y = ((y : EuclideanSpace ℝ (Fin 3)) 0 / 2) • B₂ 0 +
           ((y : EuclideanSpace ℝ (Fin 3)) 1 / 2) • B₂ 1 := by
@@ -662,7 +667,7 @@ theorem non_integer_lattice_pick_fails :
       refine ⟨y, hy_lat, ?_⟩
       ext j
       have hx2 : (x : EuclideanSpace ℝ (Fin 3)) 2 = 0 := by
-        have hm := mem_planeSubmodule_iff.mp x.2
+        have hm := mem_planeSubmodule_iff.mp x.property
         simpa using hm
       fin_cases j
       · have h0 := hz 0
@@ -759,7 +764,7 @@ theorem non_integer_lattice_pick_fails :
     · rintro ⟨hx_int, v, hv_hull, rfl⟩
       have hbox := (hhull_box v).mp hv_hull
       have hv2 : (v : EuclideanSpace ℝ (Fin 3)) 2 = 0 := by
-        have hm := mem_planeSubmodule_iff.mp v.2
+        have hm := mem_planeSubmodule_iff.mp v.property
         simpa using hm
       obtain ⟨z0, hz0⟩ := hx_int 0
       obtain ⟨z1, hz1⟩ := hx_int 1
@@ -841,7 +846,7 @@ theorem non_integer_lattice_pick_fails :
       have hp1 : (v : EuclideanSpace ℝ (Fin 3)) 1 = (p2.val : ℝ) :=
         (congrArg (fun y : EuclideanSpace ℝ (Fin 3) ↦ y 1) hp).symm
       have hv2 : (v : EuclideanSpace ℝ (Fin 3)) 2 = 0 := by
-        have hm := mem_planeSubmodule_iff.mp v.2
+        have hm := mem_planeSubmodule_iff.mp v.property
         simpa using hm
       have hp1_val : p1.val = 1 := by
         have hgt0 : 0 < (p1.val : ℝ) := by linarith

@@ -33,6 +33,10 @@ networks, and Berkowitz's $(n + 1)$-negation slice synthesis.
   `BooleanCircuit.hasMonotoneCircuitSize_thresholdFunc`,
   `BooleanCircuit.exists_circuit_of_slice_monotoneCircuitSize`: shared monotone threshold network
   and Berkowitz $(n + 1)$-negation slice synthesis.
+
+## References
+
+* Anup Rao, *The Story of Sunflowers*, arXiv:2509.14790 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,8 @@ Krasnoselskii genus on arbitrary real normed spaces.
 * N. Ghoussoub, *Duality and Perturbation Methods in Critical Point Theory*, Cambridge University
   Press, 1993.
 * T. Bartsch, *Topological Methods for Variational Problems with Symmetries*, Springer, 1993.
+* Piero Deidda, Martin Burger, Mario Putti, Francesco Tudisco, *The graph $\infty$-Laplacian
+  eigenvalue problem*, arXiv:2410.19666 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,17 +190,17 @@ theorem HasOddNonzeroMap.mono_set {E : Type*} [TopologicalSpace E] [Neg E] {A B 
 theorem HasOddNonzeroMap.mono_dim {E : Type*} [TopologicalSpace E] [Neg E] {A : Set E} {m n : ℕ}
     (h : HasOddNonzeroMap A m) (hmn : m ≤ n) : HasOddNonzeroMap A n := by
   obtain ⟨f, hcont, hodd, hne⟩ := h
-  refine ⟨fun x i ↦ if hi : i.1 < m then f x ⟨i.1, hi⟩ else 0,
+  refine ⟨fun x i ↦ if hi : i.val < m then f x ⟨i.val, hi⟩ else 0,
     continuousOn_pi.mpr fun i ↦ by
       split_ifs with hi
-      · exact (continuous_apply ⟨i.1, hi⟩).comp_continuousOn hcont
+      · exact (continuous_apply ⟨i.val, hi⟩).comp_continuousOn hcont
       · exact continuousOn_const,
     fun x hx ↦ funext fun i ↦ by
       simp only [Pi.neg_apply]; split_ifs with hi
-      · exact congrFun (hodd x hx) ⟨i.1, hi⟩
+      · exact congrFun (hodd x hx) ⟨i.val, hi⟩
       · simp,
     fun x hx h0 ↦ hne x hx <| funext fun j ↦ by
-      simpa [j.2] using congrFun h0 ⟨j.1, lt_of_lt_of_le j.2 hmn⟩⟩
+      simpa [j.isLt] using congrFun h0 ⟨j.val, lt_of_lt_of_le j.isLt hmn⟩⟩
 
 /-- Pulling back a continuous odd nonvanishing map along an odd continuous map. -/
 theorem HasOddNonzeroMap.comp_odd {E F : Type*} [TopologicalSpace E] [Neg E] [TopologicalSpace F]
@@ -230,7 +232,7 @@ private theorem exists_continuous_odd_extension {E : Type*} [NormedAddCommGroup 
     {f : E → (Fin n → ℝ)} (hf_cont : ContinuousOn f s) (hf_odd : ∀ x ∈ s, f (-x) = -f x) :
     ∃ g : E → (Fin n → ℝ), Continuous g ∧ (∀ x, g (-x) = -g x) ∧ Set.EqOn g f s := by
   have hex (i : Fin n) : ∃ g_i : C(E, ℝ), g_i.restrict s =
-      ⟨fun x : s ↦ f x.1 i, ((continuous_apply i).comp_continuousOn hf_cont).domRestrict⟩ :=
+      ⟨fun x : s ↦ f x.val i, ((continuous_apply i).comp_continuousOn hf_cont).domRestrict⟩ :=
     ContinuousMap.exists_restrict_eq hs_closed _
   choose g_coord hg_coord using hex
   let g₀ : E → (Fin n → ℝ) := fun x i ↦ g_coord i x
@@ -343,9 +345,9 @@ private theorem exists_contDiff_odd_regular_zeros {m : ℕ} (hm : 0 < m)
   have hK_comp : IsCompact K := hU_bdd.isCompact_closure.diff isOpen_ball
   let c : ℝ := ρ / Real.sqrt m
   have hc_pos : 0 < c := div_pos hρ_pos (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hm))
-  let S : ℕ → Set E := fun j ↦ {x ∈ K | ∃ k : Fin m, k.1 < j ∧ c ≤ |x k|}
+  let S : ℕ → Set E := fun j ↦ {x ∈ K | ∃ k : Fin m, k.val < j ∧ c ≤ |x k|}
   have hS_comp (j : ℕ) : IsCompact (S j) := by
-    rw [show S j = ⋃ k ∈ (Finset.univ.filter fun k : Fin m ↦ k.1 < j),
+    rw [show S j = ⋃ k ∈ (Finset.univ.filter fun k : Fin m ↦ k.val < j),
         (K ∩ {x : E | c ≤ |x k|}) by ext x; simp [S]]
     exact Finset.isCompact_biUnion _ fun k _ ↦
       hK_comp.inter_right (isClosed_le continuous_const ((EuclideanSpace.proj k).continuous.abs))
@@ -357,7 +359,7 @@ private theorem exists_contDiff_odd_regular_zeros {m : ℕ} (hm : 0 < m)
     induction j with
     | zero =>
       exact fun _ ↦ ⟨G₂, hG₂_smooth, hG₂_odd, hG₂_close, hG₂_det0, hG₂_iso,
-        fun _ ⟨_, k, hk, _⟩ ↦ (Nat.not_lt_zero k.1 hk).elim⟩
+        fun _ ⟨_, k, hk, _⟩ ↦ (Nat.not_lt_zero k.val hk).elim⟩
     | succ j ih =>
       intro hjm
       obtain ⟨H, hH_smooth, hH_odd, hH_close, hH_det0, hH_iso, hH_reg⟩ := ih (Nat.le_of_succ_le hjm)
@@ -420,7 +422,7 @@ private theorem exists_contDiff_odd_regular_zeros {m : ℕ} (hm : 0 < m)
       have hF_cont : Continuous F := by
         have hD : Continuous (fun p : E × E ↦ DHy p.1 p.2) :=
           ((hH_smooth.continuous_fderiv one_ne_zero).comp continuous_snd).sub <|
-            (ContinuousLinearMap.smulRightL ℝ E E).continuous₂.comp <|
+            (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂.comp <|
               (((hψ_smooth.continuous_deriv (by simp)).comp
                 (proj_k.continuous.comp continuous_snd)).smul continuous_const).prodMk
                 continuous_fst
@@ -525,7 +527,7 @@ private theorem exists_contDiff_odd_regular_zeros {m : ℕ} (hm : 0 < m)
       calc ∑ k : Fin m, |x k| ^ 2
         _ < ∑ _k : Fin m, (ρ ^ 2 / m) :=
           Finset.sum_lt_sum_of_nonempty (Finset.univ_nonempty_iff.mpr ⟨⟨0, hm⟩⟩) fun k _ ↦ by
-            have hck : |x k| < c := hlt k k.2
+            have hck : |x k| < c := hlt k k.isLt
             calc |x k| ^ 2 < (ρ / Real.sqrt m) ^ 2 := by nlinarith [abs_nonneg (x k)]
               _ = ρ ^ 2 / m := by rw [div_pow, Real.sq_sqrt (Nat.cast_nonneg m)]
         _ = ρ ^ 2 := by
@@ -538,7 +540,7 @@ private theorem exists_contDiff_odd_regular_zeros {m : ℕ} (hm : 0 < m)
 private def restrictOpen {m : ℕ} (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m)))
     (f : C(EuclideanSpace ℝ (Fin m), EuclideanSpace ℝ (Fin m))) :
     C(U, EuclideanSpace ℝ (Fin m)) :=
-  ⟨fun x : U ↦ f x.1, f.continuous.comp continuous_subtype_val⟩
+  ⟨fun x : U ↦ f x.val, f.continuous.comp continuous_subtypeVal⟩
 
 /-- Step C.1: Homotopy invariance of the local degree at `0` on a bounded open subset `U ⊆ E` when
 the homotopy never hits `0` on `frontier U`. -/
@@ -558,9 +560,9 @@ private theorem localDegree_restrict_eq_of_homotopy_frontier {m : ℕ}
   let hj : IsOpenEmbedding (Subtype.val : U → E) := U.isOpen.isOpenEmbedding_subtypeVal
   let o_U : HomologicalOrientation U E m := o.comap hj
   let H_U : (restrictOpen U f₀).Homotopy (restrictOpen U f₁) :=
-    ⟨⟨fun p ↦ H (p.1, p.2.1),
-      H.continuous.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))⟩,
-      fun x ↦ H.map_zero_left x.1, fun x ↦ H.map_one_left x.1⟩
+    ⟨⟨fun p ↦ H (p.1, p.2.val),
+      H.continuous.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))⟩,
+      fun x ↦ H.map_zero_left x.val, fun x ↦ H.map_one_left x.val⟩
   set A : Set U := Prod.snd '' (H_U ⁻¹' {0})
   have hA : IsCompact A := by
     let Z_cl : Set (unitInterval × E) := (univ ×ˢ closure (U : Set E)) ∩ H ⁻¹' {0}
@@ -569,7 +571,7 @@ private theorem localDegree_restrict_eq_of_homotopy_frontier {m : ℕ}
     have himg : (Subtype.val : U → E) '' A = Prod.snd '' Z_cl := by
       ext x; constructor
       · rintro ⟨_, ⟨⟨t, w⟩, htw, rfl⟩, rfl⟩
-        exact ⟨(t, w.1), ⟨⟨trivial, subset_closure w.2⟩, htw⟩, rfl⟩
+        exact ⟨(t, w.val), ⟨⟨trivial, subset_closure w.property⟩, htw⟩, rfl⟩
       · rintro ⟨⟨t, y⟩, ⟨⟨_, hycl⟩, hHy⟩, rfl⟩
         have hyU : y ∈ (U : Set E) := by_contra fun hn ↦
           hH_fr t y ⟨hycl, by rwa [U.isOpen.interior_eq]⟩ hHy
@@ -602,10 +604,10 @@ private theorem localIndex_comap_restrict_eq {m : ℕ}
     (o : HomologicalOrientation (EuclideanSpace ℝ (Fin m)) (EuclideanSpace ℝ (Fin m)) m)
     (hE : finrank ℝ (EuclideanSpace ℝ (Fin m)) = m)
     (f : C(EuclideanSpace ℝ (Fin m), EuclideanSpace ℝ (Fin m)))
-    {x : U} (hiso : ∀ᶠ z in 𝓝[≠] x.1, f z ≠ f x.1) :
+    {x : U} (hiso : ∀ᶠ z in 𝓝[≠] x.val, f z ≠ f x.val) :
     (o.comap (j := (Subtype.val : U → EuclideanSpace ℝ (Fin m)))
       U.isOpen.isOpenEmbedding_subtypeVal).localIndex o (restrictOpen U f) x =
-      o.localIndex o f x.1 := by
+      o.localIndex o f x.val := by
   let E := EuclideanSpace ℝ (Fin m)
   let hj : IsOpenEmbedding (Subtype.val : U → E) := U.isOpen.isOpenEmbedding_subtypeVal
   let o_U : HomologicalOrientation U E m := o.comap hj
@@ -613,29 +615,30 @@ private theorem localIndex_comap_restrict_eq {m : ℕ}
     _root_.eventually_nhds_iff.mp (eventually_nhdsWithin_iff.mp hiso)
   let W : Set E := W₀ ∩ U
   have hW_open : IsOpen W := hW₀_open.inter U.isOpen
-  have hxW : x.1 ∈ W := ⟨hxW₀, x.2⟩
-  have hW_iso : ∀ z ∈ W, f z = f x.1 → z = x.1 :=
+  have hxW : x.val ∈ W := ⟨hxW₀, x.property⟩
+  have hW_iso : ∀ z ∈ W, f z = f x.val → z = x.val :=
     fun z hz hfz ↦ by_contra fun hne ↦ hW₀_ne z hz.1 hne hfz
   let V : Set U := Subtype.val ⁻¹' W
-  have hV_open : IsOpen V := hW_open.preimage continuous_subtype_val
+  have hV_open : IsOpen V := hW_open.preimage continuous_subtypeVal
   have hxV : x ∈ V := hxW
-  have hV_iso : ∀ z ∈ V, restrictOpen U f z = f x.1 → z = x :=
-    fun z hz hfz ↦ Subtype.ext (hW_iso z.1 hz hfz)
-  rw [o_U.localIndex_eq_iff o hE (restrictOpen U f) (y := f x.1) rfl hV_open hxV hV_iso]
+  have hV_iso : ∀ z ∈ V, restrictOpen U f z = f x.val → z = x :=
+    fun z hz hfz ↦ Subtype.ext (hW_iso z.val hz hfz)
+  rw [o_U.localIndex_eq_iff o hE (restrictOpen U f) (y := f x.val) rfl hV_open hxV hV_iso]
   let e : V ≃ₜ W :=
-    ⟨⟨fun v ↦ ⟨v.1.1, v.2⟩, fun w ↦ ⟨⟨w.1, w.2.2⟩, w.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _,
-      (continuous_subtype_val.subtype_mk _).subtype_mk _⟩
+    ⟨⟨fun v ↦ ⟨v.val.val, v.property⟩, fun w ↦ ⟨⟨w.val, w.property.2⟩, w.property⟩, fun _ ↦ rfl,
+      fun _ ↦ rfl⟩,
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _,
+      (continuous_subtypeVal.subtype_mk _).subtype_mk _⟩
   have hcomp_fun : (f.restrict W).comp ⟨e, e.continuous⟩ = (restrictOpen U f).restrict V :=
     ContinuousMap.ext fun _ ↦ rfl
   have hori_eq : (e.isOpenEmbedding.localOrientationEquiv ⟨x, hxV⟩ m)
       ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x)) =
-      (hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.1, hxW⟩ m).symm (o x.1) := by
-    apply (hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.1, hxW⟩ m).injective
+      (hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.val, hxW⟩ m).symm (o x.val) := by
+    apply (hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.val, hxW⟩ m).injective
     rw [Equiv.apply_symm_apply]
     change ((e.isOpenEmbedding.localOrientationEquiv ⟨x, hxV⟩ m).trans
         (hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv (e ⟨x, hxV⟩) m))
-      ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x)) = o x.1
+      ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x)) = o x.val
     rw [IsOpenEmbedding.localOrientationEquiv_trans]
     have htrans := IsOpenEmbedding.localOrientationEquiv_trans
       hV_open.isOpenEmbedding_subtypeVal hj ⟨x, hxV⟩ m
@@ -646,20 +649,20 @@ private theorem localIndex_comap_restrict_eq {m : ℕ}
       HomologicalOrientation.localOrientationEquiv_comap_apply]
   have hmap_e :
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (⟨e, e.continuous⟩ : C(V, W))
-        (S := {⟨x, hxV⟩}) (T := {⟨x.1, hxW⟩}) (fun z hz ↦ Subtype.ext (Subtype.ext (by
+        (S := {⟨x, hxV⟩}) (T := {⟨x.val, hxW⟩}) (fun z hz ↦ Subtype.ext (Subtype.ext (by
           have := congrArg Subtype.val hz; simpa [e] using this))) m
         ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x)).val =
-      ((hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.1, hxW⟩ m).symm
-        (o x.1)).val := by
+      ((hW_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x.val, hxW⟩ m).symm
+        (o x.val)).val := by
     have h1 := e.isOpenEmbedding.coe_localOrientationEquiv ⟨x, hxV⟩
       ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x))
     rw [hori_eq] at h1; simpa only [localHomologyIsoOfIsOpenEmbedding_hom] using h1.symm
   have hcomp_hom := localHomologyMap_comp (ModuleCat.of ℤ (ULift.{0} ℤ))
     (⟨e, e.continuous⟩ : C(V, W)) (f.restrict W)
-    (S := {⟨x, hxV⟩}) (T := {⟨x.1, hxW⟩}) (W := {f x.1})
+    (S := {⟨x, hxV⟩}) (T := {⟨x.val, hxW⟩}) (W := {f x.val})
     (h := fun z hz ↦ Subtype.ext (Subtype.ext (by
       have := congrArg Subtype.val hz; simpa [e] using this)))
-    (h' := fun z hz ↦ Subtype.ext (hW_iso z.1 z.2 (by simpa using hz))) m
+    (h' := fun z hz ↦ Subtype.ext (hW_iso z.val z.property (by simpa using hz))) m
   have hcomp_apply := congrArg (fun φ ↦ φ
     ((hV_open.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV⟩ m).symm (o_U x)).val)
     hcomp_hom
@@ -680,20 +683,21 @@ private theorem borsuk_euclidean {m n : ℕ} (hn : n < m)
   have hm : 0 < m := Nat.zero_lt_of_lt hn
   obtain ⟨g, hg_cont, hg_odd, hg_eq⟩ :=
     exists_continuous_odd_extension isClosed_frontier hU_symm.frontier hf_cont hf_odd
-  let G : E → E := fun x ↦ WithLp.toLp 2 fun i : Fin m ↦ if hi : i.1 < n then g x ⟨i.1, hi⟩ else 0
+  let G : E → E :=
+    fun x ↦ WithLp.toLp 2 fun i : Fin m ↦ if hi : i.val < n then g x ⟨i.val, hi⟩ else 0
   have hG_cont : Continuous G := (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦ by
     split_ifs with hi
-    · exact (continuous_apply ⟨i.1, hi⟩).comp hg_cont
+    · exact (continuous_apply ⟨i.val, hi⟩).comp hg_cont
     · exact continuous_const
   have hG_odd : ∀ x, G (-x) = -G x := fun x ↦ by
-    ext i; change (if hi : i.1 < n then g (-x) ⟨i.1, hi⟩ else 0) =
-      -(if hi : i.1 < n then g x ⟨i.1, hi⟩ else 0)
+    ext i; change (if hi : i.val < n then g (-x) ⟨i.val, hi⟩ else 0) =
+      -(if hi : i.val < n then g x ⟨i.val, hi⟩ else 0)
     split_ifs with hi
-    · exact congrFun (hg_odd x) ⟨i.1, hi⟩
+    · exact congrFun (hg_odd x) ⟨i.val, hi⟩
     · simp
   have hG_fr_ne : ∀ x ∈ frontier U, G x ≠ 0 := fun x hx hGx ↦ hno x hx <| funext fun j ↦ by
-    have hj : (⟨j.1, lt_trans j.2 hn⟩ : Fin m).1 < n := j.2
-    have hval := congrArg (fun v : E ↦ v ⟨j.1, lt_trans j.2 hn⟩) hGx
+    have hj : (⟨j.val, lt_trans j.isLt hn⟩ : Fin m).val < n := j.isLt
+    have hval := congrArg (fun v : E ↦ v ⟨j.val, lt_trans j.isLt hn⟩) hGx
     simp only [G, hj, ↓reduceDIte, PiLp.zero_apply] at hval; rwa [← hg_eq hx]
   obtain ⟨δ, hδ_pos, hδ_fr⟩ : ∃ δ > 0, ∀ x ∈ frontier U, δ < ‖G x‖ := by
     by_cases hne : (frontier U).Nonempty
@@ -727,8 +731,8 @@ private theorem borsuk_euclidean {m n : ℕ} (hn : n < m)
     rw [hrew] at h0_eq
     have hle : ‖G x‖ ≤ ‖H x - G x‖ :=
       calc ‖G x‖ = ‖-((t : ℝ) • (H x - G x))‖ := congrArg norm (eq_neg_of_add_eq_zero_left h0_eq)
-        _ = (t : ℝ) * ‖H x - G x‖ := by rw [norm_neg, norm_smul, Real.norm_of_nonneg t.2.1]
-        _ ≤ ‖H x - G x‖ := mul_le_of_le_one_left (norm_nonneg _) t.2.2
+        _ = (t : ℝ) * ‖H x - G x‖ := by rw [norm_neg, norm_smul, Real.norm_of_nonneg t.property.1]
+        _ ≤ ‖H x - G x‖ := mul_le_of_le_one_left (norm_nonneg _) t.property.2
     exact (hδ_fr x hx).not_ge (hle.trans (hH_close x (frontier_subset_closure hx)).le)
   have hdeg_G_zero : o_U.localDegree o hE (restrictOpen U_open G_c) 0 = 0 := by
     let i_last : Fin m := ⟨m - 1, by omega⟩
@@ -751,19 +755,19 @@ private theorem borsuk_euclidean {m n : ℕ} (hn : n < m)
       rw [hrew] at h0_eq
       have hle : ‖G x‖ ≤ δ / 2 :=
         calc ‖G x‖ = ‖(t : ℝ) • v‖ := congrArg norm (sub_eq_zero.mp h0_eq)
-          _ = (t : ℝ) * (δ / 2) := by rw [norm_smul, Real.norm_of_nonneg t.2.1, hv_norm]
-          _ ≤ δ / 2 := mul_le_of_le_one_left (half_pos hδ_pos).le t.2.2
+          _ = (t : ℝ) * (δ / 2) := by rw [norm_smul, Real.norm_of_nonneg t.property.1, hv_norm]
+          _ ≤ δ / 2 := mul_le_of_le_one_left (half_pos hδ_pos).le t.property.2
       linarith [hδ_fr x hx]
     rw [hdeg_shift]
     refine o_U.localDegree_eq_zero_of_notMem_range o hE hE (restrictOpen U_open G_shift) ?_
     rintro ⟨x, hx⟩
-    have hcoord := congrArg (fun w : E ↦ w.ofLp i_last) (hx : G x.1 - v = 0)
-    have hnot_lt : ¬ i_last.1 < n := by dsimp [i_last]; omega
-    have hG_last : (G x.1).ofLp i_last = 0 := by
-      change (if hi : i_last.1 < n then g x.1 ⟨i_last.1, hi⟩ else 0) = 0; simp [hnot_lt]
+    have hcoord := congrArg (fun w : E ↦ w.ofLp i_last) (hx : G x.val - v = 0)
+    have hnot_lt : ¬ i_last.val < n := by dsimp [i_last]; omega
+    have hG_last : (G x.val).ofLp i_last = 0 := by
+      change (if hi : i_last.val < n then g x.val ⟨i_last.val, hi⟩ else 0) = 0; simp [hnot_lt]
     have hv_last : v.ofLp i_last = δ / 2 :=
       Pi.single_eq_same (M := fun _ : Fin m ↦ ℝ) i_last (δ / 2)
-    change (G x.1).ofLp i_last - v.ofLp i_last = 0 at hcoord
+    change (G x.val).ofLp i_last - v.ofLp i_last = 0 at hcoord
     rw [hG_last, hv_last] at hcoord; linarith [half_pos hδ_pos]
   let Z : Set U_open := (restrictOpen U_open H_c) ⁻¹' {0}
   have hZ_comp_E : IsCompact ((Subtype.val : U_open → E) '' Z) := by
@@ -792,21 +796,21 @@ private theorem borsuk_euclidean {m n : ℕ} (hn : n < m)
     rcases hz_mem with ⟨⟨w, _⟩, hwZ, rfl⟩
     exact hz (hwZ.trans hyZ'.symm)
   have hdeg_H_sum : o_U.localDegree o hE (restrictOpen U_open H_c) 0 =
-      ∑ x ∈ hZ_fin.toFinset, (SignType.sign (fderiv ℝ H x.1).det : ℤ) := by
+      ∑ x ∈ hZ_fin.toFinset, (SignType.sign (fderiv ℝ H x.val).det : ℤ) := by
     rw [o_U.localDegree_eq_sum_localIndex o hE hE (restrictOpen U_open H_c) hZ_fin]
     refine Finset.sum_congr rfl fun x hx ↦ ?_
-    have hdet : (fderiv ℝ H x.1).det ≠ 0 := hH_reg x.1 x.2 (hZ_fin.mem_toFinset.mp hx)
-    have hderiv : HasFDerivAt H_c (fderiv ℝ H x.1) x.1 :=
-      (hH_smooth.differentiable one_ne_zero x.1).hasFDerivAt
-    have hiso : ∀ᶠ z in 𝓝[≠] x.1, H_c z ≠ H_c x.1 := hderiv.eventually_ne
-      ⟨_, ((fderiv ℝ H x.1).toContinuousLinearEquivOfDetNeZero hdet).antilipschitzWith⟩
+    have hdet : (fderiv ℝ H x.val).det ≠ 0 := hH_reg x.val x.property (hZ_fin.mem_toFinset.mp hx)
+    have hderiv : HasFDerivAt H_c (fderiv ℝ H x.val) x.val :=
+      (hH_smooth.differentiable one_ne_zero x.val).hasFDerivAt
+    have hiso : ∀ᶠ z in 𝓝[≠] x.val, H_c z ≠ H_c x.val := hderiv.eventually_ne
+      ⟨_, ((fderiv ℝ H x.val).toContinuousLinearEquivOfDetNeZero hdet).antilipschitzWith⟩
     rw [localIndex_comap_restrict_eq o hE H_c hiso, o.localIndex_eq_sign_det hE hderiv hdet]
-  have hmod2 : ((∑ x ∈ hZ_fin.toFinset, (SignType.sign (fderiv ℝ H x.1).det : ℤ) : ℤ) : ZMod 2) =
+  have hmod2 : ((∑ x ∈ hZ_fin.toFinset, (SignType.sign (fderiv ℝ H x.val).det : ℤ) : ℤ) : ZMod 2) =
       1 := by
     rw [Int.cast_sum]
     have hterm : ∀ x ∈ hZ_fin.toFinset,
-        ((SignType.sign (fderiv ℝ H x.1).det : ℤ) : ZMod 2) = 1 := fun x hx ↦ by
-      rcases lt_or_gt_of_ne (hH_reg x.1 x.2 (hZ_fin.mem_toFinset.mp hx)) with hneg | hpos
+        ((SignType.sign (fderiv ℝ H x.val).det : ℤ) : ZMod 2) = 1 := fun x hx ↦ by
+      rcases lt_or_gt_of_ne (hH_reg x.val x.property (hZ_fin.mem_toFinset.mp hx)) with hneg | hpos
       · simp [sign_neg hneg]
       · simp [sign_pos hpos]
     rw [Finset.sum_congr rfl hterm]
@@ -816,15 +820,16 @@ private theorem borsuk_euclidean {m n : ℕ} (hn : n < m)
       exact eq_zero_of_neg_eq_self (by simpa only [neg_zero] using (hH_odd 0).symm)
     rw [← Finset.add_sum_erase _ _ hx₀_mem]
     have hpair : ∑ _ ∈ hZ_fin.toFinset.erase x₀, (1 : ZMod 2) = 0 := by
-      refine Finset.sum_involution (fun (x : U_open) _ ↦ (⟨-x.1, hU_symm x.1 x.2⟩ : U_open))
+      refine Finset.sum_involution (fun (x : U_open) _ ↦ (⟨-x.val,
+        hU_symm x.val x.property⟩ : U_open))
         (fun _ _ ↦ by decide)
         (fun x hx _ heq ↦ (Finset.mem_erase.mp hx).1
           (Subtype.ext (eq_zero_of_neg_eq_self (congrArg Subtype.val heq))))
-        (fun x hx ↦ ?_) (fun x _ ↦ Subtype.ext (neg_neg x.1))
+        (fun x hx ↦ ?_) (fun x _ ↦ Subtype.ext (neg_neg x.val))
       rw [Finset.mem_erase] at hx ⊢
       refine ⟨fun heq ↦ hx.1 (Subtype.ext (neg_eq_zero.mp (congrArg Subtype.val heq))), ?_⟩
       rw [Finite.mem_toFinset] at hx ⊢
-      change H (-x.1) = 0; rw [hH_odd x.1, show H x.1 = 0 from hx.2, neg_zero]
+      change H (-x.val) = 0; rw [hH_odd x.val, show H x.val = 0 from hx.2, neg_zero]
     rw [hpair, add_zero]
   rw [← hdeg_H_sum, hdeg_GH.symm.trans hdeg_G_zero] at hmod2
   exact absurd hmod2 (by decide)
@@ -963,12 +968,12 @@ theorem krasnoselskiiGenus_lt_top_of_isCompact {E : Type*} [NormedAddCommGroup E
     have hx0 : x ≠ 0 := fun h ↦ h0 (h ▸ hx)
     obtain ⟨L, -, hLx⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.mpr hx0)
     exact ⟨L, by rw [hLx]; exact norm_ne_zero_iff.mpr hx0⟩
-  choose L hL using fun x : K ↦ hex x.1 x.2
+  choose L hL using fun x : K ↦ hex x.val x.property
   obtain ⟨t, ht⟩ := hK_comp.elim_finite_subcover (fun x : K ↦ {y : E | L x y ≠ 0})
     (fun x ↦ isOpen_ne.preimage (L x).continuous) fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, hL ⟨y, hy⟩⟩
   let e : Fin t.card ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
   have hmap : HasOddNonzeroMap K t.card :=
-    ⟨fun y i ↦ L (e i).1 y, (continuous_pi fun i ↦ (L (e i).1).continuous).continuousOn,
+    ⟨fun y i ↦ L (e i).val y, (continuous_pi fun i ↦ (L (e i).val).continuous).continuousOn,
       fun _ _ ↦ funext fun _ ↦ by simp, fun y hy h0y ↦ by
         obtain ⟨x, hxt, hyUx⟩ := mem_iUnion₂.mp (ht hy)
         have hval := congrFun h0y (e.symm ⟨x, hxt⟩)

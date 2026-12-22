@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
@@ -37,6 +38,11 @@ projection `projClosedBall` onto `Metric.closedBall c r`.
   (`inner_sub_projClosedBall_nonpos`), firm Pythagorean decrease, and nonexpansiveness.
 * `TauCeti.hasLipschitzGrad_half_norm_sq`, `TauCeti.not_hasLipschitzGrad_half_norm_sq_of_lt`:
   concrete non-vacuity and sharpness witnesses on nontrivial real inner product spaces.
+
+## References
+
+* Huan Li, Cong Fang, Wotao Yin, Zhouchen Lin, *Decentralized Accelerated Gradient Methods With
+  Increasing Penalty Parameters*, arXiv:1810.01053 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

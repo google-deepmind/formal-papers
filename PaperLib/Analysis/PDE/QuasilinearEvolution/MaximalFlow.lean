@@ -31,6 +31,12 @@ are proved under standard Lean axioms.
   local well-posedness and local continuous dependence to a maximal flow satisfying the `Y`-norm
   blow-up alternative and finite-step global continuous dependence in $C([0, T']; Y) \cap C^1([0,
   T']; X)$.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -409,7 +415,7 @@ private lemma katoMaxTime_blowup_of_local_wellposed
     (hex : ∀ r : ℝ, 0 < r → ∃ τ : ℝ, 0 < τ ∧ ∀ u₀ : Y, ‖u₀‖ ≤ r →
       ∃ u : ℝ → Y, IsQuasilinearSolutionOn ι A_Y f u₀ (ENNReal.ofReal τ) u)
     {u₀ : Y} (hfin : katoMaxTime ι A_Y f u₀ < ⊤) (M : ℝ) :
-    ∃ t : lifespanIco (katoMaxTime ι A_Y f u₀), M < ‖katoMaxSol ι A_Y f u₀ t.1‖ := by
+    ∃ t : lifespanIco (katoMaxTime ι A_Y f u₀), M < ‖katoMaxSol ι A_Y f u₀ t.val‖ := by
   obtain ⟨hpos, hsol⟩ := isQuasilinearSolutionOn_katoMaxSol hι_inj hA1 hA2 hA4
     (exists_local_of_uniform_ball_exist hex) u₀
   by_contra hnot
@@ -569,7 +575,7 @@ theorem kato_global_flow_of_local_wellposed
       (∀ u₀ : Y, 0 < maxTime u₀ ∧
         IsQuasilinearSolutionOn ι A_Y f u₀ (maxTime u₀) (sol u₀)) ∧
       (∀ u₀ : Y, maxTime u₀ < ⊤ →
-        ∀ M : ℝ, ∃ t : lifespanIco (maxTime u₀), M < ‖sol u₀ t.1‖) ∧
+        ∀ M : ℝ, ∃ t : lifespanIco (maxTime u₀), M < ‖sol u₀ t.val‖) ∧
       (∀ (u₀ : Y) (T' : ℝ), 0 ≤ T' → ENNReal.ofReal T' < maxTime u₀ →
         ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
           ∀ v₀ : Y, ‖v₀ - u₀‖ < δ →

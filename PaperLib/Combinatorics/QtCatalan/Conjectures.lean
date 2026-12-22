@@ -32,6 +32,12 @@ eliminators):
   `Combinatorics.xinZhangNearRectangularConjecture_iff`,
   `Combinatorics.XinZhangNearRectangularConjecture.partitionQtCatalan_symm`: open conjecture on
   $q,t$-symmetry of $C_{((a + 1)^s, a^{n - s})}(q, t)$ and its commutative-semiring specialization.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

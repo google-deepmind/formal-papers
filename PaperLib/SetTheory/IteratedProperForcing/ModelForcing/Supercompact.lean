@@ -105,13 +105,13 @@ theorem not_isModelSupercompact_omega0 (M : ZFClass.{u}) :
   fun h ↦ lt_irrefl _ h.1
 
 private noncomputable def toOrd {o : Ordinal.{u}} (x : o.ToType) : Ordinal.{u} :=
-  ((Ordinal.ToType.mk (o := o)).symm x).1
+  ((Ordinal.ToType.mk (o := o)).symm x).val
 
 private noncomputable abbrev mkOrd {o : Ordinal.{u}} (a : Ordinal.{u}) (ha : a < o) : o.ToType :=
   Ordinal.ToType.mk ⟨a, ha⟩
 
 private lemma toOrd_lt {o : Ordinal.{u}} (x : o.ToType) : toOrd x < o :=
-  ((Ordinal.ToType.mk (o := o)).symm x).2
+  ((Ordinal.ToType.mk (o := o)).symm x).property
 
 @[simp]
 private lemma toOrd_mk {o a : Ordinal.{u}} (ha : a < o) : toOrd (mkOrd a ha) = a := by
@@ -134,8 +134,8 @@ private noncomputable def smallSubsetsOfZFSet {κ μ : Cardinal.{u}} {Psub : ZFS
       rw [← Cardinal.lift_le.{u + 1}, ← ZFSet.cardinalMk_coe_sort]
       refine Cardinal.mk_le_of_injective
         (f := fun a : ULift.{u + 1} {a : μ.ord.ToType | (toOrd a).toZFSet ∈ x} ↦
-          ⟨(toOrd a.down.1).toZFSet, a.down.2⟩) fun a b hab ↦ ?_
-      have hord : toOrd a.down.1 = toOrd b.down.1 :=
+          ⟨(toOrd a.down.val).toZFSet, a.down.property⟩) fun a b hab ↦ ?_
+      have hord : toOrd a.down.val = toOrd b.down.val :=
         Ordinal.toZFSet_injective (congrArg Subtype.val hab)
       exact ULift.ext (Subtype.ext (toOrd_injective hord))
     exact (hsub_le.trans hcard_le).trans_lt hαlt⟩
@@ -145,30 +145,31 @@ private lemma ofOrdinalSub_mem_Psub {κ μ : Cardinal.{u}} {Psub : ZFSet.{u}}
       x ∈ (Set.univ : ZFClass.{u}) ∧ x ⊆ μ.ord.toZFSet ∧
         ∃ α < κ.ord, ∃ f ∈ (Set.univ : ZFClass.{u}), ZFSet.IsZFInjection x α.toZFSet f)
     (s : Cardinal.SmallSubsets κ μ) :
-    ZFSet.ofOrdinalSub μ.ord s.1 ∈ Psub := by
+    ZFSet.ofOrdinalSub μ.ord s.val ∈ Psub := by
   classical
-  refine (hPsub _).mpr ⟨trivial, ZFSet.ofOrdinalSub_subset μ.ord s.1,
-    (#s.1).ord, Cardinal.ord_lt_ord.mpr s.2, ?_⟩
-  have hmk : Cardinal.mk (ZFSet.ofOrdinalSub μ.ord s.1) ≤
-      Cardinal.mk (ULift.{u + 1} (#s.1).ord.ToType) := by
+  refine (hPsub _).mpr ⟨trivial, ZFSet.ofOrdinalSub_subset μ.ord s.val,
+    (#s.val).ord, Cardinal.ord_lt_ord.mpr s.property, ?_⟩
+  have hmk : Cardinal.mk (ZFSet.ofOrdinalSub μ.ord s.val) ≤
+      Cardinal.mk (ULift.{u + 1} (#s.val).ord.ToType) := by
     rw [Cardinal.mk_uLift, Cardinal.mk_toType, Cardinal.card_ord]
-    have hle1 : Cardinal.mk (ZFSet.ofOrdinalSub μ.ord s.1) ≤ Cardinal.mk (ULift.{u + 1} s.1) := by
+    have hle1 : Cardinal.mk (ZFSet.ofOrdinalSub μ.ord s.val) ≤
+        Cardinal.mk (ULift.{u + 1} s.val) := by
       refine Cardinal.mk_le_of_injective
-        (f := fun z : ZFSet.ofOrdinalSub μ.ord s.1 ↦
-          let hex := ZFSet.mem_ofOrdinalSub_iff.mp z.2
+        (f := fun z : ZFSet.ofOrdinalSub μ.ord s.val ↦
+          let hex := ZFSet.mem_ofOrdinalSub_iff.mp z.property
           ULift.up ⟨Classical.choose hex, (Classical.choose_spec hex).1⟩) fun a b hab ↦ ?_
-      have ha := Classical.choose_spec (ZFSet.mem_ofOrdinalSub_iff.mp a.2)
-      have hb := Classical.choose_spec (ZFSet.mem_ofOrdinalSub_iff.mp b.2)
-      have hch : Classical.choose (ZFSet.mem_ofOrdinalSub_iff.mp a.2) =
-          Classical.choose (ZFSet.mem_ofOrdinalSub_iff.mp b.2) :=
-        congrArg (fun w ↦ w.down.1) hab
+      have ha := Classical.choose_spec (ZFSet.mem_ofOrdinalSub_iff.mp a.property)
+      have hb := Classical.choose_spec (ZFSet.mem_ofOrdinalSub_iff.mp b.property)
+      have hch : Classical.choose (ZFSet.mem_ofOrdinalSub_iff.mp a.property) =
+          Classical.choose (ZFSet.mem_ofOrdinalSub_iff.mp b.property) :=
+        congrArg (fun w ↦ w.down.val) hab
       exact Subtype.ext (ha.2.trans (hch ▸ hb.2.symm))
     simpa [Cardinal.mk_uLift] using hle1
   obtain ⟨g⟩ := (Cardinal.le_def _ _).mp hmk
   let f : ZFSet.{u} :=
-    ((ZFSet.ofOrdinalSub μ.ord s.1).prod (#s.1).ord.toZFSet).sep fun p ↦
-      ∃ a : ZFSet.ofOrdinalSub μ.ord s.1,
-        p = ZFSet.pair a.1 (toOrd (g a).down).toZFSet
+    ((ZFSet.ofOrdinalSub μ.ord s.val).prod (#s.val).ord.toZFSet).sep fun p ↦
+      ∃ a : ZFSet.ofOrdinalSub μ.ord s.val,
+        p = ZFSet.pair a.val (toOrd (g a).down).toZFSet
   refine ⟨f, trivial, ⟨ZFSet.sep_subset, fun a ha ↦ ?_⟩, ?_⟩
   · refine ⟨(toOrd (g ⟨a, ha⟩).down).toZFSet, ZFSet.mem_sep.mpr ⟨?_, ⟨a, ha⟩, rfl⟩,
       fun b hb ↦ ?_⟩
@@ -186,17 +187,17 @@ private lemma ofOrdinalSub_mem_Psub {κ μ : Cardinal.{u}} {Psub : ZFSet.{u}}
 
 private lemma ofOrdinalSub_injective_small {κ μ : Cardinal.{u}}
     {s t : Cardinal.SmallSubsets κ μ}
-    (hEq : ZFSet.ofOrdinalSub μ.ord s.1 = ZFSet.ofOrdinalSub μ.ord t.1) : s = t :=
+    (hEq : ZFSet.ofOrdinalSub μ.ord s.val = ZFSet.ofOrdinalSub μ.ord t.val) : s = t :=
   Subtype.ext <| Set.ext fun a ↦ by
     have hiff := congrArg (fun z ↦ (toOrd a).toZFSet ∈ z) hEq
     constructor
     · intro ha
-      have hmem : (toOrd a).toZFSet ∈ ZFSet.ofOrdinalSub μ.ord t.1 :=
+      have hmem : (toOrd a).toZFSet ∈ ZFSet.ofOrdinalSub μ.ord t.val :=
         hiff.mp (ZFSet.mem_ofOrdinalSub_iff.mpr ⟨a, ha, rfl⟩)
       obtain ⟨a', ha't, hord⟩ := ZFSet.mem_ofOrdinalSub_iff.mp hmem
       exact (toOrd_injective (Ordinal.toZFSet_injective hord)) ▸ ha't
     · intro ha
-      have hmem : (toOrd a).toZFSet ∈ ZFSet.ofOrdinalSub μ.ord s.1 :=
+      have hmem : (toOrd a).toZFSet ∈ ZFSet.ofOrdinalSub μ.ord s.val :=
         hiff.mpr (ZFSet.mem_ofOrdinalSub_iff.mpr ⟨a, ha, rfl⟩)
       obtain ⟨a', ha's, hord⟩ := ZFSet.mem_ofOrdinalSub_iff.mp hmem
       exact (toOrd_injective (Ordinal.toZFSet_injective hord)) ▸ ha's
@@ -210,9 +211,9 @@ private lemma isSupercompact_of_isModelSupercompact_univ {κ : Cardinal.{u}}
   obtain ⟨Psub, _, hPsub, U, _, hUsub, hPsubU, hempU, hUultra, hUup, hUcomp, hUfine, hUnorm⟩ :=
     hsc μ.ord (Cardinal.ord_le_ord.mpr hκμ) (isInnerModelCardinal_ord μ trivial)
   let toSet (S : Set (Cardinal.SmallSubsets κ μ)) : ZFSet.{u} :=
-    Psub.sep fun x ↦ ∃ s ∈ S, ZFSet.ofOrdinalSub μ.ord s.1 = x
+    Psub.sep fun x ↦ ∃ s ∈ S, ZFSet.ofOrdinalSub μ.ord s.val = x
   have htoSet_mem : ∀ S (s : Cardinal.SmallSubsets κ μ),
-      ZFSet.ofOrdinalSub μ.ord s.1 ∈ toSet S ↔ s ∈ S := fun S s ↦
+      ZFSet.ofOrdinalSub μ.ord s.val ∈ toSet S ↔ s ∈ S := fun S s ↦
     ⟨fun hm ↦ let ⟨_, s', hs'S, hEq⟩ := ZFSet.mem_sep.mp hm
       (ofOrdinalSub_injective_small hEq) ▸ hs'S,
      fun hs ↦ ZFSet.mem_sep.mpr ⟨ofOrdinalSub_mem_Psub hPsub s, s, hs, rfl⟩⟩
@@ -318,7 +319,7 @@ private lemma isSupercompact_of_isModelSupercompact_univ {κ : Cardinal.{u}}
       ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr
         ⟨Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrd_lt _), hf i⟩, eι i, by simp⟩
     exact (htoSet_mem (f i) s).mp (hall _ (toOrd_lt _) _ hpair)
-  · refine hUup _ (hUfine _ (toOrd_lt a)) (toSet {x : Cardinal.SmallSubsets κ μ | a ∈ x.1})
+  · refine hUup _ (hUfine _ (toOrd_lt a)) (toSet {x : Cardinal.SmallSubsets κ μ | a ∈ x.val})
       trivial (fun x hx ↦ ?_) ZFSet.sep_subset
     obtain ⟨hxP, ham⟩ := ZFSet.mem_sep.mp hx
     obtain ⟨_, s, _, rfl⟩ := ZFSet.mem_sep.mp (htoSet_univ.symm ▸ hxP)
@@ -370,16 +371,17 @@ private lemma isModelSupercompact_univ_of_isSupercompact {κ : Cardinal.{u}}
         ∃ α < κ.ord, ∃ f ∈ (Set.univ : ZFClass.{u}), ZFSet.IsZFInjection x α.toZFSet f := by
     simpa [μ, hlamEq] using hPsub
   let uSet : ZFSet.{u} :=
-    Psub.powerset.sep fun A ↦ {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.1 ∈ A} ∈ U
+    Psub.powerset.sep fun A ↦ {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.val ∈ A}
+        ∈ U
   have hmem_uSet : ∀ A, A ∈ uSet ↔
-      A ⊆ Psub ∧ {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.1 ∈ A} ∈ U := by
+      A ⊆ Psub ∧ {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.val ∈ A} ∈ U := by
     intro A; simp [uSet, ZFSet.mem_sep, ZFSet.mem_powerset]
   refine ⟨Psub, trivial, hPsub, uSet, trivial,
     fun A hA ↦ ((hmem_uSet A).mp hA).1,
     (hmem_uSet Psub).mpr ⟨fun _ hx ↦ hx,
       Filter.mem_of_superset Filter.univ_mem fun s _ ↦ ofOrdinalSub_mem_Psub hPsubμ s⟩,
     fun hemp ↦ U.empty_notMem ((show {s : Cardinal.SmallSubsets κ μ |
-        ZFSet.ofOrdinalSub μ.ord s.1 ∈ (∅ : ZFSet.{u})} = ∅ by ext; simp) ▸
+        ZFSet.ofOrdinalSub μ.ord s.val ∈ (∅ : ZFSet.{u})} = ∅ by ext; simp) ▸
       ((hmem_uSet ∅).mp hemp).2),
     fun A _ hAsub ↦ ?_,
     fun A hA B _ hAB hBsub ↦ (hmem_uSet B).mpr ⟨hBsub,
@@ -388,7 +390,7 @@ private lemma isModelSupercompact_univ_of_isSupercompact {κ : Cardinal.{u}}
     fun α hα F _ hF ↦ ?_,
     fun β hβ ↦ ?_,
     fun F _ hF ↦ ?_⟩
-  · rcases U.mem_or_compl_mem {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.1 ∈ A}
+  · rcases U.mem_or_compl_mem {s : Cardinal.SmallSubsets κ μ | ZFSet.ofOrdinalSub μ.ord s.val ∈ A}
       with h1 | h2
     · exact .inl ((hmem_uSet A).mpr ⟨hAsub, h1⟩)
     · refine .inr ((hmem_uSet (Psub \ A)).mpr ⟨fun _ hx ↦ (ZFSet.mem_sdiff.mp hx).1,
@@ -401,7 +403,7 @@ private lemma isModelSupercompact_univ_of_isSupercompact {κ : Cardinal.{u}}
       exact ⟨A, (ZFSet.pair_mem_prod.mp (hF.1 hpA)).2, hpA⟩
     have hinter : (⋂ ξ : α.ToType,
         {s : Cardinal.SmallSubsets κ μ |
-          ZFSet.ofOrdinalSub μ.ord s.1 ∈ Classical.choose (hAex ξ)}) ∈ U :=
+          ZFSet.ofOrdinalSub μ.ord s.val ∈ Classical.choose (hAex ξ)}) ∈ U :=
       hUcomp hαcard _ fun ξ ↦ ((hmem_uSet _).mp (Classical.choose_spec (hAex ξ)).1).2
     refine (hmem_uSet _).mpr ⟨ZFSet.sep_subset, Filter.mem_of_superset hinter fun s hs ↦ ?_⟩
     refine Set.mem_ofPred_eq.mpr (ZFSet.mem_sep.mpr
@@ -423,13 +425,13 @@ private lemma isModelSupercompact_univ_of_isSupercompact {κ : Cardinal.{u}}
       exact ⟨A, (ZFSet.pair_mem_prod.mp (hF.1 hpA)).2, hpA⟩
     have hdiag : Cardinal.smallSubsetsDiagInter (fun a : μ.ord.ToType ↦
         {s : Cardinal.SmallSubsets κ μ |
-          ZFSet.ofOrdinalSub μ.ord s.1 ∈ Classical.choose (hAex a)}) ∈ U :=
+          ZFSet.ofOrdinalSub μ.ord s.val ∈ Classical.choose (hAex a)}) ∈ U :=
       hUnorm _ fun a ↦ ((hmem_uSet _).mp (Classical.choose_spec (hAex a)).1).2
     refine (hmem_uSet _).mpr ⟨ZFSet.sep_subset, Filter.mem_of_superset hdiag fun s hs ↦ ?_⟩
     refine Set.mem_ofPred_eq.mpr (ZFSet.mem_sep.mpr
       ⟨ofOrdinalSub_mem_Psub hPsubμ s, fun β hβ hβs A hpA ↦ ?_⟩)
     have hβμ : β < μ.ord := hlamEq.symm ▸ hβ
-    have has : mkOrd β hβμ ∈ s.1 := by
+    have has : mkOrd β hβμ ∈ s.val := by
       obtain ⟨a', ha's, hEq⟩ := ZFSet.mem_ofOrdinalSub_iff.mp hβs
       have haEq : a' = mkOrd β hβμ :=
         toOrd_injective (by simpa [toOrd] using (Ordinal.toZFSet_injective hEq).symm)

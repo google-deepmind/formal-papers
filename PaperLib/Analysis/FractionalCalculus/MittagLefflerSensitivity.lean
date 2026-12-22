@@ -50,6 +50,12 @@ Mittag-Leffler functions $E_{\alpha, \beta}$ and $E_\alpha = E_{\alpha, 1}$, bui
 * `Real.abs_mittagLefflerOne_one_neg_one_remainder_witness`,
   `Real.not_exists_uniform_mittagLefflerOne_pos_diff_bound`: concrete witness and positive-drift
   sharpness counterexample.
+
+## References
+
+* Pauliina Ilmonen, Milla Laurikkala, Enrica Pirozzi, Luigia Caputo, Lauri Viitasaari,
+  *Parameter estimation in generalized fractional neuronal models*, arXiv:2606.09328 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

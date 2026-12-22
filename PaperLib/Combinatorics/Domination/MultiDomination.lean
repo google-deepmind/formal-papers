@@ -83,6 +83,11 @@ directly to `SimpleGraph.degree`, `SimpleGraph.minDegree`, and `SimpleGraph.maxD
   `SimpleGraph.upperMedianDegree_sum_top_fin_two`,
   `SimpleGraph.multiDominationNumber_top_fin_two_two`,
   `SimpleGraph.multiDominationNumber_top_fin_one_two`.
+
+## References
+
+* Jun Qing, *The 2-Domination Number and the Upper Median Degree: A Proof of Graffiti.pc
+  Conjecture 387*, arXiv:2607.27246 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

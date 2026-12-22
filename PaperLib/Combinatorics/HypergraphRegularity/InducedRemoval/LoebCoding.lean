@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Combinatorics.HypergraphRegularity.InducedRemoval.LoebRosenblatt
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
@@ -31,27 +32,6 @@ public section LoebCoding
 variable {N : ℕ → ℕ} {U : Ultrafilter ℕ}
 
 /-! ### Countable generator extraction and `σ`-algebra a.e.-transfer -/
-
-private lemma exists_countable_generators_of_measurableSet {α : Type*} {C : Set (Set α)}
-    {A : Set α} (hA : MeasurableSet[MeasurableSpace.generateFrom C] A) :
-    ∃ F : Set (Set α), F ⊆ C ∧ F.Countable ∧
-      MeasurableSet[MeasurableSpace.generateFrom F] A := by
-  induction hA with
-  | basic u hu =>
-    exact ⟨{u}, Set.singleton_subset_iff.mpr hu, Set.countable_singleton u,
-      MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton u)⟩
-  | empty =>
-    exact ⟨∅, Set.empty_subset C, Set.countable_empty,
-      @MeasurableSet.empty _ (MeasurableSpace.generateFrom ∅)⟩
-  | compl s _ ih =>
-    rcases ih with ⟨F, hFC, hFc, hFs⟩
-    exact ⟨F, hFC, hFc, hFs.compl⟩
-  | iUnion f _ ih =>
-    choose F hFC hFc hFf using ih
-    refine ⟨⋃ n, F n, Set.iUnion_subset hFC, Set.countable_iUnion hFc, ?_⟩
-    let _ : MeasurableSpace α := MeasurableSpace.generateFrom (⋃ n, F n)
-    exact MeasurableSet.iUnion fun n ↦
-      MeasurableSpace.generateFrom_mono (Set.subset_iUnion F n) _ (hFf n)
 
 /-- If every generator in `C` agrees almost everywhere with an `M`-measurable set, then every set
 measurable in `MeasurableSpace.generateFrom C` agrees almost everywhere with an `M`-measurable
@@ -144,7 +124,7 @@ lemma exists_countable_lower_generators (hN : ∀ n, 0 < N n)
       (Set.mem_iUnion.mpr ⟨i, ⟨t, ht, rfl⟩⟩)
   have hAC : ∀ k, MeasurableSet[MeasurableSpace.generateFrom C] (A k) := fun k ↦
     hle _ (lowerSigma_le_iSup_succAbove hN hU j' _ (hA k))
-  choose F hFC hFc hFA using fun k ↦ exists_countable_generators_of_measurableSet (hAC k)
+  choose F hFC hFc hFA using fun k ↦ MeasurableSet.exists_countable_subset_generateFrom (hAC k)
   let Uset : Set (Set (UltraTuple N U (j' + 1))) := ⋃ k, F k
   have hU_sub : Uset ⊆ C := Set.iUnion_subset hFC
   have hU_cnt : Uset.Countable := Set.countable_iUnion hFc
@@ -156,9 +136,9 @@ lemma exists_countable_lower_generators (hN : ∀ n, 0 < N n)
     exact ⟨i, s, hs, rfl⟩
   let Sset : Set (Set (UltraTuple N U j')) :=
     {s | MeasurableSet[loebMeasurableSpace hN U j'] s ∧
-      ∃ u : Uset, s = (hex_rep u.1 u.2).choose_spec.choose}
+      ∃ u : Uset, s = (hex_rep u.val u.property).choose_spec.choose}
   have hS_cnt : Sset.Countable := by
-    let g : Uset → Set (UltraTuple N U j') := fun u ↦ (hex_rep u.1 u.2).choose_spec.choose
+    let g : Uset → Set (UltraTuple N U j') := fun u ↦ (hex_rep u.val u.property).choose_spec.choose
     have hsub : Sset ⊆ Set.range g := by
       rintro s ⟨_, u, rfl⟩; exact ⟨u, rfl⟩
     let _ : Countable Uset := hU_cnt.to_subtype
@@ -189,7 +169,7 @@ lemma exists_countable_lower_generators (hN : ∀ n, 0 < N n)
       fun k ↦ ?_⟩
     have hFk_empty : F k = ∅ := by
       by_contra hFk_ne
-      rcases Set.nonempty_iff_ne_empty.mpr hFk_ne with ⟨u, hu⟩
+      rcases Set.ne_empty_iff_nonempty.mp hFk_ne with ⟨u, hu⟩
       have huU : u ∈ Uset := Set.mem_iUnion.mpr ⟨k, hu⟩
       have : (hex_rep u huU).choose_spec.choose ∈ Sset :=
         ⟨(hex_rep u huU).choose_spec.choose_spec.1, ⟨u, huU⟩, rfl⟩
@@ -234,42 +214,6 @@ private lemma exists_atomless_coord1 (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^
         fun _ (h : ι₁ _ < c) ↦ le_of_lt h
       rw [hdiff, measure_sdiff hsub (measurableSet_lt hmeas measurable_const).nullMeasurableSet
         (loebMeasure_ne_top hN hU _), hle, hlt, tsub_self]
-
-private lemma strictMono_perm_unique {j : ℕ} {f : Fin j → ℝ} (hf : Function.Injective f)
-    {σ τ : Equiv.Perm (Fin j)} (hσ : StrictMono (f ∘ σ)) (hτ : StrictMono (f ∘ τ)) :
-    σ = τ := by
-  have hset : Set.range (f ∘ σ) = Set.range (f ∘ τ) := by
-    ext y; simp only [Set.mem_range, Function.comp_apply]
-    constructor
-    · rintro ⟨a, rfl⟩; exact ⟨τ.symm (σ a), by simp⟩
-    · rintro ⟨a, rfl⟩; exact ⟨σ.symm (τ a), by simp⟩
-  have heq : f ∘ σ = f ∘ τ := by
-    have h1 : ∀ n : ℕ, ∀ (a : Fin j), a.1 = n → (f ∘ σ) a = (f ∘ τ) a := by
-      intro n
-      induction n using Nat.strong_induction_on with
-      | ind n ih =>
-        intro a han
-        have hmem1 : (f ∘ σ) a ∈ Set.range (f ∘ τ) := hset ▸ Set.mem_range_self a
-        rcases hmem1 with ⟨b, hb⟩
-        have hmem2 : (f ∘ τ) a ∈ Set.range (f ∘ σ) := hset.symm ▸ Set.mem_range_self a
-        rcases hmem2 with ⟨c, hc⟩
-        have hba : a ≤ b := by
-          by_contra hlt; push Not at hlt
-          have hlt' : b.1 < n := han ▸ hlt
-          have := ih b.1 hlt' b rfl
-          have h1 := hσ.injective (this.trans hb)
-          exact hlt.ne h1
-        have hca : a ≤ c := by
-          by_contra hlt; push Not at hlt
-          have hlt' : c.1 < n := han ▸ hlt
-          have := ih c.1 hlt' c rfl
-          have h1 := hτ.injective (this.symm.trans hc)
-          exact hlt.ne h1
-        have hle1 : (f ∘ τ) a ≤ (f ∘ σ) a := hb ▸ hτ.monotone hba
-        have hle2 : (f ∘ σ) a ≤ (f ∘ τ) a := hc ▸ hσ.monotone hca
-        exact le_antisymm hle2 hle1
-    funext a; exact h1 a.1 a rfl
-  exact Equiv.ext fun a ↦ hf (congrFun heq a)
 
 private lemma tsum_two_div_four_pow :
     ∑' m : ℕ, (2 : ℝ) / (4 : ℝ) ^ (m + 1) = 2 / 3 := by
@@ -717,12 +661,8 @@ theorem exists_symmetric_coding (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n �
         exact hE₂_zero
     let πsort : UltraTuple N U j → Equiv.Perm (Fin j) := fun x ↦ Tuple.sort (v x)
     have hπ_iff : ∀ x ∈ Inj, ∀ σ : Equiv.Perm (Fin j),
-        πsort x = σ ↔ StrictMono (v x ∘ σ) := fun x hx σ ↦ by
-      have hsm_sort : StrictMono (v x ∘ Tuple.sort (v x)) :=
-        (Tuple.monotone_sort (v x)).strictMono_of_injective (hx.comp (Tuple.sort (v x)).injective)
-      constructor
-      · rintro rfl; exact hsm_sort
-      · intro hsm; exact strictMono_perm_unique hx hsm_sort hsm
+        πsort x = σ ↔ StrictMono (v x ∘ σ) := fun x hx σ ↦
+      (Tuple.strictMono_comp_perm_iff_sort_eq hx σ).symm
     let Orient : Equiv.Perm (Fin j) → Set (UltraTuple N U j) :=
       fun σ ↦ {x | x ∈ Inj ∧ πsort x = σ}
     have hOrient_lower : ∀ σ, MeasurableSet[lowerSigma hN U j] (Orient σ) := fun σ ↦ by

@@ -39,6 +39,11 @@ than a $(4, 4, 3)$-BIBD.
   `BlockIncidence.not_isSimple_parallelLinePairs_of_card_eq_two`: collapse of
   `Finset.parallelLinePairUnions` to `{Finset.univ}` (`card = 1`, `(4, 4, 1)`-BIBD, not
   `(4, 4, 3)`) and non-simplicity of `BlockIncidence.parallelLinePairs` at $q = 2$.
+
+## References
+
+* Anamari Nakic, *The first example of a simple $2-(81,6,2)$ design*, arXiv:2307.08784 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,11 +205,11 @@ variable (F V : Type*) [Field F] [Fintype F] [AddCommGroup V] [Module F V] [Fint
 `AG(2, q)`, indexed by unordered pairs `S ∈ Finset.unorderedParallelLinePairs F V` with block
 `S.1.biUnion id`. -/
 def parallelLinePairs : ↥(Finset.unorderedParallelLinePairs F V) → Finset V :=
-  fun S ↦ S.1.biUnion id
+  fun S ↦ S.val.biUnion id
 
 /-- Definitional unfolding of `BlockIncidence.parallelLinePairs`. -/
 lemma parallelLinePairs_def (S : ↥(Finset.unorderedParallelLinePairs F V)) :
-    parallelLinePairs F V S = S.1.biUnion id :=
+    parallelLinePairs F V S = S.val.biUnion id :=
   rfl
 
 variable {F V}
@@ -212,7 +217,7 @@ variable {F V}
 /-- Membership characterization for `BlockIncidence.parallelLinePairs`. -/
 @[simp, grind =]
 lemma mem_parallelLinePairs_iff {S : ↥(Finset.unorderedParallelLinePairs F V)} {x : V} :
-    x ∈ parallelLinePairs F V S ↔ ∃ L ∈ S.1, x ∈ L := by
+    x ∈ parallelLinePairs F V S ↔ ∃ L ∈ S.val, x ∈ L := by
   simp [parallelLinePairs_def]
 
 /-- Image of `BlockIncidence.parallelLinePairs F V` is `Finset.parallelLinePairUnions F V`. -/
@@ -227,7 +232,7 @@ theorem isZeroSumBlocks_parallelLinePairs :
     IsZeroSumBlocks (parallelLinePairs F V) := by
   rw [isZeroSumBlocks_iff]
   intro S
-  exact Finset.sum_biUnion_of_mem_unorderedParallelLinePairs S.2
+  exact Finset.sum_biUnion_of_mem_unorderedParallelLinePairs S.property
 
 /-- `BlockIncidence.parallelLinePairs F V` is strictly additive over every finite field `F`. -/
 theorem isStrictlyAdditiveDesign_parallelLinePairs :
@@ -238,7 +243,7 @@ private lemma card_filter_same_parallelLinePairs (hdim : Module.finrank F V = 2)
     {x y : V} (hxy : x ≠ y) :
     ((Finset.univ : Finset ↥(Finset.unorderedParallelLinePairs F V)).filter
       (fun S ↦ ({x, y} : Finset V) ⊆ parallelLinePairs F V S ∧
-        Finset.affineLineFinset F x (y - x) ∈ S.1)).card = Fintype.card F - 1 := by
+        Finset.affineLineFinset F x (y - x) ∈ S.val)).card = Fintype.card F - 1 := by
   classical
   let v₀ : V := y - x
   have hv₀ : v₀ ≠ 0 := sub_ne_zero.mpr hxy.symm
@@ -296,7 +301,7 @@ private lemma card_filter_same_parallelLinePairs (hdim : Module.finrank F V = 2)
         (Submodule.mem_span_singleton.mpr ⟨t, by rw [← ht, add_sub_cancel_left]⟩)
   · intro S hS
     rw [Finset.mem_filter] at hS
-    rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S.2 with
+    rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S.property with
       ⟨a₁, a₂, v, hv, hne12, _, hS_eq⟩
     have hL₀_mem : L₀ ∈ ({Finset.affineLineFinset F a₁ v,
         Finset.affineLineFinset F a₂ v} : Finset (Finset V)) := hS_eq ▸ hS.2.2
@@ -311,7 +316,7 @@ private lemma card_filter_same_parallelLinePairs (hdim : Module.finrank F V = 2)
       fun a ↦ by rw [← hc, Finset.affineLineFinset_smul_right F a hc0]
     rw [hpair_eq a₁, hpair_eq a₂] at hS_eq hne12 hL₀_mem
     obtain ⟨b, hb_ne, hb_eq⟩ : ∃ b : V, Finset.affineLineFinset F b v₀ ≠ L₀ ∧
-        S.1 = {L₀, Finset.affineLineFinset F b v₀} := by
+        S.val = {L₀, Finset.affineLineFinset F b v₀} := by
       rcases Finset.mem_insert.mp hL₀_mem with h1 | h2
       · exact ⟨a₂, fun h ↦ hne12 (h1.symm.trans h.symm), by rw [hS_eq, h1]⟩
       · rw [Finset.mem_singleton] at h2
@@ -332,7 +337,7 @@ private lemma card_filter_diff_parallelLinePairs (hdim : Module.finrank F V = 2)
     {x y : V} (hxy : x ≠ y) :
     ((Finset.univ : Finset ↥(Finset.unorderedParallelLinePairs F V)).filter
       (fun S ↦ ({x, y} : Finset V) ⊆ parallelLinePairs F V S ∧
-        Finset.affineLineFinset F x (y - x) ∉ S.1)).card = Fintype.card F := by
+        Finset.affineLineFinset F x (y - x) ∉ S.val)).card = Fintype.card F := by
   classical
   let _ : Fintype (ℙ F V) := Fintype.ofFinite (ℙ F V)
   let v₀ : V := y - x
@@ -409,7 +414,7 @@ private lemma card_filter_diff_parallelLinePairs (hdim : Module.finrank F V = 2)
       ⟨c, hc⟩).symm
   · intro S hS
     rw [Finset.mem_filter] at hS
-    rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S.2 with
+    rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S.property with
       ⟨a₁, a₂, v, hv, hne12, _, hS_eq⟩
     have hx_mem : x ∈ Finset.affineLineFinset F a₁ v ∨ x ∈ Finset.affineLineFinset F a₂ v := by
       have hxs := hS.2.1 (Finset.mem_insert_self x {y})
@@ -419,7 +424,7 @@ private lemma card_filter_diff_parallelLinePairs (hdim : Module.finrank F V = 2)
       have hys := hS.2.1 (Finset.mem_insert_of_mem (Finset.mem_singleton_self y))
       rwa [parallelLinePairs_def, hS_eq, Finset.biUnion_insert, Finset.singleton_biUnion,
         id_eq, Finset.mem_union] at hys
-    have hnot_both : ∀ a : V, Finset.affineLineFinset F a v ∈ S.1 →
+    have hnot_both : ∀ a : V, Finset.affineLineFinset F a v ∈ S.val →
         ¬ (x ∈ Finset.affineLineFinset F a v ∧ y ∈ Finset.affineLineFinset F a v) := by
       rintro a ha ⟨hx', hy'⟩
       apply hS.2.2
@@ -471,21 +476,21 @@ theorem isBIBD_parallelLinePairs (hdim : Module.finrank F V = 2) :
       (2 * Fintype.card F - 1) := by
   rw [isBIBD_iff]
   have hF2 : 2 ≤ Fintype.card F := Fintype.one_lt_card
-  refine ⟨rfl, by omega, fun S ↦ Finset.card_biUnion_of_mem_unorderedParallelLinePairs S.2,
+  refine ⟨rfl, by omega, fun S ↦ Finset.card_biUnion_of_mem_unorderedParallelLinePairs S.property,
     fun T hT ↦ ?_⟩
   obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hT
   let Pxy := (Finset.univ : Finset ↥(Finset.unorderedParallelLinePairs F V)).filter
     (fun S ↦ ({x, y} : Finset V) ⊆ parallelLinePairs F V S)
   have hsplit := Finset.card_filter_add_card_filter_not (s := Pxy)
-    (fun S : ↥(Finset.unorderedParallelLinePairs F V) ↦ Finset.affineLineFinset F x (y - x) ∈ S.1)
-  have hf1 : Pxy.filter (fun S ↦ Finset.affineLineFinset F x (y - x) ∈ S.1) =
+    (fun S : ↥(Finset.unorderedParallelLinePairs F V) ↦ Finset.affineLineFinset F x (y - x) ∈ S.val)
+  have hf1 : Pxy.filter (fun S ↦ Finset.affineLineFinset F x (y - x) ∈ S.val) =
       (Finset.univ : Finset ↥(Finset.unorderedParallelLinePairs F V)).filter
         (fun S ↦ ({x, y} : Finset V) ⊆ parallelLinePairs F V S ∧
-          Finset.affineLineFinset F x (y - x) ∈ S.1) := by ext S; simp [Pxy]
-  have hf2 : Pxy.filter (fun S ↦ ¬ Finset.affineLineFinset F x (y - x) ∈ S.1) =
+          Finset.affineLineFinset F x (y - x) ∈ S.val) := by ext S; simp [Pxy]
+  have hf2 : Pxy.filter (fun S ↦ ¬ Finset.affineLineFinset F x (y - x) ∈ S.val) =
       (Finset.univ : Finset ↥(Finset.unorderedParallelLinePairs F V)).filter
         (fun S ↦ ({x, y} : Finset V) ⊆ parallelLinePairs F V S ∧
-          Finset.affineLineFinset F x (y - x) ∉ S.1) := by ext S; simp [Pxy]
+          Finset.affineLineFinset F x (y - x) ∉ S.val) := by ext S; simp [Pxy]
   rw [hf1, hf2, card_filter_same_parallelLinePairs hdim hxy,
     card_filter_diff_parallelLinePairs hdim hxy] at hsplit
   change Pxy.card = 2 * Fintype.card F - 1
@@ -549,9 +554,9 @@ theorem card_inter_parallelLinePairs_eq (hdim : Module.finrank F V = 2)
     (parallelLinePairs F V S₁ ∩ parallelLinePairs F V S₂).card = 0 ∨
       (parallelLinePairs F V S₁ ∩ parallelLinePairs F V S₂).card = 4 ∨
       (parallelLinePairs F V S₁ ∩ parallelLinePairs F V S₂).card = Fintype.card F := by
-  rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S₁.2 with
+  rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S₁.property with
     ⟨a₁, a₂, v₁, hv₁, _, hdisj₁, hS₁⟩
-  rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S₂.2 with
+  rcases Finset.exists_parallel_of_mem_unorderedParallelLinePairs S₂.property with
     ⟨b₁, b₂, v₂, hv₂, _, hdisj₂, hS₂⟩
   have hblk₁ : parallelLinePairs F V S₁ =
       Finset.affineLineFinset F a₁ v₁ ∪ Finset.affineLineFinset F a₂ v₁ := by
@@ -572,7 +577,7 @@ theorem card_inter_parallelLinePairs_eq (hdim : Module.finrank F V = 2)
       dsimp [M₁]; rw [← hc, Finset.affineLineFinset_smul_right F b₁ hc0]
     have hM₂ : M₂ = Finset.affineLineFinset F b₂ v₁ := by
       dsimp [M₂]; rw [← hc, Finset.affineLineFinset_smul_right F b₂ hc0]
-    have hinter_eq : (L₁ ∪ L₂) ∩ (M₁ ∪ M₂) = (S₁.1 ∩ S₂.1).biUnion id := by
+    have hinter_eq : (L₁ ∪ L₂) ∩ (M₁ ∪ M₂) = (S₁.val ∩ S₂.val).biUnion id := by
       ext z
       simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_biUnion, id_eq, hS₁, hS₂,
         Finset.mem_insert, Finset.mem_singleton]
@@ -598,14 +603,14 @@ theorem card_inter_parallelLinePairs_eq (hdim : Module.finrank F V = 2)
         exact ⟨hL₁.elim (fun h ↦ Or.inl (h ▸ hz)) (fun h ↦ Or.inr (h ▸ hz)),
           hL₂.elim (fun h ↦ Or.inl (h ▸ hz)) (fun h ↦ Or.inr (h ▸ hz))⟩
     rw [hinter_eq]
-    have hlt2 : (S₁.1 ∩ S₂.1).card < 2 := by
+    have hlt2 : (S₁.val ∩ S₂.val).card < 2 := by
       by_contra hge
-      have hle : 2 ≤ (S₁.1 ∩ S₂.1).card := by omega
-      have hcard₁ : S₁.1.card = 2 := (Finset.mem_unorderedParallelLinePairs_iff.mp S₁.2).1
-      have hcard₂ : S₂.1.card = 2 := (Finset.mem_unorderedParallelLinePairs_iff.mp S₂.2).1
-      have h1 : S₁.1 ∩ S₂.1 = S₁.1 :=
+      have hle : 2 ≤ (S₁.val ∩ S₂.val).card := by omega
+      have hcard₁ : S₁.val.card = 2 := (Finset.mem_unorderedParallelLinePairs_iff.mp S₁.property).1
+      have hcard₂ : S₂.val.card = 2 := (Finset.mem_unorderedParallelLinePairs_iff.mp S₂.property).1
+      have h1 : S₁.val ∩ S₂.val = S₁.val :=
         Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by omega)
-      have h2 : S₁.1 ∩ S₂.1 = S₂.1 :=
+      have h2 : S₁.val ∩ S₂.val = S₂.val :=
         Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
       exact hne (Subtype.ext (h1.symm.trans h2))
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.lt_succ_iff.mp hlt2) with hc0' | hc1'
@@ -614,7 +619,7 @@ theorem card_inter_parallelLinePairs_eq (hdim : Module.finrank F V = 2)
     · right; right
       obtain ⟨L, hL⟩ := Finset.card_eq_one.mp hc1'
       rw [hL, Finset.singleton_biUnion, id_eq]
-      have hLS : L ∈ S₁.1 := Finset.inter_subset_left (hL ▸ Finset.mem_singleton_self L)
+      have hLS : L ∈ S₁.val := Finset.inter_subset_left (hL ▸ Finset.mem_singleton_self L)
       rw [hS₁, Finset.mem_insert, Finset.mem_singleton] at hLS
       rcases hLS with rfl | rfl
       · exact Finset.card_affineLineFinset F a₁ hv₁
@@ -648,7 +653,7 @@ theorem isSimple_parallelLinePairs (hdim : Module.finrank F V = 2) (hF : 2 < Fin
     IsSimple (parallelLinePairs F V) := by
   intro S₁ S₂ heq
   by_contra hne
-  have hcard := Finset.card_biUnion_of_mem_unorderedParallelLinePairs S₁.2
+  have hcard := Finset.card_biUnion_of_mem_unorderedParallelLinePairs S₁.property
   have hinter := card_inter_parallelLinePairs_eq hdim hne
   rw [← heq, Finset.inter_self] at hinter
   rw [← parallelLinePairs_def F V S₁] at hcard
@@ -699,7 +704,7 @@ theorem card_inter_parallelLinePairUnions_eq (hdim : Module.finrank F V = 2)
   rcases mem_parallelLinePairUnions_iff.mp hβ₁ with ⟨S₁, hS₁, rfl⟩
   rcases mem_parallelLinePairUnions_iff.mp hβ₂ with ⟨S₂, hS₂, rfl⟩
   have hSne : (⟨S₁, hS₁⟩ : ↥(unorderedParallelLinePairs F V)) ≠ ⟨S₂, hS₂⟩ :=
-    fun h ↦ hne (congrArg (fun S : ↥(unorderedParallelLinePairs F V) ↦ S.1.biUnion id) h)
+    fun h ↦ hne (congrArg (fun S : ↥(unorderedParallelLinePairs F V) ↦ S.val.biUnion id) h)
   exact BlockIncidence.card_inter_parallelLinePairs_eq hdim hSne
 
 /-- When `Fintype.card F = 2` and `Module.finrank F V = 2`, every parallel line-pair union equals
@@ -710,11 +715,12 @@ theorem parallelLinePairUnions_eq_singleton_univ (hdim : Module.finrank F V = 2)
     rw [Module.card_eq_pow_finrank (K := F) (V := V), hF, hdim]; norm_num
   have hbibd := BlockIncidence.isBIBD_parallelLinePairs (F := F) (V := V) hdim
   obtain ⟨S₀⟩ := hbibd.nonempty (by rw [hV4]; decide)
-  have hS₀_univ : S₀.1.biUnion id = Finset.univ :=
-    eq_univ_of_card _ (by rw [card_biUnion_of_mem_unorderedParallelLinePairs S₀.2, hF, hV4])
+  have hS₀_univ : S₀.val.biUnion id = Finset.univ :=
+    eq_univ_of_card _ (by rw [card_biUnion_of_mem_unorderedParallelLinePairs S₀.property, hF, hV4])
   ext β
   rw [mem_singleton]
-  refine ⟨fun hβ ↦ ?_, fun h ↦ h ▸ mem_parallelLinePairUnions_iff.mpr ⟨S₀.1, S₀.2, hS₀_univ⟩⟩
+  refine ⟨fun hβ ↦ ?_, fun h ↦ h ▸ mem_parallelLinePairUnions_iff.mpr ⟨S₀.val, S₀.property,
+      hS₀_univ⟩⟩
   rcases mem_parallelLinePairUnions_iff.mp hβ with ⟨S, hS, rfl⟩
   exact eq_univ_of_card _ (by rw [card_biUnion_of_mem_unorderedParallelLinePairs hS, hF, hV4])
 

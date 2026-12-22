@@ -39,6 +39,12 @@ exponential dyadic cardinality bounds when $\dim_{\mathrm{H}}(A) = \overline{\di
   `Metric.not_exists_dyadicInterFinset_lower_bound_singleton_zero`,
   `Metric.upperBoxDim_Icc_one_two_ne_limsup_dyadicInterFinset`: positive and negative witnesses on
   $[0, 1]$, $\{0\}$, and $[1, 2]$.
+
+## References
+
+* Céline Esser, Béatrice Vedel, *Constructing self-similar subsets within the fractal support of
+  Lacunary Wavelet Series for their multifractal analysis*, arXiv:2501.17712 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

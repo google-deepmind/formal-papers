@@ -6,6 +6,7 @@ public import Mathlib.Probability.Process.LocalProperty
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.Martingale.OptionalStopping
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Local.Nonnegative
 
 /-!
@@ -63,6 +64,12 @@ filtrations (requiring neither completeness nor right-continuity of the filtrati
   `MeasureTheory.exists_infinite_lower_jump_not_tendsto_atTop`,
   `MeasureTheory.exists_infinite_lower_jump_zero_threshold`,
   `MeasureTheory.exists_unbounded_monotone_nat_not_rightContinuous`.
+
+## References
+
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +178,8 @@ private lemma integrable_of_ae_eq_nonneg_localMartingale [SigmaFiniteFiltration 
   have hnorm := Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbound)
     (fun n ↦ ((hY n).integrable t).aestronglyMeasurable)
     ((hadp t).mono (ℱ.le t)).aestronglyMeasurable hYlim
-  exact memLp_one_iff_integrable.mp (hnorm.trans_lt ENNReal.ofReal_lt_top)
+  exact memLp_one_iff_integrable.mp
+    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr (hnorm.trans_lt ENNReal.ofReal_lt_top))
 
 private lemma supermartingale_of_ae_eq_locally_martingale_of_nonneg [SigmaFiniteFiltration P ℱ]
     {N M : ℝ≥0 → Ω → ℝ} (hadp : StronglyAdapted ℱ N)
@@ -240,7 +248,7 @@ theorem Supermartingale.supermartingale_of_ae_eq_add_mono [SigmaFiniteFiltration
     (hsum : ∀ᵐ ω ∂P, ∀ t, V t ω + D t ω = M t ω) :
     Supermartingale V ℱ P := by
   have hint := integrable_left_right_of_supermartingale_eq_add_mono hM hV hD hV0 hD_mono hsum
-  refine ⟨hV, fun s t hst ↦ ?_, fun t ↦ (hint t).1⟩
+  refine ⟨hV, fun {s t} hst ↦ ?_, fun t ↦ (hint t).1⟩
   have hVt : V t =ᵐ[P] M t - D t := by
     filter_upwards [hsum] with ω hω
     simp only [Pi.sub_apply]
@@ -475,26 +483,24 @@ private lemma dyadicTime_floor_succ_mem_Ico (t : ℝ≥0) {δ : ℝ≥0} {n : �
       linarith
     exact NNReal.coe_lt_coe.mp hltR
 
-private lemma hittingBtwn_comp_mono_le {Ω : Type*} {f : ℕ → Ω → ℝ} {s : Set ℝ}
-    {φ : ℕ → ℕ} (hφ : Monotone φ) {a₁ a₂ N : ℕ} {ω : Ω} (ha : a₁ ≤ φ a₂) :
-    hittingBtwn f s a₁ (φ N) ω ≤ φ (hittingBtwn (fun k ↦ f (φ k)) s a₂ N ω) := by
-  let g : ℕ → Ω → ℝ := fun j ↦ f (φ j)
-  set k := hittingBtwn g s a₂ N ω
-  have hkN : k ≤ N := hittingBtwn_le ω
+private lemma hittingBtwn_comp_mono_le {f : ℕ → ℝ} {s : Set ℝ}
+    {φ : ℕ → ℕ} (hφ : Monotone φ) {a₁ a₂ N : ℕ} (ha : a₁ ≤ φ a₂) :
+    Function.hittingBtwn f s a₁ (φ N) ≤ φ (Function.hittingBtwn (fun k ↦ f (φ k)) s a₂ N) := by
+  let g : ℕ → ℝ := fun j ↦ f (φ j)
+  set k := Function.hittingBtwn g s a₂ N
+  have hkN : k ≤ N := Function.hittingBtwn_le g s a₂ N
   rcases eq_or_lt_of_le hkN with hk_eq | hk_lt
   · rw [hk_eq]
-    exact hittingBtwn_le ω
-  · have hmem : f (φ k) ω ∈ s := by
-      obtain ⟨j, hj₁, hj₂⟩ := (hittingBtwn_le_iff_of_lt _ hk_lt).mp le_rfl
-      exact stoppedValue_hittingBtwn_mem (u := g) (s := s) ⟨j, ⟨hj₁.1, hj₁.2.trans hkN⟩, hj₂⟩
+    exact Function.hittingBtwn_le f s a₁ (φ N)
+  · have hmem : f (φ k) ∈ s := Function.hittingBtwn_mem_of_hittingBtwn_lt hk_lt
     have ha₂k : a₂ ≤ k := by
       have ha₂N : a₂ ≤ N := by
         by_contra hlt
         rw [not_le] at hlt
-        have hk_eq : k = N := by simp [k, hittingBtwn, Set.Icc_eq_empty_of_lt hlt]
+        have hk_eq : k = N := Function.hittingBtwn_of_lt hlt
         exact hk_lt.ne hk_eq
-      exact le_hittingBtwn ha₂N ω
-    exact hittingBtwn_le_of_mem (ha.trans (hφ ha₂k)) (hφ hkN) hmem
+      exact Function.start_le_hittingBtwn ha₂N
+    exact Function.hittingBtwn_le_of_mem' (ha.trans (hφ ha₂k)) (hφ hkN) hmem
 
 private lemma crossingTime_comp_mono_le {Ω : Type*} {a b : ℝ} {f : ℕ → Ω → ℝ}
     {φ : ℕ → ℕ} (hφ : Monotone φ) (N : ℕ) (ω : Ω) (m : ℕ) :
@@ -537,25 +543,15 @@ theorem upcrossings_comp_strictMono_le {Ω : Type*} {a b : ℝ} (hab : a < b)
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
 
-private def dyadicFiltration (ℱ : Filtration ℝ≥0 mΩ) (n : ℕ) : Filtration ℕ mΩ where
-  seq k := ℱ (dyadicTime n k)
-  mono' _ _ hij := ℱ.mono (dyadicTime_mono n hij)
-  le' _ := ℱ.le _
-
-private lemma Supermartingale.dyadic {V : ℝ≥0 → Ω → ℝ} (hV : Supermartingale V ℱ P) (n : ℕ) :
-    Supermartingale (fun k ↦ V (dyadicTime n k)) (dyadicFiltration ℱ n) P :=
-  ⟨fun k ↦ hV.stronglyAdapted (dyadicTime n k),
-    fun _ _ hij ↦ hV.condExp_ae_le (dyadicTime_mono n hij),
-    fun k ↦ hV.integrable (dyadicTime n k)⟩
-
 private lemma mul_lintegral_upcrossings_dyadic_le [IsFiniteMeasure P]
     {V : ℝ≥0 → Ω → ℝ} (hV : Supermartingale V ℱ P)
     (hV0 : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, 0 ≤ V t ω) {a b : ℝ} (n : ℕ) :
     ENNReal.ofReal (b - a) *
         ∫⁻ ω, upcrossings (-b) (-a) (fun k ω ↦ -V (dyadicTime n k) ω) ω ∂P ≤
       ENNReal.ofReal (b⁺) * P Set.univ := by
-  have hW : Submartingale (fun k ω ↦ -V (dyadicTime n k) ω) (dyadicFiltration ℱ n) P :=
-    (hV.dyadic n).neg
+  have hW :
+      Submartingale (fun k ω ↦ -V (dyadicTime n k) ω) (ℱ.comp (dyadicTime_mono n)) P :=
+    (hV.comp (dyadicTime_mono n)).neg
   have hdoob := hW.mul_lintegral_upcrossings_le_lintegral_pos_part (-b) (-a)
   have hba : -a - -b = b - a := by ring
   rw [hba] at hdoob
@@ -582,7 +578,8 @@ theorem Supermartingale.mul_lintegral_iSup_upcrossings_dyadic_le [IsFiniteMeasur
   have hab' : -b < -a := neg_lt_neg hab
   have hmeas : ∀ n : ℕ,
       Measurable (upcrossings (-b) (-a) (fun k ω ↦ -V (dyadicTime n k) ω)) := fun n ↦
-    ((hV.dyadic n).neg : Submartingale (fun k ω ↦ -V (dyadicTime n k) ω) _ P).stronglyAdapted
+    ((hV.comp (dyadicTime_mono n)).neg :
+      Submartingale (fun k ω ↦ -V (dyadicTime n k) ω) _ P).stronglyAdapted
       |>.measurable_upcrossings hab'
   have hmono : Monotone fun n ω ↦
       upcrossings (-b) (-a) (fun k ω ↦ -V (dyadicTime n k) ω) ω :=
@@ -611,8 +608,8 @@ theorem Supermartingale.ae_iSup_upcrossings_dyadic_lt_top [IsFiniteMeasure P]
   have habR : (a : ℝ) < (b : ℝ) := Rat.cast_lt.mpr hab
   have hmeas : Measurable fun ω ↦
       ⨆ n : ℕ, upcrossings (-(b : ℝ)) (-(a : ℝ)) (fun k ω ↦ -V (dyadicTime n k) ω) ω :=
-    Measurable.iSup fun n ↦ (hV.dyadic n).neg.stronglyAdapted.measurable_upcrossings
-      (neg_lt_neg habR)
+    Measurable.iSup fun n ↦
+      (hV.comp (dyadicTime_mono n)).neg.stronglyAdapted.measurable_upcrossings (neg_lt_neg habR)
   refine ae_lt_top hmeas ?_
   have hle := hV.mul_lintegral_iSup_upcrossings_dyadic_le hV0 habR
   have hpos : ENNReal.ofReal ((b : ℝ) - a) ≠ 0 :=
@@ -655,10 +652,10 @@ private lemma mul_measure_exists_nat_ge_le [IsFiniteMeasure P] {𝒢 : Filtratio
     rw [hEq]
     exact Finset.measurableSet_biUnion _ fun k _ ↦
       measurableSet_le measurable_const ((hY.stronglyMeasurable k).mono (𝒢.le k)).measurable
-  let τ : Ω → WithTop ℕ := fun ω ↦ (hittingBtwn Y (Set.Ici (ε : ℝ)) 0 N ω : ℕ)
+  let τ : Ω → WithTop ℕ := fun ω ↦ (Function.hittingBtwn (Y · ω) (Set.Ici (ε : ℝ)) 0 N : ℕ)
   have hτ : IsStoppingTime 𝒢 τ :=
     hY.stronglyAdapted.adapted.isStoppingTime_hittingBtwn measurableSet_Ici
-  have hbdd : ∀ ω, τ ω ≤ N := fun ω ↦ WithTop.coe_le_coe.mpr (hittingBtwn_le ω)
+  have hbdd : ∀ ω, τ ω ≤ N := fun ω ↦ WithTop.coe_le_coe.mpr (Function.hittingBtwn_le _ _ _ _)
   have host := hY.neg.expected_stoppedValue_mono (isStoppingTime_const 𝒢 (0 : ℕ)) hτ
     (fun _ ↦ bot_le) hbdd
   have hneg_τ : stoppedValue (-Y) τ = -stoppedValue Y τ := by ext ω; simp [stoppedValue]
@@ -698,7 +695,7 @@ theorem Supermartingale.mul_measure_exists_dyadic_ge_le [IsFiniteMeasure P]
   rw [← hUnion, hmono.measure_iUnion, ENNReal.mul_iSup]
   refine iSup_le fun n ↦ ?_
   simpa only [E, dyadicTime_zero] using
-    mul_measure_exists_nat_ge_le (hV.dyadic n)
+    mul_measure_exists_nat_ge_le (hV.comp (dyadicTime_mono n))
       (hV0.mono fun ω hω k ↦ hω (dyadicTime n k)) ε
 
 private lemma rightContinuous_le_of_dyadic_le {f : ℝ≥0 → ℝ} {M : ℝ}

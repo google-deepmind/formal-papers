@@ -10,12 +10,14 @@ public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.StripBounds
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.VonMangoldtCoeff
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Cancellation
 
@@ -65,7 +67,7 @@ private lemma polarOrder_eq_zero_of_ne_zero_one {K : Type} [Field K] [NumberFiel
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
     {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) : d.polarOrder s = 0 := by
   by_cases h1 : ψ.character = 1
-  · rw [h.2.2.2.2.2.2.1 h1, Finsupp.add_apply, Finsupp.single_eq_of_ne hs0,
+  · rw [h.2.2.2.2.2.2.1 h1, add_apply, Finsupp.single_eq_of_ne hs0,
       Finsupp.single_eq_of_ne hs1, add_zero]
   · rw [h.2.2.2.2.2.1 h1]; simp
 
@@ -104,7 +106,7 @@ private lemma lFunction_ne_zero_of_one_le_re {K : Type} [Field K] [NumberField K
       (by rw [h1, PrimitiveRayClassCharacter.character_one, map_one, map_one])
     have hdir_zeta (z : ℂ) (hz : 1 < z.re) : lFunction d z = NumberField.dedekindZeta K z := by
       rw [lFunction_eq_LSeries_of_one_lt_re hspec hz, hψ1, PrimitiveRayClassCharacter.character_one,
-        GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+        GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
         TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
         TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
     rcases hs.eq_or_lt with hre1 | hre_gt
@@ -160,10 +162,9 @@ private lemma entireCompletion_ne_zero_of_one_le_re {K : Type} [Field K] [Number
 
 private lemma entireCompletion_ne_zero_of_re_le_zero {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
-    {s : ℂ} (hs : s.re ≤ 0) : d.entireCompletion s ≠ 0 := by
-  have hne := entireCompletion_ne_zero_of_one_le_re h (s := 1 - conj s) (by simp; linarith)
-  rw [entireCompletion_one_sub_conj h.2.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2.2.1 s] at hne
-  intro h0; rw [h0, map_zero, mul_zero] at hne; exact hne rfl
+    {s : ℂ} (hs : s.re ≤ 0) : d.entireCompletion s ≠ 0 :=
+  h.2.2.2.2.2.2.2.2.2.1.entireCompletion_ne_zero_of_re_nonpos h.2.2.2.2.2.2.2.2.1
+    (fun _ hz ↦ entireCompletion_ne_zero_of_one_le_re h hz) hs
 
 private lemma ord_entireCompletion_pos_of_eq_zero {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
@@ -333,11 +334,11 @@ private lemma hasSum_neg_logDeriv_lFunction {K : Type} [Field K] [NumberField K]
   have hld_eq : logDeriv (lFunction d) s =
       logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) s := by
     simp only [logDeriv_apply, hev.deriv_eq, hev.eq_of_nhds]
-  have habs : TauCeti.idealAbscissaOfAbsConv K w.1.toIdealArithmeticFunction < s.re :=
+  have habs : TauCeti.idealAbscissaOfAbsConv K w.val.toIdealArithmeticFunction < s.re :=
     TauCeti.idealAbscissaOfAbsConv_lt_re_of_bounded (C := 1) (fun I ↦ by
       simpa [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using w.norm_le_one I) hs
   have hsum_id := TauCeti.IdealArithmeticFunction.summable_idealTerm_vonMangoldtTransform habs
-  have hval_id := w.1.logDeriv_LSeries_eq_neg_tsum_vonMangoldtTransform habs
+  have hval_id := w.val.logDeriv_LSeries_eq_neg_tsum_vonMangoldtTransform habs
   rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum_id hval_id
   exact TauCeti.regroupByNorm K (by rw [hld_eq, hval_id, neg_neg]; exact hsum_id.hasSum)
 
@@ -954,7 +955,7 @@ private lemma exists_horizontal_logDeriv_bound {K : Type} [Field K] [NumberField
       have hsupp : d.polarOrder.support ⊆ ({0, 1} : Finset ℂ) := by
         intro p hp; rw [Finsupp.mem_support_iff, hp1] at hp
         by_contra hnot; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-        exact hp (by rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hnot.1,
+        exact hp (by rw [add_apply, Finsupp.single_eq_of_ne hnot.1,
           Finsupp.single_eq_of_ne hnot.2, add_zero])
       calc ‖∑ p ∈ d.polarOrder.support, (d.polarOrder p : ℂ) / (z - p)‖
           ≤ ∑ p ∈ ({0, 1} : Finset ℂ), ‖(d.polarOrder p : ℂ) / (z - p)‖ :=
@@ -1373,9 +1374,7 @@ theorem hecke_smooth_explicit_formula
         · rw [hzk_im, hwk_im, Set.uIcc_of_le (by linarith)]; exact ⟨hzopen.2.1.le, hzopen.2.2.le⟩
       · exact hzan.differentiableAt.differentiableWithinAt
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hUk_open hG_diff
-      (fun s _ _ ↦ (meromorphicOn_lFunction d s (mem_univ s)).logDeriv.neg.mul
-        (hF_diff.analyticAt s).meromorphicAt)
-      (Complex.isPiecewiseC1On_rectBoundary zk wk)
+      (Complex.isPiecewiseC1On_rectBoundary zk wk).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
       (fun t _ hm ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t) (Finset.mem_coe.mp hm))
       (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -1406,7 +1405,7 @@ theorem hecke_smooth_explicit_formula
           rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun ρ hρ ↦ by
             rw [hres_cs ρ ((hfin_box k).mem_toFinset.mp hρ).1.1, neg_mul]]; ring
     have hcomb := hbd_eq.symm.trans hres_thm
-    rw [hres_sum] at hcomb; simp only [smul_eq_mul] at hcomb
+    simp only [smul_eq_mul] at hcomb; rw [hres_sum] at hcomb
     have h2piI : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := mul_ne_zero
       (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
     have hI_simp : (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * Complex.I = ((2 * Real.pi : ℝ) : ℂ)⁻¹ := by

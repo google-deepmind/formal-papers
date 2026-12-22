@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Geometry.Riemannian.ReflectionChamber
 
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Topology
@@ -96,7 +97,7 @@ theorem exists_isStrictFundamentalDomain_of_reflections
     (hdissect : ∀ r : G, IsReflection I G M r → IsDissectingReflection I G M r) :
     ∃ D : Set M, IsClosed D ∧ IsConnected D ∧ LocallyFinite (fun g : G ↦ (fun y ↦ g • y) '' D) ∧
       (∃ e : D ≃ₜ MulAction.orbitRel.Quotient G M,
-        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.1) ∧
+        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.val) ∧
       ∃ s : MulAction.orbitRel.Quotient G M → M, Continuous s ∧ (∀ q, s q ∈ D) ∧
         ∀ q, Quotient.mk (MulAction.orbitRel G M) (s q) = q :=
   exists_isStrictFundamentalDomain_of_dissectingReflections hiso
@@ -112,7 +113,7 @@ theorem exists_isStrictFundamentalDomain_of_simplyConnectedSpace
     (hrefl_gen : Subgroup.closure {r : G | IsReflection I G M r} = ⊤) :
     ∃ D : Set M, IsClosed D ∧ IsConnected D ∧ LocallyFinite (fun g : G ↦ (fun y ↦ g • y) '' D) ∧
       (∃ e : D ≃ₜ MulAction.orbitRel.Quotient G M,
-        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.1) ∧
+        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.val) ∧
       ∃ s : MulAction.orbitRel.Quotient G M → M, Continuous s ∧ (∀ q, s q ∈ D) ∧
         ∀ q, Quotient.mk (MulAction.orbitRel G M) (s q) = q :=
   exists_isStrictFundamentalDomain_of_reflections hiso hrefl_gen
@@ -126,7 +127,7 @@ theorem exists_isStrictFundamentalDomain_of_properlyDiscontinuousSMul
     (hgen : Subgroup.closure {r : G | IsDissectingReflection I G M r} = ⊤) :
     ∃ D : Set M, IsClosed D ∧ IsConnected D ∧ LocallyFinite (fun g : G ↦ (fun y ↦ g • y) '' D) ∧
       (∃ e : D ≃ₜ MulAction.orbitRel.Quotient G M,
-        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.1) ∧
+        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.val) ∧
       ∃ s : MulAction.orbitRel.Quotient G M → M, Continuous s ∧ (∀ q, s q ∈ D) ∧
         ∀ q, Quotient.mk (MulAction.orbitRel G M) (s q) = q := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
@@ -233,8 +234,10 @@ private lemma plane2_isDissectingReflection_of_two_elem {G : Type*} [Group G] [D
         (show Plane2 from mfderiv 𝓘(ℝ, Plane2) 𝓘(ℝ, Plane2) f (0 : Plane2) v)) hr_smul).trans
           (DFunLike.congr_fun hmfd (show Plane2 from v))))
   let lequiv : W_tang ≃ₗ[ℝ] plane2AxisY :=
-    { toFun := fun v ↦ ⟨v.1, (plane2AxisY.reflection_eq_self_iff _).1 ((hmem_W v.1).1 v.2)⟩
-      invFun := fun w ↦ ⟨w.1, (hmem_W _).2 ((plane2AxisY.reflection_eq_self_iff w.1).2 w.2)⟩
+    { toFun := fun v ↦ ⟨v.val,
+      (plane2AxisY.reflection_eq_self_iff _).1 ((hmem_W v.val).1 v.property)⟩
+      invFun := fun w ↦ ⟨w.val,
+        (hmem_W _).2 ((plane2AxisY.reflection_eq_self_iff w.val).2 w.property)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hcodim : Module.finrank ℝ W_tang + 1 = Module.finrank ℝ Plane2 := by
@@ -301,7 +304,7 @@ private lemma plane2_chamber_witness_aux {G : Type*} [TopologicalSpace G] [Discr
     dissectingReflectionSubgroup 𝓘(ℝ, Plane2) G Plane2 = ⊤ ∧ e₀ ∈ TauCeti.freeLocus G Plane2 ∧
       closure (connectedComponentIn (TauCeti.freeLocus G Plane2 : Set Plane2) e₀) = H_closed ∧
       (∃ e : H_closed ≃ₜ MulAction.orbitRel.Quotient G Plane2,
-        ∀ d : H_closed, e d = Quotient.mk (MulAction.orbitRel G Plane2) d.1) ∧
+        ∀ d : H_closed, e d = Quotient.mk (MulAction.orbitRel G Plane2) d.val) ∧
       ∃ s : MulAction.orbitRel.Quotient G Plane2 → Plane2, Continuous s ∧ (∀ q, 0 ≤ s q 0) ∧
         ∀ q, Quotient.mk (MulAction.orbitRel G Plane2) (s q) = q := by
   let _ := inst
@@ -335,10 +338,10 @@ private lemma plane2_chamber_witness_aux {G : Type*} [TopologicalSpace G] [Discr
     closure_freeLocus_component_homeomorph_quotient hiso hgen he₀_free
   let e_half := (Homeomorph.setCongr hcl_eq.symm).trans e
   have he_half : ∀ d : ({x : Plane2 | 0 ≤ x 0} : Set Plane2),
-      e_half d = Quotient.mk (MulAction.orbitRel G Plane2) d.1 :=
+      e_half d = Quotient.mk (MulAction.orbitRel G Plane2) d.val :=
     fun d ↦ he (Homeomorph.setCongr hcl_eq.symm d)
-  refine ⟨hgen, he₀_free, hcl_eq, ⟨e_half, he_half⟩, fun q ↦ (e_half.symm q).1,
-    continuous_subtype_val.comp e_half.symm.continuous, fun q ↦ (e_half.symm q).2,
+  refine ⟨hgen, he₀_free, hcl_eq, ⟨e_half, he_half⟩, fun q ↦ (e_half.symm q).val,
+    continuous_subtypeVal.comp e_half.symm.continuous, fun q ↦ (e_half.symm q).property,
     fun q ↦ by rw [← he_half (e_half.symm q), e_half.apply_symm_apply]⟩
 
 /-- **Concrete Euclidean half-plane fundamental chamber witness.**
@@ -362,7 +365,7 @@ theorem reflectHalfPlane_chamber_witness :
             e₀) = H_closed ∧
         (∃ e : H_closed ≃ₜ MulAction.orbitRel.Quotient ℤˣ (EuclideanSpace ℝ (Fin 2)),
           ∀ d : H_closed, e d =
-            Quotient.mk (MulAction.orbitRel ℤˣ (EuclideanSpace ℝ (Fin 2))) d.1) ∧
+            Quotient.mk (MulAction.orbitRel ℤˣ (EuclideanSpace ℝ (Fin 2))) d.val) ∧
         ∃ s : MulAction.orbitRel.Quotient ℤˣ (EuclideanSpace ℝ (Fin 2)) →
             EuclideanSpace ℝ (Fin 2),
           Continuous s ∧ (∀ q, 0 ≤ s q 0) ∧

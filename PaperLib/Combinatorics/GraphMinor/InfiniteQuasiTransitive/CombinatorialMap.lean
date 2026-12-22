@@ -309,43 +309,44 @@ def delPt [DecidableEq X] (p : Equiv.Perm X) (a : X) : Equiv.Perm {x : X // x �
 
 @[simp]
 lemma coe_delPt [DecidableEq X] (p : Equiv.Perm X) (a : X) (x : {x : X // x ≠ a}) :
-    (delPt p a x : X) = skipPt p a x.1 := rfl
+    (delPt p a x : X) = skipPt p a x.val := rfl
 
 lemma sameCycle_delPt_iff [DecidableEq X] [Finite X] (p : Equiv.Perm X) (a : X)
     (x y : {x : X // x ≠ a}) :
-    (delPt p a).SameCycle x y ↔ p.SameCycle x.1 y.1 := by
+    (delPt p a).SameCycle x y ↔ p.SameCycle x.val y.val := by
   rw [delPt, Equiv.Perm.sameCycle_subtypePerm]
   by_cases hpa : p a = a
   · have hsp : skipPt p a = p := by ext z; simp [skipPt, hpa]
     rw [hsp]
   · refine ⟨swap_mul_sameCycle_imp Equiv.Perm.SameCycle.rfl.apply_right, fun hxy ↦ ?_⟩
     obtain ⟨n, hn⟩ := hxy.exists_nat_pow_eq
-    have haux : ∀ m : ℕ, (p ^ m) x.1 ≠ a → (skipPt p a).SameCycle x.1 ((p ^ m) x.1) := fun m ↦ by
+    have haux : ∀ m : ℕ, (p ^ m) x.val ≠ a → (skipPt p a).SameCycle x.val ((p ^ m) x.val) :=
+        fun m ↦ by
       induction m using Nat.strong_induction_on with
       | ind m ih =>
         intro hm
         cases m with
         | zero => exact Equiv.Perm.SameCycle.rfl
         | succ m =>
-          by_cases hpm : (p ^ m) x.1 = a
+          by_cases hpm : (p ^ m) x.val = a
           · cases m with
-            | zero => exact absurd hpm x.2
+            | zero => exact absurd hpm x.property
             | succ m =>
-              have hm' : (p ^ m) x.1 ≠ a := fun h ↦ hpa (by
-                have h1 : (p ^ (m + 1)) x.1 = p ((p ^ m) x.1) := by
+              have hm' : (p ^ m) x.val ≠ a := fun h ↦ hpa (by
+                have h1 : (p ^ (m + 1)) x.val = p ((p ^ m) x.val) := by
                   rw [pow_succ', Equiv.Perm.mul_apply]
                 rw [hpm, h] at h1; exact h1.symm)
-              have h2 : skipPt p a ((p ^ m) x.1) = (p ^ (m + 2)) x.1 := by
+              have h2 : skipPt p a ((p ^ m) x.val) = (p ^ (m + 2)) x.val := by
                 rw [skipPt_apply_of_ne p hm']
-                have hpm1 : p ((p ^ m) x.1) = a := by rwa [← Equiv.Perm.mul_apply, ← pow_succ']
+                have hpm1 : p ((p ^ m) x.val) = a := by rwa [← Equiv.Perm.mul_apply, ← pow_succ']
                 simp only [hpm1, ↓reduceIte]; rw [pow_succ', Equiv.Perm.mul_apply, hpm]
               exact (ih m (by omega) hm').trans (h2 ▸ Equiv.Perm.SameCycle.rfl.apply_right)
-          · have h2 : skipPt p a ((p ^ m) x.1) = (p ^ (m + 1)) x.1 := by
+          · have h2 : skipPt p a ((p ^ m) x.val) = (p ^ (m + 1)) x.val := by
               rw [skipPt_apply_of_ne p hpm]
-              have hne : p ((p ^ m) x.1) ≠ a := by rwa [← Equiv.Perm.mul_apply, ← pow_succ']
+              have hne : p ((p ^ m) x.val) ≠ a := by rwa [← Equiv.Perm.mul_apply, ← pow_succ']
               simp only [hne, ↓reduceIte]; rw [pow_succ', Equiv.Perm.mul_apply]
             exact (ih m (by omega) hpm).trans (h2 ▸ Equiv.Perm.SameCycle.rfl.apply_right)
-    rw [← hn]; exact haux n (hn ▸ y.2)
+    rw [← hn]; exact haux n (hn ▸ y.property)
 
 lemma permOrbitCount_delPt [Finite X] [DecidableEq X] (p : Equiv.Perm X) (a : X) :
     cmPermOrb (delPt p a) + (if p a = a then 1 else 0) = cmPermOrb p := by
@@ -357,16 +358,16 @@ lemma permOrbitCount_delPt [Finite X] [DecidableEq X] (p : Equiv.Perm X) (a : X)
       Quotient (Equiv.Perm.SameCycle.setoid sp) := fun o ↦
     match o with
     | none => Quotient.mk _ a
-    | some c => Quotient.liftOn c (fun x ↦ Quotient.mk _ x.1) fun _ _ h ↦
+    | some c => Quotient.liftOn c (fun x ↦ Quotient.mk _ x.val) fun _ _ h ↦
         Quotient.sound (Equiv.Perm.sameCycle_subtypePerm.mp h)
   have hf_bij : Function.Bijective f := by
     constructor
     · rintro (rfl | c₁) (rfl | c₂) hEq
       · rfl
       · refine Quotient.inductionOn c₂ (fun x₂ hEq ↦
-          absurd ((Quotient.exact hEq).eq_of_left hsp_a).symm x₂.2) hEq
+          absurd ((Quotient.exact hEq).eq_of_left hsp_a).symm x₂.property) hEq
       · refine Quotient.inductionOn c₁ (fun x₁ hEq ↦
-          absurd ((Quotient.exact hEq).eq_of_right hsp_a) x₁.2) hEq
+          absurd ((Quotient.exact hEq).eq_of_right hsp_a) x₁.property) hEq
       · congr 1
         refine Quotient.inductionOn₂ c₁ c₂ (fun _ _ hEq ↦
           Quotient.sound (Equiv.Perm.sameCycle_subtypePerm.mpr (Quotient.exact hEq))) hEq
@@ -413,12 +414,12 @@ def delTwo [DecidableEq X] (p : Equiv.Perm X) {a b : X} (hab : a ≠ b) :
 
 @[simp]
 lemma coe_delTwo [DecidableEq X] (p : Equiv.Perm X) {a b : X} (hab : a ≠ b)
-    (x : {x : X // x ≠ a ∧ x ≠ b}) : (delTwo p hab x : X) = skipTwo p a b x.1 := rfl
+    (x : {x : X // x ≠ a ∧ x ≠ b}) : (delTwo p hab x : X) = skipTwo p a b x.val := rfl
 
 private def delTwoEquiv {a b : X} (hab : a ≠ b) :
     {z : X // z ≠ a ∧ z ≠ b} ≃ {z : {w : X // w ≠ a} // z ≠ ⟨b, hab.symm⟩} where
-  toFun z := ⟨⟨z.1, z.2.1⟩, fun h ↦ z.2.2 (congrArg Subtype.val h)⟩
-  invFun z := ⟨z.1.1, z.1.2, fun h ↦ z.2 (Subtype.ext h)⟩
+  toFun z := ⟨⟨z.val, z.property.1⟩, fun h ↦ z.property.2 (congrArg Subtype.val h)⟩
+  invFun z := ⟨z.val.val, z.val.property, fun h ↦ z.property (Subtype.ext h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -426,19 +427,20 @@ private lemma delTwoEquiv_conj [DecidableEq X] (p : Equiv.Perm X) {a b : X} (hab
     (z : {z : X // z ≠ a ∧ z ≠ b}) :
     delTwoEquiv hab (delTwo p hab z) = delPt (delPt p a) ⟨b, hab.symm⟩ (delTwoEquiv hab z) := by
   apply Subtype.ext; apply Subtype.ext
-  change skipTwo p a b z.1 = skipPt (delPt p a) ⟨b, hab.symm⟩ ⟨z.1, z.2.1⟩
-  have hzb : (⟨z.1, z.2.1⟩ : {w : X // w ≠ a}) ≠ ⟨b, hab.symm⟩ :=
-    fun h ↦ z.2.2 (congrArg Subtype.val h)
-  rw [skipPt_apply_of_ne _ hzb]; dsimp only [skipTwo]; rw [skipPt_apply_of_ne _ z.2.2]
-  by_cases h1 : skipPt p a z.1 = b
-  · have h1' : delPt p a ⟨z.1, z.2.1⟩ = ⟨b, hab.symm⟩ := Subtype.ext h1
+  change skipTwo p a b z.val = skipPt (delPt p a) ⟨b, hab.symm⟩ ⟨z.val, z.property.1⟩
+  have hzb : (⟨z.val, z.property.1⟩ : {w : X // w ≠ a}) ≠ ⟨b, hab.symm⟩ :=
+    fun h ↦ z.property.2 (congrArg Subtype.val h)
+  rw [skipPt_apply_of_ne _ hzb]; dsimp only [skipTwo]; rw [skipPt_apply_of_ne _ z.property.2]
+  by_cases h1 : skipPt p a z.val = b
+  · have h1' : delPt p a ⟨z.val, z.property.1⟩ = ⟨b, hab.symm⟩ := Subtype.ext h1
     simp only [h1, h1', ↓reduceIte]; rfl
-  · have h1' : delPt p a ⟨z.1, z.2.1⟩ ≠ ⟨b, hab.symm⟩ := fun h ↦ h1 (congrArg Subtype.val h)
+  · have h1' : delPt p a ⟨z.val, z.property.1⟩ ≠ ⟨b, hab.symm⟩ :=
+      fun h ↦ h1 (congrArg Subtype.val h)
     simp only [h1, h1', ↓reduceIte]; rfl
 
 lemma sameCycle_delTwo_iff [DecidableEq X] [Finite X] (p : Equiv.Perm X) {a b : X}
     (hab : a ≠ b) (x y : {x : X // x ≠ a ∧ x ≠ b}) :
-    (delTwo p hab).SameCycle x y ↔ p.SameCycle x.1 y.1 := by
+    (delTwo p hab).SameCycle x y ↔ p.SameCycle x.val y.val := by
   let e := delTwoEquiv hab
   have hsc1 : (delTwo p hab).SameCycle x y ↔
       (delPt (delPt p a) ⟨b, hab.symm⟩).SameCycle (e x) (e y) :=
@@ -592,7 +594,7 @@ def numEdges (_M : CombMap V D) : ℕ := Fintype.card D / 2
 lemma two_mul_card_edge (M : CombMap V D) : 2 * Fintype.card M.Edge = Fintype.card D := by
   have h := Fintype.card_sigma (α := fun e : M.Edge ↦ {d : D // M.edgeOf d = e})
   have heq : (Σ e : M.Edge, {d : D // M.edgeOf d = e}) ≃ D :=
-    ⟨fun p ↦ p.2.1, fun d ↦ ⟨M.edgeOf d, ⟨d, rfl⟩⟩, by rintro ⟨_, ⟨_, rfl⟩⟩; rfl, fun _ ↦ rfl⟩
+    ⟨fun p ↦ p.2.val, fun d ↦ ⟨M.edgeOf d, ⟨d, rfl⟩⟩, by rintro ⟨_, ⟨_, rfl⟩⟩; rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr heq] at h
   simp only [M.card_edge_fiber, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm] at h
   exact h.symm
@@ -756,18 +758,18 @@ private lemma swap_mul_α_comm (M : CombMap V D) (d : D) :
 def deleteEdge (M : CombMap V D) (d : D) :
     CombMap V {x : D // x ≠ d ∧ x ≠ M.α d} where
   α := M.α.subtypePerm fun _ ↦ M.α_mem_del
-  α_invol := fun x ↦ Subtype.ext (M.α_invol x.1)
-  α_ne := fun x h ↦ M.α_ne x.1 (congrArg Subtype.val h)
+  α_invol := fun x ↦ Subtype.ext (M.α_invol x.val)
+  α_ne := fun x h ↦ M.α_ne x.val (congrArg Subtype.val h)
   σ := delTwo M.σ (M.α_ne d).symm
-  src := fun x ↦ M.src x.1
+  src := fun x ↦ M.src x.val
   src_σ := fun x ↦ src_skipPt_of_inv M.src (skipPt M.σ d)
-    (fun y ↦ src_skipPt_of_inv M.src M.σ M.src_σ d y) (M.α d) x.1
+    (fun y ↦ src_skipPt_of_inv M.src M.σ M.src_σ d y) (M.α d) x.val
   σ_trans := fun x y h ↦
     ((sameCycle_delTwo_iff M.σ (M.α_ne d).symm x y).mpr (M.sameCycle_σ_iff.mpr h)).exists_nat_pow_eq
 
 lemma toSimpleGraph_deleteEdge_le (M : CombMap V D) (d : D) :
     (M.deleteEdge d).toSimpleGraph ≤ M.toSimpleGraph :=
-  fun _ _ ⟨hne, x, h1, h2⟩ ↦ ⟨hne, x.1, h1, h2⟩
+  fun _ _ ⟨hne, x, h1, h2⟩ ↦ ⟨hne, x.val, h1, h2⟩
 
 lemma numEdges_deleteEdge (M : CombMap V D) (d : D) :
     (M.deleteEdge d).numEdges + 1 = M.numEdges := by
@@ -792,9 +794,9 @@ private lemma φ_deleteEdge_eq (M : CombMap V D) (d : D) :
   have hσα₂ : M.σ * α₂ = M.φ * Equiv.swap d (M.α d) := by
     rw [show α₂ = M.α * Equiv.swap d (M.α d) from M.swap_mul_α_comm d]; simp [φ, mul_assoc]
   ext x
-  change skipTwo M.σ d (M.α d) (M.α x.1) = skipTwo (M.φ * Equiv.swap d (M.α d)) d (M.α d) x.1
-  have hx : α₂ x.1 = M.α x.1 := by
-    have hm := M.α_mem_del.mpr x.2; exact Equiv.swap_apply_of_ne_of_ne hm.1 hm.2
+  change skipTwo M.σ d (M.α d) (M.α x.val) = skipTwo (M.φ * Equiv.swap d (M.α d)) d (M.α d) x.val
+  have hx : α₂ x.val = M.α x.val := by
+    have hm := M.α_mem_del.mpr x.property; exact Equiv.swap_apply_of_ne_of_ne hm.1 hm.2
   rw [← hx, ← Equiv.Perm.mul_apply, skipTwo_mul_of_fixed M.σ α₂ hα₂_d hα₂_αd, hσα₂]
 
 private lemma numIsolated_deleteEdge (M : CombMap V D) (d : D) :
@@ -802,9 +804,9 @@ private lemma numIsolated_deleteEdge (M : CombMap V D) (d : D) :
       (if M.σ d = d then 1 else 0) +
       (if skipPt M.σ d (M.α d) = M.α d then 1 else 0) := by
   let I := Finset.univ.filter fun v : V ↦ ∀ x : D, M.src x ≠ v
-  let I' := Finset.univ.filter fun v : V ↦ ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.src x.1 ≠ v
+  let I' := Finset.univ.filter fun v : V ↦ ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.src x.val ≠ v
   have hsub : I ⊆ I' := fun v hv ↦ by
-    rw [Finset.mem_filter] at hv ⊢; exact ⟨Finset.mem_univ _, fun x ↦ hv.2 x.1⟩
+    rw [Finset.mem_filter] at hv ⊢; exact ⟨Finset.mem_univ _, fun x ↦ hv.2 x.val⟩
   have hfix_d : M.σ d = d ↔ ∀ x : D, M.src x = M.src d → x = d :=
     ⟨fun h x hx ↦ ((M.sameCycle_σ_iff.mpr hx.symm).eq_of_left h).symm,
      fun h ↦ h (M.σ d) (M.src_σ d)⟩
@@ -842,11 +844,11 @@ private lemma numIsolated_deleteEdge (M : CombMap V D) (d : D) :
     · rintro (h1 | h2)
       · split_ifs at h1 with hσd
         · rw [Finset.mem_singleton] at h1; subst h1
-          exact ⟨fun y hy ↦ y.2.1 (hfix_d.mp hσd y.1 hy), d, rfl⟩
+          exact ⟨fun y hy ↦ y.property.1 (hfix_d.mp hσd y.val hy), d, rfl⟩
         · simp at h1
       · split_ifs at h2 with hσ2
         · rw [Finset.mem_singleton] at h2; subst h2
-          exact ⟨fun y hy ↦ y.2.2 (hfix_αd.mp hσ2 y.1 y.2.1 hy), M.α d, rfl⟩
+          exact ⟨fun y hy ↦ y.property.2 (hfix_αd.mp hσ2 y.val y.property.1 hy), M.α d, rfl⟩
         · simp at h2
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun v hv1 hv2 ↦ by
     dsimp only [S₁, S₂] at hv1 hv2
@@ -1199,19 +1201,19 @@ and splicing the two vertex rotation cycles together. -/
 def contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d) :
     CombMap {v : V // v ≠ M.tgt d} {x : D // x ≠ d ∧ x ≠ M.α d} where
   α := M.α.subtypePerm fun _ ↦ M.α_mem_del
-  α_invol := fun x ↦ Subtype.ext (M.α_invol x.1)
-  α_ne := fun x h ↦ M.α_ne x.1 (congrArg Subtype.val h)
+  α_invol := fun x ↦ Subtype.ext (M.α_invol x.val)
+  α_ne := fun x h ↦ M.α_ne x.val (congrArg Subtype.val h)
   σ := delTwo (M.σ * Equiv.swap d (M.α d)) (M.α_ne d).symm
-  src := fun x ↦ M.contractVert d hne (M.src x.1)
+  src := fun x ↦ M.contractVert d hne (M.src x.val)
   src_σ := fun x ↦ by
     let τ := M.σ * Equiv.swap d (M.α d)
     have hinv : ∀ z, M.contractVert d hne (M.src (τ z)) = M.contractVert d hne (M.src z) := fun z ↦
       ((M.sameCycle_contract_τ d hne z (τ z)).mp Equiv.Perm.SameCycle.rfl.apply_right).symm
     exact src_skipPt_of_inv (fun z ↦ M.contractVert d hne (M.src z)) (skipPt τ d)
-      (fun y ↦ src_skipPt_of_inv (fun z ↦ M.contractVert d hne (M.src z)) τ hinv d y) (M.α d) x.1
+      (fun y ↦ src_skipPt_of_inv (fun z ↦ M.contractVert d hne (M.src z)) τ hinv d y) (M.α d) x.val
   σ_trans := fun x y h ↦
     ((sameCycle_delTwo_iff _ (M.α_ne d).symm x y).mpr
-      ((M.sameCycle_contract_τ d hne x.1 y.1).mpr h)).exists_nat_pow_eq
+      ((M.sameCycle_contract_τ d hne x.val y.val).mpr h)).exists_nat_pow_eq
 
 lemma numEdges_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d) :
     (M.contractEdge d hne).numEdges + 1 = M.numEdges :=
@@ -1225,9 +1227,9 @@ private lemma φ_contractEdge_eq (M : CombMap V D) (d : D) (hne : M.src d ≠ M.
   have hα₂_αd : α₂ (M.α d) = M.α d := by simp [α₂, M.α_invol]
   have hτα₂ : τ * α₂ = M.φ := by simp [τ, α₂, φ, mul_assoc]
   ext x
-  change skipTwo τ d (M.α d) (M.α x.1) = skipTwo M.φ d (M.α d) x.1
-  have hx : α₂ x.1 = M.α x.1 := by
-    have hm := M.α_mem_del.mpr x.2; exact Equiv.swap_apply_of_ne_of_ne hm.1 hm.2
+  change skipTwo τ d (M.α d) (M.α x.val) = skipTwo M.φ d (M.α d) x.val
+  have hx : α₂ x.val = M.α x.val := by
+    have hm := M.α_mem_del.mpr x.property; exact Equiv.swap_apply_of_ne_of_ne hm.1 hm.2
   rw [← hx, ← Equiv.Perm.mul_apply, skipTwo_mul_of_fixed τ α₂ hα₂_d hα₂_αd, hτα₂]
 
 lemma numFaces_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d) :
@@ -1244,12 +1246,12 @@ lemma numFaces_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d
   have horb := permOrbitCount_delTwo M.φ (M.α_ne d).symm
   simp only [← M.φ_contractEdge_eq d hne, hφd_ne, ↓reduceIte, add_zero, hskip_eq] at horb
   have hfix_iff : skipPt τ d (M.α d) = M.α d ↔
-      ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.contractVert d hne (M.src x.1) ≠ ⟨M.src d, hne⟩ := by
+      ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.contractVert d hne (M.src x.val) ≠ ⟨M.src d, hne⟩ := by
     refine ⟨fun h x hx ↦ ?_, fun h ↦ by_contra fun hne' ↦ ?_⟩
-    · have hsc : τ.SameCycle (M.α d) x.1 := (M.sameCycle_contract_τ d hne _ _).mpr
+    · have hsc : τ.SameCycle (M.α d) x.val := (M.sameCycle_contract_τ d hne _ _).mpr
         (by change M.contractVert d hne (M.tgt d) = _; rw [hx]; simp [contractVert])
-      have hsc' := (sameCycle_delPt_iff τ d ⟨M.α d, M.α_ne d⟩ ⟨x.1, x.2.1⟩).mpr hsc
-      exact x.2.2 (congrArg Subtype.val (hsc'.eq_of_left (Subtype.ext h))).symm
+      have hsc' := (sameCycle_delPt_iff τ d ⟨M.α d, M.α_ne d⟩ ⟨x.val, x.property.1⟩).mpr hsc
+      exact x.property.2 (congrArg Subtype.val (hsc'.eq_of_left (Subtype.ext h))).symm
     · have hne_d : skipPt τ d (M.α d) ≠ d := fun h' ↦
         M.α_ne d ((skipPt τ d).injective (h'.trans (skipPt_self τ d).symm))
       have hinv : ∀ z, M.contractVert d hne (M.src (τ z)) =
@@ -1263,28 +1265,28 @@ lemma numFaces_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d
       M.numIsolated + (if skipPt τ d (M.α d) = M.α d then 1 else 0) := by
     let I := Finset.univ.filter fun w : V ↦ ∀ x : D, M.src x ≠ w
     let I' := Finset.univ.filter fun w : {v : V // v ≠ M.tgt d} ↦
-      ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.contractVert d hne (M.src x.1) ≠ w
+      ∀ x : {z : D // z ≠ d ∧ z ≠ M.α d}, M.contractVert d hne (M.src x.val) ≠ w
     let u' : {v : V // v ≠ M.tgt d} := ⟨M.src d, hne⟩
     have hbij : (I'.erase u').card = I.card := by
-      refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+      refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun v hv ↦ ?_)
       · rw [Finset.mem_erase, Finset.mem_filter] at hw; rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, fun x hx ↦ ?_⟩
         apply hw.2.2 ⟨x, fun h ↦ hw.1 (Subtype.ext (by rw [← hx, h])),
-          fun h ↦ w.2 (by rw [← hx, h]; rfl)⟩
-        simp [contractVert, hx, w.2]
+          fun h ↦ w.property (by rw [← hx, h]; rfl)⟩
+        simp [contractVert, hx, w.property]
       · rw [Finset.mem_filter] at hv
         have hvv : v ≠ M.tgt d := fun h ↦ hv.2 (M.α d) h.symm
         have hvu : v ≠ M.src d := fun h ↦ hv.2 d h.symm
         refine ⟨⟨v, hvv⟩, Finset.mem_erase.mpr ⟨fun h ↦ hvu (congrArg Subtype.val h),
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun x hx ↦ ?_⟩⟩, rfl⟩
-        by_cases hxt : M.src x.1 = M.tgt d
+        by_cases hxt : M.src x.val = M.tgt d
         · have hx' : (⟨M.src d, hne⟩ : {w : V // w ≠ M.tgt d}) = ⟨v, hvv⟩ := by
             simpa [contractVert, hxt] using hx
           exact hvu (congrArg Subtype.val hx').symm
-        · have hx' : (⟨M.src x.1, hxt⟩ : {w : V // w ≠ M.tgt d}) = ⟨v, hvv⟩ := by
+        · have hx' : (⟨M.src x.val, hxt⟩ : {w : V // w ≠ M.tgt d}) = ⟨v, hvv⟩ := by
             simpa [contractVert, hxt] using hx
-          exact hv.2 x.1 (congrArg Subtype.val hx')
+          exact hv.2 x.val (congrArg Subtype.val hx')
     have hu'_mem : u' ∈ I' ↔ skipPt τ d (M.α d) = M.α d := by rw [hfix_iff]; simp [I', u']
     change I'.card = I.card + _
     by_cases hu' : u' ∈ I'
@@ -1299,7 +1301,7 @@ lemma numComps_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d
   let G := M.toSimpleGraph; let G' := (M.contractEdge d hne).toSimpleGraph
   let π := M.contractVert d hne
   have hduv : G.Adj (M.src d) (M.tgt d) := ⟨hne, d, rfl, rfl⟩
-  have hπ_reach : ∀ w : V, G.Reachable (π w).1 w := fun w ↦ by
+  have hπ_reach : ∀ w : V, G.Reachable (π w).val w := fun w ↦ by
     by_cases h : w = M.tgt d
     · subst h; simp only [π, contractVert, ↓reduceDIte]; exact hduv.reachable
     · simp only [π, contractVert, h, ↓reduceDIte]; exact Reachable.refl _
@@ -1322,31 +1324,31 @@ lemma numComps_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d
           · rw [heq]
           · exact (show G'.Adj (π (M.src e)) (π (M.tgt e)) from
               ⟨heq, ⟨e, h1, h2⟩, rfl, rfl⟩).reachable
-  have hbwd : ∀ x' y' : {v : V // v ≠ M.tgt d}, G'.Reachable x' y' → G.Reachable x'.1 y'.1 := by
+  have hbwd : ∀ x' y' : {v : V // v ≠ M.tgt d}, G'.Reachable x' y' → G.Reachable x'.val y'.val := by
     intro x' y' hxy; rcases hxy with ⟨w⟩
     induction w with
     | nil => exact Reachable.refl _
     | @cons a b c hadj _ ih =>
       refine Reachable.trans ?_ ih
       rcases hadj with ⟨_, e, ha, hb⟩
-      have h1 : G.Reachable a.1 (M.src e.1) := by
-        have : a = π (M.src e.1) := ha.symm; rw [this]; exact hπ_reach (M.src e.1)
-      have h2 : G.Reachable (M.src e.1) (M.tgt e.1) := by
-        by_cases he : M.src e.1 = M.tgt e.1
+      have h1 : G.Reachable a.val (M.src e.val) := by
+        have : a = π (M.src e.val) := ha.symm; rw [this]; exact hπ_reach (M.src e.val)
+      have h2 : G.Reachable (M.src e.val) (M.tgt e.val) := by
+        by_cases he : M.src e.val = M.tgt e.val
         · rw [he]
-        · exact (show G.Adj (M.src e.1) (M.tgt e.1) from ⟨he, e.1, rfl, rfl⟩).reachable
-      have h3 : G.Reachable (M.tgt e.1) b.1 := by
-        have : b = π (M.tgt e.1) := hb.symm; rw [this]; exact (hπ_reach (M.tgt e.1)).symm
+        · exact (show G.Adj (M.src e.val) (M.tgt e.val) from ⟨he, e.val, rfl, rfl⟩).reachable
+      have h3 : G.Reachable (M.tgt e.val) b.val := by
+        have : b = π (M.tgt e.val) := hb.symm; rw [this]; exact (hπ_reach (M.tgt e.val)).symm
       exact (h1.trans h2).trans h3
   unfold numComps
   refine (Nat.card_congr
     { toFun := fun c ↦ Quot.liftOn c (fun x ↦ G'.connectedComponentMk (π x)) fun _ _ h ↦
         ConnectedComponent.eq.mpr (hfwd _ _ h)
-      invFun := fun c ↦ Quot.liftOn c (fun x' ↦ G.connectedComponentMk x'.1) fun _ _ h ↦
+      invFun := fun c ↦ Quot.liftOn c (fun x' ↦ G.connectedComponentMk x'.val) fun _ _ h ↦
         ConnectedComponent.eq.mpr (hbwd _ _ h)
       left_inv := fun c ↦ ConnectedComponent.ind (fun x ↦ ConnectedComponent.eq.mpr (hπ_reach x)) c
       right_inv := fun c ↦ ConnectedComponent.ind (fun x' ↦
-        congrArg G'.connectedComponentMk (by simp [π, contractVert, x'.2])) c }).symm
+        congrArg G'.connectedComponentMk (by simp [π, contractVert, x'.property])) c }).symm
 
 lemma eulerChar_contractEdge (M : CombMap V D) (d : D) (hne : M.src d ≠ M.tgt d) :
     (M.contractEdge d hne).eulerChar = M.eulerChar := by
@@ -1378,10 +1380,10 @@ theorem isPlanar_deleteIsoVertex (M : CombMap V D) (hM : M.IsPlanar) (v : V)
   have hV := card_subtype_ne v
   have hIso : (M.deleteIsoVertex v hv).numIsolated + 1 = M.numIsolated := by
     let I := Finset.univ.filter fun w : V ↦ ∀ d : D, M.src d ≠ w
-    let I' := Finset.univ.filter fun w : {w : V // w ≠ v} ↦ ∀ d : D, M.src d ≠ w.1
+    let I' := Finset.univ.filter fun w : {w : V // w ≠ v} ↦ ∀ d : D, M.src d ≠ w.val
     have hvI : v ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩
-    have hbij : I'.card = (I.erase v).card := Finset.card_bij (fun w _ ↦ w.1)
-      (fun w hw ↦ Finset.mem_erase.mpr ⟨w.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+    have hbij : I'.card = (I.erase v).card := Finset.card_bij (fun w _ ↦ w.val)
+      (fun w hw ↦ Finset.mem_erase.mpr ⟨w.property, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         (Finset.mem_filter.mp hw).2⟩⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ by
@@ -1404,7 +1406,7 @@ theorem isPlanar_deleteIsoVertex (M : CombMap V D) (hM : M.IsPlanar) (v : V)
         | @cons a b c hab q ih =>
           intro hcv; exact absurd (ih hcv ▸ hab) (hnv a)
       exact hlast w rfl
-    have hr_iff : ∀ x y : {w : V // w ≠ v}, G'.Reachable x y ↔ G.Reachable x.1 y.1 := by
+    have hr_iff : ∀ x y : {w : V // w ≠ v}, G'.Reachable x y ↔ G.Reachable x.val y.val := by
       intro x y
       constructor
       · rintro ⟨w⟩
@@ -1412,7 +1414,7 @@ theorem isPlanar_deleteIsoVertex (M : CombMap V D) (hM : M.IsPlanar) (v : V)
         | nil => exact Reachable.refl _
         | @cons a b c hadj _ ih =>
           rcases hadj with ⟨hne, d, ha, hb⟩
-          exact (show G.Adj a.1 b.1 from ⟨fun h ↦ hne (Subtype.ext h), d,
+          exact (show G.Adj a.val b.val from ⟨fun h ↦ hne (Subtype.ext h), d,
             congrArg Subtype.val ha, congrArg Subtype.val hb⟩).reachable.trans ih
       · rintro ⟨w⟩
         have hwalk : ∀ {a b : V} (p : G.Walk a b) (ha : a ≠ v) (hb : b ≠ v),
@@ -1425,20 +1427,20 @@ theorem isPlanar_deleteIsoVertex (M : CombMap V D) (hM : M.IsPlanar) (v : V)
             rcases hadj with ⟨hne, d, h1, h2⟩
             exact (show G'.Adj ⟨a, ha⟩ ⟨b, hb⟩ from ⟨fun h ↦ hne (congrArg Subtype.val h), d,
               Subtype.ext h1, Subtype.ext h2⟩).reachable.trans (ih hb hc)
-        exact hwalk w x.2 y.2
+        exact hwalk w x.property y.property
     let f : Option G'.ConnectedComponent → G.ConnectedComponent := fun o ↦
       match o with
       | none => G.connectedComponentMk v
-      | some c => Quot.liftOn c (fun x ↦ G.connectedComponentMk x.1) fun _ _ h ↦
+      | some c => Quot.liftOn c (fun x ↦ G.connectedComponentMk x.val) fun _ _ h ↦
           ConnectedComponent.eq.mpr ((hr_iff _ _).mp h)
     have hf_bij : Function.Bijective f := by
       constructor
       · rintro (rfl | c₁) (rfl | c₂) hEq
         · rfl
         · refine ConnectedComponent.ind (fun x hEq ↦
-            absurd (hreach_v x.1 (ConnectedComponent.eq.mp hEq.symm)) x.2) c₂ hEq
+            absurd (hreach_v x.val (ConnectedComponent.eq.mp hEq.symm)) x.property) c₂ hEq
         · refine ConnectedComponent.ind (fun x hEq ↦
-            absurd (hreach_v x.1 (ConnectedComponent.eq.mp hEq)) x.2) c₁ hEq
+            absurd (hreach_v x.val (ConnectedComponent.eq.mp hEq)) x.property) c₁ hEq
         · congr 1
           refine ConnectedComponent.ind₂ (fun x y hEq ↦
             ConnectedComponent.eq.mpr ((hr_iff x y).mpr (ConnectedComponent.eq.mp hEq))) c₁ c₂ hEq

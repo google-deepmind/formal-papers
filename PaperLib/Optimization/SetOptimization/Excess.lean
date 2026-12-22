@@ -60,6 +60,11 @@ regularization theory relative to proper cones (`ProperCone`):
   `Metric.setExcess_add_interior_eq`.
 - `Metric.setExcess_Icc_real`, `Metric.setExcess_Ici_Icc_real`, `Metric.setExcess_Icc_Ioo_real`,
   `Metric.setExcess_nonnegOrthant_witness`, `Metric.not_isBounded_add_nonnegOrthant_witness`.
+
+## References
+
+* Marius Durea, Elena-Andreea Florea, *Conic cancellation laws and some applications*,
+  arXiv:2307.07185 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -549,14 +554,7 @@ theorem toReal_setExcess_eq_sInf_ball (hfin : setExcess A B ≠ ⊤) :
     (setExcess A B).toReal =
       sInf {α : ℝ | 0 < α ∧ A ⊆ B + α • Metric.ball (0 : E) 1} := by
   let S : Set ℝ := {α : ℝ | 0 < α ∧ A ⊆ B + α • Metric.ball (0 : E) 1}
-  have hS_ne : S.Nonempty := by
-    let α₀ : ℝ := (setExcess A B).toReal + 1
-    have hα₀ : 0 < α₀ := by linarith [toReal_setExcess_nonneg A B]
-    have hlt : setExcess A B < ENNReal.ofReal α₀ := by
-      rw [← ENNReal.toReal_lt_toReal hfin ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hα₀.le]
-      linarith
-    exact ⟨α₀, hα₀, subset_add_smul_ball_of_setExcess_lt hlt⟩
-  refine (IsGLB.csInf_eq ?_ hS_ne).symm
+  refine (IsGLB.sInf_eq ?_).symm
   refine ⟨fun α hα ↦ (setExcess_le_ofReal_iff hfin hα.1.le).mp
     (setExcess_le_ofReal_of_subset_add_smul_ball hα.1 hα.2), fun c hc ↦ ?_⟩
   refine le_of_not_gt fun hgt ↦ ?_

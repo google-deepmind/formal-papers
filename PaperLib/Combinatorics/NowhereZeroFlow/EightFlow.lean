@@ -4,10 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+public import PaperLib.Combinatorics.Graph.Biadjacency
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Subcubic
 public import PaperLib.Combinatorics.NowhereZeroFlow.GroupFlow
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.OfSimpleGraph
-public import TauCeti.Combinatorics.Graph.Regular
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 
 import PaperLib.Combinatorics.EdgeConnectivity.SpanningTreePacking
@@ -15,6 +17,7 @@ import PaperLib.Combinatorics.GraphMinor.Contraction
 import PaperLib.Combinatorics.NowhereZeroFlow.SixFlow
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
+public import TauCeti.Combinatorics.Graph.LineGraph
 
 /-!
 # Jaeger's 8-Flow Theorem, Tait–Tutte Cubic 4-Flows, and Tutte's 4-Flow Conjecture
@@ -58,6 +61,8 @@ positive (`K₄`) and sharpness (`SimpleGraph.petersenGraph`) witnesses under st
 * F. Jaeger, *Flows and generalized coloring theorems in graphs*, J. Combin. Theory Ser. B **26**
   (1979), 205–216; P. D. Seymour, *Nowhere-zero 6-flows*, ibid. **30** (1981), 130–135; W. T.
   Tutte, *On the algebraic theory of graph colorings*, J. Combin. Theory **1** (1966), 15–50.
+* János Barát, Zoltán L. Blázsik, *Improved upper bound on the Frank number of
+  $3$-edge-connected graphs*, arXiv:2305.19050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,6 +124,10 @@ section TaitTutteGraph
 
 variable {α : Type u} {β : Type v} {G : Graph α β}
 
+namespace EdgeColoring
+
+end EdgeColoring
+
 private def kleinToFin3 (x : ZMod 2 × ZMod 2) : Fin 3 :=
   if x = (1, 0) then 0 else if x = (0, 1) then 1 else 2
 
@@ -126,26 +135,27 @@ private def fin3ToKlein : Fin 3 → {x : ZMod 2 × ZMod 2 // x ≠ 0}
   | 0 => ⟨(1, 0), by decide⟩ | 1 => ⟨(0, 1), by decide⟩ | 2 => ⟨(1, 1), by decide⟩
 
 private lemma fin3ToKlein_kleinToFin3 :
-    ∀ x : ZMod 2 × ZMod 2, x ≠ 0 → (fin3ToKlein (kleinToFin3 x)).1 = x := by decide
+    ∀ x : ZMod 2 × ZMod 2, x ≠ 0 → (fin3ToKlein (kleinToFin3 x)).val = x := by decide
 
 private lemma klein_neg_eq_self : ∀ x : ZMod 2 × ZMod 2, -x = x := by decide
 
 private lemma klein_add_self : ∀ x : ZMod 2 × ZMod 2, x + x = 0 := by decide
 
 private lemma outwardVal_klein_eq_of_inc [G.Loopless] (o : G.Orientation)
-    (f : E(G) → ZMod 2 × ZMod 2) {v : V(G)} {e : E(G)} (hinc : G.Inc e.1 v.1) :
+    (f : E(G) → ZMod 2 × ZMod 2) {v : V(G)} {e : E(G)} (hinc : G.Inc e.val v.val) :
     o.outwardVal f v e = f e := by
   have hne : o.tail e ≠ o.head e := fun h ↦
     G.not_isLoopAt _ _ ((o.tail_eq_head_iff_isLoopAt e).mp h)
   obtain ⟨w, hlink⟩ := hinc
-  rcases Sym2.mem_iff.mp ((hlink.isLink_iff_sym2_eq.mp (o.isLink e)) ▸ Sym2.mem_mk_left v.1 w) with
+  rcases Sym2.mem_iff.mp ((hlink.isLink_iff_sym2_eq.mp
+      (o.isLink e)) ▸ Sym2.mem_mk_left v.val w) with
     h | h
   · exact Subtype.ext h ▸ o.outwardVal_eq_of_tail f rfl hne.symm
   · rw [Subtype.ext h, o.outwardVal_eq_of_head f hne rfl, klein_neg_eq_self]
 
 private lemma isFlow_klein_iff [G.Loopless] [Fintype E(G)] (o : G.Orientation)
     (f : E(G) → ZMod 2 × ZMod 2) :
-    o.IsFlow f ↔ ∀ v : V(G), by classical exact (∑ e : E(G) with G.Inc e.1 v.1, f e) = 0 := by
+    o.IsFlow f ↔ ∀ v : V(G), by classical exact (∑ e : E(G) with G.Inc e.val v.val, f e) = 0 := by
   classical
   rw [o.isFlow_iff_sum_outwardVal_inc_eq_zero]
   exact forall_congr' fun v ↦ by
@@ -163,30 +173,30 @@ theorem nonempty_edgeColoring_fin3_iff_exists_isNowhereZeroFlow_klein [G.Looples
       ∃ f : E(G) → ZMod 2 × ZMod 2, o.IsNowhereZeroFlow f := by
   classical
   let _ : Fintype E(G) := Fintype.ofFinite E(G)
-  have card_inc (v : V(G)) : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1).card = 3 := by
-    have heq : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1) = G.incidentEdges {v} := by
+  have card_inc (v : V(G)) : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val).card = 3 := by
+    have heq : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val) = G.incidentEdges {v} := by
       ext e; simp [Graph.mem_incidentEdges]
-    rw [heq, G.card_incidentEdges_singleton v, hreg.incidenceCount_eq v.2]
+    rw [heq, G.card_incidentEdges_singleton v, hreg.incidenceCount_eq v.property]
   constructor
   · rintro ⟨c⟩
-    let f : E(G) → ZMod 2 × ZMod 2 := fun e ↦ (fin3ToKlein (c e)).1
+    let f : E(G) → ZMod 2 × ZMod 2 := fun e ↦ (fin3ToKlein (c e)).val
     refine ⟨f, (o.isNowhereZeroFlow_def f).mpr ⟨(isFlow_klein_iff o f).mpr fun v ↦ ?_,
-      fun e ↦ (fin3ToKlein (c e)).2⟩⟩
-    let I : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1
+      fun e ↦ (fin3ToKlein (c e)).property⟩⟩
+    let I : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val
     have hinj : Set.InjOn c (I : Set E(G)) := fun e₁ he₁ e₂ he₂ hc ↦
       by_contra fun hne ↦ c.ne_of_inc hne (Finset.mem_filter.mp he₁).2
         (Finset.mem_filter.mp he₂).2 hc
     have himg : I.image c = (Finset.univ : Finset (Fin 3)) :=
       Finset.eq_univ_of_card _ (by rw [Finset.card_image_of_injOn hinj, card_inc v]; decide)
-    change (∑ e ∈ I, (fin3ToKlein (c e)).1) = 0
-    rw [← Finset.sum_image (f := fun i ↦ (fin3ToKlein i).1) hinj, himg]; decide
+    change (∑ e ∈ I, (fin3ToKlein (c e)).val) = 0
+    rw [← Finset.sum_image (f := fun i ↦ (fin3ToKlein i).val) hinj, himg]; decide
   · rintro ⟨f, hf⟩
     obtain ⟨hflow, hnz⟩ := (o.isNowhereZeroFlow_def f).mp hf
     refine ⟨EdgeColoring.mk (fun e ↦ kleinToFin3 (f e)) fun e₁ e₂ x hne hi₁ hi₂ hc ↦ ?_⟩
     have hfeq : f e₁ = f e₂ := by
       rw [← fin3ToKlein_kleinToFin3 (f e₁) (hnz e₁), hc, fin3ToKlein_kleinToFin3 (f e₂) (hnz e₂)]
     let v : V(G) := ⟨x, hi₁.choose_spec.left_mem⟩
-    let I : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1
+    let I : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val
     have he₁ : e₁ ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₁⟩
     have he₂ : e₂ ∈ I.erase e₁ :=
       Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₂⟩⟩
@@ -377,8 +387,9 @@ theorem tutteFourFlowConjecture_iff :
 private def ofSimpleGraphIso {V : Type u} {W : Type v} {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) : (Graph.ofSimpleGraph G).Iso (Graph.ofSimpleGraph H) where
   vertexEquiv :=
-    ⟨fun v ↦ ⟨φ v.1, trivial⟩, fun w ↦ ⟨φ.symm w.1, trivial⟩,
-      fun v ↦ Subtype.ext (φ.symm_apply_apply v.1), fun w ↦ Subtype.ext (φ.apply_symm_apply w.1)⟩
+    ⟨fun v ↦ ⟨φ v.val, trivial⟩, fun w ↦ ⟨φ.symm w.val, trivial⟩,
+      fun v ↦ Subtype.ext (φ.symm_apply_apply v.val), fun w ↦ Subtype.ext
+          (φ.apply_symm_apply w.val)⟩
   edgeEquiv :=
     ⟨fun ⟨e, he⟩ ↦ ⟨e.map φ, Sym2.ind (fun _ _ h ↦ φ.map_rel_iff.mpr h) e he⟩,
       fun ⟨e, he⟩ ↦ ⟨e.map φ.symm, Sym2.ind (fun _ _ h ↦ φ.symm.map_rel_iff.mpr h) e he⟩,
@@ -386,7 +397,7 @@ private def ofSimpleGraphIso {V : Type u} {W : Type v} {G : SimpleGraph V} {H : 
       fun e ↦ Subtype.ext (by simp [Sym2.map_map])⟩
   map_isLink_iff := fun ⟨e, he⟩ x y ↦ by
     induction e using Sym2.ind with | _ a b =>
-    have hinj := (Sym2.map.injective φ.injective).eq_iff (a := s(a, b)) (b := s(x.1, y.1))
+    have hinj := (Sym2.map.injective φ.injective).eq_iff (a := s(a, b)) (b := s(x.val, y.val))
     exact ⟨fun ⟨h, _⟩ ↦ ⟨hinj.mp h, he⟩, fun ⟨h, _⟩ ↦ ⟨hinj.mpr h, φ.map_rel_iff.mpr he⟩⟩
 
 private lemma isEdgeConnected_two_induce_supp {V : Type u} {G : SimpleGraph V}
@@ -395,22 +406,22 @@ private lemma isEdgeConnected_two_induce_supp {V : Type u} {G : SimpleGraph V}
   rw [SimpleGraph.isEdgeConnected_two_iff_forall_not_isBridge]
   intro e; induction e using Sym2.ind with | _ x y =>
   rw [SimpleGraph.isBridge_iff, not_not]
-  obtain ⟨q⟩ : (G.deleteEdges {s(x.1, y.1)}).Reachable x.1 y.1 := by
-    by_cases hadj : G.Adj x.1 y.1
-    · exact not_not.mp (SimpleGraph.isBridge_iff.not.mp (hbr s(x.1, y.1) hadj))
-    · obtain ⟨p⟩ := ConnectedComponent.exact (x.2.trans y.2.symm)
+  obtain ⟨q⟩ : (G.deleteEdges {s(x.val, y.val)}).Reachable x.val y.val := by
+    by_cases hadj : G.Adj x.val y.val
+    · exact not_not.mp (SimpleGraph.isBridge_iff.not.mp (hbr s(x.val, y.val) hadj))
+    · obtain ⟨p⟩ := ConnectedComponent.exact (x.property.trans y.property.symm)
       exact ⟨p.transfer _ fun d hd ↦ by
         rw [SimpleGraph.edgeSet_deleteEdges]
         refine ⟨p.edges_subset_edgeSet hd, fun h ↦ ?_⟩
-        have hs : s(x.1, y.1) ∈ G.edgeSet :=
+        have hs : s(x.val, y.val) ∈ G.edgeSet :=
           Set.mem_singleton_iff.mp h ▸ p.edges_subset_edgeSet hd
         exact hadj (G.mem_edgeSet.mp hs)⟩
   have hsupp : ∀ z ∈ q.support, z ∈ C.supp := fun z hz ↦ by
     classical exact (ConnectedComponent.eq.mpr
-      ⟨(q.takeUntil z hz).mapLe (G.deleteEdges_le _)⟩).symm.trans x.2
-  have hle : (G.deleteEdges {s(x.1, y.1)}).induce C.supp ≤
+      ⟨(q.takeUntil z hz).mapLe (G.deleteEdges_le _)⟩).symm.trans x.property
+  have hle : (G.deleteEdges {s(x.val, y.val)}).induce C.supp ≤
       (G.induce C.supp).deleteEdges {s(x, y)} := fun a b hab ↦ by
-    change (G.deleteEdges {s(x.1, y.1)}).Adj a.1 b.1 at hab
+    change (G.deleteEdges {s(x.val, y.val)}).Adj a.val b.val at hab
     rw [SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff] at hab ⊢
     exact ⟨hab.1, fun h ↦ hab.2 (by simpa [Sym2.eq_iff, Subtype.ext_iff] using h)⟩
   exact ⟨(q.induce C.supp hsupp).mapLe hle⟩
@@ -433,7 +444,7 @@ private lemma exists_isIntKFlow_four_of_components {V : Type u} [Finite V] (G : 
         fun hm ↦ hmin (hm.trans (isMinor_induce G C.supp)))
   have hex (e : E(Graph.ofSimpleGraph G)) :
       ∃ (C : G.ConnectedComponent) (e' : E(Graph.ofSimpleGraph (G.induce C.supp))),
-        e'.1.map Subtype.val = e.1 := by
+        e'.val.map Subtype.val = e.val := by
     rcases e with ⟨d, hd⟩; induction d using Sym2.ind with | _ x y =>
     exact ⟨G.connectedComponentMk x,
       ⟨s(⟨x, rfl⟩, ⟨y, ConnectedComponent.eq.mpr hd.symm.reachable⟩), hd⟩, rfl⟩
@@ -442,18 +453,18 @@ private lemma exists_isIntKFlow_four_of_components {V : Type u} [Finite V] (G : 
     fun e ↦ fC (hex e).choose (hex e).choose_spec.choose
   have hflow : o.IsFlow f := by
     rw [Graph.isFlow_klein_iff]; intro v
-    let C := G.connectedComponentMk v.1
+    let C := G.connectedComponentMk v.val
     let _ : Fintype E(Graph.ofSimpleGraph (G.induce C.supp)) := Fintype.ofFinite _
     have hsumC := (Graph.isFlow_klein_iff (oC C) (fC C)).mp
-      (((oC C).isNowhereZeroFlow_def (fC C)).mp (hfC C)).1 ⟨⟨v.1, rfl⟩, trivial⟩
+      (((oC C).isNowhereZeroFlow_def (fC C)).mp (hfC C)).1 ⟨⟨v.val, rfl⟩, trivial⟩
     let ι : E(Graph.ofSimpleGraph (G.induce C.supp)) → E(Graph.ofSimpleGraph G) :=
       fun ⟨e', he'⟩ ↦ ⟨e'.map Subtype.val, Sym2.ind (fun _ _ h ↦ h) e' he'⟩
     have hinj : Function.Injective ι := fun ⟨a, _⟩ ⟨b, _⟩ h ↦
       Subtype.ext ((Sym2.map.injective Subtype.val_injective) (congrArg Subtype.val h))
     let S₁ := Finset.univ.filter fun e : E(Graph.ofSimpleGraph G) ↦
-      (Graph.ofSimpleGraph G).Inc e.1 v.1
+      (Graph.ofSimpleGraph G).Inc e.val v.val
     let S₂ := Finset.univ.filter fun e' : E(Graph.ofSimpleGraph (G.induce C.supp)) ↦
-      (Graph.ofSimpleGraph (G.induce C.supp)).Inc e'.1 ⟨v.1, rfl⟩
+      (Graph.ofSimpleGraph (G.induce C.supp)).Inc e'.val ⟨v.val, rfl⟩
     have himg : S₂.image ι = S₁ := by
       ext ⟨d, hd⟩
       simp only [S₁, S₂, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -461,7 +472,7 @@ private lemma exists_isIntKFlow_four_of_components {V : Type u} [Finite V] (G : 
       refine ⟨fun ⟨⟨e', _⟩, ⟨_, hv'⟩, hι⟩ ↦ ⟨hd, ?_⟩, fun ⟨_, hvd⟩ ↦ ?_⟩
       · have hd_eq : e'.map Subtype.val = d := congrArg Subtype.val hι
         rw [← hd_eq]
-        exact Sym2.mem_map.mpr ⟨⟨v.1, rfl⟩, hv', rfl⟩
+        exact Sym2.mem_map.mpr ⟨⟨v.val, rfl⟩, hv', rfl⟩
       · induction d using Sym2.ind with | _ a b =>
         have ha : a ∈ C.supp := (Sym2.mem_iff.mp hvd).elim (fun h ↦ h ▸ rfl)
           fun h ↦ ConnectedComponent.eq.mpr (h ▸ hd.reachable)
@@ -470,7 +481,7 @@ private lemma exists_isIntKFlow_four_of_components {V : Type u} [Finite V] (G : 
         refine ⟨⟨s(⟨a, ha⟩, ⟨b, hb⟩), hd⟩, ⟨hd, ?_⟩, rfl⟩
         rcases Sym2.mem_iff.mp hvd with rfl | rfl <;> simp
     have hval : ∀ e' ∈ S₂, f (ι e') = fC C e' := fun e' _ ↦ by
-      have hm : (hex (ι e')).choose_spec.choose.1.map Subtype.val = e'.1.map Subtype.val :=
+      have hm : (hex (ι e')).choose_spec.choose.val.map Subtype.val = e'.val.map Subtype.val :=
         (hex (ι e')).choose_spec.choose_spec
       change fC (hex (ι e')).choose (hex (ι e')).choose_spec.choose = fC C e'
       generalize (hex (ι e')).choose = C₁, (hex (ι e')).choose_spec.choose = e'₁ at hm ⊢
@@ -478,8 +489,8 @@ private lemma exists_isIntKFlow_four_of_components {V : Type u} [Finite V] (G : 
         rcases e'₁ with ⟨d₁, _⟩; rcases e' with ⟨d₂, _⟩
         induction d₁ using Sym2.ind with | _ a₁ b₁ =>
         induction d₂ using Sym2.ind with | _ a₂ b₂ =>
-        exact (Sym2.eq_iff.mp hm).elim (fun ⟨h, _⟩ ↦ a₁.2.symm.trans (h ▸ a₂.2))
-          fun ⟨h, _⟩ ↦ a₁.2.symm.trans (h ▸ b₂.2)
+        exact (Sym2.eq_iff.mp hm).elim (fun ⟨h, _⟩ ↦ a₁.property.symm.trans (h ▸ a₂.property))
+          fun ⟨h, _⟩ ↦ a₁.property.symm.trans (h ▸ b₂.property)
       subst hC
       exact congrArg (fC _) (Subtype.ext ((Sym2.map.injective Subtype.val_injective) hm))
     change (∑ e ∈ S₁, f e) = 0
@@ -551,7 +562,7 @@ private def k4EdgeColor (e : Sym2 (Fin 4)) : Fin 3 :=
 /-- The complete graph `K₄` (`⊤ : SimpleGraph (Fin 4)`) admits a proper `3`-edge-coloring. -/
 theorem nonempty_lineGraph_coloring_fin3_completeGraph_fin4 :
     Nonempty ((⊤ : SimpleGraph (Fin 4)).lineGraph.Coloring (Fin 3)) := by
-  refine ⟨Coloring.mk (fun e ↦ k4EdgeColor e.1) ?_⟩
+  refine ⟨Coloring.mk (fun e ↦ k4EdgeColor e.val) ?_⟩
   rintro ⟨e₁, _⟩ ⟨e₂, _⟩ ⟨hne, v, hv₁, hv₂⟩
   have hene : e₁ ≠ e₂ := fun h ↦ hne (Subtype.ext h)
   change v ∈ e₁ at hv₁; change v ∈ e₂ at hv₂; change k4EdgeColor e₁ ≠ k4EdgeColor e₂
@@ -682,8 +693,8 @@ private def petI (i : Fin 5) : petersenGraph.edgeSet := ⟨s((i, true), (i + 2, 
 private def petS (i : Fin 5) : petersenGraph.edgeSet := ⟨s((i, false), (i, true)), by simp⟩
 
 private lemma pet_c_ne (c : petersenGraph.lineGraph.Coloring (Fin 3)) (v : Fin 5 × Bool)
-    (e₁ e₂ : petersenGraph.edgeSet) (hn : e₁.1 ≠ e₂.1 := by decide)
-    (h₁ : v ∈ e₁.1 := by decide) (h₂ : v ∈ e₂.1 := by decide) : c e₁ ≠ c e₂ :=
+    (e₁ e₂ : petersenGraph.edgeSet) (hn : e₁.val ≠ e₂.val := by decide)
+    (h₁ : v ∈ e₁.val := by decide) (h₂ : v ∈ e₂.val := by decide) : c e₁ ≠ c e₂ :=
   c.valid ⟨fun h ↦ hn (congrArg Subtype.val h), v, h₁, h₂⟩
 
 private lemma no_odd_five_cycle_fin3 (x₀ x₁ x₂ x₃ x₄ : Fin 3)

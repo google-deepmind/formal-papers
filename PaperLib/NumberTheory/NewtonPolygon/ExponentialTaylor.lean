@@ -52,6 +52,11 @@ $\mathbb{Q}$ and $\mathbb{Z}$:
   `Polynomial.irreducible_expTaylor_rat`, `Polynomial.irreducible_scaledExpTaylor_rat`,
   `Polynomial.irreducible_scaledExpTaylor_int`, `Polynomial.not_irreducible_expTaylor_zero`,
   `PowerSeries.not_irreducible_trunc_seven_exp_two_padic`.
+
+## References
+
+* Anuj Jakhar, Srinivas Kotyada, *A short note on number fields defined by exponential Taylor
+  polynomials*, arXiv:2303.08100 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

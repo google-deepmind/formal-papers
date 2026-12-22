@@ -41,12 +41,14 @@ lemma pairLineCount_def {P : Type*} (L : Type*) [Membership P L] (p₁ p₂ : P)
 /-- The diagonal `pairLineCount L p p` equals `lineCount L p`. -/
 @[simp, grind =] lemma pairLineCount_self {P : Type*} (L : Type*) [Membership P L] (p : P) :
     pairLineCount L p p = lineCount L p :=
-  Nat.card_congr ⟨fun l ↦ ⟨l.1, l.2.1⟩, fun l ↦ ⟨l.1, l.2, l.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Nat.card_congr ⟨fun l ↦ ⟨l.val, l.property.1⟩, fun l ↦ ⟨l.val, l.property, l.property⟩, fun _ ↦
+      rfl, fun _ ↦ rfl⟩
 
 /-- Symmetry of `Configuration.pairLineCount` in its two point arguments. -/
 lemma pairLineCount_comm {P : Type*} (L : Type*) [Membership P L] (p₁ p₂ : P) :
     pairLineCount L p₁ p₂ = pairLineCount L p₂ p₁ :=
-  Nat.card_congr ⟨fun l ↦ ⟨l.1, l.2.symm⟩, fun l ↦ ⟨l.1, l.2.symm⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Nat.card_congr ⟨fun l ↦ ⟨l.val, l.property.symm⟩, fun l ↦ ⟨l.val, l.property.symm⟩, fun _ ↦ rfl,
+      fun _ ↦ rfl⟩
 
 /-- Number of points lying simultaneously on blocks `l₁` and `l₂`. -/
 noncomputable def blockInterCount (P : Type*) {L : Type*} [Membership P L] (l₁ l₂ : L) : ℕ :=
@@ -59,30 +61,38 @@ lemma blockInterCount_def (P : Type*) {L : Type*} [Membership P L] (l₁ l₂ : 
 /-- The diagonal `blockInterCount P l l` equals `pointCount P l`. -/
 @[simp, grind =] lemma blockInterCount_self (P : Type*) {L : Type*} [Membership P L] (l : L) :
     blockInterCount P l l = pointCount P l :=
-  Nat.card_congr ⟨fun p ↦ ⟨p.1, p.2.1⟩, fun p ↦ ⟨p.1, p.2, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Nat.card_congr ⟨fun p ↦ ⟨p.val, p.property.1⟩, fun p ↦ ⟨p.val, p.property, p.property⟩, fun _ ↦
+      rfl, fun _ ↦ rfl⟩
 
 /-- Symmetry of `Configuration.blockInterCount` in its two block arguments. -/
 lemma blockInterCount_comm (P : Type*) {L : Type*} [Membership P L] (l₁ l₂ : L) :
     blockInterCount P l₁ l₂ = blockInterCount P l₂ l₁ :=
-  Nat.card_congr ⟨fun p ↦ ⟨p.1, p.2.symm⟩, fun p ↦ ⟨p.1, p.2.symm⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Nat.card_congr ⟨fun p ↦ ⟨p.val, p.property.symm⟩, fun p ↦ ⟨p.val, p.property.symm⟩, fun _ ↦ rfl,
+      fun _ ↦ rfl⟩
 
 /-- In `(Dual L, Dual P)`, `pairLineCount` equals `blockInterCount` of the underlying blocks. -/
 @[simp, grind =] lemma Dual.pairLineCount_eq {P L : Type*} [Membership P L] (l₁ l₂ : Dual L) :
     pairLineCount (Dual P) l₁ l₂ = blockInterCount P (Dual.ofDual l₁) (Dual.ofDual l₂) :=
   Nat.card_congr
-    ⟨fun p ↦ ⟨Dual.ofDual p.1, Dual.ofDual_mem.mpr p.2.1, Dual.ofDual_mem.mpr p.2.2⟩,
-      fun p ↦ ⟨Dual.toDual p.1, Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using p.2.1),
-        Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using p.2.2)⟩,
-      fun p ↦ Subtype.ext (Dual.toDual_ofDual p.1), fun p ↦ Subtype.ext (Dual.ofDual_toDual p.1)⟩
+    ⟨fun p ↦ ⟨Dual.ofDual p.val, Dual.ofDual_mem.mpr p.property.1, Dual.ofDual_mem.mpr
+        p.property.2⟩,
+      fun p ↦ ⟨Dual.toDual p.val, Dual.ofDual_mem.mp
+          (by simpa [Dual.ofDual_toDual] using p.property.1),
+        Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using p.property.2)⟩,
+      fun p ↦ Subtype.ext (Dual.toDual_ofDual p.val), fun p ↦ Subtype.ext
+          (Dual.ofDual_toDual p.val)⟩
 
 /-- In `(Dual L, Dual P)`, `blockInterCount` equals `pairLineCount` of the underlying points. -/
 lemma Dual.blockInterCount_eq {P L : Type*} [Membership P L] (p₁ p₂ : Dual P) :
     blockInterCount (Dual L) p₁ p₂ = pairLineCount L (Dual.ofDual p₁) (Dual.ofDual p₂) :=
   Nat.card_congr
-    ⟨fun l ↦ ⟨Dual.ofDual l.1, Dual.ofDual_mem.mpr l.2.1, Dual.ofDual_mem.mpr l.2.2⟩,
-      fun l ↦ ⟨Dual.toDual l.1, Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using l.2.1),
-        Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using l.2.2)⟩,
-      fun l ↦ Subtype.ext (Dual.toDual_ofDual l.1), fun l ↦ Subtype.ext (Dual.ofDual_toDual l.1)⟩
+    ⟨fun l ↦ ⟨Dual.ofDual l.val, Dual.ofDual_mem.mpr l.property.1, Dual.ofDual_mem.mpr
+        l.property.2⟩,
+      fun l ↦ ⟨Dual.toDual l.val, Dual.ofDual_mem.mp
+          (by simpa [Dual.ofDual_toDual] using l.property.1),
+        Dual.ofDual_mem.mp (by simpa [Dual.ofDual_toDual] using l.property.2)⟩,
+      fun l ↦ Subtype.ext (Dual.toDual_ofDual l.val), fun l ↦ Subtype.ext
+          (Dual.ofDual_toDual l.val)⟩
 end PairAndBlockCounts
 
 namespace Iso
@@ -90,19 +100,20 @@ variable {P₁ L₁ P₂ L₂ : Type*} [Membership P₁ L₁] [Membership P₂ L
 /-- Equivalence between lines joining `p₁, p₂` and lines joining their images under `e`. -/
 def pairLinesEquiv (e : Iso P₁ L₁ P₂ L₂) (p₁ p₂ : P₁) :
     {l : L₁ // p₁ ∈ l ∧ p₂ ∈ l} ≃ {l : L₂ // e.pointEquiv p₁ ∈ l ∧ e.pointEquiv p₂ ∈ l} :=
-  ⟨fun l ↦ ⟨e.lineEquiv l.1, e.mem_iff.mpr l.2.1, e.mem_iff.mpr l.2.2⟩,
-    fun l ↦ ⟨e.lineEquiv.symm l.1, e.pointEquiv_mem_iff.mp l.2.1, e.pointEquiv_mem_iff.mp l.2.2⟩,
-    fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.1),
-    fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.1)⟩
+  ⟨fun l ↦ ⟨e.lineEquiv l.val, e.mem_iff.mpr l.property.1, e.mem_iff.mpr l.property.2⟩,
+    fun l ↦ ⟨e.lineEquiv.symm l.val, e.pointEquiv_mem_iff.mp l.property.1, e.pointEquiv_mem_iff.mp
+        l.property.2⟩,
+    fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.val),
+    fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.val)⟩
 
 /-- Underlying line of `e.pairLinesEquiv p₁ p₂ l` is `e.lineEquiv l.1`. -/
 @[simp, grind =] lemma coe_pairLinesEquiv (e : Iso P₁ L₁ P₂ L₂) (p₁ p₂ : P₁)
-    (l : {l : L₁ // p₁ ∈ l ∧ p₂ ∈ l}) : (e.pairLinesEquiv p₁ p₂ l : L₂) = e.lineEquiv l.1 := rfl
+    (l : {l : L₁ // p₁ ∈ l ∧ p₂ ∈ l}) : (e.pairLinesEquiv p₁ p₂ l : L₂) = e.lineEquiv l.val := rfl
 
 /-- Underlying line of `(e.pairLinesEquiv p₁ p₂).symm l` is `e.lineEquiv.symm l.1`. -/
 @[simp, grind =] lemma coe_pairLinesEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (p₁ p₂ : P₁)
     (l : {l : L₂ // e.pointEquiv p₁ ∈ l ∧ e.pointEquiv p₂ ∈ l}) :
-    ((e.pairLinesEquiv p₁ p₂).symm l : L₁) = e.lineEquiv.symm l.1 := rfl
+    ((e.pairLinesEquiv p₁ p₂).symm l : L₁) = e.lineEquiv.symm l.val := rfl
 
 /-- Incidence isomorphisms preserve `Configuration.pairLineCount`. -/
 @[simp, grind =] lemma pairLineCount_eq (e : Iso P₁ L₁ P₂ L₂) (p₁ p₂ : P₁) :
@@ -112,19 +123,20 @@ def pairLinesEquiv (e : Iso P₁ L₁ P₂ L₂) (p₁ p₂ : P₁) :
 /-- Equivalence between common points of `l₁, l₂` and common points of their images under `e`. -/
 def blockInterEquiv (e : Iso P₁ L₁ P₂ L₂) (l₁ l₂ : L₁) :
     {p : P₁ // p ∈ l₁ ∧ p ∈ l₂} ≃ {p : P₂ // p ∈ e.lineEquiv l₁ ∧ p ∈ e.lineEquiv l₂} :=
-  ⟨fun p ↦ ⟨e.pointEquiv p.1, e.mem_iff.mpr p.2.1, e.mem_iff.mpr p.2.2⟩,
-    fun p ↦ ⟨e.pointEquiv.symm p.1, e.mem_lineEquiv_iff.mp p.2.1, e.mem_lineEquiv_iff.mp p.2.2⟩,
-    fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.1),
-    fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.1)⟩
+  ⟨fun p ↦ ⟨e.pointEquiv p.val, e.mem_iff.mpr p.property.1, e.mem_iff.mpr p.property.2⟩,
+    fun p ↦ ⟨e.pointEquiv.symm p.val, e.mem_lineEquiv_iff.mp p.property.1, e.mem_lineEquiv_iff.mp
+        p.property.2⟩,
+    fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.val),
+    fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.val)⟩
 
 /-- Underlying point of `e.blockInterEquiv l₁ l₂ p` is `e.pointEquiv p.1`. -/
 @[simp, grind =] lemma coe_blockInterEquiv (e : Iso P₁ L₁ P₂ L₂) (l₁ l₂ : L₁)
-    (p : {p : P₁ // p ∈ l₁ ∧ p ∈ l₂}) : (e.blockInterEquiv l₁ l₂ p : P₂) = e.pointEquiv p.1 := rfl
+    (p : {p : P₁ // p ∈ l₁ ∧ p ∈ l₂}) : (e.blockInterEquiv l₁ l₂ p : P₂) = e.pointEquiv p.val := rfl
 
 /-- Underlying point of `(e.blockInterEquiv l₁ l₂).symm p` is `e.pointEquiv.symm p.1`. -/
 @[simp, grind =] lemma coe_blockInterEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (l₁ l₂ : L₁)
     (p : {p : P₂ // p ∈ e.lineEquiv l₁ ∧ p ∈ e.lineEquiv l₂}) :
-    ((e.blockInterEquiv l₁ l₂).symm p : P₁) = e.pointEquiv.symm p.1 := rfl
+    ((e.blockInterEquiv l₁ l₂).symm p : P₁) = e.pointEquiv.symm p.val := rfl
 
 /-- Incidence isomorphisms preserve `Configuration.blockInterCount`. -/
 @[simp, grind =] lemma blockInterCount_eq (e : Iso P₁ L₁ P₂ L₂) (l₁ l₂ : L₁) :
@@ -183,10 +195,12 @@ lemma Dual.isPairwiseBalanced_iff : IsPairwiseBalanced (Dual L) (Dual P) m ↔
       ∀ {l₁ l₂ : L}, l₁ ≠ l₂ → blockInterCount P l₁ l₂ = m :=
   Configuration.isPairwiseBalanced_iff.trans <| and_congr
     ⟨fun hf _ _ hne ↦ @Finite.of_equiv _ _ (hf (Dual.toDual.injective.ne hne))
-      ⟨fun p ↦ ⟨Dual.ofDual p.1, p.2.1, p.2.2⟩, fun p ↦ ⟨Dual.toDual p.1, p.2.1, p.2.2⟩,
+      ⟨fun p ↦ ⟨Dual.ofDual p.val, p.property.1, p.property.2⟩, fun p ↦ ⟨Dual.toDual p.val,
+          p.property.1, p.property.2⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩,
      fun hf _ _ hne ↦ @Finite.of_equiv _ _ (hf (Dual.ofDual.injective.ne hne))
-      ⟨fun p ↦ ⟨Dual.toDual p.1, p.2.1, p.2.2⟩, fun p ↦ ⟨Dual.ofDual p.1, p.2.1, p.2.2⟩,
+      ⟨fun p ↦ ⟨Dual.toDual p.val, p.property.1, p.property.2⟩, fun p ↦ ⟨Dual.ofDual p.val,
+          p.property.1, p.property.2⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩⟩
     ⟨fun h _ _ hne ↦ by simpa [Dual.pairLineCount_eq] using h (Dual.toDual.injective.ne hne),
       fun h _ _ hne ↦ (Dual.pairLineCount_eq _ _).trans (h (Dual.ofDual.injective.ne hne))⟩
@@ -261,18 +275,19 @@ lemma replicationNumber_eq_fintypeCard (P : Type*) [Fintype P] (k m : ℕ) :
 variable {P L : Type*} [Membership P L] {k m : ℕ}
 
 private def pointedFlagSigmaEquiv (p : P) :
-    (Σ q : {q : P // q ≠ p}, {l : L // p ∈ l ∧ q.1 ∈ l}) ≃
-      (Σ l : {l : L // p ∈ l}, {q : P // q ∈ l.1 ∧ q ≠ p}) :=
-  ⟨fun x ↦ ⟨⟨x.2.1, x.2.2.1⟩, ⟨x.1.1, x.2.2.2, x.1.2⟩⟩,
-    fun y ↦ ⟨⟨y.2.1, y.2.2.2⟩, ⟨y.1.1, y.1.2, y.2.2.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    (Σ q : {q : P // q ≠ p}, {l : L // p ∈ l ∧ q.val ∈ l}) ≃
+      (Σ l : {l : L // p ∈ l}, {q : P // q ∈ l.val ∧ q ≠ p}) :=
+  ⟨fun x ↦ ⟨⟨x.2.val, x.2.property.1⟩, ⟨x.1.val, x.2.property.2, x.1.property⟩⟩,
+    fun y ↦ ⟨⟨y.2.val, y.2.property.2⟩, ⟨y.1.val, y.1.property, y.2.property.1⟩⟩, fun _ ↦ rfl, fun
+        _ ↦ rfl⟩
 
 private lemma card_puncturedBlock [Finite P] (p : P) {l : L} (hpl : p ∈ l) :
     Nat.card {q : P // q ∈ l ∧ q ≠ p} = pointCount P l - 1 := by
   classical
   cases nonempty_fintype P; simp only [pointCount, Nat.card_eq_fintype_card]
   rw [← Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ l) (· ≠ p)),
-    Fintype.card_subtype_compl fun x : {q : P // q ∈ l} ↦ x.1 = p]
-  have h1 : Fintype.card {x : {q : P // q ∈ l} // x.1 = p} = 1 := by
+    Fintype.card_subtype_compl fun x : {q : P // q ∈ l} ↦ x.val = p]
+  have h1 : Fintype.card {x : {q : P // q ∈ l} // x.val = p} = 1 := by
     convert Fintype.card_subtype_eq (⟨p, hpl⟩ : {q : P // q ∈ l}) using 2; simp [Subtype.ext_iff]
   rw [h1]
 
@@ -283,18 +298,18 @@ theorem IsBlockDesign.lineCount_mul_pred_eq_fintypeCard [Fintype P] [Finite L]
   cases nonempty_fintype L
   have hcongr := Fintype.card_congr (pointedFlagSigmaEquiv (L := L) p)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcongr
-  have hleft : ∑ q : {q : P // q ≠ p}, Fintype.card {l : L // p ∈ l ∧ q.1 ∈ l} =
+  have hleft : ∑ q : {q : P // q ≠ p}, Fintype.card {l : L // p ∈ l ∧ q.val ∈ l} =
       (Fintype.card P - 1) * m := by
-    have hfib : ∀ q : {q : P // q ≠ p}, Fintype.card {l : L // p ∈ l ∧ q.1 ∈ l} = m := fun q ↦ by
+    have hfib : ∀ q : {q : P // q ≠ p}, Fintype.card {l : L // p ∈ l ∧ q.val ∈ l} = m := fun q ↦ by
       rw [← Nat.card_eq_fintype_card, ← pairLineCount_def]
-      exact IsPairwiseBalanced.pairLineCount_eq (m := m) q.2.symm
+      exact IsPairwiseBalanced.pairLineCount_eq (m := m) q.property.symm
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul,
       Fintype.card_subtype_compl, Fintype.card_subtype_eq]
-  have hright : ∑ l : {l : L // p ∈ l}, Fintype.card {q : P // q ∈ l.1 ∧ q ≠ p} =
+  have hright : ∑ l : {l : L // p ∈ l}, Fintype.card {q : P // q ∈ l.val ∧ q ≠ p} =
       lineCount L p * (k - 1) := by
-    have hfib : ∀ l : {l : L // p ∈ l}, Fintype.card {q : P // q ∈ l.1 ∧ q ≠ p} = k - 1 :=
-      fun l ↦ by rw [← Nat.card_eq_fintype_card, card_puncturedBlock p l.2,
-        IsLineRegular.pointCount_eq (P := P) (k := k) l.1]
+    have hfib : ∀ l : {l : L // p ∈ l}, Fintype.card {q : P // q ∈ l.val ∧ q ≠ p} = k - 1 :=
+      fun l ↦ by rw [← Nat.card_eq_fintype_card, card_puncturedBlock p l.property,
+        IsLineRegular.pointCount_eq (P := P) (k := k) l.val]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     rw [← Nat.card_eq_fintype_card, ← lineCount]
   exact hright.symm.trans (hcongr.symm.trans hleft)
@@ -600,14 +615,16 @@ theorem det_smul_one_add_smul_ones {R P : Type*} [CommRing R] [Fintype P] [Decid
   have hcard2 : Fintype.card S₂ = Fintype.card P - 1 := by
     have hsum := Fintype.card_congr e
     rw [Fintype.card_sum, Fintype.card_subtype_eq p₀] at hsum; omega
-  let _ : Unique S₁ := { default := ⟨p₀, rfl⟩, uniq := fun x ↦ Subtype.ext x.2 }
+  let _ : Unique S₁ := { default := ⟨p₀, rfl⟩, uniq := fun x ↦ Subtype.ext x.property }
   let M : Matrix P P R := a • 1 + b • Matrix.of fun _ _ ↦ 1
   have hM : M.submatrix e e = Matrix.fromBlocks (Matrix.of fun _ _ ↦ a + b)
       (Matrix.of fun _ _ ↦ b) (Matrix.of fun _ _ ↦ b) (a • 1 + b • Matrix.of fun _ _ ↦ 1) := by
     ext (i | i) (j | j)
     · have hij : i = j := Subsingleton.elim i j; subst hij; simp [M, e]
-    · have hij : e (Sum.inl i) ≠ e (Sum.inr j) := fun h ↦ j.2 (h.symm.trans i.2); simp [M, hij]
-    · have hij : e (Sum.inr i) ≠ e (Sum.inl j) := fun h ↦ i.2 (h.trans j.2); simp [M, hij]
+    · have hij : e (Sum.inl i) ≠ e (Sum.inr j) :=
+        fun h ↦ j.property (h.symm.trans i.property); simp [M, hij]
+    · have hij : e (Sum.inr i) ≠ e (Sum.inl j) :=
+        fun h ↦ i.property (h.trans j.property); simp [M, hij]
     · rcases eq_or_ne i j with rfl | hij <;>
         [simp [M, e]; simp [M, hij, e.injective.ne (Sum.inr_injective.ne hij)]]
   let L₁ : Matrix (S₁ ⊕ S₂) (S₁ ⊕ S₂) R := Matrix.fromBlocks 1 0 (Matrix.of fun _ _ ↦ -1) 1
@@ -693,26 +710,27 @@ theorem IsBlockDesign.card_points_le_card_lines {P L : Type*} [Membership P L]
 
 /-- Natural point-block incidence on `{s : Finset P // s.card = k}`. -/
 instance instMembershipFinsetCard {P : Type*} {k : ℕ} :
-    Membership P {s : Finset P // s.card = k} := ⟨fun s p ↦ p ∈ s.1⟩
+    Membership P {s : Finset P // s.card = k} := ⟨fun s p ↦ p ∈ s.val⟩
 
 /-- Membership in a `k`-element finite subset block reduces to `Finset` membership. -/
 @[simp, grind =] lemma mem_finsetCard_iff {P : Type*} {k : ℕ} {p : P}
-    {s : {s : Finset P // s.card = k}} : p ∈ s ↔ p ∈ s.1 := Iff.rfl
+    {s : {s : Finset P // s.card = k}} : p ∈ s ↔ p ∈ s.val := Iff.rfl
 
 /-- Decidable incidence on `{s : Finset P // s.card = k}` when `DecidableEq P`. -/
 instance instDecidableMemFinsetCard {P : Type*} [DecidableEq P] {k : ℕ} (p : P)
-    (s : {s : Finset P // s.card = k}) : Decidable (p ∈ s) := inferInstanceAs (Decidable (p ∈ s.1))
+    (s : {s : Finset P // s.card = k}) : Decidable (p ∈ s) :=
+        inferInstanceAs (Decidable (p ∈ s.val))
 
 /-- The `2`-element finite subsets of any type `P` form a Steiner `2`-design of block size `2`. -/
 instance instIsSteinerTwoDesignFinsetCardTwo (P : Type*) :
     IsSteinerTwoDesign P {s : Finset P // s.card = 2} 2 :=
-  isSteinerTwoDesign_iff.mpr ⟨fun s ↦ (Nat.card_eq_fintype_card (α := {p : P // p ∈ s.1})).trans
-    ((Fintype.card_coe s.1).trans s.2), fun {p₁ p₂} hne ↦ by
+  isSteinerTwoDesign_iff.mpr ⟨fun s ↦ (Nat.card_eq_fintype_card (α := {p : P // p ∈ s.val})).trans
+    ((Fintype.card_coe s.val).trans s.property), fun {p₁ p₂} hne ↦ by
       classical
       rw [pairLineCount_def, Nat.card_eq_one_iff_exists]
       refine ⟨⟨⟨{p₁, p₂}, Finset.card_pair hne⟩, by simp⟩, fun ⟨s, hs₁, hs₂⟩ ↦ ?_⟩
       apply Subtype.ext; apply Subtype.ext
-      refine (Finset.eq_of_subset_of_card_le ?_ (by rw [s.2, Finset.card_pair hne])).symm
+      refine (Finset.eq_of_subset_of_card_le ?_ (by rw [s.property, Finset.card_pair hne])).symm
       intro x hx; rcases Finset.mem_insert.mp hx with rfl | hx' <;>
         [exact hs₁; rwa [Finset.mem_singleton.mp hx']], le_rfl⟩
 
@@ -923,7 +941,7 @@ theorem IsBlockDesign.isSquare_sub_of_even_card [Finite P] [Finite L] [IsBlockDe
   have hfac := congrArg (fun n : ℕ ↦ n.factorization q) hsq_eq
   rw [Nat.factorization_pow, Nat.factorization_mul ha_ne (pow_ne_zero 2 hb_ne),
     Nat.factorization_pow] at hfac
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hfac
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hfac
   exact ⟨d.factorization q - b.factorization q, by omega⟩
 
 /-- `Fintype.card` version of **Schützenberger's theorem**. -/
@@ -960,7 +978,7 @@ instance instIsSteinerTwoDesign {P L : Type*} [Membership P L]
   pairLineCount_eq {p₁ p₂} hne := by
     rw [pairLineCount_def, Nat.card_eq_one_iff_exists]
     obtain ⟨l, hl, huniq⟩ := HasLines.existsUnique_line P L p₁ p₂ hne
-    exact ⟨⟨l, hl⟩, fun l' ↦ Subtype.ext (huniq l'.1 l'.2)⟩
+    exact ⟨⟨l, hl⟩, fun l' ↦ Subtype.ext (huniq l'.val l'.property)⟩
   two_le := by have := one_lt_order P L; omega
 end ProjectivePlane
 /-- In `(ZMod n, CyclicLine n D)` (`[NeZero n]`), `pairLineCount` counts translates by `p₂ - p₁`. -/
@@ -968,19 +986,19 @@ lemma CyclicLine.pairLineCount_eq {n : ℕ} [NeZero n] (D : Finset (ZMod n)) (p�
     pairLineCount (CyclicLine n D) p₁ p₂ = (D.filter fun d ↦ d + (p₂ - p₁) ∈ D).card := by
   let e : {l : CyclicLine n D // p₁ ∈ l ∧ p₂ ∈ l} ≃
       {d : ZMod n // d ∈ D.filter fun d ↦ d + (p₂ - p₁) ∈ D} :=
-    { toFun := fun l ↦ ⟨p₁ - l.1.shift, Finset.mem_filter.mpr ⟨l.2.1, by
-        have h : p₁ - l.1.shift + (p₂ - p₁) = p₂ - l.1.shift := by abel
-        rw [h]; exact l.2.2⟩⟩
-      invFun := fun d ↦ ⟨(CyclicLine.equiv n D).symm (p₁ - d.1), by
-        have hd := Finset.mem_filter.mp d.2
+    { toFun := fun l ↦ ⟨p₁ - l.val.shift, Finset.mem_filter.mpr ⟨l.property.1, by
+        have h : p₁ - l.val.shift + (p₂ - p₁) = p₂ - l.val.shift := by abel
+        rw [h]; exact l.property.2⟩⟩
+      invFun := fun d ↦ ⟨(CyclicLine.equiv n D).symm (p₁ - d.val), by
+        have hd := Finset.mem_filter.mp d.property
         rw [CyclicLine.mem_iff, CyclicLine.mem_iff, ← CyclicLine.equiv_apply,
           Equiv.apply_symm_apply]
         refine ⟨by simpa using hd.1, ?_⟩
-        have h : p₂ - (p₁ - d.1) = d.1 + (p₂ - p₁) := by abel
+        have h : p₂ - (p₁ - d.val) = d.val + (p₂ - p₁) := by abel
         rw [h]; exact hd.2⟩
       left_inv := fun l ↦ Subtype.ext <| (CyclicLine.equiv n D).injective <| by
         rw [Equiv.apply_symm_apply, CyclicLine.equiv_apply, sub_sub_cancel]
-      right_inv := fun d ↦ Subtype.ext (sub_sub_cancel p₁ d.1) }
+      right_inv := fun d ↦ Subtype.ext (sub_sub_cancel p₁ d.val) }
   rw [pairLineCount_def, Nat.card_eq_fintype_card, Fintype.card_congr e, Fintype.card_coe]
 
 /-- Difference-set criterion for `IsPairwiseBalanced (ZMod n) (CyclicLine n D) m`. -/

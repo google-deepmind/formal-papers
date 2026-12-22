@@ -29,6 +29,12 @@ concrete spin-`1/2` XYZ commutator-injectivity witness under standard Lean axiom
 - `QuantumInformation.xyzInteraction`,
   `QuantumInformation.isLocallyCommutatorInjective_xyz_fin2`: concrete spin-`1/2` XYZ
   nearest-neighbor interaction and its local commutator injectivity proof.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -177,7 +183,7 @@ private lemma strictlyLocalProj_lt_eq_zero_of_mem_strictlyLocal {N : ℕ} [NeZer
     strictlyLocalProj b l X = 0 := by
   apply (piKroneckerBasis b).repr.injective
   ext α
-  simp only [map_zero, Finsupp.zero_apply]
+  simp only [map_zero, zero_apply]
   by_cases hlen : stringLen α = l
   · rw [repr_strictlyLocalProj_of_eq b l X hlen]
     by_contra hnz
@@ -396,7 +402,7 @@ private lemma strictlyLocalProj_iteratedDoubling_comm_H_eq {N : ℕ} [NeZero N] 
           (mem_periodicArc_iff.mpr ⟨r, Finset.mem_range.mp hr, rfl⟩)) (hH1 _)
     have hcomm :=
       commutator_mem_supportSubmodule_union b hb_one hG_supp (Submodule.add_mem _ h1 h2)
-    rwa [Finset.union_idempotent] at hcomm
+    rwa [Finset.union_self] at hcomm
   calc
     strictlyLocalProj b m ⁅iteratedDoublingAt H2 m i, ∑ j : ZMod N, (H2 j + H1 j)⁆
       = (∑ j : ZMod N, strictlyLocalProj b m ⁅G, H2 j⁆) +
@@ -522,7 +528,7 @@ private lemma descentAh_mem_supported {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} 
     have hg := iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := 3) (by omega) i
     have hm0 := commutator_mem_supportSubmodule_union b hb_one hg h0
     have hm1 := commutator_mem_supportSubmodule_union b hb_one hg h1
-    rw [Finset.union_idempotent] at hm0 hm1
+    rw [Finset.union_self] at hm0 hm1
     exact Submodule.add_mem _ hm0 (Submodule.smul_mem _ _ hm1)
   · simp only [descentAh, hm4e, ↓reduceIte]
     have hs : (∑ r ∈ Finset.range (m - 3), H2 (i + (r : ZMod N))) ∈
@@ -532,7 +538,7 @@ private lemma descentAh_mem_supported {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} 
         (strictlyLocalAtSubmodule_le_supportSubmodule b 2 _ (hH2 _))
     have hc := commutator_mem_supportSubmodule_union b hb_one
       (iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := m - 1) (by omega) i) hs
-    rwa [Finset.union_idempotent] at hc
+    rwa [Finset.union_self] at hc
 
 private lemma descentBh_mem_supported {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} [Fintype σ] [DecidableEq σ]
     [Fintype τ] [Field 𝕜] (b : Module.Basis (Option τ) 𝕜 (Matrix σ σ 𝕜)) (hb_one : b none = 1)
@@ -549,7 +555,7 @@ private lemma descentBh_mem_supported {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} 
     have hg := iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := 3) (by omega) i
     have hm0 := commutator_mem_supportSubmodule_union b hb_one hg h0
     have hm1 := commutator_mem_supportSubmodule_union b hb_one hg h1
-    rw [Finset.union_idempotent] at hm0 hm1
+    rw [Finset.union_self] at hm0 hm1
     exact Submodule.add_mem _ (Submodule.smul_mem _ _ hm0) hm1
   · simp only [descentBh, hm4e, ↓reduceIte]
     have hs1 := supportSubmodule_mono b (periodicArc_add_mem_of_lt i (m := m - 1) (r := m - 4)
@@ -559,7 +565,7 @@ private lemma descentBh_mem_supported {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} 
     have hc := commutator_mem_supportSubmodule_union b hb_one
       (iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := m - 1) (by omega) i)
       (Submodule.add_mem _ hs1 hs2)
-    rwa [Finset.union_idempotent] at hc
+    rwa [Finset.union_self] at hc
 
 private lemma descent_ABh_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*} [Fintype σ] [DecidableEq σ]
     [Fintype τ] [Field 𝕜] [CharZero 𝕜] (b : Module.Basis (Option τ) 𝕜 (Matrix σ σ 𝕜))
@@ -1019,7 +1025,7 @@ private lemma descent_AB_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
     have hAu := commutator_mem_supportSubmodule_union b hb_one
       (iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := m - 1) (by omega) i)
       (Submodule.add_mem _ h1 h2)
-    rw [Finset.union_idempotent] at hAu
+    rw [Finset.union_self] at hAu
     rw [hA i]; exact Submodule.add_mem _ (descentAh_mem_supported b hb_one hH2 hm4 i) hAu
   have hB_supp : ∀ i, B i ∈ supportSubmodule b (periodicArc N i (m - 1)) := fun i ↦ by
     have hs : (∑ r ∈ Finset.range (m - 2), H1 (i + ((1 + r : ℕ) : ZMod N))) ∈
@@ -1029,7 +1035,7 @@ private lemma descent_AB_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
           ⟨1 + r, by rw [Finset.mem_range] at hr; omega, rfl⟩)) (hH1 _)
     have hBu := commutator_mem_supportSubmodule_union b hb_one
       (iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := m - 1) (by omega) i) hs
-    rw [Finset.union_idempotent] at hBu
+    rw [Finset.union_self] at hBu
     rw [hB i]; exact Submodule.add_mem _ (descentBh_mem_supported b hb_one hH2 hm4 i) hBu
   let a : ZMod N → Matrix (ZMod N → σ) (ZMod N → σ) 𝕜 := fun i ↦ localPartAt b (m - 1) i (A i)
   let bL : ZMod N → Matrix (ZMod N → σ) (ZMod N → σ) 𝕜 := fun i ↦ localPartAt b (m - 1) i (B i)

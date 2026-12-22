@@ -66,6 +66,11 @@ $K_s \vee \bigsqcup_{i=1}^p K_{n_i}$.
   `distMatrixSpectralRadius_completeGraph_fin_three_lt_pathGraph_three`,
   `not_distMatrixSpectralRadius_lt_of_not_connected`,
   `exists_lt_not_distMatrixSpectralRadius_lt_of_not_connected`.
+
+## References
+
+* Tingyan Ma, Ligong Wang, *Distance spectral conditions for $ID$-factor-critical and fractional
+  $[a, b]$-factor of graphs*, arXiv:2310.19259 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -200,9 +200,9 @@ theorem koszulRelSubmodule_le_ker_linearMap (ψ : F →ₗ[P] M) :
     koszulRelSubmodule ρ ≤ LinearMap.ker ψ := by
   rw [koszulRelSubmodule_def, Submodule.span_le]; rintro _ ⟨x, y, rfl⟩
   have hx : (ρ x : P) • ψ y = 0 := by
-    rw [← algebraMap_smul B (ρ x : P) (ψ y), RingHom.mem_ker.mp (ρ x).2, zero_smul]
+    rw [← algebraMap_smul B (ρ x : P) (ψ y), RingHom.mem_ker.mp (ρ x).property, zero_smul]
   have hy : (ρ y : P) • ψ x = 0 := by
-    rw [← algebraMap_smul B (ρ y : P) (ψ x), RingHom.mem_ker.mp (ρ y).2, zero_smul]
+    rw [← algebraMap_smul B (ρ y : P) (ψ x), RingHom.mem_ker.mp (ρ y).property, zero_smul]
   change ψ ((ρ x : P) • y - (ρ y : P) • x) = 0; rw [map_sub, map_smul, map_smul, hx, hy, sub_self]
 
 /-- The $B$-linear restriction map $\mathrm{res}_{\pi, \rho} : \mathrm{Hom}_P(F, M) \to
@@ -221,7 +221,7 @@ theorem t2ResLinearMap_def (ψ : F →ₗ[P] M) :
 
 /-- Evaluating `Algebra.t2ResLinearMap ρ M ψ` on `mkRelModKoszul ρ z`. -/
 @[simp, grind =] theorem t2ResLinearMap_mkRelModKoszul (ψ : F →ₗ[P] M) (z : presentationRelKer ρ) :
-    t2ResLinearMap ρ M ψ (mkRelModKoszul ρ z) = ψ z.1 := (rfl)
+    t2ResLinearMap ρ M ψ (mkRelModKoszul ρ z) = ψ z.val := (rfl)
 
 /-- Presentation-model second cotangent module $T^2_{\pi, \rho}(M) = \mathrm{Hom}_P(R_\rho /
 R_{\rho, \mathrm{Kos}}, M) / \mathrm{im}(\mathrm{res}_{\pi, \rho})$. -/
@@ -365,8 +365,8 @@ theorem subsingleton_relModKoszul_of_relKer_le_koszul
   refine ⟨fun q₁ q₂ ↦ ?_⟩
   obtain ⟨z₁, rfl⟩ := mkRelModKoszul_surjective ρ q₁
   obtain ⟨z₂, rfl⟩ := mkRelModKoszul_surjective ρ q₂
-  exact ((mkRelModKoszul_eq_zero_iff ρ).mpr (h z₁.2)).trans
-    ((mkRelModKoszul_eq_zero_iff ρ).mpr (h z₂.2)).symm
+  exact ((mkRelModKoszul_eq_zero_iff ρ).mpr (h z₁.property)).trans
+    ((mkRelModKoszul_eq_zero_iff ρ).mpr (h z₂.property)).symm
 
 /-- **Koszul vanishing of `PresentationT2`**: whenever $R_\rho \subseteq R_{\rho, \mathrm{Kos}}$,
 $T^2_{\pi, \rho}(M) = 0$ for every $B$-module $M$. -/
@@ -480,9 +480,9 @@ $\mathrm{res}_{\pi, \rho_\varepsilon}$ is identically zero. -/
 @[simp] theorem t2ResLinearMap_dualNumberEpsPresentation :
     t2ResLinearMap (dualNumberEpsPresentation k) k = 0 := by
   ext ψ q; obtain ⟨z, rfl⟩ := mkRelModKoszul_surjective _ q
-  have hz : z.1 ∈ Ideal.span {DualNumber.eps} := by
-    rw [← presentationRelKer_dualNumberEpsPresentation k]; exact z.2
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hz; change ψ z.1 = 0
+  have hz : z.val ∈ Ideal.span {DualNumber.eps} := by
+    rw [← presentationRelKer_dualNumberEpsPresentation k]; exact z.property
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hz; change ψ z.val = 0
   have hε : ψ DualNumber.eps = 0 := by
     have hsmul := ψ.map_smul DualNumber.eps 1; rw [smul_eq_mul, mul_one, Algebra.smul_def] at hsmul
     change ψ DualNumber.eps = (DualNumber.eps : DualNumber k).fst * ψ 1 at hsmul; simpa using hsmul
@@ -499,24 +499,24 @@ noncomputable def dualNumberPresentationT2Equiv :
   let q₀ : RelModKoszul ρ := mkRelModKoszul ρ z₀
   let ev : (RelModKoszul ρ →ₗ[DualNumber k] k) →ₗ[k] k :=
     { toFun φ := φ q₀, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  have hz_fst (z : presentationRelKer ρ) : z.1.fst = 0 := by
-    have hz : z.1 ∈ Ideal.span {DualNumber.eps} := by
-      rw [← presentationRelKer_dualNumberEpsPresentation k]; exact z.2
+  have hz_fst (z : presentationRelKer ρ) : z.val.fst = 0 := by
+    have hz : z.val ∈ Ideal.span {DualNumber.eps} := by
+      rw [← presentationRelKer_dualNumberEpsPresentation k]; exact z.property
     exact DualNumber.fst_eq_zero_iff_eps_dvd.mpr (Ideal.mem_span_singleton.mp hz)
   let mkHom (c : k) : RelModKoszul ρ →ₗ[DualNumber k] k :=
     Submodule.liftQ (koszulRelSubmoduleInKer ρ)
-      { toFun z := z.1.snd * c, map_add' _ _ := by simp [add_mul]
+      { toFun z := z.val.snd * c, map_add' _ _ := by simp [add_mul]
         map_smul' r x := by
-          change (r * x.1).snd * c = r.fst * (x.1.snd * c); simp [hz_fst x, mul_assoc] }
+          change (r * x.val).snd * c = r.fst * (x.val.snd * c); simp [hz_fst x, mul_assoc] }
       fun z hz ↦ by
-        have hbot : z.1 ∈ (⊥ : Submodule (DualNumber k) (DualNumber k)) := by
+        have hbot : z.val ∈ (⊥ : Submodule (DualNumber k) (DualNumber k)) := by
           rw [← koszulRelSubmodule_dualNumberEpsPresentation k]; exact hz
-        simp [show z.1 = 0 from hbot]
+        simp [show z.val = 0 from hbot]
   have hev_left : Function.LeftInverse mkHom ev := fun φ ↦ by
     ext q; obtain ⟨z, rfl⟩ := mkRelModKoszul_surjective ρ q
-    have hzeq : z = (TrivSqZeroExt.inl z.1.snd : DualNumber k) • z₀ := Subtype.ext <| by
+    have hzeq : z = (TrivSqZeroExt.inl z.val.snd : DualNumber k) • z₀ := Subtype.ext <| by
       rw [SetLike.val_smul, smul_eq_mul]; ext <;> simp [z₀, hz_fst z]
-    change z.1.snd * φ q₀ = φ (mkRelModKoszul ρ z)
+    change z.val.snd * φ q₀ = φ (mkRelModKoszul ρ z)
     conv_rhs => rw [hzeq, map_smul, φ.map_smul, Algebra.smul_def]
     rfl
   have hev_right : Function.RightInverse mkHom ev := fun c ↦ by
@@ -877,7 +877,7 @@ associated to $b$ in $\mathrm{Exal}_{k[X_i]}(B, B)$. -/
         ((PaperLib.Ideal.cotangentSquareZero J).pushout β)).symm
       ((PaperLib.Ideal.cotangentSquareZero J).toPushout β
         ((PaperLib.Ideal.cotangentSquareZero J).ι
-          (J.toCotangent ⟨x.1, Ideal.Quotient.eq_zero_iff_mem.1 x.2⟩))) = _
+          (J.toCotangent ⟨x.val, Ideal.Quotient.eq_zero_iff_mem.1 x.property⟩))) = _
     rw [(PaperLib.Ideal.cotangentSquareZero J).toPushout_ι,
       PaperLib.SquareZeroExtension.restrictScalarsRingEquiv_symm_ι]
     rfl
@@ -1037,10 +1037,14 @@ private lemma mem_tjurinaIdeal_X_zero_sq_iff {k : Type u} [Field k]
               hq.2 h2, mul_zero]⟩ }
   refine ⟨fun hP ↦ ?_, fun ⟨hc0, hc1⟩ ↦ ?_⟩
   · have hle : MvPolynomial.tjurinaIdeal f ≤ J₀ := by
+      have h01 : (0 : Fin 1 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (by simp)
+      have h02 : (0 : Fin 1 →₀ ℕ) ≠ Finsupp.single 0 2 := Ne.symm (by simp)
       rw [RingTheory.tjurinaIdeal_le_iff]; refine ⟨?_, fun j ↦ ?_⟩
-      · change f ∈ S; refine ⟨?_, fun _ ↦ ?_⟩ <;> simp [f, X_pow_eq_monomial, coeff_monomial]
+      · change f ∈ S; refine ⟨?_, fun _ ↦ ?_⟩
+        · simp [f, X_pow_eq_monomial, coeff_monomial, h02]
+        · simp [f, X_pow_eq_monomial, coeff_monomial]
       · rw [Subsingleton.elim j 0, hpd]; change C (2 : k) * X 0 ∈ S
-        exact ⟨by simp [X, coeff_C_mul], fun h2 ↦ by simp [h2]⟩
+        exact ⟨by simp [X, coeff_C_mul, h01], fun h2 ↦ by simp [h2]⟩
     exact hle hP
   · rw [P.as_sum]; refine Ideal.sum_mem _ fun d hd ↦ ?_
     rcases Nat.lt_trichotomy (d 0) 1 with hd0 | hd1 | hd2
@@ -1099,7 +1103,7 @@ private noncomputable def tjurinaXZeroSqEquivOfTwoEqZero {k : Type u} [Field k] 
       C (desc (RingTheory.mkTjurina D f p)).2 * X 0) = RingTheory.mkTjurina D f p
     rw [hdesc, eq_comm, ← sub_eq_zero, ← map_sub, RingTheory.mkTjurina_eq_zero_iff]
     exact mem_tjurinaIdeal_X_zero_sq_iff.mpr
-      ⟨by simp [c01, X, coeff_C_mul], fun _ ↦ by simp [c01, X, coeff_C_mul, hneq]⟩
+      ⟨by simp [c01, X, coeff_C_mul, hneq], fun _ ↦ by simp [c01, X, coeff_C_mul]⟩
 
 /-- **Singular double-point witness**: over any field $k$, $T^1(k[X_0]/(X_0^2)/k)$ is nontrivial. -/
 theorem nontrivial_intrinsicCotangentT1_X_zero_sq {k : Type u} [Field k] :

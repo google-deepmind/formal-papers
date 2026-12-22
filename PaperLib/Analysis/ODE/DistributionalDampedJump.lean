@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Distribution.DuBoisReymond
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Distributional Damped Second-Order ODEs with Measure Forcing and Derivative Jumps

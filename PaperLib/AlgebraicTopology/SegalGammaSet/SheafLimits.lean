@@ -42,6 +42,12 @@ together with levelwise filtered-colimit detection.
   `SegalGammaSet.CommSAlgebraOver.isColimitFilteredColimitCocone`,
   `SegalGammaSet.CommSAlgebraOver.isColimitOfIsFilteredForallType`: explicit filtered colimits and
   levelwise filtered-colimit detection in `SegalGammaSet.CommSAlgebraOver K`.
+
+## References
+
+* Alain Connes, Caterina Consani, *The Absolute Twistor Line and the Geometry of
+  $\overline{\text{Spec}\, \mathbf Z}$*, arXiv:2609.00299 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -119,13 +125,13 @@ def quotientHomEquiv (A : CommSAlgebraOver K) (c : SAlgebra.Congruence A.toSAlge
     change ψ.toHom.toHom.app _ (_root_.Quotient.mk (c.r _) _) =
       ψ.toHom.toHom.app _ (_root_.Quotient.mk (c.r _) _)
     rw [_root_.Quotient.sound h]⟩
-  invFun φ := quotientLift c φ.1 φ.2
+  invFun φ := quotientLift c φ.val φ.property
   left_inv ψ := hom_ext fun _ z ↦ _root_.Quotient.inductionOn z fun _ ↦ rfl
-  right_inv φ := Subtype.ext (quotientMkHom_comp_quotientLift c φ.1 φ.2)
+  right_inv φ := Subtype.ext (quotientMkHom_comp_quotientLift c φ.val φ.property)
 
 @[simp, grind =] lemma quotientHomEquiv_apply (A : CommSAlgebraOver K)
     (c : SAlgebra.Congruence A.toSAlgebra) (B : CommSAlgebraOver K) (ψ : A.quotient c ⟶ B) :
-    (quotientHomEquiv A c B ψ).1 = quotientMkHom A c ≫ ψ := rfl
+    (quotientHomEquiv A c B ψ).val = quotientMkHom A c ≫ ψ := rfl
 
 end Quotient
 
@@ -142,33 +148,35 @@ def pullback (f : A ⟶ C) (g : B ⟶ C) : CommSAlgebraOver K where
       zero := fun k ↦ ⟨(A.toSAlgebra.zero k, B.toSAlgebra.zero k), by
         rw [SModule.app_zero, SModule.app_zero]⟩
       subsingleton_zero := ⟨fun x y ↦ Subtype.ext (Prod.ext
-        ((A.toSAlgebra.eq_zero_of_zero x.1.1).trans (A.toSAlgebra.eq_zero_of_zero y.1.1).symm)
-        ((B.toSAlgebra.eq_zero_of_zero x.1.2).trans (B.toSAlgebra.eq_zero_of_zero y.1.2).symm))⟩
-      map := fun h p ↦ ⟨(A.toSAlgebra.map h p.1.1, B.toSAlgebra.map h p.1.2), by
-        rw [SModule.naturality, SModule.naturality, p.2]⟩
+        ((A.toSAlgebra.eq_zero_of_zero x.val.1).trans
+          (A.toSAlgebra.eq_zero_of_zero y.val.1).symm)
+        ((B.toSAlgebra.eq_zero_of_zero x.val.2).trans
+          (B.toSAlgebra.eq_zero_of_zero y.val.2).symm))⟩
+      map := fun h p ↦ ⟨(A.toSAlgebra.map h p.val.1, B.toSAlgebra.map h p.val.2), by
+        rw [SModule.naturality, SModule.naturality, p.property]⟩
       map_zero := fun h ↦ Subtype.ext (Prod.ext (A.toSAlgebra.map_zero h) (B.toSAlgebra.map_zero h))
-      map_id := fun k p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.map_id k p.1.1)
-        (B.toSAlgebra.map_id k p.1.2))
-      map_comp := fun h₁ h₂ p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.map_comp h₁ h₂ p.1.1)
-        (B.toSAlgebra.map_comp h₁ h₂ p.1.2))
+      map_id := fun k p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.map_id k p.val.1)
+        (B.toSAlgebra.map_id k p.val.2))
+      map_comp := fun h₁ h₂ p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.map_comp h₁ h₂ p.val.1)
+        (B.toSAlgebra.map_comp h₁ h₂ p.val.2))
       one := ⟨(A.toSAlgebra.one, B.toSAlgebra.one), by rw [f.toHom.map_one, g.toHom.map_one]⟩
-      mul := fun p q ↦ ⟨(A.toSAlgebra.mul p.1.1 q.1.1, B.toSAlgebra.mul p.1.2 q.1.2), by
-        rw [f.toHom.map_mul, g.toHom.map_mul, p.2, q.2]⟩
-      mul_zero_left := fun q ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_zero_left q.1.1)
-        (B.toSAlgebra.mul_zero_left q.1.2))
-      mul_zero_right := fun p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_zero_right p.1.1)
-        (B.toSAlgebra.mul_zero_right p.1.2))
+      mul := fun p q ↦ ⟨(A.toSAlgebra.mul p.val.1 q.val.1, B.toSAlgebra.mul p.val.2 q.val.2), by
+        rw [f.toHom.map_mul, g.toHom.map_mul, p.property, q.property]⟩
+      mul_zero_left := fun q ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_zero_left q.val.1)
+        (B.toSAlgebra.mul_zero_left q.val.2))
+      mul_zero_right := fun p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_zero_right p.val.1)
+        (B.toSAlgebra.mul_zero_right p.val.2))
       mul_naturality := fun h₁ h₂ p q ↦ Subtype.ext (Prod.ext
-        (A.toSAlgebra.mul_naturality h₁ h₂ p.1.1 q.1.1)
-        (B.toSAlgebra.mul_naturality h₁ h₂ p.1.2 q.1.2))
-      one_mul := fun q ↦ Subtype.ext (Prod.ext (A.toSAlgebra.one_mul q.1.1)
-        (B.toSAlgebra.one_mul q.1.2))
-      mul_one := fun p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_one p.1.1)
-        (B.toSAlgebra.mul_one p.1.2))
+        (A.toSAlgebra.mul_naturality h₁ h₂ p.val.1 q.val.1)
+        (B.toSAlgebra.mul_naturality h₁ h₂ p.val.2 q.val.2))
+      one_mul := fun q ↦ Subtype.ext (Prod.ext (A.toSAlgebra.one_mul q.val.1)
+        (B.toSAlgebra.one_mul q.val.2))
+      mul_one := fun p ↦ Subtype.ext (Prod.ext (A.toSAlgebra.mul_one p.val.1)
+        (B.toSAlgebra.mul_one p.val.2))
       mul_assoc := fun p q r ↦ Subtype.ext (Prod.ext
-        (A.toSAlgebra.mul_assoc p.1.1 q.1.1 r.1.1)
-        (B.toSAlgebra.mul_assoc p.1.2 q.1.2 r.1.2)) }
-  isComm := fun p q ↦ Subtype.ext (Prod.ext (A.isComm p.1.1 q.1.1) (B.isComm p.1.2 q.1.2))
+        (A.toSAlgebra.mul_assoc p.val.1 q.val.1 r.val.1)
+        (B.toSAlgebra.mul_assoc p.val.2 q.val.2 r.val.2)) }
+  isComm := fun p q ↦ Subtype.ext (Prod.ext (A.isComm p.val.1 q.val.1) (B.isComm p.val.2 q.val.2))
   structureHom :=
     { toHom := SModule.homMk
         (fun k c ↦ ⟨(A.structureHom.toHom.app k c, B.structureHom.toHom.app k c),
@@ -184,25 +192,25 @@ def pullback (f : A ⟶ C) (g : B ⟶ C) : CommSAlgebraOver K where
 
 /-- First projection $A \times_C B \longrightarrow A$ out of `CommSAlgebraOver.pullback`. -/
 def pullbackFst (f : A ⟶ C) (g : B ⟶ C) : pullback f g ⟶ A :=
-  homMk ⟨SModule.homMk (fun _ p ↦ p.1.1) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
+  homMk ⟨SModule.homMk (fun _ p ↦ p.val.1) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
     (SAlgebra.hom_ext fun _ _ ↦ rfl)
 
 /-- Second projection $A \times_C B \longrightarrow B$ out of `CommSAlgebraOver.pullback`. -/
 def pullbackSnd (f : A ⟶ C) (g : B ⟶ C) : pullback f g ⟶ B :=
-  homMk ⟨SModule.homMk (fun _ p ↦ p.1.2) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
+  homMk ⟨SModule.homMk (fun _ p ↦ p.val.2) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
     (SAlgebra.hom_ext fun _ _ ↦ rfl)
 
 @[simp, grind =] lemma pullbackFst_app (f : A ⟶ C) (g : B ⟶ C) (k : ℕ)
     (p : (pullback f g).toSAlgebra.obj k) :
-    (pullbackFst f g).toHom.toHom.app k p = p.1.1 := rfl
+    (pullbackFst f g).toHom.toHom.app k p = p.val.1 := rfl
 
 @[simp, grind =] lemma pullbackSnd_app (f : A ⟶ C) (g : B ⟶ C) (k : ℕ)
     (p : (pullback f g).toSAlgebra.obj k) :
-    (pullbackSnd f g).toHom.toHom.app k p = p.1.2 := rfl
+    (pullbackSnd f g).toHom.toHom.app k p = p.val.2 := rfl
 
 /-- Commutativity of the pullback square for `CommSAlgebraOver.pullback`. -/
 theorem pullbackFst_comp_eq_pullbackSnd_comp (f : A ⟶ C) (g : B ⟶ C) :
-    pullbackFst f g ≫ f = pullbackSnd f g ≫ g := hom_ext fun _ p ↦ p.2
+    pullbackFst f g ≫ f = pullbackSnd f g ≫ g := hom_ext fun _ p ↦ p.property
 
 /-- Universal lift into `CommSAlgebraOver.pullback`. -/
 def pullbackLift (f : A ⟶ C) (g : B ⟶ C) {D : CommSAlgebraOver K}
@@ -254,21 +262,22 @@ def equalizer (f g : A ⟶ B) : CommSAlgebraOver K where
     { obj := fun k ↦ {a : A.toSAlgebra.obj k // f.toHom.toHom.app k a = g.toHom.toHom.app k a}
       zero := fun k ↦ ⟨A.toSAlgebra.zero k, by rw [SModule.app_zero, SModule.app_zero]⟩
       subsingleton_zero := ⟨fun x y ↦ Subtype.ext
-        ((A.toSAlgebra.eq_zero_of_zero x.1).trans (A.toSAlgebra.eq_zero_of_zero y.1).symm)⟩
-      map := fun h a ↦ ⟨A.toSAlgebra.map h a.1, by rw [SModule.naturality, SModule.naturality, a.2]⟩
+        ((A.toSAlgebra.eq_zero_of_zero x.val).trans (A.toSAlgebra.eq_zero_of_zero y.val).symm)⟩
+      map := fun h a ↦ ⟨A.toSAlgebra.map h a.val, by
+        rw [SModule.naturality, SModule.naturality, a.property]⟩
       map_zero := fun h ↦ Subtype.ext (A.toSAlgebra.map_zero h)
-      map_id := fun k a ↦ Subtype.ext (A.toSAlgebra.map_id k a.1)
-      map_comp := fun h₁ h₂ a ↦ Subtype.ext (A.toSAlgebra.map_comp h₁ h₂ a.1)
+      map_id := fun k a ↦ Subtype.ext (A.toSAlgebra.map_id k a.val)
+      map_comp := fun h₁ h₂ a ↦ Subtype.ext (A.toSAlgebra.map_comp h₁ h₂ a.val)
       one := ⟨A.toSAlgebra.one, by rw [f.toHom.map_one, g.toHom.map_one]⟩
-      mul := fun a b ↦ ⟨A.toSAlgebra.mul a.1 b.1, by
-        rw [f.toHom.map_mul, g.toHom.map_mul, a.2, b.2]⟩
-      mul_zero_left := fun b ↦ Subtype.ext (A.toSAlgebra.mul_zero_left b.1)
-      mul_zero_right := fun a ↦ Subtype.ext (A.toSAlgebra.mul_zero_right a.1)
-      mul_naturality := fun h₁ h₂ a b ↦ Subtype.ext (A.toSAlgebra.mul_naturality h₁ h₂ a.1 b.1)
-      one_mul := fun b ↦ Subtype.ext (A.toSAlgebra.one_mul b.1)
-      mul_one := fun a ↦ Subtype.ext (A.toSAlgebra.mul_one a.1)
-      mul_assoc := fun a b c ↦ Subtype.ext (A.toSAlgebra.mul_assoc a.1 b.1 c.1) }
-  isComm := fun a b ↦ Subtype.ext (A.isComm a.1 b.1)
+      mul := fun a b ↦ ⟨A.toSAlgebra.mul a.val b.val, by
+        rw [f.toHom.map_mul, g.toHom.map_mul, a.property, b.property]⟩
+      mul_zero_left := fun b ↦ Subtype.ext (A.toSAlgebra.mul_zero_left b.val)
+      mul_zero_right := fun a ↦ Subtype.ext (A.toSAlgebra.mul_zero_right a.val)
+      mul_naturality := fun h₁ h₂ a b ↦ Subtype.ext (A.toSAlgebra.mul_naturality h₁ h₂ a.val b.val)
+      one_mul := fun b ↦ Subtype.ext (A.toSAlgebra.one_mul b.val)
+      mul_one := fun a ↦ Subtype.ext (A.toSAlgebra.mul_one a.val)
+      mul_assoc := fun a b c ↦ Subtype.ext (A.toSAlgebra.mul_assoc a.val b.val c.val) }
+  isComm := fun a b ↦ Subtype.ext (A.isComm a.val b.val)
   structureHom :=
     { toHom := SModule.homMk
         (fun k c ↦ ⟨A.structureHom.toHom.app k c,
@@ -282,15 +291,15 @@ def equalizer (f g : A ⟶ B) : CommSAlgebraOver K where
 /-- Canonical equalizer inclusion $\mathrm{eq}(f, g) \hookrightarrow A$ in
 `CommSAlgebraOver K`. -/
 def equalizerι (f g : A ⟶ B) : equalizer f g ⟶ A :=
-  homMk ⟨SModule.homMk (fun _ a ↦ a.1) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
+  homMk ⟨SModule.homMk (fun _ a ↦ a.val) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
     (SAlgebra.hom_ext fun _ _ ↦ rfl)
 
 @[simp, grind =] lemma equalizerι_app (f g : A ⟶ B) (k : ℕ) (a : (equalizer f g).toSAlgebra.obj k) :
-    (equalizerι f g).toHom.toHom.app k a = a.1 := rfl
+    (equalizerι f g).toHom.toHom.app k a = a.val := rfl
 
 /-- Equalizer condition $\iota \circ f = \iota \circ g$ for `CommSAlgebraOver.equalizer`. -/
 theorem equalizerι_comp_eq (f g : A ⟶ B) : equalizerι f g ≫ f = equalizerι f g ≫ g :=
-  hom_ext fun _ a ↦ a.2
+  hom_ext fun _ a ↦ a.property
 
 /-- Universal lift into `CommSAlgebraOver.equalizer`. -/
 def equalizerLift (f g : A ⟶ B) {D : CommSAlgebraOver K} (h : D ⟶ A) (hh : h ≫ f = h ≫ g) :
@@ -325,21 +334,22 @@ def fixedSubalgebra (A : CommSAlgebraOver K) (S : Set (A ⟶ A)) : CommSAlgebraO
     { obj := fun k ↦ {a : A.toSAlgebra.obj k // ∀ φ ∈ S, φ.toHom.toHom.app k a = a}
       zero := fun k ↦ ⟨A.toSAlgebra.zero k, fun φ _ ↦ SModule.app_zero φ.toHom.toHom k⟩
       subsingleton_zero := ⟨fun x y ↦ Subtype.ext
-        ((A.toSAlgebra.eq_zero_of_zero x.1).trans (A.toSAlgebra.eq_zero_of_zero y.1).symm)⟩
-      map := fun h a ↦ ⟨A.toSAlgebra.map h a.1, fun φ hφ ↦ by rw [SModule.naturality, a.2 φ hφ]⟩
+        ((A.toSAlgebra.eq_zero_of_zero x.val).trans (A.toSAlgebra.eq_zero_of_zero y.val).symm)⟩
+      map := fun h a ↦ ⟨A.toSAlgebra.map h a.val, fun φ hφ ↦ by
+        rw [SModule.naturality, a.property φ hφ]⟩
       map_zero := fun h ↦ Subtype.ext (A.toSAlgebra.map_zero h)
-      map_id := fun k a ↦ Subtype.ext (A.toSAlgebra.map_id k a.1)
-      map_comp := fun h₁ h₂ a ↦ Subtype.ext (A.toSAlgebra.map_comp h₁ h₂ a.1)
+      map_id := fun k a ↦ Subtype.ext (A.toSAlgebra.map_id k a.val)
+      map_comp := fun h₁ h₂ a ↦ Subtype.ext (A.toSAlgebra.map_comp h₁ h₂ a.val)
       one := ⟨A.toSAlgebra.one, fun φ _ ↦ φ.toHom.map_one⟩
-      mul := fun a b ↦ ⟨A.toSAlgebra.mul a.1 b.1, fun φ hφ ↦ by
-        rw [φ.toHom.map_mul, a.2 φ hφ, b.2 φ hφ]⟩
-      mul_zero_left := fun b ↦ Subtype.ext (A.toSAlgebra.mul_zero_left b.1)
-      mul_zero_right := fun a ↦ Subtype.ext (A.toSAlgebra.mul_zero_right a.1)
-      mul_naturality := fun h₁ h₂ a b ↦ Subtype.ext (A.toSAlgebra.mul_naturality h₁ h₂ a.1 b.1)
-      one_mul := fun b ↦ Subtype.ext (A.toSAlgebra.one_mul b.1)
-      mul_one := fun a ↦ Subtype.ext (A.toSAlgebra.mul_one a.1)
-      mul_assoc := fun a b c ↦ Subtype.ext (A.toSAlgebra.mul_assoc a.1 b.1 c.1) }
-  isComm := fun a b ↦ Subtype.ext (A.isComm a.1 b.1)
+      mul := fun a b ↦ ⟨A.toSAlgebra.mul a.val b.val, fun φ hφ ↦ by
+        rw [φ.toHom.map_mul, a.property φ hφ, b.property φ hφ]⟩
+      mul_zero_left := fun b ↦ Subtype.ext (A.toSAlgebra.mul_zero_left b.val)
+      mul_zero_right := fun a ↦ Subtype.ext (A.toSAlgebra.mul_zero_right a.val)
+      mul_naturality := fun h₁ h₂ a b ↦ Subtype.ext (A.toSAlgebra.mul_naturality h₁ h₂ a.val b.val)
+      one_mul := fun b ↦ Subtype.ext (A.toSAlgebra.one_mul b.val)
+      mul_one := fun a ↦ Subtype.ext (A.toSAlgebra.mul_one a.val)
+      mul_assoc := fun a b c ↦ Subtype.ext (A.toSAlgebra.mul_assoc a.val b.val c.val) }
+  isComm := fun a b ↦ Subtype.ext (A.isComm a.val b.val)
   structureHom :=
     { toHom := SModule.homMk
         (fun k c ↦ ⟨A.structureHom.toHom.app k c, fun φ _ ↦
@@ -351,12 +361,12 @@ def fixedSubalgebra (A : CommSAlgebraOver K) (S : Set (A ⟶ A)) : CommSAlgebraO
 
 /-- Canonical inclusion morphism $A^S \hookrightarrow A$ from `CommSAlgebraOver.fixedSubalgebra`. -/
 def fixedSubalgebraι (A : CommSAlgebraOver K) (S : Set (A ⟶ A)) : fixedSubalgebra A S ⟶ A :=
-  homMk ⟨SModule.homMk (fun _ a ↦ a.1) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
+  homMk ⟨SModule.homMk (fun _ a ↦ a.val) (fun _ ↦ rfl) (fun _ _ ↦ rfl), rfl, fun _ _ ↦ rfl⟩
     (SAlgebra.hom_ext fun _ _ ↦ rfl)
 
 @[simp, grind =] lemma fixedSubalgebraι_comp_eq (A : CommSAlgebraOver K) (S : Set (A ⟶ A))
     {φ : A ⟶ A} (hφ : φ ∈ S) : fixedSubalgebraι A S ≫ φ = fixedSubalgebraι A S :=
-  hom_ext fun _ a ↦ a.2 φ hφ
+  hom_ext fun _ a ↦ a.property φ hφ
 
 /-- Universal lift into `CommSAlgebraOver.fixedSubalgebra`. -/
 def fixedSubalgebraLift (A : CommSAlgebraOver K) (S : Set (A ⟶ A)) {D : CommSAlgebraOver K}

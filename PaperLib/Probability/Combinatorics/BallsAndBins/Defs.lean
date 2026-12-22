@@ -4,7 +4,11 @@ public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Probability.UniformOn
 
 import PaperLib.Combinatorics.Enumerative.Twelvefold
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Balls-and-Bins Occupancy Distribution, Surjection Expansion, and Compression Sandwich
@@ -47,6 +51,11 @@ and uniformly at random to `M` distinguishable bins:
   `ProbabilityTheory.ballsBinsLeProb_le_choose_div_choose_mul_pow`,
   `ProbabilityTheory.choose_div_choose_mul_pow_mul_sub_le_ballsBinsLeProb`.
 - `ProbabilityTheory.ballsBinsLeProb_two_two_one`.
+
+## References
+
+* Yan Hao Ling, Jonathan Scarlett, *Exact Error Exponents of Concatenated Codes for DNA
+  Storage*, arXiv:2409.01223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -566,7 +575,7 @@ theorem ballsBinsEqProb_eq_choose_mul_div_pow_mul_self (N M i : ℕ) :
             refine ⟨Finset.mem_univ _, fun b ↦ ?_⟩
             have hmem : (iso b : Fin M) ∈ Finset.univ.image f := by
               rw [him]
-              exact (iso b).2
+              exact (iso b).property
             obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hmem
             refine ⟨a, ?_⟩
             rw [iso.symm_apply_eq]
@@ -583,7 +592,7 @@ theorem ballsBinsEqProb_eq_choose_mul_div_pow_mul_self (N M i : ℕ) :
                 simp only [Finset.mem_image, Finset.mem_univ, true_and]
                 constructor
                 · rintro ⟨a, rfl⟩
-                  exact (iso (g a)).2
+                  exact (iso (g a)).property
                 · intro hb
                   obtain ⟨a, ha⟩ := hgsurj (iso.symm ⟨b, hb⟩)
                   exact ⟨a, by simpa using congrArg Subtype.val (congrArg iso ha)⟩

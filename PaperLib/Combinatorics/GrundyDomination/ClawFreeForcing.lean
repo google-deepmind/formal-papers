@@ -337,41 +337,41 @@ private lemma exists_forcing_extension_of_connected_induce {V : Type*} [Fintype 
   let n := Fintype.card (S : Set G.triangleEdgeSubgraph.ConnectedComponent)
   have hstep : ∀ i : Fin n, 0 < i.val →
       ∃ j : Fin n, j.val < i.val ∧ ∃ y : V,
-        ∀ B : Set V, (e j).1.supp ⊆ G.zeroForcingClosure B →
-          y ∈ G.zeroForcingClosure B → (e i).1.supp ⊆ G.zeroForcingClosure B := by
+        ∀ B : Set V, (e j).val.supp ⊆ G.zeroForcingClosure B →
+          y ∈ G.zeroForcingClosure B → (e i).val.supp ⊆ G.zeroForcingClosure B := by
     intro i hi
     obtain ⟨j, hji, hadj⟩ := hprev i hi
     obtain ⟨hne, u, hu, x, hx, hux⟩ := triangleUnitGraph_adj.mp hadj
-    obtain ⟨y, _, hy_spec⟩ := exists_step_vertex_of_unit_portal hconn hcf hreg hneK4 (e i).1
+    obtain ⟨y, _, hy_spec⟩ := exists_step_vertex_of_unit_portal hconn hcf hreg hneK4 (e i).val
       hx (not_mem_supp_of_ne hne hu) hux
     exact ⟨j, hji, y, fun B hj hy ↦ hy_spec B ((mk_eq_of_mem_supp hu).symm ▸ hj) hy⟩
-  let I : Finset (Fin n) := Finset.univ.filter fun i ↦ (e i).1 ∉ Free
+  let I : Finset (Fin n) := Finset.univ.filter fun i ↦ (e i).val ∉ Free
   let defaultV : V := hconn.nonempty.some
   let stepV : Fin n → V := fun i ↦
     if hi : 0 < i.val then (hstep i hi).choose_spec.2.choose else defaultV
   let B₁ : Finset V := I.image stepV
   have hI_card : I.card ≤ (S \ Free).card := by
-    refine Finset.card_le_card_of_injOn (fun i ↦ (e i).1) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun i ↦ (e i).val) ?_ ?_
     · intro i hi
       simp only [I, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      exact Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨(e i).2, hi⟩)
+      exact Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨(e i).property, hi⟩)
     · intro i₁ _ i₂ _ heq
       exact e.injective (Subtype.ext heq)
   have hB₁_card : B₁.card ≤ (S \ Free).card := Finset.card_image_le.trans hI_card
   have hB₀_sub : (B₀ : Set V) ⊆ ((B₀ ∪ B₁ : Finset V) : Set V) := fun v hv ↦ by simp [hv]
   have hcov_fin : ∀ k : ℕ, ∀ i : Fin n, i.val = k →
-      (e i).1.supp ⊆ G.zeroForcingClosure ((B₀ ∪ B₁ : Finset V) : Set V) := by
+      (e i).val.supp ⊆ G.zeroForcingClosure ((B₀ ∪ B₁ : Finset V) : Set V) := by
     intro k
     induction k using Nat.strongRecOn with
     | ind k ih =>
       intro i hik
-      by_cases hiFree : (e i).1 ∈ Free
-      · exact (hFree (e i).1 hiFree).trans (G.zeroForcingClosure_mono hB₀_sub)
+      by_cases hiFree : (e i).val ∈ Free
+      · exact (hFree (e i).val hiFree).trans (G.zeroForcingClosure_mono hB₀_sub)
       · have hi_pos : 0 < i.val := by
           by_contra h0
           have hi0 : i = ⟨0, Fintype.card_pos_iff.mpr hS.nonempty⟩ :=
             Fin.ext (Nat.eq_zero_of_not_pos h0)
-          have heq : (e i).1 = r := by rw [hi0, he0]
+          have heq : (e i).val = r := by rw [hi0, he0]
           exact hiFree (heq ▸ hrFree)
         have hiI : i ∈ I := by simp [I, hiFree]
         have hstep_mem : stepV i ∈ G.zeroForcingClosure ((B₀ ∪ B₁ : Finset V) : Set V) :=
@@ -380,14 +380,14 @@ private lemma exists_forcing_extension_of_connected_induce {V : Type*} [Fintype 
         set j := (hstep i hi_pos).choose
         have hji : j.val < i.val := (hstep i hi_pos).choose_spec.1
         have hspec := (hstep i hi_pos).choose_spec.2.choose_spec
-        have hj_cov : (e j).1.supp ⊆ G.zeroForcingClosure ((B₀ ∪ B₁ : Finset V) : Set V) :=
+        have hj_cov : (e j).val.supp ⊆ G.zeroForcingClosure ((B₀ ∪ B₁ : Finset V) : Set V) :=
           ih j.val (hik ▸ hji) j rfl
         have hstep_eq : stepV i = (hstep i hi_pos).choose_spec.2.choose := by
           simp [stepV, hi_pos]
         exact hspec ((B₀ ∪ B₁ : Finset V) : Set V) hj_cov (hstep_eq ▸ hstep_mem)
   refine ⟨B₁, hB₁_card, fun C hCS ↦ ?_⟩
   let i : Fin n := e.symm ⟨C, hCS⟩
-  have hei : (e i).1 = C := by simp [i]
+  have hei : (e i).val = C := by simp [i]
   simpa [hei] using hcov_fin i.val i rfl
 
 private lemma two_le_card_units_of_exists_triangleUnit {V : Type*} [Fintype V]
@@ -539,7 +539,7 @@ private lemma connected_induce_erase_two {U : Type*} {K : SimpleGraph U}
     (hH : ((K.induce {u : U | u ≠ a}).induce {u : {u : U | u ≠ a} | u ≠ ⟨b, hab⟩}).Connected) :
     (K.induce {u : U | u ≠ a ∧ u ≠ b}).Connected := by
   let f : {u : {u : U | u ≠ a} | u ≠ ⟨b, hab⟩} → {u : U | u ≠ a ∧ u ≠ b} :=
-    fun x ↦ ⟨x.1.1, x.1.2, fun h ↦ x.2 (Subtype.ext h)⟩
+    fun x ↦ ⟨x.val.val, x.val.property, fun h ↦ x.property (Subtype.ext h)⟩
   have hf_surj : Function.Surjective f := by
     rintro ⟨u, hua, hub⟩
     exact ⟨⟨⟨u, hua⟩, fun h ↦ hub (congrArg Subtype.val h)⟩, rfl⟩

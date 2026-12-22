@@ -83,9 +83,9 @@ private lemma nbdFilter_cons (hn : 0 < n) (a : Fin n) (S : List (Fin n)) :
 private lemma continuousOn_nbdPhiStep {E_in : Type*} [NormedAddCommGroup E_in]
     [NormedSpace ℝ E_in] {H_op : E_in → ℝ} (hH : ContDiff ℝ ∞ H_op) (m : ℕ)
     {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {Y : ℕ → EuclideanSpace ℝ (Fin n) → ℝ → E_in}
-    (hY : ∀ j : Fin m, ContinuousOn (uncurry (Y j.1)) S) :
+    (hY : ∀ j : Fin m, ContinuousOn (uncurry (Y j.val)) S) :
     ContinuousOn (fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦
-      ΦStep H_op m (fun j : Fin m ↦ Y j.1 z.1 z.2)) S :=
+      ΦStep H_op m (fun j : Fin m ↦ Y j.val z.1 z.2)) S :=
   (contDiff_ΦStep hH m).continuous.comp_continuousOn (continuousOn_pi.mpr hY)
 
 private def nbdJet4TruncAt (hn : 0 < n)
@@ -549,7 +549,7 @@ private lemma boundary_normal_base_case (hn : 0 < n)
   let w_num : EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun y t ↦
     getPrev (List.replicate (r + 1) (lastIdx hn)) 1 y t -
       fderiv ℝ F_ext (B_trunc 0 y t) (B_trunc (r + 1) y t) -
-      ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.1 y t)
+      ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.val y t)
   refine ⟨fun y t ↦ w_num y t / A_last y t, ?_, ?_⟩
   · refine ContinuousOn.div ?_ hA_cont
       (fun z hz ↦ ne_of_gt (lt_of_lt_of_le hlam₁ (hA_pos z.1 hz.1 z.2 hz.2)))
@@ -561,7 +561,7 @@ private lemma boundary_normal_base_case (hn : 0 < n)
       (((hF_cd.fderiv_right (m := ∞) (by simp)).continuous.comp_continuousOn
         (hB_cont 0 (Nat.zero_le _))).clm_apply (hB_cont (r + 1) le_rfl))
     have hphi_c := continuousOn_nbdPhiStep hF_cd (r + 1) (S := S_hb ×ˢ Ico (0 : ℝ) τ_fin)
-      (Y := B_trunc) (fun j ↦ hB_cont j.1 (by omega))
+      (Y := B_trunc) (fun j ↦ hB_cont j.val (by omega))
     exact (h1.sub hfd_c).sub hphi_c
   · intro y hy t ht
     let Yc : ℕ → EuclideanSpace ℝ (Fin n) → ℝ → BootJetSpace n := fun s x' t' ↦
@@ -631,8 +631,9 @@ private lemma boundary_normal_base_case (hn : 0 < n)
         rfl
       rw [hb0]; exact (hA_eq y hy t ht).symm
     rw [h_lhs_eq, hB_lt 0 (Nat.succ_pos r), hB_top, map_add] at hid
-    have hphi_eq : (fun j : Fin (r + 1) ↦ Yc j.1 y t) = fun j : Fin (r + 1) ↦ B_trunc j.1 y t :=
-      funext fun j ↦ hB_lt j.1 j.2
+    have hphi_eq :
+        (fun j : Fin (r + 1) ↦ Yc j.val y t) = fun j : Fin (r + 1) ↦ B_trunc j.val y t :=
+      funext fun j ↦ hB_lt j.val j.isLt
     rw [hphi_eq] at hid
     have hsmul : ((0, 0, 0, Matrix.single (lastIdx hn) (lastIdx hn)
         (canonPartial u_raw (List.replicate (r + 3) (lastIdx hn) ++ []) 0 y t)) :
@@ -650,8 +651,9 @@ private lemma boundary_normal_base_case (hn : 0 < n)
     have hid' : getPrev (List.replicate (r + 1) (lastIdx hn)) 1 y t =
         fderiv ℝ F_ext (B_trunc 0 y t) (B_trunc (r + 1) y t) +
           canonPartial u_raw (List.replicate (r + 3) (lastIdx hn) ++ []) 0 y t * A_last y t +
-          ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.1 y t) :=
-      Eq.trans hid (congrArg (· + ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.1 y t))
+          ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.val y t) :=
+      Eq.trans hid (congrArg
+        (· + ΦStep F_ext (r + 1) (fun j : Fin (r + 1) ↦ B_trunc j.val y t))
         (congrArg (fderiv ℝ F_ext (B_trunc 0 y t) (B_trunc (r + 1) y t) + ·) hterm))
     dsimp only [w_num]; rw [div_eq_iff hA_ne]; linarith [hid']
 
@@ -734,9 +736,9 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
       nbdJet4TruncAt hn getPrev [] 0 s false y t)
   let gridSeq : ℕ → EuclideanSpace ℝ (Fin n) → ℝ → LowerGrid n L.length k := fun s y t ↦
     ((if s = 0 then y else if s = 1 then e_last else 0),
-      fun l σ j ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
-        nbdJet4TruncAt hn getPrev (List.ofFn σ) j.1 s false y t else 0,
-      fun l σ ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
+      fun l σ j ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
+        nbdJet4TruncAt hn getPrev (List.ofFn σ) j.val s false y t else 0,
+      fun l σ ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
         nbdJet4TruncAt hn getPrev (List.ofFn σ) k s false y t else 0)
   let Y_trunc : ℕ → EuclideanSpace ℝ (Fin n) → ℝ →
       BootJetSpace n × BootJet4 n × LowerGrid n L.length k := fun s y t ↦
@@ -773,20 +775,20 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
         (continuousOn_pi.mpr fun l ↦ continuousOn_pi.mpr fun σ ↦ ?_))
       · split_ifs with hσ
         · refine nbdJet4Trunc_cont hn (L := L) getPrev hgetPrev_cont (List.ofFn σ)
-            (fun q hq ↦ ?_) j.1 s false (Or.inr (Or.inl ⟨hs, j.2⟩))
+            (fun q hq ↦ ?_) j.val s false (Or.inr (Or.inl ⟨hs, j.isLt⟩))
           rw [List.mem_ofFn] at hq; rcases hq with ⟨q, rfl⟩; exact hσ q
         · exact continuousOn_const
       · split_ifs with hσ
         · refine nbdJet4Trunc_cont hn (L := L) getPrev hgetPrev_cont (List.ofFn σ)
             (fun q hq ↦ ?_) k s false
-            (Or.inr (Or.inr (Or.inl ⟨hs, rfl, by rw [List.length_ofFn, ← hd_eq]; exact l.2⟩)))
+            (Or.inr (Or.inr (Or.inl ⟨hs, rfl, by rw [List.length_ofFn, ← hd_eq]; exact l.isLt⟩)))
           rw [List.mem_ofFn] at hq; rcases hq with ⟨q, rfl⟩; exact hσ q
         · exact continuousOn_const
     exact hboot_c.prodMk (hcur_c.prodMk hgrid_c)
   let w_num : EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun y t ↦
     getPrev (List.replicate (r + 1) (lastIdx hn) ++ L) (k + 1) y t -
       fderiv ℝ H_op (Y_trunc 0 y t) (Y_trunc (r + 1) y t) -
-      ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.1 y t)
+      ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.val y t)
   refine ⟨fun y t ↦ w_num y t / A_last y t, ?_, ?_⟩
   · refine ContinuousOn.div ?_ hA_cont
       (fun z hz ↦ ne_of_gt (lt_of_lt_of_le hlam₁ (hA_pos z.1 hz.1 z.2 hz.2)))
@@ -798,7 +800,7 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
       (((hH_cd.fderiv_right (m := ∞) (by simp)).continuous.comp_continuousOn
         (hY_cont 0 (Nat.zero_le _))).clm_apply (hY_cont (r + 1) le_rfl))
     have hphi_c := continuousOn_nbdPhiStep hH_cd (r + 1) (S := S_hb ×ˢ Ico (0 : ℝ) τ_fin)
-      (Y := Y_trunc) (fun j ↦ hY_cont j.1 (by omega))
+      (Y := Y_trunc) (fun j ↦ hY_cont j.val (by omega))
     exact (h1.sub hfd_c).sub hphi_c
   · intro y hy t ht
     have : ContinuousSMul ℝ (LowerGrid n L.length k) := inferInstance
@@ -809,9 +811,9 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
       (((if s = 0 then x' else if s = 1 then e_last else 0, nbdCanonJet4 hn u_raw [] 0 s x' t')),
         nbdCanonJet4 hn u_raw L k s x' t',
         ((if s = 0 then x' else if s = 1 then e_last else 0),
-          fun l σ j ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
-            nbdCanonJet4 hn u_raw (List.ofFn σ) j.1 s x' t' else 0,
-          fun l σ ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
+          fun l σ j ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
+            nbdCanonJet4 hn u_raw (List.ofFn σ) j.val s x' t' else 0,
+          fun l σ ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
             nbdCanonJet4 hn u_raw (List.ofFn σ) k s x' t' else 0))
     have hYc_deriv : ∀ s x' t', (x', t') ∈ U_int ×ˢ Ioo 0 τ_fin →
         HasDerivAt (fun θ : ℝ ↦ Yc s (x' + θ • e_last) t') (Yc (s + 1) x' t') 0 :=
@@ -825,20 +827,20 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
         · simpa using hasDerivAt_const (0 : ℝ) (0 : EuclideanSpace ℝ (Fin n))
       have hb := nbdBoot_deriv_dir hn hO_open hu_cd s x' t' hxt'
       have hc := nbdCanonJet4_deriv hn hO_open hu_cd L k s x' t' hxt'
-      have hg1 : HasDerivAt (fun θ : ℝ ↦ fun (l : Fin (L.length + 1)) (σ : Fin l.1 → Fin n)
+      have hg1 : HasDerivAt (fun θ : ℝ ↦ fun (l : Fin (L.length + 1)) (σ : Fin l.val → Fin n)
             (j : Fin k) ↦
-            if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
-              nbdCanonJet4 hn u_raw (List.ofFn σ) j.1 s (x' + θ • e_last) t' else 0)
-          (fun l σ j ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
-            nbdCanonJet4 hn u_raw (List.ofFn σ) j.1 (s + 1) x' t' else 0) 0 :=
+            if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
+              nbdCanonJet4 hn u_raw (List.ofFn σ) j.val s (x' + θ • e_last) t' else 0)
+          (fun l σ j ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
+            nbdCanonJet4 hn u_raw (List.ofFn σ) j.val (s + 1) x' t' else 0) 0 :=
         hasDerivAt_pi.mpr fun l ↦ hasDerivAt_pi.mpr fun σ ↦ hasDerivAt_pi.mpr fun j ↦ by
           split_ifs
-          · exact nbdCanonJet4_deriv hn hO_open hu_cd (List.ofFn σ) j.1 s x' t' hxt'
+          · exact nbdCanonJet4_deriv hn hO_open hu_cd (List.ofFn σ) j.val s x' t' hxt'
           · exact hasDerivAt_const (0 : ℝ) (0 : BootJet4 n)
-      have hg2 : HasDerivAt (fun θ : ℝ ↦ fun (l : Fin L.length) (σ : Fin l.1 → Fin n) ↦
-            if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
+      have hg2 : HasDerivAt (fun θ : ℝ ↦ fun (l : Fin L.length) (σ : Fin l.val → Fin n) ↦
+            if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
               nbdCanonJet4 hn u_raw (List.ofFn σ) k s (x' + θ • e_last) t' else 0)
-          (fun l σ ↦ if ∀ q : Fin l.1, σ q ≠ lastIdx hn then
+          (fun l σ ↦ if ∀ q : Fin l.val, σ q ≠ lastIdx hn then
             nbdCanonJet4 hn u_raw (List.ofFn σ) k (s + 1) x' t' else 0) 0 :=
         hasDerivAt_pi.mpr fun l ↦ hasDerivAt_pi.mpr fun σ ↦ by
           split_ifs
@@ -867,8 +869,8 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
         · funext l σ j
           dsimp only
           split_ifs with hσ
-          · have hj_σ := jet4_eq_canon_of_open hU_open le_rfl hu_cd (List.ofFn σ) j.1
-              (fun z hz s hs ↦ hW_tan_canon (List.ofFn σ) j.1 (fun q hq ↦ by
+          · have hj_σ := jet4_eq_canon_of_open hU_open le_rfl hu_cd (List.ofFn σ) j.val
+              (fun z hz s hs ↦ hW_tan_canon (List.ofFn σ) j.val (fun q hq ↦ by
                 rw [List.mem_ofFn] at hq; rcases hq with ⟨q, rfl⟩; exact hσ q) z hz s hs) hx' ht'
             dsimp only [nbdCanonJet4]; rw [hj_σ]; rfl
           · rfl
@@ -924,7 +926,7 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
           split_ifs with hσ
           · have he := nbdJet4Trunc_eq hn (L := L) getPrev hgetPrev_eq (List.ofFn σ)
               (fun q hq ↦ by rw [List.mem_ofFn] at hq; rcases hq with ⟨q, rfl⟩; exact hσ q)
-              j.1 s false (Or.inr (Or.inl ⟨hs, j.2⟩)) y hy t ht
+              j.val s false (Or.inr (Or.inl ⟨hs, j.isLt⟩)) y hy t ht
             simp [he]
           · rfl
         · funext l σ
@@ -932,7 +934,7 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
           split_ifs with hσ
           · have he := nbdJet4Trunc_eq hn (L := L) getPrev hgetPrev_eq (List.ofFn σ)
               (fun q hq ↦ by rw [List.mem_ofFn] at hq; rcases hq with ⟨q, rfl⟩; exact hσ q)
-              k s false (Or.inr (Or.inr (Or.inl ⟨hs, rfl, by simpa [hd_eq] using l.2⟩)))
+              k s false (Or.inr (Or.inr (Or.inl ⟨hs, rfl, by simpa [hd_eq] using l.isLt⟩)))
               y hy t ht
             simp [he]
           · rfl
@@ -1004,8 +1006,9 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
         exact hfd_H.comp_hasDerivAt 0 hline
       exact hd_std.unique hd_H
     rw [h_lhs_eq, hY_lt 0 (Nat.succ_pos r), hY_top, map_add] at hid
-    have hphi_eq : (fun j : Fin (r + 1) ↦ Yc j.1 y t) = fun j : Fin (r + 1) ↦ Y_trunc j.1 y t :=
-      funext fun j ↦ hY_lt j.1 j.2
+    have hphi_eq :
+        (fun j : Fin (r + 1) ↦ Yc j.val y t) = fun j : Fin (r + 1) ↦ Y_trunc j.val y t :=
+      funext fun j ↦ hY_lt j.val j.isLt
     rw [hphi_eq] at hid
     have hsmul : ((0, (0, 0, Matrix.single (lastIdx hn) (lastIdx hn)
           (canonPartial u_raw (List.replicate (r + 3) (lastIdx hn) ++ L) k y t)), 0) :
@@ -1022,8 +1025,9 @@ private lemma boundary_normal_ind_case (hn : 0 < n)
     have hid' : getPrev (List.replicate (r + 1) (lastIdx hn) ++ L) (k + 1) y t =
         fderiv ℝ H_op (Y_trunc 0 y t) (Y_trunc (r + 1) y t) +
           canonPartial u_raw (List.replicate (r + 3) (lastIdx hn) ++ L) k y t * A_last y t +
-          ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.1 y t) :=
-      Eq.trans hid (congrArg (· + ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.1 y t))
+          ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.val y t) :=
+      Eq.trans hid (congrArg
+        (· + ΦStep H_op (r + 1) (fun j : Fin (r + 1) ↦ Y_trunc j.val y t))
         (congrArg (fderiv ℝ H_op (Y_trunc 0 y t) (Y_trunc (r + 1) y t) + ·) hterm))
     have hA_ne : A_last y t ≠ 0 :=
       ne_of_gt (lt_of_lt_of_le hlam₁
@@ -1121,7 +1125,7 @@ private lemma boundary_normal_ord_exists (hn : 0 < n)
               (p.1.count (lastIdx hn) = r + 3 ∧ p.2 < k) ∨
               (p.1.count (lastIdx hn) = r + 3 ∧ p.2 = k ∧
                 (p.1.filter (· ≠ lastIdx hn)).length < d)} ↦
-            h_all_lt p.1.1 p.1.2 p.2
+            h_all_lt p.val.1 p.val.2 p.property
           let getPrev : List (Fin n) → ℕ → EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun M j y t ↦
             if h : M.count (lastIdx hn) < r + 3 ∨
                 (M.count (lastIdx hn) = r + 3 ∧ j < k) ∨
@@ -1191,7 +1195,8 @@ theorem boundary_all_partial_derivs_halfBall (hn : 0 < n)
       ∃ W_all : List (Fin n) → ℕ → EuclideanSpace ℝ (Fin n) → ℝ → ℝ,
         (∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r_fin, 0 ≤ y (lastIdx hn) →
           ∀ t : Ico (0 : ℝ) τ_fin,
-            W_all [] 0 y t.1 = v 0 (slabMk y ⟨t.1, t.2.1, t.2.2.le.trans hτ_le⟩)) ∧
+            W_all [] 0 y t.val =
+              v 0 (slabMk y ⟨t.val, t.property.1, t.property.2.le.trans hτ_le⟩)) ∧
         (∀ L k, ContinuousOn (uncurry (W_all L k))
           ((ball (0 : EuclideanSpace ℝ (Fin n)) r_fin ∩ {y | 0 ≤ y (lastIdx hn)}) ×ˢ
             Ico (0 : ℝ) τ_fin)) ∧
@@ -1366,7 +1371,7 @@ theorem boundary_all_partial_derivs_halfBall (hn : 0 < n)
   have h_ord_ex := boundary_normal_ord_exists hn hF_cd hlam₁ hτ_fin hU_open hO_open W_tan u_raw
     hu_cd hW_tan_canon hW_tan_pde hW_base_pde A_last hA_cont hA_pos hA_eq
   choose W_ord hW_ord using fun p : {p : List (Fin n) × ℕ × ℕ // ∀ q ∈ p.1, q ≠ lastIdx hn} ↦
-    h_ord_ex p.1.2.2 p.1.2.1 p.1.1.length p.1.1 p.2 rfl
+    h_ord_ex p.val.2.2 p.val.2.1 p.val.1.length p.val.1 p.property rfl
   let W_all : List (Fin n) → ℕ → EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun L k ↦
     W_ord ⟨(L.filter (· ≠ lastIdx hn), k, L.count (lastIdx hn)), fun q hq ↦ by
       simpa using (List.mem_filter.mp hq).2⟩
@@ -1453,8 +1458,8 @@ theorem boundary_all_partial_derivs_halfBall (hn : 0 < n)
           (Eventually.of_forall hseq_mem_S))
       exact tendsto_nhds_unique h1
         (h2.congr' (Eventually.of_forall fun m ↦ (heq_open (seq m) (hseq_mem m)).symm))
-    have h_eq := hseq_lim (y, t.1) ⟨⟨hy, hy_l⟩, t.2⟩
-    rwa [projIcc_of_mem hτ.le ⟨t.2.1, t.2.2.le.trans hτ_le⟩] at h_eq
+    have h_eq := hseq_lim (y, t.val) ⟨⟨hy, hy_l⟩, t.property⟩
+    rwa [projIcc_of_mem hτ.le ⟨t.property.1, t.property.2.le.trans hτ_le⟩] at h_eq
   · intro L k; exact (hW_ord _).1
   · intro L k i y hy t ht
     have hcont : ContinuousAt

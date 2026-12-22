@@ -39,6 +39,12 @@ periodic-orbit branch extraction for canonical normalized planar `C^4` Hopf fami
 ## Main declarations
 
 * `ODE.exists_canonicalHopf_return_branch`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,26 +257,26 @@ private lemma exists_cutoff_of_eq_zero {h : ℝ → (ℝ × ℝ) → (ℝ × ℝ
 private lemma lowerTriangularCLE {a b ω : ℝ} (ha : a ≠ 0) (hω : ω ≠ 0) :
     ((a • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
       (b • ContinuousLinearMap.fst ℝ ℝ ℝ + ω • ContinuousLinearMap.snd ℝ ℝ ℝ)).IsInvertible := by
-  let L : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
-    (a • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-      (b • ContinuousLinearMap.fst ℝ ℝ ℝ + ω • ContinuousLinearMap.snd ℝ ℝ ℝ)
   let Linv : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
     (a⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
       ((-b / (a * ω)) • ContinuousLinearMap.fst ℝ ℝ ℝ + ω⁻¹ • ContinuousLinearMap.snd ℝ ℝ ℝ)
-  refine ⟨ContinuousLinearEquiv.equivOfInverse L Linv (fun ⟨x, y⟩ ↦ ?_) (fun ⟨x, y⟩ ↦ ?_), rfl⟩
+  refine .of_inverse (g := Linv) (ContinuousLinearMap.ext fun ⟨x, y⟩ ↦ ?_)
+    (ContinuousLinearMap.ext fun ⟨x, y⟩ ↦ ?_)
   · ext
-    · simp only [L, Linv, ContinuousLinearMap.prod_apply, smul_apply,
-        ContinuousLinearMap.coe_fst', smul_eq_mul]
+    · simp only [Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, smul_apply, ContinuousLinearMap.coe_fst', smul_eq_mul]
       field_simp [ha]
-    · simp only [L, Linv, ContinuousLinearMap.prod_apply, smul_apply, add_apply,
-        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+    · simp only [Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, smul_apply, add_apply, ContinuousLinearMap.coe_fst',
+        ContinuousLinearMap.coe_snd', smul_eq_mul]
       field_simp [ha, hω]; ring
   · ext
-    · simp only [L, Linv, ContinuousLinearMap.prod_apply, smul_apply,
-        ContinuousLinearMap.coe_fst', smul_eq_mul]
+    · simp only [Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, smul_apply, ContinuousLinearMap.coe_fst', smul_eq_mul]
       field_simp [ha]
-    · simp only [L, Linv, ContinuousLinearMap.prod_apply, smul_apply, add_apply,
-        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+    · simp only [Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, smul_apply, add_apply, ContinuousLinearMap.coe_fst',
+        ContinuousLinearMap.coe_snd', smul_eq_mul]
       field_simp [ha, hω]; ring
 
 end Helpers
@@ -991,7 +997,7 @@ theorem exists_canonicalHopf_return_branch
         (contDiff_fst.snd.fst.prodMk contDiff_fst.snd.snd))
     have hcont : ContDiffOn ℝ 3 (fun q : ℝ × (ℝ × ℝ) ↦
         ∫ y : I, (1 : ℝ) • D₁ ((y : ℝ) * q.1) q.2.1 q.2.2 ∂(volume : Measure I)) univ :=
-      TauCeti.contDiffOn_integral_smul_of_contDiffOn (n := 3) hint_g continuous_subtype_val
+      TauCeti.contDiffOn_integral_smul_of_contDiffOn (n := 3) hint_g continuous_subtypeVal
         isOpen_univ hF.contDiffOn (fun _ _ _ ↦ mem_univ _)
     have hQ_eq : Q = fun q ↦
         (∫ y : I, (1 : ℝ) • D₁ ((y : ℝ) * q.1) q.2.1 q.2.2 ∂(volume : Measure I)) - (1, 0) := by
@@ -1206,9 +1212,8 @@ theorem exists_canonicalHopf_return_branch
     have hJdet : (stdHopfMatrix ω).det ≠ 0 := by simp [Matrix.det_fin_two, hω.ne']
     have hG_inv : (fderiv ℝ G (0, (0, 0)) ∘L ContinuousLinearMap.inr ℝ ℝ (ℝ × ℝ)).IsInvertible := by
       rw [hG_fd]
-      refine ⟨ContinuousLinearEquiv.equivOfInverse
-        (prodMatrixCLM (stdHopfMatrix ω)) (prodMatrixCLM (stdHopfMatrix ω)⁻¹)
-        (prodMatrixCLM_inv_mul_cancel hJdet) (prodMatrixCLM_mul_inv_cancel hJdet), rfl⟩
+      exact .of_inverse (ContinuousLinearMap.ext (prodMatrixCLM_mul_inv_cancel hJdet))
+        (ContinuousLinearMap.ext (prodMatrixCLM_inv_mul_cancel hJdet))
     let zEq : ℝ → ℝ × ℝ := hG4.implicitFunction (by norm_num) hG_inv
     have hzEq_iff := hG4.eventually_apply_eq_iff_implicitFunction (by norm_num) hG_inv
     have hG0 : G (0, (0, 0)) = (0, 0) := hh_zero.self_of_nhds

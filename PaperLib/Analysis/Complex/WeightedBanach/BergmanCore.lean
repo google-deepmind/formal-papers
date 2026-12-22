@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.Complex.WeightedBanach.AreaMeasure
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -34,6 +35,11 @@ evaluation bounds (`norm_eval_le`, `exists_norm_eval_le_on_compact`, `norm_itera
   `Complex.NormalizedWeightedBergmanSpace.norm_eval_le`,
   `Complex.NormalizedWeightedBergmanSpace.exists_norm_eval_le_on_compact`,
   `Complex.NormalizedWeightedBergmanSpace.norm_iteratedDeriv_le`.
+
+## References
+
+* Aakriti Sharma, Ajay K. Sharma, *Compact and order bounded sum of weighted differentiation
+  composition operators*, arXiv:2211.08845 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

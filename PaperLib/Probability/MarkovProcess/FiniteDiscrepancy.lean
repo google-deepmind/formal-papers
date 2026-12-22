@@ -47,6 +47,11 @@ witnesses on nontrivial finite state spaces.
   `ProbabilityTheory.div_le_tvDistVec_of_pos`,
   `ProbabilityTheory.exists_klDivVec_pos_and_l2DivVec_pos`:
   distinguishing-statistic total-variation lower bounds and nontrivial positive discrepancy witness.
+
+## References
+
+* Justin Salez, *Universality of cutoff for exclusion with reservoirs*, arXiv:2201.03463 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

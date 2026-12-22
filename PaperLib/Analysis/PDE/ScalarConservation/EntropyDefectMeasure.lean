@@ -239,7 +239,7 @@ private lemma boxCutoff_mul_isSpacetimeTest {R₀ : ℝ} (hR₀ : 1 ≤ R₀) {�
 
 private def smoothRestrictionSubalg (K : Set (ℝ × ℝ)) :
     Subalgebra ℝ C(K, ℝ) where
-  carrier := {g : C(K, ℝ) | ∃ Φ : ℝ × ℝ → ℝ, ContDiff ℝ ∞ Φ ∧ ∀ p : K, g p = Φ p.1}
+  carrier := {g : C(K, ℝ) | ∃ Φ : ℝ × ℝ → ℝ, ContDiff ℝ ∞ Φ ∧ ∀ p : K, g p = Φ p.val}
   mul_mem' := fun {_ _} ⟨_, h₁, e₁⟩ ⟨_, h₂, e₂⟩ ↦ ⟨_, h₁.mul h₂, fun p ↦ by simp [e₁ p, e₂ p]⟩
   one_mem' := ⟨fun _ ↦ 1, contDiff_const, fun _ ↦ rfl⟩
   add_mem' := fun {_ _} ⟨_, h₁, e₁⟩ ⟨_, h₂, e₂⟩ ↦ ⟨_, h₁.add h₂, fun p ↦ by simp [e₁ p, e₂ p]⟩
@@ -264,35 +264,35 @@ private lemma exists_defect_dual {f : ℝ → ℝ} (hf_cont : Continuous f) {B :
     {R₀ : ℝ} (hR₀ : 1 ≤ R₀) (k : ℝ) [CompactSpace (defectBox R₀)] :
     ∃ L : StrongDual ℝ C(defectBox R₀, ℝ), (∀ g : C(defectBox R₀, ℝ), 0 ≤ g → 0 ≤ L g) ∧
       ∀ Φ : ℝ × ℝ → ℝ, (hΦ : ContDiff ℝ ∞ Φ) →
-        L ⟨fun p : defectBox R₀ ↦ Φ p.1, (ContDiff.continuous hΦ).comp continuous_subtype_val⟩ =
+        L ⟨fun p : defectBox R₀ ↦ Φ p.val, (ContDiff.continuous hΦ).comp continuous_subtypeVal⟩ =
           entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * Φ p) := by
   let K := defectBox R₀; let A := smoothRestrictionSubalg K
   let L₀_fn : A.toSubmodule → ℝ := fun g ↦
-    entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * (Classical.choose g.2) p)
+    entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * (Classical.choose g.property) p)
   have hL₀_eq : ∀ (g : A.toSubmodule) {Φ : ℝ × ℝ → ℝ}, ContDiff ℝ ∞ Φ →
-      (∀ p : K, (g : C(K, ℝ)) p = Φ p.1) →
+      (∀ p : K, (g : C(K, ℝ)) p = Φ p.val) →
       L₀_fn g = entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * Φ p) :=
     fun g Φ _ heq ↦ congrArg (entropyDefectFun f u ν k) (funext fun p ↦ by
       by_cases hp : p ∈ K
-      · rw [← (Classical.choose_spec g.2).2 ⟨p, hp⟩, heq ⟨p, hp⟩]
+      · rw [← (Classical.choose_spec g.property).2 ⟨p, hp⟩, heq ⟨p, hp⟩]
       · rw [eq_zero_of_notMem_tsupport fun hm ↦ hp (tsupport_boxCutoff_subset R₀ hR₀ hm),
           zero_mul, zero_mul])
   let L₀_lin : A.toSubmodule →ₗ[ℝ] ℝ :=
     { toFun := L₀_fn
       map_add' := fun g₁ g₂ ↦ by
-        obtain ⟨Φ₁, h₁, e₁⟩ := g₁.2; obtain ⟨Φ₂, h₂, e₂⟩ := g₂.2
+        obtain ⟨Φ₁, h₁, e₁⟩ := g₁.property; obtain ⟨Φ₂, h₂, e₂⟩ := g₂.property
         rw [hL₀_eq (g₁ + g₂) (h₁.add h₂) (fun p ↦ by simp [e₁ p, e₂ p]), hL₀_eq g₁ h₁ e₁,
           hL₀_eq g₂ h₂ e₂]; simp_rw [mul_add]
         exact entropyDefectFun_add hf_cont hu_meas hu_bdd hν k
           (boxCutoff_mul_isSpacetimeTest hR₀ h₁) (boxCutoff_mul_isSpacetimeTest hR₀ h₂)
       map_smul' := fun c g ↦ by
-        obtain ⟨Φ, hΦ, heq⟩ := g.2
+        obtain ⟨Φ, hΦ, heq⟩ := g.property
         rw [RingHom.id_apply, hL₀_eq (c • g) ((contDiff_const (c := c)).mul hΦ)
           (fun p ↦ by simp [heq p]), hL₀_eq g hΦ heq, smul_eq_mul]
         simp_rw [mul_left_comm (boxCutoff R₀ hR₀ _) c]
         exact entropyDefectFun_smul f u ν k c (boxCutoff_mul_isSpacetimeTest hR₀ hΦ) }
   let L₀ := L₀_lin.mkContinuous (entropyDefectFun f u ν k (boxCutoff R₀ hR₀)) fun g ↦ by
-    obtain ⟨Φ, hΦ, heq⟩ := g.2; change |L₀_fn g| ≤ _; rw [hL₀_eq g hΦ heq]
+    obtain ⟨Φ, hΦ, heq⟩ := g.property; change |L₀_fn g| ≤ _; rw [hL₀_eq g hΦ heq]
     let M : ℝ := ‖(g : C(K, ℝ))‖; have hχ := (boxCutoff_nonneg_test R₀ hR₀).isSpacetimeTest
     have hΨ := boxCutoff_mul_isSpacetimeTest hR₀ hΦ; have hb : ∀ p ∈ K, |Φ p| ≤ M := fun p hp ↦
       heq ⟨p, hp⟩ ▸ Real.norm_eq_abs _ ▸ (g : C(K, ℝ)).norm_coe_le_norm ⟨p, hp⟩
@@ -315,27 +315,28 @@ private lemma exists_defect_dual {f : ℝ → ℝ} (hf_cont : Continuous f) {B :
     rw [← Subalgebra.topologicalClosure_coe]
     refine ContinuousMap.continuousMap_mem_subalgebra_closure_of_separatesPoints _
       (fun x y hxy ↦ ?_) g
-    have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    by_cases h1 : x.1.1 = y.1.1
-    · exact ⟨_, ⟨⟨fun p : K ↦ p.1.2, continuous_snd.comp continuous_subtype_val⟩,
+    have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    by_cases h1 : x.val.1 = y.val.1
+    · exact ⟨_, ⟨⟨fun p : K ↦ p.val.2, continuous_snd.comp continuous_subtypeVal⟩,
         ⟨Prod.snd, contDiff_snd, fun _ ↦ rfl⟩, rfl⟩, fun h ↦ hne (Prod.ext h1 h)⟩
-    · exact ⟨_, ⟨⟨fun p : K ↦ p.1.1, continuous_fst.comp continuous_subtype_val⟩,
+    · exact ⟨_, ⟨⟨fun p : K ↦ p.val.1, continuous_fst.comp continuous_subtypeVal⟩,
         ⟨Prod.fst, contDiff_fst, fun _ ↦ rfl⟩, rfl⟩, h1⟩
   let L : StrongDual ℝ C(K, ℝ) := L₀.extend A.toSubmodule.subtypeL
   have hL_smooth : ∀ Φ : ℝ × ℝ → ℝ, (hΦ : ContDiff ℝ ∞ Φ) →
-      L ⟨fun p : K ↦ Φ p.1, (ContDiff.continuous hΦ).comp continuous_subtype_val⟩ =
+      L ⟨fun p : K ↦ Φ p.val, (ContDiff.continuous hΦ).comp continuous_subtypeVal⟩ =
         entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * Φ p) := fun Φ hΦ ↦ by
-    let gK : C(K, ℝ) := ⟨fun p : K ↦ Φ p.1, (ContDiff.continuous hΦ).comp continuous_subtype_val⟩
+    let gK : C(K, ℝ) := ⟨fun p : K ↦ Φ p.val, (ContDiff.continuous hΦ).comp continuous_subtypeVal⟩
     change L (A.toSubmodule.subtypeL ⟨gK, ⟨Φ, hΦ, fun _ ↦ rfl⟩⟩) = _
-    rw [ContinuousLinearMap.extend_eq L₀ (Dense.denseRange_val (dense_iff_closure_eq.mpr hcl))
+    rw [ContinuousLinearMap.extend_eq L₀ (Dense.denseRange_subtypeVal
+        (dense_iff_closure_eq.mpr hcl))
       ⟨rfl⟩ ⟨gK, ⟨Φ, hΦ, fun _ ↦ rfl⟩⟩]; exact hL₀_eq ⟨gK, _⟩ hΦ (fun _ ↦ rfl)
   refine ⟨L, fun g hg ↦ ?_, hL_smooth⟩; by_contra hneg; let ε : ℝ := (-L g) / (2 * (‖L‖ + 1))
   have hε : 0 < ε := div_pos (neg_pos.mpr (not_le.mp hneg)) (by positivity)
   obtain ⟨h, hhA, hdist⟩ := Metric.mem_closure_iff.mp (hcl ▸ mem_univ g) ε hε
   rw [dist_comm, dist_eq_norm] at hdist; obtain ⟨Φ, hΦ, heq⟩ := A.add_mem hhA (A.algebraMap_mem ε)
   have hLhpos : 0 ≤ L (h + ContinuousMap.const K ε) := by
-    rw [show h + ContinuousMap.const K ε = ⟨fun p : K ↦ Φ p.1,
-        hΦ.continuous.comp continuous_subtype_val⟩ from ContinuousMap.ext heq, hL_smooth Φ hΦ]
+    rw [show h + ContinuousMap.const K ε = ⟨fun p : K ↦ Φ p.val,
+        hΦ.continuous.comp continuous_subtypeVal⟩ from ContinuousMap.ext heq, hL_smooth Φ hΦ]
     refine boxCutoff_nonneg_of_nonnegOn hbdry hR₀ k hΦ fun p hp ↦ ?_
     have h1 := (abs_le.mp (((Real.norm_eq_abs _ ▸ (h - g).norm_coe_le_norm ⟨p, hp⟩)).trans
       hdist.le)).1; change -ε ≤ h ⟨p, hp⟩ - g ⟨p, hp⟩ at h1
@@ -609,8 +610,8 @@ theorem exists_entropyDefectMeasure_on_box
   let μ := ρ.toSignedMeasure.toJordanDecomposition.posPart.map Subtype.val
   have hrep : ∀ Φ : ℝ × ℝ → ℝ, ContDiff ℝ ∞ Φ → ∫ p : ℝ × ℝ, Φ p ∂μ =
       entropyDefectFun f u ν k (fun p ↦ boxCutoff R₀ hR₀ p * Φ p) := fun Φ hΦ ↦ by
-    let gΦ : C(defectBox R₀, ℝ) := ⟨fun p ↦ Φ p.1, hΦ.continuous.comp continuous_subtype_val⟩
-    rw [integral_map continuous_subtype_val.measurable.aemeasurable
+    let gΦ : C(defectBox R₀, ℝ) := ⟨fun p ↦ Φ p.val, hΦ.continuous.comp continuous_subtypeVal⟩
+    rw [integral_map continuous_subtypeVal.measurable.aemeasurable
       hΦ.continuous.aestronglyMeasurable]
     have h0 := signedRieszMarkovEquiv_apply_integral L gΦ
     rw [RadonSignedMeasure.negPart_eq_zero_of_nonneg hρ_nn, integral_zero_measure, sub_zero] at h0
@@ -671,13 +672,13 @@ private lemma exists_scaling_sequence (μ : ℕ → Measure (ℝ × ℝ))
       Tendsto r atTop (𝓝 0) ∧ ∀ j n T : ℕ, 1 ≤ j → n ≤ j → T ≤ j →
         (μ n (Ioo (0 : ℝ) (r j * ((T : ℝ) + 1)) ×ˢ univ)).toReal ≤ (4 : ℝ) ^ (-(j : ℤ)) := by
   let seq : ℕ → {r : ℝ // 0 < r} := Nat.rec ⟨1 / 2, by norm_num⟩ fun j x ↦
-    ⟨Classical.choose (exists_scaling_step μ hμ_fin j x.2),
-      (Classical.choose_spec (exists_scaling_step μ hμ_fin j x.2)).1⟩
-  let r : ℕ → ℝ := fun j ↦ (seq j).1; have hr_pos : ∀ j, 0 < r j := fun j ↦ (seq j).2
+    ⟨Classical.choose (exists_scaling_step μ hμ_fin j x.property),
+      (Classical.choose_spec (exists_scaling_step μ hμ_fin j x.property)).1⟩
+  let r : ℕ → ℝ := fun j ↦ (seq j).val; have hr_pos : ∀ j, 0 < r j := fun j ↦ (seq j).property
   have hstep : ∀ j, r (j + 1) < r j / 2 ∧ r (j + 1) < 1 / ((j : ℝ) + 2) ∧ ∀ n ≤ j + 1,
       ∀ T ≤ j + 1, (μ n (Ioo (0 : ℝ) (r (j + 1) * ((T : ℝ) + 1)) ×ˢ univ)).toReal ≤
         (4 : ℝ) ^ (-(j + 1 : ℤ)) := fun j ↦
-    (Classical.choose_spec (exists_scaling_step μ hμ_fin j (seq j).2)).2
+    (Classical.choose_spec (exists_scaling_step μ hμ_fin j (seq j).property)).2
   have hr_le : ∀ j, r j ≤ 1 / ((j : ℝ) + 1) := fun j ↦ by
     cases j with | zero => simp [r, seq]; norm_num | succ k =>
       push_cast; rw [show (k : ℝ) + 1 + 1 = (k : ℝ) + 2 by ring]; exact (hstep k).2.1.le

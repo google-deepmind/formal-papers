@@ -101,6 +101,8 @@ Fréchet barycenter `TauCeti.IsFrechetBarycenter 2 Q μ` — for a finite measur
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 6 & 10.
 * H. Karcher, *Riemannian center of mass and mollifier smoothing*, Comm. Pure Appl. Math. 30
   (1977), 509–541.
+* Meshal Abuqrais, Davide Pigoli, *A Riemannian covariance for manifold-valued data*,
+  arXiv:2410.06164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -229,7 +231,7 @@ private theorem ofReal_le_injectivityRadiusAt {p : M} {r : ℝ} (hr : 0 < r)
     ENNReal.ofReal r ≤ injectivityRadiusAt I M p := by
   rw [injectivityRadiusAt_def]
   refine le_iInf fun v ↦ ?_
-  have hv : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   refine le_of_forall_lt fun c hc ↦ ?_
   have hne : c ≠ ⊤ := ne_top_of_lt hc
   have hct : c.toReal < r := by
@@ -241,11 +243,11 @@ private theorem ofReal_le_injectivityRadiusAt {p : M} {r : ℝ} (hr : 0 < r)
   have hct' : c < ENNReal.ofReal t := by
     rw [← ENNReal.ofReal_toReal hne]
     exact (ENNReal.ofReal_lt_ofReal_iff ht_pos).mpr (by dsimp [t]; linarith)
-  have hmem : t • v.1 ∈ Metric.ball (0 : TangentSpace I p) r := by
+  have hmem : t • v.val ∈ Metric.ball (0 : TangentSpace I p) r := by
     rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht_pos.le, hv, mul_one]
     exact htr
   have hedist := hU.edist_riemannianExp_eq_of_mem_ball Subset.rfl hmem
-  have hdist : dist p (riemannianExp I M p (t • v.1)) = t := by
+  have hdist : dist p (riemannianExp I M p (t • v.val)) = t := by
     rw [dist_edist, hedist, toReal_eNorm, norm_smul, Real.norm_of_nonneg ht_pos.le, hv, mul_one]
   exact hct'.trans_le (le_cutTime_of_dist_eq ht_pos.le hdist)
 
@@ -616,11 +618,11 @@ private lemma continuousOn_half_intervalIntegral_ball
   refine Continuous.div_const ?_ 2
   refine intervalIntegral.continuous_of_dominated_interval (bound := fun _ : ℝ ↦ B)
     (fun w ↦ ?_) (fun w ↦ ?_) intervalIntegrable_const ?_
-  · have hcont : ContinuousOn (fun s : ℝ ↦ h (w.1, t, s)) (Icc 0 1) :=
+  · have hcont : ContinuousOn (fun s : ℝ ↦ h (w.val, t, s)) (Icc 0 1) :=
       hh.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id)).continuousOn
-        fun s hs ↦ (hsub w.1 w.2 s hs).1
+        fun s hs ↦ (hsub w.val w.property s hs).1
     exact (hcont.mono huIoc).aestronglyMeasurable measurableSet_uIoc
-  · exact Eventually.of_forall fun s hs ↦ (hsub w.1 w.2 s (huIoc hs)).2
+  · exact Eventually.of_forall fun s hs ↦ (hsub w.val w.property s (huIoc hs)).2
   · refine Eventually.of_forall fun s hs ↦ ?_
     have hcont : ContinuousOn (fun w' : W ↦ h (w', t, s)) (Metric.ball 0 r) :=
       hh.comp (continuous_id.prodMk (continuous_const.prodMk continuous_const)).continuousOn

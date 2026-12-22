@@ -7,7 +7,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 # Continuum $(s, t)$-Furstenberg Sets and Bush Dimension Bounds
 
 This module develops the continuum theory of directional $(s, t)$-Furstenberg sets and centered
-bush $(s, t)$-Furstenberg sets in real inner product spaces $E$ (`s, t : ℝ≥0∞`), establishing
+bush $(s, t)$-Furstenberg sets in real inner product spaces $E$ (`s, t: ℝ≥0∞`), establishing
 parameter monotonicity, affine-isometric invariances, sharp line and sphere Hausdorff dimension
 formulas, the continuum radial bush dimension lower bound $\max(s, t) \le \dim_{\mathrm{H}}(F)$
 for $s > 0$ (together with sharpness at $s = 0$), and domain-authentic positive and negative
@@ -54,19 +54,19 @@ witnesses in finite-dimensional Euclidean spaces.
 
 ## Source correspondence
 
-- `\label{sec:continuum_furstenberg_sets}`:
+-
   `MeasureTheory.IsFurstenbergSet`,
   `MeasureTheory.IsBushFurstenbergSet`,
   `MeasureTheory.dimH_sphere_eq`,
   `MeasureTheory.IsBushFurstenbergSet.max_le_dimH`
-- `\label{def:continuum_furstenberg_set}`:
+-
   `MeasureTheory.IsFurstenbergSet`,
   `MeasureTheory.isFurstenbergSet_def`,
   `MeasureTheory.isFurstenbergSet_iff`,
   `MeasureTheory.IsBushFurstenbergSet`,
   `MeasureTheory.isBushFurstenbergSet_def`,
   `MeasureTheory.isBushFurstenbergSet_iff`
-- `\label{prop:furstenberg_basic_and_range}`:
+-
   `MeasureTheory.IsBushFurstenbergSet.isFurstenbergSet`,
   `MeasureTheory.IsFurstenbergSet.mono`,
   `MeasureTheory.IsBushFurstenbergSet.mono`,
@@ -89,11 +89,11 @@ witnesses in finite-dimensional Euclidean spaces.
   `MeasureTheory.dimH_sphere_eq`,
   `MeasureTheory.IsFurstenbergSet.one_le_finrank`,
   `MeasureTheory.IsFurstenbergSet.le_finrank_sub_one`
-- `\label{thm:continuum_bush_hausdorff_dim_bound}`:
+-
   `MeasureTheory.IsBushFurstenbergSet.max_le_dimH`,
   `MeasureTheory.isBushFurstenbergSet_singleton_zero_left`,
   `MeasureTheory.isBushFurstenbergSet_singleton_and_dimH_lt`
-- `\label{prop:furstenberg_set_witnesses}`:
+-
   `MeasureTheory.isBushFurstenbergSet_closedBall`,
   `MeasureTheory.isFurstenbergSet_closedBall`,
   `MeasureTheory.isBushFurstenbergSet_lineThrough`,
@@ -623,7 +623,7 @@ private lemma stereo_lipschitz_and_subset {u : E} (hu : ‖u‖ = 1) :
       real_inner_smul_left, huz, mul_zero, mul_zero, add_zero]
   have hψ_norm_sq : ∀ w : H, ‖ψ w‖ ^ 2 = 1 := by
     intro w
-    have hwu : ⟪(w : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2
+    have hwu : ⟪(w : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property
     have h1 : ⟪(2 / (1 + ‖(w : E)‖ ^ 2)) • (w : E), u⟫_ℝ = 0 := by
       rw [real_inner_smul_left, hwu, mul_zero]
     rw [horth_norm _ _ h1, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
@@ -633,8 +633,10 @@ private lemma stereo_lipschitz_and_subset {u : E} (hu : ‖u‖ = 1) :
     ring
   refine ⟨LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_, ?_⟩
   · rw [NNReal.coe_ofNat, dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
-    have hw₁ : ⟪(w₁ : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.2
-    have hw₂ : ⟪(w₂ : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₂.2
+    have hw₁ : ⟪(w₁ : E), u⟫_ℝ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.property
+    have hw₂ : ⟪(w₂ : E), u⟫_ℝ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₂.property
     have huw₂ : ⟪u, (w₂ : E)⟫_ℝ = 0 := by rw [real_inner_comm, hw₂]
     have hinner : ⟪ψ w₁, ψ w₂⟫_ℝ =
         ((1 - ‖(w₁ : E)‖ ^ 2) / (1 + ‖(w₁ : E)‖ ^ 2)) *
@@ -774,7 +776,8 @@ theorem dimH_sphere_eq [Nontrivial E] (x : E) {r : ℝ} (hr : 0 < r) :
     intro w hw
     have hw_lt : ‖(w : E)‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hw
     have hw_nonneg : 0 ≤ 1 - ‖(w : E)‖ ^ 2 := by nlinarith [norm_nonneg (w : E)]
-    have hw_orth : ⟪(w : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2
+    have hw_orth : ⟪(w : E), u⟫_ℝ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property
     have huw : ⟪u, (w : E)⟫_ℝ = 0 := by rwa [real_inner_comm]
     set v : E := √(1 - ‖(w : E)‖ ^ 2) • u + (w : E)
     refine ⟨v, ?_, ?_⟩

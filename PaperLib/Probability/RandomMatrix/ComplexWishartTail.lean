@@ -39,6 +39,11 @@ bound `𝔼[λ_min(W)⁻¹] ≤ e² (k + p) / (p (p + 1))` for all `k ≥ 1`, `p
 * `ProbabilityTheory.integrable_inv_complexWishartMinEigenvalue_nonsingularComplexWishartMeasure`,
   `ProbabilityTheory.integral_inv_complexWishartMinEigenvalue_le`: integrability and upper bound
   `𝔼[λ_min(W)⁻¹] ≤ e² (k + p) / (p (p + 1))` for all `k ≥ 1`, `p ≥ 1`.
+
+## References
+
+* Anna Yesypenko, *Quasi-Optimal Randomized Recovery of $\mathcal{H}^2$ Matrices*,
+  arXiv:2610.04574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,8 +229,8 @@ private lemma lintegral_cHouse_pullback {m : ℕ} (ν : ℕ)
         rw [nonsingularComplexWishartPDF_of_not_posDef hW, mul_zero]; rfl, add_zero, hΨ_img]
     exact (setLIntegral_congr hae).symm
   choose f' hf' hdet' using fun (x : {x // x ∈ S}) ↦
-    hasFDerivAt_cHouseChart_det ((hermSplitEquiv m).symm x.1) (by
-      rcases x.2 with ⟨q, hq, hqx⟩; rwa [← hqx, ContinuousLinearEquiv.symm_apply_apply])
+    hasFDerivAt_cHouseChart_det ((hermSplitEquiv m).symm x.val) (by
+      rcases x.property with ⟨q, hq, hqx⟩; rwa [← hqx, ContinuousLinearEquiv.symm_apply_apply])
   let Dmap x := if hx : x ∈ S then f' ⟨x, hx⟩ else 0
   have hDmap : ∀ x ∈ S, HasFDerivWithinAt Ψ (Dmap x) S x := fun x hx ↦ by
     simp only [Dmap, dite_eq_left hx]
@@ -248,9 +253,9 @@ private lemma cHouse_integrand_eq {m p : ℕ} (g : ℝ → ℝ≥0∞)
     {q : ℝ × (Fin m → ℂ) × Herm m} (hq : q ∈ cHouseDomain m) :
     let ν : ℕ := m + 1 + p
     let C1 : ℝ := Real.pi ^ ((m + 1) * m / 2) *
-      ∏ j : Fin (m + 1), ((ν - 1 - j.1).factorial : ℝ)
+      ∏ j : Fin (m + 1), ((ν - 1 - j.val).factorial : ℝ)
     let C2 : ℝ := Real.pi ^ (m * (m - 1) / 2) *
-      ∏ j : Fin m, (((ν + 1) - 1 - j.1).factorial : ℝ)
+      ∏ j : Fin m, (((ν + 1) - 1 - j.val).factorial : ℝ)
     ENNReal.ofReal ((((q.2.2 : CMat m) - (q.1 : ℂ) • 1).det.re) ^ 2 *
         (1 + ∑ j : Fin m, Complex.normSq (q.2.1 j)) ^ (-(m + 1 : ℝ))) *
       (g q.1 * nonsingularComplexWishartPDF ν (cHouseChart q)) =
@@ -351,12 +356,12 @@ private lemma measurable_cDet_sub_div_det (m : ℕ) :
   have hdet1 : Measurable fun p : ℝ × Herm m ↦ (((p.2 : CMat m) - (p.1 : ℂ) • 1).det).re :=
     Complex.continuous_re.measurable.comp
       ((Continuous.matrix_det continuous_id).measurable.comp
-        ((continuous_subtype_val.comp continuous_snd).sub
+        ((continuous_subtypeVal.comp continuous_snd).sub
           ((Complex.continuous_ofReal.comp continuous_fst).smul continuous_const)).measurable)
   have hdet2 : Measurable fun p : ℝ × Herm m ↦ ((p.2 : CMat m).det).re :=
     Complex.continuous_re.measurable.comp
       ((Continuous.matrix_det continuous_id).measurable.comp
-        (continuous_subtype_val.comp continuous_snd).measurable)
+        (continuous_subtypeVal.comp continuous_snd).measurable)
   exact (((hdet1.pow_const 2).div (hdet2.pow_const 2)).ennreal_ofReal).indicator hopen.measurableSet
 
 private lemma lintegral_cHouse_tonelli {m : ℕ} {c : ℝ≥0∞} (hc : c ≠ ⊤)
@@ -401,9 +406,9 @@ private lemma lintegral_cHouse_tonelli {m : ℕ} {c : ℝ≥0∞} (hc : c ≠ �
 private lemma cHouse_const_eq (m p : ℕ) :
     (Real.pi ^ m / (m.factorial : ℝ)) *
       (Real.pi ^ (m * (m - 1) / 2) *
-        ∏ j : Fin m, ((((m + 1 + p + 1) - 1 - j.1).factorial : ℝ))) /
+        ∏ j : Fin m, ((((m + 1 + p + 1) - 1 - j.val).factorial : ℝ))) /
       (Real.pi ^ ((m + 1) * m / 2) *
-        ∏ j : Fin (m + 1), ((((m + 1 + p) - 1 - j.1).factorial : ℝ))) =
+        ∏ j : Fin (m + 1), ((((m + 1 + p) - 1 - j.val).factorial : ℝ))) =
     ((m + 1 + p).factorial : ℝ) / ((m.factorial : ℝ) * (p.factorial : ℝ) *
       ((p + 1).factorial : ℝ)) := by
   have hpi_exp : m + m * (m - 1) / 2 = (m + 1) * m / 2 := by
@@ -417,24 +422,24 @@ private lemma cHouse_const_eq (m p : ℕ) :
       rw [add_comm (k + 1), show k + 1 + 1 = k + 2 from rfl, hdiv]
   have hpi : Real.pi ^ m * Real.pi ^ (m * (m - 1) / 2) = Real.pi ^ ((m + 1) * m / 2) := by
     rw [← pow_add, hpi_exp]
-  have hprod_num : ∏ j : Fin m, ((((m + 1 + p + 1) - 1 - j.1).factorial : ℝ)) =
-      ∏ j : Fin m, (((m + 1 + p - j.1).factorial : ℝ)) := rfl
-  have hprod_den : ∏ j : Fin (m + 1), ((((m + 1 + p) - 1 - j.1).factorial : ℝ)) =
-      (p.factorial : ℝ) * ∏ j : Fin m, (((m + p - j.1).factorial : ℝ)) := by
+  have hprod_num : ∏ j : Fin m, ((((m + 1 + p + 1) - 1 - j.val).factorial : ℝ)) =
+      ∏ j : Fin m, (((m + 1 + p - j.val).factorial : ℝ)) := rfl
+  have hprod_den : ∏ j : Fin (m + 1), ((((m + 1 + p) - 1 - j.val).factorial : ℝ)) =
+      (p.factorial : ℝ) * ∏ j : Fin m, (((m + p - j.val).factorial : ℝ)) := by
     rw [Fin.prod_univ_castSucc, mul_comm]
     simp only [Fin.val_last, Fin.val_castSucc]
     congr 1
     · congr 2; omega
     · exact Finset.prod_congr rfl fun j _ ↦ by congr 2; omega
-  have hprod_ratio : (∏ j : Fin m, (((m + 1 + p - j.1).factorial : ℝ))) /
-      ∏ j : Fin m, (((m + p - j.1).factorial : ℝ)) =
-      ∏ j : Fin m, (((m + 1 + p - j.1 : ℕ) : ℝ)) := by
+  have hprod_ratio : (∏ j : Fin m, (((m + 1 + p - j.val).factorial : ℝ))) /
+      ∏ j : Fin m, (((m + p - j.val).factorial : ℝ)) =
+      ∏ j : Fin m, (((m + 1 + p - j.val : ℕ) : ℝ)) := by
     rw [← Finset.prod_div_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hsub : m + 1 + p - j.1 = (m + p - j.1) + 1 := by have := j.isLt; omega
+    have hsub : m + 1 + p - j.val = (m + p - j.val) + 1 := by have := j.isLt; omega
     rw [hsub, Nat.factorial_succ, Nat.cast_mul]
     field_simp [(Nat.cast_pos.mpr (Nat.factorial_pos _)).ne']
-  have htelesc : (∏ j : Fin m, (((m + 1 + p - j.1 : ℕ) : ℝ))) * ((p + 1).factorial : ℝ) =
+  have htelesc : (∏ j : Fin m, (((m + 1 + p - j.val : ℕ) : ℝ))) * ((p + 1).factorial : ℝ) =
       ((m + 1 + p).factorial : ℝ) := by
     clear hpi hprod_num hprod_den hprod_ratio hpi_exp
     induction m with
@@ -442,23 +447,23 @@ private lemma cHouse_const_eq (m p : ℕ) :
     | succ k ih =>
       rw [Fin.prod_univ_succ]
       simp only [Fin.val_zero, Nat.sub_zero, Fin.val_succ]
-      have hshift : ∏ i : Fin k, (((k + 1 + 1 + p - (i.1 + 1) : ℕ) : ℝ)) =
-          ∏ i : Fin k, (((k + 1 + p - i.1 : ℕ) : ℝ)) :=
+      have hshift : ∏ i : Fin k, (((k + 1 + 1 + p - (i.val + 1) : ℕ) : ℝ)) =
+          ∏ i : Fin k, (((k + 1 + p - i.val : ℕ) : ℝ)) :=
         Finset.prod_congr rfl fun i _ ↦ by congr 1; omega
       rw [hshift, mul_assoc, ih, show k + 1 + 1 + p = (k + 1 + p) + 1 by omega,
         Nat.factorial_succ, Nat.cast_mul]
-  have hm_prod : ∏ j : Fin m, (((m + 1 + p - j.1 : ℕ) : ℝ)) =
+  have hm_prod : ∏ j : Fin m, (((m + 1 + p - j.val : ℕ) : ℝ)) =
       ((m + 1 + p).factorial : ℝ) / ((p + 1).factorial : ℝ) :=
     (eq_div_iff (Nat.cast_pos.mpr (Nat.factorial_pos _)).ne').mpr htelesc
   have hpi_ne : Real.pi ^ ((m + 1) * m / 2) ≠ 0 := (pow_pos Real.pi_pos _).ne'
   rw [hprod_num, hprod_den]
   calc (Real.pi ^ m / (m.factorial : ℝ)) *
-        (Real.pi ^ (m * (m - 1) / 2) * ∏ j : Fin m, (((m + 1 + p - j.1).factorial : ℝ))) /
+        (Real.pi ^ (m * (m - 1) / 2) * ∏ j : Fin m, (((m + 1 + p - j.val).factorial : ℝ))) /
         (Real.pi ^ ((m + 1) * m / 2) *
-          ((p.factorial : ℝ) * ∏ j : Fin m, (((m + p - j.1).factorial : ℝ))))
+          ((p.factorial : ℝ) * ∏ j : Fin m, (((m + p - j.val).factorial : ℝ))))
       = (Real.pi ^ m * Real.pi ^ (m * (m - 1) / 2) / Real.pi ^ ((m + 1) * m / 2)) *
-          ((∏ j : Fin m, (((m + 1 + p - j.1).factorial : ℝ))) /
-            ∏ j : Fin m, (((m + p - j.1).factorial : ℝ))) /
+          ((∏ j : Fin m, (((m + 1 + p - j.val).factorial : ℝ))) /
+            ∏ j : Fin m, (((m + p - j.val).factorial : ℝ))) /
           ((m.factorial : ℝ) * (p.factorial : ℝ)) := by ring
     _ = 1 * (((m + 1 + p).factorial : ℝ) / ((p + 1).factorial : ℝ)) /
           ((m.factorial : ℝ) * (p.factorial : ℝ)) := by
@@ -488,9 +493,9 @@ theorem lintegral_complexWishartMinEigenvalue_nonsingularComplexWishartMeasure_e
   set ν : ℕ := m + 1 + p
   rw [lintegral_cHouse_pullback ν hg]
   set C1 : ℝ := Real.pi ^ ((m + 1) * m / 2) *
-    ∏ j : Fin (m + 1), ((ν - 1 - j.1).factorial : ℝ)
+    ∏ j : Fin (m + 1), ((ν - 1 - j.val).factorial : ℝ)
   set C2 : ℝ := Real.pi ^ (m * (m - 1) / 2) *
-    ∏ j : Fin m, (((ν + 1) - 1 - j.1).factorial : ℝ)
+    ∏ j : Fin m, (((ν + 1) - 1 - j.val).factorial : ℝ)
   have hC1 : 0 < C1 := mul_pos (pow_pos Real.pi_pos _) (Finset.prod_pos fun _ _ ↦ by positivity)
   have hC2 : 0 < C2 := mul_pos (pow_pos Real.pi_pos _) (Finset.prod_pos fun _ _ ↦ by positivity)
   let H : ℝ → Herm m → ℝ≥0∞ := fun lam B ↦
@@ -561,7 +566,7 @@ private lemma cDet_sub_smul_div_det_le_one {m : ℕ} {lam : ℝ} (hlam : 0 < lam
   let hH := isHermitian_coe_herm B
   let U : CMat m := (hH.eigenvectorUnitary : CMat m)
   let β : Fin m → ℝ := hH.eigenvalues
-  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.2
+  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.property
   have hUU : U * Uᴴ = 1 := by simpa [U, star_eq_conjTranspose] using hU_mem.2
   have hspec : (B : CMat m) = U * Matrix.diagonal (fun i ↦ (β i : ℂ)) * Uᴴ := by
     change (B : CMat m) = (hH.eigenvectorUnitary : CMat m) *
@@ -803,7 +808,7 @@ private lemma complexWishart_prefactor_le {k : ℕ} (hk : 1 ≤ k) (p : ℕ) :
         ((m + 1 : ℕ) : ℝ) + (p : ℝ) / 2 := by
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, show ∑ j : Fin (p + 1), (j : ℝ) = (p : ℝ) * ((p : ℝ) + 1) / 2 by
-          have hs : (∑ j : Fin (p + 1), j.1) * 2 = p * (p + 1) := by
+          have hs : (∑ j : Fin (p + 1), j.val) * 2 = p * (p + 1) := by
             rw [Fin.sum_univ_eq_sum_range (fun n : ℕ ↦ n) (p + 1), Finset.sum_range_id_mul_two]
             simp [mul_comm]
           have hsr := congrArg ((↑) : ℕ → ℝ) hs

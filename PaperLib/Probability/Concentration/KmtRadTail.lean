@@ -381,14 +381,14 @@ theorem radSumLaw_tilted_berry_esseen_le {k : ℕ} {d : Fin k → ℝ} {M h : �
         (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).comp
         (fun i c ↦ radSign c * d i - d i * Real.tanh (h * d i))
         (fun _ ↦ measurable_of_finite _)
-    let f : Finset.range k → Fin k := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let f : Finset.range k → Fin k := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     have hf_inj : Function.Injective f := fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)
     have hreidx := hbase.precomp hf_inj
     have heq : (Finset.range k).restrict X =
         fun (j : Finset.range k) (b : Fin k → Bool) ↦
           radSign (b (f j)) * d (f j) - d (f j) * Real.tanh (h * d (f j)) := by
       ext j b
-      simp [Finset.restrict, X, f, Finset.mem_range.mp j.2]
+      simp [Finset.restrict, X, f, Finset.mem_range.mp j.property]
     rwa [heq]
   have hX_mean : ∀ j < k, ∫ b, X j b ∂P = 0 := fun j hj ↦ by
     let i : Fin k := ⟨j, hj⟩
@@ -458,7 +458,7 @@ theorem radSumLaw_tilted_berry_esseen_le {k : ℕ} {d : Fin k → ℝ} {M h : �
     ext b
     have hsumX : ∑ j ∈ Finset.range k, X j b = radSum k d b - μh := by
       rw [← Fin.sum_univ_eq_sum_range (fun j ↦ X j b)]
-      have hterm : ∀ i : Fin k, X i.1 b = radSign (b i) * d i - d i * Real.tanh (h * d i) := by
+      have hterm : ∀ i : Fin k, X i.val b = radSign (b i) * d i - d i * Real.tanh (h * d i) := by
         intro i; simp [X, i.isLt]
       simp_rw [hterm, Finset.sum_sub_distrib, radSum_def, μh]
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iic]

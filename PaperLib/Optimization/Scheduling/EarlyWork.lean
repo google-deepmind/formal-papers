@@ -38,6 +38,12 @@ upper bound `min (∑ j, p j) (Fintype.card M • d)`.
   `Scheduling.parallelEarlyWork_nonneg`, `Scheduling.parallelEarlyWork_le_sum`,
   `Scheduling.parallelEarlyWork_le_card_nsmul`, and
   `Scheduling.parallelEarlyWork_le_min_sum_card_nsmul`.
+
+## References
+
+* Man Xiao, Xiaoqiao Liu, Weidong Li, Xin Chen, Malgorzata Sterna, et al., *Online and
+  semi-online scheduling on two hierarchical machines with a common due date to maximize the
+  total early work*, arXiv:2209.08704 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

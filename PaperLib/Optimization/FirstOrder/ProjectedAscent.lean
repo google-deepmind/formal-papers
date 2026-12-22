@@ -75,6 +75,12 @@ tori, and three-block $L^2$ product spaces:
 - **Non-vacuity and sharpness witnesses**: `Optimization.threeBlockProjAscent_box_witness`,
   `Optimization.complexTorusProj_criticality_witness`,
   `Optimization.not_critical_of_vanishing_stepsize_witness`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Jiancheng An, Pandelis Kourtessis, Tharmalingam Ratnarajah,
+  Symeon Chatzinotas, *Achievable Rate Optimization for Stacked Intelligent Metasurface-Assisted
+  Holographic MIMO Communications*, arXiv:2402.16415 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

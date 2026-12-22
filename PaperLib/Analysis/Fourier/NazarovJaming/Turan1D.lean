@@ -1304,7 +1304,7 @@ private lemma trigPoly_eq_eval_circleMap {S : Finset ℤ} (hS_ne : S.Nonempty) (
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       have hm_ge : m₀ ≤ m := Finset.min'_le S m hm
       simp only [Polynomial.eval_monomial, circleMap, zero_add, Complex.ofReal_one, one_mul]
-      rw [← Complex.exp_nat_mul, mul_left_comm (Complex.exp _), ← Complex.exp_add]; congr 2
+      rw [← Complex.exp_natCast_mul, mul_left_comm (Complex.exp _), ← Complex.exp_add]; congr 2
       have htoNat : ((m - m₀).toNat : ℂ) = (m : ℂ) - (m₀ : ℂ) := by
         exact_mod_cast Int.toNat_of_nonneg (by omega)
       rw [htoNat]; push_cast; ring
@@ -1345,7 +1345,7 @@ theorem turan_l2_one_dim {S : Finset ℤ} (c : ℤ → ℂ) {E : Set ℝ}
           ‖∑ m ∈ S, c m * Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t : ℂ))‖ ^ 2 := by
   by_cases hS : S = ∅
   · subst hS; simp
-  have hS_ne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  have hS_ne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
   set p : ℂ[X] := ∑ m ∈ S, Polynomial.monomial (m - S.min' hS_ne).toNat (c m)
   obtain ⟨hp_card, hnorm_eq⟩ := trigPoly_eq_eval_circleMap hS_ne c; simp_rw [hnorm_eq]
   change ∫ t in Set.Ico (0 : ℝ) 1, ‖p.eval (circleMap 0 1 (2 * π * t))‖ ^ 2 ≤
@@ -1368,7 +1368,7 @@ theorem turan_l2_one_dim {S : Finset ℤ} (c : ℤ → ℂ) {E : Set ℝ}
       norm_eval_le_pow_mul_exp_integral_log p n hn_pos hp_card hE_meas hE_sub ha_pos
         (norm_circleMap_unit t)
   have hexp_le : (Real.exp (a⁻¹ * L)) ^ 2 ≤ I_E / a := by
-    rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * (a⁻¹ * L) = a⁻¹ * (2 * L) by ring]
+    rw [← exp_natCast_mul, show ((2 : ℕ) : ℝ) * (a⁻¹ * L) = a⁻¹ * (2 * L) by ring]
     have h1 := mul_le_mul_of_nonneg_left
       (integral_log_norm_sq_le_vol_mul_log hp hE_meas hE_sub ha_pos hI_E_pos le_rfl)
       (inv_nonneg.mpr ha_pos.le)

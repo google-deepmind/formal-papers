@@ -62,6 +62,11 @@ approximation) pencils on `n ⊕ n`:
 * `Matrix.particleHole_sub_smul_signature_inv`,
   `Matrix.particleHole_sub_smul_signature_inv_of_symplectic`,
   `Matrix.particleHole_sub_smul_signature_inv_of_add_I_mul`.
+
+## References
+
+* Dong Min Roh, Chao Yang, Jonathan Engel, Matthew L. Dai, *Lanczos Method for QRPA Strength
+  Functions in Atomic Nuclei*, arXiv:2607.01114 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,14 +513,14 @@ private theorem card_pos_eigenvalues₀_eq {𝕜 m : Type*} [RCLike 𝕜] [Finty
       hT.card_filter_eigenvalues_eq hn ((-μ : ℝ) : 𝕜)]
     let eμ : Module.End.eigenspace T (μ : 𝕜) ≃ₗ[ℝ]
         Module.End.eigenspace T ((-μ : ℝ) : 𝕜) :=
-      { toFun := fun x => ⟨J x.1, Module.End.mem_eigenspace_iff.mpr
-          (hTJ (Module.End.mem_eigenspace_iff.mp x.2))⟩
-        invFun := fun y => ⟨J y.1, Module.End.mem_eigenspace_iff.mpr (by
-          simpa using hTJ (μ := -μ) (Module.End.mem_eigenspace_iff.mp y.2))⟩
-        left_inv := fun x => Subtype.ext (hJ_inv x.1)
-        right_inv := fun y => Subtype.ext (hJ_inv y.1)
-        map_add' := fun x y => Subtype.ext (hJ_add x.1 y.1)
-        map_smul' := fun r x => Subtype.ext (hJ_smul r x.1) }
+      { toFun := fun x => ⟨J x.val, Module.End.mem_eigenspace_iff.mpr
+          (hTJ (Module.End.mem_eigenspace_iff.mp x.property))⟩
+        invFun := fun y => ⟨J y.val, Module.End.mem_eigenspace_iff.mpr (by
+          simpa using hTJ (μ := -μ) (Module.End.mem_eigenspace_iff.mp y.property))⟩
+        left_inv := fun x => Subtype.ext (hJ_inv x.val)
+        right_inv := fun y => Subtype.ext (hJ_inv y.val)
+        map_add' := fun x y => Subtype.ext (hJ_add x.val y.val)
+        map_smul' := fun r x => Subtype.ext (hJ_smul r x.val) }
     have hfr := LinearEquiv.finrank_eq eμ
     have h1 := Module.finrank_mul_finrank ℝ 𝕜 (Module.End.eigenspace T (μ : 𝕜))
     have h2 := Module.finrank_mul_finrank ℝ 𝕜 (Module.End.eigenspace T ((-μ : ℝ) : 𝕜))

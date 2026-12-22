@@ -151,18 +151,18 @@ end ShapleyFolkmanRounding
 section SteinitzReordering
 
 private lemma card_filter_val_lt {n k : ℕ} (hk : k ≤ n) :
-    (Finset.univ.filter (fun j : Fin n ↦ j.1 < k)).card = k := by
+    (Finset.univ.filter (fun j : Fin n ↦ j.val < k)).card = k := by
   have hmap : (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb hk) =
-      Finset.univ.filter (fun j : Fin n ↦ j.1 < k) := by
+      Finset.univ.filter (fun j : Fin n ↦ j.val < k) := by
     ext j
     simp only [Finset.mem_map, Finset.mem_univ, true_and, Fin.castLEEmb_apply, Finset.mem_filter]
-    exact ⟨by rintro ⟨i, rfl⟩; exact i.2, fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩⟩
+    exact ⟨by rintro ⟨i, rfl⟩; exact i.isLt, fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩⟩
   rw [← hmap, Finset.card_map, Finset.card_fin]
 
 private lemma exists_perm_of_nested_finsets {n : ℕ} {I : ℕ → Finset (Fin n)}
     (hcard : ∀ k ≤ n, (I k).card = k) (hsub : ∀ k < n, I k ⊆ I (k + 1)) :
     ∃ π : Equiv.Perm (Fin n), ∀ k ≤ n,
-      (Finset.univ.filter (fun j : Fin n ↦ j.1 < k)).map π.toEmbedding = I k := by
+      (Finset.univ.filter (fun j : Fin n ↦ j.val < k)).map π.toEmbedding = I k := by
   have hmono : ∀ {a b : ℕ}, a ≤ b → b ≤ n → I a ⊆ I b := by
     intro a b hab hbn
     induction b with
@@ -171,16 +171,16 @@ private lemma exists_perm_of_nested_finsets {n : ℕ} {I : ℕ → Finset (Fin n
       rcases hab.eq_or_lt with rfl | hlt
       · exact Finset.Subset.refl _
       · exact (ih (Nat.lt_succ_iff.mp hlt) (Nat.le_of_succ_le hbn)).trans (hsub b hbn)
-  have hex : ∀ j : Fin n, ∃ x ∈ I (j.1 + 1), x ∉ I j.1 := fun j ↦ by
+  have hex : ∀ j : Fin n, ∃ x ∈ I (j.val + 1), x ∉ I j.val := fun j ↦ by
     refine Finset.not_subset.mp fun hle ↦ ?_
     have hc := Finset.card_le_card hle
-    rw [hcard (j.1 + 1) j.2, hcard j.1 j.2.le] at hc; omega
+    rw [hcard (j.val + 1) j.isLt, hcard j.val j.isLt.le] at hc; omega
   choose f hf_mem hf_nmem using hex
   have hf_inj : Function.Injective f := fun j₁ j₂ hfj ↦ by
     rcases lt_trichotomy j₁ j₂ with hlt | rfl | hgt
-    · exact (hf_nmem j₂ (hfj ▸ hmono (Nat.succ_le_of_lt hlt) j₂.2.le (hf_mem j₁))).elim
+    · exact (hf_nmem j₂ (hfj ▸ hmono (Nat.succ_le_of_lt hlt) j₂.isLt.le (hf_mem j₁))).elim
     · rfl
-    · exact (hf_nmem j₁ (hfj.symm ▸ hmono (Nat.succ_le_of_lt hgt) j₁.2.le (hf_mem j₂))).elim
+    · exact (hf_nmem j₁ (hfj.symm ▸ hmono (Nat.succ_le_of_lt hgt) j₁.isLt.le (hf_mem j₂))).elim
   let π : Equiv.Perm (Fin n) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
   refine ⟨π, fun k hk ↦ Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_⟩
   · rcases Finset.mem_map.mp hx with ⟨j, hj, rfl⟩
@@ -264,13 +264,13 @@ theorem exists_perm_norm_prefix_sum_le_of_sum_eq_zero {E : Type*} [SeminormedAdd
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ} {v : Fin n → E} {M : ℝ} (hM : 0 ≤ M)
     (hsum : ∑ i, v i = 0) (hnorm : ∀ i, ‖v i‖ ≤ M) :
     ∃ π : Equiv.Perm (Fin n), ∀ k ≤ n,
-      ‖∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k), v (π j)‖ ≤
+      ‖∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k), v (π j)‖ ≤
         (Module.finrank ℝ E + 1 : ℝ) * M := by
   let D : ℕ := Module.finrank ℝ E + 1
   have hD_cast : (D : ℝ) = (Module.finrank ℝ E + 1 : ℝ) := by simp [D]
   by_cases hnD : n ≤ D
   · refine ⟨Equiv.refl (Fin n), fun k hk ↦ ?_⟩
-    let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ j.1 < k)
+    let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ j.val < k)
     calc
       ‖∑ j ∈ S, v j‖ ≤ ∑ j ∈ S, ‖v j‖ := norm_sum_le S v
       _ ≤ ∑ _ ∈ S, M := Finset.sum_le_sum fun j _ ↦ hnorm j
@@ -311,9 +311,9 @@ theorem exists_perm_norm_prefix_sum_le_of_sum_eq_zero {E : Type*} [SeminormedAdd
     have hID_card : Fintype.card ↥(st (n - D)).1 = D := by
       rw [Fintype.card_coe, (hst_inv (n - D) le_rfl).1, Nat.sub_sub_self hnD.le]
     let eD : Fin D ≃ ↥(st (n - D)).1 := (Fintype.equivFinOfCardEq hID_card).symm
-    let embD : Fin D ↪ Fin n := ⟨fun r ↦ (eD r).1, Subtype.val_injective.comp eD.injective⟩
+    let embD : Fin D ↪ Fin n := ⟨fun r ↦ (eD r).val, Subtype.val_injective.comp eD.injective⟩
     let I_full : ℕ → Finset (Fin n) := fun k ↦
-      if k < D then (Finset.univ.filter (fun r : Fin D ↦ r.1 < k)).map embD else (st (n - k)).1
+      if k < D then (Finset.univ.filter (fun r : Fin D ↦ r.val < k)).map embD else (st (n - k)).1
     have hfull_card : ∀ k ≤ n, (I_full k).card = k := fun k hkn ↦ by
       dsimp only [I_full]; split_ifs with hkD
       · rw [Finset.card_map, card_filter_val_lt hkD.le]
@@ -328,16 +328,16 @@ theorem exists_perm_norm_prefix_sum_le_of_sum_eq_zero {E : Type*} [SeminormedAdd
       · by_cases hkD : k < D
         · have hDk : k + 1 = D := by omega
           simp only [hkD, hk1, ↓reduceIte]; rw [hDk]
-          rintro x hx; rcases Finset.mem_map.mp hx with ⟨r, _, rfl⟩; exact (eD r).2
+          rintro x hx; rcases Finset.mem_map.mp hx with ⟨r, _, rfl⟩; exact (eD r).property
         · simp only [hkD, hk1, ↓reduceIte]
           have hstep : n - k = (n - (k + 1)) + 1 := by omega
           rw [hstep]; exact hst_sub (n - (k + 1))
     obtain ⟨π, hπ⟩ := exists_perm_of_nested_finsets hfull_card hfull_sub
     refine ⟨π, fun k hkn ↦ ?_⟩
-    have hsum_eq : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k), v (π j) =
+    have hsum_eq : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k), v (π j) =
         ∑ i ∈ I_full k, v i := by rw [← hπ k hkn, Finset.sum_map]; rfl
     rw [hsum_eq, ← hD_cast]; dsimp only [I_full]; split_ifs with hkD
-    · let S_low := (Finset.univ.filter (fun r : Fin D ↦ r.1 < k)).map embD
+    · let S_low := (Finset.univ.filter (fun r : Fin D ↦ r.val < k)).map embD
       have hcard_low : (∑ _ ∈ S_low, M) = (k : ℝ) * M := by
         rw [Finset.sum_const, Finset.card_map, card_filter_val_lt hkD.le, nsmul_eq_mul]
       exact (norm_sum_le S_low v).trans (((Finset.sum_le_sum fun i _ ↦ hnorm i).trans_eq
@@ -365,7 +365,7 @@ theorem exists_perm_norm_prefix_sum_sub_le {E : Type*} [SeminormedAddCommGroup E
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ} {v : Fin n → E} {M : ℝ} (hM : 0 ≤ M)
     (hnorm : ∀ i, ‖v i‖ ≤ M) :
     ∃ π : Equiv.Perm (Fin n), ∀ k ≤ n,
-      ‖(∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k), v (π j)) -
+      ‖(∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k), v (π j)) -
           ((k : ℝ) / (n : ℝ)) • ∑ i, v i‖ ≤
         2 * (Module.finrank ℝ E + 1 : ℝ) * M := by
   rcases Nat.eq_zero_or_pos n with rfl | hn_pos
@@ -396,7 +396,7 @@ theorem exists_perm_norm_prefix_sum_sub_le {E : Type*} [SeminormedAddCommGroup E
         _ = 2 * M := by rw [← mul_assoc, one_div_mul_cancel hn_pos_real.ne']; ring
     obtain ⟨π, hπ⟩ := exists_perm_norm_prefix_sum_le_of_sum_eq_zero (by linarith) hv'_sum hv'_norm
     refine ⟨π, fun k hk ↦ ?_⟩
-    let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ j.1 < k)
+    let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ j.val < k)
     have hS_eq : ∑ j ∈ S, v' (π j) = (∑ j ∈ S, v (π j)) - ((k : ℝ) / (n : ℝ)) • s := by
       dsimp only [v']
       rw [Finset.sum_sub_distrib, Finset.sum_const, card_filter_val_lt hk,
@@ -554,11 +554,11 @@ theorem subsetDavenportConst_intSymmBox_le (d m : ℕ) :
     obtain ⟨π, hπ⟩ :=
       exists_perm_norm_prefix_sum_le_of_sum_eq_zero (Nat.cast_nonneg m) hv_sum hv_norm
     rw [Module.finrank_fin_fun] at hπ
-    let C : Fin ℓ → Finset (Fin ℓ) := fun k ↦ Finset.univ.filter (fun r : Fin ℓ ↦ r.1 < k.1)
+    let C : Fin ℓ → Finset (Fin ℓ) := fun k ↦ Finset.univ.filter (fun r : Fin ℓ ↦ r.val < k.val)
     let p : Fin ℓ → Fin d → ℤ := fun k ↦ ∑ r ∈ C k, (a ∘ π) r
     have hp_mem : Set.range p ⊆ Set.intSymmBox d ((d + 1) * m) := by
       rintro _ ⟨k, rfl⟩ j
-      have hk_norm := (norm_le_pi_norm (∑ r ∈ C k, v (π r)) j).trans (hπ k.1 k.2.le)
+      have hk_norm := (norm_le_pi_norm (∑ r ∈ C k, v (π r)) j).trans (hπ k.val k.isLt.le)
       have hcast_eq : (∑ r ∈ C k, v (π r)) j = ((p k j : ℤ) : ℝ) := by simp [p, C, v]
       rw [hcast_eq, Real.norm_eq_abs] at hk_norm
       obtain ⟨h1, h2⟩ := abs_le.mp hk_norm
@@ -570,8 +570,8 @@ theorem subsetDavenportConst_intSymmBox_le (d m : ℕ) :
         (fun {x y} hxy t ht ↦ by
           simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢; exact ht.trans hxy)
         (fun {x y} hxy ↦ by
-          have hxy_val : x.1 < y.1 := hxy
-          rw [card_filter_val_lt y.2.le, card_filter_val_lt x.2.le]; omega)
+          have hxy_val : x.val < y.val := hxy
+          rw [card_filter_val_lt y.isLt.le, card_filter_val_lt x.isLt.le]; omega)
     have hcard_le := Set.ncard_le_ncard hp_mem (Set.finite_intSymmBox d ((d + 1) * m))
     rw [Set.ncard_range_of_injective hp_inj, Nat.card_fin, Set.ncard_intSymmBox, ← mul_assoc]
       at hcard_le
@@ -677,19 +677,19 @@ private lemma length_le_two_mul_sub_one_of_no_neg_max {m ℓ : ℕ} (hm : 2 ≤ 
   have hB_card : B.card = 2 * m - 2 := by
     have h0_mem : (0 : ℤ) ∈ Finset.Icc (-((m : ℤ) - 1)) ((m : ℤ) - 1) := by simp; omega
     rw [Finset.card_erase_of_mem h0_mem, Int.card_Icc]; omega
-  have hp_mem_B : ∀ r : Fin (ℓ - 1), ∑ i ∈ S r.1, a i ∈ B := fun r ↦ by
-    obtain ⟨hrc, hlo, hhi⟩ := hS_inv r.1 (by omega)
-    have hne : ∑ i ∈ S r.1, a i ≠ 0 := fun h0 ↦ by
-      have hc := congrArg Finset.card (hmin (S r.1) (Finset.card_pos.mp (by omega)) h0)
+  have hp_mem_B : ∀ r : Fin (ℓ - 1), ∑ i ∈ S r.val, a i ∈ B := fun r ↦ by
+    obtain ⟨hrc, hlo, hhi⟩ := hS_inv r.val (by omega)
+    have hne : ∑ i ∈ S r.val, a i ≠ 0 := fun h0 ↦ by
+      have hc := congrArg Finset.card (hmin (S r.val) (Finset.card_pos.mp (by omega)) h0)
       rw [hrc, Finset.card_univ, Fintype.card_fin] at hc; omega
     exact Finset.mem_erase.mpr ⟨hne, Finset.mem_Icc.mpr ⟨hlo, hhi⟩⟩
-  have hsum_inj : Function.Injective (fun r : Fin (ℓ - 1) ↦ ∑ i ∈ S r.1, a i) :=
+  have hsum_inj : Function.Injective (fun r : Fin (ℓ - 1) ↦ ∑ i ∈ S r.val, a i) :=
     injective_sum_of_chain_of_isMinimalZeroSumSeq ha
       (fun {x y} hxy ↦ hS_mono (le_of_lt hxy))
       (fun {x y} hxy ↦ by
-        have hxy_val : x.1 < y.1 := hxy
-        rw [(hS_inv y.1 (by omega)).1, (hS_inv x.1 (by omega)).1]; omega)
-  let f : Fin (ℓ - 1) → ↥B := fun r ↦ ⟨∑ i ∈ S r.1, a i, hp_mem_B r⟩
+        have hxy_val : x.val < y.val := hxy
+        rw [(hS_inv y.val (by omega)).1, (hS_inv x.val (by omega)).1]; omega)
+  let f : Fin (ℓ - 1) → ↥B := fun r ↦ ⟨∑ i ∈ S r.val, a i, hp_mem_B r⟩
   have hle_B := Fintype.card_le_of_injective f fun _ _ h ↦ hsum_inj (congrArg Subtype.val h)
   rw [Fintype.card_fin, Fintype.card_coe, hB_card] at hle_B; omega
 
@@ -847,18 +847,18 @@ private lemma exists_ne_zero_orthogonal_of_finrank_span_le {d : ℕ} {S : Set (F
   let V : Submodule ℚ (Fin (d + 1) → ℚ) := Submodule.span ℚ (ιℚ '' S)
   let T : (Fin (d + 1) → ℚ) →ₗ[ℚ] (V →ₗ[ℚ] ℚ) :=
     { toFun := fun q ↦
-        { toFun := fun x ↦ ∑ r, q r * x.1 r
+        { toFun := fun x ↦ ∑ r, q r * x.val r
           map_add' := fun x y ↦ by
-            change ∑ r, q r * (x.1 r + y.1 r) = (∑ r, q r * x.1 r) + ∑ r, q r * y.1 r
+            change ∑ r, q r * (x.val r + y.val r) = (∑ r, q r * x.val r) + ∑ r, q r * y.val r
             simp_rw [mul_add, Finset.sum_add_distrib]
           map_smul' := fun c x ↦ by
-            change ∑ r, q r * (c * x.1 r) = c * ∑ r, q r * x.1 r
+            change ∑ r, q r * (c * x.val r) = c * ∑ r, q r * x.val r
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ by ring }
       map_add' := fun q₁ q₂ ↦ by
         ext x; simp_rw [LinearMap.add_apply, Pi.add_apply, add_mul, Finset.sum_add_distrib]; rfl
       map_smul' := fun c q ↦ by
-        ext x; change ∑ r, (c * q r) * x.1 r = c * ∑ r, q r * x.1 r
-        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ mul_assoc c (q r) (x.1 r) }
+        ext x; change ∑ r, (c * q r) * x.val r = c * ∑ r, q r * x.val r
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ mul_assoc c (q r) (x.val r) }
   have hker_pos : 0 < Module.finrank ℚ (LinearMap.ker T) := by
     have hrn := LinearMap.finrank_range_add_finrank_ker T
     rw [Module.finrank_fin_fun] at hrn

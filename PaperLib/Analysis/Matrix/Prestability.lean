@@ -20,6 +20,12 @@ Matrix theory of pre-stability structures for discrete relaxation and collision-
 (4) block-rank equilibrium projectors `Matrix.equilProj`, CFL positivity, and parity congruence;
 (5) weighted `L^2` grid norms `Matrix.weightedGridNorm`, streaming/reflection isometries, and
 multi-step stability; (6) explicit non-vacuity and sharpness witnesses on `Fin 2 × Fin 2`.
+
+## References
+
+* Oliver Boolakee, Martin Geier, Laura De Lorenzis, *Lattice Boltzmann for linear
+  elastodynamics: periodic problems and Dirichlet boundary conditions*, arXiv:2408.01081 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -969,21 +975,22 @@ theorem weightedGridNorm_eq_of_streaming_reflection {P : Matrix (n × q) (n × q
     (ψ : {s : G × q // isOut s} ≃ {t : G × q // isIn t}) (D : Matrix n n ℝ)
     {fStar fNext : G → EuclideanSpace ℝ (n × q)}
     (hχ_step : ∀ s : {s : G × q // ¬ isOut s},
-      blockSlice (fNext (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2)
-    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).1.2 = k s.1.2)
+      blockSlice (fNext (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2)
+    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).val.2 = k s.val.2)
     (hψ_step : ∀ s : {s : G × q // isOut s},
-      blockSlice (fNext (ψ s).1.1) (ψ s).1.2 = D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2))
-    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).1.2 * D = k s.1.2) :
+      blockSlice (fNext (ψ s).val.1) (ψ s).val.2 =
+          D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2))
+    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).val.2 * D = k s.val.2) :
     weightedGridNorm P fNext = weightedGridNorm P fStar := by
   classical
   let σ : G × q ≃ G × q :=
     (Equiv.sumCompl isOut).symm.trans ((Equiv.sumCongr ψ χ).trans (Equiv.sumCompl isIn))
   let T : G × q → Matrix n n ℝ := fun s ↦ if isOut s then D else 1
-  have hσ_out : ∀ (s : G × q) (hs : isOut s), σ s = (ψ ⟨s, hs⟩).1 := fun s hs ↦ by
+  have hσ_out : ∀ (s : G × q) (hs : isOut s), σ s = (ψ ⟨s, hs⟩).val := fun s hs ↦ by
     have hsym : (Equiv.sumCompl isOut).symm s = Sum.inl ⟨s, hs⟩ :=
       (Equiv.sumCompl isOut).symm_apply_eq.mpr rfl
     simp [σ, hsym]
-  have hσ_in : ∀ (s : G × q) (hns : ¬ isOut s), σ s = (χ ⟨s, hns⟩).1 := fun s hns ↦ by
+  have hσ_in : ∀ (s : G × q) (hns : ¬ isOut s), σ s = (χ ⟨s, hns⟩).val := fun s hns ↦ by
     have hsym : (Equiv.sumCompl isOut).symm s = Sum.inr ⟨s, hns⟩ :=
       (Equiv.sumCompl isOut).symm_apply_eq.mpr rfl
     simp [σ, hsym]
@@ -1057,12 +1064,12 @@ theorem weightedGridNorm_iterate_reflection_le {P J : Matrix (n × q) (n × q) �
     (ψ : {s : G × q // isOut s} ≃ {t : G × q // isIn t}) (D : Matrix n n ℝ)
     (stream : (G → EuclideanSpace ℝ (n × q)) → (G → EuclideanSpace ℝ (n × q)))
     (hχ_step : ∀ fStar (s : {s : G × q // ¬ isOut s}),
-      blockSlice (stream fStar (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2)
-    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).1.2 = k s.1.2)
+      blockSlice (stream fStar (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2)
+    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).val.2 = k s.val.2)
     (hψ_step : ∀ fStar (s : {s : G × q // isOut s}),
-      blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-        D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2))
-    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).1.2 * D = k s.1.2)
+      blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+        D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2))
+    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).val.2 * D = k s.val.2)
     (f₀ : G → EuclideanSpace ℝ (n × q)) (m : ℕ) :
     weightedGridNorm P ((fun f ↦ stream fun x ↦ (1 + J).toEuclideanLin (f x))^[m] f₀) ≤
       weightedGridNorm P f₀ :=
@@ -1082,12 +1089,12 @@ theorem weightedGridNorm_iterate_reflection_eq {P J : Matrix (n × q) (n × q) �
     (ψ : {s : G × q // isOut s} ≃ {t : G × q // isIn t}) (D : Matrix n n ℝ)
     (stream : (G → EuclideanSpace ℝ (n × q)) → (G → EuclideanSpace ℝ (n × q)))
     (hχ_step : ∀ fStar (s : {s : G × q // ¬ isOut s}),
-      blockSlice (stream fStar (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2)
-    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).1.2 = k s.1.2)
+      blockSlice (stream fStar (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2)
+    (hχ_k : ∀ s : {s : G × q // ¬ isOut s}, k (χ s).val.2 = k s.val.2)
     (hψ_step : ∀ fStar (s : {s : G × q // isOut s}),
-      blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-        D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2))
-    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).1.2 * D = k s.1.2)
+      blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+        D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2))
+    (hψ_k : ∀ s : {s : G × q // isOut s}, Dᵀ * k (ψ s).val.2 * D = k s.val.2)
     (f₀ : G → EuclideanSpace ℝ (n × q)) (m : ℕ) :
     weightedGridNorm P ((fun f ↦ stream fun x ↦ (1 + J).toEuclideanLin (f x))^[m] f₀) =
       weightedGridNorm P f₀ :=
@@ -1104,14 +1111,14 @@ theorem weightedGridNorm_iterate_equilProj_reflection_le {g : q → Matrix n n �
     (hDconj : ∀ j, D * g j * D = g (opp j)) (isOut isIn : G × q → Prop)
     (χ : {s : G × q // ¬ isOut s} ≃ {t : G × q // ¬ isIn t})
     (ψ : {s : G × q // isOut s} ≃ {t : G × q // isIn t})
-    (hχ_q : ∀ s : {s : G × q // ¬ isOut s}, (χ s).1.2 = s.1.2)
-    (hψ_q : ∀ s : {s : G × q // isOut s}, (ψ s).1.2 = opp s.1.2)
+    (hχ_q : ∀ s : {s : G × q // ¬ isOut s}, (χ s).val.2 = s.val.2)
+    (hψ_q : ∀ s : {s : G × q // isOut s}, (ψ s).val.2 = opp s.val.2)
     (stream : (G → EuclideanSpace ℝ (n × q)) → (G → EuclideanSpace ℝ (n × q)))
     (hχ_step : ∀ fStar (s : {s : G × q // ¬ isOut s}),
-      blockSlice (stream fStar (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2)
+      blockSlice (stream fStar (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2)
     (hψ_step : ∀ fStar (s : {s : G × q // isOut s}),
-      blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-        D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2)) :
+      blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+        D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2)) :
     ∃ P : Matrix (n × q) (n × q) ℝ,
       IsUnit P ∧ Pᵀ * P = blockDiagonal (fun j ↦ (g j)⁻¹) ∧
         ∀ (f₀ : G → EuclideanSpace ℝ (n × q)) (m : ℕ),
@@ -1127,7 +1134,7 @@ theorem weightedGridNorm_iterate_equilProj_reflection_le {g : q → Matrix n n �
     (fun j ↦ (hg j).inv.posSemidef) hlam isOut isIn χ ψ D stream hχ_step
     (fun s ↦ by rw [hχ_q s]) hψ_step (fun s ↦ ?_) f₀ m⟩
   rw [hψ_q s]
-  exact transpose_mul_inv_mul_eq_inv_of_involutive hDsym hDsq (hg s.1.2).isUnit (hDconj s.1.2)
+  exact transpose_mul_inv_mul_eq_inv_of_involutive hDsym hDsq (hg s.val.2).isUnit (hDconj s.val.2)
 
 /-- End-to-end exact conservation pipeline for over-relaxed (`ω = 2`) equilibrium-projector BGK
 schemes with involutive parity-compatible boundary reflection. -/
@@ -1137,14 +1144,14 @@ theorem weightedGridNorm_iterate_equilProj_reflection_eq {g : q → Matrix n n �
     (hDconj : ∀ j, D * g j * D = g (opp j)) (isOut isIn : G × q → Prop)
     (χ : {s : G × q // ¬ isOut s} ≃ {t : G × q // ¬ isIn t})
     (ψ : {s : G × q // isOut s} ≃ {t : G × q // isIn t})
-    (hχ_q : ∀ s : {s : G × q // ¬ isOut s}, (χ s).1.2 = s.1.2)
-    (hψ_q : ∀ s : {s : G × q // isOut s}, (ψ s).1.2 = opp s.1.2)
+    (hχ_q : ∀ s : {s : G × q // ¬ isOut s}, (χ s).val.2 = s.val.2)
+    (hψ_q : ∀ s : {s : G × q // isOut s}, (ψ s).val.2 = opp s.val.2)
     (stream : (G → EuclideanSpace ℝ (n × q)) → (G → EuclideanSpace ℝ (n × q)))
     (hχ_step : ∀ fStar (s : {s : G × q // ¬ isOut s}),
-      blockSlice (stream fStar (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2)
+      blockSlice (stream fStar (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2)
     (hψ_step : ∀ fStar (s : {s : G × q // isOut s}),
-      blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-        D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2)) :
+      blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+        D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2)) :
     ∃ P : Matrix (n × q) (n × q) ℝ,
       IsUnit P ∧ Pᵀ * P = blockDiagonal (fun j ↦ (g j)⁻¹) ∧
         ∀ (f₀ : G → EuclideanSpace ℝ (n × q)) (m : ℕ),
@@ -1157,7 +1164,7 @@ theorem weightedGridNorm_iterate_equilProj_reflection_eq {g : q → Matrix n n �
     (fun j ↦ (hg j).inv.posSemidef) hlam_pair isOut isIn χ ψ D stream hχ_step
     (fun s ↦ by rw [hχ_q s]) hψ_step (fun s ↦ ?_) f₀ m⟩
   rw [hψ_q s]
-  exact transpose_mul_inv_mul_eq_inv_of_involutive hDsym hDsq (hg s.1.2).isUnit (hDconj s.1.2)
+  exact transpose_mul_inv_mul_eq_inv_of_involutive hDsym hDsq (hg s.val.2).isUnit (hDconj s.val.2)
 
 end GridNormAndEvolution
 
@@ -1271,10 +1278,10 @@ theorem prestability_equilProj_witness_fin_two :
           (ψ : {s : Fin 2 × Fin 2 // isOut s} ≃ {t : Fin 2 × Fin 2 // isIn t})
           (stream : (Fin 2 → EuclideanSpace ℝ (Fin 2 × Fin 2)) →
             (Fin 2 → EuclideanSpace ℝ (Fin 2 × Fin 2))),
-          (∀ fStar s, blockSlice (stream fStar (χ s).1.1) (χ s).1.2 =
-            blockSlice (fStar s.1.1) s.1.2) ∧
-          (∀ fStar s, blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-            D.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2)) ∧
+          (∀ fStar s, blockSlice (stream fStar (χ s).val.1) (χ s).val.2 =
+            blockSlice (fStar s.val.1) s.val.2) ∧
+          (∀ fStar s, blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+            D.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2)) ∧
           ∀ (f₀ : Fin 2 → EuclideanSpace ℝ (Fin 2 × Fin 2)) (m : ℕ),
             weightedGridNorm P
               ((fun f ↦ stream fun x ↦ (1 + J).toEuclideanLin (f x))^[m] f₀) =
@@ -1330,22 +1337,22 @@ theorem prestability_equilProj_witness_fin_two :
     if x = j then blockSlice (fStar (1 - x)) j
     else witnessReflectMat.toEuclideanLin (blockSlice (fStar x) (opp j))
   have hχ_step : ∀ fStar (s : {s : Fin 2 × Fin 2 // ¬ isOut s}),
-      blockSlice (stream fStar (χ s).1.1) (χ s).1.2 = blockSlice (fStar s.1.1) s.1.2 := by
+      blockSlice (stream fStar (χ s).val.1) (χ s).val.2 = blockSlice (fStar s.val.1) s.val.2 := by
     intro fStar ⟨⟨x, j⟩, hns⟩; change blockSlice (stream fStar (1 - x)) j = _
     dsimp only [isOut] at hns
     fin_cases x <;> fin_cases j <;> first | exact absurd rfl hns | simp [stream]
   have hψ_step : ∀ fStar (s : {s : Fin 2 × Fin 2 // isOut s}),
-      blockSlice (stream fStar (ψ s).1.1) (ψ s).1.2 =
-        witnessReflectMat.toEuclideanLin (blockSlice (fStar s.1.1) s.1.2) := by
+      blockSlice (stream fStar (ψ s).val.1) (ψ s).val.2 =
+        witnessReflectMat.toEuclideanLin (blockSlice (fStar s.val.1) s.val.2) := by
     intro fStar ⟨⟨x, j⟩, hs⟩; change blockSlice (stream fStar x) (opp j) = _
     dsimp only [isOut] at hs
     fin_cases x <;> fin_cases j <;> first | exact absurd hs (by decide) | simp [stream, opp]
   have hψ_k : ∀ s : {s : Fin 2 × Fin 2 // isOut s},
-      witnessReflectMatᵀ * (witnessEquilFam (ψ s).1.2)⁻¹ * witnessReflectMat =
-        (witnessEquilFam s.1.2)⁻¹ := fun s ↦ by
-    change witnessReflectMatᵀ * (witnessEquilFam (opp s.1.2))⁻¹ * witnessReflectMat = _
+      witnessReflectMatᵀ * (witnessEquilFam (ψ s).val.2)⁻¹ * witnessReflectMat =
+        (witnessEquilFam s.val.2)⁻¹ := fun s ↦ by
+    change witnessReflectMatᵀ * (witnessEquilFam (opp s.val.2))⁻¹ * witnessReflectMat = _
     exact transpose_mul_inv_mul_eq_inv_of_involutive witnessReflectMat_symm witnessReflectMat_sq
-      (witnessEquilFam_posDef s.1.2).isUnit (witnessEquilFam_conj s.1.2)
+      (witnessEquilFam_posDef s.val.2).isUnit (witnessEquilFam_conj s.val.2)
   exact ⟨inferInstance, witnessEquilFam_posDef, witnessEquilFam_sum, hparity, hJ_nonsymm,
     hPre, P, hP, hPtP, hstretch, χ, ψ, stream, hχ_step, hψ_step, fun f₀ m ↦
     weightedGridNorm_iterate_reflection_eq hPJ hPtP

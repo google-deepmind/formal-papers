@@ -237,13 +237,13 @@ noncomputable def schurMultiplierAddEquivH2 (G : Type) [Group G] :
     induction y using groupHomology.H2_induction_on with
     | h z =>
       refine ⟨eC.symm z, ?_⟩
-      simp only [f, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [f, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.apply_symm_apply]
   have hf_ker : (LinearMap.range (barD₃ G)).comap (LinearMap.ker (barD₂ G)).subtype =
       LinearMap.ker f := by
     ext x
     simp only [Submodule.mem_comap, Submodule.coe_subtype, range_barD₃_eq_boundaries₂,
-      LinearMap.mem_ker, f, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+      LinearMap.mem_ker, f, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
     exact (groupHomology.H2π_eq_zero_iff (A := A) (eC x)).symm
   exact ((Submodule.quotEquivOfEq _ _ hf_ker).trans
     (f.quotKerEquivOfSurjective hf_surj)).toAddEquiv
@@ -251,13 +251,13 @@ noncomputable def schurMultiplierAddEquivH2 (G : Type) [Group G] :
 @[simp]
 theorem schurMultiplierAddEquivH2_mk (G : Type) [Group G] (z : ↥(LinearMap.ker (barD₂ G))) :
     schurMultiplierAddEquivH2 G (SchurMultiplier.mk z) =
-      groupHomology.H2π (Rep.trivial ℤ G ℤ) ⟨z.1, ker_barD₂_eq_cycles₂ G ▸ z.2⟩ := by rfl
+      groupHomology.H2π (Rep.trivial ℤ G ℤ) ⟨z.val, ker_barD₂_eq_cycles₂ G ▸ z.property⟩ := by rfl
 
 @[simp]
 theorem schurMultiplierAddEquivH2_symm_H2π (G : Type) [Group G]
     (z : ↥(groupHomology.cycles₂ (Rep.trivial ℤ G ℤ))) :
     (schurMultiplierAddEquivH2 G).symm (groupHomology.H2π (Rep.trivial ℤ G ℤ) z) =
-      SchurMultiplier.mk ⟨z.1, (ker_barD₂_eq_cycles₂ G).symm ▸ z.2⟩ := by
+      SchurMultiplier.mk ⟨z.val, (ker_barD₂_eq_cycles₂ G).symm ▸ z.property⟩ := by
   apply (schurMultiplierAddEquivH2 G).injective
   rw [AddEquiv.apply_symm_apply, schurMultiplierAddEquivH2_mk]
 
@@ -275,7 +275,7 @@ variable {G : Type u} [Group G] {E : Type v} [Group E] {p : E →* G}
 @[expose, instance_reducible]
 def kerCommGroup (hp : p.IsCentralExtension) : CommGroup ↥p.ker :=
   { (inferInstance : Group ↥p.ker) with
-    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp (hp.ker_le_center b.2) a.1) }
+    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp (hp.ker_le_center b.property) a.val) }
 
 /-- The factor-set element $s(g_1) s(g_2) s(g_1 g_2)^{-1} \in \ker(p)$ of a section $s$. -/
 def sectionFactor (s : G → E) (hs : ∀ g, p (s g) = g) (g₁ g₂ : G) : ↥p.ker :=
@@ -294,7 +294,7 @@ private theorem sectionFactor_cocycle (hp : p.IsCentralExtension) (s : G → E)
   have hmul (a b : G) : (sectionFactor s hs a b : E) * s (a * b) = s a * s b :=
     inv_mul_cancel_right (s a * s b) (s (a * b))
   have hcen : Commute (sectionFactor s hs g₂ g₃ : E) (s g₁) :=
-    (mem_center_iff.mp (hp.ker_le_center (sectionFactor s hs g₂ g₃).2) (s g₁)).symm
+    (mem_center_iff.mp (hp.ker_le_center (sectionFactor s hs g₂ g₃).property) (s g₁)).symm
   calc ((sectionFactor s hs g₂ g₃ * sectionFactor s hs g₁ (g₂ * g₃) : ↥p.ker) : E) *
           s (g₁ * g₂ * g₃)
       = (sectionFactor s hs g₂ g₃ : E) *
@@ -420,8 +420,8 @@ theorem sectionChainMap_eq_add_comp_barD₂ (hp : p.IsCentralExtension) {s s' : 
         sectionFactor s hs g₁ g₂ * (c g₂ * (c (g₁ * g₂))⁻¹ * c g₁) := by
       apply Subtype.ext
       simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_sectionFactor, hc, mul_inv_rev]
-      have hc1 := mem_center_iff.mp (hp.ker_le_center (c g₁).2)
-      have hc2 := mem_center_iff.mp (hp.ker_le_center (c g₂).2)
+      have hc1 := mem_center_iff.mp (hp.ker_le_center (c g₁).property)
+      have hc2 := mem_center_iff.mp (hp.ker_le_center (c g₂).property)
       have hcomm : (c g₁ : E) * (c g₂ : E) * ((c (g₁ * g₂))⁻¹ : E) =
           (c g₂ : E) * ((c (g₁ * g₂))⁻¹ : E) * (c g₁ : E) := by
         rw [mul_assoc (c g₁ : E), ← hc1 ((c g₂ : E) * ((c (g₁ * g₂))⁻¹ : E))]
@@ -466,8 +466,8 @@ noncomputable def schurTransgression (hp : p.IsCentralExtension) :
   have hker : (LinearMap.range (Group.barD₃ G)).comap (LinearMap.ker (Group.barD₂ G)).subtype ≤
       LinearMap.ker ψ := by
     rintro z ⟨y, hy⟩
-    change hp.sectionChainMap s hs z.1 = 0
-    have hy' : Group.barD₃ G y = z.1 := hy
+    change hp.sectionChainMap s hs z.val = 0
+    have hy' : Group.barD₃ G y = z.val := hy
     rw [← hy']; exact hp.sectionChainMap_barD₃ s hs y
   let descLin : Group.SchurMultiplier G →ₗ[ℤ] Additive ↥p.ker := Submodule.liftQ _ ψ hker
   exact
@@ -482,11 +482,11 @@ $\Phi_s(z)$ for **every** set-theoretic section $s \colon G \to E$. -/
 theorem schurTransgression_ofAdd_mk (hp : p.IsCentralExtension) {s : G → E}
     (hs : ∀ g, p (s g) = g) (z : ↥(LinearMap.ker (Group.barD₂ G))) :
     hp.schurTransgression (Multiplicative.ofAdd (Group.SchurMultiplier.mk z)) =
-      Additive.toMul (hp.sectionChainMap s hs z.1) := by
+      Additive.toMul (hp.sectionChainMap s hs z.val) := by
   have hdef : hp.schurTransgression (Multiplicative.ofAdd (Group.SchurMultiplier.mk z)) =
       Additive.toMul (hp.sectionChainMap (Function.surjInv hp.surjective)
-        (Function.surjInv_eq hp.surjective) z.1) := by rfl
-  rw [hdef, hp.sectionChainMap_eq_on_ker_barD₂ (Function.surjInv_eq hp.surjective) hs z.2]
+        (Function.surjInv_eq hp.surjective) z.val) := by rfl
+  rw [hdef, hp.sectionChainMap_eq_on_ker_barD₂ (Function.surjInv_eq hp.surjective) hs z.property]
 
 end Transgression
 
@@ -509,7 +509,7 @@ theorem map_schurTransgression (hp₁ : p₁.IsCentralExtension) (hp₂ : p₂.I
   rw [hp₁.schurTransgression_ofAdd_mk hs₁ z, hp₂.schurTransgression_ofAdd_mk hs₂ z]
   let : CommGroup ↥p₁.ker := kerCommGroup hp₁
   let : CommGroup ↥p₂.ker := kerCommGroup hp₂
-  have hφ_ker (k : ↥p₁.ker) : φ k ∈ p₂.ker := by rw [mem_ker, ← comp_apply, hφ]; exact k.2
+  have hφ_ker (k : ↥p₁.ker) : φ k ∈ p₂.ker := by rw [mem_ker, ← comp_apply, hφ]; exact k.property
   let φKer : Additive ↥p₁.ker →+ Additive ↥p₂.ker :=
     AddMonoidHom.toMultiplicative.symm ((φ.comp p₁.ker.subtype).codRestrict p₂.ker hφ_ker)
   have hchain : hp₂.sectionChainMap s₂ hs₂ = φKer.comp (hp₁.sectionChainMap s₁ hs₁) := by
@@ -520,7 +520,7 @@ theorem map_schurTransgression (hp₁ : p₁.IsCentralExtension) (hp₂ : p₂.I
     apply Additive.toMul.injective; apply Subtype.ext
     change s₂ g₁ * s₂ g₂ * (s₂ (g₁ * g₂))⁻¹ = φ (s₁ g₁ * s₁ g₂ * (s₁ (g₁ * g₂))⁻¹)
     simp [s₂]
-  rw [DFunLike.congr_fun hchain z.1]; rfl
+  rw [DFunLike.congr_fun hchain z.val]; rfl
 
 /-- Bundled `MonoidHom` naturality of `schurTransgression` along $\varphi$ over $G$. -/
 theorem subtype_comp_schurTransgression_eq (hp₁ : p₁.IsCentralExtension)
@@ -544,7 +544,7 @@ private theorem exists_barD₂_splitting_retraction (G : Type u) [Group G] [Grou
       (hmem : ∀ w : G × G →₀ ℤ, w - σ (Group.barD₂ G w) ∈ LinearMap.ker (Group.barD₂ G)),
       σ (Finsupp.single 1 1) = Finsupp.single (1, 1) 1 ∧
       (∀ w, πRetr w = Group.SchurMultiplier.mk ⟨w - σ (Group.barD₂ G w), hmem w⟩) ∧
-      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.1 = Group.SchurMultiplier.mk z) ∧
+      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.val = Group.SchurMultiplier.mk z) ∧
       (∀ y, πRetr (Group.barD₃ G y) = 0) ∧
       πRetr (Finsupp.single (1, 1) 1) = 0 := by
   classical
@@ -570,8 +570,8 @@ private theorem exists_barD₂_splitting_retraction (G : Type u) [Group G] [Grou
       ((LinearMap.id - σ.comp (Group.barD₂ G)).codRestrict (LinearMap.ker (Group.barD₂ G)) hmem)
   refine ⟨σ, πRetr, hmem, by rw [hσ_single, one_smul, hσ₀_one], fun _ ↦ rfl, fun z ↦ ?_,
     fun y ↦ ?_, ?_⟩
-  · change Group.SchurMultiplier.mk ⟨z.1 - σ (Group.barD₂ G z.1), _⟩ = _
-    congr 1; apply Subtype.ext; simp [LinearMap.mem_ker.mp z.2]
+  · change Group.SchurMultiplier.mk ⟨z.val - σ (Group.barD₂ G z.val), _⟩ = _
+    congr 1; apply Subtype.ext; simp [LinearMap.mem_ker.mp z.property]
   · refine Group.SchurMultiplier.mk_eq_zero_iff.mpr ?_
     change Group.barD₃ G y - σ (Group.barD₂ G (Group.barD₃ G y)) ∈ LinearMap.range (Group.barD₃ G)
     rw [Group.barD₂_barD₃, map_zero, sub_zero]; exact ⟨y, rfl⟩
@@ -610,7 +610,7 @@ private theorem injective_schurTransgression [Group.IsPerfect G]
   have hpHom : pHom.IsCentralExtension :=
     ⟨TauCeti.FactorSet.rightHom_surjective α₀, by
       rw [← TauCeti.FactorSet.range_inl_eq_ker_rightHom]
-      exact α₀.inl_range_le_center TauCeti.trivialMulDistribMulAction_smul⟩
+      exact α₀.range_inl_le_center_iff.mpr TauCeti.trivialMulDistribMulAction_smul⟩
   let eLift : ULift.{v} α₀.Extension ≃* α₀.Extension := MulEquiv.ulift
   have hpLift : (pHom.comp eLift.toMonoidHom).IsCentralExtension :=
     hpHom.congr eLift.symm (MulEquiv.refl G)
@@ -647,8 +647,8 @@ private theorem injective_schurTransgression [Group.IsPerfect G]
       have hsec := congrArg (· * (α₀.canonicalSection (g₁ * g₂))⁻¹) (α₀.canonicalSection_mul g₁ g₂)
       rw [mul_inv_cancel_right] at hsec
       exact hsec
-    rw [DFunLike.congr_fun hchain z.1]
-    change ((Additive.toMul (inlAdd (πRetr z.1)) : ↥pHom.ker) : α₀.Extension) = _
+    rw [DFunLike.congr_fun hchain z.val]
+    change ((Additive.toMul (inlAdd (πRetr z.val)) : ↥pHom.ker) : α₀.Extension) = _
     rw [hretr_cycle z]; rfl
   exact fun x₁ x₂ h12 ↦ TauCeti.FactorSet.inl_injective α₀ (by
     rw [← hτ_hom x₁, ← hτ_hom x₂, ← hu.isCentralExtension.map_schurTransgression hpHom hψ x₁,
@@ -678,7 +678,8 @@ theorem bijective_schurTransgression [Group.IsPerfect G]
     simp only [c, hσ_one, hu.isCentralExtension.sectionChainMap_single_one_left hs hs1,
       toMul_zero, inv_one]
   let s' : G → U := fun g ↦ (c g : U) * s g
-  have hs' (g : G) : u (s' g) = g := by simp only [s', map_mul, mem_ker.mp (c g).2, one_mul, hs]
+  have hs' (g : G) : u (s' g) = g := by
+      simp only [s', map_mul, mem_ker.mp (c g).property, one_mul, hs]
   have hs'1 : s' 1 = 1 := by simp [s', hc1, hs1]
   have hfs' (g₁ g₂ : G) : s' g₁ * s' g₂ * (s' (g₁ * g₂))⁻¹ =
       (hu.isCentralExtension.schurTransgression
@@ -701,8 +702,8 @@ theorem bijective_schurTransgression [Group.IsPerfect G]
       IsCentralExtension.coe_sectionFactor]
   let K₀ : Subgroup U := hu.isCentralExtension.schurTransgression.range.map u.ker.subtype
   have hK₀_cen : K₀ ≤ center U := by
-    rintro _ ⟨k, -, rfl⟩; exact hu.isCentralExtension.ker_le_center k.2
-  have hK₀_ker : K₀ ≤ u.ker := by rintro _ ⟨k, -, rfl⟩; exact k.2
+    rintro _ ⟨k, -, rfl⟩; exact hu.isCentralExtension.ker_le_center k.property
+  have hK₀_ker : K₀ ≤ u.ker := by rintro _ ⟨k, -, rfl⟩; exact k.property
   have hfs'_mem (g₁ g₂ : G) : s' g₁ * s' g₂ * (s' (g₁ * g₂))⁻¹ ∈ K₀ := by
     rw [hfs' g₁ g₂]
     exact ⟨_, ⟨Multiplicative.ofAdd (πRetr (Finsupp.single (g₁, g₂) 1)), rfl⟩, rfl⟩
@@ -742,7 +743,7 @@ theorem bijective_schurTransgression [Group.IsPerfect G]
   obtain ⟨k₀, hk₀, g, heq⟩ : (k : U) ∈ U₀ := hU₀_top ▸ mem_top (k : U)
   have hg1 : g = 1 := by
     have hu_eq := congrArg u heq
-    rw [mem_ker.mp k.2, map_mul, mem_ker.mp (hK₀_ker hk₀), one_mul, hs'] at hu_eq
+    rw [mem_ker.mp k.property, map_mul, mem_ker.mp (hK₀_ker hk₀), one_mul, hs'] at hu_eq
     exact hu_eq.symm
   subst hg1; rw [hs'1, mul_one] at heq
   obtain ⟨k', ⟨m, hm⟩, hk'⟩ := hk₀
@@ -791,7 +792,7 @@ theorem surjective_schurTransgression {G : Type u} [Group G] [Group.IsPerfect G]
   obtain ⟨x, hx⟩ := hφ_surj (y : E)
   have hx_ker : x ∈ u.ker := by
     rw [mem_ker, ← hu_v.apply_lift hp.toIsCentralExtension x]
-    change p (φ x) = 1; rw [hx]; exact y.2
+    change p (φ x) = 1; rw [hx]; exact y.property
   obtain ⟨m, hm⟩ := hu_u.bijective_schurTransgression.2 ⟨x, hx_ker⟩
   refine ⟨m, Subtype.ext ?_⟩
   rw [← hu_u.isCentralExtension.map_schurTransgression hp.toIsCentralExtension hφ_comp m, hm, hx]
@@ -851,9 +852,9 @@ theorem nsmul_card_eq_zero (x : SchurMultiplier G) : Nat.card G • x = 0 := by
   cases nonempty_fintype G
   obtain ⟨z, rfl⟩ := mk_surjective x
   rw [← map_nsmul, mk_eq_zero_iff]
-  refine ⟨-barH₂ z.1, ?_⟩
-  have h := nsmul_card_eq_barH₁_sub_barD₃_barH₂ z.1
-  rw [LinearMap.mem_ker.mp z.2, map_zero, zero_sub] at h
+  refine ⟨-barH₂ z.val, ?_⟩
+  have h := nsmul_card_eq_barH₁_sub_barD₃_barH₂ z.val
+  rw [LinearMap.mem_ker.mp z.property, map_zero, zero_sub] at h
   rw [map_neg, ← h]; rfl
 
 /-- The exponent of $M(G)$ of a finite group $G$ divides $|G|$. -/
@@ -868,22 +869,23 @@ private theorem exists_surjective_from_subquotient :
   cases nonempty_fintype G
   have hcard_ne : (Nat.card G : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   let q : ↥(LinearMap.ker (barD₂ G)) →+ ((G × G) → ZMod (Nat.card G)) :=
-    { toFun z p := ((z.1 p : ℤ) : ZMod (Nat.card G)), map_zero' := by ext; simp,
+    { toFun z p := ((z.val p : ℤ) : ZMod (Nat.card G)), map_zero' := by ext; simp,
       map_add' _ _ := by ext; simp }
   have hker_le : q.ker ≤
       ((LinearMap.range (barD₃ G)).comap (LinearMap.ker (barD₂ G)).subtype).toAddSubgroup := by
     intro z hz
-    have hdvd (p : G × G) : (Nat.card G : ℤ) ∣ z.1 p :=
-      (ZMod.intCast_zmod_eq_zero_iff_dvd (z.1 p) (Nat.card G)).mp (congrFun hz p)
-    let c : G × G →₀ ℤ := Finsupp.mapRange (fun m ↦ m / (Nat.card G : ℤ)) (Int.zero_ediv _) z.1
-    have hnc : Nat.card G • c = z.1 := by
-      ext p; simp only [Finsupp.coe_smul, Pi.smul_apply, c, Finsupp.mapRange_apply, nsmul_eq_mul]
+    have hdvd (p : G × G) : (Nat.card G : ℤ) ∣ z.val p :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd (z.val p) (Nat.card G)).mp (congrFun hz p)
+    let c : G × G →₀ ℤ := Finsupp.mapRange (fun m ↦ m / (Nat.card G : ℤ)) (Int.zero_ediv _) z.val
+    have hnc : Nat.card G • c = z.val := by
+      ext p; simp only [FunLike.coe_smul, Pi.smul_apply, c, Finsupp.mapRange_apply, nsmul_eq_mul]
       exact Int.mul_ediv_cancel' (hdvd p)
     have hc_ker : barD₂ G c = 0 := by
-      have h0 : Nat.card G • barD₂ G c = 0 := by rw [← map_nsmul, hnc, LinearMap.mem_ker.mp z.2]
+      have h0 : Nat.card G • barD₂ G c = 0 := by
+          rw [← map_nsmul, hnc, LinearMap.mem_ker.mp z.property]
       ext g
       have hg : (Nat.card G : ℤ) * (barD₂ G c g) = 0 := by
-        simpa only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul, Finsupp.coe_zero,
+        simpa only [FunLike.coe_smul, Pi.smul_apply, nsmul_eq_mul, FunLike.coe_zero,
           Pi.zero_apply] using congrFun (congrArg DFunLike.coe h0) g
       exact (mul_eq_zero.mp hg).resolve_left hcard_ne
     have hhom := nsmul_card_eq_barH₁_sub_barD₃_barH₂ c
@@ -1003,7 +1005,7 @@ theorem nontrivial_kleinFour :
   have hpHom : pHom.IsCentralExtension :=
     ⟨TauCeti.FactorSet.rightHom_surjective α, by
       rw [← TauCeti.FactorSet.range_inl_eq_ker_rightHom]
-      exact α.inl_range_le_center TauCeti.trivialMulDistribMulAction_smul⟩
+      exact α.range_inl_le_center_iff.mpr TauCeti.trivialMulDistribMulAction_smul⟩
   let a : V4 := (Multiplicative.ofAdd 1, 1)
   let b : V4 := (1, Multiplicative.ofAdd 1)
   let c : V4 × V4 →₀ ℤ := Finsupp.single (a, b) 1 - Finsupp.single (b, a) 1

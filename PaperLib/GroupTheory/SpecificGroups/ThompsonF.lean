@@ -279,7 +279,7 @@ theorem swap_zero_one_notMem_permSubgroup_int : Equiv.swap (0 : ℤ) 1 ∉ permS
 /-- Canonical isomorphism between `α ≃o α` and its image `OrderIso.permSubgroup α`. -/
 def permSubgroupMulEquiv (α : Type*) [Preorder α] : (α ≃o α) ≃* permSubgroup α where
   toFun e := ⟨toPermHom e, e, rfl⟩
-  invFun σ := ⟨σ.1, fun {x y} ↦ ((mem_permSubgroup_iff.mp σ.2) x y).symm⟩
+  invFun σ := ⟨σ.val, fun {x y} ↦ ((mem_permSubgroup_iff.mp σ.property) x y).symm⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_mul' _ _ := by ext; rfl
@@ -308,7 +308,7 @@ theorem topologicalClosure_map_toPermHom_of_isStronglyTransitive {α : Type*} [L
   obtain ⟨s, hs, hsU⟩ := Equiv.Perm.hasBasis_nhds_one_fixingSubgroup.mem_iff.mp hpre
   let A : Finset α := hs.toFinset; let x : Fin A.card ↪o α := A.orderEmbOfFin rfl
   obtain ⟨⟨h, hh⟩, hxy⟩ := (MulAction.isStronglyTransitive_iff_forall_orderEmbedding
-    (G := H) (fun g ↦ g.1.monotone)).mp hH A.card x (x.trans f.toOrderEmbedding)
+    (G := H) (fun g ↦ g.val.monotone)).mp hH A.card x (x.trans f.toOrderEmbedding)
   have hτ : (toPermHom f)⁻¹ * toPermHom h ∈ fixingSubgroup (Equiv.Perm α) s := by
     rw [mem_fixingSubgroup_iff]; intro a ha; change f.symm (h a) = a
     have ha' : a ∈ Set.range x := by rw [Finset.range_orderEmbOfFin]; exact hs.mem_toFinset.mpr ha
@@ -318,14 +318,14 @@ theorem topologicalClosure_map_toPermHom_of_isStronglyTransitive {α : Type*} [L
 /-- Inclusion of a subgroup `H ≤ (α ≃o α)` into `OrderIso.permSubgroup α`. -/
 def subgroupToPermSubgroupHom {α : Type*} [Preorder α] (H : Subgroup (α ≃o α)) :
     H →* permSubgroup α :=
-  ⟨⟨fun h ↦ permSubgroupMulEquiv α h.1, by ext; rfl⟩, fun _ _ ↦ by ext; rfl⟩
+  ⟨⟨fun h ↦ permSubgroupMulEquiv α h.val, by ext; rfl⟩, fun _ _ ↦ by ext; rfl⟩
 theorem denseRange_subgroupToPermSubgroupHom_of_isStronglyTransitive {α : Type*} [LinearOrder α]
     [DecidableEq α] [TopologicalSpace α] [DiscreteTopology α] {H : Subgroup (α ≃o α)}
     (hH : MulAction.IsStronglyTransitive H α) : DenseRange (subgroupToPermSubgroupHom H) := by
   intro σ; rw [mem_closure_iff_nhds]; intro V hV
   rw [nhds_induced, Filter.mem_comap] at hV; rcases hV with ⟨U, hU, hUV⟩
-  have hcl : σ.1 ∈ closure ((H.map toPermHom : Subgroup _) : Set (Equiv.Perm α)) :=
-    (topologicalClosure_map_toPermHom_of_isStronglyTransitive hH).ge σ.2
+  have hcl : σ.val ∈ closure ((H.map toPermHom : Subgroup _) : Set (Equiv.Perm α)) :=
+    (topologicalClosure_map_toPermHom_of_isStronglyTransitive hH).ge σ.property
   rcases mem_closure_iff_nhds.mp hcl U hU with ⟨_, hmemU, h, hh, rfl⟩
   exact ⟨⟨toPermHom h, h, rfl⟩, hUV hmemU, ⟨h, hh⟩, rfl⟩
 end OrderIso
@@ -686,7 +686,7 @@ noncomputable def thompsonKappa : Set.Ioo (0 : ℝ) 1 ≃o ℝ :=
   (StrictMono.orderIsoOfSurjective
     (fun y ↦ (⟨thompsonKappaInvVal y, thompsonKappaInvVal_mem_Ioo y⟩ : Set.Ioo (0 : ℝ) 1))
     (fun _ _ h ↦ thompsonKappaInvVal_strictMono h) fun x ↦
-      let ⟨_, hn⟩ := exists_mem_Icc_thompsonBreakpoint x.2
+      let ⟨_, hn⟩ := exists_mem_Icc_thompsonBreakpoint x.property
       ⟨_, Subtype.ext (thompsonKappaInvVal_piece_inv hn)⟩).symm
 theorem thompsonKappa_symm_apply (y : ℝ) :
     (thompsonKappa.symm y : ℝ) = thompsonBreakpoint ⌊y⌋ +
@@ -714,11 +714,11 @@ noncomputable def thompsonKappaDyadic : UnitDyadicRational ≃o DyadicRational w
     exact dyadicSubring.add_mem (dyadicSubring.mul_mem
       (dyadicSubring.sub_mem x.mem_dyadic (thompsonBreakpoint_mem_dyadicSubring n)) hinv)
       (intCast_mem dyadicSubring n)⟩
-  invFun y := ⟨(thompsonKappa.symm (y : ℝ) : ℝ), (thompsonKappa.symm (y : ℝ)).2, by
+  invFun y := ⟨(thompsonKappa.symm (y : ℝ) : ℝ), (thompsonKappa.symm (y : ℝ)).property, by
     rw [thompsonKappa_symm_apply]
     exact dyadicSubring.add_mem (thompsonBreakpoint_mem_dyadicSubring ⌊(y : ℝ)⌋)
       (dyadicSubring.mul_mem
-        (dyadicSubring.sub_mem y.2 (intCast_mem dyadicSubring ⌊(y : ℝ)⌋))
+        (dyadicSubring.sub_mem y.property (intCast_mem dyadicSubring ⌊(y : ℝ)⌋))
         (dyadicSubring.sub_mem (thompsonBreakpoint_mem_dyadicSubring (⌊(y : ℝ)⌋ + 1))
           (thompsonBreakpoint_mem_dyadicSubring ⌊(y : ℝ)⌋)))⟩
   left_inv x := by ext; exact congrArg Subtype.val (thompsonKappa.symm_apply_apply x.toIoo)
@@ -730,28 +730,28 @@ noncomputable def thompsonKappaDyadic : UnitDyadicRational ≃o DyadicRational w
     (thompsonKappaDyadic.symm y).val = (thompsonKappa.symm (y : ℝ) : ℝ) := rfl
 /-- First standard generator of Thompson's group `F` on `(0, 1)`. -/
 noncomputable def thompsonSigmaUnit : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1 where
-  toFun x := ⟨if x.1 ≤ 1 / 2 then x.1 / 2 else if x.1 ≤ 3 / 4 then x.1 - 1 / 4
-    else 2 * x.1 - 1, by rcases x with ⟨x, hx0, hx1⟩; split_ifs <;> constructor <;> linarith⟩
-  invFun x := ⟨if x.1 ≤ 1 / 4 then 2 * x.1 else if x.1 ≤ 1 / 2 then x.1 + 1 / 4
-    else (x.1 + 1) / 2,
+  toFun x := ⟨if x.val ≤ 1 / 2 then x.val / 2 else if x.val ≤ 3 / 4 then x.val - 1 / 4
+    else 2 * x.val - 1, by rcases x with ⟨x, hx0, hx1⟩; split_ifs <;> constructor <;> linarith⟩
+  invFun x := ⟨if x.val ≤ 1 / 4 then 2 * x.val else if x.val ≤ 1 / 2 then x.val + 1 / 4
+    else (x.val + 1) / 2,
     by rcases x with ⟨x, hx0, hx1⟩; split_ifs <;> constructor <;> linarith⟩
   left_inv x := by ext; dsimp only; split_ifs <;> linarith
   right_inv x := by ext; dsimp only; split_ifs <;> linarith
   map_rel_iff' := by
-    intro a b; change (if a.1 ≤ _ then _ else _) ≤ (if b.1 ≤ _ then _ else _) ↔ a.1 ≤ b.1
+    intro a b; change (if a.val ≤ _ then _ else _) ≤ (if b.val ≤ _ then _ else _) ↔ a.val ≤ b.val
     split_ifs <;> constructor <;> intro h <;> linarith
 /-- Second standard generator of Thompson's group `F` on `(0, 1)`. -/
 noncomputable def thompsonTauUnit : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1 where
-  toFun x := ⟨if x.1 ≤ 1 / 2 then x.1 else if x.1 ≤ 3 / 4 then x.1 / 2 + 1 / 4
-    else if x.1 ≤ 7 / 8 then x.1 - 1 / 8 else 2 * x.1 - 1,
+  toFun x := ⟨if x.val ≤ 1 / 2 then x.val else if x.val ≤ 3 / 4 then x.val / 2 + 1 / 4
+    else if x.val ≤ 7 / 8 then x.val - 1 / 8 else 2 * x.val - 1,
     by rcases x with ⟨x, hx0, hx1⟩; split_ifs <;> constructor <;> linarith⟩
-  invFun x := ⟨if x.1 ≤ 1 / 2 then x.1 else if x.1 ≤ 5 / 8 then 2 * x.1 - 1 / 2
-    else if x.1 ≤ 3 / 4 then x.1 + 1 / 8 else (x.1 + 1) / 2,
+  invFun x := ⟨if x.val ≤ 1 / 2 then x.val else if x.val ≤ 5 / 8 then 2 * x.val - 1 / 2
+    else if x.val ≤ 3 / 4 then x.val + 1 / 8 else (x.val + 1) / 2,
     by rcases x with ⟨x, hx0, hx1⟩; split_ifs <;> constructor <;> linarith⟩
   left_inv x := by ext; dsimp only; split_ifs <;> linarith
   right_inv x := by ext; dsimp only; split_ifs <;> linarith
   map_rel_iff' := by
-    intro a b; change (if a.1 ≤ _ then _ else _) ≤ (if b.1 ≤ _ then _ else _) ↔ a.1 ≤ b.1
+    intro a b; change (if a.val ≤ _ then _ else _) ≤ (if b.val ≤ _ then _ else _) ↔ a.val ≤ b.val
     split_ifs <;> constructor <;> intro h <;> linarith
 theorem thompsonKappa_symm_two_mul_sub_one {y : ℝ} (hy : 1 ≤ y) :
     2 * (thompsonKappa.symm y : ℝ) - 1 = (thompsonKappa.symm (y - 1) : ℝ) := by
@@ -877,7 +877,7 @@ noncomputable def mulEquivReal : ThompsonGroupFUnit ≃* ThompsonGroupFReal :=
   (kappaConjMulEquiv.subgroupMap ThompsonGroupFUnit).trans
     (MulEquiv.subgroupCongr map_kappaConjMulEquiv)
 @[simp] theorem mulEquivReal_apply_coe (g : ThompsonGroupFUnit) :
-    (mulEquivReal g : ℝ ≃o ℝ) = (thompsonKappa.symm.trans g.1).trans thompsonKappa := rfl
+    (mulEquivReal g : ℝ ≃o ℝ) = (thompsonKappa.symm.trans g.val).trans thompsonKappa := rfl
 @[simp] theorem mulEquivReal_sigma : mulEquivReal sigma = ThompsonGroupFReal.sigma := by
   ext y; simp [mulEquivReal_apply_coe, thompsonKappa_conj_sigmaUnit]
 @[simp] theorem mulEquivReal_tau : mulEquivReal tau = ThompsonGroupFReal.tau := by
@@ -912,22 +912,24 @@ theorem dyadic_invariant_generators :
 noncomputable def toDyadicOrderIsoHom :
     ThompsonGroupFReal →* (DyadicRational ≃o DyadicRational) where
   toFun g :=
-    { toFun := fun x ↦ ⟨g.1 (x : ℝ), (dyadic_invariant_generators g.1 g.2).1 x x.2⟩
-      invFun := fun x ↦ ⟨g.1.symm (x : ℝ), (dyadic_invariant_generators g.1 g.2).2 x x.2⟩
-      left_inv := fun x ↦ by ext; exact g.1.symm_apply_apply x
-      right_inv := fun x ↦ by ext; exact g.1.apply_symm_apply x
-      map_rel_iff' := fun {a b} ↦ g.1.map_rel_iff }
+    { toFun := fun x ↦ ⟨g.val (x : ℝ),
+      (dyadic_invariant_generators g.val g.property).1 x x.property⟩
+      invFun := fun x ↦ ⟨g.val.symm (x : ℝ),
+        (dyadic_invariant_generators g.val g.property).2 x x.property⟩
+      left_inv := fun x ↦ by ext; exact g.val.symm_apply_apply x
+      right_inv := fun x ↦ by ext; exact g.val.apply_symm_apply x
+      map_rel_iff' := fun {a b} ↦ g.val.map_rel_iff }
   map_one' := by ext; rfl
   map_mul' _ _ := by ext; rfl
 @[simp, grind =] theorem val_toDyadicOrderIsoHom_apply (g : ThompsonGroupFReal)
-    (x : DyadicRational) : (toDyadicOrderIsoHom g x : ℝ) = g.1 (x : ℝ) := rfl
+    (x : DyadicRational) : (toDyadicOrderIsoHom g x : ℝ) = g.val (x : ℝ) := rfl
 theorem toDyadicOrderIsoHom_injective : Function.Injective toDyadicOrderIsoHom := by
   intro g₁ g₂ h; apply Subtype.ext; refine OrderIso.eq_of_eqOn_dyadicSubring fun x hx ↦ ?_
   simpa using congrArg Subtype.val (DFunLike.congr_fun h ⟨x, hx⟩)
 noncomputable instance instMulActionDyadic : MulAction ThompsonGroupFReal DyadicRational :=
   MulAction.compHom DyadicRational toDyadicOrderIsoHom
 @[simp, grind =] theorem val_smul_dyadic (g : ThompsonGroupFReal) (x : DyadicRational) :
-    ((g • x : DyadicRational) : ℝ) = g.1 (x : ℝ) := rfl
+    ((g • x : DyadicRational) : ℝ) = g.val (x : ℝ) := rfl
 instance instFaithfulSMulDyadic : FaithfulSMul ThompsonGroupFReal DyadicRational where
   eq_of_smul_eq_smul h := toDyadicOrderIsoHom_injective (RelIso.ext h)
 /-- Image of `ThompsonGroupFReal` inside `DyadicRational ≃o DyadicRational`. -/
@@ -993,7 +995,7 @@ theorem exists_mem_fix_le_apply_eq_add_one (a : ℤ) (x : DyadicRational)
     ∃ h : ThompsonGroupFReal,
       (∀ z : ℝ, z ≤ a → (h : ℝ ≃o ℝ) z = z) ∧
         (h : ℝ ≃o ℝ) (x : ℝ) = a + 1 := by
-  rcases dyadicSubring.sub_mem x.2 (intCast_mem dyadicSubring a) with ⟨m, k, hmk⟩
+  rcases dyadicSubring.sub_mem x.property (intCast_mem dyadicSubring a) with ⟨m, k, hmk⟩
   obtain ⟨h₀, hfix₀, hx₀⟩ := exists_mem_fix_nonpos_apply_dyadic k m (by linarith)
   refine ⟨sigma ^ (-a) * h₀ * sigma ^ a, fun z hz ↦ ?_, ?_⟩
   · simp only [Subgroup.coe_mul, Subgroup.coe_zpow, coe_sigma, RelIso.mul_apply,
@@ -1027,7 +1029,7 @@ theorem exists_smul_strictMono_eq_nat :
           simpa using congrArg Subtype.val (hg₁ (Fin.last m))
         have hlt_idx : (Fin.last m).castSucc < Fin.last (m + 1) := by simp [Fin.lt_def]
         have h1 : ((g₁ • x (Fin.last m).castSucc : DyadicRational) : ℝ) < (yLast : ℝ) :=
-          g₁.1.strictMono (hx hlt_idx)
+          g₁.val.strictMono (hx hlt_idx)
         simpa [hprev] using h1
       obtain ⟨h, hfix, hhy⟩ := exists_mem_fix_le_apply_eq_add_one (m : ℤ) yLast hlt_last
       refine ⟨h * g₁, fun i ↦ ?_⟩; cases i using Fin.lastCases with
@@ -1036,7 +1038,7 @@ theorem exists_smul_strictMono_eq_nat :
         simpa [yLast] using hhy
       | cast j =>
         ext; simp only [mul_smul, val_smul_dyadic, hg₁ j, Fin.val_castSucc]
-        simpa using hfix (j : ℝ) (by exact_mod_cast Nat.lt_succ_iff.mp j.2)
+        simpa using hfix (j : ℝ) (by exact_mod_cast Nat.lt_succ_iff.mp j.isLt)
 
 theorem exists_smul_strictMono_eq {n : ℕ} {x y : Fin n → DyadicRational}
     (hx : StrictMono x) (hy : StrictMono y) :
@@ -1056,7 +1058,7 @@ theorem _root_.DyadicRational.isStronglyTransitive_orderIso :
       ⟨toDyadicOrderIsoHom g, hg⟩
 theorem isStronglyTransitive_dyadicSubgroup :
     MulAction.IsStronglyTransitive dyadicSubgroup DyadicRational :=
-  (MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.1.monotone)).mpr
+  (MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.val.monotone)).mpr
     fun _ x y ↦ let ⟨g, hg⟩ := exists_smul_strictMono_eq x.strictMono y.strictMono
       ⟨⟨toDyadicOrderIsoHom g, g, rfl⟩, hg⟩
 theorem topologicalClosure_dyadicPermSubgroup :
@@ -1089,7 +1091,7 @@ noncomputable def toUnitDyadicOrderIsoHom :
     ext x; simp only [map_mul, RelIso.mul_apply, OrderIso.trans_apply, OrderIso.apply_symm_apply]
 @[simp, grind =]
 theorem val_toUnitDyadicOrderIsoHom_apply (g : ThompsonGroupFUnit) (x : UnitDyadicRational) :
-    (toUnitDyadicOrderIsoHom g x).val = (g.1 x.toIoo : ℝ) := by
+    (toUnitDyadicOrderIsoHom g x).val = (g.val x.toIoo : ℝ) := by
   change (thompsonKappa.symm ((mulEquivReal g : ℝ ≃o ℝ) (thompsonKappa x.toIoo)) : ℝ) = _
   rw [mulEquivReal_apply_coe, OrderIso.trans_apply, OrderIso.trans_apply,
     thompsonKappa.symm_apply_apply, thompsonKappa.symm_apply_apply]
@@ -1101,7 +1103,7 @@ noncomputable instance instMulActionUnitDyadic :
     MulAction ThompsonGroupFUnit UnitDyadicRational :=
   MulAction.compHom UnitDyadicRational toUnitDyadicOrderIsoHom
 @[simp, grind =] theorem val_smul_unitDyadic (g : ThompsonGroupFUnit) (x : UnitDyadicRational) :
-    (g • x).val = (g.1 x.toIoo : ℝ) := val_toUnitDyadicOrderIsoHom_apply g x
+    (g • x).val = (g.val x.toIoo : ℝ) := val_toUnitDyadicOrderIsoHom_apply g x
 instance instFaithfulSMulUnitDyadic : FaithfulSMul ThompsonGroupFUnit UnitDyadicRational where
   eq_of_smul_eq_smul h := toUnitDyadicOrderIsoHom_injective (RelIso.ext h)
 /-- Image of `ThompsonGroupFUnit` inside `UnitDyadicRational ≃o UnitDyadicRational`. -/
@@ -1134,7 +1136,7 @@ theorem topologicalClosure_unitDyadicPermSubgroup :
     (unitDyadicSubgroup.map OrderIso.toPermHom).topologicalClosure =
       OrderIso.permSubgroup UnitDyadicRational :=
   OrderIso.topologicalClosure_map_toPermHom_of_isStronglyTransitive
-    ((MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.1.monotone)).mpr
+    ((MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.val.monotone)).mpr
       fun _ x y ↦ let ⟨g, hg⟩ := exists_smul_strictMono_eq x.strictMono y.strictMono
         ⟨⟨toUnitDyadicOrderIsoHom g, g, rfl⟩, hg⟩)
 end ThompsonGroupFUnit
@@ -1223,7 +1225,7 @@ noncomputable def dyadicPingPongBase : DyadicRational ≃o DyadicRational where
     change pingPongBasePiece _ + _ ∈ dyadicSubring; dsimp only [pingPongBasePiece]
     have h2q := dyadicSubring.mul_mem (natCast_mem dyadicSubring 2)
       (intCast_mem dyadicSubring ⌊(x : ℝ) / 2⌋)
-    have hr := dyadicSubring.sub_mem x.2 h2q; refine dyadicSubring.add_mem ?_ h2q; split_ifs
+    have hr := dyadicSubring.sub_mem x.property h2q; refine dyadicSubring.add_mem ?_ h2q; split_ifs
     · exact dyadicSubring.mul_mem (natCast_mem dyadicSubring 4) hr
     · exact dyadicSubring.add_mem hr ⟨3, 2, by norm_num⟩
     · have h2 := div_two_pow_mem_dyadicSubring hr 2; rw [show (2 : ℝ) ^ 2 = 4 by norm_num] at h2
@@ -1232,7 +1234,7 @@ noncomputable def dyadicPingPongBase : DyadicRational ≃o DyadicRational where
     change pingPongBasePieceInv _ + _ ∈ dyadicSubring; dsimp only [pingPongBasePieceInv]
     have h2q := dyadicSubring.mul_mem (natCast_mem dyadicSubring 2)
       (intCast_mem dyadicSubring ⌊(y : ℝ) / 2⌋)
-    have hs := dyadicSubring.sub_mem y.2 h2q; refine dyadicSubring.add_mem ?_ h2q; split_ifs
+    have hs := dyadicSubring.sub_mem y.property h2q; refine dyadicSubring.add_mem ?_ h2q; split_ifs
     · have h2 := div_two_pow_mem_dyadicSubring hs 2; rwa [show (2 : ℝ) ^ 2 = 4 by norm_num] at h2
     · exact dyadicSubring.sub_mem hs ⟨3, 2, by norm_num⟩
     · exact dyadicSubring.sub_mem (dyadicSubring.mul_mem (natCast_mem dyadicSubring 4) hs)
@@ -1430,7 +1432,7 @@ theorem thompsonFDyadicSubgroup_le :
 
 theorem isStronglyTransitive :
     MulAction.IsStronglyTransitive dyadicDenseFreeSubgroup DyadicRational :=
-  (MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.1.monotone)).mpr
+  (MulAction.isStronglyTransitive_iff_forall_orderEmbedding (fun g ↦ g.val.monotone)).mpr
     fun _ x y ↦
       let ⟨g, hg⟩ := ThompsonGroupFReal.exists_smul_strictMono_eq x.strictMono y.strictMono
       ⟨⟨ThompsonGroupFReal.toDyadicOrderIsoHom g,

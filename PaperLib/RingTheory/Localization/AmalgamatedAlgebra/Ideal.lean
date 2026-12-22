@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.RingTheory.Localization.AmalgamatedAlgebra.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.LocalRing.Pullback
 
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Nilpotent.Defs
 
 /-!
@@ -32,8 +35,10 @@ ring that is not an integral domain.
 - `PaperLib.Ideal.amalgamatedFst`, `PaperLib.Ideal.amalgamatedSnd`: lifted ideals $I \bowtie^f J$
   and codomain-lifted ideals $\overline{K}^f$ in $A \bowtie^f J$.
 - `PaperLib.RingHom.quotientAmalgamatedFstBotRingEquiv`,
-  `PaperLib.RingHom.quotientAmalgamatedSndBotRingEquiv`: canonical quotient ring isomorphisms onto
-  `A` and `PaperLib.RingHom.amalgamatedCodomain f J`.
+  `PaperLib.RingHom.quotientAmalgamatedSndBotRingEquiv`,
+  `PaperLib.RingHom.amalgamatedSubringPullbackEquiv`,
+  `PaperLib.RingHom.quotientAmalgamatedFstRingEquiv`: canonical quotient and fiber-product ring
+  isomorphisms.
 - `PaperLib.Ideal.intTwoSpan`, `PaperLib.Ideal.intTwoSpanZeroTwo`,
   `PaperLib.Ideal.intTwoSpanTwoZero`: principal ideal $2\mathbb{Z}$ and zero-divisor elements in
   $\mathbb{Z} \bowtie 2\mathbb{Z}$.
@@ -42,10 +47,15 @@ ring that is not an integral domain.
 
 - `PaperLib.Ideal.mem_amalgamatedFst_iff`, `PaperLib.Ideal.mem_amalgamatedFst_iff_exists`,
   `PaperLib.Ideal.amalgamatedFst_eq_top_iff`, `PaperLib.Ideal.map_amalgamatedFst_amalgamatedFst`,
-  `PaperLib.Ideal.amalgamatedFst_mono`: complete API for $I \bowtie^f J$.
+  `PaperLib.Ideal.amalgamatedFst_mono`, `PaperLib.Ideal.amalgamatedFst_le_iff`,
+  `PaperLib.Ideal.amalgamatedFst_inf`, `PaperLib.Ideal.amalgamatedFst_iInf`: complete API for
+  $I \bowtie^f J$.
 - `PaperLib.Ideal.mem_amalgamatedSnd_iff`, `PaperLib.Ideal.amalgamatedSnd_eq_top_iff`,
   `PaperLib.Ideal.map_amalgamatedSnd_amalgamatedSnd`, `PaperLib.Ideal.amalgamatedSnd_mono`:
   complete API for $\overline{K}^f$.
+- `PaperLib.RingHom.amalgamatedSubring_eq_pullback`,
+  `PaperLib.RingHom.isPrime_amalgamatedFst_iff`, `PaperLib.RingHom.isMaximal_amalgamatedFst_iff`:
+  fiber-product characterization and commutative prime/maximal ideal transfer.
 - `PaperLib.TrivSqZeroExt.map_amalgamatedRingEquiv_comap_fstHom`,
   `PaperLib.TrivSqZeroExt.comap_amalgamatedRingEquiv_amalgamatedFst`: transport of `I ⊕ M` across
   `PaperLib.TrivSqZeroExt.amalgamatedRingEquiv`.
@@ -64,6 +74,8 @@ ring that is not an integral domain.
   DOI `10.1515/9783110213188.155`.
 - Jung Wook Lim and Dong Yeol Oh, *S-Noetherian properties on amalgamated algebras along an ideal*,
   Journal of Pure and Applied Algebra (2013), DOI `10.1016/j.jpaa.2013.11.003`.
+* Mohammad Hamoda, Mohammed Issoual, *On weakly $(m,n)-$closed $\delta-$primary ideals of
+  commutative rings*, arXiv:2212.01916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +115,7 @@ theorem mem_amalgamatedFst_iff_exists {I : _root_.Ideal A} {f : A →+* B} {J : 
     x ∈ amalgamatedFst I f J ↔ ∃ a ∈ I, ∃ j ∈ J, (x : A × B) = (a, f a + j) := by
   constructor
   · intro hx
-    refine ⟨(x : A × B).1, hx, (x : A × B).2 - f (x : A × B).1, x.2, ?_⟩
+    refine ⟨(x : A × B).1, hx, (x : A × B).2 - f (x : A × B).1, x.property, ?_⟩
     exact Prod.ext rfl (add_sub_cancel (f (x : A × B).1) (x : A × B).2).symm
   · rintro ⟨a, ha, j, _, h⟩
     rw [mem_amalgamatedFst_iff, h]
@@ -131,6 +143,27 @@ theorem amalgamatedFst_mono {I₁ I₂ : _root_.Ideal A} (h : I₁ ≤ I₂) (f 
     (J : _root_.Ideal B) [J.IsTwoSided] :
     amalgamatedFst I₁ f J ≤ amalgamatedFst I₂ f J :=
   _root_.Ideal.comap_mono h
+
+/-- Inclusion of `amalgamatedFst` preserves and reflects ideal inclusion in `A`. -/
+@[simp, grind =]
+theorem amalgamatedFst_le_iff {I₁ I₂ : _root_.Ideal A} (f : A →+* B) (J : _root_.Ideal B)
+    [J.IsTwoSided] :
+    amalgamatedFst I₁ f J ≤ amalgamatedFst I₂ f J ↔ I₁ ≤ I₂ :=
+  ⟨fun h a ha ↦ h (show PaperLib.RingHom.amalgamatedDiag f J a ∈ amalgamatedFst I₁ f J from ha),
+    fun h ↦ amalgamatedFst_mono h f J⟩
+
+/-- `PaperLib.Ideal.amalgamatedFst` commutes with binary infima. -/
+theorem amalgamatedFst_inf (I₁ I₂ : _root_.Ideal A) (f : A →+* B) (J : _root_.Ideal B)
+    [J.IsTwoSided] :
+    amalgamatedFst (I₁ ⊓ I₂) f J = amalgamatedFst I₁ f J ⊓ amalgamatedFst I₂ f J :=
+  rfl
+
+/-- `PaperLib.Ideal.amalgamatedFst` commutes with arbitrary indexed infima. -/
+theorem amalgamatedFst_iInf {ι : Sort*} (I : ι → _root_.Ideal A) (f : A →+* B)
+    (J : _root_.Ideal B) [J.IsTwoSided] :
+    amalgamatedFst (⨅ i, I i) f J = ⨅ i, amalgamatedFst (I i) f J := by
+  ext x
+  simp
 
 /-- `amalgamatedFst I f J` is a two-sided ideal whenever `I` is two-sided. -/
 instance instIsTwoSidedAmalgamatedFst (I : _root_.Ideal A) [I.IsTwoSided] (f : A →+* B)
@@ -319,6 +352,111 @@ theorem quotientAmalgamatedSndBotRingEquiv_symm_apply (x : amalgamatedSubring f 
   rfl
 
 end QuotientEquivs
+
+section CommQuotientAndPullback
+
+variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (J : _root_.Ideal B)
+
+/-- As subrings of `A × B`, `amalgamatedSubring f J` equals the pullback of
+`(_root_.Ideal.Quotient.mk J).comp f` and `_root_.Ideal.Quotient.mk J`. -/
+theorem amalgamatedSubring_eq_pullback :
+    amalgamatedSubring f J =
+      ((_root_.Ideal.Quotient.mk J).comp f).pullback (_root_.Ideal.Quotient.mk J) := by
+  ext p
+  rw [mem_amalgamatedSubring_iff_sub, _root_.RingHom.mem_eqLocus]
+  simp only [_root_.RingHom.comp_apply, _root_.RingHom.coe_fst, _root_.RingHom.coe_snd]
+  rw [eq_comm, _root_.Ideal.Quotient.eq]
+
+/-- Canonical ring isomorphism identifying `amalgamatedSubring f J` with the fiber product
+`((_root_.Ideal.Quotient.mk J).comp f).pullback (_root_.Ideal.Quotient.mk J)`. -/
+@[expose] def amalgamatedSubringPullbackEquiv :
+    amalgamatedSubring f J ≃+*
+      ((_root_.Ideal.Quotient.mk J).comp f).pullback (_root_.Ideal.Quotient.mk J) :=
+  RingEquiv.subringCongr (amalgamatedSubring_eq_pullback f J)
+
+/-- Applying `amalgamatedSubringPullbackEquiv` preserves underlying pairs in `A × B`. -/
+@[simp, grind =]
+theorem coe_amalgamatedSubringPullbackEquiv_apply (x : amalgamatedSubring f J) :
+    ((amalgamatedSubringPullbackEquiv f J x : _) : A × B) = x.val :=
+  rfl
+
+/-- Applying `(amalgamatedSubringPullbackEquiv f J).symm` preserves underlying pairs in
+`A × B`. -/
+@[simp, grind =]
+theorem coe_amalgamatedSubringPullbackEquiv_symm_apply
+    (y : ((_root_.Ideal.Quotient.mk J).comp f).pullback (_root_.Ideal.Quotient.mk J)) :
+    (((amalgamatedSubringPullbackEquiv f J).symm y : amalgamatedSubring f J) : A × B) = y.val :=
+  rfl
+
+/-- Canonical quotient ring isomorphism
+`(amalgamatedSubring f J ⧸ PaperLib.Ideal.amalgamatedFst I f J) ≃+* (A ⧸ I)`. -/
+@[expose] def quotientAmalgamatedFstRingEquiv (I : _root_.Ideal A) :
+    (amalgamatedSubring f J ⧸ PaperLib.Ideal.amalgamatedFst I f J) ≃+* (A ⧸ I) where
+  toFun := _root_.Ideal.Quotient.lift (PaperLib.Ideal.amalgamatedFst I f J)
+    ((_root_.Ideal.Quotient.mk I).comp (amalgamatedFst f J)) fun _ hx ↦
+      _root_.Ideal.Quotient.eq_zero_iff_mem.mpr hx
+  invFun := _root_.Ideal.Quotient.lift I
+    ((_root_.Ideal.Quotient.mk (PaperLib.Ideal.amalgamatedFst I f J)).comp
+      (amalgamatedDiag f J)) fun _ ha ↦
+      _root_.Ideal.Quotient.eq_zero_iff_mem.mpr ha
+  left_inv x := Quotient.inductionOn x fun y ↦ by
+    change _root_.Ideal.Quotient.mk (PaperLib.Ideal.amalgamatedFst I f J)
+        (amalgamatedDiag f J y.val.1) =
+      _root_.Ideal.Quotient.mk (PaperLib.Ideal.amalgamatedFst I f J) y
+    rw [_root_.Ideal.Quotient.eq]
+    change (amalgamatedDiag f J y.val.1 - y).val.1 ∈ I
+    simp
+  right_inv y := Quotient.inductionOn y fun _ ↦ rfl
+  map_mul' := map_mul _
+  map_add' := map_add _
+
+/-- Evaluating `quotientAmalgamatedFstRingEquiv f J I` on the residue class of `x` applies
+`amalgamatedFst f J`. -/
+@[simp, grind =]
+theorem quotientAmalgamatedFstRingEquiv_mk (I : _root_.Ideal A) (x : amalgamatedSubring f J) :
+    quotientAmalgamatedFstRingEquiv f J I
+        (_root_.Ideal.Quotient.mk (PaperLib.Ideal.amalgamatedFst I f J) x) =
+      _root_.Ideal.Quotient.mk I (x : A × B).1 :=
+  rfl
+
+/-- Evaluating `(quotientAmalgamatedFstRingEquiv f J I).symm` on `_root_.Ideal.Quotient.mk I a`
+yields the residue class of `amalgamatedDiag f J a`. -/
+@[simp, grind =]
+theorem quotientAmalgamatedFstRingEquiv_symm_mk (I : _root_.Ideal A) (a : A) :
+    (quotientAmalgamatedFstRingEquiv f J I).symm (_root_.Ideal.Quotient.mk I a) =
+      _root_.Ideal.Quotient.mk (PaperLib.Ideal.amalgamatedFst I f J) (amalgamatedDiag f J a) :=
+  rfl
+
+/-- `PaperLib.Ideal.amalgamatedFst I f J` is prime in `amalgamatedSubring f J` if and only if
+`I` is prime in `A`. -/
+@[grind =]
+theorem isPrime_amalgamatedFst_iff (I : _root_.Ideal A) :
+    (PaperLib.Ideal.amalgamatedFst I f J).IsPrime ↔ I.IsPrime := by
+  rw [← _root_.Ideal.Quotient.isDomain_iff_prime, ← _root_.Ideal.Quotient.isDomain_iff_prime]
+  exact (quotientAmalgamatedFstRingEquiv f J I).toMulEquiv.isDomain_iff
+
+/-- `PaperLib.Ideal.amalgamatedFst I f J` is maximal in `amalgamatedSubring f J` if and only if
+`I` is maximal in `A`. -/
+@[grind =]
+theorem isMaximal_amalgamatedFst_iff (I : _root_.Ideal A) :
+    (PaperLib.Ideal.amalgamatedFst I f J).IsMaximal ↔ I.IsMaximal := by
+  constructor
+  · intro h
+    have hmap :
+        (PaperLib.Ideal.amalgamatedFst I f J).map (amalgamatedFst f J) = I :=
+      PaperLib.Ideal.map_amalgamatedFst_amalgamatedFst I f J
+    rw [← hmap]
+    rcases _root_.Ideal.map_eq_top_or_isMaximal_of_surjective (amalgamatedFst f J)
+      (amalgamatedFst_surjective f J) h with htop | hmax
+    · rw [hmap] at htop
+      exfalso
+      exact h.ne_top (PaperLib.Ideal.amalgamatedFst_eq_top_iff.mpr htop)
+    · exact hmax
+  · intro _
+    exact _root_.Ideal.comap_isMaximal_of_surjective (amalgamatedFst f J)
+      (amalgamatedFst_surjective f J)
+
+end CommQuotientAndPullback
 
 section Reducedness
 

@@ -73,6 +73,11 @@ and `TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity`.
   `SimpleGraph.vertexConnectivity_pawGraph`,
   `SimpleGraph.not_isCyclicallySeparable_pawGraph`,
   `SimpleGraph.vertexConnectivity_ne_cyclicVertexConnectivity_pawGraph`.
+
+## References
+
+* Ramesh Prasad Panda, *On finite groups whose power graphs satisfy certain connectivity
+  conditions*, arXiv:2504.00571 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,10 +92,10 @@ variable {V W : Type*}
 
 private def vcIsoInduceCompl {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (S : Set V) :
     G.induce Sᶜ ≃g H.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hzS, hze⟩ ↦ x.2 (e.injective hze ▸ hzS)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hzS, hze⟩ ↦ x.property (e.injective hze ▸ hzS)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := fun {_ _} ↦ e.map_rel_iff'
 
 private lemma iso_preconnected_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
@@ -147,8 +152,8 @@ private lemma isVertexCutset_compl_pair {G : SimpleGraph V} {u v : V} (huv : u �
   cases p with
   | nil => exact huv rfl
   | @cons _ w _ hstep _ =>
-    have hadj : G.Adj u w.1 := hstep
-    have hw : w.1 = u ∨ w.1 = v := by simpa using w.2
+    have hadj : G.Adj u w.val := hstep
+    have hw : w.val = u ∨ w.val = v := by simpa using w.property
     rcases hw with hwu | hwv
     · rw [hwu] at hadj; exact G.loopless.irrefl u hadj
     · rw [hwv] at hadj; exact hnotadj hadj
@@ -227,13 +232,13 @@ theorem mem_of_isVertexCutset_of_forall_adj {G : SimpleGraph V} {S : Set V} {u :
   apply hS
   intro x y
   have hx : (G.induce Sᶜ).Reachable x ⟨u, huS⟩ := by
-    rcases eq_or_ne x.1 u with hxu | hxu
+    rcases eq_or_ne x.val u with hxu | hxu
     · exact (Subtype.ext hxu : x = ⟨u, huS⟩) ▸ .rfl
-    · exact (Adj.reachable (G := G.induce Sᶜ) (u := ⟨u, huS⟩) (v := x) (hadj x.1 hxu)).symm
+    · exact (Adj.reachable (G := G.induce Sᶜ) (u := ⟨u, huS⟩) (v := x) (hadj x.val hxu)).symm
   have hy : (G.induce Sᶜ).Reachable ⟨u, huS⟩ y := by
-    rcases eq_or_ne y.1 u with hyu | hyu
+    rcases eq_or_ne y.val u with hyu | hyu
     · exact (Subtype.ext hyu : y = ⟨u, huS⟩) ▸ .rfl
-    · exact Adj.reachable (G := G.induce Sᶜ) (u := ⟨u, huS⟩) (v := y) (hadj y.1 hyu)
+    · exact Adj.reachable (G := G.induce Sᶜ) (u := ⟨u, huS⟩) (v := y) (hadj y.val hyu)
   exact hx.trans hy
 
 /-- The vertex connectivity of `G` is at most the cardinality of every vertex cutset of `G`. -/
@@ -475,7 +480,7 @@ theorem exists_isCycle_of_isClique_three_le {G : SimpleGraph V} {A : Set V}
 /-- Every vertex of a clique `A ⊆ B` of cardinality at least `3` supports a cycle inside the
 induced subgraph `G.induce B`. -/
 theorem exists_isCycle_induce_of_isClique_three_le {G : SimpleGraph V} {A B : Set V}
-    (hA : G.IsClique A) (hcard : 3 ≤ A.encard) (hAB : A ⊆ B) {u : B} (hu : u.1 ∈ A) :
+    (hA : G.IsClique A) (hcard : 3 ≤ A.encard) (hAB : A ⊆ B) {u : B} (hu : u.val ∈ A) :
     ∃ c : (G.induce B).Walk u u, c.IsCycle := by
   let A' : Set B := Subtype.val ⁻¹' A
   have hA' : (G.induce B).IsClique A' := fun x hx y hy hne ↦ hA hx hy (Subtype.coe_ne_coe.mpr hne)
@@ -521,7 +526,7 @@ vertices unreachable from each other in `G.induce Sᶜ`, then `S` is a cyclic ve
 theorem isCyclicVertexCutset_of_two_cliques {G : SimpleGraph V} {S A B : Set V}
     (hA : G.IsClique A) (hB : G.IsClique B) (hAc : 3 ≤ A.encard) (hBc : 3 ≤ B.encard)
     (hAS : Disjoint A S) (hBS : Disjoint B S)
-    {a b : (Sᶜ : Set V)} (ha : a.1 ∈ A) (hb : b.1 ∈ B)
+    {a b : (Sᶜ : Set V)} (ha : a.val ∈ A) (hb : b.val ∈ B)
     (hnr : ¬ (G.induce Sᶜ).Reachable a b) : G.IsCyclicVertexCutset S := by
   obtain ⟨c₁, hc₁⟩ := exists_isCycle_induce_of_isClique_three_le hA hAc hAS.subset_compl_right ha
   obtain ⟨c₂, hc₂⟩ := exists_isCycle_induce_of_isClique_three_le hB hBc hBS.subset_compl_right hb
@@ -565,8 +570,8 @@ variable {V : Type*}
 
 private def induceComplIsoInduceComplPreimage {G : SimpleGraph V} {D S : Set V} (hDS : D ⊆ S) :
     G.induce Sᶜ ≃g (G.induce Dᶜ).induce ((Subtype.val : (Dᶜ : Set V) → V) ⁻¹' S)ᶜ where
-  toFun x := ⟨⟨x.1, fun hD' ↦ x.2 (hDS hD')⟩, x.2⟩
-  invFun y := ⟨y.1.1, y.2⟩
+  toFun x := ⟨⟨x.val, fun hD' ↦ x.property (hDS hD')⟩, x.property⟩
+  invFun y := ⟨y.val.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := fun {_ _} ↦ Iff.rfl
@@ -619,12 +624,12 @@ theorem cyclicVertexConnectivity_eq_encard_add_induce_compl_dominating {G : Simp
         ext x
         simp only [S, Set.mem_preimage, Set.mem_union, Set.mem_image,
           Subtype.val_injective.eq_iff, exists_eq_right]
-        exact ⟨fun h ↦ h.resolve_left x.2, Or.inr⟩
+        exact ⟨fun h ↦ h.resolve_left x.property, Or.inr⟩
       have hS : G.IsCyclicVertexCutset S :=
         (isCyclicVertexCutset_iff_subset_and_induce_compl hD).mpr
           ⟨Set.subset_union_left, hpre.symm ▸ hT⟩
       have hdisj : Disjoint D (Subtype.val '' T) :=
-        Set.disjoint_left.mpr fun _ hd ⟨x, _, hxd⟩ ↦ x.2 (hxd ▸ hd)
+        Set.disjoint_left.mpr fun _ hd ⟨x, _, hxd⟩ ↦ x.property (hxd ▸ hd)
       have hScard : S.encard = D.encard + T.encard := by
         rw [Set.encard_union_eq hdisj, Subtype.val_injective.encard_image T]
       rw [← hTcard', ← hScard]
@@ -642,7 +647,7 @@ theorem cyclicVertexConnectivity_eq_encard_add_induce_compl_dominating {G : Simp
       · exact ⟨fun hxS ↦ Or.inr ⟨hxD, hxS⟩,
           fun h ↦ h.elim (fun hD' ↦ (hxD hD').elim) fun ⟨_, hxS⟩ ↦ hxS⟩
     have hdisj : Disjoint D (Subtype.val '' T) :=
-      Set.disjoint_left.mpr fun _ hd ⟨x, _, hxd⟩ ↦ x.2 (hxd ▸ hd)
+      Set.disjoint_left.mpr fun _ hd ⟨x, _, hxd⟩ ↦ x.property (hxd ▸ hd)
     have hScard : S.encard = D.encard + T.encard := by
       conv_lhs => rw [hSeq]
       rw [Set.encard_union_eq hdisj, Subtype.val_injective.encard_image T]
@@ -688,36 +693,37 @@ private lemma not_reachable_sdiff_singleton_of_twin_clique {G : SimpleGraph V} {
     (hC : G.IsClique C) (htwin : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∉ C, G.Adj x z ↔ G.Adj y z)
     {x₀ y₀ : V} (hx₀C : x₀ ∈ C) (hx₀S : x₀ ∉ S) (hy₀C : y₀ ∈ C) (hy₀S : y₀ ∈ S)
     {u v : (Sᶜ : Set V)} (hnr : ¬ (G.induce Sᶜ).Reachable u v) :
-    ¬ (G.induce (S \ {y₀})ᶜ).Reachable ⟨u.1, fun h ↦ u.2 h.1⟩ ⟨v.1, fun h ↦ v.2 h.1⟩ := by
+    ¬ (G.induce (S \ {y₀})ᶜ).Reachable ⟨u.val, fun h ↦ u.property h.1⟩ ⟨v.val, fun h ↦ v.property
+        h.1⟩ := by
   classical
   let f : ((S \ {y₀})ᶜ : Set V) → (Sᶜ : Set V) := fun z ↦
-    if hz : z.1 = y₀ then ⟨x₀, hx₀S⟩ else ⟨z.1, fun hzS ↦ z.2 ⟨hzS, hz⟩⟩
+    if hz : z.val = y₀ then ⟨x₀, hx₀S⟩ else ⟨z.val, fun hzS ↦ z.property ⟨hzS, hz⟩⟩
   have hf_adj : ∀ {a b : ((S \ {y₀})ᶜ : Set V)},
       (G.induce (S \ {y₀})ᶜ).Adj a b → (G.induce Sᶜ).Reachable (f a) (f b) := by
     intro a b hab
-    have habG : G.Adj a.1 b.1 := hab
+    have habG : G.Adj a.val b.val := hab
     have hstep : ∀ {c : ((S \ {y₀})ᶜ : Set V)},
-        c.1 ≠ y₀ → G.Adj y₀ c.1 → (G.induce Sᶜ).Reachable ⟨x₀, hx₀S⟩ (f c) := by
+        c.val ≠ y₀ → G.Adj y₀ c.val → (G.induce Sᶜ).Reachable ⟨x₀, hx₀S⟩ (f c) := by
       intro c hc hadj
-      have hfc : f c = ⟨c.1, fun hcS ↦ c.2 ⟨hcS, hc⟩⟩ := by simp [f, hc]
+      have hfc : f c = ⟨c.val, fun hcS ↦ c.property ⟨hcS, hc⟩⟩ := by simp [f, hc]
       rw [hfc]
-      by_cases hcx : c.1 = x₀
+      by_cases hcx : c.val = x₀
       · exact (Subtype.ext hcx.symm : (⟨x₀, hx₀S⟩ : (Sᶜ : Set V)) =
-          ⟨c.1, fun hcS ↦ c.2 ⟨hcS, hc⟩⟩) ▸ .rfl
-      · by_cases hcC : c.1 ∈ C
+          ⟨c.val, fun hcS ↦ c.property ⟨hcS, hc⟩⟩) ▸ .rfl
+      · by_cases hcC : c.val ∈ C
         · exact Adj.reachable (G := G.induce Sᶜ) (hC hx₀C hcC (Ne.symm hcx))
-        · exact Adj.reachable (G := G.induce Sᶜ) ((htwin x₀ hx₀C y₀ hy₀C c.1 hcC).mpr hadj)
-    by_cases ha : a.1 = y₀
-    · have hb : b.1 ≠ y₀ := fun hb ↦ G.ne_of_adj habG (ha.trans hb.symm)
+        · exact Adj.reachable (G := G.induce Sᶜ) ((htwin x₀ hx₀C y₀ hy₀C c.val hcC).mpr hadj)
+    by_cases ha : a.val = y₀
+    · have hb : b.val ≠ y₀ := fun hb ↦ G.ne_of_adj habG (ha.trans hb.symm)
       have hfa : f a = ⟨x₀, hx₀S⟩ := by simp [f, ha]
       rw [hfa]
       exact hstep hb (by rw [ha] at habG; exact habG)
-    · by_cases hb : b.1 = y₀
+    · by_cases hb : b.val = y₀
       · have hfb : f b = ⟨x₀, hx₀S⟩ := by simp [f, hb]
         rw [hfb]
         exact (hstep ha (by rw [hb] at habG; exact habG.symm)).symm
-      · have hfa : f a = ⟨a.1, fun haS ↦ a.2 ⟨haS, ha⟩⟩ := by simp [f, ha]
-        have hfb : f b = ⟨b.1, fun hbS ↦ b.2 ⟨hbS, hb⟩⟩ := by simp [f, hb]
+      · have hfa : f a = ⟨a.val, fun haS ↦ a.property ⟨haS, ha⟩⟩ := by simp [f, ha]
+        have hfb : f b = ⟨b.val, fun hbS ↦ b.property ⟨hbS, hb⟩⟩ := by simp [f, hb]
         rw [hfa, hfb]
         exact Adj.reachable (G := G.induce Sᶜ) habG
   rintro ⟨p⟩
@@ -727,10 +733,10 @@ private lemma not_reachable_sdiff_singleton_of_twin_clique {G : SimpleGraph V} {
     induction q with
     | nil => exact .rfl
     | cons hstep _ ih => exact (hf_adj hstep).trans ih
-  have hu_ne : u.1 ≠ y₀ := fun h ↦ u.2 (h ▸ hy₀S)
-  have hv_ne : v.1 ≠ y₀ := fun h ↦ v.2 (h ▸ hy₀S)
-  have hfu : f ⟨u.1, fun h ↦ u.2 h.1⟩ = u := Subtype.ext (by simp [f, hu_ne])
-  have hfv : f ⟨v.1, fun h ↦ v.2 h.1⟩ = v := Subtype.ext (by simp [f, hv_ne])
+  have hu_ne : u.val ≠ y₀ := fun h ↦ u.property (h ▸ hy₀S)
+  have hv_ne : v.val ≠ y₀ := fun h ↦ v.property (h ▸ hy₀S)
+  have hfu : f ⟨u.val, fun h ↦ u.property h.1⟩ = u := Subtype.ext (by simp [f, hu_ne])
+  have hfv : f ⟨v.val, fun h ↦ v.property h.1⟩ = v := Subtype.ext (by simp [f, hv_ne])
   exact hnr (hfu ▸ hfv ▸ hreach p)
 
 /-- **Twin-clique saturation for minimal vertex cutsets**: any inclusion-minimal vertex cutset `S`
@@ -745,7 +751,7 @@ theorem subset_or_disjoint_of_isMinimalVertexCutset_of_twin_clique {G : SimpleGr
   obtain ⟨u, v, hnr⟩ := (isVertexCutset_iff_exists_not_reachable G S).mp hS.isVertexCutset
   have hcut' : G.IsVertexCutset (S \ {y₀}) :=
     (isVertexCutset_iff_exists_not_reachable G (S \ {y₀})).mpr
-      ⟨⟨u.1, fun h ↦ u.2 h.1⟩, ⟨v.1, fun h ↦ v.2 h.1⟩,
+      ⟨⟨u.val, fun h ↦ u.property h.1⟩, ⟨v.val, fun h ↦ v.property h.1⟩,
         not_reachable_sdiff_singleton_of_twin_clique hC htwin hx₀C hx₀S hy₀C hy₀S hnr⟩
   have heq : S \ {y₀} = S :=
     ((isMinimalVertexCutset_iff G S).mp hS).2 (S \ {y₀}) Set.sdiff_subset hcut'
@@ -765,10 +771,10 @@ theorem subset_or_disjoint_of_isMinimumCyclicVertexCutset_of_twin_clique [Finite
   obtain ⟨⟨x₀, hx₀C, hx₀S⟩, ⟨y₀, hy₀C, hy₀S⟩⟩ := h
   obtain ⟨u, v, c₁, c₂, hc₁, hc₂, hnr⟩ := isCyclicVertexCutset_iff_exists_cycles.mp hS
   let ι : G.induce Sᶜ →g G.induce (S \ {y₀})ᶜ :=
-    { toFun := fun z ↦ ⟨z.1, fun h ↦ z.2 h.1⟩
+    { toFun := fun z ↦ ⟨z.val, fun h ↦ z.property h.1⟩
       map_rel' := fun hadj ↦ hadj }
   have hι_inj : Function.Injective ι := fun _ _ heq ↦
-    Subtype.ext (congrArg (fun z : ((S \ {y₀})ᶜ : Set V) ↦ z.1) heq)
+    Subtype.ext (congrArg (fun z : ((S \ {y₀})ᶜ : Set V) ↦ z.val) heq)
   have hcyc' : G.IsCyclicVertexCutset (S \ {y₀}) :=
     isCyclicVertexCutset_iff_exists_cycles.mpr ⟨ι u, ι v, c₁.map ι, c₂.map ι,
       hc₁.map hι_inj, hc₂.map hι_inj,
@@ -872,8 +878,8 @@ theorem vertexConnectivity_pawGraph : pawGraph.vertexConnectivity = 1 := by
       rintro ⟨p⟩
       cases p with
       | @cons _ w _ hstep _ =>
-        have hw : w.1 ≠ 2 := w.2
-        have hadj : pawGraph.Adj 3 w.1 := hstep
+        have hw : w.val ≠ 2 := w.property
+        have hadj : pawGraph.Adj 3 w.val := hstep
         fin_cases w
         all_goals simp_all [pawGraph_adj]
     simpa using vertexConnectivity_le_encard_of_isVertexCutset hcut

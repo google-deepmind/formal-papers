@@ -50,6 +50,11 @@ cubes `ι → ℤˣ`, connects finite-marginal expectations to `TauCeti.rademach
   `ProbabilityTheory.rademacherCubeMeasure_iSup_integral_norm_sum_Lp_bounds`: finite-subset and
   countable `iSup` / `tsum` two-sided equivalence between expected `L^q(ν)` norms of Rademacher
   sums and the `L^q(ν)` norm of the pointwise `ℓ^2` square function (`1 ≤ q < ∞`).
+
+## References
+
+* Lyudmila Korobenko, Eric T. Sawyer, *Probabilistic Fourier extension and the Schrödinger
+  equation*, arXiv:2610.22634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,7 +579,7 @@ theorem rademacherCubeMeasure_eLpNorm_sum_bounds {ι α 𝕜 : Type*} [Measurabl
   have hsm_sum (ω : ι → ℤˣ) : AEStronglyMeasurable (fun x ↦ ∑ i ∈ s, ω i • F i x) ν :=
     s.aestronglyMeasurable_fun_sum fun i hi ↦ (hF i hi).const_smul (ω i)
   have hsm_eps (ε : s → ℤˣ) : AEStronglyMeasurable (fun x ↦ ∑ i : s, ε i • F i x) ν :=
-    Finset.univ.aestronglyMeasurable_fun_sum fun i _ ↦ (hF i.1 i.2).const_smul (ε i)
+    Finset.univ.aestronglyMeasurable_fun_sum fun i _ ↦ (hF i.val i.property).const_smul (ε i)
   have hsm_sq : AEMeasurable
       (fun x ↦ (∑ i ∈ s, ‖F i x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ)) ν :=
     (s.aemeasurable_fun_sum fun i hi ↦ (hF i hi).eNorm.pow_const (2 : ℝ)).pow_const (1 / 2 : ℝ)
@@ -826,7 +831,7 @@ theorem rademacherCubeMeasure_integral_norm_sum_Lp_bounds {ι α 𝕜 : Type*} [
         (rademacherCubeMeasure ι) := by
       have hmeas : StronglyMeasurable (fun ω : ι → ℤˣ ↦ ‖∑ i ∈ s, ω i • F i‖ ^ (q : ℝ)) := by
         have hrest : Measurable (s.restrict : (ι → ℤˣ) → (s → ℤˣ)) :=
-          Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+          Measurable.of_eval fun i ↦ measurable_pi_apply i.val
         have hs' : StronglyMeasurable
             (fun ω : ι → ℤˣ ↦ ‖∑ i : s, (s.restrict ω i) • F i‖ ^ (q : ℝ)) :=
           (stronglyMeasurable_from_finset_unitsInt s

@@ -53,6 +53,11 @@ and the translated corner `UpperHalfPlane.rhoFD` $= \rho + 1 = e^{\pi i / 3}$, a
   `ModularGroup.qParam_smul_eq_of_im_smul_eq_of_mem_stdFd_sdiff_arc`:
   $\mathrm{SL}_2(\mathbb{Z})$ imaginary-part upper bound on $\mathcal{D}$ and equality
   classification.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ theorem rhoFD_eq_exp : (rhoFD : ℂ) = Complex.exp (((Real.pi / 3 : ℝ) : ℂ) 
 
 /-- Distinctness of `UpperHalfPlane.I` and `UpperHalfPlane.rhoFD`. -/
 @[simp]
-theorem I_ne_rhoFD : (I : ℍ) ≠ rhoFD :=
+theorem I_ne_rhoFD : (UpperHalfPlane.I : ℍ) ≠ rhoFD :=
   I_ne_vadd_ρ
 
 /-- Distinctness of `UpperHalfPlane.ρ` and `UpperHalfPlane.rhoFD`. -/
@@ -125,7 +130,8 @@ theorem qParam_vadd_int (n : ℤ) (z : ℍ) :
     Complex.exp_int_mul_two_pi_mul_I, one_mul]
 
 /-- Exact $q$-parameter at `UpperHalfPlane.I`: $q(i) = e^{-2\pi}$. -/
-theorem qParam_I : Function.Periodic.qParam 1 (I : ℂ) = Real.exp (-2 * Real.pi) := by
+theorem qParam_I :
+    Function.Periodic.qParam 1 (UpperHalfPlane.I : ℂ) = Real.exp (-2 * Real.pi) := by
   rw [Function.Periodic.qParam, coe_I, Complex.ofReal_one, div_one, Complex.ofReal_exp]
   congr 1
   push_cast

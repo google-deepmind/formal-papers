@@ -44,6 +44,9 @@ Fubini's theorem without evaluating an `N × N` Jacobian determinant.
   `doi:10.1007/978-3-642-62010-2`.
 * D. L. Cohn, *Measure Theory*, 2nd ed., Birkhäuser, 2013,
   `doi:10.1007/978-1-4614-6956-8`.
+* Tianyang He, Zhiwen Liu, Ting Yu, *The Weighted $\boldsymbol{L}^{\boldsymbol{p}}$ estimates
+  for the fractional Hardy operator and a class of integral operators on the Heisenberg group*,
+  arXiv:2607.10154 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -326,13 +329,13 @@ theorem map_orthantSpherical_withDensity (n : ℕ) :
 
 private lemma measurableEmbedding_domain_val (n : ℕ) :
     MeasurableEmbedding (Subtype.val : orthantSphericalDomain n → ℝ × (Fin n → ℝ)) :=
-  MeasurableEmbedding.subtype_coe (measurableSet_orthantSphericalDomain n)
+  MeasurableEmbedding.subtypeVal (measurableSet_orthantSphericalDomain n)
 
 private lemma measurable_jacobian_subtype (n : ℕ) :
     Measurable (fun p : orthantSphericalDomain n ↦
-      ENNReal.ofReal (orthantSphericalJacobian n p.1.1 p.1.2)) :=
+      ENNReal.ofReal (orthantSphericalJacobian n p.val.1 p.val.2)) :=
   ENNReal.measurable_ofReal.comp
-    ((continuous_orthantSphericalJacobian n).measurable.comp measurable_subtype_coe)
+    ((continuous_orthantSphericalJacobian n).measurable.comp measurable_subtypeVal)
 
 private lemma map_comap_orthantSphericalDomain (n : ℕ) :
     Measure.map (Subtype.val : orthantSphericalDomain n → ℝ × (Fin n → ℝ))
@@ -340,12 +343,13 @@ private lemma map_comap_orthantSphericalDomain (n : ℕ) :
   rw [(measurableEmbedding_domain_val n).map_comap, Subtype.range_coe]
 
 private lemma map_orthantSpherical_subtype (n : ℕ) :
-    Measure.map (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.1.1 p.1.2)
+    Measure.map (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.val.1 p.val.2)
       ((Measure.comap (Subtype.val : orthantSphericalDomain n → ℝ × (Fin n → ℝ)) volume).withDensity
-        (fun p ↦ ENNReal.ofReal (orthantSphericalJacobian n p.1.1 p.1.2))) =
+        (fun p ↦ ENNReal.ofReal (orthantSphericalJacobian n p.val.1 p.val.2))) =
       volume.restrict (posOrthant (n + 1)) := by
-  have hmeas_φ : Measurable (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.1.1 p.1.2) :=
-    (measurable_orthantSpherical n).comp measurable_subtype_coe
+  have hmeas_φ : Measurable
+      (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.val.1 p.val.2) :=
+    (measurable_orthantSpherical n).comp measurable_subtypeVal
   ext s hs
   rw [Measure.map_apply hmeas_φ hs, withDensity_apply _ (hmeas_φ hs),
     ← map_orthantSpherical_withDensity n, Measure.map_apply (measurable_orthantSpherical n) hs,
@@ -353,15 +357,16 @@ private lemma map_orthantSpherical_subtype (n : ℕ) :
     ← lintegral_indicator (hmeas_φ hs), ← lintegral_indicator ((measurable_orthantSpherical n) hs),
     ← map_comap_orthantSphericalDomain n, (measurableEmbedding_domain_val n).lintegral_map]
   refine lintegral_congr fun p ↦ ?_
-  by_cases hp : orthantSpherical n p.1.1 p.1.2 ∈ s <;> simp [hp]
+  by_cases hp : orthantSpherical n p.val.1 p.val.2 ∈ s <;> simp [hp]
 
 private lemma measurableEmbedding_orthantSpherical_subtype (n : ℕ) :
-    MeasurableEmbedding (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.1.1 p.1.2) := by
+    MeasurableEmbedding (fun p : orthantSphericalDomain n ↦ orthantSpherical n p.val.1 p.val.2) :=
+        by
   have heq : (Subtype.val ∘ ⇑(orthantSphericalHomeomorph n).toMeasurableEquiv) =
-      fun p : orthantSphericalDomain n ↦ orthantSpherical n p.1.1 p.1.2 := by
+      fun p : orthantSphericalDomain n ↦ orthantSpherical n p.val.1 p.val.2 := by
     funext p; exact orthantSphericalHomeomorph_apply n p
   rw [← heq]
-  exact (MeasurableEmbedding.subtype_coe (measurableSet_posOrthant (n + 1))).comp
+  exact (MeasurableEmbedding.subtypeVal (measurableSet_posOrthant (n + 1))).comp
     (orthantSphericalHomeomorph n).toMeasurableEquiv.measurableEmbedding
 
 /-- Exact `ENNReal` (`lintegral`) change-of-variables formula on the open positive orthant, valid
@@ -423,7 +428,7 @@ theorem integral_posOrthant_eq_orthantSpherical {E : Type*} [NormedAddCommGroup 
     ← map_comap_orthantSphericalDomain n, (measurableEmbedding_domain_val n).integral_map]
   refine integral_congr_ae (Filter.Eventually.of_forall fun p ↦ ?_)
   dsimp only
-  rw [ENNReal.toReal_ofReal (orthantSphericalJacobian_nonneg p.2.1.le p.2.2)]
+  rw [ENNReal.toReal_ofReal (orthantSphericalJacobian_nonneg p.property.1.le p.property.2)]
 
 /-- Exact integrability equivalence on the open positive orthant in hyperspherical coordinates. -/
 theorem integrableOn_posOrthant_iff_orthantSpherical {E : Type*} [NormedAddCommGroup E]
@@ -441,6 +446,6 @@ theorem integrableOn_posOrthant_iff_orthantSpherical {E : Type*} [NormedAddCommG
     (measurableEmbedding_domain_val n).integrable_map_iff]
   refine integrable_congr (Filter.Eventually.of_forall fun p ↦ ?_)
   dsimp only [Function.comp_apply]
-  rw [ENNReal.toReal_ofReal (orthantSphericalJacobian_nonneg p.2.1.le p.2.2)]
+  rw [ENNReal.toReal_ofReal (orthantSphericalJacobian_nonneg p.property.1.le p.property.2)]
 
 end PaperLib.MeasureTheory

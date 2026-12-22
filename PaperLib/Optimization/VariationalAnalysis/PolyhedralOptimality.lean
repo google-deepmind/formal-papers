@@ -138,8 +138,8 @@ theorem feasibleDirCone_eq_active_cone [AddCommGroup E] [Module ℝ E] [Topologi
     rw [vsub_eq_sub, vsub_eq_sub, add_sub_cancel_left, map_smul, smul_eq_mul] at hv
     linarith
   refine ⟨fun ⟨α, hα, hmem⟩ i ↦ ?_, fun hd ↦ ?_⟩
-  · have hle := hmem i.1
-    rw [hlin i.1 α, i.2, zero_add] at hle
+  · have hle := hmem i.val
+    rw [hlin i.val α, i.property, zero_add] at hle
     exact nonpos_of_mul_nonpos_right hle hα
   · have hevt : ∀ᶠ α : ℝ in 𝓝[>] (0 : ℝ), ∀ i : ι, g i (x + α • d) ≤ 0 := by
       refine Filter.eventually_all.2 fun i ↦ ?_
@@ -247,7 +247,7 @@ theorem exists_finset_unit_hull_eq_feasibleDirCone_inter [NormedAddCommGroup E] 
   obtain ⟨n, a, rfl⟩ := TauCeti.isConvexPolyhedron_iff.1 hX
   have hcone := feasibleDirCone_eq_active_cone a rfl hx
   let h : {j : Fin n // a j x = 0} ⊕ ι → E →ₗ[ℝ] ℝ :=
-    Sum.elim (fun j ↦ (a j.1).contLinear.toLinearMap) f
+    Sum.elim (fun j ↦ (a j.val).contLinear.toLinearMap) f
   obtain ⟨G, hunit, hG⟩ := exists_finset_unit_hull_eq_setOf_forall_le_zero h
   refine ⟨G, hunit, ?_⟩
   rw [hG, hcone]
@@ -342,14 +342,14 @@ theorem exists_kkt_multipliers_of_isLocalMinOn_polyhedron [FiniteDimensional ℝ
     inner_grad_nonneg_of_isLocalMinOn_feasibleDirCone hx₀ hS_conv hmin hgrad
   have hconeS : feasibleDirCone S x₀ =
       {v : E | ∀ k : {k : Fin n ⊕ ι // Sum.elim a b k x₀ = 0},
-        (Sum.elim a b k.1).contLinear v ≤ 0} :=
+        (Sum.elim a b k.val).contLinear v ≤ 0} :=
     feasibleDirCone_eq_active_cone (Sum.elim a b) hSeq hx₀
   let I_X := {j : Fin n // a j x₀ = 0}
   let I_S := {i : ι // ⟪c i, x₀⟫_ℝ = d i}
-  let u : I_X → E := fun j ↦ (InnerProductSpace.toDual ℝ E).symm (a j.1).contLinear
-  have hu_inner : ∀ (j : I_X) (v : E), ⟪u j, v⟫_ℝ = (a j.1).contLinear v := fun j v ↦ by
+  let u : I_X → E := fun j ↦ (InnerProductSpace.toDual ℝ E).symm (a j.val).contLinear
+  have hu_inner : ∀ (j : I_X) (v : E), ⟪u j, v⟫_ℝ = (a j.val).contLinear v := fun j v ↦ by
     simp [u, InnerProductSpace.toDual_symm_apply]
-  let w : I_X ⊕ I_S → E := Sum.elim (fun j ↦ -u j) (fun i ↦ -c i.1)
+  let w : I_X ⊕ I_S → E := Sum.elim (fun j ↦ -u j) (fun i ↦ -c i.val)
   let C : PointedCone ℝ E := PointedCone.hull ℝ (Set.range w)
   have hCFG : C.FG := Submodule.fg_span (Set.finite_range w)
   have hg_mem : g ∈ C := by
@@ -380,25 +380,25 @@ theorem exists_kkt_multipliers_of_isLocalMinOn_polyhedron [FiniteDimensional ℝ
   obtain ⟨coeff, hcoeff⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hg_mem
   have hsum_g :
       (∑ j : I_X, (coeff (Sum.inl j) : ℝ) • (-u j)) +
-        (∑ i : I_S, (coeff (Sum.inr i) : ℝ) • (-c i.1)) = g := by
+        (∑ i : I_S, (coeff (Sum.inr i) : ℝ) • (-c i.val)) = g := by
     rw [Fintype.sum_sum_type] at hcoeff
     simpa [w, Nonneg.coe_smul] using hcoeff
   let μ : ι → ℝ := fun i ↦ if h : ⟪c i, x₀⟫_ℝ = d i then (coeff (Sum.inr ⟨i, h⟩) : ℝ) else 0
   have hμ_nonneg : ∀ i, 0 ≤ μ i := fun i ↦ by
     dsimp only [μ]; split_ifs with h
-    · exact (coeff (Sum.inr ⟨i, h⟩)).2
+    · exact (coeff (Sum.inr ⟨i, h⟩)).val_nonneg
     · exact le_rfl
   have hμ_comp : ∀ i, μ i * (⟪c i, x₀⟫_ℝ - d i) = 0 := fun i ↦ by
     dsimp only [μ]; split_ifs with h <;> simp [h]
-  have hsum_μ : ∑ i : ι, μ i • c i = ∑ i : I_S, (coeff (Sum.inr i) : ℝ) • c i.1 := by
+  have hsum_μ : ∑ i : ι, μ i • c i = ∑ i : I_S, (coeff (Sum.inr i) : ℝ) • c i.val := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : ι ↦ ⟪c i, x₀⟫_ℝ = d i)]
     have hzero :
         ∑ i ∈ Finset.univ.filter (fun i : ι ↦ ¬ ⟪c i, x₀⟫_ℝ = d i), μ i • c i = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by simp [μ, (Finset.mem_filter.1 hi).2]
     rw [hzero, add_zero]
     symm
-    calc ∑ i : I_S, (coeff (Sum.inr i) : ℝ) • c i.1
-        = ∑ i : I_S, μ i.1 • c i.1 := Finset.sum_congr rfl fun i _ ↦ by simp [μ, i.2]
+    calc ∑ i : I_S, (coeff (Sum.inr i) : ℝ) • c i.val
+        = ∑ i : I_S, μ i.val • c i.val := Finset.sum_congr rfl fun i _ ↦ by simp [μ, i.property]
       _ = ∑ i ∈ Finset.univ.filter (fun i : ι ↦ ⟪c i, x₀⟫_ℝ = d i), μ i • c i :=
           (Finset.sum_subtype (Finset.univ.filter (fun i : ι ↦ ⟪c i, x₀⟫_ℝ = d i))
             (p := fun i : ι ↦ ⟪c i, x₀⟫_ℝ = d i) (fun i ↦ by simp) (fun i ↦ μ i • c i)).symm
@@ -411,13 +411,13 @@ theorem exists_kkt_multipliers_of_isLocalMinOn_polyhedron [FiniteDimensional ℝ
     rw [hdecomp, inner_neg_left, sum_inner, ← Finset.sum_neg_distrib]
     refine Finset.sum_nonneg fun j _ ↦ ?_
     rw [real_inner_smul_left, hu_inner]
-    have hval : (a j.1).contLinear (y - x₀) = a j.1 y := by
-      have hv := (a j.1).contLinear_apply_vsub y x₀
-      rw [vsub_eq_sub, vsub_eq_sub, j.2, sub_zero] at hv
+    have hval : (a j.val).contLinear (y - x₀) = a j.val y := by
+      have hv := (a j.val).contLinear_apply_vsub y x₀
+      rw [vsub_eq_sub, vsub_eq_sub, j.property, sub_zero] at hv
       exact hv
     rw [hval]
-    have hyj : a j.1 y ≤ 0 := by rw [hXeq] at hy; exact hy j.1
-    exact neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (coeff (Sum.inl j)).2 hyj)
+    have hyj : a j.val y ≤ 0 := by rw [hXeq] at hy; exact hy j.val
+    exact neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (coeff (Sum.inl j)).val_nonneg hyj)
   have hproj :
       x₀ = GameTheory.hilbertProjection X ⟨x₀, hx₀.1⟩ hX.isClosed.isComplete hX.convex
         (x₀ - (g + ∑ i, μ i • c i)) := by

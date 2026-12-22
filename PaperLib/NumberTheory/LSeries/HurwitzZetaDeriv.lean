@@ -1,8 +1,9 @@
 module
 
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
-public import PaperLib.NumberTheory.LSeries.HurwitzZetaZero
+public import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
@@ -19,6 +20,11 @@ $$\left.\frac{\partial}{\partial s}\zeta(s, x)\right|_{s=0}
 together with special-value evaluations at $s = 0$, the integer-step distribution identity
 $\sum_{r=0}^{m-1} \zeta(s, (x + r)/m) = m^s \zeta(s, x)$ for $s \ne 1$, and reflection and
 rational-point corollaries at $s = 0$.
+
+## References
+
+* Robert Reynolds, *Extended Watson-Harkins Sum*, arXiv:2302.01907 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -28,30 +34,18 @@ open scoped Topology
 
 namespace HurwitzZeta
 
-/-! ### 1. Special values of `hurwitzZeta` and `hurwitzZetaOdd` at `s = 0` -/
+/-! ### 1. Special value of `hurwitzZeta` at `s = 0` on `(0, 1)` -/
 
 /-- Special value of the Hurwitz zeta function at $s = 0$ on the open unit interval:
 for every $x \in (0, 1)$, `hurwitzZeta (x : UnitAddCircle) 0 = 1 / 2 - x`. -/
 theorem hurwitzZeta_apply_zero_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     hurwitzZeta (x : UnitAddCircle) 0 = 1 / 2 - (x : ℂ) :=
-  hurwitzZeta_zero_of_mem_Ioo hx
-
-/-- Special value of the Hurwitz zeta function at $s = 0$ on $(0, 1]$:
-for every $x \in (0, 1]$, `hurwitzZeta (x : UnitAddCircle) 0 = 1 / 2 - x`. -/
-theorem hurwitzZeta_apply_zero_of_mem_Ioc {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    hurwitzZeta (x : UnitAddCircle) 0 = 1 / 2 - (x : ℂ) :=
-  hurwitzZeta_zero_eq hx
-
-/-- Special value of the odd Hurwitz zeta function at $s = 0$ on $(0, 1)$:
-for every $x \in (0, 1)$, `hurwitzZetaOdd (x : UnitAddCircle) 0 = 1 / 2 - x`. -/
-theorem hurwitzZetaOdd_apply_zero_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    hurwitzZetaOdd (x : UnitAddCircle) 0 = 1 / 2 - (x : ℂ) :=
-  hurwitzZetaOdd_zero_of_mem_Ioo hx
+  hurwitzZeta_apply_zero_of_mem_Ioc ⟨hx.1, hx.2.le⟩
 
 /-! ### 2. Integer-step distribution identity -/
 
 private def natDivModEquiv (m : ℕ) (hm : 0 < m) : ℕ × Fin m ≃ ℕ where
-  toFun p := m * p.1 + p.2.1
+  toFun p := m * p.1 + p.2.val
   invFun n := ⟨n / m, ⟨n % m, Nat.mod_lt n hm⟩⟩
   left_inv p := by
     rcases p with ⟨k, ⟨r, hr⟩⟩; ext
@@ -78,28 +72,28 @@ private lemma sum_hurwitzZeta_div_nat_of_one_lt_re {m : ℕ} (hm : 0 < m)
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
   have hm_pow_ne : (m : ℂ) ^ s ≠ 0 :=
     Complex.cpow_ne_zero_iff.mpr (Or.inl (Nat.cast_ne_zero.mpr hm.ne'))
-  have hfib : HasSum (fun k : ℕ ↦ ∑ r : Fin m, 1 / (((m * k + r.1 : ℕ) : ℂ) + (x : ℂ)) ^ s)
+  have hfib : HasSum (fun k : ℕ ↦ ∑ r : Fin m, 1 / (((m * k + r.val : ℕ) : ℂ) + (x : ℂ)) ^ s)
       (hurwitzZeta (x : UnitAddCircle) s) :=
     ((natDivModEquiv m hm).hasSum_iff.mpr
       (hasSum_hurwitzZeta_of_one_lt_re ⟨hx.1.le, hx.2⟩ hs)).prod_fiberwise fun _ ↦ hasSum_fintype _
   have hterm : ∀ r : Fin m,
-      HasSum (fun k : ℕ ↦ 1 / (((m * k + r.1 : ℕ) : ℂ) + (x : ℂ)) ^ s)
+      HasSum (fun k : ℕ ↦ 1 / (((m * k + r.val : ℕ) : ℂ) + (x : ℂ)) ^ s)
         ((m : ℂ) ^ (-s) *
-          hurwitzZeta (((x + (r.1 : ℝ)) / (m : ℝ) : ℝ) : UnitAddCircle) s) := by
+          hurwitzZeta (((x + (r.val : ℝ)) / (m : ℝ) : ℝ) : UnitAddCircle) s) := by
     intro r
-    have hxr : (x + (r.1 : ℝ)) / (m : ℝ) ∈ Icc (0 : ℝ) 1 := by
+    have hxr : (x + (r.val : ℝ)) / (m : ℝ) ∈ Icc (0 : ℝ) 1 := by
       refine ⟨by positivity [hx.1], (div_le_one hm_pos).mpr ?_⟩
-      have hr1 : (r.1 : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast r.2
+      have hr1 : (r.val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast r.isLt
       linarith [hx.2]
     refine ((hasSum_hurwitzZeta_of_one_lt_re hxr hs).mul_left ((m : ℂ) ^ (-s))).congr_fun fun k ↦ ?_
-    have hmul_real : ((m : ℕ) : ℝ) * ((k : ℝ) + (x + (r.1 : ℝ)) / (m : ℝ)) =
-        ((m * k + r.1 : ℕ) : ℝ) + x := by push_cast; field_simp [hm_pos.ne']; ring
-    have hcpow : (m : ℂ) ^ s * ((k : ℂ) + (((x + (r.1 : ℝ)) / (m : ℝ) : ℝ) : ℂ)) ^ s =
-        (((m * k + r.1 : ℕ) : ℂ) + (x : ℂ)) ^ s := by
-      have h := Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m)
-        (by positivity [hx.1] : 0 ≤ (k : ℝ) + (x + (r.1 : ℝ)) / (m : ℝ)) (r := s)
-      have h1 : ((k : ℂ) + (((x + (r.1 : ℝ)) / (m : ℝ) : ℝ) : ℂ)) =
-          ((((k : ℝ) + (x + (r.1 : ℝ)) / (m : ℝ) : ℝ) : ℂ)) := by push_cast; rfl
+    have hmul_real : ((m : ℕ) : ℝ) * ((k : ℝ) + (x + (r.val : ℝ)) / (m : ℝ)) =
+        ((m * k + r.val : ℕ) : ℝ) + x := by push_cast; field_simp [hm_pos.ne']; ring
+    have hcpow : (m : ℂ) ^ s * ((k : ℂ) + (((x + (r.val : ℝ)) / (m : ℝ) : ℝ) : ℂ)) ^ s =
+        (((m * k + r.val : ℕ) : ℂ) + (x : ℂ)) ^ s := by
+      have h := Complex.ofReal_mul_cpow (Nat.cast_nonneg m)
+        ((((k : ℝ) + (x + (r.val : ℝ)) / (m : ℝ) : ℝ) : ℂ)) s
+      have h1 : ((k : ℂ) + (((x + (r.val : ℝ)) / (m : ℝ) : ℝ) : ℂ)) =
+          ((((k : ℝ) + (x + (r.val : ℝ)) / (m : ℝ) : ℝ) : ℂ)) := by push_cast; rfl
       have h2 : (m : ℂ) = (((m : ℕ) : ℝ) : ℂ) := by push_cast; rfl
       rw [h1, h2, ← h]; congr 1; exact_mod_cast hmul_real
     rw [Complex.cpow_neg, ← hcpow]; field_simp [hm_pow_ne]

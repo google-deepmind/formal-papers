@@ -47,6 +47,8 @@ in particular to pairs of subsets `A, B : Set X` satisfying `interior A ∪ inte
   ISBN 0-521-79540-0.
 - Samuel Eilenberg and Norman Steenrod, *Foundations of Algebraic Topology*, Princeton University
   Press, 1952, doi:10.1515/9781400877492.
+* Qingsong Wang, Jiaxing He, Bingzhe Hou, Tieru Wu, Yang Cao, et al., *G-LoG Bi-filtration for
+  Medical Image Classification*, arXiv:2602.18329 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -166,7 +168,7 @@ private lemma excisiveSmallApprox_f (n : ℕ) :
   simp [Homotopy.nullHomotopy]
 
 private noncomputable def excisiveSmallApproxHomotopy :
-    Homotopy (𝟙 _) (excisiveSmallApprox R U) where
+    _root_.Homotopy (𝟙 ((TopCat.toSSet.obj X).chainComplex R)) (excisiveSmallApprox R U) where
   hom := excisiveSmallApproxHom R U
   zero := excisiveSmallApproxHom_eq_zero R U
   comm n := by rw [excisiveSmallApprox_f]; abel
@@ -176,7 +178,7 @@ private lemma ι_comp_excisiveSmallApproxHom (i j : ℕ) :
       excisiveSmallApproxHom R U i j = 0 := by
   ext τ
   rw [← Category.assoc, SSet.ι_chainComplexMap_f, ιChainComplex_excisiveSmallApproxHom]
-  simp [excisiveSubdivisionDepth_eq_zero R U i τ.1 τ.2]
+  simp [excisiveSubdivisionDepth_eq_zero R U i τ.val τ.property]
 
 private lemma ι_comp_excisiveSmallApprox :
     SSet.chainComplexMap (X.smallSingularSubcomplex U).ι R ≫ excisiveSmallApprox R U =

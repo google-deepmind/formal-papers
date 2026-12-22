@@ -48,6 +48,11 @@ $\psi_H(G) \le |H| + \psi(G) - \psi(H)$.
   `Subgroup.permFinThree_swap_relElementOrderSum_witness`,
   `Subgroup.permFinThree_alternating_relElementOrderSum_witness`: concrete `[Nontrivial]`
   evaluations on $C_4$ and $S_3$.
+
+## References
+
+* Marius Tărnăuceanu, *Isolated subgroups of finite abelian groups*, arXiv:2102.04598 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,7 +352,7 @@ theorem Subgroup.relElementOrderSum_eq_card_mul_quotient {G : Type*} [Group G]
       · have hmem : y⁻¹ * x ∈ H := QuotientGroup.eq.mp hxy.symm
         exact ⟨⟨y⁻¹ * x, hmem⟩, mul_inv_cancel_left y x⟩
       · rintro ⟨h, rfl⟩
-        rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff h.1).mpr h.2, mul_one]
+        rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff h.val).mpr h.property, mul_one]
     rw [himg, Finset.card_image_of_injective _
       (fun a b hab ↦ Subtype.ext (mul_left_cancel hab)), Finset.card_univ,
       Nat.card_eq_fintype_card]

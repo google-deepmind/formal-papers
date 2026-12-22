@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Algebra.MvPolynomial.Division
 public import PaperLib.Combinatorics.Digraph.Acyclic
 public import PaperLib.RingTheory.MvPolynomial.MonomialIdeal
 
@@ -15,8 +17,8 @@ complexes):
 1. **Minimal monic monomial generating set `𝒢(I)` and exponent transport**:
    `MvPolynomial.minimalMonomialGenFinset`, equivalence `MvPolynomial.minimalMonomialGenEquiv` with
    Dickson's exponent basis `MvPolynomial.minimalMonomialFinset`, inverse exponent map
-   `MvPolynomial.genExp`, monic-monomial divisibility (`MvPolynomial.monomial_one_dvd_iff`,
-   `MvPolynomial.monomial_one_dvd_monomial_one_iff`), pairwise non-divisibility
+   `MvPolynomial.genExp`, monic-monomial divisibility (`MvPolynomial.monomial_one_dvd_iff` and
+   `MvPolynomial.monomial_one_dvd_monomial_one` from upstream), pairwise non-divisibility
    `MvPolynomial.coe_dvd_coe_iff`, proper-ideal membership in `MvPolynomial.idealOfVars`, explicit
    antichain indexing `MvPolynomial.minimalMonomialGenEquivOfAntichain`, and linear-order transport
    `MvPolynomial.linearOrderOfEquiv`.
@@ -44,9 +46,8 @@ complexes):
 ## Main declarations
 
 - `MvPolynomial.minimalMonomialGenFinset`, `MvPolynomial.minimalMonomialGenEquiv`,
-  `MvPolynomial.genExp`, `MvPolynomial.monomial_one_dvd_monomial_one_iff`,
-  `MvPolynomial.coe_dvd_coe_iff`, `MvPolynomial.minimalMonomialGenEquivOfAntichain`,
-  `MvPolynomial.linearOrderOfEquiv`
+  `MvPolynomial.genExp`, `MvPolynomial.coe_dvd_coe_iff`,
+  `MvPolynomial.minimalMonomialGenEquivOfAntichain`, `MvPolynomial.linearOrderOfEquiv`
 - `MvPolynomial.TaylorCell`, `MvPolynomial.cellLcmExp`, `MvPolynomial.cellLcm`,
   `MvPolynomial.cellLcmQuot`, `MvPolynomial.forall_mem_dvd_iff_cellLcm_dvd`,
   `MvPolynomial.cellLcmQuot_mul_cellLcm`, `MvPolynomial.cellLcmQuot_mul_cellLcmQuot`,
@@ -61,6 +62,11 @@ complexes):
 - `MvPolynomial.morseHeight`, `MvPolynomial.zigzagArrowWalkEquiv`,
   `MvPolynomial.isAcyclic_morseDigraph_of_zigzag_lt`, `MvPolynomial.gradientArcWeight`,
   `MvPolynomial.gradientPathMul`, `MvPolynomial.finite_arrowWalk_of_isAcyclic`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,47 +100,6 @@ lemma linearOrderOfEquiv_lt_iff {α β : Type*} [LinearOrder α] (e : α ≃ β)
   rw [linearOrderOfEquiv_lt_iff, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
 end LinearOrderTransport
 
-section MonomialDivisibility
-variable {V k : Type*} [CommRing k]
-/-- Over any commutative ring `k`, a monic monomial `monomial α 1` divides `f` if and only if
-every exponent in `f.support` dominates `α`. -/
-theorem monomial_one_dvd_iff {α : V →₀ ℕ} {f : MvPolynomial V k} :
-    monomial α (1 : k) ∣ f ↔ ∀ β ∈ f.support, α ≤ β := by
-  classical
-  refine ⟨?_, fun hle ↦ ⟨∑ β ∈ f.support, monomial (β - α) (f.coeff β), ?_⟩⟩
-  · rintro ⟨q, rfl⟩ β hβ; by_contra hnot
-    have hcoeff : (monomial α (1 : k) * q).coeff β = 0 := by
-      conv_lhs => rw [q.as_sum, Finset.mul_sum]
-      rw [coeff_sum]; refine Finset.sum_eq_zero fun γ _ ↦ ?_
-      rw [monomial_mul_monomial, one_mul, coeff_monomial]
-      exact ite_eq_right fun heq : α + γ = β ↦ hnot (heq ▸ le_self_add)
-    exact mem_support_iff.mp hβ hcoeff
-  · rw [Finset.mul_sum]; conv_lhs => rw [f.as_sum]
-    exact Finset.sum_congr rfl fun β hβ ↦ by
-      rw [monomial_mul_monomial, one_mul, add_tsub_cancel_of_le (hle β hβ)]
-
-section Nontrivial
-variable [Nontrivial k]
-/-- Over `[Nontrivial k]`, `monomial α 1 = monomial β 1` if and only if `α = β`. -/
-@[grind =] theorem monomial_one_inj {α β : V →₀ ℕ} :
-    monomial α (1 : k) = monomial β (1 : k) ↔ α = β := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩; classical
-  have hc := congrArg (fun p : MvPolynomial V k ↦ p.coeff α) h
-  rw [coeff_monomial, ite_eq_left rfl, coeff_monomial] at hc
-  split_ifs at hc with hβα
-  exacts [hβα.symm, False.elim (one_ne_zero hc)]
-
-/-- Over `[Nontrivial k]`, `α ↦ monomial α (1 : k)` is injective. -/
-theorem monomial_one_injective : Function.Injective (fun α : V →₀ ℕ ↦ monomial α (1 : k)) :=
-  fun _ _ ↦ monomial_one_inj.mp
-
-/-- Over `[Nontrivial k]`, `monomial α 1` divides `monomial β 1` if and only if `α ≤ β`. -/
-@[grind =] theorem monomial_one_dvd_monomial_one_iff {α β : V →₀ ℕ} :
-    monomial α (1 : k) ∣ monomial β (1 : k) ↔ α ≤ β := by
-  classical rw [monomial_one_dvd_iff, support_monomial, ite_eq_right one_ne_zero]; simp
-end Nontrivial
-end MonomialDivisibility
-
 section MinimalMonomialGenerators
 variable {V k : Type*} [CommRing k] [Finite V]
 /-- Finite minimal monic monomial generating set `𝒢(I)` of `I : Ideal (MvPolynomial V k)` when
@@ -167,7 +132,7 @@ lemma minimalMonomialGenFinset_def (I : Ideal (MvPolynomial V k)) :
 /-- Every minimal monic monomial generator of `I` belongs to `I`. -/
 theorem coe_mem_ideal {I : Ideal (MvPolynomial V k)} (m : minimalMonomialGenFinset I) :
     (m : MvPolynomial V k) ∈ I := by
-  obtain ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.2
+  obtain ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.property
   exact hm ▸ (mem_minimalMonomialFinset_iff.mp hα).prop
 
 /-- Every monomial ideal `I` in finitely many variables is spanned by `minimalMonomialGenFinset I`.
@@ -187,7 +152,7 @@ maximal ideal `MvPolynomial.idealOfVars V k`. -/
 theorem coe_mem_idealOfVars_of_ne_top {I : Ideal (MvPolynomial V k)} (hItop : I ≠ ⊤)
     (m : minimalMonomialGenFinset I) :
     (m : MvPolynomial V k) ∈ MvPolynomial.idealOfVars V k := by
-  obtain ⟨α, -, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.2
+  obtain ⟨α, -, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.property
   have hα0 : α ≠ 0 := fun h0 ↦ coe_ne_one_of_ne_top hItop m (by rw [← hm, h0, one_def])
   obtain ⟨v, hv⟩ : ∃ v : V, α v ≠ 0 := by by_contra! hall; exact hα0 (Finsupp.ext hall)
   rw [← hm, idealOfVars, ← Set.image_univ, mem_ideal_span_X_image]
@@ -203,37 +168,39 @@ variable [Nontrivial k]
 noncomputable def minimalMonomialGenEquiv (I : Ideal (MvPolynomial V k)) :
     minimalMonomialFinset I ≃ minimalMonomialGenFinset I :=
   Equiv.ofBijective
-    (fun α ↦ ⟨monomial α.1 (1 : k), mem_minimalMonomialGenFinset_iff.mpr ⟨α.1, α.2, rfl⟩⟩)
-    ⟨fun _ _ h ↦ Subtype.ext (monomial_one_injective (congrArg Subtype.val h)),
-      fun m ↦ let ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.2
+    (fun α ↦ ⟨monomial α.val
+        (1 : k), mem_minimalMonomialGenFinset_iff.mpr ⟨α.val, α.property, rfl⟩⟩)
+    ⟨fun _ _ h ↦ Subtype.ext ((monomial_left_injective one_ne_zero) (congrArg Subtype.val h)),
+      fun m ↦ let ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.property
         ⟨⟨α, hα⟩, Subtype.ext hm⟩⟩
 
 /-- Definitional unfolding of `MvPolynomial.minimalMonomialGenEquiv`. -/
 lemma minimalMonomialGenEquiv_def (I : Ideal (MvPolynomial V k)) :
     minimalMonomialGenEquiv I = Equiv.ofBijective
-      (fun α ↦ ⟨monomial α.1 (1 : k), mem_minimalMonomialGenFinset_iff.mpr ⟨α.1, α.2, rfl⟩⟩)
-      ⟨fun _ _ h ↦ Subtype.ext (monomial_one_injective (congrArg Subtype.val h)),
-        fun m ↦ let ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.2
+      (fun α ↦ ⟨monomial α.val
+          (1 : k), mem_minimalMonomialGenFinset_iff.mpr ⟨α.val, α.property, rfl⟩⟩)
+      ⟨fun _ _ h ↦ Subtype.ext ((monomial_left_injective one_ne_zero) (congrArg Subtype.val h)),
+        fun m ↦ let ⟨α, hα, hm⟩ := mem_minimalMonomialGenFinset_iff.mp m.property
           ⟨⟨α, hα⟩, Subtype.ext hm⟩⟩ := rfl
 
 @[simp, grind =] theorem coe_minimalMonomialGenEquiv (I : Ideal (MvPolynomial V k))
     (α : minimalMonomialFinset I) :
-    (minimalMonomialGenEquiv I α : MvPolynomial V k) = monomial α.1 (1 : k) := rfl
+    (minimalMonomialGenEquiv I α : MvPolynomial V k) = monomial α.val (1 : k) := rfl
 
 @[simp, grind =] theorem monomial_minimalMonomialGenEquiv_symm (I : Ideal (MvPolynomial V k))
     (m : minimalMonomialGenFinset I) :
-    monomial ((minimalMonomialGenEquiv I).symm m).1 (1 : k) = (m : MvPolynomial V k) := by
+    monomial ((minimalMonomialGenEquiv I).symm m).val (1 : k) = (m : MvPolynomial V k) := by
   simpa only [coe_minimalMonomialGenEquiv] using
     congrArg Subtype.val ((minimalMonomialGenEquiv I).apply_symm_apply m)
 
 /-- Exponent tuple `α : V →₀ ℕ` of a minimal monic monomial generator `m ∈ 𝒢(I)` over
 `[Nontrivial k]`. -/
 noncomputable def genExp {I : Ideal (MvPolynomial V k)} (m : minimalMonomialGenFinset I) :
-    V →₀ ℕ := ((minimalMonomialGenEquiv I).symm m).1
+    V →₀ ℕ := ((minimalMonomialGenEquiv I).symm m).val
 
 /-- Definitional unfolding of `MvPolynomial.genExp`. -/
 lemma genExp_def {I : Ideal (MvPolynomial V k)} (m : minimalMonomialGenFinset I) :
-    genExp m = ((minimalMonomialGenEquiv I).symm m).1 := rfl
+    genExp m = ((minimalMonomialGenEquiv I).symm m).val := rfl
 
 @[simp, grind =] theorem monomial_genExp {I : Ideal (MvPolynomial V k)}
     (m : minimalMonomialGenFinset I) :
@@ -241,7 +208,7 @@ lemma genExp_def {I : Ideal (MvPolynomial V k)} (m : minimalMonomialGenFinset I)
   monomial_minimalMonomialGenEquiv_symm I m
 
 @[simp, grind =] theorem genExp_minimalMonomialGenEquiv {I : Ideal (MvPolynomial V k)}
-    (α : minimalMonomialFinset I) : genExp (minimalMonomialGenEquiv I α) = α.1 := by
+    (α : minimalMonomialFinset I) : genExp (minimalMonomialGenEquiv I α) = α.val := by
   rw [genExp_def, Equiv.symm_apply_apply]
 
 /-- Over `[Nontrivial k]`, `genExp` is injective on `minimalMonomialGenFinset I`. -/
@@ -255,7 +222,7 @@ theorem genExp_injective {I : Ideal (MvPolynomial V k)} : Function.Injective (ge
 /-- Every `genExp m` belongs to `minimalMonomialFinset I`. -/
 theorem genExp_mem_minimalMonomialFinset {I : Ideal (MvPolynomial V k)}
     (m : minimalMonomialGenFinset I) : genExp m ∈ minimalMonomialFinset I :=
-  ((minimalMonomialGenEquiv I).symm m).2
+  ((minimalMonomialGenEquiv I).symm m).property
 
 /-- Every `genExp m` belongs to `minimalMonomialExponents I`. -/
 theorem genExp_mem_minimalMonomialExponents {I : Ideal (MvPolynomial V k)}
@@ -277,7 +244,7 @@ one divides another if and only if they are equal. -/
 @[simp, grind =] theorem coe_dvd_coe_iff {I : Ideal (MvPolynomial V k)}
     {m₁ m₂ : minimalMonomialGenFinset I} :
     (m₁ : MvPolynomial V k) ∣ (m₂ : MvPolynomial V k) ↔ m₁ = m₂ := by
-  rw [← monomial_genExp m₁, ← monomial_genExp m₂, monomial_one_dvd_monomial_one_iff,
+  rw [← monomial_genExp m₁, ← monomial_genExp m₂, monomial_one_dvd_monomial_one,
     genExp_le_genExp_iff]
 
 /-- For a proper ideal `I ≠ ⊤` over `[Nontrivial k]`, every minimal generator has nonzero
@@ -303,7 +270,7 @@ noncomputable def minimalMonomialGenEquivOfAntichain {ι : Type*}
   exact Equiv.ofBijective
     (fun i ↦ ⟨monomial (B i) (1 : k), mem_minimalMonomialGenFinset_iff.mpr
       ⟨B i, mem_minimalMonomialFinset_iff.mpr (hrange_eq ▸ Set.mem_range_self i), rfl⟩⟩)
-    ⟨fun _ _ h ↦ hB_inj (monomial_one_injective (congrArg Subtype.val h)),
+    ⟨fun _ _ h ↦ hB_inj ((monomial_left_injective one_ne_zero) (congrArg Subtype.val h)),
       fun m ↦ by
         obtain ⟨i, hi⟩ : genExp m ∈ Set.range B :=
           hrange_eq.symm ▸ genExp_mem_minimalMonomialExponents m
@@ -321,7 +288,7 @@ noncomputable def minimalMonomialGenEquivOfAntichain {ι : Type*}
     (hB_inj : Function.Injective B) (hB_anti : Pairwise fun i j ↦ ¬ B i ≤ B j)
     (hI : I = Ideal.span (Set.range fun i ↦ monomial (B i) (1 : k))) (i : ι) :
     genExp (minimalMonomialGenEquivOfAntichain hB_inj hB_anti hI i) = B i :=
-  monomial_one_injective (by
+  (monomial_left_injective one_ne_zero) (by
     dsimp only; rw [monomial_genExp, coe_minimalMonomialGenEquivOfAntichain])
 end Nontrivial
 end MinimalMonomialGenerators
@@ -381,11 +348,11 @@ theorem cellLcmExp_mono {σ τ : TaylorCell I} (h : τ ⊆ σ) : cellLcmExp τ �
 
 @[simp, grind =] theorem cellLcm_dvd_cellLcm_iff {σ τ : TaylorCell I} :
     cellLcm τ ∣ cellLcm σ ↔ cellLcmExp τ ≤ cellLcmExp σ := by
-  rw [cellLcm_def, cellLcm_def, monomial_one_dvd_monomial_one_iff]
+  rw [cellLcm_def, cellLcm_def, monomial_one_dvd_monomial_one]
 
 @[simp, grind =] theorem coe_dvd_cellLcm_iff {m : minimalMonomialGenFinset I}
     {σ : TaylorCell I} : (m : MvPolynomial V k) ∣ cellLcm σ ↔ genExp m ≤ cellLcmExp σ := by
-  rw [← monomial_genExp m, cellLcm_def, monomial_one_dvd_monomial_one_iff]
+  rw [← monomial_genExp m, cellLcm_def, monomial_one_dvd_monomial_one]
 
 /-- Every generator `m ∈ σ` divides `cellLcm σ`. -/
 theorem coe_dvd_cellLcm_of_mem {m : minimalMonomialGenFinset I} {σ : TaylorCell I} (hm : m ∈ σ) :
@@ -400,13 +367,13 @@ theorem forall_mem_dvd_iff_cellLcm_dvd {σ : TaylorCell I} {f : MvPolynomial V k
 
 @[simp, grind =] theorem cellLcm_eq_cellLcm_iff {σ τ : TaylorCell I} :
     cellLcm σ = cellLcm τ ↔ cellLcmExp σ = cellLcmExp τ := by
-  rw [cellLcm_def, cellLcm_def, monomial_one_inj]
+  rw [cellLcm_def, cellLcm_def, (monomial_left_injective one_ne_zero).eq_iff]
 
 @[simp] theorem cellLcm_ne_zero (σ : TaylorCell I) : cellLcm σ ≠ 0 := by
   intro h; classical
   have hc := congrArg (fun p : MvPolynomial V k ↦ p.coeff (cellLcmExp σ)) h
   rw [cellLcm_def, coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero,
-    Finsupp.zero_apply] at hc
+    zero_apply] at hc
   exact one_ne_zero hc
 
 /-- For any nonempty Taylor cell `σ`, `cellLcm σ` belongs to `I`. -/
@@ -434,7 +401,7 @@ theorem cellLcmQuot_mul_cellLcmQuot {σ τ ρ : TaylorCell I}
   rw [cellLcmQuot_def, cellLcmQuot_def, cellLcmQuot_def, monomial_mul_monomial, mul_one]
   refine congrArg (fun γ ↦ monomial γ (1 : k)) (Finsupp.ext fun v ↦ ?_)
   have hv₁ := h₁ v; have hv₂ := h₂ v
-  simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]; omega
+  simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]; omega
 
 /-- When `cellLcmExp τ ≤ cellLcmExp σ` and `cellLcm σ ≠ cellLcm τ`, the monomial quotient
 `cellLcmQuot σ τ` has positive degree and therefore lies in `MvPolynomial.idealOfVars V k`. -/
@@ -1076,10 +1043,11 @@ theorem exists_unique_zigzag_of_mem_matching (hA : IsTaylorMatching I A)
     (hcard : σ'.card = σ''.card)
     (P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom σ' σ'') :
     ∃! p : Σ η : {η : TaylorCell I // (taylorDigraph I).Adj τ η ∧ (τ, η) ∉ A ∧
-        η.card = σ'.card}, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'',
+        η.card = σ'.card}, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'',
       P = ((TauCeti.ArrowWalk.nil σ').cons ⟨(morseDigraph_adj I A σ' τ).mpr (Or.inr hτ)⟩).comp
         (((TauCeti.ArrowWalk.nil τ).cons
-          ⟨(morseDigraph_adj I A τ p.1.1).mpr (Or.inl ⟨p.1.2.1, p.1.2.2.1⟩)⟩).comp p.2) := by
+          ⟨(morseDigraph_adj I A τ p.1.val).mpr
+              (Or.inl ⟨p.1.property.1, p.1.property.2.1⟩)⟩).comp p.2) := by
   have hσ'_nd : ¬ ∃ ξ, (σ', ξ) ∈ A := fun ⟨ξ, hξ⟩ ↦ hA.not_mem_of_mem_right hτ ξ hξ
   have hH_eq : morseHeight A σ'' = morseHeight A σ' := by
     rw [hcrit.morseHeight_eq_card, morseHeight_of_not_exists_mem σ' hσ'_nd, hcard]
@@ -1136,29 +1104,32 @@ noncomputable def zigzagArrowWalkEquiv (hA : IsTaylorMatching I A)
     TauCeti.ArrowWalk (morseDigraph I A).AdjHom σ' σ'' ≃
       Σ η : {η : TaylorCell I // (taylorDigraph I).Adj τ η ∧ (τ, η) ∉ A ∧
         η.card = σ'.card},
-        TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'' where
+        TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'' where
   toFun P := (exists_unique_zigzag_of_mem_matching hA hτ hcrit hcard P).choose
   invFun p :=
     ((TauCeti.ArrowWalk.nil σ').cons ⟨(morseDigraph_adj I A σ' τ).mpr (Or.inr hτ)⟩).comp
       (((TauCeti.ArrowWalk.nil τ).cons
-        ⟨(morseDigraph_adj I A τ p.1.1).mpr (Or.inl ⟨p.1.2.1, p.1.2.2.1⟩)⟩).comp p.2)
+        ⟨(morseDigraph_adj I A τ p.1.val).mpr
+            (Or.inl ⟨p.1.property.1, p.1.property.2.1⟩)⟩).comp p.2)
   left_inv P := (exists_unique_zigzag_of_mem_matching hA hτ hcrit hcard P).choose_spec.1.symm
   right_inv p := by
     let hex := exists_unique_zigzag_of_mem_matching hA hτ hcrit hcard
       (((TauCeti.ArrowWalk.nil σ').cons ⟨(morseDigraph_adj I A σ' τ).mpr (Or.inr hτ)⟩).comp
         (((TauCeti.ArrowWalk.nil τ).cons
-          ⟨(morseDigraph_adj I A τ p.1.1).mpr (Or.inl ⟨p.1.2.1, p.1.2.2.1⟩)⟩).comp p.2))
+          ⟨(morseDigraph_adj I A τ p.1.val).mpr
+              (Or.inl ⟨p.1.property.1, p.1.property.2.1⟩)⟩).comp p.2))
     exact (hex.choose_spec.2 p rfl).symm
 
 @[simp, grind =] theorem zigzagArrowWalkEquiv_symm_apply (hA : IsTaylorMatching I A)
     {τ σ' σ'' : TaylorCell I} (hτ : (τ, σ') ∈ A) (hcrit : IsCriticalCell A σ'')
     (hcard : σ'.card = σ''.card)
     (p : Σ η : {η : TaylorCell I // (taylorDigraph I).Adj τ η ∧ (τ, η) ∉ A ∧
-        η.card = σ'.card}, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.1 σ'') :
+        η.card = σ'.card}, TauCeti.ArrowWalk (morseDigraph I A).AdjHom η.val σ'') :
     (zigzagArrowWalkEquiv hA hτ hcrit hcard).symm p =
       ((TauCeti.ArrowWalk.nil σ').cons ⟨(morseDigraph_adj I A σ' τ).mpr (Or.inr hτ)⟩).comp
         (((TauCeti.ArrowWalk.nil τ).cons
-          ⟨(morseDigraph_adj I A τ p.1.1).mpr (Or.inl ⟨p.1.2.1, p.1.2.2.1⟩)⟩).comp p.2) := rfl
+          ⟨(morseDigraph_adj I A τ p.1.val).mpr
+              (Or.inl ⟨p.1.property.1, p.1.property.2.1⟩)⟩).comp p.2) := rfl
 end HeightAndZigZag
 
 section ZigZagAcyclicity
@@ -1337,7 +1308,7 @@ theorem finite_arrowWalk_of_isAcyclic {A : Set (TaylorCell I × TaylorCell I)}
       ((TauCeti.ArrowWalk.isPath_def P).mp (hAc.isPath_arrowWalk P)).length_le_card
   let enc : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u v →
       Fin (N + 1) → Option (TaylorCell I) :=
-    fun P i ↦ P.vertices[i.1]?
+    fun P i ↦ P.vertices[i.val]?
   refine Finite.of_injective enc fun P Q hPQ ↦ TauCeti.ArrowWalk.vertices_injective ?_
   refine List.ext_getElem? fun j ↦ ?_
   by_cases hj : j < N + 1

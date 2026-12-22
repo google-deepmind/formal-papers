@@ -45,6 +45,11 @@ partition lemma (Mañé 1981):
 - `MeasureTheory.mane_exists_countablePartition`
 - `MeasureTheory.geomNatMeasure`, `MeasureTheory.discreteCountablePartition`,
   `MeasureTheory.countablePartitionEntropy_discrete_geomNatMeasure`
+
+## References
+
+* Meijie Zhao, Xiao Wen, *Topological and Metric Pressure for Singular Flows*, arXiv:2510.27216
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,21 +389,21 @@ lemma measurableSet_tail [MeasurableSpace Ω] {ξ : CountablePartition Ω}
   MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ hξ j
 
 private def truncateFun (ξ : CountablePartition Ω) (k : ℕ) (i : Fin (k + 1)) : Set Ω :=
-  if i.1 < k then ξ.parts i.1 else ξ.tail k
+  if i.val < k then ξ.parts i.val else ξ.tail k
 
 private lemma pairwiseDisjoint_truncateFun (ξ : CountablePartition Ω) (k : ℕ) :
     Pairwise (Disjoint on ξ.truncateFun k) := by
   intro i j hij
   change Disjoint (ξ.truncateFun k i) (ξ.truncateFun k j)
-  by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
+  by_cases hi : i.val < k <;> by_cases hj : j.val < k
   · simpa [truncateFun, hi, hj] using ξ.pairwiseDisjoint (Fin.val_ne_of_ne hij)
   · simp only [truncateFun, hi, hj, ↓reduceIte, Set.disjoint_left, mem_tail_iff]
     intro x hxi hkx
-    have hidx : ξ.indexOf x = i.1 := (ξ.indexOf_eq_iff x i.1).mpr hxi
+    have hidx : ξ.indexOf x = i.val := (ξ.indexOf_eq_iff x i.val).mpr hxi
     omega
   · simp only [truncateFun, hi, hj, ↓reduceIte, Set.disjoint_left, mem_tail_iff]
     intro x hkx hxj
-    have hidx : ξ.indexOf x = j.1 := (ξ.indexOf_eq_iff x j.1).mpr hxj
+    have hidx : ξ.indexOf x = j.val := (ξ.indexOf_eq_iff x j.val).mpr hxj
     omega
   · exfalso; exact hij (Fin.ext (by omega))
 
@@ -428,8 +433,8 @@ lemma mem_parts_truncate_iff (ξ : CountablePartition Ω) (k : ℕ) {A : Set Ω}
   simp only [Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image, Finset.mem_univ, true_and]
   refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨i, rfl⟩
-    by_cases hi : i.1 < k
-    · exact Or.inl ⟨i.1, hi, by simp [truncateFun, hi]⟩
+    by_cases hi : i.val < k
+    · exact Or.inl ⟨i.val, hi, by simp [truncateFun, hi]⟩
     · exact Or.inr (by simp [truncateFun, hi])
   · rintro (⟨i, hi, rfl⟩ | rfl)
     · exact ⟨⟨i, Nat.lt_succ_of_lt hi⟩, by simp [truncateFun, hi]⟩
@@ -467,12 +472,12 @@ lemma truncate_antitone (ξ : CountablePartition Ω) : Antitone ξ.truncate := b
     · have hsub : ξ.parts i ⊆ ξ.tail k := fun x hx ↦
         (ξ.mem_tail_iff k x).mpr (((ξ.indexOf_eq_iff x i).mpr hx).symm ▸ Nat.le_of_not_lt hik)
       have hne : ξ.tail k ≠ ∅ :=
-        Set.nonempty_iff_ne_empty.mp ((Set.nonempty_iff_ne_empty.mpr hAne).mono hsub)
+        Set.ne_empty_iff_nonempty.mpr ((Set.ne_empty_iff_nonempty.mp hAne).mono hsub)
       exact ⟨ξ.tail k, (ξ.mem_parts_truncate_iff k).mpr ⟨hne, Or.inr rfl⟩, hsub⟩
   · have hsub : ξ.tail (k + 1) ⊆ ξ.tail k := fun x hx ↦
       (ξ.mem_tail_iff k x).mpr (Nat.le_of_succ_le ((ξ.mem_tail_iff (k + 1) x).mp hx))
     have hne : ξ.tail k ≠ ∅ :=
-      Set.nonempty_iff_ne_empty.mp ((Set.nonempty_iff_ne_empty.mpr hAne).mono hsub)
+      Set.ne_empty_iff_nonempty.mpr ((Set.ne_empty_iff_nonempty.mp hAne).mono hsub)
     exact ⟨ξ.tail k, (ξ.mem_parts_truncate_iff k).mpr ⟨hne, Or.inr rfl⟩, hsub⟩
 
 /-- Every cell `ξ.cell x` is contained in the atom of `ξ.truncate k` containing `x`. -/
@@ -536,10 +541,10 @@ private lemma exists_mem_truncate_dynamicalRefinement (ξ : CountablePartition �
       set a := (Nat.unpair j).1
       set b := (Nat.unpair j).2
       have hne_inter : ξ.parts a ∩ T ⁻¹' (ξ.dynamicalRefinement T n).parts b ≠ ∅ := hne
-      obtain ⟨x, hxa, hxb⟩ := Set.nonempty_iff_ne_empty.mpr hne_inter
-      have ha_ne : ξ.parts a ≠ ∅ := Set.nonempty_iff_ne_empty.mp ⟨x, hxa⟩
+      obtain ⟨x, hxa, hxb⟩ := Set.ne_empty_iff_nonempty.mp hne_inter
+      have ha_ne : ξ.parts a ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨x, hxa⟩
       have hb_ne : (ξ.dynamicalRefinement T n).parts b ≠ ∅ :=
-        Set.nonempty_iff_ne_empty.mp ⟨T x, hxb⟩
+        Set.ne_empty_iff_nonempty.mpr ⟨T x, hxb⟩
       obtain ⟨m₁, hm₁⟩ := (ih b).resolve_left hb_ne
       refine ⟨max (a + 1) m₁, fun m hm ↦ ?_⟩
       have ha_mem : ξ.parts a ∈ (ξ.truncate m).parts :=
@@ -549,7 +554,7 @@ private lemma exists_mem_truncate_dynamicalRefinement (ξ : CountablePartition �
       have hpre_mem : T ⁻¹' (ξ.dynamicalRefinement T n).parts b ∈
           (((ξ.truncate m).dynamicalRefinement T n).preimage T).parts :=
         Finpartition.mem_parts_preimage_iff.mpr
-          ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hxb⟩, _, hb_mem, rfl⟩
+          ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hxb⟩, _, hb_mem, rfl⟩
       rw [Finpartition.dynamicalRefinement_succ, Finpartition.parts_inf, Finset.mem_erase,
         Set.bot_eq_empty, Finset.mem_image]
       exact ⟨hne_inter, (ξ.parts a, T ⁻¹' (ξ.dynamicalRefinement T n).parts b),
@@ -985,7 +990,7 @@ theorem partitionEntropy_truncate_dynamicalRefinement_le {μ : Measure Ω} [IsPr
         refine tsum_congr fun j ↦ ?_
         by_cases hne : (ξ.dynamicalRefinement T n).parts j = ∅
         · simp [hne]
-        · obtain ⟨x, hxj⟩ := Set.nonempty_iff_ne_empty.mpr hne
+        · obtain ⟨x, hxj⟩ := Set.ne_empty_iff_nonempty.mp hne
           have hsup : (⋃ B ∈ ((ξ.truncate k).dynamicalRefinement T n).parts, B) = Set.univ := by
             simpa [Finset.sup_id_set_eq_sUnion] using
               ((ξ.truncate k).dynamicalRefinement T n).sup_parts
@@ -1138,7 +1143,7 @@ theorem mane_exists_countablePartition {M : Type*} [MetricSpace M] [MeasurableSp
       (zpow_le_zpow_right₀ (by norm_num) (by omega : -(k + 2 : ℤ) ≤ 0)).trans_eq (by simp)⟩
   choose S hScard hScov using fun k : ℕ ↦ hcov _ (hr_mem k)
   let N : ℕ → ℕ := fun k ↦ (S k).card
-  let c : ∀ k : ℕ, Fin (N k) → M := fun k i ↦ ((S k).equivFin.symm i).1
+  let c : ∀ k : ℕ, Fin (N k) → M := fun k i ↦ ((S k).equivFin.symm i).val
   let B : ℕ → ℕ → Set M := fun k j ↦
     if h : j < N k then Metric.ball (c k ⟨j, h⟩) ((2 : ℝ) ^ (-(k + 2 : ℤ))) else ∅
   let E : ℕ → ℕ → Set M := fun k ↦ disjointed (B k)
@@ -1152,7 +1157,7 @@ theorem mane_exists_countablePartition {M : Type*} [MetricSpace M] [MeasurableSp
     refine Set.Subset.antisymm (Set.subset_univ _) fun x _ ↦ ?_
     obtain ⟨y, hyS, hdist⟩ := hScov k x
     let idx : Fin (N k) := (S k).equivFin ⟨y, hyS⟩
-    refine Set.mem_iUnion.mpr ⟨idx.1, ?_⟩
+    refine Set.mem_iUnion.mpr ⟨idx.val, ?_⟩
     simp only [B, idx.isLt, ↓reduceDIte, Metric.mem_ball]
     have hc_eq : c k idx = y := by simp [c, idx]
     simpa [hc_eq] using hdist
@@ -1216,7 +1221,7 @@ theorem mane_exists_countablePartition {M : Type*} [MetricSpace M] [MeasurableSp
       · have hsq : Real.sqrt (p k) ≤ (Real.exp (-(1 / 2 : ℝ))) ^ k := by
           calc Real.sqrt (p k) ≤ Real.sqrt (Real.exp (-(k : ℝ))) := Real.sqrt_le_sqrt hle
             _ = Real.exp (-(k : ℝ) / 2) := by rw [← Real.exp_half]
-            _ = (Real.exp (-(1 / 2 : ℝ))) ^ k := by rw [← Real.exp_nat_mul]; congr 1; ring
+            _ = (Real.exp (-(1 / 2 : ℝ))) ^ k := by rw [← Real.exp_natCast_mul]; congr 1; ring
         have h1 := (negMulLog_le_two_sqrt measureReal_nonneg).trans
           (mul_le_mul_of_nonneg_left hsq (by norm_num : (0 : ℝ) ≤ 2))
         linarith [mul_nonneg (Nat.cast_nonneg k) (measureReal_nonneg (μ := μ) (s := U k))]

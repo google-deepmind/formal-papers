@@ -265,7 +265,9 @@ structure IsParamSepAdmissible (α : ιA → P → ℂ) (β : ιB → P → ℂ)
       Integrable (fun p ↦ ‖y p‖ ^ 2) μ ∧ (∀ᵐ p ∂μ, IsUnit (paramSepAssemble α A p)) ∧
       (∀ i, ∃ M : ℝ, ∀ᵐ p ∂μ, ‖α i p • (paramSepAssemble α A p)⁻¹‖ ≤ M) ∧
       (∀ j k, Integrable (fun p ↦ (‖β j p‖ * ‖γ k p‖ * ‖(paramSepAssemble α A p)⁻¹‖) ^ 2) μ) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.aestronglyMeasurable_y, h.aestronglyMeasurable_alpha, h.aestronglyMeasurable_beta,
+    h.aestronglyMeasurable_gamma, h.integrable_y_sq, h.ae_isUnit, h.essBound_alpha_inv,
+      h.integrable_weighted_sq⟩,
    fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- `paramSepAssemble w M` is a.e. strongly measurable when each weight `w i` is. -/
@@ -408,12 +410,16 @@ theorem isOpen_paramSepAdmissibleSet :
       ‖(paramSepAssemble α A' p)⁻¹‖ ≤ 2 * ‖(paramSepAssemble α A p)⁻¹‖ := by
     filter_upwards [hA.ae_isUnit, hall] with p hu hm
     exact paramSepAssemble_perturbation_bound hM_nn hu hm hA'
-  refine ⟨hA.1, hA.2, hA.3, hA.4, hA.5, hp.mono fun _ h ↦ h.1, fun i ↦ ?_, fun j k ↦ ?_⟩
+  refine ⟨hA.aestronglyMeasurable_y, hA.aestronglyMeasurable_alpha, hA.aestronglyMeasurable_beta,
+    hA.aestronglyMeasurable_gamma, hA.integrable_y_sq, hp.mono fun _ h ↦ h.1, fun i ↦ ?_,
+      fun j k ↦ ?_⟩
   · obtain ⟨B0, hB0⟩ := hA.essBound_alpha_inv i; refine ⟨2 * max B0 0, ?_⟩
     filter_upwards [hB0, hp] with p h1 h2
     rw [norm_smul] at h1 ⊢; nlinarith [norm_nonneg (α i p), h1.trans (le_max_left B0 0), h2.2]
-  · refine ((hA.integrable_weighted_sq j k).const_mul 4).mono' ((((hA.3 j).norm.mul
-      (hA.4 k).norm).mul (aestronglyMeasurable_inv_paramSepAssemble hA.2 A').norm).pow 2) ?_
+  · refine ((hA.integrable_weighted_sq j k).const_mul 4).mono'
+      ((((hA.aestronglyMeasurable_beta j).norm.mul
+      (hA.aestronglyMeasurable_gamma k).norm).mul
+        (aestronglyMeasurable_inv_paramSepAssemble hA.aestronglyMeasurable_alpha A').norm).pow 2) ?_
     filter_upwards [hp] with p hb; rw [Real.norm_of_nonneg (sq_nonneg _)]
     have h1 : ‖β j p‖ * ‖γ k p‖ * ‖(paramSepAssemble α A' p)⁻¹‖ ≤
         2 * (‖β j p‖ * ‖γ k p‖ * ‖(paramSepAssemble α A p)⁻¹‖) :=
@@ -650,7 +656,8 @@ theorem integrable_paramSepOutput_sq (B : ιB → Matrix r nIn ℂ) (C : ιC →
     (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ ‖paramSepOutput α β γ A B C p‖ ^ 2) μ :=
   ((integrable_paramSepWeightedSqSum hAdm).const_mul (∑ j, ∑ k, (‖C k‖ * ‖B j‖) ^ 2)).mono'
-    ((aestronglyMeasurable_paramSepOutput hAdm.2 hAdm.3 hAdm.4 A B C).norm.pow 2)
+    ((aestronglyMeasurable_paramSepOutput hAdm.aestronglyMeasurable_alpha
+      hAdm.aestronglyMeasurable_beta hAdm.aestronglyMeasurable_gamma A B C).norm.pow 2)
     (Eventually.of_forall fun p ↦ by
       rw [Real.norm_of_nonneg (sq_nonneg _)]; exact norm_paramSepOutput_sq_le α β γ A B C p)
 
@@ -658,8 +665,10 @@ theorem integrable_paramSepOutput_sq (B : ιB → Matrix r nIn ℂ) (C : ιC →
 theorem integrable_paramSepSqError_integrand (B : ιB → Matrix r nIn ℂ) (C : ιC → Matrix nOut r ℂ)
     (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ ‖y p - paramSepOutput α β γ A B C p‖ ^ 2) μ := by
-  refine ((hAdm.5.add (integrable_paramSepOutput_sq B C hAdm)).const_mul 2).mono'
-    ((hAdm.1.sub (aestronglyMeasurable_paramSepOutput hAdm.2 hAdm.3 hAdm.4 A B C)).norm.pow 2)
+  refine ((hAdm.integrable_y_sq.add (integrable_paramSepOutput_sq B C hAdm)).const_mul 2).mono'
+    ((hAdm.aestronglyMeasurable_y.sub
+      (aestronglyMeasurable_paramSepOutput hAdm.aestronglyMeasurable_alpha
+      hAdm.aestronglyMeasurable_beta hAdm.aestronglyMeasurable_gamma A B C)).norm.pow 2)
     (Eventually.of_forall fun p ↦ ?_)
   change ‖‖y p - paramSepOutput α β γ A B C p‖ ^ 2‖ ≤
     2 * (‖y p‖ ^ 2 + ‖paramSepOutput α β γ A B C p‖ ^ 2)
@@ -681,8 +690,11 @@ private theorem integrable_gradC_term (B : ιB → Matrix r nIn ℂ) (k : ιC)
     (hz_m : AEStronglyMeasurable z μ) (hz_i : Integrable (fun p ↦ ‖z p‖ ^ 2) μ) :
     Integrable (fun p ↦ (star (γ k p)) • (z p * (paramSepState α β A B p)ᴴ)) μ :=
   integrable_matrix_of_prod_L2 (v := fun p ↦ ‖γ k p‖ * ‖paramSepState α β A B p‖)
-    ((continuous_star.comp_aestronglyMeasurable (hAdm.4 k)).smul (aestronglyMeasurable_mul hz_m
-      (aestronglyMeasurable_conjTranspose (aestronglyMeasurable_paramSepState hAdm.2 hAdm.3 A B))))
+    ((continuous_star.comp_aestronglyMeasurable (hAdm.aestronglyMeasurable_gamma k)).smul
+      (aestronglyMeasurable_mul hz_m
+      (aestronglyMeasurable_conjTranspose
+        (aestronglyMeasurable_paramSepState hAdm.aestronglyMeasurable_alpha
+        hAdm.aestronglyMeasurable_beta A B))))
     hz_i ((integrable_finsetSum _ fun j _ ↦ hAdm.integrable_weighted_sq j k).const_mul _)
     (Eventually.of_forall fun p ↦ by
       rw [norm_smul, norm_star]
@@ -696,7 +708,9 @@ theorem integrable_weighted_output_mul_state_conjTranspose (B : ιB → Matrix r
     (C : ιC → Matrix nOut r ℂ) (k : ιC) (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ (star (γ k p)) •
       (paramSepOutput α β γ A B C p * (paramSepState α β A B p)ᴴ)) μ :=
-  integrable_gradC_term B k hAdm (aestronglyMeasurable_paramSepOutput hAdm.2 hAdm.3 hAdm.4 A B C)
+  integrable_gradC_term B k hAdm
+    (aestronglyMeasurable_paramSepOutput hAdm.aestronglyMeasurable_alpha
+    hAdm.aestronglyMeasurable_beta hAdm.aestronglyMeasurable_gamma A B C)
     (integrable_paramSepOutput_sq B C hAdm)
 
 omit [Fintype ιC] in
@@ -704,7 +718,7 @@ omit [Fintype ιC] in
 theorem integrable_weighted_target_mul_state_conjTranspose (B : ιB → Matrix r nIn ℂ) (k : ιC)
     (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ (star (γ k p)) • (y p * (paramSepState α β A B p)ᴴ)) μ :=
-  integrable_gradC_term B k hAdm hAdm.1 hAdm.5
+  integrable_gradC_term B k hAdm hAdm.aestronglyMeasurable_y hAdm.integrable_y_sq
 
 /-- Integrability of the `C`-gradient integrand under admissibility. -/
 theorem integrable_paramSepGradC (B : ιB → Matrix r nIn ℂ) (C : ιC → Matrix nOut r ℂ) (k : ιC)
@@ -720,8 +734,10 @@ private theorem integrable_gradB_term (C : ιC → Matrix nOut r ℂ) (j : ιB)
     (hz_m : AEStronglyMeasurable z μ) (hz_i : Integrable (fun p ↦ ‖z p‖ ^ 2) μ) :
     Integrable (fun p ↦ (star (β j p)) • (paramSepDualState α γ A C p * z p)) μ :=
   integrable_matrix_of_prod_L2 (v := fun p ↦ ‖β j p‖ * ‖paramSepDualState α γ A C p‖)
-    ((continuous_star.comp_aestronglyMeasurable (hAdm.3 j)).smul
-      (aestronglyMeasurable_mul (aestronglyMeasurable_paramSepDualState hAdm.2 hAdm.4 A C) hz_m))
+    ((continuous_star.comp_aestronglyMeasurable (hAdm.aestronglyMeasurable_beta j)).smul
+      (aestronglyMeasurable_mul
+        (aestronglyMeasurable_paramSepDualState hAdm.aestronglyMeasurable_alpha
+        hAdm.aestronglyMeasurable_gamma A C) hz_m))
     hz_i ((integrable_finsetSum _ fun k _ ↦ hAdm.integrable_weighted_sq j k).const_mul _)
     (Eventually.of_forall fun p ↦ by
       rw [norm_smul, norm_star]
@@ -734,7 +750,9 @@ theorem integrable_weighted_dualState_mul_output (B : ιB → Matrix r nIn ℂ)
     (C : ιC → Matrix nOut r ℂ) (j : ιB) (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ (star (β j p)) •
       (paramSepDualState α γ A C p * paramSepOutput α β γ A B C p)) μ :=
-  integrable_gradB_term C j hAdm (aestronglyMeasurable_paramSepOutput hAdm.2 hAdm.3 hAdm.4 A B C)
+  integrable_gradB_term C j hAdm
+    (aestronglyMeasurable_paramSepOutput hAdm.aestronglyMeasurable_alpha
+    hAdm.aestronglyMeasurable_beta hAdm.aestronglyMeasurable_gamma A B C)
     (integrable_paramSepOutput_sq B C hAdm)
 
 omit [Fintype ιB] in
@@ -742,7 +760,7 @@ omit [Fintype ιB] in
 theorem integrable_weighted_dualState_mul_target (C : ιC → Matrix nOut r ℂ) (j : ιB)
     (hAdm : IsParamSepAdmissible α β γ y μ A) :
     Integrable (fun p ↦ (star (β j p)) • (paramSepDualState α γ A C p * y p)) μ :=
-  integrable_gradB_term C j hAdm hAdm.1 hAdm.5
+  integrable_gradB_term C j hAdm hAdm.aestronglyMeasurable_y hAdm.integrable_y_sq
 
 /-- Integrability of the `B`-gradient integrand under admissibility. -/
 theorem integrable_paramSepGradB (B : ιB → Matrix r nIn ℂ) (C : ιC → Matrix nOut r ℂ) (j : ιB)
@@ -760,9 +778,14 @@ private theorem integrable_gradA_term (B : ιB → Matrix r nIn ℂ) (C : ιC �
   obtain ⟨M0, hM0⟩ := hAdm.essBound_alpha_inv i
   refine integrable_matrix_of_prod_L2
     (v := fun p ↦ ‖α i p‖ * ‖paramSepDualState α γ A C p‖ * ‖paramSepState α β A B p‖)
-    ((continuous_star.comp_aestronglyMeasurable (hAdm.2 i)).smul (aestronglyMeasurable_mul
-      (aestronglyMeasurable_mul (aestronglyMeasurable_paramSepDualState hAdm.2 hAdm.4 A C) hz_m)
-      (aestronglyMeasurable_conjTranspose (aestronglyMeasurable_paramSepState hAdm.2 hAdm.3 A B))))
+    ((continuous_star.comp_aestronglyMeasurable (hAdm.aestronglyMeasurable_alpha i)).smul
+      (aestronglyMeasurable_mul
+      (aestronglyMeasurable_mul
+        (aestronglyMeasurable_paramSepDualState hAdm.aestronglyMeasurable_alpha
+        hAdm.aestronglyMeasurable_gamma A C) hz_m)
+      (aestronglyMeasurable_conjTranspose
+        (aestronglyMeasurable_paramSepState hAdm.aestronglyMeasurable_alpha
+        hAdm.aestronglyMeasurable_beta A B))))
     hz_i ((integrable_paramSepWeightedSqSum hAdm).const_mul
       ((max M0 0) ^ 2 * ∑ j, ∑ k, (‖C k‖ * ‖B j‖) ^ 2))
     (Eventually.of_forall fun p ↦ by
@@ -790,7 +813,9 @@ theorem integrable_weighted_dualState_mul_output_mul_state_conjTranspose
     Integrable (fun p ↦ (star (α i p)) •
       (paramSepDualState α γ A C p * paramSepOutput α β γ A B C p *
         (paramSepState α β A B p)ᴴ)) μ :=
-  integrable_gradA_term B C i hAdm (aestronglyMeasurable_paramSepOutput hAdm.2 hAdm.3 hAdm.4 A B C)
+  integrable_gradA_term B C i hAdm
+    (aestronglyMeasurable_paramSepOutput hAdm.aestronglyMeasurable_alpha
+    hAdm.aestronglyMeasurable_beta hAdm.aestronglyMeasurable_gamma A B C)
     (integrable_paramSepOutput_sq B C hAdm)
 
 /-- Integrability of the weighted target term `(star (α i p)) • (x_d(p) * y(p) * x(p)ᴴ)`. -/
@@ -798,7 +823,7 @@ theorem integrable_weighted_dualState_mul_target_mul_state_conjTranspose
     (B : ιB → Matrix r nIn ℂ) (C : ιC → Matrix nOut r ℂ) (i : ιA)
     (hAdm : IsParamSepAdmissible α β γ y μ A) : Integrable (fun p ↦ (star (α i p)) •
       (paramSepDualState α γ A C p * y p * (paramSepState α β A B p)ᴴ)) μ :=
-  integrable_gradA_term B C i hAdm hAdm.1 hAdm.5
+  integrable_gradA_term B C i hAdm hAdm.aestronglyMeasurable_y hAdm.integrable_y_sq
 
 /-- Integrability of the `A`-gradient integrand under admissibility. -/
 theorem integrable_paramSepGradA (B : ιB → Matrix r nIn ℂ) (C : ιC → Matrix nOut r ℂ) (i : ιA)

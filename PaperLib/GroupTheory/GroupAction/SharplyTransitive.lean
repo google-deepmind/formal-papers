@@ -91,6 +91,11 @@ acting on a type `X`:
   `PaperLib.MulAction.isLatinRectangle_finFiveNonSubgroupTable`,
   `PaperLib.MulAction.finFiveNonSubgroupSquare`,
   `PaperLib.MulAction.permFinFiveNonSubgroupWitness`.
+
+## References
+
+* Sean Eberhard, *Sharply transitive sets in $\mathrm{PGL}_2(K)$*, arXiv:2105.02760 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +180,7 @@ injective. -/
 theorem IsSharplyTransitive.smul_injective {G X : Type*} [Group G] [MulAction G X] {S : Set G}
     (hS : IsSharplyTransitive X S) (x₀ : X) :
     Function.Injective (fun g : S ↦ (g : G) • x₀) :=
-  fun g h hgh ↦ Subtype.ext (hS.eq_self_of_smul_eq g.2 h.2 hgh)
+  fun g h hgh ↦ Subtype.ext (hS.eq_self_of_smul_eq g.property h.property hgh)
 
 /-- For a sharply transitive subset `S` and any basepoint `x₀ : X`, the orbit map `S → X` is
 surjective. -/
@@ -200,7 +205,7 @@ theorem isSharplyTransitive_iff_forall_bijective {G : Type*} (X : Type*) [Group 
     IsSharplyTransitive X S ↔ ∀ x : X, Function.Bijective (fun g : S ↦ (g : G) • x) := by
   refine ⟨fun hS x ↦ hS.smul_bijective x, fun h x y ↦ ?_⟩
   obtain ⟨g, hg⟩ := (h x).surjective y
-  refine ⟨g.1, ⟨g.2, hg⟩, fun g' ⟨hg', hg'x⟩ ↦ ?_⟩
+  refine ⟨g.val, ⟨g.property, hg⟩, fun g' ⟨hg', hg'x⟩ ↦ ?_⟩
   have heq : (⟨g', hg'⟩ : S) = g := (h x).injective (hg'x.trans hg.symm)
   exact congrArg Subtype.val heq
 
@@ -280,9 +285,9 @@ theorem isSharplyTransitive_coe_subgroup_iff {G X : Type*} [Group G] [MulAction 
   rw [isSimplyTransitive_iff_existsUnique, isSharplyTransitive_iff]
   refine forall₂_congr fun x y ↦ ⟨?_, ?_⟩
   · rintro ⟨g, ⟨hg, hgx⟩, huniq⟩
-    exact ⟨⟨g, hg⟩, hgx, fun h hh ↦ Subtype.ext (huniq h.1 ⟨h.2, hh⟩)⟩
+    exact ⟨⟨g, hg⟩, hgx, fun h hh ↦ Subtype.ext (huniq h.val ⟨h.property, hh⟩)⟩
   · rintro ⟨h, hhx, huniq⟩
-    exact ⟨h.1, ⟨h.2, hhx⟩, fun g ⟨hg, hgx⟩ ↦ congrArg Subtype.val (huniq ⟨g, hg⟩ hgx)⟩
+    exact ⟨h.val, ⟨h.property, hhx⟩, fun g ⟨hg, hgx⟩ ↦ congrArg Subtype.val (huniq ⟨g, hg⟩ hgx)⟩
 
 /-- Any finite subset `S : Set G` containing `1` and closed under multiplication is the underlying
 set of a subgroup `H : Subgroup G`. -/
@@ -291,12 +296,12 @@ theorem exists_subgroup_eq_of_mul_closed_of_finite {G : Type*} [Group G] {S : Se
     ∃ H : Subgroup G, (H : Set G) = S := by
   have hinv : ∀ ⦃g : G⦄, g ∈ S → g⁻¹ ∈ S := by
     intro g hg
-    let f : S → S := fun x ↦ ⟨g * x.1, hmul hg x.2⟩
+    let f : S → S := fun x ↦ ⟨g * x.val, hmul hg x.property⟩
     have hf : Function.Injective f := fun x y hxy ↦
       Subtype.ext (mul_left_cancel (congrArg Subtype.val hxy))
     obtain ⟨x, hx⟩ := Finite.surjective_of_injective hf ⟨1, h1⟩
-    have hgx : g * x.1 = 1 := congrArg Subtype.val hx
-    exact (eq_inv_of_mul_eq_one_right hgx) ▸ x.2
+    have hgx : g * x.val = 1 := congrArg Subtype.val hx
+    exact (eq_inv_of_mul_eq_one_right hgx) ▸ x.property
   refine ⟨{
     carrier := S
     one_mem' := h1
@@ -574,7 +579,7 @@ noncomputable def IsSharplyTransitive.latinSquareOfBasepoint {α : Type*}
       rw [hsymm]
       exact hσj
     · have hmem : ((equivOfBasepoint hS e).symm i' : Equiv.Perm α) ∈ S :=
-        ((equivOfBasepoint hS e).symm i').2
+        ((equivOfBasepoint hS e).symm i').property
       have hEq : ((equivOfBasepoint hS e).symm i' : Equiv.Perm α) = σ :=
         huniq _ ⟨hmem, hi'⟩
       have hi'_eq : (equivOfBasepoint hS e).symm i' = ⟨σ, hσ⟩ := Subtype.ext hEq
@@ -603,7 +608,7 @@ theorem IsSharplyTransitive.range_rowEquiv_latinSquareOfBasepoint {α : Type*}
     Set.range (hS.latinSquareOfBasepoint e).rowEquiv = S := by
   ext σ
   simp only [Set.mem_range, rowEquiv_latinSquareOfBasepoint]
-  refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((equivOfBasepoint hS e).symm i).2, fun hσ ↦ ?_⟩
+  refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((equivOfBasepoint hS e).symm i).property, fun hσ ↦ ?_⟩
   refine ⟨σ e, ?_⟩
   have hsymm : (equivOfBasepoint hS e).symm (σ e) = ⟨σ, hσ⟩ :=
     (equivOfBasepoint_symm_eq_iff hS e (σ e) ⟨σ, hσ⟩).mpr rfl

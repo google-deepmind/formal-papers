@@ -45,6 +45,12 @@ spaces, perturbation stability, and a quartic sharpness witness.
   four-fold Rolle remainder and sharp `M₄ / 384 * h ^ 4` scalar and normed-space error bounds.
 * `NumericalAnalysis.norm_cubicHermite_sub_le`, `NumericalAnalysis.norm_cubicHermite_sub_le_max`,
   `NumericalAnalysis.cubicHermite_quartic_sharpness`: perturbation stability and quartic sharpness.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Robert M. Corless, *Optimal Solution of Linear Ordinary
+  Differential Equations by Conjugate Gradient Method*, arXiv:1805.01085 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,11 @@ This module formalizes polygon gluing constructions for planar cups and caps in
   `EuclideanGeometry.isStrictlyPosConvex_cupCap_common_left`,
   `EuclideanGeometry.isInPlanarConvexPosition_cupCap_common_left`,
   `EuclideanGeometry.hasConvexNGon_cupCap_common_left`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,12 +68,12 @@ open scoped EuclideanSpace
 
 /-! ### Private Fin, Polygon, and Reflection Helpers -/
 
-private lemma finRotate_eq_of_lt {n : ℕ} (i : Fin n) (hi : i.1 + 1 < n) :
-    finRotate n i = ⟨i.1 + 1, hi⟩ := by
+private lemma finRotate_eq_of_lt {n : ℕ} (i : Fin n) (hi : i.val + 1 < n) :
+    finRotate n i = ⟨i.val + 1, hi⟩ := by
   rw [finRotate_apply]
   exact Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt hi])
 
-private lemma finRotate_eq_zero {n : ℕ} [NeZero n] (i : Fin n) (hi : i.1 + 1 = n) :
+private lemma finRotate_eq_zero {n : ℕ} [NeZero n] (i : Fin n) (hi : i.val + 1 = n) :
     finRotate n i = 0 := by
   rw [finRotate_apply]
   exact Fin.ext (by simp [Fin.val_add, hi])
@@ -87,15 +92,15 @@ private lemma isStrictlyPosConvex_polygonCast_iff {E P : Type*} {m n : ℕ}
   subst h; rfl
 
 private lemma fin_snoc_apply_of_lt {α : Type*} {n : ℕ} (p : Fin n → α) (x : α)
-    (i : Fin (n + 1)) (hi : i.1 < n) :
-    (Fin.snoc (α := fun _ ↦ α) p x) i = p ⟨i.1, hi⟩ := by
-  have h : i = (⟨i.1, hi⟩ : Fin n).castSucc := Fin.ext rfl
+    (i : Fin (n + 1)) (hi : i.val < n) :
+    (Fin.snoc (α := fun _ ↦ α) p x) i = p ⟨i.val, hi⟩ := by
+  have h : i = (⟨i.val, hi⟩ : Fin n).castSucc := Fin.ext rfl
   conv_lhs => rw [h, Fin.snoc_castSucc]
 
 private lemma fin_cons_apply_of_pos {α : Type*} {n : ℕ} (x : α) (p : Fin n → α)
-    (i : Fin (n + 1)) (hi : 0 < i.1) :
-    (Fin.cons (α := fun _ ↦ α) x p) i = p ⟨i.1 - 1, by omega⟩ := by
-  have h : i = (⟨i.1 - 1, by omega⟩ : Fin n).succ := Fin.ext (by simp; omega)
+    (i : Fin (n + 1)) (hi : 0 < i.val) :
+    (Fin.cons (α := fun _ ↦ α) x p) i = p ⟨i.val - 1, by omega⟩ := by
+  have h : i = (⟨i.val - 1, by omega⟩ : Fin n).succ := Fin.ext (by simp; omega)
   conv_lhs => rw [h, Fin.cons_succ]
 
 private lemma fin_zero_lt_one (k : ℕ) : (0 : Fin (k + 2)) < 1 :=
@@ -265,36 +270,36 @@ def cupCapPolygon {k l : ℕ} (_hk : 1 ≤ k + l)
     (p : Fin (k + 2) → EuclideanSpace ℝ (Fin 2))
     (q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)) :
     Polygon (EuclideanSpace ℝ (Fin 2)) (k + l + 2) :=
-  ⟨fun i ↦ if hi : i.1 < k + 2 then p ⟨i.1, hi⟩
-    else q ⟨k + l + 2 - i.1, by omega⟩⟩
+  ⟨fun i ↦ if hi : i.val < k + 2 then p ⟨i.val, hi⟩
+    else q ⟨k + l + 2 - i.val, by omega⟩⟩
 
 theorem cupCapPolygon_def {k l : ℕ} (hk : 1 ≤ k + l)
     (p : Fin (k + 2) → EuclideanSpace ℝ (Fin 2))
     (q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)) :
     cupCapPolygon hk p q =
-      ⟨fun i ↦ if hi : i.1 < k + 2 then p ⟨i.1, hi⟩
-        else q ⟨k + l + 2 - i.1, by omega⟩⟩ := by rfl
+      ⟨fun i ↦ if hi : i.val < k + 2 then p ⟨i.val, hi⟩
+        else q ⟨k + l + 2 - i.val, by omega⟩⟩ := by rfl
 
 theorem cupCapPolygon_apply {k l : ℕ} (hk : 1 ≤ k + l)
     (p : Fin (k + 2) → EuclideanSpace ℝ (Fin 2))
     (q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)) (i : Fin (k + l + 2)) :
     cupCapPolygon hk p q i =
-      if hi : i.1 < k + 2 then p ⟨i.1, hi⟩ else q ⟨k + l + 2 - i.1, by omega⟩ := by rfl
+      if hi : i.val < k + 2 then p ⟨i.val, hi⟩ else q ⟨k + l + 2 - i.val, by omega⟩ := by rfl
 
 @[simp]
 theorem cupCapPolygon_apply_lt {k l : ℕ} {hk : 1 ≤ k + l}
     {p : Fin (k + 2) → EuclideanSpace ℝ (Fin 2)}
     {q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)}
-    {i : Fin (k + l + 2)} (hi : i.1 < k + 2) :
-    cupCapPolygon hk p q i = p ⟨i.1, hi⟩ := by
+    {i : Fin (k + l + 2)} (hi : i.val < k + 2) :
+    cupCapPolygon hk p q i = p ⟨i.val, hi⟩ := by
   rw [cupCapPolygon_apply]; split_ifs; rfl
 
 @[simp]
 theorem cupCapPolygon_apply_ge {k l : ℕ} {hk : 1 ≤ k + l}
     {p : Fin (k + 2) → EuclideanSpace ℝ (Fin 2)}
     {q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)}
-    {i : Fin (k + l + 2)} (hi : k + 2 ≤ i.1) :
-    cupCapPolygon hk p q i = q ⟨k + l + 2 - i.1, by omega⟩ := by
+    {i : Fin (k + l + 2)} (hi : k + 2 ≤ i.val) :
+    cupCapPolygon hk p q i = q ⟨k + l + 2 - i.val, by omega⟩ := by
   rw [cupCapPolygon_apply]; split_ifs with hlt <;> [omega; rfl]
 
 theorem cupCapPolygon_vertexSet {k l : ℕ} {hk : 1 ≤ k + l}
@@ -306,23 +311,23 @@ theorem cupCapPolygon_vertexSet {k l : ℕ} {hk : 1 ≤ k + l}
   simp only [Polygon.mem_vertexSet_iff, Set.mem_union, Set.mem_range]
   constructor
   · rintro ⟨i, rfl⟩
-    by_cases hi : i.1 < k + 2
-    · exact Or.inl ⟨⟨i.1, hi⟩, (cupCapPolygon_apply_lt hi).symm⟩
-    · exact Or.inr ⟨⟨k + l + 2 - i.1, by omega⟩, (cupCapPolygon_apply_ge (by omega)).symm⟩
+    by_cases hi : i.val < k + 2
+    · exact Or.inl ⟨⟨i.val, hi⟩, (cupCapPolygon_apply_lt hi).symm⟩
+    · exact Or.inr ⟨⟨k + l + 2 - i.val, by omega⟩, (cupCapPolygon_apply_ge (by omega)).symm⟩
   · rintro (⟨a, rfl⟩ | ⟨b, rfl⟩)
-    · exact ⟨⟨a.1, by omega⟩, cupCapPolygon_apply_lt a.isLt⟩
-    · by_cases hb0 : b.1 = 0
+    · exact ⟨⟨a.val, by omega⟩, cupCapPolygon_apply_lt a.isLt⟩
+    · by_cases hb0 : b.val = 0
       · refine ⟨0, ?_⟩
         have h0 : (⟨((0 : Fin (k + l + 2)) : ℕ), by simp⟩ : Fin (k + 2)) = 0 :=
           Fin.ext (by simp)
         rw [cupCapPolygon_apply_lt (by simp), h0, hp0]
         exact congrArg q (Fin.ext hb0.symm)
-      · by_cases hblast : b.1 = l + 1
+      · by_cases hblast : b.val = l + 1
         · refine ⟨⟨k + 1, by omega⟩, ?_⟩
           rw [cupCapPolygon_apply_lt (by dsimp; omega),
             show (⟨k + 1, _⟩ : Fin (k + 2)) = Fin.last (k + 1) from rfl, hplast]
           exact congrArg q (Fin.ext hblast.symm)
-        · refine ⟨⟨k + l + 2 - b.1, by omega⟩, ?_⟩
+        · refine ⟨⟨k + l + 2 - b.val, by omega⟩, ?_⟩
           rw [cupCapPolygon_apply_ge (by dsimp; omega)]
           exact congrArg q (Fin.ext (by dsimp; omega))
 
@@ -362,37 +367,37 @@ private lemma cup_edge_mem_openEdgeHalfPlane {k l : ℕ} (hk : 1 ≤ k + l)
     {q : Fin (l + 2) → EuclideanSpace ℝ (Fin 2)}
     (hp : IsCupSeq p) (hq : IsCapSeq q)
     (hp0 : p 0 = q 0) (hplast : p (Fin.last (k + 1)) = q (Fin.last (l + 1)))
-    {i m : Fin (k + l + 2)} (hi_cup : i.1 < k + 1)
+    {i m : Fin (k + l + 2)} (hi_cup : i.val < k + 1)
     (hmi : m ≠ i) (hmr : m ≠ finRotate (k + l + 2) i) :
     0 < stdPlaneOrientation.areaForm
       (cupCapPolygon hk p q (finRotate (k + l + 2) i) - cupCapPolygon hk p q i)
       (cupCapPolygon hk p q m - cupCapPolygon hk p q i) := by
   have hst : (p 0) 0 < (p (Fin.last (k + 1))) 0 := hp.1 (Fin.mk_lt_mk.mpr (by simp))
-  let a : Fin (k + 2) := ⟨i.1, by omega⟩
-  let a₁ : Fin (k + 2) := ⟨i.1 + 1, by omega⟩
-  have haa₁ : a < a₁ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1)
-  have hrot : finRotate (k + l + 2) i = ⟨i.1 + 1, by omega⟩ := finRotate_eq_of_lt i (by omega)
-  have hrot_lt : (finRotate (k + l + 2) i).1 < k + 2 := by rw [hrot]; dsimp; omega
+  let a : Fin (k + 2) := ⟨i.val, by omega⟩
+  let a₁ : Fin (k + 2) := ⟨i.val + 1, by omega⟩
+  have haa₁ : a < a₁ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val)
+  have hrot : finRotate (k + l + 2) i = ⟨i.val + 1, by omega⟩ := finRotate_eq_of_lt i (by omega)
+  have hrot_lt : (finRotate (k + l + 2) i).val < k + 2 := by rw [hrot]; dsimp; omega
   rw [cupCapPolygon_apply_lt hrot_lt, cupCapPolygon_apply_lt (by omega)]
-  have hrot_eq : (⟨(finRotate (k + l + 2) i).1, hrot_lt⟩ : Fin (k + 2)) = a₁ :=
+  have hrot_eq : (⟨(finRotate (k + l + 2) i).val, hrot_lt⟩ : Fin (k + 2)) = a₁ :=
     Fin.ext (by simpa [a₁] using congrArg Fin.val hrot)
   rw [hrot_eq]
   change 0 < stdPlaneOrientation.areaForm (p a₁ - p a) (cupCapPolygon hk p q m - p a)
   refine (strictAboveLine_iff_areaForm_pos (hp.1 haa₁)).mp ?_
-  by_cases hm : m.1 < k + 2
+  by_cases hm : m.val < k + 2
   · rw [cupCapPolygon_apply_lt hm]
-    let c : Fin (k + 2) := ⟨m.1, hm⟩
+    let c : Fin (k + 2) := ⟨m.val, hm⟩
     have hca : c ≠ a := fun h ↦ hmi (Fin.ext (by simpa [c, a] using congrArg Fin.val h))
     have hca₁ : c ≠ a₁ := fun h ↦ hmr (by
       rw [hrot]; exact Fin.ext (by simpa [c, a₁] using congrArg Fin.val h))
     rcases lt_or_gt_of_ne hca with hlt | hgt
     · exact hp.strictAboveLine_left hlt haa₁
     · exact hp.strictAboveLine_right haa₁ (Fin.lt_def.mpr (by
-        have h1 : a.1 < c.1 := hgt
-        have h2 : c.1 ≠ a₁.1 := fun h ↦ hca₁ (Fin.ext h)
+        have h1 : a.val < c.val := hgt
+        have h2 : c.val ≠ a₁.val := fun h ↦ hca₁ (Fin.ext h)
         dsimp [a, a₁, c] at h1 h2 ⊢; omega))
   · rw [cupCapPolygon_apply_ge (by omega)]
-    let b : Fin (l + 2) := ⟨k + l + 2 - m.1, by omega⟩
+    let b : Fin (l + 2) := ⟨k + l + 2 - m.val, by omega⟩
     have hb0 : 0 < b := Fin.mk_lt_mk.mpr (by dsimp [b]; omega)
     have hblast : b < Fin.last (l + 1) := Fin.mk_lt_mk.mpr (by simp; omega)
     have hs_le : (p a) 1 + planarSlope (p a) (p a₁) * ((p 0) 0 - (p a) 0) ≤ (p 0) 1 := by
@@ -415,28 +420,28 @@ private lemma cupCapPolygon_neg_eq {k l : ℕ} (hk : 1 ≤ k + l)
     (hp0 : p 0 = q 0) (hplast : p (Fin.last (k + 1)) = q (Fin.last (l + 1)))
     (idx : Fin (k + l + 2)) :
     cupCapPolygon (by omega : 1 ≤ l + k) (planarReflectY ∘ q) (planarReflectY ∘ p)
-        ⟨idx.1, by omega⟩ =
+        ⟨idx.val, by omega⟩ =
       planarReflectY (cupCapPolygon hk p q (-idx)) := by
   by_cases h0 : idx = 0
   · subst h0
     simp only [neg_zero]
     rw [cupCapPolygon_apply_lt (by simp), cupCapPolygon_apply_lt (by simp)]
     simp [hp0]
-  · have hneg_val : (-idx).1 = k + l + 2 - idx.1 := by
+  · have hneg_val : (-idx).val = k + l + 2 - idx.val := by
       rw [Fin.val_neg, ite_eq_right_iff.mpr (fun h ↦ absurd h h0)]
-    by_cases hlt : idx.1 < l + 2
+    by_cases hlt : idx.val < l + 2
     · rw [cupCapPolygon_apply_lt (by omega)]
-      by_cases hlast : idx.1 = l + 1
-      · have hneg_lt : (-idx).1 < k + 2 := by rw [hneg_val]; omega
+      by_cases hlast : idx.val = l + 1
+      · have hneg_lt : (-idx).val < k + 2 := by rw [hneg_val]; omega
         rw [cupCapPolygon_apply_lt hneg_lt]
-        have h1 : (⟨idx.1, by omega⟩ : Fin (l + 2)) = Fin.last (l + 1) := Fin.ext hlast
-        have h2 : (⟨(-idx).1, hneg_lt⟩ : Fin (k + 2)) = Fin.last (k + 1) :=
+        have h1 : (⟨idx.val, by omega⟩ : Fin (l + 2)) = Fin.last (l + 1) := Fin.ext hlast
+        have h2 : (⟨(-idx).val, hneg_lt⟩ : Fin (k + 2)) = Fin.last (k + 1) :=
           Fin.ext (by rw [hneg_val]; simp [hlast]; omega)
         rw [h1, h2, Function.comp_apply, hplast]
-      · have hneg_ge : k + 2 ≤ (-idx).1 := by rw [hneg_val]; omega
+      · have hneg_ge : k + 2 ≤ (-idx).val := by rw [hneg_val]; omega
         rw [cupCapPolygon_apply_ge hneg_ge]
         exact congrArg (fun x ↦ planarReflectY (q x)) (Fin.ext (by simp [hneg_val]; omega))
-    · have hneg_lt : (-idx).1 < k + 2 := by rw [hneg_val]; omega
+    · have hneg_lt : (-idx).val < k + 2 := by rw [hneg_val]; omega
       rw [cupCapPolygon_apply_ge (by dsimp; omega), cupCapPolygon_apply_lt hneg_lt]
       exact congrArg (fun x ↦ planarReflectY (p x)) (Fin.ext (by simp [hneg_val]; omega))
 
@@ -455,7 +460,7 @@ theorem isStrictlyPosConvex_cupCapPolygon {k l : ℕ} (hk : 1 ≤ k + l)
   change 0 < stdPlaneOrientation.areaForm
     (cupCapPolygon hk p q (finRotate (k + l + 2) i) - cupCapPolygon hk p q i)
     (cupCapPolygon hk p q m - cupCapPolygon hk p q i)
-  by_cases hi_cup : i.1 < k + 1
+  by_cases hi_cup : i.val < k + 1
   · exact cup_edge_mem_openEdgeHalfPlane hk hp hq hp0 hplast hi_cup hmi hmr
   · have hcup' : IsCupSeq (planarReflectY ∘ q) := (isCupSeq_planarReflectY_comp_iff q).mpr hq
     have hcap' : IsCapSeq (planarReflectY ∘ p) := (isCapSeq_planarReflectY_comp_iff p).mpr hp
@@ -463,24 +468,24 @@ theorem isStrictlyPosConvex_cupCapPolygon {k l : ℕ} (hk : 1 ≤ k + l)
     have hplast' : (planarReflectY ∘ q) (Fin.last (l + 1)) =
         (planarReflectY ∘ p) (Fin.last (k + 1)) := by simp [hplast]
     let j0 : Fin (k + l + 2) := -(finRotate (k + l + 2) i)
-    let j : Fin (l + k + 2) := ⟨j0.1, by omega⟩
-    let m' : Fin (l + k + 2) := ⟨(-m).1, by omega⟩
-    have hj_lt : j.1 < l + 1 := by
-      by_cases hil : i.1 = k + l + 1
+    let j : Fin (l + k + 2) := ⟨j0.val, by omega⟩
+    let m' : Fin (l + k + 2) := ⟨(-m).val, by omega⟩
+    have hj_lt : j.val < l + 1 := by
+      by_cases hil : i.val = k + l + 1
       · have hrot0 : finRotate (k + l + 2) i = 0 := finRotate_eq_zero i (by omega)
         have hj0 : j0 = 0 := by simp [j0, hrot0]
         dsimp [j]; rw [hj0]; simp
-      · have hrot1 : finRotate (k + l + 2) i = ⟨i.1 + 1, by omega⟩ :=
+      · have hrot1 : finRotate (k + l + 2) i = ⟨i.val + 1, by omega⟩ :=
           finRotate_eq_of_lt i (by omega)
         have hnz : finRotate (k + l + 2) i ≠ 0 := Fin.ne_of_val_ne (by rw [hrot1]; simp)
         dsimp [j, j0]
         rw [Fin.val_neg, ite_eq_right_iff.mpr (fun h ↦ absurd h hnz), hrot1]
         dsimp; omega
-    have hrot_j : finRotate (l + k + 2) j = ⟨(-i).1, by omega⟩ := by
+    have hrot_j : finRotate (l + k + 2) j = ⟨(-i).val, by omega⟩ := by
       rw [finRotate_apply]
       refine Fin.ext ?_
       have hrot_i : finRotate (k + l + 2) i = i + 1 := finRotate_apply i
-      have heq_neg : (-i).1 = (j0 + 1).1 := by
+      have heq_neg : (-i).val = (j0 + 1).val := by
         have : -i = j0 + 1 := by simp [j0, hrot_i, add_comm]
         exact congrArg Fin.val this
       rw [heq_neg]
@@ -489,10 +494,10 @@ theorem isStrictlyPosConvex_cupCapPolygon {k l : ℕ} (hk : 1 ≤ k + l)
         Nat.mod_eq_of_lt (by omega : 1 < l + k + 2)]
       rw [show l + k + 2 = k + l + 2 by omega]
     have hm'j : m' ≠ j := fun h ↦ hmr (by
-      have h1 : (-m).1 = j0.1 := congrArg (Fin.val (n := l + k + 2)) h
+      have h1 : (-m).val = j0.val := congrArg (Fin.val (n := l + k + 2)) h
       exact neg_inj.mp (Fin.ext h1))
     have hm'r : m' ≠ finRotate (l + k + 2) j := fun h ↦ hmi (by
-      have h1 : (-m).1 = (-i).1 :=
+      have h1 : (-m).val = (-i).val :=
         (congrArg (Fin.val (n := l + k + 2)) h).trans (congrArg Fin.val hrot_j)
       exact neg_inj.mp (Fin.ext h1))
     have hmem := cup_edge_mem_openEdgeHalfPlane (by omega : 1 ≤ l + k) hcup' hcap' hp0' hplast'
@@ -547,35 +552,35 @@ def separatedCupCapPolygon {k l : ℕ}
     (p : Fin k → EuclideanSpace ℝ (Fin 2))
     (q : Fin l → EuclideanSpace ℝ (Fin 2)) :
     Polygon (EuclideanSpace ℝ (Fin 2)) (k + l) :=
-  ⟨fun i ↦ if hi : i.1 < k then p ⟨i.1, hi⟩ else q ⟨k + l - 1 - i.1, by omega⟩⟩
+  ⟨fun i ↦ if hi : i.val < k then p ⟨i.val, hi⟩ else q ⟨k + l - 1 - i.val, by omega⟩⟩
 
 theorem separatedCupCapPolygon_def {k l : ℕ}
     (p : Fin k → EuclideanSpace ℝ (Fin 2))
     (q : Fin l → EuclideanSpace ℝ (Fin 2)) :
     separatedCupCapPolygon p q =
-      ⟨fun i ↦ if hi : i.1 < k then p ⟨i.1, hi⟩ else q ⟨k + l - 1 - i.1, by omega⟩⟩ := by
+      ⟨fun i ↦ if hi : i.val < k then p ⟨i.val, hi⟩ else q ⟨k + l - 1 - i.val, by omega⟩⟩ := by
   rfl
 
 theorem separatedCupCapPolygon_apply {k l : ℕ}
     (p : Fin k → EuclideanSpace ℝ (Fin 2))
     (q : Fin l → EuclideanSpace ℝ (Fin 2)) (i : Fin (k + l)) :
     separatedCupCapPolygon p q i =
-      if hi : i.1 < k then p ⟨i.1, hi⟩ else q ⟨k + l - 1 - i.1, by omega⟩ := by rfl
+      if hi : i.val < k then p ⟨i.val, hi⟩ else q ⟨k + l - 1 - i.val, by omega⟩ := by rfl
 
 @[simp]
 theorem separatedCupCapPolygon_apply_lt {k l : ℕ}
     {p : Fin k → EuclideanSpace ℝ (Fin 2)}
     {q : Fin l → EuclideanSpace ℝ (Fin 2)}
-    {i : Fin (k + l)} (hi : i.1 < k) :
-    separatedCupCapPolygon p q i = p ⟨i.1, hi⟩ := by
+    {i : Fin (k + l)} (hi : i.val < k) :
+    separatedCupCapPolygon p q i = p ⟨i.val, hi⟩ := by
   rw [separatedCupCapPolygon_apply]; split_ifs; rfl
 
 @[simp]
 theorem separatedCupCapPolygon_apply_ge {k l : ℕ}
     {p : Fin k → EuclideanSpace ℝ (Fin 2)}
     {q : Fin l → EuclideanSpace ℝ (Fin 2)}
-    {i : Fin (k + l)} (hi : k ≤ i.1) :
-    separatedCupCapPolygon p q i = q ⟨k + l - 1 - i.1, by omega⟩ := by
+    {i : Fin (k + l)} (hi : k ≤ i.val) :
+    separatedCupCapPolygon p q i = q ⟨k + l - 1 - i.val, by omega⟩ := by
   rw [separatedCupCapPolygon_apply]; split_ifs with hlt <;> [omega; rfl]
 
 @[simp]
@@ -587,13 +592,13 @@ theorem separatedCupCapPolygon_vertexSet {k l : ℕ}
   simp only [Polygon.mem_vertexSet_iff, Set.mem_union, Set.mem_range]
   constructor
   · rintro ⟨i, rfl⟩
-    by_cases hi : i.1 < k
-    · exact Or.inl ⟨⟨i.1, hi⟩, (separatedCupCapPolygon_apply_lt hi).symm⟩
-    · exact Or.inr ⟨⟨k + l - 1 - i.1, by omega⟩,
+    by_cases hi : i.val < k
+    · exact Or.inl ⟨⟨i.val, hi⟩, (separatedCupCapPolygon_apply_lt hi).symm⟩
+    · exact Or.inr ⟨⟨k + l - 1 - i.val, by omega⟩,
         (separatedCupCapPolygon_apply_ge (by omega)).symm⟩
   · rintro (⟨a, rfl⟩ | ⟨b, rfl⟩)
-    · exact ⟨⟨a.1, by omega⟩, separatedCupCapPolygon_apply_lt a.isLt⟩
-    · refine ⟨⟨k + l - 1 - b.1, by omega⟩, ?_⟩
+    · exact ⟨⟨a.val, by omega⟩, separatedCupCapPolygon_apply_lt a.isLt⟩
+    · refine ⟨⟨k + l - 1 - b.val, by omega⟩, ?_⟩
       rw [separatedCupCapPolygon_apply_ge (by dsimp; omega)]
       exact congrArg q (Fin.ext (by dsimp; omega))
 
@@ -629,9 +634,9 @@ private lemma isCupSeq_snoc {k : ℕ}
     (hta : StrictAboveLine (p (Fin.last k).castSucc) (p (Fin.last (k + 1))) t) :
     IsCupSeq (Fin.snoc p t) := by
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
-  · by_cases hj0 : j.1 = k + 2
+  · by_cases hj0 : j.val = k + 2
     · have hi' : (Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin 2)) p t) i =
-          p ⟨i.1, by omega⟩ :=
+          p ⟨i.val, by omega⟩ :=
         fin_snoc_apply_of_lt p t i (by have := Fin.lt_def.mp hij; omega)
       have hj' : (Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin 2)) p t) j = t := by
         rw [show j = Fin.last (k + 2) from Fin.ext hj0, Fin.snoc_last]
@@ -640,10 +645,10 @@ private lemma isCupSeq_snoc {k : ℕ}
       exact (hp.1.monotone (Fin.mk_le_mk.mpr (by
         have := Fin.lt_def.mp hij; simp; omega))).trans_lt htx
     · have hi' : (Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin 2)) p t) i =
-          p ⟨i.1, by have := Fin.lt_def.mp hij; omega⟩ :=
+          p ⟨i.val, by have := Fin.lt_def.mp hij; omega⟩ :=
         fin_snoc_apply_of_lt p t i (by have := Fin.lt_def.mp hij; omega)
       have hj' : (Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin 2)) p t) j =
-          p ⟨j.1, by omega⟩ :=
+          p ⟨j.val, by omega⟩ :=
         fin_snoc_apply_of_lt p t j (by omega)
       dsimp only
       rw [hi', hj']
@@ -729,12 +734,12 @@ private lemma separatedCupCapPolygon_of_left {k l : ℕ}
         separatedCupCapPolygon p q := by
       refine Polygon.ext fun i ↦ ?_
       rw [polygonCast_apply]
-      by_cases hi : i.1 < k + 2
+      by_cases hi : i.val < k + 2
       · rw [cupCapPolygon_apply_lt (by simp; omega), separatedCupCapPolygon_apply_lt hi]
         exact fin_snoc_apply_of_lt p (q (Fin.last (l + 1))) _ (by simp; omega)
-      · by_cases hik : i.1 = k + 2
+      · by_cases hik : i.val = k + 2
         · rw [cupCapPolygon_apply_lt (by simp; omega), separatedCupCapPolygon_apply_ge (by omega)]
-          rw [show (⟨(Fin.cast _ i).1, _⟩ : Fin (k + 3)) = Fin.last (k + 2) from
+          rw [show (⟨(Fin.cast _ i).val, _⟩ : Fin (k + 3)) = Fin.last (k + 2) from
             Fin.ext (by simp [hik]), Fin.snoc_last]
           exact congrArg q (Fin.ext (by simp [hik]))
         · rw [cupCapPolygon_apply_ge (by simp; omega), separatedCupCapPolygon_apply_ge (by omega)]
@@ -757,7 +762,7 @@ private lemma separatedCupCapPolygon_of_left {k l : ℕ}
         separatedCupCapPolygon p q := by
       refine Polygon.ext fun i ↦ ?_
       rw [polygonCast_apply]
-      by_cases hi : i.1 < k + 2
+      by_cases hi : i.val < k + 2
       · rw [cupCapPolygon_apply_lt (by simp; omega), separatedCupCapPolygon_apply_lt hi]; rfl
       · rw [cupCapPolygon_apply_ge (by simp; omega), separatedCupCapPolygon_apply_ge (by omega)]
         rw [fin_cons_apply_of_pos _ _ _ (by simp; omega),
@@ -808,24 +813,24 @@ theorem isStrictlyPosConvex_separatedCupCapPolygon {k l : ℕ} (hk : 2 ≤ k) (h
       refine Polygon.ext fun i ↦ ?_
       rw [Polygon.rotate_apply, Polygon.map_apply, Polygon.reverse_apply, polygonCast_apply,
         finRotate_apply]
-      by_cases hil : i.1 = k' + 2 + (l' + 2) - 1
+      by_cases hil : i.val = k' + 2 + (l' + 2) - 1
       · have h1 : i + 1 = 0 := Fin.ext (by
           simp only [Fin.val_add, Fin.val_one',
             Nat.mod_eq_of_lt (by omega : 1 < k' + 2 + (l' + 2)), hil, Fin.val_zero]
           rw [show k' + 2 + (l' + 2) - 1 + 1 = k' + 2 + (l' + 2) by omega, Nat.mod_self])
         have hrot0 : -(i + 1) = 0 := by rw [h1, neg_zero]
-        have h0_lt : (0 : Fin (k' + 2 + (l' + 2))).1 < k' + 2 := by simp
+        have h0_lt : (0 : Fin (k' + 2 + (l' + 2))).val < k' + 2 := by simp
         rw [hrot0, separatedCupCapPolygon_apply_lt h0_lt,
           separatedCupCapPolygon_apply_ge (by dsimp; omega)]
         exact congrArg (fun x ↦ planarReflectY (p x))
           (Fin.ext (by simp only [Fin.val_zero]; dsimp; omega))
-      · have hadd : (i + 1).1 = i.1 + 1 := by
-          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.1 + 1 < k' + 2 + (l' + 2))]
+      · have hadd : (i + 1).val = i.val + 1 := by
+          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.val + 1 < k' + 2 + (l' + 2))]
         have hne0 : i + 1 ≠ 0 :=
           Fin.ne_of_val_ne (by simp only [Fin.val_zero]; omega)
-        have hneg : (-(i + 1)).1 = k' + 2 + (l' + 2) - 1 - i.1 := by
+        have hneg : (-(i + 1)).val = k' + 2 + (l' + 2) - 1 - i.val := by
           rw [Fin.val_neg, ite_eq_right_iff.mpr (fun h ↦ absurd h hne0), hadd]; omega
-        by_cases hi : i.1 < l' + 2
+        by_cases hi : i.val < l' + 2
         · rw [separatedCupCapPolygon_apply_ge (by rw [hneg]; omega),
             separatedCupCapPolygon_apply_lt (by dsimp; omega)]
           exact congrArg (fun x ↦ planarReflectY (q x)) (Fin.ext (by dsimp; rw [hneg]; omega))
@@ -878,20 +883,20 @@ theorem separatedCupCapPolygon_snoc_right {k l : ℕ} (hk : 1 ≤ k) (hl : 1 ≤
   refine Polygon.ext fun i ↦ ?_
   rw [Polygon.insertVertex_apply]
   split_ifs with h1 h2
-  · change i.1 ≤ k - 1 at h1
-    have hi1 : i.1 < k := by omega
-    have hi2 : (⟨i.1, by omega⟩ : Fin (k + l)).1 < k := by change i.1 < k; omega
+  · change i.val ≤ k - 1 at h1
+    have hi1 : i.val < k := by omega
+    have hi2 : (⟨i.val, by omega⟩ : Fin (k + l)).val < k := by change i.val < k; omega
     rw [separatedCupCapPolygon_apply_lt hi1, separatedCupCapPolygon_apply_lt hi2]
-  · change i.1 = k - 1 + 1 at h2
+  · change i.val = k - 1 + 1 at h2
     rw [separatedCupCapPolygon_apply_ge (by omega)]
-    rw [show (⟨k + (l + 1) - 1 - i.1, _⟩ : Fin (l + 1)) = Fin.last l from
-      Fin.ext (by change k + (l + 1) - 1 - i.1 = l; omega), Fin.snoc_last]
-  · change ¬ i.1 ≤ k - 1 at h1
-    change ¬ i.1 = k - 1 + 1 at h2
-    have hge1 : k ≤ i.1 := by omega
-    have hge2 : k ≤ (⟨i.1 - 1, by omega⟩ : Fin (k + l)).1 := by change k ≤ i.1 - 1; omega
+    rw [show (⟨k + (l + 1) - 1 - i.val, _⟩ : Fin (l + 1)) = Fin.last l from
+      Fin.ext (by change k + (l + 1) - 1 - i.val = l; omega), Fin.snoc_last]
+  · change ¬ i.val ≤ k - 1 at h1
+    change ¬ i.val = k - 1 + 1 at h2
+    have hge1 : k ≤ i.val := by omega
+    have hge2 : k ≤ (⟨i.val - 1, by omega⟩ : Fin (k + l)).val := by change k ≤ i.val - 1; omega
     rw [separatedCupCapPolygon_apply_ge hge1, separatedCupCapPolygon_apply_ge hge2]
-    rw [fin_snoc_apply_of_lt _ _ _ (by change k + (l + 1) - 1 - i.1 < l; omega)]
+    rw [fin_snoc_apply_of_lt _ _ _ (by change k + (l + 1) - 1 - i.val < l; omega)]
     exact congrArg q (Fin.ext (by dsimp; omega))
 
 /-- Prepending `t` to `q` in `separatedCupCapPolygon` coincides with inserting `t` after the last
@@ -904,21 +909,21 @@ theorem separatedCupCapPolygon_cons_right {k l : ℕ} (hk : 1 ≤ k) (hl : 1 ≤
   refine Polygon.ext fun i ↦ ?_
   rw [Polygon.insertVertex_apply]
   split_ifs with h1 h2
-  · change i.1 ≤ k + l - 1 at h1
-    by_cases hi : i.1 < k
-    · have hi2 : (⟨i.1, by omega⟩ : Fin (k + l)).1 < k := by dsimp; omega
+  · change i.val ≤ k + l - 1 at h1
+    by_cases hi : i.val < k
+    · have hi2 : (⟨i.val, by omega⟩ : Fin (k + l)).val < k := by dsimp; omega
       rw [separatedCupCapPolygon_apply_lt hi, separatedCupCapPolygon_apply_lt hi2]
-    · have hge2 : k ≤ (⟨i.1, by omega⟩ : Fin (k + l)).1 := by dsimp; omega
+    · have hge2 : k ≤ (⟨i.val, by omega⟩ : Fin (k + l)).val := by dsimp; omega
       rw [separatedCupCapPolygon_apply_ge (by omega), separatedCupCapPolygon_apply_ge hge2]
       rw [fin_cons_apply_of_pos _ _ _ (by dsimp; omega)]
       exact congrArg q (Fin.ext (by dsimp; omega))
-  · change i.1 = k + l - 1 + 1 at h2
+  · change i.val = k + l - 1 + 1 at h2
     rw [separatedCupCapPolygon_apply_ge (by omega)]
-    rw [show (⟨k + (l + 1) - 1 - i.1, _⟩ : Fin (l + 1)) = 0 from
+    rw [show (⟨k + (l + 1) - 1 - i.val, _⟩ : Fin (l + 1)) = 0 from
       Fin.ext (by simp only [Fin.val_zero]; omega),
       Fin.cons_zero]
-  · change ¬ i.1 ≤ k + l - 1 at h1
-    change ¬ i.1 = k + l - 1 + 1 at h2
+  · change ¬ i.val ≤ k + l - 1 at h1
+    change ¬ i.val = k + l - 1 + 1 at h2
     omega
 
 private lemma isCupSeq_prefix_of_snoc {k : ℕ} {p : Fin k → EuclideanSpace ℝ (Fin 2)}
@@ -982,33 +987,33 @@ theorem isStrictlyPosConvex_cupCap_common_right {k l : ℕ} (hk : 2 ≤ k) (hl :
       let iq1 : Fin ((k' + 2) + (l' + 2)) := ⟨k' + l' + 2, by omega⟩
       let ir : Fin ((k' + 2) + (l' + 2)) := ⟨k' + l' + 3, by omega⟩
       let ip0 : Fin ((k' + 2) + (l' + 2)) := ⟨0, by omega⟩
-      have hiq1_val : iq1.1 = k' + l' + 2 := rfl
-      have hir_val : ir.1 = k' + l' + 3 := rfl
-      have hip0_val : ip0.1 = 0 := rfl
+      have hiq1_val : iq1.val = k' + l' + 2 := rfl
+      have hir_val : ir.val = k' + l' + 3 := rfl
+      have hip0_val : ip0.val = 0 := rfl
       have hrot : finRotate ((k' + 2) + (l' + 2)) iq1 = ir :=
         finRotate_eq_of_lt iq1 (by rw [hiq1_val]; omega)
       have hmem := hpoly.vertex_mem_openEdgeHalfPlane iq1 ip0
         (Fin.ne_of_val_ne (by rw [hip0_val, hiq1_val]; omega))
         (by rw [hrot]; exact Fin.ne_of_val_ne (by rw [hip0_val, hir_val]; omega))
-      have hir_ge : k' + 2 ≤ ir.1 := by rw [hir_val]; omega
-      have hiq1_ge : k' + 2 ≤ iq1.1 := by rw [hiq1_val]; omega
-      have hip0_lt : ip0.1 < k' + 2 := by rw [hip0_val]; omega
+      have hir_ge : k' + 2 ≤ ir.val := by rw [hir_val]; omega
+      have hiq1_ge : k' + 2 ≤ iq1.val := by rw [hiq1_val]; omega
+      have hip0_lt : ip0.val < k' + 2 := by rw [hip0_val]; omega
       rw [Polygon.mem_openEdgeHalfPlane_iff, Polygon.edgeVec_def, hrot,
         separatedCupCapPolygon_apply_ge hir_ge,
         separatedCupCapPolygon_apply_ge hiq1_ge,
         separatedCupCapPolygon_apply_lt hip0_lt] at hmem
-      have hq1_lt : k' + 2 + (l' + 2) - 1 - iq1.1 < l' + 2 := by rw [hiq1_val]; omega
-      have hq0_lt : k' + 2 + (l' + 2) - 1 - ir.1 < l' + 2 := by rw [hir_val]; omega
-      have hq1_eq : (⟨k' + 2 + (l' + 2) - 1 - iq1.1, hq1_lt⟩ : Fin (l' + 2)) = 1 :=
+      have hq1_lt : k' + 2 + (l' + 2) - 1 - iq1.val < l' + 2 := by rw [hiq1_val]; omega
+      have hq0_lt : k' + 2 + (l' + 2) - 1 - ir.val < l' + 2 := by rw [hir_val]; omega
+      have hq1_eq : (⟨k' + 2 + (l' + 2) - 1 - iq1.val, hq1_lt⟩ : Fin (l' + 2)) = 1 :=
         Fin.ext (by
-          change k' + 2 + (l' + 2) - 1 - iq1.1 = (1 : Fin (l' + 2)).1
+          change k' + 2 + (l' + 2) - 1 - iq1.val = (1 : Fin (l' + 2)).val
           rw [hiq1_val, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < l' + 2)]; omega)
-      have hq0_eq : (⟨k' + 2 + (l' + 2) - 1 - ir.1, hq0_lt⟩ : Fin (l' + 2)) = 0 :=
+      have hq0_eq : (⟨k' + 2 + (l' + 2) - 1 - ir.val, hq0_lt⟩ : Fin (l' + 2)) = 0 :=
         Fin.ext (by
-          change k' + 2 + (l' + 2) - 1 - ir.1 = (0 : Fin (l' + 2)).1
+          change k' + 2 + (l' + 2) - 1 - ir.val = (0 : Fin (l' + 2)).val
           rw [hir_val, Fin.val_zero]; omega)
-      have hp0_eq : (⟨ip0.1, hip0_lt⟩ : Fin (k' + 2)) = 0 :=
-        Fin.ext (by change ip0.1 = (0 : Fin (k' + 2)).1; rw [hip0_val, Fin.val_zero])
+      have hp0_eq : (⟨ip0.val, hip0_lt⟩ : Fin (k' + 2)) = 0 :=
+        Fin.ext (by change ip0.val = (0 : Fin (k' + 2)).val; rw [hip0_val, Fin.val_zero])
       rw [hq1_eq, hq0_eq, hp0_eq] at hmem
       have hswap : stdPlaneOrientation.areaForm (q 1 - q 0) (p 0 - q 0) < 0 := by
         change 0 < stdPlaneOrientation.areaForm (q 0 - q 1) (p 0 - q 1) at hmem
@@ -1026,14 +1031,14 @@ theorem isStrictlyPosConvex_cupCap_common_right {k l : ℕ} (hk : 2 ≤ k) (hl :
         separatedCupCapPolygon p (Fin.snoc q t) := by
       refine Polygon.ext fun i ↦ ?_
       rw [polygonCast_apply]
-      by_cases hi : i.1 < k' + 2
+      by_cases hi : i.val < k' + 2
       · rw [cupCapPolygon_apply_lt (by simp; omega), separatedCupCapPolygon_apply_lt hi]
         exact fin_snoc_apply_of_lt p t _ (by simp; omega)
-      · by_cases hik : i.1 = k' + 2
+      · by_cases hik : i.val = k' + 2
         · rw [cupCapPolygon_apply_lt (by simp; omega), separatedCupCapPolygon_apply_ge (by omega)]
-          rw [show (⟨(Fin.cast _ i).1, _⟩ : Fin (k' + 3)) = Fin.last (k' + 2) from
+          rw [show (⟨(Fin.cast _ i).val, _⟩ : Fin (k' + 3)) = Fin.last (k' + 2) from
               Fin.ext (by simp [hik]), Fin.snoc_last,
-            show (⟨k' + 2 + (l' + 3) - 1 - i.1, _⟩ : Fin (l' + 3)) = Fin.last (l' + 2) from
+            show (⟨k' + 2 + (l' + 3) - 1 - i.val, _⟩ : Fin (l' + 3)) = Fin.last (l' + 2) from
               Fin.ext (by simp [hik]), Fin.snoc_last]
         · rw [cupCapPolygon_apply_ge (by simp; omega), separatedCupCapPolygon_apply_ge (by omega)]
           rw [fin_cons_apply_of_pos _ _ _ (by simp; omega)]
@@ -1044,31 +1049,31 @@ theorem isStrictlyPosConvex_cupCap_common_right {k l : ℕ} (hk : 2 ≤ k) (hl :
       let ip0 : Fin ((k' + 2) + (l' + 2)) := ⟨0, by omega⟩
       let i1 : Fin ((k' + 2) + (l' + 2)) := ⟨1, by omega⟩
       let iq0 : Fin ((k' + 2) + (l' + 2)) := ⟨k' + l' + 3, by omega⟩
-      have hip0_val : ip0.1 = 0 := rfl
-      have hi1_val : i1.1 = 1 := rfl
-      have hiq0_val : iq0.1 = k' + l' + 3 := rfl
+      have hip0_val : ip0.val = 0 := rfl
+      have hi1_val : i1.val = 1 := rfl
+      have hiq0_val : iq0.val = k' + l' + 3 := rfl
       have hrot : finRotate ((k' + 2) + (l' + 2)) ip0 = i1 :=
         finRotate_eq_of_lt ip0 (by rw [hip0_val]; omega)
       have hmem := hpoly.vertex_mem_openEdgeHalfPlane ip0 iq0
         (Fin.ne_of_val_ne (by rw [hip0_val, hiq0_val]; omega))
         (by rw [hrot]; exact Fin.ne_of_val_ne (by rw [hi1_val, hiq0_val]; omega))
-      have hi1_lt : i1.1 < k' + 2 := by rw [hi1_val]; omega
-      have hip0_lt : ip0.1 < k' + 2 := by rw [hip0_val]; omega
-      have hiq0_ge : k' + 2 ≤ iq0.1 := by rw [hiq0_val]; omega
+      have hi1_lt : i1.val < k' + 2 := by rw [hi1_val]; omega
+      have hip0_lt : ip0.val < k' + 2 := by rw [hip0_val]; omega
+      have hiq0_ge : k' + 2 ≤ iq0.val := by rw [hiq0_val]; omega
       rw [Polygon.mem_openEdgeHalfPlane_iff, Polygon.edgeVec_def, hrot,
         separatedCupCapPolygon_apply_lt hi1_lt,
         separatedCupCapPolygon_apply_lt hip0_lt,
         separatedCupCapPolygon_apply_ge hiq0_ge] at hmem
-      have hq0_lt : k' + 2 + (l' + 2) - 1 - iq0.1 < l' + 2 := by rw [hiq0_val]; omega
-      have hp1_eq : (⟨i1.1, hi1_lt⟩ : Fin (k' + 2)) = 1 :=
+      have hq0_lt : k' + 2 + (l' + 2) - 1 - iq0.val < l' + 2 := by rw [hiq0_val]; omega
+      have hp1_eq : (⟨i1.val, hi1_lt⟩ : Fin (k' + 2)) = 1 :=
         Fin.ext (by
-          change i1.1 = (1 : Fin (k' + 2)).1
+          change i1.val = (1 : Fin (k' + 2)).val
           rw [hi1_val, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < k' + 2)])
-      have hp0_eq : (⟨ip0.1, hip0_lt⟩ : Fin (k' + 2)) = 0 :=
-        Fin.ext (by change ip0.1 = (0 : Fin (k' + 2)).1; rw [hip0_val, Fin.val_zero])
-      have hq0_eq : (⟨k' + 2 + (l' + 2) - 1 - iq0.1, hq0_lt⟩ : Fin (l' + 2)) = 0 :=
+      have hp0_eq : (⟨ip0.val, hip0_lt⟩ : Fin (k' + 2)) = 0 :=
+        Fin.ext (by change ip0.val = (0 : Fin (k' + 2)).val; rw [hip0_val, Fin.val_zero])
+      have hq0_eq : (⟨k' + 2 + (l' + 2) - 1 - iq0.val, hq0_lt⟩ : Fin (l' + 2)) = 0 :=
         Fin.ext (by
-          change k' + 2 + (l' + 2) - 1 - iq0.1 = (0 : Fin (l' + 2)).1
+          change k' + 2 + (l' + 2) - 1 - iq0.val = (0 : Fin (l' + 2)).val
           rw [hiq0_val, Fin.val_zero]; omega)
       rw [hp1_eq, hp0_eq, hq0_eq] at hmem
       exact (strictAboveLine_iff_areaForm_pos (hp0_seq.1 (fin_zero_lt_one k'))).mpr hmem
@@ -1084,36 +1089,36 @@ theorem isStrictlyPosConvex_cupCap_common_right {k l : ℕ} (hk : 2 ≤ k) (hl :
         separatedCupCapPolygon p (Fin.snoc q t) := by
       refine Polygon.ext fun i ↦ ?_
       rw [Polygon.rotate_apply, polygonCast_apply, finRotate_apply]
-      by_cases hi : i.1 < k' + 2
-      · have hmod : (i + 1).1 = i.1 + 1 := by
-          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.1 + 1 < (k' + 2) + (l' + 3))]
+      by_cases hi : i.val < k' + 2
+      · have hmod : (i + 1).val = i.val + 1 := by
+          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.val + 1 < (k' + 2) + (l' + 3))]
         rw [cupCapPolygon_apply_lt (by simp [hmod]; omega), separatedCupCapPolygon_apply_lt hi,
           fin_cons_apply_of_pos _ _ _ (by simp [hmod]),
           fin_snoc_apply_of_lt _ _ _ (by simpa [hmod] using hi)]
         exact congrArg p (Fin.ext (by simp [hmod]))
-      · by_cases hik : i.1 = k' + 2
-        · have hmod : (i + 1).1 = k' + 3 := by
+      · by_cases hik : i.val = k' + 2
+        · have hmod : (i + 1).val = k' + 3 := by
             simp [Fin.val_add, hik, Nat.mod_eq_of_lt (by omega : k' + 3 < (k' + 2) + (l' + 3))]
           rw [cupCapPolygon_apply_lt (by simp [hmod]),
             separatedCupCapPolygon_apply_ge (by omega)]
-          rw [show (⟨(Fin.cast _ (i + 1)).1, _⟩ : Fin (k' + 4)) = (Fin.last (k' + 2)).succ from
+          rw [show (⟨(Fin.cast _ (i + 1)).val, _⟩ : Fin (k' + 4)) = (Fin.last (k' + 2)).succ from
               Fin.ext (by simp [hmod]), Fin.cons_succ, Fin.snoc_last,
-            show (⟨k' + 2 + (l' + 3) - 1 - i.1, _⟩ : Fin (l' + 3)) = Fin.last (l' + 2) from
+            show (⟨k' + 2 + (l' + 3) - 1 - i.val, _⟩ : Fin (l' + 3)) = Fin.last (l' + 2) from
               Fin.ext (by simp [hik]), Fin.snoc_last]
-        · by_cases hil : i.1 = k' + l' + 4
-          · have hmod : (i + 1).1 = 0 := by
+        · by_cases hil : i.val = k' + l' + 4
+          · have hmod : (i + 1).val = 0 := by
               simp only [Fin.val_add, Fin.val_one',
                 Nat.mod_eq_of_lt (by omega : 1 < (k' + 2) + (l' + 3)), hil]
               rw [show k' + l' + 4 + 1 = (k' + 2) + (l' + 3) by omega, Nat.mod_self]
             rw [cupCapPolygon_apply_lt (by simp [hmod]),
               separatedCupCapPolygon_apply_ge (by omega)]
-            rw [show (⟨(Fin.cast _ (i + 1)).1, _⟩ : Fin (k' + 4)) = 0 from
+            rw [show (⟨(Fin.cast _ (i + 1)).val, _⟩ : Fin (k' + 4)) = 0 from
                 Fin.ext (by simp [hmod]), Fin.cons_zero,
-              show (⟨k' + 2 + (l' + 3) - 1 - i.1, _⟩ : Fin (l' + 3)) =
+              show (⟨k' + 2 + (l' + 3) - 1 - i.val, _⟩ : Fin (l' + 3)) =
                 (0 : Fin (l' + 2)).castSucc from Fin.ext (by simp [hil]; omega),
               Fin.snoc_castSucc]
-          · have hmod : (i + 1).1 = i.1 + 1 := by
-              simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.1 + 1 < (k' + 2) + (l' + 3))]
+          · have hmod : (i + 1).val = i.val + 1 := by
+              simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : i.val + 1 < (k' + 2) + (l' + 3))]
             rw [cupCapPolygon_apply_ge (by simp [hmod]; omega),
               separatedCupCapPolygon_apply_ge (by omega)]
             exact congrArg (Fin.snoc q t) (Fin.ext (by simp [hmod]; omega))
@@ -1171,7 +1176,7 @@ private lemma rotate_iterate_apply {P : Type*} {n : ℕ} [NeZero n]
     congr 1
     refine Fin.ext ?_
     simp only [Fin.val_add, Fin.val_one']
-    change ((i.1 + 1 % n) % n + m % n) % n = (i.1 + (m + 1) % n) % n
+    change ((i.val + 1 % n) % n + m % n) % n = (i.val + (m + 1) % n) % n
     rw [Nat.mod_add_mod, Nat.add_mod_mod, Nat.add_assoc, Nat.add_comm (1 % n) m,
       ← Nat.add_assoc, Nat.add_mod_mod]
     conv_rhs => rw [Nat.add_mod_mod, ← Nat.add_assoc]
@@ -1187,39 +1192,39 @@ private lemma separatedCupCapPolygon_reflectX_rev {k l : ℕ} (hk : 1 ≤ k) (hl
   let idx : Fin (k + l) := -a
   change planarReflectX (separatedCupCapPolygon p q idx) =
     separatedCupCapPolygon (planarReflectX ∘ p ∘ Fin.rev) (planarReflectX ∘ q ∘ Fin.rev) i
-  have ha_val : a.1 = (i.1 + (l + 1)) % (k + l) := by
+  have ha_val : a.val = (i.val + (l + 1)) % (k + l) := by
     simp only [a, Fin.val_add]
-    change (i.1 + (l + 1) % (k + l)) % (k + l) = (i.1 + (l + 1)) % (k + l)
+    change (i.val + (l + 1) % (k + l)) % (k + l) = (i.val + (l + 1)) % (k + l)
     rw [Nat.add_mod_mod]
-  by_cases hi : i.1 < k
+  by_cases hi : i.val < k
   · rw [separatedCupCapPolygon_apply_lt hi]
-    by_cases heq : i.1 + l + 1 = k + l
+    by_cases heq : i.val + l + 1 = k + l
     · have ha0 : a = 0 := Fin.ext (by
-        rw [ha_val, show i.1 + (l + 1) = k + l by omega, Nat.mod_self]; rfl)
+        rw [ha_val, show i.val + (l + 1) = k + l by omega, Nat.mod_self]; rfl)
       have hidx0 : idx = 0 := by simp [idx, ha0]
-      have hidx_val : idx.1 = 0 := by rw [hidx0, Fin.val_zero]
-      have hidx_lt : idx.1 < k := by rw [hidx_val]; omega
+      have hidx_val : idx.val = 0 := by rw [hidx0, Fin.val_zero]
+      have hidx_lt : idx.val < k := by rw [hidx_val]; omega
       rw [separatedCupCapPolygon_apply_lt hidx_lt]
       simp only [Function.comp_apply, Fin.rev]
       exact congrArg (fun x ↦ planarReflectX (p x))
-        (Fin.ext (by change idx.1 = k - (i.1 + 1); rw [hidx_val]; omega))
+        (Fin.ext (by change idx.val = k - (i.val + 1); rw [hidx_val]; omega))
     · have ha_nz : a ≠ 0 := Fin.ne_of_val_ne (by
         rw [ha_val, Nat.mod_eq_of_lt (by omega)]; simp only [Fin.val_zero]; omega)
-      have hidx_eq : idx.1 = k - 1 - i.1 := by
+      have hidx_eq : idx.val = k - 1 - i.val := by
         simp only [idx, Fin.val_neg, ite_eq_right_iff.mpr (fun h ↦ absurd h ha_nz), ha_val,
-          Nat.mod_eq_of_lt (by omega : i.1 + (l + 1) < k + l)]
+          Nat.mod_eq_of_lt (by omega : i.val + (l + 1) < k + l)]
         omega
       rw [separatedCupCapPolygon_apply_lt (by omega)]
       simp only [Function.comp_apply, Fin.rev]
       exact congrArg (fun x ↦ planarReflectX (p x)) (Fin.ext (by dsimp; rw [hidx_eq]; omega))
-  · have ha_mod : a.1 = i.1 + l + 1 - (k + l) := by
-      have hdecomp : i.1 + (l + 1) = (k + l) + (i.1 + l + 1 - (k + l)) := by omega
+  · have ha_mod : a.val = i.val + l + 1 - (k + l) := by
+      have hdecomp : i.val + (l + 1) = (k + l) + (i.val + l + 1 - (k + l)) := by omega
       rw [ha_val, hdecomp, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
     have ha_nz : a ≠ 0 := Fin.ne_of_val_ne (by rw [ha_mod]; simp only [Fin.val_zero]; omega)
-    have hidx_eq : idx.1 = 2 * k + l - 1 - i.1 := by
+    have hidx_eq : idx.val = 2 * k + l - 1 - i.val := by
       simp only [idx, Fin.val_neg, ite_eq_right_iff.mpr (fun h ↦ absurd h ha_nz), ha_mod]; omega
-    have hi_ge : k ≤ i.1 := by omega
-    have hidx_ge : k ≤ idx.1 := by omega
+    have hi_ge : k ≤ i.val := by omega
+    have hidx_ge : k ≤ idx.val := by omega
     rw [separatedCupCapPolygon_apply_ge hi_ge, separatedCupCapPolygon_apply_ge hidx_ge]
     simp only [Function.comp_apply, Fin.rev]
     exact congrArg (fun x ↦ planarReflectX (q x)) (Fin.ext (by dsimp; rw [hidx_eq]; omega))

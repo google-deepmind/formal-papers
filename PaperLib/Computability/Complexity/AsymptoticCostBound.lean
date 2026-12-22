@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Foundations.Analysis.Asymptotics.CostBound
+public import Mathlib.Analysis.Asymptotics.Ring
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Nat.Log
 
@@ -15,22 +15,31 @@ import Mathlib.Tactic.Positivity
 /-!
 # Asymptotic Cost-Bound Calculus and Linearithmic Bounds
 
-This module develops compositional algebra and logarithmic comparison lemmas for
-Guéneau–Charguéraud–Pottier asymptotic cost bounds (`Cslib.CostIsBigO`), proved under standard Lean
-axioms (`propext`, `Classical.choice`, `Quot.sound`).
+This module defines Guéneau–Charguéraud–Pottier asymptotic cost bounds
+(`PaperLib.Complexity.CostIsBigO`) and develops compositional algebra and logarithmic comparison
+lemmas, proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 Given a preorder `ι`, a filter `l : Filter ι`, a growth rate `g : ι → ℝ`, a size measure
-`size : α → ι`, and an integer operation count `cost : α → ℕ`, `Cslib.CostIsBigO l g size cost`
-asserts the existence of a single monotone nonnegative bounding function `f : ι → ℝ` satisfying
-`f =O[l] g` and `∀ x, (cost x : ℝ) ≤ f (size x)`. We establish closure of `CostIsBigO` under
-constants, sequential addition, constant multiples, and products, together with ceiling-logarithm
-inequalities linking `n * Nat.clog 2 n` to `n * Real.log n` and quadratic domination
-`n * Real.log n =O[atTop] n ^ 2`.
+`size : α → ι`, and an integer operation count `cost : α → ℕ`,
+`PaperLib.Complexity.CostIsBigO l g size cost` asserts the existence of a single monotone
+nonnegative bounding function `f : ι → ℝ` satisfying `f =O[l] g` and
+`∀ x, (cost x : ℝ) ≤ f (size x)`. We establish basic export/monotonicity lemmas and closure of
+`CostIsBigO` under constants, sequential addition, constant multiples, and products, together with
+ceiling-logarithm inequalities linking `n * Nat.clog 2 n` to `n * Real.log n` and quadratic
+domination `n * Real.log n =O[atTop] n ^ 2`.
+
+## Main definitions
+
+* `PaperLib.Complexity.CostIsBigO`: an operation count bounded by a single monotone, nonnegative
+  function `f =O[l] g` of the input size.
 
 ## Main results
 
+* `PaperLib.Complexity.CostIsBigO.of_le_nat`, `PaperLib.Complexity.CostIsBigO.mono`,
+  `PaperLib.Complexity.CostIsBigO.trans_isBigO`, `PaperLib.Complexity.CostIsBigO.of_le_add_mul`:
+  basic constructors and weakening lemmas for `CostIsBigO`.
 * `PaperLib.Complexity.costIsBigO_const`: bounded constant operation counts satisfy
-  `Cslib.CostIsBigO l (fun _ ↦ 1) size cost`.
+  `PaperLib.Complexity.CostIsBigO l (fun _ ↦ 1) size cost`.
 * `PaperLib.Complexity.costIsBigO_add`, `PaperLib.Complexity.costIsBigO_add_of_isBigO`: sequential
   composition of asymptotic cost bounds.
 * `PaperLib.Complexity.costIsBigO_const_mul`, `PaperLib.Complexity.costIsBigO_mul`: constant-factor
@@ -41,7 +50,7 @@ inequalities linking `n * Nat.clog 2 n` to `n * Real.log n` and quadratic domina
 * `PaperLib.Complexity.isBigO_mul_clog_mul_log`: `n * Nat.clog 2 n =O[atTop] n * Real.log n`.
 * `PaperLib.Complexity.costIsBigO_of_le_linear_add_mul_clog`: any operation count bounded by
   `a + b * size x + c * (size x * Nat.clog 2 (size x))` satisfies `O(n * Real.log n)` in
-  `Cslib.CostIsBigO`.
+  `PaperLib.Complexity.CostIsBigO`.
 * `PaperLib.Complexity.isBigO_mul_log_sq`: `n * Real.log n =O[atTop] n ^ 2`.
 
 ## References
@@ -52,13 +61,63 @@ inequalities linking `n * Nat.clog 2 n` to `n * Real.log n` and quadratic domina
   doi:10.1007/978-3-319-89884-1_19.
 * T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, *Introduction to Algorithms*, 4th ed.,
   MIT Press, Cambridge, MA (2022), Chapter 3, ISBN 978-0-262-04630-5.
+* Aadesh Salecha, *Time Complexity Analysis of an Evolutionary Algorithm for approximating Nash
+  Equilibriums*, arXiv:2110.13563 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open Asymptotics Cslib Filter
+open Asymptotics Filter
 
 namespace PaperLib.Complexity
+
+section Definition
+
+variable {α ι : Type*} [Preorder ι]
+
+/-- The cost of every input `a` is at most `f (size a)` for one monotone, nonnegative cost
+function `f` with `f =O[l] g`. -/
+@[expose] def CostIsBigO (l : Filter ι) (g : ι → ℝ) (size : α → ι) (cost : α → ℕ) : Prop :=
+  ∃ f : ι → ℝ, Monotone f ∧ 0 ≤ f ∧ f =O[l] g ∧ ∀ a, (cost a : ℝ) ≤ f (size a)
+
+namespace CostIsBigO
+
+variable {l : Filter ι} {g : ι → ℝ} {size : α → ι} {cost : α → ℕ}
+
+/-- An exact monotone natural-number bound that is `O(g)` gives an asymptotic cost bound. -/
+theorem of_le_nat {F : ι → ℕ} (hF : Monotone F) (hO : (fun n ↦ (F n : ℝ)) =O[l] g)
+    (h : ∀ a, cost a ≤ F (size a)) : CostIsBigO l g size cost :=
+  ⟨fun n ↦ F n, fun _ _ hab ↦ Nat.cast_le.mpr (hF hab), fun _ ↦ Nat.cast_nonneg _, hO,
+    fun a ↦ Nat.cast_le.mpr (h a)⟩
+
+/-- A cost below a bounded cost has the same bound. -/
+theorem mono {cost' : α → ℕ} (h : CostIsBigO l g size cost) (hle : ∀ a, cost' a ≤ cost a) :
+    CostIsBigO l g size cost' := by
+  obtain ⟨f, hf, hf0, hO, hb⟩ := h
+  exact ⟨f, hf, hf0, hO, fun a ↦ (Nat.cast_le.mpr (hle a)).trans (hb a)⟩
+
+/-- A cost that is `O(g)` is `O(g')` whenever `g =O[l] g'`. -/
+theorem trans_isBigO {g' : ι → ℝ} (h : CostIsBigO l g size cost) (hg : g =O[l] g') :
+    CostIsBigO l g' size cost := by
+  obtain ⟨f, hf, hf0, hO, hb⟩ := h
+  exact ⟨f, hf, hf0, hO.trans hg, hb⟩
+
+/-- A cost at most `a + b * size` is `O(size)` along `atTop`. -/
+theorem of_le_add_mul {size : α → ℕ} (a b : ℕ) (h : ∀ x, cost x ≤ a + b * size x) :
+    CostIsBigO atTop (fun n : ℕ ↦ (n : ℝ)) size cost := by
+  refine of_le_nat (F := fun n ↦ a + b * n)
+    (fun _ _ hmn ↦ Nat.add_le_add_left (Nat.mul_le_mul_left b hmn) a) ?_ h
+  refine IsBigO.of_bound ((a : ℝ) + b) ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have ha : (a : ℝ) ≤ (a : ℝ) * (n : ℝ) := le_mul_of_one_le_right (Nat.cast_nonneg a) hn'
+  push_cast
+  linarith
+
+end CostIsBigO
+
+end Definition
 
 section Combinators
 
@@ -168,7 +227,7 @@ theorem isBigO_mul_clog_mul_log :
     _ = 2 / Real.log 2 * ((n : ℝ) * Real.log n) := by ring
 
 /-- Any operation count bounded by `a + b * size x + c * (size x * Nat.clog 2 (size x))` satisfies
-`Cslib.CostIsBigO atTop (fun n : ℕ ↦ (n : ℝ) * Real.log n) size cost`. -/
+`PaperLib.Complexity.CostIsBigO atTop (fun n : ℕ ↦ (n : ℝ) * Real.log n) size cost`. -/
 theorem costIsBigO_of_le_linear_add_mul_clog {α : Type*} {size : α → ℕ} {cost : α → ℕ}
     (a b c : ℕ)
     (h : ∀ x, cost x ≤ a + b * size x + c * (size x * Nat.clog 2 (size x))) :

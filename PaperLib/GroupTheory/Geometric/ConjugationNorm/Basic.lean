@@ -103,6 +103,8 @@ standard Lean axioms.
   `doi:10.1007/978-3-642-01642-4`.
 * John S. Wilson, *Profinite Groups*, Oxford University Press, 1998,
   `doi:10.1093/oso/9780198500827.001.0001`.
+* Alexander Alois Trost, *The dichotomy property of ${\rm SL}_2(R)$-A short note*,
+  arXiv:2202.08319 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,7 +281,7 @@ theorem restrict_def (ν : ConjInvariant G) (K : Subgroup G) :
 /-- Evaluation of `PaperLib.GroupNorm.ConjInvariant.restrict`. -/
 @[simp, grind =]
 theorem restrict_apply (ν : ConjInvariant G) (K : Subgroup G) (x : K) :
-    ν.restrict K x = ν x.1 :=
+    ν.restrict K x = ν x.val :=
   comap_apply ν K.subtype Subtype.val_injective x
 
 end Basic
@@ -887,7 +889,7 @@ noncomputable def completionSubgroupEquiv (ν : ConjInvariant G) (K : Subgroup G
       (UniformSpace.Completion.map ι :
         UniformSpace.Completion (ν.restrict K).NormSpace → UniformSpace.Completion ν.NormSpace))
   have hφ_closedEmb : Topology.IsClosedEmbedding φ := hφ_iso.isClosedEmbedding
-  have hφ_coe : ∀ k : K, φ ((ν.restrict K).toCompletion k) = ν.toCompletion k.1 := fun k ↦ by
+  have hφ_coe : ∀ k : K, φ ((ν.restrict K).toCompletion k) = ν.toCompletion k.val := fun k ↦ by
     have hlhs : φ ((ν.restrict K).toCompletion k) =
         UniformSpace.Completion.map ι
           ((toNormSpace (ν.restrict K) k : (ν.restrict K).NormSpace) :
@@ -928,9 +930,9 @@ noncomputable def completionSubgroupEquiv (ν : ConjInvariant G) (K : Subgroup G
         (ν.restrict K).Completion) ∈ (K.map ν.toCompletion).topologicalClosure
       rw [ha]
       have hval : Φ ((ν.restrict K).toCompletion (ofNormSpace (ν.restrict K) a)) =
-          ν.toCompletion (ofNormSpace (ν.restrict K) a).1 := hφ_coe _
+          ν.toCompletion (ofNormSpace (ν.restrict K) a).val := hφ_coe _
       rw [hval]
-      exact Subgroup.le_topologicalClosure _ ⟨_, (ofNormSpace (ν.restrict K) a).2, rfl⟩
+      exact Subgroup.le_topologicalClosure _ ⟨_, (ofNormSpace (ν.restrict K) a).property, rfl⟩
     · refine Subgroup.topologicalClosure_minimal _ ?_ hφ_closedEmb.isClosed_range
       rintro _ ⟨g, hg, rfl⟩
       exact ⟨(ν.restrict K).toCompletion ⟨g, hg⟩, hφ_coe ⟨g, hg⟩⟩
@@ -951,7 +953,7 @@ noncomputable def completionSubgroupEquiv (ν : ConjInvariant G) (K : Subgroup G
 theorem coe_completionSubgroupEquiv_toCompletion (ν : ConjInvariant G) (K : Subgroup G)
     (k : K) :
     ((ν.completionSubgroupEquiv K ((ν.restrict K).toCompletion k) : ν.Completion)) =
-      ν.toCompletion k.1 := by
+      ν.toCompletion k.val := by
   let ι : (ν.restrict K).NormSpace →* ν.NormSpace :=
     (toNormSpace ν).toMonoidHom.comp (K.subtype.comp (ofNormSpace (ν.restrict K)).toMonoidHom)
   have hι_iso : Isometry ι := by
@@ -969,7 +971,7 @@ theorem coe_completionSubgroupEquiv_toCompletion (ν : ConjInvariant G) (K : Sub
 `ν.toCompletion k.1` in `(K.map ν.toCompletion).topologicalClosure`. -/
 theorem completionSubgroupEquiv_apply (ν : ConjInvariant G) (K : Subgroup G) (k : K) :
     ν.completionSubgroupEquiv K ((ν.restrict K).toCompletion k) =
-      ⟨ν.toCompletion k.1, Subgroup.le_topologicalClosure _ ⟨k.1, k.2, rfl⟩⟩ :=
+      ⟨ν.toCompletion k.val, Subgroup.le_topologicalClosure _ ⟨k.val, k.property, rfl⟩⟩ :=
   Subtype.ext (coe_completionSubgroupEquiv_toCompletion ν K k)
 
 /-- If `J ≤ G` has finite index, then `(J.map ν.toCompletion).topologicalClosure` has finite

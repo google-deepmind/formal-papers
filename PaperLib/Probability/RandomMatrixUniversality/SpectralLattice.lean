@@ -112,20 +112,20 @@ theorem gridKEta_def (N : ℕ) (η₀ : ℝ) :
 
 /-- Real-part coordinate of the `a`-th horizontal grid line in `[-E₀, E₀]`. -/
 def gridE (N : ℕ) (E₀ : ℝ) (a : Fin (gridKE N E₀ + 1)) : ℝ :=
-  -E₀ + (a.1 : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ))
+  -E₀ + (a.val : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ))
 
 /-- Definitional expansion of `ProbabilityTheory.gridE`. -/
 theorem gridE_def (N : ℕ) (E₀ : ℝ) (a : Fin (gridKE N E₀ + 1)) :
-    gridE N E₀ a = -E₀ + (a.1 : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) := rfl
+    gridE N E₀ a = -E₀ + (a.val : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) := rfl
 
 /-- Descending imaginary-part coordinate of the `b`-th vertical grid level. -/
 def gridEta (N : ℕ) (ε η₀ : ℝ) (b : Fin (gridKEta N η₀ + 1)) : ℝ :=
-  max η₀ 4 - (b.1 : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))
+  max η₀ 4 - (b.val : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))
 
 /-- Definitional expansion of `ProbabilityTheory.gridEta`. -/
 theorem gridEta_def (N : ℕ) (ε η₀ : ℝ) (b : Fin (gridKEta N η₀ + 1)) :
     gridEta N ε η₀ b =
-      max η₀ 4 - (b.1 : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) := rfl
+      max η₀ 4 - (b.val : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) := rfl
 
 /-- Spectral lattice point `gridE N E₀ a + i * gridEta N ε η₀ b`. -/
 def gridPt (N : ℕ) (ε E₀ η₀ : ℝ) (a : Fin (gridKE N E₀ + 1))
@@ -152,10 +152,10 @@ theorem abs_gridE_le {N : ℕ} {E₀ : ℝ} (hE₀ : 0 < E₀) (a : Fin (gridKE 
     |gridE N E₀ a| ≤ E₀ := by
   rw [gridE_def]
   have hKpos : (0 : ℝ) < (gridKE N E₀ : ℝ) := by rw [gridKE_def]; positivity
-  have ha_le : (a.1 : ℝ) ≤ (gridKE N E₀ : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp a.2
-  have h0 : 0 ≤ (a.1 : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) := by positivity
-  have h1 : (a.1 : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) ≤ 2 * E₀ := by
-    calc (a.1 : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ))
+  have ha_le : (a.val : ℝ) ≤ (gridKE N E₀ : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp a.isLt
+  have h0 : 0 ≤ (a.val : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) := by positivity
+  have h1 : (a.val : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) ≤ 2 * E₀ := by
+    calc (a.val : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ))
         ≤ (gridKE N E₀ : ℝ) * (2 * E₀ / (gridKE N E₀ : ℝ)) :=
           mul_le_mul_of_nonneg_right ha_le (by positivity)
       _ = 2 * E₀ := mul_div_cancel₀ _ hKpos.ne'
@@ -171,14 +171,14 @@ theorem gridEta_bounds {N : ℕ} (hN : 1 ≤ N) {ε η₀ : ℝ} (hε : ε ∈ S
     Real.rpow_le_one_of_one_le_of_nonpos hN1 (by linarith [hε.2])
   have hdiff_nn : 0 ≤ max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε) := by
     linarith [le_max_right η₀ 4]
-  have hb_le : (b.1 : ℝ) ≤ (gridKEta N η₀ : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp b.2
-  have hsub_le : (b.1 : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) ≤
+  have hb_le : (b.val : ℝ) ≤ (gridKEta N η₀ : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp b.isLt
+  have hsub_le : (b.val : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) ≤
       max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε) := by
-    calc (b.1 : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))
+    calc (b.val : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))
         ≤ (gridKEta N η₀ : ℝ) * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) :=
           mul_le_mul_of_nonneg_right hb_le (by positivity)
       _ = max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε) := mul_div_cancel₀ _ hKpos.ne'
-  exact ⟨by linarith, by linarith [show 0 ≤ (b.1 : ℝ) *
+  exact ⟨by linarith, by linarith [show 0 ≤ (b.val : ℝ) *
     ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ)) by positivity]⟩
 
 theorem gridEta_pos {N : ℕ} (hN : 1 ≤ N) {ε η₀ : ℝ} (hε : ε ∈ Set.Ioo (0 : ℝ) 1)
@@ -197,7 +197,7 @@ theorem gridEta_antitone {N : ℕ} (hN : 1 ≤ N) {ε η₀ : ℝ} (hε : ε ∈
   have hstep_nn : 0 ≤ (max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ) := by
     have : (0 : ℝ) < (gridKEta N η₀ : ℝ) := by rw [gridKEta_def]; positivity
     positivity
-  have hlt : (b.castSucc.1 : ℝ) ≤ (b.succ.1 : ℝ) := by simp
+  have hlt : (b.castSucc.val : ℝ) ≤ (b.succ.val : ℝ) := by simp
   nlinarith
 
 theorem gridEta_step_le {N : ℕ} (hN : 1 ≤ N) {ε η₀ : ℝ}
@@ -210,10 +210,10 @@ theorem gridEta_step_le {N : ℕ} (hN : 1 ≤ N) {ε η₀ : ℝ}
     rw [gridKEta_def, Nat.cast_add, Nat.cast_one]
     linarith [Nat.le_ceil (max η₀ 4 * (N : ℝ) ^ 5)]
   have hlo_pos : 0 < (N : ℝ) ^ (-(1 : ℝ) + ε) := Real.rpow_pos_of_pos hNpos _
-  have hsucc : (b.succ.1 : ℝ) - (b.castSucc.1 : ℝ) = 1 := by simp
-  have heq : (max η₀ 4 - (b.castSucc.1 : ℝ) *
+  have hsucc : (b.succ.val : ℝ) - (b.castSucc.val : ℝ) = 1 := by simp
+  have heq : (max η₀ 4 - (b.castSucc.val : ℝ) *
       ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))) -
-      (max η₀ 4 - (b.succ.1 : ℝ) *
+      (max η₀ 4 - (b.succ.val : ℝ) *
         ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))) =
       (max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ) := by
     linear_combination hsucc * ((max η₀ 4 - (N : ℝ) ^ (-(1 : ℝ) + ε)) / (gridKEta N η₀ : ℝ))

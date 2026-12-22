@@ -41,6 +41,11 @@ languages.
   `FirstOrder.Language.exists_notMem_range_aleph0SaturatedEmbedding_constantsOn`: cofinite-locus
   directed $1$-types, non-vacuity witnesses, and properness of canonical $\aleph_0$-saturated
   extensions over arbitrary infinite constant languages.
+
+## References
+
+* Ivo Düntsch, Rafał Gruszczyński, Paula Menchón, *Betweenness algebras*, arXiv:2309.00159
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,7 @@ theorem isLambdaSaturated_aleph0SaturatedExtension (L : Language.{u, v}) (M : Ty
     L.IsLambdaSaturated (L.Aleph0SaturatedExtension M) ℵ₀ := by
   rw [isLambdaSaturated_iff_forall_isDirectedOneType]
   intro I hI a p hp
-  have : Finite I := Cardinal.lt_aleph0_iff_finite.mp hI
+  have : Finite I := mk_lt_aleph0_iff.mp hI
   obtain ⟨k, ak, rfl⟩ :=
     DirectLimit.exists_tuple_ofElementary (L.SaturationChainStage M)
       (natElementaryChain (L.saturationChainStep M)) a
@@ -419,9 +424,9 @@ theorem Formula.exists_model_realize_iff_forall_finset {α : Type*} [Small.{max 
   intro T₀ hT₀
   classical
   have hchoose : ∀ σ : T₀, ∃ ψ ∈ Γ,
-      Formula.equivSentence (ψ.relabel (equivShrink.{max u v} α)) = σ.1 := by
+      Formula.equivSentence (ψ.relabel (equivShrink.{max u v} α)) = σ.val := by
     intro σ
-    rcases hT₀ σ.2 with ⟨_, ⟨ψ, hψ, rfl⟩, h_eq⟩
+    rcases hT₀ σ.property with ⟨_, ⟨ψ, hψ, rfl⟩, h_eq⟩
     exact ⟨ψ, hψ, h_eq⟩
   let Δ : Finset (L.Formula α) := T₀.attach.image (fun σ ↦ Classical.choose (hchoose σ))
   have hΔ : (↑Δ : Set (L.Formula α)) ⊆ Γ := by

@@ -83,6 +83,11 @@ positive-characteristic structure theorems over an integral domain `R` of prime 
   `WeylAlgebra.centralizer_X_fin2_eq_adjoin_charP`, `WeylAlgebra.not_commute_centralizer_X_fin2`:
   tensor-product decomposition $A_1(R) \otimes_R A_1(R) \simeq A_2(R)$, exact identification
   $C_{A_2(R)}(X_0) = R[X_0, D_0^p, X_1, D_1]$, and noncommutativity.
+
+## References
+
+* Thomas Bitoun, Justin Desrochers, *On centralizers in Azumaya domains*, arXiv:2201.04606
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -828,8 +833,8 @@ theorem not_finite_centralizer_X_over_adjoin_X (hp : p ≠ 0) :
             have hr : (r : WeylAlgebra R Unit) ∈
                 Subalgebra.centralizer R ({X R ()} : Set (WeylAlgebra R Unit)) := by
               rw [centralizer_X_eq_adjoin_charP (R := R) (p := p)]
-              exact Algebra.adjoin_mono (by simp) r.2
-            exact BX.mul_mem hr b.2⟩
+              exact Algebra.adjoin_mono (by simp) r.property
+            exact BX.mul_mem hr b.property⟩
         one_smul := fun b ↦ Subtype.ext (one_mul _)
         mul_smul := fun r s b ↦ Subtype.ext (mul_assoc _ _ _)
         smul_zero := fun r ↦ Subtype.ext (mul_zero _)
@@ -864,7 +869,7 @@ theorem not_finite_centralizer_X_over_adjoin_X (hp : p ≠ 0) :
       rw [pbwCoeff_add, ihx i j hj, ihy i j hj, add_zero]
     | smul r x _ ihx =>
       intro i j hj
-      exact pbwCoeff_mul_eq_zero_of_mem_adjoin_X r.2 ihx i j hj
+      exact pbwCoeff_mul_eq_zero_of_mem_adjoin_X r.property ihx i j hj
   have hDp_mem : D R () ^ (p * (N + 1)) ∈ BX := by
     change D R () ^ (p * (N + 1)) ∈
       Subalgebra.centralizer R ({X R ()} : Set (WeylAlgebra R Unit))
@@ -976,7 +981,7 @@ theorem pbwCoeff_center_smul_monomial (hp : p ≠ 0) (c : Subring.center (WeylAl
       else 0 := by
   have hp_pos : 0 < p := Nat.pos_of_ne_zero hp
   have hc_div : ∀ u v : ℕ, pbwCoeff (c : WeylAlgebra R Unit) u v ≠ 0 → p ∣ u ∧ p ∣ v :=
-    (mem_center_iff_pbwCoeff_charP (c : WeylAlgebra R Unit)).mp c.2
+    (mem_center_iff_pbwCoeff_charP (c : WeylAlgebra R Unit)).mp c.property
   conv_lhs => rw [← sum_pbwCoeff_eq (c : WeylAlgebra R Unit), Finset.sum_mul, pbwCoeff_finset_sum]
   have hterm : ∀ q ∈ (pbwCoeffFinsupp (c : WeylAlgebra R Unit)).support,
       pbwCoeff ((pbwCoeff (c : WeylAlgebra R Unit) q.1 q.2 • (X R () ^ q.1 * D R () ^ q.2)) *
@@ -1075,7 +1080,8 @@ noncomputable def centerBasisUnitCharP (hp : p ≠ 0) :
         simp [hne]
       · intro hnot; exact (hnot (Finset.mem_univ ab)).elim
     · by_contra hne
-      exact hdiv ((mem_center_iff_pbwCoeff_charP (f ab : WeylAlgebra R Unit)).mp (f ab).2 u v hne)
+      exact hdiv ((mem_center_iff_pbwCoeff_charP (f ab : WeylAlgebra R Unit)).mp
+          (f ab).property u v hne)
   · intro w _
     have hsum : w = ∑ ab : Fin p × Fin p,
         centerCoordUnitCharP w ab • (X R () ^ ab.1.val * D R () ^ ab.2.val) := by
@@ -1290,10 +1296,11 @@ theorem centralizer_X_fin2_eq_adjoin_charP [IsDomain R] {p : ℕ} [CharP R p] :
       Module.Basis.repr_self, TensorProduct.finsuppRight_apply_tmul, Finsupp.sum_single_index,
       TensorProduct.tmul_zero, Finsupp.single_zero, Finsupp.mapRange.linearEquiv_apply,
       Finsupp.mapRange_single, TensorProduct.rid_tmul, one_smul, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   let f : ℕ × ℕ →₀ WeylAlgebra R Unit := equivFinsupp t
   have hsum_apply : ∀ (s : Finset (ℕ × ℕ)) (g : ℕ × ℕ → (ℕ × ℕ →₀ WeylAlgebra R Unit)) (q : ℕ × ℕ),
       (∑ r ∈ s, g r) q = ∑ r ∈ s, g r q := fun s g q ↦
-    map_sum (Finsupp.applyAddHom q) g s
+    map_sum (FunLike.evalAddMonoidHom _ q) g s
   have hsum_t : t = ∑ q ∈ f.support, f q ⊗ₜ[R] (X R () ^ q.1 * D R () ^ q.2) := by
     apply equivFinsupp.injective
     rw [map_sum]

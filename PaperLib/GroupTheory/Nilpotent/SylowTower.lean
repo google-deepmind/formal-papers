@@ -24,6 +24,12 @@ in $G$, together with a nontrivial separation witness on $\mathrm{Sym}(3)$ at $p
   largest prime $p$ in a finite supersolvable group.
 - `Equiv.Perm.normal_sylow_three_of_isSupersolvable_fin_three`: `[Nontrivial]` witness on
   $\mathrm{Sym}(3)$ showing $3$-closure and normal Sylow $3$-subgroups while $2$-closure fails.
+
+## References
+
+* Zhenya Liu, Wenbin Guo, *The permutability of $\sigma_i$-sylowizers of some
+  $\sigma_i$-subgroups in finite groups*, arXiv:2301.02337 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -63,7 +69,7 @@ theorem isPClosed_of_forall_prime_dvd_le {G : Type*} [Group G] [Finite G]
       have hK_ndvd : ¬ p ∣ K.index := by
         rw [Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective M)]
         exact Pbar.not_dvd_index
-      let ψ : K →* Pbar := (π.comp K.subtype).codRestrict Pbar fun x ↦ x.2
+      let ψ : K →* Pbar := (π.comp K.subtype).codRestrict Pbar fun x ↦ x.property
       have hψ_surj : Function.Surjective ψ := fun ⟨y, hy⟩ ↦ by
         obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective M y; exact ⟨⟨x, hy⟩, rfl⟩
       have hψ_ker : ψ.ker = M.subgroupOf K := by

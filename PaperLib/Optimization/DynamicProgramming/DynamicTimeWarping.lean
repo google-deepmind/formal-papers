@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Algorithms.Lean.EditDistance.Grid
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
@@ -36,7 +35,7 @@ under standard Lean axioms.
 * `PaperLib.DynamicTimeWarping.dtwFin`: DTW distance between nonempty finite sequences
   `Fin (m + 1) → α` and `Fin (n + 1) → β`, with finite-index path predicate
   `IsFinWarpingPath` and cost `finWarpingPathCost`.
-* `PaperLib.DynamicTimeWarping.dtwGridDP`, `dtwList`: two-row suffix `GridDP`
+* `PaperLib.DynamicTimeWarping.dtwList`: recursive suffix dynamic-programming
   formulation of DTW on `List α` valued in `WithTop R`.
 * `PaperLib.DynamicTimeWarping.dtwBarycenterCost`: multi-sequence DTW barycenter
   objective summing pairwise DTW costs to a candidate centroid sequence.
@@ -52,7 +51,7 @@ under standard Lean axioms.
 * `PaperLib.DynamicTimeWarping.isLeast_dtwFin`: `dtwFin c x y` is the least cost over
   all valid `Fin (m + 1) × Fin (n + 1)` DTW warping paths.
 * `PaperLib.DynamicTimeWarping.dtwList_reverse_ofFn_eq`: exact agreement between the
-  `GridDP` two-row suffix table `dtwList` and `dtwFin`.
+  recursive list table `dtwList` and `dtwFin`.
 
 ## References
 
@@ -350,6 +349,7 @@ private lemma optWarpingPath_spec [AddCommMonoid R] [LinearOrder R]
     obtain ⟨hpu, hcu⟩ := optWarpingPath_spec c x y i (j + 1)
     obtain ⟨hpl, hcl⟩ := optWarpingPath_spec c x y (i + 1) j
     rw [optWarpingPath, dtwPrefix_succ_succ]
+    dsimp only
     split_ifs with h1 h2
     · refine ⟨IsWarpingPathTo.diag hpd, ?_⟩
       rw [warpingPathCost_append, warpingPathCost_singleton, hcd, min_eq_left h1]
@@ -670,42 +670,33 @@ section GridDPBridge
 
 variable {α R : Type*} [AddCommMonoid R] [LinearOrder R]
 
-/-- Two-row suffix dynamic program (`Cslib.Algorithms.Lean.EditDistance.GridDP`) for
-Dynamic Time Warping over `List α` with `WithTop R` entries. -/
-def dtwGridDP (c : α → α → R) : Cslib.Algorithms.Lean.EditDistance.GridDP α (WithTop R) where
-  nilNil := 0
-  consNil _ _ := ⊤
-  nilCons _ _ := ⊤
-  consCons a b d u l := (c a b : WithTop R) + min d (min u l)
-
-/-- Dynamic Time Warping distance on `List α` computed by the two-row `GridDP` table:
+/-- Dynamic Time Warping distance on `List α` computed by suffix dynamic programming:
 `0` on `([], [])`, `⊤` when exactly one list is empty, and finite optimal DTW cost when
 both lists are nonempty. -/
-def dtwList (c : α → α → R) (x y : List α) : WithTop R :=
-  (dtwGridDP c).value x y
+def dtwList (c : α → α → R) : List α → List α → WithTop R
+  | [], [] => 0
+  | _ :: _, [] => ⊤
+  | [], _ :: _ => ⊤
+  | a :: x, b :: y =>
+      (c a b : WithTop R) +
+        min (dtwList c x y) (min (dtwList c x (b :: y)) (dtwList c (a :: x) y))
 
 @[simp]
-theorem dtwList_nil_nil (c : α → α → R) : dtwList c [] [] = 0 := by
-  unfold dtwList dtwGridDP
-  rfl
+theorem dtwList_nil_nil (c : α → α → R) : dtwList c [] [] = 0 := by simp [dtwList]
 
 @[simp]
 theorem dtwList_cons_nil (c : α → α → R) (a : α) (x : List α) :
-    dtwList c (a :: x) [] = ⊤ := by
-  unfold dtwList dtwGridDP
-  rfl
+    dtwList c (a :: x) [] = ⊤ := by simp [dtwList]
 
 @[simp]
 theorem dtwList_nil_cons (c : α → α → R) (b : α) (y : List α) :
-    dtwList c [] (b :: y) = ⊤ := by
-  unfold dtwList dtwGridDP
-  rfl
+    dtwList c [] (b :: y) = ⊤ := by simp [dtwList]
 
 theorem dtwList_cons_cons (c : α → α → R) (a b : α) (x y : List α) :
     dtwList c (a :: x) (b :: y) =
       (c a b : WithTop R) +
-        min (dtwList c x y) (min (dtwList c x (b :: y)) (dtwList c (a :: x) y)) :=
-  (dtwGridDP c).value_cons_cons a b x y
+        min (dtwList c x y) (min (dtwList c x (b :: y)) (dtwList c (a :: x) y)) := by
+  simp [dtwList]
 
 private def revPrefixList (x : ℕ → α) : ℕ → List α
   | 0 => [x 0]
@@ -810,7 +801,7 @@ private lemma reverse_ofFn_eq_revPrefixList {m : ℕ} (x : Fin (m + 1) → α) :
           rfl
       exact hcongr m le_rfl
 
-/-- Exact bridge between the two-row suffix `GridDP` table `dtwList` and `dtwFin`:
+/-- Exact bridge between the recursive list table `dtwList` and `dtwFin`:
 evaluating `dtwList` on the reversed `List.ofFn` sequences yields `(dtwFin c x y : WithTop R)`. -/
 theorem dtwList_reverse_ofFn_eq [IsOrderedAddMonoid R] (c : α → α → R) {m n : ℕ}
     (x : Fin (m + 1) → α) (y : Fin (n + 1) → α) :

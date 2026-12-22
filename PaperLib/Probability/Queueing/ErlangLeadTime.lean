@@ -75,6 +75,12 @@ mixtures:
   `ProbabilityTheory.mm1FinSojournHazard_monoOn_Ici`,
   `ProbabilityTheory.mm1FinSojournSurvival_div_strictAntiOn_Ici`,
   `ProbabilityTheory.tendsto_mm1FinSojournSurvival_div_atTop`.
+
+## References
+
+* Myron Benioudakis, Apostolos Burnetas, George Ioannou, *Single vs Dynamic Lead-Time Quotations
+  in Make-To-Order Systems with Delay-Averse Customers*, arXiv:2101.03610 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

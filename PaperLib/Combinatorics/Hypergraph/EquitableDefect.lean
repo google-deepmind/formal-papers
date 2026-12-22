@@ -48,6 +48,11 @@ multiplicative defect composition (`Hypergraph.equitableColorabilityDefect_mul_l
   `SimpleGraph.chromaticNum_kneserHypergraph_twoUniversalSevenGraph_three`,
   `SimpleGraph.twoUniversalSevenGraph_cd_lt_ecd_separation`: `7`-vertex strict separation between
   `cd^3` (`0`) and `ecd^3` (`2`).
+
+## References
+
+* Saeed Shaebani, *Concerning Two Conjectures of Frick and Jafari*, arXiv:2206.00836 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,40 +72,41 @@ private def finEquivZMod (p : ℕ) [NeZero p] : Fin p ≃ ZMod p where
   right_inv a := ZMod.natCast_zmod_val a
 
 private noncomputable def firstSign {p n : ℕ} (X : ZMod.SignedPoset p n) : ZMod p :=
-  let supp := Finset.univ.filter (fun k : Fin n ↦ (X.1 k).isSome)
-  let hne : supp.Nonempty := let ⟨k, hk⟩ := X.2; ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
-  (X.1 (supp.min' hne)).get (Finset.mem_filter.mp (Finset.min'_mem supp hne)).2
+  let supp := Finset.univ.filter (fun k : Fin n ↦ (X.val k).isSome)
+  let hne : supp.Nonempty := let ⟨k, hk⟩ :=
+      X.property; ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
+  (X.val (supp.min' hne)).get (Finset.mem_filter.mp (Finset.min'_mem supp hne)).2
 
 private lemma firstSign_signedPosetShift {p n : ℕ} (g : ZMod p) (X : ZMod.SignedPoset p n) :
     firstSign (ZMod.signedPosetShift g X) = g + firstSign X := by
-  let suppX := Finset.univ.filter (fun k : Fin n ↦ (X.1 k).isSome)
+  let suppX := Finset.univ.filter (fun k : Fin n ↦ (X.val k).isSome)
   have hneX : suppX.Nonempty :=
-    let ⟨k, hk⟩ := X.2; ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
+    let ⟨k, hk⟩ := X.property; ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
   have hsupp_eq : Finset.univ.filter
-      (fun k : Fin n ↦ ((ZMod.signedPosetShift g X).1 k).isSome) = suppX := by
+      (fun k : Fin n ↦ ((ZMod.signedPosetShift g X).val k).isSome) = suppX := by
     ext k; simp [suppX]
   let k₀ : Fin n := suppX.min' hneX
-  have hk₀_some : (X.1 k₀).isSome := (Finset.mem_filter.mp (Finset.min'_mem suppX hneX)).2
+  have hk₀_some : (X.val k₀).isSome := (Finset.mem_filter.mp (Finset.min'_mem suppX hneX)).2
   have hmin_eq : (Finset.univ.filter
-      (fun k : Fin n ↦ ((ZMod.signedPosetShift g X).1 k).isSome)).min'
+      (fun k : Fin n ↦ ((ZMod.signedPosetShift g X).val k).isSome)).min'
         (hsupp_eq.symm ▸ hneX) = k₀ := by congr 1
-  have hval : (ZMod.signedPosetShift g X).1 k₀ = some (g + (X.1 k₀).get hk₀_some) := by
+  have hval : (ZMod.signedPosetShift g X).val k₀ = some (g + (X.val k₀).get hk₀_some) := by
     rw [ZMod.coe_signedPosetShift, ZMod.signedShift_apply]
     conv_lhs => rw [← Option.some_get hk₀_some]
     rfl
   apply Option.some.inj
-  change some (firstSign (ZMod.signedPosetShift g X)) = some (g + (X.1 k₀).get hk₀_some)
+  change some (firstSign (ZMod.signedPosetShift g X)) = some (g + (X.val k₀).get hk₀_some)
   rw [firstSign, Option.some_get, hmin_eq, hval]
 
 variable {V : Type*}
 
 private noncomputable def signedFiber {p n : ℕ} (emb : Fin n ↪ V)
     (X : ZMod.SignedPoset p n) (i : ZMod p) : Finset V := by
-  classical exact (Finset.univ.filter (fun k : Fin n ↦ X.1 k = some i)).map emb
+  classical exact (Finset.univ.filter (fun k : Fin n ↦ X.val k = some i)).map emb
 
 private lemma mem_signedFiber_iff {p n : ℕ} (emb : Fin n ↪ V) (X : ZMod.SignedPoset p n)
     (i : ZMod p) (v : V) :
-    v ∈ signedFiber emb X i ↔ ∃ k : Fin n, X.1 k = some i ∧ emb k = v := by
+    v ∈ signedFiber emb X i ↔ ∃ k : Fin n, X.val k = some i ∧ emb k = v := by
   classical simp [signedFiber]
 
 private lemma disjoint_signedFiber {p n : ℕ} (emb : Fin n ↪ V) (X : ZMod.SignedPoset p n)
@@ -112,21 +118,21 @@ private lemma disjoint_signedFiber {p n : ℕ} (emb : Fin n ↪ V) (X : ZMod.Sig
   cases emb.injective heq; exact hij (Option.some.inj (hk₁.symm.trans hk₂))
 
 private lemma signedFiber_subset_of_signedLe {p n : ℕ} (emb : Fin n ↪ V)
-    {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.1 Y.1) (i : ZMod p) :
+    {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.val Y.val) (i : ZMod p) :
     signedFiber emb X i ⊆ signedFiber emb Y i := fun v hv ↦ by
   obtain ⟨k, hk, rfl⟩ := (mem_signedFiber_iff emb X i v).mp hv
   exact (mem_signedFiber_iff emb Y i (emb k)).mpr ⟨k, ZMod.signedLe_iff.mp hXY k i hk, rfl⟩
 
 private lemma eq_of_signedLe_of_card_signedFiber_eq {p n : ℕ} (emb : Fin n ↪ V)
-    {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.1 Y.1)
+    {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.val Y.val)
     (hcard : ∀ i : ZMod p, (signedFiber emb X i).card = (signedFiber emb Y i).card) :
     X = Y := by
   have hfib : ∀ i : ZMod p, signedFiber emb X i = signedFiber emb Y i := fun i ↦
     Finset.eq_of_subset_of_card_le (signedFiber_subset_of_signedLe emb hXY i) (hcard i).ge
   ext1; funext k
-  cases hx : X.1 k with
+  cases hx : X.val k with
   | none =>
-    cases hy : Y.1 k with
+    cases hy : Y.val k with
     | none => rfl
     | some b =>
       have hmem : emb k ∈ signedFiber emb X b :=
@@ -215,8 +221,8 @@ private lemma signedEEq_eq_mul_add_card {p n : ℕ} [NeZero p] (emb : Fin n ↪ 
 
 private lemma one_le_signedEEq {p n : ℕ} [NeZero p] (emb : Fin n ↪ V)
     (X : ZMod.SignedPoset p n) : 1 ≤ signedEEq emb X := by
-  obtain ⟨k₀, hk₀⟩ := X.2
-  let i₀ : ZMod p := (X.1 k₀).get hk₀
+  obtain ⟨k₀, hk₀⟩ := X.property
+  let i₀ : ZMod p := (X.val k₀).get hk₀
   have hpos : 1 ≤ (signedFiber emb X i₀).card := Finset.card_pos.mpr
     ⟨emb k₀, (mem_signedFiber_iff emb X i₀ (emb k₀)).mpr ⟨k₀, (Option.some_get hk₀).symm, rfl⟩⟩
   rw [signedEEq]
@@ -313,7 +319,7 @@ private lemma caseOneSign_signedPosetShift {p n : ℕ} [Fact p.Prime] (emb : Fin
     rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_add, inv_mul_cancel_left₀ hr_ne]
 
 private lemma caseOneSign_eq_of_signedLe_of_signedEEq_eq {p n : ℕ} [Fact p.Prime]
-    (emb : Fin n ↪ V) {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.1 Y.1)
+    (emb : Fin n ↪ V) {X Y : ZMod.SignedPoset p n} (hXY : ZMod.SignedLe X.val Y.val)
     (heq : signedEEq emb X = signedEEq emb Y) :
     caseOneSign emb X = caseOneSign emb Y := by
   have hp : p.Prime := Fact.out
@@ -368,11 +374,11 @@ theorem equitableColorabilityDefect_le_mul_chromaticNum_of_prime {H : Hypergraph
   let eqvV : Fin n ≃ ↥hV.toFinset :=
     (finCongr (Set.ncard_eq_toFinset_card V(H) hV)).trans hV.toFinset.equivFin.symm
   let emb : Fin n ↪ V := eqvV.toEmbedding.trans (Function.Embedding.subtype _)
-  have hemb_mem (k : Fin n) : emb k ∈ V(H) := hV.mem_toFinset.mp (eqvV k).2
+  have hemb_mem (k : Fin n) : emb k ∈ V(H) := hV.mem_toFinset.mp (eqvV k).property
   let mE := hEH.toFinset.card; let ψ : Fin mE ≃ ↥hEH.toFinset := hEH.toFinset.equivFin.symm
-  have hψ_mem (idx : Fin mE) : ((ψ idx).1 : Set V) ∈ E(H) := hEH.mem_toFinset.mp (ψ idx).2
+  have hψ_mem (idx : Fin mE) : ((ψ idx).val : Set V) ∈ E(H) := hEH.mem_toFinset.mp (ψ idx).property
   let badIdx (X : ZMod.SignedPoset p n) : Finset (Fin mE) :=
-    Finset.univ.filter fun idx ↦ ∃ i : ZMod p, ((ψ idx).1 : Set V) ⊆ (signedFiber emb X i : Set V)
+    Finset.univ.filter fun idx ↦ ∃ i : ZMod p, ((ψ idx).val : Set V) ⊆ (signedFiber emb X i : Set V)
   have hbadIdx_shift (g : ZMod p) (X : ZMod.SignedPoset p n) :
       badIdx (ZMod.signedPosetShift g X) = badIdx X := by
     ext idx; simp only [badIdx, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -382,7 +388,7 @@ theorem equitableColorabilityDefect_le_mul_chromaticNum_of_prime {H : Hypergraph
       (e : Set V) (he : e ∈ E(H)) (i : ZMod p) :
       ¬ e ⊆ (signedFiber emb X i : Set V) := fun hsub ↦ by
     let idx : Fin mE := ψ.symm ⟨e, hEH.mem_toFinset.mpr he⟩
-    have hψ_eq : ((ψ idx).1 : Set V) = e := congrArg Subtype.val (ψ.apply_symm_apply _)
+    have hψ_eq : ((ψ idx).val : Set V) = e := congrArg Subtype.val (ψ.apply_symm_apply _)
     exact hnb ⟨idx, Finset.mem_filter.mpr ⟨Finset.mem_univ idx, i, hψ_eq ▸ hsub⟩⟩
   obtain ⟨colK, hcolK⟩ := colorable_kneserHypergraph_chromaticNum hp.two_le hEH
   let M := (n - d) + t
@@ -397,8 +403,8 @@ theorem equitableColorabilityDefect_le_mul_chromaticNum_of_prime {H : Hypergraph
   let lam (X : ZMod.SignedPoset p n) : ZMod p × Fin M :=
     if hb : (badIdx X).Nonempty then
       let idxStar := (badIdx X).min' hb
-      (edgeSign emb (ψ idxStar).1 X,
-        finSumFinEquiv (Sum.inr (colK ⟨(ψ idxStar).1, hψ_mem idxStar⟩)))
+      (edgeSign emb (ψ idxStar).val X,
+        finSumFinEquiv (Sum.inr (colK ⟨(ψ idxStar).val, hψ_mem idxStar⟩)))
     else
       have := one_le_signedEEq emb X
       have := signedEEq_add_defect_le hp.pos hV emb hemb_mem X (hindep_of_not_bad X hb)
@@ -448,7 +454,7 @@ theorem equitableColorabilityDefect_le_mul_chromaticNum_of_prime {H : Hypergraph
       by_contra hnb; have h2 := hj₀ a; simp only [lam, hnb, ↓reduceDIte, hj₀_eq] at h2
       cases finSumFinEquiv.injective h2
     let idxA (a : Fin (α j₀ + 1)) : Fin mE := (badIdx (x a)).min' (hb_all a)
-    let eA (a : Fin (α j₀ + 1)) : Set V := (ψ (idxA a)).1
+    let eA (a : Fin (α j₀ + 1)) : Set V := (ψ (idxA a)).val
     have heA_mem (a : Fin (α j₀ + 1)) : eA a ∈ E(H) := hψ_mem (idxA a)
     have hcol_eq (a : Fin (α j₀ + 1)) : colK ⟨eA a, heA_mem a⟩ = γ := by
       have h2 := hj₀ a; simp only [lam, hb_all a, ↓reduceDIte, hj₀_eq] at h2
@@ -625,9 +631,10 @@ theorem chromaticNumber_kneserHypergraph_completeUniform {V : Type*} [Fintype V]
     let eqv : V ≃ Fin n := Fintype.equivFin V
     let blk (x : Fin n) : Fin t := ⟨min (x.val / (r - 1)) (t - 1), by omega⟩
     let col (e : V((completeUniform V k).kneserHypergraph r)) : Fin t :=
-      let he_fin : e.1.Finite := (mem_completeUniform_edgeSet_iff.mp e.2).1
+      let he_fin : e.val.Finite := (mem_completeUniform_edgeSet_iff.mp e.property).1
       let he_ne : he_fin.toFinset.Nonempty := he_fin.toFinset_nonempty.mpr
-        ((Set.ncard_pos he_fin).mp (by rw [(mem_completeUniform_edgeSet_iff.mp e.2).2]; omega))
+        ((Set.ncard_pos he_fin).mp
+            (by rw [(mem_completeUniform_edgeSet_iff.mp e.property).2]; omega))
       (he_fin.toFinset.image (fun v ↦ blk (eqv v))).min' (he_ne.image _)
     rw [colorable_iff]
     refine ⟨col, fun F hF ↦ ?_⟩
@@ -635,14 +642,14 @@ theorem chromaticNumber_kneserHypergraph_completeUniform {V : Type*} [Fintype V]
     by_contra hmono; push Not at hmono
     obtain ⟨e₀, he₀F⟩ := (Set.ncard_pos hFfin).mp (by omega)
     let j : Fin t := col ⟨e₀, hFE he₀F⟩
-    have hcol_eq : ∀ b : ↥F, col ⟨b.1, hFE b.2⟩ = j := fun b ↦
-      hmono ⟨b.1, hFE b.2⟩ b.2 ⟨e₀, hFE he₀F⟩ he₀F
+    have hcol_eq : ∀ b : ↥F, col ⟨b.val, hFE b.property⟩ = j := fun b ↦
+      hmono ⟨b.val, hFE b.property⟩ b.property ⟨e₀, hFE he₀F⟩ he₀F
     rcases lt_or_eq_of_le (Nat.le_sub_one_of_lt j.isLt) with hj_lt | hj_eq
-    · have hex_v : ∀ b : ↥F, ∃ v ∈ b.1, (eqv v).val / (r - 1) = j.val := fun b ↦ by
-        let hb_fin : b.1.Finite := (mem_completeUniform_edgeSet_iff.mp (hFE b.2)).1
+    · have hex_v : ∀ b : ↥F, ∃ v ∈ b.val, (eqv v).val / (r - 1) = j.val := fun b ↦ by
+        let hb_fin : b.val.Finite := (mem_completeUniform_edgeSet_iff.mp (hFE b.property)).1
         have hb_ne : hb_fin.toFinset.Nonempty := hb_fin.toFinset_nonempty.mpr
           ((Set.ncard_pos hb_fin).mp
-            (by rw [(mem_completeUniform_edgeSet_iff.mp (hFE b.2)).2]; omega))
+            (by rw [(mem_completeUniform_edgeSet_iff.mp (hFE b.property)).2]; omega))
         have hmem_min : j ∈ hb_fin.toFinset.image (fun v ↦ blk (eqv v)) := by
           rw [← hcol_eq b]; exact Finset.min'_mem _ (hb_ne.image _)
         obtain ⟨v, hv_mem, hv_blk⟩ := Finset.mem_image.mp hmem_min
@@ -660,7 +667,7 @@ theorem chromaticNumber_kneserHypergraph_completeUniform {V : Type*} [Fintype V]
           exact hd1.symm.trans hd2
         have hv_eq : vB b₁ = vB b₂ := eqv.injective (Fin.ext hval_eq)
         by_contra hbne
-        exact Set.disjoint_left.mp (hFdisj b₁.2 b₂.2 (fun h ↦ hbne (Subtype.ext h)))
+        exact Set.disjoint_left.mp (hFdisj b₁.property b₂.property (fun h ↦ hbne (Subtype.ext h)))
           (hvB_mem b₁) (hv_eq ▸ hvB_mem b₂)
       let _ : Fintype ↥F := hFfin.fintype
       have hle := Fintype.card_le_of_injective ξ hξ_inj
@@ -697,11 +704,12 @@ theorem chromaticNumber_kneserHypergraph_completeUniform {V : Type*} [Fintype V]
         exact hall_tail e (hFfin.mem_toFinset.mp heF_fin) v
           ((Set.toFinite e).mem_toFinset.mp hv_mem)
       let η : ↥Afin → Fin (r * k - 1) := fun x ↦
-        ⟨x.1.val - (t - 1) * (r - 1), by have := hAfin_tail x.1 x.2; have := x.1.isLt; omega⟩
+        ⟨x.val.val - (t - 1) * (r - 1),
+          by have := hAfin_tail x.val x.property; have := x.val.isLt; omega⟩
       have hη_inj : Function.Injective η := fun x₁ x₂ hEq ↦ by
-        have hsub : x₁.1.val - (t - 1) * (r - 1) = x₂.1.val - (t - 1) * (r - 1) :=
+        have hsub : x₁.val.val - (t - 1) * (r - 1) = x₂.val.val - (t - 1) * (r - 1) :=
           congrArg Fin.val hEq
-        have := hAfin_tail x₁.1 x₁.2; have := hAfin_tail x₂.1 x₂.2
+        have := hAfin_tail x₁.val x₁.property; have := hAfin_tail x₂.val x₂.property
         exact Subtype.ext (Fin.ext (by omega))
       have hle := Fintype.card_le_of_injective η hη_inj
       rw [Fintype.card_coe, hcard_Afin, Fintype.card_fin] at hle
@@ -807,20 +815,20 @@ theorem equitableColorabilityDefect_twoUniversalSevenGraph_three :
       have := Hypergraph.ncard_div_le_ncard_fiber_of_equitable (Set.toFinite V(H')) hbal i₀; omega
     obtain ⟨w₁, hw₁, w₂, hw₂, hwne⟩ :=
       (Set.one_lt_ncard (Set.toFinite {v : V(H') | c v = i₀})).mp (by omega)
-    obtain ⟨w, hw_col, hw_ne_u⟩ : ∃ w : V(H'), c w = i₀ ∧ w.1 ≠ u₀ :=
-      if h1 : w₁.1 = u₀ then ⟨w₂, hw₂, fun h2 ↦ hwne (Subtype.ext (h1.trans h2.symm))⟩
+    obtain ⟨w, hw_col, hw_ne_u⟩ : ∃ w : V(H'), c w = i₀ ∧ w.val ≠ u₀ :=
+      if h1 : w₁.val = u₀ then ⟨w₂, hw₂, fun h2 ↦ hwne (Subtype.ext (h1.trans h2.symm))⟩
       else ⟨w₁, hw₁, h1⟩
-    have hadj : twoUniversalSevenGraph.Adj u₀ w.1 :=
+    have hadj : twoUniversalSevenGraph.Adj u₀ w.val :=
       twoUniversalSevenGraph_adj.mpr ⟨hw_ne_u.symm, Or.inl hu₀_lt⟩
-    have hw_notS : w.1 ∉ S := (Set.ext_iff.mp hVH'_compl w.1).mp w.2
-    have he_mem : ({u₀, w.1} : Set (Fin 7)) ∈ E(H') := by
+    have hw_notS : w.val ∉ S := (Set.ext_iff.mp hVH'_compl w.val).mp w.property
+    have he_mem : ({u₀, w.val} : Set (Fin 7)) ∈ E(H') := by
       rw [Hypergraph.mem_deleteVertices_edgeSet_iff, mem_toHypergraph_edgeSet_iff]
-      refine ⟨⟨u₀, w.1, hadj, rfl⟩, Set.disjoint_left.mpr fun z hz hzS ↦ ?_⟩
+      refine ⟨⟨u₀, w.val, hadj, rfl⟩, Set.disjoint_left.mpr fun z hz hzS ↦ ?_⟩
       rcases hz with rfl | hzw
       · exact hu₀S hzS
       · rw [Set.mem_singleton_iff] at hzw; exact hw_notS (hzw ▸ hzS)
     obtain ⟨x, hxe, y, hye, hxy_col⟩ := hprop _ he_mem
-    have hc_mem (z : V(H')) (hz : z.1 ∈ ({u₀, w.1} : Set (Fin 7))) : c z = i₀ := by
+    have hc_mem (z : V(H')) (hz : z.val ∈ ({u₀, w.val} : Set (Fin 7))) : c z = i₀ := by
       rcases hz with hzu | hzw
       · exact (congrArg c (Subtype.ext hzu) : c z = c ⟨u₀, hu₀V⟩)
       · rw [Set.mem_singleton_iff] at hzw; exact (congrArg c (Subtype.ext hzw)).trans hw_col
@@ -833,8 +841,8 @@ theorem chromaticNumber_kneserHypergraph_twoUniversalSevenGraph_three :
   rw [Hypergraph.chromaticNumber_kneserHypergraph_eq_one_iff]
   refine ⟨⟨{0, 1}, mem_toHypergraph_edgeSet_iff.mpr ⟨0, 1, by decide, rfl⟩⟩, ?_⟩
   intro F hFE hFfin hFcard hFdisj
-  have hex_pt : ∀ b : ↥F, ∃ x ∈ b.1, x.val < 2 := fun b ↦ by
-    obtain ⟨u, v, hadj, hpair⟩ := mem_toHypergraph_edgeSet_iff.mp (hFE b.2)
+  have hex_pt : ∀ b : ↥F, ∃ x ∈ b.val, x.val < 2 := fun b ↦ by
+    obtain ⟨u, v, hadj, hpair⟩ := mem_toHypergraph_edgeSet_iff.mp (hFE b.property)
     rcases (twoUniversalSevenGraph_adj.mp hadj).2 with hu | hv
     · exact ⟨u, hpair ▸ Set.mem_insert u {v}, hu⟩
     · exact ⟨v, hpair ▸ Set.mem_insert_of_mem u (Set.mem_singleton v), hv⟩
@@ -844,7 +852,7 @@ theorem chromaticNumber_kneserHypergraph_twoUniversalSevenGraph_three :
     have hval : (pt b₁).val = (pt b₂).val := congrArg (Fin.val : Fin 2 → ℕ) hEq
     have hpt_eq : pt b₁ = pt b₂ := Fin.ext hval
     by_contra hbne
-    exact Set.disjoint_left.mp (hFdisj b₁.2 b₂.2 (fun h ↦ hbne (Subtype.ext h)))
+    exact Set.disjoint_left.mp (hFdisj b₁.property b₂.property (fun h ↦ hbne (Subtype.ext h)))
       (hpt_mem b₁) (hpt_eq ▸ hpt_mem b₂)
   let _ : Fintype ↥F := hFfin.fintype
   have hle := Fintype.card_le_of_injective φ hφ_inj

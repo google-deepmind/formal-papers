@@ -31,6 +31,11 @@ singular-value decay for Hilbert–Schmidt integral operators:
 * `Real.antitone_le_exp_neg_rpow_of_pow_bound`
 * `MeasureTheory.singularValue_pow_le_of_polyellipse`
 * `MeasureTheory.singularValue_le_exp_neg_rpow_of_polyellipse`
+
+## References
+
+* Jiale Linghu, Yangshuai Wang, *Residual-Christoffel Sampling for Random Feature Collocation of
+  Linear PDEs*, arXiv:2607.13382 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ private lemma orthonormal_subtype_basis {E : Type*} [NormedAddCommGroup E] [Inne
     exact orthonormal_iff_ite.mp bV.orthonormal i j
   refine ⟨he_orth, fun v ↦ ?_⟩
   let s : E := ∑ j : Fin m, ⟪e j, v⟫_ℝ • e j
-  have hs_mem : s ∈ V := Submodule.sum_mem V fun j _ ↦ Submodule.smul_mem V _ (bV j).2
+  have hs_mem : s ∈ V := Submodule.sum_mem V fun j _ ↦ Submodule.smul_mem V _ (bV j).property
   refine V.eq_starProjection_of_mem_of_inner_eq_zero hs_mem fun w hw ↦ ?_
   have hw_repr : (⟨w, hw⟩ : V) = ∑ i : Fin m, ⟪bV i, ⟨w, hw⟩⟫_ℝ • bV i :=
     (bV.sum_repr' ⟨w, hw⟩).symm
@@ -249,9 +254,9 @@ private lemma slice_projection_enorm_sq_le {d : ℕ} (a b : Fin d → ℝ) (hab 
     (hφ_eq : ∀ α x, φ α x = MvPolynomial.eval (Complex.boxToCubeReal a b (fun i ↦ x i))
       (Polynomial.Chebyshev.mvChebyshev ℝ α))
     (q : (Fin d → ℕ) → Lp ℝ 2 μ)
-    (hq_all : ∀ᵐ y ∂μ, ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.1 y = φ α.1 y)
+    (hq_all : ∀ᵐ y ∂μ, ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.val y = φ α.val y)
     (V : Submodule ℝ (Lp ℝ 2 μ)) [FiniteDimensional ℝ V]
-    (hq_mem : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.1 ∈ V)
+    (hq_mem : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.val ∈ V)
     {m : ℕ} (e : Fin m → Lp ℝ 2 μ)
     (hP_eq : ∀ v : Lp ℝ 2 μ, V.starProjection v = ∑ j : Fin m, ⟪e j, v⟫_ℝ • e j)
     (K Kn : Lp ℝ 2 (μ.prod μ)) (w : Fin m → Lp ℝ 2 μ)
@@ -299,15 +304,15 @@ private lemma slice_projection_enorm_sq_le {d : ℕ} (a b : Fin d → ℝ) (hab 
     exact Finset.sum_congr rfl fun j _ ↦ hy_j j
   let cα : (Fin d → ℕ) → ℝ := fun α ↦
     (Polynomial.Chebyshev.mvBernsteinChebyshevCoeff (fun w ↦ F (Complex.cubeToBox a b w)) α).re
-  let v : Lp ℝ 2 μ := ∑ α : Polynomial.Chebyshev.mvCubeIndices d n, cα α.1 • q α.1
+  let v : Lp ℝ 2 μ := ∑ α : Polynomial.Chebyshev.mvCubeIndices d n, cα α.val • q α.val
   have hv_mem : v ∈ V := Submodule.sum_mem V fun α _ ↦ Submodule.smul_mem V _ (hq_mem α)
   have hv_ae : (⇑v : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[μ]
       fun y ↦ ∑ α ∈ Polynomial.Chebyshev.mvCubeIndices d n, cα α * φ α y := by
     have hsum_coe := Lp.coeFn_finsetSum
-      (Finset.univ : Finset (Polynomial.Chebyshev.mvCubeIndices d n)) (fun α ↦ cα α.1 • q α.1)
+      (Finset.univ : Finset (Polynomial.Chebyshev.mvCubeIndices d n)) (fun α ↦ cα α.val • q α.val)
     have hsmul_coe : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n,
-        ∀ᵐ y ∂μ, (cα α.1 • q α.1) y = cα α.1 * q α.1 y := fun α ↦
-      (Lp.coeFn_smul (cα α.1) (q α.1)).mono fun y hy ↦ by
+        ∀ᵐ y ∂μ, (cα α.val • q α.val) y = cα α.val * q α.val y := fun α ↦
+      (Lp.coeFn_smul (cα α.val) (q α.val)).mono fun y hy ↦ by
         rw [hy, Pi.smul_apply, smul_eq_mul]
     rw [← Filter.eventually_all] at hsmul_coe
     filter_upwards [hsum_coe, hsmul_coe, hq_all] with y hy_s hy_j hy_q
@@ -356,7 +361,7 @@ private lemma slice_projection_enorm_sq_le {d : ℕ} (a b : Fin d → ℝ) (hab 
   have hofReal : ‖k_col - V.starProjection k_col‖ₑ ≤ ENNReal.ofReal (C₀ * ρ ^ (-(n : ℤ))) := by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hdist_P
-  exact pow_le_pow_left' hofReal 2
+  exact pow_le_pow_left hofReal 2
 
 /-- **Cube-power singular-value decay for analytic Hilbert–Schmidt integral operators**:
 under a bounded holomorphic extension on `Complex.bernsteinPolyellipse a b ρ` ($\rho > 1$) in the
@@ -405,7 +410,7 @@ theorem singularValue_pow_le_of_polyellipse {d : ℕ} (a b : Fin d → ℝ) (hab
     exact Complex.boxToCubeReal_mem_Icc hab (hΩ hx) i
   let q : (Fin d → ℕ) → Lp ℝ 2 μ := fun α ↦ (hφ_mem α).toLp (φ α)
   let V : Submodule ℝ (Lp ℝ 2 μ) :=
-    Submodule.span ℝ (Set.range fun α : Polynomial.Chebyshev.mvCubeIndices d n ↦ q α.1)
+    Submodule.span ℝ (Set.range fun α : Polynomial.Chebyshev.mvCubeIndices d n ↦ q α.val)
   have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
   have hV_rank : Module.rank ℝ V ≤ ((n + 1) ^ d : ℕ) := by
     refine (rank_span_le _).trans (Cardinal.mk_range_le.trans ?_)
@@ -463,12 +468,12 @@ theorem singularValue_pow_le_of_polyellipse {d : ℕ} (a b : Fin d → ℝ) (hab
     ae_slice_eq_of_ae_prod (coeFn_finset_sum_prodMul e w)
   have hK_sub : ∀ᵐ x' ∂μ, ∀ᵐ y ∂μ, (K - Kn) (y, x') = K (y, x') - Kn (y, x') :=
     ae_slice_eq_of_ae_prod (Lp.coeFn_sub K Kn)
-  have hq_ae : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, ∀ᵐ y ∂μ, q α.1 y = φ α.1 y :=
-    fun α ↦ (hφ_mem α.1).coeFn_toLp
-  have hq_all : ∀ᵐ y ∂μ, ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.1 y = φ α.1 y := by
+  have hq_ae : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, ∀ᵐ y ∂μ, q α.val y = φ α.val y :=
+    fun α ↦ (hφ_mem α.val).coeFn_toLp
+  have hq_all : ∀ᵐ y ∂μ, ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.val y = φ α.val y := by
     rw [Filter.eventually_all]
     exact hq_ae
-  have hq_mem : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.1 ∈ V :=
+  have hq_mem : ∀ α : Polynomial.Chebyshev.mvCubeIndices d n, q α.val ∈ V :=
     fun α ↦ Submodule.subset_span ⟨α, rfl⟩
   have hslice_enorm : ∀ᵐ x' ∂μ,
       ∫⁻ y, ‖(K - Kn) (y, x')‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal (C₀ * ρ ^ (-(n : ℤ))) ^ 2 := by

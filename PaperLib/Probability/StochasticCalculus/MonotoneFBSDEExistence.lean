@@ -36,6 +36,12 @@ $s \in \{1, -1\}$.
   nonlinear coupled witness on `piGluedWienerProcess (Fin 2)` with `Nontrivial` path space.
 * `ProbabilityTheory.exists_nonunique_zeroMono_FBSDESolution`: sharpness counterexample with
   monotonicity constant $\beta_2 = 0$ admitting distinct solutions on $[0, 1]$.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,18 +241,13 @@ private lemma isVectorMultiItoProcess_det_zero_diff {Ω ι n : Type*} [Fintype �
     IsVectorMultiItoProcess ℱ B P (fun j ↦ hB.coord_isFilteredPreBrownianReal j)
       (fun t _ ↦ x_det t) (fun _ ↦ x_det 0) (fun t _ ↦ a_det t) 0 := fun i ↦ by
   rw [isMultiItoProcess_iff]
-  have ha_bi : BrownianIntegrable ℱ P (fun t (_ : Ω) ↦ (a_det t).ofLp i) := by
-    have hp : IsStronglyPredictable ℱ (fun t (_ : Ω) ↦ (a_det t).ofLp i) :=
-      ((ha_meas i).comp ℱ.measurable_fst_predictable).stronglyMeasurable
-    refine ⟨hp, fun S ↦ ?_⟩
-    obtain ⟨M, hM⟩ := ha_bdd S i
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-    refine (memLp_const M).mono (hp.mono ℱ.predictable_le_prod).aestronglyMeasurable ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
-      (by rw [timeMeasure_eq_nnvolume_restrict]; exact ae_restrict_mem measurableSet_Ioc)]
-      with p hpS
-    dsimp only [Function.uncurry]; rw [Real.norm_eq_abs]
-    exact (hM p.1 hpS.2).trans (le_abs_self M)
+  have ha_bi : BrownianIntegrable ℱ P (fun t (_ : Ω) ↦ (a_det t).ofLp i) :=
+    brownianIntegrable_fst (ha_meas i) fun S ↦ by
+      obtain ⟨M, hM⟩ := ha_bdd S i
+      refine (memLp_const M).mono (ha_meas i).aestronglyMeasurable ?_
+      filter_upwards [ae_mem_Ioc_timeMeasure S] with t ht
+      rw [Real.norm_eq_abs]
+      exact (hM t ht.2).trans (le_abs_self M)
   have hb0_bi : BrownianIntegrable ℱ P (fun (_ : ℝ≥0) (_ : Ω) ↦ (0 : ℝ)) :=
     (brownianIntegrable_const_iff (P := P)).mpr ⟨stronglyMeasurable_const, memLp_const 0⟩
   refine ⟨stronglyMeasurable_const, memLp_const _,

@@ -16,7 +16,7 @@ packing bounds in finite-dimensional Euclidean spaces.
 
 Given a direction vector $v \in E$, we define the orthogonal rejection
 $\mathrm{orthReject}_v(x) = x - \langle x, v \rangle v$, the affine line
-$\ell(p, v) = \{p + t v : t \in \mathbb{R}\}$ through $p \in E$, the closed $\delta$-tube
+$\ell(p, v) = \{p + t v: t \in \mathbb{R}\}$ through $p \in E$, the closed $\delta$-tube
 $T_\delta(p, v) = \mathrm{cthickening}_\delta(\ell(p, v))$, and the projective sine
 $\mathrm{dirSine}(v_1, v_2) = \sqrt{\max(0, 1 - \langle v_1, v_2 \rangle^2)}$ between directions.
 For unit vectors, $\mathrm{dirSine}$ equals $\sqrt{1 - \langle v_1, v_2 \rangle^2}$ and the norm of
@@ -29,7 +29,7 @@ $\dim_{\mathbb{R}} E - 1$.
 ## Main declarations
 
 - `Metric.orthReject`: rank-one orthogonal rejection $x \mapsto x - \langle x, v \rangle v$.
-- `Metric.lineThrough`: affine line $\{p + t v : t \in \mathbb{R}\}$ through $p$ along $v$.
+- `Metric.lineThrough`: affine line $\{p + t v: t \in \mathbb{R}\}$ through $p$ along $v$.
 - `Metric.closedTube`: closed $\delta$-tube $\mathrm{cthickening}_\delta(\ell(p, v))$.
 - `Metric.dirSine`, `Metric.dirSine_eq_sqrt_of_abs_inner_le_one`, `Metric.dirSine_of_norm_eq_one`:
   projective sine $\sqrt{\max(0, 1 - \langle v_1, v_2 \rangle^2)}$ between directions and its
@@ -55,11 +55,11 @@ $\dim_{\mathbb{R}} E - 1$.
 
 ## Source correspondence
 
-- `\label{sec:tube_geometry}`: `Metric.orthReject`, `Metric.lineThrough`, `Metric.closedTube`,
+- `Metric.orthReject`, `Metric.lineThrough`, `Metric.closedTube`,
   `Metric.dirSine`, `Metric.dirSine_mul_dist_le_four_mul`,
   `Metric.card_le_of_pairwise_le_dist_sphere_dirSine_le`,
   `Metric.card_le_of_isSeparated_sphere_dirSine_le`
-- `\label{def:tube_and_dir_sine}`: `Metric.orthReject`, `Metric.orthReject_def`,
+- `Metric.orthReject`, `Metric.orthReject_def`,
   `Metric.orthReject_apply`, `Metric.orthReject_zero_right`, `Metric.orthReject_zero_left`,
   `Metric.orthReject_self_of_norm_eq_one`, `Metric.orthReject_neg_left`, `Metric.orthReject_add`,
   `Metric.orthReject_sub`, `Metric.orthReject_smul`, `Metric.lineThrough`,
@@ -70,7 +70,7 @@ $\dim_{\mathbb{R}} E - 1$.
   `Metric.dirSine_eq_sqrt_of_abs_inner_le_one`, `Metric.dirSine_of_norm_eq_one`,
   `Metric.dirSine_nonneg`, `Metric.dirSine_comm`, `Metric.dirSine_neg_left`,
   `Metric.dirSine_neg_right`, `Metric.dirSine_self_of_norm_eq_one`
-- `\label{lem:tube_distance_and_dir_sine}`: `Metric.inner_orthReject_self`,
+- `Metric.inner_orthReject_self`,
   `Metric.norm_sq_eq_inner_sq_add_norm_orthReject_sq`, `Metric.norm_orthReject_le`,
   `Metric.infDist_lineThrough_eq_norm_orthReject`, `Metric.mem_closedTube_iff_norm_orthReject_le`,
   `Metric.norm_orthReject_sub_le_two_mul_of_mem_closedTube`,
@@ -79,10 +79,10 @@ $\dim_{\mathbb{R}} E - 1$.
   `Metric.min_norm_sub_norm_add_le_sqrt_two_mul_dirSine`,
   `Metric.mem_closedBall_or_neg_of_dirSine_le`, `Metric.dirSine_triangle`,
   `Metric.exists_unit_orthogonal_and_collinear_dirSine_euclideanSpace`
-- `\label{thm:sharp_tube_intersection}`: `Metric.one_sub_abs_inner_mul_norm_sq_le`,
+- `Metric.one_sub_abs_inner_mul_norm_sq_le`,
   `Metric.dirSine_sq_mul_norm_sq_le`, `Metric.dirSine_mul_dist_le_four_mul`,
   `Metric.dirSine_unitChord_mul_dist_le_two_mul`
-- `\label{thm:spherical_cap_packing}`: `Metric.norm_sub_le_sqrt_two_mul_norm_orthReject_sub`,
+- `Metric.norm_sub_le_sqrt_two_mul_norm_orthReject_sub`,
   `Metric.card_le_of_pairwise_le_dist_sphere_inter_closedBall`,
   `Metric.card_le_of_isSeparated_sphere_inter_closedBall`,
   `Metric.card_le_of_pairwise_le_dist_sphere_dirSine_le`,
@@ -558,7 +558,7 @@ private lemma pairwise_le_dist_of_isSeparated {X : Type*} [PseudoMetricSpace X] 
     {A : Set X} (h : Metric.IsSeparated δ A) : A.Pairwise fun x y ↦ (δ : ℝ) ≤ dist x y :=
   fun x hx y hy hne ↦ by
     have hlt : (δ : ℝ≥0∞) < edist x y := h hx hy hne
-    rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist] at hlt
+    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at hlt
     exact hlt.le
 
 /-- **Codimension-one spherical cap packing bound.** In a finite-dimensional real inner product
@@ -615,7 +615,7 @@ theorem card_le_of_pairwise_le_dist_sphere_inter_closedBall [FiniteDimensional �
       have hε₀_le : ε₀ ≤ dist (f x) (f y) := by
         rw [div_le_iff₀' hsqrt_pos]
         exact hxy.trans (hdist_le hx hy)
-      rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist]
+      rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
       exact ht_lt.trans_le hε₀_le
     have hpack := TauCeti.card_le_of_isSeparated_of_subset_closedBall hε hsep_img hball
     rwa [Finset.card_image_of_injOn hinj, hdim] at hpack

@@ -4,11 +4,13 @@ public import PaperLib.Geometry.Contact.GeneralizedContactExamples
 public import PaperLib.Geometry.Contact.ContactFormExample
 public import PaperLib.Geometry.Contact.Sasakian
 
--- Proof-only: expose unexposed `GeneralizedContact` definitions for local bridge lemmas.
-import all PaperLib.Geometry.Contact.GeneralizedContact
+import PaperLib.Geometry.Contact.GeneralizedContact
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.Riemannian.Section
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -75,7 +77,7 @@ def riemannianGeneralizedMetric (x : M) : LinearGeneralizedMetric (TangentSpace 
     { toFun u := (rieszDual (I := I) x u.2.toContinuousLinearMap,
         ((rieszDual (I := I) x).symm u.1).toLinearMap)
       map_add' _ _ := Prod.ext (by simp) (LinearMap.ext fun _ ↦ by simp)
-      map_smul' _ _ := Prod.ext (by simp) (LinearMap.ext fun _ ↦ by simp [rieszDual_symm_apply]) }
+      map_smul' _ _ := Prod.ext (by simp) (LinearMap.ext fun _ ↦ by simp) }
   symm_pairing u v := by
     simp only [LinearMap.coe_mk, AddHom.coe_mk, generalizedPairing_apply,
       ContinuousLinearMap.coe_coe, rieszDual_symm_apply]
@@ -93,7 +95,7 @@ def riemannianGeneralizedMetric (x : M) : LinearGeneralizedMetric (TangentSpace 
         (rieszDual (I := I) x).symm X := ContinuousLinearMap.ext fun _ ↦ rfl
     change (rieszDual (I := I) x) (LinearMap.toContinuousLinearMap
       ((rieszDual (I := I) x).symm X : TangentSpace I x →ₗ[ℝ] ℝ)) = X
-    rw [hclm]; simp
+    rw [hclm]; exact (rieszDual (I := I) x).apply_symm_apply X
   pos_def u hu := by
     rcases u with ⟨X, α⟩; set r := rieszDual (I := I) x α.toContinuousLinearMap
     have hp : generalizedPairing (r, ((rieszDual (I := I) x).symm X).toLinearMap) (X, α) =
@@ -209,7 +211,7 @@ def ofAlmostContactMetric (S : AlmostContactMetricStructure I M) :
         neg_neg, S.φ_apply_φ, map_add, map_neg, map_smul, smul_eq_mul, RCLike.conj_to_real]; ring
     have h2 : ((rieszDual (I := I) x).symm (S.φ x X)).toLinearMap ∘ₗ S.φ x =
         ((rieszDual (I := I) x).symm X).toLinearMap - S.η x X • S.η x := by
-      ext v; simp [rieszDual_symm_apply, S.inner_φ_φ']
+      ext v; simp [S.inner_φ_φ']
     refine Prod.ext ?_ ?_
     · simpa [generalizedPairing_apply, rieszDual_symm_apply, LinearMap.comp_apply,
         ← SmoothAlmostContactStructure.φ_def, ← SmoothAlmostContactStructure.ξ_def,
@@ -270,10 +272,10 @@ theorem isStrong_ofAlmostContactMetric_iff {S : AlmostContactMetricStructure I M
           · simpa using hVx.symm,
         mextDerivₗ_apply, SmoothForm.mextDeriv_apply_one (x := x) hmdξ
           (hV.contMDiffAt.mdifferentiableAt (by simp)),
-        show (fun y ↦ S'.etaSmoothForm.1 y ![S'.ξ y]) = fun _ ↦ (1 : ℝ) from funext fun y ↦ by
+        show (fun y ↦ S'.etaSmoothForm.val y ![S'.ξ y]) = fun _ ↦ (1 : ℝ) from funext fun y ↦ by
           rw [S'.etaSmoothForm_apply, toSmoothAlmostContact_η, toSmoothAlmostContact_ξ, S.η_ξ],
         mvfderiv_const, zero_apply, sub_zero,
-        show (fun y ↦ S'.etaSmoothForm.1 y ![V y]) = fun y ↦ S.η y (V y) from funext fun y ↦ by
+        show (fun y ↦ S'.etaSmoothForm.val y ![V y]) = fun y ↦ S.η y (V y) from funext fun y ↦ by
           rw [S'.etaSmoothForm_apply, toSmoothAlmostContact_η],
         S'.etaSmoothForm_apply, toSmoothAlmostContact_η, ← hξeq]
       exact hcm

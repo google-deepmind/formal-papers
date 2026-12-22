@@ -28,6 +28,11 @@ the categories `BCov` and `SupLat`, and the categorical duality `BCov ≌ SupLat
   `SupLat.opToBCov`, `BCov.equivSupLatOp`, `BCov.canonicalBaseIso`,
   `BCov.baseIsoOfIsSuplatticeBase`.
 - **Part 5**: Nontrivial positive and negative witnesses on `Fin 2` and `Set (Fin 2)`.
+
+## References
+
+* Lingyuan Ye, *Unification of Modal Logic via Topological Categories*, arXiv:2203.06596 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -703,8 +708,8 @@ namespace BCov
 /-- Setoid on cover-respecting relations from `𝒮₁` to `𝒮₂` modulo `CoverRelEquiv`. -/
 def relSetoid (𝒮₁ 𝒮₂ : BasicCover.{u}) :
     Setoid {s : 𝒮₁ → 𝒮₂ → Prop // RespectsCovers 𝒮₁ 𝒮₂ s} where
-  r x y := CoverRelEquiv 𝒮₁ 𝒮₂ x.1 y.1
-  iseqv := ⟨fun x ↦ coverRelEquiv_refl _ _ x.1, coverRelEquiv_symm, coverRelEquiv_trans⟩
+  r x y := CoverRelEquiv 𝒮₁ 𝒮₂ x.val y.val
+  iseqv := ⟨fun x ↦ coverRelEquiv_refl _ _ x.val, coverRelEquiv_symm, coverRelEquiv_trans⟩
 
 /-- Morphisms in `BCov`: equivalence classes of cover-respecting relations modulo `CoverRelEquiv`.
 -/
@@ -718,9 +723,9 @@ instance instCategory : Category.{u} BCov.{u} where
     (fun (x : {s : 𝒮₁ → 𝒮₂ → Prop // RespectsCovers 𝒮₁ 𝒮₂ s})
          (y : {t : 𝒮₂ → 𝒮₃ → Prop // RespectsCovers 𝒮₂ 𝒮₃ t}) ↦
       (Quotient.mk (relSetoid 𝒮₁ 𝒮₃)
-        ⟨relComp y.1 x.1, respectsCovers_relComp x.2 y.2⟩ : Hom 𝒮₁ 𝒮₃))
+        ⟨relComp y.val x.val, respectsCovers_relComp x.property y.property⟩ : Hom 𝒮₁ 𝒮₃))
     (fun x₁ _ _ _ (hx : CoverRelEquiv _ _ _ _) (hy : CoverRelEquiv _ _ _ _) ↦
-      Quotient.sound (s := relSetoid 𝒮₁ 𝒮₃) (coverRelEquiv_comp_congr x₁.2 hx hy)) f g
+      Quotient.sound (s := relSetoid 𝒮₁ 𝒮₃) (coverRelEquiv_comp_congr x₁.property hx hy)) f g
   id_comp {𝒮₁ 𝒮₂} f := by
     obtain ⟨⟨s, _⟩, rfl⟩ := Quotient.exists_rep f; refine Quotient.sound (s := relSetoid _ _) ?_
     change CoverRelEquiv 𝒮₁ 𝒮₂ (relComp s (relId 𝒮₁)) s
@@ -820,18 +825,19 @@ variable {𝒮₁ 𝒮₂ 𝒮₃ : BasicCover.{u}}
 def toSupHom (f : 𝒮₁ ⟶ 𝒮₂) : sSupHom (CoverQuotient 𝒮₂) (CoverQuotient 𝒮₁) :=
   Quotient.lift (fun x : {s : 𝒮₁ → 𝒮₂ → Prop // RespectsCovers 𝒮₁ 𝒮₂ s} ↦
     let liftFn : CoverQuotient 𝒮₂ → CoverQuotient 𝒮₁ :=
-      Quotient.lift (fun U : Set 𝒮₂ ↦ CoverQuotient.mk (relPreimage x.1 U))
-        fun U V hUV ↦ CoverQuotient.mk_eq_mk_iff.mpr ⟨x.2 U V hUV.1, x.2 V U hUV.2⟩
+      Quotient.lift (fun U : Set 𝒮₂ ↦ CoverQuotient.mk (relPreimage x.val U))
+        fun U V hUV ↦ CoverQuotient.mk_eq_mk_iff.mpr ⟨x.property U V hUV.1, x.property V U hUV.2⟩
     { toFun := liftFn
       map_sSup' := fun S ↦ le_antisymm (by
-        change CoverQuotient.mk (relPreimage x.1 (⋃₀ {U : Set 𝒮₂ | CoverQuotient.mk U ∈ S})) ≤ _
+        change CoverQuotient.mk (relPreimage x.val (⋃₀ {U : Set 𝒮₂ | CoverQuotient.mk U ∈ S})) ≤ _
         rw [CoverQuotient.mk_le_iff]; rintro a ⟨b, ⟨U, hUS, hbU⟩, hab⟩
-        have hmem : CoverQuotient.mk (relPreimage x.1 U) ∈ liftFn '' S := ⟨_, hUS, rfl⟩
+        have hmem : CoverQuotient.mk (relPreimage x.val U) ∈ liftFn '' S := ⟨_, hUS, rfl⟩
         exact le_trans (CoverQuotient.mkSingleton_le_mk_iff.mpr
-          (𝒮₁.mem (⟨b, hbU, hab⟩ : a ∈ relPreimage x.1 U))) (le_sSup hmem))
+          (𝒮₁.mem (⟨b, hbU, hab⟩ : a ∈ relPreimage x.val U))) (le_sSup hmem))
         (sSup_le fun _ ⟨q, hqS, e⟩ ↦ by
           obtain ⟨U, rfl⟩ := CoverQuotient.exists_rep q
-          exact e ▸ CoverQuotient.mk_mono (relPreimage_mono x.1 (Set.subset_sUnion_of_mem hqS))) })
+          exact e ▸ CoverQuotient.mk_mono (relPreimage_mono x.val
+            (Set.subset_sUnion_of_mem hqS))) })
     (fun _ _ (hxy : CoverRelEquiv _ _ _ _) ↦ sSupHom.ext fun q ↦ by
       obtain ⟨U, rfl⟩ := CoverQuotient.exists_rep q; exact CoverQuotient.mk_eq_mk_iff.mpr (hxy U)) f
 
@@ -1023,7 +1029,7 @@ theorem exists_refl_not_isBasicCover_finTwo :
   rcases h.trans (Or.inr (Or.inl ⟨rfl, rfl⟩) : cov 0 {1})
       (fun _ hu ↦ Or.inr (Or.inr ⟨Set.mem_singleton_iff.mp hu, rfl⟩)) with hm | ⟨_, he⟩ | ⟨h01, _⟩
   · exact hm
-  · exact Set.empty_ne_singleton (1 : Fin 2) he
+  · exact (Set.singleton_nonempty (1 : Fin 2)).ne_empty he.symm
   · exact Fin.zero_ne_one h01
 
 /-- Negative basic-cover witness on `Fin 2`: satisfies transitivity, fails reflexivity. -/
@@ -1038,8 +1044,8 @@ theorem exists_isSuplatticeBase_proper_setFinTwo :
     ∃ B : Set (Set (Fin 2)), B ≠ Set.univ ∧ IsSuplatticeBase B := by
   refine ⟨{{0}, {1}}, fun h ↦ ?_, fun p ↦ le_antisymm (sSup_le fun _ ha ↦ ha.2) fun x hxp ↦ ?_⟩
   · rcases (h ▸ Set.mem_univ (∅ : Set (Fin 2)) : ∅ ∈ ({{0}, {1}} : Set (Set (Fin 2)))) with h0 | h1
-    · exact Set.empty_ne_singleton (0 : Fin 2) h0
-    · exact Set.empty_ne_singleton (1 : Fin 2) h1
+    · exact (Set.singleton_nonempty (0 : Fin 2)).ne_empty h0.symm
+    · exact (Set.singleton_nonempty (1 : Fin 2)).ne_empty h1.symm
   · refine Set.mem_sUnion.mpr ⟨{x}, ⟨?_, Set.singleton_subset_iff.mpr hxp⟩, Set.mem_singleton x⟩
     match x with | ⟨0, _⟩ => exact Or.inl rfl | ⟨1, _⟩ => exact Or.inr rfl
 

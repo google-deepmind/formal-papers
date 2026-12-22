@@ -33,6 +33,11 @@ $R \times R$ via `PaperLib.CommJordan.dotBilin`.
   `PaperLib.CommJordan.exists_ne_zero_not_isJordanInvertible_spinFactor_dotBilin`,
   `PaperLib.CommJordan.ideal_eq_top_spinFactor_dotBilin`,
   `PaperLib.CommJordan.exists_idempotent_nontrivial_peirce_spinFactor_dotBilin`
+
+## References
+
+* Per Bäck, Patrik Lundström, Johan Öinert, Johan Richter, *Ore extensions of abelian groups
+  with operators*, arXiv:2410.16761 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

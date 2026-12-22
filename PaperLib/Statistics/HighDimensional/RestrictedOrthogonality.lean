@@ -32,6 +32,12 @@ and Schur-complement spectral norm inequalities over any `[RCLike 𝕜]` (`ℝ` 
   `Matrix.l2OpNorm_gram_inv_mul_conjTranspose_le_of_rip`,
   `Matrix.re_dotProduct_schur_ge_of_rip`,
   `Matrix.l2OpNorm_schur_inv_le_of_rip`.
+
+## References
+
+* Wei Lu, Namrata Vaswani, *Modified Basis Pursuit Denoising(MODIFIED-BPDN) for Noisy
+  Compressive Sensing with Partially Known Support*, arXiv:0910.1623 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -321,8 +327,8 @@ theorem isRCLikeRestrictedOrthogonal_real_iff [Fintype I] [Fintype J]
     fun ⟨hθ, h⟩ ↦ ⟨hθ, fun S S' hdisj hS hS' u v ↦ ?_⟩⟩
   · have hSu : (sparseSupport u).card ≤ s := isSparseVec_iff_card_sparseSupport_le.mp hu
     have hSv : (sparseSupport v).card ≤ s' := isSparseVec_iff_card_sparseSupport_le.mp hv
-    set uS : sparseSupport u → ℝ := fun j ↦ u j.1
-    set vS : sparseSupport v → ℝ := fun j ↦ v j.1
+    set uS : sparseSupport u → ℝ := fun j ↦ u j.val
+    set vS : sparseSupport v → ℝ := fun j ↦ v j.val
     have hu_ext : zeroExtend (sparseSupport u) uS = u := by
       ext j
       by_cases hj : j ∈ sparseSupport u

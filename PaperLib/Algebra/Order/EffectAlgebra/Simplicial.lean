@@ -34,6 +34,12 @@ $E_{\mathbf{u}} \cong \prod_{i=1}^r C_{u_i}$.
   `PaperLib.EffectAlgebra.simplicialIntervalSingletonIso`: finite chains
   $C_n = \{0, \dots, n\}$, simplicial intervals $E_{\mathbf{u}} = [0, \mathbf{u}]$, and canonical
   product isomorphisms $E_{\mathbf{u}} \cong \prod_i C_{u_i}$ and $E_{(n)} \cong C_n$.
+
+## References
+
+* Joaquim Reizi Higuchi, *The first fatal axiom for weakened sequential products on finite
+  MV-effect algebras: Local obstruction, exact low-rank classification, and the rank-one
+  boundary case*, arXiv:2604.03324 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,7 +398,7 @@ theorem le_def {x y : Chain n} : x ≤ y ↔ x.val ≤ y.val := by rfl
 @[expose]
 def equivFin (n : ℕ) : Chain n ≃ Fin (n + 1) where
   toFun x := ⟨x.val, Nat.lt_succ_of_le x.le_bound⟩
-  invFun i := ⟨i.1, Nat.le_of_lt_succ i.2⟩
+  invFun i := ⟨i.val, Nat.le_of_lt_succ i.isLt⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -680,10 +686,10 @@ def toIntIcc (u : Fin r → ℕ) :
     SimplicialInterval u ≃ Set.Icc (0 : Fin r → ℤ) (fun i ↦ (u i : ℤ)) where
   toFun x := ⟨fun i ↦ (x i : ℤ),
     ⟨fun i ↦ Int.natCast_nonneg _, fun i ↦ Int.ofNat_le.mpr (x.apply_le_bound i)⟩⟩
-  invFun z := ⟨fun i ↦ (z.1 i).toNat, fun i ↦ by
-    exact (Int.toNat_le).mpr (z.2.2 i)⟩
+  invFun z := ⟨fun i ↦ (z.val i).toNat, fun i ↦ by
+    exact (Int.toNat_le).mpr (z.property.2 i)⟩
   left_inv x := ext fun i ↦ Int.toNat_natCast (x i)
-  right_inv z := Subtype.ext <| funext fun i ↦ Int.toNat_of_nonneg (z.2.1 i)
+  right_inv z := Subtype.ext <| funext fun i ↦ Int.toNat_of_nonneg (z.property.1 i)
 
 end SimplicialInterval
 

@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Combinatorics.DistanceRegular.EdgeRegular
 public import PaperLib.Combinatorics.ElectricalNetwork.Platonic
-public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Locally Pentagonal Graphs and Characterization of the Icosahedron
@@ -40,6 +40,11 @@ and is isomorphic to `SimpleGraph.icosahedronGraph`.
 * `SimpleGraph.nonempty_iso_icosahedronGraph_of_isEdgeRegularWith`
 * `SimpleGraph.nonempty_iso_icosahedronGraph_iff`
 * `SimpleGraph.nonempty_iso_icosahedronGraph_iff_isEdgeRegularWith`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -367,13 +372,14 @@ theorem nonempty_induce_neighborSet_iso_cycleGraph_five {V : Type*} [Fintype V]
   have hHreg : H.IsRegularOfDegree 2 := by
     intro u
     rw [← H.card_neighborSet_eq_degree u]
-    have heq : H.neighborSet u ≃ G.commonNeighbors x u.1 :=
-      { toFun := fun w ↦ ⟨w.1.1, (G.mem_commonNeighbors).mpr ⟨w.1.2, w.2⟩⟩
+    have heq : H.neighborSet u ≃ G.commonNeighbors x u.val :=
+      { toFun := fun w ↦ ⟨w.val.val, (G.mem_commonNeighbors).mpr ⟨w.val.property, w.property⟩⟩
         invFun := fun w ↦
-          ⟨⟨w.1, ((G.mem_commonNeighbors).mp w.2).1⟩, ((G.mem_commonNeighbors).mp w.2).2⟩
+          ⟨⟨w.val, ((G.mem_commonNeighbors).mp w.property).1⟩,
+            ((G.mem_commonNeighbors).mp w.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    rw [Fintype.card_congr heq, hlam x u.1 u.2]
+    rw [Fintype.card_congr heq, hlam x u.val u.property]
   exact nonempty_iso_cycleGraph_five_of_isRegularOfDegree_two hcard hHreg
 
 /-- In any `(v, 5, 2)`-edge-regular graph, every open neighborhood induces a graph isomorphic to
@@ -444,13 +450,13 @@ private lemma exists_secondRingData {V : Type*} [Fintype V] [DecidableEq V]
     Nonempty (SecondRingData G u₀) := by
   obtain ⟨φ₀⟩ := nonempty_induce_neighborSet_iso_cycleGraph_five hreg hlam u₀
   let ψ₀ : cycleGraph 5 ≃g G.induce (G.neighborSet u₀) := φ₀.symm
-  let a : Fin 5 → V := fun i ↦ (ψ₀ i).1
+  let a : Fin 5 → V := fun i ↦ (ψ₀ i).val
   have ha_inj : Function.Injective a := fun i j hij ↦ ψ₀.injective (Subtype.ext hij)
-  have ha_u0 : ∀ i : Fin 5, G.Adj u₀ (a i) := fun i ↦ (ψ₀ i).2
+  have ha_u0 : ∀ i : Fin 5, G.Adj u₀ (a i) := fun i ↦ (ψ₀ i).property
   have ha_ne_u0 : ∀ i : Fin 5, a i ≠ u₀ := fun i ↦ (ha_u0 i).ne.symm
   have hu0_nbr : ∀ v : V, G.Adj u₀ v ↔ ∃ i : Fin 5, v = a i := by
     intro v
-    refine ⟨fun hv ↦ ⟨φ₀ ⟨v, hv⟩, by change v = (ψ₀ (φ₀ ⟨v, hv⟩)).1; simp [ψ₀]⟩, ?_⟩
+    refine ⟨fun hv ↦ ⟨φ₀ ⟨v, hv⟩, by change v = (ψ₀ (φ₀ ⟨v, hv⟩)).val; simp [ψ₀]⟩, ?_⟩
     rintro ⟨i, rfl⟩; exact ha_u0 i
   have ha_adj : ∀ i j : Fin 5, G.Adj (a i) (a j) ↔ (cycleGraph 5).Adj i j :=
     fun i j ↦ ψ₀.map_adj_iff

@@ -548,7 +548,8 @@ theorem circlePoissonKernel_coe_eq {r : ℝ} (hr : |r| < 1) (t : ℝ) :
   set θ : ℝ := 2 * Real.pi * t / T
   have h1 : 1 - (r : ℂ) * fourier 1 (t : AddCircle T) =
       ((1 - r * Real.cos θ : ℝ) : ℂ) + ((-(r * Real.sin θ) : ℝ) : ℂ) * Complex.I := by
-    rw [TauCeti.fourier_one_coe_apply, Complex.ofReal_sub, Complex.ofReal_one,
+    rw [TauCeti.fourier_coe_apply_eq_cos_add_sin, Int.cast_one, mul_one,
+      Complex.ofReal_sub, Complex.ofReal_one,
       Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_mul]
     ring
   rw [h1, ← Complex.normSq_eq_norm_sq]

@@ -8,9 +8,10 @@ public import TauCeti.GroupTheory.Amenable.Foelner
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.MeasureTheory.Constructions.CylinderApproximation
+import TauCeti.MeasureTheory.Constructions.Cylinder.Approximation
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
+import TauCeti.MeasureTheory.Measure.UnitIntervalMap
 
 /-!
 # Generalized Bernoulli Shifts and Exact Amenable Entropy Formulas
@@ -105,8 +106,8 @@ private lemma partitionEntropy_ofFibers {X κ : Type*} [MeasurableSpace X] [Fint
       (Finset.univ.image fun w : κ ↦ g ⁻¹' {w}).erase ∅ by
     ext B; simp only [Finpartition.mem_ofFibers_parts, mem_erase, Finset.mem_image,
       Finset.mem_univ, true_and]
-    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
-    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
+    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
     exact ⟨x, by simpa using hx ▸ rfl⟩]
   exact sum_erase_empty_image Finset.univ (fun w : κ ↦ g ⁻¹' {w})
     (fun _ _ _ _ hne ↦ (Set.disjoint_singleton.mpr hne).preimage g) _ (by simp [Measure.real])
@@ -378,7 +379,7 @@ theorem tendsto_measure_preimage_smul_inter {G K : Type*} [Group G]
       exact hg (Finset.mem_mul.mpr ⟨a, ha, (g⁻¹ • a)⁻¹, Finset.inv_mem_inv hk₂,
         by simp [smul_eq_mul]⟩)
     let φ : (F₁' → K) → (F₁ → K) := fun u i ↦
-      u ⟨g⁻¹ * i.1, Finset.mem_smul_finset.mpr ⟨i.1, i.2, rfl⟩⟩
+      u ⟨g⁻¹ * i.val, Finset.mem_smul_finset.mpr ⟨i.val, i.property, rfl⟩⟩
     have hmul_eq : μ.real ((g • ·) ⁻¹' C₁ ∩ C₂) = μ.real C₁ * μ.real C₂ := by
       have hind := hindep.indepFun_finset F₁' F₂ hdisj (fun i ↦ measurable_pi_apply i)
       have hmeas_eq : μ ((g • ·) ⁻¹' C₁ ∩ C₂) = μ ((g • ·) ⁻¹' C₁) * μ C₂ :=
@@ -512,7 +513,7 @@ theorem measure_fixedBy_eq_zero_of_exists_measure_lt_one {G K : Type*} [Group G]
   let baseCyl (y : I → Bool) : Set (BernoulliShift G K) := {ω | ∀ k ∈ I, ω k ∈ tB y k}
   let diagCyl (y : I → Bool) : Set (BernoulliShift G K) := {ω | ∀ k ∈ I ∪ g⁻¹ • I, ω k ∈ tD y k}
   have hsub : fixedBy (BernoulliShift G K) g ⊆ ⋃ y : I → Bool, diagCyl y := fun ω hω ↦ by
-    rw [Set.mem_iUnion]; refine ⟨fun i ↦ decide (ω i.1 ∈ E), fun k _ ↦ ?_⟩
+    rw [Set.mem_iUnion]; refine ⟨fun i ↦ decide (ω i.val ∈ E), fun k _ ↦ ?_⟩
     have hxk : ω k = ω (g * k) := by
       simpa [smul_apply] using congrArg (· (g * k)) (mem_fixedBy.mp hω)
     dsimp only [tD]; split_ifs with hkI hy₁ hgkI hy₂
@@ -580,29 +581,30 @@ theorem partitionEntropy_groupRefinement_coordPartition {G K : Type*} [Group G] 
   classical
   have hpre_ne (A : Set K) (hA : A ∈ P₀.parts) :
       ((fun ω : BernoulliShift G K ↦ ω 1) ⁻¹' A) ≠ ∅ := by
-    obtain ⟨k₀, hk₀⟩ := Set.nonempty_iff_ne_empty.mpr (P₀.ne_bot hA)
-    exact Set.nonempty_iff_ne_empty.mp ⟨ofFn fun _ ↦ k₀, hk₀⟩
+    obtain ⟨k₀, hk₀⟩ := Set.ne_empty_iff_nonempty.mp (P₀.ne_bot hA)
+    exact Set.ne_empty_iff_nonempty.mpr ⟨ofFn fun _ ↦ k₀, hk₀⟩
   have hpre_inj : Set.InjOn (fun A : Set K ↦ (fun ω : BernoulliShift G K ↦ ω 1) ⁻¹' A)
       (P₀.parts : Set (Set K)) := fun A₁ h₁ A₂ h₂ h12 ↦ by
     dsimp only at h12; by_contra hne
-    obtain ⟨ω, hω⟩ := Set.nonempty_iff_ne_empty.mpr (hpre_ne A₁ h₁)
+    obtain ⟨ω, hω⟩ := Set.ne_empty_iff_nonempty.mp (hpre_ne A₁ h₁)
     have hω₂ : ω ∈ (fun ω : BernoulliShift G K ↦ ω 1) ⁻¹' A₂ := h12 ▸ hω
     exact Set.disjoint_left.mp (P₀.disjoint h₁ h₂ hne) hω hω₂
   let ePart : P₀.parts ≃ (coordPartition G P₀).parts := Equiv.ofBijective
-    (fun A ↦ ⟨(fun ω ↦ ω 1) ⁻¹' A.1, Finpartition.mem_parts_preimage_iff.mpr
-      ⟨hpre_ne A.1 A.2, A.1, A.2, rfl⟩⟩)
-    ⟨fun A₁ A₂ h ↦ Subtype.ext (hpre_inj A₁.2 A₂.2 (congrArg Subtype.val h)), fun C ↦ by
-      obtain ⟨_, A, hA, hCA⟩ := Finpartition.mem_parts_preimage_iff.mp C.2
+    (fun A ↦ ⟨(fun ω ↦ ω 1) ⁻¹' A.val, Finpartition.mem_parts_preimage_iff.mpr
+      ⟨hpre_ne A.val A.property, A.val, A.property, rfl⟩⟩)
+    ⟨fun A₁ A₂ h ↦ Subtype.ext (hpre_inj A₁.property A₂.property
+        (congrArg Subtype.val h)), fun C ↦ by
+      obtain ⟨_, A, hA, hCA⟩ := Finpartition.mem_parts_preimage_iff.mp C.property
       exact ⟨⟨A, hA⟩, Subtype.ext hCA⟩⟩
   let F' : Finset G := F.map ⟨Inv.inv, inv_injective⟩
-  let eF : F ≃ F' := ⟨fun g ↦ ⟨g.1⁻¹, Finset.mem_map.mpr ⟨g.1, g.2, rfl⟩⟩,
-    fun h ↦ ⟨h.1⁻¹, by obtain ⟨g, hg, e⟩ := Finset.mem_map.mp h.2; simpa [← e] using hg⟩,
-    fun g ↦ Subtype.ext (inv_inv g.1), fun h ↦ Subtype.ext (inv_inv h.1)⟩
+  let eF : F ≃ F' := ⟨fun g ↦ ⟨g.val⁻¹, Finset.mem_map.mpr ⟨g.val, g.property, rfl⟩⟩,
+    fun h ↦ ⟨h.val⁻¹, by obtain ⟨g, hg, e⟩ := Finset.mem_map.mp h.property; simpa [← e] using hg⟩,
+    fun g ↦ Subtype.ext (inv_inv g.val), fun h ↦ Subtype.ext (inv_inv h.val)⟩
   let eMap : (F' → P₀.parts) ≃ (F → (coordPartition G P₀).parts) := Equiv.arrowCongr eF.symm ePart
   rw [partitionEntropy_def, sum_parts_groupRefinement (coordPartition G P₀) F _ (by simp),
     tsum_fintype, ← Fintype.sum_equiv eMap
-      (fun u : F' → P₀.parts ↦ Real.negMulLog (∏ h : F', ν.real (u h).1)) _ fun u ↦ ?_]
-  · have hw1 : ∑ A : P₀.parts, ν.real A.1 = 1 := by
+      (fun u : F' → P₀.parts ↦ Real.negMulLog (∏ h : F', ν.real (u h).val)) _ fun u ↦ ?_]
+  · have hw1 : ∑ A : P₀.parts, ν.real A.val = 1 := by
       have hsup : (⋃ A ∈ P₀.parts, A) = Set.univ := by
         simpa [Finset.sup_id_set_eq_sUnion] using P₀.sup_parts
       rw [Finset.sum_coe_sort P₀.parts (fun A ↦ ν.real A),
@@ -611,24 +613,24 @@ theorem partitionEntropy_groupRefinement_coordPartition {G K : Type*} [Group G] 
     rw [sum_negMulLog_prod hw1, Fintype.card_coe, Finset.card_map,
       Finset.sum_coe_sort P₀.parts (fun A ↦ Real.negMulLog (ν.real A)), ← partitionEntropy_def]
   · congr 1
-    let t : G → Set K := fun h ↦ if hh : h ∈ F' then (u ⟨h, hh⟩).1 else Set.univ
+    let t : G → Set K := fun h ↦ if hh : h ∈ F' then (u ⟨h, hh⟩).val else Set.univ
     have ht : ∀ h ∈ F', MeasurableSet (t h) := fun h hh ↦ by
-      simp only [t, hh, dite_true]; exact hP₀ _ (u ⟨h, hh⟩).2
+      simp only [t, hh, dite_true]; exact hP₀ _ (u ⟨h, hh⟩).property
     have hmem_g (ω : BernoulliShift G K) (g : F) :
-        ω ∈ (g.1 • ·) ⁻¹' (eMap u g).1 ↔ ω (g.1⁻¹) ∈ (u (eF g)).1 := by
-      rw [show (eMap u g).1 = (fun ω' : BernoulliShift G K ↦ ω' 1) ⁻¹' (u (eF g)).1 from rfl]
-      change (g.1 • ω) 1 ∈ (u (eF g)).1 ↔ _; simp
-    have hset : (⋂ g : F, (g.1 • ·) ⁻¹' (eMap u g).1) =
+        ω ∈ (g.val • ·) ⁻¹' (eMap u g).val ↔ ω (g.val⁻¹) ∈ (u (eF g)).val := by
+      rw [show (eMap u g).val = (fun ω' : BernoulliShift G K ↦ ω' 1) ⁻¹' (u (eF g)).val from rfl]
+      change (g.val • ω) 1 ∈ (u (eF g)).val ↔ _; simp
+    have hset : (⋂ g : F, (g.val • ·) ⁻¹' (eMap u g).val) =
         {ω : BernoulliShift G K | ∀ h ∈ F', ω h ∈ t h} := by
       ext ω; simp only [Set.mem_iInter, Set.mem_ofPred_eq, hmem_g, t]
       refine ⟨fun hω k hk ↦ ?_, fun hω g ↦ ?_⟩
       · have hstep := hω (eF.symm ⟨k, hk⟩); rw [eF.apply_symm_apply] at hstep
-        have hinv : (eF.symm ⟨k, hk⟩).1⁻¹ = k := inv_inv k; simpa [hk, hinv] using hstep
-      · have hstep := hω (eF g).1 (eF g).2; have hh : (eF g).1 ∈ F' := (eF g).2
+        have hinv : (eF.symm ⟨k, hk⟩).val⁻¹ = k := inv_inv k; simpa [hk, hinv] using hstep
+      · have hstep := hω (eF g).val (eF g).property; have hh : (eF g).val ∈ F' := (eF g).property
         simp only [hh, ↓reduceDIte] at hstep; exact hstep
     rw [hset, Measure.real, measure_pi ν ht, ENNReal.toReal_prod,
       ← Finset.prod_attach F' (fun h ↦ (ν (t h)).toReal)]
-    exact Finset.prod_congr rfl fun h _ ↦ by simp [t, h.2, Measure.real]
+    exact Finset.prod_congr rfl fun h _ ↦ by simp [t, h.property, Measure.real]
 
 /-- The amenable dynamical partition entropy of `coordPartition G P₀` equals `H_ν(P₀)`. -/
 theorem amenablePartitionEntropy_coordPartition {G K : Type*} [Group G] [MeasurableSpace K]
@@ -661,8 +663,11 @@ theorem amenableKSEntropy_eq_top_of_nullSingletonClass {G K : Type*} [Group G]
     amenableKSEntropy G (measure G ν) = ⊤ := by
   refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_gt (Real.exp (r : ℝ))
-  obtain ⟨T, hT⟩ := Measure.exists_measurePreserving_of_nullSingleton ν
+  obtain ⟨f, _, hf, _, _, _⟩ := Measure.exists_mpModNull_equiv_unitInterval ν
+  obtain ⟨g, hg⟩ := Measure.exists_measurePreserving_from_unitInterval
     (uniformOn (Set.univ : Set (Fin (n + 1))))
+  let T : K → Fin (n + 1) := g ∘ f
+  have hT : MeasurePreserving T ν (uniformOn (Set.univ : Set (Fin (n + 1)))) := hg.comp hf
   let P_unif : Finpartition (Set.univ : Set (Fin (n + 1))) := Finpartition.ofFibers id
   have hP_meas : ∀ A ∈ P_unif.parts, MeasurableSet A :=
     fun _ ↦ Finpartition.measurableSet_of_mem_ofFibers measurable_id
@@ -675,34 +680,34 @@ theorem amenableKSEntropy_eq_top_of_nullSingletonClass {G K : Type*} [Group G]
     (ofReal_partitionEntropy_le_amenableKSEntropy ν
       (fun _ ↦ Finpartition.measurableSet_of_mem_preimage hP_meas hT.measurable))
 
-private lemma sum_parts_bipartition {X M : Type*} [AddCommMonoid M] {E : Set X} (hne : E ≠ Eᶜ)
+private lemma sum_parts_splitPartition {X M : Type*} [AddCommMonoid M] {E : Set X} (hne : E ≠ Eᶜ)
     (g : Set X → M) (hg : g ∅ = 0) :
-    ∑ C ∈ (@Finpartition.bipartition (Set X) _ (Classical.typeDecidableEq _) E).parts, g C =
-      g E + g Eᶜ := by
+    ∑ C ∈ (Finpartition.splitPartition (Set.univ : Set X) E).parts, g C = g E + g Eᶜ := by
   classical
-  rw [Finpartition.parts_bipartition, Set.bot_eq_empty]
+  rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+    Set.bot_eq_empty]
   by_cases h0 : (∅ : Set X) ∈ ({E, Eᶜ} : Finset (Set X))
   · have hadd := Finset.add_sum_erase ({E, Eᶜ} : Finset (Set X)) g h0
     rw [hg, zero_add, Finset.sum_pair hne] at hadd; exact hadd
   · rw [Finset.erase_eq_of_notMem h0, Finset.sum_pair hne]
 
-private lemma condPartitionEntropy_bipartition_lt_of_forall_dist {X : Type*} [MeasurableSpace X]
+private lemma condPartitionEntropy_splitPartition_lt_of_forall_dist {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ {B A : Set X}, MeasurableSet B → MeasurableSet A → μ.real (B ∆ A) < δ →
-      condPartitionEntropy μ (@Finpartition.bipartition (Set X) _ (Classical.typeDecidableEq _) B)
-        (@Finpartition.bipartition (Set X) _ (Classical.typeDecidableEq _) A) < ε := by
+      condPartitionEntropy μ (Finpartition.splitPartition (Set.univ : Set X) B)
+        (Finpartition.splitPartition (Set.univ : Set X) A) < ε := by
   obtain ⟨δ, hδ, hmod⟩ := Metric.uniformContinuousOn_iff.mp
     (isCompact_Icc.uniformContinuousOn_of_continuous Real.continuous_negMulLog.continuousOn :
       UniformContinuousOn Real.negMulLog (Set.Icc (0 : ℝ) 1)) (ε / 4) (by positivity)
   refine ⟨δ, hδ, fun {B A} hB hA hsd ↦ ?_⟩; classical
-  let P := @Finpartition.bipartition (Set X) _ (Classical.typeDecidableEq _) B
-  let Q := @Finpartition.bipartition (Set X) _ (Classical.typeDecidableEq _) A
+  let P := Finpartition.splitPartition (Set.univ : Set X) B
+  let Q := Finpartition.splitPartition (Set.univ : Set X) A
   have hne (E : Set X) : E ≠ Eᶜ := fun h ↦ by
     obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ; simpa using Set.ext_iff.mp h x
   have hmemIcc (E : Set X) : μ.real E ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨measureReal_nonneg, (measureReal_mono (Set.subset_univ E)).trans_eq (by simp)⟩
   have hPA : partitionEntropy μ Q = Real.negMulLog (μ.real A) + Real.negMulLog (μ.real Aᶜ) := by
-    rw [partitionEntropy_def]; exact sum_parts_bipartition (hne A) _ (by simp)
+    rw [partitionEntropy_def]; exact sum_parts_splitPartition (hne A) _ (by simp)
   have hPBA : partitionEntropy μ (P ⊓ Q) =
       Real.negMulLog (μ.real (B ∩ A)) + Real.negMulLog (μ.real (B ∩ Aᶜ)) +
         Real.negMulLog (μ.real (Bᶜ ∩ A)) + Real.negMulLog (μ.real (Bᶜ ∩ Aᶜ)) := by
@@ -715,11 +720,12 @@ private lemma condPartitionEntropy_bipartition_lt_of_forall_dist {X : Type*} [Me
           fun h2 ↦ h12 (Prod.ext h1 h2)).mono Set.inter_subset_right Set.inter_subset_right
     have hinner (E : Set X) : ∑ F ∈ Q.parts, Real.negMulLog (μ.real (E ∩ F)) =
         Real.negMulLog (μ.real (E ∩ A)) + Real.negMulLog (μ.real (E ∩ Aᶜ)) :=
-      sum_parts_bipartition (hne A) (fun F ↦ Real.negMulLog (μ.real (E ∩ F))) (by simp)
+      sum_parts_splitPartition (hne A) (fun F ↦ Real.negMulLog (μ.real (E ∩ F))) (by simp)
     rw [partitionEntropy_def, Finpartition.parts_inf, Set.bot_eq_empty,
       sum_erase_empty_image (P.parts ×ˢ Q.parts) _ hdisj _ (by simp), Finset.sum_product]
-    simp_rw [hinner]; rw [sum_parts_bipartition (hne B)
-      (fun E ↦ Real.negMulLog (μ.real (E ∩ A)) + Real.negMulLog (μ.real (E ∩ Aᶜ))) (by simp)]; ring
+    simp_rw [hinner]; rw [sum_parts_splitPartition (hne B)
+      (fun E ↦ Real.negMulLog (μ.real (E ∩ A)) + Real.negMulLog (μ.real (E ∩ Aᶜ))) (by simp)]
+    ring
   have hsub_l : B \ A ⊆ B ∆ A := fun _ hx ↦ Or.inl hx
   have hsub_r : A \ B ⊆ B ∆ A := fun _ hx ↦ Or.inr hx
   have hd₁ : dist (μ.real (B ∩ A)) (μ.real A) < δ := Real.dist_eq _ _ ▸
@@ -781,7 +787,8 @@ theorem amenableKSEntropy_eq_of_hasFoelnerSets {G K : Type*} [Group G]
       ENNReal.ofReal (∑ a : K, Real.negMulLog (ν.real {a})) := by
   classical
   let μ := measure G ν
-  let bip := @Finpartition.bipartition (Set (BernoulliShift G K)) _ (Classical.typeDecidableEq _)
+  let bip : Set (BernoulliShift G K) → Finpartition (Set.univ : Set (BernoulliShift G K)) :=
+    Finpartition.splitPartition Set.univ
   let Q₀ : Finpartition (Set.univ : Set K) := Finpartition.ofFibers (id : K → K)
   have hQ₀_meas : ∀ A ∈ Q₀.parts, MeasurableSet A :=
     fun _ ↦ Finpartition.measurableSet_of_mem_ofFibers measurable_id
@@ -796,47 +803,46 @@ theorem amenableKSEntropy_eq_of_hasFoelnerSets {G K : Type*} [Group G]
     let ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure μ; Set.eq_empty_iff_forall_notMem.mp h ω₀ trivial
   have hRcard_pos : (0 : ℝ) < R.parts.card := Nat.cast_pos.mpr (R.parts_nonempty huniv_ne).card_pos
   obtain ⟨δ, hδ, hcond_bip⟩ :=
-    condPartitionEntropy_bipartition_lt_of_forall_dist (μ := μ) (div_pos (half_pos hε) hRcard_pos)
+    condPartitionEntropy_splitPartition_lt_of_forall_dist (μ := μ)
+      (div_pos (half_pos hε) hRcard_pos)
   choose FB SB hSB_meas hSB_lt using fun B : R.parts ↦
     TauCeti.MeasureTheory.exists_cylinder_measure_symmDiff_lt
-      (ρ := Measure.infinitePi fun _ : G ↦ ν) (hR B.1 B.2).nullMeasurableSet
+      (ρ := Measure.infinitePi fun _ : G ↦ ν) (hR B.val B.property).nullMeasurableSet
       (ENNReal.ofReal_pos.mpr hδ)
   let cylB (B : R.parts) : Set (BernoulliShift G K) := cylinder (FB B) (SB B)
   let T : Finset G := insert 1 (Finset.univ.biUnion FB)
   let S : Finset G := T.map ⟨Inv.inv, inv_injective⟩
   have hQS_meas : ∀ C ∈ (Q.groupRefinement S).parts, MeasurableSet C :=
     fun _ ↦ Q.measurableSet_of_mem_groupRefinement hQ_meas S
-  have hQS_le_cyl (B : R.parts) : Q.groupRefinement S ≤ bip (cylB B) := fun C hC ↦ by
-    obtain ⟨ω₀, hω₀⟩ := Set.nonempty_iff_ne_empty.mpr ((Q.groupRefinement S).ne_bot hC)
-    have hrest_eq : ∀ ω ∈ C, (FB B).restrict ω = (FB B).restrict ω₀ := fun ω hω ↦ funext fun i ↦ by
-      have hhT : i.1 ∈ T := Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨B, mem_univ B, i.2⟩)
-      obtain ⟨D, hD, hCD⟩ := Q.groupRefinement_le_preimage
-        (Finset.mem_map.mpr ⟨i.1, hhT, rfl⟩ : i.1⁻¹ ∈ S) hC
-      obtain ⟨_, E, hE, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
-      obtain ⟨_, F₀, hF₀, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hE
-      obtain ⟨k, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hF₀
-      exact (by simpa [inv_inv] using hCD hω : ω i.1 = k).trans
-        (by simpa [inv_inv] using hCD hω₀ : ω₀ i.1 = k).symm
-    by_cases hmem : ω₀ ∈ cylB B
-    · have hsub : C ⊆ cylB B := fun ω hω ↦ by change (FB B).restrict ω ∈ SB B; rwa [hrest_eq ω hω]
-      exact ⟨cylB B, Finpartition.mem_bipartition_of_ne_bot
-        (ne_bot_of_le_ne_bot ((Q.groupRefinement S).ne_bot hC) hsub), hsub⟩
-    · have hsub : C ⊆ (cylB B)ᶜ := fun ω hω _ ↦ hmem (by
-        change (FB B).restrict ω₀ ∈ SB B; rwa [← hrest_eq ω hω])
-      exact ⟨(cylB B)ᶜ, (Finpartition.parts_bipartition (cylB B)) ▸ Finset.mem_erase.mpr
-        ⟨ne_bot_of_le_ne_bot ((Q.groupRefinement S).ne_bot hC) hsub,
-          Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩, hsub⟩
+  have hQS_le_cyl (B : R.parts) : Q.groupRefinement S ≤ bip (cylB B) :=
+    Finpartition.le_splitPartition_iff.mpr fun C hC ↦ by
+      obtain ⟨ω₀, hω₀⟩ := Set.ne_empty_iff_nonempty.mp ((Q.groupRefinement S).ne_bot hC)
+      have hrest_eq : ∀ ω ∈ C, (FB B).restrict ω = (FB B).restrict ω₀ :=
+        fun ω hω ↦ funext fun i ↦ by
+          have hhT : i.val ∈ T :=
+            Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨B, mem_univ B, i.property⟩)
+          obtain ⟨D, hD, hCD⟩ := Q.groupRefinement_le_preimage
+            (Finset.mem_map.mpr ⟨i.val, hhT, rfl⟩ : i.val⁻¹ ∈ S) hC
+          obtain ⟨_, E, hE, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
+          obtain ⟨_, F₀, hF₀, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hE
+          obtain ⟨k, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hF₀
+          exact (by simpa [inv_inv] using hCD hω : ω i.val = k).trans
+            (by simpa [inv_inv] using hCD hω₀ : ω₀ i.val = k).symm
+      by_cases hmem : ω₀ ∈ cylB B
+      · exact Or.inl fun ω hω ↦ by change (FB B).restrict ω ∈ SB B; rwa [hrest_eq ω hω]
+      · exact Or.inr (Set.disjoint_left.mpr fun ω hω hωB ↦ hmem (by
+          change (FB B).restrict ω₀ ∈ SB B; rwa [← hrest_eq ω hω]))
   have hcond_lt : condPartitionEntropy μ R (Q.groupRefinement S) ≤ ε / 2 := by
     have hR_le : R.parts.inf bip ≤ R := fun C hC ↦ by
-      obtain ⟨ω₀, hω₀⟩ := Set.nonempty_iff_ne_empty.mpr ((R.parts.inf bip).ne_bot hC)
+      obtain ⟨ω₀, hω₀⟩ := Set.ne_empty_iff_nonempty.mp ((R.parts.inf bip).ne_bot hC)
       obtain ⟨B₀, hB₀, hxB₀⟩ := Set.mem_sUnion.mp (by
         rw [← Finset.sup_id_set_eq_sUnion, R.sup_parts]; exact Set.mem_univ ω₀)
       obtain ⟨D, hD, hCD⟩ := (Finset.inf_le hB₀ : R.parts.inf bip ≤ bip B₀) hC
-      rw [Finpartition.parts_bipartition, Finset.mem_erase, Finset.mem_insert,
-        Finset.mem_singleton] at hD
+      rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+        Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton] at hD
       exact hD.2.elim (fun hDB ↦ ⟨B₀, hB₀, hDB ▸ hCD⟩) fun hDB ↦ ((hDB ▸ hCD) hω₀ hxB₀).elim
     have hbipM : ∀ B ∈ R.parts, ∀ D ∈ (bip B).parts, MeasurableSet D :=
-      fun B hB _ ↦ Finpartition.measurableSet_of_mem_bipartition (hR B hB)
+      fun B hB _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ (hR B hB)
     have hle₁ : condPartitionEntropy μ R (Q.groupRefinement S) ≤
         condPartitionEntropy μ (R.parts.inf bip) (Q.groupRefinement S) :=
       sub_le_sub_right (partitionEntropy_anti (fun _ ↦ Finpartition.measurableSet_of_mem_inf
@@ -848,9 +854,9 @@ theorem amenableKSEntropy_eq_of_hasFoelnerSets {G K : Type*} [Group G]
       refine (Finset.sum_le_sum fun B _ ↦ ?_).trans_eq (by
         rw [Finset.sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul,
           mul_div_cancel₀ _ hRcard_pos.ne'])
-      exact (condPartitionEntropy_mono_right (hbipM B.1 B.2) hQS_meas (hQS_le_cyl B)).trans
-        (hcond_bip (hR B.1 B.2) (hSB_meas B).cylinder
-          (symmDiff_comm (cylB B) B.1 ▸ ENNReal.toReal_lt_of_lt_ofReal (hSB_lt B))).le
+      exact (condPartitionEntropy_mono_right (hbipM B.val B.property) hQS_meas (hQS_le_cyl B)).trans
+        (hcond_bip (hR B.val B.property) (hSB_meas B).cylinder
+          (symmDiff_comm (cylB B) B.val ▸ ENNReal.toReal_lt_of_lt_ofReal (hSB_lt B))).le
     linarith
   let H₀ : ℝ := partitionEntropy ν Q₀
   have hH₀_nn : 0 ≤ H₀ := partitionEntropy_nonneg Q₀

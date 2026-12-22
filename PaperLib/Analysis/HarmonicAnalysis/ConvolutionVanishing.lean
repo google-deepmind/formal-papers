@@ -29,6 +29,11 @@ Analysis*, Proposition 8.6 and Theorem 8.8).
 * `MeasureTheory.tendsto_cocompact_convolution_of_integrable_tendsto_cocompact`: for `f ∈ L^1(μ)`
   and essentially bounded `g` vanishing at infinity along `cocompact`, `f ⋆[L, μ] g` also
   vanishes at infinity.
+
+## References
+
+* Richard A. Zalik, *On the Hartree-Fock Eigenvalue Problem*, arXiv:2408.07708 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,9 +72,8 @@ private lemma uniformContinuous_convolution_of_memLp_left_ne_top {p q : ℝ≥0�
     (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'}
     (hf : MemLp f p μ) (hg : MemLp g q μ) :
     UniformContinuous (f ⋆[L, μ] g) := by
-  have hp1 : 1 ≤ p := hpq.one_le
   have hconv := ConvolutionExists.of_memLp_memLp L hf hg
-  have htend := hf.tendsto_eLpNorm_comp_add_sub hp1 hp_top
+  have htend := hf.tendsto_eLpNorm_comp_add_sub hp_top
   refine Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_
   set M : ℝ := ‖L‖ * (eLpNorm g q μ).toReal + 1
   have hM : 0 < M := by positivity

@@ -66,6 +66,8 @@ and lines).
   Springer-Verlag.
 - [R. Diestel, *Graph Theory*][diestel2025] (2025), 6th ed., Graduate Texts in Mathematics 173,
   Springer, Ch. 1, doi:10.1007/978-3-662-70107-2.
+* Gabriela Araujo-Pardo, Lydia Mirabel Mendoza-Cadena, *A Note on Mixed Cages of Girth 5*,
+  arXiv:2503.17152 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -128,22 +130,22 @@ private lemma sq_sub_one_eq_mul {q : ℕ} (hq : 1 ≤ q) :
 
 private def ellipticPointEquivResidualNe (hp₀ : p₀ ∉ l₀) :
     EllipticSemiplanePoint P l₀ p₀ ≃ {q : ResidualPoint P l₀ // q ≠ ⟨p₀, hp₀⟩} where
-  toFun p := ⟨⟨p.1, p.2.1⟩, fun h ↦ p.2.2 (congrArg Subtype.val h)⟩
-  invFun q := ⟨q.1.1, q.1.2, fun h ↦ q.2 (Subtype.ext h)⟩
+  toFun p := ⟨⟨p.val, p.property.1⟩, fun h ↦ p.property.2 (congrArg Subtype.val h)⟩
+  invFun q := ⟨q.val.val, q.val.property, fun h ↦ q.property (Subtype.ext h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def ellipticLineEquivResidualNotMem :
-    EllipticSemiplaneLine L l₀ p₀ ≃ {m : ResidualLine L l₀ // p₀ ∉ m.1} where
-  toFun l := ⟨⟨l.1, l.2.2⟩, l.2.1⟩
-  invFun m := ⟨m.1.1, m.2, m.1.2⟩
+    EllipticSemiplaneLine L l₀ p₀ ≃ {m : ResidualLine L l₀ // p₀ ∉ m.val} where
+  toFun l := ⟨⟨l.val, l.property.2⟩, l.property.1⟩
+  invFun m := ⟨m.val.val, m.property, m.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def residualLineMemEquivLinesThrough (hp₀ : p₀ ∉ l₀) :
-    {m : ResidualLine L l₀ // p₀ ∈ m.1} ≃ {l : L // p₀ ∈ l} where
-  toFun m := ⟨m.1.1, m.2⟩
-  invFun l := ⟨⟨l.1, fun e ↦ hp₀ (e ▸ l.2)⟩, l.2⟩
+    {m : ResidualLine L l₀ // p₀ ∈ m.val} ≃ {l : L // p₀ ∈ l} where
+  toFun m := ⟨m.val.val, m.property⟩
+  invFun l := ⟨⟨l.val, fun e ↦ hp₀ (e ▸ l.property)⟩, l.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -177,7 +179,7 @@ theorem fintypeCard_ellipticSemiplaneLine [Finite P] [Finite L]
   cases nonempty_fintype P
   cases nonempty_fintype L
   rw [Fintype.card_congr ellipticLineEquivResidualNotMem,
-    Fintype.card_subtype_compl (fun m : ResidualLine L l₀ ↦ p₀ ∈ m.1),
+    Fintype.card_subtype_compl (fun m : ResidualLine L l₀ ↦ p₀ ∈ m.val),
     Fintype.card_congr (residualLineMemEquivLinesThrough hp₀),
     AffinePlane.fintypeCard_lines_eq (ResidualPoint P l₀) (ResidualLine L l₀),
     affineOrder_residual_eq l₀,
@@ -213,33 +215,38 @@ theorem natCard_ellipticSemiplaneLine [Finite P] [Finite L] (hp₀ : p₀ ∉ l�
 
 private def ellipticPointsOnEquivNe (l : EllipticSemiplaneLine L l₀ p₀) :
     {p : EllipticSemiplanePoint P l₀ p₀ // p ∈ l} ≃
-      {x : {p : P // p ∈ l.1} //
-        x ≠ ⟨HasPoints.mkPoint (P := P) l.2.2, (HasPoints.mkPoint_ax (P := P) l.2.2).1⟩} where
+      {x : {p : P // p ∈ l.val} //
+        x ≠ ⟨HasPoints.mkPoint (P := P) l.property.2, (HasPoints.mkPoint_ax (P :=
+            P) l.property.2).1⟩} where
   toFun p :=
-    ⟨⟨p.1.1, p.2⟩, fun h ↦ p.1.2.1 <| by
-      have hx : p.1.1 = HasPoints.mkPoint (P := P) l.2.2 := congrArg Subtype.val h
-      exact hx ▸ (HasPoints.mkPoint_ax (P := P) l.2.2).2⟩
+    ⟨⟨p.val.val, p.property⟩, fun h ↦ p.val.property.1 <| by
+      have hx : p.val.val = HasPoints.mkPoint (P := P) l.property.2 := congrArg Subtype.val h
+      exact hx ▸ (HasPoints.mkPoint_ax (P := P) l.property.2).2⟩
   invFun x :=
-    ⟨⟨x.1.1,
-      fun hxl₀ ↦ x.2 (Subtype.ext <| PartialLinear.eq_of_ne_line l.2.2 x.1.2
-        (HasPoints.mkPoint_ax (P := P) l.2.2).1 hxl₀ (HasPoints.mkPoint_ax (P := P) l.2.2).2),
-      fun hxp₀ ↦ l.2.1 (by have hx := x.1.2; rwa [hxp₀] at hx)⟩, x.1.2⟩
+    ⟨⟨x.val.val,
+      fun hxl₀ ↦ x.property (Subtype.ext <| PartialLinear.eq_of_ne_line l.property.2 x.val.property
+        (HasPoints.mkPoint_ax (P := P) l.property.2).1 hxl₀ (HasPoints.mkPoint_ax (P :=
+            P) l.property.2).2),
+      fun hxp₀ ↦ l.property.1 (by have hx := x.val.property; rwa [hxp₀] at hx)⟩, x.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def ellipticLinesThroughEquivNe (p : EllipticSemiplanePoint P l₀ p₀) :
     {l : EllipticSemiplaneLine L l₀ p₀ // p ∈ l} ≃
-      {y : {l : L // p.1 ∈ l} //
-        y ≠ ⟨HasLines.mkLine (L := L) p.2.2.symm, (HasLines.mkLine_ax (L := L) p.2.2.symm).2⟩} where
+      {y : {l : L // p.val ∈ l} //
+        y ≠ ⟨HasLines.mkLine (L := L) p.property.2.symm, (HasLines.mkLine_ax (L :=
+            L) p.property.2.symm).2⟩} where
   toFun l :=
-    ⟨⟨l.1.1, l.2⟩, fun h ↦ l.1.2.1 <| by
-      have hy : l.1.1 = HasLines.mkLine (L := L) p.2.2.symm := congrArg Subtype.val h
-      exact hy ▸ (HasLines.mkLine_ax (L := L) p.2.2.symm).1⟩
+    ⟨⟨l.val.val, l.property⟩, fun h ↦ l.val.property.1 <| by
+      have hy : l.val.val = HasLines.mkLine (L := L) p.property.2.symm := congrArg Subtype.val h
+      exact hy ▸ (HasLines.mkLine_ax (L := L) p.property.2.symm).1⟩
   invFun y :=
-    ⟨⟨y.1.1,
-      fun hp₀y ↦ y.2 (Subtype.ext <| PartialLinear.eq_of_ne_point p.2.2.symm hp₀y y.1.2
-        (HasLines.mkLine_ax (L := L) p.2.2.symm).1 (HasLines.mkLine_ax (L := L) p.2.2.symm).2),
-      fun hyl₀ ↦ p.2.1 (by have hy := y.1.2; rwa [hyl₀] at hy)⟩, y.1.2⟩
+    ⟨⟨y.val.val,
+      fun hp₀y ↦ y.property
+          (Subtype.ext <| PartialLinear.eq_of_ne_point p.property.2.symm hp₀y y.val.property
+        (HasLines.mkLine_ax (L := L) p.property.2.symm).1 (HasLines.mkLine_ax (L :=
+            L) p.property.2.symm).2),
+      fun hyl₀ ↦ p.property.1 (by have hy := y.val.property; rwa [hyl₀] at hy)⟩, y.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -252,7 +259,7 @@ theorem pointCount_ellipticSemiplaneLine [Finite P] [Finite L]
   cases nonempty_fintype P
   rw [pointCount, Nat.card_congr (ellipticPointsOnEquivNe l), Nat.card_eq_fintype_card,
     Fintype.card_subtype_compl, Fintype.card_subtype_eq, ← Nat.card_eq_fintype_card, ← pointCount,
-    ProjectivePlane.pointCount_eq P l.1, Nat.add_sub_cancel]
+    ProjectivePlane.pointCount_eq P l.val, Nat.add_sub_cancel]
 
 /-- Every point of a finite elliptic semiplane derived from a projective plane of order `q`
 lies on `q` lines. -/
@@ -263,7 +270,7 @@ theorem lineCount_ellipticSemiplanePoint [Finite P] [Finite L]
   cases nonempty_fintype L
   rw [lineCount, Nat.card_congr (ellipticLinesThroughEquivNe p), Nat.card_eq_fintype_card,
     Fintype.card_subtype_compl, Fintype.card_subtype_eq, ← Nat.card_eq_fintype_card, ← lineCount,
-    ProjectivePlane.lineCount_eq L p.1, Nat.add_sub_cancel]
+    ProjectivePlane.lineCount_eq L p.val, Nat.add_sub_cancel]
 
 /-- A finite elliptic semiplane derived from a projective plane of order `q` is a symmetric
 `q`-configuration. -/
@@ -495,8 +502,8 @@ variable (P L l₀ p₀) in
           | .inr l => p₀ ∉ l ∧ l ≠ l₀} where
   toEquiv :=
     { toFun := fun
-        | Sum.inl p => ⟨Sum.inl p.1, p.2⟩
-        | Sum.inr l => ⟨Sum.inr l.1, l.2⟩
+        | Sum.inl p => ⟨Sum.inl p.val, p.property⟩
+        | Sum.inr l => ⟨Sum.inr l.val, l.property⟩
       invFun := fun
         | ⟨Sum.inl p, hp⟩ => Sum.inl ⟨p, hp⟩
         | ⟨Sum.inr l, hl⟩ => Sum.inr ⟨l, hl⟩
@@ -514,8 +521,8 @@ variable (P L l₀ p₀) in
 lemma ellipticSemiplaneGraphIsoInduce_def :
     (ellipticSemiplaneGraphIsoInduce P L l₀ p₀).toEquiv =
       { toFun := fun
-          | Sum.inl p => ⟨Sum.inl p.1, p.2⟩
-          | Sum.inr l => ⟨Sum.inr l.1, l.2⟩
+          | Sum.inl p => ⟨Sum.inl p.val, p.property⟩
+          | Sum.inr l => ⟨Sum.inr l.val, l.property⟩
         invFun := fun
           | ⟨Sum.inl p, hp⟩ => Sum.inl ⟨p, hp⟩
           | ⟨Sum.inr l, hl⟩ => Sum.inr ⟨l, hl⟩
@@ -530,13 +537,13 @@ lemma ellipticSemiplaneGraphIsoInduce_def :
 `Sum.inl p`. -/
 @[simp, grind =] lemma ellipticSemiplaneGraphIsoInduce_apply_inl
     (p : EllipticSemiplanePoint P l₀ p₀) :
-    ellipticSemiplaneGraphIsoInduce P L l₀ p₀ (Sum.inl p) = ⟨Sum.inl p.1, p.2⟩ := rfl
+    ellipticSemiplaneGraphIsoInduce P L l₀ p₀ (Sum.inl p) = ⟨Sum.inl p.val, p.property⟩ := rfl
 
 /-- Action of `Configuration.ellipticSemiplaneGraphIsoInduce` on a line vertex
 `Sum.inr l`. -/
 @[simp, grind =] lemma ellipticSemiplaneGraphIsoInduce_apply_inr
     (l : EllipticSemiplaneLine L l₀ p₀) :
-    ellipticSemiplaneGraphIsoInduce P L l₀ p₀ (Sum.inr l) = ⟨Sum.inr l.1, l.2⟩ := rfl
+    ellipticSemiplaneGraphIsoInduce P L l₀ p₀ (Sum.inr l) = ⟨Sum.inr l.val, l.property⟩ := rfl
 
 /-- Action of `(Configuration.ellipticSemiplaneGraphIsoInduce P L l₀ p₀).symm` on an
 induced point vertex. -/

@@ -656,7 +656,7 @@ theorem segPath_range (a b : ℂ) : range (segPath a b) = segment ℝ a b := by
   simp only [mem_range, segPath, Path.coe_mk_mk, segment_eq_image']
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨t.1, t.2, ?_⟩
+    refine ⟨t.val, t.property, ?_⟩
     simp [sub_smul, smul_sub]
     ring
   · rintro ⟨t, ht, rfl⟩
@@ -686,22 +686,22 @@ theorem path_trans_injective {X : Type*} [TopologicalSpace X] {a b c : X}
   split_ifs at hst with hs ht ht
   · have h := congrArg Subtype.val (hp hst)
     exact Subtype.ext (by linarith)
-  · have hmem : p ⟨2 * (s : ℝ), by constructor <;> linarith [s.2.1]⟩ ∈ range p ∩ range q :=
+  · have hmem : p ⟨2 * (s : ℝ), by constructor <;> linarith [s.property.1]⟩ ∈ range p ∩ range q :=
       ⟨mem_range_self _, hst ▸ mem_range_self _⟩
     rw [hmeet, mem_singleton_iff] at hmem
-    have hs1 : (⟨2 * (s : ℝ), by constructor <;> linarith [s.2.1]⟩ : I) = 1 :=
+    have hs1 : (⟨2 * (s : ℝ), by constructor <;> linarith [s.property.1]⟩ : I) = 1 :=
       hp (hmem.trans p.target.symm)
-    have ht0 : (⟨2 * (t : ℝ) - 1, by constructor <;> linarith [t.2.2]⟩ : I) = 0 :=
+    have ht0 : (⟨2 * (t : ℝ) - 1, by constructor <;> linarith [t.property.2]⟩ : I) = 0 :=
       hq (hst.symm.trans (hmem.trans q.source.symm))
     have hs' : 2 * (s : ℝ) = 1 := congrArg Subtype.val hs1
     have ht' : 2 * (t : ℝ) - 1 = 0 := congrArg Subtype.val ht0
     exact Subtype.ext (by linarith)
-  · have hmem : p ⟨2 * (t : ℝ), by constructor <;> linarith [t.2.1]⟩ ∈ range p ∩ range q :=
+  · have hmem : p ⟨2 * (t : ℝ), by constructor <;> linarith [t.property.1]⟩ ∈ range p ∩ range q :=
       ⟨mem_range_self _, hst.symm ▸ mem_range_self _⟩
     rw [hmeet, mem_singleton_iff] at hmem
-    have ht1 : (⟨2 * (t : ℝ), by constructor <;> linarith [t.2.1]⟩ : I) = 1 :=
+    have ht1 : (⟨2 * (t : ℝ), by constructor <;> linarith [t.property.1]⟩ : I) = 1 :=
       hp (hmem.trans p.target.symm)
-    have hs0 : (⟨2 * (s : ℝ) - 1, by constructor <;> linarith [s.2.2]⟩ : I) = 0 :=
+    have hs0 : (⟨2 * (s : ℝ) - 1, by constructor <;> linarith [s.property.2]⟩ : I) = 0 :=
       hq (hst.trans (hmem.trans q.source.symm))
     have ht' : 2 * (t : ℝ) = 1 := congrArg Subtype.val ht1
     have hs' : 2 * (s : ℝ) - 1 = 0 := congrArg Subtype.val hs0
@@ -1111,14 +1111,14 @@ theorem mem_jordanInside_of_degree_ne_zero {x : ℂ} (γ : Path x x)
         obtain ⟨w, hw, hwe⟩ := ht
         rwa [← hwe, e.symm_apply_apply]
       simpa [mem_closedBall_zero_iff] using hm
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.2.2)]
-    nlinarith [s.2.1, s.2.2, norm_nonneg (e.symm (γ t))]
+    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.property.2)]
+    nlinarith [s.property.1, s.property.2, norm_nonneg (e.symm (γ t))]
   have hH_ne : ∀ s t : I, e ((1 - (s : ℝ)) • e.symm (γ t)) ≠ 0 :=
     fun s t h ↦ hnot_hull (h ▸ hH_mem s t)
   let H : I × I → ℂ := fun p ↦ e ((1 - (p.1 : ℝ)) • e.symm (γ p.2))
   have hH_cont : Continuous H :=
     e.continuous.comp <|
-      (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+      (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
         (e.symm.continuous.comp (γ.continuous.comp continuous_snd))
   let Ffun : I × I → Circle := fun p ↦
     ⟨H p / ‖H p‖, by

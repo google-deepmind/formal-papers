@@ -29,6 +29,11 @@ spaces, canonical Poisson and window configuration laws (`poissonConfigMeasure`,
   `ProbabilityTheory.isPoissonRandomMeasure_toMeasure_poissonConfigMeasure`,
   `ProbabilityTheory.lintegral_poissonConfigMeasure_eq_concat`,
   `ProbabilityTheory.lintegral_tsum_distinctTuples_poissonConfigMeasure`.
+
+## References
+
+* Yuri Kondratiev, *Random zeros entire functions*, arXiv:2208.00515 (2022) (source licensed
+  under CC BY 4.0).
 -/
 public section
 
@@ -57,7 +62,7 @@ private lemma countablySeparated_pointConfig (S : Type*) [MetricSpace S] [Proper
   by_cases hne : Nonempty S
   · obtain ⟨x₀⟩ := hne; let U := countableBasis S
     have : Countable U := (countable_countableBasis S).to_subtype
-    let C : Set (Set S) := range fun p : U × ℕ ↦ p.1.1 ∩ Metric.closedBall x₀ p.2
+    let C : Set (Set S) := range fun p : U × ℕ ↦ p.1.val ∩ Metric.closedBall x₀ p.2
     refine ⟨⟨(fun V : Set S ↦ {ω : PointConfig S | (ω.pts ∩ V).Nonempty}) '' C,
       (countable_range _).image _, ?_, fun ω₁ _ ω₂ _ hsep ↦ ?_⟩⟩
     · rintro _ ⟨_, ⟨⟨⟨O, hO⟩, k⟩, rfl⟩, rfl⟩; dsimp only
@@ -68,7 +73,7 @@ private lemma countablySeparated_pointConfig (S : Type*) [MetricSpace S] [Proper
         (Set.to_countable (Ici 1)).measurableSet using 1
       ext ω; simp only [mem_ofPred_eq, mem_preimage, mem_Ici, Nat.one_le_iff_ne_zero]
       exact ⟨fun h h0 ↦ h.ne_empty ((ncard_eq_zero (ω.finite_inter hVb)).mp h0),
-        fun h0 ↦ nonempty_iff_ne_empty.mpr fun he ↦ h0 (by simp [he])⟩
+        fun h0 ↦ ne_empty_iff_nonempty.mp fun he ↦ h0 (by simp [he])⟩
     · have hsub (η₁ η₂ : PointConfig S) (hη : ∀ s ∈ (fun V ↦ {ω : PointConfig S |
           (ω.pts ∩ V).Nonempty}) '' C, η₁ ∈ s → η₂ ∈ s) : η₁.pts ⊆ η₂.pts := fun x hx₁ ↦ by
         by_contra hx₂; obtain ⟨k, hk⟩ := exists_nat_ge (dist x x₀)
@@ -135,18 +140,18 @@ instance instStandardBorelSpacePointConfig (S : Type*) [MetricSpace S] [ProperSp
             (hf_emb.measurable.comp (hm2 j))))).inter (MeasurableSet.iInter fun i ↦
           MeasurableSet.imp (measurableSet_le hm1 measurable_const)
             (measurableSet_eq_fun (hm2 i) measurable_const)))
-    have hinj_c (c : U) (k : ℕ) : InjOn (c.1 k).2 (Iio (c.1 k).1) := fun i hi j hj hij ↦ by
+    have hinj_c (c : U) (k : ℕ) : InjOn (c.val k).2 (Iio (c.val k).1) := fun i hi j hj hij ↦ by
       rcases lt_trichotomy i j with hlt | rfl | hgt
-      · exact absurd (congrArg f hij) ((c.2 k).2.1 i j hlt hj).ne
+      · exact absurd (congrArg f hij) ((c.property k).2.1 i j hlt hj).ne
       · rfl
-      · exact absurd (congrArg f hij) ((c.2 k).2.1 j i hgt hi).ne'
-    let decodeSet (c : U) : Set S := ⋃ k : ℕ, (c.1 k).2 '' Iio (c.1 k).1
-    have hshell_set (c : U) (k : ℕ) : decodeSet c ∩ A k = (c.1 k).2 '' Iio (c.1 k).1 := by
+      · exact absurd (congrArg f hij) ((c.property k).2.1 j i hgt hi).ne'
+    let decodeSet (c : U) : Set S := ⋃ k : ℕ, (c.val k).2 '' Iio (c.val k).1
+    have hshell_set (c : U) (k : ℕ) : decodeSet c ∩ A k = (c.val k).2 '' Iio (c.val k).1 := by
       ext y; simp only [decodeSet, mem_inter_iff, mem_iUnion]
       refine ⟨fun ⟨⟨k', i, hi, hiy⟩, hyAk⟩ ↦ ?_,
-        fun ⟨i, hi, hiy⟩ ↦ ⟨⟨k, i, hi, hiy⟩, hiy ▸ (c.2 k).1 i hi⟩⟩
+        fun ⟨i, hi, hiy⟩ ↦ ⟨⟨k, i, hi, hiy⟩, hiy ▸ (c.property k).1 i hi⟩⟩
       have hkk' : k' = k := by
-        by_contra hne'; exact (hAdisj hne').le_bot ⟨hiy ▸ (c.2 k').1 i hi, hyAk⟩
+        by_contra hne'; exact (hAdisj hne').le_bot ⟨hiy ▸ (c.property k').1 i hi, hyAk⟩
       exact hkk' ▸ ⟨i, hi, hiy⟩
     have hcov_bdd {Λ : Set S} (hΛb : IsBounded Λ) :
         ∃ N : ℕ, Λ ⊆ ⋃ k ∈ Finset.range (N + 1), A k := by
@@ -156,15 +161,15 @@ instance instStandardBorelSpacePointConfig (S : Type*) [MetricSpace S] [ProperSp
     have hdec_lf (c : U) : IsLocallyFiniteSet (decodeSet c) := by
       rw [isLocallyFiniteSet_iff]; intro Λ hΛb; obtain ⟨N, hsub⟩ := hcov_bdd hΛb
       refine (Set.Finite.biUnion (Finset.finite_toSet (Finset.range (N + 1))) fun k _ ↦
-        (finite_lt_nat (c.1 k).1).image (c.1 k).2).subset fun y ⟨hy_dec, hyΛ⟩ ↦ ?_
+        (finite_lt_nat (c.val k).1).image (c.val k).2).subset fun y ⟨hy_dec, hyΛ⟩ ↦ ?_
       rcases mem_iUnion₂.mp (hsub hyΛ) with ⟨k, hk, hyAk⟩
       exact mem_biUnion hk ((hshell_set c k).subset ⟨hy_dec, hyAk⟩)
     let decode : U → PointConfig S := fun c ↦ ⟨decodeSet c, hdec_lf c⟩
     have hdec_meas : Measurable decode := by
       rw [measurable_pointConfig_iff]; intro Λ hΛb hΛm; obtain ⟨N, hsub⟩ := hcov_bdd hΛb
       have heq_cnt (c : U) : ((decode c).pts ∩ Λ).ncard = ∑ k ∈ Finset.range (N + 1),
-          ∑' i : ℕ, (Iio (c.1 k).1).indicator
-            (fun i ↦ Λ.indicator (1 : S → ℕ) ((c.1 k).2 i)) i := by
+          ∑' i : ℕ, (Iio (c.val k).1).indicator
+            (fun i ↦ Λ.indicator (1 : S → ℕ) ((c.val k).2 i)) i := by
         have hpart : (decode c).pts ∩ Λ =
             ⋃ k ∈ Finset.range (N + 1), (decode c).pts ∩ (A k ∩ Λ) := by
           ext y; simp only [mem_inter_iff, mem_iUnion]; constructor
@@ -175,62 +180,65 @@ instance instStandardBorelSpacePointConfig (S : Type*) [MetricSpace S] [ProperSp
           (inter_subset_right.trans inter_subset_left) (inter_subset_right.trans inter_subset_left))
           fun k _ ↦ (hAb k).subset inter_subset_left]; refine Finset.sum_congr rfl fun k _ ↦ ?_
         have himg_eq : (decode c).pts ∩ (A k ∩ Λ) =
-            (c.1 k).2 '' {i ∈ Iio (c.1 k).1 | (c.1 k).2 i ∈ Λ} := by
-          rw [← inter_assoc, show (decode c).pts ∩ A k = (c.1 k).2 '' Iio (c.1 k).1 from
+            (c.val k).2 '' {i ∈ Iio (c.val k).1 | (c.val k).2 i ∈ Λ} := by
+          rw [← inter_assoc, show (decode c).pts ∩ A k = (c.val k).2 '' Iio (c.val k).1 from
             hshell_set c k]; ext y; simp only [mem_inter_iff, mem_image, mem_sep_iff]
           exact ⟨fun ⟨⟨i, hi, hiy⟩, hy⟩ ↦ ⟨i, ⟨hi, hiy.symm ▸ hy⟩, hiy⟩,
             fun ⟨i, ⟨hi, hy⟩, hiy⟩ ↦ ⟨⟨i, hi, hiy⟩, hiy ▸ hy⟩⟩
         rw [himg_eq, ((hinj_c c k).mono (sep_subset _ _)).ncard_image]; classical
-        rw [show {i ∈ Iio (c.1 k).1 | (c.1 k).2 i ∈ Λ} =
-            ↑((Finset.range (c.1 k).1).filter fun i ↦ (c.1 k).2 i ∈ Λ) by ext i; simp,
+        rw [show {i ∈ Iio (c.val k).1 | (c.val k).2 i ∈ Λ} =
+            ↑((Finset.range (c.val k).1).filter fun i ↦ (c.val k).2 i ∈ Λ) by ext i; simp,
           Set.ncard_coe_finset, Finset.card_filter,
-          tsum_eq_sum (s := Finset.range (c.1 k).1) fun i hi ↦ by simp [Finset.mem_range.not.mp hi]]
+          tsum_eq_sum (s :=
+              Finset.range (c.val k).1) fun i hi ↦ by simp [Finset.mem_range.not.mp hi]]
         exact Finset.sum_congr rfl fun i hi ↦ by
-          by_cases hmem : (c.1 k).2 i ∈ Λ <;> simp [Finset.mem_range.mp hi, hmem]
+          by_cases hmem : (c.val k).2 i ∈ Λ <;> simp [Finset.mem_range.mp hi, hmem]
       rw [funext heq_cnt]; refine Finset.measurable_sum _ fun k _ ↦ ?_
-      have hm1 : Measurable fun c : U ↦ (c.1 k).1 :=
-        measurable_fst.comp ((measurable_pi_apply k).comp measurable_subtype_coe)
-      have hm2 (i : ℕ) : Measurable fun c : U ↦ (c.1 k).2 i := (measurable_pi_apply i).comp
-        (measurable_snd.comp ((measurable_pi_apply k).comp measurable_subtype_coe))
+      have hm1 : Measurable fun c : U ↦ (c.val k).1 :=
+        measurable_fst.comp ((measurable_pi_apply k).comp measurable_subtypeVal)
+      have hm2 (i : ℕ) : Measurable fun c : U ↦ (c.val k).2 i := (measurable_pi_apply i).comp
+        (measurable_snd.comp ((measurable_pi_apply k).comp measurable_subtypeVal))
       refine Measurable.tsum (L := SummationFilter.unconditional ℕ) fun i ↦ ?_
-      have heq_i : (fun c : U ↦ (Iio (c.1 k).1).indicator
-          (fun j ↦ Λ.indicator (1 : S → ℕ) ((c.1 k).2 j)) i) =
-          {c : U | i < (c.1 k).1}.indicator (fun c ↦ Λ.indicator (1 : S → ℕ) ((c.1 k).2 i)) := by
-        ext c; by_cases hi : i < (c.1 k).1 <;> simp [hi]
+      have heq_i : (fun c : U ↦ (Iio (c.val k).1).indicator
+          (fun j ↦ Λ.indicator (1 : S → ℕ) ((c.val k).2 j)) i) =
+          {c : U | i < (c.val k).1}.indicator (fun c ↦ Λ.indicator (1 : S →
+              ℕ) ((c.val k).2 i)) := by
+        ext c; by_cases hi : i < (c.val k).1 <;> simp [hi]
       rw [heq_i]; exact ((measurable_const.indicator hΛm).comp (hm2 i)).indicator
         (measurableSet_lt measurable_const hm1)
     have hdec_bij : Function.Bijective decode := ⟨fun c₁ c₂ heq ↦ by
         apply Subtype.ext; ext k : 1
-        have himg : (c₁.1 k).2 '' Iio (c₁.1 k).1 = (c₂.1 k).2 '' Iio (c₂.1 k).1 := by
+        have himg : (c₁.val k).2 '' Iio (c₁.val k).1 = (c₂.val k).2 '' Iio (c₂.val k).1 := by
           rw [← hshell_set c₁ k, ← hshell_set c₂ k]
           exact congrArg (fun η : PointConfig S ↦ η.pts ∩ A k) heq
-        have hn_eq : (c₁.1 k).1 = (c₂.1 k).1 := by
+        have hn_eq : (c₁.val k).1 = (c₂.val k).1 := by
           have hc₁ := (hinj_c c₁ k).ncard_image; rw [himg, (hinj_c c₂ k).ncard_image] at hc₁
           simpa [← Finset.coe_range] using hc₁.symm
-        refine Prod.ext hn_eq (funext fun i ↦ ?_); by_cases hi : i < (c₁.1 k).1
-        · let n := (c₁.1 k).1
-          let g₁ : Fin n → ℝ := fun j ↦ f ((c₁.1 k).2 j.1)
-          let g₂ : Fin n → ℝ := fun j ↦ f ((c₂.1 k).2 j.1)
-          have hg₁ : StrictMono g₁ := fun a b hab ↦ (c₁.2 k).2.1 a.1 b.1 hab b.2
-          have hg₂ : StrictMono g₂ := fun a b hab ↦ (c₂.2 k).2.1 a.1 b.1 hab (hn_eq ▸ b.2)
+        refine Prod.ext hn_eq (funext fun i ↦ ?_); by_cases hi : i < (c₁.val k).1
+        · let n := (c₁.val k).1
+          let g₁ : Fin n → ℝ := fun j ↦ f ((c₁.val k).2 j.val)
+          let g₂ : Fin n → ℝ := fun j ↦ f ((c₂.val k).2 j.val)
+          have hg₁ : StrictMono g₁ := fun a b hab ↦ (c₁.property k).2.1 a.val b.val hab b.isLt
+          have hg₂ : StrictMono g₂ :=
+              fun a b hab ↦ (c₂.property k).2.1 a.val b.val hab (hn_eq ▸ b.isLt)
           have hrange : range g₁ = range g₂ := by
-            rw [show range g₁ = f '' ((c₁.1 k).2 '' Iio n) by ext r; simp [g₁, Fin.exists_iff, n],
-              himg, show range g₂ = f '' ((c₂.1 k).2 '' Iio (c₂.1 k).1) by
+            rw [show range g₁ = f '' ((c₁.val k).2 '' Iio n) by ext r; simp [g₁, Fin.exists_iff, n],
+              himg, show range g₂ = f '' ((c₂.val k).2 '' Iio (c₂.val k).1) by
                 ext r; simp [g₂, Fin.exists_iff, n, hn_eq]]
           exact hf_emb.injective
             (congrFun ((StrictMono.range_inj_of_wellFoundedLT hg₁ hg₂).mp hrange) ⟨i, hi⟩)
-        · rw [(c₁.2 k).2.2 i (not_lt.mp hi), (c₂.2 k).2.2 i (hn_eq ▸ not_lt.mp hi)],
+        · rw [(c₁.property k).2.2 i (not_lt.mp hi), (c₂.property k).2.2 i (hn_eq ▸ not_lt.mp hi)],
       fun ω ↦ by
         classical
         let F (k : ℕ) : Finset S := (ω.finite_inter (hAb k)).toFinset
         let R (k : ℕ) : Finset ℝ := (F k).image f
         let r_ord (k : ℕ) : Fin (R k).card ≃o R k := (R k).orderIsoOfFin rfl
         let c_fn (k : ℕ) : ℕ × (ℕ → S) := ((R k).card, fun i ↦ if hi : i < (R k).card then
-          (Finset.mem_image.mp (r_ord k ⟨i, hi⟩).2).choose else x₀)
+          (Finset.mem_image.mp (r_ord k ⟨i, hi⟩).property).choose else x₀)
         have hchoose (k i : ℕ) (hi : i < (R k).card) :
-            (c_fn k).2 i ∈ F k ∧ f ((c_fn k).2 i) = (r_ord k ⟨i, hi⟩).1 := by
+            (c_fn k).2 i ∈ F k ∧ f ((c_fn k).2 i) = (r_ord k ⟨i, hi⟩).val := by
           dsimp only [c_fn]; rw [dite_eq_left_of_eq_true (eq_true hi)]
-          exact (Finset.mem_image.mp (r_ord k ⟨i, hi⟩).2).choose_spec
+          exact (Finset.mem_image.mp (r_ord k ⟨i, hi⟩).property).choose_spec
         have hcU : c_fn ∈ U := fun k ↦
           ⟨fun i hi ↦ ((ω.finite_inter (hAb k)).mem_toFinset.mp (hchoose k i hi).1).2,
            fun i j hij hj ↦ by
@@ -243,7 +251,7 @@ instance instStandardBorelSpacePointConfig (S : Type*) [MetricSpace S] [ProperSp
         obtain ⟨k, hyAk⟩ := mem_iUnion.mp (hAcov ▸ mem_univ y)
         let idx : Fin (R k).card := (r_ord k).symm
           ⟨f y, Finset.mem_image_of_mem f ((ω.finite_inter (hAb k)).mem_toFinset.mpr ⟨hy, hyAk⟩)⟩
-        exact ⟨k, idx.1, idx.2, hf_emb.injective ((hchoose k idx.1 idx.2).2.trans
+        exact ⟨k, idx.val, idx.isLt, hf_emb.injective ((hchoose k idx.val idx.isLt).2.trans
           (congrArg Subtype.val ((r_ord k).apply_symm_apply _)))⟩⟩
     exact standardBorelSpace_of_measurable_bijective hUm hdec_meas hdec_bij
   · have : IsEmpty S := not_nonempty_iff.mp hne
@@ -256,7 +264,7 @@ measurable on `X × PointConfig S` for bounded Borel `D ⊆ S` and measurable `g
 theorem measurable_tsum_window_prod {X S : Type*} [MeasurableSpace X]
     [MetricSpace S] [MeasurableSpace S] [BorelSpace S] {D : Set S}
     (hDb : IsBounded D) (hDm : MeasurableSet D) {g : X × S → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun p : X × PointConfig S ↦ ∑' y : ↑(p.2.pts ∩ D), g (p.1, y.1) := by
+    Measurable fun p : X × PointConfig S ↦ ∑' y : ↑(p.2.pts ∩ D), g (p.1, y.val) := by
   have hg' : Measurable fun q : X × S × Measure S ↦ g (q.1, q.2.1) :=
     hg.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))
   convert (Measure.measurable_indicator_lt_top_setLIntegral_param hDm hg').comp
@@ -268,7 +276,7 @@ theorem measurable_tsum_window_prod {X S : Type*} [MeasurableSpace X]
   simp only [Function.comp_apply, mem_ofPred_eq, hlt, indicator_of_mem, ← ω.toMeasure_window hDm,
     PointConfig.lintegral_toMeasure _ hga]
   exact (Equiv.subtypeEquivRight (α := S) (p := (· ∈ ω.pts ∩ D)) (q := (· ∈ (ω.window D).pts))
-    fun y ↦ by simp).tsum_eq fun y : ↑(ω.window D).pts ↦ g (a, y.1)
+    fun y ↦ by simp).tsum_eq fun y : ↑(ω.window D).pts ↦ g (a, y.val)
 
 /-- The incidence set `{(x, ω) : S × PointConfig S | x ∈ ω.pts}` is jointly measurable. -/
 theorem measurableSet_mem_pts {S : Type*} [MetricSpace S] [ProperSpace S] [MeasurableSpace S]
@@ -284,9 +292,9 @@ theorem measurableSet_mem_pts {S : Type*} [MetricSpace S] [ProperSpace S] [Measu
     ext ⟨x, ω⟩; simp only [mem_ofPred_eq, mem_iUnion]; refine ⟨fun hx ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
     · obtain ⟨k, hxk⟩ := exists_nat_ge (dist x x₀); refine ⟨k, ?_⟩
       rw [tsum_eq_single ⟨x, hx, Metric.mem_closedBall.mpr hxk⟩
-        (fun y hy ↦ indicator_of_notMem (fun h : x = y.1 ↦ hy (Subtype.ext h.symm)) _)]; simp
+        (fun y hy ↦ indicator_of_notMem (fun h : x = y.val ↦ hy (Subtype.ext h.symm)) _)]; simp
     · by_contra hx; exact one_ne_zero (hk.symm.trans (tsum_eq_zero_iff.mpr fun y ↦
-        indicator_of_notMem (fun h : x = y.1 ↦ hx (h ▸ y.2.1)) _))
+        indicator_of_notMem (fun h : x = y.val ↦ hx (h ▸ y.property.1)) _))
   · have : IsEmpty S := not_nonempty_iff.mp hne
     rw [eq_empty_of_isEmpty {p : S × PointConfig S | p.1 ∈ p.2.pts}]; exact MeasurableSet.empty
 
@@ -349,14 +357,14 @@ private lemma measurable_init_fst {S α : Type*} [MeasurableSpace S] [Measurable
 private lemma measurable_tsum_pts_prod (X : Type*) [MeasurableSpace X] {S : Type*}
     [MetricSpace S] [ProperSpace S] [MeasurableSpace S] [BorelSpace S]
     {g : X × S → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1) := by
+    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val) := by
   by_cases hne : Nonempty S
   · obtain ⟨x₀⟩ := hne; let A : ℕ → Set S := disjointed fun k ↦ Metric.closedBall x₀ k
     have hAm (k : ℕ) : MeasurableSet (A k) :=
       MeasurableSet.disjointed (fun _ ↦ measurableSet_closedBall) k
     have hg' : Measurable fun q : X × S × Measure S ↦ g (q.1, q.2.1) :=
       hg.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))
-    have heq : (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1)) =
+    have heq : (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val)) =
         fun p ↦ ∑' k : ℕ, ∫⁻ y in A k, g (p.1, y) ∂p.2.toMeasure := funext fun ⟨a, ω⟩ ↦ by
       have hga : Measurable fun y : S ↦ g (a, y) := hg.comp (measurable_const.prodMk measurable_id)
       rw [← ω.lintegral_toMeasure hga, ← lintegral_iUnion hAm (disjoint_disjointed _),
@@ -384,7 +392,7 @@ private lemma measurable_tsum_distinctTuples_fin {S : Type*}
     [MetricSpace S] [ProperSpace S] [MeasurableSpace S] [BorelSpace S] (m : ℕ) :
     ∀ {k : ℕ} {F : (Fin k → S) × (Fin m → S) × PointConfig S → ℝ≥0∞}, Measurable F →
       Measurable fun p : (Fin k → S) × PointConfig S ↦
-        ∑' x : distinctTuples m p.2.pts, F (p.1, x.1, p.2.eraseSet (range x.1)) := by
+        ∑' x : distinctTuples m p.2.pts, F (p.1, x.val, p.2.eraseSet (range x.val)) := by
   induction m with
   | zero =>
     intro k F hF; convert hF.comp (measurable_fst.prodMk
@@ -408,9 +416,9 @@ private lemma measurable_tsum_distinctTuples_fin {S : Type*}
         (measurable_erasePt_pair.comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))
     let G : ((Fin k → S) × PointConfig S) × S → ℝ≥0∞ :=
       fun q ↦ ∑' x : distinctTuples m (q.1.2.erasePt q.2).pts,
-        F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.1 q.2, (q.1.2.erasePt q.2).eraseSet (range x.1))
+        F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.val q.2, (q.1.2.erasePt q.2).eraseSet (range x.val))
     have hG_eq : G = (fun r : (Fin (k + 1) → S) × PointConfig S ↦
-        ∑' x : distinctTuples m r.2.pts, F' (r.1, x.1, r.2.eraseSet (range x.1))) ∘ mapG := by
+        ∑' x : distinctTuples m r.2.pts, F' (r.1, x.val, r.2.eraseSet (range x.val))) ∘ mapG := by
       ext ⟨⟨a, ω⟩, y⟩; refine tsum_congr fun x ↦ ?_
       have h1 : Fin.init (Fin.snoc (α := fun _ ↦ S) a y) = a := by ext i; simp [Fin.init]
       dsimp only [G, F', mapG, Function.comp_apply]; rw [h1, Fin.snoc_last]
@@ -760,12 +768,12 @@ theorem poissonConfigMeasure_mem_pts (x : S) :
 
 /-- **Univariate unreduced Slivnyak–Mecke identity** on `PointConfig S`. -/
 theorem lintegral_tsum_poissonConfigMeasure {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω)) ∂poissonConfigMeasure z ν =
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω)) ∂poissonConfigMeasure z ν =
       (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω.insertPt x) ∂poissonConfigMeasure z ν ∂ν := by
   let g : S × Measure S → ℝ≥0∞ := fun p ↦ F (p.1, PointConfig.ofMeasure p.2)
   have hg : Measurable g :=
     hF.comp (measurable_fst.prodMk (PointConfig.measurable_ofMeasure.comp measurable_snd))
-  have hlhs : ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω)) ∂poissonConfigMeasure z ν =
+  have hlhs : ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω)) ∂poissonConfigMeasure z ν =
       ∫⁻ ω, ∫⁻ x, g (x, ω.toMeasure) ∂ω.toMeasure ∂poissonConfigMeasure z ν :=
     lintegral_congr fun ω ↦ by
       have hgx : Measurable fun x : S ↦ g (x, ω.toMeasure) :=
@@ -792,7 +800,7 @@ theorem lintegral_tsum_poissonConfigMeasure {F : S × PointConfig S → ℝ≥0�
 /-- **Univariate reduced Slivnyak–Mecke identity** on `PointConfig S`. -/
 theorem lintegral_tsum_erasePt_poissonConfigMeasure {F : S × PointConfig S → ℝ≥0∞}
     (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂poissonConfigMeasure z ν =
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂poissonConfigMeasure z ν =
       (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω) ∂poissonConfigMeasure z ν ∂ν := by
   have hm := lintegral_tsum_poissonConfigMeasure z ν
     (hF.comp (measurable_fst.prodMk measurable_erasePt_pair))
@@ -816,7 +824,7 @@ private lemma lintegral_pi_fin_snoc {X : Type*} [MeasurableSpace X] (μ : Measur
 /-- **Multivariate reduced Slivnyak–Mecke identity** on `PointConfig S` for all `m : ℕ`. -/
 theorem lintegral_tsum_distinctTuples_poissonConfigMeasure (m : ℕ) :
     ∀ {F : (Fin m → S) × PointConfig S → ℝ≥0∞}, Measurable F →
-      ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.1, ω.eraseSet (range x.1)))
+      ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.val, ω.eraseSet (range x.val)))
           ∂poissonConfigMeasure z ν =
         (z : ℝ≥0∞) ^ m * ∫⁻ x : Fin m → S, ∫⁻ ω, F (x, ω)
           ∂poissonConfigMeasure z ν ∂Measure.pi (fun _ ↦ ν) := by
@@ -824,7 +832,7 @@ theorem lintegral_tsum_distinctTuples_poissonConfigMeasure (m : ℕ) :
   | zero =>
     intro F hF
     have hlhs : (fun ω : PointConfig S ↦
-        ∑' x : distinctTuples 0 ω.pts, F (x.1, ω.eraseSet (range x.1))) =
+        ∑' x : distinctTuples 0 ω.pts, F (x.val, ω.eraseSet (range x.val))) =
         fun ω ↦ F (Fin.elim0, ω) := funext fun ω ↦ by
       rw [tsum_eq_single ⟨Fin.elim0, by simp [distinctTuples_zero]⟩
         (fun u hu ↦ False.elim (hu (Subtype.ext (funext fun i ↦ Fin.elim0 i))))]
@@ -839,25 +847,26 @@ theorem lintegral_tsum_distinctTuples_poissonConfigMeasure (m : ℕ) :
   | succ m ih =>
     intro F hF
     have hlhs : (fun ω : PointConfig S ↦
-        ∑' w : distinctTuples (m + 1) ω.pts, F (w.1, ω.eraseSet (range w.1))) =
-        fun ω ↦ ∑' y : ω.pts, ∑' x : distinctTuples m (ω.erasePt y.1).pts,
-          F (Fin.snoc x.1 y.1, (ω.erasePt y.1).eraseSet (range x.1)) :=
+        ∑' w : distinctTuples (m + 1) ω.pts, F (w.val, ω.eraseSet (range w.val))) =
+        fun ω ↦ ∑' y : ω.pts, ∑' x : distinctTuples m (ω.erasePt y.val).pts,
+          F (Fin.snoc x.val y.val, (ω.erasePt y.val).eraseSet (range x.val)) :=
       funext fun ω ↦ tsum_distinctTuples_succ_eq ω (fun w η ↦ F (w, η))
     let F_fin : (Fin 1 → S) × (Fin m → S) × PointConfig S → ℝ≥0∞ :=
       fun q ↦ F (Fin.snoc q.2.1 (q.1 0), q.2.2)
     have hG : Measurable fun p : S × PointConfig S ↦ ∑' x : distinctTuples m p.2.pts,
-        F_fin (fun _ ↦ p.1, x.1, p.2.eraseSet (range x.1)) :=
+        F_fin (fun _ ↦ p.1, x.val, p.2.eraseSet (range x.val)) :=
       (measurable_tsum_distinctTuples_fin m (hF.comp ((measurable_snoc_pair
         (measurable_fst.comp measurable_snd) ((measurable_pi_apply 0).comp measurable_fst)).prodMk
         (measurable_snd.comp measurable_snd)))).comp
         ((Measurable.of_eval fun _ ↦ measurable_fst).prodMk measurable_snd)
     rw [hlhs, show (fun ω : PointConfig S ↦ ∑' y : ω.pts, ∑' x : distinctTuples m
-          (ω.erasePt y.1).pts, F (Fin.snoc x.1 y.1, (ω.erasePt y.1).eraseSet (range x.1))) =
+          (ω.erasePt y.val).pts, F (Fin.snoc x.val y.val, (ω.erasePt y.val).eraseSet
+              (range x.val))) =
         fun ω ↦ ∑' y : ω.pts, (fun p : S × PointConfig S ↦ ∑' x : distinctTuples m p.2.pts,
-          F_fin (fun _ ↦ p.1, x.1, p.2.eraseSet (range x.1))) (y.1, ω.erasePt y.1) from rfl,
+          F_fin (fun _ ↦ p.1, x.val, p.2.eraseSet (range x.val))) (y.val, ω.erasePt y.val) from rfl,
       lintegral_tsum_erasePt_poissonConfigMeasure z ν hG]
     simp_rw [show ∀ y : S, ∫⁻ η, (∑' x : distinctTuples m η.pts,
-        F_fin (fun _ ↦ y, x.1, η.eraseSet (range x.1))) ∂poissonConfigMeasure z ν =
+        F_fin (fun _ ↦ y, x.val, η.eraseSet (range x.val))) ∂poissonConfigMeasure z ν =
         (z : ℝ≥0∞) ^ m * ∫⁻ x : Fin m → S, ∫⁻ ω, F (Fin.snoc x y, ω)
           ∂poissonConfigMeasure z ν ∂Measure.pi (fun _ ↦ ν) from fun y ↦
       ih (hF.comp ((measurable_snoc_pair measurable_fst measurable_const).prodMk measurable_snd))]
@@ -883,20 +892,20 @@ private lemma measurable_union_range_pair (m : ℕ) :
 /-- **Multivariate unreduced Slivnyak–Mecke identity** on `PointConfig S` for all `m : ℕ`. -/
 theorem lintegral_tsum_distinctTuples_unreduced_poissonConfigMeasure (m : ℕ)
     {F : (Fin m → S) × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.1, ω)) ∂poissonConfigMeasure z ν =
+    ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.val, ω)) ∂poissonConfigMeasure z ν =
       (z : ℝ≥0∞) ^ m * ∫⁻ x : Fin m → S, ∫⁻ ω,
         F (x, ω.union ⟨range x, IsLocallyFiniteSet.of_finite (Set.finite_range x)⟩)
         ∂poissonConfigMeasure z ν ∂Measure.pi (fun _ ↦ ν) := by
   let G : (Fin m → S) × PointConfig S → ℝ≥0∞ := fun p ↦
     F (p.1, p.2.union ⟨range p.1, IsLocallyFiniteSet.of_finite (Set.finite_range p.1)⟩)
-  have hlhs : ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.1, ω)) ∂poissonConfigMeasure z ν =
-      ∫⁻ ω, (∑' x : distinctTuples m ω.pts, G (x.1, ω.eraseSet (range x.1)))
+  have hlhs : ∫⁻ ω, (∑' x : distinctTuples m ω.pts, F (x.val, ω)) ∂poissonConfigMeasure z ν =
+      ∫⁻ ω, (∑' x : distinctTuples m ω.pts, G (x.val, ω.eraseSet (range x.val)))
         ∂poissonConfigMeasure z ν := lintegral_congr fun ω ↦ tsum_congr fun x ↦ by
-    have hrec : (ω.eraseSet (range x.1)).union
-        ⟨range x.1, IsLocallyFiniteSet.of_finite (Set.finite_range x.1)⟩ = ω := by
+    have hrec : (ω.eraseSet (range x.val)).union
+        ⟨range x.val, IsLocallyFiniteSet.of_finite (Set.finite_range x.val)⟩ = ω := by
       ext y; simp only [PointConfig.pts_union, PointConfig.pts_eraseSet, mem_union, mem_sdiff]
-      exact ⟨fun h ↦ h.elim And.left fun hx ↦ (mem_distinctTuples_iff.mp x.2).2 hx,
-        fun hy ↦ (Classical.em (y ∈ range x.1)).elim Or.inr fun hx ↦ Or.inl ⟨hy, hx⟩⟩
+      exact ⟨fun h ↦ h.elim And.left fun hx ↦ (mem_distinctTuples_iff.mp x.property).2 hx,
+        fun hy ↦ (Classical.em (y ∈ range x.val)).elim Or.inr fun hx ↦ Or.inl ⟨hy, hx⟩⟩
     dsimp only [G]; rw [hrec]
   have hG : Measurable G := hF.comp (measurable_fst.prodMk (measurable_union_range_pair m))
   rw [hlhs, lintegral_tsum_distinctTuples_poissonConfigMeasure z ν m hG]

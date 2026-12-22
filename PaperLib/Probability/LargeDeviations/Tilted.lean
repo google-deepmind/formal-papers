@@ -1,16 +1,20 @@
 module
 
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import PaperLib.Probability.LargeDeviations.Varadhan
 
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Closed-Set Varadhan Bounds and Ellis's Tilted Large Deviation Principle
 
-This module formalizes exponentially tilted measures, tilted rate functions, the closed-set
-restricted Varadhan upper bound, Ellis's tilted large deviation principle, goodness of tilted rate
-functions under superlinear exponential moments, and sharpness and non-vacuity witnesses on `ℝ`,
-extending `PaperLib.Probability.LargeDeviations.Varadhan`.
+This module develops closed-set restricted Varadhan upper bounds, Ellis's tilted large deviation
+principle for `MeasureTheory.Measure.tilted` (`Mathlib.MeasureTheory.Measure.Tilted`) beyond
+bounded continuous potentials (under Varadhan's exponential tail condition or superlinear
+exponential moments), goodness of the tilted rate functional `ldpTiltedRate`, and sharpness and
+non-vacuity witnesses on `ℝ`.
 
 ## Main declarations
 
@@ -25,12 +29,6 @@ extending `PaperLib.Probability.LargeDeviations.Varadhan`.
   `ProbabilityTheory.ldpUnnormalizedTiltedMeasure_apply`,
   `ProbabilityTheory.ldpUnnormalizedTiltedMeasure_zero_measure`,
   `ProbabilityTheory.ldpUnnormalizedTiltedMeasure_zero_pot`
-- `ProbabilityTheory.ldpTiltedMeasure`, `ProbabilityTheory.ldpTiltedMeasure_def`,
-  `ProbabilityTheory.ldpTiltedMeasure_of_ne_zero_ne_top`,
-  `ProbabilityTheory.ldpTiltedMeasure_of_eq_zero`, `ProbabilityTheory.ldpTiltedMeasure_of_eq_top`,
-  `ProbabilityTheory.ldpTiltedMeasure_apply_of_ne_zero_ne_top`,
-  `ProbabilityTheory.isProbabilityMeasure_ldpTiltedMeasure`,
-  `ProbabilityTheory.instIsProbabilityMeasureLdpTiltedMeasure`
 - `ProbabilityTheory.ldpTiltedRate`, `ProbabilityTheory.ldpTiltedRate_def`,
   `ProbabilityTheory.ldpTiltedRate_of_eq_top`, `ProbabilityTheory.ldpTiltedRate_of_ne_top`,
   `ProbabilityTheory.ldpTiltedRate_add_const`, `ProbabilityTheory.coe_ldpTiltedRate_of_ne_top`,
@@ -49,11 +47,13 @@ extending `PaperLib.Probability.LargeDeviations.Varadhan`.
   `ProbabilityTheory.varadhanDual_ne_bot_ne_top_of_hasLDP`,
   `ProbabilityTheory.tendsto_ldpTiltedPartitionFun_of_hasLDP`,
   `ProbabilityTheory.eventually_ldpTiltedPartitionFun_ne_zero_ne_top_of_hasLDP`,
-  `ProbabilityTheory.hasLDP_ldpTiltedMeasure_of_univ_le`,
-  `ProbabilityTheory.hasLDP_ldpTiltedMeasure`,
-  `ProbabilityTheory.hasLDP_ldpTiltedMeasure_of_bddAbove`,
+  `ProbabilityTheory.eventually_isProbabilityMeasure_tilted_of_hasLDP`,
+  `ProbabilityTheory.hasLDP_tilted_of_univ_le`,
+  `ProbabilityTheory.hasLDP_tilted_of_tail`,
+  `ProbabilityTheory.hasLDP_tilted_of_bddAbove`,
+  `ProbabilityTheory.isGoodRateFunction_ldpTiltedRate_of_bddAbove`,
   `ProbabilityTheory.isGoodRateFunction_ldpTiltedRate_of_exp_moment`,
-  `ProbabilityTheory.hasLDP_ldpTiltedMeasure_of_exp_moment`
+  `ProbabilityTheory.hasLDP_tilted_of_exp_moment`
 - `ProbabilityTheory.isGoodRateFunction_ofReal_abs_real`,
   `ProbabilityTheory.varadhanDual_ofReal_abs_abs_real`,
   `ProbabilityTheory.ldpTiltedRate_ofReal_abs_abs_real`,
@@ -68,6 +68,15 @@ extending `PaperLib.Probability.LargeDeviations.Varadhan`.
   `ProbabilityTheory.varadhanDual_tiltedWitnessBaseRate_two_mul`,
   `ProbabilityTheory.ldpTiltedRate_tiltedWitnessBaseRate_two_mul`,
   `ProbabilityTheory.hasLDP_and_isGoodRateFunction_tiltedWitnessMeasure`
+
+## References
+
+* Paul Dupuis, Richard S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
+  Wiley (1997), DOI: 10.1002/9781118165904.
+* S. R. S. Varadhan, *Large Deviations and Applications*, SIAM (1984),
+  DOI: 10.1137/1.9781611970241.
+* Amir Dembo, Ofer Zeitouni, *Large Deviations Techniques and Applications*, Springer (1998),
+  DOI: 10.1007/978-1-4612-5320-4.
 -/
 
 public section
@@ -77,7 +86,7 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-/-! ### Exponentially Tilted Measures and Tilted Rate Function -/
+/-! ### Exponential Partition Functions and Tilted Rate Identities -/
 
 section TiltedDefs
 
@@ -163,77 +172,6 @@ theorem ldpUnnormalizedTiltedMeasure_zero_measure [MeasurableSpace X] (ε : ℝ�
 theorem ldpUnnormalizedTiltedMeasure_zero_pot [MeasurableSpace X] (ε : ℝ≥0) (μ : Measure X) :
     ldpUnnormalizedTiltedMeasure ε μ (fun _ ↦ 0) = μ := by
   simp [ldpUnnormalizedTiltedMeasure]
-
-/-- Normalized exponentially tilted measure at speed `ε`: equals
-`(ldpTiltedPartitionFun ε μ φ)⁻¹ • ldpUnnormalizedTiltedMeasure ε μ φ` when the partition function
-is nonzero and finite, and falls back to `μ` otherwise. -/
-noncomputable def ldpTiltedMeasure [MeasurableSpace X] (ε : ℝ≥0) (μ : Measure X)
-    (φ : X → ℝ) : Measure X :=
-  if ldpTiltedPartitionFun ε μ φ ≠ 0 ∧ ldpTiltedPartitionFun ε μ φ ≠ ∞ then
-    (ldpTiltedPartitionFun ε μ φ)⁻¹ • ldpUnnormalizedTiltedMeasure ε μ φ
-  else
-    μ
-
-/-- Definitional expansion of `ldpTiltedMeasure`. -/
-theorem ldpTiltedMeasure_def [MeasurableSpace X] (ε : ℝ≥0) (μ : Measure X) (φ : X → ℝ) :
-    ldpTiltedMeasure ε μ φ =
-      if ldpTiltedPartitionFun ε μ φ ≠ 0 ∧ ldpTiltedPartitionFun ε μ φ ≠ ∞ then
-        (ldpTiltedPartitionFun ε μ φ)⁻¹ • ldpUnnormalizedTiltedMeasure ε μ φ
-      else
-        μ := by rfl
-
-/-- Reduction of `ldpTiltedMeasure` when `0 < ldpTiltedPartitionFun ε μ φ < ∞`. -/
-theorem ldpTiltedMeasure_of_ne_zero_ne_top [MeasurableSpace X] {ε : ℝ≥0} {μ : Measure X}
-    {φ : X → ℝ} (hZ0 : ldpTiltedPartitionFun ε μ φ ≠ 0)
-    (hZtop : ldpTiltedPartitionFun ε μ φ ≠ ∞) :
-    ldpTiltedMeasure ε μ φ =
-      (ldpTiltedPartitionFun ε μ φ)⁻¹ • ldpUnnormalizedTiltedMeasure ε μ φ := by
-  simp [ldpTiltedMeasure_def, hZ0, hZtop]
-
-@[simp, grind =]
-theorem ldpTiltedMeasure_of_eq_zero [MeasurableSpace X] {ε : ℝ≥0} {μ : Measure X} {φ : X → ℝ}
-    (hZ0 : ldpTiltedPartitionFun ε μ φ = 0) :
-    ldpTiltedMeasure ε μ φ = μ := by
-  simp [ldpTiltedMeasure_def, hZ0]
-
-@[simp, grind =]
-theorem ldpTiltedMeasure_of_eq_top [MeasurableSpace X] {ε : ℝ≥0} {μ : Measure X} {φ : X → ℝ}
-    (hZtop : ldpTiltedPartitionFun ε μ φ = ∞) :
-    ldpTiltedMeasure ε μ φ = μ := by
-  simp [ldpTiltedMeasure_def, hZtop]
-
-/-- Evaluation of `ldpTiltedMeasure ε μ φ` on a measurable set `S` when the partition function is
-nonzero and finite. -/
-theorem ldpTiltedMeasure_apply_of_ne_zero_ne_top [MeasurableSpace X] {ε : ℝ≥0} {μ : Measure X}
-    {φ : X → ℝ} (hZ0 : ldpTiltedPartitionFun ε μ φ ≠ 0)
-    (hZtop : ldpTiltedPartitionFun ε μ φ ≠ ∞) {S : Set X} (hS : MeasurableSet S) :
-    ldpTiltedMeasure ε μ φ S =
-      (ldpTiltedPartitionFun ε μ φ)⁻¹ *
-        ∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε : ℝ))) ∂μ := by
-  rw [ldpTiltedMeasure_of_ne_zero_ne_top hZ0 hZtop, smul_apply, smul_eq_mul,
-    ldpUnnormalizedTiltedMeasure_apply ε μ φ hS]
-
-/-- Whenever `0 < ldpTiltedPartitionFun ε μ φ < ∞`, `ldpTiltedMeasure ε μ φ` is a probability
-measure on `X`. -/
-theorem isProbabilityMeasure_ldpTiltedMeasure [MeasurableSpace X] {ε : ℝ≥0} {μ : Measure X}
-    {φ : X → ℝ} (hZ0 : ldpTiltedPartitionFun ε μ φ ≠ 0)
-    (hZtop : ldpTiltedPartitionFun ε μ φ ≠ ∞) :
-    IsProbabilityMeasure (ldpTiltedMeasure ε μ φ) where
-  measure_univ := by
-    rw [ldpTiltedMeasure_of_ne_zero_ne_top hZ0 hZtop, smul_apply, smul_eq_mul,
-      ldpUnnormalizedTiltedMeasure_univ]
-    exact ENNReal.inv_mul_cancel hZ0 hZtop
-
-/-- When `μ` is already a probability measure, `ldpTiltedMeasure ε μ φ` is unconditionally a
-probability measure for every `ε` and `φ`. -/
-instance instIsProbabilityMeasureLdpTiltedMeasure [MeasurableSpace X] (ε : ℝ≥0) (μ : Measure X)
-    [IsProbabilityMeasure μ] (φ : X → ℝ) :
-    IsProbabilityMeasure (ldpTiltedMeasure ε μ φ) := by
-  by_cases hZ : ldpTiltedPartitionFun ε μ φ ≠ 0 ∧ ldpTiltedPartitionFun ε μ φ ≠ ∞
-  · exact isProbabilityMeasure_ldpTiltedMeasure hZ.1 hZ.2
-  · have hEq : ldpTiltedMeasure ε μ φ = μ := by simp [ldpTiltedMeasure_def, hZ]
-    rw [hEq]
-    infer_instance
 
 /-- **Ellis's tilted rate functional** `I_φ(x) = I₀(x) - φ(x) + Λ(φ)` when `I₀(x) < ∞`, and `∞`
 when `I₀(x) = ∞`. When `varadhanDual I₀ φ ∈ {⊥, ⊤}`, this totalized definition evaluates
@@ -378,13 +316,15 @@ theorem neg_coe_sInf_image_ldpTiltedRate {I₀ : X → ℝ≥0∞} {φ : X → �
     rw [sInf_image]
   rw [hcoe_inf, neg_sInf_ereal, ← image_comp]
   have hcomp : (Neg.neg ∘ fun x : X ↦ (ldpTiltedRate I₀ φ x : EReal)) =
-      fun x : X ↦ ((φ x : EReal) - (I₀ x : EReal)) - (Λ : EReal) := funext hneg_pt
-  rw [hcomp, hΛ, varadhanDualOn_eq_sSup_image, sSup_image, sSup_image, ← EReal.iSup_sub_coe]
-  refine le_antisymm (iSup₂_le fun x hxS ↦ ?_) (iSup_le fun x ↦ ?_)
-  · exact le_iSup_of_le x (by simp [hxS])
-  · by_cases hxS : x ∈ S
-    · exact le_iSup₂_of_le x hxS (by simp [hxS])
-    · simp [hxS]
+      addCoeOrderIsoTilted (-Λ) ∘ fun x : X ↦ (φ x : EReal) - (I₀ x : EReal) :=
+    funext fun x ↦ by
+      change -(ldpTiltedRate I₀ φ x : EReal) =
+        ((-Λ : ℝ) : EReal) + ((φ x : EReal) - (I₀ x : EReal))
+      rw [hneg_pt x, EReal.coe_neg, sub_eq_add_neg, add_comm]
+  rw [hcomp, image_comp, sSup_image, ← (addCoeOrderIsoTilted (-Λ)).map_sSup,
+    ← varadhanDualOn_eq_sSup_image, hΛ]
+  change ((-Λ : ℝ) : EReal) + varadhanDualOn S I₀ φ = varadhanDualOn S I₀ φ - (Λ : EReal)
+  rw [EReal.coe_neg, sub_eq_add_neg, add_comm]
 
 /-- Whenever `varadhanDual I₀ φ` is finite, the global infimum of `ldpTiltedRate I₀ φ` over `X`
 is `0`. -/
@@ -483,14 +423,6 @@ section ClosedUpperBound
 
 variable {ι X : Type*}
 
-private lemma limsup_coe_add_tilted {l : Filter ι} (c : ℝ) (u : ι → EReal) :
-    limsup (fun i ↦ (c : EReal) + u i) l = (c : EReal) + limsup u l :=
-  (OrderIso.limsup_apply (addCoeOrderIsoTilted c)).symm
-
-private lemma liminf_coe_add_tilted {l : Filter ι} (c : ℝ) (u : ι → EReal) :
-    liminf (fun i ↦ (c : EReal) + u i) l = (c : EReal) + liminf u l :=
-  (OrderIso.liminf_apply (addCoeOrderIsoTilted c)).symm
-
 private lemma mul_log_ofReal_exp_div_mul_tilted {e : ℝ≥0} (he : 0 < e) (c : ℝ) (x : ℝ≥0∞) :
     ((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (c / (e : ℝ))) * x) =
       (c : EReal) + ((e : ℝ) : EReal) * ENNReal.log x := by
@@ -505,14 +437,14 @@ private lemma limsup_setLIntegral_le_add_tilted [MeasurableSpace X] {l : Filter 
     limsup (fun i ↦ ((ε i : ℝ) : EReal) *
       ENNReal.log (∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) l ≤
       (c : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i S)) l := by
-  refine (limsup_le_limsup (hε_pos.mono fun i hi ↦ ?_)).trans_eq (limsup_coe_add_tilted c _)
+  refine (limsup_le_limsup (hε_pos.mono fun i hi ↦ ?_)).trans_eq (EReal.limsup_coe_add c _)
   have hint : ∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i ≤
       ENNReal.ofReal (Real.exp (c / (ε i : ℝ))) * μ i S :=
     (setLIntegral_mono' hS fun x hx ↦ ENNReal.ofReal_le_ofReal
       (Real.exp_le_exp.2 (div_le_div_of_nonneg_right (hφ x hx) (NNReal.coe_nonneg _)))).trans_eq
       (by simp)
   rw [← mul_log_ofReal_exp_div_mul_tilted hi c (μ i S)]
-  exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hint) (by exact_mod_cast (ε i).2)
+  exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hint) (by exact_mod_cast (ε i).val_nonneg)
 
 private lemma exists_slab_partition_tilted {L M δ : ℝ} (hLM : L < M) (hδ : 0 < δ) :
     ∃ (m : ℕ) (y : ℕ → ℝ), 0 < m ∧ (∀ k < m, y (k + 1) - y k ≤ δ) ∧
@@ -588,7 +520,8 @@ theorem varadhan_upper_bound_closed [TopologicalSpace X] [MeasurableSpace X]
     have hle_univ : limsup (fun i ↦
         ((ε i : ℝ) : EReal) * ENNReal.log (μ i (F ∩ {x | φ x < L}))) l ≤ 0 :=
       (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-        (ENNReal.log_monotone (measure_mono (subset_univ _))) (by exact_mod_cast (ε i).2))).trans
+        (ENNReal.log_monotone (measure_mono (subset_univ _))) (by exact_mod_cast
+            (ε i).val_nonneg))).trans
         hμ_univ
     refine (limsup_setLIntegral_le_add_tilted hε_pos μ
       (hF.measurableSet.inter (isOpen_lt hφ continuous_const).measurableSet) L
@@ -607,7 +540,7 @@ theorem varadhan_upper_bound_closed [TopologicalSpace X] [MeasurableSpace X]
       have h_inf_bound : y (k + 1) - (r : ℝ) ≤ z := by
         by_contra hgt; push Not at hgt
         set η : ℝ := (y (k + 1) - (r : ℝ) - z) / 2
-        let r_plus : ℝ≥0 := ⟨(r : ℝ) + η, add_nonneg r.2 (by dsimp [η]; linarith)⟩
+        let r_plus : ℝ≥0 := ⟨(r : ℝ) + η, add_nonneg r.val_nonneg (by dsimp [η]; linarith)⟩
         have hex : ∃ a ∈ I₀ '' Fk k, a < (r_plus : ℝ≥0∞) :=
           sInf_lt_iff.1 (by
             rw [hr, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]
@@ -650,7 +583,7 @@ theorem varadhan_upper_bound_closed [TopologicalSpace X] [MeasurableSpace X]
         exact (lintegral_union_le _ _ _).trans (add_le_add_right ih _)
     exact hbiUnion (Finset.range m)
   refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-    (ENNReal.log_monotone (hint_split i)) (by exact_mod_cast (ε i).2))).trans_eq ?_).trans
+    (ENNReal.log_monotone (hint_split i)) (by exact_mod_cast (ε i).val_nonneg))).trans_eq ?_).trans
     (max_le hA0_le (max_le (Finset.sup_le hFk_le) ((hM₀ M (le_max_left _ _)).le.trans hBz.le)))
   rw [limsup_mul_log_add hε, limsup_mul_log_add hε,
     limsup_mul_log_finset_sum_of_nonempty hε (Finset.nonempty_range_iff.2 hm_pos.ne')]
@@ -724,34 +657,6 @@ section EllisTiltedLDP
 
 variable {ι X : Type*}
 
-private lemma le_liminf_coe_add_of_tendsto_zero {l : Filter ι} {c : ι → ℝ}
-    (hc : Tendsto c l (𝓝 0)) (u : ι → EReal) :
-    liminf u l ≤ liminf (fun i ↦ (c i : EReal) + u i) l := by
-  rcases eq_or_neBot l with rfl | _
-  · simp [liminf_eq]
-  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz ↦ ?_
-  obtain ⟨z', hz_z', hz'_u⟩ := EReal.exists_between_coe_real hz
-  have hzz' : z - z' < 0 := sub_neg.2 (EReal.coe_lt_coe_iff.1 hz_z')
-  have hev_c : ∀ᶠ i in l, z - z' < c i := (tendsto_order.1 hc).1 _ hzz'
-  refine le_liminf_of_le (h := ?_)
-  filter_upwards [hev_c, eventually_lt_of_lt_liminf hz'_u] with i hic hiu
-  have hz_eq : (z : EReal) = ((z - z' : ℝ) : EReal) + (z' : EReal) := by
-    rw [← EReal.coe_add]; congr 1; ring
-  rw [hz_eq]
-  exact add_le_add (EReal.coe_le_coe_iff.2 hic.le) hiu.le
-
-private lemma liminf_coe_add_of_tendsto_zero {l : Filter ι} {c : ι → ℝ}
-    (hc : Tendsto c l (𝓝 0)) (u : ι → EReal) :
-    liminf (fun i ↦ (c i : EReal) + u i) l = liminf u l := by
-  refine le_antisymm ?_ (le_liminf_coe_add_of_tendsto_zero hc u)
-  have h := le_liminf_coe_add_of_tendsto_zero (c := fun i ↦ -c i) (by simpa using hc.neg)
-    (fun i ↦ (c i : EReal) + u i)
-  have hpt : (fun i ↦ ((-c i : ℝ) : EReal) + ((c i : EReal) + u i)) = u := by
-    ext i
-    rw [← coe_add_coe_add_ereal (-c i) (c i) (u i)]
-    simp
-  rwa [hpt] at h
-
 private lemma limsup_mul_log_univ_le_zero_of_eventually_prob [MeasurableSpace X] {l : Filter ι}
     (ε : ι → ℝ≥0) {μ : ι → Measure X} (hμ : ∀ᶠ i in l, IsProbabilityMeasure (μ i)) :
     limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l ≤ 0 := by
@@ -811,7 +716,8 @@ theorem varadhanDual_ne_top_of_hasLDP [TopologicalSpace X] [MeasurableSpace X]
         ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) l ≤ (M : EReal) := by
     have hle_u : limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x | φ x < M})) l ≤ 0 :=
       (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-        (ENNReal.log_monotone (measure_mono (subset_univ _))) (by exact_mod_cast (ε i).2))).trans
+        (ENNReal.log_monotone (measure_mono (subset_univ _))) (by exact_mod_cast
+            (ε i).val_nonneg))).trans
         hμ_univ
     exact (limsup_setLIntegral_le_add_tilted hε_pos μ
       (isOpen_lt hφ continuous_const).measurableSet M (fun _ hx ↦ le_of_lt hx)).trans
@@ -827,7 +733,7 @@ theorem varadhanDual_ne_top_of_hasLDP [TopologicalSpace X] [MeasurableSpace X]
   have hup : varadhanDual I₀ φ ≤ max (M : EReal) 0 := by
     rw [← htend.limsup_eq]
     refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (hsplit i)) (by exact_mod_cast (ε i).2))).trans_eq
+      (ENNReal.log_monotone (hsplit i)) (by exact_mod_cast (ε i).val_nonneg))).trans_eq
       (limsup_mul_log_add hε _ _)).trans (max_le_max hlow_M htail_M)
   exact ne_top_of_lt (lt_of_le_of_lt hup (max_lt (EReal.coe_lt_top M) EReal.zero_lt_top))
 
@@ -889,68 +795,88 @@ theorem eventually_ldpTiltedPartitionFun_ne_zero_ne_top_of_hasLDP [TopologicalSp
       EReal.coe_mul_top_of_pos (NNReal.coe_pos.2 hi_pos)] at hi_hi
     exact not_top_lt hi_hi
 
-/-- **Ellis's Tilted Large Deviation Principle (general total-mass bound).** If `μ` satisfies
-`HasLDP l ε μ I₀` along a nontrivial filter `l` with `ε → 0`, `ε > 0` eventually,
-`limsup (ε i * log (μ i univ)) ≤ 0`, continuous `φ` satisfying `HasVaradhanTailCondition l ε μ φ`,
-and `∃ x₀, I₀ x₀ ≠ ∞`, then `ldpTiltedMeasure (ε i) (μ i) φ` satisfies `HasLDP` with rate
-`ldpTiltedRate I₀ φ`. -/
-theorem hasLDP_ldpTiltedMeasure_of_univ_le [TopologicalSpace X] [MeasurableSpace X]
+private lemma integrable_exp_div_of_partitionFun_ne_top [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {e : ℝ≥0} {μ : Measure X} {φ : X → ℝ} (hφ : Continuous φ)
+    (hZtop : ldpTiltedPartitionFun e μ φ ≠ ∞) :
+    Integrable (fun x ↦ Real.exp (φ x / (e : ℝ))) μ := by
+  refine ⟨(Real.continuous_exp.comp (hφ.div_const _)).aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)]
+  exact lt_top_iff_ne_top.2 hZtop
+
+/-- Under `HasLDP`, `HasVaradhanTailCondition`, and `∃ x₀, I₀ x₀ ≠ ∞`, the exponentially tilted
+measures `(μ i).tilted (fun x ↦ φ x / ε i)` are eventually probability measures along `l`. -/
+theorem eventually_isProbabilityMeasure_tilted_of_hasLDP [TopologicalSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
     (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i) {μ : ι → Measure X}
     {I₀ : X → ℝ≥0∞} (h : HasLDP l ε μ I₀)
     (hμ_univ : limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l ≤ 0)
     {φ : X → ℝ} (hφ : Continuous φ) (htail : HasVaradhanTailCondition l ε μ φ)
     (hdom : ∃ x₀ : X, I₀ x₀ ≠ ∞) :
-    HasLDP l ε (fun i ↦ ldpTiltedMeasure (ε i) (μ i) φ) (ldpTiltedRate I₀ φ) := by
+    ∀ᶠ i in l, IsProbabilityMeasure ((μ i).tilted fun x ↦ φ x / (ε i : ℝ)) := by
+  have hZ :=
+    eventually_ldpTiltedPartitionFun_ne_zero_ne_top_of_hasLDP hε hε_pos h hμ_univ hφ htail hdom
+  filter_upwards [hZ] with i hi
+  have : NeZero (μ i) := ⟨fun h0 ↦ hi.1 (by simp [h0])⟩
+  exact isProbabilityMeasure_tilted (integrable_exp_div_of_partitionFun_ne_top hφ hi.2)
+
+/-- **Ellis's Tilted Large Deviation Principle (general total-mass bound).** If `μ` satisfies
+`HasLDP l ε μ I₀` along a nontrivial filter `l` with `ε → 0`, `ε > 0` eventually,
+`limsup (ε i * log (μ i univ)) ≤ 0`, continuous `φ` satisfying `HasVaradhanTailCondition l ε μ φ`,
+and `∃ x₀, I₀ x₀ ≠ ∞`, then `(μ i).tilted (fun x ↦ φ x / ε i)` satisfies `HasLDP` with rate
+`ldpTiltedRate I₀ φ`. -/
+theorem hasLDP_tilted_of_univ_le [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
+    (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i) {μ : ι → Measure X}
+    {I₀ : X → ℝ≥0∞} (h : HasLDP l ε μ I₀)
+    (hμ_univ : limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l ≤ 0)
+    {φ : X → ℝ} (hφ : Continuous φ) (htail : HasVaradhanTailCondition l ε μ φ)
+    (hdom : ∃ x₀ : X, I₀ x₀ ≠ ∞) :
+    HasLDP l ε (fun i ↦ (μ i).tilted fun x ↦ φ x / (ε i : ℝ)) (ldpTiltedRate I₀ φ) := by
   obtain ⟨hbot, htop⟩ := varadhanDual_ne_bot_ne_top_of_hasLDP hε hε_pos h hμ_univ hφ htail hdom
   have htend := tendsto_ldpTiltedPartitionFun_of_hasLDP hε hε_pos h hμ_univ hφ htail
   have hZ :=
     eventually_ldpTiltedPartitionFun_ne_zero_ne_top_of_hasLDP hε hε_pos h hμ_univ hφ htail hdom
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ, varadhanDual I₀ φ = Λ :=
-    ⟨(varadhanDual I₀ φ).toReal, (EReal.coe_toReal htop hbot).symm⟩
-  rw [hΛ] at htend
-  set c : ι → ℝ := fun i ↦
-    Λ - (ε i : ℝ) * Real.log (ldpTiltedPartitionFun (ε i) (μ i) φ).toReal
-  have hc_ereal : (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (ldpTiltedPartitionFun (ε i) (μ i) φ))
-      =ᶠ[l] fun i ↦ (((ε i : ℝ) * Real.log (ldpTiltedPartitionFun (ε i) (μ i) φ).toReal : ℝ) :
-        EReal) := hZ.mono fun i hi ↦ by
-    dsimp only
-    rw [ENNReal.log_pos_real hi.1 hi.2, EReal.coe_mul]
-  have hc_real : Tendsto
-      (fun i ↦ (ε i : ℝ) * Real.log (ldpTiltedPartitionFun (ε i) (μ i) φ).toReal) l (𝓝 Λ) :=
-    EReal.tendsto_coe.1 (htend.congr' hc_ereal)
-  have hc0 : Tendsto c l (𝓝 0) := by
-    have hsub := (tendsto_const_nhds (x := Λ)).sub hc_real
-    rwa [sub_self] at hsub
-  have hmeas_decomp : ∀ {S : Set X}, MeasurableSet S →
+  have htend_neg : Tendsto (fun i ↦ -(((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i))) l
+      (𝓝 (-varadhanDual I₀ φ)) := by
+    simpa only [ldpTiltedPartitionFun_def] using htend.neg
+  have hneg_ne_top : -varadhanDual I₀ φ ≠ ⊤ := by simp [hbot]
+  have hneg_ne_bot : -varadhanDual I₀ φ ≠ ⊥ := by simp [htop]
+  have hmeas_decomp : ∀ A : Set X,
       (fun i ↦ ((ε i : ℝ) : EReal) *
-        ENNReal.log (ldpTiltedMeasure (ε i) (μ i) φ S)) =ᶠ[l]
-        fun i ↦ (c i : EReal) + (((-Λ : ℝ) : EReal) + ((ε i : ℝ) : EReal) *
-          ENNReal.log (∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) := by
-    intro S hS
+        ENNReal.log ((μ i).tilted (fun x ↦ φ x / (ε i : ℝ)) A)) =ᶠ[l]
+        (fun i ↦ ((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ x in A, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) +
+        (fun i ↦ -(((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i))) := by
+    intro A
     filter_upwards [hZ] with i hi
-    rw [ldpTiltedMeasure_apply_of_ne_zero_ne_top hi.1 hi.2 hS, ENNReal.log_mul_add,
-      ENNReal.log_inv, ENNReal.log_pos_real hi.1 hi.2,
-      EReal.left_distrib_of_nonneg_of_ne_top (by exact_mod_cast (ε i).2) (EReal.coe_ne_top _),
-      ← EReal.coe_neg, ← EReal.coe_mul, ← coe_add_coe_add_ereal (c i) (-Λ)]
-    congr 2; dsimp [c]; ring
+    have hint := integrable_exp_div_of_partitionFun_ne_top hφ hi.2
+    have : SigmaFinite (μ i) := Measure.sigmaFinite_of_integrable_exp hint
+    dsimp only [Pi.add_apply]
+    rw [TauCeti.tilted_apply_eq_div hint, div_eq_mul_inv (G := ℝ≥0∞), ENNReal.log_mul_add,
+      ENNReal.log_inv,
+      EReal.left_distrib_of_nonneg_of_ne_top (by exact_mod_cast (ε i).coe_nonneg)
+        (EReal.coe_ne_top _), mul_neg]
   rw [hasLDP_iff_sInf_image]
-  refine ⟨lowerSemicontinuous_ldpTiltedRate h.lowerSemicontinuous hφ, fun G hG ↦ ?_, fun F hF ↦ ?_⟩
-  · rw [neg_coe_sInf_image_ldpTiltedRate hbot htop G, hΛ,
-      liminf_congr (hmeas_decomp hG.measurableSet), liminf_coe_add_of_tendsto_zero hc0,
-      liminf_coe_add_tilted (-Λ), sub_eq_add_neg, add_comm _ (-(Λ : EReal)), ← EReal.coe_neg]
-    exact add_le_add_right (h.varadhan_lower_bound_open hε_pos hG hφ.lowerSemicontinuous) _
-  · rw [neg_coe_sInf_image_ldpTiltedRate hbot htop F, hΛ,
-      limsup_congr (hmeas_decomp hF.measurableSet), limsup_coe_add_of_tendsto_zero hc0,
-      limsup_coe_add_tilted (-Λ), sub_eq_add_neg, add_comm _ (-(Λ : EReal)), ← EReal.coe_neg]
-    exact add_le_add_right (varadhan_upper_bound_closed_of_hasLDP hε hε_pos h hμ_univ hφ htail hF) _
+  refine ⟨lowerSemicontinuous_ldpTiltedRate h.lowerSemicontinuous hφ,
+    fun G hG ↦ ?_, fun F hF ↦ ?_⟩
+  · rw [neg_coe_sInf_image_ldpTiltedRate hbot htop G, liminf_congr (hmeas_decomp G),
+      EReal.liminf_add_of_right_tendsto htend_neg (Or.inr hneg_ne_top) (Or.inr hneg_ne_bot),
+      sub_eq_add_neg]
+    exact add_le_add_left (h.varadhan_lower_bound_open hε_pos hG hφ.lowerSemicontinuous) _
+  · rw [neg_coe_sInf_image_ldpTiltedRate hbot htop F, limsup_congr (hmeas_decomp F),
+      EReal.limsup_add_of_right_tendsto htend_neg (Or.inr hneg_ne_top) (Or.inr hneg_ne_bot),
+      sub_eq_add_neg]
+    exact add_le_add_left (varadhan_upper_bound_closed_of_hasLDP hε hε_pos h hμ_univ hφ htail hF) _
 
 /-- **Ellis's Tilted Large Deviation Principle for Probability Measures.** If `μ` satisfies
 `HasLDP l ε μ I₀` along a nontrivial filter `l` with `ε → 0`, `ε > 0` eventually, `μ i` eventually
 probability measures, and continuous `φ` satisfying `HasVaradhanTailCondition l ε μ φ`, then
 `varadhanDual I₀ φ` is finite, the scaled log-partition functions converge to `varadhanDual I₀ φ`,
-and `ldpTiltedMeasure (ε i) (μ i) φ` satisfies `HasLDP` with rate `ldpTiltedRate I₀ φ`. -/
-theorem hasLDP_ldpTiltedMeasure [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+the tilted measures `(μ i).tilted (fun x ↦ φ x / ε i)` are eventually probability measures, and
+they satisfy `HasLDP` with rate `ldpTiltedRate I₀ φ`. -/
+theorem hasLDP_tilted_of_tail [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
     (hε_pos : ∀ᶠ i in l, 0 < ε i) {μ : ι → Measure X}
     (hμ_prob : ∀ᶠ i in l, IsProbabilityMeasure (μ i)) {I₀ : X → ℝ≥0∞}
@@ -959,24 +885,61 @@ theorem hasLDP_ldpTiltedMeasure [TopologicalSpace X] [MeasurableSpace X] [OpensM
     (varadhanDual I₀ φ ≠ ⊥ ∧ varadhanDual I₀ φ ≠ ⊤) ∧
       Tendsto (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (ldpTiltedPartitionFun (ε i) (μ i) φ)) l
         (𝓝 (varadhanDual I₀ φ)) ∧
-      HasLDP l ε (fun i ↦ ldpTiltedMeasure (ε i) (μ i) φ) (ldpTiltedRate I₀ φ) := by
+      (∀ᶠ i in l, IsProbabilityMeasure ((μ i).tilted fun x ↦ φ x / (ε i : ℝ))) ∧
+      HasLDP l ε (fun i ↦ (μ i).tilted fun x ↦ φ x / (ε i : ℝ)) (ldpTiltedRate I₀ φ) := by
   have hμ_univ := limsup_mul_log_univ_le_zero_of_eventually_prob ε hμ_prob
   have hdom := exists_ne_top_of_eventually_prob h hμ_prob
   exact ⟨varadhanDual_ne_bot_ne_top_of_hasLDP hε hε_pos h hμ_univ hφ htail hdom,
     tendsto_ldpTiltedPartitionFun_of_hasLDP hε hε_pos h hμ_univ hφ htail,
-    hasLDP_ldpTiltedMeasure_of_univ_le hε hε_pos h hμ_univ hφ htail hdom⟩
+    eventually_isProbabilityMeasure_tilted_of_hasLDP hε hε_pos h hμ_univ hφ htail hdom,
+    hasLDP_tilted_of_univ_le hε hε_pos h hμ_univ hφ htail hdom⟩
 
 /-- Specialization of Ellis's Tilted LDP to bounded-above continuous potentials on probability
 measures. -/
-theorem hasLDP_ldpTiltedMeasure_of_bddAbove [TopologicalSpace X] [MeasurableSpace X]
+theorem hasLDP_tilted_of_bddAbove [TopologicalSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
     (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i)
     {μ : ι → Measure X} [∀ i, IsProbabilityMeasure (μ i)] {I₀ : X → ℝ≥0∞}
     (h : HasLDP l ε μ I₀) {φ : X → ℝ} (hφ : Continuous φ)
     (hbdd : BddAbove (Set.range φ)) :
-    HasLDP l ε (fun i ↦ ldpTiltedMeasure (ε i) (μ i) φ) (ldpTiltedRate I₀ φ) :=
-  (hasLDP_ldpTiltedMeasure hε hε_pos (Eventually.of_forall fun _ ↦ inferInstance) h hφ
-    (hasVaradhanTailCondition_of_bddAbove hε_pos μ hbdd)).2.2
+    HasLDP l ε (fun i ↦ (μ i).tilted fun x ↦ φ x / (ε i : ℝ)) (ldpTiltedRate I₀ φ) :=
+  (hasLDP_tilted_of_tail hε hε_pos (Eventually.of_forall fun _ ↦ inferInstance) h hφ
+    (hasVaradhanTailCondition_of_bddAbove hε_pos μ hbdd)).2.2.2
+
+/-- **Goodness of `ldpTiltedRate` for bounded-above continuous potentials.** If `I₀` is a good rate
+function, `φ : X → ℝ` is continuous and bounded above, and `varadhanDual I₀ φ` is finite, then
+`ldpTiltedRate I₀ φ` is a good rate function on `X`. -/
+theorem isGoodRateFunction_ldpTiltedRate_of_bddAbove [TopologicalSpace X] {I₀ : X → ℝ≥0∞}
+    (hI₀ : IsGoodRateFunction I₀) {φ : X → ℝ} (hφ : Continuous φ)
+    (hbdd : BddAbove (Set.range φ)) (htop : varadhanDual I₀ φ ≠ ⊤)
+    (hbot : varadhanDual I₀ φ ≠ ⊥) :
+    IsGoodRateFunction (ldpTiltedRate I₀ φ) := by
+  have hlsc := lowerSemicontinuous_ldpTiltedRate hI₀.lowerSemicontinuous hφ
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ, varadhanDual I₀ φ = Λ :=
+    ⟨(varadhanDual I₀ φ).toReal, (EReal.coe_toReal htop hbot).symm⟩
+  obtain ⟨M, hM⟩ := hbdd
+  refine ⟨hlsc, fun α hα ↦ ?_⟩
+  lift α to ℝ≥0 using hα
+  let β : ℝ≥0∞ := (α : ℝ≥0∞) + ENNReal.ofReal (M - Λ)
+  have hβ_ne_top : β ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.coe_ne_top, ENNReal.ofReal_ne_top⟩
+  refine (hI₀.isCompact_sublevel β hβ_ne_top).of_isClosed_subset
+    (hlsc.isClosed_preimage (α : ℝ≥0∞)) fun x hx ↦ ?_
+  have hxI : I₀ x ≠ ∞ := fun htop_x ↦ by
+    rw [mem_ofPred_eq, ldpTiltedRate_of_eq_top φ htop_x] at hx
+    exact ENNReal.coe_ne_top (top_le_iff.1 hx)
+  obtain ⟨s, hs⟩ : ∃ s : ℝ≥0, I₀ x = s := ⟨(I₀ x).toNNReal, (ENNReal.coe_toNNReal hxI).symm⟩
+  have hcoe := EReal.coe_ennreal_le_coe_ennreal_iff.2 hx
+  rw [coe_ldpTiltedRate hbot x, hΛ, hs, EReal.coe_nnreal_eq_coe_real,
+    EReal.coe_nnreal_eq_coe_real, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_le_coe_iff] at hcoe
+  have hFx : φ x ≤ M := hM (mem_range_self x)
+  change I₀ x ≤ β
+  rw [hs, ← ENNReal.ofReal_coe_nnreal]
+  dsimp only [β]
+  rw [← ENNReal.ofReal_coe_nnreal]
+  rcases le_total 0 (M - Λ) with hnonneg | hnonpos
+  · exact (ENNReal.ofReal_le_ofReal (by linarith)).trans
+      (ENNReal.ofReal_add (NNReal.coe_nonneg α) hnonneg).le
+  · exact (ENNReal.ofReal_le_ofReal (by linarith)).trans le_self_add
 
 /-- **Goodness of `ldpTiltedRate` Under Superlinear Exponential Moments.** If `μ` satisfies
 `HasLDP l ε μ I₀` with a good rate function `I₀` along a nontrivial filter `l` with `ε > 0`
@@ -1015,7 +978,7 @@ theorem isGoodRateFunction_ldpTiltedRate_of_exp_moment [TopologicalSpace X] [Mea
         dsimp only
         rw [hr, EReal.coe_nnreal_eq_coe_real, ← EReal.coe_sub, EReal.coe_le_coe_iff,
           le_div_iff₀ hγ_pos]
-        have hr_nn : (0 : ℝ) ≤ r := r.2
+        have hr_nn : (0 : ℝ) ≤ r := r.val_nonneg
         nlinarith
     exact ne_top_of_lt (lt_of_le_of_lt hle (EReal.coe_lt_top _))
   refine ⟨lowerSemicontinuous_ldpTiltedRate hI₀.lowerSemicontinuous hφ, fun α hα ↦ ?_⟩
@@ -1050,7 +1013,7 @@ theorem isGoodRateFunction_ldpTiltedRate_of_exp_moment [TopologicalSpace X] [Mea
     exact ENNReal.ofReal_le_ofReal hr_le
 
 /-- Combined Ellis Tilted LDP and goodness under superlinear exponential moments (`1 < γ`). -/
-theorem hasLDP_ldpTiltedMeasure_of_exp_moment [TopologicalSpace X] [MeasurableSpace X]
+theorem hasLDP_tilted_of_exp_moment [TopologicalSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
     (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i)
     {μ : ι → Measure X} (hμ_prob : ∀ᶠ i in l, IsProbabilityMeasure (μ i))
@@ -1061,12 +1024,13 @@ theorem hasLDP_ldpTiltedMeasure_of_exp_moment [TopologicalSpace X] [MeasurableSp
     (varadhanDual I₀ φ ≠ ⊥ ∧ varadhanDual I₀ φ ≠ ⊤) ∧
       Tendsto (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (ldpTiltedPartitionFun (ε i) (μ i) φ)) l
         (𝓝 (varadhanDual I₀ φ)) ∧
-      HasLDP l ε (fun i ↦ ldpTiltedMeasure (ε i) (μ i) φ) (ldpTiltedRate I₀ φ) ∧
+      (∀ᶠ i in l, IsProbabilityMeasure ((μ i).tilted fun x ↦ φ x / (ε i : ℝ))) ∧
+      HasLDP l ε (fun i ↦ (μ i).tilted fun x ↦ φ x / (ε i : ℝ)) (ldpTiltedRate I₀ φ) ∧
       IsGoodRateFunction (ldpTiltedRate I₀ φ) := by
   obtain ⟨γ, hγ, hlim_top⟩ := hmom
   have htail := hasVaradhanTailCondition_of_exp_moment hε_pos hφ.measurable hγ hlim_top
-  obtain ⟨hfin, htend, hldp⟩ := hasLDP_ldpTiltedMeasure hε hε_pos hμ_prob h hφ htail
-  exact ⟨hfin, htend, hldp,
+  obtain ⟨hfin, htend, hprob, hldp⟩ := hasLDP_tilted_of_tail hε hε_pos hμ_prob h hφ htail
+  exact ⟨hfin, htend, hprob, hldp,
     isGoodRateFunction_ldpTiltedRate_of_exp_moment hε_pos h hI₀ hφ ⟨γ, hγ, hlim_top⟩⟩
 
 end EllisTiltedLDP
@@ -1085,7 +1049,7 @@ theorem isGoodRateFunction_ofReal_abs_real :
       ext x
       simp only [mem_ofPred_eq, Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs,
         ← ENNReal.ofReal_coe_nnreal]
-      exact ENNReal.ofReal_le_ofReal_iff a.2
+      exact ENNReal.ofReal_le_ofReal_iff a.val_nonneg
     rw [hsub]
     exact isCompact_closedBall (0 : ℝ) (a : ℝ)
 
@@ -1136,7 +1100,7 @@ theorem not_isGoodRateFunction_ldpTiltedRate_ofReal_abs_abs_real :
 
 /-- **Nontrivial two-state exponential-scale witness measure on `ℝ`.** At step `n`, place mass
 `1 - exp(-(n + 1)) / 2` at `0` and mass `exp(-(n + 1)) / 2` at `1`. -/
-noncomputable def tiltedWitnessMeasure (n : ℕ) : Measure ℝ :=
+@[expose] noncomputable def tiltedWitnessMeasure (n : ℕ) : Measure ℝ :=
   ENNReal.ofReal (1 - Real.exp (-((n : ℝ) + 1)) / 2) • Measure.dirac (0 : ℝ) +
     ENNReal.ofReal (Real.exp (-((n : ℝ) + 1)) / 2) • Measure.dirac (1 : ℝ)
 
@@ -1154,7 +1118,7 @@ instance instIsProbabilityMeasureTiltedWitnessMeasure (n : ℕ) :
 
 /-- Base rate function on `ℝ` for `tiltedWitnessMeasure`: `0` at `0`, `1` at `1`, and `∞`
 elsewhere. -/
-noncomputable def tiltedWitnessBaseRate (x : ℝ) : ℝ≥0∞ :=
+@[expose] noncomputable def tiltedWitnessBaseRate (x : ℝ) : ℝ≥0∞ :=
   if x = 0 then 0 else if x = 1 then 1 else ∞
 
 /-- `tiltedWitnessBaseRate` is a good rate function on `ℝ`. -/
@@ -1422,12 +1386,12 @@ theorem hasLDP_and_isGoodRateFunction_tiltedWitnessMeasure :
       ENNReal.log (ldpTiltedPartitionFun (((n + 1 : ℝ≥0))⁻¹) (tiltedWitnessMeasure n)
         (fun x : ℝ ↦ 2 * x))) atTop (𝓝 (1 : EReal)) ∧
     HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0))⁻¹)
-      (fun n : ℕ ↦ ldpTiltedMeasure (((n + 1 : ℝ≥0))⁻¹) (tiltedWitnessMeasure n)
-        (fun x : ℝ ↦ 2 * x))
+      (fun n : ℕ ↦ (tiltedWitnessMeasure n).tilted
+        fun x : ℝ ↦ (2 * x) / ((((n + 1 : ℝ≥0))⁻¹ : ℝ≥0) : ℝ))
       (ldpTiltedRate tiltedWitnessBaseRate (fun x : ℝ ↦ 2 * x)) ∧
     IsGoodRateFunction (ldpTiltedRate tiltedWitnessBaseRate (fun x : ℝ ↦ 2 * x)) := by
   have hφ_cont : Continuous (fun x : ℝ ↦ 2 * x) := continuous_const.mul continuous_id
-  obtain ⟨_, htend, hldp, hgood⟩ := hasLDP_ldpTiltedMeasure_of_exp_moment
+  obtain ⟨_, htend, _, hldp, hgood⟩ := hasLDP_tilted_of_exp_moment
     (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
     (Eventually.of_forall fun _ ↦ by positivity)
     (Eventually.of_forall fun _ ↦ inferInstance)

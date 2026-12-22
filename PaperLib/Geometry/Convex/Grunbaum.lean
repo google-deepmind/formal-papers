@@ -41,6 +41,12 @@ The proof follows the 1D truncated-cone comparison method:
 - `Convex.grunbaum_halfspace_volume_le_one_sub_pow`: sharp upper bound
   `volume.real {x ∈ K | ⟪v, x - barycenter K⟫ ≤ 0} ≤ (1 - (d / (d + 1)) ^ d) * volume.real K`.
 - Concrete witnesses: `Convex.grunbaum_witness_Icc`, `Convex.grunbaum_witness_fullSimplex_two`.
+
+## References
+
+* Mikhail Rudomanov, Ivan Fomin, Alexander V. Gasnikov, Fedor S. Stonyakin, *Descending Everest,
+  Part I: Oracle Complexity of Convex Optimization under $(L_0,L_1)$-Smoothness*,
+  arXiv:2610.21461 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +71,7 @@ theorem inv_exp_lt_pow_div_add_one {d : ℕ} (hd : 1 ≤ d) :
   have hpow : (((d : ℝ) + 1) / (d : ℝ)) ^ d < (Real.exp ((d : ℝ)⁻¹)) ^ d :=
     pow_lt_pow_left₀ h1 (by positivity) (by omega)
   have hexp : (Real.exp ((d : ℝ)⁻¹)) ^ d = Real.exp 1 := by
-    rw [← Real.exp_nat_mul, mul_inv_cancel₀ hd_pos.ne']
+    rw [← Real.exp_natCast_mul, mul_inv_cancel₀ hd_pos.ne']
   rw [hexp] at hpow
   have hinv := inv_strictAnti₀ (by positivity : (0 : ℝ) < (((d : ℝ) + 1) / (d : ℝ)) ^ d) hpow
   rwa [← inv_pow, inv_div] at hinv
@@ -853,7 +859,7 @@ private lemma setIntegral_inner_eq_integral_mul_section {K : Set E}
     _ = ∫ t : ℝ, t * volume.real {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ K} := by
         congr 1; ext t
         have hsec_meas : MeasurableSet {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ K} :=
-          hK_meas.preimage (continuous_subtype_val.add continuous_const).measurable
+          hK_meas.preimage (continuous_subtypeVal.add continuous_const).measurable
         have hpt : ∀ y : (ℝ ∙ e)ᗮ, K.indicator (fun x : E ↦ ⟪e, x⟫) (Φ (y, t)) =
             {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ K}.indicator (fun _ ↦ t) y := fun y ↦ by
           simp only [Φ, TauCeti.orthogonalLineEquiv_apply]

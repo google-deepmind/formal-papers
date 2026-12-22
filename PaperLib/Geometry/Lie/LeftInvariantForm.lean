@@ -72,12 +72,12 @@ theorem isLeftInvariant_iff {φ : SmoothForm I G F k} :
 /-- `φ` is left-invariant iff its evaluation on left-invariant vector fields is constant. -/
 theorem isLeftInvariant_iff_apply_mulInvariantVectorField {φ : SmoothForm I G F k} :
     φ.IsLeftInvariant ↔ ∀ (g : G) (X : Fin k → GroupLieAlgebra I G),
-      φ.1 g (fun i ↦ mulInvariantVectorField (X i) g) = φ.1 1 X := by
+      φ.val g (fun i ↦ mulInvariantVectorField (X i) g) = φ.val 1 X := by
   refine ⟨fun h g X ↦ ?_, fun h g ↦ SmoothBundleForm.ext fun x v ↦ ?_⟩
-  · have h1 : (SmoothForm.mpullback (g * ·) contMDiff_mul_left φ).1 1 X = φ.1 1 X := by rw [h g]
+  · have h1 : (SmoothForm.mpullback (g * ·) contMDiff_mul_left φ).val 1 X = φ.val 1 X := by rw [h g]
     rw [SmoothForm.mpullback_apply] at h1
-    have h2 : ∀ y : G, y = g → φ.1 y (fun i ↦ mfderiv I I (g * ·) 1 (X i)) = φ.1 1 X →
-        φ.1 g (fun i ↦ mfderiv I I (g * ·) 1 (X i)) = φ.1 1 X := by rintro _ rfl h'; exact h'
+    have h2 : ∀ y : G, y = g → φ.val y (fun i ↦ mfderiv I I (g * ·) 1 (X i)) = φ.val 1 X →
+        φ.val g (fun i ↦ mfderiv I I (g * ·) 1 (X i)) = φ.val 1 X := by rintro _ rfl h'; exact h'
     simpa only [GroupLieAlgebra.mulInvariantVectorField_apply] using h2 (g * 1) (mul_one g) h1
   · choose X hX using fun i ↦ exists_mulInvariantVectorField_eq (v i)
     rw [SmoothForm.mpullback_apply, show v = fun i ↦ mulInvariantVectorField (X i) x from
@@ -87,7 +87,7 @@ theorem isLeftInvariant_iff_apply_mulInvariantVectorField {φ : SmoothForm I G F
 /-- `φ` is left-invariant iff its value at `g` pulls back from `1` along `d(L_{g⁻¹})_g`. -/
 theorem isLeftInvariant_iff_apply_mfderiv_inv_mul {φ : SmoothForm I G F k} :
     φ.IsLeftInvariant ↔ ∀ (g : G) (v : Fin k → TangentSpace I g),
-      φ.1 g v = φ.1 1 (fun i ↦ mfderiv I I (g⁻¹ * ·) g (v i)) := by
+      φ.val g v = φ.val 1 (fun i ↦ mfderiv I I (g⁻¹ * ·) g (v i)) := by
   rw [isLeftInvariant_iff_apply_mulInvariantVectorField]
   refine ⟨fun h g v ↦ ?_, fun h g X ↦ ?_⟩
   · conv_lhs => rw [show v = fun i ↦ mulInvariantVectorField (mfderiv I I (g⁻¹ * ·) g (v i)) g from
@@ -113,18 +113,18 @@ theorem IsLeftInvariant.mextDerivₗ {φ : SmoothForm I G F k} (hφ : φ.IsLeftI
 /-- The Lie derivative of any left-invariant smooth `k`-form along `ξ⁻` vanishes identically. -/
 theorem IsLeftInvariant.mlieDerivForm_mulRightInvariantVectorField_eq_zero [FiniteDimensional ℝ E]
     {φ : SmoothForm I G F k} (hφ : φ.IsLeftInvariant) (ξ : GroupLieAlgebra I G) :
-    mlieDerivForm (mulRightInvariantVectorField (I := I) ξ) φ.1 = 0 := by
+    mlieDerivForm (mulRightInvariantVectorField (I := I) ξ) φ.val = 0 := by
   funext g; ext v; choose X hX using fun i ↦ exists_mulInvariantVectorField_eq (v i)
   rw [show v = fun i ↦ mulInvariantVectorField (X i) g from funext fun i ↦ (hX i).symm,
-    Pi.zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+    Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply,
     mlieDerivForm_apply_vectorField (φ.mdifferentiableAt g)
       (fun i ↦ (contMDiff_mulInvariantVectorField_infty (X i)).mdifferentiable (by simp) g),
-    show (fun y : G ↦ φ.1 y (fun i ↦ mulInvariantVectorField (X i) y)) = fun _ ↦ φ.1 1 X from
+    show (fun y : G ↦ φ.val y (fun i ↦ mulInvariantVectorField (X i) y)) = fun _ ↦ φ.val 1 X from
       funext fun y ↦ isLeftInvariant_iff_apply_mulInvariantVectorField.mp hφ y X,
     mvfderiv_const, zero_apply, zero_sub, neg_eq_zero]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [Lie.mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, Pi.zero_apply]
-  exact (φ.1 g).map_coord_zero i (Function.update_self i 0 _)
+  exact (φ.val g).map_coord_zero i (Function.update_self i 0 _)
 
 /-- A left-invariant smooth `2`-form is nondegenerate iff its value at `1` is nondegenerate. -/
 theorem IsLeftInvariant.isNondegenerate_iff_bilinFormAt_one {σ : SmoothTwoForm I G}
@@ -181,7 +181,7 @@ def leftInvariantForm (A : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F) : SmoothF
 @[simp, grind =]
 theorem leftInvariantForm_apply (A : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F) (g : G)
     (v : Fin k → TangentSpace I g) :
-    (leftInvariantForm A).1 g v = A (fun i ↦ mfderiv I I (g⁻¹ * ·) g (v i)) := rfl
+    (leftInvariantForm A).val g v = A (fun i ↦ mfderiv I I (g⁻¹ * ·) g (v i)) := rfl
 
 /-- Every `leftInvariantForm A` is left-invariant. -/
 theorem isLeftInvariant_leftInvariantForm (A : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F) :
@@ -198,20 +198,20 @@ def leftInvariantOneForm (α : Module.Dual ℝ (GroupLieAlgebra I G)) : SmoothFo
 /-- Evaluation of `leftInvariantOneForm α` at `g`. -/
 @[simp, grind =]
 theorem leftInvariantOneForm_apply (α : Module.Dual ℝ (GroupLieAlgebra I G)) (g : G)
-    (v : TangentSpace I g) : (leftInvariantOneForm α).1 g ![v] = α (mfderiv I I (g⁻¹ * ·) g v) :=
+    (v : TangentSpace I g) : (leftInvariantOneForm α).val g ![v] = α (mfderiv I I (g⁻¹ * ·) g v) :=
   rfl
 
 /-- Value of `leftInvariantOneForm α` at the identity. -/
 @[grind =]
 theorem leftInvariantOneForm_one (α : Module.Dual ℝ (GroupLieAlgebra I G))
-    (X : GroupLieAlgebra I G) : (leftInvariantOneForm α).1 1 ![X] = α X := by
+    (X : GroupLieAlgebra I G) : (leftInvariantOneForm α).val 1 ![X] = α X := by
   rw [leftInvariantOneForm_apply, show ((1 : G)⁻¹ * ·) = id by funext y; simp, mfderiv_id]; rfl
 
 /-- Evaluating `leftInvariantOneForm α` on a left-invariant vector field recovers `α`. -/
 @[grind =]
 theorem leftInvariantOneForm_mulInvariantVectorField (α : Module.Dual ℝ (GroupLieAlgebra I G))
     (g : G) (X : GroupLieAlgebra I G) :
-    (leftInvariantOneForm α).1 g ![mulInvariantVectorField X g] = α X := by
+    (leftInvariantOneForm α).val g ![mulInvariantVectorField X g] = α X := by
   rw [leftInvariantOneForm_apply, mfderiv_inv_mul_mulInvariantVectorField]
 
 /-- Every `leftInvariantOneForm α` is left-invariant. -/
@@ -274,18 +274,20 @@ theorem isLeftInvariant_leftInvariantTwoForm (Ω : LinearMap.BilinForm ℝ (Grou
 private lemma mlieBracket_mulInvariant_apply (g : G) (A B : GroupLieAlgebra I G) :
     VectorField.mlieBracket I (mulInvariantVectorField A) (mulInvariantVectorField B) g =
       mulInvariantVectorField ⁅A, B⁆ g := by
-  rw [GroupLieAlgebra.bracket_def, ← mulInvariantVector_mlieBracket, mulInvariantVectorField_one]
+  rw [GroupLieAlgebra.bracket_def, ← mulInvariantVectorField_mlieBracket,
+    mulInvariantVectorField_one]
 
 /-- **Maurer--Cartan formula**: `(dν)_g(X⁺_g, Y⁺_g) = -ν_1([X, Y])` for left-invariant `ν`. -/
 theorem SmoothForm.IsLeftInvariant.mextDeriv_one_mulInvariantVectorField {ν : SmoothForm I G ℝ 1}
     (hν : ν.IsLeftInvariant) (g : G) (X Y : GroupLieAlgebra I G) :
-    mextDeriv ν.1 g ![mulInvariantVectorField X g, mulInvariantVectorField Y g] =
-      -ν.1 1 ![⁅X, Y⁆] := by
+    mextDeriv ν.val g ![mulInvariantVectorField X g, mulInvariantVectorField Y g] =
+      -ν.val 1 ![⁅X, Y⁆] := by
   rw [SmoothForm.mextDeriv_apply_one
     ((contMDiff_mulInvariantVectorField_infty X).mdifferentiable (by simp) g)
     ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable (by simp) g)]
   have hconst (Z : GroupLieAlgebra I G) :
-      (fun y : G ↦ ν.1 y ![mulInvariantVectorField Z y]) = fun _ ↦ ν.1 1 ![Z] := funext fun y ↦ by
+      (fun y : G ↦ ν.val y ![mulInvariantVectorField Z y]) = fun _ ↦ ν.val 1 ![Z] :=
+          funext fun y ↦ by
     have h := SmoothForm.isLeftInvariant_iff_apply_mulInvariantVectorField.mp hν y ![Z]
     rwa [map_vec1 (fun W ↦ mulInvariantVectorField W y)] at h
   rw [hconst Y, hconst X, mvfderiv_const, mvfderiv_const, zero_apply, zero_apply, sub_zero,
@@ -294,7 +296,7 @@ theorem SmoothForm.IsLeftInvariant.mextDeriv_one_mulInvariantVectorField {ν : S
 /-- **Chevalley--Eilenberg formula**: `(dσ)_g(X⁺_g, Y⁺_g, Z⁺_g) = -∑_{cyc} σ₁([X, Y], Z)`. -/
 theorem SmoothForm.IsLeftInvariant.mextDeriv_two_mulInvariantVectorField {σ : SmoothTwoForm I G}
     (hσ : σ.IsLeftInvariant) (g : G) (X Y Z : GroupLieAlgebra I G) :
-    mextDeriv σ.1 g
+    mextDeriv σ.val g
         ![mulInvariantVectorField X g, mulInvariantVectorField Y g, mulInvariantVectorField Z g] =
       -(σ.bilinFormAt 1 ⁅X, Y⁆ Z + σ.bilinFormAt 1 ⁅Y, Z⁆ X + σ.bilinFormAt 1 ⁅Z, X⁆ Y) := by
   rw [SmoothForm.mextDeriv_apply_two
@@ -302,7 +304,7 @@ theorem SmoothForm.IsLeftInvariant.mextDeriv_two_mulInvariantVectorField {σ : S
     ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable (by simp) g)
     ((contMDiff_mulInvariantVectorField_infty Z).mdifferentiable (by simp) g)]
   have hconst (A B : GroupLieAlgebra I G) :
-      (fun y : G ↦ σ.1 y ![mulInvariantVectorField A y, mulInvariantVectorField B y]) =
+      (fun y : G ↦ σ.val y ![mulInvariantVectorField A y, mulInvariantVectorField B y]) =
         fun _ ↦ σ.bilinFormAt 1 A B := funext fun y ↦ by
     rw [← SmoothBundleForm.eval₂_apply, hσ.eval₂_mulInvariantVectorField]
   rw [hconst Y Z, hconst X Z, hconst X Y, mvfderiv_const, mvfderiv_const, mvfderiv_const,
@@ -319,9 +321,9 @@ theorem SmoothForm.IsLeftInvariant.isClosed_iff_isLieTwoCocycle {σ : SmoothTwoF
   rw [SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero,
     LinearMap.BilinForm.isLieTwoCocycle_iff]
   refine ⟨fun h X Y Z ↦ ?_, fun h g ↦ ?_⟩
-  · have h1 : mextDeriv σ.1 1 ![mulInvariantVectorField X 1, mulInvariantVectorField Y 1,
+  · have h1 : mextDeriv σ.val 1 ![mulInvariantVectorField X 1, mulInvariantVectorField Y 1,
         mulInvariantVectorField Z 1] = 0 := by
-      simpa only [mulInvariantVectorField_one, ContinuousAlternatingMap.coe_zero,
+      simpa only [mulInvariantVectorField_one, FunLike.coe_zero,
         Pi.zero_apply] using DFunLike.congr_fun (h 1) ![X, Y, Z]
     rwa [hσ.mextDeriv_two_mulInvariantVectorField 1 X Y Z, neg_eq_zero] at h1
   · ext v
@@ -373,13 +375,13 @@ theorem isSymplecticLieGroup_iff {σ : SmoothTwoForm I G} :
 /-- A Lie group `(G, σ)` is *Frobenius* if `σ` is nondegenerate and equals `dν` for left-invariant
 `ν`. -/
 def IsFrobeniusLieGroup (σ : SmoothTwoForm I G) : Prop :=
-  σ.IsNondegenerate ∧ ∃ ν : SmoothForm I G ℝ 1, ν.IsLeftInvariant ∧ mextDeriv ν.1 = σ.1
+  σ.IsNondegenerate ∧ ∃ ν : SmoothForm I G ℝ 1, ν.IsLeftInvariant ∧ mextDeriv ν.val = σ.val
 
 /-- Characterization of `TauCeti.IsFrobeniusLieGroup`. -/
 @[simp, grind =]
 theorem isFrobeniusLieGroup_iff {σ : SmoothTwoForm I G} :
     IsFrobeniusLieGroup σ ↔
-      σ.IsNondegenerate ∧ ∃ ν : SmoothForm I G ℝ 1, ν.IsLeftInvariant ∧ mextDeriv ν.1 = σ.1 :=
+      σ.IsNondegenerate ∧ ∃ ν : SmoothForm I G ℝ 1, ν.IsLeftInvariant ∧ mextDeriv ν.val = σ.val :=
   Iff.rfl
 
 /-- Every Frobenius Lie group is a symplectic Lie group. -/
@@ -536,7 +538,8 @@ theorem SmoothTwoForm.IsMomentMap.isLocalDiffeomorph_momentMapStrongDual [Bounda
     ((ContinuousLinearMap.apply ℝ ℝ ξ).hasFDerivAt.hasMFDerivAt).comp g
       (hJ.contMDiff_momentMapStrongDual.mdifferentiable (by simp) g).hasMFDerivAt
   rw [show toStrong (hJ.differential g v) ξ = hJ.differential g v ξ' from rfl,
-    hJ.differential_apply, mvfderiv_apply_eq_mfderiv_apply, heval.mfderiv]; rfl
+    hJ.differential_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, heval.mfderiv]; rfl
 
 /-- The zero locus `D = {g ∈ G | J g = 0}` of a momentum-cocycle is a subgroup of `G`. -/
 def IsMomentumCocycle.zeroSubgroup (hJ : IsMomentumCocycle σ J) : Subgroup G where
@@ -595,7 +598,7 @@ theorem IsSymplecticLieGroup.existsUnique_isMomentumCocycle_of_simplyConnectedSp
   have hprim (ξ : GroupLieAlgebra I G) : ∃ f : G → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ f 1 = 0 ∧
       σ.IsHamiltonianVectorField f (mulRightInvariantVectorField (I := I) ξ) := by
     have hV := contMDiff_mulRightInvariantVectorField_infty (I := I) (G := G) ξ
-    have hcl : mextDeriv (RoughForm.interior (mulRightInvariantVectorField (I := I) ξ) σ.1) = 0 :=
+    have hcl : mextDeriv (RoughForm.interior (mulRightInvariantVectorField (I := I) ξ) σ.val) = 0 :=
       by rw [← SmoothForm.mlieDerivForm_eq_mextDeriv_interior (hV.mdifferentiable (by simp))
         hσ.2.isClosed, hσ.1.mlieDerivForm_mulRightInvariantVectorField_eq_zero]
     obtain ⟨ψ, hψs, hdψ⟩ := exists_mextDeriv_eq_of_simplyConnectedSpace (I := I) (r := ⊤)
@@ -606,11 +609,12 @@ theorem IsSymplecticLieGroup.existsUnique_isMomentumCocycle_of_simplyConnectedSp
     refine ⟨f₀ - fun _ ↦ f₀ 1, hf₀.sub contMDiff_const, sub_self _,
       SmoothTwoForm.isHamiltonianVectorField_iff.mpr fun g v ↦ ?_⟩
     have hd : mextDeriv (RoughForm.ofFunction I f₀) g ![v] =
-        RoughForm.interior (mulRightInvariantVectorField (I := I) ξ) σ.1 g ![v] := by
+        RoughForm.interior (mulRightInvariantVectorField (I := I) ξ) σ.val g ![v] := by
       rw [← hψeq, hdψ]
     rw [mextDeriv_ofFunction_apply, RoughForm.interior_apply] at hd
     rw [mvfderiv_sub (hf₀.mdifferentiable (by simp) g) mdifferentiableAt_const, mvfderiv_const,
-      sub_zero, SmoothBundleForm.eval₂_apply, mvfderiv_apply_eq_mfderiv_apply]; exact hd.symm
+      sub_zero, SmoothBundleForm.eval₂_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]; exact hd.symm
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   choose f hf_sm hf_one hf_ham using fun i ↦ hprim (b i)
   let J : G → Module.Dual ℝ (GroupLieAlgebra I G) := fun g ↦
@@ -629,7 +633,8 @@ theorem IsSymplecticLieGroup.existsUnique_isMomentumCocycle_of_simplyConnectedSp
               ((hf_sm i).mdifferentiable (by simp) g).hasMFDerivAt.const_smul (b.repr ξ i)
           rw [show (fun y ↦ J y ξ) = ∑ i, b.repr ξ i • f i from
               funext fun y ↦ by simp [J, Finset.sum_apply],
-            mvfderiv_apply_eq_mfderiv_apply, hsum.mfderiv, InfinitesimalAction.fundamental_apply,
+            mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+            hsum.mfderiv, InfinitesimalAction.fundamental_apply,
             fundamentalVectorField_eq_mulRightInvariantVectorField, ← SmoothForm.bilinFormAt_apply,
             show mulRightInvariantVectorField (I := I) ξ g =
               ∑ i, b.repr ξ i • mulRightInvariantVectorField (I := I) (b i) g from by
@@ -640,7 +645,8 @@ theorem IsSymplecticLieGroup.existsUnique_isMomentumCocycle_of_simplyConnectedSp
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [map_smul, LinearMap.smul_apply, SmoothForm.bilinFormAt_apply,
             (SmoothTwoForm.isHamiltonianVectorField_iff.mp (hf_ham i)) g v,
-            mvfderiv_apply_eq_mfderiv_apply]; rfl⟩,
+            mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            NormedSpace.fromTangentSpace_apply]; rfl⟩,
       by ext ξ; simp [J, hf_one]⟩
   exact ⟨J, hJ, fun J' hJ' ↦ hJ'.eq_of_isMomentumCocycle hJ⟩
 
@@ -652,9 +658,9 @@ theorem IsSymplecticLieGroup.isHamiltonianSymplecticLieGroup_of_simplyConnectedS
 
 /-- The canonical coadjoint-equivariant moment map `J_ν(g)(ξ) = -ν_g(ξ⁻_g)` for a `1`-form `ν`. -/
 def frobeniusMomentMap (ν : SmoothForm I G ℝ 1) (g : G) : Module.Dual ℝ (GroupLieAlgebra I G) where
-  toFun ξ := -ν.1 g ![mulRightInvariantVectorField (I := I) ξ g]
+  toFun ξ := -ν.val g ![mulRightInvariantVectorField (I := I) ξ g]
   map_add' ξ η := by
-    have h := (ν.1 g).map_update_add ![mulRightInvariantVectorField (I := I) ξ g] 0
+    have h := (ν.val g).map_update_add ![mulRightInvariantVectorField (I := I) ξ g] 0
       (mulRightInvariantVectorField (I := I) ξ g) (mulRightInvariantVectorField (I := I) η g)
     rw [update_vec1, update_vec1, update_vec1,
       show mulRightInvariantVectorField (I := I) ξ g + mulRightInvariantVectorField (I := I) η g =
@@ -662,7 +668,7 @@ def frobeniusMomentMap (ν : SmoothForm I G ℝ 1) (g : G) : Module.Dual ℝ (Gr
           simp only [mulRightInvariantVectorField_apply, map_add]; rfl] at h
     rw [h, neg_add]
   map_smul' c ξ := by
-    have h := (ν.1 g).map_update_smul ![mulRightInvariantVectorField (I := I) ξ g] 0 c
+    have h := (ν.val g).map_update_smul ![mulRightInvariantVectorField (I := I) ξ g] 0 c
       (mulRightInvariantVectorField (I := I) ξ g)
     rw [update_vec1, update_vec1, show c • mulRightInvariantVectorField (I := I) ξ g =
       mulRightInvariantVectorField (I := I) (c • ξ) g from by
@@ -672,7 +678,7 @@ def frobeniusMomentMap (ν : SmoothForm I G ℝ 1) (g : G) : Module.Dual ℝ (Gr
 /-- Evaluation of `frobeniusMomentMap`. -/
 @[simp, grind =]
 theorem frobeniusMomentMap_apply (ν : SmoothForm I G ℝ 1) (g : G) (ξ : GroupLieAlgebra I G) :
-    frobeniusMomentMap ν g ξ = -ν.1 g ![mulRightInvariantVectorField (I := I) ξ g] := rfl
+    frobeniusMomentMap ν g ξ = -ν.val g ![mulRightInvariantVectorField (I := I) ξ g] := rfl
 
 /-- For a left-invariant `1`-form `ν`, `frobeniusMomentMap ν g = Ad*_g (frobeniusMomentMap ν 1)`. -/
 theorem frobeniusMomentMap_eq_coadjointRepresentation {ν : SmoothForm I G ℝ 1}
@@ -688,7 +694,7 @@ theorem frobeniusMomentMap_eq_coadjointRepresentation {ν : SmoothForm I G ℝ 1
 /-- If `σ = dν` for a left-invariant `1`-form `ν`, then `frobeniusMomentMap ν` is a
 coadjoint-equivariant smooth moment map for `L_G`. -/
 theorem isEquivariantMomentMap_frobeniusMomentMap [FiniteDimensional ℝ E] {σ : SmoothTwoForm I G}
-    {ν : SmoothForm I G ℝ 1} (hν : ν.IsLeftInvariant) (hνσ : mextDeriv ν.1 = σ.1) :
+    {ν : SmoothForm I G ℝ 1} (hν : ν.IsLeftInvariant) (hνσ : mextDeriv ν.val = σ.val) :
     σ.IsEquivariantMomentMap (frobeniusMomentMap ν) := by
   refine ⟨SmoothTwoForm.isMomentMap_iff.mpr fun ξ ↦ ⟨?_, ?_⟩, fun g h ↦ ?_⟩
   · rw [show (fun g ↦ frobeniusMomentMap ν g ξ) =
@@ -696,12 +702,12 @@ theorem isEquivariantMomentMap_frobeniusMomentMap [FiniteDimensional ℝ E] {σ 
       funext fun g ↦ DFunLike.congr_fun (frobeniusMomentMap_eq_coadjointRepresentation hν g) ξ]
     exact Lie.contMDiff_coadjointRepresentation_apply _ _
   · rw [SmoothTwoForm.isHamiltonianVectorField_iff]; intro g v
-    let f : G → ℝ := fun y ↦ ν.1 y ![mulRightInvariantVectorField (I := I) ξ y]
-    have hcartan := mlieDerivForm_apply_eq_mextDeriv_add (I := I) (φ := ν.1) (f := f)
+    let f : G → ℝ := fun y ↦ ν.val y ![mulRightInvariantVectorField (I := I) ξ y]
+    have hcartan := mlieDerivForm_apply_eq_mextDeriv_add (I := I) (φ := ν.val) (f := f)
       (V := mulRightInvariantVectorField (I := I) ξ) (fun _ ↦ rfl) (ν.mdifferentiableAt g)
       ((contMDiff_mulRightInvariantVectorField_infty ξ).mdifferentiable (by simp) g) v
     rw [hν.mlieDerivForm_mulRightInvariantVectorField_eq_zero ξ, Pi.zero_apply,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, hνσ] at hcartan
+      FunLike.coe_zero, Pi.zero_apply, hνσ] at hcartan
     change _ = mvfderiv I (-f) g v
     rw [mvfderiv_neg, neg_apply, InfinitesimalAction.fundamental_apply,
       fundamentalVectorField_eq_mulRightInvariantVectorField, SmoothBundleForm.eval₂_apply]
@@ -873,8 +879,8 @@ theorem holonomyRep_apply {σ : SmoothTwoForm I G} (hσ : IsSymplecticLieGroup �
     (γ : (UniversalCover.projHom : UniversalCover (1 : G) →ₜ* G).ker)
     (α : Module.Dual ℝ (GroupLieAlgebra I (UniversalCover (1 : G)))) :
     holonomyRep hσ γ α = α + universalCoverMomentumCocycle hσ γ := by
-  change affineCocycleRep (isMomentumCocycle_universalCoverMomentumCocycle hσ) γ.1 α = _
-  rw [affineCocycleRep_apply, coadjointRepresentation_eq_one_of_mem_ker_projHom γ.2,
+  change affineCocycleRep (isMomentumCocycle_universalCoverMomentumCocycle hσ) γ.val α = _
+  rw [affineCocycleRep_apply, coadjointRepresentation_eq_one_of_mem_ker_projHom γ.property,
     one_apply_eq_self]
 
 /-- The holonomy action shifts `J̃ g` to `J̃ (γ * g)`. -/
@@ -884,7 +890,7 @@ theorem holonomyRep_apply_universalCoverMomentumCocycle {σ : SmoothTwoForm I G}
     (g : UniversalCover (1 : G)) :
     holonomyRep hσ γ (universalCoverMomentumCocycle hσ g) =
       universalCoverMomentumCocycle hσ (γ * g) :=
-  affineCocycleRep_apply_self (isMomentumCocycle_universalCoverMomentumCocycle hσ) γ.1 g
+  affineCocycleRep_apply_self (isMomentumCocycle_universalCoverMomentumCocycle hσ) γ.val g
 
 /-- A deck element has trivial holonomy iff `universalCoverMomentumCocycle hσ` vanishes on it. -/
 theorem holonomyRep_eq_one_iff {σ : SmoothTwoForm I G} (hσ : IsSymplecticLieGroup σ)
@@ -925,8 +931,9 @@ theorem isHamiltonianSymplecticLieGroup_iff_universalCoverMomentumCocycle_eq_zer
             rw [eval₂_universalCoverPullback_fundamental σ]
             change σ.eval₂ (p x) (InfinitesimalAction.fundamental I G I G (d1 ξ) (p x))
               (mfderiv I I p x v) = mvfderiv I (fun y ↦ J (p y) (d1 ξ)) x v
-            rw [mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv, ContinuousLinearMap.comp_apply,
-              ← mvfderiv_apply_eq_mfderiv_apply, ← hJ.1.eval₂_apply (d1 ξ) (p x)]⟩,
+            rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hcomp.mfderiv,
+              ContinuousLinearMap.comp_apply, hJ.1.eval₂_apply (d1 ξ) (p x),
+              mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]⟩,
         by ext ξ; change J (UniversalCover.proj (1 : UniversalCover (1 : G))) (d1 ξ) = 0
            rw [UniversalCover.proj_one, hJ.apply_one]; rfl⟩
     rw [← hJpull_coc.eq_of_isMomentumCocycle (isMomentumCocycle_universalCoverMomentumCocycle hσ)]
@@ -961,10 +968,11 @@ theorem isHamiltonianSymplecticLieGroup_iff_universalCoverMomentumCocycle_eq_zer
         (hp_sm.mdifferentiable (by simp) x).hasMFDerivAt
     have htilde := (isMomentumCocycle_universalCoverMomentumCocycle hσ).1.eval₂_apply
       (d1.symm η) x (dx.symm v)
-    rw [eval₂_universalCoverPullback_fundamental σ, hJcomp η, mvfderiv_apply_eq_mfderiv_apply,
-      hcomp.mfderiv, ContinuousLinearMap.comp_apply, hv, ← mvfderiv_apply_eq_mfderiv_apply,
+    rw [eval₂_universalCoverPullback_fundamental σ, hJcomp η,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      hcomp.mfderiv, ContinuousLinearMap.comp_apply, hv,
       show mfderiv I I p 1 (d1.symm η) = η from d1.apply_symm_apply η] at htilde
-    exact htilde
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]; exact htilde
 
 /-- **Holonomy Triviality Theorem**: a connected symplectic Lie group `(G, σ)` is Hamiltonian iff
 the universal-cover holonomy representation `holonomyRep hσ` is trivial. -/
@@ -974,7 +982,7 @@ theorem isHamiltonianSymplecticLieGroup_iff_holonomyRep_eq_one
       ∀ γ : (UniversalCover.projHom : UniversalCover (1 : G) →ₜ* G).ker,
         holonomyRep hσ γ = 1 := by
   rw [isHamiltonianSymplecticLieGroup_iff_universalCoverMomentumCocycle_eq_zero hσ]
-  exact ⟨fun h γ ↦ (holonomyRep_eq_one_iff hσ γ).mpr (h γ.1 γ.2),
+  exact ⟨fun h γ ↦ (holonomyRep_eq_one_iff hσ γ).mpr (h γ.val γ.property),
     fun h γ hγ ↦ (holonomyRep_eq_one_iff hσ ⟨γ, hγ⟩).mp (h ⟨γ, hγ⟩)⟩
 
 end UniversalCoverHolonomy
@@ -1027,7 +1035,9 @@ theorem SmoothForm.IsLeftInvariant.mvfderiv_mvfderiv_mulInvariantVectorField_eq_
   have h1 : mvfderiv I (fun x ↦ Lie.coadjointRepresentation ℝ I G x α z) g
       (mulInvariantVectorField X g) =
       mvfderiv I (fun y ↦ Lie.coadjointRepresentation ℝ I G (g * y) α z) 1 X := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv,
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      NormedSpace.fromTangentSpace_apply, hcomp.mfderiv,
       ContinuousLinearMap.comp_apply, GroupLieAlgebra.mulInvariantVectorField_apply]
     exact (fun y (hy : y = g) ↦ hy ▸ rfl : ∀ y, y = g →
       mfderiv I 𝓘(ℝ) (fun x ↦ Lie.coadjointRepresentation ℝ I G x α z) g
@@ -1074,7 +1084,7 @@ theorem not_isHamiltonianSymplecticLieGroup_of_compactSpace [FiniteDimensional �
       change f ((extChartAt I g₀).symm y) ≤ f ((extChartAt I g₀).symm (extChartAt I g₀ g₀))
       rw [(extChartAt I g₀).left_inv (mem_extChartAt_source g₀)]; exact hmax (mem_univ _)
   have hzero : mulRightInvariantVectorField (I := I) ξ g₀ = 0 :=
-    SmoothTwoForm.isNondegenerate_iff_separatingLeft.mp hσ.2.2 g₀ _ fun v ↦ by
+    SmoothTwoForm.isNondegenerate_iff_separatingLeft.mp hσ.2.isNondegenerate g₀ _ fun v ↦ by
       rw [← fundamentalVectorField_eq_mulRightInvariantVectorField,
         ← InfinitesimalAction.fundamental_apply, hJ.eval₂_apply ξ g₀ v,
         TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm]

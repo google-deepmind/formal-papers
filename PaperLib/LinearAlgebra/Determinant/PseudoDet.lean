@@ -112,6 +112,8 @@ eigenvalue of `A`.
   doi:10.1137/1.9780898719048.
 * O. Knill, *Cauchy–Binet for pseudo-determinants*, Linear Algebra Appl. 459 (2014), 522–547,
   doi:10.1016/j.laa.2014.07.013.
+* Robert Vrabel, *Determinant Dynamics under Low-Rank Perturbations: A Unified Framework for
+  Singular Systems*, arXiv:2604.04650 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -564,7 +566,7 @@ theorem exists_conj_fromBlocks_zero_of_drazinIndex_le_one {H : Matrix n n K}
   have hUV : IsCompl U V := by
     rw [← hU_eq, ← hV_eq]
     exact isCompl_range_pow_drazinIndex_ker_pow_drazinIndex H
-  have hdimU : Module.finrank K U = H.rank := rfl
+  have hdimU : Module.finrank K U = H.rank := Matrix.finrank_range_mulVecLin H
   have hdimV : Module.finrank K V = Fintype.card n - H.rank := by
     have hsum := Submodule.finrank_add_eq_of_isCompl hUV
     rw [Module.finrank_pi K, hdimU] at hsum
@@ -590,7 +592,7 @@ theorem exists_conj_fromBlocks_zero_of_drazinIndex_le_one {H : Matrix n n K}
     rw [injective_iff_map_eq_zero]
     intro u hu
     apply Subtype.ext
-    have hu1 : (u : n → K) ∈ U := u.2
+    have hu1 : (u : n → K) ∈ U := u.property
     have hu2 : (u : n → K) ∈ V := by
       change H.mulVecLin (u : n → K) = 0
       rw [← LinearMap.coe_restrict_apply hU_inv u, hu, ZeroMemClass.coe_zero]
@@ -623,15 +625,15 @@ theorem exists_conj_fromBlocks_zero_of_drazinIndex_le_one {H : Matrix n n K}
         have hb : b₀ (Sum.inr j) = (bV j : n → K) := by
           simp [b₀, eUV]
         rw [hb]
-        exact (bV j).2
+        exact (bV j).property
     ext (i | i) (j | j)
     · rw [LinearMap.toMatrix_apply, hval j]
       simp [b₀, LinearEquiv.trans_apply, J, LinearMap.toMatrix_apply]
-    · rw [LinearMap.toMatrix_apply, hker j, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    · rw [LinearMap.toMatrix_apply, hker j, map_zero, FunLike.coe_zero, Pi.zero_apply]
       simp
     · rw [LinearMap.toMatrix_apply, hval j]
       simp [b₀, LinearEquiv.trans_apply]
-    · rw [LinearMap.toMatrix_apply, hker j, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    · rw [LinearMap.toMatrix_apply, hker j, map_zero, FunLike.coe_zero, Pi.zero_apply]
       simp
   have hconj : Sinv * H * S = LinearMap.toMatrix b b H.mulVecLin := by
     calc Sinv * H * S

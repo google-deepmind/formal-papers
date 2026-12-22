@@ -52,6 +52,11 @@ simple graphs (`SimpleGraph V`), together with Erdős's max-cut bipartite connec
 - `SimpleGraph.exists_induce_isVertexConnected_top_fin_nine`
 - `SimpleGraph.not_exists_induce_isVertexConnected_cycleGraph_four`
 - `SimpleGraph.not_exists_induce_isVertexConnected_pathGraph_four`
+
+## References
+
+* Oothan Nweit, Daqing Yang, *On the mod $k$ chromatic index of graphs*, arXiv:2403.03614 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -76,7 +81,7 @@ private lemma card_edgeFinset_induce_erase_add_degree [DecidableEq V] (G : Simpl
       Finset.card_filter_add_card_filter_not (s := H.edgeFinset)
         (p := fun e : Sym2 (U : Set V) ↦ ⟨u, hu⟩ ∉ e)
   let ι : ((U.erase u : Finset V) : Set V) → (U : Set V) :=
-    fun x ↦ ⟨x.1, (Finset.mem_erase.mp (Finset.mem_coe.mp x.2)).2⟩
+    fun x ↦ ⟨x.val, (Finset.mem_erase.mp (Finset.mem_coe.mp x.property)).2⟩
   have hι_inj : Function.Injective ι :=
     fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by cases h; rfl
   have hnonInc : #(G.induce ((U.erase u : Finset V) : Set V)).edgeFinset = nonInc.card := by
@@ -86,8 +91,8 @@ private lemma card_edgeFinset_induce_erase_add_degree [DecidableEq V] (G : Simpl
       induction e using Sym2.inductionOn with
       | _ x y =>
         simp only [mem_edgeFinset, mem_edgeSet, induce_adj] at he
-        have hx : x.1 ≠ u := (Finset.mem_erase.mp (Finset.mem_coe.mp x.2)).1
-        have hy : y.1 ≠ u := (Finset.mem_erase.mp (Finset.mem_coe.mp y.2)).1
+        have hx : x.val ≠ u := (Finset.mem_erase.mp (Finset.mem_coe.mp x.property)).1
+        have hy : y.val ≠ u := (Finset.mem_erase.mp (Finset.mem_coe.mp y.property)).1
         refine Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr he, ?_⟩
         simp only [Sym2.mem_map, Sym2.mem_iff, not_exists, not_and]
         rintro z (rfl | rfl) hEq
@@ -99,11 +104,11 @@ private lemma card_edgeFinset_induce_erase_add_degree [DecidableEq V] (G : Simpl
       | _ x y =>
         rw [mem_edgeFinset, mem_edgeSet, induce_adj] at heH
         simp only [Sym2.mem_iff, not_or, Subtype.ext_iff] at hnot
-        have hx : x.1 ∈ ((U.erase u : Finset V) : Set V) :=
-          Finset.mem_erase.mpr ⟨Ne.symm hnot.1, x.2⟩
-        have hy : y.1 ∈ ((U.erase u : Finset V) : Set V) :=
-          Finset.mem_erase.mpr ⟨Ne.symm hnot.2, y.2⟩
-        exact ⟨s(⟨x.1, hx⟩, ⟨y.1, hy⟩), mem_edgeFinset.mpr heH, rfl⟩
+        have hx : x.val ∈ ((U.erase u : Finset V) : Set V) :=
+          Finset.mem_erase.mpr ⟨Ne.symm hnot.1, x.property⟩
+        have hy : y.val ∈ ((U.erase u : Finset V) : Set V) :=
+          Finset.mem_erase.mpr ⟨Ne.symm hnot.2, y.property⟩
+        exact ⟨s(⟨x.val, hx⟩, ⟨y.val, hy⟩), mem_edgeFinset.mpr heH, rfl⟩
   have hinc : H.degree ⟨u, hu⟩ = inc.card := by
     rw [← card_neighborFinset_eq_degree]
     refine Finset.card_bij (fun w _ ↦ s(⟨u, hu⟩, w)) ?_ ?_ ?_
@@ -142,24 +147,26 @@ private lemma card_edgeFinset_induce_le_split [DecidableEq V] (G : SimpleGraph V
     induction e' using Sym2.inductionOn with
     | _ x y =>
       rw [mem_edgeFinset, mem_edgeSet, induce_adj] at he'
-      have hx : x.1 ∈ A ∪ B ∪ S := hU ▸ Finset.mem_coe.mp x.2
-      have hy : y.1 ∈ A ∪ B ∪ S := hU ▸ Finset.mem_coe.mp y.2
+      have hx : x.val ∈ A ∪ B ∪ S := hU ▸ Finset.mem_coe.mp x.property
+      have hy : y.val ∈ A ∪ B ∪ S := hU ▸ Finset.mem_coe.mp y.property
       simp only [Finset.mem_union] at hx hy
-      have hcase : (x.1 ∈ A ∪ S ∧ y.1 ∈ A ∪ S) ∨ (x.1 ∈ B ∪ S ∧ y.1 ∈ B ∪ S) := by
+      have hcase : (x.val ∈ A ∪ S ∧ y.val ∈ A ∪ S) ∨ (x.val ∈ B ∪ S ∧ y.val ∈ B ∪ S) := by
         rcases hx with (hxA | hxB) | hxS <;> rcases hy with (hyA | hyB) | hyS
         · exact Or.inl ⟨Finset.mem_union_left _ hxA, Finset.mem_union_left _ hyA⟩
-        · exact (hno x.1 hxA y.1 hyB he').elim
+        · exact (hno x.val hxA y.val hyB he').elim
         · exact Or.inl ⟨Finset.mem_union_left _ hxA, Finset.mem_union_right _ hyS⟩
-        · exact (hno y.1 hyA x.1 hxB he'.symm).elim
+        · exact (hno y.val hyA x.val hxB he'.symm).elim
         · exact Or.inr ⟨Finset.mem_union_left _ hxB, Finset.mem_union_left _ hyB⟩
         · exact Or.inr ⟨Finset.mem_union_left _ hxB, Finset.mem_union_right _ hyS⟩
         · exact Or.inl ⟨Finset.mem_union_right _ hxS, Finset.mem_union_left _ hyA⟩
         · exact Or.inr ⟨Finset.mem_union_right _ hxS, Finset.mem_union_left _ hyB⟩
         · exact Or.inl ⟨Finset.mem_union_right _ hxS, Finset.mem_union_right _ hyS⟩
       rcases hcase with ⟨hx1, hy1⟩ | ⟨hx2, hy2⟩
-      · refine Finset.mem_union_left _ (Finset.mem_image.mpr ⟨s(⟨x.1, hx1⟩, ⟨y.1, hy1⟩), ?_, rfl⟩)
+      · refine Finset.mem_union_left _
+          (Finset.mem_image.mpr ⟨s(⟨x.val, hx1⟩, ⟨y.val, hy1⟩), ?_, rfl⟩)
         exact mem_edgeFinset.mpr he'
-      · refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨s(⟨x.1, hx2⟩, ⟨y.1, hy2⟩), ?_, rfl⟩)
+      · refine Finset.mem_union_right _
+          (Finset.mem_image.mpr ⟨s(⟨x.val, hx2⟩, ⟨y.val, hy2⟩), ?_, rfl⟩)
         exact mem_edgeFinset.mpr he'
   have hinjU : Function.Injective mapU := Sym2.map.injective Subtype.val_injective
   have hinj1 : Function.Injective map1 := Sym2.map.injective Subtype.val_injective
@@ -257,11 +264,11 @@ public theorem exists_induce_isVertexConnected_of_mul_sub_lt [Fintype V] (G : Si
   let A : Finset V := A_H.image Subtype.val
   let B : Finset V := (U \ S) \ A
   have hS_sub : S ⊆ U := fun x hx ↦ by
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx; exact y.2
+    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx; exact y.property
   have hA_sub : A ⊆ U \ S := fun x hx ↦ by
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨hyS, _⟩ := (Finset.mem_filter.mp hy).2
-    refine Finset.mem_sdiff.mpr ⟨y.2, fun hyimg ↦ hyS ?_⟩
+    refine Finset.mem_sdiff.mpr ⟨y.property, fun hyimg ↦ hyS ?_⟩
     obtain ⟨z, hz, hzy⟩ := Finset.mem_image.mp hyimg
     exact (Subtype.ext hzy) ▸ hz
   have hB_sub : B ⊆ U \ S := Finset.sdiff_subset
@@ -295,15 +302,15 @@ public theorem exists_induce_isVertexConnected_of_mul_sub_lt [Fintype V] (G : Si
       (show (⟨y, hyU⟩ : (U : Set V)) ∈ A_H from
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy'S, hy'r⟩)
     exact (Finset.mem_sdiff.mp hy).2 hyA
-  have haA : a₀.1.1 ∈ A := Finset.mem_image_of_mem Subtype.val
-    (show a₀.1 ∈ A_H from Finset.mem_filter.mpr ⟨Finset.mem_univ _, a₀.2, Reachable.rfl⟩)
-  have hbB : b₀.1.1 ∈ B := by
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨b₀.1.2, fun hbS ↦ ?_⟩, fun hbA ↦ ?_⟩
+  have haA : a₀.val.val ∈ A := Finset.mem_image_of_mem Subtype.val
+    (show a₀.val ∈ A_H from Finset.mem_filter.mpr ⟨Finset.mem_univ _, a₀.property, Reachable.rfl⟩)
+  have hbB : b₀.val.val ∈ B := by
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨b₀.val.property, fun hbS ↦ ?_⟩, fun hbA ↦ ?_⟩
     · obtain ⟨z, hz, hzb⟩ := Finset.mem_image.mp hbS
-      exact b₀.2 ((Subtype.ext hzb) ▸ hz)
+      exact b₀.property ((Subtype.ext hzb) ▸ hz)
     · obtain ⟨z, hz, hzb⟩ := Finset.mem_image.mp hbA
       obtain ⟨hzS, hzr⟩ := (Finset.mem_filter.mp hz).2
-      have hzeq : z = b₀.1 := Subtype.ext hzb
+      have hzeq : z = b₀.val := Subtype.ext hzb
       subst hzeq
       exact hnoReach hzr
   let U₁ : Finset V := A ∪ S
@@ -311,63 +318,63 @@ public theorem exists_induce_isVertexConnected_of_mul_sub_lt [Fintype V] (G : Si
   have hU₁_sub : U₁ ⊆ U := Finset.union_subset (hA_sub.trans Finset.sdiff_subset) hS_sub
   have hU₂_sub : U₂ ⊆ U := Finset.union_subset (hB_sub.trans Finset.sdiff_subset) hS_sub
   have hU₁_lt : U₁.card < U.card := Finset.card_lt_card
-    (Finset.ssubset_iff_of_subset hU₁_sub |>.mpr ⟨b₀.1.1, b₀.1.2, fun h ↦ by
+    (Finset.ssubset_iff_of_subset hU₁_sub |>.mpr ⟨b₀.val.val, b₀.val.property, fun h ↦ by
       rcases Finset.mem_union.mp h with hA | hS
       · exact Finset.disjoint_left.mp hdisj_AB hA hbB
       · exact Finset.disjoint_left.mp hdisj_BS hbB hS⟩)
   have hU₂_lt : U₂.card < U.card := Finset.card_lt_card
-    (Finset.ssubset_iff_of_subset hU₂_sub |>.mpr ⟨a₀.1.1, a₀.1.2, fun h ↦ by
+    (Finset.ssubset_iff_of_subset hU₂_sub |>.mpr ⟨a₀.val.val, a₀.val.property, fun h ↦ by
       rcases Finset.mem_union.mp h with hB | hS
       · exact Finset.disjoint_left.mp hdisj_AB haA hB
       · exact Finset.disjoint_left.mp hdisj_AS haA hS⟩)
   have hU₁_ge : 2 * k ≤ U₁.card := by
-    have hsub_nbr : insert a₀.1.1 ((H.neighborFinset a₀.1).image Subtype.val) ⊆ U₁ := by
+    have hsub_nbr : insert a₀.val.val ((H.neighborFinset a₀.val).image Subtype.val) ⊆ U₁ := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_union_left _ haA
       · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx'
-        have hadj : G.Adj a₀.1.1 y.1 := (mem_neighborFinset H a₀.1 y).mp hy
-        have hyU : y.1 ∈ A ∪ B ∪ S := hU_eq ▸ (Finset.mem_coe.mp y.2)
+        have hadj : G.Adj a₀.val.val y.val := (mem_neighborFinset H a₀.val y).mp hy
+        have hyU : y.val ∈ A ∪ B ∪ S := hU_eq ▸ (Finset.mem_coe.mp y.property)
         simp only [Finset.mem_union] at hyU
         rcases hyU with (hyA | hyB) | hyS
         · exact Finset.mem_union_left _ hyA
-        · exact (hno_AB a₀.1.1 haA y.1 hyB hadj).elim
+        · exact (hno_AB a₀.val.val haA y.val hyB hadj).elim
         · exact Finset.mem_union_right _ hyS
-    have hnotmem : a₀.1.1 ∉ (H.neighborFinset a₀.1).image Subtype.val := by
+    have hnotmem : a₀.val.val ∉ (H.neighborFinset a₀.val).image Subtype.val := by
       intro hm
       obtain ⟨y, hy, hy_eq⟩ := Finset.mem_image.mp hm
-      have hadj : H.Adj a₀.1 y := (mem_neighborFinset H a₀.1 y).mp hy
+      have hadj : H.Adj a₀.val y := (mem_neighborFinset H a₀.val y).mp hy
       exact H.ne_of_adj hadj (Subtype.ext hy_eq.symm)
-    have hcard_ins : (insert a₀.1.1 ((H.neighborFinset a₀.1).image Subtype.val)).card =
-        H.degree a₀.1 + 1 := by
+    have hcard_ins : (insert a₀.val.val ((H.neighborFinset a₀.val).image Subtype.val)).card =
+        H.degree a₀.val + 1 := by
       rw [Finset.card_insert_of_notMem hnotmem,
         Finset.card_image_of_injective _ Subtype.val_injective, card_neighborFinset_eq_degree]
-    have hdeg := hmin_deg a₀.1
+    have hdeg := hmin_deg a₀.val
     have hle := Finset.card_le_card hsub_nbr
     omega
   have hU₂_ge : 2 * k ≤ U₂.card := by
-    have hsub_nbr : insert b₀.1.1 ((H.neighborFinset b₀.1).image Subtype.val) ⊆ U₂ := by
+    have hsub_nbr : insert b₀.val.val ((H.neighborFinset b₀.val).image Subtype.val) ⊆ U₂ := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_union_left _ hbB
       · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx'
-        have hadj : G.Adj b₀.1.1 y.1 := (mem_neighborFinset H b₀.1 y).mp hy
-        have hyU : y.1 ∈ A ∪ B ∪ S := hU_eq ▸ (Finset.mem_coe.mp y.2)
+        have hadj : G.Adj b₀.val.val y.val := (mem_neighborFinset H b₀.val y).mp hy
+        have hyU : y.val ∈ A ∪ B ∪ S := hU_eq ▸ (Finset.mem_coe.mp y.property)
         simp only [Finset.mem_union] at hyU
         rcases hyU with (hyA | hyB) | hyS
-        · exact (hno_AB y.1 hyA b₀.1.1 hbB hadj.symm).elim
+        · exact (hno_AB y.val hyA b₀.val.val hbB hadj.symm).elim
         · exact Finset.mem_union_left _ hyB
         · exact Finset.mem_union_right _ hyS
-    have hnotmem : b₀.1.1 ∉ (H.neighborFinset b₀.1).image Subtype.val := by
+    have hnotmem : b₀.val.val ∉ (H.neighborFinset b₀.val).image Subtype.val := by
       intro hm
       obtain ⟨y, hy, hy_eq⟩ := Finset.mem_image.mp hm
-      have hadj : H.Adj b₀.1 y := (mem_neighborFinset H b₀.1 y).mp hy
+      have hadj : H.Adj b₀.val y := (mem_neighborFinset H b₀.val y).mp hy
       exact H.ne_of_adj hadj (Subtype.ext hy_eq.symm)
-    have hcard_ins : (insert b₀.1.1 ((H.neighborFinset b₀.1).image Subtype.val)).card =
-        H.degree b₀.1 + 1 := by
+    have hcard_ins : (insert b₀.val.val ((H.neighborFinset b₀.val).image Subtype.val)).card =
+        H.degree b₀.val + 1 := by
       rw [Finset.card_insert_of_notMem hnotmem,
         Finset.card_image_of_injective _ Subtype.val_injective, card_neighborFinset_eq_degree]
-    have hdeg := hmin_deg b₀.1
+    have hdeg := hmin_deg b₀.val
     have hle := Finset.card_le_card hsub_nbr
     omega
   have hnotP₁ : ¬ P U₁ := fun hP ↦
@@ -418,7 +425,7 @@ public theorem exists_induce_isVertexConnected_of_two_mul_le [Fintype V] [Nonemp
       have hconn : (G.induce (({u, v} : Finset V) : Set V)).Connected := by
         rw [connected_iff_exists_forall_reachable]
         refine ⟨⟨u, Finset.mem_insert_self _ _⟩, fun w ↦ ?_⟩
-        have hw : w.1 = u ∨ w.1 = v := by simpa using w.2
+        have hw : w.val = u ∨ w.val = v := by simpa using w.property
         rcases hw with hw | hw
         · have hwu : (⟨u, Finset.mem_insert_self _ _⟩ : (({u, v} : Finset V) : Set V)) = w :=
             Subtype.ext hw.symm
@@ -483,10 +490,10 @@ public theorem exists_even_card_induce_isEdgeConnected_of_two_mul_le [Fintype V]
       rwa [hsub] at h1
     let φ : ((G.induce (U₀ : Set V)).induce ({u₀'}ᶜ : Set (U₀ : Set V))) ≃g
         G.induce (U : Set V) :=
-      { toFun := fun x ↦ ⟨x.1.1, Finset.mem_erase.mpr
-          ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩,
-          fun h ↦ (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      { toFun := fun x ↦ ⟨x.val.val, Finset.mem_erase.mpr
+          ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+        invFun := fun y ↦ ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩,
+          fun h ↦ (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -648,7 +655,7 @@ public theorem not_exists_induce_isVertexConnected_pathGraph_four :
   have hmin := hec.le_minDegree
   norm_cast at hmin
   have hle_ind : ∀ u : (U : Set (Fin 4)),
-      ((pathGraph 4).induce (U : Set (Fin 4))).degree u ≤ (pathGraph 4).degree u.1 := by
+      ((pathGraph 4).induce (U : Set (Fin 4))).degree u ≤ (pathGraph 4).degree u.val := by
     intro u
     rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
     exact Finset.card_le_card_of_injOn Subtype.val

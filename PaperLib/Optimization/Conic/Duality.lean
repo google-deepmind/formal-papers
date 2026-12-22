@@ -52,6 +52,12 @@ and the conic Stiemke strict feasibility alternative:
   `ProperCone.isClosed_image_of_adjoint_mem_interior`,
   `ProperCone.conic_farkas_of_adjoint_mem_interior`,
   `ProperCone.IsSolid.exists_mem_interior_apply_eq_zero_iff`.
+
+## References
+
+* Ali Mohammad-Nezhad, Tamas Terlaky, *On the sensitivity of the optimal partition for
+  parametric second-order conic optimization*, arXiv:1910.03684 (2019) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -715,7 +721,7 @@ theorem HasPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal {K : ProperC
     refine lt_of_le_of_ne hμ_nonneg fun h0 ↦ ?_
     have hμ0 : μ = 0 := h0.symm
     have hy₀_ne : (y₀ : F) ≠ 0 := hv_ne.resolve_right (not_not.mpr hμ0)
-    obtain ⟨z₀, hz₀⟩ := y₀.2
+    obtain ⟨z₀, hz₀⟩ := y₀.property
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hxbar_int)
     let s : ℝ := r / (2 * (‖z₀‖ + 1))
     have hs : 0 < s := div_pos hr (by positivity)
@@ -830,7 +836,7 @@ theorem IsSolid.exists_mem_interior_apply_eq_zero_iff {K : ProperCone ℝ E} (hK
     obtain ⟨y₀, hy₀_ne, hsep⟩ := hW_conv.exists_ne_zero_forall_inner_nonneg hW_ne h0_not_mem
     let y : F := y₀
     have hy_ne : y ≠ 0 := Subtype.coe_ne_coe.mpr hy₀_ne
-    obtain ⟨z₀, hz₀⟩ := y₀.2
+    obtain ⟨z₀, hz₀⟩ := y₀.property
     have hAz₀ : A z₀ = y := hz₀
     have hadj_ne : A.adjoint y ≠ 0 := fun hadj0 ↦ by
       have hsq : inner ℝ y y = 0 := by

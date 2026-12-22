@@ -40,6 +40,11 @@ and `Set.univ`.
 - **Unconditional non-vacuity witnesses**:
   `Computability.not_isCoNPHard_empty_bool`, `Computability.not_isCoNPHard_univ_bool`,
   `Computability.not_isCoNPComplete_empty_bool`, `Computability.not_isCoNPComplete_univ_bool`.
+
+## References
+
+* Igor Gorbunov, Mikhail Rybakov, *Semantics for the minimal well-determined logic*,
+  arXiv:2607.15664 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

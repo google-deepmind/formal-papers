@@ -54,6 +54,11 @@ $s = 0 \lor \mathrm{Re}(s) < 2/p - 1$ for the power functions $z \mapsto (1 - z)
   `Complex.DiskDirichletSpace.not_memLp_deriv_powerSubOneFun_of_ne_zero_of_le_re`,
   `Complex.DiskDirichletSpace.powerSubOne`:
   power functions $z \mapsto (1 - z)^{-s}$ and their sharp membership threshold in $D^p$.
+
+## References
+
+* Christopher Felder, Trieu Le, *Analogues of Finite Blaschke Products as Inner Functions*,
+  arXiv:2105.01766 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -775,10 +780,9 @@ private lemma memLp_and_norm_radialAverage (g : DiskBergmanSpace p) :
               (DiskBergmanSpace.norm_radDil_le t ht0 ht1 g) hp0.le)
       _ = ENNReal.ofReal (‖g‖ ^ p) := by simp
   have hmem : MemLp H (ENNReal.ofReal p) diskAreaMeasure := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne ENNReal.ofReal_ne_top hH_sm,
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top hH_sm,
       ENNReal.toReal_ofReal hp0.le]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
-      (hlint_le.trans_lt ENNReal.ofReal_lt_top).ne
+    exact hlint_le.trans_lt ENNReal.ofReal_lt_top
   refine ⟨hmem, ?_⟩
   let HA := DiskBergmanSpace.mkOfDifferentiableOn p H (differentiableOn_radialAverage g) hmem
   have hpow : ‖HA‖ ^ p ≤ ‖g‖ ^ p := by
@@ -1141,8 +1145,9 @@ variable (p : ℝ) [Fact (1 ≤ p)]
 `(bergmanIso p f) z = (z * f z)' = f z + z * deriv f z` with inverse
 `((bergmanIso p).symm g) z = ∫ t in (0 : ℝ)..1, g (t * z)`. -/
 def bergmanIso : DiskDirichletSpace p ≃L[ℂ] DiskBergmanSpace p :=
-  ContinuousLinearEquiv.equivOfInverse (bergmanIsoFwd (p := p)) (bergmanIsoInv (p := p))
-    (fun f ↦ bergmanIsoInv_fwd f) (fun g ↦ bergmanIsoFwd_inv g)
+  ContinuousLinearEquiv.ofContinuousLinearMap (bergmanIsoFwd (p := p)) (bergmanIsoInv (p := p))
+    (ContinuousLinearMap.ext fun g ↦ bergmanIsoFwd_inv g)
+    (ContinuousLinearMap.ext fun f ↦ bergmanIsoInv_fwd f)
 
 end BergmanIsoDef
 

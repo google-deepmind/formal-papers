@@ -32,6 +32,11 @@ groups.
   `Nat.lahNumber_eq_sum_stirlingFirst_mul_stirlingSecond`, `Nat.stirling_inversion_iff`: two-sided
   Stirling orthogonality, Lah factorization, and bidirectional Stirling inversion over any
   `AddCommGroup`.
+
+## References
+
+* Dae San Kim, Taekyun Kim, Jong Jin Seo, *A note on q-analogue of Boole polynomials*,
+  arXiv:1403.4447 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

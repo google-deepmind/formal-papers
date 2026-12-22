@@ -22,6 +22,12 @@ by subcubes of Boolean hypercubes `{0, 1}^d`.
 - **Hypercube coordinate helpers**: `AbstractCubeComplex.subcube_mem_of_subset`,
   `AbstractCubeComplex.cubeDim_subcube_eq_count_none`, `AbstractCubeComplex.adj_in_cube_iff`,
   `AbstractCubeComplex.cube_subset_of_adj_mem`, `AbstractCubeComplex.subcube_square_mem`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,26 +153,26 @@ lemma oneSkeleton_adj_iff {X : AbstractCubeComplex V} {u v : V} :
     obtain ⟨x, hx⟩ := X.nonempty_of_mem hτ
     have hx' : x ∈ (τ : Set V) := hx
     rw [h] at hx'; exact ⟨hx'.choose, hx'.choose_spec.1⟩
-  singleton_mem v := ⟨{v.1}, X.singleton_mem v.1, by simp⟩
+  singleton_mem v := ⟨{v.val}, X.singleton_mem v.val, by simp⟩
   inter_mem := fun {_ σ τ} ⟨σ', hσ', hσeq⟩ ⟨τ', hτ', hτeq⟩ ⟨u, hu⟩ ↦ by
     classical
-    refine ⟨σ' ∩ τ', X.inter_mem hσ' hτ' ⟨u.1, Finset.mem_inter.mpr ⟨?_, ?_⟩⟩, ?_⟩
-    · change u.1 ∈ (σ' : Set V); rw [hσeq]; exact ⟨u, (Finset.mem_inter.mp hu).1, rfl⟩
-    · change u.1 ∈ (τ' : Set V); rw [hτeq]; exact ⟨u, (Finset.mem_inter.mp hu).2, rfl⟩
+    refine ⟨σ' ∩ τ', X.inter_mem hσ' hτ' ⟨u.val, Finset.mem_inter.mpr ⟨?_, ?_⟩⟩, ?_⟩
+    · change u.val ∈ (σ' : Set V); rw [hσeq]; exact ⟨u, (Finset.mem_inter.mp hu).1, rfl⟩
+    · change u.val ∈ (τ' : Set V); rw [hτeq]; exact ⟨u, (Finset.mem_inter.mp hu).2, rfl⟩
     · simp only [Finset.coe_inter, hσeq, hτeq]; exact (Set.image_inter Subtype.val_injective).symm
   hypercube_faces σ := by
     rintro ⟨σ', hσ', hσeq⟩
     obtain ⟨d, e, he⟩ := X.hypercube_faces hσ'
-    have hm : ∀ u : U, u ∈ σ ↔ u.1 ∈ σ' := fun u ↦ by
+    have hm : ∀ u : U, u ∈ σ ↔ u.val ∈ σ' := fun u ↦ by
       rw [← Finset.mem_coe, ← Finset.mem_coe, hσeq]
       exact ⟨fun h ↦ ⟨u, h, rfl⟩, fun ⟨_, hw, hq⟩ ↦ Subtype.ext hq ▸ hw⟩
     let e' : σ ≃ (Fin d → Bool) :=
-      { toFun := fun x ↦ e ⟨x.1.1, (hm x.1).mp x.2⟩
+      { toFun := fun x ↦ e ⟨x.val.val, (hm x.val).mp x.property⟩
         invFun := fun y ↦
-          have hv : (e.symm y).1 ∈ U := by
-            have h1 : (e.symm y).1 ∈ (σ' : Set V) := (e.symm y).2
-            rw [hσeq] at h1; exact h1.choose_spec.2 ▸ h1.choose.2
-          ⟨⟨(e.symm y).1, hv⟩, (hm _).mpr (e.symm y).2⟩
+          have hv : (e.symm y).val ∈ U := by
+            have h1 : (e.symm y).val ∈ (σ' : Set V) := (e.symm y).property
+            rw [hσeq] at h1; exact h1.choose_spec.2 ▸ h1.choose.property
+          ⟨⟨(e.symm y).val, hv⟩, (hm _).mpr (e.symm y).property⟩
         left_inv := fun x ↦ Subtype.ext (Subtype.ext (by simp))
         right_inv := fun y ↦ e.apply_symm_apply y }
     refine ⟨d, e', fun τ hτσ ↦ ?_⟩
@@ -181,10 +187,10 @@ lemma oneSkeleton_adj_iff {X : AbstractCubeComplex V} {u v : V} :
     rw [hsq, he (τ.image Subtype.val) hτsub]
     refine exists_congr fun f ↦ ⟨fun hf ↦ Set.ext fun x ↦ ?_, fun hf ↦ Set.ext fun y ↦ ?_⟩
     · refine ⟨fun hx ↦ ?_, fun ⟨hx, hfx⟩ ↦ ?_⟩
-      · have hx' : (x.1 : V) ∈ (τ.image Subtype.val : Set V) :=
+      · have hx' : (x.val : V) ∈ (τ.image Subtype.val : Set V) :=
           Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hx)
         rw [hf] at hx'; exact ⟨hτσ hx, hx'.choose_spec⟩
-      · have hx' : (x.1 : V) ∈ (τ.image Subtype.val : Set V) := by
+      · have hx' : (x.val : V) ∈ (τ.image Subtype.val : Set V) := by
           rw [hf]; exact ⟨(hm x).mp hx, hfx⟩
         obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx')
         rwa [← Subtype.ext hyx]
@@ -303,7 +309,7 @@ private lemma card_subcube_pattern {d : ℕ} (f : Fin d → Option Bool) :
   classical
   let free := Finset.univ.filter fun i : Fin d ↦ f i = none
   let e : { x : Fin d → Bool // ∀ i, ∀ b ∈ f i, x i = b } ≃ (free → Bool) :=
-    { toFun := fun x i ↦ x.1 i.1
+    { toFun := fun x i ↦ x.val i.val
       invFun := fun g ↦ ⟨fun i ↦
           if h : f i = none then g ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩⟩
           else (f i).getD false,
@@ -314,7 +320,7 @@ private lemma card_subcube_pattern {d : ℕ} (f : Fin d → Option Bool) :
         rcases h : f i with _ | b
         · simp only [h, ↓reduceDIte]
         · have hfn : f i ≠ none := by simp [h]
-          dsimp only; rw [dite_eq_right hfn, h]; exact (x.2 i b h).symm)
+          dsimp only; rw [dite_eq_right hfn, h]; exact (x.property i b h).symm)
       right_inv := fun g ↦ funext fun ⟨i, hi⟩ ↦ by
         have h : f i = none := (Finset.mem_filter.mp hi).2
         simp [h] }
@@ -330,7 +336,7 @@ lemma subcube_mem_of_subset {X : AbstractCubeComplex V} {σ : Finset V}
     ∃ τ : Finset V, τ ⊆ σ ∧ τ ∈ X ∧
       ∀ x : V, x ∈ τ ↔ ∃ hx : x ∈ σ, ∀ i, ∀ b ∈ f i, (e ⟨x, hx⟩) i = b := by
   classical
-  let τ := σ.attach.filterMap (fun x ↦ if ∀ i, ∀ b ∈ f i, (e x) i = b then some x.1 else none)
+  let τ := σ.attach.filterMap (fun x ↦ if ∀ i, ∀ b ∈ f i, (e x) i = b then some x.val else none)
     (fun x y a ha hb ↦ by
       simp only [Option.mem_def, Option.ite_none_right_eq_some, Option.some.injEq] at ha hb
       exact Subtype.ext (ha.2.trans hb.2.symm))
@@ -353,14 +359,14 @@ lemma cubeDim_subcube_eq_count_none {X : AbstractCubeComplex V} {σ τ : Finset 
     X.cubeDim τ = (Finset.univ.filter fun i ↦ f i = none).card := by
   classical
   let e' : τ ≃ { y : Fin (X.cubeDim σ) → Bool // ∀ i, ∀ b ∈ f i, y i = b } :=
-    { toFun := fun x ↦ ⟨e ⟨x.1, hτσ x.2⟩,
-        (show x.1 ∈ (τ : Set V) from x.2) |> fun h ↦ (hf ▸ h).choose_spec⟩
-      invFun := fun y ↦ ⟨(e.symm y.1).1, by
-        have hy : (e.symm y.1).1 ∈ (τ : Set V) := by
-          rw [hf]; exact ⟨(e.symm y.1).2, fun i b hb ↦ by simpa using y.2 i b hb⟩
+    { toFun := fun x ↦ ⟨e ⟨x.val, hτσ x.property⟩,
+        (show x.val ∈ (τ : Set V) from x.property) |> fun h ↦ (hf ▸ h).choose_spec⟩
+      invFun := fun y ↦ ⟨(e.symm y.val).val, by
+        have hy : (e.symm y.val).val ∈ (τ : Set V) := by
+          rw [hf]; exact ⟨(e.symm y.val).property, fun i b hb ↦ by simpa using y.property i b hb⟩
         exact hy⟩
       left_inv := fun x ↦ Subtype.ext (by simp)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   have hc : τ.card = 2 ^ (Finset.univ.filter fun i ↦ f i = none).card := by
     rw [← card_subcube_pattern f]
     simpa [Fintype.card_coe] using Fintype.card_congr e'
@@ -451,8 +457,8 @@ lemma cube_subset_of_adj_mem {X : AbstractCubeComplex V} {σ τ : Finset V}
     by_contra hne
     obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hne
     let y : Fin (X.cubeDim σ) → Bool := SquareComplex.flipBit (e ⟨v, hvσ⟩) i
-    let w := (e.symm y).1
-    have hwσ : w ∈ σ := (e.symm y).2
+    let w := (e.symm y).val
+    have hwσ : w ∈ σ := (e.symm y).property
     have hwτ := hadj w hwσ ((adj_in_cube_iff he hvσ hwσ).mpr ⟨i, by simp [w, y]⟩)
     have hvin : v ∈ ((σ ∩ τ : Finset V) : Set V) := Finset.mem_inter.mpr ⟨hvσ, hvτ⟩
     have hwin : w ∈ ((σ ∩ τ : Finset V) : Set V) := Finset.mem_inter.mpr ⟨hwσ, hwτ⟩
@@ -473,9 +479,9 @@ lemma subcube_square_mem {X : AbstractCubeComplex V} {σ : Finset V}
       (τ : Set V) = { x | ∃ hx : x ∈ σ, ∀ i, ∀ b ∈ f i, (e ⟨x, hx⟩) i = b }))
     (y : Fin (X.cubeDim σ) → Bool) {a b : Fin (X.cubeDim σ)} (hab : a ≠ b) :
     ∃ τ ∈ X, X.cubeDim τ = 2 ∧
-      (τ : Set V) = {(e.symm y).1, (e.symm (SquareComplex.flipBit y a)).1,
-        (e.symm (SquareComplex.flipBit (SquareComplex.flipBit y a) b)).1,
-        (e.symm (SquareComplex.flipBit y b)).1} := by
+      (τ : Set V) = {(e.symm y).val, (e.symm (SquareComplex.flipBit y a)).val,
+        (e.symm (SquareComplex.flipBit (SquareComplex.flipBit y a) b)).val,
+        (e.symm (SquareComplex.flipBit y b)).val} := by
   classical
   let f : Fin (X.cubeDim σ) → Option Bool := fun k ↦ if k = a ∨ k = b then none else some (y k)
   obtain ⟨τ, hτsub, hτ, hmem⟩ := subcube_mem_of_subset he f
@@ -519,8 +525,8 @@ lemma subcube_square_mem {X : AbstractCubeComplex V} {σ : Finset V}
     · right; right; right; exact congrArg Subtype.val (e.symm_apply_eq.mpr h.symm).symm
   · have hfix : ∀ {y' : Fin (X.cubeDim σ) → Bool},
         (∀ k, k ≠ a → k ≠ b → y' k = y k) →
-        ∃ hx : (e.symm y').1 ∈ σ, ∀ i, ∀ c ∈ f i, (e ⟨(e.symm y').1, hx⟩) i = c :=
-      fun {y'} hy' ↦ ⟨(e.symm y').2, fun k c hc ↦ by
+        ∃ hx : (e.symm y').val ∈ σ, ∀ i, ∀ c ∈ f i, (e ⟨(e.symm y').val, hx⟩) i = c :=
+      fun {y'} hy' ↦ ⟨(e.symm y').property, fun k c hc ↦ by
         dsimp only [f] at hc; split_ifs at hc with hk
         · simp at hc
         · obtain ⟨hka, hkb⟩ := not_or.mp hk

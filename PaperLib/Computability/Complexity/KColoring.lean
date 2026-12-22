@@ -59,6 +59,12 @@ under standard Lean axioms:
   `Computability.kColorableLanguage_isNPHard`,
   `Computability.kColorableLanguage_isNPComplete`,
   `Computability.inP_kColorableLanguage_iff_eq`.
+
+## References
+
+* Bijo S. Anand, Manoj Changat, Mitre C. Dourado, Prasanth G. Narasimha-Shenoi, Sabeer S. Ramla,
+  *Partitions and covers in $Δ$ convexity*, arXiv:2501.16960 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -173,31 +179,31 @@ private lemma pgetD {f : α → List Bool} {g : α → ℕ} (hf : ComputableInPo
 end LocalCombinators
 
 private lemma encodeFinGraph_getElem (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I)[i.1 * I.1 + j.1]'(by
-        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.2, j.2]) =
+    (SimpleGraph.encodeFinGraph I)[i.val * I.1 + j.val]'(by
+        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]) =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   classical
   let f : Fin I.1 → List Bool := fun a ↦ (List.finRange I.1).map fun b ↦ decide (I.2.Adj a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
   have haux : ∀ (L : List (Fin I.1)) (idx : ℕ) (hidx : idx < L.length),
-      (L.flatMap f)[idx * I.1 + j.1]'(by
+      (L.flatMap f)[idx * I.1 + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
-            List.sum_replicate, smul_eq_mul]; nlinarith [j.2]) =
-        (f (L[idx]'hidx))[j.1]'(by rw [hlen]; exact j.2) := by
+            List.sum_replicate, smul_eq_mul]; nlinarith [j.isLt]) =
+        (f (L[idx]'hidx))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L; induction L with
     | nil => intro _ hidx; cases hidx
     | cons a as ih =>
       intro idx hidx; cases idx with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ idx =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen]; nlinarith)]
-        have hsub : (idx + 1) * I.1 + j.1 - (f a).length = idx * I.1 + j.1 := by
+        have hsub : (idx + 1) * I.1 + j.val - (f a).length = idx * I.1 + j.val := by
           rw [hlen, Nat.add_one_mul]; omega
         simp only [hsub]; exact ih idx (Nat.lt_of_succ_lt_succ hidx)
-  have hres := haux (List.finRange I.1) i.1 (by simp)
+  have hres := haux (List.finRange I.1) i.val (by simp)
   have hdef := SimpleGraph.encodeFinGraph_def I
   simp only [hdef]
   rw [hres]
@@ -211,7 +217,7 @@ private lemma getD_encodeFinGraph_eq (I : SimpleGraph.FinGraph) {idx : ℕ}
   have hpos : 0 < I.1 := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hidx
   let i : Fin I.1 := ⟨idx / I.1, Nat.div_lt_of_lt_mul hidx⟩
   let j : Fin I.1 := ⟨idx % I.1, Nat.mod_lt idx hpos⟩
-  have hmul : i.1 * I.1 + j.1 = idx := by
+  have hmul : i.val * I.1 + j.val = idx := by
     dsimp only [i, j]; rw [Nat.mul_comm]; exact Nat.div_add_mod idx I.1
   have hklen : idx < (SimpleGraph.encodeFinGraph I).length := by
     rw [SimpleGraph.length_encodeFinGraph]; exact hidx
@@ -305,13 +311,13 @@ theorem kColorableLanguage_one_inP : InP SimpleGraph.encodeFinGraph (kColorableL
     ext u v
     simp only [SimpleGraph.bot_adj, iff_false]
     intro hadj
-    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.2
-    let idx := u.1 * I.1 + v.1
-    have hidx : idx < I.1 * I.1 := by dsimp only [idx]; nlinarith [u.2, v.2]
-    have hdiv : idx / I.1 = u.1 := by
-      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.2, add_zero]
-    have hmod : idx % I.1 = v.1 := by
-      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.2]
+    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.isLt
+    let idx := u.val * I.1 + v.val
+    have hidx : idx < I.1 * I.1 := by dsimp only [idx]; nlinarith [u.isLt, v.isLt]
+    have hdiv : idx / I.1 = u.val := by
+      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.isLt, add_zero]
+    have hmod : idx % I.1 = v.val := by
+      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.isLt]
     have hu_eq : (⟨idx / I.1, Nat.div_lt_of_lt_mul hidx⟩ : Fin I.1) = u := Fin.ext hdiv
     have hv_eq : (⟨idx % I.1, Nat.mod_lt idx hpos⟩ : Fin I.1) = v := Fin.ext hmod
     have htrue : (SimpleGraph.encodeFinGraph I).getD idx false = true := by
@@ -366,14 +372,14 @@ theorem kColorableLanguage_inNP (k : ℕ) :
   constructor
   · rintro ⟨C⟩
     let g : ℕ → List Bool := fun u ↦
-      (List.range k).map fun r ↦ if h : u < I.1 then decide ((C ⟨u, h⟩).1 = r) else false
+      (List.range k).map fun r ↦ if h : u < I.1 then decide ((C ⟨u, h⟩).val = r) else false
     have hg : ∀ u, (g u).length = k := fun u ↦ by simp [g]
     let w := (List.range I.1).flatMap g
     have hwlen : w.length = k * I.1 := by
       simp only [w, List.length_flatMap, List.map_congr_left (fun u _ ↦ hg u),
         List.map_const', List.length_range, List.sum_replicate, smul_eq_mul, mul_comm]
     have hwget : ∀ {u r : ℕ} (hu : u < I.1) (hr : r < k),
-        w.getD (k * u + r) false = decide ((C ⟨u, hu⟩).1 = r) := fun {u r} hu hr ↦ by
+        w.getD (k * u + r) false = decide ((C ⟨u, hu⟩).val = r) := fun {u r} hu hr ↦ by
       rw [getD_flatMap_const I.1 k g hg hu hr]
       have hrg : r < (g u).length := by rw [hg]; exact hr
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hrg, Option.getD_some]
@@ -381,8 +387,8 @@ theorem kColorableLanguage_inNP (k : ℕ) :
     refine ⟨w, ?_, ⟨fun u hu ↦ ?_, fun idx hidx ↦ ?_⟩⟩
     · rw [hwlen]
       exact Nat.mul_le_mul_left k (Nat.le_mul_self I.1)
-    · refine ⟨(C ⟨u, hu⟩).1, (C ⟨u, hu⟩).2, ?_⟩
-      rw [hwget hu (C ⟨u, hu⟩).2, decide_eq_true_eq]
+    · refine ⟨(C ⟨u, hu⟩).val, (C ⟨u, hu⟩).isLt, ?_⟩
+      rw [hwget hu (C ⟨u, hu⟩).isLt, decide_eq_true_eq]
     · by_cases hbit : (SimpleGraph.encodeFinGraph I).getD idx false = true
       · right
         intro r hr
@@ -394,23 +400,23 @@ theorem kColorableLanguage_inNP (k : ℕ) :
         by_contra hboth
         push Not at hboth
         rcases hboth with ⟨hru, hrv⟩
-        have hcu : (C ⟨idx / I.1, hu_lt⟩).1 = r :=
+        have hcu : (C ⟨idx / I.1, hu_lt⟩).val = r :=
           of_decide_eq_true (Bool.eq_true_of_ne_false hru)
-        have hcv : (C ⟨idx % I.1, hv_lt⟩).1 = r :=
+        have hcv : (C ⟨idx % I.1, hv_lt⟩).val = r :=
           of_decide_eq_true (Bool.eq_true_of_ne_false hrv)
         exact C.valid hadj (Fin.ext (hcu.trans hcv.symm))
       · left; exact Bool.eq_false_iff.mpr hbit
   · rintro ⟨w, _, ⟨hhas, hadj⟩⟩
     let col (u : Fin I.1) : Fin k :=
-      ⟨Classical.choose (hhas u.1 u.2), (Classical.choose_spec (hhas u.1 u.2)).1⟩
+      ⟨Classical.choose (hhas u.val u.isLt), (Classical.choose_spec (hhas u.val u.isLt)).1⟩
     refine ⟨SimpleGraph.Coloring.mk col fun {u v} huv heq ↦ ?_⟩
-    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.2
-    let idx := u.1 * I.1 + v.1
-    have hidx : idx < I.1 * I.1 := by dsimp only [idx]; nlinarith [u.2, v.2]
-    have hdiv : idx / I.1 = u.1 := by
-      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.2, add_zero]
-    have hmod : idx % I.1 = v.1 := by
-      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.2]
+    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.isLt
+    let idx := u.val * I.1 + v.val
+    have hidx : idx < I.1 * I.1 := by dsimp only [idx]; nlinarith [u.isLt, v.isLt]
+    have hdiv : idx / I.1 = u.val := by
+      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.isLt, add_zero]
+    have hmod : idx % I.1 = v.val := by
+      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.isLt]
     have hu_eq : (⟨idx / I.1, Nat.div_lt_of_lt_mul hidx⟩ : Fin I.1) = u := Fin.ext hdiv
     have hv_eq : (⟨idx % I.1, Nat.mod_lt idx hpos⟩ : Fin I.1) = v := Fin.ext hmod
     have htrue : (SimpleGraph.encodeFinGraph I).getD idx false = true := by
@@ -419,13 +425,14 @@ theorem kColorableLanguage_inNP (k : ℕ) :
     rcases hadj idx hidx with hno | hdiff
     · rw [hno] at htrue
       exact Bool.noConfusion htrue
-    · let r := (col u).1
-      have hr_lt : r < k := (col u).2
-      have hru : w.getD (k * u.1 + r) false = true := (Classical.choose_spec (hhas u.1 u.2)).2
-      have hrv : w.getD (k * v.1 + r) false = true := by
-        have hr_eq : r = (col v).1 := congrArg Fin.val heq
+    · let r := (col u).val
+      have hr_lt : r < k := (col u).isLt
+      have hru : w.getD (k * u.val + r) false = true :=
+          (Classical.choose_spec (hhas u.val u.isLt)).2
+      have hrv : w.getD (k * v.val + r) false = true := by
+        have hr_eq : r = (col v).val := congrArg Fin.val heq
         rw [hr_eq]
-        exact (Classical.choose_spec (hhas v.1 v.2)).2
+        exact (Classical.choose_spec (hhas v.val v.isLt)).2
       have hconf := hdiff r hr_lt
       rw [hdiv, hmod, hru, hrv] at hconf
       rcases hconf with h | h <;> exact Bool.noConfusion h
@@ -440,7 +447,7 @@ adjacent to every vertex in $\{n, \dots, n + m - 1\}$. -/
 def joinCompleteFinGraph (m : ℕ) (I : SimpleGraph.FinGraph) : SimpleGraph.FinGraph :=
   ⟨I.1 + m,
     { Adj := fun u v ↦
-        if h : u.1 < I.1 ∧ v.1 < I.1 then I.2.Adj ⟨u.1, h.1⟩ ⟨v.1, h.2⟩ else u ≠ v
+        if h : u.val < I.1 ∧ v.val < I.1 then I.2.Adj ⟨u.val, h.1⟩ ⟨v.val, h.2⟩ else u ≠ v
       symm := ⟨fun u v huv ↦ by
         split_ifs at huv ⊢ with h1 h2 h3
         · exact I.2.symm.symm _ _ huv
@@ -455,7 +462,7 @@ def joinCompleteFinGraph (m : ℕ) (I : SimpleGraph.FinGraph) : SimpleGraph.FinG
 lemma joinCompleteFinGraph_def (m : ℕ) (I : SimpleGraph.FinGraph) :
     (joinCompleteFinGraph m I).1 = I.1 + m ∧
       ∀ u v : Fin (I.1 + m), (joinCompleteFinGraph m I).2.Adj u v ↔
-        if h : u.1 < I.1 ∧ v.1 < I.1 then I.2.Adj ⟨u.1, h.1⟩ ⟨v.1, h.2⟩ else u ≠ v :=
+        if h : u.val < I.1 ∧ v.val < I.1 then I.2.Adj ⟨u.val, h.1⟩ ⟨v.val, h.2⟩ else u ≠ v :=
   ⟨rfl, fun _ _ ↦ Iff.rfl⟩
 
 @[simp, grind =]
@@ -466,7 +473,7 @@ lemma joinCompleteFinGraph_fst (m : ℕ) (I : SimpleGraph.FinGraph) :
 theorem joinCompleteFinGraph_adj_iff (m : ℕ) (I : SimpleGraph.FinGraph)
     (u v : Fin (I.1 + m)) :
     (joinCompleteFinGraph m I).2.Adj u v ↔
-      if h : u.1 < I.1 ∧ v.1 < I.1 then I.2.Adj ⟨u.1, h.1⟩ ⟨v.1, h.2⟩ else u ≠ v := Iff.rfl
+      if h : u.val < I.1 ∧ v.val < I.1 then I.2.Adj ⟨u.val, h.1⟩ ⟨v.val, h.2⟩ else u ≠ v := Iff.rfl
 
 @[simp]
 lemma joinCompleteFinGraph_adj_castAdd (m : ℕ) (I : SimpleGraph.FinGraph) (u v : Fin I.1) :
@@ -474,7 +481,7 @@ lemma joinCompleteFinGraph_adj_castAdd (m : ℕ) (I : SimpleGraph.FinGraph) (u v
   rw [joinCompleteFinGraph_adj_iff]
   split_ifs with h
   · rfl
-  · exact False.elim (h ⟨u.2, v.2⟩)
+  · exact False.elim (h ⟨u.isLt, v.isLt⟩)
 
 @[simp]
 lemma joinCompleteFinGraph_adj_castAdd_natAdd (m : ℕ) (I : SimpleGraph.FinGraph)
@@ -488,7 +495,7 @@ lemma joinCompleteFinGraph_adj_castAdd_natAdd (m : ℕ) (I : SimpleGraph.FinGrap
   · intro heq
     have hval := congrArg Fin.val heq
     simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
-    have hu := u.2
+    have hu := u.isLt
     omega
 
 @[simp]
@@ -541,25 +548,26 @@ theorem colorable_joinCompleteFinGraph_iff (c m : ℕ) (I : SimpleGraph.FinGraph
     exact C.valid ((joinCompleteFinGraph_adj_castAdd m I u v).mpr huv) hcol
   · rintro ⟨C⟩
     let col : Fin (I.1 + m) → Fin (c + m) := fun u ↦
-      if hu : u.1 < I.1 then Fin.castAdd m (C ⟨u.1, hu⟩)
-      else Fin.natAdd c ⟨u.1 - I.1, by omega⟩
+      if hu : u.val < I.1 then Fin.castAdd m (C ⟨u.val, hu⟩)
+      else Fin.natAdd c ⟨u.val - I.1, by omega⟩
     refine ⟨SimpleGraph.Coloring.mk col fun {u v} hadj heq ↦ ?_⟩
-    change (if h : u.1 < I.1 ∧ v.1 < I.1 then I.2.Adj ⟨u.1, h.1⟩ ⟨v.1, h.2⟩ else u ≠ v) at hadj
-    by_cases hu : u.1 < I.1 <;> by_cases hv : v.1 < I.1
+    change (if h : u.val < I.1 ∧
+        v.val < I.1 then I.2.Adj ⟨u.val, h.1⟩ ⟨v.val, h.2⟩ else u ≠ v) at hadj
+    by_cases hu : u.val < I.1 <;> by_cases hv : v.val < I.1
     · split_ifs at hadj with h
       · dsimp only [col] at heq
         simp only [hu, hv, ↓reduceDIte] at heq
-        have hval : (C ⟨u.1, hu⟩).1 = (C ⟨v.1, hv⟩).1 := by
+        have hval : (C ⟨u.val, hu⟩).val = (C ⟨v.val, hv⟩).val := by
           simpa [Fin.ext_iff] using heq
         exact C.valid hadj (Fin.ext hval)
       · exact False.elim (h ⟨hu, hv⟩)
     · dsimp only [col] at heq
       simp only [hu, hv, ↓reduceDIte, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd] at heq
-      have := (C ⟨u.1, hu⟩).2
+      have := (C ⟨u.val, hu⟩).isLt
       omega
     · dsimp only [col] at heq
       simp only [hu, hv, ↓reduceDIte, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd] at heq
-      have := (C ⟨v.1, hv⟩).2
+      have := (C ⟨v.val, hv⟩).isLt
       omega
     · split_ifs at hadj with h
       · exact False.elim (hu h.1)
@@ -619,7 +627,7 @@ theorem computableInPolyTime_joinCompleteFinGraph (m : ℕ) :
   have hv_lt : idx % J.1 < J.1 := Nat.mod_lt idx hpos
   let u : Fin J.1 := ⟨idx / J.1, hu_lt⟩
   let v : Fin J.1 := ⟨idx % J.1, hv_lt⟩
-  have hmul : u.1 * J.1 + v.1 = idx := by
+  have hmul : u.val * J.1 + v.val = idx := by
     dsimp only [u, v]; rw [Nat.mul_comm]; exact Nat.div_add_mod idx J.1
   have hget := encodeFinGraph_getElem J u v
   simp only [hmul] at hget
@@ -629,28 +637,28 @@ theorem computableInPolyTime_joinCompleteFinGraph (m : ℕ) :
   have hdec : (let _ := Classical.decRel J.2.Adj; decide (J.2.Adj u v)) = true ↔ J.2.Adj u v := by
     simp
   rw [hdec]
-  change (if h : u.1 < I.1 ∧ v.1 < I.1 then I.2.Adj ⟨u.1, h.1⟩ ⟨v.1, h.2⟩ else u ≠ v) ↔
-    (if (decide (u.1 < I.1) && decide (v.1 < I.1)) = true then
-      (SimpleGraph.encodeFinGraph I).getD (u.1 * I.1 + v.1) false
-     else !decide (u.1 = v.1)) = true
-  by_cases hboth : u.1 < I.1 ∧ v.1 < I.1
-  · have hcond : (decide (u.1 < I.1) && decide (v.1 < I.1)) = true := by simp [hboth]
+  change (if h : u.val < I.1 ∧ v.val < I.1 then I.2.Adj ⟨u.val, h.1⟩ ⟨v.val, h.2⟩ else u ≠ v) ↔
+    (if (decide (u.val < I.1) && decide (v.val < I.1)) = true then
+      (SimpleGraph.encodeFinGraph I).getD (u.val * I.1 + v.val) false
+     else !decide (u.val = v.val)) = true
+  by_cases hboth : u.val < I.1 ∧ v.val < I.1
+  · have hcond : (decide (u.val < I.1) && decide (v.val < I.1)) = true := by simp [hboth]
     simp only [hcond, ↓reduceIte]
     split_ifs
     have hposI : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hboth.1
-    have hidxI : u.1 * I.1 + v.1 < I.1 * I.1 := by nlinarith [hboth.1, hboth.2]
-    have hdivI : (u.1 * I.1 + v.1) / I.1 = u.1 := by
+    have hidxI : u.val * I.1 + v.val < I.1 * I.1 := by nlinarith [hboth.1, hboth.2]
+    have hdivI : (u.val * I.1 + v.val) / I.1 = u.val := by
       rw [Nat.mul_comm, Nat.mul_add_div hposI, Nat.div_eq_of_lt hboth.2, add_zero]
-    have hmodI : (u.1 * I.1 + v.1) % I.1 = v.1 := by
+    have hmodI : (u.val * I.1 + v.val) % I.1 = v.val := by
       rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hboth.2]
     have huI :
-        (⟨(u.1 * I.1 + v.1) / I.1, Nat.div_lt_of_lt_mul hidxI⟩ : Fin I.1) = ⟨u.1, hboth.1⟩ :=
+        (⟨(u.val * I.1 + v.val) / I.1, Nat.div_lt_of_lt_mul hidxI⟩ : Fin I.1) = ⟨u.val, hboth.1⟩ :=
       Fin.ext hdivI
     have hvI :
-        (⟨(u.1 * I.1 + v.1) % I.1, Nat.mod_lt _ hposI⟩ : Fin I.1) = ⟨v.1, hboth.2⟩ :=
+        (⟨(u.val * I.1 + v.val) % I.1, Nat.mod_lt _ hposI⟩ : Fin I.1) = ⟨v.val, hboth.2⟩ :=
       Fin.ext hmodI
     rw [getD_encodeFinGraph_eq I hidxI, huI, hvI]
-  · have hcond : (decide (u.1 < I.1) && decide (v.1 < I.1)) = false := by
+  · have hcond : (decide (u.val < I.1) && decide (v.val < I.1)) = false := by
       simpa [Bool.and_eq_true, decide_eq_true_eq] using hboth
     simp only [hcond, Bool.false_eq_true, ↓reduceIte]
     split_ifs

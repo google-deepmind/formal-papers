@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Fourier.Summability.Kernels
 public import PaperLib.Analysis.Fourier.WienerAlgebra
 
 import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.CircleReduction
+import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Fourier.Kronecker
 
@@ -80,7 +81,7 @@ variable {T : ℝ} [hT : Fact (0 < T)]
     circlePartialSum N (fun y ↦ c * f y) x = c * circlePartialSum N f x := by
   simp only [circlePartialSum_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hfc := fourierCoeff.const_smul f c k
+  have hfc := fourierCoeff_const_smul f c k
   simp only [smul_eq_mul] at hfc; rw [show (fun y ↦ c * f y) = c • f from rfl, hfc]; ring
 
 /-- Additivity of `circlePartialSum N` for Haar-integrable functions. -/
@@ -89,7 +90,7 @@ theorem circlePartialSum_add (N : ℕ) {f g : AddCircle T → ℂ}
     circlePartialSum N (f + g) x = circlePartialSum N f x + circlePartialSum N g x := by
   simp only [circlePartialSum_apply, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [congr_fun (fourierCoeff.add hf hg) k, Pi.add_apply, smul_add]
+    rw [congr_fun (fourierCoeff_add hf hg) k, Pi.add_apply, smul_add]
 
 /-- Subtractivity of `circlePartialSum N` for Haar-integrable functions. -/
 theorem circlePartialSum_sub (N : ℕ) {f g : AddCircle T → ℂ}
@@ -262,7 +263,7 @@ theorem tendstoUniformly_circlePartialSum_of_hasAbsSummableFourier {f : C(AddCir
   rw [show (fun N ↦ circlePartialSum N (f : AddCircle T → ℂ)) =
       fun (N : ℕ) x ↦ (∑ k ∈ Finset.Icc (-(N : ℤ)) N, a.ofConv k • fourier (T := T) k) x by
     ext N x
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       circlePartialSum_apply, smul_eq_mul, a, ofConv_fourierSynthesisStarAlgEquiv_symm_apply,
       mul_comm]]
   exact ContinuousMap.tendsto_iff_tendstoUniformly.mp ((hsyn ▸ hasSum_fourierSynthesis a).comp hIcc)
@@ -795,7 +796,7 @@ private lemma sin_two_pi_div_ge_of_dist {a r : ℝ} (ha : a ≠ 0)
           (r : UnitAddCircle) - (((3 / 4 : ℝ) : UnitAddCircle)) := by
         simp only [← QuotientAddGroup.mk_sub]; congr 1; ring
       simpa only [x, hpos, ↓reduceIte, dist_eq_norm, heq] using hr
-  obtain ⟨u, hu_coe, hu_abs, _⟩ := exists_coe_eq_and_abs_eq_norm ((x - 1 / 4 : ℝ) : UnitAddCircle)
+  obtain ⟨u, hu_coe, hu_abs⟩ := exists_coe_eq_and_abs_eq_norm ((x - 1 / 4 : ℝ) : UnitAddCircle)
   have hu_lt : |u| < 1 / 12 := by
     rw [hu_abs]; simpa only [dist_eq_norm, QuotientAddGroup.mk_sub] using hx
   obtain ⟨k, hk⟩ : (x - 1 / 4) - u ∈ AddSubgroup.zmultiples (1 : ℝ) :=
@@ -850,7 +851,7 @@ private lemma exists_dirichlet_avg_ge_of_nonresonant {n : ℕ} (t : Fin n → �
   have hτ_coord (i : Fin (n + 1)) : dist (((θ i + ν i * τ : ℝ) : UnitAddCircle)) (y i) < δ :=
     lt_of_le_of_lt (dist_le_pi_dist (fun i ↦ ((θ i + ν i * τ : ℝ) : UnitAddCircle)) y i)
       (by rwa [dist_comm])
-  obtain ⟨u, hu_coe, hu_abs, _⟩ := exists_coe_eq_and_abs_eq_norm (τ : UnitAddCircle)
+  obtain ⟨u, hu_coe, hu_abs⟩ := exists_coe_eq_and_abs_eq_norm (τ : UnitAddCircle)
   obtain ⟨m, hm⟩ : τ - u ∈ AddSubgroup.zmultiples (1 : ℝ) :=
     QuotientAddGroup.eq_iff_sub_mem.mp hu_coe.symm
   have hτm : |τ - (m : ℝ)| < δ := by
@@ -1081,8 +1082,8 @@ private lemma exists_trigPoly_kolmogorov_block (R : ℝ) (hR : 0 ≤ R) {η : �
   have hQ_supp (k : ℤ) (hk : M < k.natAbs) : fourierCoeff Q k = 0 := by
     rw [show Q = (((n : ℝ)⁻¹ : ℝ) : ℂ) • ∑ j : Fin n,
         fun y : AddCircle T ↦ circleFejerKernel M (y - (t j : AddCircle T)) by
-      ext y; simp [Q, Finset.sum_apply, smul_eq_mul], fourierCoeff.const_smul,
-      congr_fun (fourierCoeff.sum Finset.univ _ fun _ _ ↦
+      ext y; simp [Q, Finset.sum_apply, smul_eq_mul], fourierCoeff_const_smul,
+      congr_fun (fourierCoeff_sum Finset.univ _ fun _ _ ↦
         integrable_of_continuous (by fun_prop)) k, Finset.sum_apply]
     simp_rw [fourierCoeff_comp_sub_right, fourierCoeff_circleFejerKernel hM_pos]
     have hge : (M : ℝ) ≤ |(k : ℝ)| := by

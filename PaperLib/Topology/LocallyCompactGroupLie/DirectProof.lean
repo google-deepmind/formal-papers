@@ -304,9 +304,9 @@ private lemma decomposableOp_add_eq {X : Type*} [MeasurableSpace X] {ν : Measur
     decomposableOp he ν (fun x ↦ S x + T x) (opField_add hS hT) =
       decomposableOp he ν S hS + decomposableOp he ν T hT := by
   refine ContinuousLinearMap.ext fun a ↦ Quotient.inductionOn a fun s ↦ ?_
-  change DirectIntegralL2.mk he ν (fun x ↦ S x (s.1 x) + T x (s.1 x)) _ =
-    DirectIntegralL2.mk he ν (fun x ↦ S x (s.1 x)) _ +
-      DirectIntegralL2.mk he ν (fun x ↦ T x (s.1 x)) _
+  change DirectIntegralL2.mk he ν (fun x ↦ S x (s.val x) + T x (s.val x)) _ =
+    DirectIntegralL2.mk he ν (fun x ↦ S x (s.val x)) _ +
+      DirectIntegralL2.mk he ν (fun x ↦ T x (s.val x)) _
   rw [DirectIntegralL2.mk_add]
   exact DirectIntegralL2.mk_eq_mk_iff.mpr (Eventually.of_forall fun _ ↦ rfl)
 
@@ -318,9 +318,9 @@ private lemma decomposableOp_sub_eq {X : Type*} [MeasurableSpace X] {ν : Measur
     decomposableOp he ν (fun x ↦ S x - T x) (opField_sub hS hT) =
       decomposableOp he ν S hS - decomposableOp he ν T hT := by
   refine ContinuousLinearMap.ext fun a ↦ Quotient.inductionOn a fun s ↦ ?_
-  change DirectIntegralL2.mk he ν (fun x ↦ S x (s.1 x) - T x (s.1 x)) _ =
-    DirectIntegralL2.mk he ν (fun x ↦ S x (s.1 x)) _ -
-      DirectIntegralL2.mk he ν (fun x ↦ T x (s.1 x)) _
+  change DirectIntegralL2.mk he ν (fun x ↦ S x (s.val x) - T x (s.val x)) _ =
+    DirectIntegralL2.mk he ν (fun x ↦ S x (s.val x)) _ -
+      DirectIntegralL2.mk he ν (fun x ↦ T x (s.val x)) _
   rw [DirectIntegralL2.mk_sub]
   exact DirectIntegralL2.mk_eq_mk_iff.mpr (Eventually.of_forall fun _ ↦ rfl)
 
@@ -331,8 +331,8 @@ private lemma decomposableOp_smul_eq {X : Type*} [MeasurableSpace X] {ν : Measu
     decomposableOp he ν (fun x ↦ c • T x) (opField_smul c hT) =
       c • decomposableOp he ν T hT := by
   refine ContinuousLinearMap.ext fun a ↦ Quotient.inductionOn a fun s ↦ ?_
-  change DirectIntegralL2.mk he ν (fun x ↦ c • T x (s.1 x)) _ =
-    c • DirectIntegralL2.mk he ν (fun x ↦ T x (s.1 x)) _
+  change DirectIntegralL2.mk he ν (fun x ↦ c • T x (s.val x)) _ =
+    c • DirectIntegralL2.mk he ν (fun x ↦ T x (s.val x)) _
   rw [DirectIntegralL2.mk_smul]
   exact DirectIntegralL2.mk_eq_mk_iff.mpr (Eventually.of_forall fun _ ↦ rfl)
 
@@ -430,7 +430,7 @@ private lemma disintegrate_convolution_algebra
   let S0 : Type u := { f : ConvolutionAlgebra α μ // f ∈ ratAlg gen }
   have hS0_count : Countable S0 := (countable_ratAlg hgen_count).to_subtype
   have hS0_dense : ∀ f : ConvolutionAlgebra α μ,
-      ∃ a : ℕ → S0, Tendsto (fun k : ℕ ↦ (a k).1) atTop (𝓝 f) := by
+      ∃ a : ℕ → S0, Tendsto (fun k : ℕ ↦ (a k).val) atTop (𝓝 f) := by
     intro f
     have hmem : f ∈ closure (Set.range d) := hd_dense f
     rw [mem_closure_iff_seq_limit] at hmem
@@ -438,18 +438,18 @@ private lemma disintegrate_convolution_algebra
     refine ⟨fun k ↦ ⟨w k, subset_ratAlg gen (Or.inl (hw_mem k))⟩, hw_lim⟩
   choose seq hseq_lim using hS0_dense
   let sZero : S0 := ⟨0, zero_mem_ratAlg gen⟩
-  let sAdd (a b : S0) : S0 := ⟨a.1 + b.1, add_mem_ratAlg a.2 b.2⟩
-  let sMul (a b : S0) : S0 := ⟨a.1 * b.1, mul_mem_ratAlg a.2 b.2⟩
-  let sQSmul (p : ℚ × ℚ) (a : S0) : S0 := ⟨qToC p • a.1, qsmul_mem_ratAlg p a.2⟩
+  let sAdd (a b : S0) : S0 := ⟨a.val + b.val, add_mem_ratAlg a.property b.property⟩
+  let sMul (a b : S0) : S0 := ⟨a.val * b.val, mul_mem_ratAlg a.property b.property⟩
+  let sQSmul (p : ℚ × ℚ) (a : S0) : S0 := ⟨qToC p • a.val, qsmul_mem_ratAlg p a.property⟩
   let sU (k : ℕ) : S0 := ⟨u k, subset_ratAlg gen (Or.inr ⟨k, rfl⟩)⟩
   have hdis (a : S0) :
       ∃ (Tf : ∀ x : X, FiberSpace.{u, v} E x →L[ℂ] FiberSpace.{u, v} E x)
         (hTf : IsBoundedMeasurableOpField (fiberBasis.{u, v} E) ν Tf),
-        (∀ x : X, ‖Tf x‖ ≤ ‖a.1‖) ∧
-        ∀ v : V, U (Φ a.1 v) = decomposableOp he ν Tf hTf (U v) := by
+        (∀ x : X, ‖Tf x‖ ≤ ‖a.val‖) ∧
+        ∀ v : V, U (Φ a.val v) = decomposableOp he ν Tf hTf (U v) := by
     obtain ⟨Tf, hTf, hnorm, hinter⟩ :=
-      exists_decomposableOp_of_mem_commutant hE U hdiag_mem (hΦ_comm a.1)
-    exact ⟨Tf, hTf, fun x ↦ (hnorm x).trans (hΦ_norm a.1), hinter⟩
+      exists_decomposableOp_of_mem_commutant hE U hdiag_mem (hΦ_comm a.val)
+    exact ⟨Tf, hTf, fun x ↦ (hnorm x).trans (hΦ_norm a.val), hinter⟩
   choose Tf hTf_field hTf_norm hTf_inter using hdis
   have hTf_zero_ae : ∀ᵐ x ∂ν, Tf sZero x = 0 := by
     refine ae_eq_of_decomposableOp_eq hE (hTf_field sZero)
@@ -471,20 +471,20 @@ private lemma disintegrate_convolution_algebra
     rw [LinearIsometryEquiv.apply_symm_apply] at h1 h2 h3
     rw [decomposableOp_add_eq he (hTf_field a) (hTf_field b),
       add_apply, ← h1, ← h2, ← h3, ← map_add]
-    change U (Φ (a.1 + b.1) (U.symm w)) = U (Φ a.1 (U.symm w) + Φ b.1 (U.symm w))
+    change U (Φ (a.val + b.val) (U.symm w)) = U (Φ a.val (U.symm w) + Φ b.val (U.symm w))
     rw [map_add, add_apply]
   have hTf_mul_ae (a b : S0) : ∀ᵐ x ∂ν, Tf (sMul a b) x = (Tf a x).comp (Tf b x) := by
     refine ae_eq_of_decomposableOp_eq hE (hTf_field (sMul a b))
       ((hTf_field a).comp (hTf_field b)) ?_
     refine ContinuousLinearMap.ext fun w ↦ ?_
     have h1 := hTf_inter (sMul a b) (U.symm w)
-    have h2 := hTf_inter a (Φ b.1 (U.symm w))
+    have h2 := hTf_inter a (Φ b.val (U.symm w))
     have h3 := hTf_inter b (U.symm w)
     rw [LinearIsometryEquiv.apply_symm_apply] at h1 h3
     rw [decomposableOp_comp he ν (Tf a) (Tf b) (hTf_field a) (hTf_field b)
       (hST := (hTf_field a).comp (hTf_field b)),
       ContinuousLinearMap.comp_apply, ← h3, ← h2, ← h1]
-    change U (Φ (a.1 * b.1) (U.symm w)) = U ((Φ a.1 * Φ b.1) (U.symm w))
+    change U (Φ (a.val * b.val) (U.symm w)) = U ((Φ a.val * Φ b.val) (U.symm w))
     rw [hΦ_mul]
   have hTf_smul_ae (p : ℚ × ℚ) (a : S0) : ∀ᵐ x ∂ν, Tf (sQSmul p a) x = qToC p • Tf a x := by
     refine ae_eq_of_decomposableOp_eq hE (hTf_field (sQSmul p a))
@@ -495,7 +495,7 @@ private lemma disintegrate_convolution_algebra
     rw [LinearIsometryEquiv.apply_symm_apply] at h1 h2
     rw [decomposableOp_smul_eq he (qToC p) (hTf_field a),
       smul_apply, ← h1, ← h2, ← map_smul]
-    change U (Φ (qToC p • a.1) (U.symm w)) = U (qToC p • Φ a.1 (U.symm w))
+    change U (Φ (qToC p • a.val) (U.symm w)) = U (qToC p • Φ a.val (U.symm w))
     rw [map_smul, smul_apply]
   let errTerm (k m : ℕ) (x : X) : ℝ :=
     (1 / 2 : ℝ) ^ (m + 1) * ‖Tf (sU k) x (fiberBasis.{u, v} E m x) - fiberBasis.{u, v} E m x‖ ^ 2
@@ -631,18 +631,18 @@ private lemma disintegrate_convolution_algebra
     rw [hcompl, measure_toMeasurable]
     exact ae_iff.mp hGood_ae
   have hTf_sub {x : X} (hx : x ∈ Gset) (a b : S0) :
-      ‖Tf a x - Tf b x‖ ≤ ‖a.1 - b.1‖ := by
+      ‖Tf a x - Tf b x‖ ≤ ‖a.val - b.val‖ := by
     have hg := hGset_good hx
     have hneg : qToC (-1, 0) = (-1 : ℂ) := by simp [qToC]
     have hEq : Tf (sAdd a (sQSmul (-1, 0) b)) x = Tf a x - Tf b x := by
       rw [hg.2.1 a _, hg.2.2.2.1 (-1, 0) b, hneg, neg_one_smul, sub_eq_add_neg]
-    have hval : (sAdd a (sQSmul (-1, 0) b)).1 = a.1 - b.1 := by
-      change a.1 + qToC (-1, 0) • b.1 = a.1 - b.1
+    have hval : (sAdd a (sQSmul (-1, 0) b)).val = a.val - b.val := by
+      change a.val + qToC (-1, 0) • b.val = a.val - b.val
       rw [hneg, neg_one_smul, sub_eq_add_neg]
     rw [← hEq, ← hval]
     exact hTf_norm _ x
   have hTf_seq_cauchy {x : X} (hx : x ∈ Gset) (a : ℕ → S0) (f : ConvolutionAlgebra α μ)
-      (ha : Tendsto (fun k : ℕ ↦ (a k).1) atTop (𝓝 f)) :
+      (ha : Tendsto (fun k : ℕ ↦ (a k).val) atTop (𝓝 f)) :
       CauchySeq fun k : ℕ ↦ Tf (a k) x := by
     have hc := ha.cauchySeq
     rw [Metric.cauchySeq_iff] at hc ⊢
@@ -655,7 +655,7 @@ private lemma disintegrate_convolution_algebra
       FiberSpace.{u, v} E x →L[ℂ] FiberSpace.{u, v} E x :=
     if x ∈ Gset then limUnder atTop fun k : ℕ ↦ Tf (seq f k) x else 0
   have hΦx_tendsto {x : X} (hx : x ∈ Gset) (a : ℕ → S0) (f : ConvolutionAlgebra α μ)
-      (ha : Tendsto (fun k : ℕ ↦ (a k).1) atTop (𝓝 f)) :
+      (ha : Tendsto (fun k : ℕ ↦ (a k).val) atTop (𝓝 f)) :
       Tendsto (fun k : ℕ ↦ Tf (a k) x) atTop (𝓝 (Φx x f)) := by
     have hseq : Tendsto (fun k : ℕ ↦ Tf (seq f k) x) atTop (𝓝 (Φx x f)) := by
       simp only [Φx, hx, ↓reduceIte]
@@ -665,8 +665,8 @@ private lemma disintegrate_convolution_algebra
       refine squeeze_zero_norm (fun k ↦ hTf_sub hx (a k) (seq f k)) ?_
       simpa only [sub_self, norm_zero] using (ha.sub (hseq_lim f)).norm
     simpa only [sub_add_cancel, zero_add] using hdiff0.add hseq
-  have hΦx_on_S0 {x : X} (hx : x ∈ Gset) (a : S0) : Φx x a.1 = Tf a x :=
-    tendsto_nhds_unique (hΦx_tendsto hx (fun _ ↦ a) a.1 tendsto_const_nhds) tendsto_const_nhds
+  have hΦx_on_S0 {x : X} (hx : x ∈ Gset) (a : S0) : Φx x a.val = Tf a x :=
+    tendsto_nhds_unique (hΦx_tendsto hx (fun _ ↦ a) a.val tendsto_const_nhds) tendsto_const_nhds
   have hΦx_norm (x : X) (f : ConvolutionAlgebra α μ) : ‖Φx x f‖ ≤ ‖f‖ := by
     by_cases hx : x ∈ Gset
     · exact le_of_tendsto_of_tendsto (hΦx_tendsto hx (seq f) f (hseq_lim f)).norm
@@ -725,7 +725,7 @@ private lemma disintegrate_convolution_algebra
   have hΦx_inter (f : ConvolutionAlgebra α μ)
       (hfield : IsBoundedMeasurableOpField (fiberBasis.{u, v} E) ν (fun x ↦ Φx x f)) (v : V) :
       U (Φ f v) = decomposableOp he ν (fun x ↦ Φx x f) hfield (U v) := by
-    have hL : Tendsto (fun k : ℕ ↦ U (Φ (seq f k).1 v)) atTop (𝓝 (U (Φ f v))) :=
+    have hL : Tendsto (fun k : ℕ ↦ U (Φ (seq f k).val v)) atTop (𝓝 (U (Φ f v))) :=
       ((U.continuous.comp ((ContinuousLinearMap.apply ℂ V v).continuous.comp
         Φ.continuous)).tendsto f).comp (hseq_lim f)
     have hR : Tendsto (fun k : ℕ ↦ decomposableOp he ν (Tf (seq f k)) (hTf_field (seq f k)) (U v))
@@ -733,18 +733,18 @@ private lemma disintegrate_convolution_algebra
       have hdiff0 : Tendsto (fun k : ℕ ↦
           decomposableOp he ν (Tf (seq f k)) (hTf_field (seq f k)) (U v) -
           decomposableOp he ν (fun x ↦ Φx x f) hfield (U v)) atTop (𝓝 0) := by
-        refine squeeze_zero_norm (a := fun k ↦ ‖(seq f k).1 - f‖ * ‖U v‖) (fun k ↦ ?_) ?_
+        refine squeeze_zero_norm (a := fun k ↦ ‖(seq f k).val - f‖ * ‖U v‖) (fun k ↦ ?_) ?_
         · have hsub_op : decomposableOp he ν (Tf (seq f k)) (hTf_field (seq f k)) -
               decomposableOp he ν (fun x ↦ Φx x f) hfield =
               decomposableOp he ν (fun x ↦ Tf (seq f k) x - Φx x f)
                 (opField_sub (hTf_field (seq f k)) hfield) :=
             (decomposableOp_sub_eq he (hTf_field (seq f k)) hfield).symm
           have hnorm_sub : ‖decomposableOp he ν (fun x ↦ Tf (seq f k) x - Φx x f)
-              (opField_sub (hTf_field (seq f k)) hfield)‖ ≤ ‖(seq f k).1 - f‖ := by
+              (opField_sub (hTf_field (seq f k)) hfield)‖ ≤ ‖(seq f k).val - f‖ := by
             refine norm_decomposableOp_le he ν _ _ (norm_nonneg _) ?_
             filter_upwards [hGset_ae] with x hx
             rw [← hΦx_on_S0 hx (seq f k), ← hΦx_sub hx]
-            exact hΦx_norm x ((seq f k).1 - f)
+            exact hΦx_norm x ((seq f k).val - f)
           calc ‖decomposableOp he ν (Tf (seq f k)) (hTf_field (seq f k)) (U v) -
                 decomposableOp he ν (fun x ↦ Φx x f) hfield (U v)‖
               = ‖(decomposableOp he ν (Tf (seq f k)) (hTf_field (seq f k)) -
@@ -754,7 +754,7 @@ private lemma disintegrate_convolution_algebra
             _ ≤ ‖decomposableOp he ν (fun x ↦ Tf (seq f k) x - Φx x f)
                   (opField_sub (hTf_field (seq f k)) hfield)‖ * ‖U v‖ :=
                 ContinuousLinearMap.le_opNorm _ _
-            _ ≤ ‖(seq f k).1 - f‖ * ‖U v‖ :=
+            _ ≤ ‖(seq f k).val - f‖ * ‖U v‖ :=
                 mul_le_mul_of_nonneg_right hnorm_sub (norm_nonneg _)
         · simpa only [sub_self, norm_zero, zero_mul] using
             ((hseq_lim f).sub (tendsto_const_nhds (x := f))).norm.mul_const ‖U v‖
@@ -995,13 +995,13 @@ private lemma reconstruct_fiber_reps
     have h1 : Tendsto (fun j : ℕ ↦ Φx x (ConvolutionAlgebra.translateLIE 1 (uj j)) ξ)
         atTop (𝓝 ξ) :=
       (hΦx_uj_vec hx ξ).congr fun j ↦ by
-        rw [ConvolutionAlgebra.translateLIE_one]; rfl
+        rw [map_one]; rfl
     exact tendsto_nhds_unique (hρ_tendsto hx 1 ξ) h1
   have hρOp_mul {x : X} (hx : x ∈ Gset) (g h : G) : ρOp hx (g * h) = ρOp hx g * ρOp hx h := by
     refine ContinuousLinearMap.ext fun ξ ↦ ?_
     have hEq (m : ℕ) : ρOp hx (g * h) (Φx x (uj m) ξ) = (ρOp hx g * ρOp hx h) (Φx x (uj m) ξ) := by
       change ρOp hx (g * h) (Φx x (uj m) ξ) = ρOp hx g (ρOp hx h (Φx x (uj m) ξ))
-      rw [hρOp_Φx hx (g * h), hρOp_Φx hx h, hρOp_Φx hx g, ConvolutionAlgebra.translateLIE_mul]
+      rw [hρOp_Φx hx (g * h), hρOp_Φx hx h, hρOp_Φx hx g, map_mul]
       rfl
     have hL := ((ρOp hx (g * h)).continuous.tendsto ξ).comp (hΦx_uj_vec hx ξ)
     have hR := (((ρOp hx g * ρOp hx h).continuous.tendsto ξ).comp (hΦx_uj_vec hx ξ)).congr
@@ -1121,14 +1121,14 @@ private lemma reconstruct_fiber_reps
               ((hρ_bd g).comp (hΦx_field (uj j))) := by
         refine ContinuousLinearMap.ext fun a ↦ Quotient.inductionOn a fun s ↦ ?_
         change decomposableOp he ν (fun x ↦ Φx x (ConvolutionAlgebra.translateLIE g (uj j)))
-            (hΦx_field _) (DirectIntegralL2.mk he ν s.1 s.2) =
+            (hΦx_field _) (DirectIntegralL2.mk he ν s.val s.property) =
           decomposableOp he ν (fun x ↦ (ρ x g).comp (Φx x (uj j)))
-            ((hρ_bd g).comp (hΦx_field (uj j))) (DirectIntegralL2.mk he ν s.1 s.2)
+            ((hρ_bd g).comp (hΦx_field (uj j))) (DirectIntegralL2.mk he ν s.val s.property)
         rw [decomposableOp_mk, decomposableOp_mk, DirectIntegralL2.mk_eq_mk_iff]
         filter_upwards [hGset_ae] with x hx
-        change Φx x (ConvolutionAlgebra.translateLIE g (uj j)) (s.1 x) =
-          ρ x g (Φx x (uj j) (s.1 x))
-        rw [hρ_eq hx g, hρOp_Φx hx g (uj j) (s.1 x)]
+        change Φx x (ConvolutionAlgebra.translateLIE g (uj j)) (s.val x) =
+          ρ x g (Φx x (uj j) (s.val x))
+        rw [hρ_eq hx g, hρOp_Φx hx g (uj j) (s.val x)]
       rw [h1, hΦx_inter _ (hΦx_field _) v, hdec_eq,
         decomposableOp_comp he ν (fun x ↦ ρ x g) (fun x ↦ Φx x (uj j))
           (hρ_bd g) (hΦx_field (uj j)) (hST := (hρ_bd g).comp (hΦx_field (uj j))),

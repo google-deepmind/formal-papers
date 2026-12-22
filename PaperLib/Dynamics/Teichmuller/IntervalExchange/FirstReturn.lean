@@ -27,6 +27,11 @@ induced measure preservation on `J(λ')`, and the finite invariant measure trans
   `Dynamics.measurePreserving_restrict_rauzyVeechStep`,
   `Dynamics.rauzyVeechMatrix_mulVec_measureReal`: induced measure preservation and measure-vector
   transition.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *Rigidity for piece-wise smooth circle maps and certain
+  GIETs*, arXiv:2210.14886 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

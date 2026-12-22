@@ -13,25 +13,25 @@ This module develops multivariate product-grid vanishing criteria, complex polyd
 theorems, and geometric-series cofactor polynomials on top of `Mathlib` and `TauCeti`:
 
 1. **Univariate root-count and simple-pole vanishing
-   (`\label{prop:mvpoly-univariate-simple-pole}`)**:
+**:
    over an integral domain `R`, nonzero `P` has at most `P.natDegree` roots in any `Finset R`,
    squarefree polynomials have `Nodup` roots, and split squarefree `H` kills any `P` with
    `P.natDegree < H.natDegree` vanishing on all roots of `H`. Over a field `K`, separable split
    `H` guards `H.derivative.eval u ≠ 0`, so vanishing of `P.eval u / H.derivative.eval u` at all
    roots forces `P = 0` and `P.eval z / H.eval z = 0` for all `z`, with `[IsAlgClosed K]` forms.
-2. **Multivariate Cartesian-product vanishing (`\label{thm:mvpoly-product-grid-vanishing}`)**:
+2. **Multivariate Cartesian-product vanishing**:
    over an integral domain `R` and arbitrary `σ`, `∀ k, P.degreeOf k < (S k).card` and vanishing
    on `∀ k, x k ∈ S k` force `P = 0`, yielding vanishing on squarefree/separable/algebraically
    closed split root grids and a simple-pole multivariate quotient corollary.
 3. **Complex polydisk and open unit polydisk identity
-   (`\label{thm:mvpoly-unit-polydisk-identity}`)**: a polynomial `P : MvPolynomial σ ℂ` vanishing on
+**: a polynomial `P: MvPolynomial σ ℂ` vanishing on
    `{z | ∀ k, ‖z k - c k‖ < r k}` (`∀ k, 0 < r k`) or on the open unit polydisk
    `{z | ∀ k, ‖z k‖ < 1}` is identically zero.
-4. **Geometric-series cofactor polynomials (`\label{def:mvpoly-geom-cofactor}`,
-   `\label{prop:mvpoly-geom-cofactor}`)**: `MvPolynomial.geomCofactorPoly` and
+4. **Geometric-series cofactor polynomials (
+ )**: `MvPolynomial.geomCofactorPoly` and
    `MvPolynomial.geomCofactor` satisfy denominator-clearing identities, coordinatewise degree
    bounds, and root-of-unity evaluations.
-5. **Sharpness and concrete witnesses (`\label{rem:mvpoly-product-vanishing-witnesses}`)**:
+5. **Sharpness and concrete witnesses**:
    non-separability over `𝔽₂[X]`, degree-equality sharpness on `{0, 1}²`, unit-polydisk
    nonvanishing, and bivariate cofactor evaluations.
 

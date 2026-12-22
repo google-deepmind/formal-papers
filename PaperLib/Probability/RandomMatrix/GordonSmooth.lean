@@ -32,6 +32,11 @@ and the smooth interpolation inequality `integral_gordonSmoothMinMax_le` used to
   `ProbabilityTheory.integral_gordonSmoothMinMax_step_le`:
   smooth Gaussian interpolation inequality under Gordon's covariance conditions for general `C²`
   nonincreasing `φ : ℝ → [0, 1]` and its specialization to `gordonSmoothStep`.
+
+## References
+
+* Mihailo Stojnic, *An RDT based approach to large deviations of Wishart and Wigner matrices
+  spectral edges*, arXiv:2606.25501 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

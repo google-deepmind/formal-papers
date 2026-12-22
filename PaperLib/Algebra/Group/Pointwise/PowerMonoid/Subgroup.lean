@@ -402,7 +402,7 @@ $G$. -/
 /-- `SetLike` instance on `ReducedAddPowerMonoid.AddSubgroupSubset` viewing each element as a
 subset of $G$. -/]
 instance instSetLike {G : Type*} [Group G] (H : Subgroup G) : SetLike (SubgroupSubset H) G :=
-  ⟨fun X ↦ X.1, fun _ _ h ↦ Subtype.ext (SetLike.coe_injective h)⟩
+  ⟨fun X ↦ X.val, fun _ _ h ↦ Subtype.ext (SetLike.coe_injective h)⟩
 
 /-- Coercing the underlying `ReducedPowerMonoid G` element to `Set G` agrees with coercing the
 `SubgroupSubset` element directly. -/
@@ -410,7 +410,7 @@ instance instSetLike {G : Type*} [Group G] (H : Subgroup G) : SetLike (SubgroupS
 /-- Coercing the underlying `ReducedAddPowerMonoid G` element to `Set G` agrees with coercing the
 `AddSubgroupSubset` element directly. -/]
 lemma coe_val {G : Type*} [Group G] {H : Subgroup G} (X : SubgroupSubset H) :
-    (X.1 : Set G) = (X : Set G) := rfl
+    (X.val : Set G) = (X : Set G) := rfl
 
 /-- Membership in the underlying `ReducedPowerMonoid G` element coincides with membership in the
 `SubgroupSubset` element. -/
@@ -418,7 +418,7 @@ lemma coe_val {G : Type*} [Group G] {H : Subgroup G} (X : SubgroupSubset H) :
 /-- Membership in the underlying `ReducedAddPowerMonoid G` element coincides with membership in
 the `AddSubgroupSubset` element. -/]
 lemma mem_val {G : Type*} [Group G] {H : Subgroup G} {X : SubgroupSubset H} {g : G} :
-    g ∈ X.1 ↔ g ∈ X := Iff.rfl
+    g ∈ X.val ↔ g ∈ X := Iff.rfl
 
 /-- Two elements of `SubgroupSubset H` are equal if their underlying elements of
 `ReducedPowerMonoid G` are equal. -/
@@ -426,7 +426,7 @@ lemma mem_val {G : Type*} [Group G] {H : Subgroup G} {X : SubgroupSubset H} {g :
 /-- Two elements of `AddSubgroupSubset H` are equal if their underlying elements of
 `ReducedAddPowerMonoid G` are equal. -/]
 lemma ext {G : Type*} [Group G] {H : Subgroup G} {X Y : SubgroupSubset H}
-    (h : X.1 = Y.1) : X = Y :=
+    (h : X.val = Y.val) : X = Y :=
   Subtype.ext h
 
 /-- Identity $\{1\}$ in `ReducedPowerMonoid.SubgroupSubset` for $H \le G$. -/
@@ -441,7 +441,7 @@ instance instOne {G : Type*} [Group G] (H : Subgroup G) : One (SubgroupSubset H)
 @[to_additive (attr := simp)
 /-- The underlying `ReducedAddPowerMonoid G` element of `0 : AddSubgroupSubset H` is `0`. -/]
 lemma val_one {G : Type*} [Group G] (H : Subgroup G) :
-    (1 : SubgroupSubset H).1 = 1 := rfl
+    (1 : SubgroupSubset H).val = 1 := rfl
 
 /-- The underlying set of `1 : SubgroupSubset H` is `{1}`. -/
 @[to_additive (attr := simp)
@@ -453,15 +453,15 @@ lemma coe_one {G : Type*} [Group G] (H : Subgroup G) :
 @[to_additive
 /-- Pointwise addition on `ReducedAddPowerMonoid.AddSubgroupSubset` for $H \le G$. -/]
 instance instMul {G : Type*} [Group G] (H : Subgroup G) : Mul (SubgroupSubset H) where
-  mul X Y := ⟨X.1 * Y.1, by
+  mul X Y := ⟨X.val * Y.val, by
     rintro z ⟨x, hx, y, hy, rfl⟩
-    exact H.mul_mem (X.2 hx) (Y.2 hy)⟩
+    exact H.mul_mem (X.property hx) (Y.property hy)⟩
 
 /-- Multiplication in `SubgroupSubset H` agrees with multiplication in `ReducedPowerMonoid G`. -/
 @[to_additive (attr := simp, grind =)
 /-- Addition in `AddSubgroupSubset H` agrees with addition in `ReducedAddPowerMonoid G`. -/]
 lemma val_mul {G : Type*} [Group G] {H : Subgroup G} (X Y : SubgroupSubset H) :
-    (X * Y).1 = X.1 * Y.1 := rfl
+    (X * Y).val = X.val * Y.val := rfl
 
 /-- Membership in a product `X * Y` in `SubgroupSubset H`. -/
 @[to_additive (attr := simp, grind =)
@@ -474,9 +474,9 @@ lemma mem_mul_iff {G : Type*} [Group G] {H : Subgroup G} {X Y : SubgroupSubset H
 @[to_additive
 /-- `ReducedAddPowerMonoid.AddSubgroupSubset` is an additive monoid under pointwise addition. -/]
 instance instMonoid {G : Type*} [Group G] (H : Subgroup G) : Monoid (SubgroupSubset H) where
-  mul_assoc X Y Z := Subtype.ext (mul_assoc X.1 Y.1 Z.1)
-  one_mul X := Subtype.ext (one_mul X.1)
-  mul_one X := Subtype.ext (mul_one X.1)
+  mul_assoc X Y Z := Subtype.ext (mul_assoc X.val Y.val Z.val)
+  one_mul X := Subtype.ext (one_mul X.val)
+  mul_one X := Subtype.ext (mul_one X.val)
 
 /-- `ReducedPowerMonoid.SubgroupSubset` is a commutative monoid when $G$ is commutative. -/
 @[to_additive
@@ -484,7 +484,7 @@ instance instMonoid {G : Type*} [Group G] (H : Subgroup G) : Monoid (SubgroupSub
 abelian. -/]
 instance instCommMonoid {G : Type*} [CommGroup G] (H : Subgroup G) :
     CommMonoid (SubgroupSubset H) where
-  mul_comm X Y := Subtype.ext (mul_comm X.1 Y.1)
+  mul_comm X Y := Subtype.ext (mul_comm X.val Y.val)
 
 /-- If $G$ is finite, `ReducedPowerMonoid.SubgroupSubset` is finite. -/
 @[to_additive /-- If $G$ is finite, `ReducedAddPowerMonoid.AddSubgroupSubset` is finite. -/]
@@ -502,29 +502,29 @@ $\{X \in \mathcal{P}_0(G) \mid X \subseteq H\} \simeq^+ \mathcal{P}_0(H)$ via pr
 along `AddSubgroup.subtype`. -/]
 def subgroupSubsetMulEquiv {G : Type*} [Group G] (H : Subgroup G) :
     SubgroupSubset H ≃* ReducedPowerMonoid H where
-  toFun X := ⟨Subtype.val ⁻¹' (X : Set G), X.1.one_mem⟩
+  toFun X := ⟨Subtype.val ⁻¹' (X : Set G), X.val.one_mem⟩
   invFun Y := ⟨map H.subtype Y, by
     rintro _ ⟨y, _, rfl⟩
-    exact y.2⟩
+    exact y.property⟩
   left_inv X := SubgroupSubset.ext <| ext fun g ↦
-    ⟨fun ⟨h, hh, hgh⟩ ↦ hgh ▸ hh, fun hg ↦ ⟨⟨g, X.2 hg⟩, hg, rfl⟩⟩
+    ⟨fun ⟨h, hh, hgh⟩ ↦ hgh ▸ hh, fun hg ↦ ⟨⟨g, X.property hg⟩, hg, rfl⟩⟩
   right_inv Y := ext fun h ↦
     ⟨fun ⟨h', hh', heq⟩ ↦ Subtype.ext heq ▸ hh', fun hh ↦ ⟨h, hh, rfl⟩⟩
   map_mul' X₁ X₂ := ext fun h ↦ by
     refine ⟨?_, ?_⟩
     · intro hh
       obtain ⟨a, ha, b, hb, hab⟩ := (SubgroupSubset.mem_mul_iff (X := X₁) (Y := X₂)).mp hh
-      exact mem_mul.mpr ⟨⟨a, X₁.2 ha⟩, ha, ⟨b, X₂.2 hb⟩, hb, Subtype.ext hab⟩
+      exact mem_mul.mpr ⟨⟨a, X₁.property ha⟩, ha, ⟨b, X₂.property hb⟩, hb, Subtype.ext hab⟩
     · intro hh
       obtain ⟨a, ha, b, hb, hab⟩ := mem_mul.mp hh
       exact (SubgroupSubset.mem_mul_iff (X := X₁) (Y := X₂)).mpr
-        ⟨a.1, ha, b.1, hb, congrArg Subtype.val hab⟩
+        ⟨a.val, ha, b.val, hb, congrArg Subtype.val hab⟩
 
 /-- Definitional unfolding of `ReducedPowerMonoid.subgroupSubsetMulEquiv`. -/
 @[to_additive /-- Definitional unfolding of `ReducedAddPowerMonoid.addSubgroupSubsetAddEquiv`. -/]
 lemma subgroupSubsetMulEquiv_def {G : Type*} [Group G] (H : Subgroup G)
     (X : SubgroupSubset H) :
-    subgroupSubsetMulEquiv H X = ⟨Subtype.val ⁻¹' (X : Set G), X.1.one_mem⟩ := rfl
+    subgroupSubsetMulEquiv H X = ⟨Subtype.val ⁻¹' (X : Set G), X.val.one_mem⟩ := rfl
 
 /-- The underlying set of `subgroupSubsetMulEquiv H X` is the preimage of `X` under
 `Subtype.val`. -/
@@ -549,7 +549,7 @@ lemma mem_subgroupSubsetMulEquiv_apply {G : Type*} [Group G] {H : Subgroup G}
 /-- Applying the inverse of `addSubgroupSubsetAddEquiv H` pushes forward along `H.subtype`. -/]
 lemma val_subgroupSubsetMulEquiv_symm_apply {G : Type*} [Group G] {H : Subgroup G}
     (Y : ReducedPowerMonoid H) :
-    ((subgroupSubsetMulEquiv H).symm Y).1 = map H.subtype Y := rfl
+    ((subgroupSubsetMulEquiv H).symm Y).val = map H.subtype Y := rfl
 
 /-- The inverse of `subgroupSubsetMulEquiv H` maps the elementary pair `{1, h}` in `H` to
 `{1, (h : G)}` in `G`. -/
@@ -557,7 +557,7 @@ lemma val_subgroupSubsetMulEquiv_symm_apply {G : Type*} [Group G] {H : Subgroup 
 /-- The inverse of `addSubgroupSubsetAddEquiv H` maps the elementary pair `{0, h}` in `H` to
 `{0, (h : G)}` in `G`. -/]
 lemma subgroupSubsetMulEquiv_symm_pair {G : Type*} [Group G] {H : Subgroup G} (h : H) :
-    ((subgroupSubsetMulEquiv H).symm (pair h)).1 = pair (h : G) := by
+    ((subgroupSubsetMulEquiv H).symm (pair h)).val = pair (h : G) := by
   rw [val_subgroupSubsetMulEquiv_symm_apply, map_pair, Subgroup.coe_subtype]
 
 end ReducedPowerMonoid
@@ -621,14 +621,14 @@ lemma cosetIdeal_def {G : Type*} [Group G] (K : Subgroup G) :
 /-- Two elements of `CosetIdeal K` are equal if their underlying elements of
 `ReducedAddPowerMonoid G` are equal. -/]
 lemma ext {G : Type*} [Group G] {K : Subgroup G} {Y₁ Y₂ : CosetIdeal K}
-    (h : Y₁.1 = Y₂.1) : Y₁ = Y₂ :=
+    (h : Y₁.val = Y₂.val) : Y₁ = Y₂ :=
   Subtype.ext h
 
 /-- Every element `Y` of `CosetIdeal K` satisfies $K \cdot Y = Y$. -/
 @[to_additive /-- Every element `Y` of `CosetIdeal K` satisfies $K + Y = Y$. -/]
 lemma ofSubgroup_mul_val {G : Type*} [Group G] {K : Subgroup G} (Y : CosetIdeal K) :
-    ofSubgroup K * Y.1 = Y.1 :=
-  Y.2
+    ofSubgroup K * Y.val = Y.val :=
+  Y.property
 
 /-- Distinguished element $K \in \mathcal{P}_{1, K}(G)$. -/
 @[to_additive /-- Distinguished zero element $K \in \mathcal{P}_{0, K}(G)$. -/]
@@ -640,18 +640,18 @@ instance instOne {G : Type*} [Group G] (K : Subgroup G) : One (CosetIdeal K) whe
 /-- The underlying `ReducedAddPowerMonoid G` element of `0 : CosetIdeal K` is
 `ofAddSubgroup K`. -/]
 lemma val_one {G : Type*} [Group G] (K : Subgroup G) :
-    (1 : CosetIdeal K).1 = ofSubgroup K := rfl
+    (1 : CosetIdeal K).val = ofSubgroup K := rfl
 
 /-- Pointwise multiplication on `ReducedPowerMonoid.CosetIdeal` for $K \le G$. -/
 @[to_additive /-- Pointwise addition on `ReducedAddPowerMonoid.CosetIdeal` for $K \le G$. -/]
 instance instMul {G : Type*} [Group G] (K : Subgroup G) : Mul (CosetIdeal K) where
-  mul Y₁ Y₂ := ⟨Y₁.1 * Y₂.1, by rw [← mul_assoc, Y₁.2]⟩
+  mul Y₁ Y₂ := ⟨Y₁.val * Y₂.val, by rw [← mul_assoc, Y₁.property]⟩
 
 /-- Multiplication in `CosetIdeal K` agrees with multiplication in `ReducedPowerMonoid G`. -/
 @[to_additive (attr := simp, grind =)
 /-- Addition in `CosetIdeal K` agrees with addition in `ReducedAddPowerMonoid G`. -/]
 lemma val_mul {G : Type*} [Group G] {K : Subgroup G} (Y₁ Y₂ : CosetIdeal K) :
-    (Y₁ * Y₂).1 = Y₁.1 * Y₂.1 := rfl
+    (Y₁ * Y₂).val = Y₁.val * Y₂.val := rfl
 
 /-- Construct $K \cdot X \in \mathcal{P}_{1, K}(G)$ from any $X \in \mathcal{P}_1(G)$. -/
 @[to_additive
@@ -668,7 +668,7 @@ lemma ofMul_def {G : Type*} [Group G] (K : Subgroup G) (X : ReducedPowerMonoid G
 @[to_additive (attr := simp, grind =)
 /-- The underlying `ReducedAddPowerMonoid G` element of `ofAdd K X` is `ofAddSubgroup K + X`. -/]
 lemma val_ofMul {G : Type*} [Group G] (K : Subgroup G) (X : ReducedPowerMonoid G) :
-    (ofMul K X).1 = ofSubgroup K * X := rfl
+    (ofMul K X).val = ofSubgroup K * X := rfl
 
 /-- `ReducedPowerMonoid.CosetIdeal` is a semigroup under pointwise multiplication for any subgroup
 $K \le G$. -/
@@ -676,14 +676,14 @@ $K \le G$. -/
 /-- `ReducedAddPowerMonoid.CosetIdeal` is an additive semigroup under pointwise addition for any
 subgroup $K \le G$. -/]
 instance instSemigroup {G : Type*} [Group G] (K : Subgroup G) : Semigroup (CosetIdeal K) where
-  mul_assoc Y₁ Y₂ Y₃ := Subtype.ext (mul_assoc Y₁.1 Y₂.1 Y₃.1)
+  mul_assoc Y₁ Y₂ Y₃ := Subtype.ext (mul_assoc Y₁.val Y₂.val Y₃.val)
 
 /-- $K$ is a left identity on `ReducedPowerMonoid.CosetIdeal` for any subgroup $K \le G$. -/
 @[to_additive /-- $K$ is a left zero on `ReducedAddPowerMonoid.CosetIdeal` for any subgroup
 $K \le G$. -/]
 protected lemma one_mul {G : Type*} [Group G] {K : Subgroup G} (Y : CosetIdeal K) :
     1 * Y = Y :=
-  Subtype.ext Y.2
+  Subtype.ext Y.property
 
 /-- When $K$ is normal in $G$, every $Y \in \mathcal{P}_{1, K}(G)$ also satisfies
 $Y \cdot K = Y$. -/
@@ -691,15 +691,15 @@ $Y \cdot K = Y$. -/
 /-- When $K$ is normal in $G$, every $Y \in \mathcal{P}_{0, K}(G)$ also satisfies $Y + K = Y$. -/]
 lemma val_mul_ofSubgroup {G : Type*} [Group G] {K : Subgroup G} [hK : K.Normal]
     (Y : CosetIdeal K) :
-    Y.1 * ofSubgroup K = Y.1 := by
+    Y.val * ofSubgroup K = Y.val := by
   apply le_antisymm
   · rintro z ⟨y, hy, k, hk, rfl⟩
     have hconj : y * k * y⁻¹ ∈ K := hK.conj_mem k hk y
-    have hmem : (y * k * y⁻¹) * y ∈ ofSubgroup K * Y.1 :=
+    have hmem : (y * k * y⁻¹) * y ∈ ofSubgroup K * Y.val :=
       mem_mul.mpr ⟨y * k * y⁻¹, hconj, y, hy, rfl⟩
-    rw [mul_assoc, inv_mul_cancel, mul_one, Y.2] at hmem
+    rw [mul_assoc, inv_mul_cancel, mul_one, Y.property] at hmem
     exact hmem
-  · exact left_subset_mul Y.1 (ofSubgroup K)
+  · exact left_subset_mul Y.val (ofSubgroup K)
 
 /-- When $K$ is normal in $G$, `ReducedPowerMonoid.CosetIdeal` is a monoid with two-sided identity
 $K$. -/
@@ -715,7 +715,7 @@ instance instMonoid {G : Type*} [Group G] (K : Subgroup G) [K.Normal] : Monoid (
 additive monoid. -/]
 instance instCommMonoid {G : Type*} [CommGroup G] (K : Subgroup G) :
     CommMonoid (CosetIdeal K) where
-  mul_comm Y₁ Y₂ := Subtype.ext (mul_comm Y₁.1 Y₂.1)
+  mul_comm Y₁ Y₂ := Subtype.ext (mul_comm Y₁.val Y₂.val)
 
 /-- If $G$ is finite, `ReducedPowerMonoid.CosetIdeal` is finite. -/
 @[to_additive /-- If $G$ is finite, `ReducedAddPowerMonoid.CosetIdeal` is finite. -/]
@@ -757,7 +757,7 @@ def CosetIdeal.ofQuotient {G : Type*} [Group G] (K : Subgroup G) [K.Normal]
 @[to_additive /-- Definitional unfolding of `ReducedAddPowerMonoid.CosetIdeal.ofQuotient`. -/]
 lemma CosetIdeal.ofQuotient_def {G : Type*} [Group G] (K : Subgroup G) [K.Normal]
     (Z : ReducedPowerMonoid (G ⧸ K)) :
-    (CosetIdeal.ofQuotient K Z).1 =
+    (CosetIdeal.ofQuotient K Z).val =
       ⟨(QuotientGroup.mk' K) ⁻¹' (Z : Set (G ⧸ K)), by
         rw [Set.mem_preimage, map_one]
         exact Z.one_mem⟩ := rfl
@@ -769,7 +769,7 @@ lemma CosetIdeal.ofQuotient_def {G : Type*} [Group G] (K : Subgroup G) [K.Normal
 `QuotientAddGroup.mk' K`. -/]
 lemma CosetIdeal.coe_val_ofQuotient {G : Type*} [Group G] (K : Subgroup G) [K.Normal]
     (Z : ReducedPowerMonoid (G ⧸ K)) :
-    ((CosetIdeal.ofQuotient K Z).1 : Set G) =
+    ((CosetIdeal.ofQuotient K Z).val : Set G) =
       (QuotientGroup.mk' K) ⁻¹' (Z : Set (G ⧸ K)) := rfl
 
 /-- An element `g : G` belongs to `CosetIdeal.ofQuotient K Z` if and only if its quotient image
@@ -779,7 +779,7 @@ belongs to `Z`. -/
 belongs to `Z`. -/]
 lemma CosetIdeal.mem_val_ofQuotient {G : Type*} [Group G] {K : Subgroup G} [K.Normal]
     {Z : ReducedPowerMonoid (G ⧸ K)} {g : G} :
-    g ∈ (CosetIdeal.ofQuotient K Z).1 ↔ (QuotientGroup.mk' K) g ∈ Z := Iff.rfl
+    g ∈ (CosetIdeal.ofQuotient K Z).val ↔ (QuotientGroup.mk' K) g ∈ Z := Iff.rfl
 
 /-- Canonical isomorphism of monoids $\varphi_K : \mathcal{P}_{1, K}(G) \simeq^*
 \mathcal{P}_1(G / K)$ for a normal subgroup $K \trianglelefteq G$, sending $Y$ to its image under
@@ -790,19 +790,19 @@ lemma CosetIdeal.mem_val_ofQuotient {G : Type*} [Group G] {K : Subgroup G} [K.No
 image under `QuotientAddGroup.mk'` and sending $Z \in \mathcal{P}_0(G / K)$ to its preimage. -/]
 def cosetIdealEquivQuotient {G : Type*} [Group G] (K : Subgroup G) [K.Normal] :
     CosetIdeal K ≃* ReducedPowerMonoid (G ⧸ K) where
-  toFun Y := map (QuotientGroup.mk' K) Y.1
+  toFun Y := map (QuotientGroup.mk' K) Y.val
   invFun := CosetIdeal.ofQuotient K
   left_inv Y := CosetIdeal.ext <| ext fun g ↦ by
     refine ⟨fun ⟨x, hx, hgx⟩ ↦ ?_, fun hg ↦ ⟨g, hg, rfl⟩⟩
     have hdiv : g / x ∈ K := QuotientGroup.eq_iff_div_mem.mp hgx.symm
-    have hmem : (g / x) * x ∈ ofSubgroup K * Y.1 :=
+    have hmem : (g / x) * x ∈ ofSubgroup K * Y.val :=
       mem_mul.mpr ⟨g / x, hdiv, x, hx, rfl⟩
-    rwa [div_mul_cancel, Y.2] at hmem
+    rwa [div_mul_cancel, Y.property] at hmem
   right_inv Z := ext fun q ↦ by
     refine ⟨fun ⟨g, hg, hgq⟩ ↦ hgq ▸ hg, fun hq ↦ ?_⟩
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective K q
     exact ⟨g, hq, rfl⟩
-  map_mul' Y₁ Y₂ := map_mul (map (QuotientGroup.mk' K)) Y₁.1 Y₂.1
+  map_mul' Y₁ Y₂ := map_mul (map (QuotientGroup.mk' K)) Y₁.val Y₂.val
 
 /-- Definitional unfolding of `ReducedPowerMonoid.cosetIdealEquivQuotient`. -/
 @[to_additive cosetIdealAddEquivQuotient_def
@@ -810,8 +810,8 @@ def cosetIdealEquivQuotient {G : Type*} [Group G] (K : Subgroup G) [K.Normal] :
 lemma cosetIdealEquivQuotient_def {G : Type*} [Group G] (K : Subgroup G) [K.Normal]
     (Y : CosetIdeal K) :
     cosetIdealEquivQuotient K Y =
-      ⟨(QuotientGroup.mk' K) '' (Y.1 : Set G),
-        ⟨1, Y.1.one_mem, map_one (QuotientGroup.mk' K)⟩⟩ := rfl
+      ⟨(QuotientGroup.mk' K) '' (Y.val : Set G),
+        ⟨1, Y.val.one_mem, map_one (QuotientGroup.mk' K)⟩⟩ := rfl
 
 /-- Applying `cosetIdealEquivQuotient K` pushes forward `Y.1` along `QuotientGroup.mk' K`. -/
 @[to_additive (attr := simp, grind =) cosetIdealAddEquivQuotient_apply
@@ -819,7 +819,7 @@ lemma cosetIdealEquivQuotient_def {G : Type*} [Group G] (K : Subgroup G) [K.Norm
 `QuotientAddGroup.mk' K`. -/]
 lemma cosetIdealEquivQuotient_apply {G : Type*} [Group G] {K : Subgroup G} [K.Normal]
     (Y : CosetIdeal K) :
-    cosetIdealEquivQuotient K Y = map (QuotientGroup.mk' K) Y.1 := rfl
+    cosetIdealEquivQuotient K Y = map (QuotientGroup.mk' K) Y.val := rfl
 
 /-- The underlying set of `(cosetIdealEquivQuotient K).symm Z` is the preimage of `Z` under
 `QuotientGroup.mk' K`. -/
@@ -828,7 +828,7 @@ lemma cosetIdealEquivQuotient_apply {G : Type*} [Group G] {K : Subgroup G} [K.No
 `QuotientAddGroup.mk' K`. -/]
 lemma coe_val_cosetIdealEquivQuotient_symm_apply {G : Type*} [Group G] {K : Subgroup G} [K.Normal]
     (Z : ReducedPowerMonoid (G ⧸ K)) :
-    (((cosetIdealEquivQuotient K).symm Z).1 : Set G) =
+    (((cosetIdealEquivQuotient K).symm Z).val : Set G) =
       (QuotientGroup.mk' K) ⁻¹' (Z : Set (G ⧸ K)) := rfl
 
 /-- An element `g : G` belongs to `(cosetIdealEquivQuotient K).symm Z` if and only if its quotient
@@ -838,7 +838,7 @@ image belongs to `Z`. -/
 quotient image belongs to `Z`. -/]
 lemma mem_val_cosetIdealEquivQuotient_symm_apply {G : Type*} [Group G] {K : Subgroup G} [K.Normal]
     {Z : ReducedPowerMonoid (G ⧸ K)} {g : G} :
-    g ∈ ((cosetIdealEquivQuotient K).symm Z).1 ↔ (QuotientGroup.mk' K) g ∈ Z := Iff.rfl
+    g ∈ ((cosetIdealEquivQuotient K).symm Z).val ↔ (QuotientGroup.mk' K) g ∈ Z := Iff.rfl
 
 /-- Evaluating $\varphi_K$ on $K \cdot X$ yields the quotient pushforward of $X$. -/
 @[to_additive cosetIdealAddEquivQuotient_ofAddSubgroup_add

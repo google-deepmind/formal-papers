@@ -32,6 +32,11 @@ Gonek–Landau uniform explicit formula unconditionally under standard Lean axio
   Gonek–Landau uniform explicit formula for `∑_{0 < γ ≤ T} x ^ ρ`.
 * `RiemannZeta.DerivativeMoments.gonek_kirila_landau_zero_exp_sum`: conditional dyadic rational
   zero exponential sum bound under `RiemannHypothesis`.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

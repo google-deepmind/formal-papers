@@ -60,6 +60,12 @@ vectors taking values in a real inner product or Hilbert space:
   `ProbabilityTheory.lintegral_sup_norm_boxIcc_sq_le_rademacherMenshov`, and
   `ProbabilityTheory.lintegral_enorm_sup_norm_boxIcc_sq_le_rademacherMenshov`.
 - `ProbabilityTheory.exists_rademacherMenshov_witness`.
+
+## References
+
+* Dat Thai Van, *A note on convergence in mean for $d$-dimensional arrays of random vectors in
+  Hilbert spaces under the Ces\`{a}ro uniform integrability*, arXiv:2207.11487 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,11 +295,11 @@ private lemma dyadicBlock_succ_shift (R ℓ j : ℕ) (hℓ : ℓ ≤ R) :
     refine ⟨y - 2 ^ R, ⟨by omega, by omega⟩, by omega⟩
 
 private lemma exists_dyadic_decomp_range (R : ℕ) :
-    ∀ K ≤ 2 ^ R, ∃ S : Finset (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.1)),
+    ∀ K ≤ 2 ^ R, ∃ S : Finset (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.val)),
       (∀ p ∈ S, ∀ q ∈ S, p.1 = q.1 → p = q) ∧
-      Set.Pairwise (S : Set (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.1)))
-        (fun p q ↦ Disjoint (dyadicBlock R p.1.1 p.2.1) (dyadicBlock R q.1.1 q.2.1)) ∧
-      Finset.range K = S.biUnion fun p ↦ dyadicBlock R p.1.1 p.2.1 := by
+      Set.Pairwise (S : Set (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.val)))
+        (fun p q ↦ Disjoint (dyadicBlock R p.1.val p.2.val) (dyadicBlock R q.1.val q.2.val)) ∧
+      Finset.range K = S.biUnion fun p ↦ dyadicBlock R p.1.val p.2.val := by
   induction R with
   | zero =>
     intro K hK
@@ -319,10 +325,10 @@ private lemma exists_dyadic_decomp_range (R : ℕ) :
         simp [dyadicBlock]
     · by_cases hle : K ≤ 2 ^ R
       · obtain ⟨S₀, hinj, hdisj, hunion⟩ := ih K hle
-        let lift : (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.1)) →
-            (Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.1)) :=
-          fun p ↦ ⟨p.1.succ, ⟨p.2.1,
-            lt_of_lt_of_le p.2.2 (Nat.pow_le_pow_right (by norm_num) (Nat.le_succ _))⟩⟩
+        let lift : (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.val)) →
+            (Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.val)) :=
+          fun p ↦ ⟨p.1.succ, ⟨p.2.val,
+            lt_of_lt_of_le p.2.isLt (Nat.pow_le_pow_right (by norm_num) (Nat.le_succ _))⟩⟩
         refine ⟨S₀.image lift, ?_, ?_, ?_⟩
         · intro p hp q hq hpq
           rcases Finset.mem_image.mp hp with ⟨p₀, hp₀, rfl⟩
@@ -346,10 +352,10 @@ private lemma exists_dyadic_decomp_range (R : ℕ) :
         have hlt : K < 2 ^ (R + 1) := lt_of_le_of_ne hK hfull
         have hK'lt : K - 2 ^ R < 2 ^ R := by rw [pow_succ'] at hlt; omega
         obtain ⟨S₀, hinj, hdisj, hunion⟩ := ih (K - 2 ^ R) hK'lt.le
-        have hno0 : ∀ p ∈ S₀, p.1.1 ≠ 0 := by
+        have hno0 : ∀ p ∈ S₀, p.1.val ≠ 0 := by
           intro p hp hp0
-          have hj0 : p.2.1 = 0 := by
-            have hlt2 : p.2.1 < 2 ^ 0 := hp0 ▸ p.2.2
+          have hj0 : p.2.val = 0 := by
+            have hlt2 : p.2.val < 2 ^ 0 := hp0 ▸ p.2.isLt
             omega
           have hsub : Finset.range (2 ^ R) ⊆ Finset.range (K - 2 ^ R) := by
             rw [hunion]
@@ -362,19 +368,19 @@ private lemma exists_dyadic_decomp_range (R : ℕ) :
             Finset.mem_range.mpr (Nat.sub_lt (Nat.pow_pos (by norm_num)) one_pos)
           have hmem' := Finset.mem_range.mp (hsub hmem)
           omega
-        let shift : (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.1)) →
-            (Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.1)) :=
-          fun p ↦ ⟨p.1.succ, ⟨2 ^ p.1.1 + p.2.1, by rw [Fin.val_succ, pow_succ']; omega⟩⟩
-        let head : Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.1) :=
+        let shift : (Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.val)) →
+            (Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.val)) :=
+          fun p ↦ ⟨p.1.succ, ⟨2 ^ p.1.val + p.2.val, by rw [Fin.val_succ, pow_succ']; omega⟩⟩
+        let head : Σ ℓ : Fin (R + 2), Fin (2 ^ ℓ.val) :=
           ⟨⟨1, by omega⟩, ⟨0, by norm_num⟩⟩
-        have hhead_block : dyadicBlock (R + 1) head.1.1 head.2.1 = Finset.range (2 ^ R) := by
+        have hhead_block : dyadicBlock (R + 1) head.1.val head.2.val = Finset.range (2 ^ R) := by
           ext x
           simp [dyadicBlock, head]
-        have hshift_block : ∀ p : Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.1),
-            dyadicBlock (R + 1) (shift p).1.1 (shift p).2.1 =
-              (dyadicBlock R p.1.1 p.2.1).image (· + 2 ^ R) := by
+        have hshift_block : ∀ p : Σ ℓ : Fin (R + 1), Fin (2 ^ ℓ.val),
+            dyadicBlock (R + 1) (shift p).1.val (shift p).2.val =
+              (dyadicBlock R p.1.val p.2.val).image (· + 2 ^ R) := by
           intro p
-          exact (dyadicBlock_succ_shift R p.1.1 p.2.1 (Nat.lt_succ_iff.mp p.1.2)).symm
+          exact (dyadicBlock_succ_shift R p.1.val p.2.val (Nat.lt_succ_iff.mp p.1.isLt)).symm
         refine ⟨insert head (S₀.image shift), ?_, ?_, ?_⟩
         · intro p hp q hq hpq
           rcases Finset.mem_insert.mp hp with rfl | hp' <;>
@@ -382,12 +388,12 @@ private lemma exists_dyadic_decomp_range (R : ℕ) :
           · rfl
           · exfalso
             rcases Finset.mem_image.mp hq' with ⟨q₀, hq₀, rfl⟩
-            have hval : head.1.1 = (shift q₀).1.1 := congrArg Fin.val hpq
+            have hval : head.1.val = (shift q₀).1.val := congrArg Fin.val hpq
             simp only [head, shift, Fin.val_succ] at hval
             exact hno0 q₀ hq₀ (by omega)
           · exfalso
             rcases Finset.mem_image.mp hp' with ⟨p₀, hp₀, rfl⟩
-            have hval : (shift p₀).1.1 = head.1.1 := congrArg Fin.val hpq
+            have hval : (shift p₀).1.val = head.1.val := congrArg Fin.val hpq
             simp only [head, shift, Fin.val_succ] at hval
             exact hno0 p₀ hp₀ (by omega)
           · rcases Finset.mem_image.mp hp' with ⟨p₀, hp₀, rfl⟩
@@ -437,7 +443,7 @@ private lemma exists_dyadic_decomp_range (R : ℕ) :
             · omega
             · rw [hshift_block p, Finset.mem_image] at hmem
               rcases hmem with ⟨y, hy, rfl⟩
-              have hy' : y ∈ S₀.biUnion fun q ↦ dyadicBlock R q.1.1 q.2.1 :=
+              have hy' : y ∈ S₀.biUnion fun q ↦ dyadicBlock R q.1.val q.2.val :=
                 Finset.mem_biUnion.mpr ⟨p, hp, hy⟩
               rw [← hunion, Finset.mem_range] at hy'
               omega
@@ -448,11 +454,11 @@ private def boxRange {d : ℕ} (N : Fin d → ℕ) : Finset (Fin d → ℕ) :=
 private abbrev LevelTuple {d : ℕ} (R : Fin d → ℕ) := ∀ r : Fin d, Fin (R r + 1)
 
 private abbrev BlockTuple {d : ℕ} (R : Fin d → ℕ) (ℓ : LevelTuple R) :=
-  ∀ r : Fin d, Fin (2 ^ (ℓ r).1)
+  ∀ r : Fin d, Fin (2 ^ (ℓ r).val)
 
 private def dyadicBox {d : ℕ} (R : Fin d → ℕ) (ℓ : LevelTuple R)
     (j : BlockTuple R ℓ) : Finset (Fin d → ℕ) :=
-  Fintype.piFinset fun r ↦ dyadicBlock (R r) (ℓ r).1 (j r).1
+  Fintype.piFinset fun r ↦ dyadicBlock (R r) (ℓ r).val (j r).val
 
 private lemma dyadicBox_pairwiseDisjoint {d : ℕ} (R : Fin d → ℕ) (ℓ : LevelTuple R) :
     Pairwise fun j₁ j₂ : BlockTuple R ℓ ↦ Disjoint (dyadicBox R ℓ j₁) (dyadicBox R ℓ j₂) := by
@@ -462,7 +468,7 @@ private lemma dyadicBox_pairwiseDisjoint {d : ℕ} (R : Fin d → ℕ) (ℓ : Le
   intro x hx₁ hx₂
   simp only [dyadicBox, Fintype.mem_piFinset] at hx₁ hx₂
   exact Finset.disjoint_left.mp
-    (dyadicBlock_pairwiseDisjoint (R r) (ℓ r).1 (Fin.val_ne_of_ne hr)) (hx₁ r) (hx₂ r)
+    (dyadicBlock_pairwiseDisjoint (R r) (ℓ r).val (Fin.val_ne_of_ne hr)) (hx₁ r) (hx₂ r)
 
 private lemma biUnion_dyadicBox_eq_boxRange {d : ℕ} (R : Fin d → ℕ) (ℓ : LevelTuple R) :
     (Finset.univ : Finset (BlockTuple R ℓ)).biUnion (dyadicBox R ℓ) =
@@ -472,13 +478,13 @@ private lemma biUnion_dyadicBox_eq_boxRange {d : ℕ} (R : Fin d → ℕ) (ℓ :
     Fintype.mem_piFinset]
   constructor
   · rintro ⟨j, hj⟩ r
-    have hr := biUnion_dyadicBlock_eq_range (R r) (ℓ r).1 (Nat.lt_succ_iff.mp (ℓ r).2)
+    have hr := biUnion_dyadicBlock_eq_range (R r) (ℓ r).val (Nat.lt_succ_iff.mp (ℓ r).isLt)
     rw [← hr, Finset.mem_biUnion]
-    exact ⟨(j r).1, Finset.mem_range.mpr (j r).2, hj r⟩
+    exact ⟨(j r).val, Finset.mem_range.mpr (j r).isLt, hj r⟩
   · intro hx
-    have hcoord : ∀ r, ∃ j : Fin (2 ^ (ℓ r).1), x r ∈ dyadicBlock (R r) (ℓ r).1 j.1 := by
+    have hcoord : ∀ r, ∃ j : Fin (2 ^ (ℓ r).val), x r ∈ dyadicBlock (R r) (ℓ r).val j.val := by
       intro r
-      have hr := biUnion_dyadicBlock_eq_range (R r) (ℓ r).1 (Nat.lt_succ_iff.mp (ℓ r).2)
+      have hr := biUnion_dyadicBlock_eq_range (R r) (ℓ r).val (Nat.lt_succ_iff.mp (ℓ r).isLt)
       obtain ⟨j, hj, hmem⟩ := Finset.mem_biUnion.mp (hr ▸ hx r)
       exact ⟨⟨j, Finset.mem_range.mp hj⟩, hmem⟩
     exact ⟨fun r ↦ Classical.choose (hcoord r), fun r ↦ Classical.choose_spec (hcoord r)⟩
@@ -491,25 +497,26 @@ private lemma norm_sum_boxRange_le_sum_levels {d : ℕ} {H : Type*} [NormedAddCo
           fun j ↦ ‖∑ u ∈ dyadicBox R ℓ j, Y u‖ := by
   classical
   have hdecomp := fun r ↦ exists_dyadic_decomp_range (R r) (K r) (hK r)
-  let S : ∀ r : Fin d, Finset (Σ l : Fin (R r + 1), Fin (2 ^ l.1)) :=
+  let S : ∀ r : Fin d, Finset (Σ l : Fin (R r + 1), Fin (2 ^ l.val)) :=
     fun r ↦ Classical.choose (hdecomp r)
   have hS_inj : ∀ r, ∀ p ∈ S r, ∀ q ∈ S r, p.1 = q.1 → p = q :=
     fun r ↦ (Classical.choose_spec (hdecomp r)).1
-  have hS_disj : ∀ r, Set.Pairwise (S r : Set (Σ l : Fin (R r + 1), Fin (2 ^ l.1)))
-      (fun p q ↦ Disjoint (dyadicBlock (R r) p.1.1 p.2.1) (dyadicBlock (R r) q.1.1 q.2.1)) :=
+  have hS_disj : ∀ r, Set.Pairwise (S r : Set (Σ l : Fin (R r + 1), Fin (2 ^ l.val)))
+      (fun p q ↦ Disjoint (dyadicBlock (R r) p.1.val p.2.val) (dyadicBlock (R r) q.1.val q.2.val))
+        :=
     fun r ↦ (Classical.choose_spec (hdecomp r)).2.1
   have hS_union : ∀ r, Finset.range (K r) =
-      (S r).biUnion fun p ↦ dyadicBlock (R r) p.1.1 p.2.1 :=
+      (S r).biUnion fun p ↦ dyadicBlock (R r) p.1.val p.2.val :=
     fun r ↦ (Classical.choose_spec (hdecomp r)).2.2
-  let T : Finset (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.1)) := Fintype.piFinset S
-  let boxOf : (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.1)) → Finset (Fin d → ℕ) :=
+  let T : Finset (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.val)) := Fintype.piFinset S
+  let boxOf : (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.val)) → Finset (Fin d → ℕ) :=
     fun p ↦ dyadicBox R (fun r ↦ (p r).1) (fun r ↦ (p r).2)
   have hbox_union : boxRange K = T.biUnion boxOf := by
     ext u
     simp only [boxRange, boxOf, dyadicBox, T, Finset.mem_biUnion, Fintype.mem_piFinset]
     constructor
     · intro hu
-      have hcoord : ∀ r, ∃ p ∈ S r, u r ∈ dyadicBlock (R r) p.1.1 p.2.1 := fun r ↦
+      have hcoord : ∀ r, ∃ p ∈ S r, u r ∈ dyadicBlock (R r) p.1.val p.2.val := fun r ↦
         Finset.mem_biUnion.mp ((hS_union r) ▸ hu r)
       exact ⟨fun r ↦ Classical.choose (hcoord r),
         fun r ↦ (Classical.choose_spec (hcoord r)).1,
@@ -517,7 +524,7 @@ private lemma norm_sum_boxRange_le_sum_levels {d : ℕ} {H : Type*} [NormedAddCo
     · rintro ⟨p, hpT, hpu⟩ r
       rw [hS_union r, Finset.mem_biUnion]
       exact ⟨p r, hpT r, hpu r⟩
-  have hbox_disj : Set.Pairwise (T : Set (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.1)))
+  have hbox_disj : Set.Pairwise (T : Set (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.val)))
       (fun p q ↦ Disjoint (boxOf p) (boxOf q)) := by
     intro p hp q hq hpq
     obtain ⟨r, hr⟩ := Function.ne_iff.mp hpq
@@ -528,7 +535,7 @@ private lemma norm_sum_boxRange_le_sum_levels {d : ℕ} {H : Type*} [NormedAddCo
     exact Finset.disjoint_left.mp (hS_disj r (hp r) (hq r) hr) (hu₁ r) (hu₂ r)
   rw [hbox_union, Finset.sum_biUnion hbox_disj]
   refine (norm_sum_le T fun p ↦ ∑ u ∈ boxOf p, Y u).trans ?_
-  let fst : (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.1)) → LevelTuple R :=
+  let fst : (∀ r : Fin d, Σ l : Fin (R r + 1), Fin (2 ^ l.val)) → LevelTuple R :=
     fun p r ↦ (p r).1
   let g : LevelTuple R → ℝ := fun ℓ ↦
     (Finset.univ : Finset (BlockTuple R ℓ)).sup' Finset.univ_nonempty
@@ -951,7 +958,7 @@ theorem lintegral_sup_norm_boxIcc_sq_le_rademacherMenshov {Ω H : Type*}
         ext ω
         rw [← ofReal_norm (X i₀ ω), ENNReal.rpow_two, ← ENNReal.ofReal_pow (norm_nonneg _) 2]
       have hmem : MemLp (X i₀) 2 μ := by
-        rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
+        rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
           ENNReal.ofNat_ne_top (hX i₀ hi₀).aestronglyMeasurable]
         simp only [ENNReal.toReal_ofNat, heq]
         exact hlt

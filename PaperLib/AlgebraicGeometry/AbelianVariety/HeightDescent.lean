@@ -8,6 +8,7 @@ public import PaperLib.AlgebraicGeometry.AbelianVariety.LineBundle.CubeIdentity
 public import PaperLib.AlgebraicGeometry.AbelianVariety.RationalPoints
 public import PaperLib.AlgebraicGeometry.ProjectiveEmbeddings.VeryAmple
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 
 import PaperLib.AlgebraicGeometry.AbelianVariety.EtaleIsogeny
 import PaperLib.AlgebraicGeometry.LineBundle.ProjectiveMorphism.ProjectiveSpace
@@ -33,9 +34,9 @@ varieties over number fields, together with its base-change permanence ingredien
    `(A.baseChange L)(L)` is finitely generated for a field extension `L / K`, then `A(K)` is
    finitely generated.
 2. **Base-change permanence of symmetry and very ampleness**
-   (`baseChangeFst`, `isSymmetricLineBundle_pullback_baseChangeFst`,
-   `isVeryAmpleOver_pullback_baseChangeFst`): pulling back a symmetric or very ample line-bundle
-   class along the base-change projection `A_L ⟶ A` preserves symmetry and very ampleness.
+   (`isSymmetricLineBundle_pullback_baseChangeπ`, `isVeryAmpleOver_pullback_baseChangeπ`):
+   pulling back a symmetric or very ample line-bundle class along the base-change projection
+   `A.baseChangeπ L : A_L ⟶ A` preserves symmetry and very ampleness.
 3. **Finite-morphism height comparison**: for any `K`-scheme `X` over a field `K` with
    `Height.AdmissibleAbsValues K`, any invertible sheaf `L` on `X`, and generating section families
    `t` (inducing a finite morphism `X ⟶ ℙᵐ_K`) and `s`, the logarithmic height attached to `s` is
@@ -48,10 +49,9 @@ varieties over number fields, together with its base-change permanence ingredien
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.AbelianVariety.baseChangeFst`
 * `TauCeti.AlgebraicGeometry.AbelianVariety.addGroup_fg_of_baseChange`
-* `TauCeti.AlgebraicGeometry.AbelianVariety.isSymmetricLineBundle_pullback_baseChangeFst`
-* `TauCeti.AlgebraicGeometry.AbelianVariety.isVeryAmpleOver_pullback_baseChangeFst`
+* `TauCeti.AlgebraicGeometry.AbelianVariety.isSymmetricLineBundle_pullback_baseChangeπ`
+* `TauCeti.AlgebraicGeometry.AbelianVariety.isVeryAmpleOver_pullback_baseChangeπ`
 * `TauCeti.AlgebraicGeometry.AbelianVariety.addGroup_fg_of_veryAmple_symmetric_cube_weak`
 -/
 
@@ -74,20 +74,6 @@ noncomputable section
 
 section BaseChangePermanence
 
-/-- The canonical base-change projection `(A.baseChange L).toScheme ⟶ A.toScheme` along a field
-extension `L / K`. -/
-def baseChangeFst {K : Type u} [Field K] (A : AbelianVariety K) (L : Type u) [Field L]
-    [Algebra K L] : (A.baseChange L).toScheme ⟶ A.toScheme :=
-  eqToHom (baseChange_toScheme A L) ≫
-    Limits.pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L)))
-
-/-- Unfolding formula for `baseChangeFst`. -/
-theorem baseChangeFst_def {K : Type u} [Field K] (A : AbelianVariety K) (L : Type u) [Field L]
-    [Algebra K L] :
-    baseChangeFst A L = eqToHom (baseChange_toScheme A L) ≫
-      Limits.pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
-  rfl
-
 /-- **Base-change descent of finite generation.** If `(A.baseChange L)(L)` is finitely generated
 for some field extension `L / K`, then `A(K)` is finitely generated. -/
 theorem addGroup_fg_of_baseChange
@@ -106,31 +92,28 @@ theorem addGroup_fg_of_baseChange
   exact Module.Finite.iff_addGroup_fg.mp (Module.Finite.equiv heq.symm)
 
 /-- **Base-change permanence of symmetric line bundles.** Pulling back a symmetric line-bundle
-class `M ∈ Pic(A)` along the base-change projection `baseChangeFst A L : A_L ⟶ A` yields a
+class `M ∈ Pic(A)` along the base-change projection `A.baseChangeπ L : A_L ⟶ A` yields a
 symmetric line-bundle class on `A.baseChange L`. -/
-theorem isSymmetricLineBundle_pullback_baseChangeFst
+theorem isSymmetricLineBundle_pullback_baseChangeπ
     {K L : Type u} [Field K] [Field L] [Algebra K L] (A : AbelianVariety K)
     {M : LineBundleClass A.toScheme} (hM : IsSymmetricLineBundle A M) :
     IsSymmetricLineBundle (A.baseChange L)
-      (LineBundleClass.pullback (baseChangeFst A L) M) := by
+      (LineBundleClass.pullback (A.baseChangeπ L) M) := by
   rw [isSymmetricLineBundle_iff] at hM ⊢
   have hcomm :
-      Hom.toSchemeHom (mulBy (A.baseChange L) (-1)) ≫ baseChangeFst A L =
-        baseChangeFst A L ≫ Hom.toSchemeHom (mulBy A (-1)) := by
-    rw [← baseChange_mulBy (A := A) (L := L) (-1), Hom.toSchemeHom_baseChange, baseChangeFst_def]
-    simp only [Over.comp_left, Over.eqToHom_left, Category.assoc]
-    rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    congr 1
-    exact Limits.pullback.lift_fst _ _ _
+      Hom.toSchemeHom (mulBy (A.baseChange L) (-1)) ≫ A.baseChangeπ L =
+        A.baseChangeπ L ≫ Hom.toSchemeHom (mulBy A (-1)) := by
+    rw [← baseChange_mulBy (A := A) (L := L) (-1)]
+    exact (isPullback_toSchemeHom_baseChange (mulBy A (-1)) L).w
   rw [LineBundleClass.pullback_comp, hcomm, ← LineBundleClass.pullback_comp, hM]
 
 /-- **Base-change permanence of relative very ampleness.** Pulling back a very ample line-bundle
-class `M ∈ Pic(A)` along the base-change projection `baseChangeFst A L : A_L ⟶ A` yields a very
+class `M ∈ Pic(A)` along the base-change projection `A.baseChangeπ L : A_L ⟶ A` yields a very
 ample line-bundle class over `L`. -/
-theorem isVeryAmpleOver_pullback_baseChangeFst
+theorem isVeryAmpleOver_pullback_baseChangeπ
     {K L : Type u} [Field K] [Field L] [Algebra K L] (A : AbelianVariety K)
     {M : LineBundleClass A.toScheme} (hM : M.IsVeryAmpleOver K) :
-    (LineBundleClass.pullback (baseChangeFst A L) M).IsVeryAmpleOver L := by
+    (LineBundleClass.pullback (A.baseChangeπ L) M).IsVeryAmpleOver L := by
   obtain ⟨V, _, _, _, f, hfC, hfO, rfl⟩ := (LineBundleClass.isVeryAmpleOver_iff K).mp hM
   let s : Spec (.of L) ⟶ Spec (.of K) := Spec.map (CommRingCat.ofHom (algebraMap K L))
   let 𝒜K := TauCeti.SymmetricAlgebra.homogeneousSubmodule K V
@@ -150,28 +133,18 @@ theorem isVeryAmpleOver_pullback_baseChangeFst
   have hpb_P : IsPullback πP (TauCeti.SymmetricAlgebra.projToSpec L (L ⊗[K] V))
       (TauCeti.SymmetricAlgebra.projToSpec K V) s :=
     hπP_eq ▸ Proj.isPullback_symmetricAlgebra_baseChange K L V
-  have hsnd : eqToHom (baseChange_toScheme A L) ≫ Limits.pullback.snd A.toOver.hom s =
-      (A.baseChange L).toOver.hom := by
-    have hw := (eqToHom (baseChange_toOver A L)).w
-    rwa [Over.eqToHom_left] at hw
-  have hpb_A : IsPullback (baseChangeFst A L) (A.baseChange L).toOver.hom A.toOver.hom s := by
-    refine IsPullback.of_iso (IsPullback.of_hasPullback A.toOver.hom s)
-      (eqToIso (baseChange_toScheme A L)).symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
-      ?_ ?_ (by simp) (by simp)
-    · rw [baseChangeFst_def, Iso.refl_hom, Category.comp_id, Iso.symm_hom, eqToIso.inv,
-        eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, eqToIso.inv, ← hsnd,
-        eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  have hpb_A : IsPullback (A.baseChangeπ L) (A.baseChange L).toOver.hom A.toOver.hom s :=
+    isPullback_baseChangeπ A L
   have hf_over : f ≫ TauCeti.SymmetricAlgebra.projToSpec K V = A.toOver.hom := by
     rw [← TauCeti.SymmetricAlgebra.over_eq_projToSpec]; exact comp_over f (Spec (.of K))
   let fL : (A.baseChange L).toScheme ⟶ Proj 𝒜L :=
-    hpb_P.lift (baseChangeFst A L ≫ f) (A.baseChange L).toOver.hom
+    hpb_P.lift (A.baseChangeπ L ≫ f) (A.baseChange L).toOver.hom
       (by rw [Category.assoc, hf_over, hpb_A.w])
-  have hpb_paste : IsPullback (baseChangeFst A L)
+  have hpb_paste : IsPullback (A.baseChangeπ L)
       (fL ≫ TauCeti.SymmetricAlgebra.projToSpec L (L ⊗[K] V))
       (f ≫ TauCeti.SymmetricAlgebra.projToSpec K V) s := by
     rw [hpb_P.lift_snd, hf_over]; exact hpb_A
-  have hpb_top : IsPullback (baseChangeFst A L) fL f πP :=
+  have hpb_top : IsPullback (A.baseChangeπ L) fL f πP :=
     IsPullback.of_bot hpb_paste (hpb_P.lift_fst _ _ _).symm hpb_P
   have hfL_imm : IsImmersion fL := MorphismProperty.of_isPullback hpb_top hfC
   have hfL_over : fL.IsOver (Spec (.of L)) := ⟨hpb_P.lift_snd _ _ _⟩
@@ -874,26 +847,29 @@ private lemma eval_sectionRatio_at_point {X : Scheme.{u}} (L : InvertibleSheaf X
     have hU : ⊤ ≤ P ⁻¹ᵁ L.obj.nonvanishingLocus t₀ :=
       (open_eq_top_of_mem_closedPoint _ ((evalSectionAt_ne_zero_iff P L e t₀).mp ht₀)).ge
     ((Scheme.ΓSpecIso (.of K)).hom (P.appLE (L.obj.nonvanishingLocus t₀) ⊤ hU
-      (L.sectionRatio t₀ s le_rfl))) =
+      (L.sectionRatio (fun x ↦ x) t₀ s))) =
       evalSectionAt P L e s / evalSectionAt P L e t₀ := by
   intro hU
   let U := L.obj.nonvanishingLocus t₀
-  have hpb := congrArg (P.pullbackSectionsLE L.obj U ⊤ hU)
-    (L.sectionRatio_smul t₀ s (U := U) le_rfl)
+  have hsmul : L.sectionRatio (fun x ↦ x) t₀ s • L.obj.presheaf.map U.leTop.op t₀ =
+      L.obj.presheaf.map U.leTop.op s := by
+    simpa only [InvertibleSheaf.sectionOnNonvanishing_def] using
+      L.sectionRatio_smul (fun x ↦ x) t₀ s
+  have hpb := congrArg (P.pullbackSectionsLE L.obj U ⊤ hU) hsmul
   rw [LinearMap.map_smulₛₗ,
     P.pullbackSectionsLE_map L.obj ⊤ ⊤ P.preimage_top.ge U.leTop hU t₀,
     P.pullbackSectionsLE_map L.obj ⊤ ⊤ P.preimage_top.ge U.leTop hU s] at hpb
   have he := congrArg (fun x ↦ (Scheme.ΓSpecIso (.of K)).hom (e.hom.app ⊤ x)) hpb
   have hsm := e.hom.app_smul (U := ⊤)
-    (P.appLE U ⊤ hU (L.sectionRatio t₀ s le_rfl))
+    (P.appLE U ⊤ hU (L.sectionRatio (fun x ↦ x) t₀ s))
     (InvertibleSheaf.pullbackGlobalSection P L t₀)
   let r0 : Γ(Spec (.of K), ⊤) := e.hom.app ⊤ (InvertibleSheaf.pullbackGlobalSection P L t₀)
   change (Scheme.ΓSpecIso (.of K)).hom
-    (e.hom.app ⊤ (P.appLE U ⊤ hU (L.sectionRatio t₀ s le_rfl) •
+    (e.hom.app ⊤ (P.appLE U ⊤ hU (L.sectionRatio (fun x ↦ x) t₀ s) •
       InvertibleSheaf.pullbackGlobalSection P L t₀)) = evalSectionAt P L e s at he
   rw [hsm] at he
   change (Scheme.ΓSpecIso (.of K)).hom
-    (P.appLE U ⊤ hU (L.sectionRatio t₀ s le_rfl) * r0) = evalSectionAt P L e s at he
+    (P.appLE U ⊤ hU (L.sectionRatio (fun x ↦ x) t₀ s) * r0) = evalSectionAt P L e s at he
   rw [map_mul] at he
   exact (eq_div_iff ht₀).mpr he
 
@@ -937,7 +913,7 @@ private lemma exists_monic_aeval_sectionRatio_eq_zero {X : Scheme.{u}}
     let _ : Algebra (MvPolynomial (Fin m) K) Γ(X, L.obj.nonvanishingLocus (t a)) :=
       (L.projectiveSpaceChartHom K t a).toAlgebra
     ∃ Q : Polynomial (MvPolynomial (Fin m) K),
-      Q.Monic ∧ Polynomial.aeval (L.sectionRatio (t a) s le_rfl) Q = 0 := by
+      Q.Monic ∧ Polynomial.aeval (L.sectionRatio (fun x ↦ x) (t a) s) Q = 0 := by
   let g := L.toProjectiveSpace K t ht
   let V := projectiveSpaceBasicOpen K m a
   let U := L.obj.nonvanishingLocus (t a)
@@ -961,7 +937,7 @@ private lemma exists_monic_aeval_sectionRatio_eq_zero {X : Scheme.{u}}
     (IsFinite.SpecMap_iff _).mp hfin_comp
   have _ : Algebra.IsIntegral (MvPolynomial (Fin m) K) Γ(X, U) :=
     Algebra.IsIntegral.of_finite _ _
-  exact Algebra.IsIntegral.isIntegral (L.sectionRatio (t a) s le_rfl)
+  exact Algebra.IsIntegral.isIntegral (L.sectionRatio (fun x ↦ x) (t a) s)
 
 /-- Purely algebraic height comparison from monic polynomial relations between homogeneous
 coordinates `tv` and `sv` over a field `K` with `Height.AdmissibleAbsValues K`. -/
@@ -1039,7 +1015,7 @@ private lemma mulHeight_le_of_monic_relations [DecidableEq K] [Height.Admissible
     rw [map_div₀] at hdiv; exact (div_le_iff₀ (v.pos ha_ne)).mp hdiv
   have hnonarch (v : Height.AdmissibleAbsValues.nonarchAbsVal (K := K)) :
       (⨆ b, v.val (sv b)) ≤ B_na v.val * ⨆ c, v.val (tv c) := by
-    have hv : IsNonarchimedean v.val := Height.AdmissibleAbsValues.isNonarchimedean v.val v.2
+    have hv : IsNonarchimedean v.val := Height.AdmissibleAbsValues.isNonarchimedean v.val v.property
     obtain ⟨a, ha_ne, hsup, hu⟩ := hex_max v.val
     let u : Fin m → K := fun j ↦ tv (a.succAbove j) / tv a
     rw [hsup]; refine ciSup_le fun b ↦ ?_
@@ -1140,14 +1116,14 @@ private theorem exists_logHeight_le_of_isFinite_toProjectiveSpace
       ((Scheme.ΓSpecIso (.of K)).hom).hom.comp (P.appLE (L.obj.nonvanishingLocus (t a)) ⊤ hU).hom
     have hcomp : evP.comp (L.projectiveSpaceChartHom K t a) = MvPolynomial.eval u :=
       eval_comp_projectiveSpaceChartHom L t a P hP e ha
-    have hratio : evP (L.sectionRatio (t a) (s b) le_rfl) = sv b / tv a :=
+    have hratio : evP (L.sectionRatio (fun x ↦ x) (t a) (s b)) = sv b / tv a :=
       eval_sectionRatio_at_point L (t a) (s b) P e ha
     have haev := congrArg evP (hQ_eval a b)
     rw [map_zero] at haev
     have hhom : evP (let _ := (L.projectiveSpaceChartHom K t a).toAlgebra
-        Polynomial.aeval (L.sectionRatio (t a) (s b) le_rfl) (Q a b)) =
+        Polynomial.aeval (L.sectionRatio (fun x ↦ x) (t a) (s b)) (Q a b)) =
         ((Q a b).map (evP.comp (L.projectiveSpaceChartHom K t a))).eval
-          (evP (L.sectionRatio (t a) (s b) le_rfl)) := by
+          (evP (L.sectionRatio (fun x ↦ x) (t a) (s b))) := by
       let _ := (L.projectiveSpaceChartHom K t a).toAlgebra
       rw [Polynomial.aeval_def, Polynomial.hom_eval₂]
       exact (Polynomial.eval_map _ _).symm
@@ -1325,7 +1301,7 @@ private lemma isFinite_toProjectiveSpace_tmulSelf {X : Scheme.{u}} [Scheme.Over 
     have hUa : IsAffineOpen (L.obj.nonvanishingLocus (t a)) := by
       rw [← L.toProjectiveSpace_preimage_basicOpen (R := K) t ht a]
       exact hVa.preimage (L.toProjectiveSpace K t ht)
-    rw [← L.basicOpen_sectionRatio (t a) (t b) le_rfl]
+    rw [← L.basicOpen_sectionRatio (fun x ↦ x) (t a) (t b)]
     exact hUa.basicOpen _
   exact IsFinite.iff_isProper_and_isAffineHom.mpr ⟨hproper, haff⟩
 

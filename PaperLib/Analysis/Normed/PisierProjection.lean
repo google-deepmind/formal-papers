@@ -89,6 +89,8 @@ published literature `megatheorem` together with its `@[megatheorem_corollary]` 
   **25**, Cambridge University Press (DOI: `10.1017/CBO9780511608735`).
 * J. Diestel, H. Jarchow, and A. Tonge (1995), *Absolutely Summing Operators*, Cambridge Studies
   in Advanced Mathematics **43**, Cambridge University Press (DOI: `10.1017/CBO9780511526138`).
+* V. Kadets, M. Manskova, *Norms of partial sums operators for a basis with respect to a
+  filter*, arXiv:2509.20002 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +264,7 @@ theorem le_relativeProjectionConstant_of_sqrt_bound {𝕜 X : Type*} [Nontrivial
     ext z
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, P,
       ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (R x).2, fun hz ↦ ⟨z, congrArg Subtype.val (hR ⟨z, hz⟩)⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (R x).property, fun hz ↦ ⟨z, congrArg Subtype.val (hR ⟨z, hz⟩)⟩⟩
   have hP_fin : FiniteDimensional 𝕜 (LinearMap.range (P : X →ₗ[𝕜] X)) := by
     rw [hP_range]; exact hM
   have hP_le : ‖P‖ ≤ ‖R‖ := by
@@ -442,8 +444,8 @@ theorem not_hasSqrtProjectionLowerBound_lp_two :
     rw [linearIndependent_iff']
     intro s g hg i hi
     have hi_eval := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 2 ↦ f i) hg
-    simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lp.coeFn_zero, Pi.zero_apply] at hi_eval
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      FunLike.coe_zero, Pi.zero_apply] at hi_eval
     have hsum : ∑ j ∈ s, g j * (lp.single (E := fun _ : ℕ ↦ ℝ) 2 j (1 : ℝ) i) = g i := by
       have hterm : ∀ j ∈ s, g j * (lp.single (E := fun _ : ℕ ↦ ℝ) 2 j (1 : ℝ) i) =
           if i = j then g j else 0 := fun j _ ↦ by
@@ -476,7 +478,7 @@ theorem exists_finiteRank_idempotent_norm_le_sqrt_finrank {𝕜 X : Type*} [RCLi
     ext z
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, P,
       ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (Q x).2, fun hz ↦ ⟨z, congrArg Subtype.val (hQ ⟨z, hz⟩)⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (Q x).property, fun hz ↦ ⟨z, congrArg Subtype.val (hQ ⟨z, hz⟩)⟩⟩
   have hP_fin : FiniteDimensional 𝕜 (LinearMap.range (P : X →ₗ[𝕜] X)) := by
     rw [hP_range]; exact hM_fin
   have hP_dim : Module.finrank 𝕜 (LinearMap.range (P : X →ₗ[𝕜] X)) = n := by

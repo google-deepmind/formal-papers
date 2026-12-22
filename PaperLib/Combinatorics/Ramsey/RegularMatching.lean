@@ -47,6 +47,11 @@ universal lower bounds for two-color matching Ramsey numbers, and the Faudree–
   Faudree–Schelp–Sheehan exact Ramsey formula for $k$-regular graphs ($1 \le k \le 6$, $1 \le m$).
 - `SimpleGraph.exists_nontrivial_regularMatching_witness`:
   concrete nontrivial evaluations and strict branch-separation witnesses.
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,23 +73,23 @@ private lemma maxMatchingSize_lt_of_not_cliqueUnion_two {V : Type*} [Fintype V]
     ⟨Set.Subset.trans (Finset.coe_subset.mpr hM'sub) hM.1,
       fun _ he₁ _ he₂ hne ↦ hM.2 (hM'sub he₁) (hM'sub he₂) hne⟩
   let e : Fin m ≃ M' := (M'.equivFinOfCardEq hM'card).symm
-  let f : Fin m → V := fun i ↦ (Quot.out (e i).1).1
-  let g : Fin m → V := fun i ↦ (Quot.out (e i).1).2
-  have hmk : ∀ i : Fin m, s(f i, g i) = (e i).1 := fun i ↦ Quot.out_eq (e i).1
+  let f : Fin m → V := fun i ↦ (Quot.out (e i).val).1
+  let g : Fin m → V := fun i ↦ (Quot.out (e i).val).2
+  have hmk : ∀ i : Fin m, s(f i, g i) = (e i).val := fun i ↦ Quot.out_eq (e i).val
   have hadj : ∀ i : Fin m, G.Adj (f i) (g i) := fun i ↦ by
     rw [← mem_edgeSet, hmk i]
-    exact hM'.1 (e i).2
+    exact hM'.1 (e i).property
   have hsym : ∀ {i j : Fin m}, s(f i, g i) = s(f j, g j) → i = j := fun {i j} h ↦
     e.injective (Subtype.ext ((hmk i).symm.trans (h.trans (hmk j))))
   refine hG (cliqueUnion_two_isContained_iff.mpr ⟨f, g, ?_, ?_, ?_, hadj⟩)
   · intro i j hij
-    exact hsym (hM'.eq_of_mem (hmk i ▸ (e i).2) (hmk j ▸ (e j).2)
+    exact hsym (hM'.eq_of_mem (hmk i ▸ (e i).property) (hmk j ▸ (e j).property)
       (Sym2.mem_mk_left _ _) (hij ▸ Sym2.mem_mk_left _ _))
   · intro i j hij
-    exact hsym (hM'.eq_of_mem (hmk i ▸ (e i).2) (hmk j ▸ (e j).2)
+    exact hsym (hM'.eq_of_mem (hmk i ▸ (e i).property) (hmk j ▸ (e j).property)
       (Sym2.mem_mk_right _ _) (hij ▸ Sym2.mem_mk_right _ _))
   · intro i j hij
-    have heq := hM'.eq_of_mem (hmk i ▸ (e i).2) (hmk j ▸ (e j).2)
+    have heq := hM'.eq_of_mem (hmk i ▸ (e i).property) (hmk j ▸ (e j).property)
       (Sym2.mem_mk_left _ _) (hij ▸ Sym2.mem_mk_right _ _)
     have hij' : i = j := hsym heq
     subst hij'
@@ -121,27 +126,27 @@ theorem exists_tutteBerge_oddComponents {V : Type*} [Fintype V] [DecidableEq V]
   let toComp : Fin r → H.ConnectedComponent := fun i ↦
     H.connectedComponentMk ⟨(hrep i).choose, hv_notB (hrep i).choose_spec⟩
   have hwalk_stay : ∀ {i : Fin r} {a b : (Bᶜ : Set V)},
-      H.Walk a b → a.1 ∈ A i → b.1 ∈ A i := by
+      H.Walk a b → a.val ∈ A i → b.val ∈ A i := by
     intro i a b p ha
     induction p with
     | nil => exact ha
     | @cons u v w huv q ih =>
       apply ih
-      rcases hdec.cover v.1 with hvB | ⟨j, hvj⟩
-      · exact (v.2 hvB).elim
+      rcases hdec.cover v.val with hvB | ⟨j, hvj⟩
+      · exact (v.property hvB).elim
       · by_cases hij : i = j
         · exact hij ▸ hvj
         · exact ((hdec.no_cross_adj hij ha hvj) huv).elim
   have hwalk_lift : ∀ {i : Fin r} {x y : (A i : Set V)},
       (G.induce (A i : Set V)).Walk x y →
-        H.Reachable ⟨x.1, hv_notB x.2⟩ ⟨y.1, hv_notB y.2⟩ := by
+        H.Reachable ⟨x.val, hv_notB x.property⟩ ⟨y.val, hv_notB y.property⟩ := by
     intro i x y p
     induction p with
     | nil => exact .rfl
     | @cons u v w huv q ih =>
-      have hadj : H.Adj ⟨u.1, hv_notB u.2⟩ ⟨v.1, hv_notB v.2⟩ := huv
+      have hadj : H.Adj ⟨u.val, hv_notB u.property⟩ ⟨v.val, hv_notB v.property⟩ := huv
       exact hadj.reachable.trans ih
-  have hsupp : ∀ (i : Fin r) (z : (Bᶜ : Set V)), z ∈ (toComp i).supp ↔ z.1 ∈ A i := by
+  have hsupp : ∀ (i : Fin r) (z : (Bᶜ : Set V)), z ∈ (toComp i).supp ↔ z.val ∈ A i := by
     intro i z
     dsimp only [toComp]
     rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
@@ -150,21 +155,21 @@ theorem exists_tutteBerge_oddComponents {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨p⟩ := h.symm
       exact hwalk_stay p (hrep i).choose_spec
     · intro hz
-      obtain ⟨p⟩ := (hdec.connected i).preconnected ⟨z.1, hz⟩
+      obtain ⟨p⟩ := (hdec.connected i).preconnected ⟨z.val, hz⟩
         ⟨(hrep i).choose, (hrep i).choose_spec⟩
       exact hwalk_lift p
   have htoComp_inj : Function.Injective toComp := by
     intro i j hij
     obtain ⟨v, hv⟩ := hrep i
     let x : (Bᶜ : Set V) := ⟨v, hv_notB hv⟩
-    have hx_j : x.1 ∈ A j := (hsupp j x).mp (hij ▸ (hsupp i x).mpr hv)
+    have hx_j : x.val ∈ A j := (hsupp j x).mp (hij ▸ (hsupp i x).mpr hv)
     by_contra hne
     exact Finset.disjoint_left.mp (hdec.pairwise_disjoint hne) hv hx_j
   have htoComp_surj : Function.Surjective toComp := by
     intro C
     obtain ⟨z, hzC⟩ := C.nonempty_supp
-    rcases hdec.cover z.1 with hzB | ⟨i, hzi⟩
-    · exact (z.2 hzB).elim
+    rcases hdec.cover z.val with hzB | ⟨i, hzi⟩
+    · exact (z.property hzB).elim
     · refine ⟨i, ConnectedComponent.supp_injective ?_⟩
       ext w
       have hw1 : w ∈ (toComp i).supp ↔ H.Reachable w z := by
@@ -330,10 +335,10 @@ theorem le_edgeRamseyNumber₂_cliqueUnion_two_sub_indepNum {V : Type*} [Fintype
       have hvR := (Finset.mem_filter.mp hv).2
       cases hcv : fc v with | inl _ => simp [hcv] at hvR | inr b => exact ⟨b, rfl⟩
     have hIR_card : IR.card ≤ k := by
-      let φ : IR → Fin k := fun v ↦ (hright v.1 v.2).choose
+      let φ : IR → Fin k := fun v ↦ (hright v.val v.property).choose
       have hφ_inj : Function.Injective φ := fun x y hxy ↦ Subtype.ext (c.injective
-        ((hright x.1 x.2).choose_spec.trans (congrArg Sum.inr hxy |>.trans
-          (hright y.1 y.2).choose_spec.symm)))
+        ((hright x.val x.property).choose_spec.trans (congrArg Sum.inr hxy |>.trans
+          (hright y.val y.property).choose_spec.symm)))
       simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective φ hφ_inj
     have hpart : IL.card + IR.card = Fintype.card V := by
       rw [← Finset.card_univ]
@@ -424,14 +429,14 @@ private lemma isContained_compl_of_partition {V : Type*} [Fintype V] {G : Simple
       rw [Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]; exact hcard i
   let φ : ∀ i : Fin r, {v : V // part v = i} ↪ (e i).supp :=
     fun i ↦ (Function.Embedding.nonempty_of_card_le (hfit i)).some
-  let fH : V → (Sᶜ : Set (Fin N)) := fun v ↦ (φ (part v) ⟨v, rfl⟩).1
-  let f : V → Fin N := fun v ↦ (fH v).1
+  let fH : V → (Sᶜ : Set (Fin N)) := fun v ↦ (φ (part v) ⟨v, rfl⟩).val
+  let f : V → Fin N := fun v ↦ (fH v).val
   have hcomp_eq : ∀ u : V, H.connectedComponentMk (fH u) = e (part u) := fun u ↦
-    (ConnectedComponent.mem_supp_iff (e (part u)) (fH u)).mp (φ (part u) ⟨u, rfl⟩).2
+    (ConnectedComponent.mem_supp_iff (e (part u)) (fH u)).mp (φ (part u) ⟨u, rfl⟩).property
   have hf_aux : ∀ {i j : Fin r} {x : {w : V // part w = i}} {y : {w : V // part w = j}},
-      (φ i x).1 = (φ j y).1 → x.1 = y.1 := fun {i j x y} hxy ↦ by
+      (φ i x).val = (φ j y).val → x.val = y.val := fun {i j x y} hxy ↦ by
     have hij : i = j := e.injective
-      (ConnectedComponent.eq_of_common_vertex (φ i x).2 (hxy ▸ (φ j y).2))
+      (ConnectedComponent.eq_of_common_vertex (φ i x).property (hxy ▸ (φ j y).property))
     subst hij; exact congrArg Subtype.val ((φ i).injective (Subtype.ext hxy))
   have hf_inj : Function.Injective f := fun _ _ huv ↦ hf_aux (Subtype.ext huv)
   refine ⟨⟨⟨f, fun {u v} huv ↦ ?_⟩, hf_inj⟩⟩
@@ -529,24 +534,24 @@ private lemma isContained_compl_of_split_partition {V : Type*} [Fintype V] [Deci
       exact (Finset.card_le_card hsub).trans (hpI_card i)
     · have hir : r₀ ≤ i.val := not_lt.mp hi
       let φ : {v : V // part v = i} → {b : ↥(R : Set V) // p_R b = i} := fun v ↦
-        have hvI : v.1 ∉ I := hnotI hir v.2
-        ⟨⟨v.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v.1, hvI⟩⟩,
-          by simpa only [part, hvI, ↓reduceDIte] using v.2⟩
+        have hvI : v.val ∉ I := hnotI hir v.property
+        ⟨⟨v.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v.val, hvI⟩⟩,
+          by simpa only [part, hvI, ↓reduceDIte] using v.property⟩
       have hφ_inj : Function.Injective φ := fun u v huv ↦ Subtype.ext
-        (congrArg (fun z : {b : ↥(R : Set V) // p_R b = i} ↦ z.1.1) huv)
+        (congrArg (fun z : {b : ↥(R : Set V) // p_R b = i} ↦ z.val.val) huv)
       have hcard := Fintype.card_le_of_injective φ hφ_inj
       rw [Fintype.card_subtype, Fintype.card_subtype] at hcard; exact hcard.trans (hpR_card i hir)
 
 private lemma degree_induce_eq_card_inter {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (R : Finset V) (w : (R : Set V)) :
-    (G.induce (R : Set V)).degree w = (G.neighborFinset w.1 ∩ R).card := by
+    (G.induce (R : Set V)).degree w = (G.neighborFinset w.val ∩ R).card := by
   let GR := G.induce (R : Set V); rw [← GR.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ Finset.mem_inter.mpr
-      ⟨(G.mem_neighborFinset w.1 x.1).mpr ((GR.mem_neighborFinset w x).mp hx), x.2⟩)
+  refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ Finset.mem_inter.mpr
+      ⟨(G.mem_neighborFinset w.val x.val).mpr ((GR.mem_neighborFinset w x).mp hx), x.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ by
       rcases Finset.mem_inter.mp hy with ⟨hyG, hyR⟩
       exact ⟨⟨y, hyR⟩, (GR.mem_neighborFinset w ⟨y, hyR⟩).mpr
-        ((G.mem_neighborFinset w.1 y).mp hyG), rfl⟩)
+        ((G.mem_neighborFinset w.val y).mp hyG), rfl⟩)
 
 private lemma regular_bipartite_double_count {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hreg : ∀ v : V, G.degree v = k)
@@ -583,7 +588,7 @@ private lemma regular_bipartite_double_count {V : Type*} [Fintype V] [DecidableE
     rw [← Finset.card_union_of_disjoint hdisj, hunion, G.card_neighborFinset_eq_degree, hreg w]
   have hsum_R : ∑ w ∈ R, (G.neighborFinset w ∩ R).card = 2 * GR.edgeFinset.card := by
     calc ∑ w ∈ R, (G.neighborFinset w ∩ R).card
-        = ∑ w : (R : Set V), (G.neighborFinset w.1 ∩ R).card :=
+        = ∑ w : (R : Set V), (G.neighborFinset w.val ∩ R).card :=
           (Finset.sum_coe_sort R (fun w ↦ (G.neighborFinset w ∩ R).card)).symm
       _ = ∑ w : (R : Set V), GR.degree w :=
           Finset.sum_congr rfl fun w _ ↦ (degree_induce_eq_card_inter R w).symm
@@ -632,25 +637,26 @@ private lemma regular_subcase_B2_contradiction {V : Type*} [Fintype V] [Decidabl
   have hR_fintype : Fintype.card (R : Set V) = R.card := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_coe_finset]
   have hGR_deg : ∀ v : (R : Set V), GR.degree v ≤ k - 1 := fun v ↦ by
-    have hnb_I : 1 ≤ (G.neighborFinset v.1 ∩ I).card := by
-      by_contra hlt; have hemp : G.neighborFinset v.1 ∩ I = ∅ := Finset.card_eq_zero.mp (by omega)
-      have hins : G.IsIndepSet ((insert v.1 I : Finset V) : Set V) := fun x hx y hy hne hadj ↦ by
-        have hno_adj : ∀ u ∈ I, ¬ G.Adj v.1 u := fun u hu hvu ↦ Finset.notMem_empty u
+    have hnb_I : 1 ≤ (G.neighborFinset v.val ∩ I).card := by
+      by_contra hlt; have hemp : G.neighborFinset v.val ∩ I = ∅ := Finset.card_eq_zero.mp (by omega)
+      have hins : G.IsIndepSet ((insert v.val I : Finset V) : Set V) := fun x hx y hy hne hadj ↦ by
+        have hno_adj : ∀ u ∈ I, ¬ G.Adj v.val u := fun u hu hvu ↦ Finset.notMem_empty u
           (hemp ▸ Finset.mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hvu, hu⟩)
         rcases Finset.mem_insert.mp (Finset.mem_coe.mp hx) with rfl | hxI <;>
           rcases Finset.mem_insert.mp (Finset.mem_coe.mp hy) with rfl | hyI
         exacts [hne rfl, hno_adj y hyI hadj, hno_adj x hxI hadj.symm, hI_ind hxI hyI hne hadj]
       have hle := hins.card_le_indepNum
-      rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp v.2).2, hI_card] at hle; omega
-    have hdisj : Disjoint (G.neighborFinset v.1 ∩ I) (G.neighborFinset v.1 ∩ R) :=
+      rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp v.property).2, hI_card] at hle; omega
+    have hdisj : Disjoint (G.neighborFinset v.val ∩ I) (G.neighborFinset v.val ∩ R) :=
       (Finset.disjoint_sdiff (s := I) (t := Finset.univ)).mono Finset.inter_subset_right
         Finset.inter_subset_right
-    have hunion : G.neighborFinset v.1 ∩ I ∪ G.neighborFinset v.1 ∩ R = G.neighborFinset v.1 := by
+    have hunion : G.neighborFinset v.val ∩ I ∪ G.neighborFinset v.val ∩ R =
+        G.neighborFinset v.val := by
       ext x; simp only [Finset.mem_union, Finset.mem_inter, G.mem_neighborFinset, Finset.mem_sdiff,
         Finset.mem_univ, true_and, R]; tauto
-    have htot : (G.neighborFinset v.1 ∩ I).card + GR.degree v = k := by
+    have htot : (G.neighborFinset v.val ∩ I).card + GR.degree v = k := by
       rw [degree_induce_eq_card_inter R v, ← Finset.card_union_of_disjoint hdisj, hunion,
-        G.card_neighborFinset_eq_degree, hreg v.1]
+        G.card_neighborFinset_eq_degree, hreg v.val]
     omega
   have hcount := regular_bipartite_double_count hreg hI_ind
   change k * I.card + 2 * GR.edgeFinset.card = k * R.card at hcount
@@ -686,20 +692,21 @@ private lemma regular_subcase_B2_contradiction {V : Type*} [Fintype V] [Decidabl
       rw [← hsum_d]; exact Finset.add_sum_erase Finset.univ d (Finset.mem_univ a₀)
     have hT_le : T.card ≤ R.card := by rw [← hR_fintype]; exact Finset.card_le_univ T
     have hcomp_adj : ∀ {x y : (Tᶜ : Set (R : Set V))},
-        HR.connectedComponentMk x ≠ HR.connectedComponentMk y → GR.Adj x.1 y.1 :=
+        HR.connectedComponentMk x ≠ HR.connectedComponentMk y → GR.Adj x.val y.val :=
       fun {x y} hne_c ↦ by
-        have hne_R : x.1 ≠ y.1 := fun h ↦ hne_c (congrArg HR.connectedComponentMk (Subtype.ext h))
+        have hne_R : x.val ≠ y.val :=
+            fun h ↦ hne_c (congrArg HR.connectedComponentMk (Subtype.ext h))
         have hnot_HR : ¬ HR.Adj x y := fun hadj ↦ hne_c (ConnectedComponent.sound hadj.reachable)
-        change ¬ GRᶜ.Adj x.1 y.1 at hnot_HR; rw [GR.compl_adj] at hnot_HR
+        change ¬ GRᶜ.Adj x.val y.val at hnot_HR; rw [GR.compl_adj] at hnot_HR
         push Not at hnot_HR; exact hnot_HR hne_R
     have hdeg_ge : ∀ D : HR.ConnectedComponent, ∀ x ∈ D.supp,
-        (u + B) - d D ≤ GR.degree x.1 := fun D x hxD ↦ by
+        (u + B) - d D ≤ GR.degree x.val := fun D x hxD ↦ by
       have hx_comp : HR.connectedComponentMk x = D := (ConnectedComponent.mem_supp_iff D x).mp hxD
       let others := (Finset.univ : Finset (Tᶜ : Set (R : Set V))).filter
         fun y ↦ HR.connectedComponentMk y ≠ D
-      have hothers_sub : others.image Subtype.val ⊆ GR.neighborFinset x.1 := fun w hw ↦ by
+      have hothers_sub : others.image Subtype.val ⊆ GR.neighborFinset x.val := fun w hw ↦ by
         rcases Finset.mem_image.mp hw with ⟨y, hy, rfl⟩
-        exact (GR.mem_neighborFinset x.1 y.1).mpr
+        exact (GR.mem_neighborFinset x.val y.val).mpr
           (hcomp_adj (hx_comp.symm ▸ (Finset.mem_filter.mp hy).2.symm))
       have hothers_card : others.card = (u + B) - d D := by
         have hpart := Finset.card_filter_add_card_filter_not
@@ -715,32 +722,33 @@ private lemma regular_subcase_B2_contradiction {V : Type*} [Fintype V] [Decidabl
       calc (u + B) - d D = others.card := hothers_card.symm
         _ = (others.image Subtype.val).card :=
             (Finset.card_image_of_injective others Subtype.val_injective).symm
-        _ ≤ (GR.neighborFinset x.1).card := Finset.card_le_card hothers_sub
-        _ = GR.degree x.1 := GR.card_neighborFinset_eq_degree x.1
+        _ ≤ (GR.neighborFinset x.val).card := Finset.card_le_card hothers_sub
+        _ = GR.degree x.val := GR.card_neighborFinset_eq_degree x.val
     have hB_le5 : B ≤ 5 := by
       obtain ⟨x₀, hx₀⟩ := a₀.nonempty_supp
-      have h1 := hdeg_ge a₀ x₀ hx₀; have h2 := hGR_deg x₀.1
+      have h1 := hdeg_ge a₀ x₀ hx₀; have h2 := hGR_deg x₀.val
       have hdu : u + B - d a₀ = B := by dsimp only [u]; omega
       omega
     have hu_le5 : u ≤ 5 := by
       obtain ⟨b₀, hb₀⟩ := Finset.card_pos.mp (by omega : 0 < S_other.card)
       obtain ⟨y₀, hy₀⟩ := b₀.nonempty_supp
-      have h1 := hdeg_ge b₀ y₀ hy₀; have h2 := hGR_deg y₀.1
+      have h1 := hdeg_ge b₀ y₀ hy₀; have h2 := hGR_deg y₀.val
       have hle : d b₀ ≤ B := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hb₀
       omega
     have hdeg_sum_ge :
         2 * u * B + B ^ 2 ≤ 2 * GR.edgeFinset.card + ∑ D ∈ S_other, d D ^ 2 := by
-      have hsum_Tc : ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.1 ≤ 2 * GR.edgeFinset.card := by
+      have hsum_Tc : ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.val ≤ 2 * GR.edgeFinset.card := by
         rw [← GR.sum_degrees_eq_twice_card_edges]
-        have h1 : ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.1 =
+        have h1 : ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.val =
             ∑ v ∈ (Finset.univ.filter fun v : (R : Set V) ↦ v ∈ (Tᶜ : Set (R : Set V))),
               GR.degree v :=
-          Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+          Finset.sum_bij (fun x _ ↦ x.val)
+              (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun v hv ↦ ⟨⟨v, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
         rw [h1]; exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
       have hfib : ∑ D : HR.ConnectedComponent, d D * ((u + B) - d D) ≤
-          ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.1 := by
+          ∑ x : (Tᶜ : Set (R : Set V)), GR.degree x.val := by
         have hcomp_sum : ∑ x : (Tᶜ : Set (R : Set V)), (u + B - d (HR.connectedComponentMk x)) =
             ∑ D : HR.ConnectedComponent, d D * (u + B - d D) := by
           rw [← Finset.sum_fiberwise Finset.univ HR.connectedComponentMk
@@ -839,7 +847,7 @@ private lemma regular_subcase_B1_embed {V : Type*} [Fintype V] [DecidableEq V]
   let eRem : R_rem ≃ Finset.univ.filter (fun i : Fin r ↦ r₀ + q' ≤ i.val) :=
     Finset.equivOfCardEq (hR_rem_card.trans (card_fin_filter_ge hr_ge).symm)
   let mapC : (Fin q' × Fin 2) ⊕ R_rem → (R : Set V)
-    | .inl (j, 0) => f j | .inl (j, 1) => g j | .inr x => x.1
+    | .inl (j, 0) => f j | .inl (j, 1) => g j | .inr x => x.val
   have hmapC_inj : Function.Injective mapC := by
     rintro (⟨j₁, b₁⟩ | x₁) (⟨j₂, b₂⟩ | x₂) hEq
     · fin_cases b₁ <;> fin_cases b₂
@@ -851,12 +859,14 @@ private lemma regular_subcase_B1_embed {V : Type*} [Fintype V] [DecidableEq V]
         fin_cases b₁
         · exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
         · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
-      exact (Finset.mem_sdiff.mp x₂.2).2 ((show mapC (.inl (j₁, b₁)) = x₂.1 from hEq) ▸ hnot)
+      exact (Finset.mem_sdiff.mp x₂.property).2 ((show mapC (.inl (j₁, b₁)) =
+          x₂.val from hEq) ▸ hnot)
     · exfalso; have hnot : mapC (.inl (j₂, b₂)) ∈ M_R := by
         fin_cases b₂
         · exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
         · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
-      exact (Finset.mem_sdiff.mp x₁.2).2 ((show mapC (.inl (j₂, b₂)) = x₁.1 from hEq.symm) ▸ hnot)
+      exact (Finset.mem_sdiff.mp x₁.property).2 ((show mapC (.inl (j₂, b₂)) =
+          x₁.val from hEq.symm) ▸ hnot)
     · exact congrArg Sum.inr (Subtype.ext hEq)
   have hcard_eq : Fintype.card ((Fin q' × Fin 2) ⊕ R_rem) = Fintype.card (R : Set V) := by
     rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_coe,
@@ -865,11 +875,11 @@ private lemma regular_subcase_B1_embed {V : Type*} [Fintype V] [DecidableEq V]
     ((Fintype.bijective_iff_injective_and_card mapC).mpr ⟨hmapC_inj, hcard_eq⟩)
   let p_R : ↥(R : Set V) → Fin r := fun x ↦ match eR.symm x with
     | .inl (j, _) => ⟨r₀ + j.val, by have := j.isLt; omega⟩
-    | .inr y => (eRem y).1
+    | .inr y => (eRem y).val
   have hpR_ge : ∀ x : (R : Set V), r₀ ≤ (p_R x).val := fun x ↦ by
     dsimp only [p_R]; cases hsym : eR.symm x with
     | inl p => dsimp only; omega
-    | inr y => have hge := (Finset.mem_filter.mp (eRem y).2).2; dsimp only; omega
+    | inr y => have hge := (Finset.mem_filter.mp (eRem y).property).2; dsimp only; omega
   have hfib_mid : ∀ j : Fin q', ∀ x : (R : Set V),
       p_R x = ⟨r₀ + j.val, by have := j.isLt; omega⟩ → x = f j ∨ x = g j := fun j x hx ↦ by
     dsimp only [p_R] at hx; cases hsym : eR.symm x with
@@ -879,11 +889,11 @@ private lemma regular_subcase_B1_embed {V : Type*} [Fintype V] [DecidableEq V]
       subst hjj; have hx' : x = mapC (.inl (j', b)) := eR.symm_apply_eq.mp hsym
       fin_cases b; exacts [Or.inl hx', Or.inr hx']
     | inr y =>
-      rw [hsym] at hx; have hge := (Finset.mem_filter.mp (eRem y).2).2
+      rw [hsym] at hx; have hge := (Finset.mem_filter.mp (eRem y).property).2
       have hval := congrArg Fin.val hx; dsimp only at hval; omega
   have hfib_tail : ∀ i : Fin r, r₀ + q' ≤ i.val →
       ∀ x y : (R : Set V), p_R x = i → p_R y = i → x = y := fun i hi x y hx hy ↦ by
-    have haux : ∀ z : (R : Set V), p_R z = i → ∃ a : R_rem, eR.symm z = .inr a ∧ (eRem a).1 = i :=
+    have haux : ∀ z : (R : Set V), p_R z = i → ∃ a : R_rem, eR.symm z = .inr a ∧ (eRem a).val = i :=
       fun z hz ↦ by
         dsimp only [p_R] at hz; cases hsym : eR.symm z with
         | inl p =>
@@ -1010,10 +1020,10 @@ theorem edgeRamseyNumber₂_cliqueUnion_two_of_regular {V : Type*} [Fintype V] [
         rw [hR_fintype, Fintype.card_coe]; dsimp only [remComps]
         rw [card_fin_filter_ge hr₀_le, hR_card]; exact hcaseA)
       refine isContained_compl_of_split_partition e hI_ind p_I hpI_lt hpI_card
-        (fun b ↦ (eR b).1) (fun b ↦ (Finset.mem_filter.mp (eR b).2).2)
+        (fun b ↦ (eR b).val) (fun b ↦ (Finset.mem_filter.mp (eR b).property).2)
         (fun _ _ _ hx _ hy hne _ ↦ hne (eR.injective (Subtype.ext (hx.trans hy.symm))))
         (fun i _ ↦ ?_)
-      have hle1 : (Finset.univ.filter (fun b : (R : Set V) ↦ (eR b).1 = i)).card ≤ 1 :=
+      have hle1 : (Finset.univ.filter (fun b : (R : Set V) ↦ (eR b).val = i)).card ≤ 1 :=
         Finset.card_le_one.mpr fun _ hx _ hy ↦ eR.injective (Subtype.ext
           ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm))
       exact hle1.trans (hsz_pos i)

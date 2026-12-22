@@ -5,8 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.TopologicalIndex.Degree
+public import PaperLib.Combinatorics.TopologicalIndex.DegreePair
+public import PaperLib.Combinatorics.TopologicalIndex.Ratio
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Star
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Graph Irregularity Measures and Degree Variance
@@ -20,9 +26,12 @@ invariants on finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableR
    connected regularity characterization (`Connected.albertsonIrregularity_eq_zero_iff_isRegular`).
 2. **$\sigma$-irregularity** (`SimpleGraph.sigmaIrregularity`,
    $\sigma(G) = \sum_{uv \in E(G)} (d_u - d_v)^2$): nonnegativity, `⊥`/`⊤`/subsingleton/regular
-   vanishing, `Iso` invariance, `DecidableRel` congruence, connected regularity characterization,
-   comparison $\mathrm{irr}(G) \le \sigma(G)$, and strict gap bound
-   $\mathrm{irr}(G) + 2 \le \sigma(G)$ when an edge has $|d_u - d_v| \ge 2$.
+   vanishing, `Iso` invariance, `DecidableRel` congruence, Zagreb–forgotten identity
+   $\sigma(G) = F(G) - 2 M_2(G)$ and bound $\sigma(G) \le F(G)$, bridges to
+   `SimpleGraph.degreeTopologicalIndex` and `SimpleGraph.edgeDegreePairCount`, zero/positivity and
+   connected regularity characterizations, semiregular bipartite evaluation, comparison
+   $\mathrm{irr}(G) \le \sigma(G)$, and strict gap bound $\mathrm{irr}(G) + 2 \le \sigma(G)$
+   when an edge has $|d_u - d_v| \ge 2$.
 3. **Degree variance** (`SimpleGraph.degreeVariance`,
    $\mathrm{Var}(G) = \frac{1}{|V|} \sum_{u \in V} (d_u - \bar{d}(G))^2$): unconditional regularity
    characterization $\mathrm{Var}(G) = 0 \iff G.\mathrm{IsRegular}$, mean-square-error shift
@@ -34,10 +43,12 @@ invariants on finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableR
    $\sigma_t(G) = |V|^2\,\mathrm{Var}(G)$, unconditional regularity characterization, comparison
    $\sigma(G) \le \sigma_t(G)$, nonadjacent equal-degree equality criterion, and global spread bound
    $\sigma_t(G) \le \binom{|V|}{2}(\Delta(G) - \delta(G))^2$.
-5. **Path graphs, star graphs, trees, and nontrivial separation witnesses**: exact evaluations on
-   `pathGraph n` ($\mathrm{irr}(P_n) = \sigma(P_n) = 2$ and $\sigma_t(P_n) = 2(n - 2)$ for
-   $n \ge 3$; $0$ for $n \le 2$; unconditional $\sigma_t(P_n) = (n - 2)\,\sigma(P_n)$), coincidence
-   $\sigma(\mathrm{star}(c)) = \sigma_t(\mathrm{star}(c))$, the finite tree equality theorem
+5. **Cycles, path graphs, star graphs, trees, and nontrivial separation witnesses**: exact
+   evaluations on `cycleGraph m`, `pathGraph n` ($\mathrm{irr}(P_n) = \sigma(P_n) = 2$ and
+   $\sigma_t(P_n) = 2(n - 2)$ for $n \ge 3$; $0$ for $n \le 2$; unconditional
+   $\sigma_t(P_n) = (n - 2)\,\sigma(P_n)$), star graphs
+   ($\sigma(S(r)) = (n - 1)(n - 2)^2$ and coincidence $\sigma(\mathrm{star}(c)) =
+   \sigma_t(\mathrm{star}(c))$), the finite tree equality theorem
    ($\sigma(T) = \sigma_t(T) \iff \exists c,\, T = \mathrm{star}(c)$), and `Fin 4` witnesses ($P_4$
    and disconnected $(\mathrm{star}(0))^c \cong K_1 \sqcup K_3$).
 
@@ -46,8 +57,15 @@ invariants on finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableR
 - `SimpleGraph.albertsonIrregularity`, `SimpleGraph.albertsonIrregularity_eq_zero_iff`,
   `SimpleGraph.Connected.albertsonIrregularity_eq_zero_iff_isRegular`,
   `SimpleGraph.Iso.albertsonIrregularity_eq`.
-- `SimpleGraph.sigmaIrregularity`, `SimpleGraph.sigmaIrregularity_eq_zero_iff`,
+- `SimpleGraph.sigmaIrregularity`,
+  `SimpleGraph.sigmaIrregularity_eq_forgottenIndex_sub_two_mul_secondZagrebIndex`,
+  `SimpleGraph.sigmaIrregularity_le_forgottenIndex`,
+  `SimpleGraph.sigmaIrregularity_eq_degreeTopologicalIndex`,
+  `SimpleGraph.sigmaIrregularity_eq_sum_edgeDegreePairCount`,
+  `SimpleGraph.sigmaIrregularity_eq_zero_iff`, `SimpleGraph.sigmaIrregularity_pos_iff`,
   `SimpleGraph.Connected.sigmaIrregularity_eq_zero_iff_isRegular`,
+  `SimpleGraph.sigmaIrregularity_pos_of_connected_not_isRegular`,
+  `SimpleGraph.IsSemiregularBipartite.sigmaIrregularity_eq`,
   `SimpleGraph.albertsonIrregularity_le_sigmaIrregularity`,
   `SimpleGraph.albertsonIrregularity_add_two_le_sigmaIrregularity_of_adj`,
   `SimpleGraph.Iso.sigmaIrregularity_eq`.
@@ -63,7 +81,8 @@ invariants on finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableR
   `SimpleGraph.sigmaIrregularity_eq_sigmaTotalIrregularity_iff`,
   `SimpleGraph.sigmaTotalIrregularity_le_choose_two_mul_sq`,
   `SimpleGraph.Iso.sigmaTotalIrregularity_eq`.
-- `SimpleGraph.albertsonIrregularity_pathGraph_of_three_le`,
+- `SimpleGraph.sigmaIrregularity_cycleGraph`, `SimpleGraph.sigmaIrregularity_starGraph`,
+  `SimpleGraph.albertsonIrregularity_pathGraph_of_three_le`,
   `SimpleGraph.sigmaIrregularity_pathGraph_of_three_le`,
   `SimpleGraph.sigmaTotalIrregularity_pathGraph_of_three_le`,
   `SimpleGraph.sigmaTotalIrregularity_pathGraph`,
@@ -71,9 +90,14 @@ invariants on finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableR
   `SimpleGraph.IsTree.sigmaIrregularity_eq_sigmaTotalIrregularity_iff_exists_starGraph`,
   `SimpleGraph.sigmaIrregularity_lt_sigmaTotalIrregularity_pathGraph_four`,
   `SimpleGraph.exists_disconnected_sigmaIrregularity_eq_zero_not_isRegular_fin_four`.
+
+## References
+
+* Stijn Cambie, Jionghua Chang, *Maximum ratio of (graph) irregularities*, arXiv:2604.25341
+  (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -88,16 +112,6 @@ private lemma isRegularOfDegree_zero_of_subsingleton {V : Type*} [Fintype V] [Su
   rw [← G.card_neighborFinset_eq_degree]
   exact Finset.card_eq_zero.mpr (Finset.eq_empty_iff_forall_notMem.mpr fun v hv ↦
     G.ne_of_adj ((G.mem_neighborFinset u v).mp hv) (Subsingleton.elim u v))
-
-private lemma Connected.isRegular_of_forall_adj_degree_eq {V : Type*} {G : SimpleGraph V}
-    [G.LocallyFinite] (hG : G.Connected) (h : ∀ u v, G.Adj u v → G.degree u = G.degree v) :
-    G.IsRegular := by
-  obtain ⟨u₀⟩ := hG.nonempty
-  refine (G.isRegular_iff).mpr ⟨G.degree u₀, fun v ↦ ?_⟩
-  obtain ⟨p⟩ := hG.preconnected v u₀
-  induction p with
-  | nil => rfl
-  | cons hadj _ ih => exact (h _ _ hadj).trans ih
 
 private lemma edgeDegreeSum_eq_zero_iff_forall_adj {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w y x)
@@ -137,7 +151,8 @@ variable {V W : Type*}
 
 /-- The **Albertson irregularity** $\mathrm{irr}(G) = \sum_{uv \in E(G)} |d_u - d_v|$ of a finite
 simple graph `G`. -/
-noncomputable def albertsonIrregularity [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : ℝ :=
+@[expose] noncomputable def albertsonIrregularity [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] : ℝ :=
   G.edgeDegreeSum (fun x y ↦ |(x : ℝ) - (y : ℝ)|) (fun _ _ ↦ abs_sub_comm _ _)
 
 theorem albertsonIrregularity_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -194,7 +209,7 @@ theorem albertsonIrregularity_eq_zero_iff [Fintype V] (G : SimpleGraph V) [Decid
 theorem Connected.albertsonIrregularity_eq_zero_iff_isRegular [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) :
     G.albertsonIrregularity = 0 ↔ G.IsRegular :=
-  ⟨fun h ↦ hG.isRegular_of_forall_adj_degree_eq (G.albertsonIrregularity_eq_zero_iff.mp h),
+  ⟨fun h ↦ isRegular_of_forall_adj_degree_eq hG (G.albertsonIrregularity_eq_zero_iff.mp h),
     fun h ↦ h.albertsonIrregularity_eq_zero⟩
 
 end AlbertsonIrregularity
@@ -206,7 +221,7 @@ variable {V W : Type*}
 
 /-- The **$\sigma$-irregularity** $\sigma(G) = \sum_{uv \in E(G)} (d_u - d_v)^2$ of a finite
 simple graph `G`. -/
-def sigmaIrregularity [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : ℝ :=
+@[expose] def sigmaIrregularity [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : ℝ :=
   G.edgeDegreeSum (fun x y ↦ ((x : ℝ) - (y : ℝ)) ^ 2) (fun _ _ ↦ by ring)
 
 theorem sigmaIrregularity_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -229,6 +244,41 @@ theorem sigmaIrregularity_nonneg [Fintype V] (G : SimpleGraph V) [DecidableRel G
 
 @[simp, grind =] theorem sigmaIrregularity_bot [Fintype V] :
     (⊥ : SimpleGraph V).sigmaIrregularity = 0 := edgeDegreeSum_bot _ _
+
+/-- Exact algebraic decomposition $\sigma(G) = F(G) - 2 M_2(G)$ expressing
+`SimpleGraph.sigmaIrregularity` in terms of the forgotten topological index and the second Zagreb
+index. -/
+theorem sigmaIrregularity_eq_forgottenIndex_sub_two_mul_secondZagrebIndex [Fintype V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.sigmaIrregularity = G.forgottenIndex - 2 * G.secondZagrebIndex := by
+  have h : G.sigmaIrregularity + 2 * G.secondZagrebIndex = G.forgottenIndex := by
+    rw [sigmaIrregularity_def, forgottenIndex_def, secondZagrebIndex_def,
+      ← G.edgeDegreeSum_mul_left 2, ← G.edgeDegreeSum_add]
+    exact G.edgeDegreeSum_congr _ _ fun _ _ _ ↦ by ring
+  linarith
+
+/-- Upper comparison $\sigma(G) \le F(G)$. -/
+theorem sigmaIrregularity_le_forgottenIndex [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] : G.sigmaIrregularity ≤ G.forgottenIndex := by
+  rw [G.sigmaIrregularity_eq_forgottenIndex_sub_two_mul_secondZagrebIndex]
+  linarith [G.secondZagrebIndex_nonneg]
+
+/-- Bridge expressing `SimpleGraph.sigmaIrregularity` via `SimpleGraph.degreeTopologicalIndex`. -/
+theorem sigmaIrregularity_eq_degreeTopologicalIndex [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
+    G.sigmaIrregularity = G.degreeTopologicalIndex (fun x y ↦ (x - y) ^ 2) := by
+  rw [sigmaIrregularity_def,
+    G.degreeTopologicalIndex_eq_edgeDegreeSum (fun x y ↦ (x - y) ^ 2) (fun _ _ ↦ by ring)]
+
+/-- Grouped edge degree-pair formula for `SimpleGraph.sigmaIrregularity`: for any degree upper
+bound `B` with `G.maxDegree ≤ B`,
+$\sigma(G) = \sum_{i=1}^B \sum_{j=i}^B m_{i, j}(G) (i - j)^2$. -/
+theorem sigmaIrregularity_eq_sum_edgeDegreePairCount [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {B : ℕ} (hB : G.maxDegree ≤ B) :
+    G.sigmaIrregularity =
+      ∑ i ∈ Finset.Icc 1 B, ∑ j ∈ Finset.Icc i B,
+        (G.edgeDegreePairCount i j : ℝ) * ((i : ℝ) - (j : ℝ)) ^ 2 := by
+  rw [sigmaIrregularity_def, G.edgeDegreeSum_eq_sum_edgeDegreePairCount hB]
 
 theorem IsRegularOfDegree.sigmaIrregularity_eq_zero [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {d : ℕ} (h : G.IsRegularOfDegree d) : G.sigmaIrregularity = 0 := by
@@ -257,12 +307,36 @@ theorem sigmaIrregularity_eq_zero_iff [Fintype V] (G : SimpleGraph V) [Decidable
   exact G.edgeDegreeSum_eq_zero_iff_forall_adj _ (fun _ _ ↦ sq_nonneg _) fun _ _ ↦ by
     rw [sq_eq_zero_iff, sub_eq_zero, Nat.cast_inj]
 
+/-- Positivity characterization: `0 < G.sigmaIrregularity` iff some edge joins vertices of
+distinct degrees. -/
+theorem sigmaIrregularity_pos_iff [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    0 < G.sigmaIrregularity ↔ ∃ u v, G.Adj u v ∧ G.degree u ≠ G.degree v := by
+  rw [lt_iff_le_and_ne, and_iff_right G.sigmaIrregularity_nonneg, ne_comm, ne_eq,
+    G.sigmaIrregularity_eq_zero_iff]
+  push Not
+  rfl
+
 /-- On a connected finite simple graph, `G.sigmaIrregularity = 0` iff `G` is regular. -/
 theorem Connected.sigmaIrregularity_eq_zero_iff_isRegular [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) :
     G.sigmaIrregularity = 0 ↔ G.IsRegular :=
-  ⟨fun h ↦ hG.isRegular_of_forall_adj_degree_eq (G.sigmaIrregularity_eq_zero_iff.mp h),
+  ⟨fun h ↦ isRegular_of_forall_adj_degree_eq hG (G.sigmaIrregularity_eq_zero_iff.mp h),
     fun h ↦ h.sigmaIrregularity_eq_zero⟩
+
+/-- Any connected non-regular finite simple graph has strictly positive
+`SimpleGraph.sigmaIrregularity`. -/
+theorem sigmaIrregularity_pos_of_connected_not_isRegular [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (hc : G.Connected) (hreg : ¬ G.IsRegular) :
+    0 < G.sigmaIrregularity :=
+  lt_of_le_of_ne G.sigmaIrregularity_nonneg
+    (Ne.symm (mt hc.sigmaIrregularity_eq_zero_iff_isRegular.mp hreg))
+
+/-- Exact evaluation of `SimpleGraph.sigmaIrregularity` on `(r, s)`-semiregular bipartite graphs:
+$\sigma(G) = |E(G)| (r - s)^2$. -/
+theorem IsSemiregularBipartite.sigmaIrregularity_eq [Fintype V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {r s : ℕ} (h : G.IsSemiregularBipartite r s) :
+    G.sigmaIrregularity = (#G.edgeFinset : ℝ) * ((r : ℝ) - (s : ℝ)) ^ 2 := by
+  rw [sigmaIrregularity_def, h.edgeDegreeSum_eq]
 
 /-- Comparison inequality $\mathrm{irr}(G) \le \sigma(G)$ (since $|d_u - d_v| \in \mathbb{N}$). -/
 theorem albertsonIrregularity_le_sigmaIrregularity [Fintype V] (G : SimpleGraph V)
@@ -302,7 +376,8 @@ variable {V W : Type*}
 
 /-- The **degree variance** $\mathrm{Var}(G) = \frac{1}{|V|} \sum_{u \in V} (d_u - \bar{d}(G))^2$
 of a finite simple graph `G` (defaulting to `0` when `V` is empty via division by `0`). -/
-noncomputable def degreeVariance [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : ℝ :=
+@[expose] noncomputable def degreeVariance [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] : ℝ :=
   (∑ u : V, ((G.degree u : ℝ) - G.averageDegree) ^ 2) / (Fintype.card V : ℝ)
 
 theorem degreeVariance_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -420,7 +495,7 @@ variable {V W : Type*}
 /-- The **total $\sigma$-irregularity**
 $\sigma_t(G) = \sum_{\{u, v\} \subseteq V,\, u \ne v} (d_u - d_v)^2$ of a finite simple graph `G`,
 defined without `[DecidableEq V]` via `(⊤ : SimpleGraph V).symEdgeWeightSum`. -/
-noncomputable def sigmaTotalIrregularity [Fintype V] (G : SimpleGraph V)
+@[expose] noncomputable def sigmaTotalIrregularity [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : ℝ :=
   let _ := Classical.decEq V
   (⊤ : SimpleGraph V).symEdgeWeightSum
@@ -790,6 +865,43 @@ theorem sigmaTotalIrregularity_pathGraph (n : ℕ) :
   · have hn2 : n ≤ 2 := by omega
     rw [sigmaTotalIrregularity_pathGraph_of_le_two hn2, sigmaIrregularity_pathGraph_of_le_two hn2,
       mul_zero]
+
+/-- Exact evaluation of `SimpleGraph.sigmaIrregularity` on cycle graphs:
+`(cycleGraph m).sigmaIrregularity = 0` for all `m : ℕ`. -/
+theorem sigmaIrregularity_cycleGraph (m : ℕ) :
+    (cycleGraph m).sigmaIrregularity = 0 := by
+  match m with
+  | 0 | 1 => exact sigmaIrregularity_eq_zero_of_subsingleton _
+  | 2 =>
+      exact IsRegularOfDegree.sigmaIrregularity_eq_zero (d := 1) fun v ↦ by fin_cases v <;> decide
+  | _ + 3 => exact IsRegularOfDegree.sigmaIrregularity_eq_zero fun _ ↦ cycleGraph_degree_three_le
+
+private lemma isSemiregularBipartite_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
+    (starGraph r).IsSemiregularBipartite (Fintype.card V - 1) 1 := by
+  refine ⟨{r}, {r}ᶜ, Set.union_compl_self {r}, IsBipartiteWith.starGraph r, ?_, ?_⟩
+  · rintro u rfl
+    exact degree_starGraph_center
+  · intro w hw
+    exact degree_starGraph_of_ne_center hw
+
+private lemma card_edgeFinset_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
+    #(starGraph r).edgeFinset = Fintype.card V - 1 := by
+  have hsum := (starGraph r).sum_degrees_eq_twice_card_edges
+  rw [← Finset.add_sum_erase Finset.univ (fun v ↦ (starGraph r).degree v) (Finset.mem_univ r),
+    degree_starGraph_center,
+    Finset.sum_congr rfl fun v hv ↦
+      degree_starGraph_of_ne_center (Finset.mem_erase.mp hv).1,
+    Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ r), Finset.card_univ,
+    smul_eq_mul, mul_one] at hsum
+  omega
+
+/-- Exact evaluation of `SimpleGraph.sigmaIrregularity` on the star graph `starGraph r`:
+$\sigma(S_n) = (n - 1)(n - 2)^2$ (written uniformly via `Fintype.card V - 1`). -/
+theorem sigmaIrregularity_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
+    (starGraph r).sigmaIrregularity =
+      ((Fintype.card V - 1 : ℕ) : ℝ) * (((Fintype.card V - 1 : ℕ) : ℝ) - 1) ^ 2 := by
+  rw [(isSemiregularBipartite_starGraph r).sigmaIrregularity_eq, card_edgeFinset_starGraph r,
+    Nat.cast_one]
 
 /-- On every star graph `starGraph c`, $\sigma$ and $\sigma_t$ coincide. -/
 theorem sigmaIrregularity_starGraph_eq_sigmaTotalIrregularity {V : Type*} [Fintype V]

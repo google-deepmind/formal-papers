@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.Bochner.Star
 
 /-!
 # `L²` Hilbert `C*`-Modules over Measure Spaces
@@ -34,9 +35,8 @@ dense Bochner-integrable adjoint domain.
 
 ## Main declarations
 
-* `CStarAlgebra.integral_star`, `CStarAlgebra.integral_nonneg_of_ae`,
-  `CStarAlgebra.integral_nonneg`, `CStarAlgebra.integral_mono_ae`, `CStarAlgebra.integral_mono`,
-  `CStarAlgebra.integral_eq_zero_iff_of_nonneg_ae`, `CStarAlgebra.integral_eq_zero_iff_of_nonneg`.
+* `CStarAlgebra.integral_eq_zero_iff_of_nonneg_ae`,
+  `CStarAlgebra.integral_eq_zero_iff_of_nonneg`.
 * `CStarModule.opSMulCLM`, `CStarModule.integral_op_smul`, `CStarModule.integral_inner_left`,
   `CStarModule.integral_inner_right`, `CStarModule.aestronglyMeasurable_inner`,
   `CStarModule.integrable_inner_of_memLp`, `CStarModule.norm_integral_inner_le`,
@@ -48,11 +48,16 @@ dense Bochner-integrable adjoint domain.
 * `CStarModule.nontrivial_l2CStarModule_witness`,
   `CStarModule.ofLpCLM_norm_strict_lt_witness`,
   `CStarModule.analysisAdjointable_bool_witness`.
+
+## References
+
+* Hatim Labrigui, Mohamed Rossafi, Abdeslam Touri, Nadia Assila, *Integral Operator Frames on
+  Hilbert C*-modules*, arXiv:2301.07217 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
-open scoped ComplexOrder CStarAlgebra InnerProductSpace ENNReal NNReal
+open scoped ComplexOrder CStarAlgebra InnerProductSpace ENNReal NNReal WithCStarModule
 open Filter MeasureTheory Topology
 
 /-! ### Bochner Integral Positivity and Order in `C*`-Algebras -/
@@ -67,72 +72,10 @@ private noncomputable def toUnitizationLI (A : Type*) [NonUnitalCStarAlgebra A] 
       map_smul' c x := (Unitization.inrNonUnitalStarAlgHom ℂ A).map_smul c x }
   norm_map' := Unitization.norm_inr
 
-private noncomputable def starLinearIsometryReal (A : Type*) [NonUnitalCStarAlgebra A] :
-    A →ₗᵢ[ℝ] A where
-  toFun := star
-  map_add' := star_add
-  map_smul' r a := by simp
-  norm_map' := norm_star
-
 section BochnerOrder
 
 variable {A Ω : Type*} [NonUnitalCStarAlgebra A] [MeasurableSpace Ω] {μ : Measure Ω}
-
-/-- Bochner integration commutes with `star` in any `C*`-algebra. -/
-theorem integral_star (f : Ω → A) : ∫ ω, star (f ω) ∂μ = star (∫ ω, f ω ∂μ) :=
-  (starLinearIsometryReal A).integral_comp_comm f
-
-variable [PartialOrder A] [StarOrderedRing A]
-
-/-- If `f : Ω → A` is almost everywhere nonnegative in the `C*`-spectral order, then its Bochner
-integral is nonnegative. -/
-theorem integral_nonneg_of_ae {f : Ω → A} (hf : ∀ᵐ ω ∂μ, 0 ≤ f ω) : 0 ≤ ∫ ω, f ω ∂μ := by
-  by_cases hfi : Integrable f μ
-  · rw [← Unitization.inr_nonneg_iff,
-      show ((∫ ω, f ω ∂μ : A) : A⁺¹) = toUnitizationLI A (∫ ω, f ω ∂μ) from rfl,
-      ← (toUnitizationLI A).integral_comp_comm f,
-      TauCeti.nonneg_iff_forall_stateSpace_nonneg]
-    intro φ hφ
-    let L : A⁺¹ →L[ℂ] ℂ := WeakDual.toStrongDual φ
-    have hfin : Integrable (fun ω ↦ (f ω : A⁺¹)) μ :=
-      (toUnitizationLI A).toContinuousLinearMap.integrable_comp hfi
-    have hL : Integrable (fun ω ↦ L (f ω : A⁺¹)) μ := L.integrable_comp hfin
-    change 0 ≤ L (∫ ω, (f ω : A⁺¹) ∂μ)
-    rw [← L.integral_comp_comm hfin]
-    have hre : 0 ≤ (∫ ω, L (f ω : A⁺¹) ∂μ).re := by
-      change 0 ≤ RCLike.re (∫ ω, L (f ω : A⁺¹) ∂μ)
-      rw [← integral_re hL]
-      refine MeasureTheory.integral_nonneg_of_ae ?_
-      filter_upwards [hf] with ω hω
-      exact (Complex.nonneg_iff.mp (TauCeti.map_nonneg_of_mem_stateSpace hφ
-        (Unitization.inr_nonneg_iff.mpr hω))).1
-    have him : (∫ ω, L (f ω : A⁺¹) ∂μ).im = 0 := by
-      change RCLike.im (∫ ω, L (f ω : A⁺¹) ∂μ) = 0
-      rw [← integral_im hL]
-      rw [integral_congr_ae (g := fun _ ↦ (0 : ℝ)) ?_, integral_zero]
-      filter_upwards [hf] with ω hω
-      exact (Complex.nonneg_iff.mp (TauCeti.map_nonneg_of_mem_stateSpace hφ
-        (Unitization.inr_nonneg_iff.mpr hω))).2.symm
-    exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
-  · rw [integral_undef hfi]
-
-/-- If `f : Ω → A` is everywhere nonnegative, then `0 ≤ ∫ ω, f ω ∂μ`. -/
-theorem integral_nonneg {f : Ω → A} (hf : ∀ ω, 0 ≤ f ω) : 0 ≤ ∫ ω, f ω ∂μ :=
-  integral_nonneg_of_ae (Eventually.of_forall hf)
-
-/-- Monotonicity of the Bochner integral in the `C*`-spectral order under almost-everywhere
-inequality. -/
-theorem integral_mono_ae {f g : Ω → A} (hf : Integrable f μ) (hg : Integrable g μ)
-    (hle : ∀ᵐ ω ∂μ, f ω ≤ g ω) : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ := by
-  rw [← sub_nonneg, ← integral_sub hg hf]
-  refine integral_nonneg_of_ae ?_
-  filter_upwards [hle] with ω hω
-  exact sub_nonneg.mpr hω
-
-/-- Monotonicity of the Bochner integral in the `C*`-spectral order. -/
-theorem integral_mono {f g : Ω → A} (hf : Integrable f μ) (hg : Integrable g μ)
-    (hle : ∀ ω, f ω ≤ g ω) : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ :=
-  integral_mono_ae hf hg (Eventually.of_forall hle)
+  [PartialOrder A] [StarOrderedRing A]
 
 /-- An integrable almost-everywhere nonnegative `A`-valued function has zero Bochner integral if
 and only if it vanishes almost everywhere. -/
@@ -154,13 +97,13 @@ theorem integral_eq_zero_iff_of_nonneg_ae {f : Ω → A} (hf : ∀ᵐ ω ∂μ, 
   let D₀ : Set A := D \ {0}
   have hD₀_cnt : D₀.Countable := hD_cnt.mono Set.sdiff_subset
   have hD₀_mem : ∀ d : D₀, ∃ φ ∈ Set.extremePoints ℝ (TauCeti.stateSpace A⁺¹),
-      φ (d.1 : A⁺¹) = ‖d.1‖ := by
+      φ (d.val : A⁺¹) = ‖d.val‖ := by
     rintro ⟨d, hdD, hd0⟩
     have hd_ne : (d : A⁺¹) ≠ 0 := fun h ↦ hd0 (Set.mem_singleton_iff.mpr
       (Unitization.inr_injective (h.trans (Unitization.inr_zero ℂ).symm)))
     have _ : Nontrivial A⁺¹ := ⟨(d : A⁺¹), 0, hd_ne⟩
     obtain ⟨ω₀, hω₀, hdg⟩ := hD_sub hdD
-    have hd_nn : 0 ≤ (d : A⁺¹) := Unitization.inr_nonneg_iff.mpr (hdg ▸ hω₀)
+    have hd_nn : 0 ≤ (d : A⁺¹) := (Unitization.inr_nonneg_iff ℂ).mpr (hdg ▸ hω₀)
     obtain ⟨φ, hφ, hval⟩ := TauCeti.exists_mem_extremePoints_stateSpace_apply_eq_norm hd_nn
     refine ⟨φ, hφ, ?_⟩
     rw [hval, Unitization.norm_inr]
@@ -176,7 +119,7 @@ theorem integral_eq_zero_iff_of_nonneg_ae {f : Ω → A} (hf : ∀ᵐ ω ∂μ, 
     have hre_nn : ∀ᵐ ω ∂μ, 0 ≤ (φ d (g ω : A⁺¹)).re := by
       filter_upwards [hg_nn] with ω hω
       exact (Complex.nonneg_iff.mp (TauCeti.map_nonneg_of_mem_stateSpace (hφ_mem d).1
-        (Unitization.inr_nonneg_iff.mpr hω))).1
+        ((Unitization.inr_nonneg_iff ℂ).mpr hω))).1
     have hre_zero : ∫ ω, (φ d (g ω : A⁺¹)).re ∂μ = 0 := by
       change ∫ ω, RCLike.re (L (g ω : A⁺¹)) ∂μ = 0
       rw [integral_re hL, L.integral_comp_comm hg_unit]
@@ -283,7 +226,7 @@ theorem integral_inner_right [CompleteSpace E] {f : Ω → E} (hf : Integrable f
     ∫ ω, ⟪f ω, y⟫_A ∂μ = ⟪∫ ω, f ω ∂μ, y⟫_A := by
   have heq : (fun ω ↦ ⟪f ω, y⟫_A) = fun ω ↦ star ⟪y, f ω⟫_A := by
     funext ω; exact (star_inner y (f ω)).symm
-  rw [heq, CStarAlgebra.integral_star, integral_inner_left hf y, star_inner]
+  rw [heq, MeasureTheory.integral_star, integral_inner_left hf y, star_inner]
 
 /-- Strong measurability of pointwise `A`-valued inner products. -/
 lemma aestronglyMeasurable_inner {f g : Ω → E} (hf : AEStronglyMeasurable f μ)
@@ -472,7 +415,7 @@ noncomputable instance instCStarModule : CStarModule A (WithCStarModuleLp A E μ
     rw [integral_congr_ae hcon, integral_add
       (integrable_inner_of_memLp (Lp.memLp x.toLp) (Lp.memLp y.toLp))
       (integrable_inner_of_memLp (Lp.memLp x.toLp) (Lp.memLp z.toLp))]
-  inner_self_nonneg {x} := CStarAlgebra.integral_nonneg fun _ ↦ inner_self_nonneg
+  inner_self_nonneg {x} := MeasureTheory.integral_nonneg fun _ ↦ inner_self_nonneg
   inner_self {x} := by
     rw [inner_def]
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -489,12 +432,12 @@ noncomputable instance instCStarModule : CStarModule A (WithCStarModuleLp A E μ
       filter_upwards [Lp.coeFn_zero E 2 μ] with ω hω
       change ⟪(0 : Lp E 2 μ) ω, (0 : Lp E 2 μ) ω⟫_A = 0
       rw [hω, Pi.zero_apply, inner_zero_left]
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     simp only [inner_def]
     have hcon : (fun ω ↦ ⟪x.toLp ω, (a • y).toLp ω⟫_A) =ᵐ[μ]
         fun ω ↦ a * ⟪x.toLp ω, y.toLp ω⟫_A := by
       filter_upwards [toLp_smul_op_coeFn a y] with ω hω
-      rw [hω, inner_op_smul_right]
+      rw [hω, inner_smul_right]
     rw [integral_congr_ae hcon,
       integral_const_mul_of_integrable
         (integrable_inner_of_memLp (Lp.memLp x.toLp) (Lp.memLp y.toLp))]
@@ -506,7 +449,7 @@ noncomputable instance instCStarModule : CStarModule A (WithCStarModuleLp A E μ
       rw [toLp_smul_complex, hω, Pi.smul_apply, inner_smul_right_complex]
     rw [integral_congr_ae hcon, integral_smul]
   star_inner x y := by
-    simp only [inner_def, ← CStarAlgebra.integral_star, star_inner]
+    simp only [inner_def, ← MeasureTheory.integral_star, star_inner]
   norm_eq_sqrt_norm_inner_self x := rfl
 
 /-- Normed additive commutative group structure on `WithCStarModuleLp A E μ`. -/
@@ -752,7 +695,7 @@ theorem dense_integrableAdjointSubmodule (T : Ω → AdjointableMap A E F)
   change (S : Set (Lp F 2 μ)) = Set.univ
   have hS_closed : IsClosed (S : Set (Lp F 2 μ)) := Submodule.isClosed_topologicalClosure _
   have hsf : ∀ f : Lp.simpleFunc F 2 μ, (f : Lp F 2 μ) ∈ S := by
-    refine Lp.simpleFunc.induction (hp_pos := by norm_num) (hp_ne_top := by norm_num) ?_ ?_
+    refine Lp.simpleFunc.induction (hp_ne_top := by norm_num) ?_ ?_
     · intro c s hs hμs
       obtain ⟨g, hg_sm, hg_ae⟩ := hTadj c
       let sn : ℕ → Set Ω := fun n ↦ s ∩ {ω | ‖g ω‖ ≤ (n : ℝ)}
@@ -891,7 +834,7 @@ noncomputable def analysisAdjointable (T : Ω → AdjointableMap A E F) (B : ℝ
         _ = ‖∫ ω, ⟪T ω x, T ω x⟫_A ∂μ‖ := by rw [hR₀_inner x]
         _ ≤ ‖B • ⟪x, x⟫_A‖ :=
             CStarAlgebra.norm_le_norm_of_le_of_nonneg (hBessel x)
-              (CStarAlgebra.integral_nonneg fun _ ↦ inner_self_nonneg)
+              (MeasureTheory.integral_nonneg fun _ ↦ inner_self_nonneg)
         _ = B * ‖x‖ ^ 2 := by
             rw [norm_smul, Real.norm_of_nonneg hB, CStarModule.norm_sq_eq A]
         _ = (√B * ‖x‖) ^ 2 := by rw [mul_pow, Real.sq_sqrt hB]
@@ -906,26 +849,26 @@ noncomputable def analysisAdjointable (T : Ω → AdjointableMap A E F) (B : ℝ
     exact (denseRange_ofLpCLM A F μ).dense_image (ofLpCLM A F μ).continuous
       (dense_integrableAdjointSubmodule μ T hTadj)
   let S₀ : D →ₗ[ℂ] E :=
-    { toFun g := ∫ ω, (T ω).adjoint (g.1 ω) ∂μ
+    { toFun g := ∫ ω, (T ω).adjoint (g.val ω) ∂μ
       map_add' g₁ g₂ := by
-        have hcon : (fun ω ↦ (T ω).adjoint ((g₁ + g₂).1 ω)) =ᵐ[μ]
-            fun ω ↦ (T ω).adjoint (g₁.1 ω) + (T ω).adjoint (g₂.1 ω) := by
-          filter_upwards [Lp.coeFn_add g₁.1 g₂.1] with ω hω
-          change (T ω).adjoint ((g₁.1 + g₂.1) ω) = _
+        have hcon : (fun ω ↦ (T ω).adjoint ((g₁ + g₂).val ω)) =ᵐ[μ]
+            fun ω ↦ (T ω).adjoint (g₁.val ω) + (T ω).adjoint (g₂.val ω) := by
+          filter_upwards [Lp.coeFn_add g₁.val g₂.val] with ω hω
+          change (T ω).adjoint ((g₁.val + g₂.val) ω) = _
           rw [hω, Pi.add_apply, map_add]
-        rw [integral_congr_ae hcon, integral_add g₁.2 g₂.2]
+        rw [integral_congr_ae hcon, integral_add g₁.property g₂.property]
       map_smul' c g := by
         rw [RingHom.id_apply]
-        have hcon : (fun ω ↦ (T ω).adjoint ((c • g).1 ω)) =ᵐ[μ]
-            fun ω ↦ c • (T ω).adjoint (g.1 ω) := by
-          filter_upwards [Lp.coeFn_smul c g.1] with ω hω
-          change (T ω).adjoint ((c • g.1) ω) = _
+        have hcon : (fun ω ↦ (T ω).adjoint ((c • g).val ω)) =ᵐ[μ]
+            fun ω ↦ c • (T ω).adjoint (g.val ω) := by
+          filter_upwards [Lp.coeFn_smul c g.val] with ω hω
+          change (T ω).adjoint ((c • g.val) ω) = _
           rw [hω, Pi.smul_apply, map_smul]
         rw [integral_congr_ae hcon, integral_smul] }
   have hadj_D : ∀ (y : E) (g : D), ⟪R y, e g⟫_A = ⟪y, S₀ g⟫_A := fun y g ↦ by
-    change ⟪ofLpCLM A F μ ((hmem y).toLp _), ofLpCLM A F μ g.1⟫_A =
-      ⟪y, ∫ ω, (T ω).adjoint (g.1 ω) ∂μ⟫_A
-    rw [inner_ofLpCLM, ← integral_inner_left g.2 y]
+    change ⟪ofLpCLM A F μ ((hmem y).toLp _), ofLpCLM A F μ g.val⟫_A =
+      ⟪y, ∫ ω, (T ω).adjoint (g.val ω) ∂μ⟫_A
+    rw [inner_ofLpCLM, ← integral_inner_left g.property y]
     refine integral_congr_ae ?_
     filter_upwards [(hmem y).coeFn_toLp] with ω hω
     rw [hω, (T ω).inner_map_left]
@@ -1003,7 +946,7 @@ theorem norm_analysisAdjointable_le (T : Ω → AdjointableMap A E F)
           rw [inner_analysisAdjointable]
       _ ≤ ‖B • ⟪x, x⟫_A‖ :=
           CStarAlgebra.norm_le_norm_of_le_of_nonneg (hBessel x)
-            (CStarAlgebra.integral_nonneg fun _ ↦ inner_self_nonneg)
+            (MeasureTheory.integral_nonneg fun _ ↦ inner_self_nonneg)
       _ = B * ‖x‖ ^ 2 := by rw [norm_smul, Real.norm_of_nonneg hB, CStarModule.norm_sq_eq A]
       _ = (√B * ‖x‖) ^ 2 := by rw [mul_pow, Real.sq_sqrt hB]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp hsq

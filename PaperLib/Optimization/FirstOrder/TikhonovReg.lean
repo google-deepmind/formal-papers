@@ -56,6 +56,12 @@ coercivity, and unique solvability under standard Lean axioms:
   `InnerProductSpace.norm_tikhonovCurve_le_of_isMinOn`,
   `InnerProductSpace.norm_tikhonovCurve_le_minNormMinimizer`,
   `InnerProductSpace.tikhonovCurve_neg_id_real`.
+
+## References
+
+* Szilárd Csaba László, *On the strong convergence of the trajectories of a Tikhonov regularized
+  second order dynamical system with asymptotically vanishing damping*, arXiv:2202.08980 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

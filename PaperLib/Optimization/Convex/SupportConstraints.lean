@@ -324,10 +324,10 @@ theorem card_le_finrank_of_convexProgram_support {E ι : Type*}
   let p : Option T₀ → E := fun q ↦
     match q with
     | none => xStar
-    | some i => (herase i.1 (hT₀T i.2)).choose
+    | some i => (herase i.val (hT₀T i.property)).choose
   have hp_spec : ∀ i : T₀,
-      p (some i) ∈ convexProgramFeasibleSet X C (s.erase i.1) ∧ J (p (some i)) < J xStar :=
-    fun i ↦ (herase i.1 (hT₀T i.2)).choose_spec
+      p (some i) ∈ convexProgramFeasibleSet X C (s.erase i.val) ∧ J (p (some i)) < J xStar :=
+    fun i ↦ (herase i.val (hT₀T i.property)).choose_spec
   have hcard : Fintype.card (Option T₀) = Module.finrank ℝ E + 2 := by
     rw [Fintype.card_option, Fintype.card_coe, hT₀_card]
   have hnot_ind : ¬ AffineIndependent ℝ p := by
@@ -371,7 +371,7 @@ theorem card_le_finrank_of_convexProgram_support {E ι : Type*}
           cases q with
           | none => exact ⟨hx_mem'.1, hx_mem'.2 k hk⟩
           | some i =>
-            have hne : i.1 ≠ k := by
+            have hne : i.val ≠ k := by
               intro heq
               have hqi : (some i : Option T₀) = qk := by
                 simp only [qk, Option.some.injEq]
@@ -386,7 +386,7 @@ theorem card_le_finrank_of_convexProgram_support {E ι : Type*}
           cases q with
           | none => exact absurd hq hnone_B
           | some i =>
-            have hne : i.1 ≠ k := by
+            have hne : i.val ≠ k := by
               intro heq
               have hqi : (some i : Option T₀) = qk := by
                 simp only [qk, Option.some.injEq]
@@ -401,7 +401,7 @@ theorem card_le_finrank_of_convexProgram_support {E ι : Type*}
         cases q with
         | none => exact absurd hq hnone_B
         | some i =>
-          have hne : k ≠ i.1 := fun heq ↦ hkT (heq ▸ i.2)
+          have hne : k ≠ i.val := fun heq ↦ hkT (heq ▸ i.property)
           have hi_mem := mem_convexProgramFeasibleSet_iff.mp (hp_spec i).1
           exact ⟨hi_mem.1, hi_mem.2 k (Finset.mem_erase.mpr ⟨hne, hk⟩)⟩
       exact hmem.2

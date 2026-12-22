@@ -34,6 +34,11 @@ positive `C^n` Radon–Nikodym volume ratio `g₁.volumeRatio g₂`.
 * `volumeRatio`, `volumeRatio_eq_chartVolumeDensity_div`, `contMDiff_volumeRatio`,
   `volume_eq_withDensity_volumeRatio`, `integral_volume_eq_integral_volumeRatio_smul`,
   `tendstoUniformly_volumeRatio_of_tendsto_frameTopology`
+
+## References
+
+* Susovan Pal, *Identifiability and Consistent Recovery for the Unnormalized Graph Laplace
+  Operators*, arXiv:2610.17032 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +240,8 @@ theorem volume_singleton_zeroDim_eq_one :
       (fun z _ ↦ by rw [WithMetric.mem_chartAt_source_iff (I := 𝓘(ℝ, E0))]; simp),
     TauCeti.chartRiemannianVolume_apply (I := 𝓘(ℝ, E0)) p0 MeasurableSet.univ, himg]
   have hfin : Module.finrank ℝ E0 = 0 := by simp [E0]
-  have _ : IsEmpty (Fin (Module.finrank ℝ E0)) := ⟨fun i ↦ Nat.not_lt_zero i.1 (i.2.trans_eq hfin)⟩
+  have _ : IsEmpty (Fin (Module.finrank ℝ E0)) :=
+    ⟨fun i ↦ Nat.not_lt_zero i.val (i.isLt.trans_eq hfin)⟩
   have hdens : ∀ y : E0,
       TauCeti.chartVolumeDensity (I := 𝓘(ℝ, E0)) p0 ((extChartAt 𝓘(ℝ, E0) p0).symm y) = 1 :=
     fun _ ↦ by rw [TauCeti.chartVolumeDensity_def, Matrix.det_isEmpty, Real.sqrt_one]
@@ -308,7 +314,8 @@ private lemma edist_extChartAt_ray_ge
   have hx₀_base : x₀ ∈ T.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) x₀
   have hu_eq : u = T.continuousLinearMapAt ℝ x₀ v := by
     rw [TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H x₀)]
-    exact mvfderiv_apply_eq_mfderiv_apply (extChartAt I x₀) x₀ v
+    exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (extChartAt I x₀) x₀ v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)
   have hsymm_u : T.symmL ℝ x₀ u = v := by
     rw [hu_eq, Trivialization.symmL_apply _ hx₀_base, Trivialization.continuousLinearMapAt_apply,
       Trivialization.linearMapAt_apply]; simp [hx₀_base]
@@ -367,7 +374,7 @@ private lemma edist_extChartAt_ray_ge
             (TauCeti.Manifold.hasMFDerivAt_curveVelocity hγ_mdiff)
           change deriv ((ℓ ∘ extChartAt I x₀) ∘ γ) t = _
           rw [hvel.deriv, ℓ.mvfderiv_comp_apply he_mdiff, TauCeti.Manifold.curveVelocity_apply,
-            mvfderiv_apply_eq_mfderiv_apply,
+            mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
             ← TangentBundle.continuousLinearMapAt_trivializationAt hy_src]; rfl
         rw [← ofReal_norm, ← ENNReal.ofReal_mul h1mδ, ← ofReal_norm]
         refine ENNReal.ofReal_le_ofReal ?_; rw [hderiv_eq]
@@ -399,7 +406,8 @@ theorem tendsto_edist_extChartAt_ray_div
   let T := trivializationAt E (TangentSpace I) x₀
   have hu_eq : u = T.continuousLinearMapAt ℝ x₀ v := by
     rw [TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H x₀)]
-    exact mvfderiv_apply_eq_mfderiv_apply (extChartAt I x₀) x₀ v
+    exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (extChartAt I x₀) x₀ v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)
   have hnorm_v : ‖v‖ = Real.sqrt (g.inner x₀ v v) := norm_eq_sqrt_real_inner v
   rw [← hnorm_v]; refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
   by_cases hv0 : ‖v‖ = 0

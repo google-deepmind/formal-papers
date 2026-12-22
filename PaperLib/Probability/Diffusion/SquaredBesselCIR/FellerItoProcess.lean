@@ -28,6 +28,12 @@ This module develops continuous $L^2$ Itô processes on `TauCeti` and
   `ProbabilityTheory.isL2ItoProcess_zero_diff_affine`, and
   `ProbabilityTheory.not_isL2ItoProcess_zero_of_pos_drift`: closure under subtraction and affine
   time shifts, together with base and sharpness witnesses.
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,8 +107,8 @@ private lemma map_timeMeasure_restrict_Ioc_le {T a b : ℝ≥0} (hbT : b ≤ T) 
 
 private lemma bi_memLp_tm {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
     (hH : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
-    MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) := by
-  simpa only [NNReal.comap_volume_restrict_Ioc, timeMeasure_def] using hH.memLp T
+    MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
+  hH.memLp_timeMeasure T
 
 private lemma ae_ii_of_tm {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
     (hN : ∀ N : ℕ, ∀ᵐ ω ∂P, Integrable (fun r : ℝ≥0 ↦ H r ω) (timeMeasure N)) :
@@ -194,12 +200,12 @@ theorem IsL2ItoProcess.lintegral_sq_runningSupNorm_lt_top {ℱ : Filtration ℝ�
         rcases le_total a b with h | h <;> [rw [max_eq_right h]; rw [max_eq_left h]]
         · exact le_add_self
         · exact le_self_add
-      calc (a + b) ^ 2 ≤ (2 * max a b) ^ 2 := pow_le_pow_left' h1 2
+      calc (a + b) ^ 2 ≤ (2 * max a b) ^ 2 := pow_le_pow_left h1 2
         _ = 4 * (max a b) ^ 2 := by rw [mul_pow]; norm_num
         _ ≤ 4 * a ^ 2 + 4 * b ^ 2 := (mul_le_mul_right h2 4).trans_eq (mul_add 4 _ _)
     calc (runningSupNorm X T ω) ^ 2
         ≤ ((‖X 0 ω‖ₑ + ∫⁻ r, ‖μ r ω‖ₑ ∂timeMeasure T) + runningSupNorm I T ω) ^ 2 :=
-          pow_le_pow_left' hsup 2
+          pow_le_pow_left hsup 2
       _ ≤ 4 * (4 * ‖X 0 ω‖ₑ ^ 2 + 4 * (∫⁻ r, ‖μ r ω‖ₑ ∂timeMeasure T) ^ 2) +
             4 * (runningSupNorm I T ω) ^ 2 :=
           (hsq2 _ _).trans (add_le_add (mul_le_mul_right (hsq2 _ _) 4) le_rfl)
@@ -230,10 +236,11 @@ theorem IsL2ItoProcess.memLp_eval {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 �
   have hsq_lt : eLpNorm (X t) 2 P ^ 2 < ⊤ := by
     rw [hpow]
     exact lt_of_le_of_lt (lintegral_mono_ae (hX.ae_continuous_X.mono fun _ hω ↦
-      pow_le_pow_left' (le_runningSupNorm_of_continuous hω le_rfl) 2))
+      pow_le_pow_left (le_runningSupNorm_of_continuous hω le_rfl) 2))
       (hX.lintegral_sq_runningSupNorm_lt_top t)
   by_contra htop
-  have htop' : eLpNorm (X t) 2 P = ⊤ := by rw [MemLp, not_lt, top_le_iff] at htop; exact htop
+  have htop' : eLpNorm (X t) 2 P = ⊤ := by
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), not_lt, top_le_iff] at htop; exact htop
   rw [htop'] at hsq_lt; simp at hsq_lt
 
 /-- The difference of two $L^2$ Itô processes driven by the same Brownian motion is an $L^2$ Itô
@@ -254,9 +261,7 @@ theorem IsL2ItoProcess.sub {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω �
     have := (h₁.isFilteredPreBrownian.hasLaw_eval 0).isProbabilityMeasure
     obtain ⟨I₁, hI₁, hrep₁⟩ := h₁.exists_itoIntegral
     obtain ⟨I₂, hI₂, hrep₂⟩ := h₂.exists_itoIntegral
-    refine ⟨fun t ω ↦ I₁ t ω - I₂ t ω, isItoIntegral_sub_of_brownianIntegrable
-      h₁.isFilteredPreBrownian h₁.ae_continuous_W h₁.brownianIntegrable_diff
-      h₂.brownianIntegrable_diff hI₁ hI₂, ?_⟩
+    refine ⟨fun t ω ↦ I₁ t ω - I₂ t ω, hI₁.sub hI₂, ?_⟩
     filter_upwards [hrep₁, hrep₂, bi_ae_ii h₁.brownianIntegrable_drift,
       bi_ae_ii h₂.brownianIntegrable_drift] with ω h1 h2 hi1 hi2 t
     rw [h1 t, h2 t, intervalIntegral.integral_sub
@@ -322,7 +327,7 @@ theorem isL2ItoProcess_zero_diff_affine {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ�
   brownianIntegrable_diff := by
     have := (hW.hasLaw_eval 0).isProbabilityMeasure
     exact brownianIntegrable_const_iff.mpr ⟨stronglyMeasurable_const, memLp_const (0 : ℝ)⟩
-  exists_itoIntegral := ⟨fun _ _ ↦ 0, isItoIntegral_zero, .of_forall fun _ t ↦ by
+  exists_itoIntegral := ⟨fun _ _ ↦ 0, IsItoIntegral.zero, .of_forall fun _ t ↦ by
     rw [intervalIntegral.integral_const]
     simp only [NNReal.coe_zero, sub_zero, smul_eq_mul, add_zero]; ring⟩
 
@@ -335,7 +340,7 @@ theorem not_isL2ItoProcess_zero_of_pos_drift {ℱ : Filtration ℝ≥0 mΩ} {W :
   have := (h.isFilteredPreBrownian.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨I, hI, hrep⟩ := h.exists_itoIntegral
   have hind : I ≡ᵐ[P] fun _ _ ↦ 0 :=
-    isItoIntegral_unique h.isFilteredPreBrownian hI isItoIntegral_zero
+    isItoIntegral_unique h.isFilteredPreBrownian hI IsItoIntegral.zero
   obtain ⟨ω, hω⟩ := ((hrep.and hind).mono fun ω ⟨h1, h2⟩ ↦ by
     have ht := h1 1; rw [h2 1, intervalIntegral.integral_const] at ht; simpa using ht :
       ∀ᵐ ω ∂P, (0 : ℝ) = c).exists

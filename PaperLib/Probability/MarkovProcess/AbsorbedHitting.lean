@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.MarkovProcess.ForwardKolmogorov
+public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.ConditionalProbability
 
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -13,41 +14,46 @@ import TauCeti.Analysis.Matrix.Normed
 
 Deterministic sample-path coupling between the canonical Poisson-uniformized inhomogeneous jump
 chain `ProbabilityTheory.inhomogeneousJumpChain` and its `A`-absorbed counterpart driven by
-`Matrix.absorbedGenerator A Q`, measurability and atomlessness of
-`ProbabilityTheory.jumpHittingTime`, exact pre-absorption survival and conditional state
-distributions, Tonelli / layer-cake expected hitting times, right-hand and two-sided survival
-derivatives, right-hand conditional hazard rates, and two-state exponential absorption and
-non-Metzler sharpness witnesses.
+`Matrix.absorbedGenerator A Q`, measurability and atomlessness of the first hitting time
+`Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0`, exact pre-absorption
+survival and conditional state distributions, Tonelli / layer-cake expected hitting times,
+right-hand and two-sided survival derivatives, right-hand conditional hazard rates, and two-state
+exponential absorption and non-Metzler sharpness witnesses.
 
 ## Main declarations
 
-* `ProbabilityTheory.jumpHittingTime`, `ProbabilityTheory.jumpHittingTime_def`.
 * `ProbabilityTheory.forall_notMem_iff_absorbed_notMem`,
   `ProbabilityTheory.eq_and_forall_notMem_iff_absorbed_eq`,
-  `ProbabilityTheory.ofReal_lt_jumpHittingTime_iff_absorbed_notMem`,
-  `ProbabilityTheory.measurable_jumpHittingTime`,
-  `ProbabilityTheory.jumpChainMeasure_jumpHittingTime_eq_ofReal`.
+  `ProbabilityTheory.ofReal_lt_hittingAfter_iff_absorbed_notMem`,
+  `ProbabilityTheory.measurable_hittingAfter_inhomogeneousJumpChain`,
+  `ProbabilityTheory.jumpChainMeasure_hittingAfter_eq_ofReal`.
 * `ProbabilityTheory.absorbedSurvival_pos`,
-  `ProbabilityTheory.jumpChainMeasure_real_lt_jumpHittingTime`,
-  `ProbabilityTheory.jumpChainMeasure_real_le_jumpHittingTime`,
+  `ProbabilityTheory.jumpChainMeasure_real_lt_hittingAfter`,
+  `ProbabilityTheory.jumpChainMeasure_real_le_hittingAfter`,
   `ProbabilityTheory.jumpChainMeasure_real_forall_notMem`,
   `ProbabilityTheory.cond_real_inhomogeneousJumpChain_eq_of_notMem`,
   `ProbabilityTheory.cond_toReal_inhomogeneousJumpChain_eq_of_notMem`,
-  `ProbabilityTheory.lintegral_jumpHittingTime_eq_setLIntegral`,
-  `ProbabilityTheory.lintegral_jumpHittingTime_lt_top_of_integrableOn`,
-  `ProbabilityTheory.toReal_lintegral_jumpHittingTime_eq_setIntegral`.
+  `ProbabilityTheory.lintegral_hittingAfter_eq_setLIntegral`,
+  `ProbabilityTheory.lintegral_hittingAfter_lt_top_of_integrableOn`,
+  `ProbabilityTheory.toReal_lintegral_hittingAfter_eq_setIntegral`.
 * `ProbabilityTheory.hasDerivWithinAt_markovEvolution_absorbedGenerator`,
   `ProbabilityTheory.hasDerivAt_markovEvolution_absorbedGenerator`,
-  `ProbabilityTheory.hasDerivWithinAt_jumpChainMeasure_real_le_jumpHittingTime`,
-  `ProbabilityTheory.hasDerivAt_jumpChainMeasure_real_le_jumpHittingTime`,
-  `ProbabilityTheory.tendsto_cond_hazard_jumpHittingTime`,
-  `ProbabilityTheory.tendsto_cond_toReal_hazard_jumpHittingTime`.
+  `ProbabilityTheory.hasDerivWithinAt_jumpChainMeasure_real_le_hittingAfter`,
+  `ProbabilityTheory.hasDerivAt_jumpChainMeasure_real_le_hittingAfter`,
+  `ProbabilityTheory.tendsto_cond_hazard_hittingAfter`,
+  `ProbabilityTheory.tendsto_cond_toReal_hazard_hittingAfter`.
 * `ProbabilityTheory.boolAbsorbingGenerator`,
   `ProbabilityTheory.isLocallyIntegrableGenerator_boolAbsorbingGenerator`,
   `ProbabilityTheory.survival_boolAbsorbingGenerator`,
   `ProbabilityTheory.mean_hittingTime_boolAbsorbingGenerator`,
   `ProbabilityTheory.tendsto_hazard_boolAbsorbingGenerator`,
   `ProbabilityTheory.not_isMarkovGenerator_absorbedGenerator_badBool`.
+
+## References
+
+* Bernd Heidergott, Frank den Hollander, Ines Lindner, Azadeh Parvaneh, *Optimal Structure of
+  Signal Networks for Efficient Information Aggregation*, arXiv:2505.21350 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,15 +64,6 @@ open scoped ENNReal Matrix NNReal Topology
 namespace ProbabilityTheory
 
 /-! ### 1. First hitting time and pointwise coupling with absorbed jump chain -/
-
-/-- First hitting time `inf {t ≥ 0 | X t ω ∈ A}` of a target subset `A ⊆ S` by a continuous-time
-process `X : ℝ → Ω → S`, taking values in `ℝ≥0∞` (with `⊤` if never hit on `[0, ∞)`). -/
-@[expose]
-noncomputable def jumpHittingTime {S Ω : Type*} (A : Set S) (X : ℝ → Ω → S) (ω : Ω) : ℝ≥0∞ :=
-  ⨅ t : {t : ℝ≥0 | X t ω ∈ A}, (t : ℝ≥0∞)
-
-theorem jumpHittingTime_def {S Ω : Type*} (A : Set S) (X : ℝ → Ω → S) (ω : Ω) :
-    jumpHittingTime A X ω = ⨅ t : {t : ℝ≥0 | X t ω ∈ A}, (t : ℝ≥0∞) := rfl
 
 section PathCoupling
 variable {S : Type*} [Fintype S] [DecidableEq S]
@@ -194,88 +191,96 @@ theorem eq_and_forall_notMem_iff_absorbed_eq (A : Set S) [DecidablePred (· ∈ 
       rwa [hu, h]⟩⟩
 
 /-- **Hitting-time strict-tail coupling**: for every `ω : JumpChainSample` and `t ≥ 0`,
-`ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω` iff
-`inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ t ω ∉ A`. -/
-theorem ofReal_lt_jumpHittingTime_iff_absorbed_notMem (A : Set S) [DecidablePred (· ∈ A)]
+`ENNReal.ofReal t < Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0`
+iff `inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ t ω ∉ A`. -/
+theorem ofReal_lt_hittingAfter_iff_absorbed_notMem (A : Set S) [DecidablePred (· ∈ A)]
     (Q : ℝ → Matrix S S ℝ) (Λ : ℝ) {i₀ : S} (hi₀ : i₀ ∉ A) {t : ℝ} (ht : 0 ≤ t)
     (ω : JumpChainSample) :
-    ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ↔
+    ENNReal.ofReal t <
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 ↔
       inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ t ω ∉ A := by
-  rw [← forall_notMem_iff_absorbed_notMem A Q Λ hi₀ ht ω, jumpHittingTime_def]
+  rw [← forall_notMem_iff_absorbed_notMem A Q Λ hi₀ ht ω]
   constructor
   · intro hlt u ⟨hu0, hut⟩ hmem
-    have hle_inf := iInf_le (fun s : {s : ℝ≥0 | inhomogeneousJumpChain Q Λ i₀ s ω ∈ A} ↦ (s : ℝ≥0∞))
-      ⟨Real.toNNReal u, by simpa [Real.coe_toNNReal u hu0] using hmem⟩
-    have hlt_coe : ENNReal.ofReal t < ENNReal.ofReal u := by
-      have h1 : ENNReal.ofReal t < ((Real.toNNReal u : ℝ≥0) : ℝ≥0∞) := hlt.trans_le hle_inf
-      have h2 : ((Real.toNNReal u : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal u := by
-        rw [ENNReal.ofReal_eq_coe_nnreal hu0]; congr 1; exact Subtype.ext (Real.coe_toNNReal u hu0)
-      exact h2 ▸ h1
-    exact not_le.mpr hlt_coe (ENNReal.ofReal_le_ofReal hut)
+    have hle_hit :
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 ≤
+          ENNReal.ofReal u :=
+      Function.hittingAfter_le_of_mem (t := Real.toNNReal u) zero_le
+        (by simpa [Real.coe_toNNReal u hu0] using hmem)
+    exact not_le.mpr (hlt.trans_le hle_hit) (ENNReal.ofReal_le_ofReal hut)
   · intro hall
     obtain ⟨δ, hδ_pos, hconst⟩ := exists_Ico_inhomogeneousJumpChain_eq Q Λ i₀ ht ω
     have h_ge : ENNReal.ofReal (t + δ) ≤
-        ⨅ s : {s : ℝ≥0 | inhomogeneousJumpChain Q Λ i₀ s ω ∈ A}, (s : ℝ≥0∞) := by
-      refine le_iInf fun s ↦ ?_; by_contra! hlt_s
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 := by
+      refine Function.le_hittingAfter fun s _ hmem_s ↦ ?_
+      by_contra hlt_s
+      have hlt_s' : (s : ℝ≥0∞) < ENNReal.ofReal (t + δ) := not_le.mp hlt_s
       have hs_lt : (s : ℝ) < t + δ := by
-        rw [ENNReal.ofReal_eq_coe_nnreal (by linarith)] at hlt_s
-        exact_mod_cast ENNReal.coe_lt_coe.mp hlt_s
-      have hmem_s : inhomogeneousJumpChain Q Λ i₀ s ω ∈ A := s.2
+        rw [ENNReal.ofReal_eq_coe_nnreal (by linarith)] at hlt_s'
+        exact_mod_cast ENNReal.coe_lt_coe.mp hlt_s'
       by_cases hst : (s : ℝ) < t
-      · exact hall s ⟨s.1.coe_nonneg, hst.le⟩ hmem_s
+      · exact hall s ⟨s.coe_nonneg, hst.le⟩ hmem_s
       · rw [hconst s ⟨not_lt.mp hst, hs_lt⟩] at hmem_s
         exact hall t (⟨ht, le_rfl⟩ : t ∈ Icc 0 t) hmem_s
     exact ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht).mpr (by linarith)).trans_le h_ge
 
-/-- Measurability of `jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀)` for measurable `Q`. -/
-theorem measurable_jumpHittingTime (A : Set S) {Q : ℝ → Matrix S S ℝ} (hQ : Measurable Q)
-    (Λ : ℝ) (i₀ : S) :
-    Measurable (jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀)) := by
+/-- Measurability of `ω ↦ Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω)
+A 0` for measurable `Q`. -/
+theorem measurable_hittingAfter_inhomogeneousJumpChain (A : Set S) {Q : ℝ → Matrix S S ℝ}
+    (hQ : Measurable Q) (Λ : ℝ) (i₀ : S) :
+    Measurable (fun ω ↦
+      Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0) := by
   classical
   by_cases hi₀ : i₀ ∈ A
-  · have hzero : jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) = 0 := by
-      ext ω; rw [jumpHittingTime_def, Pi.zero_apply, ← le_zero_iff]
-      exact (iInf_le (fun s : {s : ℝ≥0 | inhomogeneousJumpChain Q Λ i₀ s ω ∈ A} ↦ (s : ℝ≥0∞))
-        ⟨0, by simpa using hi₀⟩).trans_eq rfl
+  · have hzero : (fun ω ↦
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0) =
+        fun _ ↦ (0 : ℝ≥0∞) := by
+      ext ω
+      exact Function.hittingAfter_eq_start (by simpa using hi₀)
     rw [hzero]; exact measurable_const
   · refine measurable_of_Ioi fun c ↦ ?_
-    rcases eq_or_ne c ⊤ with rfl | hctop
-    · simp
-    · have hset : jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ⁻¹' Ioi c =
-          {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ c.toReal ω ∉ A} := by
+    cases c with
+    | top => simp
+    | coe r =>
+      have hset : (fun ω ↦
+            Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0) ⁻¹'
+              Ioi (r : WithTop ℝ≥0) =
+          {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ r ω ∉ A} := by
         ext ω
-        have hlt := ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀
-          (ENNReal.toReal_nonneg (a := c)) ω
-        rw [ENNReal.ofReal_toReal hctop] at hlt
-        exact hlt
+        have hlt := ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ r.coe_nonneg ω
+        rwa [ENNReal.ofReal_coe_nnreal] at hlt
       have hcompl :
-          {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ c.toReal ω ∉ A} =
+          {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ r ω ∉ A} =
             (⋃ a ∈ Finset.univ.filter (· ∈ A),
-              {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ c.toReal ω =
-                a})ᶜ := by
+              {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ r ω = a})ᶜ := by
         ext ω; simp only [mem_ofPred_eq, mem_compl_iff, mem_iUnion, Finset.mem_filter,
           Finset.mem_univ, true_and, not_exists]
         exact ⟨fun h a ha h_eq ↦ h (h_eq ▸ ha), fun h hmem ↦ h _ hmem rfl⟩
       rw [hset, hcompl]
       exact (MeasurableSet.biUnion (Finset.countable_toSet _) fun a _ ↦
         measurableSet_inhomogeneousJumpChain_eq (Matrix.measurable_absorbedGenerator A hQ) Λ i₀
-          c.toReal a).compl
+          r a).compl
 
-/-- Atomlessness of `jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀)` under `jumpChainMeasure Λ`
-for `Λ > 0` and `i₀ ∉ A`: every deterministic instant `t ≥ 0` is hit with probability `0`. -/
-theorem jumpChainMeasure_jumpHittingTime_eq_ofReal (A : Set S)
+/-- Atomlessness of `Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0`
+under `jumpChainMeasure Λ` for `Λ > 0` and `i₀ ∉ A`: every deterministic instant `t ≥ 0` is hit
+with probability `0`. -/
+theorem jumpChainMeasure_hittingAfter_eq_ofReal (A : Set S)
     (Q : ℝ → Matrix S S ℝ) {Λ : ℝ} (hΛ : 0 < Λ) {i₀ : S} (hi₀ : i₀ ∉ A) {t : ℝ} (ht : 0 ≤ t) :
     jumpChainMeasure Λ
-      {ω | jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω = ENNReal.ofReal t} = 0 := by
+      {ω | Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 =
+        ENNReal.ofReal t} = 0 := by
   classical
   rcases eq_or_lt_of_le ht with rfl | ht_pos
-  · rw [show {ω | jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω = ENNReal.ofReal 0} = ∅ by
+  · rw [show {ω | Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 =
+        ENNReal.ofReal 0} = ∅ by
       ext ω; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       intro h0
-      have hlt := (ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀ le_rfl ω).mpr
+      have hlt := (ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ le_rfl ω).mpr
         (by simpa using hi₀)
       rw [h0] at hlt; exact lt_irrefl _ hlt, measure_empty]
-  · have hsub : {ω | jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω = ENNReal.ofReal t} ⊆
+  · have hsub :
+        {ω | Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 =
+          ENNReal.ofReal t} ⊆
         {ω | ¬ Tendsto (fun m ↦ TauCeti.Probability.arrival jumpGap m ω) atTop atTop} ∪
           ⋃ m : ℕ, {ω | (TauCeti.Probability.arrival jumpGap (m + 1) ω : ℝ) = t} := by
       intro ω hω
@@ -309,15 +314,17 @@ theorem jumpChainMeasure_jumpHittingTime_eq_ofReal (A : Set S)
             simp [inhomogeneousJumpChain_def, hs_cnt, m]
           by_cases hmem : inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ t ω ∈ A
           · have hs_not : ¬ ENNReal.ofReal s <
-                jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω := by
-              rw [ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀ hs0 ω, hX_eq]
+                Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0 := by
+              rw [ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ hs0 ω, hX_eq]
               exact not_not.mpr hmem
-            have hlt_tau : jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ≤
-                ENNReal.ofReal s := not_lt.mp hs_not
+            have hlt_tau :
+                Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0 ≤
+                  ENNReal.ofReal s := not_lt.mp hs_not
             rw [mem_ofPred_eq.mp hω] at hlt_tau
             have hs_ge := (ENNReal.ofReal_le_ofReal_iff hs0).mp hlt_tau
             linarith
-          · have ht_lt := (ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀ ht ω).mpr hmem
+          · have ht_lt :=
+              (ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ ht ω).mpr hmem
             rw [mem_ofPred_eq.mp hω] at ht_lt; exact lt_irrefl _ ht_lt
       · exact Or.inl hnonexp
     refine measure_mono_null hsub
@@ -360,23 +367,26 @@ theorem absorbedSurvival_pos (A : Set S) [DecidablePred (· ∈ A)] {Q : ℝ →
   exact (lt_of_lt_of_le (Real.exp_pos _)
     (Matrix.markovEvolution_diag_ge_exp ha_abs le_rfl ht i₀)).trans_le hle
 
-/-- **Exact strict-tail survival formula** for `jumpHittingTime` at `t ≥ 0`. -/
-theorem jumpChainMeasure_real_lt_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A)]
+/-- **Exact strict-tail survival formula** for the first hitting time of `A` at `t ≥ 0`. -/
+theorem jumpChainMeasure_real_lt_hittingAfter (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ t ≥ 0, ∀ i, Matrix.departureRate (Q t) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     {t : ℝ} (ht : 0 ≤ t) :
     (jumpChainMeasure Λ).real
-      {ω | ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} =
+      {ω | ENNReal.ofReal t <
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} =
       1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a := by
   have ha_abs := ha.absorbedGenerator A
   have hbdd_abs : ∀ u ≥ 0, ∀ i, Matrix.departureRate (Matrix.absorbedGenerator A Q u) i ≤ Λ :=
     fun u hu i ↦ (Matrix.departureRate_absorbedGenerator_le A
       (ha.isMarkovGenerator hu).isMetzler i).trans (hbdd u hu i)
-  have hset : {ω | ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} =
+  have hset :
+      {ω | ENNReal.ofReal t <
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} =
       (⋃ a ∈ Finset.univ.filter (· ∈ A),
         {ω | inhomogeneousJumpChain (Matrix.absorbedGenerator A Q) Λ i₀ t ω = a})ᶜ := by
-    ext ω; rw [mem_ofPred_eq, ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀ ht ω]
+    ext ω; rw [mem_ofPred_eq, ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ ht ω]
     simp only [mem_compl_iff, mem_iUnion, mem_ofPred_eq, Finset.mem_filter, Finset.mem_univ,
       true_and, not_exists]
     exact ⟨fun h a ha h_eq ↦ h (h_eq ▸ ha), fun h hmem ↦ h _ hmem rfl⟩
@@ -395,27 +405,31 @@ theorem jumpChainMeasure_real_lt_jumpHittingTime (A : Set S) [DecidablePred (· 
   exact Finset.sum_congr rfl fun a _ ↦
     inhomogeneousJumpChain_prob_eq_markovEvolution ha_abs hΛ hbdd_abs i₀ a ht
 
-/-- **Exact weak-tail survival formula** for `jumpHittingTime` at `t ≥ 0`. -/
-theorem jumpChainMeasure_real_le_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A)]
+/-- **Exact weak-tail survival formula** for the first hitting time of `A` at `t ≥ 0`. -/
+theorem jumpChainMeasure_real_le_hittingAfter (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ t ≥ 0, ∀ i, Matrix.departureRate (Q t) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     {t : ℝ} (ht : 0 ≤ t) :
     (jumpChainMeasure Λ).real
-      {ω | ENNReal.ofReal t ≤ jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} =
+      {ω | ENNReal.ofReal t ≤
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} =
       1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a := by
   have hae :
-      {ω | ENNReal.ofReal t ≤ jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} =ᵐ[
+      {ω | ENNReal.ofReal t ≤
+          Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} =ᵐ[
           jumpChainMeasure Λ]
-        {ω | ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} := by
-    have hnull := jumpChainMeasure_jumpHittingTime_eq_ofReal A Q hΛ hi₀ ht
+        {ω | ENNReal.ofReal t <
+          Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} := by
+    have hnull := jumpChainMeasure_hittingAfter_eq_ofReal A Q hΛ hi₀ ht
     have hae_ne : ∀ᵐ ω ∂jumpChainMeasure Λ,
-        jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ≠ ENNReal.ofReal t :=
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0 ≠
+          ENNReal.ofReal t :=
       ae_iff.mpr (by simpa using hnull)
     filter_upwards [hae_ne] with ω hω
     exact ⟨fun hle ↦ lt_of_le_of_ne hle (Ne.symm hω), fun hlt ↦ hlt.le⟩
   rw [measureReal_congr hae]
-  exact jumpChainMeasure_real_lt_jumpHittingTime A ha hΛ hbdd hi₀ ht
+  exact jumpChainMeasure_real_lt_hittingAfter A ha hΛ hbdd hi₀ ht
 
 /-- **Exact pathwise non-hitting probability** over `[0, t]` (`t ≥ 0`). -/
 theorem jumpChainMeasure_real_forall_notMem (A : Set S) [DecidablePred (· ∈ A)]
@@ -427,11 +441,12 @@ theorem jumpChainMeasure_real_forall_notMem (A : Set S) [DecidablePred (· ∈ A
       1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a := by
   rw [show {ω | ∀ u ∈ Icc 0 t, inhomogeneousJumpChain Q Λ i₀ u ω ∉ A} =
-      {ω | ENNReal.ofReal t < jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω} by
+      {ω | ENNReal.ofReal t <
+        Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0} by
     ext ω; rw [mem_ofPred_eq, mem_ofPred_eq,
-      ofReal_lt_jumpHittingTime_iff_absorbed_notMem A Q Λ hi₀ ht ω,
+      ofReal_lt_hittingAfter_iff_absorbed_notMem A Q Λ hi₀ ht ω,
       forall_notMem_iff_absorbed_notMem A Q Λ hi₀ ht ω]]
-  exact jumpChainMeasure_real_lt_jumpHittingTime A ha hΛ hbdd hi₀ ht
+  exact jumpChainMeasure_real_lt_hittingAfter A ha hΛ hbdd hi₀ ht
 
 /-- **Pre-absorption conditional state distribution**: conditional on not hitting `A` on `[0, t]`,
 the time-`t` conditional probability of `j ∉ A` is `p_abs t j / (1 - ∑_{a ∈ A} p_abs t a)`. -/
@@ -480,14 +495,16 @@ theorem cond_toReal_inhomogeneousJumpChain_eq_of_notMem (A : Set S) [DecidablePr
   cond_real_inhomogeneousJumpChain_eq_of_notMem A ha hΛ hbdd hi₀ hj ht
 
 /-- **Extended expected hitting time** via Tonelli / layer-cake integration over `t ∈ (0, ∞)`. -/
-theorem lintegral_jumpHittingTime_eq_setLIntegral (A : Set S) [DecidablePred (· ∈ A)]
+theorem lintegral_hittingAfter_eq_setLIntegral (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ t ≥ 0, ∀ i, Matrix.departureRate (Q t) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A) :
-    ∫⁻ ω, jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ∂jumpChainMeasure Λ =
+    ∫⁻ ω, Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0
+        ∂jumpChainMeasure Λ =
       ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a) := by
-  let τ := jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀)
-  have hmτ : Measurable τ := measurable_jumpHittingTime A ha.measurable Λ i₀
+  let τ : JumpChainSample → ℝ≥0∞ :=
+    fun ω ↦ Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0
+  have hmτ : Measurable τ := measurable_hittingAfter_inhomogeneousJumpChain A ha.measurable Λ i₀
   have hpoint (ω : JumpChainSample) :
       τ ω = ∫⁻ t in Ioi (0 : ℝ), {s : ℝ | ENNReal.ofReal s < τ ω}.indicator 1 t := by
     have hset : {s : ℝ | ENNReal.ofReal s < τ ω} ∩ Ioi (0 : ℝ) =
@@ -522,29 +539,31 @@ theorem lintegral_jumpHittingTime_eq_setLIntegral (A : Set S) [DecidablePred (·
   have hmeas_ev : MeasurableSet {ω' | ENNReal.ofReal t < τ ω'} :=
     measurableSet_lt measurable_const hmτ
   rw [hind_eq, lintegral_indicator_one hmeas_ev, ← ofReal_measureReal,
-    jumpChainMeasure_real_lt_jumpHittingTime A ha hΛ hbdd hi₀ ht.le]
+    jumpChainMeasure_real_lt_hittingAfter A ha hΛ hbdd hi₀ ht.le]
 
-/-- Finiteness of `∫⁻ ω, jumpHittingTime A X ω` whenever the absorbed survival curve is integrable
-on `(0, ∞)`. -/
-theorem lintegral_jumpHittingTime_lt_top_of_integrableOn (A : Set S) [DecidablePred (· ∈ A)]
+/-- Finiteness of the expected first hitting time whenever the absorbed survival curve is
+integrable on `(0, ∞)`. -/
+theorem lintegral_hittingAfter_lt_top_of_integrableOn (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ t ≥ 0, ∀ i, Matrix.departureRate (Q t) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     (hint : IntegrableOn (fun t ↦ 1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
       Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a) (Ioi 0)) :
-    ∫⁻ ω, jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ∂jumpChainMeasure Λ < ⊤ := by
-  rw [lintegral_jumpHittingTime_eq_setLIntegral A ha hΛ hbdd hi₀]; exact hint.lintegral_lt_top
+    ∫⁻ ω, Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0
+        ∂jumpChainMeasure Λ < ⊤ := by
+  rw [lintegral_hittingAfter_eq_setLIntegral A ha hΛ hbdd hi₀]; exact hint.lintegral_lt_top
 
 /-- Exact real-valued expected hitting time formula when the absorbed survival curve is integrable
 on `(0, ∞)`. -/
-theorem toReal_lintegral_jumpHittingTime_eq_setIntegral (A : Set S) [DecidablePred (· ∈ A)]
+theorem toReal_lintegral_hittingAfter_eq_setIntegral (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ t ≥ 0, ∀ i, Matrix.departureRate (Q t) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     (hint : IntegrableOn (fun t ↦ 1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
       Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a) (Ioi 0)) :
-    (∫⁻ ω, jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ∂jumpChainMeasure Λ).toReal =
+    (∫⁻ ω, Function.hittingAfter (fun s : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ s ω) A 0
+        ∂jumpChainMeasure Λ).toReal =
       ∫ t in Ioi (0 : ℝ), (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a) := by
-  rw [lintegral_jumpHittingTime_eq_setLIntegral A ha hΛ hbdd hi₀]
+  rw [lintegral_hittingAfter_eq_setLIntegral A ha hΛ hbdd hi₀]
   have hnn : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))] fun t ↦
       1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a := by
@@ -730,12 +749,13 @@ private lemma absorbed_exit_rate_sum_eq (A : Set S) [DecidablePred (· ∈ A)]
         rw [Matrix.absorbedGenerator_apply_of_notMem _ _ (Finset.mem_filter.mp hj).2]
 
 /-- **Right-hand survival derivative** on `[t, ∞)` at any `t ≥ 0` where `Q` is continuous. -/
-theorem hasDerivWithinAt_jumpChainMeasure_real_le_jumpHittingTime (A : Set S)
+theorem hasDerivWithinAt_jumpChainMeasure_real_le_hittingAfter (A : Set S)
     [DecidablePred (· ∈ A)] {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q)
     {Λ : ℝ} (hΛ : 0 < Λ) (hbdd : ∀ u ≥ 0, ∀ i, Matrix.departureRate (Q u) i ≤ Λ)
     {i₀ : S} (hi₀ : i₀ ∉ A) {t : ℝ} (ht : 0 ≤ t) (hQt : ContinuousAt Q t) :
     HasDerivWithinAt (fun s ↦ (jumpChainMeasure Λ).real
-        {ω | ENNReal.ofReal s ≤ jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω})
+        {ω | ENNReal.ofReal s ≤
+          Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0})
       (-(∑ j ∈ Finset.univ.filter (· ∉ A), ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ j * Q t j a))
       (Ici t) t := by
@@ -749,16 +769,17 @@ theorem hasDerivWithinAt_jumpChainMeasure_real_le_jumpHittingTime (A : Set S)
     have hd := (hasDerivWithinAt_const t (Ici t) (1 : ℝ)).sub hsum_d
     rw [zero_sub, absorbed_exit_rate_sum_eq] at hd; exact hd
   refine hsum.congr_of_eventuallyEq (Eventually.mono self_mem_nhdsWithin fun s hs ↦ ?_) ?_
-  · exact jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ (ht.trans hs)
-  · exact jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ ht
+  · exact jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ (ht.trans hs)
+  · exact jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ ht
 
 /-- **Two-sided survival derivative** at any `t > 0` where `Q` is continuous. -/
-theorem hasDerivAt_jumpChainMeasure_real_le_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A)]
+theorem hasDerivAt_jumpChainMeasure_real_le_hittingAfter (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ u ≥ 0, ∀ i, Matrix.departureRate (Q u) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     {t : ℝ} (ht : 0 < t) (hQt : ContinuousAt Q t) :
     HasDerivAt (fun s ↦ (jumpChainMeasure Λ).real
-        {ω | ENNReal.ofReal s ≤ jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω})
+        {ω | ENNReal.ofReal s ≤
+          Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0})
       (-(∑ j ∈ Finset.univ.filter (· ∉ A), ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ j * Q t j a)) t := by
   have hsum : HasDerivAt (fun s ↦ 1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
@@ -771,30 +792,34 @@ theorem hasDerivAt_jumpChainMeasure_real_le_jumpHittingTime (A : Set S) [Decidab
     rw [zero_sub, absorbed_exit_rate_sum_eq] at hd; exact hd
   refine hsum.congr_of_eventuallyEq ?_
   filter_upwards [Ioi_mem_nhds ht] with s hs
-  exact jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ hs.le
+  exact jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ hs.le
 
 /-- **Right-hand conditional hazard rate** at any `t ≥ 0` where `Q` is continuous:
 `Δ⁻¹ * P(τ_A ≤ t + Δ | τ_A ≥ t) → (∑_{j ∉ A} ∑_{a ∈ A} p_abs(t, j) Q(t)_{j, a}) / S_A(t)`
 as `Δ → 0⁺`. -/
-theorem tendsto_cond_hazard_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A)]
+theorem tendsto_cond_hazard_hittingAfter (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ u ≥ 0, ∀ i, Matrix.departureRate (Q u) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     {t : ℝ} (ht : 0 ≤ t) (hQt : ContinuousAt Q t) :
     Tendsto (fun Δ : ℝ ↦ Δ⁻¹ *
-        ((jumpChainMeasure Λ)[{ω | jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ≤
+        ((jumpChainMeasure Λ)[
+          {ω | Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0 ≤
             ENNReal.ofReal (t + Δ)} |
-          {ω | ENNReal.ofReal t ≤ jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω}]).toReal)
+          {ω | ENNReal.ofReal t ≤
+            Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0}]).toReal)
       (𝓝[>] (0 : ℝ))
       (𝓝 ((∑ j ∈ Finset.univ.filter (· ∉ A), ∑ a ∈ Finset.univ.filter (· ∈ A),
           Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ j * Q t j a) /
         (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
           Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a))) := by
-  let τ := jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀)
+  let τ : JumpChainSample → ℝ≥0∞ :=
+    fun ω ↦ Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0
   let S_fun : ℝ → ℝ := fun s ↦ (jumpChainMeasure Λ).real {ω | ENNReal.ofReal s ≤ τ ω}
   have hS_eq : S_fun t = 1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
       Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a :=
-    jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ ht
-  have hderiv := hasDerivWithinAt_jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ ht hQt
+    jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ ht
+  have hderiv :=
+    hasDerivWithinAt_jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ ht hQt
   have hslop := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).mp
     (hderiv.mono Ioi_subset_Ici_self)
   have hmap_add : Tendsto (fun Δ : ℝ ↦ t + Δ) (𝓝[>] (0 : ℝ)) (𝓝[>] t) := by
@@ -816,7 +841,7 @@ theorem tendsto_cond_hazard_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A
   rw [neg_neg, hS_eq] at hneg_div
   refine hneg_div.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with Δ (hΔ : 0 < Δ)
-  have hmτ := measurable_jumpHittingTime A ha.measurable Λ i₀
+  have hmτ := measurable_hittingAfter_inhomogeneousJumpChain A ha.measurable Λ i₀
   have hSt_meas : MeasurableSet {ω | ENNReal.ofReal t ≤ τ ω} := hmτ measurableSet_Ici
   have hS_split : {ω | ENNReal.ofReal t ≤ τ ω} =
       ({ω | ENNReal.ofReal t ≤ τ ω} ∩ {ω | τ ω ≤ ENNReal.ofReal (t + Δ)}) ∪
@@ -837,36 +862,38 @@ theorem tendsto_cond_hazard_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A
       ({ω | ENNReal.ofReal t ≤ τ ω} ∩ {ω | τ ω ≤ ENNReal.ofReal (t + Δ)}) =
       S_fun t - S_fun (t + Δ) := by
     have hlt_eq :=
-      jumpChainMeasure_real_lt_jumpHittingTime A ha hΛ hbdd hi₀ (by linarith : 0 ≤ t + Δ)
+      jumpChainMeasure_real_lt_hittingAfter A ha hΛ hbdd hi₀ (by linarith : 0 ≤ t + Δ)
     have hle_eq :=
-      jumpChainMeasure_real_le_jumpHittingTime A ha hΛ hbdd hi₀ (by linarith : 0 ≤ t + Δ)
+      jumpChainMeasure_real_le_hittingAfter A ha hΛ hbdd hi₀ (by linarith : 0 ≤ t + Δ)
     have h2_eq : (jumpChainMeasure Λ).real {ω | ENNReal.ofReal (t + Δ) < τ ω} = S_fun (t + Δ) := by
       dsimp [S_fun]; rw [hlt_eq, hle_eq]
     linarith
   rw [ProbabilityTheory.cond_apply hSt_meas, ENNReal.toReal_mul, ENNReal.toReal_inv,
-    ← measureReal_def, ← measureReal_def, h_sub]
+    ← measureReal_def, ← measureReal_def]
   change -(Δ⁻¹ * (S_fun (t + Δ) - (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
       Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a))) /
       (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
         Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a) =
-    Δ⁻¹ * ((S_fun t)⁻¹ * (S_fun t - S_fun (t + Δ)))
-  rw [hS_eq]; ring
+    Δ⁻¹ * ((S_fun t)⁻¹ * (jumpChainMeasure Λ).real
+      ({ω | ENNReal.ofReal t ≤ τ ω} ∩ {ω | τ ω ≤ ENNReal.ofReal (t + Δ)}))
+  rw [h_sub, hS_eq]; ring
 
 /-- `Measure.real` form of the right-hand conditional hazard limit at `t ≥ 0`. -/
-theorem tendsto_cond_toReal_hazard_jumpHittingTime (A : Set S) [DecidablePred (· ∈ A)]
+theorem tendsto_cond_toReal_hazard_hittingAfter (A : Set S) [DecidablePred (· ∈ A)]
     {Q : ℝ → Matrix S S ℝ} (ha : Matrix.IsLocallyIntegrableGenerator Q) {Λ : ℝ} (hΛ : 0 < Λ)
     (hbdd : ∀ u ≥ 0, ∀ i, Matrix.departureRate (Q u) i ≤ Λ) {i₀ : S} (hi₀ : i₀ ∉ A)
     {t : ℝ} (ht : 0 ≤ t) (hQt : ContinuousAt Q t) :
     Tendsto (fun Δ : ℝ ↦ Δ⁻¹ *
         ((jumpChainMeasure Λ)[|{ω | ENNReal.ofReal t ≤
-            jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω}]).real
-          {ω | jumpHittingTime A (inhomogeneousJumpChain Q Λ i₀) ω ≤ ENNReal.ofReal (t + Δ)})
+            Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0}]).real
+          {ω | Function.hittingAfter (fun r : ℝ≥0 ↦ inhomogeneousJumpChain Q Λ i₀ r ω) A 0 ≤
+            ENNReal.ofReal (t + Δ)})
       (𝓝[>] (0 : ℝ))
       (𝓝 ((∑ j ∈ Finset.univ.filter (· ∉ A), ∑ a ∈ Finset.univ.filter (· ∈ A),
           Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ j * Q t j a) /
         (1 - ∑ a ∈ Finset.univ.filter (· ∈ A),
           Matrix.markovEvolution (Matrix.absorbedGenerator A Q) 0 t i₀ a))) :=
-  tendsto_cond_hazard_jumpHittingTime A ha hΛ hbdd hi₀ ht hQt
+  tendsto_cond_hazard_hittingAfter A ha hΛ hbdd hi₀ ht hQt
 
 end SurvivalDerivAndHazard
 
@@ -964,10 +991,13 @@ private lemma markovEvolution_boolAbsorbingGenerator {t : ℝ} (ht : 0 ≤ t) :
 
 /-- Exact unit-rate exponential survival on `Bool` for `boolAbsorbingGenerator`. -/
 theorem survival_boolAbsorbingGenerator {t : ℝ} (ht : 0 ≤ t) :
-    (jumpChainMeasure 1).real {ω | ENNReal.ofReal t ≤ jumpHittingTime ({true} : Set Bool)
-        (inhomogeneousJumpChain boolAbsorbingGenerator 1 false) ω} =
+    (jumpChainMeasure 1).real
+        {ω | ENNReal.ofReal t ≤
+          Function.hittingAfter
+            (fun r : ℝ≥0 ↦ inhomogeneousJumpChain boolAbsorbingGenerator 1 false r ω)
+            ({true} : Set Bool) 0} =
       Real.exp (-t) := by
-  rw [jumpChainMeasure_real_le_jumpHittingTime ({true} : Set Bool)
+  rw [jumpChainMeasure_real_le_hittingAfter ({true} : Set Bool)
       isLocallyIntegrableGenerator_boolAbsorbingGenerator zero_lt_one
       departureRate_boolAbsorbingGenerator_le (by simp) ht,
     absorbedGenerator_boolAbsorbingGenerator]
@@ -976,9 +1006,9 @@ theorem survival_boolAbsorbingGenerator {t : ℝ} (ht : 0 ≤ t) :
 
 /-- Exact unit mean hitting time for `boolAbsorbingGenerator` starting from `false`. -/
 theorem mean_hittingTime_boolAbsorbingGenerator :
-    (∫⁻ ω, jumpHittingTime ({true} : Set Bool)
-      (inhomogeneousJumpChain boolAbsorbingGenerator 1 false) ω
-      ∂jumpChainMeasure 1).toReal = 1 := by
+    (∫⁻ ω, Function.hittingAfter
+      (fun r : ℝ≥0 ↦ inhomogeneousJumpChain boolAbsorbingGenerator 1 false r ω)
+      ({true} : Set Bool) 0 ∂jumpChainMeasure 1).toReal = 1 := by
   have hsurv (t : ℝ) (ht : 0 ≤ t) :
       1 - ∑ a ∈ Finset.univ.filter (· ∈ ({true} : Set Bool)),
         Matrix.markovEvolution (Matrix.absorbedGenerator ({true} : Set Bool)
@@ -990,7 +1020,7 @@ theorem mean_hittingTime_boolAbsorbingGenerator :
       Matrix.markovEvolution (Matrix.absorbedGenerator ({true} : Set Bool)
         boolAbsorbingGenerator) 0 t false a) (Ioi 0) :=
     (integrableOn_exp_neg_Ioi 0).congr_fun (fun t ht ↦ (hsurv t ht.le).symm) measurableSet_Ioi
-  rw [toReal_lintegral_jumpHittingTime_eq_setIntegral ({true} : Set Bool)
+  rw [toReal_lintegral_hittingAfter_eq_setIntegral ({true} : Set Bool)
       isLocallyIntegrableGenerator_boolAbsorbingGenerator zero_lt_one
       departureRate_boolAbsorbingGenerator_le (by simp) hint,
     setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ hsurv t ht.le, integral_exp_neg_Ioi_zero]
@@ -998,14 +1028,18 @@ theorem mean_hittingTime_boolAbsorbingGenerator :
 /-- Constant unit right-hand hazard rate for `boolAbsorbingGenerator` at every `t ≥ 0`. -/
 theorem tendsto_hazard_boolAbsorbingGenerator {t : ℝ} (ht : 0 ≤ t) :
     Tendsto (fun Δ : ℝ ↦ Δ⁻¹ *
-        ((jumpChainMeasure 1)[{ω | jumpHittingTime ({true} : Set Bool)
-            (inhomogeneousJumpChain boolAbsorbingGenerator 1 false) ω ≤ ENNReal.ofReal (t + Δ)} |
-          {ω | ENNReal.ofReal t ≤ jumpHittingTime ({true} : Set Bool)
-            (inhomogeneousJumpChain boolAbsorbingGenerator 1 false) ω}]).toReal)
+        ((jumpChainMeasure 1)[
+          {ω | Function.hittingAfter
+              (fun r : ℝ≥0 ↦ inhomogeneousJumpChain boolAbsorbingGenerator 1 false r ω)
+              ({true} : Set Bool) 0 ≤ ENNReal.ofReal (t + Δ)} |
+          {ω | ENNReal.ofReal t ≤
+            Function.hittingAfter
+              (fun r : ℝ≥0 ↦ inhomogeneousJumpChain boolAbsorbingGenerator 1 false r ω)
+              ({true} : Set Bool) 0}]).toReal)
       (𝓝[>] (0 : ℝ)) (𝓝 1) := by
   have hcont : ContinuousAt boolAbsorbingGenerator t :=
     continuousAt_const (y := boolAbsorbingGenerator t)
-  have hlim := tendsto_cond_hazard_jumpHittingTime ({true} : Set Bool)
+  have hlim := tendsto_cond_hazard_hittingAfter ({true} : Set Bool)
     isLocallyIntegrableGenerator_boolAbsorbingGenerator zero_lt_one
     departureRate_boolAbsorbingGenerator_le (by simp : (false : Bool) ∉ ({true} : Set Bool))
     ht hcont

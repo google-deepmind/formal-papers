@@ -10,7 +10,8 @@ import TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy
 import TauCeti.Analysis.Sobolev.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.Morrey
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -526,14 +527,16 @@ private theorem exists_tendsto_diffQuot_beltramiSourceLp {k : ℝ} {μ : ℂ →
 private theorem abs_integral_mul_testFunction_le {p : ℝ≥0} (hp1 : 1 ≤ (p : ℝ≥0∞))
     (φ : 𝓓((⊤ : Opens ℂ), ℝ)) {u : ℂ → ℝ} (hu : MemLp u (p : ℝ≥0∞) volume) :
     |∫ x, u x * (φ : ℂ → ℝ) x ∂volume| ≤
-      ‖(φ : ℂ →ᵇ ℝ)‖ * (volume (tsupport (φ : ℂ → ℝ)) ^ (1 - 1 / (p : ℝ))).toReal *
+      ‖φ.toBoundedContinuousFunction‖ *
+        (volume (tsupport (φ : ℂ → ℝ)) ^ (1 - 1 / (p : ℝ))).toReal *
         (eLpNorm u (p : ℝ≥0∞) volume).toReal := by
   set K := tsupport (φ : ℂ → ℝ)
   have hK : IsCompact K := φ.hasCompactSupport
-  set M := ‖(φ : ℂ →ᵇ ℝ)‖
+  set M := ‖φ.toBoundedContinuousFunction‖
   have hM : 0 ≤ M := norm_nonneg _
   have hφ_bd (x : ℂ) : |(φ : ℂ → ℝ) x| ≤ M := by
-    simpa [Real.norm_eq_abs] using BoundedContinuousFunction.norm_coe_le_norm (φ : ℂ →ᵇ ℝ) x
+    simpa [Real.norm_eq_abs, TestFunction.coe_toBoundedContinuousFunction] using
+      BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction x
   have hset : ∫ x, u x * (φ : ℂ → ℝ) x ∂volume = ∫ x in K, u x * (φ : ℂ → ℝ) x ∂volume :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
       simp [image_eq_zero_of_notMem_tsupport hx]).symm
@@ -614,7 +617,7 @@ private theorem hasWeakLineDerivOn_re_im_of_tendsto_diffQuot {p : ℝ≥0} [Fact
         rw [tendsto_iff_norm_sub_tendsto_zero]
         simp only [sub_zero, Real.norm_eq_abs]
         set K := tsupport (φ : ℂ → ℝ)
-        set Cφ := ‖(φ : ℂ →ᵇ ℝ)‖ * (volume K ^ (1 - 1 / (p : ℝ))).toReal
+        set Cφ := ‖φ.toBoundedContinuousFunction‖ * (volume K ^ (1 - 1 / (p : ℝ))).toReal
         have hCφ : 0 ≤ Cφ := mul_nonneg (norm_nonneg _) ENNReal.toReal_nonneg
         refine squeeze_zero
           (g := fun t : ℝ ↦ Cφ * (‖L‖ *

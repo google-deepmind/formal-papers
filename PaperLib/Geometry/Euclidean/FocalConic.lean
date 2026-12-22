@@ -55,6 +55,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * M. Berger, *Geometry II*, Springer, 1987, `doi:10.1007/978-3-540-93816-3`.
 * H. S. M. Coxeter and S. L. Greitzer, *Geometry Revisited*, Mathematical Association of America,
   1967, `doi:10.5948/upo9780883859346`.
+* João Domingos, João Xavier, *Robust Target Localization in 2D: A Value-at-Risk Approach*,
+  arXiv:2307.00548 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

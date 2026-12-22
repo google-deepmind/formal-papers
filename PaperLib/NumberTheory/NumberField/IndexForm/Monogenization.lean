@@ -70,7 +70,7 @@ def IsMonogenicRing (O : Type*) [CommRing O] : Prop :=
 some integer `c`. -/
 def MonogenizerEquiv {O : Type*} [CommRing O]
     (α β : {x : O // IsRingMonogenizer x}) : Prop :=
-  ∃ c : ℤ, β.1 = α.1 + (c : O) ∨ β.1 = -α.1 + (c : O)
+  ∃ c : ℤ, β.val = α.val + (c : O) ∨ β.val = -α.val + (c : O)
 
 end CommRingDefs
 
@@ -125,7 +125,7 @@ theorem IsRingMonogenizer.sub_intCast {α : O} (hα : IsRingMonogenizer α) (c :
 /-- A ring isomorphism preserves monogenizers. -/
 theorem IsRingMonogenizer.map_ringEquiv {α : O} (hα : IsRingMonogenizer α) (e : O ≃+* O') :
     IsRingMonogenizer (e α) := by
-  let eA : O ≃ₐ[ℤ] O' := AlgEquiv.ofRingEquiv (f := e) (fun n ↦ by simp)
+  let eA : O ≃ₐ[ℤ] O' := AlgEquiv.ofCommutes (e := e) (fun n ↦ by simp)
   rw [isRingMonogenizer_def] at hα ⊢
   have hmap : (Algebra.adjoin ℤ ({α} : Set O)).map eA.toAlgHom =
       Algebra.adjoin ℤ ({e α} : Set O') := by
@@ -147,7 +147,7 @@ theorem isMonogenicRing_iff_of_ringEquiv (e : O ≃+* O') :
 
 /-- The defining characterization of `MonogenizerEquiv`. -/
 theorem monogenizerEquiv_def {α β : {x : O // IsRingMonogenizer x}} :
-    MonogenizerEquiv α β ↔ ∃ c : ℤ, β.1 = α.1 + (c : O) ∨ β.1 = -α.1 + (c : O) :=
+    MonogenizerEquiv α β ↔ ∃ c : ℤ, β.val = α.val + (c : O) ∨ β.val = -α.val + (c : O) :=
   Iff.rfl
 
 /-- Reflexivity of `MonogenizerEquiv`. -/
@@ -257,7 +257,7 @@ theorem Monogenization.lift_mk {β : Sort*} (f : {x : O // IsRingMonogenizer x} 
 /-- If `O` is not monogenic, then `Monogenization O` is empty. -/
 theorem isEmpty_monogenization_of_not_isMonogenicRing (h : ¬ IsMonogenicRing O) :
     IsEmpty (Monogenization O) :=
-  ⟨fun q ↦ Monogenization.ind (fun α ↦ h ⟨α.1, α.2⟩) q⟩
+  ⟨fun q ↦ Monogenization.ind (fun α ↦ h ⟨α.val, α.property⟩) q⟩
 
 /-- The defining characterization of `monogenizationCount`. -/
 theorem monogenizationCount_def :
@@ -266,7 +266,7 @@ theorem monogenizationCount_def :
 
 private def monogenizationMapOfRingEquiv (e : O ≃+* O') :
     Monogenization O → Monogenization O' :=
-  Quotient.lift (fun α ↦ Monogenization.mk ⟨e α.1, α.2.map_ringEquiv e⟩) fun α β h ↦ by
+  Quotient.lift (fun α ↦ Monogenization.mk ⟨e α.val, α.property.map_ringEquiv e⟩) fun α β h ↦ by
     rw [Monogenization.mk_eq_iff]
     rcases h with ⟨c, hc | hc⟩
     · exact ⟨c, Or.inl (by simp [hc])⟩
@@ -279,11 +279,11 @@ def monogenizationEquivOfRingEquiv (e : O ≃+* O') :
   toFun := monogenizationMapOfRingEquiv e
   invFun := monogenizationMapOfRingEquiv e.symm
   left_inv q := Quotient.inductionOn q fun α ↦ by
-    change Monogenization.mk ⟨e.symm (e α.1), _⟩ = Monogenization.mk α
+    change Monogenization.mk ⟨e.symm (e α.val), _⟩ = Monogenization.mk α
     rw [Monogenization.mk_eq_iff]
     simpa using MonogenizerEquiv.refl α
   right_inv q := Quotient.inductionOn q fun β ↦ by
-    change Monogenization.mk ⟨e (e.symm β.1), _⟩ = Monogenization.mk β
+    change Monogenization.mk ⟨e (e.symm β.val), _⟩ = Monogenization.mk β
     rw [Monogenization.mk_eq_iff]
     simpa using MonogenizerEquiv.refl β
 
@@ -291,7 +291,7 @@ def monogenizationEquivOfRingEquiv (e : O ≃+* O') :
 @[simp]
 theorem monogenizationEquivOfRingEquiv_mk (e : O ≃+* O') (α : {x : O // IsRingMonogenizer x}) :
     monogenizationEquivOfRingEquiv e (Monogenization.mk α) =
-      Monogenization.mk ⟨e α.1, α.2.map_ringEquiv e⟩ := by
+      Monogenization.mk ⟨e α.val, α.property.map_ringEquiv e⟩ := by
   rfl
 
 /-- Action of the inverse of `monogenizationEquivOfRingEquiv` on a monogenization class. -/
@@ -299,7 +299,7 @@ theorem monogenizationEquivOfRingEquiv_mk (e : O ≃+* O') (α : {x : O // IsRin
 theorem monogenizationEquivOfRingEquiv_symm_mk (e : O ≃+* O')
     (β : {x : O' // IsRingMonogenizer x}) :
     (monogenizationEquivOfRingEquiv e).symm (Monogenization.mk β) =
-      Monogenization.mk ⟨e.symm β.1, β.2.map_ringEquiv e.symm⟩ := by
+      Monogenization.mk ⟨e.symm β.val, β.property.map_ringEquiv e.symm⟩ := by
   rfl
 
 /-- The identity ring isomorphism induces the identity equivalence on monogenizations. -/
@@ -308,7 +308,7 @@ theorem monogenizationEquivOfRingEquiv_refl :
     monogenizationEquivOfRingEquiv (RingEquiv.refl O) = Equiv.refl (Monogenization O) := by
   ext q
   exact Quotient.inductionOn q fun α ↦ by
-    change Monogenization.mk ⟨α.1, _⟩ = Monogenization.mk α
+    change Monogenization.mk ⟨α.val, _⟩ = Monogenization.mk α
     rw [Monogenization.mk_eq_iff]
     exact MonogenizerEquiv.refl α
 
@@ -319,7 +319,7 @@ theorem monogenizationEquivOfRingEquiv_trans {O'' : Type*} [CommRing O'']
       (monogenizationEquivOfRingEquiv e₁).trans (monogenizationEquivOfRingEquiv e₂) := by
   ext q
   exact Quotient.inductionOn q fun α ↦ by
-    change Monogenization.mk ⟨e₂ (e₁ α.1), _⟩ = Monogenization.mk ⟨e₂ (e₁ α.1), _⟩
+    change Monogenization.mk ⟨e₂ (e₁ α.val), _⟩ = Monogenization.mk ⟨e₂ (e₁ α.val), _⟩
     rfl
 
 /-- Ring-isomorphic commutative rings have the same number of monogenizations. -/
@@ -331,7 +331,7 @@ theorem monogenizationCount_eq_of_ringEquiv (e : O ≃+* O') :
 theorem monogenizationCount_eq_zero_of_not_isMonogenicRing (h : ¬ IsMonogenicRing O) :
     monogenizationCount O = 0 := by
   have hempty : IsEmpty (Monogenization O) :=
-    ⟨fun q ↦ Quotient.inductionOn q fun α ↦ h ⟨α.1, α.2⟩⟩
+    ⟨fun q ↦ Quotient.inductionOn q fun α ↦ h ⟨α.val, α.property⟩⟩
   rw [monogenizationCount_def]
   exact Nat.card_eq_zero.mpr (Or.inl hempty)
 
@@ -358,7 +358,7 @@ theorem monogenizationCount_int : monogenizationCount ℤ = 1 := by
     ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun α β ↦ by
       change Monogenization.mk α = Monogenization.mk β
       rw [Monogenization.mk_eq_iff]
-      exact ⟨β.1 - α.1, Or.inl (by simp)⟩⟩
+      exact ⟨β.val - α.val, Or.inl (by simp)⟩⟩
   have : Inhabited (Monogenization ℤ) := ⟨Monogenization.mk ⟨0, isRingMonogenizer_int 0⟩⟩
   have : Unique (Monogenization ℤ) := Unique.mk' (Monogenization ℤ)
   rw [monogenizationCount_def]
@@ -521,13 +521,13 @@ theorem adjoin_rat_eq_top_of_isRingMonogenizer (ξ : O.toSubalgebra)
 noncomputable def integralPrimitiveElementOfMonogenizer (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
     TauCeti.NumberField.IntegralPrimitiveElement K :=
-  ⟨⟨(ξ : K), O.le_ringOfIntegers ξ.2⟩, adjoin_rat_eq_top_of_isRingMonogenizer O ξ hξ⟩
+  ⟨⟨(ξ : K), O.le_ringOfIntegers ξ.property⟩, adjoin_rat_eq_top_of_isRingMonogenizer O ξ hξ⟩
 
 /-- The underlying element of `K` of `integralPrimitiveElementOfMonogenizer` is `ξ`. -/
 @[simp]
 theorem coe_integralPrimitiveElementOfMonogenizer (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
-    ((integralPrimitiveElementOfMonogenizer O ξ hξ).1 : K) = (ξ : K) := by
+    ((integralPrimitiveElementOfMonogenizer O ξ hξ).val : K) = (ξ : K) := by
   rfl
 
 /-- Inside `𝓞 K`, the subalgebra generated by `integralPrimitiveElementOfMonogenizer` equals
@@ -538,7 +538,7 @@ theorem adjoin_integralPrimitiveElementOfMonogenizer_eq_toRingOfIntegers (ξ : O
   rw [TauCeti.NumberField.IntegralPrimitiveElement.adjoin_def]
   apply le_antisymm
   · rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
-    exact O.mem_toRingOfIntegers.mpr ξ.2
+    exact O.mem_toRingOfIntegers.mpr ξ.property
   · intro x hx
     have htop : Algebra.adjoin ℤ ({ξ} : Set O.toSubalgebra) = ⊤ :=
       PaperLib.NumberField.isRingMonogenizer_def.mp hξ
@@ -552,10 +552,10 @@ theorem adjoin_integralPrimitiveElementOfMonogenizer_eq_toRingOfIntegers (ξ : O
     refine ⟨f, ?_⟩
     apply Subtype.ext
     have h1 :
-        (((Polynomial.aeval (integralPrimitiveElementOfMonogenizer O ξ hξ).1 f : 𝓞 K) : K)) =
+        (((Polynomial.aeval (integralPrimitiveElementOfMonogenizer O ξ hξ).val f : 𝓞 K) : K)) =
         Polynomial.aeval (ξ : K) f := by
       have hmap := Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ (𝓞 K) K)
-        (integralPrimitiveElementOfMonogenizer O ξ hξ).1 f
+        (integralPrimitiveElementOfMonogenizer O ξ hξ).val f
       exact hmap.symm
     have h2 : (((Polynomial.aeval ξ f : O.toSubalgebra) : K)) = Polynomial.aeval (ξ : K) f := by
       have hmap := Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ O.toSubalgebra K) ξ f
@@ -576,25 +576,25 @@ theorem index_eq_integralPrimitiveElement_index (ξ : O.toSubalgebra)
 /-- The minimal polynomial over `ℤ` of a monogenizer of `O` has degree `[K : ℚ]`. -/
 theorem minpoly_monogenizer_natDegree (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
-    (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).1).natDegree =
+    (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).val).natDegree =
       Module.finrank ℚ K := by
   let θ := integralPrimitiveElementOfMonogenizer O ξ hξ
-  have hθ : IntermediateField.adjoin ℚ ({(θ.1 : K)} : Set K) = ⊤ :=
+  have hθ : IntermediateField.adjoin ℚ ({(θ.val : K)} : Set K) = ⊤ :=
     (IntermediateField.adjoin_eq_top_iff_of_isAlgebraic
-      (fun x _ ↦ IsAlgebraic.of_finite ℚ x)).mpr θ.2
+      (fun x _ ↦ IsAlgebraic.of_finite ℚ x)).mpr θ.property
   calc
-    (minpoly ℤ θ.1).natDegree
-        = (minpoly ℚ (θ.1 : K)).natDegree := by
+    (minpoly ℤ θ.val).natDegree
+        = (minpoly ℚ (θ.val : K)).natDegree := by
           rw [_root_.NumberField.RingOfIntegers.minpoly_rat_coe,
-            (minpoly.monic θ.1.isIntegral).natDegree_map]
+            (minpoly.monic θ.val.isIntegral).natDegree_map]
     _ = Module.finrank ℚ K :=
-          (Field.primitive_element_iff_minpoly_natDegree_eq ℚ (θ.1 : K)).mp hθ
+          (Field.primitive_element_iff_minpoly_natDegree_eq ℚ (θ.val : K)).mp hθ
 
 /-- The minimal polynomial over `ℤ` of a monogenizer of `O` has discriminant equal to
 `O.discr`. -/
 theorem minpoly_monogenizer_discr_eq_discr (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
-    (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).1).discr = O.discr := by
+    (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).val).discr = O.discr := by
   rw [TauCeti.NumberField.IntegralPrimitiveElement.discr_minpoly_eq_index_sq_mul_discr,
     ← index_eq_integralPrimitiveElement_index O ξ hξ, O.discr_eq_index_sq_mul]
 
@@ -602,10 +602,10 @@ theorem minpoly_monogenizer_discr_eq_discr (ξ : O.toSubalgebra)
 `𝓞 K`. -/
 theorem minpoly_monogenizer_eq_minpoly (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
-    minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).1 = minpoly ℤ ξ := by
-  have h1 : minpoly ℤ (ξ : K) = minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).1 :=
+    minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).val = minpoly ℤ ξ := by
+  have h1 : minpoly ℤ (ξ : K) = minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).val :=
     minpoly.algebraMap_eq (A := ℤ) (B := 𝓞 K) (B' := K) Subtype.coe_injective
-      (integralPrimitiveElementOfMonogenizer O ξ hξ).1
+      (integralPrimitiveElementOfMonogenizer O ξ hξ).val
   have h2 : minpoly ℤ (ξ : K) = minpoly ℤ ξ :=
     minpoly.algebraMap_eq (A := ℤ) (B := O.toSubalgebra) (B' := K) Subtype.coe_injective ξ
   exact h1.symm.trans h2
@@ -614,7 +614,7 @@ theorem minpoly_monogenizer_eq_minpoly (ξ : O.toSubalgebra)
 `O.toSubalgebra` gives `0`. -/
 theorem aeval_minpoly_monogenizer_eq_zero (ξ : O.toSubalgebra)
     (hξ : PaperLib.NumberField.IsRingMonogenizer ξ) :
-    Polynomial.aeval ξ (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).1) = 0 := by
+    Polynomial.aeval ξ (minpoly ℤ (integralPrimitiveElementOfMonogenizer O ξ hξ).val) = 0 := by
   rw [minpoly_monogenizer_eq_minpoly O ξ hξ]
   exact minpoly.aeval ℤ ξ
 
@@ -653,8 +653,8 @@ theorem exists_quartic_powerBasis_of_isMonogenic
       (X ^ 4 + C a₁ * X ^ 3 + C a₂ * X ^ 2 + C a₃ * X + C a₄ : ℤ[X]).discr = O.discr := by
   rcases hmono with ⟨ξ, hξ⟩
   let θ := integralPrimitiveElementOfMonogenizer O ξ hξ
-  let p : ℤ[X] := minpoly ℤ θ.1
-  have hp_monic : p.Monic := minpoly.monic θ.1.isIntegral
+  let p : ℤ[X] := minpoly ℤ θ.val
+  have hp_monic : p.Monic := minpoly.monic θ.val.isIntegral
   have hp_deg : p.natDegree = 4 := (minpoly_monogenizer_natDegree O ξ hξ).trans hdeg
   have hp_eq : p = X ^ 4 + C (p.coeff 3) * X ^ 3 + C (p.coeff 2) * X ^ 2 +
       C (p.coeff 1) * X + C (p.coeff 0) := by

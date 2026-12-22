@@ -16,7 +16,7 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Abelian Kronecker Factors and the Halmos–von Neumann Discrete Spectrum Realization
@@ -67,6 +67,12 @@ abelian group `Γ` on a probability space `(Y, μ)` without invoking Pontryagin 
   `MeasureTheory.exists_isAbelianKroneckerMap`,
   `MeasureTheory.exists_nontrivial_explicit_isAbelianKroneckerMap`,
   `MeasureTheory.exists_nontrivial_isAbelianKroneckerMap`.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 @[expose] public section
@@ -204,7 +210,7 @@ lemma abelianKroneckerHom_def (α : Γ →+ CountableTorus) (γ : Γ) :
 theorem denseRange_abelianKroneckerHom (α : Γ →+ CountableTorus) :
     DenseRange (abelianKroneckerHom α) := by
   intro z
-  have hz : (z : CountableTorus) ∈ closure (Set.range α) := z.2
+  have hz : (z : CountableTorus) ∈ closure (Set.range α) := z.property
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
   have himg : ((↑) : AbelianKroneckerGroup α → CountableTorus) ''
       Set.range (abelianKroneckerHom α) = Set.range α := by ext x; simp
@@ -483,15 +489,15 @@ private lemma countable_of_one_separated_in_separable {ι E : Type*} [PseudoMetr
     [TopologicalSpace.SeparableSpace E] {U : ι → E}
     (hsep : Pairwise fun i j ↦ 1 ≤ dist (U i) (U j)) : Countable ι := by
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense E
-  have hnear : ∀ i : ι, ∃ d : D, dist (U i) d.1 < 1 / 2 := fun i ↦ by
+  have hnear : ∀ i : ι, ∃ d : D, dist (U i) d.val < 1 / 2 := fun i ↦ by
     obtain ⟨x, hx_ball, hxD⟩ := Metric.dense_iff.mp hD_dense (U i) (1 / 2) (by norm_num)
     exact ⟨⟨x, hxD⟩, by rw [dist_comm]; exact Metric.mem_ball.mp hx_ball⟩
   choose d hd using hnear
   have hd_inj : Function.Injective d := fun i j hij ↦ by
     by_contra hne
     have hlt : dist (U i) (U j) < 1 := calc
-      dist (U i) (U j) ≤ dist (U i) (d i).1 + dist (d i).1 (U j) := dist_triangle _ _ _
-      _ = dist (U i) (d i).1 + dist (U j) (d j).1 := by rw [hij, dist_comm ((d j).1)]
+      dist (U i) (U j) ≤ dist (U i) (d i).val + dist (d i).val (U j) := dist_triangle _ _ _
+      _ = dist (U i) (d i).val + dist (U j) (d j).val := by rw [hij, dist_comm ((d j).val)]
       _ < 1 / 2 + 1 / 2 := add_lt_add (hd i) (hd j)
       _ = 1 := by norm_num
     exact (hsep hne).not_gt hlt
@@ -504,25 +510,25 @@ private lemma countable_eigenCharSet {Γ Y : Type*} [AddCommGroup Γ] [Measurabl
     Countable (eigenCharSet Γ μ) := by
   have hex : ∀ ψ : eigenCharSet Γ μ, ∃ U : Lp ℂ 2 μ, ‖U‖ = 1 ∧
       ∀ γ : Γ,
-        Lp.compMeasurePreservingₗᵢ ℂ (γ +ᵥ ·) (measurePreserving_vadd γ μ) U = ψ.1 γ • U := by
+        Lp.compMeasurePreservingₗᵢ ℂ (γ +ᵥ ·) (measurePreserving_vadd γ μ) U = ψ.val γ • U := by
     intro ψ
-    obtain ⟨u, hu_meas, hu_norm, hu_eqv, _⟩ := exists_measurable_unit_eigenfunction ψ.2
+    obtain ⟨u, hu_meas, hu_norm, hu_eqv, _⟩ := exists_measurable_unit_eigenfunction ψ.property
     obtain ⟨hu2, hnorm⟩ := norm_toLp_unit_eq_one μ hu_meas hu_norm
     refine ⟨hu2.toLp u, hnorm, fun γ ↦ Lp.ext_iff.mpr ?_⟩; rw [Lp.compMeasurePreservingₗᵢ_apply]
     have hmp := measurePreserving_vadd γ μ
     have hcomp := (Lp.coeFn_compMeasurePreserving (hu2.toLp u) hmp).trans
       (hmp.quasiMeasurePreserving.ae_eq_comp hu2.coeFn_toLp)
-    have hsmul : ⇑(ψ.1 γ • hu2.toLp u) =ᵐ[μ] fun y ↦ ψ.1 γ * u y :=
-      (Lp.coeFn_smul (ψ.1 γ) (hu2.toLp u)).trans
-        (hu2.coeFn_toLp.mono fun _ hy ↦ congrArg (ψ.1 γ * ·) hy)
+    have hsmul : ⇑(ψ.val γ • hu2.toLp u) =ᵐ[μ] fun y ↦ ψ.val γ * u y :=
+      (Lp.coeFn_smul (ψ.val γ) (hu2.toLp u)).trans
+        (hu2.coeFn_toLp.mono fun _ hy ↦ congrArg (ψ.val γ * ·) hy)
     exact EventuallyEq.trans hcomp (EventuallyEq.trans (hu_eqv γ) hsmul.symm)
   choose U hU_norm hU_eig using hex
   refine countable_of_one_separated_in_separable (U := U) fun ψ₁ ψ₂ hne ↦ ?_
   dsimp only
-  obtain ⟨γ, hγ⟩ := Function.ne_iff.mp (fun h : ψ₁.1 = ψ₂.1 ↦ hne (Subtype.ext h))
+  obtain ⟨γ, hγ⟩ := Function.ne_iff.mp (fun h : ψ₁.val = ψ₂.val ↦ hne (Subtype.ext h))
   have horth : ⟪U ψ₁, U ψ₂⟫_ℂ = 0 :=
     inner_eq_zero_of_lp_eigen (measurePreserving_vadd γ μ) (hU_eig ψ₁ γ) (hU_eig ψ₂ γ)
-      (norm_eigenChar_eq_one ψ₁.2 γ) hγ
+      (norm_eigenChar_eq_one ψ₁.property γ) hγ
   have hsq : ‖U ψ₁ - U ψ₂‖ ^ 2 = 2 := by
     rw [@norm_sub_sq ℂ, hU_norm ψ₁, hU_norm ψ₂, horth]; simp; norm_num
   rw [dist_eq_norm]; by_contra! hlt; nlinarith [norm_nonneg (U ψ₁ - U ψ₂)]
@@ -628,17 +634,18 @@ theorem exists_isAbelianKroneckerMap_of_separableSpace {Γ Y : Type*} [AddCommGr
   have hcnt : Countable (eigenCharSet Γ μ) := countable_eigenCharSet μ
   have hne : Nonempty (eigenCharSet Γ μ) := ⟨⟨fun _ ↦ 1, one_mem_eigenCharSet μ⟩⟩
   obtain ⟨e, he_surj⟩ := exists_surjective_nat (eigenCharSet Γ μ)
-  let χ : ℕ → Γ → Circle := fun n γ ↦ mkCircle ((e n).1 γ) (norm_eigenChar_eq_one (e n).2 γ)
-  have hχ_zero : ∀ n : ℕ, χ n 0 = 1 := fun n ↦ Subtype.ext (eigenChar_zero (e n).2)
+  let χ : ℕ → Γ → Circle :=
+      fun n γ ↦ mkCircle ((e n).val γ) (norm_eigenChar_eq_one (e n).property γ)
+  have hχ_zero : ∀ n : ℕ, χ n 0 = 1 := fun n ↦ Subtype.ext (eigenChar_zero (e n).property)
   have hχ_add : ∀ (n : ℕ) (γ₁ γ₂ : Γ), χ n (γ₁ + γ₂) = χ n γ₁ * χ n γ₂ := fun n γ₁ γ₂ ↦
-    Subtype.ext (eigenChar_add (e n).2 γ₁ γ₂)
+    Subtype.ext (eigenChar_add (e n).property γ₁ γ₂)
   let α : Γ →+ CountableTorus :=
     { toFun := fun γ n ↦ unitCircleHomeomorph.symm (χ n γ)
       map_zero' := funext fun n ↦ by rw [hχ_zero n, unitCircleHomeomorph_symm_one]; rfl
       map_add' := fun γ₁ γ₂ ↦ funext fun n ↦ by
         rw [hχ_add n γ₁ γ₂, unitCircleHomeomorph_symm_mul]; rfl }
   choose u hu_meas hu_norm hu_eqv hu_simp using
-    fun n : ℕ ↦ exists_measurable_unit_eigenfunction (e n).2
+    fun n : ℕ ↦ exists_measurable_unit_eigenfunction (e n).property
   let κ₀ : Y → CountableTorus := fun y n ↦
     unitCircleHomeomorph.symm (mkCircle (u n y) (hu_norm n y))
   have hκ₀_meas : Measurable κ₀ :=
@@ -706,16 +713,16 @@ theorem exists_isAbelianKroneckerMap_of_separableSpace {Γ Y : Type*} [AddCommGr
   · exact ⟨fun _ ↦ 0, measurable_const, hh0⟩
   · obtain ⟨n, hn⟩ := he_surj ⟨ψ, h, hh2, hh0, hψ⟩
     obtain ⟨d, hd⟩ := hu_simp n h hh2 ((congrArg Subtype.val hn).symm ▸ hψ)
-    let g : AbelianKroneckerGroup α → ℂ := fun k ↦ d * (unitCircleHomeomorph (z₀ n + k.1 n) : ℂ)
+    let g : AbelianKroneckerGroup α → ℂ := fun k ↦ d * (unitCircleHomeomorph (z₀ n + k.val n) : ℂ)
     have hg_cont : Continuous g :=
-      continuous_const.mul <| continuous_subtype_val.comp <|
+      continuous_const.mul <| continuous_subtypeVal.comp <|
         unitCircleHomeomorph.continuous.comp <|
-          continuous_const.add ((continuous_apply n).comp continuous_subtype_val)
+          continuous_const.add ((continuous_apply n).comp continuous_subtypeVal)
     refine ⟨g, hg_cont.measurable, ?_⟩
     filter_upwards [hd, hκ_coe_ae] with y hdy hκy
-    have hcoord : z₀ n + (κ y).1 n = κ₀ y n := by
+    have hcoord : z₀ n + (κ y).val n = κ₀ y n := by
       have hn_eq := congrFun hκy n; dsimp only [Pi.sub_apply] at hn_eq; rw [hn_eq, add_sub_cancel]
-    have hφ : (unitCircleHomeomorph (z₀ n + (κ y).1 n) : ℂ) = u n y := by
+    have hφ : (unitCircleHomeomorph (z₀ n + (κ y).val n) : ℂ) = u n y := by
       rw [hcoord]; exact congrArg Subtype.val (unitCircleHomeomorph.apply_symm_apply _)
     simp only [Function.comp_apply, g, hφ, hdy]
 
@@ -789,7 +796,7 @@ theorem exists_nontrivial_explicit_isAbelianKroneckerMap :
     fun h hh2 _ ↦ ?_⟩
   let h_mk : CountableTorus → ℂ := hh2.aestronglyMeasurable.aemeasurable.mk h
   have hh_mk_meas : Measurable h_mk := hh2.aestronglyMeasurable.aemeasurable.measurable_mk
-  exact ⟨fun z ↦ h_mk z.1, hh_mk_meas.comp measurable_subtype_coe,
+  exact ⟨fun z ↦ h_mk z.val, hh_mk_meas.comp measurable_subtypeVal,
     hh2.aestronglyMeasurable.aemeasurable.ae_eq_mk.mono fun _ hy ↦ hy⟩
 
 private noncomputable def sqrtTwoDiagHom : ℤ →+ CountableTorus where
@@ -814,11 +821,11 @@ theorem exists_nontrivial_isAbelianKroneckerMap :
   let Y := AbelianKroneckerGroup β
   let μ : Measure Y := abelianKroneckerHaar β
   let y₁ : Y := abelianKroneckerHom β 1
-  have hy₁_coord : y₁.1 0 = (((Real.sqrt 2 : ℝ) : UnitAddCircle)) := by
+  have hy₁_coord : y₁.val 0 = (((Real.sqrt 2 : ℝ) : UnitAddCircle)) := by
     change (abelianKroneckerHom β 1 : CountableTorus) 0 = _
     rw [coe_abelianKroneckerHom]; exact one_zsmul _
   have hy₁_ne : y₁ ≠ 0 := fun h0 ↦ sqrt_two_unitAddCircle_ne_zero <| by
-    have hcoord : y₁.1 0 = 0 := congrFun (congrArg Subtype.val h0) 0
+    have hcoord : y₁.val 0 = 0 := congrFun (congrArg Subtype.val h0) 0
     rwa [hy₁_coord] at hcoord
   let Γ := ↥(abelianKroneckerHom β).range
   have hcnt_Γ : Countable Γ := (Set.countable_range (abelianKroneckerHom β)).to_subtype
@@ -835,13 +842,13 @@ theorem exists_nontrivial_isAbelianKroneckerMap :
   have hnt_K : Nontrivial (AbelianKroneckerGroup α) := by
     by_contra hsub
     rw [not_nontrivial_iff_subsingleton] at hsub
-    let f : Y → ℂ := fun z ↦ (AddCircle.toCircle (z.1 0) : ℂ)
+    let f : Y → ℂ := fun z ↦ (AddCircle.toCircle (z.val 0) : ℂ)
     have hf_add : ∀ z w : Y, f (z + w) = f z * f w := fun z w ↦ by
-      change (AddCircle.toCircle (z.1 0 + w.1 0) : ℂ) = _
+      change (AddCircle.toCircle (z.val 0 + w.val 0) : ℂ) = _
       rw [AddCircle.toCircle_add, Circle.coe_mul]
     have hf_cont : Continuous f :=
-      continuous_subtype_val.comp <|
-        AddCircle.continuous_toCircle.comp ((continuous_apply 0).comp continuous_subtype_val)
+      continuous_subtypeVal.comp <|
+        AddCircle.continuous_toCircle.comp ((continuous_apply 0).comp continuous_subtypeVal)
     have hf_mem : MemLp f 2 μ :=
       (memLp_top_of_bound hf_cont.aestronglyMeasurable 1
         (Eventually.of_forall fun _ ↦ (Circle.norm_coe _).le)).mono_exponent le_top
@@ -854,9 +861,9 @@ theorem exists_nontrivial_isAbelianKroneckerMap :
       ((measurePreserving_add_left μ y₁).quasiMeasurePreserving.ae hconst).mono fun _ hy ↦ hy
     obtain ⟨y, hy0, hy_sh⟩ := (hconst.and hshift).exists
     have hmul : f y₁ * f y = f y := by rw [← hf_add y₁ y, hy_sh, hy0]
-    have ha1 : AddCircle.toCircle (y₁.1 0) = 1 :=
+    have ha1 : AddCircle.toCircle (y₁.val 0) = 1 :=
       Subtype.ext (mul_right_cancel₀ (Circle.coe_ne_zero _) (hmul.trans (one_mul _).symm))
-    have ha_eq : y₁.1 0 = 0 :=
+    have ha_eq : y₁.val 0 = 0 :=
       AddCircle.injective_toCircle one_ne_zero (ha1.trans AddCircle.toCircle_zero.symm)
     exact sqrt_two_unitAddCircle_ne_zero (hy₁_coord ▸ ha_eq)
   exact ⟨Γ, Y, inferInstance, hcnt_Γ, inferInstance, inferInstance, inferInstance,

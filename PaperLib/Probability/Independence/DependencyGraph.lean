@@ -38,6 +38,12 @@ conjunction separation on `ℕ`.
   local-dependence zero–one laws.
 - `ProbabilityTheory.movingConjField`, `ProbabilityTheory.movingConjSiteTwoField`: two-block moving
   conjunction separation on `ℕ → Bool` and site-`2` negative witness.
+
+## References
+
+* Dipayan Chakraborty, Soumen Nandi, Sagnik Sen, D K Supraja, *A linear algorithm for radio
+  $k$-coloring of powers of paths having small diameters*, arXiv:2106.07424 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,14 +262,14 @@ variable {V Ω : Type*} {α : V → Type*} [∀ v, MeasurableSpace (α v)]
 
 private lemma iSup_blockSigma_finset_subset (X : ∀ v, Ω → α v) (U : Set V) :
     (⨆ A : {A : Finset V // (A : Set V) ⊆ U},
-      TauCeti.Probability.blockSigma X (A.1 : Set V)) =
+      TauCeti.Probability.blockSigma X (A.val : Set V)) =
       TauCeti.Probability.blockSigma X U := by
-  refine le_antisymm (iSup_le fun A ↦ TauCeti.Probability.blockSigma_mono A.2) ?_
+  refine le_antisymm (iSup_le fun A ↦ TauCeti.Probability.blockSigma_mono A.property) ?_
   rw [TauCeti.Probability.blockSigma_le_iff]
   intro u hu
   have hmem : u ∈ (({u} : Finset V) : Set V) := Finset.mem_coe.mpr (Finset.mem_singleton_self u)
   have hle := le_iSup
-    (fun A : {A : Finset V // (A : Set V) ⊆ U} ↦ TauCeti.Probability.blockSigma X (A.1 : Set V))
+    (fun A : {A : Finset V // (A : Set V) ⊆ U} ↦ TauCeti.Probability.blockSigma X (A.val : Set V))
     ⟨{u}, by simpa using hu⟩
   exact Measurable.of_comap_le
     ((TauCeti.Probability.measurable_blockSigma_of_mem hmem).comap_le.trans hle)
@@ -271,9 +277,9 @@ private lemma iSup_blockSigma_finset_subset (X : ∀ v, Ω → α v) (U : Set V)
 private lemma directed_blockSigma_finset_subset (X : ∀ v, Ω → α v) (U : Set V) :
     Directed (· ≤ ·)
       (fun A : {A : Finset V // (A : Set V) ⊆ U} ↦
-        TauCeti.Probability.blockSigma X (A.1 : Set V)) := by
+        TauCeti.Probability.blockSigma X (A.val : Set V)) := by
   classical
-  exact fun A₁ A₂ ↦ ⟨⟨A₁.1 ∪ A₂.1, by simp [Set.union_subset_iff, A₁.2, A₂.2]⟩,
+  exact fun A₁ A₂ ↦ ⟨⟨A₁.val ∪ A₂.val, by simp [Set.union_subset_iff, A₁.property, A₂.property]⟩,
     TauCeti.Probability.blockSigma_mono (Finset.coe_subset.mpr Finset.subset_union_left),
     TauCeti.Probability.blockSigma_mono (Finset.coe_subset.mpr Finset.subset_union_right)⟩
 
@@ -320,14 +326,14 @@ def IsStrongDependencyGraph (G : SimpleGraph V) (X : ∀ v, Ω → α v)
     (μ : Measure Ω := by volume_tac) : Prop :=
   (∀ v, Measurable (X v)) ∧
     ∀ A B : Finset V, Disjoint A B → (∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) →
-      IndepFun (fun ω (a : A) ↦ X a.1 ω) (fun ω (b : B) ↦ X b.1 ω) μ
+      IndepFun (fun ω (a : A) ↦ X a.val ω) (fun ω (b : B) ↦ X b.val ω) μ
 
 /-- Definitional unfolding of `ProbabilityTheory.IsStrongDependencyGraph`. -/
 theorem isStrongDependencyGraph_def (G : SimpleGraph V) (X : ∀ v, Ω → α v) (μ : Measure Ω) :
     IsStrongDependencyGraph G X μ =
       ((∀ v, Measurable (X v)) ∧
         ∀ A B : Finset V, Disjoint A B → (∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) →
-          IndepFun (fun ω (a : A) ↦ X a.1 ω) (fun ω (b : B) ↦ X b.1 ω) μ) := by rfl
+          IndepFun (fun ω (a : A) ↦ X a.val ω) (fun ω (b : B) ↦ X b.val ω) μ) := by rfl
 
 /-- Logical equivalence characterizing `ProbabilityTheory.IsStrongDependencyGraph`. -/
 @[simp, grind =]
@@ -335,7 +341,7 @@ theorem isStrongDependencyGraph_iff {G : SimpleGraph V} {X : ∀ v, Ω → α v}
     IsStrongDependencyGraph G X μ ↔
       (∀ v, Measurable (X v)) ∧
         ∀ A B : Finset V, Disjoint A B → (∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) →
-          IndepFun (fun ω (a : A) ↦ X a.1 ω) (fun ω (b : B) ↦ X b.1 ω) μ := by rfl
+          IndepFun (fun ω (a : A) ↦ X a.val ω) (fun ω (b : B) ↦ X b.val ω) μ := by rfl
 
 /-- Every coordinate $X_v$ of a random field with strong dependency graph $G$ is measurable. -/
 theorem IsStrongDependencyGraph.measurable {G : SimpleGraph V} {X : ∀ v, Ω → α v} {μ : Measure Ω}
@@ -346,7 +352,7 @@ theorem IsStrongDependencyGraph.measurable {G : SimpleGraph V} {X : ∀ v, Ω �
 theorem IsStrongDependencyGraph.indepFun_finset {G : SimpleGraph V} {X : ∀ v, Ω → α v}
     {μ : Measure Ω} (h : IsStrongDependencyGraph G X μ) {A B : Finset V} (hAB : Disjoint A B)
     (hadj : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) :
-    IndepFun (fun ω (a : A) ↦ X a.1 ω) (fun ω (b : B) ↦ X b.1 ω) μ :=
+    IndepFun (fun ω (a : A) ↦ X a.val ω) (fun ω (b : B) ↦ X b.val ω) μ :=
   (isStrongDependencyGraph_iff.mp h).2 A B hAB hadj
 
 /-- Distinct non-adjacent vertices $u \ne v$ in $G$ index independent variables $X_u$ and $X_v$. -/
@@ -372,10 +378,10 @@ theorem IsStrongDependencyGraph.comp {G : SimpleGraph V} {X : ∀ v, Ω → α v
     IsStrongDependencyGraph G (fun v ω ↦ φ v (X v ω)) μ := by
   rw [isStrongDependencyGraph_iff]
   refine ⟨fun v ↦ (hφ v).comp (h.measurable v), fun A B hAB hadj ↦ ?_⟩
-  have hA : Measurable (fun (g : ∀ a : A, α a.1) (a : A) ↦ φ a.1 (g a)) :=
-    Measurable.of_eval fun a ↦ (hφ a.1).comp (measurable_pi_apply a)
-  have hB : Measurable (fun (g : ∀ b : B, α b.1) (b : B) ↦ φ b.1 (g b)) :=
-    Measurable.of_eval fun b ↦ (hφ b.1).comp (measurable_pi_apply b)
+  have hA : Measurable (fun (g : ∀ a : A, α a.val) (a : A) ↦ φ a.val (g a)) :=
+    Measurable.of_eval fun a ↦ (hφ a.val).comp (measurable_pi_apply a)
+  have hB : Measurable (fun (g : ∀ b : B, α b.val) (b : B) ↦ φ b.val (g b)) :=
+    Measurable.of_eval fun b ↦ (hφ b.val).comp (measurable_pi_apply b)
   exact (h.indepFun_finset hAB hadj).comp hA hB
 
 /-- Injective vertex pullback along $f : W \to V$ pulls back $G$ to `G.comap f`. -/
@@ -390,14 +396,14 @@ theorem IsStrongDependencyGraph.comap {G : SimpleGraph V} {X : ∀ v, Ω → α 
     rcases Finset.mem_map.mp ha' with ⟨a, ha, rfl⟩
     rcases Finset.mem_map.mp hb' with ⟨b, hb, rfl⟩
     exact hadj a ha b hb
-  have hA : Measurable (fun (g : ∀ x : A.map emb, α x.1) (a : A) ↦
-      g ⟨f a.1, Finset.mem_map_of_mem emb a.2⟩) :=
+  have hA : Measurable (fun (g : ∀ x : A.map emb, α x.val) (a : A) ↦
+      g ⟨f a.val, Finset.mem_map_of_mem emb a.property⟩) :=
     Measurable.of_eval fun a ↦
-      measurable_pi_apply (⟨f a.1, Finset.mem_map_of_mem emb a.2⟩ : A.map emb)
-  have hB : Measurable (fun (g : ∀ y : B.map emb, α y.1) (b : B) ↦
-      g ⟨f b.1, Finset.mem_map_of_mem emb b.2⟩) :=
+      measurable_pi_apply (⟨f a.val, Finset.mem_map_of_mem emb a.property⟩ : A.map emb)
+  have hB : Measurable (fun (g : ∀ y : B.map emb, α y.val) (b : B) ↦
+      g ⟨f b.val, Finset.mem_map_of_mem emb b.property⟩) :=
     Measurable.of_eval fun b ↦
-      measurable_pi_apply (⟨f b.1, Finset.mem_map_of_mem emb b.2⟩ : B.map emb)
+      measurable_pi_apply (⟨f b.val, Finset.mem_map_of_mem emb b.property⟩ : B.map emb)
   exact (h.indepFun_finset ((Finset.disjoint_map emb).mpr hAB) hno).comp hA hB
 
 private lemma measure_biInter_preimage_of_isIndepSet {G : SimpleGraph V}
@@ -414,13 +420,13 @@ private lemma measure_biInter_preimage_of_isIndepSet {G : SimpleGraph V}
     have hadj : ∀ a ∈ ({v₀} : Finset V), ∀ b ∈ T, ¬ G.Adj a b := by
       intro a ha b hb; rw [Finset.mem_singleton] at ha; subst ha
       exact hS (by simp) (by simp [hb]) (fun h_eq ↦ hv₀ (h_eq ▸ hb))
-    have hind : IndepFun (X v₀) (fun ω (t : T) ↦ X t.1 ω) μ :=
+    have hind : IndepFun (X v₀) (fun ω (t : T) ↦ X t.val ω) μ :=
       (h.indepFun_finset (Finset.disjoint_singleton_left.mpr hv₀) hadj).comp
         (measurable_pi_apply (⟨v₀, Finset.mem_singleton_self v₀⟩ : ({v₀} : Finset V)))
         measurable_id
-    have hpi_meas : MeasurableSet (Set.univ.pi fun t : T ↦ sets t.1) :=
-      MeasurableSet.univ_pi fun t ↦ hsets t.1 (Finset.mem_insert_of_mem t.2)
-    have hpre : (fun ω (t : T) ↦ X t.1 ω) ⁻¹' (Set.univ.pi fun t : T ↦ sets t.1) =
+    have hpi_meas : MeasurableSet (Set.univ.pi fun t : T ↦ sets t.val) :=
+      MeasurableSet.univ_pi fun t ↦ hsets t.val (Finset.mem_insert_of_mem t.property)
+    have hpre : (fun ω (t : T) ↦ X t.val ω) ⁻¹' (Set.univ.pi fun t : T ↦ sets t.val) =
         ⋂ v ∈ T, X v ⁻¹' sets v := by ext ω; simp
     have hinter : (⋂ v ∈ insert v₀ T, X v ⁻¹' sets v) =
         X v₀ ⁻¹' sets v₀ ∩ ⋂ v ∈ T, X v ⁻¹' sets v := by ext ω; simp
@@ -431,28 +437,30 @@ private lemma measure_biInter_preimage_of_isIndepSet {G : SimpleGraph V}
 /-- On a probability space, any `G.IsIndepSet s` carries a mutually independent subfamily. -/
 theorem IsStrongDependencyGraph.iIndepFun_indepSet {G : SimpleGraph V} {X : ∀ v, Ω → α v}
     {μ : Measure Ω} [IsProbabilityMeasure μ] (h : IsStrongDependencyGraph G X μ) {s : Set V}
-    (hs : G.IsIndepSet s) : iIndepFun (fun v : s ↦ X v.1) μ := by
+    (hs : G.IsIndepSet s) : iIndepFun (fun v : s ↦ X v.val) μ := by
   classical
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro S sets hsets
   let emb : s ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   let S' : Finset V := S.map emb
   let sets' : ∀ v : V, Set (α v) := fun v ↦ if hv : v ∈ s then sets ⟨v, hv⟩ else Set.univ
-  have hsets'_coe : ∀ x : s, sets' x.1 = sets x := fun x ↦ by simp [sets', x.2]
+  have hsets'_coe : ∀ x : s, sets' x.val = sets x := fun x ↦ by simp [sets', x.property]
   have hS'_sub : (S' : Set V) ⊆ s := by
-    intro v hv; rcases Finset.mem_map.mp hv with ⟨x, _, rfl⟩; exact x.2
+    intro v hv; rcases Finset.mem_map.mp hv with ⟨x, _, rfl⟩; exact x.property
   have hsets' : ∀ v ∈ S', MeasurableSet (sets' v) := by
     intro v hv; rcases Finset.mem_map.mp hv with ⟨x, hx, rfl⟩
-    change MeasurableSet (sets' x.1); rw [hsets'_coe x]; exact hsets x hx
-  have hinter : (⋂ x ∈ S, X x.1 ⁻¹' sets x) = ⋂ v ∈ S', X v ⁻¹' sets' v := by
+    change MeasurableSet (sets' x.val); rw [hsets'_coe x]; exact hsets x hx
+  have hinter : (⋂ x ∈ S, X x.val ⁻¹' sets x) = ⋂ v ∈ S', X v ⁻¹' sets' v := by
     ext ω
     simp only [Set.mem_iInter, Finset.mem_map, S', emb, Function.Embedding.coeFn_mk]
-    refine ⟨?_, fun hω x hx ↦ by simpa only [hsets'_coe x] using hω x.1 ⟨x, hx, rfl⟩⟩
+    refine ⟨?_, fun hω x hx ↦ by simpa only [hsets'_coe x] using hω x.val ⟨x, hx, rfl⟩⟩
     rintro hω _ ⟨x, hx, rfl⟩
     rw [hsets'_coe x]; exact hω x hx
-  have hprod : (∏ x ∈ S, μ (X x.1 ⁻¹' sets x)) = ∏ v ∈ S', μ (X v ⁻¹' sets' v) := by
+  have hprod : (∏ x ∈ S, μ (X x.val ⁻¹' sets x)) = ∏ v ∈ S', μ (X v ⁻¹' sets' v) := by
     rw [Finset.prod_map]
-    exact Finset.prod_congr rfl fun x _ ↦ by change _ = μ (X x.1 ⁻¹' sets' x.1); rw [hsets'_coe x]
+    exact Finset.prod_congr rfl fun x _ ↦ by
+      change μ (X x.val ⁻¹' sets x) = μ (X x.val ⁻¹' sets' x.val)
+      rw [hsets'_coe x]
   rw [hinter, hprod]
   exact measure_biInter_preimage_of_isIndepSet h (hs.mono hS'_sub) hsets'
 
@@ -487,18 +495,19 @@ theorem IsStrongDependencyGraph.indep_blockSigma {G : SimpleGraph V} {X : ∀ v,
     Indep (TauCeti.Probability.blockSigma X U) (TauCeti.Probability.blockSigma X W) μ := by
   have hfin_B : ∀ B : {B : Finset V // (B : Set V) ⊆ W},
       Indep (TauCeti.Probability.blockSigma X U)
-        (TauCeti.Probability.blockSigma X (B.1 : Set V)) μ := by
+        (TauCeti.Probability.blockSigma X (B.val : Set V)) μ := by
     intro B
     rw [← iSup_blockSigma_finset_subset X U]
     refine indep_iSup_of_directed_le ?_ ?_ ?_ (directed_blockSigma_finset_subset X U)
-    · exact fun A ↦ h.indep_blockSigma_finset (Finset.disjoint_coe.mp (hUW.mono A.2 B.2))
-        fun a ha b hb ↦ hadj a (A.2 ha) b (B.2 hb)
-    · exact fun A ↦ TauCeti.Probability.blockSigma_le (A.1 : Set V) fun a _ ↦ h.measurable a
-    · exact TauCeti.Probability.blockSigma_le (B.1 : Set V) fun b _ ↦ h.measurable b
+    · exact fun A ↦
+        h.indep_blockSigma_finset (Finset.disjoint_coe.mp (hUW.mono A.property B.property))
+        fun a ha b hb ↦ hadj a (A.property ha) b (B.property hb)
+    · exact fun A ↦ TauCeti.Probability.blockSigma_le (A.val : Set V) fun a _ ↦ h.measurable a
+    · exact TauCeti.Probability.blockSigma_le (B.val : Set V) fun b _ ↦ h.measurable b
   rw [← iSup_blockSigma_finset_subset X W]
   refine (indep_iSup_of_directed_le ?_ ?_ ?_ (directed_blockSigma_finset_subset X W)).symm
   · exact fun B ↦ (hfin_B B).symm
-  · exact fun B ↦ TauCeti.Probability.blockSigma_le (B.1 : Set V) fun b _ ↦ h.measurable b
+  · exact fun B ↦ TauCeti.Probability.blockSigma_le (B.val : Set V) fun b _ ↦ h.measurable b
   · exact TauCeti.Probability.blockSigma_le U fun u _ ↦ h.measurable u
 
 /-- Block $\sigma$-algebra independence when $1 < \mathrm{edist}_G(u, w)$ ($u \in U, w \in W$). -/
@@ -515,12 +524,12 @@ family $Y$ have strong dependency graph $H$ when overlapping supports are $H$-ad
 theorem isStrongDependencyGraph_blockFactor {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
     {Y : ∀ i, Ω → β i} {X : ∀ v, Ω → α v} {μ : Measure Ω}
     (hY_meas : ∀ i, Measurable (Y i)) (hY_indep : iIndepFun Y μ) (S : V → Finset ι)
-    (φ : ∀ v : V, (∀ i : S v, β i.1) → α v) (hφ : ∀ v, Measurable (φ v))
-    (hX : ∀ v ω, X v ω = φ v (fun i : S v ↦ Y i.1 ω)) (H : SimpleGraph V)
+    (φ : ∀ v : V, (∀ i : S v, β i.val) → α v) (hφ : ∀ v, Measurable (φ v))
+    (hX : ∀ v ω, X v ω = φ v (fun i : S v ↦ Y i.val ω)) (H : SimpleGraph V)
     (hH : ∀ u v, u ≠ v → ¬ Disjoint (S u) (S v) → H.Adj u v) :
     IsStrongDependencyGraph H X μ := by
-  rw [show X = fun v ω ↦ φ v (fun i : S v ↦ Y i.1 ω) from funext₂ hX, isStrongDependencyGraph_iff]
-  refine ⟨fun v ↦ (hφ v).comp (Measurable.of_eval fun i ↦ hY_meas i.1), fun A B hAB hadj ↦ ?_⟩
+  rw [show X = fun v ω ↦ φ v (fun i : S v ↦ Y i.val ω) from funext₂ hX, isStrongDependencyGraph_iff]
+  refine ⟨fun v ↦ (hφ v).comp (Measurable.of_eval fun i ↦ hY_meas i.val), fun A B hAB hadj ↦ ?_⟩
   classical
   let SA : Finset ι := A.biUnion S
   let SB : Finset ι := B.biUnion S
@@ -531,14 +540,16 @@ theorem isStrongDependencyGraph_blockFactor {β : ι → Type*} [∀ i, Measurab
     rcases Finset.mem_biUnion.mp hiB with ⟨b, hb, hib⟩
     exact hadj a ha b hb (hH a b (fun h_eq ↦ Finset.disjoint_left.mp hAB ha (h_eq ▸ hb))
       (Finset.not_disjoint_iff.mpr ⟨i, hia, hib⟩))
-  have hΦA : Measurable (fun (g : ∀ i : SA, β i.1) (a : A) ↦
-      φ a.1 (fun j : S a.1 ↦ g ⟨j.1, Finset.mem_biUnion.mpr ⟨a.1, a.2, j.2⟩⟩)) :=
-    Measurable.of_eval fun a ↦ (hφ a.1).comp (Measurable.of_eval fun j ↦
-      measurable_pi_apply (⟨j.1, Finset.mem_biUnion.mpr ⟨a.1, a.2, j.2⟩⟩ : SA))
-  have hΦB : Measurable (fun (g : ∀ i : SB, β i.1) (b : B) ↦
-      φ b.1 (fun j : S b.1 ↦ g ⟨j.1, Finset.mem_biUnion.mpr ⟨b.1, b.2, j.2⟩⟩)) :=
-    Measurable.of_eval fun b ↦ (hφ b.1).comp (Measurable.of_eval fun j ↦
-      measurable_pi_apply (⟨j.1, Finset.mem_biUnion.mpr ⟨b.1, b.2, j.2⟩⟩ : SB))
+  have hΦA : Measurable (fun (g : ∀ i : SA, β i.val) (a : A) ↦
+      φ a.val (fun j : S a.val ↦ g ⟨j.val, Finset.mem_biUnion.mpr ⟨a.val, a.property,
+        j.property⟩⟩)) :=
+    Measurable.of_eval fun a ↦ (hφ a.val).comp (Measurable.of_eval fun j ↦
+      measurable_pi_apply (⟨j.val, Finset.mem_biUnion.mpr ⟨a.val, a.property, j.property⟩⟩ : SA))
+  have hΦB : Measurable (fun (g : ∀ i : SB, β i.val) (b : B) ↦
+      φ b.val (fun j : S b.val ↦ g ⟨j.val, Finset.mem_biUnion.mpr ⟨b.val, b.property,
+        j.property⟩⟩)) :=
+    Measurable.of_eval fun b ↦ (hφ b.val).comp (Measurable.of_eval fun j ↦
+      measurable_pi_apply (⟨j.val, Finset.mem_biUnion.mpr ⟨b.val, b.property, j.property⟩⟩ : SB))
   exact (hY_indep.indepFun_finset SA SB hdisj hY_meas).comp hΦA hΦB
 
 /-- $k$-independence of $X$ on $G$ under $\mu$, defined via `G.graphPower k`. -/
@@ -597,7 +608,7 @@ theorem isKIndependent_iff_lt_edist {G : SimpleGraph V} {k : ℕ} {X : ∀ v, Ω
     IsKIndependent G k X μ ↔
       (∀ v, Measurable (X v)) ∧
         ∀ A B : Finset V, (∀ a ∈ A, ∀ b ∈ B, (k : ℕ∞) < G.edist a b) →
-          IndepFun (fun ω (a : A) ↦ X a.1 ω) (fun ω (b : B) ↦ X b.1 ω) μ := by
+          IndepFun (fun ω (a : A) ↦ X a.val ω) (fun ω (b : B) ↦ X b.val ω) μ := by
   rw [isKIndependent_iff_isStrongDependencyGraph, isStrongDependencyGraph_iff]
   refine and_congr_right' ⟨fun h A B hed ↦ ?_, fun h A B hAB hadj ↦ ?_⟩
   · obtain ⟨hAB, hadj⟩ := (G.disjoint_and_forall_not_graphPower_adj_iff_lt_edist (k := k)
@@ -663,8 +674,8 @@ theorem IsStrongDependencyGraph.indep_blockSigma_univ_tail {G : SimpleGraph V}
     (h : IsStrongDependencyGraph G X μ) :
     Indep (TauCeti.Probability.blockSigma X Set.univ) (tailSigmaAlgebra X) μ := by
   rw [← iSup_blockSigma_finset_subset X (Set.univ : Set V)]
-  refine indep_iSup_of_directed_le (fun A ↦ h.indep_blockSigma_finset_tail A.1)
-    (fun A ↦ TauCeti.Probability.blockSigma_le (A.1 : Set V) fun a _ ↦ h.measurable a)
+  refine indep_iSup_of_directed_le (fun A ↦ h.indep_blockSigma_finset_tail A.val)
+    (fun A ↦ TauCeti.Probability.blockSigma_le (A.val : Set V) fun a _ ↦ h.measurable a)
     (tailSigmaAlgebra_le h.measurable) (directed_blockSigma_finset_subset X (Set.univ : Set V))
 
 /-- On a probability space, if $G$ is a locally finite strong dependency graph for $X$, then
@@ -783,7 +794,7 @@ private lemma measure_infinitePi_bernoulli_pi_true (p : I) (S : Finset ℕ) :
   rw [Measure.infinitePi_pi _ (fun _ _ ↦ measurableSet_singleton true)]
   have hsing : bernoulliMeasure true false p ({true} : Set Bool) = (toNNReal p : ℝ≥0∞) :=
     bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton true) rfl (by decide)
-  simp [hsing]
+  simp
 
 private lemma coe_toNNReal_half :
     ((toNNReal (⟨1 / 2, by norm_num⟩ : I) : ℝ≥0∞)) = (2 : ℝ≥0∞)⁻¹ := by

@@ -8,7 +8,8 @@ public import TauCeti.NumberTheory.LocalField.InertiaDegree
 import Mathlib.RingTheory.AdicCompletion.RingHom
 import TauCeti.NumberTheory.LocalField.WorkedExamples.TriadicSqrtThree
 import TauCeti.NumberTheory.LocalField.WorkedExamples.UnramifiedQuadratic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
@@ -68,6 +69,11 @@ equal-characteristic branches respectively.
   `TauCeti.exists_nontrivial_equal_char_witness`,
   `TauCeti.not_nonempty_ringHom_padic_laurentSeries`: complete classification of nonarchimedean
   local fields, converse realizations, and `[Nontrivial]` witnesses separating the branches.
+
+## References
+
+* Chatchawan Panraksa, Pornrat Ruengrot, *Integrality of Averages of Roots of Unity and Perfect
+  Isometries*, arXiv:2605.31161 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -464,7 +470,7 @@ theorem continuous_padicToLocalField : Continuous (padicToLocalField K p) := by
         Subtype.val ∘ padicIntToIntegerRing K p :=
       funext (padicToLocalField_coe K p)
     rw [heq]
-    exact continuous_subtype_val.comp (continuous_padicIntToIntegerRing K p)
+    exact continuous_subtypeVal.comp (continuous_padicIntToIntegerRing K p)
   have hnhds : Filter.map ((↑) : ℤ_[p] → ℚ_[p]) (𝓝 0) = 𝓝 0 := by
     simpa using hi.map_nhds_eq 0
   rw [ContinuousAt, map_zero, ← hnhds, Filter.tendsto_map'_iff]

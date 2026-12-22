@@ -61,6 +61,12 @@ $0 \in \rho(A)$:
   `Semigroups.BattyChillTomilov.opPPowFrac_expShift_one_id`,
   `Semigroups.BattyChillTomilov.opPPow_expShift_one_id`,
   `Semigroups.BattyChillTomilov.opPPow_expShift_one_id_complex`
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,9 +247,11 @@ theorem resolventP_identities (S : StronglyContinuousSemigroup X)
       S.resolventP hS s ∘L S.opP hS = 1 - (s : ℂ) • S.resolventP hS s := by
   set A := S.complexGenerator hS; set R1 := A.resolvent 1; set μ : ℝ := s / (s + 1)
   have hs1 : 0 < s + 1 := by linarith
-  have h1_mem : (1 : ℂ) ∈ A.resolventSet := S.mem_resolventSet_complexGenerator hS hb (by simp)
-  have hμ_mem : (μ : ℂ) ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by rw [Complex.ofReal_re]; exact div_pos hs hs1)
+  have h1_mem : (1 : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
+  have hμ_mem : (μ : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb
+      (by rw [Complex.ofReal_re]; exact div_pos hs hs1)
   set Rμ := A.resolvent (μ : ℂ)
   have hres1 : R1 ∘L Rμ = (((s + 1 : ℝ) : ℂ)) • (Rμ - R1) := by
     have h := LinearPMap.resolvent_sub_resolvent h1_mem hμ_mem
@@ -348,7 +356,7 @@ theorem continuousOn_resolventP (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M) :
     ContinuousOn (S.resolventP hS) (Ioi 0) := by
   intro s hs; have hs0 : 0 < s := mem_Ioi.mp hs; have hs1 : 0 < s + 1 := by linarith
-  have hμ_mem := S.mem_resolventSet_complexGenerator hS hb
+  have hμ_mem := S.mem_continuousResolventSet_complexGenerator hS hb
     (by rw [Complex.ofReal_re]; exact div_pos hs0 hs1)
   have h1 : ContinuousAt (fun u : ℝ ↦ (((u + 1)⁻¹ : ℝ) : ℂ) • (1 : X →L[ℂ] X)) s :=
     (Complex.continuous_ofReal.continuousAt.comp
@@ -519,11 +527,11 @@ theorem norm_opPPowFrac_apply_le (S : StronglyContinuousSemigroup X)
 `X`, `R(z, A)` commutes with `P = I - R(1, A)` for every `z ∈ ρ(A)`. -/
 theorem resolvent_opP_comm (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) :
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) :
     LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.opP hS =
       S.opP hS ∘L LinearPMap.resolvent (S.complexGenerator hS) z := by
-  have h1 : (1 : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp)
+  have h1 : (1 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
   dsimp only [opP]
   rw [ContinuousLinearMap.comp_sub, ContinuousLinearMap.sub_comp,
     ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp,
@@ -533,7 +541,7 @@ theorem resolvent_opP_comm (S : StronglyContinuousSemigroup X) (hS : S.IsComplex
 `X`, `R(z, A)` commutes with `P ^ θ` for every `z ∈ ρ(A)` and `0 < θ < 1`. -/
 theorem resolvent_opPPowFrac_comm (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet)
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
     LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.opPPowFrac hS θ =
       S.opPPowFrac hS θ ∘L LinearPMap.resolvent (S.complexGenerator hS) z := by
@@ -549,8 +557,8 @@ theorem resolvent_opPPowFrac_comm (S : StronglyContinuousSemigroup X)
   rw [← (Rz.restrictScalars ℝ).integral_comp_comm hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
   have hs0 : 0 < s := mem_Ioi.mp hs
-  have hμ : ((s / (s + 1) : ℝ) : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb
+  have hμ : ((s / (s + 1) : ℝ) : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb
       (by rw [Complex.ofReal_re]; exact div_pos hs0 (by linarith))
   have hRz_RP : Rz ∘L S.resolventP hS s = S.resolventP hS s ∘L Rz := by
     dsimp only [resolventP]
@@ -571,8 +579,8 @@ theorem resolvent_opPPowFrac_comm (S : StronglyContinuousSemigroup X)
 theorem realOperator_opP_comm (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M) (t : ℝ) (x : X) :
     S.realOperator t (S.opP hS x) = S.opP hS (S.realOperator t x) := by
-  have h1 : (1 : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp)
+  have h1 : (1 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
   dsimp only [opP]; rw [sub_apply, sub_apply, ContinuousLinearMap.map_sub, one_apply_eq_self,
     one_apply_eq_self, S.realOperator_resolvent_comm hS h1 t x]
 
@@ -590,8 +598,8 @@ theorem realOperator_opPPowFrac_comm (S : StronglyContinuousSemigroup X)
   rw [← (S.realOperator t).integral_comp_comm hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
   have hs0 : 0 < s := mem_Ioi.mp hs
-  have hμ : ((s / (s + 1) : ℝ) : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb
+  have hμ : ((s / (s + 1) : ℝ) : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb
       (by rw [Complex.ofReal_re]; exact div_pos hs0 (by linarith))
   have hS_RP : S.realOperator t (S.resolventP hS s x) = S.resolventP hS s (S.realOperator t x) := by
     dsimp only [resolventP]
@@ -789,14 +797,15 @@ theorem opPPowFrac_comp_sub_one (S : StronglyContinuousSemigroup X)
   set Tε := T.expShift ε; have hTε_cl : Tε.IsComplexLinear := hT_cl.expShift ε
   have hTε_hb_neg : Tε.HasGrowthBound (-ε) M := by simpa [Tε] using hT_hb.expShift (lambda := ε)
   have hTε_hb : Tε.HasGrowthBound 0 M := hTε_hb_neg.mono_omega (by linarith)
-  have h0_mem : (0 : ℂ) ∈ (Tε.complexGenerator hTε_cl).resolventSet :=
-    Tε.mem_resolventSet_complexGenerator hTε_cl hTε_hb_neg (by simp [hε0])
+  have h0_mem : (0 : ℂ) ∈ (Tε.complexGenerator hTε_cl).continuousResolventSet :=
+    Tε.mem_continuousResolventSet_complexGenerator hTε_cl hTε_hb_neg (by simp [hε0])
   have hres_Tε : ∀ {s : ℝ}, 0 ≤ s →
       LinearPMap.resolvent (Tε.complexGenerator hTε_cl) (s : ℂ) = S.resolventP hS (s + ε) := by
     intro s hs
     rw [T.complexGenerator_expShift_eq hT_cl ε,
       TauCeti.LinearPMap.resolvent_subScalar (A := T.complexGenerator hT_cl) (omega := (ε : ℂ))
-        (lambda := (s : ℂ)) (T.mem_resolventSet_complexGenerator hT_cl hT_hb (by simp; linarith)),
+        (lambda := (s : ℂ))
+        (T.mem_continuousResolventSet_complexGenerator hT_cl hT_hb (by simp; linarith)),
       ← Complex.ofReal_add]
     exact semigroupNegP_resolvent_eq hS hb (by linarith)
   have hPε_invL : Pε ε ∘L S.resolventP hS ε = 1 := by
@@ -861,7 +870,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 `X`, `R(z, A)` commutes with `P ^ r` for every `z ∈ ρ(A)` and `r : ℝ`. -/
 theorem resolvent_opPPow_comm (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) (r : ℝ) :
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) (r : ℝ) :
     LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.opPPow hS r =
       S.opPPow hS r ∘L LinearPMap.resolvent (S.complexGenerator hS) z := by
   have hpow : ∀ n : ℕ, LinearPMap.resolvent (S.complexGenerator hS) z ∘L (S.opP hS ^ n) =
@@ -906,8 +915,8 @@ private lemma norm_opP_apply_le_sq_interp {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M) (z : X) :
     ‖S.opP hS z‖ ≤ (3 + 2 * M) ^ 4 * ‖(S.opP hS ^ 2) z‖ ^ (1 / 2 : ℝ) * ‖z‖ ^ (1 / 2 : ℝ) := by
   set P := S.opP hS; have hM_pos : 0 < M := zero_lt_one.trans_le hb.one_le
-  have h1_mem : (1 : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp)
+  have h1_mem : (1 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
   by_cases hPz0 : P z = 0
   · rw [hPz0, norm_zero]; positivity
   have hPz_pos : 0 < ‖P z‖ := norm_pos_iff.mpr hPz0
@@ -1131,8 +1140,8 @@ theorem opP_pow_eq_comp_opPPow (S : StronglyContinuousSemigroup X) (hS : S.IsCom
     refine ⟨(S.opP hS ^ (N - (n + 1))) ∘L S.opPPowFrac hS (1 - θ), ?_⟩
     have hP_comm : ∀ (k : ℕ), S.opPPowFrac hS (1 - θ) ∘L (S.opP hS ^ k) =
         (S.opP hS ^ k) ∘L S.opPPowFrac hS (1 - θ) := fun k ↦ by
-      have h1_mem : (1 : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-        S.mem_resolventSet_complexGenerator hS hb (by simp)
+      have h1_mem : (1 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+        S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
       have hc1 : S.opP hS ∘L S.opPPowFrac hS (1 - θ) = S.opPPowFrac hS (1 - θ) ∘L S.opP hS := by
         dsimp only [opP]; rw [ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub,
           ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id,

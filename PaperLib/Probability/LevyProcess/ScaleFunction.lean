@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.MonotoneContinuity
 import PaperLib.Analysis.LaplaceTransform.LerchLaplaceUniqueness
@@ -38,8 +39,10 @@ associated with a Laplace exponent $\psi : \mathbb{R} \to \mathbb{R}$:
    everywhere (`ProbabilityTheory.IsScaleFunction.eq_of_isScaleFunction`).
 3. **Integrated scale functions** (`ProbabilityTheory.scaleFunctionBar` and
    `ProbabilityTheory.scaleFunctionK`): $\bar{W}(x) = \int_0^x W(y)\,\mathrm{d}y$ and
-   $K^{(r)}(x) = 1 + r \int_0^x W^{(r)}(y)\,\mathrm{d}y$, with nonnegativity, monotonicity,
-   continuity, and fundamental-theorem derivatives.
+   $K^{(r)}(x) = 1 + r \int_0^x W^{(r)}(y)\,\mathrm{d}y$, with nonnegativity, negative-half-line
+   constancy when $W$ vanishes on $(-\infty, 0)$, global continuity, one-sided and two-sided
+   fundamental-theorem derivatives, monotonicity, convexity on $[0, \infty)$ and $\mathbb{R}$, and
+   the Laplace transform $\int_0^\infty e^{-wx} K^{(r)}(x)\,\mathrm{d}x = \psi(w)/(w(\psi(w)-r))$.
 4. **Right derivatives and log-concavity** (`ProbabilityTheory.rightDeriv`): right-sided
    differentiability on $(0, \infty)$ for strictly positive log-concave functions.
 5. **Expected exit times via $r \downarrow 0$ differentiation**: monotone-convergence equivalence
@@ -65,8 +68,11 @@ associated with a Laplace exponent $\psi : \mathbb{R} \to \mathbb{R}$:
   `ProbabilityTheory.IsScaleFunction.eq_of_isScaleFunction`: canonical $r$-scale function predicate
   and Lerch Laplace-transform uniqueness.
 - `ProbabilityTheory.scaleFunctionBar`, `ProbabilityTheory.scaleFunctionBar_def`,
-  `ProbabilityTheory.scaleFunctionK`, `ProbabilityTheory.scaleFunctionK_def`: integrated scale
-  functions $\bar{W}$ and $K^{(r)}$ with derivative and monotonicity APIs.
+  `ProbabilityTheory.scaleFunctionK`, `ProbabilityTheory.scaleFunctionK_def`,
+  `ProbabilityTheory.continuous_scaleFunctionK`, `ProbabilityTheory.monotone_scaleFunctionK`,
+  `ProbabilityTheory.convexOn_scaleFunctionK`, `ProbabilityTheory.integral_exp_mul_scaleFunctionK`:
+  integrated scale functions $\bar{W}$ and $K^{(r)}$ with regularity, convexity, and Laplace
+  transform APIs.
 - `ProbabilityTheory.rightDeriv`, `ProbabilityTheory.rightDeriv_def`,
   `ProbabilityTheory.hasDerivWithinAt_rightDeriv_of_logConcave`: right derivative and
   right-differentiability of positive log-concave functions.
@@ -80,7 +86,7 @@ associated with a Laplace exponent $\psi : \mathbb{R} \to \mathbb{R}$:
   `ProbabilityTheory.not_isScaleFunction_drift_zero`: explicit positive and negative witnesses.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -95,7 +101,7 @@ section LaplaceRightInverse
 
 /-- The right inverse $\Phi(r) = \sup \{w \ge 0 \mid \psi(w) \le r\}$ of a real function $\psi$,
 used for the Laplace exponent of a spectrally one-sided Lévy process. -/
-def laplaceRightInverse (ψ : ℝ → ℝ) (r : ℝ) : ℝ :=
+@[expose] def laplaceRightInverse (ψ : ℝ → ℝ) (r : ℝ) : ℝ :=
   sSup {w : ℝ | 0 ≤ w ∧ ψ w ≤ r}
 
 /-- Unfolding identity for `ProbabilityTheory.laplaceRightInverse`. -/
@@ -297,7 +303,7 @@ section IsScaleFunction
 $\psi : \mathbb{R} \to \mathbb{R}$ at rate $r \ge 0$ if $W$ vanishes on $(-\infty, 0)$, is
 nonnegative and continuous on $[0, \infty)$, and for every $w > \Phi(r)$ satisfies
 $\int_0^\infty e^{-w y} W(y)\,\mathrm{d}y = (\psi(w) - r)^{-1}$. -/
-def IsScaleFunction (ψ : ℝ → ℝ) (r : ℝ) (W : ℝ → ℝ) : Prop :=
+@[expose] def IsScaleFunction (ψ : ℝ → ℝ) (r : ℝ) (W : ℝ → ℝ) : Prop :=
   0 ≤ r ∧ (∀ x < 0, W x = 0) ∧ (∀ x ≥ 0, 0 ≤ W x) ∧ ContinuousOn W (Ici 0) ∧
     ∀ w > laplaceRightInverse ψ r,
       IntegrableOn (fun y ↦ Real.exp (-w * y) * W y) (Ioi 0) volume ∧
@@ -382,7 +388,7 @@ end IsScaleFunction
 section IntegratedScaleFunctions
 
 /-- The integrated scale function $\bar{W}(x) = \int_0^x W(y)\,\mathrm{d}y$. -/
-def scaleFunctionBar (W : ℝ → ℝ) (x : ℝ) : ℝ :=
+@[expose] def scaleFunctionBar (W : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∫ y in (0 : ℝ)..x, W y
 
 /-- Unfolding identity for `ProbabilityTheory.scaleFunctionBar`. -/
@@ -393,6 +399,26 @@ theorem scaleFunctionBar_def (W : ℝ → ℝ) (x : ℝ) :
 @[simp, grind =]
 theorem scaleFunctionBar_zero (W : ℝ → ℝ) : scaleFunctionBar W 0 = 0 := by
   simp [scaleFunctionBar]
+
+/-- If `W₁` and `W₂` agree on `[0, ∞)`, then their integrated scale functions agree for `x ≥ 0`. -/
+theorem scaleFunctionBar_congr_Ici {W₁ W₂ : ℝ → ℝ} (h : EqOn W₁ W₂ (Ici 0)) {x : ℝ}
+    (hx : 0 ≤ x) : scaleFunctionBar W₁ x = scaleFunctionBar W₂ x := by
+  rw [scaleFunctionBar_def, scaleFunctionBar_def]
+  refine intervalIntegral.integral_congr fun y hy ↦ ?_
+  rw [uIcc_of_le hx] at hy
+  exact h hy.1
+
+/-- If `W` vanishes on `(-∞, 0)`, then `scaleFunctionBar W x = 0` for all `x < 0`. -/
+theorem scaleFunctionBar_of_neg {W : ℝ → ℝ} (hW_neg : ∀ z < 0, W z = 0) {x : ℝ} (hx : x < 0) :
+    scaleFunctionBar W x = 0 := by
+  rw [scaleFunctionBar_def, intervalIntegral.integral_symm]
+  have hne : ∀ᵐ y : ℝ ∂volume, y ≠ 0 := by rw [ae_iff]; simp
+  have hsub : ∫ y in x..0, W y = ∫ _ in x..0, (0 : ℝ) := by
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [hne] with y hy hmem
+    rw [uIoc_of_le hx.le] at hmem
+    exact hW_neg y (lt_of_le_of_ne hmem.2 hy)
+  rw [hsub, intervalIntegral.integral_zero, neg_zero]
 
 /-- Nonnegativity of $\bar{W}(x)$ for $x \ge 0$ when $W \ge 0$ on $[0, \infty)$. -/
 theorem scaleFunctionBar_nonneg {W : ℝ → ℝ} (hW : ∀ y ≥ 0, 0 ≤ W y) {x : ℝ} (hx : 0 ≤ x) :
@@ -446,7 +472,7 @@ theorem continuousOn_scaleFunctionBar {W : ℝ → ℝ} (hW_cont : ContinuousOn 
 
 /-- The second scale function $K^{(r)}(x) = 1 + r \int_0^x W^{(r)}(y)\,\mathrm{d}y$
 (also denoted $Z^{(r)}(x)$ in the fluctuation-theory literature). -/
-def scaleFunctionK (r : ℝ) (W : ℝ → ℝ) (x : ℝ) : ℝ :=
+@[expose] def scaleFunctionK (r : ℝ) (W : ℝ → ℝ) (x : ℝ) : ℝ :=
   1 + r * scaleFunctionBar W x
 
 /-- Unfolding identity for `ProbabilityTheory.scaleFunctionK`. -/
@@ -462,16 +488,48 @@ theorem scaleFunctionK_zero (r : ℝ) (W : ℝ → ℝ) : scaleFunctionK r W 0 =
 theorem scaleFunctionK_zero_rate (W : ℝ → ℝ) (x : ℝ) : scaleFunctionK 0 W x = 1 := by
   simp [scaleFunctionK]
 
+/-- If `W₁` and `W₂` agree on `[0, ∞)`, then `scaleFunctionK r W₁ x = scaleFunctionK r W₂ x` for
+`x ≥ 0`. -/
+theorem scaleFunctionK_congr_Ici (r : ℝ) {W₁ W₂ : ℝ → ℝ} (h : EqOn W₁ W₂ (Ici 0)) {x : ℝ}
+    (hx : 0 ≤ x) : scaleFunctionK r W₁ x = scaleFunctionK r W₂ x := by
+  rw [scaleFunctionK_def, scaleFunctionK_def, scaleFunctionBar_congr_Ici h hx]
+
+/-- If `W` vanishes on `(-∞, 0)`, then `scaleFunctionK r W x = 1` for all `x < 0`. -/
+theorem scaleFunctionK_of_neg (r : ℝ) {W : ℝ → ℝ} (hW_neg : ∀ z < 0, W z = 0) {x : ℝ}
+    (hx : x < 0) : scaleFunctionK r W x = 1 := by
+  rw [scaleFunctionK_def, scaleFunctionBar_of_neg hW_neg hx, mul_zero, add_zero]
+
 /-- Lower bound $1 \le K^{(r)}(x)$ for $r \ge 0$, $x \ge 0$, and $W \ge 0$ on $[0, \infty)$. -/
 theorem one_le_scaleFunctionK {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ} (hW : ∀ y ≥ 0, 0 ≤ W y)
     {x : ℝ} (hx : 0 ≤ x) : 1 ≤ scaleFunctionK r W x := by
   rw [scaleFunctionK_def]
   exact le_add_of_nonneg_right (mul_nonneg hr (scaleFunctionBar_nonneg hW hx))
 
+/-- Global lower bound $1 \le K^{(r)}(x)$ for all $x \in \mathbb{R}$ when $r \ge 0$, $W$ vanishes on
+$(-\infty, 0)$, and $W \ge 0$ on $[0, \infty)$. -/
+theorem one_le_scaleFunctionK_of_eq_zero_of_neg {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_neg : ∀ z < 0, W z = 0) (hW : ∀ y ≥ 0, 0 ≤ W y) (x : ℝ) : 1 ≤ scaleFunctionK r W x := by
+  by_cases hx : 0 ≤ x
+  · exact one_le_scaleFunctionK hr hW hx
+  · rw [scaleFunctionK_of_neg r hW_neg (not_le.mp hx)]
+
 /-- Strict positivity $0 < K^{(r)}(x)$ for $r \ge 0$, $x \ge 0$, and $W \ge 0$ on $[0, \infty)$. -/
 theorem scaleFunctionK_pos {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ} (hW : ∀ y ≥ 0, 0 ≤ W y)
     {x : ℝ} (hx : 0 ≤ x) : 0 < scaleFunctionK r W x :=
   zero_lt_one.trans_le (one_le_scaleFunctionK hr hW hx)
+
+/-- Global strict positivity $0 < K^{(r)}(x)$ for all $x \in \mathbb{R}$ when $r \ge 0$, $W$
+vanishes on $(-\infty, 0)$, and $W \ge 0$ on $[0, \infty)$. -/
+theorem scaleFunctionK_pos_of_eq_zero_of_neg {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_neg : ∀ z < 0, W z = 0) (hW : ∀ y ≥ 0, 0 ≤ W y) (x : ℝ) : 0 < scaleFunctionK r W x :=
+  zero_lt_one.trans_le (one_le_scaleFunctionK_of_eq_zero_of_neg hr hW_neg hW x)
+
+/-- Right/within derivative of $K^{(r)}$ on $[0, \infty)$: $(K^{(r)})'_+(x) = r W(x)$. -/
+theorem hasDerivWithinAt_scaleFunctionK_Ici (r : ℝ) {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0))
+    {x : ℝ} (hx : 0 ≤ x) :
+    HasDerivWithinAt (scaleFunctionK r W) (r * W x) (Ici 0) x := by
+  change HasDerivWithinAt (fun y ↦ 1 + r * scaleFunctionBar W y) (r * W x) (Ici 0) x
+  exact ((hasDerivWithinAt_scaleFunctionBar hW_cont hx).const_mul r).const_add (1 : ℝ)
 
 /-- Derivative of $K^{(r)}$ at $x > 0$: $(K^{(r)})'(x) = r W(x)$. -/
 theorem hasDerivAt_scaleFunctionK (r : ℝ) {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0))
@@ -480,10 +538,338 @@ theorem hasDerivAt_scaleFunctionK (r : ℝ) {W : ℝ → ℝ} (hW_cont : Continu
   change HasDerivAt (fun y ↦ 1 + r * scaleFunctionBar W y) (r * W x) x
   exact ((hasDerivAt_scaleFunctionBar hW_cont hx).const_mul r).const_add (1 : ℝ)
 
+/-- For $x < 0$ and $W$ vanishing on $(-\infty, 0)$, $K^{(r)}$ has derivative $0$ at $x$. -/
+theorem hasDerivAt_scaleFunctionK_of_neg (r : ℝ) {W : ℝ → ℝ} (hW_neg : ∀ z < 0, W z = 0)
+    {x : ℝ} (hx : x < 0) : HasDerivAt (scaleFunctionK r W) 0 x := by
+  refine (hasDerivAt_const x (1 : ℝ)).congr_of_eventuallyEq ?_
+  filter_upwards [Iio_mem_nhds hx] with y hy
+  exact scaleFunctionK_of_neg r hW_neg hy
+
+/-- If $W$ is continuous on $[0, \infty)$, vanishes on $(-\infty, 0)$, and satisfies $W(0) = 0$,
+then $K^{(r)}$ is differentiable at $0$ with derivative $0$. -/
+theorem hasDerivAt_scaleFunctionK_zero (r : ℝ) {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0))
+    (hW_neg : ∀ z < 0, W z = 0) (hW0 : W 0 = 0) :
+    HasDerivAt (scaleFunctionK r W) 0 0 := by
+  have hright : HasDerivWithinAt (scaleFunctionK r W) 0 (Ici 0) 0 := by
+    simpa [hW0] using hasDerivWithinAt_scaleFunctionK_Ici r hW_cont le_rfl
+  have hleft : HasDerivWithinAt (scaleFunctionK r W) 0 (Iic 0) 0 := by
+    refine (hasDerivWithinAt_const (0 : ℝ) (Iic 0) (1 : ℝ)).congr (fun y hy ↦ ?_)
+      (scaleFunctionK_zero r W)
+    rcases eq_or_lt_of_le hy with rfl | hlt
+    · exact scaleFunctionK_zero r W
+    · exact scaleFunctionK_of_neg r hW_neg hlt
+  have hunion : HasDerivWithinAt (scaleFunctionK r W) 0 (Iic 0 ∪ Ici 0) 0 :=
+    hleft.union hright
+  rw [Iic_union_Ici] at hunion
+  exact hasDerivWithinAt_univ.mp hunion
+
 /-- Continuity of $K^{(r)}$ on $[0, \infty)$ when $W$ is continuous on $[0, \infty)$. -/
 theorem continuousOn_scaleFunctionK (r : ℝ) {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0)) :
     ContinuousOn (scaleFunctionK r W) (Ici 0) :=
   continuousOn_const.add (continuousOn_const.mul (continuousOn_scaleFunctionBar hW_cont))
+
+/-- Global continuity of $K^{(r)}$ on $\mathbb{R}$ when $W$ is continuous on $[0, \infty)$ and
+vanishes on $(-\infty, 0)$. -/
+theorem continuous_scaleFunctionK (r : ℝ) {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0))
+    (hW_neg : ∀ z < 0, W z = 0) : Continuous (scaleFunctionK r W) := by
+  have h2 : ContinuousOn (scaleFunctionK r W) (Iic 0) := by
+    refine (continuousOn_const (c := (1 : ℝ))).congr fun x hx ↦ ?_
+    rcases eq_or_lt_of_le hx with rfl | hlt
+    · exact scaleFunctionK_zero r W
+    · exact scaleFunctionK_of_neg r hW_neg hlt
+  have hunion : ContinuousOn (scaleFunctionK r W) (Iic 0 ∪ Ici 0) :=
+    h2.union_of_isClosed (continuousOn_scaleFunctionK r hW_cont) isClosed_Iic isClosed_Ici
+  rw [Iic_union_Ici] at hunion
+  exact continuousOn_univ.mp hunion
+
+/-- Monotonicity of $K^{(r)}$ on $[0, \infty)$ for $r \ge 0$ and continuous nonnegative $W$ on
+$[0, \infty)$. -/
+theorem monotoneOn_scaleFunctionK {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_cont : ContinuousOn W (Ici 0)) (hW_nn : ∀ y ≥ 0, 0 ≤ W y) :
+    MonotoneOn (scaleFunctionK r W) (Ici 0) := by
+  intro x hx y hy hxy
+  rw [scaleFunctionK_def, scaleFunctionK_def]
+  have hbar := monotoneOn_scaleFunctionBar hW_cont hW_nn hx hy hxy
+  nlinarith
+
+/-- Global monotonicity of $K^{(r)}$ on $\mathbb{R}$ for $r \ge 0$ and continuous nonnegative $W$
+on $[0, \infty)$ vanishing on $(-\infty, 0)$. -/
+theorem monotone_scaleFunctionK {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_cont : ContinuousOn W (Ici 0)) (hW_nn : ∀ y ≥ 0, 0 ≤ W y)
+    (hW_neg : ∀ z < 0, W z = 0) : Monotone (scaleFunctionK r W) := by
+  intro x y hxy
+  by_cases hy : 0 ≤ y
+  · by_cases hx : 0 ≤ x
+    · exact monotoneOn_scaleFunctionK hr hW_cont hW_nn hx hy hxy
+    · rw [scaleFunctionK_of_neg r hW_neg (not_le.mp hx)]
+      exact one_le_scaleFunctionK hr hW_nn hy
+  · rw [scaleFunctionK_of_neg r hW_neg (lt_of_le_of_lt hxy (not_le.mp hy)),
+      scaleFunctionK_of_neg r hW_neg (not_le.mp hy)]
+
+private lemma integral_sub_le_mul_of_monotoneOn {W : ℝ → ℝ} (hW_cont : ContinuousOn W (Ici 0))
+    (hW_mono : MonotoneOn W (Ici 0)) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
+    (v - u) * W u ≤ ∫ t in u..v, W t ∧ ∫ t in u..v, W t ≤ (v - u) * W v := by
+  have hint : IntervalIntegrable W volume u v :=
+    (hW_cont.mono (by
+      rw [uIcc_of_le huv]
+      exact fun t ht ↦ le_trans hu ht.1)).intervalIntegrable
+  constructor
+  · have h1 := intervalIntegral.integral_mono_on huv intervalIntegrable_const hint fun t ht ↦
+      hW_mono hu (le_trans hu ht.1) ht.1
+    simpa [intervalIntegral.integral_const, smul_eq_mul] using h1
+  · have h2 := intervalIntegral.integral_mono_on huv hint intervalIntegrable_const fun t ht ↦
+      hW_mono (le_trans hu ht.1) (le_trans hu huv) ht.2
+    simpa [intervalIntegral.integral_const, smul_eq_mul] using h2
+
+private lemma convex_comb_scaleFunctionK_of_le {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_cont : ContinuousOn W (Ici 0)) (hW_mono : MonotoneOn W (Ici 0))
+    {x y a b : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    scaleFunctionK r W (a * x + b * y) ≤
+      a * scaleFunctionK r W x + b * scaleFunctionK r W y := by
+  set m := a * x + b * y
+  have hxm : x ≤ m := by nlinarith
+  have hmy : m ≤ y := by nlinarith
+  have hm0 : 0 ≤ m := le_trans hx hxm
+  rw [scaleFunctionK_def, scaleFunctionK_def, scaleFunctionK_def,
+    scaleFunctionBar_def, scaleFunctionBar_def, scaleFunctionBar_def]
+  have hint_xm : IntervalIntegrable W volume x m :=
+    (hW_cont.mono (by rw [uIcc_of_le hxm]; exact fun t ht ↦ le_trans hx ht.1)).intervalIntegrable
+  have hint_my : IntervalIntegrable W volume m y :=
+    (hW_cont.mono (by rw [uIcc_of_le hmy]; exact fun t ht ↦ le_trans hm0 ht.1)).intervalIntegrable
+  have hint_0x : IntervalIntegrable W volume 0 x :=
+    (hW_cont.mono (by rw [uIcc_of_le hx]; exact fun t ht ↦ ht.1)).intervalIntegrable
+  have hint_0m : IntervalIntegrable W volume 0 m :=
+    (hW_cont.mono (by rw [uIcc_of_le hm0]; exact fun t ht ↦ ht.1)).intervalIntegrable
+  have hsplit1 : (∫ t in (0 : ℝ)..m, W t) - ∫ t in (0 : ℝ)..x, W t = ∫ t in x..m, W t := by
+    have := intervalIntegral.integral_add_adjacent_intervals hint_0x hint_xm
+    linarith
+  have hsplit2 : (∫ t in (0 : ℝ)..y, W t) - ∫ t in (0 : ℝ)..m, W t = ∫ t in m..y, W t := by
+    have := intervalIntegral.integral_add_adjacent_intervals hint_0m hint_my
+    linarith
+  have hub := (integral_sub_le_mul_of_monotoneOn hW_cont hW_mono hx hxm).2
+  have hlb := (integral_sub_le_mul_of_monotoneOn hW_cont hW_mono hm0 hmy).1
+  have hmx : m - x = b * (y - x) := by dsimp only [m]; nlinarith
+  have hym : y - m = a * (y - x) := by dsimp only [m]; nlinarith
+  have hkey : a * (∫ t in x..m, W t) ≤ b * (∫ t in m..y, W t) := by
+    calc a * (∫ t in x..m, W t)
+        ≤ a * ((m - x) * W m) := mul_le_mul_of_nonneg_left hub ha
+      _ = b * ((y - m) * W m) := by rw [hmx, hym]; ring
+      _ ≤ b * (∫ t in m..y, W t) := mul_le_mul_of_nonneg_left hlb hb
+  have hrkey : r * (a * (∫ t in x..m, W t)) ≤ r * (b * (∫ t in m..y, W t)) :=
+    mul_le_mul_of_nonneg_left hkey hr
+  have hdiff :
+      a * (1 + r * ∫ t in (0 : ℝ)..x, W t) + b * (1 + r * ∫ t in (0 : ℝ)..y, W t) -
+        (1 + r * ∫ t in (0 : ℝ)..m, W t) =
+      r * (b * ∫ t in m..y, W t) - r * (a * ∫ t in x..m, W t) := by
+    rw [← hsplit1, ← hsplit2]
+    linear_combination (1 + r * ∫ t in (0 : ℝ)..m, W t) * hab
+  linarith
+
+/-- Convexity of $K^{(r)}$ on $[0, \infty)$ when $r \ge 0$ and $W$ is continuous and monotone on
+$[0, \infty)$. -/
+theorem convexOn_scaleFunctionK_Ici {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_cont : ContinuousOn W (Ici 0)) (hW_mono : MonotoneOn W (Ici 0)) :
+    ConvexOn ℝ (Ici 0) (scaleFunctionK r W) := by
+  refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  simp only [smul_eq_mul]
+  rcases le_total x y with hxy | hyx
+  · exact convex_comb_scaleFunctionK_of_le hr hW_cont hW_mono hx hxy ha hb hab
+  · have h := convex_comb_scaleFunctionK_of_le hr hW_cont hW_mono hy hyx hb ha (by linarith)
+    rw [add_comm (b * y) (a * x)] at h
+    linarith
+
+/-- Global convexity of $K^{(r)}$ on $\mathbb{R}$ when $r \ge 0$ and $W$ is continuous,
+nonnegative, and monotone on $[0, \infty)$ and vanishes on $(-\infty, 0)$. -/
+theorem convexOn_scaleFunctionK {r : ℝ} (hr : 0 ≤ r) {W : ℝ → ℝ}
+    (hW_cont : ContinuousOn W (Ici 0)) (hW_mono : MonotoneOn W (Ici 0))
+    (hW_nn : ∀ y ≥ 0, 0 ≤ W y) (hW_neg : ∀ z < 0, W z = 0) :
+    ConvexOn ℝ Set.univ (scaleFunctionK r W) := by
+  have hle : ∀ {x y a b : ℝ}, x ≤ y → 0 ≤ a → 0 ≤ b → a + b = 1 →
+      scaleFunctionK r W (a * x + b * y) ≤
+        a * scaleFunctionK r W x + b * scaleFunctionK r W y := by
+    intro x y a b hxy ha hb hab
+    set m := a * x + b * y
+    by_cases hm : m ≤ 0
+    · have hKm : scaleFunctionK r W m = 1 := by
+        rcases eq_or_lt_of_le hm with h0 | hlt
+        · rw [h0, scaleFunctionK_zero]
+        · exact scaleFunctionK_of_neg r hW_neg hlt
+      have hKx := one_le_scaleFunctionK_of_eq_zero_of_neg hr hW_neg hW_nn x
+      have hKy := one_le_scaleFunctionK_of_eq_zero_of_neg hr hW_neg hW_nn y
+      rw [hKm]
+      nlinarith
+    · push Not at hm
+      by_cases hx : 0 ≤ x
+      · exact convex_comb_scaleFunctionK_of_le hr hW_cont hW_mono hx hxy ha hb hab
+      · push Not at hx
+        have hy0 : 0 ≤ y := by nlinarith
+        have hm_le : m ≤ a * 0 + b * y := by dsimp only [m]; nlinarith
+        have hmono_step : scaleFunctionK r W m ≤ scaleFunctionK r W (a * 0 + b * y) :=
+          monotoneOn_scaleFunctionK hr hW_cont hW_nn hm.le (hm.le.trans hm_le) hm_le
+        have hconv_step :=
+          convex_comb_scaleFunctionK_of_le hr hW_cont hW_mono le_rfl hy0 ha hb hab
+        rw [scaleFunctionK_zero] at hconv_step
+        rw [scaleFunctionK_of_neg r hW_neg hx]
+        exact hmono_step.trans hconv_step
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  simp only [smul_eq_mul]
+  rcases le_total x y with hxy | hyx
+  · exact hle hxy ha hb hab
+  · have h := hle hyx hb ha (by linarith)
+    rw [add_comm (b * y) (a * x)] at h
+    linarith
+
+private lemma integrableOn_and_integral_exp_mul_scaleFunctionBar {ψ : ℝ → ℝ} {r w : ℝ}
+    {W : ℝ → ℝ} (hW : IsScaleFunction ψ r W) (hw_pos : 0 < w)
+    (hw : laplaceRightInverse ψ r < w) :
+    IntegrableOn (fun x ↦ Real.exp (-w * x) * scaleFunctionBar W x) (Ioi 0) volume ∧
+      ∫ x in Ioi (0 : ℝ), Real.exp (-w * x) * scaleFunctionBar W x =
+        w⁻¹ * ∫ y in Ioi (0 : ℝ), Real.exp (-w * y) * W y := by
+  set μ : Measure ℝ := volume.restrict (Ioi (0 : ℝ))
+  have hW_aem : AEMeasurable W μ :=
+    (hW.continuousOn.mono Ioi_subset_Ici_self).aemeasurable measurableSet_Ioi
+  let G : ℝ × ℝ → ℝ≥0∞ :=
+    {p : ℝ × ℝ | p.2 ≤ p.1}.indicator fun p ↦ ENNReal.ofReal (Real.exp (-w * p.1) * W p.2)
+  have hG_aem : AEMeasurable G (μ.prod μ) := by
+    have hset : MeasurableSet {p : ℝ × ℝ | p.2 ≤ p.1} :=
+      measurableSet_le measurable_snd measurable_fst
+    have hprod_aem : AEMeasurable (fun p : ℝ × ℝ ↦ ENNReal.ofReal (Real.exp (-w * p.1) * W p.2))
+        (μ.prod μ) :=
+      ENNReal.measurable_ofReal.comp_aemeasurable <|
+        ((Real.continuous_exp.measurable.comp
+          (measurable_const.mul measurable_fst)).aemeasurable).mul hW_aem.comp_snd
+    exact hprod_aem.indicator hset
+  have hG_x : ∀ x ∈ Ioi (0 : ℝ),
+      ∫⁻ y, G (x, y) ∂μ = ENNReal.ofReal (Real.exp (-w * x) * scaleFunctionBar W x) := by
+    intro x hx
+    have hG_eq : (fun y ↦ G (x, y)) =
+        (Iic x).indicator (fun y ↦ ENNReal.ofReal (Real.exp (-w * x) * W y)) := by
+      ext y; simp [G, Set.indicator, Set.mem_Iic]
+    rw [hG_eq, lintegral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
+      inter_comm, Ioi_inter_Iic]
+    have hint_Ioc : IntegrableOn (fun y ↦ Real.exp (-w * x) * W y) (Ioc 0 x) volume := by
+      have hcont : ContinuousOn (fun y ↦ Real.exp (-w * x) * W y) (Icc 0 x) :=
+        continuousOn_const.mul (hW.continuousOn.mono fun y hy ↦ hy.1)
+      exact hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+    rw [← ofReal_integral_eq_lintegral_ofReal hint_Ioc
+        (ae_of_all _ fun y ↦ mul_nonneg (Real.exp_nonneg _) (hW.nonneg y)),
+      ← intervalIntegral.integral_of_le hx.out.le, intervalIntegral.integral_const_mul,
+      scaleFunctionBar_def]
+  have hG_y : ∀ y ∈ Ioi (0 : ℝ),
+      ∫⁻ x, G (x, y) ∂μ = ENNReal.ofReal (w⁻¹ * (Real.exp (-w * y) * W y)) := by
+    intro y hy
+    have hG_eq : (fun x ↦ G (x, y)) =
+        (Ici y).indicator (fun x ↦ ENNReal.ofReal (Real.exp (-w * x) * W y)) := by
+      ext x; simp [G, Set.indicator, Set.mem_Ici]
+    have hinter : Ici y ∩ Ioi (0 : ℝ) = Ici y :=
+      Set.inter_eq_left.mpr fun x hx ↦ lt_of_lt_of_le hy.out hx
+    rw [hG_eq, lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
+      hinter, Measure.restrict_congr_set Ioi_ae_eq_Ici.symm]
+    have hneg : -w < 0 := neg_lt_zero.mpr hw_pos
+    have hint_Ioi : IntegrableOn (fun x ↦ Real.exp (-w * x) * W y) (Ioi y) volume :=
+      (integrableOn_exp_mul_Ioi hneg y).mul_const (W y)
+    rw [← ofReal_integral_eq_lintegral_ofReal hint_Ioi
+        (ae_of_all _ fun x ↦ mul_nonneg (Real.exp_nonneg _) (hW.nonneg y)),
+      integral_mul_const, integral_exp_mul_Ioi hneg y]
+    congr 1
+    field_simp [hw_pos.ne']
+  have htonelli :
+      ∫⁻ x, ENNReal.ofReal (Real.exp (-w * x) * scaleFunctionBar W x) ∂μ =
+        ∫⁻ y, ENNReal.ofReal (w⁻¹ * (Real.exp (-w * y) * W y)) ∂μ := by
+    calc ∫⁻ x, ENNReal.ofReal (Real.exp (-w * x) * scaleFunctionBar W x) ∂μ
+        = ∫⁻ x, ∫⁻ y, G (x, y) ∂μ ∂μ := by
+          refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ (hG_x x hx).symm
+      _ = ∫⁻ p, G p ∂(μ.prod μ) := (lintegral_prod G hG_aem).symm
+      _ = ∫⁻ y, ∫⁻ x, G (x, y) ∂μ ∂μ := lintegral_prod_symm G hG_aem
+      _ = ∫⁻ y, ENNReal.ofReal (w⁻¹ * (Real.exp (-w * y) * W y)) ∂μ :=
+          setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ hG_y y hy
+  have hint_rhs : IntegrableOn (fun y ↦ w⁻¹ * (Real.exp (-w * y) * W y)) (Ioi 0) volume :=
+    (hW.integrableOn_exp_mul hw).const_mul w⁻¹
+  have hbar_nn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ Real.exp (-w * x) * scaleFunctionBar W x := fun x hx ↦
+    mul_nonneg (Real.exp_nonneg _) (scaleFunctionBar_nonneg (fun y hy ↦ hW.nonneg_of_nonneg hy)
+      hx.out.le)
+  have hbar_aesm : AEStronglyMeasurable (fun x ↦ Real.exp (-w * x) * scaleFunctionBar W x) μ := by
+    have hcont : ContinuousOn (fun x ↦ Real.exp (-w * x) * scaleFunctionBar W x) (Ioi 0) :=
+      (by fun_prop : Continuous fun x ↦ Real.exp (-w * x)).continuousOn.mul
+        ((continuousOn_scaleFunctionBar hW.continuousOn).mono Ioi_subset_Ici_self)
+    exact hcont.aestronglyMeasurable measurableSet_Ioi
+  have hfin : HasFiniteIntegral (fun x ↦ Real.exp (-w * x) * scaleFunctionBar W x) μ := by
+    rw [hasFiniteIntegral_iff_ofReal ((ae_restrict_iff' measurableSet_Ioi).mpr
+      (ae_of_all _ hbar_nn)), htonelli]
+    rw [← ofReal_integral_eq_lintegral_ofReal hint_rhs
+      (ae_of_all _ fun y ↦ mul_nonneg (inv_nonneg.mpr hw_pos.le)
+        (mul_nonneg (Real.exp_nonneg _) (hW.nonneg y)))]
+    exact ENNReal.ofReal_lt_top
+  have hint_lhs : IntegrableOn (fun x ↦ Real.exp (-w * x) * scaleFunctionBar W x) (Ioi 0) volume :=
+    ⟨hbar_aesm, hfin⟩
+  refine ⟨hint_lhs, ?_⟩
+  have hofReal :
+      ENNReal.ofReal (∫ x in Ioi (0 : ℝ), Real.exp (-w * x) * scaleFunctionBar W x) =
+        ENNReal.ofReal (w⁻¹ * ∫ y in Ioi (0 : ℝ), Real.exp (-w * y) * W y) := by
+    rw [ofReal_integral_eq_lintegral_ofReal hint_lhs
+        ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ hbar_nn)),
+      htonelli,
+      ← ofReal_integral_eq_lintegral_ofReal hint_rhs
+        (ae_of_all _ fun y ↦ mul_nonneg (inv_nonneg.mpr hw_pos.le)
+          (mul_nonneg (Real.exp_nonneg _) (hW.nonneg y))),
+      integral_const_mul]
+  have hlhs_nn : 0 ≤ ∫ x in Ioi (0 : ℝ), Real.exp (-w * x) * scaleFunctionBar W x :=
+    setIntegral_nonneg measurableSet_Ioi hbar_nn
+  have hrhs_nn : 0 ≤ w⁻¹ * ∫ y in Ioi (0 : ℝ), Real.exp (-w * y) * W y :=
+    mul_nonneg (inv_nonneg.mpr hw_pos.le)
+      (setIntegral_nonneg measurableSet_Ioi fun y _ ↦
+        mul_nonneg (Real.exp_nonneg _) (hW.nonneg y))
+  exact (ENNReal.ofReal_eq_ofReal_iff hlhs_nn hrhs_nn).mp hofReal
+
+/-- Integrability of `x ↦ e^{-w x} K^{(r)}(x)` on `(0, ∞)` for `w > max(0, Φ(r))`. -/
+theorem integrableOn_exp_mul_scaleFunctionK {ψ : ℝ → ℝ} {r w : ℝ} {W : ℝ → ℝ}
+    (hW : IsScaleFunction ψ r W) (hw_pos : 0 < w) (hw : laplaceRightInverse ψ r < w) :
+    IntegrableOn (fun x ↦ Real.exp (-w * x) * scaleFunctionK r W x) (Ioi 0) volume := by
+  have h1 : IntegrableOn (fun x ↦ Real.exp (-w * x)) (Ioi 0) volume :=
+    integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hw_pos) 0
+  have h2 : IntegrableOn (fun x ↦ r * (Real.exp (-w * x) * scaleFunctionBar W x)) (Ioi 0) volume :=
+    (integrableOn_and_integral_exp_mul_scaleFunctionBar hW hw_pos hw).1.const_mul r
+  refine (h1.add h2).congr_fun (fun x _ ↦ ?_) measurableSet_Ioi
+  simp only [Pi.add_apply, scaleFunctionK_def]
+  ring
+
+/-- **Laplace transform of the second $r$-scale function**: for `hW : IsScaleFunction ψ r W`,
+`w > 0`, `w > Φ(r)`, and `ψ w - r ≠ 0`,
+$$\int_0^\infty e^{-w x} K^{(r)}(x)\,\mathrm{d}x = \frac{\psi(w)}{w (\psi(w) - r)}.$$ -/
+theorem integral_exp_mul_scaleFunctionK {ψ : ℝ → ℝ} {r w : ℝ} {W : ℝ → ℝ}
+    (hW : IsScaleFunction ψ r W) (hw_pos : 0 < w) (hw : laplaceRightInverse ψ r < w)
+    (hψ_ne : ψ w - r ≠ 0) :
+    ∫ x in Ioi (0 : ℝ), Real.exp (-w * x) * scaleFunctionK r W x =
+      ψ w / (w * (ψ w - r)) := by
+  have h1 : IntegrableOn (fun x ↦ Real.exp (-w * x)) (Ioi 0) volume :=
+    integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hw_pos) 0
+  have hbar := integrableOn_and_integral_exp_mul_scaleFunctionBar hW hw_pos hw
+  have h2 : IntegrableOn (fun x ↦ r * (Real.exp (-w * x) * scaleFunctionBar W x)) (Ioi 0) volume :=
+    hbar.1.const_mul r
+  have heq : EqOn (fun x ↦ Real.exp (-w * x) * scaleFunctionK r W x)
+      (fun x ↦ Real.exp (-w * x) + r * (Real.exp (-w * x) * scaleFunctionBar W x)) (Ioi 0) := by
+    intro x _
+    dsimp only
+    rw [scaleFunctionK_def]
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioi heq, integral_add h1 h2,
+    integral_exp_mul_Ioi (neg_lt_zero.mpr hw_pos) 0, integral_const_mul, hbar.2,
+    hW.integral_exp_mul hw]
+  simp only [mul_zero, Real.exp_zero, neg_div_neg_eq]
+  field_simp [hw_pos.ne', hψ_ne]
+  ring
+
+/-- Convenience form of `integral_exp_mul_scaleFunctionK` when `ψ 0 = 0` and
+`ψ → ∞` at `+∞`: `w > Φ(r)` automatically yields `w > 0` and `ψ w > r`. -/
+theorem integral_exp_mul_scaleFunctionK_of_tendsto {ψ : ℝ → ℝ} {r w : ℝ} {W : ℝ → ℝ}
+    (hW : IsScaleFunction ψ r W) (h0 : ψ 0 = 0) (htop : Tendsto ψ atTop atTop)
+    (hw : laplaceRightInverse ψ r < w) :
+    ∫ x in Ioi (0 : ℝ), Real.exp (-w * x) * scaleFunctionK r W x =
+      ψ w / (w * (ψ w - r)) := by
+  have hΦ_nn : 0 ≤ laplaceRightInverse ψ r := laplaceRightInverse_nonneg h0 htop hW.rate_nonneg
+  have hw_pos : 0 < w := lt_of_le_of_lt hΦ_nn hw
+  have hψ_gt : r < ψ w := psi_gt_of_gt_laplaceRightInverse h0 htop hW.rate_nonneg hw
+  exact integral_exp_mul_scaleFunctionK hW hw_pos hw (sub_ne_zero.mpr hψ_gt.ne')
 
 end IntegratedScaleFunctions
 
@@ -493,7 +879,7 @@ section RightDeriv
 
 /-- The right-hand derivative $f'_+(x) = \lim_{y \downarrow x} \frac{f(y) - f(x)}{y - x}$,
 defined canonically as `derivWithin f (Ioi x) x`. -/
-def rightDeriv (f : ℝ → ℝ) (x : ℝ) : ℝ :=
+@[expose] def rightDeriv (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   derivWithin f (Ioi x) x
 
 /-- Unfolding identity for `ProbabilityTheory.rightDeriv`. -/

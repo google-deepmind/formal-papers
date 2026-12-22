@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.Restriction
 public import TauCeti.RepresentationTheory.Rep.Dual
 import Mathlib.Analysis.Real.Sqrt
+import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 
 /-!
 # Contragredient Induction–Coinduction Duality and Linear Character Twists
@@ -80,12 +81,12 @@ private noncomputable def coindDualToDualInd :
     coindV φ ρ.dual →ₗ[k] Module.Dual k (IndV φ ρ) where
   toFun F := Coinvariants.lift _
     (TensorProduct.lift <|
-      (Finsupp.lift (Module.Dual k V) k H F.1) ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
+      (Finsupp.lift (Module.Dual k V) k H F.val) ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
     fun g ↦ by
       ext h v
       simp only [LinearMap.coe_comp, Function.comp_apply, MonoidAlgebra.lsingle_apply,
         tprod_apply, MonoidHom.coe_comp]
-      have hF := LinearMap.congr_fun (F.2 g h) (ρ g v)
+      have hF := LinearMap.congr_fun (F.property g h) (ρ g v)
       simpa [dual_apply, Module.Dual.transpose_apply, ← mul_apply_eq_comp, ← map_mul] using hF
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
@@ -100,28 +101,28 @@ noncomputable def dualIndEquivCoindDual : (ρ.ind φ).dual.Equiv (ρ.dual.coind 
     (by ext Ψ h v; simp [dualIndToCoindDual, coindDualToDualInd]))
     fun x ↦ by
       ext Ψ h v
-      change (dualIndToCoindDual φ ρ (((ρ.ind φ).dual x) Ψ)).1 h v =
-        (dualIndToCoindDual φ ρ Ψ).1 (h * x) v
+      change (dualIndToCoindDual φ ρ (((ρ.ind φ).dual x) Ψ)).val h v =
+        (dualIndToCoindDual φ ρ Ψ).val (h * x) v
       simp [dualIndToCoindDual, dual_apply, Module.Dual.transpose_apply]
 
 /-- Underlying function `H → V^∨` assigned to `Ψ` by `Representation.dualIndEquivCoindDual`. -/
 theorem dualIndEquivCoindDual_def (Ψ : Module.Dual k (IndV φ ρ)) :
-    (dualIndEquivCoindDual φ ρ Ψ).1 = fun h ↦ Ψ ∘ₗ IndV.mk φ ρ h := by
+    (dualIndEquivCoindDual φ ρ Ψ).val = fun h ↦ Ψ ∘ₗ IndV.mk φ ρ h := by
   rw [dualIndEquivCoindDual]
   rfl
 
 /-- Evaluation of `Representation.dualIndEquivCoindDual φ ρ Ψ` at `h : H`. -/
 @[simp, grind =] theorem coe_dualIndEquivCoindDual_apply (Ψ : Module.Dual k (IndV φ ρ)) (h : H) :
-    (dualIndEquivCoindDual φ ρ Ψ).1 h = Ψ ∘ₗ IndV.mk φ ρ h := by rw [dualIndEquivCoindDual_def]
+    (dualIndEquivCoindDual φ ρ Ψ).val h = Ψ ∘ₗ IndV.mk φ ρ h := by rw [dualIndEquivCoindDual_def]
 
 /-- Inverse of `Representation.dualIndEquivCoindDual` evaluated on a generator `IndV.mk φ ρ h v`. -/
 theorem dualIndEquivCoindDual_symm_apply_mk (F : coindV φ ρ.dual) (h : H) (v : V) :
-    (dualIndEquivCoindDual φ ρ).symm F (IndV.mk φ ρ h v) = F.1 h v := by
+    (dualIndEquivCoindDual φ ρ).symm F (IndV.mk φ ρ h v) = F.val h v := by
   simp [dualIndEquivCoindDual, coindDualToDualInd]
 
 /-- Precomposing `(dualIndEquivCoindDual φ ρ).symm F` with `IndV.mk φ ρ h` recovers `F.1 h`. -/
 @[simp, grind =] theorem dualIndEquivCoindDual_symm_comp_mk (F : coindV φ ρ.dual) (h : H) :
-    ((dualIndEquivCoindDual φ ρ).symm F).comp (IndV.mk φ ρ h) = F.1 h :=
+    ((dualIndEquivCoindDual φ ρ).symm F).comp (IndV.mk φ ρ h) = F.val h :=
   LinearMap.ext (dualIndEquivCoindDual_symm_apply_mk φ ρ F h)
 
 /-- Inverse of `Representation.dualIndEquivCoindDual` evaluated on a coinvariant generator
@@ -130,7 +131,7 @@ theorem dualIndEquivCoindDual_symm_apply_mk (F : coindV φ ρ.dual) (h : H) (v :
     (F : coindV φ ρ.dual) (h : H) (v : V) :
     (dualIndEquivCoindDual φ ρ).symm F
       (Coinvariants.mk (tprod ((leftRegular k H).comp φ) ρ) (MonoidAlgebra.single h 1 ⊗ₜ[k] v)) =
-      F.1 h v := dualIndEquivCoindDual_symm_apply_mk φ ρ F h v
+      F.val h v := dualIndEquivCoindDual_symm_apply_mk φ ρ F h v
 
 end DualIndCoind
 
@@ -156,13 +157,13 @@ theorem dualIndIsoCoindDual_def (φ : G →* H) (A : Rep.{w} k G) :
 /-- Evaluation of `(Rep.dualIndIsoCoindDual φ A).hom` at `h : H`. -/
 @[simp, grind =] theorem coe_dualIndIsoCoindDual_hom_apply (φ : G →* H) (A : Rep.{w} k G)
     (Ψ : (Rep.ind φ A).dual) (h : H) :
-    ((dualIndIsoCoindDual φ A).hom.hom Ψ).1 h = Ψ ∘ₗ Representation.IndV.mk φ A.ρ h := by
+    ((dualIndIsoCoindDual φ A).hom.hom Ψ).val h = Ψ ∘ₗ Representation.IndV.mk φ A.ρ h := by
   rw [dualIndIsoCoindDual_def]; exact Representation.coe_dualIndEquivCoindDual_apply φ A.ρ Ψ h
 
 /-- Evaluation of the inverse of `Rep.dualIndIsoCoindDual` on an induced generator. -/
 theorem dualIndIsoCoindDual_inv_apply_mk (φ : G →* H) (A : Rep.{w} k G)
     (F : Rep.coind φ A.dual) (h : H) (a : A) :
-    (dualIndIsoCoindDual φ A).inv.hom F (Representation.IndV.mk φ A.ρ h a) = F.1 h a :=
+    (dualIndIsoCoindDual φ A).inv.hom F (Representation.IndV.mk φ A.ρ h a) = F.val h a :=
   Representation.dualIndEquivCoindDual_symm_apply_mk φ A.ρ F h a
 
 /-- Naturality of `Rep.dualIndIsoCoindDual` with respect to morphisms `f : A ⟶ B` in `Rep k G`:
@@ -175,8 +176,9 @@ theorem dualIndIsoCoindDual_naturality (φ : G →* H) {A B : Rep.{w} k G} (f : 
   ext h a
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Representation.IntertwiningMap.toLinearMap_apply]
-  have lhs : (((Rep.coindMap φ (Rep.dualMap f)).hom ((dualIndIsoCoindDual φ B).hom.hom Ψ)).1 h) a =
-      ((Rep.dualMap f).hom (((dualIndIsoCoindDual φ B).hom.hom Ψ).1 h)) a := rfl
+  have lhs : (((Rep.coindMap φ (Rep.dualMap f)).hom
+    ((dualIndIsoCoindDual φ B).hom.hom Ψ)).val h) a =
+      ((Rep.dualMap f).hom (((dualIndIsoCoindDual φ B).hom.hom Ψ).val h)) a := rfl
   rw [lhs, Rep.dualMap_hom_apply, coe_dualIndIsoCoindDual_hom_apply,
     coe_dualIndIsoCoindDual_hom_apply, LinearMap.comp_apply]
   change Ψ (Representation.IndV.mk φ B.ρ h (f.hom a)) =
@@ -412,42 +414,13 @@ namespace Representation
 
 section CharTwistEquiv
 
-variable {k : Type u} {G : Type v} {H : Type v'} {V : Type w} {W : Type w'} [CommSemiring k]
-
-/-- Restricting a character-twisted representation along `φ : H →* G` twists the restricted
-representation by `χ.comp φ`. -/
-@[simp, grind =] theorem charTwist_comp [Monoid G] [Monoid H] [AddCommMonoid V] [Module k V]
-    (φ : H →* G) (χ : G →* kˣ) (ρ : Representation k G V) :
-    (charTwist χ ρ).comp φ = charTwist (χ.comp φ) (ρ.comp φ) := by
-  ext h v; simp [charTwist_apply]
+variable {k : Type u} {G : Type v} {V : Type w} [CommSemiring k]
 
 /-- Contragredient dual of a character-twisted representation: dualizing `ρ.charTwist χ` rescales
 the dual action by the inverse character `χ⁻¹`. -/
 @[simp, grind =] theorem dual_charTwist [Group G] [AddCommMonoid V] [Module k V]
     (χ : G →* kˣ) (ρ : Representation k G V) : (ρ.charTwist χ).dual = ρ.dual.charTwist χ⁻¹ := by
   ext g f v; simp [dual_apply, charTwist_apply, Module.Dual.transpose_apply]
-
-/-- An equivalence of representations induces an equivalence between their twists by the same
-linear character `χ`. -/
-@[expose]
-def Equiv.charTwist [Monoid G] [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
-    {ρ : Representation k G V} {σ : Representation k G W}
-    (χ : G →* kˣ) (e : ρ.Equiv σ) : (ρ.charTwist χ).Equiv (σ.charTwist χ) :=
-  .mk e.toLinearEquiv fun g ↦ LinearMap.ext fun v ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      charTwist_apply_apply, charTwist_apply_apply, map_smul]
-    exact congrArg ((χ g : k) • ·)
-      (LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) v)
-
-/-- Forward evaluation of `Representation.Equiv.charTwist` agrees with `e`. -/
-@[simp, grind =] theorem Equiv.charTwist_apply [Monoid G] [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-    (χ : G →* kˣ) (e : ρ.Equiv σ) (v : V) : e.charTwist χ v = e v := rfl
-
-/-- Inverse evaluation of `Representation.Equiv.charTwist` agrees with `e.symm`. -/
-@[simp, grind =] theorem Equiv.charTwist_symm_apply [Monoid G] [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-    (χ : G →* kˣ) (e : ρ.Equiv σ) (w : W) : (e.charTwist χ).symm w = e.symm w := rfl
 
 end CharTwistEquiv
 
@@ -474,7 +447,8 @@ private noncomputable def indCharTwistHom :
         TensorProduct.AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_self,
         TensorProduct.curry_apply, TensorProduct.map_tmul, ofMulAction_single, smul_eq_mul,
         LinearMap.smul_apply, TensorProduct.tmul_smul, map_smul, TensorProduct.lift.tmul,
-        LinearEquiv.coe_coe, MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single,
+        LinearEquiv.coe_toLinearMap, MonoidAlgebra.coeffLinearEquiv_apply,
+          MonoidAlgebra.coeff_single,
         Finsupp.lift_apply, map_mul, mul_inv_rev, Units.val_mul, mul_smul, zero_smul,
         Finsupp.sum_single_index, one_smul, TensorProduct.mk_apply, hmk]
       set z := (Coinvariants.mk (tprod (MonoidHom.comp (leftRegular k H) φ) ρ))
@@ -502,7 +476,7 @@ private noncomputable def indCharTwistInv :
       simp only [tprod_apply, MonoidHom.coe_comp, Function.comp_apply, LinearMap.coe_comp,
         MonoidAlgebra.lsingle_apply, TensorProduct.AlgebraTensorModule.curry_apply,
         LinearMap.restrictScalars_self, TensorProduct.curry_apply, TensorProduct.map_tmul,
-        ofMulAction_single, smul_eq_mul, TensorProduct.lift.tmul, LinearEquiv.coe_coe,
+        ofMulAction_single, smul_eq_mul, TensorProduct.lift.tmul, LinearEquiv.coe_toLinearMap,
         MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single, Finsupp.lift_apply,
         map_mul, Units.val_mul, mul_smul, zero_smul, Finsupp.sum_single_index, one_smul,
         LinearMap.smul_apply, TensorProduct.mk_apply]

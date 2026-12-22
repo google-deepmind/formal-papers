@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Lie.InvariantVectorField.Foliation
 public import TauCeti.Geometry.Lie.Prod
+public import TauCeti.Geometry.Lie.Subgroup.Immersed.Existence
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Uniqueness
 public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 
@@ -18,6 +19,8 @@ import TauCeti.Geometry.Manifold.Distribution.IntegralManifold.Topology
 import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Immersion.ModelChange
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
@@ -36,11 +39,8 @@ closed-subgroup containment, and `C(ad_𝔤) = C(Ad_{G₀})`, plus witnesses on 
 * `LieSubalgebra.Ad_mem_of_mem_integralLeafSubgroup`, `LieSubalgebra.Ad_image_integralLeafSubgroup`.
 * `LieSubalgebra.integralLeafImmersedData`, `LieSubalgebra.integralLeafImmersedDataOfNontrivial`,
   `LieSubalgebra.range_integralLeafImmersedData`,
-  `LieSubalgebra.isImmersedLieSubgroup_integralLeafSubgroup`,
   `LieSubalgebra.range_lieMapToHom_integralLeafImmersedData`.
 * `LieSubalgebra.integralLeafSubgroup_bot`, `LieSubalgebra.integralLeafSubgroup_eq_closure_lieExp`,
-  `LieSubalgebra.lieExp_mem_integralLeafSubgroup`,
-  `LieSubalgebra.le_lieSubalgebraOfSubgroup_integralLeafSubgroup`,
   `LieSubalgebra.integralLeafSubgroup_mono`,
   `LieSubalgebra.eq_integralLeafSubgroup_of_range_lieMapToHom_eq`,
   `LieSubalgebra.integralLeafSubgroup_le_of_le_lieSubalgebraOfSubgroup`,
@@ -48,6 +48,11 @@ closed-subgroup containment, and `C(ad_𝔤) = C(Ad_{G₀})`, plus witnesses on 
 * `LieSubalgebra.circle_integralLeafSubgroup_top`,
   `LieSubalgebra.circleProd_irrational_integralLeafSubgroup`,
   `LieSubalgebra.gl2_sl2_leaf_and_centralizer_witness`.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +178,7 @@ private theorem buildFlatPlaque_immersion_aux (𝔤 : LieSubalgebra ℝ (LeftInv
     (hΦ_inj : ∀ y ∈ Φ.source, Function.Injective (mfderiv I 𝓘(ℝ, E) Φ y))
     (hball : ∀ w ∈ Metric.ball (0 : W) r, Φ 1 + (w : E) ∈ Φ.target) :
     let W_ball : TopologicalSpace.Opens W := ⟨Metric.ball (0 : W) r, Metric.isOpen_ball⟩
-    let f_ball : W_ball → G := fun w ↦ Φ.symm (Φ 1 + (w.1 : E))
+    let f_ball : W_ball → G := fun w ↦ Φ.symm (Φ 1 + (w.val : E))
     ContMDiff 𝓘(ℝ, W) I ∞ f_ball ∧ Manifold.IsImmersion 𝓘(ℝ, W) I ∞ f_ball ∧
       ∀ w : W_ball, LinearMap.range (mfderiv 𝓘(ℝ, W) I f_ball w).toLinearMap =
         mulInvariantDistribution (tangentSubalgebra (I := I) 𝔤).toSubmodule (f_ball w) := by
@@ -181,19 +186,21 @@ private theorem buildFlatPlaque_immersion_aux (𝔤 : LieSubalgebra ℝ (LeftInv
   have hp_sm : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, E) ∞ p :=
     (contDiff_const.add W.subtypeL.contDiff).contMDiff
   have hf_ball_contMDiff : ContMDiff 𝓘(ℝ, W) I ∞ f_ball :=
-    hΦ_invFun.comp_contMDiff (hp_sm.comp contMDiff_subtype_val) fun w ↦ hball w.1 w.2
+    hΦ_invFun.comp_contMDiff (hp_sm.comp contMDiff_subtypeVal) fun w ↦ hball w.val w.property
   have hdp (y : W) : fderiv ℝ p y = W.subtypeL := (W.subtypeL.hasFDerivAt.const_add (Φ 1)).fderiv
   have hdpm (y : W) (u : TangentSpace 𝓘(ℝ, W) y) :
       mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) p y u = W.subtypeL u := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hdp]; rfl
+    have h := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓘(ℝ, W)) p y u
+    rw [mvfderiv_eq_fderiv, hdp, NormedSpace.fromTangentSpace_apply] at h
+    exact h.symm
   have hchain_ball (w : W_ball) :
       (mfderiv I 𝓘(ℝ, E) Φ (f_ball w)).comp (mfderiv 𝓘(ℝ, W) I f_ball w) = W.subtypeL := by
-    have hfw : f_ball w ∈ Φ.source := Φ.map_target (hball w.1 w.2)
+    have hfw : f_ball w ∈ Φ.source := Φ.map_target (hball w.val w.property)
     have hΦ_md := (hΦ_toFun.contMDiffAt (Φ.open_source.mem_nhds hfw)).mdifferentiableAt (by simp)
     rw [← mfderiv_comp w hΦ_md ((hf_ball_contMDiff w).mdifferentiableAt (by simp)),
       show (Φ ∘ f_ball : W_ball → E) = p ∘ Subtype.val from
-        funext fun y ↦ Φ.right_inv (hball y.1 y.2)]
-    ext v; exact (TauCeti.Manifold.mfderiv_comp_subtype_val_apply v).trans (hdpm w.1 v)
+        funext fun y ↦ Φ.right_inv (hball y.val y.property)]
+    ext v; exact (TauCeti.Manifold.mfderiv_comp_subtype_val_apply v).trans (hdpm w.val v)
   have hf_ball_inj (w : W_ball) : Function.Injective (mfderiv 𝓘(ℝ, W) I f_ball w) :=
     fun a b hab ↦ by
       have h := congrArg (mfderiv I 𝓘(ℝ, E) Φ (f_ball w)) hab
@@ -207,7 +214,7 @@ private theorem buildFlatPlaque_immersion_aux (𝔤 : LieSubalgebra ℝ (LeftInv
           hf_ball_contMDiff.contMDiffOn isOpen_univ (Set.mem_univ w) (by simp)
           BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint (hf_ball_inj w)
   refine ⟨hf_ball_contMDiff, hf_ball_imm, fun w ↦ ?_⟩
-  have hfw : f_ball w ∈ Φ.source := Φ.map_target (hball w.1 w.2)
+  have hfw : f_ball w ∈ Φ.source := Φ.map_target (hball w.val w.property)
   apply Submodule.map_injective_of_injective (hΦ_inj (f_ball w) hfw)
   rw [hΦ_flat _ hfw, ← LinearMap.range_comp, ← ContinuousLinearMap.toLinearMap_comp, hchain_ball w]
   exact Submodule.range_subtype W
@@ -217,9 +224,9 @@ private theorem buildFlatPlaque_mem_leaf_aux (𝔤 : LieSubalgebra ℝ (LeftInva
     (h1Φ : (1 : G) ∈ Φ.source) (hΦ_invFun : ContMDiffOn 𝓘(ℝ, E) I ∞ Φ.symm Φ.target)
     (hball : ∀ w ∈ Metric.ball (0 : W) r, Φ 1 + (w : E) ∈ Φ.target)
     (hf_ball_range : ∀ w : (⟨Metric.ball (0 : W) r, Metric.isOpen_ball⟩ : TopologicalSpace.Opens W),
-      LinearMap.range (mfderiv 𝓘(ℝ, W) I (fun y ↦ Φ.symm (Φ 1 + (y.1 : E))) w).toLinearMap =
+      LinearMap.range (mfderiv 𝓘(ℝ, W) I (fun y ↦ Φ.symm (Φ 1 + (y.val : E))) w).toLinearMap =
         mulInvariantDistribution (tangentSubalgebra (I := I) 𝔤).toSubmodule
-          (Φ.symm (Φ 1 + (w.1 : E))))
+          (Φ.symm (Φ 1 + (w.val : E))))
     {w : W} (hw_ball : w ∈ Metric.ball (0 : W) r) :
     Φ.symm (Φ 1 + (w : E)) ∈ 𝔤.integralLeafSubgroup (I := I) := by
   rw [mem_integralLeafSubgroup]; let p : W → E := fun y ↦ Φ 1 + (y : E)
@@ -251,20 +258,23 @@ private theorem buildFlatPlaque_mem_leaf_aux (𝔤 : LieSubalgebra ℝ (LeftInva
         hg_deriv.differentiableAt.mdifferentiableAt.mdifferentiableWithinAt,
         curveVelocityWithin_eq_derivWithin, hg_deriv.hasDerivWithinAt.derivWithin huniq]
     rw [hvel]; let w₀ : W_ball := ⟨s • w, hseg_mem s hs⟩
-    rw [show γ s = (fun y : W_ball ↦ Φ.symm (Φ 1 + (y.1 : E))) w₀ from rfl, ← hf_ball_range w₀]
+    rw [show γ s = (fun y : W_ball ↦ Φ.symm (Φ 1 + (y.val : E))) w₀ from rfl, ← hf_ball_range w₀]
     have hp_c1 : ContDiff ℝ 1 p := contDiff_const.add W.subtypeL.contDiff
-    have hp_diff : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, E) p w₀.1 :=
-      (hp_c1.differentiable one_ne_zero w₀.1).mdifferentiableAt
+    have hp_diff : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, E) p w₀.val :=
+      (hp_c1.differentiable one_ne_zero w₀.val).mdifferentiableAt
     have hdp (y : W) : fderiv ℝ p y = W.subtypeL := (W.subtypeL.hasFDerivAt.const_add (Φ 1)).fderiv
     have hdpm (y : W) (u : TangentSpace 𝓘(ℝ, W) y) :
         mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) p y u = W.subtypeL u := by
-      rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hdp]; rfl
+      have h := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓘(ℝ, W)) p y u
+      rw [mvfderiv_eq_fderiv, hdp, NormedSpace.fromTangentSpace_apply] at h
+      exact h.symm
     refine ⟨(w : TangentSpace 𝓘(ℝ, W) w₀), ?_⟩
     exact (TauCeti.Manifold.mfderiv_comp_subtype_val_apply (U := W_ball) (f := Φ.symm ∘ p)
       (w : TangentSpace 𝓘(ℝ, W) w₀)).trans
-      (by rw [mfderiv_comp_apply w₀.1 hΦ_diff hp_diff w, hdpm w₀.1 w]; rfl)
+      (by rw [mfderiv_comp_apply w₀.val hΦ_diff hp_diff w, hdpm w₀.val w]; rfl)
   refine TauCeti.Foliation.JoinedByTangentCurve.sameLeaf <|
-    TauCeti.Foliation.joinedByTangentCurve_iff.mpr ⟨γ, hγ_smooth, hγ_tan, ?_, ?_⟩
+    TauCeti.Foliation.joinedByTangentCurve_iff.mpr
+      ⟨γ, TauCeti.Foliation.IsLeafwisePath.of_contMDiffOn hγ_smooth hγ_tan, ?_, ?_⟩
   · simp only [γ, zero_smul, p, ZeroMemClass.coe_zero, add_zero]; exact Φ.left_inv h1Φ
   · simp only [γ, one_smul, p]
 
@@ -315,7 +325,7 @@ private noncomputable def buildFlatPlaque (𝔤 : LieSubalgebra ℝ (LeftInvaria
   have h0_mem : (0 : W) ∈ p ⁻¹' Φ.target := by
     simpa only [Set.mem_preimage, p, ZeroMemClass.coe_zero, add_zero] using Φ.map_source h1Φ
   have hex_ball : ∃ r > 0, Metric.ball (0 : W) r ⊆ p ⁻¹' Φ.target :=
-    Metric.isOpen_iff.mp (Φ.open_target.preimage (continuous_const.add continuous_subtype_val))
+    Metric.isOpen_iff.mp (Φ.open_target.preimage (continuous_const.add continuous_subtypeVal))
       0 h0_mem
   let r := hex_ball.choose; have hr : 0 < r := hex_ball.choose_spec.1
   have hball : Metric.ball (0 : W) r ⊆ p ⁻¹' Φ.target := hex_ball.choose_spec.2
@@ -330,16 +340,16 @@ private noncomputable def buildFlatPlaque (𝔤 : LieSubalgebra ℝ (LeftInvaria
     I'.right_inv ((uliftModel_boundaryless.{u, v} d).range_eq_univ ▸ Set.mem_univ z)
   let u₀ : U₀ := ⟨I'.symm 0, by simpa only [U₀, B, TopologicalSpace.Opens.mem_mk,
     Set.mem_preimage, Function.comp_apply, hI'r 0, map_zero, Metric.mem_ball, dist_self] using hr⟩
-  let f₁ : U₀ → G := fun u ↦ Φ.symm (p (B u.1))
+  let f₁ : U₀ → G := fun u ↦ Φ.symm (p (B u.val))
   have hf₁_one : f₁ u₀ = 1 := by
     simp only [f₁, u₀, B, p, Function.comp_apply, hI'r 0, map_zero, ZeroMemClass.coe_zero, add_zero]
     exact Φ.left_inv h1Φ
   have hf₁_emb : Topology.IsEmbedding f₁ := by
-    let q : U₀ → Φ.symm.source := fun u ↦ ⟨p (B u.1), hball u.2⟩
+    let q : U₀ → Φ.symm.source := fun u ↦ ⟨p (B u.val), hball u.property⟩
     have hq : Topology.IsEmbedding q :=
       (((Homeomorph.addLeft (Φ 1)).isEmbedding.comp Topology.IsEmbedding.subtypeVal).comp
         (((uliftHomeo.{u, v} d).trans A.toHomeomorph).isEmbedding.comp
-          Topology.IsEmbedding.subtypeVal)).codRestrict Φ.symm.source fun u ↦ hball u.2
+          Topology.IsEmbedding.subtypeVal)).codRestrict Φ.symm.source fun u ↦ hball u.property
     exact Φ.symm.toPartialHomeomorph.isEmbedding_restrict.comp hq
   have hcaseW : I.Boundaryless ∨ Nontrivial W := hcase.imp_right fun hN ↦ by
     let _ := hN; let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -351,25 +361,25 @@ private noncomputable def buildFlatPlaque (𝔤 : LieSubalgebra ℝ (LeftInvaria
   obtain ⟨hf_ball_contMDiff, hf_ball_imm, hf_ball_range⟩ := buildFlatPlaque_immersion_aux (I := I)
     𝔤 hcaseW hΦ_toFun hΦ_invFun hΦ_flat hΦ_inj fun _ hw ↦ hball hw
   let W_ball : TopologicalSpace.Opens W := ⟨Metric.ball (0 : W) r, Metric.isOpen_ball⟩
-  let f_ball : W_ball → G := fun w ↦ Φ.symm (p w.1)
+  let f_ball : W_ball → G := fun w ↦ Φ.symm (p w.val)
   have _ : I'.Boundaryless := uliftModel_boundaryless.{u, v} d
   let B_open : U₀ ≃ₘ^∞⟮I', 𝓘(ℝ, W)⟯ W_ball :=
-    { toFun := fun u ↦ ⟨B u.1, u.2⟩
-      invFun := fun w ↦ ⟨I'.symm (A.symm w.1), by
-        have hw2 : w.1 ∈ Metric.ball (0 : W) r := w.2
+    { toFun := fun u ↦ ⟨B u.val, u.property⟩
+      invFun := fun w ↦ ⟨I'.symm (A.symm w.val), by
+        have hw2 : w.val ∈ Metric.ball (0 : W) r := w.property
         simpa only [U₀, B, TopologicalSpace.Opens.mem_mk, Set.mem_preimage, Function.comp_apply,
-          hI'r (A.symm w.1), ContinuousLinearEquiv.apply_symm_apply] using hw2⟩
+          hI'r (A.symm w.val), ContinuousLinearEquiv.apply_symm_apply] using hw2⟩
       left_inv := fun u ↦ Subtype.ext (by
         simpa only [B, Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
-          using I'.left_inv u.1)
+          using I'.left_inv u.val)
       right_inv := fun w ↦ Subtype.ext (by
-        simp only [B, Function.comp_apply, hI'r (A.symm w.1),
+        simp only [B, Function.comp_apply, hI'r (A.symm w.val),
           ContinuousLinearEquiv.apply_symm_apply])
       contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff W_ball _).1
-        ((A.contDiff.contMDiff.comp I'.contMDiff).comp contMDiff_subtype_val)
+        ((A.contDiff.contMDiff.comp I'.contMDiff).comp contMDiff_subtypeVal)
       contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff U₀ _).1
         (((uliftModel_contMDiff_symm.{u, v} d).comp A.symm.contDiff.contMDiff).comp
-          contMDiff_subtype_val) }
+          contMDiff_subtypeVal) }
   have hA_range : A '' range I' = range 𝓘(ℝ, W) := by
     rw [(uliftModel_boundaryless.{u, v} d).range_eq_univ, ModelWithCorners.range_eq_univ,
       Set.image_univ]; exact A.surjective.range_eq
@@ -390,12 +400,12 @@ private noncomputable def buildFlatPlaque (𝔤 : LieSubalgebra ℝ (LeftInvaria
     have hw_mem : w ∈ W_ball :=
       Metric.mem_ball.mpr (by rw [dist_zero_right]; exact (hnorm : ‖w‖ < r))
     refine ⟨B_open.symm ⟨w, hw_mem⟩, ?_⟩
-    have hBsymm : B (B_open.symm ⟨w, hw_mem⟩).1 = w :=
+    have hBsymm : B (B_open.symm ⟨w, hw_mem⟩).val = w :=
       Subtype.ext_iff.mp (B_open.apply_symm_apply ⟨w, hw_mem⟩)
     simp only [f₁, hBsymm, p, w, add_sub_cancel]; exact Φ.left_inv hy
   exact ⟨W, Φ, r, hr, U₀, u₀, f₁, h1Φ, hΦ_toFun, hΦ_flat, hf₁_one, hf₁_emb, hf₁_int, hslice,
     fun u ↦ buildFlatPlaque_mem_leaf_aux (I := I) 𝔤 h1Φ hΦ_invFun
-      (fun _ hw ↦ hball hw) hf_ball_range u.2⟩
+      (fun _ hw ↦ hball hw) hf_ball_range u.property⟩
 
 /-! #### Glued leaf topology and connectedness -/
 
@@ -534,7 +544,8 @@ private theorem continuousOn_toTopology_of_tangent
       rw [← P.hΦ_flat (η u) (hη_src u hu)]
       exact ⟨curveVelocityWithin I η (Icc 0 1) u, hη_tan u (hab01 hu), rfl⟩
     have hmem : mvfderiv I P.Φ (η u) (curveVelocityWithin I η (Icc 0 1) u) ∈ P.W := by
-      rw [mvfderiv_apply_eq_mfderiv_apply (𝕜 := ℝ)]; exact hmem'
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+      exact hmem'
     have hq0 : q (mvfderiv I P.Φ (η u) (curveVelocityWithin I η (Icc 0 1) u)) = 0 := by
       rw [Submodule.mkQL_apply, Submodule.mkQ_apply]
       exact (Submodule.Quotient.mk_eq_zero P.W).mpr hmem
@@ -582,13 +593,14 @@ private theorem connectedSpace_leafOpen
         (fun y z hyz' ih ↦ (Foliation.leaf_eq_of_mem (Foliation.mem_leaf.mpr hyz')) ▸ ih.symm)
         (fun y z w hyz' _ ihyz ihzw ↦
           ihyz.trans ((Foliation.leaf_eq_of_mem (Foliation.mem_leaf.mpr hyz')) ▸ ihzw))
-      obtain ⟨γ, hγ, htan, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hrel
+      obtain ⟨γ, hγ_path, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hrel
+      obtain ⟨hγ, htan⟩ := Foliation.isLeafwisePath_iff.mp hγ_path
       refine JoinedIn.ofLine (continuousOn_toTopology_of_tangent P hγ fun s hs ↦ by
         simpa only [← distribution_mulInvariantFoliation_eq] using htan s hs) rfl rfl ?_
       rintro _ ⟨t, ht, rfl⟩; exact ⟨γ t, Foliation.mem_leaf.mpr
         (Foliation.sameLeaf_of_contMDiffOn_of_tangent hγ htan (left_mem_Icc.mpr zero_le_one) ht),
         rfl⟩
-  intro y; obtain ⟨g, hg, hy⟩ := y.2
+  intro y; obtain ⟨g, hg, hy⟩ := y.property
   have hjoin : JoinedIn (leafOpen P : Set (WithTopology G (leafTopology P))) (toL 1) (toL g) := by
     have h := key 1 g ((mem_integralLeafSubgroup 𝔤 g).mp hg)
     rwa [← coe_integralLeafSubgroup 𝔤] at h
@@ -599,22 +611,23 @@ private theorem connectedSpace_leafOpen
 private noncomputable def adjointStabilizer [T2Space G]
     (𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) : Subgroup G where
   carrier := {h : G | ∀ Y ∈ 𝔤, Ad (I := I) h Y ∈ 𝔤}
-  one_mem' := fun Y hY ↦ by simpa only [Ad_one, LieEquiv.refl_apply] using hY
+  one_mem' := fun Y hY ↦ by simpa [map_one] using hY
   mul_mem' := fun {a b} ha hb Y hY ↦ by
-    simpa only [Ad_mul, LieEquiv.trans_apply] using ha _ (hb Y hY)
+    rw [map_mul]; exact ha _ (hb Y hY)
   inv_mem' := fun {a} ha Y hY ↦ by
     have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
       finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
     have _ : FiniteDimensional ℝ 𝔤 := FiniteDimensional.finiteDimensional_submodule _
     let L : 𝔤 →ₗ[ℝ] 𝔤 :=
-      { toFun := fun Z ↦ ⟨Ad (I := I) a Z.1, ha Z.1 Z.2⟩
-        map_add' := fun Z₁ Z₂ ↦ Subtype.ext (map_add _ Z₁.1 Z₂.1)
-        map_smul' := fun c Z ↦ Subtype.ext (map_smul _ c Z.1) }
+      { toFun := fun Z ↦ ⟨Ad (I := I) a Z.val, ha Z.val Z.property⟩
+        map_add' := fun Z₁ Z₂ ↦ Subtype.ext (map_add _ Z₁.val Z₂.val)
+        map_smul' := fun c Z ↦ Subtype.ext (map_smul _ c Z.val) }
     have hLinj : Function.Injective L := fun _ _ hZ ↦
       Subtype.ext ((Ad (I := I) a).toLinearEquiv.injective (congrArg Subtype.val hZ))
     obtain ⟨Z, hZ⟩ := LinearMap.injective_iff_surjective.mp hLinj ⟨Y, hY⟩
-    have hZa : Ad (I := I) a Z.1 = Y := congrArg Subtype.val hZ
-    simpa only [Ad_inv, ← hZa, (Ad (I := I) a).symm_apply_apply] using Z.2
+    have hZa : Ad (I := I) a Z.val = Y := congrArg Subtype.val hZ
+    simpa only [map_inv, LieEquiv.inv_eq_symm, ← hZa, (Ad (I := I) a).symm_apply_apply]
+      using Z.property
 
 private theorem continuousOn_leftMaurerCartanCurve [T2Space G] {η : ℝ → G}
     (hη : ContMDiffOn 𝓘(ℝ, ℝ) I 1 η (Icc 0 1)) :
@@ -698,7 +711,7 @@ private theorem quotAdjointCurve_one_eq_zero [T2Space G]
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   let adSub (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : 𝔤 →L[ℝ] 𝔤 := LinearMap.toContinuousLinearMap
-    { toFun := fun Y ↦ ⟨⁅W_fn t, Y.1⁆, 𝔤.lie_mem (hW_mem t ht) Y.2⟩
+    { toFun := fun Y ↦ ⟨⁅W_fn t, Y.val⁆, 𝔤.lie_mem (hW_mem t ht) Y.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (lie_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (lie_smul _ _ _) }
   let C : ℝ := ‖ad_clm‖ * M
@@ -713,7 +726,7 @@ private theorem quotAdjointCurve_one_eq_zero [T2Space G]
   have hΦ0 : Φ 0 = 0 := by
     ext Y
     simp only [Φ, hη0, ContinuousLinearMap.comp_apply, map_one, one_apply_eq_self, zero_apply]
-    exact (Submodule.Quotient.mk_eq_zero 𝔤.toSubmodule).mpr Y.2
+    exact (Submodule.Quotient.mk_eq_zero 𝔤.toSubmodule).mpr Y.property
   have hderiv : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivWithinAt Φ (Φ' t) (Ici t) t := fun t ht ↦ by
     have ht01 : t ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self ht; simp only [Φ', ht01, ↓reduceDIte]
     let ξ : ℝ → G := fun s ↦ (η t)⁻¹ * η s
@@ -735,7 +748,8 @@ private theorem quotAdjointCurve_one_eq_zero [T2Space G]
     have hAd_deriv : HasDerivWithinAt (fun s ↦ Ad_c (ξ s)) (ad_clm (W_fn t)) (Icc 0 1) t := by
       have hc := hasDerivWithinAt_comp_curve ((contMDiff_continuousAdjointRepresentation (I := I)
         (G := G)).mdifferentiable (by simp) (ξ t)) hξ_mf
-      refine hc.congr_deriv ?_; rw [mvfderiv_apply_eq_mfderiv_apply]
+      refine hc.congr_deriv ?_
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
       have h_one : ∀ g₀ : G, g₀ = 1 → mfderiv I 𝓘(ℝ, V →L[ℝ] V) Ad_c g₀
           (show TangentSpace I g₀ from (eLie (W_fn t) : E)) = ad_clm (W_fn t) := by
         rintro _ rfl
@@ -753,11 +767,11 @@ private theorem quotAdjointCurve_one_eq_zero [T2Space G]
         ((ContinuousLinearMap.compL ℝ 𝔤 V V).flip 𝔤.toSubmodule.subtypeL)).comp
         ((ContinuousLinearMap.compL ℝ V V V) (Ad_c (η t)))
     have hΦ_eq : ∀ s, Φ s = L_t (Ad_c (ξ s)) := fun s ↦ by
-      ext Y; change q (Ad_c (η s) Y.1) = q ((Ad_c (η t) * Ad_c (ξ s)) Y.1)
+      ext Y; change q (Ad_c (η s) Y.val) = q ((Ad_c (η t) * Ad_c (ξ s)) Y.val)
       rw [← map_mul Ad_c, mul_inv_cancel_left]
     have hL_eq : L_t (ad_clm (W_fn t)) = (Φ t).comp (adSub t ht01) := by
       apply ContinuousLinearMap.ext; intro Y
-      change q (Ad_c (η t) ⁅W_fn t, Y.1⁆) = q (Ad_c (η t) ⁅W_fn t, Y.1⁆); rfl
+      change q (Ad_c (η t) ⁅W_fn t, Y.val⁆) = q (Ad_c (η t) ⁅W_fn t, Y.val⁆); rfl
     have hΦ_deriv :=
       (L_t.hasFDerivAt.comp_hasDerivWithinAt t hAd_deriv).congr (fun s _ ↦ hΦ_eq s) (hΦ_eq t)
     exact (hL_eq ▸ hΦ_deriv).mono_of_mem_nhdsWithin
@@ -767,9 +781,9 @@ private theorem quotAdjointCurve_one_eq_zero [T2Space G]
     have had_bound : ‖adSub t ht01‖ ≤ C :=
       ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (norm_nonneg ad_clm) hM_nonneg) fun Y ↦ by
         have hW_le : ‖W_fn t‖ ≤ M := hM_bound (W_fn t) ⟨t, ht01, rfl⟩
-        calc ‖adSub t ht01 Y‖ = ‖ad_clm (W_fn t) Y.1‖ := rfl
-          _ ≤ ‖ad_clm (W_fn t)‖ * ‖Y.1‖ := ContinuousLinearMap.le_opNorm _ _
-          _ ≤ (‖ad_clm‖ * ‖W_fn t‖) * ‖Y.1‖ := by gcongr; exact ContinuousLinearMap.le_opNorm _ _
+        calc ‖adSub t ht01 Y‖ = ‖ad_clm (W_fn t) Y.val‖ := rfl
+          _ ≤ ‖ad_clm (W_fn t)‖ * ‖Y.val‖ := ContinuousLinearMap.le_opNorm _ _
+          _ ≤ (‖ad_clm‖ * ‖W_fn t‖) * ‖Y.val‖ := by gcongr; exact ContinuousLinearMap.le_opNorm _ _
           _ ≤ (‖ad_clm‖ * M) * ‖Y‖ := by gcongr; exact le_rfl
     exact ((Φ t).opNorm_comp_le _).trans (by rw [mul_comm C]; gcongr)
   have hzero := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (f := Φ) (f' := Φ')
@@ -793,7 +807,9 @@ theorem Ad_mem_of_mem_integralLeafSubgroup (𝔤 : LieSubalgebra ℝ (LeftInvari
     have hmem : 1⁻¹ * g ∈ H_stab :=
       Foliation.sameLeaf_le hR_equiv hrel 1 g ((mem_integralLeafSubgroup 𝔤 g).mp hg)
     rw [inv_one, one_mul] at hmem; exact hmem X hX
-  intro x y hxy; obtain ⟨γ, hγ, htan, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hxy
+  intro x y hxy
+  obtain ⟨γ, hγ_path, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hxy
+  obtain ⟨hγ, htan⟩ := Foliation.isLeafwisePath_iff.mp hγ_path
   refine quotAdjointCurve_one_eq_zero 𝔤 ((contMDiff_mul_left (I := I) (n := 1)).comp_contMDiffOn hγ)
     (inv_mul_cancel (γ 0)) fun s hs ↦ ?_
   rw [curveVelocityWithin_map (mdifferentiableAt_mul_left (I := I))
@@ -812,7 +828,7 @@ theorem Ad_image_integralLeafSubgroup (𝔤 : LieSubalgebra ℝ (LeftInvariantDe
   · intro hX
     have hg_inv := (𝔤.integralLeafSubgroup (I := I)).inv_mem hg
     refine ⟨Ad (I := I) g⁻¹ X, 𝔤.Ad_mem_of_mem_integralLeafSubgroup hg_inv hX, ?_⟩
-    rw [Ad_inv]; exact (Ad (I := I) g).apply_symm_apply X
+    rw [map_inv, LieEquiv.inv_eq_symm]; exact (Ad (I := I) g).apply_symm_apply X
 
 private theorem tangentAd_mem_of_mem_integralLeafSubgroup
     {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
@@ -826,7 +842,7 @@ private theorem tangentAd_mem_of_mem_integralLeafSubgroup
 /-! #### Horizontal lifting, smooth group operations, and `ImmersedLieSubgroupData` -/
 
 private noncomputable def leafMap {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
-    (P : FlatPlaque (I := I) 𝔤) (x : leafOpen P) : G := WithTopology.ofTopology x.1
+    (P : FlatPlaque (I := I) 𝔤) (x : leafOpen P) : G := WithTopology.ofTopology x.val
 
 private theorem leafMap_injective {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
     (P : FlatPlaque (I := I) 𝔤) : Function.Injective (leafMap P) :=
@@ -835,7 +851,7 @@ private theorem leafMap_injective {𝔤 : LieSubalgebra ℝ (LeftInvariantDeriva
 private theorem leafMap_mem {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
     (P : FlatPlaque (I := I) 𝔤) (x : leafOpen P) :
     leafMap P x ∈ 𝔤.integralLeafSubgroup (I := I) := by
-  obtain ⟨g, hg, hgx⟩ := x.2
+  obtain ⟨g, hg, hgx⟩ := x.property
   simpa only [leafMap, ← hgx, WithTopology.ofTopology_toTopology, SetLike.mem_coe] using hg
 
 private theorem leafMap_isImmersion {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
@@ -849,7 +865,7 @@ private theorem leafMap_isImmersion {𝔤 : LieSubalgebra ℝ (LeftInvariantDeri
     (M := WithTopology G (leafTopology P)) (N := G)
     (f := WithTopology.ofTopology (t := leafTopology P))
     (TauCeti.isLocalDiffeomorph_subtype_val (I := I') (n := ∞) (U := leafOpen P) x)
-    ((leaf_isIntegralManifold P).isImmersion.isImmersionAt x.1)
+    ((leaf_isIntegralManifold P).isImmersion.isImmersionAt x.val)
 
 private theorem leafMap_range_mfderiv {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
     (P : FlatPlaque (I := I) 𝔤) (x : leafOpen P) :
@@ -860,7 +876,7 @@ private theorem leafMap_range_mfderiv {𝔤 : LieSubalgebra ℝ (LeftInvariantDe
   let I' := uliftModel.{u, v} (Module.finrank ℝ 𝔤)
   exact ((TauCeti.isLocalDiffeomorph_subtype_val (I := I') (n := ∞)
     (U := leafOpen P) x).range_mfderiv_comp (g := WithTopology.ofTopology (t := leafTopology P))
-    (by simp)).trans ((leaf_isIntegralManifold P).range_mfderiv x.1)
+    (by simp)).trans ((leaf_isIntegralManifold P).range_mfderiv x.val)
 
 private theorem continuous_of_isHorizontalMap_comp
     {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)} (P : FlatPlaque (I := I) 𝔤)
@@ -888,7 +904,10 @@ private theorem continuous_of_isHorizontalMap_comp
   have hDp : ∀ z ∈ P.Φ.source,
       (mulInvariantDistribution (tangentSubalgebra (I := I) 𝔤).toSubmodule z).map
         (mvfderiv I P.Φ z).toLinearMap ≤ P.W := fun z hz ↦ by
-    rw [Submodule.map_mvfderiv_eq_map_mfderiv]; exact (P.hΦ_flat z hz).le
+    rw [Submodule.map_mvfderiv, P.hΦ_flat z hz]
+    rintro _ ⟨v, hv, rfl⟩
+    change NormedSpace.fromTangentSpace (𝕜 := ℝ) (P.Φ z) v ∈ P.W
+    rwa [NormedSpace.fromTangentSpace_apply]
   have hev_sub := hν_hor.eventually_sub_mem hν_diff.mdifferentiableOn isOpen_univ
     (P.hΦ_toFun.mdifferentiableOn (by simp)) P.Φ.open_source P.W.isClosed_of_finiteDimensional
     hDp (Set.mem_univ p₀) (hν0 ▸ P.h1Φ)
@@ -912,7 +931,7 @@ private theorem continuous_of_isHorizontalMap_comp
   have hu_cont : ContinuousAt u_fn p₀ := by
     rw [(plaqueFamily_isEmbedding P g₀).continuousAt_iff]
     exact (hdiff p₀).continuousAt.congr_of_eventuallyEq hu_eq
-  have hval_cont : ContinuousAt (fun p ↦ (h p).1) p₀ :=
+  have hval_cont : ContinuousAt (fun p ↦ (h p).val) p₀ :=
     ((leaf_isOpenEmbedding P g₀).continuous.continuousAt.comp hu_cont).congr_of_eventuallyEq (by
       filter_upwards [hu_eq] with p hp
       simp only [Function.comp_apply, hp, leafMap, WithTopology.toTopology_ofTopology])
@@ -979,7 +998,7 @@ private theorem leafOpen_lieGroup
     have hmul_der :
         mfderiv (I.prod I) I (fun r : G × G ↦ r.1 * r.2) (g₁, g₂) (v₁, v₂) =
           mfderiv I I (· * g₂) g₁ v₁ + mfderiv I I (g₁ * ·) g₂ v₂ :=
-      congrArg (fun z : TangentBundle I G ↦ z.2) (tangentMap_mul_prod_apply (I := I)
+      congrArg (fun z : TangentBundle I G ↦ z.snd) (tangentMap_mul_prod_apply (I := I)
         (⟨g₁, v₁⟩ : TangentBundle I G) (⟨g₂, v₂⟩ : TangentBundle I G))
     rw [hder, hprod]
     change (mfderiv (I.prod I) I (fun r : G × G ↦ r.1 * r.2) (g₁, g₂)) (v₁, v₂) ∈ _
@@ -1117,12 +1136,6 @@ noncomputable def integralLeafImmersedDataOfNontrivial
     MonoidHom.range (𝔤.integralLeafImmersedData (I := I)).toHom =
       𝔤.integralLeafSubgroup (I := I) := (𝔤.integralLeafImmersedData (I := I)).range_eq
 
-/-- For a boundaryless model, the integral leaf subgroup is an immersed Lie subgroup. -/
-theorem isImmersedLieSubgroup_integralLeafSubgroup [I.Boundaryless]
-    (𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
-    TauCeti.Lie.IsImmersedLieSubgroup (I := I) (𝔤.integralLeafSubgroup (I := I)) :=
-  (𝔤.integralLeafImmersedData (I := I)).isImmersedLieSubgroup
-
 /-- The differential of `LieSubalgebra.integralLeafImmersedData` has range equal to `𝔤`. -/
 @[simp] theorem range_lieMapToHom_integralLeafImmersedData [I.Boundaryless]
     (𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
@@ -1139,7 +1152,9 @@ theorem integralLeafSubgroup_bot :
   let F_bot := (⊥ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).mulInvariantFoliation (I := I)
   suffices hrel : ∀ x y : G, F_bot.JoinedByTangentCurve x y → x = y from
     (Foliation.sameLeaf_le eq_equivalence hrel 1 g hg).symm
-  intro x y hxy; obtain ⟨γ, hγ, htan, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hxy
+  intro x y hxy
+  obtain ⟨γ, hγ_path, rfl, rfl⟩ := Foliation.joinedByTangentCurve_iff.mp hxy
+  obtain ⟨hγ, htan⟩ := Foliation.isLeafwisePath_iff.mp hγ_path
   have hzero : ∀ s ∈ Icc (0 : ℝ) 1, curveVelocityWithin I γ (Icc 0 1) s = 0 := fun s hs ↦ by
     have hmem := htan s hs; rw [LieSubalgebra.mulInvariantFoliation_distribution] at hmem
     have hbot : ((⊥ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).map
@@ -1170,7 +1185,7 @@ theorem integralLeafSubgroup_bot :
       (fun u hu ↦ (hderiv u (Ico_subset_Icc_self hu)).derivWithin
         (uniqueDiffOn_Icc hab u (Ico_subset_Icc_self hu)))
     obtain ⟨u, hu_open, hs₀u, hu_sub⟩ := mem_nhdsWithin.mp hIcc_nhds
-    filter_upwards [(hu_open.preimage continuous_subtype_val).mem_nhds hs₀u] with ⟨s, hs⟩ hsu
+    filter_upwards [(hu_open.preimage continuous_subtypeVal).mem_nhds hs₀u] with ⟨s, hs⟩ hsu
     have hsab : s ∈ Icc a b := hu_sub ⟨hsu, hs⟩
     exact ⟨hs, ((extChartAt I (γ s₀)).injOn (hab_src s hsab) (hab_src s₀ hs₀ab)
       ((hconst s hsab).trans (hconst s₀ hs₀ab).symm)).trans hs₀_eq.2⟩
@@ -1191,7 +1206,7 @@ section Correspondence
 
 variable [T2Space G]
 
-/-- **Subalgebra–subgroup correspondence (`\label{thm:lie-leaf-correspondence}`):**
+/-- **Subalgebra–subgroup correspondence:**
 the integral leaf subgroup of `𝔤` equals the subgroup algebraically generated by `lieExp '' 𝔤`. -/
 theorem integralLeafSubgroup_eq_closure_lieExp (𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
     𝔤.integralLeafSubgroup (I := I) =
@@ -1206,19 +1221,6 @@ theorem integralLeafSubgroup_eq_closure_lieExp (𝔤 : LieSubalgebra ℝ (LeftIn
       exact ⟨⟨x, hx.1⟩, 0, fun h0 ↦ hx.2 (congrArg Subtype.val h0)⟩
     let d := buildImmersedData (I := I) 𝔤 (Or.inr inferInstance)
     rw [d.eq_closure_lieExp_image, range_lieMapToHom_buildImmersedData]
-
-/-- Every element of `𝔤` exponentiates into `𝔤.integralLeafSubgroup`. -/
-theorem lieExp_mem_integralLeafSubgroup {𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
-    {X : LeftInvariantDerivation I G} (hX : X ∈ 𝔤) :
-    lieExp (I := I) X ∈ 𝔤.integralLeafSubgroup (I := I) := by
-  rw [𝔤.integralLeafSubgroup_eq_closure_lieExp]; exact Subgroup.subset_closure ⟨X, hX, rfl⟩
-
-/-- `𝔤` is contained in the ambient subgroup Lie algebra of `𝔤.integralLeafSubgroup`. -/
-theorem le_lieSubalgebraOfSubgroup_integralLeafSubgroup
-    (𝔤 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
-    𝔤 ≤ TauCeti.Lie.lieSubalgebraOfSubgroup (I := I) (𝔤.integralLeafSubgroup (I := I)) :=
-  fun _ hX ↦ mem_lieSubalgebraOfSubgroup_of_forall fun t ↦
-    lieExp_mem_integralLeafSubgroup (𝔤.smul_mem t hX)
 
 /-- Inclusion of Lie subalgebras induces inclusion of their integral leaf subgroups. -/
 theorem integralLeafSubgroup_mono {𝔤₁ 𝔤₂ : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
@@ -1252,7 +1254,7 @@ theorem integralLeafSubgroup_top :
   rw [integralLeafSubgroup_eq_closure_lieExp, LieSubalgebra.top_coe, Set.image_univ]
   exact TauCeti.closure_range_lieExp_eq_connectedComponentOfOne
 
-/-- **Centralizer correspondence (`\label{thm:lie-leaf-centralizer}`):**
+/-- **Centralizer correspondence:**
 a linear endomorphism `T` of `LeftInvariantDerivation I G` commutes with `ad x` for every `x ∈ 𝔤`
 if and only if it commutes with `Ad g` for every `g ∈ 𝔤.integralLeafSubgroup`. -/
 theorem forall_comp_ad_eq_iff_forall_comp_Ad_eq
@@ -1274,19 +1276,21 @@ theorem forall_comp_ad_eq_iff_forall_comp_Ad_eq
             (Ad (I := I) g).toLinearEquiv.toLinearMap ∘ₗ T}
         one_mem' := LinearMap.ext fun Y ↦ by
           change T (Ad (I := I) 1 Y) = Ad (I := I) 1 (T Y)
-          rw [Ad_one, LieEquiv.refl_apply, LieEquiv.refl_apply]
+          rw [map_one]; rfl
         mul_mem' := fun {a b} ha hb ↦ LinearMap.ext fun Y ↦ by
           have h1 := DFunLike.congr_fun ha (Ad (I := I) b Y); have h2 := DFunLike.congr_fun hb Y
           change T (Ad (I := I) (a * b) Y) = Ad (I := I) (a * b) (T Y)
           change T (Ad (I := I) a (Ad (I := I) b Y)) = Ad (I := I) a (T (Ad (I := I) b Y)) at h1
           change T (Ad (I := I) b Y) = Ad (I := I) b (T Y) at h2
-          rw [Ad_mul, LieEquiv.trans_apply, LieEquiv.trans_apply, h1, h2]
+          rw [map_mul]
+          change T (Ad (I := I) a (Ad (I := I) b Y)) = Ad (I := I) a (Ad (I := I) b (T Y))
+          rw [h1, h2]
         inv_mem' := fun {a} ha ↦ LinearMap.ext fun Y ↦ (Ad (I := I) a).injective (by
           have h1 := DFunLike.congr_fun ha ((Ad (I := I) a).symm Y)
           change T (Ad (I := I) a ((Ad (I := I) a).symm Y)) =
             Ad (I := I) a (T ((Ad (I := I) a).symm Y)) at h1
           change (Ad (I := I) a) (T (Ad (I := I) a⁻¹ Y)) = (Ad (I := I) a) (Ad (I := I) a⁻¹ (T Y))
-          rw [Ad_inv]
+          rw [map_inv, LieEquiv.inv_eq_symm]
           exact (h1.symm.trans (congrArg T ((Ad (I := I) a).apply_symm_apply Y))).trans
             ((Ad (I := I) a).apply_symm_apply (T Y)).symm) }
     rw [𝔤.integralLeafSubgroup_eq_closure_lieExp]; refine (Subgroup.closure_le (K := C_T)).2 ?_
@@ -1302,9 +1306,12 @@ theorem forall_comp_ad_eq_iff_forall_comp_Ad_eq
       ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv'] at hexp_Y
     exact hexp_Y
   · intro hG x hx; refine LinearMap.ext fun y ↦ ?_
+    have hmem_exp (t : ℝ) : lieExp (I := I) (t • x) ∈ 𝔤.integralLeafSubgroup (I := I) := by
+      rw [𝔤.integralLeafSubgroup_eq_closure_lieExp]
+      exact Subgroup.subset_closure ⟨t • x, 𝔤.smul_mem t hx, rfl⟩
     have hfun : (⇑T_c ∘ fun t : ℝ ↦ Ad (I := I) (lieExp (t • x)) y) =
         fun t : ℝ ↦ Ad (I := I) (lieExp (t • x)) (T y) := funext fun t ↦
-      DFunLike.congr_fun (hG _ (lieExp_mem_integralLeafSubgroup (𝔤.smul_mem t hx))) y
+      DFunLike.congr_fun (hG _ (hmem_exp t)) y
     have hL : HasDerivAt (⇑T_c ∘ fun t : ℝ ↦ Ad (I := I) (lieExp (t • x)) y) (T ⁅x, y⁆) 0 :=
       T_c.hasFDerivAt.comp_hasDerivAt 0 (hasDerivAt_Ad_lieExp_smul_apply_zero x y)
     rw [hfun] at hL; exact hL.unique (hasDerivAt_Ad_lieExp_smul_apply_zero x (T y))

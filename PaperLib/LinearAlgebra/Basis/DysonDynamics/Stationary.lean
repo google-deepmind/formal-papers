@@ -86,6 +86,8 @@ Hermitian parameterizations of quasi-Hermitian observables:
   Berlin, 1995, DOI `10.1007/978-3-642-66282-9`.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Graduate Texts in Mathematics **68**,
   Springer, New York, 1980, DOI `10.1007/978-1-4612-6027-1`.
+* Miloslav Znojil, *Quasi-Hermitian formulation of quantum mechanics using two conjugate
+  Schr\"{o}dinger equations*, arXiv:2306.12179 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -891,30 +893,30 @@ $\mathcal{Q}_\Theta(H)$. -/
 @[expose] noncomputable def hermitianToQuasiHermitian (Θ : H →L[ℂ] H) (hΘ : IsPosDefMetric Θ) :
     selfAdjointSubmodule H ≃ₗ[ℝ] quasiHermitianSubmodule Θ where
   toFun Λt :=
-    ⟨(hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.1, by
+    ⟨(hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.val, by
       rw [mem_quasiHermitianSubmodule_iff]
       have hadj_inv : adjoint (hΘ.toEquiv.symm : H →L[ℂ] H) = (hΘ.toEquiv.symm : H →L[ℂ] H) :=
         hΘ.inv_isPosDefMetric.isSelfAdjoint
-      have hadj_Λt : adjoint Λt.1 = Λt.1 := mem_selfAdjointSubmodule_iff.mp Λt.2
+      have hadj_Λt : adjoint Λt.val = Λt.val := mem_selfAdjointSubmodule_iff.mp Λt.property
       have h1 : (hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Θ = _root_.ContinuousLinearMap.id ℂ H := by
         ext v; simp
       have h2 : Θ ∘L (hΘ.toEquiv.symm : H →L[ℂ] H) = _root_.ContinuousLinearMap.id ℂ H := by
         ext v; simp
-      calc adjoint ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.1) ∘L Θ
-          = adjoint Λt.1 ∘L (adjoint (hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Θ) := by
+      calc adjoint ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.val) ∘L Θ
+          = adjoint Λt.val ∘L (adjoint (hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Θ) := by
             rw [adjoint_comp, comp_assoc]
-        _ = Λt.1 ∘L ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Θ) := by rw [hadj_Λt, hadj_inv]
-        _ = Λt.1 := by rw [h1, comp_id]
-        _ = (Θ ∘L (hΘ.toEquiv.symm : H →L[ℂ] H)) ∘L Λt.1 := by rw [h2, id_comp]
-        _ = Θ ∘L ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.1) := by rw [comp_assoc]⟩
+        _ = Λt.val ∘L ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Θ) := by rw [hadj_Λt, hadj_inv]
+        _ = Λt.val := by rw [h1, comp_id]
+        _ = (Θ ∘L (hΘ.toEquiv.symm : H →L[ℂ] H)) ∘L Λt.val := by rw [h2, id_comp]
+        _ = Θ ∘L ((hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.val) := by rw [comp_assoc]⟩
   map_add' x y := by ext v; simp [comp_add]
   map_smul' c x := by ext v; simp [comp_smul]
   invFun Λ :=
-    ⟨Θ ∘L Λ.1, by
+    ⟨Θ ∘L Λ.val, by
       rw [mem_selfAdjointSubmodule_iff]
-      change adjoint (Θ ∘L Λ.1) = Θ ∘L Λ.1
+      change adjoint (Θ ∘L Λ.val) = Θ ∘L Λ.val
       have hadj_Θ : adjoint Θ = Θ := hΘ.isSelfAdjoint
-      rw [adjoint_comp, hadj_Θ, mem_quasiHermitianSubmodule_iff.mp Λ.2]⟩
+      rw [adjoint_comp, hadj_Θ, mem_quasiHermitianSubmodule_iff.mp Λ.property]⟩
   left_inv Λt := by
     ext v
     simp
@@ -926,20 +928,20 @@ $\mathcal{Q}_\Theta(H)$. -/
 theorem hermitianToQuasiHermitian_apply (Θ : H →L[ℂ] H) (hΘ : IsPosDefMetric Θ)
     (Λt : selfAdjointSubmodule H) :
     ((hermitianToQuasiHermitian Θ hΘ Λt : quasiHermitianSubmodule Θ) : H →L[ℂ] H) =
-      (hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.1 := rfl
+      (hΘ.toEquiv.symm : H →L[ℂ] H) ∘L Λt.val := rfl
 
 @[simp]
 theorem hermitianToQuasiHermitian_symm_apply (Θ : H →L[ℂ] H) (hΘ : IsPosDefMetric Θ)
     (Λ : quasiHermitianSubmodule Θ) :
     (((hermitianToQuasiHermitian Θ hΘ).symm Λ : selfAdjointSubmodule H) : H →L[ℂ] H) =
-      Θ ∘L Λ.1 := rfl
+      Θ ∘L Λ.val := rfl
 
 /-- Every operator in the image of `hermitianToQuasiHermitian Θ hΘ` is $\Theta$-quasi-Hermitian. -/
 theorem hermitianToQuasiHermitian_isQuasiHermitianWith (Θ : H →L[ℂ] H) (hΘ : IsPosDefMetric Θ)
     (Λt : selfAdjointSubmodule H) :
     IsQuasiHermitianWith
       ((hermitianToQuasiHermitian Θ hΘ Λt : quasiHermitianSubmodule Θ) : H →L[ℂ] H) Θ :=
-  ⟨hΘ, mem_quasiHermitianSubmodule_iff.mp (hermitianToQuasiHermitian Θ hΘ Λt).2⟩
+  ⟨hΘ, mem_quasiHermitianSubmodule_iff.mp (hermitianToQuasiHermitian Θ hΘ Λt).property⟩
 
 /-- **Sesquilinear form correspondence**: for $\Lambda = \Theta^{-1} \widetilde{\Lambda}$,
 $\langle\!\langle \phi | \Lambda | \psi \rangle = \langle \phi, \widetilde{\Lambda} \psi \rangle$.
@@ -948,7 +950,7 @@ theorem dysonDoubleBra_hermitianToQuasiHermitian (Θ : H →L[ℂ] H) (hΘ : IsP
     (Λt : selfAdjointSubmodule H) (φ ψ : H) :
     dysonDoubleBra Θ φ
       (((hermitianToQuasiHermitian Θ hΘ Λt : quasiHermitianSubmodule Θ) : H →L[ℂ] H) ψ) =
-      ⟪φ, Λt.1 ψ⟫_ℂ := by
+      ⟪φ, Λt.val ψ⟫_ℂ := by
   simp [dysonDoubleBra_apply]
 
 end FiniteDimSingle
@@ -1035,12 +1037,12 @@ theorem dysonPullDown_eq_hermitianToQuasiHermitian (Ω : H ≃L[ℂ] L)
     let Λ := ((hermitianToQuasiHermitian (dysonMetric Ω) hΘ Λt :
       quasiHermitianSubmodule (dysonMetric Ω)) : H →L[ℂ] H)
     let a : L →L[ℂ] L := (Ω : H →L[ℂ] L) ∘L Λ ∘L (Ω.symm : L →L[ℂ] H)
-    Λt.1 = adjoint (Ω : H →L[ℂ] L) ∘L a ∘L (Ω : H →L[ℂ] L) ∧
-      a = adjoint (Ω.symm : L →L[ℂ] H) ∘L Λt.1 ∘L (Ω.symm : L →L[ℂ] H) := by
+    Λt.val = adjoint (Ω : H →L[ℂ] L) ∘L a ∘L (Ω : H →L[ℂ] L) ∧
+      a = adjoint (Ω.symm : L →L[ℂ] H) ∘L Λt.val ∘L (Ω.symm : L →L[ℂ] H) := by
   intro hΘ Λ a
-  have hΘΛ : dysonMetric Ω ∘L Λ = Λt.1 := by
+  have hΘΛ : dysonMetric Ω ∘L Λ = Λt.val := by
     ext v; simp [Λ]
-  have h1 : Λt.1 = adjoint (Ω : H →L[ℂ] L) ∘L a ∘L (Ω : H →L[ℂ] L) := by
+  have h1 : Λt.val = adjoint (Ω : H →L[ℂ] L) ∘L a ∘L (Ω : H →L[ℂ] L) := by
     rw [← hΘΛ]
     ext v
     simp [a, dysonMetric_apply]
@@ -1052,7 +1054,7 @@ theorem dysonPullDown_eq_hermitianToQuasiHermitian (Ω : H ≃L[ℂ] L)
   calc a y
       = adjoint (Ω.symm : L →L[ℂ] H) (adjoint (Ω : H →L[ℂ] L) (a y)) :=
         ((adjointEquiv Ω).left_inv (a y)).symm
-    _ = adjoint (Ω.symm : L →L[ℂ] H) (Λt.1 (Ω.symm y)) := by rw [hv]
+    _ = adjoint (Ω.symm : L →L[ℂ] H) (Λt.val (Ω.symm y)) := by rw [hv]
 
 end FiniteDimTwo
 

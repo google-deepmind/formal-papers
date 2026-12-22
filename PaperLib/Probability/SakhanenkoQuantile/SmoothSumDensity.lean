@@ -29,6 +29,11 @@ the convolution formula, continuity, and Fourier-inversion identification of
 * `ProbabilityTheory.continuous_smoothMargDensity`: continuity of `smoothMargDensity`.
 * `ProbabilityTheory.smoothMargDensity_eq_charFunDensity`: equality of `smoothMargDensity` with
   `(finsetSumLaw (Fin.append μ₁ μ₂)).charFunDensity`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

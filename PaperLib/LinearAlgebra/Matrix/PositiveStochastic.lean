@@ -57,6 +57,8 @@ exponential power convergence via rank-one bi-orthogonal spectral deflation in t
   `doi:10.1007/978-1-4612-0653-8`, ISBN `978-0-387-94846-1`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`.
+* Alessandro Foligno, Bruno Bertini, *Entanglement of Disjoint Intervals in Dual-Unitary
+  Circuits: Exact Results*, arXiv:2408.16750 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,7 +394,8 @@ theorem peripheral_mulVec_of_conjTranspose {N : Type*} [Fintype N] {M : Matrix N
     have h2 := LinearMap.finrank_range_add_finrank_ker Aᴴ.mulVecLin
     have hrank : Module.finrank ℂ (LinearMap.range Aᴴ.mulVecLin) =
         Module.finrank ℂ (LinearMap.range A.mulVecLin) := by
-      simpa [Matrix.rank] using Matrix.rank_conjTranspose A
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+        Matrix.rank_conjTranspose]
     omega
   have hker_eq : Submodule.span ℂ {u₀} = LinearMap.ker A.mulVecLin :=
     Submodule.eq_of_le_of_finrank_le hspan_le
@@ -484,7 +487,7 @@ theorem spectralRadius_sub_smul_vecMulVec_star_lt {N : Type*} [Fintype N]
   have : Nonempty N := by by_contra! h; simp [dotProduct] at hu₀
   rw [ENNReal.ofReal_eq_coe_nnreal hr.le]
   refine spectrum.spectralRadius_lt_of_forall_lt _ fun μ hμ ↦ ?_
-  rw [← NNReal.coe_lt_coe, coe_nnNorm]
+  rw [eNorm_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
   exact norm_lt_of_mem_spectrum_sub_smul_vecMulVec_star hr hu₀ hL hperiph hμ
 
 /-- **Rank-one bi-orthogonal spectral-gap power convergence**: if `M : Matrix N N ℂ` has a unit

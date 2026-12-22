@@ -46,6 +46,11 @@ $\ell^\infty$ diagonal-dominance uniqueness over normed fields and $\mathbb{Q}$:
   `Nat.Partition.existsUnique_join_cut_rat_solution_pred`,
   `Nat.Partition.eq_monotoneWalkSeries_of_join_cut_rat`: diagonal-dominance uniqueness and
   rational certification.
+
+## References
+
+* Maciej Dołęga, Jonathan Novak, *Procesi's Conjecture on the Formanek-Weingarten Function is
+  False*, arXiv:2203.08714 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,7 +269,7 @@ private lemma card_swapSteps_label_lt {n : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin 
     let A := {L : List (Equiv.Perm (Fin (n + 1))) //
       L.length = r ∧ IsMonotoneSwapSteps L ∧ L.prod = σ}
     let _ : Fintype A := Fintype.ofEquiv _ (monotoneCayleyWalkEquivSwapSteps r 1 σ)
-    Fintype.card {L : A // ∀ g ∈ L.1, stanleyBianeLabel g < n} =
+    Fintype.card {L : A // ∀ g ∈ L.val, stanleyBianeLabel g < n} =
       if h : σ (Fin.last n) = Fin.last n then monotoneWalkCount r 1 (restrictPerm σ h) else 0 := by
   classical
   intro A _; split_ifs with h
@@ -292,39 +297,42 @@ private lemma card_swapSteps_label_lt {n : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin 
       exact ⟨Equiv.Perm.swap_isSwap_iff.mpr hne, hlab,
         hlab ▸ stanleyBianeLabel_lt_of_isSwap (Equiv.Perm.swap_isSwap_iff.mpr hab)⟩
     refine Fintype.card_of_bijective (f := fun L₀ : S ↦ by
-      obtain ⟨hsw₀, hp₀⟩ := isMonotoneSwapSteps_iff.mp L₀.2.2.1
-      refine ⟨⟨L₀.1.map ι, by simp [L₀.2.1], isMonotoneSwapSteps_iff.mpr ⟨?_, ?_⟩, ?_⟩, ?_⟩
+      obtain ⟨hsw₀, hp₀⟩ := isMonotoneSwapSteps_iff.mp L₀.property.2.1
+      refine ⟨⟨L₀.val.map ι, by simp [L₀.property.1], isMonotoneSwapSteps_iff.mpr ⟨?_, ?_⟩, ?_⟩, ?_⟩
       · intro g hg; obtain ⟨τ₀, hτ₀, rfl⟩ := List.mem_map.mp hg; exact (hι_swap (hsw₀ τ₀ hτ₀)).1
       · rw [List.map_map, Function.comp_def]
         rwa [List.map_congr_left fun τ₀ hτ₀ ↦ (hι_swap (hsw₀ τ₀ hτ₀)).2.1]
-      · rw [← map_list_prod, L₀.2.2.2, hι_eq]; exact finSumPerm_restrictPerm_one σ h
+      · rw [← map_list_prod, L₀.property.2.2, hι_eq]; exact finSumPerm_restrictPerm_one σ h
       · intro g hg; obtain ⟨τ₀, hτ₀, rfl⟩ := List.mem_map.mp hg
         exact (hι_swap (hsw₀ τ₀ hτ₀)).2.2) ⟨?_, ?_⟩
     · intro L₀ L₁ heq; exact Subtype.ext ((List.map_injective_iff.mpr hι_inj)
-        (congrArg (fun x : {L : A // _} ↦ x.1.1) heq))
-    · intro L; obtain ⟨hsw, hp⟩ := isMonotoneSwapSteps_iff.mp L.1.2.2.1
-      let unlift : {g // g ∈ L.1.1} → Equiv.Perm (Fin n) := fun g ↦
-        restrictPerm g.1 (apply_last_and_restrictPerm_of_label_lt (hsw g.1 g.2) (L.2 g.1 g.2)).1
-      let L₀ := L.1.1.attach.map unlift
-      have hmap : L₀.map ι = L.1.1 := by
+        (congrArg (fun x : {L : A // _} ↦ x.val.val) heq))
+    · intro L; obtain ⟨hsw, hp⟩ := isMonotoneSwapSteps_iff.mp L.val.property.2.1
+      let unlift : {g // g ∈ L.val.val} → Equiv.Perm (Fin n) := fun g ↦
+        restrictPerm g.val (apply_last_and_restrictPerm_of_label_lt (hsw g.val g.property)
+            (L.property g.val g.property)).1
+      let L₀ := L.val.val.attach.map unlift
+      have hmap : L₀.map ι = L.val.val := by
         simp only [L₀, List.map_map, Function.comp_def, hι_eq]
-        conv_rhs => rw [← List.attach_map_subtype_val L.1.1]
-        exact List.map_congr_left fun g _ ↦ finSumPerm_restrictPerm_one g.1 _
-      refine ⟨⟨L₀, by simp [L₀, L.1.2.1], isMonotoneSwapSteps_iff.mpr ⟨?_, ?_⟩, ?_⟩,
+        conv_rhs => rw [← List.attach_map_subtype_val L.val.val]
+        exact List.map_congr_left fun g _ ↦ finSumPerm_restrictPerm_one g.val _
+      refine ⟨⟨L₀, by simp [L₀, L.val.property.1], isMonotoneSwapSteps_iff.mpr ⟨?_, ?_⟩, ?_⟩,
         Subtype.ext (Subtype.ext hmap)⟩
       · intro τ₀ hτ₀; obtain ⟨g, _, rfl⟩ := List.mem_map.mp hτ₀
-        exact (apply_last_and_restrictPerm_of_label_lt (hsw g.1 g.2) (L.2 g.1 g.2)).2.1
-      · have hlab : L₀.map stanleyBianeLabel = L.1.1.map stanleyBianeLabel := by
+        exact (apply_last_and_restrictPerm_of_label_lt (hsw g.val g.property)
+            (L.property g.val g.property)).2.1
+      · have hlab : L₀.map stanleyBianeLabel = L.val.val.map stanleyBianeLabel := by
           simp only [L₀, List.map_map, Function.comp_def]
-          conv_rhs => rw [← List.attach_map_subtype_val L.1.1, List.map_map, Function.comp_def]
-          exact List.map_congr_left fun (g : {g // g ∈ L.1.1}) _ ↦
-            (apply_last_and_restrictPerm_of_label_lt (hsw g.1 g.2) (L.2 g.1 g.2)).2.2
+          conv_rhs => rw [← List.attach_map_subtype_val L.val.val, List.map_map, Function.comp_def]
+          exact List.map_congr_left fun (g : {g // g ∈ L.val.val}) _ ↦
+            (apply_last_and_restrictPerm_of_label_lt (hsw g.val g.property)
+                (L.property g.val g.property)).2.2
         rwa [hlab]
-      · apply hι_inj; rw [map_list_prod, hmap, L.1.2.2.2, hι_eq]
+      · apply hι_inj; rw [map_list_prod, hmap, L.val.property.2.2, hι_eq]
         exact (finSumPerm_restrictPerm_one σ h).symm
   · refine Fintype.card_eq_zero_iff.mpr ⟨fun L ↦ h ?_⟩
-    rw [← L.1.2.2.2]; exact prod_apply_last_of_forall_label_lt (isMonotoneSwapSteps_iff.mp
-      L.1.2.2.1).1 L.2
+    rw [← L.val.property.2.2]; exact prod_apply_last_of_forall_label_lt (isMonotoneSwapSteps_iff.mp
+      L.val.property.2.1).1 L.property
 
 /-- **Last-step recurrence for `Equiv.Perm.monotoneWalkCount` at length `r + 1`** on `Fin (n + 1)`.
 -/
@@ -337,7 +345,7 @@ theorem monotoneWalkCount_succ_one_eq {n : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin 
   let A := {L : List (Equiv.Perm (Fin (n + 1))) //
     L.length = r + 1 ∧ IsMonotoneSwapSteps L ∧ L.prod = σ}
   let _ : Fintype A := Fintype.ofEquiv _ (monotoneCayleyWalkEquivSwapSteps (r + 1) 1 σ)
-  let P : A → Prop := fun L ↦ ∀ g ∈ L.1, stanleyBianeLabel g < n
+  let P : A → Prop := fun L ↦ ∀ g ∈ L.val, stanleyBianeLabel g < n
   have hsplit : Fintype.card A = Fintype.card {L : A // P L} + Fintype.card {L : A // ¬ P L} := by
     rw [← Fintype.card_sum]; exact Fintype.card_congr (Equiv.sumCompl P).symm
   rw [monotoneWalkCount_one_eq_natCard_swapSteps, Nat.card_eq_fintype_card]
@@ -356,17 +364,20 @@ theorem monotoneWalkCount_succ_one_eq {n : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin 
     let τ := Equiv.swap q.1.castSucc (Fin.last n)
     have hτ : τ.IsSwap := Equiv.Perm.swap_isSwap_iff.mpr (Fin.castSucc_ne_last q.1)
     have hlab : stanleyBianeLabel τ = n := stanleyBianeLabel_swap_of_lt (Fin.castSucc_lt_last q.1)
-    refine ⟨⟨q.2.1 ++ [τ], by simp [q.2.2.1], isMonotoneSwapSteps_concat.mpr ⟨q.2.2.2.1, hτ,
+    refine ⟨⟨q.2.val ++ [τ], by simp [q.2.property.1], isMonotoneSwapSteps_concat.mpr
+        ⟨q.2.property.2.1, hτ,
       fun g hg ↦ ?_⟩, ?_⟩, fun hall ↦ ?_⟩
     · rw [hlab]
-      have := stanleyBianeLabel_lt_of_isSwap ((isMonotoneSwapSteps_iff.mp q.2.2.2.1).1 g hg); omega
-    · rw [List.prod_append, List.prod_singleton, q.2.2.2.2, mul_assoc, Equiv.swap_mul_self, mul_one]
+      have := stanleyBianeLabel_lt_of_isSwap
+          ((isMonotoneSwapSteps_iff.mp q.2.property.2.1).1 g hg); omega
+    · rw [List.prod_append, List.prod_singleton, q.2.property.2.2, mul_assoc, Equiv.swap_mul_self,
+        mul_one]
     · have hlt := hall τ (by simp); rw [hlab] at hlt; omega) ⟨?_, ?_⟩
   · rintro ⟨i₁, init₁⟩ ⟨i₂, init₂⟩ heq
-    have hlist : init₁.1 ++ [Equiv.swap i₁.castSucc (Fin.last n)] =
-        init₂.1 ++ [Equiv.swap i₂.castSucc (Fin.last n)] :=
-      congrArg (fun x : {L : A // _} ↦ x.1.1) heq
-    obtain ⟨hinit, hsw'⟩ := List.append_inj hlist (init₁.2.1.trans init₂.2.1.symm)
+    have hlist : init₁.val ++ [Equiv.swap i₁.castSucc (Fin.last n)] =
+        init₂.val ++ [Equiv.swap i₂.castSucc (Fin.last n)] :=
+      congrArg (fun x : {L : A // _} ↦ x.val.val) heq
+    obtain ⟨hinit, hsw'⟩ := List.append_inj hlist (init₁.property.1.trans init₂.property.1.symm)
     have hi : i₁ = i₂ := Fin.castSucc_injective n <| by
       have hsw := List.singleton_inj.mp hsw'
       simpa using congrArg (fun π : Equiv.Perm (Fin (n + 1)) ↦ π (Fin.last n)) hsw
@@ -602,7 +613,7 @@ theorem parts_partition_mul_swap_of_not_sameCycle {α : Type*} [Fintype α] [Dec
         refine ⟨Quotient.mk _ x, Subtype.ext ?_⟩
         simp only [Quotient.lift_mk]; dsimp only [toS', m']; rw [ite_eq_right hxb]; exact hx⟩
   let e' : Q' ≃ ↥S' := Equiv.ofBijective _ he'
-  let len' : ↥S' → ℕ := fun q ↦ if q.1 = qa then len qa + len qb else len q.1
+  let len' : ↥S' → ℕ := fun q ↦ if q.val = qa then len qa + len qb else len q.val
   have hlen' : ∀ z : α, len' (e' (Quotient.mk _ z)) = Function.minimalPeriod σ' z := fun z ↦ by
     have hcard : Function.minimalPeriod σ' z = (Finset.univ.filter fun x ↦ m' x = m' z).card := by
       rw [← ncard_setOf_sameCycle, ← Set.ncard_coe_finset (Finset.univ.filter fun x ↦ m' x = m' z)]
@@ -831,13 +842,14 @@ theorem joinCutNeighborSum_eq_sum_Ico {R : Type*} [Semiring R] {d : ℕ} (f : d.
     α.joinCutNeighborSum f hc₀ =
       (((α.parts.erase c₀).attach.map fun ⟨p, hp⟩ ↦ (p : R) * f (α.joinErase hc₀ hp)).sum) +
         ∑ s : ↥(Finset.Ico 1 c₀),
-          f (α.cutErase hc₀ (Finset.mem_Ico.mp s.2).1 (Finset.mem_Ico.mp s.2).2) := by
+          f (α.cutErase hc₀ (Finset.mem_Ico.mp s.property).1 (Finset.mem_Ico.mp s.property).2) := by
   rw [joinCutNeighborSum_def]; congr 1; have := α.parts_pos hc₀
   let e : Fin (c₀ - 1) ≃ ↥(Finset.Ico 1 c₀) :=
     { toFun := fun k ↦ ⟨k.val + 1, Finset.mem_Ico.mpr ⟨Nat.succ_pos k.val, by omega⟩⟩
-      invFun := fun s ↦ ⟨s.1 - 1, by have := Finset.mem_Ico.mp s.2; omega⟩
+      invFun := fun s ↦ ⟨s.val - 1, by have := Finset.mem_Ico.mp s.property; omega⟩
       left_inv := fun k ↦ Fin.ext (by dsimp only; omega)
-      right_inv := fun s ↦ Subtype.ext (by have := (Finset.mem_Ico.mp s.2).1; dsimp only; omega) }
+      right_inv := fun s ↦ Subtype.ext (by have :=
+          (Finset.mem_Ico.mp s.property).1; dsimp only; omega) }
   exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
 
 /-- Explicit list-indexed formula for `Nat.Partition.joinCutNeighborSum` whenever
@@ -994,14 +1006,14 @@ theorem sum_tailContiguousRep_mul_swap_eq_joinCutNeighborSum {R : Type*} [Semiri
     let eLeft : Fin m ≃ ↥S_lt :=
       { toFun := fun u ↦ ⟨⟨u.val, lt_of_lt_of_le u.isLt hmn⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.isLt⟩⟩
-        invFun := fun i ↦ ⟨i.1.val, (Finset.mem_filter.mp i.2).2⟩
+        invFun := fun i ↦ ⟨i.val.val, (Finset.mem_filter.mp i.property).2⟩
         left_inv := fun _ ↦ Fin.ext rfl, right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
     let G : ℕ → R := fun p ↦ if hp : p ∈ α.parts.erase c₀ then f (α.joinErase hc₀ hp) else 0
     obtain ⟨hmem, hsum_orb⟩ := sum_univ_apply_minimalPeriod_plain τ G
     rw [← Finset.sum_coe_sort S_lt, ← eLeft.sum_comp]
     have hterm_lt : ∀ u : Fin m,
         f ((α.tailContiguousRep hc₀ *
-            Equiv.swap (eLeft u).1.castSucc (Fin.last n)).finPartition') =
+            Equiv.swap (eLeft u).val.castSucc (Fin.last n)).finPartition') =
           G (Function.minimalPeriod τ u) := fun u ↦ by
       let p₀ := Function.minimalPeriod τ u
       have hp₀ : p₀ ∈ α.parts.erase c₀ := hτ ▸ hmem u
@@ -1009,7 +1021,8 @@ theorem sum_tailContiguousRep_mul_swap_eq_joinCutNeighborSum {R : Type*} [Semiri
       let a₀ : Fin (m + c₀) := Fin.castAdd c₀ u
       let v₀ : Fin c₀ := ⟨c₀ - 1, by have := hb.1; omega⟩
       let b₀ : Fin (m + c₀) := Fin.natAdd m v₀
-      have hsw : Equiv.swap (eLeft u).1.castSucc (Fin.last n) = e.permCongr (Equiv.swap a₀ b₀) := by
+      have hsw : Equiv.swap (eLeft u).val.castSucc (Fin.last n) =
+          e.permCongr (Equiv.swap a₀ b₀) := by
         rw [permCongr_swap_eq]
         exact congrArg₂ Equiv.swap (Fin.ext rfl) (Fin.ext (by dsimp [e, b₀, v₀, m]; omega))
       have hnot_sc := Equiv.Perm.not_sameCycle_finSumPerm_castAdd_natAdd τ (finRotate c₀) u v₀
@@ -1037,7 +1050,7 @@ theorem sum_tailContiguousRep_mul_swap_eq_joinCutNeighborSum {R : Type*} [Semiri
         add_comm (α.parts.erase c₀) {c₀}, Multiset.singleton_add, add_comm p₀ c₀]
       congr 1; rw [Multiset.erase_comm, Multiset.erase_cons_head]
     have hattach : (α.parts.erase c₀).map (fun p ↦ p • G p) =
-        (α.parts.erase c₀).attach.map (fun x ↦ x.1 • G x.1) :=
+        (α.parts.erase c₀).attach.map (fun x ↦ x.val • G x.val) :=
       (Multiset.attach_map_val' (α.parts.erase c₀) (fun p ↦ p • G p)).symm
     rw [Finset.sum_congr rfl fun u _ ↦ hterm_lt u, hsum_orb, hτ, hattach]
     exact congrArg Multiset.sum (Multiset.map_congr rfl fun ⟨p, hp⟩ _ ↦ by
@@ -1045,14 +1058,15 @@ theorem sum_tailContiguousRep_mul_swap_eq_joinCutNeighborSum {R : Type*} [Semiri
   · let eRight : Fin (c₀ - 1) ≃ ↥S_ge :=
       { toFun := fun k ↦ ⟨⟨m + k.val, by have := k.isLt; dsimp [m]; omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩⟩
-        invFun := fun i ↦ ⟨i.1.val - m, by
-          have := (Finset.mem_filter.mp i.2).2; have := i.1.isLt; dsimp [m] at *; omega⟩
+        invFun := fun i ↦ ⟨i.val.val - m, by
+          have := (Finset.mem_filter.mp i.property).2; have := i.val.isLt; dsimp [m] at *; omega⟩
         left_inv := fun k ↦ Fin.ext (by dsimp only; omega)
         right_inv := fun i ↦ Subtype.ext (Fin.ext (by
-          have := (Finset.mem_filter.mp i.2).2; dsimp only; omega)) }
+          have := (Finset.mem_filter.mp i.property).2; dsimp only; omega)) }
     rw [← Finset.sum_coe_sort S_ge, ← eRight.sum_comp]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [α.finPartition_tailContiguousRep_mul_swap_of_ge hc₀ (Finset.mem_filter.mp (eRight k).2).2]
+    rw [α.finPartition_tailContiguousRep_mul_swap_of_ge hc₀ (Finset.mem_filter.mp
+        (eRight k).property).2]
     congr 2; dsimp [eRight]; omega
 
 /-- **Explicit part-level walk-count recurrence** for `α : (n + 1).Partition` and `c₀ ∈ α.parts`. -/
@@ -1109,8 +1123,8 @@ theorem monotoneWalkSeries_sub_mul_join_cut_eq {n : ℕ} (α : (n + 1).Partition
     α.monotoneWalkSeries x - x * ((((α.parts.erase c₀).attach.map fun ⟨p, hp⟩ ↦
         (p : ℝ) * (α.joinErase hc₀ hp).monotoneWalkSeries x).sum) +
       ∑ s : ↥(Finset.Ico 1 c₀),
-        (α.cutErase hc₀ (Finset.mem_Ico.mp s.2).1
-          (Finset.mem_Ico.mp s.2).2).monotoneWalkSeries x) =
+        (α.cutErase hc₀ (Finset.mem_Ico.mp s.property).1
+          (Finset.mem_Ico.mp s.property).2).monotoneWalkSeries x) =
       if h1 : c₀ = 1 then (α.eraseOne (h1 ▸ hc₀)).monotoneWalkSeries x else 0 := by
   rw [← α.joinCutNeighborSum_eq_sum_Ico (fun β ↦ β.monotoneWalkSeries x) hc₀]
   exact α.monotoneWalkSeries_sub_mul_joinCutNeighborSum hc₀ hx

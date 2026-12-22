@@ -655,10 +655,10 @@ private lemma sum_emb_prod_eq_factorial_mul_sum_powersetCard {N k : ℕ} (a : Fi
       ⟨i, Finset.mem_univ _, rfl⟩⟩, fun _ _ h ↦ e.injective (congrArg Subtype.val h)⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Function.Embedding.ext fun i ↦
-      congrArg (fun q : Fin k ↪ {x : Fin N // x ∈ s} ↦ (q i).1) h)
+      congrArg (fun q : Fin k ↪ {x : Fin N // x ∈ s} ↦ (q i).val) h)
     (fun q _ ↦ ⟨q.trans (Function.Embedding.subtype _), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       Finset.eq_of_subset_of_card_le (fun _ hx ↦ by
-        obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx; exact (q i).2) (by simp [hcard])⟩,
+        obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx; exact (q i).property) (by simp [hcard])⟩,
       by ext i; rfl⟩)
   exact_mod_cast (by
     rw [hbij, Fintype.card_embedding_eq, Fintype.card_coe, Fintype.card_fin, hcard,

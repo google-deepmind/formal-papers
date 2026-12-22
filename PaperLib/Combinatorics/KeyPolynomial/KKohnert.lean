@@ -47,6 +47,11 @@ at `(r, c)`.
   peeling decomposition `(K, G) ↔ (K₁, G₁, d)` and its weight, excess, and skyline identities.
 - `KeyPolynomial.card_kKohnertDiagrams_finThree_zero_two_one`: concrete enumeration showing
   `(kKohnertDiagrams ![0, 2, 1]).card = 11`.
+
+## References
+
+* Jianping Pan, Tianyi Yu, *A bijection between $K$-Kohnert diagrams and reverse set-valued
+  tableaux*, arXiv:2206.08993 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,17 +451,17 @@ theorem KKohnertReach.cells_subset_box {D D' : DiagramPair n} {M : ℕ}
 
 /-- Every single $K$-Kohnert step strictly decreases the sum of row indices of the Kohnert cells. -/
 theorem KKohnertStep.rowSum_kohnert_lt {D D' : DiagramPair n} (hstep : KKohnertStep D D') :
-    ∑ p ∈ D'.kohnert, p.1.1 < ∑ p ∈ D.kohnert, p.1.1 := hstep.kohnertStep.rowSum_lt
+    ∑ p ∈ D'.kohnert, p.1.val < ∑ p ∈ D.kohnert, p.1.val := hstep.kohnertStep.rowSum_lt
 
 /-- $K$-Kohnert reachability weakly decreases the sum of row indices of the Kohnert cells. -/
 theorem KKohnertReach.rowSum_kohnert_le {D D' : DiagramPair n} (hreach : KKohnertReach D D') :
-    ∑ p ∈ D'.kohnert, p.1.1 ≤ ∑ p ∈ D.kohnert, p.1.1 := hreach.kohnertReach.rowSum_le
+    ∑ p ∈ D'.kohnert, p.1.val ≤ ∑ p ∈ D.kohnert, p.1.val := hreach.kohnertReach.rowSum_le
 
 /-- Any nontrivial $K$-Kohnert reachability strictly decreases the sum of row indices of the
 Kohnert cells. -/
 theorem KKohnertReach.rowSum_kohnert_lt_of_ne {D D' : DiagramPair n}
     (hreach : KKohnertReach D D') (hne : D ≠ D') :
-    ∑ p ∈ D'.kohnert, p.1.1 < ∑ p ∈ D.kohnert, p.1.1 := by
+    ∑ p ∈ D'.kohnert, p.1.val < ∑ p ∈ D.kohnert, p.1.val := by
   rcases Relation.ReflTransGen.cases_head hreach with rfl | ⟨_, hstep, htail⟩
   · exact absurd rfl hne
   · exact lt_of_le_of_lt (KKohnertReach.rowSum_kohnert_le htail) hstep.rowSum_kohnert_lt
@@ -535,7 +540,7 @@ private lemma kKohnertReach_of_mem_kKohnertStepsWithin {k : ℕ} {D₀ D : Diagr
 
 private lemma mem_kKohnertStepsWithin_of_kKohnertReach {D₀ D : DiagramPair n}
     (hreach : KKohnertReach D₀ D) :
-    ∀ fuel : ℕ, (∑ p ∈ D₀.kohnert, p.1.1) - (∑ p ∈ D.kohnert, p.1.1) ≤ fuel →
+    ∀ fuel : ℕ, (∑ p ∈ D₀.kohnert, p.1.val) - (∑ p ∈ D.kohnert, p.1.val) ≤ fuel →
       D ∈ kKohnertStepsWithin fuel D₀ := by
   induction hreach with
   | refl => exact fun fuel _ ↦ self_mem_kKohnertStepsWithin fuel D₀
@@ -552,7 +557,7 @@ private lemma mem_kKohnertStepsWithin_of_kKohnertReach {D₀ D : DiagramPair n}
 /-- The computable finite set $\mathrm{KKD}(\alpha)$ of all $K$-Kohnert diagrams of `α`, generated
 from `keyDiagramPair α` within bounded row-sum fuel `∑ p ∈ skylineDiagram α, p.1.1`. -/
 def kKohnertDiagrams (α : Fin n → ℕ) : Finset (DiagramPair n) :=
-  kKohnertStepsWithin (∑ p ∈ skylineDiagram α, p.1.1) (keyDiagramPair α)
+  kKohnertStepsWithin (∑ p ∈ skylineDiagram α, p.1.val) (keyDiagramPair α)
 
 /-- A diagram pair belongs to `kKohnertDiagrams α` if and only if it is $K$-Kohnert-reachable from
 `keyDiagramPair α`. -/
@@ -614,7 +619,7 @@ theorem sum_weight_of_mem_kKohnertDiagrams {α : Fin n → ℕ} {D : DiagramPair
 strictly above row `0` (`0 < r.1`), since ghost cells are only created by downward moves from row
 `r` to some `r' < r`. -/
 theorem row_pos_of_mem_ghost_of_mem_kKohnertDiagrams {α : Fin n → ℕ} {D : DiagramPair n}
-    (hD : D ∈ kKohnertDiagrams α) {p : Fin n × ℕ} (hp : p ∈ D.ghost) : 0 < p.1.1 := by
+    (hD : D ∈ kKohnertDiagrams α) {p : Fin n × ℕ} (hp : p ∈ D.ghost) : 0 < p.1.val := by
   have hreach := mem_kKohnertDiagrams_iff.mp hD
   clear hD
   induction hreach with
@@ -625,7 +630,7 @@ theorem row_pos_of_mem_ghost_of_mem_kKohnertDiagrams {α : Fin n → ℕ} {D : D
       exact ih hp
     · rw [kKohnertMoveGhost_ghost] at hp
       rcases Finset.mem_insert.mp hp with rfl | hp'
-      · exact Nat.lt_of_le_of_lt (Nat.zero_le r'.1) htgt.lt
+      · exact Nat.lt_of_le_of_lt (Nat.zero_le r'.val) htgt.lt
       · exact ih hp'
 
 /-- The $\beta$-weighted $K$-Kohnert generating polynomial

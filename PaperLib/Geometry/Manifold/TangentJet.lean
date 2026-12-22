@@ -42,6 +42,8 @@ of the form $(V_0(z), DV_0(z)(w))$. All results are proved under standard Lean a
   1973, Chapter I.
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Mathematics
   1591, Springer, 1994, Chapter 2.
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,17 +83,17 @@ theorem tangentCoordChange_tangent_apply
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(𝕜, E) ∞ M]
-    (p q : TangentBundle 𝓘(𝕜, E) M) (hq : q.1 ∈ (chartAt E p.1).source) (w : E × E) :
+    (p q : TangentBundle 𝓘(𝕜, E) M) (hq : q.proj ∈ (chartAt E p.proj).source) (w : E × E) :
     tangentCoordChange 𝓘(𝕜, E).tangent q p q w =
-      (fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.1 ∘ (extChartAt 𝓘(𝕜, E) q.1).symm)
-          (extChartAt 𝓘(𝕜, E) q.1 q.1) w.1,
-       fderiv 𝕜 (fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.1 ∘ (extChartAt 𝓘(𝕜, E) q.1).symm))
-          (extChartAt 𝓘(𝕜, E) q.1 q.1) w.1 q.2 +
-        fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.1 ∘ (extChartAt 𝓘(𝕜, E) q.1).symm)
-          (extChartAt 𝓘(𝕜, E) q.1 q.1) w.2) := by
-  set x₀ := p.1
-  set x := q.1
-  set v : E := q.2
+      (fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.proj ∘ (extChartAt 𝓘(𝕜, E) q.proj).symm)
+          (extChartAt 𝓘(𝕜, E) q.proj q.proj) w.1,
+       fderiv 𝕜 (fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.proj ∘ (extChartAt 𝓘(𝕜, E) q.proj).symm))
+          (extChartAt 𝓘(𝕜, E) q.proj q.proj) w.1 q.snd +
+        fderiv 𝕜 (extChartAt 𝓘(𝕜, E) p.proj ∘ (extChartAt 𝓘(𝕜, E) q.proj).symm)
+          (extChartAt 𝓘(𝕜, E) q.proj q.proj) w.2) := by
+  set x₀ := p.proj
+  set x := q.proj
+  set v : E := q.snd
   set e₀ := extChartAt 𝓘(𝕜, E) x₀
   set e := extChartAt 𝓘(𝕜, E) x
   set eT₀ := extChartAt 𝓘(𝕜, E).tangent p
@@ -122,29 +124,29 @@ theorem tangentCoordChange_tangent_apply
       rw [extChartAt_source]
       exact ha2'
     let b : TangentBundle 𝓘(𝕜, E) M := eT.symm a
-    have hb1 : b.1 = e.symm a.1 := TangentBundle.coe_chartAt_symm_fst a q
-    have ha1'' : a.1 ∈ (chartAt E q.1).target := by simpa [e] using ha1'
+    have hb1 : b.proj = e.symm a.1 := TangentBundle.coe_chartAt_symm_fst a q
+    have ha1'' : a.1 ∈ (chartAt E q.proj).target := by simpa [e] using ha1'
     have ha_tgt : a ∈ eT.target := by
       rw [extChartAt_target]
       exact ⟨(TangentBundle.mem_chart_target_iff a q).2 ha1'', mem_range_self _⟩
     have hright : eT b = a := eT.right_inv ha_tgt
-    have hfiber : tangentCoordChange 𝓘(𝕜, E) b.1 x b.1 b.2 = a.2 := congrArg Prod.snd hright
+    have hfiber : tangentCoordChange 𝓘(𝕜, E) b.proj x b.proj b.snd = a.2 := congrArg Prod.snd hright
     have hcc : tangentCoordChange 𝓘(𝕜, E) x x₀ (e.symm a.1) = fderiv 𝕜 φ a.1 := by
       rw [tangentCoordChange_def]
       simp only [ModelWithCorners.range_eq_univ, fderivWithin_univ]
       rw [e.right_inv ha1']
     apply Prod.ext
-    · change e₀ b.1 = φ a.1
+    · change e₀ b.proj = φ a.1
       rw [hb1]
       rfl
-    · change tangentCoordChange 𝓘(𝕜, E) b.1 x₀ b.1 b.2 = fderiv 𝕜 φ a.1 a.2
+    · change tangentCoordChange 𝓘(𝕜, E) b.proj x₀ b.proj b.snd = fderiv 𝕜 φ a.1 a.2
       rw [← hcc, ← hfiber, ← hb1]
       have hmem :
-          (b.1 ∈ (extChartAt 𝓘(𝕜, E) b.1).source ∧ b.1 ∈ (extChartAt 𝓘(𝕜, E) x).source) ∧
-            b.1 ∈ (extChartAt 𝓘(𝕜, E) x₀).source :=
-        ⟨⟨mem_extChartAt_source b.1, hb1 ▸ hxa⟩, hb1 ▸ ha2''⟩
-      exact (tangentCoordChange_comp (I := 𝓘(𝕜, E)) (w := b.1) (x := x) (y := x₀) (z := b.1)
-        (v := b.2) hmem).symm
+          (b.proj ∈ (extChartAt 𝓘(𝕜, E) b.proj).source ∧ b.proj ∈ (extChartAt 𝓘(𝕜, E) x).source) ∧
+            b.proj ∈ (extChartAt 𝓘(𝕜, E) x₀).source :=
+        ⟨⟨mem_extChartAt_source b.proj, hb1 ▸ hxa⟩, hb1 ▸ ha2''⟩
+      exact (tangentCoordChange_comp (I := 𝓘(𝕜, E)) (w := b.proj) (x := x) (y := x₀) (z := b.proj)
+        (v := b.snd) hmem).symm
   have hφ_smooth : ContDiffAt 𝕜 2 φ (e x) := by
     have he₀_m : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, E) ∞ e₀ x :=
       contMDiffAt_extChartAt' (I := 𝓘(𝕜, E)) (x := x₀) (x' := x) hq
@@ -192,7 +194,7 @@ theorem mfderiv_proj_apply
     (p : TangentBundle 𝓘(𝕜, E) M) (v : TangentSpace 𝓘(𝕜, E).tangent p) :
     (mfderiv 𝓘(𝕜, E).tangent 𝓘(𝕜, E) Bundle.TotalSpace.proj p v : E) = (v : E × E).1 := by
   have : IsManifold 𝓘(𝕜, E).tangent ∞ (TangentBundle 𝓘(𝕜, E) M) := inferInstance
-  set e := extChartAt 𝓘(𝕜, E) p.1
+  set e := extChartAt 𝓘(𝕜, E) p.proj
   set eT := extChartAt 𝓘(𝕜, E).tangent p
   have hproj_mdiff : MDifferentiableAt 𝓘(𝕜, E).tangent 𝓘(𝕜, E) Bundle.TotalSpace.proj p :=
     (contMDiffAt_proj (TangentSpace 𝓘(𝕜, E)) (n := ∞)).mdifferentiableAt (by simp)
@@ -200,11 +202,11 @@ theorem mfderiv_proj_apply
   simp only [writtenInExtChartAt, ModelWithCorners.range_eq_univ, fderivWithin_univ] at hchart
   have hev : (e ∘ Bundle.TotalSpace.proj ∘ eT.symm) =ᶠ[𝓝 (eT p)] Prod.fst := by
     filter_upwards [extChartAt_target_mem_nhds p] with a ha
-    have ha1 : a.1 ∈ (chartAt E p.1).target := by
+    have ha1 : a.1 ∈ (chartAt E p.proj).target := by
       rw [extChartAt_target] at ha
       exact (TangentBundle.mem_chart_target_iff a p).1 ha.1
-    change (chartAt E p.1) ((chartAt (ModelProd E E) p).symm a).1 = a.1
-    rw [TangentBundle.coe_chartAt_symm_fst a p, (chartAt E p.1).right_inv ha1]
+    change (chartAt E p.proj) ((chartAt (ModelProd E E) p).symm a).proj = a.1
+    rw [TangentBundle.coe_chartAt_symm_fst a p, (chartAt E p.proj).right_inv ha1]
   rw [hchart, hev.fderiv_eq, fderiv_fst]
   rfl
 
@@ -323,22 +325,22 @@ theorem mlieBracket_tangentLift_chart_eq
     (hL_pb : ∀ {V : ∀ x : M, TangentSpace 𝓘(𝕜, E) x},
       ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent m
         (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(𝕜, E) M)) →
-      ∀ (p : TangentBundle 𝓘(𝕜, E) M) {w : E × E}, w.1 ∈ (chartAt E p.1).target →
+      ∀ (p : TangentBundle 𝓘(𝕜, E) M) {w : E × E}, w.1 ∈ (chartAt E p.proj).target →
         VectorField.mpullback 𝓘(𝕜, E × E) 𝓘(𝕜, E).tangent
           (extChartAt 𝓘(𝕜, E).tangent p).symm (L V) w =
-          (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.1).symm V w.1,
+          (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.proj).symm V w.1,
            fderiv 𝕜 (fun z : E ↦
-             (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.1).symm V z : E))
+             (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.proj).symm V z : E))
              w.1 w.2))
     (hL_apply : ∀ {V : ∀ x : M, TangentSpace 𝓘(𝕜, E) x},
       ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent k
         (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(𝕜, E) M)) →
       ∀ p : TangentBundle 𝓘(𝕜, E) M,
         L V p =
-          (V p.1,
+          (V p.proj,
            fderiv 𝕜 (fun z : E ↦
-             (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.1).symm V z : E))
-             (extChartAt 𝓘(𝕜, E) p.1 p.1) p.2))
+             (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) p.proj).symm V z : E))
+             (extChartAt 𝓘(𝕜, E) p.proj p.proj) p.snd))
     {U V : ∀ x : M, TangentSpace 𝓘(𝕜, E) x}
     (hU : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent m
       (fun y ↦ (⟨y, U y⟩ : TangentBundle 𝓘(𝕜, E) M)))
@@ -364,8 +366,8 @@ theorem mlieBracket_tangentLift_chart_eq
     exact congrFun (lieBracketWithin_univ (𝕜 := 𝕜) (V := (A : E → E)) (W := (B : E → E))) z
   ext p
   · rw [hL_apply hUV p]
-    set x₀ := p.1
-    set v₀ : E := p.2
+    set x₀ := p.proj
+    set v₀ : E := p.snd
     set e := extChartAt 𝓘(𝕜, E) x₀
     set eT := extChartAt 𝓘(𝕜, E).tangent p
     let U₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) e.symm U z

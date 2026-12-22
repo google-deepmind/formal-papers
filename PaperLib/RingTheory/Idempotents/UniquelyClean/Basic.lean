@@ -89,6 +89,8 @@ diamonds). All results hold under standard Lean axioms (`propext`, `Classical.ch
   doi:10.1007/978-1-4419-8616-0.
 * H. Chen, *Rings Related to Stable Range Conditions*, World Scientific, 2011,
   doi:10.1142/8006.
+* Jian Cui, Peter Danchev, Danya Jin, *Rings whose Nil-Clean and Clean Elements are Uniquely
+  Nil-Clean*, arXiv:2307.16237 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +112,7 @@ section BooleanSemiringSingle
 variable {R : Type*} [Semiring R]
 /-- Characterization of `PaperLib.Ring.IsBoolean` by universal idempotency. -/
 @[grind =] theorem isBoolean_iff : IsBoolean R ↔ ∀ x : R, IsIdempotentElem x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isIdempotentElem, fun h ↦ ⟨h⟩⟩
 
 /-- Every subsingleton semiring is Boolean. -/
 instance instIsBooleanOfSubsingleton [Subsingleton R] : IsBoolean R :=
@@ -204,7 +206,7 @@ class IsUniquelyNilCleanRing : Prop where
 /-- Characterization of `PaperLib.Ring.IsUniquelyNilCleanRing`. -/
 @[grind =] theorem isUniquelyNilCleanRing_iff :
     IsUniquelyNilCleanRing R ↔ ∀ x : R, IsUniquelyNilCleanElement x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isUniquelyNilCleanElement, fun h ↦ ⟨h⟩⟩
 
 /-- Every uniquely nil-clean ring is a nil-clean ring. -/
 instance (priority := 100) IsUniquelyNilCleanRing.toIsNilCleanRing [IsUniquelyNilCleanRing R] :
@@ -247,9 +249,10 @@ theorem RingEquiv.isUniquelyNilCleanRing_iff (σ : R ≃+* S) :
     PaperLib.Ring.IsUniquelyNilCleanRing R ↔ PaperLib.Ring.IsUniquelyNilCleanRing S :=
   ⟨fun h ↦ ⟨fun y ↦ by
       simpa using
-        (RingEquiv.isUniquelyNilCleanElement_iff σ (x := σ.symm y)).mpr (h.1 (σ.symm y))⟩,
+        (RingEquiv.isUniquelyNilCleanElement_iff σ (x :=
+            σ.symm y)).mpr (h.isUniquelyNilCleanElement (σ.symm y))⟩,
    fun h ↦ ⟨fun x ↦
-      (RingEquiv.isUniquelyNilCleanElement_iff σ (x := x)).mp (h.1 (σ x))⟩⟩
+      (RingEquiv.isUniquelyNilCleanElement_iff σ (x := x)).mp (h.isUniquelyNilCleanElement (σ x))⟩⟩
 end RingEquivTransferPublic
 
 namespace Ring

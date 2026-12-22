@@ -37,10 +37,8 @@ $q$-binomial coefficients and Euler's $q$-Pochhammer product.
   `Combinatorics.QAnalogue.qVandermonde_symm`: the $q$-Chu--Vandermonde convolution identity in
   $\mathbb{N}[X]$ and in every semiring $R$.
 - `Combinatorics.QAnalogue.mul_pow_of_qCommute`, `Combinatorics.QAnalogue.qBinomial_noncomm`,
-  `Combinatorics.QAnalogue.qBinomial_noncomm_algebra`,
-  `Combinatorics.QAnalogue.qBinomial_noncomm_witness_matrix`: the noncommutative quantum-plane
-  $q$-binomial theorem ($y x = q x y \implies (x + y)^n = \sum_{k=0}^n \binom{n}{k}_q x^k y^{n-k}$)
-  and a non-degenerate $3 \times 3$ matrix witness.
+  `Combinatorics.QAnalogue.qBinomial_noncomm_algebra`: the noncommutative quantum-plane
+  $q$-binomial theorem ($y x = q x y \implies (x + y)^n = \sum_{k=0}^n \binom{n}{k}_q x^k y^{n-k}$).
 - `Combinatorics.QAnalogue.card_generalLinearGroup_eq_prod`,
   `Combinatorics.QAnalogue.card_generalLinearGroup_eq_pow_mul_qFact`,
   `Combinatorics.QAnalogue.qChoose_mul_prod_pow_sub`,
@@ -61,6 +59,12 @@ $q$-binomial coefficients and Euler's $q$-Pochhammer product.
   `Combinatorics.QAnalogue.euler_qPochhammer_inv_eq_qBinomConst_inv`,
   `Combinatorics.QAnalogue.euler_qPochhammer_half_bounds`: convergence, positivity, and two-sided
   exponential bounds for $\prod_{k \ge 1} (1 - q^k)$ and its reciprocal for $q \in [0, 1)$.
+
+## References
+
+* Seung-Hyun Nam, Hyun-Young Park, Si-Hyeon Lee, *Achieving the Exactly Optimal Privacy-Utility
+  Trade-Off With Low Communication Cost via Shared Randomness*, arXiv:2307.03962 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -502,106 +506,28 @@ section QuantumPlane
 $q$ commuting with $x$. -/
 theorem mul_pow_of_qCommute {A : Type*} [Semiring A] {q x y : A}
     (hcomm : y * x = q * (x * y)) (hqx : Commute q x) (k : ℕ) :
-    y * x ^ k = q ^ k * (x ^ k * y) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    calc
-      y * x ^ (k + 1) = (y * x ^ k) * x := by rw [pow_succ, mul_assoc]
-      _ = q ^ k * (x ^ k * (y * x)) := by rw [ih, mul_assoc, mul_assoc]
-      _ = q ^ k * (x ^ k * (q * (x * y))) := by rw [hcomm]
-      _ = q ^ k * ((x ^ k * q) * (x * y)) := by rw [mul_assoc (x ^ k) q]
-      _ = q ^ k * ((q * x ^ k) * (x * y)) := by rw [(hqx.pow_right k).eq]
-      _ = q ^ (k + 1) * (x ^ (k + 1) * y) := by
-        rw [pow_succ, pow_succ]
-        simp only [mul_assoc]
-
-private theorem commute_qChoose_of_commute {A : Type*} [Semiring A] {q a : A}
-    (hqa : Commute q a) (n k : ℕ) : Commute (qChoose q n k) a := by
-  induction n generalizing k with
-  | zero =>
-    cases k with
-    | zero => simp
-    | succ k => simp
-  | succ n ih =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      rw [qChoose_succ_succ]
-      exact ((hqa.pow_left (k + 1)).mul_left (ih (k + 1))).add_left (ih k)
+    y * x ^ k = q ^ k * (x ^ k * y) :=
+  _root_.QAnalogue.mul_pow_of_qCommute hcomm hqx k
 
 /-- Noncommutative quantum-plane $q$-binomial theorem: in any semiring `A`, if $y x = q (x y)$
 and $q$ commutes with both $x$ and $y$, then
 $(x + y)^n = \sum_{k = 0}^n \binom{n}{k}_q x^k y^{n - k}$. -/
 theorem qBinomial_noncomm {A : Type*} [Semiring A] {q x y : A}
     (hcomm : y * x = q * (x * y)) (hqx : Commute q x) (hqy : Commute q y) (n : ℕ) :
-    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qChoose q n k * x ^ k * y ^ (n - k) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', ih, add_mul, Finset.mul_sum, Finset.mul_sum]
-    have hx_sum :
-        ∑ k ∈ Finset.range (n + 1), x * (qChoose q n k * x ^ k * y ^ (n - k)) =
-          ∑ k ∈ Finset.range (n + 1), qChoose q n k * x ^ (k + 1) * y ^ (n - k) := by
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hcx : x * qChoose q n k = qChoose q n k * x :=
-        (commute_qChoose_of_commute hqx n k).symm.eq
-      calc
-        x * (qChoose q n k * x ^ k * y ^ (n - k))
-          = (x * qChoose q n k) * x ^ k * y ^ (n - k) := by simp only [mul_assoc]
-        _ = qChoose q n k * (x * x ^ k) * y ^ (n - k) := by rw [hcx]; simp only [mul_assoc]
-        _ = qChoose q n k * x ^ (k + 1) * y ^ (n - k) := by rw [← pow_succ']
-    have hy_sum :
-        ∑ k ∈ Finset.range (n + 1), y * (qChoose q n k * x ^ k * y ^ (n - k)) =
-          ∑ k ∈ Finset.range (n + 1),
-            q ^ k * qChoose q n k * x ^ k * y ^ (n + 1 - k) := by
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hcy : y * qChoose q n k = qChoose q n k * y :=
-        (commute_qChoose_of_commute hqy n k).symm.eq
-      have hcq : qChoose q n k * q ^ k = q ^ k * qChoose q n k :=
-        ((commute_qChoose q n k).pow_left k).symm.eq
-      have hsub : n + 1 - k = (n - k) + 1 := by omega
-      calc
-        y * (qChoose q n k * x ^ k * y ^ (n - k))
-          = (y * qChoose q n k) * x ^ k * y ^ (n - k) := by simp only [mul_assoc]
-        _ = qChoose q n k * (y * x ^ k) * y ^ (n - k) := by rw [hcy]; simp only [mul_assoc]
-        _ = qChoose q n k * (q ^ k * (x ^ k * y)) * y ^ (n - k) := by
-            rw [mul_pow_of_qCommute hcomm hqx k]
-        _ = (qChoose q n k * q ^ k) * x ^ k * (y * y ^ (n - k)) := by simp only [mul_assoc]
-        _ = q ^ k * qChoose q n k * x ^ k * y ^ (n + 1 - k) := by
-            rw [hcq, ← pow_succ', hsub]
-    rw [hx_sum, hy_sum, Finset.sum_range_succ' (f := fun k ↦ qChoose q (n + 1) k * x ^ k *
-      y ^ (n + 1 - k))]
-    have hy_split :
-        ∑ k ∈ Finset.range (n + 1), q ^ k * qChoose q n k * x ^ k * y ^ (n + 1 - k) =
-          (∑ k ∈ Finset.range (n + 1),
-            q ^ (k + 1) * qChoose q n (k + 1) * x ^ (k + 1) * y ^ (n - k)) +
-            y ^ (n + 1) := by
-      rw [Finset.sum_range_succ', Finset.sum_range_succ]
-      simp
-    rw [hy_split, ← add_assoc, ← Finset.sum_add_distrib]
-    congr 1
-    · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [qChoose_succ_succ, Nat.succ_sub_succ_eq_sub, add_mul, add_mul, add_comm]
-    · simp
+    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qChoose q n k * x ^ k * y ^ (n - k) :=
+  _root_.QAnalogue.qBinom_add_pow_of_qCommute hcomm hqx hqy n
 
 /-- Algebra formulation of the quantum-plane $q$-binomial theorem: for an `R`-algebra `A` over a
 commutative semiring `R` and $q \in R$, if $y x = q \cdot (x y)$ in `A`, then
 $(x + y)^n = \sum_{k = 0}^n \binom{n}{k}_q \cdot (x^k y^{n - k})$. -/
 theorem qBinomial_noncomm_algebra {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     {q : R} {x y : A} (hcomm : y * x = q • (x * y)) (n : ℕ) :
-    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qChoose q n k • (x ^ k * y ^ (n - k)) := by
-  have hcomm' : y * x = algebraMap R A q * (x * y) := by
-    simpa [Algebra.smul_def] using hcomm
-  have h := qBinomial_noncomm hcomm' (Algebra.commutes q x) (Algebra.commutes q y) n
-  rw [h]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← map_qChoose (algebraMap R A), Algebra.smul_def, mul_assoc]
+    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qChoose q n k • (x ^ k * y ^ (n - k)) :=
+  _root_.QAnalogue.qBinom_add_pow_of_mul_eq_smul hcomm n
 
-/-- Non-degenerate $3 \times 3$ matrix witness for the quantum-plane $q$-binomial identity at
-$q = 2$ and $n = 3$ over $\mathbb{Z}$, where $D N = 2 (N D)$, $D N \ne N D$, and $N^2 \ne 0$. -/
-theorem qBinomial_noncomm_witness_matrix :
+-- Non-degenerate $3 \times 3$ matrix witness for the quantum-plane $q$-binomial identity at
+-- $q = 2$ and $n = 3$ over $\mathbb{Z}$, where $D N = 2 (N D)$, $D N \ne N D$, and $N^2 \ne 0$.
+example :
     let D : Matrix (Fin 3) (Fin 3) ℤ := !![4, 0, 0; 0, 2, 0; 0, 0, 1]
     let N : Matrix (Fin 3) (Fin 3) ℤ := !![0, 1, 0; 0, 0, 1; 0, 0, 0]
     D * N = (2 : ℤ) • (N * D) ∧ D * N ≠ N * D ∧ N ^ 2 ≠ 0 ∧
@@ -722,39 +648,39 @@ theorem card_submodule_finrank_eq_qChoose {𝔽 V : Type*} [Field 𝔽] [Fintype
   · let spanMap :
         {s : Fin k → V // LinearIndependent 𝔽 s} →
           {W : Submodule 𝔽 V // Module.finrank 𝔽 W = k} :=
-      fun s ↦ ⟨Submodule.span 𝔽 (Set.range s.1), by
-        rw [finrank_span_eq_card s.2, Fintype.card_fin]⟩
+      fun s ↦ ⟨Submodule.span 𝔽 (Set.range s.val), by
+        rw [finrank_span_eq_card s.property, Fintype.card_fin]⟩
     have hfiber : ∀ W : {W : Submodule 𝔽 V // Module.finrank 𝔽 W = k},
         Nat.card {s : {s : Fin k → V // LinearIndependent 𝔽 s} // spanMap s = W} =
           Nat.card (GL (Fin k) 𝔽) := by
       intro W
-      have : Finite W.1 := Subtype.finite
+      have : Finite W.val := Subtype.finite
       let e :
           {s : {s : Fin k → V // LinearIndependent 𝔽 s} // spanMap s = W} ≃
-            {t : Fin k → W.1 // LinearIndependent 𝔽 t} :=
+            {t : Fin k → W.val // LinearIndependent 𝔽 t} :=
         { toFun := fun ⟨⟨s, hs⟩, hW⟩ ↦
             ⟨fun i ↦ ⟨s i, by
                 have hmem : s i ∈ Submodule.span 𝔽 (Set.range s) :=
                   Submodule.subset_span (Set.mem_range_self i)
-                have hWeq : Submodule.span 𝔽 (Set.range s) = W.1 := congrArg Subtype.val hW
+                have hWeq : Submodule.span 𝔽 (Set.range s) = W.val := congrArg Subtype.val hW
                 rwa [hWeq] at hmem⟩,
-              hs.of_comp W.1.subtype⟩
+              hs.of_comp W.val.subtype⟩
           invFun := fun ⟨t, ht⟩ ↦
-            ⟨⟨W.1.subtype ∘ t, ht.map' W.1.subtype W.1.ker_subtype⟩, by
+            ⟨⟨W.val.subtype ∘ t, ht.map' W.val.subtype W.val.ker_subtype⟩, by
               apply Subtype.ext
-              have hleW : Submodule.span 𝔽 (Set.range (W.1.subtype ∘ t)) ≤ W.1 := by
+              have hleW : Submodule.span 𝔽 (Set.range (W.val.subtype ∘ t)) ≤ W.val := by
                 rw [Submodule.span_le]
                 rintro _ ⟨i, rfl⟩
-                exact (t i).2
+                exact (t i).property
               have hfin :
-                  Module.finrank 𝔽 (Submodule.span 𝔽 (Set.range (W.1.subtype ∘ t))) =
-                    Module.finrank 𝔽 W.1 := by
-                rw [finrank_span_eq_card (ht.map' W.1.subtype W.1.ker_subtype),
-                  Fintype.card_fin, W.2]
+                  Module.finrank 𝔽 (Submodule.span 𝔽 (Set.range (W.val.subtype ∘ t))) =
+                    Module.finrank 𝔽 W.val := by
+                rw [finrank_span_eq_card (ht.map' W.val.subtype W.val.ker_subtype),
+                  Fintype.card_fin, W.property]
               exact Submodule.eq_of_le_of_finrank_eq hleW hfin⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
-      rw [Nat.card_congr e, card_linearIndependent (by rw [W.2]), W.2,
+      rw [Nat.card_congr e, card_linearIndependent (by rw [W.property]), W.property,
         Fin.prod_univ_eq_prod_range (fun i ↦ Fintype.card 𝔽 ^ k - Fintype.card 𝔽 ^ i),
         card_generalLinearGroup_eq_prod]
     have : Finite {W : Submodule 𝔽 V // Module.finrank 𝔽 W = k} := by

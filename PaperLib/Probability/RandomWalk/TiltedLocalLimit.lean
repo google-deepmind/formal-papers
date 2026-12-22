@@ -37,6 +37,11 @@ $\eta(\{1\}) > 0$:
 - `ProbabilityTheory.tendsto_uniform_iidWalk_prob_sub_gaussian`,
   `ProbabilityTheory.tendsto_sup_iidWalk_prob_sub_gaussian`: uniform Gaussian local limit theorem in
   the sublinear regime.
+
+## References
+
+* Vanessa Dan, *On the degree distribution of large tentacular Bienaymé-Galton-Watson trees*,
+  arXiv:2607.14792 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,16 +220,17 @@ private lemma tsum_charFun_add_of_indepFun {Ω : Type*} [MeasurableSpace Ω] {P 
   congr 1; funext j
   rw [indepFun_prob_add_eq hUV hU.aemeasurable hV.aemeasurable j]; push_cast; rw [Finset.sum_mul]
   let e : Finset.range (j + 1) ≃ {p : ℕ × ℕ // p.1 + p.2 = j} :=
-    { toFun := fun u ↦ ⟨(u.1, j - u.1), by
-        have := Nat.lt_succ_iff.mp (Finset.mem_range.mp u.2); omega⟩
-      invFun := fun p ↦ ⟨p.1.1, Finset.mem_range.mpr (by have hp := p.2; omega)⟩
+    { toFun := fun u ↦ ⟨(u.val, j - u.val), by
+        have := Nat.lt_succ_iff.mp (Finset.mem_range.mp u.property); omega⟩
+      invFun := fun p ↦ ⟨p.val.1, Finset.mem_range.mpr (by have hp := p.property; omega)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
-      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl (by have hp := p.2; dsimp at hp ⊢; omega)) }
+      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl (by
+        have hp := p.property; dsimp at hp ⊢; omega)) }
   rw [← Equiv.tsum_eq e, tsum_fintype, ← Finset.sum_coe_sort (Finset.range (j + 1))]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hjp : ((j : ℂ)) = (u.1 : ℂ) + ((j - u.1 : ℕ) : ℂ) := by
-    have := Nat.lt_succ_iff.mp (Finset.mem_range.mp u.2)
-    exact_mod_cast (by omega : j = u.1 + (j - u.1))
+  have hjp : ((j : ℂ)) = (u.val : ℂ) + ((j - u.val : ℕ) : ℂ) := by
+    have := Nat.lt_succ_iff.mp (Finset.mem_range.mp u.property)
+    exact_mod_cast (by omega : j = u.val + (j - u.val))
   dsimp [e]; simp only [Equiv.sigmaFiberEquiv_apply]
   rw [hjp, mul_add, add_mul, Complex.exp_add]; ring
 
@@ -674,7 +680,7 @@ private lemma tilted_charFun_inner_pt_bound (η : Measure ℕ) [IsProbabilityMea
     dsimp [w]; rw [Complex.norm_exp, hre]
     exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
   rw [← show w ^ m = Complex.exp (-(u : ℂ) ^ 2 / 2) by
-    dsimp [w]; rw [← Complex.exp_nat_mul]; congr 1; field_simp [hm_c]]
+    dsimp [w]; rw [← Complex.exp_natCast_mul]; congr 1; field_simp [hm_c]]
   have hpow_le := norm_pow_sub_pow_le hψ_norm hw_norm m
   set q1 : ℂ := 1 - (σ2 : ℂ) * ((u / Real.sqrt k : ℝ) : ℂ) ^ 2 / 2
   set q2 : ℂ := 1 - (u : ℂ) ^ 2 / (2 * (m : ℂ))
@@ -809,7 +815,7 @@ private lemma tilted_charFun_mid_pt_bound (η : Measure ℕ) [IsProbabilityMeasu
   rw [norm_pow]
   calc ‖Complex.exp (-Complex.I * (μ : ℂ) * (t : ℂ)) * natCharFun (natTiltedMeasure η b) t‖ ^ m
       ≤ Real.exp (-σ2 * t ^ 2 / 4) ^ m := pow_le_pow_left₀ (norm_nonneg _) hψ_le m
-    _ = Real.exp ((m : ℝ) * (-σ2 * t ^ 2 / 4)) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((m : ℝ) * (-σ2 * t ^ 2 / 4)) := by rw [← Real.exp_natCast_mul]
     _ ≤ Real.exp (-u ^ 2 / 8) := by
         rw [Real.exp_le_exp]
         have hmul := mul_le_mul_of_nonneg_right (neg_le_neg hmσ_lo) (by positivity : 0 ≤ u ^ 2 / 4)
@@ -887,7 +893,7 @@ private lemma tilted_charFun_outer_pt_bound (η : Measure ℕ) [IsProbabilityMea
   rw [norm_pow]
   calc ‖Complex.exp (-Complex.I * (μ : ℂ) * (t : ℂ)) * natCharFun (natTiltedMeasure η b) t‖ ^ m
       ≤ Real.exp (-(K * b)) ^ m := pow_le_pow_left₀ (norm_nonneg _) hψ_exp m
-    _ = Real.exp ((m : ℝ) * -(K * b)) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((m : ℝ) * -(K * b)) := by rw [← Real.exp_natCast_mul]
     _ ≤ Real.exp (-c_out * (k : ℝ)) := by
         rw [Real.exp_le_exp, hc_out_eq]
         have hmul := mul_le_mul_of_nonneg_left hmb_ge hK_nn
@@ -1352,7 +1358,7 @@ theorem tendsto_uniform_iidWalk_prob_sub_gaussian {Ω : Type*} [MeasurableSpace 
           Complex.exp (Complex.I * (j : ℂ) * (t : ℂ))).re =
       (Complex.exp (-Complex.I * (z : ℂ) * (t : ℂ)) * ψ t ^ m).re := by
     intro t; rw [tsum_iidWalk_charFun hY_indep (fun i ↦ measurable_pi_apply i) hY_law m t]
-    congr 1; dsimp [ψ]; rw [mul_pow, ← mul_assoc, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    congr 1; dsimp [ψ]; rw [mul_pow, ← mul_assoc, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 2
     have hsm : (s : ℂ) = (m : ℂ) * (μ : ℂ) + (z : ℂ) := by
       exact_mod_cast (by linarith [hs_real, hm_mul_μ] : (s : ℝ) = (m : ℝ) * μ + (z : ℝ))

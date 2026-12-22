@@ -45,6 +45,11 @@ arrows, and self-loops without discarding arrow identities.
   `TauCeti.ArrowSubgraph.lovaszCounterexampleArcs_eq_inDegree`,
   `TauCeti.ArrowSubgraph.not_exists_robertson_branchings_lovaszCounterexampleArcs`: Lovász's
   five-vertex simple flame counterexample refuting Robertson's conjecture.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

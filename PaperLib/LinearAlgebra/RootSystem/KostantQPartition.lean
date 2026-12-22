@@ -63,6 +63,11 @@ which evaluates at $X = 1$ to `RootPairing.kostantMultiplicity`.
   `RootPairing.weylAlternationSet_rootPairingBaseChange`,
   `RootPairing.kostantQMultiplicity_rootPairingBaseChange`: invariance under scalar base change.
 * `RootPairing.eval_one_kostantQMultiplicity`: $m_1(\lambda, \mu) = m(\lambda, \mu)$.
+
+## References
+
+* Matt McClinton, *On the $q$-multiplicity of sums of distinct simple roots of
+  $\mathfrak{sl}_{r+1}(\mathbb{C})$*, arXiv:2603.20053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,13 +118,13 @@ generating polynomial $\sum_c X^{|c|}$ over all Kostant partitions $c$ of $\nu$,
 $|c| = \sum_{\alpha \in \Phi^+} c(\alpha)$. -/
 noncomputable def kostantQPartition (ν : M) : Polynomial ℤ :=
   ∑ᶠ c : {c : ι → ℕ // IsKostantPartition P b ν c},
-    Polynomial.X ^ kostantPartitionPartCount P b c.1
+    Polynomial.X ^ kostantPartitionPartCount P b c.val
 
 /-- Defining finite-sum formula for `RootPairing.kostantQPartition`. -/
 theorem kostantQPartition_def (ν : M) :
     kostantQPartition P b ν =
       ∑ᶠ c : {c : ι → ℕ // IsKostantPartition P b ν c},
-        Polynomial.X ^ kostantPartitionPartCount P b c.1 := by
+        Polynomial.X ^ kostantPartitionPartCount P b c.val := by
   rw [kostantQPartition]
 
 /-- Expression of `RootPairing.kostantQPartition` as a `Finset.univ` sum for any `Fintype`
@@ -128,7 +133,7 @@ theorem kostantQPartition_eq_sum (ν : M)
     [Fintype {c : ι → ℕ // IsKostantPartition P b ν c}] :
     kostantQPartition P b ν =
       ∑ c : {c : ι → ℕ // IsKostantPartition P b ν c},
-        Polynomial.X ^ kostantPartitionPartCount P b c.1 := by
+        Polynomial.X ^ kostantPartitionPartCount P b c.val := by
   rw [kostantQPartition_def, finsum_eq_sum_of_fintype]
 
 /-- Evaluating $\wp_q(\nu)$ at $q = 1$ recovers the ordinary Kostant partition function
@@ -151,9 +156,9 @@ theorem coeff_kostantQPartition (ν : M) (k : ℕ) :
   let _ : Fintype {c : ι → ℕ // IsKostantPartition P b ν c} := Fintype.ofFinite _
   let e : {c : ι → ℕ // IsKostantPartition P b ν c ∧ kostantPartitionPartCount P b c = k} ≃
       {c : {c : ι → ℕ // IsKostantPartition P b ν c} //
-        kostantPartitionPartCount P b c.1 = k} :=
-    { toFun := fun c ↦ ⟨⟨c.1, c.2.1⟩, c.2.2⟩
-      invFun := fun c ↦ ⟨c.1.1, c.1.2, c.2⟩
+        kostantPartitionPartCount P b c.val = k} :=
+    { toFun := fun c ↦ ⟨⟨c.val, c.property.1⟩, c.property.2⟩
+      invFun := fun c ↦ ⟨c.val.val, c.val.property, c.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [kostantQPartition_eq_sum, Polynomial.finsetSum_coeff]
@@ -170,7 +175,7 @@ theorem kostantQPartition_zero : kostantQPartition P b (0 : M) = 1 := by
   let _ : Fintype {c : ι → ℕ // IsKostantPartition P b (0 : M) c} := Fintype.ofFinite _
   let _ : Unique {c : ι → ℕ // IsKostantPartition P b (0 : M) c} :=
     { default := ⟨0, (isKostantPartition_zero_iff P b).mpr rfl⟩
-      uniq := fun x ↦ Subtype.ext ((isKostantPartition_zero_iff P b).mp x.2) }
+      uniq := fun x ↦ Subtype.ext ((isKostantPartition_zero_iff P b).mp x.property) }
   rw [kostantQPartition_eq_sum, Fintype.sum_unique]
   change Polynomial.X ^ kostantPartitionPartCount P b (0 : ι → ℕ) = 1
   simp
@@ -180,7 +185,7 @@ theorem kostantQPartition_eq_zero_of_not_exists {ν : M}
     (h : ¬ ∃ c, IsKostantPartition P b ν c) :
     kostantQPartition P b ν = 0 := by
   have hempty : IsEmpty {c : ι → ℕ // IsKostantPartition P b ν c} :=
-    ⟨fun x ↦ h ⟨x.1, x.2⟩⟩
+    ⟨fun x ↦ h ⟨x.val, x.property⟩⟩
   rw [kostantQPartition_def, finsum_of_isEmpty]
 
 /-- For every simple root $\alpha_i$, $\wp_q(\alpha_i) = X$. -/
@@ -192,7 +197,8 @@ theorem kostantQPartition_simple_root {i : ι} (hi : i ∈ b.support) :
   have hipos : i ∈ posRoots P b := support_subset_posRoots P b hi
   let _ : Unique {c : ι → ℕ // IsKostantPartition P b (P.root i) c} :=
     { default := ⟨Pi.single i 1, isKostantPartition_single P b hipos⟩
-      uniq := fun x ↦ Subtype.ext (eq_single_of_isKostantPartition_root_of_mem_support P b hi x.2) }
+      uniq := fun x ↦
+        Subtype.ext (eq_single_of_isKostantPartition_root_of_mem_support P b hi x.property) }
   rw [kostantQPartition_eq_sum, Fintype.sum_unique]
   change Polynomial.X ^ kostantPartitionPartCount P b (Pi.single i 1) = Polynomial.X
   simp [hi]
@@ -265,16 +271,16 @@ theorem kostantQPartition_map_equiv {ι₂ M₂ N₂ : Type*}
     rwa [heq] at h
   let equivPart : {c : ι → ℕ // IsKostantPartition P b ν c} ≃
       {c₂ : ι₂ → ℕ // IsKostantPartition P₂ (b.map e) (e.weightEquiv ν) c₂} :=
-    { toFun := fun c ↦ ⟨fun j ↦ c.1 (e.indexEquiv.symm j), (his_iff c.1).mpr c.2⟩
-      invFun := fun c₂ ↦ ⟨fun i ↦ c₂.1 (e.indexEquiv i), (his_iff' c₂.1).mp c₂.2⟩
+    { toFun := fun c ↦ ⟨fun j ↦ c.val (e.indexEquiv.symm j), (his_iff c.val).mpr c.property⟩
+      invFun := fun c₂ ↦ ⟨fun i ↦ c₂.val (e.indexEquiv i), (his_iff' c₂.val).mp c₂.property⟩
       left_inv := fun c ↦ Subtype.ext (funext fun i ↦ by simp)
       right_inv := fun c₂ ↦ Subtype.ext (funext fun j ↦ by simp) }
   rw [kostantQPartition_eq_sum, kostantQPartition_eq_sum]
   symm
   refine Fintype.sum_equiv equivPart _ _ fun c ↦ ?_
-  change Polynomial.X ^ kostantPartitionPartCount P b c.1 =
-    Polynomial.X ^ kostantPartitionPartCount P₂ (b.map e) (fun j ↦ c.1 (e.indexEquiv.symm j))
-  rw [hpart_eq c.1]
+  change Polynomial.X ^ kostantPartitionPartCount P b c.val =
+    Polynomial.X ^ kostantPartitionPartCount P₂ (b.map e) (fun j ↦ c.val (e.indexEquiv.symm j))
+  rw [hpart_eq c.val]
 
 /-- **Multiplicativity of $\wp_q$ across non-straddling simple-root blocks.**
 If `J₁, J₂ ⊆ b.support` are disjoint, no positive root has simple-root expansion supported inside
@@ -344,9 +350,9 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
     obtain ⟨fα, -, hfα⟩ := hex_nat hα
     refine ⟨fα, fun k hk ↦ ?_, hfα⟩
     by_contra hkJ
-    choose fβ _ hfβ using fun (β : posRootsFinset P b) ↦ hex_nat β.2
+    choose fβ _ hfβ using fun (β : posRootsFinset P b) ↦ hex_nat β.property
     let g_c : b.support → ℕ := fun m ↦
-      ∑ β : posRootsFinset P b, c β.1 * fβ β m
+      ∑ β : posRootsFinset P b, c β.val * fβ β m
     let g_a : b.support → ℕ := fun m ↦ if (m : ι) ∈ J then a m else 0
     have hsum_c : ν = ∑ m : b.support, g_c m • P.root m := by
       rw [← ((isKostantPartition_iff P b ν c).mp hc).2, ← Finset.sum_coe_sort (posRootsFinset P b)]
@@ -372,7 +378,7 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
       have hterm : 0 < c α * fβ ⟨α, hα⟩ k :=
         mul_pos (Nat.pos_iff_ne_zero.mpr hcα) (Nat.pos_iff_ne_zero.mpr (hf_eq ▸ hk))
       have hle : c α * fβ ⟨α, hα⟩ k ≤ g_c k :=
-        Finset.single_le_sum (f := fun β : posRootsFinset P b ↦ c β.1 * fβ β k)
+        Finset.single_le_sum (f := fun β : posRootsFinset P b ↦ c β.val * fβ β k)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (⟨α, hα⟩ : posRootsFinset P b))
       exact hk_eq ▸ lt_of_lt_of_le hterm hle
     simp [g_a, hkJ] at hpos
@@ -413,37 +419,38 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
       {c₁ : ι → ℕ // IsKostantPartition P b ν₁ c₁} ×
         {c₂ : ι → ℕ // IsKostantPartition P b ν₂ c₂} →
       {c : ι → ℕ // IsKostantPartition P b (ν₁ + ν₂) c} :=
-    fun ⟨c₁, c₂⟩ ↦ ⟨c₁.1 + c₂.1, (isKostantPartition_iff P b _ _).mpr ⟨fun α hα ↦ by
-      rcases ne_or_eq (c₁.1 α) 0 with h1 | h1
-      · exact ((isKostantPartition_iff P b ν₁ c₁.1).mp c₁.2).1 (mem_support.mpr h1)
-      · have h2 : c₂.1 α ≠ 0 := fun h2 ↦ mem_support.mp hα (by simp [h1, h2])
-        exact ((isKostantPartition_iff P b ν₂ c₂.1).mp c₂.2).1 (mem_support.mpr h2),
+    fun ⟨c₁, c₂⟩ ↦ ⟨c₁.val + c₂.val, (isKostantPartition_iff P b _ _).mpr ⟨fun α hα ↦ by
+      rcases ne_or_eq (c₁.val α) 0 with h1 | h1
+      · exact ((isKostantPartition_iff P b ν₁ c₁.val).mp c₁.property).1 (mem_support.mpr h1)
+      · have h2 : c₂.val α ≠ 0 := fun h2 ↦ mem_support.mp hα (by simp [h1, h2])
+        exact ((isKostantPartition_iff P b ν₂ c₂.val).mp c₂.property).1 (mem_support.mpr h2),
       by
         simp_rw [Pi.add_apply, add_smul, Finset.sum_add_distrib]
-        rw [((isKostantPartition_iff P b ν₁ c₁.1).mp c₁.2).2,
-          ((isKostantPartition_iff P b ν₂ c₂.1).mp c₂.2).2]⟩⟩
+        rw [((isKostantPartition_iff P b ν₁ c₁.val).mp c₁.property).2,
+          ((isKostantPartition_iff P b ν₂ c₂.val).mp c₂.property).2]⟩⟩
   let ofSum :
       {c : ι → ℕ // IsKostantPartition P b (ν₁ + ν₂) c} →
       {c₁ : ι → ℕ // IsKostantPartition P b ν₁ c₁} ×
         {c₂ : ι → ℕ // IsKostantPartition P b ν₂ c₂} :=
     fun c ↦
-      let c₁ : ι → ℕ := fun α ↦ if α ∈ Φ₁ then c.1 α else 0
-      let c₂ : ι → ℕ := fun α ↦ if α ∈ Φ₂ then c.1 α else 0
-      have hc_eq : c.1 = c₁ + c₂ := by
+      let c₁ : ι → ℕ := fun α ↦ if α ∈ Φ₁ then c.val α else 0
+      let c₂ : ι → ℕ := fun α ↦ if α ∈ Φ₂ then c.val α else 0
+      have hc_eq : c.val = c₁ + c₂ := by
         funext α
         by_cases h1 : α ∈ Φ₁
         · have h2 : α ∉ Φ₂ := Finset.disjoint_left.mp hΦ_disj h1
           simp [c₁, c₂, h1, h2]
         · by_cases h2 : α ∈ Φ₂
           · simp [c₁, c₂, h1, h2]
-          · have h0 : c.1 α = 0 := by
+          · have h0 : c.val α = 0 := by
               by_contra hne
-              rcases Finset.mem_union.mp (hsupp_union c.2 α hne) with ha | ha <;> contradiction
+              rcases Finset.mem_union.mp
+                (hsupp_union c.property α hne) with ha | ha <;> contradiction
             simp [c₁, c₂, h1, h2, h0]
       have hsum₁₂ :
           (∑ α ∈ posRootsFinset P b, c₁ α • P.root α) +
             (∑ α ∈ posRootsFinset P b, c₂ α • P.root α) = ν₁ + ν₂ := by
-        have hc_raw := ((isKostantPartition_iff P b (ν₁ + ν₂) c.1).mp c.2).2
+        have hc_raw := ((isKostantPartition_iff P b (ν₁ + ν₂) c.val).mp c.property).2
         rw [hc_eq] at hc_raw
         simpa only [Pi.add_apply, add_smul, Finset.sum_add_distrib] using hc_raw
       have hexpand_Φ : ∀ {Φ : Finset ι} {J : Finset ι} (hΦ_sub : Φ ⊆ posRootsFinset P b)
@@ -454,17 +461,17 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
           ∃ g : b.support → ℕ, (∀ k : b.support, g k ≠ 0 → (k : ι) ∈ J) ∧
             (∑ α ∈ posRootsFinset P b, d α • P.root α) = ∑ k : b.support, g k • P.root k := by
         intro Φ J hΦ_sub hΦ d hd
-        choose f hfJ hf using fun (α : Φ) ↦ hΦ α.1 α.2
-        refine ⟨fun k ↦ ∑ α : Φ, d α.1 * f α k, fun k hk ↦ ?_, ?_⟩
+        choose f hfJ hf using fun (α : Φ) ↦ hΦ α.val α.property
+        refine ⟨fun k ↦ ∑ α : Φ, d α.val * f α k, fun k hk ↦ ?_, ?_⟩
         · by_contra hkJ
-          have h0 : (∑ α : Φ, d α.1 * f α k) = 0 :=
+          have h0 : (∑ α : Φ, d α.val * f α k) = 0 :=
             Finset.sum_eq_zero fun α _ ↦ by
               by_cases hfk : f α k = 0
               · simp [hfk]
               · exact absurd (hfJ α k hfk) hkJ
           exact hk h0
         · have hsub : (∑ α ∈ posRootsFinset P b, d α • P.root α) =
-              ∑ α : Φ, d α.1 • P.root α.1 := by
+              ∑ α : Φ, d α.val • P.root α.val := by
             rw [Finset.sum_coe_sort Φ (fun α ↦ d α • P.root α)]
             symm
             refine Finset.sum_subset hΦ_sub fun α _ hαΦ ↦ ?_
@@ -566,24 +573,24 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
         · simp only [ofSum, toSum]
           by_cases h1 : α ∈ Φ₁
           · have h2 : α ∉ Φ₂ := Finset.disjoint_left.mp hΦ_disj h1
-            have hc₂0 : c₂.1 α = 0 := by
+            have hc₂0 : c₂.val α = 0 := by
               by_contra hne
-              exact h2 (hsupp₂ c₂.2 α hne)
+              exact h2 (hsupp₂ c₂.property α hne)
             simp [h1, hc₂0]
-          · have hc₁0 : c₁.1 α = 0 := by
+          · have hc₁0 : c₁.val α = 0 := by
               by_contra hne
-              exact h1 (hsupp₁ c₁.2 α hne)
+              exact h1 (hsupp₁ c₁.property α hne)
             simp [h1, hc₁0]
         · simp only [ofSum, toSum]
           by_cases h2 : α ∈ Φ₂
           · have h1 : α ∉ Φ₁ := Finset.disjoint_right.mp hΦ_disj h2
-            have hc₁0 : c₁.1 α = 0 := by
+            have hc₁0 : c₁.val α = 0 := by
               by_contra hne
-              exact h1 (hsupp₁ c₁.2 α hne)
+              exact h1 (hsupp₁ c₁.property α hne)
             simp [h2, hc₁0]
-          · have hc₂0 : c₂.1 α = 0 := by
+          · have hc₂0 : c₂.val α = 0 := by
               by_contra hne
-              exact h2 (hsupp₂ c₂.2 α hne)
+              exact h2 (hsupp₂ c₂.property α hne)
             simp [h2, hc₂0]
       right_inv := fun c ↦ by
         ext α
@@ -593,9 +600,10 @@ theorem kostantQPartition_add_of_nonStraddling [DecidableEq ι]
           simp [h1, h2]
         · by_cases h2 : α ∈ Φ₂
           · simp [h1, h2]
-          · have h0 : c.1 α = 0 := by
+          · have h0 : c.val α = 0 := by
               by_contra hne
-              rcases Finset.mem_union.mp (hsupp_union c.2 α hne) with ha | ha <;> contradiction
+              rcases Finset.mem_union.mp
+                (hsupp_union c.property α hne) with ha | ha <;> contradiction
             simp [h0] }
   rw [kostantQPartition_eq_sum P b ν₁, kostantQPartition_eq_sum P b ν₂,
     Finset.sum_mul_sum, ← Fintype.sum_prod_type']
@@ -671,9 +679,9 @@ theorem kostantQPartition_rootPairingBaseChange (ν : κ → R) :
     rw [hA, (piAlgebraMap_injective K).eq_iff]
   rw [kostantQPartition_eq_sum Q bQ (A ν), kostantQPartition_eq_sum P b ν]
   refine Fintype.sum_equiv (Equiv.subtypeEquivRight his) _ _ fun c ↦ ?_
-  change Polynomial.X ^ kostantPartitionPartCount Q bQ c.1 =
-    Polynomial.X ^ kostantPartitionPartCount P b c.1
-  rw [hpart c.1]
+  change Polynomial.X ^ kostantPartitionPartCount Q bQ c.val =
+    Polynomial.X ^ kostantPartitionPartCount P b c.val
+  rw [hpart c.val]
 
 end QPartitionBaseChange
 

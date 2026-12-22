@@ -51,6 +51,12 @@ rational integrals $\int_0^1 x^a (\log x)^r / (1 + x^2)\,dx$ ($a > -1$, $r \in \
   `Real.integral_mul_log_div_one_add_sq`, `Real.integral_log_sq_div_one_add_sq`,
   `Real.integral_mul_log_sq_div_one_add_sq`: $A(q, 1)$ zeta evaluations, $B(q, 1)$ beta
   evaluations, and concrete special values.
+
+## References
+
+* Xiaoyu Liu, Xinhua Xiong, *Values and recurrence relations for integrals of powers of arctan
+  and logarithm and associated Euler-like sums*, arXiv:2308.01583 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -221,7 +227,7 @@ private lemma exp_neg_integrand_eq (a : ℝ) (r : ℕ) {t : ℝ} :
   have hexp1 : Real.exp (-t) * (Real.exp (-t)) ^ a = Real.exp (-((a + 1) * t)) := by
     rw [← Real.exp_mul, ← Real.exp_add]; congr 1; ring
   have hexp2 : (Real.exp (-t)) ^ 2 = Real.exp (-(2 * t)) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [Real.log_exp, hpow_neg, hexp2]
   calc
     Real.exp (-t) * ((Real.exp (-t)) ^ a * ((-1 : ℝ) ^ r * t ^ r) / (1 + Real.exp (-(2 * t))))

@@ -38,6 +38,11 @@ grid together with bidirectional bridges to single-letter sequence insertions:
   `Combinatorics.SequenceSaturation.containsSeqCopy_insertAt_of_uPlusPatternPlacement`,
   `Combinatorics.SequenceSaturation.containsSeqCopy_insertAt_of_uMinusPatternPlacement`,
   `Combinatorics.SequenceSaturation.containsSeqCopy_insertAt_of_uAllPatternPlacement`
+
+## References
+
+* Shihan Kanungo, *Upper Bounds for Sequence Saturation*, arXiv:2512.17683 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,15 +135,15 @@ theorem IsUMinusPattern.card_matrixSupport {β : Type*} {u : List β}
 theorem card_matrixSupport_seqToZeroOneMatrix_of_le {n N : ℕ} {s : List (Fin n)}
     (hs : s.length ≤ N) : (matrixSupport (seqToZeroOneMatrix n N s)).card = s.length := by
   have hcol_sum : (∑ j : Fin N, ∑ i : Fin n, seqToZeroOneMatrix n N s i j) =
-      ∑ j : Fin N, if j.1 < s.length then 1 else 0 := Finset.sum_congr rfl fun j _ ↦ by
+      ∑ j : Fin N, if j.val < s.length then 1 else 0 := Finset.sum_congr rfl fun j _ ↦ by
     split_ifs with hj
     · exact sum_col_seqToZeroOneMatrix_eq_one_of_lt s hj
     · exact sum_col_seqToZeroOneMatrix_eq_zero_of_ge s (Nat.le_of_not_lt hj)
-  have hfilt : (Finset.univ.filter fun j : Fin N ↦ j.1 < s.length) =
+  have hfilt : (Finset.univ.filter fun j : Fin N ↦ j.val < s.length) =
       Finset.univ.map (finCastLEOrderEmb hs).toEmbedding := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       RelEmbedding.coe_toEmbedding, finCastLEOrderEmb_apply]
-    exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
+    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
   rw [card_matrixSupport_eq_sum (isZeroOneValued_seqToZeroOneMatrix n N s),
     Finset.sum_comm (f := fun i j ↦ seqToZeroOneMatrix n N s i j), hcol_sum, ← Finset.card_filter,
     hfilt, Finset.card_map, Finset.card_fin]
@@ -407,10 +412,10 @@ private lemma uPatternPlacements_subset_of_isSeqIso {β γ : Type*} {u₁ : List
     have hiso_f : IsSeqIso (List.ofFn f) (List.ofFn fun j ↦ eR (f (eC.symm j))) := by
       refine ⟨by simp [hiso.length_eq], fun a b ↦ ?_⟩
       simp only [Fin.getElem_fin, Fin.val_cast, List.getElem_ofFn]
-      have ha1 : a.1 < u₁.length := by simpa using a.isLt
-      have hb1 : b.1 < u₁.length := by simpa using b.isLt
-      have ha : eC.symm ⟨a.1, hiso.length_eq ▸ ha1⟩ = ⟨a.1, ha1⟩ := by ext; simp [eC]
-      have hb : eC.symm ⟨b.1, hiso.length_eq ▸ hb1⟩ = ⟨b.1, hb1⟩ := by ext; simp [eC]
+      have ha1 : a.val < u₁.length := by simpa using a.isLt
+      have hb1 : b.val < u₁.length := by simpa using b.isLt
+      have ha : eC.symm ⟨a.val, hiso.length_eq ▸ ha1⟩ = ⟨a.val, ha1⟩ := by ext; simp [eC]
+      have hb : eC.symm ⟨b.val, hiso.length_eq ▸ hb1⟩ = ⟨b.val, hb1⟩ := by ext; simp [eC]
       rw [ha, hb, eR.injective.eq_iff]
     refine isUPattern_iff.mpr ⟨fun _ _ ↦ h01 _ _, fun j ↦ ?_, fun j ↦ eR (f (eC.symm j)),
       fun j ↦ by simpa [P₂] using hf (eC.symm j), hiso.symm.trans (hfiso.trans hiso_f)⟩
@@ -476,25 +481,25 @@ end PlacementProperties
 section InsertionBridges
 
 private lemma insertAt_getElem_lt {α : Type*} (s : List α) (p : Fin (s.length + 1)) (a : α)
-    {k : ℕ} (hk : k < p.1) :
+    {k : ℕ} (hk : k < p.val) :
     (insertAt s p a)[k]'(by rw [length_insertAt]; exact lt_trans hk p.isLt) =
       s[k]'(lt_of_lt_of_le hk (Nat.lt_succ_iff.mp p.isLt)) := by
-  have hlen : (s.take p.1).length = p.1 := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
-  simp only [insertAt_def, List.getElem_append_left (by omega : k < (s.take p.1).length),
+  have hlen : (s.take p.val).length = p.val := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
+  simp only [insertAt_def, List.getElem_append_left (by omega : k < (s.take p.val).length),
     List.getElem_take]
 
 private lemma insertAt_getElem_eq {α : Type*} (s : List α) (p : Fin (s.length + 1)) (a : α) :
-    (insertAt s p a)[p.1]'(by rw [length_insertAt]; exact p.isLt) = a := by
-  have hlen : (s.take p.1).length = p.1 := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
-  simp only [insertAt_def, List.getElem_append_right (by omega : (s.take p.1).length ≤ p.1),
+    (insertAt s p a)[p.val]'(by rw [length_insertAt]; exact p.isLt) = a := by
+  have hlen : (s.take p.val).length = p.val := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
+  simp only [insertAt_def, List.getElem_append_right (by omega : (s.take p.val).length ≤ p.val),
     hlen, Nat.sub_self, List.getElem_cons_zero]
 
 private lemma insertAt_getElem_gt {α : Type*} (s : List α) (p : Fin (s.length + 1)) (a : α)
-    {k : ℕ} (hk_gt : p.1 < k) (hk_lt : k < s.length + 1) :
+    {k : ℕ} (hk_gt : p.val < k) (hk_lt : k < s.length + 1) :
     (insertAt s p a)[k]'(by rw [length_insertAt]; exact hk_lt) = s[k - 1]'(by omega) := by
-  have hlen : (s.take p.1).length = p.1 := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
-  obtain ⟨d, hd⟩ : ∃ d, k - p.1 = d + 1 := ⟨k - p.1 - 1, by omega⟩
-  simp only [insertAt_def, List.getElem_append_right (by omega : (s.take p.1).length ≤ k), hlen,
+  have hlen : (s.take p.val).length = p.val := by simp [List.length_take, Nat.lt_succ_iff.mp p.isLt]
+  obtain ⟨d, hd⟩ : ∃ d, k - p.val = d + 1 := ⟨k - p.val - 1, by omega⟩
+  simp only [insertAt_def, List.getElem_append_right (by omega : (s.take p.val).length ≤ k), hlen,
     hd, List.getElem_cons_succ, List.getElem_drop]; congr 1; omega
 
 private lemma mk_twoRow_insertion_placement {β : Type*} {n N : ℕ}
@@ -503,18 +508,20 @@ private lemma mk_twoRow_insertion_placement {β : Type*} {n N : ℕ}
     (f : Fin u.length → Fin (distinctLetterCount u)) (hf_iso : IsSeqIso u (List.ofFn f))
     (c : Fin (u.length - 1)) (κ₀ : Fin (u.length - 1) → Fin s.length)
     (hκ₀_mono : StrictMono κ₀) (hκ₀_c : κ₀ c = j) (t_new t_old : Fin u.length)
-    (hpair : (t_new.1 = c.1 ∧ t_old.1 = c.1 + 1) ∨ (t_old.1 = c.1 ∧ t_new.1 = c.1 + 1))
+    (hpair : (t_new.val = c.val ∧ t_old.val = c.val + 1) ∨ (t_old.val = c.val ∧
+        t_new.val = c.val + 1))
     (ha_eq : ρ (f t_new) = a) (hs_j : s[j] = ρ (f t_old)) (hi_ne : f t_new ≠ f t_old)
     (hκ₀_other : ∀ col : Fin (u.length - 1), col ≠ c →
-      s[κ₀ col] = ρ (if col.1 < c.1 then f ⟨col.1, by omega⟩ else f ⟨col.1 + 1, by omega⟩)) :
+      s[κ₀ col] = ρ (if col.val < c.val then f ⟨col.val, by omega⟩ else f ⟨col.val +
+          1, by omega⟩)) :
     ∃ P' ∈ uAllPatternPlacements u n N, (a, Fin.castLE hsN j) ∈ P' ∧
       P'.erase (a, Fin.castLE hsN j) ⊆ matrixSupport (seqToZeroOneMatrix n N s) := by
   let rowOf : Fin (u.length - 1) → Fin (distinctLetterCount u) := fun col ↦
-    if col.1 < c.1 then f ⟨col.1, by omega⟩ else f ⟨col.1 + 1, by omega⟩
+    if col.val < c.val then f ⟨col.val, by omega⟩ else f ⟨col.val + 1, by omega⟩
   let κ : Fin (u.length - 1) ↪o Fin N :=
     (OrderEmbedding.ofStrictMono κ₀ hκ₀_mono).trans (finCastLEOrderEmb hsN)
-  let r_c : Fin (distinctLetterCount u) := f ⟨c.1, by omega⟩
-  let r_s : Fin (distinctLetterCount u) := f ⟨c.1 + 1, by omega⟩
+  let r_c : Fin (distinctLetterCount u) := f ⟨c.val, by omega⟩
+  let r_s : Fin (distinctLetterCount u) := f ⟨c.val + 1, by omega⟩
   have hpair_rows : (r_c = f t_new ∧ r_s = f t_old) ∨ (r_c = f t_old ∧ r_s = f t_new) := by
     rcases hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Or.inl ⟨congrArg f (Fin.ext h1.symm), congrArg f (Fin.ext h2.symm)⟩
@@ -536,14 +543,14 @@ private lemma mk_twoRow_insertion_placement {β : Type*} {n N : ℕ}
   have hexp : expandTwoRowColumn c r_c r_s rowOf = List.ofFn f := by
     refine List.ext_getElem (by simp; omega) fun k _ hk₂ ↦ ?_
     have hku : k < u.length := by simpa using hk₂
-    simp only [List.getElem_ofFn]; rcases lt_trichotomy k c.1 with hlt | rfl | hgt
+    simp only [List.getElem_ofFn]; rcases lt_trichotomy k c.val with hlt | rfl | hgt
     · rw [getElem_expandTwoRowColumn_lt c r_c r_s rowOf hlt]
       simp only [rowOf, hlt, ↓reduceIte]
     · rw [getElem_expandTwoRowColumn_eq]
-    · rcases eq_or_ne k (c.1 + 1) with rfl | hne
+    · rcases eq_or_ne k (c.val + 1) with rfl | hne
       · rw [getElem_expandTwoRowColumn_succ]
       · rw [getElem_expandTwoRowColumn_gt c r_c r_s rowOf (by omega) (by omega)]
-        have hnot_lt : ¬ k - 1 < c.1 := by omega
+        have hnot_lt : ¬ k - 1 < c.val := by omega
         simp only [rowOf, hnot_lt, ↓reduceIte]
         exact congrArg f (Fin.ext (by dsimp; omega))
   let Q' : Finset (Fin n × Fin N) := (matrixSupport Q).image (fun q ↦ (ρ q.1, κ q.2))
@@ -606,15 +613,17 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
     have : u.length ≤ (insertAt s p a).length := by
       simpa using Fintype.card_le_of_injective e e.injective
     rw [hs'_len, show s.length = 0 by omega] at this; omega
-  have hex_t : ∃ t : Fin u.length, (e t).1 = p.1 := by
+  have hex_t : ∃ t : Fin u.length, (e t).val = p.val := by
     by_contra hno; push Not at hno; apply hav; rw [containsSeqCopy_iff_exists_orderEmbedding]
     let e₀ : Fin u.length → Fin s.length := fun k ↦
-      if hlt : (e k).1 < p.1 then ⟨(e k).1, by have := p.isLt; omega⟩
-      else ⟨(e k).1 - 1, by have hlt_len : (e k).1 < s.length + 1 := hs'_len ▸ (e k).isLt; omega⟩
+      if hlt : (e k).val < p.val then ⟨(e k).val, by have := p.isLt; omega⟩
+      else ⟨(e k).val - 1, by have hlt_len : (e k).val < s.length + 1 :=
+          hs'_len ▸ (e k).isLt; omega⟩
     let e_emb : Fin u.length ↪o Fin s.length := OrderEmbedding.ofStrictMono e₀ (fun k₁ k₂ hk ↦ by
-      have h12 : (e k₁).1 < (e k₂).1 := e.strictMono hk; have hne1 := hno k₁; have hne2 := hno k₂
+      have h12 : (e k₁).val < (e k₂).val := e.strictMono hk; have hne1 := hno k₁; have hne2 :=
+          hno k₂
       dsimp only [e₀]; split_ifs <;> exact Fin.lt_def.mpr (by dsimp; omega))
-    have he_val : ∀ k, (e_emb k).1 = (e₀ k).1 := fun _ ↦ rfl
+    have he_val : ∀ k, (e_emb k).val = (e₀ k).val := fun _ ↦ rfl
     refine ⟨e_emb, fun i j ↦ ?_⟩
     have hget : ∀ k, s[e_emb k] = (insertAt s p a)[e k] := fun k ↦ by
       simp only [Fin.getElem_fin, he_val]; have hne := hno k; dsimp only [e₀]
@@ -632,12 +641,12 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
   have hρf' : ∀ k : Fin u.length, ρ (f k) = (insertAt s p a)[e k] := fun k ↦ by
     simpa [w] using hρf k
   have ha_eq : ρ (f t) = a := (hρf' t).trans hs'_at_p
-  let pos : Fin u.length → ℕ := fun k ↦ if k < t then (e k).1 else (e k).1 - 1
+  let pos : Fin u.length → ℕ := fun k ↦ if k < t then (e k).val else (e k).val - 1
   have hpos_lt : ∀ {k : Fin u.length}, k ≠ t → pos k < s.length := fun {k} hkt ↦ by
     dsimp only [pos]; split_ifs with hlt
     · have := Fin.lt_def.mp (e.strictMono hlt); have := p.isLt; omega
     · have := Fin.lt_def.mp (e.strictMono (lt_of_le_of_ne (le_of_not_gt hlt) hkt.symm))
-      have hlt_len : (e k).1 < s.length + 1 := hs'_len ▸ (e k).isLt; omega
+      have hlt_len : (e k).val < s.length + 1 := hs'_len ▸ (e k).isLt; omega
   have hpos_get : ∀ {k : Fin u.length} (hk : k ≠ t), s[pos k]'(hpos_lt hk) = ρ (f k) :=
     fun {k} hk ↦ by
       rw [hρf' k]; dsimp only [pos]; split_ifs with hlt
@@ -656,7 +665,7 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
       · have := Fin.lt_def.mp (e.strictMono (lt_of_le_of_ne (le_of_not_gt h1) hk₁.symm))
         simp only [h1, h2, ↓reduceIte]; omega
   by_cases hgap : ∃ j : Fin s.length,
-      (∀ k : Fin u.length, k < t → pos k < j.1) ∧ (∀ k : Fin u.length, t < k → j.1 < pos k)
+      (∀ k : Fin u.length, k < t → pos k < j.val) ∧ (∀ k : Fin u.length, t < k → j.val < pos k)
   · obtain ⟨j, hjl, hjr⟩ := hgap
     let κ₀ : Fin u.length → Fin s.length := fun k ↦ if hk : k = t then j else ⟨pos k, hpos_lt hk⟩
     have hκ₀_mono : StrictMono κ₀ := fun k₁ k₂ hk ↦ by
@@ -684,17 +693,17 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
       hq_ne (by subst heq; exact Prod.ext ha_eq (by simp [κ, κ₀]))
     rw [mem_matrixSupport_iff, seqToZeroOneMatrix_eq_one_iff]
     exact ⟨by simpa [κ, κ₀, hkt] using hpos_lt hkt, by simpa [κ, κ₀, hkt] using hpos_get hkt⟩
-  · let lo : ℕ := if ht0 : 0 < t.1 then pos ⟨t.1 - 1, by omega⟩ + 1 else 0
-    let hi : ℕ := if htu : t.1 + 1 < u.length then pos ⟨t.1 + 1, htu⟩ else s.length
-    have hlo_le : lo ≤ p.1 := by
+  · let lo : ℕ := if ht0 : 0 < t.val then pos ⟨t.val - 1, by omega⟩ + 1 else 0
+    let hi : ℕ := if htu : t.val + 1 < u.length then pos ⟨t.val + 1, htu⟩ else s.length
+    have hlo_le : lo ≤ p.val := by
       dsimp only [lo]; split_ifs with ht0
-      · have hkt : (⟨t.1 - 1, by omega⟩ : Fin u.length) < t := Fin.lt_def.mpr (by dsimp; omega)
+      · have hkt : (⟨t.val - 1, by omega⟩ : Fin u.length) < t := Fin.lt_def.mpr (by dsimp; omega)
         have := Fin.lt_def.mp (e.strictMono hkt); simp only [pos, hkt, ↓reduceIte]; omega
       · exact Nat.zero_le _
-    have hle_hi : p.1 ≤ hi := by
+    have hle_hi : p.val ≤ hi := by
       dsimp only [hi]; split_ifs with htu
-      · have htk : t < (⟨t.1 + 1, htu⟩ : Fin u.length) := Fin.lt_def.mpr (by dsimp; omega)
-        have hnot : ¬ (⟨t.1 + 1, htu⟩ : Fin u.length) < t := not_lt_of_gt htk
+      · have htk : t < (⟨t.val + 1, htu⟩ : Fin u.length) := Fin.lt_def.mpr (by dsimp; omega)
+        have hnot : ¬ (⟨t.val + 1, htu⟩ : Fin u.length) < t := not_lt_of_gt htk
         have := Fin.lt_def.mp (e.strictMono htk); simp only [pos, hnot, ↓reduceIte]; omega
       · exact Nat.lt_succ_iff.mp p.isLt
     have hhi_le : hi ≤ s.length := by
@@ -704,25 +713,25 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
     have hlo_eq_hi : lo = hi := by
       by_contra hne; have hlt : lo < hi := lt_of_le_of_ne (hlo_le.trans hle_hi) hne
       apply hgap; refine ⟨⟨lo, lt_of_lt_of_le hlt hhi_le⟩, fun k hkt ↦ ?_, fun k htk ↦ ?_⟩
-      · have ht0 : 0 < t.1 := lt_of_le_of_lt (Nat.zero_le _) hkt
-        have hpos_le : pos k ≤ pos ⟨t.1 - 1, by omega⟩ := by
-          rcases eq_or_lt_of_le (Fin.le_def.mpr (by dsimp; omega) : k ≤ ⟨t.1 - 1, by omega⟩)
+      · have ht0 : 0 < t.val := lt_of_le_of_lt (Nat.zero_le _) hkt
+        have hpos_le : pos k ≤ pos ⟨t.val - 1, by omega⟩ := by
+          rcases eq_or_lt_of_le (Fin.le_def.mpr (by dsimp; omega) : k ≤ ⟨t.val - 1, by omega⟩)
             with heq | hlt_k
           · rw [heq]
           · exact Nat.le_of_lt (hpos_mono (Fin.ne_of_lt hkt)
               (Fin.ne_of_lt (Fin.lt_def.mpr (by dsimp; omega))) hlt_k)
         dsimp only [lo]; simp only [ht0, ↓reduceDIte]; omega
-      · have htu : t.1 + 1 < u.length := by have := k.isLt; omega
-        have hpos_le : pos ⟨t.1 + 1, htu⟩ ≤ pos k := by
+      · have htu : t.val + 1 < u.length := by have := k.isLt; omega
+        have hpos_le : pos ⟨t.val + 1, htu⟩ ≤ pos k := by
           rcases eq_or_lt_of_le
-            (Fin.le_def.mpr (by dsimp; omega) : (⟨t.1 + 1, htu⟩ : Fin u.length) ≤ k)
+            (Fin.le_def.mpr (by dsimp; omega) : (⟨t.val + 1, htu⟩ : Fin u.length) ≤ k)
             with heq | hlt_k
           · rw [heq]
           · exact Nat.le_of_lt (hpos_mono (Fin.ne_of_gt (Fin.lt_def.mpr (by dsimp; omega)))
               (Fin.ne_of_gt htk) hlt_k)
         simp only [hi, htu, ↓reduceDIte] at hlt; exact lt_of_lt_of_le hlt hpos_le
-    have hp_eq_lo : lo = p.1 := le_antisymm hlo_le (hlo_eq_hi ▸ hle_hi)
-    have hp_eq_hi : p.1 = hi := le_antisymm hle_hi (hlo_eq_hi ▸ hlo_le)
+    have hp_eq_lo : lo = p.val := le_antisymm hlo_le (hlo_eq_hi ▸ hle_hi)
+    have hp_eq_hi : p.val = hi := le_antisymm hle_hi (hlo_eq_hi ▸ hlo_le)
     have hu1 : (u.length - 1) + 1 = u.length := by omega
     let t_cast : Fin ((u.length - 1) + 1) := t.cast hu1.symm
     have hsucc_ne : ∀ col : Fin (u.length - 1), (t_cast.succAbove col).cast hu1 ≠ t :=
@@ -731,27 +740,27 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
       fun col ↦ ⟨pos ((t_cast.succAbove col).cast hu1), hpos_lt (hsucc_ne col)⟩
     have hκ₀_mono : StrictMono κ₀ := fun c₁ c₂ hc ↦
       Fin.lt_def.mpr (hpos_mono (hsucc_ne c₁) (hsucc_ne c₂) (Fin.strictMono_succAbove t_cast hc))
-    by_cases htu : t.1 + 1 < u.length
-    · let t1 : Fin u.length := ⟨t.1 + 1, htu⟩
+    by_cases htu : t.val + 1 < u.length
+    · let t1 : Fin u.length := ⟨t.val + 1, htu⟩
       have htk1 : t < t1 := Fin.lt_def.mpr (by dsimp [t1]; omega)
-      have hpos_t1 : pos t1 = p.1 := by simpa [hi, htu, t1] using hp_eq_hi.symm
-      let j : Fin s.length := ⟨p.1, hpos_t1 ▸ hpos_lt (Fin.ne_of_gt htk1)⟩
-      have he_t1 : (e t1).1 = p.1 + 1 := by
+      have hpos_t1 : pos t1 = p.val := by simpa [hi, htu, t1] using hp_eq_hi.symm
+      let j : Fin s.length := ⟨p.val, hpos_t1 ▸ hpos_lt (Fin.ne_of_gt htk1)⟩
+      have he_t1 : (e t1).val = p.val + 1 := by
         have hnot : ¬ t1 < t := not_lt_of_gt htk1; have := Fin.lt_def.mp (e.strictMono htk1)
-        have : (e t1).1 - 1 = p.1 := by simpa [pos, hnot] using hpos_t1
+        have : (e t1).val - 1 = p.val := by simpa [pos, hnot] using hpos_t1
         omega
       have hi_ne : f t ≠ f t1 := fun heq ↦ by
         have h_eq_s : (insertAt s p a)[e t] = (insertAt s p a)[e t1] := by
           rw [← hρf' t, heq, hρf' t1]
         exact (isRSparse_iff_forall_lt.mp hsp2) (e t) (e t1) (e.strictMono htk1)
           (by omega) h_eq_s
-      let c : Fin (u.length - 1) := ⟨t.1, by omega⟩
-      have hsucc_ge : ∀ col : Fin (u.length - 1), ¬ col.1 < c.1 →
-          ((t_cast.succAbove col).cast hu1) = ⟨col.1 + 1, by omega⟩ := fun col hge ↦ by
+      let c : Fin (u.length - 1) := ⟨t.val, by omega⟩
+      have hsucc_ge : ∀ col : Fin (u.length - 1), ¬ col.val < c.val →
+          ((t_cast.succAbove col).cast hu1) = ⟨col.val + 1, by omega⟩ := fun col hge ↦ by
         have hle_c : t_cast ≤ col.castSucc := Fin.le_def.mpr (by dsimp [t_cast, c] at hge ⊢; omega)
         ext; simp [Fin.succAbove_of_le_castSucc t_cast col hle_c]
-      have hsucc_lt : ∀ col : Fin (u.length - 1), col.1 < c.1 →
-          ((t_cast.succAbove col).cast hu1) = ⟨col.1, by omega⟩ := fun col hlt ↦ by
+      have hsucc_lt : ∀ col : Fin (u.length - 1), col.val < c.val →
+          ((t_cast.succAbove col).cast hu1) = ⟨col.val, by omega⟩ := fun col hlt ↦ by
         have hlt_c : col.castSucc < t_cast := Fin.lt_def.mpr (by dsimp [t_cast, c] at hlt ⊢; omega)
         ext; simp [Fin.succAbove_of_castSucc_lt t_cast col hlt_c]
       refine ⟨j, mk_twoRow_insertion_placement hu2 hsN a j ρ f hf_iso c κ₀ hκ₀_mono
@@ -761,24 +770,25 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
       dsimp only [κ₀]; split_ifs with hlt
       · simp only [hsucc_lt col hlt]; exact hpos_get (hsucc_lt col hlt ▸ hsucc_ne col)
       · simp only [hsucc_ge col hlt]; exact hpos_get (hsucc_ge col hlt ▸ hsucc_ne col)
-    · have ht_last : t.1 + 1 = u.length := by have := t.isLt; omega
-      have ht0 : 0 < t.1 := by omega
-      let t0 : Fin u.length := ⟨t.1 - 1, by omega⟩
+    · have ht_last : t.val + 1 = u.length := by have := t.isLt; omega
+      have ht0 : 0 < t.val := by omega
+      let t0 : Fin u.length := ⟨t.val - 1, by omega⟩
       have hkt0 : t0 < t := Fin.lt_def.mpr (by dsimp [t0]; omega)
-      have hp_eq_s : p.1 = s.length := by simpa [hi, htu] using hp_eq_hi
+      have hp_eq_s : p.val = s.length := by simpa [hi, htu] using hp_eq_hi
       have hpos_t0 : pos t0 = s.length - 1 := by
-        have : pos t0 + 1 = p.1 := by simpa [lo, ht0, t0] using hp_eq_lo
+        have : pos t0 + 1 = p.val := by simpa [lo, ht0, t0] using hp_eq_lo
         omega
       let j : Fin s.length := ⟨s.length - 1, Nat.sub_lt hs1 Nat.zero_lt_one⟩
       have hi_ne : f t ≠ f t0 := fun heq ↦ by
-        have he_t0 : (e t0).1 = s.length - 1 := by simpa only [pos, hkt0, ↓reduceIte] using hpos_t0
+        have he_t0 : (e t0).val = s.length - 1 := by
+            simpa only [pos, hkt0, ↓reduceIte] using hpos_t0
         have h_eq_s : (insertAt s p a)[e t0] = (insertAt s p a)[e t] := by
           rw [← hρf' t0, ← heq, hρf' t]
         exact (isRSparse_iff_forall_lt.mp hsp2) (e t0) (e t) (e.strictMono hkt0)
           (by omega) h_eq_s
-      let c : Fin (u.length - 1) := ⟨t.1 - 1, by omega⟩
+      let c : Fin (u.length - 1) := ⟨t.val - 1, by omega⟩
       have hsucc_all : ∀ col : Fin (u.length - 1),
-          ((t_cast.succAbove col).cast hu1) = ⟨col.1, by omega⟩ := fun col ↦ by
+          ((t_cast.succAbove col).cast hu1) = ⟨col.val, by omega⟩ := fun col ↦ by
         have := col.isLt
         have hlt_c : col.castSucc < t_cast := Fin.lt_def.mpr (by dsimp [t_cast]; omega)
         ext; simp [Fin.succAbove_of_castSucc_lt t_cast col hlt_c]
@@ -786,7 +796,7 @@ theorem exists_uAllPatternPlacement_of_containsSeqCopy_insertAt {β : Type*} {n 
         (by ext; dsimp [κ₀, j]; rw [hsucc_all c, hpos_t0])
         t t0 (Or.inr ⟨by dsimp [t0, c], by dsimp [c]; omega⟩) ha_eq
         (by simpa [j, hpos_t0] using hpos_get (Fin.ne_of_lt hkt0)) hi_ne fun col hcol ↦ ?_⟩
-      have hc_lt : col.1 < c.1 := by
+      have hc_lt : col.val < c.val := by
         have := col.isLt; have := Fin.val_ne_of_ne hcol; dsimp [c] at this ⊢; omega
       dsimp only [κ₀]; simp only [hc_lt, ↓reduceIte, hsucc_all col]
       exact hpos_get (hsucc_all col ▸ hsucc_ne col)
@@ -799,27 +809,27 @@ theorem containsSeqCopy_insertAt_of_uPatternPlacement {β : Type*} {n N : ℕ}
     (hP' : P' ∈ uPatternPlacements u n N) (hij : (i, j) ∈ P')
     (hsub : P'.erase (i, j) ⊆ matrixSupport (seqToZeroOneMatrix n N s)) :
     ContainsSeqCopy
-      (insertAt s ⟨min j.1 s.length, Nat.lt_succ_of_le (min_le_right _ _)⟩ i) u := by
+      (insertAt s ⟨min j.val s.length, Nat.lt_succ_of_le (min_le_right _ _)⟩ i) u := by
   obtain ⟨P, ρ, κ, hP, rfl⟩ := mem_uPatternPlacements_iff.mp hP'
   obtain ⟨⟨r₀, c₀⟩, hrc₀, hpair⟩ := Finset.mem_image.mp hij
   have hρr₀ : ρ r₀ = i := congrArg Prod.fst hpair; have hκc₀ : κ c₀ = j := congrArg Prod.snd hpair
   obtain ⟨_, _, f, hf, hiso⟩ := isUPattern_iff.mp hP
   have hr₀_eq : f c₀ = r₀ :=
     (hP.existsUnique_row c₀).unique (hf c₀) (mem_matrixSupport_iff.mp hrc₀)
-  let p : Fin (s.length + 1) := ⟨min j.1 s.length, Nat.lt_succ_of_le (min_le_right _ _)⟩
+  let p : Fin (s.length + 1) := ⟨min j.val s.length, Nat.lt_succ_of_le (min_le_right _ _)⟩
   let s' := insertAt s p i; have hs'_len : s'.length = s.length + 1 := length_insertAt s p i
   have hother : ∀ c : Fin u.length, c ≠ c₀ →
-      ∃ h : (κ c).1 < s.length, s[(κ c).1]'h = ρ (f c) := fun c hc ↦
+      ∃ h : (κ c).val < s.length, s[(κ c).val]'h = ρ (f c) := fun c hc ↦
     (seqToZeroOneMatrix_eq_one_iff n N s (ρ (f c)) (κ c)).mp (mem_matrixSupport_iff.mp (hsub
       (Finset.mem_erase.mpr ⟨fun h ↦ hc (κ.injective (hκc₀.symm ▸ congrArg Prod.snd h)),
         Finset.mem_image.mpr ⟨(f c, c), mem_matrixSupport_iff.mpr (hf c), rfl⟩⟩)))
   let e₀ : Fin u.length → Fin s'.length := fun c ↦
     if hlt : c < c₀ then
-      ⟨(κ c).1, by rw [hs'_len]; exact Nat.lt_succ_of_lt (hother c (Fin.ne_of_lt hlt)).1⟩
-    else if heq : c = c₀ then ⟨p.1, by rw [hs'_len]; exact p.isLt⟩
-    else ⟨(κ c).1 + 1, by rw [hs'_len]; exact Nat.succ_lt_succ (hother c (fun h ↦ heq h)).1⟩
+      ⟨(κ c).val, by rw [hs'_len]; exact Nat.lt_succ_of_lt (hother c (Fin.ne_of_lt hlt)).1⟩
+    else if heq : c = c₀ then ⟨p.val, by rw [hs'_len]; exact p.isLt⟩
+    else ⟨(κ c).val + 1, by rw [hs'_len]; exact Nat.succ_lt_succ (hother c (fun h ↦ heq h)).1⟩
   have he₀_mono : StrictMono e₀ := fun c₁ c₂ hc ↦ by
-    have hκ12 : (κ c₁).1 < (κ c₂).1 := κ.strictMono hc; dsimp only [e₀]
+    have hκ12 : (κ c₁).val < (κ c₂).val := κ.strictMono hc; dsimp only [e₀]
     by_cases h1 : c₁ < c₀
     · simp only [h1, ↓reduceDIte]; split_ifs with h2 h2e
       · exact Fin.lt_def.mpr hκ12
@@ -828,7 +838,7 @@ theorem containsSeqCopy_insertAt_of_uPatternPlacement {β : Type*} {n N : ℕ}
     · have h2 : ¬ c₂ < c₀ := fun h2 ↦ h1 (lt_trans hc h2); simp only [h1, h2, ↓reduceDIte]
       by_cases h1e : c₁ = c₀
       · have h2e : c₂ ≠ c₀ := Fin.ne_of_gt (h1e ▸ hc); simp only [h1e, h2e, ↓reduceDIte]
-        have := hκc₀ ▸ κ.strictMono (h1e ▸ hc); have := min_le_left j.1 s.length
+        have := hκc₀ ▸ κ.strictMono (h1e ▸ hc); have := min_le_left j.val s.length
         exact Fin.lt_def.mpr (by dsimp [p]; omega)
       · have h2e : c₂ ≠ c₀ := fun h2e ↦ h1 (lt_of_lt_of_eq hc h2e)
         simp only [h1e, h2e, ↓reduceDIte]; exact Fin.lt_def.mpr (Nat.succ_lt_succ hκ12)
@@ -839,15 +849,15 @@ theorem containsSeqCopy_insertAt_of_uPatternPlacement {β : Type*} {n N : ℕ}
         (hother c (Fin.ne_of_lt hlt)).2
     · subst heq; exact (insertAt_getElem_eq s p i).trans (by rw [hr₀_eq, hρr₀])
     · have hc_gt : c₀ < c := lt_of_le_of_ne (le_of_not_gt hlt) (fun h ↦ heq h.symm)
-      have := (min_le_left j.1 s.length).trans (hκc₀ ▸ κ.strictMono hc_gt).le
+      have := (min_le_left j.val s.length).trans (hκc₀ ▸ κ.strictMono hc_gt).le
       have := (hother c (Fin.ne_of_gt hc_gt)).1
       exact (insertAt_getElem_gt s p i (by dsimp [p]; omega) (by omega)).trans
         (by simpa using (hother c (Fin.ne_of_gt hc_gt)).2)
   rw [containsSeqCopy_iff_exists_orderEmbedding]
   let e_emb := OrderEmbedding.ofStrictMono e₀ he₀_mono
-  have he_val : ∀ k, (e_emb k).1 = (e₀ k).1 := fun _ ↦ rfl
+  have he_val : ∀ k, (e_emb k).val = (e₀ k).val := fun _ ↦ rfl
   refine ⟨e_emb, fun a b ↦ ?_⟩
-  have heq : s'[e_emb a] = s'[e_emb b] ↔ (List.ofFn f)[a.1] = (List.ofFn f)[b.1] := by
+  have heq : s'[e_emb a] = s'[e_emb b] ↔ (List.ofFn f)[a.val] = (List.ofFn f)[b.val] := by
     simp only [Fin.getElem_fin, he_val, List.getElem_ofFn]
     have ha := hs'_eq a; have hb := hs'_eq b
     simp only [Fin.getElem_fin] at ha hb; rw [ha, hb, ρ.injective.eq_iff]
@@ -866,13 +876,14 @@ private lemma containsSeqCopy_insertAt_of_twoRowPlacement {β : Type*} {n N : �
     (hij : (i, j) ∈ (matrixSupport Q).image (fun q ↦ (ρ q.1, κ q.2)))
     (hsub : ((matrixSupport Q).image (fun q ↦ (ρ q.1, κ q.2))).erase (i, j) ⊆
       matrixSupport (seqToZeroOneMatrix n N s)) :
-    j.1 < s.length ∧ ∃ p : Fin (s.length + 1),
-      (p.1 = j.1 ∨ p.1 = j.1 + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
+    j.val < s.length ∧ ∃ p : Fin (s.length + 1),
+      (p.val = j.val ∨ p.val = j.val + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
   obtain ⟨⟨r₀, c₀⟩, hrc₀, hpair⟩ := Finset.mem_image.mp hij
   have hρr₀ : ρ r₀ = i := congrArg Prod.fst hpair; have hκc₀ : κ c₀ = j := congrArg Prod.snd hpair
   have hc₀_eq : c₀ = c := by
     by_contra hne_c
-    have hmem : ∀ r, r = r₁ ∨ r = r₂ → ∃ h : (κ c).1 < s.length, s[(κ c).1]'h = ρ r := fun r hr ↦
+    have hmem : ∀ r, r = r₁ ∨ r = r₂ → ∃ h : (κ c).val < s.length, s[(κ c).val]'h = ρ r :=
+        fun r hr ↦
       (seqToZeroOneMatrix_eq_one_iff n N s (ρ r) (κ c)).mp (mem_matrixSupport_iff.mp (hsub
         (Finset.mem_erase.mpr ⟨fun h ↦ hne_c (κ.injective (hκc₀.symm ▸ congrArg Prod.snd h)).symm,
           Finset.mem_image.mpr ⟨(r, c), mem_matrixSupport_iff.mpr ((hcol r).mpr hr), rfl⟩⟩)))
@@ -880,13 +891,13 @@ private lemma containsSeqCopy_insertAt_of_twoRowPlacement {β : Type*} {n N : �
   subst c₀
   have hr₀_cases : r₀ = r₁ ∨ r₀ = r₂ := (hcol r₀).mp (mem_matrixSupport_iff.mp hrc₀)
   have hother_col : ∀ col : Fin (u.length - 1), col ≠ c →
-      ∃ h : (κ col).1 < s.length, s[(κ col).1]'h = ρ (rowOf col) := fun col hcol_ne ↦
+      ∃ h : (κ col).val < s.length, s[(κ col).val]'h = ρ (rowOf col) := fun col hcol_ne ↦
     (seqToZeroOneMatrix_eq_one_iff n N s (ρ (rowOf col)) (κ col)).mp (mem_matrixSupport_iff.mp (hsub
       (Finset.mem_erase.mpr ⟨fun h ↦ hcol_ne (κ.injective (hκc₀.symm ▸ congrArg Prod.snd h)),
         Finset.mem_image.mpr
           ⟨(rowOf col, col), mem_matrixSupport_iff.mpr (hrowOf col hcol_ne), rfl⟩⟩)))
   have hsplit_info : ∀ r_other, (r_other = r₁ ∨ r_other = r₂) → r_other ≠ r₀ →
-      ∃ h : j.1 < s.length, s[j.1]'h = ρ r_other := fun r_other hrmem hrne ↦ by
+      ∃ h : j.val < s.length, s[j.val]'h = ρ r_other := fun r_other hrmem hrne ↦ by
     have h_img : (ρ r_other, j) ∈ (matrixSupport Q).image (fun q ↦ (ρ q.1, κ q.2)) :=
       Finset.mem_image.mpr
         ⟨(r_other, c), mem_matrixSupport_iff.mpr ((hcol r_other).mpr hrmem), Prod.ext rfl hκc₀⟩
@@ -897,23 +908,23 @@ private lemma containsSeqCopy_insertAt_of_twoRowPlacement {β : Type*} {n N : �
   have hlen_u : (u.length - 1) + 1 = u.length := by
     have := hiso.length_eq; rw [length_expandTwoRowColumn] at this; exact this.symm
   let c_pred : Fin u.length → Fin (u.length - 1) := fun t ↦
-    if hlt : t.1 < c.1 then ⟨t.1, hlt.trans c.isLt⟩ else ⟨t.1 - 1, by omega⟩
-  have hc_pred_mono : ∀ {t₁ t₂ : Fin u.length}, t₁.1 ≠ c.1 → t₂.1 ≠ c.1 → t₁ < t₂ →
+    if hlt : t.val < c.val then ⟨t.val, hlt.trans c.isLt⟩ else ⟨t.val - 1, by omega⟩
+  have hc_pred_mono : ∀ {t₁ t₂ : Fin u.length}, t₁.val ≠ c.val → t₂.val ≠ c.val → t₁ < t₂ →
       c_pred t₁ < c_pred t₂ := fun {t₁ t₂} h1 h2 hlt ↦ by
     have ht12 := hlt; have := c.isLt; dsimp only [c_pred]
     split_ifs <;> exact Fin.lt_def.mpr (by dsimp; omega)
-  have hbuild : ∀ (p : Fin (s.length + 1)), (p.1 = j.1 ∨ p.1 = j.1 + 1) →
-      (hj_lt : j.1 < s.length) →
-      ((insertAt s p i)[j.1]'(by rw [length_insertAt]; omega) = ρ r₁ ∧
-       (insertAt s p i)[j.1 + 1]'(by rw [length_insertAt]; omega) = ρ r₂) →
-      j.1 < s.length ∧ ∃ p' : Fin (s.length + 1),
-        (p'.1 = j.1 ∨ p'.1 = j.1 + 1) ∧ ContainsSeqCopy (insertAt s p' i) u :=
+  have hbuild : ∀ (p : Fin (s.length + 1)), (p.val = j.val ∨ p.val = j.val + 1) →
+      (hj_lt : j.val < s.length) →
+      ((insertAt s p i)[j.val]'(by rw [length_insertAt]; omega) = ρ r₁ ∧
+       (insertAt s p i)[j.val + 1]'(by rw [length_insertAt]; omega) = ρ r₂) →
+      j.val < s.length ∧ ∃ p' : Fin (s.length + 1),
+        (p'.val = j.val ∨ p'.val = j.val + 1) ∧ ContainsSeqCopy (insertAt s p' i) u :=
     fun p hp hj_lt hpair_s ↦ by
       refine ⟨hj_lt, p, hp, ?_⟩
       let s' := insertAt s p i; have hs'_len : s'.length = s.length + 1 := length_insertAt s p i
       let pos' : Fin u.length → ℕ := fun t ↦
-        if t.1 < c.1 then (κ (c_pred t)).1 else if t.1 = c.1 then j.1
-        else if t.1 = c.1 + 1 then j.1 + 1 else (κ (c_pred t)).1 + 1
+        if t.val < c.val then (κ (c_pred t)).val else if t.val = c.val then j.val
+        else if t.val = c.val + 1 then j.val + 1 else (κ (c_pred t)).val + 1
       have hpos'_lt : ∀ t : Fin u.length, pos' t < s'.length := fun t ↦ by
         rw [hs'_len]; dsimp only [pos']; split_ifs with h1 h2 h3
         · exact Nat.lt_succ_of_lt (hother_col _ (fun h ↦ by
@@ -924,47 +935,47 @@ private lemma containsSeqCopy_insertAt_of_twoRowPlacement {β : Type*} {n N : �
             have := congrArg Fin.val h; simp [c_pred, h1] at this; omega)).1
       let fpos : Fin u.length → Fin s'.length := fun t ↦ ⟨pos' t, hpos'_lt t⟩
       have hpos'_mono : StrictMono fpos := fun t₁ t₂ ht ↦ Fin.lt_def.mpr (by
-        have ht12 : t₁.1 < t₂.1 := ht; dsimp only [fpos, pos']
-        by_cases h1 : t₁.1 < c.1
+        have ht12 : t₁.val < t₂.val := ht; dsimp only [fpos, pos']
+        by_cases h1 : t₁.val < c.val
         · simp only [h1, ↓reduceIte]; split_ifs with h2 h2e h2e1
           · exact κ.strictMono (hc_pred_mono (by omega) (by omega) ht)
           · simpa [hκc₀] using κ.strictMono (Fin.lt_def.mpr (by simp [c_pred, h1]) : c_pred t₁ < c)
           · have := (by simpa [hκc₀] using
               κ.strictMono (Fin.lt_def.mpr (by simp [c_pred, h1]) : c_pred t₁ < c) :
-              (κ (c_pred t₁)).1 < j.1); omega
+              (κ (c_pred t₁)).val < j.val); omega
           · exact Nat.lt_succ_of_lt (κ.strictMono (hc_pred_mono (by omega) (by omega) ht))
-        · have h2 : ¬ t₂.1 < c.1 := by omega
+        · have h2 : ¬ t₂.val < c.val := by omega
           simp only [h1, h2, ↓reduceIte]; split_ifs with h1e h1e1 h2e h2e1 <;> try omega
           · have hc2 : c < c_pred t₂ := Fin.lt_def.mpr (by simp [c_pred, h2]; omega)
-            have := (by simpa [hκc₀] using κ.strictMono hc2 : j.1 < (κ (c_pred t₂)).1); omega
+            have := (by simpa [hκc₀] using κ.strictMono hc2 : j.val < (κ (c_pred t₂)).val); omega
           · have hc2 : c < c_pred t₂ := Fin.lt_def.mpr (by simp [c_pred, h2]; omega)
-            have := (by simpa [hκc₀] using κ.strictMono hc2 : j.1 < (κ (c_pred t₂)).1); omega
+            have := (by simpa [hκc₀] using κ.strictMono hc2 : j.val < (κ (c_pred t₂)).val); omega
           · exact Nat.succ_lt_succ (κ.strictMono (hc_pred_mono (by omega) (by omega) ht)))
       have hs'_eq : ∀ t : Fin u.length, s'[pos' t]'(hpos'_lt t) =
-          ρ ((expandTwoRowColumn c r₁ r₂ rowOf)[t.1]'(by simp; omega)) := fun t ↦ by
+          ρ ((expandTwoRowColumn c r₁ r₂ rowOf)[t.val]'(by simp; omega)) := fun t ↦ by
         dsimp only [pos', s']; split_ifs with hlt heq heq1
         · rw [getElem_expandTwoRowColumn_lt c r₁ r₂ rowOf hlt]
           have hc_lt : c_pred t < c := Fin.lt_def.mpr (by simp [c_pred, hlt])
-          have hκ_lt_j : (κ (c_pred t)).1 < j.1 := hκc₀ ▸ κ.strictMono hc_lt
-          have hκ_lt_p : (κ (c_pred t)).1 < p.1 := by rcases hp with h | h <;> omega
-          have hpred_eq : c_pred t = ⟨t.1, hlt.trans c.isLt⟩ := by ext; simp [c_pred, hlt]
+          have hκ_lt_j : (κ (c_pred t)).val < j.val := hκc₀ ▸ κ.strictMono hc_lt
+          have hκ_lt_p : (κ (c_pred t)).val < p.val := by rcases hp with h | h <;> omega
+          have hpred_eq : c_pred t = ⟨t.val, hlt.trans c.isLt⟩ := by ext; simp [c_pred, hlt]
           rw [insertAt_getElem_lt s p i hκ_lt_p, ← hpred_eq]
           exact (hother_col _ (Fin.ne_of_lt hc_lt)).2
         · simp only [heq, getElem_expandTwoRowColumn_eq]; exact hpair_s.1
         · simp only [heq1, getElem_expandTwoRowColumn_succ]; exact hpair_s.2
         · rw [getElem_expandTwoRowColumn_gt c r₁ r₂ rowOf (by omega) (by omega)]
           have hc_gt : c < c_pred t := Fin.lt_def.mpr (by simp [c_pred, hlt]; omega)
-          have hκ_gt_j : j.1 < (κ (c_pred t)).1 := hκc₀ ▸ κ.strictMono hc_gt
-          have hp_le : p.1 ≤ (κ (c_pred t)).1 := by rcases hp with h | h <;> omega
+          have hκ_gt_j : j.val < (κ (c_pred t)).val := hκc₀ ▸ κ.strictMono hc_gt
+          have hp_le : p.val ≤ (κ (c_pred t)).val := by rcases hp with h | h <;> omega
           have hc_ne : c_pred t ≠ c := Fin.ne_of_gt hc_gt
-          have hpred_eq : c_pred t = ⟨t.1 - 1, by omega⟩ := by ext; simp [c_pred, hlt]
+          have hpred_eq : c_pred t = ⟨t.val - 1, by omega⟩ := by ext; simp [c_pred, hlt]
           rw [insertAt_getElem_gt s p i (by omega) (by have := (hother_col _ hc_ne).1; omega)]
           simp only [Nat.add_sub_cancel, ← hpred_eq]; exact (hother_col _ hc_ne).2
       rw [containsSeqCopy_iff_exists_orderEmbedding]
       refine ⟨OrderEmbedding.ofStrictMono fpos hpos'_mono, fun a b ↦ ?_⟩
       have heq : s'[pos' a]'(hpos'_lt a) = s'[pos' b]'(hpos'_lt b) ↔
-          (expandTwoRowColumn c r₁ r₂ rowOf)[a.1]'(by simp; omega) =
-            (expandTwoRowColumn c r₁ r₂ rowOf)[b.1]'(by simp; omega) := by
+          (expandTwoRowColumn c r₁ r₂ rowOf)[a.val]'(by simp; omega) =
+            (expandTwoRowColumn c r₁ r₂ rowOf)[b.val]'(by simp; omega) := by
         rw [hs'_eq a, hs'_eq b, ρ.injective.eq_iff]
       have h_eq' : (expandTwoRowColumn c r₁ r₂ rowOf)[Fin.cast hiso.length_eq a] =
           (expandTwoRowColumn c r₁ r₂ rowOf)[Fin.cast hiso.length_eq b] ↔
@@ -973,11 +984,11 @@ private lemma containsSeqCopy_insertAt_of_twoRowPlacement {β : Type*} {n N : �
       exact (hiso.2 a b).trans h_eq'
   rcases hr₀_cases with rfl | rfl
   · obtain ⟨hj_lt, hsj⟩ := hsplit_info r₂ (Or.inr rfl) hne.symm
-    let p : Fin (s.length + 1) := ⟨j.1, Nat.lt_succ_of_lt hj_lt⟩
+    let p : Fin (s.length + 1) := ⟨j.val, Nat.lt_succ_of_lt hj_lt⟩
     refine hbuild p (Or.inl rfl) hj_lt ⟨(insertAt_getElem_eq s p i).trans hρr₀.symm,
       (insertAt_getElem_gt s p i (by dsimp [p]; omega) (by omega)).trans (by simpa [p] using hsj)⟩
   · obtain ⟨hj_lt, hsj⟩ := hsplit_info r₁ (Or.inl rfl) hne
-    let p : Fin (s.length + 1) := ⟨j.1 + 1, Nat.succ_lt_succ hj_lt⟩
+    let p : Fin (s.length + 1) := ⟨j.val + 1, Nat.succ_lt_succ hj_lt⟩
     refine hbuild p (Or.inr rfl) hj_lt
       ⟨(insertAt_getElem_lt s p i (by dsimp [p]; omega)).trans hsj,
        (insertAt_getElem_eq s p i).trans hρr₀.symm⟩
@@ -987,8 +998,8 @@ theorem containsSeqCopy_insertAt_of_uPlusPatternPlacement {β : Type*} {n N : �
     {s : List (Fin n)} {u : List β} {Q' : Finset (Fin n × Fin N)} {i : Fin n} {j : Fin N}
     (hQ' : Q' ∈ uPlusPatternPlacements u n N) (hij : (i, j) ∈ Q')
     (hsub : Q'.erase (i, j) ⊆ matrixSupport (seqToZeroOneMatrix n N s)) :
-    j.1 < s.length ∧ ∃ p : Fin (s.length + 1),
-      (p.1 = j.1 ∨ p.1 = j.1 + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
+    j.val < s.length ∧ ∃ p : Fin (s.length + 1),
+      (p.val = j.val ∨ p.val = j.val + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
   obtain ⟨Q, ρ, κ, hQ, rfl⟩ := mem_uPlusPatternPlacements_iff.mp hQ'
   obtain ⟨_, _, c, i_lo, i_hi, hlt, hcol, _, rowOf, hrowOf, hiso⟩ := isUPlusPattern_iff.mp hQ
   exact containsSeqCopy_insertAt_of_twoRowPlacement hlt.ne'
@@ -999,8 +1010,8 @@ theorem containsSeqCopy_insertAt_of_uMinusPatternPlacement {β : Type*} {n N : �
     {s : List (Fin n)} {u : List β} {Q' : Finset (Fin n × Fin N)} {i : Fin n} {j : Fin N}
     (hQ' : Q' ∈ uMinusPatternPlacements u n N) (hij : (i, j) ∈ Q')
     (hsub : Q'.erase (i, j) ⊆ matrixSupport (seqToZeroOneMatrix n N s)) :
-    j.1 < s.length ∧ ∃ p : Fin (s.length + 1),
-      (p.1 = j.1 ∨ p.1 = j.1 + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
+    j.val < s.length ∧ ∃ p : Fin (s.length + 1),
+      (p.val = j.val ∨ p.val = j.val + 1) ∧ ContainsSeqCopy (insertAt s p i) u := by
   obtain ⟨Q, ρ, κ, hQ, rfl⟩ := mem_uMinusPatternPlacements_iff.mp hQ'
   obtain ⟨_, _, c, i_lo, i_hi, hlt, hcol, _, rowOf, hrowOf, hiso⟩ := isUMinusPattern_iff.mp hQ
   exact containsSeqCopy_insertAt_of_twoRowPlacement hlt.ne hcol hrowOf hiso hij hsub

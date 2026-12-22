@@ -39,6 +39,11 @@ witnesses.
   `Dynamics.hasUniformTwoSidedMuDichotomy_expContractionEvol`,
   `Dynamics.hasNonuniformMuGrowthWith_expContractionEvol`, `Dynamics.not_hasTwoSidedMuDichotomy_id`,
   `Dynamics.zero_mem_twoSidedNonuniformSpectrum_id`.
+
+## References
+
+* Claudio A. Gallegos, Néstor Jara, *Spectrum invariance dilemma for nonuniformly kinematically
+  similar systems*, arXiv:2401.10398 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,6 +43,12 @@ $(0, 0, 0, c)$.
   and radial symmetry corollary for nonnegative axisymmetric solutions on $\mathbb{R}^4$.
 * `PDE.laplacian_axisymLift4_gaussian_witness`: concrete positive witness verifying
   `laplacian_axisymLift4` on $\psi(x_0, x_1) = x_1 \exp(-\|x\|^2)$.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -748,7 +754,7 @@ theorem laplacian_axisymLift4_gaussian_witness {y : ℝ^[4]} (hy : 0 < axisymRad
     have hd : HasDerivAt (fun t : ℝ ↦ -Real.exp (-t)) (Real.exp (-s)) s := by
       simpa only [mul_neg, mul_one, neg_neg] using (hasDerivAt_neg s).exp.fun_neg
     exact hd.deriv
-  have h := hρ_c2.laplacian_comp_norm_sq (x := y)
+  have h := hρ_c2.contDiffAt.laplacian_comp_norm_sq (x := y)
   rw [finrank_euclideanSpace_fin, hρ'', hρ'] at h
   change Δ (fun z : ℝ^[4] ↦ ρ (‖z‖ ^ 2)) y = _
   rw [h]

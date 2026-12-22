@@ -67,6 +67,11 @@ Mathlib `SimpleGraph` carriers (`SimpleGraph.IsEdgeDisjointCliqueDecomp` from
   `SimpleGraph.colorable_cliqueDecompIntersectionGraph_nearPencilCliqueDecomp`,
   `SimpleGraph.not_colorable_cliqueDecompIntersectionGraph_nearPencilCliqueDecomp_sub_one`,
   `SimpleGraph.chromaticNumber_cliqueDecompIntersectionGraph_nearPencilCliqueDecomp`.
+
+## References
+
+* John Baptist Gauci, Jean Paul Zerafa, *The Erd\H{o}s--Faber--Lov\'{a}sz Conjecture revisited*,
+  arXiv:2103.00875 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,14 +112,14 @@ theorem isEdgeDisjointCliqueDecomp_iff_existsUnique [DecidableEq W] {H : SimpleG
 /-- The **intersection graph** `I(𝒟)` of a family `𝒟 : Finset (Finset W)`: two distinct cliques in
 `𝒟` are adjacent iff they intersect nonemptily. -/
 @[expose] def cliqueDecompIntersectionGraph (𝒟 : Finset (Finset W)) : SimpleGraph ↥𝒟 where
-  Adj D₁ D₂ := D₁ ≠ D₂ ∧ ((D₁.1 : Set W) ∩ (D₂.1 : Set W)).Nonempty
+  Adj D₁ D₂ := D₁ ≠ D₂ ∧ ((D₁.val : Set W) ∩ (D₂.val : Set W)).Nonempty
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [Set.inter_comm] using h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional expansion of `SimpleGraph.cliqueDecompIntersectionGraph`. -/
 lemma cliqueDecompIntersectionGraph_def (𝒟 : Finset (Finset W)) :
     cliqueDecompIntersectionGraph 𝒟 =
-      { Adj := fun D₁ D₂ : ↥𝒟 ↦ D₁ ≠ D₂ ∧ ((D₁.1 : Set W) ∩ (D₂.1 : Set W)).Nonempty
+      { Adj := fun D₁ D₂ : ↥𝒟 ↦ D₁ ≠ D₂ ∧ ((D₁.val : Set W) ∩ (D₂.val : Set W)).Nonempty
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [Set.inter_comm] using h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } :=
   rfl
@@ -123,13 +128,13 @@ lemma cliqueDecompIntersectionGraph_def (𝒟 : Finset (Finset W)) :
 @[simp, grind =]
 theorem cliqueDecompIntersectionGraph_adj {𝒟 : Finset (Finset W)} (D₁ D₂ : ↥𝒟) :
     (cliqueDecompIntersectionGraph 𝒟).Adj D₁ D₂ ↔
-      D₁ ≠ D₂ ∧ ((D₁.1 : Set W) ∩ (D₂.1 : Set W)).Nonempty :=
+      D₁ ≠ D₂ ∧ ((D₁.val : Set W) ∩ (D₂.val : Set W)).Nonempty :=
   Iff.rfl
 
 /-- Adjacency in `SimpleGraph.cliqueDecompIntersectionGraph` via `Finset.Disjoint`. -/
 theorem cliqueDecompIntersectionGraph_adj_iff_not_disjoint
     {𝒟 : Finset (Finset W)} (D₁ D₂ : ↥𝒟) :
-    (cliqueDecompIntersectionGraph 𝒟).Adj D₁ D₂ ↔ D₁ ≠ D₂ ∧ ¬ Disjoint D₁.1 D₂.1 := by
+    (cliqueDecompIntersectionGraph 𝒟).Adj D₁ D₂ ↔ D₁ ≠ D₂ ∧ ¬ Disjoint D₁.val D₂.val := by
   rw [cliqueDecompIntersectionGraph_adj, Finset.not_disjoint_iff]
   rfl
 
@@ -139,19 +144,20 @@ theorem IsEdgeDisjointCliqueDecomp.intersectionGraph_adj_iff_ncard_eq_one [Decid
     {H : SimpleGraph W} {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟)
     (D₁ D₂ : ↥𝒟) :
     (cliqueDecompIntersectionGraph 𝒟).Adj D₁ D₂ ↔
-      D₁ ≠ D₂ ∧ ((D₁.1 : Set W) ∩ (D₂.1 : Set W)).ncard = 1 := by
+      D₁ ≠ D₂ ∧ ((D₁.val : Set W) ∩ (D₂.val : Set W)).ncard = 1 := by
   rw [cliqueDecompIntersectionGraph_adj]
   refine and_congr_right fun hne ↦ ?_
-  have hle : #(D₁.1 ∩ D₂.1) ≤ 1 := h𝒟.card_inter_le_one D₁.2 D₂.2 (fun h ↦ hne (Subtype.ext h))
-  have hncard : ((D₁.1 : Set W) ∩ (D₂.1 : Set W)).ncard = #(D₁.1 ∩ D₂.1) := by
+  have hle : #(D₁.val ∩ D₂.val) ≤ 1 :=
+      h𝒟.card_inter_le_one D₁.property D₂.property (fun h ↦ hne (Subtype.ext h))
+  have hncard : ((D₁.val : Set W) ∩ (D₂.val : Set W)).ncard = #(D₁.val ∩ D₂.val) := by
     rw [← Finset.coe_inter, Set.ncard_coe_finset]
   rw [hncard]
   constructor
   · rintro ⟨w, hw₁, hw₂⟩
-    have hpos : 0 < #(D₁.1 ∩ D₂.1) := Finset.card_pos.mpr ⟨w, Finset.mem_inter.mpr ⟨hw₁, hw₂⟩⟩
+    have hpos : 0 < #(D₁.val ∩ D₂.val) := Finset.card_pos.mpr ⟨w, Finset.mem_inter.mpr ⟨hw₁, hw₂⟩⟩
     omega
   · intro h1
-    obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < #(D₁.1 ∩ D₂.1))
+    obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < #(D₁.val ∩ D₂.val))
     exact ⟨w, Finset.mem_inter.mp hw⟩
 
 /-- The finset `𝒟_w` of cliques in `𝒟` containing a vertex `w`. -/
@@ -174,7 +180,7 @@ theorem mem_cliqueDecompAtVertex [DecidableEq W] {𝒟 : Finset (Finset W)} {w :
 /-- The cliques of `𝒟` containing a common vertex `w` form a clique in
 `cliqueDecompIntersectionGraph 𝒟`. -/
 theorem isClique_cliqueDecompAtVertex (𝒟 : Finset (Finset W)) (w : W) :
-    (cliqueDecompIntersectionGraph 𝒟).IsClique { D : ↥𝒟 | w ∈ D.1 } := by
+    (cliqueDecompIntersectionGraph 𝒟).IsClique { D : ↥𝒟 | w ∈ D.val } := by
   intro D₁ h₁ D₂ h₂ hne
   exact ⟨hne, w, h₁, h₂⟩
 
@@ -315,23 +321,23 @@ private noncomputable def edgeCliqueOf [DecidableEq W] {H : SimpleGraph W} {𝒟
 
 private lemma edgeCliqueOf_mem_forall [DecidableEq W] {H : SimpleGraph W} {𝒟 : Finset (Finset W)}
     (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (e : H.edgeSet) :
-    ∀ v ∈ (e : Sym2 W), v ∈ (edgeCliqueOf h𝒟 e).1 :=
+    ∀ v ∈ (e : Sym2 W), v ∈ (edgeCliqueOf h𝒟 e).val :=
   (exists_clique_of_edge h𝒟 e).choose_spec.2
 
 private lemma edgeCliqueOf_eq_of_subset [DecidableEq W] {H : SimpleGraph W} {𝒟 : Finset (Finset W)}
     (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) {e : H.edgeSet} {D : ↥𝒟}
-    (hsub : ∀ v ∈ (e : Sym2 W), v ∈ D.1) : edgeCliqueOf h𝒟 e = D := by
+    (hsub : ∀ v ∈ (e : Sym2 W), v ∈ D.val) : edgeCliqueOf h𝒟 e = D := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ u v =>
   have huv : H.Adj u v := he
-  have h1 : (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).1 ∈ 𝒟 ∧
-      u ∈ (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).1 ∧
-      v ∈ (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).1 :=
-    ⟨(edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).2,
+  have h1 : (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).val ∈ 𝒟 ∧
+      u ∈ (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).val ∧
+      v ∈ (edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).val :=
+    ⟨(edgeCliqueOf h𝒟 ⟨s(u, v), he⟩).property,
       edgeCliqueOf_mem_forall h𝒟 ⟨s(u, v), he⟩ u (Sym2.mem_mk_left u v),
       edgeCliqueOf_mem_forall h𝒟 ⟨s(u, v), he⟩ v (Sym2.mem_mk_right u v)⟩
-  have h2 : D.1 ∈ 𝒟 ∧ u ∈ D.1 ∧ v ∈ D.1 :=
-    ⟨D.2, hsub u (Sym2.mem_mk_left u v), hsub v (Sym2.mem_mk_right u v)⟩
+  have h2 : D.val ∈ 𝒟 ∧ u ∈ D.val ∧ v ∈ D.val :=
+    ⟨D.property, hsub u (Sym2.mem_mk_left u v), hsub v (Sym2.mem_mk_right u v)⟩
   obtain ⟨D₀, _, huniq⟩ := h𝒟.unique_mem_of_adj huv
   exact Subtype.ext ((huniq _ h1).trans (huniq _ h2).symm)
 
@@ -339,25 +345,25 @@ private lemma edgeCliqueOf_eq_of_subset [DecidableEq W] {H : SimpleGraph W} {�
 edge of `H`. -/
 theorem IsEdgeDisjointCliqueDecomp.exists_edge_in_clique [DecidableEq W] {H : SimpleGraph W}
     {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (D : ↥𝒟) :
-    ∃ e : H.edgeSet, ∀ v ∈ (e : Sym2 W), v ∈ D.1 := by
-  have h2 : 1 < D.1.card := by
-    have := h𝒟.two_le_card D.2
+    ∃ e : H.edgeSet, ∀ v ∈ (e : Sym2 W), v ∈ D.val := by
+  have h2 : 1 < D.val.card := by
+    have := h𝒟.two_le_card D.property
     omega
   obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp h2
-  refine ⟨⟨s(u, v), h𝒟.isClique D.2 hu hv huv⟩, fun w hw ↦ ?_⟩
+  refine ⟨⟨s(u, v), h𝒟.isClique D.property hu hv huv⟩, fun w hw ↦ ?_⟩
   rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption
 
 private lemma exists_edge_at_vertex_in_clique [DecidableEq W] {H : SimpleGraph W}
     {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (D : ↥𝒟) {w : W}
-    (hw : w ∈ D.1) :
-    ∃ e : H.edgeSet, w ∈ (e : Sym2 W) ∧ ∀ v ∈ (e : Sym2 W), v ∈ D.1 := by
-  have h2 : 2 ≤ D.1.card := h𝒟.two_le_card D.2
-  have hne : (D.1.erase w).Nonempty := by
+    (hw : w ∈ D.val) :
+    ∃ e : H.edgeSet, w ∈ (e : Sym2 W) ∧ ∀ v ∈ (e : Sym2 W), v ∈ D.val := by
+  have h2 : 2 ≤ D.val.card := h𝒟.two_le_card D.property
+  have hne : (D.val.erase w).Nonempty := by
     rw [← Finset.card_pos, Finset.card_erase_of_mem hw]
     omega
   obtain ⟨u, hu⟩ := hne
   rw [Finset.mem_erase] at hu
-  refine ⟨⟨s(w, u), h𝒟.isClique D.2 hw hu.2 hu.1.symm⟩, Sym2.mem_mk_left w u, fun v hv ↦ ?_⟩
+  refine ⟨⟨s(w, u), h𝒟.isClique D.property hw hu.2 hu.1.symm⟩, Sym2.mem_mk_left w u, fun v hv ↦ ?_⟩
   rcases Sym2.mem_iff.mp hv with rfl | rfl
   · exact hw
   · exact hu.2
@@ -377,16 +383,16 @@ theorem IsEdgeDisjointCliqueDecomp.isCliqueDecompEdgeColoring_iff_incident [Deci
     refine ⟨hψ.1, fun e₁ e₂ hnd hnot ↦ ?_⟩
     let D₁ := edgeCliqueOf h𝒟 e₁
     let D₂ := edgeCliqueOf h𝒟 e₂
-    have hne : D₁.1 ≠ D₂.1 := by
+    have hne : D₁.val ≠ D₂.val := by
       intro heq
-      obtain ⟨v, hvnot⟩ := hnot D₁.1 D₁.2 (edgeCliqueOf_mem_forall h𝒟 e₁)
+      obtain ⟨v, hvnot⟩ := hnot D₁.val D₁.property (edgeCliqueOf_mem_forall h𝒟 e₁)
       exact hvnot.2 (heq ▸ edgeCliqueOf_mem_forall h𝒟 e₂ v hvnot.1)
-    have hinter : ¬ Disjoint D₁.1 D₂.1 := by
+    have hinter : ¬ Disjoint D₁.val D₂.val := by
       rw [Finset.not_disjoint_iff] at hnd ⊢
       obtain ⟨w, hw₁, hw₂⟩ := hnd
       exact ⟨w, edgeCliqueOf_mem_forall h𝒟 e₁ w (Sym2.mem_toFinset.mp hw₁),
         edgeCliqueOf_mem_forall h𝒟 e₂ w (Sym2.mem_toFinset.mp hw₂)⟩
-    exact hψ.2 D₁.1 D₁.2 D₂.1 D₂.2 hne hinter e₁ e₂
+    exact hψ.2 D₁.val D₁.property D₂.val D₂.property hne hinter e₁ e₂
       (edgeCliqueOf_mem_forall h𝒟 e₁) (edgeCliqueOf_mem_forall h𝒟 e₂)
   · rintro ⟨hmono, hsep⟩
     refine ⟨hmono, fun D₁ h₁ D₂ h₂ hne hinter e₁ e₂ he₁ he₂ ↦ ?_⟩
@@ -429,10 +435,10 @@ noncomputable def equivCliqueDecompColoring [DecidableEq W] {H : SimpleGraph W}
     { ψ : H.EdgeLabeling C // H.IsCliqueDecompEdgeColoring 𝒟 ψ } ≃
       (cliqueDecompIntersectionGraph 𝒟).Coloring C where
   toFun ψ := by
-    refine Coloring.mk (fun D ↦ ψ.1 (h𝒟.exists_edge_in_clique D).choose) ?_
+    refine Coloring.mk (fun D ↦ ψ.val (h𝒟.exists_edge_in_clique D).choose) ?_
     intro D₁ D₂ hadj
     rw [cliqueDecompIntersectionGraph_adj_iff_not_disjoint] at hadj
-    exact ψ.2.2 D₁.1 D₁.2 D₂.1 D₂.2 (fun h ↦ hadj.1 (Subtype.ext h)) hadj.2
+    exact ψ.property.2 D₁.val D₁.property D₂.val D₂.property (fun h ↦ hadj.1 (Subtype.ext h)) hadj.2
       (h𝒟.exists_edge_in_clique D₁).choose (h𝒟.exists_edge_in_clique D₂).choose
       (h𝒟.exists_edge_in_clique D₁).choose_spec (h𝒟.exists_edge_in_clique D₂).choose_spec
   invFun γ := by
@@ -482,17 +488,17 @@ noncomputable def equivCliqueDecompColoring [DecidableEq W] {H : SimpleGraph W}
     let D₀ : ↥𝒟 := ⟨(h𝒟.unique_mem_of_adj h).exists.choose,
       (h𝒟.unique_mem_of_adj h).exists.choose_spec.1⟩
     have hex := (h𝒟.exists_edge_in_clique D₀).choose_spec
-    have huvD : ∀ w ∈ (⟨s(u, v), h⟩ : H.edgeSet).1, w ∈ D₀.1 := fun w hw ↦ by
+    have huvD : ∀ w ∈ (⟨s(u, v), h⟩ : H.edgeSet).val, w ∈ D₀.val := fun w hw ↦ by
       rcases Sym2.mem_iff.mp hw with rfl | rfl
       · exact (h𝒟.unique_mem_of_adj h).exists.choose_spec.2.1
       · exact (h𝒟.unique_mem_of_adj h).exists.choose_spec.2.2
-    exact ψ.2.1 D₀.1 D₀.2 _ ⟨s(u, v), h⟩ hex huvD
+    exact ψ.property.1 D₀.val D₀.property _ ⟨s(u, v), h⟩ hex huvD
   right_inv γ := by
     ext D
     have he := (h𝒟.exists_edge_in_clique D).choose_spec
     rcases hch : (h𝒟.exists_edge_in_clique D).choose with ⟨e', he'⟩
     induction e' using Sym2.ind with | _ u v =>
-    have he'' : ∀ w ∈ (⟨s(u, v), he'⟩ : H.edgeSet).1, w ∈ D.1 := fun w hw ↦ he w (hch ▸ hw)
+    have he'' : ∀ w ∈ (⟨s(u, v), he'⟩ : H.edgeSet).val, w ∈ D.val := fun w hw ↦ he w (hch ▸ hw)
     let lab : H.EdgeLabeling C := EdgeLabeling.mk
       (fun u v h ↦ γ ⟨(h𝒟.unique_mem_of_adj h).exists.choose,
         (h𝒟.unique_mem_of_adj h).exists.choose_spec.1⟩)
@@ -503,25 +509,25 @@ noncomputable def equivCliqueDecompColoring [DecidableEq W] {H : SimpleGraph W}
       rw [hch]; rfl
     exact hlhs.trans (congrArg γ (Subtype.ext ((h𝒟.unique_mem_of_adj he').unique
       (h𝒟.unique_mem_of_adj he').exists.choose_spec
-      ⟨D.2, he'' u (Sym2.mem_mk_left u v), he'' v (Sym2.mem_mk_right u v)⟩)))
+      ⟨D.property, he'' u (Sym2.mem_mk_left u v), he'' v (Sym2.mem_mk_right u v)⟩)))
 
 /-- Evaluation of `SimpleGraph.equivCliqueDecompColoring` on a clique `D ∈ 𝒟` agrees with `ψ` on
 every edge inside `D`. -/
 theorem equivCliqueDecompColoring_apply [DecidableEq W] {H : SimpleGraph W}
     {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (C : Type*)
     (ψ : { ψ : H.EdgeLabeling C // H.IsCliqueDecompEdgeColoring 𝒟 ψ })
-    (D : ↥𝒟) {e : H.edgeSet} (he : ∀ v ∈ (e : Sym2 W), v ∈ D.1) :
-    equivCliqueDecompColoring h𝒟 C ψ D = ψ.1 e := by
+    (D : ↥𝒟) {e : H.edgeSet} (he : ∀ v ∈ (e : Sym2 W), v ∈ D.val) :
+    equivCliqueDecompColoring h𝒟 C ψ D = ψ.val e := by
   unfold equivCliqueDecompColoring
-  exact ψ.2.1 D.1 D.2 _ e (h𝒟.exists_edge_in_clique D).choose_spec he
+  exact ψ.property.1 D.val D.property _ e (h𝒟.exists_edge_in_clique D).choose_spec he
 
 /-- Evaluation of `(SimpleGraph.equivCliqueDecompColoring h𝒟 C).symm` on an edge `e` inside `D`
 equals `γ D`. -/
 theorem equivCliqueDecompColoring_symm_apply [DecidableEq W] {H : SimpleGraph W}
     {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (C : Type*)
     (γ : (cliqueDecompIntersectionGraph 𝒟).Coloring C)
-    {e : H.edgeSet} {D : ↥𝒟} (he : ∀ v ∈ (e : Sym2 W), v ∈ D.1) :
-    ((equivCliqueDecompColoring h𝒟 C).symm γ).1 e = γ D := by
+    {e : H.edgeSet} {D : ↥𝒟} (he : ∀ v ∈ (e : Sym2 W), v ∈ D.val) :
+    ((equivCliqueDecompColoring h𝒟 C).symm γ).val e = γ D := by
   unfold equivCliqueDecompColoring
   rcases e with ⟨e', he'⟩
   induction e' using Sym2.ind with | _ u v =>
@@ -530,7 +536,7 @@ theorem equivCliqueDecompColoring_symm_apply [DecidableEq W] {H : SimpleGraph W}
   apply Subtype.ext
   exact (h𝒟.unique_mem_of_adj he').unique
     (h𝒟.unique_mem_of_adj he').exists.choose_spec
-    ⟨D.2, he u (Sym2.mem_mk_left u v), he v (Sym2.mem_mk_right u v)⟩
+    ⟨D.property, he u (Sym2.mem_mk_left u v), he v (Sym2.mem_mk_right u v)⟩
 
 /-- `(H, 𝒟)` is `k`-colorable iff `H` admits a `𝒟`-compatible edge coloring with `Fin k`. -/
 theorem IsEdgeDisjointCliqueDecomp.colorable_intersectionGraph_iff_exists_edgeColoring
@@ -538,8 +544,8 @@ theorem IsEdgeDisjointCliqueDecomp.colorable_intersectionGraph_iff_exists_edgeCo
     (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟) (k : ℕ) :
     (cliqueDecompIntersectionGraph 𝒟).Colorable k ↔
       ∃ ψ : H.EdgeLabeling (Fin k), H.IsCliqueDecompEdgeColoring 𝒟 ψ :=
-  ⟨fun ⟨γ⟩ ↦ ⟨((equivCliqueDecompColoring h𝒟 (Fin k)).symm γ).1,
-      ((equivCliqueDecompColoring h𝒟 (Fin k)).symm γ).2⟩,
+  ⟨fun ⟨γ⟩ ↦ ⟨((equivCliqueDecompColoring h𝒟 (Fin k)).symm γ).val,
+      ((equivCliqueDecompColoring h𝒟 (Fin k)).symm γ).property⟩,
     fun ⟨ψ, hψ⟩ ↦ ⟨equivCliqueDecompColoring h𝒟 (Fin k) ⟨ψ, hψ⟩⟩⟩
 
 /-- In a clique decomposition `(H, 𝒟)` of a finite graph `H`, every clique in `𝒟` has size `2`
@@ -580,27 +586,32 @@ noncomputable def singleEdgeIntersectionGraphIsoLineGraph [Fintype W]
     cliqueDecompIntersectionGraph H.singleEdgeCliqueDecomp ≃g H.lineGraph :=
   let eqv : ↥H.singleEdgeCliqueDecomp ≃ H.edgeSet :=
     { toFun := fun D ↦
-        let hex : ∃ e ∈ H.edgeFinset, e.toFinset = D.1 := mem_singleEdgeCliqueDecomp_iff.mp D.2
+        let hex : ∃ e ∈ H.edgeFinset, e.toFinset = D.val :=
+            mem_singleEdgeCliqueDecomp_iff.mp D.property
         ⟨hex.choose, mem_edgeFinset.mp hex.choose_spec.1⟩
       invFun := fun e ↦
-        ⟨e.1.toFinset, mem_singleEdgeCliqueDecomp_iff.mpr ⟨e.1, mem_edgeFinset.mpr e.2, rfl⟩⟩
+        ⟨e.val.toFinset, mem_singleEdgeCliqueDecomp_iff.mpr ⟨e.val, mem_edgeFinset.mpr e.property,
+            rfl⟩⟩
       left_inv := fun D ↦ by
-        have hex : ∃ e ∈ H.edgeFinset, e.toFinset = D.1 := mem_singleEdgeCliqueDecomp_iff.mp D.2
+        have hex : ∃ e ∈ H.edgeFinset, e.toFinset = D.val :=
+            mem_singleEdgeCliqueDecomp_iff.mp D.property
         exact Subtype.ext hex.choose_spec.2
       right_inv := fun e ↦ by
         refine Subtype.ext ?_
         let D : ↥H.singleEdgeCliqueDecomp :=
-          ⟨e.1.toFinset, mem_singleEdgeCliqueDecomp_iff.mpr ⟨e.1, mem_edgeFinset.mpr e.2, rfl⟩⟩
-        have hex : ∃ e' ∈ H.edgeFinset, e'.toFinset = D.1 := mem_singleEdgeCliqueDecomp_iff.mp D.2
+          ⟨e.val.toFinset, mem_singleEdgeCliqueDecomp_iff.mpr ⟨e.val, mem_edgeFinset.mpr
+              e.property, rfl⟩⟩
+        have hex : ∃ e' ∈ H.edgeFinset, e'.toFinset = D.val :=
+            mem_singleEdgeCliqueDecomp_iff.mp D.property
         ext w
         rw [← Sym2.mem_toFinset, hex.choose_spec.2, Sym2.mem_toFinset] }
   { toEquiv := eqv
     map_rel_iff' := by
       intro D₁ D₂
-      have hval₁ : (eqv D₁).1.toFinset = D₁.1 :=
-        (mem_singleEdgeCliqueDecomp_iff.mp D₁.2).choose_spec.2
-      have hval₂ : (eqv D₂).1.toFinset = D₂.1 :=
-        (mem_singleEdgeCliqueDecomp_iff.mp D₂.2).choose_spec.2
+      have hval₁ : (eqv D₁).val.toFinset = D₁.val :=
+        (mem_singleEdgeCliqueDecomp_iff.mp D₁.property).choose_spec.2
+      have hval₂ : (eqv D₂).val.toFinset = D₂.val :=
+        (mem_singleEdgeCliqueDecomp_iff.mp D₂.property).choose_spec.2
       rw [lineGraph_adj_iff_exists, cliqueDecompIntersectionGraph_adj]
       refine and_congr eqv.injective.ne_iff ?_
       simp only [Set.Nonempty, Set.mem_inter_iff, Finset.mem_coe, ← hval₁, ← hval₂,
@@ -615,15 +626,15 @@ theorem isCliqueDecompEdgeColoring_singleEdgeCliqueDecomp_iff [Fintype W] [Decid
   constructor
   · rintro ⟨_, hsep⟩ e₁ e₂ hadj
     obtain ⟨hne, w, hw₁, hw₂⟩ := lineGraph_adj_iff_exists.mp hadj
-    have hD₁ : e₁.1.toFinset ∈ H.singleEdgeCliqueDecomp :=
-      mem_singleEdgeCliqueDecomp_iff.mpr ⟨e₁.1, mem_edgeFinset.mpr e₁.2, rfl⟩
-    have hD₂ : e₂.1.toFinset ∈ H.singleEdgeCliqueDecomp :=
-      mem_singleEdgeCliqueDecomp_iff.mpr ⟨e₂.1, mem_edgeFinset.mpr e₂.2, rfl⟩
-    have hneD : e₁.1.toFinset ≠ e₂.1.toFinset := fun heq ↦ by
+    have hD₁ : e₁.val.toFinset ∈ H.singleEdgeCliqueDecomp :=
+      mem_singleEdgeCliqueDecomp_iff.mpr ⟨e₁.val, mem_edgeFinset.mpr e₁.property, rfl⟩
+    have hD₂ : e₂.val.toFinset ∈ H.singleEdgeCliqueDecomp :=
+      mem_singleEdgeCliqueDecomp_iff.mpr ⟨e₂.val, mem_edgeFinset.mpr e₂.property, rfl⟩
+    have hneD : e₁.val.toFinset ≠ e₂.val.toFinset := fun heq ↦ by
       apply hne
       ext x
       rw [← Sym2.mem_toFinset, heq, Sym2.mem_toFinset]
-    have hnd : ¬ Disjoint e₁.1.toFinset e₂.1.toFinset :=
+    have hnd : ¬ Disjoint e₁.val.toFinset e₂.val.toFinset :=
       Finset.not_disjoint_iff.mpr ⟨w, Sym2.mem_toFinset.mpr hw₁, Sym2.mem_toFinset.mpr hw₂⟩
     exact hsep _ hD₁ _ hD₂ hneD hnd e₁ e₂ (fun v hv ↦ Sym2.mem_toFinset.mpr hv)
       (fun v hv ↦ Sym2.mem_toFinset.mpr hv)
@@ -633,34 +644,34 @@ theorem isCliqueDecompEdgeColoring_singleEdgeCliqueDecomp_iff [Fintype W] [Decid
       have hcard : #e.toFinset = 2 := H.card_toFinset_mem_edgeFinset ⟨e, he⟩
       have heq₁ : e₁ = ⟨e, mem_edgeFinset.mp he⟩ := by
         apply Subtype.ext
-        have hsub₁ : e₁.1.toFinset ⊆ e.toFinset := fun v hv ↦ he₁ v (Sym2.mem_toFinset.mp hv)
-        have hc₁ : #e₁.1.toFinset = 2 :=
-          H.card_toFinset_mem_edgeFinset ⟨e₁.1, mem_edgeFinset.mpr e₁.2⟩
-        have hfin : e₁.1.toFinset = e.toFinset := Finset.eq_of_subset_of_card_le hsub₁ (by omega)
+        have hsub₁ : e₁.val.toFinset ⊆ e.toFinset := fun v hv ↦ he₁ v (Sym2.mem_toFinset.mp hv)
+        have hc₁ : #e₁.val.toFinset = 2 :=
+          H.card_toFinset_mem_edgeFinset ⟨e₁.val, mem_edgeFinset.mpr e₁.property⟩
+        have hfin : e₁.val.toFinset = e.toFinset := Finset.eq_of_subset_of_card_le hsub₁ (by omega)
         ext v; rw [← Sym2.mem_toFinset, hfin, Sym2.mem_toFinset]
       have heq₂ : e₂ = ⟨e, mem_edgeFinset.mp he⟩ := by
         apply Subtype.ext
-        have hsub₂ : e₂.1.toFinset ⊆ e.toFinset := fun v hv ↦ he₂ v (Sym2.mem_toFinset.mp hv)
-        have hc₂ : #e₂.1.toFinset = 2 :=
-          H.card_toFinset_mem_edgeFinset ⟨e₂.1, mem_edgeFinset.mpr e₂.2⟩
-        have hfin : e₂.1.toFinset = e.toFinset := Finset.eq_of_subset_of_card_le hsub₂ (by omega)
+        have hsub₂ : e₂.val.toFinset ⊆ e.toFinset := fun v hv ↦ he₂ v (Sym2.mem_toFinset.mp hv)
+        have hc₂ : #e₂.val.toFinset = 2 :=
+          H.card_toFinset_mem_edgeFinset ⟨e₂.val, mem_edgeFinset.mpr e₂.property⟩
+        have hfin : e₂.val.toFinset = e.toFinset := Finset.eq_of_subset_of_card_le hsub₂ (by omega)
         ext v; rw [← Sym2.mem_toFinset, hfin, Sym2.mem_toFinset]
       rw [heq₁, heq₂]
     · obtain ⟨w, hw₁, hw₂⟩ := Finset.not_disjoint_iff.mp hinter
       obtain ⟨a₁, ha₁, rfl⟩ := mem_singleEdgeCliqueDecomp_iff.mp h₁
       obtain ⟨a₂, ha₂, rfl⟩ := mem_singleEdgeCliqueDecomp_iff.mp h₂
-      have heq₁ : e₁.1 = a₁ := by
-        have hc1 : #e₁.1.toFinset = 2 :=
-          H.card_toFinset_mem_edgeFinset ⟨e₁.1, mem_edgeFinset.mpr e₁.2⟩
+      have heq₁ : e₁.val = a₁ := by
+        have hc1 : #e₁.val.toFinset = 2 :=
+          H.card_toFinset_mem_edgeFinset ⟨e₁.val, mem_edgeFinset.mpr e₁.property⟩
         have hc2 : #a₁.toFinset = 2 := H.card_toFinset_mem_edgeFinset ⟨a₁, ha₁⟩
-        have hfin : e₁.1.toFinset = a₁.toFinset :=
+        have hfin : e₁.val.toFinset = a₁.toFinset :=
           Finset.eq_of_subset_of_card_le (fun v hv ↦ he₁ v (Sym2.mem_toFinset.mp hv)) (by omega)
         ext v; rw [← Sym2.mem_toFinset, hfin, Sym2.mem_toFinset]
-      have heq₂ : e₂.1 = a₂ := by
-        have hc1 : #e₂.1.toFinset = 2 :=
-          H.card_toFinset_mem_edgeFinset ⟨e₂.1, mem_edgeFinset.mpr e₂.2⟩
+      have heq₂ : e₂.val = a₂ := by
+        have hc1 : #e₂.val.toFinset = 2 :=
+          H.card_toFinset_mem_edgeFinset ⟨e₂.val, mem_edgeFinset.mpr e₂.property⟩
         have hc2 : #a₂.toFinset = 2 := H.card_toFinset_mem_edgeFinset ⟨a₂, ha₂⟩
-        have hfin : e₂.1.toFinset = a₂.toFinset :=
+        have hfin : e₂.val.toFinset = a₂.toFinset :=
           Finset.eq_of_subset_of_card_le (fun v hv ↦ he₂ v (Sym2.mem_toFinset.mp hv)) (by omega)
         ext v; rw [← Sym2.mem_toFinset, hfin, Sym2.mem_toFinset]
       have hne_e : e₁ ≠ e₂ := fun h ↦ hne (by rw [← heq₁, ← heq₂, h])
@@ -748,7 +759,8 @@ variable {W : Type*} [Fintype W] [DecidableEq W]
     (𝒟 : Finset (Finset W)) (H : SimpleGraph W) [DecidableRel H.Adj] :
     cliqueDecompIntersectionGraph 𝒟 ↪g
       cliqueDecompIntersectionGraph (𝒟 ∪ Hᶜ.singleEdgeCliqueDecomp) :=
-  let f : ↥𝒟 → ↥(𝒟 ∪ Hᶜ.singleEdgeCliqueDecomp) := fun D ↦ ⟨D.1, Finset.mem_union_left _ D.2⟩
+  let f : ↥𝒟 → ↥(𝒟 ∪ Hᶜ.singleEdgeCliqueDecomp) :=
+      fun D ↦ ⟨D.val, Finset.mem_union_left _ D.property⟩
   have hf : Function.Injective f := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   { toFun := f
     inj' := hf

@@ -75,6 +75,8 @@ Mathlib `SimpleGraph` carriers under standard Lean axioms (`propext`, `Classical
   199–207, `doi:10.1016/0012-365x(92)90270-p`.
 - F. S. Roberts and J. H. Spencer, "A characterization of clique graphs," *J. Combin. Theory Ser. B*
   **10** (1971), no. 2, 102–108, `doi:10.1016/0095-8956(71)90070-0`.
+* Mauricio Islas-Gómez, Rafael Villarroel-Flores, *On the homotopy type of the iterated clique
+  graphs of low degree*, arXiv:2205.09237 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,16 +207,16 @@ def MaxCliqueVertex (G : SimpleGraph V) : Type _ :=
 
 /-- Extensionality for `PaperLib.SimpleGraph.MaxCliqueVertex`. -/
 @[ext]
-theorem MaxCliqueVertex.ext {G : SimpleGraph V} {q₁ q₂ : MaxCliqueVertex G} (h : q₁.1 = q₂.1) :
+theorem MaxCliqueVertex.ext {G : SimpleGraph V} {q₁ q₂ : MaxCliqueVertex G} (h : q₁.val = q₂.val) :
     q₁ = q₂ := Subtype.ext h
 
 /-- The underlying finset of a `MaxCliqueVertex` is nonempty. -/
-theorem MaxCliqueVertex.nonempty {G : SimpleGraph V} (q : MaxCliqueVertex G) : q.1.Nonempty :=
-  q.2.nonempty
+theorem MaxCliqueVertex.nonempty {G : SimpleGraph V} (q : MaxCliqueVertex G) : q.val.Nonempty :=
+  q.property.nonempty
 
 /-- The underlying finset of a `MaxCliqueVertex` is a clique in `G`. -/
 theorem MaxCliqueVertex.isClique {G : SimpleGraph V} (q : MaxCliqueVertex G) :
-    G.IsClique (q.1 : Set V) := q.2.isClique
+    G.IsClique (q.val : Set V) := q.property.isClique
 
 /-- Decidable equality on `MaxCliqueVertex G` when `V` has decidable equality. -/
 instance instDecidableEqMaxCliqueVertex [DecidableEq V] (G : SimpleGraph V) :
@@ -225,7 +227,7 @@ instance instDecidableEqMaxCliqueVertex [DecidableEq V] (G : SimpleGraph V) :
 @[expose]
 instance instFiniteMaxCliqueVertex [Finite V] (G : SimpleGraph V) :
     Finite (MaxCliqueVertex G) :=
-  Finite.of_injective (fun q : MaxCliqueVertex G ↦ (q.1 : Set V))
+  Finite.of_injective (fun q : MaxCliqueVertex G ↦ (q.val : Set V))
     fun _ _ h ↦ MaxCliqueVertex.ext (Finset.coe_inj.mp h)
 
 /-- `Fintype` instance on `MaxCliqueVertex G` requiring only `[Fintype V]`. -/
@@ -236,24 +238,24 @@ noncomputable instance instFintypeMaxCliqueVertex [Fintype V] (G : SimpleGraph V
 /-- The **clique graph** `K(G)` of `G`: vertices are maximal nonempty cliques of `G`, and two
 distinct maximal cliques are adjacent iff they share a vertex. -/
 def maxCliqueGraph (G : SimpleGraph V) : SimpleGraph (MaxCliqueVertex G) where
-  Adj q₁ q₂ := q₁ ≠ q₂ ∧ ∃ v ∈ q₁.1, v ∈ q₂.1
+  Adj q₁ q₂ := q₁ ≠ q₂ ∧ ∃ v ∈ q₁.val, v ∈ q₂.val
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, let ⟨v, h₁, h₂⟩ := h.2; ⟨v, h₂, h₁⟩⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.maxCliqueGraph` adjacency. -/
 lemma maxCliqueGraph_def (G : SimpleGraph V) :
-    (maxCliqueGraph G).Adj = fun q₁ q₂ ↦ q₁ ≠ q₂ ∧ ∃ v ∈ q₁.1, v ∈ q₂.1 := by rfl
+    (maxCliqueGraph G).Adj = fun q₁ q₂ ↦ q₁ ≠ q₂ ∧ ∃ v ∈ q₁.val, v ∈ q₂.val := by rfl
 
 /-- Adjacency characterization for `PaperLib.SimpleGraph.maxCliqueGraph`. -/
 @[simp, grind =]
 theorem maxCliqueGraph_adj (G : SimpleGraph V) (q₁ q₂ : MaxCliqueVertex G) :
-    (maxCliqueGraph G).Adj q₁ q₂ ↔ q₁ ≠ q₂ ∧ ∃ v ∈ q₁.1, v ∈ q₂.1 := Iff.rfl
+    (maxCliqueGraph G).Adj q₁ q₂ ↔ q₁ ≠ q₂ ∧ ∃ v ∈ q₁.val, v ∈ q₂.val := Iff.rfl
 
 /-- Intersection characterization of `PaperLib.SimpleGraph.maxCliqueGraph` adjacency when
 `[DecidableEq V]`. -/
 theorem maxCliqueGraph_adj_iff_inter [DecidableEq V] (G : SimpleGraph V)
     (q₁ q₂ : MaxCliqueVertex G) :
-    (maxCliqueGraph G).Adj q₁ q₂ ↔ q₁ ≠ q₂ ∧ (q₁.1 ∩ q₂.1).Nonempty := by
+    (maxCliqueGraph G).Adj q₁ q₂ ↔ q₁ ≠ q₂ ∧ (q₁.val ∩ q₂.val).Nonempty := by
   simp [Finset.Nonempty, Finset.mem_inter]
 
 /-- Decidability of adjacency in `maxCliqueGraph G` when `V` has decidable equality. -/
@@ -263,7 +265,8 @@ instance instDecidableRelMaxCliqueGraphAdj [DecidableEq V] (G : SimpleGraph V) :
 
 private lemma maxCliqueGraph_reachable_of_walk {G : SimpleGraph V} [Finite V] {u v : V}
     (p : G.Walk u v) :
-    ∀ {q₁ q₂ : MaxCliqueVertex G}, u ∈ q₁.1 → v ∈ q₂.1 → (maxCliqueGraph G).Reachable q₁ q₂ := by
+    ∀ {q₁ q₂ : MaxCliqueVertex G}, u ∈ q₁.val → v ∈ q₂.val →
+        (maxCliqueGraph G).Reachable q₁ q₂ := by
   induction p with
   | nil =>
     intro q₁ q₂ hu₁ hu₂
@@ -366,8 +369,9 @@ theorem Connected.iterMaxCliqueGraph {G : SimpleGraph V} [Finite V] (hG : G.Conn
 /-- A graph isomorphism induces a bijection between maximal-clique vertex types. -/
 def Iso.maxCliqueVertexEquiv {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     MaxCliqueVertex G ≃ MaxCliqueVertex H where
-  toFun q := ⟨q.1.map e.toEquiv.toEmbedding, (Iso.isMaximalClique_map_iff e).mpr q.2⟩
-  invFun q := ⟨q.1.map e.symm.toEquiv.toEmbedding, (Iso.isMaximalClique_map_iff e.symm).mpr q.2⟩
+  toFun q := ⟨q.val.map e.toEquiv.toEmbedding, (Iso.isMaximalClique_map_iff e).mpr q.property⟩
+  invFun q := ⟨q.val.map e.symm.toEquiv.toEmbedding,
+      (Iso.isMaximalClique_map_iff e.symm).mpr q.property⟩
   left_inv q := MaxCliqueVertex.ext <| by
     ext v
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
@@ -382,12 +386,12 @@ def Iso.maxCliqueVertexEquiv {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g
 @[simp, grind =]
 theorem Iso.maxCliqueVertexEquiv_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (q : MaxCliqueVertex G) :
-    (Iso.maxCliqueVertexEquiv e q).1 = q.1.map e.toEquiv.toEmbedding := by rfl
+    (Iso.maxCliqueVertexEquiv e q).val = q.val.map e.toEquiv.toEmbedding := by rfl
 
 @[simp, grind =]
 theorem Iso.maxCliqueVertexEquiv_symm_apply_val {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (q : MaxCliqueVertex H) :
-    ((Iso.maxCliqueVertexEquiv e).symm q).1 = q.1.map e.symm.toEquiv.toEmbedding := by rfl
+    ((Iso.maxCliqueVertexEquiv e).symm q).val = q.val.map e.symm.toEquiv.toEmbedding := by rfl
 
 /-- A graph isomorphism induces an isomorphism between clique graphs. -/
 def Iso.maxCliqueGraph {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
@@ -404,7 +408,7 @@ def Iso.maxCliqueGraph {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
 @[simp, grind =]
 theorem Iso.maxCliqueGraph_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (q : MaxCliqueVertex G) :
-    (Iso.maxCliqueGraph e q).1 = q.1.map e.toEquiv.toEmbedding := by rfl
+    (Iso.maxCliqueGraph e q).val = q.val.map e.toEquiv.toEmbedding := by rfl
 
 /-- A graph isomorphism induces isomorphisms on all iterated clique graphs. -/
 def Iso.iterMaxCliqueGraph {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
@@ -644,7 +648,7 @@ private lemma hasDominationSubgraph_isDismantlable_aux {W : Type*} [Fintype W]
   | zero =>
     intro V _ G hcard ⟨S, ⟨e⟩, _⟩
     obtain ⟨w⟩ := hH.nonempty
-    have hV : Nonempty V := ⟨(e w).1⟩
+    have hV : Nonempty V := ⟨(e w).val⟩
     have hpos := Fintype.card_pos (α := V)
     omega
   | succ n ih =>
@@ -662,21 +666,21 @@ private lemma hasDominationSubgraph_isDismantlable_aux {W : Type*} [Fintype W]
       let S' : Set ({x}ᶜ : Set V) := Subtype.val ⁻¹' S
       let gSub : (G.induce ({x}ᶜ : Set V)).induce S' ≃g G.induce S :=
         { toEquiv :=
-            { toFun := fun z ↦ ⟨z.1.1, z.2⟩
-              invFun := fun z ↦ ⟨⟨z.1, fun hzx ↦ hx (hzx ▸ z.2)⟩, z.2⟩
+            { toFun := fun z ↦ ⟨z.val.val, z.property⟩
+              invFun := fun z ↦ ⟨⟨z.val, fun hzx ↦ hx (hzx ▸ z.property)⟩, z.property⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           map_rel_iff' := Iff.rfl }
       have hdom' : HasDominationSubgraph (G.induce ({x}ᶜ : Set V)) H := by
         refine ⟨S', ⟨e.trans gSub.symm⟩, fun u hu ↦ ?_⟩
-        obtain ⟨h, hhS, huh⟩ := hdom u.1 hu
+        obtain ⟨h, hhS, huh⟩ := hdom u.val hu
         have hhx : h ≠ x := fun heq ↦ hx (heq ▸ hhS)
         refine ⟨⟨h, hhx⟩, hhS, fun w hw ↦ ?_⟩
-        have hwu : w.1 ∈ G.closedNeighborSet u.1 := by
+        have hwu : w.val ∈ G.closedNeighborSet u.val := by
           rcases ((G.induce ({x}ᶜ : Set V)).mem_closedNeighborSet u w).mp hw with hwu | hadj
-          · exact (G.mem_closedNeighborSet u.1 w.1).mpr (Or.inl (congrArg Subtype.val hwu))
-          · exact (G.mem_closedNeighborSet u.1 w.1).mpr (Or.inr hadj)
-        rcases (G.mem_closedNeighborSet h w.1).mp (huh hwu) with heq | hadjh
+          · exact (G.mem_closedNeighborSet u.val w.val).mpr (Or.inl (congrArg Subtype.val hwu))
+          · exact (G.mem_closedNeighborSet u.val w.val).mpr (Or.inr hadj)
+        rcases (G.mem_closedNeighborSet h w.val).mp (huh hwu) with heq | hadjh
         · exact ((G.induce ({x}ᶜ : Set V)).mem_closedNeighborSet ⟨h, hhx⟩ w).mpr
             (Or.inl (Subtype.ext heq))
         · exact ((G.induce ({x}ᶜ : Set V)).mem_closedNeighborSet ⟨h, hhx⟩ w).mpr (Or.inr hadjh)
@@ -709,9 +713,9 @@ theorem HasDominationSubgraph.maxCliqueGraph [Finite V]
   have _ : Fintype V := Fintype.ofFinite V
   have _ : Fintype S := Fintype.ofFinite S
   have hex_ext : ∀ q' : MaxCliqueVertex G', ∃ q : MaxCliqueVertex G,
-      q'.1.map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ q.1 := by
+      q'.val.map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ q.val := by
     intro q'
-    let qs : Finset V := q'.1.map ⟨Subtype.val, Subtype.val_injective⟩
+    let qs : Finset V := q'.val.map ⟨Subtype.val, Subtype.val_injective⟩
     have hqsn : qs.Nonempty := by
       obtain ⟨⟨v, hvS⟩, hv⟩ := q'.nonempty
       exact ⟨v, Finset.mem_map.mpr ⟨⟨v, hvS⟩, hv, rfl⟩⟩
@@ -723,10 +727,10 @@ theorem HasDominationSubgraph.maxCliqueGraph [Finite V]
     obtain ⟨q, hqmax, hsub⟩ := exists_subset_isMaximalClique G hqsn hqscl
     exact ⟨⟨q, hqmax⟩, hsub⟩
   let φFun : MaxCliqueVertex G' → MaxCliqueVertex G := fun q' ↦ Classical.choose (hex_ext q')
-  have hφ_sub : ∀ (q' : MaxCliqueVertex G') {s : S}, s ∈ q'.1 → s.1 ∈ (φFun q').1 :=
+  have hφ_sub : ∀ (q' : MaxCliqueVertex G') {s : S}, s ∈ q'.val → s.val ∈ (φFun q').val :=
     fun q' _ hs ↦ (Classical.choose_spec (hex_ext q')) (Finset.mem_map.mpr ⟨_, hs, rfl⟩)
-  have hφ_inter_S : ∀ (q' : MaxCliqueVertex G') {s : S}, s.1 ∈ (φFun q').1 → s ∈ q'.1 :=
-    fun q' _ hs ↦ q'.2.mem_iff_forall_adj.mpr fun _ ht hst ↦
+  have hφ_inter_S : ∀ (q' : MaxCliqueVertex G') {s : S}, s.val ∈ (φFun q').val → s ∈ q'.val :=
+    fun q' _ hs ↦ q'.property.mem_iff_forall_adj.mpr fun _ ht hst ↦
       (φFun q').isClique hs (hφ_sub q' ht) (fun heq ↦ hst (Subtype.ext heq))
   have hφ_inj : Function.Injective φFun := fun q₁' q₂' heq ↦ MaxCliqueVertex.ext <| Finset.ext
     fun s ↦ ⟨fun hs ↦ hφ_inter_S q₂' (heq ▸ hφ_sub q₁' hs),
@@ -738,40 +742,41 @@ theorem HasDominationSubgraph.maxCliqueGraph [Finite V]
       map_rel_iff' := fun {q₁' q₂'} ↦ by
         simp only [maxCliqueGraph_adj, ne_eq]
         refine ⟨fun ⟨hne, x, hx₁, hx₂⟩ ↦ ⟨fun heq ↦ hne (congrArg φFun heq), ?_⟩,
-          fun ⟨hne, s, hs₁, hs₂⟩ ↦ ⟨hφ_inj.ne hne, s.1, hφ_sub q₁' hs₁, hφ_sub q₂' hs₂⟩⟩
+          fun ⟨hne, s, hs₁, hs₂⟩ ↦ ⟨hφ_inj.ne hne, s.val, hφ_sub q₁' hs₁, hφ_sub q₂' hs₂⟩⟩
         by_cases hxS : x ∈ S
         · exact ⟨⟨x, hxS⟩, hφ_inter_S q₁' hx₁, hφ_inter_S q₂' hx₂⟩
         · obtain ⟨h, hhS, hxh⟩ := hdom x hxS
-          exact ⟨⟨h, hhS⟩, hφ_inter_S q₁' (hxh.mem_isMaximalClique (φFun q₁').2 hx₁),
-            hφ_inter_S q₂' (hxh.mem_isMaximalClique (φFun q₂').2 hx₂)⟩ }
+          exact ⟨⟨h, hhS⟩, hφ_inter_S q₁' (hxh.mem_isMaximalClique (φFun q₁').property hx₁),
+            hφ_inter_S q₂' (hxh.mem_isMaximalClique (φFun q₂').property hx₂)⟩ }
   refine ⟨Set.range φ, ⟨φ.isoInduceRange⟩, fun q _ ↦ ?_⟩
-  let qS : Finset S := Finset.univ.filter fun s : S ↦ s.1 ∈ q.1
+  let qS : Finset S := Finset.univ.filter fun s : S ↦ s.val ∈ q.val
   have hqSne : qS.Nonempty := by
     obtain ⟨v, hv⟩ := q.nonempty
     by_cases hvS : v ∈ S
     · exact ⟨⟨v, hvS⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩⟩
     · obtain ⟨h, hhS, hvh⟩ := hdom v hvS
-      exact ⟨⟨h, hhS⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvh.mem_isMaximalClique q.2 hv⟩⟩
+      exact ⟨⟨h, hhS⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvh.mem_isMaximalClique
+          q.property hv⟩⟩
   have hqScl : G'.IsClique (qS : Set S) := fun a ha b hb hab ↦ q.isClique
     (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
     (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2 (Subtype.coe_ne_coe.mpr hab)
   obtain ⟨q', hq'max, hq'sub⟩ := exists_subset_isMaximalClique G' hqSne hqScl
   let q'v : MaxCliqueVertex G' := ⟨q', hq'max⟩
   refine ⟨φ q'v, ⟨q'v, rfl⟩, fun r hr ↦ ?_⟩
-  have hex_x : ∃ x : V, x ∈ q.1 ∧ x ∈ r.1 := by
+  have hex_x : ∃ x : V, x ∈ q.val ∧ x ∈ r.val := by
     rcases ((PaperLib.SimpleGraph.maxCliqueGraph G).mem_closedNeighborSet q r).mp hr with
       hqr | hadj
     · subst hqr; obtain ⟨x, hx⟩ := r.nonempty; exact ⟨x, hx, hx⟩
     · exact ((maxCliqueGraph_adj G q r).mp hadj).2
   obtain ⟨x, hxq, hxr⟩ := hex_x
-  have hex_y : ∃ y : V, y ∈ (φ q'v).1 ∧ y ∈ r.1 := by
+  have hex_y : ∃ y : V, y ∈ (φ q'v).val ∧ y ∈ r.val := by
     by_cases hxS : x ∈ S
     · have hxS' : (⟨x, hxS⟩ : S) ∈ qS := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxq⟩
       exact ⟨x, hφ_sub q'v (hq'sub hxS'), hxr⟩
     · obtain ⟨h, hhS, hxh⟩ := hdom x hxS
       have hhS' : (⟨h, hhS⟩ : S) ∈ qS :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxh.mem_isMaximalClique q.2 hxq⟩
-      exact ⟨h, hφ_sub q'v (hq'sub hhS'), hxh.mem_isMaximalClique r.2 hxr⟩
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxh.mem_isMaximalClique q.property hxq⟩
+      exact ⟨h, hφ_sub q'v (hq'sub hhS'), hxh.mem_isMaximalClique r.property hxr⟩
   obtain ⟨y, hyφ, hyr⟩ := hex_y
   exact ((PaperLib.SimpleGraph.maxCliqueGraph G).mem_closedNeighborSet (φ q'v) r).mpr (by
     by_cases heq : r = φ q'v
@@ -820,36 +825,36 @@ condition. -/
 theorem isCliqueHelly_iff_forall_finset {G : SimpleGraph V} [Finite V] :
     IsCliqueHelly G ↔
       ∀ S : Finset (MaxCliqueVertex G), S.Nonempty →
-        (∀ q₁ ∈ S, ∀ q₂ ∈ S, ∃ w : V, w ∈ q₁.1 ∧ w ∈ q₂.1) →
-          ∃ v : V, ∀ q ∈ S, v ∈ q.1 := by
+        (∀ q₁ ∈ S, ∀ q₂ ∈ S, ∃ w : V, w ∈ q₁.val ∧ w ∈ q₂.val) →
+          ∃ v : V, ∀ q ∈ S, v ∈ q.val := by
   classical
   have _ : Fintype V := Fintype.ofFinite V
   refine ⟨fun hG S hSne hpair ↦ ?_, fun hF S hSF hSne hpair ↦ ?_⟩
   · let F : Set (Set V) :=
-      (fun q : MaxCliqueVertex G ↦ (q.1 : Set V)) '' (S : Set (MaxCliqueVertex G))
+      (fun q : MaxCliqueVertex G ↦ (q.val : Set V)) '' (S : Set (MaxCliqueVertex G))
     have hFsub : F ⊆ {s : Set V | ∃ q : Finset V, IsMaximalClique G q ∧ (q : Set V) = s} := by
-      rintro _ ⟨q, _, rfl⟩; exact ⟨q.1, q.2, rfl⟩
+      rintro _ ⟨q, _, rfl⟩; exact ⟨q.val, q.property, rfl⟩
     have hFpair : ∀ A ∈ F, ∀ B ∈ F, (A ∩ B).Nonempty := by
       rintro _ ⟨q₁, hq₁, rfl⟩ _ ⟨q₂, hq₂, rfl⟩
       obtain ⟨w, hw₁, hw₂⟩ := hpair q₁ hq₁ q₂ hq₂
       exact ⟨w, hw₁, hw₂⟩
     obtain ⟨v, hv⟩ := hG F hFsub (hSne.to_set.image _) hFpair
-    exact ⟨v, fun q hq ↦ (Set.mem_iInter₂.mp hv) (q.1 : Set V) ⟨q, hq, rfl⟩⟩
+    exact ⟨v, fun q hq ↦ (Set.mem_iInter₂.mp hv) (q.val : Set V) ⟨q, hq, rfl⟩⟩
   · have hSfin : S.Finite := Set.toFinite S
     let Sf : Finset (Set V) := hSfin.toFinset
-    have hSf_sub : ∀ A ∈ Sf, ∃ q : MaxCliqueVertex G, (q.1 : Set V) = A := fun A hA ↦ by
+    have hSf_sub : ∀ A ∈ Sf, ∃ q : MaxCliqueVertex G, (q.val : Set V) = A := fun A hA ↦ by
       obtain ⟨q, hq, hqA⟩ := hSF (hSfin.mem_toFinset.mp hA)
       exact ⟨⟨q, hq⟩, hqA⟩
     let Q : Finset (MaxCliqueVertex G) :=
-      Sf.attach.image fun A ↦ Classical.choose (hSf_sub A.1 A.2)
-    have hQ_mem : ∀ A ∈ S, ∃ q ∈ Q, (q.1 : Set V) = A := fun A hA ↦ by
+      Sf.attach.image fun A ↦ Classical.choose (hSf_sub A.val A.property)
+    have hQ_mem : ∀ A ∈ S, ∃ q ∈ Q, (q.val : Set V) = A := fun A hA ↦ by
       have hA' : A ∈ Sf := hSfin.mem_toFinset.mpr hA
       exact ⟨Classical.choose (hSf_sub A hA'),
         Finset.mem_image.mpr ⟨⟨A, hA'⟩, Finset.mem_attach _ _, rfl⟩,
         Classical.choose_spec (hSf_sub A hA')⟩
     have hQne : Q.Nonempty := by
       obtain ⟨A, hA⟩ := hSne; obtain ⟨q, hqQ, _⟩ := hQ_mem A hA; exact ⟨q, hqQ⟩
-    have hQpair : ∀ q₁ ∈ Q, ∀ q₂ ∈ Q, ∃ w : V, w ∈ q₁.1 ∧ w ∈ q₂.1 := by
+    have hQpair : ∀ q₁ ∈ Q, ∀ q₂ ∈ Q, ∃ w : V, w ∈ q₁.val ∧ w ∈ q₂.val := by
       intro q₁ hq₁ q₂ hq₂
       obtain ⟨⟨A, hA⟩, _, rfl⟩ := Finset.mem_image.mp hq₁
       obtain ⟨⟨B, hB⟩, _, rfl⟩ := Finset.mem_image.mp hq₂
@@ -867,7 +872,7 @@ when `[DecidableEq V]`. -/
 theorem isCliqueHelly_iff_forall_finset_inter {G : SimpleGraph V} [Finite V] [DecidableEq V] :
     IsCliqueHelly G ↔
       ∀ S : Finset (MaxCliqueVertex G), S.Nonempty →
-        (∀ q₁ ∈ S, ∀ q₂ ∈ S, (q₁.1 ∩ q₂.1).Nonempty) → ∃ v : V, ∀ q ∈ S, v ∈ q.1 := by
+        (∀ q₁ ∈ S, ∀ q₂ ∈ S, (q₁.val ∩ q₂.val).Nonempty) → ∃ v : V, ∀ q ∈ S, v ∈ q.val := by
   rw [isCliqueHelly_iff_forall_finset]
   simp [Finset.Nonempty, Finset.mem_inter]
 
@@ -900,12 +905,12 @@ theorem Iso.isCliqueHelly_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃
 /-- The **star** $x^*$ of a vertex `x` in `G`: the finset of all maximal cliques containing `x`. -/
 noncomputable def maxCliqueStar (G : SimpleGraph V) [Fintype V] [DecidableEq V] (x : V) :
     Finset (MaxCliqueVertex G) :=
-  Finset.univ.filter fun q ↦ x ∈ q.1
+  Finset.univ.filter fun q ↦ x ∈ q.val
 
 /-- Membership characterization for `PaperLib.SimpleGraph.maxCliqueStar`. -/
 @[simp, grind =]
 theorem mem_maxCliqueStar_iff [Fintype V] [DecidableEq V] (G : SimpleGraph V) (x : V)
-    (q : MaxCliqueVertex G) : q ∈ maxCliqueStar G x ↔ x ∈ q.1 := by simp [maxCliqueStar]
+    (q : MaxCliqueVertex G) : q ∈ maxCliqueStar G x ↔ x ∈ q.val := by simp [maxCliqueStar]
 
 private lemma isClique_maxCliqueStar [Fintype V] [DecidableEq V] (G : SimpleGraph V) (x : V) :
     (maxCliqueGraph G).IsClique (maxCliqueStar G x : Set (MaxCliqueVertex G)) := by
@@ -922,7 +927,7 @@ private lemma isDominatedBy_iff_maxCliqueStar_subset [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (x y : V) :
     IsClosedDominatedBy G x y ↔ maxCliqueStar G x ⊆ maxCliqueStar G y := by
   refine ⟨fun hxy q hq ↦ ?_, fun hsub w hw ↦ ?_⟩
-  · rw [mem_maxCliqueStar_iff] at hq ⊢; exact hxy.mem_isMaximalClique q.2 hq
+  · rw [mem_maxCliqueStar_iff] at hq ⊢; exact hxy.mem_isMaximalClique q.property hq
   · have hcl : G.IsClique (({x, w} : Finset V) : Set V) := by
       rw [Finset.coe_insert, Finset.coe_singleton, isClique_pair]
       rintro _
@@ -951,17 +956,17 @@ lemma isNormalVertex_def [Fintype V] [DecidableEq V] (G : SimpleGraph V) (x : V)
 /-- A **necktie** of `G` is a maximal clique `Q` of `maxCliqueGraph G` with empty common
 intersection $\bigcap_{q \in Q} q = \emptyset$. -/
 def IsNecktie (G : SimpleGraph V) (Q : Finset (MaxCliqueVertex G)) : Prop :=
-  IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.1
+  IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.val
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.IsNecktie`. -/
 lemma isNecktie_def (G : SimpleGraph V) (Q : Finset (MaxCliqueVertex G)) :
-    IsNecktie G Q = (IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.1) := by
+    IsNecktie G Q = (IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.val) := by
   rfl
 
 /-- Logical characterization of `PaperLib.SimpleGraph.IsNecktie`. -/
 @[grind =]
 theorem isNecktie_iff {G : SimpleGraph V} {Q : Finset (MaxCliqueVertex G)} :
-    IsNecktie G Q ↔ IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.1 :=
+    IsNecktie G Q ↔ IsMaximalClique (maxCliqueGraph G) Q ∧ ¬ ∃ v : V, ∀ q ∈ Q, v ∈ q.val :=
   Iff.rfl
 
 /-- A finite graph is clique-Helly if and only if it has no neckties. -/
@@ -983,11 +988,11 @@ theorem isCliqueHelly_iff_forall_not_isNecktie {G : SimpleGraph V} [Finite V] :
 
 private lemma exists_maxCliqueStar_eq_of_isHelly {G : SimpleGraph V} [Fintype V] [DecidableEq V]
     (hG : IsCliqueHelly G) (Q : MaxCliqueVertex (maxCliqueGraph G)) :
-    ∃ x : V, Q.1 = maxCliqueStar G x := by
-  have hno := (isCliqueHelly_iff_forall_not_isNecktie (G := G)).mp hG Q.1
+    ∃ x : V, Q.val = maxCliqueStar G x := by
+  have hno := (isCliqueHelly_iff_forall_not_isNecktie (G := G)).mp hG Q.val
   rw [isNecktie_iff, not_and, not_not] at hno
-  obtain ⟨x, hx⟩ := hno Q.2
-  exact ⟨x, (Q.2.eq_of_subset (isClique_maxCliqueStar G x) fun q hq ↦
+  obtain ⟨x, hx⟩ := hno Q.property
+  exact ⟨x, (Q.property.eq_of_subset (isClique_maxCliqueStar G x) fun q hq ↦
     (mem_maxCliqueStar_iff G x q).mpr (hx q hq)).symm⟩
 
 /-- Escalante (1973): the clique graph of a finite Helly graph is Helly. -/
@@ -999,7 +1004,7 @@ theorem IsCliqueHelly.maxCliqueGraph {G : SimpleGraph V} [Finite V] (hG : IsCliq
   intro 𝒬 h𝒬ne h𝒬pair
   let rep : MaxCliqueVertex (PaperLib.SimpleGraph.maxCliqueGraph G) → V :=
     fun Q ↦ Classical.choose (exists_maxCliqueStar_eq_of_isHelly hG Q)
-  have hrep : ∀ Q, Q.1 = maxCliqueStar G (rep Q) :=
+  have hrep : ∀ Q, Q.val = maxCliqueStar G (rep Q) :=
     fun Q ↦ Classical.choose_spec (exists_maxCliqueStar_eq_of_isHelly hG Q)
   let C : Finset V := 𝒬.image rep
   have hCcl : G.IsClique (C : Set V) := by
@@ -1032,7 +1037,7 @@ theorem IsCliqueHelly.hasDominationSubgraph_maxCliqueGraph_sq {G : SimpleGraph V
   have hfinV : Fintype V := Fintype.ofFinite V
   let rep : MaxCliqueVertex (PaperLib.SimpleGraph.maxCliqueGraph G) → V :=
     fun Q ↦ Classical.choose (exists_maxCliqueStar_eq_of_isHelly hG Q)
-  have hrep : ∀ Q, Q.1 = maxCliqueStar G (rep Q) :=
+  have hrep : ∀ Q, Q.val = maxCliqueStar G (rep Q) :=
     fun Q ↦ Classical.choose_spec (exists_maxCliqueStar_eq_of_isHelly hG Q)
   have hrep_inj : Function.Injective rep := fun Q₁ Q₂ heq ↦
     MaxCliqueVertex.ext (by rw [hrep Q₁, hrep Q₂, heq])
@@ -1212,8 +1217,8 @@ theorem isCliqueHelly_top {V : Type*} [Finite V] : IsCliqueHelly (⊤ : SimpleGr
   intro S hSne _
   obtain ⟨q₀, _⟩ := hSne
   have hall : ∀ q ∈ S, q = q₀ := fun q _ ↦ MaxCliqueVertex.ext
-    ((q.2.eq_of_subset (by simp) (Finset.subset_univ _)).symm.trans
-      (q₀.2.eq_of_subset (by simp) (Finset.subset_univ _)))
+    ((q.property.eq_of_subset (by simp) (Finset.subset_univ _)).symm.trans
+      (q₀.property.eq_of_subset (by simp) (Finset.subset_univ _)))
   obtain ⟨v, hv⟩ := q₀.nonempty
   exact ⟨v, fun q hq ↦ (hall q hq) ▸ hv⟩
 
@@ -1248,17 +1253,17 @@ theorem isCliqueHelly_cycleGraph_four : IsCliqueHelly (cycleGraph 4) := by
   rw [isCliqueHelly_iff_forall_finset]
   intro S _ hpair
   have hmem : ∀ q ∈ S,
-      q.1 = {0, 1} ∨ q.1 = {1, 2} ∨ q.1 = {2, 3} ∨ q.1 = {3, 0} :=
-    fun q _ ↦ cycleGraph_four_clique_mem_edges q.2
+      q.val = {0, 1} ∨ q.val = {1, 2} ∨ q.val = {2, 3} ∨ q.val = {3, 0} :=
+    fun q _ ↦ cycleGraph_four_clique_mem_edges q.property
   have hno : ∀ {a b : Finset (Fin 4)}, Disjoint a b →
-      ¬ ((∃ q₁ ∈ S, q₁.1 = a) ∧ (∃ q₂ ∈ S, q₂.1 = b)) := by
+      ¬ ((∃ q₁ ∈ S, q₁.val = a) ∧ (∃ q₂ ∈ S, q₂.val = b)) := by
     rintro a b hdisj ⟨⟨q₁, hq₁, h1⟩, ⟨q₂, hq₂, h2⟩⟩
     obtain ⟨w, hw₁, hw₂⟩ := hpair q₁ hq₁ q₂ hq₂
     exact Finset.disjoint_left.mp hdisj (h1 ▸ hw₁) (h2 ▸ hw₂)
   have hno_01_23 := hno (by decide : Disjoint ({0, 1} : Finset (Fin 4)) {2, 3})
   have hno_12_30 := hno (by decide : Disjoint ({1, 2} : Finset (Fin 4)) {3, 0})
-  by_cases h01 : ∃ q ∈ S, q.1 = {0, 1}
-  · by_cases h12 : ∃ q ∈ S, q.1 = {1, 2}
+  by_cases h01 : ∃ q ∈ S, q.val = {0, 1}
+  · by_cases h12 : ∃ q ∈ S, q.val = {1, 2}
     · refine ⟨1, fun q hq ↦ ?_⟩
       rcases hmem q hq with h | h | h | h
       · simp [h]
@@ -1271,8 +1276,8 @@ theorem isCliqueHelly_cycleGraph_four : IsCliqueHelly (cycleGraph 4) := by
       · exact absurd ⟨q, hq, h⟩ h12
       · exact absurd ⟨h01, q, hq, h⟩ hno_01_23
       · simp [h]
-  · by_cases h23 : ∃ q ∈ S, q.1 = {2, 3}
-    · by_cases h12 : ∃ q ∈ S, q.1 = {1, 2}
+  · by_cases h23 : ∃ q ∈ S, q.val = {2, 3}
+    · by_cases h12 : ∃ q ∈ S, q.val = {1, 2}
       · refine ⟨2, fun q hq ↦ ?_⟩
         rcases hmem q hq with h | h | h | h
         · exact absurd ⟨q, hq, h⟩ h01
@@ -1285,7 +1290,7 @@ theorem isCliqueHelly_cycleGraph_four : IsCliqueHelly (cycleGraph 4) := by
         · exact absurd ⟨q, hq, h⟩ h12
         · simp [h]
         · simp [h]
-    · by_cases h12 : ∃ q ∈ S, q.1 = {1, 2}
+    · by_cases h12 : ∃ q ∈ S, q.val = {1, 2}
       · refine ⟨1, fun q hq ↦ ?_⟩
         rcases hmem q hq with h | h | h | h
         · exact absurd ⟨q, hq, h⟩ h01
@@ -1352,7 +1357,7 @@ theorem not_isCliqueHelly_octahedralGraph_three : ¬ IsCliqueHelly (octahedralGr
     ⟨{(0, 1), (1, 0), (2, 0)}, octahedralGraph_three_maximal_clique_triple 1 0 0⟩
   have hS : ∀ p₁ ∈ ({q₁, q₂, q₃} : Finset (MaxCliqueVertex (octahedralGraph 3))),
       ∀ p₂ ∈ ({q₁, q₂, q₃} : Finset (MaxCliqueVertex (octahedralGraph 3))),
-      ∃ w : Fin 3 × Fin 2, w ∈ p₁.1 ∧ w ∈ p₂.1 := by
+      ∃ w : Fin 3 × Fin 2, w ∈ p₁.val ∧ w ∈ p₂.val := by
     intro p₁ hp₁ p₂ hp₂
     simp only [Finset.mem_insert, Finset.mem_singleton] at hp₁ hp₂
     rcases hp₁ with rfl | rfl | rfl <;> rcases hp₂ with rfl | rfl | rfl
@@ -1366,9 +1371,9 @@ theorem not_isCliqueHelly_octahedralGraph_three : ¬ IsCliqueHelly (octahedralGr
     · exact ⟨(2, 0), by simp [q₃], by simp [q₂]⟩
     · exact ⟨(0, 1), by simp [q₃], by simp [q₃]⟩
   obtain ⟨v, hv⟩ := hHelly {q₁, q₂, q₃} (Finset.insert_nonempty _ _) hS
-  have hv₁ : v ∈ q₁.1 := hv q₁ (by simp)
-  have hv₂ : v ∈ q₂.1 := hv q₂ (by simp)
-  have hv₃ : v ∈ q₃.1 := hv q₃ (by simp)
+  have hv₁ : v ∈ q₁.val := hv q₁ (by simp)
+  have hv₂ : v ∈ q₂.val := hv q₂ (by simp)
+  have hv₃ : v ∈ q₃.val := hv q₃ (by simp)
   rcases v with ⟨i, j⟩
   fin_cases i <;> fin_cases j <;> simp [q₁, q₂, q₃] at hv₁ hv₂ hv₃
 

@@ -69,6 +69,11 @@ canonical `SimpleGraph` carriers, generalizing classical threshold graphs (`IsTh
   `SimpleGraph.thresholdNumber_compl_eq_or_pair`
 * `SimpleGraph.thresholdNumber_diamondGraph`, `SimpleGraph.thresholdNumber_pathGraph_four`,
   `SimpleGraph.thresholdNumber_cycleGraph_four`, `SimpleGraph.thresholdNumber_compl_cycleGraph_four`
+
+## References
+
+* Teeradej Kittipassorn, Thanaporn Sumalroj, *Multithreshold multipartite graphs with small
+  parts*, arXiv:2212.00745 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,8 +192,8 @@ theorem thresholdCount_init_of_lt {k : ℕ} {θ : Fin (k + 1) → ℝ} {x : ℝ}
   classical
   simp only [thresholdCount_eq_card_filter]
   refine Finset.card_bij (fun i hi ↦ ?_) ?_ ?_ ?_
-  · exact ⟨i.1, by
-      have hi_le : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
+  · exact ⟨i.val, by
+      have hi_le : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
       rcases hi_le.eq_or_lt with h | h
       · have heq : i = Fin.last k := Fin.ext h
         exact absurd (heq ▸ hlast) (not_lt_of_ge (Finset.mem_filter.mp hi).2)
@@ -231,20 +236,20 @@ theorem thresholdCount_neg_rev {k : ℕ} {θ : Fin k → ℝ} {x : ℝ} (havoid 
 
 theorem lt_thresholdCount_iff_apply_le {k : ℕ} {θ : Fin k → ℝ} (hθ : Monotone θ)
     {j : Fin k} {x : ℝ} :
-    j.1 < thresholdCount θ x ↔ θ j ≤ x := by
+    j.val < thresholdCount θ x ↔ θ j ≤ x := by
   classical
   rw [thresholdCount_eq_card_filter]
   exact Tuple.lt_card_le_iff_apply_le_of_monotone hθ
 
 theorem thresholdCount_le_iff_lt_apply {k : ℕ} {θ : Fin k → ℝ} (hθ : Monotone θ)
     {j : Fin k} {x : ℝ} :
-    thresholdCount θ x ≤ j.1 ↔ x < θ j := by
+    thresholdCount θ x ≤ j.val ↔ x < θ j := by
   rw [← not_lt, lt_thresholdCount_iff_apply_le hθ, not_le]
 
 theorem thresholdCount_eq_iff_of_monotone {k : ℕ} {θ : Fin k → ℝ} (hθ : Monotone θ)
     {m : ℕ} (hm : m ≤ k) {x : ℝ} :
     thresholdCount θ x = m ↔
-      (∀ i : Fin k, i.1 < m → θ i ≤ x) ∧ (∀ i : Fin k, m ≤ i.1 → x < θ i) := by
+      (∀ i : Fin k, i.val < m → θ i ≤ x) ∧ (∀ i : Fin k, m ≤ i.val → x < θ i) := by
   constructor
   · intro heq
     subst heq
@@ -271,9 +276,9 @@ theorem odd_thresholdCount_iff_exists {k : ℕ} {θ : Fin k → ℝ} (hθ : Mono
     refine ⟨j, hlt, (lt_thresholdCount_iff_apply_le hθ).mp (by dsimp only; omega), fun hj' ↦ ?_⟩
     exact (thresholdCount_le_iff_lt_apply hθ).mp (by dsimp only; omega)
   · rintro ⟨j, hj, hlo, hhi⟩
-    have h1 : ∀ i : Fin k, i.1 < 2 * j + 1 → θ i ≤ x := fun i hi ↦
+    have h1 : ∀ i : Fin k, i.val < 2 * j + 1 → θ i ≤ x := fun i hi ↦
       (hθ (Fin.le_def.mpr (by dsimp; omega))).trans hlo
-    have h2 : ∀ i : Fin k, 2 * j + 1 ≤ i.1 → x < θ i := by
+    have h2 : ∀ i : Fin k, 2 * j + 1 ≤ i.val → x < θ i := by
       intro i hi
       by_cases hk : 2 * j + 1 < k
       · exact lt_of_lt_of_le (hhi hk) (hθ (Fin.le_def.mpr hi))
@@ -293,7 +298,7 @@ structure IsKThresholdRep (G : SimpleGraph V) (k : ℕ) (r : V → ℝ) (θ : Fi
 theorem isKThresholdRep_iff (G : SimpleGraph V) (k : ℕ) (r : V → ℝ) (θ : Fin k → ℝ) :
     G.IsKThresholdRep k r θ ↔
       StrictMono θ ∧ ∀ ⦃u v : V⦄, u ≠ v → (G.Adj u v ↔ Odd (thresholdCount θ (r u + r v))) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.strictMono, h.adj_iff⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Predicate expressing that `G` admits a `k`-threshold representation. -/
 @[expose]
@@ -350,31 +355,31 @@ theorem exists_strictMono_avoiding {k : ℕ} {θ : Fin k → ℝ} (hθ : StrictM
       exact zero_lt_one
   let ε : ℝ := δ / (2 * ((k : ℝ) + 1))
   have hε : 0 < ε := by positivity
-  let θ' : Fin k → ℝ := fun i ↦ θ i - ((k - i.1 : ℕ) : ℝ) * ε
-  have hk_bound : ∀ i : Fin k, ((k - i.1 : ℕ) : ℝ) * ε < δ := by
+  let θ' : Fin k → ℝ := fun i ↦ θ i - ((k - i.val : ℕ) : ℝ) * ε
+  have hk_bound : ∀ i : Fin k, ((k - i.val : ℕ) : ℝ) * ε < δ := by
     intro i
-    have hle : ((k - i.1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.sub_le k i.1
+    have hle : ((k - i.val : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.sub_le k i.val
     have hk_lt : (k : ℝ) * ε < δ / 2 := by
       dsimp only [ε]
       have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
       rw [← mul_div_assoc, div_lt_div_iff₀ (by positivity) (by norm_num)]
       nlinarith
-    have hi_le : ((k - i.1 : ℕ) : ℝ) * ε ≤ (k : ℝ) * ε :=
+    have hi_le : ((k - i.val : ℕ) : ℝ) * ε ≤ (k : ℝ) * ε :=
       mul_le_mul_of_nonneg_right hle hε.le
     linarith
   refine ⟨θ', ?_, ?_, ?_⟩
   · intro i j hij
-    have hij_nat : i.1 < j.1 := Fin.lt_def.mp hij
-    have hlt_sub : k - j.1 < k - i.1 := Nat.sub_lt_sub_left i.isLt hij_nat
-    have hlt_real : ((k - j.1 : ℕ) : ℝ) * ε < ((k - i.1 : ℕ) : ℝ) * ε := by
+    have hij_nat : i.val < j.val := Fin.lt_def.mp hij
+    have hlt_sub : k - j.val < k - i.val := Nat.sub_lt_sub_left i.isLt hij_nat
+    have hlt_real : ((k - j.val : ℕ) : ℝ) * ε < ((k - i.val : ℕ) : ℝ) * ε := by
       gcongr
     have hlt_θ : θ i < θ j := hθ hij
     dsimp only [θ']
     linarith
   · intro x hx i
     by_cases hle : θ i ≤ x
-    · have hpos_shift : 0 < ((k - i.1 : ℕ) : ℝ) * ε := by
-        have hpos_diff : (0 : ℝ) < (k - i.1 : ℕ) := by
+    · have hpos_shift : 0 < ((k - i.val : ℕ) : ℝ) * ε := by
+        have hpos_diff : (0 : ℝ) < (k - i.val : ℕ) := by
           exact_mod_cast Nat.sub_pos_of_lt i.isLt
         positivity
       dsimp only [θ']
@@ -391,7 +396,7 @@ theorem exists_strictMono_avoiding {k : ℕ} {θ : Fin k → ℝ} (hθ : StrictM
       linarith
   · intro x hx i
     by_cases hle : θ i ≤ x
-    · have hpos_shift : 0 ≤ ((k - i.1 : ℕ) : ℝ) * ε := by positivity
+    · have hpos_shift : 0 ≤ ((k - i.val : ℕ) : ℝ) * ε := by positivity
       have hle' : θ' i ≤ x := by dsimp only [θ']; linarith
       exact ⟨fun _ ↦ hle, fun _ ↦ hle'⟩
     · have hlt : x < θ i := lt_of_not_ge hle
@@ -460,18 +465,18 @@ theorem IsKThresholdRep.snoc_large [Finite V] {k : ℕ} {r : V → ℝ} {θ : Fi
   refine ⟨a, ⟨?_, fun u v huv ↦ ?_⟩, hva⟩
   · intro i j hij
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp j.isLt) with hj_lt | hj_eq
-    · have hi_lt : i.1 < k := (Fin.lt_def.mp hij).trans hj_lt
-      have hi_eq : i = Fin.castSucc ⟨i.1, hi_lt⟩ := Fin.ext rfl
-      have hj_eq' : j = Fin.castSucc ⟨j.1, hj_lt⟩ := Fin.ext rfl
+    · have hi_lt : i.val < k := (Fin.lt_def.mp hij).trans hj_lt
+      have hi_eq : i = Fin.castSucc ⟨i.val, hi_lt⟩ := Fin.ext rfl
+      have hj_eq' : j = Fin.castSucc ⟨j.val, hj_lt⟩ := Fin.ext rfl
       rw [hi_eq, hj_eq', Fin.snoc_castSucc, Fin.snoc_castSucc]
       exact hrep.strictMono (Fin.lt_def.mpr (Fin.lt_def.mp hij))
     · have hj_last : j = Fin.last k := Fin.ext hj_eq
-      have hi_lt : i.1 < k := by
+      have hi_lt : i.val < k := by
         have := Fin.lt_def.mp hij
         omega
-      have hi_eq : i = Fin.castSucc ⟨i.1, hi_lt⟩ := Fin.ext rfl
+      have hi_eq : i = Fin.castSucc ⟨i.val, hi_lt⟩ := Fin.ext rfl
       rw [hi_eq, hj_last, Fin.snoc_castSucc, Fin.snoc_last]
-      exact hθa ⟨i.1, hi_lt⟩
+      exact hθa ⟨i.val, hi_lt⟩
   · rw [thresholdCount_snoc_of_lt θ (hva huv)]
     exact hrep.adj_iff huv
 
@@ -576,11 +581,11 @@ private lemma three_pow_pair_sum_inj {n : ℕ} :
   let hi₁ := max a₁ b₁
   let lo₂ := min a₂ b₂
   let hi₂ := max a₂ b₂
-  have hlt₁ : lo₁.1 < hi₁.1 := by
+  have hlt₁ : lo₁.val < hi₁.val := by
     rcases lt_or_gt_of_ne hab₁ with h | h
     · simpa [lo₁, hi₁, min_eq_left h.le, max_eq_right h.le] using Fin.lt_def.mp h
     · simpa [lo₁, hi₁, min_eq_right h.le, max_eq_left h.le] using Fin.lt_def.mp h
-  have hlt₂ : lo₂.1 < hi₂.1 := by
+  have hlt₂ : lo₂.val < hi₂.val := by
     rcases lt_or_gt_of_ne hab₂ with h | h
     · simpa [lo₂, hi₂, min_eq_left h.le, max_eq_right h.le] using Fin.lt_def.mp h
     · simpa [lo₂, hi₂, min_eq_right h.le, max_eq_left h.le] using Fin.lt_def.mp h
@@ -592,12 +597,12 @@ private lemma three_pow_pair_sum_inj {n : ℕ} :
     rcases le_total a₂ b₂ with h | h
     · simpa [lo₂, hi₂, min_eq_left h, max_eq_right h] using hs2_eq
     · simpa [lo₂, hi₂, min_eq_right h, max_eq_left h, Finset.pair_comm] using hs2_eq
-  have hsum_nat : 3 ^ lo₁.1 + 3 ^ hi₁.1 = 3 ^ lo₂.1 + 3 ^ hi₂.1 := by
-    have hsum1 : ∑ i ∈ s₁, (3 : ℝ) ^ (i : ℕ) = ((3 ^ lo₁.1 + 3 ^ hi₁.1 : ℕ) : ℝ) := by
+  have hsum_nat : 3 ^ lo₁.val + 3 ^ hi₁.val = 3 ^ lo₂.val + 3 ^ hi₂.val := by
+    have hsum1 : ∑ i ∈ s₁, (3 : ℝ) ^ (i : ℕ) = ((3 ^ lo₁.val + 3 ^ hi₁.val : ℕ) : ℝ) := by
       rw [hs1_pair, Finset.sum_pair (Fin.ne_of_lt hlt₁)]
       push_cast
       rfl
-    have hsum2 : ∑ i ∈ s₂, (3 : ℝ) ^ (i : ℕ) = ((3 ^ lo₂.1 + 3 ^ hi₂.1 : ℕ) : ℝ) := by
+    have hsum2 : ∑ i ∈ s₂, (3 : ℝ) ^ (i : ℕ) = ((3 ^ lo₂.val + 3 ^ hi₂.val : ℕ) : ℝ) := by
       rw [hs2_pair, Finset.sum_pair (Fin.ne_of_lt hlt₂)]
       push_cast
       rfl
@@ -607,10 +612,10 @@ private lemma three_pow_pair_sum_inj {n : ℕ} :
 
 private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
     let flipAt : Fin m → Bool := fun i ↦
-      if h : i.1 = 0 then b i
-      else b i != b ⟨i.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) zero_lt_one).trans i.isLt⟩
+      if h : i.val = 0 then b i
+      else b i != b ⟨i.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) zero_lt_one).trans i.isLt⟩
     ∀ (j : ℕ) (hjm : j ≤ m),
-      (Odd ((Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true).card) ↔
+      (Odd ((Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true).card) ↔
         ∃ hj : 0 < j, b ⟨j - 1, by omega⟩ = true) := by
   intro flipAt j hj
   induction j with
@@ -619,12 +624,12 @@ private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
   | succ j ih =>
     have hj_lt : j < m := hj
     have hj_le : j ≤ m := Nat.le_of_lt hj_lt
-    have hdecomp : (Finset.univ.filter fun i : Fin m ↦ i.1 < j + 1 ∧ flipAt i = true).card =
-        (Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true).card +
+    have hdecomp : (Finset.univ.filter fun i : Fin m ↦ i.val < j + 1 ∧ flipAt i = true).card =
+        (Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true).card +
           if flipAt ⟨j, hj_lt⟩ = true then 1 else 0 := by
       by_cases hfl : flipAt ⟨j, hj_lt⟩ = true
-      · have hset : (Finset.univ.filter fun i : Fin m ↦ i.1 < j + 1 ∧ flipAt i = true) =
-            insert ⟨j, hj_lt⟩ (Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true) := by
+      · have hset : (Finset.univ.filter fun i : Fin m ↦ i.val < j + 1 ∧ flipAt i = true) =
+            insert ⟨j, hj_lt⟩ (Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
           constructor
@@ -636,12 +641,12 @@ private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
             · exact ⟨Nat.lt_succ_self j, hfl⟩
             · exact ⟨Nat.lt_succ_of_lt hi, hf⟩
         have hnot : (⟨j, hj_lt⟩ : Fin m) ∉
-            Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true := by
+            Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true := by
           simp
         rw [hset, Finset.card_insert_of_notMem hnot]
         simp [hfl]
-      · have hset : (Finset.univ.filter fun i : Fin m ↦ i.1 < j + 1 ∧ flipAt i = true) =
-            Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true := by
+      · have hset : (Finset.univ.filter fun i : Fin m ↦ i.val < j + 1 ∧ flipAt i = true) =
+            Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           constructor
@@ -658,7 +663,7 @@ private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
     rw [hdecomp]
     simp only [Nat.succ_sub_one]
     rcases Nat.eq_zero_or_pos j with rfl | hj_pos
-    · have hzero : (Finset.univ.filter fun i : Fin m ↦ i.1 < 0 ∧ flipAt i = true).card = 0 := by
+    · have hzero : (Finset.univ.filter fun i : Fin m ↦ i.val < 0 ∧ flipAt i = true).card = 0 := by
         simp
       have hfl0 : flipAt ⟨0, hj_lt⟩ = b ⟨0, hj_lt⟩ := by simp [flipAt]
       rw [hzero, zero_add, hfl0]
@@ -670,7 +675,7 @@ private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
       have hfl_eq : flipAt ⟨j, hj_lt⟩ = (b ⟨j, hj_lt⟩ != b ⟨j - 1, by omega⟩) := by
         simp [flipAt, hj_pos.ne']
       rw [hfl_eq]
-      have hih' : Odd (Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true).card ↔
+      have hih' : Odd (Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true).card ↔
           b ⟨j - 1, by omega⟩ = true := by
         simpa [hj_pos] using hih
       by_cases hb1 : b ⟨j - 1, by omega⟩ = true <;> by_cases hb2 : b ⟨j, hj_lt⟩ = true
@@ -682,7 +687,7 @@ private lemma odd_filter_flip_card {m : ℕ} (b : Fin m → Bool) :
         rw [Nat.not_odd_iff_even]
         exact (hih'.mpr hb1).add_one
       · have hbf1 : b ⟨j - 1, by omega⟩ = false := Bool.eq_false_iff.mpr hb1
-        have hev : Even (Finset.univ.filter fun i : Fin m ↦ i.1 < j ∧ flipAt i = true).card :=
+        have hev : Even (Finset.univ.filter fun i : Fin m ↦ i.val < j ∧ flipAt i = true).card :=
           Nat.not_odd_iff_even.mp (mt hih'.mp hb1)
         simp only [hbf1, hb2, Bool.bne_false, ↓reduceIte, Nat.succ_pos, exists_true_left, iff_true]
         simpa [← Nat.not_odd_iff_even] using hev.add_one
@@ -717,15 +722,16 @@ theorem exists_isKThresholdGraph_le_choose_two [Finite V] (G : SimpleGraph V) :
   let m : ℕ := S.card
   let val : Fin m ≃o S := S.orderIsoOfFin rfl
   let adjVal : Fin m → Bool := fun t ↦
-    decide (∃ s ∈ P, pairSum s = (val t).1 ∧ ∃ u ∈ s, ∃ v ∈ s, G'.Adj u v)
+    decide (∃ s ∈ P, pairSum s = (val t).val ∧ ∃ u ∈ s, ∃ v ∈ s, G'.Adj u v)
   let flipAt : Fin m → Bool := fun i ↦
-    if h : i.1 = 0 then adjVal i
-    else adjVal i != adjVal ⟨i.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) zero_lt_one).trans i.isLt⟩
+    if h : i.val = 0 then adjVal i
+    else adjVal i != adjVal ⟨i.val -
+        1, (Nat.sub_lt (Nat.pos_of_ne_zero h) zero_lt_one).trans i.isLt⟩
   let T : Finset (Fin m) := Finset.univ.filter fun i ↦ flipAt i = true
   let k : ℕ := T.card
   have hk_le : k ≤ n.choose 2 := hS_card ▸ (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin m)
   let eT : Fin k ≃o T := T.orderIsoOfFin rfl
-  let θ : Fin k → ℝ := fun j ↦ (val (eT j).1).1
+  let θ : Fin k → ℝ := fun j ↦ (val (eT j).val).val
   have hθ_strict : StrictMono θ := fun j₁ j₂ hj ↦
     val.strictMono (Subtype.coe_lt_coe.mpr (eT.strictMono hj))
   refine ⟨k, hk_le, ?_⟩
@@ -736,16 +742,16 @@ theorem exists_isKThresholdGraph_le_choose_two [Finite V] (G : SimpleGraph V) :
   have hsum_eq : pairSum {u, v} = r u + r v := Finset.sum_pair huv
   have hmemS : r u + r v ∈ S := Finset.mem_image.mpr ⟨{u, v}, huv_mem, hsum_eq⟩
   let q : Fin m := val.symm ⟨r u + r v, hmemS⟩
-  have hq_val : (val q).1 = r u + r v := congrArg Subtype.val (val.apply_symm_apply _)
+  have hq_val : (val q).val = r u + r v := congrArg Subtype.val (val.apply_symm_apply _)
   have hcount_eq : thresholdCount θ (r u + r v) =
-      (Finset.univ.filter fun i : Fin m ↦ i.1 < q.1 + 1 ∧ flipAt i = true).card := by
+      (Finset.univ.filter fun i : Fin m ↦ i.val < q.val + 1 ∧ flipAt i = true).card := by
     rw [thresholdCount_eq_card_filter]
-    refine Finset.card_bij (fun j _ ↦ (eT j).1) (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ ?_)
+    refine Finset.card_bij (fun j _ ↦ (eT j).val) (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ ?_)
       (fun i hi ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-      have hle_val : (val (eT j).1).1 ≤ (val q).1 := hq_val ▸ hj
-      have hle_m : (eT j).1 ≤ q := val.strictMono.le_iff_le.mp hle_val
-      have hf : flipAt (eT j).1 = true := (Finset.mem_filter.mp (eT j).2).2
+      have hle_val : (val (eT j).val).val ≤ (val q).val := hq_val ▸ hj
+      have hle_m : (eT j).val ≤ q := val.strictMono.le_iff_le.mp hle_val
+      have hf : flipAt (eT j).val = true := (Finset.mem_filter.mp (eT j).property).2
       exact ⟨Nat.lt_succ_of_le (Fin.le_def.mp hle_m), hf⟩
     · exact eT.injective (Subtype.ext h)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -753,7 +759,7 @@ theorem exists_isKThresholdGraph_le_choose_two [Finite V] (G : SimpleGraph V) :
       refine ⟨eT.symm ⟨i, hiT⟩, ?_, by simp⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       rw [← hq_val]
-      have heq : (eT (eT.symm ⟨i, hiT⟩)).1 = i := congrArg Subtype.val (eT.apply_symm_apply _)
+      have heq : (eT (eT.symm ⟨i, hiT⟩)).val = i := congrArg Subtype.val (eT.apply_symm_apply _)
       dsimp only [θ]
       rw [heq]
       exact val.strictMono.monotone (Fin.le_def.mpr (Nat.lt_succ_iff.mp hi.1))
@@ -773,7 +779,7 @@ theorem exists_isKThresholdGraph_le_choose_two [Finite V] (G : SimpleGraph V) :
       · rw [Finset.mem_singleton] at ha'; subst ha'; exact hadj.symm
       · rw [Finset.mem_singleton] at ha' hb'; subst ha' hb'
         exact absurd hadj (G'.loopless.irrefl _)
-  rw [hcount_eq, odd_filter_flip_card adjVal (q.1 + 1) q.isLt]
+  rw [hcount_eq, odd_filter_flip_card adjVal (q.val + 1) q.isLt]
   simpa only [Nat.succ_pos, Nat.succ_sub_one, Fin.eta, exists_true_left] using hadj_iff
 
 /-- Every finite simple graph is a multithreshold graph. -/
@@ -835,9 +841,9 @@ theorem isKThresholdGraph_zero_iff : G.IsKThresholdGraph 0 ↔ G = ⊥ := by
 type `V`. -/
 @[simp]
 theorem isKThresholdGraph_bot (k : ℕ) : (⊥ : SimpleGraph V).IsKThresholdGraph k := by
-  refine ⟨fun _ ↦ 0, fun i ↦ (i.1 : ℝ) + 1,
+  refine ⟨fun _ ↦ 0, fun i ↦ (i.val : ℝ) + 1,
     fun i j hij ↦ by gcongr; exact Fin.lt_def.mp hij, fun u v _ ↦ ?_⟩
-  have hzero : thresholdCount (fun i : Fin k ↦ (i.1 : ℝ) + 1) ((0 : ℝ) + 0) = 0 := by
+  have hzero : thresholdCount (fun i : Fin k ↦ (i.val : ℝ) + 1) ((0 : ℝ) + 0) = 0 := by
     rw [add_zero]
     exact thresholdCount_eq_zero_iff.mpr fun i ↦ by positivity
   rw [hzero]
@@ -851,25 +857,25 @@ theorem thresholdNumber_bot : (⊥ : SimpleGraph V).thresholdNumber = 0 :=
 /-- The complete graph `⊤` is a `k`-threshold graph for every `1 ≤ k` on an arbitrary vertex type
 `V`. -/
 theorem isKThresholdGraph_top {k : ℕ} (hk : 1 ≤ k) : (⊤ : SimpleGraph V).IsKThresholdGraph k := by
-  let θ : Fin k → ℝ := fun i ↦ if i.1 = 0 then 0 else (i.1 : ℝ) + 2
+  let θ : Fin k → ℝ := fun i ↦ if i.val = 0 then 0 else (i.val : ℝ) + 2
   have hθ : StrictMono θ := by
     intro i j hij
-    by_cases hi : i.1 = 0
-    · have hj : j.1 ≠ 0 := by have := Fin.lt_def.mp hij; omega
+    by_cases hi : i.val = 0
+    · have hj : j.val ≠ 0 := by have := Fin.lt_def.mp hij; omega
       simp only [θ, hi, hj, ↓reduceIte]
       positivity
-    · have hj : j.1 ≠ 0 := by have := Fin.lt_def.mp hij; omega
+    · have hj : j.val ≠ 0 := by have := Fin.lt_def.mp hij; omega
       simp only [θ, hi, hj, ↓reduceIte]
-      have hlt : (i.1 : ℝ) < j.1 := by exact_mod_cast Fin.lt_def.mp hij
+      have hlt : (i.val : ℝ) < j.val := by exact_mod_cast Fin.lt_def.mp hij
       linarith
   refine ⟨fun _ ↦ 1, θ, hθ, fun u v huv ↦ ?_⟩
   have hc : thresholdCount θ ((1 : ℝ) + 1) = 1 := by
     refine (thresholdCount_eq_iff_of_monotone hθ.monotone hk).mpr ⟨fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-    · have hi0 : i.1 = 0 := by omega
+    · have hi0 : i.val = 0 := by omega
       simp [θ, hi0]
-    · have hi0 : i.1 ≠ 0 := by omega
+    · have hi0 : i.val ≠ 0 := by omega
       simp only [θ, hi0, ↓reduceIte]
-      have h1 : (1 : ℝ) ≤ i.1 := by exact_mod_cast hi
+      have h1 : (1 : ℝ) ≤ i.val := by exact_mod_cast hi
       linarith
   simp [huv, hc]
 

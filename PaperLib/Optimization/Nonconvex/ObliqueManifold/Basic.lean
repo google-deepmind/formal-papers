@@ -65,6 +65,12 @@ the entrywise $\ell_{1/2}^{1/2}$ functional `PaperLib.Matrix.lHalfQuasiNorm`, in
   `PaperLib.Matrix.natCard_unitColNormSet_fin1_fin2`,
   `PaperLib.Matrix.oblique_witness_fin2_fin1`,
   `PaperLib.Matrix.oblique_witness_fin2_fin2`.
+
+## References
+
+* Flavia Esposito, Andersen Ang, *Optimization on the Oblique Manifold for Sparse Simplex
+  Constraints via Multiplicative Updates*, arXiv:2503.24075 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -183,26 +189,26 @@ section SphereHomeomorph
 product of `n` unit spheres `Metric.sphere (0 : EuclideanSpace ℝ r) 1` given columnwise. -/
 @[expose] noncomputable def obliqueSphereHomeomorph (r n : Type*) [Fintype r] :
     unitColNormSet r n ≃ₜ (n → Metric.sphere (0 : EuclideanSpace ℝ r) 1) where
-  toFun A j := ⟨WithLp.toLp 2 (A.1.col j),
-    mem_sphere_zero_iff_norm.mpr ((mem_unitColNormSet_iff_norm_col.mp A.2) j)⟩
+  toFun A j := ⟨WithLp.toLp 2 (A.val.col j),
+    mem_sphere_zero_iff_norm.mpr ((mem_unitColNormSet_iff_norm_col.mp A.property) j)⟩
   invFun s := ⟨Matrix.of fun i j ↦ (s j : EuclideanSpace ℝ r).ofLp i,
     mem_unitColNormSet_iff_norm_col.mpr fun j ↦ by
       have hcol : (WithLp.toLp 2 ((Matrix.of fun i j ↦
           (s j : EuclideanSpace ℝ r).ofLp i).col j) : EuclideanSpace ℝ r) =
           (s j : EuclideanSpace ℝ r) := PiLp.ext fun _ ↦ rfl
-      rw [hcol]; exact mem_sphere_zero_iff_norm.mp (s j).2⟩
+      rw [hcol]; exact mem_sphere_zero_iff_norm.mp (s j).property⟩
   left_inv A := Subtype.ext <| Matrix.ext fun _ _ ↦ rfl
   right_inv s := funext fun j ↦ Subtype.ext <| PiLp.ext fun _ ↦ rfl
   continuous_toFun := continuous_pi fun j ↦ Continuous.subtype_mk
     ((PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
-      (continuous_subtype_val (p := (· ∈ unitColNormSet r n))).matrix_elem i j) _
+      (continuous_subtypeVal (p := (· ∈ unitColNormSet r n))).matrix_elem i j) _
   continuous_invFun := Continuous.subtype_mk (continuous_matrix fun i j ↦
     (continuous_apply i).comp <| (PiLp.continuous_ofLp 2 _).comp <|
-      continuous_subtype_val.comp (continuous_apply j)) _
+      continuous_subtypeVal.comp (continuous_apply j)) _
 
 @[simp] theorem obliqueSphereHomeomorph_apply {r n : Type*} [Fintype r]
     (A : unitColNormSet r n) (j : n) :
-    (obliqueSphereHomeomorph r n A j : EuclideanSpace ℝ r) = WithLp.toLp 2 (A.1.col j) := rfl
+    (obliqueSphereHomeomorph r n A j : EuclideanSpace ℝ r) = WithLp.toLp 2 (A.val.col j) := rfl
 
 @[simp] theorem obliqueSphereHomeomorph_symm_apply {r n : Type*} [Fintype r]
     (s : n → Metric.sphere (0 : EuclideanSpace ℝ r) 1) (i : r) (j : n) :
@@ -586,8 +592,8 @@ theorem mem_submanifoldTangentSubspace_unitColNormSet_iff {r n : Type*} [Fintype
       (by simp [ModelWithCorners.isInteriorPoint_iff])
       (isRegularValue_obliqueConstraintMap_zero r n) hA',
     LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-    (hasFDerivAt_obliqueConstraintMap A).fderiv, diagProj_eq_zero_iff]
+    (hasFDerivAt_obliqueConstraintMap A).mfderiv_apply, EmbeddingLike.map_eq_zero_iff,
+    diagProj_eq_zero_iff]
   refine (funext_iff (f := (ContinuousLinearMap.pi fun j : n ↦
       ∑ i : r, (2 * A i j) • frobeniusEntryCLM r n i j) (NormedSpace.fromTangentSpace A Z))
     (g := 0)).trans (forall_congr' fun j ↦ ?_)
@@ -920,10 +926,11 @@ theorem stiefelMatrixSet_ssubset_unitColNormSet_fin2 :
 /-- `unitColNormSet (Fin 2) (Fin 1)` ($\mathcal{OB}(2, 1) \cong S^1$) is infinite. -/
 theorem infinite_unitColNormSet_fin2_fin1 : (unitColNormSet (Fin 2) (Fin 1)).Infinite := by
   let f : Set.Icc (0 : ℝ) 1 → unitColNormSet (Fin 2) (Fin 1) := fun t ↦
-    ⟨Matrix.of fun i _ ↦ if i = 0 then t.1 else Real.sqrt (1 - t.1 ^ 2), fun j ↦ by
+    ⟨Matrix.of fun i _ ↦ if i = 0 then t.val else Real.sqrt (1 - t.val ^ 2), fun j ↦ by
       fin_cases j; rw [Fin.sum_univ_two]
       have h10 : (1 : Fin 2) ≠ 0 := by decide
-      simp only [Matrix.of_apply, ↓reduceIte, h10]; rw [Real.sq_sqrt (by nlinarith [t.2.1, t.2.2])]
+      simp only [Matrix.of_apply, ↓reduceIte, h10]; rw [Real.sq_sqrt
+          (by nlinarith [t.property.1, t.property.2])]
       ring⟩
   have hinj : Function.Injective f := fun t₁ t₂ h ↦ Subtype.ext <| by
     simpa [f] using congr_fun (congr_fun (congrArg Subtype.val h) 0) 0
@@ -932,16 +939,16 @@ theorem infinite_unitColNormSet_fin2_fin1 : (unitColNormSet (Fin 2) (Fin 1)).Inf
 
 private noncomputable def sphereEuclideanSpaceFin1EquivBool :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ≃ Bool where
-  toFun x := decide (0 ≤ x.1.ofLp 0)
+  toFun x := decide (0 ≤ x.val.ofLp 0)
   invFun b := ⟨(WithLp.toLp 2 (fun _ : Fin 1 ↦ if b then (1 : ℝ) else -1) :
       EuclideanSpace ℝ (Fin 1)), by
     rw [mem_sphere_zero_iff_norm]; refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
     rw [EuclideanSpace.real_norm_sq_eq]; cases b <;> simp⟩
   left_inv x := by
     apply Subtype.ext; apply PiLp.ext; intro i; fin_cases i
-    have hx : (x.1.ofLp 0) ^ 2 = 1 := by
-      have h2 := EuclideanSpace.real_norm_sq_eq x.1
-      rw [mem_sphere_zero_iff_norm.mp x.2, one_pow, Fintype.sum_unique] at h2; exact h2.symm
+    have hx : (x.val.ofLp 0) ^ 2 = 1 := by
+      have h2 := EuclideanSpace.real_norm_sq_eq x.val
+      rw [mem_sphere_zero_iff_norm.mp x.property, one_pow, Fintype.sum_unique] at h2; exact h2.symm
     rcases sq_eq_one_iff.mp hx with hpos | hneg <;> simp [*]
   right_inv b := by cases b <;> simp
 

@@ -18,6 +18,11 @@ Defines `signedSegIcc n` (`signedSegLo`, `signedSegHi`, `mem_signedSegIcc`,
 `disjoint_signedSegIcc`) and proves `exists_eLpNorm_sharpDyadicSquare_1D_le` and
 `exists_eLpNorm_le_sharpDyadicSquare_1D` on `UnitAddTorus (Fin 1)` uniformly in `H : Type u`
 for $1 < p < \infty$, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ private def lpBump1D : ContDiffBump (0 : EuclideanSpace ℝ (Fin 1)) :=
     ⟨1, 2, zero_lt_one, one_lt_two⟩
 
 private def rademacherSymbol1D (T : Finset ℤ) (ε : T → ℤˣ) (ξ : EuclideanSpace ℝ (Fin 1)) : ℂ :=
-  ∑ m : T, ((ε m : ℤ) : ℂ) * (lpBump1D.littlewoodPaley m.1 ξ : ℂ)
+  ∑ m : T, ((ε m : ℤ) : ℂ) * (lpBump1D.littlewoodPaley m.val ξ : ℂ)
 
 private lemma rademacherSymbol1D_zero (T : Finset ℤ) (ε : T →
     ℤˣ) : rademacherSymbol1D T ε 0 = 0 := by
@@ -78,7 +83,7 @@ private lemma rademacherSymbol1D_zero (T : Finset ℤ) (ε : T →
 private lemma contDiff_rademacherSymbol1D (T : Finset ℤ) (ε : T → ℤˣ) :
     ContDiff ℝ ∞ (rademacherSymbol1D T ε) :=
   ContDiff.sum fun m _ ↦ contDiff_const.mul
-    (Complex.ofRealCLM.contDiff.comp (lpBump1D.contDiff_littlewoodPaley m.1))
+    (Complex.ofRealCLM.contDiff.comp (lpBump1D.contDiff_littlewoodPaley m.val))
 
 private lemma exists_mihlin_rademacherSymbol1D :
     ∃ A : ℝ≥0, 0 < A ∧ ∀ (T : Finset ℤ) (ε : T → ℤˣ) (k : ℕ), k ≤ 1 →
@@ -97,10 +102,10 @@ private lemma exists_mihlin_rademacherSymbol1D :
   let term (u : ℤˣ) (m : ℤ) (η : EuclideanSpace ℝ (Fin 1)) : ℂ :=
     ((u : ℤ) : ℂ) * (lpBump1D.littlewoodPaley m η : ℂ)
   have hsum : iteratedFDeriv ℝ k (rademacherSymbol1D T ε) ξ =
-      ∑ m : T, iteratedFDeriv ℝ k (term (ε m) m.1) ξ :=
-    (show iteratedFDeriv ℝ k (fun η ↦ ∑ m : T, term (ε m) m.1 η) ξ = _ from
+      ∑ m : T, iteratedFDeriv ℝ k (term (ε m) m.val) ξ :=
+    (show iteratedFDeriv ℝ k (fun η ↦ ∑ m : T, term (ε m) m.val η) ξ = _ from
       iteratedFDeriv_fun_sum_apply fun m _ ↦ (contDiff_const.mul (Complex.ofRealCLM.contDiff.comp
-        (lpBump1D.contDiff_littlewoodPaley m.1))).contDiffAt.of_le (mod_cast le_top))
+        (lpBump1D.contDiff_littlewoodPaley m.val))).contDiffAt.of_le (mod_cast le_top))
   have hnorm_term (u : ℤˣ) (m : ℤ) :
       ‖iteratedFDeriv ℝ k (term u m) ξ‖ = ‖iteratedFDeriv ℝ k (lpBump1D.littlewoodPaley m) ξ‖ := by
     have heq : term u m = fun η ↦ ((u : ℤ) : ℂ) • (Complex.ofRealCLM ∘
@@ -140,11 +145,11 @@ private lemma exists_mihlin_rademacherSymbol1D :
       simpa only [pow_one] using (by simpa using hBD₁ m ξ : _ ≤ B₁ / (2 : ℝ) ^ m).trans
         (hinv.trans (div_le_div_of_nonneg_right hMB₁ hξ_pos.le))
   rw [hsum]
-  calc ‖∑ m : T, iteratedFDeriv ℝ k (term (ε m) m.1) ξ‖
+  calc ‖∑ m : T, iteratedFDeriv ℝ k (term (ε m) m.val) ξ‖
       ≤ ∑ m ∈ T, ‖iteratedFDeriv ℝ k (lpBump1D.littlewoodPaley m) ξ‖ :=
         (norm_sum_le _ _).trans_eq <| by
           rw [← Finset.sum_coe_sort T fun m ↦ ‖iteratedFDeriv ℝ k (lpBump1D.littlewoodPaley m) ξ‖]
-          exact Finset.sum_congr rfl fun m _ ↦ hnorm_term (ε m) m.1
+          exact Finset.sum_congr rfl fun m _ ↦ hnorm_term (ε m) m.val
     _ = ∑ m ∈ T.filter (· ∈ Finset.Icc (m₀ - 1) (m₀ + 1)),
           ‖iteratedFDeriv ℝ k (lpBump1D.littlewoodPaley m) ξ‖ :=
         (Finset.sum_filter_of_ne fun m _ hne ↦ by_contra fun hm ↦ hne (hzero_out m hm)).symm
@@ -192,7 +197,7 @@ private lemma exists_eLpNorm_smoothLP1D_le.{u} {p : ℝ≥0∞} (hp : 1 < p) (hp
   let P (m : ℤ) : UnitAddTorus (Fin 1) → H := vectorTrigPoly s fun k ↦
     (lpBump1D.littlewoodPaley m (WithLp.toLp 2 fun i ↦ (k i : ℝ)) : ℂ) • c k
   let sqFn : UnitAddTorus (Fin 1) → ℝ := fun x ↦ √(∑ m ∈ T, ‖P m x‖ ^ 2)
-  let S (ε : T → ℤˣ) (x : UnitAddTorus (Fin 1)) : H := ∑ m : T, ε m • P m.1 x
+  let S (ε : T → ℤˣ) (x : UnitAddTorus (Fin 1)) : H := ∑ m : T, ε m • P m.val x
   have hS_eq (ε : T → ℤˣ) : S ε = vectorTrigPoly s (fun k ↦
       (if k = 0 then 0 else rademacherSymbol1D T ε (WithLp.toLp 2 fun i ↦ (k i : ℝ))) • c k) := by
     ext x
@@ -221,12 +226,12 @@ private lemma exists_eLpNorm_smoothLP1D_le.{u} {p : ℝ≥0∞} (hp : 1 < p) (hp
       simpa [E₀, mul_assoc] using ENNReal.toReal_mono (ENNReal.mul_ne_top
         (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top) hP_ne) hmih) hr0.le
   have hpt (x : UnitAddTorus (Fin 1)) : ‖sqFn x‖ ^ r ≤ (K : ℝ) ^ r * 𝔼 ε : T → ℤˣ, ‖S ε x‖ ^ r := by
-    have hsq_eq : sqFn x = TauCeti.rademacherSecondMoment (fun m : T ↦ P m.1 x) := by
+    have hsq_eq : sqFn x = TauCeti.rademacherSecondMoment (fun m : T ↦ P m.val x) := by
       rw [TauCeti.rademacherSecondMoment_eq_norm_toLp_two ℂ, PiLp.norm_eq_of_L2]
       exact congrArg Real.sqrt (Finset.sum_coe_sort T fun m ↦ ‖P m x‖ ^ 2).symm
     have hrp := Real.rpow_le_rpow (Real.sqrt_nonneg _) (hsq_eq ▸
-      TauCeti.rademacherSecondMoment_le_kahaneConst_mul_rademacherMoment hr0 (fun m : T ↦ P m.1 x))
-      hr0.le
+      TauCeti.rademacherSecondMoment_le_kahaneConst_mul_rademacherMoment hr0
+        (fun m : T ↦ P m.val x)) hr0.le
     rw [Real.mul_rpow (NNReal.coe_nonneg K) (TauCeti.rademacherMoment_nonneg r _),
       TauCeti.rademacherMoment_rpow] at hrp
     simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _), sqFn] using hrp
@@ -404,10 +409,10 @@ private lemma eLpNorm_sharpDyadicSquare_half_le.{u} {p : ℝ≥0∞} (hp : 1 < p
       √(∑ n ∈ S', ‖vectorTrigPoly (s.filter fun k ↦ k 0 ∈ signedSegIcc n) c x‖ ^ 2) ≤
         ∑ s' ∈ ({-2, -1, 0} : Finset ℤ), sqQ s' x := by
     let v : PiLp 2 (fun _ : S' ↦ H) :=
-      WithLp.toLp 2 fun n : S' ↦ vectorTrigPoly (s.filter fun k ↦ k 0 ∈ signedSegIcc n.1) c x
-    let w (s' : ℤ) : PiLp 2 (fun _ : S' ↦ H) := WithLp.toLp 2 fun n : S' ↦ Q s' n.1 x
+      WithLp.toLp 2 fun n : S' ↦ vectorTrigPoly (s.filter fun k ↦ k 0 ∈ signedSegIcc n.val) c x
+    let w (s' : ℤ) : PiLp 2 (fun _ : S' ↦ H) := WithLp.toLp 2 fun n : S' ↦ Q s' n.val x
     have hv_eq : v = ∑ s' ∈ ({-2, -1, 0} : Finset ℤ), w s' := by
-      ext n; simp only [v, w, Finset.sum_apply, WithLp.ofLp_sum]; exact hdecomp n.1 n.2 x
+      ext n; simp only [v, w, Finset.sum_apply, WithLp.ofLp_sum]; exact hdecomp n.val n.property x
     have hv_norm : ‖v‖ = √(∑ n ∈ S',
         ‖vectorTrigPoly (s.filter fun k ↦ k 0 ∈ signedSegIcc n) c x‖ ^ 2) := by
       rw [PiLp.norm_eq_of_L2]; exact congrArg Real.sqrt (Finset.sum_coe_sort S' fun n ↦
@@ -490,7 +495,7 @@ theorem exists_eLpNorm_sharpDyadicSquare_1D_le.{u} {p : ℝ≥0∞} (hp : 1 < p)
       rw [show (∫⁻ z : UnitAddTorus (Fin 1), ‖mFourier (-0) z • vectorTrigPoly s c z‖ₑ) =
           eLpNorm (vectorTrigPoly s c) 1 volume by
         rw [eLpNorm_one_eq_lintegral_eNorm (continuous_vectorTrigPoly s c).aestronglyMeasurable]
-        exact lintegral_congr fun z ↦ by rw [neg_zero, mFourier_zero, ContinuousMap.one_apply,
+        exact lintegral_congr fun z ↦ by rw [neg_zero, mFourier_zero, one_apply,
           one_smul]]
       simpa [MeasureTheory.measure_univ] using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp.le
         (continuous_vectorTrigPoly s c).aestronglyMeasurable (μ := volume)

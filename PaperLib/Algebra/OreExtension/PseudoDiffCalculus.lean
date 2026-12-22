@@ -57,6 +57,11 @@ This module develops the differential calculus of formal pseudo-differential ope
   `PseudoDifferential.mapAlgHom_sqrtSecondOrder`.
 * `PseudoDifferential.polynomialDeriv_sqrtSecondOrder_coeff_neg_one`,
   `PseudoDifferential.exists_ne_zero_sq_eq_dPow_two_of_two_eq_zero`.
+
+## References
+
+* Matteo Casati, Danda Zhang, *Multidimensional Integrable Deformations of Integrable PDEs*,
+  arXiv:2305.08449 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -221,7 +226,7 @@ noncomputable def oreMapDeriv (T : Derivation R A A) :
     apply TauCeti.OreExtension.ext
     intro n
     simp only [RingHom.id_apply, TauCeti.OreExtension.coeff_def,
-      TauCeti.OreExtension.toFinsupp_smul, Finsupp.coe_smul, Pi.smul_apply,
+      TauCeti.OreExtension.toFinsupp_smul, FunLike.coe_smul, Pi.smul_apply,
       Finsupp.mapRange_apply]
     exact (T.toLinearMap).map_smul r (p.toFinsupp n)
 

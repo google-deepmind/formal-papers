@@ -31,6 +31,12 @@ and the $\mathrm{P} = \mathrm{NP}$ collapse criterion
 - `Computability.vertexBisectionLanguage_isNPHard`
 - `Computability.vertexBisectionLanguage_isNPComplete`
 - `Computability.inP_vertexBisectionLanguage_iff_eq`
+
+## References
+
+* Walid Ben-Ameur, Harmender Gahlawat, Alessandro Maddaloni, *Hunting a rabbit: complexity,
+  approximability and some characterizations*, arXiv:2502.15982 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -107,11 +113,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma encodeFinGraph_getD_linear (G : SimpleGraph.FinGraph) {p : ℕ} (hp : p < G.1 * G.1) :
     (SimpleGraph.encodeFinGraph G).getD p false =
@@ -182,7 +188,7 @@ private noncomputable def vbMain (I : IndependentSetInstance) : VertexBisectionI
   let kB := T - (n - r)
   let N := kA + kB + n + m
   (⟨N,
-    { Adj := fun u v ↦ u ≠ v ∧ vbAdjBool I.1.2 r u.1 v.1 = true
+    { Adj := fun u v ↦ u ≠ v ∧ vbAdjBool I.1.2 r u.val v.val = true
       symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, vbAdjBool_symm I.1.2 r _ _ h⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩, cMax)
 
@@ -371,7 +377,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
       obtain ⟨h_lt, heq⟩ := hbij.1 p hp hEp
       have heq_idx : (⟨vbRank G₀ p, h_lt⟩ : Fin m) = ⟨k, hk⟩ := Fin.ext hrk
       have heqk : edges[k] = p := by
-        have h' := congrArg (fun idx : Fin m ↦ edges[idx.1]'idx.2) heq_idx
+        have h' := congrArg (fun idx : Fin m ↦ edges[idx.val]'idx.isLt) heq_idx
         exact h'.symm.trans heq
       rwa [heqk]
     · intro hw
@@ -384,43 +390,44 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
     simp [vbIsEdge, hp]
   have hIndep_pairs : ∀ (R : Finset (Fin n)), G₀.IsNIndepSet r R →
       let S := (R ×ˢ R).filter (fun q ↦ q.1 < q.2)
-      (∀ q ∈ S, vbRank G₀ (q.1.1 * n + q.2.1) < m) ∧
-      (∀ q ∈ S, (h : vbRank G₀ (q.1.1 * n + q.2.1) < m) →
-        edges[vbRank G₀ (q.1.1 * n + q.2.1)]'h = q.1.1 * n + q.2.1) ∧
-      Set.InjOn (fun q : Fin n × Fin n ↦ vbRank G₀ (q.1.1 * n + q.2.1)) S := by
+      (∀ q ∈ S, vbRank G₀ (q.1.val * n + q.2.val) < m) ∧
+      (∀ q ∈ S, (h : vbRank G₀ (q.1.val * n + q.2.val) < m) →
+        edges[vbRank G₀ (q.1.val * n + q.2.val)]'h = q.1.val * n + q.2.val) ∧
+      Set.InjOn (fun q : Fin n × Fin n ↦ vbRank G₀ (q.1.val * n + q.2.val)) S := by
     intro R hR S
-    have hS_lt : ∀ q ∈ S, q.1.1 * n + q.2.1 < n * n := fun q _ ↦ by nlinarith [q.1.2, q.2.2]
-    have hS_edge : ∀ q ∈ S, vbIsEdge G₀ (q.1.1 * n + q.2.1) = true := fun q hq ↦ by
-      have hqlt : q.1.1 * n + q.2.1 < n * n := hS_lt q hq
+    have hS_lt : ∀ q ∈ S, q.1.val * n + q.2.val < n * n :=
+        fun q _ ↦ by nlinarith [q.1.isLt, q.2.isLt]
+    have hS_edge : ∀ q ∈ S, vbIsEdge G₀ (q.1.val * n + q.2.val) = true := fun q hq ↦ by
+      have hqlt : q.1.val * n + q.2.val < n * n := hS_lt q hq
       simp only [S, Finset.mem_filter, Finset.mem_product] at hq
       rw [hEdge_iff hqlt]
-      have hdiv : (q.1.1 * n + q.2.1) / n = q.1.1 := by
-        rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q.2.2, add_zero]
-      have hmod : (q.1.1 * n + q.2.1) % n = q.2.1 := by
-        rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q.2.2]
+      have hdiv : (q.1.val * n + q.2.val) / n = q.1.val := by
+        rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q.2.isLt, add_zero]
+      have hmod : (q.1.val * n + q.2.val) % n = q.2.val := by
+        rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q.2.isLt]
       refine ⟨by rw [hdiv, hmod]; exact hq.2, ?_⟩
-      have hfin1 : (⟨(q.1.1 * n + q.2.1) / n, Nat.div_lt_of_lt_mul hqlt⟩ : Fin n) = q.1 :=
+      have hfin1 : (⟨(q.1.val * n + q.2.val) / n, Nat.div_lt_of_lt_mul hqlt⟩ : Fin n) = q.1 :=
         Fin.ext hdiv
-      have hfin2 : (⟨(q.1.1 * n + q.2.1) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = q.2 :=
+      have hfin2 : (⟨(q.1.val * n + q.2.val) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = q.2 :=
         Fin.ext hmod
       rw [hfin1, hfin2]
       exact hR.isIndepSet hq.1.1 hq.1.2 (ne_of_lt hq.2)
     refine ⟨fun q hq ↦ (hbij.1 _ (hS_lt q hq) (hS_edge q hq)).1,
       fun q hq _ ↦ (hbij.1 _ (hS_lt q hq) (hS_edge q hq)).2, fun q₁ hq₁ q₂ hq₂ heq ↦ ?_⟩
-    obtain ⟨h1, he1⟩ := hbij.1 (q₁.1.1 * n + q₁.2.1) (hS_lt q₁ hq₁) (hS_edge q₁ hq₁)
-    obtain ⟨h2, he2⟩ := hbij.1 (q₂.1.1 * n + q₂.2.1) (hS_lt q₂ hq₂) (hS_edge q₂ hq₂)
-    have hget : (vbEdges G₀)[vbRank G₀ (q₁.1.1 * n + q₁.2.1)]'h1 =
-        (vbEdges G₀)[vbRank G₀ (q₂.1.1 * n + q₂.2.1)]'h2 := by congr 1
-    have hp_eq : q₁.1.1 * n + q₁.2.1 = q₂.1.1 * n + q₂.2.1 := by
+    obtain ⟨h1, he1⟩ := hbij.1 (q₁.1.val * n + q₁.2.val) (hS_lt q₁ hq₁) (hS_edge q₁ hq₁)
+    obtain ⟨h2, he2⟩ := hbij.1 (q₂.1.val * n + q₂.2.val) (hS_lt q₂ hq₂) (hS_edge q₂ hq₂)
+    have hget : (vbEdges G₀)[vbRank G₀ (q₁.1.val * n + q₁.2.val)]'h1 =
+        (vbEdges G₀)[vbRank G₀ (q₂.1.val * n + q₂.2.val)]'h2 := by congr 1
+    have hp_eq : q₁.1.val * n + q₁.2.val = q₂.1.val * n + q₂.2.val := by
       rw [← he1, ← he2]; exact hget
-    have hdiv1 : (q₁.1.1 * n + q₁.2.1) / n = q₁.1.1 := by
-      rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q₁.2.2, add_zero]
-    have hmod1 : (q₁.1.1 * n + q₁.2.1) % n = q₁.2.1 := by
-      rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q₁.2.2]
-    have hdiv2 : (q₂.1.1 * n + q₂.2.1) / n = q₂.1.1 := by
-      rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q₂.2.2, add_zero]
-    have hmod2 : (q₂.1.1 * n + q₂.2.1) % n = q₂.2.1 := by
-      rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q₂.2.2]
+    have hdiv1 : (q₁.1.val * n + q₁.2.val) / n = q₁.1.val := by
+      rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q₁.2.isLt, add_zero]
+    have hmod1 : (q₁.1.val * n + q₁.2.val) % n = q₁.2.val := by
+      rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q₁.2.isLt]
+    have hdiv2 : (q₂.1.val * n + q₂.2.val) / n = q₂.1.val := by
+      rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q₂.2.isLt, add_zero]
+    have hmod2 : (q₂.1.val * n + q₂.2.val) % n = q₂.2.val := by
+      rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q₂.2.isLt]
     ext <;> [rw [← hdiv1, ← hdiv2, hp_eq]; rw [← hmod1, ← hmod2, hp_eq]]
   by_cases hmr : m < r.choose 2
   · have hmr' : (vbEdges G₀).length < r.choose 2 := hmr
@@ -429,7 +436,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
     rintro ⟨R, hR⟩
     obtain ⟨hS_map, _, hS_inj⟩ := hIndep_pairs R hR
     have hcard_le := Finset.card_le_card_of_injOn
-      (fun q : Fin n × Fin n ↦ vbRank G₀ (q.1.1 * n + q.2.1))
+      (fun q : Fin n × Fin n ↦ vbRank G₀ (q.1.val * n + q.2.val))
       (fun q hq ↦ Finset.mem_range.mpr (hS_map q hq)) hS_inj
     rw [Finset.card_range, card_ltPairs_eq_choose R, hR.card_eq] at hcard_le
     omega
@@ -472,41 +479,41 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
       SimpleGraph.isBalancedVertexSeparator_iff.mp hsep
     have hTA : T ≤ A.ncard := by omega
     have hTB : T ≤ B.ncard := by omega
-    let KA : Set (Fin N) := {x | x.1 < kA}
-    let KB : Set (Fin N) := {x | kA ≤ x.1 ∧ x.1 < kA + kB}
-    let Vset : Set (Fin N) := {x | kA + kB ≤ x.1 ∧ x.1 < kA + kB + n}
-    let Xset : Set (Fin N) := {x | kA + kB + n ≤ x.1}
+    let KA : Set (Fin N) := {x | x.val < kA}
+    let KB : Set (Fin N) := {x | kA ≤ x.val ∧ x.val < kA + kB}
+    let Vset : Set (Fin N) := {x | kA + kB ≤ x.val ∧ x.val < kA + kB + n}
+    let Xset : Set (Fin N) := {x | kA + kB + n ≤ x.val}
     have hKA_card : KA.ncard = kA := by
-      let fKA : Fin kA → Fin N := fun i ↦ ⟨i.1, by omega⟩
+      let fKA : Fin kA → Fin N := fun i ↦ ⟨i.val, by omega⟩
       have hfKA : Function.Injective fKA := fun i j h ↦
         Fin.ext (by simpa [fKA] using congrArg Fin.val h)
       have hrg : Set.range fKA = KA := by
         ext x
-        exact ⟨fun ⟨i, hi⟩ ↦ by subst hi; exact i.2, fun hx ↦ ⟨⟨x.1, hx⟩, Fin.ext rfl⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ by subst hi; exact i.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, Fin.ext rfl⟩⟩
       rw [← hrg, Set.ncard_range_of_injective hfKA, Nat.card_fin]
     have hKB_card : KB.ncard = kB := by
-      let fKB : Fin kB → Fin N := fun i ↦ ⟨kA + i.1, by omega⟩
+      let fKB : Fin kB → Fin N := fun i ↦ ⟨kA + i.val, by omega⟩
       have hfKB : Function.Injective fKB := fun i j h ↦
         Fin.ext (by have := congrArg Fin.val h; dsimp [fKB] at this; omega)
       have hrg : Set.range fKB = KB := by
         ext x
-        have hxN : x.1 < kA + kB + n + m := x.2
+        have hxN : x.val < kA + kB + n + m := x.isLt
         refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun hx ↦ ?_⟩
         · have := congrArg Fin.val hi; dsimp [fKB] at this; exact ⟨by omega, by omega⟩
-        · change kA ≤ x.1 ∧ x.1 < kA + kB at hx
-          exact ⟨⟨x.1 - kA, by omega⟩, Fin.ext (by dsimp [fKB]; omega)⟩
+        · change kA ≤ x.val ∧ x.val < kA + kB at hx
+          exact ⟨⟨x.val - kA, by omega⟩, Fin.ext (by dsimp [fKB]; omega)⟩
       rw [← hrg, Set.ncard_range_of_injective hfKB, Nat.card_fin]
     have hV_card : Vset.ncard = n := by
-      let fV : Fin n → Fin N := fun i ↦ ⟨kA + kB + i.1, by omega⟩
+      let fV : Fin n → Fin N := fun i ↦ ⟨kA + kB + i.val, by omega⟩
       have hfV : Function.Injective fV := fun i j h ↦
         Fin.ext (by have := congrArg Fin.val h; dsimp [fV] at this; omega)
       have hrg : Set.range fV = Vset := by
         ext x
-        have hxN : x.1 < kA + kB + n + m := x.2
+        have hxN : x.val < kA + kB + n + m := x.isLt
         refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun hx ↦ ?_⟩
         · have := congrArg Fin.val hi; dsimp [fV] at this; exact ⟨by omega, by omega⟩
-        · change kA + kB ≤ x.1 ∧ x.1 < kA + kB + n at hx
-          exact ⟨⟨x.1 - (kA + kB), by omega⟩, Fin.ext (by dsimp [fV]; omega)⟩
+        · change kA + kB ≤ x.val ∧ x.val < kA + kB + n at hx
+          exact ⟨⟨x.val - (kA + kB), by omega⟩, Fin.ext (by dsimp [fV]; omega)⟩
       rw [← hrg, Set.ncard_range_of_injective hfV, Nat.card_fin]
     have hCKA : C.ncard < KA.ncard := by rw [hKA_card]; omega
     obtain ⟨x₀, hx₀_KA, hx₀_notC⟩ := Set.sdiff_nonempty_of_ncard_lt_ncard hCKA
@@ -535,8 +542,8 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         intro x hxX hxB'
         have hne : x₀ ≠ x := fun h ↦ by
           have := congrArg Fin.val h
-          have : x₀.1 < kA := hx₀_KA
-          have : kA + kB + n ≤ x.1 := hxX
+          have : x₀.val < kA := hx₀_KA
+          have : kA + kB + n ≤ x.val := hxX
           omega
         have hadj : H.Adj x₀ x := ⟨hne, by
           simp only [vbAdjBool, ← hkA_val, ← hkB_val, Bool.or_eq_true, Bool.and_eq_true,
@@ -545,13 +552,13 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         exact hsnoedge hx₀A' hxB' hadj
       have hB'_sub : B' ⊆ KB ∪ Vset := by
         intro x hxB'
-        by_cases h1 : x.1 < kA
+        by_cases h1 : x.val < kA
         · exact (Set.disjoint_left.mp hKA_B' h1 hxB').elim
-        · by_cases h2 : x.1 < kA + kB
+        · by_cases h2 : x.val < kA + kB
           · left; exact ⟨by omega, h2⟩
-          · by_cases h3 : x.1 < kA + kB + n
+          · by_cases h3 : x.val < kA + kB + n
             · right; exact ⟨by omega, h3⟩
-            · exact (Set.disjoint_left.mp hX_B' (by change kA + kB + n ≤ x.1; omega) hxB').elim
+            · exact (Set.disjoint_left.mp hX_B' (by change kA + kB + n ≤ x.val; omega) hxB').elim
       have hKB_B' : (KB ∩ B').Nonempty := by
         by_contra hemp
         rw [Set.not_nonempty_iff_eq_empty] at hemp
@@ -578,8 +585,8 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         intro x hxV hxA'
         have hne : x ≠ y₀ := fun h ↦ by
           have := congrArg Fin.val h
-          have : kA + kB ≤ x.1 := hxV.1
-          have : y₀.1 < kA + kB := hy₀_KB.2
+          have : kA + kB ≤ x.val := hxV.1
+          have : y₀.val < kA + kB := hy₀_KB.2
           omega
         have hadj : H.Adj x y₀ := ⟨hne, by
           simp only [vbAdjBool, ← hkA_val, ← hkB_val, Bool.or_eq_true, Bool.and_eq_true,
@@ -588,13 +595,13 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         exact hsnoedge hxA' hy₀_B' hadj
       have hA'_sub : A' ⊆ KA ∪ Xset := by
         intro x hxA'
-        by_cases h1 : x.1 < kA
+        by_cases h1 : x.val < kA
         · left; exact h1
-        · by_cases h2 : x.1 < kA + kB
+        · by_cases h2 : x.val < kA + kB
           · exact (Set.disjoint_left.mp hKB_A' ⟨by omega, h2⟩ hxA').elim
-          · by_cases h3 : x.1 < kA + kB + n
+          · by_cases h3 : x.val < kA + kB + n
             · exact (Set.disjoint_left.mp hV_A' ⟨by omega, h3⟩ hxA').elim
-            · right; change kA + kB + n ≤ x.1; omega
+            · right; change kA + kB + n ≤ x.val; omega
       have hAX_card : r.choose 2 ≤ (A' ∩ Xset).ncard := by
         have hsub : A' ⊆ KA ∪ (A' ∩ Xset) := fun x hx ↦
           (hA'_sub hx).elim Or.inl fun hX ↦ Or.inr ⟨hx, hX⟩
@@ -610,26 +617,26 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         dsimp only [kB] at hle
         omega
       let W : Finset (Fin n) := Finset.univ.filter fun w : Fin n ↦
-        (⟨kA + kB + w.1, by omega⟩ : Fin N) ∉ B'
+        (⟨kA + kB + w.val, by omega⟩ : Fin N) ∉ B'
       let Bfin : Finset (Fin n) := Finset.univ.filter fun w : Fin n ↦
-        (⟨kA + kB + w.1, by omega⟩ : Fin N) ∈ B'
+        (⟨kA + kB + w.val, by omega⟩ : Fin N) ∈ B'
       have hBfin_card : (B' ∩ Vset).ncard ≤ Bfin.card := by
         let g : Fin N → Fin n := fun x ↦
-          if h : x.1 < kA + kB + n then ⟨x.1 - (kA + kB), by omega⟩ else ⟨0, hn_pos⟩
+          if h : x.val < kA + kB + n then ⟨x.val - (kA + kB), by omega⟩ else ⟨0, hn_pos⟩
         have hg_map : ∀ x ∈ B' ∩ Vset, g x ∈ Bfin := fun x ⟨hxB', hxV⟩ ↦ by
           simp only [Bfin, Finset.mem_filter, Finset.mem_univ, true_and]
-          have hxv1 : kA + kB ≤ x.1 := hxV.1
-          have hxv2 : x.1 < kA + kB + n := hxV.2
-          have : (⟨kA + kB + (g x).1, by omega⟩ : Fin N) = x := by
+          have hxv1 : kA + kB ≤ x.val := hxV.1
+          have hxv2 : x.val < kA + kB + n := hxV.2
+          have : (⟨kA + kB + (g x).val, by omega⟩ : Fin N) = x := by
             simp only [g, hxv2, ↓reduceDIte]
             exact Fin.ext (by dsimp only; omega)
           rwa [this]
         have hg_inj : Set.InjOn g (B' ∩ Vset) := fun x hx y hy hxy ↦ by
           have := congrArg Fin.val hxy
-          have hxv1 : kA + kB ≤ x.1 := hx.2.1
-          have hxv2 : x.1 < kA + kB + n := hx.2.2
-          have hyv1 : kA + kB ≤ y.1 := hy.2.1
-          have hyv2 : y.1 < kA + kB + n := hy.2.2
+          have hxv1 : kA + kB ≤ x.val := hx.2.1
+          have hxv2 : x.val < kA + kB + n := hx.2.2
+          have hyv1 : kA + kB ≤ y.val := hy.2.1
+          have hyv2 : y.val < kA + kB + n := hy.2.2
           simp only [g, hxv2, hyv2, ↓reduceDIte] at this
           exact Fin.ext (by omega)
         rw [← Set.ncard_coe_finset]
@@ -653,14 +660,14 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
       have hAXfin_card : r.choose 2 ≤ AXfin.card := by
         rwa [← Set.ncard_coe_finset, Set.coe_toFinset]
       let toPair : Fin N → Fin n × Fin n := fun x ↦
-        if hx : x.1 - (kA + kB + n) < m then
-          let p := edges[x.1 - (kA + kB + n)]'hx
+        if hx : x.val - (kA + kB + n) < m then
+          let p := edges[x.val - (kA + kB + n)]'hx
           have hp_lt := (hbij.2 _ hx).1
           (⟨p / n, Nat.div_lt_of_lt_mul hp_lt⟩, ⟨p % n, Nat.mod_lt p hn_pos⟩)
         else (⟨0, hn_pos⟩, ⟨0, hn_pos⟩)
-      have hAX_idx : ∀ x ∈ AXfin, x.1 - (kA + kB + n) < m ∧ kA + kB + n ≤ x.1 := fun x hx ↦ by
+      have hAX_idx : ∀ x ∈ AXfin, x.val - (kA + kB + n) < m ∧ kA + kB + n ≤ x.val := fun x hx ↦ by
         have hx' := (Set.mem_toFinset.mp hx).2
-        have hNlt : x.1 < N := x.2
+        have hNlt : x.val < N := x.isLt
         exact ⟨by dsimp [N] at hNlt; omega, hx'⟩
       have htoPair_spec : ∀ x ∈ AXfin,
           let q := toPair x
@@ -668,7 +675,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         intro x hx
         obtain ⟨hx_lt, hx_ge⟩ := hAX_idx x hx
         have hxA' : x ∈ A' := (Set.mem_toFinset.mp hx).1
-        let k := x.1 - (kA + kB + n)
+        let k := x.val - (kA + kB + n)
         let p := edges[k]'hx_lt
         obtain ⟨hp_lt, hp_edge, _⟩ := hbij.2 k hx_lt
         have hp_prop := (hEdge_iff hp_lt).mp hp_edge
@@ -681,7 +688,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
           intro huB'
           have hlt_u : p / n < n := Nat.div_lt_of_lt_mul hp_lt
           let xu : Fin N := ⟨kA + kB + p / n, by dsimp [N]; omega⟩
-          have hxu_val : xu.1 = kA + kB + p / n := rfl
+          have hxu_val : xu.val = kA + kB + p / n := rfl
           have hne : x ≠ xu := fun h ↦ by
             have := congrArg Fin.val h; omega
           have hend : vbIsEndpt G₀ k (p / n) = true := (hisEndpt_iff hx_lt).mpr (Or.inl rfl)
@@ -696,7 +703,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
           intro hvB'
           have hlt_v : p % n < n := Nat.mod_lt p hn_pos
           let xv : Fin N := ⟨kA + kB + p % n, by dsimp [N]; omega⟩
-          have hxv_val : xv.1 = kA + kB + p % n := rfl
+          have hxv_val : xv.val = kA + kB + p % n := rfl
           have hne : x ≠ xv := fun h ↦ by
             have := congrArg Fin.val h; omega
           have hend : vbIsEndpt G₀ k (p % n) = true := (hisEndpt_iff hx_lt).mpr (Or.inr rfl)
@@ -716,14 +723,14 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
         obtain ⟨h1, hge1⟩ := hAX_idx x₁ hx₁
         obtain ⟨h2, hge2⟩ := hAX_idx x₂ hx₂
         simp only [toPair, h1, h2, ↓reduceDIte, Prod.mk.injEq, Fin.ext_iff] at heq
-        have hdiv : edges[x₁.1 - (kA + kB + n)] / n = edges[x₂.1 - (kA + kB + n)] / n := heq.1
-        have hmod : edges[x₁.1 - (kA + kB + n)] % n = edges[x₂.1 - (kA + kB + n)] % n := heq.2
-        have hed : edges[x₁.1 - (kA + kB + n)] = edges[x₂.1 - (kA + kB + n)] := by
-          rw [← Nat.div_add_mod edges[x₁.1 - (kA + kB + n)] n,
-              ← Nat.div_add_mod edges[x₂.1 - (kA + kB + n)] n, hdiv, hmod]
-        have hrk1 := (hbij.2 (x₁.1 - (kA + kB + n)) h1).2.2
-        have hrk2 := (hbij.2 (x₂.1 - (kA + kB + n)) h2).2.2
-        have hk_eq : x₁.1 - (kA + kB + n) = x₂.1 - (kA + kB + n) := by
+        have hdiv : edges[x₁.val - (kA + kB + n)] / n = edges[x₂.val - (kA + kB + n)] / n := heq.1
+        have hmod : edges[x₁.val - (kA + kB + n)] % n = edges[x₂.val - (kA + kB + n)] % n := heq.2
+        have hed : edges[x₁.val - (kA + kB + n)] = edges[x₂.val - (kA + kB + n)] := by
+          rw [← Nat.div_add_mod edges[x₁.val - (kA + kB + n)] n,
+              ← Nat.div_add_mod edges[x₂.val - (kA + kB + n)] n, hdiv, hmod]
+        have hrk1 := (hbij.2 (x₁.val - (kA + kB + n)) h1).2.2
+        have hrk2 := (hbij.2 (x₂.val - (kA + kB + n)) h2).2.2
+        have hk_eq : x₁.val - (kA + kB + n) = x₂.val - (kA + kB + n) := by
           rw [← hrk1, ← hrk2]; exact congrArg (vbRank G₀) hed
         exact Fin.ext (by omega)
       have hAX_le_PW : AXfin.card ≤ PW.card :=
@@ -763,12 +770,12 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
   · rintro ⟨R, hR⟩
     obtain ⟨hS_map, hS_eq, hS_inj⟩ := hIndep_pairs R hR
     let S := (R ×ˢ R).filter (fun q ↦ q.1 < q.2)
-    let fKA : Fin kA → Fin N := fun i ↦ ⟨i.1, by omega⟩
-    let fKB : Fin kB → Fin N := fun i ↦ ⟨kA + i.1, by omega⟩
-    let fV : Fin n → Fin N := fun i ↦ ⟨kA + kB + i.1, by omega⟩
+    let fKA : Fin kA → Fin N := fun i ↦ ⟨i.val, by omega⟩
+    let fKB : Fin kB → Fin N := fun i ↦ ⟨kA + i.val, by omega⟩
+    let fV : Fin n → Fin N := fun i ↦ ⟨kA + kB + i.val, by omega⟩
     let fER : Fin n × Fin n → Fin N := fun q ↦
-      if h : vbRank G₀ (q.1.1 * n + q.2.1) < m then
-        ⟨kA + kB + n + vbRank G₀ (q.1.1 * n + q.2.1), by omega⟩
+      if h : vbRank G₀ (q.1.val * n + q.2.val) < m then
+        ⟨kA + kB + n + vbRank G₀ (q.1.val * n + q.2.val), by omega⟩
       else ⟨0, by omega⟩
     have hfKA : Function.Injective fKA := fun _ _ h ↦
       Fin.ext (by simpa [fKA] using congrArg Fin.val h)
@@ -780,7 +787,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
       have hm1 := hS_map q₁ hq₁
       have hm2 := hS_map q₂ hq₂
       simp only [fER, hm1, hm2, ↓reduceDIte, Fin.ext_iff] at heq
-      have hreq : vbRank G₀ (q₁.1.1 * n + q₁.2.1) = vbRank G₀ (q₂.1.1 * n + q₂.2.1) := by
+      have hreq : vbRank G₀ (q₁.1.val * n + q₁.2.val) = vbRank G₀ (q₂.1.val * n + q₂.2.val) := by
         omega
       exact hS_inj hq₁ hq₂ hreq
     let KAfin : Finset (Fin N) := Finset.univ.image fKA
@@ -790,15 +797,15 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
     let Afin : Finset (Fin N) := KAfin ∪ ER
     let Bfin : Finset (Fin N) := KBfin ∪ V_compl
     let Cfin : Finset (Fin N) := (Afin ∪ Bfin)ᶜ
-    have hKA_lt' : ∀ x ∈ KAfin, x.1 < kA := fun x hx ↦ by
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact i.2
-    have hER_ge : ∀ x ∈ ER, kA + kB + n ≤ x.1 := fun x hx ↦ by
+    have hKA_lt' : ∀ x ∈ KAfin, x.val < kA := fun x hx ↦ by
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact i.isLt
+    have hER_ge : ∀ x ∈ ER, kA + kB + n ≤ x.val := fun x hx ↦ by
       obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hx
       simp only [fER, hS_map q hq, ↓reduceDIte]; omega
-    have hKB_bounds : ∀ y ∈ KBfin, kA ≤ y.1 ∧ y.1 < kA + kB := fun y hy ↦ by
+    have hKB_bounds : ∀ y ∈ KBfin, kA ≤ y.val ∧ y.val < kA + kB := fun y hy ↦ by
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy
       exact ⟨by dsimp [fKB]; omega, by dsimp [fKB]; omega⟩
-    have hVc_bounds : ∀ y ∈ V_compl, kA + kB ≤ y.1 ∧ y.1 < kA + kB + n := fun y hy ↦ by
+    have hVc_bounds : ∀ y ∈ V_compl, kA + kB ≤ y.val ∧ y.val < kA + kB + n := fun y hy ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hy
       exact ⟨by dsimp [fV]; omega, by dsimp [fV]; omega⟩
     have hd_KE : Disjoint KAfin ER := Finset.disjoint_left.mpr fun x hxK hxE ↦ by
@@ -850,7 +857,7 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
           rcases hadj with (((((((h | h) | h) | h) | h) | h) | h) | h) <;> omega
         · have hx_ge := hER_ge x hxE
           have hy_b := hVc_bounds y hyV
-          have hend : vbIsEndpt G₀ (x.1 - (kA + kB + n)) (y.1 - (kA + kB)) = true := by
+          have hend : vbIsEndpt G₀ (x.val - (kA + kB + n)) (y.val - (kA + kB)) = true := by
             rcases hadj with (((((((h | h) | h) | h) | h) | h) | h) | h)
             · omega
             · omega
@@ -863,23 +870,23 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
           obtain ⟨q, hqS, hqx⟩ := Finset.mem_image.mp hxE
           obtain ⟨w, hwRc, hwy⟩ := Finset.mem_image.mp hyV
           have hqm := hS_map q hqS
-          have hxq_val : x.1 - (kA + kB + n) = vbRank G₀ (q.1.1 * n + q.2.1) := by
+          have hxq_val : x.val - (kA + kB + n) = vbRank G₀ (q.1.val * n + q.2.val) := by
             have := congrArg Fin.val hqx
             simp only [fER, hqm, ↓reduceDIte] at this
             omega
-          have hyw_val : y.1 - (kA + kB) = w.1 := by
+          have hyw_val : y.val - (kA + kB) = w.val := by
             have := congrArg Fin.val hwy
             dsimp [fV] at this
             omega
           rw [hxq_val, hyw_val] at hend
           have hmem := (hisEndpt_iff hqm).mp hend
-          change w.1 = edges[vbRank G₀ (q.1.1 * n + q.2.1)]'hqm / n ∨
-            w.1 = edges[vbRank G₀ (q.1.1 * n + q.2.1)]'hqm % n at hmem
+          change w.val = edges[vbRank G₀ (q.1.val * n + q.2.val)]'hqm / n ∨
+            w.val = edges[vbRank G₀ (q.1.val * n + q.2.val)]'hqm % n at hmem
           rw [hS_eq q hqS] at hmem
-          have hdiv : (q.1.1 * n + q.2.1) / n = q.1.1 := by
-            rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q.2.2, add_zero]
-          have hmod : (q.1.1 * n + q.2.1) % n = q.2.1 := by
-            rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q.2.2]
+          have hdiv : (q.1.val * n + q.2.val) / n = q.1.val := by
+            rw [Nat.mul_comm, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt q.2.isLt, add_zero]
+          have hmod : (q.1.val * n + q.2.val) % n = q.2.val := by
+            rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt q.2.isLt]
           rw [hdiv, hmod] at hmem
           simp only [S, Finset.mem_filter, Finset.mem_product] at hqS
           simp only [Finset.mem_compl] at hwRc
@@ -889,14 +896,14 @@ theorem independentSetToVertexBisection_mem_iff (I : IndependentSetInstance) :
     · rw [Set.ncard_coe_finset, hC_card]
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp

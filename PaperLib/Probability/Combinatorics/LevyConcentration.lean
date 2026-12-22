@@ -6,7 +6,11 @@ public import TauCeti.Probability.Quantile
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Paul Lévy's Concentration Function and Uniform CDF Discretization
@@ -59,6 +63,11 @@ sums of independent real random variables to finitely supported rational-mass la
 - `ProbabilityTheory.levyConcMeasure_twoPoint_zero_three_witness`,
   `ProbabilityTheory.discretizeLaw_twoPoint_zero_three_witness`: concrete `[Nontrivial]` witnesses
   for `levyConcMeasure`, `levyConcClosedMeasure`, and `discretizeLaw`.
+
+## References
+
+* Tomas Juškevičius, *The sharp form of the Kolmogorov--Rogozin inequality and a conjecture of
+  Leader--Radcliffe*, arXiv:2201.09861 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,22 +343,22 @@ theorem levyConcOpenMeasure_le_of_forall_lt (μ : Measure ℝ) [IsFiniteMeasure 
 /-- For `0 < h` and a finite Borel measure `μ` on `ℝ`, the open-interval concentration at scale `h`
 is the supremum of half-open concentrations at strictly smaller scales `h - δ` (`0 < δ < h`). -/
 theorem levyConcOpenMeasure_eq_iSup (μ : Measure ℝ) [IsFiniteMeasure μ] {h : ℝ} (hh : 0 < h) :
-    levyConcOpenMeasure μ h = ⨆ δ : {δ : ℝ // 0 < δ ∧ δ < h}, levyConcMeasure μ (h - δ.1) := by
+    levyConcOpenMeasure μ h = ⨆ δ : {δ : ℝ // 0 < δ ∧ δ < h}, levyConcMeasure μ (h - δ.val) := by
   have hne : Nonempty {δ : ℝ // 0 < δ ∧ δ < h} := ⟨⟨h / 2, by linarith, by linarith⟩⟩
   have hbdd :
-      BddAbove (Set.range fun δ : {δ : ℝ // 0 < δ ∧ δ < h} ↦ levyConcMeasure μ (h - δ.1)) :=
+      BddAbove (Set.range fun δ : {δ : ℝ // 0 < δ ∧ δ < h} ↦ levyConcMeasure μ (h - δ.val)) :=
     ⟨μ.real Set.univ, by
       rintro _ ⟨δ, rfl⟩
       exact (levyConcMeasure_le_iff μ).mpr fun x ↦ measureReal_mono (Set.subset_univ _)⟩
   refine le_antisymm ?_ ?_
-  · have hc0 : 0 ≤ ⨆ δ : {δ : ℝ // 0 < δ ∧ δ < h}, levyConcMeasure μ (h - δ.1) :=
+  · have hc0 : 0 ≤ ⨆ δ : {δ : ℝ // 0 < δ ∧ δ < h}, levyConcMeasure μ (h - δ.val) :=
       (measureReal_nonneg.trans (measureReal_Ioc_le_levyConcMeasure μ (h - h / 2) 0)).trans
         (le_ciSup hbdd ⟨h / 2, by linarith, by linarith⟩)
     exact levyConcOpenMeasure_le_of_forall_lt μ hc0 fun δ hδ ↦
       le_ciSup hbdd ⟨δ, hδ.1, hδ.2⟩
   · refine ciSup_le fun δ ↦ (levyConcMeasure_le_iff μ).mpr fun x ↦ ?_
-    have hsub : Set.Ioc x (x + (h - δ.1)) ⊆ Set.Ioo x (x + h) := fun y hy ↦
-      ⟨hy.1, hy.2.trans_lt (by linarith [δ.2.1])⟩
+    have hsub : Set.Ioc x (x + (h - δ.val)) ⊆ Set.Ioo x (x + h) := fun y hy ↦
+      ⟨hy.1, hy.2.trans_lt (by linarith [δ.property.1])⟩
     exact (measureReal_mono hsub).trans (measureReal_Ioo_le_levyConcOpenMeasure μ h x)
 
 /-- Enlarging any closed interval `[x, x + h]` to `(x - ε, x + h]` bounds the closed-interval
@@ -818,13 +827,13 @@ theorem exists_finset_support_discretizeLaw (μ : Measure ℝ) {m : ℕ} (hm : 1
     simpa [q] using discretizeLaw_real_apply μ m (measurableSet_singleton y)
 
 private lemma card_fin_filter_lt_eq_min (m r : ℕ) :
-    (Finset.univ.filter fun k : Fin m ↦ k.1 < r).card = min m r := by
-  have himg : (Finset.univ.filter fun k : Fin m ↦ k.1 < r).image Fin.val =
+    (Finset.univ.filter fun k : Fin m ↦ k.val < r).card = min m r := by
+  have himg : (Finset.univ.filter fun k : Fin m ↦ k.val < r).image Fin.val =
       Finset.range (min m r) := by
     ext j
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range,
       lt_min_iff]
-    exact ⟨by rintro ⟨k, hkr, rfl⟩; exact ⟨k.2, hkr⟩, fun ⟨hjm, hjr⟩ ↦ ⟨⟨j, hjm⟩, hjr, rfl⟩⟩
+    exact ⟨by rintro ⟨k, hkr, rfl⟩; exact ⟨k.isLt, hkr⟩, fun ⟨hjm, hjr⟩ ↦ ⟨⟨j, hjm⟩, hjr, rfl⟩⟩
   rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
 
 /-- **Uniform Kolmogorov CDF approximation**: for every measure `μ` on `ℝ`, integer `m ≥ 1`, and
@@ -851,10 +860,10 @@ theorem abs_cdf_discretizeLaw_sub_le (μ : Measure ℝ) {m : ℕ}
     have hk0 : 0 < ((k : ℝ) + 1) / ((m : ℝ) + 1) := by positivity
     have hk1 : ((k : ℝ) + 1) / ((m : ℝ) + 1) < 1 := by
       rw [div_lt_one hm1_pos]
-      have hklt : (k : ℝ) < (m : ℝ) := Nat.cast_lt.mpr k.2
+      have hklt : (k : ℝ) < (m : ℝ) := Nat.cast_lt.mpr k.isLt
       linarith
     rw [μ.quantile_le_iff hk0 hk1, div_le_iff₀' hm1_pos]
-    have hnat : (k : ℝ) + 1 = ((k.1 + 1 : ℕ) : ℝ) := by push_cast; ring
+    have hnat : (k : ℝ) + 1 = ((k.val + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [hnat, ← Nat.le_floor_iff hr_nonneg]
     exact Nat.succ_le_iff
   rw [hncard]

@@ -71,6 +71,11 @@ lattices:
   `BanachLattice.range_principalBandProj_of_isDiscreteElement`
 - `BanachLattice.isCompact_Icc_of_isDiscreteBanachLattice_of_hasOrderContinuousNorm`
 - `BanachLattice.exists_isDisjointSeq_norm_eq_one_of_not_finiteDimensional`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ private lemma exists_finset_uniform_cover_closedBall {X : Type*} [SeminormedAddC
     hball (fun n ↦ mem_image_of_mem StrongDual.toWeakDual (hnxtB (S n)))
   have hws : ∀ x : X, Tendsto (fun k ↦ (f (φ k) - f₀) x) atTop (𝓝 0) := fun x ↦ by
     have hx : Tendsto (fun k ↦ f (φ k) x) atTop (𝓝 (f₀ x)) :=
-      (tendsto_iff_forall_eval_tendsto_topDualPairing.mp hlim) x
+      (WeakDual.tendsto_iff_forall_eval_tendsto.mp hlim) x
     have hsub : Tendsto (fun k ↦ f (φ k) x - f₀ x) atTop (𝓝 (f₀ x - f₀ x)) :=
       hx.sub_const (f₀ x)
     rwa [sub_self] at hsub
@@ -165,7 +170,7 @@ theorem hasGelfandPhillipsProperty_of_isSeqCompact_weakStarClosedBall {X : Type*
       rintro _ ⟨x, hxA, rfl⟩
       rw [mem_closedBall_zero_iff]
       refine (pi_norm_le_iff_of_nonneg (le_max_right C 0)).mpr fun g ↦ ?_
-      have hg1 : ‖(g : StrongDual ℝ X)‖ ≤ 1 := mem_closedBall_zero_iff.mp (htB g.1 g.2)
+      have hg1 : ‖(g : StrongDual ℝ X)‖ ≤ 1 := mem_closedBall_zero_iff.mp (htB g.val g.property)
       exact ((g : StrongDual ℝ X).le_opNorm x).trans
         ((mul_le_of_le_one_left (norm_nonneg x) hg1).trans ((hC x hxA).trans (le_max_left C 0)))
     have heval_tot : TotallyBounded (evalMap '' A) :=
@@ -176,8 +181,8 @@ theorem hasGelfandPhillipsProperty_of_isSeqCompact_weakStarClosedBall {X : Type*
     let u' : Set (t → ℝ) := {y ∈ u | (evalMap '' A ∩ Metric.ball y (ε / 8)).Nonempty}
     have hu'_fin : u'.Finite := hufin.subset fun _ hy ↦ hy.1
     have : Finite u' := hu'_fin.to_subtype
-    have hpick : ∀ y : u', ∃ a ∈ A, evalMap a ∈ Metric.ball y.1 (ε / 8) := fun y ↦ by
-      obtain ⟨_, ⟨a, haA, rfl⟩, hay⟩ := y.2.2
+    have hpick : ∀ y : u', ∃ a ∈ A, evalMap a ∈ Metric.ball y.val (ε / 8) := fun y ↦ by
+      obtain ⟨_, ⟨a, haA, rfl⟩, hay⟩ := y.property.2
       exact ⟨a, haA, hay⟩
     choose center hcenterA hcenter_ball using hpick
     refine ⟨range center, finite_range center, fun x hxA ↦ ?_⟩
@@ -309,8 +314,8 @@ theorem isSeqCompact_weakStarClosedBall_of_weakCompact_dense_span {X : Type*}
   have hM'0 : 0 ≤ M' := le_max_right M 0
   let Rlin : StrongDual ℝ X →ₗ[ℝ] C(Kw, ℝ) :=
     { toFun := fun f ↦
-        ⟨fun w : Kw ↦ f ((toWeakSpace ℝ X).symm w.1),
-          (WeakBilin.eval_continuous (topDualPairing ℝ X).flip f).comp continuous_subtype_val⟩
+        ⟨fun w : Kw ↦ f ((toWeakSpace ℝ X).symm w.val),
+          (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) f).comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ ContinuousMap.ext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ ContinuousMap.ext fun _ ↦ rfl }
   let R : StrongDual ℝ X →L[ℝ] C(Kw, ℝ) := Rlin.mkContinuous M' fun f ↦ by
@@ -365,10 +370,10 @@ theorem isSeqCompact_weakStarClosedBall_of_weakCompact_dense_span {X : Type*}
           rw [mul_inv_cancel_left₀ hpos.ne']
         rw [h2, h1]
       rw [heq]
-      exact continuous_const.mul (WeakDual.eval_continuous x₀)
+      exact continuous_const.mul (WeakDual.continuous_eval continuous_id x₀)
   have hmap_cont :
       Continuous (fun φ : WeakDual ℝ X ↦ toWeakSpace ℝ C(Kw, ℝ) (R (WeakDual.toStrongDual φ))) := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun Φ ↦ ?_
+    refine WeakSpace.continuous_of_continuous_eval fun Φ ↦ ?_
     let fp : StrongDual ℝ C(Kw, ℝ) := dualPosPart Φ
     let fn : StrongDual ℝ C(Kw, ℝ) := fp - Φ
     have hfp_cont := hpos_cont fp (fun _ hg ↦ dualPosPart_nonneg Φ hg)
@@ -404,7 +409,7 @@ theorem isSeqCompact_weakStarClosedBall_of_weakCompact_dense_span {X : Type*}
     let w : Kw := ⟨toWeakSpace ℝ X x, x, hxK, rfl⟩
     let ev : StrongDual ℝ C(Kw, ℝ) := ContinuousMap.evalCLM ℝ w
     have hev : Tendsto (fun k ↦ ev (R (f (σ k)))) atTop (𝓝 (ev g₀)) :=
-      ((WeakBilin.eval_continuous (topDualPairing ℝ C(Kw, ℝ)).flip ev).tendsto
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ C(Kw, ℝ)) ev).tendsto
         (toWeakSpace ℝ C(Kw, ℝ) g₀)).comp hlim_w
     refine ⟨g₀ w, hev.congr fun k ↦ ?_⟩
     exact hR_apply (f (σ k)) x hxK
@@ -456,7 +461,7 @@ theorem isSeqCompact_weakStarClosedBall_of_weakCompact_dense_span {X : Type*}
   have hf₀B : f₀ ∈ Metric.closedBall (0 : StrongDual ℝ X) 1 :=
     mem_closedBall_zero_iff.mpr (LinearMap.mkContinuous_norm_le _ zero_le_one hL_bound)
   refine ⟨StrongDual.toWeakDual f₀, mem_image_of_mem _ hf₀B, σ, hσ, ?_⟩
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]
   intro z
   exact hL z
 
@@ -600,8 +605,8 @@ theorem isSeqCompact_weakStarClosedBall_range_principalBandProj [CompleteSpace E
       (WeakSpace.map Q).continuous
   have hKu_dense : Dense (Submodule.span ℝ Ku : Set Bu) := by
     intro b
-    let x : E := b.1
-    have hx_eq : principalBandProj hu x = x := (mem_range_principalBandProj_iff hu).mp b.2
+    let x : E := b.val
+    have hx_eq : principalBandProj hu x = x := (mem_range_principalBandProj_iff hu).mp b.property
     obtain ⟨hxp, hxn⟩ := principalBandProj_posPart_negPart_of_eq_self hu hx_eq
     have hlim_p : Tendsto (fun m : ℕ ↦ x⁺ ⊓ (m + 1) • u) atTop (𝓝 x⁺) := by
       have h := (tendsto_principalBandProj_of_nonneg hu (posPart_nonneg x)).comp
@@ -775,9 +780,9 @@ theorem isCompact_Icc_of_isDiscreteBanachLattice_of_hasOrderContinuousNorm
       · exact (hc hA₁c).2 hx₁ (h21 hy₂) hxy
     have h𝒜_D : 𝒜 ⊆ D := hmax.prop.1
     have h𝒜_disj : 𝒜.Pairwise fun x y ↦ x ⊓ y = 0 := hmax.prop.2
-    have he0 : ∀ e : 𝒜, 0 ≤ (e : E) := fun e ↦ (h𝒜_D e.2).1.1.le
+    have he0 : ∀ e : 𝒜, 0 ≤ (e : E) := fun e ↦ (h𝒜_D e.property).1.1.le
     have he_disj : Pairwise fun e₁ e₂ : 𝒜 ↦ (e₁ : E) ⊓ (e₂ : E) = 0 :=
-      fun e₁ e₂ hne ↦ h𝒜_disj e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr hne)
+      fun e₁ e₂ hne ↦ h𝒜_disj e₁.property e₂.property (Subtype.coe_ne_coe.mpr hne)
     let projF : Finset 𝒜 → E →L[ℝ] E :=
       fun F ↦ principalBandProj (Finset.sum_nonneg (s := F) fun e _ ↦ he0 e)
     have hprojF_apply (F : Finset 𝒜) (x : E) :
@@ -801,7 +806,7 @@ theorem isCompact_Icc_of_isDiscreteBanachLattice_of_hasOrderContinuousNorm
     obtain ⟨v, hv_lim⟩ := HasOrderContinuousNorm.exists_tendsto hSne hS0 hSdir hSbdd
     have : Nonempty S := hSne.to_subtype
     have : IsDirectedOrder S := ⟨fun a b ↦ by
-      obtain ⟨c, hc, hac, hbc⟩ := hSdir a.1 a.2 b.1 b.2
+      obtain ⟨c, hc, hac, hbc⟩ := hSdir a.val a.property b.val b.property
       exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
     have hv_lub : IsLUB S v := by
       have h1 := isLUB_of_tendsto_atTop (f := (Subtype.val : S → E)) (fun _ _ h ↦ h) hv_lim
@@ -887,7 +892,7 @@ theorem isCompact_Icc_of_isDiscreteBanachLattice_of_hasOrderContinuousNorm
         rw [hprojF_apply]
         refine V.sum_mem fun e heF ↦ ?_
         have hmem_e : principalBandProj (he0 e) x ∈ ℝ ∙ (e : E) := by
-          rw [← range_principalBandProj_of_isDiscreteElement (h𝒜_D e.2).1]
+          rw [← range_principalBandProj_of_isDiscreteElement (h𝒜_D e.property).1]
           exact LinearMap.mem_range_self _ x
         exact Submodule.span_mono
           (singleton_subset_iff.mpr (mem_image_of_mem Subtype.val (Finset.mem_coe.mpr heF)))
@@ -898,7 +903,7 @@ theorem isCompact_Icc_of_isDiscreteBanachLattice_of_hasOrderContinuousNorm
           fun y hy ↦ norm_le_norm_of_nonneg_of_le hy.1 hy.2⟩
       obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hPF_bdd
       have hKW_sub : KW ⊆ Metric.closedBall (0 : V) C := fun z hz ↦
-        mem_closedBall_zero_iff.mpr (hC z.1 hz)
+        mem_closedBall_zero_iff.mpr (hC z.val hz)
       have hKW_cpt : IsCompact (closure KW) :=
         (ProperSpace.isCompact_closedBall (0 : V) C).of_isClosed_subset isClosed_closure
           (closure_minimal hKW_sub isClosed_closedBall)
@@ -1135,19 +1140,19 @@ theorem exists_isDisjointSeq_norm_eq_one_of_not_finiteDimensional
     obtain ⟨u₀, hu₀, hinf_u₀⟩ := hall_fd
     have hu₀_pos : 0 < u₀ := lt_of_le_of_ne hu₀ fun h0 ↦ hinf_u₀ <| by
       have : Subsingleton ↥(principalBandProj hu₀).range := ⟨fun a b ↦ Subtype.ext <| by
-        obtain ⟨x, hx⟩ := a.2
-        obtain ⟨y, hy⟩ := b.2
+        obtain ⟨x, hx⟩ := a.property
+        obtain ⟨y, hy⟩ := b.property
         have hP0 := principalBandProj_eq_zero_of_eq_zero hu₀ h0.symm
-        have ha0 : a.1 = 0 := hx.symm.trans (congrArg (fun T : E →L[ℝ] E ↦ T x) hP0)
-        have hb0 : b.1 = 0 := hy.symm.trans (congrArg (fun T : E →L[ℝ] E ↦ T y) hP0)
+        have ha0 : a.val = 0 := hx.symm.trans (congrArg (fun T : E →L[ℝ] E ↦ T x) hP0)
+        have hb0 : b.val = 0 := hy.symm.trans (congrArg (fun T : E →L[ℝ] E ↦ T y) hP0)
         exact ha0.trans hb0.symm⟩
       infer_instance
     let W : Type _ := {w : E // ∃ hw : 0 < w,
       ¬ FiniteDimensional ℝ (principalBandProj hw.le).range}
     have hsplit_W (st : W) :
-        ∃ (d : E) (st' : W), 0 < d ∧ d ≤ st.1 ∧ st'.1 ≤ st.1 ∧ d ⊓ st'.1 = 0 := by
-      obtain ⟨hw, hinf_w⟩ := st.2
-      have hnot_disc : ¬ IsDiscreteElement st.1 := fun hdisc ↦ hinf_w <| by
+        ∃ (d : E) (st' : W), 0 < d ∧ d ≤ st.val ∧ st'.val ≤ st.val ∧ d ⊓ st'.val = 0 := by
+      obtain ⟨hw, hinf_w⟩ := st.property
+      have hnot_disc : ¬ IsDiscreteElement st.val := fun hdisc ↦ hinf_w <| by
         rw [range_principalBandProj_of_isDiscreteElement hdisc]
         infer_instance
       obtain ⟨c, hc_comp, hc_pos, hwc_pos⟩ :=
@@ -1168,9 +1173,9 @@ theorem exists_isDisjointSeq_norm_eq_one_of_not_finiteDimensional
           exact Submodule.add_mem_sup (LinearMap.mem_range_self _ z)
             (LinearMap.mem_range_self _ z)
         let addMap : (Uc × Uwc) →ₗ[ℝ] ↥(Uc ⊔ Uwc) :=
-          { toFun := fun p ↦ ⟨p.1.1 + p.2.1, Submodule.add_mem_sup p.1.2 p.2.2⟩
+          { toFun := fun p ↦ ⟨p.1.val + p.2.val, Submodule.add_mem_sup p.1.property p.2.property⟩
             map_add' := fun _ _ ↦ Subtype.ext (add_add_add_comm _ _ _ _)
-            map_smul' := fun r p ↦ Subtype.ext (smul_add r p.1.1 p.2.1).symm }
+            map_smul' := fun r p ↦ Subtype.ext (smul_add r p.1.val p.2.val).symm }
         have hsurj : Function.Surjective addMap := fun ⟨y, hy⟩ ↦ by
           obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hy
           exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩
@@ -1180,13 +1185,13 @@ theorem exists_isDisjointSeq_norm_eq_one_of_not_finiteDimensional
       by_cases hfd_c : FiniteDimensional ℝ (principalBandProj hc_pos.le).range
       · have hinf_wc : ¬ FiniteDimensional ℝ (principalBandProj hwc_pos.le).range :=
           fun h ↦ hnot_both_fd ⟨hfd_c, h⟩
-        exact ⟨c, ⟨st.1 - c, hwc_pos, hinf_wc⟩, hc_pos, hc_comp.2.1,
-          sub_le_self st.1 hc_pos.le, hc_comp.2.2⟩
-      · exact ⟨st.1 - c, ⟨c, hc_pos, hfd_c⟩, hwc_pos, sub_le_self st.1 hc_pos.le,
-          hc_comp.2.1, inf_comm c (st.1 - c) ▸ hc_comp.2.2⟩
+        exact ⟨c, ⟨st.val - c, hwc_pos, hinf_wc⟩, hc_pos, hc_comp.2.1,
+          sub_le_self st.val hc_pos.le, hc_comp.2.2⟩
+      · exact ⟨st.val - c, ⟨c, hc_pos, hfd_c⟩, hwc_pos, sub_le_self st.val hc_pos.le,
+          hc_comp.2.1, inf_comm c (st.val - c) ▸ hc_comp.2.2⟩
     choose d_of nxtW hd_pos hd_le hnxtW_le hdisj_step using hsplit_W
     let seqW : ℕ → W := Nat.rec ⟨u₀, hu₀_pos, hinf_u₀⟩ fun _ st ↦ nxtW st
-    have hseqW_anti : Antitone (fun n ↦ (seqW n).1) :=
+    have hseqW_anti : Antitone (fun n ↦ (seqW n).val) :=
       antitone_nat_of_succ_le fun n ↦ hnxtW_le (seqW n)
     let raw : ℕ → E := fun n ↦ d_of (seqW n)
     let x : ℕ → E := fun n ↦ ‖raw n‖⁻¹ • raw n
@@ -1206,7 +1211,7 @@ theorem exists_isDisjointSeq_norm_eq_one_of_not_finiteDimensional
         · rw [inf_comm]; exact hlt h
       intro m n hmn
       have hraw_disj : raw m ⊓ raw n = 0 := by
-        have hn_le : raw n ≤ (nxtW (seqW m)).1 :=
+        have hn_le : raw n ≤ (nxtW (seqW m)).val :=
           (hd_le (seqW n)).trans (hseqW_anti (Nat.succ_le_of_lt hmn))
         exact le_antisymm
           ((inf_le_inf_left (raw m) hn_le).trans_eq (hdisj_step (seqW m)))

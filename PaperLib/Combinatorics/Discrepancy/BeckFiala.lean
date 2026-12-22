@@ -43,6 +43,11 @@ $\lVert F (\chi - z) \rVert_\infty \le 2d$ (and strictly $|(F(\chi - z))_i| < 2d
 - `Discrepancy.exists_beckFialaRound_two_by_three_witness`,
   `Discrepancy.not_exists_isSignVector_norm_mulVec_lt_one_unit`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Dylan J. Altschuler, *Improved Algorithms for Beck--Fiala with Bounded Sets*, arXiv:2609.19714
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ theorem exists_beckFiala_step {m q : Type*} [Fintype m] [Fintype q] (F : Matrix 
   let S : Finset q := signedFloatingCoords x
   let A : Finset m := activeRows F d S
   let L : (S → ℝ) →ₗ[ℝ] (A → ℝ) :=
-    { toFun := fun v i ↦ ∑ j : S, F i.1 j.1 * v j
+    { toFun := fun v i ↦ ∑ j : S, F i.val j.val * v j
       map_add' := fun u v ↦ by
         ext i; simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by
@@ -321,7 +326,7 @@ theorem exists_beckFiala_step {m q : Type*} [Fintype m] [Fintype q] (F : Matrix 
         (∑ j : q, F i j * x j) + tStar * ∑ j : q, F i j * vExt j := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hker_i : (∑ j : S, F i j.1 * v j) = 0 := congr_fun hv_ker ⟨i, hiA⟩
+    have hker_i : (∑ j : S, F i j.val * v j) = 0 := congr_fun hv_ker ⟨i, hiA⟩
     rw [hsplit, sum_mul_extendFromFinset S (F i) v, hker_i, mul_zero, add_zero]
   exact ⟨x', hx'_mem, hx'_fixed, hx'_ssub, hmul⟩
 
@@ -777,17 +782,17 @@ theorem hasSetDiscrepancyAtMost_two_mul_of_degree_le {q : Type*} [DecidableEq q]
     (hdeg : ∀ j : q, (𝒜.filter fun A ↦ j ∈ A).card ≤ d) :
     HasSetDiscrepancyAtMost (𝒜 : Set (Finset q)) (2 * (d : ℝ)) := by
   let U : Finset q := 𝒜.biUnion id
-  let F : Matrix 𝒜 U ℝ := Matrix.of fun A j ↦ if j.1 ∈ A.1 then 1 else 0
+  let F : Matrix 𝒜 U ℝ := Matrix.of fun A j ↦ if j.val ∈ A.val then 1 else 0
   have hF : ∀ j : U, ∑ A : 𝒜, |F A j| ≤ (d : ℝ) := by
     intro j
-    have hsum : (∑ A : 𝒜, |F A j|) = ((𝒜.filter fun A ↦ j.1 ∈ A).card : ℝ) := by
+    have hsum : (∑ A : 𝒜, |F A j|) = ((𝒜.filter fun A ↦ j.val ∈ A).card : ℝ) := by
       dsimp only [F, Matrix.of_apply]
-      rw [Finset.sum_coe_sort 𝒜 (fun A ↦ |if j.1 ∈ A then (1 : ℝ) else 0|)]
+      rw [Finset.sum_coe_sort 𝒜 (fun A ↦ |if j.val ∈ A then (1 : ℝ) else 0|)]
       rw [Finset.card_filter, Nat.cast_sum]
       refine Finset.sum_congr rfl fun A _ ↦ ?_
       split_ifs <;> simp
     rw [hsum]
-    exact_mod_cast hdeg j.1
+    exact_mod_cast hdeg j.val
   obtain ⟨χ₀, hχ₀, hnorm⟩ := exists_isSignVector_norm_mulVec_le_two_mul F (Nat.cast_nonneg d) hF
   let χ : q → ℝ := fun x ↦ if hx : x ∈ U then χ₀ ⟨x, hx⟩ else 1
   have hχ : IsSignVector χ := fun x ↦ by
@@ -801,10 +806,10 @@ theorem hasSetDiscrepancyAtMost_two_mul_of_degree_le {q : Type*} [DecidableEq q]
     simp only [Matrix.mulVec, dotProduct, F, Matrix.of_apply, ite_mul, one_mul, zero_mul]
     have hU : ∀ x ∈ A, x ∈ U := fun x hx ↦ Finset.mem_biUnion.mpr ⟨A, hA, hx⟩
     rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun i _ ↦ i.1) (fun _ hi ↦ (Finset.mem_filter.mp hi).2)
+    refine Finset.sum_bij (fun i _ ↦ i.val) (fun _ hi ↦ (Finset.mem_filter.mp hi).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, hU x hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩)
-      fun i _ ↦ by simp [χ, i.2]
+      fun i _ ↦ by simp [χ, i.property]
   exact hsum_eq ▸ hA_bound
 
 /-- **Sharp Beck--Fiala set-system discrepancy ($2d - 1$ bound for $d \ge 1$)**: if every element
@@ -815,17 +820,17 @@ theorem hasSetDiscrepancyAtMost_two_mul_sub_one_of_degree_le {q : Type*} [Decida
     (hdeg : ∀ j : q, (𝒜.filter fun A ↦ j ∈ A).card ≤ d) :
     HasSetDiscrepancyAtMost (𝒜 : Set (Finset q)) (2 * (d : ℝ) - 1) := by
   let U : Finset q := 𝒜.biUnion id
-  let F : Matrix 𝒜 U ℝ := Matrix.of fun A j ↦ if j.1 ∈ A.1 then 1 else 0
+  let F : Matrix 𝒜 U ℝ := Matrix.of fun A j ↦ if j.val ∈ A.val then 1 else 0
   have hF : ∀ j : U, ∑ A : 𝒜, |F A j| ≤ (d : ℝ) := by
     intro j
-    have hsum : (∑ A : 𝒜, |F A j|) = ((𝒜.filter fun A ↦ j.1 ∈ A).card : ℝ) := by
+    have hsum : (∑ A : 𝒜, |F A j|) = ((𝒜.filter fun A ↦ j.val ∈ A).card : ℝ) := by
       dsimp only [F, Matrix.of_apply]
-      rw [Finset.sum_coe_sort 𝒜 (fun A ↦ |if j.1 ∈ A then (1 : ℝ) else 0|)]
+      rw [Finset.sum_coe_sort 𝒜 (fun A ↦ |if j.val ∈ A then (1 : ℝ) else 0|)]
       rw [Finset.card_filter, Nat.cast_sum]
       refine Finset.sum_congr rfl fun A _ ↦ ?_
       split_ifs <;> simp
     rw [hsum]
-    exact_mod_cast hdeg j.1
+    exact_mod_cast hdeg j.val
   let z0 : U → ℝ := 0
   have hz0 : z0 ∈ Set.Icc (-1 : U → ℝ) 1 := ⟨fun _ ↦ by norm_num, fun _ ↦ zero_le_one⟩
   let χ₀ := beckFialaRound F (d : ℝ) z0
@@ -848,10 +853,10 @@ theorem hasSetDiscrepancyAtMost_two_mul_sub_one_of_degree_le {q : Type*} [Decida
       zero_mul]
     have hU : ∀ x ∈ A, x ∈ U := fun x hx ↦ Finset.mem_biUnion.mpr ⟨A, hA, hx⟩
     rw [← Finset.sum_filter, Int.cast_sum]
-    refine Finset.sum_bij (fun i _ ↦ i.1) (fun _ hi ↦ (Finset.mem_filter.mp hi).2)
+    refine Finset.sum_bij (fun i _ ↦ i.val) (fun _ hi ↦ (Finset.mem_filter.mp hi).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, hU x hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩)
-      fun i _ ↦ by rw [hb_real i.1]; simp [χ, i.2]
+      fun i _ ↦ by rw [hb_real i.val]; simp [χ, i.property]
   rw [hsum_eq, ← Int.cast_abs] at hlt
   have hlt_int : |∑ x ∈ A, b x| < 2 * (d : ℤ) := by exact_mod_cast hlt
   have hle_int : |∑ x ∈ A, b x| ≤ 2 * (d : ℤ) - 1 := by omega
@@ -866,7 +871,7 @@ yields a sign vector $\chi$ in at most $3$ steps satisfying $\lVert F(\chi - z)\
 -/
 theorem exists_beckFialaRound_two_by_three_witness :
     let F : Matrix (Fin 2) (Fin 3) ℝ :=
-      Matrix.of fun r c ↦ if r.1 = c.1 then (1 / 2 : ℝ) else -1 / 4
+      Matrix.of fun r c ↦ if r.val = c.val then (1 / 2 : ℝ) else -1 / 4
     let z : Fin 3 → ℝ := ![1 / 2, -1 / 3, 1 / 4]
     IsSignVector (beckFialaRound F 1 z) ∧
       beckFialaSteps F 1 z ≤ 3 ∧

@@ -32,6 +32,11 @@ global Weierstrass existence and interpolation theory for `Complex.EntireFunctio
 * `Complex.norm_weierstrassFactor_pow_sub_one_le`
 * `Complex.EntireFunction.exists_orderAt_eq`, `Complex.EntireFunction.exists_zeroSet_eq`
 * `Complex.EntireFunction.exists_int_eq`, `Complex.EntireFunction.exists_isUnit_int_eq`
+
+## References
+
+* Béchir Amri, *On the structure of the ring of integer-valued entire functions*,
+  arXiv:2110.12872 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ private theorem finite_inter_closedBall_of_isClosed_isDiscrete {S : Set ℂ}
     (hclosed : IsClosed S) (hdisc : IsDiscrete S) (R : ℝ) :
     (S ∩ closedBall (0 : ℂ) R).Finite := by
   have hclosed_pre : IsClosed (((↑) : ↥(univ : Set ℂ) → ℂ) ⁻¹' S) :=
-    hclosed.preimage continuous_subtype_val
+    hclosed.preimage continuous_subtypeVal
   exact ((isClosed_preimage_and_isDiscrete_iff_forall_isCompact_inter_finite isOpen_univ
     (subset_univ S)).mp ⟨hclosed_pre, hdisc⟩) (closedBall 0 R) (subset_univ _)
     (isCompact_closedBall 0 R)
@@ -146,35 +151,37 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
   let uNat : ℕ → ℝ := fun k ↦ (1 / 2 : ℝ) ^ k / ((shellCard k : ℝ) + 1)
   have huNat_pos : ∀ k : ℕ, 0 < uNat k := fun k ↦ by positivity
   have hp_ex : ∀ s : S, ∃ p : ℕ,
-      8 * (m s.1 : ℝ) * (1 / 2 : ℝ) ^ (p + 1) ≤ uNat (Nat.floor ‖s.1‖) :=
-    fun s ↦ exists_genus_bound (m s.1) (uNat (Nat.floor ‖s.1‖)) (huNat_pos _)
+      8 * (m s.val : ℝ) * (1 / 2 : ℝ) ^ (p + 1) ≤ uNat (Nat.floor ‖s.val‖) :=
+    fun s ↦ exists_genus_bound (m s.val) (uNat (Nat.floor ‖s.val‖)) (huNat_pos _)
   choose genus hgenus using hp_ex
   let gTerm : S → ℂ → ℂ := fun s z ↦
-    weierstrassFactor (genus s) (z / s.1) ^ (m s.1)
+    weierstrassFactor (genus s) (z / s.val) ^ (m s.val)
   have hg_diff : ∀ s : S, Differentiable ℂ (gTerm s) := fun s ↦
     ((differentiable_weierstrassFactor (genus s)).comp
-      (differentiable_id.div_const s.1)).pow _
-  let u : S → ℝ := fun s ↦ uNat (Nat.floor ‖s.1‖)
+      (differentiable_id.div_const s.val)).pow _
+  let u : S → ℝ := fun s ↦ uNat (Nat.floor ‖s.val‖)
   have hu_nonneg : ∀ s : S, 0 ≤ u s := fun s ↦ (huNat_pos _).le
   have hu_sum : Summable u := by
     refine summable_of_sum_le (c := 2) hu_nonneg fun F ↦ ?_
-    let K := F.sup (fun s : S ↦ Nat.floor ‖s.1‖)
-    have hmaps : ∀ s ∈ F, Nat.floor ‖s.1‖ ∈ Finset.range (K + 1) := fun s hs ↦
-      Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := fun s : S ↦ Nat.floor ‖s.1‖) hs))
+    let K := F.sup (fun s : S ↦ Nat.floor ‖s.val‖)
+    have hmaps : ∀ s ∈ F, Nat.floor ‖s.val‖ ∈ Finset.range (K + 1) := fun s hs ↦
+      Finset.mem_range.mpr
+        (Nat.lt_succ_of_le (Finset.le_sup (f := fun s : S ↦ Nat.floor ‖s.val‖) hs))
     calc ∑ s ∈ F, u s
-        = ∑ k ∈ Finset.range (K + 1), ∑ s ∈ F.filter (fun s ↦ Nat.floor ‖s.1‖ = k), u s :=
+        = ∑ k ∈ Finset.range (K + 1), ∑ s ∈ F.filter (fun s ↦ Nat.floor ‖s.val‖ = k), u s :=
           (Finset.sum_fiberwise_of_maps_to hmaps u).symm
       _ ≤ ∑ k ∈ Finset.range (K + 1), (1 / 2 : ℝ) ^ k := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
-          let Fk := F.filter fun s ↦ Nat.floor ‖s.1‖ = k
+          let Fk := F.filter fun s ↦ Nat.floor ‖s.val‖ = k
           have hFk_card : Fk.card ≤ shellCard k := by
-            refine Finset.card_le_card_of_injOn (fun s ↦ s.1) (fun s hs ↦ ?_)
+            refine Finset.card_le_card_of_injOn (fun s ↦ s.val) (fun s hs ↦ ?_)
               (fun s₁ _ s₂ _ h ↦ Subtype.ext h)
-            have hk : Nat.floor ‖s.1‖ = k := (Finset.mem_filter.mp hs).2
+            have hk : Nat.floor ‖s.val‖ = k := (Finset.mem_filter.mp hs).2
             rw [Finset.mem_coe, Finite.mem_toFinset]
-            refine ⟨s.2, ?_, ?_⟩
-            · exact (Nat.floor_le (norm_nonneg s.1)).trans' (by exact_mod_cast hk.ge)
-            · exact (Nat.lt_floor_add_one ‖s.1‖).trans_eq (congrArg (fun n : ℕ ↦ (n : ℝ) + 1) hk)
+            refine ⟨s.property, ?_, ?_⟩
+            · exact (Nat.floor_le (norm_nonneg s.val)).trans' (by exact_mod_cast hk.ge)
+            · exact (Nat.lt_floor_add_one ‖s.val‖).trans_eq
+                (congrArg (fun n : ℕ ↦ (n : ℝ) + 1) hk)
           have hsum_eq : ∑ s ∈ Fk, u s = (Fk.card : ℝ) * uNat k := by
             calc ∑ s ∈ Fk, u s = ∑ _s ∈ Fk, uNat k :=
                   Finset.sum_congr rfl fun s hs ↦ by
@@ -199,32 +206,32 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
   have hbd : ∀ R : ℝ, ∀ᶠ s : S in cofinite, ∀ z ∈ closedBall (0 : ℂ) R, ‖gTerm s z - 1‖ ≤ u s := by
     intro R
     let N : ℕ := max (Nat.ceil (2 * max R 0)) 1
-    have hfin_N : {s : S | ‖s.1‖ ≤ N}.Finite :=
+    have hfin_N : {s : S | ‖s.val‖ ≤ N}.Finite :=
       ((hS_fin N).preimage Subtype.val_injective.injOn).subset fun s hs ↦
-        ⟨s.2, by simpa [mem_closedBall] using hs⟩
+        ⟨s.property, by simpa [mem_closedBall] using hs⟩
     filter_upwards [hfin_N.eventually_cofinite_notMem] with s hs_far z hz
-    have hN_lt : (N : ℝ) < ‖s.1‖ := lt_of_not_ge hs_far
-    have hs_pos : 0 < ‖s.1‖ := lt_of_le_of_lt (by positivity) hN_lt
-    have hR_half : 2 * max R 0 ≤ ‖s.1‖ := by
+    have hN_lt : (N : ℝ) < ‖s.val‖ := lt_of_not_ge hs_far
+    have hs_pos : 0 < ‖s.val‖ := lt_of_le_of_lt (by positivity) hN_lt
+    have hR_half : 2 * max R 0 ≤ ‖s.val‖ := by
       have hceil : 2 * max R 0 ≤ (N : ℝ) :=
         (Nat.le_ceil _).trans (by exact_mod_cast le_max_left _ 1)
       exact hceil.trans hN_lt.le
     have hzR : ‖z‖ ≤ max R 0 := (mem_closedBall_zero_iff.mp hz).trans (le_max_left R 0)
-    have hzs_half : ‖z / s.1‖ ≤ 1 / 2 := by
+    have hzs_half : ‖z / s.val‖ ≤ 1 / 2 := by
       rw [norm_div, div_le_iff₀ hs_pos]
       linarith
     have hu_le_one : u s ≤ 1 := by
       dsimp [u, uNat]
       rw [div_le_one (by positivity)]
       exact (pow_le_one₀ (by norm_num) (by norm_num)).trans
-        (by linarith [Nat.cast_nonneg (α := ℝ) (shellCard (Nat.floor ‖s.1‖))])
+        (by linarith [Nat.cast_nonneg (α := ℝ) (shellCard (Nat.floor ‖s.val‖))])
     have hgen := hgenus s
-    have hm_pow : 8 * (m s.1 : ℝ) * ‖z / s.1‖ ^ (genus s + 1) ≤ u s := by
-      calc 8 * (m s.1 : ℝ) * ‖z / s.1‖ ^ (genus s + 1)
-          ≤ 8 * (m s.1 : ℝ) * (1 / 2 : ℝ) ^ (genus s + 1) := by gcongr
+    have hm_pow : 8 * (m s.val : ℝ) * ‖z / s.val‖ ^ (genus s + 1) ≤ u s := by
+      calc 8 * (m s.val : ℝ) * ‖z / s.val‖ ^ (genus s + 1)
+          ≤ 8 * (m s.val : ℝ) * (1 / 2 : ℝ) ^ (genus s + 1) := by gcongr
         _ ≤ u s := hgen
-    have hm_4 : 4 * (m s.1 : ℝ) * ‖z / s.1‖ ^ (genus s + 1) ≤ 1 := by
-      have h0 : 0 ≤ (m s.1 : ℝ) * ‖z / s.1‖ ^ (genus s + 1) := by positivity
+    have hm_4 : 4 * (m s.val : ℝ) * ‖z / s.val‖ ^ (genus s + 1) ≤ 1 := by
+      have h0 : 0 ≤ (m s.val : ℝ) * ‖z / s.val‖ ^ (genus s + 1) := by positivity
       linarith [hm_pow.trans hu_le_one]
     exact (norm_weierstrassFactor_pow_sub_one_le hzs_half hm_4).trans hm_pow
   have hloc : ∀ R : ℝ,
@@ -240,7 +247,7 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
     have := congrArg (fun f : EntireFunction ↦ f 0) h0
     rw [hP_zero, zero_apply] at this
     exact one_ne_zero this
-  have hP_ord_mem : ∀ w : S, P.orderAt w.1 = m w.1 := by
+  have hP_ord_mem : ∀ w : S, P.orderAt w.val = m w.val := by
     intro w
     let g' : S → ℂ → ℂ := fun s z ↦ if s = w then 1 else gTerm s z
     have hg'_diff : ∀ s : S, Differentiable ℂ (g' s) := fun s ↦ by
@@ -264,8 +271,8 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
       filter_upwards [hg'_bd ‖z‖] with s hs
       simpa [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] using
         hs z (mem_closedBall_zero_iff.mpr le_rfl)
-    have hPw_ne : Pw w.1 ≠ 0 := by
-      have hne_all : ∀ s : S, 1 + (g' s w.1 - 1) ≠ 0 := by
+    have hPw_ne : Pw w.val ≠ 0 := by
+      have hne_all : ∀ s : S, 1 + (g' s w.val - 1) ≠ 0 := by
         intro s
         rw [add_sub_cancel]
         by_cases hsw : s = w
@@ -273,9 +280,10 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
         · simp only [g', ite_eq_right hsw, gTerm]
           refine pow_ne_zero _
             ((weierstrassFactor_eq_zero_iff (genus s)).not.mpr fun hdiv ↦ ?_)
-          exact hsw (Subtype.ext ((div_eq_one_iff_eq s.2.1).mp hdiv).symm)
-      change (∏' s : S, g' s w.1) ≠ 0
-      simpa only [add_sub_cancel] using tprod_one_add_ne_zero_of_summable hne_all (hg'_norm_sum w.1)
+          exact hsw (Subtype.ext ((div_eq_one_iff_eq s.property.1).mp hdiv).symm)
+      change (∏' s : S, g' s w.val) ≠ 0
+      simpa only [add_sub_cancel] using
+        tprod_one_add_ne_zero_of_summable hne_all (hg'_norm_sum w.val)
     have hP_split : P = ⟨gTerm w, hg_diff w⟩ * Pw := by
       ext z
       have hm_upd : Multipliable (Function.update (fun s : S ↦ gTerm s z) w 1) := by
@@ -286,36 +294,36 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
         rw [heq]
         exact multipliable_one_add_of_summable (hg'_norm_sum z)
       exact Multipliable.tprod_eq_mul_tprod_ite' w hm_upd
-    have hPw_ord : Pw.orderAt w.1 = 0 := orderAt_eq_zero_iff.mpr hPw_ne
-    have hgw_ord : (⟨gTerm w, hg_diff w⟩ : EntireFunction).orderAt w.1 = m w.1 := by
+    have hPw_ord : Pw.orderAt w.val = 0 := orderAt_eq_zero_iff.mpr hPw_ne
+    have hgw_ord : (⟨gTerm w, hg_diff w⟩ : EntireFunction).orderAt w.val = m w.val := by
       have hpow : (⟨gTerm w, hg_diff w⟩ : EntireFunction) =
-          (⟨fun z ↦ weierstrassFactor (genus w) (z / w.1),
+          (⟨fun z ↦ weierstrassFactor (genus w) (z / w.val),
             (differentiable_weierstrassFactor _).comp
-              (differentiable_id.div_const w.1)⟩ :
-              EntireFunction) ^ (m w.1) := by
+              (differentiable_id.div_const w.val)⟩ :
+              EntireFunction) ^ (m w.val) := by
         ext z
-        change gTerm w z = (weierstrassFactor (genus w) (z / w.1)) ^ (m w.1)
+        change gTerm w z = (weierstrassFactor (genus w) (z / w.val)) ^ (m w.val)
         rfl
       rw [hpow, orderAt_pow, orderAt_def]
       have hcomp : analyticOrderAt
-          (fun z ↦ weierstrassFactor (genus w) (z / w.1)) w.1 = 1 := by
-        let φ : ℂ → ℂ := fun z ↦ (w.1)⁻¹ * z
-        have hφ : AnalyticAt ℂ φ w.1 := by fun_prop
-        have hderiv : _root_.deriv φ w.1 ≠ 0 := by
-          have hd : HasDerivAt φ ((w.1)⁻¹ * 1) w.1 :=
-            (hasDerivAt_id w.1).const_mul (w.1)⁻¹
+          (fun z ↦ weierstrassFactor (genus w) (z / w.val)) w.val = 1 := by
+        let φ : ℂ → ℂ := fun z ↦ (w.val)⁻¹ * z
+        have hφ : AnalyticAt ℂ φ w.val := by fun_prop
+        have hderiv : _root_.deriv φ w.val ≠ 0 := by
+          have hd : HasDerivAt φ ((w.val)⁻¹ * 1) w.val :=
+            (hasDerivAt_id w.val).const_mul (w.val)⁻¹
           rw [mul_one] at hd
           rw [hd.deriv]
-          exact inv_ne_zero w.2.1
-        have hfun : (fun z ↦ weierstrassFactor (genus w) (z / w.1)) =
+          exact inv_ne_zero w.property.1
+        have hfun : (fun z ↦ weierstrassFactor (genus w) (z / w.val)) =
             weierstrassFactor (genus w) ∘ φ := by
           ext z; simp [φ, div_eq_mul_inv, mul_comm]
-        have hφw : φ w.1 = 1 := by simp [φ, inv_mul_cancel₀ w.2.1]
+        have hφw : φ w.val = 1 := by simp [φ, inv_mul_cancel₀ w.property.1]
         rw [hfun, analyticOrderAt_comp_of_deriv_ne_zero hφ hderiv, hφw,
           analyticOrderAt_weierstrassFactor_one]
-      rw [show ((⟨fun z ↦ weierstrassFactor (genus w) (z / w.1), _⟩ :
+      rw [show ((⟨fun z ↦ weierstrassFactor (genus w) (z / w.val), _⟩ :
           EntireFunction) : ℂ → ℂ) =
-          fun z ↦ weierstrassFactor (genus w) (z / w.1) from rfl, hcomp, mul_one]
+          fun z ↦ weierstrassFactor (genus w) (z / w.val) from rfl, hcomp, mul_one]
     rw [hP_split, orderAt_mul, hgw_ord, hPw_ord, add_zero]
   have hP_ord_notMem : ∀ z : ℂ, z ∉ S → P.orderAt z = 0 := by
     intro z hzS
@@ -329,8 +337,8 @@ theorem exists_orderAt_eq {m : ℂ → ℕ} (hclosed : IsClosed (Function.suppor
       intro s
       rw [add_sub_cancel]
       refine pow_ne_zero _ ((weierstrassFactor_eq_zero_iff (genus s)).not.mpr fun hdiv ↦ ?_)
-      have hzs : z = s.1 := (div_eq_one_iff_eq s.2.1).mp hdiv
-      exact hzS (hzs ▸ s.2)
+      have hzs : z = s.val := (div_eq_one_iff_eq s.property.1).mp hdiv
+      exact hzS (hzs ▸ s.property)
     change (∏' s : S, gTerm s z) ≠ 0
     simpa only [add_sub_cancel] using tprod_one_add_ne_zero_of_summable hne_all hnorm_sum
   refine ⟨coord ^ (m 0) * P, mul_ne_zero (pow_ne_zero _ (fun h0 ↦ by

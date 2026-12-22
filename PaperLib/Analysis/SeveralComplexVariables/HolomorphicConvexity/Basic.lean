@@ -339,7 +339,7 @@ theorem isHolomorphicallyConvex_of_isOpen_of_isPolynomiallyConvex {ι : Type*} [
     (holomorphicHull_subset_inter_polynomialHull Ω K).trans inter_subset_right
   have hcl_sub_Ω : closure (holomorphicHull Ω K) ⊆ Ω :=
     ((TauCeti.isClosed_polynomialHull K).closure_subset_iff.mpr hsub_poly).trans
-      ((TauCeti.polynomialHull_mono hKΩ).trans (TauCeti.isPolynomiallyConvex_iff.mp hpoly))
+      ((TauCeti.polynomialHull.monotone hKΩ).trans (TauCeti.isPolynomiallyConvex_iff.mp hpoly))
   exact Metric.isCompact_of_isClosed_isBounded
     (isClosed_holomorphicHull_of_closure_subset hΩ hcl_sub_Ω)
     (isBounded_holomorphicHull Ω hKc.isBounded)

@@ -29,13 +29,13 @@ namespace ZFSet
 open PaperLib.SetTheory.FineStructureDeterminacy
 
 private lemma relMap_mem_coe_iff {C : ZFClass.{u}} (x y : C) :
-    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.1 ∈ y.1 := Iff.rfl
+    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.val ∈ y.val := Iff.rfl
 
 private lemma term_realize_coe_val {H U : ZFSet.{u}} (hHU : H ⊆ U) {m : ℕ}
     (xs : Fin m → (H : ZFClass.{u})) (t : Language.set.Term (Empty ⊕ Fin m)) :
-    (t.realize (Sum.elim Empty.elim xs)).1 =
+    (t.realize (Sum.elim Empty.elim xs)).val =
       (t.realize (Sum.elim Empty.elim
-        (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (U : ZFClass.{u}))))).1 := by
+        (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ : (U : ZFClass.{u}))))).val := by
   cases t with
   | var v =>
     rcases v with e | i
@@ -66,8 +66,8 @@ theorem wf_lex_pairwise_gt :
       have hta : ∀ x ∈ t, x < a := fun x hx ↦ hpair.1 x hx
       have hAccT : Acc R ⟨t, ht⟩ := ihb a ha t ht hta
       have hstep : ∀ (u : {l : List Ordinal.{u} // l.Pairwise (· > ·)}), Acc R u →
-          ∀ (hua : ∀ x ∈ u.1, x < a),
-            Acc R ⟨a :: u.1, List.pairwise_cons.mpr ⟨fun x hx ↦ hua x hx, u.2⟩⟩ := by
+          ∀ (hua : ∀ x ∈ u.val, x < a),
+            Acc R ⟨a :: u.val, List.pairwise_cons.mpr ⟨fun x hx ↦ hua x hx, u.property⟩⟩ := by
         intro u hAccU
         induction hAccU with
         | intro u _ ihu =>
@@ -151,7 +151,7 @@ theorem exists_mergeOrdDec (xs : List Ordinal.{u}) {base : List Ordinal.{u}}
 `List.Lex (· < ·) q₁ q₂`. -/
 theorem list_lex_of_pointwise_le :
     ∀ {q₁ q₂ : List Ordinal.{u}} (hlen : q₁.length = q₂.length),
-      (∀ j : Fin q₁.length, q₁.get j ≤ q₂.get ⟨j.1, hlen ▸ j.2⟩) →
+      (∀ j : Fin q₁.length, q₁.get j ≤ q₂.get ⟨j.val, hlen ▸ j.isLt⟩) →
       q₁ ≠ q₂ → List.Lex (· < ·) q₁ q₂
   | [], [], _, _, hne => (hne rfl).elim
   | _ :: _, [], hlen, _, _ => (Nat.succ_ne_zero _ hlen).elim
@@ -163,7 +163,7 @@ theorem list_lex_of_pointwise_le :
     · have htne : t₁ ≠ t₂ := fun h ↦ hne (congrArg (a₁ :: ·) h)
       have htlen : t₁.length = t₂.length := Nat.succ.inj hlen
       refine List.Lex.cons (list_lex_of_pointwise_le htlen (fun j ↦ ?_) htne)
-      exact hle ⟨j.1 + 1, Nat.succ_lt_succ j.2⟩
+      exact hle ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩
 
 /-! ### 2. Fine-Structural $\Sigma_n$-Hull Closure and Parameter Elimination -/
 
@@ -265,7 +265,7 @@ private lemma subst_inHull_params {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 ≤ n)
       (ξAcc : Fin rAcc → Ordinal.{u})
       (hξAccM : ∀ i, (ξAcc i).toZFSet ∈ jensen α)
       (_hξAcclt : ∀ i, ξAcc i < ρ)
-      (_hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).1)
+      (_hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).val)
       (φ : Language.set.BoundedFormula Empty (((m + rAcc) + p.length) + 1)),
       IsLevySigma n φ →
       ∃ (r : ℕ) (χ : Language.set.BoundedFormula Empty ((r + p.length) + 1))
@@ -303,7 +303,7 @@ private lemma subst_inHull_params {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 ≤ n)
   | succ m ih =>
     intro rAcc ps ξAcc hξAccM hξAcclt hps φ hφS
     obtain ⟨hy0, r0, φ0, ξ0, hξ0M, hpM0, hξ0lt, hφ0S, huniq0⟩ := hps 0
-    have hps0_eq : (⟨(ps 0).1, hy0⟩ : (jensen α : ZFClass.{u})) = ps 0 := Subtype.ext rfl
+    have hps0_eq : (⟨(ps 0).val, hy0⟩ : (jensen α : ZFClass.{u})) = ps 0 := Subtype.ext rfl
     let rNext : ℕ := r0 + rAcc
     let fDef : Fin ((r0 + p.length) + 1) → Fin ((((m + rNext) + p.length) + 1) + 1) :=
       Fin.cons (Fin.last (((m + rNext) + p.length) + 1))
@@ -418,7 +418,7 @@ parameters in `InJensenSigmaHull α n ρ p`. -/
 theorem inJensenSigmaHull_of_unique_def {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 ≤ n)
     {p : List Ordinal.{u}} (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α)
     {m : ℕ} (ps : Fin m → (jensen α : ZFClass.{u}))
-    (hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).1)
+    (hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).val)
     {φ : Language.set.BoundedFormula Empty (m + 1)} (hφS : IsLevySigma n φ)
     {y : ZFSet.{u}} (hy : y ∈ jensen α)
     (huniq : ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔ φ.Realize Empty.elim (Fin.cons z ps)) :
@@ -545,8 +545,8 @@ theorem replace_params_by_ord_list {α ρ : Ordinal.{u}} {n : ℕ}
             (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
               (fun i ↦ ⟨(ξ i).toZFSet, hξM i⟩)
               (fun j ↦ ⟨(q.get j).toZFSet, hqM j⟩))) := by
-  have hpsFull : ∀ i : Fin m, InJensenSigmaHull α n (Ordinal.omega0 * α) [] (ps i).1 :=
-    fun i ↦ inJensenSigmaHull_mono_level hn (mem_inJensenSigmaHull_full hα (ps i).2)
+  have hpsFull : ∀ i : Fin m, InJensenSigmaHull α n (Ordinal.omega0 * α) [] (ps i).val :=
+    fun i ↦ inJensenSigmaHull_mono_level hn (mem_inJensenSigmaHull_full hα (ps i).property)
   let f0 : Fin (m + 1) → Fin (((m + 0) + 0) + 1) :=
     Fin.cons 0 (fun i : Fin m ↦ (Fin.castAdd 0 (Fin.castAdd 0 i)).succ)
   obtain ⟨rAll, χ, ξAll, hξAllM, hξAlllt, hχS, hχR⟩ :=
@@ -647,21 +647,21 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
       ∃ hx : x ∈ jensen α,
         ∃ (k : ℕ) (ps : Fin k → (jensen α : ZFClass.{u}))
           (φ : Language.set.BoundedFormula Empty (k + 1)),
-          (∀ i, (ps i).1 ∈ S) ∧
+          (∀ i, (ps i).val ∈ S) ∧
           ∀ z : (jensen α : ZFClass.{u}),
             z = ⟨x, hx⟩ ↔ φ.Realize Empty.elim (Fin.cons z ps) := by
   have hElim : ∀ (m rAcc : ℕ)
       (bs : Fin m → (jensen α : ZFClass.{u}))
       (psAcc : Fin rAcc → (jensen α : ZFClass.{u}))
-      (_hpsAccS : ∀ j, (psAcc j).1 ∈ S),
+      (_hpsAccS : ∀ j, (psAcc j).val ∈ S),
       (∀ i, ∃ (k : ℕ) (ps : Fin k → (jensen α : ZFClass.{u}))
         (φ : Language.set.BoundedFormula Empty (k + 1)),
-        (∀ j, (ps j).1 ∈ S) ∧
+        (∀ j, (ps j).val ∈ S) ∧
         ∀ z : (jensen α : ZFClass.{u}), z = bs i ↔ φ.Realize Empty.elim (Fin.cons z ps)) →
       ∀ (φ : Language.set.BoundedFormula Empty ((m + rAcc) + 1)),
         ∃ (k : ℕ) (ps : Fin k → (jensen α : ZFClass.{u}))
           (ψ : Language.set.BoundedFormula Empty (k + 1)),
-          (∀ j, (ps j).1 ∈ S) ∧
+          (∀ j, (ps j).val ∈ S) ∧
           ∀ z : (jensen α : ZFClass.{u}),
             φ.Realize Empty.elim (Fin.cons z (Fin.addCases bs psAcc)) ↔
               ψ.Realize Empty.elim (Fin.cons z ps) := by
@@ -686,8 +686,8 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
       let bsTail : Fin m → (jensen α : ZFClass.{u}) := fun i ↦ bs i.succ
       let psNext : Fin rNext → (jensen α : ZFClass.{u}) :=
         Fin.addCases (m := k0) (n := rAcc) ps0 psAcc
-      have hpsNextS : ∀ j : Fin rNext, (psNext j).1 ∈ S := fun j ↦
-        Fin.addCases (m := k0) (n := rAcc) (motive := fun j ↦ (psNext j).1 ∈ S)
+      have hpsNextS : ∀ j : Fin rNext, (psNext j).val ∈ S := fun j ↦
+        Fin.addCases (m := k0) (n := rAcc) (motive := fun j ↦ (psNext j).val ∈ S)
           (fun a ↦ by simpa [psNext] using hps0S a)
           (fun b ↦ by simpa [psNext] using hpsAccS b) j
       let fDef : Fin (k0 + 1) → Fin (((m + rNext) + 1) + 1) :=
@@ -748,13 +748,13 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
         rw [hPhiC w, hwEq, hbsEq] at hwPhi
         exact hwPhi
   have hwo : IsWellOrder (jensen α)
-      (fun a b : jensen α ↦ pair a.1 b.1 ∈ sOrder (Ordinal.omega0 * α)) := by
+      (fun a b : jensen α ↦ pair a.val b.val ∈ sOrder (Ordinal.omega0 * α)) := by
     rw [← sStage_omega0_mul α]; exact isWellOrder_sOrder (Ordinal.omega0 * α)
   have hIter : ∀ n : ℕ, ∀ x ∈ skolemIter (jensen α) (sOrder (Ordinal.omega0 * α)) S n,
       ∃ hx : x ∈ jensen α,
         ∃ (k : ℕ) (ps : Fin k → (jensen α : ZFClass.{u}))
           (φ : Language.set.BoundedFormula Empty (k + 1)),
-          (∀ i, (ps i).1 ∈ S) ∧
+          (∀ i, (ps i).val ∈ S) ∧
           ∀ z : (jensen α : ZFClass.{u}),
             z = ⟨x, hx⟩ ↔ φ.Realize Empty.elim (Fin.cons z ps) := by
     intro n
@@ -773,7 +773,7 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
       · obtain ⟨h, hcStage⟩ := mem_formAll_iff.mp hcForm
         obtain ⟨m, rfl, bsB, rfl⟩ := isFinSeq_iff.mp hfinB
         let bsJ : Fin m → (jensen α : ZFClass.{u}) :=
-          fun i ↦ ⟨(bsB i).1, skolemIter_subset hSU n (bsB i).2⟩
+          fun i ↦ ⟨(bsB i).val, skolemIter_subset hSU n (bsB i).property⟩
         obtain ⟨ψ, hψSat⟩ := exists_boundedFormula_of_mem_formStage h hcStage (m + 1)
         let fPsi : Fin (m + 1) → Fin (m + 1) := Fin.snoc (fun i : Fin m ↦ i.succ) 0
         let fWL : Fin 2 → Fin (m + 2) := ![Fin.last (m + 1), (0 : Fin (m + 1)).castSucc]
@@ -784,10 +784,10 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
         have hSatEquiv : ∀ w : (jensen α : ZFClass.{u}),
             ψ.Realize Empty.elim (Fin.snoc bsJ w) ↔
               ∃ t ∈ finSeqs (jensen α),
-                IsExt (encodeTuple bsB) (natZF m) w.1 t ∧ pair c t ∈ satAll (jensen α) := by
+                IsExt (encodeTuple bsB) (natZF m) w.val t ∧ pair c t ∈ satAll (jensen α) := by
           intro w
           have hEncEq : encodeTuple (Fin.snoc bsJ w) =
-              insert (pair (natZF m) w.1) (encodeTuple bsB) := by
+              insert (pair (natZF m) w.val) (encodeTuple bsB) := by
             rw [encodeTuple_snoc]; rfl
           constructor
           · intro hψw
@@ -824,7 +824,7 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
               phiGlobalWL.{u}.Realize Empty.elim (Fin.snoc (Fin.cons z bsJ) w ∘ fWL) →
               ¬ ψ.Realize Empty.elim (Fin.snoc (Fin.cons z bsJ) w ∘ fPsiW)) ↔
               (∀ w : (jensen α : ZFClass.{u}),
-                pair w.1 z.1 ∈ sOrder (Ordinal.omega0 * α) →
+                pair w.val z.val ∈ sOrder (Ordinal.omega0 * α) →
                 ¬ ψ.Realize Empty.elim (Fin.snoc bsJ w)) := by
             refine forall_congr' fun w ↦ ?_
             rw [h2 w, h3 w, realize_phiGlobalWL_jensen_iff hα]
@@ -836,21 +836,21 @@ theorem unique_fo_def_of_mem_skolemHull {α : Ordinal.{u}} (hα : 0 < α)
           constructor
           · rintro rfl
             refine ⟨hxSat, fun w hwlt hψw ↦ ?_⟩
-            rcases hMin w.1 w.2 ((hSatEquiv w).mp hψw) with hEq | hgt
+            rcases hMin w.val w.property ((hSatEquiv w).mp hψw) with hEq | hgt
             · exact hwo.wf.irrefl.irrefl w (hEq ▸ hwlt)
             · exact hwo.wf.asymm.asymm w ⟨x, hxJ⟩ hwlt hgt
           · rintro ⟨hψz, hzMin⟩
-            rcases hMin z.1 z.2 ((hSatEquiv z).mp hψz) with hEq | hlt
+            rcases hMin z.val z.property ((hSatEquiv z).mp hψz) with hEq | hlt
             · exact Subtype.ext hEq
             · exact (hzMin ⟨x, hxJ⟩ hlt hxSat).elim
         have hbsDef : ∀ i : Fin m, ∃ (k : ℕ) (ps : Fin k → (jensen α : ZFClass.{u}))
             (φ : Language.set.BoundedFormula Empty (k + 1)),
-            (∀ j, (ps j).1 ∈ S) ∧
+            (∀ j, (ps j).val ∈ S) ∧
             ∀ z : (jensen α : ZFClass.{u}),
               z = bsJ i ↔ φ.Realize Empty.elim (Fin.cons z ps) := fun i ↦ by
-          obtain ⟨hiJ, k, ps, φ, hpsS, huniq⟩ := ih (bsB i).1 (bsB i).2
+          obtain ⟨hiJ, k, ps, φ, hpsS, huniq⟩ := ih (bsB i).val (bsB i).property
           exact ⟨k, ps, φ, hpsS, fun z ↦ (by
-            have hEq : bsJ i = ⟨(bsB i).1, hiJ⟩ := Subtype.ext rfl
+            have hEq : bsJ i = ⟨(bsB i).val, hiJ⟩ := Subtype.ext rfl
             rw [hEq]; exact huniq z)⟩
         let fPad : Fin (m + 1) → Fin ((m + 0) + 1) :=
           Fin.cons 0 (fun i : Fin m ↦ (Fin.castAdd 0 i).succ)
@@ -879,13 +879,15 @@ theorem inJensenSigmaHull_tarskiVaught_sigma {α ρ : Ordinal.{u}} {k : ℕ}
     (xs : Fin m → (((jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)) : ZFClass.{u}))
     (hex : ∃ y : (jensen α : ZFClass.{u}),
       φ.Realize Empty.elim
-        (Fin.snoc (fun i ↦ (⟨(xs i).1, (mem_sep.mp (xs i).2).1⟩ : (jensen α : ZFClass.{u}))) y)) :
+        (Fin.snoc (fun i ↦ (⟨(xs i).val, (mem_sep.mp (xs i).property).1⟩ :
+            (jensen α : ZFClass.{u}))) y)) :
     ∃ y : (((jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)) : ZFClass.{u}),
       φ.Realize Empty.elim
-        (Fin.snoc (fun i ↦ (⟨(xs i).1, (mem_sep.mp (xs i).2).1⟩ : (jensen α : ZFClass.{u})))
-          ⟨y.1, (mem_sep.mp y.2).1⟩) := by
+        (Fin.snoc (fun i ↦ (⟨(xs i).val, (mem_sep.mp (xs i).property).1⟩ :
+            (jensen α : ZFClass.{u})))
+          ⟨y.val, (mem_sep.mp y.property).1⟩) := by
   obtain ⟨y₀, hy₀⟩ := hex
-  let xsJ : Fin m → (jensen α : ZFClass.{u}) := fun i ↦ ⟨(xs i).1, (mem_sep.mp (xs i).2).1⟩
+  let xsJ : Fin m → (jensen α : ZFClass.{u}) := fun i ↦ ⟨(xs i).val, (mem_sep.mp (xs i).property).1⟩
   have h0J : (∅ : ZFSet.{u}) ∈ jensen α := (isRudClosedSet_jensen_of_pos hα).empty_mem
   let fPad : Fin (m + 1) → Fin (m + 2) := Fin.snoc (fun i : Fin m ↦ i.succ.succ) 0
   let φ' : Language.set.BoundedFormula Empty (m + 2) := mapVars fPad φ
@@ -901,13 +903,13 @@ theorem inJensenSigmaHull_tarskiVaught_sigma {α ρ : Ordinal.{u}} {k : ℕ}
     exists_paramFree_sigmaUnif_of_hasLevyCollection hα hColl φ' (isLevySigma_mapVars hφS fPad)
   obtain ⟨y, hψy, huniq⟩ := hunif xsJ ⟨∅, h0J⟩ ⟨y₀, (hφ'R y₀).mpr hy₀⟩
   have hφy : φ.Realize Empty.elim (Fin.snoc xsJ y) := (hφ'R y).mp (hsub xsJ ⟨∅, h0J⟩ y hψy)
-  have hyHull : InJensenSigmaHull α (k + 1) ρ q y.1 := by
+  have hyHull : InJensenSigmaHull α (k + 1) ρ q y.val := by
     refine inJensenSigmaHull_of_unique_def (Nat.succ_le_succ (Nat.zero_le k)) hqM
-      (Fin.cons ⟨∅, h0J⟩ xsJ) (fun i ↦ ?_) hψS y.2 (fun z ↦ ⟨fun h ↦ h ▸ hψy, huniq z⟩)
+      (Fin.cons ⟨∅, h0J⟩ xsJ) (fun i ↦ ?_) hψS y.property (fun z ↦ ⟨fun h ↦ h ▸ hψy, huniq z⟩)
     cases i using Fin.cases with
     | zero => exact inJensenSigmaHull_empty hα hqM
-    | succ j => exact (mem_sep.mp (xs j).2).2
-  exact ⟨⟨y.1, mem_sep.mpr ⟨y.2, hyHull⟩⟩, hφy⟩
+    | succ j => exact (mem_sep.mp (xs j).property).2
+  exact ⟨⟨y.val, mem_sep.mpr ⟨y.property, hyHull⟩⟩, hφy⟩
 
 /-- Elementarity of `H := (jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)` inside `jensen α` for
 all `IsDelta0` formulas, all `θ.ex` (`IsLevyPi k θ`), and all `ψ.ex.ex` (`ψ.IsDelta0`). -/
@@ -916,7 +918,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     {q : List Ordinal.{u}} (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α) :
     let H : ZFSet.{u} := (jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)
     let coeH : ∀ {m : ℕ}, (Fin m → (H : ZFClass.{u})) → Fin m → (jensen α : ZFClass.{u}) :=
-      fun xs i ↦ ⟨(xs i).1, (mem_sep.mp (xs i).2).1⟩
+      fun xs i ↦ ⟨(xs i).val, (mem_sep.mp (xs i).property).1⟩
     (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), φ.IsDelta0 →
       ∀ xs : Fin m → (H : ZFClass.{u}),
         φ.Realize Empty.elim xs ↔ φ.Realize Empty.elim (coeH xs)) ∧
@@ -929,7 +931,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
   intro H coeH
   have hHU : H ⊆ jensen α := fun _ hx ↦ (mem_sep.mp hx).1
   have hSnocCoe : ∀ {m : ℕ} (xs : Fin m → (H : ZFClass.{u})) (a : (H : ZFClass.{u})),
-      coeH (Fin.snoc xs a) = Fin.snoc (coeH xs) ⟨a.1, hHU a.2⟩ := fun xs a ↦ by
+      coeH (Fin.snoc xs a) = Fin.snoc (coeH xs) ⟨a.val, hHU a.property⟩ := fun xs a ↦ by
     funext i
     cases i using Fin.lastCases with
     | last => simp [coeH]
@@ -982,14 +984,14 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
         exact haχ.2 haH
       · intro hJ a ha
         rw [ih (Fin.snoc xs a), hSnocCoe]
-        exact hJ ⟨a.1, hHU a.2⟩ (term_realize_coe_val hHU xs b ▸ ha)
+        exact hJ ⟨a.val, hHU a.property⟩ (term_realize_coe_val hHU xs b ▸ ha)
     | @bdEx m₀ b ψ hψ ih =>
       intro xs
       simp only [BoundedFormula.realize_bdEx, relMap_mem_coe_iff]
       constructor
       · rintro ⟨a, ha, hψa⟩
         rw [ih (Fin.snoc xs a), hSnocCoe] at hψa
-        exact ⟨⟨a.1, hHU a.2⟩, term_realize_coe_val hHU xs b ▸ ha, hψa⟩
+        exact ⟨⟨a.val, hHU a.property⟩, term_realize_coe_val hHU xs b ▸ ha, hψa⟩
       · rintro ⟨y, hy, hψy⟩
         let χ : Language.set.BoundedFormula Empty (m₀ + 1) :=
           ((Term.var (Sum.inr (Fin.last m₀))).bdMem (b.liftAt 1 m₀)) ⊓ ψ
@@ -1059,14 +1061,14 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
             exact haχ.2 haH
           · intro hJ a ha
             rw [ihψ (Fin.snoc xs a), hSnocCoe]
-            exact hJ ⟨a.1, hHU a.2⟩ (term_realize_coe_val hHU xs b ▸ ha)
+            exact hJ ⟨a.val, hHU a.property⟩ (term_realize_coe_val hHU xs b ▸ ha)
         | @bdEx m₀ b ψ hψ ihψ =>
           intro xs
           simp only [BoundedFormula.realize_bdEx, relMap_mem_coe_iff]
           constructor
           · rintro ⟨a, ha, hψa⟩
             rw [ihψ (Fin.snoc xs a), hSnocCoe] at hψa
-            exact ⟨⟨a.1, hHU a.2⟩, term_realize_coe_val hHU xs b ▸ ha, hψa⟩
+            exact ⟨⟨a.val, hHU a.property⟩, term_realize_coe_val hHU xs b ▸ ha, hψa⟩
           · rintro ⟨y, hy, hψy⟩
             have hψS : IsLevySigma (k + 1) ψ :=
               (isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
@@ -1090,7 +1092,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
           constructor
           · rintro ⟨a, hψa⟩
             rw [ihψ (Fin.snoc xs a), hSnocCoe] at hψa
-            exact ⟨⟨a.1, hHU a.2⟩, hψa⟩
+            exact ⟨⟨a.val, hHU a.property⟩, hψa⟩
           · rintro ⟨y, hψy⟩
             have hψS : IsLevySigma (k + 1) ψ :=
               (isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
@@ -1108,7 +1110,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     constructor
     · rintro ⟨a, hθa⟩
       rw [(hLevy k le_rfl).2 θ hθPi (Fin.snoc xs a), hSnocCoe] at hθa
-      exact ⟨⟨a.1, hHU a.2⟩, hθa⟩
+      exact ⟨⟨a.val, hHU a.property⟩, hθa⟩
     · rintro ⟨y, hθy⟩
       obtain ⟨a, ha⟩ := inJensenSigmaHull_tarskiVaught_sigma (ρ := ρ) hα hColl hqM
         θ hθPi.isLevySigma_succ xs ⟨y, hθy⟩
@@ -1118,7 +1120,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     constructor
     · rintro ⟨a₁, a₂, hψa⟩
       rw [hDelta0 ψ hψD0 (Fin.snoc (Fin.snoc xs a₁) a₂), hSnocCoe, hSnocCoe] at hψa
-      exact ⟨⟨a₁.1, hHU a₁.2⟩, ⟨a₂.1, hHU a₂.2⟩, hψa⟩
+      exact ⟨⟨a₁.val, hHU a₁.property⟩, ⟨a₂.val, hHU a₂.property⟩, hψa⟩
     · rintro ⟨y₁, y₂, hψy⟩
       have hEx1S : IsLevySigma (k + 1) ψ.ex :=
         ((hψD0.isLevySigma 1).ex).mono (Nat.succ_le_succ (Nat.zero_le k))
@@ -1127,8 +1129,8 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
       rw [BoundedFormula.realize_ex] at ha₁
       obtain ⟨y₂', hy₂'⟩ := ha₁
       let xs1 : Fin (_ + 1) → (H : ZFClass.{u}) := Fin.snoc xs a₁
-      have hsc : (fun i ↦ (⟨(xs1 i).1, (mem_sep.mp (xs1 i).2).1⟩ :
-          (jensen α : ZFClass.{u}))) = Fin.snoc (coeH xs) ⟨a₁.1, hHU a₁.2⟩ :=
+      have hsc : (fun i ↦ (⟨(xs1 i).val, (mem_sep.mp (xs1 i).property).1⟩ :
+          (jensen α : ZFClass.{u}))) = Fin.snoc (coeH xs) ⟨a₁.val, hHU a₁.property⟩ :=
         hSnocCoe xs a₁
       obtain ⟨a₂, ha₂⟩ := inJensenSigmaHull_tarskiVaught_sigma (ρ := ρ) hα hColl hqM
         ψ (hψD0.isLevySigma (k + 1)) xs1 ⟨y₂', by rw [hsc]; exact hy₂'⟩

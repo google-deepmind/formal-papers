@@ -49,6 +49,11 @@ $g \in L^1(\mathbb{R})$ with $g(t) \to 0$ as $t \to +\infty$.
   `lintegral_sub_renewalMeasure_lt_top`, `tendsto_twoSidedRenewal_lintegral`,
   `tendsto_twoSidedRenewal_lintegral_toReal`, `tendsto_twoSidedRenewal_tsum_lintegral_toReal`,
   `exists_signed_absolutelyContinuous_positiveMean_measure`: key renewal theorems and witness.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,21 +67,21 @@ namespace ProbabilityTheory
 
 section PrefixShiftHelpers
 
-private def walkPrefix (m : ℕ) (ω : ℕ → ℝ) : Fin m → ℝ := fun i ↦ ω i.1
+private def walkPrefix (m : ℕ) (ω : ℕ → ℝ) : Fin m → ℝ := fun i ↦ ω i.val
 
 private def walkShift (m : ℕ) (ω : ℕ → ℝ) : ℕ → ℝ := fun k ↦ ω (m + k)
 
 private def prefixPartialSum (m k : ℕ) (u : Fin m → ℝ) : ℝ :=
-  ∑ i : Fin m, if i.1 < k then u i else 0
+  ∑ i : Fin m, if i.val < k then u i else 0
 
 private lemma measurable_walkPrefix (m : ℕ) : Measurable (walkPrefix m) :=
-  measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1
+  measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val
 
 private lemma measurable_walkShift (m : ℕ) : Measurable (walkShift m) :=
   measurable_pi_iff.2 fun k ↦ measurable_pi_apply (m + k)
 
 private lemma measurable_prefixPartialSum (m k : ℕ) : Measurable (prefixPartialSum m k) :=
-  Finset.measurable_sum _ fun i _ ↦ by by_cases hik : i.1 < k <;> simp [hik, measurable_pi_apply]
+  Finset.measurable_sum _ fun i _ ↦ by by_cases hik : i.val < k <;> simp [hik, measurable_pi_apply]
 
 private lemma prefixPartialSum_walkPrefix {m k : ℕ} (hkm : k ≤ m) (ω : ℕ → ℝ) :
     prefixPartialSum m k (walkPrefix m ω) = walkPartialSum k ω := by
@@ -95,8 +100,9 @@ private lemma map_walkPrefix_walkShift_walkStepLaw (ν : Measure ℝ) [IsProbabi
     (m : ℕ) : (walkStepLaw ν).map (fun ω ↦ (walkPrefix m ω, walkShift m ω)) =
       ((walkStepLaw ν).map (walkPrefix m)).prod (walkStepLaw ν) := by
   rw [walkStepLaw_def]
-  have hdisj : Disjoint (Set.range fun i : Fin m ↦ (i.1 : ℕ)) (Set.range fun k : ℕ ↦ m + k) := by
-    rw [Set.disjoint_left]; rintro _ ⟨i, rfl⟩ ⟨k, hk⟩; have := i.2; dsimp only at hk; omega
+  have hdisj :
+      Disjoint (Set.range fun i : Fin m ↦ (i.val : ℕ)) (Set.range fun k : ℕ ↦ m + k) := by
+    rw [Set.disjoint_left]; rintro _ ⟨i, rfl⟩ ⟨k, hk⟩; have := i.isLt; dsimp only at hk; omega
   exact TauCeti.Probability.infinitePi_map_pair_comp (fun _ : ℕ ↦ ν) (add_right_injective m) hdisj
 
 private lemma indepFun_walkPrefix_walkShift (ν : Measure ℝ) [IsProbabilityMeasure ν] (m : ℕ) :
@@ -105,7 +111,7 @@ private lemma indepFun_walkPrefix_walkShift (ν : Measure ℝ) [IsProbabilityMea
   have hdisj : Disjoint ({i : ℕ | i < m} : Set ℕ) ({i : ℕ | m ≤ i} : Set ℕ) :=
     Set.disjoint_left.2 fun _ hi1 hi2 ↦ (show m ≤ _ from hi2).not_gt hi1
   exact IndepFun.comp (TauCeti.Probability.indepFun_domRestrict_infinitePi (fun _ : ℕ ↦ ν) hdisj)
-    (φ := fun (y : ↥({i : ℕ | i < m} : Set ℕ) → ℝ) (i : Fin m) ↦ y ⟨i.1, i.2⟩)
+    (φ := fun (y : ↥({i : ℕ | i < m} : Set ℕ) → ℝ) (i : Fin m) ↦ y ⟨i.val, i.isLt⟩)
     (ψ := fun (y : ↥({i : ℕ | m ≤ i} : Set ℕ) → ℝ) (k : ℕ) ↦ y ⟨m + k, Nat.le_add_right m k⟩)
     (measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _)
     (measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _)
@@ -315,15 +321,15 @@ private lemma exists_prefix_set_strictAscLadderIter_eq (k m : ℕ) :
             strictAscLadderEpoch (walkShift r ω) = ((m - r : ℕ) : ℕ∞)} = walkPrefix m ⁻¹' C := by
       obtain ⟨B₁, hB₁, heq₁⟩ := ih r
       obtain ⟨B₂, hB₂, heq₂⟩ := exists_prefix_set_strictAscLadderEpoch_eq (m - r)
-      refine ⟨((fun u (i : Fin r) ↦ u ⟨i.1, lt_trans i.2 hrm⟩) ⁻¹' B₁) ∩
-          ((fun u (i : Fin (m - r)) ↦ u ⟨r + i.1, by omega⟩) ⁻¹' B₂),
+      refine ⟨((fun u (i : Fin r) ↦ u ⟨i.val, lt_trans i.isLt hrm⟩) ⁻¹' B₁) ∩
+          ((fun u (i : Fin (m - r)) ↦ u ⟨r + i.val, by omega⟩) ⁻¹' B₂),
         ((measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _) hB₁).inter
           ((measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _) hB₂), ?_⟩
       ext ω; have hm1 := Set.ext_iff.1 heq₁ ω; have hm2 := Set.ext_iff.1 heq₂ (walkShift r ω)
       simp only [mem_ofPred_eq] at hm1 hm2
       simp only [mem_ofPred_eq, hm1, hm2, mem_preimage, mem_inter_iff]; rfl
     choose C hC_meas hC_eq using hstep
-    refine ⟨⋃ r : Fin m, C r.1 r.2, MeasurableSet.iUnion fun r ↦ hC_meas r.1 r.2, ?_⟩
+    refine ⟨⋃ r : Fin m, C r.val r.isLt, MeasurableSet.iUnion fun r ↦ hC_meas r.val r.isLt, ?_⟩
     ext ω
     simp only [mem_ofPred_eq, strictAscLadderIter_succ_eq_natCast_iff, mem_preimage, mem_iUnion]
     exact ⟨fun ⟨r, hrm, h1, h2⟩ ↦ ⟨⟨r, hrm⟩, (Set.ext_iff.1 (hC_eq r hrm) ω).1 ⟨h1, h2⟩⟩,

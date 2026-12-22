@@ -707,8 +707,8 @@ private theorem evariance_poissonLaw_le_of_bdd {X : Type*} [MeasurableSpace X]
           (hm₂.comp (measurable_fst.comp measurable_fst))))).eNorm).pow_const 2)
     rw [evariance_eq_of_measurePreserving hmp₁ (hg_bar_meas n) (hg_bar_bdd n)]
     calc evariance (g_bar n) Λ₁.poissonLaw
-        ≤ ∫⁻ μ₂, evariance (fun μ₁ ↦ F (μ₁ + μ₂.restrict (B n)ᶜ)) Λ₁.poissonLaw ∂P :=
-          evariance_integral_prod_le hint_prod
+        ≤ ∫⁻ μ₂, evariance (fun μ₁ ↦ F (μ₁ + μ₂.restrict (B n)ᶜ)) Λ₁.poissonLaw ∂P := by
+          simpa only [measure_univ, one_mul] using hint_prod.evariance_integral_prod_le
       _ ≤ ∫⁻ μ₂, ∫⁻ x, ∫⁻ μ₁, ‖addOneDiff F x (μ₁ + μ₂.restrict (B n)ᶜ)‖ₑ ^ 2
             ∂Λ₁.poissonLaw ∂Λ₁ ∂P := by
           refine lintegral_mono fun μ₂ ↦ ?_

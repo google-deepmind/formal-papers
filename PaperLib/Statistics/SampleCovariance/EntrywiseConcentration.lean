@@ -70,6 +70,9 @@ standard Lean axioms:
 * P. Ravikumar, M. J. Wainwright, G. Raskutti, and B. Yu, "High-dimensional covariance
   estimation by minimizing $\ell_1$-penalized log-determinant divergence", *Electronic Journal
   of Statistics* 5 (2011), 935–980.
+* Sungdong Lee, Joshua Bang, Youngrae Kim, Hyungwon Choi, Sang-Yun Oh, et al., *Learning
+  Massive-scale Partial Correlation Networks in Clinical Multi-omics Studies with HP-ACCORD*,
+  arXiv:2412.11554 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,8 +369,7 @@ private lemma measureReal_abs_avg_sq_sub_ge_le_of_tilt {Ω : Type*} [MeasurableS
       Kernel.iIndepFun.comp hindep (fun _ x ↦ ε * x) (fun _ ↦ measurable_const.mul measurable_id)
     have hεY_meas (k : Fin n) : AEMeasurable (fun ω ↦ ε * Y k ω) μ := (hY_meas k).const_mul ε
     have hint_sum : Integrable (fun ω ↦ Real.exp (l * ∑ k : Fin n, (ε * Y k ω))) μ := by
-      refine hεY_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-        (fun k _ ↦ hεY_meas k) fun k _ ↦ ?_
+      refine hεY_indep.integrable_exp_mul_fun_sum (s := Finset.univ) fun k _ ↦ ?_
       simpa [mul_assoc, mul_left_comm l ε] using (hmgf_k k).1
     calc μ.real {ω | (n : ℝ) * s ≤ ∑ k : Fin n, ε * Y k ω}
         ≤ Real.exp (-l * ((n : ℝ) * s)) * mgf (fun ω ↦ ∑ k : Fin n, ε * Y k ω) μ l :=
@@ -379,7 +381,7 @@ private lemma measureReal_abs_avg_sq_sub_ge_le_of_tilt {Ω : Type*} [MeasurableS
           · intro _ _; exact mgf_nonneg
           · rw [mgf_const_mul]; exact (hmgf_k k).2
       _ = Real.exp (-(n : ℝ) * s ^ 2 / (4 * C)) := by
-          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul,
+          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← exp_natCast_mul,
             ← Real.exp_add]
           congr 1; dsimp [l]; have hC0 : C ≠ 0 := hC.ne'; field_simp; ring
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
@@ -840,7 +842,7 @@ private lemma card_words_without_singleton_fiber_le {n m : ℕ} (hn : 1 ≤ n) (
       (Finset.univ.filter fun w : Fin (2 * m) → Fin n ↦ ∀ u, w u ∈ S).card ≤
         S.card ^ (2 * m) := by
     let T := Finset.univ.filter fun w : Fin (2 * m) → Fin n ↦ ∀ u, w u ∈ S
-    let f : T → (Fin (2 * m) → S) := fun w u ↦ ⟨w.1 u, (Finset.mem_filter.mp w.2).2 u⟩
+    let f : T → (Fin (2 * m) → S) := fun w u ↦ ⟨w.val u, (Finset.mem_filter.mp w.property).2 u⟩
     have hf : Function.Injective f := by
       intro w₁ w₂ h
       apply Subtype.ext; funext u

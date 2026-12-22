@@ -333,7 +333,7 @@ private theorem not_isCompEnd_of_activeCount_ge_three {V : Type*} [Fintype V] [L
   have hin : st.inHand.isSome = true := by
     by_contra hfalse
     have hL : st.living = ∅ := by
-      by_contra hne; exact hfalse (hI.2.1 (nonempty_iff_ne_empty.mpr hne))
+      by_contra hne; exact hfalse (hI.2.1 (ne_empty_iff_nonempty.mp hne))
     have h0 : activeCount st = 0 := by rw [activeCount_def, hL]; simp [hfalse]
     omega
   refine ⟨hin, fun hce ↦ ?_⟩
@@ -421,7 +421,7 @@ private theorem unpert_sdiff_remVerts {V : Type*} [Fintype V] [LinearOrder V]
   obtain ⟨hr, hs, _⟩ := (isCompEnd_iff v₀ ord r).mp hce
   have hI := runExplore_invariants hm v₀ ord hr.le
   set W := univ \ awakeMid v₀ ord r
-  set U := univ.filter (fun v : V ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).1)
+  set U := univ.filter (fun v : V ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).val)
   have hWU : W ⊆ U := fun v hv ↦ by
     have hv_not : v ∉ insert (ord ⟨r, hr⟩).1 (runExplore d v₀ ord r).awake := by
       have haw : awakeMid v₀ ord r = insert (ord ⟨r, hr⟩).1 (runExplore d v₀ ord r).awake := by
@@ -429,7 +429,7 @@ private theorem unpert_sdiff_remVerts {V : Type*} [Fintype V] [LinearOrder V]
       rw [← haw]; exact (mem_sdiff.mp hv).2
     refine mem_filter.mpr ⟨mem_univ v, fun i ↦ ?_⟩
     have hge := hI.2.2.1 ⟨v, i⟩ (hI.2.2.2.1 v (fun h ↦ hv_not (mem_insert_of_mem h)) i)
-    have hne : (ord.symm ⟨v, i⟩).1 ≠ r := fun heq ↦ by
+    have hne : (ord.symm ⟨v, i⟩).val ≠ r := fun heq ↦ by
       have hfin : ord.symm ⟨v, i⟩ = ⟨r, hr⟩ := Fin.ext heq
       have hstub : (⟨v, i⟩ : Stub d) = ord ⟨r, hr⟩ := by simpa using congrArg ord hfin
       exact hv_not ((congrArg Sigma.fst hstub) ▸ mem_insert_self _ _)
@@ -440,7 +440,8 @@ private theorem unpert_sdiff_remVerts {V : Type*} [Fintype V] [LinearOrder V]
     rw [← hsdiff]; exact disjoint_sdiff_self_right
   have hunion : W ∪ excessAwakeMid v₀ ord r = U := by rw [← hsdiff]; exact union_sdiff_of_subset hWU
   refine ⟨fun j ↦ ?_, ?_, ?_⟩
-  · have hEq : univ.filter (fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).1) =
+  · have hEq :
+        univ.filter (fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).val) =
         U.filter (fun v : V ↦ d v = j) := by ext v; simp [U, and_comm]
     rw [unpertVertCount_def, hEq, ← hunion, filter_union,
       card_union_of_disjoint (hdisj.mono (filter_subset _ _) (filter_subset _ _))]
@@ -504,12 +505,12 @@ private def GoodW {V : Type*} (d : V → ℕ)
 private theorem goodW_prefix_dep {V : Type*} [Fintype V] [LinearOrder V]
     {d : V → ℕ} {m : ℕ} (v₀ : V) (M_q N_q : ℕ) (η_q : ℝ) (q : PMF ℕ) (μ_q : ℝ)
     (ord₁ ord₂ : StubOrder d m) (r : Fin (2 * m))
-    (h : ∀ i : Fin (2 * m), i.1 ≤ r.1 → ord₁ i = ord₂ i) :
-    GoodW d M_q N_q η_q q μ_q (univ \ awakeMid v₀ ord₁ r.1) ↔
-      GoodW d M_q N_q η_q q μ_q (univ \ awakeMid v₀ ord₂ r.1) := by
+    (h : ∀ i : Fin (2 * m), i.val ≤ r.val → ord₁ i = ord₂ i) :
+    GoodW d M_q N_q η_q q μ_q (univ \ awakeMid v₀ ord₁ r.val) ↔
+      GoodW d M_q N_q η_q q μ_q (univ \ awakeMid v₀ ord₂ r.val) := by
   have hst := runExplore_congr_prefix v₀ ord₁ ord₂ fun i hi ↦ h i hi.le
-  have haw : awakeMid v₀ ord₁ r.1 = awakeMid v₀ ord₂ r.1 := by
-    rw [awakeMid_def, awakeMid_def]; simp only [r.2, ↓reduceDIte, hst, h r le_rfl]
+  have haw : awakeMid v₀ ord₁ r.val = awakeMid v₀ ord₂ r.val := by
+    rw [awakeMid_def, awakeMid_def]; simp only [r.isLt, ↓reduceDIte, hst, h r le_rfl]
   rw [haw]
 
 private theorem exists_approx_unpertVertMean_all (p : PMF ℕ) (M_star : ℕ) {ε : ℝ} (hε : 0 < ε) :
@@ -563,14 +564,14 @@ private theorem goodW_cond_bound.{u} {V : Type u} [Fintype V] [LinearOrder V]
     {r_a : ℕ} (ord : StubOrder d m) (r : Fin (2 * m))
     (hfirst : firstCompEndFrom v₀ ord r_a = some r)
     (hgood : GoodW d M_q N_q η_q q (∑' j : ℕ, (j : ℝ) * (q j).toReal)
-      (univ \ awakeMid v₀ ord r.1)) :
-    @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord r.1))
+      (univ \ awakeMid v₀ ord r.val)) :
+    @configProb _ _ _ (remDeg d (univ \ awakeMid v₀ ord r.val))
       (fun C ↦ ∃ K : C.toSimpleGraph.ConnectedComponent,
         ε * (Fintype.card V : ℝ) ≤
           (#(@Finset.filter _ (· ∈ K.supp) (Classical.decPred _) univ) : ℝ))
       (Classical.decPred _) ≤ δ_sub := by
   classical
-  let W : Finset V := univ \ awakeMid v₀ ord r.1
+  let W : Finset V := univ \ awakeMid v₀ ord r.val
   have hce := ((firstCompEndFrom_eq_some_iff v₀ ord r_a r).mp hfirst).2.1
   obtain ⟨_, k, hk⟩ := degreeSequenceSum_remDeg_eq hm v₀ ord hce
   have hcardW : Fintype.card {v : V // v ∈ W} = #W := Fintype.card_coe W
@@ -578,7 +579,7 @@ private theorem goodW_cond_bound.{u} {V : Type u} [Fintype V] [LinearOrder V]
       (Fintype.card {v : V // v ∈ W} : ℝ) - (q j).toReal| < η_q := fun j hj ↦ by
     have hcard_eq : #(univ.filter (fun v : {v : V // v ∈ W} ↦ remDeg d W v = j)) =
         #(W.filter (fun v : V ↦ d v = j)) :=
-      card_bij (fun v _ ↦ v.1) (fun v hv ↦ mem_filter.mpr ⟨v.2, (mem_filter.mp hv).2⟩)
+      card_bij (fun v _ ↦ v.val) (fun v hv ↦ mem_filter.mpr ⟨v.property, (mem_filter.mp hv).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun v hv ↦ ⟨⟨v, (mem_filter.mp hv).1⟩, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hv).2⟩,
           rfl⟩)
@@ -752,7 +753,7 @@ private theorem goodW_of_sandwich {V : Type*} [Fintype V] {d : V → ℕ} (W : F
   · have h1 : (maxDeg (remDeg d W) : ℝ) / (#W : ℝ) ≤ ((maxDeg d : ℝ) / n) / ((#W : ℝ) / n) := by
       rw [div_div_div_cancel_right₀ hV_pos.ne']
       exact div_le_div_of_nonneg_right
-        (Nat.cast_le.mpr ((maxDeg_le_iff _ _).mpr fun v ↦ le_maxDeg d v.1)) hW_pos.le
+        (Nat.cast_le.mpr ((maxDeg_le_iff _ _).mpr fun v ↦ le_maxDeg d v.val)) hW_pos.le
     refine h1.trans_lt ((div_lt_iff₀ (div_pos hW_pos hV_pos)).mpr ?_)
     have hηq_nn : 0 ≤ η_q := by
       have h0 : 0 < η_q * (g_ξ / 2) := (div_nonneg (Nat.cast_nonneg _) hV_pos.le).trans_lt hmax_q
@@ -806,10 +807,10 @@ private theorem supercritical_profile_of_good {V : Type*} [Fintype V] [LinearOrd
     (hstub : ∀ r ∈ ({r_b, r_c + 1} : Finset ℕ),
       |(unpertStubCount ord r : ℝ) / (Fintype.card V : ℝ) -
         (∑' k : ℕ, (k : ℝ) * (p k).toReal) * ξ ^ 2| < 3 * θ / 8)
-    (hcond : ¬ ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.1),
+    (hcond : ¬ ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.val),
       firstCompEndFrom v₀ ord r_a = some r ∧
       GoodW d M_q N_q η_q (tiltedPMF p ξ hp1 hξ)
-        (∑' j : ℕ, (j : ℝ) * (tiltedPMF p ξ hp1 hξ j).toReal) (univ \ awakeMid v₀ ord r.1) ∧
+        (∑' j : ℕ, (j : ℝ) * (tiltedPMF p ξ hp1 hξ j).toReal) (univ \ awakeMid v₀ ord r.val) ∧
       ∃ K' : (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph.ConnectedComponent,
         ε * (Fintype.card V : ℝ) ≤
           (#(@Finset.filter _ (· ∈ K'.supp) (Classical.decPred _) univ) : ℝ)) :
@@ -1311,11 +1312,12 @@ theorem configProb_supercritical_giant_profile (p : PMF ℕ)
   let Bad5 : StubOrder d m → Prop := fun ord ↦ ∃ r ∈ ({r_b, r_c + 1} : Finset ℕ),
     (θ / 8) * n ≤ |(unpertStubCount ord r : ℝ) -
       ∑ v : V, (d v : ℝ) * fallingProb (2 * m) r (d v)|
-  let Bad6 : StubOrder d m → Prop := fun ord ↦ ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.1),
-    firstCompEndFrom v₀ ord r_a = some r ∧
-    GoodW d M_q N_q η_q q (∑' j : ℕ, (j : ℝ) * (q j).toReal) (univ \ awakeMid v₀ ord r.1) ∧
-    ∃ K' : (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph.ConnectedComponent,
-      ε * n ≤ (#(univ.filter (· ∈ K'.supp)) : ℝ)
+  let Bad6 : StubOrder d m → Prop := fun ord ↦
+    ∃ (r : Fin (2 * m)) (hce : isCompEnd v₀ ord r.val),
+      firstCompEndFrom v₀ ord r_a = some r ∧
+      GoodW d M_q N_q η_q q (∑' j : ℕ, (j : ℝ) * (q j).toReal) (univ \ awakeMid v₀ ord r.val) ∧
+      ∃ K' : (restrictConfigOfCompEnd hm v₀ ord hce).toSimpleGraph.ConnectedComponent,
+        ε * n ≤ (#(univ.filter (· ∈ K'.supp)) : ℝ)
   have hM1 : M₁ ≤ M := le_max_left _ _
   have hMs : M_star ≤ M := (le_max_left _ _).trans (le_max_right _ _)
   have hM3 : M₃ ≤ M := ((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _)
@@ -1332,7 +1334,7 @@ theorem configProb_supercritical_giant_profile (p : PMF ℕ)
     rw [ordProb_congr_dec (p2 := Classical.decPred _)]
     exact ordProb_cond_compEnd_le hm v₀ r_a
       (fun ord r ↦ GoodW d M_q N_q η_q q (∑' j : ℕ, (j : ℝ) * (q j).toReal)
-        (univ \ awakeMid v₀ ord r.1)) (goodW_prefix_dep v₀ M_q N_q η_q q _)
+        (univ \ awakeMid v₀ ord r.val)) (goodW_prefix_dep v₀ M_q N_q η_q q _)
       (fun _ C ↦ ∃ K' : C.toSimpleGraph.ConnectedComponent,
         ε * n ≤ (#(univ.filter (· ∈ K'.supp)) : ℝ))
       (δ / 4) (by positivity)

@@ -16,9 +16,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Uniform
 import TauCeti.Combinatorics.Graph.Matching.Regular
 
-/-!
-# Short-Cycle Exclusion, Adaptable & Conflict Coloring, and Regular Girth-5 Lower Bounds
-
+/-! # Short-Cycle Exclusion, Adaptable & Conflict Coloring, and Regular Girth-5 Lower Bounds
 Develops short-cycle exclusion (`Graph.NoCycleOfLengthThreeOrFour`), maximum degree
 (`Graph.maxDegree`), adaptable coloring and choosability (`Graph.IsProperAdaptable`,
 `Graph.adaptableChoosability`, `Graph.adaptableChromaticNumber`), conflict coloring and conflict
@@ -50,7 +48,9 @@ lower bound on conflict choosability.
   `Graph.Orientation.reed_lemma_positive_witness`,
   `Graph.Orientation.exists_not_isConflictListColoring_bouquet_counterexample`,
   `Graph.Orientation.exists_not_isConflictListColoring_zero_list_counterexample`: witnesses.
--/
+## References
+- Jurgen Aliaj, Michael Molloy, *Adaptable and conflict colouring multigraphs with
+  no cycles of length three or four*, arXiv:2107.04253 (2021) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -153,14 +153,12 @@ theorem noCycleOfLengthThreeOrFour_banana (u v : α) (E : Set β) :
     simpa using p.support_subset_vertexSet_of_pos hpos a (p.mem_support_iff.mpr (.inr ha))
   have hnodup := hp.support_tail_nodup
   have hlen : p.support.tail.length = p.length := by simp [List.length_tail, p.length_support]
-  rcases htail : p.support.tail with _ | ⟨a, _ | ⟨b, _ | ⟨c, l⟩⟩⟩
-  · simp [← hlen, htail]
-  · simp [← hlen, htail]
-  · simp [← hlen, htail]
-  · rw [htail] at hnodup; have ha := hsub a (by simp [htail]); have hb := hsub b (by simp [htail])
-    have hc := hsub c (by simp [htail])
-    simp only [List.nodup_cons, List.mem_cons, not_or] at hnodup
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;> tauto
+  rcases htail : p.support.tail with _ | ⟨a, _ | ⟨b, _ | ⟨c, l⟩⟩⟩ <;>
+    try (simp [← hlen, htail]; done)
+  rw [htail] at hnodup; have ha := hsub a (by simp [htail]); have hb := hsub b (by simp [htail])
+  have hc := hsub c (by simp [htail])
+  simp only [List.nodup_cons, List.mem_cons, not_or] at hnodup
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;> tauto
 
 /-- The maximum degree `sSup (G.degree '' V(G))` of a multigraph `G : Graph α β`. -/
 noncomputable def maxDegree (G : Graph α β) : ℕ := sSup (G.degree '' V(G))
@@ -223,10 +221,10 @@ section AdaptableColoring
 variable {α β : Type*} {G : Graph α β}
 
 private lemma card_filter_inc_eq_degree [G.Loopless] [Fintype E(G)] (w : α)
-    [DecidablePred fun e : E(G) ↦ G.Inc e.1 w] :
-    (Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 w).card = G.degree w := by
-  have heq : (↑(Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 w) : Set E(G)) =
-      {e : E(G) | e.1 ∈ G.incidenceSet w} := by ext e; simp
+    [DecidablePred fun e : E(G) ↦ G.Inc e.val w] :
+    (Finset.univ.filter fun e : E(G) ↦ G.Inc e.val w).card = G.degree w := by
+  have heq : (↑(Finset.univ.filter fun e : E(G) ↦ G.Inc e.val w) : Set E(G)) =
+      {e : E(G) | e.val ∈ G.incidenceSet w} := by ext e; simp
   rw [← Set.ncard_coe_finset, heq, G.degree_eq_incidenceCount, G.incidenceCount_def]
   rw [Set.ncard_subtype, Set.ofPred_mem_eq,
     Set.inter_eq_left.mpr (G.incidenceSet_subset_edgeSet w)]
@@ -235,15 +233,15 @@ private lemma exists_coloring_avoid_inc [G.Loopless] [Finite V(G)] [Finite E(G)]
     {k : ℕ} (hk : G.maxDegree < k) (L : V(G) → Finset ℕ) (hL : ∀ v, #(L v) = k)
     (badColor : V(G) → E(G) → ℕ) :
     ∃ σ : V(G) → ℕ, (∀ v, σ v ∈ L v) ∧
-      ∀ v : V(G), ∀ e : E(G), G.Inc e.1 v.1 → σ v ≠ badColor v e := by
+      ∀ v : V(G), ∀ e : E(G), G.Inc e.val v.val → σ v ≠ badColor v e := by
   classical
   have := Fintype.ofFinite E(G)
-  have hpt : ∀ v : V(G), ∃ c ∈ L v, ∀ e : E(G), G.Inc e.1 v.1 → c ≠ badColor v e := by
-    intro v; let incEdges : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1
+  have hpt : ∀ v : V(G), ∃ c ∈ L v, ∀ e : E(G), G.Inc e.val v.val → c ≠ badColor v e := by
+    intro v; let incEdges : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val
     have hbad_lt : (incEdges.image (badColor v)).card < (L v).card := calc
       (incEdges.image (badColor v)).card ≤ incEdges.card := Finset.card_image_le
-      _ = G.degree v.1 := card_filter_inc_eq_degree (G := G) v.1
-      _ ≤ G.maxDegree := G.degree_le_maxDegree v.1
+      _ = G.degree v.val := card_filter_inc_eq_degree (G := G) v.val
+      _ ≤ G.maxDegree := G.degree_le_maxDegree v.val
       _ < k := hk
       _ = (L v).card := (hL v).symm
     obtain ⟨c, hc⟩ := Finset.sdiff_nonempty.mpr fun hsub ↦
@@ -256,15 +254,15 @@ private lemma exists_coloring_avoid_inc [G.Loopless] [Finite V(G)] [Finite E(G)]
 /-- A vertex coloring `σ : V(G) → ℕ` is proper adaptable for `τ : E(G) → ℕ` if no edge `e`
 linking `u` and `v` has `σ u = τ e` and `σ v = τ e`. -/
 def IsProperAdaptable (G : Graph α β) (τ : E(G) → ℕ) (σ : V(G) → ℕ) : Prop :=
-  ∀ e : E(G), ∀ u v : V(G), G.IsLink e.1 u.1 v.1 → ¬ (σ u = τ e ∧ σ v = τ e)
+  ∀ e : E(G), ∀ u v : V(G), G.IsLink e.val u.val v.val → ¬ (σ u = τ e ∧ σ v = τ e)
 
 lemma isProperAdaptable_def (G : Graph α β) (τ : E(G) → ℕ) (σ : V(G) → ℕ) :
     G.IsProperAdaptable τ σ =
-      ∀ e : E(G), ∀ u v : V(G), G.IsLink e.1 u.1 v.1 → ¬ (σ u = τ e ∧ σ v = τ e) := rfl
+      ∀ e : E(G), ∀ u v : V(G), G.IsLink e.val u.val v.val → ¬ (σ u = τ e ∧ σ v = τ e) := rfl
 
 @[simp, grind =] theorem isProperAdaptable_iff {G : Graph α β} {τ : E(G) → ℕ} {σ : V(G) → ℕ} :
     G.IsProperAdaptable τ σ ↔
-      ∀ e : E(G), ∀ u v : V(G), G.IsLink e.1 u.1 v.1 → ¬ (σ u = τ e ∧ σ v = τ e) := .rfl
+      ∀ e : E(G), ∀ u v : V(G), G.IsLink e.val u.val v.val → ¬ (σ u = τ e ∧ σ v = τ e) := .rfl
 
 /-- A vertex coloring `σ` is a proper adaptable `L`-list coloring for `(G, τ)`. -/
 def IsAdaptableListColoring (G : Graph α β) (τ : E(G) → ℕ)
@@ -553,7 +551,7 @@ theorem conflictDegree_le_iff [Finite E(G)] {o : G.Orientation} {τ : E(G) → �
 and `c ∈ C` is bounded by `G.degree u.1`. -/
 theorem sum_sum_pairConflictDegree_le_degree [G.Loopless] [Finite E(G)] (o : G.Orientation)
     (τ : E(G) → ℕ × ℕ) (u : V(G)) (S : Finset V(G)) (C : Finset ℕ) :
-    ∑ v ∈ S, ∑ c ∈ C, o.pairConflictDegree τ c u v ≤ G.degree u.1 := by
+    ∑ v ∈ S, ∑ c ∈ C, o.pairConflictDegree τ c u v ≤ G.degree u.val := by
   classical
   have := Fintype.ofFinite E(G)
   let A (v : V(G)) (c : ℕ) : Finset E(G) := Finset.univ.filter fun e : E(G) ↦
@@ -571,19 +569,20 @@ theorem sum_sum_pairConflictDegree_le_degree [G.Loopless] [Finite E(G)] (o : G.O
     · exact hth (ht₁.trans hh₂.symm)
     · exact hth (ht₂.trans hh₁.symm)
     · exact hne (Prod.ext (ht₁.symm.trans ht₂) (hc₁.symm.trans hc₂))
-  have hsub : P.biUnion (fun p ↦ A p.1 p.2) ⊆ Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 u.1 := by
+  have hsub : P.biUnion
+      (fun p ↦ A p.1 p.2) ⊆ Finset.univ.filter fun e : E(G) ↦ G.Inc e.val u.val := by
     intro e he; obtain ⟨⟨v, c⟩, _, heA⟩ := Finset.mem_biUnion.mp he
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at heA ⊢
     rcases heA with ⟨ht, _, _⟩ | ⟨_, hh, _⟩ <;>
       [exact ht ▸ (o.isLink e).inc_left; exact hh ▸ (o.isLink e).inc_right]
   exact (Finset.card_biUnion hdisj).symm.trans_le ((Finset.card_le_card hsub).trans_eq
-    (card_filter_inc_eq_degree (G := G) u.1))
+    (card_filter_inc_eq_degree (G := G) u.val))
 
 /-- For a loopless finite-edge multigraph, summing `o.pairConflictDegree τ c u v` over `C` is at
 most `G.degree u.1`. -/
 theorem sum_pairConflictDegree_le_degree [G.Loopless] [Finite E(G)] (o : G.Orientation)
     (τ : E(G) → ℕ × ℕ) (u v : V(G)) (C : Finset ℕ) :
-    ∑ c ∈ C, o.pairConflictDegree τ c u v ≤ G.degree u.1 := by
+    ∑ c ∈ C, o.pairConflictDegree τ c u v ≤ G.degree u.val := by
   simpa using o.sum_sum_pairConflictDegree_le_degree τ u {v} C
 
 /-- On a simple multigraph, every orientation and labeling has conflict degree at most `1`. -/
@@ -595,7 +594,7 @@ theorem conflictDegree_le_one_of_simple [G.Simple] (o : G.Orientation) (τ : E(G
       (o.tail e = v ∧ o.head e = u ∧ (τ e).2 = c)} : Set E(G)).Subsingleton := by
     intro e₁ he₁ e₂ he₂
     have hlink (e : E(G)) (he : (o.tail e = u ∧ o.head e = v ∧ (τ e).1 = c) ∨
-        (o.tail e = v ∧ o.head e = u ∧ (τ e).2 = c)) : G.IsLink e.1 u.1 v.1 := by
+        (o.tail e = v ∧ o.head e = u ∧ (τ e).2 = c)) : G.IsLink e.val u.val v.val := by
       rcases he with ⟨ht, hh, _⟩ | ⟨ht, hh, _⟩ <;>
         [simpa [ht, hh] using o.isLink e; simpa [ht, hh] using (o.isLink e).symm]
     exact Subtype.ext ((hlink e₁ he₁).eq (hlink e₂ he₂))
@@ -604,19 +603,18 @@ theorem conflictDegree_le_one_of_simple [G.Simple] (o : G.Orientation) (τ : E(G
 end Orientation
 
 private lemma dedup_inj_of_key {α β γ : Type*} {G : Graph α β} (key : E(G) → γ) :
-    let E₀ : Set β := {e : β | ∃ (k : γ) (h : ∃ e' : E(G), key e' = k), e = (Classical.choose h).1}
+    let E₀ : Set β := {e : β | ∃ (k : γ) (h : ∃ e' : E(G), key e' = k), e = h.choose.val}
     ∀ e₁ e₂ : E(G.restrict E₀),
-      key ⟨e₁.1, restrict_le.edgeSet_mono e₁.2⟩ = key ⟨e₂.1, restrict_le.edgeSet_mono e₂.2⟩ →
-      e₁ = e₂ := by
+      key ⟨e₁.val, restrict_le.edgeSet_mono e₁.property⟩ =
+        key ⟨e₂.val, restrict_le.edgeSet_mono e₂.property⟩ → e₁ = e₂ := by
   intro E₀ e₁ e₂ hkeq
-  obtain ⟨k₁, h₁, heq₁⟩ := (e₁.2 : e₁.1 ∈ E(G) ∩ E₀).2
-  obtain ⟨k₂, h₂, heq₂⟩ := (e₂.2 : e₂.1 ∈ E(G) ∩ E₀).2
-  have hk₁₂ : k₁ = k₂ := by
-    calc k₁ = key ⟨e₁.1, restrict_le.edgeSet_mono e₁.2⟩ := by
-          rw [← Classical.choose_spec h₁, (Subtype.ext heq₁.symm : Classical.choose h₁ = ⟨e₁.1, _⟩)]
-      _ = key ⟨e₂.1, restrict_le.edgeSet_mono e₂.2⟩ := hkeq
-      _ = k₂ := by
-          rw [← Classical.choose_spec h₂, (Subtype.ext heq₂.symm : Classical.choose h₂ = ⟨e₂.1, _⟩)]
+  obtain ⟨k₁, h₁, heq₁⟩ := (e₁.property : e₁.val ∈ E(G) ∩ E₀).2
+  obtain ⟨k₂, h₂, heq₂⟩ := (e₂.property : e₂.val ∈ E(G) ∩ E₀).2
+  have hk₁ : key ⟨e₁.val, restrict_le.edgeSet_mono e₁.property⟩ = k₁ :=
+    (congrArg key (Subtype.ext heq₁)).trans h₁.choose_spec
+  have hk₂ : key ⟨e₂.val, restrict_le.edgeSet_mono e₂.property⟩ = k₂ :=
+    (congrArg key (Subtype.ext heq₂)).trans h₂.choose_spec
+  have hk₁₂ : k₁ = k₂ := hk₁.symm.trans (hkeq.trans hk₂)
   subst hk₁₂; exact Subtype.ext (heq₁.trans heq₂.symm)
 
 /-- **Adaptable-to-conflict deduplication bridge**: given a finite multigraph `G` and
@@ -635,21 +633,23 @@ theorem exists_restrict_conflict_of_adaptable [Finite V(G)] [Finite E(G)]
   classical
   let key (e : E(G)) : Sym2 V(G) × ℕ := (G.edgeEnds e, τ e)
   let E₀ : Set β := {e : β | ∃ (k : Sym2 V(G) × ℕ) (h : ∃ e' : E(G), key e' = k),
-    e = (Classical.choose h).1}
+    e = (Classical.choose h).val}
   let G' := G.restrict E₀; have hle : G' ≤ G := restrict_le
   let o' : G'.Orientation := (Orientation.ofEdgeEnds G).restrict hle
-  let τ' : E(G') → ℕ × ℕ := fun e ↦ let eG : E(G) := ⟨e.1, hle.edgeSet_mono e.2⟩; (τ eG, τ eG)
+  let τ' : E(G') → ℕ × ℕ := fun e ↦ let eG : E(G) :=
+      ⟨e.val, hle.edgeSet_mono e.property⟩; (τ eG, τ eG)
   refine ⟨E₀, o', τ', ⟨hle, rfl⟩, maxDegree_mono hle, fun hcyc ↦ hcyc.anti hle, ?_, ?_⟩
   · have : Finite E(G') := Set.Finite.to_subtype ((Set.toFinite E(G)).subset hle.edgeSet_mono)
     rw [Orientation.conflictDegree_le_iff]; intro c u v; rw [Orientation.pairConflictDegree_def]
     have hsub : ({e : E(G') | (o'.tail e = u ∧ o'.head e = v ∧ (τ' e).1 = c) ∨
         (o'.tail e = v ∧ o'.head e = u ∧ (τ' e).2 = c)} : Set E(G')).Subsingleton := by
       intro e₁ he₁ e₂ he₂
-      let uG : V(G) := ⟨u.1, hle.vertexSet_mono u.2⟩; let vG : V(G) := ⟨v.1, hle.vertexSet_mono v.2⟩
+      let uG : V(G) := ⟨u.val, hle.vertexSet_mono u.property⟩; let vG : V(G) :=
+          ⟨v.val, hle.vertexSet_mono v.property⟩
       have hprop (e : E(G')) (he : (o'.tail e = u ∧ o'.head e = v ∧ (τ' e).1 = c) ∨
           (o'.tail e = v ∧ o'.head e = u ∧ (τ' e).2 = c)) :
-          key ⟨e.1, hle.edgeSet_mono e.2⟩ = (s(uG, vG), c) := by
-        have hlink : G.IsLink e.1 uG.1 vG.1 := by
+          key ⟨e.val, hle.edgeSet_mono e.property⟩ = (s(uG, vG), c) := by
+        have hlink : G.IsLink e.val uG.val vG.val := by
           rcases he with ⟨ht, hh, _⟩ | ⟨ht, hh, _⟩ <;>
             [simpa [ht, hh] using (o'.isLink e).mono hle;
               simpa [ht, hh] using ((o'.isLink e).mono hle).symm]
@@ -661,11 +661,11 @@ theorem exists_restrict_conflict_of_adaptable [Finite V(G)] [Finite E(G)]
     have hex : ∃ e' : E(G), key e' = (s(u, v), τ e) :=
       ⟨e, Prod.ext ((G.edgeEnds_eq_iff_isLink e u v).mpr huv) rfl⟩
     let e₀ := Classical.choose hex; have he₀spec := Classical.choose_spec hex
-    let e₀' : E(G') := ⟨e₀.1, e₀.2, ⟨(s(u, v), τ e), hex, rfl⟩⟩
+    let e₀' : E(G') := ⟨e₀.val, e₀.property, ⟨(s(u, v), τ e), hex, rfl⟩⟩
     have hlink₀ := (G.edgeEnds_eq_iff_isLink e₀ u v).mp (congrArg Prod.fst he₀spec)
     have hτ₀ : τ e₀ = τ e := congrArg Prod.snd he₀spec
     have hτ' : τ' e₀' = (τ e, τ e) := by
-      dsimp [τ']; rw [show (⟨e₀'.1, _⟩ : E(G)) = e₀ from rfl, hτ₀]
+      dsimp [τ']; rw [show (⟨e₀'.val, _⟩ : E(G)) = e₀ from rfl, hτ₀]
     rcases ((o'.isLink e₀').mono hle).eq_and_eq_or_eq_and_eq hlink₀ with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;>
       exact hσp e₀' (by rw [hτ', Subtype.ext ht, Subtype.ext hh, hsu, hsv])
 
@@ -681,7 +681,7 @@ theorem exists_restrict_dedup [Finite V(G)] [Finite E(G)]
     ∃ E₀ : Set β,
       let G' := G.restrict E₀
       let o' := o.restrict (restrict_le (G := G) (E₀ := E₀))
-      let τ' : E(G') → ℕ × ℕ := fun e ↦ τ ⟨e.1, restrict_le.edgeSet_mono e.2⟩
+      let τ' : E(G') → ℕ × ℕ := fun e ↦ τ ⟨e.val, restrict_le.edgeSet_mono e.property⟩
       G' ≤s G ∧ o'.conflictDegree τ' ≤ o.conflictDegree τ ∧ G'.maxDegree ≤ G.maxDegree ∧
       (G.NoCycleOfLengthThreeOrFour → G'.NoCycleOfLengthThreeOrFour) ∧
       (∀ e₁ e₂ : E(G'),
@@ -693,15 +693,15 @@ theorem exists_restrict_dedup [Finite V(G)] [Finite E(G)]
   classical
   let key (e : E(G)) : Sym2 (V(G) × ℕ) := s((o.tail e, (τ e).1), (o.head e, (τ e).2))
   let E₀ : Set β := {e : β | ∃ (k : Sym2 (V(G) × ℕ)) (h : ∃ e' : E(G), key e' = k),
-    e = (Classical.choose h).1}
+    e = (Classical.choose h).val}
   refine ⟨E₀, ⟨restrict_le, rfl⟩, ?_, maxDegree_mono restrict_le, fun hcyc ↦ hcyc.anti restrict_le,
     ?_, ?_⟩
   · have : Finite E(G.restrict E₀) :=
       Set.Finite.to_subtype ((Set.toFinite E(G)).subset restrict_le.edgeSet_mono)
     rw [conflictDegree_le_iff]; intro c u v; rw [pairConflictDegree_def]
     refine (Set.ncard_le_ncard_of_injOn
-      (fun e : E(G.restrict E₀) ↦ (⟨e.1, restrict_le.edgeSet_mono e.2⟩ : E(G)))
-      (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : E(G) ↦ x.1) h))
+      (fun e : E(G.restrict E₀) ↦ (⟨e.val, restrict_le.edgeSet_mono e.property⟩ : E(G)))
+      (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : E(G) ↦ x.val) h))
       (Set.toFinite _)).trans
         ((pairConflictDegree_def o τ c u v) ▸ o.pairConflictDegree_le_conflictDegree τ c u v)
     rcases he with ⟨ht, hh, hc⟩ | ⟨ht, hh, hc⟩ <;> [left; right] <;>
@@ -718,9 +718,9 @@ theorem exists_restrict_dedup [Finite V(G)] [Finite E(G)]
   · intro L σ ⟨hσL, hσp⟩; refine ⟨hσL, fun e heq ↦ ?_⟩
     have hex : ∃ e' : E(G), key e' = key e := ⟨e, rfl⟩
     let e₀ := Classical.choose hex
-    let e₀' : E(G.restrict E₀) := ⟨e₀.1, e₀.2, ⟨key e, hex, rfl⟩⟩
+    let e₀' : E(G.restrict E₀) := ⟨e₀.val, e₀.property, ⟨key e, hex, rfl⟩⟩
     have hsub := hσp e₀'; dsimp only at hsub
-    have he₀_eq : (⟨e₀'.1, restrict_le.edgeSet_mono e₀'.2⟩ : E(G)) = e₀ := rfl
+    have he₀_eq : (⟨e₀'.val, restrict_le.edgeSet_mono e₀'.property⟩ : E(G)) = e₀ := rfl
     rcases Sym2.eq_iff.mp (Classical.choose_spec hex) with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
     · obtain ⟨ht, hc₁⟩ := Prod.mk.inj h₁; obtain ⟨hh, hc₂⟩ := Prod.mk.inj h₂
       have htail : (o.restrict restrict_le).tail e₀' = o.tail e :=
@@ -843,8 +843,8 @@ theorem Orientation.exists_isConflictListColoring_of_pair_le_div_eight
     obtain ⟨σ, hσL, hσp⟩ := hmain; exact ⟨σ, fun v ↦ hL'sub v (hσL v), hσp⟩
   let colEquiv (v : V(G)) : Fin ℓ ≃ {c : ℕ // c ∈ L' v} :=
     (Finset.equivFinOfCardEq (hL'card v)).symm
-  let col (v : V(G)) (i : Fin ℓ) : ℕ := (colEquiv v i).1
-  have hcol_mem (v : V(G)) (i : Fin ℓ) : col v i ∈ L' v := (colEquiv v i).2
+  let col (v : V(G)) (i : Fin ℓ) : ℕ := (colEquiv v i).val
+  have hcol_mem (v : V(G)) (i : Fin ℓ) : col v i ∈ L' v := (colEquiv v i).property
   have hcol_inj (v : V(G)) : Function.Injective (col v) :=
     Subtype.val_injective.comp (colEquiv v).injective
   have hcol_surj (v : V(G)) {c : ℕ} (hc : c ∈ L' v) : ∃ i : Fin ℓ, col v i = c :=
@@ -856,7 +856,7 @@ theorem Orientation.exists_isConflictListColoring_of_pair_le_div_eight
     have he_mem : e ∈ actEdges := Finset.mem_filter.mpr ⟨Finset.mem_univ e, by
       rw [heq]; exact ⟨hcol_mem _ _, hcol_mem _ _⟩⟩
     rw [hact] at he_mem; exact Finset.notMem_empty e he_mem
-  · obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hact
+  · obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hact
     have he₀_act := (Finset.mem_filter.mp he₀).2
     have hge1 : 1 ≤ ℓ / 8 := (Nat.succ_le_of_lt ((Set.ncard_pos (Set.toFinite _)).mpr
       ⟨e₀, Or.inl ⟨rfl, rfl, he₀_act.2⟩⟩)).trans (hdeg' (o.tail e₀) (τ e₀).1 he₀_act.1)
@@ -979,11 +979,7 @@ private instance instDecidableRelAffinePlaneGraphAdj (p : ℕ) :
 private lemma affinePlaneGraph_isRegular (p : ℕ) [NeZero p] :
     (affinePlaneGraph p).IsRegularOfDegree p := by
   classical
-  intro v; rw [SimpleGraph.degree, ← Set.ncard_coe_finset]
-  have hmem : (↑((affinePlaneGraph p).neighborFinset v) :
-      Set ((ZMod p × ZMod p) ⊕ (ZMod p × ZMod p))) = (affinePlaneGraph p).neighborSet v := by
-    ext w; simp
-  rw [hmem]; cases v with
+  intro v; rw [SimpleGraph.degree, ← Set.ncard_coe_finset, coe_neighborFinset]; cases v with
   | inl xy =>
     let f : ZMod p → (ZMod p × ZMod p) ⊕ (ZMod p × ZMod p) := fun a ↦ .inr (a, xy.2 - a * xy.1)
     have hsurj : f '' Set.univ = (affinePlaneGraph p).neighborSet (.inl xy) := by
@@ -1079,14 +1075,14 @@ theorem exists_isRegularOfDegree_noCycleOfLengthThreeOrFour (d : ℕ) :
               exact ⟨H, Classical.decRel H.Adj, le_rfl, fun v ↦ by convert hreg.degree_eq v⟩
     | succ m ih =>
       intro H _ hHH₀ hreg; let G := Graph.ofSimpleGraph H
-      let L : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ Sum.isLeft v.1
-      let R : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ Sum.isRight v.1
+      let L : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ Sum.isLeft v.val
+      let R : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ Sum.isRight v.val
       have hbip : G.IsBipartition L R := by
         refine ⟨Finset.disjoint_left.mpr fun v hvL hvR ↦ ?_, fun v ↦ ?_, fun {e x y} he ↦ ?_⟩
         · simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and] at hvL hvR
-          cases h : v.1 <;> simp_all
-        · simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]; cases v.1 <;> simp
-        · have hadj : H.Adj x.1 y.1 := (Graph.ofSimpleGraph_adj_iff x.1 y.1).mp ⟨e, he⟩
+          cases h : v.val <;> simp_all
+        · simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]; cases v.val <;> simp
+        · have hadj : H.Adj x.val y.val := (Graph.ofSimpleGraph_adj_iff x.val y.val).mp ⟨e, he⟩
           simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]
           rcases (affinePlaneGraph_isBipartiteWith p).mem_of_adj (hHH₀ hadj) with
             ⟨⟨_, hx⟩, ⟨_, hy⟩⟩ | ⟨⟨_, hx⟩, ⟨_, hy⟩⟩ <;> [left; right] <;> simp [← hx, ← hy]
@@ -1139,7 +1135,7 @@ private lemma real_log_lt_div_two_sq {Δ ℓ : ℕ} (hΔ : 2 ≤ Δ) (hℓ : 2 �
     by_contra hlt; have hΔ2 : Δ = 2 := by omega
     rw [hΔ2] at hlog_pos h4_le; norm_num at hlog_pos h4_le
     have hexp2 : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * (1 / 2 : ℝ) = 1 by norm_num]
+      rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (1 / 2 : ℝ) = 1 by norm_num]
       linarith [Real.exp_one_lt_d9]
     have hexp : Real.exp (1 / 2 : ℝ) < 2 := lt_of_pow_lt_pow_left₀ 2 (by norm_num) hexp2
     have h4' : 4 * Real.log 2 ≤ 2 := (le_div_iff₀ hlog_pos).mp h4_le
@@ -1217,7 +1213,7 @@ theorem Orientation.exists_not_isConflictListColoring_of_isRegularOfDegree
         linarith [Real.add_one_le_exp (-(1 / (ℓ : ℝ) ^ 2))]
       have hexp_bound : (1 - 1 / (ℓ : ℝ) ^ 2) ^ m ≤ Real.exp (-(m : ℝ) / (ℓ : ℝ) ^ 2) :=
         (pow_le_pow_left₀ hbase_nonneg hexp1 m).trans_eq (by
-          rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring))
+          rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring))
       have hlog_lt := real_log_lt_div_two_sq hΔ hℓ2 hle
       have hm_real : (m : ℝ) = (n : ℝ) * (Δ : ℝ) / 2 := by
         have h' := congrArg (Nat.cast (R := ℝ)) hhand; push_cast at h'; linarith
@@ -1240,12 +1236,12 @@ theorem Orientation.exists_not_isConflictListColoring_of_isRegularOfDegree
         Fintype.card_fin, ← sq]; exact Nat.cast_lt.mp hlt_real)
     obtain ⟨τ₀, hτ₀_mem⟩ := Finset.sdiff_nonempty.mpr fun hsub ↦
       hBad_lt.not_ge (Finset.card_le_card hsub)
-    refine ⟨fun e ↦ ((τ₀ e).1.1, (τ₀ e).2.1),
-      fun e ↦ ⟨Finset.mem_range.mpr (τ₀ e).1.2, Finset.mem_range.mpr (τ₀ e).2.2⟩, ?_⟩
+    refine ⟨fun e ↦ ((τ₀ e).1.val, (τ₀ e).2.val),
+      fun e ↦ ⟨Finset.mem_range.mpr (τ₀ e).1.isLt, Finset.mem_range.mpr (τ₀ e).2.isLt⟩, ?_⟩
     rintro ⟨σ, hσL, hσp⟩; let σ₀ : V(G) → Fin ℓ := fun v ↦ ⟨σ v, Finset.mem_range.mp (hσL v)⟩
     have hτ₀_good : τ₀ ∈ Good σ₀ := Fintype.mem_piFinset.mpr fun e ↦ Finset.mem_erase.mpr
-      ⟨fun heq ↦ hσp e (Prod.ext (congrArg (fun x : Fin ℓ × Fin ℓ ↦ x.1.1) heq)
-        (congrArg (fun x : Fin ℓ × Fin ℓ ↦ x.2.1) heq)), Finset.mem_univ _⟩
+      ⟨fun heq ↦ hσp e (Prod.ext (congrArg (fun x : Fin ℓ × Fin ℓ ↦ x.1.val) heq)
+        (congrArg (fun x : Fin ℓ × Fin ℓ ↦ x.2.val) heq)), Finset.mem_univ _⟩
     exact (Finset.mem_sdiff.mp hτ₀_mem).2 (Finset.mem_biUnion.mpr ⟨σ₀, Finset.mem_univ _, hτ₀_good⟩)
 
 /-- For a nonempty finite `Δ`-regular simple graph `H` (`2 ≤ Δ`),
@@ -1326,24 +1322,24 @@ theorem banana_noCycle_maxDegree_adaptable_vs_conflict :
       ¬ ∃ σ, o.IsConflictListColoring τ (fun _ ↦ Finset.range 2) σ := by
     let o : G.Orientation := ⟨fun _ ↦ ⟨false, by dsimp [G]; simp⟩,
       fun _ ↦ ⟨true, by dsimp [G]; simp⟩, fun _ ↦ by dsimp [G]; simp⟩
-    let τ : E(G) → ℕ × ℕ := fun e ↦ (e.1.1.1, e.1.2.1)
+    let τ : E(G) → ℕ × ℕ := fun e ↦ (e.val.1.val, e.val.2.val)
     refine ⟨o, τ, le_antisymm ?_ ?_, ?_⟩
     · rw [o.conflictDegree_le_iff]; intro c u v; rw [o.pairConflictDegree_def]
       let f : Fin 2 → E(G) := fun b ↦
-        if u.1 = false then ⟨(⟨c % 2, Nat.mod_lt c (by decide)⟩, b), Set.mem_univ _⟩
+        if u.val = false then ⟨(⟨c % 2, Nat.mod_lt c (by decide)⟩, b), Set.mem_univ _⟩
         else ⟨(b, ⟨c % 2, Nat.mod_lt c (by decide)⟩), Set.mem_univ _⟩
       have hsub : {e : E(G) | (o.tail e = u ∧ o.head e = v ∧ (τ e).1 = c) ∨
           (o.tail e = v ∧ o.head e = u ∧ (τ e).2 = c)} ⊆ Set.range f := by
         rintro ⟨⟨a, b⟩, _⟩ (⟨ht, _, hc⟩ | ⟨_, hh, hc⟩)
-        · have hu : u.1 = false := congrArg Subtype.val ht.symm
-          have ha : c = a.1 := hc.symm
+        · have hu : u.val = false := congrArg Subtype.val ht.symm
+          have ha : c = a.val := hc.symm
           refine ⟨b, ?_⟩; dsimp only [f]; split_ifs
-          exact Subtype.ext (Prod.ext (Fin.ext (by simp [ha, Nat.mod_eq_of_lt a.2])) rfl)
-        · have hu : u.1 = true := congrArg Subtype.val hh.symm
-          have hb : c = b.1 := hc.symm
+          exact Subtype.ext (Prod.ext (Fin.ext (by simp [ha, Nat.mod_eq_of_lt a.isLt])) rfl)
+        · have hu : u.val = true := congrArg Subtype.val hh.symm
+          have hb : c = b.val := hc.symm
           refine ⟨a, ?_⟩; dsimp only [f]; split_ifs with h'
           · exact Bool.noConfusion (hu.symm.trans h')
-          · exact Subtype.ext (Prod.ext rfl (Fin.ext (by simp [hb, Nat.mod_eq_of_lt b.2])))
+          · exact Subtype.ext (Prod.ext rfl (Fin.ext (by simp [hb, Nat.mod_eq_of_lt b.isLt])))
       have hcard_range : (Set.range f).ncard ≤ 2 := by
         rw [← Set.image_univ]; exact (Set.ncard_image_le).trans
           (by rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin])
@@ -1358,7 +1354,7 @@ theorem banana_noCycle_maxDegree_adaptable_vs_conflict :
       calc 2 = (Set.univ : Set (Fin 2)).ncard := by
             rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin]
         _ = (Set.range f).ncard := by rw [← Set.image_univ, Set.ncard_image_of_injective _
-            (fun _ _ h ↦ congrArg (fun x : E(G) ↦ x.1.2) h)]
+            (fun _ _ h ↦ congrArg (fun x : E(G) ↦ x.val.2) h)]
         _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
     · rintro ⟨σ, hσL, hσp⟩
       exact hσp ⟨(⟨σ ⟨false, by dsimp [G]; simp⟩, Finset.mem_range.mp (hσL _)⟩,
@@ -1373,9 +1369,9 @@ theorem banana_noCycle_maxDegree_adaptable_vs_conflict :
     let c₂ : ℕ := if a₂ = a₁ then b₂ else a₂
     have hc₂_mem : c₂ ∈ L v := by dsimp [c₂]; split_ifs <;> assumption
     have hc_ne : a₁ ≠ c₂ := by dsimp [c₂]; split_ifs with h <;> [exact h ▸ hab₂; exact Ne.symm h]
-    let σ : V(G) → ℕ := fun x ↦ if x.1 = false then a₁ else c₂
+    let σ : V(G) → ℕ := fun x ↦ if x.val = false then a₁ else c₂
     refine ⟨σ, fun x ↦ ?_, fun e x y hlink ⟨hx, hy⟩ ↦ ?_⟩
-    · cases hx' : x.1
+    · cases hx' : x.val
       · have : x = u := Subtype.ext hx'; subst this; simpa [σ, hx'] using ha₁
       · have : x = v := Subtype.ext hx'; subst this; simpa [σ, hx'] using hc₂_mem
     · simp only [banana_isLink] at hlink; rcases hlink.2 with ⟨hx', hy'⟩ | ⟨hx', hy'⟩
@@ -1449,11 +1445,11 @@ theorem Orientation.reed_lemma_positive_witness :
     (by decide : 0 < 16) (fun _ ↦ (Finset.card_range 16).ge) fun v c _ ↦ ?_
   have hsub : {e : E(G) | (o.tail e = v ∧ (τ e).1 = c ∧ (τ e).2 ∈ Finset.range 16) ∨
       (o.head e = v ∧ (τ e).2 = c ∧ (τ e).1 ∈ Finset.range 16)} ⊆
-      (↑(Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1) : Set E(G)) := by
+      (↑(Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val) : Set E(G)) := by
     rintro e (⟨ht, _, _⟩ | ⟨hh, _, _⟩) <;>
       [simpa using ht ▸ (o.isLink e).inc_left; simpa using hh ▸ (o.isLink e).inc_right]
   refine (Set.ncard_le_ncard hsub (Set.toFinite _)).trans ?_
-  rw [Set.ncard_coe_finset, card_filter_inc_eq_degree (G := G) v.1, Graph.degree_ofSimpleGraph,
+  rw [Set.ncard_coe_finset, card_filter_inc_eq_degree (G := G) v.val, Graph.degree_ofSimpleGraph,
     SimpleGraph.cycleGraph_degree_three_le]
 
 /-- Sharpness counterexample showing looplessness is essential in Reed's conflict local lemma: on
@@ -1462,7 +1458,8 @@ sees at most `1 = 8 / 8` bad loop, yet no proper conflict coloring exists. -/
 theorem Orientation.exists_not_isConflictListColoring_bouquet_counterexample :
     let G : Graph Unit ℕ := Graph.bouquet () (Finset.range 8 : Set ℕ)
     let o : G.Orientation := Orientation.ofEdgeEnds G
-    let τ : E(G) → ℕ × ℕ := fun e ↦ (e.1, e.1); let L : V(G) → Finset ℕ := fun _ ↦ Finset.range 8
+    let τ : E(G) → ℕ × ℕ := fun e ↦ (e.val, e.val)
+    let L : V(G) → Finset ℕ := fun _ ↦ Finset.range 8
     (∀ v, 8 ≤ #(L v)) ∧ (∀ v c, c ∈ L v → ({e : E(G) |
       (o.tail e = v ∧ (τ e).1 = c ∧ (τ e).2 ∈ L (o.head e)) ∨
       (o.head e = v ∧ (τ e).2 = c ∧ (τ e).1 ∈ L (o.tail e))} : Set E(G)).ncard ≤ 8 / 8) ∧
@@ -1471,12 +1468,12 @@ theorem Orientation.exists_not_isConflictListColoring_bouquet_counterexample :
   · have hsub : ({e : E(G) | (o.tail e = v ∧ (τ e).1 = c ∧ (τ e).2 ∈ L (o.head e)) ∨
         (o.head e = v ∧ (τ e).2 = c ∧ (τ e).1 ∈ L (o.tail e))} : Set E(G)).Subsingleton := by
       intro e₁ he₁ e₂ he₂
-      have hc₁ : e₁.1 = c := by rcases he₁ with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
-      have hc₂ : e₂.1 = c := by rcases he₂ with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
+      have hc₁ : e₁.val = c := by rcases he₁ with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
+      have hc₂ : e₂.val = c := by rcases he₂ with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
       exact Subtype.ext (hc₁.trans hc₂.symm)
     exact ((Set.ncard_le_one hsub.finite).mpr hsub).trans (by decide : 1 ≤ 8 / 8)
   · rintro ⟨σ, hσL, hσp⟩; let v : V(G) := ⟨(), by simp [G]⟩
-    have hv_eq : ∀ w : V(G), w = v := fun w ↦ Subtype.ext (Subsingleton.elim w.1 v.1)
+    have hv_eq : ∀ w : V(G), w = v := fun w ↦ Subtype.ext (Subsingleton.elim w.val v.val)
     exact hσp ⟨σ v, by simp [G, Finset.mem_range.mp (hσL v)]⟩ (by simp [τ, hv_eq])
 
 /-- Sharpness counterexample showing `0 < ℓ` is essential in Reed's conflict local lemma: on the

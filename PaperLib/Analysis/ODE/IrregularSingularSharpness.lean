@@ -23,6 +23,11 @@ irregular-singular second-order complex ordinary differential equations at $z = 
   `ODE.exists_holomorphic_sector_eulerIrregularCoeff`,
   `ODE.not_exists_holomorphic_exterior_eulerIrregularCoeff`: divergent factorial witness for
   $w'' - w = -z^{-1}$ and Stokes sharpness obstruction on punctured exteriors.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,13 +62,13 @@ def nonlinearIrregularWitnessCoeff : ℕ → ℂ
   | 1 => 1
   | m + 2 => (m : ℂ) * ((m : ℂ) + 1) * nonlinearIrregularWitnessCoeff m -
       ∑ j ∈ (Finset.Icc 1 (m + 1)).attach,
-        nonlinearIrregularWitnessCoeff j.1 * nonlinearIrregularWitnessCoeff (m + 2 - j.1)
+        nonlinearIrregularWitnessCoeff j.val * nonlinearIrregularWitnessCoeff (m + 2 - j.val)
 termination_by n => n
 decreasing_by
   · omega
-  · have hj := Finset.mem_Icc.mp j.2
+  · have hj := Finset.mem_Icc.mp j.property
     omega
-  · have hj := Finset.mem_Icc.mp j.2
+  · have hj := Finset.mem_Icc.mp j.property
     omega
 
 /-- Initial value $a_0 = 0$ for `nonlinearIrregularWitnessCoeff`. -/

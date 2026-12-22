@@ -48,6 +48,11 @@ witnesses.
   `FinAddPowerSemigroup.instIsFiniteFactorizationAddMonoidSubmonoidNat`,
   `FinAddPowerSemigroup.not_isCancelAdd_nat`, `FinAddPowerSemigroup.not_hasUniqueDiv_nat`:
   pointedness, bounded/finite factorization, and non-cancellative / non-torsion-free witnesses.
+
+## References
+
+* J. I. García-García, D. Marín-Aragón, A. Vigneron-Tenorio, *On the ideals of some sumset
+  semigroups*, arXiv:2102.04100 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,7 +282,7 @@ def toFinPowerMonoidHom {M : Type*} [MulOneClass M] :
 @[to_additive toFinAddPowerMonoidHom_def
 /-- Definitional unfolding of `ReducedFinAddPowerMonoid.toFinAddPowerMonoidHom`. -/]
 lemma toFinPowerMonoidHom_def {M : Type*} [MulOneClass M] (X : ReducedFinPowerMonoid M) :
-    toFinPowerMonoidHom X = ⟨X.1, X.coe_finite, X.coe_nonempty⟩ := rfl
+    toFinPowerMonoidHom X = ⟨X.val, X.coe_finite, X.coe_nonempty⟩ := rfl
 
 /-- Evaluating `toFinPowerMonoidHom` agrees with `toFinPowerSemigroup`. -/
 @[to_additive (attr := simp, grind =) toFinAddPowerMonoidHom_apply

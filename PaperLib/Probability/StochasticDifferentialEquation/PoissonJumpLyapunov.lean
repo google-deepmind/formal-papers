@@ -46,6 +46,12 @@ jump-driven stochastic differential equations on real Banach spaces:
   `ProbabilityTheory.integrable_generator_at_time`,
   `ProbabilityTheory.generator_uniform_ae_dom_on_Icc`,
   `ProbabilityTheory.continuousWithinAt_expectation_generator_right`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,10 +121,8 @@ theorem poissonJumpGenerator_apply {E : Type*} [NormedAddCommGroup E] [NormedSpa
 
 private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ t : ℝ≥0} (ht₀t : t₀ ≤ t) (x₀ : E) (V : E → ℝ)
@@ -134,7 +138,7 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
         ∑ j ∈ Finset.range m,
           let τ₁ := jumpTimeSeq M t₀ t j
           let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-          let xM := timeDepODEFlow f (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
+          let xM := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
           @dite ℝ (∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω) (Classical.propDecidable _)
             (fun h ↦ V (xM + g h.choose (τ₂ : ℝ) xM) - V xM)
             (fun _ ↦ 0) := by
@@ -153,21 +157,34 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
   have hfderiv_cont : Continuous (fderiv ℝ V) := hV.continuous_fderiv (by decide)
   let Φ : ℝ → ℝ := fun u ↦ fderiv ℝ V (X (Real.toNNReal u) ω) (f u (X (Real.toNNReal u) ω))
   have hseg_ode : ∀ a b : ℝ≥0, a ≤ b →
-      (∀ u, a ≤ u → u < b → X u ω = timeDepODEFlow f (a : ℝ) (X a ω) (u : ℝ)) →
+      (∀ u, a ≤ u → u < b →
+        X u ω = ODE.nonautonomousSolution f hfc hf_lip (a : ℝ) (X a ω) (u : ℝ)) →
       IntervalIntegrable Φ volume (a : ℝ) (b : ℝ) ∧
-        V (timeDepODEFlow f (a : ℝ) (X a ω) (b : ℝ)) - V (X a ω) =
+        V (ODE.nonautonomousSolution f hfc hf_lip (a : ℝ) (X a ω) (b : ℝ)) - V (X a ω) =
           ∫ u in (a : ℝ)..(b : ℝ), Φ u := by
     intro a b hab hagree
-    let y : ℝ → E := timeDepODEFlow f (a : ℝ) (X a ω)
+    let y : ℝ → E := ODE.nonautonomousSolution f hfc hf_lip (a : ℝ) (X a ω)
     have hcomp_deriv : ∀ u : ℝ,
         HasDerivAt (fun s ↦ V (y s)) (fderiv ℝ V (y u) (f u (y u))) u := fun u ↦
       (hV_diff (y u)).hasFDerivAt.comp_hasDerivAt u
-        (hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero (a : ℝ) (X a ω) u)
+        (ODE.hasDerivAt_nonautonomousSolution f hfc hf_lip (a : ℝ) (X a ω) u)
     have hint_cont : Continuous (fun u : ℝ ↦ fderiv ℝ V (y u) (f u (y u))) := by
       have hy_cont : Continuous y :=
-        (continuous_timeDepODEFlow hf_cont hf_lip hf_zero).comp
-          (continuous_const.prodMk (continuous_const.prodMk continuous_id))
-      exact (hfderiv_cont.comp hy_cont).clm_apply (hf_cont.comp (continuous_id.prodMk hy_cont))
+        ODE.continuous_nonautonomousSolution_apply f hfc hf_lip (a : ℝ) (X a ω)
+      have hfy_cont : Continuous (fun u : ℝ ↦ f u (y u)) := by
+        rw [continuous_iff_continuousAt]
+        intro u₀
+        rw [ContinuousAt, tendsto_iff_dist_tendsto_zero]
+        refine squeeze_zero
+          (g := fun u ↦ (Lf : ℝ) * dist (y u) (y u₀) + dist (f u (y u₀)) (f u₀ (y u₀)))
+          (fun _ ↦ dist_nonneg) (fun u ↦ ?_) ?_
+        · exact (dist_triangle (f u (y u)) (f u (y u₀)) (f u₀ (y u₀))).trans
+            (add_le_add ((hf_lip u).dist_le_mul (y u) (y u₀)) le_rfl)
+        · simpa using
+            ((tendsto_iff_dist_tendsto_zero.mp (hy_cont.continuousAt (x := u₀))).const_mul
+              (Lf : ℝ)).add
+              (tendsto_iff_dist_tendsto_zero.mp ((hfc (y u₀)).continuousAt (x := u₀)))
+      exact (hfderiv_cont.comp hy_cont).clm_apply hfy_cont
     have hiy : IntervalIntegrable (fun u : ℝ ↦ fderiv ℝ V (y u) (f u (y u)))
         volume (a : ℝ) (b : ℝ) := hint_cont.intervalIntegrable _ _
     have hab' : (a : ℝ) ≤ (b : ℝ) := NNReal.coe_le_coe.mpr hab
@@ -179,7 +196,7 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
       rw [Set.uIoc_of_le hab'] at hu_mem
       have hu_lt_real : u < (b : ℝ) := lt_of_le_of_ne hu_mem.2 hne
       have hcoe_u : ((Real.toNNReal u : ℝ≥0) : ℝ) = u :=
-        Real.coe_toNNReal u (le_trans a.2 hu_mem.1.le)
+        Real.coe_toNNReal u (le_trans a.val_nonneg hu_mem.1.le)
       have hu_lt_b : Real.toNNReal u < b :=
         NNReal.coe_lt_coe.mp (hcoe_u.symm ▸ hu_lt_real)
       have ha_le_u : a ≤ Real.toNNReal u :=
@@ -193,7 +210,7 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
     have hftc : ∫ u in (a : ℝ)..(b : ℝ), fderiv ℝ V (y u) (f u (y u)) = V (y b) - V (y a) :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ hcomp_deriv u) hiy
     dsimp only [y] at hftc
-    rw [timeDepODEFlow_self] at hftc
+    rw [ODE.nonautonomousSolution_self] at hftc
     rw [← hftc]
     exact intervalIntegral.integral_congr_ae hae_mem
   have hprefix : ∀ j ≤ m,
@@ -203,7 +220,7 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
           ∑ i ∈ Finset.range j,
             let τ₁ := jumpTimeSeq M t₀ t i
             let τ₂ := jumpTimeSeq M t₀ t (i + 1)
-            let xM := timeDepODEFlow f (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
+            let xM := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
             @dite ℝ (∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω) (Classical.propDecidable _)
               (fun h ↦ V (xM + g h.choose (τ₂ : ℝ) xM) - V xM)
               (fun _ ↦ 0) := by
@@ -219,11 +236,11 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
       obtain ⟨hi_prev, heq_prev⟩ := ih hj'
       let τ₁ := jumpTimeSeq M t₀ t j
       let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-      let xM := timeDepODEFlow f (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
+      let xM := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
       obtain ⟨hi_seg, hseg⟩ := hseg_ode τ₁ τ₂ (hτ_mono j)
-        (fun u h1 h2 ↦ multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico f g N hpath ht₀t x₀
-          hj' h1 (le_trans (le_of_lt h2) (hτ_le_t (j + 1))) (fun _ ↦ h2))
-      have hreset := multiPoissonJumpSDEFlow_jump_reset f g N hpath ht₀t x₀ hj
+        (fun u h1 h2 ↦ multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico hfc hf_lip
+          g N hpath ht₀t x₀ hj' h1 (le_trans (le_of_lt h2) (hτ_le_t (j + 1))) (fun _ ↦ h2))
+      have hreset := multiPoissonJumpSDEFlow_jump_reset hfc hf_lip g N hpath ht₀t x₀ hj
       obtain ⟨⟨k₀, hk₀, _⟩, hk_all⟩ := hreset
       obtain ⟨hX_eq, _, _⟩ := hk_all k₀ hk₀
       have hex : ∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω := ⟨k₀, hk₀⟩
@@ -258,12 +275,13 @@ private lemma multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum {Ω E κ : Type*}
       linarith [heq_prev, hseg]
   obtain ⟨hi_m, heq_m⟩ := hprefix m le_rfl
   obtain ⟨hi_tail, htail⟩ := hseg_ode (jumpTimeSeq M t₀ t m) t (hτ_le_t m)
-    (fun u h1 h2 ↦ multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico f g N hpath ht₀t x₀
-      le_rfl h1 (le_of_lt h2) (fun hlt ↦ absurd hlt (lt_irrefl m)))
+    (fun u h1 h2 ↦ multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico hfc hf_lip g N
+      hpath ht₀t x₀ le_rfl h1 (le_of_lt h2) (fun hlt ↦ absurd hlt (lt_irrefl m)))
   have htail_X : X t ω =
-      timeDepODEFlow f (jumpTimeSeq M t₀ t m : ℝ) (X (jumpTimeSeq M t₀ t m) ω) (t : ℝ) :=
-    multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico f g N hpath ht₀t x₀ le_rfl
-      (hτ_le_t m) le_rfl (fun hlt ↦ absurd hlt (lt_irrefl m))
+      ODE.nonautonomousSolution f hfc hf_lip
+        (jumpTimeSeq M t₀ t m : ℝ) (X (jumpTimeSeq M t₀ t m) ω) (t : ℝ) :=
+    multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico hfc hf_lip g N hpath ht₀t x₀
+      le_rfl (hτ_le_t m) le_rfl (fun hlt ↦ absurd hlt (lt_irrefl m))
   have hadd_m := intervalIntegral.integral_add_adjacent_intervals hi_m hi_tail
   refine ⟨hi_m.trans hi_tail, ?_⟩
   rw [← htail_X] at htail
@@ -282,10 +300,8 @@ $t \mapsto f_{\mathrm{deriv}}(V)(X_u)(f(u, X_u))$ is interval integrable on $[t_
 -/
 theorem ito_poisson_pathwise_integral {Ω E κ : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Finite κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ t : ℝ≥0} (ht₀t : t₀ ≤ t) (x₀ : E) (V : E → ℝ) (hV : ContDiff ℝ 1 V) :
@@ -301,7 +317,7 @@ theorem ito_poisson_pathwise_integral {Ω E κ : Type*}
         ∑ j ∈ Finset.range m,
           let τ₁ := jumpTimeSeq M t₀ t j
           let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-          let xM := timeDepODEFlow f (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
+          let xM := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) (X τ₁ ω) (τ₂ : ℝ)
           @dite ℝ (∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω) (Classical.propDecidable _)
             (fun h ↦ V (xM + g h.choose (τ₂ : ℝ) xM) - V xM)
             (fun _ ↦ 0) := by
@@ -310,7 +326,7 @@ theorem ito_poisson_pathwise_integral {Ω E κ : Type*}
   have hsub : (Fintype.ofFinite κ) = ‹Fintype κ› := Subsingleton.elim _ _
   dsimp only
   rw [hsub]
-  exact multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum hf_cont hf_lip hf_zero g N
+  exact multiPoissonJumpSDEFlow_sum_sub_self_eq_jumpSum hfc hf_lip g N
     hpath ht₀t x₀ V hV
 
 private lemma abs_fderiv_apply_le_of_quad_bound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -392,9 +408,9 @@ theorem abs_multiPoissonJumpGenerator_le {E κ : Type*}
     calc (KD : ℝ) * (1 + ‖x‖) * ((Lf : ℝ) * ‖x‖ + (Bf : ℝ))
         = (KD : ℝ) * ((1 + ‖x‖) * ((Lf : ℝ) * ‖x‖ + (Bf : ℝ))) := by ring
       _ ≤ (KD : ℝ) * (((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖x‖) ^ 2) :=
-          mul_le_mul_of_nonneg_left h1a KD.2
+          mul_le_mul_of_nonneg_left h1a KD.val_nonneg
       _ ≤ (KD : ℝ) * (((Lf : ℝ) + (Bf : ℝ) + 1) * (2 * (1 + ‖x‖ ^ 2))) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1b (by positivity)) KD.2
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1b (by positivity)) KD.val_nonneg
       _ = 2 * (KD : ℝ) * ((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖x‖ ^ 2) := by ring
   have h2 : |∑ k : κ, (r k : ℝ) * (V (x + g k s x) - V x)| ≤
       (∑ k : κ, (r k : ℝ)) * (KV : ℝ) * (2 + 2 * ((Lg : ℝ) + (Bg : ℝ) + 1) ^ 2) *
@@ -438,7 +454,9 @@ theorem abs_multiPoissonJumpGenerator_le {E κ : Type*}
             rw [← Finset.sum_mul]; ring
   have hsum_nn : 0 ≤ (∑ k : κ, (r k : ℝ)) * (KV : ℝ) * (2 + 2 * ((Lg : ℝ) + (Bg : ℝ) + 1) ^ 2) *
       (1 + ‖x‖ ^ 2) :=
-    mul_nonneg (mul_nonneg (mul_nonneg (Finset.sum_nonneg fun k _ ↦ (r k).2) KV.2) (by positivity))
+    mul_nonneg
+      (mul_nonneg (mul_nonneg (Finset.sum_nonneg fun k _ ↦ (r k).val_nonneg) KV.val_nonneg)
+        (by positivity))
       (by positivity)
   calc |fderiv ℝ V x (f s x) + ∑ k : κ, (r k : ℝ) * (V (x + g k s x) - V x)|
       ≤ |fderiv ℝ V x (f s x)| + |∑ k : κ, (r k : ℝ) * (V (x + g k s x) - V x)| :=
@@ -547,7 +565,11 @@ theorem generator_uniform_ae_dom_on_Icc {Ω E κ : Type*} {mΩ : MeasurableSpace
   have hm_path : ∀ k, Monotone (fun u ↦ N k u ω) := (isSimpleDisjointCounting_iff _).mp hpath |>.2.1
   have hbound := abs_multiPoissonJumpGenerator_le hf_lip hf_zero hg_lip hg_zero r V hV_quad
     hV_grad (s : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ s ω)
-  have hnorm := norm_multiPoissonJumpSDEFlow_le hf_cont hf_lip hf_zero hg_lip hg_zero N ht₀s x₀ ω
+  have hfc : ∀ x, Continuous fun u ↦ f u x := fun x ↦
+    hf_cont.comp (continuous_id.prodMk continuous_const)
+  have hf_lip' : ∀ u, LipschitzWith Lf (f u) := fun u ↦
+    LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip u x y
+  have hnorm := norm_multiPoissonJumpSDEFlow_le hfc hf_lip' hf_zero hg_lip hg_zero N ht₀s x₀ ω
   have hexp_le : Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((s : ℝ) - (t₀ : ℝ))) ≤
       Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((T : ℝ) - (t₀ : ℝ))) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [NNReal.coe_le_coe.mpr hsT])
@@ -633,7 +655,8 @@ theorem continuousWithinAt_expectation_generator_right {Ω E κ : Type*}
     exact (hcont_joint.comp (continuous_const.prodMk continuous_id)).comp_aestronglyMeasurable hasm
   · rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff]
     refine ⟨1 / 2, by norm_num, fun u hu (htu : (t : ℝ) ≤ u) ↦ ?_⟩
-    have hu_coe : ((Real.toNNReal u : ℝ≥0) : ℝ) = u := Real.coe_toNNReal u (le_trans t.2 htu)
+    have hu_coe : ((Real.toNNReal u : ℝ≥0) : ℝ) = u :=
+      Real.coe_toNNReal u (le_trans t.val_nonneg htu)
     have hu_le : Real.toNNReal u ≤ t + 1 := by
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr htu)] at hu
       rw [← NNReal.coe_le_coe, hu_coe, NNReal.coe_add, NNReal.coe_one]
@@ -656,7 +679,8 @@ theorem continuousWithinAt_expectation_generator_right {Ω E κ : Type*}
               (nhdsWithin_le_nhds (s := Set.Ici (t : ℝ)))
           simpa [ht_coe] using htend_nn
         · filter_upwards [self_mem_nhdsWithin] with u (hu : (t : ℝ) ≤ u)
-          exact NNReal.coe_le_coe.mp (by rw [Real.coe_toNNReal u (le_trans t.2 hu)]; exact hu)
+          exact NNReal.coe_le_coe.mp (by rw [Real.coe_toNNReal u
+              (le_trans t.val_nonneg hu)]; exact hu)
       exact hω.comp hsub
     have hcomp := hcont_joint.continuousAt.tendsto.comp htend
     rw [ContinuousWithinAt, ht_coe]

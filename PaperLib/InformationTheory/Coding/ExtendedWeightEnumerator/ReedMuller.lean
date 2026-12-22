@@ -47,6 +47,12 @@ enumerator of the first-order generalized $q$-ary Reed--Muller code $\mathcal{R}
 ## Verification status
 
 All declarations in this module are proved without `sorry` under standard Lean axioms.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -107,10 +113,10 @@ theorem extensionWeightDistribution_reedMullerCode_one_sub {F : Type*} [Field F]
     let θ := reedMullerCodeOneExtensionEquiv (F := F) E m
     let w_t := q ^ m - q ^ (m - t)
     have hiff : ∀ p : E × ((Fin m → F) →ₗ[F] E),
-        hammingNorm (θ p).1 = w_t ↔
+        hammingNorm (θ p).val = w_t ↔
           Module.finrank F (LinearMap.range p.2) = t ∧ p.1 ∈ LinearMap.range p.2 := by
       rintro ⟨b₀, L⟩
-      have hθ : (θ (b₀, L)).1 = fun v ↦ b₀ + L v :=
+      have hθ : (θ (b₀, L)).val = fun v ↦ b₀ + L v :=
         funext (coe_reedMullerCodeOneExtensionEquiv_apply E m (b₀, L))
       rw [hθ, hammingNorm_affineLinear (F := F) (E := E)]
       have hs_le : Module.finrank F (LinearMap.range L) ≤ m := by
@@ -123,35 +129,36 @@ theorem extensionWeightDistribution_reedMullerCode_one_sub {F : Type*} [Field F]
     have _ : Finite ((Fin m → F) →ₗ[F] E) := Finite.of_injective _ DFunLike.coe_injective
     let _ : Fintype ((Fin m → F) →ₗ[F] E) := Fintype.ofFinite _
     let LSet := {L : (Fin m → F) →ₗ[F] E // Module.finrank F (LinearMap.range L) = t}
-    let eCount : (Σ L : LSet, LinearMap.range L.1) ≃
+    let eCount : (Σ L : LSet, LinearMap.range L.val) ≃
         {x : (Fin m → F) → E // x ∈ (reedMullerCode F 1 m).extensionCode E ∧
           hammingNorm x = w_t} :=
-      { toFun := fun ⟨L, b₀⟩ ↦ ⟨(θ (b₀.1, L.1)).1, (θ (b₀.1, L.1)).2,
-          (hiff (b₀.1, L.1)).mpr ⟨L.2, b₀.2⟩⟩
+      { toFun := fun ⟨L, b₀⟩ ↦ ⟨(θ (b₀.val, L.val)).val, (θ (b₀.val, L.val)).property,
+          (hiff (b₀.val, L.val)).mpr ⟨L.property, b₀.property⟩⟩
         invFun := fun x ↦
-          let p := θ.symm ⟨x.1, x.2.1⟩
-          have hp := (hiff p).mp (by rw [θ.apply_symm_apply]; exact x.2.2)
+          let p := θ.symm ⟨x.val, x.property.1⟩
+          have hp := (hiff p).mp (by rw [θ.apply_symm_apply]; exact x.property.2)
           ⟨⟨p.2, hp.1⟩, ⟨p.1, hp.2⟩⟩
         left_inv := fun ⟨L, b₀⟩ ↦ by
           dsimp only
-          have hp : θ.symm ⟨(θ (b₀.1, L.1)).1, (θ (b₀.1, L.1)).2⟩ = (b₀.1, L.1) :=
-            θ.symm_apply_apply (b₀.1, L.1)
+          have hp : θ.symm ⟨(θ (b₀.val, L.val)).val, (θ (b₀.val, L.val)).property⟩ =
+              (b₀.val, L.val) :=
+            θ.symm_apply_apply (b₀.val, L.val)
           refine Sigma.ext (Subtype.ext (congrArg Prod.snd hp)) ?_
           rw [Subtype.heq_iff_coe_eq (fun x ↦ by dsimp only; rw [congrArg Prod.snd hp])]
           dsimp only
           exact congrArg Prod.fst hp
         right_inv := fun x ↦ by
           ext v
-          exact congrFun (congrArg Subtype.val (θ.apply_symm_apply ⟨x.1, x.2.1⟩)) v }
+          exact congrFun (congrArg Subtype.val (θ.apply_symm_apply ⟨x.val, x.property.1⟩)) v }
     have hcard_eq :
         Nat.card {x : (Fin m → F) → E // x ∈ (reedMullerCode F 1 m).extensionCode E ∧
-          hammingNorm x = w_t} = Fintype.card (Σ L : LSet, LinearMap.range L.1) := by
+          hammingNorm x = w_t} = Fintype.card (Σ L : LSet, LinearMap.range L.val) := by
       rw [← Nat.card_congr eCount, Nat.card_eq_fintype_card]
     rw [show Nat.card {x : (Fin m → F) → E // x ∈ (reedMullerCode F 1 m).extensionCode E ∧
         hammingNorm x = Fintype.card F ^ m - Fintype.card F ^ (m - t)} =
-      Fintype.card (Σ L : LSet, LinearMap.range L.1) from hcard_eq, Fintype.card_sigma]
-    have hrange_card : ∀ L : LSet, Fintype.card (LinearMap.range L.1) = q ^ t := fun L ↦ by
-      rw [Module.card_eq_pow_finrank (K := F) (V := LinearMap.range L.1), L.2]
+      Fintype.card (Σ L : LSet, LinearMap.range L.val) from hcard_eq, Fintype.card_sigma]
+    have hrange_card : ∀ L : LSet, Fintype.card (LinearMap.range L.val) = q ^ t := fun L ↦ by
+      rw [Module.card_eq_pow_finrank (K := F) (V := LinearMap.range L.val), L.property]
     simp_rw [hrange_card, Finset.sum_const, smul_eq_mul, Finset.card_univ,
       Fintype.card_eq_nat_card (α := LSet)]
     rw [Nat.cast_mul, Nat.cast_pow, int_natCard_linearMap_finrank_range_eq ht, hdimE]
@@ -186,9 +193,9 @@ theorem extensionWeightDistribution_reedMullerCode_one_full {F : Type*} [Field F
     simp_rw [fieldExtensionCode_def, SetLike.mem_coe]
     let θ := reedMullerCodeOneExtensionEquiv (F := F) E m
     have hiff : ∀ p : E × ((Fin m → F) →ₗ[F] E),
-        hammingNorm (θ p).1 = q ^ m ↔ p.1 ∉ LinearMap.range p.2 := by
+        hammingNorm (θ p).val = q ^ m ↔ p.1 ∉ LinearMap.range p.2 := by
       rintro ⟨b₀, L⟩
-      have hθ : (θ (b₀, L)).1 = fun v ↦ b₀ + L v :=
+      have hθ : (θ (b₀, L)).val = fun v ↦ b₀ + L v :=
         funext (coe_reedMullerCodeOneExtensionEquiv_apply E m (b₀, L))
       rw [hθ, hammingNorm_affineLinear (F := F) (E := E)]
       split_ifs with hb₀
@@ -199,21 +206,22 @@ theorem extensionWeightDistribution_reedMullerCode_one_full {F : Type*} [Field F
     let eAll : (Σ L : (Fin m → F) →ₗ[F] E, {b₀ : E // b₀ ∉ LinearMap.range L}) ≃
         {x : (Fin m → F) → E // x ∈ (reedMullerCode F 1 m).extensionCode E ∧
           hammingNorm x = q ^ m} :=
-      { toFun := fun ⟨L, b₀⟩ ↦ ⟨(θ (b₀.1, L)).1, (θ (b₀.1, L)).2, (hiff (b₀.1, L)).mpr b₀.2⟩
+      { toFun := fun ⟨L, b₀⟩ ↦ ⟨(θ (b₀.val, L)).val, (θ (b₀.val, L)).property,
+          (hiff (b₀.val, L)).mpr b₀.property⟩
         invFun := fun x ↦
-          let p := θ.symm ⟨x.1, x.2.1⟩
-          ⟨p.2, ⟨p.1, (hiff p).mp (by rw [θ.apply_symm_apply]; exact x.2.2)⟩⟩
+          let p := θ.symm ⟨x.val, x.property.1⟩
+          ⟨p.2, ⟨p.1, (hiff p).mp (by rw [θ.apply_symm_apply]; exact x.property.2)⟩⟩
         left_inv := fun ⟨L, b₀⟩ ↦ by
           dsimp only
-          have hp : θ.symm ⟨(θ (b₀.1, L)).1, (θ (b₀.1, L)).2⟩ = (b₀.1, L) :=
-            θ.symm_apply_apply (b₀.1, L)
+          have hp : θ.symm ⟨(θ (b₀.val, L)).val, (θ (b₀.val, L)).property⟩ = (b₀.val, L) :=
+            θ.symm_apply_apply (b₀.val, L)
           refine Sigma.ext (congrArg Prod.snd hp) ?_
           rw [Subtype.heq_iff_coe_eq (fun x ↦ by dsimp only; rw [congrArg Prod.snd hp])]
           dsimp only
           exact congrArg Prod.fst hp
         right_inv := fun x ↦ by
           ext v
-          exact congrFun (congrArg Subtype.val (θ.apply_symm_apply ⟨x.1, x.2.1⟩)) v }
+          exact congrFun (congrArg Subtype.val (θ.apply_symm_apply ⟨x.val, x.property.1⟩)) v }
     have hcard_eq :
         Nat.card {x : (Fin m → F) → E // x ∈ (reedMullerCode F 1 m).extensionCode E ∧
           hammingNorm x = q ^ m} =
@@ -424,7 +432,7 @@ theorem extendedWeightEnumerator_reedMullerCode_one {F : Type*} [Field F] [Finty
     apply MvPolynomial.ringHom_ext
     · intro a; simp [fromPoly, toPoly]
     · intro i
-      fin_cases i <;> simp [fromPoly, toPoly, emb, R₂, MvPolynomial.bind₁_X_right]
+      fin_cases i <;> simp [fromPoly, toPoly, emb, R₂]
   have htoPoly_inj : Function.Injective toPoly := fun p₁ p₂ h ↦ by
     have h' := congrArg fromPoly h
     simpa using (RingHom.congr_fun hleft_inv p₁).symm.trans
@@ -501,10 +509,10 @@ theorem support_duality_witness_reedMullerCode_zmod_two_one_two :
     norm_num
   refine ⟨?_, ?_⟩
   · let wSub : C := reedMullerCodeOneEquiv (ZMod 2) 2 (1, LinearMap.proj 0)
-    have hw_apply : ∀ v : Fin 2 → ZMod 2, wSub.1 v = 1 + v 0 := fun v ↦
+    have hw_apply : ∀ v : Fin 2 → ZMod 2, wSub.val v = 1 + v 0 := fun v ↦
       coe_reedMullerCodeOneEquiv_apply (ZMod 2) 2 (1, LinearMap.proj 0) v
-    have hw_mem : wSub.1 ∈ C.supportedSubcode (S : Set (Fin 2 → ZMod 2)) := by
-      refine mem_supportedSubcode.mpr ⟨wSub.2, ?_⟩
+    have hw_mem : wSub.val ∈ C.supportedSubcode (S : Set (Fin 2 → ZMod 2)) := by
+      refine mem_supportedSubcode.mpr ⟨wSub.property, ?_⟩
       intro v hv
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, S] at hv
       have hv1 : v 0 = 1 := by
@@ -515,7 +523,7 @@ theorem support_duality_witness_reedMullerCode_zmod_two_one_two :
         · rfl
       rw [hw_apply, hv1]
       decide
-    have hw_ne : (⟨wSub.1, hw_mem⟩ : C.supportedSubcode (S : Set (Fin 2 → ZMod 2))) ≠ 0 :=
+    have hw_ne : (⟨wSub.val, hw_mem⟩ : C.supportedSubcode (S : Set (Fin 2 → ZMod 2))) ≠ 0 :=
       fun h0 ↦ by
         have hval := congrFun (congrArg Subtype.val h0) 0
         rw [hw_apply] at hval

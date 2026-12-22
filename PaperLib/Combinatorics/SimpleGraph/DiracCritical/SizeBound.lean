@@ -3,7 +3,6 @@ module
 public import PaperLib.Combinatorics.SmallUnitDistance.MoserSpindle
 public import PaperLib.Combinatorics.SimpleGraph.DiracCritical.LeafBlock
 
-import CslibFrontier.Tactic.FinsetCard
 import PaperLib.Combinatorics.SimpleGraph.DiracCritical.LeafClique
 import PaperLib.Combinatorics.SimpleGraph.DiracCritical.MergeDelete
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
@@ -37,7 +36,9 @@ section DiracCases
 private lemma card_add_two_le_of_insert_insert_subset {α : Type*} [DecidableEq α]
     {x y : α} {S N : Finset α} (hxy : x ≠ y) (hxS : x ∉ S) (hyS : y ∉ S)
     (hsub : insert x (insert y S) ⊆ N) : S.card + 2 ≤ N.card := by
-  finset_card
+  have h1 := Finset.card_le_card hsub
+  rw [Finset.card_insert_of_notMem (by simp [hxy, hxS]), Finset.card_insert_of_notMem hyS] at h1
+  omega
 
 private lemma card_add_card_le_degree {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} {B A K : Finset V}
@@ -470,7 +471,13 @@ private lemma univ_partition_of_mem_notMem {V : Type*} [Fintype V] [DecidableEq 
       conv_lhs => rw [← hpart]
       rw [Finset.sum_union hxyKR, Finset.sum_union hK'R, Finset.sum_pair hxy]
       dsimp only [K', R]; ring,
-    by clear hK'R hxyKR hpart K' R U' U; finset_card, ?_, ?_⟩
+    by
+      have hy : y ∈ Finset.univ \ K := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hyK⟩
+      have hpos := Finset.card_pos.mpr ⟨y, hy⟩
+      rw [Finset.card_erase_of_mem hy]
+      rw [Finset.card_sdiff,
+        Finset.inter_eq_left.mpr (Finset.subset_univ K), Finset.card_univ] at hpos ⊢
+      have := Finset.card_le_univ K; omega, ?_, ?_⟩
   · rw [← Finset.card_union_of_disjoint
       (hK'R.mono Finset.inter_subset_left Finset.inter_subset_left)]
     congr 1; ext v
@@ -643,8 +650,12 @@ theorem IsVertexCritical.add_sub_three_le_two_mul_card_edgeFinset {V : Type*} [F
           Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, Finset.disjoint_left.mp hdisj_KB hv⟩⟩
       have hB3 := d.three_le_card_clique
       have hyB := d.snd_notMem
-      clear hG d hnc hH_nc hH_chi hF hK_card hyK hdisj_KB hne hbound ih F H
-      finset_card
+      have hy : y ∈ Finset.univ \ B₀ := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hyB⟩
+      have h1 := Finset.card_le_card hsub_K
+      rw [Finset.card_erase_of_mem hy, Finset.card_sdiff,
+        Finset.inter_eq_left.mpr (Finset.subset_univ B₀), Finset.card_univ, hn] at h1
+      have hB_le : B₀.card ≤ n := hn ▸ Finset.card_le_univ B₀
+      omega
     have hIH_of : F ≠ ⊤ → ((m + 1) - 1) * K.card + ((m + 1) - 3) ≤ 2 * F.edgeFinset.card := by
       intro hFne; by_contra! hlt_F
       have hbound_F : 2 * F.edgeFinset.card ≤

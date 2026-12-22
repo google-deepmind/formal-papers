@@ -48,6 +48,11 @@ three-dimensional primal and dual exponential cones in `EuclideanSpace ℝ (Fin 
   `ProperCone.isLeast_softplus_epigraph`,
   `ProperCone.log_sum_exp_le_iff_exists_exponentialCone`,
   `ProperCone.isLeast_log_sum_exp_epigraph`.
+
+## References
+
+* Hao Zhu, Joschka Boedecker, *Generation of Custom Solvers in Rust for Convex Optimization*,
+  arXiv:2609.13875 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,7 +330,7 @@ noncomputable def exponentialCone : ProperCone ℝ (EuclideanSpace ℝ (Fin 3)) 
   carrier := expConeSet
   add_mem' ha hb := add_mem_expConeSet ha hb
   zero_mem' := zero_mem_expConeSet
-  smul_mem' c _ ha := smul_mem_expConeSet c.2 ha
+  smul_mem' c _ ha := smul_mem_expConeSet c.val_nonneg ha
   isClosed' := isClosed_expConeSet
 
 /-- Definitional carrier equality for `ProperCone.exponentialCone`. -/
@@ -607,7 +612,7 @@ noncomputable def dualExponentialCone : ProperCone ℝ (EuclideanSpace ℝ (Fin 
   smul_mem' c _ ha :=
     mem_innerDual_exponentialCone_iff_mem_dualExpConeSet.mp <|
       (ProperCone.innerDual (exponentialCone : Set (EuclideanSpace ℝ (Fin 3)))).smul_mem
-        (mem_innerDual_exponentialCone_iff_mem_dualExpConeSet.mpr ha) c.2
+        (mem_innerDual_exponentialCone_iff_mem_dualExpConeSet.mpr ha) c.val_nonneg
   isClosed' := isClosed_dualExpConeSet
 
 /-- Definitional carrier equality for `ProperCone.dualExponentialCone`. -/

@@ -39,6 +39,15 @@ filtrations, and separation witnesses. All results use standard Lean axioms.
   `UnimodalFormula.complete_S4_finite_trans_refl`, `UnimodalFormula.not_derivesK_axiom4`,
   `UnimodalFormula.not_derivesK4_axiomT`, `UnimodalFormula.not_derivesS4_bot`: finite Kripke
   completeness and separation witnesses.
+
+## References
+
+* Dick de Jongh & Frank Veltman (1990), Provability logics for relative interpretability,
+  Mathematical Logic (PP '88), pp. 31–42 — classical source for ILM and Veltman completeness.
+* Alessandro Berarducci (1990), The interpretability logic of Peano arithmetic, J. Symbolic
+  Logic 55(3):1059–1089 — classical source for ILM / Berarducci completeness.
+* Mojtaba Mojtahedi, Borja Sierra Miranda, *Provability Models*, arXiv:2510.06696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1118,20 +1127,20 @@ def CanonicalWorld (L : Set (UnimodalFormula P)) : Type u :=
 /-- Canonical accessibility relation $w R_L u \iff \{\varphi \mid \Box\varphi \in w\} \subseteq
 u$. -/
 def canonicalRel (L : Set (UnimodalFormula P)) (w u : CanonicalWorld L) : Prop :=
-  ∀ φ : UnimodalFormula P, box φ ∈ w.1 → φ ∈ u.1
+  ∀ φ : UnimodalFormula P, box φ ∈ w.val → φ ∈ u.val
 lemma canonicalRel_def (L : Set (UnimodalFormula P)) (w u : CanonicalWorld L) :
-    canonicalRel L w u = ∀ φ : UnimodalFormula P, box φ ∈ w.1 → φ ∈ u.1 := rfl
+    canonicalRel L w u = ∀ φ : UnimodalFormula P, box φ ∈ w.val → φ ∈ u.val := rfl
 @[simp, grind =] lemma canonicalRel_iff {L : Set (UnimodalFormula P)}
     {w u : CanonicalWorld L} :
-    canonicalRel L w u ↔ ∀ φ : UnimodalFormula P, box φ ∈ w.1 → φ ∈ u.1 := Iff.rfl
+    canonicalRel L w u ↔ ∀ φ : UnimodalFormula P, box φ ∈ w.val → φ ∈ u.val := Iff.rfl
 
 /-- Canonical valuation $V_L(p) = \{w \mid p \in w\}$ on `CanonicalWorld L`. -/
 def canonicalVal (L : Set (UnimodalFormula P)) (p : P) : Set (CanonicalWorld L) :=
-  {w | var p ∈ w.1}
+  {w | var p ∈ w.val}
 lemma canonicalVal_def (L : Set (UnimodalFormula P)) (p : P) :
-    canonicalVal L p = {w | var p ∈ w.1} := rfl
+    canonicalVal L p = {w | var p ∈ w.val} := rfl
 @[simp, grind =] lemma mem_canonicalVal_iff {L : Set (UnimodalFormula P)} {p : P}
-    {w : CanonicalWorld L} : w ∈ canonicalVal L p ↔ var p ∈ w.1 := Iff.rfl
+    {w : CanonicalWorld L} : w ∈ canonicalVal L p ↔ var p ∈ w.val := Iff.rfl
 
 private lemma IsNormalLogic.conjList_mem {L : Set (UnimodalFormula P)}
     (hL : IsNormalLogic L) {l : List (UnimodalFormula P)} (hl : ∀ ψ ∈ l, ψ ∈ L) :
@@ -1148,7 +1157,7 @@ private lemma IsNormalLogic.conjList_mem {L : Set (UnimodalFormula P)}
 /-- Every non-theorem of a normal modal logic `L` is omitted by some canonical world. -/
 theorem exists_canonicalWorld_not_mem {L : Set (UnimodalFormula P)}
     (hL : IsNormalLogic L) {φ : UnimodalFormula P} (hφ : φ ∉ L) :
-    ∃ w : CanonicalWorld L, φ ∉ w.1 := by
+    ∃ w : CanonicalWorld L, φ ∉ w.val := by
   have hcons : IsConsistentCL (insert φ.neg L) := by
     intro hbot
     obtain ⟨l, hl, hcl⟩ := derivesCL_iff_exists_conjList.mp (.by_contradiction hbot)
@@ -1160,10 +1169,10 @@ theorem exists_canonicalWorld_not_mem {L : Set (UnimodalFormula P)}
 /-- Canonical model Existence Lemma: if `box φ ∉ w`, then there is a canonical successor `u`
 of `w` with `φ ∉ u`. -/
 theorem canonicalModel_existence {L : Set (UnimodalFormula P)} (hL : IsNormalLogic L)
-    (w : CanonicalWorld L) {φ : UnimodalFormula P} (hnot : box φ ∉ w.1) :
-    ∃ u : CanonicalWorld L, canonicalRel L w u ∧ φ ∉ u.1 := by
-  let Δ : Set (UnimodalFormula P) := {ψ | box ψ ∈ w.1}
-  have hLΔ : L ⊆ Δ := fun ψ hψ ↦ w.2.2 (hL.2.2 ψ hψ)
+    (w : CanonicalWorld L) {φ : UnimodalFormula P} (hnot : box φ ∉ w.val) :
+    ∃ u : CanonicalWorld L, canonicalRel L w u ∧ φ ∉ u.val := by
+  let Δ : Set (UnimodalFormula P) := {ψ | box ψ ∈ w.val}
+  have hLΔ : L ⊆ Δ := fun ψ hψ ↦ w.property.2 (hL.2.2 ψ hψ)
   have hcons : IsConsistentCL (insert φ.neg Δ) := by
     intro hbot
     obtain ⟨l, hl, hcl⟩ := derivesCL_iff_exists_conjList.mp (.by_contradiction hbot)
@@ -1175,13 +1184,13 @@ theorem canonicalModel_existence {L : Set (UnimodalFormula P)} (hL : IsNormalLog
         simp only [propEval_imp]
         cases propEval v b (conjList (l.map box)) <;> cases propEval v b (box (conjList l)) <;>
           cases propEval v b (box φ) <;> rfl)
-    have himpW : (conjList (l.map box)).imp (box φ) ∈ w.1 :=
-      w.2.2 (hL.1 _ (.mp (.mp htr (.conjList_map_box_imp_box_conjList l))
+    have himpW : (conjList (l.map box)).imp (box φ) ∈ w.val :=
+      w.property.2 (hL.1 _ (.mp (.mp htr (.conjList_map_box_imp_box_conjList l))
         (.box_mono (.of_derivesCL hcl))))
-    have hconjW : conjList (l.map box) ∈ w.1 :=
-      w.2.1.conjList_mem_iff.mpr fun χ hχ ↦ by
+    have hconjW : conjList (l.map box) ∈ w.val :=
+      w.property.1.conjList_mem_iff.mpr fun χ hχ ↦ by
         rcases List.mem_map.mp hχ with ⟨ψ, hψl, rfl⟩; exact hl ψ hψl
-    exact hnot (w.2.1.imp_mem_iff.mp himpW hconjW)
+    exact hnot (w.property.1.imp_mem_iff.mp himpW hconjW)
   obtain ⟨u, husub, hu⟩ := exists_isMaximalConsistentCL_superset hcons
   exact ⟨⟨u, hu, hLΔ.trans (fun ψ hψ ↦ husub (Set.mem_insert_of_mem φ.neg hψ))⟩,
     fun ψ hψ ↦ husub (Set.mem_insert_of_mem φ.neg hψ),
@@ -1191,11 +1200,11 @@ theorem canonicalModel_existence {L : Set (UnimodalFormula P)} (hL : IsNormalLog
 membership in `w`. -/
 theorem satisfies_canonicalModel_iff {L : Set (UnimodalFormula P)} (hL : IsNormalLogic L)
     (w : CanonicalWorld L) (φ : UnimodalFormula P) :
-    satisfies (canonicalRel L) (canonicalVal L) w φ ↔ φ ∈ w.1 := by
+    satisfies (canonicalRel L) (canonicalVal L) w φ ↔ φ ∈ w.val := by
   induction φ generalizing w with
   | var _ => simp
-  | bot => simp [w.2.1.bot_not_mem]
-  | imp _ _ ihα ihβ => simp [ihα w, ihβ w, w.2.1.imp_mem_iff]
+  | bot => simp [w.property.1.bot_not_mem]
+  | imp _ _ ihα ihβ => simp [ihα w, ihβ w, w.property.1.imp_mem_iff]
   | box α ih =>
     simp only [satisfies_box]
     refine ⟨fun hsat ↦ ?_, fun hbox u hwu ↦ (ih u).mpr (hwu α hbox)⟩
@@ -1208,13 +1217,13 @@ theorem canonicalRel_trans_of_ax4 {L : Set (UnimodalFormula P)}
     (h4 : ∀ φ : UnimodalFormula P, (box φ).imp (box (box φ)) ∈ L) :
     ∀ x y z : CanonicalWorld L,
       canonicalRel L x y → canonicalRel L y z → canonicalRel L x z := fun x _ _ hxy hyz φ hbox ↦
-  hyz φ (hxy (box φ) (x.2.1.imp_mem_iff.mp (x.2.2 (h4 φ)) hbox))
+  hyz φ (hxy (box φ) (x.property.1.imp_mem_iff.mp (x.property.2 (h4 φ)) hbox))
 
 /-- Any normal modal logic containing axiom `T` has a reflexive canonical frame. -/
 theorem canonicalRel_refl_of_axT {L : Set (UnimodalFormula P)}
     (hT : ∀ φ : UnimodalFormula P, (box φ).imp φ ∈ L) :
     ∀ x : CanonicalWorld L, canonicalRel L x x := fun x φ hbox ↦
-  x.2.1.imp_mem_iff.mp (x.2.2 (hT φ)) hbox
+  x.property.1.imp_mem_iff.mp (x.property.2 (hT φ)) hbox
 
 /-- Transport of Kripke satisfaction across a bijection of world types. -/
 theorem satisfies_equiv_iff {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (R₁ : W₁ → W₁ → Prop)

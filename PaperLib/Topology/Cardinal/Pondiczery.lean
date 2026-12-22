@@ -44,6 +44,11 @@ separability of topological product spaces:
   Hausdorff factors.
 - `TopologicalSpace.not_separableSpace_set_real_fun_bool`:
   sharpness witness `¬ SeparableSpace (Set ℝ → Bool)`.
+
+## References
+
+* Sagarmoy Bag, Ram Chandra Manna, Sourav Kanti Patra, *Almost separable spaces*,
+  arXiv:2002.05078 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,7 +174,7 @@ theorem card_le_continuum_of_separableSpace_pi {ι : Type u} {X : ι → Type v}
   obtain ⟨D, hD_count, hD_dense⟩ := exists_countable_dense (∀ i, X i)
   choose a b hab using fun i ↦ exists_pair_ne (X i)
   choose U V hUo hVo haU hbV hdisj using fun i ↦ t2_separation (hab i)
-  let ψ : ι → Set ↥D := fun i ↦ {d : ↥D | d.1 i ∈ U i}
+  let ψ : ι → Set ↥D := fun i ↦ {d : ↥D | d.val i ∈ U i}
   have hψ : Function.Injective ψ := by
     intro i j hij_eq
     by_contra hij

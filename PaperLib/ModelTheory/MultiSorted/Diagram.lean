@@ -267,7 +267,7 @@ constant expansion models `flatDiagram L A`. -/
     (A ↪[L] N) ≃ { f : ∀ s, A s → N s //
       @MSTheory.Models S L[[A]] N (MSStructure.withConstants (L := L) f) (flatDiagram L A) } where
   toFun f := ⟨f, f.models_flatDiagram⟩
-  invFun f := embeddingOfModelsFlatDiagram f.1 f.2
+  invFun f := embeddingOfModelsFlatDiagram f.val f.property
   left_inv f := by ext s x; rfl
   right_inv f := Subtype.ext rfl
 
@@ -278,7 +278,7 @@ constant expansion models `qfreeDiagram L A`. -/
     (A ↪[L] N) ≃ { f : ∀ s, A s → N s //
       @MSTheory.Models S L[[A]] N (MSStructure.withConstants (L := L) f) (qfreeDiagram L A) } where
   toFun f := ⟨f, f.models_qfreeDiagram⟩
-  invFun f := embeddingOfModelsQfreeDiagram f.1 f.2
+  invFun f := embeddingOfModelsQfreeDiagram f.val f.property
   left_inv f := by ext s x; rfl
   right_inv f := Subtype.ext rfl
 
@@ -343,7 +343,7 @@ whose constant expansion models `elementaryDiagram L M`. -/
       @MSTheory.Models S L[[M]] N (MSStructure.withConstants (L := L) f)
         (elementaryDiagram L M) } where
   toFun f := ⟨f, f.models_elementaryDiagram⟩
-  invFun f := elementaryEmbeddingOfModelsElementaryDiagram f.1 f.2
+  invFun f := elementaryEmbeddingOfModelsElementaryDiagram f.val f.property
   left_inv f := by ext s x; rfl
   right_inv f := Subtype.ext rfl
 

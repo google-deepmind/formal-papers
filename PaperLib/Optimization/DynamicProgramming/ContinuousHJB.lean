@@ -46,6 +46,12 @@ spaces `U`:
 - `Dynamics.isViscosityHJSubsol_ctsValueFun`, `Dynamics.isViscosityHJSupersol_ctsValueFun`.
 - `Dynamics.isMin_ctsCost_of_hjb_feedback`.
 - `Dynamics.quadratic1D_hjb_and_verification_witness`.
+
+## References
+
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace Dynamics
@@ -967,37 +973,41 @@ private lemma ac_comp_of_continuous_gradient [CompleteSpace E] {W : E → ℝ} {
     linarith [show ‖gW y - gW z‖ < 1 by simpa [dist_eq_norm] using hr hy]
   choose rad hrad_pos hrad_bd using hloc
   obtain ⟨S₀, hS₀_cov⟩ := hK_cpt.elim_finite_subcover
-    (fun z : x '' Icc 0 T ↦ Metric.ball z.1 (rad z.1 z.2 / 2))
+    (fun z : x '' Icc 0 T ↦ Metric.ball z.val (rad z.val z.property / 2))
     (fun _ ↦ Metric.isOpen_ball) (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩,
       Metric.mem_ball_self (half_pos (hrad_pos y hy))⟩)
   have hS₀_ne : S₀.Nonempty := by
     by_contra hE; rw [Finset.not_nonempty_iff_eq_empty.mp hE] at hS₀_cov
     have hm := hS₀_cov (a := x 0) ⟨0, ⟨le_rfl, hT⟩, rfl⟩; simp at hm
-  let r₀ : ℝ := S₀.inf' hS₀_ne (fun z ↦ rad z.1 z.2 / 2)
-  have hr₀ : 0 < r₀ := (Finset.lt_inf'_iff hS₀_ne).mpr fun z _ ↦ half_pos (hrad_pos z.1 z.2)
-  let L_W : ℝ := S₀.sup' hS₀_ne (fun z ↦ ‖gW z.1‖ + 1)
+  let r₀ : ℝ := S₀.inf' hS₀_ne (fun z ↦ rad z.val z.property / 2)
+  have hr₀ : 0 < r₀ :=
+      (Finset.lt_inf'_iff hS₀_ne).mpr fun z _ ↦ half_pos (hrad_pos z.val z.property)
+  let L_W : ℝ := S₀.sup' hS₀_ne (fun z ↦ ‖gW z.val‖ + 1)
   have hL_W0 : 0 ≤ L_W := by
     obtain ⟨z, hz⟩ := hS₀_ne
-    exact le_trans (by positivity) (Finset.le_sup' (fun z : x '' Icc 0 T ↦ ‖gW z.1‖ + 1) hz)
+    exact le_trans (by positivity) (Finset.le_sup' (fun z : x '' Icc 0 T ↦ ‖gW z.val‖ + 1) hz)
   have hloc_lip : ∀ y₁ ∈ x '' Icc 0 T, ∀ y₂, ‖y₂ - y₁‖ < r₀ →
       |W y₁ - W y₂| ≤ L_W * ‖y₁ - y₂‖ := fun y₁ hy₁ y₂ hy₂ ↦ by
     obtain ⟨z, hz, hy₁_ball⟩ := Set.mem_iUnion₂.mp (hS₀_cov hy₁)
-    have hy₂_in : y₂ ∈ Metric.ball z.1 (rad z.1 z.2) := by
+    have hy₂_in : y₂ ∈ Metric.ball z.val (rad z.val z.property) := by
       rw [Metric.mem_ball] at hy₁_ball ⊢
-      calc dist y₂ z.1 ≤ ‖y₂ - y₁‖ + dist y₁ z.1 := by
+      calc dist y₂ z.val ≤ ‖y₂ - y₁‖ + dist y₁ z.val := by
             rw [← dist_eq_norm]; exact dist_triangle _ _ _
-        _ < r₀ + rad z.1 z.2 / 2 := add_lt_add hy₂ hy₁_ball
-        _ ≤ rad z.1 z.2 := by linarith [Finset.inf'_le (fun z : x '' Icc 0 T ↦ rad z.1 z.2 / 2) hz]
-    have hdiff : ∀ y ∈ Metric.ball z.1 (rad z.1 z.2),
-        HasFDerivWithinAt W (InnerProductSpace.toDual ℝ E (gW y)) (Metric.ball z.1 (rad z.1 z.2))
+        _ < r₀ + rad z.val z.property / 2 := add_lt_add hy₂ hy₁_ball
+        _ ≤ rad z.val z.property := by
+            linarith [Finset.inf'_le (fun z : x '' Icc 0 T ↦ rad z.val z.property / 2) hz]
+    have hdiff : ∀ y ∈ Metric.ball z.val (rad z.val z.property),
+        HasFDerivWithinAt W (InnerProductSpace.toDual ℝ E (gW y)) (Metric.ball z.val
+            (rad z.val z.property))
           y ∧ ‖InnerProductSpace.toDual ℝ E (gW y)‖ ≤ L_W := fun y hy ↦
       ⟨(hW y).hasFDerivAt.hasFDerivWithinAt, by
         rw [(InnerProductSpace.toDual ℝ E).norm_map]
-        exact (hrad_bd z.1 z.2 y hy).trans
-          (Finset.le_sup' (fun z : x '' Icc 0 T ↦ ‖gW z.1‖ + 1) hz)⟩
-    have hm := (convex_ball z.1 (rad z.1 z.2)).norm_image_sub_le_of_norm_hasFDerivWithin_le
+        exact (hrad_bd z.val z.property y hy).trans
+          (Finset.le_sup' (fun z : x '' Icc 0 T ↦ ‖gW z.val‖ + 1) hz)⟩
+    have hm := (convex_ball z.val
+        (rad z.val z.property)).norm_image_sub_le_of_norm_hasFDerivWithin_le
       (fun y hy ↦ (hdiff y hy).1) (fun y hy ↦ (hdiff y hy).2) hy₂_in
-      (Metric.ball_subset_ball (half_le_self (hrad_pos z.1 z.2).le) hy₁_ball)
+      (Metric.ball_subset_ball (half_le_self (hrad_pos z.val z.property).le) hy₁_ball)
     simpa only [Real.norm_eq_abs] using hm
   obtain ⟨δ₀, hδ₀, hδ₀_spec⟩ := Metric.uniformContinuousOn_iff.mp
     (isCompact_Icc.uniformContinuousOn_of_continuous hx_cont) r₀ hr₀
@@ -1198,7 +1208,7 @@ theorem quadratic1D_hjb_and_verification_witness (x₀ : ℝ) :
         fun t : ℝ ↦ ((5 / 4 : ℝ) * x₀ ^ 2) * Real.exp (-(5 / 2 : ℝ) * t) := by
       ext t
       have hadd : Real.exp (-lam * t) * (Real.exp (-t / 2)) ^ 2 = Real.exp (-(5 / 2 : ℝ) * t) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; simp only [lam]; ring
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; simp only [lam]; ring
       dsimp only [C, x_star, u_star]
       calc Real.exp (-lam * t) *
               ((x₀ * Real.exp (-t / 2)) ^ 2 + (-(x₀ / 2) * Real.exp (-t / 2)) ^ 2)
@@ -1210,7 +1220,7 @@ theorem quadratic1D_hjb_and_verification_witness (x₀ : ℝ) :
         fun T : ℝ ↦ ((1 / 2 : ℝ) * x₀ ^ 2) * Real.exp (-(5 / 2 : ℝ) * T) := by
       ext T
       have hadd : Real.exp (-lam * T) * (Real.exp (-T / 2)) ^ 2 = Real.exp (-(5 / 2 : ℝ) * T) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; simp only [lam]; ring
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; simp only [lam]; ring
       dsimp only [W, x_star]
       calc Real.exp (-lam * T) * ((1 / 2) * (x₀ * Real.exp (-T / 2)) ^ 2)
           = ((1 / 2 : ℝ) * x₀ ^ 2) * (Real.exp (-lam * T) * (Real.exp (-T / 2)) ^ 2) := by ring

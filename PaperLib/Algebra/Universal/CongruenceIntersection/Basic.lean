@@ -150,10 +150,10 @@ theorem hasCongruenceIntersectionTerms_of_isCongruenceIntersectionTerms {L : Lan
   by_cases hne : Nonempty ι
   · let S : Set (L.Term (Fin 4) × L.Term (Fin 4)) := Set.range fun i : ι ↦ (p i, q i)
     obtain ⟨i₀⟩ := hne
-    refine ⟨S, ⟨⟨(p i₀, q i₀), i₀, rfl⟩⟩, fun s ↦ s.1.1, fun s ↦ s.1.2, fun M hM a b c d ↦ ?_⟩
+    refine ⟨S, ⟨⟨(p i₀, q i₀), i₀, rfl⟩⟩, fun s ↦ s.val.1, fun s ↦ s.val.2, fun M hM a b c d ↦ ?_⟩
     rw [h M hM a b c d]
     refine le_antisymm (iSup_le fun i ↦ le_iSup (fun s : S ↦ Congruence.principal (L := L)
-        (s.1.1.realize ![a, b, c, d]) (s.1.2.realize ![a, b, c, d])) ⟨(p i, q i), i, rfl⟩)
+        (s.val.1.realize ![a, b, c, d]) (s.val.2.realize ![a, b, c, d])) ⟨(p i, q i), i, rfl⟩)
       (iSup_le fun ⟨_, i, rfl⟩ ↦ le_iSup (fun j : ι ↦ Congruence.principal (L := L)
         ((p j).realize ![a, b, c, d]) ((q j).realize ![a, b, c, d])) i)
   · refine ⟨PUnit.{u + 1}, ⟨PUnit.unit⟩, fun _ ↦ Term.var 0, fun _ ↦ Term.var 0,
@@ -430,11 +430,11 @@ private lemma exists_fin_congruenceIntersectionTerms_of_freeAlgebra {L : Languag
       let σ : VN → W := fun r ↦
         if hr : r.down < 4 then Sum.inr ⟨r.down, hr⟩
         else if r.down < N₀ then Sum.inr 0
-        else if hs : r.down - N₀ < S.card then Sum.inl (eS ⟨r.down - N₀, hs⟩).1
+        else if hs : r.down - N₀ < S.card then Sum.inl (eS ⟨r.down - N₀, hs⟩).val
         else Sum.inr 0
       let τ : W → VN := fun z ↦ match z with
-        | Sum.inr j => ULift.up j.1
-        | Sum.inl m => if hm : m ∈ S then ULift.up (N₀ + (eS.symm ⟨m, hm⟩).1) else ULift.up 0
+        | Sum.inr j => ULift.up j.val
+        | Sum.inl m => if hm : m ∈ S then ULift.up (N₀ + (eS.symm ⟨m, hm⟩).val) else ULift.up 0
       let ψ : FN →[L] F := FreeAlgebra.lift
         (fun _ _ ht ↦ FreeAlgebra.satisfiesEquation_of_equationalCongruence W ht)
         (FreeAlgebra.iot V W ∘ σ)
@@ -446,10 +446,10 @@ private lemma exists_fin_congruenceIntersectionTerms_of_freeAlgebra {L : Languag
         | inr j => simp [τ, σ, j.isLt]
         | inl m =>
           have hm : m ∈ S := Finset.mem_biUnion.mpr ⟨Sum.inl m, hz, Finset.mem_singleton_self m⟩
-          have hnot4 : ¬ N₀ + (eS.symm ⟨m, hm⟩).1 < 4 := by omega
-          have hnotN : ¬ N₀ + (eS.symm ⟨m, hm⟩).1 < N₀ := by omega
-          have hsub : N₀ + (eS.symm ⟨m, hm⟩).1 - N₀ = (eS.symm ⟨m, hm⟩).1 := by omega
-          have hlt : (eS.symm ⟨m, hm⟩).1 < S.card := (eS.symm ⟨m, hm⟩).isLt
+          have hnot4 : ¬ N₀ + (eS.symm ⟨m, hm⟩).val < 4 := by omega
+          have hnotN : ¬ N₀ + (eS.symm ⟨m, hm⟩).val < N₀ := by omega
+          have hsub : N₀ + (eS.symm ⟨m, hm⟩).val - N₀ = (eS.symm ⟨m, hm⟩).val := by omega
+          have hlt : (eS.symm ⟨m, hm⟩).val < S.card := (eS.symm ⟨m, hm⟩).isLt
           simp only [τ, hm, ↓reduceDIte, σ, hnot4, hnotN, ↓reduceIte, hsub, hlt]
           exact congrArg Sum.inl (congrArg Subtype.val (eS.apply_symm_apply ⟨m, hm⟩))
       have hψρ_u : ψ (ρ u) = u := by
@@ -612,7 +612,7 @@ theorem IsEquationalVariety.satisfiesEquation_of_forall_isSubdirectlyIrreducible
     (hSI : ∀ S ∈ V, IsSubdirectlyIrreducible L S → SatisfiesEquation S t₁ t₂)
     {M : Bundled.{w} L.Structure} (hM : M ∈ V) : SatisfiesEquation M t₁ t₂ :=
   (birkhoffSubdirectEmbedding L M).satisfiesEquation <| SatisfiesEquation.pi fun i ↦
-    hSI (Bundled.of (c := L.Structure) i.1.Quotient) (hV.quotient_mem hM i.1)
+    hSI (Bundled.of (c := L.Structure) i.val.Quotient) (hV.quotient_mem hM i.val)
       (isSubdirectlyIrreducible_birkhoffQuotient i)
 
 /-- On an equational variety `V` over an algebraic language `L`, a finite `4`-ary equational system
@@ -627,12 +627,12 @@ theorem IsEquationalVariety.definesPrincipalCongruences_of_forall_isSubdirectlyI
   refine ⟨fun hcd i ↦ ?_, fun heq ↦ by_contra fun hnot ↦ ?_⟩
   · apply (birkhoffSubdirectEmbedding L M).injective
     funext j
-    change j.1.quotMk ((p i).realize ![a, b, c, d]) = j.1.quotMk ((q i).realize ![a, b, c, d])
-    rw [← HomClass.realize_term_fin4 j.1.quotMk, ← HomClass.realize_term_fin4 j.1.quotMk]
-    have hrel := Congruence.rel_map_of_rel (φ := j.1.quotMk) hcd
+    change j.val.quotMk ((p i).realize ![a, b, c, d]) = j.val.quotMk ((q i).realize ![a, b, c, d])
+    rw [← HomClass.realize_term_fin4 j.val.quotMk, ← HomClass.realize_term_fin4 j.val.quotMk]
+    have hrel := Congruence.rel_map_of_rel (φ := j.val.quotMk) hcd
     rw [Congruence.map_principal] at hrel
     exact (definesPrincipalCongruencesOn_iff.mp
-      (hSI (Bundled.of (c := L.Structure) j.1.Quotient) (hV.quotient_mem hM j.1)
+      (hSI (Bundled.of (c := L.Structure) j.val.Quotient) (hV.quotient_mem hM j.val)
         (isSubdirectlyIrreducible_birkhoffQuotient j)) _ _ _ _).mp hrel i
   · obtain ⟨ψ, hψ⟩ := Congruence.exists_maximal_ge_not_rel hnot
     have hS_SI : IsSubdirectlyIrreducible L ψ.Quotient :=

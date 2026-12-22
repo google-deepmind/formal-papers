@@ -31,6 +31,12 @@ the `123`/`321` bijection in `PaperLib.Combinatorics.Enumerative.Krattenthaler`)
 - `Equiv.Perm.card_avoidsPattern_perm312_three`,
   `Equiv.Perm.card_avoidsPattern_perm312_four`: concrete verification witnesses on `Fin 3` and
   `Fin 4`.
+
+## References
+
+* Julian Allagan, Shanzhen Gao, Benjamin Testart, *Iterating the Lehmer code on inversion
+  sequences: Catalan fixed points and finite stabilization*, arXiv:2608.24476 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,9 +60,9 @@ private lemma val_lt_val_of_lt_symm_zero_lt {n : ℕ} {ω : Perm (Fin (n + 1))}
 
 private lemma val_le_of_lt_symm_zero {n : ℕ} {ω : Perm (Fin (n + 1))}
     (hω : ω.AvoidsPattern PatternPerm.perm312) {a : Fin (n + 1)}
-    (ha : a < ω.symm 0) : (ω a).1 ≤ (ω.symm 0).1 := by
+    (ha : a < ω.symm 0) : (ω a).val ≤ (ω.symm 0).val := by
   let S : Finset (Fin (n + 1)) := Finset.univ.filter fun c ↦ ω.symm 0 < c
-  have hcardS : S.card = n - (ω.symm 0).1 := by
+  have hcardS : S.card = n - (ω.symm 0).val := by
     have hbij : S = Finset.Ioi (ω.symm 0) := by ext c; simp [S]
     rw [hbij, Fin.card_Ioi]
     omega
@@ -74,15 +80,15 @@ private lemma val_le_of_lt_symm_zero {n : ℕ} {ω : Perm (Fin (n + 1))}
   omega
 
 private lemma val_pos_of_lt_symm_zero {n : ℕ} {ω : Perm (Fin (n + 1))}
-    {a : Fin (n + 1)} (ha : a < ω.symm 0) : 1 ≤ (ω a).1 := by
+    {a : Fin (n + 1)} (ha : a < ω.symm 0) : 1 ≤ (ω a).val := by
   have hne : ω a ≠ 0 := fun hz ↦ ha.ne (ω.injective (hz.trans (ω.apply_symm_apply 0).symm))
   exact Nat.pos_of_ne_zero (fun h ↦ hne (Fin.ext h))
 
 private lemma symm_zero_lt_val_of_symm_zero_lt {n : ℕ} {ω : Perm (Fin (n + 1))}
     (hω : ω.AvoidsPattern PatternPerm.perm312) {c : Fin (n + 1)}
-    (hc : ω.symm 0 < c) : (ω.symm 0).1 < (ω c).1 := by
+    (hc : ω.symm 0 < c) : (ω.symm 0).val < (ω c).val := by
   let S : Finset (Fin (n + 1)) := Finset.univ.filter fun a ↦ a < ω.symm 0
-  have hcardS : S.card = (ω.symm 0).1 := by
+  have hcardS : S.card = (ω.symm 0).val := by
     have hbij : S = Finset.Iio (ω.symm 0) := by ext a; simp [S]
     rw [hbij, Fin.card_Iio]
   have himg : S.image ω ⊆ Finset.Ioo 0 (ω c) := by
@@ -95,7 +101,7 @@ private lemma symm_zero_lt_val_of_symm_zero_lt {n : ℕ} {ω : Perm (Fin (n + 1)
   have hle : S.card ≤ (Finset.Ioo 0 (ω c)).card := by
     rw [← Finset.card_image_of_injective S ω.injective]
     exact Finset.card_le_card himg
-  have hc_pos : 0 < (ω c).1 :=
+  have hc_pos : 0 < (ω c).val :=
     Nat.pos_of_ne_zero fun h ↦ hc.ne' (ω.injective ((Fin.ext h).trans (ω.apply_symm_apply 0).symm))
   rw [hcardS, Fin.card_Ioo] at hle
   dsimp only [Fin.val_zero] at hle
@@ -103,20 +109,20 @@ private lemma symm_zero_lt_val_of_symm_zero_lt {n : ℕ} {ω : Perm (Fin (n + 1)
 
 private noncomputable def splitLeft312 {n : ℕ} (ω : Perm (Fin (n + 1)))
     (hω : ω.AvoidsPattern PatternPerm.perm312) :
-    Perm (Fin (ω.symm 0).1) :=
+    Perm (Fin (ω.symm 0).val) :=
   let k := ω.symm 0
-  let f : Fin k.1 → Fin k.1 := fun i ↦
-    ⟨(ω ⟨i.1, i.isLt.trans k.isLt⟩).1 - 1, by
-      have ha : (⟨i.1, i.isLt.trans k.isLt⟩ : Fin (n + 1)) < ω.symm 0 := Fin.lt_def.mpr i.isLt
+  let f : Fin k.val → Fin k.val := fun i ↦
+    ⟨(ω ⟨i.val, i.isLt.trans k.isLt⟩).val - 1, by
+      have ha : (⟨i.val, i.isLt.trans k.isLt⟩ : Fin (n + 1)) < ω.symm 0 := Fin.lt_def.mpr i.isLt
       have hle := val_le_of_lt_symm_zero hω ha
       have hpos := val_pos_of_lt_symm_zero ha
       omega⟩
   have hf_inj : Function.Injective f := fun i j hij ↦ Fin.ext <| by
-    have hi : 1 ≤ (ω ⟨i.1, i.isLt.trans k.isLt⟩).1 :=
+    have hi : 1 ≤ (ω ⟨i.val, i.isLt.trans k.isLt⟩).val :=
       val_pos_of_lt_symm_zero (Fin.lt_def.mpr i.isLt)
-    have hj : 1 ≤ (ω ⟨j.1, j.isLt.trans k.isLt⟩).1 :=
+    have hj : 1 ≤ (ω ⟨j.val, j.isLt.trans k.isLt⟩).val :=
       val_pos_of_lt_symm_zero (Fin.lt_def.mpr j.isLt)
-    have hval : (ω ⟨i.1, i.isLt.trans k.isLt⟩).1 = (ω ⟨j.1, j.isLt.trans k.isLt⟩).1 := by
+    have hval : (ω ⟨i.val, i.isLt.trans k.isLt⟩).val = (ω ⟨j.val, j.isLt.trans k.isLt⟩).val := by
       have := congrArg Fin.val hij
       dsimp only [f] at this
       omega
@@ -124,8 +130,8 @@ private noncomputable def splitLeft312 {n : ℕ} (ω : Perm (Fin (n + 1)))
   Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, rfl⟩)
 
 private lemma val_splitLeft312 {n : ℕ} (ω : Perm (Fin (n + 1)))
-    (hω : ω.AvoidsPattern PatternPerm.perm312) (i : Fin (ω.symm 0).1) :
-    (splitLeft312 ω hω i).1 = (ω ⟨i.1, i.isLt.trans (ω.symm 0).isLt⟩).1 - 1 := rfl
+    (hω : ω.AvoidsPattern PatternPerm.perm312) (i : Fin (ω.symm 0).val) :
+    (splitLeft312 ω hω i).val = (ω ⟨i.val, i.isLt.trans (ω.symm 0).isLt⟩).val - 1 := rfl
 
 private lemma splitLeft312_avoids {n : ℕ} (ω : Perm (Fin (n + 1)))
     (hω : ω.AvoidsPattern PatternPerm.perm312) :
@@ -133,39 +139,39 @@ private lemma splitLeft312_avoids {n : ℕ} (ω : Perm (Fin (n + 1)))
   rw [avoidsPattern_perm312_iff]
   intro i j m hij hjm ⟨hjm_val, hmi_val⟩
   have hav := (avoidsPattern_perm312_iff ω).mp hω
-    ⟨i.1, i.isLt.trans (ω.symm 0).isLt⟩
-    ⟨j.1, j.isLt.trans (ω.symm 0).isLt⟩
-    ⟨m.1, m.isLt.trans (ω.symm 0).isLt⟩ hij hjm
-  have hi1 : 1 ≤ (ω ⟨i.1, i.isLt.trans (ω.symm 0).isLt⟩).1 :=
+    ⟨i.val, i.isLt.trans (ω.symm 0).isLt⟩
+    ⟨j.val, j.isLt.trans (ω.symm 0).isLt⟩
+    ⟨m.val, m.isLt.trans (ω.symm 0).isLt⟩ hij hjm
+  have hi1 : 1 ≤ (ω ⟨i.val, i.isLt.trans (ω.symm 0).isLt⟩).val :=
     val_pos_of_lt_symm_zero (Fin.lt_def.mpr i.isLt)
-  have hj1 : 1 ≤ (ω ⟨j.1, j.isLt.trans (ω.symm 0).isLt⟩).1 :=
+  have hj1 : 1 ≤ (ω ⟨j.val, j.isLt.trans (ω.symm 0).isLt⟩).val :=
     val_pos_of_lt_symm_zero (Fin.lt_def.mpr j.isLt)
-  have hm1 : 1 ≤ (ω ⟨m.1, m.isLt.trans (ω.symm 0).isLt⟩).1 :=
+  have hm1 : 1 ≤ (ω ⟨m.val, m.isLt.trans (ω.symm 0).isLt⟩).val :=
     val_pos_of_lt_symm_zero (Fin.lt_def.mpr m.isLt)
-  change (splitLeft312 ω hω j).1 < (splitLeft312 ω hω m).1 at hjm_val
-  change (splitLeft312 ω hω m).1 < (splitLeft312 ω hω i).1 at hmi_val
+  change (splitLeft312 ω hω j).val < (splitLeft312 ω hω m).val at hjm_val
+  change (splitLeft312 ω hω m).val < (splitLeft312 ω hω i).val at hmi_val
   rw [val_splitLeft312, val_splitLeft312] at hjm_val hmi_val
   exact hav ⟨Fin.lt_def.mpr (by omega), Fin.lt_def.mpr (by omega)⟩
 
 private noncomputable def splitRight312 {n : ℕ} (ω : Perm (Fin (n + 1)))
     (hω : ω.AvoidsPattern PatternPerm.perm312) :
-    Perm (Fin (n - (ω.symm 0).1)) :=
+    Perm (Fin (n - (ω.symm 0).val)) :=
   let k := ω.symm 0
-  let f : Fin (n - k.1) → Fin (n - k.1) := fun j ↦
-    ⟨(ω ⟨k.1 + 1 + j.1, by have := j.isLt; omega⟩).1 - (k.1 + 1), by
+  let f : Fin (n - k.val) → Fin (n - k.val) := fun j ↦
+    ⟨(ω ⟨k.val + 1 + j.val, by have := j.isLt; omega⟩).val - (k.val + 1), by
       have hj := j.isLt
-      have hval := (ω ⟨k.1 + 1 + j.1, by omega⟩).isLt
+      have hval := (ω ⟨k.val + 1 + j.val, by omega⟩).isLt
       omega⟩
   have hf_inj : Function.Injective f := fun i j hij ↦ Fin.ext <| by
     have hiLt := i.isLt
     have hjLt := j.isLt
     have hi := symm_zero_lt_val_of_symm_zero_lt hω
       (Fin.lt_def.mpr (by dsimp only; omega) :
-        ω.symm 0 < ⟨k.1 + 1 + i.1, by omega⟩)
+        ω.symm 0 < ⟨k.val + 1 + i.val, by omega⟩)
     have hj := symm_zero_lt_val_of_symm_zero_lt hω
       (Fin.lt_def.mpr (by dsimp only; omega) :
-        ω.symm 0 < ⟨k.1 + 1 + j.1, by omega⟩)
-    have hval : (ω ⟨k.1 + 1 + i.1, by omega⟩).1 = (ω ⟨k.1 + 1 + j.1, by omega⟩).1 := by
+        ω.symm 0 < ⟨k.val + 1 + j.val, by omega⟩)
+    have hval : (ω ⟨k.val + 1 + i.val, by omega⟩).val = (ω ⟨k.val + 1 + j.val, by omega⟩).val := by
       have := congrArg Fin.val hij
       dsimp only [f] at this
       omega
@@ -175,9 +181,9 @@ private noncomputable def splitRight312 {n : ℕ} (ω : Perm (Fin (n + 1)))
   Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, rfl⟩)
 
 private lemma val_splitRight312 {n : ℕ} (ω : Perm (Fin (n + 1)))
-    (hω : ω.AvoidsPattern PatternPerm.perm312) (j : Fin (n - (ω.symm 0).1)) :
-    (splitRight312 ω hω j).1 =
-      (ω ⟨(ω.symm 0).1 + 1 + j.1, by have := j.isLt; omega⟩).1 - ((ω.symm 0).1 + 1) := rfl
+    (hω : ω.AvoidsPattern PatternPerm.perm312) (j : Fin (n - (ω.symm 0).val)) :
+    (splitRight312 ω hω j).val =
+      (ω ⟨(ω.symm 0).val + 1 + j.val, by have := j.isLt; omega⟩).val - ((ω.symm 0).val + 1) := rfl
 
 private lemma splitRight312_avoids {n : ℕ} (ω : Perm (Fin (n + 1)))
     (hω : ω.AvoidsPattern PatternPerm.perm312) :
@@ -189,67 +195,67 @@ private lemma splitRight312_avoids {n : ℕ} (ω : Perm (Fin (n + 1)))
   have hjLt := j.isLt
   have hmLt := m.isLt
   have hav := (avoidsPattern_perm312_iff ω).mp hω
-    ⟨k.1 + 1 + i.1, by omega⟩ ⟨k.1 + 1 + j.1, by omega⟩ ⟨k.1 + 1 + m.1, by omega⟩
-    (Fin.lt_def.mpr (by change i.1 < j.1 at hij; dsimp only; omega))
-    (Fin.lt_def.mpr (by change j.1 < m.1 at hjm; dsimp only; omega))
+    ⟨k.val + 1 + i.val, by omega⟩ ⟨k.val + 1 + j.val, by omega⟩ ⟨k.val + 1 + m.val, by omega⟩
+    (Fin.lt_def.mpr (by change i.val < j.val at hij; dsimp only; omega))
+    (Fin.lt_def.mpr (by change j.val < m.val at hjm; dsimp only; omega))
   have hi := symm_zero_lt_val_of_symm_zero_lt hω
-    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.1 + 1 + i.1, by omega⟩)
+    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.val + 1 + i.val, by omega⟩)
   have hj := symm_zero_lt_val_of_symm_zero_lt hω
-    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.1 + 1 + j.1, by omega⟩)
+    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.val + 1 + j.val, by omega⟩)
   have hm := symm_zero_lt_val_of_symm_zero_lt hω
-    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.1 + 1 + m.1, by omega⟩)
-  change (splitRight312 ω hω j).1 < (splitRight312 ω hω m).1 at hjm_val
-  change (splitRight312 ω hω m).1 < (splitRight312 ω hω i).1 at hmi_val
+    (Fin.lt_def.mpr (by dsimp only; omega) : ω.symm 0 < ⟨k.val + 1 + m.val, by omega⟩)
+  change (splitRight312 ω hω j).val < (splitRight312 ω hω m).val at hjm_val
+  change (splitRight312 ω hω m).val < (splitRight312 ω hω i).val at hmi_val
   rw [val_splitRight312, val_splitRight312] at hjm_val hmi_val
   dsimp only [k] at hi hj hm hav
   exact hav ⟨Fin.lt_def.mpr (by omega), Fin.lt_def.mpr (by omega)⟩
 
-private def join312Fun {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) (i : Fin (n + 1)) : Fin (n + 1) :=
-  if hi : i.1 < k.1 then
-    ⟨(α ⟨i.1, hi⟩).1 + 1, by have := (α ⟨i.1, hi⟩).isLt; have := k.isLt; omega⟩
-  else if _heq : i.1 = k.1 then 0
+private def join312Fun {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) (i : Fin (n + 1)) : Fin (n + 1) :=
+  if hi : i.val < k.val then
+    ⟨(α ⟨i.val, hi⟩).val + 1, by have := (α ⟨i.val, hi⟩).isLt; have := k.isLt; omega⟩
+  else if _heq : i.val = k.val then 0
   else
-    ⟨k.1 + 1 + (β ⟨i.1 - (k.1 + 1), by omega⟩).1, by
-      have := (β ⟨i.1 - (k.1 + 1), by omega⟩).isLt; omega⟩
+    ⟨k.val + 1 + (β ⟨i.val - (k.val + 1), by omega⟩).val, by
+      have := (β ⟨i.val - (k.val + 1), by omega⟩).isLt; omega⟩
 
-private lemma join312Fun_lt_val {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) {i : Fin (n + 1)} (hi : i.1 < k.1) :
-    (join312Fun k α β i).1 = (α ⟨i.1, hi⟩).1 + 1 := by
+private lemma join312Fun_lt_val {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) {i : Fin (n + 1)} (hi : i.val < k.val) :
+    (join312Fun k α β i).val = (α ⟨i.val, hi⟩).val + 1 := by
   simp [join312Fun, hi]
 
-private lemma join312Fun_eq {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) {i : Fin (n + 1)} (hi : i.1 = k.1) :
+private lemma join312Fun_eq {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) {i : Fin (n + 1)} (hi : i.val = k.val) :
     join312Fun k α β i = 0 := by
   simp [join312Fun, hi]
 
-private lemma join312Fun_gt_val {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) {i : Fin (n + 1)} (hi : k.1 < i.1) :
-    (join312Fun k α β i).1 = k.1 + 1 + (β ⟨i.1 - (k.1 + 1), by omega⟩).1 := by
+private lemma join312Fun_gt_val {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) {i : Fin (n + 1)} (hi : k.val < i.val) :
+    (join312Fun k α β i).val = k.val + 1 + (β ⟨i.val - (k.val + 1), by omega⟩).val := by
   simp [join312Fun, Nat.not_lt.mpr hi.le, hi.ne']
 
-private lemma join312Fun_lt_bounds {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) {i : Fin (n + 1)} (hi : i.1 < k.1) :
-    1 ≤ (join312Fun k α β i).1 ∧ (join312Fun k α β i).1 ≤ k.1 := by
+private lemma join312Fun_lt_bounds {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) {i : Fin (n + 1)} (hi : i.val < k.val) :
+    1 ≤ (join312Fun k α β i).val ∧ (join312Fun k α β i).val ≤ k.val := by
   rw [join312Fun_lt_val k α β hi]
-  have := (α ⟨i.1, hi⟩).isLt
+  have := (α ⟨i.val, hi⟩).isLt
   omega
 
-private lemma join312Fun_gt_bound {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) {i : Fin (n + 1)} (hi : k.1 < i.1) :
-    k.1 + 1 ≤ (join312Fun k α β i).1 := by
+private lemma join312Fun_gt_bound {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) {i : Fin (n + 1)} (hi : k.val < i.val) :
+    k.val + 1 ≤ (join312Fun k α β i).val := by
   rw [join312Fun_gt_val k α β hi]
   omega
 
-private lemma join312Fun_injective {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) : Function.Injective (join312Fun k α β) := by
+private lemma join312Fun_injective {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) : Function.Injective (join312Fun k α β) := by
   intro i j hij
-  have hij_val : (join312Fun k α β i).1 = (join312Fun k α β j).1 := congrArg Fin.val hij
-  rcases lt_trichotomy i.1 k.1 with hi | hi | hi <;>
-    rcases lt_trichotomy j.1 k.1 with hj | hj | hj
+  have hij_val : (join312Fun k α β i).val = (join312Fun k α β j).val := congrArg Fin.val hij
+  rcases lt_trichotomy i.val k.val with hi | hi | hi <;>
+    rcases lt_trichotomy j.val k.val with hj | hj | hj
   · rw [join312Fun_lt_val k α β hi, join312Fun_lt_val k α β hj] at hij_val
-    have hinj := congrArg (Fin.val : Fin k.1 → ℕ)
-      (α.injective (Fin.ext (by omega : (α ⟨i.1, hi⟩).1 = (α ⟨j.1, hj⟩).1)))
+    have hinj := congrArg (Fin.val : Fin k.val → ℕ)
+      (α.injective (Fin.ext (by omega : (α ⟨i.val, hi⟩).val = (α ⟨j.val, hj⟩).val)))
     exact Fin.ext hinj
   · have hb := (join312Fun_lt_bounds k α β hi).1
     rw [join312Fun_eq k α β hj, Fin.val_zero] at hij_val
@@ -271,72 +277,73 @@ private lemma join312Fun_injective {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k
     rw [join312Fun_eq k α β hj, Fin.val_zero] at hij_val
     omega
   · rw [join312Fun_gt_val k α β hi, join312Fun_gt_val k α β hj] at hij_val
-    have hinj := congrArg (Fin.val : Fin (n - k.1) → ℕ)
-      (β.injective (Fin.ext (by omega : (β ⟨i.1 - (k.1 + 1), by omega⟩).1 =
-        (β ⟨j.1 - (k.1 + 1), by omega⟩).1)))
+    have hinj := congrArg (Fin.val : Fin (n - k.val) → ℕ)
+      (β.injective (Fin.ext (by omega : (β ⟨i.val - (k.val + 1), by omega⟩).val =
+        (β ⟨j.val - (k.val + 1), by omega⟩).val)))
     dsimp only at hinj
     exact Fin.ext (by omega)
 
-private noncomputable def join312 {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) : Perm (Fin (n + 1)) :=
+private noncomputable def join312 {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) : Perm (Fin (n + 1)) :=
   Equiv.ofBijective (join312Fun k α β)
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨join312Fun_injective k α β, rfl⟩)
 
-private lemma join312_symm_zero {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.1))
-    (β : Perm (Fin (n - k.1))) : (join312 k α β).symm 0 = k := by
+private lemma join312_symm_zero {n : ℕ} (k : Fin (n + 1)) (α : Perm (Fin k.val))
+    (β : Perm (Fin (n - k.val))) : (join312 k α β).symm 0 = k := by
   rw [Equiv.symm_apply_eq]
   symm
   exact join312Fun_eq k α β rfl
 
 private lemma join312_avoids {n : ℕ} (k : Fin (n + 1))
-    (α : {p : Perm (Fin k.1) // p.AvoidsPattern PatternPerm.perm312})
-    (β : {p : Perm (Fin (n - k.1)) // p.AvoidsPattern PatternPerm.perm312}) :
-    (join312 k α.1 β.1).AvoidsPattern PatternPerm.perm312 := by
+    (α : {p : Perm (Fin k.val) // p.AvoidsPattern PatternPerm.perm312})
+    (β : {p : Perm (Fin (n - k.val)) // p.AvoidsPattern PatternPerm.perm312}) :
+    (join312 k α.val β.val).AvoidsPattern PatternPerm.perm312 := by
   rw [avoidsPattern_perm312_iff]
   intro a b c hab hbc ⟨hbc_val, hca_val⟩
-  have h1 : (join312Fun k α.1 β.1 b).1 < (join312Fun k α.1 β.1 c).1 := hbc_val
-  have h2 : (join312Fun k α.1 β.1 c).1 < (join312Fun k α.1 β.1 a).1 := hca_val
-  have hab' : a.1 < b.1 := hab
-  have hbc' : b.1 < c.1 := hbc
-  by_cases ha : a.1 < k.1
-  · by_cases hc : c.1 < k.1
-    · have hb : b.1 < k.1 := hbc'.trans hc
-      rw [join312Fun_lt_val k α.1 β.1 hb, join312Fun_lt_val k α.1 β.1 hc] at h1
-      rw [join312Fun_lt_val k α.1 β.1 hc, join312Fun_lt_val k α.1 β.1 ha] at h2
-      have hα := (avoidsPattern_perm312_iff α.1).mp α.2 ⟨a.1, ha⟩ ⟨b.1, hb⟩ ⟨c.1, hc⟩
+  have h1 : (join312Fun k α.val β.val b).val < (join312Fun k α.val β.val c).val := hbc_val
+  have h2 : (join312Fun k α.val β.val c).val < (join312Fun k α.val β.val a).val := hca_val
+  have hab' : a.val < b.val := hab
+  have hbc' : b.val < c.val := hbc
+  by_cases ha : a.val < k.val
+  · by_cases hc : c.val < k.val
+    · have hb : b.val < k.val := hbc'.trans hc
+      rw [join312Fun_lt_val k α.val β.val hb, join312Fun_lt_val k α.val β.val hc] at h1
+      rw [join312Fun_lt_val k α.val β.val hc, join312Fun_lt_val k α.val β.val ha] at h2
+      have hα := (avoidsPattern_perm312_iff α.val).mp α.property ⟨a.val, ha⟩ ⟨b.val, hb⟩ ⟨c.val, hc⟩
         (Fin.lt_def.mpr hab') (Fin.lt_def.mpr hbc')
       exact hα ⟨Fin.lt_def.mpr (by omega), Fin.lt_def.mpr (by omega)⟩
-    · by_cases hceq : c.1 = k.1
-      · rw [join312Fun_eq k α.1 β.1 hceq, Fin.val_zero] at h1
+    · by_cases hceq : c.val = k.val
+      · rw [join312Fun_eq k α.val β.val hceq, Fin.val_zero] at h1
         omega
-      · have hck : k.1 < c.1 := by omega
-        have hcb := join312Fun_gt_bound k α.1 β.1 hck
-        have habnd := (join312Fun_lt_bounds k α.1 β.1 ha).2
+      · have hck : k.val < c.val := by omega
+        have hcb := join312Fun_gt_bound k α.val β.val hck
+        have habnd := (join312Fun_lt_bounds k α.val β.val ha).2
         omega
-  · by_cases haeq : a.1 = k.1
-    · rw [join312Fun_eq k α.1 β.1 haeq, Fin.val_zero] at h2
+  · by_cases haeq : a.val = k.val
+    · rw [join312Fun_eq k α.val β.val haeq, Fin.val_zero] at h2
       omega
-    · have hak : k.1 < a.1 := by omega
-      have hbk : k.1 < b.1 := hak.trans hab'
-      have hck : k.1 < c.1 := hbk.trans hbc'
-      rw [join312Fun_gt_val k α.1 β.1 hbk, join312Fun_gt_val k α.1 β.1 hck] at h1
-      rw [join312Fun_gt_val k α.1 β.1 hck, join312Fun_gt_val k α.1 β.1 hak] at h2
-      have hβ := (avoidsPattern_perm312_iff β.1).mp β.2
-        ⟨a.1 - (k.1 + 1), by omega⟩ ⟨b.1 - (k.1 + 1), by omega⟩ ⟨c.1 - (k.1 + 1), by omega⟩
-        (Fin.lt_def.mpr (by change a.1 - (k.1 + 1) < b.1 - (k.1 + 1); omega))
-        (Fin.lt_def.mpr (by change b.1 - (k.1 + 1) < c.1 - (k.1 + 1); omega))
+    · have hak : k.val < a.val := by omega
+      have hbk : k.val < b.val := hak.trans hab'
+      have hck : k.val < c.val := hbk.trans hbc'
+      rw [join312Fun_gt_val k α.val β.val hbk, join312Fun_gt_val k α.val β.val hck] at h1
+      rw [join312Fun_gt_val k α.val β.val hck, join312Fun_gt_val k α.val β.val hak] at h2
+      have hβ := (avoidsPattern_perm312_iff β.val).mp β.property
+        ⟨a.val - (k.val + 1), by omega⟩ ⟨b.val - (k.val + 1), by omega⟩ ⟨c.val - (k.val +
+            1), by omega⟩
+        (Fin.lt_def.mpr (by change a.val - (k.val + 1) < b.val - (k.val + 1); omega))
+        (Fin.lt_def.mpr (by change b.val - (k.val + 1) < c.val - (k.val + 1); omega))
       exact hβ ⟨Fin.lt_def.mpr (by omega), Fin.lt_def.mpr (by omega)⟩
 
 private lemma sigma_pair_eq_of_eq {n : ℕ} {k k' : Fin (n + 1)} (hk : k' = k)
-    {L' : {p : Perm (Fin k'.1) // p.AvoidsPattern PatternPerm.perm312}}
-    {R' : {p : Perm (Fin (n - k'.1)) // p.AvoidsPattern PatternPerm.perm312}}
-    {L : {p : Perm (Fin k.1) // p.AvoidsPattern PatternPerm.perm312}}
-    {R : {p : Perm (Fin (n - k.1)) // p.AvoidsPattern PatternPerm.perm312}}
-    (hL : ∀ i j, i.1 = j.1 → (L'.1 i).1 = (L.1 j).1)
-    (hR : ∀ i j, i.1 = j.1 → (R'.1 i).1 = (R.1 j).1) :
+    {L' : {p : Perm (Fin k'.val) // p.AvoidsPattern PatternPerm.perm312}}
+    {R' : {p : Perm (Fin (n - k'.val)) // p.AvoidsPattern PatternPerm.perm312}}
+    {L : {p : Perm (Fin k.val) // p.AvoidsPattern PatternPerm.perm312}}
+    {R : {p : Perm (Fin (n - k.val)) // p.AvoidsPattern PatternPerm.perm312}}
+    (hL : ∀ i j, i.val = j.val → (L'.val i).val = (L.val j).val)
+    (hR : ∀ i j, i.val = j.val → (R'.val i).val = (R.val j).val) :
     (⟨k', L', R'⟩ : Σ m : Fin (n + 1),
-      {p : Perm (Fin m.1) // p.AvoidsPattern PatternPerm.perm312} ×
-      {p : Perm (Fin (n - m.1)) // p.AvoidsPattern PatternPerm.perm312}) =
+      {p : Perm (Fin m.val) // p.AvoidsPattern PatternPerm.perm312} ×
+      {p : Perm (Fin (n - m.val)) // p.AvoidsPattern PatternPerm.perm312}) =
       ⟨k, L, R⟩ := by
   subst hk
   congr 1
@@ -349,51 +356,52 @@ unique index `k = ω.symm 0` where `ω` attains `0`. -/
 noncomputable def avoids312SplitEquiv (n : ℕ) :
     {ω : Perm (Fin (n + 1)) // ω.AvoidsPattern PatternPerm.perm312} ≃
       Σ k : Fin (n + 1),
-        {α : Perm (Fin k.1) // α.AvoidsPattern PatternPerm.perm312} ×
-        {β : Perm (Fin (n - k.1)) // β.AvoidsPattern PatternPerm.perm312} where
-  toFun ω := ⟨ω.1.symm 0,
-    ⟨splitLeft312 ω.1 ω.2, splitLeft312_avoids ω.1 ω.2⟩,
-    ⟨splitRight312 ω.1 ω.2, splitRight312_avoids ω.1 ω.2⟩⟩
-  invFun p := ⟨join312 p.1 p.2.1.1 p.2.2.1, join312_avoids p.1 p.2.1 p.2.2⟩
+        {α : Perm (Fin k.val) // α.AvoidsPattern PatternPerm.perm312} ×
+        {β : Perm (Fin (n - k.val)) // β.AvoidsPattern PatternPerm.perm312} where
+  toFun ω := ⟨ω.val.symm 0,
+    ⟨splitLeft312 ω.val ω.property, splitLeft312_avoids ω.val ω.property⟩,
+    ⟨splitRight312 ω.val ω.property, splitRight312_avoids ω.val ω.property⟩⟩
+  invFun p := ⟨join312 p.1 p.2.1.val p.2.2.val, join312_avoids p.1 p.2.1 p.2.2⟩
   left_inv ω := Subtype.ext <| Equiv.ext fun i ↦ Fin.ext <| by
-    change (join312Fun (ω.1.symm 0) (splitLeft312 ω.1 ω.2) (splitRight312 ω.1 ω.2) i).1 =
-      (ω.1 i).1
-    rcases lt_trichotomy i.1 (ω.1.symm 0).1 with hlt | heq | hgt
+    change (join312Fun (ω.val.symm 0) (splitLeft312 ω.val ω.property)
+        (splitRight312 ω.val ω.property) i).val =
+      (ω.val i).val
+    rcases lt_trichotomy i.val (ω.val.symm 0).val with hlt | heq | hgt
     · rw [join312Fun_lt_val _ _ _ hlt, val_splitLeft312]
-      have hpos : 1 ≤ (ω.1 i).1 := val_pos_of_lt_symm_zero (Fin.lt_def.mpr hlt)
-      have hcongr : (ω.1 ⟨(⟨i.1, hlt⟩ : Fin (ω.1.symm 0).1).1,
-          hlt.trans (ω.1.symm 0).isLt⟩).1 = (ω.1 i).1 := rfl
+      have hpos : 1 ≤ (ω.val i).val := val_pos_of_lt_symm_zero (Fin.lt_def.mpr hlt)
+      have hcongr : (ω.val ⟨(⟨i.val, hlt⟩ : Fin (ω.val.symm 0).val).val,
+          hlt.trans (ω.val.symm 0).isLt⟩).val = (ω.val i).val := rfl
       omega
-    · have hieq : i = ω.1.symm 0 := Fin.ext heq
+    · have hieq : i = ω.val.symm 0 := Fin.ext heq
       subst hieq
       rw [join312Fun_eq _ _ _ rfl]
       simp
     · rw [join312Fun_gt_val _ _ _ hgt, val_splitRight312]
-      have hval := symm_zero_lt_val_of_symm_zero_lt ω.2 (Fin.lt_def.mpr hgt)
-      have hcongr : (ω.1 ⟨(ω.1.symm 0).1 + 1 +
-          (⟨i.1 - ((ω.1.symm 0).1 + 1), by omega⟩ : Fin (n - (ω.1.symm 0).1)).1,
-          by dsimp only; omega⟩).1 = (ω.1 i).1 :=
-        congrArg (fun x ↦ (ω.1 x).1) (Fin.ext (by dsimp only; omega))
+      have hval := symm_zero_lt_val_of_symm_zero_lt ω.property (Fin.lt_def.mpr hgt)
+      have hcongr : (ω.val ⟨(ω.val.symm 0).val + 1 +
+          (⟨i.val - ((ω.val.symm 0).val + 1), by omega⟩ : Fin (n - (ω.val.symm 0).val)).val,
+          by dsimp only; omega⟩).val = (ω.val i).val :=
+        congrArg (fun x ↦ (ω.val x).val) (Fin.ext (by dsimp only; omega))
       omega
   right_inv p := by
     rcases p with ⟨k, ⟨α, hα⟩, ⟨β, hβ⟩⟩
     have hk : (join312 k α β).symm 0 = k := join312_symm_zero k α β
     refine sigma_pair_eq_of_eq hk (fun i j hij ↦ ?_) (fun i j hij ↦ ?_)
     · rw [val_splitLeft312]
-      have hi : i.1 < k.1 := by rw [hij]; exact j.isLt
-      change (join312Fun k α β ⟨i.1, _⟩).1 - 1 = (α j).1
+      have hi : i.val < k.val := by rw [hij]; exact j.isLt
+      change (join312Fun k α β ⟨i.val, _⟩).val - 1 = (α j).val
       rw [join312Fun_lt_val k α β hi]
-      have heq : (⟨i.1, hi⟩ : Fin k.1) = j := Fin.ext hij
+      have heq : (⟨i.val, hi⟩ : Fin k.val) = j := Fin.ext hij
       rw [heq]
       omega
     · rw [val_splitRight312]
-      have hkval : ((join312 k α β).symm 0).1 = k.1 := congrArg Fin.val hk
-      have hlt : k.1 < ((join312 k α β).symm 0).1 + 1 + i.1 := by omega
-      change (join312Fun k α β ⟨((join312 k α β).symm 0).1 + 1 + i.1, _⟩).1 -
-        (((join312 k α β).symm 0).1 + 1) = (β j).1
+      have hkval : ((join312 k α β).symm 0).val = k.val := congrArg Fin.val hk
+      have hlt : k.val < ((join312 k α β).symm 0).val + 1 + i.val := by omega
+      change (join312Fun k α β ⟨((join312 k α β).symm 0).val + 1 + i.val, _⟩).val -
+        (((join312 k α β).symm 0).val + 1) = (β j).val
       rw [join312Fun_gt_val k α β hlt]
-      have heq : (⟨((join312 k α β).symm 0).1 + 1 + i.1 - (k.1 + 1), by omega⟩ :
-          Fin (n - k.1)) = j := Fin.ext (by dsimp only; omega)
+      have heq : (⟨((join312 k α β).symm 0).val + 1 + i.val - (k.val + 1), by omega⟩ :
+          Fin (n - k.val)) = j := Fin.ext (by dsimp only; omega)
       rw [heq]
       omega
 
@@ -413,7 +421,7 @@ private theorem card_subtype_avoids312 (n : ℕ) :
     | succ m =>
       rw [Fintype.card_congr (avoids312SplitEquiv m), Fintype.card_sigma, catalan_succ]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [Fintype.card_prod, ih k.1 k.isLt, ih (m - k.1) (by omega)]
+      rw [Fintype.card_prod, ih k.val k.isLt, ih (m - k.val) (by omega)]
 
 /-- The number of `312`-avoiding permutations in `Equiv.Perm (Fin n)` is `catalan n`. -/
 theorem card_avoidsPattern_perm312_eq_catalan (n : ℕ) :

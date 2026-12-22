@@ -53,6 +53,8 @@ The proof follows an elementary Fourier-analytic route:
   J. Nonlinear Math. Phys. 12, 469–474.
 * K. N. Boyadzhiev (2007), *A note on Bernoulli polynomials and solitons*,
   J. Nonlinear Math. Phys. 14, 174–178.
+* Grzegorz Rządkowski, *Normalized logistic wavelets: Applications to COVID-19 data in Italy*,
+  arXiv:2305.05620 (2023) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -358,7 +360,7 @@ private lemma memLp_two_iteratedDeriv_succ_logistic (k : ℕ) :
     |iteratedDeriv (k + 1) logistic t| ^ 2
         ≤ (C * Real.exp (-|t|)) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
     _ = C ^ 2 * Real.exp (-2 * |t|) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
 
 /-- Every derivative `iteratedDeriv n (fun u : ℝ ↦ (Real.cosh u)⁻¹ ^ 2)` is square-integrable on
 $\mathbb{R}$. -/
@@ -755,7 +757,7 @@ private lemma one_sub_logistic_hasSum {t : ℝ} (ht : 0 < t) :
           = (Real.exp (-t) * Real.exp ((k : ℝ) * (-2 * t))) * (1 - Real.exp (-t)) := by
             rw [← Real.exp_add]; congr 2; ring
       _ = Real.exp (-t) * (1 - Real.exp (-t)) * (Real.exp (-2 * t)) ^ k := by
-            rw [← Real.exp_nat_mul]; ring
+            rw [← exp_natCast_mul]; ring
   · rw [one_sub_logistic, logistic]
     have h1 : 1 - Real.exp (-2 * t) = (1 + Real.exp (-t)) * (1 - Real.exp (-t)) := by
       have : Real.exp (-2 * t) = Real.exp (-t) * Real.exp (-t) := by
@@ -1122,7 +1124,7 @@ private lemma integrableOn_Ioi_pow_div_sinh_sq {n : ℕ} (hn : 1 ≤ n) :
       have h1 : (Real.exp y / 4) ^ 2 ≤ (Real.sinh y) ^ 2 :=
         pow_le_pow_left₀ (by positivity) hsinh_lb 2
       have h2 : (Real.exp y / 4) ^ 2 = Real.exp (2 * y) / 16 := by
-        rw [div_pow, ← Real.exp_nat_mul]; norm_num
+        rw [div_pow, ← exp_natCast_mul]; norm_num
       rwa [h2] at h1
     have hmul : Real.exp (-2 * y) * Real.exp (2 * y) = 1 := by
       rw [← Real.exp_add, show -2 * y + 2 * y = 0 by ring, Real.exp_zero]
@@ -1171,7 +1173,7 @@ private lemma inv_sinh_sq_hasSum {y : ℝ} (hy : 0 < y) :
   refine hgeom.congr_fun fun k ↦ ?_
   have hexp_k : Real.exp (-2 * ((k : ℝ) + 1) * y) = Real.exp (-2 * y) ^ (k + 1) := by
     rw [show -2 * ((k : ℝ) + 1) * y = ((k + 1 : ℕ) : ℝ) * (-2 * y) by push_cast; ring,
-      Real.exp_nat_mul]
+      exp_natCast_mul]
   rw [hexp_k]
 
 private lemma integral_Ioi_pow_div_sinh_sq {n : ℕ} (hn : 1 ≤ n) :

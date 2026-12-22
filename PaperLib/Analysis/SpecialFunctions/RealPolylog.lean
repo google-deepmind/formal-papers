@@ -47,6 +47,11 @@ and large-weight asymptotics.
 - `Real.isEquivalent_polylog_nhdsLT_one`, `Real.isEquivalent_polylog_one_sub_nhdsGT_zero`,
   `Real.tendsto_polylog_atTop`, `Real.isEquivalent_polylog_atBot`: singular asymptotics near
   `z = 1⁻` and large-weight asymptotics as `s → ±∞`.
+
+## References
+
+* Matthew Roughan, *A new non-negative distribution with both finite and infinite support*,
+  arXiv:2012.06019 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -599,7 +604,7 @@ theorem polylog_eq_inv_Gamma_mul_setIntegral_Ioi {s z : ℝ} (hs : 0 < s) (hz : 
     have hcongr : (fun n : ℕ ↦ F n t) = fun n : ℕ ↦ t ^ (s - 1) * r ^ (n + 1) := by
       ext n
       dsimp only [F, r]
-      rw [mul_pow, ← Real.exp_nat_mul, show ((n + 1 : ℕ) : ℝ) * -t = -((n + 1 : ℝ) * t) by
+      rw [mul_pow, ← exp_natCast_mul, show ((n + 1 : ℕ) : ℝ) * -t = -((n + 1 : ℝ) * t) by
         push_cast; ring]
       ring
     rw [hcongr, hgeom.tsum_eq]
@@ -721,7 +726,7 @@ theorem isEquivalent_polylog_nhdsLT_one {s : ℝ} (hs : s < 1) :
     have hn : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
     rw [one_mul, show (1 - s) - 1 = -s by ring, Real.rpow_neg hn.le,
       show -(-Real.log z) * ((n + 1 : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) * Real.log z by ring,
-      Real.exp_nat_mul, Real.exp_log hz.1]
+      exp_natCast_mul, Real.exp_log hz.1]
     push_cast
     ring
   · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with z _

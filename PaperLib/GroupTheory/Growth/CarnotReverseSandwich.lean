@@ -80,13 +80,14 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
     simpa [Fintype.card_fin] using Fintype.card_subtype_le (fun j : Fin M.sys.dim ↦ M.sys.wt j = 2)
   have hbil : ∀ β : Fin b, ∃ c : Fin M.sys.dim → Fin M.sys.dim → ℚ,
       (∀ i j, c i j ≠ 0 → M.sys.wt i = 1 ∧ M.sys.wt j = 1) ∧
-      M.polyMul (e₂ β).1 = MvPolynomial.X (Sum.inl (e₂ β).1) + MvPolynomial.X (Sum.inr (e₂ β).1) +
+      M.polyMul (e₂ β).val =
+          MvPolynomial.X (Sum.inl (e₂ β).val) + MvPolynomial.X (Sum.inr (e₂ β).val) +
         ∑ i : Fin M.sys.dim, ∑ j : Fin M.sys.dim,
           MvPolynomial.C (c i j) * MvPolynomial.X (Sum.inl i) * MvPolynomial.X (Sum.inr j) :=
-    fun β ↦ M.polyMul_wt_two_bilinear (e₂ β).1 (e₂ β).2
+    fun β ↦ M.polyMul_wt_two_bilinear (e₂ β).val (e₂ β).property
   choose c_raw hc_wt hc_poly using hbil
   let Bmat (β : Fin b) (u v : Fin a → ℝ) : ℝ :=
-    ∑ p : Fin a, ∑ q : Fin a, (c_raw β (e₁ p).1 (e₁ q).1 : ℝ) * u p * v q
+    ∑ p : Fin a, ∑ q : Fin a, (c_raw β (e₁ p).val (e₁ q).val : ℝ) * u p * v q
   have hBmat_add_left (β : Fin b) (u₁ u₂ v : Fin a → ℝ) :
       Bmat β (u₁ + u₂) v = Bmat β u₁ v + Bmat β u₂ v := by
     simp only [Bmat, ← Finset.sum_add_distrib, Pi.add_apply]
@@ -105,10 +106,10 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   have hBmat_zero (β : Fin b) : Bmat β 0 0 = 0 := by simp [Bmat]
   have hcarnot_wt2 (x y : Fin M.sys.dim → ℝ) (β : Fin b) :
-      M.carnotMul x y (e₂ β).1 =
-        x (e₂ β).1 + y (e₂ β).1 + Bmat β (fun p ↦ x (e₁ p).1) (fun q ↦ y (e₁ q).1) := by
+      M.carnotMul x y (e₂ β).val =
+        x (e₂ β).val + y (e₂ β).val + Bmat β (fun p ↦ x (e₁ p).val) (fun q ↦ y (e₁ q).val) := by
     dsimp only [HallGroup.carnotMul_def]
-    rw [M.carnotPoly_eq_polyMul_of_wt_le_two (e₂ β).1 (by rw [(e₂ β).2]), hc_poly β]
+    rw [M.carnotPoly_eq_polyMul_of_wt_le_two (e₂ β).val (by rw [(e₂ β).property]), hc_poly β]
     simp only [map_add, map_sum, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
       Sum.elim_inl, Sum.elim_inr]
     congr 1
@@ -117,7 +118,7 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
     dsimp only [Bmat]
     have hsum_inner : ∀ i : Fin M.sys.dim,
         (∑ j : Fin M.sys.dim, (c_raw β i j : ℝ) * x i * y j) =
-        ∑ q : Fin a, (c_raw β i (e₁ q).1 : ℝ) * x i * y (e₁ q).1 := fun i ↦ by
+        ∑ q : Fin a, (c_raw β i (e₁ q).val : ℝ) * x i * y (e₁ q).val := fun i ↦ by
       rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun j : Fin M.sys.dim ↦ M.sys.wt j = 1)
         (Finset.subset_univ _)]
       · refine Finset.sum_bij (fun j hj ↦ e₁.symm ⟨j, (Finset.mem_filter.mp hj).2⟩)
@@ -125,7 +126,8 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
           (fun j₁ hj₁ j₂ hj₂ heq ↦ by
             have := congrArg Subtype.val (e₁.symm.injective heq)
             simpa using this)
-          (fun q _ ↦ ⟨(e₁ q).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e₁ q).2⟩, by simp⟩)
+          (fun q _ ↦ ⟨(e₁ q).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (e₁ q).property⟩, by simp⟩)
           (fun j hj ↦ by simp)
       · intro j _ hj
         have hne1 : M.sys.wt j ≠ 1 := by simpa [Finset.mem_filter] using hj
@@ -140,13 +142,14 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
         (fun i₁ hi₁ i₂ hi₂ heq ↦ by
           have := congrArg Subtype.val (e₁.symm.injective heq)
           simpa using this)
-        (fun p _ ↦ ⟨(e₁ p).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e₁ p).2⟩, by simp⟩)
+        (fun p _ ↦ ⟨(e₁ p).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            (e₁ p).property⟩, by simp⟩)
         (fun i hi ↦ by simp)
     · intro i _ hi
       have hne1 : M.sys.wt i ≠ 1 := by simpa [Finset.mem_filter] using hi
       refine Finset.sum_eq_zero fun q _ ↦ ?_
-      have hc0 : c_raw β i (e₁ q).1 = 0 := by
-        by_contra hne; exact hne1 (hc_wt β i (e₁ q).1 hne).1
+      have hc0 : c_raw β i (e₁ q).val = 0 := by
+        by_contra hne; exact hne1 (hc_wt β i (e₁ q).val hne).1
       simp [hc0]
   let L2 : TwoStepLaw a b :=
     { ω :=
@@ -165,8 +168,8 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
               smul_eq_mul, RingHom.id_apply, hBmat_smul_left, hBmat_smul_right]; ring }
       skew := fun u ↦ funext fun β ↦ sub_self _ }
   let π : (Fin M.sys.dim → ℝ) → (Fin a → ℝ) × (Fin b → ℝ) := fun x ↦
-    (fun p ↦ x (e₁ p).1,
-     fun β ↦ x (e₂ β).1 - (1 / 2 : ℝ) * Bmat β (fun p ↦ x (e₁ p).1) (fun p ↦ x (e₁ p).1))
+    (fun p ↦ x (e₁ p).val,
+     fun β ↦ x (e₂ β).val - (1 / 2 : ℝ) * Bmat β (fun p ↦ x (e₁ p).val) (fun p ↦ x (e₁ p).val))
   have hπ_zero : π 0 = (0, 0) := by
     apply Prod.ext
     · ext p; rfl
@@ -177,29 +180,29 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
     apply Prod.ext
     · ext p
       simp only [π, TwoStepLaw.mul_def, Pi.add_apply]
-      exact M.carnotMul_wt_one (e₁ p).1 (e₁ p).2 x y
+      exact M.carnotMul_wt_one (e₁ p).val (e₁ p).property x y
     · ext β
       simp only [π, TwoStepLaw.mul_def, L2, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         LinearMap.coe_mk, AddHom.coe_mk]
-      have hwt1 : (fun p : Fin a ↦ M.carnotMul x y (e₁ p).1) =
-          (fun p : Fin a ↦ x (e₁ p).1) + (fun p : Fin a ↦ y (e₁ p).1) :=
-        funext fun p ↦ M.carnotMul_wt_one (e₁ p).1 (e₁ p).2 x y
+      have hwt1 : (fun p : Fin a ↦ M.carnotMul x y (e₁ p).val) =
+          (fun p : Fin a ↦ x (e₁ p).val) + (fun p : Fin a ↦ y (e₁ p).val) :=
+        funext fun p ↦ M.carnotMul_wt_one (e₁ p).val (e₁ p).property x y
       rw [hwt1, hcarnot_wt2 x y β, hBmat_add_left, hBmat_add_right, hBmat_add_right]
       ring
-  let eGen : Fin k → (Fin a → ℝ) := fun i p ↦ M.coordReal (s i) (e₁ p).1
+  let eGen : Fin k → (Fin a → ℝ) := fun i p ↦ M.coordReal (s i) (e₁ p).val
   have hπ_ray (i : Fin k) (t : ℝ) : π (M.carnotRay (s i) t) = (t • eGen i, 0) := by
     apply Prod.ext
     · ext p
       simp only [π, eGen, Pi.smul_apply, smul_eq_mul]
-      rw [M.carnotRay_wt_one (s i) t (e₁ p).1 (e₁ p).2]
+      rw [M.carnotRay_wt_one (s i) t (e₁ p).val (e₁ p).property]
       dsimp only [HallGroup.coordReal_def]; ring
     · ext β
       simp only [π, Pi.zero_apply]
-      have hadd := congrFun (M.carnotRay_add (s i) t t) (e₂ β).1
+      have hadd := congrFun (M.carnotRay_add (s i) t t) (e₂ β).val
       rw [hcarnot_wt2] at hadd
-      have hdoub : M.carnotRay (s i) (t + t) (e₂ β).1 = 4 * M.carnotRay (s i) t (e₂ β).1 := by
+      have hdoub : M.carnotRay (s i) (t + t) (e₂ β).val = 4 * M.carnotRay (s i) t (e₂ β).val := by
         dsimp only [HallGroup.carnotRay_def]
-        rw [(e₂ β).2]; ring
+        rw [(e₂ β).property]; ring
       rw [hdoub] at hadd
       linarith
   have hπ_eval (xs : List (Fin k × ℝ)) :
@@ -222,8 +225,8 @@ theorem HallGroup.exists_bounded_pieces_wt_le_two {G : Type*} [Group G] {r : ℕ
     simpa [π, p] using h1
   · have hw2 : M.sys.wt j = 2 := by omega
     let β : Fin b := e₂.symm ⟨j, hw2⟩
-    have h1 : (fun p : Fin a ↦ M.evalCarnot s l' (e₁ p).1) =
-        (fun p : Fin a ↦ M.evalCarnot s l (e₁ p).1) := congrArg Prod.fst hπ_eq
+    have h1 : (fun p : Fin a ↦ M.evalCarnot s l' (e₁ p).val) =
+        (fun p : Fin a ↦ M.evalCarnot s l (e₁ p).val) := congrArg Prod.fst hπ_eq
     have h2 := congrFun (congrArg Prod.snd hπ_eq) β
     simp only [π, h1, β, Equiv.apply_symm_apply] at h2
     linarith
@@ -458,7 +461,6 @@ private lemma carnotPoly_sub_X_props {G : Type*} [Group G] {r : ℕ} (M : HallGr
       MvPolynomial.X (Sum.inr l)).coeff mon ≠ 0 := MvPolynomial.mem_support_iff.mp hmon
   have hne_c : (M.carnotPoly l).coeff mon ≠ 0 := by
     intro h0
-    rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_sub, h0] at hne
     have h1 : (MvPolynomial.X (Sum.inl l) : MvPolynomial _ ℚ).coeff mon = 0 := by
       rw [MvPolynomial.coeff_X]
       split_ifs with heq
@@ -473,7 +475,7 @@ private lemma carnotPoly_sub_X_props {G : Type*} [Group G] {r : ℕ} (M : HallGr
         obtain ⟨_, _, ⟨i, hi⟩, _⟩ := hlt
         simp at hi
       · rfl
-    simp [h1, h2] at hne
+    simp [h0, h1, h2] at hne
   have hwt := (support_topWeightedPart_subset (Sum.elim M.sys.wt M.sys.wt) (M.sys.wt l)
     (M.polyMul l) mon (MvPolynomial.mem_support_iff.mpr hne_c)).2
   exact ⟨hwt, hlt.1, hlt.2.1, hlt.2.2.1, hlt.2.2.2⟩

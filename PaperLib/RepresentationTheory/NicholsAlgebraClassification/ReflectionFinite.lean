@@ -270,7 +270,8 @@ theorem reflectVec_single_of_ne (i : I) (c : I → ℤ) {j : I} :
 
 theorem reflectVec_apply [DecidableEq I] (i : I) (c : I → ℤ) (v : I →₀ ℤ) (k : I) :
     reflectVec i c v k = v k - if i = k then v.sum (fun j t ↦ t * c j) else 0 := by
-  simp only [reflectVec, Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+  simp only [reflectVec, sub_apply, smul_apply, Finsupp.single_apply, smul_eq_mul,
+    eq_comm (a := k)]
   split_ifs <;> ring
 
 theorem reflectVec_reflectVec (i : I) {c : I → ℤ} (hc : c i = 2) (v : I →₀ ℤ) :
@@ -346,14 +347,14 @@ theorem nicholsSkewDeriv_mem_multiDegInt (Q : Matrix I I K) (i : I) {z : I →�
       rw [← hs]
       refine Finset.sum_eq_zero fun d' _ ↦ hproj_zero d' fun heq ↦ ?_
       have hi := congrArg (fun f : I →₀ ℕ ↦ f i) heq
-      simp only [Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, hdi] at hi
+      simp only [add_apply, Finsupp.single_apply, ↓reduceIte, hdi] at hi
       omega
     rw [hzero]; exact Submodule.zero_mem _
   · let d₁ : I →₀ ℕ := d - Finsupp.single i 1
     have hd₁_add : d₁ + Finsupp.single i 1 = d := by
       ext j
-      simp only [d₁, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hij : i = j
+      simp only [d₁, add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hij : j = i
       · subst hij; simp only [↓reduceIte]; omega
       · simp [hij]
     have hsub_eq : natToIntFinsupp d - Finsupp.single i 1 = natToIntFinsupp d₁ := by
@@ -381,9 +382,9 @@ theorem nicholsSkewDeriv_mem_multiDegInt (Q : Matrix I I K) (i : I) {z : I →�
 def HasOreShift (q : Matrix I I Kˣ) (i : I) (N : ℕ) (w : I →₀ ℤ)
     (f : Module.End K (Fin N → coinvSubalg q i)) : Prop :=
   ∀ (u : I →₀ ℤ) (v : Fin N → coinvSubalg q i),
-    (∀ r : Fin N, (v r).1 ∈
+    (∀ r : Fin N, (v r).val ∈
       nicholsMultiDegSubmoduleInt (valMatrix q) (u + (r : ℕ) • Finsupp.single i 1)) →
-    ∀ r : Fin N, (f v r).1 ∈
+    ∀ r : Fin N, (f v r).val ∈
       nicholsMultiDegSubmoduleInt (valMatrix q) (w + u + (r : ℕ) • Finsupp.single i 1)
 
 theorem hasOreShift_zero (q : Matrix I I Kˣ) (i : I) (N : ℕ) (w : I →₀ ℤ) :
@@ -437,7 +438,7 @@ theorem hasOreShift_oreZ (q : Matrix I I Kˣ) (i : I) (N : ℕ) :
     · exact Submodule.zero_mem _
 
 theorem hasOreShift_oreMulLeft (q : Matrix I I Kˣ) (i : I) (N : ℕ)
-    {d : I →₀ ℕ} {a : coinvSubalg q i} (ha : a.1 ∈ nicholsMultiDegSubmodule (valMatrix q) d) :
+    {d : I →₀ ℕ} {a : coinvSubalg q i} (ha : a.val ∈ nicholsMultiDegSubmodule (valMatrix q) d) :
     HasOreShift q i N (natToIntFinsupp d) (oreMulLeft q i N a) := by
   intro u v hv r
   have h1 := nicholsMultiDegSubmoduleInt_mul (valMatrix q)
@@ -554,12 +555,12 @@ theorem nicholsSupport_reflMatrix (q : Matrix I I Kˣ) (i : I) {N : ℕ}
   have hev_ne : oreEquivFinCoinv q i hN (orePsi q i N u) ≠ 0 := by
     intro h0; exact hpsi_ne ((oreEquivFinCoinv q i hN).injective (by rwa [map_zero]))
   rw [oreEquivFinCoinv_apply] at hev_ne
-  have hex : ∃ r : Fin N, ((orePsiEnd q i N u (oreBasisVec q i N ⟨0, hN0⟩)) r).1 ≠ 0 := by
+  have hex : ∃ r : Fin N, ((orePsiEnd q i N u (oreBasisVec q i N ⟨0, hN0⟩)) r).val ≠ 0 := by
     by_contra hall
     push Not at hall
     exact hev_ne (funext fun r ↦ Subtype.ext (hall r))
   rcases hex with ⟨r, hr_ne⟩
-  have he0_mem : ∀ t : Fin N, (oreBasisVec q i N ⟨0, hN0⟩ t).1 ∈
+  have he0_mem : ∀ t : Fin N, (oreBasisVec q i N ⟨0, hN0⟩ t).val ∈
       nicholsMultiDegSubmoduleInt (valMatrix q) (0 + (t : ℕ) • Finsupp.single i 1) := by
     intro t
     by_cases ht : t = ⟨0, hN0⟩
@@ -582,10 +583,10 @@ theorem nicholsSupport_reflMatrix (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     have hs0 := congrFun h0 s
     simp only [v, ↓reduceIte, Pi.zero_apply] at hs0
     exact hr_ne (congrArg Subtype.val hs0)
-  have hprod_ne : a.1 * ι (valMatrix q) i ^ (s : ℕ) ≠ 0 := by
+  have hprod_ne : a.val * ι (valMatrix q) i ^ (s : ℕ) ≠ 0 := by
     have hbij := (finCoinvToNichols_bijective q i hN).1
-    have hfv : finCoinvToNichols q i N v = a.1 * ι (valMatrix q) i ^ (s : ℕ) := by
-      change ∑ t : Fin N, (v t).1 * ι (valMatrix q) i ^ (t : ℕ) = _
+    have hfv : finCoinvToNichols q i N v = a.val * ι (valMatrix q) i ^ (s : ℕ) := by
+      change ∑ t : Fin N, (v t).val * ι (valMatrix q) i ^ (t : ℕ) = _
       rw [Finset.sum_eq_single s]
       · simp [v]
       · intro t _ ht; simp [v, ht]
@@ -603,13 +604,13 @@ theorem nicholsSupport_reflMatrix (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       exact nicholsMultiDegSubmodule_mul (valMatrix q) ih (ι_mem_nicholsMultiDegSubmodule _ i)
   refine ⟨c + (s : ℕ) • Finsupp.single i 1,
     (mem_nicholsSupport_iff _ _).mpr
-      ⟨a.1 * ι (valMatrix q) i ^ (s : ℕ),
+      ⟨a.val * ι (valMatrix q) i ^ (s : ℕ),
         nicholsMultiDegSubmodule_mul (valMatrix q) hc_mem hpow_mem, hprod_ne⟩, ?_⟩
   rw [natToIntFinsupp_add, ← hc_eq, natToIntFinsupp_smul, natToIntFinsupp_single, Nat.cast_one,
     add_assoc]
   congr 1
   ext j
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, nsmul_eq_mul]
+  simp only [add_apply, smul_apply, Finsupp.single_apply, smul_eq_mul, nsmul_eq_mul]
   dsimp only [s]
   split_ifs <;> omega
 

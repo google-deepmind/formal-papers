@@ -1,8 +1,6 @@
 module
 
 public import PaperLib.RepresentationTheory.NicholsAlgebra.HeckenbergerClassification
-import all PaperLib.RepresentationTheory.NicholsAlgebra.GeneralizedDynkinDiagram
-import all PaperLib.RepresentationTheory.NicholsAlgebra.HeckenbergerClassification
 import Mathlib.Data.Finset.Sort
 
 /-!
@@ -56,20 +54,20 @@ section EdgeAPI
 theorem chainAttachRight_edgeLabel_def {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
     (S : Finset (Fin (n - 1))) (eR dR : Kˣ) (i j : Fin n) :
     (chainAttachRight n q S eR dR).edgeLabel i j =
-      if hi : i.1 < n - 1 then
-        if hj : j.1 < n - 1 then
-          (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩
-        else if i.1 = n - 2 ∧ j.1 = n - 1 then eR else 1
+      if hi : i.val < n - 1 then
+        if hj : j.val < n - 1 then
+          (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩
+        else if i.val = n - 2 ∧ j.val = n - 1 then eR else 1
       else
-        if _ : j.1 < n - 1 then
-          if j.1 = n - 2 ∧ i.1 = n - 1 then eR else 1
+        if _ : j.val < n - 1 then
+          if j.val = n - 2 ∧ i.val = n - 1 then eR else 1
         else 1 := by
   rfl
 
 /-- Non-consecutive vertices in `chainAttachRight` carry edge label `1`. -/
 theorem chainAttachRight_edgeLabel_of_not_adj {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
     (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {i j : Fin n}
-    (h1 : j.1 ≠ i.1 + 1) (h2 : i.1 ≠ j.1 + 1) :
+    (h1 : j.val ≠ i.val + 1) (h2 : i.val ≠ j.val + 1) :
     (chainAttachRight n q S eR dR).edgeLabel i j = 1 := by
   rw [chainAttachRight_edgeLabel_def]
   split_ifs with hi hj hattach1 hj2 hattach2
@@ -85,15 +83,15 @@ theorem chainAttachFork_edgeLabel_def {K : Type*} [CommRing K] {n : ℕ} (q : K�
     (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) (i j : Fin n) :
     (chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL).edgeLabel i j =
       if i = j then 1
-      else if hi : i.1 < n - 2 then
-        if hj : j.1 < n - 2 then
-          (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩
-        else if i.1 = n - 3 ∧ j.1 = n - 2 then eF₁
-        else if i.1 = n - 3 ∧ j.1 = n - 1 then eF₂
+      else if hi : i.val < n - 2 then
+        if hj : j.val < n - 2 then
+          (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩
+        else if i.val = n - 3 ∧ j.val = n - 2 then eF₁
+        else if i.val = n - 3 ∧ j.val = n - 1 then eF₂
         else 1
-      else if _ : j.1 < n - 2 then
-        if j.1 = n - 3 ∧ i.1 = n - 2 then eF₁
-        else if j.1 = n - 3 ∧ i.1 = n - 1 then eF₂
+      else if _ : j.val < n - 2 then
+        if j.val = n - 3 ∧ i.val = n - 2 then eF₁
+        else if j.val = n - 3 ∧ i.val = n - 1 then eF₂
         else 1
       else eL := by
   rfl
@@ -103,9 +101,9 @@ theorem chainAttachFork_edgeLabel_def {K : Type*} [CommRing K] {n : ℕ} (q : K�
 @[simp]
 theorem chainAttachFork_edgeLabel_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
     (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) {i j : Fin n}
-    (hi : i.1 < n - 2) (hj : j.1 < n - 2) :
+    (hi : i.val < n - 2) (hj : j.val < n - 2) :
     (chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL).edgeLabel i j =
-      (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩ := by
+      (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
   rw [chainAttachFork_edgeLabel_def]
   by_cases hij : i = j
   · subst hij
@@ -129,14 +127,14 @@ theorem chainAttachFork_edgeLabel_attach_second {K : Type*} [CommRing K] {n : �
 /-- Every stem vertex strictly left of `n - 3` has edge label `1` to both fork leaves. -/
 theorem chainAttachFork_edgeLabel_eq_one_of_lt_stem {K : Type*} [CommRing K] {n : ℕ}
     (hn : 3 ≤ n) (q : Kˣ) (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ)
-    {i j : Fin n} (hi : i.1 < n - 3) (hj : n - 2 ≤ j.1) :
+    {i j : Fin n} (hi : i.val < n - 3) (hj : n - 2 ≤ j.val) :
     (chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL).edgeLabel i j = 1 := by
   rw [chainAttachFork_edgeLabel_def]
   have hne : i ≠ j := by
     intro h; subst h; omega
-  have hi2 : i.1 < n - 2 := by omega
-  have hj2 : ¬ j.1 < n - 2 := by omega
-  have hi3 : i.1 ≠ n - 3 := by omega
+  have hi2 : i.val < n - 2 := by omega
+  have hj2 : ¬ j.val < n - 2 := by omega
+  have hi3 : i.val ≠ n - 3 := by omega
   simp [hne, hi2, hj2, hi3]
 
 /-- In the unit group of a commutative ring, `(-1)⁻¹ = -1`. -/
@@ -150,7 +148,7 @@ theorem units_neg_one_inv {K : Type*} [CommRing K] : (-1 : Kˣ)⁻¹ = (-1 : Kˣ
 theorem simpleChainGDD_neg_one_vertexLabel {K : Type*} [CommRing K] {n : ℕ}
     (S : Finset (Fin n)) (k : Fin n) :
     (simpleChainGDD n (-1 : Kˣ) S).vertexLabel k = -1 := by
-  by_cases hk : k.1 + 1 < n
+  by_cases hk : k.val + 1 < n
   · rw [simpleChainGDD_vertexLabel_of_lt (-1) S hk]
     simp
   · rw [simpleChainGDD_vertexLabel_of_not_lt (-1) S hk]
@@ -160,10 +158,10 @@ theorem simpleChainGDD_neg_one_vertexLabel {K : Type*} [CommRing K] {n : ℕ}
 theorem simpleChainGDD_neg_one_eq_empty {K : Type*} [CommRing K] (n : ℕ) (S : Finset (Fin n)) :
     simpleChainGDD n (-1 : Kˣ) S = simpleChainGDD n (-1 : Kˣ) ∅ := by
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ by simp) (funext fun i ↦ funext fun j ↦ ?_)
-  by_cases h1 : j.1 = i.1 + 1
+  by_cases h1 : j.val = i.val + 1
   · rw [simpleChainGDD_edgeLabel_succ (-1) S h1, simpleChainGDD_edgeLabel_succ (-1) ∅ h1]
     simp
-  · by_cases h2 : i.1 = j.1 + 1
+  · by_cases h2 : i.val = j.val + 1
     · rw [(simpleChainGDD n (-1) S).edgeLabel_symm,
         (simpleChainGDD n (-1) ∅).edgeLabel_symm,
         simpleChainGDD_edgeLabel_succ (-1) S h2,
@@ -180,18 +178,18 @@ section Connectedness
 
 private lemma reachable_of_succ_adj {G : Type*} [CommGroup G] {n : ℕ}
     (D : GeneralizedDynkinDiagram (Fin n) G)
-    (hstep : ∀ i : Fin n, (hi : i.1 + 1 < n) → D.edgeLabel i ⟨i.1 + 1, hi⟩ ≠ 1) :
-    ∀ (d : ℕ) (a b : Fin n), b.1 = a.1 + d → D.graph.Reachable a b
+    (hstep : ∀ i : Fin n, (hi : i.val + 1 < n) → D.edgeLabel i ⟨i.val + 1, hi⟩ ≠ 1) :
+    ∀ (d : ℕ) (a b : Fin n), b.val = a.val + d → D.graph.Reachable a b
   | 0, a, b, hab => by
     have heq : a = b := Fin.ext (by omega)
     subst heq
     exact SimpleGraph.Reachable.refl _
   | d + 1, a, b, hab => by
-    have hc_lt : a.1 + d < n := by omega
-    let c : Fin n := ⟨a.1 + d, hc_lt⟩
+    have hc_lt : a.val + d < n := by omega
+    let c : Fin n := ⟨a.val + d, hc_lt⟩
     have hreach_ac : D.graph.Reachable a c := reachable_of_succ_adj D hstep d a c rfl
-    have hc_succ : c.1 + 1 < n := by dsimp [c]; omega
-    have hb_eq : (⟨c.1 + 1, hc_succ⟩ : Fin n) = b := Fin.ext (by dsimp [c]; omega)
+    have hc_succ : c.val + 1 < n := by dsimp [c]; omega
+    have hb_eq : (⟨c.val + 1, hc_succ⟩ : Fin n) = b := Fin.ext (by dsimp [c]; omega)
     have hadj : D.graph.Adj c b := by
       rw [graph_adj, ← hb_eq]
       exact hstep c hc_succ
@@ -199,14 +197,14 @@ private lemma reachable_of_succ_adj {G : Type*} [CommGroup G] {n : ℕ}
 
 private lemma isConnected_of_succ_edgeLabel_ne_one {G : Type*} [CommGroup G] {n : ℕ}
     (hn : 1 ≤ n) (D : GeneralizedDynkinDiagram (Fin n) G)
-    (hstep : ∀ i : Fin n, (hi : i.1 + 1 < n) → D.edgeLabel i ⟨i.1 + 1, hi⟩ ≠ 1) :
+    (hstep : ∀ i : Fin n, (hi : i.val + 1 < n) → D.edgeLabel i ⟨i.val + 1, hi⟩ ≠ 1) :
     D.IsConnected := by
   rw [isConnected_iff]
   have _ : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   refine ⟨fun i j ↦ ?_⟩
-  by_cases hij : i.1 ≤ j.1
-  · exact reachable_of_succ_adj D hstep (j.1 - i.1) i j (by omega)
-  · exact (reachable_of_succ_adj D hstep (i.1 - j.1) j i (by omega)).symm
+  by_cases hij : i.val ≤ j.val
+  · exact reachable_of_succ_adj D hstep (j.val - i.val) i j (by omega)
+  · exact (reachable_of_succ_adj D hstep (i.val - j.val) j i (by omega)).symm
 
 /-- Every `simpleChainGDD n q S` with `1 ≤ n` and `q ≠ 1` is connected. -/
 theorem isConnected_simpleChainGDD {K : Type*} [CommRing K] {n : ℕ} (hn : 1 ≤ n)
@@ -223,9 +221,9 @@ theorem isConnected_chainAttachRight {K : Type*} [CommRing K] {n : ℕ} (hn : 2 
     {q : Kˣ} (hq : q ≠ 1) (S : Finset (Fin (n - 1))) {eR : Kˣ} (heR : eR ≠ 1) (dR : Kˣ) :
     (chainAttachRight n q S eR dR).IsConnected := by
   refine isConnected_of_succ_edgeLabel_ne_one (by omega) _ fun i hi ↦ ?_
-  set j : Fin n := ⟨i.1 + 1, hi⟩
-  by_cases hi2 : i.1 + 1 < n - 1
-  · have hi1 : i.1 < n - 1 := by omega
+  set j : Fin n := ⟨i.val + 1, hi⟩
+  by_cases hi2 : i.val + 1 < n - 1
+  · have hi1 : i.val < n - 1 := by omega
     rw [chainAttachRight_edgeLabel_lt q S eR dR hi1 hi2,
       simpleChainGDD_edgeLabel_succ q S rfl]
     split_ifs
@@ -244,7 +242,7 @@ theorem isConnected_chainAttachFork {K : Type*} [CommRing K] {n : ℕ} (hn : 3 �
     (chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL).IsConnected := by
   set D := chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL
   let hub : Fin n := ⟨n - 3, by omega⟩
-  have hstem : ∀ (d : ℕ) (a : Fin n), a.1 + d = n - 3 → D.graph.Reachable a hub := by
+  have hstem : ∀ (d : ℕ) (a : Fin n), a.val + d = n - 3 → D.graph.Reachable a hub := by
     intro d
     induction d with
     | zero =>
@@ -254,11 +252,11 @@ theorem isConnected_chainAttachFork {K : Type*} [CommRing K] {n : ℕ} (hn : 3 �
       exact SimpleGraph.Reachable.refl _
     | succ d ih =>
       intro a ha
-      let b : Fin n := ⟨a.1 + 1, by omega⟩
+      let b : Fin n := ⟨a.val + 1, by omega⟩
       have hadj : D.graph.Adj a b := by
         rw [graph_adj]
-        have ha_lt : a.1 < n - 2 := by omega
-        have hb_lt : b.1 < n - 2 := by dsimp [b]; omega
+        have ha_lt : a.val < n - 2 := by omega
+        have hb_lt : b.val < n - 2 := by dsimp [b]; omega
         rw [chainAttachFork_edgeLabel_lt q S eF₁ eF₂ dF₁ dF₂ eL ha_lt hb_lt,
           simpleChainGDD_edgeLabel_succ q S rfl]
         split_ifs
@@ -267,9 +265,9 @@ theorem isConnected_chainAttachFork {K : Type*} [CommRing K] {n : ℕ} (hn : 3 �
       exact hadj.reachable.trans (ih b (by dsimp [b]; omega))
   have hhub : ∀ i : Fin n, D.graph.Reachable hub i := by
     intro i
-    by_cases hi : i.1 ≤ n - 3
-    · exact (hstem (n - 3 - i.1) i (by omega)).symm
-    · by_cases hi2 : i.1 = n - 2
+    by_cases hi : i.val ≤ n - 3
+    · exact (hstem (n - 3 - i.val) i (by omega)).symm
+    · by_cases hi2 : i.val = n - 2
       · have hieq : i = ⟨n - 2, by omega⟩ := Fin.ext hi2
         rw [hieq]
         exact SimpleGraph.Adj.reachable (by
@@ -365,12 +363,12 @@ section SubEmbeddings
 
 /-- Contiguous interval embedding `i ↦ a + i` from `Fin n` into `Fin m` (`a + n ≤ m`). -/
 def subDiagramEmb (a n m : ℕ) (h : a + n ≤ m) : Fin n ↪ Fin m where
-  toFun i := ⟨a + i.1, by omega⟩
+  toFun i := ⟨a + i.val, by omega⟩
   inj' i j hij := Fin.ext (by have hv := congrArg Fin.val hij; dsimp at hv; omega)
 
 @[simp]
 theorem subDiagramEmb_val (a n m : ℕ) (h : a + n ≤ m) (i : Fin n) :
-    (subDiagramEmb a n m h i).1 = a + i.1 := by
+    (subDiagramEmb a n m h i).val = a + i.val := by
   rfl
 
 private lemma simpleChainGDD_induce_suffix {K : Type*} [CommRing K] (k n : ℕ) (q : Kˣ)
@@ -381,30 +379,30 @@ private lemma simpleChainGDD_induce_suffix {K : Type*} [CommRing K] (k n : ℕ) 
   set emb := subDiagramEmb k n (k + n) (le_refl _)
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
   · rw [induce_vertexLabel]
-    by_cases hi : i.1 + 1 < n
-    · have hik : (emb i).1 + 1 < k + n := by simp [emb]; omega
+    by_cases hi : i.val + 1 < n
+    · have hik : (emb i).val + 1 < k + n := by simp [emb]; omega
       rw [simpleChainGDD_vertexLabel_of_lt q _ hik, simpleChainGDD_vertexLabel_of_lt q S hi]
       dsimp only
-      have hnext_eq : (⟨(emb i).1 + 1, hik⟩ : Fin (k + n)) = emb ⟨i.1 + 1, hi⟩ :=
+      have hnext_eq : (⟨(emb i).val + 1, hik⟩ : Fin (k + n)) = emb ⟨i.val + 1, hi⟩ :=
         Fin.ext (by simp [emb]; omega)
       rw [hnext_eq]
       classical simp only [Finset.mem_map']
-    · have hik : ¬ (emb i).1 + 1 < k + n := by simp [emb]; omega
+    · have hik : ¬ (emb i).val + 1 < k + n := by simp [emb]; omega
       rw [simpleChainGDD_vertexLabel_of_not_lt q _ hik,
         simpleChainGDD_vertexLabel_of_not_lt q S hi]
       simp only [Finset.mem_map']
   · rw [induce_edgeLabel]
-    by_cases h1 : j.1 = i.1 + 1
-    · have h1k : (emb j).1 = (emb i).1 + 1 := by simp [emb]; omega
+    by_cases h1 : j.val = i.val + 1
+    · have h1k : (emb j).val = (emb i).val + 1 := by simp [emb]; omega
       rw [simpleChainGDD_edgeLabel_succ q _ h1k, simpleChainGDD_edgeLabel_succ q S h1]
       simp only [Finset.mem_map']
-    · by_cases h2 : i.1 = j.1 + 1
-      · have h2k : (emb i).1 = (emb j).1 + 1 := by simp [emb]; omega
+    · by_cases h2 : i.val = j.val + 1
+      · have h2k : (emb i).val = (emb j).val + 1 := by simp [emb]; omega
         rw [(simpleChainGDD (k + n) q _).edgeLabel_symm, (simpleChainGDD n q S).edgeLabel_symm,
           simpleChainGDD_edgeLabel_succ q _ h2k, simpleChainGDD_edgeLabel_succ q S h2]
         simp only [Finset.mem_map']
-      · have h1k : (emb j).1 ≠ (emb i).1 + 1 := by simp [emb]; omega
-        have h2k : (emb i).1 ≠ (emb j).1 + 1 := by simp [emb]; omega
+      · have h1k : (emb j).val ≠ (emb i).val + 1 := by simp [emb]; omega
+        have h2k : (emb i).val ≠ (emb j).val + 1 := by simp [emb]; omega
         rw [simpleChainGDD_edgeLabel_of_not_adj q _ h1k h2k,
           simpleChainGDD_edgeLabel_of_not_adj q S h1 h2]
 
@@ -418,70 +416,70 @@ private lemma chainAttachRight_induce_suffix {K : Type*} [CommRing K] (k : ℕ) 
   set emb := subDiagramEmb k n (k + n) (le_refl _)
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
   · rw [induce_vertexLabel]
-    by_cases hi : i.1 < n - 1
-    · have hik : (emb i).1 < k + n - 1 := by simp [emb]; omega
+    by_cases hi : i.val < n - 1
+    · have hik : (emb i).val < k + n - 1 := by simp [emb]; omega
       rw [chainAttachRight_vertexLabel_of_lt q _ eR dR hik,
         chainAttachRight_vertexLabel_of_lt q S eR dR hi]
-      have hi_eq : (⟨(emb i).1, hik⟩ : Fin (k + n - 1)) = emb1 ⟨i.1, hi⟩ :=
+      have hi_eq : (⟨(emb i).val, hik⟩ : Fin (k + n - 1)) = emb1 ⟨i.val, hi⟩ :=
         Fin.ext (by simp [emb, emb1])
       rw [hi_eq]
-      by_cases hr : i.1 + 1 < n - 1
-      · have hr' : (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 < n - 1 := hr
-        have hrk : (emb1 ⟨i.1, hi⟩).1 + 1 < k + n - 1 := by simp [emb1]; omega
+      by_cases hr : i.val + 1 < n - 1
+      · have hr' : (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 < n - 1 := hr
+        have hrk : (emb1 ⟨i.val, hi⟩).val + 1 < k + n - 1 := by simp [emb1]; omega
         rw [simpleChainGDD_vertexLabel_of_lt q _ hrk, simpleChainGDD_vertexLabel_of_lt q S hr']
         dsimp only
-        have hnext : (⟨(emb1 ⟨i.1, hi⟩).1 + 1, hrk⟩ : Fin (k + n - 1)) = emb1 ⟨i.1 + 1, hr⟩ :=
+        have hnext : (⟨(emb1 ⟨i.val, hi⟩).val + 1, hrk⟩ : Fin (k + n - 1)) = emb1 ⟨i.val + 1, hr⟩ :=
           Fin.ext (by simp [emb1]; omega)
         rw [hnext]
         classical simp only [Finset.mem_map']
-      · have hr' : ¬ (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 < n - 1 := hr
-        have hrk : ¬ (emb1 ⟨i.1, hi⟩).1 + 1 < k + n - 1 := by simp [emb1]; omega
+      · have hr' : ¬ (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 < n - 1 := hr
+        have hrk : ¬ (emb1 ⟨i.val, hi⟩).val + 1 < k + n - 1 := by simp [emb1]; omega
         rw [simpleChainGDD_vertexLabel_of_not_lt q _ hrk,
           simpleChainGDD_vertexLabel_of_not_lt q S hr']
         simp only [Finset.mem_map']
-    · have hik : ¬ (emb i).1 < k + n - 1 := by simp [emb]; omega
+    · have hik : ¬ (emb i).val < k + n - 1 := by simp [emb]; omega
       rw [chainAttachRight_vertexLabel_of_not_lt q _ eR dR hik,
         chainAttachRight_vertexLabel_of_not_lt q S eR dR hi]
   · rw [induce_edgeLabel, chainAttachRight_edgeLabel_def, chainAttachRight_edgeLabel_def]
-    by_cases hi : i.1 < n - 1 <;> by_cases hj : j.1 < n - 1
-    · have hik : (emb i).1 < k + n - 1 := by simp [emb]; omega
-      have hjk : (emb j).1 < k + n - 1 := by simp [emb]; omega
+    by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1
+    · have hik : (emb i).val < k + n - 1 := by simp [emb]; omega
+      have hjk : (emb j).val < k + n - 1 := by simp [emb]; omega
       simp only [hik, hjk, hi, hj, ↓reduceDIte]
-      have hi_eq : (⟨(emb i).1, hik⟩ : Fin (k + n - 1)) = emb1 ⟨i.1, hi⟩ :=
+      have hi_eq : (⟨(emb i).val, hik⟩ : Fin (k + n - 1)) = emb1 ⟨i.val, hi⟩ :=
         Fin.ext (by simp [emb, emb1])
-      have hj_eq : (⟨(emb j).1, hjk⟩ : Fin (k + n - 1)) = emb1 ⟨j.1, hj⟩ :=
+      have hj_eq : (⟨(emb j).val, hjk⟩ : Fin (k + n - 1)) = emb1 ⟨j.val, hj⟩ :=
         Fin.ext (by simp [emb, emb1])
       rw [hi_eq, hj_eq]
-      by_cases h1 : j.1 = i.1 + 1
-      · have h1' : (⟨j.1, hj⟩ : Fin (n - 1)).1 = (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 := h1
-        have h1k : (emb1 ⟨j.1, hj⟩).1 = (emb1 ⟨i.1, hi⟩).1 + 1 := by simp [emb1]; omega
+      by_cases h1 : j.val = i.val + 1
+      · have h1' : (⟨j.val, hj⟩ : Fin (n - 1)).val = (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 := h1
+        have h1k : (emb1 ⟨j.val, hj⟩).val = (emb1 ⟨i.val, hi⟩).val + 1 := by simp [emb1]; omega
         rw [simpleChainGDD_edgeLabel_succ q _ h1k, simpleChainGDD_edgeLabel_succ q S h1']
         simp only [Finset.mem_map']
-      · by_cases h2 : i.1 = j.1 + 1
-        · have h2' : (⟨i.1, hi⟩ : Fin (n - 1)).1 = (⟨j.1, hj⟩ : Fin (n - 1)).1 + 1 := h2
-          have h2k : (emb1 ⟨i.1, hi⟩).1 = (emb1 ⟨j.1, hj⟩).1 + 1 := by simp [emb1]; omega
+      · by_cases h2 : i.val = j.val + 1
+        · have h2' : (⟨i.val, hi⟩ : Fin (n - 1)).val = (⟨j.val, hj⟩ : Fin (n - 1)).val + 1 := h2
+          have h2k : (emb1 ⟨i.val, hi⟩).val = (emb1 ⟨j.val, hj⟩).val + 1 := by simp [emb1]; omega
           rw [(simpleChainGDD (k + n - 1) q _).edgeLabel_symm,
             (simpleChainGDD (n - 1) q S).edgeLabel_symm,
             simpleChainGDD_edgeLabel_succ q _ h2k, simpleChainGDD_edgeLabel_succ q S h2']
           simp only [Finset.mem_map']
-        · have h1' : (⟨j.1, hj⟩ : Fin (n - 1)).1 ≠ (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 := h1
-          have h2' : (⟨i.1, hi⟩ : Fin (n - 1)).1 ≠ (⟨j.1, hj⟩ : Fin (n - 1)).1 + 1 := h2
-          have h1k : (emb1 ⟨j.1, hj⟩).1 ≠ (emb1 ⟨i.1, hi⟩).1 + 1 := by simp [emb1]; omega
-          have h2k : (emb1 ⟨i.1, hi⟩).1 ≠ (emb1 ⟨j.1, hj⟩).1 + 1 := by simp [emb1]; omega
+        · have h1' : (⟨j.val, hj⟩ : Fin (n - 1)).val ≠ (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 := h1
+          have h2' : (⟨i.val, hi⟩ : Fin (n - 1)).val ≠ (⟨j.val, hj⟩ : Fin (n - 1)).val + 1 := h2
+          have h1k : (emb1 ⟨j.val, hj⟩).val ≠ (emb1 ⟨i.val, hi⟩).val + 1 := by simp [emb1]; omega
+          have h2k : (emb1 ⟨i.val, hi⟩).val ≠ (emb1 ⟨j.val, hj⟩).val + 1 := by simp [emb1]; omega
           rw [simpleChainGDD_edgeLabel_of_not_adj q _ h1k h2k,
             simpleChainGDD_edgeLabel_of_not_adj q S h1' h2']
-    · have hik : (emb i).1 < k + n - 1 := by simp [emb]; omega
-      have hjk : ¬ (emb j).1 < k + n - 1 := by simp [emb]; omega
-      have hiff : ((emb i).1 = k + n - 2 ∧ (emb j).1 = k + n - 1) ↔
-          (i.1 = n - 2 ∧ j.1 = n - 1) := by simp [emb]; omega
+    · have hik : (emb i).val < k + n - 1 := by simp [emb]; omega
+      have hjk : ¬ (emb j).val < k + n - 1 := by simp [emb]; omega
+      have hiff : ((emb i).val = k + n - 2 ∧ (emb j).val = k + n - 1) ↔
+          (i.val = n - 2 ∧ j.val = n - 1) := by simp [emb]; omega
       simp only [hik, hjk, hi, hj, ↓reduceDIte, hiff]
-    · have hik : ¬ (emb i).1 < k + n - 1 := by simp [emb]; omega
-      have hjk : (emb j).1 < k + n - 1 := by simp [emb]; omega
-      have hiff : ((emb j).1 = k + n - 2 ∧ (emb i).1 = k + n - 1) ↔
-          (j.1 = n - 2 ∧ i.1 = n - 1) := by simp [emb]; omega
+    · have hik : ¬ (emb i).val < k + n - 1 := by simp [emb]; omega
+      have hjk : (emb j).val < k + n - 1 := by simp [emb]; omega
+      have hiff : ((emb j).val = k + n - 2 ∧ (emb i).val = k + n - 1) ↔
+          (j.val = n - 2 ∧ i.val = n - 1) := by simp [emb]; omega
       simp only [hik, hjk, hi, hj, ↓reduceDIte, hiff]
-    · have hik : ¬ (emb i).1 < k + n - 1 := by simp [emb]; omega
-      have hjk : ¬ (emb j).1 < k + n - 1 := by simp [emb]; omega
+    · have hik : ¬ (emb i).val < k + n - 1 := by simp [emb]; omega
+      have hjk : ¬ (emb j).val < k + n - 1 := by simp [emb]; omega
       simp only [hik, hjk, hi, hj, ↓reduceDIte]
 
 private lemma chainAttachFork_induce_suffix {K : Type*} [CommRing K] (k : ℕ) {n : ℕ}
@@ -494,28 +492,28 @@ private lemma chainAttachFork_induce_suffix {K : Type*} [CommRing K] (k : ℕ) {
   set emb := subDiagramEmb k n (k + n) (le_refl _)
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
   · rw [induce_vertexLabel]
-    by_cases hi : i.1 < n - 2
-    · have hik : (emb i).1 < k + n - 2 := by simp [emb]; omega
+    by_cases hi : i.val < n - 2
+    · have hik : (emb i).val < k + n - 2 := by simp [emb]; omega
       rw [chainAttachFork_vertexLabel_of_lt q _ eF₁ eF₂ dF₁ dF₂ eL hik,
         chainAttachFork_vertexLabel_of_lt q S eF₁ eF₂ dF₁ dF₂ eL hi]
-      have hi_eq : (⟨(emb i).1, hik⟩ : Fin (k + n - 2)) = emb2 ⟨i.1, hi⟩ :=
+      have hi_eq : (⟨(emb i).val, hik⟩ : Fin (k + n - 2)) = emb2 ⟨i.val, hi⟩ :=
         Fin.ext (by simp [emb, emb2])
       rw [hi_eq]
-      by_cases hr : i.1 + 1 < n - 2
-      · have hr' : (⟨i.1, hi⟩ : Fin (n - 2)).1 + 1 < n - 2 := hr
-        have hrk : (emb2 ⟨i.1, hi⟩).1 + 1 < k + n - 2 := by simp [emb2]; omega
+      by_cases hr : i.val + 1 < n - 2
+      · have hr' : (⟨i.val, hi⟩ : Fin (n - 2)).val + 1 < n - 2 := hr
+        have hrk : (emb2 ⟨i.val, hi⟩).val + 1 < k + n - 2 := by simp [emb2]; omega
         rw [simpleChainGDD_vertexLabel_of_lt q _ hrk, simpleChainGDD_vertexLabel_of_lt q S hr']
         dsimp only
-        have hnext : (⟨(emb2 ⟨i.1, hi⟩).1 + 1, hrk⟩ : Fin (k + n - 2)) = emb2 ⟨i.1 + 1, hr⟩ :=
+        have hnext : (⟨(emb2 ⟨i.val, hi⟩).val + 1, hrk⟩ : Fin (k + n - 2)) = emb2 ⟨i.val + 1, hr⟩ :=
           Fin.ext (by simp [emb2]; omega)
         rw [hnext]
         classical simp only [Finset.mem_map']
-      · have hr' : ¬ (⟨i.1, hi⟩ : Fin (n - 2)).1 + 1 < n - 2 := hr
-        have hrk : ¬ (emb2 ⟨i.1, hi⟩).1 + 1 < k + n - 2 := by simp [emb2]; omega
+      · have hr' : ¬ (⟨i.val, hi⟩ : Fin (n - 2)).val + 1 < n - 2 := hr
+        have hrk : ¬ (emb2 ⟨i.val, hi⟩).val + 1 < k + n - 2 := by simp [emb2]; omega
         rw [simpleChainGDD_vertexLabel_of_not_lt q _ hrk,
           simpleChainGDD_vertexLabel_of_not_lt q S hr']
         simp only [Finset.mem_map']
-    · by_cases hi1 : i.1 = n - 2
+    · by_cases hi1 : i.val = n - 2
       · have hieq : i = ⟨n - 2, by omega⟩ := Fin.ext hi1
         have hemb_eq : emb i = ⟨k + n - 2, by omega⟩ :=
           Fin.ext (by rw [subDiagramEmb_val]; dsimp; omega)
@@ -547,49 +545,49 @@ private lemma chainAttachFork_induce_suffix {K : Type*} [CommRing K] (k : ℕ) {
     · subst hij; simp
     · have hemb_ne : emb i ≠ emb j := fun h ↦ hij (emb.injective h)
       simp only [hij, hemb_ne, ↓reduceIte]
-      by_cases hi : i.1 < n - 2 <;> by_cases hj : j.1 < n - 2
-      · have hik : (emb i).1 < k + n - 2 := by simp [emb]; omega
-        have hjk : (emb j).1 < k + n - 2 := by simp [emb]; omega
+      by_cases hi : i.val < n - 2 <;> by_cases hj : j.val < n - 2
+      · have hik : (emb i).val < k + n - 2 := by simp [emb]; omega
+        have hjk : (emb j).val < k + n - 2 := by simp [emb]; omega
         simp only [hik, hjk, hi, hj, ↓reduceDIte]
-        have hi_eq : (⟨(emb i).1, hik⟩ : Fin (k + n - 2)) = emb2 ⟨i.1, hi⟩ :=
+        have hi_eq : (⟨(emb i).val, hik⟩ : Fin (k + n - 2)) = emb2 ⟨i.val, hi⟩ :=
           Fin.ext (by simp [emb, emb2])
-        have hj_eq : (⟨(emb j).1, hjk⟩ : Fin (k + n - 2)) = emb2 ⟨j.1, hj⟩ :=
+        have hj_eq : (⟨(emb j).val, hjk⟩ : Fin (k + n - 2)) = emb2 ⟨j.val, hj⟩ :=
           Fin.ext (by simp [emb, emb2])
         rw [hi_eq, hj_eq]
-        by_cases h1 : j.1 = i.1 + 1
-        · have h1' : (⟨j.1, hj⟩ : Fin (n - 2)).1 = (⟨i.1, hi⟩ : Fin (n - 2)).1 + 1 := h1
-          have h1k : (emb2 ⟨j.1, hj⟩).1 = (emb2 ⟨i.1, hi⟩).1 + 1 := by simp [emb2]; omega
+        by_cases h1 : j.val = i.val + 1
+        · have h1' : (⟨j.val, hj⟩ : Fin (n - 2)).val = (⟨i.val, hi⟩ : Fin (n - 2)).val + 1 := h1
+          have h1k : (emb2 ⟨j.val, hj⟩).val = (emb2 ⟨i.val, hi⟩).val + 1 := by simp [emb2]; omega
           rw [simpleChainGDD_edgeLabel_succ q _ h1k, simpleChainGDD_edgeLabel_succ q S h1']
           simp only [Finset.mem_map']
-        · by_cases h2 : i.1 = j.1 + 1
-          · have h2' : (⟨i.1, hi⟩ : Fin (n - 2)).1 = (⟨j.1, hj⟩ : Fin (n - 2)).1 + 1 := h2
-            have h2k : (emb2 ⟨i.1, hi⟩).1 = (emb2 ⟨j.1, hj⟩).1 + 1 := by simp [emb2]; omega
+        · by_cases h2 : i.val = j.val + 1
+          · have h2' : (⟨i.val, hi⟩ : Fin (n - 2)).val = (⟨j.val, hj⟩ : Fin (n - 2)).val + 1 := h2
+            have h2k : (emb2 ⟨i.val, hi⟩).val = (emb2 ⟨j.val, hj⟩).val + 1 := by simp [emb2]; omega
             rw [(simpleChainGDD (k + n - 2) q _).edgeLabel_symm,
               (simpleChainGDD (n - 2) q S).edgeLabel_symm,
               simpleChainGDD_edgeLabel_succ q _ h2k, simpleChainGDD_edgeLabel_succ q S h2']
             simp only [Finset.mem_map']
-          · have h1' : (⟨j.1, hj⟩ : Fin (n - 2)).1 ≠ (⟨i.1, hi⟩ : Fin (n - 2)).1 + 1 := h1
-            have h2' : (⟨i.1, hi⟩ : Fin (n - 2)).1 ≠ (⟨j.1, hj⟩ : Fin (n - 2)).1 + 1 := h2
-            have h1k : (emb2 ⟨j.1, hj⟩).1 ≠ (emb2 ⟨i.1, hi⟩).1 + 1 := by simp [emb2]; omega
-            have h2k : (emb2 ⟨i.1, hi⟩).1 ≠ (emb2 ⟨j.1, hj⟩).1 + 1 := by simp [emb2]; omega
+          · have h1' : (⟨j.val, hj⟩ : Fin (n - 2)).val ≠ (⟨i.val, hi⟩ : Fin (n - 2)).val + 1 := h1
+            have h2' : (⟨i.val, hi⟩ : Fin (n - 2)).val ≠ (⟨j.val, hj⟩ : Fin (n - 2)).val + 1 := h2
+            have h1k : (emb2 ⟨j.val, hj⟩).val ≠ (emb2 ⟨i.val, hi⟩).val + 1 := by simp [emb2]; omega
+            have h2k : (emb2 ⟨i.val, hi⟩).val ≠ (emb2 ⟨j.val, hj⟩).val + 1 := by simp [emb2]; omega
             rw [simpleChainGDD_edgeLabel_of_not_adj q _ h1k h2k,
               simpleChainGDD_edgeLabel_of_not_adj q S h1' h2']
-      · have hik : (emb i).1 < k + n - 2 := by simp [emb]; omega
-        have hjk : ¬ (emb j).1 < k + n - 2 := by simp [emb]; omega
-        have hiff1 : ((emb i).1 = k + n - 3 ∧ (emb j).1 = k + n - 2) ↔
-            (i.1 = n - 3 ∧ j.1 = n - 2) := by simp [emb]; omega
-        have hiff2 : ((emb i).1 = k + n - 3 ∧ (emb j).1 = k + n - 1) ↔
-            (i.1 = n - 3 ∧ j.1 = n - 1) := by simp [emb]; omega
+      · have hik : (emb i).val < k + n - 2 := by simp [emb]; omega
+        have hjk : ¬ (emb j).val < k + n - 2 := by simp [emb]; omega
+        have hiff1 : ((emb i).val = k + n - 3 ∧ (emb j).val = k + n - 2) ↔
+            (i.val = n - 3 ∧ j.val = n - 2) := by simp [emb]; omega
+        have hiff2 : ((emb i).val = k + n - 3 ∧ (emb j).val = k + n - 1) ↔
+            (i.val = n - 3 ∧ j.val = n - 1) := by simp [emb]; omega
         simp only [hik, hjk, hi, hj, ↓reduceDIte, hiff1, hiff2]
-      · have hik : ¬ (emb i).1 < k + n - 2 := by simp [emb]; omega
-        have hjk : (emb j).1 < k + n - 2 := by simp [emb]; omega
-        have hiff1 : ((emb j).1 = k + n - 3 ∧ (emb i).1 = k + n - 2) ↔
-            (j.1 = n - 3 ∧ i.1 = n - 2) := by simp [emb]; omega
-        have hiff2 : ((emb j).1 = k + n - 3 ∧ (emb i).1 = k + n - 1) ↔
-            (j.1 = n - 3 ∧ i.1 = n - 1) := by simp [emb]; omega
+      · have hik : ¬ (emb i).val < k + n - 2 := by simp [emb]; omega
+        have hjk : (emb j).val < k + n - 2 := by simp [emb]; omega
+        have hiff1 : ((emb j).val = k + n - 3 ∧ (emb i).val = k + n - 2) ↔
+            (j.val = n - 3 ∧ i.val = n - 2) := by simp [emb]; omega
+        have hiff2 : ((emb j).val = k + n - 3 ∧ (emb i).val = k + n - 1) ↔
+            (j.val = n - 3 ∧ i.val = n - 1) := by simp [emb]; omega
         simp only [hik, hjk, hi, hj, ↓reduceDIte, hiff1, hiff2]
-      · have hik : ¬ (emb i).1 < k + n - 2 := by simp [emb]; omega
-        have hjk : ¬ (emb j).1 < k + n - 2 := by simp [emb]; omega
+      · have hik : ¬ (emb i).val < k + n - 2 := by simp [emb]; omega
+        have hjk : ¬ (emb j).val < k + n - 2 := by simp [emb]; omega
         simp only [hik, hjk, hi, hj, ↓reduceDIte]
 
 private lemma chainAttachRight_congr_chain {K : Type*} [CommRing K] {n : ℕ}
@@ -599,13 +597,13 @@ private lemma chainAttachRight_congr_chain {K : Type*} [CommRing K] {n : ℕ}
     chainAttachRight n q₁ S₁ eR₁ dR₁ = chainAttachRight n q₂ S₂ eR₂ dR₂ := by
   subst he; subst hd
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
-  · by_cases hi : i.1 < n - 1
+  · by_cases hi : i.val < n - 1
     · rw [chainAttachRight_vertexLabel_of_lt _ _ _ _ hi,
         chainAttachRight_vertexLabel_of_lt _ _ _ _ hi, hchain]
     · rw [chainAttachRight_vertexLabel_of_not_lt _ _ _ _ hi,
         chainAttachRight_vertexLabel_of_not_lt _ _ _ _ hi]
   · rw [chainAttachRight_edgeLabel_def, chainAttachRight_edgeLabel_def]
-    by_cases hi : i.1 < n - 1 <;> by_cases hj : j.1 < n - 1 <;> simp [hi, hj, hchain]
+    by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1 <;> simp [hi, hj, hchain]
 
 /-- **Sufficiency**: over an integral domain `K`, every diagram belonging to Classical Types 1–7
 (`IsClassicalType1To7`) is classical in Heckenberger's Table C sense (`IsHeckenbergerClassical`). -/
@@ -753,16 +751,17 @@ private lemma isIso_induce_of_same_range {G : Type*} [CommGroup G] {n m : ℕ}
   let ef : Fin n ≃ Set.range f := Equiv.ofInjective f f.injective
   let eg : Fin n ≃ Set.range g := Equiv.ofInjective g g.injective
   let e_rng : Set.range f ≃ Set.range g :=
-    { toFun := fun x ↦ ⟨x.1, hrange ▸ x.2⟩
-      invFun := fun y ↦ ⟨y.1, hrange.symm ▸ y.2⟩
+    { toFun := fun x ↦ ⟨x.val, hrange ▸ x.property⟩
+      invFun := fun y ↦ ⟨y.val, hrange.symm ▸ y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let σ : Fin n ≃ Fin n := (ef.trans e_rng).trans eg.symm
   have hσ : ∀ i : Fin n, g (σ i) = f i := fun i ↦
     congrArg Subtype.val (eg.apply_symm_apply (e_rng (ef i)))
-  exact ⟨{ equiv := σ
-           vertexLabel_eq := fun i ↦ by simp [hσ i]
-           edgeLabel_eq := fun i₁ i₂ ↦ by simp [hσ i₁, hσ i₂] }⟩
+  exact isIso_iff.mpr
+    ⟨{ equiv := σ
+       vertexLabel_eq := fun i ↦ by simp [hσ i]
+       edgeLabel_eq := fun i₁ i₂ ↦ by simp [hσ i₁, hσ i₂] }⟩
 
 /-- Any induced sub-diagram `E.induce f` on `Fin n` is isomorphic to `E.induce g.toEmbedding` for a
 strictly order-preserving embedding `g : Fin n ↪o Fin m` with the same range. -/
@@ -794,14 +793,14 @@ edge crosses from `{0, …, k}` to `{k + 1, …, n - 1}`, then `E.induce g.toEmb
 connected. -/
 theorem not_isConnected_induce_of_cut {G : Type*} [CommGroup G] {n m : ℕ}
     (E : GeneralizedDynkinDiagram (Fin m) G) (g : Fin n ↪o Fin m)
-    (k : Fin n) (hk : k.1 + 1 < n)
+    (k : Fin n) (hk : k.val + 1 < n)
     (hcut : ∀ i j : Fin n, i ≤ k → k < j → E.edgeLabel (g i) (g j) = 1) :
     ¬ (E.induce g.toEmbedding).IsConnected := by
   intro hconn
   rw [isConnected_iff] at hconn
-  obtain ⟨w⟩ := hconn.preconnected ⟨0, by omega⟩ ⟨k.1 + 1, hk⟩
-  have h0_le : (⟨0, by omega⟩ : Fin n) ≤ k := Fin.le_def.mpr (Nat.zero_le k.1)
-  have hle : (⟨k.1 + 1, hk⟩ : Fin n) ≤ k := by
+  obtain ⟨w⟩ := hconn.preconnected ⟨0, by omega⟩ ⟨k.val + 1, hk⟩
+  have h0_le : (⟨0, by omega⟩ : Fin n) ≤ k := Fin.le_def.mpr (Nat.zero_le k.val)
+  have hle : (⟨k.val + 1, hk⟩ : Fin n) ≤ k := by
     refine walk_le_of_cut (fun i j hi hj hadj ↦ ?_) w h0_le
     rw [graph_adj, induce_edgeLabel] at hadj
     exact hadj (hcut i j hi hj)
@@ -810,42 +809,42 @@ theorem not_isConnected_induce_of_cut {G : Type*} [CommGroup G] {n m : ℕ}
 private lemma orderEmb_eq_subEmb_of_linear_edges {G : Type*} [CommGroup G] {n m : ℕ}
     (hn : 1 ≤ n) (E : GeneralizedDynkinDiagram (Fin m) G) (g : Fin n ↪o Fin m)
     (hconn : (E.induce g.toEmbedding).IsConnected)
-    (hlin : ∀ u v : Fin m, u < v → E.edgeLabel u v ≠ 1 → v.1 = u.1 + 1) :
+    (hlin : ∀ u v : Fin m, u < v → E.edgeLabel u v ≠ 1 → v.val = u.val + 1) :
     ∃ (a : ℕ) (ha : a + n ≤ m), g.toEmbedding = subDiagramEmb a n m ha := by
-  have hstep : ∀ (k : Fin n) (hk : k.1 + 1 < n),
-      (g ⟨k.1 + 1, hk⟩).1 = (g k).1 + 1 := by
+  have hstep : ∀ (k : Fin n) (hk : k.val + 1 < n),
+      (g ⟨k.val + 1, hk⟩).val = (g k).val + 1 := by
     intro k hk
-    have hlt_k : k < ⟨k.1 + 1, hk⟩ := Fin.lt_def.mpr (by dsimp; omega)
-    have hg_lt : (g k).1 < (g ⟨k.1 + 1, hk⟩).1 := Fin.lt_def.mp (g.strictMono hlt_k)
+    have hlt_k : k < ⟨k.val + 1, hk⟩ := Fin.lt_def.mpr (by dsimp; omega)
+    have hg_lt : (g k).val < (g ⟨k.val + 1, hk⟩).val := Fin.lt_def.mp (g.strictMono hlt_k)
     by_contra hne
-    have hgap : (g k).1 + 1 < (g ⟨k.1 + 1, hk⟩).1 := by omega
+    have hgap : (g k).val + 1 < (g ⟨k.val + 1, hk⟩).val := by omega
     refine not_isConnected_induce_of_cut E g k hk (fun i j hi hj ↦ ?_) hconn
-    have hj_ge : ⟨k.1 + 1, hk⟩ ≤ j := Fin.le_def.mpr (by
-      have hjk : k.1 < j.1 := Fin.lt_def.mp hj
+    have hj_ge : ⟨k.val + 1, hk⟩ ≤ j := Fin.le_def.mpr (by
+      have hjk : k.val < j.val := Fin.lt_def.mp hj
       dsimp; omega)
-    have hgi : (g i).1 ≤ (g k).1 := Fin.le_def.mp (g.monotone hi)
-    have hgj : (g ⟨k.1 + 1, hk⟩).1 ≤ (g j).1 := Fin.le_def.mp (g.monotone hj_ge)
+    have hgi : (g i).val ≤ (g k).val := Fin.le_def.mp (g.monotone hi)
+    have hgj : (g ⟨k.val + 1, hk⟩).val ≤ (g j).val := Fin.le_def.mp (g.monotone hj_ge)
     have hij_lt : g i < g j := Fin.lt_def.mpr (by omega)
     by_contra hedge
     have h1 := hlin (g i) (g j) hij_lt hedge
     omega
-  let a := (g ⟨0, hn⟩).1
-  have hval : ∀ (d : ℕ) (hd : d < n), (g ⟨d, hd⟩).1 = a + d := by
+  let a := (g ⟨0, hn⟩).val
+  have hval : ∀ (d : ℕ) (hd : d < n), (g ⟨d, hd⟩).val = a + d := by
     intro d
     induction d with
     | zero => intro _; dsimp [a]
     | succ d ih =>
       intro hd
       have hprev := ih (by omega)
-      have hs : (g ⟨d + 1, hd⟩).1 = (g ⟨d, by omega⟩).1 + 1 := hstep ⟨d, by omega⟩ hd
+      have hs : (g ⟨d + 1, hd⟩).val = (g ⟨d, by omega⟩).val + 1 := hstep ⟨d, by omega⟩ hd
       omega
   have ha : a + n ≤ m := by
     have hlast := hval (n - 1) (by omega)
-    have hbound := (g ⟨n - 1, by omega⟩).2
+    have hbound := (g ⟨n - 1, by omega⟩).isLt
     omega
   refine ⟨a, ha, ?_⟩
   ext i : 1
-  exact Fin.ext (hval i.1 i.2)
+  exact Fin.ext (hval i.val i.isLt)
 
 /-- Isomorphism invariance of `IsClassicalType7`. -/
 theorem isClassicalType7_of_isIso {K : Type*} [CommRing K] {n : ℕ}
@@ -909,20 +908,20 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
       refine GeneralizedDynkinDiagram.ext
         (funext fun i ↦ by simp) (funext fun i ↦ funext fun j ↦ ?_)
       rw [induce_edgeLabel]
-      by_cases h1 : j.1 = i.1 + 1
-      · have h1m : (emb j).1 = (emb i).1 + 1 := by simp [emb]; omega
+      by_cases h1 : j.val = i.val + 1
+      · have h1m : (emb j).val = (emb i).val + 1 := by simp [emb]; omega
         rw [simpleChainGDD_edgeLabel_succ (-1) S h1m,
           simpleChainGDD_edgeLabel_succ (-1) ∅ h1]
         simp
-      · by_cases h2 : i.1 = j.1 + 1
-        · have h2m : (emb i).1 = (emb j).1 + 1 := by simp [emb]; omega
+      · by_cases h2 : i.val = j.val + 1
+        · have h2m : (emb i).val = (emb j).val + 1 := by simp [emb]; omega
           rw [(simpleChainGDD m (-1) S).edgeLabel_symm,
             (simpleChainGDD n (-1) ∅).edgeLabel_symm,
             simpleChainGDD_edgeLabel_succ (-1) S h2m,
             simpleChainGDD_edgeLabel_succ (-1) ∅ h2]
           simp
-        · have h1m : (emb j).1 ≠ (emb i).1 + 1 := by simp [emb]; omega
-          have h2m : (emb i).1 ≠ (emb j).1 + 1 := by simp [emb]; omega
+        · have h1m : (emb j).val ≠ (emb i).val + 1 := by simp [emb]; omega
+          have h2m : (emb i).val ≠ (emb j).val + 1 := by simp [emb]; omega
           rw [simpleChainGDD_edgeLabel_of_not_adj (-1) S h1m h2m,
             simpleChainGDD_edgeLabel_of_not_adj (-1) ∅ h1 h2]
     rw [heq]
@@ -945,9 +944,9 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
       set d := (simpleChainGDD m p S).vertexLabel (emb 0)
       have hd_cases : d = p ∨ d = p⁻¹ ∨ d = -1 := by
         dsimp [d]
-        by_cases hlt : (emb 0).1 + 1 < m
+        by_cases hlt : (emb 0).val + 1 < m
         · rw [simpleChainGDD_vertexLabel_of_lt p S hlt]
-          by_cases h0 : emb 0 ∈ S <;> by_cases h1 : (⟨(emb 0).1 + 1, hlt⟩ : Fin m) ∈ S
+          by_cases h0 : emb 0 ∈ S <;> by_cases h1 : (⟨(emb 0).val + 1, hlt⟩ : Fin m) ∈ S
           · right; left; simp [h0, h1]
           · right; right; simp [h0, h1, hp_ne_inv]
           · right; right; simp [h0, h1, hp_ne_inv.symm]
@@ -957,7 +956,7 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
           · right; right; simp [h0]
           · left; simp [h0]
       have heq_mk1 : (simpleChainGDD m p S).induce emb = mkFin1 d :=
-        GeneralizedDynkinDiagram.ext (funext fun i ↦ by fin_cases i; rfl)
+        GeneralizedDynkinDiagram.ext (funext fun i ↦ by fin_cases i; simp [d])
           (funext fun i ↦ funext fun j ↦ by fin_cases i; fin_cases j; simp)
       rw [heq_mk1]
       refine mkFin1_isClassicalType7 (q₀ := p⁻¹) (inv_ne_one.mpr hp) ?_
@@ -974,33 +973,33 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
           rw [inv_inv]
           refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
           · rw [induce_vertexLabel]
-            by_cases hi : i.1 + 1 < n
-            · have him : (emb i).1 + 1 < m := by simp [emb]; omega
+            by_cases hi : i.val + 1 < n
+            · have him : (emb i).val + 1 < m := by simp [emb]; omega
               rw [simpleChainGDD_vertexLabel_of_lt p S him,
                 simpleChainGDD_vertexLabel_of_lt p S' hi]
               dsimp only
-              have hnext : (⟨(emb i).1 + 1, him⟩ : Fin m) = emb ⟨i.1 + 1, hi⟩ :=
+              have hnext : (⟨(emb i).val + 1, him⟩ : Fin m) = emb ⟨i.val + 1, hi⟩ :=
                 Fin.ext (by simp [emb]; omega)
               rw [hnext]
               classical simp [S']
-            · have him : ¬ (emb i).1 + 1 < m := by simp [emb]; omega
+            · have him : ¬ (emb i).val + 1 < m := by simp [emb]; omega
               rw [simpleChainGDD_vertexLabel_of_not_lt p S him,
                 simpleChainGDD_vertexLabel_of_not_lt p S' hi]
               simp [S']
           · rw [induce_edgeLabel]
-            by_cases h1 : j.1 = i.1 + 1
-            · have h1m : (emb j).1 = (emb i).1 + 1 := by simp [emb]; omega
+            by_cases h1 : j.val = i.val + 1
+            · have h1m : (emb j).val = (emb i).val + 1 := by simp [emb]; omega
               rw [simpleChainGDD_edgeLabel_succ p S h1m, simpleChainGDD_edgeLabel_succ p S' h1]
               simp [S']
-            · by_cases h2 : i.1 = j.1 + 1
-              · have h2m : (emb i).1 = (emb j).1 + 1 := by simp [emb]; omega
+            · by_cases h2 : i.val = j.val + 1
+              · have h2m : (emb i).val = (emb j).val + 1 := by simp [emb]; omega
                 rw [(simpleChainGDD m p S).edgeLabel_symm,
                   (simpleChainGDD n p S').edgeLabel_symm,
                   simpleChainGDD_edgeLabel_succ p S h2m,
                   simpleChainGDD_edgeLabel_succ p S' h2]
                 simp [S']
-              · have h1m : (emb j).1 ≠ (emb i).1 + 1 := by simp [emb]; omega
-                have h2m : (emb i).1 ≠ (emb j).1 + 1 := by simp [emb]; omega
+              · have h1m : (emb j).val ≠ (emb i).val + 1 := by simp [emb]; omega
+                have h2m : (emb i).val ≠ (emb j).val + 1 := by simp [emb]; omega
                 rw [simpleChainGDD_edgeLabel_of_not_adj p S h1m h2m,
                   simpleChainGDD_edgeLabel_of_not_adj p S' h1 h2]
         rw [heq]
@@ -1043,29 +1042,29 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
           rw [inv_inv]
           refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
           · rw [induce_vertexLabel]
-            by_cases hi : i.1 + 1 < n
-            · have him : (emb i).1 + 1 < m := by simp [emb]; omega
+            by_cases hi : i.val + 1 < n
+            · have him : (emb i).val + 1 < m := by simp [emb]; omega
               rw [simpleChainGDD_vertexLabel_of_lt p S him,
                 simpleChainGDD_vertexLabel_of_lt p' S' hi]
               dsimp only
-              have hnext : (⟨(emb i).1 + 1, him⟩ : Fin m) = emb ⟨i.1 + 1, hi⟩ :=
+              have hnext : (⟨(emb i).val + 1, him⟩ : Fin m) = emb ⟨i.val + 1, hi⟩ :=
                 Fin.ext (by simp [emb]; omega)
               rw [hnext]
               have hm1 := hε_match i
-              have hm2 := hε_match ⟨i.1 + 1, hi⟩
+              have hm2 := hε_match ⟨i.val + 1, hi⟩
               dsimp [ε] at hm1 hm2
               rw [hm1, hm2]
-            · have him : (emb i).1 + 1 < m := by simp [emb]; omega
+            · have him : (emb i).val + 1 < m := by simp [emb]; omega
               rw [simpleChainGDD_vertexLabel_of_lt p S him,
                 simpleChainGDD_vertexLabel_of_not_lt p' S' hi]
               dsimp only
               change (by
                 classical
-                exact if ε (emb i) = ε ⟨(emb i).1 + 1, him⟩ then
-                  (ε ⟨(emb i).1 + 1, him⟩)⁻¹ else -1) =
+                exact if ε (emb i) = ε ⟨(emb i).val + 1, him⟩ then
+                  (ε ⟨(emb i).val + 1, him⟩)⁻¹ else -1) =
                 if i ∈ S' then -1 else p'
               have hb_eq : emb i = b := Fin.ext (by simp [emb, b]; omega)
-              have hbn_eq : (⟨(emb i).1 + 1, him⟩ : Fin m) = b_next :=
+              have hbn_eq : (⟨(emb i).val + 1, him⟩ : Fin m) = b_next :=
                 Fin.ext (by simp [emb, b_next]; omega)
               rw [hbn_eq, hb_eq]
               by_cases hbb : ε b = ε b_next
@@ -1084,19 +1083,19 @@ private lemma simpleChainGDD_induce_subEmb_isClassicalType7 {K : Type*} [CommRin
                 classical
                 simp [hbb, hinS]
           · rw [induce_edgeLabel]
-            by_cases h1 : j.1 = i.1 + 1
-            · have h1m : (emb j).1 = (emb i).1 + 1 := by simp [emb]; omega
+            by_cases h1 : j.val = i.val + 1
+            · have h1m : (emb j).val = (emb i).val + 1 := by simp [emb]; omega
               rw [simpleChainGDD_edgeLabel_succ p S h1m, simpleChainGDD_edgeLabel_succ p' S' h1]
               classical simpa [ε] using (hε_match j).symm
-            · by_cases h2 : i.1 = j.1 + 1
-              · have h2m : (emb i).1 = (emb j).1 + 1 := by simp [emb]; omega
+            · by_cases h2 : i.val = j.val + 1
+              · have h2m : (emb i).val = (emb j).val + 1 := by simp [emb]; omega
                 rw [(simpleChainGDD m p S).edgeLabel_symm,
                   (simpleChainGDD n p' S').edgeLabel_symm,
                   simpleChainGDD_edgeLabel_succ p S h2m,
                   simpleChainGDD_edgeLabel_succ p' S' h2]
                 classical simpa [ε] using (hε_match i).symm
-              · have h1m : (emb j).1 ≠ (emb i).1 + 1 := by simp [emb]; omega
-                have h2m : (emb i).1 ≠ (emb j).1 + 1 := by simp [emb]; omega
+              · have h1m : (emb j).val ≠ (emb i).val + 1 := by simp [emb]; omega
+                have h2m : (emb i).val ≠ (emb j).val + 1 := by simp [emb]; omega
                 rw [simpleChainGDD_edgeLabel_of_not_adj p S h1m h2m,
                   simpleChainGDD_edgeLabel_of_not_adj p' S' h1 h2]
         rw [heq]
@@ -1109,15 +1108,15 @@ theorem isClassicalType7_induce_simpleChainGDD {K : Type*} [CommRing K] [IsDomai
     (hconn : ((simpleChainGDD m p S).induce f).IsConnected) :
     IsClassicalType7 ((simpleChainGDD m p S).induce f) := by
   have ⟨i₀⟩ := hconn.nonempty
-  have hn : 1 ≤ n := by have := i₀.2; omega
+  have hn : 1 ≤ n := by have := i₀.isLt; omega
   obtain ⟨g, _, hiso⟩ := exists_orderEmb_induce_iso (simpleChainGDD m p S) f
   have hconn_g : ((simpleChainGDD m p S).induce g.toEmbedding).IsConnected :=
     hiso.isConnected_iff.mp hconn
   obtain ⟨a, ha, hgeq⟩ := orderEmb_eq_subEmb_of_linear_edges hn (simpleChainGDD m p S) g hconn_g
     (fun u v huv hedge ↦ by
       by_contra hne
-      have h2 : u.1 ≠ v.1 + 1 := by
-        have hlt : u.1 < v.1 := Fin.lt_def.mp huv
+      have h2 : u.val ≠ v.val + 1 := by
+        have hlt : u.val < v.val := Fin.lt_def.mp huv
         omega
       exact hedge (simpleChainGDD_edgeLabel_of_not_adj p S hne h2))
   rw [hgeq] at hiso
@@ -1129,11 +1128,11 @@ private lemma chainAttachRight_induce_subEmb_prefix {K : Type*} [CommRing K]
       (simpleChainGDD (m - 1) p S).induce (subDiagramEmb a n (m - 1) ha) := by
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
   · rw [induce_vertexLabel, induce_vertexLabel]
-    have hi : (subDiagramEmb a n m (by omega) i).1 < m - 1 := by simp; omega
+    have hi : (subDiagramEmb a n m (by omega) i).val < m - 1 := by simp; omega
     exact chainAttachRight_vertexLabel_of_lt p S eR dR hi
   · rw [induce_edgeLabel, induce_edgeLabel]
-    have hi : (subDiagramEmb a n m (by omega) i).1 < m - 1 := by simp; omega
-    have hj : (subDiagramEmb a n m (by omega) j).1 < m - 1 := by simp; omega
+    have hi : (subDiagramEmb a n m (by omega) i).val < m - 1 := by simp; omega
+    have hj : (subDiagramEmb a n m (by omega) j).val < m - 1 := by simp; omega
     exact chainAttachRight_edgeLabel_lt p S eR dR hi hj
 
 private lemma chainAttachRight_induce_subEmb_end {K : Type*} [CommRing K]
@@ -1148,72 +1147,72 @@ private lemma chainAttachRight_induce_subEmb_end {K : Type*} [CommRing K]
   set emb := subDiagramEmb a n m (by omega)
   refine GeneralizedDynkinDiagram.ext (funext fun i ↦ ?_) (funext fun i ↦ funext fun j ↦ ?_)
   · rw [induce_vertexLabel]
-    by_cases hi : i.1 < n - 1
-    · have him : (emb i).1 < m - 1 := by simp [emb]; omega
+    by_cases hi : i.val < n - 1
+    · have him : (emb i).val < m - 1 := by simp [emb]; omega
       rw [chainAttachRight_vertexLabel_of_lt p S eR dR him,
         chainAttachRight_vertexLabel_of_lt p S_sub eR dR hi]
-      have hi_eq : (⟨(emb i).1, him⟩ : Fin (m - 1)) = emb1 ⟨i.1, hi⟩ :=
+      have hi_eq : (⟨(emb i).val, him⟩ : Fin (m - 1)) = emb1 ⟨i.val, hi⟩ :=
         Fin.ext (by simp [emb, emb1])
       rw [hi_eq]
-      by_cases hr : i.1 + 1 < n - 1
-      · have hr' : (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 < n - 1 := hr
-        have hrm : (emb1 ⟨i.1, hi⟩).1 + 1 < m - 1 := by simp [emb1]; omega
+      by_cases hr : i.val + 1 < n - 1
+      · have hr' : (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 < n - 1 := hr
+        have hrm : (emb1 ⟨i.val, hi⟩).val + 1 < m - 1 := by simp [emb1]; omega
         rw [simpleChainGDD_vertexLabel_of_lt p S hrm,
           simpleChainGDD_vertexLabel_of_lt p S_sub hr']
         dsimp only
-        have hnext : (⟨(emb1 ⟨i.1, hi⟩).1 + 1, hrm⟩ : Fin (m - 1)) = emb1 ⟨i.1 + 1, hr⟩ :=
+        have hnext : (⟨(emb1 ⟨i.val, hi⟩).val + 1, hrm⟩ : Fin (m - 1)) = emb1 ⟨i.val + 1, hr⟩ :=
           Fin.ext (by simp [emb1]; omega)
         rw [hnext]
         classical simp [S_sub]
-      · have hr' : ¬ (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 < n - 1 := hr
-        have hrm : ¬ (emb1 ⟨i.1, hi⟩).1 + 1 < m - 1 := by simp [emb1]; omega
+      · have hr' : ¬ (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 < n - 1 := hr
+        have hrm : ¬ (emb1 ⟨i.val, hi⟩).val + 1 < m - 1 := by simp [emb1]; omega
         rw [simpleChainGDD_vertexLabel_of_not_lt p S hrm,
           simpleChainGDD_vertexLabel_of_not_lt p S_sub hr']
         simp [S_sub]
-    · have him : ¬ (emb i).1 < m - 1 := by simp [emb]; omega
+    · have him : ¬ (emb i).val < m - 1 := by simp [emb]; omega
       rw [chainAttachRight_vertexLabel_of_not_lt p S eR dR him,
         chainAttachRight_vertexLabel_of_not_lt p S_sub eR dR hi]
   · rw [induce_edgeLabel, chainAttachRight_edgeLabel_def, chainAttachRight_edgeLabel_def]
-    by_cases hi : i.1 < n - 1 <;> by_cases hj : j.1 < n - 1
-    · have him : (emb i).1 < m - 1 := by simp [emb]; omega
-      have hjm : (emb j).1 < m - 1 := by simp [emb]; omega
+    by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1
+    · have him : (emb i).val < m - 1 := by simp [emb]; omega
+      have hjm : (emb j).val < m - 1 := by simp [emb]; omega
       simp only [him, hjm, hi, hj, ↓reduceDIte]
-      have hi_eq : (⟨(emb i).1, him⟩ : Fin (m - 1)) = emb1 ⟨i.1, hi⟩ :=
+      have hi_eq : (⟨(emb i).val, him⟩ : Fin (m - 1)) = emb1 ⟨i.val, hi⟩ :=
         Fin.ext (by simp [emb, emb1])
-      have hj_eq : (⟨(emb j).1, hjm⟩ : Fin (m - 1)) = emb1 ⟨j.1, hj⟩ :=
+      have hj_eq : (⟨(emb j).val, hjm⟩ : Fin (m - 1)) = emb1 ⟨j.val, hj⟩ :=
         Fin.ext (by simp [emb, emb1])
       rw [hi_eq, hj_eq]
-      by_cases h1 : j.1 = i.1 + 1
-      · have h1' : (⟨j.1, hj⟩ : Fin (n - 1)).1 = (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 := h1
-        have h1m : (emb1 ⟨j.1, hj⟩).1 = (emb1 ⟨i.1, hi⟩).1 + 1 := by simp [emb1]; omega
+      by_cases h1 : j.val = i.val + 1
+      · have h1' : (⟨j.val, hj⟩ : Fin (n - 1)).val = (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 := h1
+        have h1m : (emb1 ⟨j.val, hj⟩).val = (emb1 ⟨i.val, hi⟩).val + 1 := by simp [emb1]; omega
         rw [simpleChainGDD_edgeLabel_succ p S h1m, simpleChainGDD_edgeLabel_succ p S_sub h1']
         simp [S_sub]
-      · by_cases h2 : i.1 = j.1 + 1
-        · have h2' : (⟨i.1, hi⟩ : Fin (n - 1)).1 = (⟨j.1, hj⟩ : Fin (n - 1)).1 + 1 := h2
-          have h2m : (emb1 ⟨i.1, hi⟩).1 = (emb1 ⟨j.1, hj⟩).1 + 1 := by simp [emb1]; omega
+      · by_cases h2 : i.val = j.val + 1
+        · have h2' : (⟨i.val, hi⟩ : Fin (n - 1)).val = (⟨j.val, hj⟩ : Fin (n - 1)).val + 1 := h2
+          have h2m : (emb1 ⟨i.val, hi⟩).val = (emb1 ⟨j.val, hj⟩).val + 1 := by simp [emb1]; omega
           rw [(simpleChainGDD (m - 1) p S).edgeLabel_symm,
             (simpleChainGDD (n - 1) p S_sub).edgeLabel_symm,
             simpleChainGDD_edgeLabel_succ p S h2m,
             simpleChainGDD_edgeLabel_succ p S_sub h2']
           simp [S_sub]
-        · have h1' : (⟨j.1, hj⟩ : Fin (n - 1)).1 ≠ (⟨i.1, hi⟩ : Fin (n - 1)).1 + 1 := h1
-          have h2' : (⟨i.1, hi⟩ : Fin (n - 1)).1 ≠ (⟨j.1, hj⟩ : Fin (n - 1)).1 + 1 := h2
-          have h1m : (emb1 ⟨j.1, hj⟩).1 ≠ (emb1 ⟨i.1, hi⟩).1 + 1 := by simp [emb1]; omega
-          have h2m : (emb1 ⟨i.1, hi⟩).1 ≠ (emb1 ⟨j.1, hj⟩).1 + 1 := by simp [emb1]; omega
+        · have h1' : (⟨j.val, hj⟩ : Fin (n - 1)).val ≠ (⟨i.val, hi⟩ : Fin (n - 1)).val + 1 := h1
+          have h2' : (⟨i.val, hi⟩ : Fin (n - 1)).val ≠ (⟨j.val, hj⟩ : Fin (n - 1)).val + 1 := h2
+          have h1m : (emb1 ⟨j.val, hj⟩).val ≠ (emb1 ⟨i.val, hi⟩).val + 1 := by simp [emb1]; omega
+          have h2m : (emb1 ⟨i.val, hi⟩).val ≠ (emb1 ⟨j.val, hj⟩).val + 1 := by simp [emb1]; omega
           rw [simpleChainGDD_edgeLabel_of_not_adj p S h1m h2m,
             simpleChainGDD_edgeLabel_of_not_adj p S_sub h1' h2']
-    · have him : (emb i).1 < m - 1 := by simp [emb]; omega
-      have hjm : ¬ (emb j).1 < m - 1 := by simp [emb]; omega
-      have hiff : ((emb i).1 = m - 2 ∧ (emb j).1 = m - 1) ↔
-          (i.1 = n - 2 ∧ j.1 = n - 1) := by simp [emb]; omega
+    · have him : (emb i).val < m - 1 := by simp [emb]; omega
+      have hjm : ¬ (emb j).val < m - 1 := by simp [emb]; omega
+      have hiff : ((emb i).val = m - 2 ∧ (emb j).val = m - 1) ↔
+          (i.val = n - 2 ∧ j.val = n - 1) := by simp [emb]; omega
       simp only [him, hjm, hi, hj, ↓reduceDIte, hiff]
-    · have him : ¬ (emb i).1 < m - 1 := by simp [emb]; omega
-      have hjm : (emb j).1 < m - 1 := by simp [emb]; omega
-      have hiff : ((emb j).1 = m - 2 ∧ (emb i).1 = m - 1) ↔
-          (j.1 = n - 2 ∧ i.1 = n - 1) := by simp [emb]; omega
+    · have him : ¬ (emb i).val < m - 1 := by simp [emb]; omega
+      have hjm : (emb j).val < m - 1 := by simp [emb]; omega
+      have hiff : ((emb j).val = m - 2 ∧ (emb i).val = m - 1) ↔
+          (j.val = n - 2 ∧ i.val = n - 1) := by simp [emb]; omega
       simp only [him, hjm, hi, hj, ↓reduceDIte, hiff]
-    · have him : ¬ (emb i).1 < m - 1 := by simp [emb]; omega
-      have hjm : ¬ (emb j).1 < m - 1 := by simp [emb]; omega
+    · have him : ¬ (emb i).val < m - 1 := by simp [emb]; omega
+      have hjm : ¬ (emb j).val < m - 1 := by simp [emb]; omega
       simp only [him, hjm, hi, hj, ↓reduceDIte]
 
 /-- Connected induced sub-diagrams of `chainAttachRight m p S eR dR` (`p ≠ 1`, `dR ≠ 1`) either
@@ -1228,15 +1227,15 @@ theorem chainAttachRight_induce_dichotomy {K : Type*} [CommRing K] [IsDomain K]
         ((chainAttachRight m p S eR dR).induce f).IsIso
           (chainAttachRight n p S_sub eR dR)) := by
   have ⟨i₀⟩ := hconn.nonempty
-  have hn : 1 ≤ n := by have := i₀.2; omega
+  have hn : 1 ≤ n := by have := i₀.isLt; omega
   obtain ⟨g, _, hiso⟩ := exists_orderEmb_induce_iso (chainAttachRight m p S eR dR) f
   have hconn_g : ((chainAttachRight m p S eR dR).induce g.toEmbedding).IsConnected :=
     hiso.isConnected_iff.mp hconn
   obtain ⟨a, ha, hgeq⟩ := orderEmb_eq_subEmb_of_linear_edges hn
     (chainAttachRight m p S eR dR) g hconn_g (fun u v huv hedge ↦ by
       by_contra hne
-      have h2 : u.1 ≠ v.1 + 1 := by
-        have hlt : u.1 < v.1 := Fin.lt_def.mp huv
+      have h2 : u.val ≠ v.val + 1 := by
+        have hlt : u.val < v.val := Fin.lt_def.mp huv
         omega
       exact hedge (chainAttachRight_edgeLabel_of_not_adj p S eR dR hne h2))
   rw [hgeq] at hiso
@@ -1256,7 +1255,7 @@ theorem chainAttachRight_induce_dichotomy {K : Type*} [CommRing K] [IsDomain K]
           (funext fun i ↦ by
             fin_cases i
             rw [induce_vertexLabel, mkFin1_vertexLabel]
-            have hnlt : ¬ (subDiagramEmb a 1 m ha 0).1 < m - 1 := by simp; omega
+            have hnlt : ¬ (subDiagramEmb a 1 m ha 0).val < m - 1 := by simp; omega
             exact chainAttachRight_vertexLabel_of_not_lt p S eR dR hnlt)
           (funext fun i ↦ funext fun j ↦ by fin_cases i; fin_cases j; simp)
       rw [heq_mk1]

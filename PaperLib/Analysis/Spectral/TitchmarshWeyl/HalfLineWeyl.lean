@@ -34,6 +34,11 @@ negative) by `IsLimitPointZero V ∧ IsLimitPointInfty V`, and supplies concrete
 * `TitchmarshWeyl.not_isEssentiallySelfAdjoint_posHalfLineSchrodingerOp_zero`,
   `TitchmarshWeyl.isEssentiallySelfAdjoint_posHalfLineSchrodingerOp_three_fourths_inv_sq`:
   concrete witnesses for $V = 0$ and $V(x) = 3 / (4x^2)$.
+
+## References
+
+* Eugenio Pozzoli, *Quantum confinement in $\alpha$-Grushin planes*, arXiv:2101.04412 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -658,16 +663,10 @@ theorem isEssentiallySelfAdjoint_posHalfLineSchrodingerOp_iff (V : ℝ → ℝ)
   have hsym : T.IsFormalAdjoint T := isFormalAdjoint_posHalfLineSchrodingerOp V hVm hV
   have hc : T.IsClosable := hsym.isClosable hd
   have hadj : T.closure† = T† := hc.adjoint_closure hd
-  have hcongr : ∀ {A B : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) →ₗ.[ℂ]
-        Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))},
-      A = B → ∀ {x : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))}
-        (hxA : x ∈ A.domain) (hxB : x ∈ B.domain), A ⟨x, hxA⟩ = B ⟨x, hxB⟩ := by
-    rintro A _ rfl _ _ _; rfl
   have hsub_eq : ∀ z : ℂ, T.closure.deficiencySubspace z = T.deficiencySubspace z := fun z ↦ by
     ext u
-    rw [LinearPMap.mem_deficiencySubspace_iff, LinearPMap.mem_deficiencySubspace_iff]
-    exact ⟨fun ⟨hu, hTu⟩ ↦ ⟨hadj ▸ hu, (hcongr hadj hu (hadj ▸ hu)).symm.trans hTu⟩,
-      fun ⟨hu, hTu⟩ ↦ ⟨hadj.symm ▸ hu, (hcongr hadj (hadj.symm ▸ hu) hu).trans hTu⟩⟩
+    rw [LinearPMap.mem_deficiencySubspace_iff_adjoint (LinearPMap.dense_closure_domain hd),
+      LinearPMap.mem_deficiencySubspace_iff_adjoint hd, hadj]
   rw [LinearPMap.isEssentiallySelfAdjoint_def, and_iff_right hd, and_iff_right hc,
     LinearPMap.isSelfAdjoint_iff_deficiency_eq_bot (LinearPMap.dense_closure_domain hd)
       hsym.closure hc.closure_isClosed,

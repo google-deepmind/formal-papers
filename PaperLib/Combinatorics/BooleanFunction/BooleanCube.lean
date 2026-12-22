@@ -49,6 +49,11 @@ metric infrastructure on the Boolean hypercube $\{0, 1\}^\iota$ modulo $p$:
 - `BooleanCube.coordForm`, `BooleanCube.linearFormEquivPi`, `BooleanCube.linearFormSupport`
 - `BooleanCube.supportDist`, `BooleanCube.supportBall`, `BooleanCube.supportBallFinset`
 - `BooleanCube.basic_fin_three_zmod_three_witness`
+
+## References
+
+* Thomas Karam, *On the expressive power of mod-$p$ linear forms on the Boolean cube*,
+  arXiv:2309.14229 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1027,10 +1032,10 @@ lemma card_supportBallFinset_eq [Fintype ι] {p : ℕ} [NeZero p]
           rw [heq, Finset.card_erase_of_mem h0, Finset.card_univ, ZMod.card]
         have hbij : #(shell S) = #(Finset.univ : Finset (S → nz)) := by
           refine Finset.card_bij
-            (fun c hc i ↦ ⟨c i.1, by
-              have hi : i.1 ∈ Finset.univ.filter fun j ↦ c j ≠ 0 := by
+            (fun c hc i ↦ ⟨c i.val, by
+              have hi : i.val ∈ Finset.univ.filter fun j ↦ c j ≠ 0 := by
                 rw [(Finset.mem_filter.mp hc).2]
-                exact i.2
+                exact i.property
               exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩⟩)
             (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
           · intro c₁ hc₁ c₂ hc₂ h
@@ -1053,7 +1058,7 @@ lemma card_supportBallFinset_eq [Fintype ι] {p : ℕ} [NeZero p]
                 exact hj hmem
               exact h1.trans h2.symm
           · intro f _
-            refine ⟨fun j ↦ if hj : j ∈ S then (f ⟨j, hj⟩).1 else 0, ?_, ?_⟩
+            refine ⟨fun j ↦ if hj : j ∈ S then (f ⟨j, hj⟩).val else 0, ?_, ?_⟩
             · rw [Finset.mem_filter]
               refine ⟨Finset.mem_univ _, ?_⟩
               ext j
@@ -1064,7 +1069,7 @@ lemma card_supportBallFinset_eq [Fintype ι] {p : ℕ} [NeZero p]
                 simp [hjS] at hj
               · intro hjS
                 simp only [hjS, ↓reduceDIte]
-                exact (Finset.mem_filter.mp (f ⟨j, hjS⟩).2).2
+                exact (Finset.mem_filter.mp (f ⟨j, hjS⟩).property).2
             · ext ⟨j, hj⟩
               simp [hj]
         rw [hbij, Finset.card_univ, Fintype.card_fun, Fintype.card_coe, hnz_card, Fintype.card_coe]

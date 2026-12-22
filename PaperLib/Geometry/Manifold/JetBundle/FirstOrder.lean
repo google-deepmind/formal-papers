@@ -74,7 +74,7 @@ theorem firstJetExt_proj [IsManifold I 1 X] (f : X → F) (x : X) :
 /-- The value coordinate of `firstJetExt I F f x` is `f x`. -/
 @[simp]
 theorem firstJetExt_val [IsManifold I 1 X] (f : X → F) (x : X) :
-    (firstJetExt I F f x).2.1 = f x := by
+    (firstJetExt I F f x).snd.1 = f x := by
   rw [firstJetExt_def]; exact TauCeti.FirstJetBundle.jet_fst I F (V := Bundle.Trivial X F) f x
 
 omit [NormedSpace ℝ F] in
@@ -86,7 +86,7 @@ private theorem localRep_trivial_eq (f : X → F) (i : X) :
 /-- The derivative coordinate of `firstJetExt I F f x` is the chart derivative of
 `f ∘ (extChartAt I x).symm` within `range I` at `extChartAt I x x`. -/
 theorem firstJetExt_deriv [IsManifold I 1 X] (f : X → F) (x : X) :
-    (firstJetExt I F f x).2.2 =
+    (firstJetExt I F f x).snd.2 =
       fderivWithin ℝ (f ∘ (extChartAt I x).symm) (Set.range I) (extChartAt I x x) := by
   rw [firstJetExt_def, ← localRep_trivial_eq I F f x]
   exact TauCeti.FirstJetBundle.jet_snd I F (V := Bundle.Trivial X F) f x
@@ -96,7 +96,7 @@ variable {I F}
 /-- On a boundaryless manifold, the derivative coordinate of `firstJetExt I F f x` is the
 unconstrained Fréchet derivative `fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x)`. -/
 theorem firstJetExt_deriv_boundaryless [I.Boundaryless] [IsManifold I 1 X] (f : X → F) (x : X) :
-    (firstJetExt I F f x).2.2 =
+    (firstJetExt I F f x).snd.2 =
       fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
   rw [firstJetExt_deriv, I.range_eq_univ, fderivWithin_univ]
 
@@ -104,7 +104,7 @@ theorem firstJetExt_deriv_boundaryless [I.Boundaryless] [IsManifold I 1 X] (f : 
 `mfderiv I 𝓘(ℝ, F) f x` at every point of differentiability. -/
 theorem firstJetExt_deriv_eq_mfderiv [I.Boundaryless] [IsManifold I 1 X] {f : X → F} {x : X}
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
-    (firstJetExt I F f x).2.2 = mfderiv I 𝓘(ℝ, F) f x := by
+    (firstJetExt I F f x).snd.2 = mfderiv I 𝓘(ℝ, F) f x := by
   rw [firstJetExt_deriv_boundaryless]
   have h1 := hf.hasMFDerivAt.2
   rw [I.range_eq_univ, hasFDerivWithinAt_univ] at h1
@@ -137,10 +137,10 @@ private theorem trivializationAt_firstJet_baseSet [IsManifold I 1 X] (i : X) :
 
 private theorem extChartAt_firstJet_apply [IsManifold I 1 X] (j₀ j : FirstJetSpace I F X) :
     extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j₀ j =
-      (extChartAt I j₀.1 ((trivializationAt (F × (E →L[ℝ] F))
-          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.1 j).1),
+      (extChartAt I j₀.proj ((trivializationAt (F × (E →L[ℝ] F))
+          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.proj j).1),
        (trivializationAt (F × (E →L[ℝ] F))
-          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.1 j).2) := by
+          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.proj j).2) := by
   rw [FiberBundle.extChartAt]; rfl
 
 private theorem firstJetBundle_trivial_coordChange_apply [IsManifold I 1 X]
@@ -162,7 +162,7 @@ private theorem firstJetBundle_trivial_coordChange_apply [IsManifold I 1 X]
   exact Prod.ext (by simp) (ContinuousLinearMap.ext fun _ ↦ by simp)
 
 private theorem mem_firstJet_trivializationAt_source [IsManifold I 1 X]
-    {i : X} {j : FirstJetSpace I F X} (hj : j.1 ∈ (chartAt H i).source) :
+    {i : X} {j : FirstJetSpace I F X} (hj : j.proj ∈ (chartAt H i).source) :
     j ∈ (trivializationAt (F × (E →L[ℝ] F))
       (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) i).source := by
   rw [Trivialization.source_eq, trivializationAt_firstJet_baseSet]; exact hj
@@ -171,11 +171,16 @@ private noncomputable def tangentCoordChangeEquiv [IsManifold I 1 X]
     {i j y : X} (hi : y ∈ (chartAt H i).source) (hj : y ∈ (chartAt H j).source) : E ≃L[ℝ] E :=
   have hi' : y ∈ (extChartAt I i).source := by rwa [extChartAt_source]
   have hj' : y ∈ (extChartAt I j).source := by rwa [extChartAt_source]
-  ContinuousLinearEquiv.equivOfInverse (tangentCoordChange I j i y) (tangentCoordChange I i j y)
-    (fun _ ↦ by rw [tangentCoordChange_comp (I := I) (w := j) (x := i) (y := j) (z := y)
-      ⟨⟨hj', hi'⟩, hj'⟩, tangentCoordChange_self hj'])
-    (fun _ ↦ by rw [tangentCoordChange_comp (I := I) (w := i) (x := j) (y := i) (z := y)
-      ⟨⟨hi', hj'⟩, hi'⟩, tangentCoordChange_self hi'])
+  ContinuousLinearEquiv.ofContinuousLinearMap (tangentCoordChange I j i y)
+    (tangentCoordChange I i j y)
+    (ContinuousLinearMap.ext fun _ ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [tangentCoordChange_comp (I := I) (w := i) (x := j) (y := i) (z := y)
+        ⟨⟨hi', hj'⟩, hi'⟩, tangentCoordChange_self hi'])
+    (ContinuousLinearMap.ext fun _ ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [tangentCoordChange_comp (I := I) (w := j) (x := i) (y := j) (z := y)
+        ⟨⟨hj', hi'⟩, hj'⟩, tangentCoordChange_self hj'])
 
 private theorem mdifferentiableAt_trivialSection {f : X → F} {y : X}
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f y) :
@@ -237,38 +242,39 @@ variable (I F) in
 /-- The corank-`k` singularity stratum `S^k(X, F)` in `FirstJetSpace I F X`, consisting of all
 1-jets whose linear part has corank `k`. -/
 def firstJetCorankStratum [IsManifold I 1 X] (k : ℕ) : Set (FirstJetSpace I F X) :=
-  {j | linearCorank j.2.2 = k}
+  {j | linearCorank j.snd.2 = k}
 
 /-- Defining formula for `Manifold.firstJetCorankStratum`. -/
 theorem firstJetCorankStratum_def [IsManifold I 1 X] (k : ℕ) :
-    firstJetCorankStratum (X := X) I F k = {j : FirstJetSpace I F X | linearCorank j.2.2 = k} := by
+    firstJetCorankStratum (X :=
+        X) I F k = {j : FirstJetSpace I F X | linearCorank j.snd.2 = k} := by
   rfl
 
 /-- Membership characterization for `Manifold.firstJetCorankStratum`. -/
 @[simp]
 theorem mem_firstJetCorankStratum_iff [IsManifold I 1 X] {k : ℕ} {j : FirstJetSpace I F X} :
-    j ∈ firstJetCorankStratum I F k ↔ linearCorank j.2.2 = k := by rfl
+    j ∈ firstJetCorankStratum I F k ↔ linearCorank j.snd.2 = k := by rfl
 
 /-- The linear corank of the derivative coordinate of a 1-jet is invariant under passing to any
 preferred trivialization of `FirstJetBundle`. -/
 theorem linearCorank_trivializationAt_snd [IsManifold I 1 X] {i : X} {j : FirstJetSpace I F X}
-    (hj : j.1 ∈ (chartAt H i).source) :
+    (hj : j.proj ∈ (chartAt H i).source) :
     linearCorank ((trivializationAt (F × (E →L[ℝ] F))
-      (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) i j).2).2 = linearCorank j.2.2 := by
-  let v : F × (E →L[ℝ] F) := j.2
+      (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) i j).2).2 = linearCorank j.snd.2 := by
+  let v : F × (E →L[ℝ] F) := j.snd
   have htriv : (trivializationAt (F × (E →L[ℝ] F))
       (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) i j).2 =
-      (v.1, v.2.comp (tangentCoordChange I i j.1 j.1)) := by
+      (v.1, v.2.comp (tangentCoordChange I i j.proj j.proj)) := by
     rw [TauCeti.FirstJetBundle.trivializationAt_apply_snd]
     exact firstJetBundle_trivial_coordChange_apply hj v
   rw [htriv]
   exact linearCorank_comp_equiv_right v.2
-    (tangentCoordChangeEquiv (I := I) (mem_chart_source H j.1) hj)
+    (tangentCoordChangeEquiv (I := I) (mem_chart_source H j.proj) hj)
 
 /-- Membership in `Manifold.firstJetCorankStratum` is equivalent to membership of the trivialized
 derivative coordinate in `Manifold.linearCorankStratum`. -/
 theorem mem_firstJetCorankStratum_iff_trivializationAt [IsManifold I 1 X] {i : X}
-    {j : FirstJetSpace I F X} (hj : j.1 ∈ (chartAt H i).source) {k : ℕ} :
+    {j : FirstJetSpace I F X} (hj : j.proj ∈ (chartAt H i).source) {k : ℕ} :
     j ∈ firstJetCorankStratum I F k ↔
       ((trivializationAt (F × (E →L[ℝ] F))
         (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) i j).2).2 ∈
@@ -277,36 +283,37 @@ theorem mem_firstJetCorankStratum_iff_trivializationAt [IsManifold I 1 X] {i : X
     linearCorank_trivializationAt_snd hj]
 
 private theorem extChartAt_firstJet_self [IsManifold I 1 X] (j : FirstJetSpace I F X) :
-    extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j j = (extChartAt I j.1 j.1, (j.2.1, j.2.2)) := by
-  let v : F × (E →L[ℝ] F) := j.2
+    extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j j =
+        (extChartAt I j.proj j.proj, (j.snd.1, j.snd.2)) := by
+  let v : F × (E →L[ℝ] F) := j.snd
   rw [extChartAt_firstJet_apply]
-  refine Prod.ext (by rw [Trivialization.coe_fst' _ (mem_baseSet_trivializationAt _ _ j.1)]) ?_
+  refine Prod.ext (by rw [Trivialization.coe_fst' _ (mem_baseSet_trivializationAt _ _ j.proj)]) ?_
   rw [TauCeti.FirstJetBundle.trivializationAt_apply_snd]
   exact TauCeti.FirstJetBundle.coordChange_self_apply
-    (TauCeti.FirstJetBundle.mem_baseSet_self F (Bundle.Trivial X F) j.1) v
+    (TauCeti.FirstJetBundle.mem_baseSet_self F (Bundle.Trivial X F) j.proj) v
 
 private theorem extChartAt_firstJet_source_iff [IsManifold I 1 X] (j₀ j : FirstJetSpace I F X) :
     j ∈ (extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j₀).source ↔
-      j.1 ∈ (chartAt H j₀.1).source := by
-  have hbase := trivializationAt_firstJet_baseSet (I := I) (F := F) j₀.1
+      j.proj ∈ (chartAt H j₀.proj).source := by
+  have hbase := trivializationAt_firstJet_baseSet (I := I) (F := F) j₀.proj
   rw [FiberBundle.extChartAt, PartialEquiv.trans_source]
   simp only [Trivialization.source_eq, hbase, PartialEquiv.prod_source, PartialEquiv.refl_source,
     extChartAt_source, mem_inter_iff, mem_preimage, mem_prod, mem_univ, and_true]
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
   change (trivializationAt (F × (E →L[ℝ] F))
-    (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.1 j).1 ∈ (chartAt H j₀.1).source
+    (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.proj j).1 ∈ (chartAt H j₀.proj).source
   rwa [Trivialization.coe_fst' _ (hbase.symm ▸ h)]
 
 private theorem extChartAt_image_firstJetCorankStratum [IsManifold I 1 X]
     (j₀ : FirstJetSpace I F X) (k : ℕ) :
     extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j₀ ''
       (firstJetCorankStratum I F k ∩ (extChartAt (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j₀).source) =
-      (extChartAt I j₀.1).target ×ˢ (Set.univ ×ˢ linearCorankStratum E F k) := by
+      (extChartAt I j₀.proj).target ×ˢ (Set.univ ×ˢ linearCorankStratum E F k) := by
   let IJet := I.prod 𝓘(ℝ, F × (E →L[ℝ] F))
-  have htgt : (extChartAt IJet j₀).target = (extChartAt I j₀.1).target ×ˢ Set.univ := by
+  have htgt : (extChartAt IJet j₀).target = (extChartAt I j₀.proj).target ×ˢ Set.univ := by
     rw [FiberBundle.extChartAt_target, trivializationAt_firstJet_baseSet]
     congr 1; ext u; simp only [mem_inter_iff, mem_preimage, and_iff_left_iff_imp]
-    intro hu; have hmap := (extChartAt I j₀.1).map_target hu; rwa [extChartAt_source] at hmap
+    intro hu; have hmap := (extChartAt I j₀.proj).map_target hu; rwa [extChartAt_source] at hmap
   ext ⟨u, w, L⟩; constructor
   · rintro ⟨j, ⟨hj_str, hj_src⟩, hEq⟩
     have hj1 := (extChartAt_firstJet_source_iff j₀ j).1 hj_src
@@ -324,7 +331,7 @@ private theorem extChartAt_image_firstJetCorankStratum [IsManifold I 1 X]
     have hj_app := (extChartAt IJet j₀).right_inv hpt_tgt
     have hj1 := (extChartAt_firstJet_source_iff j₀ j).1 hj_src
     have htriv : ((trivializationAt (F × (E →L[ℝ] F))
-        (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.1 j).2).2 = L := by
+        (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.proj j).2).2 = L := by
       have h2 := congrArg (fun p : E × (F × (E →L[ℝ] F)) ↦ p.2.2) hj_app
       rwa [extChartAt_firstJet_apply] at h2
     exact ⟨j, ⟨(mem_firstJetCorankStratum_iff_trivializationAt hj1).2 (htriv.symm ▸ hL),
@@ -371,7 +378,7 @@ theorem isEmbeddedSubmanifold_firstJetCorankStratum
       hc_eq]; omega
   · obtain ⟨eLin, hj₀_lin, hsliceLin, heLin, heLin_symm⟩ :=
       ((isEmbeddedSubmanifold_def _ _ _ _).1
-        (isEmbeddedSubmanifold_linearCorankStratum (E := E) (F := F) r hk)).2 j₀.2.2
+        (isEmbeddedSubmanifold_linearCorankStratum (E := E) (F := F) r hk)).2 j₀.snd.2
         (mem_linearCorankStratum_iff.2 (mem_firstJetCorankStratum_iff.1 hj₀))
     let IJet := I.prod 𝓘(ℝ, F × (E →L[ℝ] F))
     let φ := (chartAt (ModelProd H (F × (E →L[ℝ] F))) j₀).transHomeomorph IJet.toHomeomorph
@@ -402,7 +409,7 @@ theorem isEmbeddedSubmanifold_firstJetCorankStratum
         hφ_src] at hj
       have hj_base := (extChartAt_firstJet_source_iff j₀ j).1 hj.1
       have hφj_snd : (φ j).2.2 = ((trivializationAt (F × (E →L[ℝ] F))
-          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.1 j).2).2 := by
+          (TauCeti.FirstJetBundle I F (Bundle.Trivial X F)) j₀.proj j).2).2 := by
         change (extChartAt IJet j₀ j).2.2 = _; rw [extChartAt_firstJet_apply]
       rw [mem_firstJetCorankStratum_iff_trivializationAt hj_base, ← hφj_snd,
         hsliceLin.mem_iff hj.2.2.2]
@@ -442,38 +449,39 @@ theorem submanifoldTangentSubspace_firstJetCorankStratum
     ((v, w, H) : TangentSpace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j) ∈
       submanifoldTangentSubspace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F)))
         (firstJetCorankStratum I F k) j ↔
-      H ∈ submanifoldTangentSubspace 𝓘(ℝ, E →L[ℝ] F) (linearCorankStratum E F k) j.2.2 := by
+      H ∈ submanifoldTangentSubspace 𝓘(ℝ, E →L[ℝ] F) (linearCorankStratum E F k) j.snd.2 := by
   have hmem_iff :
       ((v, w, H) : TangentSpace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j) ∈
         submanifoldTangentSubspace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F)))
           (firstJetCorankStratum I F k) j ↔
       ((v, w, H) : E × (F × (E →L[ℝ] F))) ∈
         submanifoldTangentSubspace (𝓘(ℝ, E).prod (𝓘(ℝ, F).prod 𝓘(ℝ, E →L[ℝ] F)))
-          ((extChartAt I j.1).target ×ˢ (Set.univ ×ˢ linearCorankStratum E F k))
-          (extChartAt I j.1 j.1, j.2.1, j.2.2) := by
+          ((extChartAt I j.proj).target ×ˢ (Set.univ ×ˢ linearCorankStratum E F k))
+          (extChartAt I j.proj j.proj, j.snd.1, j.snd.2) := by
     rw [submanifoldTangentSubspace_def, submanifoldTangentSubspace_def,
       extChartAt_image_firstJetCorankStratum (I := I) (F := F) j k, extChartAt_firstJet_self j]
     have hself : extChartAt (𝓘(ℝ, E).prod (𝓘(ℝ, F).prod 𝓘(ℝ, E →L[ℝ] F)))
-        (extChartAt I j.1 j.1, j.2.1, j.2.2) = PartialEquiv.refl _ := by
+        (extChartAt I j.proj j.proj, j.snd.1, j.snd.2) = PartialEquiv.refl _ := by
       rw [extChartAt_prod, extChartAt_model_space_eq_id, extChartAt_prod,
         extChartAt_model_space_eq_id, extChartAt_model_space_eq_id,
         PartialEquiv.refl_prod_refl, PartialEquiv.refl_prod_refl]
     rw [hself]
     simp only [PartialEquiv.refl_source, inter_univ, PartialEquiv.refl_coe, image_id, id_eq]; rfl
   have hT_sub := isEmbeddedSubmanifold_isOpen (I := 𝓘(ℝ, E)) (r := 1)
-    (isOpen_extChartAt_target (I := I) j.1)
+    (isOpen_extChartAt_target (I := I) j.proj)
   have hF_sub := isEmbeddedSubmanifold_isOpen (I := 𝓘(ℝ, F)) (r := 1) (isOpen_univ (X := F))
   have hL_sub := isEmbeddedSubmanifold_linearCorankStratum (E := E) (F := F) 1 hk
-  have hj_lin : j.2.2 ∈ linearCorankStratum E F k :=
+  have hj_lin : j.snd.2 ∈ linearCorankStratum E F k :=
     mem_linearCorankStratum_iff.2 (mem_firstJetCorankStratum_iff.1 hj)
-  have hj2 : ((j.2.1, j.2.2) : F × (E →L[ℝ] F)) ∈ Set.univ ×ˢ linearCorankStratum E F k :=
+  have hj2 : ((j.snd.1, j.snd.2) : F × (E →L[ℝ] F)) ∈ Set.univ ×ˢ linearCorankStratum E F k :=
     ⟨trivial, hj_lin⟩
   rw [hmem_iff,
     submanifoldTangentSubspace_prod (r := 1) le_rfl hT_sub
-      (isEmbeddedSubmanifold_prod hF_sub hL_sub) (mem_extChartAt_target j.1) hj2,
-    submanifoldTangentSubspace_prod (r := 1) le_rfl hF_sub hL_sub (mem_univ j.2.1) hj_lin,
-    submanifoldTangentSubspace_of_isOpen (isOpen_extChartAt_target j.1) (mem_extChartAt_target j.1),
-    submanifoldTangentSubspace_of_isOpen isOpen_univ (mem_univ j.2.1)]
+      (isEmbeddedSubmanifold_prod hF_sub hL_sub) (mem_extChartAt_target j.proj) hj2,
+    submanifoldTangentSubspace_prod (r := 1) le_rfl hF_sub hL_sub (mem_univ j.snd.1) hj_lin,
+    submanifoldTangentSubspace_of_isOpen (isOpen_extChartAt_target j.proj)
+        (mem_extChartAt_target j.proj),
+    submanifoldTangentSubspace_of_isOpen isOpen_univ (mem_univ j.snd.1)]
   exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨trivial, trivial, h⟩⟩
 
 private theorem add_mem_sup_normed {M : Type*} [NormedAddCommGroup M] [NormedSpace ℝ M]
@@ -486,7 +494,7 @@ private theorem mem_sup_firstJetCorankStratum
     {j : FirstJetSpace I F X} (hj : j ∈ firstJetCorankStratum I F k)
     {p : Submodule ℝ (TangentSpace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j)}
     {v₁ v : E} {w₁ w : F} {H₁ H : E →L[ℝ] F} (h1 : (v₁, (w₁, H₁)) ∈ p)
-    (hH : H - H₁ ∈ submanifoldTangentSubspace 𝓘(ℝ, E →L[ℝ] F) (linearCorankStratum E F k) j.2.2) :
+    (hH : H - H₁ ∈ submanifoldTangentSubspace 𝓘(ℝ, E →L[ℝ] F) (linearCorankStratum E F k) j.snd.2) :
     ((v, (w, H)) : TangentSpace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F))) j) ∈
       p ⊔ submanifoldTangentSubspace (I.prod 𝓘(ℝ, F × (E →L[ℝ] F)))
         (firstJetCorankStratum I F k) j := by
@@ -832,11 +840,11 @@ theorem isManifoldNondegenerateCriticalPoint_iff_firstJetExt
     obtain ⟨p₁, hp₁, p₂, hp₂, hsum⟩ := mem_sup_of_eq_top htrans (0, (0, H))
     obtain ⟨u, rfl⟩ := hp₁
     have hp₂_H : p₂.2.2 = 0 := by
-      have hmem_lin : (firstJetExt I ℝ h x).2.2 ∈ linearCorankStratum E ℝ 1 :=
+      have hmem_lin : (firstJetExt I ℝ h x).snd.2 ∈ linearCorankStratum E ℝ 1 :=
         mem_linearCorankStratum_iff.2 (mem_firstJetCorankStratum_iff.1 hmem)
       have htan := (submanifoldTangentSubspace_linearCorankStratum hk1 hmem_lin p₂.2.2).1
         ((submanifoldTangentSubspace_firstJetCorankStratum hk1 hmem p₂.1 p₂.2.1 p₂.2.2).1 hp₂)
-      have hderiv0 : (firstJetExt I ℝ h x).2.2 = 0 := by
+      have hderiv0 : (firstJetExt I ℝ h x).snd.2 = 0 := by
         rw [firstJetExt_deriv_boundaryless]; exact hcrit
       refine ContinuousLinearMap.ext fun w ↦ ?_
       obtain ⟨z, hz⟩ := hderiv0 ▸ htan w (by simp [hderiv0])
@@ -878,10 +886,10 @@ theorem firstJetExt_mem_and_transverse_corankOne_iff_chart
       Module.finrank ℝ (LinearMap.ker L₀.toLinearMap) = 1 := by
     rw [mem_firstJetCorankStratum_iff, firstJetExt_deriv_boundaryless,
       linearCorank_eq_finrank_ker L₀ hle]
-  have hderiv_eq : (firstJetExt I F h q).2.2 = L₀ := firstJetExt_deriv_boundaryless h q
+  have hderiv_eq : (firstJetExt I F h q).snd.2 = L₀ := firstJetExt_deriv_boundaryless h q
   by_cases hker1 : Module.finrank ℝ (LinearMap.ker L₀.toLinearMap) = 1
   · have hmem := hmem_iff.2 hker1
-    have hmem_lin : (firstJetExt I F h q).2.2 ∈ linearCorankStratum E F 1 :=
+    have hmem_lin : (firstJetExt I F h q).snd.2 ∈ linearCorankStratum E F 1 :=
       mem_linearCorankStratum_iff.2 (mem_firstJetCorankStratum_iff.1 hmem)
     have hk1 : (1 : ℕ) ≤ min (Module.finrank ℝ E) (Module.finrank ℝ F) := by
       rw [min_eq_left hle]
@@ -913,7 +921,7 @@ theorem firstJetExt_mem_and_transverse_corankOne_iff_chart
       obtain ⟨y₁, hy₁, y₂, hy₂, hsum⟩ := mem_sup_of_eq_top (hspan v₀ hv₀K hv₀0) (H v₀)
       obtain ⟨w, rfl⟩ := hy₁
       have hH_sub : H - B w ∈ submanifoldTangentSubspace 𝓘(ℝ, E →L[ℝ] F)
-          (linearCorankStratum E F 1) (firstJetExt I F h q).2.2 := by
+          (linearCorankStratum E F 1) (firstJetExt I F h q).snd.2 := by
         rw [submanifoldTangentSubspace_linearCorankStratum hk1 hmem_lin, hderiv_eq]
         intro v hvK
         obtain ⟨c, hc⟩ := hv₀_span ⟨v, hvK⟩

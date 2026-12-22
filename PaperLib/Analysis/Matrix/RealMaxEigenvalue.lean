@@ -19,6 +19,12 @@ matrix `M : Matrix n n ℝ`, connects it to `Matrix.IsHermitian.maxEigenvalue` a
 operator norm `‖M‖`, establishes similarity invariance for positive-semidefinite products `P * B`
 via `Matrix.sqrtSandwich`, and proves the spectral characterization of asymptotic stability
 `(A + B) ^ t *ᵥ v → 0` for positive-semidefinite operators `A` and `B`.
+
+## References
+
+* Atish Agarwala, Jeffrey Pennington, *High dimensional analysis reveals conservative sharpening
+  and a stochastic edge of stability*, arXiv:2404.19261 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

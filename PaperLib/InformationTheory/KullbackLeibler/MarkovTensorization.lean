@@ -59,6 +59,12 @@ inequality `T₁`:
   `ProbabilityTheory.Kernel.dgw_trajPrefixKernel_lipschitz_and_hasSubgaussianMGF`,
   `ProbabilityTheory.Kernel.hasTransportEntropy_trajPrefixKernel`,
   `ProbabilityTheory.Kernel.hasTransportEntropy_markovChainLaw_prefix_succ`.
+
+## References
+
+* Muhammad Abdullah Naeem, Miroslav Pajic, *Transportation-Inequalities, Lyapunov Stability and
+  Sampling for Dynamical Systems on Continuous State Space*, arXiv:2205.12448 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -362,21 +368,21 @@ theorem markovChainLaw_map_shift (κ : Kernel X X) [IsMarkovKernel κ]
     have hcomap : κ.comap (fun w : Fin (n + 2) → X ↦ w (Fin.last (n + 1))) hlast_n1 =
         (κ.comap (fun w : Fin (n + 1) → X ↦ w (Fin.last n)) hlast_n).comap Fin.tail htail := by
       ext w s _; simp [Kernel.comap_apply, Fin.tail, Fin.succ_last]
-    have hpref_n1 : Measurable (fun x : ℕ → X ↦ fun i : Fin (n + 1) ↦ x i.1) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
-    have hm1 : Measurable (fun y : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ y i.1), y (n + 1))) :=
+    have hpref_n1 : Measurable (fun x : ℕ → X ↦ fun i : Fin (n + 1) ↦ x i.val) :=
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
+    have hm1 : Measurable (fun y : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ y i.val), y (n + 1))) :=
       hpref_n1.prodMk (measurable_pi_apply (n + 1))
-    have hm2 : Measurable (fun ω : ℕ → X ↦ ((fun i : Fin (n + 2) ↦ ω i.1), ω (n + 2))) :=
-      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk (measurable_pi_apply (n + 2))
+    have hm2 : Measurable (fun ω : ℕ → X ↦ ((fun i : Fin (n + 2) ↦ ω i.val), ω (n + 2))) :=
+      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk (measurable_pi_apply (n + 2))
     have h1 : ((TauCeti.Probability.markovChainLaw ν κ).map (fun ω n ↦ ω (n + 1))).map
-          (fun y ↦ ((fun i : Fin (n + 1) ↦ y i.1), y (n + 1))) =
+          (fun y ↦ ((fun i : Fin (n + 1) ↦ y i.val), y (n + 1))) =
         ((TauCeti.Probability.markovChainLaw ν κ).map
-          (fun ω ↦ ((fun i : Fin (n + 2) ↦ ω i.1), ω (n + 2)))).map (Prod.map Fin.tail id) := by
+          (fun ω ↦ ((fun i : Fin (n + 2) ↦ ω i.val), ω (n + 2)))).map (Prod.map Fin.tail id) := by
       rw [Measure.map_map hm1 hshift_meas, Measure.map_map (htail.prodMap measurable_id) hm2]
       congr 1
     rw [h1, TauCeti.Probability.markovChainLaw_map_prefix_succ_eq_compProd ν κ (n + 1), hcomap,
       Measure.map_prodMap_compProd_comap _ _ htail, Measure.map_map htail
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1),
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val),
       Measure.map_map hpref_n1 hshift_meas]; rfl
 
 /-- Iterated `n`-step time-shift property of homogeneous Markov chains: pushing forward
@@ -411,27 +417,27 @@ private lemma comp_dirac_eq (κ : Kernel X X) (x : X) :
 private lemma map_markovChainLaw_prefix_of_dirac_eq (κ : Kernel X X) [IsMarkovKernel κ]
     {N : ℕ} {η : Kernel X (Fin N → X)} [IsSFiniteKernel η]
     (hη : ∀ y : X, η y = (TauCeti.Probability.markovChainLaw (Measure.dirac y) κ).map
-      (fun ω (i : Fin N) ↦ ω (i.1 + 1)))
+      (fun ω (i : Fin N) ↦ ω (i.val + 1)))
     (ν : Measure X) [IsProbabilityMeasure ν] :
-    (TauCeti.Probability.markovChainLaw ν κ).map (fun ω (i : Fin (N + 1)) ↦ ω i.1) =
+    (TauCeti.Probability.markovChainLaw ν κ).map (fun ω (i : Fin (N + 1)) ↦ ω i.val) =
       (ν ⊗ₘ η).map (fun p ↦ Fin.cons p.1 p.2) := by
-  have hm_pref : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have hm_pref : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hdirac : ∀ y : X, (TauCeti.Probability.markovChainLaw (Measure.dirac y) κ).map
-        (fun ω (i : Fin (N + 1)) ↦ ω i.1) =
+        (fun ω (i : Fin (N + 1)) ↦ ω i.val) =
       ((Measure.dirac y) ⊗ₘ η).map (fun p ↦ Fin.cons p.1 p.2) := by
     intro y
-    have hmeas_pair : Measurable (fun ω : ℕ → X ↦ (ω 0, fun j : Fin N ↦ ω (j.1 + 1))) :=
-      (measurable_pi_apply 0).prodMk (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply (j.1 + 1))
+    have hmeas_pair : Measurable (fun ω : ℕ → X ↦ (ω 0, fun j : Fin N ↦ ω (j.val + 1))) :=
+      (measurable_pi_apply 0).prodMk (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply (j.val + 1))
     have hfst : ((TauCeti.Probability.markovChainLaw (Measure.dirac y) κ).map
-        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.1 + 1)))).map Prod.fst = Measure.dirac y := by
+        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.val + 1)))).map Prod.fst = Measure.dirac y := by
       rw [Measure.map_map measurable_fst hmeas_pair]
       exact TauCeti.Probability.markovChainLaw_map_eval_zero (Measure.dirac y) κ
     have hsnd : ((TauCeti.Probability.markovChainLaw (Measure.dirac y) κ).map
-        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.1 + 1)))).map Prod.snd = η y := by
+        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.val + 1)))).map Prod.snd = η y := by
       rw [Measure.map_map measurable_snd hmeas_pair, hη y]; rfl
     have hpair_eq : (TauCeti.Probability.markovChainLaw (Measure.dirac y) κ).map
-        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.1 + 1))) = (Measure.dirac y) ⊗ₘ η := by
+        (fun ω ↦ (ω 0, fun j : Fin N ↦ ω (j.val + 1))) = (Measure.dirac y) ⊗ₘ η := by
       rw [eq_dirac_prod_of_map_fst_eq_dirac hfst, hsnd, dirac_compProd_eq_prod]
     rw [← hpair_eq, Measure.map_map measurable_finCons hmeas_pair]
     congr 1; ext ω i; refine Fin.cases ?_ ?_ i <;> simp
@@ -452,16 +458,16 @@ theorem trajPrefixKernel_eq_map_markovChainLaw_succ (κ : Kernel X X) [IsMarkovK
     (x : X) (N : ℕ) :
     trajPrefixKernel κ N x =
       (TauCeti.Probability.markovChainLaw (Measure.dirac x) κ).map
-        (fun ω (i : Fin N) ↦ ω (i.1 + 1)) := by
+        (fun ω (i : Fin N) ↦ ω (i.val + 1)) := by
   induction N generalizing x with
   | zero =>
     rw [trajPrefixKernel_zero, Kernel.const_apply]
     have hfun : (fun _ : ℕ → X ↦ fun i : Fin 0 ↦ i.elim0) =
-        (fun ω (i : Fin 0) ↦ ω (i.1 + 1)) := by ext ω i; exact i.elim0
+        (fun ω (i : Fin 0) ↦ ω (i.val + 1)) := by ext ω i; exact i.elim0
     rw [← hfun, Measure.map_const, measure_univ, one_smul]
   | succ N ih =>
-    have hm1 : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω i.1) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    have hm1 : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω i.val) :=
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     have hm2 : Measurable (fun ω : ℕ → X ↦ fun n : ℕ ↦ ω (n + 1)) :=
       measurable_pi_iff.mpr fun n ↦ measurable_pi_apply (n + 1)
     rw [trajPrefixKernel_succ, Kernel.map_apply _ measurable_finCons,
@@ -473,7 +479,7 @@ theorem trajPrefixKernel_eq_map_markovChainLaw_succ (κ : Kernel X X) [IsMarkovK
 `TauCeti.Probability.markovChainLaw ν κ` with `(ν ⊗ₘ trajPrefixKernel κ N).map (Fin.cons)`. -/
 theorem map_markovChainLaw_prefix_eq (κ : Kernel X X) [IsMarkovKernel κ]
     (ν : Measure X) [IsProbabilityMeasure ν] (N : ℕ) :
-    (TauCeti.Probability.markovChainLaw ν κ).map (fun ω (i : Fin (N + 1)) ↦ ω i.1) =
+    (TauCeti.Probability.markovChainLaw ν κ).map (fun ω (i : Fin (N + 1)) ↦ ω i.val) =
       (ν ⊗ₘ trajPrefixKernel κ N).map (fun p ↦ Fin.cons p.1 p.2) :=
   map_markovChainLaw_prefix_of_dirac_eq κ
     (fun y ↦ trajPrefixKernel_eq_map_markovChainLaw_succ κ y N) ν
@@ -718,7 +724,7 @@ private lemma hasSubgaussianMGF_compProd {α β : Type*} [MeasurableSpace α] [M
       rw [memLp_two_iff_integrable_sq hm2.aestronglyMeasurable]
       have hsq_eq : (fun p : α × β ↦ Real.exp (t * Y p.1 p.2) ^ 2) =
           Function.uncurry (fun a b ↦ Real.exp ((2 * t) * Y a b)) := by
-        funext p; rw [Function.uncurry_apply_pair, ← Real.exp_nat_mul]; congr 1; ring
+        funext p; rw [Function.uncurry_apply_pair, ← exp_natCast_mul]; congr 1; ring
       have hm_sq : Measurable (Function.uncurry (fun a b ↦ Real.exp ((2 * t) * Y a b))) :=
         Real.measurable_exp.comp (measurable_const.mul hY_meas)
       rw [hsq_eq, Measure.integrable_compProd_iff hm_sq.aestronglyMeasurable]
@@ -910,12 +916,12 @@ theorem dgw_trajPrefixKernel_lipschitz_and_hasSubgaussianMGF {X : Type*}
       have hle := abs_integral_sub_integral_le_of_wassersteinEDist_one_le (hg_lip_gen hf)
         ((hT y).integrable_of_lipschitzWith (hg_lip_gen hf))
         ((hT y').integrable_of_lipschitzWith (hg_lip_gen hf))
-        (M := γ * nndist y y')
-        ((hW y y').trans_eq (by rw [ENNReal.coe_mul, coe_nnreal_ennreal_nndist]))
+        (M := γ * nnDist y y')
+        ((hW y y').trans_eq (by rw [ENNReal.coe_mul, coe_nnreal_ennreal_nnDist]))
       have hmul : ((a₀ * (1 + dgwLipschitzConst γ N) : ℝ≥0) : ℝ) *
-          ((γ * nndist y y' : ℝ≥0) : ℝ) =
+          ((γ * nnDist y y' : ℝ≥0) : ℝ) =
           ((a₀ * (γ * (1 + dgwLipschitzConst γ N)) : ℝ≥0) : ℝ) * dist y y' := by
-        simp only [NNReal.coe_mul, coe_nndist]; ring
+        simp only [NNReal.coe_mul, coe_nnDist]; ring
       rwa [hmul] at hle
     · let g : X → ℝ := fun x₁ ↦ ∫ w, f (consLp (x₁, w)) ∂(ηN x₁)
       have hX_sub : ProbabilityTheory.HasSubgaussianMGF (fun x₁ ↦ g x₁ - ∫ x₁', g x₁' ∂(κ x))
@@ -977,14 +983,14 @@ theorem hasTransportEntropy_markovChainLaw_prefix_succ {X : Type*}
     (x : X) (N : ℕ) :
     InformationTheory.HasTransportEntropy
       ((TauCeti.Probability.markovChainLaw (Measure.dirac x) κ).map
-        (fun ω ↦ WithLp.toLp 1 (fun i : Fin N ↦ ω (i.1 + 1))))
+        (fun ω ↦ WithLp.toLp 1 (fun i : Fin N ↦ ω (i.val + 1))))
       (dgwSubgaussianConst c γ N) := by
   have heq : (TauCeti.Probability.markovChainLaw (Measure.dirac x) κ).map
-      (fun ω ↦ WithLp.toLp 1 (fun i : Fin N ↦ ω (i.1 + 1))) =
+      (fun ω ↦ WithLp.toLp 1 (fun i : Fin N ↦ ω (i.val + 1))) =
       (trajPrefixKernel κ N x).map (WithLp.toLp 1) := by
     rw [trajPrefixKernel_eq_map_markovChainLaw_succ κ x N,
       Measure.map_map (WithLp.measurable_toLp 1 _)
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (i.1 + 1))]; rfl
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (i.val + 1))]; rfl
   rw [heq]; exact hasTransportEntropy_trajPrefixKernel κ hT hW x N
 
 end DjelloutGuillinWu

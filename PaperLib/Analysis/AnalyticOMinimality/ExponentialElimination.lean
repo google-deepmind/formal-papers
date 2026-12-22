@@ -67,18 +67,18 @@ private structure GlobalExt {M : Type w} {N : Type w}
   sub : L_expLog.Substructure M
   emb : sub ↪[L_expLog] N
   le : B₀ ≤ sub
-  ext : ∀ a : B₀, emb ⟨(a : M), le a.2⟩ = f₀ a
+  ext : ∀ a : B₀, emb ⟨(a : M), le a.property⟩ = f₀ a
 
 private noncomputable instance instPartialOrderGlobalExt {M : Type w} {N : Type w}
     [L_expLog.Structure M] [L_expLog.Structure N]
     {B₀ : L_expLog.Substructure M} {f₀ : B₀ ↪[L_expLog] N} :
     PartialOrder (GlobalExt B₀ f₀) where
-  le p q := ∃ h : p.sub ≤ q.sub, ∀ a : p.sub, q.emb ⟨(a : M), h a.2⟩ = p.emb a
+  le p q := ∃ h : p.sub ≤ q.sub, ∀ a : p.sub, q.emb ⟨(a : M), h a.property⟩ = p.emb a
   le_refl p := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans p q r hpq hqr := by
     obtain ⟨h1, e1⟩ := hpq
     obtain ⟨h2, e2⟩ := hqr
-    exact ⟨h1.trans h2, fun a ↦ (e2 ⟨(a : M), h1 a.2⟩).trans (e1 a)⟩
+    exact ⟨h1.trans h2, fun a ↦ (e2 ⟨(a : M), h1 a.property⟩).trans (e1 a)⟩
   le_antisymm p q hpq hqp := by
     obtain ⟨h1, e1⟩ := hpq
     obtain ⟨h2, _⟩ := hqp
@@ -158,36 +158,38 @@ theorem exists_embedding_of_saturated
             obtain ⟨p₀, hp₀, hmem⟩ := fin_chain_upper hc hne x hx'
             exact Set.mem_iUnion₂.mpr ⟨p₀, hp₀, p₀.sub.fun_mem fn x hmem⟩ }
       have hmemU : ∀ (x : subU), ∃ p ∈ c, (x : M) ∈ p.sub := fun x ↦
-        let ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp x.2; ⟨p, hp, hxp⟩
-      let valU : subU → N := fun x ↦ (hmemU x).choose.emb ⟨x.1, (hmemU x).choose_spec.2⟩
+        let ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp x.property; ⟨p, hp, hxp⟩
+      let valU : subU → N := fun x ↦ (hmemU x).choose.emb ⟨x.val, (hmemU x).choose_spec.2⟩
       have hvalU : ∀ {p : GlobalExt B₀ f₀}, p ∈ c → ∀ (x : subU) (hx : (x : M) ∈ p.sub),
-          valU x = p.emb ⟨x.1, hx⟩ := fun hp x hx ↦
-        hagree (hmemU x).choose_spec.1 hp x.1 (hmemU x).choose_spec.2 hx
+          valU x = p.emb ⟨x.val, hx⟩ := fun hp x hx ↦
+        hagree (hmemU x).choose_spec.1 hp x.val (hmemU x).choose_spec.2 hx
       let embU : subU ↪[L_expLog] N :=
         { toFun := valU
           inj' := fun x y hxy ↦ by
-            obtain ⟨p₀, hp₀, hmem⟩ := fin_chain_upper hc hne ![x.1, y.1] fun i ↦ by
+            obtain ⟨p₀, hp₀, hmem⟩ := fin_chain_upper hc hne ![x.val, y.val] fun i ↦ by
               fin_cases i
               · exact hmemU x
               · exact hmemU y
-            have hx0 : x.1 ∈ p₀.sub := hmem 0
-            have hy0 : y.1 ∈ p₀.sub := hmem 1
+            have hx0 : x.val ∈ p₀.sub := hmem 0
+            have hy0 : y.val ∈ p₀.sub := hmem 1
             rw [hvalU hp₀ x hx0, hvalU hp₀ y hy0] at hxy
             exact Subtype.ext (congrArg (Subtype.val : p₀.sub → M) (p₀.emb.injective hxy))
           map_fun' := fun {n} fn x ↦ by
-            obtain ⟨p₀, hp₀, hmem⟩ := fin_chain_upper hc hne (fun i ↦ (x i).1) (fun i ↦ hmemU (x i))
-            have hfx : (funMap fn x : subU).1 ∈ p₀.sub := p₀.sub.fun_mem fn _ hmem
+            obtain ⟨p₀, hp₀, hmem⟩ :=
+                fin_chain_upper hc hne (fun i ↦ (x i).val) (fun i ↦ hmemU (x i))
+            have hfx : (funMap fn x : subU).val ∈ p₀.sub := p₀.sub.fun_mem fn _ hmem
             rw [hvalU hp₀ (funMap fn x) hfx]
-            have harg : valU ∘ x = ⇑p₀.emb ∘ fun i ↦ ⟨(x i).1, hmem i⟩ :=
+            have harg : valU ∘ x = ⇑p₀.emb ∘ fun i ↦ ⟨(x i).val, hmem i⟩ :=
               funext fun i ↦ hvalU hp₀ (x i) (hmem i)
-            rw [harg, ← p₀.emb.map_fun fn (fun i ↦ ⟨(x i).1, hmem i⟩)]
+            rw [harg, ← p₀.emb.map_fun fn (fun i ↦ ⟨(x i).val, hmem i⟩)]
             rfl
           map_rel' := fun {n} r x ↦ by
-            obtain ⟨p₀, hp₀, hmem⟩ := fin_chain_upper hc hne (fun i ↦ (x i).1) (fun i ↦ hmemU (x i))
-            have harg : valU ∘ x = ⇑p₀.emb ∘ fun i ↦ ⟨(x i).1, hmem i⟩ :=
+            obtain ⟨p₀, hp₀, hmem⟩ :=
+                fin_chain_upper hc hne (fun i ↦ (x i).val) (fun i ↦ hmemU (x i))
+            have harg : valU ∘ x = ⇑p₀.emb ∘ fun i ↦ ⟨(x i).val, hmem i⟩ :=
               funext fun i ↦ hvalU hp₀ (x i) (hmem i)
             rw [harg]
-            exact p₀.emb.map_rel r (fun i ↦ ⟨(x i).1, hmem i⟩) }
+            exact p₀.emb.map_rel r (fun i ↦ ⟨(x i).val, hmem i⟩) }
       obtain ⟨p_init, hp_init⟩ := hne
       have hleU : B₀ ≤ subU := fun x hx ↦
         Set.mem_iUnion₂.mpr ⟨p_init, hp_init, p_init.le hx⟩
@@ -195,10 +197,11 @@ theorem exists_embedding_of_saturated
         { sub := subU
           emb := embU
           le := hleU
-          ext := fun a ↦ (hvalU hp_init ⟨a.1, hleU a.2⟩ (p_init.le a.2)).trans (p_init.ext a) }
+          ext := fun a ↦ (hvalU hp_init ⟨a.val, hleU a.property⟩ (p_init.le a.property)).trans
+              (p_init.ext a) }
       refine ⟨ub, fun p hp ↦ ?_⟩
       have hpu : p.sub ≤ subU := fun x hx ↦ Set.mem_iUnion₂.mpr ⟨p, hp, hx⟩
-      exact ⟨hpu, fun a ↦ hvalU hp ⟨a.1, hpu a.2⟩ a.2⟩
+      exact ⟨hpu, fun a ↦ hvalU hp ⟨a.val, hpu a.property⟩ a.property⟩
     · refine ⟨⟨B₀, f₀, le_rfl, fun _ ↦ rfl⟩, fun p hp ↦ False.elim (hne ⟨p, hp⟩)⟩
   obtain ⟨m, hm_max⟩ := zorn_le hchain
   have hm_univ : ∀ b : M, b ∈ m.sub := by
@@ -214,7 +217,7 @@ theorem exists_embedding_of_saturated
       { sub := E
         emb := g
         le := m.le.trans hBE
-        ext := fun a ↦ (hgm ⟨a.1, m.le a.2⟩).trans (m.ext a) }
+        ext := fun a ↦ (hgm ⟨a.val, m.le a.property⟩).trans (m.ext a) }
     have hle_mm' : m ≤ m' := ⟨hBE, hgm⟩
     have hle_m'm : m' ≤ m := hm_max hle_mm'
     exact hb (hle_m'm.1 hbE)
@@ -226,7 +229,7 @@ theorem exists_embedding_of_saturated
         exact h
       map_rel' := fun {n} r x ↦ m.emb.map_rel r (fun i ↦ ⟨x i, hm_univ (x i)⟩) }
   exact ⟨g, fun a ↦ by
-    change m.emb ⟨a.1, hm_univ a.1⟩ = f₀ a
+    change m.emb ⟨a.val, hm_univ a.val⟩ = f₀ a
     exact m.ext a⟩
 
 end
@@ -1360,27 +1363,6 @@ private lemma isExistentialDefinableIn_anExp_and_compl_of_qf_anExpLog {n : ℕ}
   | inter _ _ ih₁ ih₂ =>
     exact ⟨ih₁.1.inter ih₂.1, (ih₁.2.union ih₂.2).of_eq (Set.compl_inter _ _).symm⟩
 
-private def formulaExs {L : Language} {α : Type*} :
-    ∀ {m : ℕ}, L.BoundedFormula α m → L.Formula α
-  | 0, φ => φ
-  | _ + 1, φ => formulaExs φ.ex
-
-private lemma realize_formulaExs {L : Language} {K : Type*} [L.Structure K] {α : Type*}
-    {m : ℕ} (φ : L.BoundedFormula α m) (v : α → K) :
-    (formulaExs φ).Realize v ↔ ∃ ys : Fin m → K, φ.Realize v ys := by
-  induction m with
-  | zero =>
-    simp only [formulaExs, Formula.Realize]
-    exact ⟨fun h ↦ ⟨default, h⟩, fun ⟨ys, hys⟩ ↦ by rwa [Subsingleton.elim ys default] at hys⟩
-  | succ m ih =>
-    simp only [formulaExs, ih, BoundedFormula.realize_ex]
-    constructor
-    · rintro ⟨ys, y, hy⟩
-      exact ⟨Fin.snoc ys y, hy⟩
-    · rintro ⟨ys, hys⟩
-      refine ⟨Fin.init ys, ys (Fin.last m), ?_⟩
-      rwa [Fin.snoc_init_self]
-
 private lemma realize_alls_relabel_inr {L : Language} {K : Type*} [L.Structure K] {k : ℕ}
     (θ : L.Formula (Fin k)) :
     K ⊨ (BoundedFormula.relabel (Sum.inr : Fin k → Empty ⊕ Fin k) θ).alls ↔
@@ -1444,12 +1426,12 @@ theorem isModelComplete_anExpFamily :
       (BoundedFormula.relabel g ψ₀).castLE (Nat.add_zero m).le
     have hψ_qf : ψ.IsQF := (hψ₀.relabel g).castLE
     let σ : L_anExp.Sentence :=
-      (BoundedFormula.relabel (Sum.inr : Fin k → Empty ⊕ Fin k) (φ.iff (formulaExs ψ))).alls
+      (BoundedFormula.relabel (Sum.inr : Fin k → Empty ⊕ Fin k) (φ.iff ψ.exs)).alls
     have hσR : ℝ ⊨ σ := by
       rw [realize_alls_relabel_inr]
       intro x
       rw [Formula.Realize, BoundedFormula.realize_iff, ← Formula.Realize, ← Formula.Realize,
-        realize_formulaExs]
+        BoundedFormula.realize_exs]
       have hxS : φ.Realize x ↔ ∃ y : Fin m → ℝ, Fin.append x y ∈ A := by
         simpa only [S, Set.mem_ofPred_eq] using Set.ext_iff.mp hSA x
       refine hxS.trans (exists_congr fun y ↦ ?_)
@@ -1458,15 +1440,15 @@ theorem isModelComplete_anExpFamily :
       exact hyA.trans (realize_relabel_addCases ψ₀ x y).symm
     have hσM : M ⊨ σ := Theory.realize_sentence_of_mem (realExpansionTheory anExpFamily) hσR
     have hσN : N ⊨ σ := Theory.realize_sentence_of_mem (realExpansionTheory anExpFamily) hσR
-    have hiffM : φ.Realize a ↔ (formulaExs ψ).Realize a := by
+    have hiffM : φ.Realize a ↔ ψ.exs.Realize a := by
       have h := (realize_alls_relabel_inr _).mp hσM a
       simpa only [Formula.Realize, BoundedFormula.realize_iff] using h
-    have hiffN : φ.Realize (f ∘ a) ↔ (formulaExs ψ).Realize (f ∘ a) := by
+    have hiffN : φ.Realize (f ∘ a) ↔ ψ.exs.Realize (f ∘ a) := by
       have h := (realize_alls_relabel_inr _).mp hσN (f ∘ a)
       simpa only [Formula.Realize, BoundedFormula.realize_iff] using h
-    obtain ⟨ys, hys⟩ := (realize_formulaExs ψ a).mp (hiffM.mp hφa)
+    obtain ⟨ys, hys⟩ := BoundedFormula.realize_exs.mp (hiffM.mp hφa)
     have hysN : ψ.Realize (f ∘ a) (f ∘ ys) := (hψ_qf.realize_embedding f).mpr hys
-    exact hiffN.mpr ((realize_formulaExs ψ (f ∘ a)).mpr ⟨f ∘ ys, hysN⟩)
+    exact hiffN.mpr (BoundedFormula.realize_exs.mpr ⟨f ∘ ys, hysN⟩)
   refine ⟨⟨f, fun k φ a ↦ ⟨fun hfa ↦ ?_, hfwd k φ a⟩⟩, rfl⟩
   by_contra hna
   have hnot_a : φ.not.Realize a := by

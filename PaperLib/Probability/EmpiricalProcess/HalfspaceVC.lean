@@ -59,9 +59,14 @@ pseudo-shattering, exact pseudo-dimension `d + 1` for affine linear functions on
   `ProbabilityTheory.not_shattersSet_closedAffineHalfspaces_two_four`,
   `ProbabilityTheory.exists_nontrivial_halfspace_vcDim_separation`: concrete 2D triangle
   shattering, 4-point Radon non-shattering, and separation between linear and affine halfspaces.
+
+## References
+
+* Subhrajit Sinha, Umesh Vaidya, Enoch Yeung, *On Few Shot Learning of Dynamical Systems: A
+  Koopman Operator Theoretic Approach*, arXiv:2103.04221 (2021) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Module Real Set
@@ -84,7 +89,7 @@ def vcDim (𝒞 : Set (Set α)) : ℕ∞ :=
 /-- Definitional expansion of `vcDim`. -/
 lemma vcDim_def (𝒞 : Set (Set α)) :
     vcDim 𝒞 = sSup ((Nat.cast : ℕ → ℕ∞) ''
-      { m : ℕ | ∃ S : Finset α, S.card = m ∧ ShattersSet 𝒞 (S : Set α) }) :=
+      { m : ℕ | ∃ S : Finset α, S.card = m ∧ ShattersSet 𝒞 (S : Set α) }) := by
   rfl
 
 /-- Any finite subset $S$ shattered by $\mathcal{C}$ witnesses
@@ -175,7 +180,7 @@ def openAffineHalfspace (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
 
 /-- Definitional expansion of `openAffineHalfspace`. -/
 lemma openAffineHalfspace_def (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
-    openAffineHalfspace d w b = { x | 0 < ⟪w, x⟫_ℝ + b } :=
+    openAffineHalfspace d w b = { x | 0 < ⟪w, x⟫_ℝ + b } := by
   rfl
 
 /-- Membership characterization for `openAffineHalfspace`. -/
@@ -224,7 +229,7 @@ def closedAffineHalfspace (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
 
 /-- Definitional expansion of `closedAffineHalfspace`. -/
 lemma closedAffineHalfspace_def (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
-    closedAffineHalfspace d w b = { x | 0 ≤ ⟪w, x⟫_ℝ + b } :=
+    closedAffineHalfspace d w b = { x | 0 ≤ ⟪w, x⟫_ℝ + b } := by
   rfl
 
 /-- Membership characterization for `closedAffineHalfspace`. -/
@@ -268,7 +273,7 @@ def openAffineHalfspaces (d : ℕ) : Set (Set (EuclideanSpace ℝ (Fin d))) :=
 /-- Definitional expansion of `openAffineHalfspaces`. -/
 lemma openAffineHalfspaces_def (d : ℕ) :
     openAffineHalfspaces d =
-      { H | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), openAffineHalfspace d w b = H } :=
+      { H | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), openAffineHalfspace d w b = H } := by
   rfl
 
 /-- Membership characterization for `openAffineHalfspaces`. -/
@@ -289,7 +294,7 @@ def closedAffineHalfspaces (d : ℕ) : Set (Set (EuclideanSpace ℝ (Fin d))) :=
 /-- Definitional expansion of `closedAffineHalfspaces`. -/
 lemma closedAffineHalfspaces_def (d : ℕ) :
     closedAffineHalfspaces d =
-      { H | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), closedAffineHalfspace d w b = H } :=
+      { H | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), closedAffineHalfspace d w b = H } := by
   rfl
 
 /-- Membership characterization for `closedAffineHalfspaces`. -/
@@ -310,7 +315,7 @@ def openLinearHalfspace (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) :
 
 /-- Definitional expansion of `openLinearHalfspace`. -/
 lemma openLinearHalfspace_def (d : ℕ) (w : EuclideanSpace ℝ (Fin d)) :
-    openLinearHalfspace d w = openAffineHalfspace d w 0 :=
+    openLinearHalfspace d w = openAffineHalfspace d w 0 := by
   rfl
 
 /-- Membership characterization for `openLinearHalfspace`. -/
@@ -334,7 +339,7 @@ def openLinearHalfspaces (d : ℕ) : Set (Set (EuclideanSpace ℝ (Fin d))) :=
 
 /-- Definitional expansion of `openLinearHalfspaces`. -/
 lemma openLinearHalfspaces_def (d : ℕ) :
-    openLinearHalfspaces d = Set.range (openLinearHalfspace d) :=
+    openLinearHalfspaces d = Set.range (openLinearHalfspace d) := by
   rfl
 
 /-- Membership characterization for `openLinearHalfspaces`. -/
@@ -365,7 +370,7 @@ theorem not_shattersSet_of_convex_compl {E : Type*} [AddCommGroup E] [Module ℝ
   intro hshat
   let e : Fin (Module.finrank ℝ E + 2) ≃ S :=
     (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
-  let f : Fin (Module.finrank ℝ E + 2) → E := fun i ↦ (e i).1
+  let f : Fin (Module.finrank ℝ E + 2) → E := fun i ↦ (e i).val
   have hinj : Function.Injective f := fun _ _ hij ↦ e.injective (Subtype.ext hij)
   have hfin_le : Module.finrank ℝ (vectorSpan ℝ (Set.range f)) ≤ Module.finrank ℝ E :=
     Submodule.finrank_le _
@@ -374,14 +379,14 @@ theorem not_shattersSet_of_convex_compl {E : Type*} [AddCommGroup E] [Module ℝ
   obtain ⟨I, p, hpI, hpIc⟩ := Convex.radon_partition hdep
   have hfI_sub : f '' I ⊆ (S : Set E) := by
     rintro _ ⟨i, _, rfl⟩
-    exact (e i).2
+    exact (e i).property
   obtain ⟨H, hH_mem, hSH⟩ := (shattersSet_iff.mp hshat) hfI_sub
   obtain ⟨hH, hHc⟩ := hconv H hH_mem
   have hp_in_H : p ∈ H :=
     (convexHull_min (hSH ▸ inter_subset_right) hH) hpI
   have hfIc_sub_Hc : f '' Iᶜ ⊆ Hᶜ := by
     rintro _ ⟨j, hj, rfl⟩ hjH
-    have hj_in_S : f j ∈ (S : Set E) := (e j).2
+    have hj_in_S : f j ∈ (S : Set E) := (e j).property
     have hj_in_fI : f j ∈ f '' I := hSH ▸ ⟨hj_in_S, hjH⟩
     obtain ⟨i, hi, heq⟩ := hj_in_fI
     exact hj (hinj heq ▸ hi)
@@ -432,7 +437,7 @@ theorem not_shattersSet_openLinearHalfspaces_of_card_eq {d : ℕ}
   classical
   intro hshat
   let e : Fin (d + 1) ≃ S := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
-  let x : Fin (d + 1) → EuclideanSpace ℝ (Fin d) := fun i ↦ (e i).1
+  let x : Fin (d + 1) → EuclideanSpace ℝ (Fin d) := fun i ↦ (e i).val
   have hinj : Function.Injective x := fun _ _ hij ↦ e.injective (Subtype.ext hij)
   have hnot_indep : ¬ LinearIndependent ℝ x := by
     intro hind
@@ -458,7 +463,7 @@ theorem not_shattersSet_openLinearHalfspaces_of_card_eq {d : ℕ}
   let T : Set (EuclideanSpace ℝ (Fin d)) := x '' (I : Set (Fin (d + 1)))
   have hT_sub : T ⊆ (S : Set (EuclideanSpace ℝ (Fin d))) := by
     rintro _ ⟨i, _, rfl⟩
-    exact (e i).2
+    exact (e i).property
   obtain ⟨H, hH_mem, hSH⟩ := (shattersSet_iff.mp hshat) hT_sub
   obtain ⟨w, rfl⟩ := mem_openLinearHalfspaces_iff.mp hH_mem
   have hterm_pos : 0 < c i₀ * ⟪w, x i₀⟫_ℝ := by
@@ -477,7 +482,7 @@ theorem not_shattersSet_openLinearHalfspaces_of_card_eq {d : ℕ}
         rintro ⟨j, hj, heq⟩
         exact hi (hinj heq ▸ hj)
       have hi_not_H : x i ∉ openLinearHalfspace d w := fun hmem ↦
-        hi_not_T (hSH ▸ ⟨(e i).2, hmem⟩)
+        hi_not_T (hSH ▸ ⟨(e i).property, hmem⟩)
       have hinner_le : ⟪w, x i⟫_ℝ ≤ 0 := not_lt.mp (mem_openLinearHalfspace_iff.not.mp hi_not_H)
       exact mul_nonneg_of_nonpos_of_nonpos hc_i hinner_le
   have hsum_pos : 0 < ∑ i : Fin (d + 1), c i * ⟪w, x i⟫_ℝ :=
@@ -505,7 +510,7 @@ def affineSimplexVertices (d : ℕ) : Fin (d + 1) → EuclideanSpace ℝ (Fin d)
 
 /-- Definitional expansion of `affineSimplexVertices`. -/
 lemma affineSimplexVertices_def (d : ℕ) :
-    affineSimplexVertices d = Fin.lastCases 0 (fun i ↦ EuclideanSpace.single i (1 : ℝ)) :=
+    affineSimplexVertices d = Fin.lastCases 0 (fun i ↦ EuclideanSpace.single i (1 : ℝ)) := by
   rfl
 
 /-- On embedded indices `Fin.castSucc i`, `affineSimplexVertices d` evaluates to
@@ -561,7 +566,7 @@ def affineSimplexFinset (d : ℕ) : Finset (EuclideanSpace ℝ (Fin d)) :=
 /-- Definitional expansion of `affineSimplexFinset`. -/
 lemma affineSimplexFinset_def (d : ℕ) :
     affineSimplexFinset d =
-      Finset.univ.map ⟨affineSimplexVertices d, affineSimplexVertices_injective d⟩ :=
+      Finset.univ.map ⟨affineSimplexVertices d, affineSimplexVertices_injective d⟩ := by
   rfl
 
 /-- Membership characterization for `affineSimplexFinset`. -/
@@ -694,7 +699,7 @@ def unitBasisFinset (d : ℕ) : Finset (EuclideanSpace ℝ (Fin d)) :=
 
 /-- Definitional expansion of `unitBasisFinset`. -/
 lemma unitBasisFinset_def (d : ℕ) :
-    unitBasisFinset d = Finset.univ.image (fun i : Fin d ↦ EuclideanSpace.single i (1 : ℝ)) :=
+    unitBasisFinset d = Finset.univ.image (fun i : Fin d ↦ EuclideanSpace.single i (1 : ℝ)) := by
   rfl
 
 /-- Membership characterization for `unitBasisFinset`. -/
@@ -782,7 +787,7 @@ def dyadicThreshold {α : Type*} (f : α → ℝ) (y : ℝ) (x : α) : ℝ :=
 
 /-- Definitional expansion of `dyadicThreshold`. -/
 lemma dyadicThreshold_def {α : Type*} (f : α → ℝ) (y : ℝ) (x : α) :
-    dyadicThreshold f y x = if y < f x then 1 else -1 :=
+    dyadicThreshold f y x = if y < f x then 1 else -1 := by
   rfl
 
 /-- `dyadicThreshold f y x = 1` iff $y < f(x)$. -/
@@ -812,7 +817,7 @@ def dyadicThresholdSet {α : Type*} (f : α → ℝ) (y : ℝ) : Set α :=
 
 /-- Definitional expansion of `dyadicThresholdSet`. -/
 lemma dyadicThresholdSet_def {α : Type*} (f : α → ℝ) (y : ℝ) :
-    dyadicThresholdSet f y = { x | y < f x } :=
+    dyadicThresholdSet f y = { x | y < f x } := by
   rfl
 
 /-- Membership characterization for `dyadicThresholdSet`. -/
@@ -863,7 +868,7 @@ def affineLinearRealClass (d : ℕ) : Set (EuclideanSpace ℝ (Fin d) → ℝ) :
 /-- Definitional expansion of `affineLinearRealClass`. -/
 lemma affineLinearRealClass_def (d : ℕ) :
     affineLinearRealClass d =
-      { f | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), f = fun x ↦ ⟪w, x⟫_ℝ + b } :=
+      { f | ∃ (w : EuclideanSpace ℝ (Fin d)) (b : ℝ), f = fun x ↦ ⟪w, x⟫_ℝ + b } := by
   rfl
 
 /-- Membership characterization for `affineLinearRealClass`. -/

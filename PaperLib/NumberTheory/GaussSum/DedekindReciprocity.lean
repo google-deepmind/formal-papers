@@ -31,6 +31,11 @@ Kloosterman sums `GaussSum.etaInvCubeKloostermanSum`.
   `GaussSum.indexTwoJacobiKloostermanSum_sub_neg_eq_of_odd`: even-`r'` vanishing and exact
   $\eta^{-3}$-Kloosterman reduction of $K_c^{(2)}(0, 1, n', r'; \psi) -
   K_c^{(2)}(0, 1, n', -r'; \psi)$.
+
+## References
+
+* Helen W. J. Zhang, Ying Zhong, *Asymptotics for k-crank of k-colored partitions*,
+  arXiv:2304.06316 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,13 +269,14 @@ theorem shiftedGaussDiff_eq_gauss_dedekind {c : ℕ} (hc : 0 < c) {a : ℤ}
     (ha : Nat.Coprime a.natAbs c) {d : ℤ} (hd : a * d ≡ 1 [ZMOD (c : ℤ)]) (r : ℤ) :
     shiftedGaussDiff c a r =
       -2 * I * (TauCeti.kroneckerSym (-4) r : ℂ) * modAddExp (8 * (c : ℤ)) (d * (1 - r ^ 2)) *
-        exp (-3 * π * I * (dedekindSum a (c : ℤ) : ℂ)) := by
+        exp (-3 * π * I * (TauCeti.dedekindSum a (c : ℤ) : ℂ)) := by
   rw [shiftedGaussDiff_eq_neg_two_mul_dedekindPhaseTerm hc ha hd r, dedekindPhaseTerm_def]; ring
 
 /-- Inverse-free specialization of Gauss–Dedekind reciprocity at $r = 1$: for $c > 0$ and
 $\gcd(|a|, c) = 1$, $F(c, a, 1) = -2 i\,e^{-3\pi i s(a, c)}$. -/
 theorem shiftedGaussDiff_one_right {c : ℕ} (hc : 0 < c) {a : ℤ} (ha : Nat.Coprime a.natAbs c) :
-    shiftedGaussDiff c a 1 = -2 * I * exp (-3 * π * I * (dedekindSum a (c : ℤ) : ℂ)) := by
+    shiftedGaussDiff c a 1 =
+      -2 * I * exp (-3 * π * I * (TauCeti.dedekindSum a (c : ℤ) : ℂ)) := by
   obtain ⟨d, hd⟩ := exists_int_inv_modEq_one ha
   rw [shiftedGaussDiff_eq_gauss_dedekind hc ha hd 1, one_pow, sub_self, mul_zero,
     modAddExp_zero_right, TauCeti.kroneckerSym_one_right, Int.cast_one, mul_one, mul_one]
@@ -318,13 +324,13 @@ theorem indexTwoJacobiKloostermanSum_sub_neg_eq_etaInvCubeKloostermanSum {c : �
       Int.modEq_iff_dvd.mpr ⟨d.gcdB c, by linarith⟩
     rw [shiftedGaussDiff_eq_gauss_dedekind hc hcop_gcdA hinv r',
       modAddExp_eight_mul_one_sub_sq hc (d : ℤ) hodd,
-      dedekindSum_eq_of_mul_modEq_one hinv]
+      TauCeti.dedekindSum_eq_of_mul_modEq_one hinv]
     have hexp : modAddExp (c : ℤ) (n' * (d : ℤ)) *
         modAddExp (c : ℤ) ((d : ℤ) * ((1 - r' ^ 2) / 8)) =
         modAddExp (c : ℤ) ((n' + (1 - r' ^ 2) / 8) * (d : ℤ)) := by
       rw [← modAddExp_add]; congr 1; ring
     linear_combination -2 * I * (TauCeti.kroneckerSym (-4) r' : ℂ) *
-      exp (-3 * π * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) * hexp
+      exp (-3 * π * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) * hexp
 
 /-- For odd $r' \in \mathbb{Z}$ and any $n' \in \mathbb{Z}$, $8$ divides $1 - (r'^2 - 8 n')$. -/
 theorem eight_dvd_one_sub_discr_of_odd {r' : ℤ} (hr' : Odd r') (n' : ℤ) :

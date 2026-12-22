@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import PaperLib.Analysis.Interpolation.HilbertRieszThorinLp
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -43,6 +44,11 @@ We prove under standard Lean axioms that:
 We also state the sharp matrix Riesz tensor bound predicate
 `MeasureTheory.RieszTensorMatrixSharpBound` and the Iwaniec--Sbordone conjecture
 `MeasureTheory.IwaniecSbordoneConjecture91` as canonical `Prop` definitions.
+
+## References
+
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -734,26 +740,29 @@ theorem rieszTensorVectorComplexLp_comp_self (d : ℕ) (hd : 2 ≤ d) (p : ℝ�
   let rhs := -rieszTensorVectorComplexLp d hd p hp hp_top
   change lhs = rhs
   apply DFunLike.coe_injective
-  have hdense : DenseRange (lpTwoSubmodule (E := EuclideanSpace ℂ (Fin d)) (p := p)
-      (μ := (volume : Measure (EuclideanSpace ℝ (Fin d))))).subtype :=
-    denseRange_subtype_val.2 (dense_lpTwoSubmodule hp_top)
+  have hdense : DenseRange (memLpSubmodule ℂ (E := EuclideanSpace ℂ (Fin d)) (p := p)
+      (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) 2).subtype := by
+    refine denseRange_subtypeVal.2 ?_
+    simpa only [mem_memLpSubmodule] using
+      Lp.dense_setOf_memLp (E := EuclideanSpace ℂ (Fin d)) (p := p)
+        (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) hp_top 2
   refine hdense.equalizer lhs.continuous rhs.continuous (funext fun g ↦ ?_)
   dsimp only [Function.comp_apply, Submodule.coe_subtype]
   set g₂ : Lp (EuclideanSpace ℂ (Fin d)) 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    lpTwoSubmodule.toL2 g
+    memLpSubmodule.toLp g
   have hg₂p : MemLp (g₂ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) p volume :=
-    (Lp.memLp g.1).ae_eq (lpTwoSubmodule.toL2_ae g).symm
-  have hgeq : hg₂p.toLp g₂ = g.1 := Lp.ext (hg₂p.coeFn_toLp.trans (lpTwoSubmodule.toL2_ae g))
-  have h1 : (rieszTensorVectorComplexLp d hd p hp hp_top g.1 :
+    memLpSubmodule.memLp_toLp g
+  have hgeq : hg₂p.toLp g₂ = g.val := Lp.ext (hg₂p.coeFn_toLp.trans (memLpSubmodule.toLp_ae g))
+  have h1 : (rieszTensorVectorComplexLp d hd p hp hp_top g.val :
       EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) =ᵐ[volume]
       rieszTensorVectorComplexLp d hd 2 (by norm_num) ENNReal.ofNat_ne_top g₂ := by
     simpa only [hgeq] using rieszTensorVectorComplexLp_apply_of_memLp d hd p hp hp_top g₂ hg₂p
   set Ag₂ := rieszTensorVectorComplexLp d hd 2 (by norm_num) ENNReal.ofNat_ne_top g₂
   have hAg₂p : MemLp (Ag₂ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) p volume :=
     (Lp.memLp _).ae_eq h1
-  have hAgeq : hAg₂p.toLp Ag₂ = rieszTensorVectorComplexLp d hd p hp hp_top g.1 :=
+  have hAgeq : hAg₂p.toLp Ag₂ = rieszTensorVectorComplexLp d hd p hp hp_top g.val :=
     Lp.ext (hAg₂p.coeFn_toLp.trans h1.symm)
-  have h2 : (lhs g.1 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) =ᵐ[volume]
+  have h2 : (lhs g.val : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) =ᵐ[volume]
       rieszTensorVectorComplexLp d hd 2 (by norm_num) ENNReal.ofNat_ne_top Ag₂ := by
     have h := rieszTensorVectorComplexLp_apply_of_memLp d hd p hp hp_top Ag₂ hAg₂p
     simpa only [hAgeq, lhs, ContinuousLinearMap.comp_apply] using h
@@ -762,9 +771,9 @@ theorem rieszTensorVectorComplexLp_comp_self (d : ℕ) (hd : 2 ≤ d) (p : ℝ�
     simpa [Ag₂] using h
   apply Lp.ext
   filter_upwards [h2, h1, Lp.coeFn_neg Ag₂,
-    Lp.coeFn_neg (rieszTensorVectorComplexLp d hd p hp hp_top g.1)] with x hx₁ hx₂ hx₃ hx₄
-  have hr : (rhs g.1 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) x =
-      -(rieszTensorVectorComplexLp d hd p hp hp_top g.1 :
+    Lp.coeFn_neg (rieszTensorVectorComplexLp d hd p hp hp_top g.val)] with x hx₁ hx₂ hx₃ hx₄
+  have hr : (rhs g.val : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) x =
+      -(rieszTensorVectorComplexLp d hd p hp hp_top g.val :
         EuclideanSpace ℝ (Fin d) → EuclideanSpace ℂ (Fin d)) x := by
     simpa [rhs] using hx₄
   rw [hr, hx₁, h2eq, hx₃, Pi.neg_apply, hx₂]
@@ -841,7 +850,7 @@ private theorem inner_rieszTensorVectorComplexLp_two (d : ℕ) (hd : 2 ≤ d)
       (p := 2) (q := 2) (fun a b : ℂ ↦ ⟪a, b⟫_ℂ) 1 continuous_inner
       (ae_of_all _ fun x ↦ by simpa using norm_inner_le_norm (𝕜 := ℂ) (u x) (v x)) zero_lt_one
     simp only [ENNReal.coe_one, one_mul] at h
-    exact memLp_iff.2
+    exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
       (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp u).eLpNorm_lt_top (Lp.memLp v).eLpNorm_lt_top))
   have hL : ⟪rieszTensorVectorComplexLp d hd 2 (by norm_num) ENNReal.ofNat_ne_top F, G⟫_ℂ =
       ∑ i : Fin d, ∑ j : Fin d, ⟪R i (R j (F_ j)), G_ i⟫_ℂ := by
@@ -992,7 +1001,7 @@ private theorem integrable_mul_of_holder_real {d : ℕ} {p q : ℝ≥0∞} [p.Ho
     (p := p) (q := q) (fun a b : ℝ ↦ a * b) 1 continuous_mul
     (ae_of_all _ fun x ↦ by simp [norm_mul]) zero_lt_one
   simp only [ENNReal.coe_one, one_mul] at h
-  exact memLp_iff.2
+  exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
     (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp f).eLpNorm_lt_top (Lp.memLp g).eLpNorm_lt_top))
 
 private theorem integrable_inner_of_holder_real {d : ℕ} {p q : ℝ≥0∞} [p.HolderConjugate q]
@@ -1005,7 +1014,7 @@ private theorem integrable_inner_of_holder_real {d : ℕ} {p q : ℝ≥0∞} [p.
     (p := p) (q := q) (fun a b : EuclideanSpace ℝ (Fin d) ↦ ⟪a, b⟫_ℝ) 1 continuous_inner
     (ae_of_all _ fun x ↦ by simpa using norm_inner_le_norm (𝕜 := ℝ) (F x) (G x)) zero_lt_one
   simp only [ENNReal.coe_one, one_mul] at h
-  exact memLp_iff.2
+  exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
     (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp F).eLpNorm_lt_top (Lp.memLp G).eLpNorm_lt_top))
 
 /-- $L^p$--$L^{p'}$ symmetry of the real vector Riesz tensor operator. -/
@@ -1112,7 +1121,12 @@ private theorem memLp_of_support_subset_ne_top {α E : Type*} [MeasurableSpace �
     · rw [Set.indicator_of_mem hx]
     · rw [Set.indicator_of_notMem hx]
       exact hsupp x fun hxs ↦ hx (subset_toMeasurable μ s hxs)
-  refine memLp_iff.2 ?_
+  rcases eq_or_ne q 0 with rfl | hq0
+  · refine memLp_zero_iff.2 ⟨hg.aestronglyMeasurable, (measure_mono ?_).trans_lt hs.lt_top⟩
+    intro x hx
+    by_contra hxs
+    exact hx (by simp [hsupp x hxs])
+  refine (memLp_iff_eLpNorm_of_ne_zero hq0).2 ?_
   rw [hEq, eLpNorm_indicator_eq_eLpNorm_restrict hs'_meas.nullMeasurableSet]
   have hle := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := μ.restrict s') (p := q) (q := ∞)
     le_top (hg.aestronglyMeasurable.restrict (s := s'))
@@ -1137,7 +1151,7 @@ private theorem opNorm_rieszReflectionLp_le_conj (d : ℕ) (hd : 2 ≤ d) {p q :
   have hC : eLpNorm (rieszReflectionLp d hd p hp hp_top F) p volume ≤
       ‖rieszReflectionLp d hd q hq hq_top‖ₑ * eLpNorm F p volume := by
     refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le
-      (𝕜 := ℝ) (q := p) (q' := q) hp_top fun g s hs hsupp hg_top ↦ ?_
+      (𝕜 := ℝ) (q := p) (q' := q) fun g s hs hsupp hg_top ↦ ?_
     have hgq : MemLp g q volume := memLp_of_support_subset_ne_top hs hsupp hg_top
     set G : Lp (EuclideanSpace ℝ (Fin d)) q (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
       hgq.toLp g

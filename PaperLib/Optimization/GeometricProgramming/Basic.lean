@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.GeometricProgramming.Defs
 public import PaperLib.Analysis.GibbsMeasuresAs.LogSumExp
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -10,16 +11,19 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # Monomials, Posynomials, and Standard-Form Geometric Programs
 
-Foundations for geometric programming over an arbitrary finite index type `ι`
-(`[Fintype ι]`):
+Bundled geometric programming structures and log-space convexification over an arbitrary finite
+index type `ι` (`[Fintype ι]`), built atop the canonical positive-orthant, log/exp, and
+monomial/posynomial hierarchy in `PaperLib.Optimization.GeometricProgramming.Defs`:
 
 1. **Positive orthant and coordinatewise log/exp**: `Optimization.positiveOrthant`,
-   `Optimization.coordExp`, `Optimization.coordLog`, bijectivity between `ι → ℝ` and
-   `Optimization.positiveOrthant ι`, and basic algebraic/order identities.
+   `Optimization.coordExp`, and `Optimization.coordLog` (factored onto `StrictPosOrthant`,
+   `expVec`, and `logVec`), together with bijectivity between `ι → ℝ` and
+   `Optimization.positiveOrthant ι`.
 2. **Monomials and posynomials**: `Optimization.Monomial`, `Optimization.Posynomial`, evaluation
-   (`Monomial.eval`, `Posynomial.eval`), strict positivity on `positiveOrthant ι`, and exact
-   log-space affine and log-sum-exp formulas (`Monomial.log_eval_coordExp`,
-   `Posynomial.log_eval_coordExp`).
+   (`Monomial.eval`, `Posynomial.eval` factored onto `evalMonomial`), bridge lemmas to
+   `IsMonomialFun`, `IsPosynomialFun`, and `IsStrictPosynomialFun`, strict positivity on
+   `positiveOrthant ι`, and exact log-space affine and log-sum-exp formulas
+   (`Monomial.log_eval_coordExp`, `Posynomial.log_eval_coordExp`).
 3. **Convexity of transformed posynomials and geometric programs**: global convexity of
    `y ↦ Real.log (p.eval (coordExp y))` (`Posynomial.convexOn_univ_log_eval_coordExp`), convexity
    of sublevel sets (`Posynomial.convex_sublevel_log_eval_coordExp`), affine hyperplane/half-space
@@ -27,8 +31,8 @@ Foundations for geometric programming over an arbitrary finite index type `ι`
    optimality equivalence (`GeometricProgram.isFeasible_coordExp_iff`,
    `GeometricProgram.isPrimalOpt_coordExp_iff`), and convexity of the transformed GP feasible set
    (`GeometricProgram.convex_logFeasibleSet`).
-4. **Concrete `Fin 2` witnesses**: convexity of a nontrivial two-variable posynomial in log-space
-   and primal non-convexity of a posynomial sublevel set.
+4. **Concrete `Fin 2` witness**: primal non-convexity of a posynomial sublevel set whose
+   log-transformed sublevel set is convex.
 
 ## Main declarations
 
@@ -39,11 +43,13 @@ Foundations for geometric programming over an arbitrary finite index type `ι`
   `Optimization.coordLog_coordExp`, `Optimization.coordExp_coordLog`,
   `Optimization.coordExp_injective`.
 - `Optimization.Monomial`, `Optimization.Monomial.eval`, `Optimization.Monomial.eval_def`,
-  `Optimization.Monomial.eval_pos`, `Optimization.Monomial.eval_coordExp`,
-  `Optimization.Monomial.log_eval_coordExp`, `Optimization.Monomial.eval_coordExp_eq_one_iff`,
+  `Optimization.Monomial.isMonomialFun`, `Optimization.Monomial.eval_pos`,
+  `Optimization.Monomial.eval_coordExp`, `Optimization.Monomial.log_eval_coordExp`,
+  `Optimization.Monomial.eval_coordExp_eq_one_iff`,
   `Optimization.Monomial.eval_coordExp_le_one_iff`,
   `Optimization.Monomial.convex_logEqZeroSet`, `Optimization.Monomial.convex_logLeZeroSet`.
 - `Optimization.Posynomial`, `Optimization.Posynomial.eval`, `Optimization.Posynomial.eval_def`,
+  `Optimization.Posynomial.isPosynomialFun`, `Optimization.Posynomial.isStrictPosynomialFun`,
   `Optimization.Posynomial.eval_pos`, `Optimization.Posynomial.eval_coordExp`,
   `Optimization.Posynomial.log_eval_coordExp`, `Optimization.Posynomial.log_eval_coordExp_le_iff`,
   `Optimization.Posynomial.convexOn_univ_log_eval_coordExp`,
@@ -54,11 +60,15 @@ Foundations for geometric programming over an arbitrary finite index type `ι`
   `Optimization.GeometricProgram.convex_logFeasibleSet`,
   `Optimization.GeometricProgram.IsPrimalOpt`, `Optimization.GeometricProgram.IsLogOpt`,
   `Optimization.GeometricProgram.isPrimalOpt_coordExp_iff`.
-- `Optimization.exists_nonconvex_primal_posynomial_sublevel_fin2`,
-  `Optimization.exists_convex_log_gp_witness_fin2`.
+- `Optimization.exists_nonconvex_primal_posynomial_sublevel_fin2`.
+
+## References
+
+* Cody Karcher, Robert Haimes, *A Method of Sequential Log-Convex Programming for Engineering
+  Design*, arXiv:2201.08436 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set BigOperators
 
@@ -71,16 +81,19 @@ section CoordExpLog
 variable {ι : Type*}
 
 /-- The open positive orthant $\{x : \iota \to \mathbb{R} \mid \forall i,\, 0 < x_i\}$. -/
-def positiveOrthant (ι : Type*) : Set (ι → ℝ) := {x | ∀ i, 0 < x i}
+@[expose] def positiveOrthant (ι : Type*) : Set (ι → ℝ) :=
+  StrictPosOrthant ι
 
 /-- Definitional unfolding of `Optimization.positiveOrthant`. -/
 lemma positiveOrthant_def : positiveOrthant ι = {x : ι → ℝ | ∀ i, 0 < x i} := rfl
 
 @[simp, grind =]
-lemma mem_positiveOrthant_iff {x : ι → ℝ} : x ∈ positiveOrthant ι ↔ ∀ i, 0 < x i := Iff.rfl
+lemma mem_positiveOrthant_iff {x : ι → ℝ} :
+    x ∈ positiveOrthant ι ↔ ∀ i, 0 < x i := Iff.rfl
 
 /-- Componentwise exponential map `y ↦ (fun i ↦ Real.exp (y i))`. -/
-noncomputable def coordExp (y : ι → ℝ) : ι → ℝ := fun i ↦ Real.exp (y i)
+@[expose] noncomputable def coordExp (y : ι → ℝ) : ι → ℝ :=
+  expVec y
 
 /-- Definitional unfolding of `Optimization.coordExp`. -/
 lemma coordExp_def (y : ι → ℝ) : coordExp y = fun i ↦ Real.exp (y i) := rfl
@@ -89,7 +102,8 @@ lemma coordExp_def (y : ι → ℝ) : coordExp y = fun i ↦ Real.exp (y i) := r
 lemma coordExp_apply (y : ι → ℝ) (i : ι) : coordExp y i = Real.exp (y i) := rfl
 
 /-- Componentwise logarithm map `x ↦ (fun i ↦ Real.log (x i))`. -/
-noncomputable def coordLog (x : ι → ℝ) : ι → ℝ := fun i ↦ Real.log (x i)
+@[expose] noncomputable def coordLog (x : ι → ℝ) : ι → ℝ :=
+  logVec x
 
 /-- Definitional unfolding of `Optimization.coordLog`. -/
 lemma coordLog_def (x : ι → ℝ) : coordLog x = fun i ↦ Real.log (x i) := rfl
@@ -99,42 +113,36 @@ lemma coordLog_apply (x : ι → ℝ) (i : ι) : coordLog x i = Real.log (x i) :
 
 /-- Every image point `coordExp y` lies in `positiveOrthant ι`. -/
 theorem coordExp_mem_positiveOrthant (y : ι → ℝ) : coordExp y ∈ positiveOrthant ι :=
-  fun i ↦ Real.exp_pos (y i)
+  expVec_mem_strictPosOrthant y
 
 /-- Left inverse identity `coordLog (coordExp y) = y`. -/
 @[simp, grind =]
-theorem coordLog_coordExp (y : ι → ℝ) : coordLog (coordExp y) = y := by
-  ext i
-  exact Real.log_exp (y i)
+theorem coordLog_coordExp (y : ι → ℝ) : coordLog (coordExp y) = y :=
+  logVec_expVec y
 
 /-- Right inverse identity `coordExp (coordLog x) = x` on `positiveOrthant ι`. -/
 theorem coordExp_coordLog {x : ι → ℝ} (hx : x ∈ positiveOrthant ι) :
-    coordExp (coordLog x) = x := by
-  ext i
-  exact Real.exp_log (hx i)
+    coordExp (coordLog x) = x :=
+  expVec_logVec hx
 
 /-- `coordExp` is injective on `ι → ℝ`. -/
-theorem coordExp_injective : Function.Injective (coordExp (ι := ι)) := by
-  intro y₁ y₂ h
-  have := congrArg coordLog h
-  simpa using this
+theorem coordExp_injective : Function.Injective (coordExp (ι := ι)) :=
+  expVec_injective
 
 /-- `coordExp` maps `0` to the all-ones vector `1`. -/
 @[simp, grind =]
-theorem coordExp_zero : coordExp (0 : ι → ℝ) = 1 := by
-  ext i
-  simp [coordExp_apply]
+theorem coordExp_zero : coordExp (0 : ι → ℝ) = 1 :=
+  expVec_zero
 
 /-- `coordLog` maps `1` to `0`. -/
 @[simp, grind =]
-theorem coordLog_one : coordLog (1 : ι → ℝ) = 0 := by
-  ext i
-  simp [coordLog_apply]
+theorem coordLog_one : coordLog (1 : ι → ℝ) = 0 :=
+  logVec_one
 
 /-- Componentwise product identity `coordExp (y + d) i = coordExp y i * coordExp d i`. -/
 theorem coordExp_add_apply (y d : ι → ℝ) (i : ι) :
     coordExp (y + d) i = coordExp y i * coordExp d i :=
-  Real.exp_add (y i) (d i)
+  expVec_add_apply y d i
 
 end CoordExpLog
 
@@ -156,28 +164,28 @@ namespace Monomial
 variable {ι : Type*} [Fintype ι]
 
 /-- Evaluation of a monomial $m(x) = c \prod_{i \in \iota} x_i^{a_i}$. -/
-noncomputable def eval (m : Monomial ι) (x : ι → ℝ) : ℝ :=
-  m.coeff * ∏ i : ι, (x i) ^ (m.exp i)
+@[expose] noncomputable def eval (m : Monomial ι) (x : ι → ℝ) : ℝ :=
+  evalMonomial m.coeff m.exp x
 
 /-- Definitional unfolding of `Monomial.eval`. -/
 lemma eval_def (m : Monomial ι) (x : ι → ℝ) :
     m.eval x = m.coeff * ∏ i : ι, (x i) ^ (m.exp i) := rfl
 
+/-- Every bundled `Monomial` defines a generalized monomial function `IsMonomialFun m.eval`. -/
+theorem isMonomialFun (m : Monomial ι) : IsMonomialFun m.eval :=
+  isMonomialFun_evalMonomial m.coeff_pos m.exp
+
 /-- On `positiveOrthant ι`, every monomial takes strictly positive values. -/
 theorem eval_pos (m : Monomial ι) {x : ι → ℝ} (hx : x ∈ positiveOrthant ι) :
     0 < m.eval x :=
-  mul_pos m.coeff_pos (Finset.prod_pos fun i _ ↦ Real.rpow_pos_of_pos (hx i) (m.exp i))
+  evalMonomial_pos m.coeff_pos m.exp hx
 
 /-- Exponential form of a monomial in log-space:
 `m.eval (coordExp y) = Real.exp (m.exp ⬝ᵥ y + Real.log m.coeff)`. -/
 theorem eval_coordExp (m : Monomial ι) (y : ι → ℝ) :
     m.eval (coordExp y) = Real.exp (m.exp ⬝ᵥ y + Real.log m.coeff) := by
-  rw [eval_def, dotProduct]
-  have hprod : ∏ i : ι, (coordExp y i) ^ (m.exp i) = Real.exp (∑ i : ι, m.exp i * y i) := by
-    rw [Real.exp_sum]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [coordExp_apply, ← Real.exp_mul, mul_comm]
-  rw [hprod, Real.exp_add, Real.exp_log m.coeff_pos, mul_comm]
+  simpa [eval, coordExp, dotProduct, add_comm] using
+    evalMonomial_expVec_eq_exp m.coeff_pos m.exp y
 
 /-- Affine identity for the log-transformed monomial:
 `Real.log (m.eval (coordExp y)) = m.exp ⬝ᵥ y + Real.log m.coeff`. -/
@@ -210,14 +218,17 @@ theorem convex_logEqZeroSet (m : Monomial ι) :
       = (1 - (a + b)) * Real.log m.coeff := by ring
     _ = 0 := by rw [hab]; ring
 
-/-- The log-space inequality constraint set `{y | Real.log (m.eval (coordExp y)) ≤ 0}` is convex. -/
+/-- The log-space inequality constraint set `{y | Real.log (m.eval (coordExp y)) ≤ 0}` is
+convex. -/
 theorem convex_logLeZeroSet (m : Monomial ι) :
     Convex ℝ {y : ι → ℝ | Real.log (m.eval (coordExp y)) ≤ 0} := by
   intro y₁ hy₁ y₂ hy₂ a b ha hb hab
   simp only [Set.mem_ofPred_eq, log_eval_coordExp] at hy₁ hy₂ ⊢
   rw [dotProduct_add, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
-  have h1 : a * (m.exp ⬝ᵥ y₁ + Real.log m.coeff) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos ha hy₁
-  have h2 : b * (m.exp ⬝ᵥ y₂ + Real.log m.coeff) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hb hy₂
+  have h1 : a * (m.exp ⬝ᵥ y₁ + Real.log m.coeff) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos ha hy₁
+  have h2 : b * (m.exp ⬝ᵥ y₂ + Real.log m.coeff) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos hb hy₂
   have hcomb : a * (m.exp ⬝ᵥ y₁) + b * (m.exp ⬝ᵥ y₂) + Real.log m.coeff =
       a * (m.exp ⬝ᵥ y₁ + Real.log m.coeff) + b * (m.exp ⬝ᵥ y₂ + Real.log m.coeff) := by
     calc
@@ -241,17 +252,37 @@ namespace Posynomial
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- Evaluation of a posynomial $p(x) = \sum_{k \in \kappa} m_k(x)$. -/
-noncomputable def eval (p : Posynomial ι κ) (x : ι → ℝ) : ℝ :=
+@[expose] noncomputable def eval (p : Posynomial ι κ) (x : ι → ℝ) : ℝ :=
   ∑ k : κ, (p.terms k).eval x
 
 /-- Definitional unfolding of `Posynomial.eval`. -/
 lemma eval_def (p : Posynomial ι κ) (x : ι → ℝ) :
     p.eval x = ∑ k : κ, (p.terms k).eval x := rfl
 
-/-- On `positiveOrthant ι`, every posynomial with nonempty term index `κ` is strictly positive. -/
-theorem eval_pos [Nonempty κ] (p : Posynomial ι κ) {x : ι → ℝ} (hx : x ∈ positiveOrthant ι) :
+/-- Every bundled `Posynomial` defines a posynomial function `IsPosynomialFun p.eval`. -/
+theorem isPosynomialFun (p : Posynomial ι κ) : IsPosynomialFun p.eval := by
+  let e := Fintype.equivFin κ
+  refine ⟨Fintype.card κ, fun t ↦ (p.terms (e.symm t)).coeff,
+    fun t ↦ (p.terms (e.symm t)).exp, fun t ↦ (p.terms (e.symm t)).coeff_pos.le,
+    fun x _ ↦ ?_⟩
+  exact (Equiv.sum_comp e.symm (fun k ↦ (p.terms k).eval x)).symm
+
+/-- Every bundled `Posynomial` with nonempty term index `κ` satisfies
+`IsStrictPosynomialFun p.eval`. -/
+theorem isStrictPosynomialFun [Nonempty κ] (p : Posynomial ι κ) :
+    IsStrictPosynomialFun p.eval := by
+  let e := Fintype.equivFin κ
+  refine ⟨Fintype.card κ, fun t ↦ (p.terms (e.symm t)).coeff,
+    fun t ↦ (p.terms (e.symm t)).exp, Fintype.card_pos,
+    fun t ↦ (p.terms (e.symm t)).coeff_pos, fun x _ ↦ ?_⟩
+  exact (Equiv.sum_comp e.symm (fun k ↦ (p.terms k).eval x)).symm
+
+/-- On `positiveOrthant ι`, every posynomial with nonempty term index `κ` is strictly
+positive. -/
+theorem eval_pos [Nonempty κ] (p : Posynomial ι κ) {x : ι → ℝ}
+    (hx : x ∈ positiveOrthant ι) :
     0 < p.eval x :=
-  Finset.sum_pos (fun k _ ↦ (p.terms k).eval_pos hx) Finset.univ_nonempty
+  p.isStrictPosynomialFun.pos hx
 
 /-- Exponential sum representation of a posynomial in log-space. -/
 theorem eval_coordExp (p : Posynomial ι κ) (y : ι → ℝ) :
@@ -274,7 +305,8 @@ theorem log_eval_coordExp_le_iff [Nonempty κ] (p : Posynomial ι κ) (y : ι �
     Real.log (p.eval (coordExp y)) ≤ t ↔ p.eval (coordExp y) ≤ Real.exp t :=
   Real.log_le_iff_le_exp (p.eval_pos (coordExp_mem_positiveOrthant y))
 
-/-- Equivalence `p.eval (coordExp y) ≤ 1 ↔ Real.log (p.eval (coordExp y)) ≤ 0` for nonempty `κ`. -/
+/-- Equivalence `p.eval (coordExp y) ≤ 1 ↔ Real.log (p.eval (coordExp y)) ≤ 0` for nonempty
+`κ`. -/
 theorem eval_coordExp_le_one_iff [Nonempty κ] (p : Posynomial ι κ) (y : ι → ℝ) :
     p.eval (coordExp y) ≤ 1 ↔ Real.log (p.eval (coordExp y)) ≤ 0 := by
   simpa only [Real.exp_zero] using (p.log_eval_coordExp_le_iff y 0).symm
@@ -285,13 +317,16 @@ theorem convexOn_univ_log_eval_coordExp [Nonempty κ] (p : Posynomial ι κ) :
     ConvexOn ℝ Set.univ (fun y : ι → ℝ ↦ Real.log (p.eval (coordExp y))) := by
   refine ⟨convex_univ, fun y₁ _ y₂ _ a b ha hb hab ↦ ?_⟩
   simp only [log_eval_coordExp]
-  have haff : (fun k : κ ↦ (p.terms k).exp ⬝ᵥ (a • y₁ + b • y₂) + Real.log (p.terms k).coeff) =
+  have haff :
+      (fun k : κ ↦
+        (p.terms k).exp ⬝ᵥ (a • y₁ + b • y₂) + Real.log (p.terms k).coeff) =
       a • (fun k : κ ↦ (p.terms k).exp ⬝ᵥ y₁ + Real.log (p.terms k).coeff) +
         b • (fun k : κ ↦ (p.terms k).exp ⬝ᵥ y₂ + Real.log (p.terms k).coeff) := by
     ext k
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, dotProduct_add, dotProduct_smul]
     calc
-      a * ((p.terms k).exp ⬝ᵥ y₁) + b * ((p.terms k).exp ⬝ᵥ y₂) + Real.log (p.terms k).coeff
+      a * ((p.terms k).exp ⬝ᵥ y₁) + b * ((p.terms k).exp ⬝ᵥ y₂) +
+          Real.log (p.terms k).coeff
         = a * ((p.terms k).exp ⬝ᵥ y₁) + b * ((p.terms k).exp ⬝ᵥ y₂) +
             (a + b) * Real.log (p.terms k).coeff := by rw [hab, one_mul]
       _ = a * ((p.terms k).exp ⬝ᵥ y₁ + Real.log (p.terms k).coeff) +
@@ -332,7 +367,8 @@ variable [Fintype ι] [∀ j, Fintype (κIneq j)]
 /-- Primal feasibility of `x : ι → ℝ` for a geometric program `G`:
 `x ∈ positiveOrthant ι`, every monomial equality equals `1`, and every posynomial inequality
 is at most `1`. -/
-def IsFeasible (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι → ℝ) : Prop :=
+@[expose] def IsFeasible
+    (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι → ℝ) : Prop :=
   x ∈ positiveOrthant ι ∧
     (∀ i, (G.eqCon i).eval x = 1) ∧
     (∀ j, (G.ineqCon j).eval x ≤ 1)
@@ -354,7 +390,8 @@ lemma isFeasible_iff (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι 
 /-- Log-space feasibility of `y : ι → ℝ` for the convexified geometric program:
 `Real.log ((G.eqCon i).eval (coordExp y)) = 0` and
 `Real.log ((G.ineqCon j).eval (coordExp y)) ≤ 0`. -/
-def IsLogFeasible (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (y : ι → ℝ) : Prop :=
+@[expose] def IsLogFeasible
+    (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (y : ι → ℝ) : Prop :=
   (∀ i, Real.log ((G.eqCon i).eval (coordExp y)) = 0) ∧
     (∀ j, Real.log ((G.ineqCon j).eval (coordExp y)) ≤ 0)
 
@@ -371,7 +408,8 @@ lemma isLogFeasible_iff (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (y : 
         (∀ j, Real.log ((G.ineqCon j).eval (coordExp y)) ≤ 0) := Iff.rfl
 
 /-- The log-space feasible set `{y | G.IsLogFeasible y}`. -/
-def logFeasibleSet (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) : Set (ι → ℝ) :=
+@[expose] def logFeasibleSet
+    (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) : Set (ι → ℝ) :=
   {y | G.IsLogFeasible y}
 
 /-- Definitional unfolding of `GeometricProgram.logFeasibleSet`. -/
@@ -422,7 +460,8 @@ variable {ι κ₀ ιEq ιIneq : Type*} {κIneq : ιIneq → Type*}
 variable [Fintype ι] [Fintype κ₀] [∀ j, Fintype (κIneq j)]
 
 /-- Primal global optimality of `x` for a geometric program `G`. -/
-def IsPrimalOpt (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι → ℝ) : Prop :=
+@[expose] def IsPrimalOpt
+    (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι → ℝ) : Prop :=
   G.IsFeasible x ∧ ∀ x', G.IsFeasible x' → G.obj.eval x ≤ G.obj.eval x'
 
 /-- Definitional unfolding of `GeometricProgram.IsPrimalOpt`. -/
@@ -436,7 +475,7 @@ lemma isPrimalOpt_iff (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (x : ι
       G.IsFeasible x ∧ ∀ x', G.IsFeasible x' → G.obj.eval x ≤ G.obj.eval x' := Iff.rfl
 
 /-- Log-space global optimality of `y` for the convexified geometric program. -/
-def IsLogOpt (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (y : ι → ℝ) : Prop :=
+@[expose] def IsLogOpt (G : GeometricProgram ι κ₀ ιEq ιIneq κIneq) (y : ι → ℝ) : Prop :=
   G.IsLogFeasible y ∧
     ∀ y', G.IsLogFeasible y' →
       Real.log (G.obj.eval (coordExp y)) ≤ Real.log (G.obj.eval (coordExp y'))
@@ -513,7 +552,7 @@ theorem exists_nonconvex_primal_posynomial_sublevel_fin2 :
 
 /-- Concrete `Fin 2` geometric-program witness verifying convexity of the log-space objective and
 feasible set together with explicit feasibility and optimality equivalence. -/
-theorem exists_convex_log_gp_witness_fin2 :
+private theorem exists_convex_log_gp_witness_fin2 :
     ∃ G : GeometricProgram (Fin 2) (Fin 2) (Fin 1) (Fin 1) (fun _ ↦ Fin 2),
       ConvexOn ℝ Set.univ (fun y ↦ Real.log (G.obj.eval (coordExp y))) ∧
       Convex ℝ G.logFeasibleSet ∧

@@ -47,6 +47,12 @@ simple graphs under standard Lean axioms:
   `SimpleGraph.sum_not_hasIndepTransversal_of_distributePartMap`,
   `SimpleGraph.sum_isBipartiteWith`
 - `SimpleGraph.IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right`
+
+## References
+
+* Stijn Cambie, Penny Haxell, Ross J. Kang, Ronen Wdowinski, *A precise condition for
+  independent transversals in bipartite covers*, arXiv:2308.14778 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -751,14 +757,14 @@ def distributePartMap (L₁ : ι₁ → Set W₁) (L₂ : ι₂ → Set W₂) (j
     ι₁ ⊕ {j : ι₂ // j ≠ j₀} → Set (W₁ ⊕ W₂) :=
   Sum.elim
     (fun i ↦ Sum.inl '' L₁ i ∪ Sum.inr '' (L₂ j₀ ∩ φ ⁻¹' {i}))
-    (fun j ↦ Sum.inr '' L₂ j.1)
+    (fun j ↦ Sum.inr '' L₂ j.val)
 
 /-- Definitional expansion of `SimpleGraph.distributePartMap`. -/
 lemma distributePartMap_def (L₁ : ι₁ → Set W₁) (L₂ : ι₂ → Set W₂) (j₀ : ι₂) (φ : W₂ → ι₁) :
     distributePartMap L₁ L₂ j₀ φ =
       Sum.elim
         (fun i ↦ Sum.inl '' L₁ i ∪ Sum.inr '' (L₂ j₀ ∩ φ ⁻¹' {i}))
-        (fun j ↦ Sum.inr '' L₂ j.1) := by
+        (fun j ↦ Sum.inr '' L₂ j.val) := by
   unfold distributePartMap
   rfl
 
@@ -775,7 +781,7 @@ theorem mem_distributePartMap_inl {L₁ : ι₁ → Set W₁} {L₂ : ι₂ → 
 @[simp, grind =]
 theorem mem_distributePartMap_inr {L₁ : ι₁ → Set W₁} {L₂ : ι₂ → Set W₂} {j₀ : ι₂} {φ : W₂ → ι₁}
     {j : {j : ι₂ // j ≠ j₀}} {x : W₁ ⊕ W₂} :
-    x ∈ distributePartMap L₁ L₂ j₀ φ (Sum.inr j) ↔ x ∈ Sum.inr '' L₂ j.1 := by
+    x ∈ distributePartMap L₁ L₂ j₀ φ (Sum.inr j) ↔ x ∈ Sum.inr '' L₂ j.val := by
   unfold distributePartMap
   rfl
 
@@ -800,15 +806,17 @@ theorem isPartitionMap_distributePartMap {L₁ : ι₁ → Set W₁} {L₂ : ι�
       obtain ⟨b₂, hb₂, rfl⟩ := hx₂
       rcases hx₁ with ⟨_, _, h⟩ | ⟨b₁, ⟨hb₁, _⟩, h⟩
       · cases h
-      · exact Set.disjoint_left.mp (hL₂.pairwiseDisjoint j₂.2.symm) hb₁ ((Sum.inr.inj h) ▸ hb₂)
+      · exact Set.disjoint_left.mp (hL₂.pairwiseDisjoint j₂.property.symm) hb₁
+          ((Sum.inr.inj h) ▸ hb₂)
     · refine Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_
       rw [mem_distributePartMap_inr] at hx₁
       rw [mem_distributePartMap_inl] at hx₂
       obtain ⟨b₁, hb₁, rfl⟩ := hx₁
       rcases hx₂ with ⟨_, _, h⟩ | ⟨b₂, ⟨hb₂, _⟩, h⟩
       · cases h
-      · exact Set.disjoint_left.mp (hL₂.pairwiseDisjoint j₁.2) hb₁ ((Sum.inr.inj h).symm ▸ hb₂)
-    · have hj : j₁.1 ≠ j₂.1 := fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))
+      · exact Set.disjoint_left.mp (hL₂.pairwiseDisjoint j₁.property) hb₁
+          ((Sum.inr.inj h).symm ▸ hb₂)
+    · have hj : j₁.val ≠ j₂.val := fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))
       refine Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_
       rw [mem_distributePartMap_inr] at hx₁ hx₂
       obtain ⟨b₁, hb₁, rfl⟩ := hx₁
@@ -817,7 +825,7 @@ theorem isPartitionMap_distributePartMap {L₁ : ι₁ → Set W₁} {L₂ : ι�
   · rintro (i | j)
     · obtain ⟨a, ha⟩ := hL₁.nonempty i
       exact ⟨Sum.inl a, mem_distributePartMap_inl.mpr (Or.inl ⟨a, ha, rfl⟩)⟩
-    · obtain ⟨b, hb⟩ := hL₂.nonempty j.1
+    · obtain ⟨b, hb⟩ := hL₂.nonempty j.val
       exact ⟨Sum.inr b, mem_distributePartMap_inr.mpr ⟨b, hb, rfl⟩⟩
   · ext (a | b)
     · simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
@@ -849,8 +857,8 @@ theorem ncard_distributePartMap_inl [Finite W₁] [Finite W₂] {L₁ : ι₁ �
 /-- Cardinality of a right-indexed part of `SimpleGraph.distributePartMap`. -/
 theorem ncard_distributePartMap_inr {L₁ : ι₁ → Set W₁} {L₂ : ι₂ → Set W₂}
     (j₀ : ι₂) (φ : W₂ → ι₁) (j : {j : ι₂ // j ≠ j₀}) :
-    (distributePartMap L₁ L₂ j₀ φ (Sum.inr j)).ncard = (L₂ j.1).ncard := by
-  have heq : distributePartMap L₁ L₂ j₀ φ (Sum.inr j) = Sum.inr '' L₂ j.1 :=
+    (distributePartMap L₁ L₂ j₀ φ (Sum.inr j)).ncard = (L₂ j.val).ncard := by
+  have heq : distributePartMap L₁ L₂ j₀ φ (Sum.inr j) = Sum.inr '' L₂ j.val :=
     Set.ext fun _ ↦ mem_distributePartMap_inr
   rw [heq, Set.ncard_image_of_injective _ Sum.inr_injective]
 
@@ -883,7 +891,7 @@ theorem sum_not_hasIndepTransversal_of_distributePartMap {H : SimpleGraph W₁}
       · exact False.elim (histar a ha haeq.symm)
       · exact ⟨b, hb, hbeq.symm⟩
     obtain ⟨b₀, hb₀, hfb₀⟩ := h_inr_b₀
-    have h_inr_j : ∀ j : {j : ι₂ // j ≠ j₀}, ∃ b ∈ L₂ j.1, f (Sum.inr j) = Sum.inr b :=
+    have h_inr_j : ∀ j : {j : ι₂ // j ≠ j₀}, ∃ b ∈ L₂ j.val, f (Sum.inr j) = Sum.inr b :=
       fun j ↦
         let ⟨b, hb, hbeq⟩ := mem_distributePartMap_inr.mp (hfmem (Sum.inr j))
         ⟨b, hb, hbeq.symm⟩
@@ -957,27 +965,28 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
   have hbip_H := hcov_un.2.2.2.1
   let V_A := {v : V // v ∈ A_G}
   let W_A := {a : W // a ∈ A_H}
-  let L_A : V_A → Set W_A := fun v ↦ {a : W_A | a.1 ∈ L v.1}
+  let L_A : V_A → Set W_A := fun v ↦ {a : W_A | a.val ∈ L v.val}
   have hL_A : IsPartitionMap L_A := by
     refine (isPartitionMap_iff _).mpr ⟨fun v₁ v₂ hv ↦ Set.disjoint_left.mpr fun a ha₁ ha₂ ↦
       Set.disjoint_left.mp (hpart.pairwiseDisjoint (fun h ↦ hv (Subtype.ext h))) ha₁ ha₂,
-      fun v ↦ let ⟨x, hx⟩ := hpart.nonempty v.1; ⟨⟨x, (hcov.mem_left_iff hx).mpr v.2⟩, hx⟩, ?_⟩
+      fun v ↦ let ⟨x, hx⟩ :=
+          hpart.nonempty v.val; ⟨⟨x, (hcov.mem_left_iff hx).mpr v.property⟩, hx⟩, ?_⟩
     ext a
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    have ha_union : a.1 ∈ ⋃ v ∈ A_G, L v := by rw [hcov.iUnion_left_eq]; exact a.2
+    have ha_union : a.val ∈ ⋃ v ∈ A_G, L v := by rw [hcov.iUnion_left_eq]; exact a.property
     obtain ⟨v, hv, hav⟩ := Set.mem_iUnion₂.mp ha_union
     exact ⟨⟨v, hv⟩, hav⟩
   have hsize_A : ∀ v : V_A, 2 * D ^ 2 ≤ (L_A v).ncard := fun v ↦ by
-    have himg : Subtype.val '' L_A v = L v.1 := by
+    have himg : Subtype.val '' L_A v = L v.val := by
       ext x
       simp only [Set.mem_image, L_A]
       exact ⟨fun ⟨a, ha, hax⟩ ↦ hax ▸ ha,
-        fun hx ↦ ⟨⟨x, (hcov.mem_left_iff hx).mpr v.2⟩, hx, rfl⟩⟩
+        fun hx ↦ ⟨⟨x, (hcov.mem_left_iff hx).mpr v.property⟩, hx, rfl⟩⟩
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg]
-    exact hA v.1 v.2
+    exact hA v.val v.property
   let H' : SimpleGraph W_A :=
     { Adj := fun z₁ z₂ ↦ z₁ ≠ z₂ ∧
-        ∃ w ∈ B_G, ∃ y₁ ∈ L w, ∃ y₂ ∈ L w, y₁ ≠ y₂ ∧ H.Adj z₁.1 y₁ ∧ H.Adj z₂.1 y₂
+        ∃ w ∈ B_G, ∃ y₁ ∈ L w, ∃ y₂ ∈ L w, y₁ ≠ y₂ ∧ H.Adj z₁.val y₁ ∧ H.Adj z₂.val y₂
       symm := ⟨fun _ _ ⟨hne, w, hw, y₁, hy₁, y₂, hy₂, hyne, h1, h2⟩ ↦
         ⟨hne.symm, w, hw, y₂, hy₂, y₁, hy₁, hyne.symm, h2, h1⟩⟩
       loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩ }
@@ -985,10 +994,10 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
     let part : W → V := fun y ↦ (hpart.existsUnique_mem y).choose
     have hmem_part : ∀ y : W, y ∈ L (part y) := fun y ↦ (hpart.existsUnique_mem y).choose_spec.1
     let other : W → Finset W := fun y₁ ↦ (Set.toFinite (L (part y₁))).toFinset.erase y₁
-    have hother_card : ∀ y₁ ∈ H.neighborFinset z.1, (other y₁).card = 1 := fun y₁ hy₁ ↦ by
-      have hadj := (H.mem_neighborFinset z.1 y₁).mp hy₁
+    have hother_card : ∀ y₁ ∈ H.neighborFinset z.val, (other y₁).card = 1 := fun y₁ hy₁ ↦ by
+      have hadj := (H.mem_neighborFinset z.val y₁).mp hy₁
       have hpartB : part y₁ ∈ B_G :=
-        (hcov.mem_right_iff (hmem_part y₁)).mp (hbip_H.mem_of_mem_adj z.2 hadj)
+        (hcov.mem_right_iff (hmem_part y₁)).mp (hbip_H.mem_of_mem_adj z.property hadj)
       have hcard2 : (Set.toFinite (L (part y₁))).toFinset.card = 2 := by
         rw [← Set.ncard_eq_toFinset_card (L (part y₁)) (Set.toFinite _)]
         exact hB (part y₁) hpartB
@@ -997,37 +1006,37 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
       rw [show other y₁ = (Set.toFinite (L (part y₁))).toFinset.erase y₁ from rfl,
         Finset.card_erase_of_mem hy₁_mem, hcard2]
     let target : Finset W :=
-      (H.neighborFinset z.1).biUnion fun y₁ ↦ (other y₁).biUnion fun y₂ ↦ H.neighborFinset y₂
+      (H.neighborFinset z.val).biUnion fun y₁ ↦ (other y₁).biUnion fun y₂ ↦ H.neighborFinset y₂
     have hsub : (H'.neighborFinset z).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ target := by
       intro a ha
       obtain ⟨z', hz', rfl⟩ := Finset.mem_map.mp ha
       obtain ⟨_, w, _, y₁, hy₁, y₂, hy₂, hyne, hzy₁, hz'y₂⟩ := (H'.mem_neighborFinset z z').mp hz'
       have hy₂_other : y₂ ∈ other y₁ := Finset.mem_erase.mpr ⟨hyne.symm,
         (Set.Finite.mem_toFinset _).mpr ((hpart.eq_of_mem (hmem_part y₁) hy₁) ▸ hy₂)⟩
-      exact Finset.mem_biUnion.mpr ⟨y₁, (H.mem_neighborFinset z.1 y₁).mpr hzy₁,
-        Finset.mem_biUnion.mpr ⟨y₂, hy₂_other, (H.mem_neighborFinset y₂ z'.1).mpr hz'y₂.symm⟩⟩
+      exact Finset.mem_biUnion.mpr ⟨y₁, (H.mem_neighborFinset z.val y₁).mpr hzy₁,
+        Finset.mem_biUnion.mpr ⟨y₂, hy₂_other, (H.mem_neighborFinset y₂ z'.val).mpr hz'y₂.symm⟩⟩
     calc
       H'.degree z = (H'.neighborFinset z).card := (H'.card_neighborFinset_eq_degree z).symm
       _ = ((H'.neighborFinset z).map ⟨Subtype.val, Subtype.val_injective⟩).card :=
         (Finset.card_map _).symm
       _ ≤ target.card := Finset.card_le_card hsub
-      _ ≤ ∑ y₁ ∈ H.neighborFinset z.1, ((other y₁).biUnion fun y₂ ↦ H.neighborFinset y₂).card :=
+      _ ≤ ∑ y₁ ∈ H.neighborFinset z.val, ((other y₁).biUnion fun y₂ ↦ H.neighborFinset y₂).card :=
         Finset.card_biUnion_le
-      _ ≤ ∑ y₁ ∈ H.neighborFinset z.1, ∑ y₂ ∈ other y₁, (H.neighborFinset y₂).card :=
+      _ ≤ ∑ y₁ ∈ H.neighborFinset z.val, ∑ y₂ ∈ other y₁, (H.neighborFinset y₂).card :=
         Finset.sum_le_sum fun _ _ ↦ Finset.card_biUnion_le
-      _ ≤ ∑ y₁ ∈ H.neighborFinset z.1, ∑ _y₂ ∈ other y₁, D :=
+      _ ≤ ∑ y₁ ∈ H.neighborFinset z.val, ∑ _y₂ ∈ other y₁, D :=
         Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun y₂ _ ↦
           (H.card_neighborFinset_eq_degree y₂).symm ▸ hmax y₂
-      _ = ∑ y₁ ∈ H.neighborFinset z.1, D :=
+      _ = ∑ y₁ ∈ H.neighborFinset z.val, D :=
         Finset.sum_congr rfl fun y₁ hy₁ ↦ by simp [hother_card y₁ hy₁]
-      _ = H.degree z.1 * D := by simp [H.card_neighborFinset_eq_degree]
-      _ ≤ D * D := Nat.mul_le_mul_right D (hmax z.1)
+      _ = H.degree z.val * D := by simp [H.card_neighborFinset_eq_degree]
+      _ ≤ D * D := Nat.mul_le_mul_right D (hmax z.val)
       _ = D ^ 2 := (Nat.pow_two D).symm
   obtain ⟨I_A, hI_A⟩ := hasIndepTransversal_iff.mp
     (hasIndepTransversal_of_two_mul_degree_le hL_A (D ^ 2) hsize_A hdeg_H')
-  have hA_choice : ∀ v ∈ A_G, ∃ a ∈ I_A, a.1 ∈ L v := fun v hv ↦
+  have hA_choice : ∀ v ∈ A_G, ∃ a ∈ I_A, a.val ∈ L v := fun v hv ↦
     let ⟨a, ⟨haI, haL⟩, _⟩ := hI_A.existsUnique ⟨v, hv⟩; ⟨a, haI, haL⟩
-  have hB_choice : ∀ w ∈ B_G, ∃ y ∈ L w, ∀ a ∈ I_A, ¬ H.Adj a.1 y := fun w hw ↦ by
+  have hB_choice : ∀ w ∈ B_G, ∃ y ∈ L w, ∀ a ∈ I_A, ¬ H.Adj a.val y := fun w hw ↦ by
     by_contra hnone
     push Not at hnone
     have hcard2 : (Set.toFinite (L w)).toFinset.card = 2 := by
@@ -1040,7 +1049,7 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
     obtain ⟨a₂, ha₂I, ha₂y₂⟩ := hnone y₂ hy₂
     by_cases haeq : a₁ = a₂
     · subst haeq
-      apply hnocommon w hw a₁.1 a₁.2
+      apply hnocommon w hw a₁.val a₁.property
       have hpair : {y₁, y₂} = (Set.toFinite (L w)).toFinset := by
         refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_)
           (by rw [hcard2, Finset.card_pair hyne])
@@ -1058,7 +1067,7 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
   have hv_B : ∀ {v : V}, v ∉ A_G → v ∈ B_G := fun {v} hv ↦ by
     have hv_un : v ∈ A_G ∪ B_G := by rw [huniv_G]; trivial
     exact hv_un.elim (fun h ↦ False.elim (hv h)) id
-  let f : V → W := fun v ↦ if hv : v ∈ A_G then (fA v hv).1 else fB v (hv_B hv)
+  let f : V → W := fun v ↦ if hv : v ∈ A_G then (fA v hv).val else fB v (hv_B hv)
   refine (hasIndepTransversal_iff_exists_choice hpart.pairwiseDisjoint).mpr ⟨f, ?_, ?_⟩
   · intro v; dsimp only [f]; split_ifs with hv
     · exact hfA_L v hv
@@ -1067,8 +1076,8 @@ theorem IsBipartiteCoverGraph.hasIndepTransversal_of_pair_right [Finite V] [Fint
     dsimp only [f] at hadj
     by_cases hu : u ∈ A_G <;> by_cases hv : v ∈ A_G <;>
       simp only [hu, hv, ↓reduceDIte] at hadj
-    · exact Set.disjoint_left.mp hbip_H.disjoint (fA v hv).2
-        (hbip_H.mem_of_mem_adj (fA u hu).2 hadj)
+    · exact Set.disjoint_left.mp hbip_H.disjoint (fA v hv).property
+        (hbip_H.mem_of_mem_adj (fA u hu).property hadj)
     · exact hfB_noadj v (hv_B hv) (fA u hu) (hfA_mem u hu) hadj
     · exact hfB_noadj u (hv_B hu) (fA v hv) (hfA_mem v hv) hadj.symm
     · exact Set.disjoint_right.mp hbip_H.disjoint

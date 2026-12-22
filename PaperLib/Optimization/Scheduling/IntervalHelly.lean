@@ -41,6 +41,11 @@ one-dimensional Helly intersection theorem with maximum start time as witness.
   `Scheduling.exists_mem_forall_execInterval_iff_pairwise_ne`.
 - **Concrete witnesses and sharpness counterexamples**: `Scheduling.helly_fin3_overlap_witness`
   and `Scheduling.sharpness_zero_procTime_disjoint_and_helly`.
+
+## References
+
+* Roderich Wallrath, *Transformer-Based Flow Shop Scheduling Using MILP-Generated Training
+  Data*, arXiv:2608.29690 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

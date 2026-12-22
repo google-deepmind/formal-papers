@@ -82,6 +82,11 @@ built on `Mathlib`, `TauCeti.Probability`, and
   `generalizedBetaPrimeMeasure_one_one_eq_logLogisticMeasure`.
 - Witnesses: `integral_id_generalizedBetaPrimeMeasure_witness`,
   `not_integrable_id_generalizedBetaPrimeMeasure_sharpness`.
+
+## References
+
+* Matthew LeDuc, *The Continuous Rank Probability Score of a Generalized Beta-Prime Distribution
+  and Some Special Cases*, arXiv:2603.13622 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -389,18 +394,16 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_generalizedBetaPrimeMeasure
     (hX : HasLaw X (generalizedBetaPrimeMeasure α β p q) P) :
     HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  HasLaw.hasPDF (by rwa [generalizedBetaPrimeMeasure_eq_withDensity] at hX)
     (measurable_generalizedBetaPrimePDF α β p q).aemeasurable
-    (by rwa [generalizedBetaPrimeMeasure_eq_withDensity] at hX)
 
 /-- The Lebesgue density of a generalized beta-prime random variable is
 `generalizedBetaPrimePDF α β p q` almost everywhere. -/
 theorem pdf_eq_generalizedBetaPrimePDF_of_hasLaw_generalizedBetaPrimeMeasure
     (hX : HasLaw X (generalizedBetaPrimeMeasure α β p q) P) :
     pdf X P volume =ᵐ[volume] generalizedBetaPrimePDF α β p q :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  HasLaw.pdf_eq (by rwa [generalizedBetaPrimeMeasure_eq_withDensity] at hX)
     (measurable_generalizedBetaPrimePDF α β p q).aemeasurable
-    (by rwa [generalizedBetaPrimeMeasure_eq_withDensity] at hX)
 
 end DensityCorollaries
 
@@ -690,7 +693,7 @@ theorem integral_id_singhMaddalaMeasure (hp : 0 < p) (hq : 0 < q) (hβp : 1 < β
     ∫ x, x ∂singhMaddalaMeasure β p q = q * β * beta (1 + p⁻¹) (β - p⁻¹) := by
   have hβ : 0 < β := pos_of_mul_pos_left (zero_lt_one.trans hβp) hp.le
   rw [singhMaddalaMeasure_def, integral_id_generalizedBetaPrimeMeasure zero_lt_one hp hq hβp,
-    ProbabilityTheory.beta_one_left hβ]
+    ProbabilityTheory.beta_one_left hβ.le]
   field_simp
 
 /-- Mean of the Singh–Maddala law in Gamma-function form when `1 < β * p`. -/
@@ -751,7 +754,7 @@ theorem integral_id_dagumMeasure (hα : 0 < α) (hp : 1 < p) (hq : 0 < q) :
     ∫ x, x ∂dagumMeasure α p q = q * α * beta (α + p⁻¹) (1 - p⁻¹) := by
   rw [dagumMeasure_def,
     integral_id_generalizedBetaPrimeMeasure hα (zero_lt_one.trans hp) hq (by simpa),
-    ProbabilityTheory.beta_one_right hα]
+    ProbabilityTheory.beta_one_right hα.le]
   field_simp
 
 /-- Mean of the Dagum law in Gamma-function form when `1 < p`. -/
@@ -798,7 +801,7 @@ theorem generalizedBetaPrimeMeasure_one_one_eq_logLogisticMeasure (p q : ℝ) :
 theorem integral_id_generalizedBetaPrimeMeasure_witness :
     ∫ x, x ∂generalizedBetaPrimeMeasure 1 2 2 1 = Real.pi / 4 := by
   rw [integral_id_generalizedBetaPrimeMeasure zero_lt_one two_pos one_pos (by norm_num),
-    ProbabilityTheory.beta_one_left two_pos]
+    ProbabilityTheory.beta_one_left two_pos.le]
   norm_num [ProbabilityTheory.beta_three_halves_three_halves]
   ring
 

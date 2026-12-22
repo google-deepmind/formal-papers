@@ -4,8 +4,9 @@ public import PaperLib.LinearAlgebra.Matrix.GeneralizedInverse
 public import PaperLib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Analysis.Complex.Basic
 
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
 
 /-!
 # Albert's Generalized Positive-Semidefinite Schur Complement Criterion
@@ -64,7 +65,7 @@ star-ordered field `R` (`ℚ`, `ℝ`, `ℂ`, etc.), without assuming invertibili
   `Matrix.fromBlocks_eq_blockLowerShear_mul_blockUpperShear_pinv₁₁`,
   `Matrix.fromBlocks_eq_blockLowerShear_mul_conjTranspose_pinv₁₁`,
   `Matrix.blockLowerShear_mul_fromBlocks_mul_blockUpperShear_pinv₁₁`.
-* `Matrix.PosSemidef.fromBlocks_diagonal_iff`, `Matrix.PosDef.fromBlocks_diagonal_iff`,
+* `Matrix.PosSemidef.fromBlocks_diagonal_iff`,
   `Matrix.PosSemidef.fromBlocks_iff_pinv₂₂`, `Matrix.PosSemidef.fromBlocks_iff_pinv₁₁`,
   `Matrix.posSemidef_fromBlocks_iff_pinv₂₂`, `Matrix.posSemidef_fromBlocks_iff_pinv₁₁`,
   `Matrix.PosSemidef.fromBlocks_transpose_iff_pinv₂₂`,
@@ -81,6 +82,11 @@ star-ordered field `R` (`ℚ`, `ℝ`, `ℂ`, etc.), without assuming invertibili
   `Matrix.albertSchur_complex_fin_one_two_witness`,
   `Matrix.albertSchur_range_sharpness_fin_one_one_witness`,
   `Matrix.albertSchur_schur_sharpness_fin_one_two_witness`.
+
+## References
+
+* Meiling Wang, Yong Xia, *The Projected Hessian Quantification Theorem: Exact Duality For
+  Constrained Eigenvalues*, arXiv:2609.18538 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,89 +384,11 @@ section BlockDiagonal
 
 variable {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
 
-omit [PartialOrder R] [AddLeftMono R] in
-private lemma finsupp_split_sum_prod (M : Matrix (m ⊕ n) (m ⊕ n) R)
-    (x : m ⊕ n →₀ R) (h12 : ∀ i j, M (Sum.inl i) (Sum.inr j) = 0)
-    (h21 : ∀ i j, M (Sum.inr i) (Sum.inl j) = 0) :
-    (x.sum fun a xa ↦ x.sum fun b xb ↦ star xa * M a b * xb) =
-      ((x.comapDomain Sum.inl Sum.inl_injective.injOn).sum fun i xi ↦
-        (x.comapDomain Sum.inl Sum.inl_injective.injOn).sum fun j xj ↦
-          star xi * M (Sum.inl i) (Sum.inl j) * xj) +
-      ((x.comapDomain Sum.inr Sum.inr_injective.injOn).sum fun i xi ↦
-        (x.comapDomain Sum.inr Sum.inr_injective.injOn).sum fun j xj ↦
-          star xi * M (Sum.inr i) (Sum.inr j) * xj) := by
-  let x₁ : m →₀ R := x.comapDomain Sum.inl Sum.inl_injective.injOn
-  let x₂ : n →₀ R := x.comapDomain Sum.inr Sum.inr_injective.injOn
-  have hx : x₁.sumElim x₂ = x := Finsupp.comapDomain_sumElim_comapDomain x
-  have hsum_inr : ∀ a (xa : R),
-      (x.sum fun b xb ↦ star xa * M a b * xb) =
-        (x₁.sum fun j xj ↦ star xa * M a (Sum.inl j) * xj) +
-        (x₂.sum fun j xj ↦ star xa * M a (Sum.inr j) * xj) := by
-    intro a xa
-    rw [← hx, Finsupp.sum_sumElim]
-    rfl
-  have houter :
-      (x.sum fun a xa ↦ x.sum fun b xb ↦ star xa * M a b * xb) =
-        (x₁.sumElim x₂).sum fun a xa ↦
-          (x₁.sum fun j xj ↦ star xa * M a (Sum.inl j) * xj) +
-          (x₂.sum fun j xj ↦ star xa * M a (Sum.inr j) * xj) := by
-    nth_rw 1 [← hx]
-    exact Finsupp.sum_congr fun a _ ↦ hsum_inr a _
-  rw [houter, Finsupp.sum_sumElim]
-  have h1 : (x₁.sum fun a xa ↦
-      (x₁.sum fun j xj ↦ star xa * M (Sum.inl a) (Sum.inl j) * xj) +
-      (x₂.sum fun j xj ↦ star xa * M (Sum.inl a) (Sum.inr j) * xj)) =
-      x₁.sum fun i xi ↦ x₁.sum fun j xj ↦ star xi * M (Sum.inl i) (Sum.inl j) * xj := by
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    have hzero : (x₂.sum fun j xj ↦ star (x₁ i) * M (Sum.inl i) (Sum.inr j) * xj) = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by simp [h12 i j]
-    rw [hzero, add_zero]
-  have h2 : (x₂.sum fun a xa ↦
-      (x₁.sum fun j xj ↦ star xa * M (Sum.inr a) (Sum.inl j) * xj) +
-      (x₂.sum fun j xj ↦ star xa * M (Sum.inr a) (Sum.inr j) * xj)) =
-      x₂.sum fun i xi ↦ x₂.sum fun j xj ↦ star xi * M (Sum.inr i) (Sum.inr j) * xj := by
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    have hzero : (x₁.sum fun j xj ↦ star (x₂ i) * M (Sum.inr i) (Sum.inl j) * xj) = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by simp [h21 i j]
-    rw [hzero, zero_add]
-  change ((x₁.sum fun a xa ↦ _ + _) + (x₂.sum fun a xa ↦ _ + _)) = _
-  rw [h1, h2]
-
 /-- A `2 × 2` block-diagonal matrix `fromBlocks A 0 0 D` is positive semidefinite if and only if
 both diagonal blocks `A` and `D` are positive semidefinite. -/
 theorem PosSemidef.fromBlocks_diagonal_iff {A : Matrix m m R} {D : Matrix n n R} :
-    (fromBlocks A 0 0 D).PosSemidef ↔ A.PosSemidef ∧ D.PosSemidef := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · exact ⟨by simpa only [toBlocks_fromBlocks₁₁] using h.toBlocks₁₁,
-      by simpa only [toBlocks_fromBlocks₂₂] using h.toBlocks₂₂⟩
-  · rintro ⟨hA, hD⟩
-    refine ⟨IsHermitian.fromBlocks hA.isHermitian conjTranspose_zero hD.isHermitian, fun x ↦ ?_⟩
-    rw [finsupp_split_sum_prod _ x (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)]
-    exact add_nonneg (hA.2 _) (hD.2 _)
-
-/-- A `2 × 2` block-diagonal matrix `fromBlocks A 0 0 D` is positive definite if and only if
-both diagonal blocks `A` and `D` are positive definite. -/
-theorem PosDef.fromBlocks_diagonal_iff {A : Matrix m m R} {D : Matrix n n R} :
-    (fromBlocks A 0 0 D).PosDef ↔ A.PosDef ∧ D.PosDef := by
-  refine ⟨fun h ↦ ⟨h.submatrix Sum.inl_injective, h.submatrix Sum.inr_injective⟩, ?_⟩
-  rintro ⟨hA, hD⟩
-  refine ⟨IsHermitian.fromBlocks hA.isHermitian conjTranspose_zero hD.isHermitian, fun x hx ↦ ?_⟩
-  rw [finsupp_split_sum_prod _ x (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)]
-  let x₁ : m →₀ R := x.comapDomain Sum.inl Sum.inl_injective.injOn
-  let x₂ : n →₀ R := x.comapDomain Sum.inr Sum.inr_injective.injOn
-  change 0 < (x₁.sum fun i xi ↦ x₁.sum fun j xj ↦ star xi * A i j * xj) +
-      (x₂.sum fun i xi ↦ x₂.sum fun j xj ↦ star xi * D i j * xj)
-  by_cases hx₁ : x₁ = 0
-  · have hx₂ : x₂ ≠ 0 := by
-      intro h0
-      apply hx
-      rw [← Finsupp.comapDomain_sumElim_comapDomain x]
-      change x₁.sumElim x₂ = 0
-      rw [hx₁, h0, Finsupp.sumElim_zero_zero]
-    have h1 : 0 ≤ x₁.sum fun i xi ↦ x₁.sum fun j xj ↦ star xi * A i j * xj := by
-      simp [hx₁]
-    exact add_pos_of_nonneg_of_pos h1 (hD.2 hx₂)
-  · exact add_pos_of_pos_of_nonneg (hA.2 hx₁) (hD.posSemidef.2 x₂)
+    (fromBlocks A 0 0 D).PosSemidef ↔ A.PosSemidef ∧ D.PosSemidef :=
+  posSemidef_fromBlocks_zero₁₂_zero₂₁_iff
 
 end BlockDiagonal
 
@@ -497,45 +425,6 @@ private lemma schurComplement_submatrix_left [Fintype n] {s : Type*} (e : s → 
   ext i j
   simp [Matrix.sub_apply, Matrix.mul_apply, conjTranspose_apply, submatrix_apply]
 
-private lemma posSemidef_fromBlocks_of_range_schur_finite₂₂ [Fintype n] [DecidableEq n]
-    {s : Type*} [Finite s] (e : s → m)
-    {P : Matrix m m R} {Y : Matrix m n R} {S : Matrix n n R}
-    (hS : S.PosSemidef) (hrange : (1 - S * S.pinv) * Yᴴ = 0)
-    (hschur : (P - Y * S.pinv * Yᴴ).PosSemidef) :
-    ((fromBlocks P Y Yᴴ S).submatrix (Sum.map e id) (Sum.map e id)).PosSemidef := by
-  classical
-  have := Fintype.ofFinite s
-  rw [fromBlocks_submatrix_map_left,
-    fromBlocks_eq_blockUpperShear_mul_conjTranspose_pinv₂₂ _ hS.isHermitian
-      (one_sub_mul_pinv_submatrix_left e hrange),
-    schurComplement_submatrix_left]
-  exact (PosSemidef.fromBlocks_diagonal_iff.mpr ⟨hschur.submatrix e, hS⟩).mul_mul_conjTranspose_same
-    _
-
-private theorem fromBlocks_submatrix_support_posSemidef [Fintype n] [DecidableEq n]
-    {P : Matrix m m R} {Y : Matrix m n R} {S : Matrix n n R}
-    (hS : S.PosSemidef) (hrange : (1 - S * S.pinv) * Yᴴ = 0)
-    (hschur : (P - Y * S.pinv * Yᴴ).PosSemidef) :
-    (fromBlocks P Y Yᴴ S).PosSemidef := by
-  classical
-  have hP := isHermitian_of_sub_pinv_isHermitian hS.isHermitian hschur.isHermitian
-  refine TauCeti.posSemidef_of_support_posSemidef _
-    (IsHermitian.fromBlocks hP rfl hS.isHermitian) fun x ↦ ?_
-  let s : Finset m := x.support.preimage Sum.inl Sum.inl_injective.injOn
-  let e : s → m := Subtype.val
-  let f : s ⊕ n → m ⊕ n := Sum.map e id
-  have hfin := posSemidef_fromBlocks_of_range_schur_finite₂₂ e hS hrange hschur
-  let g : x.support → s ⊕ n := fun a ↦ match ha : (a : m ⊕ n) with
-    | Sum.inl i => Sum.inl ⟨i, by simpa [s, ha] using a.2⟩
-    | Sum.inr j => Sum.inr j
-  have hsub : (fromBlocks P Y Yᴴ S).submatrix Subtype.val Subtype.val =
-      ((fromBlocks P Y Yᴴ S).submatrix f f).submatrix g g := by
-    ext ⟨a, ha⟩ ⟨b, hb⟩
-    rcases a with i | i <;> rcases b with j | j <;> rfl
-  change ((fromBlocks P Y Yᴴ S).submatrix Subtype.val Subtype.val).PosSemidef
-  rw [hsub]
-  exact hfin.submatrix g
-
 /-- **Albert's generalized PSD Schur complement criterion (1969), `(2,2)`-pivot form**:
 when `S.PosSemidef`, the partitioned matrix `fromBlocks P Y Yᴴ S` is positive semidefinite if and
 only if `(1 - S * S.pinv) * Yᴴ = 0` and `(P - Y * S.pinv * Yᴴ).PosSemidef`. -/
@@ -543,10 +432,12 @@ theorem PosSemidef.fromBlocks_iff_pinv₂₂ [Fintype n] [DecidableEq n]
     (P : Matrix m m R) (Y : Matrix m n R) {S : Matrix n n R} (hS : S.PosSemidef) :
     (fromBlocks P Y Yᴴ S).PosSemidef ↔
       (1 - S * S.pinv) * Yᴴ = 0 ∧ (P - Y * S.pinv * Yᴴ).PosSemidef := by
-  refine ⟨fun h ↦ ?_, fun ⟨hrange, hschur⟩ ↦ ?_⟩
-  · exact ⟨h.one_sub_mul_pinv_conjTranspose_eq_zero_of_fromBlocks,
-      h.schur_complement₂₂ hS.isHermitian.pinv_isHermitian S.pinv_mul_self_mul_pinv⟩
-  · exact fromBlocks_submatrix_support_posSemidef hS hrange hschur
+  rw [← posSemidef_submatrix_equiv (Equiv.sumComm n m), Equiv.sumComm_apply,
+    fromBlocks_submatrix_sum_swap_sum_swap]
+  have hswap : (fromBlocks S Yᴴ Y P).PosSemidef ↔ (fromBlocks S Yᴴ (Yᴴ)ᴴ P).PosSemidef := by
+    rw [conjTranspose_conjTranspose]
+  rw [hswap, posSemidef_fromBlocks_iff S.mul_pinv_mul_self, and_iff_right hS,
+    conjTranspose_conjTranspose, Matrix.sub_mul, Matrix.one_mul, sub_eq_zero, eq_comm]
 
 /-- **Albert's generalized PSD Schur complement criterion (1969), unconditional `(2,2)` form**:
 `fromBlocks P Y Yᴴ S` is positive semidefinite if and only if `S.PosSemidef`,
@@ -567,9 +458,8 @@ theorem PosSemidef.fromBlocks_iff_pinv₁₁ [Fintype m] [DecidableEq m]
     {P : Matrix m m R} (hP : P.PosSemidef) (Y : Matrix m n R) (S : Matrix n n R) :
     (fromBlocks P Y Yᴴ S).PosSemidef ↔
       (1 - P * P.pinv) * Y = 0 ∧ (S - Yᴴ * P.pinv * Y).PosSemidef := by
-  rw [← posSemidef_submatrix_equiv (Equiv.sumComm n m), Equiv.sumComm_apply,
-    fromBlocks_submatrix_sum_swap_sum_swap]
-  simpa only [conjTranspose_conjTranspose] using hP.fromBlocks_iff_pinv₂₂ S Yᴴ
+  rw [posSemidef_fromBlocks_iff P.mul_pinv_mul_self, and_iff_right hP,
+    Matrix.sub_mul, Matrix.one_mul, sub_eq_zero, eq_comm]
 
 /-- **Albert's generalized PSD Schur complement criterion (1969), unconditional `(1,1)` form**:
 `fromBlocks P Y Yᴴ S` is positive semidefinite if and only if `P.PosSemidef`,
@@ -679,7 +569,7 @@ private lemma posDef_fromBlocks_submatrix_congr_iff [Fintype n]
   have hU : IsUnit (blockUpperShear (Y.submatrix e id * S.pinv)) :=
     (blockUpperShearUnit _).isUnit
   rw [← star_eq_conjTranspose, Matrix.IsUnit.posDef_star_right_conjugate_iff hU,
-    PosDef.fromBlocks_diagonal_iff]
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff]
 
 private lemma posDef_of_submatrix_finite₂₂ [Fintype n]
     {P : Matrix m m R} {Y : Matrix m n R} {S : Matrix n n R}
@@ -759,7 +649,7 @@ theorem PosDef.fromBlocks_iff_pinv₁₁ [Fintype m]
 /-- Positive-semidefinite `(2,2)` block rank additivity with `Matrix.pinv`:
 if `(fromBlocks P Y Yᴴ S).PosSemidef`, then
 `(fromBlocks P Y Yᴴ S).rank = (P - Y * S.pinv * Yᴴ).rank + S.rank`. -/
-theorem PosSemidef.rank_fromBlocks_eq_add_pinv₂₂ [Fintype m] [Fintype n]
+theorem PosSemidef.rank_fromBlocks_eq_add_pinv₂₂ [Finite m] [Fintype n]
     {P : Matrix m m R} {Y : Matrix m n R} {S : Matrix n n R}
     (h : (fromBlocks P Y Yᴴ S).PosSemidef) :
     (fromBlocks P Y Yᴴ S).rank = (P - Y * S.pinv * Yᴴ).rank + S.rank :=
@@ -769,7 +659,7 @@ theorem PosSemidef.rank_fromBlocks_eq_add_pinv₂₂ [Fintype m] [Fintype n]
 /-- Positive-semidefinite `(1,1)` block rank additivity with `Matrix.pinv`:
 if `(fromBlocks P Y Yᴴ S).PosSemidef`, then
 `(fromBlocks P Y Yᴴ S).rank = P.rank + (S - Yᴴ * P.pinv * Y).rank`. -/
-theorem PosSemidef.rank_fromBlocks_eq_add_pinv₁₁ [Fintype m] [Fintype n]
+theorem PosSemidef.rank_fromBlocks_eq_add_pinv₁₁ [Fintype m] [Finite n]
     {P : Matrix m m R} {Y : Matrix m n R} {S : Matrix n n R}
     (h : (fromBlocks P Y Yᴴ S).PosSemidef) :
     (fromBlocks P Y Yᴴ S).rank = P.rank + (S - Yᴴ * P.pinv * Y).rank :=

@@ -71,6 +71,12 @@ under independence with specializations to random target vectors:
   `ProbabilityTheory.condExp_norm_gaussianDirectionalEstimator_sub_le_ae`.
 - `ProbabilityTheory.gaussianDirectional_ratio_eq_of_card_one`,
   `ProbabilityTheory.gaussianDirectional_ratio_lt_of_two_le`.
+
+## References
+
+* Konstantinos E. Nikolakakis, Farzin Haddadpour, Dionysios S. Kalogerias, Amin Karbasi,
+  *Black-Box Generalization: Stability of Zeroth-Order Learning*, arXiv:2202.06880 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

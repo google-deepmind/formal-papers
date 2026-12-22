@@ -41,6 +41,12 @@ possibly infinite vertex types), and integrality of fractional matching polytope
   `SimpleGraph.IsBipartite.extremePoints_fractionalMatchingPolytope_subset_intPoints`,
   `SimpleGraph.IsBipartite.integerHull_fractionalMatchingPolytope_eq`, `SimpleGraph.k3HalfMatching`:
   fractional matching polytope integrality and `K₃` sharpness.
+
+## References
+
+* Thomas Gebhart, Xiaojun Fu, Russell Funk, *Go with the Flow? A Large-Scale Analysis of Health
+  Care Delivery Networks in the United States Using Hodge Theory*, arXiv:2110.09637 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -415,7 +421,7 @@ theorem IsBipartite.isTotallyUnimodular_incMatrix {G : SimpleGraph V} (R : Type*
   · intro e v₁ v₂ v₃ hv₁ hv₂ hv₃
     rw [ne_eq, incMatrix_apply_eq_zero_iff, not_not] at hv₁ hv₂ hv₃
     induction e with
-    | h a b =>
+    | mk a b =>
       have hm₁ : v₁ = a ∨ v₁ = b := by simpa using hv₁.2
       have hm₂ : v₂ = a ∨ v₂ = b := by simpa using hv₂.2
       have hm₃ : v₃ = a ∨ v₃ = b := by simpa using hv₃.2
@@ -426,7 +432,7 @@ theorem IsBipartite.isTotallyUnimodular_incMatrix {G : SimpleGraph V} (R : Type*
     rw [ne_eq, incMatrix_apply_eq_zero_iff, not_not] at hv₁ hv₂
     have hadj : G.Adj v₁ v₂ := by
       induction e with
-      | h a b =>
+      | mk a b =>
         have hab : G.Adj a b := (G.mem_edgeSet).mp hv₁.1
         have hm₁ : v₁ = a ∨ v₁ = b := by simpa using hv₁.2
         have hm₂ : v₂ = a ∨ v₂ = b := by simpa using hv₂.2

@@ -88,6 +88,8 @@ number `r` of defining equations).
   `doi:10.1007/978-3-662-03718-8`.
 - L. Guth (2016), *Polynomial Methods in Combinatorics*, American Mathematical Society,
   `doi:10.1090/ulect/064`.
+* Conrad Crowley, Marco Vitturi, *A conditional bound on sphere tangencies in all dimensions*,
+  arXiv:2301.06414 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,13 +132,13 @@ private lemma isSemialgebraic_affineZeroLocus_fin {d r : ℕ}
 private lemma finite_connectedComponents_of_isSemialgebraic {d : ℕ} {S : Set (Fin d → ℝ)}
     (hS : TauCeti.IsSemialgebraic S) : Finite (ConnectedComponents S) := by
   let j : ConnectedComponents S → Set (Fin d → ℝ) :=
-    fun C ↦ connectedComponentIn S (Quotient.out C).1
+    fun C ↦ connectedComponentIn S (Quotient.out C).val
   have hj : Function.Injective j := fun C D hCD ↦ by
     have h := (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-      (Quotient.out C).2 (Quotient.out D).2).mpr hCD
+      (Quotient.out C).property (Quotient.out D).property).mpr hCD
     exact (Quotient.out_eq' C).symm.trans (h.trans (Quotient.out_eq' D))
   exact (Set.finite_range_iff hj).mp <| hS.finite_image_connectedComponentIn.subset <| by
-    rintro _ ⟨C, rfl⟩; exact ⟨(Quotient.out C).1, (Quotient.out C).2, rfl⟩
+    rintro _ ⟨C, rfl⟩; exact ⟨(Quotient.out C).val, (Quotient.out C).property, rfl⟩
 
 private lemma isSemialgebraicOn_coordProj {d m : ℕ} (ι : Fin m → Fin d) {S : Set (Fin d → ℝ)}
     (hS : TauCeti.IsSemialgebraic S) :
@@ -205,14 +207,14 @@ private lemma exists_coord_isolated_witness {d k : ℕ} {V : Set (Fin d → ℝ)
       have hbad : k' ≤ k' - 1 := by exact_mod_cast hle_pred
       omega
     obtain ⟨E, hE_mem, hE_sub, hE_dim⟩ := htop_ex
-    have hE_ne : E.Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦ by simp [h0] at hE_dim
+    have hE_ne : E.Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦ by simp [h0] at hE_dim
     obtain ⟨d_E, ι, hι_inj, hg_open⟩ := h𝒞.exists_injective_isOpenEmbedding_comp hE_mem
     have hd_eq : k' = d_E := by
       have h1 := TauCeti.semialgebraicDim_eq_of_isOpenEmbedding hE_ne hg_open
       rw [hE_dim] at h1; exact_mod_cast h1
     cases hd_eq
     let π : (Fin d → ℝ) → (Fin k' → ℝ) := fun x ↦ x ∘ ι
-    let O_E : Set (Fin k' → ℝ) := Set.range (fun x : E ↦ x.1 ∘ ι)
+    let O_E : Set (Fin k' → ℝ) := Set.range (fun x : E ↦ x.val ∘ ι)
     have hOE_open : IsOpen O_E := hg_open.isOpen_range
     have hOE_ne : O_E.Nonempty := let ⟨x_e, hx_e⟩ := hE_ne; ⟨x_e ∘ ι, ⟨⟨x_e, hx_e⟩, rfl⟩⟩
     have hOE_dim : TauCeti.semialgebraicDim O_E = (k' : WithBot ℕ∞) :=
@@ -768,7 +770,7 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
   let V := TauCeti.affineZeroLocus f
   let S_pos := V ∩ {x : Fin d → ℝ | 0 < eval x P}
   rcases Nat.eq_zero_or_pos d with rfl | hd_pos
-  · have _ : Subsingleton ↥S_pos := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+  · have _ : Subsingleton ↥S_pos := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
     have _ : Subsingleton (ConnectedComponents ↥S_pos) :=
       Function.Surjective.subsingleton ConnectedComponents.surjective_coe
     have hle1 : Nat.card (ConnectedComponents ↥S_pos) ≤ 1 :=
@@ -799,11 +801,11 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
   have _ : Nonempty (Fin N) := Fin.pos_iff_nonempty.mp hN_pos
   let eCC : Fin N ≃ ConnectedComponents ↥S_pos := (Finite.equivFinOfCardEq rfl).symm
   choose x_rep hx_rep using fun s : Fin N ↦ ConnectedComponents.surjective_coe (eCC s)
-  let W_all : Fin N → Set (Fin d → ℝ) := fun s ↦ connectedComponentIn S_pos (x_rep s).1
+  let W_all : Fin N → Set (Fin d → ℝ) := fun s ↦ connectedComponentIn S_pos (x_rep s).val
   choose I_of x_wit U_iso h_wit using fun s : Fin N ↦
-    exists_coord_isolated_witness hV_sa hV_dim P (x_rep s).2
+    exists_coord_isolated_witness hV_sa hV_dim P (x_rep s).property
   have hx_wit_S : ∀ s : Fin N, x_wit s ∈ S_pos := fun s ↦
-    connectedComponentIn_subset S_pos (x_rep s).1 (h_wit s).2.1
+    connectedComponentIn_subset S_pos (x_rep s).val (h_wit s).2.1
   -- Step 3: Global ball damping, disjoint open component separation, and `F`-penalty `H_tot`.
   let R : ℝ := 2 + ∑ s : Fin N, ∑ j : Fin d, |x_wit s j|
   have hR_ge_two : 2 ≤ R := by
@@ -882,18 +884,18 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
     obtain ⟨C_amb, hC_closed, hC_pre⟩ :=
       isClosed_induced_iff.mp (isClosed_connectedComponent (x := x_rep s))
     have hW_sub_C : W_all s ⊆ C_amb := by
-      dsimp only [W_all]; rw [connectedComponentIn_eq_image (x_rep s).2]
+      dsimp only [W_all]; rw [connectedComponentIn_eq_image (x_rep s).property]
       rintro _ ⟨z, hz, rfl⟩
       have hz_pre : z ∈ Subtype.val ⁻¹' C_amb := hC_pre.symm ▸ hz
       exact hz_pre
     have hy_C : y ∈ C_amb := (hC_closed.closure_subset_iff.mpr hW_sub_C) hy_cl
     have hy_pre : (⟨y, hyS⟩ : S_pos) ∈ Subtype.val ⁻¹' C_amb := hy_C
     have hy_cc : (⟨y, hyS⟩ : S_pos) ∈ connectedComponent (x_rep s) := hC_pre ▸ hy_pre
-    dsimp only [W_all]; rw [connectedComponentIn_eq_image (x_rep s).2]
+    dsimp only [W_all]; rw [connectedComponentIn_eq_image (x_rep s).property]
     exact ⟨⟨y, hyS⟩, hy_cc, rfl⟩
   have hKgl_compact : ∀ s : Fin N, IsCompact (K_gl s) := fun s ↦ by
     have hclosed_part : IsClosed (closure (W_all s) ∩ V ∩ {y | ε₀ ≤ eval y H_tilde}) :=
-      (isClosed_closure.inter (TauCeti.isClosed_affineZeroLocus f)).inter
+      (isClosed_closure.inter (TauCeti.isClosed_affineZeroLocus f isClosed_singleton)).inter
         (isClosed_le continuous_const (continuous_eval H_tilde))
     have hEq : K_gl s = B_closed ∩ (closure (W_all s) ∩ V ∩ {y | ε₀ ≤ eval y H_tilde}) := by
       ext y; simp only [K_gl, mem_inter_iff]; tauto
@@ -905,7 +907,7 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
       (connectedComponentIn_eq hy₁.1).trans (connectedComponentIn_eq hy₂.1).symm
     have heq_mk : ConnectedComponents.mk (x_rep s₁) = ConnectedComponents.mk (x_rep s₂) :=
       (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-        (x_rep s₁).2 (x_rep s₂).2).mpr hcc
+        (x_rep s₁).property (x_rep s₂).property).mpr hcc
     exact hne (eCC.injective ((hx_rep s₁).symm.trans (heq_mk.trans (hx_rep s₂))))
   have hVBH_cover : V ∩ B_closed ∩ {y | ε₀ ≤ eval y H_tilde} ⊆ ⋃ s : Fin N, K_gl s := by
     intro y hy
@@ -916,7 +918,7 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
     have heq_mk : ConnectedComponents.mk (x_rep s) = ConnectedComponents.mk ⟨y, hyS⟩ :=
       (hx_rep s).trans (eCC.apply_symm_apply _)
     have hcc : W_all s = connectedComponentIn S_pos y :=
-      (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (x_rep s).2 hyS).mp heq_mk
+      (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (x_rep s).property hyS).mp heq_mk
     rw [hcc]; exact mem_connectedComponentIn hyS
   have hsep_pair : ∀ (s₁ s₂ : Fin N), s₁ ≠ s₂ →
       ∃ (O₁ O₂ : Set (Fin d → ℝ)), IsOpen O₁ ∧ IsOpen O₂ ∧
@@ -1034,10 +1036,10 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
     · omega
     have _ : Nonempty (Fin N_I) := Fin.pos_iff_nonempty.mp hNI_pos
     let eSI : Fin N_I ≃ S_I := (Fintype.equivFinOfCardEq (by simp [N_I])).symm
-    let idx_s : Fin N_I → Fin N := fun a ↦ (eSI a).1
+    let idx_s : Fin N_I → Fin N := fun a ↦ (eSI a).val
     have hidx_inj : Function.Injective idx_s := fun a₁ a₂ h ↦ eSI.injective (Subtype.ext h)
     have hI_eq_zero : ∀ a : Fin N_I, I_of (idx_s a) = I :=
-      fun a ↦ (Finset.mem_filter.mp (eSI a).2).2
+      fun a ↦ (Finset.mem_filter.mp (eSI a).property).2
     let k' : ℕ := I.card
     have hk'_le_k : k' ≤ k := by
       have h0 := (h_wit (idx_s ⟨0, hNI_pos⟩)).1; rwa [hI_eq_zero ⟨0, hNI_pos⟩] at h0
@@ -1326,7 +1328,8 @@ theorem card_connectedComponents_affineZeroLocus_inter_pos_le {d r e k D : ℕ}
       have hq_ex : ∀ a : Fin N_I, ∃ q : Fin d → ℝ,
           q ∈ K_star a ∧ ∀ y ∈ K_star a, dotProduct c y ≤ dotProduct c q := fun a ↦ by
         have hKs_compact : IsCompact (K_star a) :=
-          ((hKbox_compact (idx_s a)).inter_left (TauCeti.isClosed_affineZeroLocus G)).inter_right
+          ((hKbox_compact (idx_s a)).inter_left
+            (TauCeti.isClosed_affineZeroLocus G isClosed_singleton)).inter_right
             (isClosed_le continuous_const (continuous_eval H_tot))
         have hKs_ne : (K_star a).Nonempty :=
           ⟨x_star a, ⟨⟨hx_star_G a, hx_star_U a, (hε_gt.trans (hx_star_H a)).le⟩,
@@ -1429,15 +1432,15 @@ theorem card_connectedComponents_affineZeroLocus_inter_ne_zero_le {d r e k D : �
     finite_connectedComponents_of_isSemialgebraic
       (hV_sa.inter (TauCeti.isSemialgebraic_eval_pos (-P)))
   let g_pos : ↥S_pos → ConnectedComponents ↥S_ne :=
-    fun x ↦ ConnectedComponents.mk ⟨x.1, x.2.1, ne_of_gt x.2.2⟩
+    fun x ↦ ConnectedComponents.mk ⟨x.val, x.property.1, ne_of_gt x.property.2⟩
   let g_neg : ↥S_neg → ConnectedComponents ↥S_ne :=
-    fun x ↦ ConnectedComponents.mk ⟨x.1, x.2.1, by
-      have h : 0 < -eval x.1 P := by simpa using x.2.2
+    fun x ↦ ConnectedComponents.mk ⟨x.val, x.property.1, by
+      have h : 0 < -eval x.val P := by simpa using x.property.2
       exact ne_of_lt (neg_pos.mp h)⟩
   have hg_pos : Continuous g_pos :=
-    ConnectedComponents.continuous_coe.comp (Continuous.subtype_mk continuous_subtype_val _)
+    ConnectedComponents.continuous_coe.comp (Continuous.subtype_mk continuous_subtypeVal _)
   have hg_neg : Continuous g_neg :=
-    ConnectedComponents.continuous_coe.comp (Continuous.subtype_mk continuous_subtype_val _)
+    ConnectedComponents.continuous_coe.comp (Continuous.subtype_mk continuous_subtypeVal _)
   let Φ : ConnectedComponents ↥S_pos ⊕ ConnectedComponents ↥S_neg → ConnectedComponents ↥S_ne :=
     Sum.elim hg_pos.connectedComponentsLift hg_neg.connectedComponentsLift
   have hΦ_surj : Function.Surjective Φ := fun C ↦ by

@@ -40,6 +40,11 @@ invariance-versus-reversibility sharpness witnesses.
   `Dynamics.Semigroup.circleUniformMeasure_stationarySet_planarRotationFlow`,
   `Dynamics.Semigroup.not_isReversibleSemigroup_planarRotationFlow_circleUniformMeasure`: positive,
   negative, and invariant-nonreversible sharpness witnesses.
+
+## References
+
+* Jean-Yves Le Boudec, *The Stationary Behaviour of Fluid Limits of Reversible Processes is
+  Concentrated on Stationary Points*, arXiv:1009.5021 (2010) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,17 +257,17 @@ theorem measure_compl_stationarySet_eq_zero_of_isReversibleSemigroup
     μ (stationarySet S)ᶜ = 0 := by
   choose r hr_pos hr_zero using
     fun y : {y : E // y ∈ (stationarySet S)ᶜ} ↦
-      measure_ball_eq_zero_of_notMem_stationarySet hS hrev y.2
-  have h_open : ∀ y : {y : E // y ∈ (stationarySet S)ᶜ}, IsOpen (Metric.ball y.1 (r y)) :=
+      measure_ball_eq_zero_of_notMem_stationarySet hS hrev y.property
+  have h_open : ∀ y : {y : E // y ∈ (stationarySet S)ᶜ}, IsOpen (Metric.ball y.val (r y)) :=
     fun _ ↦ Metric.isOpen_ball
   obtain ⟨T, hT_count, hT_eq⟩ :=
     TopologicalSpace.isOpen_iUnion_countable
-      (fun y : {y : E // y ∈ (stationarySet S)ᶜ} ↦ Metric.ball y.1 (r y)) h_open
-  have h_sub : (stationarySet S)ᶜ ⊆ ⋃ y ∈ T, Metric.ball y.1 (r y) := by
+      (fun y : {y : E // y ∈ (stationarySet S)ᶜ} ↦ Metric.ball y.val (r y)) h_open
+  have h_sub : (stationarySet S)ᶜ ⊆ ⋃ y ∈ T, Metric.ball y.val (r y) := by
     intro x hx
     rw [hT_eq, Set.mem_iUnion]
     exact ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos ⟨x, hx⟩)⟩
-  have h_null : μ (⋃ y ∈ T, Metric.ball y.1 (r y)) = 0 :=
+  have h_null : μ (⋃ y ∈ T, Metric.ball y.val (r y)) = 0 :=
     (measure_biUnion_null_iff hT_count).mpr fun y _ ↦ hr_zero y
   exact measure_mono_null h_sub h_null
 

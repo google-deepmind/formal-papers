@@ -262,7 +262,7 @@ theorem choose_le_exp_binaryEntropy {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n) :
       have hp1 : (k : ℝ) / (n : ℝ) < 1 :=
         (div_lt_one hn_pos).mpr (by exact_mod_cast (by omega : k < n))
       refine (choose_le_inv_binaryEntropyFactor_pow (by omega) (by omega)).trans_eq ?_
-      rw [binaryEntropy_eq_neg_log_factor hp0 hp1, mul_neg, Real.exp_neg, Real.exp_nat_mul,
+      rw [binaryEntropy_eq_neg_log_factor hp0 hp1, mul_neg, Real.exp_neg, Real.exp_natCast_mul,
         Real.exp_log (binaryEntropyFactor_pos hp0 hp1), one_div]
 
 /-- Volume-to-cardinality entropy domination: for $n \ge 1$, $L \ge 3n$, $1 \le k \le n$, and
@@ -316,7 +316,7 @@ private lemma exp_mul_binaryEntropy_eq {n k : ℕ} (hk : 1 ≤ k) (hkn : k < n) 
   have hp1 : (k : ℝ) / (n : ℝ) < 1 := (div_lt_one hn_pos).mpr (by exact_mod_cast hkn)
   have hq : 0 ≤ 1 - (k : ℝ) / (n : ℝ) := sub_nonneg.mpr hp1.le
   have hcast_sub : ((n - k : ℕ) : ℝ) = (n : ℝ) - (k : ℝ) := Nat.cast_sub (by omega)
-  rw [binaryEntropy_eq_neg_log_factor hp0 hp1, mul_neg, Real.exp_neg, Real.exp_nat_mul,
+  rw [binaryEntropy_eq_neg_log_factor hp0 hp1, mul_neg, Real.exp_neg, Real.exp_natCast_mul,
     Real.exp_log (binaryEntropyFactor_pos hp0 hp1), binaryEntropyFactor_def, mul_pow,
     ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hp0, ← Real.rpow_mul hq,
     div_mul_cancel₀ _ hn_pos.ne',
@@ -689,21 +689,21 @@ private def cutDecompInvFun {d : V → ℕ} (A : Finset V) (CA CB : Finset (Stub
     (invA : FixedPointFreeInvolution {x : Stub d // x ∈ stubSide d A true \ CA})
     (invB : FixedPointFreeInvolution {x : Stub d // x ∈ stubSide d A false \ CB})
     (x : Stub d) : Stub d :=
-  if hx1 : x ∈ CA then (eCross ⟨x, hx1⟩).1
-  else if hx2 : x ∈ CB then (eCross.symm ⟨x, hx2⟩).1
-  else if hx3 : x ∈ stubSide d A true \ CA then (invA ⟨x, hx3⟩).1
-  else if hx4 : x ∈ stubSide d A false \ CB then (invB ⟨x, hx4⟩).1
+  if hx1 : x ∈ CA then (eCross ⟨x, hx1⟩).val
+  else if hx2 : x ∈ CB then (eCross.symm ⟨x, hx2⟩).val
+  else if hx3 : x ∈ stubSide d A true \ CA then (invA ⟨x, hx3⟩).val
+  else if hx4 : x ∈ stubSide d A false \ CB then (invB ⟨x, hx4⟩).val
   else x
 
 private lemma cutDecompInvFun_eq1 {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d)}
     (eCross : (CA : Type _) ≃ (CB : Type _)) (invA : _) (invB : _) {x : Stub d} (hx : x ∈ CA) :
-    cutDecompInvFun A CA CB eCross invA invB x = (eCross ⟨x, hx⟩).1 := by
+    cutDecompInvFun A CA CB eCross invA invB x = (eCross ⟨x, hx⟩).val := by
   simp [cutDecompInvFun, hx]
 
 private lemma cutDecompInvFun_eq2 {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d)}
     (hCA : CA ⊆ stubSide d A true) (hCB : CB ⊆ stubSide d A false)
     (eCross : (CA : Type _) ≃ (CB : Type _)) (invA : _) (invB : _) {x : Stub d} (hx : x ∈ CB) :
-    cutDecompInvFun A CA CB eCross invA invB x = (eCross.symm ⟨x, hx⟩).1 := by
+    cutDecompInvFun A CA CB eCross invA invB x = (eCross.symm ⟨x, hx⟩).val := by
   have hx1 : x ∉ CA := fun h ↦
     (by simpa [stubSide] using hCB hx : x.1 ∉ A) (by simpa [stubSide] using hCA h)
   simp [cutDecompInvFun, hx1, hx]
@@ -711,7 +711,7 @@ private lemma cutDecompInvFun_eq2 {d : V → ℕ} (A : Finset V) {CA CB : Finset
 private lemma cutDecompInvFun_eq3 {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d)}
     (hCB : CB ⊆ stubSide d A false) (eCross : (CA : Type _) ≃ (CB : Type _)) (invA : _)
     (invB : _) {x : Stub d} (hx : x ∈ stubSide d A true \ CA) :
-    cutDecompInvFun A CA CB eCross invA invB x = (invA ⟨x, hx⟩).1 := by
+    cutDecompInvFun A CA CB eCross invA invB x = (invA ⟨x, hx⟩).val := by
   obtain ⟨hxSA, hx1⟩ := Finset.mem_sdiff.mp hx
   have hx2 : x ∉ CB := fun h ↦
     (by simpa [stubSide] using hCB h : x.1 ∉ A) (by simpa [stubSide] using hxSA)
@@ -720,7 +720,7 @@ private lemma cutDecompInvFun_eq3 {d : V → ℕ} (A : Finset V) {CA CB : Finset
 private lemma cutDecompInvFun_eq4 {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d)}
     (hCA : CA ⊆ stubSide d A true) (eCross : (CA : Type _) ≃ (CB : Type _)) (invA : _)
     (invB : _) {x : Stub d} (hx : x ∈ stubSide d A false \ CB) :
-    cutDecompInvFun A CA CB eCross invA invB x = (invB ⟨x, hx⟩).1 := by
+    cutDecompInvFun A CA CB eCross invA invB x = (invB ⟨x, hx⟩).val := by
   obtain ⟨hxSB, hx2⟩ := Finset.mem_sdiff.mp hx
   have hxB : x.1 ∉ A := by simpa [stubSide] using hxSB
   have hx1 : x ∉ CA := fun h ↦ hxB (by simpa [stubSide] using hCA h)
@@ -787,27 +787,28 @@ private def cutFiberEquiv {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d
       (fun x ↦ by
         rcases hpart x with hx | hx | hx | hx
         · rw [cutDecompInvFun_eq1 A eCross invA invB hx,
-            cutDecompInvFun_eq2 A hCA hCB eCross invA invB (eCross ⟨x, hx⟩).2]
+            cutDecompInvFun_eq2 A hCA hCB eCross invA invB (eCross ⟨x, hx⟩).property]
           exact congrArg Subtype.val (eCross.symm_apply_apply ⟨x, hx⟩)
         · rw [cutDecompInvFun_eq2 A hCA hCB eCross invA invB hx,
-            cutDecompInvFun_eq1 A eCross invA invB (eCross.symm ⟨x, hx⟩).2]
+            cutDecompInvFun_eq1 A eCross invA invB (eCross.symm ⟨x, hx⟩).property]
           exact congrArg Subtype.val (eCross.apply_symm_apply ⟨x, hx⟩)
         · rw [cutDecompInvFun_eq3 A hCB eCross invA invB hx,
-            cutDecompInvFun_eq3 A hCB eCross invA invB (invA ⟨x, hx⟩).2]
+            cutDecompInvFun_eq3 A hCB eCross invA invB (invA ⟨x, hx⟩).property]
           exact congrArg Subtype.val (invA.apply_apply ⟨x, hx⟩)
         · rw [cutDecompInvFun_eq4 A hCA eCross invA invB hx,
-            cutDecompInvFun_eq4 A hCA eCross invA invB (invB ⟨x, hx⟩).2]
+            cutDecompInvFun_eq4 A hCA eCross invA invB (invB ⟨x, hx⟩).property]
           exact congrArg Subtype.val (invB.apply_apply ⟨x, hx⟩))
       (fun x ↦ by
         rcases hpart x with hx | hx | hx | hx
         · rw [cutDecompInvFun_eq1 A eCross invA invB hx]; intro heq
           have hA : x.1 ∈ A := by simpa [stubSide] using hCA hx
-          have hB : (eCross ⟨x, hx⟩).1.1 ∉ A := by simpa [stubSide] using hCB (eCross ⟨x, hx⟩).2
+          have hB : (eCross ⟨x, hx⟩).val.1 ∉ A := by
+              simpa [stubSide] using hCB (eCross ⟨x, hx⟩).property
           exact hB (congrArg Sigma.fst heq ▸ hA)
         · rw [cutDecompInvFun_eq2 A hCA hCB eCross invA invB hx]; intro heq
           have hB : x.1 ∉ A := by simpa [stubSide] using hCB hx
-          have hA : (eCross.symm ⟨x, hx⟩).1.1 ∈ A := by
-            simpa [stubSide] using hCA (eCross.symm ⟨x, hx⟩).2
+          have hA : (eCross.symm ⟨x, hx⟩).val.1 ∈ A := by
+            simpa [stubSide] using hCA (eCross.symm ⟨x, hx⟩).property
           exact hB (congrArg Sigma.fst heq ▸ hA)
         · rw [cutDecompInvFun_eq3 A hCB eCross invA invB hx]
           exact fun heq ↦ invA.apply_ne_self ⟨x, hx⟩ (Subtype.ext heq)
@@ -819,26 +820,26 @@ private def cutFiberEquiv {d : V → ℕ} (A : Finset V) {CA CB : Finset (Stub d
           · by_contra hnot
             have hx3 : x ∈ stubSide d A true \ CA :=
               Finset.mem_sdiff.mpr ⟨by simp [stubSide, hxA], hnot⟩
-            have hmem : (invA ⟨x, hx3⟩).1.1 ∈ A := by
-              simpa [stubSide] using (Finset.mem_sdiff.mp (invA ⟨x, hx3⟩).2).1
-            have hCx_eq : C x = (invA ⟨x, hx3⟩).1 :=
+            have hmem : (invA ⟨x, hx3⟩).val.1 ∈ A := by
+              simpa [stubSide] using (Finset.mem_sdiff.mp (invA ⟨x, hx3⟩).property).1
+            have hCx_eq : C x = (invA ⟨x, hx3⟩).val :=
               cutDecompInvFun_eq3 A hCB eCross invA invB hx3
             exact hCx (hCx_eq ▸ hmem)
-          · rw [show C x = (eCross ⟨x, hx⟩).1 from cutDecompInvFun_eq1 A eCross invA invB hx]
-            simpa [stubSide] using hCB (eCross ⟨x, hx⟩).2)
+          · rw [show C x = (eCross ⟨x, hx⟩).val from cutDecompInvFun_eq1 A eCross invA invB hx]
+            simpa [stubSide] using hCB (eCross ⟨x, hx⟩).property)
       (by ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨fun ⟨hxB, hCx⟩ ↦ ?_, fun hx ↦ ⟨by simpa [stubSide] using hCB hx, ?_⟩⟩
           · by_contra hnot
             have hx4 : x ∈ stubSide d A false \ CB :=
               Finset.mem_sdiff.mpr ⟨by simp [stubSide, hxB], hnot⟩
-            have hmem : (invB ⟨x, hx4⟩).1.1 ∉ A := by
-              simpa [stubSide] using (Finset.mem_sdiff.mp (invB ⟨x, hx4⟩).2).1
-            have hCx_eq : C x = (invB ⟨x, hx4⟩).1 :=
+            have hmem : (invB ⟨x, hx4⟩).val.1 ∉ A := by
+              simpa [stubSide] using (Finset.mem_sdiff.mp (invB ⟨x, hx4⟩).property).1
+            have hCx_eq : C x = (invB ⟨x, hx4⟩).val :=
               cutDecompInvFun_eq4 A hCA eCross invA invB hx4
             exact hmem (hCx_eq ▸ hCx)
-          · rw [show C x = (eCross.symm ⟨x, hx⟩).1 from
+          · rw [show C x = (eCross.symm ⟨x, hx⟩).val from
               cutDecompInvFun_eq2 A hCA hCB eCross invA invB hx]
-            simpa [stubSide] using hCA (eCross.symm ⟨x, hx⟩).2)⟩
+            simpa [stubSide] using hCA (eCross.symm ⟨x, hx⟩).property)⟩
   left_inv := fun ⟨C, hP⟩ ↦ by
     obtain ⟨h1, h2⟩ := Prod.mk.inj hP
     apply Subtype.ext; apply FixedPointFreeInvolution.ext; intro x
@@ -1104,7 +1105,7 @@ theorem configProb_cutStubCount_eq_le {d : V → ℕ} {m : ℕ} (hd : degreeSequ
         p ^ k = Real.exp ((k : ℝ) * Real.log p) := fun k p hp h0 ↦ by
       rcases eq_or_ne k 0 with rfl | hk0
       · simp
-      · rw [Real.exp_nat_mul, Real.exp_log (lt_of_le_of_ne hp (fun h ↦ hk0 (h0 h.symm)))]
+      · rw [Real.exp_natCast_mul, Real.exp_log (lt_of_le_of_ne hp (fun h ↦ hk0 (h0 h.symm)))]
     let E : ℝ := -(α * x) * Real.log (α * x) - ((1 - α) * x / 2) * Real.log ((1 - α) * x) -
       ((1 - (1 + α) * x) / 2) * Real.log (1 - (1 + α) * x)
     have hnum_le : (2 : ℝ) ^ r *
@@ -1386,7 +1387,7 @@ theorem configProb_cutStubCount_le_eps_le {d : V → ℕ} {m : ℕ}
         rw [show Real.sqrt 100 = 10 by
             rw [Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)]; norm_num,
           show -(Real.log 2 / 10) * 100 = -((10 : ℕ) * Real.log 2) by push_cast; ring,
-          Real.exp_neg, Real.exp_nat_mul, Real.exp_log two_pos]
+          Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos]
         norm_num
       have h1_le_sq2 : (1 : ℝ) ≤ Real.sqrt 2 := Real.one_le_sqrt.mpr (by norm_num)
       have hmul : (3 / 50 : ℝ) *

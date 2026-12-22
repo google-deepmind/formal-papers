@@ -34,6 +34,11 @@ on `cycleGraph 6`, and sharpness at `r = 1` on `pathGraph 3`.
 * `SimpleGraph.pathGraph_three_bipartite_maxDegree_one_free_cycleGraph_four`
 * `SimpleGraph.extremalNumber_pathGraph_three`
 * `SimpleGraph.not_isLittleO_extremalNumber_pathGraph_three`
+
+## References
+
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,10 +72,10 @@ private lemma badCopies_card_le {n v r : ℕ}
       (#Bad : ℝ) ≤ (v.choose (r + 1) : ℝ) * K ^ (r + 1) * (n : ℝ) ^ ((v : ℝ) - 1 / (r : ℝ)) ∧
       ∀ φ ∈ Fintype.piFinset P, φ ∉ Bad →
         ¬ ∃ y ∈ Y_low, ∃ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-          ∀ i ∈ S, G₁.Adj (φ i).1 y := by
+          ∀ i ∈ S, G₁.Adj (φ i).val y := by
   let Bad := Y_low.biUnion fun y ↦
     ((Finset.univ : Finset (Fin v)).powersetCard (r + 1)).biUnion fun S ↦
-      (Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y
+      (Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y
   refine ⟨Bad, ?_, fun φ hφ hnot ⟨y, hy, S, hS, hAdj⟩ ↦
     hnot (Finset.mem_biUnion.mpr ⟨y, hy, Finset.mem_biUnion.mpr
       ⟨S, hS, Finset.mem_filter.mpr ⟨hφ, hAdj⟩⟩⟩)⟩
@@ -86,17 +91,17 @@ private lemma badCopies_card_le {n v r : ℕ}
     rw [hBad_empty, Finset.card_empty, Nat.cast_zero, hch0, Nat.cast_zero, zero_mul, zero_mul]
   · have hrv1 : r + 1 ≤ v := by omega
     have hterm : ∀ y ∈ Y_low, ∀ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-        (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ) ≤
+        (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ) ≤
           (K * (n : ℝ) ^ (1 - 1 / (r : ℝ))) ^ (r + 1) * (n : ℝ) ^ (v - (r + 1)) := by
       intro y hy S hS
-      let Ay : Finset {x : Fin n // x ∈ X'} := Finset.univ.filter fun x ↦ G₁.Adj x.1 y
+      let Ay : Finset {x : Fin n // x ∈ X'} := Finset.univ.filter fun x ↦ G₁.Adj x.val y
       have hAy_le : (#Ay : ℝ) ≤ K * (n : ℝ) ^ (1 - 1 / (r : ℝ)) := by
         have hAy_nat : #Ay ≤ #(X'.filter fun x ↦ G₁.Adj x y) := by
           refine Finset.card_le_card_of_injOn Subtype.val (fun x hx ↦ ?_)
             (fun _ _ _ _ h ↦ Subtype.ext h)
-          exact Finset.mem_filter.mpr ⟨x.2, (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2⟩
+          exact Finset.mem_filter.mpr ⟨x.property, (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2⟩
         exact (Nat.cast_le.mpr hAy_nat).trans (hdeg_low y hy).le
-      have hfilt_sub : ((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) ⊆
+      have hfilt_sub : ((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) ⊆
           Fintype.piFinset fun i : Fin v ↦ if i ∈ S then Ay else P i := by
         intro φ hφ
         rcases Finset.mem_filter.mp hφ with ⟨hPφ, hAdj⟩
@@ -105,7 +110,7 @@ private lemma badCopies_card_le {n v r : ℕ}
         · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hAdj i hiS⟩
         · exact hPφ i
       have hprod_le :
-          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ) ≤
+          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ) ≤
             ∏ i : Fin v, (#(if i ∈ S then Ay else P i) : ℝ) := by
         exact_mod_cast (Finset.card_le_card hfilt_sub).trans_eq (Fintype.card_piFinset _)
       have hScard : #S = r + 1 := (Finset.mem_powersetCard.mp hS).2
@@ -113,7 +118,7 @@ private lemma badCopies_card_le {n v r : ℕ}
         rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ,
           Fintype.card_fin, hScard]
       have hs₀_n : (s₀ : ℝ) ≤ (n : ℝ) := by exact_mod_cast hs₀_le.trans hX'_le
-      calc (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ)
+      calc (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ)
           ≤ ∏ i : Fin v, (#(if i ∈ S then Ay else P i) : ℝ) := hprod_le
         _ = (∏ i ∈ S, (#Ay : ℝ)) * (∏ i ∈ Finset.univ \ S, (#(P i) : ℝ)) := by
             rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i ↦ i ∈ S)]
@@ -128,11 +133,11 @@ private lemma badCopies_card_le {n v r : ℕ}
         _ ≤ (K * (n : ℝ) ^ (1 - 1 / (r : ℝ))) ^ (r + 1) * (n : ℝ) ^ (v - (r + 1)) := by
             gcongr
     have hsum_le : (∑ y ∈ Y_low, ∑ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ)) ≤
+          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ)) ≤
         (#Y_low : ℝ) * (v.choose (r + 1) : ℝ) *
           ((K * (n : ℝ) ^ (1 - 1 / (r : ℝ))) ^ (r + 1) * (n : ℝ) ^ (v - (r + 1))) := by
       calc (∑ y ∈ Y_low, ∑ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-            (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ))
+            (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ))
           ≤ ∑ _y ∈ Y_low, ∑ _S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
               ((K * (n : ℝ) ^ (1 - 1 / (r : ℝ))) ^ (r + 1) * (n : ℝ) ^ (v - (r + 1))) :=
             Finset.sum_le_sum fun y hy ↦ Finset.sum_le_sum fun S hS ↦ hterm y hy S hS
@@ -153,12 +158,12 @@ private lemma badCopies_card_le {n v r : ℕ}
       rw [Nat.cast_add, Nat.cast_one, hsub_cast]; field_simp [hr0]; ring
     have hcard_le : (#Bad : ℝ) ≤
         ∑ y ∈ Y_low, ∑ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ) := by
+          (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ) := by
       exact_mod_cast
         (Finset.card_biUnion_le.trans (Finset.sum_le_sum fun _ _ ↦ Finset.card_biUnion_le))
     calc (#Bad : ℝ)
         ≤ ∑ y ∈ Y_low, ∑ S ∈ (Finset.univ : Finset (Fin v)).powersetCard (r + 1),
-            (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).1 y) : ℝ) := hcard_le
+            (#((Fintype.piFinset P).filter fun φ ↦ ∀ i ∈ S, G₁.Adj (φ i).val y) : ℝ) := hcard_le
       _ ≤ (#Y_low : ℝ) * (v.choose (r + 1) : ℝ) *
             ((K * (n : ℝ) ^ (1 - 1 / (r : ℝ))) ^ (r + 1) * (n : ℝ) ^ (v - (r + 1))) := hsum_le
       _ ≤ (n : ℝ) * (v.choose (r + 1) : ℝ) *
@@ -191,20 +196,20 @@ private lemma embed_H_of_good_copy {W : Type*} [Fintype W] [DecidableEq W]
     (hφ_copy : φ ∈ J.canonicalPartiteCopies P (padHypergraph H hbipW hdisjW hdeg eV))
     (hφ_good : ¬ ∃ y ∈ Y_low,
       ∃ S ∈ (Finset.univ : Finset (Fin (Fintype.card (PadVert H A B r)))).powersetCard (r + 1),
-        ∀ i ∈ S, G₁.Adj (φ i).1 y) :
+        ∀ i ∈ S, G₁.Adj (φ i).val y) :
     H ⊑ G := by
   have hφ_mem : ∀ i, φ i ∈ P i := (HypergraphComplex.mem_canonicalPartiteCopies.mp hφ_copy).1
-  have hφ_inj : Function.Injective fun i ↦ (φ i).1 := fun i₁ i₂ hEq ↦ by
+  have hφ_inj : Function.Injective fun i ↦ (φ i).val := fun i₁ i₂ hEq ↦ by
     by_contra hne
     exact Finset.disjoint_left.mp (hP_disj hne) (hφ_mem i₁) ((Subtype.ext hEq) ▸ hφ_mem i₂)
   have hex_yb : ∀ b : {b : W // b ∈ highDegPart H B},
-      ∃ y ∈ Y_low, ∀ i ∈ padEdge H hbipW hdisjW r eV b, G₁.Adj (φ i).1 y := fun b ↦ by
+      ∃ y ∈ Y_low, ∀ i ∈ padEdge H hbipW hdisjW r eV b, G₁.Adj (φ i).val y := fun b ↦ by
     let eb := padEdge H hbipW hdisjW r eV b
     have heb_H := hJ_light _ ((HypergraphComplex.mem_canonicalPartiteCopies.mp hφ_copy).2 eb
       ((mem_edges_padHypergraph H hbipW hdisjW hdeg eV).mpr ⟨b, rfl⟩))
     obtain ⟨y, hy⟩ := hH_light _ heb_H
     rcases (mem_commonNeighborsY G₁).mp hy with ⟨hyY, hAdj⟩
-    exact ⟨y, hyY, fun i hi ↦ hAdj (φ i).1
+    exact ⟨y, hyY, fun i hi ↦ hAdj (φ i).val
       (Finset.mem_image_of_mem Subtype.val (Finset.mem_image_of_mem φ hi))⟩
   let fB₂ : {b : W // b ∈ highDegPart H B} → Fin n := fun b ↦ (hex_yb b).choose
   have hfB₂_inj : Function.Injective fB₂ := by
@@ -227,7 +232,7 @@ private lemma embed_H_of_good_copy {W : Type*} [Fintype W] [DecidableEq W]
     · exact (hex_yb b₁).choose_spec.2 i hi₁
     · exact hEq ▸ (hex_yb b₂).choose_spec.2 i hi₂
   exact embed_H_of_peel_and_b2 hdisjW huniv hbipW hTne hdisjXY hXY hG₁G hdegT'
-    (fun a ↦ (φ (eV.symm (Sum.inl a))).1) (fun a ↦ hX'_sub (φ (eV.symm (Sum.inl a))).2)
+    (fun a ↦ (φ (eV.symm (Sum.inl a))).val) (fun a ↦ hX'_sub (φ (eV.symm (Sum.inl a))).property)
     (fun a₁ a₂ h ↦ Sum.inl.inj (eV.symm.injective (hφ_inj h)))
     fB₂ (fun b ↦ hYlow_sub (hex_yb b).choose_spec.1) hfB₂_inj
     fun a b hadj ↦ (hex_yb b).choose_spec.2 _ (symm_inl_mem_padEdge H hbipW hdisjW r eV hadj)
@@ -248,7 +253,7 @@ private lemma dense_subtype_of_dense_subset {n r L : ℕ}
       η * (#Z' : ℝ) ^ r ≤ (#(H_light.edges.filter fun e ↦ e ⊆ Z') : ℝ) := by
   intro V' H_light Z' hZ'
   let Z : Finset (Fin n) := Z'.image Subtype.val
-  have hZX' : Z ⊆ X' := Finset.image_subset_iff.mpr fun x _ ↦ x.2
+  have hZX' : Z ⊆ X' := Finset.image_subset_iff.mpr fun x _ ↦ x.property
   have hZcard : #Z = #Z' := Finset.card_image_of_injective Z' Subtype.val_injective
   have hZ_eq : (H_light.edges.filter fun e ↦ e ⊆ Z').image (Finset.image Subtype.val) =
       (Z.powersetCard r).filter fun e ↦
@@ -259,7 +264,7 @@ private lemma dense_subtype_of_dense_subset {n r L : ℕ}
       exact ⟨⟨Finset.image_subset_image heZ',
         by rw [Finset.card_image_of_injective e' Subtype.val_injective, he'.2]⟩, hcn, hnot⟩
     · rintro ⟨⟨heZ, her⟩, hcn, hnot⟩
-      let e' : Finset V' := Z'.filter fun x ↦ x.1 ∈ e
+      let e' : Finset V' := Z'.filter fun x ↦ x.val ∈ e
       have he'_img : e'.image Subtype.val = e := by
         ext u; simp only [e', Finset.mem_image, Finset.mem_filter]
         exact ⟨fun ⟨x, ⟨_, hxu⟩, hEq⟩ ↦ hEq ▸ hxu, fun hu ↦
@@ -313,7 +318,7 @@ private lemma exists_extremalNumber_le_mul_rpow_of_pos_le_one
     intro G _ hGfree
     exact (Nat.cast_le.mpr (card_edgeFinset_le_of_highDegPart_empty
       hdisjW huniv hbipW hB₂_empty hGfree)).trans (by simpa [Fintype.card_fin] using hAB_rpow)
-  · have hB₂_ne : (highDegPart H B).Nonempty := Finset.nonempty_iff_ne_empty.mpr hB₂_empty
+  · have hB₂_ne : (highDegPart H B).Nonempty := Finset.ne_empty_iff_nonempty.mp hB₂_empty
     let eV : Fin (Fintype.card (PadVert H A B r)) ≃ PadVert H A B r :=
       (Fintype.equivFin (PadVert H A B r)).symm
     let v : ℕ := Fintype.card (PadVert H A B r)
@@ -379,7 +384,7 @@ private lemma exists_extremalNumber_le_mul_rpow_of_pos_le_one
               HypergraphComplex.expectedPartiteCopies F m₀ (dOfVec w) dke| ≤
             (1 / 2) * HypergraphComplex.expectedPartiteCopies F m₀ (dOfVec w) dke :=
       fun w ↦ (vecSpec w).choose_spec.choose_spec.choose_spec
-    let vecOfA : (ℕ → ℕ) → (Fin r → ℕ) := fun a j ↦ if 2 ≤ j.1 then a j.1 else 1
+    let vecOfA : (ℕ → ℕ) → (Fin r → ℕ) := fun a j ↦ if 2 ≤ j.val then a j.val else 1
     obtain ⟨T₀, N₀, hT₀, hN₀, hRSG⟩ := UniformHypergraph.rodl_skokan_gowers_regularity.{0}
       hr hδk_pos (by omega : 1 ≤ 2 * T₁)
       (fun _ a ↦ min (δ_vec (vecOfA a)) 1)
@@ -387,7 +392,7 @@ private lemma exists_extremalNumber_le_mul_rpow_of_pos_le_one
       (fun a ↦ r_vec (vecOfA a)) (fun a _ ↦ (hvec_spec _).2.1)
     have hT₀_pos : 1 ≤ T₀ := (by omega : 1 ≤ 2 * T₁).trans hT₀
     let N_cnt_max : ℕ :=
-      (Finset.univ : Finset (Fin r → Fin (T₀ + 1))).sup fun w ↦ n₀_vec fun j ↦ (w j).1
+      (Finset.univ : Finset (Fin r → Fin (T₀ + 1))).sup fun w ↦ n₀_vec fun j ↦ (w j).val
     let c_copy : ℝ := (1 / 2 : ℝ) * (c₀ / (2 * (T₀ : ℝ))) ^ v *
       (∏ j ∈ Finset.Icc 2 (r - 1), (1 / (T₀ : ℝ)) ^
         #(((Finset.univ : Finset (Fin v)).powersetCard j).filter fun S ↦ ∃ e ∈ F.edges, S ⊆ e)) *
@@ -532,14 +537,14 @@ private lemma exists_extremalNumber_le_mul_rpow_of_pos_le_one
         (min_le_right _ _) rfl hM_gt hr hrv hη_pos hη1 hC₃'
         (dense_subtype_of_dense_subset G₁ hZ_dense)
     let w : Fin r → Fin (T₀ + 1) := fun j ↦
-      if h2 : 2 ≤ j.1 then
-        ⟨a j.1, Nat.lt_succ_of_le (ha_le j.1
+      if h2 : 2 ≤ j.val then
+        ⟨a j.val, Nat.lt_succ_of_le (ha_le j.val
           (Finset.mem_Icc.mpr ⟨by omega, by have := j.isLt; omega⟩))⟩
       else ⟨1, Nat.succ_le_succ hT₀_pos⟩
     have hn₀_le_max : n₀_vec (vecOfA a) ≤ N_cnt_max := by
-      rw [show vecOfA a = fun j ↦ (w j).1 from funext fun j ↦ by
+      rw [show vecOfA a = fun j ↦ (w j).val from funext fun j ↦ by
         dsimp only [w, vecOfA]; split_ifs <;> rfl]
-      exact Finset.le_sup (f := fun w' : Fin r → Fin (T₀ + 1) ↦ n₀_vec fun j ↦ (w' j).1)
+      exact Finset.le_sup (f := fun w' : Fin r → Fin (T₀ + 1) ↦ n₀_vec fun j ↦ (w' j).val)
         (Finset.mem_univ w)
     have hs₀_lb : (c₀ / (2 * (T₀ : ℝ))) * (n : ℝ) ≤ (s₀ : ℝ) :=
       hs₀_c₀.1.trans (by rw [← hX'_card]; exact_mod_cast hs₀_ge)
@@ -820,7 +825,7 @@ theorem extremalNumber_pathGraph_three (n : ℕ) :
       omega
     have hcard : n / 2 ≤ #(matchingGraph n).edgeFinset := by
       have hinj : Function.Injective (fun k : Fin (n / 2) ↦
-          s((⟨2 * k.1, by omega⟩ : Fin n), ⟨2 * k.1 + 1, by omega⟩)) := by
+          s((⟨2 * k.val, by omega⟩ : Fin n), ⟨2 * k.val + 1, by omega⟩)) := by
         intro k₁ k₂ hEq
         rcases Sym2.eq_iff.mp hEq with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
           exact Fin.ext (by have hv := congrArg Fin.val h1; dsimp only at hv; omega)

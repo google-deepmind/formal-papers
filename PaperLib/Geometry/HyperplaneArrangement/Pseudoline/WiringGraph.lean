@@ -45,6 +45,8 @@ counts, edge counts, and exact vertex degrees.
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. 10, AMS, 1972.
 - J. E. Goodman and R. Pollack, *Semispaces of configurations, cell complexes of arrangements*,
   J. Combin. Theory Ser. A 37 (1984), 257–293.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +224,7 @@ def slopeEquiv {n : ℕ} (W : WiringDiagram n) :
 
 /-- `slopeFun W` is strictly antitone on the slope values in `ℤ`. -/
 lemma slopeFun_strictAnti {n : ℕ} (W : WiringDiagram n) :
-    StrictAnti (fun k : Fin (slopeFinset W).card ↦ (slopeFun W k).1) := by
+    StrictAnti (fun k : Fin (slopeFinset W).card ↦ (slopeFun W k).val) := by
   intro i j hij
   dsimp only [slopeFun, slopeEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
     RelIso.coe_fn_toEquiv]
@@ -249,22 +251,22 @@ lemma slopeFun_eq_iff {n : ℕ} (W : WiringDiagram n)
 
 /-- Evaluating `slopeIndex W` at `(slopeFun W k).1` recovers `k`. -/
 @[simp] lemma slopeIndex_slopeFun {n : ℕ} (W : WiringDiagram n) (k : Fin (slopeFinset W).card) :
-    slopeIndex W (slopeFun W k).1 = k := by
-  rw [← slopeFun_eq_iff W, slopeFun_slopeIndex W (slopeFun W k).2]
+    slopeIndex W (slopeFun W k).val = k := by
+  rw [← slopeFun_eq_iff W, slopeFun_slopeIndex W (slopeFun W k).property]
 
 /-- Order-reversal equivalence for `slopeIndex W` on realized slopes. -/
 lemma slopeIndex_lt_iff {n : ℕ} (W : WiringDiagram n) {z₁ z₂ : ℤ}
     (hz₁ : z₁ ∈ Set.range W.slope) (hz₂ : z₂ ∈ Set.range W.slope) :
     slopeIndex W z₁ < slopeIndex W z₂ ↔ z₂ < z₁ := by
-  have h1 : (slopeFun W (slopeIndex W z₁)).1 = z₁ :=
+  have h1 : (slopeFun W (slopeIndex W z₁)).val = z₁ :=
     congrArg Subtype.val (slopeFun_slopeIndex W hz₁)
-  have h2 : (slopeFun W (slopeIndex W z₂)).1 = z₂ :=
+  have h2 : (slopeFun W (slopeIndex W z₂)).val = z₂ :=
     congrArg Subtype.val (slopeFun_slopeIndex W hz₂)
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hs := slopeFun_strictAnti W h; dsimp only at hs; rwa [h1, h2] at hs
   · by_contra! hle
     rcases eq_or_lt_of_le hle with heq | hgt
-    · have he := congrArg (fun k ↦ (slopeFun W k).1) heq; rw [h1, h2] at he; omega
+    · have he := congrArg (fun k ↦ (slopeFun W k).val) heq; rw [h1, h2] at he; omega
     · have hs := slopeFun_strictAnti W hgt; dsimp only at hs; rw [h1, h2] at hs; omega
 
 /-- Weak order-reversal equivalence for `slopeIndex W` on realized slopes. -/
@@ -336,17 +338,17 @@ private lemma slope_last_lt_zero {n : ℕ} (W : WiringDiagram n) :
 
 /-- The `0`-th slope in `slopeFun W` is the largest slope `W.slope 0`. -/
 lemma slopeFun_zero {n : ℕ} (W : WiringDiagram n) :
-    (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).1 =
+    (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).val =
       W.slope ⟨0, by have := W.two_le; omega⟩ := by
-  obtain ⟨i, hi⟩ := (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).2
-  have hle1 : (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).1 ≤
+  obtain ⟨i, hi⟩ := (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).property
+  have hle1 : (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).val ≤
       W.slope ⟨0, by have := W.two_le; omega⟩ := hi ▸ W.slope_antitone (Nat.zero_le _)
   obtain ⟨k₀, hk₀⟩ := (slopeEquiv W).surjective ⟨W.slope ⟨0, by have := W.two_le; omega⟩,
     ⟨_, rfl⟩⟩
   have hle2 : W.slope ⟨0, by have := W.two_le; omega⟩ ≤
-      (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).1 := by
+      (slopeFun W ⟨0, by have := two_le_slopeCard W; omega⟩).val := by
     have hval := congrArg Subtype.val hk₀
-    change (slopeFun W k₀).1 = W.slope ⟨0, by have := W.two_le; omega⟩ at hval
+    change (slopeFun W k₀).val = W.slope ⟨0, by have := W.two_le; omega⟩ at hval
     rw [← hval]
     by_cases h0 : k₀ = ⟨0, by have := two_le_slopeCard W; omega⟩
     · rw [h0]
@@ -356,19 +358,19 @@ lemma slopeFun_zero {n : ℕ} (W : WiringDiagram n) :
 
 /-- The last slope in `slopeFun W` is the smallest slope `W.slope (n - 1)`. -/
 lemma slopeFun_last {n : ℕ} (W : WiringDiagram n) :
-    (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).1 =
+    (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).val =
       W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
   obtain ⟨i, hi⟩ := (slopeFun W ⟨(slopeFinset W).card - 1, by
-    have := two_le_slopeCard W; omega⟩).2
+    have := two_le_slopeCard W; omega⟩).property
   have hle1 : W.slope ⟨n - 1, by have := W.two_le; omega⟩ ≤
-      (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).1 :=
+      (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).val :=
     hi ▸ W.slope_antitone (Nat.le_pred_of_lt i.isLt)
   obtain ⟨k₁, hk₁⟩ := (slopeEquiv W).surjective
     ⟨W.slope ⟨n - 1, by have := W.two_le; omega⟩, ⟨_, rfl⟩⟩
-  have hle2 : (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).1 ≤
+  have hle2 : (slopeFun W ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩).val ≤
       W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
     have hval := congrArg Subtype.val hk₁
-    change (slopeFun W k₁).1 = W.slope ⟨n - 1, by have := W.two_le; omega⟩ at hval
+    change (slopeFun W k₁).val = W.slope ⟨n - 1, by have := W.two_le; omega⟩ at hval
     rw [← hval]
     by_cases hlast : k₁ = ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩
     · rw [hlast]
@@ -1054,8 +1056,8 @@ lemma card_wiringGraph_V {n : ℕ} (W : WiringDiagram n) :
 `[0, rightIdx t - leftIdx t]`. -/
 def inEventSlotEquiv {n : ℕ} (W : WiringDiagram n) (t : Fin W.numEvents) :
     {i : Fin n // W.inEvent t i} ≃ Fin (W.rightIdx t - W.leftIdx t + 1) where
-  toFun i := ⟨(W.permAt t.val i.1).val - W.leftIdx t, by
-    have hi := (W.inEvent_iff t i.1).mp i.2; omega⟩
+  toFun i := ⟨(W.permAt t.val i.val).val - W.leftIdx t, by
+    have hi := (W.inEvent_iff t i.val).mp i.property; omega⟩
   invFun d := ⟨(W.permAt t.val).symm ⟨W.leftIdx t + d.val, by
     have := W.lt_idx t; have := W.rightIdx_lt t; have := d.isLt; omega⟩,
     by
@@ -1064,11 +1066,12 @@ def inEventSlotEquiv {n : ℕ} (W : WiringDiagram n) (t : Fin W.numEvents) :
       have := W.lt_idx t; have := d.isLt; omega⟩
   left_inv i := by
     apply Subtype.ext
-    have hi := (W.inEvent_iff t i.1).mp i.2
-    have hfin : (⟨W.leftIdx t + ((W.permAt t.val i.1).val - W.leftIdx t),
-        by have := W.rightIdx_lt t; omega⟩ : Fin n) = W.permAt t.val i.1 :=
+    have hi := (W.inEvent_iff t i.val).mp i.property
+    have hfin : (⟨W.leftIdx t + ((W.permAt t.val i.val).val - W.leftIdx t),
+        by have := W.rightIdx_lt t; omega⟩ : Fin n) = W.permAt t.val i.val :=
       Fin.ext (by dsimp; omega)
-    change (W.permAt t.val).symm ⟨W.leftIdx t + ((W.permAt t.val i.1).val - W.leftIdx t), _⟩ = i.1
+    change (W.permAt t.val).symm ⟨W.leftIdx t + ((W.permAt t.val i.val).val - W.leftIdx t), _⟩ =
+        i.val
     rw [hfin, Equiv.symm_apply_apply]
   right_inv d := by
     apply Fin.ext; dsimp only; rw [Equiv.apply_symm_apply]; dsimp only; omega
@@ -1250,9 +1253,9 @@ lemma vertexDegree_wiringGraph_inl {n : ℕ} (W : WiringDiagram n) (t : Fin W.nu
   rw [SerreGraph.vertexDegree_def]
   let toDart : {i : Fin n // W.inEvent t i} × Bool →
       {d : (wiringGraph W).E // (wiringGraph W).src d = v}
-    | (i, true) => ⟨(.eventSeg t i.1 i.2, true), rfl⟩
-    | (i, false) => ⟨(wireIncomingGeomEdge W t i.1 i.2, false),
-        wireIncomingGeomEdge_tgt W t i.1 i.2⟩
+    | (i, true) => ⟨(.eventSeg t i.val i.property, true), rfl⟩
+    | (i, false) => ⟨(wireIncomingGeomEdge W t i.val i.property, false),
+        wireIncomingGeomEdge_tgt W t i.val i.property⟩
   let ofDart : {d : (wiringGraph W).E // (wiringGraph W).src d = v} →
       {i : Fin n // W.inEvent t i} × Bool := fun ⟨⟨g, b⟩, hg⟩ ↦
     match g, b with
@@ -1369,27 +1372,27 @@ lemma vertexDegree_wiringGraph_inl {n : ℕ} (W : WiringDiagram n) (t : Fin W.nu
 /-- Exact degree of a slope vertex at infinity `Sum.inr s` in `wiringGraph W`. -/
 lemma vertexDegree_wiringGraph_inr {n : ℕ} (W : WiringDiagram n) (s : ↥(Set.range W.slope)) :
     (wiringGraph W).vertexDegree (Sum.inr s) =
-      2 * (1 + Nat.card {i : Fin n // W.slope i = s.1}) := by
+      2 * (1 + Nat.card {i : Fin n // W.slope i = s.val}) := by
   let v : (wiringGraph W).V := Sum.inr s
   change (wiringGraph W).vertexDegree v = _
   rw [SerreGraph.vertexDegree_def]
-  let k₀ : Fin (slopeFinset W).card := slopeIndex W s.1
-  have hk₀ : slopeFun W k₀ = s := slopeFun_slopeIndex W s.2
+  let k₀ : Fin (slopeFinset W).card := slopeIndex W s.val
+  have hk₀ : slopeFun W k₀ = s := slopeFun_slopeIndex W s.property
   let k₁ : Fin (slopeFinset W).card := (finRotate (slopeFinset W).card).symm k₀
   have hk₁ : slopeFun W (finRotate (slopeFinset W).card k₁) = s := by
     rw [Equiv.apply_symm_apply, hk₀]
-  let toDart : Bool ⊕ ({i : Fin n // W.slope i = s.1} × Bool) →
+  let toDart : Bool ⊕ ({i : Fin n // W.slope i = s.val} × Bool) →
       {d : (wiringGraph W).E // (wiringGraph W).src d = v}
     | .inl true => ⟨(.infSeg k₀, true), congrArg Sum.inr hk₀⟩
     | .inl false => ⟨(.infSeg k₁, false), congrArg Sum.inr hk₁⟩
-    | .inr (i, true) => ⟨(.initSeg i.1, true), congrArg Sum.inr (Subtype.ext i.2)⟩
-    | .inr (i, false) => ⟨(.eventSeg (lastEvent W i.1) i.1 (lastEvent_inEvent W i.1), false),
+    | .inr (i, true) => ⟨(.initSeg i.val, true), congrArg Sum.inr (Subtype.ext i.property)⟩
+    | .inr (i, false) => ⟨(.eventSeg (lastEvent W i.val) i.val (lastEvent_inEvent W i.val), false),
         by
           dsimp only [wiringGraph, wiringSrc, wiringSegTgt, v]
-          rw [nextAfter_lastEvent W i.1]
-          exact congrArg Sum.inr (Subtype.ext i.2)⟩
+          rw [nextAfter_lastEvent W i.val]
+          exact congrArg Sum.inr (Subtype.ext i.property)⟩
   let ofDart : {d : (wiringGraph W).E // (wiringGraph W).src d = v} →
-      Bool ⊕ ({i : Fin n // W.slope i = s.1} × Bool) := fun ⟨⟨g, b⟩, hg⟩ ↦
+      Bool ⊕ ({i : Fin n // W.slope i = s.val} × Bool) := fun ⟨⟨g, b⟩, hg⟩ ↦
     match g, b with
     | .infSeg _, true => .inl true
     | .infSeg _, false => .inl false
@@ -1397,7 +1400,7 @@ lemma vertexDegree_wiringGraph_inr {n : ℕ} (W : WiringDiagram n) (s : ↥(Set.
     | .eventSeg t i hi, false =>
       match hnext : nextAfter W t (W.permAt (t.val + 1) i) with
       | none =>
-        have hs : W.slope i = s.1 := by
+        have hs : W.slope i = s.val := by
           have hg' := hg
           dsimp only [wiringGraph, wiringSrc, wiringSegTgt, v] at hg'
           rw [hnext] at hg'
@@ -1452,7 +1455,7 @@ lemma vertexDegree_wiringGraph_inr {n : ℕ} (W : WiringDiagram n) (s : ↥(Set.
             rw [hnext] at hg; cases hg)
       · exact False.elim (by dsimp only [wiringGraph, wiringSrc, wiringSegSrc, v] at hg; cases hg)
   let eqv : {d : (wiringGraph W).E // (wiringGraph W).src d = v} ≃
-      Bool ⊕ ({i : Fin n // W.slope i = s.1} × Bool) :=
+      Bool ⊕ ({i : Fin n // W.slope i = s.val} × Bool) :=
     ⟨ofDart, toDart, hright, hleft⟩
   rw [Nat.card_congr eqv, Nat.card_sum, Nat.card_prod,
     Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool]

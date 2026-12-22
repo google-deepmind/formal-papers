@@ -130,7 +130,7 @@ theorem IsLocallyFinite.countable_closure {L : Language} {M : Type*} [L.Structur
     let liftF : Finset s → Finset M := fun G ↦ G.map (Function.Embedding.subtype _)
     have hsub : {F : Finset M | (F : Set M) ⊆ s} ⊆ Set.range liftF := by
       intro F hFs
-      refine ⟨F.attach.map ⟨fun x ↦ ⟨x.1, hFs x.2⟩, fun a b h ↦ by
+      refine ⟨F.attach.map ⟨fun x ↦ ⟨x.val, hFs x.property⟩, fun a b h ↦ by
         simp only [Subtype.mk.injEq] at h
         exact Subtype.ext h⟩, ?_⟩
       ext x
@@ -318,7 +318,7 @@ def jonssonTernarySym : jonssonLanguage.Functions 3 := PUnit.unit
 instance instCountableJonssonLanguageFunctions :
     Countable (Σ n, jonssonLanguage.Functions n) := by
   let f : Fin 2 → Σ n, jonssonLanguage.Functions n := fun i ↦
-    if i.1 = 0 then ⟨0, PUnit.unit⟩ else ⟨3, PUnit.unit⟩
+    if i.val = 0 then ⟨0, PUnit.unit⟩ else ⟨3, PUnit.unit⟩
   refine Function.Surjective.countable (f := f) ?_
   rintro ⟨n, sym⟩
   match n, sym with
@@ -352,7 +352,7 @@ theorem jonssonZero_le (x : JonssonOmegaOne) : jonssonZero ≤ x := by
   change Ordinal.ToType.mk ⟨0, h0⟩ ≤ x
   rw [← Ordinal.ToType.mk.apply_symm_apply x]
   exact Ordinal.ToType.mk.monotone
-    (Subtype.mk_le_mk.mpr (bot_le (a := (Ordinal.ToType.mk.symm x).1)))
+    (Subtype.mk_le_mk.mpr (bot_le (a := (Ordinal.ToType.mk.symm x).val)))
 
 /-- Every proper initial segment `Set.Iio y` in `JonssonOmegaOne` is countable. -/
 theorem countable_Iio_jonssonOmegaOne (y : JonssonOmegaOne) : (Set.Iio y).Countable := by
@@ -373,12 +373,12 @@ theorem finite_jonssonCandidates {u x y : JonssonOmegaOne} (hxu : x ≤ u) (huy 
   let S := {z : JonssonOmegaOne | ∃ hzx : z < x,
     jonssonRank y ⟨z, lt_trans (lt_of_lt_of_le hzx hxu) huy⟩ ≤ jonssonRank y ⟨u, huy⟩}
   let g : S → Fin (jonssonRank y ⟨u, huy⟩ + 1) := fun z ↦
-    ⟨jonssonRank y ⟨z.1, lt_trans (lt_of_lt_of_le z.2.choose hxu) huy⟩,
-      Nat.lt_succ_of_le z.2.choose_spec⟩
+    ⟨jonssonRank y ⟨z.val, lt_trans (lt_of_lt_of_le z.property.choose hxu) huy⟩,
+      Nat.lt_succ_of_le z.property.choose_spec⟩
   have hg : Function.Injective g := by
     intro a b hab
-    have hval : jonssonRank y ⟨a.1, lt_trans (lt_of_lt_of_le a.2.choose hxu) huy⟩ =
-        jonssonRank y ⟨b.1, lt_trans (lt_of_lt_of_le b.2.choose hxu) huy⟩ :=
+    have hval : jonssonRank y ⟨a.val, lt_trans (lt_of_lt_of_le a.property.choose hxu) huy⟩ =
+        jonssonRank y ⟨b.val, lt_trans (lt_of_lt_of_le b.property.choose hxu) huy⟩ :=
       congrArg Fin.val hab
     have hsub := (jonssonRank y).injective hval
     exact Subtype.ext (congrArg (Subtype.val (p := (· ∈ Set.Iio y))) hsub)
@@ -608,7 +608,7 @@ instance instIsLocallyFiniteJonssonOmegaOne : IsLocallyFinite jonssonLanguage Jo
     let m := F.max' hFne
     -- Pick `γ : JonssonOmegaOne` strictly greater than `m` (possible as `ω₁` is limit).
     let o : Ordinal.{0} := Ordinal.ToType.mk.symm m
-    have ho : o < (Cardinal.aleph 1).ord := (Ordinal.ToType.mk.symm m).2
+    have ho : o < (Cardinal.aleph 1).ord := (Ordinal.ToType.mk.symm m).property
     have hlim : Order.IsSuccLimit (Cardinal.aleph 1).ord :=
       Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)
     have hsucc_lt : Order.succ o < (Cardinal.aleph 1).ord := hlim.succ_lt ho
@@ -678,17 +678,17 @@ instance instIsJonssonJonssonOmegaOne : IsJonsson jonssonLanguage JonssonOmegaOn
           Set.infinite_coe_iff.mpr htail_inf
         let g : ℕ ↪ ↥((S : Set JonssonOmegaOne) ∩ Set.Ioi β) := Infinite.natEmbedding _
         -- Bound the countable family `g n` strictly below some `y ∈ S`.
-        let supOrd : Ordinal.{0} := ⨆ n : ℕ, (Ordinal.ToType.mk.symm (g n).1).1
+        let supOrd : Ordinal.{0} := ⨆ n : ℕ, (Ordinal.ToType.mk.symm (g n).val).val
         have hsup_lt : supOrd < (Cardinal.aleph 1).ord := by
           rw [Cardinal.ord_aleph 1]
           exact Ordinal.iSup_lt_omega_one fun n ↦ by
             rw [← Cardinal.ord_aleph 1]
-            exact (Ordinal.ToType.mk.symm (g n).1).2
+            exact (Ordinal.ToType.mk.symm (g n).val).property
         let sPt : JonssonOmegaOne := Ordinal.ToType.mk ⟨supOrd, hsup_lt⟩
-        have hsPt_ge : ∀ n : ℕ, (g n).1 ≤ sPt := fun n ↦ by
-          have hle : (Ordinal.ToType.mk.symm (g n).1).1 ≤ supOrd :=
-            Ordinal.le_iSup (fun m ↦ (Ordinal.ToType.mk.symm (g m).1).1) n
-          have := Ordinal.ToType.mk.monotone (a := Ordinal.ToType.mk.symm (g n).1)
+        have hsPt_ge : ∀ n : ℕ, (g n).val ≤ sPt := fun n ↦ by
+          have hle : (Ordinal.ToType.mk.symm (g n).val).val ≤ supOrd :=
+            Ordinal.le_iSup (fun m ↦ (Ordinal.ToType.mk.symm (g m).val).val) n
+          have := Ordinal.ToType.mk.monotone (a := Ordinal.ToType.mk.symm (g n).val)
             (b := ⟨supOrd, hsup_lt⟩) hle
           simpa [sPt] using this
         have hIic_sPt_cnt : (Set.Iic sPt).Countable := by
@@ -700,13 +700,13 @@ instance instIsJonssonJonssonOmegaOne : IsJonsson jonssonLanguage JonssonOmegaOn
           push Not at hno
           have hsub : (S : Set JonssonOmegaOne) ⊆ Set.Iic sPt := fun y hy ↦ hno y hy
           exact hunc (hIic_sPt_cnt.mono hsub)
-        have hgn_lt_y : ∀ n : ℕ, (g n).1 < y := fun n ↦ (hsPt_ge n).trans_lt hysPt
-        have hβ_lt_y : β < y := ((g 0).2.2).trans (hgn_lt_y 0)
+        have hgn_lt_y : ∀ n : ℕ, (g n).val < y := fun n ↦ (hsPt_ge n).trans_lt hysPt
+        have hβ_lt_y : β < y := ((g 0).property.2).trans (hgn_lt_y 0)
         -- Since `n ↦ jonssonRank y ⟨(g n).1, hgn_lt_y n⟩` is injective into `ℕ`, it is unbounded,
         -- so pick `n` with `jonssonRank y β ≤ jonssonRank y (g n)`.
-        let r : ℕ → ℕ := fun n ↦ jonssonRank y ⟨(g n).1, hgn_lt_y n⟩
+        let r : ℕ → ℕ := fun n ↦ jonssonRank y ⟨(g n).val, hgn_lt_y n⟩
         have hr_inj : Function.Injective r := fun m n hmn ↦ by
-          have h1 : (⟨(g m).1, hgn_lt_y m⟩ : Set.Iio y) = ⟨(g n).1, hgn_lt_y n⟩ :=
+          have h1 : (⟨(g m).val, hgn_lt_y m⟩ : Set.Iio y) = ⟨(g n).val, hgn_lt_y n⟩ :=
             (jonssonRank y).injective hmn
           exact g.injective (Subtype.ext (congrArg (Subtype.val (p := (· ∈ Set.Iio y))) h1))
         have hex_u : ∃ n : ℕ, jonssonRank y ⟨β, hβ_lt_y⟩ ≤ r n := by
@@ -718,9 +718,9 @@ instance instIsJonssonJonssonOmegaOne : IsJonsson jonssonLanguage JonssonOmegaOn
               exact hno n)
           exact (Set.infinite_range_of_injective hr_inj) hfin
         obtain ⟨n₀, hn₀⟩ := hex_u
-        let u : JonssonOmegaOne := (g n₀).1
-        have huS : u ∈ S := (g n₀).2.1
-        have hβu : β < u := (g n₀).2.2
+        let u : JonssonOmegaOne := (g n₀).val
+        have huS : u ∈ S := (g n₀).property.1
+        have hβu : β < u := (g n₀).property.2
         have huy : u < y := hgn_lt_y n₀
         -- Well-founded descent on `x` starting from `x = u` with invariant `x ∈ S ∧ β ≤ x ∧ x ≤ u`.
         have hdesc : ∀ x : JonssonOmegaOne, x ∈ S → β ≤ x → x ≤ u → β ∈ S := by

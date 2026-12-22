@@ -39,6 +39,12 @@ oscillation maxima:
   Lyapunov stability and failure of asymptotic stability for the zero vector field.
 * `ODE.isCaputoLocallyAsymptoticallyStable_neg_cube`: local asymptotic stability at `0` for
   `x ↦ -(x ^ 3)`.
+
+## References
+
+* Gheorghe Ivan, *A general method for stability controllability in the theory of
+  fractional-order differential systems*, arXiv:2210.12751 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

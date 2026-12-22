@@ -76,6 +76,8 @@ $\overline{t}$-separable codes, exact $t$-separable codes, and $q$-ary $B_2$ cod
   Des. Codes Cryptogr. 88 (2020), DOI `10.1007/s10623-020-00809-9`.
 * M. Fernandez, J. Livieratos, and S. Martín, *Frameproof codes, separable codes and $B_2$ codes:
   Bounds and constructions*, Cryptogr. Commun. (2023), DOI `10.1007/s12095-023-00682-y`.
+* Stefano Della Fiore, Marco Dalai, *A note on $\overline{2}$-separable codes and $B_2$ codes*,
+  arXiv:2106.13196 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

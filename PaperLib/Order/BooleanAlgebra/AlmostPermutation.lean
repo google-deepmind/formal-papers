@@ -53,6 +53,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
 * S. Shelah, *Proper and Improper Forcing* (1998), Springer-Verlag, Berlin, ISBN 978-3-540-51700-9.
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley] (2002),
   Cambridge University Press, New York, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4, MR1902334.
+* Will Brian, Alan Dow, *Nontrivial automorphisms of $\mathcal P(ω)/\mathrm{Fin}$ in Cohen
+  models*, arXiv:2603.07214 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

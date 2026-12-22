@@ -31,6 +31,11 @@ under standard Lean axioms (Denisov, Dieker, and Shneer 2008, Corollary 2.1):
 ## Main declarations
 
 - `ProbabilityTheory.tendsto_convolutionPower_div_of_centered_rpow_moment`
+
+## References
+
+* Hao Wu, Wei Xu, *Uniform Local Asymptotics for Lévy Processes with Subexponential Jumps*,
+  arXiv:2608.11637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +394,7 @@ private lemma step_walk_upper {μ : Measure ℝ} {α δ : ℝ}
     nlinarith
   refine hcomb.trans ?_
   rw [show (1 + r) ^ (k + 1) = Real.exp (((k : ℝ) + 1) * (η / 2)) by
-    rw [show 1 + r = Real.exp (η / 2) by dsimp only [r]; ring, ← Real.exp_nat_mul]
+    rw [show 1 + r = Real.exp (η / 2) by dsimp only [r]; ring, ← Real.exp_natCast_mul]
     push_cast; ring_nf]
   exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hexp_le) measureReal_nonneg
 
@@ -624,7 +629,7 @@ private lemma chernoff_convolutionPower_le {μ : Measure ℝ} [IsProbabilityMeas
   have hlint_ub : ∫⁻ z, ENNReal.ofReal (Real.exp (lam * z)) ∂(μ₁.convolutionPower m) ≤
       ENNReal.ofReal (Real.exp (2 * Mα / M ^ α)) := by
     refine (chernoff_restrict_Iic_le hα hmom hmean hc_pos m).trans ?_
-    rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
+    rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
     refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
     rw [hc_pow]
     calc (m : ℝ) * (2 * Mα / (M ^ α * (n : ℝ))) = ((m : ℝ) / (n : ℝ)) * (2 * Mα / M ^ α) := by ring
@@ -790,7 +795,7 @@ private lemma sum_choose_mul_pow_le_exp {n : ℕ} {q : ℝ} (hq : 0 ≤ q) (hnq 
   calc ∑ k ∈ Finset.range n, (n.choose (k + 1) : ℝ) * q ^ (k + 1)
       ≤ (1 + q) ^ n := by linarith
     _ ≤ (Real.exp q) ^ n := pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp q]) n
-    _ = Real.exp ((n : ℝ) * q) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((n : ℝ) * q) := by rw [← Real.exp_natCast_mul]
     _ ≤ Real.exp 1 := Real.exp_le_exp.mpr hnq
 
 private lemma conv_hi_tail_sum_le {μ₁ μ₂ : Measure ℝ}

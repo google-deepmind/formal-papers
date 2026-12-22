@@ -29,6 +29,11 @@ in finite 2-connected simple graphs, together with an end-block avoidance lemma 
   least `D`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private lemma walk_exists_cons_of_ne {V : Type*} {G : SimpleGraph V} {a b : V}
 private lemma mem_support_map_induce {V : Type*} {G : SimpleGraph V} {S : Set V}
     {a b : S} (q : (G.induce S).Walk a b) {y : V}
     (hy : y ∈ (q.map (Embedding.induce (G := G) S).toHom).support) :
-    ∃ z : S, z ∈ q.support ∧ z.1 = y := by
+    ∃ z : S, z ∈ q.support ∧ z.val = y := by
   rw [Walk.support_map, List.mem_map] at hy
   exact hy
 
@@ -126,8 +131,8 @@ private lemma connected_induce_compl_of_boundary {V : Type*} {G : SimpleGraph V}
   classical
   have : Nonempty (Sᶜ : Set V) := ⟨⟨c, hc⟩⟩
   refine ⟨fun a b ↦ ?_⟩
-  obtain ⟨p, hp⟩ := (hconn a.1 b.1).some.toPath
-  exact ⟨p.induce Sᶜ (path_support_disjoint_of_boundary hbdry hp a.2 b.2)⟩
+  obtain ⟨p, hp⟩ := (hconn a.val b.val).some.toPath
+  exact ⟨p.induce Sᶜ (path_support_disjoint_of_boundary hbdry hp a.property b.property)⟩
 
 private lemma exists_adj_of_boundary_of_isVertexConnected_two {V : Type*} {G : SimpleGraph V}
     (hG : G.IsVertexConnected 2) {K : Set V} (hKne : K.Nonempty) {u c : V}
@@ -191,7 +196,7 @@ private lemma combine_endblock_path {V : Type*} {G : SimpleGraph V}
   have hQ₁_supp : ∀ y ∈ Q₁.support, y ∈ insert c K := by
     intro y hy
     obtain ⟨z, _, rfl⟩ := mem_support_map_induce q₁ hy
-    exact hB_eq ▸ z.2
+    exact hB_eq ▸ z.property
   refine ⟨Walk.cons huw (Q₁.append Q₂),
     isPath_cons_append_of_disjoint huw huK hcu.symm hQ₁_path hQ₁_supp hQ₂ hQ₂_avoid, ?_⟩
   rw [Walk.length_cons, Walk.length_append]
@@ -200,11 +205,11 @@ private lemma combine_endblock_path {V : Type*} {G : SimpleGraph V}
 
 private lemma degree_sub_one_le_induce {V : Type*} {G : SimpleGraph V}
     {S : Set V} (x : S) (u : V)
-    [Fintype (G.neighborSet x.1)] [Fintype ((G.induce S).neighborSet x)]
-    (hnb : ∀ y, G.Adj x.1 y → y = u ∨ y ∈ S) :
-    G.degree x.1 - 1 ≤ (G.induce S).degree x := by
+    [Fintype (G.neighborSet x.val)] [Fintype ((G.induce S).neighborSet x)]
+    (hnb : ∀ y, G.Adj x.val y → y = u ∨ y ∈ S) :
+    G.degree x.val - 1 ≤ (G.induce S).degree x := by
   classical
-  have hsub : G.neighborFinset x.1 ⊆
+  have hsub : G.neighborFinset x.val ⊆
       insert u (((G.induce S).neighborFinset x).map ⟨Subtype.val, Subtype.val_injective⟩) := by
     intro y hy
     rw [mem_neighborFinset] at hy
@@ -221,11 +226,11 @@ private lemma degree_sub_one_le_induce {V : Type*} {G : SimpleGraph V}
 
 private lemma degree_le_induce {V : Type*} {G : SimpleGraph V}
     {S : Set V} (x : S)
-    [Fintype (G.neighborSet x.1)] [Fintype ((G.induce S).neighborSet x)]
-    (hnb : ∀ y, G.Adj x.1 y → y ∈ S) :
-    G.degree x.1 ≤ (G.induce S).degree x := by
+    [Fintype (G.neighborSet x.val)] [Fintype ((G.induce S).neighborSet x)]
+    (hnb : ∀ y, G.Adj x.val y → y ∈ S) :
+    G.degree x.val ≤ (G.induce S).degree x := by
   classical
-  have hsub : G.neighborFinset x.1 ⊆
+  have hsub : G.neighborFinset x.val ⊆
       ((G.induce S).neighborFinset x).map ⟨Subtype.val, Subtype.val_injective⟩ := by
     intro y hy
     rw [mem_neighborFinset] at hy
@@ -274,7 +279,7 @@ theorem exists_isEndblock_avoiding {V : Type*} [Finite V] {G : SimpleGraph V}
     cases t with
     | inl B => exact ⟨B, rfl⟩
     | inr c =>
-      obtain ⟨B₁, B₂, hB₁, hB₂, hne, hc₁, hc₂⟩ := c.2.exists_isBlock_ne
+      obtain ⟨B₁, B₂, hB₁, hB₂, hne, hc₁, hc₂⟩ := c.property.exists_isBlock_ne
       let x₁ : G.BlockCutVertex := .inl ⟨B₁, hB₁⟩
       let x₂ : G.BlockCutVertex := .inl ⟨B₂, hB₂⟩
       have hxne : x₁ ≠ x₂ := fun h ↦ hne (congrArg Subtype.val (Sum.inl.inj h))
@@ -308,7 +313,7 @@ theorem exists_isEndblock_avoiding {V : Type*} [Finite V] {G : SimpleGraph V}
       exact (mem_neighborFinset _ _ _).mp this
     rw [mem_neighborSet_blockCutGraph_block_iff] at hymem
     obtain ⟨c, rfl, hcB⟩ := hymem
-    refine ⟨c.1, hcB, c.2, fun x hxB hx ↦ ?_⟩
+    refine ⟨c.val, hcB, c.property, fun x hxB hx ↦ ?_⟩
     have hxmem : (Sum.inr ⟨x, hx⟩ : G.BlockCutVertex) ∈
         G.blockCutGraph.neighborFinset (.inl B) := by
       rw [mem_neighborFinset, blockCutGraph_adj_block_cutVertex]
@@ -327,14 +332,14 @@ theorem exists_isEndblock_avoiding {V : Type*} [Finite V] {G : SimpleGraph V}
         (G.induce (B' \ {c'})ᶜ).Connected := by
     intro B c hcB hc huniq hvB
     have hw : ∃ w ∈ (B : Set V), w ≠ c := by
-      obtain ⟨w, hwB, hcw⟩ := B.2.exists_adj_of_not_isIsolated_mem hc.not_isIsolated hcB
+      obtain ⟨w, hwB, hcw⟩ := B.property.exists_adj_of_not_isIsolated_mem hc.not_isIsolated hcB
       exact ⟨w, hwB, (G.ne_of_adj hcw).symm⟩
     have hnb : ∀ z ∈ (B : Set V), z ≠ c → ∀ y : V, G.Adj z y → y ∈ (B : Set V) := by
       intro z hzB hzc y hzy
       obtain ⟨C, hC, hsub⟩ := hzy.exists_isBlock_superset_pair
       have hBC : (B : Set V) = C := by
         by_contra hne
-        exact hzc (huniq z hzB (B.2.isCutVertex_of_ne hC hne hzB (hsub (by simp))))
+        exact hzc (huniq z hzB (B.property.isCutVertex_of_ne hC hne hzB (hsub (by simp))))
       exact hBC ▸ hsub (by simp)
     have hbdry : ∀ z ∈ (B : Set V) \ {c}, ∀ y, G.Adj z y → y ∈ insert c ((B : Set V) \ {c}) := by
       intro z ⟨hzB, hzc⟩ y hzy
@@ -342,14 +347,14 @@ theorem exists_isEndblock_avoiding {V : Type*} [Finite V] {G : SimpleGraph V}
       by_cases hyc : y = c
       · rw [hyc]; exact Set.mem_insert c _
       · exact Set.mem_insert_of_mem c ⟨hyB, hyc⟩
-    refine ⟨B.1, c, B.2, hcB, hc, huniq, hw, hvB, hnb,
+    refine ⟨B.val, c, B.property, hcB, hc, huniq, hw, hvB, hnb,
       connected_induce_compl_of_boundary hconn (by simp) hbdry⟩
   by_cases hv1 : v ∈ (B₁ : Set V) → v = c₁
   · exact build B₁ c₁ hc₁B hc₁ huniq₁ hv1
   · push Not at hv1
     apply build B₂ c₂ hc₂B hc₂ huniq₂
     intro hv2
-    exact absurd (huniq₁ v hv1.1 (B₁.2.isCutVertex_of_ne B₂.2 hBne hv1.1 hv2)) hv1.2
+    exact absurd (huniq₁ v hv1.1 (B₁.property.isCutVertex_of_ne B₂.property hBne hv1.1 hv2)) hv1.2
 
 /-- In a finite 2-connected simple graph, any two distinct vertices are joined by a path of length
 at least `2`. -/
@@ -497,15 +502,16 @@ private lemma isVertexConnected_contract_endblock {V : Type*} {G : SimpleGraph V
     intro s hs ha hb
     let sV : Set V := Subtype.val '' s
     have hsV : sV.encard < 2 := lt_of_le_of_lt (Set.encard_image_le Subtype.val s) hs
-    have haV : a.1 ∉ sV := by
+    have haV : a.val ∉ sV := by
       rintro ⟨x, hx, hEq⟩
       exact ha (Subtype.ext hEq ▸ hx)
-    have hbV : b.1 ∉ sV := by
+    have hbV : b.val ∉ sV := by
       rintro ⟨x, hx, hEq⟩
       exact hb (Subtype.ext hEq ▸ hx)
-    obtain ⟨p, hp⟩ := (isVertexReachable_iff_exists_walk.mp (hG.isVertexReachable a.1 b.1))
+    obtain ⟨p, hp⟩ := (isVertexReachable_iff_exists_walk.mp (hG.isVertexReachable a.val b.val))
       hsV haV hbV
-    exact exists_walk_contract_aux huK hcK hbdry G'' hle hadj_uc s p.length a.2 b.2 p le_rfl
+    exact exists_walk_contract_aux huK hcK hbdry G'' hle hadj_uc s p.length a.property b.property p
+      le_rfl
       (fun z hz hzK hzs ↦ hp z hz ⟨⟨z, hzK⟩, hzs, rfl⟩)
 
 private lemma lift_walk_avoiding_start {V : Type*} {G : SimpleGraph V}
@@ -584,14 +590,14 @@ private lemma dirac_case_no_cut.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
       have : 3 ≤ Fintype.card S_u := by omega
       exact_mod_cast this
     let v' : S_u := ⟨v, huv.symm⟩
-    have hdeg_G' : ∀ z : S_u, z.1 ≠ v → z.1 ∉ E → D - 1 ≤ G'.degree z := by
+    have hdeg_G' : ∀ z : S_u, z.val ≠ v → z.val ∉ E → D - 1 ≤ G'.degree z := by
       intro z hzv hzE
-      have hD := hdeg z.1 z.2 hzv hzE
-      have hnb : ∀ y, G.Adj z.1 y → y = u ∨ y ∈ S_u := fun y _ ↦ by
+      have hD := hdeg z.val z.property hzv hzE
+      have hnb : ∀ y, G.Adj z.val y → y = u ∨ y ∈ S_u := fun y _ ↦ by
         by_cases hy : y = u
         · exact Or.inl hy
         · exact Or.inr hy
-      have hle : G.degree z.1 - 1 ≤ G'.degree z := degree_sub_one_le_induce z u hnb
+      have hle : G.degree z.val - 1 ≤ G'.degree z := degree_sub_one_le_induce z u hnb
       omega
     have prepend : ∀ {x : V} (hxu : x ≠ u) (hux : G.Adj u x)
         (q : G'.Walk ⟨x, hxu⟩ v'), q.IsPath →
@@ -602,7 +608,7 @@ private lemma dirac_case_no_cut.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
       have hu_not : u ∉ Q.support := by
         intro hm
         obtain ⟨z, _, hEq⟩ := mem_support_map_induce q hm
-        exact z.2 hEq
+        exact z.property hEq
       refine ⟨Walk.cons hux Q, ?_, ?_⟩
       · rw [Walk.isPath_def, Walk.support_cons, List.nodup_cons]
         exact ⟨hu_not, hQ_path.support_nodup⟩
@@ -615,7 +621,7 @@ private lemma dirac_case_no_cut.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
       have hev : e ≠ v := fun h ↦ hvE (h ▸ heE)
       let e' : S_u := ⟨e, heu⟩
       have he'_v' : e' ≠ v' := fun h ↦ hev (congrArg Subtype.val h)
-      let E' : Finset S_u := Finset.univ.filter (fun x : S_u ↦ x.1 ∈ E ∧ x.1 ≠ e)
+      let E' : Finset S_u := Finset.univ.filter (fun x : S_u ↦ x.val ∈ E ∧ x.val ≠ e)
       have hE'_card : E'.card = E.card - 1 := by
         have hEq : E'.map ⟨Subtype.val, Subtype.val_injective⟩ = E.erase e := by
           ext y
@@ -637,7 +643,7 @@ private lemma dirac_case_no_cut.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
         intro z hze hzv hzE'
         apply hdeg_G' z (fun h ↦ hzv (Subtype.ext h))
         intro hzE
-        have hze' : z.1 ≠ e := fun h ↦ hze (Subtype.ext h)
+        have hze' : z.val ≠ e := fun h ↦ hze (Subtype.ext h)
         exact hzE' (by simp [E', hzE, hze'])
       obtain ⟨q, hq_path, hq_len⟩ := ih (Fintype.card S_u) hG'_card_lt rfl hG'_2conn
         he'_v' (by simp [E', e']) (by simp [E', v', hvE]) hne' hdeg'
@@ -651,7 +657,7 @@ private lemma dirac_case_no_cut.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
       have hu'E : u' ∉ E := fun h ↦ h_adj_E u' h huu'
       let u'' : S_u := ⟨u', hu'u⟩
       have hu''_v' : u'' ≠ v' := fun h ↦ hu'v (congrArg Subtype.val h)
-      let E' : Finset S_u := Finset.univ.filter (fun x : S_u ↦ x.1 ∈ E)
+      let E' : Finset S_u := Finset.univ.filter (fun x : S_u ↦ x.val ∈ E)
       have hE'_card : E'.card = E.card := by
         have hEq : E'.map ⟨Subtype.val, Subtype.val_injective⟩ = E := by
           ext y
@@ -766,7 +772,7 @@ private lemma dirac_case_endblock_nonempty.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n
     have hB_2conn : (G.induce B).IsVertexConnected 2 :=
       hB_2conn_of (by rwa [Nat.card_eq_fintype_card])
     let cB : B := ⟨c, hcB⟩
-    let E_B : Finset B := Finset.univ.filter (fun x : B ↦ x.1 ∈ E ∧ x.1 ≠ c)
+    let E_B : Finset B := Finset.univ.filter (fun x : B ↦ x.val ∈ E ∧ x.val ≠ c)
     have hEB_card : E_B.card ≤ E.card := by
       have hsub : E_B.map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ E := by
         intro y hy
@@ -775,18 +781,18 @@ private lemma dirac_case_endblock_nonempty.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n
         exact (Finset.mem_filter.mp hx).2.1
       simpa using Finset.card_le_card hsub
     have hcB_EB : cB ∉ E_B := by simp [E_B, cB]
-    have hdeg_B : ∀ z : B, z ≠ cB → z.1 ∉ E → D - 1 ≤ (G.induce B).degree z := by
+    have hdeg_B : ∀ z : B, z ≠ cB → z.val ∉ E → D - 1 ≤ (G.induce B).degree z := by
       intro z hzc hzE
-      have hzB : z.1 ∈ insert c K := by rw [← hB_eq]; exact z.2
-      have hzK : z.1 ∈ K := by
+      have hzB : z.val ∈ insert c K := by rw [← hB_eq]; exact z.property
+      have hzK : z.val ∈ K := by
         rcases Set.mem_insert_iff.mp hzB with hEq | hzK
         · exact absurd (Subtype.ext hEq) hzc
         · exact hzK
-      have hD : D ≤ G.degree z.1 :=
-        hdeg z.1 (fun h ↦ huK (h ▸ hzK)) (fun h ↦ hvK (h ▸ hzK)) hzE
-      have hnb : ∀ y, G.Adj z.1 y → y = u ∨ y ∈ B := by
+      have hD : D ≤ G.degree z.val :=
+        hdeg z.val (fun h ↦ huK (h ▸ hzK)) (fun h ↦ hvK (h ▸ hzK)) hzE
+      have hnb : ∀ y, G.Adj z.val y → y = u ∨ y ∈ B := by
         intro y hzy
-        have := hK_bdry z.1 hzK y hzy
+        have := hK_bdry z.val hzK y hzy
         rw [← hB_eq] at this
         exact Set.mem_insert_iff.mp this
       have hle := degree_sub_one_le_induce z u hnb
@@ -813,7 +819,7 @@ private lemma dirac_case_endblock_nonempty.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n
         intro z hze hzc hzE'
         apply hdeg_B z hzc
         intro hzE
-        have hzc' : z.1 ≠ c := fun h ↦ hzc (Subtype.ext h)
+        have hzc' : z.val ≠ c := fun h ↦ hzc (Subtype.ext h)
         exact hzE' (Finset.mem_erase.mpr ⟨hze, by simp [E_B, hzE, hzc']⟩)
       obtain ⟨q₁, hq₁_path, hq₁_len⟩ := ih (Fintype.card B) hB_card_lt rfl hB_2conn
         heB_cB (Finset.notMem_erase eB E_B)
@@ -841,7 +847,7 @@ private lemma dirac_case_endblock_nonempty.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n
           intro z _ hzc hzEB
           apply hdeg_B z hzc
           intro hzE
-          have hzc' : z.1 ≠ c := fun h ↦ hzc (Subtype.ext h)
+          have hzc' : z.val ≠ c := fun h ↦ hzc (Subtype.ext h)
           exact hzEB (by simp [E_B, hzE, hzc'])
         obtain ⟨q₁, hq₁_path, hq₁_len⟩ := ih (Fintype.card B) hB_card_lt rfl hB_2conn
           hu'B_cB hu'B_EB hcB_EB hne_B hdeg_B'
@@ -855,12 +861,12 @@ private lemma dirac_case_endblock_nonempty.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n
           obtain ⟨x, _, hx⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
           have hxc : x ≠ cB := fun h ↦ hx (by simp [h])
           have hxu' : x ≠ u'B := fun h ↦ hx (by simp [h])
-          have hxB : x.1 ∈ insert c K := by rw [← hB_eq]; exact x.2
-          have hxK : x.1 ∈ K := by
+          have hxB : x.val ∈ insert c K := by rw [← hB_eq]; exact x.property
+          have hxK : x.val ∈ K := by
             rcases Set.mem_insert_iff.mp hxB with hEq | hxK
             · exact absurd (Subtype.ext hEq) hxc
             · exact hxK
-          exact Finset.card_pos.mpr ⟨x.1, hother x.1 hxK (fun h ↦ hxu' (Subtype.ext h))⟩
+          exact Finset.card_pos.mpr ⟨x.val, hother x.val hxK (fun h ↦ hxu' (Subtype.ext h))⟩
         have hdeg_u' : G.degree u' ≤ E.card + 2 := by
           have hsub : G.neighborFinset u' ⊆ insert u (insert c E) := by
             intro y hy
@@ -919,7 +925,7 @@ private lemma dirac_case_endblock_subset.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
     have hG''_2conn : G''.IsVertexConnected 2 :=
       isVertexConnected_contract_endblock hG huK hvK hcK hz₀K huv hz₀u hz₀v
         hK_bdry_or G'' le_sup_left hadj_uc
-    let E'' : Finset W := Finset.univ.filter (fun x : W ↦ x.1 ∈ E ∨ (x.1 = c ∧ c ≠ v))
+    let E'' : Finset W := Finset.univ.filter (fun x : W ↦ x.val ∈ E ∨ (x.val = c ∧ c ≠ v))
     have huW_E'' : uW ∉ E'' := by simp [E'', uW, huE, hcu.symm]
     have hvW_E'' : vW ∉ E'' := by simp [E'', vW, hvE, eq_comm]
     have hne_W : ∃ x : W, x ≠ uW ∧ x ≠ vW ∧ x ∉ E'' :=
@@ -940,7 +946,7 @@ private lemma dirac_case_endblock_subset.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
         rcases hx.2 with hxE | ⟨hxc, _⟩
         · refine Or.inr ⟨hxE, ?_⟩
           simp only [K_fin, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact x.2
+          exact x.property
         · exact Or.inl hxc
       have h1 := Finset.card_le_card hsub
       have h2 := Finset.card_insert_le c (E \ K_fin)
@@ -949,20 +955,20 @@ private lemma dirac_case_endblock_subset.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
       omega
     have hdeg_W : ∀ z : W, z ≠ uW → z ≠ vW → z ∉ E'' → D ≤ G''.degree z := by
       intro z hzu hzv hzE''
-      have hz_u : z.1 ≠ u := fun h ↦ hzu (Subtype.ext h)
-      have hz_v : z.1 ≠ v := fun h ↦ hzv (Subtype.ext h)
-      have hz_E : z.1 ∉ E := fun h ↦ hzE'' (by simp [E'', h])
-      have hz_c : z.1 ≠ c := by
+      have hz_u : z.val ≠ u := fun h ↦ hzu (Subtype.ext h)
+      have hz_v : z.val ≠ v := fun h ↦ hzv (Subtype.ext h)
+      have hz_E : z.val ∉ E := fun h ↦ hzE'' (by simp [E'', h])
+      have hz_c : z.val ≠ c := by
         intro hzc
         exact hzE'' (by simp [E'', hzc, hzc ▸ hz_v])
-      have hnb : ∀ y, G.Adj z.1 y → y ∈ (Kᶜ : Set V) := by
+      have hnb : ∀ y, G.Adj z.val y → y ∈ (Kᶜ : Set V) := by
         intro y hzy hyK
-        rcases hK_bdry_or y hyK z.1 hzy.symm with hzK | hzu' | hzc'
-        · exact z.2 hzK
+        rcases hK_bdry_or y hyK z.val hzy.symm with hzK | hzu' | hzc'
+        · exact z.property hzK
         · exact hz_u hzu'
         · exact hz_c hzc'
-      have h1 : D ≤ G.degree z.1 := hdeg z.1 hz_u hz_v hz_E
-      have h2 : G.degree z.1 ≤ (G.induce Kᶜ).degree z := degree_le_induce z hnb
+      have h1 : D ≤ G.degree z.val := hdeg z.val hz_u hz_v hz_E
+      have h2 : G.degree z.val ≤ (G.induce Kᶜ).degree z := degree_le_induce z hnb
       have h3 : (G.induce Kᶜ).degree z ≤ G''.degree z :=
         degree_le_of_le (G := G.induce Kᶜ) (H := G'') le_sup_left
       omega
@@ -976,16 +982,16 @@ private lemma dirac_case_endblock_subset.{u_1} {n : ℕ} (ih : DiracIH.{u_1} n)
     have hr'_path : r'.IsPath := by
       rw [Walk.isPath_def, hr'_supp]
       exact hnd.2
-    let Q' : G.Walk x.1 v := r'.map (Embedding.induce (G := G) Kᶜ).toHom
+    let Q' : G.Walk x.val v := r'.map (Embedding.induce (G := G) Kᶜ).toHom
     have hQ'_path : Q'.IsPath := hr'_path.map (Embedding.induce (G := G) Kᶜ).injective
     have hQ'_len : Q'.length = q'.length := (Walk.length_map _ _).trans hr'_len
     have hQ'_avoid : ∀ y ∈ Q'.support, y ≠ u ∧ y ∉ K := by
       intro y hy
       obtain ⟨z, hz, rfl⟩ := mem_support_map_induce r' hy
-      refine ⟨fun hEq ↦ ?_, z.2⟩
+      refine ⟨fun hEq ↦ ?_, z.property⟩
       have hz_eq : z = uW := Subtype.ext hEq
       exact hnd.1 (hr'_supp ▸ (hz_eq ▸ hz))
-    by_cases hG_ux : G.Adj u x.1
+    by_cases hG_ux : G.Adj u x.val
     · refine ⟨Walk.cons hG_ux Q', ?_, ?_⟩
       · rw [Walk.isPath_def, Walk.support_cons, List.nodup_cons]
         exact ⟨fun hm ↦ (hQ'_avoid u hm).1 rfl, hQ'_path.support_nodup⟩
@@ -1066,19 +1072,19 @@ private lemma exists_isPath_length_ge_of_exceptional_aux.{u_1} :
     by_cases hcut : ∃ x : S_u, G'.IsCutVertex x
     · obtain ⟨Bstar, c', hBstar, hc'B, _, _, ⟨w', hw'B, hw'c'⟩, hvBstar,
         hBstar_nb, hrest_conn⟩ := exists_isEndblock_avoiding hG'_conn hcut v'
-      let c : V := c'.1
-      have hcu : c ≠ u := c'.2
+      let c : V := c'.val
+      have hcu : c ≠ u := c'.property
       let K : Set V := Subtype.val '' (Bstar \ {c'})
       let B : Set V := Subtype.val '' Bstar
-      have huK : u ∉ K := by rintro ⟨x, _, hEq⟩; exact x.2 hEq
-      have huB : u ∉ B := by rintro ⟨x, _, hEq⟩; exact x.2 hEq
+      have huK : u ∉ K := by rintro ⟨x, _, hEq⟩; exact x.property hEq
+      have huB : u ∉ B := by rintro ⟨x, _, hEq⟩; exact x.property hEq
       have hcB : c ∈ B := ⟨c', hc'B, rfl⟩
       have hcK : c ∉ K := by rintro ⟨x, ⟨_, hxc⟩, hEq⟩; exact hxc (Subtype.ext hEq)
       have hvK : v ∉ K := by
         rintro ⟨x, ⟨hxB, hxc⟩, hEq⟩
         have hx : x = v' := Subtype.ext hEq
         exact hxc (hx ▸ hvBstar (hx ▸ hxB))
-      have hKne : K.Nonempty := ⟨w'.1, w', ⟨hw'B, hw'c'⟩, rfl⟩
+      have hKne : K.Nonempty := ⟨w'.val, w', ⟨hw'B, hw'c'⟩, rfl⟩
       have hB_eq : B = insert c K := by
         ext y
         constructor
@@ -1117,15 +1123,15 @@ private lemma exists_isPath_length_ge_of_exceptional_aux.{u_1} :
         intro y hy
         rw [hQ₂_supp, List.mem_map] at hy
         obtain ⟨z, _, rfl⟩ := hy
-        refine ⟨z.1.2, ?_⟩
+        refine ⟨z.val.property, ?_⟩
         rintro ⟨t, ht, hEq⟩
-        exact z.2 ((Subtype.ext hEq : t = z.1) ▸ ht)
+        exact z.property ((Subtype.ext hEq : t = z.val) ▸ ht)
       let isoB : (G'.induce Bstar) ≃g (G.induce B) :=
-        { toFun := fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+        { toFun := fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
           invFun := fun y ↦
-            ⟨⟨y.1, fun h ↦ huB (h ▸ y.2)⟩, by
-              obtain ⟨x, hxB, hEq⟩ := y.2
-              have : (⟨y.1, fun h ↦ huB (h ▸ y.2)⟩ : S_u) = x := Subtype.ext hEq.symm
+            ⟨⟨y.val, fun h ↦ huB (h ▸ y.property)⟩, by
+              obtain ⟨x, hxB, hEq⟩ := y.property
+              have : (⟨y.val, fun h ↦ huB (h ▸ y.property)⟩ : S_u) = x := Subtype.ext hEq.symm
               exact this ▸ hxB⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl

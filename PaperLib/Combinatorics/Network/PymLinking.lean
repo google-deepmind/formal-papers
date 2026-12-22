@@ -57,6 +57,11 @@ uncountable) vertex types and arrow families without finiteness assumptions:
 * `Combinatorics.Network.exists_bijection_nat_shift_pym_linking`,
   `Combinatorics.Network.exists_range_ssubset_pym_linking`,
   `Combinatorics.Network.not_exists_isSetPath_linking_of_mem_A_interior`
+
+## References
+
+* Zsuzsanna Jankó, Attila Joó, *Well-order a flame*, arXiv:2602.01184 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,9 +239,9 @@ length `k.1`. -/
 theorem exists_eq_comp_and_length_eq_at {s t : V} (p : ArrowWalk Q s t)
     (k : Fin p.vertices.length) :
     ∃ (p₁ : ArrowWalk Q s p.vertices[k]) (p₂ : ArrowWalk Q p.vertices[k] t),
-      p = p₁.comp p₂ ∧ p₁.length = k.1 := by
+      p = p₁.comp p₂ ∧ p₁.length = k.val := by
   obtain ⟨v, p₁, p₂, hp, hlen, hv⟩ :=
-    @Quiver.Path.exists_eq_comp_and_length_eq_of_lt_length V ⟨Q⟩ s t p k.1 k.2
+    @Quiver.Path.exists_eq_comp_and_length_eq_of_lt_length V ⟨Q⟩ s t p k.val k.isLt
   subst hv
   exact ⟨p₁, p₂, hp, hlen⟩
 
@@ -259,13 +264,13 @@ theorem prefixAt_comp_suffixAt {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertic
 /-- The prefix `p.prefixAt k` has length `k.1`. -/
 @[simp]
 theorem length_prefixAt {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertices.length) :
-    (p.prefixAt k).length = k.1 :=
+    (p.prefixAt k).length = k.val :=
   (p.exists_eq_comp_and_length_eq_at k).choose_spec.choose_spec.2
 
 /-- The vertex list of `p.prefixAt k` is `p.vertices.take (k.1 + 1)`. -/
 @[simp]
 theorem vertices_prefixAt {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertices.length) :
-    (p.prefixAt k).vertices = p.vertices.take (k.1 + 1) := by
+    (p.prefixAt k).vertices = p.vertices.take (k.val + 1) := by
   have h := vertices_comp_left_eq_take (p.prefixAt k) (p.suffixAt k)
   rw [prefixAt_comp_suffixAt, length_prefixAt] at h
   exact h.symm
@@ -273,7 +278,7 @@ theorem vertices_prefixAt {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertices.le
 /-- The vertex list of `p.suffixAt k` is `p.vertices.drop k.1`. -/
 @[simp]
 theorem vertices_suffixAt {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertices.length) :
-    (p.suffixAt k).vertices = p.vertices.drop k.1 := by
+    (p.suffixAt k).vertices = p.vertices.drop k.val := by
   have h := vertices_comp_right_eq_drop (p.prefixAt k) (p.suffixAt k)
   rw [prefixAt_comp_suffixAt, length_prefixAt] at h
   exact h.symm
@@ -303,14 +308,14 @@ theorem mem_vertices_prefixAt_iff {s t : V} {p : ArrowWalk Q s t} {k : Fin p.ver
   rw [vertices_prefixAt, List.mem_iff_getElem]
   constructor
   · rintro ⟨i, hi, rfl⟩
-    rw [List.length_take, Nat.min_eq_left (Nat.succ_le_of_lt k.2)] at hi
-    refine ⟨⟨i, Nat.lt_of_lt_of_le hi (Nat.succ_le_of_lt k.2)⟩, Nat.le_of_lt_succ hi, ?_⟩
+    rw [List.length_take, Nat.min_eq_left (Nat.succ_le_of_lt k.isLt)] at hi
+    refine ⟨⟨i, Nat.lt_of_lt_of_le hi (Nat.succ_le_of_lt k.isLt)⟩, Nat.le_of_lt_succ hi, ?_⟩
     exact (List.getElem_take).symm
   · rintro ⟨r, hr, rfl⟩
-    have hlt : r.1 < (p.vertices.take (k.1 + 1)).length := by
-      rw [List.length_take, Nat.min_eq_left (Nat.succ_le_of_lt k.2)]
+    have hlt : r.val < (p.vertices.take (k.val + 1)).length := by
+      rw [List.length_take, Nat.min_eq_left (Nat.succ_le_of_lt k.isLt)]
       exact Nat.lt_succ_of_le hr
-    exact ⟨r.1, hlt, List.getElem_take⟩
+    exact ⟨r.val, hlt, List.getElem_take⟩
 
 /-- Vertex membership characterization for `ArrowWalk.suffixAt`: `v` lies on `p.suffixAt k` iff
 it appears at some index `l ≥ k` along `p.vertices`. -/
@@ -321,12 +326,12 @@ theorem mem_vertices_suffixAt_iff {s t : V} {p : ArrowWalk Q s t} {k : Fin p.ver
   constructor
   · rintro ⟨i, hi, rfl⟩
     rw [List.length_drop] at hi
-    refine ⟨⟨k.1 + i, by omega⟩, Nat.le_add_right k.1 i, ?_⟩
+    refine ⟨⟨k.val + i, by omega⟩, Nat.le_add_right k.val i, ?_⟩
     exact (List.getElem_drop).symm
   · rintro ⟨l, hl, rfl⟩
-    have hlt : l.1 - k.1 < (p.vertices.drop k.1).length := by
+    have hlt : l.val - k.val < (p.vertices.drop k.val).length := by
       rw [List.length_drop]; omega
-    refine ⟨l.1 - k.1, hlt, ?_⟩
+    refine ⟨l.val - k.val, hlt, ?_⟩
     rw [List.getElem_drop]
     congr 1
     exact Nat.add_sub_cancel' hl
@@ -335,10 +340,10 @@ theorem mem_vertices_suffixAt_iff {s t : V} {p : ArrowWalk Q s t} {k : Fin p.ver
 with exact prefix/suffix vertex lists. -/
 theorem exists_eq_comp_at {s t : V} (p : ArrowWalk Q s t) (k : Fin p.vertices.length) :
     ∃ (p₁ : ArrowWalk Q s p.vertices[k]) (p₂ : ArrowWalk Q p.vertices[k] t),
-      p = p₁.comp p₂ ∧ p₁.length = k.1 ∧
+      p = p₁.comp p₂ ∧ p₁.length = k.val ∧
       p₁.vertices ++ p₂.vertices.tail = p.vertices ∧
-      p₁.vertices = p.vertices.take (k.1 + 1) ∧
-      p₂.vertices = p.vertices.drop k.1 :=
+      p₁.vertices = p.vertices.take (k.val + 1) ∧
+      p₂.vertices = p.vertices.drop k.val :=
   ⟨p.prefixAt k, p.suffixAt k, (p.prefixAt_comp_suffixAt k).symm, p.length_prefixAt k,
     p.prefixAt_vertices_append_suffixAt_tail k, p.vertices_prefixAt k, p.vertices_suffixAt k⟩
 
@@ -392,7 +397,7 @@ theorem IsSetPath.prefixAt_comp_suffixAt {A B : Set V} (hAB : Disjoint A B)
     (fun v hv₁ hv₂ ↦ hmeet v hv₁ (by simpa using hv₂)) hP₁.start_mem hP₂.end_mem
     (fun v hv₁ hva hvb ↦ ?_) (fun v hv₂ hva hvb ↦ ?_)
   · obtain ⟨r, hr, rfl⟩ := mem_vertices_prefixAt_iff.mp hv₁
-    have hv_mem : P₁.vertices[r] ∈ P₁.vertices := List.getElem_mem r.2
+    have hv_mem : P₁.vertices[r] ∈ P₁.vertices := List.getElem_mem r.isLt
     have hvb₁ : P₁.vertices[r] ≠ b₁ := by
       intro heq
       have hlast_idx : P₁.length < P₁.vertices.length := by
@@ -404,36 +409,36 @@ theorem IsSetPath.prefixAt_comp_suffixAt {A B : Set V} (hAB : Disjoint A B)
         have hidx : P₁.vertices.length - 1 = P₁.length := by
           rw [@Quiver.Path.vertices_length V ⟨Q⟩ a₁ b₁ P₁, Nat.add_sub_cancel]
         simpa [hidx] using hg
-      have hr_len : r.1 = P₁.length :=
+      have hr_len : r.val = P₁.length :=
         congrArg Fin.val (List.nodup_iff_injective_getElem.mp ((isPath_def P₁).mp hP₁.isPath)
           (a₁ := r) (a₂ := ⟨P₁.length, hlast_idx⟩) (heq.trans hlast_val.symm))
-      have hk_len : k.1 = P₁.length := by
-        have hk_le : k.1 ≤ P₁.length := by
-          have hk_lt : k.1 < P₁.length + 1 := by
-            rw [← @Quiver.Path.vertices_length V ⟨Q⟩ a₁ b₁ P₁]; exact k.2
+      have hk_len : k.val = P₁.length := by
+        have hk_le : k.val ≤ P₁.length := by
+          have hk_lt : k.val < P₁.length + 1 := by
+            rw [← @Quiver.Path.vertices_length V ⟨Q⟩ a₁ b₁ P₁]; exact k.isLt
           omega
         exact le_antisymm hk_le (hr_len ▸ hr)
       have hv_eq : P₁.vertices[r] = P₂.vertices[l] := by
         have hrk : r = k := Fin.ext (hr_len.trans hk_len.symm)
         exact (congrArg (fun idx : Fin P₁.vertices.length ↦ P₁.vertices[idx]) hrk).trans hz
-      have hv_in_P₂ : P₁.vertices[r] ∈ P₂.vertices := hv_eq ▸ List.getElem_mem l.2
+      have hv_in_P₂ : P₁.vertices[r] ∈ P₂.vertices := hv_eq ▸ List.getElem_mem l.isLt
       exact hvb (hP₂.eq_end_of_mem_right hAB hv_in_P₂ (heq.symm ▸ hP₁.end_mem))
     exact hP₁.interior_notMem hv_mem hva hvb₁
   · rw [vertices_castStart] at hv₂
     obtain ⟨m, hm, rfl⟩ := mem_vertices_suffixAt_iff.mp hv₂
-    have hv_mem : P₂.vertices[m] ∈ P₂.vertices := List.getElem_mem m.2
+    have hv_mem : P₂.vertices[m] ∈ P₂.vertices := List.getElem_mem m.isLt
     have hva₂ : P₂.vertices[m] ≠ a₂ := by
       intro heq
       have h0_idx : 0 < P₂.vertices.length := @Quiver.Path.length_vertices_pos V ⟨Q⟩ a₂ b₂ P₂
       have h0_val : P₂.vertices[0]'h0_idx = a₂ := @Quiver.Path.getElem_vertices_zero V ⟨Q⟩ a₂ b₂ P₂
-      have hm0 : m.1 = 0 :=
+      have hm0 : m.val = 0 :=
         congrArg Fin.val (List.nodup_iff_injective_getElem.mp ((isPath_def P₂).mp hP₂.isPath)
           (a₁ := m) (a₂ := ⟨0, h0_idx⟩) (heq.trans h0_val.symm))
-      have hl0 : l.1 = 0 := Nat.eq_zero_of_le_zero (hm0 ▸ hm)
+      have hl0 : l.val = 0 := Nat.eq_zero_of_le_zero (hm0 ▸ hm)
       have hv_eq : P₂.vertices[m] = P₁.vertices[k] := by
         have hml : m = l := Fin.ext (hm0.trans hl0.symm)
         exact (congrArg (fun idx : Fin P₂.vertices.length ↦ P₂.vertices[idx]) hml).trans hz.symm
-      have hv_in_P₁ : P₂.vertices[m] ∈ P₁.vertices := hv_eq ▸ List.getElem_mem k.2
+      have hv_in_P₁ : P₂.vertices[m] ∈ P₁.vertices := hv_eq ▸ List.getElem_mem k.isLt
       exact hva (hP₁.eq_start_of_mem_left hAB hv_in_P₁ (heq.symm ▸ hP₂.start_mem))
     exact hP₂.interior_notMem hv_mem hva₂ hvb
 
@@ -550,11 +555,11 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
       walk₁ i = ⟨b₁ i, P₁ i⟩ := fun hi ↦ by
     dsimp only [walk₁]; rw [dite_eq_right_of_eq_false (eq_false hi)]
   let ι : Type w := ι₁ ⊕ {j : ι₂ // ¬ (PymH₂ P₁ P₂ x j).Nonempty}
-  let a : ι → V := Sum.elim a₁ fun j ↦ a₂ j.1
-  let b : ι → V := Sum.elim (fun i ↦ (walk₁ i).1) fun j ↦ b₂ j.1
+  let a : ι → V := Sum.elim a₁ fun j ↦ a₂ j.val
+  let b : ι → V := Sum.elim (fun i ↦ (walk₁ i).1) fun j ↦ b₂ j.val
   let R : ∀ s : ι, ArrowWalk Q (a s) (b s)
     | .inl i => (walk₁ i).2
-    | .inr j => P₂ j.1
+    | .inr j => P₂ j.val
   have hmeet : ∀ {i : ι₁} {j : ι₂} {v : V},
       v ∈ ((P₁ i).prefixAt (k i)).vertices → v ∈ ((P₂ j).suffixAt (y j)).vertices →
       v = (P₁ i).vertices[k i] ∧ v = (P₂ j).vertices[y j] := by
@@ -589,9 +594,9 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
       exact Or.inr ⟨j, mem_vertices_suffixAt_iff.mpr
         ⟨⟨l, hl⟩, hy_bot j hj ⟨l, hl⟩, rfl⟩, Or.inr ⟨hj, rfl⟩⟩
   have hmem₁ : ∀ {i : ι₁} {v : V}, v ∈ ((P₁ i).prefixAt (k i)).vertices → v ∈ (P₁ i).vertices :=
-    fun hv ↦ let ⟨r, _, h⟩ := mem_vertices_prefixAt_iff.mp hv; h ▸ List.getElem_mem r.2
+    fun hv ↦ let ⟨r, _, h⟩ := mem_vertices_prefixAt_iff.mp hv; h ▸ List.getElem_mem r.isLt
   have hmem₂ : ∀ {j : ι₂} {v : V}, v ∈ ((P₂ j).suffixAt (y j)).vertices → v ∈ (P₂ j).vertices :=
-    fun hv ↦ let ⟨l, _, h⟩ := mem_vertices_suffixAt_iff.mp hv; h ▸ List.getElem_mem l.2
+    fun hv ↦ let ⟨l, _, h⟩ := mem_vertices_suffixAt_iff.mp hv; h ▸ List.getElem_mem l.isLt
   have hdisj : Pairwise fun s s' ↦ (R s).vertices.Disjoint (R s').vertices := by
     intro s s' hne v hvs hvs'
     have hpre_suf : ∀ {s₀ s₁ : ι} {i : ι₁} {j : ι₂}, s₀ ≠ s₁ → s₀ = .inl i →
@@ -603,7 +608,7 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
       rcases hs₁ with ⟨i', hi', rfl, hj_eq⟩ | ⟨hj, rfl⟩
       · have hi'_eq := (hactive₁ hi').choose_spec.1; rw [← hj_eq] at hi'_eq
         exact hd₁ (fun hii' ↦ hne₀₁ (by rw [hs₀, hii']))
-          (List.getElem_mem (k i).2) ((hv_eq.trans hi'_eq.symm) ▸ List.getElem_mem (k i').2)
+          (List.getElem_mem (k i).isLt) ((hv_eq.trans hi'_eq.symm) ▸ List.getElem_mem (k i').isLt)
       · exact hj ⟨y j, i, k i, (hx_k i).symm ▸ le_rfl, hv_eq⟩
     rcases hmem_split s v hvs with ⟨i, hs, hv₁⟩ | ⟨j, hv₂, hs⟩ <;>
       rcases hmem_split s' v hvs' with ⟨i', hs', hv₁'⟩ | ⟨j', hv₂', hs'⟩
@@ -617,7 +622,7 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
         · have h1 := (hactive₁ hi).choose_spec.1; rw [← hj_eq] at h1
           have h2 := (hactive₁ hi').choose_spec.1; rw [← hj_eq'] at h2
           exact hd₁ (fun hii' ↦ hne (congrArg Sum.inl hii'))
-            (List.getElem_mem (k i).2) ((h1.trans h2.symm) ▸ List.getElem_mem (k i').2)
+            (List.getElem_mem (k i).isLt) ((h1.trans h2.symm) ▸ List.getElem_mem (k i').isLt)
         · exact hj' (hj_eq ▸ (hactive₁ hi).choose_spec.2)
         · exact hj (hj_eq' ▸ (hactive₁ hi').choose_spec.2)
         · exact hne rfl
@@ -632,7 +637,7 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
           ((isPath_castStart _ _).mpr ((hP₂ _).suffixAt _))
           fun v hv₁ hv₂ ↦ (hmeet hv₁ (vertices_castStart _ _ ▸ hv₂)).1
       · rw [hwalk₁_neg hi]; exact hP₁ i
-    | inr j => exact hP₂ j.1
+    | inr j => exact hP₂ j.val
   · rintro _ ⟨i, rfl⟩; exact ⟨.inl i, rfl⟩
   · rintro _ ⟨j, rfl⟩
     by_cases hj : (PymH₂ P₁ P₂ x j).Nonempty
@@ -641,12 +646,12 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
       dsimp only [b]; rw [Sum.elim_inl, hwalk₁_pos hi]
       have hj_eq : (hactive₁ hi).choose = j := by
         by_contra hne_j
-        exact hd₂ hne_j (List.getElem_mem (y _).2)
-          (((hactive₁ hi).choose_spec.1.symm.trans heq) ▸ List.getElem_mem (y j).2)
+        exact hd₂ hne_j (List.getElem_mem (y _).isLt)
+          (((hactive₁ hi).choose_spec.1.symm.trans heq) ▸ List.getElem_mem (y j).isLt)
       exact congrArg b₂ hj_eq
     · exact ⟨.inr ⟨j, hj⟩, rfl⟩
   · rintro _ ⟨s, rfl⟩
-    cases s with | inl i => exact Or.inl ⟨i, rfl⟩ | inr j => exact Or.inr ⟨j.1, rfl⟩
+    cases s with | inl i => exact Or.inl ⟨i, rfl⟩ | inr j => exact Or.inr ⟨j.val, rfl⟩
   · rintro _ ⟨s, rfl⟩
     cases s with
     | inl i =>
@@ -654,7 +659,7 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
       by_cases hi : (PymH₁ P₁ P₂ y i).Nonempty
       · rw [hwalk₁_pos hi]; exact Or.inr ⟨_, rfl⟩
       · rw [hwalk₁_neg hi]; exact Or.inl ⟨i, rfl⟩
-    | inr j => exact Or.inr ⟨j.1, rfl⟩
+    | inr j => exact Or.inr ⟨j.val, rfl⟩
   · intro A B hAB hSP₁ hSP₂ s
     cases s with
     | inl i =>
@@ -664,7 +669,7 @@ private lemma exists_pym_linking_core {V : Type u} {Q : V → V → Type v}
         exact IsSetPath.prefixAt_comp_suffixAt hAB (hSP₁ i) (hSP₂ _)
           (hactive₁ hi).choose_spec.1 (fun v hv₁ hv₂ ↦ (hmeet hv₁ hv₂).1)
       · rw [hwalk₁_neg hi]; exact hSP₁ i
-    | inr j => exact hSP₂ j.1
+    | inr j => exact hSP₂ j.val
 
 /-- **Pym's Linking Theorem (general `IsPath` form)** on arbitrary vertex types and arrow families:
 given two families of pairwise vertex-disjoint directed paths `P₁` and `P₂`, there exists a family
@@ -743,12 +748,12 @@ abbrev ArrowHom (G : DirectedMultigraph V E) (u v : V) : Type v :=
 /-- The list of multigraph edges traversed by a walk in `G.ArrowHom`. -/
 def walkEdges {G : DirectedMultigraph V E} {s t : V}
     (p : TauCeti.ArrowWalk G.ArrowHom s t) : List E :=
-  p.arrows.map fun a ↦ a.2.2.1
+  p.arrows.map fun a ↦ a.2.2.val
 
 /-- Definitional unfolding of `DirectedMultigraph.walkEdges`. -/
 theorem walkEdges_def {G : DirectedMultigraph V E} {s t : V}
     (p : TauCeti.ArrowWalk G.ArrowHom s t) :
-    G.walkEdges p = p.arrows.map fun a ↦ a.2.2.1 := rfl
+    G.walkEdges p = p.arrows.map fun a ↦ a.2.2.val := rfl
 
 /-- The edge list of a trivial walk is empty. -/
 @[simp, grind =]
@@ -760,7 +765,7 @@ theorem walkEdges_nil (G : DirectedMultigraph V E) (s : V) :
 @[simp, grind =]
 theorem walkEdges_cons {G : DirectedMultigraph V E} {s t x : V}
     (p : TauCeti.ArrowWalk G.ArrowHom s t) (e : G.ArrowHom t x) :
-    G.walkEdges (p.cons e) = G.walkEdges p ++ [e.1] := by
+    G.walkEdges (p.cons e) = G.walkEdges p ++ [e.val] := by
   simp [walkEdges_def]
 
 /-- Concatenating two walks concatenates their `walkEdges` lists. -/
@@ -818,7 +823,7 @@ private lemma exists_src_eq_of_ne {G : DirectedMultigraph V E} {s t : V}
   | @cons y z q e ih =>
     by_cases hsy : s = y
     · subst hsy
-      exact ⟨e.1, by simp, e.2.1⟩
+      exact ⟨e.val, by simp, e.property.1⟩
     · obtain ⟨e', he', hs'⟩ := ih hsy
       exact ⟨e', by simp [he'], hs'⟩
 
@@ -827,7 +832,7 @@ private lemma exists_tgt_eq_of_ne {G : DirectedMultigraph V E} {s t : V}
     ∃ e ∈ G.walkEdges p, G.tgt e = t := by
   cases p with
   | nil => exact absurd rfl hst
-  | cons q e => exact ⟨e.1, by simp, e.2.2⟩
+  | cons q e => exact ⟨e.val, by simp, e.property.2⟩
 
 private lemma eq_of_mem_walkEdges_src_of_isRooted {G : DirectedMultigraph V E} {r : V}
     (hr : G.IsRooted r) :
@@ -838,10 +843,10 @@ private lemma eq_of_mem_walkEdges_src_of_isRooted {G : DirectedMultigraph V E} {
   | nil => intro _ _ h1; simp at h1
   | @cons y z q e ih =>
     intro e₁ e₂ h1 h2 hs1 hs2
-    have htgt_ne : ∀ {e' : E}, e' ∈ G.walkEdges q → G.src e.1 ≠ r := fun {e'} he' ↦ by
+    have htgt_ne : ∀ {e' : E}, e' ∈ G.walkEdges q → G.src e.val ≠ r := fun {e'} he' ↦ by
       cases q with
       | nil => simp at he'
-      | cons q' f => exact e.2.1.symm ▸ (f.2.2.symm ▸ hr f.1)
+      | cons q' f => exact e.property.1.symm ▸ (f.property.2.symm ▸ hr f.val)
     rw [walkEdges_cons, List.mem_append, List.mem_singleton] at h1 h2
     rcases h1 with h1 | rfl <;> rcases h2 with h2 | rfl
     · exact ih h1 h2 hs1 hs2
@@ -896,21 +901,21 @@ private lemma eq_of_mem_walkEdges_of_direct {G : DirectedMultigraph V E} {r v : 
 
 private abbrev LineHom (G : DirectedMultigraph V E) (S : E → Prop)
     (e₁ e₂ : {e : E // S e}) : Type 0 :=
-  PLift (G.tgt e₁.1 = G.src e₂.1)
+  PLift (G.tgt e₁.val = G.src e₂.val)
 
 private lemma exists_lineWalk_of_arrowWalk {G : DirectedMultigraph V E} {S : E → Prop}
     {s t : V} (p : TauCeti.ArrowWalk G.ArrowHom s t) (hlen : 0 < p.length)
     (hpS : ∀ e ∈ G.walkEdges p, S e) :
     ∃ (e₀ eₘ : {e : E // S e}) (q : TauCeti.ArrowWalk (LineHom G S) e₀ eₘ),
-      G.src e₀.1 = s ∧ G.tgt eₘ.1 = t ∧ q.vertices.map Subtype.val = G.walkEdges p := by
+      G.src e₀.val = s ∧ G.tgt eₘ.val = t ∧ q.vertices.map Subtype.val = G.walkEdges p := by
   induction p with
   | nil => simp at hlen
   | @cons y z q e ih =>
-    have heS : S e.1 := hpS e.1 (by simp)
-    let e' : {e : E // S e} := ⟨e.1, heS⟩
+    have heS : S e.val := hpS e.val (by simp)
+    let e' : {e : E // S e} := ⟨e.val, heS⟩
     cases q with
     | nil =>
-      refine ⟨e', e', TauCeti.ArrowWalk.nil e', e.2.1, e.2.2, ?_⟩
+      refine ⟨e', e', TauCeti.ArrowWalk.nil e', e.property.1, e.property.2, ?_⟩
       simp [e']
     | @cons w _ q' f =>
       let qf : TauCeti.ArrowWalk G.ArrowHom s y := @Quiver.Path.cons V ⟨G.ArrowHom⟩ s w y q' f
@@ -920,7 +925,7 @@ private lemma exists_lineWalk_of_arrowWalk {G : DirectedMultigraph V E} {S : E �
         simp [ha]
       have hq_len : 0 < qf.length := by simp [qf]
       obtain ⟨e₀, eₘ, lq, hs₀, htₘ, hverts⟩ := ih hq_len hqS
-      refine ⟨e₀, e', lq.cons ⟨htₘ.trans e.2.1.symm⟩, hs₀, e.2.2, ?_⟩
+      refine ⟨e₀, e', lq.cons ⟨htₘ.trans e.property.1.symm⟩, hs₀, e.property.2, ?_⟩
       change (TauCeti.ArrowWalk.cons lq _).vertices.map Subtype.val =
         G.walkEdges (TauCeti.ArrowWalk.cons qf e)
       rw [TauCeti.ArrowWalk.vertices_cons, List.concat_eq_append, List.map_append, hverts]
@@ -928,9 +933,9 @@ private lemma exists_lineWalk_of_arrowWalk {G : DirectedMultigraph V E} {S : E �
 
 private noncomputable def liftLineWalk {G : DirectedMultigraph V E} {S : E → Prop} :
     ∀ {e₀ eₘ : {e : E // S e}}, TauCeti.ArrowWalk (LineHom G S) e₀ eₘ →
-      TauCeti.ArrowWalk G.ArrowHom (G.src e₀.1) (G.tgt eₘ.1)
-  | e₀, _, .nil _ => (TauCeti.ArrowWalk.nil (G.src e₀.1)).cons ⟨e₀.1, rfl, rfl⟩
-  | _, eₘ, .cons q h => (liftLineWalk q).cons ⟨eₘ.1, h.down.symm, rfl⟩
+      TauCeti.ArrowWalk G.ArrowHom (G.src e₀.val) (G.tgt eₘ.val)
+  | e₀, _, .nil _ => (TauCeti.ArrowWalk.nil (G.src e₀.val)).cons ⟨e₀.val, rfl, rfl⟩
+  | _, eₘ, .cons q h => (liftLineWalk q).cons ⟨eₘ.val, h.down.symm, rfl⟩
 
 private lemma walkEdges_liftLineWalk {G : DirectedMultigraph V E} {S : E → Prop}
     {e₀ eₘ : {e : E // S e}} (q : TauCeti.ArrowWalk (LineHom G S) e₀ eₘ) :
@@ -958,8 +963,8 @@ private lemma exists_lineSetPath_of_nonDirect {G : DirectedMultigraph V E} {r v 
     (hndir : ¬ ∃ e ∈ G.walkEdges p, G.src e = r ∧ G.tgt e = v) :
     let S (e : E) : Prop := ¬ (G.src e = r ∧ G.tgt e = v)
     let V' := {e : E // S e}
-    let A : Set V' := {e | G.src e.1 = r}
-    let B : Set V' := {e | G.tgt e.1 = v}
+    let A : Set V' := {e | G.src e.val = r}
+    let B : Set V' := {e | G.tgt e.val = v}
     ∃ (a b : V') (q : TauCeti.ArrowWalk (LineHom G S) a b),
       q.IsSetPath A B ∧ q.vertices.map Subtype.val = G.walkEdges p := by
   intro S V' A B
@@ -977,24 +982,24 @@ private lemma exists_lineSetPath_of_nonDirect {G : DirectedMultigraph V E} {r v 
   refine ⟨e₀, eₘ, q, ⟨hq_path, hs₀, htₘ, fun e he he₀ heₘ ↦ ?_⟩, hverts⟩
   constructor
   · intro heA
-    have he_mem : e.1 ∈ G.walkEdges p := hverts ▸ List.mem_map_of_mem he
-    have he₀_mem : e₀.1 ∈ G.walkEdges p :=
+    have he_mem : e.val ∈ G.walkEdges p := hverts ▸ List.mem_map_of_mem he
+    have he₀_mem : e₀.val ∈ G.walkEdges p :=
       hverts ▸ List.mem_map_of_mem (@Quiver.Path.start_mem_vertices V' ⟨LineHom G S⟩ e₀ eₘ q)
     exact he₀ (Subtype.ext (eq_of_mem_walkEdges_src_of_isRooted hr p he_mem he₀_mem heA hs₀))
   · intro heB
-    have he_mem : e.1 ∈ G.walkEdges p := hverts ▸ List.mem_map_of_mem he
-    have heₘ_mem : eₘ.1 ∈ G.walkEdges p :=
+    have he_mem : e.val ∈ G.walkEdges p := hverts ▸ List.mem_map_of_mem he
+    have heₘ_mem : eₘ.val ∈ G.walkEdges p :=
       hverts ▸ List.mem_map_of_mem (@Quiver.Path.end_mem_vertices V' ⟨LineHom G S⟩ e₀ eₘ q)
     exact heₘ (Subtype.ext (eq_of_mem_walkEdges_tgt_of_isPath hp he_mem heₘ_mem heB htₘ))
 
 private lemma exists_trimmed_walk_of_lineSetPath {G : DirectedMultigraph V E} {r v : V}
     (hvr : v ≠ r) {S : E → Prop} {A B : Set {e : E // S e}} (hAB : Disjoint A B)
-    (hA : ∀ e : {e : E // S e}, e ∈ A ↔ G.src e.1 = r)
-    (hB : ∀ e : {e : E // S e}, e ∈ B ↔ G.tgt e.1 = v)
+    (hA : ∀ e : {e : E // S e}, e ∈ A ↔ G.src e.val = r)
+    (hB : ∀ e : {e : E // S e}, e ∈ B ↔ G.tgt e.val = v)
     {a b : {e : E // S e}} (q : TauCeti.ArrowWalk (LineHom G S) a b) (hq : q.IsSetPath A B) :
     ∃ w : TauCeti.ArrowWalk G.ArrowHom r v,
       w.IsPath ∧ G.walkEdges w ⊆ q.vertices.map Subtype.val ∧
-      a.1 ∈ G.walkEdges w ∧ b.1 ∈ G.walkEdges w := by
+      a.val ∈ G.walkEdges w ∧ b.val ∈ G.walkEdges w := by
   let w₀ : TauCeti.ArrowWalk G.ArrowHom r v :=
     castWalkEndpoints ((hA a).mp hq.start_mem) ((hB b).mp hq.end_mem) (liftLineWalk q)
   obtain ⟨w, hw_path, hw_sub⟩ := w₀.exists_isPath_arrows_subset
@@ -1042,24 +1047,24 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     ∃ e ∈ G.walkEdges p, G.src e = r ∧ G.tgt e = v
   let S (e : E) : Prop := ¬ (G.src e = r ∧ G.tgt e = v)
   let V' := {e : E // S e}
-  let A : Set V' := {e | G.src e.1 = r}
-  let B : Set V' := {e | G.tgt e.1 = v}
-  have hAB : Disjoint A B := Set.disjoint_left.mpr fun e heA heB ↦ e.2 ⟨heA, heB⟩
+  let A : Set V' := {e | G.src e.val = r}
+  let B : Set V' := {e | G.tgt e.val = v}
+  have hAB : Disjoint A B := Set.disjoint_left.mpr fun e heA heB ↦ e.property ⟨heA, heB⟩
   let ι₁' : Type w := {i : ι₁ // ¬ IsDir (P₁ i)}
   let ι₂' : Type w := {j : ι₂ // ¬ IsDir (P₂ j)}
   have hline₁ : ∀ i : ι₁', ∃ (a b : V') (q : TauCeti.ArrowWalk (LineHom G S) a b),
-      q.IsSetPath A B ∧ q.vertices.map Subtype.val = G.walkEdges (P₁ i.1) :=
-    fun i ↦ exists_lineSetPath_of_nonDirect hvr hr (hP₁ i.1) i.2
+      q.IsSetPath A B ∧ q.vertices.map Subtype.val = G.walkEdges (P₁ i.val) :=
+    fun i ↦ exists_lineSetPath_of_nonDirect hvr hr (hP₁ i.val) i.property
   have hline₂ : ∀ j : ι₂', ∃ (a b : V') (q : TauCeti.ArrowWalk (LineHom G S) a b),
-      q.IsSetPath A B ∧ q.vertices.map Subtype.val = G.walkEdges (P₂ j.1) :=
-    fun j ↦ exists_lineSetPath_of_nonDirect hvr hr (hP₂ j.1) j.2
+      q.IsSetPath A B ∧ q.vertices.map Subtype.val = G.walkEdges (P₂ j.val) :=
+    fun j ↦ exists_lineSetPath_of_nonDirect hvr hr (hP₂ j.val) j.property
   let a₁L (i : ι₁') : V' := (hline₁ i).choose
   let b₁L (i : ι₁') : V' := (hline₁ i).choose_spec.choose
   let P₁L (i : ι₁') : TauCeti.ArrowWalk (LineHom G S) (a₁L i) (b₁L i) :=
     (hline₁ i).choose_spec.choose_spec.choose
   have hP₁L : ∀ i, (P₁L i).IsSetPath A B :=
     fun i ↦ (hline₁ i).choose_spec.choose_spec.choose_spec.1
-  have hvP₁L : ∀ i, (P₁L i).vertices.map Subtype.val = G.walkEdges (P₁ i.1) :=
+  have hvP₁L : ∀ i, (P₁L i).vertices.map Subtype.val = G.walkEdges (P₁ i.val) :=
     fun i ↦ (hline₁ i).choose_spec.choose_spec.choose_spec.2
   let a₂L (j : ι₂') : V' := (hline₂ j).choose
   let b₂L (j : ι₂') : V' := (hline₂ j).choose_spec.choose
@@ -1067,7 +1072,7 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     (hline₂ j).choose_spec.choose_spec.choose
   have hP₂L : ∀ j, (P₂L j).IsSetPath A B :=
     fun j ↦ (hline₂ j).choose_spec.choose_spec.choose_spec.1
-  have hvP₂L : ∀ j, (P₂L j).vertices.map Subtype.val = G.walkEdges (P₂ j.1) :=
+  have hvP₂L : ∀ j, (P₂L j).vertices.map Subtype.val = G.walkEdges (P₂ j.val) :=
     fun j ↦ (hline₂ j).choose_spec.choose_spec.choose_spec.2
   have hd₁L : Pairwise fun i i' ↦ (P₁L i).vertices.Disjoint (P₁L i').vertices := by
     intro i i' hii' e he₁ he₂
@@ -1083,7 +1088,7 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     Combinatorics.Network.exists_pym_linking hAB P₁L P₂L hP₁L hP₂L hd₁L hd₂L
   have htrim : ∀ k : ιL, ∃ w : TauCeti.ArrowWalk G.ArrowHom r v,
       w.IsPath ∧ G.walkEdges w ⊆ (RL k).vertices.map Subtype.val ∧
-      (aL k).1 ∈ G.walkEdges w ∧ (bL k).1 ∈ G.walkEdges w := fun k ↦
+      (aL k).val ∈ G.walkEdges w ∧ (bL k).val ∈ G.walkEdges w := fun k ↦
     exists_trimmed_walk_of_lineSetPath hvr hAB (fun _ ↦ Iff.rfl) (fun _ ↦ Iff.rfl) (RL k)
       (hRL_set k)
   let RL_G (k : ιL) : TauCeti.ArrowWalk G.ArrowHom r v := (htrim k).choose
@@ -1093,16 +1098,16 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     {j : ι₂ // IsDir (P₂ j) ∧ ∀ i : ι₁, ¬ ∃ e : E, e ∈ G.walkEdges (P₁ i) ∧ e ∈ G.walkEdges (P₂ j)}
   let ι : Type w := (ιDir₁ ⊕ ιDir₂) ⊕ ιL
   let R : ι → TauCeti.ArrowWalk G.ArrowHom r v
-    | .inl (.inl i) => P₁ i.1
-    | .inl (.inr j) => P₂ j.1
+    | .inl (.inl i) => P₁ i.val
+    | .inl (.inr j) => P₂ j.val
     | .inr k => RL_G k
   have hdir_not_mem_S : ∀ {k₁ : ιDir₁ ⊕ ιDir₂} {k₂ : ιL} {e : E},
       e ∈ G.walkEdges (R (.inl k₁)) → e ∈ G.walkEdges (R (.inr k₂)) → False := by
     intro k₁ k₂ e he₁ he₂
     obtain ⟨e', _, rfl⟩ := List.mem_map.mp ((hRL_G_spec k₂).2.1 he₂)
     cases k₁ with
-    | inl i => exact e'.2 (eq_of_mem_walkEdges_of_direct (hP₁ i.1) i.2 he₁ he₁).2
-    | inr j => exact e'.2 (eq_of_mem_walkEdges_of_direct (hP₂ j.1) j.2.1 he₁ he₁).2
+    | inl i => exact e'.property (eq_of_mem_walkEdges_of_direct (hP₁ i.val) i.property he₁ he₁).2
+    | inr j => exact e'.property (eq_of_mem_walkEdges_of_direct (hP₂ j.val) j.property.1 he₁ he₁).2
   refine ⟨ι, R, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     rcases s with (⟨i, _⟩ | ⟨j, _⟩) | k
@@ -1115,9 +1120,9 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     rcases s with (i | j) | k <;> rcases s' with (i' | j') | k'
     · exact walkEdges_disjoint_iff_arrows_disjoint.mpr
         (hd₁ (fun h ↦ hne (congrArg (Sum.inl ∘ Sum.inl) (Subtype.ext h)))) hes hes'
-    · exact j'.2.2 i.1 ⟨e, hes, hes'⟩
+    · exact j'.property.2 i.val ⟨e, hes, hes'⟩
     · exact hdir_not_mem_S (k₁ := .inl i) (k₂ := k') hes hes'
-    · exact j.2.2 i'.1 ⟨e, hes', hes⟩
+    · exact j.property.2 i'.val ⟨e, hes', hes⟩
     · exact walkEdges_disjoint_iff_arrows_disjoint.mpr
         (hd₂ (fun h ↦ hne (congrArg (Sum.inl ∘ Sum.inr) (Subtype.ext h)))) hes hes'
     · exact hdir_not_mem_S (k₁ := .inr j) (k₂ := k') hes hes'
@@ -1131,9 +1136,9 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     by_cases hdir : IsDir (P₁ i)
     · exact ⟨.inl (.inl ⟨i, hdir⟩), he⟩
     · let i' : ι₁' := ⟨i, hdir⟩
-      have he_mem_walk : (a₁L i').1 ∈ G.walkEdges (P₁ i) := hvP₁L i' ▸ List.mem_map_of_mem
+      have he_mem_walk : (a₁L i').val ∈ G.walkEdges (P₁ i) := hvP₁L i' ▸ List.mem_map_of_mem
         (@Quiver.Path.start_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₁L i'))
-      have he_eq : e = (a₁L i').1 :=
+      have he_eq : e = (a₁L i').val :=
         eq_of_mem_walkEdges_src_of_isRooted hr (P₁ i) he he_mem_walk hsr (hP₁L i').start_mem
       obtain ⟨k, hk⟩ := ha₁L ⟨i', rfl⟩
       exact ⟨.inr k, (he_eq.trans (congrArg Subtype.val hk.symm)) ▸ (hRL_G_spec k).2.2.1⟩
@@ -1145,9 +1150,9 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
         exact ⟨.inl (.inl ⟨i, ⟨e, he₀₁, hs, ht⟩⟩), he₀₁⟩
       · exact ⟨.inl (.inr ⟨j, hdir, not_exists.mp hex⟩), he⟩
     · let j' : ι₂' := ⟨j, hdir⟩
-      have he_mem_walk : (b₂L j').1 ∈ G.walkEdges (P₂ j) := hvP₂L j' ▸ List.mem_map_of_mem
+      have he_mem_walk : (b₂L j').val ∈ G.walkEdges (P₂ j) := hvP₂L j' ▸ List.mem_map_of_mem
         (@Quiver.Path.end_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₂L j'))
-      have he_eq : e = (b₂L j').1 :=
+      have he_eq : e = (b₂L j').val :=
         eq_of_mem_walkEdges_tgt_of_isPath (hP₂ j) he he_mem_walk htv (hP₂L j').end_mem
       obtain ⟨k, hk⟩ := hb₂L ⟨j', rfl⟩
       exact ⟨.inr k, (he_eq.trans (congrArg Subtype.val hk.symm)) ▸ (hRL_G_spec k).2.2.2⟩
@@ -1158,10 +1163,10 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     · obtain ⟨e', he'_mem, rfl⟩ := List.mem_map.mp ((hRL_G_spec k).2.1 he)
       have he'_eq : e' = aL k := (hRL_set k).eq_start_of_mem_left hAB he'_mem hsr
       rcases haL_sub ⟨k, rfl⟩ with ⟨i', hi'⟩ | ⟨j', hj'⟩
-      · refine Or.inl ⟨i'.1, hvP₁L i' ▸ List.mem_map_of_mem ?_⟩
+      · refine Or.inl ⟨i'.val, hvP₁L i' ▸ List.mem_map_of_mem ?_⟩
         rw [he'_eq, ← hi']
         exact @Quiver.Path.start_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₁L i')
-      · refine Or.inr ⟨j'.1, hvP₂L j' ▸ List.mem_map_of_mem ?_⟩
+      · refine Or.inr ⟨j'.val, hvP₂L j' ▸ List.mem_map_of_mem ?_⟩
         rw [he'_eq, ← hj']
         exact @Quiver.Path.start_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₂L j')
   · intro s e he htv
@@ -1171,10 +1176,10 @@ theorem exists_edgeDisjoint_pym_linking {V : Type u} {E : Type v}
     · obtain ⟨e', he'_mem, rfl⟩ := List.mem_map.mp ((hRL_G_spec k).2.1 he)
       have he'_eq : e' = bL k := (hRL_set k).eq_end_of_mem_right hAB he'_mem htv
       rcases hbL_sub ⟨k, rfl⟩ with ⟨i', hi'⟩ | ⟨j', hj'⟩
-      · refine Or.inl ⟨i'.1, hvP₁L i' ▸ List.mem_map_of_mem ?_⟩
+      · refine Or.inl ⟨i'.val, hvP₁L i' ▸ List.mem_map_of_mem ?_⟩
         rw [he'_eq, ← hi']
         exact @Quiver.Path.end_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₁L i')
-      · refine Or.inr ⟨j'.1, hvP₂L j' ▸ List.mem_map_of_mem ?_⟩
+      · refine Or.inr ⟨j'.val, hvP₂L j' ▸ List.mem_map_of_mem ?_⟩
         rw [he'_eq, ← hj']
         exact @Quiver.Path.end_mem_vertices V' ⟨LineHom G S⟩ _ _ (P₂L j')
 

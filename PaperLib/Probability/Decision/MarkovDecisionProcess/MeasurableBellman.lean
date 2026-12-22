@@ -42,6 +42,11 @@ least maximization defines a measurable greedy policy `kernelGreedyPolicy` attai
   `ProbabilityTheory.kernelPolicyValue_eq_kernelOptValue_of_isKernelGreedyPolicy`,
   `ProbabilityTheory.exists_measurable_kernelPolicyValue_eq_kernelOptValue`: measurable least-action
   greedy selector and stationary policy optimality.
+
+## References
+
+* Matthew Francis Dixon, *Adaptive AI Delegation under Uncertainty: A Bayesian Governance Policy
+  for Sequential Decision Authority*, arXiv:2606.29406 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +154,7 @@ private lemma contractingWith_of_norm_sub_le {T : BoundedBorelMap S ℝ → Boun
     {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (hnorm : ∀ V W : BoundedBorelMap S ℝ, ‖T V - T W‖ ≤ γ * ‖V - W‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun V W ↦ ?_⟩
+  refine ⟨Nonneg.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun V W ↦ ?_⟩
   change dist (T V) (T W) ≤ γ * dist V W
   simpa only [dist_eq_norm] using hnorm V W
 

@@ -53,6 +53,12 @@ periodic/finite unions of groups, and concrete `[Nontrivial]` witnesses.
   `Semigroup.exists_nontrivial_finite_nonregular_and_completelyRegular_witnesses`,
   `Semigroup.exists_nontrivial_sharpness_unionOfGroups_not_isRegularSubsemigroup`: `[Nontrivial]`
   witnesses and sharpness counterexample.
+
+## References
+
+* Ashley Clayton, Catherine Reilly, Nik Ruškuc, *A characterisation of semigroups with only
+  countably many subdirect products with $\mathbb{Z}$*, arXiv:2404.18122 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -653,7 +659,7 @@ theorem memSubgroup_of_isRegular_closure_singleton {s : S}
     (hreg : IsRegular (Subsemigroup.closure ({s} : Set S))) : MemSubgroup s := by
   let s₀ : Subsemigroup.closure ({s} : Set S) := ⟨s, Subsemigroup.subset_closure rfl⟩
   obtain ⟨y, hy⟩ := hreg s₀
-  obtain ⟨k, hk⟩ := mem_closure_singleton_iff_exists_ppow.mp y.2
+  obtain ⟨k, hk⟩ := mem_closure_singleton_iff_exists_ppow.mp y.property
   have hpow : ppow s 1 = ppow s (1 + (k + 1)) := by
     have hval := congrArg Subtype.val hy.eq
     change s * (y : S) * s = s at hval
@@ -680,7 +686,7 @@ theorem isRegular_closure_singleton_iff_memSubgroup_of_isPeriodic (hP : IsPeriod
   refine ⟨memSubgroup_of_isRegular_closure_singleton, fun hs ↦ ?_⟩
   obtain ⟨r, hr⟩ := (memSubgroup_iff_exists_ppow_succ_eq_of_isPeriodic hP s).mp hs
   intro a
-  obtain ⟨n, hn⟩ := mem_closure_singleton_iff_exists_ppow.mp a.2
+  obtain ⟨n, hn⟩ := mem_closure_singleton_iff_exists_ppow.mp a.property
   have hpos : 0 < 2 * (n : ℕ) * (r : ℕ) - (n : ℕ) := by
     have hn_pos := n.pos
     have hr_pos := r.pos
@@ -761,7 +767,7 @@ private lemma finMonogenic_two_one_mul_eq (a b : FinMonogenic 2 1) :
 
 private lemma finMonogenic_two_one_gen_ne_one :
     (FinMonogenic.gen : FinMonogenic 2 1) ≠ ⟨⟨1, by decide⟩⟩ := fun h ↦ by
-  have hv := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.1) h
+  have hv := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.val) h
   simp only [FinMonogenic.val_gen] at hv
   omega
 
@@ -873,7 +879,7 @@ theorem exists_nontrivial_sharpness_unionOfGroups_not_isRegularSubsemigroup :
       let s₀ : Subsemigroup.closure ({Multiplicative.ofAdd (1 : ℤ)} : Set (Multiplicative ℤ)) :=
         ⟨Multiplicative.ofAdd (1 : ℤ), Subsemigroup.subset_closure rfl⟩
       obtain ⟨y, hy⟩ := hreg s₀
-      obtain ⟨k, hk⟩ := mem_closure_singleton_iff_exists_ppow.mp y.2
+      obtain ⟨k, hk⟩ := mem_closure_singleton_iff_exists_ppow.mp y.property
       have hk_val : Multiplicative.toAdd (y : Multiplicative ℤ) = (k : ℕ) := by
         rw [← hk]
         clear hk hy hreg y s₀

@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.WalkExpectation
 
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Walk-Pattern Enumeration and Uniform Finite-Graph Walk-Sum Bounds
@@ -51,6 +52,12 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,7 +313,7 @@ theorem card_fiber_walkFirstOcc_fix_zero_le {V : Type*} [Fintype V] [DecidableEq
       (mem_walkVertexFinset_iff pat).mpr ⟨0, hpat0⟩
     let R : Finset (Fin (N + 1)) := (walkVertexFinset pat).erase 0
     have hRcard : R.card = (walkVertexFinset pat).card - 1 := Finset.card_erase_of_mem h0mem
-    let res : (Fin (N + 1) → V) → (R → V) := fun v x ↦ v x.1
+    let res : (Fin (N + 1) → V) → (R → V) := fun v x ↦ v x.val
     have hinj : Set.InjOn res (S : Set (Fin (N + 1) → V)) := by
       intro v₁ hv₁ v₂ hv₂ hEq
       obtain ⟨hpat₁, hv₁0⟩ := (Finset.mem_filter.mp hv₁).2
@@ -353,7 +360,7 @@ theorem card_fiber_walkFirstOcc_fix_two_le {V : Type*} [Fintype V] [DecidableEq 
     let R : Finset (Fin (N + 1)) := ((walkVertexFinset pat).erase 0).erase (pat q)
     have hRcard : R.card = (walkVertexFinset pat).card - 2 := by
       rw [Finset.card_erase_of_mem hqmem, Finset.card_erase_of_mem h0mem, Nat.sub_sub]
-    let res : (Fin (N + 1) → V) → (R → V) := fun v x ↦ v x.1
+    let res : (Fin (N + 1) → V) → (R → V) := fun v x ↦ v x.val
     have hinj : Set.InjOn res (S : Set (Fin (N + 1) → V)) := by
       intro v₁ hv₁ v₂ hv₂ hEq
       obtain ⟨hpat₁, hv₁0, hv₁q⟩ := (Finset.mem_filter.mp hv₁).2
@@ -435,7 +442,7 @@ private lemma prod_prob_le_pow_of_expectedAdjMatrix_le {V : Type*} [Fintype V] [
     ∏ e ∈ B, (p e : ℝ) ≤ M ^ B.card := by
   calc
     ∏ e ∈ B, (p e : ℝ) ≤ ∏ _e ∈ B, M := by
-      refine Finset.prod_le_prod₀ (fun e _ ↦ (p e).2.1) fun e he ↦ ?_
+      refine Finset.prod_le_prod₀ (fun e _ ↦ (p e).property.1) fun e he ↦ ?_
       have hnd : ¬ e.IsDiag := mem_nonDiagSym2Finset_iff.mp (hB he)
       induction e using Sym2.ind with
       | _ u v =>

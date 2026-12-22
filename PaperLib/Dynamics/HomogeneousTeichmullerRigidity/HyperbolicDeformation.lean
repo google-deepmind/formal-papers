@@ -185,7 +185,7 @@ def InducesFundamentalGroupIso
   let _ : RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x) := ⟨g₁.metric.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y) := ⟨g₂.metric.toRiemannianMetric⟩
   ∃ γ : Path x₂ (Φ x₁), ∀ α : FundamentalGroup M₁ x₁,
-    FundamentalGroup.map (Φ.toDiffeomorph.toHomeomorph : C(M₁, M₂)) x₁ α =
+    FundamentalGroup.map Φ.toDiffeomorph.toHomeomorph.toContinuousMap x₁ α =
       FundamentalGroup.fundamentalGroupMulEquivOfPath γ (φ α)
 
 /-- Definitional unfolding of `InducesFundamentalGroupIso`. -/
@@ -197,7 +197,7 @@ theorem inducesFundamentalGroupIso_def
       (let _ : RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x) := ⟨g₁.metric.toRiemannianMetric⟩
        let _ : RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y) := ⟨g₂.metric.toRiemannianMetric⟩
        ∃ γ : Path x₂ (Φ x₁), ∀ α : FundamentalGroup M₁ x₁,
-         FundamentalGroup.map (Φ.toDiffeomorph.toHomeomorph : C(M₁, M₂)) x₁ α =
+         FundamentalGroup.map Φ.toDiffeomorph.toHomeomorph.toContinuousMap x₁ α =
            FundamentalGroup.fundamentalGroupMulEquivOfPath γ (φ α)) := (rfl)
 
 /-- Characterization of `InducesFundamentalGroupIso`. -/
@@ -210,7 +210,7 @@ theorem inducesFundamentalGroupIso_iff
       let _ : RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x) := ⟨g₁.metric.toRiemannianMetric⟩
       let _ : RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y) := ⟨g₂.metric.toRiemannianMetric⟩
       ∃ γ : Path x₂ (Φ x₁), ∀ α : FundamentalGroup M₁ x₁,
-        FundamentalGroup.map (Φ.toDiffeomorph.toHomeomorph : C(M₁, M₂)) x₁ α =
+        FundamentalGroup.map Φ.toDiffeomorph.toHomeomorph.toContinuousMap x₁ α =
           FundamentalGroup.fundamentalGroupMulEquivOfPath γ (φ α) := Iff.rfl
 
 /-- The identity isometry induces the identity automorphism on `FundamentalGroup M₁ x₁`. -/
@@ -221,7 +221,7 @@ theorem inducesFundamentalGroupIso_refl
   let _ : RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x) := ⟨g₁.metric.toRiemannianMetric⟩
   rw [inducesFundamentalGroupIso_iff]
   refine fg_induces_congr (f := ContinuousMap.id M₁)
-    (g := ((RiemannianIsometry.refl I₁ M₁).toDiffeomorph.toHomeomorph : C(M₁, M₁)))
+    (g := (RiemannianIsometry.refl I₁ M₁).toDiffeomorph.toHomeomorph.toContinuousMap)
     (by ext x; exact (RiemannianIsometry.refl_apply I₁ M₁ x).symm)
     ⟨Path.refl x₁, fun α ↦ by rw [fgMap_id, MulEquiv.refl_apply]; exact (fgPathEquiv_refl α).symm⟩
 
@@ -236,8 +236,8 @@ theorem inducesFundamentalGroupIso_symm
   let _ : RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x) := ⟨g₁.metric.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y) := ⟨g₂.metric.toRiemannianMetric⟩
   rw [inducesFundamentalGroupIso_iff] at h ⊢
-  exact fg_induces_symm (f := (Φ.toDiffeomorph.toHomeomorph : C(M₁, M₂)))
-    (g := (Φ.symm.toDiffeomorph.toHomeomorph : C(M₂, M₁)))
+  exact fg_induces_symm (f := Φ.toDiffeomorph.toHomeomorph.toContinuousMap)
+    (g := Φ.symm.toDiffeomorph.toHomeomorph.toContinuousMap)
     (by ext x; exact Φ.symm_apply_apply x) h
 
 /-- Transitivity of `InducesFundamentalGroupIso`: composing isometries composes induced
@@ -263,9 +263,9 @@ theorem inducesFundamentalGroupIso_trans
   let _ : RiemannianBundle (fun z : M₃ ↦ TangentSpace I₃ z) := ⟨g₃.metric.toRiemannianMetric⟩
   rw [inducesFundamentalGroupIso_iff] at h₁ h₂ ⊢
   exact fg_induces_congr
-    (f := (Ψ.toDiffeomorph.toHomeomorph : C(M₂, M₃)).comp
-      (Φ.toDiffeomorph.toHomeomorph : C(M₁, M₂)))
-    (g := ((Φ.trans Ψ).toDiffeomorph.toHomeomorph : C(M₁, M₃)))
+    (f := Ψ.toDiffeomorph.toHomeomorph.toContinuousMap.comp
+      Φ.toDiffeomorph.toHomeomorph.toContinuousMap)
+    (g := (Φ.trans Ψ).toDiffeomorph.toHomeomorph.toContinuousMap)
     (by ext x; exact (RiemannianIsometry.trans_apply Φ Ψ x).symm)
     (fg_induces_trans h₁ h₂)
 
@@ -456,12 +456,12 @@ def teichPuncturedTorusA (r : ℝ) (hr : 1 < r) : SL(2, ℝ) :=
 
 /-- Definitional unfolding of `teichPuncturedTorusA`. -/
 theorem teichPuncturedTorusA_def (r : ℝ) (hr : 1 < r) :
-    (teichPuncturedTorusA r hr).1 = Matrix.of ![![r, 0], ![0, r⁻¹]] := (rfl)
+    (teichPuncturedTorusA r hr).val = Matrix.of ![![r, 0], ![0, r⁻¹]] := (rfl)
 
 /-- Matrix entry formula for `Dynamics.teichPuncturedTorusA`. -/
 @[simp, grind =]
 theorem teichPuncturedTorusA_apply (r : ℝ) (hr : 1 < r) (i j : Fin 2) :
-    (teichPuncturedTorusA r hr).1 i j = ![![r, 0], ![0, r⁻¹]] i j := (rfl)
+    (teichPuncturedTorusA r hr).val i j = ![![r, 0], ![0, r⁻¹]] i j := (rfl)
 
 /-- Second generator `(r - r⁻¹)⁻¹ • ![![r + r⁻¹, 2], ![2, r + r⁻¹]] ∈ SL(2, ℝ)` of the
 Fricke–Teichmüller once-punctured hyperbolic torus family (`1 < r`). -/
@@ -475,13 +475,13 @@ def teichPuncturedTorusB (r : ℝ) (hr : 1 < r) : SL(2, ℝ) :=
 
 /-- Definitional unfolding of `teichPuncturedTorusB`. -/
 theorem teichPuncturedTorusB_def (r : ℝ) (hr : 1 < r) :
-    (teichPuncturedTorusB r hr).1 =
+    (teichPuncturedTorusB r hr).val =
       (1 / (r - r⁻¹)) • Matrix.of ![![r + r⁻¹, 2], ![2, r + r⁻¹]] := (rfl)
 
 /-- Matrix entry formula for `Dynamics.teichPuncturedTorusB`. -/
 @[simp, grind =]
 theorem teichPuncturedTorusB_apply (r : ℝ) (hr : 1 < r) (i j : Fin 2) :
-    (teichPuncturedTorusB r hr).1 i j =
+    (teichPuncturedTorusB r hr).val i j =
       (![![r + r⁻¹, 2], ![2, r + r⁻¹]] i j) / (r - r⁻¹) := by
   simp [teichPuncturedTorusB_def, div_eq_inv_mul]
 
@@ -510,19 +510,20 @@ theorem teichPuncturedTorusB_mem_subgroup (r : ℝ) (hr : 1 < r) :
 /-- The trace of `teichPuncturedTorusA r hr` is `r + r⁻¹`. -/
 @[simp, grind =]
 theorem trace_teichPuncturedTorusA (r : ℝ) (hr : 1 < r) :
-    Matrix.trace (teichPuncturedTorusA r hr).1 = r + r⁻¹ := by simp [Matrix.trace, Fin.sum_univ_two]
+    Matrix.trace (teichPuncturedTorusA r hr).val = r + r⁻¹ := by
+      simp [Matrix.trace, Fin.sum_univ_two]
 
 /-- The trace of `teichPuncturedTorusB r hr` is `2 * (r + r⁻¹) / (r - r⁻¹)`. -/
 @[simp, grind =]
 theorem trace_teichPuncturedTorusB (r : ℝ) (hr : 1 < r) :
-    Matrix.trace (teichPuncturedTorusB r hr).1 = 2 * (r + r⁻¹) / (r - r⁻¹) := by
+    Matrix.trace (teichPuncturedTorusB r hr).val = 2 * (r + r⁻¹) / (r - r⁻¹) := by
   simp only [Matrix.trace, Matrix.diag_apply, Fin.sum_univ_two, teichPuncturedTorusB_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one]; ring
 
 /-- The commutator `[A(r), B(r)]` has trace `-2` (parabolic cusp element) for every `1 < r`. -/
 theorem trace_commutator_teichPuncturedTorus (r : ℝ) (hr : 1 < r) :
     Matrix.trace (teichPuncturedTorusA r hr * teichPuncturedTorusB r hr *
-      (teichPuncturedTorusA r hr)⁻¹ * (teichPuncturedTorusB r hr)⁻¹).1 = -2 := by
+      (teichPuncturedTorusA r hr)⁻¹ * (teichPuncturedTorusB r hr)⁻¹).val = -2 := by
   obtain ⟨hr0, hsq, _⟩ := teich_den_ne_zero hr
   have hdiff : r - r⁻¹ = (r ^ 2 - 1) / r := by field_simp
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.SpecialLinearGroup.coe_mul,
@@ -532,8 +533,8 @@ theorem trace_commutator_teichPuncturedTorus (r : ℝ) (hr : 1 < r) :
   field_simp [hr0, hsq]; ring
 
 private theorem trace_gl2_conj (g : GL (Fin 2) ℝ) (M : Matrix (Fin 2) (Fin 2) ℝ) :
-    Matrix.trace (g.1 * M * (g⁻¹).1) = Matrix.trace M := by
-  rw [Matrix.trace_mul_cycle, show (g⁻¹).1 * g.1 = 1 from by simp, Matrix.one_mul]
+    Matrix.trace (g.val * M * (g⁻¹).val) = Matrix.trace M := by
+  rw [Matrix.trace_mul_cycle, show (g⁻¹).val * g.val = 1 from by simp, Matrix.one_mul]
 
 /-- **Marked Teichmüller non-rigidity in dimension `2`:** for distinct parameters `1 < r₁` and
 `1 < r₂`, `teichPuncturedTorusA r₁ hr₁` and `teichPuncturedTorusA r₂ hr₂` are not conjugate in
@@ -541,8 +542,9 @@ private theorem trace_gl2_conj (g : GL (Fin 2) ℝ) (M : Matrix (Fin 2) (Fin 2) 
 theorem not_exists_gl2_conj_teichPuncturedTorus {r₁ r₂ : ℝ} (hr₁ : 1 < r₁) (hr₂ : 1 < r₂)
     (hne : r₁ ≠ r₂) :
     ¬ ∃ g : GL (Fin 2) ℝ,
-      g.1 * (teichPuncturedTorusA r₁ hr₁).1 * (g⁻¹).1 = (teichPuncturedTorusA r₂ hr₂).1 ∨
-      g.1 * (teichPuncturedTorusA r₁ hr₁).1 * (g⁻¹).1 = -(teichPuncturedTorusA r₂ hr₂).1 := by
+      g.val * (teichPuncturedTorusA r₁ hr₁).val * (g⁻¹).val = (teichPuncturedTorusA r₂ hr₂).val ∨
+      g.val * (teichPuncturedTorusA r₁ hr₁).val * (g⁻¹).val =
+        -(teichPuncturedTorusA r₂ hr₂).val := by
   have hp1 : 0 < r₁ := zero_lt_one.trans hr₁
   have hp2 : 0 < r₂ := zero_lt_one.trans hr₂
   rintro ⟨g, h | h⟩
@@ -567,12 +569,12 @@ def modularPuncturedTorusA : SL(2, ℝ) :=
 
 /-- Definitional unfolding of `modularPuncturedTorusA`. -/
 theorem modularPuncturedTorusA_def :
-    modularPuncturedTorusA.1 = Matrix.of ![![1, 1], ![1, 2]] := (rfl)
+    modularPuncturedTorusA.val = Matrix.of ![![1, 1], ![1, 2]] := (rfl)
 
 /-- Matrix entry formula for `Dynamics.modularPuncturedTorusA`. -/
 @[simp, grind =]
 theorem modularPuncturedTorusA_apply (i j : Fin 2) :
-    modularPuncturedTorusA.1 i j = ![![1, 1], ![1, 2]] i j := (rfl)
+    modularPuncturedTorusA.val i j = ![![1, 1], ![1, 2]] i j := (rfl)
 
 /-- Second generator `![![1, -1], ![-1, 2]] ∈ SL(2, ℝ)` of the modular punctured torus subgroup. -/
 def modularPuncturedTorusB : SL(2, ℝ) :=
@@ -580,12 +582,12 @@ def modularPuncturedTorusB : SL(2, ℝ) :=
 
 /-- Definitional unfolding of `modularPuncturedTorusB`. -/
 theorem modularPuncturedTorusB_def :
-    modularPuncturedTorusB.1 = Matrix.of ![![1, -1], ![-1, 2]] := (rfl)
+    modularPuncturedTorusB.val = Matrix.of ![![1, -1], ![-1, 2]] := (rfl)
 
 /-- Matrix entry formula for `Dynamics.modularPuncturedTorusB`. -/
 @[simp, grind =]
 theorem modularPuncturedTorusB_apply (i j : Fin 2) :
-    modularPuncturedTorusB.1 i j = ![![1, -1], ![-1, 2]] i j := (rfl)
+    modularPuncturedTorusB.val i j = ![![1, -1], ![-1, 2]] i j := (rfl)
 
 /-- The modular once-punctured torus subgroup `⟨modularPuncturedTorusA, modularPuncturedTorusB⟩`
 of `SL(2, ℝ)`. -/
@@ -613,16 +615,16 @@ theorem modularPuncturedTorusSubgroup_le_integralSL2Subgroup :
 
 /-- Every matrix in `modularPuncturedTorusSubgroup` has integer trace. -/
 theorem exists_int_trace_of_mem_modularPuncturedTorusSubgroup {M : SL(2, ℝ)}
-    (hM : M ∈ modularPuncturedTorusSubgroup) : ∃ k : ℤ, Matrix.trace M.1 = (k : ℝ) := by
+    (hM : M ∈ modularPuncturedTorusSubgroup) : ∃ k : ℤ, Matrix.trace M.val = (k : ℝ) := by
   obtain ⟨γ, hγ⟩ := (TauCeti.Lie.mem_integralSL2Subgroup M).mp
     (modularPuncturedTorusSubgroup_le_integralSL2Subgroup hM)
-  exact ⟨Matrix.trace γ.1, by
+  exact ⟨Matrix.trace γ.val, by
     rw [← hγ]; simp [Matrix.trace, Fin.sum_univ_two, Matrix.SpecialLinearGroup.map_apply_coe]⟩
 
 /-- The commutator `[A, B]` of the modular once-punctured torus generators has trace `-2`. -/
 theorem trace_commutator_modularPuncturedTorus :
     Matrix.trace (modularPuncturedTorusA * modularPuncturedTorusB *
-      modularPuncturedTorusA⁻¹ * modularPuncturedTorusB⁻¹).1 = -2 := by
+      modularPuncturedTorusA⁻¹ * modularPuncturedTorusB⁻¹).val = -2 := by
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.SpecialLinearGroup.coe_mul,
     Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two, Matrix.mul_apply,
     Fin.sum_univ_two, Matrix.of_apply, modularPuncturedTorusA_apply, modularPuncturedTorusB_apply,
@@ -741,7 +743,7 @@ theorem nonempty_mulEquiv_freeGroup_closure_of_pingPong :
 end GeneralPingPong
 
 private theorem sl2_smul_apply (M : SL(2, ℝ)) (v : Fin 2 → ℝ) (i : Fin 2) :
-    (M • v) i = M.1 i 0 * v 0 + M.1 i 1 * v 1 := by
+    (M • v) i = M.val i 0 * v 0 + M.val i 1 * v 1 := by
   simp [Matrix.SpecialLinearGroup.smul_def, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- The modular once-punctured torus subgroup is free of rank `2`. -/
@@ -941,7 +943,7 @@ theorem exists_mulEquiv_not_gl2_conj_puncturedTorusSubgroups :
     Nonempty (modularPuncturedTorusSubgroup ≃* teichPuncturedTorusSubgroup 2 (by norm_num)) ∧
     ¬ ∃ g : GL (Fin 2) ℝ, ∀ M ∈ teichPuncturedTorusSubgroup 2 (by norm_num),
       ∃ N ∈ modularPuncturedTorusSubgroup,
-        g.1 * N.1 * (g⁻¹).1 = M.1 ∨ g.1 * N.1 * (g⁻¹).1 = -M.1 := by
+        g.val * N.val * (g⁻¹).val = M.val ∨ g.val * N.val * (g⁻¹).val = -M.val := by
   refine ⟨?_, ?_⟩
   · obtain ⟨e₁⟩ := nonempty_mulEquiv_freeGroup_modularPuncturedTorusSubgroup
     obtain ⟨e₂⟩ := nonempty_mulEquiv_freeGroup_teichPuncturedTorusSubgroup 2 (by norm_num)
@@ -1173,7 +1175,7 @@ theorem nonempty_mulEquiv_zpowers_upperHalfSpaceScaling {c : ℝ} (hc : 1 < c) :
   let f := upperHalfSpaceScaling (E := E) c (zero_lt_one.trans hc)
   let φ := zpowersHom (TauCeti.Isom J (TauCeti.UpperHalfSpace E)) f
   have hrange : φ.range = Subgroup.zpowers f := by
-    ext g; simp [φ, Subgroup.mem_zpowers_iff, MonoidHom.mem_range]
+    ext g; simp [φ, Subgroup.mem_zpowers_iff]
   exact ⟨(MulEquiv.ofBijective _ ⟨fun _ _ h ↦
     Multiplicative.toAdd.injective (upperHalfSpaceScaling_zpow_injective hc
       (congrArg Subtype.val h)),

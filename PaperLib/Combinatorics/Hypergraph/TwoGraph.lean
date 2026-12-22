@@ -144,7 +144,7 @@ noncomputable def subtypeInduce (H : UniformHypergraph r V) (p : V → Prop) :
   simp only [mem_image, mem_filter]
   refine ⟨fun ⟨e, ⟨heH, hp⟩, hfe⟩ ↦ hfe ▸ (map_preimage_subtype hp).symm ▸ heH,
     fun hf ↦ ⟨f.map (Function.Embedding.subtype p),
-      ⟨hf, fun x hx ↦ by rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2⟩, ?_⟩⟩
+      ⟨hf, fun x hx ↦ by rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property⟩, ?_⟩⟩
   ext ⟨x, hx⟩; simp only [mem_preimage, mem_map, Function.Embedding.coe_subtype, Subtype.exists]
   exact ⟨fun ⟨a, _, hmem, hax⟩ ↦ by subst hax; exact hmem, fun hmem ↦ ⟨x, hx, hmem, rfl⟩⟩
 
@@ -165,21 +165,24 @@ variable {U V : Type*}
 /-- A `3`-uniform hypergraph `H` on `V` is a **two-graph** (`H.IsTwoGraph`) if every `4`-element
 subset `S : Finset V` contains an even number of hyperedges of `H` (without `[DecidableEq V]`). -/
 def IsTwoGraph (H : UniformHypergraph 3 V) : Prop :=
-  ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.1 : Set V) ⊆ (S : Set V)})
+  ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.val : Set V) ⊆ (S : Set V)})
 
 lemma isTwoGraph_def (H : UniformHypergraph 3 V) : H.IsTwoGraph =
-    ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.1 : Set V) ⊆ (S : Set V)}) := by rfl
+    ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.val : Set V) ⊆ (S : Set V)}) := by
+        rfl
 
 lemma isTwoGraph_iff {H : UniformHypergraph 3 V} : H.IsTwoGraph ↔
-    ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.1 : Set V) ⊆ (S : Set V)}) := Iff.rfl
+    ∀ S : Finset V, #S = 4 → Even (Nat.card {e : H.edges // (e.val : Set V) ⊆ (S : Set V)}) :=
+        Iff.rfl
 
 private lemma natCard_edges_subset_eq_card_induce [DecidableEq V] (H : UniformHypergraph 3 V)
     (S : Finset V) :
-    Nat.card {e : H.edges // (e.1 : Set V) ⊆ (S : Set V)} = #(H.induce S).edges := by
-  have hequiv : {e : H.edges // (e.1 : Set V) ⊆ (S : Set V)} ≃ (H.induce S).edges :=
-    ⟨fun x ↦ ⟨x.1.1, mem_induce_edges_iff.mpr ⟨x.1.2, Finset.coe_subset.mp x.2⟩⟩,
-      fun y ↦ ⟨⟨y.1, (mem_induce_edges_iff.mp y.2).1⟩,
-        Finset.coe_subset.mpr (mem_induce_edges_iff.mp y.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Nat.card {e : H.edges // (e.val : Set V) ⊆ (S : Set V)} = #(H.induce S).edges := by
+  have hequiv : {e : H.edges // (e.val : Set V) ⊆ (S : Set V)} ≃ (H.induce S).edges :=
+    ⟨fun x ↦ ⟨x.val.val, mem_induce_edges_iff.mpr ⟨x.val.property, Finset.coe_subset.mp
+        x.property⟩⟩,
+      fun y ↦ ⟨⟨y.val, (mem_induce_edges_iff.mp y.property).1⟩,
+        Finset.coe_subset.mpr (mem_induce_edges_iff.mp y.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Nat.card_congr hequiv, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 /-- Under `[DecidableEq V]`, `H.IsTwoGraph` iff `#(H.induce S).edges` is even whenever `#S = 4`. -/

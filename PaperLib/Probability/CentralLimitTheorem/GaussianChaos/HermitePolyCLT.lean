@@ -468,12 +468,13 @@ theorem summable_abs_cov_and_tendsto_variance_normalized_sum
         rfl
       rw [hself]
       have hfn : (fun ω ↦ ∑ n ∈ Finset.range N, h (Y n ω)) =
-          ∑ n : Fin N, fun ω ↦ h (Y n.1 ω) := by
+          ∑ n : Fin N, fun ω ↦ h (Y n.val ω) := by
         ext ω
         rw [Finset.sum_apply, Fin.sum_univ_eq_sum_range (fun n ↦ h (Y n ω))]
-      rw [hfn, covariance_sum_sum (fun n : Fin N ↦ hhY_mem n.1) (fun n : Fin N ↦ hhY_mem n.1)]
+      rw [hfn, covariance_sum_sum (fun n : Fin N ↦ hhY_mem n.val)
+        (fun n : Fin N ↦ hhY_mem n.val)]
       rw [Fin.sum_univ_eq_sum_range
-        (fun m ↦ ∑ j : Fin N, cov[fun ω ↦ h (Y m ω), fun ω ↦ h (Y j.1 ω); P])]
+        (fun m ↦ ∑ j : Fin N, cov[fun ω ↦ h (Y m ω), fun ω ↦ h (Y j.val ω); P])]
       refine Finset.sum_congr rfl fun m _ ↦
         Fin.sum_univ_eq_sum_range
           (fun n ↦ cov[fun ω ↦ h (Y m ω), fun ω ↦ h (Y n ω); P]) N
@@ -970,11 +971,12 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
   have hαvec_zero : ∀ αvec : Fin p → F,
       Tendsto (fun N : ℕ ↦ ((N : ℝ) ^ (-(p : ℝ) / 2)) *
         ∑ nvec : Fin p → Fin N,
-          jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).1 (Y (nvec u).1 ω)) P)
+          jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).val (Y (nvec u).val ω)) P)
         atTop (𝓝 0) := by
     intro αvec
-    let α : Fin p → Fin r → ℕ := fun u ↦ (αvec u).1
-    have hα2 : ∀ u : Fin p, 2 ≤ ∑ i : Fin r, α u i := fun u ↦ hF (αvec u).1 (αvec u).2
+    let α : Fin p → Fin r → ℕ := fun u ↦ (αvec u).val
+    have hα2 : ∀ u : Fin p, 2 ≤ ∑ i : Fin r, α u i := fun u ↦
+      hF (αvec u).val (αvec u).property
     have hα1 : ∀ u : Fin p, 1 ≤ ∑ i : Fin r, α u i := fun u ↦ le_trans (by omega) (hα2 u)
     let Node := (u : Fin p) × (i : Fin r) × Fin (α u i)
     let rows : Fin p → Finset Node := fun u ↦ Finset.univ.filter fun x ↦ x.1 = u
@@ -996,24 +998,24 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
         (fun ν ↦ ∀ B ∈ ν.parts, B.card = 2)).filter
         (fun ν ↦ ∀ B ∈ ν.parts, ∀ x ∈ B, ∀ y ∈ B, x ≠ y → x.1 ≠ y.1)
     have hdiag_expand : ∀ (N : ℕ) (nvec : Fin p → Fin N),
-        jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).1 (Y (nvec u).1 ω)) P =
+        jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).val (Y (nvec u).val ω)) P =
         ∑ ν ∈ NoSelfLoop,
           ∏ B ∈ ν.parts,
-            jointCumulant B (fun x ω ↦ Y (nvec x.1).1 ω x.2.1) P := fun N nvec ↦
+            jointCumulant B (fun x ω ↦ Y (nvec x.1).val ω x.2.1) P := fun N nvec ↦
       jointCumulant_prod_hermite_eq_sum_noSelfLoop (by omega)
-        (hgp.comp_right fun q : Fin p × Fin r ↦ ((nvec q.1).1, q.2))
-        (fun u i ↦ hmean (nvec u).1 i)
-        (fun u i j ↦ hcov_same (nvec u).1 i j)
+        (hgp.comp_right fun q : Fin p × Fin r ↦ ((nvec q.1).val, q.2))
+        (fun u i ↦ hmean (nvec u).val i)
+        (fun u i j ↦ hcov_same (nvec u).val i j)
         α hα1
     have hswap : ∀ N : ℕ,
         ((N : ℝ) ^ (-(p : ℝ) / 2)) *
           ∑ nvec : Fin p → Fin N,
-            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).1 (Y (nvec u).1 ω)) P =
+            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).val (Y (nvec u).val ω)) P =
         ∑ ν ∈ NoSelfLoop,
           ((N : ℝ) ^ (-(p : ℝ) / 2)) *
             ∑ nvec : Fin p → Fin N,
               ∏ B ∈ ν.parts,
-                jointCumulant B (fun x ω ↦ Y (nvec x.1).1 ω x.2.1) P := fun N ↦ by
+                jointCumulant B (fun x ω ↦ Y (nvec x.1).val ω x.2.1) P := fun N ↦ by
       simp_rw [hdiag_expand]
       rw [Finset.sum_comm, Finset.mul_sum]
     simp_rw [hswap]
@@ -1025,18 +1027,18 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
     have hν_noloop : ∀ B ∈ ν.parts, ∀ x ∈ B, ∀ y ∈ B, x ≠ y → x.1 ≠ y.1 :=
       hν1.2
     -- Extract endpoints `(ep1 B, ep2 B)` for each two-element block `B ∈ ν.parts`.
-    have hex_pair : ∀ B : ν.parts, ∃ x y : Node, x ≠ y ∧ B.1 = {x, y} := fun B ↦
-      Finset.card_eq_two.mp (hν_card B.1 B.2)
+    have hex_pair : ∀ B : ν.parts, ∃ x y : Node, x ≠ y ∧ B.val = {x, y} := fun B ↦
+      Finset.card_eq_two.mp (hν_card B.val B.property)
     let ep1 : ν.parts → Node := fun B ↦ (hex_pair B).choose
     let ep2 : ν.parts → Node := fun B ↦ (hex_pair B).choose_spec.choose
     have hep_ne : ∀ B : ν.parts, ep1 B ≠ ep2 B :=
       fun B ↦ (hex_pair B).choose_spec.choose_spec.1
-    have hep_eq : ∀ B : ν.parts, B.1 = {ep1 B, ep2 B} :=
+    have hep_eq : ∀ B : ν.parts, B.val = {ep1 B, ep2 B} :=
       fun B ↦ (hex_pair B).choose_spec.choose_spec.2
     let eu : ν.parts → Fin p := fun B ↦ (ep1 B).1
     let ev : ν.parts → Fin p := fun B ↦ (ep2 B).1
     have hnoLoop_e : ∀ B : ν.parts, eu B ≠ ev B := fun B ↦
-      hν_noloop B.1 B.2 (ep1 B) (by rw [hep_eq B]; simp) (ep2 B)
+      hν_noloop B.val B.property (ep1 B) (by rw [hep_eq B]; simp) (ep2 B)
         (by rw [hep_eq B]; simp) (hep_ne B)
     -- Connectivity of the edge graph on `Fin p`.
     let G : SimpleGraph (Fin p) :=
@@ -1064,7 +1066,7 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
       have hwalk_trans :
           ∀ {r₁ r₂ : ρpart.parts}, (partitionRowGraph ρpart ν).Walk r₁ r₂ →
             ∀ u₁ u₂ : Fin p,
-              r₁.1 = rows u₁ → r₂.1 = rows u₂ → G.Reachable u₁ u₂ := by
+              r₁.val = rows u₁ → r₂.val = rows u₂ → G.Reachable u₁ u₂ := by
         intro r₁ r₂ q
         induction q with
         | nil =>
@@ -1072,9 +1074,9 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
           rw [hrow_inj u₁ u₂ (h1.symm.trans h2)]
         | @cons r₁ r₂ r₃ hadj q' ihq =>
           intro u₁ u₃ h1 h3
-          have hr₂_mem : r₂.1 ∈ Finset.univ.image rows := by
+          have hr₂_mem : r₂.val ∈ Finset.univ.image rows := by
             rw [← rowFinpartition_parts rows hdisj hne]
-            exact r₂.2
+            exact r₂.property
           obtain ⟨u₂, _, hr₂⟩ := Finset.mem_image.mp hr₂_mem
           have hstep : G.Adj u₁ u₂ := by
             obtain ⟨hne_r, B, hBν, ⟨x, hx⟩, ⟨y, hy⟩⟩ :=
@@ -1177,32 +1179,32 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)]
     refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg (Nat.cast_nonneg N) _)
     calc |∑ nvec : Fin p → Fin N,
-            ∏ B ∈ ν.parts, jointCumulant B (fun x ω ↦ Y (nvec x.1).1 ω x.2.1) P|
+            ∏ B ∈ ν.parts, jointCumulant B (fun x ω ↦ Y (nvec x.1).val ω x.2.1) P|
         ≤ ∑ nvec : Fin p → Fin N,
-            |∏ B ∈ ν.parts, jointCumulant B (fun x ω ↦ Y (nvec x.1).1 ω x.2.1) P| :=
+            |∏ B ∈ ν.parts, jointCumulant B (fun x ω ↦ Y (nvec x.1).val ω x.2.1) P| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ nvec : Fin p → Fin N,
-            ∏ B : ν.parts, ρ (Nat.dist (nvec (eu B)).1 (nvec (ev B)).1) := by
+            ∏ B : ν.parts, ρ (Nat.dist (nvec (eu B)).val (nvec (ev B)).val) := by
           refine Finset.sum_le_sum fun nvec _ ↦ ?_
           rw [Finset.abs_prod, ← Finset.prod_coe_sort ν.parts]
           refine prod_le_prod_nonneg Finset.univ (fun _ _ ↦ abs_nonneg _) fun B _ ↦ ?_
           have hBeq := hep_eq B
           rw [hBeq, jointCumulant_pair (hep_ne B)]
-          have hm1 : MemLp (fun ω ↦ Y (nvec (ep1 B).1).1 ω (ep1 B).2.1) 2 P :=
+          have hm1 : MemLp (fun ω ↦ Y (nvec (ep1 B).1).val ω (ep1 B).2.1) 2 P :=
             ((hasGaussianLaw_vec_of_gp hgp _).eval _).memLp_two
-          have hm2 : MemLp (fun ω ↦ Y (nvec (ep2 B).1).1 ω (ep2 B).2.1) 2 P :=
+          have hm2 : MemLp (fun ω ↦ Y (nvec (ep2 B).1).val ω (ep2 B).2.1) 2 P :=
             ((hasGaussianLaw_vec_of_gp hgp _).eval _).memLp_two
           have hcov_eq := covariance_eq_sub hm1 hm2
           simp only [Pi.mul_apply] at hcov_eq
           rw [← hcov_eq]
-          exact hcov_le_ρ (nvec (eu B)).1 (nvec (ev B)).1 (ep1 B).2.1 (ep2 B).2.1
+          exact hcov_le_ρ (nvec (eu B)).val (nvec (ev B)).val (ep1 B).2.1 (ep2 B).2.1
   -- Expand `diagCumulant p` over `Fin N × F` and pull out the finite sum over `Fin p → F`.
   have hexpand_diag : ∀ N : ℕ, 1 ≤ N →
       diagCumulant p (fun ω ↦ ((N : ℝ))⁻¹.sqrt * ∑ n ∈ Finset.range N, g (Y n ω)) P =
-      ∑ αvec : Fin p → F, (∏ u : Fin p, w (αvec u).1) *
+      ∑ αvec : Fin p → F, (∏ u : Fin p, w (αvec u).val) *
         (((N : ℝ) ^ (-(p : ℝ) / 2)) *
           ∑ nvec : Fin p → Fin N,
-            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).1 (Y (nvec u).1 ω)) P) := by
+            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).val (Y (nvec u).val ω)) P) := by
     intro N hN
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
     rw [diagCumulant_const_mul]
@@ -1213,20 +1215,20 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
     rw [hpow_eq]
     have hsum_fn : (fun ω ↦ ∑ n ∈ Finset.range N, g (Y n ω)) =
         fun ω ↦ ∑ q ∈ (Finset.univ : Finset (Fin N)) ×ˢ F,
-          w q.2 * Hprod q.2 (Y q.1.1 ω) := by
+          w q.2 * Hprod q.2 (Y q.1.val ω) := by
       ext ω
       rw [Finset.sum_product, ← Fin.sum_univ_eq_sum_range (fun n ↦ g (Y n ω))]
-      exact Finset.sum_congr rfl fun n _ ↦ hg_eq (Y n.1 ω)
+      exact Finset.sum_congr rfl fun n _ ↦ hg_eq (Y n.val ω)
     rw [hsum_fn, diagCumulant_sum p ((Finset.univ : Finset (Fin N)) ×ˢ F)
-      (fun q ↦ w q.2) (fun q ω ↦ Hprod q.2 (Y q.1.1 ω))
-      (fun q _ ↦ hHprod_mem q.2 q.1.1 p)]
+      (fun q ↦ w q.2) (fun q ω ↦ Hprod q.2 (Y q.1.val ω))
+      (fun q _ ↦ hHprod_mem q.2 q.1.val p)]
     -- Split `idx : Fin p → (univ ×ˢ F)` into `(αvec, nvec)`.
     let eidx : (Fin p → ((Finset.univ : Finset (Fin N)) ×ˢ F)) ≃
         ((Fin p → F) × (Fin p → Fin N)) :=
-      { toFun := fun idx ↦ (fun u ↦ ⟨(idx u).1.2, (Finset.mem_product.mp (idx u).2).2⟩,
-          fun u ↦ (idx u).1.1)
+      { toFun := fun idx ↦ (fun u ↦ ⟨(idx u).val.2, (Finset.mem_product.mp (idx u).property).2⟩,
+          fun u ↦ (idx u).val.1)
         invFun := fun ⟨αvec, nvec⟩ u ↦
-          ⟨(nvec u, (αvec u).1), Finset.mem_product.mpr ⟨Finset.mem_univ _, (αvec u).2⟩⟩
+          ⟨(nvec u, (αvec u).val), Finset.mem_product.mpr ⟨Finset.mem_univ _, (αvec u).property⟩⟩
         left_inv := fun idx ↦ by funext u; ext <;> rfl
         right_inv := fun ⟨αvec, nvec⟩ ↦ by ext u <;> rfl }
     rw [← Equiv.sum_comp eidx.symm, Fintype.sum_prod_type, Finset.mul_sum]
@@ -1235,13 +1237,13 @@ private lemma tendsto_diagCumulant_hermite_poly_zero
     rw [← Finset.mul_sum]
     ring
   have hlim : Tendsto (fun N : ℕ ↦
-      ∑ αvec : Fin p → F, (∏ u : Fin p, w (αvec u).1) *
+      ∑ αvec : Fin p → F, (∏ u : Fin p, w (αvec u).val) *
         (((N : ℝ) ^ (-(p : ℝ) / 2)) *
           ∑ nvec : Fin p → Fin N,
-            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).1 (Y (nvec u).1 ω)) P))
+            jointCumulant Finset.univ (fun u ω ↦ Hprod (αvec u).val (Y (nvec u).val ω)) P))
       atTop (𝓝 0) :=
     tendsto_finset_sum_zero Finset.univ fun αvec _ ↦ by
-      simpa using (hαvec_zero αvec).const_mul (∏ u : Fin p, w (αvec u).1)
+      simpa using (hαvec_zero αvec).const_mul (∏ u : Fin p, w (αvec u).val)
   exact hlim.congr' (eventually_atTop.mpr ⟨1, fun N hN ↦ (hexpand_diag N hN).symm⟩)
 
 /-- **Central limit theorem for finite Hermite polynomials of rank at least `2`**: for a

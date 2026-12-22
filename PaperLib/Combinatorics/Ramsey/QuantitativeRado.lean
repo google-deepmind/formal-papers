@@ -39,6 +39,11 @@ without irredundancy assumptions:
   solutions in `{1, ..., N}^k` to `A v = 0`.
 - `Matrix.exists_mono_sol_card_lower_bound`, `Matrix.exists_mono_sol_card_lower_bound_tendsto`:
   Frankl--Graham--Rödl quantitative lower bounds in threshold and `1 + o(1)` forms.
+
+## References
+
+* Aaron Robertson, *A Multidimensional Rado Theorem*, arXiv:2406.17657 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ private lemma clearDenoms {ι : Type*} [Finite ι] (q : ι → ℚ) :
 private lemma extendLI {V : Type*} [AddCommGroup V] [Module ℚ V] [Module.Finite ℚ V]
     {t d : ℕ} (hd : Module.finrank ℚ V = d) {w : Fin t → V} (hw : LinearIndependent ℚ w) :
     ∃ (ht : t ≤ d) (u : Fin d → V),
-      LinearIndependent ℚ u ∧ ∀ s : Fin t, u ⟨s.1, lt_of_lt_of_le s.2 ht⟩ = w s := by
+      LinearIndependent ℚ u ∧ ∀ s : Fin t, u ⟨s.val, lt_of_lt_of_le s.isLt ht⟩ = w s := by
   have htd : t ≤ d := by simpa [hd] using hw.fintype_card_le_finrank
   obtain ⟨T, hT⟩ := Submodule.exists_isCompl (Submodule.span ℚ (Set.range w))
   have hTfin : Module.finrank ℚ T = d - t := by
@@ -77,7 +82,7 @@ private lemma extendLI {V : Type*} [AddCommGroup V] [Module ℚ V] [Module.Finit
   refine ⟨htd, Sum.elim w (fun k ↦ (bT k : V)) ∘ e, (hw.sum_type
     (bT.linearIndependent.map' T.subtype (LinearMap.ker_eq_bot.mpr Subtype.val_injective))
     (hT.disjoint.mono_right <| Submodule.span_le.mpr <|
-      by rintro _ ⟨k, rfl⟩; exact (bT k).2)).comp e e.injective, fun s ↦ by
+      by rintro _ ⟨k, rfl⟩; exact (bT k).property)).comp e e.injective, fun s ↦ by
     change Sum.elim w _ (finSumFinEquiv.symm (Fin.castAdd (d - t) s)) = w s
     rw [finSumFinEquiv_symm_apply_castAdd]; rfl⟩
 
@@ -102,7 +107,7 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
     ⟨t', B', hBne', _, _, hB0', -⟩
   have hdim : Module.finrank ℚ (LinearMap.ker AQ.mulVecLin) = k - ℓ := by
     have h := LinearMap.finrank_range_add_finrank_ker AQ.mulVecLin
-    rw [← Matrix.rank, hrank] at h
+    rw [Matrix.finrank_range_mulVecLin, hrank] at h
     simp only [Module.finrank_fin_fun] at h
     omega
   have hℓk : ℓ < k := by
@@ -122,7 +127,7 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
       ∑ j ∈ B s, AQ.col j = ∑ j, α j • AQ.col j := by
     let prev := (univ.filter (· < s)).biUnion B
     obtain ⟨β, hβ⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ).mp
-      (show ∑ j ∈ B s, AQ.col j ∈ Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.1) by
+      (show ∑ j ∈ B s, AQ.col j ∈ Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.val) by
         convert hBspan s using 2; ext v
         simp only [Set.mem_range, Subtype.exists, prev, mem_biUnion, mem_filter, mem_univ,
           true_and, Set.mem_ofPred_eq]
@@ -134,7 +139,7 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
       · simpa [prev] using h
       · simp [h] at hj
     · rw [← hβ, ← sum_subset (subset_univ prev) (fun j _ hj ↦ by simp [hj]), ← sum_coe_sort prev]
-      exact sum_congr rfl fun j _ ↦ by simp [j.2]
+      exact sum_congr rfl fun j _ ↦ by simp [j.property]
   let α s := (hα s).choose
   let wQ s j : ℚ := (if j ∈ B s then 1 else 0) - α s j
   have hwK (s : Fin t) : wQ s ∈ LinearMap.ker AQ.mulVecLin := by
@@ -153,7 +158,7 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
   let wK s : LinearMap.ker AQ.mulVecLin := ⟨wQ s, hwK s⟩
   have hwLI : LinearIndependent ℚ wK := by
     rw [Fintype.linearIndependent_iff]; intro g hg
-    suffices ∀ m (s : Fin t), t - 1 - s.1 = m → g s = 0 from fun s ↦ this _ s rfl
+    suffices ∀ m (s : Fin t), t - 1 - s.val = m → g s = 0 from fun s ↦ this _ s rfl
     intro m; induction m using Nat.strong_induction_on with | ind m ih =>
     intro s hm; obtain ⟨j, hj⟩ := hBne s
     have hv : ∑ u, g u * wQ u j = 0 := by
@@ -165,18 +170,19 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
     exact hv
   obtain ⟨htd, uKer, huLI, huEq⟩ := extendLI hdim hwLI
   obtain ⟨c₀, rAll, hc₀, hrAll⟩ :=
-    clearDenoms fun p : Fin (k - ℓ) × Fin k ↦ (uKer p.1).1 p.2
+    clearDenoms fun p : Fin (k - ℓ) × Fin k ↦ (uKer p.1).val p.2
   have hc0ne : (c₀ : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hc₀.ne'
   let u s j := rAll (s, j)
-  have huEq' s : (fun j ↦ (u s j : ℚ)) = (c₀ : ℚ) • (uKer s).1 :=
+  have huEq' s : (fun j ↦ (u s j : ℚ)) = (c₀ : ℚ) • (uKer s).val :=
     funext fun j ↦ hrAll (s, j)
-  let blk (j : Fin k) : Fin (k - ℓ) := ⟨(hBcov j).choose.1, lt_of_lt_of_le (hBcov j).choose.2 htd⟩
+  let blk (j : Fin k) : Fin (k - ℓ) :=
+      ⟨(hBcov j).choose.val, lt_of_lt_of_le (hBcov j).choose.isLt htd⟩
   let p₀ := max 1 ((univ : Finset (Fin (k - ℓ) × Fin k)).sup fun p ↦ (u p.1 p.2).natAbs)
   refine ⟨hℓk, c₀, p₀, u, blk, hc₀, le_max_left _ _, ?_, ?_, ?_, ?_, ?_⟩
   · intro s; ext i
     have h1 : AQ.mulVec (fun j ↦ (u s j : ℚ)) = 0 := by
-      rw [huEq' s, mulVec_smul, show AQ.mulVec (uKer s).1 = 0 from
-        LinearMap.mem_ker.mp (uKer s).2, smul_zero]
+      rw [huEq' s, mulVec_smul, show AQ.mulVec (uKer s).val = 0 from
+        LinearMap.mem_ker.mp (uKer s).property, smul_zero]
     have hcast : (A.map (Int.cast : ℤ → ℚ)).mulVec (fun j ↦ (u s j : ℚ)) i =
         (A.mulVec (u s) i : ℚ) := by simp [mulVec, dotProduct]
     exact Int.cast_eq_zero.mp (hcast.symm.trans (congrFun h1 i))
@@ -186,11 +192,11 @@ theorem exists_deuber_kernel_basis_of_columnsCondition {ℓ k : ℕ}
     exact funext huEq'
   · intro j; exact_mod_cast (by
       rw [hrAll (blk j, j),
-        show (uKer (blk j)).1 = wQ (hBcov j).choose from congrArg Subtype.val (huEq _),
+        show (uKer (blk j)).val = wQ (hBcov j).choose from congrArg Subtype.val (huEq _),
         hwD _ (hBcov j).choose_spec, mul_one] : (u (blk j) j : ℚ) = c₀)
   · intro j s hs; exact Int.cast_eq_zero (α := ℚ).mp <| by
-      rw [hrAll (s, j), show (uKer s).1 = wQ ⟨s.1, lt_trans hs (hBcov j).choose.2⟩ from
-        congrArg Subtype.val (huEq ⟨s.1, lt_trans hs (hBcov j).choose.2⟩),
+      rw [hrAll (s, j), show (uKer s).val = wQ ⟨s.val, lt_trans hs (hBcov j).choose.isLt⟩ from
+        congrArg Subtype.val (huEq ⟨s.val, lt_trans hs (hBcov j).choose.isLt⟩),
         hwL hs (hBcov j).choose_spec, mul_zero]
   · exact fun j s _ ↦ le_max_of_le_right
       (le_sup (f := fun p : _ × _ ↦ (u p.1 p.2).natAbs) (mem_univ (s, j)))
@@ -208,7 +214,7 @@ def monoSols {ℓ k r : ℕ} (A : Matrix (Fin ℓ) (Fin k) ℤ) (N : ℕ)
   classical
   exact (univ : Finset (Fin k → ↥(Icc 1 N))).filter fun x ↦
     (∃ γ : Fin r, ∀ i : Fin k, χ (x i) = γ) ∧
-    A.mulVec (fun i : Fin k ↦ ((x i).1 : ℤ)) = 0
+    A.mulVec (fun i : Fin k ↦ ((x i).val : ℤ)) = 0
 
 /-- Definitional equality for `Matrix.monoSols`. -/
 theorem monoSols_def {ℓ k r : ℕ} (A : Matrix (Fin ℓ) (Fin k) ℤ) (N : ℕ)
@@ -217,14 +223,14 @@ theorem monoSols_def {ℓ k r : ℕ} (A : Matrix (Fin ℓ) (Fin k) ℤ) (N : ℕ
       classical
       exact (univ : Finset (Fin k → ↥(Icc 1 N))).filter fun x ↦
         (∃ γ : Fin r, ∀ i : Fin k, χ (x i) = γ) ∧
-        A.mulVec (fun i : Fin k ↦ ((x i).1 : ℤ)) = 0) := by rfl
+        A.mulVec (fun i : Fin k ↦ ((x i).val : ℤ)) = 0) := by rfl
 
 /-- Membership characterization for `Matrix.monoSols`. -/
 @[simp, grind =] theorem mem_monoSols_iff {ℓ k r : ℕ} {A : Matrix (Fin ℓ) (Fin k) ℤ} {N : ℕ}
     {χ : ↥(Icc 1 N) → Fin r} {x : Fin k → ↥(Icc 1 N)} :
     x ∈ monoSols A N χ ↔
       (∃ γ : Fin r, ∀ i : Fin k, χ (x i) = γ) ∧
-      A.mulVec (fun i : Fin k ↦ ((x i).1 : ℤ)) = 0 := by
+      A.mulVec (fun i : Fin k ↦ ((x i).val : ℤ)) = 0 := by
   classical
   simp [monoSols]
 
@@ -255,7 +261,7 @@ private lemma exists_mono_subset_fin {r t : ℕ} (hr : 1 ≤ r) :
   let S₀ := univ.filter fun m : Fin M ↦ γ m = c₀
   let κ : Fin t ↪o Fin M := (Fin.castLEOrderEmb hc₀).trans (S₀.orderEmbOfFin rfl)
   refine ⟨c₀, κ, fun s ↦ ?_⟩
-  have hs : κ s ∈ S₀ := S₀.orderEmbOfFin_mem rfl ⟨s.1, s.2.trans_le hc₀⟩
+  have hs : κ s ∈ S₀ := S₀.orderEmbOfFin_mem rfl ⟨s.val, s.isLt.trans_le hc₀⟩
   exact (mem_filter.mp hs).2
 
 private lemma lacTail_oneDim {M Q R : ℕ} {L a : Fin M → ℕ} {c : Fin M → ℤ} {k : Fin M}
@@ -291,7 +297,7 @@ private lemma oneDim_overcount {ℓ k B M N : ℕ}
         (∀ t, 1 ≤ α t ∧ α t ≤ B) ∧
         (∀ t i, i ≤ t → β t i = 0) ∧
         (∀ t i, (β t i).natAbs ≤ B) ∧
-        (∀ i, ((x i).1 : ℤ) = ∑ s : Fin (k - ℓ), u s i *
+        (∀ i, ((x i).val : ℤ) = ∑ s : Fin (k - ℓ), u s i *
           ((α (κ s) : ℤ) * a (κ s) + ∑ t, β (κ s) t * (a t : ℤ))) ∧
         x ∈ E) :
     let Box := Fintype.piFinset fun t : Fin M ↦ Icc (L t) (2 * L t);
@@ -303,9 +309,9 @@ private lemma oneDim_overcount {ℓ k B M N : ℕ}
       (β : Fin M → Fin M → ℤ) (x : Fin k → ↥(Icc 1 N)),
       Function.Injective κ ∧ (∀ t, 1 ≤ α t ∧ α t ≤ B) ∧
       (∀ t i, i ≤ t → β t i = 0) ∧ (∀ t i, (β t i).natAbs ≤ B) ∧
-      (∀ i, ((x i).1 : ℤ) = ∑ s : Fin (k - ℓ), u s i *
-        ((α (κ s) : ℤ) * a.1 (κ s) + ∑ t, β (κ s) t * (a.1 t : ℤ))) ∧
-      x ∈ E := fun a ↦ hW a.1 a.2
+      (∀ i, ((x i).val : ℤ) = ∑ s : Fin (k - ℓ), u s i *
+        ((α (κ s) : ℤ) * a.val (κ s) + ∑ t, β (κ s) t * (a.val t : ℤ))) ∧
+      x ∈ E := fun a ↦ hW a.val a.property
   choose κ α β x hκi hα hβ0 hβb hx he using hW'
   let Ω := (Fin (k - ℓ) → Fin M) × (Fin M → Fin (B + 1)) ×
     (Fin M → Fin M → Icc (-(B : ℤ)) B) × E
@@ -329,7 +335,7 @@ private lemma oneDim_overcount {ℓ k B M N : ℕ}
     have hWcard : #W = M - (k - ℓ) := by
       rw [card_sdiff_of_subset (subset_univ _), card_fin,
         card_image_of_injective _ (hκi a₀), card_fin]
-    let π (a : Box) (t : W) : ℕ := a.1 t.1
+    let π (a : Box) (t : W) : ℕ := a.val t.val
     have hinj : Set.InjOn π (T : Set _) := by
       intro a₁ h1 a₂ h2 hπ
       have h10 := (mem_filter.mp h1).2; have h20 := (mem_filter.mp h2).2
@@ -341,9 +347,9 @@ private lemma oneDim_overcount {ℓ k B M N : ℕ}
         congrArg Fin.val (congrFun (congrArg (·.2.1) h12) t')
       have hβe t' i' : β a₁ t' i' = β a₂ t' i' :=
         congrArg Subtype.val (congrFun (congrFun (congrArg (·.2.2.1) h12) t') i')
-      have hxe i : (x a₁ i).1 = (x a₂ i).1 :=
-        congrArg (fun z : Ω ↦ (z.2.2.2.1 i).1) h12
-      let g (a : Box) t' : ℤ := (α a₁ t' : ℤ) * a.1 t' + ∑ i, β a₁ t' i * (a.1 i : ℤ)
+      have hxe i : (x a₁ i).val = (x a₂ i).val :=
+        congrArg (fun z : Ω ↦ (z.2.2.2.val i).val) h12
+      let g (a : Box) t' : ℤ := (α a₁ t' : ℤ) * a.val t' + ∑ i, β a₁ t' i * (a.val i : ℤ)
       have hg s : g a₁ (κ₀ s) = g a₂ (κ₀ s) := by
         refine sub_eq_zero.mp (Int.cast_eq_zero.mp <| (Fintype.linearIndependent_iff.mp hu)
           (fun s ↦ ((g a₁ (κ₀ s) - g a₂ (κ₀ s) : ℤ) : ℚ)) ?_ s)
@@ -355,30 +361,30 @@ private lemma oneDim_overcount {ℓ k B M N : ℕ}
           exact_mod_cast hx1.symm.trans ((congrArg (Nat.cast : ℕ → ℤ) (hxe i)).trans hx2)
         push_cast; simp_rw [sub_mul, mul_comm _ (u _ i : ℚ)]
         rw [sum_sub_distrib, h3, sub_self]
-      have hd : ∀ m (t' : Fin M), M - 1 - t'.1 = m → a₁.1 t' = a₂.1 t' := fun m ↦
+      have hd : ∀ m (t' : Fin M), M - 1 - t'.val = m → a₁.val t' = a₂.val t' := fun m ↦
         Nat.strongRecOn m fun m ih t' hm ↦ by
           by_cases ht' : t' ∈ univ.image κ₀
           · rcases mem_image.mp ht' with ⟨s, -, rfl⟩
-            have hs : ∑ i, β a₁ (κ₀ s) i * (a₁.1 i : ℤ) =
-                ∑ i, β a₁ (κ₀ s) i * (a₂.1 i : ℤ) :=
+            have hs : ∑ i, β a₁ (κ₀ s) i * (a₁.val i : ℤ) =
+                ∑ i, β a₁ (κ₀ s) i * (a₂.val i : ℤ) :=
               sum_congr rfl fun i _ ↦ if hik : i ≤ κ₀ s then by
                 rw [hβ0 a₁ _ _ hik, zero_mul, zero_mul]
-              else by rw [ih (M - 1 - i.1) (by omega) i rfl]
+              else by rw [ih (M - 1 - i.val) (by omega) i rfl]
             have h1 := hg s
             exact Nat.cast_inj.mp <| mul_left_cancel₀
               (by have := (hα a₁ (κ₀ s)).1; omega : (α a₁ (κ₀ s) : ℤ) ≠ 0)
               (by dsimp only [g] at h1; linarith)
           · exact congrFun hπ ⟨t', mem_sdiff.mpr ⟨mem_univ _, ht'⟩⟩
-      exact hd (M - 1 - t.1) t rfl
+      exact hd (M - 1 - t.val) t rfl
     calc #T = #(T.image π) := (card_image_of_injOn hinj).symm
-      _ ≤ #(Fintype.piFinset fun t : W ↦ Icc (L t.1) (2 * L t.1)) :=
+      _ ≤ #(Fintype.piFinset fun t : W ↦ Icc (L t.val) (2 * L t.val)) :=
           card_le_card fun y hy ↦ by
             rcases mem_image.mp hy with ⟨a, _, rfl⟩
-            exact Fintype.mem_piFinset.mpr fun t ↦ Fintype.mem_piFinset.mp a.2 t.1
-      _ = ∏ t : W, (L t.1 + 1) := by
+            exact Fintype.mem_piFinset.mpr fun t ↦ Fintype.mem_piFinset.mp a.property t.val
+      _ = ∏ t : W, (L t.val + 1) := by
           simp only [Fintype.card_piFinset, Nat.card_Icc]
           exact prod_congr rfl fun t _ ↦ by omega
-      _ ≤ ∏ _t : W, N := prod_le_prod fun t _ ↦ hLN t.1
+      _ ≤ ∏ _t : W, N := prod_le_prod fun t _ ↦ hLN t.val
       _ = N ^ (M - (k - ℓ)) := by simp [prod_const, hWcard]
   calc #Box = #Box.attach := card_attach.symm
     _ ≤ N ^ (M - (k - ℓ)) * #(Box.attach.image D) := card_le_mul_card_image Box.attach _ hf
@@ -425,10 +431,10 @@ theorem exists_mono_sol_card_lower_bound {ℓ k r : ℕ} (hr : 1 ≤ r)
       (Nat.pow_pos (Nat.succ_pos _))
   refine ⟨1 / ((C : ℝ) * (Kmax : ℝ) ^ M), Kmax, by positivity, le_max_left _ _, fun N hN χ ↦ ?_⟩
   have hK_le : K M ≤ Kmax := le_max_right _ _
-  let L (t : Fin M) : ℕ := N / K t.1
+  let L (t : Fin M) : ℕ := N / K t.val
   have hL1 (t : Fin M) : 1 ≤ L t :=
-    Nat.div_pos ((lacunaryScale_mono (by dsimp only [Q]; omega) t.2.le).trans (hK_le.trans hN))
-      (hK t.1)
+    Nat.div_pos ((lacunaryScale_mono (by dsimp only [Q]; omega) t.isLt.le).trans (hK_le.trans hN))
+      (hK t.val)
   have hLN_b (t : Fin M) : b * L t ≤ N :=
     (Nat.mul_le_mul_right (L t) ((lacunaryScale_zero b Q).symm.trans_le
       (lacunaryScale_mono (by dsimp only [Q]; omega) (Nat.zero_le _)))).trans (Nat.mul_div_le N _)
@@ -441,16 +447,16 @@ theorem exists_mono_sol_card_lower_bound {ℓ k r : ℕ} (hr : 1 ≤ r)
   have hLs {t₁ t₂ : Fin M} (h : t₁ < t₂) : Q * L t₂ ≤ L t₁ := by
     have h1 := Nat.div_le_div_left (a := N)
       (lacunaryScale_step_le (base := b) (by dsimp only [Q]; omega) h)
-      (Nat.mul_pos (by dsimp only [Q]; omega) (hK t₁.1))
+      (Nat.mul_pos (by dsimp only [Q]; omega) (hK t₁.val))
     rw [mul_comm, ← Nat.div_div_eq_div_mul] at h1
     exact (Nat.mul_le_mul_left Q h1).trans (Nat.mul_div_le _ _)
   let χZ (z : ℤ) : Fin r :=
     if hz : z ∈ Icc (1 : ℤ) (N : ℤ) then
       χ ⟨z.toNat, mem_Icc.mpr (by have := mem_Icc.mp hz; omega)⟩
     else ⟨0, hr⟩
-  have hχZ (v : ↥(Icc 1 N)) : χZ (v.1 : ℤ) = χ v := by
-    have hv : (v.1 : ℤ) ∈ Icc (1 : ℤ) (N : ℤ) := by
-      have := mem_Icc.mp v.2; exact mem_Icc.mpr (by omega)
+  have hχZ (v : ↥(Icc 1 N)) : χZ (v.val : ℤ) = χ v := by
+    have hv : (v.val : ℤ) ∈ Icc (1 : ℤ) (N : ℤ) := by
+      have := mem_Icc.mp v.property; exact mem_Icc.mpr (by omega)
     dsimp only [χZ]; split_ifs
     exact congrArg χ (Subtype.ext (by simp))
   have hover := oneDim_overcount u hli hLN (E := monoSols A N χ) fun a ha ↦ by
@@ -509,7 +515,7 @@ theorem exists_mono_sol_card_lower_bound {ℓ k r : ℕ} (hr : 1 ≤ r)
       · rw [hveq]; omega
     let x (i : Fin k) : ↥(Icc 1 N) :=
       ⟨(xZ i).toNat, mem_Icc.mpr (by have := (hxP i).2; omega)⟩
-    have hx_cast (i : Fin k) : ((x i).1 : ℤ) = xZ i := by
+    have hx_cast (i : Fin k) : ((x i).val : ℤ) = xZ i := by
       have := (hxP i).2; dsimp only [x]; omega
     refine ⟨κ, α, β, x, κ.injective, hα, hβ0, hβb, hx_cast,
       mem_monoSols_iff.mpr ⟨⟨c_col, fun i ↦ ?_⟩, ?_⟩⟩
@@ -529,8 +535,8 @@ theorem exists_mono_sol_card_lower_bound {ℓ k r : ℕ} (hr : 1 ≤ r)
     simp only [Fintype.card_piFinset, Nat.card_Icc]
     exact prod_congr rfl fun t _ ↦ by omega
   have hNK (t : Fin M) : N ≤ Kmax * (L t + 1) :=
-    (Nat.lt_mul_div_succ N (hK t.1)).le.trans (Nat.mul_le_mul_right _
-      ((lacunaryScale_mono (by dsimp only [Q]; omega) t.2.le).trans hK_le))
+    (Nat.lt_mul_div_succ N (hK t.val)).le.trans (Nat.mul_le_mul_right _
+      ((lacunaryScale_mono (by dsimp only [Q]; omega) t.isLt.le).trans hK_le))
   have hKmax : (0 : ℝ) < Kmax := Nat.cast_pos.mpr (Nat.zero_lt_one.trans_le (le_max_left 1 _))
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.zero_lt_one.trans_le ((le_max_left 1 _).trans hN))
   have hBge : ((N : ℝ) / Kmax) ^ M ≤

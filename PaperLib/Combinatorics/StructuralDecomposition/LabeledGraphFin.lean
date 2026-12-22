@@ -122,6 +122,11 @@ complEdgeCount)` proved well-founded for structural induction.
   `SimpleGraph.FinVertexLabeledGraph.lexLT_of_iso_left`,
   `SimpleGraph.FinVertexLabeledGraph.lexLT_of_iso_right`,
   `SimpleGraph.FinVertexLabeledGraph.complEdgeCount_lt_of_graph_lt`
+
+## References
+
+* Matteo Acclavio, Ross Horne, Lutz Straßburger, *An Analytic Propositional Proof System on
+  Graphs*, arXiv:2012.01102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -826,14 +831,14 @@ context vertices adjacent to every vertex of `M`. -/
 noncomputable def plugIsoOfModule (G : FinVertexLabeledGraph L) {M : Set (Fin G.card)}
     (hM : G.graph.IsModule M) :
     G.Iso ((G.induce Mᶜ).plug
-      {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).1 x}
+      {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).val x}
       (G.induce M)) :=
   (LabeledGraph.plugIsoOfModule G.toLabeledGraph hM).trans <|
     (LabeledGraph.Iso.plugCongr (induceIso G Mᶜ).symm (induceIso G M).symm (fun v ↦ by
       simp only [Set.mem_ofPred_eq]
       rw [LabeledGraph.Iso.apply_symm_apply])).trans
       (plugIso (G.induce Mᶜ)
-        {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).1 x}
+        {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).val x}
         (G.induce M)).symm
 
 theorem plugIsoOfModule_def (G : FinVertexLabeledGraph L) {M : Set (Fin G.card)}
@@ -844,7 +849,7 @@ theorem plugIsoOfModule_def (G : FinVertexLabeledGraph L) {M : Set (Fin G.card)}
           simp only [Set.mem_ofPred_eq]
           rw [LabeledGraph.Iso.apply_symm_apply])).trans
           (plugIso (G.induce Mᶜ)
-            {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).1 x}
+            {u : Fin (G.induce Mᶜ).card | ∀ x ∈ M, G.graph.Adj (induceIso G Mᶜ u).val x}
             (G.induce M)).symm) := rfl
 
 end AlgebraicIsos

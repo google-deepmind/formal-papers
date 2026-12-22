@@ -33,6 +33,11 @@ Shkredov, and Stevens (2020), together with the parameterized low-energy subset 
   `Real.BalogWooleyPartitionBound`, `Real.LowEnergySubsetBound.mono`,
   `Real.BalogWooleyPartitionBound.lowEnergySubsetBound`, `Real.balogWooleyPartitionBound_zero`,
   `Real.lowEnergySubsetBound_three`: low-energy subset and partition predicates and relations.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ theorem maxLowMulEnergyCardWith_le_card (K : ℝ) (A : Finset α) :
   rw [maxLowMulEnergyCardWith_def]
   rcases { n : ℕ | ∃ B ⊆ A, (Eₘ[B] : ℝ) < K * (#B : ℝ) ^ 2 ∧ #B = n }.eq_empty_or_nonempty with
     hEmpty | hNe
-  · rw [hEmpty, csSup_empty]
+  · rw [hEmpty, sSup_empty]
     exact Nat.zero_le _
   · exact csSup_le hNe (by rintro n ⟨B, hBA, _, rfl⟩; exact card_le_card hBA)
 
@@ -119,7 +124,7 @@ theorem maxLowMulEnergyCardWith_mono {K : ℝ} {A₁ A₂ : Finset α} (h : A₁
   rw [maxLowMulEnergyCardWith_def]
   rcases { n : ℕ | ∃ B ⊆ A₁, (Eₘ[B] : ℝ) < K * (#B : ℝ) ^ 2 ∧ #B = n }.eq_empty_or_nonempty with
     hEmpty | hNe
-  · rw [hEmpty, csSup_empty]
+  · rw [hEmpty, sSup_empty]
     exact Nat.zero_le _
   · refine csSup_le hNe fun n ⟨B, hBA₁, hE, hcard⟩ ↦ ?_
     exact hcard ▸ card_le_maxLowMulEnergyCardWith (hBA₁.trans h) hE
@@ -131,7 +136,7 @@ theorem maxLowMulEnergyCardWith_mono_left {K₁ K₂ : ℝ} (hK : K₁ ≤ K₂)
   rw [maxLowMulEnergyCardWith_def]
   rcases { n : ℕ | ∃ B ⊆ A, (Eₘ[B] : ℝ) < K₁ * (#B : ℝ) ^ 2 ∧ #B = n }.eq_empty_or_nonempty with
     hEmpty | hNe
-  · rw [hEmpty, csSup_empty]
+  · rw [hEmpty, sSup_empty]
     exact Nat.zero_le _
   · refine csSup_le hNe fun n ⟨B, hBA, hE, hcard⟩ ↦ hcard ▸ ?_
     exact card_le_maxLowMulEnergyCardWith hBA
@@ -155,7 +160,7 @@ theorem maxLowMulEnergyCardWith_eq_zero_of_le_one {K : ℝ} (hK : K ≤ 1) (A : 
     rintro ⟨B, _, hE, _⟩
     have hlow : (#B : ℝ) ^ 2 ≤ (Eₘ[B] : ℝ) := by exact_mod_cast le_mulEnergy_self
     nlinarith [sq_nonneg (#B : ℝ)]
-  rw [hEmpty, csSup_empty, Nat.bot_eq_zero]
+  rw [hEmpty, sSup_empty, Nat.bot_eq_zero]
 
 /-- For every `K > 1`, the thresholded low-multiplicative-energy subset cardinality of `{a}` is
 `1`. -/

@@ -67,6 +67,11 @@ top of Mathlib's `DoublingConst` (`σₘ[A]`, `δₘ[A]`, `σ[A]`, `δ[A]`) and 
   `Finset.addRuzsaDist_add_le_add_log_card_sub`, `Finset.mulRuzsaDist_union_right_le`,
   `Finset.addRuzsaDist_union_right_le`, `Finset.mulRuzsaDist_product`,
   `Finset.addRuzsaDist_product`
+
+## References
+
+* Jop Briët, Davi Castro-Silva, *A near-optimal Quadratic Goldreich-Levin algorithm*,
+  arXiv:2505.13134 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,7 +254,7 @@ theorem mulConst_le_exp_four_mul_mulRuzsaDist {A B : Finset G}
     _ ≤ (Real.exp (2 * mulRuzsaDist A B)) ^ 2 :=
       pow_le_pow_left₀ (by positivity) hδ 2
     _ = Real.exp (4 * mulRuzsaDist A B) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
 

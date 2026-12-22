@@ -25,6 +25,11 @@ spherical codes with inner products at most `1 / 2` (`card_le_of_delsarte_poly`)
   `sum_traceFreeTensor_mul_traceFreeTensor`, `sum_traceFreePoly_nonneg`,
   `traceFreePoly_eval_one_pos`, `sum_normalizedTraceFreePoly_nonneg`,
   `card_le_of_delsarte_poly`.
+
+## References
+
+* Andrew Mendelsohn, *Sum-Product Bounds & an Inequality for the Kissing Number in Dimension
+  16*, arXiv:2303.03515 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

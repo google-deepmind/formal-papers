@@ -24,6 +24,11 @@ formula via `Formula.isMutuallyAlgebraic_of_connected_hypergraph`.
   connected
   components, producing either a full-arity mutually algebraic formula or pairwise-disjoint
   proper-subset factors.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,10 +294,10 @@ private lemma compReach_disjoint_of_ne {n : ℕ} (term : List (MAFactor L M n)) 
   exact hne ((compReach_eq_of_mem term hwu).symm.trans (compReach_eq_of_mem term hwv))
 
 private lemma factor_range_eq {n : ℕ} (C : Finset (Fin n)) (eC : ↥C ≃ Fin C.card) :
-    Finset.univ.image (fun j : Fin C.card ↦ (eC.symm j).1) = C := by
+    Finset.univ.image (fun j : Fin C.card ↦ (eC.symm j).val) = C := by
   ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
   constructor
-  · rintro ⟨j, rfl⟩; exact (eC.symm j).2
+  · rintro ⟨j, rfl⟩; exact (eC.symm j).property
   · intro hx; exact ⟨eC ⟨x, hx⟩, by simp⟩
 
 lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
@@ -337,7 +342,7 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
       obtain ⟨e, _, he0⟩ := hex; exact ⟨_, he0⟩
     let eC : ↥C ≃ Fin C.card := C.equivFin
     let ιC : Fin C.card ↪ Fin n :=
-      ⟨fun j ↦ (eC.symm j).1, fun _ _ h ↦ eC.symm.injective (Subtype.ext h)⟩
+      ⟨fun j ↦ (eC.symm j).val, fun _ _ h ↦ eC.symm.injective (Subtype.ext h)⟩
     let eEmbed (e : MAFactor L M n) (he : e ∈ edgesC) : Fin e.arity ↪ Fin C.card :=
       ⟨fun i ↦ eC ⟨e.embed i, hedgesC_sub e he i⟩,
         fun _ _ h ↦ e.embed.injective (Subtype.mk.inj (eC.injective h))⟩
@@ -353,11 +358,12 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
       intro A hAne hAc
       by_contra hnocross
       push Not at hnocross
-      let A' : Finset (Fin n) := A.image fun j ↦ (eC.symm j).1
+      let A' : Finset (Fin n) := A.image fun j ↦ (eC.symm j).val
       have hA'sub : A' ⊆ C := by
-        intro x hx; rw [Finset.mem_image] at hx; obtain ⟨j, _, rfl⟩ := hx; exact (eC.symm j).2
+        intro x hx; rw [Finset.mem_image] at hx; obtain ⟨j, _, rfl⟩ :=
+            hx; exact (eC.symm j).property
       have hA'ne : A'.Nonempty := by
-        obtain ⟨j, hj⟩ := hAne; exact ⟨(eC.symm j).1, Finset.mem_image_of_mem _ hj⟩
+        obtain ⟨j, hj⟩ := hAne; exact ⟨(eC.symm j).val, Finset.mem_image_of_mem _ hj⟩
       obtain ⟨w₀, hw₀⟩ := hA'ne
       have hw₀C : w₀ ∈ C := hA'sub hw₀
       have hC_eq_w0 : C = compReach term w₀ := by
@@ -386,7 +392,7 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
         rw [hC_eq_w0]; exact compReach_subset_of_closed term w₀ hw₀ hstep_A'
       obtain ⟨jBad, hjBad⟩ := hAc
       rw [Finset.mem_sdiff] at hjBad
-      have hmemA' : (eC.symm jBad).1 ∈ A' := hCsubA' (eC.symm jBad).2
+      have hmemA' : (eC.symm jBad).val ∈ A' := hCsubA' (eC.symm jBad).property
       rw [Finset.mem_image] at hmemA'; obtain ⟨j₂, hj₂, hEq⟩ := hmemA'
       have hjEq : j₂ = jBad := eC.symm.injective (Subtype.ext hEq)
       exact hjBad.2 (hjEq ▸ hj₂)
@@ -435,7 +441,7 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
         simp [h1, h2]
     exact ⟨edgesC, hedgesC_mem, fC, himgC, hevalC⟩
   choose edgesC hedgesC_mem fC hfC_img hfC_eval using fun C (hC : C ∈ comps) ↦ hfactor_of_C C hC
-  let fList := comps.attach.map fun p ↦ fC p.1 p.2
+  let fList := comps.attach.map fun p ↦ fC p.val p.property
   have hterm_eq : ∀ a : Fin n → M, evalTerm term a = evalTerm fList a := by
     intro a
     have hiff : evalTerm term a = true ↔ evalTerm fList a = true := by
@@ -499,7 +505,7 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
     rw [hterm_eq a]
     have hmap : ∀ (l : List (Finset (Fin n))) (hl : l = [Finset.univ]) (hm : Finset.univ ∈ l)
         (g : ∀ C ∈ l, MAFactor L M n),
-        l.attach.map (fun p ↦ g p.1 p.2) = [g Finset.univ hm] := by
+        l.attach.map (fun p ↦ g p.val p.property) = [g Finset.univ hm] := by
       rintro _ rfl hm g; rfl
     have hfList_eq : fList = [f₀] := hmap comps hcomps_eq huniv fC
     rw [hfList_eq]
@@ -515,7 +521,7 @@ lemma decomposeTerm {n : ℕ} (term : List (MAFactor L M n)) :
     · have hpair_aux : ∀ (l : List (Finset (Fin n))) (hl : l.Pairwise Disjoint)
           (g : ∀ C ∈ l, MAFactor L M n)
           (hg : ∀ C (hC : C ∈ l), Finset.univ.image (g C hC).embed = C),
-          (l.attach.map fun p ↦ g p.1 p.2).Pairwise
+          (l.attach.map fun p ↦ g p.val p.property).Pairwise
             (fun f₁ f₂ ↦ Disjoint (Finset.univ.image f₁.embed) (Finset.univ.image f₂.embed)) := by
         intro l hl g hg
         induction l with

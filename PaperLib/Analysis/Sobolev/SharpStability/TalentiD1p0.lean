@@ -10,7 +10,8 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -598,15 +599,15 @@ theorem sobolevEmbeddingL_talentiBubbleD1p0_ae {n : ℕ} {p c lam : ℝ}
   set fV : Lp ℝ psE nu := D1p0.sobolevEmbeddingL hexp (talentiProfileD1p0 n p)
   have hV_ae : (fV : E → ℝ) =ᵐ[volume] talentiProfile p :=
     sobolevEmbeddingL_talentiProfileD1p0_ae hp hpn
-  have hdil_ae : ⇑(nu.dilateLp psE lam hlam fV) =ᵐ[volume]
+  have hdil_ae : ⇑(nu.dilateLp ℝ psE lam hlam fV) =ᵐ[volume]
       fun x ↦ lam ^ (-((n : ℝ) / sobolevConjugate n p)) • talentiProfile p (lam⁻¹ • x) := by
-    have h1 := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) hlam fV)
+    have h1 := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) (𝕜 := ℝ) hlam fV)
     have h2 : (fun x ↦ fV (lam⁻¹ • x)) =ᵐ[volume] fun x ↦ talentiProfile p (lam⁻¹ • x) :=
       (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hlam.ne')).ae_eq_comp hV_ae
     filter_upwards [h1, h2] with x hx1 hx2
     rw [hx1, finrank_euclideanSpace_fin, ENNReal.toReal_ofReal hpstar_pos.le]
     exact congrArg _ hx2
-  set fdil := nu.dilateLp psE lam hlam fV
+  set fdil := nu.dilateLp ℝ psE lam hlam fV
   have htr_ae : ⇑(nu.translateLp psE (-y₀) fdil) =ᵐ[volume] fun x ↦ fdil (x + -y₀) :=
     hae_of_nu (Measure.coeFn_translateLp (mu := nu) (-y₀) fdil)
   have htr_dil := (measurePreserving_add_right volume (-y₀)).quasiMeasurePreserving.ae_eq_comp
@@ -645,14 +646,14 @@ theorem coe_talentiBubbleD1p0_ae {n : ℕ} {p c lam : ℝ}
   set gV : Lp E pE nu := (talentiProfileD1p0 n p : Lp E pE nu)
   have hgV_ae : (gV : E → E) =ᵐ[volume] gradient (talentiProfile p) :=
     coe_talentiProfileD1p0_ae hp hpn
-  have hdil_ae : ⇑(nu.dilateLp pE lam hlam gV) =ᵐ[volume]
+  have hdil_ae : ⇑(nu.dilateLp ℝ pE lam hlam gV) =ᵐ[volume]
       fun x ↦ lam ^ (-((n : ℝ) / p)) • gradient (talentiProfile p) (lam⁻¹ • x) := by
-    have h1 := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) hlam gV)
+    have h1 := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) (𝕜 := ℝ) hlam gV)
     have h2 := (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hlam.ne')).ae_eq_comp hgV_ae
     filter_upwards [h1, h2] with x hx1 hx2
     rw [hx1, finrank_euclideanSpace_fin, ENNReal.toReal_ofReal hp0.le]
     exact congrArg _ hx2
-  set gdil := nu.dilateLp pE lam hlam gV
+  set gdil := nu.dilateLp ℝ pE lam hlam gV
   have htr_ae : ⇑(nu.translateLp pE (-y₀) gdil) =ᵐ[volume] fun x ↦ gdil (x + -y₀) :=
     hae_of_nu (Measure.coeFn_translateLp (mu := nu) (-y₀) gdil)
   have htr_dil := (measurePreserving_add_right volume (-y₀)).quasiMeasurePreserving.ae_eq_comp
@@ -762,16 +763,16 @@ theorem talenti_eulerLagrange_of_contDiff_hasCompactSupport {n : ℕ} {p : ℝ}
   have hrhs_int : Integrable (fun y : E ↦
       talentiProfile p y ^ (sobolevConjugate n p - 1) * phi y) volume :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) hsupp.mul_left
-  let f : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : E) 1, phi (r • u.1) ∂μ
-  let f' : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : E) 1, ⟪gradient phi (r • u.1), u.1⟫ ∂μ
+  let f : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : E) 1, phi (r • u.val) ∂μ
+  let f' : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : E) 1, ⟪gradient phi (r • u.val), u.val⟫ ∂μ
   have hf_deriv (r : ℝ) : HasDerivAt f (f' r) r := by
     simpa [f, f'] using MvPolynomial.hasDerivAt_sphere_integral hphi (1 : C(sphere (0 : E) 1, ℝ)) r
   have hf_cont : Continuous f := continuous_iff_continuousAt.mpr fun r ↦ (hf_deriv r).continuousAt
   have hf'_cont : Continuous f' :=
     MvPolynomial.continuous_integral_toSphere_of_continuous
-      (F := fun (r : ℝ) (u : sphere (0 : E) 1) ↦ ⟪gradient phi (r • u.1), u.1⟫)
+      (F := fun (r : ℝ) (u : sphere (0 : E) 1) ↦ ⟪gradient phi (r • u.val), u.val⟫)
       (by
-        change Continuous (fun p : ℝ × sphere (0 : E) 1 ↦ ⟪gradient phi (p.1 • p.2.1), p.2.1⟫)
+        change Continuous (fun p : ℝ × sphere (0 : E) 1 ↦ ⟪gradient phi (p.1 • p.2.val), p.2.val⟫)
         fun_prop)
   set W : ℝ → ℝ := fun s ↦
     s ^ ((n : ℝ) - 1) * |talentiRadialDeriv n p s| ^ (p - 2) * talentiRadialDeriv n p s
@@ -780,49 +781,49 @@ theorem talenti_eulerLagrange_of_contDiff_hasCompactSupport {n : ℕ} {p : ℝ}
       talentiRadial n p s ^ (sobolevConjugate n p - 1)
   have hpol_int {g : E → ℝ} (hg : Integrable g volume) :
       IntegrableOn (fun r : ℝ ↦ r ^ ((n : ℝ) - 1) *
-        ∫ u : sphere (0 : E) 1, g (r • u.1) ∂μ) (Ioi 0) := by
+        ∫ u : sphere (0 : E) 1, g (r • u.val) ∂μ) (Ioi 0) := by
     have h1 :=
       (TauCeti.integrable_and_integral_eq_integral_prod_toSphere g hg).1.integral_prod_right
     rw [Measure.volumeIoiPow, integrable_withDensity_iff_integrable_smul₀' (by fun_prop)
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)] at h1
     have h2 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) •
-        ∫ u : sphere (0 : E) 1, g (r • u.1) ∂μ) (Ioi 0) := by
+        ∫ u : sphere (0 : E) 1, g (r • u.val) ∂μ) (Ioi 0) := by
       rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi]
       exact h1.congr (ae_of_all _ fun r ↦ by
         dsimp only [μ]
-        simp [ENNReal.toReal_ofReal (pow_nonneg r.2.le _)])
+        simp [ENNReal.toReal_ofReal (pow_nonneg r.property.le _)])
     exact h2.congr_fun (fun r _ ↦ by
       dsimp only
       rw [smul_eq_mul, finrank_euclideanSpace_fin, ← Real.rpow_natCast, Nat.cast_sub hn1,
         Nat.cast_one]) measurableSet_Ioi
   have hlhs_pt (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       r ^ ((n : ℝ) - 1) * (∫ u : sphere (0 : E) 1,
-        ⟪PDE.pLaplaceVec p (gradient (talentiProfile p) (r • u.1)),
-          gradient phi (r • u.1)⟫ ∂μ) = W r * f' r := by
+        ⟪PDE.pLaplaceVec p (gradient (talentiProfile p) (r • u.val)),
+          gradient phi (r • u.val)⟫ ∂μ) = W r * f' r := by
     have hr0 : 0 < r := hr
     have hpt (u : sphere (0 : E) 1) :
-        ⟪PDE.pLaplaceVec p (gradient (talentiProfile p) (r • u.1)), gradient phi (r • u.1)⟫ =
+        ⟪PDE.pLaplaceVec p (gradient (talentiProfile p) (r • u.val)), gradient phi (r • u.val)⟫ =
           (|talentiRadialDeriv n p r| ^ (p - 2) * talentiRadialDeriv n p r) *
-            ⟪gradient phi (r • u.1), u.1⟫ := by
-      have hru_ne : r • u.1 ≠ 0 := smul_ne_zero hr0.ne' (norm_ne_zero_iff.mp (by simp))
-      have hnorm_ru : ‖r • u.1‖ = r := by
+            ⟪gradient phi (r • u.val), u.val⟫ := by
+      have hru_ne : r • u.val ≠ 0 := smul_ne_zero hr0.ne' (norm_ne_zero_iff.mp (by simp))
+      have hnorm_ru : ‖r • u.val‖ = r := by
         rw [norm_smul, Real.norm_of_nonneg hr0.le, norm_eq_of_mem_sphere u, mul_one]
-      have hunit : r⁻¹ • (r • u.1) = u.1 := inv_smul_smul₀ hr0.ne' u.1
+      have hunit : r⁻¹ • (r • u.val) = u.val := inv_smul_smul₀ hr0.ne' u.val
       rw [PDE.pLaplaceVec_def, norm_gradient_talentiProfile hp hpn,
         gradient_talentiProfile_of_ne hp hru_ne, hnorm_ru, hunit,
-        real_inner_smul_left, real_inner_smul_left, real_inner_comm u.1]
+        real_inner_smul_left, real_inner_smul_left, real_inner_comm u.val]
       ring
     dsimp only [W, f']
     simp_rw [hpt, integral_const_mul]; ring
   have hrhs_pt (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       sharpSobolevConst n p ^ (-p) * (r ^ ((n : ℝ) - 1) *
         ∫ u : sphere (0 : E) 1,
-          talentiProfile p (r • u.1) ^ (sobolevConjugate n p - 1) * phi (r • u.1) ∂μ) =
+          talentiProfile p (r • u.val) ^ (sobolevConjugate n p - 1) * phi (r • u.val) ∂μ) =
         M r * f r := by
     have hr0 : 0 < r := hr
     have hpt (u : sphere (0 : E) 1) :
-        talentiProfile p (r • u.1) ^ (sobolevConjugate n p - 1) * phi (r • u.1) =
-          talentiRadial n p r ^ (sobolevConjugate n p - 1) * phi (r • u.1) := by
+        talentiProfile p (r • u.val) ^ (sobolevConjugate n p - 1) * phi (r • u.val) =
+          talentiRadial n p r ^ (sobolevConjugate n p - 1) * phi (r • u.val) := by
       rw [talentiProfile_eq_talentiRadial, norm_smul, Real.norm_of_nonneg hr0.le,
         norm_eq_of_mem_sphere u, mul_one]
     dsimp only [M, f]
@@ -854,7 +855,7 @@ theorem talenti_eulerLagrange_of_contDiff_hasCompactSupport {n : ℕ} {p : ℝ}
   have hf_atTop : ∀ᶠ r : ℝ in atTop, W r * f r = 0 := by
     refine eventually_ge_atTop (max R₀ 1 + 1) |>.mono fun r hr ↦ ?_
     have hr_pos : 0 < r := lt_of_lt_of_le (by positivity) hr
-    have h0 (u : sphere (0 : E) 1) : phi (r • u.1) = 0 := by
+    have h0 (u : sphere (0 : E) 1) : phi (r • u.val) = 0 := by
       by_contra hne
       have hm := mem_closedBall_zero_iff.mp (hR₀ (subset_tsupport _ hne))
       rw [norm_smul, Real.norm_of_nonneg hr_pos.le, norm_eq_of_mem_sphere u, mul_one] at hm

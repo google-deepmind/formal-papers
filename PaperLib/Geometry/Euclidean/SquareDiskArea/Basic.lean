@@ -52,20 +52,20 @@ intersection area infrastructure on `EuclideanSpace ℝ (Fin 2)`:
 
 ## Source correspondence
 
-* Subsection `\label{subsec:eucl-square-disk-area}`:
-  - Definition `\label{def:eucl-square-dihedral}`:
+* Subsection:
+  - Definition:
     `EuclideanGeometry.planarPoint`, `EuclideanGeometry.centeredSquare`,
     `EuclideanGeometry.unitCoordSquare`, `EuclideanGeometry.clampToSquare`,
     `EuclideanGeometry.squareCorner`, `EuclideanGeometry.squareSymmetryLinearIsometryEquiv`,
     `EuclideanGeometry.squareSymmetry`, `EuclideanGeometry.squareCornerPerm`.
-  - Proposition `\label{prop:eucl-square-volume-symmetry}`:
+  - Proposition:
     `EuclideanGeometry.dist_clampToSquare_le`, `EuclideanGeometry.volume_centeredSquare`,
     `EuclideanGeometry.volume_unitCoordSquare`, `EuclideanGeometry.dist_squareCorner_adjacent`,
     `EuclideanGeometry.dist_squareCorner_opposite`,
     `EuclideanGeometry.squareSymmetry_centeredSquare`,
     `EuclideanGeometry.volume_preserving_squareSymmetry`,
     `EuclideanGeometry.squareSymmetry_squareCorner`.
-  - Theorem `\label{thm:eucl-disk-square-bounds}`:
+  - Theorem:
     `EuclideanGeometry.diskSquareArea`, `EuclideanGeometry.diskSquareArea_squareSymmetry`,
     `EuclideanGeometry.diskSquareArea_le_pi_mul_sq`, `EuclideanGeometry.measurable_diskSquareArea`,
     `EuclideanGeometry.diskSquareArea_eq_pi_mul_sq`,
@@ -73,6 +73,11 @@ intersection area infrastructure on `EuclideanSpace ℝ (Fin 2)`:
     `EuclideanGeometry.quarter_pi_add_trapezoid_le_diskSquareArea`,
     `EuclideanGeometry.diskSquareArea_le_half_pi_add_two_mul`,
     `EuclideanGeometry.half_pi_add_two_trapezoid_le_diskSquareArea`.
+
+## References
+
+* Sariel Har-Peled, *On the Expected Complexity of Random Convex Hulls*, arXiv:1111.5340 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

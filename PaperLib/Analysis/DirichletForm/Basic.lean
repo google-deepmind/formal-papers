@@ -424,23 +424,25 @@ noncomputable def toCountL2DirichletForm [MeasurableSpace V] (E : (V → ℝ) �
   LinearMap.mk₂ ℝ
     (fun u v ↦ E (fun x ↦ (u : Lp ℝ 2 Measure.count) x) (fun x ↦ (v : Lp ℝ 2 Measure.count) x))
     (fun u₁ u₂ _ ↦ by
-      have h : (fun x ↦ (u₁.1 + u₂.1 : Lp ℝ 2 (Measure.count : Measure V)) x) =
-          (fun x ↦ u₁.1 x) + (fun x ↦ u₂.1 x) :=
-        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_add u₁.1 u₂.1)) x
-      change E (fun x ↦ (u₁.1 + u₂.1) x) _ = _; rw [h, map_add, LinearMap.add_apply])
+      have h : (fun x ↦ (u₁.val + u₂.val : Lp ℝ 2 (Measure.count : Measure V)) x) =
+          (fun x ↦ u₁.val x) + (fun x ↦ u₂.val x) :=
+        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_add u₁.val u₂.val)) x
+      change E (fun x ↦ (u₁.val + u₂.val) x) _ = _; rw [h, map_add, LinearMap.add_apply])
     (fun c u _ ↦ by
-      have h : (fun x ↦ (c • u.1 : Lp ℝ 2 (Measure.count : Measure V)) x) = c • (fun x ↦ u.1 x) :=
-        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_smul c u.1)) x
-      change E (fun x ↦ (c • u.1) x) _ = _; rw [h, map_smul, LinearMap.smul_apply, smul_eq_mul])
+      have h : (fun x ↦ (c • u.val : Lp ℝ 2 (Measure.count : Measure V)) x) =
+          c • (fun x ↦ u.val x) :=
+        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_smul c u.val)) x
+      change E (fun x ↦ (c • u.val) x) _ = _; rw [h, map_smul, LinearMap.smul_apply, smul_eq_mul])
     (fun _ v₁ v₂ ↦ by
-      have h : (fun x ↦ (v₁.1 + v₂.1 : Lp ℝ 2 (Measure.count : Measure V)) x) =
-          (fun x ↦ v₁.1 x) + (fun x ↦ v₂.1 x) :=
-        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_add v₁.1 v₂.1)) x
-      change E _ (fun x ↦ (v₁.1 + v₂.1) x) = _; rw [h, map_add])
+      have h : (fun x ↦ (v₁.val + v₂.val : Lp ℝ 2 (Measure.count : Measure V)) x) =
+          (fun x ↦ v₁.val x) + (fun x ↦ v₂.val x) :=
+        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_add v₁.val v₂.val)) x
+      change E _ (fun x ↦ (v₁.val + v₂.val) x) = _; rw [h, map_add])
     (fun c _ v ↦ by
-      have h : (fun x ↦ (c • v.1 : Lp ℝ 2 (Measure.count : Measure V)) x) = c • (fun x ↦ v.1 x) :=
-        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_smul c v.1)) x
-      change E _ (fun x ↦ (c • v.1) x) = _; rw [h, map_smul, smul_eq_mul])
+      have h : (fun x ↦ (c • v.val : Lp ℝ 2 (Measure.count : Measure V)) x) =
+          c • (fun x ↦ v.val x) :=
+        funext fun x ↦ (Measure.ae_count_iff.mp (Lp.coeFn_smul c v.val)) x
+      change E _ (fun x ↦ (c • v.val) x) = _; rw [h, map_smul, smul_eq_mul])
 
 lemma toCountL2DirichletForm_def [MeasurableSpace V] (E : (V → ℝ) →ₗ[ℝ] (V → ℝ) →ₗ[ℝ] ℝ)
     (u v : (⊤ : Submodule ℝ (Lp ℝ 2 (Measure.count : Measure V)))) :
@@ -511,28 +513,28 @@ theorem isBeurlingDenyDirichletForm_toCountL2 [Finite V] [MeasurableSpace V]
     IsBeurlingDenyDirichletForm (Measure.count : Measure V)
       (⊤ : Submodule ℝ (Lp ℝ 2 Measure.count)) (toCountL2DirichletForm E) := by
   refine ⟨by simp, fun u v ↦ hsymm _ _, fun u ↦ hnonneg _, fun s hs ↦ ?_, fun u ↦ ?_⟩
-  · have hcauchy : CauchySeq (fun n ↦ (s n).1) := Metric.cauchySeq_iff.mpr fun ε hε ↦ by
+  · have hcauchy : CauchySeq (fun n ↦ (s n).val) := Metric.cauchySeq_iff.mpr fun ε hε ↦ by
       obtain ⟨N, hN⟩ := hs (ε ^ 2) (sq_pos_of_pos hε)
       refine ⟨N, fun m hm n hn ↦ ?_⟩
       have hEnn : 0 ≤ toCountL2DirichletForm E (s m - s n) (s m - s n) := hnonneg _
-      rw [dist_eq_norm]; nlinarith [hN m hm n hn, norm_nonneg ((s m).1 - (s n).1)]
+      rw [dist_eq_norm]; nlinarith [hN m hm n hn, norm_nonneg ((s m).val - (s n).val)]
     obtain ⟨uLp, huLp⟩ := cauchySeq_tendsto_of_complete hcauchy
     refine ⟨⟨uLp, Submodule.mem_top⟩, ?_⟩
     obtain ⟨C, _, hbound⟩ := exists_bound_bilin_of_finite E
-    have hnorm0 : Tendsto (fun n ↦ ‖(s n).1 - uLp‖) atTop (nhds 0) := by
+    have hnorm0 : Tendsto (fun n ↦ ‖(s n).val - uLp‖) atTop (nhds 0) := by
       simpa [dist_eq_norm] using tendsto_iff_dist_tendsto_zero.mp huLp
-    have hupper : Tendsto (fun n ↦ (1 + C) * ‖(s n).1 - uLp‖ ^ 2) atTop (nhds 0) := by
+    have hupper : Tendsto (fun n ↦ (1 + C) * ‖(s n).val - uLp‖ ^ 2) atTop (nhds 0) := by
       simpa using (hnorm0.pow 2).const_mul (1 + C)
     refine squeeze_zero (fun _ ↦ add_nonneg (sq_nonneg _) (hnonneg _)) (fun n ↦ ?_) hupper
-    have hEn := (le_abs_self _).trans (hbound ((s n).1 - uLp))
+    have hEn := (le_abs_self _).trans (hbound ((s n).val - uLp))
     change toCountL2DirichletForm E (s n - ⟨uLp, Submodule.mem_top⟩)
       (s n - ⟨uLp, Submodule.mem_top⟩) ≤ _ at hEn
     linarith
-  · let f : V → ℝ := unitCutoff ∘ (fun x ↦ u.1 x)
+  · let f : V → ℝ := unitCutoff ∘ (fun x ↦ u.val x)
     let uStarLp : Lp ℝ 2 (Measure.count : Measure V) := (memLp_count_of_finite f).toLp f
     refine ⟨⟨uStarLp, Submodule.mem_top⟩, (memLp_count_of_finite f).coeFn_toLp, ?_⟩
-    change E (fun x ↦ uStarLp x) (fun x ↦ uStarLp x) ≤ E (fun x ↦ u.1 x) (fun x ↦ u.1 x)
-    rw [eval_toLp_count f]; exact hmarkov (fun x ↦ u.1 x)
+    change E (fun x ↦ uStarLp x) (fun x ↦ uStarLp x) ≤ E (fun x ↦ u.val x) (fun x ↦ u.val x)
+    rw [eval_toLp_count f]; exact hmarkov (fun x ↦ u.val x)
 
 /-- Every Kigami finite Dirichlet form on a finite discrete space induces a Beurling–Deny Dirichlet
 form on `Lp ℝ 2 Measure.count` with full domain `⊤`. -/
@@ -605,7 +607,7 @@ theorem not_isBeurlingDenyDirichletForm_neg_twoPointCount :
   let u : (⊤ : Submodule ℝ (Lp ℝ 2 (Measure.count : Measure (Fin 2)))) :=
     ⟨(memLp_count_of_finite g).toLp g, Submodule.mem_top⟩
   have hnn := h.nonneg u
-  have hu : (fun x ↦ u.1 x) = g := eval_toLp_count g
+  have hu : (fun x ↦ u.val x) = g := eval_toLp_count g
   simp only [LinearMap.neg_apply, toCountL2DirichletForm_apply, hu, twoPointEnergyBilin_apply,
     g, Fin.val_one, Nat.cast_one, Fin.val_zero, Nat.cast_zero] at hnn; norm_num at hnn
 

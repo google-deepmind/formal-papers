@@ -6,6 +6,7 @@ public import PaperLib.NumberTheory.ModularForms.MockModular
 import PaperLib.Analysis.Asymptotics.IntegrableEulerMaclaurin
 import PaperLib.NumberTheory.QSeries.ThetaAsymptotics
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
@@ -56,6 +57,11 @@ non-holomorphic weight-$2$ Eisenstein series:
   `ModularForm.E2Star_I`, `UpperHalfPlane.quasiPeriod_I_one_and_coe`,
   `EisensteinSeries.tendsto_tsum_hecke_G2_I`: exact evaluations on the Gaussian lattice
   $\mathbb{Z}i + \mathbb{Z}$.
+
+## References
+
+* Tewodros Amdeberhan, Michael Griffin, Ken Ono, *Some topological genera and Jacobi forms*,
+  arXiv:2502.02432 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +110,7 @@ private lemma eta_pow_three_eq (τ : ℍ) :
       (∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1))) ^ 3 := by
   rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod (τ : ℂ), mul_pow]
   have hexp : cexp (2 * π * Complex.I * (τ : ℂ) / 24) ^ 3 = cexp (π * Complex.I * (τ : ℂ) / 4) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [hexp]
 
 /-- **Jacobi triple product representation of `UpperHalfPlane.jacobiOddTheta`** in terms of the
@@ -136,12 +142,12 @@ theorem jacobiOddTheta_eq_qTheta (τ : ℍ) (z : ℂ) :
         Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4 + π * Complex.I * z) := by
       rw [Complex.exp_add, cexp_pi_div_two_mul_I]
     have hsign : (-1 : ℂ) ^ m = cexp ((m : ℂ) * (-(π * Complex.I))) := by
-      rw [Complex.exp_int_mul, Complex.exp_neg_pi_mul_I]
+      rw [exp_intCast_mul, Complex.exp_neg_pi_mul_I]
     have hqm : q ^ (m * (m - 1) / 2) =
         cexp (((m * (m - 1) / 2 : ℤ) : ℂ) * (2 * π * Complex.I * (τ : ℂ))) := by
-      rw [Complex.exp_int_mul]
+      rw [exp_intCast_mul]
     have hum : (u⁻¹) ^ m = cexp ((m : ℂ) * (-2 * π * Complex.I * z)) := by
-      rw [Complex.exp_int_mul, show u⁻¹ = cexp (-2 * π * Complex.I * z) by
+      rw [exp_intCast_mul, show u⁻¹ = cexp (-2 * π * Complex.I * z) by
         dsimp [u]; rw [← Complex.exp_neg]; congr 1; ring]
     rw [← hI, hsign, hqm, hum]
     simp only [← mul_assoc, ← Complex.exp_add, Int.cast_neg]
@@ -236,7 +242,8 @@ theorem jacobiTheta₂_shift_div_eta_pow_three (τ : ℍ) (z : ℂ) :
           ((1 - cexp (2 * π * Complex.I * z) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
             (1 - cexp (-2 * π * Complex.I * z) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) /
               (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) ^ 2) := by
-  have heta : ModularForm.eta (τ : ℂ) ^ 3 ≠ 0 := pow_ne_zero 3 (ModularForm.eta_ne_zero τ.2)
+  have heta : ModularForm.eta (τ : ℂ) ^ 3 ≠ 0 :=
+      pow_ne_zero 3 (ModularForm.eta_ne_zero τ.coe_im_pos)
   have hrel : -Complex.I * τ.jacobiOddTheta z =
       cexp (π * Complex.I * z) * cexp (π * Complex.I * (τ : ℂ) / 4) *
         jacobiTheta₂ (z + (1 + (τ : ℂ)) / 2) τ := by
@@ -422,7 +429,7 @@ theorem weierstrassSigma_periodPair_eq (τ : ℍ) (z : ℂ) :
   set E : ℂ := cexp (EisensteinSeries.G2 τ / 2 * z ^ 2)
   set Th : ℂ := τ.jacobiOddTheta z
   set D : ℂ := ModularForm.eta (τ : ℂ) ^ 3
-  have heta : D ≠ 0 := pow_ne_zero 3 (ModularForm.eta_ne_zero τ.2)
+  have heta : D ≠ 0 := pow_ne_zero 3 (ModularForm.eta_ne_zero τ.coe_im_pos)
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp [heta, hpi]
 
@@ -451,7 +458,7 @@ theorem weierstrassSigma_periodPair_eq_jacobiTheta₂ (τ : ℍ) (z : ℂ) :
       ((1 - cexp (2 * π * Complex.I * z) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
         (1 - cexp (-2 * π * Complex.I * z) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) /
           (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) ^ 2)
-  have heta : D ≠ 0 := pow_ne_zero 3 (ModularForm.eta_ne_zero τ.2)
+  have heta : D ≠ 0 := pow_ne_zero 3 (ModularForm.eta_ne_zero τ.coe_im_pos)
   rw [show Complex.I * D * (cexp (π * Complex.I * z) - cexp (-π * Complex.I * z)) * _ =
     Complex.I * D * R by rw [mul_assoc]]
   field_simp [heta, hpi, Complex.I_ne_zero]
@@ -530,14 +537,14 @@ private lemma summable_heckeVecTerm (τ : ℍ) {s : ℝ} (hs : 0 < s) :
 
 private lemma tsum_subtype_eq_tsum_heckeVecTerm (τ : ℍ) (s : ℝ) :
     (∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹) =
+        (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹) =
       ∑' v : Fin 2 → ℤ, heckeVecTerm τ s v := by
   rw [show (∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹) =
+        (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹) =
       ∑' v : {v : Fin 2 → ℤ | v ≠ 0}, heckeVecTerm τ s v from
-    tsum_congr fun v ↦ by simp [heckeVecTerm, v.2],
+    tsum_congr fun v ↦ by simp [heckeVecTerm, v.property],
     tsum_subtype {v : Fin 2 → ℤ | v ≠ 0} (heckeVecTerm τ s)]
   refine tsum_congr fun v ↦ ?_
   by_cases hv : v = 0 <;> simp [Set.indicator, heckeVecTerm, hv]
@@ -545,15 +552,15 @@ private lemma tsum_subtype_eq_tsum_heckeVecTerm (τ : ℍ) (s : ℝ) :
 /-- Absolute summability of the Hecke-regularized weight-$2$ lattice series for $s > 0$. -/
 theorem summable_norm_hecke_G2 (τ : ℍ) {s : ℝ} (hs : 0 < s) :
     Summable fun v : {v : Fin 2 → ℤ // v ≠ 0} ↦
-      ‖(((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹‖ :=
-  ((summable_norm_heckeVecTerm τ hs).subtype _).congr fun v ↦ by simp [heckeVecTerm, v.2]
+      ‖(((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹‖ :=
+  ((summable_norm_heckeVecTerm τ hs).subtype _).congr fun v ↦ by simp [heckeVecTerm, v.property]
 
 /-- Unconditional summability of the Hecke-regularized weight-$2$ lattice series for $s > 0$. -/
 theorem summable_hecke_G2 (τ : ℍ) {s : ℝ} (hs : 0 < s) :
     Summable fun v : {v : Fin 2 → ℤ // v ≠ 0} ↦
-      (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-        ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹ :=
+      (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+        ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹ :=
   (summable_norm_hecke_G2 τ hs).of_norm
 
 private lemma vec_ne_zero_of_mem_gammaSet_one {u : Fin 2 → ℤ} (hu : u ∈ gammaSet 1 1 0) :
@@ -568,12 +575,12 @@ private lemma vec_ne_zero_of_mem_gammaSet_one {u : Fin 2 → ℤ} (hu : u ∈ ga
 pairs `EisensteinSeries.gammaSet 1 1 0` for $s > 0$. -/
 theorem summable_hecke_G2_gammaSet (τ : ℍ) {s : ℝ} (hs : 0 < s) :
     Summable fun u : gammaSet 1 1 0 ↦
-      (((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-        ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹ := by
+      (((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+        ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹ := by
   let ι : gammaSet 1 1 0 → {v : Fin 2 → ℤ // v ≠ 0} :=
-    fun u ↦ ⟨u.1, vec_ne_zero_of_mem_gammaSet_one u.2⟩
+    fun u ↦ ⟨u.val, vec_ne_zero_of_mem_gammaSet_one u.property⟩
   have hι : Function.Injective ι :=
-    fun _ _ h ↦ Subtype.ext (congrArg (fun x : {v : Fin 2 → ℤ // v ≠ 0} ↦ x.1) h)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun x : {v : Fin 2 → ℤ // v ≠ 0} ↦ x.val) h)
   exact ((summable_hecke_G2 τ hs).comp_injective hι).congr fun _ ↦ rfl
 
 private lemma nat_succ_cpow_two_add (k : ℕ) (s : ℝ) :
@@ -591,50 +598,50 @@ for $s > 0$, factoring out $r = \mathrm{gcd}(m, n) \ge 1$ expresses the nonzero 
 $\zeta(2 + s)$ times the coprime-ray sum over `EisensteinSeries.gammaSet 1 1 0`. -/
 theorem tsum_hecke_G2_eq_riemannZeta_mul_gammaSet (τ : ℍ) {s : ℝ} (hs : 0 < s) :
     (∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹) =
+        (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹) =
       riemannZeta (2 + s) *
         ∑' u : gammaSet 1 1 0,
-          (((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-            ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹ := by
+          (((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+            ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹ := by
   rw [tsum_subtype_eq_tsum_heckeVecTerm]
   have hσ := gammaSetDivGcdSigmaEquiv.symm.summable_iff.mpr (summable_heckeVecTerm τ hs)
   rw [Function.comp_def] at hσ
   rw [← gammaSetDivGcdSigmaEquiv.symm.tsum_eq, hσ.tsum_sigma, hσ.sigma.tsum_eq_zero_add]
   simp only [gammaSetDivGcdSigmaEquiv_symm_eq]
-  have hzero : (∑' x : gammaSet 1 0 0, heckeVecTerm τ s x.1) = 0 := by
-    have h0 : ∀ x : gammaSet 1 0 0, x.1 = 0 := fun x ↦ by
-      simpa using gammaSet_eq_gcd_mul_divIntMap x.2
+  have hzero : (∑' x : gammaSet 1 0 0, heckeVecTerm τ s x.val) = 0 := by
+    have h0 : ∀ x : gammaSet 1 0 0, x.val = 0 := fun x ↦ by
+      simpa using gammaSet_eq_gcd_mul_divIntMap x.property
     simp [heckeVecTerm, h0]
   rw [hzero, zero_add]
   have hsucc : ∀ k : ℕ,
-      (∑' x : gammaSet 1 (k + 1) 0, heckeVecTerm τ s x.1) =
+      (∑' x : gammaSet 1 (k + 1) 0, heckeVecTerm τ s x.val) =
         (1 / ((k : ℂ) + 1) ^ ((2 : ℂ) + s)) *
           ∑' u : gammaSet 1 1 0,
-            (((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-              ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹ := fun k ↦ by
+            (((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+              ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹ := fun k ↦ by
     set r : ℕ := k + 1
     have hr : r ≠ 0 := Nat.succ_ne_zero k
     have : NeZero r := ⟨hr⟩
     rw [← (gammaSetDivGcdEquiv r).symm.tsum_eq]
     have hterm : ∀ u : gammaSet 1 1 0,
-        heckeVecTerm τ s (((gammaSetDivGcdEquiv r).symm u).1) =
+        heckeVecTerm τ s (((gammaSetDivGcdEquiv r).symm u).val) =
           (1 / ((k : ℂ) + 1) ^ ((2 : ℂ) + s)) *
-            (((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-              ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹ := fun u ↦ by
-      have hmul : ((gammaSetDivGcdEquiv r).symm u).1 = r • u.1 := by
-        conv_lhs => rw [gammaSet_eq_gcd_mul_divIntMap ((gammaSetDivGcdEquiv r).symm u).2]
+            (((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+              ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹ := fun u ↦ by
+      have hmul : ((gammaSetDivGcdEquiv r).symm u).val = r • u.val := by
+        conv_lhs => rw [gammaSet_eq_gcd_mul_divIntMap ((gammaSetDivGcdEquiv r).symm u).property]
         rw [← gammaSetDivGcdEquiv_eq, Equiv.apply_symm_apply]
       rw [hmul]
-      have hru_ne : r • u.1 ≠ 0 := fun h0 ↦ vec_ne_zero_of_mem_gammaSet_one u.2 <| by
+      have hru_ne : r • u.val ≠ 0 := fun h0 ↦ vec_ne_zero_of_mem_gammaSet_one u.property <| by
         ext i; have hi := congrFun h0 i
         simp only [Pi.smul_apply, nsmul_eq_mul, Pi.zero_apply, mul_eq_zero,
           Int.natCast_eq_zero] at hi
         exact hi.resolve_left hr
       simp only [heckeVecTerm, hru_ne, ↓reduceIte]
       simp only [Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
-      set w : ℂ := (u.1 0 : ℂ) * (τ : ℂ) + u.1 1
-      rw [show (r : ℂ) * (u.1 0 : ℂ) * (τ : ℂ) + (r : ℂ) * (u.1 1 : ℂ) = (r : ℂ) * w by
+      set w : ℂ := (u.val 0 : ℂ) * (τ : ℂ) + u.val 1
+      rw [show (r : ℂ) * (u.val 0 : ℂ) * (τ : ℂ) + (r : ℂ) * (u.val 1 : ℂ) = (r : ℂ) * w by
         dsimp [w]; ring, norm_mul, Complex.norm_natCast,
         Real.mul_rpow (Nat.cast_nonneg r) (norm_nonneg w), nat_succ_cpow_two_add k s,
         Complex.ofReal_mul, one_div]
@@ -1261,8 +1268,8 @@ private lemma tendsto_tsum_integral_rowPhi (τ : ℍ) :
 
 private lemma hecke_tsum_decomp (τ : ℍ) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
     (∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹) =
+        (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹) =
       2 * riemannZeta ((2 : ℂ) + s) +
         2 * ((∑' k : ℕ, ∫ t : ℝ, rowPhi τ k s t) +
           ∑' k : ℕ, ∫ t : ℝ, (periodicBernoulli 1 t : ℂ) * rowPhiDeriv τ k s t) := by
@@ -1341,8 +1348,8 @@ lattice series $\sum_{(m, n) \neq (0, 0)} (m\tau + n)^{-2} |m\tau + n|^{-s}$ con
 non-holomorphic modular form $G_2(\tau) - \pi / \mathrm{Im}\,\tau$. -/
 theorem tendsto_tsum_hecke_G2 (τ : ℍ) :
     Tendsto (fun s : ℝ ↦ ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * (τ : ℂ) + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * (τ : ℂ) + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹)
+        (((v.val 0 : ℂ) * (τ : ℂ) + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * (τ : ℂ) + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹)
       (𝓝[>] 0) (𝓝 (G2 τ - π / (τ.im : ℂ))) := by
   have hrow0 : Tendsto (fun s : ℝ ↦ 2 * riemannZeta ((2 : ℂ) + s)) (𝓝[>] 0)
       (𝓝 (e2Summand 0 τ)) := by
@@ -1365,8 +1372,8 @@ $\sum_{\mathrm{gcd}(m, n) = 1} (m\tau + n)^{-2} |m\tau + n|^{-s} \to
 theorem tendsto_tsum_hecke_G2_gammaSet (τ : ℍ) :
     Tendsto
       (fun s : ℝ ↦ ∑' u : gammaSet 1 1 0,
-        (((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-          ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹)
+        (((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+          ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹)
       (𝓝[>] 0) (𝓝 ((G2 τ - π / (τ.im : ℂ)) / riemannZeta 2)) := by
   have hzeta2_ne : riemannZeta 2 ≠ 0 := by
     rw [riemannZeta_two]
@@ -1383,8 +1390,8 @@ $\sum_{k = 0}^{\infty} \sum_{\mathrm{gcd}(m, n) = 1}
 theorem tendsto_tsum_nat_gammaSet_hecke_G2 (τ : ℍ) :
     Tendsto
       (fun s : ℝ ↦ ∑' k : ℕ, ∑' u : gammaSet 1 1 0,
-        (((k : ℂ) + 1) ^ 2 * ((u.1 0 : ℂ) * (τ : ℂ) + u.1 1) ^ 2 *
-          ((‖(u.1 0 : ℂ) * (τ : ℂ) + u.1 1‖ ^ s : ℝ) : ℂ))⁻¹)
+        (((k : ℂ) + 1) ^ 2 * ((u.val 0 : ℂ) * (τ : ℂ) + u.val 1) ^ 2 *
+          ((‖(u.val 0 : ℂ) * (τ : ℂ) + u.val 1‖ ^ s : ℝ) : ℂ))⁻¹)
       (𝓝[>] 0) (𝓝 (G2 τ - π / (τ.im : ℂ))) := by
   have hzeta2_ne : riemannZeta 2 ≠ 0 := by
     rw [riemannZeta_two]
@@ -1435,8 +1442,8 @@ theorem E2_I_ne_zero : E2 UpperHalfPlane.I ≠ 0 := by
 the conditional holomorphic series $G_2(i) = \pi \neq 0$. -/
 theorem tendsto_tsum_hecke_G2_I :
     Tendsto (fun s : ℝ ↦ ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * Complex.I + v.1 1) ^ 2 *
-          ((‖(v.1 0 : ℂ) * Complex.I + v.1 1‖ ^ s : ℝ) : ℂ))⁻¹)
+        (((v.val 0 : ℂ) * Complex.I + v.val 1) ^ 2 *
+          ((‖(v.val 0 : ℂ) * Complex.I + v.val 1‖ ^ s : ℝ) : ℂ))⁻¹)
       (𝓝[>] 0) (𝓝 0) := by
   simpa [G2_I] using tendsto_tsum_hecke_G2 UpperHalfPlane.I
 

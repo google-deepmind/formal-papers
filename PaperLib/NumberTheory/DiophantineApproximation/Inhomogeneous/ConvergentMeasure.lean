@@ -41,6 +41,11 @@ full-cube theorem.
   `DiophantineApproximation.dimH_inhomSingularMat_zero_eq`,
   `DiophantineApproximation.psiDirichletMat_zero_const_mul_inv`: Kronecker $\kappa = 0$
   full-measure / full-dimension witness and homogeneous Dirichlet full-cube theorem.
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

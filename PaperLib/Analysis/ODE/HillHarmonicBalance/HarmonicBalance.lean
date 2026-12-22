@@ -37,6 +37,12 @@ irrational-frequency witnesses.
 * `ODE.exists_hillHarmonicBalance_oscillator_witness`,
   `ODE.exists_hillHarmonicBalance_irrational_nonperiodic_witness`: concrete `2 × 2` oscillator
   and irrational two-harmonic witnesses.
+
+## References
+
+* Helen E. Read, Giada Risso, Adel Djellouli, Katia Bertoldi, Arnaud Lazarus, *Wave-number
+  lock-in in buckled elastic structures: an analogue to parametric instabilities*,
+  arXiv:2509.01805 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,24 +239,26 @@ private theorem eq_of_tsum_cexp_eq {n : Type*} [Fintype n] {Ω : ℝ} (hΩ : 0 <
     c₁ = c₂ := by
   let T : ℝ := 2 * Real.pi / Ω
   have : Fact (0 < T) := ⟨div_pos Real.two_pi_pos hΩ⟩
-  have hfun_eq : (fun x : AddCircle T ↦ ∑' h : ℤ, fourier h x • c₁ h) =
-      (fun x : AddCircle T ↦ ∑' h : ℤ, fourier h x • c₂ h) := by
+  have hfun_eq : (fun x : AddCircle T ↦ ∑' h : ℤ, AddCircle.fourier h x • c₁ h) =
+      (fun x : AddCircle T ↦ ∑' h : ℤ, AddCircle.fourier h x • c₂ h) := by
     ext x a; obtain ⟨ξ, rfl⟩ := QuotientAddGroup.mk_surjective x
     have hfactor (c : ℤ → n → ℂ) :
         (∑' h : ℤ, Complex.exp ((Complex.I * (h : ℂ) * (Ω : ℂ) + s) * (ξ : ℂ)) • c h) =
-          Complex.exp (s * (ξ : ℂ)) • ∑' h : ℤ, fourier h (ξ : AddCircle T) • c h := by
+          Complex.exp (s * (ξ : ℂ)) •
+            ∑' h : ℤ, AddCircle.fourier h (ξ : AddCircle T) • c h := by
       rw [← tsum_const_smul'']; refine tsum_congr fun h ↦ ?_
-      rw [smul_smul, fourier_coe_apply, ← Complex.exp_add]
+      rw [smul_smul, AddCircle.fourier_coe_apply, ← Complex.exp_add]
       congr 2; dsimp only [T]; push_cast; field_simp [Real.pi_ne_zero, hΩ.ne']; ring
-    have h12' : Complex.exp (s * (ξ : ℂ)) • (∑' h : ℤ, fourier h (ξ : AddCircle T) • c₁ h) =
-        Complex.exp (s * (ξ : ℂ)) • (∑' h : ℤ, fourier h (ξ : AddCircle T) • c₂ h) := by
+    have h12' :
+        Complex.exp (s * (ξ : ℂ)) • (∑' h : ℤ, AddCircle.fourier h (ξ : AddCircle T) • c₁ h) =
+        Complex.exp (s * (ξ : ℂ)) • (∑' h : ℤ, AddCircle.fourier h (ξ : AddCircle T) • c₂ h) := by
       simpa only [hfactor] using heq ξ
     have hcancel := congrArg (Complex.exp (-(s * (ξ : ℂ))) • ·) h12'
     simp only [smul_smul, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_smul] at hcancel
     exact congrFun hcancel a
-  have hfc1 := fourierCoeff_tsum_fourier_smul (T := T) h1
+  have hfc1 := AddCircle.fourierCoeff_tsum_fourier_smul (T := T) h1
   rw [hfun_eq] at hfc1
-  exact hfc1.symm.trans (fourierCoeff_tsum_fourier_smul (T := T) h2)
+  exact hfc1.symm.trans (AddCircle.fourierCoeff_tsum_fourier_smul (T := T) h2)
 
 /-- **Hill harmonic-balance equivalence for `C¹` Floquet Fourier series.** For `0 < Ω` and
 weighted-summable coefficients `∑' h, (|h| + 1) ‖r h‖ < ∞`, `floquetSeries r Ω s` solves the
@@ -889,15 +897,18 @@ theorem exists_hillHarmonicBalance_irrational_nonperiodic_witness :
   simp only [Int.cast_one, one_mul, sub_add_cancel] at hfold
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
   have hΩ1 : (1 : ℝ) = 2 * Real.pi / (2 * Real.pi) := (div_self Real.two_pi_pos.ne').symm
-  have hfc_val (k : ℤ) : fourierCoeff (fun z : AddCircle (2 * Real.pi) ↦ hper.lift z) k =
+  have hfc_val (k : ℤ) :
+      AddCircle.fourierCoeff (fun z : AddCircle (2 * Real.pi) ↦ hper.lift z) k =
       (Pi.single 0 (1 : ℂ) : ℤ → ℂ) k + (Pi.single 1 (1 : ℂ) : ℤ → ℂ) k := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0 _ k]
-    have hcongr : fourierCoeffOn (lt_add_of_pos_right 0 Real.two_pi_pos)
+    have hcongr : AddCircle.fourierCoeffOn (lt_add_of_pos_right 0 Real.two_pi_pos)
         (fun x : ℝ ↦ hper.lift (x : AddCircle (2 * Real.pi))) k =
-        fourierCoeffOn (lt_add_of_pos_right 0 Real.two_pi_pos)
-          (fun x : ℝ ↦ (1 : ℂ) + (1 : ℂ) * fourier 1 (x : AddCircle ((0 + 2 * Real.pi) - 0)))
+        AddCircle.fourierCoeffOn (lt_add_of_pos_right 0 Real.two_pi_pos)
+          (fun x : ℝ ↦ (1 : ℂ) +
+            (1 : ℂ) * AddCircle.fourier 1 (x : AddCircle ((0 + 2 * Real.pi) - 0)))
           k := by
-      congr 1; ext x; rw [hper.lift_coe x, zero_add, sub_zero, one_mul, fourier_coe_apply]
+      congr 1; ext x
+      rw [hper.lift_coe x, zero_add, sub_zero, one_mul, AddCircle.fourier_coe_apply]
       dsimp only [r]; congr 2; push_cast; field_simp [Real.pi_ne_zero]
     rw [hcongr]
     simpa [zero_add, sub_zero] using

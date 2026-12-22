@@ -40,6 +40,11 @@ sharpness of the `L¹` perturbation-integrability hypothesis.
   `ODE.lgSharpnessCoord`, `ODE.lgSharpnessSol`, `ODE.lgSharpnessPotential`,
   `ODE.lg_not_integrableOn_sharpness_counterexample`: Airy and quartic witnesses and `L¹`
   sharpness counterexample.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

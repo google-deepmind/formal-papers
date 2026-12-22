@@ -105,22 +105,22 @@ private lemma integral_Ioi_indicator_starConvex {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] {L : Set E} (hL : IsCompact L)
     (hstar : StarConvex ℝ (0 : E) L) (u : sphere (0 : E) 1) :
     ∫ r in Ioi (0 : ℝ),
-        r ^ (Module.finrank ℝ E - 1) • L.indicator (fun _ ↦ (1 : ℝ)) (r • u.1) =
-      (Module.finrank ℝ E : ℝ)⁻¹ * radialFun L u.1 ^ Module.finrank ℝ E := by
+        r ^ (Module.finrank ℝ E - 1) • L.indicator (fun _ ↦ (1 : ℝ)) (r • u.val) =
+      (Module.finrank ℝ E : ℝ)⁻¹ * radialFun L u.val ^ Module.finrank ℝ E := by
   set d := Module.finrank ℝ E
   have hd : 0 < d := Module.finrank_pos
   have hd_sub : d - 1 + 1 = d := Nat.sub_add_cancel hd
   by_cases h0 : (0 : E) ∈ L
   · have hfun (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
-        r ^ (d - 1) • L.indicator (fun _ ↦ (1 : ℝ)) (r • u.1) =
-          (Iic (radialFun L u.1)).indicator (fun t : ℝ ↦ t ^ (d - 1)) r := by
+        r ^ (d - 1) • L.indicator (fun _ ↦ (1 : ℝ)) (r • u.val) =
+          (Iic (radialFun L u.val)).indicator (fun t : ℝ ↦ t ^ (d - 1)) r := by
       have hiff := smul_mem_iff_le_radialFun hL hstar h0 (ne_zero_of_sphere u) hr.out.le
       rw [smul_eq_mul]
-      by_cases hm : r • u.1 ∈ L
+      by_cases hm : r • u.val ∈ L
       · rw [indicator_of_mem hm, indicator_of_mem (hiff.mp hm : r ∈ Iic _), mul_one]
       · rw [indicator_of_notMem hm, indicator_of_notMem (fun h ↦ hm (hiff.mpr h)), mul_zero]
     rw [setIntegral_congr_fun measurableSet_Ioi hfun, setIntegral_indicator measurableSet_Iic,
-      Ioi_inter_Iic, ← intervalIntegral.integral_of_le (radialFun_nonneg L u.1), integral_pow,
+      Ioi_inter_Iic, ← intervalIntegral.integral_of_le (radialFun_nonneg L u.val), integral_pow,
       hd_sub, show ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) by exact_mod_cast hd_sub,
       zero_pow hd.ne', sub_zero, div_eq_inv_mul]
   · have hE : L = ∅ :=
@@ -133,7 +133,7 @@ private lemma volumeReal_eq_inv_finrank_mul_integral_radialFun_pow {E : Type*}
     [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [Nontrivial E]
     {Q : Set E} (hQ : IsStarBody Q) :
     volume.real Q = (Module.finrank ℝ E : ℝ)⁻¹ *
-      ∫ u : sphere (0 : E) 1, radialFun Q u.1 ^ Module.finrank ℝ E
+      ∫ u : sphere (0 : E) 1, radialFun Q u.val ^ Module.finrank ℝ E
         ∂(volume : Measure E).toSphere := by
   have hint : Integrable (Q.indicator (fun _ ↦ (1 : ℝ))) (volume : Measure E) :=
     (integrableOn_const hQ.isCompact.measure_lt_top.ne).integrable_indicator
@@ -153,7 +153,7 @@ private lemma volumeReal_closedBall_eq_inv_finrank_mul_toSphere {E : Type*}
   have hvol := volumeReal_eq_inv_finrank_mul_integral_radialFun_pow
     (isStarBody_closedBall (E := E) zero_lt_one)
   have hconst : (fun u : sphere (0 : E) 1 ↦
-      radialFun (closedBall (0 : E) 1) u.1 ^ Module.finrank ℝ E) = fun _ ↦ 1 := by
+      radialFun (closedBall (0 : E) 1) u.val ^ Module.finrank ℝ E) = fun _ ↦ 1 := by
     ext u
     rw [radialFun_closedBall zero_le_one (norm_sphere_one u), one_pow]
   rw [hconst, integral_const, smul_eq_mul, mul_one] at hvol
@@ -173,7 +173,7 @@ private lemma toSphere_real_univ_pos {E : Type*} [NormedAddCommGroup E] [NormedS
 /-- Continuity of $u \mapsto \rho_K(u)^q$ on the unit sphere for any star body $K$. -/
 theorem continuous_radialFun_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {K : Set E} (hK : IsStarBody K) (q : ℝ) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ radialFun K u.1 ^ q) :=
+    Continuous (fun u : sphere (0 : E) 1 ↦ radialFun K u.val ^ q) :=
   hK.continuous_radialFun.rpow_const fun u ↦ Or.inl (hK.radialFun_pos (ne_zero_of_sphere u)).ne'
 
 /-- Integrability of $u \mapsto \rho_K(u)^q \rho_Q(u)^{\dim E - q}$ on the unit sphere against
@@ -183,7 +183,7 @@ theorem integrable_radialFun_rpow_mul {E : Type*} [NormedAddCommGroup E] [Normed
     [(volume : Measure E).IsAddHaarMeasure] {K Q : Set E}
     (hK : IsStarBody K) (hQ : IsStarBody Q) (q : ℝ) :
     Integrable (fun u : sphere (0 : E) 1 ↦
-      radialFun K u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+      radialFun K u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
       (volume : Measure E).toSphere :=
   integrable_of_continuous_compact
     ((continuous_radialFun_rpow hK q).mul
@@ -200,28 +200,29 @@ $\widetilde{V}_q(K, Q) = \frac{1}{\dim E} \int_{S_E} \rho_K(u)^q \rho_Q(u)^{\dim
 d\sigma(u)$. -/
 def dualMixedVolume (q : ℝ) (K Q : Set E) : ℝ :=
   (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-    radialFun K u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+    radialFun K u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
       ∂(volume : Measure E).toSphere
 
 /-- Definitional unfolding of `Convex.dualMixedVolume`. -/
 theorem dualMixedVolume_def (q : ℝ) (K Q : Set E) :
     dualMixedVolume q K Q = (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-      radialFun K u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+      radialFun K u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
         ∂(volume : Measure E).toSphere := rfl
 
 /-- The dual mixed volume `dualMixedVolume q K Q` is always nonnegative. -/
 theorem dualMixedVolume_nonneg (q : ℝ) (K Q : Set E) :
     0 ≤ dualMixedVolume q K Q :=
   mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (integral_nonneg fun u ↦
-    mul_nonneg (rpow_nonneg (radialFun_nonneg K u.1) q) (rpow_nonneg (radialFun_nonneg Q u.1) _))
+    mul_nonneg (rpow_nonneg (radialFun_nonneg K u.val) q) (rpow_nonneg
+        (radialFun_nonneg Q u.val) _))
 
 /-- For `q ≠ 0`, `dualMixedVolume q ∅ Q = 0`. -/
 theorem dualMixedVolume_empty_left {q : ℝ} (hq : q ≠ 0) (Q : Set E) :
     dualMixedVolume q ∅ Q = 0 := by
   rw [dualMixedVolume_def]
   have hzero : (fun u : sphere (0 : E) 1 ↦
-      radialFun (∅ : Set E) u.1 ^ q *
-        radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) = fun _ ↦ 0 := by
+      radialFun (∅ : Set E) u.val ^ q *
+        radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)) = fun _ ↦ 0 := by
     ext u
     rw [radialFun_empty, zero_rpow hq, zero_mul]
   rw [hzero, integral_zero, mul_zero]
@@ -232,8 +233,8 @@ theorem dualMixedVolume_empty_right (K : Set E) {q : ℝ}
     dualMixedVolume q K ∅ = 0 := by
   rw [dualMixedVolume_def]
   have hzero : (fun u : sphere (0 : E) 1 ↦
-      radialFun K u.1 ^ q *
-        radialFun (∅ : Set E) u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) = fun _ ↦ 0 := by
+      radialFun K u.val ^ q *
+        radialFun (∅ : Set E) u.val ^ ((Module.finrank ℝ E : ℝ) - q)) = fun _ ↦ 0 := by
     ext u
     rw [radialFun_empty, zero_rpow hq, mul_zero]
   rw [hzero, integral_zero, mul_zero]
@@ -244,11 +245,11 @@ theorem dualMixedVolume_smul_left (q : ℝ) (K Q : Set E) {c : ℝ} (hc : 0 < c)
     dualMixedVolume q (c • K) Q = c ^ q * dualMixedVolume q K Q := by
   rw [dualMixedVolume_def, dualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      radialFun (c • K) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) =
-    fun u ↦ c ^ q * (radialFun K u.1 ^ q *
-      radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) := by
+      radialFun (c • K) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)) =
+    fun u ↦ c ^ q * (radialFun K u.val ^ q *
+      radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)) := by
     ext u
-    rw [radialFun_smul_set_pos K hc u.1, mul_rpow hc.le (radialFun_nonneg K u.1), mul_assoc]
+    rw [radialFun_smul_set_pos K hc u.val, mul_rpow hc.le (radialFun_nonneg K u.val), mul_assoc]
   rw [heq, integral_const_mul, ← mul_assoc,
     mul_comm (Module.finrank ℝ E : ℝ)⁻¹ (c ^ q), mul_assoc]
 
@@ -259,11 +260,11 @@ theorem dualMixedVolume_smul_right (q : ℝ) (K Q : Set E) {c : ℝ} (hc : 0 < c
       c ^ ((Module.finrank ℝ E : ℝ) - q) * dualMixedVolume q K Q := by
   rw [dualMixedVolume_def, dualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      radialFun K u.1 ^ q * radialFun (c • Q) u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) =
+      radialFun K u.val ^ q * radialFun (c • Q) u.val ^ ((Module.finrank ℝ E : ℝ) - q)) =
     fun u ↦ c ^ ((Module.finrank ℝ E : ℝ) - q) *
-      (radialFun K u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) := by
+      (radialFun K u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)) := by
     ext u
-    rw [radialFun_smul_set_pos Q hc u.1, mul_rpow hc.le (radialFun_nonneg Q u.1)]
+    rw [radialFun_smul_set_pos Q hc u.val, mul_rpow hc.le (radialFun_nonneg Q u.val)]
     ring
   rw [heq, integral_const_mul, ← mul_assoc,
     mul_comm (Module.finrank ℝ E : ℝ)⁻¹ _, mul_assoc]
@@ -283,7 +284,7 @@ theorem dualMixedVolume_pos [Nontrivial E] (q : ℝ) {K Q : Set E}
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx)]⟩⟩
   let f : sphere (0 : E) 1 → ℝ := fun u ↦
-    radialFun K u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+    radialFun K u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
   have hf_cont : Continuous f :=
     (continuous_radialFun_rpow hK q).mul
       (continuous_radialFun_rpow hQ ((Module.finrank ℝ E : ℝ) - q))
@@ -339,15 +340,15 @@ theorem dualMixedVolume_map_linearIsometryEquiv (g : E ≃ₗᵢ[ℝ] E) (q : �
   have hinv := (toSphere_addHaar_isGroupInvariantMeasure (volume : Measure E) ⊤)
     |>.integral_comp_toHomeomorphSphere (Subgroup.mem_top g)
     (fun u : sphere (0 : E) 1 ↦
-      radialFun (g '' K) u.1 ^ q * radialFun (g '' Q) u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+      radialFun (g '' K) u.val ^ q * radialFun (g '' Q) u.val ^ ((Module.finrank ℝ E : ℝ) - q))
   refine hinv.symm.trans (integral_congr_ae (ae_of_all _ fun u ↦ ?_))
   dsimp only
   rw [toHomeomorphSphere_apply]
-  have hK : radialFun (g '' K) (g u.1) = radialFun K u.1 := by
-    have h := radialFun_image_linearIsometryEquiv K g (g u.1)
+  have hK : radialFun (g '' K) (g u.val) = radialFun K u.val := by
+    have h := radialFun_image_linearIsometryEquiv K g (g u.val)
     rwa [g.symm_apply_apply] at h
-  have hQ : radialFun (g '' Q) (g u.1) = radialFun Q u.1 := by
-    have h := radialFun_image_linearIsometryEquiv Q g (g u.1)
+  have hQ : radialFun (g '' Q) (g u.val) = radialFun Q u.val := by
+    have h := radialFun_image_linearIsometryEquiv Q g (g u.val)
     rwa [g.symm_apply_apply] at h
   rw [hK, hQ]
 
@@ -359,8 +360,8 @@ theorem dualMixedVolume_closedBall [Nontrivial E] (q : ℝ) {r₁ r₂ : ℝ}
         volume.real (closedBall (0 : E) 1) := by
   rw [dualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      radialFun (closedBall (0 : E) r₁) u.1 ^ q *
-        radialFun (closedBall (0 : E) r₂) u.1 ^ ((Module.finrank ℝ E : ℝ) - q)) =
+      radialFun (closedBall (0 : E) r₁) u.val ^ q *
+        radialFun (closedBall (0 : E) r₂) u.val ^ ((Module.finrank ℝ E : ℝ) - q)) =
     fun _ ↦ r₁ ^ q * r₂ ^ ((Module.finrank ℝ E : ℝ) - q) := by
     ext u
     rw [radialFun_closedBall hr₁ (norm_sphere_one u),
@@ -384,23 +385,23 @@ $\widetilde{E}(K, Q) = \frac{1}{\dim E} \int_{S_E}
 \log(\rho_K(u) / \rho_Q(u)) \, \rho_Q(u)^{\dim E} \, d\sigma(u)$. -/
 def dualMixedEntropy (K Q : Set E) : ℝ :=
   (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-    Real.log (radialFun K u.1 / radialFun Q u.1) * radialFun Q u.1 ^ Module.finrank ℝ E
+    Real.log (radialFun K u.val / radialFun Q u.val) * radialFun Q u.val ^ Module.finrank ℝ E
       ∂(volume : Measure E).toSphere
 
 /-- Definitional unfolding of `Convex.dualMixedEntropy`. -/
 theorem dualMixedEntropy_def (K Q : Set E) :
     dualMixedEntropy K Q = (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-      Real.log (radialFun K u.1 / radialFun Q u.1) * radialFun Q u.1 ^ Module.finrank ℝ E
+      Real.log (radialFun K u.val / radialFun Q u.val) * radialFun Q u.val ^ Module.finrank ℝ E
         ∂(volume : Measure E).toSphere := rfl
 
 @[simp, grind =]
 theorem dualMixedEntropy_self (K : Set E) : dualMixedEntropy K K = 0 := by
   rw [dualMixedEntropy_def]
   have hzero : (fun u : sphere (0 : E) 1 ↦
-      Real.log (radialFun K u.1 / radialFun K u.1) * radialFun K u.1 ^ Module.finrank ℝ E) =
+      Real.log (radialFun K u.val / radialFun K u.val) * radialFun K u.val ^ Module.finrank ℝ E) =
     fun _ ↦ 0 := by
     ext u
-    by_cases h : radialFun K u.1 = 0 <;> simp [h]
+    by_cases h : radialFun K u.val = 0 <;> simp [h]
   rw [hzero, integral_zero, mul_zero]
 
 section FiniteDim
@@ -413,28 +414,28 @@ theorem dualMixedEntropy_smul_left [Nontrivial E] {K Q : Set E} (hK : IsStarBody
     (hQ : IsStarBody Q) {c : ℝ} (hc : 0 < c) :
     dualMixedEntropy (c • K) Q = dualMixedEntropy K Q + Real.log c * volume.real Q := by
   have hint_Q : Integrable (fun u : sphere (0 : E) 1 ↦
-      Real.log c * radialFun Q u.1 ^ Module.finrank ℝ E) (volume : Measure E).toSphere :=
+      Real.log c * radialFun Q u.val ^ Module.finrank ℝ E) (volume : Measure E).toSphere :=
     integrable_of_continuous_compact (continuous_const.mul (hQ.continuous_radialFun.pow _))
   have hcont_log : Continuous (fun u : sphere (0 : E) 1 ↦
-      Real.log (radialFun K u.1 / radialFun Q u.1)) :=
+      Real.log (radialFun K u.val / radialFun Q u.val)) :=
     ((hK.continuous_radialFun.div hQ.continuous_radialFun fun u ↦
       (hQ.radialFun_pos (ne_zero_of_sphere u)).ne').log fun u ↦
       (div_pos (hK.radialFun_pos (ne_zero_of_sphere u))
         (hQ.radialFun_pos (ne_zero_of_sphere u))).ne')
   have hint_E : Integrable (fun u : sphere (0 : E) 1 ↦
-      Real.log (radialFun K u.1 / radialFun Q u.1) * radialFun Q u.1 ^ Module.finrank ℝ E)
+      Real.log (radialFun K u.val / radialFun Q u.val) * radialFun Q u.val ^ Module.finrank ℝ E)
       (volume : Measure E).toSphere :=
     integrable_of_continuous_compact (hcont_log.mul (hQ.continuous_radialFun.pow _))
   have hfun : (fun u : sphere (0 : E) 1 ↦
-      Real.log (radialFun (c • K) u.1 / radialFun Q u.1) *
-        radialFun Q u.1 ^ Module.finrank ℝ E) =
-    fun u ↦ Real.log c * radialFun Q u.1 ^ Module.finrank ℝ E +
-      Real.log (radialFun K u.1 / radialFun Q u.1) *
-        radialFun Q u.1 ^ Module.finrank ℝ E := by
+      Real.log (radialFun (c • K) u.val / radialFun Q u.val) *
+        radialFun Q u.val ^ Module.finrank ℝ E) =
+    fun u ↦ Real.log c * radialFun Q u.val ^ Module.finrank ℝ E +
+      Real.log (radialFun K u.val / radialFun Q u.val) *
+        radialFun Q u.val ^ Module.finrank ℝ E := by
     ext u
     have hKpos := hK.radialFun_pos (ne_zero_of_sphere u)
     have hQpos := hQ.radialFun_pos (ne_zero_of_sphere u)
-    rw [radialFun_smul_set_pos K hc u.1, mul_div_assoc,
+    rw [radialFun_smul_set_pos K hc u.val, mul_div_assoc,
       Real.log_mul hc.ne' (div_pos hKpos hQpos).ne', add_mul]
   rw [dualMixedEntropy_def, hfun, integral_add hint_Q hint_E, mul_add, integral_const_mul,
     ← dualMixedEntropy_def, ← mul_assoc,
@@ -450,16 +451,16 @@ theorem dualMixedEntropy_map_linearIsometryEquiv (g : E ≃ₗᵢ[ℝ] E) (K Q :
   have hinv := (toSphere_addHaar_isGroupInvariantMeasure (volume : Measure E) ⊤)
     |>.integral_comp_toHomeomorphSphere (Subgroup.mem_top g)
     (fun u : sphere (0 : E) 1 ↦
-      Real.log (radialFun (g '' K) u.1 / radialFun (g '' Q) u.1) *
-        radialFun (g '' Q) u.1 ^ Module.finrank ℝ E)
+      Real.log (radialFun (g '' K) u.val / radialFun (g '' Q) u.val) *
+        radialFun (g '' Q) u.val ^ Module.finrank ℝ E)
   refine hinv.symm.trans (integral_congr_ae (ae_of_all _ fun u ↦ ?_))
   dsimp only
   rw [toHomeomorphSphere_apply]
-  have hK : radialFun (g '' K) (g u.1) = radialFun K u.1 := by
-    have h := radialFun_image_linearIsometryEquiv K g (g u.1)
+  have hK : radialFun (g '' K) (g u.val) = radialFun K u.val := by
+    have h := radialFun_image_linearIsometryEquiv K g (g u.val)
     rwa [g.symm_apply_apply] at h
-  have hQ : radialFun (g '' Q) (g u.1) = radialFun Q u.1 := by
-    have h := radialFun_image_linearIsometryEquiv Q g (g u.1)
+  have hQ : radialFun (g '' Q) (g u.val) = radialFun Q u.val := by
+    have h := radialFun_image_linearIsometryEquiv Q g (g u.val)
     rwa [g.symm_apply_apply] at h
   rw [hK, hQ]
 
@@ -472,8 +473,8 @@ theorem dualMixedEntropy_closedBall [Nontrivial E] {r₁ r₂ : ℝ}
   · have hzero : closedBall (0 : E) 0 = ({0} : Set E) := by ext x; simp
     rw [dualMixedEntropy_def, hzero]
     have heq : (fun u : sphere (0 : E) 1 ↦
-        Real.log (radialFun (closedBall (0 : E) r₁) u.1 / radialFun ({0} : Set E) u.1) *
-          radialFun ({0} : Set E) u.1 ^ Module.finrank ℝ E) = fun _ ↦ 0 := by
+        Real.log (radialFun (closedBall (0 : E) r₁) u.val / radialFun ({0} : Set E) u.val) *
+          radialFun ({0} : Set E) u.val ^ Module.finrank ℝ E) = fun _ ↦ 0 := by
       ext u
       rw [← hzero, radialFun_closedBall le_rfl (norm_sphere_one u),
         zero_pow (Module.finrank_pos (R := ℝ) (M := E)).ne', mul_zero]
@@ -481,9 +482,9 @@ theorem dualMixedEntropy_closedBall [Nontrivial E] {r₁ r₂ : ℝ}
       mul_zero]
   · rw [dualMixedEntropy_def]
     have heq : (fun u : sphere (0 : E) 1 ↦
-        Real.log (radialFun (closedBall (0 : E) r₁) u.1 /
-          radialFun (closedBall (0 : E) r₂) u.1) *
-          radialFun (closedBall (0 : E) r₂) u.1 ^ Module.finrank ℝ E) =
+        Real.log (radialFun (closedBall (0 : E) r₁) u.val /
+          radialFun (closedBall (0 : E) r₂) u.val) *
+          radialFun (closedBall (0 : E) r₂) u.val ^ Module.finrank ℝ E) =
       fun _ ↦ Real.log (r₁ / r₂) * r₂ ^ Module.finrank ℝ E := by
       ext u
       rw [radialFun_closedBall hr₁ (norm_sphere_one u),
@@ -491,7 +492,7 @@ theorem dualMixedEntropy_closedBall [Nontrivial E] {r₁ r₂ : ℝ}
     rw [heq, integral_const, smul_eq_mul,
       volumeReal_eq_inv_finrank_mul_integral_radialFun_pow (isStarBody_closedBall hr₂_pos)]
     have heq₂ : (fun u : sphere (0 : E) 1 ↦
-        radialFun (closedBall (0 : E) r₂) u.1 ^ Module.finrank ℝ E) =
+        radialFun (closedBall (0 : E) r₂) u.val ^ Module.finrank ℝ E) =
       fun _ ↦ r₂ ^ Module.finrank ℝ E := by
       ext u
       rw [radialFun_closedBall hr₂_pos.le (norm_sphere_one u)]
@@ -511,15 +512,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The Wulff shape generated by $f : S_E \to \mathbb{R}$:
 $[f] = \{x \in E \mid \forall u \in S_E,\, \langle x, u \rangle \le f(u)\}$. -/
 def wulffShape (f : sphere (0 : E) 1 → ℝ) : Set E :=
-  {x : E | ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ f u}
+  {x : E | ∀ u : sphere (0 : E) 1, ⟪x, u.val⟫ ≤ f u}
 
 /-- Definitional unfolding of `Convex.wulffShape`. -/
 theorem wulffShape_def (f : sphere (0 : E) 1 → ℝ) :
-    wulffShape f = {x : E | ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ f u} := rfl
+    wulffShape f = {x : E | ∀ u : sphere (0 : E) 1, ⟪x, u.val⟫ ≤ f u} := rfl
 
 @[simp, grind =]
 theorem mem_wulffShape_iff {f : sphere (0 : E) 1 → ℝ} {x : E} :
-    x ∈ wulffShape f ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ f u := Iff.rfl
+    x ∈ wulffShape f ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.val⟫ ≤ f u := Iff.rfl
 
 /-- Inclusion monotonicity of the Wulff shape: `f ≤ g` implies `[f] ⊆ [g]`. -/
 theorem wulffShape_le_of_le {f g : sphere (0 : E) 1 → ℝ} (hfg : f ≤ g) :
@@ -535,7 +536,7 @@ theorem convex_wulffShape (f : sphere (0 : E) 1 → ℝ) : Convex ℝ (wulffShap
 
 /-- Every Wulff shape `wulffShape f` is closed. -/
 theorem isClosed_wulffShape (f : sphere (0 : E) 1 → ℝ) : IsClosed (wulffShape f) := by
-  have heq : wulffShape f = ⋂ u : sphere (0 : E) 1, {x : E | ⟪x, u.1⟫ ≤ f u} := by
+  have heq : wulffShape f = ⋂ u : sphere (0 : E) 1, {x : E | ⟪x, u.val⟫ ≤ f u} := by
     ext x
     simp [mem_wulffShape_iff]
   rw [heq]
@@ -544,8 +545,8 @@ theorem isClosed_wulffShape (f : sphere (0 : E) 1 → ℝ) : IsClosed (wulffShap
 
 private theorem closedBall_subset_wulffShape {f : sphere (0 : E) 1 → ℝ} {r : ℝ}
     (hf : ∀ u, r ≤ f u) : closedBall (0 : E) r ⊆ wulffShape f :=
-  fun x hx u ↦ (real_inner_le_norm x u.1).trans <|
-    (by simpa [norm_sphere_one u] using hx : ‖x‖ * ‖u.1‖ ≤ r).trans (hf u)
+  fun x hx u ↦ (real_inner_le_norm x u.val).trans <|
+    (by simpa [norm_sphere_one u] using hx : ‖x‖ * ‖u.val‖ ≤ r).trans (hf u)
 
 private theorem wulffShape_subset_closedBall {f : sphere (0 : E) 1 → ℝ} {R : ℝ} (hR : 0 ≤ R)
     (hf : ∀ u, f u ≤ R) : wulffShape f ⊆ closedBall (0 : E) R := by
@@ -555,7 +556,7 @@ private theorem wulffShape_subset_closedBall {f : sphere (0 : E) 1 → ℝ} {R :
   · let u : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx₀)]⟩
-    have hinner : ⟪x, u.1⟫ = ‖x‖ := by
+    have hinner : ⟪x, u.val⟫ = ‖x‖ := by
       change ⟪x, ‖x‖⁻¹ • x⟫ = ‖x‖
       rw [real_inner_smul_right, real_inner_self_eq_norm_mul_norm, ← mul_assoc,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx₀), one_mul]
@@ -615,20 +616,20 @@ theorem wulffShape_comp_toHomeomorphSphere (g : E ≃ₗᵢ[ℝ] E) (f : sphere 
       ext
       simp
     rw [hgv, toHomeomorphSphere_apply] at h
-    calc ⟪g x, v.1⟫ = ⟪g x, g (g.symm v.1)⟫ := by rw [g.apply_symm_apply]
-      _ = ⟪x, g.symm v.1⟫ := g.inner_map_map x (g.symm v.1)
+    calc ⟪g x, v.val⟫ = ⟪g x, g (g.symm v.val)⟫ := by rw [g.apply_symm_apply]
+      _ = ⟪x, g.symm v.val⟫ := g.inner_map_map x (g.symm v.val)
       _ ≤ f v := h
   · rintro ⟨y, hy, rfl⟩ u
-    have hinner : ⟪g.symm y, u.1⟫ = ⟪y, (toHomeomorphSphere g u).1⟫ := by
+    have hinner : ⟪g.symm y, u.val⟫ = ⟪y, (toHomeomorphSphere g u).val⟫ := by
       rw [toHomeomorphSphere_apply]
-      calc ⟪g.symm y, u.1⟫ = ⟪g (g.symm y), g u.1⟫ := (g.inner_map_map _ _).symm
-        _ = ⟪y, g u.1⟫ := by rw [g.apply_symm_apply]
+      calc ⟪g.symm y, u.val⟫ = ⟪g (g.symm y), g u.val⟫ := (g.inner_map_map _ _).symm
+        _ = ⟪y, g u.val⟫ := by rw [g.apply_symm_apply]
     exact hinner ▸ hy (toHomeomorphSphere g u)
 
 /-- The set-level support function of a nonempty Wulff shape `[f]` is bounded above by `f`:
 $h_{[f]}(u) \le f(u)$. -/
 theorem supportFun_wulffShape_le {f : sphere (0 : E) 1 → ℝ} (hne : (wulffShape f).Nonempty)
-    (u : sphere (0 : E) 1) : supportFun (wulffShape f) u.1 ≤ f u := by
+    (u : sphere (0 : E) 1) : supportFun (wulffShape f) u.val ≤ f u := by
   rw [supportFun_def]
   exact csSup_le (hne.image _) fun _ ⟨_, hx, h⟩ ↦ h ▸ hx u
 
@@ -637,47 +638,47 @@ theorem supportFun_wulffShape_le {f : sphere (0 : E) 1 → ℝ} (hne : (wulffSha
 @[simp]
 theorem wulffShape_supportFun_eq [CompleteSpace E] {K : Set E} (hK : IsCompact K)
     (hconv : Convex ℝ K) (hne : K.Nonempty) :
-    wulffShape (fun u : sphere (0 : E) 1 ↦ supportFun K u.1) = K := by
+    wulffShape (fun u : sphere (0 : E) 1 ↦ supportFun K u.val) = K := by
   ext x
   rw [mem_wulffShape_iff,
     mem_iff_forall_inner_le_supportFun hK.isClosed hconv hne hK.isBounded]
-  refine ⟨fun h y ↦ ?_, fun h u ↦ h u.1⟩
+  refine ⟨fun h y ↦ ?_, fun h u ↦ h u.val⟩
   rcases eq_or_ne y 0 with rfl | hy
   · simp [supportFun_zero_right hne]
   · let u : sphere (0 : E) 1 := ⟨‖y‖⁻¹ • y, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hy)]⟩
-    have hy_eq : y = ‖y‖ • u.1 := by
+    have hy_eq : y = ‖y‖ • u.val := by
       change y = ‖y‖ • (‖y‖⁻¹ • y)
       rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hy), one_smul]
     rw [hy_eq, real_inner_smul_right,
-      supportFun_smul_of_nonneg hne hK.isBounded u.1 (norm_nonneg y)]
+      supportFun_smul_of_nonneg hne hK.isBounded u.val (norm_nonneg y)]
     exact mul_le_mul_of_nonneg_left (h u) (norm_nonneg y)
 
 /-- Idempotency of the Wulff shape at the set level: `[h_{[f]}] = [f]` for continuous `f` with
 nonempty Wulff shape. -/
 theorem wulffShape_supportFun_wulffShape [ProperSpace E] {f : sphere (0 : E) 1 → ℝ}
     (hf : Continuous f) (hne : (wulffShape f).Nonempty) :
-    wulffShape (fun u : sphere (0 : E) 1 ↦ supportFun (wulffShape f) u.1) = wulffShape f :=
+    wulffShape (fun u : sphere (0 : E) 1 ↦ supportFun (wulffShape f) u.val) = wulffShape f :=
   wulffShape_supportFun_eq (isCompact_wulffShape hf) (convex_wulffShape f) hne
 
 /-- Spherical half-space characterization of a convex body `K : ConvexBody E`:
 `x ∈ K ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ K.innerSupportFun u.1`. -/
 private lemma mem_convexBody_iff_forall_sphere_inner_le [CompleteSpace E] (K : ConvexBody E)
-    {x : E} : x ∈ K ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ K.innerSupportFun u.1 := by
+    {x : E} : x ∈ K ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.val⟫ ≤ K.innerSupportFun u.val := by
   have h := congrArg (x ∈ ·) (wulffShape_supportFun_eq K.isCompact K.convex K.nonempty)
   simpa [supportFun_eq_innerSupportFun] using h.symm
 
 /-- A convex body is recovered as the Wulff shape of its support function: `[h_K] = K`. -/
 @[simp]
 theorem wulffShape_innerSupportFun_eq [CompleteSpace E] (K : ConvexBody E) :
-    wulffShape (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.1) = (K : Set E) := by
+    wulffShape (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.val) = (K : Set E) := by
   ext x
   exact (mem_convexBody_iff_forall_sphere_inner_le K).symm
 
 /-- Continuity of `u ↦ K.innerSupportFun u.1` on the unit sphere. -/
 theorem continuous_innerSupportFun_sphere (K : ConvexBody E) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.1) := by
+    Continuous (fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.val) := by
   have hlip : ∃ C : ℝ, ∀ u v : E,
       |K.innerSupportFun u - K.innerSupportFun v| ≤ C * ‖u - v‖ := by
     obtain ⟨R, hR⟩ := K.isCompact.isBounded.subset_closedBall 0
@@ -710,12 +711,12 @@ theorem continuous_innerSupportFun_sphere (K : ConvexBody E) :
   have hCpos : 0 < max C 1 := lt_of_lt_of_le zero_lt_one (le_max_right C 1)
   refine ⟨ε / max C 1, div_pos hε hCpos, fun {u} hu ↦ ?_⟩
   rw [Real.dist_eq]
-  have hle := hC u.1 u₀.1
-  have hdist : ‖u.1 - u₀.1‖ < ε / max C 1 := by
+  have hle := hC u.val u₀.val
+  have hdist : ‖u.val - u₀.val‖ < ε / max C 1 := by
     simpa [Subtype.dist_eq, dist_eq_norm] using hu
-  calc |K.innerSupportFun u.1 - K.innerSupportFun u₀.1|
-      ≤ C * ‖u.1 - u₀.1‖ := hle
-    _ ≤ max C 1 * ‖u.1 - u₀.1‖ :=
+  calc |K.innerSupportFun u.val - K.innerSupportFun u₀.val|
+      ≤ C * ‖u.val - u₀.val‖ := hle
+    _ ≤ max C 1 * ‖u.val - u₀.val‖ :=
         mul_le_mul_of_nonneg_right (le_max_left C 1) (norm_nonneg _)
     _ < max C 1 * (ε / max C 1) := mul_lt_mul_of_pos_left hdist hCpos
     _ = ε := mul_div_cancel₀ ε hCpos.ne'
@@ -740,7 +741,7 @@ theorem coe_wulffShapeBody [ProperSpace E] (f : C(sphere (0 : E) 1, ℝ)) (hf : 
 @[simp, grind =]
 theorem mem_wulffShapeBody_iff [ProperSpace E] {f : C(sphere (0 : E) 1, ℝ)}
     {hf : ∀ u, 0 < f u} {x : E} :
-    x ∈ wulffShapeBody f hf ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.1⟫ ≤ f u := Iff.rfl
+    x ∈ wulffShapeBody f hf ↔ ∀ u : sphere (0 : E) 1, ⟪x, u.val⟫ ≤ f u := Iff.rfl
 
 /-- The origin lies in the interior of every `wulffShapeBody f hf`. -/
 theorem zero_mem_interior_wulffShapeBody [ProperSpace E] (f : C(sphere (0 : E) 1, ℝ))
@@ -751,13 +752,13 @@ theorem zero_mem_interior_wulffShapeBody [ProperSpace E] (f : C(sphere (0 : E) 1
 /-- The support function of `[f]` is bounded above by `f`: $h_{[f]}(u) \le f(u)$. -/
 theorem innerSupportFun_wulffShapeBody_le [ProperSpace E] (f : C(sphere (0 : E) 1, ℝ))
     (hf : ∀ u, 0 < f u) (u : sphere (0 : E) 1) :
-    (wulffShapeBody f hf).innerSupportFun u.1 ≤ f u :=
+    (wulffShapeBody f hf).innerSupportFun u.val ≤ f u :=
   ConvexBody.innerSupportFun_le_iff.mpr fun _ hx ↦ hx u
 
 /-- Every convex body containing `0` in its interior satisfies `wulffShapeBody h_K = K`. -/
 theorem wulffShapeBody_innerSupportFun_eq [ProperSpace E] (K : ConvexBody E)
-    (hf : ∀ u : sphere (0 : E) 1, 0 < K.innerSupportFun u.1) :
-    wulffShapeBody ⟨fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.1,
+    (hf : ∀ u : sphere (0 : E) 1, 0 < K.innerSupportFun u.val) :
+    wulffShapeBody ⟨fun u : sphere (0 : E) 1 ↦ K.innerSupportFun u.val,
       continuous_innerSupportFun_sphere K⟩ hf = K := by
   ext x
   exact (mem_convexBody_iff_forall_sphere_inner_le K).symm
@@ -765,8 +766,8 @@ theorem wulffShapeBody_innerSupportFun_eq [ProperSpace E] (K : ConvexBody E)
 /-- Idempotency of the Wulff shape: `[h_{[f]}] = [f]`. -/
 theorem wulffShapeBody_wulffShapeBody [ProperSpace E] (f : C(sphere (0 : E) 1, ℝ))
     (hf : ∀ u, 0 < f u)
-    (hf' : ∀ u : sphere (0 : E) 1, 0 < (wulffShapeBody f hf).innerSupportFun u.1) :
-    wulffShapeBody ⟨fun u : sphere (0 : E) 1 ↦ (wulffShapeBody f hf).innerSupportFun u.1,
+    (hf' : ∀ u : sphere (0 : E) 1, 0 < (wulffShapeBody f hf).innerSupportFun u.val) :
+    wulffShapeBody ⟨fun u : sphere (0 : E) 1 ↦ (wulffShapeBody f hf).innerSupportFun u.val,
       continuous_innerSupportFun_sphere (wulffShapeBody f hf)⟩ hf' = wulffShapeBody f hf :=
   wulffShapeBody_innerSupportFun_eq (wulffShapeBody f hf) hf'
 
@@ -790,8 +791,8 @@ theorem dualMixedVolume_empty_finTwo :
       (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) = 0 := by
   rw [dualMixedVolume_def]
   have hzero : (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-      radialFun (∅ : Set (EuclideanSpace ℝ (Fin 2))) u.1 ^ (1 : ℝ) *
-        radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.1 ^
+      radialFun (∅ : Set (EuclideanSpace ℝ (Fin 2))) u.val ^ (1 : ℝ) *
+        radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.val ^
           ((Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) - 1)) = fun _ ↦ 0 := by
     ext u
     simp [radialFun_empty]

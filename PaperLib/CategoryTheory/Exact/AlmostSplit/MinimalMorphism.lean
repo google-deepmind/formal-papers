@@ -2,15 +2,20 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
-public import TauCeti.CategoryTheory.AlmostSplit.Irreducible
+public import TauCeti.CategoryTheory.AlmostSplit.Irreducible.Basic
+public import TauCeti.CategoryTheory.AlmostSplit.Irreducible.Criterion
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.CategoryTheory.AlmostSplit.Completion
 import TauCeti.CategoryTheory.AlmostSplit.Equivalence
+import TauCeti.CategoryTheory.AlmostSplit.Minimal
+import TauCeti.CategoryTheory.Minimal
 
 /-!
 # Right and Left Minimal Morphisms, Minimal Decompositions, and Sink/Source Morphisms
@@ -71,6 +76,9 @@ and almost-split sequences. All results are proved under standard Lean axioms.
   227–236, `doi:10.1090/conm/229/03321`.
 - H. Krause, *Homological Theory of Representations*, Cambridge University Press, 2021,
   `doi:10.1017/9781108979108`.
+* Raymundo Bautista Ramos, Verónica Cifuentes Vargas, *On the Auslander-Reiten quiver for the
+  category of representations of partially ordered sets with an involution*, arXiv:2207.05311
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -488,7 +496,7 @@ private theorem exists_iso_biprod_isRightMinimal_biproduct (n : ℕ) :
     classical
     obtain ⟨j, e₀, he₀⟩ := exists_biprod_shrink_of_not_isRightMinimal P hP f hmin
     obtain ⟨X₁, X₀', f₁, e₁, hf₁, he₁⟩ := ih _ (hn ▸ Fintype.card_subtype_lt (x := j) (by simp))
-      (Subtype.restrict (· ≠ j) P) rfl (fun k ↦ hP k.1) (biproduct.fromSubtype P (· ≠ j) ≫ f)
+      (Subtype.restrict (· ≠ j) P) rfl (fun k ↦ hP k.val) (biproduct.fromSubtype P (· ≠ j) ≫ f)
     let e : X₁ ⊞ (X₀' ⊞ P j) ≅ ⨁ P :=
       (biprod.associator X₁ X₀' (P j)).symm ≪≫ biprod.mapIso e₁ (Iso.refl (P j)) ≪≫ e₀
     refine ⟨X₁, X₀' ⊞ P j, f₁, e, hf₁, ?_⟩
@@ -718,7 +726,8 @@ theorem IsSinkMorphism.isIso_of_comp_eq {X X' Y : C} {f : X ⟶ Y} {g : X' ⟶ Y
 theorem IsSinkMorphism.exists_iso {X X' Y : C} {f : X ⟶ Y} {g : X' ⟶ Y}
     (hf : IsSinkMorphism f) (hg : IsSinkMorphism g) : ∃ e : X ≅ X', e.hom ≫ g = f :=
   hf.isRightAlmostSplit.exists_iso_of_minimal hg.isRightAlmostSplit
-    (fun _ hu ↦ hf.isRightMinimal hu) (fun _ hu ↦ hg.isRightMinimal hu)
+    (TauCeti.IsRightMinimal.mk fun _ hu ↦ hf.isRightMinimal hu)
+    (TauCeti.IsRightMinimal.mk fun _ hu ↦ hg.isRightMinimal hu)
 
 /-- **Universal retract property of sink morphisms**: a sink morphism `f : X ⟶ Y` is a retract of
 every right almost split morphism `g : X' ⟶ Y`, via a split epimorphism `p : X' ⟶ X`. -/
@@ -761,12 +770,14 @@ theorem IsSourceMorphism.exists_isSplitMono_of_isLeftAlmostSplit {X Y : C} {f : 
 /-- A sink morphism that is not a split monomorphism is an irreducible morphism. -/
 theorem IsSinkMorphism.isIrreducibleMorphism {X Y : C} {f : X ⟶ Y}
     (hf : IsSinkMorphism f) (hnot : ¬ IsSplitMono f) : TauCeti.IsIrreducibleMorphism f :=
-  hf.isRightAlmostSplit.isIrreducibleMorphism_of_minimal hnot fun _ hu ↦ hf.isRightMinimal hu
+  hf.isRightAlmostSplit.isIrreducibleMorphism_of_minimal hnot
+    (TauCeti.IsRightMinimal.mk fun _ hu ↦ hf.isRightMinimal hu)
 
 /-- A source morphism that is not a split epimorphism is an irreducible morphism. -/
 theorem IsSourceMorphism.isIrreducibleMorphism {X Y : C} {f : X ⟶ Y}
     (hf : IsSourceMorphism f) (hnot : ¬ IsSplitEpi f) : TauCeti.IsIrreducibleMorphism f :=
-  hf.isLeftAlmostSplit.isIrreducibleMorphism_of_minimal hnot fun _ hu ↦ hf.isLeftMinimal hu
+  hf.isLeftAlmostSplit.isIrreducibleMorphism_of_minimal hnot
+    (TauCeti.IsLeftMinimal.mk fun _ hu ↦ hf.isLeftMinimal hu)
 end SinkSource
 
 namespace Functor
@@ -813,15 +824,13 @@ variable [Balanced C]
 
 /-- In a balanced preadditive category, the final map `S.g` of an almost-split sequence is a sink
 morphism. -/
-theorem isSinkMorphism_g (hS : S.IsAlmostSplit) : IsSinkMorphism S.g := by
-  have := hS.isLeftAlmostSplit_f.isLocalRing_end
-  exact ⟨fun u hu ↦ hS.isIso_of_comp_g_eq u hu, hS.isRightAlmostSplit_g⟩
+theorem isSinkMorphism_g (hS : S.IsAlmostSplit) : IsSinkMorphism S.g :=
+  ⟨fun _ hu ↦ hS.isRightMinimal_g.isIso _ hu, hS.isRightAlmostSplit_g⟩
 
 /-- In a balanced preadditive category, the initial map `S.f` of an almost-split sequence is a
 source morphism. -/
-theorem isSourceMorphism_f (hS : S.IsAlmostSplit) : IsSourceMorphism S.f := by
-  have := hS.isRightAlmostSplit_g.isLocalRing_end
-  exact ⟨fun u hu ↦ hS.isIso_of_f_comp_eq u hu, hS.isLeftAlmostSplit_f⟩
+theorem isSourceMorphism_f (hS : S.IsAlmostSplit) : IsSourceMorphism S.f :=
+  ⟨fun _ hu ↦ hS.isLeftMinimal_f.isIso _ hu, hS.isLeftAlmostSplit_f⟩
 
 /-- An isomorphism between the left-hand ends of two almost-split sequences extends to a morphism
 of short complexes between them. -/
@@ -864,14 +873,16 @@ sequence. -/
 theorem IsSinkMorphism.isAlmostSplit_kernelSequence [EnoughProjectives C]
     (hf : IsSinkMorphism f) (hY : ¬ Projective Y) :
     (ShortComplex.kernelSequence f).IsAlmostSplit :=
-  hf.isRightAlmostSplit.isAlmostSplit_kernelSequence hY fun _ hu ↦ hf.isRightMinimal hu
+  hf.isRightAlmostSplit.isAlmostSplit_kernelSequence hY
+    (TauCeti.IsRightMinimal.mk fun _ hu ↦ hf.isRightMinimal hu)
 
 /-- Taking the cokernel of a source morphism out of a non-injective object yields an almost-split
 sequence. -/
 theorem IsSourceMorphism.isAlmostSplit_cokernelSequence [EnoughInjectives C]
     (hf : IsSourceMorphism f) (hX : ¬ Injective X) :
     (ShortComplex.cokernelSequence f).IsAlmostSplit :=
-  hf.isLeftAlmostSplit.isAlmostSplit_cokernelSequence hX fun _ hu ↦ hf.isLeftMinimal hu
+  hf.isLeftAlmostSplit.isAlmostSplit_cokernelSequence hX
+    (TauCeti.IsLeftMinimal.mk fun _ hu ↦ hf.isLeftMinimal hu)
 end AbelianCompletion
 
 /-! ### Existence of sink and source morphisms in Krull–Schmidt categories -/

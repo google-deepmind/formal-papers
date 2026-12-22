@@ -37,6 +37,11 @@ bifurcation along an analytic reference curve $\gamma(\lambda)$.
 - `Bifurcation.exists_analyticOnNhd_crandallRabinowitz_planarTranscriticalMap`,
   `Bifurcation.exists_analyticOnNhd_crandallRabinowitz_coupledQuadraticMap`: domain-authentic
   planar real-analytic bifurcation witnesses.
+
+## References
+
+* Yuri Cacchiò, *Local Bifurcations from Single-Mode Traveling Waves in the Filamentation
+  Equation*, arXiv:2609.23145 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

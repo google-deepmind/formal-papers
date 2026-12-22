@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation
 public import TauCeti.Analysis.Semigroups.Group.Generator
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Semigroups.Generator.Neg
@@ -17,26 +18,42 @@ For a strongly continuous semigroup `S₀` on a real Banach space `X` with gener
 bounded perturbation `H : X →L[ℝ] X`, this module constructs the Dyson–Phillips iterated
 strong-integral operators `S₀.dysonPhillipsTerm H n t : X →L[ℝ] X` via `X`-valued Bochner
 integrals (avoiding operator-space integration for merely strongly continuous semigroups), proves
-their continuity on `[0, ∞)` and factorial operator-norm bounds, establishes operator-norm
-convergence `∑' n, S₀.dysonPhillipsTerm H n t = S.realOperator t` whenever `S` has generator
-`H + A` together with the Hille–Phillips truncation remainder estimates (and sharpness of the
-`‖x‖` factor), proves Hahn–Banach preservation of closed convex cones and closed submodules under
-Bochner integrals and Dyson–Phillips series, constructs bounded perturbations of `C₀`-groups
-`U.perturb H` with two-sided growth bounds, and records spectral-shift resolvent identities.
+their continuity on `[0, ∞)`, factorial operator-norm bounds, and Chapman–Kolmogorov convolution
+law, establishes operator-norm convergence `∑' n, S₀.dysonPhillipsTerm H n t = S.realOperator t`
+and compact-time uniform orbit convergence whenever `S` has generator `H + A` together with the
+exact integral remainder recursion, two-growth-bound and Hille–Phillips truncation remainder
+estimates (and sharpness of the `‖x‖` factor), proves closed-form formulas for commuting
+perturbations and scalar shifts, proves Hahn–Banach preservation of closed convex cones and closed
+submodules under Bochner integrals and Dyson–Phillips series, constructs bounded perturbations of
+`C₀`-groups `U.perturb H` with two-sided growth bounds, and records spectral-shift resolvent
+identities. All theorems are proved under standard Lean axioms.
 
 ## Main declarations
 
 * `StronglyContinuousSemigroup.dysonPhillipsTerm`, `continuousOn_dysonPhillipsTerm_apply`,
   `StronglyContinuousSemigroup.norm_dysonPhillipsTerm_le`,
-  `ContractionSemigroup.norm_dysonPhillipsTerm_le`: recursive strong Bochner-integral
-  Dyson–Phillips terms, continuity on `[0, ∞)`, and factorial operator-norm bounds.
-* `StronglyContinuousSemigroup.summable_dysonPhillipsTerm`,
+  `ContractionSemigroup.norm_dysonPhillipsTerm_le`,
+  `StronglyContinuousSemigroup.dysonPhillipsTerm_add`: recursive strong Bochner-integral
+  Dyson–Phillips terms, continuity on `[0, ∞)`, factorial operator-norm bounds, and
+  Chapman–Kolmogorov convolution identity.
+* `StronglyContinuousSemigroup.summable_norm_dysonPhillipsTerm`,
+  `StronglyContinuousSemigroup.summable_dysonPhillipsTerm`,
   `StronglyContinuousSemigroup.hasSum_dysonPhillipsTerm_of_generator_eq_vadd`,
+  `StronglyContinuousSemigroup.hasSum_dysonPhillipsTerm`,
   `StronglyContinuousSemigroup.realOperator_eq_tsum_dysonPhillipsTerm`,
+  `StronglyContinuousSemigroup.realOperator_sub_sum_dysonPhillipsTerm_apply_eq`,
   `StronglyContinuousSemigroup.norm_realOperator_sub_sum_dysonPhillipsTerm_le`,
+  `StronglyContinuousSemigroup.norm_realOperator_sub_sum_dysonPhillipsTerm_le_of_growthBounds`,
+  `StronglyContinuousSemigroup.hasGrowthBound_of_generator_eq_vadd`,
+  `StronglyContinuousSemigroup.tendstoUniformlyOn_sum_dysonPhillipsTerm_apply`,
+  `StronglyContinuousSemigroup.exists_stronglyContinuousSemigroup_hasSum_dysonPhillipsTerm`,
   `ContractionSemigroup.norm_realOperator_sub_sum_dysonPhillipsTerm_le`,
-  `ContractionSemigroup.norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le`: operator-norm
-  series convergence and Hille–Phillips truncation remainder bounds.
+  `ContractionSemigroup.norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le`: operator-norm and
+  compact-time uniform series convergence, exact remainder recursion, quantitative remainder
+  bounds, and bounded-perturbation generation with series expansion.
+* `StronglyContinuousSemigroup.dysonPhillipsTerm_eq_of_commutesWith`,
+  `StronglyContinuousSemigroup.dysonPhillipsTerm_smul_id`: closed-form commuting perturbation and
+  scalar-shift Dyson–Phillips operators.
 * `MeasureTheory.mem_closed_convexCone_of_integrable`,
   `StronglyContinuousSemigroup.dysonPhillipsTerm_mapsTo_closed_convexCone`,
   `StronglyContinuousSemigroup.mapsTo_closed_convexCone_of_generator_eq_vadd`,
@@ -52,8 +69,26 @@ Bochner integrals and Dyson–Phillips series, constructs bounded perturbations 
   `StronglyContinuousSemigroup.resolvent_expShift_eq`,
   `StronglyContinuousSemigroup.resolventFun_expShift_eq`: exponential-shift resolvent identities.
 * `OperatorSemigroup.dysonPhillipsTerm_id_eq`,
+  `OperatorSemigroup.dysonPhillipsTerm_id_smul_id_eq`,
   `OperatorSemigroup.not_norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le_without_norm`:
-  exact factorial witness on `ℝ` and concrete sharpness counterexample omitting `‖x‖`.
+  exact factorial and scalar exponential witnesses on `ℝ` and concrete sharpness counterexample
+  omitting `‖x‖`.
+
+## References
+
+* K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*, Graduate
+  Texts in Mathematics 194, Springer, New York, 2000, Chapter III, Section 1,
+  doi:10.1007/b97696.
+* E. Hille and R. S. Phillips, *Functional Analysis and Semi-Groups*, Colloquium Publications 31,
+  American Mathematical Society, Providence, RI, 1957 (reprinted 1996),
+  doi:10.1090/coll/031.
+* R. S. Phillips, *Perturbation theory for semi-groups of linear operators*, Trans. Amer. Math.
+  Soc. 74 (1953), no. 2, 199–221, doi:10.1090/s0002-9947-1953-0054167-3.
+* A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
+  Applied Mathematical Sciences 44, Springer, New York, 1983, Chapter 3,
+  doi:10.1007/978-1-4612-5561-1.
+* Adolf Mirotin, *Some remarks on the solution of the cell growth equation*, arXiv:2307.03255
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,21 +198,21 @@ private def dysonPhillipsAux (S₀ : StronglyContinuousSemigroup X) (H : X →L[
     let nextOp : ℝ → X →L[ℝ] X := fun t ↦
       if ht : t ≤ 0 then 0
       else LinearMap.mkContinuous
-        { toFun := fun x ↦ ∫ s in Ioc 0 t, S₀.realOperator (t - s) (H (prev.1 s x))
+        { toFun := fun x ↦ ∫ s in Ioc 0 t, S₀.realOperator (t - s) (H (prev.val s x))
           map_add' := fun x y ↦ by
             have hx := integrableOn_Ioc_of_continuousOn_Icc t
-              (continuousOn_conv_step S₀ H (prev.2.1 x) t)
+              (continuousOn_conv_step S₀ H (prev.property.1 x) t)
             have hy := integrableOn_Ioc_of_continuousOn_Icc t
-              (continuousOn_conv_step S₀ H (prev.2.1 y) t)
+              (continuousOn_conv_step S₀ H (prev.property.1 y) t)
             simpa only [map_add] using integral_add hx hy
           map_smul' := fun c x ↦ by
             simp only [RingHom.id_apply, map_smul]
-            exact integral_smul c fun s ↦ S₀.realOperator (t - s) (H (prev.1 s x)) }
+            exact integral_smul c fun s ↦ S₀.realOperator (t - s) (H (prev.val s x)) }
         (M₀ ^ (n + 2) * ‖H‖ ^ (n + 1) * t ^ (n + 1) / ((n + 1).factorial : ℝ) * Real.exp (ω₀ * t))
-        (norm_op_conv_step_le S₀ hb₀ H prev.2.1 (prev.2.2 hb₀) (not_le.mp ht).le)
+        (norm_op_conv_step_le S₀ hb₀ H prev.property.1 (prev.property.2 hb₀) (not_le.mp ht).le)
     ⟨nextOp, ⟨fun x ↦ by
         refine (S₀.continuousOn_duhamel
-          (H.continuous.comp_continuousOn (prev.2.1 x)) 0).congr fun t ht ↦ ?_
+          (H.continuous.comp_continuousOn (prev.property.1 x)) 0).congr fun t ht ↦ ?_
         rw [S₀.duhamel_apply, ContinuousLinearMap.map_zero, zero_add]
         dsimp only [nextOp]; split_ifs with hle
         · obtain rfl : t = 0 := le_antisymm hle ht; simp
@@ -187,7 +222,7 @@ private def dysonPhillipsAux (S₀ : StronglyContinuousSemigroup X) (H : X →L[
         dsimp only [nextOp]; split_ifs with hle
         · rw [norm_zero]; positivity
         · exact ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-            (norm_op_conv_step_le S₀ hb H prev.2.1 (prev.2.2 hb) ht)⟩⟩
+            (norm_op_conv_step_le S₀ hb H prev.property.1 (prev.property.2 hb) ht)⟩⟩
 
 namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 
@@ -195,7 +230,7 @@ namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 with `S₀` and `H`, defined by `n = 0 ↦ S₀.realOperator t`, `0` for `t ≤ 0` when `n ≥ 1`, and the
 `X`-valued Bochner integral `∫ s in (0, t], S₀.realOperator (t - s) (H (S_n(s) x))` for `t > 0`. -/
 def dysonPhillipsTerm (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X)
-    (n : ℕ) (t : ℝ) : X →L[ℝ] X := (dysonPhillipsAux S₀ H n).1 t
+    (n : ℕ) (t : ℝ) : X →L[ℝ] X := (dysonPhillipsAux S₀ H n).val t
 
 /-- Recursive pointwise characterization of `StronglyContinuousSemigroup.dysonPhillipsTerm`. -/
 theorem dysonPhillipsTerm_def (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X)
@@ -260,7 +295,7 @@ theorem dysonPhillipsTerm_zero_perturbation_succ (S₀ : StronglyContinuousSemig
 theorem continuousOn_dysonPhillipsTerm_apply (S₀ : StronglyContinuousSemigroup X)
     (H : X →L[ℝ] X) (n : ℕ) (x : X) :
     ContinuousOn (fun t ↦ S₀.dysonPhillipsTerm H n t x) (Set.Ici 0) :=
-  (dysonPhillipsAux S₀ H n).2.1 x
+  (dysonPhillipsAux S₀ H n).property.1 x
 
 /-- Bochner integrability of the Dyson–Phillips convolution integrand on `(0, t]`. -/
 theorem integrableOn_dysonPhillipsTerm_convolution (S₀ : StronglyContinuousSemigroup X)
@@ -275,7 +310,7 @@ theorem norm_dysonPhillipsTerm_le (S₀ : StronglyContinuousSemigroup X) {ω M :
     (hb : S₀.HasGrowthBound ω M) (H : X →L[ℝ] X) (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     ‖S₀.dysonPhillipsTerm H n t‖ ≤
       M ^ (n + 1) * ‖H‖ ^ n * t ^ n / (n.factorial : ℝ) * Real.exp (ω * t) :=
-  (dysonPhillipsAux S₀ H n).2.2 hb ht
+  (dysonPhillipsAux S₀ H n).property.2 hb ht
 
 /-- Factorial vector-norm bound under `S₀.HasGrowthBound ω M` and `0 ≤ t`. -/
 theorem norm_dysonPhillipsTerm_apply_le (S₀ : StronglyContinuousSemigroup X) {ω M : ℝ}
@@ -298,6 +333,118 @@ theorem norm_dysonPhillipsTerm_apply_le_of_hasGrowthBound_zero_one
     (H : X →L[ℝ] X) (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : X) :
     ‖S₀.dysonPhillipsTerm H n t x‖ ≤ ‖H‖ ^ n * t ^ n / (n.factorial : ℝ) * ‖x‖ := by
   simpa using S₀.norm_dysonPhillipsTerm_apply_le hb H n ht x
+
+/-- For every real time `t : ℝ`, `(S₀.dysonPhillipsTerm H (n + 1) t) x` equals the `X`-valued
+Bochner integral of `s ↦ S₀.realOperator (t - s) (H (S₀.dysonPhillipsTerm H n s x))` over `(0, t]`,
+vanishing automatically for `t ≤ 0` since `(0, t] = ∅`. -/
+theorem dysonPhillipsTerm_succ_apply_eq_setIntegral (S₀ : StronglyContinuousSemigroup X)
+    (H : X →L[ℝ] X) (n : ℕ) (t : ℝ) (x : X) :
+    S₀.dysonPhillipsTerm H (n + 1) t x =
+      ∫ s in Set.Ioc 0 t, S₀.realOperator (t - s) (H (S₀.dysonPhillipsTerm H n s x)) := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [S₀.dysonPhillipsTerm_succ_of_nonpos H n ht, zero_apply,
+      Set.Ioc_eq_empty (not_lt.mpr ht), setIntegral_empty]
+  · exact S₀.dysonPhillipsTerm_succ_apply H n ht.le x
+
+/-- First-order Dyson–Phillips correction formula at `n = 1` for every real time `t : ℝ`. -/
+theorem dysonPhillipsTerm_one_apply (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X)
+    (t : ℝ) (x : X) :
+    S₀.dysonPhillipsTerm H 1 t x =
+      ∫ s in Set.Ioc 0 t, S₀.realOperator (t - s) (H (S₀.realOperator s x)) := by
+  simp only [dysonPhillipsTerm_succ_apply_eq_setIntegral, dysonPhillipsTerm_zero]
+
+/-- At nonpositive time `t ≤ 0`, `S₀.dysonPhillipsTerm H n t` equals `id` at `n = 0` and `0` at
+`n ≥ 1`. -/
+theorem dysonPhillipsTerm_of_nonpos (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X)
+    (n : ℕ) {t : ℝ} (ht : t ≤ 0) :
+    S₀.dysonPhillipsTerm H n t = if n = 0 then ContinuousLinearMap.id ℝ X else 0 := by
+  cases n with
+  | zero => simp [S₀.realOperator_of_nonpos ht]
+  | succ m => simp [S₀.dysonPhillipsTerm_succ_of_nonpos H m ht]
+
+/-- At `t = 0`, `S₀.dysonPhillipsTerm H n 0` equals `id` at `n = 0` and `0` at `n ≥ 1`. -/
+theorem dysonPhillipsTerm_at_zero (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X) (n : ℕ) :
+    S₀.dysonPhillipsTerm H n 0 = if n = 0 then ContinuousLinearMap.id ℝ X else 0 :=
+  S₀.dysonPhillipsTerm_of_nonpos H n le_rfl
+
+/-- Chapman–Kolmogorov convolution identity for Dyson–Phillips operators at nonnegative times:
+`S₀.dysonPhillipsTerm H n (s + t) =
+  ∑ k ∈ Finset.range (n + 1),
+    (S₀.dysonPhillipsTerm H k s).comp (S₀.dysonPhillipsTerm H (n - k) t)`. -/
+theorem dysonPhillipsTerm_add (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X) (n : ℕ)
+    {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    S₀.dysonPhillipsTerm H n (s + t) =
+      ∑ k ∈ Finset.range (n + 1),
+        (S₀.dysonPhillipsTerm H k s).comp (S₀.dysonPhillipsTerm H (n - k) t) := by
+  induction n generalizing s t with
+  | zero =>
+    simp only [zero_add, Finset.range_one, Finset.sum_singleton, Nat.sub_self,
+      dysonPhillipsTerm_zero, S₀.realOperator_add s t hs ht]
+  | succ n ih =>
+    ext x
+    rw [sum_apply, Finset.sum_range_succ']
+    simp only [Nat.sub_zero, ContinuousLinearMap.comp_apply, dysonPhillipsTerm_zero,
+      dysonPhillipsTerm_succ_apply_eq_setIntegral]
+    have hint := S₀.integrableOn_dysonPhillipsTerm_convolution H n (s + t) x
+    have hunion : Set.Ioc 0 (s + t) = Set.Ioc 0 t ∪ Set.Ioc t (s + t) :=
+      (Set.Ioc_union_Ioc_eq_Ioc ht (by linarith)).symm
+    have hdisj : Disjoint (Set.Ioc 0 t) (Set.Ioc t (s + t)) := Set.Ioc_disjoint_Ioc_of_le le_rfl
+    rw [hunion, setIntegral_union hdisj measurableSet_Ioc
+      (hint.mono_set (Set.Ioc_subset_Ioc_right (by linarith)))
+      (hint.mono_set (Set.Ioc_subset_Ioc_left ht))]
+    have hfirst :
+        (∫ r in Set.Ioc 0 t, S₀.realOperator (s + t - r) (H (S₀.dysonPhillipsTerm H n r x))) =
+          S₀.realOperator s
+            (∫ r in Set.Ioc 0 t, S₀.realOperator (t - r) (H (S₀.dysonPhillipsTerm H n r x))) := by
+      have hint_t := S₀.integrableOn_dysonPhillipsTerm_convolution H n t x
+      rw [← (S₀.realOperator s).integral_comp_comm hint_t]
+      refine setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
+      rw [← S₀.realOperator_add_apply s (t - r) hs (sub_nonneg.mpr hr.2),
+        show s + (t - r) = s + t - r by ring]
+    have hsecond :
+        (∫ r in Set.Ioc t (s + t),
+          S₀.realOperator (s + t - r) (H (S₀.dysonPhillipsTerm H n r x))) =
+          ∑ k ∈ Finset.range (n + 1),
+            ∫ τ in Set.Ioc 0 s,
+              S₀.realOperator (s - τ)
+                (H (S₀.dysonPhillipsTerm H k τ (S₀.dysonPhillipsTerm H (n - k) t x))) := by
+      have hshift :
+          (∫ r in Set.Ioc t (s + t),
+            S₀.realOperator (s + t - r) (H (S₀.dysonPhillipsTerm H n r x))) =
+            ∫ τ in Set.Ioc 0 s,
+              S₀.realOperator (s - τ) (H (S₀.dysonPhillipsTerm H n (τ + t) x)) := by
+        let G : ℝ → X := fun τ ↦
+          S₀.realOperator (s - τ) (H (S₀.dysonPhillipsTerm H n (τ + t) x))
+        have hpt :
+            (Set.Ioc t (s + t)).indicator
+              (fun r ↦ S₀.realOperator (s + t - r) (H (S₀.dysonPhillipsTerm H n r x))) =
+                fun r ↦ (Set.Ioc 0 s).indicator G (r - t) := by
+          ext r
+          by_cases hr : r ∈ Set.Ioc t (s + t)
+          · have hsub : r - t ∈ Set.Ioc 0 s := ⟨sub_pos.mpr hr.1, by linarith [hr.2]⟩
+            simp only [Set.indicator_of_mem hr, Set.indicator_of_mem hsub, G, sub_add_cancel,
+              show s - (r - t) = s + t - r by ring]
+          · have hsub : r - t ∉ Set.Ioc 0 s :=
+              fun h ↦ hr ⟨by linarith [h.1], by linarith [h.2]⟩
+            simp only [Set.indicator_of_notMem hr, Set.indicator_of_notMem hsub]
+        rw [← integral_indicator measurableSet_Ioc, hpt,
+          integral_sub_right_eq_self (fun τ ↦ (Set.Ioc 0 s).indicator G τ) t,
+          integral_indicator measurableSet_Ioc]
+      rw [hshift]
+      have hpt_ih : ∀ τ ∈ Set.Ioc 0 s,
+          S₀.realOperator (s - τ) (H (S₀.dysonPhillipsTerm H n (τ + t) x)) =
+            ∑ k ∈ Finset.range (n + 1),
+              S₀.realOperator (s - τ)
+                (H (S₀.dysonPhillipsTerm H k τ (S₀.dysonPhillipsTerm H (n - k) t x))) := by
+        intro τ hτ
+        have hih := DFunLike.congr_fun (ih (le_of_lt hτ.1) ht) x
+        rw [sum_apply] at hih; rw [hih, map_sum, map_sum]; rfl
+      rw [setIntegral_congr_fun measurableSet_Ioc hpt_ih, integral_finsetSum]
+      exact fun k _ ↦ S₀.integrableOn_dysonPhillipsTerm_convolution H k s
+        (S₀.dysonPhillipsTerm H (n - k) t x)
+    rw [hfirst, hsecond, add_comm]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ ↦ by simp only [Nat.succ_sub_succ_eq_sub]
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
 
@@ -391,18 +538,24 @@ private lemma norm_iteratedDuhamelRemainder_le (S₀ S : StronglyContinuousSemig
 
 namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 
-/-- Operator-norm summability of `fun n ↦ S₀.dysonPhillipsTerm H n t` in `X →L[ℝ] X`. -/
-theorem summable_dysonPhillipsTerm (S₀ : StronglyContinuousSemigroup X)
-    (H : X →L[ℝ] X) (t : ℝ) : Summable (fun n ↦ S₀.dysonPhillipsTerm H n t) := by
+/-- Absolute operator-norm summability of `fun n ↦ ‖S₀.dysonPhillipsTerm H n t‖` for all
+`t : ℝ`. -/
+theorem summable_norm_dysonPhillipsTerm (S₀ : StronglyContinuousSemigroup X)
+    (H : X →L[ℝ] X) (t : ℝ) : Summable (fun n : ℕ ↦ ‖S₀.dysonPhillipsTerm H n t‖) := by
   rcases lt_or_ge t 0 with ht | ht
   · refine summable_of_ne_finset_zero (s := {0}) fun n hn ↦ ?_
     rcases n with _ | n
     · exact absurd (Finset.mem_singleton_self 0) hn
-    · exact S₀.dysonPhillipsTerm_succ_of_nonpos H n ht.le
+    · rw [S₀.dysonPhillipsTerm_succ_of_nonpos H n ht.le, norm_zero]
   · obtain ⟨ω, M, hb⟩ := S₀.existsGrowthBound
-    refine Summable.of_norm_bounded (((hasSum_pow_div_factorial (M * ‖H‖ * t)).mul_left
-      (M * Real.exp (ω * t))).summable) fun n ↦ ?_
+    refine (((hasSum_pow_div_factorial (M * ‖H‖ * t)).mul_left
+      (M * Real.exp (ω * t))).summable).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
     exact (S₀.norm_dysonPhillipsTerm_le hb H n ht).trans_eq (by ring)
+
+/-- Operator-norm summability of `fun n ↦ S₀.dysonPhillipsTerm H n t` in `X →L[ℝ] X`. -/
+theorem summable_dysonPhillipsTerm (S₀ : StronglyContinuousSemigroup X)
+    (H : X →L[ℝ] X) (t : ℝ) : Summable (fun n ↦ S₀.dysonPhillipsTerm H n t) :=
+  (S₀.summable_norm_dysonPhillipsTerm H t).of_norm
 
 /-- Pointwise vector-norm summability of `fun n ↦ S₀.dysonPhillipsTerm H n t x` in `X`. -/
 theorem summable_dysonPhillipsTerm_apply (S₀ : StronglyContinuousSemigroup X)
@@ -538,6 +691,241 @@ theorem norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le_of_zero_one
     ‖S.realOperator t x - ∑ k ∈ Finset.range (n + 1), S₀.dysonPhillipsTerm H k t x‖ ≤
       ‖H‖ ^ (n + 1) * t ^ (n + 1) * Real.exp (t * ‖H‖) / ((n + 1).factorial : ℝ) * ‖x‖ := by
   simpa [mul_comm ‖H‖ t] using norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le hgen hb n ht x
+
+/-- Exact integral remainder recursion for bounded perturbations: whenever
+`S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator`, for every `n : ℕ`, `0 ≤ t`, and `x : X`,
+`(S.realOperator t - ∑ k ∈ Finset.range (n + 1), S₀.dysonPhillipsTerm H k t) x =
+  ∫ s in Set.Ioc 0 t,
+    S₀.realOperator (t - s)
+      (H ((S.realOperator s - ∑ k ∈ Finset.range n, S₀.dysonPhillipsTerm H k s) x))`. -/
+theorem realOperator_sub_sum_dysonPhillipsTerm_apply_eq
+    {S₀ S : StronglyContinuousSemigroup X} {H : X →L[ℝ] X}
+    (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (n : ℕ) {t : ℝ}
+    (ht : 0 ≤ t) (x : X) :
+    (S.realOperator t - ∑ k ∈ Finset.range (n + 1), S₀.dysonPhillipsTerm H k t) x =
+      ∫ s in Set.Ioc 0 t,
+        S₀.realOperator (t - s)
+          (H ((S.realOperator s - ∑ k ∈ Finset.range n, S₀.dysonPhillipsTerm H k s) x)) := by
+  have hrem : ∀ (k : ℕ) {r : ℝ}, 0 ≤ r →
+      (S.realOperator r - ∑ j ∈ Finset.range k, S₀.dysonPhillipsTerm H j r) x =
+        iteratedDuhamelRemainder S₀ S H x k r := fun k {r} hr ↦ by
+    rw [sub_apply, sum_apply, realOperator_eq_sum_add_remainder hgen x hr k, add_sub_cancel_left]
+  rw [hrem (n + 1) ht]
+  exact setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by rw [hrem n hs.1.le]
+
+/-- Quantitative two-growth-bound Dyson–Phillips truncation error estimate: whenever
+`S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator` with growth bounds `S₀.HasGrowthBound ω₀ M₀`
+and `S.HasGrowthBound ω₁ M₁`, for every `n : ℕ` and `0 ≤ t`,
+`‖S.realOperator t - ∑ k ∈ Finset.range n, S₀.dysonPhillipsTerm H k t‖ ≤
+  M₁ * (M₀ * ‖H‖ * t) ^ n / (n.factorial : ℝ) * Real.exp (max ω₀ ω₁ * t)`. -/
+theorem norm_realOperator_sub_sum_dysonPhillipsTerm_le_of_growthBounds
+    {S₀ S : StronglyContinuousSemigroup X} {H : X →L[ℝ] X}
+    (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator)
+    {ω₀ M₀ ω₁ M₁ : ℝ} (hb₀ : S₀.HasGrowthBound ω₀ M₀) (hb₁ : S.HasGrowthBound ω₁ M₁)
+    (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
+    ‖S.realOperator t - ∑ k ∈ Finset.range n, S₀.dysonPhillipsTerm H k t‖ ≤
+      M₁ * (M₀ * ‖H‖ * t) ^ n / (n.factorial : ℝ) * Real.exp (max ω₀ ω₁ * t) := by
+  have hM₀ : 0 ≤ M₀ := zero_le_one.trans hb₀.one_le
+  have hM₁ : 0 ≤ M₁ := zero_le_one.trans hb₁.one_le
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+  rw [sub_apply, sum_apply, realOperator_eq_sum_add_remainder hgen x ht n, add_sub_cancel_left]
+  exact (norm_iteratedDuhamelRemainder_le S₀ S (hb₀.mono_omega (le_max_left ω₀ ω₁))
+    (hb₁.mono_omega (le_max_right ω₀ ω₁)) H x n ht).trans_eq (by ring)
+
+/-- Operator-norm Dyson–Phillips series convergence across all real times `t : ℝ`: whenever
+`S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator`, `fun n ↦ S₀.dysonPhillipsTerm H n t` has
+unconditional sum `S.realOperator t` in `X →L[ℝ] X`. -/
+theorem hasSum_dysonPhillipsTerm {S₀ S : StronglyContinuousSemigroup X} {H : X →L[ℝ] X}
+    (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (t : ℝ) :
+    HasSum (fun n : ℕ ↦ S₀.dysonPhillipsTerm H n t) (S.realOperator t) := by
+  rcases le_total t 0 with ht | ht
+  · have hlim : S.realOperator t = S₀.dysonPhillipsTerm H 0 t := by
+      rw [S.realOperator_of_nonpos ht, S₀.dysonPhillipsTerm_zero, S₀.realOperator_of_nonpos ht]
+    rw [hlim]
+    refine hasSum_single 0 fun n hn ↦ ?_
+    rw [S₀.dysonPhillipsTerm_of_nonpos H n ht, ite_eq_right_iff]
+    exact fun h ↦ absurd h hn
+  · exact hasSum_dysonPhillipsTerm_of_generator_eq_vadd hgen ht
+
+/-- Exact `tsum` equality for the Dyson–Phillips operator series across all `t : ℝ`. -/
+theorem tsum_dysonPhillipsTerm_eq_realOperator {S₀ S : StronglyContinuousSemigroup X}
+    {H : X →L[ℝ] X} (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (t : ℝ) :
+    (∑' n : ℕ, S₀.dysonPhillipsTerm H n t) = S.realOperator t :=
+  (S₀.hasSum_dysonPhillipsTerm hgen t).tsum_eq
+
+/-- Pointwise Dyson–Phillips series convergence for every `t : ℝ` and `x : X`. -/
+theorem hasSum_dysonPhillipsTerm_apply {S₀ S : StronglyContinuousSemigroup X} {H : X →L[ℝ] X}
+    (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (t : ℝ) (x : X) :
+    HasSum (fun n : ℕ ↦ S₀.dysonPhillipsTerm H n t x) (S.realOperator t x) := by
+  simpa only [ContinuousLinearMap.apply_apply] using
+    (S₀.hasSum_dysonPhillipsTerm hgen t).mapL (ContinuousLinearMap.apply ℝ X x)
+
+/-- Exact pointwise `tsum` equality for the Dyson–Phillips series across all `t : ℝ`. -/
+theorem tsum_dysonPhillipsTerm_apply_eq_realOperator {S₀ S : StronglyContinuousSemigroup X}
+    {H : X →L[ℝ] X} (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (t : ℝ) (x : X) :
+    (∑' n : ℕ, S₀.dysonPhillipsTerm H n t x) = S.realOperator t x :=
+  (S₀.hasSum_dysonPhillipsTerm_apply hgen t x).tsum_eq
+
+/-- Uniqueness of the perturbed semigroup operator from Dyson–Phillips summability. -/
+theorem eq_realOperator_of_hasSum_dysonPhillipsTerm {S₀ S : StronglyContinuousSemigroup X}
+    {H : X →L[ℝ] X} (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (t : ℝ)
+    {U : X →L[ℝ] X} (hU : HasSum (fun n : ℕ ↦ S₀.dysonPhillipsTerm H n t) U) :
+    U = S.realOperator t :=
+  hU.unique (S₀.hasSum_dysonPhillipsTerm hgen t)
+
+/-- Any semigroup `T` generated by `(B : X →ₗ[ℝ] X) +ᵥ S.generator` inherits the quantitative
+exponential growth bound `(ω + M * ‖B‖, M)` from `S.HasGrowthBound ω M` via the
+Dyson–Phillips series. -/
+theorem hasGrowthBound_of_generator_eq_vadd {S T : StronglyContinuousSemigroup X}
+    {B : X →L[ℝ] X} (hgen : T.generator = (B : X →ₗ[ℝ] X) +ᵥ S.generator)
+    {ω M : ℝ} (hb : S.HasGrowthBound ω M) :
+    T.HasGrowthBound (ω + M * ‖B‖) M := by
+  refine hasGrowthBound_of_bound hb.one_le fun t ht ↦ ?_
+  have hsum_norm := S.summable_norm_dysonPhillipsTerm B t
+  have hexp : HasSum
+      (fun n : ℕ ↦ (M * Real.exp (ω * t)) * ((M * ‖B‖ * t) ^ n / (n.factorial : ℝ)))
+      ((M * Real.exp (ω * t)) * Real.exp (M * ‖B‖ * t)) :=
+    (hasSum_pow_div_factorial (M * ‖B‖ * t)).mul_left _
+  calc ‖T.realOperator t‖
+      = ‖∑' n : ℕ, S.dysonPhillipsTerm B n t‖ := by
+          rw [S.tsum_dysonPhillipsTerm_eq_realOperator hgen t]
+    _ ≤ ∑' n : ℕ, ‖S.dysonPhillipsTerm B n t‖ := norm_tsum_le_tsum_norm hsum_norm
+    _ ≤ ∑' n : ℕ, (M * Real.exp (ω * t)) * ((M * ‖B‖ * t) ^ n / (n.factorial : ℝ)) :=
+        hsum_norm.tsum_le_tsum (fun n ↦ (S.norm_dysonPhillipsTerm_le hb B n ht).trans_eq (by ring))
+          hexp.summable
+    _ = M * Real.exp ((ω + M * ‖B‖) * t) := by
+        rw [hexp.tsum_eq, mul_assoc, ← Real.exp_add]; congr 2; ring
+
+/-- Compact-time uniform convergence of the Dyson–Phillips partial sums to `S.realOperator t x`
+on `[a, b]` for `0 ≤ a`. -/
+theorem tendstoUniformlyOn_sum_dysonPhillipsTerm_apply {S₀ S : StronglyContinuousSemigroup X}
+    {H : X →L[ℝ] X} (hgen : S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator) (x : X)
+    {a b : ℝ} (ha : 0 ≤ a) :
+    TendstoUniformlyOn
+      (fun N t ↦ ∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t x)
+      (fun t ↦ S.realOperator t x) atTop (Set.Icc a b) := by
+  obtain ⟨ω₀, M₀, hb₀⟩ := S₀.existsGrowthBound
+  obtain ⟨ω₁, M₁, hb₁⟩ := S.existsGrowthBound
+  set ω := max ω₀ ω₁
+  have hM₀ : 0 ≤ M₀ := zero_le_one.trans hb₀.one_le
+  have hM₁ : 0 ≤ M₁ := zero_le_one.trans hb₁.one_le
+  set C : ℝ := max (Real.exp (ω * a)) (Real.exp (ω * b))
+  have hC : 0 ≤ C := le_max_of_le_left (Real.exp_nonneg _)
+  set R : ℝ := max b 0
+  have hR : 0 ≤ R := le_max_right b 0
+  have htail : Tendsto
+      (fun N : ℕ ↦ (M₁ * C * ‖x‖) * ((M₀ * ‖H‖ * R) ^ N / (N.factorial : ℝ)))
+      atTop (𝓝 0) := by
+    simpa using ((hasSum_pow_div_factorial (M₀ * ‖H‖ * R)).summable.tendsto_atTop_zero).const_mul
+      (M₁ * C * ‖x‖)
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [htail (Metric.ball_mem_nhds 0 hε)] with N hN t ht
+  have ht0 : 0 ≤ t := ha.trans ht.1
+  have htR : t ≤ R := ht.2.trans (le_max_left b 0)
+  have hexp_le : Real.exp (ω * t) ≤ C := by
+    rcases le_total ω 0 with hω | hω
+    · exact (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left ht.1 hω)).trans (le_max_left _ _)
+    · exact (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 hω)).trans (le_max_right _ _)
+  have hrem := (S.realOperator t - ∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t).le_opNorm x
+  have hnorm_rem := S₀.norm_realOperator_sub_sum_dysonPhillipsTerm_le_of_growthBounds
+    hgen hb₀ hb₁ N ht0
+  have hdist :
+      dist (S.realOperator t x) (∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t x) ≤
+        (M₁ * C * ‖x‖) * ((M₀ * ‖H‖ * R) ^ N / (N.factorial : ℝ)) := by
+    rw [dist_eq_norm]
+    calc ‖S.realOperator t x - ∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t x‖
+        = ‖(S.realOperator t - ∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t) x‖ := by
+          rw [sub_apply, sum_apply]
+      _ ≤ ‖S.realOperator t - ∑ k ∈ Finset.range N, S₀.dysonPhillipsTerm H k t‖ * ‖x‖ := hrem
+      _ ≤ (M₁ * (M₀ * ‖H‖ * t) ^ N / (N.factorial : ℝ) * Real.exp (ω * t)) * ‖x‖ :=
+          mul_le_mul_of_nonneg_right hnorm_rem (norm_nonneg x)
+      _ ≤ (M₁ * (M₀ * ‖H‖ * R) ^ N / (N.factorial : ℝ) * C) * ‖x‖ := by gcongr
+      _ = (M₁ * C * ‖x‖) * ((M₀ * ‖H‖ * R) ^ N / (N.factorial : ℝ)) := by ring
+  rw [Set.mem_preimage, Metric.mem_ball, Real.dist_0_eq_abs, abs_of_nonneg (by positivity)] at hN
+  exact hdist.trans_lt hN
+
+/-- Existence and Dyson–Phillips series representation for bounded perturbations: given a
+strongly continuous semigroup `S₀` on a Banach space `X` with growth bound `(ω, M)` and any
+`H : X →L[ℝ] X`, `(H : X →ₗ[ℝ] X) +ᵥ S₀.generator` generates a strongly continuous semigroup `S`
+with growth bound `(ω + M * ‖H‖, M)` whose operators are the Dyson–Phillips series sums
+`HasSum (fun n ↦ S₀.dysonPhillipsTerm H n t) (S.realOperator t)` for all `t : ℝ`. -/
+theorem exists_stronglyContinuousSemigroup_hasSum_dysonPhillipsTerm
+    (S₀ : StronglyContinuousSemigroup X) {ω M : ℝ} (hb : S₀.HasGrowthBound ω M) (H : X →L[ℝ] X) :
+    ∃ S : StronglyContinuousSemigroup X,
+      S.generator = (H : X →ₗ[ℝ] X) +ᵥ S₀.generator ∧
+        S.HasGrowthBound (ω + M * ‖H‖) M ∧
+        ∀ t : ℝ, HasSum (fun n : ℕ ↦ S₀.dysonPhillipsTerm H n t) (S.realOperator t) := by
+  obtain ⟨S, hgen, hgb⟩ := S₀.exists_generator_eq_vadd hb H
+  exact ⟨S, hgen, hgb, fun t ↦ S₀.hasSum_dysonPhillipsTerm hgen t⟩
+
+omit [CompleteSpace X] in
+private theorem pow_comp_realOperator_of_comm {S₀ : StronglyContinuousSemigroup X}
+    {H : X →L[ℝ] X} (hcomm : ∀ s : ℝ, 0 ≤ s → H ∘L S₀.realOperator s = S₀.realOperator s ∘L H)
+    (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
+    (H ^ n) ∘L S₀.realOperator s = S₀.realOperator s ∘L (H ^ n) := by
+  induction n with
+  | zero => simp [ContinuousLinearMap.one_def]
+  | succ n ih =>
+    calc (H ^ (n + 1)) ∘L S₀.realOperator s
+        = (H ∘L H ^ n) ∘L S₀.realOperator s := by rw [pow_succ', ContinuousLinearMap.mul_def]
+      _ = H ∘L ((H ^ n) ∘L S₀.realOperator s) := ContinuousLinearMap.comp_assoc _ _ _
+      _ = H ∘L (S₀.realOperator s ∘L (H ^ n)) := by rw [ih]
+      _ = (H ∘L S₀.realOperator s) ∘L (H ^ n) := (ContinuousLinearMap.comp_assoc _ _ _).symm
+      _ = (S₀.realOperator s ∘L H) ∘L (H ^ n) := by rw [hcomm s hs]
+      _ = S₀.realOperator s ∘L (H ∘L H ^ n) := ContinuousLinearMap.comp_assoc _ _ _
+      _ = S₀.realOperator s ∘L (H ^ (n + 1)) := by
+          rw [← ContinuousLinearMap.mul_def H (H ^ n), ← pow_succ']
+
+/-- When `H` commutes with `S₀.realOperator s` at all nonnegative times `s ≥ 0`, every
+Dyson–Phillips operator at `t ≥ 0` simplifies to `((t ^ n / n!) • H ^ n) ∘L S₀.realOperator t`. -/
+theorem dysonPhillipsTerm_eq_of_commutesWith (S₀ : StronglyContinuousSemigroup X) (H : X →L[ℝ] X)
+    (hcomm : ∀ s : ℝ, 0 ≤ s → H ∘L S₀.realOperator s = S₀.realOperator s ∘L H)
+    (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
+    S₀.dysonPhillipsTerm H n t = ((t ^ n / (n.factorial : ℝ)) • (H ^ n)) ∘L S₀.realOperator t := by
+  induction n generalizing t with
+  | zero => ext x; simp [ContinuousLinearMap.one_def]
+  | succ n ih =>
+    ext x
+    rw [S₀.dysonPhillipsTerm_succ_apply H n ht x]
+    have hcongr : ∀ s ∈ Set.Ioc 0 t,
+        S₀.realOperator (t - s) (H (S₀.dysonPhillipsTerm H n s x)) =
+          ((s ^ n / (n.factorial : ℝ))) • ((H ^ (n + 1)) (S₀.realOperator t x)) := by
+      intro s hs
+      have hts : 0 ≤ t - s := sub_nonneg.mpr hs.2
+      have hcomm1 : S₀.realOperator (t - s) (H ((H ^ n) (S₀.realOperator s x))) =
+          (H ^ (n + 1)) (S₀.realOperator (t - s) (S₀.realOperator s x)) := by
+        have hstep : H ((H ^ n) (S₀.realOperator s x)) = (H ^ (n + 1)) (S₀.realOperator s x) := by
+          simp [pow_succ']
+        rw [hstep]
+        exact (DFunLike.congr_fun (pow_comp_realOperator_of_comm hcomm (n + 1) hts) _).symm
+      rw [ih hs.1.le, ContinuousLinearMap.comp_apply, smul_apply, map_smul, map_smul, hcomm1,
+        ← S₀.realOperator_add_apply (t - s) s hts hs.1.le x, sub_add_cancel]
+    rw [setIntegral_congr_fun measurableSet_Ioc hcongr, integral_smul_const, integral_div,
+      setIntegral_pow_Ioc n ht]
+    have h1 : (n : ℝ) + 1 ≠ 0 := by positivity
+    have h2 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+    simp only [ContinuousLinearMap.comp_apply, smul_apply]
+    congr 1
+    rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    field_simp [h1, h2]
+
+/-- Closed-form Dyson–Phillips operators for a scalar shift perturbation `c • id`:
+`S₀.dysonPhillipsTerm (c • id) n t = ((c * t) ^ n / n!) • S₀.realOperator t` for `0 ≤ t`. -/
+theorem dysonPhillipsTerm_smul_id (S₀ : StronglyContinuousSemigroup X) (c : ℝ) (n : ℕ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    S₀.dysonPhillipsTerm (c • ContinuousLinearMap.id ℝ X) n t =
+      ((c * t) ^ n / (n.factorial : ℝ)) • S₀.realOperator t := by
+  have hcomm : ∀ s : ℝ, 0 ≤ s →
+      (c • ContinuousLinearMap.id ℝ X) ∘L S₀.realOperator s =
+        S₀.realOperator s ∘L (c • ContinuousLinearMap.id ℝ X) := fun _ _ ↦ by ext x; simp
+  rw [S₀.dysonPhillipsTerm_eq_of_commutesWith (c • ContinuousLinearMap.id ℝ X) hcomm n ht]
+  ext x
+  have hpow : (c • ContinuousLinearMap.id ℝ X) ^ n = (c ^ n) • ContinuousLinearMap.id ℝ X := by
+    rw [smul_pow, ← ContinuousLinearMap.one_def, one_pow]
+  rw [ContinuousLinearMap.comp_apply, smul_apply, smul_apply, hpow, smul_apply,
+    ContinuousLinearMap.id_apply, smul_smul, mul_pow]
+  congr 1; ring
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
 
@@ -805,7 +1193,7 @@ theorem generator_expShift_resolvent_eq (S : StronglyContinuousSemigroup X) {ω 
     LinearPMap.resolvent (S.expShift c).generator lam =
       LinearPMap.resolvent S.generator (lam + c) := by
   rw [S.generator_expShift c]
-  exact TauCeti.LinearPMap.resolvent_subScalar (S.mem_resolventSet_generator hb hlam)
+  exact TauCeti.LinearPMap.resolvent_subScalar (S.mem_continuousResolventSet_generator hb hlam)
 
 /-- Laplace-transform resolvent shift identity for `S.expShift c` when `ω' < lam` and
 `ω < lam + c`. -/
@@ -924,6 +1312,165 @@ theorem not_norm_realOperator_apply_sub_sum_dysonPhillipsTerm_le_without_norm :
     linarith [Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
   rw [hS1, hsum0, hnormH, Real.norm_eq_abs, abs_of_pos (by linarith)]
   norm_num; linarith
+
+/-- Scalar exponential witness for the Dyson–Phillips series on `ℝ`: perturbing the identity
+semigroup by `c • id ℝ ℝ` yields `dysonPhillipsTerm n t x = ((c * t)^n / n!) * x`, summing to
+`exp (c * t) * x` for `0 ≤ t`. -/
+theorem dysonPhillipsTerm_id_smul_id_eq (c : ℝ) {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
+    (∀ n : ℕ, (StronglyContinuousSemigroup.id ℝ).dysonPhillipsTerm
+        (c • ContinuousLinearMap.id ℝ ℝ) n t x =
+      ((c * t) ^ n / (n.factorial : ℝ)) * x) ∧
+    HasSum
+      (fun n : ℕ ↦ (StronglyContinuousSemigroup.id ℝ).dysonPhillipsTerm
+        (c • ContinuousLinearMap.id ℝ ℝ) n t x)
+      (Real.exp (c * t) * x) := by
+  have hterm : ∀ n : ℕ, (StronglyContinuousSemigroup.id ℝ).dysonPhillipsTerm
+      (c • ContinuousLinearMap.id ℝ ℝ) n t x = ((c * t) ^ n / (n.factorial : ℝ)) * x := fun n ↦ by
+    rw [(StronglyContinuousSemigroup.id ℝ).dysonPhillipsTerm_smul_id c n ht,
+      smul_apply, id_realOperator_eq_id, ContinuousLinearMap.id_apply, smul_eq_mul]
+  exact ⟨hterm, ((hasSum_pow_div_factorial (c * t)).mul_right x).congr_fun fun n ↦ hterm n⟩
+
+private def diagExp2CLM (a b t : ℝ) : WithLp 2 (ℝ × ℝ) →L[ℝ] WithLp 2 (ℝ × ℝ) :=
+  ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm :
+      ℝ × ℝ →L[ℝ] WithLp 2 (ℝ × ℝ)).comp
+    ((Real.exp (a * t) • WithLp.fstL 2 ℝ ℝ ℝ).prod (Real.exp (b * t) • WithLp.sndL 2 ℝ ℝ ℝ))
+
+@[simp]
+private lemma diagExp2CLM_fst (a b t : ℝ) (p : WithLp 2 (ℝ × ℝ)) :
+    (diagExp2CLM a b t p).fst = Real.exp (a * t) * p.fst := by simp [diagExp2CLM]
+
+@[simp]
+private lemma diagExp2CLM_snd (a b t : ℝ) (p : WithLp 2 (ℝ × ℝ)) :
+    (diagExp2CLM a b t p).snd = Real.exp (b * t) * p.snd := by simp [diagExp2CLM]
+
+private def diagExp2Semigroup (a b : ℝ) : StronglyContinuousSemigroup (WithLp 2 (ℝ × ℝ)) where
+  toFun t := diagExp2CLM a b t
+  map_zero' := by
+    ext p : 1; apply (WithLp.equiv 2 (ℝ × ℝ)).injective
+    refine Prod.ext ?_ ?_ <;> simp [diagExp2CLM]
+  map_add' s t := by
+    ext p : 1; apply (WithLp.equiv 2 (ℝ × ℝ)).injective
+    refine Prod.ext ?_ ?_
+    · change (diagExp2CLM a b (s + t : ℝ≥0) p).fst = (diagExp2CLM a b s (diagExp2CLM a b t p)).fst
+      simp only [diagExp2CLM_fst, NNReal.coe_add, mul_add, Real.exp_add]; ring
+    · change (diagExp2CLM a b (s + t : ℝ≥0) p).snd = (diagExp2CLM a b s (diagExp2CLM a b t p)).snd
+      simp only [diagExp2CLM_snd, NNReal.coe_add, mul_add, Real.exp_add]; ring
+  continuousAt_zero' p := by
+    have hc : Continuous (fun t : ℝ≥0 ↦
+        (Real.exp (a * (t : ℝ)) * p.fst, Real.exp (b * (t : ℝ)) * p.snd)) :=
+      ((Real.continuous_exp.comp (continuous_const.mul NNReal.continuous_coe)).mul
+        continuous_const).prodMk
+      ((Real.continuous_exp.comp (continuous_const.mul NNReal.continuous_coe)).mul
+        continuous_const)
+    exact ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.continuous.comp hc).continuousAt
+
+private lemma diagExp2Semigroup_realOperator (a b t : ℝ) (p : WithLp 2 (ℝ × ℝ)) :
+    ((diagExp2Semigroup a b).realOperator t p).fst = Real.exp (a * max t 0) * p.fst ∧
+    ((diagExp2Semigroup a b).realOperator t p).snd = Real.exp (b * max t 0) * p.snd := by
+  rw [StronglyContinuousSemigroup.realOperator_def]
+  change (diagExp2CLM a b (t.toNNReal : ℝ) p).fst = _ ∧
+    (diagExp2CLM a b (t.toNNReal : ℝ) p).snd = _
+  simp [diagExp2CLM, Real.coe_toNNReal']
+
+private def upperShift2CLM (c : ℝ) : WithLp 2 (ℝ × ℝ) →L[ℝ] WithLp 2 (ℝ × ℝ) :=
+  ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm :
+      ℝ × ℝ →L[ℝ] WithLp 2 (ℝ × ℝ)).comp
+    ((c • WithLp.sndL 2 ℝ ℝ ℝ).prod (0 : WithLp 2 (ℝ × ℝ) →L[ℝ] ℝ))
+
+@[simp]
+private lemma upperShift2CLM_fst (c : ℝ) (p : WithLp 2 (ℝ × ℝ)) :
+    (upperShift2CLM c p).fst = c * p.snd := by simp [upperShift2CLM]
+
+@[simp]
+private lemma upperShift2CLM_snd (c : ℝ) (p : WithLp 2 (ℝ × ℝ)) :
+    (upperShift2CLM c p).snd = 0 := by simp [upperShift2CLM]
+
+/-- Non-commuting nilpotent Dyson–Phillips witness on `WithLp 2 (ℝ × ℝ)`. -/
+example {c : ℝ} (hc : c ≠ 0) :
+    ∃ (S T : StronglyContinuousSemigroup (WithLp 2 (ℝ × ℝ)))
+      (B : WithLp 2 (ℝ × ℝ) →L[ℝ] WithLp 2 (ℝ × ℝ)),
+      B ∘L S.realOperator 1 ≠ S.realOperator 1 ∘L B ∧
+      (∀ n : ℕ, 2 ≤ n → ∀ t : ℝ, S.dysonPhillipsTerm B n t = 0) ∧
+      T.generator = (B : WithLp 2 (ℝ × ℝ) →ₗ[ℝ] WithLp 2 (ℝ × ℝ)) +ᵥ S.generator ∧
+      (∀ {t : ℝ}, 0 ≤ t → ∀ p : WithLp 2 (ℝ × ℝ),
+        ((S.dysonPhillipsTerm B 1 t p).fst = c * (Real.exp (-t) - Real.exp (-2 * t)) * p.snd) ∧
+        (S.dysonPhillipsTerm B 1 t p).snd = 0) ∧
+      (∀ {t : ℝ}, 0 ≤ t → T.realOperator t = S.realOperator t + S.dysonPhillipsTerm B 1 t) := by
+  let S : StronglyContinuousSemigroup (WithLp 2 (ℝ × ℝ)) := diagExp2Semigroup (-1) (-2)
+  let B : WithLp 2 (ℝ × ℝ) →L[ℝ] WithLp 2 (ℝ × ℝ) := upperShift2CLM c
+  have hnoncomm : B ∘L S.realOperator 1 ≠ S.realOperator 1 ∘L B := by
+    intro heq
+    have hfst := congrArg (fun p : WithLp 2 (ℝ × ℝ) ↦ p.fst)
+      (DFunLike.congr_fun heq (WithLp.toLp 2 (0, 1)))
+    simp only [ContinuousLinearMap.comp_apply, B, upperShift2CLM_fst] at hfst
+    have hL : (S.realOperator 1 (WithLp.toLp 2 (0, 1))).snd = Real.exp (-2) := by
+      simpa [S] using (diagExp2Semigroup_realOperator (-1) (-2) 1 (WithLp.toLp 2 (0, 1))).2
+    have hR : (S.realOperator 1 (upperShift2CLM c (WithLp.toLp 2 (0, 1)))).fst =
+        c * Real.exp (-1) := by
+      simpa [S, mul_comm] using
+        (diagExp2Semigroup_realOperator (-1) (-2) 1 (upperShift2CLM c (WithLp.toLp 2 (0, 1)))).1
+    rw [hL, hR] at hfst
+    exact (Real.exp_lt_exp.mpr (by norm_num)).ne (mul_left_cancel₀ hc hfst)
+  have hsnd1 : ∀ (s : ℝ) (p : WithLp 2 (ℝ × ℝ)), (S.dysonPhillipsTerm B 1 s p).snd = 0 := by
+    intro s p
+    have hint1 : IntegrableOn (fun r ↦ S.realOperator (s - r) (B (S.realOperator r p)))
+        (Set.Ioc 0 s) volume := by
+      simpa [StronglyContinuousSemigroup.dysonPhillipsTerm_zero] using
+        S.integrableOn_dysonPhillipsTerm_convolution B 0 s p
+    change (WithLp.sndL 2 ℝ ℝ ℝ) (S.dysonPhillipsTerm B 1 s p) = 0
+    rw [S.dysonPhillipsTerm_one_apply, ← (WithLp.sndL 2 ℝ ℝ ℝ).integral_comp_comm hint1]
+    exact integral_eq_zero_of_ae (ae_of_all _ fun r ↦ by
+      change (S.realOperator (s - r) (B (S.realOperator r p))).snd = 0
+      rw [(diagExp2Semigroup_realOperator (-1) (-2) (s - r) _).2, upperShift2CLM_snd, mul_zero])
+  have hge2 : ∀ n : ℕ, 2 ≤ n → ∀ t : ℝ, S.dysonPhillipsTerm B n t = 0 := by
+    intro n hn; obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+    induction k with
+    | zero =>
+      intro t; ext p : 1; rw [S.dysonPhillipsTerm_succ_apply_eq_setIntegral]
+      exact integral_eq_zero_of_ae (ae_of_all _ fun s ↦ by
+        have hBs : B (S.dysonPhillipsTerm B 1 s p) = 0 := by
+          apply (WithLp.equiv 2 (ℝ × ℝ)).injective
+          refine Prod.ext ?_ (by simp [B])
+          change (B (S.dysonPhillipsTerm B 1 s p)).fst = 0
+          rw [upperShift2CLM_fst, hsnd1 s p, mul_zero]
+        dsimp only [Pi.zero_apply]; rw [hBs, map_zero])
+    | succ k ih =>
+      intro t; ext p; rw [← add_assoc, S.dysonPhillipsTerm_succ_apply_eq_setIntegral]
+      exact integral_eq_zero_of_ae (ae_of_all _ fun s ↦ by
+        simp only [Pi.zero_apply, ih (by omega) s, zero_apply, map_zero])
+  obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
+  obtain ⟨T, hgen, _, hsum⟩ := S.exists_stronglyContinuousSemigroup_hasSum_dysonPhillipsTerm hb B
+  refine ⟨S, T, B, hnoncomm, hge2, hgen, fun {t} ht p ↦ ⟨?_, hsnd1 t p⟩, fun {t} _ ↦ ?_⟩
+  · have hint1 : IntegrableOn (fun s ↦ S.realOperator (t - s) (B (S.realOperator s p)))
+        (Set.Ioc 0 t) volume := by
+      simpa [StronglyContinuousSemigroup.dysonPhillipsTerm_zero] using
+        S.integrableOn_dysonPhillipsTerm_convolution B 0 t p
+    change (WithLp.fstL 2 ℝ ℝ ℝ) (S.dysonPhillipsTerm B 1 t p) = _
+    rw [S.dysonPhillipsTerm_one_apply, ← (WithLp.fstL 2 ℝ ℝ ℝ).integral_comp_comm hint1]
+    have hpt : ∀ s ∈ Set.Ioc 0 t,
+        (WithLp.fstL 2 ℝ ℝ ℝ) (S.realOperator (t - s) (B (S.realOperator s p))) =
+          (c * p.snd * Real.exp (-t)) * Real.exp (-s) := fun s hs ↦ by
+      change (S.realOperator (t - s) (B (S.realOperator s p))).fst = _
+      rw [(diagExp2Semigroup_realOperator (-1) (-2) (t - s) _).1, upperShift2CLM_fst,
+        (diagExp2Semigroup_realOperator (-1) (-2) s p).2,
+        max_eq_left (sub_nonneg.mpr hs.2), max_eq_left hs.1.le]
+      have hexp : Real.exp (-1 * (t - s)) * Real.exp (-2 * s) = Real.exp (-t) * Real.exp (-s) := by
+        rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
+      calc Real.exp (-1 * (t - s)) * (c * (Real.exp (-2 * s) * p.snd))
+          = c * p.snd * (Real.exp (-1 * (t - s)) * Real.exp (-2 * s)) := by ring
+        _ = (c * p.snd * Real.exp (-t)) * Real.exp (-s) := by rw [hexp]; ring
+    rw [setIntegral_congr_fun measurableSet_Ioc hpt, integral_const_mul,
+      ← intervalIntegral.integral_of_le ht, intervalIntegral.integral_comp_neg (f := Real.exp),
+      integral_exp, neg_zero, Real.exp_zero]
+    have hexp : Real.exp (-t) * (1 - Real.exp (-t)) = Real.exp (-t) - Real.exp (-2 * t) := by
+      rw [mul_sub, mul_one, ← Real.exp_add]; congr 2; ring
+    calc (c * p.snd * Real.exp (-t)) * (1 - Real.exp (-t))
+        = c * p.snd * (Real.exp (-t) * (1 - Real.exp (-t))) := by ring
+      _ = c * (Real.exp (-t) - Real.exp (-2 * t)) * p.snd := by rw [hexp]; ring
+  · rw [← (hsum t).tsum_eq, tsum_eq_sum (s := Finset.range 2)]
+    · simp [Finset.sum_range_succ]
+    · intro n hn
+      exact hge2 n (by simp only [Finset.mem_range, not_lt] at hn; exact hn) t
 
 end OperatorSemigroup
 

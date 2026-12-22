@@ -44,6 +44,11 @@ $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`), building on
   `ProbabilityTheory.isPureJumpInfDiv_compoundPoisson`,
   `ProbabilityTheory.isPureJumpInfDiv_compoundPoisson_unit`,
   `ProbabilityTheory.not_isInfinitelyDivisible_symmBernoulli`.
+
+## References
+
+* Nachi Avraham-Re'em, Emmanuel Roy, *Ergodicity and weak mixing for group-indexed infinitely
+  divisible stationary processes*, arXiv:2601.17988 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

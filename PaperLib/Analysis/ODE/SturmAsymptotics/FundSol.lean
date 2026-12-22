@@ -4,7 +4,7 @@ public import PaperLib.Analysis.ODE.ParametricLinear
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Canonical Fundamental Solutions, Volterra Representation, and Bounds for Sturm–Liouville ODEs
@@ -59,6 +59,11 @@ on `[0, 1]` for a continuous real potential `q : ℝ → ℝ`:
   `ODE.norm_sturmCosDeriv_le`, `ODE.norm_sturmSinDeriv_le`.
 * `ODE.sturmCos_zero_pot`, `ODE.sturmSin_zero_pot`, `ODE.sturmCosDeriv_zero_pot`,
   `ODE.sturmSinDeriv_zero_pot`.
+
+## References
+
+* A. Sinan Ozkan, İbrahim Adalar, *Inverse nodal problems for Sturm-Liouville equation with
+  nonlocal boundary conditions*, arXiv:2202.03336 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1003,8 +1008,9 @@ private lemma volterra_gronwall_bound {q : ℝ → ℝ} (hq : ContinuousOn q (Ic
           rw [mul_add, ← mul_assoc, mul_comm (Real.exp (-(|k.im| * s))) A, mul_assoc A,
             ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one, ← mul_assoc, ← mul_assoc,
             ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
-  have hres :=
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (div_nonneg hM₀ hk_pos.le) hgron x hx
+  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (div_nonneg hM₀ hk_pos.le) (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc hgron)
+    hx (hgron x hx)
   have hexp_le : Real.exp ((M₀ / ‖k‖) * (x - 0)) ≤ Real.exp M₀ := by
     refine Real.exp_le_exp.2 ?_
     rw [sub_zero]

@@ -45,6 +45,11 @@ power-distorted families. All results hold under standard Lean axioms.
   `ProbabilityTheory.existsUnique_isMaxOn_logProductOfSpacings_pow`: unit-sum partition,
   AM--GM upper bound $(n + 1)^{-1}$, strict concavity in $\gamma > 0$, and unique interior
   maximizer with vanishing derivative for power-distorted models $F(t) = t^\gamma$.
+
+## References
+
+* P Gauthami, V M Chacko, *On a new PGDUS transformed model using Inverse Weibull distribution*,
+  arXiv:2504.12307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -749,9 +754,9 @@ def cdfSpacing (F : ℝ → ℝ) (n : ℕ) (x : Fin n → ℝ) (i : Fin (n + 1))
   else if hn : (i : ℕ) = n then
     1 - F (x ⟨n - 1, Nat.sub_lt (hn ▸ @Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one⟩)
   else
-    F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hn⟩) -
+    F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hn⟩) -
       F (x ⟨(i : ℕ) - 1, Nat.lt_of_lt_of_le
-        (Nat.sub_lt (@Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one) (Nat.lt_succ_iff.mp i.2)⟩)
+        (Nat.sub_lt (@Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one) (Nat.lt_succ_iff.mp i.isLt)⟩)
 
 /-- Definitional expansion of `cdfSpacing`. -/
 theorem cdfSpacing_def (F : ℝ → ℝ) (n : ℕ) (x : Fin n → ℝ) (i : Fin (n + 1)) :
@@ -761,10 +766,10 @@ theorem cdfSpacing_def (F : ℝ → ℝ) (n : ℕ) (x : Fin n → ℝ) (i : Fin 
       else if hn : (i : ℕ) = n then
         1 - F (x ⟨n - 1, Nat.sub_lt (hn ▸ @Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one⟩)
       else
-        F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hn⟩) -
+        F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hn⟩) -
           F (x ⟨(i : ℕ) - 1, Nat.lt_of_lt_of_le
             (Nat.sub_lt (@Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one)
-            (Nat.lt_succ_iff.mp i.2)⟩) := (rfl)
+            (Nat.lt_succ_iff.mp i.isLt)⟩) := (rfl)
 
 /-- Pointwise evaluation of `cdfSpacing`. -/
 @[simp, grind =]
@@ -775,10 +780,10 @@ theorem cdfSpacing_apply (F : ℝ → ℝ) (n : ℕ) (x : Fin n → ℝ) (i : Fi
       else if hn : (i : ℕ) = n then
         1 - F (x ⟨n - 1, Nat.sub_lt (hn ▸ @Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one⟩)
       else
-        F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hn⟩) -
+        F (x ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hn⟩) -
           F (x ⟨(i : ℕ) - 1, Nat.lt_of_lt_of_le
             (Nat.sub_lt (@Nat.pos_of_ne_zero (i : ℕ) h0) zero_lt_one)
-            (Nat.lt_succ_iff.mp i.2)⟩) := (rfl)
+            (Nat.lt_succ_iff.mp i.isLt)⟩) := (rfl)
 
 /-- For an empty sample `n = 0`, the unique spacing equals `1`. -/
 theorem cdfSpacing_zero_sample (F : ℝ → ℝ) (x : Fin 0 → ℝ) (i : Fin 1) :
@@ -854,7 +859,7 @@ theorem sum_cdfSpacing_eq_one (F : ℝ → ℝ) (n : ℕ) (x : Fin n → ℝ) :
         · have hnpos : 0 < n := Nat.pos_of_ne_zero hn0
           simp [cdfSpacing_apply, hnpos.ne', Fin.init_def, show (⟨n, Nat.lt_succ_self n⟩ :
             Fin (n + 1)) = Fin.last n from Fin.ext rfl]
-      · have hjlt : (j : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) hjn
+      · have hjlt : (j : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) hjn
         have hjne : j ≠ Fin.last n := fun h ↦ hjn (congrArg Fin.val h)
         by_cases hj0 : (j : ℕ) = 0
         · have hnpos : 0 < n := hj0 ▸ hjlt
@@ -885,7 +890,7 @@ theorem cdfSpacing_pos_of_strictMono {F : ℝ → ℝ} {n : ℕ} {x : Fin n → 
         rw [hi, cdfSpacing_last hn]
         exact sub_pos.mpr (hF01 ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩).2
       · have hipos : 0 < (i : ℕ) := Nat.pos_of_ne_zero hi0
-        have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hin
+        have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hin
         have hi : i = ⟨i, Nat.lt_succ_of_lt hilt⟩ := Fin.ext rfl
         rw [hi, cdfSpacing_interior x hipos hilt]
         exact sub_pos.mpr (hFmono ⟨_, rfl⟩ ⟨_, rfl⟩ (hx (Nat.sub_lt hipos zero_lt_one)))
@@ -1024,7 +1029,7 @@ private lemma concaveOn_log_cdfSpacing_pow {n : ℕ} (hn : 0 < n) {u : Fin n →
         simp [cdfSpacing_apply, hin, hn0, jn]
       exact (strictConcaveOn_log_one_sub_rpow (hu01 jn).1 (hu01 jn).2).concaveOn.congr heq.symm
     · have hipos : 0 < (i : ℕ) := Nat.pos_of_ne_zero hi0
-      have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hin
+      have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hin
       let jhi : Fin n := ⟨i, hilt⟩
       let jlo : Fin n := ⟨i - 1, (Nat.sub_lt hipos zero_lt_one).trans hilt⟩
       have hlo_lt_hi : u jlo < u jhi := hu_mono (Nat.sub_lt hipos zero_lt_one)
@@ -1208,7 +1213,7 @@ theorem existsUnique_isMaxOn_logProductOfSpacings_pow {n : ℕ} (hn : 0 < n) {u 
           (fun γ hγ ↦ (hasDerivAt_log_one_sub_rpow (hu01 jn).1 (hu01 jn).2 hγ).continuousAt
             |>.continuousWithinAt) heq
       · have hipos : 0 < (i : ℕ) := Nat.pos_of_ne_zero hi0
-        have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) hin
+        have hilt : (i : ℕ) < n := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) hin
         let jhi : Fin n := ⟨i, hilt⟩
         let jlo : Fin n := ⟨i - 1, (Nat.sub_lt hipos zero_lt_one).trans hilt⟩
         have hlo_lt_hi : u jlo < u jhi := hu_mono (Nat.sub_lt hipos zero_lt_one)

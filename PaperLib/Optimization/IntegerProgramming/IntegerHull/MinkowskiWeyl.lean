@@ -81,7 +81,7 @@ private lemma mem_hull_image_linearEquiv_iff {K M N : Type*}
       exact Submodule.add_mem _ ih₁ ih₂
     · intro t y₀ _ ih
       rw [← Nonneg.coe_smul, map_smul]
-      exact PointedCone.smul_mem _ t.2 ih
+      exact PointedCone.smul_mem _ t.val_nonneg ih
   · intro hx
     have hy : e (e.symm y) ∈ PointedCone.hull K (e '' S) := by
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
@@ -93,7 +93,7 @@ private lemma mem_hull_image_linearEquiv_iff {K M N : Type*}
         exact Submodule.add_mem _ ih₁ ih₂
       · intro t x₀ _ ih
         rw [← Nonneg.coe_smul, map_smul]
-        exact PointedCone.smul_mem _ t.2 ih
+        exact PointedCone.smul_mem _ t.val_nonneg ih
     simpa using hy
 
 /-- **Forward rational affine Minkowski–Weyl decomposition.** Every nonempty rational polyhedron
@@ -101,7 +101,8 @@ private lemma mem_hull_image_linearEquiv_iff {K M N : Type*}
 `V` of rational points and a finite set `R` of integer recession rays generating
 `Set.recessionCone ℝ P`. -/
 theorem exists_finset_conv_add_cone_of_isRationalPolyhedron {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hne : P.Nonempty) :
     ∃ V R : Finset (n → ℝ),
       V.Nonempty ∧
@@ -187,7 +188,7 @@ theorem exists_finset_conv_add_cone_of_isRationalPolyhedron {n : Type*} [Finite 
     rw [Matrix.mem_halfspacePolyhedron_iff, hmem_s, zero_smul]
     exact ⟨fun h ↦ ⟨h, le_rfl⟩, fun h ↦ h.1⟩
   have hVne : V.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hV0
     obtain ⟨x₀, hx₀⟩ := hne
     rw [hP_eq, hV0] at hx₀
@@ -215,8 +216,8 @@ private lemma exists_rat_matrix_convexHull_add_cone {n : Type*} [Fintype n]
       (PointedCone.hull ℝ (R : Set (n → ℝ)) : Set (n → ℝ)) =
         (A.map (Rat.cast : ℚ → ℝ)).halfspacePolyhedron 0 := by
   classical
-  choose qV hqV using fun (v : V) j ↦ mem_ratPoints_iff.mp (hV v.2) j
-  choose qR hqR using fun (r : R) j ↦ mem_ratPoints_iff.mp (hR r.2) j
+  choose qV hqV using fun (v : V) j ↦ mem_ratPoints_iff.mp (hV v.property) j
+  choose qR hqR using fun (r : R) j ↦ mem_ratPoints_iff.mp (hR r.property) j
   let G_hat : Finset ((n ⊕ Unit) → ℚ) :=
     V.attach.image (fun v ↦ Sum.elim (qV v) (fun _ ↦ 1)) ∪
       R.attach.image (fun r ↦ Sum.elim (qR r) (fun _ ↦ 0))
@@ -303,7 +304,7 @@ points and any finite set `R` of rational rays in `n → ℝ`, the Minkowski sum
 theorem isRationalPolyhedron_convexHull_add_cone {n : Type*} [Finite n]
     {V R : Finset (n → ℝ)} (hV : (V : Set (n → ℝ)) ⊆ ratPoints n)
     (hR : (R : Set (n → ℝ)) ⊆ ratPoints n) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (convexHull ℝ (V : Set (n → ℝ)) + (PointedCone.hull ℝ (R : Set (n → ℝ)) : Set (n → ℝ))) := by
   classical
   let _ := Fintype.ofFinite n
@@ -335,7 +336,7 @@ rational polyhedron if and only if `P = convexHull ℝ V + PointedCone.hull ℝ 
 finite set `V` of rational points and some finite set `R` of integer rays. -/
 theorem isRationalPolyhedron_nonempty_iff_exists_conv_add_cone {n : Type*} [Finite n]
     {P : Set (n → ℝ)} (hne : P.Nonempty) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ↔
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ↔
       ∃ V R : Finset (n → ℝ),
         V.Nonempty ∧
         (V : Set (n → ℝ)) ⊆ ratPoints n ∧
@@ -376,7 +377,8 @@ private lemma recessionCone_eq_bot_of_isBounded {n : Type*} [Finite n] {P : Set 
 /-- Every nonempty bounded rational polyhedron in `n → ℝ` is the convex hull of a nonempty finite
 set of rational points. -/
 theorem exists_finset_convexHull_of_isRationalPolyhedron_of_isBounded {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) (hne : P.Nonempty) :
     ∃ V : Finset (n → ℝ),
       V.Nonempty ∧ (V : Set (n → ℝ)) ⊆ ratPoints n ∧ P = convexHull ℝ (V : Set (n → ℝ)) := by
@@ -416,7 +418,8 @@ private lemma extremePoints_subset_finset_of_eq_conv_add_cone {n : Type*}
 
 /-- Every rational polyhedron in `n → ℝ` has finitely many extreme points. -/
 theorem extremePoints_finite_of_isRationalPolyhedron {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
     (Set.extremePoints ℝ P).Finite := by
   rcases P.eq_empty_or_nonempty with rfl | hne
   · simp
@@ -425,7 +428,8 @@ theorem extremePoints_finite_of_isRationalPolyhedron {n : Type*} [Finite n]
 
 /-- Every extreme point of a rational polyhedron in `n → ℝ` has rational coordinates. -/
 theorem extremePoints_subset_ratPoints_of_isRationalPolyhedron {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
     Set.extremePoints ℝ P ⊆ ratPoints n := by
   rcases P.eq_empty_or_nonempty with rfl | hne
   · simp
@@ -435,7 +439,8 @@ theorem extremePoints_subset_ratPoints_of_isRationalPolyhedron {n : Type*} [Fini
 /-- Every nonempty bounded rational polyhedron in `n → ℝ` equals the convex hull of its extreme
 points, and its extreme point set is nonempty. -/
 theorem convexHull_extremePoints_of_isRationalPolyhedron_of_isBounded {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) (hne : P.Nonempty) :
     (Set.extremePoints ℝ P).Nonempty ∧ convexHull ℝ (Set.extremePoints ℝ P) = P := by
   let _ := Fintype.ofFinite n
@@ -451,7 +456,8 @@ theorem convexHull_extremePoints_of_isRationalPolyhedron_of_isBounded {n : Type*
 rational polyhedron `P` in `n → ℝ` and any objective vector `w : n → ℝ`, the linear functional
 `y ↦ w ⬝ᵥ y` attains its maximum over `P` at an extreme point of `P` with rational coordinates. -/
 theorem exists_mem_extremePoints_isMaxOn_of_isRationalPolyhedron {n : Type*} [Fintype n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) (hne : P.Nonempty) (w : n → ℝ) :
     ∃ x ∈ Set.extremePoints ℝ P, x ∈ ratPoints n ∧ IsMaxOn (fun y ↦ w ⬝ᵥ y) P x := by
   classical

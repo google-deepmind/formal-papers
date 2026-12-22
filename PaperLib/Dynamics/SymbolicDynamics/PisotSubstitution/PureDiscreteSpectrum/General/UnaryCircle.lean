@@ -35,24 +35,25 @@ theorem unique_circle_probability (c : ℝ) [Fact (0 < c)] (ν : Measure (AddCir
 theorem dense_circle_eigenfunctions (c : ℝ) [Fact (0 < c)] :
     Dense (↑(Submodule.span ℂ (eigenfunctions (circleMotion c) phase AddCircle.haarAddCircle)) :
       Set (Lp ℂ 2 (@AddCircle.haarAddCircle c _))) := by
-  have hd : Dense (↑(Submodule.span ℂ (Set.range (@fourierLp c _ 2 _))) :
+  have hd : Dense (↑(Submodule.span ℂ (Set.range (@AddCircle.fourierLp c _ 2 _))) :
       Set (Lp ℂ 2 (@AddCircle.haarAddCircle c _))) :=
     Submodule.dense_iff_topologicalClosure_eq_top.mpr
-      (span_fourierLp_closure_eq_top (by norm_num))
+      (AddCircle.span_fourierLp_closure_eq_top (by norm_num))
   apply hd.mono (Submodule.span_mono ?_)
   rintro _ ⟨n,rfl⟩
-  refine ⟨orthonormal_fourier.linearIndependent.ne_zero n, 2 * Real.pi * n / c, ?_⟩
+  refine ⟨AddCircle.orthonormal_fourier.linearIndependent.ne_zero n, 2 * Real.pi * n / c, ?_⟩
   intro t
-  have hf := coeFn_fourierLp (T := c) 2 n
+  have hf := AddCircle.coeFn_fourierLp (T := c) 2 n
   filter_upwards [hf, hf.comp_tendsto (circleMotion_preserves c
       t).quasiMeasurePreserving.tendsto_ae]
     with x hx ht
   simp only [Function.comp_apply] at ht
   rw [ht,hx]
-  have hmult : fourier n (circleMotion c t x) =
-      fourier n (t : AddCircle c) * fourier n x := by
-    simp only [circleMotion, fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul]
-  rw [hmult, fourier_coe_apply]
+  have hmult : AddCircle.fourier n (circleMotion c t x) =
+      AddCircle.fourier n (t : AddCircle c) * AddCircle.fourier n x := by
+    simp only [circleMotion, AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add,
+      Circle.coe_mul]
+  rw [hmult, AddCircle.fourier_coe_apply]
   congr 1
   simp only [phase_def]
   congr 1

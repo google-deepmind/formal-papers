@@ -133,7 +133,7 @@ theorem id_mem_nullHomotopic_of_globalDimension_quotient_le
     (X : MatrixFactorization S w) :
     𝟙 X ∈ (nullHomotopic (S := S) (w := w)).hom X X :=
   id_mem_nullHomotopic_of_hasProjectiveDimensionLE_quotient hw n
-    ((globalDimension_le_iff_hasProjectiveDimensionLE _ n).1 hn) X
+    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).1 hn) X
 
 /-- **Hypersurface vanishing (`HomotopyCategory`, `globalDimension` form).** Over any commutative
 ring `S`, if `w ∈ nonZeroDivisors S` and `globalDimension (S ⧸ Ideal.span {w}) ≤ n`, then every
@@ -142,7 +142,7 @@ theorem HomotopyCategory.isZero_of_globalDimension_quotient_le
     (hw : w ∈ nonZeroDivisors S) (n : ℕ) (hn : globalDimension.{u} (S ⧸ Ideal.span {w}) ≤ n)
     (Z : HomotopyCategory (S := S) (w := w)) : IsZero Z :=
   HomotopyCategory.isZero_of_hasProjectiveDimensionLE_quotient hw n
-    ((globalDimension_le_iff_hasProjectiveDimensionLE _ n).1 hn) Z
+    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).1 hn) Z
 
 /-- **Regular-local hypersurface vanishing (contractibility).** Over any commutative ring `S`
 (without any Noetherian or regularity assumption on `S`), if `w ∈ nonZeroDivisors S` and the

@@ -30,6 +30,11 @@ Tarski satisfaction (`MSSentence.Realize`, `MSTheory.Models`, `CondEq.HoldsIn`).
 - `ManySortedAlgebra.MSSentence.Realize`, `ManySortedAlgebra.MSSentence.realize_ex_iff_not_all_neg`,
   `ManySortedAlgebra.MSTheory.Models`, `ManySortedAlgebra.CondEq.HoldsIn`,
   `ManySortedAlgebra.CondEq.realize_toMSSentence_iff`
+
+## References
+
+* Răzvan Diaconescu, *Non-determinsitic algebraic rewriting as adjunction*, arXiv:2204.12133
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ def ofMSStructure {sig : MSASignature.{u}} (M : sig.Sorts → Type v)
       (ArgList.equivGet M w args)
 
 private lemma fin_heq_val_eq {n m : ℕ} (h : n = m) {i : Fin n} {j : Fin m} (hij : HEq i j) :
-    i.1 = j.1 := by
+    i.val = j.val := by
   subst h; cases eq_of_heq hij; rfl
 
 private lemma equivFn_symm_equivGet_heq {S : Type u} {M : S → Type v} (w : List S)
@@ -88,12 +93,12 @@ private lemma equivFn_symm_equivGet_heq {S : Type u} {M : S → Type v} (w : Lis
     rw [ArgList.equivFn_apply]
     have hget : ∀ (w₁ w₂ : List S) (hw : w₁ = w₂) (a₁ : ArgList M w₁) (a₂ : ArgList M w₂)
         (i₁ : Fin w₁.length) (i₂ : Fin w₂.length),
-        HEq a₁ a₂ → i₁.1 = i₂.1 →
+        HEq a₁ a₂ → i₁.val = i₂.val →
         HEq (ArgList.equivGet M w₁ a₁ i₁) (ArgList.equivGet M w₂ a₂ i₂) := by
       intro w₁ w₂ hw a₁ a₂ i₁ i₂ ha hi
       subst hw; cases eq_of_heq ha; cases Fin.ext hi; rfl
     exact eq_of_heq (((cast_heq _ _).trans
-      (hget _ _ (List.ofFn_get w) _ args ⟨i.1, by simp [i.2]⟩ i (cast_heq _ args) rfl)).symm)
+      (hget _ _ (List.ofFn_get w) _ args ⟨i.val, by simp [i.isLt]⟩ i (cast_heq _ args) rfl)).symm)
   rw [hcast]
   exact cast_heq _ args
 
@@ -101,10 +106,10 @@ private lemma equivGet_equivFn_symm {S : Type u} {M : S → Type v} {n : ℕ} (�
     (x : ∀ i : Fin n, M (σ i)) :
     HEq (ArgList.equivGet M (List.ofFn σ) ((ArgList.equivFn M σ).symm x)) x := by
   refine Function.hfunext (congrArg Fin List.length_ofFn) fun i j hij ↦ ?_
-  have hval : i.1 = j.1 := fin_heq_val_eq List.length_ofFn hij
+  have hval : i.val = j.val := fin_heq_val_eq List.length_ofFn hij
   have happ := congrFun ((ArgList.equivFn M σ).apply_symm_apply x) j
   rw [ArgList.equivFn_apply] at happ
-  have hi : i = ⟨j.1, by simp [j.2]⟩ := Fin.ext hval
+  have hi : i = ⟨j.val, by simp [j.isLt]⟩ := Fin.ext hval
   subst hi
   exact (cast_heq _ _).symm.trans (heq_of_eq happ)
 
@@ -133,7 +138,7 @@ def equivMSStructure (sig : MSASignature.{u}) :
       have hw : List.length (List.ofFn σ) = n := List.length_ofFn
       have hσ : HEq (List.ofFn σ).get σ := by
         refine Function.hfunext (congrArg Fin hw) fun i j hij ↦ ?_
-        have hval : i.1 = j.1 := fin_heq_val_eq hw hij
+        have hval : i.val = j.val := fin_heq_val_eq hw hij
         have hget : (List.ofFn σ).get i = σ (Fin.cast hw i) := List.get_ofFn σ i
         have hj : Fin.cast hw i = j := Fin.ext hval
         exact heq_of_eq (hget.trans (congrArg σ hj))

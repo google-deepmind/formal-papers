@@ -17,7 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -60,6 +60,11 @@ $\theta = \pi / 2$.
   `MeasureTheory.integrableOn_indicator_Ioc_one_Ioi`,
   `MeasureTheory.isBigO_indicator_Ioc_one_sub_one_nhdsGT`,
   `MeasureTheory.not_isBigO_laplace_indicator_Ioc_one_closedSector_pi_div_two`.
+
+## References
+
+* Alexey Kuznetsov, Armin Mohammadioroojeh, *Approximating functions on ${\mathbb R}^+$ by
+  exponential sums*, arXiv:2508.19095 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -838,7 +843,7 @@ theorem not_isBigO_laplace_indicator_Ioc_one_closedSector_pi_div_two :
     rw [Complex.mem_closedSector_iff]
     refine Or.inr ?_
     dsimp only [z]
-    rw [Complex.arg_real_mul Complex.I hy_pos, Complex.arg_I,
+    rw [Complex.arg_ofReal_mul hy_pos Complex.I, Complex.arg_I,
       abs_of_pos (half_pos Real.pi_pos)]
   have hz_not_K : z ∉ K := fun hzK ↦ by
     have hle : ‖z‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hR_ball hzK

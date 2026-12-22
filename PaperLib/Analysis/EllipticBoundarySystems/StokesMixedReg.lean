@@ -301,10 +301,9 @@ private theorem value_unrotVec_ae_zero_of_ae_zero {Ω_int : Opens (EuclideanSpac
     ∀ᵐ x ∂volume.restrict (Ω_int : Set _), x ∉ S → W1p.value ((unrotVec g_chart a b) i) x = 0 := by
   have hval_lin : W1p.value ((unrotVec g_chart a b) i) =
       (chartFrame g_chart none i) • W1p.value a +
-      ∑ m : Fin (d - 1), (chartFrame g_chart (some m) i) • W1p.value (b m) := by
-    have h1 := map_unrotVec_apply g_chart
-      (W1p.valueL (mu := volume) (Omega := Ω_int) (p := 2)) a b i
-    simpa only [W1p.valueL_apply] using h1
+      ∑ m : Fin (d - 1), (chartFrame g_chart (some m) i) • W1p.value (b m) :=
+    map_unrotVec_apply g_chart
+      (W1p.value (mu := volume) (Omega := Ω_int) (p := 2)) a b i
   have hadd := Lp.coeFn_add ((chartFrame g_chart none i) • W1p.value a)
     (∑ m : Fin (d - 1), (chartFrame g_chart (some m) i) • W1p.value (b m))
   have hsum := Lp.coeFn_finsetSum Finset.univ fun m : Fin (d - 1) =>
@@ -1216,7 +1215,7 @@ private theorem stokes_global_step_lift {k j : ℕ} (hjk : j ≤ k) {γ ν : ℝ
       ∃ (V : Opens (EuclideanSpace ℝ (Fin d))) (C : ℝ),
         (z : EuclideanSpace ℝ (Fin d)) ∈ (V : Set _) ∧ 0 < C ∧
         LocalStokesLiftProp (j := j) (ν := ν) hP V C :=
-    fun z => stokes_local_step_lift hjk hP hν z.2
+    fun z => stokes_local_step_lift hjk hP hν z.property
   choose V_pt C_pt hzV hC_pt hlift_pt using hloc
   have hcomp : IsCompact (closure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     hP.isBoundedCkHolderDomain.isBounded.isCompact_closure
@@ -1225,19 +1224,19 @@ private theorem stokes_global_step_lift {k j : ℕ} (hjk : j ≤ k) {γ ν : ℝ
       (V_pt z : Set (EuclideanSpace ℝ (Fin d))))
     (fun z => (V_pt z).isOpen)
     (fun x hx => Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hzV ⟨x, hx⟩⟩)
-  let W : s → Opens (EuclideanSpace ℝ (Fin d)) := fun m => V_pt m.1 ⊓ Ω
+  let W : s → Opens (EuclideanSpace ℝ (Fin d)) := fun m => V_pt m.val ⊓ Ω
   have hW_le : ∀ m : s, W m ≤ Ω := fun _ => inf_le_right
   have hW_cov : Ω ≤ ⨆ m : s, W m := fun x hx => by
     obtain ⟨z, hzs, hxz⟩ := Set.mem_iUnion₂.1 (hs_cov (subset_closure hx))
     exact Opens.mem_iSup.2 ⟨⟨z, hzs⟩, ⟨hxz, hx⟩⟩
-  let C_glob : ℝ := ((d : ℝ) + 1) * (∑ m : s, C_pt m.1) + 1
+  let C_glob : ℝ := ((d : ℝ) + 1) * (∑ m : s, C_pt m.val) + 1
   have hC_glob : 0 < C_glob := by
-    have : 0 ≤ ∑ m : s, C_pt m.1 := Finset.sum_nonneg fun m _ => (hC_pt m.1).le
+    have : 0 ≤ ∑ m : s, C_pt m.val := Finset.sum_nonneg fun m _ => (hC_pt m.val).le
     dsimp only [C_glob]; positivity
   refine ⟨C_glob, hC_glob, fun f g U_D G_N_lift G_N U_j P_j => ?_⟩
   intro u₁ uD hGN hu_dir hweak hdiv
   choose U_loc P_loc hU_loc_ae hP_loc_ae hloc_bd using
-    fun m : s => hlift_pt m.1 f g U_D G_N_lift G_N U_j P_j hGN hu_dir hweak hdiv
+    fun m : s => hlift_pt m.val f g U_D G_N_lift G_N U_j P_j hGN hu_dir hweak hdiv
   choose U_comp hU_comp_ae _ hU_comp_norm using fun i : Fin d =>
     Wkp.exists_glue hW_le hW_cov (j + 2) (fun m : s => U_loc m i) (fun m => hU_loc_ae m i)
   obtain ⟨P_next, hP_next_ae, -, hP_next_norm⟩ :=
@@ -1272,15 +1271,15 @@ private theorem stokes_global_step_lift {k j : ℕ} (hjk : j ≤ k) {γ ν : ℝ
       have hnnU : 0 ≤ ∑ m : s, ‖U_loc m‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
       have hnnP : 0 ≤ ∑ m : s, ‖P_loc m‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
       linarith only [hnnU, mul_nonneg (Nat.cast_nonneg (α := ℝ) d) hnnP]
-    have hsum_bd : ∑ m : s, (‖U_loc m‖ + ‖P_loc m‖) ≤ (∑ m : s, C_pt m.1) * D := by
+    have hsum_bd : ∑ m : s, (‖U_loc m‖ + ‖P_loc m‖) ≤ (∑ m : s, C_pt m.val) * D := by
       rw [Finset.sum_mul]; exact Finset.sum_le_sum fun m _ => hloc_bd m
     calc ‖U_next‖ + ‖P_next‖
         ≤ (d : ℝ) * (∑ m : s, ‖U_loc m‖) + ∑ m : s, ‖P_loc m‖ :=
           add_le_add hU_next_bd hP_next_norm
       _ ≤ ((d : ℝ) + 1) * (∑ m : s, (‖U_loc m‖ + ‖P_loc m‖)) := hUP_sum
-      _ ≤ ((d : ℝ) + 1) * ((∑ m : s, C_pt m.1) * D) :=
+      _ ≤ ((d : ℝ) + 1) * ((∑ m : s, C_pt m.val) * D) :=
           mul_le_mul_of_nonneg_left hsum_bd (by positivity)
-      _ = (((d : ℝ) + 1) * (∑ m : s, C_pt m.1)) * D := by ring
+      _ = (((d : ℝ) + 1) * (∑ m : s, C_pt m.val)) * D := by ring
       _ ≤ C_glob * D :=
           mul_le_mul_of_nonneg_right (by dsimp only [C_glob]; linarith only) hD_nn
 

@@ -178,7 +178,7 @@ theorem WebbedSpace.of_complete_firstCountable_polynormable
   let q : ℕ → Seminorm 𝕜 E := fun n ↦ (sr n).2⁻¹.toNNReal • ((sr n).1.sup Subtype.val)
   refine ⟨⟨CompletingWeb.ofCountableSeminorms (SeminormFamily.withSeminorms_of_hasBasis q
     ⟨fun U ↦ ⟨fun hU ↦ ?_, fun ⟨V, hV, hVU⟩ ↦ mem_of_superset (SeminormFamily.basisSets_mem_nhds q
-      (fun _ ↦ (Seminorm.continuous_finsetSup fun t _ ↦ t.2).const_smul _) V hV) hVU⟩⟩)⟩⟩
+      (fun _ ↦ (Seminorm.continuous_finsetSup fun t _ ↦ t.property).const_smul _) V hV) hVU⟩⟩)⟩⟩
   obtain ⟨n, hnU⟩ := hu_basis.mem_iff.mp hU
   refine ⟨(q n).ball 0 1, SeminormFamily.basisSets_singleton_mem q n one_pos, ?_⟩
   rw [Seminorm.ball_smul _ (Real.toNNReal_pos.mpr (inv_pos.mpr (hsr_pos n))),
@@ -204,7 +204,7 @@ def CompletingWeb.comapSubmodule (W : CompletingWeb 𝕜 E) (H : Submodule 𝕜 
     refine ⟨lam, hlam_pos, fun y α hy hα ↦ ?_⟩
     obtain ⟨v, hv⟩ := hlam_sum (fun k ↦ (y k : E)) α hy hα
     have hvH : v ∈ H := hH.mem_of_tendsto hv.tendsto_sum_nat
-      (Eventually.of_forall fun n ↦ H.sum_mem fun k _ ↦ H.smul_mem (α k) (y k).2)
+      (Eventually.of_forall fun n ↦ H.sum_mem fun k _ ↦ H.smul_mem (α k) (y k).property)
     exact ⟨⟨v, hvH⟩, (Topology.IsInducing.hasSum_iff (g := H.subtype)
       Topology.IsInducing.subtypeVal (fun k ↦ α k • y k) ⟨v, hvH⟩).mp hv⟩
 

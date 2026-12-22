@@ -29,8 +29,14 @@ Reusable infrastructure for chronological clustering of `Fin K` into `R` blocks
    `Optimization.sum_cluster_card_mul_convexOn_le`,
    `Optimization.cluster_card_mul_sq_mean_sub_le`,
    `Optimization.sum_cluster_card_mul_sq_mean_sub_le`.
-5. **Witnesses**: `Optimization.exists_chronologicalPartition_strict_jensen_witness` and
-   `Optimization.exists_clusterMinIdx_telescoping_failure` on `({0}, {1, 2}, {3})`.
+5. **Witnesses**: `Optimization.exists_clusterMinIdx_telescoping_failure` on `({0}, {1, 2}, {3})`,
+   together with a private strict-Jensen and ramping-sharpness witness.
+
+## References
+
+* Luca Santosuosso, Sonja Wogrin, *Distributed Stochastic Model Predictive Control with Temporal
+  Aggregation for the Joint Dispatch of Cascaded Hydropower and Renewables*, arXiv:2510.11998
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,26 +139,26 @@ theorem IsChronologicalPartition.card_le {K R : ℕ} {C : Fin R → Finset (Fin 
 
 /-- Predicate asserting that the first and last clusters of `C` have cardinality `1`. -/
 def HasSingletonEndpoints {K R : ℕ} (C : Fin R → Finset (Fin K)) : Prop :=
-  (∀ r : Fin R, r.1 = 0 → (C r).card = 1) ∧ (∀ r : Fin R, r.1 + 1 = R → (C r).card = 1)
+  (∀ r : Fin R, r.val = 0 → (C r).card = 1) ∧ (∀ r : Fin R, r.val + 1 = R → (C r).card = 1)
 
 /-- Definitional equality for `HasSingletonEndpoints`. -/
 lemma hasSingletonEndpoints_def {K R : ℕ} (C : Fin R → Finset (Fin K)) :
-    HasSingletonEndpoints C = ((∀ r : Fin R, r.1 = 0 → (C r).card = 1) ∧
-      (∀ r : Fin R, r.1 + 1 = R → (C r).card = 1)) := by rfl
+    HasSingletonEndpoints C = ((∀ r : Fin R, r.val = 0 → (C r).card = 1) ∧
+      (∀ r : Fin R, r.val + 1 = R → (C r).card = 1)) := by rfl
 
 /-- Characterization of `HasSingletonEndpoints`. -/
 @[simp, grind =] lemma hasSingletonEndpoints_iff {K R : ℕ} {C : Fin R → Finset (Fin K)} :
-    HasSingletonEndpoints C ↔ (∀ r : Fin R, r.1 = 0 → (C r).card = 1) ∧
-      (∀ r : Fin R, r.1 + 1 = R → (C r).card = 1) := by exact Iff.rfl
+    HasSingletonEndpoints C ↔ (∀ r : Fin R, r.val = 0 → (C r).card = 1) ∧
+      (∀ r : Fin R, r.val + 1 = R → (C r).card = 1) := by exact Iff.rfl
 
 /-- Under `HasSingletonEndpoints`, the initial cluster `r.1 = 0` has cardinality `1`. -/
 theorem HasSingletonEndpoints.card_eq_one_zero {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hEnd : HasSingletonEndpoints C) {r : Fin R} (hr : r.1 = 0) : (C r).card = 1 :=
+    (hEnd : HasSingletonEndpoints C) {r : Fin R} (hr : r.val = 0) : (C r).card = 1 :=
   (hasSingletonEndpoints_iff.mp hEnd).1 r hr
 
 /-- Under `HasSingletonEndpoints`, the terminal cluster `r.1 + 1 = R` has cardinality `1`. -/
 theorem HasSingletonEndpoints.card_eq_one_last {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hEnd : HasSingletonEndpoints C) {r : Fin R} (hr : r.1 + 1 = R) : (C r).card = 1 :=
+    (hEnd : HasSingletonEndpoints C) {r : Fin R} (hr : r.val + 1 = R) : (C r).card = 1 :=
   (hasSingletonEndpoints_iff.mp hEnd).2 r hr
 
 end ChronologicalPartitions
@@ -226,36 +232,36 @@ theorem mem_iff_clusterMinIdx_le_le_clusterMaxIdx {K R : ℕ} {C : Fin R → Fin
 
 private lemma cluster_sum_eq_sum_fin {K R : ℕ} {M : Type*} [AddCommMonoid M]
     {C : Fin R → Finset (Fin K)} (hC : IsChronologicalPartition C) (r : Fin R) (f : Fin K → M) :
-    let a : ℕ := (clusterMinIdx C hC.nonempty r).1
-    let b : ℕ := (clusterMaxIdx C hC.nonempty r).1
-    ∑ k ∈ C r, f k = ∑ j : Fin (b - a + 1), f ⟨a + j.1, by
+    let a : ℕ := (clusterMinIdx C hC.nonempty r).val
+    let b : ℕ := (clusterMaxIdx C hC.nonempty r).val
+    ∑ k ∈ C r, f k = ∑ j : Fin (b - a + 1), f ⟨a + j.val, by
       have hab : a ≤ b := clusterMinIdx_le_clusterMaxIdx C hC.nonempty r
-      have : b < K := (clusterMaxIdx C hC.nonempty r).2; have hj := j.2; omega⟩ := by
+      have : b < K := (clusterMaxIdx C hC.nonempty r).isLt; have hj := j.isLt; omega⟩ := by
   intro a b
   have hab : a ≤ b := clusterMinIdx_le_clusterMaxIdx C hC.nonempty r
-  have : b < K := (clusterMaxIdx C hC.nonempty r).2
-  let φ : Fin (b - a + 1) → Fin K := fun j ↦ ⟨a + j.1, by have hj := j.2; omega⟩
+  have : b < K := (clusterMaxIdx C hC.nonempty r).isLt
+  let φ : Fin (b - a + 1) → Fin K := fun j ↦ ⟨a + j.val, by have hj := j.isLt; omega⟩
   have hInj : Function.Injective φ := fun j₁ j₂ hEq ↦
     Fin.ext (by have := congrArg Fin.val hEq; dsimp [φ] at this; omega)
   have hImg : Finset.univ.image φ = C r := by
     ext k
     simp only [Finset.mem_image, Finset.mem_univ, true_and,
       mem_iff_clusterMinIdx_le_le_clusterMaxIdx hC, Fin.le_def]
-    change (∃ j : Fin (b - a + 1), φ j = k) ↔ a ≤ k.1 ∧ k.1 ≤ b
+    change (∃ j : Fin (b - a + 1), φ j = k) ↔ a ≤ k.val ∧ k.val ≤ b
     constructor
-    · rintro ⟨j, rfl⟩; have hj := j.2; dsimp [φ]; omega
-    · rintro ⟨hkLo, hkHi⟩; exact ⟨⟨k.1 - a, by omega⟩, Fin.ext (by dsimp [φ]; omega)⟩
+    · rintro ⟨j, rfl⟩; have hj := j.isLt; dsimp [φ]; omega
+    · rintro ⟨hkLo, hkHi⟩; exact ⟨⟨k.val - a, by omega⟩, Fin.ext (by dsimp [φ]; omega)⟩
   rw [← hImg, Finset.sum_image (fun x _ y _ hxy ↦ hInj hxy)]
 
 /-- Exact cardinality of a cluster in a chronological partition. -/
 theorem cluster_card_eq {K R : ℕ} {C : Fin R → Finset (Fin K)}
     (hC : IsChronologicalPartition C) (r : Fin R) :
-    (C r).card = (clusterMaxIdx C hC.nonempty r).1 - (clusterMinIdx C hC.nonempty r).1 + 1 := by
+    (C r).card = (clusterMaxIdx C hC.nonempty r).val - (clusterMinIdx C hC.nonempty r).val + 1 := by
   simpa using cluster_sum_eq_sum_fin hC r (fun _ ↦ (1 : ℕ))
 
 /-- The minimum element of the initial cluster (`r.1 = 0`) is `0`. -/
 theorem clusterMinIdx_zero_eq_zero {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hC : IsChronologicalPartition C) {r : Fin R} (hr : r.1 = 0) (hK : 0 < K) :
+    (hC : IsChronologicalPartition C) {r : Fin R} (hr : r.val = 0) (hK : 0 < K) :
     clusterMinIdx C hC.nonempty r = ⟨0, hK⟩ := by
   obtain ⟨r₀, hr₀⟩ := hC.exists_mem ⟨0, hK⟩
   rcases eq_or_lt_of_le (Fin.le_def.mpr (by rw [hr]; exact Nat.zero_le _) : r ≤ r₀) with
@@ -266,31 +272,34 @@ theorem clusterMinIdx_zero_eq_zero {K R : ℕ} {C : Fin R → Finset (Fin K)}
 
 /-- The maximum element of the final cluster (`r.1 + 1 = R`) is `K - 1`. -/
 theorem clusterMaxIdx_last_eq_last {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hC : IsChronologicalPartition C) {r : Fin R} (hr : r.1 + 1 = R) (hK : 0 < K) :
+    (hC : IsChronologicalPartition C) {r : Fin R} (hr : r.val + 1 = R) (hK : 0 < K) :
     clusterMaxIdx C hC.nonempty r = ⟨K - 1, Nat.sub_lt hK Nat.one_pos⟩ := by
   let kEnd : Fin K := ⟨K - 1, Nat.sub_lt hK Nat.one_pos⟩
   obtain ⟨r₁, hr₁⟩ := hC.exists_mem kEnd
-  rcases eq_or_lt_of_le (Fin.le_def.mpr (by have := r₁.2; omega) : r₁ ≤ r) with rfl | hLt
-  · have hLtK : (clusterMaxIdx C hC.nonempty r₁).1 < K := (clusterMaxIdx C hC.nonempty r₁).2
+  rcases eq_or_lt_of_le (Fin.le_def.mpr (by have := r₁.isLt; omega) : r₁ ≤ r) with rfl | hLt
+  · have hLtK : (clusterMaxIdx C hC.nonempty r₁).val < K := (clusterMaxIdx C hC.nonempty r₁).isLt
     exact le_antisymm (Fin.le_def.mpr (by dsimp [kEnd]; omega))
       (le_clusterMaxIdx_of_mem hC.nonempty hr₁)
   · have hGt := Fin.lt_def.mp (hC.lt_of_lt hLt hr₁ (clusterMaxIdx_mem C hC.nonempty r))
-    have hk := (clusterMaxIdx C hC.nonempty r).2; dsimp [kEnd] at hGt; omega
+    have hk := (clusterMaxIdx C hC.nonempty r).isLt; dsimp [kEnd] at hGt; omega
 
 /-- Consecutive clusters satisfy `clusterMinIdx r = clusterMaxIdx (r - 1) + 1`. -/
 theorem clusterMinIdx_eq_clusterMaxIdx_pred_add_one {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hC : IsChronologicalPartition C) {r : Fin R} (hr : 0 < r.1) :
-    (clusterMinIdx C hC.nonempty r).1 =
-      (clusterMaxIdx C hC.nonempty ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩).1 + 1 := by
-  let rPrev : Fin R := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩
-  have hLe : (clusterMaxIdx C hC.nonempty rPrev).1 + 1 ≤ (clusterMinIdx C hC.nonempty r).1 :=
+    (hC : IsChronologicalPartition C) {r : Fin R} (hr : 0 < r.val) :
+    (clusterMinIdx C hC.nonempty r).val =
+      (clusterMaxIdx C hC.nonempty ⟨r.val - 1,
+        Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩).val +
+        1 := by
+  let rPrev : Fin R := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩
+  have hLe : (clusterMaxIdx C hC.nonempty rPrev).val + 1 ≤ (clusterMinIdx C hC.nonempty r).val :=
     Fin.lt_def.mp (hC.lt_of_lt (Fin.lt_def.mpr (by dsimp [rPrev]; omega))
       (clusterMaxIdx_mem C hC.nonempty rPrev) (clusterMinIdx_mem C hC.nonempty r))
   by_contra hNe
-  have hStrict : (clusterMaxIdx C hC.nonempty rPrev).1 + 1 < (clusterMinIdx C hC.nonempty r).1 :=
+  have hStrict : (clusterMaxIdx C hC.nonempty rPrev).val +
+    1 < (clusterMinIdx C hC.nonempty r).val :=
     lt_of_le_of_ne hLe (Ne.symm hNe)
-  let kMid : Fin K := ⟨(clusterMaxIdx C hC.nonempty rPrev).1 + 1,
-    lt_trans hStrict (clusterMinIdx C hC.nonempty r).2⟩
+  let kMid : Fin K := ⟨(clusterMaxIdx C hC.nonempty rPrev).val + 1,
+    lt_trans hStrict (clusterMinIdx C hC.nonempty r).isLt⟩
   obtain ⟨rMid, hrMid⟩ := hC.exists_mem kMid
   have h1 := Fin.le_def.mp (hC.le_of_mem_le (clusterMaxIdx_mem C hC.nonempty rPrev) hrMid
     (Fin.le_def.mpr (by dsimp [kMid]; omega)))
@@ -302,15 +311,15 @@ theorem clusterMinIdx_eq_clusterMaxIdx_pred_add_one {K R : ℕ} {C : Fin R → F
   have hNe2 : rMid ≠ r := fun h ↦ by
     have hM := Fin.le_def.mp (clusterMinIdx_le_of_mem hC.nonempty (h ▸ hrMid))
     dsimp [kMid] at hM; exact Nat.not_le_of_gt hStrict hM
-  have h1' : rPrev.1 < rMid.1 := lt_of_le_of_ne h1 (fun h ↦ hNe1 (Fin.ext h.symm))
-  have h2' : rMid.1 < r.1 := lt_of_le_of_ne h2 (fun h ↦ hNe2 (Fin.ext h))
+  have h1' : rPrev.val < rMid.val := lt_of_le_of_ne h1 (fun h ↦ hNe1 (Fin.ext h.symm))
+  have h2' : rMid.val < r.val := lt_of_le_of_ne h2 (fun h ↦ hNe2 (Fin.ext h))
   dsimp [rPrev] at h1'; omega
 
 /-- Every period belonging to a positive-index cluster `C r` (`0 < r.1`) is positive. -/
 theorem cluster_pos_of_pos {K R : ℕ} {C : Fin R → Finset (Fin K)}
-    (hC : IsChronologicalPartition C) {r : Fin R} (hr : 0 < r.1) {k : Fin K} (hk : k ∈ C r) :
-    0 < k.1 := by
-  have hMin : (clusterMinIdx C hC.nonempty r).1 ≤ k.1 :=
+    (hC : IsChronologicalPartition C) {r : Fin R} (hr : 0 < r.val) {k : Fin K} (hk : k ∈ C r) :
+    0 < k.val := by
+  have hMin : (clusterMinIdx C hC.nonempty r).val ≤ k.val :=
     Fin.le_def.mp (clusterMinIdx_le_of_mem hC.nonempty hk)
   rw [clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr] at hMin; omega
 
@@ -325,7 +334,7 @@ theorem clusterMinIdx_eq_clusterMaxIdx_of_card_one {K R : ℕ} {C : Fin R → Fi
 /-- Under `IsChronologicalPartition` and `HasSingletonEndpoints`, `r.1 = 0` gives `{⟨0, hK⟩}`. -/
 theorem eq_singleton_zero_of_singletonEndpoints {K R : ℕ} {C : Fin R → Finset (Fin K)}
     (hC : IsChronologicalPartition C) (hEnd : HasSingletonEndpoints C)
-    {r : Fin R} (hr : r.1 = 0) (hK : 0 < K) : C r = {⟨0, hK⟩} := by
+    {r : Fin R} (hr : r.val = 0) (hK : 0 < K) : C r = {⟨0, hK⟩} := by
   obtain ⟨k, hk⟩ := Finset.card_eq_one.mp (hEnd.card_eq_one_zero hr)
   have hMem := clusterMinIdx_mem C hC.nonempty r
   rw [clusterMinIdx_zero_eq_zero hC hr hK, hk, Finset.mem_singleton] at hMem; rw [hk, hMem]
@@ -334,7 +343,7 @@ theorem eq_singleton_zero_of_singletonEndpoints {K R : ℕ} {C : Fin R → Finse
 `{⟨K - 1, _⟩}`. -/
 theorem eq_singleton_last_of_singletonEndpoints {K R : ℕ} {C : Fin R → Finset (Fin K)}
     (hC : IsChronologicalPartition C) (hEnd : HasSingletonEndpoints C)
-    {r : Fin R} (hr : r.1 + 1 = R) (hK : 0 < K) :
+    {r : Fin R} (hr : r.val + 1 = R) (hK : 0 < K) :
     C r = {⟨K - 1, Nat.sub_lt hK Nat.one_pos⟩} := by
   obtain ⟨k, hk⟩ := Finset.card_eq_one.mp (hEnd.card_eq_one_last hr)
   have hMem := clusterMaxIdx_mem C hC.nonempty r
@@ -362,28 +371,29 @@ private lemma fin_sum_succ_sub_castSucc {M : Type*} [AddCommGroup M] (m : ℕ)
 `l k - l (k - 1)` over `k ∈ C r` equals `l (clusterMaxIdx r) - l (clusterMaxIdx (r - 1))`. -/
 theorem sum_cluster_diff_eq_clusterMaxIdx_sub {K R : ℕ} {M : Type*} [AddCommGroup M]
     {C : Fin R → Finset (Fin K)} (hC : IsChronologicalPartition C) (l : Fin K → M)
-    {r : Fin R} (hr : 0 < r.1) :
-    ∑ k ∈ C r, (l k - l ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩) =
+    {r : Fin R} (hr : 0 < r.val) :
+    ∑ k ∈ C r, (l k - l ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩) =
       l (clusterMaxIdx C hC.nonempty r) -
-        l (clusterMaxIdx C hC.nonempty ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩) := by
-  let rPrev : Fin R := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩
-  let a : ℕ := (clusterMinIdx C hC.nonempty r).1; let b : ℕ := (clusterMaxIdx C hC.nonempty r).1
-  let a' : ℕ := (clusterMaxIdx C hC.nonempty rPrev).1
+        l (clusterMaxIdx C hC.nonempty ⟨r.val -
+          1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩) := by
+  let rPrev : Fin R := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩
+  let a : ℕ := (clusterMinIdx C hC.nonempty r).val; let b : ℕ := (clusterMaxIdx C hC.nonempty r).val
+  let a' : ℕ := (clusterMaxIdx C hC.nonempty rPrev).val
   have haEq : a = a' + 1 := clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr
   have hab : a ≤ b := clusterMinIdx_le_clusterMaxIdx C hC.nonempty r
-  have : b < K := (clusterMaxIdx C hC.nonempty r).2
+  have : b < K := (clusterMaxIdx C hC.nonempty r).isLt
   let m : ℕ := b - a + 1
-  let g : Fin (m + 1) → M := fun i ↦ l ⟨a' + i.1, by have hi := i.2; omega⟩
+  let g : Fin (m + 1) → M := fun i ↦ l ⟨a' + i.val, by have hi := i.isLt; omega⟩
   rw [cluster_sum_eq_sum_fin hC r
-    (fun k ↦ l k - l ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩)]
+    (fun k ↦ l k - l ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩)]
   have hRewrite :
-      (∑ j : Fin m, (l ⟨a + j.1, by have hj := j.2; omega⟩ -
-          l ⟨(a + j.1) - 1, by have hj := j.2; omega⟩)) =
+      (∑ j : Fin m, (l ⟨a + j.val, by have hj := j.isLt; omega⟩ -
+          l ⟨(a + j.val) - 1, by have hj := j.isLt; omega⟩)) =
         ∑ j : Fin m, (g j.succ - g j.castSucc) := Finset.sum_congr rfl fun j _ ↦ by
-    rw [show (⟨a + j.1, by have hj := j.2; omega⟩ : Fin K) =
-        ⟨a' + j.succ.1, by have hj := j.succ.2; omega⟩ from Fin.ext (by dsimp; omega),
-      show (⟨(a + j.1) - 1, by have hj := j.2; omega⟩ : Fin K) =
-        ⟨a' + j.castSucc.1, by have hj := j.castSucc.2; omega⟩ from Fin.ext (by dsimp; omega)]
+    rw [show (⟨a + j.val, by have hj := j.isLt; omega⟩ : Fin K) =
+        ⟨a' + j.succ.val, by have hj := j.succ.isLt; omega⟩ from Fin.ext (by dsimp; omega),
+      show (⟨(a + j.val) - 1, by have hj := j.isLt; omega⟩ : Fin K) =
+        ⟨a' + j.castSucc.val, by have hj := j.castSucc.isLt; omega⟩ from Fin.ext (by dsimp; omega)]
   rw [hRewrite, fin_sum_succ_sub_castSucc,
     show g (Fin.last m) = l (clusterMaxIdx C hC.nonempty r) from
       congrArg l (Fin.ext (by dsimp [g, Fin.last]; omega)),
@@ -393,22 +403,22 @@ theorem sum_cluster_diff_eq_clusterMaxIdx_sub {K R : ℕ} {M : Type*} [AddCommGr
 endpoint equals `⟨0, hK⟩`. -/
 theorem sum_cluster_diff_one_eq_sub_zero {K R : ℕ} {M : Type*} [AddCommGroup M]
     {C : Fin R → Finset (Fin K)} (hC : IsChronologicalPartition C)
-    (hEnd : HasSingletonEndpoints C) (l : Fin K → M) {r : Fin R} (hr : r.1 = 1) (hK : 0 < K) :
-    ∑ k ∈ C r, (l k - l ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩) =
+    (hEnd : HasSingletonEndpoints C) (l : Fin K → M) {r : Fin R} (hr : r.val = 1) (hK : 0 < K) :
+    ∑ k ∈ C r, (l k - l ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩) =
       l (clusterMaxIdx C hC.nonempty r) - l ⟨0, hK⟩ := by
   rw [sum_cluster_diff_eq_clusterMaxIdx_sub hC l (by omega)]
-  let rZero : Fin R := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩
-  have hrZero : rZero.1 = 0 := by dsimp [rZero]; omega
+  let rZero : Fin R := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩
+  have hrZero : rZero.val = 0 := by dsimp [rZero]; omega
   rw [← clusterMinIdx_eq_clusterMaxIdx_of_card_one hC.nonempty (hEnd.card_eq_one_zero hrZero),
     clusterMinIdx_zero_eq_zero hC hrZero hK]
 
 private lemma two_mul_sum_fin_succ_eq (m : ℕ) :
-    2 * ∑ j : Fin m, ((j.1 + 1 : ℕ) : ℝ) = (m : ℝ) * ((m : ℝ) + 1) := by
+    2 * ∑ j : Fin m, ((j.val + 1 : ℕ) : ℝ) = (m : ℝ) * ((m : ℝ) + 1) := by
   induction m with
   | zero => simp
   | succ m ih =>
     rw [Fin.sum_univ_castSucc, mul_add]
-    change 2 * ∑ j : Fin m, ((j.1 + 1 : ℕ) : ℝ) + 2 * ((m + 1 : ℕ) : ℝ) =
+    change 2 * ∑ j : Fin m, ((j.val + 1 : ℕ) : ℝ) + 2 * ((m + 1 : ℕ) : ℝ) =
       ((m + 1 : ℕ) : ℝ) * (((m + 1 : ℕ) : ℝ) + 1)
     rw [ih]; push_cast; ring
 
@@ -423,8 +433,8 @@ private lemma avg_sub_point_le_ramp_bound {K : ℕ} {S : Finset (Fin K)} (hS : S
   refine (div_le_div_of_nonneg_right hDiff hmPos.le).trans_eq ?_; field_simp; ring
 
 private lemma rampUp_iterate {K : ℕ} {q : Fin K → ℝ} {Δ : ℝ}
-    (hRampUp : ∀ k : Fin K, 0 < k.1 →
-      q k - q ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ ≤ Δ)
+    (hRampUp : ∀ k : Fin K, 0 < k.val →
+      q k - q ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ ≤ Δ)
     (a' : ℕ) (ha' : a' < K) : ∀ j : ℕ, ∀ hlt : a' + (j + 1) < K,
       q ⟨a' + (j + 1), hlt⟩ - q ⟨a', ha'⟩ ≤ ((j + 1 : ℕ) : ℝ) * Δ := by
   intro j; induction j with
@@ -441,8 +451,8 @@ private lemma rampUp_iterate {K : ℕ} {q : Fin K → ℝ} {Δ : ℝ}
     have hIH := ih hlt'; push_cast at hIH ⊢; linarith
 
 private lemma rampDown_iterate {K : ℕ} {q : Fin K → ℝ} {Δ : ℝ}
-    (hRampDown : ∀ k : Fin K, 0 < k.1 →
-      q ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ - q k ≤ Δ)
+    (hRampDown : ∀ k : Fin K, 0 < k.val →
+      q ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ - q k ≤ Δ)
     (a' : ℕ) (ha' : a' + 1 < K) : ∀ j : ℕ, j ≤ a' →
       q ⟨a' - j, by omega⟩ - q ⟨a' + 1, ha'⟩ ≤ ((j + 1 : ℕ) : ℝ) * Δ := by
   intro j; induction j with
@@ -461,70 +471,72 @@ private lemma rampDown_iterate {K : ℕ} {q : Fin K → ℝ} {Δ : ℝ}
 /-- Forward discrete ramping average inequality for a nonnegative upward-ramping sequence. -/
 theorem cluster_avg_sub_prev_sum_le {K R : ℕ} {C : Fin R → Finset (Fin K)}
     (hC : IsChronologicalPartition C) {q : Fin K → ℝ} {Δ : ℝ} (hq_nonneg : ∀ k : Fin K, 0 ≤ q k)
-    (hRampUp : ∀ k : Fin K, 0 < k.1 →
-      q k - q ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ ≤ Δ)
-    {r : Fin R} (hr : 0 < r.1) :
+    (hRampUp : ∀ k : Fin K, 0 < k.val →
+      q k - q ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ ≤ Δ)
+    {r : Fin R} (hr : 0 < r.val) :
     (∑ k ∈ C r, q k) / ((C r).card : ℝ) -
-        ∑ k ∈ C ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩, q k ≤
+        ∑ k ∈ C ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩, q k ≤
       Δ + Δ * (((C r).card : ℝ) - 1) / 2 := by
-  let rPrev : Fin R := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩
-  let a : ℕ := (clusterMinIdx C hC.nonempty r).1; let b : ℕ := (clusterMaxIdx C hC.nonempty r).1
+  let rPrev : Fin R := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩
+  let a : ℕ := (clusterMinIdx C hC.nonempty r).val; let b : ℕ := (clusterMaxIdx C hC.nonempty r).val
   let kPrev : Fin K := clusterMaxIdx C hC.nonempty rPrev
-  have haEq : a = kPrev.1 + 1 := clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr
+  have haEq : a = kPrev.val + 1 := clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr
   have hab : a ≤ b := clusterMinIdx_le_clusterMaxIdx C hC.nonempty r
-  have : b < K := (clusterMaxIdx C hC.nonempty r).2
+  have : b < K := (clusterMaxIdx C hC.nonempty r).isLt
   have hmEq : (C r).card = b - a + 1 := cluster_card_eq hC r
-  have hSumId : ∑ j : Fin (b - a + 1), ((j.1 + 1 : ℕ) : ℝ) =
+  have hSumId : ∑ j : Fin (b - a + 1), ((j.val + 1 : ℕ) : ℝ) =
       ((C r).card : ℝ) * (((C r).card : ℝ) + 1) / 2 := by
     rw [hmEq]; linarith [two_mul_sum_fin_succ_eq (b - a + 1)]
   have hDiffSum : ∑ k ∈ C r, (q k - q kPrev) ≤
       (((C r).card : ℝ) * (((C r).card : ℝ) + 1) / 2) * Δ := by
     rw [cluster_sum_eq_sum_fin hC r (fun k ↦ q k - q kPrev), ← hSumId, Finset.sum_mul]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hlt : kPrev.1 + (j.1 + 1) < K := by have hj := j.2; omega
-    rw [show (⟨a + j.1, by have hj := j.2; omega⟩ : Fin K) =
-      ⟨kPrev.1 + (j.1 + 1), hlt⟩ from Fin.ext (by dsimp; omega)]
-    exact rampUp_iterate hRampUp kPrev.1 kPrev.2 j.1 hlt
+    have hlt : kPrev.val + (j.val + 1) < K := by have hj := j.isLt; omega
+    rw [show (⟨a + j.val, by have hj := j.isLt; omega⟩ : Fin K) =
+      ⟨kPrev.val + (j.val + 1), hlt⟩ from Fin.ext (by dsimp; omega)]
+    exact rampUp_iterate hRampUp kPrev.val kPrev.isLt j.val hlt
   have hAvg := avg_sub_point_le_ramp_bound (hC.nonempty r) hDiffSum
   linarith [Finset.single_le_sum (fun k _ ↦ hq_nonneg k) (clusterMaxIdx_mem C hC.nonempty rPrev)]
 
 /-- Backward discrete ramping average inequality for a nonnegative downward-ramping sequence. -/
 theorem prev_cluster_avg_sub_sum_le {K R : ℕ} {C : Fin R → Finset (Fin K)}
     (hC : IsChronologicalPartition C) {q : Fin K → ℝ} {Δ : ℝ} (hq_nonneg : ∀ k : Fin K, 0 ≤ q k)
-    (hRampDown : ∀ k : Fin K, 0 < k.1 →
-      q ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ - q k ≤ Δ)
-    {r : Fin R} (hr : 0 < r.1) :
-    (∑ k ∈ C ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩, q k) /
-          ((C ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩).card : ℝ) -
+    (hRampDown : ∀ k : Fin K, 0 < k.val →
+      q ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ - q k ≤ Δ)
+    {r : Fin R} (hr : 0 < r.val) :
+    (∑ k ∈ C ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩, q k) /
+          ((C ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩).card : ℝ) -
         ∑ k ∈ C r, q k ≤
-      Δ + Δ * (((C ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩).card : ℝ) - 1) / 2 := by
-  let rPrev : Fin R := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩
-  let c : ℕ := (clusterMinIdx C hC.nonempty rPrev).1
-  let a' : ℕ := (clusterMaxIdx C hC.nonempty rPrev).1
+      Δ + Δ * (((C ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩).card : ℝ) -
+        1) / 2 := by
+  let rPrev : Fin R := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩
+  let c : ℕ := (clusterMinIdx C hC.nonempty rPrev).val
+  let a' : ℕ := (clusterMaxIdx C hC.nonempty rPrev).val
   let kNext : Fin K := clusterMinIdx C hC.nonempty r
-  have haEq : kNext.1 = a' + 1 := clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr
+  have haEq : kNext.val = a' + 1 := clusterMinIdx_eq_clusterMaxIdx_pred_add_one hC hr
   have hca' : c ≤ a' := clusterMinIdx_le_clusterMaxIdx C hC.nonempty rPrev
   have hmEq : (C rPrev).card = a' - c + 1 := cluster_card_eq hC rPrev
-  have hSumId : ∑ j : Fin (a' - c + 1), ((j.1 + 1 : ℕ) : ℝ) =
+  have hSumId : ∑ j : Fin (a' - c + 1), ((j.val + 1 : ℕ) : ℝ) =
       ((C rPrev).card : ℝ) * (((C rPrev).card : ℝ) + 1) / 2 := by
     rw [hmEq]; linarith [two_mul_sum_fin_succ_eq (a' - c + 1)]
   have hSumRev : ∑ k ∈ C rPrev, (q k - q kNext) =
-      ∑ j : Fin (a' - c + 1), (q ⟨a' - j.1, by have hj := j.2; omega⟩ - q kNext) := by
+      ∑ j : Fin (a' - c + 1), (q ⟨a' - j.val, by have hj := j.isLt; omega⟩ - q kNext) := by
     rw [cluster_sum_eq_sum_fin hC rPrev (fun k ↦ q k - q kNext)]
-    refine Finset.sum_bij (fun j _ ↦ ⟨a' - c - j.1, by have hj := j.2; omega⟩)
+    refine Finset.sum_bij (fun j _ ↦ ⟨a' - c - j.val, by have hj := j.isLt; omega⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j₁ _ j₂ _ hEq ↦ Fin.ext (by
-        have h1 := j₁.2; have h2 := j₂.2; have hv := congrArg Fin.val hEq; dsimp at hv; omega))
-      (fun j _ ↦ ⟨⟨a' - c - j.1, by have hj := j.2; omega⟩, Finset.mem_univ _,
-        Fin.ext (by have hj := j.2; dsimp; omega)⟩)
-      (fun j _ ↦ by congr 2; exact Fin.ext (by have hj := j.2; dsimp; omega))
+        have h1 := j₁.isLt; have h2 := j₂.isLt; have hv :=
+          congrArg Fin.val hEq; dsimp at hv; omega))
+      (fun j _ ↦ ⟨⟨a' - c - j.val, by have hj := j.isLt; omega⟩, Finset.mem_univ _,
+        Fin.ext (by have hj := j.isLt; dsimp; omega)⟩)
+      (fun j _ ↦ by congr 2; exact Fin.ext (by have hj := j.isLt; dsimp; omega))
   have hDiffSum : ∑ k ∈ C rPrev, (q k - q kNext) ≤
       (((C rPrev).card : ℝ) * (((C rPrev).card : ℝ) + 1) / 2) * Δ := by
     rw [hSumRev, ← hSumId, Finset.sum_mul]
-    have ha'Lt : a' + 1 < K := haEq ▸ kNext.2
+    have ha'Lt : a' + 1 < K := haEq ▸ kNext.isLt
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [show kNext = ⟨a' + 1, ha'Lt⟩ from Fin.ext haEq]
-    exact rampDown_iterate hRampDown a' ha'Lt j.1 (by have hj := j.2; omega)
+    exact rampDown_iterate hRampDown a' ha'Lt j.val (by have hj := j.isLt; omega)
   have hAvg := avg_sub_point_le_ramp_bound (hC.nonempty rPrev) hDiffSum
   have hNextLe := Finset.single_le_sum (fun k _ ↦ hq_nonneg k) (clusterMinIdx_mem C hC.nonempty r)
   linarith
@@ -587,23 +599,23 @@ section Witnesses
 /-- Four-period, three-cluster witness `({0}, {1, 2}, {3})` satisfying `IsChronologicalPartition`
 and `HasSingletonEndpoints`, attaining strict squared-deviation Jensen separation (`3 < 5`) and
 exact equality in both `cluster_avg_sub_prev_sum_le` and `prev_cluster_avg_sub_sum_le`. -/
-theorem exists_chronologicalPartition_strict_jensen_witness :
+private theorem exists_chronologicalPartition_strict_jensen_witness :
     let C : Fin 3 → Finset (Fin 4) := fun r ↦ if r = 0 then {0} else if r = 1 then {1, 2} else {3}
     let p : Fin 4 → ℝ := fun k ↦ if k = 1 then 2 else 0
     let pref : Fin 4 → ℝ := fun k ↦ if k = 0 then 1 else 0
-    let qUp : Fin 4 → ℝ := fun k ↦ (k.1 : ℝ)
-    let qDown : Fin 4 → ℝ := fun k ↦ 3 - (k.1 : ℝ)
+    let qUp : Fin 4 → ℝ := fun k ↦ (k.val : ℝ)
+    let qDown : Fin 4 → ℝ := fun k ↦ 3 - (k.val : ℝ)
     IsChronologicalPartition C ∧ HasSingletonEndpoints C ∧
       0 < ∑ r : Fin 3, ((C r).card : ℝ) * ((∑ k ∈ C r, p k) / ((C r).card : ℝ) -
         (∑ k ∈ C r, pref k) / ((C r).card : ℝ)) ^ 2 ∧
       ∑ r : Fin 3, ((C r).card : ℝ) * ((∑ k ∈ C r, p k) / ((C r).card : ℝ) -
         (∑ k ∈ C r, pref k) / ((C r).card : ℝ)) ^ 2 < ∑ k : Fin 4, (p k - pref k) ^ 2 ∧
-      (∀ k : Fin 4, 0 ≤ qUp k) ∧ (∀ k : Fin 4, 0 < k.1 →
-        qUp k - qUp ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ ≤ 1) ∧
+      (∀ k : Fin 4, 0 ≤ qUp k) ∧ (∀ k : Fin 4, 0 < k.val →
+        qUp k - qUp ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ ≤ 1) ∧
       (∑ k ∈ C 1, qUp k) / ((C 1).card : ℝ) - ∑ k ∈ C 0, qUp k =
         1 + 1 * (((C 1).card : ℝ) - 1) / 2 ∧
-      (∀ k : Fin 4, 0 ≤ qDown k) ∧ (∀ k : Fin 4, 0 < k.1 →
-        qDown ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ - qDown k ≤ 1) ∧
+      (∀ k : Fin 4, 0 ≤ qDown k) ∧ (∀ k : Fin 4, 0 < k.val →
+        qDown ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ - qDown k ≤ 1) ∧
       (∑ k ∈ C 1, qDown k) / ((C 1).card : ℝ) - ∑ k ∈ C 2, qDown k =
         1 + 1 * (((C 1).card : ℝ) - 1) / 2 := by
   intro C p pref qUp qDown
@@ -625,14 +637,15 @@ theorem exists_chronologicalPartition_strict_jensen_witness :
     norm_num [p, pref, Finset.sum_pair (by decide : (1 : Fin 4) ≠ 2)]
   have hRhs : ∑ k : Fin 4, (p k - pref k) ^ 2 = 5 := by
     rw [Fin.sum_univ_four]; norm_num [p, pref]
-  have hUpRamp : ∀ k : Fin 4, 0 < k.1 →
-      qUp k - qUp ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ ≤ 1 := fun k hk ↦ by
+  have hUpRamp : ∀ k : Fin 4, 0 < k.val →
+      qUp k - qUp ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ ≤ 1 := fun k hk ↦ by
     fin_cases k <;> [exact absurd hk (by decide); norm_num [qUp]; norm_num [qUp]; norm_num [qUp]]
-  have hDownRamp : ∀ k : Fin 4, 0 < k.1 →
-      qDown ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩ - qDown k ≤ 1 := fun k hk ↦ by
+  have hDownRamp : ∀ k : Fin 4, 0 < k.val →
+      qDown ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩ - qDown k ≤ 1 :=
+        fun k hk ↦ by
     fin_cases k <;> [exact absurd hk (by decide); norm_num [qDown]; norm_num [qDown];
       norm_num [qDown]]
-  refine ⟨hC, hEnd, by linarith, by linarith, fun k ↦ Nat.cast_nonneg k.1, hUpRamp,
+  refine ⟨hC, hEnd, by linarith, by linarith, fun k ↦ Nat.cast_nonneg k.val, hUpRamp,
     by rw [hC0, hC1]; norm_num [qUp, Finset.sum_pair (by decide : (1 : Fin 4) ≠ 2)],
     fun k ↦ by fin_cases k <;> norm_num [qDown], hDownRamp,
     by rw [hC1, hC2]; norm_num [qDown, Finset.sum_pair (by decide : (1 : Fin 4) ≠ 2)]⟩
@@ -641,18 +654,18 @@ theorem exists_chronologicalPartition_strict_jensen_witness :
 even when both `IsChronologicalPartition` and `HasSingletonEndpoints` hold. -/
 theorem exists_clusterMinIdx_telescoping_failure :
     ∃ (C : Fin 3 → Finset (Fin 4)) (hC : IsChronologicalPartition C)
-      (l : Fin 4 → ℝ) (r : Fin 3), HasSingletonEndpoints C ∧ 0 < r.1 ∧
-        ∑ k ∈ C r, (l k - l ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.1 1) k.2⟩) ≠
+      (l : Fin 4 → ℝ) (r : Fin 3), HasSingletonEndpoints C ∧ 0 < r.val ∧
+        ∑ k ∈ C r, (l k - l ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le k.val 1) k.isLt⟩) ≠
           l (clusterMinIdx C hC.nonempty r) -
             l (clusterMinIdx C hC.nonempty
-              ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.1 1) r.2⟩) := by
+              ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le r.val 1) r.isLt⟩) := by
   let C : Fin 3 → Finset (Fin 4) := fun r ↦ if r = 0 then {0} else if r = 1 then {1, 2} else {3}
   have hWit := exists_chronologicalPartition_strict_jensen_witness
-  refine ⟨C, hWit.1, fun k ↦ (k.1 : ℝ), 1, hWit.2.1, by decide, ?_⟩
-  have hC0 : C ⟨(1 : Fin 3).1 - 1, by decide⟩ = {0} := by simp [C]
+  refine ⟨C, hWit.1, fun k ↦ (k.val : ℝ), 1, hWit.2.1, by decide, ?_⟩
+  have hC0 : C ⟨(1 : Fin 3).val - 1, by decide⟩ = {0} := by simp [C]
   have hC1 : C 1 = {1, 2} := by simp [C]
-  have hMin0 : clusterMinIdx C hWit.1.nonempty ⟨(1 : Fin 3).1 - 1, by decide⟩ = 0 := by
-    have hM := clusterMinIdx_mem C hWit.1.nonempty ⟨(1 : Fin 3).1 - 1, by decide⟩
+  have hMin0 : clusterMinIdx C hWit.1.nonempty ⟨(1 : Fin 3).val - 1, by decide⟩ = 0 := by
+    have hM := clusterMinIdx_mem C hWit.1.nonempty ⟨(1 : Fin 3).val - 1, by decide⟩
     rwa [hC0, Finset.mem_singleton] at hM
   have hMin1 : clusterMinIdx C hWit.1.nonempty 1 = 1 := by
     have hM := clusterMinIdx_mem C hWit.1.nonempty 1

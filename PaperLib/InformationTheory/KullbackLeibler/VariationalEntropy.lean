@@ -61,6 +61,12 @@ gap identity and finite-alphabet witnesses.
   `InformationTheory.witnessJointDensity`, `InformationTheory.witnessReversedSupportCond`,
   `InformationTheory.barberAgakovBound_witnessJointDensity_eq`,
   `InformationTheory.witnessReversedSupportCond_not_ac_and_klDiv_eq_top`.
+
+## References
+
+* Nuojin Cheng, Leonard Papenmeier, Stephen Becker, Luigi Nardi, *A Unified Framework for
+  Entropy Search and Expected Improvement in Bayesian Optimization*, arXiv:2501.18756 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

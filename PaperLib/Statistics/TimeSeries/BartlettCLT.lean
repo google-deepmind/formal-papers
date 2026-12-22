@@ -58,6 +58,11 @@ finite-horizon covariance sum identity used in
   `ProbabilityTheory.isMDependentProcess_truncLagVec`,
   `ProbabilityTheory.sum_cov_truncLagVec_entry_eq`: $L^4$ stability, autocovariance summability,
   and finite-$M$ moving-average truncation covariance sum identity.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -725,7 +730,8 @@ theorem eLpNorm_causalLinearProcess_four_le {Z : ℤ → Ω → ℝ} {σSq : ℝ
     exact liminf_le_of_le (by isBoundedDefault) fun b hb ↦ by
       rcases eventually_atTop.mp hb with ⟨N, hN⟩
       exact (hN N le_rfl).trans (hS_norm N)
-  exact ⟨hfatou, lt_of_le_of_lt hfatou (ENNReal.mul_lt_top hsum_top hZ_mem4.eLpNorm_lt_top)⟩
+  exact ⟨hfatou, memLp_iff_eLpNorm_of_isFiniteMeasure.mpr <|
+    lt_of_le_of_lt hfatou (ENNReal.mul_lt_top hsum_top hZ_mem4.eLpNorm_lt_top)⟩
 
 /-- Almost-sure decomposition of a causal linear process minus its order-$M$ moving-average
 truncation into the tail linear process. -/
@@ -907,7 +913,7 @@ lemma isMDependentProcess_truncLagVec {Z : ℤ → Ω → ℝ}
       rw [heq]
       refine Finset.measurable_fun_sum _ fun j hj ↦ measurable_const.mul ?_
       have hjM : j ≤ M := by simp only [Finset.mem_range] at hj; omega
-      have hiK : (i : ℤ) ≤ (K : ℤ) := Int.ofNat_le.mpr (Nat.lt_succ_iff.mp i.2)
+      have hiK : (i : ℤ) ≤ (K : ℤ) := Int.ofNat_le.mpr (Nat.lt_succ_iff.mp i.isLt)
       exact TauCeti.Probability.measurable_blockSigma_of_mem
         (Set.mem_Icc.mpr ⟨by omega, by omega⟩)
     exact (hm1.mul hm2).sub measurable_const
@@ -1071,7 +1077,7 @@ theorem sum_cov_truncLagVec_entry_eq {Z : ℤ → Ω → ℝ} {σSq η : ℝ}
         (∑ r ∈ S_r, if r - (a : ℤ) = r + (i : ℤ) - (b : ℤ) ∧
           r + (i : ℤ) - (b : ℤ) = 0 - (c : ℤ) ∧ 0 - (c : ℤ) = (j : ℤ) - (d : ℤ)
           then 1 else (0 : ℝ)) =
-        if b = a + i.1 ∧ d = c + j.1 then 1 else 0 := by
+        if b = a + i.val ∧ d = c + j.val then 1 else 0 := by
       intro a ha b hb c hc d hd
       have haM : a ≤ M := by simp only [R_M, Finset.mem_range] at ha; omega
       have hbM : b ≤ M := by simp only [R_M, Finset.mem_range] at hb; omega
@@ -1089,27 +1095,27 @@ theorem sum_cov_truncLagVec_entry_eq {Z : ℤ → Ω → ℝ} {σSq η : ℝ}
         exact ite_eq_right_iff.mpr fun h ↦ absurd ⟨by omega, by omega⟩ hbd
     have hsum_bd :
         (∑ a ∈ R_M, ∑ b ∈ R_M, ∑ c ∈ R_M, ∑ d ∈ R_M, (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-          if b = a + i.1 ∧ d = c + j.1 then 1 else 0) =
-        (η - 3) * (σSq * ∑ a ∈ R_M, ψ a * maTruncFilter ψ M (a + i.1)) *
-          (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.1)) := by
+          if b = a + i.val ∧ d = c + j.val then 1 else 0) =
+        (η - 3) * (σSq * ∑ a ∈ R_M, ψ a * maTruncFilter ψ M (a + i.val)) *
+          (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.val)) := by
       have hfactor : ∀ a ∈ R_M, ∀ c ∈ R_M,
           (∑ b ∈ R_M, ∑ d ∈ R_M, (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-            if b = a + i.1 ∧ d = c + j.1 then 1 else 0) =
-          (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.1))) *
-            (σSq * (ψ c * maTruncFilter ψ M (c + j.1))) := by
+            if b = a + i.val ∧ d = c + j.val then 1 else 0) =
+          (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.val))) *
+            (σSq * (ψ c * maTruncFilter ψ M (c + j.val))) := by
         intro a _ c _
-        by_cases hai : a + i.1 ≤ M
-        · rw [Finset.sum_eq_single (a + i.1)]
-          · by_cases hcj : c + j.1 ≤ M
-            · rw [Finset.sum_eq_single (c + j.1)]
+        by_cases hai : a + i.val ≤ M
+        · rw [Finset.sum_eq_single (a + i.val)]
+          · by_cases hcj : c + j.val ≤ M
+            · rw [Finset.sum_eq_single (c + j.val)]
               · simp [maTruncFilter, hai, hcj]; ring
               · intro d _ hd_ne; simp [hd_ne]
               · intro hmem; exact absurd (Finset.mem_range.mpr (by omega)) hmem
-            · have hzero : ∀ d ∈ R_M, (ψ a * ψ (a + i.1) * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-                  (if a + i.1 = a + i.1 ∧ d = c + j.1 then 1 else 0) = 0 := by
+            · have hzero : ∀ d ∈ R_M, (ψ a * ψ (a + i.val) * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
+                  (if a + i.val = a + i.val ∧ d = c + j.val then 1 else 0) = 0 := by
                 intro d hd
                 have hdM : d ≤ M := by simp only [R_M, Finset.mem_range] at hd; omega
-                simp [show d ≠ c + j.1 by omega]
+                simp [show d ≠ c + j.val by omega]
               rw [Finset.sum_eq_zero hzero]
               simp [maTruncFilter, hcj]
           · intro b _ hb_ne
@@ -1117,31 +1123,31 @@ theorem sum_cov_truncLagVec_entry_eq {Z : ℤ → Ω → ℝ} {σSq η : ℝ}
             simp [hb_ne]
           · intro hmem; exact absurd (Finset.mem_range.mpr (by omega)) hmem
         · have hzero : ∀ b ∈ R_M, ∀ d ∈ R_M, (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-              (if b = a + i.1 ∧ d = c + j.1 then 1 else 0) = 0 := by
+              (if b = a + i.val ∧ d = c + j.val then 1 else 0) = 0 := by
             intro b hb d _
             have hbM : b ≤ M := by simp only [R_M, Finset.mem_range] at hb; omega
-            simp [show b ≠ a + i.1 by omega]
+            simp [show b ≠ a + i.val by omega]
           rw [Finset.sum_eq_zero fun b hb ↦ Finset.sum_eq_zero fun d hd ↦ hzero b hb d hd]
           simp [maTruncFilter, hai]
       calc ∑ a ∈ R_M, ∑ b ∈ R_M, ∑ c ∈ R_M, ∑ d ∈ R_M,
               (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-              if b = a + i.1 ∧ d = c + j.1 then 1 else 0
+              if b = a + i.val ∧ d = c + j.val then 1 else 0
         _ = ∑ a ∈ R_M, ∑ c ∈ R_M, ∑ b ∈ R_M, ∑ d ∈ R_M,
               (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-              if b = a + i.1 ∧ d = c + j.1 then 1 else 0 := by
+              if b = a + i.val ∧ d = c + j.val then 1 else 0 := by
             refine Finset.sum_congr rfl fun a _ ↦ ?_
             rw [Finset.sum_comm]
         _ = ∑ a ∈ R_M, ∑ c ∈ R_M,
-              (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.1))) *
-                (σSq * (ψ c * maTruncFilter ψ M (c + j.1))) :=
+              (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.val))) *
+                (σSq * (ψ c * maTruncFilter ψ M (c + j.val))) :=
             Finset.sum_congr rfl fun a ha ↦ Finset.sum_congr rfl fun c hc ↦ hfactor a ha c hc
-        _ = (η - 3) * (σSq * ∑ a ∈ R_M, ψ a * maTruncFilter ψ M (a + i.1)) *
-              (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.1)) := by
+        _ = (η - 3) * (σSq * ∑ a ∈ R_M, ψ a * maTruncFilter ψ M (a + i.val)) *
+              (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.val)) := by
             have hr1 : ∀ a ∈ R_M, (∑ c ∈ R_M,
-                (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.1))) *
-                  (σSq * (ψ c * maTruncFilter ψ M (c + j.1)))) =
-                ((η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.1)))) *
-                  (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.1)) := fun a _ ↦ by
+                (η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.val))) *
+                  (σSq * (ψ c * maTruncFilter ψ M (c + j.val)))) =
+                ((η - 3) * (σSq * (ψ a * maTruncFilter ψ M (a + i.val)))) *
+                  (σSq * ∑ c ∈ R_M, ψ c * maTruncFilter ψ M (c + j.val)) := fun a _ ↦ by
               rw [← Finset.mul_sum, ← Finset.mul_sum]
             rw [Finset.sum_congr rfl hr1, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.mul_sum]
     calc ∑ a ∈ R_M, ∑ b ∈ R_M, ∑ c ∈ R_M, ∑ d ∈ R_M,
@@ -1150,7 +1156,7 @@ theorem sum_cov_truncLagVec_entry_eq {Z : ℤ → Ω → ℝ} {σSq η : ℝ}
               r + (i : ℤ) - (b : ℤ) = 0 - (c : ℤ) ∧ 0 - (c : ℤ) = (j : ℤ) - (d : ℤ) then 1 else 0
       _ = ∑ a ∈ R_M, ∑ b ∈ R_M, ∑ c ∈ R_M, ∑ d ∈ R_M,
             (ψ a * ψ b * ψ c * ψ d) * ((η - 3) * σSq ^ 2) *
-            if b = a + i.1 ∧ d = c + j.1 then 1 else 0 := by
+            if b = a + i.val ∧ d = c + j.val then 1 else 0 := by
           refine Finset.sum_congr rfl fun a ha ↦ Finset.sum_congr rfl fun b hb ↦
             Finset.sum_congr rfl fun c hc ↦ Finset.sum_congr rfl fun d hd ↦ ?_
           rw [hinner_r a ha b hb c hc d hd]
@@ -1383,8 +1389,8 @@ theorem sum_cov_truncLagVec_entry_eq {Z : ℤ → Ω → ℝ} {σSq η : ℝ}
         refine Finset.sum_congr rfl fun d _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
         have heq : (r - (a : ℤ) = (j : ℤ) - (d : ℤ) ∧ r + (i : ℤ) - (b : ℤ) = 0 - (c : ℤ)) ↔
             (r - (j : ℤ) - (a : ℤ) = 0 - (d : ℤ) ∧ r + (i : ℤ) - (b : ℤ) = 0 - (c : ℤ)) := by
-          set iz : ℕ := i.1
-          set jz : ℕ := j.1
+          set iz : ℕ := i.val
+          set jz : ℕ := j.val
           omega
         simp only [heq]; ring
       rw [hcomm, hlag_prod (r - (j : ℤ)) (r + (i : ℤ))]

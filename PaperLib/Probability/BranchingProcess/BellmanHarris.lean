@@ -57,6 +57,12 @@ configuration space `List ℕ → ℕ × ℝ≥0`, where each node `u` carries a
   `ProbabilityTheory.hasLaw_bhPopSize_rootLifetime`.
 - `ProbabilityTheory.exists_nonexplosive_bhTreeMeasure_witness`,
   `ProbabilityTheory.exists_explosive_bhTreeMeasure_witness`.
+
+## References
+
+* Jan Lukas Igelbrink, Jasper Ischebeck, *Ancestral reproductive bias in continuous time
+  branching trees under various sampling schemes*, arXiv:2309.05998 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -764,11 +770,14 @@ private lemma map_bhRootSubtreeCons (ν : Measure ℕ) (μ : Measure ℝ≥0) [I
       have hw' : i :: u ∈ sC := Finset.mem_erase.mpr ⟨List.cons_ne_nil i u, hw⟩
       exact hg i (Finset.mem_image.mpr ⟨i :: u, hw', rfl⟩) u (hJ.mpr hw')
   rw [Measure.map_apply measurable_bhRootSubtreeCons
-      (MeasurableSet.pi s.countable_toSet fun u _ ↦ ht u),
+      (MeasurableSet.pi s.countable_toSet fun u hu ↦ ht u hu),
     hpre, Measure.prod_prod,
-    Measure.infinitePi_pi _ fun i _ ↦ MeasurableSet.pi (J i).countable_toSet fun u _ ↦ ht (i :: u),
+    Measure.infinitePi_pi _ fun i _ ↦
+      MeasurableSet.pi (J i).countable_toSet fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu)),
     Finset.prod_congr rfl fun i _ ↦
-      Measure.infinitePi_pi (fun _ : List ℕ ↦ ν.prod μ) fun u _ ↦ ht (i :: u)]
+      Measure.infinitePi_pi (fun _ : List ℕ ↦ ν.prod μ) fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))]
   have hU : sC = I.biUnion fun i ↦ (J i).image (fun u ↦ i :: u) := by
     ext w
     simp only [Finset.mem_biUnion, Finset.mem_image, hJ]

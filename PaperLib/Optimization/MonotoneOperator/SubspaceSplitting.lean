@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
+public import PaperLib.Optimization.MonotoneOperator.ThreeOperatorSplitting
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 import PaperLib.Optimization.FirstOrder.ProximalSplitting.PerturbedKM
@@ -14,10 +15,12 @@ import PaperLib.Optimization.FirstOrder.ProximalSplitting.PerturbedKM
 # Operator Douglas–Rachford Splitting and Subspace-Coupled ADMM
 
 General single-valued two-operator Douglas–Rachford splitting
-(`PaperLib.MonotoneOperator.opDrsStep`) and Hilbert-space / finite-dimensional convergence of
-linear-subspace-coupled Alternating Direction Method of Multipliers (ADMM) iterations driven by an
-arbitrary firmly nonexpansive operator (resolvent of a maximally monotone operator, not restricted
-to scalar proximity maps), proved unconditionally under standard Lean axioms.
+(`PaperLib.MonotoneOperator.opDrsStep`, coinciding on resolvents with the canonical
+`MonotoneOperator.douglasRachfordOp` and `MonotoneOperator.drOperator ... 1`) and
+Hilbert-space / finite-dimensional convergence of linear-subspace-coupled Alternating Direction
+Method of Multipliers (ADMM) iterations driven by an arbitrary firmly nonexpansive operator
+(resolvent of a maximally monotone operator, not restricted to scalar proximity maps), proved
+unconditionally under standard Lean axioms.
 
 ## Main definitions
 
@@ -29,6 +32,8 @@ to scalar proximity maps), proved unconditionally under standard Lean axioms.
 * **Operator Douglas–Rachford splitting**: `PaperLib.MonotoneOperator.opDrsStep_def`,
   `PaperLib.MonotoneOperator.two_smul_opDrsStep_sub`,
   `PaperLib.MonotoneOperator.isFixedPt_opDrsStep_iff`,
+  `PaperLib.MonotoneOperator.opDrsStep_resolvent_eq_douglasRachfordOp`,
+  `PaperLib.MonotoneOperator.opDrsStep_resolvent_eq_drOperator`,
   `PaperLib.MonotoneOperator.isFirmlyNonexpansive_opDrsStep`,
   `PaperLib.MonotoneOperator.isAveraged_opDrsStep`,
   `PaperLib.MonotoneOperator.mem_zeroSet_opAdd_of_isFixedPt_opDrsStep`,
@@ -67,6 +72,8 @@ to scalar proximity maps), proved unconditionally under standard Lean axioms.
   SIAM J. Numer. Anal. 16 (1979), 964–979, doi:10.1137/0716071.
 * E. K. Ryu and W. Yin, *Large-Scale Convex Optimization*, Cambridge University Press, 2022,
   doi:10.1017/9781009160865.
+* Alessandro Benfenati, *A Relaxed Gradient Step Denoiser for Splitting Methods in Poisson
+  Inverse Problems*, arXiv:2607.26864 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -122,6 +129,20 @@ theorem isFixedPt_opDrsStep_iff {T₁ T₂ : H → H} {z : H} :
   · intro h
     rw [h]
     abel
+
+/-- On resolvents `(resolvent A₁ γ, resolvent A₂ γ)`, `opDrsStep` coincides with the canonical
+Douglas–Rachford splitting operator `MonotoneOperator.douglasRachfordOp A₂ A₁ γ`. -/
+theorem opDrsStep_resolvent_eq_douglasRachfordOp {A₁ A₂ : H → Set H} (γ : ℝ) :
+    opDrsStep (resolvent A₁ γ) (resolvent A₂ γ) = douglasRachfordOp A₂ A₁ γ := by
+  funext z
+  rw [opDrsStep_def, douglasRachfordOp_apply]
+  abel
+
+/-- On resolvents `(resolvent A₁ γ, resolvent A₂ γ)`, `opDrsStep` coincides with the canonical
+unit-relaxation Douglas–Rachford operator `MonotoneOperator.drOperator A₂ A₁ γ 1`. -/
+theorem opDrsStep_resolvent_eq_drOperator {A₁ A₂ : H → Set H} (γ : ℝ) :
+    opDrsStep (resolvent A₁ γ) (resolvent A₂ γ) = drOperator A₂ A₁ γ 1 :=
+  opDrsStep_resolvent_eq_douglasRachfordOp γ
 
 end OpDrsAlgebra
 
@@ -182,23 +203,9 @@ theorem exists_isFixedPt_opDrsStep_of_mem_zeroSet_opAdd {A₁ A₂ : H → Set H
     (hp : p ∈ zeroSet (opAdd A₁ A₂)) :
     ∃ z : H, Function.IsFixedPt (opDrsStep (resolvent A₁ γ) (resolvent A₂ γ)) z ∧
       resolvent A₁ γ z = p := by
-  obtain ⟨u₁, hu₁, u₂, hu₂, hsum⟩ := hp
-  let z : H := p + γ • u₁
-  have hp₁ : resolvent A₁ γ z = p := by
-    symm
-    rw [hA₁.eq_resolvent_iff_mem hγ]
-    simpa [z, inv_smul_smul₀ hγ.ne'] using hu₁
-  have hu₂_eq : u₂ = -u₁ := eq_neg_of_add_eq_zero_right hsum
-  have h2pz : (2 : ℝ) • p - z = p + γ • u₂ := by
-    dsimp only [z]
-    rw [hu₂_eq]
-    module
-  have hp₂ : resolvent A₂ γ ((2 : ℝ) • p - z) = p := by
-    symm
-    rw [hA₂.eq_resolvent_iff_mem hγ, h2pz]
-    simpa [inv_smul_smul₀ hγ.ne'] using hu₂
-  refine ⟨z, ?_, hp₁⟩
-  rw [isFixedPt_opDrsStep_iff, hp₁, hp₂]
+  rw [opAdd_comm] at hp
+  obtain ⟨z, hz, rfl⟩ := exists_isFixedPt_douglasRachfordOp_of_mem_zeroSet_opAdd hA₂ hA₁ hγ hp
+  exact ⟨z, by rwa [opDrsStep_resolvent_eq_douglasRachfordOp], rfl⟩
 
 /-- Nonemptiness equivalence between
 `Function.fixedPoints (opDrsStep (resolvent A₁ γ) (resolvent A₂ γ))` and `zeroSet (opAdd A₁ A₂)`. -/

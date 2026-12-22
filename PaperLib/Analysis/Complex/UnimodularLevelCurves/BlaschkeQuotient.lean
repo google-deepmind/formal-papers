@@ -35,6 +35,11 @@ Davis–Pollak Möbius classification of rational Schwarz functions.
 * `Complex.exists_mobius_mapsTo_unitCircle_of_rational_schwarz`: a rational function agreeing with
   complex conjugation on an infinite planar set is an involutive Möbius transformation whose
   invariant locus is carried into the unit circle by a Möbius map.
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,9 +89,10 @@ theorem ratDegree_eq_finrank {r : RatFunc K} (hr : ratDegree r ≠ 0) :
 
 /-- Every invertible Möbius transformation `(a X + b) / (c X + d)` has degree `1`. -/
 theorem ratDegree_mobiusOf {a b c d : K} (hdet : a * d - b * c ≠ 0) :
-    ratDegree (mobiusOf a b c d) = 1 := by
+    ratDegree (TauCeti.RatFunc.mobiusOf a b c d) = 1 := by
   rw [ratDegree_def, ← RatFunc.finrank_eq_max_natDegree]
-  exact IntermediateField.finrank_eq_one_iff_eq_top.mpr (adjoin_mobiusOf_eq_top hdet)
+  exact IntermediateField.finrank_eq_one_iff_eq_top.mpr
+    (TauCeti.RatFunc.adjoin_mobiusOf_eq_top hdet)
 
 /-- Substitution (composition) of rational functions `r ∘ q := r.num(q) / r.denom(q)`. -/
 noncomputable def ratComp (r q : RatFunc K) : RatFunc K :=
@@ -175,27 +181,32 @@ theorem ratComp_div (r₁ r₂ : RatFunc K) {q : RatFunc K} (hq : ratDegree q �
 `RatFunc.mobiusAutOf`. -/
 theorem ratComp_mobiusOf_eq_mobiusAutOf (r : RatFunc K) {a b c d : K}
     (hdet : a * d - b * c ≠ 0) :
-    ratComp r (mobiusOf a b c d) = mobiusAutOf hdet r := by
-  have hdeg : ratDegree (mobiusOf a b c d) ≠ 0 := by rw [ratDegree_mobiusOf hdet]; exact one_ne_zero
-  have hhom : ratCompAlgHom hdeg = (mobiusAutOf hdet).toAlgHom :=
-    algHom_ext (by rw [AlgEquiv.coe_toAlgHom, mobiusAutOf_X, ratCompAlgHom_apply, ratComp_X])
+    ratComp r (TauCeti.RatFunc.mobiusOf a b c d) = TauCeti.RatFunc.mobiusAutOf hdet r := by
+  have hdeg : ratDegree (TauCeti.RatFunc.mobiusOf a b c d) ≠ 0 := by
+    rw [ratDegree_mobiusOf hdet]; exact one_ne_zero
+  have hhom : ratCompAlgHom hdeg = (TauCeti.RatFunc.mobiusAutOf hdet).toAlgHom :=
+    TauCeti.RatFunc.algHom_ext
+      (by rw [AlgEquiv.coe_toAlgHom, TauCeti.RatFunc.mobiusAutOf_X, ratCompAlgHom_apply,
+        ratComp_X])
   simpa [ratCompAlgHom_apply] using congrFun (congrArg DFunLike.coe hhom) r
 
 /-- Composing a Möbius transformation with its formal inverse yields `RatFunc.X`. -/
 theorem ratComp_mobiusOf_inv_left {a b c d : K} (hdet : a * d - b * c ≠ 0) :
-    ratComp (mobiusOf d (-b) (-c) a) (mobiusOf a b c d) = RatFunc.X := by
-  rw [ratComp_mobiusOf_eq_mobiusAutOf _ hdet, mobiusAutOf_mobiusOf]
+    ratComp (TauCeti.RatFunc.mobiusOf d (-b) (-c) a)
+      (TauCeti.RatFunc.mobiusOf a b c d) = RatFunc.X := by
+  rw [ratComp_mobiusOf_eq_mobiusAutOf _ hdet, TauCeti.RatFunc.mobiusAutOf_mobiusOf]
   have hdet' : (d * a + -b * c) * (-c * b + a * d) -
       (d * b + -b * d) * (-c * a + a * c) ≠ 0 := by
     have h : (d * a + -b * c) * (-c * b + a * d) -
         (d * b + -b * d) * (-c * a + a * c) = (a * d - b * c) * (a * d - b * c) := by ring
     rw [h]
     exact mul_ne_zero hdet hdet
-  exact (mobiusOf_eq_X_iff hdet').mpr ⟨by ring, by ring, by ring⟩
+  exact (TauCeti.RatFunc.mobiusOf_eq_X_iff hdet').mpr ⟨by ring, by ring, by ring⟩
 
 /-- Composing a Möbius transformation on the right with its formal inverse yields `RatFunc.X`. -/
 theorem ratComp_mobiusOf_inv_right {a b c d : K} (hdet : a * d - b * c ≠ 0) :
-    ratComp (mobiusOf a b c d) (mobiusOf d (-b) (-c) a) = RatFunc.X := by
+    ratComp (TauCeti.RatFunc.mobiusOf a b c d)
+      (TauCeti.RatFunc.mobiusOf d (-b) (-c) a) = RatFunc.X := by
   have hdet' : d * a - (-b) * (-c) ≠ 0 := by
     have h : d * a - (-b) * (-c) = a * d - b * c := by ring
     rwa [h]
@@ -219,7 +230,7 @@ theorem ratComp_assoc (r₁ r₂ : RatFunc K) {q : RatFunc K} (hq : ratDegree q 
     rw [ratComp_C, ratComp_C_right_aux, ratComp_C]
   · have hcomp_deg : ratDegree (ratComp r₂ q) ≠ 0 := ratDegree_ratComp_ne_zero hr₂ hq
     have hhom : (ratCompAlgHom hq).comp (ratCompAlgHom hr₂) = ratCompAlgHom hcomp_deg :=
-      algHom_ext (by simp [ratCompAlgHom_apply])
+      TauCeti.RatFunc.algHom_ext (by simp [ratCompAlgHom_apply])
     simpa [ratCompAlgHom_apply] using congrFun (congrArg DFunLike.coe hhom) r₁
 
 /-- Multiplicativity of algebraic degree under rational composition with a non-constant inner
@@ -233,7 +244,7 @@ theorem ratDegree_ratComp_eq_mul (r : RatFunc K) {q : RatFunc K} (hq : ratDegree
       algEquivOfTranscendental q (q.transcendental_of_ne_C (mt (ratDegree_eq_zero_iff q).mpr hq))
     have he_apply : ∀ u : RatFunc K, (e u : RatFunc K) = ratComp u q :=
       fun u ↦ (ratComp_eq_algEquivOfTranscendental u hq).symm
-    have hmem : ratComp r q ∈ K⟮q⟯ := he_apply r ▸ (e r).2
+    have hmem : ratComp r q ∈ K⟮q⟯ := he_apply r ▸ (e r).property
     have hle : K⟮ratComp r q⟯ ≤ K⟮q⟯ := IntermediateField.adjoin_simple_le_iff.mpr hmem
     let _ : Algebra K⟮ratComp r q⟯ K⟮q⟯ := (IntermediateField.inclusion hle).toAlgebra
     have htower : IsScalarTower K⟮ratComp r q⟯ K⟮q⟯ (RatFunc K) :=
@@ -453,9 +464,9 @@ theorem evalRatFunc_ratComp_eventuallyEq (r q : RatFunc ℂ) :
 /-- Explicit denominator nonvanishing and evaluation formula for an invertible Möbius
 transformation `(a X + b) / (c X + d)`. -/
 theorem evalRatFunc_mobiusOf {a b c d : ℂ} (hdet : a * d - b * c ≠ 0) (z : ℂ) :
-    ((RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ↔ c * z + d ≠ 0) ∧
+    ((TauCeti.RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ↔ c * z + d ≠ 0) ∧
       (c * z + d ≠ 0 →
-        ValueDistribution.evalRatFunc (RatFunc.mobiusOf a b c d) z =
+        ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a b c d) z =
           (a * z + b) / (c * z + d)) := by
   set p : ℂ[X] := Polynomial.C a * Polynomial.X + Polynomial.C b
   set q : ℂ[X] := Polynomial.C c * Polynomial.X + Polynomial.C d
@@ -473,25 +484,27 @@ theorem evalRatFunc_mobiusOf {a b c d : ℂ} (hdet : a * d - b * c ≠ 0) (z : �
     have h1 : (-c / (a * d - b * c)) * b + (a / (a * d - b * c)) * d = 1 := by
       rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_one_iff_eq hdet]; ring
     rw [hcalc, hX, h1, map_zero, zero_mul, zero_add, map_one]
-  have hmob : RatFunc.mobiusOf a b c d =
+  have hmob : TauCeti.RatFunc.mobiusOf a b c d =
       algebraMap ℂ[X] (RatFunc ℂ) p / algebraMap ℂ[X] (RatFunc ℂ) q := by
-    simp [RatFunc.mobiusOf_def, p, q]
-  have hmul : (RatFunc.mobiusOf a b c d).num * q = p * (RatFunc.mobiusOf a b c d).denom :=
+    simp [TauCeti.RatFunc.mobiusOf_def, p, q]
+  have hmul : (TauCeti.RatFunc.mobiusOf a b c d).num * q =
+      p * (TauCeti.RatFunc.mobiusOf a b c d).denom :=
     RatFunc.algebraMap_injective ℂ <| by
       simpa [map_mul] using (div_eq_div_iff
         (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
         (RatFunc.algebraMap_ne_zero hq0)).mp (by rw [RatFunc.num_div_denom, hmob])
-  obtain ⟨u, hu⟩ : Associated (RatFunc.mobiusOf a b c d).denom q :=
+  obtain ⟨u, hu⟩ : Associated (TauCeti.RatFunc.mobiusOf a b c d).denom q :=
     associated_of_dvd_dvd
       ((RatFunc.isCoprime_num_denom _).symm.dvd_of_dvd_mul_left ⟨p, by rw [hmul]; ring⟩)
-      (hcop.symm.dvd_of_dvd_mul_left ⟨(RatFunc.mobiusOf a b c d).num, by rw [← hmul]; ring⟩)
+      (hcop.symm.dvd_of_dvd_mul_left
+        ⟨(TauCeti.RatFunc.mobiusOf a b c d).num, by rw [← hmul]; ring⟩)
   obtain ⟨k, hk, hku⟩ := Polynomial.isUnit_iff.mp u.isUnit
-  have hqeq : q = (RatFunc.mobiusOf a b c d).denom * Polynomial.C k := by rw [hku, hu]
+  have hqeq : q = (TauCeti.RatFunc.mobiusOf a b c d).denom * Polynomial.C k := by rw [hku, hu]
   have hqeval : q.eval z = c * z + d := by simp [q]
   have hpeval : p.eval z = a * z + b := by simp [p]
   refine ⟨by rw [← hqeval, hqeq, Polynomial.eval_mul, Polynomial.eval_C, mul_ne_zero_iff,
       and_iff_left hk.ne_zero], fun hczd ↦ ?_⟩
-  have hden_ne : (RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 := fun h0 ↦
+  have hden_ne : (TauCeti.RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 := fun h0 ↦
     hczd (by rw [← hqeval, hqeq, Polynomial.eval_mul, h0, zero_mul])
   rw [ValueDistribution.evalRatFunc_def, div_eq_div_iff hden_ne hczd, ← hpeval, ← hqeval]
   simpa [Polynomial.eval_mul] using congrArg (Polynomial.eval z) hmul
@@ -569,30 +582,30 @@ theorem ratDegree_conjRatFunc (h : RatFunc ℂ) :
 
 /-- Coefficient conjugation on a Möbius transformation conjugates its four coefficients. -/
 theorem conjRatFunc_mobiusOf {a b c d : ℂ} (hdet : a * d - b * c ≠ 0) :
-    conjRatFunc (RatFunc.mobiusOf a b c d) =
-      RatFunc.mobiusOf (conj a) (conj b) (conj c) (conj d) := by
+    conjRatFunc (TauCeti.RatFunc.mobiusOf a b c d) =
+      TauCeti.RatFunc.mobiusOf (conj a) (conj b) (conj c) (conj d) := by
   set p : ℂ[X] := Polynomial.C a * Polynomial.X + Polynomial.C b
   set q : ℂ[X] := Polynomial.C c * Polynomial.X + Polynomial.C d
   have hq0 : q ≠ 0 := fun h0 ↦ hdet (by
     have hc : c = 0 := by simpa [q] using congrArg (fun f : ℂ[X] ↦ f.coeff 1) h0
     have hd : d = 0 := by simpa [q] using congrArg (fun f : ℂ[X] ↦ f.coeff 0) h0
     simp [hc, hd])
-  have hmul : (RatFunc.mobiusOf a b c d).num * q = p * (RatFunc.mobiusOf a b c d).denom :=
+  have hmul : (TauCeti.RatFunc.mobiusOf a b c d).num * q =
+      p * (TauCeti.RatFunc.mobiusOf a b c d).denom :=
     RatFunc.algebraMap_injective ℂ <| by
-      simpa [map_mul, RatFunc.mobiusOf_def, p, q] using (div_eq_div_iff
-        (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero (RatFunc.mobiusOf a b c d)))
-        (RatFunc.algebraMap_ne_zero hq0)).mp (by simp [RatFunc.num_div_denom, RatFunc.mobiusOf_def,
-          q])
+      simpa [map_mul, TauCeti.RatFunc.mobiusOf_def, p, q] using (div_eq_div_iff
+        (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero (TauCeti.RatFunc.mobiusOf a b c d)))
+        (RatFunc.algebraMap_ne_zero hq0)).mp (by simp [TauCeti.RatFunc.mobiusOf_def, q])
   have hmul' := congrArg (Polynomial.map (starRingEnd ℂ)) hmul
   simp only [Polynomial.map_mul] at hmul'
   have hq0' : q.map (starRingEnd ℂ) ≠ 0 :=
     (Polynomial.map_ne_zero_iff (starRingEnd ℂ).injective).mpr hq0
-  have hden0' : (RatFunc.mobiusOf a b c d).denom.map (starRingEnd ℂ) ≠ 0 :=
+  have hden0' : (TauCeti.RatFunc.mobiusOf a b c d).denom.map (starRingEnd ℂ) ≠ 0 :=
     (Polynomial.map_ne_zero_iff (starRingEnd ℂ).injective).mpr (RatFunc.denom_ne_zero _)
-  have hrhs : RatFunc.mobiusOf (conj a) (conj b) (conj c) (conj d) =
+  have hrhs : TauCeti.RatFunc.mobiusOf (conj a) (conj b) (conj c) (conj d) =
       algebraMap ℂ[X] (RatFunc ℂ) (p.map (starRingEnd ℂ)) /
         algebraMap ℂ[X] (RatFunc ℂ) (q.map (starRingEnd ℂ)) := by
-    simp [RatFunc.mobiusOf_def, p, q]
+    simp [TauCeti.RatFunc.mobiusOf_def, p, q]
   rw [conjRatFunc_def, hrhs, div_eq_div_iff (RatFunc.algebraMap_ne_zero hden0')
     (RatFunc.algebraMap_ne_zero hq0')]
   simpa [map_mul] using congrArg (algebraMap ℂ[X] (RatFunc ℂ)) hmul'
@@ -1237,7 +1250,7 @@ private lemma degOneBlaschke_ratFunc (v : Circle) {c : ℂ} (hc : ‖c‖ < 1) :
     refine mul_ne_zero (Circle.coe_ne_zero v) (sub_ne_zero.mpr fun h0 ↦ ?_)
     have hnorm : (‖c‖ ^ 2 : ℝ) = 1 := Complex.ofReal_injective h0.symm
     nlinarith [norm_nonneg c]
-  set q : RatFunc ℂ := RatFunc.mobiusOf (v : ℂ) (-(v : ℂ) * c) (-conj c) 1
+  set q : RatFunc ℂ := TauCeti.RatFunc.mobiusOf (v : ℂ) (-(v : ℂ) * c) (-conj c) 1
   have hq_ev : blaschkeProduct v {c} =ᶠ[Filter.cofinite] ValueDistribution.evalRatFunc q := by
     have hp : (Polynomial.C (-conj c) * Polynomial.X + Polynomial.C 1 : ℂ[X]) ≠ 0 := fun h0 ↦ by
       have := congrArg (fun p : ℂ[X] ↦ p.coeff 0) h0; simp at this
@@ -1291,8 +1304,8 @@ end BlaschkeQuotients
 section RationalSchwarz
 
 private lemma mobiusOf_injOn {a b c d : ℂ} (hdet : a * d - b * c ≠ 0) {S : Set ℂ}
-    (hden : ∀ z ∈ S, (RatFunc.mobiusOf a b c d).denom.eval z ≠ 0) :
-    Set.InjOn (ValueDistribution.evalRatFunc (RatFunc.mobiusOf a b c d)) S := by
+    (hden : ∀ z ∈ S, (TauCeti.RatFunc.mobiusOf a b c d).denom.eval z ≠ 0) :
+    Set.InjOn (ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a b c d)) S := by
   intro z₁ hz₁ z₂ hz₂ hfeq
   have hd₁ : c * z₁ + d ≠ 0 := (evalRatFunc_mobiusOf hdet z₁).1.mp (hden z₁ hz₁)
   have hd₂ : c * z₂ + d ≠ 0 := (evalRatFunc_mobiusOf hdet z₂).1.mp (hden z₂ hz₂)
@@ -1305,8 +1318,8 @@ private lemma exists_mobius_mapsTo_unitCircle_line {a b d : ℂ} {Γ : Set ℂ} 
     (hdet : a * d - b * 0 ≠ 0) (hdiag : conj a * a = conj d * d)
     (hΓ_eq : ∀ z ∈ Γ, (a * z + b) / d = conj z) :
     ∃ a' b' c' d' : ℂ, a' * d' - b' * c' ≠ 0 ∧
-      ∀ z ∈ Γ, (RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
-        ValueDistribution.evalRatFunc (RatFunc.mobiusOf a' b' c' d') z ∈
+      ∀ z ∈ Γ, (TauCeti.RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
+        ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a' b' c' d') z ∈
           Metric.sphere (0 : ℂ) 1 := by
   have hd0 : d ≠ 0 := fun h0 ↦ hdet (by simp [h0])
   set α : ℂ := a / d; set β : ℂ := b / d
@@ -1358,8 +1371,8 @@ private lemma exists_mobius_mapsTo_unitCircle_circle {a b c d : ℂ} {Γ : Set �
     (hc0 : c ≠ 0) (hdet : a * d - b * c ≠ 0) (h10 : conj c * a + conj d * c = 0)
     (hΓ_eq : ∀ z ∈ Γ, c * z + d ≠ 0 ∧ (a * z + b) / (c * z + d) = conj z) :
     ∃ a' b' c' d' : ℂ, a' * d' - b' * c' ≠ 0 ∧
-      ∀ z ∈ Γ, (RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
-        ValueDistribution.evalRatFunc (RatFunc.mobiusOf a' b' c' d') z ∈
+      ∀ z ∈ Γ, (TauCeti.RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
+        ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a' b' c' d') z ∈
           Metric.sphere (0 : ℂ) 1 := by
   set z₀ : ℂ := -(d / c)
   have ha_eq : a = c * conj z₀ := by
@@ -1406,15 +1419,15 @@ then:
 theorem exists_mobius_mapsTo_unitCircle_of_rational_schwarz {h : RatFunc ℂ} {Γ : Set ℂ}
     (hΓ : Γ.Infinite)
     (hS : ∀ z ∈ Γ, h.denom.eval z ≠ 0 ∧ ValueDistribution.evalRatFunc h z = conj z) :
-    (∃ a b c d : ℂ, a * d - b * c ≠ 0 ∧ h = RatFunc.mobiusOf a b c d) ∧
+    (∃ a b c d : ℂ, a * d - b * c ≠ 0 ∧ h = TauCeti.RatFunc.mobiusOf a b c d) ∧
       RatFunc.ratComp (conjRatFunc h) h = RatFunc.X ∧
       ∃ a b c d : ℂ, a * d - b * c ≠ 0 ∧
-        (∀ z ∈ Γ, (RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ∧
-          ValueDistribution.evalRatFunc (RatFunc.mobiusOf a b c d) z ∈
+        (∀ z ∈ Γ, (TauCeti.RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ∧
+          ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a b c d) z ∈
             Metric.sphere (0 : ℂ) 1) ∧
         {w : ℂ | w ∈ Metric.sphere (0 : ℂ) 1 ∧
-          ∃ z ∈ Γ, (RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ∧
-            ValueDistribution.evalRatFunc (RatFunc.mobiusOf a b c d) z = w}.Infinite := by
+          ∃ z ∈ Γ, (TauCeti.RatFunc.mobiusOf a b c d).denom.eval z ≠ 0 ∧
+            ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a b c d) z = w}.Infinite := by
   have hinv : RatFunc.ratComp (conjRatFunc h) h = RatFunc.X := by
     refine eq_of_infinite_evalRatFunc_eq <|
       (hΓ.sdiff (evalRatFunc_ratComp_eventuallyEq_cofinite (conjRatFunc h) h)).mono fun z hz ↦ ?_
@@ -1428,12 +1441,13 @@ theorem exists_mobius_mapsTo_unitCircle_of_rational_schwarz {h : RatFunc ℂ} {�
   have htop : IntermediateField.adjoin ℂ ({h} : Set (RatFunc ℂ)) = ⊤ :=
     IntermediateField.finrank_eq_one_iff_eq_top.mp
       (by rw [← RatFunc.ratDegree_eq_finrank (by omega), hh_deg1])
-  obtain ⟨a, b, c, d, hdet, hmob_eq⟩ := RatFunc.exists_mobiusOf_eq_of_adjoin_eq_top htop
-  have hh : h = RatFunc.mobiusOf a b c d := hmob_eq.symm
+  obtain ⟨a, b, c, d, hdet, hmob_eq⟩ := TauCeti.RatFunc.exists_mobiusOf_eq_of_adjoin_eq_top htop
+  have hh : h = TauCeti.RatFunc.mobiusOf a b c d := hmob_eq.symm
   refine ⟨⟨a, b, c, d, hdet, hh⟩, hinv, ?_⟩
-  have hcomp_X : RatFunc.mobiusOf (conj a * a + conj b * c) (conj a * b + conj b * d)
+  have hcomp_X : TauCeti.RatFunc.mobiusOf (conj a * a + conj b * c) (conj a * b + conj b * d)
       (conj c * a + conj d * c) (conj c * b + conj d * d) = RatFunc.X := by
-    rw [← RatFunc.mobiusAutOf_mobiusOf hdet, ← RatFunc.ratComp_mobiusOf_eq_mobiusAutOf _ hdet,
+    rw [← TauCeti.RatFunc.mobiusAutOf_mobiusOf hdet,
+      ← RatFunc.ratComp_mobiusOf_eq_mobiusAutOf _ hdet,
       ← conjRatFunc_mobiusOf hdet, ← hh, hinv]
   have hdet_sq : (conj a * a + conj b * c) * (conj c * b + conj d * d) -
       (conj a * b + conj b * d) * (conj c * a + conj d * c) ≠ 0 := by
@@ -1441,14 +1455,14 @@ theorem exists_mobius_mapsTo_unitCircle_of_rational_schwarz {h : RatFunc ℂ} {�
         (conj a * b + conj b * d) * (conj c * a + conj d * c) =
         conj (a * d - b * c) * (a * d - b * c) := by simp only [map_sub, map_mul]; ring
     rw [hfac]; exact mul_ne_zero ((map_ne_zero (starRingEnd ℂ)).mpr hdet) hdet
-  obtain ⟨_, h10, hdiag⟩ := (RatFunc.mobiusOf_eq_X_iff hdet_sq).mp hcomp_X
+  obtain ⟨_, h10, hdiag⟩ := (TauCeti.RatFunc.mobiusOf_eq_X_iff hdet_sq).mp hcomp_X
   have hΓ_eq : ∀ z ∈ Γ, c * z + d ≠ 0 ∧ (a * z + b) / (c * z + d) = conj z := fun z hz ↦ by
     have h1 := hh ▸ hS z hz
     have hczd : c * z + d ≠ 0 := (evalRatFunc_mobiusOf hdet z).1.mp h1.1
     exact ⟨hczd, (evalRatFunc_mobiusOf hdet z).2 hczd ▸ h1.2⟩
   have hmaps : ∃ a' b' c' d' : ℂ, a' * d' - b' * c' ≠ 0 ∧
-      ∀ z ∈ Γ, (RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
-        ValueDistribution.evalRatFunc (RatFunc.mobiusOf a' b' c' d') z ∈
+      ∀ z ∈ Γ, (TauCeti.RatFunc.mobiusOf a' b' c' d').denom.eval z ≠ 0 ∧
+        ValueDistribution.evalRatFunc (TauCeti.RatFunc.mobiusOf a' b' c' d') z ∈
           Metric.sphere (0 : ℂ) 1 := by
     by_cases hc0 : c = 0
     · subst hc0

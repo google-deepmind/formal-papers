@@ -38,6 +38,11 @@ Built directly on `PaperLib.Geometry.Manifold.JetBundle.HigherOrder` (`Manifold.
 - Concrete witnesses on `ℝ → ℝ`: `Manifold.jetExt_two_zero_ne_id_at_zero`,
   `Manifold.jetExt_two_zero_ne_sq_at_zero`, `Manifold.jetExt_two_id_ne_sq_at_zero`,
   `Manifold.jetTrunc_two_one_zero_eq_sq_at_zero`.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,7 +295,7 @@ private theorem iteratedFDeriv_writtenInExtend_eq_of_hasSameJetAt {r : ℕ}
       iteratedFDeriv ℝ k (e'.extend IN ∘ g ∘ (e.extend IM).symm) (e.extend IM x)) := by
   have hch := (hasSameJetAt_iff_extend f.contMDiff g.contMDiff he hx he' hfx).mp hfg
   funext k
-  exact hch.2 k (Nat.le_of_lt_succ k.2)
+  exact hch.2 k (Nat.le_of_lt_succ k.isLt)
 
 /-- The chart coordinate map on `jetChartDomain e e'`, sending an `r`-jet `j_x^r f` to
 `(e.extend IM x, fun k ↦ iteratedFDeriv ℝ k (e'.extend IN ∘ f ∘ (e.extend IM).symm)
@@ -299,24 +304,24 @@ noncomputable def jetChartCoord {r : ℕ} {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas IM ∞ M) {e' : OpenPartialHomeomorph N G}
     (he' : e' ∈ IsManifold.maximalAtlas IN ∞ N)
     (j : jetChartDomain (IM := IM) (IN := IN) (r := r) e e') : JetCoordSpace E F r :=
-  (e.extend IM (jetSource j.1),
+  (e.extend IM (jetSource j.val),
     Quotient.lift (fun (f : C^∞⟮IM, M; IN, N⟯) ↦
       fun k : Fin (r + 1) ↦
-        @dite _ (f (jetSource j.1) ∈ e'.source) (Classical.propDecidable _)
+        @dite _ (f (jetSource j.val) ∈ e'.source) (Classical.propDecidable _)
           (fun _ ↦ iteratedFDeriv ℝ k (e'.extend IN ∘ f ∘ (e.extend IM).symm)
-            (e.extend IM (jetSource j.1)))
+            (e.extend IM (jetSource j.val)))
           (fun _ ↦ 0))
-      (fun f g (hfg : HasSameJetAt IM IN r (jetSource j.1) f g) ↦ by
-        have hfx : f (jetSource j.1) = g (jetSource j.1) := eq_at_of_hasSameJetAt hfg
+      (fun f g (hfg : HasSameJetAt IM IN r (jetSource j.val) f g) ↦ by
+        have hfx : f (jetSource j.val) = g (jetSource j.val) := eq_at_of_hasSameJetAt hfg
         funext k
-        by_cases hm : f (jetSource j.1) ∈ e'.source
-        · have hgm : g (jetSource j.1) ∈ e'.source := hfx ▸ hm
+        by_cases hm : f (jetSource j.val) ∈ e'.source
+        · have hgm : g (jetSource j.val) ∈ e'.source := hfx ▸ hm
           rw [dite_eq_left hm, dite_eq_left hgm]
           exact congrFun
-            (iteratedFDeriv_writtenInExtend_eq_of_hasSameJetAt he he' j.2.1 hfg hm) k
-        · have hgm : g (jetSource j.1) ∉ e'.source := hfx ▸ hm
+            (iteratedFDeriv_writtenInExtend_eq_of_hasSameJetAt he he' j.property.1 hfg hm) k
+        · have hgm : g (jetSource j.val) ∉ e'.source := hfx ▸ hm
           rw [dite_eq_right hm, dite_eq_right hgm])
-      j.1.2)
+      j.val.2)
 
 /-- Defining formula for `Manifold.jetChartCoord` on an `r`-jet extension `jetExt IM IN r f x`. -/
 theorem jetChartCoord_jetExt {r : ℕ} {e : OpenPartialHomeomorph M H}
@@ -356,7 +361,7 @@ theorem jetChartCoord_fst {r : ℕ} {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas IM ∞ M) {e' : OpenPartialHomeomorph N G}
     (he' : e' ∈ IsManifold.maximalAtlas IN ∞ N)
     (j : jetChartDomain (IM := IM) (IN := IN) (r := r) e e') :
-    (jetChartCoord he he' j).1 = e.extend IM (jetSource j.1) := by
+    (jetChartCoord he he' j).1 = e.extend IM (jetSource j.val) := by
   rcases j with ⟨j, hj⟩
   obtain ⟨f, x, rfl⟩ := jetExt_surjective j
   exact jetChartCoord_jetExt_fst he he' hj
@@ -366,7 +371,7 @@ theorem jetChartCoord_zero_apply {r : ℕ} {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas IM ∞ M) {e' : OpenPartialHomeomorph N G}
     (he' : e' ∈ IsManifold.maximalAtlas IN ∞ N)
     (j : jetChartDomain (IM := IM) (IN := IN) (r := r) e e') (v : Fin 0 → E) :
-    (jetChartCoord he he' j).2 0 v = e'.extend IN (jetTarget j.1) := by
+    (jetChartCoord he he' j).2 0 v = e'.extend IN (jetTarget j.val) := by
   rcases j with ⟨j, hj⟩
   obtain ⟨f, x, rfl⟩ := jetExt_surjective j
   have hx : x ∈ e.source := (jetExt_mem_jetChartDomain_iff.mp hj).1
@@ -440,9 +445,9 @@ theorem jetChartCoord_jetTrunc {r s : ℕ} (hrs : s ≤ r) {e : OpenPartialHomeo
     (he : e ∈ IsManifold.maximalAtlas IM ∞ M) {e' : OpenPartialHomeomorph N G}
     (he' : e' ∈ IsManifold.maximalAtlas IN ∞ N)
     (j : jetChartDomain (IM := IM) (IN := IN) (r := r) e e') :
-    jetChartCoord he he' ⟨jetTrunc hrs j.1, by
+    jetChartCoord he he' ⟨jetTrunc hrs j.val, by
         rw [mem_jetChartDomain_iff, jetSource_jetTrunc, jetTarget_jetTrunc]
-        exact mem_jetChartDomain_iff.mp j.2⟩ =
+        exact mem_jetChartDomain_iff.mp j.property⟩ =
       ((jetChartCoord he he' j).1, fun k : Fin (s + 1) ↦
         (jetChartCoord he he' j).2 (Fin.castLE (Nat.succ_le_succ hrs) k)) := by
   rcases j with ⟨j, hj⟩
@@ -572,7 +577,7 @@ private theorem jetChartCoord_eq_transition {r : ℕ}
   · rw [jetChartCoord_jetExt_fst]
     exact hτx.symm
   funext k
-  have hk_le : (k : ℕ) ≤ r := Nat.le_of_lt_succ k.2
+  have hk_le : (k : ℕ) ≤ r := Nat.le_of_lt_succ k.isLt
   have hσ_cd : ContDiffAt ℝ ∞ σ (e₁.extend IM x) := by
     have h := IM.contDiffWithinAt_extendCoordChange' he₁ he₂ hx₁ hx₂
     rwa [IM.range_eq_univ, contDiffWithinAt_univ] at h
@@ -676,7 +681,7 @@ private theorem continuousAt_jetCoordTransition {r : ℕ}
     · intro l _
       exact (hφ_cd.continuousAt_iteratedFDeriv (k := l) (by simp)).tendsto.comp hy_cont.tendsto
     · intro l _ hlm
-      have hlt : l < r + 1 := Nat.lt_succ_of_le ((hlm.trans hm).trans (Nat.le_of_lt_succ k.2))
+      have hlt : l < r + 1 := Nat.lt_succ_of_le ((hlm.trans hm).trans (Nat.le_of_lt_succ k.isLt))
       have hcont : ContinuousAt (fun q : JetCoordSpace E F r ↦ q.2 ⟨l, hlt⟩) p :=
         ((continuous_apply (⟨l, hlt⟩ : Fin (r + 1))).comp continuous_snd).continuousAt
       simpa only [hlt, ↓reduceDIte] using hcont.tendsto

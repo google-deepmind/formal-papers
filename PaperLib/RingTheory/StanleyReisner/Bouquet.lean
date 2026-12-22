@@ -2,20 +2,20 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.InducedMatching
 public import PaperLib.RingTheory.StanleyReisner.EdgeRingDepth
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import PaperLib.Combinatorics.SimpleGraph.Kneser
 import PaperLib.RingTheory.GradedResolution.PowersOfVars
 import Mathlib.Algebra.Field.ULift
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.RingTheory.MvPolynomial.Ideal
+public import PaperLib.Combinatorics.SimpleGraph.ChordalMetric
 
-/-!
-# Bouquets, Kimura's Projective Dimension Theorem, and Chordal Graph Edge Rings
+/-! # Bouquets, Kimura's Projective Dimension Theorem, and Chordal Graph Edge Rings
 
 Over a field `k` and finite vertex type `V`, this module develops Kimura's bouquet theory for
 projective dimension of graph edge rings `G.EdgeRing k = MvPolynomial V k ⧸ G.edgeIdeal k`,
 establishes Kimura's and Morelli's exact combinatorial formulas for projective dimension and depth
-of chordal graph edge rings, and proves the `P_4` sharpness witness (`SimpleGraph.pathFour`) for
+of chordal graph edge rings, and proves the `P_4` sharpness witness (`SimpleGraph.pathGraph 4`) for
 simplicial-vertex deletion.
 
 ## Main declarations
@@ -44,15 +44,19 @@ simplicial-vertex deletion.
   `SimpleGraph.IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial`,
   `SimpleGraph.IsChordal.edgeRingDepth_eq_min_of_adj_isSimplicial`,
   `SimpleGraph.IsPerfectElimination.isSimplicial_zero`.
-- `SimpleGraph.pathFour`, `SimpleGraph.connected_pathFour`,
-  `SimpleGraph.isPerfectElimination_pathFour`, `SimpleGraph.isChordal_pathFour`,
-  `SimpleGraph.isSimplicial_pathFour_zero`, `SimpleGraph.edgeRingProjDim_pathFour`,
-  `SimpleGraph.edgeRingDepth_pathFour`, `SimpleGraph.edgeRingProjDim_pathFour_deleteZero`,
-  `SimpleGraph.edgeRingDepth_pathFour_deleteZero`,
-  `SimpleGraph.edgeRingDepth_pathFour_deleteClosedNbrZero`,
-  `SimpleGraph.min_lt_edgeRingDepth_pathFour`,
-  `SimpleGraph.pathFour_simplicial_deletion_witness_rat`.
--/
+- `SimpleGraph.isPerfectElimination_pathGraph_four`, 
+  `SimpleGraph.isSimplicial_pathGraph_four_zero`, `SimpleGraph.edgeRingProjDim_pathGraph_four`,
+  `SimpleGraph.edgeRingDepth_pathGraph_four`,
+  `SimpleGraph.edgeRingProjDim_pathGraph_four_deleteZero`,
+  `SimpleGraph.edgeRingDepth_pathGraph_four_deleteZero`,
+  `SimpleGraph.edgeRingDepth_pathGraph_four_deleteClosedNbrZero`,
+  `SimpleGraph.min_lt_edgeRingDepth_pathGraph_four`,
+  `SimpleGraph.pathGraph_four_simplicial_deletion_witness_rat`.
+
+## References
+
+* Akihiro Higashitani, Akane Kanno, Ryota Ueji, *Behaviors of pairs of dimensions and depths of
+  edge ideals*, arXiv:2301.04763 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -488,7 +492,7 @@ theorem edgeIdeal_colon_singleton_X (R : Type*) [CommRing R] (G : SimpleGraph V)
       rw [isIndepSet_iff, Set.Pairwise] at hnot_ind; push Not at hnot_ind
       obtain ⟨a, ha, b, hb, hab_ne, hadj⟩ := hnot_ind
       have hsub : ∀ {x : V}, x ∈ (Finsupp.single w 1 + m).support → x = w ∨ x ∈ m.support := by
-        intro x hx; rw [Finsupp.mem_support_iff, Finsupp.add_apply] at hx
+        intro x hx; rw [Finsupp.mem_support_iff, add_apply] at hx
         by_cases hxw : x = w
         · exact Or.inl hxw
         · rw [Finsupp.single_eq_of_ne hxw, zero_add] at hx
@@ -501,7 +505,7 @@ theorem edgeIdeal_colon_singleton_X (R : Type*) [CommRing R] (G : SimpleGraph V)
       have haU : a ∈ U := ⟨fun haw ↦ hnbr b hb_m (haw ▸ hadj), hnbr a ha_m⟩
       have hbU : b ∈ U := ⟨fun hbw ↦ hnbr a ha_m (hbw ▸ hadj.symm), hnbr b hb_m⟩
       have hle : Finsupp.single a 1 + Finsupp.single b 1 ≤ m := fun x ↦ by
-        rw [Finsupp.add_apply]
+        rw [add_apply]
         by_cases hxa : x = a
         · subst hxa
           rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hab_ne, add_zero]
@@ -550,8 +554,8 @@ private noncomputable def closedNbrPartitionEquiv (G : SimpleGraph U) (w : U) :
   classical
   exact
     { toFun := fun
-        | .inl (.inl a) => a.1
-        | .inl (.inr b) => b.1
+        | .inl (.inl a) => a.val
+        | .inl (.inr b) => b.val
         | .inr _ => w
       invFun := fun u ↦
         if hw : u = w then .inr PUnit.unit
@@ -617,18 +621,12 @@ private lemma edgeRingProjDim_le_max_same_univ [Finite U] (G : SimpleGraph U) (w
     rw [G.edgeIdeal_colon_singleton_X k w]; dsimp only [J₁, J₀, I₁, I₂]
     rw [Ideal.map_sup, Ideal.map_sup, Ideal.map_map, Ideal.map_map, Ideal.map_map, Ideal.map_map]
     congr 1
-    · have hcom : ((MvPolynomial.rename e).toRingHom.comp
-          (MvPolynomial.rename (Sum.inl : ↥N ⊕ ↥W₁ → (↥N ⊕ ↥W₁) ⊕ PUnit.{u + 1})).toRingHom).comp
-            (MvPolynomial.rename (Sum.inl : ↥N → ↥N ⊕ ↥W₁)).toRingHom =
-          (MvPolynomial.aeval (fun a : ↥N ↦ (MvPolynomial.X a.1 : MvPolynomial U k))).toRingHom :=
-        MvPolynomial.ringHom_ext (fun _ ↦ by simp)
-          (fun a ↦ by simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-            MvPolynomial.rename_X, MvPolynomial.aeval_X]; rfl)
-      rw [hcom]
-      change Ideal.map (MvPolynomial.aeval (fun a : ↥N ↦ (MvPolynomial.X a.1 : MvPolynomial U k)))
-        (MvPolynomial.idealOfVars ↥N k) = _
-      rw [MvPolynomial.map_aeval_idealOfVars]; congr 1; ext p
-      exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.1, a.2, ha⟩, fun ⟨u, hu, hp⟩ ↦ ⟨⟨u, hu⟩, hp⟩⟩
+    · dsimp only [TauCeti.idealOfVars, MvPolynomial.idealOfVars]
+      rw [Ideal.map_span]
+      congr 1; ext p
+      simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, RingHom.comp_apply,
+        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.rename_X]
+      exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.property, ha⟩, fun ⟨u, hu, hp⟩ ↦ ⟨⟨u, hu⟩, hp⟩⟩
     · congr 1; exact MvPolynomial.ringHom_ext (fun _ ↦ by simp)
         (fun b ↦ by simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
           MvPolynomial.rename_X]; rfl)
@@ -707,12 +705,12 @@ theorem edgeRingProjDim_le_max_deleteClosedNbr_deleteVert (k : Type v) [Field k]
   let eG : G ≃g G' := { toEquiv := Equiv.ulift.symm, map_rel_iff' := Iff.rfl }
   let e₁ : G.induce {u : V | u ≠ w ∧ ¬ G.Adj w u} ≃g
       G'.induce {u : V' | u ≠ w' ∧ ¬ G'.Adj w' u} :=
-    { toFun := fun x ↦ ⟨ULift.up x.1, fun h ↦ x.2.1 (congrArg ULift.down h), x.2.2⟩,
-      invFun := fun y ↦ ⟨y.1.down, fun h ↦ y.2.1 (ULift.ext h), y.2.2⟩,
+    { toFun := fun x ↦ ⟨ULift.up x.val, fun h ↦ x.property.1 (congrArg ULift.down h), x.property.2⟩,
+      invFun := fun y ↦ ⟨y.val.down, fun h ↦ y.property.1 (ULift.ext h), y.property.2⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   let e₂ : G.induce {u : V | u ≠ w} ≃g G'.induce {u : V' | u ≠ w'} :=
-    { toFun := fun x ↦ ⟨ULift.up x.1, fun h ↦ x.2 (congrArg ULift.down h)⟩,
-      invFun := fun y ↦ ⟨y.1.down, fun h ↦ y.2 (ULift.ext h)⟩,
+    { toFun := fun x ↦ ⟨ULift.up x.val, fun h ↦ x.property (congrArg ULift.down h)⟩,
+      invFun := fun y ↦ ⟨y.val.down, fun h ↦ y.property (ULift.ext h)⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   have hnbr : (G.neighborSet w).ncard = (G'.neighborSet w').ncard := by
     have himg : ULift.up '' G.neighborSet w = G'.neighborSet w' := by
@@ -820,9 +818,10 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
         by_contra hemp; apply hbot; ext a b; simp only [bot_adj, iff_false]
         exact fun hadj ↦ hemp ⟨⟨a, b, hadj⟩⟩
       obtain ⟨v₀, hv₀_simp⟩ := (hG.induce S).exists_isSimplicial
-      let v : W := v₀.1; obtain ⟨w, hvw⟩ := v₀.2
-      have hv_simp : G.IsSimplicial v := fun x hx y hy hne ↦
-        hv₀_simp (x := ⟨x, v, hx.symm⟩) hx (y := ⟨y, v, hy.symm⟩) hy (Subtype.coe_ne_coe.mp hne)
+      let v : W := v₀.val; obtain ⟨w, hvw⟩ := v₀.property
+      have hv_simp : G.IsSimplicial v := isSimplicial_iff.mpr fun x hx y hy hne ↦
+        isSimplicial_iff.mp hv₀_simp (x := ⟨x, v, hx.symm⟩) hx (y := ⟨y, v, hy.symm⟩) hy
+          (Subtype.coe_ne_coe.mp hne)
       let U₁ : Set W := {u : W | u ≠ w ∧ ¬ G.Adj w u}
       let U₂ : Set W := {u : W | u ≠ w}
       have hlt_of_notMem : ∀ {T : Set W}, w ∉ T → Nat.card ↥T < n := fun {T} hwT ↦ by
@@ -851,8 +850,8 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
           refine Set.disjoint_left.mpr fun x hx hy ↦ ?_
           rcases hy with ⟨u, -, rfl⟩
           rcases Set.mem_insert_iff.mp hx with hxw | hxw
-          · exact u.2.1 hxw
-          · exact u.2.2 hxw
+          · exact u.property.1 hxw
+          · exact u.property.2 hxw
         have hdisj_all : G.AreVertexDisjointBouquets (insert Bw ℬ₁') :=
           Set.pairwise_insert_of_symm.mpr ⟨hℬ₁'.1, fun B hB _ ↦ hdisj_Bw B hB⟩
         have hind_all : G.IsIndepSet (G.bouquetRoots (insert Bw ℬ₁')) := by
@@ -860,14 +859,14 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
           rcases Set.mem_insert_iff.mp ha with rfl | ⟨_, ⟨B, hB, rfl⟩, rfl⟩ <;>
             rcases Set.mem_insert_iff.mp hb with rfl | ⟨_, ⟨B', hB', rfl⟩, rfl⟩
           · exact hne rfl
-          · exact B'.root.2.2 hadj
-          · exact B.root.2.2 hadj.symm
+          · exact B'.root.property.2 hadj
+          · exact B.root.property.2 hadj.symm
           · exact hℬ₁'.2 ⟨B.map f₁, ⟨B, hB, rfl⟩, rfl⟩
               ⟨B'.map f₁, ⟨B', hB', rfl⟩, rfl⟩ hne hadj
         have hfl_disj : Disjoint (Bw.flowers : Set W) (G.bouquetFlowers ℬ₁') := by
           rw [hFw_coe, bouquetFlowers_image_map]
           refine Set.disjoint_left.mpr fun x hx hy ↦ ?_
-          rcases hy with ⟨u, -, rfl⟩; exact u.2.2 hx
+          rcases hy with ⟨u, -, rfl⟩; exact u.property.2 hx
         have hncard_eq : (G.bouquetFlowers (insert Bw ℬ₁')).ncard =
             (G.neighborSet w).ncard + ((G.induce U₁).bouquetFlowers ℬ₁).ncard := by
           rw [bouquetFlowers_insert, Set.ncard_union_eq hfl_disj (Set.toFinite _) (Set.toFinite _),
@@ -882,7 +881,7 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
         have hℬ₂' : G.IsSemiStronglyDisjointBouquets ℬ₂' :=
           map_isSemiStronglyDisjointBouquets f₂ hℬ₂
         have hw_not_verts : ∀ B ∈ ℬ₂', w ∉ B.verts := by
-          rintro _ ⟨B, -, rfl⟩; rw [Bouquet.verts_map]; rintro ⟨u, -, huw⟩; exact u.2 huw
+          rintro _ ⟨B, -, rfl⟩; rw [Bouquet.verts_map]; rintro ⟨u, -, huw⟩; exact u.property huw
         have hncard₂ : (G.bouquetFlowers ℬ₂').ncard =
             ((G.induce U₂).bouquetFlowers ℬ₂).ncard := by
           rw [bouquetFlowers_image_map, Set.ncard_image_of_injective _ f₂.injective]
@@ -890,7 +889,8 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
         · obtain ⟨B₀, hB₀, hrv⟩ := hcase12
           have hadj_rw : G.Adj B₀.root w :=
             hrv.elim (· ▸ hvw) fun hv_adj ↦
-              hv_simp hv_adj hvw fun hrw ↦ hw_not_verts B₀ hB₀ (hrw ▸ B₀.root_mem_verts)
+              SimpleGraph.isSimplicial_iff.mp hv_simp hv_adj hvw fun hrw ↦
+                hw_not_verts B₀ hB₀ (hrw ▸ B₀.root_mem_verts)
           obtain ⟨ℬ', hℬ', hcard'⟩ :=
             adjoin_flower_isSemiStronglyDisjoint hℬ₂' hw_not_verts hB₀ hadj_rw
           exact ⟨ℬ', hℬ', by omega⟩
@@ -1005,7 +1005,7 @@ theorem indepNum_eq_max_deleteClosedNbr_deleteVert [Finite V] (G : SimpleGraph V
   · obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
     rw [← hs.card_eq, ← Set.ncard_coe_finset]
     by_cases hvs : v ∈ s
-    · let T : Set ↥U₁ := {u : ↥U₁ | u.1 ∈ (s : Set V)}
+    · let T : Set ↥U₁ := {u : ↥U₁ | u.val ∈ (s : Set V)}
       have hT_ind : (G.induce U₁).IsIndepSet T := fun a ha b hb hne hadj ↦
         hs.isIndepSet ha hb (fun h ↦ hne (Subtype.ext h)) hadj
       let t : Finset ↥U₁ := T.toFinite.toFinset
@@ -1017,12 +1017,12 @@ theorem indepNum_eq_max_deleteClosedNbr_deleteVert [Finite V] (G : SimpleGraph V
         refine ⟨fun h ↦ h.elim (· ▸ hvs) fun ⟨u, hu, hux⟩ ↦ hux ▸ hu, fun hxs ↦ ?_⟩
         exact (em (x = v)).imp id fun hxv ↦
           ⟨⟨x, hxv, hs.isIndepSet hvs hxs (Ne.symm hxv)⟩, hxs, rfl⟩
-      have hv_not : v ∉ Subtype.val '' T := by rintro ⟨u, -, huv⟩; exact u.2.1 huv
+      have hv_not : v ∉ Subtype.val '' T := by rintro ⟨u, -, huv⟩; exact u.property.1 huv
       have hcard : (s : Set V).ncard = T.ncard + 1 := by
         rw [← himg, Set.ncard_insert_of_notMem hv_not (Set.toFinite _),
           Set.ncard_image_of_injective T Subtype.val_injective]
       exact le_max_of_le_left (hcard ▸ Nat.add_le_add_right hT_le 1)
-    · let T : Set ↥U₂ := {u : ↥U₂ | u.1 ∈ (s : Set V)}
+    · let T : Set ↥U₂ := {u : ↥U₂ | u.val ∈ (s : Set V)}
       have hT_ind : (G.induce U₂).IsIndepSet T := fun a ha b hb hne hadj ↦
         hs.isIndepSet ha hb (fun h ↦ hne (Subtype.ext h)) hadj
       let t : Finset ↥U₂ := T.toFinite.toFinset
@@ -1041,15 +1041,15 @@ theorem indepNum_eq_max_deleteClosedNbr_deleteVert [Finite V] (G : SimpleGraph V
     let s : Finset V := insert v (s₁.map emb)
     have hv_notMem : v ∉ s₁.map emb := by
       simp only [Finset.mem_map, emb, Function.Embedding.coe_subtype]
-      rintro ⟨u, -, huv⟩; exact u.2.1 huv
+      rintro ⟨u, -, huv⟩; exact u.property.1 huv
     have hs_ind : G.IsIndepSet (s : Set V) := by
       intro a ha b hb hne hadj
       simp only [s, emb, Finset.coe_insert, Finset.coe_map, Function.Embedding.coe_subtype,
         Set.mem_insert_iff, Set.mem_image, Finset.mem_coe] at ha hb
       rcases ha with rfl | ⟨x, hx, rfl⟩ <;> rcases hb with rfl | ⟨y, hy, rfl⟩
       · exact hne rfl
-      · exact y.2.2 hadj
-      · exact x.2.2 hadj.symm
+      · exact y.property.2 hadj
+      · exact x.property.2 hadj.symm
       · exact hs₁.isIndepSet hx hy (fun h ↦ hne (congrArg Subtype.val h)) hadj
     have hs_card : s.card = (G.induce U₁).indepNum + 1 := by
       rw [Finset.card_insert_of_notMem hv_notMem, Finset.card_map, hs₁.card_eq, add_comm]
@@ -1065,7 +1065,7 @@ theorem IsSimplicial.indepNum_eq_deleteClosedNbr_add_one [Finite V] {G : SimpleG
   rw [G.indepNum_eq_max_deleteClosedNbr_deleteVert v, max_eq_left_iff]
   obtain ⟨s, hs⟩ := (G.induce U₂).exists_isNIndepSet_indepNum
   rw [← hs.card_eq, ← Set.ncard_coe_finset]
-  let f : ↥U₁ → ↥U₂ := fun u ↦ ⟨u.1, u.2.1⟩
+  let f : ↥U₁ → ↥U₂ := fun u ↦ ⟨u.val, u.property.1⟩
   have hf_inj : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥U₂ → V) h)
   let T : Set ↥U₁ := {u : ↥U₁ | f u ∈ (s : Set ↥U₂)}
   have hT_ind : (G.induce U₁).IsIndepSet T := fun a ha b hb hne hadj ↦
@@ -1074,15 +1074,16 @@ theorem IsSimplicial.indepNum_eq_deleteClosedNbr_add_one [Finite V] {G : SimpleG
   have ht_coe : (t : Set ↥U₁) = T := Set.Finite.coe_toFinset _
   have hT_le : T.ncard ≤ (G.induce U₁).indepNum := by
     rw [← ht_coe, Set.ncard_coe_finset]; exact (ht_coe.symm ▸ hT_ind).card_le_indepNum
-  by_cases hnbr : ∃ x ∈ s, G.Adj v x.1
+  by_cases hnbr : ∃ x ∈ s, G.Adj v x.val
   · obtain ⟨x₀, hx₀, hvx₀⟩ := hnbr
     have himg : insert x₀ (f '' T) = (s : Set ↥U₂) := by
       ext y; simp only [T, f, Set.mem_insert_iff, Set.mem_image, Finset.mem_coe]
       refine ⟨fun h ↦ h.elim (· ▸ hx₀) fun ⟨u, hu, huy⟩ ↦ huy ▸ hu, fun hys ↦ ?_⟩
-      exact (em (y = x₀)).imp id fun hyx₀ ↦ ⟨⟨y.1, y.2, fun hvy ↦ hs.isIndepSet hx₀ hys
-        (Ne.symm hyx₀) (hv hvx₀ hvy (Subtype.coe_ne_coe.mpr (Ne.symm hyx₀)))⟩, hys, rfl⟩
+      exact (em (y = x₀)).imp id fun hyx₀ ↦ ⟨⟨y.val, y.property, fun hvy ↦ hs.isIndepSet hx₀ hys
+        (Ne.symm hyx₀) (SimpleGraph.isSimplicial_iff.mp hv hvx₀ hvy (Subtype.coe_ne_coe.mpr
+          (Ne.symm hyx₀)))⟩, hys, rfl⟩
     have hx₀_not : x₀ ∉ f '' T := by
-      rintro ⟨u, -, hux₀⟩; exact u.2.2 ((congrArg (Subtype.val : ↥U₂ → V) hux₀) ▸ hvx₀)
+      rintro ⟨u, -, hux₀⟩; exact u.property.2 ((congrArg (Subtype.val : ↥U₂ → V) hux₀) ▸ hvx₀)
     have hcard : (s : Set ↥U₂).ncard = T.ncard + 1 := by
       rw [← himg, Set.ncard_insert_of_notMem hx₀_not (Set.toFinite _),
         Set.ncard_image_of_injective T hf_inj]
@@ -1090,7 +1091,7 @@ theorem IsSimplicial.indepNum_eq_deleteClosedNbr_add_one [Finite V] {G : SimpleG
   · push Not at hnbr
     have himg : f '' T = (s : Set ↥U₂) := by
       ext y; simp only [T, f, Set.mem_image, Finset.mem_coe]
-      exact ⟨fun ⟨u, hu, huy⟩ ↦ huy ▸ hu, fun hys ↦ ⟨⟨y.1, y.2, hnbr y hys⟩, hys, rfl⟩⟩
+      exact ⟨fun ⟨u, hu, huy⟩ ↦ huy ▸ hu, fun hys ↦ ⟨⟨y.val, y.property, hnbr y hys⟩, hys, rfl⟩⟩
     have hcard : (s : Set ↥U₂).ncard = T.ncard := by
       rw [← himg, Set.ncard_image_of_injective T hf_inj]
     exact (hcard ▸ hT_le).trans (Nat.le_succ _)
@@ -1110,15 +1111,15 @@ theorem IsMinimalVertexCover.neighborSet_union {G : SimpleGraph V} {w : V}
     intro a ha b hb hne hadj
     rcases ha with rfl | ⟨x, hx, rfl⟩ <;> rcases hb with rfl | ⟨y, hy, rfl⟩
     · exact hne rfl
-    · exact y.2.2 hadj
-    · exact x.2.2 hadj.symm
+    · exact y.property.2 hadj
+    · exact x.property.2 hadj.symm
     · exact hmaxU.1 hx hy (fun h ↦ hne (congrArg Subtype.val h)) hadj
   have hI_max : Maximal G.IsIndepSet I := by
     refine ⟨hI_ind, fun K hK hIK z hzK ↦ ?_⟩
     by_cases hzw : z = w
     · exact Or.inl hzw
     · have hzU : z ∈ U := ⟨hzw, fun hadj ↦ hK (hIK (Set.mem_insert w _)) hzK (Ne.symm hzw) hadj⟩
-      let KU : Set ↥U := {x : ↥U | x.1 ∈ K}
+      let KU : Set ↥U := {x : ↥U | x.val ∈ K}
       have hKU_ind : (G.induce U).IsIndepSet KU := fun a ha b hb hab hadj ↦
         hK ha hb (fun h ↦ hab (Subtype.ext h)) hadj
       exact Or.inr ⟨⟨z, hzU⟩, hmaxU.2 hKU_ind (fun a ha ↦ hIK (Or.inr ⟨a, ha, rfl⟩)) hzK, rfl⟩
@@ -1134,8 +1135,8 @@ theorem IsMinimalVertexCover.neighborSet_union {G : SimpleGraph V} {w : V}
         by_contra hxC; exact hnot ⟨⟨x, hxw, hadj⟩, hxC, rfl⟩
     · rintro (hadj | ⟨u, huC, rfl⟩)
       · refine ⟨hadj.ne', fun hex ↦ ?_⟩
-        rcases hex with ⟨u, -, hux⟩; exact u.2.2 (hux ▸ hadj)
-      · refine ⟨u.2.1, fun hex ↦ ?_⟩
+        rcases hex with ⟨u, -, hux⟩; exact u.property.2 (hux ▸ hadj)
+      · refine ⟨u.property.1, fun hex ↦ ?_⟩
         rcases hex with ⟨u', hu'c, hu'⟩; exact hu'c ((Subtype.val_injective hu') ▸ huC)
   exact hcompl_eq ▸ isMinimalVertexCover_compl_iff.mpr hI_max
 
@@ -1192,7 +1193,7 @@ theorem IsChordal.edgeRingDepth_le_deleteClosedNbr_add_one (k : Type v) [Field k
   have hcov : G.IsMinimalVertexCover (G.neighborSet w ∪ Subtype.val '' C) := hC.neighborSet_union
   have hdisj : Disjoint (G.neighborSet w) (Subtype.val '' C) := by
     refine Set.disjoint_left.mpr fun _ hx hy ↦ ?_
-    rcases hy with ⟨u, -, hux⟩; exact u.2.2 (hux ▸ hx)
+    rcases hy with ⟨u, -, hux⟩; exact u.property.2 (hux ▸ hx)
   have hle := ncard_le_edgeRingProjDim_of_isMinimalVertexCover k hcov
   rw [Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
     Set.ncard_image_of_injective C Subtype.val_injective, hCcard] at hle
@@ -1238,7 +1239,7 @@ theorem IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial (k : Type v) [Field
       intro hsub
       let v₂ : ↥U₂ := ⟨v, hadj.ne⟩
       obtain ⟨v₂', hv₂'C, hv₂'_eq⟩ := hsub hadj.symm
-      have hv₂C : v₂ ∈ C₂ := (Subtype.val_injective (by exact hv₂'_eq : v₂'.1 = v₂.1)) ▸ hv₂'C
+      have hv₂C : v₂ ∈ C₂ := (Subtype.val_injective (by exact hv₂'_eq : v₂'.val = v₂.val)) ▸ hv₂'C
       have hex_u : ∃ u₂ : ↥U₂, u₂ ∉ C₂ ∧ (G.induce U₂).Adj v₂ u₂ := by
         by_contra hall; push Not at hall
         have hcov' : (G.induce U₂).IsVertexCover (C₂ \ {v₂}) := fun a b hab ↦ by
@@ -1249,7 +1250,8 @@ theorem IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial (k : Type v) [Field
             · exact (hC₂.isVertexCover hab).imp (fun h ↦ ⟨h, hav⟩) (fun h ↦ ⟨h, hbv⟩)
         exact ((isMinimalVertexCover_iff.mp hC₂).2 hcov' Set.sdiff_subset hv₂C).2 rfl
       obtain ⟨u₂, hu₂_notC, hvu₂⟩ := hex_u
-      obtain ⟨u₂', hu₂'C, hu₂'_eq⟩ := hsub (hv hadj hvu₂ u₂.2.symm)
+      obtain ⟨u₂', hu₂'C, hu₂'_eq⟩ := hsub (SimpleGraph.isSimplicial_iff.mp hv hadj hvu₂
+        u₂.property.symm)
       exact hu₂_notC ((Subtype.val_injective hu₂'_eq) ▸ hu₂'C)
     obtain ⟨z₀, hz₀_nbr, hz₀_notMem⟩ := Set.not_subset.mp hnot_sub
     let C : Set V := insert w (Subtype.val '' C₂)
@@ -1270,13 +1272,13 @@ theorem IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial (k : Type v) [Field
           · rcases hDC hz₀D with hz₀w | hz₀_img
             · exact (hz₀_nbr.ne' hz₀w).elim
             · exact (hz₀_notMem hz₀_img).elim
-        · let D₂ : Set ↥U₂ := {y : ↥U₂ | y.1 ∈ D}
+        · let D₂ : Set ↥U₂ := {y : ↥U₂ | y.val ∈ D}
           have hD₂_sub : D₂ ⊆ C₂ := fun y hyD ↦ by
             rcases hDC hyD with hyw | ⟨y', hy'C, hy'_eq⟩
-            · exact (y.2 hyw).elim
+            · exact (y.property hyw).elim
             · exact (Subtype.val_injective hy'_eq) ▸ hy'C
           exact (isMinimalVertexCover_iff.mp hC₂).2 (fun a b hab ↦ hD hab) hD₂_sub huC⟩
-    have hw_not_img : w ∉ Subtype.val '' C₂ := by rintro ⟨u, -, huw⟩; exact u.2 huw
+    have hw_not_img : w ∉ Subtype.val '' C₂ := by rintro ⟨u, -, huw⟩; exact u.property huw
     have hle := ncard_le_edgeRingProjDim_of_isMinimalVertexCover k hC_min
     rwa [Set.ncard_insert_of_notMem hw_not_img (Set.toFinite _),
       Set.ncard_image_of_injective C₂ Subtype.val_injective, hC₂card, add_comm] at hle
@@ -1302,6 +1304,7 @@ theorem IsChordal.edgeRingDepth_eq_min_of_adj_isSimplicial (k : Type v) [Field k
 simplicial in `G`. -/
 theorem IsPerfectElimination.isSimplicial_zero {G : SimpleGraph V} {n : ℕ} {σ : Fin (n + 1) ≃ V}
     (hσ : G.IsPerfectElimination σ) : G.IsSimplicial (σ 0) := by
+  rw [isSimplicial_def]
   intro x hx y hy hne
   let j : Fin (n + 1) := σ.symm x
   let k : Fin (n + 1) := σ.symm y
@@ -1317,72 +1320,42 @@ end EliminationFormulas
 
 /-! ### 5. Concrete `P_4` Witness for Simplicial Deletion -/
 
-section PathFourWitness
+section PathGraphFourWitness
 universe v
 
-/-- The 4-vertex path graph $P_4$ (`0 — 1 — 2 — 3`) on `Fin 4`. -/
-def pathFour : SimpleGraph (Fin 4) where
-  Adj u v := u.val + 1 = v.val ∨ v.val + 1 = u.val
-  symm := ⟨fun _ _ h ↦ h.symm⟩
-  loopless := ⟨fun _ h ↦ by omega⟩
-
-lemma pathFour_def (u v : Fin 4) :
-    pathFour.Adj u v ↔ u.val + 1 = v.val ∨ v.val + 1 = u.val := Iff.rfl
-
-@[simp, grind =] lemma pathFour_adj (u v : Fin 4) :
-    pathFour.Adj u v ↔ u.val + 1 = v.val ∨ v.val + 1 = u.val := Iff.rfl
-
-/-- Decidable adjacency for `SimpleGraph.pathFour`. -/
-instance instDecidableRelPathFourAdj : DecidableRel pathFour.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u.val + 1 = v.val ∨ v.val + 1 = u.val))
-
-/-- `pathFour` is connected. -/
-theorem connected_pathFour : pathFour.Connected := by
-  refine connected_iff _ |>.mpr ⟨fun u w ↦ ?_, ⟨0⟩⟩
-  have h01 : pathFour.Adj 0 1 := by decide
-  have h12 : pathFour.Adj 1 2 := by decide
-  have h23 : pathFour.Adj 2 3 := by decide
-  have h0 : ∀ x : Fin 4, pathFour.Reachable 0 x
-    | 0 => Reachable.refl 0
-    | 1 => h01.reachable
-    | 2 => h01.reachable.trans h12.reachable
-    | 3 => (h01.reachable.trans h12.reachable).trans h23.reachable
-  exact (h0 u).symm.trans (h0 w)
-
-/-- The identity bijection `Equiv.refl (Fin 4)` is a perfect elimination ordering of `pathFour`. -/
-theorem isPerfectElimination_pathFour : pathFour.IsPerfectElimination (Equiv.refl (Fin 4)) := by
+/-- The identity bijection `Equiv.refl (Fin 4)` is a perfect elimination ordering of
+`pathGraph 4`. -/
+theorem isPerfectElimination_pathGraph_four :
+    (pathGraph 4).IsPerfectElimination (Equiv.refl (Fin 4)) := by
   rw [isPerfectElimination_iff]
   intro i j k hij hik hjk hadj_j hadj_k
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [pathFour_adj]
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [pathGraph_adj]
 
-/-- `pathFour` is chordal. -/
-theorem isChordal_pathFour : pathFour.IsChordal :=
-  isChordal_iff_exists_isPerfectElimination.mpr ⟨Equiv.refl (Fin 4), isPerfectElimination_pathFour⟩
+/-- Endpoint `0 : Fin 4` is simplicial in `pathGraph 4`. -/
+theorem isSimplicial_pathGraph_four_zero : (pathGraph 4).IsSimplicial 0 :=
+  isPerfectElimination_pathGraph_four.isSimplicial_zero
 
-/-- Endpoint `0 : Fin 4` is simplicial in `pathFour`. -/
-theorem isSimplicial_pathFour_zero : pathFour.IsSimplicial 0 :=
-  isPerfectElimination_pathFour.isSimplicial_zero
-
-/-- Over every field `k`, `pathFour` has projective dimension `2`. -/
-theorem edgeRingProjDim_pathFour (k : Type v) [Field k] : pathFour.edgeRingProjDim k = 2 := by
+/-- Over every field `k`, `pathGraph 4` has projective dimension `2`. -/
+theorem edgeRingProjDim_pathGraph_four (k : Type v) [Field k] :
+    (pathGraph 4).edgeRingProjDim k = 2 := by
   refine le_antisymm ?_ ?_
   · obtain ⟨C, hC, hCcard⟩ :=
-      isChordal_pathFour.exists_isMinimalVertexCover_ncard_eq_edgeRingProjDim k
+      isChordal_pathGraph_four.exists_isMinimalVertexCover_ncard_eq_edgeRingProjDim k
     rw [← hCcard]
-    have hmax : Maximal pathFour.IsIndepSet Cᶜ :=
+    have hmax : Maximal (pathGraph 4).IsIndepSet Cᶜ :=
       isMinimalVertexCover_compl_iff.mp (by simpa only [compl_compl] using hC)
     have h2 : 2 ≤ Cᶜ.ncard := by
       by_contra hlt
       rcases Nat.eq_zero_or_pos Cᶜ.ncard with h0 | hpos
       · have hemp : Cᶜ = ∅ := (Set.ncard_eq_zero (s := Cᶜ)).mp h0
-        have hsub := hmax.2 (by simp : pathFour.IsIndepSet ({0} : Set (Fin 4)))
+        have hsub := hmax.2 (by simp : (pathGraph 4).IsIndepSet ({0} : Set (Fin 4)))
           (hemp ▸ Set.empty_subset _) (Set.mem_singleton 0)
         exact Set.notMem_empty 0 (hemp ▸ hsub)
       · obtain ⟨x, hxeq⟩ := Set.ncard_eq_one.mp (by omega : Cᶜ.ncard = 1)
         let y : Fin 4 := if x = 0 ∨ x = 1 then 3 else 0
         have hxy_ne : x ≠ y := by fin_cases x <;> decide
-        have hxy_nadj : ¬ pathFour.Adj x y := by fin_cases x <;> decide
-        have hind2 : pathFour.IsIndepSet ({x, y} : Set (Fin 4)) := fun a ha b hb hne ↦ by
+        have hxy_nadj : ¬ (pathGraph 4).Adj x y := by fin_cases x <;> decide
+        have hind2 : (pathGraph 4).IsIndepSet ({x, y} : Set (Fin 4)) := fun a ha b hb hne ↦ by
           rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
           · exact (hne rfl).elim
           · exact hxy_nadj
@@ -1395,100 +1368,105 @@ theorem edgeRingProjDim_pathFour (k : Type v) [Field k] : pathFour.edgeRingProjD
         Set.union_compl_self, Set.ncard_univ, Nat.card_fin]
     omega
   · let C₀ : Set (Fin 4) := ({(0 : Fin 4), (2 : Fin 4)} : Set (Fin 4))
-    have hcov : pathFour.IsVertexCover C₀ := fun a b hab ↦ by
-      fin_cases a <;> fin_cases b <;> simp_all [C₀, pathFour_adj]
-    have hmin : pathFour.IsMinimalVertexCover C₀ := isMinimalVertexCover_iff.mpr
+    have hcov : (pathGraph 4).IsVertexCover C₀ := fun a b hab ↦ by
+      fin_cases a <;> fin_cases b <;> simp_all [C₀, pathGraph_adj]
+    have hmin : (pathGraph 4).IsMinimalVertexCover C₀ := isMinimalVertexCover_iff.mpr
       ⟨hcov, fun D hD hDC x hx ↦ by
-        have h0 : (0 : Fin 4) ∈ D := (hD (by decide : pathFour.Adj 0 1)).resolve_right
+        have h0 : (0 : Fin 4) ∈ D := (hD (by decide : (pathGraph 4).Adj 0 1)).resolve_right
           fun h ↦ absurd (hDC h) (by decide)
-        have h2 : (2 : Fin 4) ∈ D := (hD (by decide : pathFour.Adj 2 3)).resolve_right
+        have h2 : (2 : Fin 4) ∈ D := (hD (by decide : (pathGraph 4).Adj 2 3)).resolve_right
           fun h ↦ absurd (hDC h) (by decide)
         exact (Set.mem_insert_iff.mp hx).elim (· ▸ h0) fun hx2 ↦
           (Set.mem_singleton_iff.mp hx2) ▸ h2⟩
     have hcard : C₀.ncard = 2 := Set.ncard_pair (by decide)
     exact hcard ▸ ncard_le_edgeRingProjDim_of_isMinimalVertexCover k hmin
 
-/-- Over every field `k`, `pathFour` has edge-ring depth `2`. -/
-theorem edgeRingDepth_pathFour (k : Type v) [Field k] : pathFour.edgeRingDepth k = 2 := by
-  have hab := pathFour.edgeRingProjDim_add_edgeRingDepth k
-  rw [edgeRingProjDim_pathFour, Nat.card_fin] at hab; omega
+/-- Over every field `k`, `pathGraph 4` has edge-ring depth `2`. -/
+theorem edgeRingDepth_pathGraph_four (k : Type v) [Field k] :
+    (pathGraph 4).edgeRingDepth k = 2 := by
+  have hab := (pathGraph 4).edgeRingProjDim_add_edgeRingDepth k
+  rw [edgeRingProjDim_pathGraph_four, Nat.card_fin] at hab; omega
 
-/-- Deleting simplicial vertex `0` from `pathFour` leaves `P_3` with projective dimension `2` over
-every field `k`. -/
-theorem edgeRingProjDim_pathFour_deleteZero (k : Type v) [Field k] :
-    (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim k = 2 := by
+/-- Deleting simplicial vertex `0` from `pathGraph 4` leaves `P_3` with projective dimension `2`
+over every field `k`. -/
+theorem edgeRingProjDim_pathGraph_four_deleteZero (k : Type v) [Field k] :
+    ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim k = 2 := by
   let U : Set (Fin 4) := {u : Fin 4 | u ≠ 0}
   have : Nonempty ↥U := ⟨⟨1, by decide⟩⟩
   have hcardU : Nat.card ↥U = 3 := by
     have h := natCard_deleteVert (0 : Fin 4); rw [Nat.card_fin] at h; exact Nat.add_left_cancel h
-  have hlt : (pathFour.induce U).edgeRingProjDim k < 3 :=
-    hcardU ▸ (pathFour.induce U).edgeRingProjDim_lt_natCard k
+  have hlt : ((pathGraph 4).induce U).edgeRingProjDim k < 3 :=
+    hcardU ▸ ((pathGraph 4).induce U).edgeRingProjDim_lt_natCard k
   let u₁ : ↥U := ⟨1, by decide⟩; let u₂ : ↥U := ⟨2, by decide⟩; let u₃ : ↥U := ⟨3, by decide⟩
   let C : Set ↥U := ({u₁, u₃} : Set ↥U)
-  have hcov : (pathFour.induce U).IsVertexCover C := by
-    rintro ⟨a, ha⟩ ⟨b, hb⟩ hab; fin_cases a <;> fin_cases b <;> simp_all [C, u₁, u₃, pathFour_adj]
-  have hmin : (pathFour.induce U).IsMinimalVertexCover C := isMinimalVertexCover_iff.mpr
+  have hcov : ((pathGraph 4).induce U).IsVertexCover C := by
+    rintro ⟨a, ha⟩ ⟨b, hb⟩ hab; fin_cases a <;> fin_cases b <;> simp_all [C, u₁, u₃, pathGraph_adj]
+  have hmin : ((pathGraph 4).induce U).IsMinimalVertexCover C := isMinimalVertexCover_iff.mpr
     ⟨hcov, fun D hD hDC x hx ↦ by
-      have hu₁ : u₁ ∈ D := (hD (by decide : (pathFour.induce U).Adj u₁ u₂)).resolve_right fun h2 ↦
-        (hDC h2).elim (fun h ↦ absurd (congrArg Subtype.val h) (by decide))
-          (fun h ↦ absurd (congrArg Subtype.val (Set.mem_singleton_iff.mp h)) (by decide))
-      have hu₃ : u₃ ∈ D := (hD (by decide : (pathFour.induce U).Adj u₂ u₃)).resolve_left fun h2 ↦
-        (hDC h2).elim (fun h ↦ absurd (congrArg Subtype.val h) (by decide))
-          (fun h ↦ absurd (congrArg Subtype.val (Set.mem_singleton_iff.mp h)) (by decide))
+      have hu₁ : u₁ ∈ D :=
+        (hD (by decide : ((pathGraph 4).induce U).Adj u₁ u₂)).resolve_right fun h2 ↦
+          (hDC h2).elim (fun h ↦ absurd (congrArg Subtype.val h) (by decide))
+            (fun h ↦ absurd (congrArg Subtype.val (Set.mem_singleton_iff.mp h)) (by decide))
+      have hu₃ : u₃ ∈ D :=
+        (hD (by decide : ((pathGraph 4).induce U).Adj u₂ u₃)).resolve_left fun h2 ↦
+          (hDC h2).elim (fun h ↦ absurd (congrArg Subtype.val h) (by decide))
+            (fun h ↦ absurd (congrArg Subtype.val (Set.mem_singleton_iff.mp h)) (by decide))
       exact (Set.mem_insert_iff.mp hx).elim (· ▸ hu₁) fun hx3 ↦
         (Set.mem_singleton_iff.mp hx3) ▸ hu₃⟩
-  have hge : 2 ≤ (pathFour.induce U).edgeRingProjDim k :=
+  have hge : 2 ≤ ((pathGraph 4).induce U).edgeRingProjDim k :=
     (Set.ncard_pair (by decide : u₁ ≠ u₃)) ▸ ncard_le_edgeRingProjDim_of_isMinimalVertexCover k hmin
-  change (pathFour.induce U).edgeRingProjDim k = 2
+  change ((pathGraph 4).induce U).edgeRingProjDim k = 2
   omega
 
-/-- Deleting simplicial vertex `0` from `pathFour` drops edge-ring depth from `2` to `1` over every
-field `k`. -/
-theorem edgeRingDepth_pathFour_deleteZero (k : Type v) [Field k] :
-    (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingDepth k = 1 := by
-  have hab := (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim_add_edgeRingDepth k
+/-- Deleting simplicial vertex `0` from `pathGraph 4` drops edge-ring depth from `2` to `1` over
+every field `k`. -/
+theorem edgeRingDepth_pathGraph_four_deleteZero (k : Type v) [Field k] :
+    ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingDepth k = 1 := by
+  have hab := ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim_add_edgeRingDepth k
   have hcard : Nat.card ↥{u : Fin 4 | u ≠ 0} = 3 := by
     have h := natCard_deleteVert (0 : Fin 4); rw [Nat.card_fin] at h; exact Nat.add_left_cancel h
-  rw [edgeRingProjDim_pathFour_deleteZero, hcard] at hab; omega
+  rw [edgeRingProjDim_pathGraph_four_deleteZero, hcard] at hab; omega
 
-/-- Deleting the closed neighborhood `N[0] = {0, 1}` of `0` in `pathFour` leaves `K_2` on `{2, 3}`,
-which has edge-ring depth `1` over every field `k`. -/
-theorem edgeRingDepth_pathFour_deleteClosedNbrZero (k : Type v) [Field k] :
-    (pathFour.induce {u : Fin 4 | u ≠ 0 ∧ ¬ pathFour.Adj 0 u}).edgeRingDepth k = 1 := by
-  let U₁ : Set (Fin 4) := {u : Fin 4 | u ≠ 0 ∧ ¬ pathFour.Adj 0 u}
+/-- Deleting the closed neighborhood `N[0] = {0, 1}` of `0` in `pathGraph 4` leaves `K_2` on
+`{2, 3}`, which has edge-ring depth `1` over every field `k`. -/
+theorem edgeRingDepth_pathGraph_four_deleteClosedNbrZero (k : Type v) [Field k] :
+    ((pathGraph 4).induce {u : Fin 4 | u ≠ 0 ∧ ¬ (pathGraph 4).Adj 0 u}).edgeRingDepth k = 1 := by
+  let U₁ : Set (Fin 4) := {u : Fin 4 | u ≠ 0 ∧ ¬ (pathGraph 4).Adj 0 u}
   have : Nonempty ↥U₁ := ⟨⟨2, by decide⟩⟩
-  have htop : pathFour.induce U₁ = ⊤ := by
+  have htop : (pathGraph 4).induce U₁ = ⊤ := by
     ext ⟨a, ha⟩ ⟨b, hb⟩
-    have ha23 : a = 2 ∨ a = 3 := by fin_cases a <;> simp_all [U₁, pathFour_adj]
-    have hb23 : b = 2 ∨ b = 3 := by fin_cases b <;> simp_all [U₁, pathFour_adj]
+    have ha23 : a = 2 ∨ a = 3 := by fin_cases a <;> simp_all [U₁, pathGraph_adj]
+    have hb23 : b = 2 ∨ b = 3 := by fin_cases b <;> simp_all [U₁, pathGraph_adj]
     simp only [induce_adj, top_adj, ne_eq, Subtype.mk.injEq]
     rcases ha23 with rfl | rfl <;> rcases hb23 with rfl | rfl <;> decide
   rw [htop, edgeRingDepth_top]
 
-/-- Strict inequality in the general simplicial-deletion depth lower bound on `pathFour` at the
+/-- Strict inequality in the general simplicial-deletion depth lower bound on `pathGraph 4` at the
 simplicial vertex `0`: `min (depth(P_4 \ N[0]) + 1) (depth(P_4 \ 0)) = 1 < 2 = depth(P_4)` over
 every field `k`. -/
-theorem min_lt_edgeRingDepth_pathFour (k : Type v) [Field k] :
-    min ((pathFour.induce {u : Fin 4 | u ≠ 0 ∧ ¬ pathFour.Adj 0 u}).edgeRingDepth k + 1)
-        ((pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingDepth k) < pathFour.edgeRingDepth k := by
-  rw [edgeRingDepth_pathFour_deleteClosedNbrZero, edgeRingDepth_pathFour_deleteZero,
-    edgeRingDepth_pathFour]; decide
+theorem min_lt_edgeRingDepth_pathGraph_four (k : Type v) [Field k] :
+    min (((pathGraph 4).induce {u : Fin 4 | u ≠ 0 ∧ ¬ (pathGraph 4).Adj 0 u}).edgeRingDepth k + 1)
+        (((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingDepth k) <
+      (pathGraph 4).edgeRingDepth k := by
+  rw [edgeRingDepth_pathGraph_four_deleteClosedNbrZero, edgeRingDepth_pathGraph_four_deleteZero,
+    edgeRingDepth_pathGraph_four]; decide
 
-/-- Bundled witness over `ℚ` on the 4-path `pathFour` showing that `pathFour` is chordal with
-simplicial vertex `0`, `edgeRingProjDim = edgeRingDepth = 2`, while deleting `0` yields
+/-- Bundled witness over `ℚ` on the 4-path `pathGraph 4` showing that `pathGraph 4` is chordal
+with simplicial vertex `0`, `edgeRingProjDim = edgeRingDepth = 2`, while deleting `0` yields
 `edgeRingProjDim = 2` and `edgeRingDepth = 1 < 2`. -/
-theorem pathFour_simplicial_deletion_witness_rat :
-    pathFour.IsChordal ∧ pathFour.IsSimplicial 0 ∧
-      pathFour.edgeRingProjDim ℚ = 2 ∧ pathFour.edgeRingDepth ℚ = 2 ∧
-      (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim ℚ = 2 ∧
-      (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingDepth ℚ = 1 ∧
-      (pathFour.induce {u : Fin 4 | u ≠ 0}).edgeRingDepth ℚ < pathFour.edgeRingDepth ℚ :=
-  ⟨isChordal_pathFour, isSimplicial_pathFour_zero, edgeRingProjDim_pathFour ℚ,
-    edgeRingDepth_pathFour ℚ, edgeRingProjDim_pathFour_deleteZero ℚ,
-    edgeRingDepth_pathFour_deleteZero ℚ,
-    by rw [edgeRingDepth_pathFour_deleteZero, edgeRingDepth_pathFour]; decide⟩
+theorem pathGraph_four_simplicial_deletion_witness_rat :
+    (pathGraph 4).IsChordal ∧ (pathGraph 4).IsSimplicial 0 ∧
+      (pathGraph 4).edgeRingProjDim ℚ = 2 ∧ (pathGraph 4).edgeRingDepth ℚ = 2 ∧
+      ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingProjDim ℚ = 2 ∧
+      ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingDepth ℚ = 1 ∧
+      ((pathGraph 4).induce {u : Fin 4 | u ≠ 0}).edgeRingDepth ℚ <
+        (pathGraph 4).edgeRingDepth ℚ :=
+  ⟨isChordal_pathGraph_four, isSimplicial_pathGraph_four_zero, edgeRingProjDim_pathGraph_four ℚ,
+    edgeRingDepth_pathGraph_four ℚ, edgeRingProjDim_pathGraph_four_deleteZero ℚ,
+    edgeRingDepth_pathGraph_four_deleteZero ℚ,
+    by rw [edgeRingDepth_pathGraph_four_deleteZero, edgeRingDepth_pathGraph_four]; decide⟩
 
-end PathFourWitness
+end PathGraphFourWitness
 
 end SimpleGraph
 

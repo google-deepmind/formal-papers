@@ -1001,20 +1001,21 @@ theorem exists_krylov_boundary_point_c1gamma {m : ℕ} {lam Lam : ℝ}
     exact ⟨by linarith, h.2⟩
   let recPair : (j : ℕ) → {p : ℝ × ℝ // P_step j p} := fun j ↦
     Nat.rec (⟨(-C₀, C₀), h0⟩ : {p : ℝ × ℝ // P_step 0 p})
-      (fun k cur ↦ ⟨(hstep_ex k cur.1 cur.2).choose, (hstep_ex k cur.1 cur.2).choose_spec.1⟩) j
-  let mj : ℕ → ℝ := fun j ↦ (recPair j).1.1
-  let Mj : ℕ → ℝ := fun j ↦ (recPair j).1.2
+      (fun k cur ↦ ⟨(hstep_ex k cur.val cur.property).choose,
+          (hstep_ex k cur.val cur.property).choose_spec.1⟩) j
+  let mj : ℕ → ℝ := fun j ↦ (recPair j).val.1
+  let Mj : ℕ → ℝ := fun j ↦ (recPair j).val.2
   have hmj_step : ∀ j : ℕ, mj j ≤ mj (j + 1) ∧ Mj (j + 1) ≤ Mj j ∧
       Mj (j + 1) - mj (j + 1) ≤ θ * (Mj j - mj j) + C_step * K * (R / (64 : ℝ) ^ j) := fun j ↦ by
-    have hs := (hstep_ex j (recPair j).1 (recPair j).2).choose_spec
+    have hs := (hstep_ex j (recPair j).val (recPair j).property).choose_spec
     exact ⟨hs.2.1, hs.2.2.1, hs.2.2.2⟩
   have hmj_mono : Monotone mj := monotone_nat_of_le_succ fun j ↦ (hmj_step j).1
   have hMj_anti : Antitone Mj := antitone_nat_of_succ_le fun j ↦ (hmj_step j).2.1
   have hmj_le_Mj : ∀ j k : ℕ, mj j ≤ Mj k := fun j k ↦
     (hmj_mono (le_max_left j k)).trans
-      (((recPair (max j k)).2.1).trans (hMj_anti (le_max_right j k)))
+      (((recPair (max j k)).property.1).trans (hMj_anti (le_max_right j k)))
   have hmj_bnd : ∀ j : ℕ, -C₀ ≤ mj j ∧ Mj j ≤ C₀ := fun j ↦
-    ⟨(recPair j).2.2.1, (recPair j).2.2.2.1⟩
+    ⟨(recPair j).property.2.1, (recPair j).property.2.2.1⟩
   have hosc_ind : ∀ j : ℕ,
       Mj j - mj j ≤ θ ^ j * (2 * C₀) + (4 * C_step * K * R) * (θ ^ j - (1 / 64 : ℝ) ^ j) := by
     intro j
@@ -1081,7 +1082,7 @@ theorem exists_krylov_boundary_point_c1gamma {m : ℕ} {lam Lam : ℝ}
       refine mem_closedHalfBall.2 ⟨?_, hy_pos.le⟩
       rw [le_div_iff₀ (by positivity), mul_comm]
       exact (le_div_iff₀ hd_pos).1 hj_le
-    have hbr := (recPair j).2.2.2.2 y hy_in_j
+    have hbr := (recPair j).property.2.2.2 y hy_in_j
     have hlo_div : mj j ≤ w y / y i₀ := (le_div_iff₀ hy_pos).2 hbr.1
     have hhi_div : w y / y i₀ ≤ Mj j := (div_le_iff₀ hy_pos).2 hbr.2
     have hdiff : |w y / y i₀ - L| ≤ Mj j - mj j := by

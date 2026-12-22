@@ -48,6 +48,12 @@ Differential Equations*, 2nd ed., Springer, 1993, Chapter 2) under standard Lean
 - `coupledHeatSourcePde`, `isSystemPde2SymmetryOn_indepTrans_coupledHeatSource`,
   `isSystemPde2SymmetryOn_diagScale_coupledHeatSource`,
   `not_isSystemPde2SymmetryOn_depScale_zero_coupledHeatSource`.
+
+## References
+
+* Ahmed Abbas Jaber Al Furaiji, Ghorbanali Haghighatdoost, Mustafa Bazghandi, *Similarity
+  Solutions for the Flux limited Keller Segel System with Time Varying Chemical Decay Rate*,
+  arXiv:2605.21394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

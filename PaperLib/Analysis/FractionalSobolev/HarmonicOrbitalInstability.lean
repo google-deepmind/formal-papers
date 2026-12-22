@@ -32,7 +32,10 @@ energy-space local Cauchy well-posedness) for all `0 < s ≤ 1`, `2 < q < 2^*_s`
   (doi:10.1619/fesi.61.135).
 
 *:
-  * `\label{thm:hoi-instability}`: `orbitalUnstable_of_pos_slope`.
+  * `orbitalUnstable_of_pos_slope`.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

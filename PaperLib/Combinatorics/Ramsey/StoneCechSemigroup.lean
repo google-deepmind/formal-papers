@@ -45,6 +45,11 @@ witnesses.
   `Set.isAddSemigroupPiecewiseSyndetic_image_mul_left_iff`,
   `Set.isAddSemigroupPiecewiseSyndetic_pnat_image_mul_left_iff`: cancellative infinitude, bridges
   between `(ℕ, +)` and `(ℕ+, +)`, and positive-dilation invariance.
+
+## References
+
+* Matt Bowen, *Monochromatic products and sums in 2-colorings of N*, arXiv:2205.12921 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,12 +436,12 @@ theorem IsMinimalMulLeftIdeal.exists_isUltraMulIdempotent_mem {L : Set (Ultrafil
     (hL : IsMinimalMulLeftIdeal L) : ∃ e ∈ L, IsUltraMulIdempotent e := by
   let M := {p : Ultrafilter S // p ∈ L}
   let : Semigroup M :=
-    { mul := fun p q ↦ ⟨betaMul p.1 q.1, hL.betaMul_mem p.1 q.2⟩
-      mul_assoc := fun p q r ↦ Subtype.ext (betaMul_assoc p.1 q.1 r.1) }
+    { mul := fun p q ↦ ⟨betaMul p.val q.val, hL.betaMul_mem p.val q.property⟩
+      mul_assoc := fun p q r ↦ Subtype.ext (betaMul_assoc p.val q.val r.val) }
   have : CompactSpace M := isCompact_iff_compactSpace.mp hL.isCompact
   have : Nonempty M := nonempty_subtype.mpr hL.nonempty
   obtain ⟨⟨e, heL⟩, he_idem⟩ := exists_idempotent_of_compact_t2_of_continuous_mul_left (M := M)
-    fun q ↦ ((continuous_betaMul_left q.1).comp continuous_subtype_val).subtype_mk _
+    fun q ↦ ((continuous_betaMul_left q.val).comp continuous_subtypeVal).subtype_mk _
   exact ⟨e, heL, Subtype.ext_iff.mp he_idem⟩
 
 /-- **Ellis–Numakura theorem for `Ultrafilter S`**: every multiplicative left ideal
@@ -460,8 +465,8 @@ theorem exists_isMinimalMulLeftIdeal_subset {I : Set (Ultrafilter S)} (hI : IsMu
       · exact ⟨⟨s₂, hs₂⟩, h21, Subset.rfl⟩
     have hne : (⋂ s : c, (s : Set (Ultrafilter S))).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ (s : Set (Ultrafilter S))) hdir (fun s ↦ (hcF s.2).2.1.nonempty)
-        (fun s ↦ (hcF s.2).2.2.isCompact) (fun s ↦ (hcF s.2).2.2)
+        (fun s : c ↦ (s : Set (Ultrafilter S))) hdir (fun s ↦ (hcF s.property).2.1.nonempty)
+        (fun s ↦ (hcF s.property).2.2.isCompact) (fun s ↦ (hcF s.property).2.2)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(Set.biInter_subset_of_mem hs₀).trans (hcF hs₀).1,
       ⟨by rwa [Set.biInter_eq_iInter], fun q p hp ↦ ?_⟩,
@@ -650,7 +655,7 @@ theorem isThickSet_iff_exists_isMinimalMulLeftIdeal_subset {T : Set S} :
     let 𝒮 : Set (Set S) := Set.range (fun t : S ↦ leftPreimageSet t T)
     have hfin : ∀ U : Finset (Set S), (U : Set (Set S)) ⊆ 𝒮 → (⋂₀ (U : Set (Set S))).Nonempty := by
       intro U hU
-      have hex : ∀ u : U, ∃ t : S, leftPreimageSet t T = u.1 := fun u ↦ hU u.2
+      have hex : ∀ u : U, ∃ t : S, leftPreimageSet t T = u.val := fun u ↦ hU u.property
       choose g hg using hex
       obtain ⟨x, hx⟩ := hT (Finset.univ.image g)
       refine ⟨x, Set.mem_sInter.mpr fun B hB ↦ ?_⟩
@@ -1000,14 +1005,14 @@ theorem IsSemigroupPiecewiseSyndetic.infinite [IsCancelMul S] [Infinite S] {A : 
   obtain ⟨H, hHcard⟩ := (Set.infinite_univ (α := S)).exists_subset_card_eq
     (F.card * hAfin.toFinset.card + 1)
   obtain ⟨s, hs⟩ := hF H
-  have hex : ∀ h : H, ∃ t ∈ F, t * (h.1 * s) ∈ A := fun h ↦ by
-    simpa only [Set.mem_iUnion, mem_leftPreimageSet_iff, exists_prop] using hs h.1 h.2
+  have hex : ∀ h : H, ∃ t ∈ F, t * (h.val * s) ∈ A := fun h ↦ by
+    simpa only [Set.mem_iUnion, mem_leftPreimageSet_iff, exists_prop] using hs h.val h.property
   choose t htF htA using hex
   let g : H → F × hAfin.toFinset := fun h ↦
-    (⟨t h, htF h⟩, ⟨t h * (h.1 * s), hAfin.mem_toFinset.mpr (htA h)⟩)
+    (⟨t h, htF h⟩, ⟨t h * (h.val * s), hAfin.mem_toFinset.mpr (htA h)⟩)
   have hg_inj : Function.Injective g := fun h₁ h₂ heq ↦ by
     have ht_eq : t h₁ = t h₂ := congrArg (Subtype.val ∘ Prod.fst) heq
-    have hprod_eq : t h₁ * (h₁.1 * s) = t h₂ * (h₂.1 * s) :=
+    have hprod_eq : t h₁ * (h₁.val * s) = t h₂ * (h₂.val * s) :=
       congrArg (Subtype.val ∘ Prod.snd) heq
     rw [ht_eq] at hprod_eq
     exact Subtype.ext (mul_right_cancel (mul_left_cancel hprod_eq))

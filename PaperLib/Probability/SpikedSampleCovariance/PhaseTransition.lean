@@ -696,17 +696,18 @@ theorem strictMonoOn_bbpInverseSpike_Ioi {γ : ℝ} (hγ : 0 ≤ γ) :
 for `0 ≤ γ`, given forward by `bbpOutlier γ` and backward by `bbpInverseSpike γ`. -/
 noncomputable def bbpOutlierOrderIso {γ : ℝ} (hγ : 0 ≤ γ) :
     Set.Ioi (Real.sqrt γ) ≃o Set.Ioi (marchenkoPasturUpperEdge γ) where
-  toFun θ := ⟨bbpOutlier γ θ.1, marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ.2⟩
-  invFun lam := ⟨bbpInverseSpike γ lam.1, sqrt_lt_bbpInverseSpike hγ lam.2⟩
-  left_inv θ := Subtype.ext (bbpInverseSpike_bbpOutlier hγ θ.2)
-  right_inv lam := Subtype.ext (bbpOutlier_bbpInverseSpike hγ lam.2)
+  toFun θ := ⟨bbpOutlier γ θ.val, marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ.property⟩
+  invFun lam := ⟨bbpInverseSpike γ lam.val, sqrt_lt_bbpInverseSpike hγ lam.property⟩
+  left_inv θ := Subtype.ext (bbpInverseSpike_bbpOutlier hγ θ.property)
+  right_inv lam := Subtype.ext (bbpOutlier_bbpInverseSpike hγ lam.property)
   map_rel_iff' {θ₁ θ₂} := by
     refine ⟨fun hle ↦ ?_, fun hle ↦
-      (strictMonoOn_bbpOutlier_Ioi hγ).monotoneOn θ₁.2 θ₂.2 hle⟩
+      (strictMonoOn_bbpOutlier_Ioi hγ).monotoneOn θ₁.property θ₂.property hle⟩
     have hinv := (strictMonoOn_bbpInverseSpike_Ioi hγ).monotoneOn
-      (marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ₁.2)
-      (marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ₂.2) hle
-    rwa [bbpInverseSpike_bbpOutlier hγ θ₁.2, bbpInverseSpike_bbpOutlier hγ θ₂.2] at hinv
+      (marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ₁.property)
+      (marchenkoPasturUpperEdge_lt_bbpOutlier hγ θ₂.property) hle
+    rwa [bbpInverseSpike_bbpOutlier hγ θ₁.property, bbpInverseSpike_bbpOutlier hγ θ₂.property] at
+        hinv
 
 /-- Forward coercion of `bbpOutlierOrderIso hγ` (`0 ≤ γ`) evaluates via `bbpOutlier γ`. -/
 @[simp, grind =]

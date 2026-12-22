@@ -65,6 +65,8 @@ uniform prefix-truncation invariance, the implication hierarchy, and explicit ne
   DOI `10.1023/a:1023634616182`.
 - A. L. Selman, "A survey of one-way functions in complexity theory," *Math. Systems Theory* **25**
   (1992), 203–221.
+* Mandar Juvekar, David E. Narváez, Melissa Welsh, *On Arroyo-Figueroa's Proof that $\mathrm{P}
+  \neq \mathrm{NP}$*, arXiv:2103.15246 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,20 +272,20 @@ private lemma card_filter_prefix_ofFn {m M : ℕ} (hmM : m ≤ M) (P : List Bool
       2 ^ (M - m) *
         (Finset.univ.filter (fun pre : Fin m → Bool ↦ P (List.ofFn pre) = true)).card := by
   let splitEquiv : (Fin M → Bool) ≃ (Fin m → Bool) × (Fin (M - m) → Bool) :=
-    { toFun := fun c ↦ (fun i ↦ c ⟨i.1, lt_of_lt_of_le i.2 hmM⟩,
-        fun j ↦ c ⟨m + j.1, by omega⟩)
+    { toFun := fun c ↦ (fun i ↦ c ⟨i.val, lt_of_lt_of_le i.isLt hmM⟩,
+        fun j ↦ c ⟨m + j.val, by omega⟩)
       invFun := fun pq k ↦
-        if h : k.1 < m then pq.1 ⟨k.1, h⟩ else pq.2 ⟨k.1 - m, by omega⟩
+        if h : k.val < m then pq.1 ⟨k.val, h⟩ else pq.2 ⟨k.val - m, by omega⟩
       left_inv := fun c ↦ by
         ext k
-        by_cases h : k.1 < m
+        by_cases h : k.val < m
         · simp [h]
         · simp only [h, ↓reduceDIte]
           congr 1; apply Fin.ext; dsimp only; omega
       right_inv := fun ⟨p, q⟩ ↦ by
         ext i
-        · simp [i.2]
-        · have hnot : ¬ (m + i.1 < m) := by omega
+        · simp [i.isLt]
+        · have hnot : ¬ (m + i.val < m) := by omega
           simp only [hnot, ↓reduceDIte]
           congr 1; apply Fin.ext; dsimp only; omega }
   have htake : ∀ coins : Fin M → Bool,

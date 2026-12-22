@@ -67,6 +67,11 @@ value (Shapley 1953):
   `GameTheory.not_isLinearAllocation_normalizedShapleyValue_fin_two`,
   `GameTheory.not_isNormalizedAllocation_shapleyValue_fin_two`: concrete positive and negative
   witnesses on `Fin 3` and `Fin 2`.
+
+## References
+
+* Rodrigo Mendoza-Smith, *Geometric Data Valuation via Leverage Scores*, arXiv:2511.02100 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

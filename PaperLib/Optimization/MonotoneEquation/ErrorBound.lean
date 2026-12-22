@@ -78,6 +78,12 @@ nonlinear equations $E(x) = 0$ on real normed and inner product spaces:
   `inner_skewRot_self`, `adjoint_skewRot`, `minSingularValue_skewRot`,
   `minSingularValue_skewRot_pos`, `symmPart_skewRot`, `isMonotoneOperator_skewRot`,
   `hasLocalErrorBound_skewRot`, `not_isStronglyMonotoneOperatorOn_ball_skewRot`.
+
+## References
+
+* Sucheol Lee, Donghwan Kim, *Semi-Anchored Multi-Step Gradient Descent Ascent Method for
+  Structured Nonconvex-Nonconcave Composite Minimax Problems*, arXiv:2105.15042 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

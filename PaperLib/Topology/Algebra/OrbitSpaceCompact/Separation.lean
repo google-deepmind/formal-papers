@@ -66,19 +66,19 @@ $\mathbb{R}$.
 
 ## Source correspondence
 
-- `\label{sec:separation_and_paracompactness}`: `PaperLib.IsClosedMap.normalSpace`,
+- `PaperLib.IsClosedMap.normalSpace`,
   `PaperLib.IsClosedMap.completelyNormalSpace`, `PaperLib.IsClosedMap.perfectlyNormalSpace`,
   `IsProperMap.regularSpace` (from `PaperLib.Topology.Maps.Proper`),
   `PaperLib.IsProperMap.paracompactSpace_of_isOpenMap`,
   `PaperLib.MulAction.t2Space_orbitRelQuotient`, `PaperLib.MulAction.t6Space_orbitRelQuotient`,
   `PaperLib.MulAction.paracompactSpace_orbitRelQuotient`
-- `\label{thm:closed_proper_surjection_separation}`: `PaperLib.IsClosedMap.r0Space`,
+- `PaperLib.IsClosedMap.r0Space`,
   `PaperLib.IsClosedMap.t1Space`, `PaperLib.IsClosedMap.normalSpace`,
   `PaperLib.IsClosedMap.t4Space`, `PaperLib.IsClosedMap.completelyNormalSpace`,
   `PaperLib.IsClosedMap.t5Space`, `PaperLib.IsClosedMap.perfectlyNormalSpace`,
   `PaperLib.IsClosedMap.t6Space`, `IsProperMap.regularSpace` and `IsProperMap.t3Space` (from
   `PaperLib.Topology.Maps.Proper`), `PaperLib.IsProperMap.paracompactSpace_of_isOpenMap`
-- `\label{thm:orbit_space_separation_and_paracompactness}`:
+-
   `PaperLib.MulAction.t1Space_orbitRelQuotient_iff`,
   `PaperLib.MulAction.mem_closure_singleton_orbitRelQuotient_iff`,
   `PaperLib.MulAction.r0Space_orbitRelQuotient_iff`,
@@ -91,7 +91,7 @@ $\mathbb{R}$.
   `PaperLib.MulAction.perfectlyNormalSpace_orbitRelQuotient`,
   `PaperLib.MulAction.t6Space_orbitRelQuotient`,
   `PaperLib.MulAction.paracompactSpace_orbitRelQuotient`
-- `\label{prop:separation_non_tautology}`:
+-
   `PaperLib.MulAction.t6Space_orbitRelQuotient_units_int_real`,
   `PaperLib.MulAction.paracompactSpace_orbitRelQuotient_units_int_real`,
   `PaperLib.MulAction.nontrivial_orbitRelQuotient_units_real`,

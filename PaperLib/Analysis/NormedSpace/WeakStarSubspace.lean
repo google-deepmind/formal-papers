@@ -76,6 +76,11 @@ precisely those normed spaces in which every norm-closed linear subspace of the 
   `NormedSpace.not_completeSpace_span_lp_two_single`,
   `NormedSpace.exists_isClosed_not_isClosed_toWeakDual_span_lp_two_single`: concrete positive and
   negative witnesses.
+
+## References
+
+* Zhen Rong, *Hypercyclic and mixing composition operators on $H^{p}$*, arXiv:2207.05274 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -154,7 +159,8 @@ theorem isClosed_toWeakDual_image_of_surjective_inclusionInDoubleDual_of_convex
     have hψ_lt : RCLike.re ((StrongDual.toWeakDual g) x) < u := by
       simpa only [StrongDual.toWeakDual_apply, hgx] using hlt
     exact (hψ_lt.trans hψ).false
-  · exact isOpen_lt continuous_const (RCLike.continuous_re.comp (WeakDual.eval_continuous x))
+  · exact isOpen_lt continuous_const
+      (RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id x))
   · have hfx : Φ f = f x := by
       rw [← hx, inclusionInDoubleDual]
       rfl
@@ -312,7 +318,7 @@ theorem surjective_inclusionInDoubleDual_of_forall_isClosed_toWeakDual
   refine ⟨x, ContinuousLinearMap.ext fun f ↦ ?_⟩
   have hfx := hx (StrongDual.toWeakDual f)
   simpa only [l, ContinuousLinearMap.coe_mk', LinearMap.comp_apply,
-    ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
     StrongDual.symm_toWeakDual, StrongDual.toStrongDual_toWeakDual,
     StrongDual.toWeakDual_apply, dual_def] using hfx.symm
 

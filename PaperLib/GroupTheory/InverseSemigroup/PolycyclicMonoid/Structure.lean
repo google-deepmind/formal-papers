@@ -75,6 +75,8 @@ finite two-sided multiplication fibers.
   Progress in Mathematics, Birkhäuser, 1999, doi:10.1007/978-1-4612-1774-9.
 - R. Exel, *Inverse semigroups and combinatorial $C^*$-algebras*,
   Bull. Braz. Math. Soc. (N.S.) **39** (2008), no. 2, 191–313, doi:10.1007/s00574-008-0080-7.
+* Serhii Bardyla, *Classifying locally compact semitopological polycyclic monoids*,
+  arXiv:1609.02865 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +252,7 @@ private lemma freeMonoidLift_mul_star_self (hΛ : IsPolycyclicGeneratingSet Λ) 
   | one => rw [map_one, star_one, mul_one]
   | of_mul x _ ih =>
     rw [map_mul, FreeMonoid.lift_eval_of, star_mul, mul_assoc, ← mul_assoc _ (star _), ih,
-      one_mul, hΛ.mul_star_self x.2]
+      one_mul, hΛ.mul_star_self x.property]
 
 private lemma freeMonoidLift_mul_star_eq_zero_aux (hΛ : IsPolycyclicGeneratingSet Λ) :
     ∀ (n : ℕ) (v w : FreeMonoid Λ), w.toList.length ≤ n →
@@ -273,12 +275,13 @@ private lemma freeMonoidLift_mul_star_eq_zero_aux (hΛ : IsPolycyclicGeneratingS
             simp only [FreeMonoid.toList_mul, FreeMonoid.toList_of, List.length_append,
               List.length_singleton] at hw_len; omega
           simp only [map_mul, FreeMonoid.lift_eval_of, star_mul, mul_assoc]
-          rw [← mul_assoc x.1, hΛ.mul_star_self x.2, one_mul]
+          rw [← mul_assoc x.val, hΛ.mul_star_self x.property, one_mul]
           exact freeMonoidLift_mul_star_eq_zero_aux hΛ n v' w' hw'_len
             (fun ⟨p, hp'⟩ ↦ hp ⟨p, by rw [hp', mul_assoc]⟩)
             (fun ⟨q, hq'⟩ ↦ hq ⟨q, by rw [hq', mul_assoc]⟩)
         · simp only [map_mul, FreeMonoid.lift_eval_of, star_mul, mul_assoc]
-          rw [← mul_assoc x.1, hΛ.mul_star_eq_zero_of_ne x.2 y.2 (fun h ↦ hxy (Subtype.ext h)),
+          rw [← mul_assoc x.val, hΛ.mul_star_eq_zero_of_ne x.property y.property (fun h ↦ hxy
+              (Subtype.ext h)),
             zero_mul, mul_zero]
 
 private lemma freeMonoidLift_mul_star_eq_zero (hΛ : IsPolycyclicGeneratingSet Λ)
@@ -335,9 +338,9 @@ private lemma polycyclicEval_bijective (hΛ : IsPolycyclicGeneratingSet Λ) :
           FreeMonoid.lift Subtype.val (1 : FreeMonoid Λ) = 1
         rw [map_one, star_one, one_mul]
       map_mul' := polycyclicEval_map_mul hΛ }
-  have hgen : ∀ x : Λ, f (PolycyclicMonoid.gen x) = x.1 := fun x ↦ by
+  have hgen : ∀ x : Λ, f (PolycyclicMonoid.gen x) = x.val := fun x ↦ by
     change star (FreeMonoid.lift Subtype.val (1 : FreeMonoid Λ)) *
-      FreeMonoid.lift Subtype.val (FreeMonoid.of x) = x.1
+      FreeMonoid.lift Subtype.val (FreeMonoid.of x) = x.val
     rw [map_one, star_one, one_mul, FreeMonoid.lift_eval_of]
   have hsurj : Function.Surjective f := fun y ↦
     hΛ.isGeneratingSet.induction_on (fun x hx ↦ ⟨_, hgen ⟨x, hx⟩⟩)
@@ -506,10 +509,11 @@ theorem mem_posSubmonoid_iff_exists_freeMonoid {S : Type u} [Monoid S] {Λ : Set
     | one => rw [map_one]; exact Submonoid.one_mem _
     | of_mul c _ ih =>
       rw [map_mul, FreeMonoid.lift_eval_of]
-      exact Submonoid.mul_mem _ (mem_posSubmonoid_of_mem c.2) ih
+      exact Submonoid.mul_mem _ (mem_posSubmonoid_of_mem c.property) ih
 
 private lemma posSubmonoid_lift_coe {S : Type u} [Monoid S] (Λ : Set S) (u : FreeMonoid Λ) :
-    ((FreeMonoid.lift (fun x : Λ ↦ (⟨x.1, mem_posSubmonoid_of_mem x.2⟩ : posSubmonoid Λ)) u :
+    ((FreeMonoid.lift (fun x : Λ ↦
+        (⟨x.val, mem_posSubmonoid_of_mem x.property⟩ : posSubmonoid Λ)) u :
       posSubmonoid Λ) : S) = FreeMonoid.lift Subtype.val u :=
   FreeMonoid.hom_map_lift (posSubmonoid Λ).subtype _ u
 
@@ -547,7 +551,8 @@ private lemma star_mul_pos_star_mul (hΛ : IsPolycyclicGeneratingSet Λ) {u v : 
 
 private lemma posSubmonoid_lift_bijective (hΛ : IsPolycyclicGeneratingSet Λ) :
     Function.Bijective
-      (FreeMonoid.lift (fun x : Λ ↦ (⟨x.1, mem_posSubmonoid_of_mem x.2⟩ : posSubmonoid Λ))) := by
+      (FreeMonoid.lift (fun x : Λ ↦
+          (⟨x.val, mem_posSubmonoid_of_mem x.property⟩ : posSubmonoid Λ))) := by
   refine ⟨fun u v huv ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
   · have hval : FreeMonoid.lift Subtype.val u = FreeMonoid.lift Subtype.val v := by
       rw [← posSubmonoid_lift_coe Λ u, ← posSubmonoid_lift_coe Λ v, huv]
@@ -560,7 +565,7 @@ private lemma posSubmonoid_lift_bijective (hΛ : IsPolycyclicGeneratingSet Λ) :
 noncomputable def posSubmonoidMulEquiv (hΛ : IsPolycyclicGeneratingSet Λ) :
     FreeMonoid Λ ≃* posSubmonoid Λ :=
   _root_.MulEquiv.ofBijective
-    (FreeMonoid.lift fun x : Λ ↦ (⟨x.1, mem_posSubmonoid_of_mem x.2⟩ : posSubmonoid Λ))
+    (FreeMonoid.lift fun x : Λ ↦ (⟨x.val, mem_posSubmonoid_of_mem x.property⟩ : posSubmonoid Λ))
     (by exact posSubmonoid_lift_bijective hΛ)
 
 /-- Definitional formula for `PaperLib.Semigroup.posSubmonoidMulEquiv`. -/
@@ -576,13 +581,13 @@ lemma posSubmonoidMulEquiv_def (hΛ : IsPolycyclicGeneratingSet Λ) (u : FreeMon
 /-- `PaperLib.Semigroup.posSubmonoidMulEquiv` maps `FreeMonoid.of x` to
 `⟨x.1, Submonoid.subset_closure x.2⟩`. -/
 theorem posSubmonoidMulEquiv_of (hΛ : IsPolycyclicGeneratingSet Λ) (x : Λ) :
-    posSubmonoidMulEquiv hΛ (FreeMonoid.of x) = ⟨x.1, Submonoid.subset_closure x.2⟩ :=
+    posSubmonoidMulEquiv hΛ (FreeMonoid.of x) = ⟨x.val, Submonoid.subset_closure x.property⟩ :=
   Subtype.ext (by rw [coe_posSubmonoidMulEquiv, FreeMonoid.lift_eval_of])
 
 /-- Inverse of `PaperLib.Semigroup.posSubmonoidMulEquiv` maps
 `⟨x.1, Submonoid.subset_closure x.2⟩` to `FreeMonoid.of x`. -/
 theorem posSubmonoidMulEquiv_symm_of (hΛ : IsPolycyclicGeneratingSet Λ) (x : Λ) :
-    (posSubmonoidMulEquiv hΛ).symm ⟨x.1, Submonoid.subset_closure x.2⟩ = FreeMonoid.of x :=
+    (posSubmonoidMulEquiv hΛ).symm ⟨x.val, Submonoid.subset_closure x.property⟩ = FreeMonoid.of x :=
   (posSubmonoidMulEquiv hΛ).symm_apply_eq.mpr (posSubmonoidMulEquiv_of hΛ x).symm
 
 /-- `polycyclicEvalMulEquiv` on `PolycyclicMonoid.posHom u` equals the coercion of
@@ -639,10 +644,10 @@ theorem mem_posSubmonoid_iff_mul_star_eq_one (hΛ : IsPolycyclicGeneratingSet Λ
   have hx0 : x ≠ 0 := fun h0 ↦ hΛ.zero_ne_one (by simpa only [h0, zero_mul] using hx)
   obtain ⟨⟨u, v⟩, huv, -⟩ := existsUnique_posSubmonoid_normalForm hΛ hx0
   have hu_mul : star (u : S) * (u : S) = star ((1 : posSubmonoid Λ) : S) * (1 : posSubmonoid Λ) :=
-    (star_mul_pos_mul_star hΛ v.2).symm.trans
+    (star_mul_pos_mul_star hΛ v.property).symm.trans
       (by rw [huv, hx, OneMemClass.coe_one, star_one, one_mul])
   have hu1 : u = 1 := ((star_mul_eq_star_mul_iff_of_mem_posSubmonoid hΛ).mp hu_mul).1
-  rw [← huv, hu1, OneMemClass.coe_one, star_one, one_mul]; exact v.2
+  rw [← huv, hu1, OneMemClass.coe_one, star_one, one_mul]; exact v.property
 
 /-- An element $x \in S$ belongs to $S^+$ iff $x \mathrel{\mathcal{R}} 1$. -/
 theorem mem_posSubmonoid_iff_greenR_one (hΛ : IsPolycyclicGeneratingSet Λ) {x : S} :
@@ -674,9 +679,9 @@ theorem greenRClass_star_pos (hΛ : IsPolycyclicGeneratingSet Λ) {u : S} (hu : 
   obtain ⟨⟨u', v'⟩, huv', -⟩ := existsUnique_posSubmonoid_normalForm hΛ hx_ne
   have hxx : star (u' : S) * (u' : S) =
       star ((⟨u, hu⟩ : posSubmonoid Λ) : S) * (⟨u, hu⟩ : posSubmonoid Λ) := by
-    rw [← star_mul_pos_mul_star hΛ v'.2, huv', hx]
+    rw [← star_mul_pos_mul_star hΛ v'.property, huv', hx]
   have hu_eq : u' = ⟨u, hu⟩ := ((star_mul_eq_star_mul_iff_of_mem_posSubmonoid hΛ).mp hxx).1
-  exact ⟨v'.1, v'.2, by rw [← huv', hu_eq]⟩
+  exact ⟨v'.val, v'.property, by rw [← huv', hu_eq]⟩
 
 /-- For $u, v \in S^+$, $\mathcal{R}_{u^* v} = \mathcal{R}_{u^*}$. -/
 theorem greenRClass_star_mul_pos (hΛ : IsPolycyclicGeneratingSet Λ) {u v : S}
@@ -773,8 +778,8 @@ theorem exists_mem_posSubmonoid_greenRClass_eq {S : Type u} [InverseMonoidWithZe
       _root_.Semigroup.greenRClass x = _root_.Semigroup.greenRClass (star u) ∧
       _root_.Semigroup.greenRClass (star u) = _root_.Semigroup.greenRClass (star u * u) := by
   obtain ⟨⟨u, v⟩, huv, -⟩ := existsUnique_posSubmonoid_normalForm hΛ hx
-  exact ⟨u.1, u.2, by rw [← huv, greenRClass_star_mul_pos hΛ u.2 v.2],
-    (greenRClass_star_mul_self u.1).symm⟩
+  exact ⟨u.val, u.property, by rw [← huv, greenRClass_star_mul_pos hΛ u.property v.property],
+    (greenRClass_star_mul_self u.val).symm⟩
 
 /-- Every nonzero $x \in S$ has $\mathcal{R}_x = \mathcal{R}_{u^*}$ for a unique $u \in S^+$. -/
 theorem existsUnique_mem_posSubmonoid_greenRClass_eq {S : Type u} [InverseMonoidWithZero S]
@@ -799,8 +804,8 @@ theorem exists_mem_posSubmonoid_greenLClass_eq {S : Type u} [InverseMonoidWithZe
       _root_.Semigroup.greenLClass x = _root_.Semigroup.greenLClass v ∧
       _root_.Semigroup.greenLClass v = _root_.Semigroup.greenLClass (star v * v) := by
   obtain ⟨⟨u, v⟩, huv, -⟩ := existsUnique_posSubmonoid_normalForm hΛ hx
-  exact ⟨v.1, v.2, by rw [← huv, greenLClass_star_mul_pos hΛ u.2 v.2],
-    (greenLClass_star_mul_self_right v.1).symm⟩
+  exact ⟨v.val, v.property, by rw [← huv, greenLClass_star_mul_pos hΛ u.property v.property],
+    (greenLClass_star_mul_self_right v.val).symm⟩
 
 /-- Every nonzero $x \in S$ has $\mathcal{L}_x = \mathcal{L}_v$ for a unique $v \in S^+$. -/
 theorem existsUnique_mem_posSubmonoid_greenLClass_eq {S : Type u} [InverseMonoidWithZero S]
@@ -822,10 +827,12 @@ theorem IsPolycyclicMonoid.isCombinatorial {T : Type u} [InverseMonoidWithZero T
     obtain ⟨⟨u₂, v₂⟩, huv₂, -⟩ := existsUnique_posSubmonoid_normalForm hΓ hb
     have hR : star (u₁ : T) * (u₁ : T) = star (u₂ : T) * (u₂ : T) := by
       have hm := InverseSemigroup.greenR_iff_mul_star_eq.mp hab.greenR
-      rwa [← huv₁, ← huv₂, star_mul_pos_mul_star hΓ v₁.2, star_mul_pos_mul_star hΓ v₂.2] at hm
+      rwa [← huv₁, ← huv₂, star_mul_pos_mul_star hΓ v₁.property, star_mul_pos_mul_star hΓ
+          v₂.property] at hm
     have hL : star (v₁ : T) * (v₁ : T) = star (v₂ : T) * (v₂ : T) := by
       have hm := InverseSemigroup.greenL_iff_star_mul_eq.mp hab.greenL
-      rwa [← huv₁, ← huv₂, star_mul_pos_star_mul hΓ u₁.2, star_mul_pos_star_mul hΓ u₂.2] at hm
+      rwa [← huv₁, ← huv₂, star_mul_pos_star_mul hΓ u₁.property, star_mul_pos_star_mul hΓ
+          u₂.property] at hm
     rw [← huv₁, ← huv₂, ((star_mul_eq_star_mul_iff_of_mem_posSubmonoid hΓ).mp hR).1,
       ((star_mul_eq_star_mul_iff_of_mem_posSubmonoid hΓ).mp hL).1]
 
@@ -836,10 +843,10 @@ theorem IsPolycyclicMonoid.greenD_of_ne_zero {T : Type u} [InverseMonoidWithZero
   obtain ⟨⟨u₁, v₁⟩, huv₁, -⟩ := existsUnique_posSubmonoid_normalForm hΓ ha
   obtain ⟨⟨u₂, v₂⟩, huv₂, -⟩ := existsUnique_posSubmonoid_normalForm hΓ hb
   refine ⟨star (u₂ : T) * (v₁ : T), ?_, ?_⟩
-  · rw [InverseSemigroup.greenL_iff_star_mul_eq, ← huv₁, star_mul_pos_star_mul hΓ u₁.2,
-      star_mul_pos_star_mul hΓ u₂.2]
-  · rw [InverseSemigroup.greenR_iff_mul_star_eq, ← huv₂, star_mul_pos_mul_star hΓ v₁.2,
-      star_mul_pos_mul_star hΓ v₂.2]
+  · rw [InverseSemigroup.greenL_iff_star_mul_eq, ← huv₁, star_mul_pos_star_mul hΓ u₁.property,
+      star_mul_pos_star_mul hΓ u₂.property]
+  · rw [InverseSemigroup.greenR_iff_mul_star_eq, ← huv₂, star_mul_pos_mul_star hΓ v₁.property,
+      star_mul_pos_mul_star hΓ v₂.property]
 end PositiveSubmonoidAndGreenClasses
 
 section IntrinsicCharacterizationAndRank
@@ -900,7 +907,7 @@ theorem IsPolycyclicGeneratingSet.eq_irreducibles_greenRClass_one {S : Type u}
     exact Set.ext fun _ ↦ mem_posSubmonoid_iff_exists_freeMonoid
   rw [← range_comp_of_eq_irreducibles _ hf_inj _ hR]
   ext x; simp only [Set.mem_range, Function.comp_apply, FreeMonoid.lift_eval_of]
-  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.2⟩
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.property⟩
 
 /-- **Uniqueness of the polycyclic generating set**: any two polycyclic generating sets of $S$
 coincide. -/
@@ -1094,16 +1101,17 @@ theorem nonempty_mulEquiv_iff_nonempty_equiv {α : Type u} {β : Type v} :
     · exact ⟨e.symm y, mulEquiv_mem_irr e.symm hy, e.apply_symm_apply y⟩
   let eqα : α ≃ genSet α := Equiv.ofBijective (fun a ↦ ⟨gen a, gen_mem_genSet a⟩)
     ⟨fun _ _ h ↦ gen_injective (congrArg Subtype.val h),
-      fun y ↦ let ⟨a, ha⟩ := mem_genSet_iff.mp y.2; ⟨a, Subtype.ext ha⟩⟩
+      fun y ↦ let ⟨a, ha⟩ := mem_genSet_iff.mp y.property; ⟨a, Subtype.ext ha⟩⟩
   let eqβ : β ≃ genSet β := Equiv.ofBijective (fun b ↦ ⟨gen b, gen_mem_genSet b⟩)
     ⟨fun _ _ h ↦ gen_injective (congrArg Subtype.val h),
-      fun y ↦ let ⟨b, hb⟩ := mem_genSet_iff.mp y.2; ⟨b, Subtype.ext hb⟩⟩
+      fun y ↦ let ⟨b, hb⟩ := mem_genSet_iff.mp y.property; ⟨b, Subtype.ext hb⟩⟩
   let eqSet : genSet α ≃ genSet β :=
-    ⟨fun x ↦ ⟨e x.1, hImg ▸ ⟨x.1, x.2, rfl⟩⟩,
-      fun y ↦ ⟨e.symm y.1, by
-        have hy : y.1 ∈ e '' genSet α := hImg.symm ▸ y.2
+    ⟨fun x ↦ ⟨e x.val, hImg ▸ ⟨x.val, x.property, rfl⟩⟩,
+      fun y ↦ ⟨e.symm y.val, by
+        have hy : y.val ∈ e '' genSet α := hImg.symm ▸ y.property
         obtain ⟨x, hx, hxy⟩ := hy; simpa only [← hxy, e.symm_apply_apply] using hx⟩,
-      fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩
+      fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext
+          (e.apply_symm_apply y.val)⟩
   exact ⟨(eqα.trans eqSet).trans eqβ.symm⟩
 
 /-- Same-universe cardinal classification of $\mathcal{P}_\alpha$:

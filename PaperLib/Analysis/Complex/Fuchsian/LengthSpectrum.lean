@@ -99,6 +99,11 @@ non-arithmeticity theorem for the length spectrum of non-elementary subgroups of
   `Fuchsian.not_dense_addSubgroup_closure_lengthSpectrum_zpowers_dilation_one`,
   `Fuchsian.traceField_top_psl_two_real`, `Fuchsian.not_field_fg_traceField_top_psl_two_real`,
   `Fuchsian.not_group_fg_top_psl_two_real`
+
+## References
+
+* George Peterzil, Guy Sapire, *Irrationality of the Length Spectrum*, arXiv:2503.03461 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,8 +282,8 @@ theorem field_fg_traceField_of_fg (Γ : Subgroup PSL(2, F)) [Group.FG Γ] :
     exact (Group.fg_iff_subgroup_fg Γ).mp ‹Group.FG Γ›
   have hker_fin : Finite ↥(Γtilde ⊓ π.ker) := by
     have hinj : Function.Injective
-        (fun x : ↥(Γtilde ⊓ π.ker) ↦ (⟨x.1, by
-          have hx : x.1 ∈ π.ker := (Subgroup.mem_inf.mp x.2).2
+        (fun x : ↥(Γtilde ⊓ π.ker) ↦ (⟨x.val, by
+          have hx : x.val ∈ π.ker := (Subgroup.mem_inf.mp x.property).2
           simpa [π] using hx⟩ : Subgroup.center (SL(2, F)))) :=
       fun x y h ↦ Subtype.ext (congrArg (Subtype.val : Subgroup.center (SL(2, F)) → SL(2, F)) h)
     have : Finite (Subgroup.center (SL(2, F))) := Matrix.SpecialLinearGroup.finite_center
@@ -705,7 +710,7 @@ private lemma trace_dilation_pow_mul (s : ℝ) (n : ℕ) (H : SL(2, ℝ)) :
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     zero_mul, add_zero, zero_add]
   have h00 : Real.exp ((n : ℝ) * s / 2) = Real.exp (s / 2) ^ n := by
-    rw [show (n : ℝ) * s / 2 = (n : ℝ) * (s / 2) by ring, Real.exp_nat_mul]
+    rw [show (n : ℝ) * s / 2 = (n : ℝ) * (s / 2) by ring, Real.exp_natCast_mul]
   have h11 : Real.exp (-((n : ℝ) * s / 2)) = (Real.exp (s / 2))⁻¹ ^ n := by
     rw [Real.exp_neg, h00, inv_pow]
   rw [h00, h11]
@@ -747,7 +752,7 @@ private lemma dalbo_asymptotics {s a d : ℝ} (hs : 0 < s) (ha : 0 < a) (had : a
         have h1 : ℓ k / 2 = u k / 2 + (k : ℝ) * (s / 2) := by
           dsimp only [u]; ring
         rw [h1, Real.exp_add, huk, show (k : ℝ) * (s / 2) = (k : ℝ) * (s / 2) by rfl,
-          Real.exp_nat_mul]
+          Real.exp_natCast_mul]
       have hexp_neg_k : Real.exp (-(ℓ k / 2)) = c⁻¹ * lam⁻¹ ^ k := by
         rw [Real.exp_neg, hexp_k, mul_inv, inv_pow]
       rw [hexp_k, hexp_neg_k] at htr_k
@@ -817,7 +822,7 @@ private lemma dalbo_asymptotics {s a d : ℝ} (hs : 0 < s) (ha : 0 < a) (had : a
       linarith [hn_tr, hE_sub]
     have hexp_u : Real.exp (u n / 2) = Real.exp (ℓ n / 2) / lam ^ n := by
       have h1 : u n / 2 = ℓ n / 2 - (n : ℝ) * (s / 2) := by dsimp only [u]; ring
-      rw [h1, Real.exp_sub, Real.exp_nat_mul]
+      rw [h1, Real.exp_sub, Real.exp_natCast_mul]
     have ht_div : t n / lam ^ n = a + (lam⁻¹ ^ 2) ^ n * d := by
       dsimp only [t]
       have h2 : (lam⁻¹ ^ 2) ^ n = lam⁻¹ ^ n / lam ^ n := by

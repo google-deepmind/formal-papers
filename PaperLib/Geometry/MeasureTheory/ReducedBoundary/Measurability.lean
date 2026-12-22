@@ -1,6 +1,9 @@
 module
 
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
@@ -23,6 +26,11 @@ identification with `-TauCeti.polarDensity`.
   `TauCeti.outerNormalBorel_of_notMem`, `TauCeti.measurable_outerNormalBorel`,
   `TauCeti.ae_outerNormalBorel_eq_neg_polarDensity`: global Borel zero-extension of the outer unit
   normal, its measurability, and its `|Dχ_s|`-a.e. equality with `-polarDensity`.
+
+## References
+
+* Matthias Rambausek, Joachim Schöberl, *Curing spurious magneto-mechanical coupling in soft
+  non-magnetic materials*, arXiv:2209.15349 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,7 +51,7 @@ private lemma measurable_variationMeasure_preimage_closedBall (r : ℝ) :
   have := Ω.isOpen.locallyCompactSpace
   let R : Set (E × Ω) := {p : E × Ω | (p.2 : E) ∈ closedBall p.1 r}
   have hrel : MeasurableSet R :=
-    (isClosed_le ((continuous_subtype_val.comp continuous_snd).dist continuous_fst)
+    (isClosed_le ((continuous_subtypeVal.comp continuous_snd).dist continuous_fst)
       continuous_const).measurableSet
   have hm := Measurable.lintegral_prod_right' (ν := variationMeasure μ Ω (s.indicator 1))
     (measurable_const.indicator hrel : Measurable (R.indicator (1 : E × Ω → ℝ≥0∞)))
@@ -59,7 +67,7 @@ private lemma measurable_variationMeasure_preimage_closedBall (r : ℝ) :
       · rw [indicator_of_notMem (show (x, y) ∉ R from hy),
           indicator_of_notMem (show y ∉ ((↑) : Ω → E) ⁻¹' closedBall x r from hy)]
     rw [hind, lintegral_indicator_one
-      (isClosed_closedBall.preimage continuous_subtype_val).measurableSet]
+      (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet]
   exact heq ▸ hm
 
 private lemma measurable_setAverage_polarDensity (r : ℝ) :
@@ -71,7 +79,7 @@ private lemma measurable_setAverage_polarDensity (r : ℝ) :
   set σ := polarDensity μ Ω (s.indicator 1)
   let R : Set (E × Ω) := {p : E × Ω | (p.2 : E) ∈ closedBall p.1 r}
   have hrel : MeasurableSet R :=
-    (isClosed_le ((continuous_subtype_val.comp continuous_snd).dist continuous_fst)
+    (isClosed_le ((continuous_subtypeVal.comp continuous_snd).dist continuous_fst)
       continuous_const).measurableSet
   have hF : StronglyMeasurable fun p : E × Ω ↦ R.indicator (fun q ↦ σ q.2) p :=
     (measurable_polarDensity.comp measurable_snd).stronglyMeasurable.indicator hrel
@@ -88,7 +96,7 @@ private lemma measurable_setAverage_polarDensity (r : ℝ) :
         · rw [indicator_of_notMem (show (x, y) ∉ R from hy),
             indicator_of_notMem (show y ∉ ((↑) : Ω → E) ⁻¹' closedBall x r from hy)]
       rw [hind, integral_indicator
-        (isClosed_closedBall.preimage continuous_subtype_val).measurableSet]
+        (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet]
     exact heq ▸ hm
   have hm := (ENNReal.measurable_toReal.comp
     (measurable_variationMeasure_preimage_closedBall (μ := μ) (Ω := Ω) (s := s) r)).inv.smul hint
@@ -108,7 +116,7 @@ private lemma continuousWithinAt_Ioi_setAverage_polarDensity {x : E} {r : ℝ} (
   set σ := polarDensity μ Ω (s.indicator 1)
   let S : ℝ → Set Ω := fun ρ ↦ ((↑) : Ω → E) ⁻¹' closedBall x ρ
   have hS_meas (ρ : ℝ) : MeasurableSet (S ρ) :=
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
   have hS2_comp : IsCompact (S (2 * r)) :=
     Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x (2 * r))
       (by rwa [Subtype.range_coe])
@@ -304,14 +312,14 @@ theorem measurable_restrict_outerNormal :
     -⨍ y in ((↑) : Ω → E) ⁻¹' closedBall (x : E) ((k + 1 : ℝ)⁻¹),
       polarDensity μ Ω (s.indicator 1) y ∂variationMeasure μ Ω (s.indicator 1)
   have hf_meas (k : ℕ) : Measurable (f k) :=
-    ((measurable_setAverage_polarDensity ((k + 1 : ℝ)⁻¹)).comp measurable_subtype_coe).neg
+    ((measurable_setAverage_polarDensity ((k + 1 : ℝ)⁻¹)).comp measurable_subtypeVal).neg
   have hseq : Tendsto (fun k : ℕ ↦ ((k + 1 : ℝ)⁻¹)) atTop (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.mpr ⟨by simpa [one_div] using
       tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ),
       Eventually.of_forall fun _ ↦ Set.mem_Ioi.mpr (by positivity)⟩
   refine measurable_of_tendsto_metrizable hf_meas (tendsto_pi_nhds.mpr fun x ↦ ?_)
   simpa only [f, Function.comp_def, neg_neg, Set.domRestrict_apply] using
-    ((tendsto_setAverage_polarDensity x.2).comp hseq).neg
+    ((tendsto_setAverage_polarDensity x.property).comp hseq).neg
 
 /-- Borel measurable modification `(reducedBoundary μ Ω s).indicator (outerNormal μ Ω s)` of
 `TauCeti.outerNormal`, equal to `outerNormal μ Ω s` on `reducedBoundary μ Ω s` and `0` outside. -/
@@ -336,14 +344,14 @@ theorem outerNormalBorel_def (μ : Measure E) (Ω : Opens E) (s : Set E) :
   classical
   have hExtend : Measurable (Function.extend ((↑) : reducedBoundary μ Ω s → E)
       ((reducedBoundary μ Ω s).domRestrict (outerNormal μ Ω s)) 0) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_reducedBoundary_measurability).measurable_extend
+    (MeasurableEmbedding.subtypeVal measurableSet_reducedBoundary_measurability).measurable_extend
       measurable_restrict_outerNormal measurable_const
   have heq : Function.extend ((↑) : reducedBoundary μ Ω s → E)
       ((reducedBoundary μ Ω s).domRestrict (outerNormal μ Ω s)) 0 = outerNormalBorel μ Ω s := by
     ext x; by_cases hx : x ∈ reducedBoundary μ Ω s
     · simpa [outerNormalBorel_of_mem hx] using Subtype.val_injective.extend_apply
         ((reducedBoundary μ Ω s).domRestrict (outerNormal μ Ω s)) 0 ⟨x, hx⟩
-    · rw [Function.extend_apply' _ _ _ (fun ⟨y, hy⟩ ↦ hx (hy ▸ y.2)), Pi.zero_apply,
+    · rw [Function.extend_apply' _ _ _ (fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)), Pi.zero_apply,
         outerNormalBorel_of_notMem hx]
   exact heq ▸ hExtend
 

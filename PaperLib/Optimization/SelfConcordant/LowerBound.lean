@@ -57,6 +57,11 @@ combination closure, and a smooth non-quadratic witness for self-concordant func
 * `Optimization.atanIntegral1D`, `Optimization.hasDerivAt_atanIntegral1D`,
   `Optimization.isSelfConcordant1DOn_atanIntegral1D`,
   `Optimization.not_isSelfConcordant1DOn_quarter_atanIntegral1D`.
+
+## References
+
+* Yonathan Efroni, Ben Kretzu, Daniel Jiang, Jalaj Bhandari, Zheqing, et al., *Aligned Multi
+  Objective Optimization*, arXiv:2502.14096 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

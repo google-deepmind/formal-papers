@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.Calculus.PlanarPartial
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.FirstKind
@@ -34,6 +34,11 @@ hyperbolic telegraph PDE `∂_tt f + 2 μ ∂_t f - v^2 ∂_uu f = 0`.
   `∂_tt f + 2 μ ∂_t f - v^2 ∂_uu f = 0` on the open forward light cone.
 * `Real.telegraphKernel_one_one_one_zero_pos`, `Real.integral_telegraphKernel_one_one_one`:
   concrete positive kernel and interior mass witnesses.
+
+## References
+
+* Manfred Marvin Marchione, Enzo Orsingher, *On a planar random motion with asymptotically
+  correlated components*, arXiv:2408.01825 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

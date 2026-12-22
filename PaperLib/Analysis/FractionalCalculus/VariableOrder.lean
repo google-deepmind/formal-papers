@@ -35,6 +35,12 @@ non-constant variable order.
 - `MeasureTheory.exists_variableOrderRLIntegrable_nonconst`,
   `MeasureTheory.exists_not_variableOrderRLIntegrable`: non-vacuity with genuinely non-constant
   variable order and negative integrability witness.
+
+## References
+
+* Dagnachew Jenber, Mollalign Haile, *Type of Leibniz Rule on Riemann-Liouville Variable-Order
+  Fractional Integral and Derivative Operator*, arXiv:2101.07644 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -221,15 +227,15 @@ theorem mem_variableOrderRLIntegrableSubmodule_iff {α : ℝ → ℝ → ℝ} {a
 @[expose]
 noncomputable def variableOrderRLLinearMap (α : ℝ → ℝ → ℝ) (a t : ℝ) :
     variableOrderRLIntegrableSubmodule α a E t →ₗ[ℝ] E where
-  toFun f := variableOrderRLIntegral α a f.1 t
-  map_add' f g := variableOrderRLIntegral_add f.2 g.2
+  toFun f := variableOrderRLIntegral α a f.val t
+  map_add' f g := variableOrderRLIntegral_add f.property g.property
   map_smul' c f := by simp [variableOrderRLIntegral_const_smul]
 
 /-- Evaluation formula for `variableOrderRLLinearMap`. -/
 @[simp, grind =]
 theorem variableOrderRLLinearMap_apply (α : ℝ → ℝ → ℝ) (a t : ℝ)
     (f : variableOrderRLIntegrableSubmodule α a E t) :
-    variableOrderRLLinearMap α a t f = variableOrderRLIntegral α a f.1 t := rfl
+    variableOrderRLLinearMap α a t f = variableOrderRLIntegral α a f.val t := rfl
 
 /-- For $\alpha(t, \cdot) > 0$ on $(a, t)$, `variableOrderRLIntegral` preserves nonnegativity of
 real-valued functions on $(a, t)$. -/

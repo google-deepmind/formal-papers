@@ -66,6 +66,8 @@ derivative `logPDeriv`, variable renaming `rename` / `renameEquiv`, variable-kil
   Cambridge University Press, 2004. DOI: 10.1017/cbo9780511526251.
 - P. J. Forrester and S. O. Warnaar, *The importance of the Selberg integral*,
   Bull. Amer. Math. Soc. 45 (2008), no. 4, 489–534. DOI: 10.1090/s0273-0979-08-01221-4.
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +113,6 @@ theorem C_apply [Semiring R] (r : R) : (C r : MvLaurentPolynomial σ R) = single
 theorem coeff_C [Semiring R] [DecidableEq σ] (r : R) (m : σ →₀ ℤ) :
     (C r : MvLaurentPolynomial σ R).coeff m = if m = 0 then r else 0 := by
   rw [C_apply, coeff_single, Finsupp.single_apply]
-  simp only [eq_comm]
 
 /-- Injectivity of the constant embedding `C`. -/
 theorem C_injective [Semiring R] :
@@ -167,6 +168,7 @@ theorem X_def [Semiring R] (i : σ) :
 theorem coeff_X [Semiring R] [DecidableEq σ] (i : σ) (m : σ →₀ ℤ) :
     (X i : MvLaurentPolynomial σ R).coeff m = if Finsupp.single i 1 = m then 1 else 0 := by
   rw [X_def, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm]
 
 /-- Injectivity of `X : σ → MvLaurentPolynomial σ R` over a nontrivial semiring. -/
 theorem X_injective [Semiring R] [Nontrivial R] :
@@ -194,6 +196,7 @@ theorem XInv_def [Semiring R] (i : σ) :
 theorem coeff_XInv [Semiring R] [DecidableEq σ] (i : σ) (m : σ →₀ ℤ) :
     (XInv i : MvLaurentPolynomial σ R).coeff m = if Finsupp.single i (-1) = m then 1 else 0 := by
   rw [XInv_def, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm]
 
 /-- Injectivity of `XInv : σ → MvLaurentPolynomial σ R` over a nontrivial semiring. -/
 theorem XInv_injective [Semiring R] [Nontrivial R] :
@@ -221,6 +224,7 @@ theorem XPow_def [Semiring R] (i : σ) (k : ℤ) :
 theorem coeff_XPow [Semiring R] [DecidableEq σ] (i : σ) (k : ℤ) (m : σ →₀ ℤ) :
     (XPow i k : MvLaurentPolynomial σ R).coeff m = if Finsupp.single i k = m then 1 else 0 := by
   rw [XPow_def, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm]
 
 /-- Zeroth Laurent power `XPow i 0 = 1`. -/
 @[simp]
@@ -341,7 +345,7 @@ theorem constantTerm_def [Semiring R] (f : MvLaurentPolynomial σ R) :
 @[simp, grind =]
 theorem constantTerm_zero [Semiring R] :
     (0 : MvLaurentPolynomial σ R).constantTerm = 0 := by
-  rw [constantTerm_def, coeff_zero, Finsupp.zero_apply]
+  rw [constantTerm_def, coeff_zero, zero_apply]
 
 /-- Constant term of `1` is `1`. -/
 @[simp, grind =]
@@ -358,26 +362,26 @@ theorem constantTerm_C [Semiring R] (r : R) :
 @[simp, grind =]
 theorem constantTerm_add [Semiring R] (f g : MvLaurentPolynomial σ R) :
     (f + g).constantTerm = f.constantTerm + g.constantTerm := by
-  rw [constantTerm_def, constantTerm_def, constantTerm_def, coeff_add, Finsupp.add_apply]
+  rw [constantTerm_def, constantTerm_def, constantTerm_def, coeff_add, add_apply]
 
 /-- Negation compatibility of `constantTerm`. -/
 @[simp, grind =]
 theorem constantTerm_neg [Ring R] (f : MvLaurentPolynomial σ R) :
     (-f).constantTerm = -f.constantTerm := by
-  rw [constantTerm_def, constantTerm_def, coeff_neg, Finsupp.neg_apply]
+  rw [constantTerm_def, constantTerm_def, coeff_neg, neg_apply]
 
 /-- Subtraction compatibility of `constantTerm`. -/
 @[simp, grind =]
 theorem constantTerm_sub [Ring R] (f g : MvLaurentPolynomial σ R) :
     (f - g).constantTerm = f.constantTerm - g.constantTerm := by
-  rw [constantTerm_def, constantTerm_def, constantTerm_def, coeff_sub, Finsupp.sub_apply]
+  rw [constantTerm_def, constantTerm_def, constantTerm_def, coeff_sub, sub_apply]
 
 /-- Scalar multiplication compatibility of `constantTerm`. -/
 @[simp]
 theorem constantTerm_smul [Monoid S] [Semiring R] [DistribMulAction S R]
     (s : S) (f : MvLaurentPolynomial σ R) :
     (s • f).constantTerm = s • f.constantTerm := by
-  rw [constantTerm_def, constantTerm_def, coeff_smul, Finsupp.smul_apply]
+  rw [constantTerm_def, constantTerm_def, coeff_smul, smul_apply]
 
 /-- Finite-sum compatibility of `constantTerm`. -/
 @[simp]
@@ -394,6 +398,7 @@ theorem constantTerm_sum {ι : Type*} [Semiring R] (s : Finset ι)
 theorem constantTerm_single [Semiring R] [DecidableEq σ] (m : σ →₀ ℤ) (r : R) :
     constantTerm (single m r : MvLaurentPolynomial σ R) = if m = 0 then r else 0 := by
   rw [constantTerm_def, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm]
 
 /-- Constant term of a univariate Laurent monomial power `XPow i k`. -/
 @[simp]
@@ -557,7 +562,7 @@ theorem constantTerm_toLaurentAlg (p : MvPolynomial σ R) :
     have h0 : s.mapRange Int.ofNat rfl = 0 ↔ s = 0 := by
       rw [← Finsupp.mapRange_zero (f := Int.ofNat) (hf := rfl)]
       exact (Finsupp.mapRange_injective Int.ofNat rfl Nat.cast_injective).eq_iff
-    simp only [h0]
+    simp only [h0, eq_comm]
   | add p q hp hq =>
     simp [map_add, hp, hq]
 
@@ -602,7 +607,7 @@ def logPDeriv [Ring R] (i : σ) :
   map_smul' r f := by
     apply ext
     intro m
-    simp only [RingHom.id_apply, coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [RingHom.id_apply, coeff_smul, smul_apply, smul_eq_mul,
       Finsupp.onFinset_apply]
     rw [← mul_assoc, (Int.cast_commute (m i) r).eq, mul_assoc]
 
@@ -622,7 +627,7 @@ theorem logPDeriv_single [Ring R] (i : σ) (m : σ →₀ ℤ) (r : R) :
   classical
   apply ext
   intro n
-  rw [coeff_logPDeriv, coeff_smul, Finsupp.smul_apply, coeff_single,
+  rw [coeff_logPDeriv, coeff_smul, smul_apply, coeff_single,
     Finsupp.single_apply, smul_eq_mul]
   split_ifs with h
   · subst h; rfl
@@ -631,12 +636,12 @@ theorem logPDeriv_single [Ring R] (i : σ) (m : σ →₀ ℤ) (r : R) :
 @[simp]
 theorem constantTerm_logPDeriv [Ring R] (i : σ) (f : MvLaurentPolynomial σ R) :
     (logPDeriv i f).constantTerm = 0 := by
-  rw [constantTerm_def, coeff_logPDeriv, Finsupp.zero_apply, Int.cast_zero, zero_mul]
+  rw [constantTerm_def, coeff_logPDeriv, zero_apply, Int.cast_zero, zero_mul]
 
 /-- Vanishing of `logPDeriv i` on constant Laurent polynomials `C r`. -/
 theorem logPDeriv_C [Ring R] (i : σ) (r : R) :
     logPDeriv i (C r : MvLaurentPolynomial σ R) = 0 := by
-  rw [C_apply, logPDeriv_single, Finsupp.zero_apply, Int.cast_zero, zero_smul]
+  rw [C_apply, logPDeriv_single, zero_apply, Int.cast_zero, zero_smul]
 
 @[simp]
 theorem logPDeriv_one [Ring R] (i : σ) :
@@ -648,9 +653,9 @@ theorem logPDeriv_XPow [Ring R] [DecidableEq σ] (i j : σ) (k : ℤ) :
     logPDeriv i (XPow j k : MvLaurentPolynomial σ R) =
       if j = i then (k : R) • XPow j k else 0 := by
   rw [XPow_def, logPDeriv_single, Finsupp.single_apply]
-  split_ifs with h
-  · rfl
-  · rw [Int.cast_zero, zero_smul]
+  by_cases h : j = i
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right h, Int.cast_zero, zero_smul]
 
 @[simp]
 theorem logPDeriv_XPow_self [Ring R] (i : σ) (k : ℤ) :
@@ -694,7 +699,7 @@ theorem logPDeriv_mul [Ring R] (i : σ) (f g : MvLaurentPolynomial σ R) :
       rw [single_mul_single, logPDeriv_single, logPDeriv_single, logPDeriv_single,
         AddMonoidAlgebra.smul_single, AddMonoidAlgebra.smul_single,
         AddMonoidAlgebra.smul_single, single_mul_single, single_mul_single,
-        Finsupp.add_apply, Int.cast_add, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+        add_apply, Int.cast_add, smul_eq_mul, smul_eq_mul, smul_eq_mul,
         add_mul, ← AddMonoidAlgebra.single_add]
       congr 2
       · rw [mul_assoc]
@@ -752,7 +757,7 @@ theorem logPDeriv_eq_zero_of_forall_apply_eq_zero [Ring R] (i : σ)
     logPDeriv i f = 0 := by
   apply ext
   intro m
-  rw [coeff_logPDeriv, coeff_zero, Finsupp.zero_apply]
+  rw [coeff_logPDeriv, coeff_zero, zero_apply]
   by_cases hm : m ∈ f.coeff.support
   · rw [h m hm, Int.cast_zero, zero_mul]
   · rw [Finsupp.notMem_support_iff.mp hm, mul_zero]
@@ -914,7 +919,7 @@ def killVar [Semiring R] (i : σ) :
   map_smul' r f := by
     apply ext
     intro m
-    simp only [RingHom.id_apply, coeff_smul, Finsupp.smul_apply, Finsupp.filter_apply]
+    simp only [RingHom.id_apply, coeff_smul, smul_apply, Finsupp.filter_apply]
     split_ifs <;> simp
 
 /-- Definitional unfolding of `killVar i f` via `Finsupp.filter`. -/
@@ -930,7 +935,7 @@ theorem coeff_killVar [Semiring R] (i : σ) (f : MvLaurentPolynomial σ R) (m : 
 @[simp]
 theorem constantTerm_killVar [Semiring R] (i : σ) (f : MvLaurentPolynomial σ R) :
     (killVar i f).constantTerm = f.constantTerm := by
-  rw [constantTerm_def, coeff_killVar, Finsupp.zero_apply, ite_eq_left rfl, constantTerm_def]
+  rw [constantTerm_def, coeff_killVar, zero_apply, ite_eq_left rfl, constantTerm_def]
 
 @[simp]
 theorem killVar_single [Semiring R] (i : σ) (m : σ →₀ ℤ) (r : R) :
@@ -939,15 +944,15 @@ theorem killVar_single [Semiring R] (i : σ) (m : σ →₀ ℤ) (r : R) :
   apply ext
   intro n
   simp only [coeff_killVar, coeff_single, Finsupp.single_apply]
-  by_cases hmn : m = n
-  · subst hmn
-    by_cases hm : m i = 0 <;> simp [hm]
-  · by_cases hm : m i = 0 <;> simp [hm, hmn]
+  by_cases hnm : n = m
+  · subst hnm
+    by_cases hm : n i = 0 <;> simp [hm]
+  · by_cases hm : m i = 0 <;> simp [hm, hnm]
 
 /-- Action of `killVar i` on a constant Laurent polynomial `C r`. -/
 theorem killVar_C [Semiring R] (i : σ) (r : R) :
     killVar i (C r : MvLaurentPolynomial σ R) = C r := by
-  rw [C_apply, killVar_single, Finsupp.zero_apply, ite_eq_left rfl]
+  rw [C_apply, killVar_single, zero_apply, ite_eq_left rfl]
 
 @[simp]
 theorem killVar_one [Semiring R] (i : σ) :
@@ -959,7 +964,9 @@ theorem killVar_XPow [Semiring R] [DecidableEq σ] (i j : σ) (k : ℤ) :
     killVar i (XPow j k : MvLaurentPolynomial σ R) =
       if j ≠ i ∨ k = 0 then XPow j k else 0 := by
   rw [XPow_def, killVar_single, Finsupp.single_apply]
-  by_cases hij : j = i <;> by_cases hk0 : k = 0 <;> simp [hij, hk0]
+  by_cases hij : j = i
+  · subst hij; simp
+  · simp [hij, Ne.symm hij]
 
 @[simp]
 theorem killVar_X_self [Semiring R] (i : σ) :
@@ -1038,11 +1045,11 @@ private theorem killVar_mul_aux [Semiring R] (i : σ) {f g : MvLaurentPolynomial
       by_cases hm0 : m i = 0 <;> by_cases hk0 : k i = 0
       · simp [hm0, hk0]
       · exfalso
-        exact hk0 (h m hm k hk (by rw [← Finsupp.add_apply, heq, hu])).2
+        exact hk0 (h m hm k hk (by rw [← add_apply, heq, hu])).2
       · exfalso
-        exact hm0 (h m hm k hk (by rw [← Finsupp.add_apply, heq, hu])).1
+        exact hm0 (h m hm k hk (by rw [← add_apply, heq, hu])).1
       · exfalso
-        exact hm0 (h m hm k hk (by rw [← Finsupp.add_apply, heq, hu])).1
+        exact hm0 (h m hm k hk (by rw [← add_apply, heq, hu])).1
     · rw [ite_eq_right heq, ite_eq_right heq]
   · rw [ite_eq_right hu]
     symm
@@ -1059,7 +1066,7 @@ private theorem killVar_mul_aux [Semiring R] (i : σ) {f g : MvLaurentPolynomial
         split_ifs at h1 with hm0
         · split_ifs at h2 with hk0
           · apply hu
-            rw [← heq, Finsupp.add_apply, hm0, hk0, add_zero]
+            rw [← heq, add_apply, hm0, hk0, add_zero]
           · exact h2 rfl
         · exact h1 rfl
       rcases hm0 with h0 | h0 <;> simp [h0]
@@ -1146,7 +1153,7 @@ theorem killVar_pow_of_nonneg [Semiring R] (i : σ) {f : MvLaurentPolynomial σ 
   | succ n ih =>
     rw [pow_succ', pow_succ', killVar_mul_of_nonneg i hf
       (fun u hu ↦ mem_support_pow_of_forall (fun m ↦ 0 ≤ m i) (by simp)
-        (fun a b ha hb ↦ by rw [Finsupp.add_apply]; omega) hf n hu), ih]
+        (fun a b ha hb ↦ by rw [add_apply]; omega) hf n hu), ih]
 
 /-- Compatibility of `killVar i` with natural powers when variable `i` has nonpositive exponents. -/
 theorem killVar_pow_of_nonpos [Semiring R] (i : σ) {f : MvLaurentPolynomial σ R}
@@ -1157,7 +1164,7 @@ theorem killVar_pow_of_nonpos [Semiring R] (i : σ) {f : MvLaurentPolynomial σ 
   | succ n ih =>
     rw [pow_succ', pow_succ', killVar_mul_of_nonpos i hf
       (fun u hu ↦ mem_support_pow_of_forall (fun m ↦ m i ≤ 0) (by simp)
-        (fun a b ha hb ↦ by rw [Finsupp.add_apply]; omega) hf n hu), ih]
+        (fun a b ha hb ↦ by rw [add_apply]; omega) hf n hu), ih]
 
 /-- Multiplicativity of `killVar i` on finite products with nonnegative `i`-exponents. -/
 theorem killVar_prod_of_nonneg {ι : Type*} [CommSemiring R] (i : σ) (s : Finset ι)
@@ -1171,7 +1178,7 @@ theorem killVar_prod_of_nonneg {ι : Type*} [CommSemiring R] (i : σ) (s : Finse
     rw [Finset.prod_insert ha, Finset.prod_insert ha, killVar_mul_of_nonneg i
       (hf a (Finset.mem_insert_self a s))
       (fun u hu ↦ mem_support_prod_of_forall (fun m ↦ 0 ≤ m i) (by simp)
-        (fun x y hx hy ↦ by rw [Finsupp.add_apply]; omega) s f
+        (fun x y hx hy ↦ by rw [add_apply]; omega) s f
         (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)) hu),
       ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))]
 
@@ -1187,7 +1194,7 @@ theorem killVar_prod_of_nonpos {ι : Type*} [CommSemiring R] (i : σ) (s : Finse
     rw [Finset.prod_insert ha, Finset.prod_insert ha, killVar_mul_of_nonpos i
       (hf a (Finset.mem_insert_self a s))
       (fun u hu ↦ mem_support_prod_of_forall (fun m ↦ m i ≤ 0) (by simp)
-        (fun x y hx hy ↦ by rw [Finsupp.add_apply]; omega) s f
+        (fun x y hx hy ↦ by rw [add_apply]; omega) s f
         (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)) hu),
       ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))]
 
@@ -1246,7 +1253,7 @@ theorem totalDeg_single (i : σ) (k : ℤ) : totalDeg (Finsupp.single i k) = k :
 theorem eq_zero_of_nonneg_of_totalDeg_eq_zero {m : σ →₀ ℤ}
     (hm : ∀ i, 0 ≤ m i) (hdeg : totalDeg m = 0) : m = 0 := by
   ext i
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   by_cases hi : i ∈ m.support
   · have hsum : m.sum (fun _ k ↦ k) = 0 := hdeg
     rw [Finsupp.sum] at hsum

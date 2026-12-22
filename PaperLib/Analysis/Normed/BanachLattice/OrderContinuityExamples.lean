@@ -41,6 +41,11 @@ This module supplies canonical Banach-lattice witnesses separating `HasOrderCont
   `ZeroAtInftyContinuousMap.not_isKBSpace_nat`,
   `ZeroAtInftyContinuousMap.not_isMonotonicallyComplete_nat`
 - `BoundedContinuousFunction.not_hasOrderContinuousNorm_nat`
+
+## References
+
+* Eduard Emelyanov, *On collectively L-weakly compact sets of operators*, arXiv:2407.10455
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem isKBSpace {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ�
   have hg_meas : AEStronglyMeasurable g μ :=
     aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ Lp.aestronglyMeasurable (f n)) hae_lim
   have hg_mem : MemLp g p μ := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg_meas]
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg_meas]
     have hcongr : (fun x ↦ ‖g x‖ₑ ^ p.toReal) =ᵐ[μ] (fun x ↦ (g_enn x) ^ p.toReal) := by
       filter_upwards [hg_lt_top] with x hx
       rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]

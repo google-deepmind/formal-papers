@@ -59,6 +59,11 @@ $\mathbb{R}^\iota$:
   `InformationTheory.condMutualInfoRV_add_isotropic_gaussian_anti`
 * `InformationTheory.exists_heteroscedasticAwgn_sharp_witness`,
   `InformationTheory.exists_condMutualInfoRV_awgn_strict_garbling_witness`
+
+## References
+
+* Brieuc Le roux Tardif, *Price Information Is Not Enough: Ordering and Decision Rules in
+  Storage Bidding*, arXiv:2608.08377 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -820,7 +825,7 @@ theorem condMutualInfoRV_add_isotropic_awgn_anti
   refine ⟨?_, condMutualInfoRV_add_awgn_anti hX hN₁ hN₂ hC hind_cx hind_n⟩
   have hadd := hasLaw_add_pi_gaussianReal hN₁_law hN₂_law hind_n
   have hsq : σ₁ ^ 2 + (σ₂ ^ 2 - σ₁ ^ 2) = σ₂ ^ 2 :=
-    add_tsub_cancel_of_le (pow_le_pow_left' hσ 2)
+    add_tsub_cancel_of_le (pow_le_pow_left hσ 2)
   simpa [hsq] using hadd
 
 private lemma condMutualInfoRV_eq_of_map_eq {Ω₁ Ω₂ α β γ : Type*}
@@ -972,7 +977,7 @@ theorem condMutualInfoRV_add_isotropic_gaussian_anti
     condMutualInfoRV X (fun ω ↦ X ω + N₂ ω) C P ≤
       condMutualInfoRV X (fun ω ↦ X ω + N₁ ω) C P :=
   condMutualInfoRV_add_heteroscedastic_gaussian_anti hX hN₁ hN₂ hC hN₁_law hN₂_law hind₁ hind₂
-    fun _ ↦ pow_le_pow_left' hσ 2
+    fun _ ↦ pow_le_pow_left hσ 2
 
 end NestedGarbling
 

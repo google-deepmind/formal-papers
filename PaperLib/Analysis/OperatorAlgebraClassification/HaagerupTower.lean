@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Representation.OfRepresentation
+import TauCeti.MeasureTheory.Function.BoundedBorel.Exponential
 
 /-!
 # Haagerup Reduction Tower: Borel Branch Log, Weak Averaging, and Perturbed Subalgebras `M_n`
@@ -54,37 +55,30 @@ section UnitaryLog
 abbrev UnitCircle : Type := Metric.sphere (0 : ℂ) 1
 
 /-- Every point on `UnitCircle` has norm `1`. -/
-theorem unitCircle_norm (z : UnitCircle) : ‖z.1‖ = 1 := by
-  simpa only [Metric.mem_sphere, dist_zero_right] using z.2
+theorem unitCircle_norm (z : UnitCircle) : ‖z.val‖ = 1 := by
+  simpa only [Metric.mem_sphere, dist_zero_right] using z.property
 
 /-- Bounded Borel branch argument $\theta(z) = \pi + \arg(-z) \in (0, 2\pi]$ on $S^1$. -/
 noncomputable def circleArgSym : BoundedBorelFunction UnitCircle :=
-  BoundedBorelFunction.ofFunction (fun z : UnitCircle ↦ ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ))
+  BoundedBorelFunction.ofFunction (fun z : UnitCircle ↦ ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ))
     (Complex.continuous_ofReal.measurable.comp (measurable_const.add
       (Complex.measurable_arg.comp
-        (continuous_neg.measurable.comp continuous_subtype_val.measurable))))
+        (continuous_neg.measurable.comp continuous_subtypeVal.measurable))))
     ⟨2 * Real.pi, by positivity, fun z ↦ by
-      rw [Complex.norm_real, Real.norm_of_nonneg (by linarith [Complex.neg_pi_lt_arg (-z.1)])]
-      linarith [Complex.arg_le_pi (-z.1)]⟩
+      rw [Complex.norm_real, Real.norm_of_nonneg (by linarith [Complex.neg_pi_lt_arg (-z.val)])]
+      linarith [Complex.arg_le_pi (-z.val)]⟩
 
 /-- Pointwise evaluation of `circleArgSym`. -/
 @[simp] theorem circleArgSym_apply (z : UnitCircle) :
-    circleArgSym z = ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ) := by simp [circleArgSym]
+    circleArgSym z = ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ) := by simp [circleArgSym]
 
 /-- Squaring map $z \mapsto z^2$ on $S^1$. -/
 def sqCircle : C(UnitCircle, UnitCircle) :=
-  ⟨fun z ↦ ⟨z.1 ^ 2, by simp [unitCircle_norm z]⟩,
-    (continuous_subtype_val.pow 2).subtype_mk fun z ↦ by simp [unitCircle_norm z]⟩
+  ⟨fun z ↦ ⟨z.val ^ 2, by simp [unitCircle_norm z]⟩,
+    (continuous_subtypeVal.pow 2).subtype_mk fun z ↦ by simp [unitCircle_norm z]⟩
 
 /-- Inclusion $S^1 \hookrightarrow \mathbb{C}$ as a continuous map. -/
-def idCircle : C(UnitCircle, ℂ) := ⟨Subtype.val, continuous_subtype_val⟩
-
-private theorem map_exp_K (𝕂 : Type*) [RCLike 𝕂] {𝔸 𝔹 F : Type*} [NormedRing 𝔸]
-    [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] [NormedRing 𝔹] [NormedAlgebra 𝕂 𝔹]
-    [FunLike F 𝔸 𝔹] [RingHomClass F 𝔸 𝔹] (f : F) (hf : Continuous f) (x : 𝔸) :
-    f (NormedSpace.exp x) = NormedSpace.exp (f x) :=
-  NormedSpace.map_exp_of_mem_ball (𝕂 := 𝕂) f hf x
-    ((NormedSpace.expSeries_radius_eq_top 𝕂 𝔸).symm ▸ edist_lt_top _ _)
+def idCircle : C(UnitCircle, ℂ) := ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- Exponential law $\exp(x + y) = \exp(x)\exp(y)$ for commuting elements in a complex Banach
 algebra. -/
@@ -94,35 +88,17 @@ theorem exp_add_comm_C {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
     ((NormedSpace.expSeries_radius_eq_top ℂ 𝔸).symm ▸ edist_lt_top _ _)
     ((NormedSpace.expSeries_radius_eq_top ℂ 𝔸).symm ▸ edist_lt_top _ _)
 
-/-- Continuity of the exponential map on a complex Banach algebra. -/
-theorem exp_continuous_C {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] :
-    Continuous (NormedSpace.exp : 𝔸 → 𝔸) := by
-  rw [← continuousOn_univ, ← Metric.eball_top_eq_univ (0 : 𝔸),
-    ← NormedSpace.expSeries_radius_eq_top ℂ 𝔸]
-  exact NormedSpace.continuousOn_exp (𝕂 := ℂ)
-
-/-- Pointwise evaluation of the exponential of a `BoundedBorelFunction`. -/
-theorem boundedBorel_exp_apply {X : Type*} [MeasurableSpace X]
-    (f : BoundedBorelFunction X) (x : X) : (NormedSpace.exp f) x = Complex.exp (f x) := by
-  let ev : BoundedBorelFunction X →⋆ₐ[ℂ] ℂ :=
-    { toFun := fun g ↦ g x, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
-      map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
-  have hev : Continuous ev := AddMonoidHomClass.continuous_of_bound ev 1 fun g ↦ by
-    rw [one_mul]; exact BoundedBorelFunction.norm_coe_le_norm g x
-  rw [show (NormedSpace.exp f) x = ev (NormedSpace.exp f) from rfl,
-    map_exp_K ℂ ev hev f, Complex.exp_eq_exp_ℂ]; rfl
-
 /-- The branch argument satisfies $\exp(i\,\theta(z)) = z$ in `BoundedBorelFunction UnitCircle`. -/
 theorem exp_I_circleArgSym :
     NormedSpace.exp (Complex.I • circleArgSym) = BoundedBorelFunction.ofContinuousMap idCircle := by
   apply BoundedBorelFunction.coe_injective; ext z
-  rw [boundedBorel_exp_apply, BoundedBorelFunction.smul_apply, circleArgSym,
-    BoundedBorelFunction.ofFunction_apply, BoundedBorelFunction.ofContinuousMap_apply, idCircle,
+  rw [BoundedBorelFunction.exp_apply, smul_apply, smul_eq_mul, circleArgSym_apply,
+    BoundedBorelFunction.ofContinuousMap_apply, idCircle,
     ContinuousMap.coe_mk, Complex.ofReal_add, mul_add, Complex.exp_add,
     mul_comm Complex.I (Real.pi : ℂ), Complex.exp_pi_mul_I]
-  have hp := Complex.norm_mul_exp_arg_mul_I (-z.1)
+  have hp := Complex.norm_mul_exp_arg_mul_I (-z.val)
   rw [norm_neg, unitCircle_norm z, Complex.ofReal_one, one_mul,
-    mul_comm (Complex.arg (-z.1) : ℂ) Complex.I] at hp
+    mul_comm (Complex.arg (-z.val) : ℂ) Complex.I] at hp
   rw [hp]; ring
 
 /-- Doubling identity relating $2\theta(z)$ and $\theta(z^2)$ on $S^1$. -/
@@ -133,36 +109,36 @@ theorem circleArgSym_doubling :
         BoundedBorelFunction.compStarAlgHom' sqCircle sqCircle.continuous.measurable circleArgSym) *
         BoundedBorelFunction.ofContinuousMap idCircle) := by
   apply BoundedBorelFunction.coe_injective; ext z
-  simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-    BoundedBorelFunction.one_apply, BoundedBorelFunction.mul_apply,
-    BoundedBorelFunction.compStarAlgHom'_apply, BoundedBorelFunction.ofContinuousMap_apply,
-    boundedBorel_exp_apply, circleArgSym, BoundedBorelFunction.ofFunction_apply,
-    sqCircle, idCircle, ContinuousMap.coe_mk]
-  set φ : ℝ := Complex.arg (-z.1)
-  have hφ_lo : -Real.pi < φ := Complex.neg_pi_lt_arg (-z.1)
-  have hφ_hi : φ ≤ Real.pi := Complex.arg_le_pi (-z.1)
-  have hnz : -z.1 = Complex.exp ((φ : ℂ) * Complex.I) := by
-    have hp := Complex.norm_mul_exp_arg_mul_I (-z.1)
+  simp only [sub_apply, smul_apply, one_apply, mul_apply,
+    BoundedBorelFunction.compStarAlgHom'_apply,
+    BoundedBorelFunction.ofContinuousMap_apply, BoundedBorelFunction.exp_apply,
+    circleArgSym_apply, smul_eq_mul]
+  dsimp only [sqCircle, idCircle, ContinuousMap.coe_mk]
+  set φ : ℝ := Complex.arg (-z.val)
+  have hφ_lo : -Real.pi < φ := Complex.neg_pi_lt_arg (-z.val)
+  have hφ_hi : φ ≤ Real.pi := Complex.arg_le_pi (-z.val)
+  have hnz : -z.val = Complex.exp ((φ : ℂ) * Complex.I) := by
+    have hp := Complex.norm_mul_exp_arg_mul_I (-z.val)
     rw [norm_neg, unitCircle_norm z, Complex.ofReal_one, one_mul] at hp; exact hp.symm
-  have hz_exp : z.1 = Complex.exp (Complex.I * ((Real.pi + φ : ℝ) : ℂ)) := by
+  have hz_exp : z.val = Complex.exp (Complex.I * ((Real.pi + φ : ℝ) : ℂ)) := by
     rw [Complex.ofReal_add, mul_add, Complex.exp_add, mul_comm Complex.I (Real.pi : ℂ),
       Complex.exp_pi_mul_I, mul_comm Complex.I (φ : ℂ), ← hnz]; ring
-  have hsq : -(z.1 ^ 2) = Complex.exp (((2 * φ + Real.pi : ℝ) : ℂ) * Complex.I) := by
-    calc -(z.1 ^ 2) = Complex.exp ((Real.pi : ℂ) * Complex.I) *
+  have hsq : -(z.val ^ 2) = Complex.exp (((2 * φ + Real.pi : ℝ) : ℂ) * Complex.I) := by
+    calc -(z.val ^ 2) = Complex.exp ((Real.pi : ℂ) * Complex.I) *
           Complex.exp ((2 * (φ : ℂ)) * Complex.I) := by
-          rw [show -(z.1 ^ 2) = -((-z.1) ^ 2) by ring, hnz, Complex.exp_pi_mul_I,
-            ← Complex.exp_nat_mul]; push_cast; ring_nf
+          rw [show -(z.val ^ 2) = -((-z.val) ^ 2) by ring, hnz, Complex.exp_pi_mul_I,
+            ← Complex.exp_natCast_mul]; push_cast; ring_nf
       _ = _ := by rw [← Complex.exp_add]; congr 1; push_cast; ring
-  have hpm (h : (z.1 = -1 ∧ φ = 0) ∨ (z.1 = 1 ∧ φ = Real.pi)) :
-      (2 : ℂ) * ↑(Real.pi + φ) - ↑(Real.pi + Complex.arg (-(z.1 ^ 2))) =
+  have hpm (h : (z.val = -1 ∧ φ = 0) ∨ (z.val = 1 ∧ φ = Real.pi)) :
+      (2 : ℂ) * ↑(Real.pi + φ) - ↑(Real.pi + Complex.arg (-(z.val ^ 2))) =
         ↑Real.pi * (1 - Complex.exp (-Complex.I / 2 *
-          ↑(Real.pi + Complex.arg (-(z.1 ^ 2)))) * z.1) := by
+          ↑(Real.pi + Complex.arg (-(z.val ^ 2)))) * z.val) := by
     rcases h with ⟨hz1, hφ1⟩ | ⟨hz1, hφ1⟩ <;>
     · rw [hz1, hφ1]; norm_num [Complex.arg_neg_one]
       rw [show (-Complex.I / (2 : ℂ)) * ((Real.pi : ℂ) + Real.pi) = -(Real.pi * Complex.I) by ring,
         Complex.exp_neg, Complex.exp_pi_mul_I]; ring
   rcases lt_trichotomy φ 0 with hlt | h0 | hgt
-  · have harg : Complex.arg (-(z.1 ^ 2)) = 2 * φ + Real.pi := by
+  · have harg : Complex.arg (-(z.val ^ 2)) = 2 * φ + Real.pi := by
       rw [hsq, Complex.exp_mul_I]; exact Complex.arg_cos_add_sin_mul_I ⟨by linarith, by linarith⟩
     rw [harg, show (2 : ℂ) * ↑(Real.pi + φ) - ↑(Real.pi + (2 * φ + Real.pi)) = 0 by
       push_cast; ring, hz_exp, ← Complex.exp_add, show (-Complex.I / 2) *
@@ -172,7 +148,7 @@ theorem circleArgSym_doubling :
   · by_cases hpi : φ = Real.pi
     · exact hpm (Or.inr ⟨neg_inj.mp (by rw [hnz, hpi, Complex.exp_pi_mul_I]), hpi⟩)
     · have hφ_lt : φ < Real.pi := lt_of_le_of_ne hφ_hi hpi
-      have harg : Complex.arg (-(z.1 ^ 2)) = 2 * φ - Real.pi := by
+      have harg : Complex.arg (-(z.val ^ 2)) = 2 * φ - Real.pi := by
         rw [hsq, show (((2 * φ + Real.pi : ℝ) : ℂ) * Complex.I) =
           (((2 * φ - Real.pi : ℝ) : ℂ) * Complex.I) + (2 * Real.pi * Complex.I) by
             push_cast; ring, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one, Complex.exp_mul_I]
@@ -206,9 +182,11 @@ noncomputable def unitaryBorel (u : H →L[ℂ] H) (hu : u ∈ unitary (H →L[�
 /-- `unitaryBorel` commutes with the Banach-algebra exponential map. -/
 theorem unitaryBorel_exp (u : H →L[ℂ] H) (hu : u ∈ unitary (H →L[ℂ] H))
     (f : BoundedBorelFunction UnitCircle) :
-    unitaryBorel u hu (NormedSpace.exp f) = NormedSpace.exp (unitaryBorel u hu f) :=
-  map_exp_K ℂ (unitaryBorel u hu) (AddMonoidHomClass.continuous_of_bound (unitaryBorel u hu) 1
-    fun g ↦ by rw [one_mul]; exact NonUnitalStarAlgHom.norm_apply_le _ g) f
+    unitaryBorel u hu (NormedSpace.exp f) = NormedSpace.exp (unitaryBorel u hu f) := by
+  let +nondep : NormedAlgebra ℚ (BoundedBorelFunction UnitCircle) := .restrictScalars ℚ ℂ _
+  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ _
+  exact NormedSpace.map_exp (unitaryBorel u hu) (AddMonoidHomClass.continuous_of_bound
+    (unitaryBorel u hu) 1 fun g ↦ by rw [one_mul]; exact NonUnitalStarAlgHom.norm_apply_le _ g) f
 
 /-- Composition law for the Borel functional calculus of `u ^ 2`. -/
 theorem unitaryBorel_sq (u : H →L[ℂ] H) (hu : u ∈ unitary (H →L[ℂ] H))
@@ -250,9 +228,9 @@ theorem unitaryBorel_sq (u : H →L[ℂ] H) (hu : u ∈ unitary (H →L[ℂ] H))
           rw [continuousOn_iff_continuous_domRestrict,
             show ((fun z : ℂ ↦ z ^ 2) '' spectrum ℂ u).domRestrict
                 (Function.extend Subtype.val g 0) =
-                g ∘ fun z : ((fun z : ℂ ↦ z ^ 2) '' spectrum ℂ u) ↦ ⟨z.1, him z.2⟩ by
-              ext z; exact Subtype.val_injective.extend_apply g 0 ⟨z.1, him z.2⟩]
-          exact g.continuous.comp (continuous_subtype_val.subtype_mk fun z ↦ him z.2))
+                g ∘ fun z : ((fun z : ℂ ↦ z ^ 2) '' spectrum ℂ u) ↦ ⟨z.val, him z.property⟩ by
+              ext z; exact Subtype.val_injective.extend_apply g 0 ⟨z.val, him z.property⟩]
+          exact g.continuous.comp (continuous_subtypeVal.subtype_mk fun z ↦ him z.property))
         (hf := continuousOn_pow 2)]
     refine cfc_congr fun z hz ↦ ?_
     rw [Subtype.val_injective.extend_apply (g.comp sqCircle) 0
@@ -319,28 +297,12 @@ theorem unitaryLog_sq (u : H →L[ℂ] H) (hu : u ∈ unitary (H →L[ℂ] H)) :
 /-- Adjoint of `exp (z • A)` for a self-adjoint operator `A` is `exp (star z • A)`. -/
 theorem star_exp_smul_sa {A : H →L[ℂ] H} (hA : IsSelfAdjoint A) (z : ℂ) :
     star (NormedSpace.exp (z • A)) = NormedSpace.exp (star z • A) := by
-  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]; dsimp only
-  have hmap := (NormedSpace.expSeries_summable' (𝕂 := ℂ) (z • A)).hasSum.map
-    (starAddEquiv : (H →L[ℂ] H) ≃+ (H →L[ℂ] H)) continuous_star
-  change (starAddEquiv : (H →L[ℂ] H) ≃+ (H →L[ℂ] H)) _ = _
-  rw [← hmap.tsum_eq]; congr 1; ext m
-  simp only [Function.comp_apply, starAddEquiv_apply, star_smul, star_pow, hA.star_eq, smul_pow,
-    star_inv₀, Complex.star_def, Complex.conj_natCast]
+  rw [NormedSpace.star_exp, star_smul, hA.star_eq]
 
 /-- An operator commuting with `A` commutes with `exp (z • A)`. -/
 theorem exp_smul_comm {A B : H →L[ℂ] H} (h : Commute B A) (z : ℂ) :
-    Commute B (NormedSpace.exp (z • A)) := by
-  rw [Commute, SemiconjBy, NormedSpace.exp_eq_tsum (𝕂 := ℂ)]; dsimp only
-  have hsum := NormedSpace.expSeries_summable' (𝕂 := ℂ) (z • A)
-  have hL := hsum.hasSum.map (ContinuousLinearMap.mul ℂ (H →L[ℂ] H) B)
-    (ContinuousLinearMap.mul ℂ (H →L[ℂ] H) B).continuous
-  have hR := hsum.hasSum.map ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip B)
-    ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip B).continuous
-  change (ContinuousLinearMap.mul ℂ (H →L[ℂ] H) B) _ =
-    ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip B) _
-  rw [← hL.tsum_eq, ← hR.tsum_eq]; congr 1; ext m
-  simp only [Function.comp_apply, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply,
-    Algebra.mul_smul_comm, Algebra.smul_mul_assoc, ((h.smul_right z).pow_right m).eq]
+    Commute B (NormedSpace.exp (z • A)) :=
+  (h.smul_right z).exp_right
 
 /-- A von Neumann algebra `M` is closed under taking `exp (z • A)` for `A ∈ M`. -/
 theorem exp_smul_mem_vna {M : VonNeumannAlgebra H} {A : H →L[ℂ] H} (hA : A ∈ M) (z : ℂ) :
@@ -510,15 +472,16 @@ theorem haagerupA_isSelfAdjoint (n : ℕ) : IsSelfAdjoint (haagerupA (K := K) n)
 theorem haagerupH_isSelfAdjoint (n : ℕ) : IsSelfAdjoint (haagerupH (K := K) n) := by
   rw [haagerupH, IsSelfAdjoint, star_exp_smul_sa (haagerupA_isSelfAdjoint (K := K) n)]; simp
 
-/-- `haagerupB n` commutes with every constant diagonal operator `lpDiagConst T`. -/
-theorem haagerupB_comm_lpDiagConst (n : ℕ) (T : K →L[ℂ] K) :
-    Commute (lpDiagConst T) (haagerupB (K := K) n) :=
-  unitaryLog_commute _ (lpShift_commute_lpDiagConst _ T).symm
-    (by rw [star_lpShift]; exact (lpShift_commute_lpDiagConst _ T).symm)
+/-- `haagerupB n` commutes with every constant diagonal ampliation `lp.ampliation DyadicG 2 T`. -/
+theorem haagerupB_comm_ampliation (n : ℕ) (T : K →L[ℂ] K) :
+    Commute (lp.ampliation DyadicG 2 T) (haagerupB (K := K) n) :=
+  unitaryLog_commute _ (lpShift_commute_ampliation _ T).symm
+    (by rw [star_lpShift]; exact (lpShift_commute_ampliation _ T).symm)
 
-/-- `haagerupA n` commutes with every constant diagonal operator `lpDiagConst T`. -/
-theorem haagerupA_comm_lpDiagConst (n : ℕ) (T : K →L[ℂ] K) :
-    Commute (lpDiagConst T) (haagerupA (K := K) n) := (haagerupB_comm_lpDiagConst n T).smul_right _
+/-- `haagerupA n` commutes with every constant diagonal ampliation `lp.ampliation DyadicG 2 T`. -/
+theorem haagerupA_comm_ampliation (n : ℕ) (T : K →L[ℂ] K) :
+    Commute (lp.ampliation DyadicG 2 T) (haagerupA (K := K) n) :=
+  (haagerupB_comm_ampliation n T).smul_right _
 
 /-- `haagerupB n` commutes with every dyadic shift `lpShift g`. -/
 theorem haagerupB_comm_lpShift (n : ℕ) (g : DyadicG) :
@@ -556,13 +519,14 @@ theorem exp_neg_I_haagerupA_period (n : ℕ) :
 /-- Haagerup perturbed 1-parameter unitary group $V_n(t) = e^{-i t a_n} \tilde{U}(t)$. -/
 noncomputable def haagerupV (U_mod : ℝ → (K →L[ℂ] K)) (n : ℕ) (t : ℝ) :
     HaagerupSpace K →L[ℂ] HaagerupSpace K :=
-  NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) * lpDiagConst (U_mod t)
+  NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) *
+    lp.ampliation DyadicG 2 (U_mod t)
 
 /-- Definitional unfolding of `haagerupV U_mod n t`. -/
 theorem haagerupV_def (U_mod : ℝ → (K →L[ℂ] K)) (n : ℕ) (t : ℝ) :
     haagerupV U_mod n t =
       NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) *
-        lpDiagConst (U_mod t) := rfl
+        lp.ampliation DyadicG 2 (U_mod t) := rfl
 
 omit [InnerProductSpace ℂ K] [CompleteSpace K] in
 /-- Every vector in `HaagerupSpace K` is approximated in norm by finite coordinate sums. -/
@@ -602,23 +566,22 @@ theorem haagerupA_mem_crossedVNA (n : ℕ) :
 
 /-- `haagerupV U_mod n 0 = 1`. -/
 theorem haagerupV_zero (hU_zero : U_mod 0 = 1) (n : ℕ) : haagerupV U_mod n 0 = 1 := by
-  simp [haagerupV, hU_zero, NormedSpace.exp_zero,
-    show lpDiagConst (1 : K →L[ℂ] K) = 1 from map_one (lpDiagConstHom K)]
+  simp [haagerupV, hU_zero, NormedSpace.exp_zero, lp.ampliation_one]
 
 /-- `haagerupV U_mod n` is a 1-parameter group homomorphism from `ℝ`. -/
 theorem haagerupV_add (hU_add : ∀ s t : ℝ, U_mod (s + t) = U_mod s * U_mod t) (n : ℕ) (s t : ℝ) :
     haagerupV U_mod n (s + t) = haagerupV U_mod n s * haagerupV U_mod n t := by
   set Es := NormedSpace.exp ((-Complex.I * (s : ℂ)) • haagerupA (K := K) n)
   set Et := NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n)
-  set Ds := lpDiagConst (U_mod s); set Dt := lpDiagConst (U_mod t)
+  set Ds := lp.ampliation DyadicG 2 (U_mod s); set Dt := lp.ampliation DyadicG 2 (U_mod t)
   have hcomm : Ds * Et = Et * Ds :=
-    (exp_smul_comm (haagerupA_comm_lpDiagConst n (U_mod s)) (-Complex.I * (t : ℂ))).eq
+    (exp_smul_comm (haagerupA_comm_ampliation n (U_mod s)) (-Complex.I * (t : ℂ))).eq
   change NormedSpace.exp ((-Complex.I * ((s + t : ℝ) : ℂ)) • haagerupA (K := K) n) *
-    lpDiagConst (U_mod (s + t)) = (Es * Ds) * (Et * Dt)
+    lp.ampliation DyadicG 2 (U_mod (s + t)) = (Es * Ds) * (Et * Dt)
   rw [show NormedSpace.exp ((-Complex.I * ((s + t : ℝ) : ℂ)) • haagerupA (K := K) n) = Es * Et by
       rw [← exp_add_comm_C (((Commute.refl _).smul_left _).smul_right _), ← add_smul]
       congr 2; push_cast; ring,
-    show lpDiagConst (U_mod (s + t)) = Ds * Dt by rw [hU_add]; exact map_mul (lpDiagConstHom K) _ _,
+    show lp.ampliation DyadicG 2 (U_mod (s + t)) = Ds * Dt by rw [hU_add, lp.ampliation_mul],
     mul_assoc Es Et (Ds * Dt), ← mul_assoc Et Ds Dt, ← hcomm, mul_assoc Ds Et Dt,
     ← mul_assoc Es Ds (Et * Dt)]
 
@@ -627,10 +590,9 @@ theorem haagerupV_star (hU_star : ∀ t : ℝ, star (U_mod t) = U_mod (-t)) (n :
     star (haagerupV U_mod n t) = haagerupV U_mod n (-t) := by
   dsimp only [haagerupV]
   rw [star_mul, star_exp_smul_sa (haagerupA_isSelfAdjoint (K := K) n),
-    show star (lpDiagConst (U_mod t)) = lpDiagConst (U_mod (-t)) by
-      change star (lpDiagConstHom K _) = _; rw [← map_star, hU_star],
+    lp.star_ampliation, hU_star,
     show star (-Complex.I * (t : ℂ)) = -Complex.I * ((-t : ℝ) : ℂ) by simp]
-  exact (exp_smul_comm (haagerupA_comm_lpDiagConst n (U_mod (-t))) _).eq
+  exact (exp_smul_comm (haagerupA_comm_ampliation n (U_mod (-t))) _).eq
 
 /-- Every operator `haagerupV U_mod n t` is unitary. -/
 theorem haagerupV_unitary (hU_star : ∀ t : ℝ, star (U_mod t) = U_mod (-t))
@@ -640,46 +602,50 @@ theorem haagerupV_unitary (hU_star : ∀ t : ℝ, star (U_mod t) = U_mod (-t))
     ← haagerupV_add hU_add, neg_add_cancel, add_neg_cancel, haagerupV_zero hU_zero]
   exact ⟨rfl, rfl⟩
 
-/-- Strong continuity of the diagonal unitary family `t ↦ lpDiagConst (U_mod t)`. -/
-theorem lpDiagConst_U_cont
+/-- Strong continuity of the diagonal unitary family `t ↦ lp.ampliation DyadicG 2 (U_mod t)`. -/
+theorem ampliation_U_cont
     (hU_unitary : ∀ t : ℝ, U_mod t * star (U_mod t) = 1 ∧ star (U_mod t) * U_mod t = 1)
     (hU_cont : ∀ v : K, Continuous (fun t : ℝ ↦ U_mod t v)) (ξ : HaagerupSpace K) :
-    Continuous (fun t : ℝ ↦ lpDiagConst (U_mod t) ξ) := by
-  have hdiag_norm (t : ℝ) : ‖lpDiagConst (U_mod t)‖ ≤ 1 :=
-    (norm_lpDiagConst_le (U_mod t)).trans <| ContinuousLinearMap.opNorm_le_bound _ zero_le_one
+    Continuous (fun t : ℝ ↦ lp.ampliation DyadicG 2 (U_mod t) ξ) := by
+  have hdiag_norm (t : ℝ) : ‖lp.ampliation DyadicG 2 (U_mod t)‖ ≤ 1 :=
+    (lp.norm_ampliation_le (U_mod t)).trans <| ContinuousLinearMap.opNorm_le_bound _ zero_le_one
       fun v ↦ by rw [one_mul, norm_eq_of_unitary_apply (hU_unitary t).2]
   have hsingle (g : DyadicG) (v : K) :
       Continuous (fun t : ℝ ↦
-        lpDiagConst (U_mod t) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v)) := by
-    simp_rw [show ∀ t, lpDiagConst (U_mod t) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) =
-        lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ K) 2 g (U_mod t v) from fun t ↦ by
-      ext h; simp only [lpDiagConst_apply, lp.singleContinuousLinearMap_apply,
-        lp.single_apply, Pi.single_apply]; split_ifs <;> simp]
+        lp.ampliation DyadicG 2 (U_mod t) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v)) := by
+    simp_rw [lp.ampliation_single,
+      show ∀ w : K, lp.single (E := fun _ : DyadicG ↦ K) 2 g w =
+        lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ K) 2 g w from fun _ ↦ rfl]
     exact (lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ K) 2 g).continuous.comp (hU_cont v)
   rw [Metric.continuous_iff]; intro t₀ ε hε
   obtain ⟨F, hF⟩ := exists_finset_sum_single_norm_lt ξ (by positivity : 0 < ε / 3)
   set η : HaagerupSpace K := ∑ g ∈ F, lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)
-  have hη_cont : Continuous (fun t : ℝ ↦ lpDiagConst (U_mod t) η) := by
-    have heq (t : ℝ) : lpDiagConst (U_mod t) η =
-        ∑ g ∈ F, lpDiagConst (U_mod t) (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)) :=
-      map_sum (lpDiagConst (U_mod t)) _ _
+  have hη_cont : Continuous (fun t : ℝ ↦ lp.ampliation DyadicG 2 (U_mod t) η) := by
+    have heq (t : ℝ) : lp.ampliation DyadicG 2 (U_mod t) η =
+        ∑ g ∈ F, lp.ampliation DyadicG 2 (U_mod t)
+          (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)) :=
+      map_sum (lp.ampliation DyadicG 2 (U_mod t)) _ _
     simp_rw [heq]; classical
     refine Finset.induction_on F (by simp [continuous_const]) fun a s ha ih ↦ ?_
     simp_rw [Finset.sum_insert ha]; exact (hsingle a (ξ a)).add ih
   obtain ⟨δ, hδ, hδ_lt⟩ := Metric.continuous_iff.mp hη_cont t₀ (ε / 3) (by positivity)
-  refine ⟨δ, hδ, fun t ht ↦ ?_⟩; rw [dist_eq_norm, show lpDiagConst (U_mod t) ξ -
-    lpDiagConst (U_mod t₀) ξ = lpDiagConst (U_mod t) (ξ - η) +
-      (lpDiagConst (U_mod t) η - lpDiagConst (U_mod t₀) η) -
-      lpDiagConst (U_mod t₀) (ξ - η) by simp only [map_sub]; abel]
-  have hbd (s : ℝ) : ‖lpDiagConst (U_mod s) (ξ - η)‖ ≤ ‖ξ - η‖ := by
-    simpa using ((lpDiagConst (U_mod s)).le_opNorm (ξ - η)).trans
+  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
+  rw [dist_eq_norm, show lp.ampliation DyadicG 2 (U_mod t) ξ -
+      lp.ampliation DyadicG 2 (U_mod t₀) ξ =
+      lp.ampliation DyadicG 2 (U_mod t) (ξ - η) +
+        (lp.ampliation DyadicG 2 (U_mod t) η - lp.ampliation DyadicG 2 (U_mod t₀) η) -
+        lp.ampliation DyadicG 2 (U_mod t₀) (ξ - η) by simp only [map_sub]; abel]
+  have hbd (s : ℝ) : ‖lp.ampliation DyadicG 2 (U_mod s) (ξ - η)‖ ≤ ‖ξ - η‖ := by
+    simpa using ((lp.ampliation DyadicG 2 (U_mod s)).le_opNorm (ξ - η)).trans
       (mul_le_mul_of_nonneg_right (hdiag_norm s) (norm_nonneg _))
-  linarith [hbd t, hbd t₀, show ‖lpDiagConst (U_mod t) η - lpDiagConst (U_mod t₀) η‖ < ε / 3 from
+  linarith [hbd t, hbd t₀,
+    show ‖lp.ampliation DyadicG 2 (U_mod t) η - lp.ampliation DyadicG 2 (U_mod t₀) η‖ < ε / 3 from
       by simpa [dist_eq_norm] using hδ_lt t ht,
-    norm_sub_le (lpDiagConst (U_mod t) (ξ - η) +
-      (lpDiagConst (U_mod t) η - lpDiagConst (U_mod t₀) η)) (lpDiagConst (U_mod t₀) (ξ - η)),
-    norm_add_le (lpDiagConst (U_mod t) (ξ - η))
-      (lpDiagConst (U_mod t) η - lpDiagConst (U_mod t₀) η)]
+    norm_sub_le (lp.ampliation DyadicG 2 (U_mod t) (ξ - η) +
+      (lp.ampliation DyadicG 2 (U_mod t) η - lp.ampliation DyadicG 2 (U_mod t₀) η))
+      (lp.ampliation DyadicG 2 (U_mod t₀) (ξ - η)),
+    norm_add_le (lp.ampliation DyadicG 2 (U_mod t) (ξ - η))
+      (lp.ampliation DyadicG 2 (U_mod t) η - lp.ampliation DyadicG 2 (U_mod t₀) η)]
 
 /-- Strong continuity of Haagerup's perturbed 1-parameter group `haagerupV U_mod n`. -/
 theorem haagerupV_cont
@@ -687,24 +653,27 @@ theorem haagerupV_cont
     (hU_cont : ∀ v : K, Continuous (fun t : ℝ ↦ U_mod t v)) (n : ℕ) (ξ : HaagerupSpace K) :
     Continuous (fun t : ℝ ↦ haagerupV U_mod n t ξ) := by
   unfold haagerupV; simp_rw [mul_apply_eq_comp]
-  exact (exp_continuous_C.comp
+  let +nondep : NormedAlgebra ℚ (HaagerupSpace K →L[ℂ] HaagerupSpace K) := .restrictScalars ℚ ℂ _
+  exact (NormedSpace.exp_continuous.comp
     ((continuous_const.mul Complex.continuous_ofReal).smul continuous_const)).clm_apply
-    (lpDiagConst_U_cont hU_unitary hU_cont ξ)
+    (ampliation_U_cont hU_unitary hU_cont ξ)
 
-/-- On `crossedVNA`, conjugation by `lpDiagConst (U_mod h)` equals conjugation by `lpShift h`. -/
-theorem lpDiagConst_U_conj_eq_lpShift_conj
+/-- On `crossedVNA`, conjugation by `lp.ampliation DyadicG 2 (U_mod h)` equals conjugation by
+`lpShift h`. -/
+theorem ampliation_U_conj_eq_lpShift_conj
     (hU_add : ∀ s t : ℝ, U_mod (s + t) = U_mod s * U_mod t) (h : DyadicG)
     {y : HaagerupSpace K →L[ℂ] HaagerupSpace K}
     (hy : y ∈ crossedVNA N U_mod hU_unitary hU_star) :
-    lpDiagConst (U_mod (dyadicToReal h)) * y * lpDiagConst (U_mod (-dyadicToReal h)) =
+    lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)) * y *
+        lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)) =
       lpShift h * y * lpShift (-h) := by
-  let W := lpShift (K := K) (-h) * lpDiagConst (U_mod (dyadicToReal h))
-  have hU1 : lpDiagConst (U_mod (dyadicToReal h)) * lpDiagConst (U_mod (-dyadicToReal h)) = 1 := by
-    change lpDiagConstHom K _ * lpDiagConstHom K _ = 1
-    rw [← map_mul, ← hU_star, (hU_unitary _).1, map_one]
-  have hU2 : lpDiagConst (U_mod (-dyadicToReal h)) * lpDiagConst (U_mod (dyadicToReal h)) = 1 := by
-    change lpDiagConstHom K _ * lpDiagConstHom K _ = 1
-    rw [← map_mul, ← hU_star, (hU_unitary _).2, map_one]
+  let W := lpShift (K := K) (-h) * lp.ampliation DyadicG 2 (U_mod (dyadicToReal h))
+  have hU1 : lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)) *
+      lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)) = 1 := by
+    rw [← lp.ampliation_mul, ← hU_star, (hU_unitary _).1, lp.ampliation_one]
+  have hU2 : lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)) *
+      lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)) = 1 := by
+    rw [← lp.ampliation_mul, ← hU_star, (hU_unitary _).2, lp.ampliation_one]
   have hS1 : lpShift (K := K) (-h) * lpShift h = 1 := by
     rw [← lpShift_add, neg_add_cancel, lpShift_zero]
   have hS2 : lpShift (K := K) h * lpShift (-h) = 1 := by
@@ -713,42 +682,45 @@ theorem lpDiagConst_U_conj_eq_lpShift_conj
     rw [crossedVNA_def, ← SetLike.mem_coe, VonNeumannAlgebra.coe_commutant_adjoin]
     have hgen : ∀ S ∈ crossedGenSet N U_mod hU_unitary hU_star, W * S = S * W := by
       rintro S (⟨x, _, rfl⟩ | ⟨g, rfl⟩)
-      · have hmul := congrArg (fun z ↦ lpShift (-h) * z * lpDiagConst (U_mod (dyadicToReal h)))
-          ((lpDiagConst_U_mul_crossedRep U_mod hU_unitary hU_star hU_add (dyadicToReal h) x).trans
+      · have hmul := congrArg
+          (fun z ↦ lpShift (-h) * z * lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)))
+          ((ampliation_U_mul_crossedRep U_mod hU_unitary hU_star hU_add (dyadicToReal h) x).trans
             (lpShift_mul_crossedRep_mul_lpShift U_mod hU_unitary hU_star hU_add h x).symm)
         simpa only [W, mul_assoc, hU2, mul_one, ← mul_assoc (lpShift (-h)) (lpShift h), hS1,
           one_mul] using hmul
       · dsimp only [W]
-        rw [mul_assoc, ← (lpShift_commute_lpDiagConst g (U_mod (dyadicToReal h))).eq, ← mul_assoc,
+        rw [mul_assoc, ← (lpShift_commute_ampliation g (U_mod (dyadicToReal h))).eq, ← mul_assoc,
           show lpShift (K := K) (-h) * lpShift g = lpShift g * lpShift (-h) by
             rw [← lpShift_add, ← lpShift_add, add_comm], mul_assoc]
     rintro S (hS | hS)
     · exact (hgen S hS).symm
     · rw [Set.mem_star] at hS
-      have hW_star : star W = lpShift h * lpDiagConst (U_mod (-dyadicToReal h)) := by
+      have hW_star : star W =
+          lpShift h * lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)) := by
         dsimp only [W]
-        rw [star_mul, star_lpShift, neg_neg, show star (lpDiagConst (U_mod (dyadicToReal h))) =
-          lpDiagConst (U_mod (-dyadicToReal h)) by
-            change star (lpDiagConstHom K _) = _; rw [← map_star, hU_star]]
-        exact (lpShift_commute_lpDiagConst h (U_mod (-dyadicToReal h))).eq.symm
+        rw [star_mul, star_lpShift, neg_neg, lp.star_ampliation, hU_star]
+        exact (lpShift_commute_ampliation h (U_mod (-dyadicToReal h))).eq.symm
       have hWinv1 : W * star W = 1 := by
         rw [hW_star]; dsimp only [W]
-        rw [mul_assoc, ← mul_assoc (lpDiagConst _), (lpShift_commute_lpDiagConst h _).eq.symm,
+        rw [mul_assoc, ← mul_assoc (lp.ampliation DyadicG 2 _),
+          (lpShift_commute_ampliation h _).eq.symm,
           ← mul_assoc (lpShift (-h)), ← mul_assoc (lpShift (-h)), hS1, one_mul, hU1]
       have hWinv2 : star W * W = 1 := by
         rw [hW_star]; dsimp only [W]
-        rw [mul_assoc, ← mul_assoc (lpDiagConst _), (lpShift_commute_lpDiagConst (-h) _).eq.symm,
+        rw [mul_assoc, ← mul_assoc (lp.ampliation DyadicG 2 _),
+          (lpShift_commute_ampliation (-h) _).eq.symm,
           ← mul_assoc (lpShift h), ← mul_assoc (lpShift h), hS2, one_mul, hU2]
       have hst := congrArg star (hgen (star S) hS); simp only [star_mul, star_star] at hst
       calc S * W = (W * star W) * S * W := by rw [hWinv1, one_mul]
         _ = W * (S * star W) * W := by rw [mul_assoc W (star W) S, ← hst]
         _ = W * S := by rw [← mul_assoc W S (star W), mul_assoc (W * S), hWinv2, mul_one]
   have hcomm_y : y * W = W * y := (VonNeumannAlgebra.mem_commutant_iff.mp hW_comm) y hy
-  calc lpDiagConst (U_mod (dyadicToReal h)) * y * lpDiagConst (U_mod (-dyadicToReal h))
-      = lpShift h * (W * y) * lpDiagConst (U_mod (-dyadicToReal h)) := by
+  calc lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)) * y *
+        lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h))
+      = lpShift h * (W * y) * lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)) := by
         dsimp only [W]; simp only [← mul_assoc, hS2, one_mul]
-    _ = lpShift h * y * (lpShift (-h) * (lpDiagConst (U_mod (dyadicToReal h)) *
-          lpDiagConst (U_mod (-dyadicToReal h)))) := by
+    _ = lpShift h * y * (lpShift (-h) * (lp.ampliation DyadicG 2 (U_mod (dyadicToReal h)) *
+          lp.ampliation DyadicG 2 (U_mod (-dyadicToReal h)))) := by
         rw [← hcomm_y]; dsimp only [W]; simp only [mul_assoc]
     _ = lpShift h * y * lpShift (-h) := by rw [hU1, mul_one]
 
@@ -766,13 +738,15 @@ theorem haagerupV_period_conj (hU_add : ∀ s t : ℝ, U_mod (s + t) = U_mod s *
     simpa [Complex.star_def] using hs
   have hS1 : lpShift (K := K) (-dyadicUnit n) * lpShift (dyadicUnit n) = 1 := by
     rw [← lpShift_add, neg_add_cancel, lpShift_zero]
-  have hconj := lpDiagConst_U_conj_eq_lpShift_conj hU_add (dyadicUnit n) hy
+  have hconj := ampliation_U_conj_eq_lpShift_conj hU_add (dyadicUnit n) hy
   rw [dyadicToReal_dyadicUnit] at hconj
-  dsimp only [haagerupV]; rw [hper, hper_neg, (lpShift_commute_lpDiagConst _ _).eq]
-  calc lpShift (-dyadicUnit n) * lpDiagConst (U_mod ((2 : ℝ)⁻¹ ^ n)) * y *
-        (lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n))) * lpShift (dyadicUnit n))
+  dsimp only [haagerupV]
+  rw [hper, hper_neg, (lpShift_commute_ampliation (dyadicUnit n) (U_mod (-((2 : ℝ)⁻¹ ^ n)))).eq]
+  calc lpShift (-dyadicUnit n) * lp.ampliation DyadicG 2 (U_mod ((2 : ℝ)⁻¹ ^ n)) * y *
+        (lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n))) * lpShift (dyadicUnit n))
       = lpShift (-dyadicUnit n) *
-          (lpDiagConst (U_mod ((2 : ℝ)⁻¹ ^ n)) * y * lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n)))) *
+          (lp.ampliation DyadicG 2 (U_mod ((2 : ℝ)⁻¹ ^ n)) * y *
+            lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n)))) *
           lpShift (dyadicUnit n) := by simp only [mul_assoc]
     _ = (lpShift (-dyadicUnit n) * lpShift (dyadicUnit n)) * y *
           (lpShift (-dyadicUnit n) * lpShift (dyadicUnit n)) := by rw [hconj]; simp only [mul_assoc]
@@ -850,16 +824,16 @@ theorem haagerupSubalg_step (hU_zero : U_mod 0 = 1)
         _ = -Complex.I / 2 := by rw [hp]; push_cast; ring
     have hcoeff_neg : (-Complex.I * ((-((2 : ℝ)⁻¹ ^ (n + 1)) : ℝ) : ℂ)) • An =
         (Complex.I / (2 : ℂ)) • Bn := by simpa [← neg_smul, neg_div] using congrArg Neg.neg hcoeff
-    have hconj := lpDiagConst_U_conj_eq_lpShift_conj hU_add (dyadicUnit (n + 1)) hyM
+    have hconj := ampliation_U_conj_eq_lpShift_conj hU_add (dyadicUnit (n + 1)) hyM
     rw [dyadicToReal_dyadicUnit] at hconj
     set Eneg := NormedSpace.exp ((-Complex.I / (2 : ℂ)) • Bn)
     set Epos := NormedSpace.exp ((Complex.I / (2 : ℂ)) • Bn)
     set S1 := lpShift (K := K) (dyadicUnit (n + 1))
     set S1' := lpShift (K := K) (-dyadicUnit (n + 1))
-    set D1 := lpDiagConst (U_mod ((2 : ℝ)⁻¹ ^ (n + 1)))
-    set D1' := lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ (n + 1))))
+    set D1 := lp.ampliation DyadicG 2 (U_mod ((2 : ℝ)⁻¹ ^ (n + 1)))
+    set D1' := lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ (n + 1))))
     have hc : D1' * Epos = Epos * D1' :=
-      (exp_smul_comm (haagerupB_comm_lpDiagConst n (U_mod (-((2 : ℝ)⁻¹ ^ (n + 1))))) _).eq
+      (exp_smul_comm (haagerupB_comm_ampliation n (U_mod (-((2 : ℝ)⁻¹ ^ (n + 1))))) _).eq
     have hwyw : w * y * (S1' * Epos) = y := by
       have hVn : haagerupV U_mod n ((2 : ℝ)⁻¹ ^ (n + 1)) = Eneg * D1 := by
         dsimp only [haagerupV, Eneg, D1]; rw [hcoeff]
@@ -884,17 +858,28 @@ theorem haagerupSubalg_step (hU_zero : U_mod 0 = 1)
   set Vt := haagerupV U_mod n t; set Vt' := haagerupV U_mod n (-t)
   have hV_split (s : ℝ) : haagerupV U_mod (n + 1) s =
       NormedSpace.exp ((-Complex.I * (s : ℂ)) • (An1 - An)) * haagerupV U_mod n s := by
+    have hcomm : Commute ((-Complex.I * (s : ℂ)) • (An1 - An)) ((-Complex.I * (s : ℂ)) • An) :=
+      (((haagerupA_comm_haagerupA (K := K) (n + 1) n).sub_left (Commute.refl An)).smul_left
+        (-Complex.I * (s : ℂ))).smul_right (-Complex.I * (s : ℂ))
     dsimp only [haagerupV]
-    rw [← mul_assoc, ← exp_add_comm_C (((haagerupA_comm_haagerupA (n + 1) n).sub_left
-      (Commute.refl _)).smul_left _ |>.smul_right _), ← smul_add, sub_add_cancel]
+    rw [← mul_assoc, ← exp_add_comm_C hcomm, ← smul_add, sub_add_cancel]
   have hexp_inv : E1 * E2 = 1 := by
-    rw [← exp_add_comm_C (((Commute.refl _).smul_left _).smul_right _), ← add_smul,
+    have hcomm : Commute ((-Complex.I * (t : ℂ)) • (An1 - An))
+        ((-Complex.I * ((-t : ℝ) : ℂ)) • (An1 - An)) :=
+      ((Commute.refl (An1 - An)).smul_left _).smul_right _
+    rw [← exp_add_comm_C hcomm, ← add_smul,
       show -Complex.I * (t : ℂ) + -Complex.I * ((-t : ℝ) : ℂ) = 0 by push_cast; ring,
       zero_smul, NormedSpace.exp_zero]
-  have hV_comm_exp : Vt * E2 = E2 * Vt :=
-    (Commute.mul_left ((exp_smul_comm (exp_smul_comm ((haagerupA_comm_haagerupA n (n + 1)).sub_right
-      (Commute.refl _)) _).symm _).symm) (exp_smul_comm ((haagerupA_comm_lpDiagConst (n + 1)
-      _).sub_right (haagerupA_comm_lpDiagConst n _)) _)).eq
+  have hV_comm_exp : Vt * E2 = E2 * Vt := by
+    have hc1 : Commute An (An1 - An) :=
+      (haagerupA_comm_haagerupA (K := K) n (n + 1)).sub_right (Commute.refl An)
+    have hc2 : Commute (lp.ampliation DyadicG 2 (U_mod t)) (An1 - An) :=
+      (haagerupA_comm_ampliation (K := K) (n + 1) (U_mod t)).sub_right
+        (haagerupA_comm_ampliation (K := K) n (U_mod t))
+    exact (Commute.mul_left
+      (exp_smul_comm (exp_smul_comm hc1 (-Complex.I * ((-t : ℝ) : ℂ))).symm
+        (-Complex.I * (t : ℂ))).symm
+      (exp_smul_comm hc2 (-Complex.I * ((-t : ℝ) : ℂ)))).eq
   rw [hV_split t, hV_split (-t)]
   calc E1 * Vt * y * (E2 * Vt') = E1 * (Vt * (y * E2)) * Vt' := by simp only [mul_assoc]
     _ = (E1 * E2) * (Vt * y * Vt') := by
@@ -916,7 +901,7 @@ theorem haagerupH_mem_haagerupSubalg (hU_zero : U_mod 0 = 1)
   refine ⟨exp_smul_mem_vna (haagerupA_mem_crossedVNA (N := N) n) _, fun t ↦ ?_⟩
   have hcomm : Commute (haagerupV U_mod n t) (haagerupH (K := K) n) :=
     Commute.mul_left (exp_smul_comm (exp_smul_comm (Commute.refl _) _).symm _)
-      (exp_smul_comm (haagerupA_comm_lpDiagConst n _) _)
+      (exp_smul_comm (haagerupA_comm_ampliation n _) _)
   rw [hcomm.eq, mul_assoc, ← haagerupV_add hU_add, add_neg_cancel, haagerupV_zero hU_zero, mul_one]
 
 /-- Conjugation by `haagerupV U_mod n t` preserves `crossedVNA`. -/
@@ -926,17 +911,17 @@ theorem haagerupV_conj_mem_crossedVNA
     (n : ℕ) (t : ℝ) {y : HaagerupSpace K →L[ℂ] HaagerupSpace K}
     (hy : y ∈ crossedVNA N U_mod hU_unitary hU_star) :
     haagerupV U_mod n t * y * haagerupV U_mod n (-t) ∈ crossedVNA N U_mod hU_unitary hU_star := by
-  have hc := (exp_smul_comm (haagerupA_comm_lpDiagConst n (U_mod (-t)))
+  have hc := (exp_smul_comm (haagerupA_comm_ampliation n (U_mod (-t)))
     (-Complex.I * ((-t : ℝ) : ℂ))).eq
   rw [show haagerupV U_mod n t * y * haagerupV U_mod n (-t) =
       NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) *
-        (lpDiagConst (U_mod t) * y * lpDiagConst (U_mod (-t))) *
+        (lp.ampliation DyadicG 2 (U_mod t) * y * lp.ampliation DyadicG 2 (U_mod (-t))) *
         NormedSpace.exp ((-Complex.I * ((-t : ℝ) : ℂ)) • haagerupA (K := K) n) by
     dsimp only [haagerupV]; rw [← hc]; simp only [mul_assoc]]
   exact (crossedVNA N U_mod hU_unitary hU_star).mul_mem
     ((crossedVNA N U_mod hU_unitary hU_star).mul_mem
       (exp_smul_mem_vna (haagerupA_mem_crossedVNA (N := N) n) _)
-      (lpDiagConst_U_conj_mem_crossedVNA N U_mod hU_unitary hU_star hU_add hU_N t hy))
+      (ampliation_U_conj_mem_crossedVNA N U_mod hU_unitary hU_star hU_add hU_N t hy))
     (exp_smul_mem_vna (haagerupA_mem_crossedVNA (N := N) n) _)
 
 /-- Haagerup's conditional expectation $E_n(y) = 2^n \int_0^{2^{-n}} V_n(t) y V_n(-t)\,dt$. -/
@@ -1179,11 +1164,11 @@ theorem integral_circleHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
 
 /-- Integer power $z \mapsto z^k$ as a continuous map on $S^1$. -/
 noncomputable def zpowCircle (k : ℤ) : C(UnitCircle, ℂ) :=
-  ⟨fun z ↦ z.1 ^ k, continuous_subtype_val.zpow₀ k fun z ↦ Or.inl fun h0 ↦ by
+  ⟨fun z ↦ z.val ^ k, continuous_subtypeVal.zpow₀ k fun z ↦ Or.inl fun h0 ↦ by
     have h := unitCircle_norm z; simp [h0] at h⟩
 
 /-- Pointwise evaluation of `zpowCircle k`. -/
-@[simp] theorem zpowCircle_apply (k : ℤ) (z : UnitCircle) : zpowCircle k z = z.1 ^ k := rfl
+@[simp] theorem zpowCircle_apply (k : ℤ) (z : UnitCircle) : zpowCircle k z = z.val ^ k := rfl
 
 /-- Multiplicative law `zpowCircle (k + l) = zpowCircle k * zpowCircle l`. -/
 theorem zpowCircle_add (k l : ℤ) : zpowCircle (k + l) = zpowCircle k * zpowCircle l := by
@@ -1237,13 +1222,13 @@ theorem integral_circleHaar_zpow (k : ℤ) :
   · simp only [hk, ↓reduceIte]
     have hfun (θ : ℝ) : zpowCircle k (circleParam θ) =
         Complex.exp (((k : ℂ) * Complex.I) * (θ : ℂ)) := by
-      simp only [zpowCircle, circleParam, ContinuousMap.coe_mk, ← Complex.exp_int_mul]
+      simp only [zpowCircle, circleParam, ContinuousMap.coe_mk, ← Complex.exp_intCast_mul]
       congr 1; ring
     simp_rw [hfun]
     have hne : (k : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
     rw [integral_exp_mul_complex hne, Complex.ofReal_zero, mul_zero, Complex.exp_zero,
       show (k : ℂ) * Complex.I * ((2 * Real.pi : ℝ) : ℂ) = (k : ℂ) * (2 * Real.pi * Complex.I) by
-        push_cast; ring, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, sub_self,
+        push_cast; ring, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, sub_self,
       zero_div, mul_zero]
 
 section ShiftSpectral
@@ -1305,12 +1290,12 @@ theorem projValMeasure_diag_lpShift_single (n : ℕ) (g : DyadicG) (v : K) :
       refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ ?_)
         (fun c a _ ha ↦ ?_) hh
       · rintro _ ⟨k, rfl⟩; exact hagree_zpow k
-      · simp only [map_add, add_apply, inner_add_right, ContinuousMap.coe_add, Pi.add_apply]
+      · simp only [map_add, add_apply, inner_add_right]
         rw [integral_add (a.continuous.integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _))
           (b.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)),
           mul_add, ha, hb]
-      · simp only [map_smul, smul_apply, inner_smul_right, ContinuousMap.coe_smul, Pi.smul_apply,
+      · simp only [map_smul, smul_apply, inner_smul_right,
           smul_eq_mul, integral_const_mul, ha]; ring
     have hL1 : Continuous (fun h : C(UnitCircle, ℂ) ↦ ⟪ξ, unitaryRep u hu h ξ⟫_ℂ) :=
       continuous_const.inner ((AddMonoidHomClass.continuous_of_bound (unitaryRep u hu) 1 fun h ↦ by
@@ -1352,47 +1337,47 @@ end ShiftSpectral
 
 /-- Continuous cutoff $\chi_{s, m}(z) = \min(1, (m+1)\|z - 1\|)\, e^{-i s \theta(z)}$ on $S^1$. -/
 noncomputable def approxExpCircle (s : ℝ) (m : ℕ) : C(UnitCircle, ℂ) :=
-  ⟨fun z ↦ ((min (1 : ℝ) (((m : ℝ) + 1) * ‖z.1 - 1‖) : ℝ) : ℂ) *
-      Complex.exp ((-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)), by
+  ⟨fun z ↦ ((min (1 : ℝ) (((m : ℝ) + 1) * ‖z.val - 1‖) : ℝ) : ℂ) *
+      Complex.exp ((-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)), by
     rw [continuous_iff_continuousAt]; intro z
-    by_cases hz : z.1 = 1
+    by_cases hz : z.val = 1
     · rw [Metric.continuousAt_iff]; intro ε hε
       refine ⟨ε / ((m : ℝ) + 1), by positivity, fun w hw ↦ ?_⟩
       rw [hz, sub_self, norm_zero, mul_zero, min_eq_right zero_le_one, Complex.ofReal_zero,
         zero_mul, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_of_nonneg
           (le_min zero_le_one (by positivity)),
-        show (-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-w.1) : ℝ) : ℂ) =
-          ((-(s * (Real.pi + Complex.arg (-w.1))) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        show (-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-w.val) : ℝ) : ℂ) =
+          ((-(s * (Real.pi + Complex.arg (-w.val))) : ℝ) : ℂ) * Complex.I by push_cast; ring,
         Complex.norm_exp_ofReal_mul_I, mul_one]
-      have hdw : ‖w.1 - 1‖ < ε / ((m : ℝ) + 1) := by
+      have hdw : ‖w.val - 1‖ < ε / ((m : ℝ) + 1) := by
         simpa [Subtype.dist_eq, dist_eq_norm, hz] using hw
-      calc min 1 (((m : ℝ) + 1) * ‖w.1 - 1‖) ≤ ((m : ℝ) + 1) * ‖w.1 - 1‖ := min_le_right _ _
+      calc min 1 (((m : ℝ) + 1) * ‖w.val - 1‖) ≤ ((m : ℝ) + 1) * ‖w.val - 1‖ := min_le_right _ _
         _ < ((m : ℝ) + 1) * (ε / ((m : ℝ) + 1)) :=
             mul_lt_mul_of_pos_left hdw (by positivity)
         _ = ε := mul_div_cancel₀ ε (by positivity)
-    · have hslit : -z.1 ∈ Complex.slitPlane := by
+    · have hslit : -z.val ∈ Complex.slitPlane := by
         rw [Complex.mem_slitPlane_iff]
-        by_cases him : (-z.1).im = 0
+        by_cases him : (-z.val).im = 0
         · left
-          have hre_sq : (-z.1).re ^ 2 = 1 := by
+          have hre_sq : (-z.val).re ^ 2 = 1 := by
             have hn := unitCircle_norm z
             rw [← norm_neg, Complex.norm_def, Real.sqrt_eq_iff_eq_sq (Complex.normSq_nonneg _)
               zero_le_one, one_pow, Complex.normSq_apply, him, mul_zero, add_zero, ← sq] at hn
             exact hn
-          have hre_ne : (-z.1).re ≠ -1 := fun h1 ↦ hz <| by
+          have hre_ne : (-z.val).re ≠ -1 := fun h1 ↦ hz <| by
             apply neg_inj.mp; apply Complex.ext <;> simp [h1, him]
           rcases sq_eq_one_iff.mp hre_sq with h1 | h1
           · linarith
           · exact absurd h1 hre_ne
         · right; exact him
-      have harg : ContinuousAt (fun w : UnitCircle ↦ Complex.arg (-w.1)) z :=
-        (Complex.continuousAt_arg hslit).comp (f := fun w : UnitCircle ↦ -w.1)
-          (continuous_neg.comp continuous_subtype_val).continuousAt
+      have harg : ContinuousAt (fun w : UnitCircle ↦ Complex.arg (-w.val)) z :=
+        (Complex.continuousAt_arg hslit).comp (f := fun w : UnitCircle ↦ -w.val)
+          (continuous_neg.comp continuous_subtypeVal).continuousAt
       have hamp : Continuous (fun w : UnitCircle ↦
-          ((min (1 : ℝ) (((m : ℝ) + 1) * ‖w.1 - 1‖) : ℝ) : ℂ)) :=
+          ((min (1 : ℝ) (((m : ℝ) + 1) * ‖w.val - 1‖) : ℝ) : ℂ)) :=
         Complex.continuous_ofReal.comp
           (continuous_const.min
-            (continuous_const.mul (continuous_subtype_val.sub continuous_const).norm))
+            (continuous_const.mul (continuous_subtypeVal.sub continuous_const).norm))
       exact hamp.continuousAt.mul (Complex.continuous_exp.continuousAt.comp
         (continuousAt_const.mul (Complex.continuous_ofReal.continuousAt.comp
           (continuousAt_const.add harg))))⟩
@@ -1401,7 +1386,7 @@ noncomputable def approxExpCircle (s : ℝ) (m : ℕ) : C(UnitCircle, ℂ) :=
 $e^{-i s \theta(z)}$. -/
 theorem tendsto_l2_approxExpCircle (s : ℝ) :
     Tendsto (fun m : ℕ ↦ ∫ z, ‖Complex.exp ((-Complex.I * (s : ℂ)) *
-        ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)) - approxExpCircle s m z‖ ^ 2 ∂circleHaar)
+        ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)) - approxExpCircle s m z‖ ^ 2 ∂circleHaar)
       atTop (𝓝 0) := by
   have h1_zero : circleHaar ({⟨(1 : ℂ), by simp⟩} : Set UnitCircle) = 0 := by
     rw [circleHaar, Measure.map_apply continuous_circleParam.measurable (measurableSet_singleton _),
@@ -1433,19 +1418,19 @@ theorem tendsto_l2_approxExpCircle (s : ℝ) :
   have hconv := tendsto_integral_of_dominated_convergence (μ := circleHaar)
     (bound := fun _ ↦ (4 : ℝ))
     (F := fun m z ↦ ‖Complex.exp ((-Complex.I * (s : ℂ)) *
-      ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)) - approxExpCircle s m z‖ ^ 2)
+      ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)) - approxExpCircle s m z‖ ^ 2)
     (f := fun _ ↦ (0 : ℝ))
     (fun m ↦ (((Complex.continuous_exp.measurable.comp (measurable_const.mul
         (Complex.continuous_ofReal.measurable.comp (measurable_const.add
           (Complex.measurable_arg.comp (continuous_neg.measurable.comp
-            continuous_subtype_val.measurable)))))).sub
+            continuous_subtypeVal.measurable)))))).sub
         (approxExpCircle s m).continuous.measurable).norm.pow_const 2).aestronglyMeasurable)
     (integrable_const (4 : ℝ))
     (fun m ↦ ae_of_all _ fun z ↦ by
       have h1 : ‖Complex.exp ((-Complex.I * (s : ℂ)) *
-          ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ))‖ = 1 := by
-        rw [show (-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ) =
-          ((-(s * (Real.pi + Complex.arg (-z.1))) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+          ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ))‖ = 1 := by
+        rw [show (-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ) =
+          ((-(s * (Real.pi + Complex.arg (-z.val))) : ℝ) : ℂ) * Complex.I by push_cast; ring,
           Complex.norm_exp_ofReal_mul_I]
       have h2 : ‖approxExpCircle s m z‖ ≤ 1 := by
         dsimp only [approxExpCircle, ContinuousMap.coe_mk]
@@ -1453,18 +1438,18 @@ theorem tendsto_l2_approxExpCircle (s : ℝ) :
           Real.norm_of_nonneg (le_min zero_le_one (by positivity))]
         exact min_le_left _ _
       have h3 : ‖Complex.exp ((-Complex.I * (s : ℂ)) *
-          ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)) - approxExpCircle s m z‖ ≤ 2 := by
+          ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)) - approxExpCircle s m z‖ ≤ 2 := by
         linarith [norm_sub_le (Complex.exp ((-Complex.I * (s : ℂ)) *
-          ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ))) (approxExpCircle s m z)]
+          ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ))) (approxExpCircle s m z)]
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       nlinarith [norm_nonneg (Complex.exp ((-Complex.I * (s : ℂ)) *
-        ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)) - approxExpCircle s m z)])
+        ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)) - approxExpCircle s m z)])
     (hae.mono fun z hz ↦ by
-      have hpos : 0 < ‖z.1 - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr fun h1 ↦ hz (Subtype.ext h1))
-      obtain ⟨N, hN⟩ := exists_nat_gt (‖z.1 - 1‖⁻¹)
+      have hpos : 0 < ‖z.val - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr fun h1 ↦ hz (Subtype.ext h1))
+      obtain ⟨N, hN⟩ := exists_nat_gt (‖z.val - 1‖⁻¹)
       refine tendsto_atTop_of_eventually_const (i₀ := N) fun m hm ↦ ?_
-      have hge : 1 ≤ ((m : ℝ) + 1) * ‖z.1 - 1‖ := by
-        have h1 : ‖z.1 - 1‖⁻¹ ≤ (m : ℝ) + 1 := by
+      have hge : 1 ≤ ((m : ℝ) + 1) * ‖z.val - 1‖ := by
+        have h1 : ‖z.val - 1‖⁻¹ ≤ (m : ℝ) + 1 := by
           have : (N : ℝ) ≤ m := Nat.cast_le.mpr hm; linarith
         simpa [inv_mul_cancel₀ hpos.ne'] using mul_le_mul_of_nonneg_right h1 hpos.le
       simp [approxExpCircle, min_eq_left hge])

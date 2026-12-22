@@ -121,8 +121,10 @@ private lemma exists_orthonormalBasis_finThree {v₀ v₁ v₂ : EuclideanSpace 
 private lemma countable_of_injOn {α β : Type*} {f : α → β} {s : Set α} {t : Set β}
     (ht : t.Countable) (hsub : ∀ x ∈ s, f x ∈ t) (hinj : Set.InjOn f s) : s.Countable := by
   have : Countable t := ht.to_subtype
-  exact Set.countable_coe_iff.mp (show Function.Injective (fun x : s ↦ (⟨f x.1, hsub x.1 x.2⟩ : t))
-    from fun x y hxy ↦ Subtype.ext (hinj x.2 y.2 (congrArg Subtype.val hxy))).countable
+  exact Set.countable_coe_iff.mp (show Function.Injective (fun x : s ↦
+      (⟨f x.val, hsub x.val x.property⟩ : t))
+    from fun x y hxy ↦ Subtype.ext (hinj x.property y.property
+        (congrArg Subtype.val hxy))).countable
 
 /-! ### Translation (`VAdd`), support, and `innerWidth` bridge lemmas -/
 

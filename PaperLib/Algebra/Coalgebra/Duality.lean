@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.Coalgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 
 import PaperLib.Algebra.Bialgebra.Quotient
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -36,8 +37,9 @@ characterization of Sweedler's finite dual subspace `Algebra.sweedlerFiniteDual`
   `Coalgebra.isCoideal_convCoannihilator_subalgebra`: orthogonal duality between subcoalgebras and
   two-sided convolution ideals and between coideals and unital convolution subalgebras, with the
   canonical convolution-algebra isomorphism `(C ⧸ I)* ≃ₐ[R] I^⊥`.
-- `TauCeti.ConvolutionDual.mapAlgHom`, `TauCeti.ConvolutionDual.mapAlgEquiv`: contravariant
-  coalgebra functoriality of `TauCeti.ConvolutionDual` on finitely generated projective algebras.
+- `TauCeti.ConvolutionDual.mapAlgEquiv`: contravariant coalgebra equivalence functoriality of
+  `TauCeti.ConvolutionDual` on finitely generated projective algebras (over
+  `TauCeti.ConvolutionDual.coalgMap`).
 - `Algebra.dualLeftHit`, `Algebra.dualRightHit`, `Algebra.leftHitCyclicSubmodule`,
   `Algebra.rightHitCyclicSubmodule`, `Algebra.sweedlerFiniteDual`,
   `Algebra.mem_sweedlerFiniteDual_tfae`, `Algebra.lcoeff_zero_mem_sweedlerFiniteDual`,
@@ -105,7 +107,7 @@ theorem le_convAnnihilator_iff_le_convCoannihilator
     {S : Submodule R (TauCeti.ConvolutionDual R C)} {U : Submodule R C} :
     S ≤ convAnnihilator (R := R) (U : Set C) ↔
       U ≤ convCoannihilator (S : Set (TauCeti.ConvolutionDual R C)) := by
-  simp only [IsConcreteLE.le_iff, mem_convAnnihilator, SetLike.mem_coe, mem_convCoannihilator]
+  simp only [le_iff_mem_imp_mem, mem_convAnnihilator, SetLike.mem_coe, mem_convCoannihilator]
   exact ⟨fun h x hx f hf ↦ @h f hf x hx, fun h f hf x hx ↦ @h x hx f hf⟩
 
 /-- Antitone Galois connection between `Coalgebra.convAnnihilator` and
@@ -170,7 +172,8 @@ theorem convAnnihilator_eq_comap_dualAnnihilator (U : Submodule R C) :
 @[simp] theorem map_linearEquiv_convAnnihilator (U : Submodule R C) :
     (convAnnihilator (R := R) (U : Set C)).map
       (WithConv.linearEquiv R (Module.Dual R C)).toLinearMap = U.dualAnnihilator := by
-  ext g; simp only [Submodule.mem_map, mem_convAnnihilator, SetLike.mem_coe, LinearEquiv.coe_coe,
+  ext g; simp only [Submodule.mem_map, mem_convAnnihilator, SetLike.mem_coe,
+      LinearEquiv.coe_toLinearMap,
     WithConv.linearEquiv_apply, Submodule.mem_dualAnnihilator]
   exact ⟨fun ⟨_, hf, hfg⟩ x hx ↦ hfg ▸ hf x hx, fun hg ↦ ⟨WithConv.toConv g, hg, rfl⟩⟩
 
@@ -181,7 +184,7 @@ theorem convCoannihilator_eq_dualCoannihilator_map
     convCoannihilator (W : Set (TauCeti.ConvolutionDual R C)) =
       (W.map (WithConv.linearEquiv R (Module.Dual R C)).toLinearMap).dualCoannihilator := by
   ext x; simp only [mem_convCoannihilator, SetLike.mem_coe, Submodule.mem_dualCoannihilator,
-    Submodule.mem_map, LinearEquiv.coe_coe, WithConv.linearEquiv_apply, forall_exists_index,
+    Submodule.mem_map, LinearEquiv.coe_toLinearMap, WithConv.linearEquiv_apply, forall_exists_index,
     and_imp]
   exact ⟨fun h _ f hf hφ ↦ hφ ▸ h f hf, fun h f hf ↦ h f.ofConv f hf rfl⟩
 
@@ -211,7 +214,7 @@ theorem convAnnihilator_convCoannihilator_eq_of_finiteDimensional
       (convCoannihilator (W : Set (TauCeti.ConvolutionDual K C)) : Set C) = W := by
   rw [convCoannihilator_eq_dualCoannihilator_map, convAnnihilator_eq_comap_dualAnnihilator,
     Subspace.dualCoannihilator_dualAnnihilator_eq]
-  ext f; simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_coe,
+  ext f; simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     WithConv.linearEquiv_apply]
   exact ⟨fun ⟨_, hg, hgf⟩ ↦ WithConv.ofConv_injective hgf ▸ hg, fun hf ↦ ⟨f, hf, rfl⟩⟩
 
@@ -275,7 +278,7 @@ instance Submodule.IsCoideal.instISup {ι : Sort*} (I : ι → Submodule R C)
 /-- Any set-indexed supremum `sSup S` of coideals of `C` is a coideal of `C`. -/
 theorem Submodule.IsCoideal.sSup {S : Set (Submodule R C)} (hS : ∀ I ∈ S, I.IsCoideal) :
     (sSup S).IsCoideal := by
-  have : ∀ I : S, I.1.IsCoideal := fun I ↦ hS I.1 I.2
+  have : ∀ I : S, I.val.IsCoideal := fun I ↦ hS I.val I.property
   rw [sSup_eq_iSup']; exact Submodule.IsCoideal.iSup _
 
 /-- The binary sum `I ⊔ J` of two coideals of `C` is a coideal of `C`. -/
@@ -315,17 +318,18 @@ theorem TauCeti.Subcoalgebra.isCoideal_inf_ker_counit {K : Type u} {C : Type v}
     obtain ⟨w, hw⟩ := D.comul_mem hc.1
     by_cases h0 : ∀ d : D.carrier, Coalgebra.counit (R := K) (d : C) = 0
     · have hsub : J.mkQ ∘ₗ D.carrier.subtype = 0 := by
-        ext d; exact (Submodule.Quotient.mk_eq_zero J).mpr ⟨d.2, LinearMap.mem_ker.mpr (h0 d)⟩
+        ext d; exact (Submodule.Quotient.mk_eq_zero J).mpr ⟨d.property, LinearMap.mem_ker.mpr
+            (h0 d)⟩
       change TensorProduct.map J.mkQ J.mkQ (Coalgebra.comul c) = 0
       rw [← hw, TensorProduct.map_map, hsub, TensorProduct.map_zero_left, LinearMap.zero_apply]
     · push Not at h0; obtain ⟨d₀, hd₀⟩ := h0
       let e : C := (Coalgebra.counit (R := K) (d₀ : C))⁻¹ • (d₀ : C)
-      have heD : e ∈ D.carrier := D.carrier.smul_mem _ d₀.2
+      have heD : e ∈ D.carrier := D.carrier.smul_mem _ d₀.property
       have he1 : Coalgebra.counit (R := K) e = 1 := by simp [e, inv_mul_cancel₀ hd₀]
       have hmk : ∀ x : D.carrier,
           J.mkQ (x : C) = Coalgebra.counit (R := K) (x : C) • J.mkQ e := fun x ↦ by
         rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-        exact ⟨D.carrier.sub_mem x.2 (D.carrier.smul_mem _ heD), by simp [he1]⟩
+        exact ⟨D.carrier.sub_mem x.property (D.carrier.smul_mem _ heD), by simp [he1]⟩
       let g : C ⊗[K] C →ₗ[K] (C ⧸ J) ⊗[K] (C ⧸ J) :=
         TensorProduct.mk K (C ⧸ J) (C ⧸ J) (J.mkQ e) ∘ₗ J.mkQ ∘ₗ
           (TensorProduct.lid K C).toLinearMap ∘ₗ (Coalgebra.counit (R := K) (A := C)).rTensor C
@@ -333,11 +337,13 @@ theorem TauCeti.Subcoalgebra.isCoideal_inf_ker_counit {K : Type u} {C : Type v}
           g ∘ₗ TensorProduct.map D.carrier.subtype D.carrier.subtype :=
         TensorProduct.ext' fun x y ↦ by
           simp only [LinearMap.comp_apply, TensorProduct.map_tmul, Submodule.subtype_apply, hmk x,
-            g, LinearMap.rTensor_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul, map_smul,
+            g, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+                map_smul,
             TensorProduct.mk_apply, TensorProduct.tmul_smul, TensorProduct.smul_tmul]
       change TensorProduct.map J.mkQ J.mkQ (Coalgebra.comul c) = 0
       rw [← hw, TensorProduct.map_map, LinearMap.congr_fun hmap w, LinearMap.comp_apply, hw]
-      simp only [g, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul, LinearEquiv.coe_coe,
+      simp only [g, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
+          LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul, one_smul, Submodule.mkQ_apply,
         (Submodule.Quotient.mk_eq_zero J).mpr hc, map_zero]
 
@@ -364,7 +370,7 @@ noncomputable def TauCeti.Subcoalgebra.convAnnihilatorIdeal (D : TauCeti.Subcoal
   zero_mem' := (Coalgebra.convAnnihilator (R := R) (D : Set C)).zero_mem
   smul_mem' g {f} hf c hc := by
     obtain ⟨w, hw⟩ := D.comul_mem hc
-    have hf0 : f.ofConv ∘ₗ D.carrier.subtype = 0 := by ext d; exact hf d.1 d.2
+    have hf0 : f.ofConv ∘ₗ D.carrier.subtype = 0 := by ext d; exact hf d.val d.property
     change LinearMap.mul' R R (TensorProduct.map g.ofConv f.ofConv (Coalgebra.comul c)) = 0
     rw [← hw, TensorProduct.map_map, hf0, TensorProduct.map_zero_right, LinearMap.zero_apply,
       map_zero]
@@ -385,7 +391,7 @@ instance TauCeti.Subcoalgebra.instIsTwoSidedConvAnnihilatorIdeal (D : TauCeti.Su
     D.convAnnihilatorIdeal.IsTwoSided where
   mul_mem_of_left {f} g hf c hc := by
     obtain ⟨w, hw⟩ := D.comul_mem hc
-    have hf0 : f.ofConv ∘ₗ D.carrier.subtype = 0 := by ext d; exact hf d.1 d.2
+    have hf0 : f.ofConv ∘ₗ D.carrier.subtype = 0 := by ext d; exact hf d.val d.property
     change LinearMap.mul' R R (TensorProduct.map f.ofConv g.ofConv (Coalgebra.comul c)) = 0
     rw [← hw, TensorProduct.map_map, hf0, TensorProduct.map_zero_left, LinearMap.zero_apply,
       map_zero]
@@ -434,11 +440,11 @@ noncomputable def Submodule.IsCoideal.quotientConvDualAlgEquiv
   { ((Coalgebra.Quotient.mkQCoalgHom I).convPrecomp).codRestrict
       (Submodule.IsCoideal.convAnnihilatorSubalgebra I) fun φ x hx ↦ by
         simp [(Submodule.Quotient.mk_eq_zero I).mpr hx] with
-    invFun := fun ψ ↦ WithConv.toConv (I.liftQ ψ.1.ofConv fun x hx ↦
-      LinearMap.mem_ker.mpr (Submodule.IsCoideal.mem_convAnnihilatorSubalgebra.mp ψ.2 x hx))
+    invFun := fun ψ ↦ WithConv.toConv (I.liftQ ψ.val.ofConv fun x hx ↦
+      LinearMap.mem_ker.mpr (Submodule.IsCoideal.mem_convAnnihilatorSubalgebra.mp ψ.property x hx))
     left_inv := fun _ ↦ WithConv.ext <| LinearMap.ext fun q ↦ by
       obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective I q; rfl
-    right_inv := fun ψ ↦ Subtype.ext <| WithConv.ext <| I.liftQ_mkQ ψ.1.ofConv _ }
+    right_inv := fun ψ ↦ Subtype.ext <| WithConv.ext <| I.liftQ_mkQ ψ.val.ofConv _ }
 
 /-- Underlying convolution functional of `Submodule.IsCoideal.quotientConvDualAlgEquiv I φ`. -/
 @[simp, grind =] theorem Submodule.IsCoideal.coe_quotientConvDualAlgEquiv_apply
@@ -450,8 +456,9 @@ noncomputable def Submodule.IsCoideal.quotientConvDualAlgEquiv
 theorem Submodule.IsCoideal.quotientConvDualAlgEquiv_symm_apply (I : Submodule R C) [I.IsCoideal]
     (ψ : Submodule.IsCoideal.convAnnihilatorSubalgebra I) :
     (Submodule.IsCoideal.quotientConvDualAlgEquiv I).symm ψ =
-      WithConv.toConv (I.liftQ ψ.1.ofConv fun x hx ↦
-        LinearMap.mem_ker.mpr (Submodule.IsCoideal.mem_convAnnihilatorSubalgebra.mp ψ.2 x hx)) :=
+      WithConv.toConv (I.liftQ ψ.val.ofConv fun x hx ↦
+        LinearMap.mem_ker.mpr
+            (Submodule.IsCoideal.mem_convAnnihilatorSubalgebra.mp ψ.property x hx)) :=
   (rfl)
 
 /-- Evaluation of `(Submodule.IsCoideal.quotientConvDualAlgEquiv I).symm ψ` on a coset `mk c`. -/
@@ -459,7 +466,7 @@ theorem Submodule.IsCoideal.quotientConvDualAlgEquiv_symm_apply (I : Submodule R
     (I : Submodule R C) [I.IsCoideal] (ψ : Submodule.IsCoideal.convAnnihilatorSubalgebra I)
     (c : C) :
     ((Submodule.IsCoideal.quotientConvDualAlgEquiv I).symm ψ).ofConv (Submodule.Quotient.mk c) =
-      ψ.1.ofConv c := (rfl)
+      ψ.val.ofConv c := (rfl)
 
 end CoidealAnnihilator
 
@@ -587,72 +594,27 @@ namespace TauCeti.ConvolutionDual
 
 universe u v w w'
 
-section MapAlgHom
+section MapAlgEquiv
 
 variable (R : Type u) [CommSemiring R] {A : Type v} {B : Type w}
   [Semiring A] [Algebra R A] [Module.Finite R A] [Module.Projective R A]
   [Semiring B] [Algebra R B] [Module.Finite R B] [Module.Projective R B]
 
-private theorem dualDistribEquiv_map_precomp_apply (φ : A →ₐ[R] B)
-    (z : ConvolutionDual R B ⊗[R] ConvolutionDual R B) (x y : A) :
-    dualDistribEquiv R A
-        (TensorProduct.map
-          ((WithConv.linearEquiv R (Module.Dual R A)).symm.toLinearMap ∘ₗ
-            φ.toLinearMap.dualMap ∘ₗ (WithConv.linearEquiv R (Module.Dual R B)).toLinearMap)
-          ((WithConv.linearEquiv R (Module.Dual R A)).symm.toLinearMap ∘ₗ
-            φ.toLinearMap.dualMap ∘ₗ (WithConv.linearEquiv R (Module.Dual R B)).toLinearMap) z)
-        (x ⊗ₜ[R] y) =
-      dualDistribEquiv R B z (φ x ⊗ₜ[R] φ y) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul _ _ => simp
-  | add _ _ hz₁ hz₂ => simpa only [map_add, LinearMap.add_apply] using congrArg₂ (· + ·) hz₁ hz₂
-
-/-- Contravariant coalgebra functoriality of the finite dual: every `φ : A →ₐ[R] B` between
-finitely generated projective `R`-algebras induces `φ* : B* →ₗc[R] A*` by precomposition. -/
-noncomputable def mapAlgHom (φ : A →ₐ[R] B) :
-    ConvolutionDual R B →ₗc[R] ConvolutionDual R A where
-  toLinearMap := (WithConv.linearEquiv R (Module.Dual R A)).symm.toLinearMap ∘ₗ
-    φ.toLinearMap.dualMap ∘ₗ (WithConv.linearEquiv R (Module.Dual R B)).toLinearMap
-  counit_comp := by ext f; simp [counit_apply]
-  map_comp_comul := by
-    ext f; apply (dualDistribEquiv R A).injective; refine TensorProduct.ext' fun x y ↦ ?_
-    simp only [LinearMap.comp_apply]
-    rw [dualDistribEquiv_map_precomp_apply, dualDistribEquiv_comul_apply,
-      dualDistribEquiv_comul_apply, ← map_mul φ]
-    rfl
-
-/-- Definitional underlying linear functional of `TauCeti.ConvolutionDual.mapAlgHom`. -/
-theorem mapAlgHom_def (φ : A →ₐ[R] B) (f : ConvolutionDual R B) :
-    (mapAlgHom R φ f).ofConv = f.ofConv ∘ₗ φ.toLinearMap := (rfl)
-
-/-- Evaluation of `TauCeti.ConvolutionDual.mapAlgHom R φ f` on `a : A`. -/
-@[simp, grind =] theorem mapAlgHom_apply_apply (φ : A →ₐ[R] B) (f : ConvolutionDual R B) (a : A) :
-    (mapAlgHom R φ f).ofConv a = f.ofConv (φ a) := (rfl)
-
-/-- `TauCeti.ConvolutionDual.mapAlgHom` sends `AlgHom.id` to `CoalgHom.id`. -/
-@[simp] theorem mapAlgHom_id :
-    mapAlgHom R (AlgHom.id R A) = CoalgHom.id R (ConvolutionDual R A) := by ext; rfl
-
-/-- Contravariant functoriality of `TauCeti.ConvolutionDual.mapAlgHom` on composition. -/
-@[simp] theorem mapAlgHom_comp {C : Type w'} [Semiring C] [Algebra R C]
-    [Module.Finite R C] [Module.Projective R C] (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
-    mapAlgHom R (ψ.comp φ) = (mapAlgHom R φ).comp (mapAlgHom R ψ) := by ext; rfl
-
 /-- Every `R`-algebra equivalence `e : A ≃ₐ[R] B` between finitely generated projective
 `R`-algebras induces a contravariant `R`-coalgebra equivalence `B* ≃ₗc[R] A*`. -/
 noncomputable def mapAlgEquiv (e : A ≃ₐ[R] B) :
     ConvolutionDual R B ≃ₗc[R] ConvolutionDual R A :=
-  CoalgEquiv.ofCoalgHom (mapAlgHom R e.toAlgHom) (mapAlgHom R e.symm.toAlgHom)
+  CoalgEquiv.ofCoalgHom (coalgMap R e.toAlgHom) (coalgMap R e.symm.toAlgHom)
     (by ext f a; simp) (by ext f b; simp)
 
 /-- Definitional underlying coalgebra homomorphism of `TauCeti.ConvolutionDual.mapAlgEquiv`. -/
 theorem mapAlgEquiv_def (e : A ≃ₐ[R] B) :
-    (mapAlgEquiv R e : ConvolutionDual R B →ₗc[R] ConvolutionDual R A) = mapAlgHom R e.toAlgHom :=
+    (mapAlgEquiv R e).toCoalgHom = coalgMap R e.toAlgHom :=
   (rfl)
 
-/-- Evaluation of `TauCeti.ConvolutionDual.mapAlgEquiv` agrees with `mapAlgHom`. -/
+/-- Evaluation of `TauCeti.ConvolutionDual.mapAlgEquiv` agrees with `coalgMap`. -/
 @[simp, grind =] theorem mapAlgEquiv_apply (e : A ≃ₐ[R] B) (f : ConvolutionDual R B) :
-    mapAlgEquiv R e f = mapAlgHom R e.toAlgHom f := (rfl)
+    mapAlgEquiv R e f = coalgMap R e.toAlgHom f := (rfl)
 
 /-- Inverse of `TauCeti.ConvolutionDual.mapAlgEquiv R e` is `mapAlgEquiv R e.symm`. -/
 @[simp] theorem mapAlgEquiv_symm (e : A ≃ₐ[R] B) :
@@ -661,14 +623,14 @@ theorem mapAlgEquiv_def (e : A ≃ₐ[R] B) :
 /-- `TauCeti.ConvolutionDual.mapAlgEquiv` sends `AlgEquiv.refl` to `CoalgEquiv.refl`. -/
 @[simp] theorem mapAlgEquiv_refl :
     mapAlgEquiv R (AlgEquiv.refl : A ≃ₐ[R] A) = CoalgEquiv.refl R (ConvolutionDual R A) := by
-  ext; rfl
+  ext; simp
 
 /-- Contravariant functoriality of `TauCeti.ConvolutionDual.mapAlgEquiv` on transitivity. -/
 @[simp] theorem mapAlgEquiv_trans {C : Type w'} [Semiring C] [Algebra R C]
     [Module.Finite R C] [Module.Projective R C] (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) :
-    mapAlgEquiv R (e₁.trans e₂) = (mapAlgEquiv R e₂).trans (mapAlgEquiv R e₁) := by ext; rfl
+    mapAlgEquiv R (e₁.trans e₂) = (mapAlgEquiv R e₂).trans (mapAlgEquiv R e₁) := by ext; simp
 
-end MapAlgHom
+end MapAlgEquiv
 
 end TauCeti.ConvolutionDual
 
@@ -886,7 +848,8 @@ private lemma mem_sweedlerFiniteDual_of_finiteDimensional_leftHit {f : Module.Du
   have : FiniteDimensional K M := hfd
   let ρ : A →ₐ[K] Module.End K M :=
     { toFun := fun a ↦
-        { toFun := fun g ↦ ⟨dualLeftHit K A a g.1, dualLeftHit_mem_leftHitCyclicSubmodule K A a g.2⟩
+        { toFun := fun g ↦ ⟨dualLeftHit K A a g.val, dualLeftHit_mem_leftHitCyclicSubmodule K A a
+            g.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (map_add (dualLeftHit K A a) _ _)
           map_smul' := fun _ _ ↦ Subtype.ext (map_smul (dualLeftHit K A a) _ _) }
       map_one' := LinearMap.ext fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
@@ -895,7 +858,7 @@ private lemma mem_sweedlerFiniteDual_of_finiteDimensional_leftHit {f : Module.Du
       map_zero' := LinearMap.ext fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
       commutes' := fun r ↦ LinearMap.ext fun g ↦ Subtype.ext <| LinearMap.ext fun x ↦ by
-        change g.1 (x * algebraMap K A r) = r • g.1 x
+        change g.val (x * algebraMap K A r) = r • g.val x
         rw [← Algebra.commutes, ← Algebra.smul_def, map_smul] }
   have hIf : (RingHom.ker ρ.toRingHom).restrictScalars K ≤ LinearMap.ker f := fun a ha ↦ by
     have h0 := LinearMap.congr_fun (RingHom.mem_ker.mp ha)
@@ -978,13 +941,13 @@ theorem mem_sweedlerFiniteDual_iff_finiteDimensional_rightHitCyclicSubmodule
     exact ⟨fun ⟨a, ha⟩ ↦ ⟨MulOpposite.op a, LinearMap.ext fun v ↦ DFunLike.congr_fun ha v.unop⟩,
       fun ⟨u, hu⟩ ↦ ⟨u.unop, LinearMap.ext fun x ↦ DFunLike.congr_fun hu (MulOpposite.op x)⟩⟩
   let eM : rightHitCyclicSubmodule K A f ≃ₗ[K] leftHitCyclicSubmodule K Aᵐᵒᵖ f' :=
-    { toFun := fun g ↦ ⟨e g.1, (SetLike.ext_iff.mp hsub g.1).mp g.2⟩
-      invFun := fun h ↦ ⟨e.symm h.1, (SetLike.ext_iff.mp hsub (e.symm h.1)).mpr <| by
-        rw [Submodule.mem_comap, LinearEquiv.coe_coe, e.apply_symm_apply]; exact h.2⟩
+    { toFun := fun g ↦ ⟨e g.val, (SetLike.ext_iff.mp hsub g.val).mp g.property⟩
+      invFun := fun h ↦ ⟨e.symm h.val, (SetLike.ext_iff.mp hsub (e.symm h.val)).mpr <| by
+        rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, e.apply_symm_apply]; exact h.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
-      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.1)
-      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.1) }
+      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.val)
+      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.val) }
   exact (mem_sweedlerFiniteDual_op_iff K A f).symm.trans
     ((mem_sweedlerFiniteDual_iff_finiteDimensional_leftHitCyclicSubmodule K Aᵐᵒᵖ f').trans
       ⟨fun h ↦ by have : Module.Finite K _ := h; exact Module.Finite.equiv eM.symm,

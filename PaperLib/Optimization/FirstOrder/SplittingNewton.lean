@@ -52,6 +52,12 @@ finite-dimensional Euclidean spaces `EuclideanSpace ℝ ι`:
   `Optimization.exists_splittingNewtonIter_qSuperlinear_fin_two`,
   `Optimization.exists_splittingNewtonIter_not_qSuperlinear_constStep_fin_two`,
   `Optimization.exists_splittingNewtonIter_not_qSuperlinear_geomStep_one_fin_two`.
+
+## References
+
+* Yeming Xu, Qi Liu, Liping Zhang, Huanshui Zhang, Minyue Fu, *A New Perspective on Optimal
+  Power Flow: From Control Theory to Numerical Optimization*, arXiv:2610.39613 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

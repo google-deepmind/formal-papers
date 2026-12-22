@@ -16,7 +16,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.ContinuousOn
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Classical
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.Topology.MetricSpace.Holder
@@ -52,6 +54,11 @@ All declarations live in the `PDE` namespace:
 * `exists_poisson_ball_quadratic_witness`: verifies joint satisfiability on the explicit
   non-constant radial torsion profile $w(y) = \frac{1}{2d}(\rho^2 - \|y - x_0\|^2)$ solving
   $-\Delta w = 1$ on $B_\rho(x_0)$.
+
+## References
+
+* Kunyi (Mark) Ma, *A Short Proof of Optimal Regularity for minimizers of the Alt-Phillips
+  Problem*, arXiv:2607.08685 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +224,7 @@ private lemma scalarPrimitive_sub_abs_le_of_abs_le {n : ℕ}
     have hz_dist : |z 0 - x₀ 0| ≤ ρ :=
       (abs_coord_zero_sub_le_dist z x₀).trans (Metric.mem_ball.mp hz).le
     have hprod_nonneg : 0 ≤ ρ * (Kα : ℝ) * dist y z ^ (α : ℝ) :=
-      mul_nonneg (mul_nonneg (dist_nonneg.trans_lt (Metric.mem_ball.mp hz)).le Kα.2)
+      mul_nonneg (mul_nonneg (dist_nonneg.trans_lt (Metric.mem_ball.mp hz)).le Kα.val_nonneg)
         (Real.rpow_nonneg dist_nonneg _)
     calc |∫ t in x₀ 0..z 0, (f (coordLinePoint y t) - f (coordLinePoint z t))|
         ≤ (Kα : ℝ) * dist y z ^ (α : ℝ) * |z 0 - x₀ 0| := hbd
@@ -639,7 +646,7 @@ theorem exists_holderOnWith_gradient_ball_of_poisson {d : ℕ} (hd : 0 < d) {α 
     calc C₀ * ((K_G : ℝ) + (ρ / 2) ^ (-(((n : ℝ) + 1) / 2 + (α : ℝ))) * ‖W1p.gradient u‖)
         ≤ (C₀ + 1) *
             ((K_G : ℝ) + (ρ / 2) ^ (-(((n : ℝ) + 1) / 2 + (α : ℝ))) * ‖W1p.gradient u‖) :=
-          mul_le_mul_of_nonneg_right (by linarith) (add_nonneg K_G.2 (by positivity))
+          mul_le_mul_of_nonneg_right (by linarith) (add_nonneg K_G.val_nonneg (by positivity))
       _ ≤ (C₀ + 1) * (M₂ * (ρ ^ (1 - (α : ℝ)) * M₀ + ρ * (Kα : ℝ) +
             ρ ^ (-((n + 1 : ℕ) : ℝ) / 2 - (α : ℝ)) * ‖W1p.gradient u‖)) :=
           mul_le_mul_of_nonneg_left hsum (by linarith)
@@ -810,8 +817,11 @@ theorem exists_poisson_ball_quadratic_witness {d : ℕ} (hd : 0 < d)
   have hu_eq : ∀ φ : 𝓓(B, ℝ), energyFormH1 (fun _ => 1) 0 0 u
       (W1p.ofTestFunctionₗ volume B 2 φ) = ∫ y in B, (1 : ℝ) * φ y := by
     intro φ
-    rw [energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient
-      (A := (1 : Matrix (Fin d) (Fin d) ℝ)) hw_cd.contDiffOn hu_val φ, ← integral_neg]
+    have hcd2 : ContDiffOn ℝ 2 w B := hw_cd.contDiffOn
+    have hcd1 : ContDiffOn ℝ 1 w B := hcd2.of_le one_le_two
+    rw [hcd1.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient
+      (a := fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ))
+      (fun _ ↦ hcd2.matrixBilinearForm_gradient _) hu_val φ, ← integral_neg]
     refine setIntegral_congr_fun Metric.isOpen_ball.measurableSet fun y hy => ?_
     rw [divMatrixGradient_one_quadratic_ball hd x₀ ρ hw_cd hy]; ring
   obtain ⟨G, hG_bd, hG_hol, hG_div⟩ := exists_holderOnWith_primitive_of_bounded_holderOnWith

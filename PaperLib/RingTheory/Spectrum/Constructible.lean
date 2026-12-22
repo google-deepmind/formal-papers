@@ -16,10 +16,10 @@ properness, pro-constructible image and specialization-closure permanence, the s
 characterization of constructible subsets of $\mathrm{Spec}(R)$ via finitely presented $R$-algebras,
 and explicit separation witnesses on $\mathrm{Spec}(\mathbb{Z})$:
 
-1. **Spectral pullback maps and patch functoriality (`\label{def:spec-spectral-comap}`,
-   `\label{prop:spec-comap-spectral}`)**:
-   - Every homomorphism $f : R \to S$ of commutative semirings induces a spectral map
-     `PrimeSpectrum.comap f : PrimeSpectrum S → PrimeSpectrum R`
+1. **Spectral pullback maps and patch functoriality (
+ )**:
+   - Every homomorphism $f: R \to S$ of commutative semirings induces a spectral map
+     `PrimeSpectrum.comap f: PrimeSpectrum S → PrimeSpectrum R`
      (`PrimeSpectrum.isSpectralMap_comap`), bundled as `PrimeSpectrum.spectralComap f` with
      identity, composition, and continuous-map compatibility lemmas.
    - Preimage stability of constructible and pro-constructible subsets along `PrimeSpectrum.comap f`
@@ -38,9 +38,9 @@ and explicit separation witnesses on $\mathrm{Spec}(\mathbb{Z})$:
      pro-constructible subsets $Z \subseteq \mathrm{Spec}(S)$ and for full spectral ranges
      `Set.range (comap f)`.
 2. **Constructible subsets as ranges of finitely presented algebras
-   (`\label{thm:spec-constructible-iff-fp-range}`)**:
+**:
    - Over a commutative ring $R$, every constructible subset $s \subseteq \mathrm{Spec}(R)$ is the
-     image `Set.range (comap f)` of a finitely presented ring homomorphism $f : R \to S$
+     image `Set.range (comap f)` of a finitely presented ring homomorphism $f: R \to S$
      (`PrimeSpectrum.exists_finitePresentation_range_comap_eq_of_isConstructible`), strengthening
      Mathlib's `PrimeSpectrum.exists_range_eq_of_isConstructible` (Stacks Tag 00F8) with finite
      presentation via finite products of principal localizations of finitely presented quotients.
@@ -49,7 +49,7 @@ and explicit separation witnesses on $\mathrm{Spec}(\mathbb{Z})$:
      `PrimeSpectrum.isConstructible_iff_exists_finitePresentation_range_comap` and the three-way
      `List.TFAE` theorem `PrimeSpectrum.isConstructible_tfae`.
 3. **Constructible versus pro-constructible witnesses on $\mathrm{Spec}(\mathbb{Z})$
-   (`\label{rem:spec-constructible-witnesses}`)**:
+**:
    - The generic point singleton $\{\langle 0 \rangle\} \subseteq \mathrm{Spec}(\mathbb{Z})$ equals
      $\mathrm{im}(\mathrm{Spec}(\mathbb{Q}) \to \mathrm{Spec}(\mathbb{Z})) = \bigcap_{n \ge 1} D(n)$
      and is pro-constructible, stable under generalization, and Zariski dense, yet neither Zariski
@@ -442,14 +442,14 @@ theorem exists_finitePresentation_range_comap_eq_of_isConstructible
       f.FinitePresentation ∧ Set.range (comap f) = s := by
   classical
   obtain ⟨D, rfl⟩ := exists_constructibleSetData_iff.mpr hs
-  let I : D → Ideal R := fun C ↦ Ideal.span (Set.range C.1.g)
-  let f : ∀ C : D, R ⧸ I C := fun C ↦ Ideal.Quotient.mk (I C) C.1.f
-  have hIfg (C : D) : (I C).FG := ⟨Finset.univ.image C.1.g, by simp [I]⟩
+  let I : D → Ideal R := fun C ↦ Ideal.span (Set.range C.val.g)
+  let f : ∀ C : D, R ⧸ I C := fun C ↦ Ideal.Quotient.mk (I C) C.val.f
+  have hIfg (C : D) : (I C).FG := ⟨Finset.univ.image C.val.g, by simp [I]⟩
   obtain ⟨hfp, hrange⟩ := finitePresentation_and_range_pi_away_quotient I f hIfg
   refine ⟨Π C : D, Localization.Away (f C), inferInstance, algebraMap R _, hfp, ?_⟩
   rw [hrange, ConstructibleSetData.toSet]
   simp_rw [← Finset.mem_coe, Set.biUnion_eq_iUnion]
-  exact Set.iUnion_congr fun C ↦ (basicConstructibleSetData_toSet_eq_image_quotient C.1).symm
+  exact Set.iUnion_congr fun C ↦ (basicConstructibleSetData_toSet_eq_image_quotient C.val).symm
 
 /-- **Characterization of constructible subsets via finitely presented algebras**: over a
 commutative ring $R$, a subset $s \subseteq \mathrm{Spec}(R)$ is constructible if and only if there
@@ -489,12 +489,12 @@ theorem isConstructible_tfae {R : Type u} [CommRing R] (s : Set (PrimeSpectrum R
     classical
     obtain ⟨D, rfl⟩ := exists_constructibleSetData_iff.mpr hs
     refine ⟨D, inferInstance,
-      fun a ↦ Ideal.span (Set.range a.1.g),
-      fun a ↦ Ideal.Quotient.mk (Ideal.span (Set.range a.1.g)) a.1.f,
-      fun a ↦ ⟨Finset.univ.image a.1.g, by simp⟩, ?_⟩
+      fun a ↦ Ideal.span (Set.range a.val.g),
+      fun a ↦ Ideal.Quotient.mk (Ideal.span (Set.range a.val.g)) a.val.f,
+      fun a ↦ ⟨Finset.univ.image a.val.g, by simp⟩, ?_⟩
     rw [ConstructibleSetData.toSet]
     simp_rw [← Finset.mem_coe, Set.biUnion_eq_iUnion]
-    exact Set.iUnion_congr fun a ↦ basicConstructibleSetData_toSet_eq_image_quotient a.1
+    exact Set.iUnion_congr fun a ↦ basicConstructibleSetData_toSet_eq_image_quotient a.val
   tfae_have 3 → 2 := by
     rintro ⟨A, _, I, f, hIfg, rfl⟩
     obtain ⟨hfp, hrange⟩ := finitePresentation_and_range_pi_away_quotient I f hIfg

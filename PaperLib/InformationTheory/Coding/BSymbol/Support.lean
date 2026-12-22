@@ -58,6 +58,11 @@ Supplementary API for `TauCeti.bSymbolRead`, `TauCeti.bSymbolWeight`, `TauCeti.b
   `InformationTheory.bSymbolMinDist_eq_sInf_bSymbolWeightDistribution`.
 * `InformationTheory.bSymbolWeight_two_single_fin_three`,
   `InformationTheory.bSymbolMinDist_not_lt_succ_at_finrank`.
+
+## References
+
+* Hongwei Zhu, Minjia Shi, *The b-symbol weight hierarchy of the Kasami codes*, arXiv:2112.04019
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ variable {α : Type*}
 theorem cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -203,7 +208,7 @@ theorem bSymbolWeight_eq_card_of_le [Zero α] [DecidableEq α] {b n : ℕ} (hb :
       rw [cyclicShiftPerm_pow_apply_val]
       change ((i : ℕ) + (((k : ℕ) + (n - (i : ℕ))) % n)) % n = (k : ℕ)
       rw [Nat.add_mod_mod, show (i : ℕ) + ((k : ℕ) + (n - (i : ℕ))) = (k : ℕ) + n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt k.2]
+        Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
     rwa [show (cyclicShiftPerm n ^ d) i = k from Fin.ext hidx]
   rw [← card_bSymbolSupport, hsupp, Finset.card_univ, Fintype.card_fin]
 
@@ -287,12 +292,12 @@ theorem bSymbolWeight_lt_succ_of_lt_card [Zero α] [DecidableEq α] {b n : ℕ} 
       rw [cyclicShiftPerm_pow_apply_val]
       change ((j : ℕ) + (((k : ℕ) + (n - (j : ℕ))) % n)) % n = (k : ℕ)
       rw [Nat.add_mod_mod, show (j : ℕ) + ((k : ℕ) + (n - (j : ℕ))) = (k : ℕ) + n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
+        Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt])
     exact hinv t j hjnot (htk ▸ hk)
   obtain ⟨i, hi_not, hi_succ⟩ := hex
   obtain ⟨j, hj⟩ := mem_bSymbolSupport_iff.mp hi_succ
   have hi_in : i ∈ bSymbolSupport (b + 1) x := by
-    refine mem_bSymbolSupport_iff.mpr ⟨⟨j.1 + 1, Nat.succ_lt_succ j.2⟩, ?_⟩
+    refine mem_bSymbolSupport_iff.mpr ⟨⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩, ?_⟩
     simpa [pow_succ, Equiv.Perm.mul_apply] using hj
   rw [← card_bSymbolSupport, ← card_bSymbolSupport]
   exact Finset.card_lt_card
@@ -312,7 +317,7 @@ variable {α : Type*} [DecidableEq α] {b n : ℕ} {C : Set (Fin n → α)}
 theorem bSymbolMinDist_zero_width (C : Set (Fin n → α)) : bSymbolMinDist 0 C = 0 := by
   rcases C.subsingleton_or_nontrivial with hC | ⟨x, hx, y, hy, hxy⟩
   · exact bSymbolMinDist_eq_zero_of_subsingleton hC
-  · refine Nat.sInf_eq_zero.2 (Or.inl ?_)
+  · refine Nat.sInf_eq_zero.mpr (Or.inl ?_)
     exact ⟨x, hx, y, hy, hxy, bSymbolDist_zero_width x y⟩
 
 /-- Monotonicity of `TauCeti.bSymbolMinDist` in `b`. -/
@@ -362,7 +367,7 @@ theorem bSymbolMinDist_lt_succ {F : Type*} [Field F] [DecidableEq F] {n r : ℕ}
           bSymbolWeight_mono (Nat.le_succ r) c
         omega
       let p : C →ₗ[F] (Fin r → F) :=
-        { toFun := fun x j ↦ x.1 ⟨j.1, lt_trans j.2 hrn⟩
+        { toFun := fun x j ↦ x.val ⟨j.val, lt_trans j.isLt hrn⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hker : LinearMap.ker p ≠ ⊥ := by
@@ -378,14 +383,14 @@ theorem bSymbolMinDist_lt_succ {F : Type*} [Field F] [DecidableEq F] {n r : ℕ}
       have h0_not : (⟨0, hnpos⟩ : Fin n) ∉ bSymbolSupport r x₀ := by
         intro hmem
         obtain ⟨j, hj⟩ := mem_bSymbolSupport_iff.mp hmem
-        have hjlt : (j : ℕ) < r := j.2
+        have hjlt : (j : ℕ) < r := j.isLt
         have hjidx : ((cyclicShiftPerm n ^ (j : ℕ)) ⟨0, hnpos⟩ : ℕ) = (j : ℕ) := by
           rw [cyclicShiftPerm_pow_apply_val]
           simp [Nat.mod_eq_of_lt (hjlt.trans hrn)]
         have hpj : p ⟨x₀, hx₀C⟩ j = 0 := congrFun (LinearMap.mem_ker.mp hx₀ker) j
         apply hj
         have hfin : (cyclicShiftPerm n ^ (j : ℕ)) ⟨0, hnpos⟩ =
-            ⟨(j : ℕ), lt_trans j.2 hrn⟩ := Fin.ext hjidx
+            ⟨(j : ℕ), lt_trans j.isLt hrn⟩ := Fin.ext hjidx
         rwa [hfin]
       have hnorm_lt : bSymbolWeight r x₀ < n := by
         rw [← card_bSymbolSupport]
@@ -437,7 +442,7 @@ theorem bSymbolWeightDistribution_eq_weightDistribution_image (hb : 1 ≤ b)
   rw [bSymbolWeightDistribution_def, Set.weightDistribution_def]
   refine Nat.card_congr ?_
   refine Equiv.ofBijective
-    (fun x ↦ ⟨bSymbolRead b n x.1, ⟨x.1, x.2.1, rfl⟩, x.2.2⟩) ⟨?_, ?_⟩
+    (fun x ↦ ⟨bSymbolRead b n x.val, ⟨x.val, x.property.1, rfl⟩, x.property.2⟩) ⟨?_, ?_⟩
   · intro x y hxy
     exact Subtype.ext (bSymbolRead_injective hb n α (congrArg Subtype.val hxy))
   · rintro ⟨_, ⟨x, hx, rfl⟩, hxw⟩
@@ -447,7 +452,7 @@ theorem bSymbolWeightDistribution_eq_weightDistribution_image (hb : 1 ≤ b)
 theorem bSymbolWeightDistribution_eq_zero_of_card_lt {w : ℕ} (hw : n < w) :
     bSymbolWeightDistribution b C w = 0 := by
   rw [bSymbolWeightDistribution_def, Nat.card_eq_zero]
-  exact Or.inl ⟨fun x ↦ ((bSymbolWeight_le b x.1).trans_lt hw).ne x.2.2⟩
+  exact Or.inl ⟨fun x ↦ ((bSymbolWeight_le b x.val).trans_lt hw).ne x.property.2⟩
 
 /-- When `1 ≤ b`, any code containing `0` has exactly one word of `b`-symbol weight `0`. -/
 theorem bSymbolWeightDistribution_zero (hb : 1 ≤ b) (h0 : 0 ∈ C) :
@@ -466,7 +471,7 @@ theorem bSymbolWeightDistribution_one (C : Set (Fin n → α)) (w : ℕ) :
 theorem bSymbolWeightDistribution_ne_zero_iff (hC : C.Finite) {b w : ℕ} :
     bSymbolWeightDistribution b C w ≠ 0 ↔ ∃ x ∈ C, bSymbolWeight b x = w := by
   rw [bSymbolWeightDistribution_eq_card_filter hC, Ne, Finset.card_eq_zero, ← Ne,
-    ← Finset.nonempty_iff_ne_empty]
+    Finset.ne_empty_iff_nonempty]
   simp [Finset.Nonempty]
 
 /-- The `b`-symbol weight distribution of a finite code sums to `Nat.card C`. -/

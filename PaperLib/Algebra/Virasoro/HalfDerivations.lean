@@ -38,6 +38,12 @@ field `K` of characteristic zero:
 * `LieAlgebra.Virasoro.exists_eq_smul_id_of_isDeltaDerivation_inv_two`,
   `LieAlgebra.Virasoro.deltaDerivationSubmodule_inv_two_eq_span_id`,
   `LieAlgebra.Virasoro.not_isTransposedPoissonAlgebra`.
+
+## References
+
+* Zarina Shermatova, *Transposed Poisson structures on the extended Schr\"odinger-Virasoro and
+  the original deformative Schr\"odinger-Virasoro algebras*, arXiv:2408.14160 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -95,12 +101,12 @@ theorem mem_grading_iff {n : ℤ} {x : Virasoro K} :
     constructor
     · rintro ⟨r, rfl⟩
       refine ⟨fun m hm ↦ ?_, by simp⟩
-      rw [smul_mode, d_mode, Finsupp.smul_apply, Finsupp.single_eq_of_ne hm, smul_zero]
+      rw [smul_mode, d_mode, smul_apply, Finsupp.single_eq_of_ne hm, smul_zero]
     · intro ⟨hmode, hcent⟩
       refine ⟨x.mode n, Virasoro.ext (Finsupp.ext fun m ↦ ?_) ?_⟩
       · by_cases hm : m = n
         · subst hm; simp
-        · rw [smul_mode, d_mode, Finsupp.smul_apply, Finsupp.single_eq_of_ne hm,
+        · rw [smul_mode, d_mode, smul_apply, Finsupp.single_eq_of_ne hm,
             smul_zero, hmode m hm]
       · simp [hcent hn]
 
@@ -231,7 +237,7 @@ private lemma gradingDecomp_right_inv (y : ⨁ n : ℤ, grading K n) :
       by_cases hm : m = 0
       · subst hm; simp
       · rw [add_mode, smul_mode, smul_mode, d_mode, c_mode, smul_zero, add_zero,
-          Finsupp.smul_apply, Finsupp.single_eq_of_ne hm, smul_zero, hmode m hm]
+          smul_apply, Finsupp.single_eq_of_ne hm, smul_zero, hmode m hm]
     conv_lhs => rw [hv_eq]
     rw [map_add, map_smul, map_smul, gradingDecomp_d, gradingDecomp_c, ← map_smul, ← map_smul,
       ← map_add]
@@ -241,7 +247,7 @@ private lemma gradingDecomp_right_inv (y : ⨁ n : ℤ, grading K n) :
       refine Virasoro.ext (Finsupp.ext fun m ↦ ?_) (by simp [hcent hn])
       by_cases hm : m = n
       · subst hm; simp
-      · rw [smul_mode, d_mode, Finsupp.smul_apply, Finsupp.single_eq_of_ne hm,
+      · rw [smul_mode, d_mode, smul_apply, Finsupp.single_eq_of_ne hm,
           smul_zero, hmode m hm]
     conv_lhs => rw [hv_eq]
     rw [map_smul, gradingDecomp_d, ← map_smul]
@@ -269,7 +275,7 @@ noncomputable instance instGradedLieAlgebraGrading : GradedLieAlgebra (grading K
       rw [Finsupp.sum_apply, Finsupp.sum]
       refine Finset.sum_eq_zero fun b hb ↦ ?_
       have hbn : b = n := by_contra fun h ↦ (Finsupp.mem_support_iff.mp hb) (hyn b h)
-      rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne (by omega), smul_zero]
+      rw [smul_apply, Finsupp.single_eq_of_ne (by omega), smul_zero]
     · rw [lie_central, Finsupp.sum]
       refine Finset.sum_eq_zero fun a ha ↦ ?_
       have ham : a = m := by_contra fun h ↦ (Finsupp.mem_support_iff.mp ha) (hxm a h)
@@ -356,7 +362,7 @@ private lemma eq_of_homog_d {j : ℤ} {φ : Virasoro K →ₗ[K] Virasoro K}
   refine ⟨Virasoro.ext (Finsupp.ext fun k ↦ ?_) (by simp), hcent⟩
   by_cases hk : k = n + j
   · subst hk; simp
-  · rw [add_mode, smul_mode, smul_mode, d_mode, c_mode, smul_zero, add_zero, Finsupp.smul_apply,
+  · rw [add_mode, smul_mode, smul_mode, d_mode, c_mode, smul_zero, add_zero, smul_apply,
       Finsupp.single_eq_of_ne hk, smul_zero, hmode k hk]
 
 private lemma bracket_homog_d_d {j : ℤ} {φ : Virasoro K →ₗ[K] Virasoro K}
@@ -369,16 +375,16 @@ private lemma bracket_homog_d_d {j : ℤ} {φ : Virasoro K →ₗ[K] Virasoro K}
   have hn := (eq_of_homog_d hφ n).1
   have hmn := (eq_of_homog_d hφ (m + n)).1
   have hmode := congrArg (fun v : Virasoro K ↦ v.mode (m + n + j)) h
-  rw [smul_mode, Finsupp.smul_apply, smul_eq_mul, add_mode, lie_d] at hmode
+  rw [smul_mode, smul_apply, smul_eq_mul, add_mode, lie_d] at hmode
   rw [map_add φ, map_zsmul φ] at hmode
   rw [add_mode, zsmul_mode] at hmode
   have hc_mode : (φ (c K)).mode (m + n + j) = 0 := by
-    rw [mem_center_iff.mp (map_c_mem_center hφ.1), Finsupp.zero_apply]
+    rw [mem_center_iff.mp (map_c_mem_center hφ.1), zero_apply]
   have hlhs_c : (φ (if m + n = 0 then algebraMap ℚ K (centralCoeff m) • c K else 0)).mode
       (m + n + j) = 0 := by
     split_ifs <;> simp [hc_mode]
-  rw [Finsupp.add_apply, hlhs_c, add_zero, hmn, add_mode, smul_mode, smul_mode, d_mode, c_mode,
-    smul_zero, add_zero, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_eq_same,
+  rw [add_apply, hlhs_c, add_zero, hmn, add_mode, smul_mode, smul_mode, d_mode, c_mode,
+    smul_zero, add_zero, smul_apply, smul_apply, Finsupp.single_eq_same,
     smul_eq_mul, mul_one, zsmul_eq_mul] at hmode
   conv_rhs at hmode => rw [hm, hn]
   simp only [add_lie, smul_lie, lie_add, lie_smul, lie_c_left, lie_c_right, smul_zero, add_zero,
@@ -390,7 +396,7 @@ private lemma bracket_homog_d_d {j : ℤ} {φ : Virasoro K →ₗ[K] Virasoro K}
   have hc2 : (if m + n + j = 0 then algebraMap ℚ K (centralCoeff m) • c K else 0).mode
       (m + n + j) = 0 := by
     split_ifs <;> simp
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, hc1, hc2, d_mode, Finsupp.single_eq_same,
+  simp only [add_apply, smul_apply, hc1, hc2, d_mode, Finsupp.single_eq_same,
     smul_eq_mul, add_zero, mul_one, zsmul_eq_mul] at hmode
   push_cast at hmode ⊢
   linear_combination hmode

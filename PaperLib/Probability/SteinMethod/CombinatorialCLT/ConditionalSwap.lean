@@ -20,6 +20,11 @@ $W(\pi) = \sum_{i = 1}^n a_{i, \pi(i)}$ under `Equiv.Perm.uniformMeasure (Fin n)
 - `ProbabilityTheory.integral_cond_swap`,
   `ProbabilityTheory.integral_permLinearStat_mul_eq_cond_swap`,
   `ProbabilityTheory.bolthausen_linear_term_eq`, `ProbabilityTheory.integral_bilinear_off_sq_le`.
+
+## References
+
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

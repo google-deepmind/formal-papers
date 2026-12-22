@@ -46,6 +46,12 @@ establishes the necessity direction of Hautus's strong detectability theorem:
 - `Matrix.isStrongEstimator_of_observer_eq`, `Matrix.isStronglyDetectable_of_observer_tendsto`,
   `Matrix.isStronglyDetectable_of_isStrongEstimator`,
   `Matrix.isMinimumPhase_of_zero_output_tendsto`.
+
+## References
+
+* He Kong, Salah Sukkarieh, Travis J. Arnold, Tianshi Chen, Biqiang Mu, et al., *Identifiability
+  Analysis of Noise Covariances for LTI Stochastic Systems with Unknown Inputs*,
+  arXiv:2209.07104 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,10 +271,12 @@ section AlgebraicCharacterizations
 
 variable {n q p : Type*} [Fintype n] [Fintype q]
 
-private lemma rank_augmented_rankMatching (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+omit [Fintype q] in
+private lemma rank_augmented_rankMatching [Finite q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
     (D : Matrix p q ℝ) :
     (fromRows (fromBlocks (C * B) D D 0) (fromCols B (0 : Matrix n q ℝ))).rank =
       D.rank + (fromRows B D).rank := by
+  let := Fintype.ofFinite q
   let W : Matrix (p ⊕ p) (q ⊕ q) ℝ := fromBlocks (C * B) D D 0
   let Atop : Matrix ((p ⊕ p) ⊕ n) (q ⊕ q) ℝ := fromRows W (fromCols B 0)
   let Mtarget : Matrix (p ⊕ (n ⊕ p)) (q ⊕ q) ℝ :=
@@ -313,7 +321,7 @@ private lemma rank_augmented_rankMatching (B : Matrix n q ℝ) (C : Matrix p n �
   let φ : (q ⊕ q → ℝ) ≃ₗ[ℝ] (q ⊕ q → ℝ) := LinearEquiv.funCongrLeft ℝ ℝ (Equiv.sumComm q q)
   have hcomp : ψ.toLinearMap ∘ₗ Atop.mulVecLin ∘ₗ φ.toLinearMap = Mtarget.mulVecLin := by
     ext x (i | i | i)
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, mulVecLin_apply, ψ, φ, Atop, W,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply, ψ, φ, Atop, W,
         Mtarget, LinearEquiv.funCongrLeft_apply]
       have h1 : (fromRows (fromBlocks (C * B) D D 0) (fromCols B (0 : Matrix n q ℝ)) *ᵥ
           (x ∘ Equiv.sumComm q q)) (Sum.inl (Sum.inl i)) =
@@ -332,21 +340,22 @@ private lemma rank_augmented_rankMatching (B : Matrix n q ℝ) (C : Matrix p n �
       rw [h1, h2, h3, mulVec_mulVec]
       simp only [Pi.add_apply]
       ring
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, mulVecLin_apply, ψ, φ, Atop,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply, ψ, φ, Atop,
         Mtarget, LinearEquiv.funCongrLeft_apply, fromRows_mulVec, fromBlocks_mulVec,
         fromCols_mulVec, zero_mulVec, zero_add, add_zero]
       rfl
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, mulVecLin_apply, ψ, φ, Atop, W,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply, ψ, φ, Atop, W,
         Mtarget, LinearEquiv.funCongrLeft_apply, fromRows_mulVec, fromBlocks_mulVec,
         zero_mulVec, zero_add, add_zero]
       rfl
   have hrange : (LinearMap.range Atop.mulVecLin).map ψ.toLinearMap =
       LinearMap.range Mtarget.mulVecLin := by
     rw [← hcomp, LinearMap.range_comp, LinearMap.range_comp, φ.range, Submodule.map_top]
-  calc Atop.rank = Module.finrank ℝ (LinearMap.range Atop.mulVecLin) := rfl
+  calc Atop.rank = Module.finrank ℝ (LinearMap.range Atop.mulVecLin) :=
+        (Matrix.finrank_range_mulVecLin Atop).symm
     _ = Module.finrank ℝ ((LinearMap.range Atop.mulVecLin).map ψ.toLinearMap) :=
           (ψ.finrank_map_eq _).symm
-    _ = Mtarget.rank := by rw [hrange]; rfl
+    _ = Mtarget.rank := by rw [hrange, Matrix.finrank_range_mulVecLin]
     _ = D.rank + (fromRows B D).rank := rank_fromBlocks_zero D (fromRows B D)
 
 /-- **Kernel characterization of rank matching**: `IsRankMatching B C D` holds if and only if
@@ -373,10 +382,10 @@ theorem isRankMatching_iff_ker_le {B : Matrix n q ℝ} {C : Matrix p n ℝ} {D :
   have haug : Atop.rank = D.rank + (fromRows B D).rank := rank_augmented_rankMatching B C D
   have hW_rk : W.rank + Module.finrank ℝ (LinearMap.ker W.mulVecLin) =
       Module.finrank ℝ (q ⊕ q → ℝ) := by
-    simpa only [Matrix.rank] using W.mulVecLin.finrank_range_add_finrank_ker
+    simpa only [Matrix.finrank_range_mulVecLin] using W.mulVecLin.finrank_range_add_finrank_ker
   have hA_rk : Atop.rank + Module.finrank ℝ (LinearMap.ker Atop.mulVecLin) =
       Module.finrank ℝ (q ⊕ q → ℝ) := by
-    simpa only [Matrix.rank] using Atop.mulVecLin.finrank_range_add_finrank_ker
+    simpa only [Matrix.finrank_range_mulVecLin] using Atop.mulVecLin.finrank_range_add_finrank_ker
   constructor
   · intro hrm d₀ d₁ hD0 hCBD
     have hWA : W.rank = Atop.rank := (isRankMatching_iff.mp hrm).trans haug.symm
@@ -435,8 +444,8 @@ theorem isRankMatching_iff_exists_mul_eq [Fintype p] {B : Matrix n q ℝ} {C : M
       simp [Atop]
     have hfin : Module.finrank ℝ (LinearMap.range Wᵀ.mulVecLin) =
         Module.finrank ℝ (LinearMap.range Atopᵀ.mulVecLin) := by
-      change Wᵀ.rank = Atopᵀ.rank
-      rw [rank_transpose, rank_transpose]
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, rank_transpose,
+        rank_transpose]
       exact hrank
     have hrange_eq : LinearMap.range Wᵀ.mulVecLin = LinearMap.range Atopᵀ.mulVecLin :=
       Submodule.eq_of_le_of_finrank_eq hrange_le hfin
@@ -486,11 +495,11 @@ theorem rank_rosenbrockSystemMatrix_eq_iff [Finite p] [DecidableEq n] {A : Matri
   have hMz_rk : Mz.rank + Module.finrank ℂ (LinearMap.ker Mz.mulVecLin) =
       Fintype.card n + Fintype.card q := by
     have h := Mz.mulVecLin.finrank_range_add_finrank_ker
-    rwa [← Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at h
+    rwa [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at h
   have hBD_null : (fromRows B D).rank + Module.finrank ℂ (LinearMap.ker BDℂ.mulVecLin) =
       Fintype.card q := by
     have h := BDℂ.mulVecLin.finrank_range_add_finrank_ker
-    rwa [← Matrix.rank, hBD_rk, Module.finrank_fintype_fun_eq_card] at h
+    rwa [Matrix.finrank_range_mulVecLin, hBD_rk, Module.finrank_fintype_fun_eq_card] at h
   have hmap_emb : ∀ v : q → ℂ, v ∈ LinearMap.ker BDℂ.mulVecLin →
       Sum.elim (0 : n → ℂ) v ∈ LinearMap.ker Mz.mulVecLin := fun v hv ↦ by
     rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
@@ -502,7 +511,7 @@ theorem rank_rosenbrockSystemMatrix_eq_iff [Finite p] [DecidableEq n] {A : Matri
       mulVec_zero, zero_sub, hBv, neg_zero, mulVec_zero, zero_add, hDv]
     ext (i | i) <;> rfl
   let emb : LinearMap.ker BDℂ.mulVecLin →ₗ[ℂ] LinearMap.ker Mz.mulVecLin :=
-    { toFun := fun v ↦ ⟨Sum.elim 0 v.1, hmap_emb v.1 v.2⟩
+    { toFun := fun v ↦ ⟨Sum.elim 0 v.val, hmap_emb v.val v.property⟩
       map_add' := fun v₁ v₂ ↦ Subtype.ext (by ext (i | j) <;> simp)
       map_smul' := fun c v ↦ Subtype.ext (by ext (i | j) <;> simp) }
   have hemb_inj : Function.Injective emb := fun v₁ v₂ h ↦

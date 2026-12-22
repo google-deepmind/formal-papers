@@ -41,6 +41,11 @@ explicit finite- and infinite-dimensional non-vacuity and sharpness witnesses.
   `not_isParsevalFrame_mercedesBenzTensorFrame`, `not_isRieszSequence_mercedesBenzTensorFrame`,
   `isParsevalFrame_tmul_zero_bot_and_not_exists_isHilbertFrame`,
   `exists_redundant_hilbertFrame_tmul_lp_nat`.
+
+## References
+
+* Nabin Kumar Sahu, Vishesh Kumar, *Dynamical Representation of Frames in Tensor Product of
+  Hardy Spaces*, arXiv:2308.11330 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

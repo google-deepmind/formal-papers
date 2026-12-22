@@ -3,7 +3,6 @@ module
 public import PaperLib.Combinatorics.Domination.Basic
 public import PaperLib.Combinatorics.SimpleGraph.Complemented
 public import PaperLib.GroupTheory.Semigroup.StrongSemilattice
-public import PaperLib.NumberTheory.PseudoCographsPolar.ZeroDivisorGraph
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 
@@ -16,17 +15,17 @@ import Mathlib.Data.Fintype.Powerset
 This module develops zero-divisor sets `Semigroup.zeroDivisors` and
 `Semigroup.nonZeroZeroDivisors`, the Anderson–Livingston–DeMeyer zero-divisor graph
 `Semigroup.zeroDivisorGraph S` for any commutative semigroup with zero `S`
-(`[SemigroupWithZero S] [IsMulCommutative S]`), multiplicative-equivalence functoriality, the
-compatibility bridge to `SimpleGraph.zeroDivisorGraph M`, nonempty `Finset` semigroup products
-`Semigroup.finsetProd`, zero/one/monoid instances on `Semigroup.InfSemigroup Y` and the
-power-set semigroup $\mathcal{P}(X) = \mathrm{InfSemigroup}(\mathcal{P}(X))$, the distance,
-connectivity, diameter, and closed-neighborhood union laws of DeMeyer–DeMeyer, and strictly
-non-unital proper-powerset semigroup witnesses `Semigroup.NonUnitalPowerset`.
+(`[SemigroupWithZero S] [IsMulCommutative S]`), multiplicative-equivalence functoriality,
+nonempty `Finset` semigroup products `Semigroup.finsetProd`, zero/one/monoid instances on
+`Semigroup.InfSemigroup Y` and the power-set semigroup
+$\mathcal{P}(X) = \mathrm{InfSemigroup}(\mathcal{P}(X))$, the distance, connectivity, diameter,
+and closed-neighborhood union laws of DeMeyer–DeMeyer, and strictly non-unital proper-powerset
+semigroup witnesses `Semigroup.NonUnitalPowerset`.
 
 ## Main declarations
 
 - `Semigroup.zeroDivisors`, `Semigroup.nonZeroZeroDivisors`, `Semigroup.zeroDivisorGraph`,
-  `MulEquiv.semigroupZeroDivisorGraphIso`, `SimpleGraph.semigroupZeroDivisorGraphIsoRing`.
+  `MulEquiv.semigroupZeroDivisorGraphIso`.
 - `Semigroup.finsetProd`, `Semigroup.finsetProd_union_disjoint`,
   `Semigroup.finsetProd_mul_finsetProd_of_idem`.
 - `Semigroup.InfSemigroup.instZero`, `Semigroup.InfSemigroup.instOne`,
@@ -42,11 +41,15 @@ non-unital proper-powerset semigroup witnesses `Semigroup.NonUnitalPowerset`.
   `Semigroup.zeroDivisorGraph_diam_le_three`,
   `Semigroup.exists_neighborSet_union_subset_closedNeighborSet`.
 - `Semigroup.NonUnitalPowerset`, `Semigroup.nonUnitalPowersetZeroDivisorGraphIso`,
-  `Semigroup.nonUnitalPowerset_no_identity`,
-  `Semigroup.nonUnitalFinThreeSet_connected_and_hasUniqueComplement_witness`.
+  `Semigroup.nonUnitalPowerset_no_identity`.
+
+## References
+
+* Anagha Khiste, Ganesh Tarte, Vinayak Joshi, *A Proof of the Conjecture on complemented
+  zero-divisor graphs of semigroups*, arXiv:2604.15535 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Zero Divisors and Zero-Divisor Graphs of Semigroups with Zero -/
 
@@ -58,7 +61,7 @@ variable {S : Type*} [SemigroupWithZero S]
 
 variable (S) in
 /-- The set $Z(S) = \{a \in S \mid \exists b \ne 0,\; a b = 0\}$ of zero divisors of `S`. -/
-def zeroDivisors : Set S :=
+@[expose] def zeroDivisors : Set S :=
   {a : S | ∃ b ≠ 0, a * b = 0}
 
 variable (S) in
@@ -75,7 +78,7 @@ theorem mem_zeroDivisors_iff {a : S} :
 variable (S) in
 /-- The set $Z^*(S) = \{a \in S \mid a \ne 0 \wedge \exists b \ne 0,\; a b = 0\}$ of nonzero
 zero divisors of `S`. -/
-def nonZeroZeroDivisors : Set S :=
+@[expose] def nonZeroZeroDivisors : Set S :=
   {a : S | a ≠ 0 ∧ ∃ b ≠ 0, a * b = 0}
 
 variable (S) in
@@ -125,7 +128,8 @@ theorem mul_mem_zeroDivisors_left {r : S} (a : S) (hr : r ∈ Semigroup.zeroDivi
   obtain ⟨b, hb0, hrb⟩ := hr
   exact ⟨b, hb0, by rw [mul_assoc, hrb, mul_zero]⟩
 
-/-- Helper constructor for `Semigroup.nonZeroZeroDivisors` from `a ≠ 0`, `b ≠ 0`, `a * b = 0`. -/
+/-- Helper constructor for `Semigroup.nonZeroZeroDivisors` from `a ≠ 0`, `b ≠ 0`,
+`a * b = 0`. -/
 theorem mem_nonZeroZeroDivisors_of_mul_eq_zero {a b : S} (ha : a ≠ 0) (hb : b ≠ 0)
     (hab : a * b = 0) : a ∈ Semigroup.nonZeroZeroDivisors S :=
   ⟨ha, b, hb, hab⟩
@@ -154,28 +158,28 @@ theorem mul_mem_zeroDivisors_right {r : S} (a : S) (hr : r ∈ Semigroup.zeroDiv
   mul_comm' r a ▸ mul_mem_zeroDivisors_left a hr
 
 variable (S) in
-/-- The Anderson–Livingston–DeMeyer zero-divisor graph `G(S)` on `Semigroup.nonZeroZeroDivisors S`,
-where distinct vertices `x ≠ y` are adjacent iff `x * y = 0`. -/
-def zeroDivisorGraph : SimpleGraph (Semigroup.nonZeroZeroDivisors S) where
-  Adj x y := x ≠ y ∧ x.1 * y.1 = 0
-  symm := ⟨fun x y ⟨hne, hmul⟩ ↦ ⟨hne.symm, mul_comm' x.1 y.1 ▸ hmul⟩⟩
+/-- The Anderson–Livingston–DeMeyer zero-divisor graph `G(S)` on
+`Semigroup.nonZeroZeroDivisors S`, where distinct `x ≠ y` are adjacent iff `x * y = 0`. -/
+@[expose] def zeroDivisorGraph : SimpleGraph (Semigroup.nonZeroZeroDivisors S) where
+  Adj x y := x ≠ y ∧ x.val * y.val = 0
+  symm := ⟨fun x y ⟨hne, hmul⟩ ↦ ⟨hne.symm, mul_comm' x.val y.val ▸ hmul⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
 variable (S) in
 /-- Definitional expansion of `Semigroup.zeroDivisorGraph`. -/
 theorem zeroDivisorGraph_def (x y : Semigroup.nonZeroZeroDivisors S) :
-    (Semigroup.zeroDivisorGraph S).Adj x y = (x ≠ y ∧ x.1 * y.1 = 0) :=
+    (Semigroup.zeroDivisorGraph S).Adj x y = (x ≠ y ∧ x.val * y.val = 0) :=
   rfl
 
 /-- Logical characterization of adjacency in `Semigroup.zeroDivisorGraph S`. -/
 @[simp, grind =]
 theorem zeroDivisorGraph_adj {x y : Semigroup.nonZeroZeroDivisors S} :
-    (Semigroup.zeroDivisorGraph S).Adj x y ↔ x ≠ y ∧ x.1 * y.1 = 0 :=
+    (Semigroup.zeroDivisorGraph S).Adj x y ↔ x ≠ y ∧ x.val * y.val = 0 :=
   Iff.rfl
 
 /-- Adjacency in `Semigroup.zeroDivisorGraph S` in terms of distinct underlying elements. -/
 theorem zeroDivisorGraph_adj_iff_val_ne {x y : Semigroup.nonZeroZeroDivisors S} :
-    (Semigroup.zeroDivisorGraph S).Adj x y ↔ x.1 ≠ y.1 ∧ x.1 * y.1 = 0 := by
+    (Semigroup.zeroDivisorGraph S).Adj x y ↔ x.val ≠ y.val ∧ x.val * y.val = 0 := by
   rw [zeroDivisorGraph_adj, ne_eq, Subtype.ext_iff]
 
 variable (S) in
@@ -206,7 +210,8 @@ theorem map_zero_of_semigroupWithZero (e : S ≃* T) : e (0 : S) = 0 := by
 theorem mem_zeroDivisors_semigroup_iff (e : S ≃* T) {a : S} :
     e a ∈ Semigroup.zeroDivisors T ↔ a ∈ Semigroup.zeroDivisors S := by
   simp only [Semigroup.mem_zeroDivisors_iff]
-  refine ⟨fun ⟨b, hb0, hmul⟩ ↦ ⟨e.symm b, ?_, ?_⟩, fun ⟨b, hb0, hmul⟩ ↦ ⟨e b, ?_, ?_⟩⟩
+  refine ⟨fun ⟨b, hb0, hmul⟩ ↦ ⟨e.symm b, ?_, ?_⟩,
+    fun ⟨b, hb0, hmul⟩ ↦ ⟨e b, ?_, ?_⟩⟩
   · intro h0
     apply hb0
     simpa [map_zero_of_semigroupWithZero] using congrArg e h0
@@ -233,14 +238,14 @@ variable {S T U : Type*} [SemigroupWithZero S] [IsMulCommutative S]
 
 /-- A semigroup isomorphism `e : S ≃* T` induces a graph isomorphism between
 `Semigroup.zeroDivisorGraph S` and `Semigroup.zeroDivisorGraph T`. -/
-def semigroupZeroDivisorGraphIso (e : S ≃* T) :
+@[expose] def semigroupZeroDivisorGraphIso (e : S ≃* T) :
     Semigroup.zeroDivisorGraph S ≃g Semigroup.zeroDivisorGraph T where
-  toFun x := ⟨e x.1, e.mem_nonZeroZeroDivisors_semigroup_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.mem_nonZeroZeroDivisors_semigroup_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.mem_nonZeroZeroDivisors_semigroup_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.mem_nonZeroZeroDivisors_semigroup_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' {x y} := by
-    change (Semigroup.zeroDivisorGraph T).Adj ⟨e x.1, _⟩ ⟨e y.1, _⟩ ↔ _
+    change (Semigroup.zeroDivisorGraph T).Adj ⟨e x.val, _⟩ ⟨e y.val, _⟩ ↔ _
     rw [Semigroup.zeroDivisorGraph_adj_iff_val_ne, Semigroup.zeroDivisorGraph_adj_iff_val_ne,
       ← map_mul, e.injective.ne_iff]
     refine and_congr_right fun _ ↦ ⟨fun h ↦ e.injective ?_, fun h ↦ ?_⟩
@@ -251,7 +256,8 @@ def semigroupZeroDivisorGraphIso (e : S ≃* T) :
 @[simp]
 theorem semigroupZeroDivisorGraphIso_apply (e : S ≃* T)
     (x : Semigroup.nonZeroZeroDivisors S) :
-    e.semigroupZeroDivisorGraphIso x = ⟨e x.1, e.mem_nonZeroZeroDivisors_semigroup_iff.mpr x.2⟩ :=
+    e.semigroupZeroDivisorGraphIso x =
+      ⟨e x.val, e.mem_nonZeroZeroDivisors_semigroup_iff.mpr x.property⟩ :=
   rfl
 
 /-- Inverse evaluation of `MulEquiv.semigroupZeroDivisorGraphIso`. -/
@@ -259,7 +265,7 @@ theorem semigroupZeroDivisorGraphIso_apply (e : S ≃* T)
 theorem semigroupZeroDivisorGraphIso_symm_apply (e : S ≃* T)
     (y : Semigroup.nonZeroZeroDivisors T) :
     e.semigroupZeroDivisorGraphIso.symm y =
-      ⟨e.symm y.1, e.symm.mem_nonZeroZeroDivisors_semigroup_iff.mpr y.2⟩ :=
+      ⟨e.symm y.val, e.symm.mem_nonZeroZeroDivisors_semigroup_iff.mpr y.property⟩ :=
   rfl
 
 /-- The identity equivalence induces the identity zero-divisor graph isomorphism. -/
@@ -283,38 +289,6 @@ end Commutative
 
 end MulEquiv
 
-namespace SimpleGraph
-
-/-- Canonical compatibility isomorphism identifying `Semigroup.zeroDivisorGraph M` with
-`SimpleGraph.zeroDivisorGraph M` whenever `M` is a `[CommMonoidWithZero M]`. -/
-def semigroupZeroDivisorGraphIsoRing (M : Type*) [CommMonoidWithZero M] :
-    Semigroup.zeroDivisorGraph M ≃g SimpleGraph.zeroDivisorGraph M where
-  toFun x := ⟨x.1, x.2⟩
-  invFun y := ⟨y.1, y.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_rel_iff' := by
-    intro x y
-    change ((⟨x.1, x.2⟩ : Ring.nonZeroZeroDivisors M) ≠ ⟨y.1, y.2⟩ ∧ x.1 * y.1 = 0) ↔
-      (x ≠ y ∧ x.1 * y.1 = 0)
-    simp only [ne_eq, Subtype.ext_iff]
-
-/-- Evaluation of `SimpleGraph.semigroupZeroDivisorGraphIsoRing`. -/
-@[simp]
-theorem semigroupZeroDivisorGraphIsoRing_apply (M : Type*) [CommMonoidWithZero M]
-    (x : Semigroup.nonZeroZeroDivisors M) :
-    (semigroupZeroDivisorGraphIsoRing M x).1 = x.1 :=
-  rfl
-
-/-- Inverse evaluation of `SimpleGraph.semigroupZeroDivisorGraphIsoRing`. -/
-@[simp]
-theorem semigroupZeroDivisorGraphIsoRing_symm_apply (M : Type*) [CommMonoidWithZero M]
-    (y : Ring.nonZeroZeroDivisors M) :
-    ((semigroupZeroDivisorGraphIsoRing M).symm y).1 = y.1 :=
-  rfl
-
-end SimpleGraph
-
 /-! ### 2. Nonempty `Finset` Products in Commutative Semigroups -/
 
 namespace Semigroup
@@ -325,7 +299,7 @@ variable {S ι : Type*}
 
 /-- Product $\prod_{i \in s} f(i)$ over a nonempty `Finset ι` in a commutative semigroup `S`
 without requiring a multiplicative identity element. -/
-noncomputable def finsetProd [Semigroup S] [IsMulCommutative S] (f : ι → S)
+@[expose] noncomputable def finsetProd [Semigroup S] [IsMulCommutative S] (f : ι → S)
     (s : Finset ι) (hs : s.Nonempty) : S :=
   let _ : CommSemigroup S := { mul_comm := mul_comm' }
   WithOne.recOneCoe (motive := fun _ ↦ S) (f hs.choose) id (∏ i ∈ s, (f i : WithOne S))
@@ -384,7 +358,8 @@ theorem finsetProd_insert_of_notMem [Semigroup S] [IsMulCommutative S] [Decidabl
 
 /-- Congruence of `Semigroup.finsetProd` on equal functions over the same finset. -/
 theorem finsetProd_congr [Semigroup S] [IsMulCommutative S] {s t : Finset ι}
-    (hst : s = t) (hs : s.Nonempty) (ht : t.Nonempty) {f g : ι → S} (hfg : ∀ i ∈ t, f i = g i) :
+    (hst : s = t) (hs : s.Nonempty) (ht : t.Nonempty) {f g : ι → S}
+    (hfg : ∀ i ∈ t, f i = g i) :
     finsetProd f s hs = finsetProd g t ht := by
   classical
   apply WithOne.coe_injective
@@ -459,7 +434,8 @@ theorem finsetProd_mul_finsetProd_of_idem [Semigroup S] [IsMulCommutative S] [De
     simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_cons]
     tauto
 
-/-- Absorption into `finsetProd`: if `a * f i = a` for every `i ∈ s`, then `a * finsetProd = a`. -/
+/-- Absorption into `finsetProd`: if `a * f i = a` for every `i ∈ s`, then
+`a * finsetProd = a`. -/
 theorem mul_finsetProd_eq_self [Semigroup S] [IsMulCommutative S]
     {a : S} {f : ι → S} {s : Finset ι} (hs : s.Nonempty) (habs : ∀ i ∈ s, a * f i = a) :
     a * finsetProd f s hs = a := by
@@ -510,7 +486,7 @@ end Semigroup
 namespace Semigroup.InfSemigroup
 
 /-- `Finite` instance for `Semigroup.InfSemigroup Y` when `Finite Y`. -/
-instance instFiniteInfSemigroup {Y : Type*} [Finite Y] : Finite (InfSemigroup Y) :=
+@[expose] instance instFiniteInfSemigroup {Y : Type*} [Finite Y] : Finite (InfSemigroup Y) :=
   Finite.of_injective InfSemigroup.val fun _ _ h ↦ InfSemigroup.ext h
 
 /-- Zero element `0 = ⟨⊥⟩` on `Semigroup.InfSemigroup Y` when `[Bot Y]`. -/
@@ -573,7 +549,8 @@ theorem mem_nonZeroZeroDivisors_set_iff {A : InfSemigroup (Set X)} :
     A ∈ Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X)) ↔
       A.val.Nonempty ∧ A.val ≠ Set.univ := by
   refine ⟨fun ⟨hA0, B, hB0, hmul⟩ ↦ ?_, fun ⟨hne, hnu⟩ ↦ ?_⟩
-  · refine ⟨Set.nonempty_iff_ne_empty.mpr fun he ↦ hA0 (InfSemigroup.ext he), fun hu ↦ hB0 ?_⟩
+  · refine ⟨Set.ne_empty_iff_nonempty.mp fun he ↦ hA0 (InfSemigroup.ext he),
+      fun hu ↦ hB0 ?_⟩
     apply InfSemigroup.ext
     have hmul' : A.val ∩ B.val = ∅ := congrArg InfSemigroup.val hmul
     simpa [hu] using hmul'
@@ -588,12 +565,12 @@ disjoint subsets. -/
 theorem zeroDivisorGraph_set_adj
     {u v : Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X))} :
     (Semigroup.zeroDivisorGraph (InfSemigroup (Set X))).Adj u v ↔
-      Disjoint u.1.val v.1.val := by
+      Disjoint u.val.val v.val.val := by
   rw [Semigroup.zeroDivisorGraph_adj, Set.disjoint_iff_inter_eq_empty]
   refine ⟨fun ⟨_, hmul⟩ ↦ congrArg InfSemigroup.val hmul,
     fun hinter ↦ ⟨?_, InfSemigroup.ext hinter⟩⟩
   rintro rfl
-  have hu : u.1.val.Nonempty := (mem_nonZeroZeroDivisors_set_iff.mp u.2).1
+  have hu : u.val.val.Nonempty := (mem_nonZeroZeroDivisors_set_iff.mp u.property).1
   rw [Set.inter_self] at hinter
   exact hu.ne_empty hinter
 
@@ -603,7 +580,7 @@ theorem zeroDivisorGraph_set_adj
 theorem zeroDivisorGraph_set_isOrthogonal_iff
     {u v : Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X))} :
     (Semigroup.zeroDivisorGraph (InfSemigroup (Set X))).IsOrthogonal u v ↔
-      v.1.val = (u.1.val)ᶜ := by
+      v.val.val = (u.val.val)ᶜ := by
   rw [SimpleGraph.isOrthogonal_iff, zeroDivisorGraph_set_adj]
   refine ⟨fun ⟨hdj, hno⟩ ↦ ?_, fun hcomp ↦ ⟨?_, fun w ⟨huw, hvw⟩ ↦ ?_⟩⟩
   · ext x
@@ -611,7 +588,7 @@ theorem zeroDivisorGraph_set_isOrthogonal_iff
     let S : Set X := {x}
     have hS_ne : S.Nonempty := Set.singleton_nonempty x
     have hS_nu : S ≠ Set.univ := fun hu ↦ by
-      obtain ⟨y, hy⟩ := (mem_nonZeroZeroDivisors_set_iff.mp u.2).1
+      obtain ⟨y, hy⟩ := (mem_nonZeroZeroDivisors_set_iff.mp u.property).1
       have hyS : y ∈ ({x} : Set X) := (Set.ext_iff.mp hu y).mpr (Set.mem_univ y)
       exact hxu (Set.mem_singleton_iff.mp hyS ▸ hy)
     let w : Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X)) :=
@@ -624,9 +601,9 @@ theorem zeroDivisorGraph_set_isOrthogonal_iff
     exact disjoint_compl_right
   · rw [zeroDivisorGraph_set_adj] at huw hvw
     rw [hcomp] at hvw
-    obtain ⟨x, hx⟩ := (mem_nonZeroZeroDivisors_set_iff.mp w.2).1
-    have h1 : x ∉ u.1.val := Set.disjoint_right.mp huw hx
-    have h2 : x ∈ u.1.val := by simpa using Set.disjoint_right.mp hvw hx
+    obtain ⟨x, hx⟩ := (mem_nonZeroZeroDivisors_set_iff.mp w.property).1
+    have h1 : x ∉ u.val.val := Set.disjoint_right.mp huw hx
+    have h2 : x ∈ u.val.val := by simpa using Set.disjoint_right.mp hvw hx
     exact h1 h2
 
 /-- Every vertex of `Semigroup.zeroDivisorGraph (InfSemigroup (Set X))` has a unique complement,
@@ -634,11 +611,12 @@ for an arbitrary type `X` (finite or infinite). -/
 theorem zeroDivisorGraph_set_hasUniqueComplement (X : Type*) :
     (Semigroup.zeroDivisorGraph (InfSemigroup (Set X))).HasUniqueComplement := by
   intro u
-  obtain ⟨hne, hnu⟩ := mem_nonZeroZeroDivisors_set_iff.mp u.2
-  have hc_ne : (u.1.val)ᶜ.Nonempty := Set.nonempty_compl.mpr hnu
-  have hc_nu : (u.1.val)ᶜ ≠ Set.univ := fun h ↦
-    hne.ne_empty (compl_compl u.1.val ▸ h ▸ Set.compl_univ)
-  refine ⟨⟨⟨u.1.valᶜ⟩, mem_nonZeroZeroDivisors_set_iff.mpr ⟨hc_ne, hc_nu⟩⟩, ?_, fun v hv ↦ ?_⟩
+  obtain ⟨hne, hnu⟩ := mem_nonZeroZeroDivisors_set_iff.mp u.property
+  have hc_ne : (u.val.val)ᶜ.Nonempty := Set.nonempty_compl.mpr hnu
+  have hc_nu : (u.val.val)ᶜ ≠ Set.univ := fun h ↦
+    hne.ne_empty (compl_compl u.val.val ▸ h ▸ Set.compl_univ)
+  refine ⟨⟨⟨u.val.valᶜ⟩, mem_nonZeroZeroDivisors_set_iff.mpr ⟨hc_ne, hc_nu⟩⟩, ?_,
+    fun v hv ↦ ?_⟩
   · dsimp only
     rw [zeroDivisorGraph_set_isOrthogonal_iff]
   · dsimp only at hv
@@ -664,13 +642,13 @@ theorem natCard_nonZeroZeroDivisors_set (X : Type*) [Finite X] :
   · let _ : Fintype X := Fintype.ofFinite X
     let e : Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X)) ≃
         {s : Finset X // s.Nonempty ∧ s ≠ Finset.univ} :=
-      { toFun := fun u ↦ ⟨u.1.val.toFinset, by
-          obtain ⟨hne, hnu⟩ := mem_nonZeroZeroDivisors_set_iff.mp u.2
+      { toFun := fun u ↦ ⟨u.val.val.toFinset, by
+          obtain ⟨hne, hnu⟩ := mem_nonZeroZeroDivisors_set_iff.mp u.property
           refine ⟨by simpa [Set.toFinset_nonempty] using hne, fun hu ↦ hnu ?_⟩
           ext x
           simpa using (Finset.ext_iff.mp hu x).mpr (Finset.mem_univ x)⟩
-        invFun := fun s ↦ ⟨⟨(s.1 : Set X)⟩, mem_nonZeroZeroDivisors_set_iff.mpr
-          ⟨Finset.coe_nonempty.mpr s.2.1, fun hu ↦ s.2.2 <| Finset.coe_injective <| by
+        invFun := fun s ↦ ⟨⟨(s.val : Set X)⟩, mem_nonZeroZeroDivisors_set_iff.mpr
+          ⟨Finset.coe_nonempty.mpr s.property.1, fun hu ↦ s.property.2 <| Finset.coe_injective <| by
             simpa using hu⟩⟩
         left_inv := fun u ↦ Subtype.ext (InfSemigroup.ext (by ext x; simp))
         right_inv := fun s ↦ Subtype.ext (by ext x; simp) }
@@ -682,12 +660,12 @@ theorem natCard_nonZeroZeroDivisors_set (X : Type*) [Finite X] :
       (Finset.univ_nonempty_iff.mpr hX).ne_empty h.symm
     let ebad : Bool ≃ {s : Finset X // ¬ (s.Nonempty ∧ s ≠ Finset.univ)} :=
       { toFun := fun b ↦ if b then ⟨∅, by simp⟩ else ⟨Finset.univ, by simp⟩
-        invFun := fun s ↦ decide (s.1 = ∅)
+        invFun := fun s ↦ decide (s.val = ∅)
         left_inv := fun b ↦ by cases b <;> simp [hne0.symm]
         right_inv := fun s ↦ Subtype.ext <| by
-          have hs := s.2
+          have hs := s.property
           simp only [not_and_or, Finset.not_nonempty_iff_eq_empty, not_ne_iff] at hs
-          by_cases h0 : s.1 = ∅
+          by_cases h0 : s.val = ∅
           · simp [h0]
           · dsimp only
             split_ifs with hc
@@ -698,7 +676,8 @@ theorem natCard_nonZeroZeroDivisors_set (X : Type*) [Finite X] :
     omega
   · rw [not_nonempty_iff] at hX
     have hempty : IsEmpty (Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X))) :=
-      ⟨fun u ↦ (mem_nonZeroZeroDivisors_set_iff.mp u.2).1.ne_empty (Subsingleton.elim u.1.val ∅)⟩
+      ⟨fun u ↦
+        (mem_nonZeroZeroDivisors_set_iff.mp u.property).1.ne_empty (Subsingleton.elim u.val.val ∅)⟩
     rw [Nat.card_eq_zero.mpr (Or.inl hempty), Nat.card_eq_zero.mpr (Or.inl hX)]
     norm_num
 
@@ -717,7 +696,7 @@ theorem zeroDivisorGraph_set_cliqueNum_eq (X : Type*) [Finite X] (hX : 2 ≤ Nat
           (hmem a).symm ▸ (hmem b).symm ▸ rfl
         omega⟩⟩
   have hinj : Function.Injective mkSingleton := fun x y h ↦ by
-    have hset : ({x} : Set X) = {y} := congrArg (fun u ↦ u.1.val) h
+    have hset : ({x} : Set X) = {y} := congrArg (fun u ↦ u.val.val) h
     simpa using (Set.singleton_eq_singleton_iff.mp hset)
   let s : Finset (Semigroup.nonZeroZeroDivisors (InfSemigroup (Set X))) :=
     Finset.univ.map ⟨mkSingleton, hinj⟩
@@ -731,19 +710,21 @@ theorem zeroDivisorGraph_set_cliqueNum_eq (X : Type*) [Finite X] (hX : 2 ≤ Nat
     simp only [mkSingleton]
     exact Set.disjoint_singleton.mpr fun hab ↦ huv (by subst hab; rfl)
   have hbdd :
-      ∀ k ∈ {n : ℕ | ∃ t, (Semigroup.zeroDivisorGraph (InfSemigroup (Set X))).IsNClique n t},
+      ∀ k ∈ {n : ℕ |
+          ∃ t, (Semigroup.zeroDivisorGraph (InfSemigroup (Set X))).IsNClique n t},
         k ≤ Fintype.card X := by
     rintro k ⟨t, ht, rfl⟩
-    have hchoice : ∀ v ∈ t, ∃ x : X, x ∈ v.1.val := fun v _ ↦
-      (mem_nonZeroZeroDivisors_set_iff.mp v.2).1
+    have hchoice : ∀ v ∈ t, ∃ x : X, x ∈ v.val.val := fun v _ ↦
+      (mem_nonZeroZeroDivisors_set_iff.mp v.property).1
     choose φ hφ using hchoice
     have hφ_inj : ∀ u (hu : u ∈ t) v (hv : v ∈ t), φ u hu = φ v hv → u = v := by
       intro u hu v hv heq
       by_contra hne
       have hadj := zeroDivisorGraph_set_adj.mp (ht hu hv hne)
       exact Set.disjoint_left.mp hadj (hφ u hu) (heq ▸ hφ v hv)
-    let f : t → X := fun u ↦ φ u.1 u.2
-    have hf_inj : Function.Injective f := fun u v h ↦ Subtype.ext (hφ_inj u.1 u.2 v.1 v.2 h)
+    let f : t → X := fun u ↦ φ u.val u.property
+    have hf_inj : Function.Injective f :=
+        fun u v h ↦ Subtype.ext (hφ_inj u.val u.property v.val v.property h)
     simpa using Fintype.card_le_of_injective f hf_inj
   refine le_antisymm (csSup_le ⟨Fintype.card X, s, hs_clique⟩ hbdd) ?_
   exact le_csSup ⟨Fintype.card X, hbdd⟩ ⟨s, hs_clique⟩
@@ -769,7 +750,7 @@ namespace Equiv
 
 /-- Any bijection `e : X ≃ Y` induces a multiplicative isomorphism between the power-set
 intersection semigroups `InfSemigroup (Set X)` and `InfSemigroup (Set Y)`. -/
-def infSemigroupSetMulEquiv {X Y : Type*} (e : X ≃ Y) :
+@[expose] def infSemigroupSetMulEquiv {X Y : Type*} (e : X ≃ Y) :
     Semigroup.InfSemigroup (Set X) ≃* Semigroup.InfSemigroup (Set Y) where
   toFun A := ⟨e '' A.val⟩
   invFun B := ⟨e.symm '' B.val⟩
@@ -813,41 +794,44 @@ theorem zeroDivisorGraph_edist_le_three (u v : Semigroup.nonZeroZeroDivisors S) 
     (Semigroup.zeroDivisorGraph S).edist u v ≤ 3 := by
   by_cases huv : u = v
   · subst huv; simp
-  by_cases hmul : u.1 * v.1 = 0
+  by_cases hmul : u.val * v.val = 0
   · have hadj : (Semigroup.zeroDivisorGraph S).Adj u v := ⟨huv, hmul⟩
     exact (SimpleGraph.edist_eq_one_iff_adj.mpr hadj).le.trans (by norm_num)
-  obtain ⟨a, ha0, hua⟩ := u.2.2
-  obtain ⟨b, hb0, hvb⟩ := v.2.2
+  obtain ⟨a, ha0, hua⟩ := u.property.2
+  obtain ⟨b, hb0, hvb⟩ := v.property.2
   let a' : Semigroup.nonZeroZeroDivisors S :=
-    ⟨a, mem_nonZeroZeroDivisors_of_mul_eq_zero ha0 u.2.1 (mul_comm' a u.1 ▸ hua)⟩
+    ⟨a, mem_nonZeroZeroDivisors_of_mul_eq_zero ha0 u.property.1 (mul_comm' a u.val ▸ hua)⟩
   let b' : Semigroup.nonZeroZeroDivisors S :=
-    ⟨b, mem_nonZeroZeroDivisors_of_mul_eq_zero hb0 v.2.1 (mul_comm' b v.1 ▸ hvb)⟩
+    ⟨b, mem_nonZeroZeroDivisors_of_mul_eq_zero hb0 v.property.1 (mul_comm' b v.val ▸ hvb)⟩
   by_cases hab : a * b = 0
   · by_cases hua_eq : u = a'
-    · have hub : u.1 * b'.1 = 0 := (congrArg Subtype.val hua_eq).symm ▸ hab
-      have hub_ne : u ≠ b' := fun h ↦ hmul ((congrArg Subtype.val h).symm ▸ mul_comm' v.1 _ ▸ hvb)
+    · have hub : u.val * b'.val = 0 := (congrArg Subtype.val hua_eq).symm ▸ hab
+      have hub_ne : u ≠ b' := fun h ↦
+        hmul ((congrArg Subtype.val h).symm ▸ mul_comm' v.val _ ▸ hvb)
       have hbv_ne : b' ≠ v := fun h ↦ hmul ((congrArg Subtype.val h) ▸ hub)
-      exact edist_le_three_of_adj_adj ⟨hub_ne, hub⟩ ⟨hbv_ne, mul_comm' b v.1 ▸ hvb⟩
+      exact edist_le_three_of_adj_adj ⟨hub_ne, hub⟩ ⟨hbv_ne, mul_comm' b v.val ▸ hvb⟩
     · by_cases hvb_eq : v = b'
-      · have hva : a'.1 * v.1 = 0 := (congrArg Subtype.val hvb_eq).symm ▸ hab
+      · have hva : a'.val * v.val = 0 := (congrArg Subtype.val hvb_eq).symm ▸ hab
         have hav_ne : a' ≠ v := fun h ↦ hmul ((congrArg Subtype.val h) ▸ hua)
         exact edist_le_three_of_adj_adj ⟨hua_eq, hua⟩ ⟨hav_ne, hva⟩
       · by_cases hab_eq : a' = b'
         · have hav_ne : a' ≠ v := fun h ↦ hmul ((congrArg Subtype.val h) ▸ hua)
           exact edist_le_three_of_adj_adj ⟨hua_eq, hua⟩
-            ⟨hav_ne, by rw [hab_eq]; exact mul_comm' b v.1 ▸ hvb⟩
+            ⟨hav_ne, by rw [hab_eq]; exact mul_comm' b v.val ▸ hvb⟩
         · let hw : (Semigroup.zeroDivisorGraph S).Walk u v :=
             .cons ⟨hua_eq, hua⟩ (.cons ⟨hab_eq, hab⟩ (.cons ⟨Ne.symm hvb_eq,
-              mul_comm' b v.1 ▸ hvb⟩ .nil))
+              mul_comm' b v.val ▸ hvb⟩ .nil))
           exact hw.edist_le.trans (by dsimp [hw]; norm_cast)
-  · have huab : u.1 * (a * b) = 0 := by rw [← mul_assoc, hua, zero_mul]
-    have hvab : v.1 * (a * b) = 0 := by
-      rw [← mul_assoc, mul_comm' v.1 a, mul_assoc, hvb, mul_zero]
+  · have huab : u.val * (a * b) = 0 := by rw [← mul_assoc, hua, zero_mul]
+    have hvab : v.val * (a * b) = 0 := by
+      rw [← mul_assoc, mul_comm' v.val a, mul_assoc, hvb, mul_zero]
     let c : Semigroup.nonZeroZeroDivisors S :=
-      ⟨a * b, mem_nonZeroZeroDivisors_of_mul_eq_zero hab u.2.1 (mul_comm' (a * b) u.1 ▸ huab)⟩
-    have huc_ne : u ≠ c := fun h ↦ hmul ((congrArg Subtype.val h).symm ▸ mul_comm' v.1 _ ▸ hvab)
+      ⟨a * b, mem_nonZeroZeroDivisors_of_mul_eq_zero hab u.property.1 (mul_comm'
+          (a * b) u.val ▸ huab)⟩
+    have huc_ne : u ≠ c := fun h ↦
+      hmul ((congrArg Subtype.val h).symm ▸ mul_comm' v.val _ ▸ hvab)
     have hcv_ne : c ≠ v := fun h ↦ hmul ((congrArg Subtype.val h) ▸ huab)
-    exact edist_le_three_of_adj_adj ⟨huc_ne, huab⟩ ⟨hcv_ne, mul_comm' (a * b) v.1 ▸ hvab⟩
+    exact edist_le_three_of_adj_adj ⟨huc_ne, huab⟩ ⟨hcv_ne, mul_comm' (a * b) v.val ▸ hvab⟩
 
 /-- The zero-divisor graph of any commutative semigroup with zero `S` is preconnected. -/
 theorem zeroDivisorGraph_preconnected :
@@ -884,24 +868,24 @@ theorem exists_neighborSet_union_subset_closedNeighborSet
       (Semigroup.zeroDivisorGraph S).neighborSet x ∪
           (Semigroup.zeroDivisorGraph S).neighborSet y ⊆
         (Semigroup.zeroDivisorGraph S).closedNeighborSet z := by
-  have hmul_ne : x.1 * y.1 ≠ 0 := fun h ↦ hnadj ⟨hne, h⟩
-  obtain ⟨a, ha0, hxa⟩ := x.2.2
-  have hza : (x.1 * y.1) * a = 0 := by
-    rw [mul_assoc, mul_comm' y.1 a, ← mul_assoc, hxa, zero_mul]
+  have hmul_ne : x.val * y.val ≠ 0 := fun h ↦ hnadj ⟨hne, h⟩
+  obtain ⟨a, ha0, hxa⟩ := x.property.2
+  have hza : (x.val * y.val) * a = 0 := by
+    rw [mul_assoc, mul_comm' y.val a, ← mul_assoc, hxa, zero_mul]
   let z : Semigroup.nonZeroZeroDivisors S :=
-    ⟨x.1 * y.1, mem_nonZeroZeroDivisors_of_mul_eq_zero hmul_ne ha0 hza⟩
+    ⟨x.val * y.val, mem_nonZeroZeroDivisors_of_mul_eq_zero hmul_ne ha0 hza⟩
   refine ⟨z, fun w hw ↦ ?_⟩
   rw [SimpleGraph.mem_closedNeighborSet, zeroDivisorGraph_adj]
   by_cases hwz : w = z
   · exact Or.inl hwz
   · refine Or.inr ⟨Ne.symm hwz, ?_⟩
     rcases hw with hwx | hwy
-    · have h1 : w.1 * x.1 = 0 := (zeroDivisorGraph_adj.mp hwx.symm).2
-      change (x.1 * y.1) * w.1 = 0
-      rw [mul_comm' x.1 y.1, mul_assoc, mul_comm' x.1 w.1, h1, mul_zero]
-    · have h2 : w.1 * y.1 = 0 := (zeroDivisorGraph_adj.mp hwy.symm).2
-      change (x.1 * y.1) * w.1 = 0
-      rw [mul_assoc, mul_comm' y.1 w.1, h2, mul_zero]
+    · have h1 : w.val * x.val = 0 := (zeroDivisorGraph_adj.mp hwx.symm).2
+      change (x.val * y.val) * w.val = 0
+      rw [mul_comm' x.val y.val, mul_assoc, mul_comm' x.val w.val, h1, mul_zero]
+    · have h2 : w.val * y.val = 0 := (zeroDivisorGraph_adj.mp hwy.symm).2
+      change (x.val * y.val) * w.val = 0
+      rw [mul_assoc, mul_comm' y.val w.val, h2, mul_zero]
 
 end DeMeyerBasic
 
@@ -945,7 +929,7 @@ theorem NonUnitalPowerset.zero_val {X : Type*} [Nonempty X] :
   rfl
 
 /-- `IsMulCommutative` instance on `Semigroup.NonUnitalPowerset X` when `[Nonempty X]`. -/
-instance instIsMulCommutativeNonUnitalPowerset (X : Type*) [Nonempty X] :
+@[expose] instance instIsMulCommutativeNonUnitalPowerset (X : Type*) [Nonempty X] :
     IsMulCommutative (NonUnitalPowerset X) :=
   IsMulCommutative.of_comm fun A B ↦ NonUnitalPowerset.ext (mul_comm' A.val B.val)
 
@@ -959,40 +943,43 @@ theorem nonUnitalPowerset_no_identity (X : Type*) [Nontrivial X] :
   obtain ⟨x, hx⟩ : (e.val.val)ᶜ.Nonempty := Set.nonempty_compl.mpr hne
   obtain ⟨y, hyx⟩ := exists_ne x
   let s : NonUnitalPowerset X := ⟨⟨{x}⟩, fun h1 ↦
-    hyx (Set.mem_singleton_iff.mp <| (Set.ext_iff.mp (congrArg InfSemigroup.val h1) y).mpr trivial)⟩
+    hyx (Set.mem_singleton_iff.mp <|
+      (Set.ext_iff.mp (congrArg InfSemigroup.val h1) y).mpr trivial)⟩
   have hes := congrArg (fun u : NonUnitalPowerset X ↦ x ∈ u.val.val) (he s)
   have hmem : x ∈ e.val.val ∩ {x} := hes.mpr (Set.mem_singleton x)
   exact hx hmem.1
 
 /-- Canonical graph isomorphism identifying `Semigroup.zeroDivisorGraph (NonUnitalPowerset X)`
 with `Semigroup.zeroDivisorGraph (InfSemigroup (Set X))` for any `[Nonempty X]`. -/
-def nonUnitalPowersetZeroDivisorGraphIso (X : Type*) [Nonempty X] :
+@[expose] def nonUnitalPowersetZeroDivisorGraphIso (X : Type*) [Nonempty X] :
     Semigroup.zeroDivisorGraph (NonUnitalPowerset X) ≃g
       Semigroup.zeroDivisorGraph (InfSemigroup (Set X)) where
-  toFun u := ⟨u.1.val,
-    let hu := Semigroup.mem_nonZeroZeroDivisors_iff.mp u.2
+  toFun u := ⟨u.val.val,
+    let hu := Semigroup.mem_nonZeroZeroDivisors_iff.mp u.property
     let ⟨b, hb0, hub⟩ := hu.2
     Semigroup.mem_nonZeroZeroDivisors_iff.mpr
       ⟨fun h0 ↦ hu.1 (NonUnitalPowerset.ext h0),
-        ⟨b.val, fun hb0' ↦ hb0 (NonUnitalPowerset.ext hb0'), congrArg NonUnitalPowerset.val hub⟩⟩⟩
-  invFun v := ⟨⟨v.1, fun h1 ↦ (InfSemigroup.mem_nonZeroZeroDivisors_set_iff.mp v.2).2
+        ⟨b.val, fun hb0' ↦ hb0 (NonUnitalPowerset.ext hb0'),
+          congrArg NonUnitalPowerset.val hub⟩⟩⟩
+  invFun v := ⟨⟨v.val, fun h1 ↦ (InfSemigroup.mem_nonZeroZeroDivisors_set_iff.mp v.property).2
       (congrArg InfSemigroup.val h1)⟩,
-    let hv := Semigroup.mem_nonZeroZeroDivisors_iff.mp v.2
+    let hv := Semigroup.mem_nonZeroZeroDivisors_iff.mp v.property
     let ⟨b, hb0, hvb⟩ := hv.2
     have hb1 : b ≠ 1 := fun h ↦ hv.1 (by simpa [h] using hvb)
     Semigroup.mem_nonZeroZeroDivisors_iff.mpr
       ⟨fun h0 ↦ hv.1 (congrArg NonUnitalPowerset.val h0),
-        ⟨⟨b, hb1⟩, fun h ↦ hb0 (congrArg NonUnitalPowerset.val h), NonUnitalPowerset.ext hvb⟩⟩⟩
+        ⟨⟨b, hb1⟩, fun h ↦ hb0 (congrArg NonUnitalPowerset.val h),
+          NonUnitalPowerset.ext hvb⟩⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {u v} := by
     rw [Semigroup.zeroDivisorGraph_adj_iff_val_ne, Semigroup.zeroDivisorGraph_adj_iff_val_ne]
-    exact and_congr (not_congr (@NonUnitalPowerset.ext_iff X u.1 v.1).symm)
-      (@NonUnitalPowerset.ext_iff X (u.1 * v.1) 0).symm
+    exact and_congr (not_congr (@NonUnitalPowerset.ext_iff X u.val v.val).symm)
+      (@NonUnitalPowerset.ext_iff X (u.val * v.val) 0).symm
 
-/-- Non-vacuity witness on a strictly non-unital semigroup: `Semigroup.NonUnitalPowerset (Fin 3)`
-is nontrivial, connected, has unique complements, and has clique number `3`. -/
-theorem nonUnitalFinThreeSet_connected_and_hasUniqueComplement_witness :
+-- Non-vacuity witness on a strictly non-unital semigroup: `Semigroup.NonUnitalPowerset (Fin 3)`
+-- is nontrivial, connected, has unique complements, and has clique number `3`.
+example :
     Nonempty (Semigroup.nonZeroZeroDivisors (NonUnitalPowerset (Fin 3))) ∧
       (Semigroup.zeroDivisorGraph (NonUnitalPowerset (Fin 3))).Connected ∧
       (Semigroup.zeroDivisorGraph (NonUnitalPowerset (Fin 3))).HasUniqueComplement ∧
@@ -1003,8 +990,10 @@ theorem nonUnitalFinThreeSet_connected_and_hasUniqueComplement_witness :
       ⟨Set.singleton_nonempty 0, fun h ↦ by
         exact absurd ((Set.ext_iff.mp h 1).mpr (Set.mem_univ 1)) (by decide)⟩⟩⟩
   refine ⟨hne, zeroDivisorGraph_connected _, ?_, ?_⟩
-  · exact e.hasUniqueComplement_iff.mpr (InfSemigroup.zeroDivisorGraph_set_hasUniqueComplement _)
-  · rw [e.cliqueNum_eq, InfSemigroup.zeroDivisorGraph_set_cliqueNum_eq _ (by simp), Nat.card_fin]
+  · exact e.hasUniqueComplement_iff.mpr
+      (InfSemigroup.zeroDivisorGraph_set_hasUniqueComplement _)
+  · rw [e.cliqueNum_eq, InfSemigroup.zeroDivisorGraph_set_cliqueNum_eq _ (by simp),
+      Nat.card_fin]
 
 end Witnesses
 

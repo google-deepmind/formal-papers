@@ -49,8 +49,8 @@ namespace PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationPr
 
 open Filter Function Matrix Metric Set Topology
 open TauCeti (ParabolicSpaceTime ParabolicC2HolderSpace)
-open TauCeti.PDE (hsEvenAbs hsEvenAbs_apply lastIdx diffQuotSpatial diffQuotSpatial_apply
-  BootJet4 BootJetSpace jet4Of bootJetOf bootJetOf_apply LowerGrid lowerRestrictL
+open TauCeti.PDE (hsEvenAbs hsEvenAbs_apply lastIdx
+  BootJet4 jet4Of bootJetOf bootJetOf_apply LowerGrid lowerRestrictL
   lowerShiftCLM lowerShiftVec lowerPDEForcing ΦStep ΦStep_add_two contDiff_ΦStep
   contDiff_lowerPDEForcing timeDeriv_jet_comm_open hasDerivWithinAt_jet4Of_of_timeDerivL_eq
   gradOfCLM gradOfCLM_fderiv hessianMatrix hessianMatrix_apply hessOfCLM hessOfCLM_apply)
@@ -91,12 +91,11 @@ public lemma diffQuotSpatial_last_zero (hn : 0 < n) {α : ℝ≥0} {τ : ℝ} (h
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (hw_bdy : ∀ y, y (lastIdx hn) = 0 → ∀ t : Icc (0 : ℝ) τ, w (slabMk y t) = 0) :
     ∀ y, y (lastIdx hn) = 0 → ∀ t : Icc (0 : ℝ) τ,
-      diffQuotSpatial s h w (slabMk y t) = 0 := by
+      (h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w)) (slabMk y t) = 0 := by
   intro y hy t
   have hyh : (y + h • (EuclideanSpace.single s 1 : EuclideanSpace ℝ (Fin n))) (lastIdx hn) = 0 := by
     simp [hy, hs.symm]
-  rw [diffQuotSpatial_apply, space_slabMk, slabTime_slabMk,
-    hw_bdy _ hyh t, hw_bdy _ hy t, sub_self, mul_zero]
+  simp [translateLIE_apply, slabSpaceMap_slabMk, hw_bdy _ hyh t, hw_bdy _ hy t]
 
 private lemma ftc_val_along_single
     {U_op : Set (EuclideanSpace ℝ (Fin n))} {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
@@ -378,38 +377,38 @@ to `0` (`∃ r, σ r = lastIdx hn`), leaving purely tangential entries unchanged
     LowerGrid n d k →L[ℝ] LowerGrid n d k :=
   (ContinuousLinearMap.fst ℝ _ _).prod
     (((LinearMap.toContinuousLinearMap
-      ({ toFun := fun g l σ j ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then g.2.1 l σ j else 0
+      ({ toFun := fun g l σ j ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then g.2.1 l σ j else 0
          map_add' := fun g₁ g₂ ↦ by
            funext l σ j
-           by_cases h : ∀ r : Fin l.1, σ r ≠ lastIdx hn <;> simp [h]
+           by_cases h : ∀ r : Fin l.val, σ r ≠ lastIdx hn <;> simp [h]
          map_smul' := fun c g ↦ by
            funext l σ j
-           by_cases h : ∀ r : Fin l.1, σ r ≠ lastIdx hn <;> simp [h] } :
+           by_cases h : ∀ r : Fin l.val, σ r ≠ lastIdx hn <;> simp [h] } :
         LowerGrid n d k →ₗ[ℝ]
-          ((l : Fin (d + 1)) → (Fin l.1 → Fin n) → Fin k → BootJet4 n))).prod
+          ((l : Fin (d + 1)) → (Fin l.val → Fin n) → Fin k → BootJet4 n))).prod
       (LinearMap.toContinuousLinearMap
-        ({ toFun := fun g l σ ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then g.2.2 l σ else 0
+        ({ toFun := fun g l σ ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then g.2.2 l σ else 0
            map_add' := fun g₁ g₂ ↦ by
              funext l σ
-             by_cases h : ∀ r : Fin l.1, σ r ≠ lastIdx hn <;> simp [h]
+             by_cases h : ∀ r : Fin l.val, σ r ≠ lastIdx hn <;> simp [h]
            map_smul' := fun c g ↦ by
              funext l σ
-             by_cases h : ∀ r : Fin l.1, σ r ≠ lastIdx hn <;> simp [h] } :
+             by_cases h : ∀ r : Fin l.val, σ r ≠ lastIdx hn <;> simp [h] } :
           LowerGrid n d k →ₗ[ℝ]
-            ((l : Fin d) → (Fin l.1 → Fin n) → BootJet4 n)))))
+            ((l : Fin d) → (Fin l.val → Fin n) → BootJet4 n)))))
 
 /-- Pointwise evaluation of the tangential mask linear map `tangGridMaskL`. -/
 @[simp] public lemma tangGridMaskL_apply (hn : 0 < n) (d k : ℕ) (g : LowerGrid n d k) :
     tangGridMaskL hn d k g =
       (g.1,
-        fun l σ j ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then g.2.1 l σ j else 0,
-        fun l σ ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then g.2.2 l σ else 0) := rfl
+        fun l σ j ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then g.2.1 l σ j else 0,
+        fun l σ ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then g.2.2 l σ else 0) := rfl
 
 /-- Evaluates the masked tangential `LowerGrid` of `W` at `(x, t)`. -/
 @[expose] public def evalTangLowerGrid (hn : 0 < n) {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (d k : ℕ) (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) : LowerGrid n d k :=
-  tangGridMaskL hn d k (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.1) x t,
+  tangGridMaskL hn d k (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.val) x t,
     fun _l σ ↦ jet4Of (W (List.ofFn σ) k) x t)
 
 /-- Pointwise evaluation of `evalTangLowerGrid`. -/
@@ -418,9 +417,9 @@ to `0` (`∃ r, σ r = lastIdx hn`), leaving purely tangential entries unchanged
     (d k : ℕ) (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
     evalTangLowerGrid hn W d k x t =
       (x,
-        fun l σ j ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
-          jet4Of (W (List.ofFn σ) j.1) x t else 0,
-        fun l σ ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
+        fun l σ j ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
+          jet4Of (W (List.ofFn σ) j.val) x t else 0,
+        fun l σ ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
           jet4Of (W (List.ofFn σ) k) x t else 0) := rfl
 
 private lemma lowerRestrictL_eq (n d k : ℕ) (g : LowerGrid n (d + 1) k) :
@@ -435,35 +434,39 @@ private lemma lowerShiftCLM_eq (n d k : ℕ) (i : Fin n) (g : LowerGrid n (d + 1
 private lemma lowerShiftVec_eq (n d k : ℕ) (i : Fin n) :
     lowerShiftVec n d k i = (EuclideanSpace.single i 1, 0, 0) := rfl
 
-private lemma lowerPDEForcing_zero_cons_nil (F_ext : BootJetSpace n → ℝ) (i : Fin n)
+private lemma lowerPDEForcing_zero_cons_nil
+    (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ) (i : Fin n)
     (g : LowerGrid n 1 0) :
     lowerPDEForcing F_ext 0 [i] (by simp) g =
       fderiv ℝ F_ext (g.1, g.2.2 ⟨0, by simp⟩ Fin.elim0) (EuclideanSpace.single i 1, 0) := rfl
 
-private lemma lowerPDEForcing_zero_cons_cons (F_ext : BootJetSpace n → ℝ) (i i' : Fin n)
+private lemma lowerPDEForcing_zero_cons_cons
+    (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ) (i i' : Fin n)
     (L' : List (Fin n)) (g : LowerGrid n (i :: i' :: L').length 0) :
     lowerPDEForcing F_ext 0 (i :: i' :: L') (by simp) g =
       fderiv ℝ (fderiv ℝ F_ext)
         (g.1, g.2.2 ⟨0, by simp⟩ Fin.elim0)
         (EuclideanSpace.single i 1, g.2.2 ⟨1, by simp⟩ (fun _ ↦ i))
-        (0, g.2.2 ⟨(i' :: L').length, by simp⟩ (fun r ↦ (i' :: L').get ⟨r.1, r.2⟩)) +
+        (0, g.2.2 ⟨(i' :: L').length, by simp⟩ (fun r ↦ (i' :: L').get ⟨r.val, r.isLt⟩)) +
       fderiv ℝ (lowerPDEForcing F_ext 0 (i' :: L') (by simp))
         (lowerRestrictL n (i' :: L').length 0 g)
         (lowerShiftVec n (i' :: L').length 0 i + lowerShiftCLM n (i' :: L').length 0 i g) := rfl
 
-private lemma lowerPDEForcing_succ_nil (F_ext : BootJetSpace n → ℝ) (k' : ℕ)
+private lemma lowerPDEForcing_succ_nil
+    (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ) (k' : ℕ)
     (g : LowerGrid n 0 (k' + 1)) :
     lowerPDEForcing F_ext (k' + 1) [] (by simp) g =
       ΦStep F_ext (k' + 1)
-        (fun j : Fin (k' + 1) ↦ (if j.1 = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j)) := rfl
+        (fun j : Fin (k' + 1) ↦ (if j.val = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j)) := rfl
 
-private lemma lowerPDEForcing_succ_cons (F_ext : BootJetSpace n → ℝ) (k' : ℕ) (i : Fin n)
+private lemma lowerPDEForcing_succ_cons
+    (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ) (k' : ℕ) (i : Fin n)
     (L' : List (Fin n)) (g : LowerGrid n (i :: L').length (k' + 1)) :
     lowerPDEForcing F_ext (k' + 1) (i :: L') (by simp) g =
       fderiv ℝ (fderiv ℝ F_ext)
         (g.1, g.2.1 0 Fin.elim0 0)
         (EuclideanSpace.single i 1, g.2.1 ⟨1, by simp⟩ (fun _ ↦ i) 0)
-        (0, g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩)) +
+        (0, g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩)) +
       fderiv ℝ (lowerPDEForcing F_ext (k' + 1) L' (by simp))
         (lowerRestrictL n L'.length (k' + 1) g)
         (lowerShiftVec n L'.length (k' + 1) i + lowerShiftCLM n L'.length (k' + 1) i g) := rfl
@@ -513,7 +516,8 @@ private lemma fderiv_comp_tangGridMaskL (hn : 0 < n) {d k : ℕ}
 
 /-- Invariance of `lowerPDEForcing` on tangential lists `L` under the tangential grid projection
 `tangGridMaskL`. -/
-public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
+public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
     (hF : ContDiff ℝ ∞ F_ext) :
     ∀ (k : ℕ) (L : List (Fin n)) (hk : k = 0 → 0 < L.length),
       (∀ q ∈ L, q ≠ lastIdx hn) →
@@ -545,8 +549,8 @@ public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n 
             g.2.2 ⟨1, by simp⟩ (fun _ ↦ i) := by
           simp [tangGridMaskL_apply, hi]
         have hL_val : (tangGridMaskL hn (i :: i' :: L'').length 0 g).2.2
-            ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩) =
-            g.2.2 ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩) := by
+            ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩) =
+            g.2.2 ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩) := by
           simp only [tangGridMaskL_apply]
           rw [ite_eq_left_iff]
           intro h
@@ -557,7 +561,7 @@ public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n 
             (EuclideanSpace.single i 1,
               (tangGridMaskL hn (i :: i' :: L'').length 0 g).2.2 ⟨1, by simp⟩ (fun _ ↦ i))
             (0, (tangGridMaskL hn (i :: i' :: L'').length 0 g).2.2
-              ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩)) +
+              ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩)) +
           fderiv ℝ (lowerPDEForcing F_ext 0 (i' :: L'') (by simp))
             (lowerRestrictL n (i' :: L'').length 0 (tangGridMaskL hn (i :: i' :: L'').length 0 g))
             (lowerShiftVec n (i' :: L'').length 0 i +
@@ -566,7 +570,7 @@ public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n 
           fderiv ℝ (fderiv ℝ F_ext)
             (g.1, g.2.2 ⟨0, by simp⟩ Fin.elim0)
             (EuclideanSpace.single i 1, g.2.2 ⟨1, by simp⟩ (fun _ ↦ i))
-            (0, g.2.2 ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩)) +
+            (0, g.2.2 ⟨(i' :: L'').length, by simp⟩ (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩)) +
           fderiv ℝ (lowerPDEForcing F_ext 0 (i' :: L'') (by simp))
             (lowerRestrictL n (i' :: L'').length 0 g)
             (lowerShiftVec n (i' :: L'').length 0 i + lowerShiftCLM n (i' :: L'').length 0 i g)
@@ -606,8 +610,8 @@ public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n 
           g.2.1 ⟨1, by simp⟩ (fun _ ↦ i) 0 := by
         simp [tangGridMaskL_apply, hi]
       have hL_val : (tangGridMaskL hn (i :: L').length (k' + 1) g).2.2
-          ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩) =
-          g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩) := by
+          ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩) =
+          g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩) := by
         simp only [tangGridMaskL_apply]
         rw [ite_eq_left_iff]
         intro h
@@ -632,7 +636,7 @@ public lemma lowerPDEForcing_tangGridMaskL (hn : 0 < n) {F_ext : BootJetSpace n 
 
 private lemma tangential_lowerPDEForcing_base_k
     {U_op : Set (EuclideanSpace ℝ (Fin n))} (hU_op : IsOpen U_op) {τ : ℝ} {hτ : 0 < τ}
-    {F_ext : BootJetSpace n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     {N_max : ℕ}
     (hW_dt : ∀ j ≤ N_max, ∀ x ∈ U_op, ∀ t : Icc (0 : ℝ) τ,
@@ -644,57 +648,57 @@ private lemma tangential_lowerPDEForcing_base_k
         if k = 0 then F_ext (bootJetOf (W [] 0) x t)
         else fderiv ℝ F_ext (bootJetOf (W [] 0) x t) (0, jet4Of (W [] k) x t) +
           ΦStep F_ext k (fun j : Fin k ↦
-            (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t)) := by
+            (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t)) := by
   intro k hk x hx t
   induction k generalizing t with
   | zero => simpa using hW_base x hx t
   | succ k' ih =>
-    have hpr : projIcc 0 τ hτ.le t.1 = t := projIcc_of_mem hτ.le t.2
+    have hpr : projIcc 0 τ hτ.le t.val = t := projIcc_of_mem hτ.le t.property
     rcases k' with _ | k''
     · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
       have hd_lhs : HasDerivWithinAt (fun s : ℝ ↦
           W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
-          (W [] 2 (slabMk x t)) (Icc 0 τ) t.1 := by
+          (W [] 2 (slabMk x t)) (Icc 0 τ) t.val := by
         have := (timeDeriv_jet_comm_open hU_op
           (fun x' hx' t' ↦ hW_dt 1 hk x' hx' t') x hx t).1
         simpa [timeExtension_def] using this
       have hd_jet0 : HasDerivWithinAt (fun s : ℝ ↦
           bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s))
-          (0, jet4Of (W [] 1) x t) (Icc 0 τ) t.1 :=
-        (hasDerivWithinAt_const t.1 (Icc 0 τ) x).prodMk
+          (0, jet4Of (W [] 1) x t) (Icc 0 τ) t.val :=
+        (hasDerivWithinAt_const t.val (Icc 0 τ) x).prodMk
           (hasDerivWithinAt_jet4Of_of_timeDerivL_eq hU_op
             (fun x' hx' t' ↦ hW_dt 0 (Nat.zero_le _) x' hx' t') hx t)
-      have hd_rhs := ((hF.differentiable (by simp) _).hasFDerivAt.comp_hasDerivWithinAt t.1
+      have hd_rhs := ((hF.differentiable (by simp) _).hasFDerivAt.comp_hasDerivWithinAt t.val
         hd_jet0)
       have heq_on : EqOn (fun s ↦ W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
           (fun s ↦ F_ext (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s)))
           (Icc 0 τ) := fun s _ ↦ hW_base x hx (projIcc 0 τ hτ.le s)
       have hd_rhs' : HasDerivWithinAt (fun s ↦ W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
           ((fderiv ℝ F_ext (bootJetOf (W [] 0) x t)) (0, jet4Of (W [] 1) x t))
-          (Icc 0 τ) t.1 :=
-        (hd_rhs.congr heq_on (heq_on t.2)).congr_deriv (by rw [hpr]; rfl)
-      simpa using (uniqueDiffOn_Icc hτ _ t.2).eq_deriv (Icc 0 τ) hd_lhs hd_rhs'
+          (Icc 0 τ) t.val :=
+        (hd_rhs.congr heq_on (heq_on t.property)).congr_deriv (by rw [hpr]; rfl)
+      simpa using (uniqueDiffOn_Icc hτ _ t.property).eq_deriv (Icc 0 τ) hd_lhs hd_rhs'
     · have ih' := ih (by omega)
       simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] at ih' ⊢
       have hd_lhs : HasDerivWithinAt (fun s : ℝ ↦
           W [] (k'' + 2) (slabMk x (projIcc 0 τ hτ.le s)))
-          (W [] (k'' + 3) (slabMk x t)) (Icc 0 τ) t.1 := by
+          (W [] (k'' + 3) (slabMk x t)) (Icc 0 τ) t.val := by
         have := (timeDeriv_jet_comm_open hU_op
           (fun x' hx' t' ↦ hW_dt (k'' + 2) hk x' hx' t') x hx t).1
         simpa [timeExtension_def] using this
       have hd_jet : ∀ j ≤ k'' + 1, HasDerivWithinAt (fun s : ℝ ↦
           ((if j = 0 then x else 0,
-            jet4Of (W [] j) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-          (0, jet4Of (W [] (j + 1)) x t) (Icc 0 τ) t.1 := fun j hj ↦
-        (hasDerivWithinAt_const t.1 (Icc 0 τ) (if j = 0 then x else 0)).prodMk
+            jet4Of (W [] j) x (projIcc 0 τ hτ.le s)) : EuclideanSpace ℝ (Fin n) × BootJet4 n))
+          (0, jet4Of (W [] (j + 1)) x t) (Icc 0 τ) t.val := fun j hj ↦
+        (hasDerivWithinAt_const t.val (Icc 0 τ) (if j = 0 then x else 0)).prodMk
           (hasDerivWithinAt_jet4Of_of_timeDerivL_eq hU_op
             (fun x' hx' t' ↦ hW_dt j (by omega) x' hx' t') hx t)
       have hfd1_d : HasDerivWithinAt (fun s : ℝ ↦
           fderiv ℝ F_ext (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s)))
           (fderiv ℝ (fderiv ℝ F_ext) (bootJetOf (W [] 0) x t) (0, jet4Of (W [] 1) x t))
-          (Icc 0 τ) t.1 := by
+          (Icc 0 τ) t.val := by
         have h1 := (((hF.fderiv_right (m := ∞) le_rfl).differentiable
-          (by decide) _).hasFDerivAt).comp_hasDerivWithinAt t.1 (hd_jet 0 (Nat.zero_le _))
+          (by decide) _).hasFDerivAt).comp_hasDerivWithinAt t.val (hd_jet 0 (Nat.zero_le _))
         exact h1.congr_deriv (by rw [bootJetOf_apply, hpr]; rfl)
       have hterm1 : HasDerivWithinAt
           (fun s : ℝ ↦
@@ -703,61 +707,65 @@ private lemma tangential_lowerPDEForcing_base_k
           (fderiv ℝ (fderiv ℝ F_ext) (bootJetOf (W [] 0) x t) (0, jet4Of (W [] 1) x t)
               (0, jet4Of (W [] (k'' + 1)) x t) +
             fderiv ℝ F_ext (bootJetOf (W [] 0) x t) (0, jet4Of (W [] (k'' + 2)) x t))
-          (Icc 0 τ) t.1 := by
+          (Icc 0 τ) t.val := by
         have hif0 : (if k'' + 1 = 0 then x else (0 : EuclideanSpace ℝ (Fin n))) = 0 :=
           ite_eq_right fun h ↦ absurd h (Nat.succ_ne_zero k'')
         have hd_jet_k : HasDerivWithinAt (fun s : ℝ ↦
-            ((0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-            (0, jet4Of (W [] (k'' + 2)) x t) (Icc 0 τ) t.1 := by
+            ((0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) :
+              EuclideanSpace ℝ (Fin n) × BootJet4 n))
+            (0, jet4Of (W [] (k'' + 2)) x t) (Icc 0 τ) t.val := by
           simpa only [hif0] using hd_jet (k'' + 1) (le_refl _)
         exact (hfd1_d.clm_apply hd_jet_k).congr_deriv (by simp only [hpr]; rfl)
       have hterm2 : HasDerivWithinAt
           (fun s : ℝ ↦ ΦStep F_ext (k'' + 1) (fun j : Fin (k'' + 1) ↦
-            ((if j.1 = 0 then x else 0,
-              jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n)))
+            ((if j.val = 0 then x else 0,
+              jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+              EuclideanSpace ℝ (Fin n) × BootJet4 n)))
           (fderiv ℝ (ΦStep F_ext (k'' + 1))
-            (fun j : Fin (k'' + 1) ↦ (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t))
-            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t)))
-          (Icc 0 τ) t.1 := by
+            (fun j : Fin (k'' + 1) ↦ (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t))
+            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t)))
+          (Icc 0 τ) t.val := by
         have hpi : HasDerivWithinAt
             (fun s : ℝ ↦ fun j : Fin (k'' + 1) ↦
-              ((if j.1 = 0 then x else 0,
-                jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t))
-            (Icc 0 τ) t.1 :=
-          hasDerivWithinAt_pi.mpr fun j : Fin (k'' + 1) ↦ hd_jet j.1 (by omega)
+              ((if j.val = 0 then x else 0,
+                jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+                EuclideanSpace ℝ (Fin n) × BootJet4 n))
+            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t))
+            (Icc 0 τ) t.val :=
+          hasDerivWithinAt_pi.mpr fun j : Fin (k'' + 1) ↦ hd_jet j.val (by omega)
         exact (((contDiff_ΦStep hF (k'' + 1)).differentiable (by decide) _).hasFDerivAt
-          |>.comp_hasDerivWithinAt t.1 hpi).congr_deriv (by simp only [hpr]; rfl)
+          |>.comp_hasDerivWithinAt t.val hpi).congr_deriv (by simp only [hpr]; rfl)
       have heq_on : EqOn (fun s ↦
           W [] (k'' + 2) (slabMk x (projIcc 0 τ hτ.le s)))
           (fun s ↦ fderiv ℝ F_ext
               (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s))
               (0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) +
             ΦStep F_ext (k'' + 1) (fun j : Fin (k'' + 1) ↦
-              ((if j.1 = 0 then x else 0,
-                jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n)))
+              ((if j.val = 0 then x else 0,
+                jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+                EuclideanSpace ℝ (Fin n) × BootJet4 n)))
           (Icc 0 τ) := fun s _ ↦ by
         simpa [bootJetOf_apply, Nat.add_assoc] using ih' (projIcc 0 τ hτ.le s)
-      have hsum := (hterm1.add hterm2).congr heq_on (heq_on t.2)
-      have heq_val := (uniqueDiffOn_Icc hτ _ t.2).eq_deriv (Icc 0 τ) hd_lhs hsum
+      have hsum := (hterm1.add hterm2).congr heq_on (heq_on t.property)
+      have heq_val := (uniqueDiffOn_Icc hτ _ t.property).eq_deriv (Icc 0 τ) hd_lhs hsum
       rw [heq_val, ΦStep_add_two]
-      have h_rhs0 : (if (0 : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (0 : Fin (k'' + 2)).1) x t) = bootJetOf (W [] 0) x t := rfl
-      have h_rhs1 : (if (⟨1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (⟨1, by omega⟩ : Fin (k'' + 2)).1) x t) =
+      have h_rhs0 : (if (0 : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (0 : Fin (k'' + 2)).val) x t) = bootJetOf (W [] 0) x t := rfl
+      have h_rhs1 : (if (⟨1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (⟨1, by omega⟩ : Fin (k'' + 2)).val) x t) =
           (0, jet4Of (W [] 1) x t) := rfl
-      have h_rhsk : (if (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).1) x t) =
+      have h_rhsk : (if (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).val) x t) =
           (0, jet4Of (W [] (k'' + 1)) x t) :=
         Prod.ext (by simp) rfl
       have h_lam0 : (fun j : Fin (k'' + 1) ↦
-          (if (⟨j.1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-            jet4Of (W [] (⟨j.1, by omega⟩ : Fin (k'' + 2)).1) x t)) =
-          fun j : Fin (k'' + 1) ↦ (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t) := rfl
+          (if (⟨j.val, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+            jet4Of (W [] (⟨j.val, by omega⟩ : Fin (k'' + 2)).val) x t)) =
+          fun j : Fin (k'' + 1) ↦ (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t) := rfl
       have h_lam1 : (fun j : Fin (k'' + 1) ↦
-          (if (⟨j.1 + 1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-            jet4Of (W [] (⟨j.1 + 1, by omega⟩ : Fin (k'' + 2)).1) x t)) =
-          fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t) :=
+          (if (⟨j.val + 1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+            jet4Of (W [] (⟨j.val + 1, by omega⟩ : Fin (k'' + 2)).val) x t)) =
+          fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t) :=
         funext fun j ↦ Prod.ext (by simp) rfl
       rw [h_rhs0, h_rhs1, h_rhsk, h_lam0, h_lam1, show k'' + 1 + 1 = k'' + 2 from rfl]
       simp only [add_assoc]
@@ -781,36 +789,36 @@ private lemma hasFDerivAt_evalTangLowerGrid (hn : 0 < n)
       (EuclideanSpace.single i (1 : ℝ)) 0 := by
     simpa using
       ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add x
-  have hA_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin (d' + 1)) (σ : Fin l.1 → Fin n)
-        (j : Fin k') ↦ if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
-          jet4Of (W (List.ofFn σ) j.1) (x + s • EuclideanSpace.single i 1) t else 0)
+  have hA_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin (d' + 1)) (σ : Fin l.val → Fin n)
+        (j : Fin k') ↦ if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
+          jet4Of (W (List.ofFn σ) j.val) (x + s • EuclideanSpace.single i 1) t else 0)
       (fun l σ j ↦
-        if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
-          jet4Of (W (i :: List.ofFn σ) j.1) x t else 0) 0 := by
+        if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
+          jet4Of (W (i :: List.ofFn σ) j.val) x t else 0) 0 := by
     refine hasDerivAt_pi.mpr fun (l : Fin (d' + 1)) ↦
-      hasDerivAt_pi.mpr fun (σ : Fin l.1 → Fin n) ↦
+      hasDerivAt_pi.mpr fun (σ : Fin l.val → Fin n) ↦
       hasDerivAt_pi.mpr fun (j : Fin k') ↦ ?_
-    by_cases hσ : ∀ r : Fin l.1, σ r ≠ lastIdx hn
+    by_cases hσ : ∀ r : Fin l.val, σ r ≠ lastIdx hn
     · simp_rw [ite_eq_left_iff.mpr (fun hnot ↦ False.elim (hnot hσ))]
       have htan_σ : ∀ q ∈ List.ofFn σ, q ≠ lastIdx hn := fun q hq ↦ by
         rw [List.mem_ofFn] at hq
         obtain ⟨r, rfl⟩ := hq
         exact hσ r
       exact hasDerivAt_jet4Of_of_single_coordDeriv hU_op i
-        (fun x' hx' t' ↦ hW_dx (List.ofFn σ) htan_σ (by simp; omega) j.1 (by simp; omega)
+        (fun x' hx' t' ↦ hW_dx (List.ofFn σ) htan_σ (by simp; omega) j.val (by simp; omega)
           i hi x' hx' t')
         hx t
     · simp_rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hσ)]
       exact hasDerivAt_const 0 (0 : BootJet4 n)
-  have hB_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin d') (σ : Fin l.1 → Fin n) ↦
-        if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
+  have hB_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin d') (σ : Fin l.val → Fin n) ↦
+        if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
           jet4Of (W (List.ofFn σ) k') (x + s • EuclideanSpace.single i 1) t else 0)
       (fun l σ ↦
-        if ∀ r : Fin l.1, σ r ≠ lastIdx hn then
+        if ∀ r : Fin l.val, σ r ≠ lastIdx hn then
           jet4Of (W (i :: List.ofFn σ) k') x t else 0) 0 := by
     refine hasDerivAt_pi.mpr fun (l : Fin d') ↦
-      hasDerivAt_pi.mpr fun (σ : Fin l.1 → Fin n) ↦ ?_
-    by_cases hσ : ∀ r : Fin l.1, σ r ≠ lastIdx hn
+      hasDerivAt_pi.mpr fun (σ : Fin l.val → Fin n) ↦ ?_
+    by_cases hσ : ∀ r : Fin l.val, σ r ≠ lastIdx hn
     · simp_rw [ite_eq_left_iff.mpr (fun hnot ↦ False.elim (hnot hσ))]
       have htan_σ : ∀ q ∈ List.ofFn σ, q ≠ lastIdx hn := fun q hq ↦ by
         rw [List.mem_ofFn] at hq
@@ -878,7 +886,7 @@ private lemma continuous_jet4Of_slice {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
 along tangential directions `p ≠ lastIdx hn` on tangential lists `L`. -/
 public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
     {r τ : ℝ} {hτ : 0 < τ}
-    {F_ext : BootJetSpace n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     {M K : ℕ}
     (hW_dt : ∀ L, (∀ q ∈ L, q ≠ lastIdx hn) → L.length ≤ M → ∀ j, L.length + j ≤ M + K →
@@ -905,7 +913,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
         if k = 0 then F_ext (bootJetOf (W [] 0) x t)
         else fderiv ℝ F_ext (bootJetOf (W [] 0) x t) (0, jet4Of (W [] k) x t) +
           ΦStep F_ext k (fun j : Fin k ↦
-            (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t)) :=
+            (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t)) :=
     tangential_lowerPDEForcing_base_k hU_op hF W
       (fun j hj x hx t ↦ hW_dt [] (by simp) (Nat.zero_le M) j (by simpa using hj) x hx.1 hx.2.le t)
       (fun x hx t ↦ hW_base x hx.1 hx.2.le t)
@@ -1045,7 +1053,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
             apply Prod.ext
             · rfl
             · apply Prod.ext <;> rfl
-          have h_allL : ∀ r : Fin L_tail.length, L_tail.get ⟨r.1, r.2⟩ ≠ lastIdx hn := fun r ↦
+          have h_allL : ∀ r : Fin L_tail.length, L_tail.get ⟨r.val, r.isLt⟩ ≠ lastIdx hn := fun r ↦
             hLt_tan _ (List.get_mem _ _)
           have h_all1 : ∀ r : Fin 1, (fun _ : Fin 1 ↦ i) r ≠ lastIdx hn := fun _ ↦ hi
           have h_g0 : (evalTangLowerGrid hn W (i :: L_tail).length 0 x t).1 = x := rfl
@@ -1059,7 +1067,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
             rw [ite_eq_left_iff.mpr (fun hnot ↦ False.elim (hnot h_all1))]
             simp only [List.ofFn_succ, List.ofFn_zero]
           have h_g2L : (evalTangLowerGrid hn W (i :: L_tail).length 0 x t).2.2
-              ⟨L_tail.length, by simp⟩ (fun r ↦ L_tail.get ⟨r.1, r.2⟩) =
+              ⟨L_tail.length, by simp⟩ (fun r ↦ L_tail.get ⟨r.val, r.isLt⟩) =
               jet4Of (W L_tail 0) x t := by
             rw [evalTangLowerGrid_apply]
             dsimp only
@@ -1074,7 +1082,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
                   (evalTangLowerGrid hn W (i :: L_tail).length 0 x t).2.2 ⟨1, by simp [L_tail]⟩
                     (fun _ ↦ i))
                 (0, (evalTangLowerGrid hn W (i :: L_tail).length 0 x t).2.2
-                  ⟨L_tail.length, by simp⟩ (fun r ↦ L_tail.get ⟨r.1, r.2⟩)) +
+                  ⟨L_tail.length, by simp⟩ (fun r ↦ L_tail.get ⟨r.val, r.isLt⟩)) +
                 fderiv ℝ (lowerPDEForcing F_ext 0 L_tail (by simp [L_tail]))
                   (lowerRestrictL n L_tail.length 0
                     (evalTangLowerGrid hn W (L_tail.length + 1) 0 x t))
@@ -1161,7 +1169,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
           apply Prod.ext
           · rfl
           · apply Prod.ext <;> rfl
-        have h_allL : ∀ r : Fin L'.length, L'.get ⟨r.1, r.2⟩ ≠ lastIdx hn := fun r ↦
+        have h_allL : ∀ r : Fin L'.length, L'.get ⟨r.val, r.isLt⟩ ≠ lastIdx hn := fun r ↦
           hL'_tan _ (List.get_mem _ _)
         have h_all1 : ∀ r : Fin 1, (fun _ : Fin 1 ↦ i) r ≠ lastIdx hn := fun _ ↦ hi
         have h_g0 : (evalTangLowerGrid hn W (i :: L').length (k' + 1) x t).1 = x := rfl
@@ -1175,7 +1183,7 @@ public lemma tangential_lowerPDEForcing_eq_on_halfBall (hn : 0 < n)
           rw [ite_eq_left_iff.mpr (fun hnot ↦ False.elim (hnot h_all1))]
           simp only [List.ofFn_succ, List.ofFn_zero, Fin.val_zero]
         have h_g2L : (evalTangLowerGrid hn W (i :: L').length (k' + 1) x t).2.2
-            ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩) =
+            ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩) =
             jet4Of (W L' (k' + 1)) x t := by
           rw [evalTangLowerGrid_apply]
           dsimp only

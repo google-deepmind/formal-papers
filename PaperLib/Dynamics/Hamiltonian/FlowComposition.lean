@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.LinearAlgebra.SymplecticGroup
+public import PaperLib.Dynamics.Hamiltonian.CanonicalTransform
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 
@@ -88,11 +89,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 /-- The canonical skew-symmetric continuous linear equivalence
 $\mathbf{J} : V \times V \simeq_L V \times V$ given by $\mathbf{J}(q, p) = (p, -q)$. -/
 def symplecticJ : (V × V) ≃L[ℝ] (V × V) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((snd ℝ V V).prod (-fst ℝ V V))
     ((-snd ℝ V V).prod (fst ℝ V V))
-    (fun ⟨q, p⟩ ↦ by simp)
-    (fun ⟨q, p⟩ ↦ by simp)
+    (by ext x <;> simp)
+    (by ext x <;> simp)
 
 theorem symplecticJ_def :
     (symplecticJ (V := V)).toContinuousLinearMap = (snd ℝ V V).prod (-fst ℝ V V) := by rfl
@@ -358,31 +359,36 @@ theorem addHaar_image_of_isSymplecticLinearMap [FiniteDimensional ℝ V]
   change μ (A.toLinearMap '' s) = μ s
   rw [Measure.addHaar_image_linearMap, det_eq_one_of_isSymplecticLinearMap hA]; simp
 
-/-- A differentiable map $\phi : V \times V \to V \times V$ is symplectic if its Fréchet
-derivative $D\phi(x)$ is a symplectic linear map at every point $x \in V \times V$. -/
+/-- A differentiable map $\phi : V \times V \to V \times V$ is symplectic if it is canonical
+with respect to the standard symplectic form (`_root_.Dynamics.IsCanonicalMap`). -/
+@[expose]
 def IsSymplecticMap (φ : V × V → V × V) : Prop :=
-  Differentiable ℝ φ ∧ ∀ x : V × V, IsSymplecticLinearMap (fderiv ℝ φ x)
+  _root_.Dynamics.IsCanonicalMap φ
+
+theorem isSymplecticMap_eq_isCanonicalMap (φ : V × V → V × V) :
+    IsSymplecticMap φ = _root_.Dynamics.IsCanonicalMap φ := rfl
+
+theorem isSymplecticMap_iff_isCanonicalMap (φ : V × V → V × V) :
+    IsSymplecticMap φ ↔ _root_.Dynamics.IsCanonicalMap φ := Iff.rfl
 
 theorem isSymplecticMap_iff (φ : V × V → V × V) :
     IsSymplecticMap φ ↔
-      Differentiable ℝ φ ∧ ∀ x : V × V, IsSymplecticLinearMap (fderiv ℝ φ x) := Iff.rfl
+      Differentiable ℝ φ ∧ ∀ x : V × V, IsSymplecticLinearMap (fderiv ℝ φ x) := by
+  rw [isSymplecticMap_iff_isCanonicalMap, _root_.Dynamics.isCanonicalMap_iff]
+  rfl
 
 @[simp]
 theorem IsSymplecticMap.id : IsSymplecticMap (id : V × V → V × V) :=
-  ⟨differentiable_id, fun _ ↦ by rw [fderiv_id]; exact IsSymplecticLinearMap.id⟩
+  _root_.Dynamics.isCanonicalMap_id
 
 theorem IsSymplecticMap.comp {φ₂ φ₁ : V × V → V × V}
     (h₂ : IsSymplecticMap φ₂) (h₁ : IsSymplecticMap φ₁) :
     IsSymplecticMap (φ₂ ∘ φ₁) :=
-  ⟨h₂.1.comp h₁.1, fun x ↦ by
-    rw [fderiv_comp x (h₂.1 (φ₁ x)) (h₁.1 x)]
-    exact (h₂.2 (φ₁ x)).comp (h₁.2 x)⟩
+  _root_.Dynamics.IsCanonicalMap.comp h₂ h₁
 
 theorem IsSymplecticMap.iterate {φ : V × V → V × V} (hφ : IsSymplecticMap φ) (k : ℕ) :
-    IsSymplecticMap (φ^[k]) := by
-  induction k with
-  | zero => exact IsSymplecticMap.id
-  | succ n ih => rw [Function.iterate_succ']; exact hφ.comp ih
+    IsSymplecticMap (φ^[k]) :=
+  _root_.Dynamics.IsCanonicalMap.iterate hφ k
 
 /-- **Nonlinear Liouville volume preservation**: if $\phi$ is symplectic and injective on a
 measurable set $s$, then $\mu(\phi(s)) = \mu(s)$ for every additive Haar measure $\mu$. -/
@@ -393,12 +399,12 @@ theorem addHaar_image_of_isSymplecticMap [FiniteDimensional ℝ V]
     {s : Set (V × V)} (hs : MeasurableSet s) (hinj : Set.InjOn φ s) :
     μ (φ '' s) = μ s := by
   have hlin := lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hs
-    (fun x _ ↦ (hφ.1 x).hasFDerivAt.hasFDerivWithinAt) hinj (fun _ ↦ 1)
+    (fun x _ ↦ (hφ.differentiable x).hasFDerivAt.hasFDerivWithinAt) hinj (fun _ ↦ 1)
   simp only [setLIntegral_one, mul_one] at hlin
   rw [hlin]
   have hdet (x : V × V) : ENNReal.ofReal |(fderiv ℝ φ x).det| = 1 := by
     change ENNReal.ofReal |LinearMap.det (fderiv ℝ φ x).toLinearMap| = 1
-    rw [det_eq_one_of_isSymplecticLinearMap (hφ.2 x)]; simp
+    rw [det_eq_one_of_isSymplecticLinearMap (hφ.apply x)]; simp
   simp_rw [hdet]
   exact setLIntegral_one s
 
@@ -409,7 +415,7 @@ theorem measurePreserving_of_isSymplecticMap [FiniteDimensional ℝ V]
     {μ : Measure (V × V)} [μ.IsAddHaarMeasure]
     {φ : V × V ≃ V × V} (hφ : IsSymplecticMap φ) :
     MeasurePreserving φ μ μ := by
-  have hmeas : Measurable φ := hφ.1.continuous.measurable
+  have hmeas : Measurable φ := hφ.differentiable.continuous.measurable
   refine ⟨hmeas, Measure.ext fun s hs ↦ ?_⟩
   rw [Measure.map_apply hmeas hs]
   have himg := addHaar_image_of_isSymplecticMap (μ := μ) hφ (hmeas hs) φ.injective.injOn
@@ -470,7 +476,7 @@ theorem isSymplecticMap_of_contDiff_hamiltonian_flow
     IsSymplecticMap (φ t) := by
   have hφ_slice (s : ℝ) : Differentiable ℝ (φ s) :=
     (hφ.comp (contDiff_prodMk_right s)).differentiable (by decide)
-  refine ⟨hφ_slice t, fun x u w ↦ ?_⟩
+  refine (isSymplecticMap_iff (φ t)).mpr ⟨hφ_slice t, fun x u w ↦ ?_⟩
   let ω₀ := stdSymplecticForm (V := V)
   have hd (s : ℝ) : HasDerivAt
       (fun r ↦ ω₀ (fderiv ℝ (φ r) x u) (fderiv ℝ (φ r) x w)) 0 s := by
@@ -580,7 +586,7 @@ theorem IsExactHamiltonianFlow.differentiable_apply {H : ℝ → V × V → ℝ}
 theorem IsExactHamiltonianFlow.isSymplecticMap {H : ℝ → V × V → ℝ}
     {φ : ℝ → V × V ≃ V × V} (hφ : IsExactHamiltonianFlow H φ) (t : ℝ) :
     IsSymplecticMap (φ t) :=
-  ⟨hφ.differentiable_apply t, hφ.isSymplectic t⟩
+  (isSymplecticMap_iff (φ t)).mpr ⟨hφ.differentiable_apply t, hφ.isSymplectic t⟩
 
 /-- At any point $z \in V \times V$, $D\phi_t(\phi_t^{-1}(z)) \circ D(\phi_t^{-1})(z) =
 \mathrm{id}$. -/
@@ -628,8 +634,8 @@ theorem IsExactHamiltonianFlow.of_contDiff {H : ℝ → V × V → ℝ} {φ : �
   differentiable_uncurry := hφ.differentiable (by decide)
   differentiable_symm := hinv
   isSymplectic t x :=
-    (isSymplecticMap_of_contDiff_hamiltonian_flow (φ := fun s y ↦ φ s y)
-      hH hφ hode hzero t).2 x
+    ((isSymplecticMap_of_contDiff_hamiltonian_flow (φ := fun s y ↦ φ s y)
+      hH hφ hode hzero t).apply x)
 
 /-- If $H_1$ and $H_2$ are spatially differentiable at time $t$ and $\phi_2$ is an exact
 Hamiltonian flow, then the composed Hamiltonian $H_t^3$ is spatially differentiable at time $t$. -/
@@ -711,7 +717,7 @@ theorem isExactHamiltonianFlow_compFlow {H₁ H₂ : ℝ → V × V → ℝ}
   differentiable_symm t :=
     (hφ₁.differentiable_symm t).comp (hφ₂.differentiable_symm t)
   isSymplectic t x :=
-    ((hφ₂.isSymplecticMap t).comp (hφ₁.isSymplecticMap t)).2 x
+    ((hφ₂.isSymplecticMap t).comp (hφ₁.isSymplecticMap t)).apply x
 
 /-- Composition of time-dependent Hamiltonian flows under joint $C^1$ regularity of $H_1$ and
 $H_2$. -/

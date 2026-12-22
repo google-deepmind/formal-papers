@@ -11,6 +11,7 @@ public import PaperLib.Analysis.UnivalentFunctions.BiUnivalent
 
 import PaperLib.Analysis.Complex.DiskSpace.Basic
 import PaperLib.Analysis.Complex.DiskSpace.RadialDensity
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -48,6 +49,12 @@ Develops three analytical ingredients for higher-order geometric function theory
   `Complex.IsBiUnivalentInverse.taylorCoeffZero_right_five`,
   `Complex.IsBiUnivalent.taylorCoeffZero_biUnivalentInv_five`: fifth-order inverse Taylor
   coefficient formulas.
+
+## References
+
+* Sahsene Altinkaya, Samaneh G. Hamidi, Jay M. Jahangiri, Sibel Yalcin, *Inclusion properties
+  for bi-univalent functions of complex order defined by combining of Faber polynomial
+  expansions and Fibonacci numbers*, arXiv:1901.07367 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

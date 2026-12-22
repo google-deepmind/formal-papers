@@ -30,6 +30,11 @@ skew-primitive arrow elements.
   `Quiver.PathCoalgebra.not_isGroupLikeElem_ofPath_of_length_pos`,
   `Quiver.PathCoalgebra.not_isGroupLikeElem_ofArrow`: explicit degree-`0`, degree-`1`, and
   degree-`2` coproduct and group-like characterizations.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,16 +217,17 @@ protected noncomputable def comul :
     PathCoalgebra R V →ₗ[R] PathCoalgebra R V ⊗[R] PathCoalgebra R V :=
   (basis R V).constr R fun x ↦
     ∑ ij ∈ (Finset.antidiagonal x.2.2.length).attach,
-      ofPath R (x.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[R]
-        ofPath R (x.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2))
+      ofPath R (x.deconcatLeft ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[R]
+        ofPath R (x.deconcatRight ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property))
 
 /-- Defining equation for `Quiver.PathCoalgebra.comul`. -/
 theorem comul_def :
     PathCoalgebra.comul R V =
       (basis R V).constr R fun x ↦
         ∑ ij ∈ (Finset.antidiagonal x.2.2.length).attach,
-          ofPath R (x.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[R]
-            ofPath R (x.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) := rfl
+          ofPath R (x.deconcatLeft ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[R]
+            ofPath R (x.deconcatRight ij.val.1 ij.val.2
+                (Finset.mem_antidiagonal.mp ij.property)) := rfl
 
 /-- `CoalgebraStruct` instance on `PathCoalgebra R V`. -/
 noncomputable instance instCoalgebraStruct : CoalgebraStruct R (PathCoalgebra R V) where
@@ -243,8 +249,9 @@ noncomputable instance instCoalgebraStruct : CoalgebraStruct R (PathCoalgebra R 
 theorem comul_ofPath (x : TauCeti.Quiver.TotalPath V) :
     Coalgebra.comul (R := R) (ofPath R x) =
       ∑ ij ∈ (Finset.antidiagonal x.2.2.length).attach,
-        ofPath R (x.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[R]
-          ofPath R (x.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) := by
+        ofPath R (x.deconcatLeft ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[R]
+          ofPath R (x.deconcatRight ij.val.1 ij.val.2
+              (Finset.mem_antidiagonal.mp ij.property)) := by
   simpa only [Coalgebra.comul, instCoalgebraStruct, comul_def, basis_apply] using
     (basis R V).constr_basis R _ x
 
@@ -252,8 +259,9 @@ theorem comul_ofPath (x : TauCeti.Quiver.TotalPath V) :
 theorem comul_single (x : TauCeti.Quiver.TotalPath V) (c : R) :
     Coalgebra.comul (R := R) (single x c) =
       c • ∑ ij ∈ (Finset.antidiagonal x.2.2.length).attach,
-        ofPath R (x.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[R]
-          ofPath R (x.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) := by
+        ofPath R (x.deconcatLeft ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[R]
+          ofPath R (x.deconcatRight ij.val.1 ij.val.2
+              (Finset.mem_antidiagonal.mp ij.property)) := by
   rw [single_eq_smul_ofPath, map_smul, comul_ofPath]
 
 private theorem comul_ofPath_eq_sum_range {a b : V} (p : Path a b) :
@@ -402,7 +410,7 @@ private theorem coassoc_ofPath (x : TauCeti.Quiver.TotalPath V) :
                 (PathCoalgebra R V)).toLinearMap ∘ₗ
                 (Coalgebra.comul (R := R)).rTensor (PathCoalgebra R V) := by
         refine TensorProduct.ext' fun u w ↦ ?_
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
           LinearMap.rTensor_tmul]
         refine TensorProduct.inductionOn (Coalgebra.comul (R := R) u)
           (fun x₁ x₂ ↦ rfl) fun z₁ z₂ hz₁ hz₂ ↦ ?_
@@ -425,7 +433,8 @@ private theorem coassoc_ofPath (x : TauCeti.Quiver.TotalPath V) :
 semiring `R` and arbitrary quiver `V`. -/
 noncomputable instance instCoalgebra : Coalgebra R (PathCoalgebra R V) where
   coassoc := (basis R V).ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, basis_apply]; exact coassoc_ofPath x
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, basis_apply]; exact
+        coassoc_ofPath x
   rTensor_counit_comp_comul := (basis R V).ext fun x ↦ by
     simp only [LinearMap.comp_apply, TensorProduct.mk_apply, basis_apply]
     exact rTensor_counit_comul_ofPath x

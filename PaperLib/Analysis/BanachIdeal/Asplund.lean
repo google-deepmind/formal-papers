@@ -13,11 +13,15 @@ import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakDual.Metric
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Asplund Sets and Asplund Operators
@@ -46,6 +50,9 @@ convergence on `D`. A bounded linear operator `T : E →L[ℂ] F` is an *Asplund
 * N. Robertson, *Asplund operators and holomorphic maps*, Manuscripta Math. 75 (1992), 25–34.
 * M. G. Cabrera-Padilla, A. Jiménez-Vargas, and D. Ruiz-Casternado, *On composition ideals and
   dual ideals of bounded holomorphic mappings*.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -206,7 +213,7 @@ theorem IsAsplundSet.smul (c : ℂ) {s : Set F} (hs : IsAsplundSet s) :
   have himg : c • s = (c • ContinuousLinearMap.id ℂ F) '' s := by ext; simp
   refine ⟨himg ▸ (c • ContinuousLinearMap.id ℂ F).lipschitzWith.isBounded_image hs.1,
     fun D hDs hDc ↦ ?_⟩
-  choose v hv hcv using fun d : D ↦ (Set.mem_smul_set.1 (hDs d.2))
+  choose v hv hcv using fun d : D ↦ (Set.mem_smul_set.1 (hDs d.property))
   let D₀ : Set F := Set.range v
   have hD₀s : D₀ ⊆ s := by rintro _ ⟨d, rfl⟩; exact hv d
   let : Countable D := hDc.to_subtype
@@ -285,7 +292,7 @@ theorem IsAsplundSet.add {s t : Set F} (hs : IsAsplundSet s) (ht : IsAsplundSet 
     IsAsplundSet (s + t) := by
   classical
   refine ⟨hs.1.add ht.1, fun D hDst hDc ↦ ?_⟩
-  have hmem (d : D) : ∃ x₁ ∈ s, ∃ x₂ ∈ t, x₁ + x₂ = d.1 := Set.mem_add.1 (hDst d.2)
+  have hmem (d : D) : ∃ x₁ ∈ s, ∃ x₂ ∈ t, x₁ + x₂ = d.val := Set.mem_add.1 (hDst d.property)
   choose x₁ hx₁ x₂ hx₂ hxsum using hmem
   let : Countable D := hDc.to_subtype
   obtain ⟨C₁, hC₁c, hC₁⟩ := hs.2 (Set.range x₁) (by rintro _ ⟨d, rfl⟩; exact hx₁ d)
@@ -306,7 +313,7 @@ theorem IsAsplundSet.image {G : Type*} [SeminormedAddCommGroup G] [NormedSpace �
     (S : F →L[ℂ] G) {s : Set F} (hs : IsAsplundSet s) : IsAsplundSet (S '' s) := by
   classical
   refine ⟨S.lipschitzWith.isBounded_image hs.1, fun D hDs hDc ↦ ?_⟩
-  choose v hv hSv using fun d : D ↦ hDs d.2
+  choose v hv hSv using fun d : D ↦ hDs d.property
   let : Countable D := hDc.to_subtype
   obtain ⟨C, hCc, hC⟩ := hs.2 (Set.range v) (by rintro _ ⟨d, rfl⟩; exact hv d)
     (Set.countable_range v)
@@ -358,7 +365,7 @@ theorem IsAsplundSet.of_lower_bound {G : Type*} [SeminormedAddCommGroup G] [Norm
       ι.toLinearMap.quotKerEquivRange.symm.toLinearMap
   have hf₁ (y : F) : f₁ ⟨ι y, ⟨y, rfl⟩⟩ = f y := by
     have hq : ι.toLinearMap.quotKerEquivRange (Submodule.Quotient.mk y) = ⟨ι y, ⟨y, rfl⟩⟩ := rfl
-    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, ← hq,
+    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, ← hq,
       LinearEquiv.symm_apply_apply]; rfl
   obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (LinearMap.range ι.toLinearMap)
     (f₁.mkContinuous (‖f‖ / c) fun ⟨_, y, rfl⟩ ↦ by
@@ -389,8 +396,8 @@ theorem IsAsplundSet.closure {s : Set F} (hs : IsAsplundSet s) :
   classical
   rw [isAsplundSet_iff_closedBall] at hs ⊢
   refine ⟨hs.1.closure, fun D hDs hDc ↦ ?_⟩
-  have happrox (d : D) (n : ℕ) : ∃ y ∈ s, dist d.1 y < 1 / ((n : ℝ) + 1) :=
-    Metric.mem_closure_iff.1 (hDs d.2) (1 / ((n : ℝ) + 1)) (by positivity)
+  have happrox (d : D) (n : ℕ) : ∃ y ∈ s, dist d.val y < 1 / ((n : ℝ) + 1) :=
+    Metric.mem_closure_iff.1 (hDs d.property) (1 / ((n : ℝ) + 1)) (by positivity)
   choose y hys hyd using fun p : D × ℕ ↦ happrox p.1 p.2
   let : Countable D := hDc.to_subtype
   obtain ⟨C, hCc, hCsub, hC⟩ := hs.2 (Set.range y) (by rintro _ ⟨p, rfl⟩; exact hys p)
@@ -455,7 +462,7 @@ theorem IsAsplundSet.closure_complexAbsConvexHull {s : Set F} (hs : IsAsplundSet
       hbal_ball (convex_closedBall 0 (max R 0)))
   refine ⟨hbound, fun D hDs hDc ↦ ?_⟩
   choose ι _ w c y hw₀ hw₁ hc hy hsum using
-    fun d : D ↦ exists_finset_decomp_complexAbsConvexHull_semi (hDs d.2)
+    fun d : D ↦ exists_finset_decomp_complexAbsConvexHull_semi (hDs d.property)
   let : Countable D := hDc.to_subtype
   let D₀ : Set F := Set.range (fun q : (d : D) × ι d ↦ y q.1 q.2)
   have hD₀s : D₀ ⊆ s := by rintro _ ⟨q, rfl⟩; exact hy q.1 q.2
@@ -518,11 +525,11 @@ private lemma isCompact_weakClosure_of_submodule_asplund {F : Type*} [NormedAddC
   obtain ⟨z, σ, hσ, hlim⟩ :=
     TauCeti.isCompact_closure_toWeakSpace_iff.mp hs (fun n ↦ (v n : F)) fun n ↦ hs₁ _ (hv n)
   have hz : z ∈ F₀ := Convex.mem_of_tendsto_weak (F₀.restrictScalars ℝ).convex hF₀
-    (fun k ↦ (v (σ k)).2) hlim
+    (fun k ↦ (v (σ k)).property) hlim
   refine ⟨⟨z, hz⟩, σ, hσ, TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun g ↦ ?_⟩
   obtain ⟨f, hf, -⟩ := exists_extension_norm_eq F₀ g
   have hfg (w : F₀) : g w = f w := (hf w).symm
-  have hlim_f := ((WeakBilin.eval_continuous (topDualPairing ℂ F).flip f).tendsto
+  have hlim_f := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ F) f).tendsto
     (toWeakSpace ℂ F z)).comp hlim
   change Tendsto (fun k ↦ f (v (σ k) : F)) atTop (𝓝 (f z)) at hlim_f
   simpa only [hfg] using hlim_f
@@ -549,13 +556,13 @@ theorem IsWeaklyCompactSet.isAsplundSet {F : Type*} [NormedAddCommGroup F] [Norm
       (IsSeparable.of_separableSpace _) hK₀'
   have : SeparableSpace C(K₀, ℂ) := inferInstance
   let Φ (y : StrongDual ℂ F) : C(K₀, ℂ) :=
-    { toFun x := y ((toWeakSpace ℂ F₀).symm x.1 : F)
+    { toFun x := y ((toWeakSpace ℂ F₀).symm x.val : F)
       continuous_toFun :=
-        (WeakBilin.eval_continuous (topDualPairing ℂ F₀).flip (y.comp F₀.subtypeL)).comp
-          continuous_subtype_val }
+        (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ F₀) (y.comp F₀.subtypeL)).comp
+          continuous_subtypeVal }
   have hsep : TopologicalSpace.IsSeparable (Set.range Φ) := IsSeparable.of_separableSpace _
   obtain ⟨S, hSsub, hSc, hSdense⟩ := hsep.exists_countable_dense_subset
-  choose pre hpre using fun g : S ↦ hSsub g.2
+  choose pre hpre using fun g : S ↦ hSsub g.property
   let : Countable S := hSc.to_subtype
   refine ⟨Set.range pre, Set.countable_range pre, fun y ε hε ↦ ?_⟩
   obtain ⟨g, hgS, hg⟩ :=
@@ -573,7 +580,7 @@ theorem IsWeaklyCompactSet.isAsplundSet {F : Type*} [NormedAddCommGroup F] [Norm
 theorem _root_.IsCompact.isAsplundSet {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {s : Set F} (hs : IsCompact s) : IsAsplundSet s := by
   have himg : toWeakSpace ℂ F '' s = toWeakSpaceCLM ℂ F '' s := by
-    ext z; simp [toWeakSpaceCLM_eq_toWeakSpace]
+    ext z; simp
   have hc : IsWeaklyCompactSet s := by
     rw [isWeaklyCompactSet_iff, himg,
       (hs.image (toWeakSpaceCLM ℂ F).continuous).isClosed.closure_eq]
@@ -664,7 +671,7 @@ theorem isClosed_setOfPred_isAsplundOperator :
   change T.IsAsplundOperator
   rw [isAsplundOperator_def, isAsplundSet_iff_closedBall]
   refine ⟨T.lipschitzWith.isBounded_image isBounded_closedBall, fun D hDT hDc ↦ ?_⟩
-  choose x hx hTx using fun d : D ↦ hDT d.2
+  choose x hx hTx using fun d : D ↦ hDT d.property
   have happrox (n : ℕ) :
       ∃ S : E →L[ℂ] F, S.IsAsplundOperator ∧ ‖T - S‖ < 1 / ((n : ℝ) + 1) := by
     obtain ⟨S, hS, hST⟩ := Metric.mem_closure_iff.1 hT (1 / ((n : ℝ) + 1)) (by positivity)

@@ -2,32 +2,33 @@ module
 
 public import PaperLib.InformationTheory.Coding.CompletelyRegular
 public import PaperLib.InformationTheory.Coding.CyclicEvaluation
-public import PaperLib.InformationTheory.Coding.SingletonBound
 public import PaperLib.InformationTheory.LocallyRepairableCode.BlockLocality
-public import PaperLib.InformationTheory.LocallyRepairableCode.CyclicBCH
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.InformationTheory.Coding.Puncture.Basic
+
+import PaperLib.InformationTheory.LocallyRepairableCode.CyclicBCH
 
 /-!
 # Dual-Check Locality, Linear Locality Equivalence, and Disjoint Repair Groups
 
-This module develops exact-weight $(r + 1)$ and bounded-weight $\le r + 1$ dual parity-check
-locality predicates, proves the exact equivalence between bounded dual-check locality
-(`TauCeti.HasBoundedLocality`) and coordinate recovery locality (`TauCeti.HasLocality`) on linear
-codes (bridging `TauCeti.IsSingletonOptimalLRC` and `TauCeti.IsOptimalLRC`), establishes
-pairwise-disjoint repair-group divisibility, and derives the bounded-dual-check Gopalan Singleton
-bound and consecutive-root BCH bound from `BlockLocality` and `CyclicBCH`.
+This module develops exact-weight $(r + 1)$ dual parity-check locality
+(`TauCeti.IsLocallyRepairable`), factors `TauCeti.HasBoundedLocality` and
+`TauCeti.IsSingletonOptimalLRC` onto `TauCeti.HasLocality` and `TauCeti.IsOptimalLRC` from
+`BlockLocality`, establishes the bounded-weight $\le r + 1$ dual-check characterization of
+coordinate locality, defines pairwise-disjoint repair groups (`TauCeti.HasDisjointRepairGroups`),
+and derives the bounded-locality Gopalan Singleton bound and consecutive-root BCH bound from
+`BlockLocality` and `CyclicBCH`.
 
 ## Main declarations
 
 * `TauCeti.IsLocallyRepairable`, `TauCeti.HasBoundedLocality`,
   `TauCeti.IsSingletonOptimalLRC`, `TauCeti.HasDisjointRepairGroups`: exact-weight $(r + 1)$
-  dual-check locality, bounded-weight $\le r + 1$ locality, Singleton-optimal LRCs, and
-  pairwise-disjoint repair-group partitions.
+  dual-check locality, `HasLocality`-factored bounded locality, `IsOptimalLRC`-factored
+  Singleton-optimal LRCs, and pairwise-disjoint repair-group partitions.
 * `TauCeti.LinearCode.hasBoundedLocality_iff_hasLocality`,
-  `TauCeti.isSingletonOptimalLRC_iff_isOptimalLRC`: exact equivalence between bounded dual-check
-  locality / Singleton-optimality and coordinate-recovery locality / `IsOptimalLRC` on linear codes.
+  `TauCeti.isSingletonOptimalLRC_iff_isOptimalLRC`, `TauCeti.hasBoundedLocality_iff`: exact
+  bridges between dual-check characterizations and coordinate-recovery locality / `IsOptimalLRC` on
+  linear codes.
 * `TauCeti.hammingMinDist_add_finrank_add_ceil_le_of_hasBoundedLocality`,
   `TauCeti.hammingMinDist_le_singleton_lrc_bound`: the LRC Singleton-type bound
   $d + k + \lceil k / r \rceil \le n + 2$.
@@ -35,7 +36,7 @@ bound and consecutive-root BCH bound from `BlockLocality` and `CyclicBCH`.
   `TauCeti.cyclicCodeOfGenPoly` for natural-number starting exponents.
 -/
 
-@[expose] public section
+public section
 
 open Polynomial
 open PaperLib.InformationTheory.Coding (wordSupport mem_wordSupport card_wordSupport)
@@ -44,6 +45,32 @@ namespace TauCeti
 
 /-! ### 1. Dual-Check Locality Predicates and Linear-Code Equivalence Bridge -/
 
+section BoundedLocalityDef
+
+variable {F ι : Type*} [Field F]
+
+/-- A linear code `C : LinearCode F ι` has **bounded locality `r`** if it satisfies coordinate
+repair locality `TauCeti.HasLocality (C : Set (ι → F)) r` (equivalently, every coordinate `i : ι`
+lies in the support of a dual codeword `h ∈ C.euclideanDual` of Hamming weight at most `r + 1`). -/
+@[expose]
+def HasBoundedLocality (C : LinearCode F ι) (r : ℕ) : Prop :=
+  HasLocality (C : Set (ι → F)) r
+
+/-- **Linear-code equivalence between bounded dual-check locality and coordinate locality**:
+a linear code `C : LinearCode F ι` satisfies `HasBoundedLocality C r` if and only if it satisfies
+`HasLocality (C : Set (ι → F)) r`. -/
+theorem LinearCode.hasBoundedLocality_iff_hasLocality (C : LinearCode F ι) (r : ℕ) :
+    HasBoundedLocality C r ↔ HasLocality (C : Set (ι → F)) r :=
+  Iff.rfl
+
+/-- Monotonicity of `HasBoundedLocality` in the locality parameter `r`. -/
+theorem HasBoundedLocality.mono {C : LinearCode F ι} {r₁ r₂ : ℕ} (hr : r₁ ≤ r₂)
+    (hC : HasBoundedLocality C r₁) :
+    HasBoundedLocality C r₂ :=
+  HasLocality.mono hC hr
+
+end BoundedLocalityDef
+
 section LocalityDefs
 
 variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq F]
@@ -51,6 +78,7 @@ variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq F]
 /-- A linear code `C : LinearCode F ι` is **locally repairable of locality `r`** if every
 coordinate `i : ι` lies in the support of a dual codeword `h ∈ C.euclideanDual` of exact Hamming
 weight `r + 1`. -/
+@[expose]
 def IsLocallyRepairable (C : LinearCode F ι) (r : ℕ) : Prop :=
   ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h = r + 1 ∧ h i ≠ 0
 
@@ -61,7 +89,7 @@ theorem isLocallyRepairable_def (C : LinearCode F ι) (r : ℕ) :
   rfl
 
 /-- Logical characterization of `IsLocallyRepairable`. -/
-@[simp, grind =]
+@[grind =]
 theorem isLocallyRepairable_iff {C : LinearCode F ι} {r : ℕ} :
     IsLocallyRepairable C r ↔
       ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h = r + 1 ∧ h i ≠ 0 :=
@@ -74,67 +102,16 @@ theorem IsLocallyRepairable.anti {C₁ C₂ : LinearCode F ι} {r : ℕ} (hle : 
   obtain ⟨h, hh, hwt, hi⟩ := hC₂ i
   exact ⟨h, Submodule.euclideanDual_antitone hle hh, hwt, hi⟩
 
-/-- A linear code `C : LinearCode F ι` has **bounded locality `r`** if every coordinate `i : ι`
-lies in the support of a dual codeword `h ∈ C.euclideanDual` of Hamming weight at most `r + 1`. -/
-def HasBoundedLocality (C : LinearCode F ι) (r : ℕ) : Prop :=
-  ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h ≤ r + 1 ∧ h i ≠ 0
-
-/-- Definitional expansion of `TauCeti.HasBoundedLocality`. -/
-theorem hasBoundedLocality_def (C : LinearCode F ι) (r : ℕ) :
-    HasBoundedLocality C r =
-      ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h ≤ r + 1 ∧ h i ≠ 0 :=
-  rfl
-
-/-- Logical characterization of `HasBoundedLocality`. -/
-@[simp, grind =]
+/-- Dual parity-check characterization of `HasBoundedLocality` (and `HasLocality` on linear
+codes). -/
+@[grind =]
 theorem hasBoundedLocality_iff {C : LinearCode F ι} {r : ℕ} :
     HasBoundedLocality C r ↔
-      ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h ≤ r + 1 ∧ h i ≠ 0 :=
-  Iff.rfl
-
-/-- Exact-weight `(r + 1)` local repairability implies bounded locality `≤ r + 1`. -/
-theorem IsLocallyRepairable.hasBoundedLocality {C : LinearCode F ι} {r : ℕ}
-    (hC : IsLocallyRepairable C r) :
-    HasBoundedLocality C r := fun i ↦ by
-  obtain ⟨h, hh, hwt, hi⟩ := hC i
-  exact ⟨h, hh, hwt.le, hi⟩
-
-/-- Monotonicity of `HasBoundedLocality` in the locality parameter `r`. -/
-theorem HasBoundedLocality.mono {C : LinearCode F ι} {r₁ r₂ : ℕ} (hr : r₁ ≤ r₂)
-    (hC : HasBoundedLocality C r₁) :
-    HasBoundedLocality C r₂ := fun i ↦ by
-  obtain ⟨h, hh, hwt, hi⟩ := hC i
-  exact ⟨h, hh, hwt.trans (Nat.add_le_add_right hr 1), hi⟩
-
-/-- **Linear-code equivalence between bounded dual-check locality and coordinate locality**:
-a linear code `C : LinearCode F ι` satisfies `HasBoundedLocality C r` if and only if it satisfies
-`HasLocality (C : Set (ι → F)) r`. -/
-theorem LinearCode.hasBoundedLocality_iff_hasLocality (C : LinearCode F ι) (r : ℕ) :
-    HasBoundedLocality C r ↔ HasLocality (C : Set (ι → F)) r := by
+      ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h ≤ r + 1 ∧ h i ≠ 0 := by
   classical
-  rw [hasBoundedLocality_iff, LinearCode.hasLocality_iff_forall_eq_zero]
+  change HasLocality (C : Set (ι → F)) r ↔ _
+  rw [LinearCode.hasLocality_iff_forall_eq_zero]
   refine forall_congr' fun i ↦ ⟨?_, ?_⟩
-  · rintro ⟨h, hh, hwt, hi⟩
-    let I : Finset ι := (wordSupport h).erase i
-    have hi_supp : i ∈ wordSupport h := mem_wordSupport.mpr hi
-    have hcardI : I.card ≤ r := by
-      have hc : I.card + 1 = hammingNorm h := by
-        rw [← card_wordSupport, ← Finset.card_erase_add_one hi_supp]
-      omega
-    refine ⟨I, Finset.notMem_erase i _, hcardI, fun x hxC hxI ↦ ?_⟩
-    have hdot : x ⬝ᵥ h = 0 := (Submodule.mem_euclideanDual.mp hh) x hxC
-    have hsplit : ∑ u : ι, x u * h u = x i * h i + ∑ u ∈ Finset.univ.erase i, x u * h u := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-    have hrest : ∑ u ∈ Finset.univ.erase i, x u * h u = 0 := by
-      refine Finset.sum_eq_zero fun u hu ↦ ?_
-      have hui : u ≠ i := (Finset.mem_erase.mp hu).1
-      by_cases hu0 : h u = 0
-      · simp [hu0]
-      · have huI : u ∈ I := Finset.mem_erase.mpr ⟨hui, mem_wordSupport.mpr hu0⟩
-        rw [hxI u huI, zero_mul]
-    change ∑ u : ι, x u * h u = 0 at hdot
-    rw [hsplit, hrest, add_zero] at hdot
-    exact (mul_eq_zero.mp hdot).resolve_right hi
   · rintro ⟨I, hiI, hcardI, hzero⟩
     let S_I : Submodule F (ι → F) :=
       Submodule.span F ((fun j : ι ↦ Pi.single j (1 : F)) '' (I : Set ι))
@@ -189,30 +166,52 @@ theorem LinearCode.hasBoundedLocality_iff_hasLocality (C : LinearCode F ι) (r :
         _ = I.card + 1 := Finset.card_insert_of_notMem hiI
         _ ≤ r + 1 := Nat.add_le_add_right hcardI 1
     exact ⟨h, hhC, hwt, hhi⟩
+  · rintro ⟨h, hh, hwt, hi⟩
+    let I : Finset ι := (wordSupport h).erase i
+    have hi_supp : i ∈ wordSupport h := mem_wordSupport.mpr hi
+    have hcardI : I.card ≤ r := by
+      have hc : I.card + 1 = hammingNorm h := by
+        rw [← card_wordSupport, ← Finset.card_erase_add_one hi_supp]
+      omega
+    refine ⟨I, Finset.notMem_erase i _, hcardI, fun x hxC hxI ↦ ?_⟩
+    have hdot : x ⬝ᵥ h = 0 := (Submodule.mem_euclideanDual.mp hh) x hxC
+    have hsplit : ∑ u : ι, x u * h u = x i * h i + ∑ u ∈ Finset.univ.erase i, x u * h u := by
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+    have hrest : ∑ u ∈ Finset.univ.erase i, x u * h u = 0 := by
+      refine Finset.sum_eq_zero fun u hu ↦ ?_
+      have hui : u ≠ i := (Finset.mem_erase.mp hu).1
+      by_cases hu0 : h u = 0
+      · simp [hu0]
+      · have huI : u ∈ I := Finset.mem_erase.mpr ⟨hui, mem_wordSupport.mpr hu0⟩
+        rw [hxI u huI, zero_mul]
+    change ∑ u : ι, x u * h u = 0 at hdot
+    rw [hsplit, hrest, add_zero] at hdot
+    exact (mul_eq_zero.mp hdot).resolve_right hi
 
-/-- A linear code `C : LinearCode F ι` is a **Singleton-optimal LRC** of locality `r` if
-`1 ≤ dim C`, `1 ≤ r`, `HasBoundedLocality C r`, and `C` attains the LRC Singleton bound
-`d + k + ⌈k / r⌉ = |ι| + 2` with equality. -/
+/-- Equality characterization of `TauCeti.HasBoundedLocality` via dual parity checks. -/
+theorem hasBoundedLocality_def (C : LinearCode F ι) (r : ℕ) :
+    HasBoundedLocality C r =
+      ∀ i : ι, ∃ h ∈ Submodule.euclideanDual C, hammingNorm h ≤ r + 1 ∧ h i ≠ 0 :=
+  iff_iff_eq.mp hasBoundedLocality_iff
+
+/-- Exact-weight `(r + 1)` local repairability implies bounded locality `≤ r + 1`. -/
+theorem IsLocallyRepairable.hasBoundedLocality {C : LinearCode F ι} {r : ℕ}
+    (hC : IsLocallyRepairable C r) :
+    HasBoundedLocality C r :=
+  hasBoundedLocality_iff.mpr fun i ↦
+    let ⟨h, hh, hwt, hi⟩ := hC i
+    ⟨h, hh, hwt.le, hi⟩
+
+/-- A linear code `C : LinearCode F ι` is a **Singleton-optimal LRC** of locality `r` if it
+satisfies `TauCeti.IsOptimalLRC C r` (equivalently, `1 ≤ dim C`, `1 ≤ r`, `HasBoundedLocality C r`,
+and `d + k + (k + r - 1) / r = |ι| + 2`). -/
+@[expose]
 def IsSingletonOptimalLRC (C : LinearCode F ι) (r : ℕ) : Prop :=
-  1 ≤ Module.finrank F C ∧ 1 ≤ r ∧ HasBoundedLocality C r ∧
-    (C : Set (ι → F)).hammingMinDist + Module.finrank F C +
-      (Module.finrank F C + r - 1) / r = Fintype.card ι + 2
+  IsOptimalLRC C r
 
-/-- Definitional expansion of `TauCeti.IsSingletonOptimalLRC`. -/
-theorem isSingletonOptimalLRC_def (C : LinearCode F ι) (r : ℕ) :
-    IsSingletonOptimalLRC C r =
-      (1 ≤ Module.finrank F C ∧ 1 ≤ r ∧ HasBoundedLocality C r ∧
-        (C : Set (ι → F)).hammingMinDist + Module.finrank F C +
-          (Module.finrank F C + r - 1) / r = Fintype.card ι + 2) :=
-  rfl
-
-/-- Logical characterization of `IsSingletonOptimalLRC`. -/
-@[simp, grind =]
-theorem isSingletonOptimalLRC_iff {C : LinearCode F ι} {r : ℕ} :
-    IsSingletonOptimalLRC C r ↔
-      1 ≤ Module.finrank F C ∧ 1 ≤ r ∧ HasBoundedLocality C r ∧
-        (C : Set (ι → F)).hammingMinDist + Module.finrank F C +
-          (Module.finrank F C + r - 1) / r = Fintype.card ι + 2 :=
+/-- **Equivalence between `IsSingletonOptimalLRC` and `IsOptimalLRC` on linear codes**. -/
+theorem isSingletonOptimalLRC_iff_isOptimalLRC (C : LinearCode F ι) (r : ℕ) :
+    IsSingletonOptimalLRC C r ↔ IsOptimalLRC C r :=
   Iff.rfl
 
 private lemma nat_ceil_div_eq_add_sub_one_div {k r : ℕ} (hk : 1 ≤ k) (hr : 1 ≤ r) :
@@ -236,10 +235,15 @@ private lemma nat_ceil_div_eq_add_sub_one_div {k r : ℕ} (hk : 1 ≤ k) (hr : 1
     have hlt : (k - 1) / r * r < k := by omega
     exact_mod_cast hlt
 
-/-- **Equivalence between `IsSingletonOptimalLRC` and `IsOptimalLRC` on linear codes**. -/
-theorem isSingletonOptimalLRC_iff_isOptimalLRC (C : LinearCode F ι) (r : ℕ) :
-    IsSingletonOptimalLRC C r ↔ IsOptimalLRC C r := by
-  rw [isSingletonOptimalLRC_iff, isOptimalLRC_def, C.hasBoundedLocality_iff_hasLocality]
+/-- Logical characterization of `IsSingletonOptimalLRC`. -/
+@[grind =]
+theorem isSingletonOptimalLRC_iff {C : LinearCode F ι} {r : ℕ} :
+    IsSingletonOptimalLRC C r ↔
+      1 ≤ Module.finrank F C ∧ 1 ≤ r ∧ HasBoundedLocality C r ∧
+        (C : Set (ι → F)).hammingMinDist + Module.finrank F C +
+          (Module.finrank F C + r - 1) / r = Fintype.card ι + 2 := by
+  rw [isSingletonOptimalLRC_iff_isOptimalLRC, isOptimalLRC_def,
+    ← C.hasBoundedLocality_iff_hasLocality]
   have hbot : 1 ≤ Module.finrank F C ↔ C ≠ ⊥ := by
     constructor
     · intro hk hEq
@@ -248,13 +252,25 @@ theorem isSingletonOptimalLRC_iff_isOptimalLRC (C : LinearCode F ι) (r : ℕ) :
     · intro hne
       exact Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hne)
   rw [hbot]
-  refine and_congr_right fun hne ↦ and_congr_right fun hr ↦ and_congr_right fun _ ↦ ?_
-  rw [nat_ceil_div_eq_add_sub_one_div (hbot.mpr hne) hr]
-  omega
+  refine ⟨fun ⟨hne, hr, hloc, heq⟩ ↦ ⟨hne, hr, hloc, ?_⟩,
+    fun ⟨hne, hr, hloc, heq⟩ ↦ ⟨hne, hr, hloc, ?_⟩⟩
+  · rw [nat_ceil_div_eq_add_sub_one_div (hbot.mpr hne) hr] at heq
+    omega
+  · rw [nat_ceil_div_eq_add_sub_one_div (hbot.mpr hne) hr]
+    omega
+
+/-- Equality characterization of `TauCeti.IsSingletonOptimalLRC`. -/
+theorem isSingletonOptimalLRC_def (C : LinearCode F ι) (r : ℕ) :
+    IsSingletonOptimalLRC C r =
+      (1 ≤ Module.finrank F C ∧ 1 ≤ r ∧ HasBoundedLocality C r ∧
+        (C : Set (ι → F)).hammingMinDist + Module.finrank F C +
+          (Module.finrank F C + r - 1) / r = Fintype.card ι + 2) :=
+  iff_iff_eq.mp isSingletonOptimalLRC_iff
 
 /-- A linear code `C : LinearCode F ι` has **disjoint repair groups** of locality `r` if there
 exists a finite set `S` of weight-`(r + 1)` dual checks in `C.euclideanDual` whose supports are
 pairwise disjoint and cover `ι`. -/
+@[expose]
 def HasDisjointRepairGroups (C : LinearCode F ι) (r : ℕ) : Prop :=
   ∃ S : Finset (ι → F),
     (∀ h ∈ S, h ∈ Submodule.euclideanDual C ∧ hammingNorm h = r + 1) ∧
@@ -271,7 +287,7 @@ theorem hasDisjointRepairGroups_def (C : LinearCode F ι) (r : ℕ) :
   rfl
 
 /-- Logical characterization of `HasDisjointRepairGroups`. -/
-@[simp, grind =]
+@[grind =]
 theorem hasDisjointRepairGroups_iff {C : LinearCode F ι} {r : ℕ} :
     HasDisjointRepairGroups C r ↔
       ∃ S : Finset (ι → F),
@@ -354,21 +370,12 @@ theorem hammingMinDist_le_singleton_lrc_bound {C : LinearCode F ι} {r : ℕ}
 theorem exists_nontrivial_hasBoundedLocality_and_not :
     (∃ C : LinearCode (ZMod 2) (Fin 3), HasBoundedLocality C 1) ∧
     (∃ C : LinearCode (ZMod 2) (Fin 3), ¬ HasBoundedLocality C 1) := by
-  refine ⟨⟨⊥, fun i ↦ ⟨Pi.single i 1, by simp [Submodule.euclideanDual_bot_eq_top], ?_, by simp⟩⟩,
-    ⟨⊤, ?_⟩⟩
-  · have hwt : hammingNorm (Pi.single i (1 : ZMod 2) : Fin 3 → ZMod 2) = 1 := by
-      rw [← card_wordSupport]
-      have hsupp : wordSupport (Pi.single i (1 : ZMod 2) : Fin 3 → ZMod 2) = {i} := by
-        ext j
-        simp [Pi.single_apply]
-      rw [hsupp, Finset.card_singleton]
-    omega
-  · rw [hasBoundedLocality_iff]
-    intro h
-    obtain ⟨c, hc, _, h0⟩ := h 0
-    rw [Submodule.euclideanDual_top_eq_bot, Submodule.mem_bot] at hc
-    rw [hc] at h0
-    exact h0 rfl
+  refine ⟨⟨⊥, ?_⟩, ⟨⊤, not_hasLocality_top 1⟩⟩
+  change HasLocality ((⊥ : LinearCode (ZMod 2) (Fin 3)) : Set (Fin 3 → ZMod 2)) 1
+  rw [LinearCode.hasLocality_iff_forall_eq_zero]
+  intro i
+  exact ⟨∅, Finset.notMem_empty i, by simp, fun x hx _ ↦ by
+    simp only [Submodule.mem_bot] at hx; simp [hx]⟩
 
 end SingletonLRCBound
 

@@ -429,7 +429,7 @@ private lemma minSdiff_mem_sdiff {B Ms : Finset ℕ} (hcard : 2 ≤ (B \ Ms).car
 
 private lemma exists_stage_superset {S : ℕ → Finset ℕ} (hS : Monotone S) {F : Finset ℕ}
     (hF : (F : Set ℕ) ⊆ ⋃ s, (S s : Set ℕ)) : ∃ s₀, ∀ s ≥ s₀, F ⊆ S s := by
-  have hex : ∀ x : F, ∃ s, x.1 ∈ S s := fun x ↦ mem_iUnion.mp (hF x.2)
+  have hex : ∀ x : F, ∃ s, x.val ∈ S s := fun x ↦ mem_iUnion.mp (hF x.property)
   refine ⟨F.attach.sup fun x ↦ (hex x).choose, fun s hs x hx ↦ ?_⟩
   exact hS ((Finset.le_sup (f := fun z ↦ (hex z).choose) (Finset.mem_attach _ ⟨x, hx⟩)).trans hs)
     (hex ⟨x, hx⟩).choose_spec
@@ -584,7 +584,7 @@ private lemma martin_case_infinite {M A : Set ℕ} [DecidablePred (· ∈ M)] (h
       have hmemE : minSdiff (BFin m) (MStage sStar) ∈ E m sStar := by
         rw [hstep]; exact Finset.mem_insert_self _ _
       exact (Finset.mem_sdiff.mp hmem_min).2 (hsub hmemE)
-    obtain ⟨x, hx_sdiff⟩ := Finset.nonempty_iff_ne_empty.mpr
+    obtain ⟨x, hx_sdiff⟩ := Finset.ne_empty_iff_nonempty.mp
       (mt Finset.sdiff_eq_empty_iff_subset.mp hnotSub)
     have hx_filt : x ∈ (E m sStar).filter (· ∉ M) := hEsdiff ▸ hx_sdiff
     have hxE : x ∈ ELim m := hELimFin.mem_toFinset.mp (hE_eq ▸ (Finset.mem_filter.mp hx_filt).1)

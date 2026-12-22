@@ -78,6 +78,8 @@ All declarations are proved under standard Lean axioms.
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., Springer,
   1990, Chapter 9, §§1–3.
 - D. A. Cox, *Primes of the Form $x^2 + ny^2$*, 2nd ed., Wiley, 2013, Chapter 1, §4.
+* Matias C. Relyea, *The Quadratic and Cubic Characters of 2*, arXiv:2410.21646 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,19 +459,10 @@ theorem isPrimaryEisenstein_conj_iff (x : 𝓞 K) :
 /-- Associated elements of `𝓞 K` satisfying `TauCeti.IsPrimaryEisenstein` are equal. -/
 theorem eq_of_associated_of_isPrimaryEisenstein {x y : 𝓞 K} (hassoc : Associated x y)
     (hx : TauCeti.IsPrimaryEisenstein x) (hy : TauCeti.IsPrimaryEisenstein y) : x = y := by
-  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
   obtain ⟨u, rfl⟩ := hassoc
-  have hu : (3 : 𝓞 K) ∣ (u : 𝓞 K) - 1 :=
+  have hu : u = 1 := TauCeti.isOneModThree_unit_iff.mp <| TauCeti.isOneModThree_iff.mpr <|
     hx.three_dvd_sub_one_of_mul (by simpa [mul_comm] using hy)
-  rcases eq_one_or_neg_one_of_unit_of_congruent hζ u
-      ⟨1, by simpa using hζ.toInteger_sub_one_sq_dvd_three.trans hu⟩ with h | h
-  · rw [h, Units.val_one, mul_one]
-  · exfalso
-    have h0 : TauCeti.IsPrimaryEisenstein ((0 : ℤ) : 𝓞 K) := by
-      rw [TauCeti.isPrimaryEisenstein_iff]
-      convert hu using 1
-      rw [h]; push_cast; ring
-    exact absurd ((TauCeti.isPrimaryEisenstein_intCast_iff (K := K) (a := 0)).mp h0) (by decide)
+  rw [hu, Units.val_one, mul_one]
 
 /-- Every prime `π ∈ 𝓞 K` of `ℤ`-norm distinct from `3` generates an ideal of norm coprime to
 `3`. -/

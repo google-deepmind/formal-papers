@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Complex.Sqrt
@@ -32,6 +33,11 @@ sharpness evaluations of the Koebe function.
   distortion theorems.
 * `Complex.koebeFun_ofReal`, `Complex.koebeFun_neg_ofReal`, `Complex.deriv_koebeFun_ofReal`,
   `Complex.deriv_koebeFun_neg_ofReal`: radial sharpness evaluations of the Koebe function.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

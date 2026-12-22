@@ -52,6 +52,11 @@ small denominator perturbations of trilinear monomial exponential sums:
   sieve.
 - `CircleMethod.norm_trilinear_perturbed_le_mul_of_unperturbed`: power-series variable separation
   for denominator-perturbed trilinear monomial exponential sums.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

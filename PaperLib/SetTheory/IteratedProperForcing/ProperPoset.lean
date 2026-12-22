@@ -155,7 +155,7 @@ structure ProperStrategy (P : Type u) [Preorder P] where
   /-- Every response set `move n hist k` is countable. -/
   countable_move : ∀ n hist k, (move n hist k).Countable
   /-- Every response set `move n hist k` is contained in `(hist k).1`. -/
-  move_subset : ∀ n hist k, move n hist k ⊆ (hist k).1
+  move_subset : ∀ n hist k, move n hist k ⊆ (hist k).val
 
 /-- Two Player II strategies in Shelah's game are equal iff their move functions coincide. -/
 @[ext] theorem ProperStrategy.ext {P : Type u} [Preorder P] {σ τ : ProperStrategy P}
@@ -169,18 +169,18 @@ structure ProperStrategy (P : Type u) [Preorder P] where
 def ProperStrategy.IsWinningFrom {P : Type u} [Preorder P] (σ : ProperStrategy P) (p₀ : P) : Prop :=
   ∀ D : ℕ → DenseOpenSet P, ∃ q ≤ p₀, ∀ k : ℕ,
     IsPredenseBelow q (⋃ (n : ℕ) (hnk : k ≤ n),
-      σ.move n (fun j : Fin (n + 1) ↦ D j.1) ⟨k, Nat.lt_succ_of_le hnk⟩)
+      σ.move n (fun j : Fin (n + 1) ↦ D j.val) ⟨k, Nat.lt_succ_of_le hnk⟩)
 
 theorem ProperStrategy.isWinningFrom_def {P : Type u} [Preorder P] (σ : ProperStrategy P) (p₀ : P) :
     σ.IsWinningFrom p₀ = ∀ D : ℕ → DenseOpenSet P, ∃ q ≤ p₀, ∀ k : ℕ,
       IsPredenseBelow q (⋃ (n : ℕ) (hnk : k ≤ n),
-        σ.move n (fun j : Fin (n + 1) ↦ D j.1) ⟨k, Nat.lt_succ_of_le hnk⟩) := rfl
+        σ.move n (fun j : Fin (n + 1) ↦ D j.val) ⟨k, Nat.lt_succ_of_le hnk⟩) := rfl
 
 @[simp, grind =] theorem ProperStrategy.isWinningFrom_iff {P : Type u} [Preorder P]
     {σ : ProperStrategy P} {p₀ : P} :
     σ.IsWinningFrom p₀ ↔ ∀ D : ℕ → DenseOpenSet P, ∃ q ≤ p₀, ∀ k : ℕ,
       IsPredenseBelow q (⋃ (n : ℕ) (hnk : k ≤ n),
-        σ.move n (fun j : Fin (n + 1) ↦ D j.1) ⟨k, Nat.lt_succ_of_le hnk⟩) := Iff.rfl
+        σ.move n (fun j : Fin (n + 1) ↦ D j.val) ⟨k, Nat.lt_succ_of_le hnk⟩) := Iff.rfl
 
 /-- Player II has a **winning strategy** in Shelah's properness game starting from `p₀ : P`. -/
 def HasWinningProperStrategy (P : Type u) [Preorder P] (p₀ : P) : Prop :=
@@ -250,25 +250,25 @@ theorem bvOmegaUnion_def (μ : ℕ → X → B) : bvOmegaUnion μ = fun x ↦ �
 maps `g n : W n → X` (`n : ℕ`) cover `μ x` pointwise in `B`. -/
 def IsBooleanCountable (μ : X → B) : Prop :=
   ∃ (W : ℕ → Set B) (g : ∀ n, W n → X), (∀ n, (W n).Pairwise Disjoint) ∧
-    ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.1
+    ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.val
 
 theorem isBooleanCountable_def (μ : X → B) :
     IsBooleanCountable μ = ∃ (W : ℕ → Set B) (g : ∀ n, W n → X),
       (∀ n, (W n).Pairwise Disjoint) ∧
-        ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.1 := rfl
+        ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.val := rfl
 
 @[simp, grind =] theorem isBooleanCountable_iff {μ : X → B} :
     IsBooleanCountable μ ↔ ∃ (W : ℕ → Set B) (g : ∀ n, W n → X),
-      (∀ n, (W n).Pairwise Disjoint) ∧ ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.1 :=
+      (∀ n, (W n).Pairwise Disjoint) ∧ ∀ x : X, μ x ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = x), w.val :=
   Iff.rfl
 
 private lemma unpair_witness_le {W : ℕ → ℕ → Set B} {g : ∀ m n, W m n → X}
     {x : X} (m k : ℕ) (w : W m k) (hgw : g m k w = x) :
-    w.1 ≤ ⨆ (n : ℕ) (u : W (Nat.unpair n).1 (Nat.unpair n).2)
-      (_ : g (Nat.unpair n).1 (Nat.unpair n).2 u = x), u.1 := by
+    w.val ≤ ⨆ (n : ℕ) (u : W (Nat.unpair n).1 (Nat.unpair n).2)
+      (_ : g (Nat.unpair n).1 (Nat.unpair n).2 u = x), u.val := by
   refine le_iSup_of_le (Nat.pair m k) ?_
   refine (?_ : ∀ p : ℕ × ℕ, p = (m, k) →
-    w.1 ≤ ⨆ (u : W p.1 p.2) (_ : g p.1 p.2 u = x), u.1) _ (Nat.unpair_pair m k)
+    w.val ≤ ⨆ (u : W p.1 p.2) (_ : g p.1 p.2 u = x), u.val) _ (Nat.unpair_pair m k)
   rintro _ rfl; exact le_iSup₂_of_le w hgw le_rfl
 
 /-- Countable suprema `bvOmegaUnion μ` of `B`-countable subsets remain `B`-countable. -/
@@ -295,7 +295,8 @@ theorem isBooleanCountable_sup {μ₁ μ₂ : X → B}
 theorem isBooleanCountable_bvCheckSet {a : Set X} (ha : a.Countable) :
     IsBooleanCountable (bvCheckSet B a) := by
   rcases a.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨fun _ ↦ ∅, fun _ w ↦ False.elim w.2, fun _ ↦ Set.pairwise_empty _, fun x ↦ by simp⟩
+  · exact ⟨fun _ ↦ ∅, fun _ w ↦ False.elim w.property, fun _ ↦ Set.pairwise_empty _, fun x ↦ by
+      simp⟩
   · obtain ⟨e, he⟩ := ha.exists_eq_range hne
     refine ⟨fun _ ↦ {⊤}, fun n _ ↦ e n, fun _ ↦ Set.pairwise_singleton _ _, fun x ↦ ?_⟩
     by_cases hxa : x ∈ a
@@ -366,16 +367,16 @@ theorem IsOmegaClosed.isProper {P : Type u} [Preorder P] (hP : IsOmegaClosed P) 
         (Set.CountableSubset.countable_coe Z).preimage Sum.inl_injective
       obtain ⟨e, he⟩ := hZI_cnt.exists_eq_range hNe
       let seq : ℕ → {r : P // Sum.inr r ∈ Z} := Nat.rec ⟨p, hpZ⟩ fun n cur ↦
-        ⟨σ (e n) cur.1, Set.CountableSubset.singleton_le_iff.mp
-          (hZ [Sum.inl (e n), Sum.inr cur.1] (by
+        ⟨σ (e n) cur.val, Set.CountableSubset.singleton_le_iff.mp
+          (hZ [Sum.inl (e n), Sum.inr cur.val] (by
             simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-            exact ⟨by change e n ∈ ZI; rw [he]; exact Set.mem_range_self n, cur.2⟩))⟩
-      obtain ⟨q, hq⟩ := hP.exists_lowerBound_nat (fun n ↦ (seq n).1)
-        (antitone_nat_of_succ_le fun n ↦ hσ_le (e n) (seq n).1)
+            exact ⟨by change e n ∈ ZI; rw [he]; exact Set.mem_range_self n, cur.property⟩))⟩
+      obtain ⟨q, hq⟩ := hP.exists_lowerBound_nat (fun n ↦ (seq n).val)
+        (antitone_nat_of_succ_le fun n ↦ hσ_le (e n) (seq n).val)
       refine ⟨q, hq 0, ?_⟩
       rintro _ ⟨i, hiZ, rfl⟩ r hrq
       obtain ⟨n, rfl⟩ : i ∈ Set.range e := he ▸ hiZ
-      exact ⟨(seq (n + 1)).1, ⟨hσ_mem (e n) (seq n).1, (seq (n + 1)).2⟩,
+      exact ⟨(seq (n + 1)).val, ⟨hσ_mem (e n) (seq n).val, (seq (n + 1)).property⟩,
         compat_of_le_right (hrq.trans (hq (n + 1)))⟩
 
 /-- Typeclass instance deriving `IsProper P` from `[IsOmegaClosed P]`. -/
@@ -396,7 +397,8 @@ from every starting condition `p₀ : P`. -/
 theorem IsProper.hasWinningProperStrategy {P : Type u} [Preorder P] [hP : IsProper P] (p₀ : P) :
     HasWinningProperStrategy P p₀ := by
   obtain ⟨𝒞, h𝒞_club, h𝒞_master⟩ :=
-    hP.exists_club_master (DenseOpenSet P) (fun D ↦ D.1) (fun D ↦ D.2.1) (fun D ↦ D.2.2)
+    hP.exists_club_master (DenseOpenSet P) (fun D ↦ D.val) (fun D ↦ D.property.1)
+        (fun D ↦ D.property.2)
   choose pick hpick_mem hpick_le using fun a ↦ h𝒞_club.isCofinal a
   let envSeq : ∀ n : ℕ, (Fin (n + 1) → DenseOpenSet P) →
       Set.CountableSubset (DenseOpenSet P ⊕ P) := Nat.rec
@@ -406,13 +408,13 @@ theorem IsProper.hasWinningProperStrategy {P : Type u} [Preorder P] [hP : IsProp
   let tr (n : ℕ) (hist : Fin (n + 1) → DenseOpenSet P) : Set.CountableSubset P :=
     Set.CountableSubset.comap Sum.inr Sum.inr_injective (envSeq n hist)
   let σ : ProperStrategy P :=
-    { move := fun n hist k ↦ (hist k).1 ∩ (tr n hist : Set P)
+    { move := fun n hist k ↦ (hist k).val ∩ (tr n hist : Set P)
       countable_move := fun n hist _ ↦
         (Set.CountableSubset.countable_coe (tr n hist)).mono Set.inter_subset_right
       move_subset := fun _ _ _ ↦ Set.inter_subset_left }
   refine ⟨σ, fun D ↦ ?_⟩
   let Zseq : ℕ → Set.CountableSubset (DenseOpenSet P ⊕ P) :=
-    fun n ↦ envSeq n (fun j : Fin (n + 1) ↦ D j.1)
+    fun n ↦ envSeq n (fun j : Fin (n + 1) ↦ D j.val)
   have hZ_mono : Monotone Zseq := monotone_nat_of_le_succ fun n ↦
     le_sup_left.trans (hpick_le (Zseq n ⊔ .singleton (Sum.inl (D (n + 1)))))
   let Z := Set.CountableSubset.omegaSup Zseq
@@ -423,7 +425,7 @@ theorem IsProper.hasWinningProperStrategy {P : Type u} [Preorder P] [hP : IsProp
   obtain ⟨q, hqp₀, hmaster⟩ := h𝒞_master Z
     (h𝒞_club.isOmegaChainClosed Zseq hZ_mono fun n ↦ by cases n <;> exact hpick_mem _) p₀ hp₀_Z
   refine ⟨q, hqp₀, fun k r hrq ↦ ?_⟩
-  obtain ⟨s, ⟨hsD, hsZ⟩, hrs⟩ := hmaster (D k).1 ⟨D k, hD_Z k, rfl⟩ r hrq
+  obtain ⟨s, ⟨hsD, hsZ⟩, hrs⟩ := hmaster (D k).val ⟨D k, hD_Z k, rfl⟩ r hrq
   obtain ⟨m, hsm⟩ := Set.CountableSubset.mem_omegaSup_iff.mp hsZ
   exact ⟨s, Set.mem_iUnion₂.mpr ⟨max m k, le_max_right m k,
     ⟨hsD, hZ_mono (le_max_left m k) hsm⟩⟩, hrs⟩
@@ -442,7 +444,7 @@ theorem exists_club_master_of_forall_hasWinningProperStrategy {P : Type u} [Preo
   let skolemFn : List (I ⊕ P) → Set.CountableSubset (I ⊕ P)
     | Sum.inr p₀ :: Sum.inl i₀ :: rest =>
       let is : List I := rest.map fun | Sum.inl i => i | Sum.inr _ => i₀
-      skolemStratMove σ Dset p₀ is.length (fun j ↦ (i₀ :: is).getD j.1 i₀)
+      skolemStratMove σ Dset p₀ is.length (fun j ↦ (i₀ :: is).getD j.val i₀)
     | _ => ⊥
   refine ⟨Set.CountableSubset.skolemClosedSet skolemFn,
     Set.CountableSubset.isClub_skolemClosedSet skolemFn, fun Z hZ p₀ hp₀Z ↦ ?_⟩
@@ -473,10 +475,10 @@ theorem exists_club_master_of_forall_hasWinningProperStrategy {P : Type u} [Preo
     dsimp only [u, skolemFn]; rw [hmap]
     have hEq : ∀ (L : List I) (m : ℕ), L.length = m → (∀ idx : ℕ, (e 0 :: L).getD idx (e 0) =
         if idx < m + 1 then e idx else e 0) →
-        skolemStratMove σ Dset p₀ L.length (fun j ↦ (e 0 :: L).getD j.1 (e 0)) =
-        skolemStratMove σ Dset p₀ m (fun j : Fin (m + 1) ↦ e j.1) := by
+        skolemStratMove σ Dset p₀ L.length (fun j ↦ (e 0 :: L).getD j.val (e 0)) =
+        skolemStratMove σ Dset p₀ m (fun j : Fin (m + 1) ↦ e j.val) := by
       rintro L _ rfl hget; congr 1; ext j
-      rw [hget j.1, ite_eq_left_iff.mpr fun h ↦ False.elim (h j.2)]
+      rw [hget j.val, ite_eq_left_iff.mpr fun h ↦ False.elim (h j.isLt)]
     rw [hEq ((List.range n).map (fun m ↦ e (m + 1))) n (by simp) (fun
       | 0 => by simp
       | idx + 1 => by
@@ -510,7 +512,7 @@ private lemma isDense_bcDecisionSet {P : Type*} [Preorder P] (S : Set (RegularOp
   by_cases hbot : toRegularOpen p ⊓ sSup S = ⊥
   · exact ⟨p, le_rfl, Or.inr (le_compl_iff_disjoint_right.mpr (disjoint_iff.mpr hbot))⟩
   · rw [sSup_eq_iSup', inf_iSup_eq] at hbot
-    have hne : ∃ w : S, toRegularOpen p ⊓ w.1 ≠ ⊥ := by
+    have hne : ∃ w : S, toRegularOpen p ⊓ w.val ≠ ⊥ := by
       by_contra! hall; exact hbot (iSup_eq_bot.mpr hall)
     obtain ⟨⟨w, hwS⟩, hpw⟩ := hne
     obtain ⟨r, hr⟩ := exists_toRegularOpen_le hpw
@@ -549,8 +551,8 @@ theorem IsProper.preserves_stationary_univ {P : Type u} [Preorder P] [IsProper P
     ∃ q ≤ p, ∃ a ∈ 𝒮, toRegularOpen q ≤ Φ (bvCheckSet (RegularOpenAlgebra P) (a : Set X)) := by
   let B := RegularOpenAlgebra P
   let Qbc := {μ : X → B // IsBooleanCountable μ}
-  choose ν hν_bc hν_sub hν_top using fun μ : Qbc ↦ hΦ.2.2 μ.1 μ.2
-  choose W g hW_disj hW_le using fun μ : Qbc ↦ μ.2
+  choose ν hν_bc hν_sub hν_top using fun μ : Qbc ↦ hΦ.2.2 μ.val μ.property
+  choose W g hW_disj hW_le using fun μ : Qbc ↦ μ.property
   let I : Type (max u v) := Qbc × ULift.{max u v} ℕ
   let D : I → Set P := fun idx ↦ bcDecisionSet (W idx.1 idx.2.down)
   obtain ⟨𝒞₀, h𝒞₀_club, h𝒞₀_master⟩ := IsProper.exists_club_master_univ I D
@@ -559,16 +561,18 @@ theorem IsProper.preserves_stationary_univ {P : Type u} [Preorder P] [IsProper P
   let μEmpty : Qbc := ⟨bvCheckSet B ∅, isBooleanCountable_bvCheckSet Set.countable_empty⟩
   let μSing (x : X) : Qbc :=
     ⟨bvCheckSet B {x}, isBooleanCountable_bvCheckSet (Set.countable_singleton x)⟩
-  let μSup (μ₁ μ₂ : Qbc) : Qbc := ⟨fun x ↦ μ₁.1 x ⊔ μ₂.1 x, isBooleanCountable_sup μ₁.2 μ₂.2⟩
+  let μSup (μ₁ μ₂ : Qbc) : Qbc :=
+      ⟨fun x ↦ μ₁.val x ⊔ μ₂.val x, isBooleanCountable_sup μ₁.property μ₂.property⟩
   let νQbc (μ : Qbc) : Qbc := ⟨ν μ, hν_bc μ⟩
   let evalSet (μ : Qbc) (n : ℕ) (d : P) : Set X :=
-    {x : X | ∃ w : W μ n, toRegularOpen d ≤ w.1 ∧ g μ n w = x}
+    {x : X | ∃ w : W μ n, toRegularOpen d ≤ w.val ∧ g μ n w = x}
   have heval_cnt : ∀ μ n d, (evalSet μ n d).Countable := fun μ n d ↦
     Set.Subsingleton.countable fun x₁ ⟨w₁, hw₁, hx₁⟩ x₂ ⟨w₂, hw₂, hx₂⟩ ↦ by
       have hweq : w₁ = w₂ := Subtype.ext <| by
         by_contra hne
         exact toRegularOpen_ne_bot d
-          (le_bot_iff.mp ((le_inf hw₁ hw₂).trans_eq (disjoint_iff.mp (hW_disj μ n w₁.2 w₂.2 hne))))
+          (le_bot_iff.mp ((le_inf hw₁ hw₂).trans_eq (disjoint_iff.mp
+              (hW_disj μ n w₁.property w₂.property hne))))
       exact hx₁.symm.trans (congrArg (g μ n) hweq |>.trans hx₂)
   let natEmbed (n : ℕ) : Set.CountableSubset Y :=
     .singleton (Sum.inr (Sum.inl (μEmpty, ULift.up n)))
@@ -601,32 +605,32 @@ theorem IsProper.preserves_stationary_univ {P : Type u} [Preorder P] [IsProper P
     Set.CountableSubset.singleton_le_iff.mp ((Set.CountableSubset.le_omegaSup _ n).trans
       (le_sup_right.trans (hZ_sk [Sum.inr (Sum.inl (μ, ULift.up m))] (by simpa using hm))))
   have hsub_a (μ : Qbc) (hμZ : ∃ m : ℕ, Sum.inr (Sum.inl (μ, ULift.up m)) ∈ Z) :
-      toRegularOpen q ≤ bvSub μ.1 (bvCheckSet B (a : Set X)) := le_bvSub_iff.mpr fun x ↦ by
+      toRegularOpen q ≤ bvSub μ.val (bvCheckSet B (a : Set X)) := le_bvSub_iff.mpr fun x ↦ by
     by_cases hxa : x ∈ (a : Set X)
     · rw [bvCheckSet_of_mem hxa]; exact le_top
     · rw [bvCheckSet_of_notMem hxa, le_bot_iff]
-      have hcap : toRegularOpen q ⊓ μ.1 x ≤
-          ⨆ (n : ℕ) (w : W μ n) (_ : g μ n w = x), toRegularOpen q ⊓ w.1 := by
+      have hcap : toRegularOpen q ⊓ μ.val x ≤
+          ⨆ (n : ℕ) (w : W μ n) (_ : g μ n w = x), toRegularOpen q ⊓ w.val := by
         simpa only [inf_iSup_eq] using inf_le_inf_left (toRegularOpen q) (hW_le μ x)
       refine le_bot_iff.mp (hcap.trans (iSup_le fun n ↦ iSup_le fun w ↦ iSup_le fun hgw ↦ ?_))
       have hnZ : Sum.inl (μ, ULift.up n) ∈ ZIP := hmemQ μ hμZ n
-      have hq_w : toRegularOpen q ⊓ w.1 ≤
-          ⨆ d ∈ D (μ, ULift.up n) ∩ (Sum.inr ⁻¹' (ZIP : Set (I ⊕ P))), toRegularOpen d ⊓ w.1 := by
-        simpa only [iSup_inf_eq] using inf_le_inf_right w.1
+      have hq_w : toRegularOpen q ⊓ w.val ≤
+          ⨆ d ∈ D (μ, ULift.up n) ∩ (Sum.inr ⁻¹' (ZIP : Set (I ⊕ P))), toRegularOpen d ⊓ w.val := by
+        simpa only [iSup_inf_eq] using inf_le_inf_right w.val
           (isPredenseBelow_iff_toRegularOpen_le_biSup.mp
             (hq_master (D (μ, ULift.up n)) ⟨(μ, ULift.up n), hnZ, rfl⟩))
       refine hq_w.trans (iSup₂_le fun d ⟨hdD, hdZ⟩ ↦ ?_)
       rcases hdD with ⟨w', hw'W, hdw'⟩ | hdc
-      · by_cases hww' : w.1 = w'
+      · by_cases hww' : w.val = w'
         · refine False.elim (hxa ?_)
           have hcl := hZ_sk [Sum.inr (Sum.inl (μ, ULift.up n)), Sum.inr (Sum.inr d)] (by
             simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
             exact ⟨hnZ, hdZ⟩)
           exact hcl (Set.CountableSubset.mem_map_iff.mpr
             ⟨x, ⟨w, hdw'.trans_eq hww'.symm, hgw⟩, rfl⟩)
-        · exact (inf_le_inf_right w.1 hdw').trans_eq
-            (disjoint_iff.mp (hW_disj μ n hw'W w.2 (Ne.symm hww')))
-      · exact (inf_le_inf hdc (le_sSup w.2)).trans_eq compl_inf_eq_bot
+        · exact (inf_le_inf_right w.val hdw').trans_eq
+            (disjoint_iff.mp (hW_disj μ n hw'W w.property (Ne.symm hww')))
+      · exact (inf_le_inf hdc (le_sSup w.property)).trans_eq compl_inf_eq_bot
   have hSing_Z : ∀ x ∈ a, ∃ m : ℕ, Sum.inr (Sum.inl (μSing x, ULift.up m)) ∈ Z := fun x hxa ↦
     ⟨0, Set.CountableSubset.singleton_le_iff.mp (hZ_sk [Sum.inl x]
       (by simpa using Set.CountableSubset.mem_comap_iff.mp hxa))⟩
@@ -645,34 +649,35 @@ theorem IsProper.preserves_stationary_univ {P : Type u} [Preorder P] [IsProper P
   · let seqQ : ℕ → {μ : Qbc // ∃ m : ℕ, Sum.inr (Sum.inl (μ, ULift.up m)) ∈ Z} :=
       Nat.rec ⟨νQbc μEmpty, hν_Z μEmpty ⟨0, Set.CountableSubset.singleton_le_iff.mp
         ((Set.CountableSubset.le_omegaSup natEmbed 0).trans (le_sup_right.trans hcBase_le))⟩⟩
-        fun _ prev ↦ ⟨νQbc prev.1, hν_Z prev.1 prev.2⟩
-    refine ⟨q, hqp, a, hZ_𝒮, stationary_chain_le_phi hΦ (fun k ↦ (seqQ k).1.1)
-      (fun k ↦ (seqQ k).1.2) (fun k ↦ bvSub_eq_top_iff.mp (hν_sub (seqQ k).1))
-      (fun k ↦ by cases k <;> exact hν_top _) (fun k ↦ hsub_a (seqQ k).1 (seqQ k).2) ?_⟩
+        fun _ prev ↦ ⟨νQbc prev.val, hν_Z prev.val prev.property⟩
+    refine ⟨q, hqp, a, hZ_𝒮, stationary_chain_le_phi hΦ (fun k ↦ (seqQ k).val.val)
+      (fun k ↦ (seqQ k).val.property) (fun k ↦ bvSub_eq_top_iff.mp (hν_sub (seqQ k).val))
+      (fun k ↦ by cases k <;> exact hν_top _) (fun k ↦ hsub_a (seqQ k).val (seqQ k).property) ?_⟩
     rw [ha_empty]; intro x; simp
   · obtain ⟨ea, hea⟩ := (Set.CountableSubset.countable_coe a).exists_eq_range ha_ne
     have hea_mem (k : ℕ) : ea k ∈ a := show ea k ∈ (a : Set X) from hea ▸ Set.mem_range_self k
     let seqQ : ℕ → {μ : Qbc // ∃ m : ℕ, Sum.inr (Sum.inl (μ, ULift.up m)) ∈ Z} :=
       Nat.rec ⟨νQbc (μSing (ea 0)), hν_Z _ (hSing_Z (ea 0) (hea_mem 0))⟩ fun k prev ↦
-        ⟨νQbc (μSup prev.1 (μSing (ea (k + 1)))),
-          hν_Z _ (hSup_Z _ _ prev.2 (hSing_Z (ea (k + 1)) (hea_mem (k + 1))))⟩
-    refine ⟨q, hqp, a, hZ_𝒮, stationary_chain_le_phi hΦ (fun k ↦ (seqQ k).1.1)
-      (fun k ↦ (seqQ k).1.2)
+        ⟨νQbc (μSup prev.val (μSing (ea (k + 1)))),
+          hν_Z _ (hSup_Z _ _ prev.property (hSing_Z (ea (k + 1)) (hea_mem (k + 1))))⟩
+    refine ⟨q, hqp, a, hZ_𝒮, stationary_chain_le_phi hΦ (fun k ↦ (seqQ k).val.val)
+      (fun k ↦ (seqQ k).val.property)
       (fun k x ↦ le_sup_left.trans
-        (bvSub_eq_top_iff.mp (hν_sub (μSup (seqQ k).1 (μSing (ea (k + 1))))) x))
-      (fun k ↦ by cases k <;> exact hν_top _) (fun k ↦ hsub_a (seqQ k).1 (seqQ k).2) fun x ↦ ?_⟩
+        (bvSub_eq_top_iff.mp (hν_sub (μSup (seqQ k).val (μSing (ea (k + 1))))) x))
+      (fun k ↦ by cases k <;> exact hν_top _) (fun k ↦ hsub_a (seqQ k).val
+          (seqQ k).property) fun x ↦ ?_⟩
     by_cases hxa : x ∈ (a : Set X)
     · obtain ⟨k, rfl⟩ : x ∈ Set.range ea := hea ▸ hxa
       rw [bvCheckSet_of_mem hxa]
       refine le_iSup_of_le k ?_
       cases k with
       | zero =>
-        exact (by simp [μSing] : (⊤ : B) ≤ (μSing (ea 0)).1 (ea 0)).trans
+        exact (by simp [μSing] : (⊤ : B) ≤ (μSing (ea 0)).val (ea 0)).trans
           (bvSub_eq_top_iff.mp (hν_sub (μSing (ea 0))) (ea 0))
       | succ k =>
-        exact (by simp [μSing] : (⊤ : B) ≤ (μSing (ea (k + 1))).1 (ea (k + 1))).trans
+        exact (by simp [μSing] : (⊤ : B) ≤ (μSing (ea (k + 1))).val (ea (k + 1))).trans
           (le_sup_right.trans
-            (bvSub_eq_top_iff.mp (hν_sub (μSup (seqQ k).1 (μSing (ea (k + 1))))) (ea (k + 1))))
+            (bvSub_eq_top_iff.mp (hν_sub (μSup (seqQ k).val (μSing (ea (k + 1))))) (ea (k + 1))))
     · rw [bvCheckSet_of_notMem hxa]; exact bot_le
 
 private def partitionClubPred {P : Type*} [Preorder P] {I : Type*} (A : I → Set P)
@@ -709,52 +714,52 @@ private lemma isBooleanClub_partitionClubPred {P : Type*} [Preorder P] {I : Type
   · obtain ⟨W, g, hdisj, hle⟩ := hμ
     let W' : ℕ → Set (RegularOpenAlgebra P) := fun n ↦
       {u | u ≠ ⊥ ∧ ∃ (w : W n) (i : I) (d : P),
-        g n w = Sum.inl i ∧ d ∈ A i ∧ u = w.1 ⊓ toRegularOpen d}
+        g n w = Sum.inl i ∧ d ∈ A i ∧ u = w.val ⊓ toRegularOpen d}
     have hW'_disj (n : ℕ) : (W' n).Pairwise Disjoint := fun u₁ hu₁ u₂ hu₂ hne ↦ by
       obtain ⟨_, w₁, i₁, d₁, hg₁, hd₁, rfl⟩ := hu₁
       obtain ⟨_, w₂, i₂, d₂, hg₂, hd₂, rfl⟩ := hu₂
-      by_cases hw : w₁.1 = w₂.1
+      by_cases hw : w₁.val = w₂.val
       · have hw_sub : w₁ = w₂ := Subtype.ext hw; subst hw_sub
         have hi_eq : i₁ = i₂ := Sum.inl.inj (hg₁.symm.trans hg₂); subst hi_eq
         exact ((isMaxAntichain_compat_iff_partition_of_unity.mp (hA i₁)).2.1 hd₁ hd₂
           fun hd ↦ hne (hd ▸ rfl)).mono inf_le_right inf_le_right
-      · exact (hdisj n w₁.2 w₂.2 hw).mono inf_le_left inf_le_left
-    choose wOf iOf dOf hgOf hdOf huOf using fun (n : ℕ) (u : W' n) ↦ u.2.2
+      · exact (hdisj n w₁.property w₂.property hw).mono inf_le_left inf_le_left
+    choose wOf iOf dOf hgOf hdOf huOf using fun (n : ℕ) (u : W' n) ↦ u.property.2
     have hdOf_eq (n : ℕ) (u : W' n) (w : W n) (i : I) (d : P)
-        (hgw : g n w = Sum.inl i) (hd : d ∈ A i) (hu : u.1 = w.1 ⊓ toRegularOpen d) :
+        (hgw : g n w = Sum.inl i) (hd : d ∈ A i) (hu : u.val = w.val ⊓ toRegularOpen d) :
         d = dOf n u := by
       have hw_eq : w = wOf n u := Subtype.ext <| by
         by_contra hne
-        exact u.2.1 (le_bot_iff.mp ((le_inf (hu.trans_le inf_le_left)
+        exact u.property.1 (le_bot_iff.mp ((le_inf (hu.trans_le inf_le_left)
           ((huOf n u).trans_le inf_le_left)).trans_eq
-          (disjoint_iff.mp (hdisj n w.2 (wOf n u).2 hne))))
+          (disjoint_iff.mp (hdisj n w.property (wOf n u).property hne))))
       subst hw_eq
       have hi_eq : i = iOf n u := Sum.inl.inj (hgw.symm.trans (hgOf n u)); subst hi_eq
       by_contra hd_ne
-      exact u.2.1 (le_bot_iff.mp ((le_inf (hu.trans_le inf_le_right)
+      exact u.property.1 (le_bot_iff.mp ((le_inf (hu.trans_le inf_le_right)
         ((huOf n u).trans_le inf_le_right)).trans_eq (disjoint_iff.mp
         ((isMaxAntichain_compat_iff_partition_of_unity.mp (hA (iOf n u))).2.1
           hd (hdOf n u) hd_ne))))
     let μ' : I ⊕ P → RegularOpenAlgebra P :=
-      fun x ↦ ⨆ (n : ℕ) (u : W' n) (_ : (Sum.inr (dOf n u) : I ⊕ P) = x), u.1
+      fun x ↦ ⨆ (n : ℕ) (u : W' n) (_ : (Sum.inr (dOf n u) : I ⊕ P) = x), u.val
     let ν : I ⊕ P → RegularOpenAlgebra P := fun x ↦ μ x ⊔ μ' x
     refine ⟨ν, isBooleanCountable_sup ⟨W, g, hdisj, hle⟩
       ⟨W', fun n u ↦ Sum.inr (dOf n u), hW'_disj, fun _ ↦ le_rfl⟩,
       bvSub_eq_top_iff.mpr fun _ ↦ le_sup_left, iInf_eq_top.mpr fun i ↦ himp_eq_top_iff.mpr ?_⟩
     rw [show ν (Sum.inl i) = μ (Sum.inl i) by simp [ν, μ']]
     have hpart := (isMaxAntichain_compat_iff_partition_of_unity.mp (hA i)).2.2
-    calc μ (Sum.inl i) ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = Sum.inl i), w.1 := hle (Sum.inl i)
-      _ = ⨆ (n : ℕ) (w : W n) (_ : g n w = Sum.inl i), w.1 ⊓ ⨆ d ∈ A i, toRegularOpen d := by
+    calc μ (Sum.inl i) ≤ ⨆ (n : ℕ) (w : W n) (_ : g n w = Sum.inl i), w.val := hle (Sum.inl i)
+      _ = ⨆ (n : ℕ) (w : W n) (_ : g n w = Sum.inl i), w.val ⊓ ⨆ d ∈ A i, toRegularOpen d := by
         simp_rw [hpart, inf_top_eq]
       _ ≤ ⨆ d ∈ A i, toRegularOpen d ⊓ ν (Sum.inr d) := by
         refine iSup_le fun n ↦ iSup_le fun w ↦ iSup_le fun hgw ↦ ?_
         simp_rw [inf_iSup_eq]
         refine iSup₂_le fun d hdA ↦ ?_
-        by_cases hbot : w.1 ⊓ toRegularOpen d = ⊥
+        by_cases hbot : w.val ⊓ toRegularOpen d = ⊥
         · simp [hbot]
-        · let u : W' n := ⟨w.1 ⊓ toRegularOpen d, hbot, w, i, d, hgw, hdA, rfl⟩
+        · let u : W' n := ⟨w.val ⊓ toRegularOpen d, hbot, w, i, d, hgw, hdA, rfl⟩
           have hd_eq : d = dOf n u := hdOf_eq n u w i d hgw hdA rfl
-          have hu_le_ν : u.1 ≤ ν (Sum.inr d) := by
+          have hu_le_ν : u.val ≤ ν (Sum.inr d) := by
             refine le_trans ?_ le_sup_right
             exact le_iSup_of_le n (le_iSup₂_of_le u (congrArg Sum.inr hd_eq.symm) le_rfl)
           exact (le_biSup (fun x ↦ toRegularOpen x ⊓ ν (Sum.inr x)) hdA).trans'
@@ -842,18 +847,18 @@ theorem IsCompleteEmbedding.hasWinningProperStrategy {P : Type u} {Q : Type v}
     [Preorder P] [Preorder Q] {i : P → Q} (hi : IsCompleteEmbedding i)
     {p₀ : P} (hwinQ : HasWinningProperStrategy Q (i p₀)) : HasWinningProperStrategy P p₀ := by
   obtain ⟨τ, hτ⟩ := hwinQ
-  choose A hAD hA_max using fun D : DenseOpenSet P ↦ D.2.1.exists_maxAntichain_subset
+  choose A hAD hA_max using fun D : DenseOpenSet P ↦ D.property.1.exists_maxAntichain_subset
   let E : DenseOpenSet P → DenseOpenSet Q := fun D ↦
     ⟨(lowerClosure (i '' A D) : Set Q), isPredense_iff_isDense_lowerClosure.mp
       (hi.isPredense_image (isMaxAntichain_compat_iff.mp (hA_max D)).2),
       (lowerClosure (i '' A D)).lower⟩
   choose aWit haWit_mem haWit_le using
-    (fun (D : DenseOpenSet P) (u : (E D).1) ↦
-      let ⟨_, ⟨a, ha, rfl⟩, hua⟩ := mem_lowerClosure.mp u.2; ⟨a, ha, hua⟩ :
-      ∀ (D : DenseOpenSet P) (u : (E D).1), ∃ a ∈ A D, u.1 ≤ i a)
+    (fun (D : DenseOpenSet P) (u : (E D).val) ↦
+      let ⟨_, ⟨a, ha, rfl⟩, hua⟩ := mem_lowerClosure.mp u.property; ⟨a, ha, hua⟩ :
+      ∀ (D : DenseOpenSet P) (u : (E D).val), ∃ a ∈ A D, u.val ≤ i a)
   let σ : ProperStrategy P :=
     { move := fun n hist k ↦
-        aWit (hist k) '' {u : (E (hist k)).1 | u.1 ∈ τ.move n (fun j ↦ E (hist j)) k}
+        aWit (hist k) '' {u : (E (hist k)).val | u.val ∈ τ.move n (fun j ↦ E (hist j)) k}
       countable_move := fun n hist k ↦
         ((τ.countable_move n (fun j ↦ E (hist j)) k).preimage Subtype.val_injective).image _
       move_subset := by rintro _ hist k _ ⟨u, _, rfl⟩; exact hAD (hist k) (haWit_mem (hist k) u) }
@@ -866,7 +871,7 @@ theorem IsCompleteEmbedding.hasWinningProperStrategy {P : Type u} {Q : Type v}
   obtain ⟨z, hzir, hzqStar⟩ := Forcing.compat_iff.mp (hp₁_red r (hrq.trans hqp₁))
   obtain ⟨c, hcU, hzc⟩ := hqStar_win k z hzqStar
   obtain ⟨n, hkn, hc_move⟩ := Set.mem_iUnion₂.mp hcU
-  let u : (E (D k)).1 := ⟨c, τ.move_subset n _ ⟨k, Nat.lt_succ_of_le hkn⟩ hc_move⟩
+  let u : (E (D k)).val := ⟨c, τ.move_subset n _ ⟨k, Nat.lt_succ_of_le hkn⟩ hc_move⟩
   exact ⟨aWit (D k) u, Set.mem_iUnion₂.mpr ⟨n, hkn, Set.mem_image_of_mem (aWit (D k)) hc_move⟩,
     hi.compat_of_compat ((hzc.of_le_left hzir).of_le_right (haWit_le (D k) u))⟩
 
@@ -884,13 +889,13 @@ theorem IsDenseEmbedding.hasWinningProperStrategy_target {P : Type u} {Q : Type 
   obtain ⟨p₀, hp₀⟩ := hd.exists_le q₀
   obtain ⟨σ, hσ⟩ := hwinP p₀
   let pull : DenseOpenSet Q → DenseOpenSet P := fun E ↦
-    ⟨i ⁻¹' E.1, isDense_iff.mpr fun p ↦ by
-        obtain ⟨q', hq'ip, hq'E⟩ := isDense_iff.mp E.2.1 (i p)
+    ⟨i ⁻¹' E.val, isDense_iff.mpr fun p ↦ by
+        obtain ⟨q', hq'ip, hq'E⟩ := isDense_iff.mp E.property.1 (i p)
         obtain ⟨r, hriq'⟩ := hd.exists_le q'
         obtain ⟨s, hsr, hsp⟩ := Forcing.compat_iff.mp
           (hd.compat_of_compat (compat_of_le_right (hriq'.trans hq'ip)))
-        exact ⟨s, hsp, E.2.2 ((hd.mono hsr).trans hriq') hq'E⟩,
-      fun _ _ hrs hr ↦ E.2.2 (hd.mono hrs) hr⟩
+        exact ⟨s, hsp, E.property.2 ((hd.mono hsr).trans hriq') hq'E⟩,
+      fun _ _ hrs hr ↦ E.property.2 (hd.mono hrs) hr⟩
   let τ : ProperStrategy Q :=
     { move := fun n hist k ↦ i '' σ.move n (fun j ↦ pull (hist j)) k
       countable_move := fun n hist k ↦ (σ.countable_move n _ k).image i
@@ -946,11 +951,11 @@ theorem IsProper.exists_countableSubset_covering {P : Type u} [Preorder P] [IsPr
     let D_of : K → DenseOpenSet P := fun k ↦
       ⟨{r : P | ∃ x : X, R k r x}, isDense_iff.mpr (hdense k),
         fun _ _ hle ⟨x, hx⟩ ↦ ⟨x, hpersist k hle hx⟩⟩
-    choose xWit hxWit using fun (k : K) (r : (D_of k).1) ↦ r.2
+    choose xWit hxWit using fun (k : K) (r : (D_of k).val) ↦ r.property
     obtain ⟨σ, hσ⟩ := IsProper.hasWinningProperStrategy p
     obtain ⟨q, hqp, hq_win⟩ := hσ (fun m ↦ D_of (e m))
-    let B (m : ℕ) : Set (D_of (e m)).1 := Subtype.val ⁻¹' (⋃ (n : ℕ) (hmn : m ≤ n),
-      σ.move n (fun j : Fin (n + 1) ↦ D_of (e j.1)) ⟨m, Nat.lt_succ_of_le hmn⟩)
+    let B (m : ℕ) : Set (D_of (e m)).val := Subtype.val ⁻¹' (⋃ (n : ℕ) (hmn : m ≤ n),
+      σ.move n (fun j : Fin (n + 1) ↦ D_of (e j.val)) ⟨m, Nat.lt_succ_of_le hmn⟩)
     let A : Set.CountableSubset X := ⟨⋃ m : ℕ, xWit (e m) '' B m, Set.countable_iUnion fun m ↦
       ((Set.countable_iUnion fun n ↦ Set.countable_iUnion fun hmn ↦
         σ.countable_move n _ ⟨m, Nat.lt_succ_of_le hmn⟩).preimage Subtype.val_injective).image _⟩
@@ -958,7 +963,7 @@ theorem IsProper.exists_countableSubset_covering {P : Type u} [Preorder P] [IsPr
     obtain ⟨m, rfl⟩ := he k
     obtain ⟨t, htU, hrt⟩ := hq_win m r hrq
     obtain ⟨n, hmn, ht_move⟩ := Set.mem_iUnion₂.mp htU
-    have htD : t ∈ (D_of (e m)).1 := σ.move_subset n _ ⟨m, Nat.lt_succ_of_le hmn⟩ ht_move
+    have htD : t ∈ (D_of (e m)).val := σ.move_subset n _ ⟨m, Nat.lt_succ_of_le hmn⟩ ht_move
     obtain ⟨s, hsr, hst⟩ := Forcing.compat_iff.mp hrt
     exact ⟨s, hsr, xWit (e m) ⟨t, htD⟩, Set.mem_iUnion.mpr ⟨m, Set.mem_image_of_mem _ htU⟩,
       hpersist (e m) hst (hxWit (e m) ⟨t, htD⟩)⟩

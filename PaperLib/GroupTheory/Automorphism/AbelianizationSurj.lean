@@ -6,9 +6,12 @@ public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Module.Equiv.IntLinear
 
 /-!
 # Surjectivity of Free-Group Abelianization onto $\mathrm{GL}_n(\mathbb{Z})$
@@ -16,26 +19,32 @@ import Mathlib.Algebra.Ring.Int.Units
 This module proves Nielsen's surjectivity theorem for the abelianization homomorphism
 $\mathrm{ab} : \mathrm{Aut}(F_n) \to \mathrm{GL}_n(\mathbb{Z})$ on finite-rank free groups
 $F_n = \mathrm{FreeGroup}(\mathrm{Fin}\,n)$, together with the canonical abelianization
-isomorphism and subgroup transport:
+isomorphism and subgroup transport over `TauCeti`'s exponent-sum homomorphism `FreeGroup.expSum`
+(`TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`):
 
 - **Surjectivity onto $\mathrm{GL}_n(\mathbb{Z})$**: `FreeGroup.abGLHom_surjective` lifts every
   element of $\mathrm{GL}_n(\mathbb{Z})$ to $\mathrm{Aut}(F_n)$ by combining
   `FreeGroup.specialAutToSL_surjective` with the determinant-$(-1)$ sign-inversion automorphism
-  `FreeGroup.flipAut`.
+  `TauCeti.FreeGroup.invertAut`.
 - **Canonical abelianization isomorphism**: `FreeGroup.abelianizationEquivPi` identifies
-  $F_n^{\mathrm{ab}}$ with $\mathrm{Multiplicative}(\mathrm{Fin}\,n \to \mathbb{Z})$ via the
-  exponent-sum map `FreeGroup.expSum`, with explicit inverse given by products of generator powers.
-- **Equivariance**: `FreeGroup.abelianizationEquivPi_map_aut` and
+  $F_n^{\mathrm{ab}}$ with $\mathrm{Multiplicative}(\mathrm{Fin}\,n \to \mathbb{Z})$ by lifting
+  `FreeGroup.expSum`, with explicit inverse given by products of generator powers.
+- **Equivariance**: `FreeGroup.glMulAutPi`, `FreeGroup.abelianizationEquivPi_map_aut`, and
   `FreeGroup.abelianizationEquivPi_conj_aut` intertwine `MulEquiv.abelianizationCongr` with
-  matrix-vector multiplication `FreeGroup.glMulAutPi` via `FreeGroup.abMatrix` and
-  `FreeGroup.abGLHom`.
-- **Subgroup preimage transport**: `FreeGroup.map_comap_abPiHom`,
-  `FreeGroup.exists_aut_map_comap_abPiHom`, and `FreeGroup.exists_aut_map_comap_addSubgroup`
-  transport preimages of subgroups of $\mathrm{Multiplicative}(\mathrm{Fin}\,n \to \mathbb{Z})$
-  (and additive subgroups of $\mathrm{Fin}\,n \to \mathbb{Z}$) under automorphisms lifting elements
-  of $\mathrm{GL}_n(\mathbb{Z})$.
+  matrix-vector multiplication via `FreeGroup.abMatrix` and `FreeGroup.abGLHom`.
+- **Subgroup preimage transport**: `FreeGroup.comap_map_expSum_of_commutator_le`,
+  `FreeGroup.map_comap_expSum`, `FreeGroup.exists_aut_map_comap_expSum`, and
+  `FreeGroup.exists_aut_map_comap_addSubgroup` transport preimages of subgroups of
+  $\mathrm{Multiplicative}(\mathrm{Fin}\,n \to \mathbb{Z})$ (and additive subgroups of
+  $\mathrm{Fin}\,n \to \mathbb{Z}$) under automorphisms lifting elements of
+  $\mathrm{GL}_n(\mathbb{Z})$.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,14 +55,14 @@ namespace FreeGroup
 
 section Surjectivity
 
-/-- The abelianization matrix of a coordinate sign inversion `flipAut i` has unit determinant
-`-1` in $\mathbb{Z}^\times$. -/
+/-- The abelianization matrix of a coordinate inversion `TauCeti.FreeGroup.invertAut i` has unit
+determinant `-1` in $\mathbb{Z}^\times$. -/
 @[simp]
-theorem det_abGLHom_flipAut {n : ℕ} (i : Fin n) :
-    Matrix.GeneralLinearGroup.det (abGLHom n (flipAut i)) = -1 := by
+theorem det_abGLHom_invertAut {n : ℕ} (i : Fin n) :
+    Matrix.GeneralLinearGroup.det (abGLHom n (TauCeti.FreeGroup.invertAut i)) = -1 := by
   ext
-  change (abMatrix (flipAut i)).det = (-1 : ℤ)
-  exact det_abMatrix_flipAut i
+  change (abMatrix (TauCeti.FreeGroup.invertAut i)).det = (-1 : ℤ)
+  exact det_abMatrix_invertAut i
 
 /-- Nielsen's theorem: the abelianization homomorphism
 `abGLHom n : MulAut (FreeGroup (Fin n)) →* Matrix.GeneralLinearGroup (Fin n) ℤ` is surjective
@@ -69,17 +78,18 @@ theorem abGLHom_surjective (n : ℕ) : Function.Surjective (abGLHom n) := by
     · have hA : (A : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ).det = 1 := by
         simpa [Matrix.GeneralLinearGroup.det] using congrArg Units.val hdet
       obtain ⟨φ, hφ⟩ := specialAutToSL_surjective (m + 1) ⟨(A : Matrix _ _ ℤ), hA⟩
-      refine ⟨φ.1, Units.ext ?_⟩
+      refine ⟨φ.val, Units.ext ?_⟩
       simpa [coe_abGLHom, coe_specialAutToSL] using congrArg Subtype.val hφ
-    · let f : MulAut (FreeGroup (Fin (m + 1))) := flipAut (0 : Fin (m + 1))
+    · let f : MulAut (FreeGroup (Fin (m + 1))) :=
+        TauCeti.FreeGroup.invertAut (0 : Fin (m + 1))
       let B : Matrix.GeneralLinearGroup (Fin (m + 1)) ℤ := A * (abGLHom (m + 1) f)⁻¹
       have hBdetU : Matrix.GeneralLinearGroup.det B = 1 := by
-        simp [B, f, hdet, det_abGLHom_flipAut]
+        simp [B, f, hdet]
       have hBdet : (B : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ).det = 1 := by
         simpa [Matrix.GeneralLinearGroup.det] using congrArg Units.val hBdetU
       obtain ⟨φ, hφ⟩ := specialAutToSL_surjective (m + 1) ⟨(B : Matrix _ _ ℤ), hBdet⟩
-      refine ⟨φ.1 * f, ?_⟩
-      have hφGL : abGLHom (m + 1) φ.1 = B := Units.ext <| by
+      refine ⟨φ.val * f, ?_⟩
+      have hφGL : abGLHom (m + 1) φ.val = B := Units.ext <| by
         simpa [coe_abGLHom, coe_specialAutToSL] using congrArg Subtype.val hφ
       rw [MonoidHom.map_mul, hφGL]
       simp [B]
@@ -88,7 +98,7 @@ theorem abGLHom_surjective (n : ℕ) : Function.Surjective (abGLHom n) := by
 theorem exists_abGLHom_det_eq_neg_one :
     ∃ φ : MulAut (FreeGroup (Fin 2)),
       Matrix.GeneralLinearGroup.det (abGLHom 2 φ) = -1 :=
-  ⟨flipAut (0 : Fin 2), det_abGLHom_flipAut 0⟩
+  ⟨TauCeti.FreeGroup.invertAut (0 : Fin 2), det_abGLHom_invertAut 0⟩
 
 end Surjectivity
 
@@ -96,19 +106,7 @@ end Surjectivity
 
 section AbelianizationEquiv
 
-private noncomputable def expSumPiHom (n : ℕ) :
-    FreeGroup (Fin n) →* Multiplicative (Fin n → ℤ) where
-  toFun w := Multiplicative.ofAdd (fun i ↦ expSum i w)
-  map_one' := by
-    apply Multiplicative.toAdd.injective
-    funext i
-    simp
-  map_mul' u v := by
-    apply Multiplicative.toAdd.injective
-    funext i
-    simp [expSum_mul]
-
-private noncomputable def piToAbHom (n : ℕ) :
+private def piToAbHom (n : ℕ) :
     Multiplicative (Fin n → ℤ) →* Group.Abelianization (FreeGroup (Fin n)) where
   toFun x := ∏ i : Fin n, Group.Abelianization.of (of i) ^ (Multiplicative.toAdd x i)
   map_one' := by
@@ -116,74 +114,67 @@ private noncomputable def piToAbHom (n : ℕ) :
   map_mul' x y := by
     simp [zpow_add, Finset.prod_mul_distrib]
 
-private lemma piToAbHom_comp_lift_expSumPiHom (n : ℕ) :
-    (piToAbHom n).comp (Group.Abelianization.lift (expSumPiHom n)) = MonoidHom.id _ := by
+private lemma piToAbHom_comp_lift_expSum (n : ℕ) :
+    (piToAbHom n).comp (Group.Abelianization.lift (expSum (ι := Fin n))) = MonoidHom.id _ := by
   apply Group.Abelianization.hom_ext
   apply FreeGroup.ext_hom
   intro j
   simp only [MonoidHom.comp_apply, MonoidHom.id_apply, Group.Abelianization.lift_apply_of]
-  change ∏ i : Fin n, Group.Abelianization.of (of i) ^ expSum i (of j) =
+  change ∏ i : Fin n, Group.Abelianization.of (of i) ^ (expSum (of j)).toAdd i =
     Group.Abelianization.of (of j)
   rw [Finset.prod_eq_single j]
-  · simp [expSum_of_self]
+  · simp
   · intro i _ hij
-    simp [expSum_of_ne hij.symm]
+    simp [Pi.single_eq_of_ne hij]
   · intro h
     exact (h (Finset.mem_univ j)).elim
 
-private lemma lift_expSumPiHom_comp_piToAbHom (n : ℕ) (x : Multiplicative (Fin n → ℤ)) :
-    Group.Abelianization.lift (expSumPiHom n) (piToAbHom n x) = x := by
+private lemma lift_expSum_comp_piToAbHom (n : ℕ) (x : Multiplicative (Fin n → ℤ)) :
+    Group.Abelianization.lift (expSum (ι := Fin n)) (piToAbHom n x) = x := by
   apply Multiplicative.toAdd.injective
   funext j
   change Multiplicative.toAdd
-      (Group.Abelianization.lift (expSumPiHom n)
+      (Group.Abelianization.lift (expSum (ι := Fin n))
         (∏ i : Fin n, Group.Abelianization.of (of i) ^ (Multiplicative.toAdd x i))) j =
     Multiplicative.toAdd x j
   rw [map_prod, toAdd_prod, Finset.sum_apply]
   rw [Finset.sum_eq_single j]
-  · simp [expSumPiHom, expSum_of_self]
+  · simp
   · intro i _ hij
-    simp [expSumPiHom, expSum_of_ne hij]
+    simp [Pi.single_eq_of_ne hij.symm]
   · intro h
     exact (h (Finset.mem_univ j)).elim
 
 /-- Canonical abelianization isomorphism
-`Group.Abelianization (FreeGroup (Fin n)) ≃* Multiplicative (Fin n → ℤ)` sending the class of a
-word `w` to its coordinatewise exponent-sum vector `fun i ↦ expSum i w`. -/
+`Group.Abelianization (FreeGroup (Fin n)) ≃* Multiplicative (Fin n → ℤ)` induced by
+`FreeGroup.expSum`. -/
 noncomputable def abelianizationEquivPi (n : ℕ) :
     Group.Abelianization (FreeGroup (Fin n)) ≃* Multiplicative (Fin n → ℤ) where
-  toFun := Group.Abelianization.lift (expSumPiHom n)
+  toFun := Group.Abelianization.lift (expSum (ι := Fin n))
   invFun := piToAbHom n
   left_inv x := by
-    simpa [MonoidHom.comp_apply] using DFunLike.congr_fun (piToAbHom_comp_lift_expSumPiHom n) x
-  right_inv := lift_expSumPiHom_comp_piToAbHom n
-  map_mul' := (Group.Abelianization.lift (expSumPiHom n)).map_mul
+    simpa [MonoidHom.comp_apply] using DFunLike.congr_fun (piToAbHom_comp_lift_expSum n) x
+  right_inv := lift_expSum_comp_piToAbHom n
+  map_mul' := (Group.Abelianization.lift (expSum (ι := Fin n))).map_mul
 
-/-- Evaluation of `abelianizationEquivPi` on `Group.Abelianization.of w` via exponent sums. -/
+/-- Evaluation of `abelianizationEquivPi` on `Group.Abelianization.of w` via `FreeGroup.expSum`. -/
 @[simp]
 theorem abelianizationEquivPi_of (n : ℕ) (w : FreeGroup (Fin n)) :
-    abelianizationEquivPi n (Group.Abelianization.of w) =
-      Multiplicative.ofAdd (fun i ↦ expSum i w) := by
-  change Group.Abelianization.lift (expSumPiHom n) (Group.Abelianization.of w) = _
+    abelianizationEquivPi n (Group.Abelianization.of w) = expSum w := by
+  change Group.Abelianization.lift (expSum (ι := Fin n)) (Group.Abelianization.of w) = _
   rw [Group.Abelianization.lift_apply_of]
-  rfl
 
 /-- Coordinatewise evaluation of `abelianizationEquivPi n (Group.Abelianization.of w)`. -/
 theorem abelianizationEquivPi_of_toAdd (n : ℕ) (w : FreeGroup (Fin n)) (i : Fin n) :
-    Multiplicative.toAdd (abelianizationEquivPi n (Group.Abelianization.of w)) i = expSum i w := by
+    Multiplicative.toAdd (abelianizationEquivPi n (Group.Abelianization.of w)) i =
+      (expSum w).toAdd i := by
   rw [abelianizationEquivPi_of]
-  rfl
 
 /-- Evaluation of `abelianizationEquivPi` on a free generator `of i`. -/
 theorem abelianizationEquivPi_of_of (n : ℕ) (i : Fin n) :
     abelianizationEquivPi n (Group.Abelianization.of (of i)) =
       Multiplicative.ofAdd (Pi.single i (1 : ℤ)) := by
-  rw [abelianizationEquivPi_of]
-  congr 1
-  funext j
-  by_cases h : j = i
-  · subst h; simp [expSum_of_self]
-  · simp [expSum_of_ne (Ne.symm h), Pi.single_eq_of_ne h]
+  rw [abelianizationEquivPi_of, expSum_of]
 
 /-- Explicit product formula for the inverse of `abelianizationEquivPi`. -/
 theorem abelianizationEquivPi_symm_apply (n : ℕ) (x : Multiplicative (Fin n → ℤ)) :
@@ -211,32 +202,10 @@ section Equivariance
 
 /-- Multiplicative automorphism of `Multiplicative (Fin n → ℤ)` induced by left multiplication
 with an invertible integer matrix `γ : Matrix.GeneralLinearGroup (Fin n) ℤ`. -/
-noncomputable def glMulAutPi {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
-    MulAut (Multiplicative (Fin n → ℤ)) where
-  toFun x := Multiplicative.ofAdd
-    ((γ : Matrix (Fin n) (Fin n) ℤ).mulVec (Multiplicative.toAdd x))
-  invFun x := Multiplicative.ofAdd
-    (((γ⁻¹ : Matrix.GeneralLinearGroup (Fin n) ℤ) : Matrix (Fin n) (Fin n) ℤ).mulVec
-      (Multiplicative.toAdd x))
-  left_inv x := by
-    apply Multiplicative.toAdd.injective
-    simp only [toAdd_ofAdd, Matrix.mulVec_mulVec]
-    have hmul :
-        ((γ⁻¹ : Matrix.GeneralLinearGroup (Fin n) ℤ) : Matrix (Fin n) (Fin n) ℤ) *
-          (γ : Matrix (Fin n) (Fin n) ℤ) = 1 := by
-      exact_mod_cast γ.inv_mul
-    rw [hmul, Matrix.one_mulVec]
-  right_inv x := by
-    apply Multiplicative.toAdd.injective
-    simp only [toAdd_ofAdd, Matrix.mulVec_mulVec]
-    have hmul :
-        (γ : Matrix (Fin n) (Fin n) ℤ) *
-          ((γ⁻¹ : Matrix.GeneralLinearGroup (Fin n) ℤ) : Matrix (Fin n) (Fin n) ℤ) = 1 := by
-      exact_mod_cast γ.mul_inv
-    rw [hmul, Matrix.one_mulVec]
-  map_mul' x y := by
-    apply Multiplicative.toAdd.injective
-    simp [Matrix.mulVec_add]
+def glMulAutPi {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
+    MulAut (Multiplicative (Fin n → ℤ)) :=
+  (TauCeti.mulAutMultiplicativeEquivIntLinearEquiv (Fin n → ℤ)).symm
+    (Matrix.GeneralLinearGroup.toLin γ).toLinearEquiv
 
 /-- Formula for applying `glMulAutPi γ`. -/
 @[simp]
@@ -244,28 +213,28 @@ theorem glMulAutPi_apply {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ)
     (x : Multiplicative (Fin n → ℤ)) :
     glMulAutPi γ x =
       Multiplicative.ofAdd ((γ : Matrix (Fin n) (Fin n) ℤ).mulVec (Multiplicative.toAdd x)) := by
-  rfl
+  simp [glMulAutPi]
 
 /-- Additive coordinates of `glMulAutPi γ x` are given by `Matrix.mulVec`. -/
 theorem toAdd_glMulAutPi {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ)
     (x : Multiplicative (Fin n → ℤ)) :
     Multiplicative.toAdd (glMulAutPi γ x) =
       (γ : Matrix (Fin n) (Fin n) ℤ).mulVec (Multiplicative.toAdd x) := by
-  rfl
+  rw [glMulAutPi_apply, toAdd_ofAdd]
 
 /-- Compatibility of `glMulAutPi` with `Matrix.mulVecLin`. -/
 theorem toAdd_glMulAutPi_eq_mulVecLin {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ)
     (x : Multiplicative (Fin n → ℤ)) :
     Multiplicative.toAdd (glMulAutPi γ x) =
-      Matrix.mulVecLin (γ : Matrix (Fin n) (Fin n) ℤ) (Multiplicative.toAdd x) := by
-  rfl
+      Matrix.mulVecLin (γ : Matrix (Fin n) (Fin n) ℤ) (Multiplicative.toAdd x) :=
+  toAdd_glMulAutPi γ x
 
 /-- Inverse of `glMulAutPi γ` is `glMulAutPi γ⁻¹`. -/
 @[simp]
 theorem glMulAutPi_symm {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
     (glMulAutPi γ).symm = glMulAutPi γ⁻¹ := by
-  ext x
-  rfl
+  ext x i
+  simp [glMulAutPi, LinearMap.GeneralLinearGroup.toLinearEquiv_inv]
 
 /-- `glMulAutPi 1` is the identity automorphism. -/
 @[simp]
@@ -279,10 +248,7 @@ theorem glMulAutPi_one (n : ℕ) :
 theorem glMulAutPi_mul {n : ℕ} (γ₁ γ₂ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
     glMulAutPi (γ₁ * γ₂) = glMulAutPi γ₁ * glMulAutPi γ₂ := by
   ext x i
-  change (((γ₁ * γ₂ : Matrix.GeneralLinearGroup (Fin n) ℤ) : Matrix _ _ ℤ).mulVec
-      (Multiplicative.toAdd x)) i = _
-  rw [Units.val_mul, ← Matrix.mulVec_mulVec]
-  rfl
+  simp [Matrix.mulVec_mulVec]
 
 /-- Equivariance of `abelianizationEquivPi` with respect to `MulEquiv.abelianizationCongr` and
 `abMatrix`: the induced automorphism on $F_n^{\mathrm{ab}} \simeq \mathbb{Z}^n$ acts by left
@@ -298,7 +264,7 @@ theorem abelianizationEquivPi_map_aut {n : ℕ} (φ : MulAut (FreeGroup (Fin n))
       ((abMatrix φ).mulVec
         (Multiplicative.toAdd (abelianizationEquivPi n (Group.Abelianization.of w))))
   rw [Group.abelianizationCongr_of, abelianizationEquivPi_of, abelianizationEquivPi_of]
-  congr 1
+  apply Multiplicative.toAdd.injective
   funext i
   rw [toAdd_ofAdd, expSum_aut_apply]
   rfl
@@ -308,15 +274,14 @@ theorem toAdd_abelianizationEquivPi_map_aut {n : ℕ} (φ : MulAut (FreeGroup (F
     (x : Group.Abelianization (FreeGroup (Fin n))) :
     Multiplicative.toAdd (abelianizationEquivPi n (φ.abelianizationCongr x)) =
       (abMatrix φ).mulVec (Multiplicative.toAdd (abelianizationEquivPi n x)) := by
-  rw [abelianizationEquivPi_map_aut]
-  rfl
+  rw [abelianizationEquivPi_map_aut, toAdd_ofAdd]
 
 /-- Equivariance of `abelianizationEquivPi` expressed via `glMulAutPi (abGLHom n φ)`. -/
 theorem abelianizationEquivPi_map_aut_eq_glMulAutPi {n : ℕ} (φ : MulAut (FreeGroup (Fin n)))
     (x : Group.Abelianization (FreeGroup (Fin n))) :
     abelianizationEquivPi n (φ.abelianizationCongr x) =
-      glMulAutPi (abGLHom n φ) (abelianizationEquivPi n x) :=
-  abelianizationEquivPi_map_aut φ x
+      glMulAutPi (abGLHom n φ) (abelianizationEquivPi n x) := by
+  rw [abelianizationEquivPi_map_aut, glMulAutPi_apply, coe_abGLHom]
 
 /-- Conjugating `φ.abelianizationCongr` by `abelianizationEquivPi n` recovers
 `glMulAutPi (abGLHom n φ)`. -/
@@ -331,108 +296,79 @@ theorem abelianizationEquivPi_conj_aut {n : ℕ} (φ : MulAut (FreeGroup (Fin n)
 
 end Equivariance
 
-/-! ### Subgroup Preimage Transport Along Abelianization -/
+/-! ### Subgroup Preimage Transport Along `FreeGroup.expSum` -/
 
 section SubgroupTransport
 
-/-- Composite abelianization homomorphism `FreeGroup (Fin n) →* Multiplicative (Fin n → ℤ)`
-given by `abelianizationEquivPi n ∘ Group.Abelianization.of`. -/
-noncomputable def abPiHom (n : ℕ) : FreeGroup (Fin n) →* Multiplicative (Fin n → ℤ) :=
-  (abelianizationEquivPi n).toMonoidHom.comp Group.Abelianization.of
+/-- Equivariance of `FreeGroup.expSum` with respect to automorphisms of `FreeGroup (Fin n)`. -/
+theorem expSum_map_aut {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) (w : FreeGroup (Fin n)) :
+    expSum (φ w) = glMulAutPi (abGLHom n φ) (expSum w) := by
+  rw [← abelianizationEquivPi_of, ← abelianizationEquivPi_of, ← Group.abelianizationCongr_of,
+    abelianizationEquivPi_map_aut_eq_glMulAutPi]
 
-theorem abPiHom_def (n : ℕ) :
-    abPiHom n = (abelianizationEquivPi n).toMonoidHom.comp Group.Abelianization.of := by
-  rfl
-
-/-- Evaluation of `abPiHom n` on a word `w` via exponent sums. -/
-@[simp]
-theorem abPiHom_apply (n : ℕ) (w : FreeGroup (Fin n)) :
-    abPiHom n w = Multiplicative.ofAdd (fun i ↦ expSum i w) :=
-  abelianizationEquivPi_of n w
-
-/-- Evaluation of `abPiHom n` on a free generator `of i`. -/
-theorem abPiHom_of (n : ℕ) (i : Fin n) :
-    abPiHom n (of i) = Multiplicative.ofAdd (Pi.single i (1 : ℤ)) :=
-  abelianizationEquivPi_of_of n i
-
-/-- `abPiHom n` is surjective. -/
-theorem abPiHom_surjective (n : ℕ) : Function.Surjective (abPiHom n) := by
-  intro y
-  obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective ((abelianizationEquivPi n).symm y)
-  refine ⟨w, ?_⟩
-  rw [abPiHom_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  change abelianizationEquivPi n (QuotientGroup.mk w) = y
-  rw [hw, MulEquiv.apply_symm_apply]
-
-/-- The kernel of `abPiHom n` is the commutator subgroup of `FreeGroup (Fin n)`. -/
-theorem ker_abPiHom (n : ℕ) : (abPiHom n).ker = commutator (FreeGroup (Fin n)) := by
-  ext w
-  rw [MonoidHom.mem_ker, abPiHom_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    map_eq_one_iff (abelianizationEquivPi n) (abelianizationEquivPi n).injective]
-  exact Group.Abelianization.ker_of (FreeGroup (Fin n)) ▸ Iff.rfl
-
-/-- Equivariance of `abPiHom n` with respect to automorphisms of `FreeGroup (Fin n)`. -/
-theorem abPiHom_map_aut {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) (w : FreeGroup (Fin n)) :
-    abPiHom n (φ w) = glMulAutPi (abGLHom n φ) (abPiHom n w) := by
-  rw [abPiHom_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ← Group.abelianizationCongr_of, abelianizationEquivPi_map_aut_eq_glMulAutPi]
-  rfl
-
-/-- Any subgroup of `FreeGroup (Fin n)` containing the commutator subgroup is the preimage
-under `abPiHom n` of its image in `Multiplicative (Fin n → ℤ)`. -/
-theorem comap_map_abPiHom_of_commutator_le {n : ℕ} {H : Subgroup (FreeGroup (Fin n))}
-    (hH : commutator (FreeGroup (Fin n)) ≤ H) :
-    (H.map (abPiHom n)).comap (abPiHom n) = H := by
+/-- Any subgroup of `FreeGroup ι` containing the commutator subgroup is the preimage
+under `FreeGroup.expSum` of its image in `Multiplicative (ι → ℤ)`. -/
+theorem comap_map_expSum_of_commutator_le {ι : Type*} [DecidableEq ι]
+    {H : Subgroup (FreeGroup ι)} (hH : commutator (FreeGroup ι) ≤ H) :
+    (H.map (expSum (ι := ι))).comap expSum = H := by
   rw [Subgroup.comap_map_eq_self]
-  rwa [ker_abPiHom]
+  rwa [ker_expSum]
 
-/-- Transport of subgroup preimages along `abPiHom n` under any automorphism
+/-- Transport of subgroup preimages along `FreeGroup.expSum` under any automorphism
 `φ : MulAut (FreeGroup (Fin n))`. -/
-theorem map_comap_abPiHom {n : ℕ} (φ : MulAut (FreeGroup (Fin n)))
+theorem map_comap_expSum {n : ℕ} (φ : MulAut (FreeGroup (Fin n)))
     (M : Subgroup (Multiplicative (Fin n → ℤ))) :
-    (M.comap (abPiHom n)).map φ.toMonoidHom =
-      (M.map (glMulAutPi (abGLHom n φ)).toMonoidHom).comap (abPiHom n) := by
+    (M.comap (expSum (ι := Fin n))).map φ.toMonoidHom =
+      (M.map (glMulAutPi (abGLHom n φ)).toMonoidHom).comap expSum := by
   ext w
   constructor
   · rintro ⟨u, hu, rfl⟩
-    refine ⟨abPiHom n u, hu, ?_⟩
-    exact (abPiHom_map_aut φ u).symm
+    refine ⟨expSum u, hu, ?_⟩
+    exact (expSum_map_aut φ u).symm
   · rintro ⟨y, hy, hyw⟩
     refine ⟨φ.symm w, ?_, φ.apply_symm_apply w⟩
-    change abPiHom n (φ.symm w) ∈ M
-    have hstep : glMulAutPi (abGLHom n φ) (abPiHom n (φ.symm w)) = abPiHom n w := by
-      rw [← abPiHom_map_aut φ (φ.symm w), φ.apply_symm_apply]
-    have heq : abPiHom n (φ.symm w) = y :=
+    change expSum (φ.symm w) ∈ M
+    have hstep : glMulAutPi (abGLHom n φ) (expSum (φ.symm w)) = expSum w := by
+      rw [← expSum_map_aut φ (φ.symm w), φ.apply_symm_apply]
+    have heq : expSum (φ.symm w) = y :=
       (glMulAutPi (abGLHom n φ)).injective (hstep.trans hyw.symm)
     rwa [heq]
 
 /-- Lifting any `γ : GL (Fin n) ℤ` to an automorphism of `FreeGroup (Fin n)` that simultaneously
 transports preimages of all subgroups of `Multiplicative (Fin n → ℤ)`. -/
-theorem exists_aut_map_comap_abPiHom {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
+theorem exists_aut_map_comap_expSum {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
     ∃ φ : MulAut (FreeGroup (Fin n)),
       abGLHom n φ = γ ∧
         ∀ M : Subgroup (Multiplicative (Fin n → ℤ)),
-          (M.comap (abPiHom n)).map φ.toMonoidHom =
-            (M.map (glMulAutPi γ).toMonoidHom).comap (abPiHom n) := by
+          (M.comap (expSum (ι := Fin n))).map φ.toMonoidHom =
+            (M.map (glMulAutPi γ).toMonoidHom).comap expSum := by
   obtain ⟨φ, hφ⟩ := abGLHom_surjective n γ
   refine ⟨φ, hφ, fun M ↦ ?_⟩
-  rw [map_comap_abPiHom, hφ]
+  rw [map_comap_expSum, hφ]
 
-/-- Additive-subgroup version of `exists_aut_map_comap_abPiHom`: any `γ : GL (Fin n) ℤ` lifts to
+/-- Additive-subgroup version of `exists_aut_map_comap_expSum`: any `γ : GL (Fin n) ℤ` lifts to
 an automorphism of `FreeGroup (Fin n)` transporting preimages of additive subgroups of
 `Fin n → ℤ` according to `Matrix.mulVecLin (γ : Matrix (Fin n) (Fin n) ℤ)`. -/
 theorem exists_aut_map_comap_addSubgroup {n : ℕ} (γ : Matrix.GeneralLinearGroup (Fin n) ℤ) :
     ∃ φ : MulAut (FreeGroup (Fin n)),
       abGLHom n φ = γ ∧
         ∀ L : AddSubgroup (Fin n → ℤ),
-          (L.toSubgroup.comap (abPiHom n)).map φ.toMonoidHom =
+          (L.toSubgroup.comap (expSum (ι := Fin n))).map φ.toMonoidHom =
             (L.map
               (Matrix.mulVecLin (γ : Matrix (Fin n) (Fin n) ℤ)).toAddMonoidHom).toSubgroup.comap
-                (abPiHom n) := by
-  obtain ⟨φ, hφ, hmap⟩ := exists_aut_map_comap_abPiHom γ
+                expSum := by
+  obtain ⟨φ, hφ, hmap⟩ := exists_aut_map_comap_expSum γ
   refine ⟨φ, hφ, fun L ↦ ?_⟩
   rw [hmap L.toSubgroup]
   congr 1
+  ext x
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ⟨a, ha, (toAdd_glMulAutPi_eq_mulVecLin γ a).symm⟩
+  · rintro ⟨a, ha, hax⟩
+    refine ⟨Multiplicative.ofAdd a, ha, Multiplicative.toAdd.injective ?_⟩
+    rw [MulEquiv.coe_toMonoidHom, toAdd_glMulAutPi, toAdd_ofAdd]
+    exact hax
 
 end SubgroupTransport
 

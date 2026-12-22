@@ -31,6 +31,11 @@ $p \le q^4$ with $p \equiv 1 \pmod q$.
   `Nat.card_primesCongrOne_two_pow_four_eq`, and `Nat.card_primesCongrOne_two_pow_four_ge`:
   infinitude of primes $q$ with at least $q^3 / (32 \log q)$ primes $p \le q^4$,
   $p \equiv 1 \pmod q$, and concrete witness at $q = 2$.
+
+## References
+
+* Giulio Malavolta, Alon Rosen, *Uncertainty Principles for the Number Theoretic Transform*,
+  arXiv:2606.08662 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,10 +313,10 @@ theorem abs_psiIntMod_sub_le_maxPsiModErrorInterval {x y : ℝ} (hy2 : 2 ≤ y) 
 private lemma three_le_sqrt_exp_twenty : (3 : ℝ) ≤ Real.sqrt (Real.exp 20) := by
   have h10 : (2 : ℝ) ^ 10 ≤ (Real.exp 1) ^ 10 :=
     pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_two.le 10
-  rw [← Real.exp_nat_mul] at h10
+  rw [← Real.exp_natCast_mul] at h10
   have hexp10 : (3 : ℝ) ≤ Real.exp 10 := by norm_num at h10; linarith
   have hsq20 : Real.exp 10 = Real.sqrt (Real.exp 20) := by
-    rw [show Real.exp 20 = (Real.exp 10) ^ 2 by rw [← Real.exp_nat_mul]; norm_num,
+    rw [show Real.exp 20 = (Real.exp 10) ^ 2 by rw [← Real.exp_natCast_mul]; norm_num,
       Real.sqrt_sq (Real.exp_pos 10).le]
   linarith
 

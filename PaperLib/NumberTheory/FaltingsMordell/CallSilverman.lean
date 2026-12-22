@@ -48,6 +48,11 @@ inequality, and positive-definite Gram matrices modulo torsion.
   `Height.abelianNeronTateGramMatrix`, `Height.posDef_abelianNeronTateGramMatrix`,
   `Height.det_abelianNeronTateGramMatrix_pos`: torsion kernel, finiteness of torsion, freeness of
   `G ⧸ Submodule.torsion ℤ G`, and positive-definite Gram matrix.
+
+## References
+
+* Simion Filip, Valentino Tosatti, *Canonical currents and heights for K3 surfaces*,
+  arXiv:2103.02095 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ open scoped Matrix
 
 namespace Height
 
-/-! ### Dynamical canonical heights (`\label{def:fm-dynamical-height}`) -/
+/-! ### Dynamical canonical heights -/
 
 section DynamicalHeight
 
@@ -92,7 +97,7 @@ theorem dynamicalHeight_def (φ : X → X) (d : ℝ) (h : X → ℝ) (x : X) :
     dynamicalHeight φ d h x =
       h x + ∑' k : ℕ, (h (φ^[k + 1] x) - d * h (φ^[k] x)) / d ^ (k + 1) := by rfl
 
-/-! ### Call–Silverman telescoping limit and uniqueness (`\label{thm:fm-call-silverman}`) -/
+/-! ### Call–Silverman telescoping limit and uniqueness -/
 
 private lemma hasSum_geom_majorant {d C : ℝ} (hd : 1 < d) :
     HasSum (fun k : ℕ ↦ C / d ^ (k + 1)) (C / (d - 1)) := by
@@ -308,7 +313,7 @@ theorem dynamicalHeight_eq_zero_iff_exists_iterate_eq {φ : X → X} {d : ℝ} {
 
 end DynamicalHeight
 
-/-! ### Abelian Néron–Tate averaging (`\label{def:fm-abelian-neron-tate}`) -/
+/-! ### Abelian Néron–Tate averaging -/
 
 section AbelianNeronTate
 
@@ -359,7 +364,7 @@ theorem abelianNeronTatePairing_def (h : G → ℝ) (x y : G) :
       (abelianCanonicalHeight h (x + y) -
         abelianCanonicalHeight h x - abelianCanonicalHeight h y) / 2 := by rfl
 
-/-! ### Quadraticity, torsion kernel, and Gram matrix (`\label{thm:fm-abelian-neron-tate}`) -/
+/-! ### Quadraticity, torsion kernel, and Gram matrix -/
 
 private lemma iterate_two_nsmul (n : ℕ) (x : G) :
     (fun z : G ↦ 2 • z)^[n] x = (2 ^ n) • x := by

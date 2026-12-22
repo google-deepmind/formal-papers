@@ -241,12 +241,12 @@ theorem exists_measurable_mem_argmaxOn_of_caratheodory [MeasurableSpace Ω] [Met
       ∀ ω : Ω, ∀ x ∈ K, f ω x ≤ f ω (σ ω) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : Nonempty K := hK_ne.to_subtype
-  let g : Ω → K → ℝ := fun ω x ↦ f ω x.1
-  have hg_meas : ∀ x : K, Measurable (fun ω ↦ g ω x) := fun x ↦ hf_meas x.1 x.2
+  let g : Ω → K → ℝ := fun ω x ↦ f ω x.val
+  have hg_meas : ∀ x : K, Measurable (fun ω ↦ g ω x) := fun x ↦ hf_meas x.val x.property
   have hg_cont : ∀ ω : Ω, Continuous (g ω) := fun ω ↦
     continuousOn_iff_continuous_domRestrict.mp (hf_cont ω)
   obtain ⟨σK, hσK_meas, hσK_max⟩ := exists_measurable_argmax_of_caratheodory hg_meas hg_cont
-  refine ⟨fun ω ↦ (σK ω).1, measurable_subtype_coe.comp hσK_meas, fun ω ↦ (σK ω).2,
+  refine ⟨fun ω ↦ (σK ω).val, measurable_subtypeVal.comp hσK_meas, fun ω ↦ (σK ω).property,
     fun ω x hx ↦ hσK_max ω ⟨x, hx⟩⟩
 
 end CaratheodorySelection

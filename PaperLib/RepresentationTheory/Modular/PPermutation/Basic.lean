@@ -29,6 +29,11 @@ nontrivial semiring.
   `MulAction.IsPPermutationModule.tensorProduct`.
 - `MulAction.linearEquivFunOnFinite_permutationAction_apply`,
   `MulAction.isPPermutationModule_pi_of_finite`.
+
+## References
+
+* Henry Harman, *The permutation dimension of the Klein 4-group*, arXiv:2507.11469 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ theorem not_isPPermutationModule_nat_finsupp [Nontrivial R] [DistribMulAction G 
     rw [map_sum]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [← Finsupp.smul_single_one k (u k), map_smul]
   exact one_ne_zero ((by simp [hu_eq] : (r u) m = 1).symm.trans
-    (by simp [hu_sum, Finsupp.finsetSum_apply, hr_single]))
+    (by simp [hu_sum, sum_apply, hr_single]))
 end Semiring
 
 section SubgroupRestriction
@@ -269,7 +274,7 @@ theorem finsuppTensorFinsupp'_permutationAction {X Y : Type*} [MulAction G X] [M
       permutationAction R G (X × Y) g (finsuppTensorFinsupp' R X Y t) := by
   refine LinearMap.congr_fun (by
     apply TensorProduct.ext'; intro u v
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
     refine Finsupp.induction_linear u (by simp) (fun _ _ hu₁ hu₂ ↦ by
       rw [map_add, TensorProduct.add_tmul, TensorProduct.add_tmul, map_add, map_add, map_add,
         hu₁, hu₂]) fun x _ ↦ Finsupp.induction_linear v (by simp) (fun _ _ hv₁ hv₂ ↦ by
@@ -344,7 +349,7 @@ theorem linearEquivFunOnFinite_permutationAction_apply (n : ℕ) [MulAction G (F
   refine Finsupp.induction_linear v (by ext; simp)
     (fun _ _ hv₁ hv₂ ↦ by rw [map_add, map_add, hv₁, hv₂, ← smul_add, ← map_add]) fun x r ↦ ?_
   ext y; rw [permutationAction_single, permFun_smul_apply]
-  simp only [Finsupp.linearEquivFunOnFinite_apply, Finsupp.single_apply, eq_inv_smul_iff]
+  simp only [Finsupp.linearEquivFunOnFinite_apply, Finsupp.single_apply, inv_smul_eq_iff]
 
 /-- Every finite function module $X \to R$ equipped with `MulAction.PermFun` is $p$-permutation. -/
 theorem isPPermutationModule_pi_of_finite (X : Type*) [MulAction G X] [Finite X] :

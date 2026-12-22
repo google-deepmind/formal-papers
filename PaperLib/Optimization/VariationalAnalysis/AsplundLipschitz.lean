@@ -47,6 +47,11 @@ Asplund Banach spaces:
 - `VariationalAnalysis.exists_nontrivial_mordukhovich_lipschitz_criterion_nonsmooth`,
   `VariationalAnalysis.exists_nontrivial_mordukhovich_lipschitz_sharpness_singular`,
   `VariationalAnalysis.exists_nontrivial_singularSubdiffReal_empty_without_lsc`.
+
+## References
+
+* Patrick Mehlitz, Gerd Wachsmuth, *Subdifferentiation of nonconvex sparsity-promoting
+  functionals on Lebesgue spaces*, arXiv:2107.09340 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -403,7 +408,7 @@ theorem zero_mem_singularSubdiffReal_of_isFrechetSmoothSpace [CompleteSpace X]
   refine mem_singularSubdiffReal_iff.2 ⟨u, fun _ ↦ 0, t, η, fun _ ↦ le_rfl,
     fun n ↦ (ht_pos n).le, tendsto_const_nhds, ht0, hu, hfu,
     fun n ↦ by rw [analyticEpsSubdiff_zero_eq_frechetSubdiff]; exact hη n, ?_⟩
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; intro v
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]; intro v
   exact squeeze_zero_norm (fun n ↦ ((t n • η n).le_opNorm v))
     (by simpa using htη.mul_const ‖v‖)
 
@@ -460,17 +465,14 @@ theorem mem_mordukhovichSubdiffReal_iff_exists_frechetSubdiff [CompleteSpace X]
     squeeze_zero (fun _ ↦ norm_nonneg _) hη_d
       (by simpa using (hε_sh.const_mul K).add hinv0)
   refine ⟨uHat, ηHat, huHat_lim, hfuHat_lim, hηHat, ?_⟩
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing] at hweak_sh ⊢
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto] at hweak_sh ⊢
   intro v
   have hv0 : Tendsto (fun k ↦ (ηHat k - η (k + N₀)) v) atTop (𝓝 0) :=
     squeeze_zero_norm (fun k ↦ (ηHat k - η (k + N₀)).le_opNorm v)
       (by simpa using hdiff_norm.mul_const ‖v‖)
-  have heq : (fun k ↦ topDualPairing ℝ X (WeakDual.toStrongDual.symm (ηHat k)) v) =
-      fun k ↦ (ηHat k - η (k + N₀)) v +
-        topDualPairing ℝ X (WeakDual.toStrongDual.symm (η (k + N₀))) v :=
+  have heq : (fun k ↦ WeakDual.toStrongDual.symm (ηHat k) v) =
+      fun k ↦ (ηHat k - η (k + N₀)) v + WeakDual.toStrongDual.symm (η (k + N₀)) v :=
     funext fun k ↦ by change (ηHat k) v = (ηHat k v - η (k + N₀) v) + η (k + N₀) v; ring
-  change Tendsto (fun k ↦ topDualPairing ℝ X (WeakDual.toStrongDual.symm (ηHat k)) v) atTop
-    (𝓝 (topDualPairing ℝ X (WeakDual.toStrongDual.symm ξ) v))
   rw [heq]
   simpa using hv0.add (hweak_sh v)
 
@@ -504,20 +506,20 @@ theorem mem_singularSubdiffReal_iff_exists_frechetSubdiff_strictAnti [CompleteSp
       exact ⟨max (m + 1) N₁, (Nat.lt_succ_self m).trans_le (le_max_left _ _),
         hN₁ _ (le_max_right _ _)⟩
     let φ_st : ℕ → { m : ℕ // N₀ ≤ m } := Nat.rec ⟨N₀, le_rfl⟩ fun _ prev ↦
-      let h := hnext prev.1 prev.2
-      ⟨h.choose, prev.2.trans (le_of_lt h.choose_spec.1)⟩
-    let φ : ℕ → ℕ := fun k ↦ (φ_st k).1
+      let h := hnext prev.val prev.property
+      ⟨h.choose, prev.property.trans (le_of_lt h.choose_spec.1)⟩
+    let φ : ℕ → ℕ := fun k ↦ (φ_st k).val
     have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
-      (hnext (φ_st k).1 (φ_st k).2).choose_spec.1
+      (hnext (φ_st k).val (φ_st k).property).choose_spec.1
     have ht_anti : StrictAnti (fun k ↦ lam (φ k)) := strictAnti_nat_of_succ_lt fun k ↦
-      (hnext (φ_st k).1 (φ_st k).2).choose_spec.2
-    have ht_pos : ∀ k, 0 < lam (φ k) := fun k ↦ (hN₀ (φ k) (φ_st k).2).1
+      (hnext (φ_st k).val (φ_st k).property).choose_spec.2
+    have ht_pos : ∀ k, 0 < lam (φ k) := fun k ↦ (hN₀ (φ k) (φ_st k).property).1
     have hstep : ∀ k : ℕ, ∃ (uHat : X) (ηHat : StrongDual ℝ X),
         ‖uHat - u (φ k)‖ < 1 / (k + 1 : ℝ) ∧
         |f uHat - f (u (φ k))| < 1 / (k + 1 : ℝ) ∧
         ηHat ∈ frechetSubdiff (fun x ↦ (f x : EReal)) uHat ∧
         ‖ηHat - η (φ k)‖ ≤ K * ε (φ k) + 1 / (k + 1 : ℝ) := fun k ↦ by
-      have hu_ball : dist (u (φ k)) xBar < R / 2 := (hN₀ (φ k) (φ_st k).2).2
+      have hu_ball : dist (u (φ k)) xBar < R / 2 := (hN₀ (φ k) (φ_st k).property).2
       refine happrox (r₀ := R / 2) (half_pos hR) (fun y hy ↦ hR_lsc ?_)
         (hε_nn _) (hη _) (by positivity)
       exact (dist_triangle y (u (φ k)) xBar).trans_lt (by linarith [Metric.mem_closedBall.1 hy])
@@ -546,21 +548,18 @@ theorem mem_singularSubdiffReal_iff_exists_frechetSubdiff_strictAnti [CompleteSp
     have hweak_sub := hweak.comp hφ_mono.tendsto_atTop
     refine ⟨uHat, fun k ↦ lam (φ k), ηHat, ht_pos, ht_anti, ht_lim, huHat_lim, hfuHat_lim,
       hηHat, ?_⟩
-    rw [tendsto_iff_forall_eval_tendsto_topDualPairing] at hweak_sub ⊢
+    rw [WeakDual.tendsto_iff_forall_eval_tendsto] at hweak_sub ⊢
     intro v
     have hv0 : Tendsto (fun k ↦ (lam (φ k) • ηHat k - lam (φ k) • η (φ k)) v) atTop (𝓝 0) :=
       squeeze_zero_norm (fun k ↦ (lam (φ k) • ηHat k - lam (φ k) • η (φ k)).le_opNorm v)
         (by simpa using hdiff_norm.mul_const ‖v‖)
-    have heq : (fun k ↦ topDualPairing ℝ X (WeakDual.toStrongDual.symm (lam (φ k) • ηHat k)) v) =
+    have heq : (fun k ↦ WeakDual.toStrongDual.symm (lam (φ k) • ηHat k) v) =
         fun k ↦ (lam (φ k) • ηHat k - lam (φ k) • η (φ k)) v +
-          topDualPairing ℝ X (WeakDual.toStrongDual.symm (lam (φ k) • η (φ k))) v :=
+          WeakDual.toStrongDual.symm (lam (φ k) • η (φ k)) v :=
       funext fun k ↦ by
         change lam (φ k) * (ηHat k) v =
           (lam (φ k) * (ηHat k) v - lam (φ k) * (η (φ k)) v) + lam (φ k) * (η (φ k)) v
         ring
-    change Tendsto
-      (fun k ↦ topDualPairing ℝ X (WeakDual.toStrongDual.symm (lam (φ k) • ηHat k)) v)
-      atTop (𝓝 (topDualPairing ℝ X (WeakDual.toStrongDual.symm ξ) v))
     rw [heq]
     simpa using hv0.add (hweak_sub v)
   · have hzero_inf : {n : ℕ | lam n = 0}.Infinite := by
@@ -585,7 +584,7 @@ theorem mem_singularSubdiffReal_iff_exists_frechetSubdiff_strictAnti [CompleteSp
     obtain ⟨u', t', η', ht'_pos, ht'_anti, ht'0, hu', hfu', hη', ht'η'⟩ :=
       exists_frechetSubdiff_strictAnti_tendsto_zero hX hf_lsc
     refine ⟨u', t', η', ht'_pos, ht'_anti, ht'0, hu', hfu', hη', ?_⟩
-    rw [map_zero, tendsto_iff_forall_eval_tendsto_topDualPairing]; intro v
+    rw [map_zero, WeakDual.tendsto_iff_forall_eval_tendsto]; intro v
     exact squeeze_zero_norm (fun k ↦ (t' k • η' k).le_opNorm v)
       (by simpa using ht'η'.mul_const ‖v‖)
 
@@ -636,11 +635,11 @@ private lemma frechetSNEC_of_isSNECAtReal {f : X → ℝ} {xBar : X} (hSNEC : Is
         (f := fun x ↦ (f x : EReal)) (r := f (u n)) rfl).1 (hη n)
     simpa [ζ, mul_zero] using smul_mem_epsNormalSet (ht_pos n).le h0
   have hζ_weak : Tendsto (fun n ↦ WeakDual.toStrongDual.symm (ζ n)) atTop (𝓝 0) := by
-    rw [tendsto_iff_forall_eval_tendsto_topDualPairing] at hweak ⊢
+    rw [WeakDual.tendsto_iff_forall_eval_tendsto] at hweak ⊢
     intro p
-    have heq : (fun n ↦ ζ n p) = fun n ↦ (t n • η n) p.1 - t n * p.2 :=
+    have heq : (fun n ↦ WeakDual.toStrongDual.symm (ζ n) p) =
+        fun n ↦ (t n • η n) p.1 - t n * p.2 :=
       funext fun n ↦ by simp [ζ, epigraphLinear_apply, mul_sub]
-    change Tendsto (fun n ↦ ζ n p) atTop (𝓝 0)
     rw [heq]
     have hweak1 : Tendsto (fun n ↦ (t n • η n) p.1) atTop (𝓝 0) := by
       have hw := hweak p.1

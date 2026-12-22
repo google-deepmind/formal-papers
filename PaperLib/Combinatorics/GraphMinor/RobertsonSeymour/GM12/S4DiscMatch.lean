@@ -46,31 +46,31 @@ private theorem exists_inverse_on {K : Set ℂ} (hK : IsCompact K) {c : ℂ → 
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let f : K → S := K.domRestrict c
   have hf : Continuous f := continuousOn_iff_continuous_domRestrict.mp hc
-  have hfi : Function.Injective f := fun a b he => Subtype.ext (hi a.2 b.2 he)
+  have hfi : Function.Injective f := fun a b he => Subtype.ext (hi a.property b.property he)
   have hem := hf.isClosedEmbedding hfi
   let e : K ≃ₜ range f := hem.isEmbedding.toHomeomorph
   have hrange : range f = c '' K := by
     ext x
     constructor
     · rintro ⟨z, rfl⟩
-      exact ⟨z.1, z.2, rfl⟩
+      exact ⟨z.val, z.property, rfl⟩
     · rintro ⟨z, hz, rfl⟩
       exact ⟨⟨z, hz⟩, rfl⟩
-  let c' : S → ℂ := fun x => if hx : x ∈ range f then (e.symm ⟨x, hx⟩).1 else 0
+  let c' : S → ℂ := fun x => if hx : x ∈ range f then (e.symm ⟨x, hx⟩).val else 0
   have hval : ∀ z (hz : z ∈ K), c' (c z) = z := fun z hz => by
     have hx : c z ∈ range f := ⟨⟨z, hz⟩, rfl⟩
-    change (if hx : c z ∈ range f then (e.symm ⟨c z, hx⟩).1 else 0) = z
+    change (if hx : c z ∈ range f then (e.symm ⟨c z, hx⟩).val else 0) = z
     rw [dite_eq_left hx]
     have : (⟨c z, hx⟩ : range f) = e ⟨z, hz⟩ := rfl
     rw [this, e.symm_apply_apply]
   refine ⟨c', ?_, ?_, fun z hz => hval z hz, ?_⟩
   · rw [← hrange, continuousOn_iff_continuous_domRestrict]
-    have : (range f).domRestrict c' = fun x : range f => (e.symm x).1 := by
+    have : (range f).domRestrict c' = fun x : range f => (e.symm x).val := by
       funext x
-      change (if hx : x.1 ∈ range f then (e.symm ⟨x.1, hx⟩).1 else 0) = _
-      rw [dite_eq_left x.2]
+      change (if hx : x.val ∈ range f then (e.symm ⟨x.val, hx⟩).val else 0) = _
+      rw [dite_eq_left x.property]
     rw [this]
-    exact continuous_subtype_val.comp e.symm.continuous
+    exact continuous_subtypeVal.comp e.symm.continuous
   · rintro _ ⟨z, hz, rfl⟩
     rw [hval z hz]
     exact hz
@@ -104,14 +104,14 @@ theorem exists_disc_onto_nested (hman : ∀ x : S, IsManifoldPoint x) {A B E : S
         (congrArg Subtype.val he)
     exact Circle.ext (mul_left_cancel₀ (by norm_num) h1)
   have hus : Function.Surjective u := fun x => by
-    obtain ⟨z, hz, he⟩ : x.1 ∈ c₁ '' sphere 0 2 := by rw [hs₁]; exact x.2
+    obtain ⟨z, hz, he⟩ : x.val ∈ c₁ '' sphere 0 2 := by rw [hs₁]; exact x.property
     have hzn : ‖z‖ = 2 := mem_sphere_zero_iff_norm.mp hz
     have hz0 : z ≠ 0 := fun h => by simp [h] at hzn
     refine ⟨unitOf z hz0, Subtype.ext ?_⟩
-    change c₁ (((2 : ℝ) : ℂ) * unitOf z hz0) = x.1
+    change c₁ (((2 : ℝ) : ℂ) * unitOf z hz0) = x.val
     rw [← hzn, norm_mul_unitOf, he]
   let pB : Circle ≃ₜ discBd B := huc.homeoOfEquivCompactToT2 (f := Equiv.ofBijective u ⟨hui, hus⟩)
-  have hpB : ∀ w : Circle, (pB w).1 = c₁ (((2 : ℝ) : ℂ) * w) := fun _ => rfl
+  have hpB : ∀ w : Circle, (pB w).val = c₁ (((2 : ℝ) : ℂ) * w) := fun _ => rfl
   obtain ⟨c₂, c₂', hcc₂, -, hm₂, hm₂', hl₂, hr₂, hin₂, hs₂, hp₂⟩ := exists_disc_collar hB hE hBE pB
   have hi₂ : InjOn c₂ (closedBall 0 2) := hl₂.injOn
   have hE₂ : c₂ '' closedBall 0 2 = E :=
@@ -174,7 +174,7 @@ acts by a chosen homeomorphism of the circle that keeps the orientation. -/
 theorem exists_boundary_twist (hman : ∀ x : S, IsManifoldPoint x) {B E : Set S}
     (hB : IsClosedDisc B) (hE : IsClosedDisc E) (hBE : B ⊆ E \ discBd E) (p : Circle ≃ₜ discBd B)
     {h : Circle ≃ₜ Circle} (hh : PreservesCircleOrientation h) :
-    ∃ e : S ≃ₜ S, e '' B = B ∧ (∀ w, e (p w).1 = (p (h w)).1) ∧ ∀ x, x ∉ E → e x = x := by
+    ∃ e : S ≃ₜ S, e '' B = B ∧ (∀ w, e (p w).val = (p (h w)).val) ∧ ∀ x, x ∉ E → e x = x := by
   obtain ⟨c, c', hcc, hcc', hm, hm', hl, hr, hin, hs, hp⟩ := exists_disc_collar hB hE hBE p
   obtain ⟨Θ, hΘfix, hΘn, hΘc⟩ := exists_twist hh
   obtain ⟨e, hec, hefix⟩ := exists_homeomorph_of_collar hman hE hcc hcc' hm hm' hl hr hs Θ hΘfix

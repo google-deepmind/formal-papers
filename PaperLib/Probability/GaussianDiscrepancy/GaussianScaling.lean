@@ -475,8 +475,8 @@ theorem map_orthogonalProd_stdGaussian {E : Type*}
   apply Measure.ext_of_charFun
   funext t
   have hcont : Continuous (fun p : Hᗮ × H ↦ (p.1 : E) + (p.2 : E)) :=
-    (continuous_subtype_val.comp continuous_fst).add
-      (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).add
+      (continuous_subtypeVal.comp continuous_snd)
   let t1 : Hᗮ := Hᗮ.orthogonalProjectionOnto t
   let t2 : H := H.orthogonalProjectionOnto t
   have hinner : ∀ p : Hᗮ × H, ⟪(p.1 : E) + (p.2 : E), t⟫ = ⟪p.1, t1⟫ + ⟪p.2, t2⟫ := fun p ↦ by
@@ -484,9 +484,10 @@ theorem map_orthogonalProd_stdGaussian {E : Type*}
       have h := (H.starProjection_add_starProjection_orthogonal t).symm
       dsimp [t1, t2]; rw [add_comm]; exact h
     have h12 : ⟪(p.1 : E), (t2 : E)⟫ = 0 :=
-      (Submodule.mem_orthogonal' H p.1.1).mp p.1.2 t2.1 t2.2
+      (Submodule.mem_orthogonal' H p.1.val).mp p.1.property t2.val t2.property
     have h21 : ⟪(p.2 : E), (t1 : E)⟫ = 0 :=
-      inner_eq_zero_symm.mp ((Submodule.mem_orthogonal' H t1.1).mp t1.2 p.2.1 p.2.2)
+      inner_eq_zero_symm.mp
+          ((Submodule.mem_orthogonal' H t1.val).mp t1.property p.2.val p.2.property)
     calc ⟪(p.1 : E) + (p.2 : E), t⟫
         = ⟪(p.1 : E) + (p.2 : E), (t1 : E) + (t2 : E)⟫ := by rw [← ht_eq]
       _ = ⟪(p.1 : E), (t1 : E)⟫ + ⟪(p.1 : E), (t2 : E)⟫ +
@@ -540,7 +541,7 @@ theorem stdGaussian_subspace_slice_symm_and_mono {E : Type*}
       map_add' := fun p q ↦ by simp [add_add_add_comm]
       map_smul' := fun c p ↦ by simp [smul_add] }
   have hcont : Continuous φL :=
-    (continuous_subtype_val.comp continuous_fst).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).add (continuous_subtypeVal.comp continuous_snd)
   let s : Set (Hᗮ × H) := φL ⁻¹' K
   have hs_meas : MeasurableSet s := hK_meas.preimage hcont.measurable
   have hs_conv : Convex ℝ s := hK_conv.linear_preimage φL
@@ -549,7 +550,7 @@ theorem stdGaussian_subspace_slice_symm_and_mono {E : Type*}
   refine ⟨?_, ?_⟩
   · let Su : Set H := {w : H | (u : E) + (w : E) ∈ K}
     have hSu_meas : MeasurableSet Su :=
-      hK_meas.preimage (continuous_const.add continuous_subtype_val).measurable
+      hK_meas.preimage (continuous_const.add continuous_subtypeVal).measurable
     have hneg_pre : {w : H | (-(u : E)) + (w : E) ∈ K} = (Neg.neg : H → H) ⁻¹' Su := by
       ext w
       change -(u : E) + (w : E) ∈ K ↔ (u : E) + ((-w : H) : E) ∈ K
@@ -586,8 +587,8 @@ theorem stdGaussian_subspace_preimage_ge {E : Type*}
       map_add' := fun p q ↦ by simp [add_add_add_comm]
       map_smul' := fun c p ↦ by simp [smul_add] }
   have hcont : Continuous φL :=
-    (continuous_subtype_val.comp continuous_fst).add
-      (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).add
+      (continuous_subtypeVal.comp continuous_snd)
   let s : Set (Hᗮ × H) := φL ⁻¹' K
   have hs_meas : MeasurableSet s := hK_meas.preimage hcont.measurable
   have hs_conv : Convex ℝ s := hK_conv.linear_preimage φL
@@ -635,19 +636,20 @@ theorem map_unitLine_prod_stdGaussian {E : Type*}
   apply Measure.ext_of_charFun
   funext t
   have hcont : Continuous (fun q : ℝ × Lᗮ ↦ q.1 • u + (q.2 : E)) :=
-    (continuous_fst.smul continuous_const).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_fst.smul continuous_const).add (continuous_subtypeVal.comp continuous_snd)
   let tperp : Lᗮ := Lᗮ.orthogonalProjectionOnto t
   let tL : L := L.orthogonalProjectionOnto t
-  obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp tL.2
+  obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp tL.property
   have ht_eq : t = s • u + (tperp : E) := by
     have h : t = (tL : E) + (tperp : E) := (L.starProjection_add_starProjection_orthogonal t).symm
     rwa [← hs] at h
   have hu_perp : ⟪u, (tperp : E)⟫ = 0 :=
     inner_eq_zero_symm.mp
-      ((Submodule.mem_orthogonal' L tperp.1).mp tperp.2 u (Submodule.mem_span_singleton_self u))
+      ((Submodule.mem_orthogonal' L tperp.val).mp tperp.property u
+          (Submodule.mem_span_singleton_self u))
   have hinner : ∀ q : ℝ × Lᗮ, ⟪q.1 • u + (q.2 : E), t⟫ = q.1 * s + ⟪q.2, tperp⟫ := fun q ↦ by
     have hq_u : ⟪(q.2 : E), u⟫ = 0 :=
-      (Submodule.mem_orthogonal' L q.2.1).mp q.2.2 u (Submodule.mem_span_singleton_self u)
+      (Submodule.mem_orthogonal' L q.2.val).mp q.2.property u (Submodule.mem_span_singleton_self u)
     calc ⟪q.1 • u + (q.2 : E), t⟫
         = ⟪q.1 • u + (q.2 : E), s • u + (tperp : E)⟫ := by rw [← ht_eq]
       _ = ⟪q.1 • u, s • u⟫ + ⟪q.1 • u, (tperp : E)⟫ +
@@ -753,7 +755,7 @@ theorem stdGaussian_dirScale_preimage_ge {E : Type*}
       map_add' := fun p q ↦ by simp [add_smul, add_add_add_comm]
       map_smul' := fun a q ↦ by simp [mul_smul, smul_add] }
   have hψ_cont : Continuous ψL :=
-    (continuous_fst.smul continuous_const).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_fst.smul continuous_const).add (continuous_subtypeVal.comp continuous_snd)
   let s : Set (ℝ × Lᗮ) := ψL ⁻¹' K
   have hs_meas : MeasurableSet s := hK_meas.preimage hψ_cont.measurable
   have hs_conv : Convex ℝ s := hK_conv.linear_preimage ψL
@@ -768,7 +770,7 @@ theorem stdGaussian_dirScale_preimage_ge {E : Type*}
     hs_conv.measure_preimage_prodMk_le_measure_preimage_prodMk_zero hPL hs_meas hs_sym t
   have hdir_ψ : ∀ q : ℝ × Lᗮ, dirScale u c (ψL q) = ψL (c * q.1, q.2) := fun q ↦ by
     have huy : ⟪u, (q.2 : E)⟫ = 0 :=
-      (Submodule.mem_orthogonal' L q.2.1).mp q.2.2 u (Submodule.mem_span_singleton_self u)
+      (Submodule.mem_orthogonal' L q.2.val).mp q.2.property u (Submodule.mem_span_singleton_self u)
         |> inner_eq_zero_symm.mp
     simp [ψL, dirScale_apply, inner_add_right, inner_smul_right, hu, huy]
     module
@@ -875,7 +877,7 @@ private lemma stdGaussian_partialDiagScale_ge {n : ℕ} :
     ∀ (k : ℕ) (hk : k ≤ n) (lam : Fin n → ℝ)
       {K : Set (EuclideanSpace ℝ (Fin n))},
       MeasurableSet K → Convex ℝ K → (∀ x ∈ K, -x ∈ K) →
-      (∏ j : Fin k, max 1 |lam ⟨j.1, j.2.trans_le hk⟩|)⁻¹ *
+      (∏ j : Fin k, max 1 |lam ⟨j.val, j.isLt.trans_le hk⟩|)⁻¹ *
           (stdGaussian (EuclideanSpace ℝ (Fin n))).real K ≤
         (stdGaussian (EuclideanSpace ℝ (Fin n))).real
           (diagScale (fun i : Fin n ↦ if (i : ℕ) < k then lam i else 1) ⁻¹' K)
@@ -906,10 +908,10 @@ private lemma stdGaussian_partialDiagScale_ge {n : ℕ} :
       have hpre_eq : diagScale lam_next ⁻¹' K = coordScale ik (lam ik) ⁻¹' K' := by
         rw [hcomp]; rfl
       rw [hpre_eq, Fin.prod_univ_castSucc, mul_inv]
-      calc (∏ j : Fin k, max 1 |lam ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hk)⟩|)⁻¹ *
+      calc (∏ j : Fin k, max 1 |lam ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hk)⟩|)⁻¹ *
               (max 1 |lam ik|)⁻¹ * (stdGaussian (EuclideanSpace ℝ (Fin n))).real K
           = (max 1 |lam ik|)⁻¹ *
-              ((∏ j : Fin k, max 1 |lam ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hk)⟩|)⁻¹ *
+              ((∏ j : Fin k, max 1 |lam ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hk)⟩|)⁻¹ *
                 (stdGaussian (EuclideanSpace ℝ (Fin n))).real K) := by ring
         _ ≤ (max 1 |lam ik|)⁻¹ * (stdGaussian (EuclideanSpace ℝ (Fin n))).real K' :=
             mul_le_mul_of_nonneg_left hih (by positivity)

@@ -43,6 +43,12 @@ extended real orders `r < s`.
   `PaperLib.Real.powerMean_eq_iff`, `PaperLib.Real.powerMean_lt_of_ne`:
   Hardy–Littlewood–Pólya extended power mean inequality and strict equality characterization for
   all `r < s` in `EReal`.
+
+## References
+
+* Raphaël Razafindralambo, Rémy Sun, Frédéric Precioso, Damien Garreau, Pierre-Alexandre Mattei,
+  *Beyond Mixtures and Products for Ensemble Aggregation: A Likelihood Perspective on
+  Generalized Means*, arXiv:2603.04204 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

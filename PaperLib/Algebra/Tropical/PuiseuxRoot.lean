@@ -43,6 +43,11 @@ roots for rational-valued valuations, and the 1D Fundamental Theorem of Tropical
 * `Polynomial.exists_unique_tropicalRoot_half_puiseux_complex`,
   `Polynomial.exists_unique_tropicalRoot_one_puiseux_complex`,
   `Polynomial.exists_isRoot_addVal_not_isTropicalRoot_zero`
+
+## References
+
+* Ayan Banerjee, Rimika Jaiswal, Madhusudan Manjunath, Awadhesh Narayan, *A Tropical Geometric
+  Approach To Exceptional Points*, arXiv:2301.13485 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

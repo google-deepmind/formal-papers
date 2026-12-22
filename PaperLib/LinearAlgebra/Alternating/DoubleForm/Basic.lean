@@ -49,6 +49,8 @@ isomorphism with `Sym[R]^2(M [⋀^Fin 2]→ₗ[R] R)` when $2$ is invertible on 
 * A. Gray, *Some relations between curvature and characteristic classes*, Math. Ann. 184 (1970),
   257–267, DOI: `10.1007/bf01350854`.
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, 1998, ISBN: `3-540-64243-9`.
+* Yakov Berchenko-Kogan, Lily DiPaulo, *Finite Element Spaces of Double Two-Forms With
+  Polynomial Coefficients*, arXiv:2511.19297 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,22 +169,22 @@ variable {R M}
 
 /-- Extensionality for symmetric double `2`-forms on arbitrary `Fin 2 → M` inputs. -/
 @[ext]
-theorem ext {ω₁ ω₂ : SymDoubleTwoForm R M} (h : ∀ u v : Fin 2 → M, ω₁.1 u v = ω₂.1 u v) :
+theorem ext {ω₁ ω₂ : SymDoubleTwoForm R M} (h : ∀ u v : Fin 2 → M, ω₁.val u v = ω₂.val u v) :
     ω₁ = ω₂ :=
   Subtype.ext (AlternatingMap.ext fun u ↦ AlternatingMap.ext fun v ↦ h u v)
 
 /-- Four-argument extensionality for symmetric double `2`-forms. -/
 theorem ext_four {ω₁ ω₂ : SymDoubleTwoForm R M}
-    (h : ∀ x y z w : M, ω₁.1 ![x, y] ![z, w] = ω₂.1 ![x, y] ![z, w]) : ω₁ = ω₂ :=
+    (h : ∀ x y z w : M, ω₁.val ![x, y] ![z, w] = ω₂.val ![x, y] ![z, w]) : ω₁ = ω₂ :=
   ext fun u v ↦ by rw [fin_two_eq_cons u, fin_two_eq_cons v]; exact h (u 0) (u 1) (v 0) (v 1)
 
 /-- Evaluate a symmetric double `2`-form on four vectors `(x, y; z, w)`. -/
 def eval4 (ω : SymDoubleTwoForm R M) (x y z w : M) : R :=
-  ω.1 ![x, y] ![z, w]
+  ω.val ![x, y] ![z, w]
 
 /-- Definitional formula for `SymDoubleTwoForm.eval4`. -/
 theorem eval4_def (ω : SymDoubleTwoForm R M) (x y z w : M) :
-    eval4 ω x y z w = ω.1 ![x, y] ![z, w] := by rfl
+    eval4 ω x y z w = ω.val ![x, y] ![z, w] := by rfl
 
 /-- Evaluation of `0` on four vectors vanishes. -/
 @[simp]
@@ -211,7 +213,7 @@ theorem eval4_smul (c : R) (ω : SymDoubleTwoForm R M) (x y z w : M) :
 /-- Antisymmetry in the first pair of arguments of `SymDoubleTwoForm.eval4`. -/
 theorem eval4_swap_fst (ω : SymDoubleTwoForm R M) (x y z w : M) :
     eval4 ω y x z w = -eval4 ω x y z w := by
-  have h := AlternatingMap.map_swap (ω.1) ![x, y] (show (0 : Fin 2) ≠ 1 by decide)
+  have h := AlternatingMap.map_swap (ω.val) ![x, y] (show (0 : Fin 2) ≠ 1 by decide)
   have h01 : ![x, y] ∘ Equiv.swap (0 : Fin 2) 1 = ![y, x] := by
     ext i; fin_cases i <;> rfl
   rw [h01] at h
@@ -220,7 +222,7 @@ theorem eval4_swap_fst (ω : SymDoubleTwoForm R M) (x y z w : M) :
 /-- Antisymmetry in the second pair of arguments of `SymDoubleTwoForm.eval4`. -/
 theorem eval4_swap_snd (ω : SymDoubleTwoForm R M) (x y z w : M) :
     eval4 ω x y w z = -eval4 ω x y z w := by
-  have h := AlternatingMap.map_swap (ω.1 ![x, y]) ![z, w] (show (0 : Fin 2) ≠ 1 by decide)
+  have h := AlternatingMap.map_swap (ω.val ![x, y]) ![z, w] (show (0 : Fin 2) ≠ 1 by decide)
   have h01 : ![z, w] ∘ Equiv.swap (0 : Fin 2) 1 = ![w, z] := by
     ext i; fin_cases i <;> rfl
   rw [h01] at h
@@ -229,7 +231,7 @@ theorem eval4_swap_snd (ω : SymDoubleTwoForm R M) (x y z w : M) :
 /-- Symmetry under swapping the first and second pairs of arguments of `SymDoubleTwoForm.eval4`. -/
 theorem eval4_swap_pairs (ω : SymDoubleTwoForm R M) (x y z w : M) :
     eval4 ω z w x y = eval4 ω x y z w :=
-  ω.2 ![z, w] ![x, y]
+  ω.property ![z, w] ![x, y]
 
 variable (R M) in
 /-- The `R`-submodule of 4-multilinear forms `T : M^4 → R` that alternate on the first two slots,
@@ -295,22 +297,22 @@ with 4-multilinear maps alternating in the first two and last two slots and inva
 swapping `(x, y)` with `(z, w)`. -/
 def equivFourLinearSymm : SymDoubleTwoForm R M ≃ₗ[R] fourLinearSymmSubmodule R M where
   toFun ω :=
-    ⟨{ toFun := fun x ↦ ω.1 (fun j ↦ x (Fin.castAdd 2 j)) (fun j ↦ x (Fin.natAdd 2 j))
+    ⟨{ toFun := fun x ↦ ω.val (fun j ↦ x (Fin.castAdd 2 j)) (fun j ↦ x (Fin.natAdd 2 j))
        map_update_add' := by
          intro dec m i x y
          cases Subsingleton.elim dec (instDecidableEqFin 4)
          refine Fin.addCases (m := 2) (n := 2) (fun a ↦ ?_) (fun b ↦ ?_) i
-         · simp only [castAdd_update_eq, natAdd_update_castAdd, ω.1.map_update_add, add_apply]
+         · simp only [castAdd_update_eq, natAdd_update_castAdd, ω.val.map_update_add, add_apply]
          · simp only [castAdd_update_natAdd, natAdd_update_eq,
-             (ω.1 (fun j ↦ m (Fin.castAdd 2 j))).map_update_add]
+             (ω.val (fun j ↦ m (Fin.castAdd 2 j))).map_update_add]
        map_update_smul' := by
          intro dec m i c x
          cases Subsingleton.elim dec (instDecidableEqFin 4)
          refine Fin.addCases (m := 2) (n := 2) (fun a ↦ ?_) (fun b ↦ ?_) i
-         · simp only [castAdd_update_eq, natAdd_update_castAdd, ω.1.map_update_smul, smul_apply,
+         · simp only [castAdd_update_eq, natAdd_update_castAdd, ω.val.map_update_smul, smul_apply,
              RingHom.id_apply]
          · simp only [castAdd_update_natAdd, natAdd_update_eq,
-             (ω.1 (fun j ↦ m (Fin.castAdd 2 j))).map_update_smul, RingHom.id_apply] },
+             (ω.val (fun j ↦ m (Fin.castAdd 2 j))).map_update_smul, RingHom.id_apply] },
      ⟨fun x y z w ↦ by
         have hx : (fun j : Fin 2 ↦ ![x, y, z, w] (Fin.castAdd 2 j)) = ![x, y] := by
           ext k; fin_cases k <;> rfl
@@ -320,61 +322,61 @@ def equivFourLinearSymm : SymDoubleTwoForm R M ≃ₗ[R] fourLinearSymmSubmodule
           ext k; fin_cases k <;> rfl
         have hy' : (fun j : Fin 2 ↦ ![z, w, x, y] (Fin.natAdd 2 j)) = ![x, y] := by
           ext k; fin_cases k <;> rfl
-        change ω.1 (fun j ↦ ![x, y, z, w] (Fin.castAdd 2 j))
+        change ω.val (fun j ↦ ![x, y, z, w] (Fin.castAdd 2 j))
             (fun j ↦ ![x, y, z, w] (Fin.natAdd 2 j)) =
-          ω.1 (fun j ↦ ![z, w, x, y] (Fin.castAdd 2 j))
+          ω.val (fun j ↦ ![z, w, x, y] (Fin.castAdd 2 j))
             (fun j ↦ ![z, w, x, y] (Fin.natAdd 2 j))
-        rw [hx, hy, hx', hy', ω.2 ![x, y] ![z, w]],
+        rw [hx, hy, hx', hy', ω.property ![x, y] ![z, w]],
       fun x z w ↦ by
         have hx : (fun j : Fin 2 ↦ ![x, x, z, w] (Fin.castAdd 2 j)) = ![x, x] := by
           ext k; fin_cases k <;> rfl
-        change ω.1 (fun j ↦ ![x, x, z, w] (Fin.castAdd 2 j))
+        change ω.val (fun j ↦ ![x, x, z, w] (Fin.castAdd 2 j))
             (fun j ↦ ![x, x, z, w] (Fin.natAdd 2 j)) = 0
-        rw [hx, ω.1.map_eq_zero_of_eq (v := ![x, x]) (i := 0) (j := 1) rfl (by decide),
+        rw [hx, ω.val.map_eq_zero_of_eq (v := ![x, x]) (i := 0) (j := 1) rfl (by decide),
           zero_apply],
       fun x y z ↦ by
         have hy : (fun j : Fin 2 ↦ ![x, y, z, z] (Fin.natAdd 2 j)) = ![z, z] := by
           ext k; fin_cases k <;> rfl
-        change ω.1 (fun j ↦ ![x, y, z, z] (Fin.castAdd 2 j))
+        change ω.val (fun j ↦ ![x, y, z, z] (Fin.castAdd 2 j))
             (fun j ↦ ![x, y, z, z] (Fin.natAdd 2 j)) = 0
         rw [hy]
-        exact (ω.1 _).map_eq_zero_of_eq (v := ![z, z]) (i := 0) (j := 1) rfl (by decide)⟩⟩
+        exact (ω.val _).map_eq_zero_of_eq (v := ![z, z]) (i := 0) (j := 1) rfl (by decide)⟩⟩
   invFun T :=
     ⟨{ toFun := fun u ↦
-        { toFun := fun v ↦ T.1 ![u 0, u 1, v 0, v 1]
+        { toFun := fun v ↦ T.val ![u 0, u 1, v 0, v 1]
           map_update_add' := by
             intro dec v j x y
             cases Subsingleton.elim dec (instDecidableEqFin 2)
-            simp only [append_update_right, T.1.map_update_add]
+            simp only [append_update_right, T.val.map_update_add]
           map_update_smul' := by
             intro dec v j c x
             cases Subsingleton.elim dec (instDecidableEqFin 2)
-            simp only [append_update_right, T.1.map_update_smul]
+            simp only [append_update_right, T.val.map_update_smul]
           map_eq_zero_of_eq' := fun v i j hv hij ↦ by
             have h01 : v 0 = v 1 := by
               fin_cases i <;> fin_cases j <;> simp_all
-            rw [h01]; exact T.2.2.2 (u 0) (u 1) (v 1) }
+            rw [h01]; exact T.property.2.2 (u 0) (u 1) (v 1) }
        map_update_add' := by
          intro dec u i x y
          cases Subsingleton.elim dec (instDecidableEqFin 2)
          ext v
          dsimp only [AlternatingMap.coe_mk, MultilinearMap.coe_mk]
-         simp only [append_update_left, T.1.map_update_add]
+         simp only [append_update_left, T.val.map_update_add]
          rfl
        map_update_smul' := by
          intro dec u i c x
          cases Subsingleton.elim dec (instDecidableEqFin 2)
          ext v
          dsimp only [AlternatingMap.coe_mk, MultilinearMap.coe_mk]
-         simp only [append_update_left, T.1.map_update_smul]
+         simp only [append_update_left, T.val.map_update_smul]
          rfl
        map_eq_zero_of_eq' := fun u i j hu hij ↦ by
          ext v
          have h01 : u 0 = u 1 := by
            fin_cases i <;> fin_cases j <;> simp_all
-         change T.1 ![u 0, u 1, v 0, v 1] = 0
-         rw [h01]; exact T.2.2.1 (u 1) (v 0) (v 1) },
-     fun u v ↦ T.2.1 (u 0) (u 1) (v 0) (v 1)⟩
+         change T.val ![u 0, u 1, v 0, v 1] = 0
+         rw [h01]; exact T.property.2.1 (u 1) (v 0) (v 1) },
+     fun u v ↦ T.property.1 (u 0) (u 1) (v 0) (v 1)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv ω := by
@@ -383,8 +385,8 @@ def equivFourLinearSymm : SymDoubleTwoForm R M ≃ₗ[R] fourLinearSymmSubmodule
       ext k; fin_cases k <;> rfl
     have h2 : (fun j : Fin 2 ↦ ![u 0, u 1, v 0, v 1] (Fin.natAdd 2 j)) = v := by
       ext k; fin_cases k <;> rfl
-    change ω.1 (fun j ↦ ![u 0, u 1, v 0, v 1] (Fin.castAdd 2 j))
-        (fun j ↦ ![u 0, u 1, v 0, v 1] (Fin.natAdd 2 j)) = ω.1 u v
+    change ω.val (fun j ↦ ![u 0, u 1, v 0, v 1] (Fin.castAdd 2 j))
+        (fun j ↦ ![u 0, u 1, v 0, v 1] (Fin.natAdd 2 j)) = ω.val u v
     rw [h1, h2]
   right_inv T := by
     refine Subtype.ext (MultilinearMap.ext fun x ↦ ?_)
@@ -393,41 +395,41 @@ def equivFourLinearSymm : SymDoubleTwoForm R M ≃ₗ[R] fourLinearSymmSubmodule
     have h2 : x (Fin.natAdd 2 (0 : Fin 2)) = x 2 := rfl
     have h3 : x (Fin.natAdd 2 (1 : Fin 2)) = x 3 := rfl
     have hx : ![x 0, x 1, x 2, x 3] = x := by ext k; fin_cases k <;> rfl
-    change T.1 ![x (Fin.castAdd 2 (0 : Fin 2)), x (Fin.castAdd 2 (1 : Fin 2)),
-        x (Fin.natAdd 2 (0 : Fin 2)), x (Fin.natAdd 2 (1 : Fin 2))] = T.1 x
+    change T.val ![x (Fin.castAdd 2 (0 : Fin 2)), x (Fin.castAdd 2 (1 : Fin 2)),
+        x (Fin.natAdd 2 (0 : Fin 2)), x (Fin.natAdd 2 (1 : Fin 2))] = T.val x
     rw [h0, h1, h2, h3, hx]
 
 /-- Evaluation of `SymDoubleTwoForm.equivFourLinearSymm ω` on `![x, y, z, w]` equals
 `eval4 ω x y z w`. -/
 @[simp, grind =]
 theorem equivFourLinearSymm_apply_four (ω : SymDoubleTwoForm R M) (x y z w : M) :
-    (equivFourLinearSymm ω).1 ![x, y, z, w] = eval4 ω x y z w := by
+    (equivFourLinearSymm ω).val ![x, y, z, w] = eval4 ω x y z w := by
   have h1 : (fun j : Fin 2 ↦ ![x, y, z, w] (Fin.castAdd 2 j)) = ![x, y] := by
     ext k; fin_cases k <;> rfl
   have h2 : (fun j : Fin 2 ↦ ![x, y, z, w] (Fin.natAdd 2 j)) = ![z, w] := by
     ext k; fin_cases k <;> rfl
   rw [equivFourLinearSymm]
-  change ω.1 (fun j ↦ ![x, y, z, w] (Fin.castAdd 2 j))
-      (fun j ↦ ![x, y, z, w] (Fin.natAdd 2 j)) = ω.1 ![x, y] ![z, w]
+  change ω.val (fun j ↦ ![x, y, z, w] (Fin.castAdd 2 j))
+      (fun j ↦ ![x, y, z, w] (Fin.natAdd 2 j)) = ω.val ![x, y] ![z, w]
   rw [h1, h2]
 
 /-- Pullback of a symmetric double `2`-form along an `R`-linear map `f : M' →ₗ[R] M`. -/
 def pullback {M' : Type*} [AddCommGroup M'] [Module R M'] (f : M' →ₗ[R] M) :
     SymDoubleTwoForm R M →ₗ[R] SymDoubleTwoForm R M' where
-  toFun ω := ⟨DoubleForm.pullback f ω.1, fun u v ↦ ω.2 (f ∘ u) (f ∘ v)⟩
+  toFun ω := ⟨DoubleForm.pullback f ω.val, fun u v ↦ ω.property (f ∘ u) (f ∘ v)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- Definitional formula for `SymDoubleTwoForm.pullback`. -/
 theorem pullback_def {M' : Type*} [AddCommGroup M'] [Module R M'] (f : M' →ₗ[R] M)
     (ω : SymDoubleTwoForm R M) :
-    (pullback f ω).1 = DoubleForm.pullback f ω.1 := by rfl
+    (pullback f ω).val = DoubleForm.pullback f ω.val := by rfl
 
 /-- Pointwise evaluation of `SymDoubleTwoForm.pullback f ω` on `u` and `v`. -/
 @[simp, grind =]
 theorem pullback_apply {M' : Type*} [AddCommGroup M'] [Module R M'] (f : M' →ₗ[R] M)
     (ω : SymDoubleTwoForm R M) (u v : Fin 2 → M') :
-    (pullback f ω).1 u v = ω.1 (f ∘ u) (f ∘ v) := by rfl
+    (pullback f ω).val u v = ω.val (f ∘ u) (f ∘ v) := by rfl
 
 /-- Pulling back along the identity linear map is the identity. -/
 @[simp]
@@ -450,13 +452,13 @@ def symProd (α β : M [⋀^Fin 2]→ₗ[R] R) : SymDoubleTwoForm R M :=
 
 /-- Definitional formula for `SymDoubleTwoForm.symProd`. -/
 theorem symProd_def (α β : M [⋀^Fin 2]→ₗ[R] R) :
-    (symProd α β).1 = α.smulRight β + β.smulRight α := by rfl
+    (symProd α β).val = α.smulRight β + β.smulRight α := by rfl
 
 /-- Pointwise evaluation of `symProd α β` on `u` and `v`:
 `(symProd α β).1 u v = α u * β v + β u * α v`. -/
 @[simp, grind =]
 theorem symProd_apply (α β : M [⋀^Fin 2]→ₗ[R] R) (u v : Fin 2 → M) :
-    (symProd α β).1 u v = α u * β v + β u * α v := by rfl
+    (symProd α β).val u v = α u * β v + β u * α v := by rfl
 
 /-- Four-vector evaluation of `symProd α β`. -/
 theorem eval4_symProd (α β : M [⋀^Fin 2]→ₗ[R] R) (x y z w : M) :
@@ -642,8 +644,8 @@ private lemma symPairCoeff_of_ne [Invertible (2 : R)] {κ : Type*} {f : Fin 2 �
 private lemma symPair_eval_eq_of_ofFn_eq {I : Type*} [LinearOrder I] [Invertible (2 : R)]
     (b : Module.Basis I R M) {f g : Fin 2 → Set.powersetCard I 2} (hfg : Sym.ofFn f = Sym.ofFn g)
     (ω : SymDoubleTwoForm R M) :
-    symPairCoeff R f * ω.1 (b.alternatingTuple (f 0)) (b.alternatingTuple (f 1)) =
-      symPairCoeff R g * ω.1 (b.alternatingTuple (g 0)) (b.alternatingTuple (g 1)) := by
+    symPairCoeff R f * ω.val (b.alternatingTuple (f 0)) (b.alternatingTuple (f 1)) =
+      symPairCoeff R g * ω.val (b.alternatingTuple (g 0)) (b.alternatingTuple (g 1)) := by
   obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp hfg
   rcases perm_fin_two_eq σ with rfl | rfl
   · have hfg' : f = g := hσ
@@ -656,7 +658,7 @@ private lemma symPair_eval_eq_of_ofFn_eq {I : Type*} [LinearOrder I] [Invertible
         rw [symPairCoeff_of_eq R hf, symPairCoeff_of_eq R hg]
       · have hg : g 0 ≠ g 1 := by rw [← h0, ← h1]; exact Ne.symm hf
         rw [symPairCoeff_of_ne R hf, symPairCoeff_of_ne R hg]
-    rw [hc, ← h0, ← h1, ω.2 (b.alternatingTuple (f 1)) (b.alternatingTuple (f 0))]
+    rw [hc, ← h0, ← h1, ω.property (b.alternatingTuple (f 1)) (b.alternatingTuple (f 0))]
 
 /-- Coordinate inverse map `SymDoubleTwoForm R M →ₗ[R] Sym[R]^2(M [⋀^Fin 2]→ₗ[R] R)` with respect
 to a finite linearly ordered basis `b` when `2` is invertible. -/
@@ -666,7 +668,7 @@ private noncomputable def toSymPower {I : Type*} [LinearOrder I] [Fintype I]
   toFun ω :=
     ∑ s : Sym (Set.powersetCard I 2) 2,
       (symPairCoeff R (symRep s) *
-        ω.1 (b.alternatingTuple (symRep s 0)) (b.alternatingTuple (symRep s 1))) •
+        ω.val (b.alternatingTuple (symRep s 0)) (b.alternatingTuple (symRep s 1))) •
           (b.alternatingMapBasis 2).symmetricPower 2 s
   map_add' ω₁ ω₂ := by
     simp only [Submodule.coe_add, add_apply, mul_add, add_smul, Finset.sum_add_distrib]
@@ -693,7 +695,7 @@ private lemma toSymPower_ofSymPower {I : Type*} [LinearOrder I] [Fintype I]
   dsimp only [toSymPower, LinearMap.coe_mk, AddHom.coe_mk]
   rw [Finset.sum_eq_single t]
   · have hcoeff : symPairCoeff R (symRep t) *
-        (symProd (B (symRep t 0)) (B (symRep t 1))).1
+        (symProd (B (symRep t 0)) (B (symRep t 1))).val
           (b.alternatingTuple (symRep t 0)) (b.alternatingTuple (symRep t 1)) = 1 := by
       simp only [symProd_apply, B, Module.Basis.alternatingMapBasis_apply,
         Module.Basis.alternatingElem_self]
@@ -729,7 +731,7 @@ private lemma toSymPower_ofSymPower {I : Type*} [LinearOrder I] [Fintype I]
       · have h1 : symRep t 0 ≠ symRep s' 1 := fun hc ↦ hnot.2 ⟨h0, hc⟩
         simp [h1]
       · simp [h0]
-    have hzero : (symProd (B (symRep t 0)) (B (symRep t 1))).1
+    have hzero : (symProd (B (symRep t 0)) (B (symRep t 1))).val
         (b.alternatingTuple (symRep s' 0)) (b.alternatingTuple (symRep s' 1)) = 0 := by
       rw [symProd_apply, ht1, ht2, add_zero]
     rw [hzero, mul_zero, zero_smul]
@@ -747,22 +749,22 @@ private lemma ofSymPower_toSymPower {I : Type*} [LinearOrder I] [Fintype I]
     intro f g hfg
     refine b.ext_alternatingTuple_of_eq fun a ↦ ?_
     exact b.ext_alternatingTuple_of_eq fun c ↦ hfg a c
-  suffices h : (ofSymPower R M (toSymPower R b ω)).1 = ω.1 by
+  suffices h : (ofSymPower R M (toSymPower R b ω)).val = ω.val by
     exact congrArg (fun f : DoubleForm R M 2 2 ↦ f u v) h
   refine hex _ _ fun a c ↦ ?_
   let ev : SymDoubleTwoForm R M →ₗ[R] R :=
-    { toFun := fun η ↦ η.1 (b.alternatingTuple a) (b.alternatingTuple c)
+    { toFun := fun η ↦ η.val (b.alternatingTuple a) (b.alternatingTuple c)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  have hlhs : (ofSymPower R M (toSymPower R b ω)).1 (b.alternatingTuple a)
+  have hlhs : (ofSymPower R M (toSymPower R b ω)).val (b.alternatingTuple a)
       (b.alternatingTuple c) = ev (ofSymPower R M (toSymPower R b ω)) := rfl
-  have hrhs : ω.1 (b.alternatingTuple a) (b.alternatingTuple c) = ev ω := rfl
+  have hrhs : ω.val (b.alternatingTuple a) (b.alternatingTuple c) = ev ω := rfl
   rw [hlhs, hrhs]
   let s₀ : Sym (Set.powersetCard I 2) 2 := Sym.ofFn ![a, c]
   let B := b.alternatingMapBasis 2
   have hto : toSymPower R b ω = ∑ s : Sym (Set.powersetCard I 2) 2,
       (symPairCoeff R (symRep s) *
-        ω.1 (b.alternatingTuple (symRep s 0)) (b.alternatingTuple (symRep s 1))) •
+        ω.val (b.alternatingTuple (symRep s 0)) (b.alternatingTuple (symRep s 1))) •
           B.symmetricPower 2 s := rfl
   rw [hto, map_sum, map_sum]
   rw [Finset.sum_eq_single s₀]
@@ -942,7 +944,7 @@ theorem exists_symDoubleTwoForm_zmod_two_not_in_range_ofSymPower :
     refine LinearMap.apply_mem_of_forall_symmetricPower_tprod
       (ev.comp (ofSymPower (ZMod 2) (Fin 2 → ZMod 2))) ⊥ (fun f ↦ ?_) x
     simp only [LinearMap.comp_apply, ofSymPower_tprod, Submodule.mem_bot]
-    change (symProd (f 0) (f 1)).1 ![u₀, u₁] ![u₀, u₁] = 0
+    change (symProd (f 0) (f 1)).val ![u₀, u₁] ![u₀, u₁] = 0
     rw [symProd_apply]
     have h2 : ∀ a b : ZMod 2, a * b + b * a = 0 := by decide
     exact h2 _ _

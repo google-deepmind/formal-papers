@@ -66,7 +66,7 @@ private lemma ker_unitsFreeProj (K : Type*) [Field K] [NumberField K] :
   rw [MulEquiv.apply_symm_apply, unitsMulEquivTorsionProdMultiplicative_symm_apply]
   refine ⟨fun he1 ↦ by change e = 1 at he1; rw [he1]; simp, fun hmem ↦ ?_⟩
   have hprod : ∏ i, fundSystem K i ^ Multiplicative.toAdd e i ∈ torsion K := by
-    simpa [mul_assoc] using (torsion K).mul_mem ((torsion K).inv_mem ζ.2) hmem
+    simpa [mul_assoc] using (torsion K).mul_mem ((torsion K).inv_mem ζ.property) hmem
   exact Multiplicative.toAdd.injective
     (NumberField.Units.prod_fundSystem_zpow_mem_torsion_iff.mp hprod)
 
@@ -78,7 +78,7 @@ theorem unitIndex_dvd_and_eq_iff_pow_mem {K : Type*} [Field K] [NumberField K] [
     {m : ℕ} (hm : 0 < m)
     (hpow : ∀ u : (𝓞 K)ˣ, u ^ m ∈ subfieldUnitSubgroup K ⊔ torsion K) :
     unitIndex K ∣ m ^ rank K ∧ (unitIndex K = m ^ rank K →
-      ∀ w ∈ subfieldUnitSubgroup K, ∃ (η : (𝓞 K)ˣ) (ζ : torsion K), w = ζ.1 * η ^ m) := by
+      ∀ w ∈ subfieldUnitSubgroup K, ∃ (η : (𝓞 K)ˣ) (ζ : torsion K), w = ζ.val * η ^ m) := by
   classical
   set E_sup := subfieldUnitSubgroup K ⊔ torsion K
   have hidx_map : (E_sup.map (unitsFreeProj K)).index = unitIndex K := by
@@ -238,7 +238,7 @@ private lemma log_smul_place_fundSystem_of_isTotallyReal
   have hsymm_eq : ∀ z : K, σ.symm z = σ z := fun z ↦ by change σ⁻¹ z = σ z; rw [hσ_inv]
   rw [InfinitePlace.smul_apply, hsymm_eq]
   by_cases hσ : σ ∈ F.fixingSubgroup
-  · rw [(IntermediateField.mem_fixingSubgroup_iff F σ).mp hσ (F.val (uF : F)) (uF : F).2,
+  · rw [(IntermediateField.mem_fixingSubgroup_iff F σ).mp hσ (F.val (uF : F)) (uF : F).property,
       show w₀ (F.val (uF : F)) = wF₀ (uF : F) from rfl,
       charOfIndexTwo_apply_of_mem hidx hσ, ite_eq_left rfl, mul_one, hlog_wF₀]
   · have hne_neg : (-1 : ℂˣ) ≠ 1 := fun hc ↦ by have := congrArg Units.val hc; norm_num at this
@@ -278,17 +278,17 @@ private lemma log_smul_place_fundSystem_of_isTotallyReal
 private lemma closure_realSubfieldUnits_sup_torsion_eq
     {K : Type*} [Field K] [NumberField K] [IsGalois ℚ K]
     (uF : ∀ F : {F // F ∈ (quadraticSubfields ℚ K).filter
-      (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)}, (𝓞 F.1)ˣ)
-    (huF : ∀ F, Subgroup.closure {uF F} ⊔ torsion F.1 = ⊤)
+      (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)}, (𝓞 F.val)ˣ)
+    (huF : ∀ F, Subgroup.closure {uF F} ⊔ torsion F.val = ⊤)
     {ι : Type*} (eIdx : ι ≃ {F // F ∈ (quadraticSubfields ℚ K).filter
       (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)}) :
-    Subgroup.closure (Set.range fun i : ι ↦ subfieldUnitHom (eIdx i).1 (uF (eIdx i))) ⊔
+    Subgroup.closure (Set.range fun i : ι ↦ subfieldUnitHom (eIdx i).val (uF (eIdx i))) ⊔
       torsion K = subfieldUnitSubgroup K ⊔ torsion K := by
   classical
-  have hrng : Set.range (fun i : ι ↦ subfieldUnitHom (eIdx i).1 (uF (eIdx i))) =
+  have hrng : Set.range (fun i : ι ↦ subfieldUnitHom (eIdx i).val (uF (eIdx i))) =
       Set.range (fun F : {F // F ∈ (quadraticSubfields ℚ K).filter
         (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)} ↦
-          subfieldUnitHom F.1 (uF F)) := by
+          subfieldUnitHom F.val (uF F)) := by
     ext x; simp only [Set.mem_range]
     exact ⟨fun ⟨i, hi⟩ ↦ ⟨eIdx i, hi⟩, fun ⟨F, hF⟩ ↦ ⟨eIdx.symm F, by rwa [eIdx.apply_symm_apply]⟩⟩
   rw [hrng]; apply le_antisymm
@@ -307,13 +307,13 @@ private lemma closure_realSubfieldUnits_sup_torsion_eq
         Set.image_singleton]
       have hmem_rng : subfieldUnitHom F (uF Fsub) ∈ Set.range (fun G : {F // F ∈
           (quadraticSubfields ℚ K).filter (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)}
-            ↦ subfieldUnitHom G.1 (uF G)) := ⟨Fsub, rfl⟩
+            ↦ subfieldUnitHom G.val (uF G)) := ⟨Fsub, rfl⟩
       exact sup_le ((Subgroup.closure_mono (Set.singleton_subset_iff.mpr hmem_rng)).trans
         le_sup_left) (htors_map.trans le_sup_right)
     · have hne := NumberField.discr_ne_zero F
       let _ : IsTotallyComplex F :=
         (discr_neg_iff_isTotallyComplex_of_finrank_eq_two hF_deg).mp (by omega)
-      rw [MonoidHom.range_eq_map, ← TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero
+      rw [MonoidHom.range_eq_map, ← TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero.mpr
         (NumberField.Units.rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two F hF_deg)]
       exact htors_map.trans le_sup_right
 
@@ -327,9 +327,9 @@ private lemma finrank_mul_unitIndex_mul_regulator_of_charEquiv
       (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)} ≃ {ψ : G →* ℂˣ // ψ ≠ 1})
     (hexists_uF : ∀ F : {F // F ∈ (quadraticSubfields ℚ K).filter
       (fun F : IntermediateField ℚ K ↦ 0 < NumberField.discr F)},
-      ∃ (uF : (𝓞 F.1)ˣ) (s : ℝ), Subgroup.closure {uF} ⊔ torsion F.1 = ⊤ ∧ |s| = 1 ∧
-        ∀ g : G, Real.log ((egPlace g) (F.1.val (uF : F.1))) =
-          s * (if (eRealChar F).1 g = 1 then (1 : ℝ) else -1) * regulator F.1) :
+      ∃ (uF : (𝓞 F.val)ˣ) (s : ℝ), Subgroup.closure {uF} ⊔ torsion F.val = ⊤ ∧ |s| = 1 ∧
+        ∀ g : G, Real.log ((egPlace g) (F.val.val (uF : F.val))) =
+          s * (if (eRealChar F).val g = 1 then (1 : ℝ) else -1) * regulator F.val) :
     (finrank ℚ K : ℝ) * ((unitIndex K : ℝ) * regulator K) =
       m₀ ^ (2 ^ k) * (2 : ℝ) ^ (k * 2 ^ (k - 1)) * ∏ F ∈ quadraticSubfields ℚ K, regulator F := by
   classical
@@ -344,7 +344,7 @@ private lemma finrank_mul_unitIndex_mul_regulator_of_charEquiv
       card_subgroup_index_eq_two hexpG, Nat.card_eq_fintype_card, hcardG,
       NumberField.Units.rank, ← Fintype.card_congr egPlace, hcardG]
   let eFinS : Fin (rank K) ≃ {F // F ∈ S_real} := (Fintype.equivFinOfCardEq hcard_S).symm
-  let uFam : Fin (rank K) → (𝓞 K)ˣ := fun i ↦ subfieldUnitHom (eFinS i).1 (uF (eFinS i))
+  let uFam : Fin (rank K) → (𝓞 K)ˣ := fun i ↦ subfieldUnitHom (eFinS i).val (uF (eFinS i))
   have hreg_div := regOfFamily_div_regulator uFam
   rw [closure_realSubfieldUnits_sup_torsion_eq uF huF_gen eFinS, ← unitIndex_def] at hreg_div
   have hreg_eq : regOfFamily uFam = (unitIndex K : ℝ) * regulator K :=
@@ -352,19 +352,19 @@ private lemma finrank_mul_unitIndex_mul_regulator_of_charEquiv
   let ew : {w : InfinitePlace K // w ≠ w₀} ≃ Fin (rank K) := Fintype.equivFinOfCardEq hcard_ne_w0
   have hdet_formula := finrank_mul_regOfFamily_eq_det uFam w₀ ew
   let ePlaceChar : InfinitePlace K ≃ (G →* ℂˣ) :=
-    { toFun := fun i ↦ if h : i = w₀ then 1 else (eRealChar (eFinS (ew ⟨i, h⟩))).1
-      invFun := fun ψ ↦ if h : ψ = 1 then w₀ else (ew.symm (eFinS.symm (eRealChar.symm ⟨ψ, h⟩))).1
+    { toFun := fun i ↦ if h : i = w₀ then 1 else (eRealChar (eFinS (ew ⟨i, h⟩))).val
+      invFun := fun ψ ↦ if h : ψ = 1 then w₀ else (ew.symm (eFinS.symm (eRealChar.symm ⟨ψ, h⟩))).val
       left_inv := fun i ↦ by
         by_cases hi : i = w₀; · simp [hi]
-        simp only [dite_eq_right hi, dite_eq_right (eRealChar (eFinS (ew ⟨i, hi⟩))).2,
+        simp only [dite_eq_right hi, dite_eq_right (eRealChar (eFinS (ew ⟨i, hi⟩))).property,
           Subtype.coe_eta, Equiv.symm_apply_apply]
       right_inv := fun ψ ↦ by
         by_cases hψ : ψ = 1; · simp [hψ]
         simp only [dite_eq_right hψ]; set w_sub := ew.symm (eFinS.symm (eRealChar.symm ⟨ψ, hψ⟩))
-        change (if h : w_sub.1 = w₀ then 1 else (eRealChar (eFinS (ew ⟨w_sub.1, h⟩))).1) = ψ
-        rw [dite_eq_right w_sub.2]; simp [w_sub] }
+        change (if h : w_sub.val = w₀ then 1 else (eRealChar (eFinS (ew ⟨w_sub.val, h⟩))).val) = ψ
+        rw [dite_eq_right w_sub.property]; simp [w_sub] }
   let rowMult : InfinitePlace K → ℝ := fun i ↦
-    if h : i = w₀ then m₀ else m₀ * regulator (eFinS (ew ⟨i, h⟩)).1
+    if h : i = w₀ then m₀ else m₀ * regulator (eFinS (ew ⟨i, h⟩)).val
   let rowSign : InfinitePlace K → ℝ := fun i ↦ if h : i = w₀ then 1 else sF (eFinS (ew ⟨i, h⟩))
   have hrowSign_abs : ∀ i, |rowSign i| = 1 := fun i ↦ by
     by_cases hi : i = w₀; · simp [rowSign, hi]
@@ -380,8 +380,8 @@ private lemma finrank_mul_unitIndex_mul_regulator_of_charEquiv
       rw [show ePlaceChar i = 1 from dite_eq_left rfl]; simp
     · simp only [Matrix.of_apply, dite_eq_right hi, hmult w, rowMult, M_char, rowSign]
       let Fsub := eFinS (ew ⟨i, hi⟩)
-      rw [show (uFam (ew ⟨i, hi⟩) : K) = Fsub.1.val (uF Fsub : Fsub.1) from rfl,
-        show ePlaceChar i = (eRealChar Fsub).1 from dite_eq_right hi]
+      rw [show (uFam (ew ⟨i, hi⟩) : K) = Fsub.val.val (uF Fsub : Fsub.val) from rfl,
+        show ePlaceChar i = (eRealChar Fsub).val from dite_eq_right hi]
       conv_lhs => rw [← hw_eq]
       rw [hlog_uF Fsub (egPlace.symm w)]; ring
   rw [hmat_eq, Matrix.det_mul_column, abs_mul,
@@ -390,14 +390,14 @@ private lemma finrank_mul_unitIndex_mul_regulator_of_charEquiv
   have hprod_mult : |∏ i : InfinitePlace K, rowMult i| =
       m₀ ^ (2 ^ k) * ∏ F ∈ quadraticSubfields ℚ K, regulator F := by
     have hsplit : ∏ i : InfinitePlace K, rowMult i = (∏ _ : InfinitePlace K, m₀) *
-        ∏ i : InfinitePlace K, (if h : i = w₀ then 1 else regulator (eFinS (ew ⟨i, h⟩)).1) := by
+        ∏ i : InfinitePlace K, (if h : i = w₀ then 1 else regulator (eFinS (ew ⟨i, h⟩)).val) := by
       rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun i _ ↦ ?_
       dsimp only [rowMult]; split_ifs <;> ring
     rw [hsplit, Finset.prod_const, Finset.card_univ, ← Fintype.card_congr egPlace, hcardG,
       ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ w₀), dite_eq_left rfl, one_mul]
     have hsub_prod : (∏ i ∈ Finset.univ.erase w₀,
-        if h : i = w₀ then (1 : ℝ) else regulator (eFinS (ew ⟨i, h⟩)).1) =
-        ∏ F : {F // F ∈ S_real}, regulator F.1 := by
+        if h : i = w₀ then (1 : ℝ) else regulator (eFinS (ew ⟨i, h⟩)).val) =
+        ∏ F : {F // F ∈ S_real}, regulator F.val := by
       rw [← Finset.prod_coe_sort (Finset.univ.erase w₀)]
       let eErase : {i : InfinitePlace K // i ∈ Finset.univ.erase w₀} ≃ {F // F ∈ S_real} :=
         (Equiv.subtypeEquivRight fun i ↦ by simp).trans (ew.trans eFinS)
@@ -453,10 +453,10 @@ theorem unitIndex_mul_regulator_of_isTotallyReal {K : Type*} [Field K] [NumberFi
   have hmain := finrank_mul_unitIndex_mul_regulator_of_charEquiv w₀ (m₀ := 1) zero_lt_one
     (fun w ↦ by rw [(IsTotallyReal.isReal w).mult_eq_one, Nat.cast_one])
     hexp hn hcardG egPlace eRealChar (fun F ↦ by
-      have hF_deg : finrank ℚ F.1 = 2 :=
-        (mem_quadraticSubfields_iff F.1).mp (Finset.mem_filter.mp F.2).1
-      let _ : IsTotallyReal F.1 := IsTotallyReal.of_algebra F.1 K
-      exact log_smul_place_fundSystem_of_isTotallyReal hexp F.1 hF_deg w₀)
+      have hF_deg : finrank ℚ F.val = 2 :=
+        (mem_quadraticSubfields_iff F.val).mp (Finset.mem_filter.mp F.property).1
+      let _ : IsTotallyReal F.val := IsTotallyReal.of_algebra F.val K
+      exact log_smul_place_fundSystem_of_isTotallyReal hexp F.val hF_deg w₀)
   rw [hdeg, Nat.cast_pow, Nat.cast_ofNat, one_pow, one_mul] at hmain
   have hpow_split : (2 : ℝ) ^ (n * 2 ^ (n - 1)) =
       (2 : ℝ) ^ n * (2 : ℝ) ^ (n * (2 ^ (n - 1) - 1)) := by
@@ -548,7 +548,7 @@ theorem unitIndex_mul_regulator_of_isTotallyComplex {K : Type*} [Field K] [Numbe
     { toFun := fun ⟨F, hF⟩ ↦
         let χ :=
           (nontrivialCharEquivQuadraticSubfieldsMem hexp).symm ⟨F, (Finset.mem_filter.mp hF).1⟩
-        ⟨χ.1, χ.2, by
+        ⟨χ.val, χ.property, by
           have hidx : F.fixingSubgroup.index = 2 := by
             rw [← IntermediateField.finrank_eq_fixingSubgroup_index,
               (mem_quadraticSubfields_iff F).mp (Finset.mem_filter.mp hF).1]
@@ -556,14 +556,14 @@ theorem unitIndex_mul_regulator_of_isTotallyComplex {K : Type*} [Field K] [Numbe
           exact (hc_mem_iff F (Finset.mem_filter.mp hF).1).mp (Finset.mem_filter.mp hF).2⟩
       invFun := fun ⟨χ, hχ, hcχ⟩ ↦
         let F := nontrivialCharEquivQuadraticSubfieldsMem hexp ⟨χ, hχ⟩
-        ⟨F.1, Finset.mem_filter.mpr ⟨F.2, (hc_mem_iff F.1 F.2).mpr (by
+        ⟨F.val, Finset.mem_filter.mpr ⟨F.property, (hc_mem_iff F.val F.property).mpr (by
           change c ∈ (fixedField χ.ker).fixingSubgroup
           rwa [IntermediateField.fixingSubgroup_fixedField])⟩⟩
       left_inv := fun ⟨F, hF⟩ ↦ Subtype.ext (by simp)
       right_inv := fun ⟨χ, hχ, _⟩ ↦ Subtype.ext <| by
         have h : ((nontrivialCharEquivQuadraticSubfieldsMem hexp).symm
-            (nontrivialCharEquivQuadraticSubfieldsMem hexp ⟨χ, hχ⟩)).1 = χ :=
-          congrArg (fun x : {ψ : (K ≃ₐ[ℚ] K) →* ℂˣ // ψ ≠ 1} ↦ x.1)
+            (nontrivialCharEquivQuadraticSubfieldsMem hexp ⟨χ, hχ⟩)).val = χ :=
+          congrArg (fun x : {ψ : (K ≃ₐ[ℚ] K) →* ℂˣ // ψ ≠ 1} ↦ x.val)
             ((nontrivialCharEquivQuadraticSubfieldsMem hexp).symm_apply_apply ⟨χ, hχ⟩)
         exact h }
   let eRealCharGbar : {F // F ∈ (quadraticSubfields ℚ K).filter
@@ -582,12 +582,13 @@ theorem unitIndex_mul_regulator_of_isTotallyComplex {K : Type*} [Field K] [Numbe
   have hmain := finrank_mul_unitIndex_mul_regulator_of_charEquiv w₀ (m₀ := 2) zero_lt_two
     (fun w ↦ by rw [(IsTotallyComplex.isComplex w).mult_eq_two, Nat.cast_ofNat])
     hexpGbar (by omega : 1 ≤ n - 1) hcardGbar egPlace eRealCharGbar (fun F ↦ by
-      have hF_deg : finrank ℚ F.1 = 2 :=
-        (mem_quadraticSubfields_iff F.1).mp (Finset.mem_filter.mp F.2).1
-      let _ : IsTotallyReal F.1 :=
-        (discr_pos_iff_isTotallyReal_of_finrank_eq_two hF_deg).mp (Finset.mem_filter.mp F.2).2
+      have hF_deg : finrank ℚ F.val = 2 :=
+        (mem_quadraticSubfields_iff F.val).mp (Finset.mem_filter.mp F.property).1
+      let _ : IsTotallyReal F.val :=
+        (discr_pos_iff_isTotallyReal_of_finrank_eq_two hF_deg).mp
+            (Finset.mem_filter.mp F.property).2
       obtain ⟨uF, s, huF_gen, hs_abs, hlog⟩ :=
-        log_smul_place_fundSystem_of_isTotallyReal hexp F.1 hF_deg w₀
+        log_smul_place_fundSystem_of_isTotallyReal hexp F.val hF_deg w₀
       refine ⟨uF, s, huF_gen, hs_abs, fun g ↦ ?_⟩
       obtain ⟨σ, rfl⟩ := QuotientGroup.mk'_surjective N g; exact hlog σ)
   rw [hdeg, Nat.cast_pow, Nat.cast_ofNat, show n - 1 - 1 = n - 2 from rfl] at hmain

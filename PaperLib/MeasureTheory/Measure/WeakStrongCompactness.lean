@@ -36,6 +36,11 @@ $\mathbb{N} \times \mathrm{Unit}$ illustrating compactness and the necessity of 
   `MeasureTheory.dirac_nat_unit_massBdd_and_not_isCompact_closure_weakStrong`,
   `MeasureTheory.unbounded_diracZero_nat_unit_not_isCompact_closure_weakStrong`: concrete examples
   illustrating compactness and the sharpness of the marginal hypotheses.
+
+## References
+
+* François Dufour, Tomás Prieto-Rumeau, *Absorbing Markov Decision Processes*, arXiv:2309.07059
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,33 +65,33 @@ private lemma exists_diagonal_subseq {E : ℕ → Type*} [∀ m, TopologicalSpac
       ∀ m : ℕ, Tendsto (fun j ↦ u m (φ j)) atTop (𝓝 (l m)) := by
   have step (m : ℕ) (p : {φ : ℕ → ℕ // StrictMono φ}) :
       ∃ (y : E m) (φ' : ℕ → ℕ), StrictMono φ' ∧
-        (∃ ψ : ℕ → ℕ, StrictMono ψ ∧ φ' = p.1 ∘ ψ) ∧ Tendsto (fun j ↦ u m (φ' j)) atTop (𝓝 y) :=
-    let ⟨y, ψ, hψ_mono, hψ_lim⟩ := h_ext m p.1 p.2
-    ⟨y, p.1 ∘ ψ, p.2.comp hψ_mono, ⟨ψ, hψ_mono, rfl⟩, hψ_lim⟩
+        (∃ ψ : ℕ → ℕ, StrictMono ψ ∧ φ' = p.val ∘ ψ) ∧ Tendsto (fun j ↦ u m (φ' j)) atTop (𝓝 y) :=
+    let ⟨y, ψ, hψ_mono, hψ_lim⟩ := h_ext m p.val p.property
+    ⟨y, p.val ∘ ψ, p.property.comp hψ_mono, ⟨ψ, hψ_mono, rfl⟩, hψ_lim⟩
   let chain : ℕ → {φ : ℕ → ℕ // StrictMono φ} := Nat.rec ⟨id, strictMono_id⟩ fun m p ↦
     ⟨Classical.choose (Classical.choose_spec (step m p)),
       (Classical.choose_spec (Classical.choose_spec (step m p))).1⟩
   let l : ∀ m : ℕ, E m := fun m ↦ Classical.choose (step m (chain m))
   have hchain_succ (m : ℕ) :
-      (∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (chain (m + 1)).1 = (chain m).1 ∘ ψ) ∧
-        Tendsto (fun j ↦ u m ((chain (m + 1)).1 j)) atTop (𝓝 (l m)) :=
+      (∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (chain (m + 1)).val = (chain m).val ∘ ψ) ∧
+        Tendsto (fun j ↦ u m ((chain (m + 1)).val j)) atTop (𝓝 (l m)) :=
     (Classical.choose_spec (Classical.choose_spec (step m (chain m)))).2
   have hchain_add (m d : ℕ) :
-      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (chain (m + d)).1 = (chain m).1 ∘ ψ := by
+      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (chain (m + d)).val = (chain m).val ∘ ψ := by
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨ψ₁, hψ₁, h₁⟩ := ih; obtain ⟨ψ₂, hψ₂, h₂⟩ := (hchain_succ (m + d)).1
       exact ⟨ψ₁ ∘ ψ₂, hψ₁.comp hψ₂, by rw [← Nat.add_assoc, h₂, h₁, Function.comp_assoc]⟩
-  let φ : ℕ → ℕ := fun k ↦ (chain k).1 k
+  let φ : ℕ → ℕ := fun k ↦ (chain k).val k
   have hφ_mono : StrictMono φ := fun k l hkl ↦ by
     obtain ⟨d, rfl⟩ : ∃ d : ℕ, l = (k + 1) + d := ⟨l - (k + 1), by omega⟩
     obtain ⟨ψ₁, hψ₁_mono, hψ₁_eq⟩ := (hchain_succ k).1
     obtain ⟨ψ₂, hψ₂_mono, hψ₂_eq⟩ := hchain_add (k + 1) d
-    have h1 : (chain k).1 k ≤ (chain (k + 1)).1 k := by
-      rw [hψ₁_eq]; exact (chain k).2.monotone (hψ₁_mono.id_le k)
-    have h2 : (chain (k + 1)).1 k < (chain ((k + 1) + d)).1 ((k + 1) + d) := by
-      rw [hψ₂_eq]; exact (chain (k + 1)).2
+    have h1 : (chain k).val k ≤ (chain (k + 1)).val k := by
+      rw [hψ₁_eq]; exact (chain k).property.monotone (hψ₁_mono.id_le k)
+    have h2 : (chain (k + 1)).val k < (chain ((k + 1) + d)).val ((k + 1) + d) := by
+      rw [hψ₂_eq]; exact (chain (k + 1)).property
         (lt_of_lt_of_le (by omega : k < (k + 1) + d) (hψ₂_mono.id_le ((k + 1) + d)))
     exact h1.trans_lt h2
   refine ⟨l, φ, hφ_mono, fun m ↦ tendsto_atTop'.2 fun U hU ↦ ?_⟩
@@ -94,8 +99,8 @@ private lemma exists_diagonal_subseq {E : ℕ → Type*} [∀ m, TopologicalSpac
   refine ⟨max N₀ (m + 1), fun k hk ↦ ?_⟩
   obtain ⟨d, hd⟩ : ∃ d : ℕ, k = (m + 1) + d := ⟨k - (m + 1), by omega⟩
   obtain ⟨ψ, hψ_mono, hψ_eq⟩ := hchain_add (m + 1) d
-  rw [show φ k = (chain (m + 1)).1 (ψ k) by
-    change (chain k).1 k = (chain (m + 1)).1 (ψ k); rw [hd, hψ_eq]; rfl]
+  rw [show φ k = (chain (m + 1)).val (ψ k) by
+    change (chain k).val k = (chain (m + 1)).val (ψ k); rw [hd, hψ_eq]; rfl]
   exact hN₀ (ψ k) ((le_max_left N₀ (m + 1)).trans (hk.trans (hψ_mono.id_le k)))
 
 private lemma exists_dense_continuousMap_zero_one (A : Type*) [TopologicalSpace A]
@@ -169,9 +174,9 @@ private lemma finsupp_sum_smul_continuousMap_apply {A : Type*} [TopologicalSpace
   | zero => simp [linComb_zero]
   | add c₁ c₂ ih₁ ih₂ =>
     rw [Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [add_smul]),
-      ContinuousMap.add_apply, ih₁, ih₂, linComb_add]
+      add_apply, ih₁, ih₂, linComb_add]
   | single m q =>
-    rw [Finsupp.sum_single_index (by simp), ContinuousMap.smul_apply, smul_eq_mul, linComb_single]
+    rw [Finsupp.sum_single_index (by simp), smul_apply, smul_eq_mul, linComb_single]
 
 section RieszExtension
 
@@ -558,7 +563,7 @@ private lemma linComb_setIntegral_continuousMap {X A : Type*} [MeasurableSpace X
     have hadd : ((c₁ + c₂).sum fun m q ↦ (q : ℝ) • g m) =
         (c₁.sum fun m q ↦ (q : ℝ) • g m) + (c₂.sum fun m q ↦ (q : ℝ) • g m) :=
       Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [add_smul])
-    simp only [linComb_add, hadd, ContinuousMap.add_apply]
+    simp only [linComb_add, hadd, add_apply]
     have hi₁ : IntegrableOn (fun p : X × A ↦ (c₁.sum fun m q ↦ (q : ℝ) • g m) p.2)
         (s ×ˢ Set.univ) μ :=
       ((BoundedCaratheodory.ofContinuousMap _).integrable_of_isFiniteMeasure μ).integrableOn
@@ -567,7 +572,7 @@ private lemma linComb_setIntegral_continuousMap {X A : Type*} [MeasurableSpace X
       ((BoundedCaratheodory.ofContinuousMap _).integrable_of_isFiniteMeasure μ).integrableOn
     rw [ih₁, ih₂, ← integral_add hi₁ hi₂]
   | single m q =>
-    rw [linComb_single, Finsupp.sum_single_index (by simp), ContinuousMap.coe_smul]
+    rw [linComb_single, Finsupp.sum_single_index (by simp), FunLike.coe_smul]
     simp only [Pi.smul_apply, smul_eq_mul, integral_const_mul]
 
 private lemma exists_finset_partition_approx_tail {X A : Type*}
@@ -903,10 +908,11 @@ theorem seq_relCompact_weakStrong_of_fst_setwise {X A : Type*}
       have h_ui_sub := (isCompact_closure_setwise_iff_uniformIntegrable_rnDeriv
         (by rintro _ ⟨j, rfl⟩; exact h_ac j)).1 hS₁_comp
       let idx_S₁ : ℕ → S₁ := fun j ↦ ⟨(μ₁ j).fst, ⟨j, rfl⟩⟩
-      exact (UniformIntegrable.mk (h_ui_sub.1.comp idx_S₁)
+      exact (UniformIntegrable.mk (h_ui_sub.unifIntegrable.comp idx_S₁)
         ((iSup_le fun j ↦ le_iSup
           (fun ν : S₁ ↦ eLpNorm (fun x ↦ ((ν : Measure X).rnDeriv ρ x).toReal) 1 ρ)
-          (idx_S₁ j)).trans_lt h_ui_sub.2)).ae_eq fun j ↦ (rnDerivLp_coeFn ρ (μ₁ j).fst).symm
+          (idx_S₁ j)).trans_lt h_ui_sub.iSup_eLpNorm_lt)).ae_eq fun j ↦ (rnDerivLp_coeFn ρ
+              (μ₁ j).fst).symm
     obtain ⟨g, hg_dense, hg0⟩ := exists_dense_continuousMap_zero_one A
     let κ : ℕ → ProbabilityTheory.Kernel X A := fun j ↦ (μ₁ j : Measure (X × A)).condKernel
     let h_fn : ℕ → ℕ → X → ℝ := fun m j x ↦
@@ -949,13 +955,13 @@ theorem seq_relCompact_weakStrong_of_fst_setwise {X A : Type*}
                   (‖g m‖ + 1) • (rnDerivLp ρ (μ₁ j).fst : X → ℝ) := rfl
               rw [h_sm, eLpNorm_const_smul (‖g m‖ + 1) (rnDerivLp ρ (μ₁ j).fst : X → ℝ) 1 μ₀,
                 Real.eNorm_eq_ofReal (by positivity : 0 ≤ ‖g m‖ + 1)]
-      have h_u1 := h_ui_fst.1
+      have h_u1 := h_ui_fst.unifIntegrable
       rw [unifIntegrable_iff'] at h_u1
       have h_sup_lt : (⨆ j : ℕ, eLpNorm (H m j : X → ℝ) 1 ρ) < ∞ :=
         (iSup_le fun j ↦ (h_eLp_le ρ Measure.AbsolutelyContinuous.rfl j).trans
           (mul_le_mul_of_nonneg_left
             (le_iSup (fun k ↦ eLpNorm (rnDerivLp ρ (μ₁ k).fst : X → ℝ) 1 ρ) j)
-            zero_le)).trans_lt (ENNReal.mul_lt_top hc_top.lt_top h_ui_fst.2)
+            zero_le)).trans_lt (ENNReal.mul_lt_top hc_top.lt_top h_ui_fst.iSup_eLpNorm_lt)
       refine ⟨?_, h_sup_lt⟩
       rw [unifIntegrable_iff']
       intro ε hε
@@ -968,10 +974,10 @@ theorem seq_relCompact_weakStrong_of_fst_setwise {X A : Type*}
       exists_diagonal_subseq (E := fun _ ↦ WeakSpace ℝ (Lp ℝ 1 ρ))
         (fun m j ↦ toWeakSpace ℝ (Lp ℝ 1 ρ) (H m j)) fun m ψ hψ_mono ↦ by
         obtain ⟨hui_H, hsup_H⟩ := h_ui_H m
-        let idx : Set.range (H m) → ℕ := fun f ↦ Classical.choose f.2
-        have hidx (f : Set.range (H m)) : (H m (idx f) : X → ℝ) = f.1 :=
-          congrArg (fun u : Lp ℝ 1 ρ ↦ (u : X → ℝ)) (Classical.choose_spec f.2)
-        have h_ui_range : UniformIntegrable (fun f : Set.range (H m) ↦ (f.1 : X → ℝ)) 1 ρ :=
+        let idx : Set.range (H m) → ℕ := fun f ↦ Classical.choose f.property
+        have hidx (f : Set.range (H m)) : (H m (idx f) : X → ℝ) = f.val :=
+          congrArg (fun u : Lp ℝ 1 ρ ↦ (u : X → ℝ)) (Classical.choose_spec f.property)
+        have h_ui_range : UniformIntegrable (fun f : Set.range (H m) ↦ (f.val : X → ℝ)) 1 ρ :=
           (UniformIntegrable.mk (hui_H.comp idx)
             ((iSup_le fun f ↦ le_iSup (fun j ↦ eLpNorm (H m j : X → ℝ) 1 ρ) (idx f)).trans_lt
               hsup_H)).ae_eq fun f ↦ Eventually.of_forall fun x ↦ congrFun (hidx f) x
@@ -1015,7 +1021,7 @@ theorem seq_relCompact_weakStrong_of_fst_setwise {X A : Type*}
       have h0k (k : ℕ) :
           ∫ p in s ×ˢ Set.univ, g 0 p.2 ∂(μ₁ (φ₂ k) : Measure (X × A)) =
             ((μ₁ (φ₂ k)).fst s : ℝ) := by
-        simp only [hg0, ContinuousMap.coe_one, Pi.one_apply, setIntegral_const, smul_eq_mul,
+        simp only [hg0, FunLike.coe_one, Pi.one_apply, setIntegral_const, smul_eq_mul,
           mul_one, Measure.real, ← FiniteMeasure.fst_apply _ hs,
           ← FiniteMeasure.ennreal_coeFn_eq_coeFn_toMeasure, ENNReal.coe_toReal]
       have ht := hL_setInt 0 hs; simp_rw [h0k] at ht
@@ -1135,7 +1141,7 @@ theorem isCompact_closure_weakStrong_of_fst_setwise {X A : Type*}
           mul_one, Measure.real, ← FiniteMeasure.ennreal_coeFn_eq_coeFn_toMeasure μ,
           ENNReal.coe_toReal, FiniteMeasure.fst_apply _ hs]
       let ψ_fst : (BoundedCaratheodory X A → ℝ) → ({s : Set X // MeasurableSet s} → ℝ) :=
-        fun G B ↦ G (χ_X B.2)
+        fun G B ↦ G (χ_X B.property)
       let K_fst : Set ({s : Set X // MeasurableSet s} → ℝ) :=
         SetwiseMeasure.evalMeasurable '' closure (toSetwiseMeasure '' (FiniteMeasure.fst '' S))
       have hK_fst_comp : IsCompact K_fst :=

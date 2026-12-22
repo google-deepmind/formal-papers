@@ -523,7 +523,7 @@ noncomputable def ofUpperHalfPlanePreserving (T : ℂ ≃ₗ[ℝ] ℂ)
         (-1 : ℂ) ^ (-⌊1 - φ⌋) * Complex.exp (Real.pi * ((φ + ⌊1 - φ⌋ : ℝ) : ℂ) * Complex.I) := by
       rw [show (Real.pi * φ * Complex.I : ℂ) = Real.pi * ((φ + ⌊1 - φ⌋ : ℝ) : ℂ) * Complex.I +
           (-⌊1 - φ⌋ : ℤ) * (Real.pi * Complex.I) by push_cast; ring,
-        Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I, mul_comm]
+        Complex.exp_add, exp_intCast_mul, Complex.exp_pi_mul_I, mul_comm]
     have hTw : T (Complex.exp (Real.pi * φ * Complex.I)) = ((-1 : ℂ) ^ (-⌊1 - φ⌋)) * w := by
       have hreal_pow : ((-1 : ℂ) ^ (-⌊1 - φ⌋)) = (((-1 : ℝ) ^ (-⌊1 - φ⌋) : ℝ) : ℂ) := by
         push_cast; rfl
@@ -537,7 +537,7 @@ noncomputable def ofUpperHalfPlanePreserving (T : ℂ ≃ₗ[ℝ] ℂ)
         (-1 : ℂ) ^ (-⌊1 - φ⌋) * Complex.exp (Real.pi * w.bridgelandPhase * Complex.I) := by
       rw [show (Real.pi * ((-(⌊1 - φ⌋ : ℝ) + w.bridgelandPhase : ℝ) : ℂ) * Complex.I : ℂ) =
           (-⌊1 - φ⌋ : ℤ) * (Real.pi * Complex.I) + Real.pi * w.bridgelandPhase * Complex.I by
-        push_cast; ring, Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        push_cast; ring, Complex.exp_add, exp_intCast_mul, Complex.exp_pi_mul_I]
     change T (Complex.exp (Real.pi * φ * Complex.I)) =
       (‖w‖ : ℂ) *
         Complex.exp (Real.pi * ((-(⌊1 - φ⌋ : ℝ) + w.bridgelandPhase : ℝ) : ℂ) * Complex.I)
@@ -965,7 +965,7 @@ theorem scaledRotate_int_smul (n : ℤ) {c : ℝ} (hc : 0 < c) (σ : BridgelandP
   rw [smul_charge_apply, Complex.UniversalCoverGL2Pos.scaledRotate_linEquiv_apply,
     shiftScale_charge_apply,
     show (Real.pi * ((n : ℝ) : ℂ) * Complex.I : ℂ) = n * (Real.pi * Complex.I) by push_cast; ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 /-- Forward transport of `HasSupportProperty` along `g : Complex.UniversalCoverGL2Pos`. -/
 theorem HasSupportProperty.smul {σ : BridgelandPreStability D} {V : Type*}

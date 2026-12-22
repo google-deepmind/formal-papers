@@ -11,7 +11,7 @@ import TauCeti.Geometry.Euclidean.Angle.Unoriented.CrossProduct
 # Frenet–Serret Apparatus of Space Curves
 
 This module develops the extrinsic differential-geometric invariants and moving orthonormal frames
-of parametrized curves $\gamma : \mathbb{R} \to E$ in real inner product spaces and in oriented
+of parametrized curves $\gamma: \mathbb{R} \to E$ in real inner product spaces and in oriented
 Euclidean $3$-space $\mathbb{R}^3$:
 
 1. For curves in an arbitrary real inner product space $E$, we define the unit tangent vector
@@ -53,16 +53,16 @@ in `PaperLib.Geometry.DifferentialGeometry.Lancret`.
 
 ## Source correspondence
 
-- `\label{sec:frenet_serret}`: `InnerProductGeometry.frenetCurvature`,
+- `InnerProductGeometry.frenetCurvature`,
   `InnerProductGeometry.frenetTorsion`, `InnerProductGeometry.frenet_serret_equations`
-- `\label{def:curve_tangent_curvature_normal}`: `InnerProductGeometry.curveTangent`,
+- `InnerProductGeometry.curveTangent`,
   `InnerProductGeometry.curveTangent_def`, `InnerProductGeometry.curveTangent_const`,
   `InnerProductGeometry.curveNormalAccel`, `InnerProductGeometry.curveNormalAccel_def`,
   `InnerProductGeometry.curveNormalAccel_const`, `InnerProductGeometry.frenetCurvature`,
   `InnerProductGeometry.frenetCurvature_def`, `InnerProductGeometry.frenetCurvature_const`,
   `InnerProductGeometry.principalNormal`, `InnerProductGeometry.principalNormal_def`,
   `InnerProductGeometry.principalNormal_const`
-- `\label{prop:frenet_curvature_basic_and_line}`: `InnerProductGeometry.frenetCurvature_nonneg`,
+- `InnerProductGeometry.frenetCurvature_nonneg`,
   `InnerProductGeometry.norm_curveTangent`, `InnerProductGeometry.norm_principalNormal`,
   `InnerProductGeometry.inner_curveNormalAccel_deriv`,
   `InnerProductGeometry.inner_deriv_curveNormalAccel`,
@@ -80,12 +80,12 @@ in `PaperLib.Geometry.DifferentialGeometry.Lancret`.
   `InnerProductGeometry.frenetCurvature_rigidMotion`,
   `InnerProductGeometry.principalNormal_rigidMotion`,
   `InnerProductGeometry.frenetCurvature_eq_zero_on_Ioo_iff_eq_line`
-- `\label{def:binormal_torsion_darboux}`: `InnerProductGeometry.curveBinormal`,
+- `InnerProductGeometry.curveBinormal`,
   `InnerProductGeometry.curveBinormal_def`, `InnerProductGeometry.curveBinormal_const`,
   `InnerProductGeometry.frenetTorsion`, `InnerProductGeometry.frenetTorsion_def`,
   `InnerProductGeometry.frenetTorsion_const`, `InnerProductGeometry.darbouxVector`,
   `InnerProductGeometry.darbouxVector_def`, `InnerProductGeometry.darbouxVector_const`
-- `\label{thm:frenet_serret_equations}`:
+-
   `InnerProductGeometry.inner_curveTangent_curveBinormal`,
   `InnerProductGeometry.inner_curveBinormal_curveTangent`,
   `InnerProductGeometry.inner_principalNormal_curveBinormal`,

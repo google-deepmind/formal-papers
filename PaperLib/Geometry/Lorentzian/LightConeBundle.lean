@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.Lorentzian.Basic
+public import PaperLib.Geometry.Lorentzian.CausalGeometry
 public import PaperLib.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
 
@@ -60,6 +61,11 @@ submanifold structure inside the tangent bundle on smooth time-oriented Lorentzi
   `LorentzianGeometry.surjective_mfderiv_celestialConstraintMap_of_mem_pastCelestialSphereBundle`,
   `LorentzianGeometry.isRegularValue_celestialConstraintMap`,
   `LorentzianGeometry.isEmbeddedSubmanifold_pastCelestialSphereBundle`
+
+## References
+
+* José M. Isidro, Claudio F. Paganini, Alessandro Pesci, *Gravitation as a Statistical Theory on
+  the Light Cone*, arXiv:2407.13317 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,9 +89,9 @@ def IsPastCausalVector {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 
 /-- A tangent vector `v` at `x` is **past-pointing lightlike** (null) with respect to a time
 orientation `τ` if `g x v v = 0` and `0 < g x (τ x) v`. -/
-def IsPastLightlikeVector {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+abbrev IsPastLightlikeVector {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (x : M) (v : TangentSpace I x) : Prop :=
-  g x v v = 0 ∧ 0 < g x (τ x) v
+  Lorentzian.IsPastLightlikeVector τ x v
 
 theorem isPastCausalVector_def {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (x : M) (v : TangentSpace I x) :
@@ -93,7 +99,8 @@ theorem isPastCausalVector_def {g : ContMDiffNondegenerateMetric (I := I) (M := 
 
 theorem isPastLightlikeVector_def {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (x : M) (v : TangentSpace I x) :
-    IsPastLightlikeVector τ x v ↔ g x v v = 0 ∧ 0 < g x (τ x) v := Iff.rfl
+    IsPastLightlikeVector τ x v ↔ g x v v = 0 ∧ 0 < g x (τ x) v :=
+  Lorentzian.isPastLightlikeVector_iff τ x v
 
 @[simp, grind =] theorem isPastCausalVector_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -103,7 +110,8 @@ theorem isPastLightlikeVector_def {g : ContMDiffNondegenerateMetric (I := I) (M 
 @[simp, grind =] theorem isPastLightlikeVector_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (x : M) (v : TangentSpace I x) :
-    IsPastLightlikeVector τ x v ↔ g x v v = 0 ∧ 0 < g x (τ x) v := Iff.rfl
+    IsPastLightlikeVector τ x v ↔ g x v v = 0 ∧ 0 < g x (τ x) v :=
+  Lorentzian.isPastLightlikeVector_iff τ x v
 
 /-- A vector `v` is past-pointing causal iff `-v` is future-pointing causal. -/
 theorem isPastCausalVector_iff_isFutureCausalVector_neg
@@ -116,31 +124,30 @@ theorem isPastCausalVector_iff_isFutureCausalVector_neg
 /-- Every past-pointing lightlike vector is nonzero. -/
 theorem IsPastLightlikeVector.ne_zero {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {τ : TimeOrientation g} {x : M} {v : TangentSpace I x}
-    (hv : IsPastLightlikeVector τ x v) : v ≠ 0 := by
-  rintro rfl; have h := hv.2; simp only [map_zero, lt_self_iff_false] at h
+    (hv : IsPastLightlikeVector τ x v) : v ≠ 0 :=
+  Lorentzian.IsPastLightlikeVector.ne_zero hv
 
 /-- Every past-pointing lightlike vector is lightlike. -/
 theorem IsPastLightlikeVector.isLightlikeVector
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {τ : TimeOrientation g} {x : M} {v : TangentSpace I x}
     (hv : IsPastLightlikeVector τ x v) : IsLightlikeVector g x v :=
-  (isLightlikeVector_iff g x v).2 ⟨hv.1, hv.ne_zero⟩
+  Lorentzian.IsPastLightlikeVector.isLightlikeVector hv
 
 /-- Every past-pointing lightlike vector is past-pointing causal. -/
 theorem IsPastLightlikeVector.isPastCausalVector
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {τ : TimeOrientation g} {x : M} {v : TangentSpace I x}
     (hv : IsPastLightlikeVector τ x v) : IsPastCausalVector τ x v :=
-  ⟨hv.1.le, hv.2⟩
+  let h := (isPastLightlikeVector_iff τ x v).1 hv
+  ⟨h.1.le, h.2⟩
 
 /-- Positive scaling preserves past-pointing lightlike vectors. -/
 theorem IsPastLightlikeVector.smul {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {τ : TimeOrientation g} {x : M} {v : TangentSpace I x} {c : ℝ}
     (hv : IsPastLightlikeVector τ x v) (hc : 0 < c) :
-    IsPastLightlikeVector τ x (c • v) := by
-  refine ⟨?_, ?_⟩
-  · simp only [map_smul, smul_apply, smul_eq_mul, hv.1, mul_zero]
-  · simp only [map_smul, smul_eq_mul]; exact mul_pos hc hv.2
+    IsPastLightlikeVector τ x (c • v) :=
+  Lorentzian.IsPastLightlikeVector.smul hv hc
 
 /-- Positive scaling preserves past-pointing causal vectors. -/
 theorem IsPastCausalVector.smul {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -192,7 +199,7 @@ def pastLightCone {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 all `(x, v)` with `v` past-pointing lightlike. -/
 def pastLightConeBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) : Set (TangentBundle I M) :=
-  {p | IsPastLightlikeVector τ p.proj p.2}
+  {p | IsPastLightlikeVector τ p.proj p.snd}
 
 @[simp, grind =] theorem mem_pastLightCone_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -202,7 +209,7 @@ def pastLightConeBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 @[simp, grind =] theorem mem_pastLightConeBundle_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) :
-    p ∈ pastLightConeBundle τ ↔ IsPastLightlikeVector τ p.proj p.2 := Iff.rfl
+    p ∈ pastLightConeBundle τ ↔ IsPastLightlikeVector τ p.proj p.snd := Iff.rfl
 
 /-- The fiber of the past light cone bundle at `x : M`, as a subtype of `TangentSpace I x`. -/
 @[ext] structure PastLightConeFiber {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -219,7 +226,7 @@ def pastLightConeBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
   /-- The underlying point of the tangent bundle. -/
   toTotalSpace : TangentBundle I M
   /-- Proof that the vector is past-pointing lightlike. -/
-  property : IsPastLightlikeVector τ toTotalSpace.proj toTotalSpace.2
+  property : IsPastLightlikeVector τ toTotalSpace.proj toTotalSpace.snd
 
 instance instTopologicalSpacePastLightConeFiber
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -250,7 +257,7 @@ def pastCelestialSphere {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 `{(x, v) ∈ TM | g_x(v, v) = 0 ∧ g_x(τ x, v) = 1}`. -/
 def pastCelestialSphereBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) : Set (TangentBundle I M) :=
-  {p | g p.proj p.2 p.2 = 0 ∧ g p.proj (τ p.proj) p.2 = 1}
+  {p | g p.proj p.snd p.snd = 0 ∧ g p.proj (τ p.proj) p.snd = 1}
 
 @[simp, grind =] theorem mem_pastCelestialSphere_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -260,20 +267,20 @@ def pastCelestialSphereBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M
 @[simp, grind =] theorem mem_pastCelestialSphereBundle_iff
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) :
-    p ∈ pastCelestialSphereBundle τ ↔ g p.proj p.2 p.2 = 0 ∧ g p.proj (τ p.proj) p.2 = 1 :=
+    p ∈ pastCelestialSphereBundle τ ↔ g p.proj p.snd p.snd = 0 ∧ g p.proj (τ p.proj) p.snd = 1 :=
   Iff.rfl
 
 /-- Every vector in the past celestial sphere lies in the past light cone. -/
 theorem pastCelestialSphere_subset_pastLightCone
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) (x : M) :
     pastCelestialSphere τ x ⊆ pastLightCone τ x := fun _ ⟨h0, h1⟩ ↦
-  ⟨h0, h1.symm ▸ zero_lt_one⟩
+  (isPastLightlikeVector_iff τ x _).2 ⟨h0, h1.symm ▸ zero_lt_one⟩
 
 /-- The past celestial sphere bundle is contained in the past light cone bundle. -/
 theorem pastCelestialSphereBundle_subset_pastLightConeBundle
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) :
     pastCelestialSphereBundle τ ⊆ pastLightConeBundle τ := fun _ ⟨h0, h1⟩ ↦
-  ⟨h0, h1.symm ▸ zero_lt_one⟩
+  (isPastLightlikeVector_iff τ _ _).2 ⟨h0, h1.symm ▸ zero_lt_one⟩
 
 /-- The fiber of the past celestial sphere bundle at `x : M`. -/
 @[ext]
@@ -293,9 +300,9 @@ structure PastCelestialSphereBundle {g : ContMDiffNondegenerateMetric (I := I) (
   /-- The underlying point of the tangent bundle. -/
   toTotalSpace : TangentBundle I M
   /-- Nullity condition `g_x(v, v) = 0`. -/
-  null_sq : g toTotalSpace.proj toTotalSpace.2 toTotalSpace.2 = 0
+  null_sq : g toTotalSpace.proj toTotalSpace.snd toTotalSpace.snd = 0
   /-- Normalization condition `g_x(τ x, v) = 1`. -/
-  time_pairing : g toTotalSpace.proj (τ toTotalSpace.proj) toTotalSpace.2 = 1
+  time_pairing : g toTotalSpace.proj (τ toTotalSpace.proj) toTotalSpace.snd = 1
 
 instance instTopologicalSpacePastCelestialSphereFiber
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
@@ -332,38 +339,38 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The fiberwise quadratic form `(x, v) ↦ g_x(v, v)` on `TangentBundle I M`. -/
 @[expose] def nullQuadraticForm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (p : TangentBundle I M) : ℝ :=
-  g p.proj p.2 p.2
+  g p.proj p.snd p.snd
 
 theorem nullQuadraticForm_def (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-    (p : TangentBundle I M) : nullQuadraticForm g p = g p.proj p.2 p.2 := rfl
+    (p : TangentBundle I M) : nullQuadraticForm g p = g p.proj p.snd p.snd := rfl
 
 /-- The fiberwise pairing `(x, v) ↦ g_x(τ x, v)` on `TangentBundle I M`. -/
 @[expose] def timePairingForm {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) : ℝ :=
-  g p.proj (τ p.proj) p.2
+  g p.proj (τ p.proj) p.snd
 
 theorem timePairingForm_def {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) :
-    timePairingForm τ p = g p.proj (τ p.proj) p.2 := rfl
+    timePairingForm τ p = g p.proj (τ p.proj) p.snd := rfl
 
 /-- The joint constraint map `(x, v) ↦ (g_x(v, v), g_x(τ x, v))` defining the PCSB. -/
 @[expose] def celestialConstraintMap {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) : ℝ × ℝ :=
-  (g p.proj p.2 p.2, g p.proj (τ p.proj) p.2)
+  (g p.proj p.snd p.snd, g p.proj (τ p.proj) p.snd)
 
 theorem celestialConstraintMap_def {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) :
-    celestialConstraintMap τ p = (g p.proj p.2 p.2, g p.proj (τ p.proj) p.2) := rfl
+    celestialConstraintMap τ p = (g p.proj p.snd p.snd, g p.proj (τ p.proj) p.snd) := rfl
 
 /-- The open past half-space bundle `{(x, v) ∈ TM | 0 < g_x(τ x, v)}`. -/
 def pastHalfSpaceBundle {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) : Set (TangentBundle I M) :=
-  {p | 0 < g p.proj (τ p.proj) p.2}
+  {p | 0 < g p.proj (τ p.proj) p.snd}
 
 @[simp, grind =]
 theorem mem_pastHalfSpaceBundle_iff {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (p : TangentBundle I M) :
-    p ∈ pastHalfSpaceBundle τ ↔ 0 < g p.proj (τ p.proj) p.2 := Iff.rfl
+    p ∈ pastHalfSpaceBundle τ ↔ 0 < g p.proj (τ p.proj) p.snd := Iff.rfl
 
 private theorem contMDiffAt_pair_tangentSpace
     (g : ContMDiffNondegenerateMetric (I := I) (M := M))
@@ -372,7 +379,7 @@ private theorem contMDiffAt_pair_tangentSpace
     (h1 : ContMDiff I.tangent I.tangent ∞ s₁)
     (h2 : ContMDiff I.tangent I.tangent ∞ s₂)
     (p₀ : TangentBundle I M) :
-    ContMDiffAt I.tangent 𝓘(ℝ) ∞ (fun p ↦ g p.proj (s₁ p).2 (s₂ p).2) p₀ := by
+    ContMDiffAt I.tangent 𝓘(ℝ) ∞ (fun p ↦ g p.proj (s₁ p).snd (s₂ p).snd) p₀ := by
   let a := p₀.proj
   let e := trivializationAt E (TangentSpace I) a
   have hp₀ : p₀ ∈ e.source := e.mem_source.2 (mem_baseSet_trivializationAt E _ a)
@@ -398,10 +405,10 @@ private theorem contMDiffAt_pair_tangentSpace
   have hbase : p.proj ∈ e.baseSet := e.mem_source.1 hp
   rw [g.inCoordinates_apply a hbase]
   have hsymm (q : TangentBundle I M) (hq : q.proj = p.proj) :
-      e.symm p.proj (e q).2 = q.2 := by
-    have hq' : q = ⟨p.proj, q.2⟩ := TotalSpace.ext hq HEq.rfl
+      e.symm p.proj (e q).2 = q.snd := by
+    have hq' : q = ⟨p.proj, q.snd⟩ := TotalSpace.ext hq HEq.rfl
     rw [hq']
-    exact e.symm_apply_apply_mk hbase q.2
+    exact e.symm_apply_apply_mk hbase q.snd
   rw [hsymm (s₁ p) (hs₁ p), hsymm (s₂ p) (hs₂ p)]
 
 /-- The fiberwise quadratic form `(x, v) ↦ g_x(v, v)` is smooth on `TangentBundle I M`. -/
@@ -437,16 +444,16 @@ theorem isOpen_pastHalfSpaceBundle {g : ContMDiffNondegenerateMetric (I := I) (M
 /-- Fiberwise scaling `(c, p) ↦ ⟨p.proj, c • p.2⟩` on `TangentBundle I M` is continuous. -/
 theorem continuous_tangentSpace_smul :
     Continuous (fun q : ℝ × TangentBundle I M ↦
-      (⟨q.2.proj, q.1 • q.2.2⟩ : TangentBundle I M)) := by
+      (⟨q.2.proj, q.1 • q.2.snd⟩ : TangentBundle I M)) := by
   refine ContMDiff.continuous (I := 𝓘(ℝ).prod I.tangent) (I' := I.tangent) (n := ∞)
     fun ⟨c₀, p₀⟩ ↦ ?_
   let a := p₀.proj
   let e := trivializationAt E (TangentSpace I) a
   have hp₀ : p₀ ∈ e.source := e.mem_source.2 (mem_baseSet_trivializationAt E _ a)
-  have htarget : (⟨p₀.proj, c₀ • p₀.2⟩ : TangentBundle I M) ∈ e.source :=
+  have htarget : (⟨p₀.proj, c₀ • p₀.snd⟩ : TangentBundle I M) ∈ e.source :=
     e.mem_source.2 (mem_baseSet_trivializationAt E _ a)
   rw [e.contMDiffAt_iff (f := fun q : ℝ × TangentBundle I M ↦
-    (⟨q.2.proj, q.1 • q.2.2⟩ : TangentBundle I M)) htarget]
+    (⟨q.2.proj, q.1 • q.2.snd⟩ : TangentBundle I M)) htarget]
   refine ⟨((Bundle.contMDiff_proj (TangentSpace I)).comp contMDiff_snd).contMDiffAt, ?_⟩
   have hcoord : ContMDiffAt (𝓘(ℝ).prod I.tangent) 𝓘(ℝ, E) ∞
       (fun q : ℝ × TangentBundle I M ↦ q.1 • (e q.2).2) (c₀, p₀) :=
@@ -456,10 +463,10 @@ theorem continuous_tangentSpace_smul :
   filter_upwards [Filter.prod_mem_prod Filter.univ_mem (e.open_source.mem_nhds hp₀)] with
     ⟨c, p⟩ ⟨_, hp⟩
   have hbase : p.proj ∈ e.baseSet := e.mem_source.1 hp
-  have hp_eq : (⟨p.proj, p.2⟩ : TangentBundle I M) = p := TotalSpace.ext rfl HEq.rfl
-  change (e ⟨p.proj, c • p.2⟩).2 = c • (e p).2
-  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) (e.mem_source.2 hbase) (c • p.2),
-    map_smul, e.continuousLinearMapAt_apply_of_mem (R := ℝ) (e.mem_source.2 hbase) p.2, hp_eq]
+  have hp_eq : (⟨p.proj, p.snd⟩ : TangentBundle I M) = p := TotalSpace.ext rfl HEq.rfl
+  change (e ⟨p.proj, c • p.snd⟩).2 = c • (e p).2
+  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) (e.mem_source.2 hbase) (c • p.snd),
+    map_smul, e.continuousLinearMapAt_apply_of_mem (R := ℝ) (e.mem_source.2 hbase) p.snd, hp_eq]
 
 private theorem hasFDerivAt_quadratic_apply
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -508,10 +515,10 @@ theorem surjective_mfderiv_nullQuadraticForm_of_mem_pastHalfSpaceBundle
   have hB : ∀ u w : E, B u w = B w u := fun u w ↦ by
     rw [hB_apply, hB_apply, g.apply_comm]
   let v₀ : E := (e p).2
-  have hv₀ : e.symm x v₀ = p.2 := by
-    have hp_eq : p = ⟨x, p.2⟩ := TotalSpace.ext rfl HEq.rfl
-    change e.symm x (e p).2 = p.2
-    rw [hp_eq, e.symm_apply_apply_mk hx_base p.2]
+  have hv₀ : e.symm x v₀ = p.snd := by
+    have hp_eq : p = ⟨x, p.snd⟩ := TotalSpace.ext rfl HEq.rfl
+    change e.symm x (e p).2 = p.snd
+    rw [hp_eq, e.symm_apply_apply_mk hx_base p.snd]
   have hf : HasFDerivAt (nullQuadraticForm g ∘ fiberEmb x) (2 • B v₀) v₀ :=
     (hasFDerivAt_quadratic_apply B hB v₀).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun u ↦ by
@@ -537,10 +544,10 @@ theorem surjective_mfderiv_nullQuadraticForm_of_mem_pastHalfSpaceBundle
   let r' : ℝ := tangentSpaceCastModel 𝓘(ℝ, ℝ) (nullQuadraticForm g p) r
   have hr : (tangentSpaceCastModel 𝓘(ℝ, ℝ) (nullQuadraticForm g p)).symm r' = r :=
     ContinuousLinearEquiv.symm_apply_apply _ r
-  have hpos : 0 < 2 * g x p.2 (τ x) := by rw [g.apply_comm]; exact mul_pos two_pos hp
+  have hpos : 0 < 2 * g x p.snd (τ x) := by rw [g.apply_comm]; exact mul_pos two_pos hp
   let w₀ : E := (e ⟨x, τ x⟩).2
   have hw₀ : e.symm x w₀ = τ x := e.symm_apply_apply_mk hx_base (τ x)
-  let u₀ : E := (r' / (2 * g x p.2 (τ x))) • w₀
+  let u₀ : E := (r' / (2 * g x p.snd (τ x))) • w₀
   let u : TangentSpace 𝓘(ℝ, E) v₀ := (tangentSpaceCastModel 𝓘(ℝ, E) v₀).symm u₀
   have hval : (2 • B v₀) u = r' := by
     have h2B : (2 • B v₀) u = 2 * B v₀ u₀ := by
@@ -548,7 +555,7 @@ theorem surjective_mfderiv_nullQuadraticForm_of_mem_pastHalfSpaceBundle
       exact (two_mul (B v₀ u₀)).symm
     rw [h2B, map_smul, hB_apply, hw₀, hv₀]
     simp only [smul_eq_mul]
-    have hne : g x p.2 (τ x) ≠ 0 := by linarith
+    have hne : g x p.snd (τ x) ≠ 0 := by linarith
     field_simp [hne]
   have hu_eq : (mfderiv I.tangent 𝓘(ℝ) (nullQuadraticForm g) (fiberEmb (I := I) (M := M) x v₀))
       ((mfderiv 𝓘(ℝ, E) I.tangent (fiberEmb (I := I) (M := M) x) v₀) u) =
@@ -572,11 +579,11 @@ private theorem one_le_finrank_of_mem_pastHalfSpaceBundle [FiniteDimensional ℝ
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} {τ : TimeOrientation g}
     {p : TangentBundle I M} (hp : p ∈ pastHalfSpaceBundle τ) :
     1 ≤ Module.finrank ℝ E := by
-  have hp2 : p.2 ≠ 0 := fun hzero ↦ by
-    have h : 0 < g p.proj (τ p.proj) p.2 := hp
+  have hp2 : p.snd ≠ 0 := fun hzero ↦ by
+    have h : 0 < g p.proj (τ p.proj) p.snd := hp
     rw [hzero, map_zero] at h
     exact lt_irrefl 0 h
-  have : Nontrivial (TangentSpace I p.proj) := ⟨⟨p.2, 0, hp2⟩⟩
+  have : Nontrivial (TangentSpace I p.proj) := ⟨⟨p.snd, 0, hp2⟩⟩
   exact Nat.succ_le_of_lt (Module.finrank_pos (R := ℝ) (M := TangentSpace I p.proj))
 
 /-- The **Past Light Cone Bundle** `pastLightConeBundle τ` is a smooth (`C^∞`) embedded
@@ -595,7 +602,7 @@ theorem isEmbeddedSubmanifold_pastLightConeBundle [FiniteDimensional ℝ E] [I.B
       simp only [mem_pastLightConeBundle_iff, mem_empty_iff_false, iff_false]
       intro hp
       have h1 := one_le_finrank_of_mem_pastHalfSpaceBundle
-        ((mem_pastHalfSpaceBundle_iff τ p).2 hp.2)
+        ((mem_pastHalfSpaceBundle_iff τ p).2 ((isPastLightlikeVector_iff τ p.proj p.snd).1 hp).2)
       omega
     rw [hzero, hempty]
     exact Manifold.isEmbeddedSubmanifold_empty I.tangent ∞ (Nat.zero_le _)
@@ -624,7 +631,9 @@ theorem isEmbeddedSubmanifold_pastLightConeBundle [FiniteDimensional ℝ E] [I.B
     refine Manifold.isEmbeddedSubmanifold_of_local_submersion
       (I := I.tangent) (r := ∞) (d := 2 * Module.finrank ℝ E - 1)
       (by simp) (by rw [hfin]; omega) fun p hp ↦ ?_
-    refine ⟨pastHalfSpaceBundle τ, q, isOpen_pastHalfSpaceBundle τ, hp.2, hq_smooth.contMDiffOn,
+    have hp_pos : 0 < g p.proj (τ p.proj) p.snd :=
+        ((isPastLightlikeVector_iff τ p.proj p.snd).1 hp).2
+    refine ⟨pastHalfSpaceBundle τ, q, isOpen_pastHalfSpaceBundle τ, hp_pos, hq_smooth.contMDiffOn,
       ?_, ?_⟩
     · ext z
       simp only [mem_inter_iff, mem_pastLightConeBundle_iff, isPastLightlikeVector_iff,
@@ -632,7 +641,7 @@ theorem isEmbeddedSubmanifold_pastLightConeBundle [FiniteDimensional ℝ E] [I.B
       exact ⟨fun ⟨⟨hz0, hzp⟩, _⟩ ↦ ⟨hzp, fun _ ↦ hz0⟩,
         fun ⟨hzp, hz0⟩ ↦ ⟨⟨hz0 ⟨0, by omega⟩, hzp⟩, hzp⟩⟩
     · have hsurj := surjective_mfderiv_nullQuadraticForm_of_mem_pastHalfSpaceBundle τ
-        ((mem_pastHalfSpaceBundle_iff τ p).2 hp.2)
+        ((mem_pastHalfSpaceBundle_iff τ p).2 hp_pos)
       have hmd : MDifferentiableAt I.tangent 𝓘(ℝ) (nullQuadraticForm g) p :=
         (contMDiff_nullQuadraticForm g p).mdifferentiableAt (by simp)
       have he1_md : MDifferentiableAt 𝓘(ℝ)
@@ -680,10 +689,10 @@ theorem surjective_mfderiv_celestialConstraintMap_of_mem_pastCelestialSphereBund
     change g x (τ x) (e.symmL ℝ x u) = g x (τ x) (e.symm x u)
     rw [e.symmL_apply hx_base u]
   let v₀ : E := (e p).2
-  have hv₀ : e.symm x v₀ = p.2 := by
-    have hp_eq : p = ⟨x, p.2⟩ := TotalSpace.ext rfl HEq.rfl
-    change e.symm x (e p).2 = p.2
-    rw [hp_eq, e.symm_apply_apply_mk hx_base p.2]
+  have hv₀ : e.symm x v₀ = p.snd := by
+    have hp_eq : p = ⟨x, p.snd⟩ := TotalSpace.ext rfl HEq.rfl
+    change e.symm x (e p).2 = p.snd
+    rw [hp_eq, e.symm_apply_apply_mk hx_base p.snd]
   have hf : HasFDerivAt (celestialConstraintMap τ ∘ fiberEmb x) ((2 • B v₀).prod L) v₀ :=
     ((hasFDerivAt_quadratic_apply B hB v₀).prodMk L.hasFDerivAt).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun u ↦ by
@@ -719,9 +728,9 @@ theorem surjective_mfderiv_celestialConstraintMap_of_mem_pastCelestialSphereBund
   have hw₀ : e.symm x w₀ = τ x := e.symm_apply_apply_mk hx_base (τ x)
   let u₀ : E := c₀ • w₀ + c₁ • v₀
   let u : TangentSpace 𝓘(ℝ, E) v₀ := (tangentSpaceCastModel 𝓘(ℝ, E) v₀).symm u₀
-  have hvv : g x p.2 p.2 = 0 := hp.1
-  have hτv : g x (τ x) p.2 = 1 := hp.2
-  have hvτ : g x p.2 (τ x) = 1 := by rw [g.apply_comm]; exact hτv
+  have hvv : g x p.snd p.snd = 0 := hp.1
+  have hτv : g x (τ x) p.snd = 1 := hp.2
+  have hvτ : g x p.snd (τ x) = 1 := by rw [g.apply_comm]; exact hτv
   have hval1 : (2 • B v₀) u = ab'.1 := by
     have h2B : (2 • B v₀) u = 2 * B v₀ u₀ := by
       rw [two_smul]
@@ -788,9 +797,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[expose] def pastLightConeFiberHomeomorph {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     (τ : TimeOrientation g) (x : M) :
     (Set.Ioi (0 : ℝ) × PastCelestialSphereFiber τ x) ≃ₜ PastLightConeFiber τ x where
-  toFun q := ⟨q.1.1 • q.2.val, IsPastLightlikeVector.smul
+  toFun q := ⟨q.1.val • q.2.val, IsPastLightlikeVector.smul
     ((isPastLightlikeVector_iff τ x q.2.val).2 ⟨q.2.null_sq, q.2.time_pairing.symm ▸ zero_lt_one⟩)
-    q.1.2⟩
+    q.1.property⟩
   invFun v :=
     let hv := (isPastLightlikeVector_iff τ x v.val).1 v.property
     let lam : ℝ := g x (τ x) v.val
@@ -810,7 +819,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     simp only [smul_smul, mul_inv_cancel₀ hv1.ne', one_smul]
   continuous_toFun := by
     rw [continuous_induced_rng]
-    exact (continuous_subtype_val.comp continuous_fst).smul
+    exact (continuous_subtypeVal.comp continuous_fst).smul
       (continuous_induced_dom.comp continuous_snd)
   continuous_invFun := by
     have hpair : Continuous (fun v : PastLightConeFiber τ x ↦ g x (τ x) v.val) :=
@@ -823,12 +832,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp] theorem pastLightConeFiberHomeomorph_apply
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) (x : M)
     (lam : Set.Ioi (0 : ℝ)) (u : PastCelestialSphereFiber τ x) :
-    (pastLightConeFiberHomeomorph τ x (lam, u)).val = lam.1 • u.val := rfl
+    (pastLightConeFiberHomeomorph τ x (lam, u)).val = lam.val • u.val := rfl
 
 @[simp] theorem pastLightConeFiberHomeomorph_symm_apply_fst
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) (x : M)
     (v : PastLightConeFiber τ x) :
-    ((pastLightConeFiberHomeomorph τ x).symm v).1.1 = g x (τ x) v.val := rfl
+    ((pastLightConeFiberHomeomorph τ x).symm v).1.val = g x (τ x) v.val := rfl
 
 @[simp] theorem pastLightConeFiberHomeomorph_symm_apply_snd
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) (x : M)
@@ -838,7 +847,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem pastLightConeFiberHomeomorph_symm_apply
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g) (x : M)
     (v : PastLightConeFiber τ x) :
-    ((pastLightConeFiberHomeomorph τ x).symm v).1.1 = g x (τ x) v.val ∧
+    ((pastLightConeFiberHomeomorph τ x).symm v).1.val = g x (τ x) v.val ∧
       ((pastLightConeFiberHomeomorph τ x).symm v).2.val =
         (g x (τ x) v.val)⁻¹ • v.val := ⟨rfl, rfl⟩
 
@@ -848,14 +857,14 @@ Past Celestial Sphere Bundle. -/
     (τ : TimeOrientation g) :
     (Set.Ioi (0 : ℝ) × PastCelestialSphereBundle τ) ≃ₜ PastLightConeBundle τ where
   toFun q :=
-    ⟨⟨q.2.toTotalSpace.proj, q.1.1 • q.2.toTotalSpace.2⟩,
+    ⟨⟨q.2.toTotalSpace.proj, q.1.val • q.2.toTotalSpace.snd⟩,
       IsPastLightlikeVector.smul ((isPastLightlikeVector_iff _ _ _).2
-        ⟨q.2.null_sq, q.2.time_pairing.symm ▸ zero_lt_one⟩) q.1.2⟩
+        ⟨q.2.null_sq, q.2.time_pairing.symm ▸ zero_lt_one⟩) q.1.property⟩
   invFun p :=
-    let hp := (isPastLightlikeVector_iff τ p.toTotalSpace.proj p.toTotalSpace.2).1 p.property
-    let lam : ℝ := g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.2
+    let hp := (isPastLightlikeVector_iff τ p.toTotalSpace.proj p.toTotalSpace.snd).1 p.property
+    let lam : ℝ := g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.snd
     have hlam : 0 < lam := hp.2
-    ⟨⟨lam, hlam⟩, ⟨⟨p.toTotalSpace.proj, lam⁻¹ • p.toTotalSpace.2⟩,
+    ⟨⟨lam, hlam⟩, ⟨⟨p.toTotalSpace.proj, lam⁻¹ • p.toTotalSpace.snd⟩,
       by simp only [map_smul, smul_apply, smul_eq_mul, hp.1, mul_zero],
       by simp only [map_smul, smul_eq_mul]; exact inv_mul_cancel₀ hlam.ne'⟩⟩
   left_inv q := by
@@ -873,8 +882,8 @@ Past Celestial Sphere Bundle. -/
     · simp only [smul_smul, mul_inv_cancel₀ hv1.ne', one_smul, heq_eq_eq]
   continuous_toFun := by
     rw [continuous_induced_rng]
-    have hlam : Continuous (fun q : Set.Ioi (0 : ℝ) × PastCelestialSphereBundle τ ↦ q.1.1) :=
-      continuous_subtype_val.comp continuous_fst
+    have hlam : Continuous (fun q : Set.Ioi (0 : ℝ) × PastCelestialSphereBundle τ ↦ q.1.val) :=
+      continuous_subtypeVal.comp continuous_fst
     have hto : Continuous (fun q : Set.Ioi (0 : ℝ) × PastCelestialSphereBundle τ ↦
         q.2.toTotalSpace) :=
       continuous_induced_dom.comp continuous_snd
@@ -884,7 +893,7 @@ Past Celestial Sphere Bundle. -/
     have hpair : Continuous (fun p : PastLightConeBundle τ ↦ timePairingForm τ p.toTotalSpace) :=
       (contMDiff_timePairingForm (I := I) (M := M) τ).continuous.comp hto
     have hne : ∀ p : PastLightConeBundle τ, timePairingForm τ p.toTotalSpace ≠ 0 := fun p ↦
-      ((isPastLightlikeVector_iff τ p.toTotalSpace.proj p.toTotalSpace.2).1 p.property).2.ne'
+      ((isPastLightlikeVector_iff τ p.toTotalSpace.proj p.toTotalSpace.snd).1 p.property).2.ne'
     refine Continuous.prodMk (Continuous.subtype_mk hpair _) ?_
     rw [continuous_induced_rng]
     exact (continuous_tangentSpace_smul (I := I) (M := M)).comp
@@ -894,31 +903,31 @@ Past Celestial Sphere Bundle. -/
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g)
     (lam : Set.Ioi (0 : ℝ)) (u : PastCelestialSphereBundle τ) :
     (pastLightConeBundleHomeomorph τ (lam, u)).toTotalSpace =
-      ⟨u.toTotalSpace.proj, lam.1 • u.toTotalSpace.2⟩ := rfl
+      ⟨u.toTotalSpace.proj, lam.val • u.toTotalSpace.snd⟩ := rfl
 
 @[simp] theorem pastLightConeBundleHomeomorph_symm_apply_fst
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g)
     (p : PastLightConeBundle τ) :
-    ((pastLightConeBundleHomeomorph τ).symm p).1.1 =
-      g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.2 := rfl
+    ((pastLightConeBundleHomeomorph τ).symm p).1.val =
+      g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.snd := rfl
 
 @[simp] theorem pastLightConeBundleHomeomorph_symm_apply_snd
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g)
     (p : PastLightConeBundle τ) :
     ((pastLightConeBundleHomeomorph τ).symm p).2.toTotalSpace =
       ⟨p.toTotalSpace.proj,
-        (g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.2)⁻¹ •
-          p.toTotalSpace.2⟩ := rfl
+        (g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.snd)⁻¹ •
+          p.toTotalSpace.snd⟩ := rfl
 
 theorem pastLightConeBundleHomeomorph_symm_apply
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)} (τ : TimeOrientation g)
     (p : PastLightConeBundle τ) :
-    ((pastLightConeBundleHomeomorph τ).symm p).1.1 =
-        g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.2 ∧
+    ((pastLightConeBundleHomeomorph τ).symm p).1.val =
+        g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.snd ∧
       ((pastLightConeBundleHomeomorph τ).symm p).2.toTotalSpace =
         ⟨p.toTotalSpace.proj,
-          (g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.2)⁻¹ •
-            p.toTotalSpace.2⟩ := ⟨rfl, rfl⟩
+          (g p.toTotalSpace.proj (τ p.toTotalSpace.proj) p.toTotalSpace.snd)⁻¹ •
+            p.toTotalSpace.snd⟩ := ⟨rfl, rfl⟩
 
 end Factorization
 end LorentzianGeometry

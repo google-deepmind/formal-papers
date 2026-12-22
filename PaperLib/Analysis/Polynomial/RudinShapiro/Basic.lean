@@ -6,32 +6,19 @@ public import PaperLib.Computability.AutomaticSequence.RudinShapiro
 /-!
 # Unimodular Polynomials and Rudin–Shapiro Algebraic Identities
 
-This module develops the algebraic and unit-circle norm theory of unimodular polynomials
-$\mathcal{K}_n$ and the Rudin–Shapiro polynomials $P_k, Q_k \in \mathbb{C}[X]$:
-1. **Unimodular polynomials (`Polynomial.IsUnimodularPoly`)**: degree-$n$ complex polynomials
-   with $|p_k| = 1$ for $0 \le k \le n$, their exact $\ell^2$ and $L^2(\mathbb{T})$ norm
-   $\sqrt{n + 1}$, Landau's Mahler measure bound $M(p) \le \sqrt{n + 1}$, bridges to
-   `Polynomial.IsLittlewoodPoly`, and concrete membership/non-membership witnesses.
-2. **Rudin–Shapiro polynomials (`Polynomial.rudinShapiroP`, `Polynomial.rudinShapiroQ`)**:
-   lifting `TauCeti.rudinShapiroPolyP` and `TauCeti.rudinShapiroPolyQ` to $\mathbb{C}[X]$,
-   coefficient, degree, unimodularity, Littlewood shift, and conjugation laws, the unit-circle
-   parallelogram identity $|P_k(z)|^2 + |Q_k(z)|^2 = 2^{k+1}$ ($|z| = 1$), exact signed
-   reversal-negation identities $Q_k(-z) = (-1)^{k-1} P_k^{\mathrm{rev}}(z)$ and
-   $P_k(-z) = (-1)^k Q_k^{\mathrm{rev}}(z)$ ($k \ge 1$), antipodal modulus symmetry
-   $|Q_k(-z)| = |P_k(z)|$, and equality of $L^q(\mathbb{T})$ norms and Mahler measures for $P_k$
-   and $Q_k$.
+This module develops the unit-circle algebraic and norm theory of the Rudin–Shapiro polynomials
+$P_k, Q_k \in \mathbb{C}[X]$ built on `Polynomial.IsUnimodularPoly` and
+`Polynomial.IsLittlewoodPoly` from `PaperLib.Analysis.Polynomial.Flat`:
+lifting `TauCeti.rudinShapiroPolyP` and `TauCeti.rudinShapiroPolyQ` to $\mathbb{C}[X]$,
+coefficient, degree, unimodularity, Littlewood shift, and conjugation laws, the unit-circle
+parallelogram identity $|P_k(z)|^2 + |Q_k(z)|^2 = 2^{k+1}$ ($|z| = 1$), exact signed
+reversal-negation identities $Q_k(-z) = (-1)^{k-1} P_k^{\mathrm{rev}}(z)$ and
+$P_k(-z) = (-1)^k Q_k^{\mathrm{rev}}(z)$ ($k \ge 1$), antipodal modulus symmetry
+$|Q_k(-z)| = |P_k(z)|$, and equality of $L^q(\mathbb{T})$ norms and Mahler measures for $P_k$
+and $Q_k$.
 
 ## Main declarations
 
-- `Polynomial.IsUnimodularPoly`, `Polynomial.isUnimodularPoly_def`,
-  `Polynomial.isUnimodularPoly_iff`, `Polynomial.IsUnimodularPoly.natDegree_eq`,
-  `Polynomial.IsUnimodularPoly.ne_zero`, `Polynomial.IsUnimodularPoly.l2Norm_eq_sqrt`,
-  `Polynomial.IsUnimodularPoly.circleLpNorm_two_eq_sqrt`,
-  `Polynomial.IsUnimodularPoly.mahlerMeasure_le_sqrt`, `Polynomial.isLittlewoodPoly_X_mul_iff`,
-  `Polynomial.isUnimodularPoly_of_isLittlewoodPoly_X_mul`,
-  `Polynomial.IsLittlewoodPoly.isUnimodularPoly_divX`,
-  `Polynomial.isUnimodularPoly_one_add_X`, `Polynomial.not_isUnimodularPoly_zero`,
-  `Polynomial.not_isUnimodularPoly_one_X`.
 - `Polynomial.rudinShapiroP`, `Polynomial.rudinShapiroQ`, `Polynomial.rudinShapiroP_def`,
   `Polynomial.rudinShapiroQ_def`, `Polynomial.rudinShapiroP_zero`,
   `Polynomial.rudinShapiroQ_zero`, `Polynomial.rudinShapiroP_succ`,
@@ -55,6 +42,11 @@ $\mathcal{K}_n$ and the Rudin–Shapiro polynomials $P_k, Q_k \in \mathbb{C}[X]$
   `Polynomial.norm_eval_rudinShapiroP_exp_add_pi`,
   `Polynomial.norm_eval_rudinShapiroQ_exp_add_pi`,
   `Polynomial.circleLpNorm_rudinShapiroP_eq_Q`, `Polynomial.mahlerMeasure_rudinShapiroP_eq_Q`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -64,105 +56,6 @@ noncomputable section
 open scoped Polynomial Real
 
 namespace Polynomial
-
-/-! ### Unimodular Polynomials -/
-
-section UnimodularPoly
-
-/-- A polynomial $p \in \mathbb{C}[X]$ is **unimodular** of degree $n$ ($p \in \mathcal{K}_n$) if
-$\deg p \le n$ and every coefficient $p_k$ for $0 \le k \le n$ satisfies $|p_k| = 1$. -/
-def IsUnimodularPoly (n : ℕ) (p : ℂ[X]) : Prop :=
-  p.natDegree ≤ n ∧ ∀ k ≤ n, ‖p.coeff k‖ = 1
-
-/-- Unfolding equation for `Polynomial.IsUnimodularPoly`. -/
-theorem isUnimodularPoly_def (n : ℕ) (p : ℂ[X]) :
-    IsUnimodularPoly n p ↔ p.natDegree ≤ n ∧ ∀ k ≤ n, ‖p.coeff k‖ = 1 := Iff.rfl
-
-/-- Coefficient characterization of `Polynomial.IsUnimodularPoly`. -/
-@[simp, grind =] theorem isUnimodularPoly_iff (n : ℕ) (p : ℂ[X]) :
-    IsUnimodularPoly n p ↔ (∀ k ≤ n, ‖p.coeff k‖ = 1) ∧ ∀ k > n, p.coeff k = 0 := by
-  rw [isUnimodularPoly_def, natDegree_le_iff_coeff_eq_zero, and_comm]
-
-/-- Every unimodular polynomial of parameter $n$ has exact natural degree $n$. -/
-theorem IsUnimodularPoly.natDegree_eq {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
-    p.natDegree = n :=
-  le_antisymm hp.1 <| le_natDegree_of_ne_zero fun h0 ↦
-    (zero_ne_one : (0 : ℝ) ≠ 1) <| by simpa [h0] using hp.2 n le_rfl
-
-/-- Every unimodular polynomial is nonzero. -/
-theorem IsUnimodularPoly.ne_zero {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) : p ≠ 0 :=
-  fun h0 ↦ (zero_ne_one : (0 : ℝ) ≠ 1) <| by simpa [h0] using hp.2 0 (Nat.zero_le n)
-
-/-- Every unimodular polynomial of degree $n$ has coefficient $\ell^2$ norm $\sqrt{n + 1}$. -/
-theorem IsUnimodularPoly.l2Norm_eq_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
-    p.l2Norm = √((n : ℝ) + 1) := by
-  rw [← Real.sqrt_sq p.l2Norm_nonneg, sq_l2Norm_eq_sum_range, hp.natDegree_eq]
-  congr 1
-  calc
-    ∑ k ∈ Finset.range (n + 1), ‖p.coeff k‖ ^ 2
-      = ∑ _k ∈ Finset.range (n + 1), (1 : ℝ) := Finset.sum_congr rfl fun k hk ↦ by
-          rw [hp.2 k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), one_pow]
-    _ = (n : ℝ) + 1 := by simp
-
-/-- Every unimodular polynomial of degree $n$ has unit-circle $L^2$ norm $\sqrt{n + 1}$. -/
-theorem IsUnimodularPoly.circleLpNorm_two_eq_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
-    p.circleLpNorm 2 = √((n : ℝ) + 1) := by rw [circleLpNorm_two, hp.l2Norm_eq_sqrt]
-
-/-- Every unimodular polynomial of degree $n$ satisfies Landau's bound $M(p) \le \sqrt{n + 1}$. -/
-theorem IsUnimodularPoly.mahlerMeasure_le_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
-    p.mahlerMeasure ≤ √((n : ℝ) + 1) :=
-  hp.l2Norm_eq_sqrt ▸ p.mahlerMeasure_le_l2Norm
-
-/-- Shifting $p$ by $X$ gives a $1$-indexed Littlewood polynomial iff $\deg p \le n$ and
-$p_0, \dots, p_n \in \{1, -1\}$. -/
-theorem isLittlewoodPoly_X_mul_iff (n : ℕ) (p : ℂ[X]) :
-    IsLittlewoodPoly (n + 1) (X * p) ↔
-      p.natDegree ≤ n ∧ ∀ k ≤ n, p.coeff k = 1 ∨ p.coeff k = -1 := by
-  rw [isLittlewoodPoly_iff, natDegree_le_iff_coeff_eq_zero]
-  refine ⟨fun ⟨hmem, hzero⟩ ↦
-      ⟨fun k hk ↦ by simpa only [coeff_X_mul] using hzero (k + 1) (by omega),
-       fun k hk ↦ by simpa only [coeff_X_mul] using hmem (k + 1) ⟨by omega, by omega⟩⟩,
-    fun ⟨hzero, hmem⟩ ↦ ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩⟩
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    simpa only [coeff_X_mul] using hmem m (by omega)
-  · rcases eq_or_ne k 0 with rfl | hk0
-    · simp
-    · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-      simpa only [coeff_X_mul] using hzero m (by omega)
-
-/-- If $X p$ is a $1$-indexed Littlewood polynomial of degree $n + 1$, then $p$ is unimodular. -/
-theorem isUnimodularPoly_of_isLittlewoodPoly_X_mul {n : ℕ} {p : ℂ[X]}
-    (hp : IsLittlewoodPoly (n + 1) (X * p)) : IsUnimodularPoly n p := by
-  obtain ⟨hdeg, hcoeff⟩ := (isLittlewoodPoly_X_mul_iff n p).mp hp
-  exact ⟨hdeg, fun k hk ↦ by rcases hcoeff k hk with h1 | h1 <;> simp [h1]⟩
-
-/-- Dividing a $1$-indexed Littlewood polynomial of degree $n + 1$ by $X$ gives a polynomial in
-$\mathcal{K}_n$. -/
-theorem IsLittlewoodPoly.isUnimodularPoly_divX {n : ℕ} {p : ℂ[X]}
-    (hp : IsLittlewoodPoly (n + 1) p) : IsUnimodularPoly n p.divX := by
-  rw [isLittlewoodPoly_iff] at hp; rw [isUnimodularPoly_iff]
-  exact ⟨fun k hk ↦ by
-      rw [coeff_divX]; rcases hp.1 (k + 1) ⟨by omega, by omega⟩ with h1 | h1 <;> simp [h1],
-    fun k hk ↦ by rw [coeff_divX]; exact hp.2 (k + 1) (by omega)⟩
-
-/-- Concrete membership witness: $1 + X$ is a unimodular polynomial of degree $1$. -/
-theorem isUnimodularPoly_one_add_X : IsUnimodularPoly 1 (1 + X : ℂ[X]) := by
-  rw [isUnimodularPoly_iff]
-  refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩
-  · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-    · simp
-    · simp [coeff_one, coeff_X]
-  · rw [coeff_add, coeff_one, coeff_X]; simp [show k ≠ 0 by omega, show 1 ≠ k by omega]
-
-/-- Non-membership witness: the zero polynomial is never unimodular. -/
-theorem not_isUnimodularPoly_zero (n : ℕ) : ¬ IsUnimodularPoly n (0 : ℂ[X]) :=
-  fun h ↦ h.ne_zero rfl
-
-/-- Nonzero non-membership witness: $X$ is not unimodular of degree $1$. -/
-theorem not_isUnimodularPoly_one_X : ¬ IsUnimodularPoly 1 (X : ℂ[X]) :=
-  fun h ↦ by simpa using h.2 0 (Nat.zero_le 1)
-
-end UnimodularPoly
 
 /-! ### Rudin–Shapiro Polynomials and Algebraic Identities -/
 
@@ -311,13 +204,13 @@ theorem eval_zero_rudinShapiroQ (k : ℕ) : (rudinShapiroQ k).eval 0 = 1 := by
 @[simp, grind =] theorem norm_leadingCoeff_rudinShapiroP (k : ℕ) :
     ‖(rudinShapiroP k).leadingCoeff‖ = 1 := by
   rw [leadingCoeff, natDegree_rudinShapiroP]
-  exact (isUnimodularPoly_rudinShapiroP k).2 (2 ^ k - 1) le_rfl
+  exact (isUnimodularPoly_rudinShapiroP k).1 (2 ^ k - 1) le_rfl
 
 /-- The leading coefficient of $Q_k$ has modulus $1$. -/
 @[simp, grind =] theorem norm_leadingCoeff_rudinShapiroQ (k : ℕ) :
     ‖(rudinShapiroQ k).leadingCoeff‖ = 1 := by
   rw [leadingCoeff, natDegree_rudinShapiroQ]
-  exact (isUnimodularPoly_rudinShapiroQ k).2 (2 ^ k - 1) le_rfl
+  exact (isUnimodularPoly_rudinShapiroQ k).1 (2 ^ k - 1) le_rfl
 
 /-- Shifting $P_k$ by $X$ produces a $1$-indexed Littlewood polynomial of degree $2^k$. -/
 theorem isLittlewoodPoly_X_mul_rudinShapiroP (k : ℕ) :

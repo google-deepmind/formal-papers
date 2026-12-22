@@ -38,6 +38,11 @@ a dedicated type wrapper around $G \to \mathbb{C}$ (avoiding Mathlib's product c
   `GroupFunctionAlgebra.supportProjection_eq_indicatorProj`,
   `GroupFunctionAlgebra.isGroupLikeProj_indicatorProj_subgroup`,
   `GroupFunctionAlgebra.isGroupLikeProj_iff_exists_subgroup`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,9 +408,6 @@ def deltaBasis : Module.Basis G ℂ (GroupFunctionAlgebra G) :=
   have ht := DFunLike.congr_fun ((deltaBasis G).repr_self s) t
   rw [deltaBasis_repr_apply] at ht
   rw [ht, Finsupp.single_apply, delta_apply]
-  by_cases h : t = s
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 private lemma tensorBasis_coord_tmul (f g : GroupFunctionAlgebra G) (x y : G) :
     ((deltaBasis G).tensorProduct (deltaBasis G)).coord (x, y) (f ⊗ₜ[ℂ] g) = f x * g y := by
@@ -581,7 +583,8 @@ instance instCoalgebra : Coalgebra ℂ (GroupFunctionAlgebra G) where
           rw [TensorProduct.assoc_tmul, hB₃_tmul, tensorBasis_coord_tmul, tensorBasis_coord_tmul,
             mul_assoc]
     ext f; refine B₃.ext_elem fun ⟨x, y, z⟩ ↦ ?_
-    rw [← B₃.coord_apply, ← B₃.coord_apply]; simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    rw [← B₃.coord_apply, ← B₃.coord_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hlhs : B₃.coord (x, (y, z))
         ((TensorProduct.assoc ℂ _ _ _) (comulLinear.rTensor _ (comulLinear f))) =
         f ((x * y) * z) := by

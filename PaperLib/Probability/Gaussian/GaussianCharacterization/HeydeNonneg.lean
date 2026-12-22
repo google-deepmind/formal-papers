@@ -54,6 +54,9 @@ characterization theorems on `Mathlib` probability measures.
   `DOI:10.1007/978-1-4612-2560-7`.
 * N. G. Ushakov, *Selected Topics in Characteristic Functions*, De Gruyter (1999),
   `DOI:10.1515/9783110935981`.
+* Gennadiy Feldman, *On a characterization of shifts of Haar distributions on compact open
+  subgroups of a compact Abelian group*, arXiv:2304.00417 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -310,7 +313,7 @@ private lemma memLp_id_all_of_charFun_eq_exp {ν : Measure ℝ} [IsFiniteMeasure
     intro k
     induction k with
     | zero =>
-      simpa using memLp_zero_iff_aestronglyMeasurable.mpr aemeasurable_id.aestronglyMeasurable
+      simpa using memLp_zero_iff.mpr ⟨aemeasurable_id.aestronglyMeasurable, measure_lt_top ν _⟩
     | succ k ih =>
       have hint := even_moment_step_of_charFun_eq_exp hε hcf ih
       have hp_zero : ((2 * (k + 1) : ℕ) : ℝ≥0∞) ≠ 0 := by positivity

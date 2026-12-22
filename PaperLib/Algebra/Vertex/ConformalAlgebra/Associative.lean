@@ -28,6 +28,11 @@ shifted associativity identities and Kolesnikov--Nesterenko left-commutativity.
   `ConformalAlgebra.assoc_neg_partial_both`,
   `ConformalAlgebra.ConformalProd.IsCommAssociative.left_comm`: associative and commutative
   conformal algebras, D'Andrea--Kac shifted associativity identities, and left-commutativity.
+
+## References
+
+* Lamei Yuan, Hao Fang, *On transposed Poisson conformal algebras*, arXiv:2603.14735 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +200,7 @@ theorem eval2Spec_specSMul (P Q : (MvPolynomial σ R)[X]) (s : MvPolynomial (Fin
       congr 1
       rw [← mul_apply_eq_comp, ← map_mul]
       congr 1
-      simp only [Finsupp.add_apply, pow_add]
+      simp only [add_apply, pow_add]
       ring_nf
 
 /-- Specializing `a ∘_λ (b *_μ c)` along `eval2Spec P Q` yields `a ∘_P (b *_{Q'} c)` whenever

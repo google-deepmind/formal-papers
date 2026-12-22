@@ -108,58 +108,58 @@ private lemma finrank_inf_ker_eq_pred [FiniteDimensional ℝ V] (S : Submodule �
   have heq : (LinearMap.ker g).map S.subtype = S ⊓ LinearMap.ker f := by
     ext x; simp only [Submodule.mem_map, LinearMap.mem_ker, Submodule.coe_subtype,
       Submodule.mem_inf, g, LinearMap.comp_apply]
-    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.2, hy⟩, fun ⟨hxS, hfx⟩ ↦ ⟨⟨x, hxS⟩, hfx, rfl⟩⟩
+    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.property, hy⟩, fun ⟨hxS, hfx⟩ ↦ ⟨⟨x, hxS⟩, hfx, rfl⟩⟩
   have hfin := LinearEquiv.finrank_eq
     (Submodule.equivMapOfInjective S.subtype (Submodule.injective_subtype S) (LinearMap.ker g)).symm
   rw [heq] at hfin; omega
 
 private lemma vectorSpan_inter_sign_ne_zero [Finite ι] (A : Option ι → (V →ₗ[ℝ] ℝ) × ℝ)
-    {G : Face (A ∘ Option.some)} {x : V} (hxG : x ∈ G.1) (hx : eval (A none) x ≠ 0) :
-    vectorSpan ℝ (faceAt A x).1 = vectorSpan ℝ G.1 := by
-  have hsub : (faceAt A x).1 ⊆ G.1 := by
+    {G : Face (A ∘ Option.some)} {x : V} (hxG : x ∈ G.val) (hx : eval (A none) x ≠ 0) :
+    vectorSpan ℝ (faceAt A x).val = vectorSpan ℝ G.val := by
+  have hsub : (faceAt A x).val ⊆ G.val := by
     rw [← coarsenFace_eq_iff_subset A Option.some, coarsenFace_faceAt]; exact faceAt_eq_of_mem hxG
   refine le_antisymm (vectorSpan_mono ℝ hsub) fun v hv ↦ ?_
   obtain ⟨ε, hε, hmem⟩ := exists_pos_add_smul_mem_face G hxG hv
   let t : ℝ := min (ε / 2) (|eval (A none) x| / (2 * (|(A none).1 v| + 1)))
   have habs_pos : 0 < |eval (A none) x| := abs_pos.mpr hx
   have ht_pos : 0 < t := lt_min (by positivity) (by positivity)
-  have hxtG : x + t • v ∈ G.1 :=
+  have hxtG : x + t • v ∈ G.val :=
     hmem t (by rw [abs_of_pos ht_pos]; exact lt_of_le_of_lt (min_le_left _ _) (by linarith))
   have htv_lt : |t * (A none).1 v| < |eval (A none) x| := by
     have hbd : t * (2 * (|(A none).1 v| + 1)) ≤ |eval (A none) x| :=
       (le_div_iff₀ (by positivity : 0 < 2 * (|(A none).1 v| + 1))).mp (min_le_right _ _)
     rw [abs_mul, abs_of_pos ht_pos]; nlinarith
-  have hxtF : x + t • v ∈ (faceAt A x).1 := by
+  have hxtF : x + t • v ∈ (faceAt A x).val := by
     rw [coe_faceAt, mem_faceOfPoint_iff]; funext o; cases o with
     | none =>
       rw [signVector_apply, signVector_apply, eval_add_smul]; exact sign_add_eq_of_abs_lt hx htv_lt
     | some i =>
       exact congrFun ((signOfFace_eq_signVector hxtG).symm.trans (signOfFace_eq_signVector hxG)) i
-  have htv : t • v ∈ vectorSpan ℝ (faceAt A x).1 := by
+  have htv : t • v ∈ vectorSpan ℝ (faceAt A x).val := by
     simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hxtF (self_mem_faceOfPoint A x)
-  have hsm := (vectorSpan ℝ (faceAt A x).1).smul_mem t⁻¹ htv
+  have hsm := (vectorSpan ℝ (faceAt A x).val).smul_mem t⁻¹ htv
   rwa [smul_smul, inv_mul_cancel₀ ht_pos.ne', one_smul] at hsm
 
 private lemma vectorSpan_inter_sign_zero [Finite ι] (A : Option ι → (V →ₗ[ℝ] ℝ) × ℝ)
-    {G : Face (A ∘ Option.some)} {x : V} (hxG : x ∈ G.1) (hx : eval (A none) x = 0) :
-    vectorSpan ℝ (faceAt A x).1 = vectorSpan ℝ G.1 ⊓ LinearMap.ker (A none).1 := by
-  have hsub : (faceAt A x).1 ⊆ G.1 := by
+    {G : Face (A ∘ Option.some)} {x : V} (hxG : x ∈ G.val) (hx : eval (A none) x = 0) :
+    vectorSpan ℝ (faceAt A x).val = vectorSpan ℝ G.val ⊓ LinearMap.ker (A none).1 := by
+  have hsub : (faceAt A x).val ⊆ G.val := by
     rw [← coarsenFace_eq_iff_subset A Option.some, coarsenFace_faceAt]; exact faceAt_eq_of_mem hxG
   refine le_antisymm (le_inf (vectorSpan_mono ℝ hsub) fun v hv ↦
     map_eq_zero_of_mem_vectorSpan_faceOfSign A (signVector A x)
       (by simp [signVector_apply, hx]) hv) fun v hv ↦ ?_
   rcases Submodule.mem_inf.mp hv with ⟨hvG, hfv⟩
   obtain ⟨ε, hε, hmem⟩ := exists_pos_add_smul_mem_face G hxG hvG
-  have hxtG : x + (ε / 2) • v ∈ G.1 := hmem (ε / 2) (by rw [abs_of_pos (half_pos hε)]; linarith)
-  have hxtF : x + (ε / 2) • v ∈ (faceAt A x).1 := by
+  have hxtG : x + (ε / 2) • v ∈ G.val := hmem (ε / 2) (by rw [abs_of_pos (half_pos hε)]; linarith)
+  have hxtF : x + (ε / 2) • v ∈ (faceAt A x).val := by
     rw [coe_faceAt, mem_faceOfPoint_iff]; funext o; cases o with
     | none =>
       rw [signVector_apply, signVector_apply, eval_add_smul, hx, LinearMap.mem_ker.mp hfv]; simp
     | some i =>
       exact congrFun ((signOfFace_eq_signVector hxtG).symm.trans (signOfFace_eq_signVector hxG)) i
-  have htv : (ε / 2) • v ∈ vectorSpan ℝ (faceAt A x).1 := by
+  have htv : (ε / 2) • v ∈ vectorSpan ℝ (faceAt A x).val := by
     simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hxtF (self_mem_faceOfPoint A x)
-  have hsm := (vectorSpan ℝ (faceAt A x).1).smul_mem (ε / 2)⁻¹ htv
+  have hsm := (vectorSpan ℝ (faceAt A x).val).smul_mem (ε / 2)⁻¹ htv
   rwa [smul_smul, inv_mul_cancel₀ (half_pos hε).ne', one_smul] at hsm
 
 private lemma sign_const_of_not_split {h : (V →ₗ[ℝ] ℝ) × ℝ} {S : Set V} (hconv : Convex ℝ S)
@@ -188,22 +188,22 @@ private lemma sign_const_of_not_split {h : (V →ₗ[ℝ] ℝ) × ℝ} {S : Set 
 
 private lemma euler_characteristic_option [Finite ι] [FiniteDimensional ℝ V]
     (A : Option ι → (V →ₗ[ℝ] ℝ) × ℝ) :
-    ∑ F : Face A, (-1 : ℤ) ^ faceDim F.1 =
-      ∑ G : Face (A ∘ Option.some), (-1 : ℤ) ^ faceDim G.1 := by
+    ∑ F : Face A, (-1 : ℤ) ^ faceDim F.val =
+      ∑ G : Face (A ∘ Option.some), (-1 : ℤ) ^ faceDim G.val := by
   classical
   rw [← Finset.sum_fiberwise_of_maps_to (g := coarsenFace A Option.some)
     (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun G _ ↦ ?_
-  by_cases hsplit : (∃ x ∈ G.1, eval (A none) x = 0) ∧ (∃ y ∈ G.1, eval (A none) y ≠ 0)
+  by_cases hsplit : (∃ x ∈ G.val, eval (A none) x = 0) ∧ (∃ y ∈ G.val, eval (A none) y ≠ 0)
   · rcases hsplit with ⟨⟨x₀, hx₀G, hx₀⟩, ⟨y, hyG, hy⟩⟩
-    have hvG : y - x₀ ∈ vectorSpan ℝ G.1 := by
+    have hvG : y - x₀ ∈ vectorSpan ℝ G.val := by
       simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hyG hx₀G
     have hfv : (A none).1 (y - x₀) ≠ 0 := by rw [← eval_sub_eq, hx₀, sub_zero]; exact hy
     obtain ⟨ε, hε, hmem⟩ := exists_pos_add_smul_mem_face G hx₀G hvG
     have h1G := hmem (ε / 2) (by rw [abs_of_pos (half_pos hε)]; linarith)
     have h2G := hmem (-(ε / 2)) (by rw [abs_neg, abs_of_pos (half_pos hε)]; linarith)
     obtain ⟨xp, hxpG, hxp, xm, hxmG, hxm⟩ :
-        ∃ xp ∈ G.1, 0 < eval (A none) xp ∧ ∃ xm ∈ G.1, eval (A none) xm < 0 := by
+        ∃ xp ∈ G.val, 0 < eval (A none) xp ∧ ∃ xm ∈ G.val, eval (A none) xm < 0 := by
       rcases lt_or_gt_of_ne hfv with _ | _
       · exact ⟨_, h2G, by rw [eval_add_smul, hx₀, zero_add]; nlinarith,
                _, h1G, by rw [eval_add_smul, hx₀, zero_add]; nlinarith⟩
@@ -214,9 +214,9 @@ private lemma euler_characteristic_option [Finite ι] [FiniteDimensional ℝ V]
         {F₀, Fp, Fm} := by
       ext F; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_singleton]; constructor
-      · intro hF; obtain ⟨z, hzF⟩ := F.2.1
-        have hzG : z ∈ G.1 := ((coarsenFace_eq_iff_subset A Option.some F G).mp hF) hzF
-        have hsome : ∀ w ∈ G.1, ∀ i : ι, signVector A z (some i) = signVector A w (some i) :=
+      · intro hF; obtain ⟨z, hzF⟩ := F.property.1
+        have hzG : z ∈ G.val := ((coarsenFace_eq_iff_subset A Option.some F G).mp hF) hzF
+        have hsome : ∀ w ∈ G.val, ∀ i : ι, signVector A z (some i) = signVector A w (some i) :=
           fun w hwG i ↦ congrFun ((signOfFace_eq_signVector hzG).symm.trans
             (signOfFace_eq_signVector hwG)) i
         rcases lt_trichotomy (eval (A none) z) 0 with hlt | heq | hgt
@@ -236,35 +236,35 @@ private lemma euler_characteristic_option [Finite ι] [FiniteDimensional ℝ V]
     have hne0p : F₀ ≠ Fp := hne (by simp [hx₀, sign_pos hxp])
     have hne0m : F₀ ≠ Fm := hne (by simp [hx₀, sign_neg hxm])
     have hnepm : Fp ≠ Fm := hne (by simp [sign_pos hxp, sign_neg hxm])
-    have hdimp : faceDim Fp.1 = faceDim G.1 := by
+    have hdimp : faceDim Fp.val = faceDim G.val := by
       rw [faceDim_def, faceDim_def, vectorSpan_inter_sign_ne_zero A hxpG hxp.ne']
-    have hdimm : faceDim Fm.1 = faceDim G.1 := by
+    have hdimm : faceDim Fm.val = faceDim G.val := by
       rw [faceDim_def, faceDim_def, vectorSpan_inter_sign_ne_zero A hxmG hxm.ne]
-    have hdim0 : faceDim F₀.1 + 1 = faceDim G.1 := by
+    have hdim0 : faceDim F₀.val + 1 = faceDim G.val := by
       rw [faceDim_def, faceDim_def, vectorSpan_inter_sign_zero A hx₀G hx₀]
-      exact finrank_inf_ker_eq_pred (vectorSpan ℝ G.1) hvG hfv
+      exact finrank_inf_ker_eq_pred (vectorSpan ℝ G.val) hvG hfv
     rw [hfib, Finset.sum_insert (by simp [hne0p, hne0m]), Finset.sum_insert (by simp [hnepm]),
       Finset.sum_singleton, hdimp, hdimm, ← hdim0, pow_succ]; ring
-  · obtain ⟨x₀, hx₀G⟩ := G.2.1
-    have hcar : (faceAt A x₀).1 = G.1 := by
+  · obtain ⟨x₀, hx₀G⟩ := G.property.1
+    have hcar : (faceAt A x₀).val = G.val := by
       ext y; rw [coe_faceAt, mem_faceOfPoint_iff]; constructor
       · exact fun h ↦ ((coarsenFace_eq_iff_subset A Option.some (faceAt A x₀) G).mp
           (by rw [coarsenFace_faceAt]; exact faceAt_eq_of_mem hx₀G)) h
       · intro hyG; funext o; cases o with
-        | none => exact sign_const_of_not_split G.2.convex hsplit hx₀G hyG
+        | none => exact sign_const_of_not_split G.property.convex hsplit hx₀G hyG
         | some i => exact congrFun ((signOfFace_eq_signVector hyG).symm.trans
             (signOfFace_eq_signVector hx₀G)) i
     have hfib : (Finset.univ.filter fun F : Face A ↦ coarsenFace A Option.some F = G) =
         {faceAt A x₀} := by
       ext F; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       refine ⟨fun hF ↦ ?_, by rintro rfl; rw [coarsenFace_faceAt]; exact faceAt_eq_of_mem hx₀G⟩
-      obtain ⟨z, hzF⟩ := F.2.1; rw [← faceAt_eq_of_mem hzF]
+      obtain ⟨z, hzF⟩ := F.property.1; rw [← faceAt_eq_of_mem hzF]
       exact faceAt_eq_of_mem (hcar.symm ▸ ((coarsenFace_eq_iff_subset A Option.some F G).mp hF) hzF)
     rw [hfib, Finset.sum_singleton, hcar]
 
 private lemma euler_characteristic_equiv [Finite ι] [Finite ι']
     (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (e : ι' ≃ ι) :
-    ∑ F : Face (A ∘ e), (-1 : ℤ) ^ faceDim F.1 = ∑ F : Face A, (-1 : ℤ) ^ faceDim F.1 := by
+    ∑ F : Face (A ∘ e), (-1 : ℤ) ^ faceDim F.val = ∑ F : Face A, (-1 : ℤ) ^ faceDim F.val := by
   have hface_iff : ∀ S : Set V, IsFace (A ∘ e) S ↔ IsFace A S := fun S ↦ by
     rw [isFace_iff_exists_point, isFace_iff_exists_point]
     exact exists_congr fun x ↦ by
@@ -272,19 +272,19 @@ private lemma euler_characteristic_equiv [Finite ι] [Finite ι']
         ext y; simp only [mem_faceOfPoint_iff, funext_iff, signVector_apply, Function.comp_apply]
         exact ⟨fun h i ↦ by simpa using h (e.symm i), fun h i' ↦ h (e i')⟩]
   let φ : Face (A ∘ e) ≃ Face A :=
-    { toFun := fun F ↦ ⟨F.1, (hface_iff F.1).mp F.2⟩,
-      invFun := fun F ↦ ⟨F.1, (hface_iff F.1).mpr F.2⟩,
+    { toFun := fun F ↦ ⟨F.val, (hface_iff F.val).mp F.property⟩,
+      invFun := fun F ↦ ⟨F.val, (hface_iff F.val).mpr F.property⟩,
       left_inv := fun _ ↦ Face.ext rfl, right_inv := fun _ ↦ Face.ext rfl }
   exact Fintype.sum_equiv φ _ _ fun _ ↦ rfl
 
 private lemma euler_characteristic_fin [FiniteDimensional ℝ V] :
     ∀ (n : ℕ) (A : Fin n → (V →ₗ[ℝ] ℝ) × ℝ),
-      ∑ F : Face A, (-1 : ℤ) ^ faceDim F.1 = (-1 : ℤ) ^ Module.finrank ℝ V
+      ∑ F : Face A, (-1 : ℤ) ^ faceDim F.val = (-1 : ℤ) ^ Module.finrank ℝ V
   | 0, A => by
     have huniv : ∀ F : Face A, F = faceAt A 0 := fun F ↦ by
-      obtain ⟨x, hx⟩ := F.2.1
+      obtain ⟨x, hx⟩ := F.property.1
       rw [← faceAt_eq_of_mem hx, faceAt_eq_iff]; funext i; exact Fin.elim0 i
-    have hcar : (faceAt A 0).1 = Set.univ := by
+    have hcar : (faceAt A 0).val = Set.univ := by
       ext x; simp only [coe_faceAt, mem_faceOfPoint_iff, Set.mem_univ, iff_true]
       funext i; exact Fin.elim0 i
     have hvs : vectorSpan ℝ (Set.univ : Set V) = ⊤ := Submodule.eq_top_iff'.mpr fun v ↦ by
@@ -305,7 +305,7 @@ private lemma euler_characteristic_fin [FiniteDimensional ℝ V] :
 all faces equals `(-1)^(finrank ℝ V)`. -/
 theorem euler_characteristic_faces [Finite ι] [FiniteDimensional ℝ V]
     (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) :
-    ∑ F : Face A, (-1 : ℤ) ^ faceDim F.1 = (-1 : ℤ) ^ Module.finrank ℝ V := by
+    ∑ F : Face A, (-1 : ℤ) ^ faceDim F.val = (-1 : ℤ) ^ Module.finrank ℝ V := by
   have := Fintype.ofFinite ι
   rw [← euler_characteristic_equiv A (Fintype.equivFin ι).symm]
   exact euler_characteristic_fin (Fintype.card ι) (A ∘ (Fintype.equivFin ι).symm)
@@ -319,16 +319,16 @@ theorem euler_characteristic_faceOfDim [Finite ι] [FiniteDimensional ℝ V]
       (-1 : ℤ) ^ Module.finrank ℝ V := by
   classical
   have hmaps : ∀ F ∈ (Finset.univ : Finset (Face A)),
-      faceDim F.1 ∈ Finset.range (Module.finrank ℝ V + 1) := fun F _ ↦
-    Finset.mem_range.mpr (Nat.lt_succ_of_le (faceDim_le_finrank F.1))
+      faceDim F.val ∈ Finset.range (Module.finrank ℝ V + 1) := fun F _ ↦
+    Finset.mem_range.mpr (Nat.lt_succ_of_le (faceDim_le_finrank F.val))
   rw [← euler_characteristic_faces A, ← Finset.sum_fiberwise_of_maps_to hmaps]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.sum_congr rfl fun F hF ↦ by rw [(Finset.mem_filter.mp hF).2], Finset.sum_const,
     nsmul_eq_mul, mul_comm]
   have hcard : Fintype.card (FaceOfDim A k) =
-      (Finset.univ.filter fun F : Face A ↦ faceDim F.1 = k).card := by
-    let e : FaceOfDim A k ≃ {F : Face A // faceDim F.1 = k} :=
-      { toFun := fun F ↦ ⟨F.1, F.2⟩, invFun := fun F ↦ ⟨F.1, F.2⟩,
+      (Finset.univ.filter fun F : Face A ↦ faceDim F.val = k).card := by
+    let e : FaceOfDim A k ≃ {F : Face A // faceDim F.val = k} :=
+      { toFun := fun F ↦ ⟨F.val, F.property⟩, invFun := fun F ↦ ⟨F.val, F.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr e, Fintype.card_subtype]
   rw [hcard]
@@ -401,12 +401,12 @@ theorem zeroSubspace_def (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (σ : ι → Si
 equals `zeroSubspace A (signOfFace A F)`. -/
 theorem vectorSpan_face_eq_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ}
     (hcent : IsCentral A) (F : Face A) :
-    vectorSpan ℝ F.1 = zeroSubspace A (signOfFace A F) := by
+    vectorSpan ℝ F.val = zeroSubspace A (signOfFace A F) := by
   classical
   have := Fintype.ofFinite ι
   refine le_antisymm (fun v hv ↦ (mem_zeroSubspace_iff ..).mpr fun i hi ↦
     map_eq_zero_of_mem_vectorSpan_faceOfSign A _ hi (faceOfSign_signOfFace A F ▸ hv)) fun v hv ↦ ?_
-  obtain ⟨x, hx⟩ := F.2.1
+  obtain ⟨x, hx⟩ := F.property.1
   have hsign : signOfFace A F = signVector A x := signOfFace_eq_signVector hx
   let rad : ι → ℝ := fun i ↦ if (A i).1 x = 0 then 1 else |(A i).1 x| / (2 * (|(A i).1 v| + 1))
   let S : Finset ℝ := insert 1 (Finset.univ.image rad)
@@ -416,7 +416,7 @@ theorem vectorSpan_face_eq_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] �
     · exact zero_lt_one
     · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hr'; dsimp only [rad]
       split_ifs with hi <;> [exact zero_lt_one; exact div_pos (abs_pos.mpr hi) (by positivity)]
-  have hxt : x + t • v ∈ F.1 := by
+  have hxt : x + t • v ∈ F.val := by
     rw [← faceOfSign_signOfFace A F, hsign, mem_faceOfSign_iff]; funext i
     rw [signVector_apply, signVector_apply, eval_eq_of_isCentral hcent,
       eval_eq_of_isCentral hcent, map_add, map_smul, smul_eq_mul]
@@ -430,7 +430,7 @@ theorem vectorSpan_face_eq_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] �
       have htv : |t * (A i).1 v| < |(A i).1 x| := by
         rw [abs_mul, abs_of_pos ht_pos]; have : 0 < |(A i).1 x| := abs_pos.mpr hxi; nlinarith
       exact sign_add_eq_of_abs_lt hxi htv
-  have hsm := (vectorSpan ℝ F.1).smul_mem t⁻¹
+  have hsm := (vectorSpan ℝ F.val).smul_mem t⁻¹
     (by simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hxt hx)
   rwa [smul_smul, inv_mul_cancel₀ ht_pos.ne', one_smul] at hsm
 
@@ -438,7 +438,7 @@ theorem vectorSpan_face_eq_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] �
 `zeroSubspace A (signOfFace A F)`. -/
 theorem faceDim_eq_finrank_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ}
     (hcent : IsCentral A) (F : Face A) :
-    faceDim F.1 = Module.finrank ℝ (zeroSubspace A (signOfFace A F)) := by
+    faceDim F.val = Module.finrank ℝ (zeroSubspace A (signOfFace A F)) := by
   rw [faceDim_def, vectorSpan_face_eq_zeroSubspace hcent F]
 
 /-- Every finite essential central arrangement in a finite-dimensional space has a unique
@@ -446,7 +446,7 @@ theorem faceDim_eq_finrank_zeroSubspace [Finite ι] {A : ι → (V →ₗ[ℝ] �
 theorem card_faceOfDim_zero_of_isEssential [Finite ι] [FiniteDimensional ℝ V]
     {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (hcent : IsCentral A) (hess : IsEssential A) :
     Fintype.card (FaceOfDim A 0) = 1 := by
-  have hzero_dim : faceDim (faceAt A (0 : V)).1 = 0 := by
+  have hzero_dim : faceDim (faceAt A (0 : V)).val = 0 := by
     rw [faceDim_eq_finrank_zeroSubspace hcent, signOfFace_faceAt,
       show zeroSubspace A (signVector A (0 : V)) = ⊥ from le_antisymm
         (fun v hv ↦ hess ▸ (Submodule.mem_iInf _).mpr fun i ↦ (mem_zeroSubspace_iff ..).mp hv i
@@ -454,9 +454,9 @@ theorem card_faceOfDim_zero_of_isEssential [Finite ι] [FiniteDimensional ℝ V]
       finrank_bot]
   rw [Fintype.card_eq_one_iff]
   refine ⟨⟨faceAt A (0 : V), hzero_dim⟩, fun F ↦ FaceOfDim.ext ?_⟩
-  obtain ⟨x, hx⟩ := F.1.2.1
-  have hzs : zeroSubspace A (signOfFace A F.1) = ⊥ := Submodule.finrank_eq_zero.mp <| by
-    rw [← faceDim_eq_finrank_zeroSubspace hcent, F.2]
+  obtain ⟨x, hx⟩ := F.val.property.1
+  have hzs : zeroSubspace A (signOfFace A F.val) = ⊥ := Submodule.finrank_eq_zero.mp <| by
+    rw [← faceDim_eq_finrank_zeroSubspace hcent, F.property]
   have hx0 : x = 0 := (Submodule.mem_bot ℝ).mp <| hzs ▸ (mem_zeroSubspace_iff ..).mpr fun i hi ↦ by
     simpa [signVector_apply, eval_eq_of_isCentral hcent] using
       (congrFun (signOfFace_eq_signVector hx) i).symm.trans hi
@@ -525,26 +525,27 @@ private lemma card_faceOfDim_one_eq_two_mul [Finite ι] [FiniteDimensional ℝ V
     {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (hcent : IsCentral A) (hess : IsEssential A)
     (lines : Finset (Submodule ℝ V)) (hLdim : ∀ L ∈ lines, Module.finrank ℝ L = 1)
     (hLflat : ∀ L ∈ lines, (⨅ (i : ι) (_ : L ≤ LinearMap.ker (A i).1), LinearMap.ker (A i).1) = L)
-    (hFmem : ∀ F : FaceOfDim A 1, zeroSubspace A (signOfFace A F.1) ∈ lines) :
+    (hFmem : ∀ F : FaceOfDim A 1, zeroSubspace A (signOfFace A F.val) ∈ lines) :
     Fintype.card (FaceOfDim A 1) = 2 * lines.card := by
   classical
-  have hrep : ∀ L : lines, ∃ v : V, v ∈ L.1 ∧ v ≠ 0 := fun L ↦
+  have hrep : ∀ L : lines, ∃ v : V, v ∈ L.val ∧ v ≠ 0 := fun L ↦
     Submodule.exists_mem_ne_zero_of_ne_bot fun hb ↦ by
-      have := hLdim L.1 L.2; rw [hb, finrank_bot] at this; omega
+      have := hLdim L.val L.property; rw [hb, finrank_bot] at this; omega
   let vec : lines → V := fun L ↦ (hrep L).choose
-  have hspan : ∀ L : lines, ℝ ∙ vec L = L.1 := fun L ↦ Submodule.eq_of_le_of_finrank_eq
+  have hspan : ∀ L : lines, ℝ ∙ vec L = L.val := fun L ↦ Submodule.eq_of_le_of_finrank_eq
     ((Submodule.span_singleton_le_iff_mem _ _).mpr (hrep L).choose_spec.1)
-    (by rw [finrank_span_singleton (hrep L).choose_spec.2, hLdim L.1 L.2])
+    (by rw [finrank_span_singleton (hrep L).choose_spec.2, hLdim L.val L.property])
   have hzs_vec : ∀ (L : lines) (b : Bool),
-      zeroSubspace A (signVector A (if b then vec L else -vec L)) = L.1 := fun L b ↦ by
-    rw [← hLflat L.1 L.2]; ext v
+      zeroSubspace A (signVector A (if b then vec L else -vec L)) = L.val := fun L b ↦ by
+    rw [← hLflat L.val L.property]; ext v
     rw [mem_zeroSubspace_iff, Submodule.mem_iInf]; refine forall_congr' fun i ↦ ?_
     rw [Submodule.mem_iInf, LinearMap.mem_ker, signVector_apply, eval_eq_of_isCentral hcent,
       sign_eq_zero_iff, ← hspan L, Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
     cases b <;> simp
   let mkRay : lines × Bool → FaceOfDim A 1 := fun p ↦
     ⟨faceAt A (if p.2 then vec p.1 else -vec p.1), by
-      rw [faceDim_eq_finrank_zeroSubspace hcent, signOfFace_faceAt, hzs_vec, hLdim p.1.1 p.1.2]⟩
+      rw [faceDim_eq_finrank_zeroSubspace hcent, signOfFace_faceAt, hzs_vec, hLdim p.1.val
+          p.1.property]⟩
   have hbij : Function.Bijective mkRay := by
     constructor
     · rintro ⟨L₁, b₁⟩ ⟨L₂, b₂⟩ hEq
@@ -561,18 +562,18 @@ private lemma card_faceOfDim_one_eq_two_mul [Finite ι] [FiniteDimensional ℝ V
         (exfalso; simp only [Bool.false_eq_true, ↓reduceIte, map_neg, sign_neg_real] at hsi
          rcases lt_or_gt_of_ne hi with h | h <;>
            [rw [sign_neg h] at hsi; rw [sign_pos h] at hsi] <;> exact absurd hsi (by decide))
-    · intro F; obtain ⟨x, hx⟩ := F.1.2.1
-      let L : lines := ⟨zeroSubspace A (signOfFace A F.1), hFmem F⟩
-      have hx_mem : x ∈ L.1 := (mem_zeroSubspace_iff ..).mpr fun i hi ↦ by
+    · intro F; obtain ⟨x, hx⟩ := F.val.property.1
+      let L : lines := ⟨zeroSubspace A (signOfFace A F.val), hFmem F⟩
+      have hx_mem : x ∈ L.val := (mem_zeroSubspace_iff ..).mpr fun i hi ↦ by
         simpa [signVector_apply, eval_eq_of_isCentral hcent] using
           (congrFun (signOfFace_eq_signVector hx) i).symm.trans hi
       have hx0 : x ≠ 0 := by
         rintro rfl
-        have hzs : L.1 = ⊥ := le_antisymm (fun v hv ↦ hess ▸ (Submodule.mem_iInf _).mpr fun i ↦
+        have hzs : L.val = ⊥ := le_antisymm (fun v hv ↦ hess ▸ (Submodule.mem_iInf _).mpr fun i ↦
           (mem_zeroSubspace_iff ..).mp hv i (by
             rw [signOfFace_eq_signVector hx, signVector_apply, eval_eq_of_isCentral hcent,
               map_zero, sign_zero])) bot_le
-        have h1 := hLdim L.1 L.2; rw [hzs, finrank_bot] at h1; omega
+        have h1 := hLdim L.val L.property; rw [hzs, finrank_bot] at h1; omega
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp ((hspan L).symm ▸ hx_mem)
       have hc0 : c ≠ 0 := fun h ↦ hx0 (by rw [← hc, h, zero_smul])
       rcases lt_or_gt_of_ne hc0 with hlt | hgt
@@ -605,11 +606,11 @@ private lemma card_faceOfDim_two_of_dim_two [Fintype ι] {A : ι → (V →ₗ[�
         (fun v hv ↦ (Submodule.mem_iInf _).mpr fun _ ↦ (Submodule.mem_iInf _).mpr fun h ↦ h hv)
       rw [Submodule.mem_iInf] at hv; exact (Submodule.mem_iInf _).mp (hv i) le_rfl
     · intro F
-      have h1F : Module.finrank ℝ (zeroSubspace A (signOfFace A F.1)) = 1 := by
-        rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.2]
-      obtain ⟨i, hi⟩ : ∃ i : ι, signOfFace A F.1 i = 0 := by
+      have h1F : Module.finrank ℝ (zeroSubspace A (signOfFace A F.val)) = 1 := by
+        rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.property]
+      obtain ⟨i, hi⟩ : ∃ i : ι, signOfFace A F.val i = 0 := by
         by_contra hno; push Not at hno
-        have htop : zeroSubspace A (signOfFace A F.1) = ⊤ :=
+        have htop : zeroSubspace A (signOfFace A F.val) = ⊤ :=
           eq_top_iff.mpr fun _ _ ↦ (mem_zeroSubspace_iff ..).mpr fun i hi ↦ (hno i hi).elim
         rw [htop, finrank_top, hdim] at h1F; omega
       exact Finset.mem_image.mpr ⟨i, Finset.mem_univ i,
@@ -662,25 +663,25 @@ theorem card_faceOfDim_one_dim_three [Fintype ι] {A : ι → (V →ₗ[ℝ] ℝ
     exact ⟨(Submodule.mem_iInf _).mp (hv i) inf_le_left,
       (Submodule.mem_iInf _).mp (hv j) inf_le_right⟩
   · intro F
-    have hL1 : Module.finrank ℝ (zeroSubspace A (signOfFace A F.1)) = 1 := by
-      rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.2]
+    have hL1 : Module.finrank ℝ (zeroSubspace A (signOfFace A F.val)) = 1 := by
+      rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.property]
     obtain ⟨i, j, hij, hi, hj⟩ :
-        ∃ i j : ι, i ≠ j ∧ signOfFace A F.1 i = 0 ∧ signOfFace A F.1 j = 0 := by
+        ∃ i j : ι, i ≠ j ∧ signOfFace A F.val i = 0 ∧ signOfFace A F.val j = 0 := by
       by_contra hno
-      rcases (Finset.univ.filter fun i : ι ↦ signOfFace A F.1 i = 0).eq_empty_or_nonempty with
+      rcases (Finset.univ.filter fun i : ι ↦ signOfFace A F.val i = 0).eq_empty_or_nonempty with
         hempty | ⟨i₀, hi₀⟩
-      · have heq : zeroSubspace A (signOfFace A F.1) = ⊤ := eq_top_iff.mpr fun _ _ ↦
+      · have heq : zeroSubspace A (signOfFace A F.val) = ⊤ := eq_top_iff.mpr fun _ _ ↦
           (mem_zeroSubspace_iff ..).mpr fun j hj ↦
             (Finset.notMem_empty j (hempty ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)).elim
         rw [heq, finrank_top, hdim] at hL1; omega
-      · have heq : zeroSubspace A (signOfFace A F.1) = LinearMap.ker (A i₀).1 := le_antisymm
+      · have heq : zeroSubspace A (signOfFace A F.val) = LinearMap.ker (A i₀).1 := le_antisymm
           (fun v hv ↦ (mem_zeroSubspace_iff ..).mp hv i₀ (Finset.mem_filter.mp hi₀).2)
           (fun v hv ↦ (mem_zeroSubspace_iff ..).mpr fun j hj ↦ by
             have hjeq : j = i₀ := by
               by_contra hji; exact hno ⟨j, i₀, hji, hj, (Finset.mem_filter.mp hi₀).2⟩
             subst hjeq; exact hv)
         rw [heq, finrank_ker_dim_three hdim hsimple.2.1 i₀] at hL1; omega
-    have hLeq : zeroSubspace A (signOfFace A F.1) =
+    have hLeq : zeroSubspace A (signOfFace A F.val) =
         LinearMap.ker (A i).1 ⊓ LinearMap.ker (A j).1 := Submodule.eq_of_le_of_finrank_eq
       (fun v hv ↦ ⟨(mem_zeroSubspace_iff ..).mp hv i hi, (mem_zeroSubspace_iff ..).mp hv j hj⟩)
       (hL1.trans (finrank_inf_ker_dim_three hdim hsimple hij).symm)
@@ -689,17 +690,17 @@ theorem card_faceOfDim_one_dim_three [Fintype ι] {A : ι → (V →ₗ[ℝ] ℝ
 
 private lemma existsUnique_zero_of_faceDim_two [Finite ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ}
     (hdim : Module.finrank ℝ V = 3) (hsimple : IsSimpleCentral A) (F : FaceOfDim A 2) :
-    ∃! i : ι, signOfFace A F.1 i = 0 := by
+    ∃! i : ι, signOfFace A F.val i = 0 := by
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
-  have h2 : Module.finrank ℝ (zeroSubspace A (signOfFace A F.1)) = 2 := by
-    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.2]
-  obtain ⟨i, hi⟩ : ∃ i : ι, signOfFace A F.1 i = 0 := by
+  have h2 : Module.finrank ℝ (zeroSubspace A (signOfFace A F.val)) = 2 := by
+    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, F.property]
+  obtain ⟨i, hi⟩ : ∃ i : ι, signOfFace A F.val i = 0 := by
     by_contra hno; push Not at hno
-    have htop : zeroSubspace A (signOfFace A F.1) = ⊤ :=
+    have htop : zeroSubspace A (signOfFace A F.val) = ⊤ :=
       eq_top_iff.mpr fun _ _ ↦ (mem_zeroSubspace_iff ..).mpr fun i hi ↦ (hno i hi).elim
     rw [htop, finrank_top, hdim] at h2; omega
   refine ⟨i, hi, fun j hj ↦ ?_⟩; by_contra hji
-  have hfin := Submodule.finrank_mono (show zeroSubspace A (signOfFace A F.1) ≤
+  have hfin := Submodule.finrank_mono (show zeroSubspace A (signOfFace A F.val) ≤
     LinearMap.ker (A j).1 ⊓ LinearMap.ker (A i).1 from fun v hv ↦
       ⟨(mem_zeroSubspace_iff ..).mp hv j hj, (mem_zeroSubspace_iff ..).mp hv i hi⟩)
   rw [h2, finrank_inf_ker_dim_three hdim hsimple hji] at hfin; omega
@@ -707,7 +708,7 @@ private lemma existsUnique_zero_of_faceDim_two [Finite ι] {A : ι → (V →ₗ
 private lemma card_walls_on_hyperplane [Fintype ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ}
     (hdim : Module.finrank ℝ V = 3) (hsimple : IsSimpleCentral A) (hess : IsEssential A) (i : ι)
     [DecidablePred fun L : Submodule ℝ V ↦ L ≤ LinearMap.ker (A i).1] :
-    Fintype.card {F : FaceOfDim A 2 // signOfFace A F.1 i = 0} =
+    Fintype.card {F : FaceOfDim A 2 // signOfFace A F.val i = 0} =
       2 * ((intersectionLines A).filter fun L ↦ L ≤ LinearMap.ker (A i).1).card := by
   classical
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
@@ -719,11 +720,11 @@ private lemma card_walls_on_hyperplane [Fintype ι] {A : ι → (V →ₗ[ℝ] �
       ⟨by rw [intersectionLines_def, Finset.mem_image]
           exact ⟨(i, j), Finset.mem_offDiag.mpr ⟨Finset.mem_univ i, Finset.mem_univ j, hji.symm⟩,
             rfl⟩, inf_le_left⟩
-  have hrep_j : ∀ L : linesOn, ∃ j : ι, j ≠ i ∧ L.1 = W ⊓ LinearMap.ker (A j).1 := fun L ↦ by
-    have ⟨hLin, hLW⟩ := Finset.mem_filter.mp L.2
+  have hrep_j : ∀ L : linesOn, ∃ j : ι, j ≠ i ∧ L.val = W ⊓ LinearMap.ker (A j).1 := fun L ↦ by
+    have ⟨hLin, hLW⟩ := Finset.mem_filter.mp L.property
     rw [intersectionLines_def, Finset.mem_image] at hLin; rcases hLin with ⟨⟨j₁, j₂⟩, hj, hLeq⟩
     have hjne := (Finset.mem_offDiag.mp hj).2.2
-    have hL1 : Module.finrank ℝ L.1 = 1 := hLeq ▸ finrank_inf_ker_dim_three hdim hsimple hjne
+    have hL1 : Module.finrank ℝ L.val = 1 := hLeq ▸ finrank_inf_ker_dim_three hdim hsimple hjne
     by_cases h1 : j₁ = i
     · exact ⟨j₂, by rwa [← h1, ne_comm], Submodule.eq_of_le_of_finrank_eq
         (le_inf hLW (hLeq ▸ inf_le_right))
@@ -732,11 +733,11 @@ private lemma card_walls_on_hyperplane [Fintype ι] {A : ι → (V →ₗ[ℝ] �
         (hL1.trans (finrank_inf_ker_dim_three hdim hsimple (Ne.symm h1)).symm)⟩
   let repIdx : linesOn → ι := fun L ↦ (hrep_j L).choose
   let B : linesOn → (W →ₗ[ℝ] ℝ) × ℝ := fun L ↦ ((A (repIdx L)).1.comp W.subtype, 0)
-  have hkerB : ∀ L : linesOn, (LinearMap.ker (B L).1).map W.subtype = L.1 := fun L ↦ by
+  have hkerB : ∀ L : linesOn, (LinearMap.ker (B L).1).map W.subtype = L.val := fun L ↦ by
     rw [(hrep_j L).choose_spec.2]; ext v
     simp only [Submodule.mem_map, LinearMap.mem_ker, Submodule.coe_subtype, Submodule.mem_inf,
       B, LinearMap.comp_apply]
-    exact ⟨fun ⟨w, hw, hwv⟩ ↦ hwv ▸ ⟨w.2, hw⟩, fun ⟨hvW, hv⟩ ↦ ⟨⟨v, hvW⟩, hv, rfl⟩⟩
+    exact ⟨fun ⟨w, hw, hwv⟩ ↦ hwv ▸ ⟨w.property, hw⟩, fun ⟨hvW, hv⟩ ↦ ⟨⟨v, hvW⟩, hv, rfl⟩⟩
   have hBsimple : IsSimpleCentral B := ⟨fun _ ↦ rfl, fun L h0 ↦
     hsimple.2.2.ne (hrep_j L).choose_spec.1 (ker_eq_of_ker_le_of_ne_zero (hsimple.2.1 i)
       (hsimple.2.1 (repIdx L)) fun v hv ↦ LinearMap.congr_fun h0 ⟨v, hv⟩).symm,
@@ -745,39 +746,41 @@ private lemma card_walls_on_hyperplane [Fintype ι] {A : ι → (V →ₗ[ℝ] �
     rw [isEssential_iff, eq_bot_iff]; intro w hw; rw [Submodule.mem_bot]; apply Subtype.ext
     change (w : V) = 0; rw [← Submodule.mem_bot ℝ, ← hess, Submodule.mem_iInf]; intro j
     by_cases hji : j = i
-    · subst hji; exact w.2
+    · subst hji; exact w.property
     · let Lj : linesOn := ⟨W ⊓ LinearMap.ker (A j).1, hmem_linesOn hji⟩
-      exact ((hkerB Lj ▸ ⟨w, (Submodule.mem_iInf _).mp hw Lj, rfl⟩ : (w : V) ∈ Lj.1)).2
-  let toB : {F : FaceOfDim A 2 // signOfFace A F.1 i = 0} → FaceOfDim B 2 := fun F ↦
-    let x := F.1.1.2.1.choose; have hxF := F.1.1.2.1.choose_spec
+      exact ((hkerB Lj ▸ ⟨w, (Submodule.mem_iInf _).mp hw Lj, rfl⟩ : (w : V) ∈ Lj.val)).2
+  let toB : {F : FaceOfDim A 2 // signOfFace A F.val i = 0} → FaceOfDim B 2 := fun F ↦
+    let x := F.val.val.property.1.choose; have hxF := F.val.val.property.1.choose_spec
     have hxW : x ∈ W := by
       simpa [W, signVector_apply, eval_eq_of_isCentral hsimple.1] using
-        (congrFun (signOfFace_eq_signVector hxF) i).symm.trans F.2
+        (congrFun (signOfFace_eq_signVector hxF) i).symm.trans F.property
     ⟨faceAt B ⟨x, hxW⟩, by
       rw [faceDim_eq_finrank_zeroSubspace hBsimple.1, signOfFace_faceAt]
       have htop : zeroSubspace B (signVector B ⟨x, hxW⟩) = ⊤ := eq_top_iff.mpr fun _ _ ↦
         (mem_zeroSubspace_iff ..).mpr fun L hL ↦ absurd
-          ((existsUnique_zero_of_faceDim_two hdim hsimple F.1).unique (by
+          ((existsUnique_zero_of_faceDim_two hdim hsimple F.val).unique (by
             rw [signOfFace_eq_signVector hxF]
-            simpa [B, signVector_apply, eval_eq_of_isCentral hsimple.1] using hL) F.2)
+            simpa [B, signVector_apply, eval_eq_of_isCentral hsimple.1] using hL) F.property)
           (hrep_j L).choose_spec.1
       rw [htop, finrank_top, hWdim]⟩
   have hbij : Function.Bijective toB := by
     refine ⟨fun F₁ F₂ hEq ↦ Subtype.ext <| FaceOfDim.ext ?_, fun G ↦ ?_⟩
     · have hsignB := (faceAt_eq_iff B _ _).mp (congrArg Subtype.val hEq)
-      rw [← faceAt_eq_of_mem F₁.1.1.2.1.choose_spec, ← faceAt_eq_of_mem F₂.1.1.2.1.choose_spec,
+      rw [← faceAt_eq_of_mem F₁.val.val.property.1.choose_spec, ← faceAt_eq_of_mem
+          F₂.val.val.property.1.choose_spec,
         faceAt_eq_iff]
-      have hxW : ∀ (F : {F : FaceOfDim A 2 // signOfFace A F.1 i = 0}),
-          F.1.1.2.1.choose ∈ W := fun F ↦ by
+      have hxW : ∀ (F : {F : FaceOfDim A 2 // signOfFace A F.val i = 0}),
+          F.val.val.property.1.choose ∈ W := fun F ↦ by
         simpa [W, signVector_apply, eval_eq_of_isCentral hsimple.1] using
-          (congrFun (signOfFace_eq_signVector F.1.1.2.1.choose_spec) i).symm.trans F.2
+          (congrFun (signOfFace_eq_signVector F.val.val.property.1.choose_spec) i).symm.trans
+              F.property
       funext j; by_cases hji : j = i
       · subst hji
         simp [signVector_apply, eval_eq_of_isCentral hsimple.1,
           LinearMap.mem_ker.mp (hxW F₁), LinearMap.mem_ker.mp (hxW F₂)]
       · let Lj : linesOn := ⟨W ⊓ LinearMap.ker (A j).1, hmem_linesOn hji⟩
         obtain ⟨c, hc⟩ := exists_smul_eq_of_ker_le (hBsimple.2.1 Lj)
-          (g := (A j).1.comp W.subtype) fun u hu ↦ ((hkerB Lj ▸ ⟨u, hu, rfl⟩ : (u : V) ∈ Lj.1)).2
+          (g := (A j).1.comp W.subtype) fun u hu ↦ ((hkerB Lj ▸ ⟨u, hu, rfl⟩ : (u : V) ∈ Lj.val)).2
         have hcr := congrFun hsignB Lj
         simp only [signVector_apply, eval_eq_of_isCentral hsimple.1,
           eval_eq_of_isCentral hBsimple.1] at hcr ⊢
@@ -786,29 +789,30 @@ private lemma card_walls_on_hyperplane [Fintype ι] {A : ι → (V →ₗ[ℝ] �
         simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.smul_apply,
           smul_eq_mul] at hc1 hc2
         rw [hc1, hc2, sign_mul, sign_mul, hcr]
-    · obtain ⟨w, hwG⟩ := G.1.2.1
+    · obtain ⟨w, hwG⟩ := G.val.property.1
       have hzs : zeroSubspace A (signVector A (w : V)) = W := le_antisymm
         (fun u hu ↦ (mem_zeroSubspace_iff ..).mp hu i (by
-          simp [signVector_apply, eval_eq_of_isCentral hsimple.1, LinearMap.mem_ker.mp w.2]))
+          simp [signVector_apply, eval_eq_of_isCentral hsimple.1, LinearMap.mem_ker.mp w.property]))
         (fun u hu ↦ (mem_zeroSubspace_iff ..).mpr fun j hj ↦ by
           by_cases hji : j = i
           · subst hji; exact hu
           · exfalso; let Lj : linesOn := ⟨W ⊓ LinearMap.ker (A j).1, hmem_linesOn hji⟩
             have hwLj : (w : V) ∈ W ⊓ LinearMap.ker (A (repIdx Lj)).1 := (hrep_j Lj).choose_spec.2 ▸
-              ⟨w.2, by simpa [signVector_apply, eval_eq_of_isCentral hsimple.1] using hj⟩
+              ⟨w.property, by simpa [signVector_apply, eval_eq_of_isCentral hsimple.1] using hj⟩
             have hfin := Submodule.finrank_mono
-              (show zeroSubspace B (signOfFace B G.1) ≤ LinearMap.ker (B Lj).1 from fun u hu ↦
+              (show zeroSubspace B (signOfFace B G.val) ≤ LinearMap.ker (B Lj).1 from fun u hu ↦
                 (mem_zeroSubspace_iff ..).mp hu Lj (by
                   rw [signOfFace_eq_signVector hwG]
                   simpa [B, signVector_apply, eval_eq_of_isCentral hsimple.1] using hwLj.2))
-            rw [← faceDim_eq_finrank_zeroSubspace hBsimple.1, G.2] at hfin
+            rw [← faceDim_eq_finrank_zeroSubspace hBsimple.1, G.property] at hfin
             have := finrank_ker_eq_pred (hBsimple.2.1 Lj); omega)
       refine ⟨⟨⟨faceAt A (w : V), by
         rw [faceDim_eq_finrank_zeroSubspace hsimple.1, signOfFace_faceAt, hzs, hWdim]⟩, by
         rw [signOfFace_faceAt]
-        simp [signVector_apply, eval_eq_of_isCentral hsimple.1, LinearMap.mem_ker.mp w.2]⟩, ?_⟩
+        simp [signVector_apply, eval_eq_of_isCentral hsimple.1, LinearMap.mem_ker.mp w.property]⟩,
+            ?_⟩
       apply FaceOfDim.ext; dsimp only [toB]
-      have hx_sign := (mem_faceOfPoint_iff A (w : V) _).mp (faceAt A (w : V)).2.1.choose_spec
+      have hx_sign := (mem_faceOfPoint_iff A (w : V) _).mp (faceAt A (w : V)).property.1.choose_spec
       rw [← faceAt_eq_of_mem hwG, faceAt_eq_iff]; funext L
       simpa [B, signVector_apply, eval_eq_of_isCentral hsimple.1,
         eval_eq_of_isCentral hBsimple.1] using congrFun hx_sign (repIdx L)
@@ -825,11 +829,11 @@ theorem card_faceOfDim_two_dim_three [Fintype ι] {A : ι → (V →ₗ[ℝ] ℝ
   classical
   let wallIdx : FaceOfDim A 2 → ι := fun F ↦
     (existsUnique_zero_of_faceDim_two hdim hsimple F).choose
-  have hwall_iff : ∀ (F : FaceOfDim A 2) (i : ι), wallIdx F = i ↔ signOfFace A F.1 i = 0 :=
+  have hwall_iff : ∀ (F : FaceOfDim A 2) (i : ι), wallIdx F = i ↔ signOfFace A F.val i = 0 :=
     fun F i ↦ ⟨fun h ↦ h ▸ (existsUnique_zero_of_faceDim_two hdim hsimple F).choose_spec.1,
       fun hi ↦ ((existsUnique_zero_of_faceDim_two hdim hsimple F).choose_spec.2 i hi).symm⟩
   have hsum_fib : Fintype.card (FaceOfDim A 2) =
-      ∑ i : ι, Fintype.card {F : FaceOfDim A 2 // signOfFace A F.1 i = 0} := by
+      ∑ i : ι, Fintype.card {F : FaceOfDim A 2 // signOfFace A F.val i = 0} := by
     rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise (f := wallIdx) (t := Finset.univ)
       fun _ _ ↦ Finset.mem_univ _]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -867,24 +871,24 @@ private lemma finrank_le_finrank_iInf_ker_add_card [FiniteDimensional ℝ V]
 private lemma card_adj_chambers_le_two [Finite ι] [DecidableEq ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ}
     (hdim : Module.finrank ℝ V = 3) (hsimple : IsSimpleCentral A) (W : FaceOfDim A 2)
     [DecidablePred fun C : FaceOfDim A 3 ↦
-      ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0] :
+      ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0] :
     (Finset.univ.filter fun C : FaceOfDim A 3 ↦
-      ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0).card ≤ 2 := by
+      ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0).card ≤ 2 := by
   classical
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
-  have hC_nz : ∀ (C : FaceOfDim A 3) (i : ι), signOfFace A C.1 i ≠ 0 := fun C i hi ↦ by
-    have hfin := Submodule.finrank_mono (show zeroSubspace A (signOfFace A C.1) ≤
+  have hC_nz : ∀ (C : FaceOfDim A 3) (i : ι), signOfFace A C.val i ≠ 0 := fun C i hi ↦ by
+    have hfin := Submodule.finrank_mono (show zeroSubspace A (signOfFace A C.val) ≤
       LinearMap.ker (A i).1 from fun v hv ↦ (mem_zeroSubspace_iff ..).mp hv i hi)
-    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, C.2,
+    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, C.property,
       finrank_ker_dim_three hdim hsimple.2.1 i] at hfin; omega
   obtain ⟨i₀, hi₀, -⟩ := existsUnique_zero_of_faceDim_two hdim hsimple W
-  have hinj : Set.InjOn (fun C : FaceOfDim A 3 ↦ signOfFace A C.1)
+  have hinj : Set.InjOn (fun C : FaceOfDim A 3 ↦ signOfFace A C.val)
       (Finset.univ.filter fun C : FaceOfDim A 3 ↦
-        ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0) :=
+        ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0) :=
     fun _ _ _ _ hEq ↦ FaceOfDim.ext (signOfFace_injective A hEq)
   rw [← Finset.card_image_of_injOn hinj]
-  refine (Finset.card_le_card (t := ({Function.update (signOfFace A W.1) i₀ 1,
-      Function.update (signOfFace A W.1) i₀ (-1)} : Finset (ι → SignType))) ?_).trans
+  refine (Finset.card_le_card (t := ({Function.update (signOfFace A W.val) i₀ 1,
+      Function.update (signOfFace A W.val) i₀ (-1)} : Finset (ι → SignType))) ?_).trans
     Finset.card_le_two
   intro τ hτ; rcases Finset.mem_image.mp hτ with ⟨C, hC, rfl⟩
   rcases (Finset.mem_filter.mp hC).2 with ⟨i, hi⟩
@@ -892,23 +896,23 @@ private lemma card_adj_chambers_le_two [Finite ι] [DecidableEq ι] {A : ι → 
     by_contra hne; have h := congrFun hi i₀
     rw [Function.update_of_ne (Ne.symm hne), hi₀] at h; exact hC_nz C i₀ h.symm
   subst hii₀; rw [Finset.mem_insert, Finset.mem_singleton]
-  cases hci : signOfFace A C.1 i with
+  cases hci : signOfFace A C.val i with
   | zero => exact (hC_nz C i hci).elim
   | pos => left; funext j; by_cases hji : j = i <;> simp [hji, hci, hi]
   | neg => right; funext j; by_cases hji : j = i <;> simp [hji, hci, hi]
 
 private lemma exists_wall_of_minimal_defining [Finite ι] [DecidableEq ι]
     {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (hdim : Module.finrank ℝ V = 3) (hsimple : IsSimpleCentral A)
-    {C : FaceOfDim A 3} {x₀ : V} (hx₀ : x₀ ∈ C.1.1) {I : Finset ι} {i : ι} (hiI : i ∈ I)
+    {C : FaceOfDim A 3} {x₀ : V} (hx₀ : x₀ ∈ C.val.val) {I : Finset ι} {i : ι} (hiI : i ∈ I)
     (g : ι → (V →ₗ[ℝ] ℝ)) (hg_ker : ∀ j, LinearMap.ker (g j) = LinearMap.ker (A j).1)
-    (hg_pos_iff : ∀ j x, 0 < g j x ↔ signVector A x j = signOfFace A C.1 j)
-    (hC_nz : ∀ j, signOfFace A C.1 j ≠ 0)
+    (hg_pos_iff : ∀ j x, 0 < g j x ↔ signVector A x j = signOfFace A C.val j)
+    (hC_nz : ∀ j, signOfFace A C.val j ≠ 0)
     (hI_def : ∀ x : V, (∀ k ∈ I, 0 < g k x) → ∀ j : ι, 0 < g j x)
     (hnot_def : ¬ ∀ x : V, (∀ k ∈ I.erase i, 0 < g k x) → ∀ j : ι, 0 < g j x) :
-    ∃ W : FaceOfDim A 2, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0 := by
+    ∃ W : FaceOfDim A 2, signOfFace A W.val = Function.update (signOfFace A C.val) i 0 := by
   classical
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
-  let σ := signOfFace A C.1
+  let σ := signOfFace A C.val
   have hx₀_pos : ∀ j, 0 < g j x₀ := fun j ↦
     (hg_pos_iff j x₀).mpr (congrFun (signOfFace_eq_signVector hx₀).symm j)
   push Not at hnot_def; obtain ⟨y, hyI, j₀, hj₀⟩ := hnot_def
@@ -982,19 +986,19 @@ private lemma card_adj_walls_ge_three [Finite ι] [DecidableEq ι] {A : ι → (
     (hdim : Module.finrank ℝ V = 3) (hsimple : IsSimpleCentral A) (hess : IsEssential A)
     (C : FaceOfDim A 3)
     [DecidablePred fun W : FaceOfDim A 2 ↦
-      ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0] :
+      ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0] :
     3 ≤ (Finset.univ.filter fun W : FaceOfDim A 2 ↦
-      ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0).card := by
+      ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0).card := by
   classical
   have := Fintype.ofFinite ι
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
-  let σ := signOfFace A C.1
+  let σ := signOfFace A C.val
   have hC_nz : ∀ i : ι, σ i ≠ 0 := fun i hi ↦ by
     have hfin := Submodule.finrank_mono (show zeroSubspace A σ ≤ LinearMap.ker (A i).1 from
       fun v hv ↦ (mem_zeroSubspace_iff ..).mp hv i hi)
-    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, C.2,
+    rw [← faceDim_eq_finrank_zeroSubspace hsimple.1, C.property,
       finrank_ker_dim_three hdim hsimple.2.1 i] at hfin; omega
-  obtain ⟨x₀, hx₀⟩ := C.1.2.1
+  obtain ⟨x₀, hx₀⟩ := C.val.property.1
   let g : ι → (V →ₗ[ℝ] ℝ) := fun i ↦ if σ i = 1 then (A i).1 else -(A i).1
   have hg_ker : ∀ i, LinearMap.ker (g i) = LinearMap.ker (A i).1 := fun i ↦ by
     dsimp only [g]; split_ifs <;> [rfl; (ext v; simp [LinearMap.mem_ker])]
@@ -1025,7 +1029,7 @@ private lemma card_adj_walls_ge_three [Finite ι] [DecidableEq ι] {A : ι → (
         (((Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp hvI i)) hi)
       rw [map_add, map_smul, hvi, smul_zero, add_zero]; exact hx₀_pos i) j
     rw [map_add, map_smul, smul_eq_mul, div_mul_cancel₀ _ hjv] at hxtj; linarith
-  have hwall_of_mem : ∀ i ∈ I, ∃ W : FaceOfDim A 2, signOfFace A W.1 = Function.update σ i 0 :=
+  have hwall_of_mem : ∀ i ∈ I, ∃ W : FaceOfDim A 2, signOfFace A W.val = Function.update σ i 0 :=
     fun i hiI ↦ exists_wall_of_minimal_defining hdim hsimple hx₀ hiI g hg_ker hg_pos_iff hC_nz
       hI_def fun hdef ↦ by
         have hle := hI_min (I.erase i) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdef⟩)
@@ -1034,11 +1038,11 @@ private lemma card_adj_walls_ge_three [Finite ι] [DecidableEq ι] {A : ι → (
   let wOf : ι → FaceOfDim A 2 := fun i ↦
     if hi : i ∈ I then (hwall_of_mem i hi).choose
     else (hwall_of_mem hIne.choose hIne.choose_spec).choose
-  have hwOf_sign : ∀ i ∈ I, signOfFace A (wOf i).1 = Function.update σ i 0 := fun i hi ↦ by
+  have hwOf_sign : ∀ i ∈ I, signOfFace A (wOf i).val = Function.update σ i 0 := fun i hi ↦ by
     simp only [wOf, hi, ↓reduceDIte]; exact (hwall_of_mem i hi).choose_spec
   have hwOf_inj : Set.InjOn wOf I := fun i₁ hi₁ i₂ hi₂ hEq ↦ by
     by_contra hne
-    have h0 : signOfFace A (wOf i₁).1 i₁ = 0 := by rw [hwOf_sign i₁ hi₁, Function.update_self]
+    have h0 : signOfFace A (wOf i₁).val i₁ = 0 := by rw [hwOf_sign i₁ hi₁, Function.update_self]
     rw [hEq, hwOf_sign i₂ hi₂, Function.update_of_ne hne] at h0; exact hC_nz i₁ h0
   calc 3 ≤ I.card := hI_ge3
     _ = (I.image wOf).card := (Finset.card_image_of_injOn hwOf_inj).symm
@@ -1054,7 +1058,7 @@ theorem three_mul_card_chambers_le_two_mul_card_walls [Finite ι] {A : ι → (V
     3 * Fintype.card (FaceOfDim A 3) ≤ 2 * Fintype.card (FaceOfDim A 2) := by
   classical
   let adj : FaceOfDim A 3 → FaceOfDim A 2 → Prop := fun C W ↦
-    ∃ i : ι, signOfFace A W.1 = Function.update (signOfFace A C.1) i 0
+    ∃ i : ι, signOfFace A W.val = Function.update (signOfFace A C.val) i 0
   have hlow : 3 * Fintype.card (FaceOfDim A 3) ≤
       ∑ C : FaceOfDim A 3, (Finset.univ.filter fun W : FaceOfDim A 2 ↦ adj C W).card :=
     (by simp [mul_comm] : 3 * Fintype.card (FaceOfDim A 3) = ∑ _C : FaceOfDim A 3, 3).trans_le
@@ -1235,18 +1239,18 @@ theorem melchior_inequality_lineArrangement
   classical
   have h𝒜' := (isProjectiveLineArrangement_iff 𝒜).mp h𝒜
   let A : 𝒜 → ((Fin 3 → ℝ) →ₗ[ℝ] ℝ) × ℝ := fun L ↦
-    (realDualForm (exists_dualLine_eq_of_finrank_two (h𝒜' L.1 L.2)).choose, 0)
-  have hker : ∀ L : 𝒜, LinearMap.ker (A L).1 = L.1.submodule := fun L ↦ by
+    (realDualForm (exists_dualLine_eq_of_finrank_two (h𝒜' L.val L.property)).choose, 0)
+  have hker : ∀ L : 𝒜, LinearMap.ker (A L).1 = L.val.submodule := fun L ↦ by
     dsimp only [A]
     rw [ker_realDualForm_eq_submodule_dualLine,
-      ← (exists_dualLine_eq_of_finrank_two (h𝒜' L.1 L.2)).choose_spec]
+      ← (exists_dualLine_eq_of_finrank_two (h𝒜' L.val L.property)).choose_spec]
   have hsub_le : ∀ (p : ℙ ℝ (Fin 3 → ℝ)) (L : Subspace ℝ (Fin 3 → ℝ)),
       p.submodule ≤ L.submodule ↔ p ∈ L := fun p L ↦ by
     rw [p.submodule_eq, Submodule.span_singleton_le_iff_mem,
       Subspace.mem_submodule_iff L p.rep_ne_zero, p.mk_rep]
   have hsimple : HyperplaneArrangement.IsSimpleCentral A := ⟨fun _ ↦ rfl, fun L h0 ↦ by
-    have h2 := h𝒜' L.1 L.2
-    rw [show L.1.submodule = ⊤ by rw [← hker L, h0]; exact LinearMap.ker_zero, finrank_top,
+    have h2 := h𝒜' L.val L.property
+    rw [show L.val.submodule = ⊤ by rw [← hker L, h0]; exact LinearMap.ker_zero, finrank_top,
       Module.finrank_fin_fun] at h2; omega,
     fun L₁ L₂ hEq ↦ Subtype.ext <| Subspace.submodule.injective <| by
       dsimp only at hEq; rwa [← hker L₁, ← hker L₂]⟩
@@ -1258,9 +1262,9 @@ theorem melchior_inequality_lineArrangement
   have hmult_eq : ∀ p : ℙ ℝ (Fin 3 → ℝ),
       HyperplaneArrangement.lineMultiplicity A p.submodule = pointMultiplicity 𝒜 p := fun p ↦ by
     rw [HyperplaneArrangement.lineMultiplicity_def, pointMultiplicity_def]
-    refine Finset.card_bij (fun (L : 𝒜) _ ↦ L.1)
+    refine Finset.card_bij (fun (L : 𝒜) _ ↦ L.val)
       (fun L hL ↦ Finset.mem_filter.mpr
-        ⟨L.2, (hsub_le p L.1).mp (hker L ▸ (Finset.mem_filter.mp hL).2)⟩)
+        ⟨L.property, (hsub_le p L.val).mp (hker L ▸ (Finset.mem_filter.mp hL).2)⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun L hL ↦ ?_)
     rcases Finset.mem_filter.mp hL with ⟨hL𝒜, hpL⟩
     exact ⟨⟨L, hL𝒜⟩, Finset.mem_filter.mpr
@@ -1270,14 +1274,15 @@ theorem melchior_inequality_lineArrangement
     ext M; rw [HyperplaneArrangement.intersectionLines_def, Finset.mem_image, Finset.mem_image]
     constructor
     · rintro ⟨⟨L₁, L₂⟩, h12, rfl⟩
-      have hne : L₁.1 ≠ L₂.1 := fun h ↦ (Finset.mem_offDiag.mp h12).2.2 (Subtype.ext h)
-      have hdim1 := finrank_inf_submodule_eq_one (h𝒜' L₁.1 L₁.2) (h𝒜' L₂.1 L₂.2) hne
+      have hne : L₁.val ≠ L₂.val := fun h ↦ (Finset.mem_offDiag.mp h12).2.2 (Subtype.ext h)
+      have hdim1 := finrank_inf_submodule_eq_one (h𝒜' L₁.val L₁.property)
+          (h𝒜' L₂.val L₂.property) hne
       obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-        (p := L₁.1.submodule ⊓ L₂.1.submodule) fun hb ↦ by rw [hb, finrank_bot] at hdim1; omega
+        (p := L₁.val.submodule ⊓ L₂.val.submodule) fun hb ↦ by rw [hb, finrank_bot] at hdim1; omega
       refine ⟨mk ℝ v hv0, (mem_singularPoints_iff h𝒜 _).mpr
-        ((two_le_pointMultiplicity_iff 𝒜 _).mpr ⟨L₁.1, L₁.2, L₂.1, L₂.2, hne,
-          (Subspace.mem_submodule_iff L₁.1 hv0).mp hv.1,
-          (Subspace.mem_submodule_iff L₂.1 hv0).mp hv.2⟩), ?_⟩
+        ((two_le_pointMultiplicity_iff 𝒜 _).mpr ⟨L₁.val, L₁.property, L₂.val, L₂.property, hne,
+          (Subspace.mem_submodule_iff L₁.val hv0).mp hv.1,
+          (Subspace.mem_submodule_iff L₂.val hv0).mp hv.2⟩), ?_⟩
       rw [hker L₁, hker L₂]
       exact Submodule.eq_of_le_of_finrank_eq
         (by rw [submodule_mk, Submodule.span_singleton_le_iff_mem]; exact hv)
@@ -1333,7 +1338,7 @@ theorem melchior_inequality_affinePoints
   have hnc_proj : ¬ Projectivization.IsCollinear
       ((S.image affineEmbed : Finset (ℙ ℝ (Fin 3 → ℝ))) : Set (ℙ ℝ (Fin 3 → ℝ))) := by
     intro hcol; rcases (IsCollinear_iff _).mp hcol with ⟨M, -, hM2, hSM⟩
-    obtain ⟨p₀, hp₀⟩ : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun he ↦
+    obtain ⟨p₀, hp₀⟩ : S.Nonempty := Finset.ne_empty_iff_nonempty.mp fun he ↦
       hnc (by rw [he, Finset.coe_empty]; exact collinear_empty ℝ (ℝ × ℝ))
     let lift : (ℝ × ℝ) →ₗ[ℝ] (Fin 3 → ℝ) :=
       { toFun := fun v ↦ ![v.1, v.2, 0],

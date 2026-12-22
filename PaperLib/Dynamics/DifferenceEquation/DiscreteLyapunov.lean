@@ -83,6 +83,11 @@ principles of Elaydi (*An Introduction to Difference Equations*, 2005) and Stuar
   `Dynamics.isDiscreteGloballyAsymptoticallyStable_discontinuousContraction`,
   `Dynamics.strictLyapunov_not_convergent_of_discontinuous`,
   `Dynamics.strictLyapunov_not_convergent_of_not_cobounded`.
+
+## References
+
+* Manh Tuan Hoang, *Nonstandard finite difference methods preserving general quadratic Lyapunov
+  functions*, arXiv:2312.01471 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

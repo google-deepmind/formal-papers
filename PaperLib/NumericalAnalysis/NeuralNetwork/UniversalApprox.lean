@@ -65,6 +65,9 @@ approximation on compact sets by depth-2 feedforward ReLU artificial neural netw
   no. 6, 861–867.
 * A. Pinkus, *Approximation theory of the MLP model in neural networks*, Acta Numerica **8**
   (1999), 143–195.
+* Davide Murari, Erik Jansson, Chris Budd OBE, Carola-Bibiane Schönlieb, *Learning
+  piecewise-smooth dynamical systems*, arXiv:2608.19785 (2026) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -257,7 +260,7 @@ private lemma exists_mvPolynomial_approx_compact {d : ℕ}
   let fK : C(K, ℝ) := ⟨fun x : K ↦ f x, continuousOn_iff_continuous_domRestrict.mp hf⟩
   let evalHom : MvPolynomial (Fin d) ℝ →ₐ[ℝ] C(K, ℝ) :=
     { toFun := fun p ↦ ⟨fun x : K ↦ MvPolynomial.eval (x : EuclideanSpace ℝ (Fin d)).ofLp p,
-        (continuous_mvPolyEval p).comp continuous_subtype_val⟩
+        (continuous_mvPolyEval p).comp continuous_subtypeVal⟩
       map_one' := by ext x; simp
       map_mul' := fun p q ↦ by ext x; simp
       map_zero' := by ext x; simp
@@ -279,7 +282,7 @@ private lemma exists_mvPolynomial_approx_compact {d : ℕ}
     ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints A hsep fK ε hε
   refine ⟨p, fun x hx ↦ ?_⟩
   have hlt := (ContinuousMap.norm_lt_iff _ hε).mp hp ⟨x, hx⟩
-  dsimp only [ContinuousMap.sub_apply, evalHom, fK] at hlt
+  dsimp only [sub_apply, evalHom, fK] at hlt
   simp only [Real.norm_eq_abs] at hlt
   exact hlt
 

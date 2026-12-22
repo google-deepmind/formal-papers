@@ -57,6 +57,8 @@ and quandle-ring conventions.
   Ramifications **1** (1992), 343--406, DOI `10.1142/S0218216592000203`.
 - D. Joyce, *A classifying invariant of knots, the knot quandle*, Journal of Pure and Applied
   Algebra **23** (1982), 37--65, DOI `10.1016/0022-4049(82)90077-9`.
+* Valeriy Bardakov, Mahender Singh, *Quandle cohomology, extensions and automorphisms*,
+  arXiv:2005.08564 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,7 +593,7 @@ theorem exists_innerAutSubgroup_map (f : R₁ →▹ R₂) {g : R₁ ≃▹ R₁
 
 /-- Every connected right-rack is homogeneous. -/
 theorem IsConnected.isHomogeneous (h : IsConnected R) : IsHomogeneous R :=
-  ⟨h.1, ⟨fun x y ↦ let ⟨g, hg⟩ := (isConnected_iff.mp h).2 x y; ⟨g.1, hg⟩⟩⟩
+  ⟨h.1, ⟨fun x y ↦ let ⟨g, hg⟩ := (isConnected_iff.mp h).2 x y; ⟨g.val, hg⟩⟩⟩
 
 /-- Connectedness descends along surjective right-shelf homomorphisms. -/
 theorem IsConnected.of_surjective (h : IsConnected R₁) (f : R₁ →▹ R₂)

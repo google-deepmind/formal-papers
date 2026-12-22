@@ -104,39 +104,40 @@ def greenLClassEquiv {a b : S} {u v : WithOne S}
       mulWithOneRight (mulWithOneRight x u') v' = x := fun hx hu' hv' ↦ let ⟨s, hs⟩ := hx.1
     WithOne.coe_inj.mp (by
       rw [coe_mulWithOneRight, coe_mulWithOneRight, ← hs, mul_assoc s, mul_assoc s, hu', hv', hs])
-  ⟨fun x ↦ ⟨mulWithOneRight x.1 u, hL x.2 hu⟩, fun y ↦ ⟨mulWithOneRight y.1 v, hL y.2 hv⟩,
-    fun x ↦ Subtype.ext (hC x.2 hu hv), fun y ↦ Subtype.ext (hC y.2 hv hu)⟩
+  ⟨fun x ↦ ⟨mulWithOneRight x.val u, hL x.property hu⟩, fun y ↦ ⟨mulWithOneRight y.val v, hL
+      y.property hv⟩,
+    fun x ↦ Subtype.ext (hC x.property hu hv), fun y ↦ Subtype.ext (hC y.property hv hu)⟩
 
 @[simp, grind =] theorem coe_greenLClassEquiv {a b : S} {u v : WithOne S}
     (hu : WithOne.coe a * u = WithOne.coe b) (hv : WithOne.coe b * v = WithOne.coe a)
-    (x : greenLClass a) : (greenLClassEquiv hu hv x : S) = mulWithOneRight x.1 u := rfl
+    (x : greenLClass a) : (greenLClassEquiv hu hv x : S) = mulWithOneRight x.val u := rfl
 
 /-- `Semigroup.greenLClassEquiv` preserves Green's $\mathcal{R}$-relation. -/
 theorem greenR_greenLClassEquiv {a b : S} {u v : WithOne S}
     (hu : WithOne.coe a * u = WithOne.coe b) (hv : WithOne.coe b * v = WithOne.coe a)
-    (x : greenLClass a) : GreenR x.1 (greenLClassEquiv hu hv x).1 :=
+    (x : greenLClass a) : GreenR x.val (greenLClassEquiv hu hv x).val :=
   ⟨⟨v, (coe_mulWithOneRight _ v).symm.trans (congrArg (WithOne.coe ∘ Subtype.val)
-      ((greenLClassEquiv hu hv).left_inv x))⟩, ⟨u, (coe_mulWithOneRight x.1 u).symm⟩⟩
+      ((greenLClassEquiv hu hv).left_inv x))⟩, ⟨u, (coe_mulWithOneRight x.val u).symm⟩⟩
 
 /-- **Green's Lemma (right translation on $\mathcal{H}$-classes)**: bijection $H_a \simeq H_b$. -/
 def greenHClassEquivOfRightMul {a b : S} {u v : WithOne S}
     (hu : WithOne.coe a * u = WithOne.coe b) (hv : WithOne.coe b * v = WithOne.coe a) :
     greenHClass a ≃ greenHClass b :=
   let e := greenLClassEquiv hu hv
-  ⟨fun x ↦ ⟨(e ⟨x.1, x.2.greenL⟩).1, (e ⟨x.1, x.2.greenL⟩).2,
-      (greenR_greenLClassEquiv hu hv ⟨x.1, x.2.greenL⟩).symm.trans
-        (x.2.greenR.trans ⟨⟨v, hv⟩, ⟨u, hu⟩⟩)⟩,
-    fun y ↦ ⟨(e.symm ⟨y.1, y.2.greenL⟩).1, (e.symm ⟨y.1, y.2.greenL⟩).2,
-      (greenR_greenLClassEquiv hv hu ⟨y.1, y.2.greenL⟩).symm.trans
-        (y.2.greenR.trans ⟨⟨u, hu⟩, ⟨v, hv⟩⟩)⟩,
-    fun x ↦ Subtype.ext (show (e.symm (e ⟨x.1, x.2.greenL⟩)).1 = x.1 from
-      congrArg Subtype.val (e.left_inv ⟨x.1, x.2.greenL⟩)),
-    fun y ↦ Subtype.ext (show (e (e.symm ⟨y.1, y.2.greenL⟩)).1 = y.1 from
-      congrArg Subtype.val (e.right_inv ⟨y.1, y.2.greenL⟩))⟩
+  ⟨fun x ↦ ⟨(e ⟨x.val, x.property.greenL⟩).val, (e ⟨x.val, x.property.greenL⟩).property,
+      (greenR_greenLClassEquiv hu hv ⟨x.val, x.property.greenL⟩).symm.trans
+        (x.property.greenR.trans ⟨⟨v, hv⟩, ⟨u, hu⟩⟩)⟩,
+    fun y ↦ ⟨(e.symm ⟨y.val, y.property.greenL⟩).val, (e.symm ⟨y.val, y.property.greenL⟩).property,
+      (greenR_greenLClassEquiv hv hu ⟨y.val, y.property.greenL⟩).symm.trans
+        (y.property.greenR.trans ⟨⟨u, hu⟩, ⟨v, hv⟩⟩)⟩,
+    fun x ↦ Subtype.ext (show (e.symm (e ⟨x.val, x.property.greenL⟩)).val = x.val from
+      congrArg Subtype.val (e.left_inv ⟨x.val, x.property.greenL⟩)),
+    fun y ↦ Subtype.ext (show (e (e.symm ⟨y.val, y.property.greenL⟩)).val = y.val from
+      congrArg Subtype.val (e.right_inv ⟨y.val, y.property.greenL⟩))⟩
 
 @[simp, grind =] theorem coe_greenHClassEquivOfRightMul {a b : S} {u v : WithOne S}
     (hu : WithOne.coe a * u = WithOne.coe b) (hv : WithOne.coe b * v = WithOne.coe a)
-    (x : greenHClass a) : (greenHClassEquivOfRightMul hu hv x : S) = mulWithOneRight x.1 u := rfl
+    (x : greenHClass a) : (greenHClassEquivOfRightMul hu hv x : S) = mulWithOneRight x.val u := rfl
 
 /-- **Green's Lemma (left translation on $\mathcal{R}$-classes)**: bijection $R_a \simeq R_b$. -/
 def greenRClassEquiv {a b : S} {p q : WithOne S}
@@ -152,39 +153,40 @@ def greenRClassEquiv {a b : S} {p q : WithOne S}
     let ⟨s, hs⟩ := hx.1; WithOne.coe_inj.mp (by
       rw [coe_mulWithOneLeft, coe_mulWithOneLeft, ← hs, ← mul_assoc p', ← mul_assoc q', hp', hq',
         hs])
-  ⟨fun x ↦ ⟨mulWithOneLeft p x.1, hR x.2 hp⟩, fun y ↦ ⟨mulWithOneLeft q y.1, hR y.2 hq⟩,
-    fun x ↦ Subtype.ext (hC x.2 hp hq), fun y ↦ Subtype.ext (hC y.2 hq hp)⟩
+  ⟨fun x ↦ ⟨mulWithOneLeft p x.val, hR x.property hp⟩, fun y ↦ ⟨mulWithOneLeft q y.val, hR
+      y.property hq⟩,
+    fun x ↦ Subtype.ext (hC x.property hp hq), fun y ↦ Subtype.ext (hC y.property hq hp)⟩
 
 @[simp, grind =] theorem coe_greenRClassEquiv {a b : S} {p q : WithOne S}
     (hp : p * WithOne.coe a = WithOne.coe b) (hq : q * WithOne.coe b = WithOne.coe a)
-    (x : greenRClass a) : (greenRClassEquiv hp hq x : S) = mulWithOneLeft p x.1 := rfl
+    (x : greenRClass a) : (greenRClassEquiv hp hq x : S) = mulWithOneLeft p x.val := rfl
 
 /-- `Semigroup.greenRClassEquiv` preserves Green's $\mathcal{L}$-relation. -/
 theorem greenL_greenRClassEquiv {a b : S} {p q : WithOne S}
     (hp : p * WithOne.coe a = WithOne.coe b) (hq : q * WithOne.coe b = WithOne.coe a)
-    (x : greenRClass a) : GreenL x.1 (greenRClassEquiv hp hq x).1 :=
+    (x : greenRClass a) : GreenL x.val (greenRClassEquiv hp hq x).val :=
   ⟨⟨q, (coe_mulWithOneLeft q _).symm.trans (congrArg (WithOne.coe ∘ Subtype.val)
-      ((greenRClassEquiv hp hq).left_inv x))⟩, ⟨p, (coe_mulWithOneLeft p x.1).symm⟩⟩
+      ((greenRClassEquiv hp hq).left_inv x))⟩, ⟨p, (coe_mulWithOneLeft p x.val).symm⟩⟩
 
 /-- **Green's Lemma (left translation on $\mathcal{H}$-classes)**: bijection $H_a \simeq H_b$. -/
 def greenHClassEquivOfLeftMul {a b : S} {p q : WithOne S}
     (hp : p * WithOne.coe a = WithOne.coe b) (hq : q * WithOne.coe b = WithOne.coe a) :
     greenHClass a ≃ greenHClass b :=
   let e := greenRClassEquiv hp hq
-  ⟨fun x ↦ ⟨(e ⟨x.1, x.2.greenR⟩).1,
-      (greenL_greenRClassEquiv hp hq ⟨x.1, x.2.greenR⟩).symm.trans
-        (x.2.greenL.trans ⟨⟨q, hq⟩, ⟨p, hp⟩⟩), (e ⟨x.1, x.2.greenR⟩).2⟩,
-    fun y ↦ ⟨(e.symm ⟨y.1, y.2.greenR⟩).1,
-      (greenL_greenRClassEquiv hq hp ⟨y.1, y.2.greenR⟩).symm.trans
-        (y.2.greenL.trans ⟨⟨p, hp⟩, ⟨q, hq⟩⟩), (e.symm ⟨y.1, y.2.greenR⟩).2⟩,
-    fun x ↦ Subtype.ext (show (e.symm (e ⟨x.1, x.2.greenR⟩)).1 = x.1 from
-      congrArg Subtype.val (e.left_inv ⟨x.1, x.2.greenR⟩)),
-    fun y ↦ Subtype.ext (show (e (e.symm ⟨y.1, y.2.greenR⟩)).1 = y.1 from
-      congrArg Subtype.val (e.right_inv ⟨y.1, y.2.greenR⟩))⟩
+  ⟨fun x ↦ ⟨(e ⟨x.val, x.property.greenR⟩).val,
+      (greenL_greenRClassEquiv hp hq ⟨x.val, x.property.greenR⟩).symm.trans
+        (x.property.greenL.trans ⟨⟨q, hq⟩, ⟨p, hp⟩⟩), (e ⟨x.val, x.property.greenR⟩).property⟩,
+    fun y ↦ ⟨(e.symm ⟨y.val, y.property.greenR⟩).val,
+      (greenL_greenRClassEquiv hq hp ⟨y.val, y.property.greenR⟩).symm.trans
+        (y.property.greenL.trans ⟨⟨p, hp⟩, ⟨q, hq⟩⟩), (e.symm ⟨y.val, y.property.greenR⟩).property⟩,
+    fun x ↦ Subtype.ext (show (e.symm (e ⟨x.val, x.property.greenR⟩)).val = x.val from
+      congrArg Subtype.val (e.left_inv ⟨x.val, x.property.greenR⟩)),
+    fun y ↦ Subtype.ext (show (e (e.symm ⟨y.val, y.property.greenR⟩)).val = y.val from
+      congrArg Subtype.val (e.right_inv ⟨y.val, y.property.greenR⟩))⟩
 
 @[simp, grind =] theorem coe_greenHClassEquivOfLeftMul {a b : S} {p q : WithOne S}
     (hp : p * WithOne.coe a = WithOne.coe b) (hq : q * WithOne.coe b = WithOne.coe a)
-    (x : greenHClass a) : (greenHClassEquivOfLeftMul hp hq x : S) = mulWithOneLeft p x.1 := rfl
+    (x : greenHClass a) : (greenHClassEquivOfLeftMul hp hq x : S) = mulWithOneLeft p x.val := rfl
 end GreenClassesAndLemma
 
 /-! ### 2. Green's $\mathcal{H}$-Class Subgroup Theorem and $\mathcal{D}$-Class Conjugation -/
@@ -198,16 +200,16 @@ private lemma exists_idempotent_of_mul_mem_greenHClass {a x y : S}
   have hHa := greenHClass_eq_of_greenH hx
   have hy_in : y ∈ greenHClass (x * y) := (greenHClass_eq_of_greenH hxy).symm ▸ hy
   let eSub : greenHClass x := ρ.symm ⟨y, hy_in⟩
-  have hey : eSub.1 * y = y := congrArg Subtype.val (ρ.apply_symm_apply ⟨y, hy_in⟩)
-  have he_mem : eSub.1 ∈ greenHClass a := hHa ▸ eSub.2
-  obtain ⟨q, hq⟩ := (hey.symm ▸ GreenL.refl y : GreenL y (eSub.1 * y)).1
-  let lMap := greenHClassEquivOfLeftMul (a := y) (b := eSub.1 * y) (WithOne.coe_mul _ y).symm hq
-  have he2_mem : eSub.1 * eSub.1 ∈ greenHClass x := by
-    have hmem : eSub.1 * eSub.1 ∈ greenHClass (eSub.1 * y) :=
-      (lMap ⟨eSub.1, (greenHClass_eq_of_greenH hy).symm ▸ he_mem⟩).2
+  have hey : eSub.val * y = y := congrArg Subtype.val (ρ.apply_symm_apply ⟨y, hy_in⟩)
+  have he_mem : eSub.val ∈ greenHClass a := hHa ▸ eSub.property
+  obtain ⟨q, hq⟩ := (hey.symm ▸ GreenL.refl y : GreenL y (eSub.val * y)).1
+  let lMap := greenHClassEquivOfLeftMul (a := y) (b := eSub.val * y) (WithOne.coe_mul _ y).symm hq
+  have he2_mem : eSub.val * eSub.val ∈ greenHClass x := by
+    have hmem : eSub.val * eSub.val ∈ greenHClass (eSub.val * y) :=
+      (lMap ⟨eSub.val, (greenHClass_eq_of_greenH hy).symm ▸ he_mem⟩).property
     rwa [hey, greenHClass_eq_of_greenH hy, ← hHa] at hmem
-  exact ⟨eSub.1, he_mem, congrArg Subtype.val <| ρ.injective (show ρ ⟨_, he2_mem⟩ = ρ eSub from
-    Subtype.ext (by change (eSub.1 * eSub.1) * y = eSub.1 * y; rw [mul_assoc, hey, hey]))⟩
+  exact ⟨eSub.val, he_mem, congrArg Subtype.val <| ρ.injective (show ρ ⟨_, he2_mem⟩ = ρ eSub from
+    Subtype.ext (by change (eSub.val * eSub.val) * y = eSub.val * y; rw [mul_assoc, hey, hey]))⟩
 
 /-- If $e$ is idempotent, then its $\mathcal{H}$-class $H_e$ is a subgroup set. -/
 theorem isSubgroupSet_greenHClass_of_isIdempotentElem {e : S} (he : IsIdempotentElem e) :
@@ -224,12 +226,12 @@ theorem isSubgroupSet_greenHClass_of_isIdempotentElem {e : S} (he : IsIdempotent
   let lMap := greenHClassEquivOfLeftMul (a := e) (b := g)
     (by rw [← WithOne.coe_mul, (hid g hg).2]) hq
   let ySub := ρ.symm ⟨e, hg.symm⟩; let zSub := lMap.symm ⟨e, hg.symm⟩
-  have hyg : ySub.1 * g = e := congrArg Subtype.val (ρ.apply_symm_apply ⟨e, hg.symm⟩)
-  have hgz : g * zSub.1 = e := congrArg Subtype.val (lMap.apply_symm_apply ⟨e, hg.symm⟩)
-  have hyz : ySub.1 = zSub.1 := by
-    calc ySub.1 = ySub.1 * (g * zSub.1) := by rw [hgz, (hid ySub.1 ySub.2).2]
-      _ = zSub.1 := by rw [← mul_assoc, hyg, (hid zSub.1 zSub.2).1]
-  exact ⟨ySub.1, ySub.2, hyz ▸ hgz, hyg⟩
+  have hyg : ySub.val * g = e := congrArg Subtype.val (ρ.apply_symm_apply ⟨e, hg.symm⟩)
+  have hgz : g * zSub.val = e := congrArg Subtype.val (lMap.apply_symm_apply ⟨e, hg.symm⟩)
+  have hyz : ySub.val = zSub.val := by
+    calc ySub.val = ySub.val * (g * zSub.val) := by rw [hgz, (hid ySub.val ySub.property).2]
+      _ = zSub.val := by rw [← mul_assoc, hyg, (hid zSub.val zSub.property).1]
+  exact ⟨ySub.val, ySub.property, hyz ▸ hgz, hyg⟩
 
 /-- **Green's $\mathcal{H}$-class subgroup theorem**: four-way TFAE for $H_a$. -/
 theorem isSubgroupSet_greenHClass_tfae (a : S) :
@@ -289,13 +291,14 @@ noncomputable def greenHClassGroup {e : S} (he : IsIdempotentElem e) : Group (gr
   have hinv : ∀ g ∈ greenHClass e, ∃ h ∈ greenHClass e, g * h = e ∧ h * g = e :=
     let ⟨_, he', he'_idem, _, _, hinv'⟩ := hG
     eq_of_mem_greenHClass_of_isIdempotentElem he he' he'_idem ▸ hinv'
-  { mul := fun x y ↦ ⟨x.1 * y.1, hmul x.1 x.2 y.1 y.2⟩
-    mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.1 y.1 z.1)
+  { mul := fun x y ↦ ⟨x.val * y.val, hmul x.val x.property y.val y.property⟩
+    mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.val y.val z.val)
     one := ⟨e, mem_greenHClass_self e⟩
-    one_mul := fun x ↦ Subtype.ext (he.mul_eq_right_of_greenRLE x.2.greenR.1)
-    mul_one := fun x ↦ Subtype.ext (he.mul_eq_left_of_greenLLE x.2.greenL.1)
-    inv := fun x ↦ ⟨Classical.choose (hinv x.1 x.2), (Classical.choose_spec (hinv x.1 x.2)).1⟩
-    inv_mul_cancel := fun x ↦ Subtype.ext (Classical.choose_spec (hinv x.1 x.2)).2.2 }
+    one_mul := fun x ↦ Subtype.ext (he.mul_eq_right_of_greenRLE x.property.greenR.1)
+    mul_one := fun x ↦ Subtype.ext (he.mul_eq_left_of_greenLLE x.property.greenL.1)
+    inv := fun x ↦ ⟨Classical.choose (hinv x.val x.property), (Classical.choose_spec
+        (hinv x.val x.property)).1⟩
+    inv_mul_cancel := fun x ↦ Subtype.ext (Classical.choose_spec (hinv x.val x.property)).2.2 }
 namespace IdempotentPoset
 /-- Bundled maximal subgroup $H_e$ at an idempotent `e : IdempotentPoset S`. -/
 @[ext] structure MaximalSubgroup (e : IdempotentPoset S) where
@@ -308,13 +311,13 @@ namespace IdempotentPoset
 noncomputable instance instGroupMaximalSubgroup (e : IdempotentPoset S) :
     Group (MaximalSubgroup e) :=
   let g := greenHClassGroup e.isIdempotent
-  { mul := fun x y ↦ ⟨(g.mul ⟨x.val, x.mem⟩ ⟨y.val, y.mem⟩).1,
-      (g.mul ⟨x.val, x.mem⟩ ⟨y.val, y.mem⟩).2⟩
+  { mul := fun x y ↦ ⟨(g.mul ⟨x.val, x.mem⟩ ⟨y.val, y.mem⟩).val,
+      (g.mul ⟨x.val, x.mem⟩ ⟨y.val, y.mem⟩).property⟩
     mul_assoc := fun x y z ↦ MaximalSubgroup.ext (mul_assoc x.val y.val z.val)
     one := ⟨e.val, mem_greenHClass_self e.val⟩
     one_mul := fun x ↦ MaximalSubgroup.ext (e.isIdempotent.mul_eq_right_of_greenRLE x.mem.greenR.1)
     mul_one := fun x ↦ MaximalSubgroup.ext (e.isIdempotent.mul_eq_left_of_greenLLE x.mem.greenL.1)
-    inv := fun x ↦ ⟨(g.inv ⟨x.val, x.mem⟩).1, (g.inv ⟨x.val, x.mem⟩).2⟩
+    inv := fun x ↦ ⟨(g.inv ⟨x.val, x.mem⟩).val, (g.inv ⟨x.val, x.mem⟩).property⟩
     inv_mul_cancel := fun x ↦ MaximalSubgroup.ext (congrArg Subtype.val
       (g.inv_mul_cancel ⟨x.val, x.mem⟩)) }
 
@@ -379,14 +382,14 @@ theorem exists_mulEquiv_maximalSubgroup_of_greenD {e f : IdempotentPoset S}
   obtain ⟨u', hu'⟩ := hec.1
   let ρ := greenLClassEquiv (a := e.val) (b := c) (by rw [← WithOne.coe_mul, hec_mul]) hu'
   let dSub := ρ.symm ⟨f.val, hcf.symm⟩
-  have hdc : dSub.1 * c = f.val := congrArg Subtype.val (ρ.apply_symm_apply ⟨f.val, hcf.symm⟩)
-  have hd_eq : WithOne.coe dSub.1 = WithOne.coe f.val * u' := coe_mulWithOneRight f.val u'
-  have hcd : c * dSub.1 = e.val := WithOne.coe_inj.mp (by
+  have hdc : dSub.val * c = f.val := congrArg Subtype.val (ρ.apply_symm_apply ⟨f.val, hcf.symm⟩)
+  have hd_eq : WithOne.coe dSub.val = WithOne.coe f.val * u' := coe_mulWithOneRight f.val u'
+  have hcd : c * dSub.val = e.val := WithOne.coe_inj.mp (by
     rw [WithOne.coe_mul, hd_eq, ← mul_assoc, ← WithOne.coe_mul, hcf_mul, hu'])
-  have hdcd : dSub.1 * c * dSub.1 = dSub.1 := by
+  have hdcd : dSub.val * c * dSub.val = dSub.val := by
     rw [hdc]; exact f.isIdempotent.mul_eq_right_of_greenRLE
       ((greenR_greenLClassEquiv (by rw [← WithOne.coe_mul, hec_mul]) hu' dSub).trans
-        (by rw [show (ρ dSub).1 = f.val from hdc])).1
+        (by rw [show (ρ dSub).val = f.val from hdc])).1
   exact ⟨maximalSubgroupConjEquiv hcd hdc (by rw [hcd, hec_mul]) hdcd⟩
 end IdempotentPoset
 end GreenHClassSubgroupTheorem
@@ -854,7 +857,7 @@ theorem IsPeriodic.isAperiodic_iff_isCombinatorial (hP : IsPeriodic S) :
       induction k using PNat.recOn with
       | one => rw [ppow_one, has]; exact hab.symm
       | succ m ih =>
-        rw [ppow_succ, ← mul_assoc]; exact greenHClass_eq_of_greenH hab.symm ▸ (ρ' ⟨_, ih⟩).2
+        rw [ppow_succ, ← mul_assoc]; exact greenHClass_eq_of_greenH hab.symm ▸ (ρ' ⟨_, ih⟩).property
     have hstep : ∀ {x y : S}, x ∈ greenHClass a → y ∈ greenHClass a → x * s = y * s → x = y :=
       fun hx hy hxy ↦ congrArg Subtype.val
         (ρ'.injective (show ρ' ⟨_, hx⟩ = ρ' ⟨_, hy⟩ from Subtype.ext hxy))

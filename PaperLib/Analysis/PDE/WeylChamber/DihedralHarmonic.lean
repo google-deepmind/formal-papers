@@ -31,6 +31,11 @@ cotangent slopes `dihedralRootSlope m j`, and bundles the `m` factors `dihedralH
   `WeylChamber.dihedralHarmonicProfile_odd_eq_prod`, `WeylChamber.dihedralHarmonicFactor`,
   `WeylChamber.dihedralHarmonicFactor_pos_of_mem_dihedralChamber`,
   `WeylChamber.dihedralHarmonicProfile_eq_mul_prod_dihedralHarmonicFactor`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -657,24 +662,24 @@ section LinearFactors
 (`1 ≤ k < m/2`); for `m` odd, `0 ↦ x 0` and `2k+1, 2k+2 ↦ x 0 ∓ u_{k,m} x 1` (`0 ≤ k < (m-1)/2`). -/
 @[expose] def dihedralHarmonicFactor (m : ℕ) (j : Fin m) (x : E₂) : ℝ :=
   if Even m then
-    if j.1 = 0 then x 0 else if j.1 = 1 then x 1
-    else if Even j.1 then x 0 - dihedralRootSlope m (j.1 / 2) * x 1
-    else x 0 + dihedralRootSlope m (j.1 / 2) * x 1
+    if j.val = 0 then x 0 else if j.val = 1 then x 1
+    else if Even j.val then x 0 - dihedralRootSlope m (j.val / 2) * x 1
+    else x 0 + dihedralRootSlope m (j.val / 2) * x 1
   else
-    if j.1 = 0 then x 0
-    else if Odd j.1 then x 0 - dihedralRootSlope m ((j.1 - 1) / 2) * x 1
-    else x 0 + dihedralRootSlope m ((j.1 - 1) / 2) * x 1
+    if j.val = 0 then x 0
+    else if Odd j.val then x 0 - dihedralRootSlope m ((j.val - 1) / 2) * x 1
+    else x 0 + dihedralRootSlope m ((j.val - 1) / 2) * x 1
 
 theorem dihedralHarmonicFactor_def (m : ℕ) (j : Fin m) (x : E₂) :
     dihedralHarmonicFactor m j x =
       if Even m then
-        if j.1 = 0 then x 0 else if j.1 = 1 then x 1
-        else if Even j.1 then x 0 - dihedralRootSlope m (j.1 / 2) * x 1
-        else x 0 + dihedralRootSlope m (j.1 / 2) * x 1
+        if j.val = 0 then x 0 else if j.val = 1 then x 1
+        else if Even j.val then x 0 - dihedralRootSlope m (j.val / 2) * x 1
+        else x 0 + dihedralRootSlope m (j.val / 2) * x 1
       else
-        if j.1 = 0 then x 0
-        else if Odd j.1 then x 0 - dihedralRootSlope m ((j.1 - 1) / 2) * x 1
-        else x 0 + dihedralRootSlope m ((j.1 - 1) / 2) * x 1 := rfl
+        if j.val = 0 then x 0
+        else if Odd j.val then x 0 - dihedralRootSlope m ((j.val - 1) / 2) * x 1
+        else x 0 + dihedralRootSlope m ((j.val - 1) / 2) * x 1 := rfl
 
 @[simp] theorem dihedralHarmonicFactor_zero {m : ℕ} (hm : 1 ≤ m) (x : E₂) :
     dihedralHarmonicFactor m ⟨0, hm⟩ x = x 0 := by
@@ -719,9 +724,9 @@ theorem dihedralHarmonicFactor_pos_of_mem_dihedralChamber {m : ℕ} (hm : 1 ≤ 
   · have hm2 : 2 ≤ m := by obtain ⟨r, rfl⟩ := hev; omega
     obtain ⟨hx1, hx_ineq⟩ := (mem_dihedralChamber_even_iff hm2 hev).mp hx
     simp only [hev, ↓reduceIte]
-    by_cases hj0 : j.1 = 0; · simpa [hj0] using hx0
-    by_cases hj1 : j.1 = 1; · simpa [hj0, hj1] using hx1
-    let k := j.1 / 2; have hk1 : 1 ≤ k := by omega
+    by_cases hj0 : j.val = 0; · simpa [hj0] using hx0
+    by_cases hj1 : j.val = 1; · simpa [hj0, hj1] using hx1
+    let k := j.val / 2; have hk1 : 1 ≤ k := by omega
     have hk2 : k < m / 2 := by obtain ⟨r, rfl⟩ := hev; omega
     have hslope_le : dihedralRootSlope m k ≤ dihedralRootSlope m 1 := by
       rcases eq_or_lt_of_le hk1 with heq | hlt; · rw [← heq]
@@ -736,12 +741,12 @@ theorem dihedralHarmonicFactor_pos_of_mem_dihedralChamber {m : ℕ} (hm : 1 ≤ 
     split_ifs <;> linarith [mul_pos (dihedralRootSlope_pos_of_even hev hk1 hk2) hx1]
   · have hodd : Odd m := Nat.not_even_iff_odd.mp hev
     simp only [hev, ↓reduceIte]
-    by_cases hj0 : j.1 = 0; · simpa [hj0] using hx0
+    by_cases hj0 : j.val = 0; · simpa [hj0] using hx0
     have hm3 : 3 ≤ m := by obtain ⟨r, rfl⟩ := hodd; omega
     have hx_ineq := (mem_dihedralChamber_odd_iff hm3 hodd).mp hx
-    let k := (j.1 - 1) / 2
+    let k := (j.val - 1) / 2
     have hk : k < (m - 1) / 2 := by
-      obtain ⟨r, rfl⟩ := hodd; have hjlt := j.2; dsimp [k]; omega
+      obtain ⟨r, rfl⟩ := hodd; have hjlt := j.isLt; dsimp [k]; omega
     have hslope_le : dihedralRootSlope m k ≤ dihedralRootSlope m 0 := by
       rcases Nat.eq_zero_or_pos k with heq | hlt; · rw [heq]
       exact (strictAntiOn_dihedralRootSlope_odd hodd (Nat.lt_of_le_of_lt (Nat.zero_le k) hk)
@@ -759,9 +764,9 @@ theorem dihedralHarmonicFactor_pos_of_mem_dihedralChamber {m : ℕ} (hm : 1 ≤ 
 
 private lemma prod_fin_two_mul (n : ℕ) (g : Fin (2 * n) → ℝ) :
     ∏ i : Fin (2 * n), g i =
-      ∏ k : Fin n, g ⟨2 * k.1, by omega⟩ * g ⟨2 * k.1 + 1, by omega⟩ := by
+      ∏ k : Fin n, g ⟨2 * k.val, by omega⟩ * g ⟨2 * k.val + 1, by omega⟩ := by
   let e : Fin n × Fin 2 ≃ Fin (2 * n) := finProdFinEquiv.trans (finCongr (mul_comm n 2))
-  rw [← Fintype.prod_equiv e (fun p ↦ g ⟨2 * p.1.1 + p.2.1, by omega⟩) g
+  rw [← Fintype.prod_equiv e (fun p ↦ g ⟨2 * p.1.val + p.2.val, by omega⟩) g
     (fun p ↦ by congr 1; ext; simp [e, finProdFinEquiv]; omega), Fintype.prod_prod_type]
   exact Finset.prod_congr rfl fun k _ ↦ by rw [Fin.prod_univ_two]; rfl
 
@@ -782,20 +787,21 @@ theorem dihedralHarmonicProfile_eq_mul_prod_dihedralHarmonicFactor (m : ℕ) (x 
     rw [hprod, Fin.prod_univ_succ, Fin.prod_univ_succ, prod_fin_two_mul r,
       show g 0 = x 0 from dihedralHarmonicFactor_zero hm1 x,
       show g (Fin.succ 0) = x 1 from dihedralHarmonicFactor_one_of_even hm2 hev x]
-    have hpair : (∏ k : Fin r, g (Fin.succ (Fin.succ ⟨2 * k.1, by omega⟩)) *
-          g (Fin.succ (Fin.succ ⟨2 * k.1 + 1, by omega⟩))) =
+    have hpair : (∏ k : Fin r, g (Fin.succ (Fin.succ ⟨2 * k.val, by omega⟩)) *
+          g (Fin.succ (Fin.succ ⟨2 * k.val + 1, by omega⟩))) =
         ∏ j ∈ Finset.Ico 1 (m / 2),
           (x 0 - dihedralRootSlope m j * x 1) * (x 0 + dihedralRootSlope m j * x 1) := by
-      refine Finset.prod_bij (fun k _ ↦ k.1 + 1) (fun k _ ↦ Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
+      refine Finset.prod_bij (fun k _ ↦ k.val +
+          1) (fun k _ ↦ Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
         (fun a _ b _ h ↦ Fin.ext (by omega))
         (fun j hj ↦ ⟨⟨j - 1, by rw [Finset.mem_Ico] at hj; omega⟩, Finset.mem_univ _,
           by dsimp; rw [Finset.mem_Ico] at hj; omega⟩) (fun k _ ↦ ?_)
       change dihedralHarmonicFactor m (Fin.cast hm_eq.symm _) x *
         dihedralHarmonicFactor m (Fin.cast hm_eq.symm _) x = _
-      rw [show Fin.cast hm_eq.symm (Fin.succ (Fin.succ ⟨2 * k.1, by omega⟩)) =
-            ⟨2 * (k.1 + 1), by omega⟩ from Fin.ext (by dsimp; omega),
-        show Fin.cast hm_eq.symm (Fin.succ (Fin.succ ⟨2 * k.1 + 1, by omega⟩)) =
-            ⟨2 * (k.1 + 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega),
+      rw [show Fin.cast hm_eq.symm (Fin.succ (Fin.succ ⟨2 * k.val, by omega⟩)) =
+            ⟨2 * (k.val + 1), by omega⟩ from Fin.ext (by dsimp; omega),
+        show Fin.cast hm_eq.symm (Fin.succ (Fin.succ ⟨2 * k.val + 1, by omega⟩)) =
+            ⟨2 * (k.val + 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega),
         dihedralHarmonicFactor_two_mul_of_even hev (by omega),
         dihedralHarmonicFactor_two_mul_add_one_of_even hev (by omega)]
     rw [hpair]; ring
@@ -808,18 +814,19 @@ theorem dihedralHarmonicProfile_eq_mul_prod_dihedralHarmonicFactor (m : ℕ) (x 
       Fintype.prod_equiv (finCongr hm_eq) _ _ fun _ ↦ rfl
     rw [hprod, Fin.prod_univ_succ, prod_fin_two_mul r,
       show g 0 = x 0 from dihedralHarmonicFactor_zero hm1 x]
-    have hpair : (∏ k : Fin r, g (Fin.succ ⟨2 * k.1, by omega⟩) *
-          g (Fin.succ ⟨2 * k.1 + 1, by omega⟩)) =
+    have hpair : (∏ k : Fin r, g (Fin.succ ⟨2 * k.val, by omega⟩) *
+          g (Fin.succ ⟨2 * k.val + 1, by omega⟩)) =
         ∏ j ∈ Finset.range ((m - 1) / 2),
           (x 0 - dihedralRootSlope m j * x 1) * (x 0 + dihedralRootSlope m j * x 1) := by
-      refine Finset.prod_bij (fun k _ ↦ k.1) (fun k _ ↦ Finset.mem_range.mpr k.2)
+      refine Finset.prod_bij (fun k _ ↦ k.val) (fun k _ ↦ Finset.mem_range.mpr k.isLt)
         (fun a _ b _ h ↦ Fin.ext h)
         (fun j hj ↦ ⟨⟨j, Finset.mem_range.mp hj⟩, Finset.mem_univ _, rfl⟩) (fun k _ ↦ ?_)
       change dihedralHarmonicFactor m (Fin.cast hm_eq.symm _) x *
         dihedralHarmonicFactor m (Fin.cast hm_eq.symm _) x = _
-      rw [show Fin.cast hm_eq.symm (Fin.succ ⟨2 * k.1, by omega⟩) = ⟨2 * k.1 + 1, by omega⟩ from
+      rw [show Fin.cast hm_eq.symm (Fin.succ ⟨2 * k.val, by omega⟩) = ⟨2 * k.val + 1, by omega⟩ from
           Fin.ext rfl,
-        show Fin.cast hm_eq.symm (Fin.succ ⟨2 * k.1 + 1, by omega⟩) = ⟨2 * k.1 + 2, by omega⟩ from
+        show Fin.cast hm_eq.symm (Fin.succ ⟨2 * k.val + 1, by omega⟩) =
+            ⟨2 * k.val + 2, by omega⟩ from
           Fin.ext rfl,
         dihedralHarmonicFactor_two_mul_add_one_of_odd hodd,
         dihedralHarmonicFactor_two_mul_add_two_of_odd hodd]

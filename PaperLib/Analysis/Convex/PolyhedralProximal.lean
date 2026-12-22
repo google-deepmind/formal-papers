@@ -582,17 +582,6 @@ private lemma eventuallyEq_and_hasGradientAt_of_mem_strictActiveCell {f : H → 
       apply_eq_of_mem_strictActiveCell hs hrepr hps hz
   exact ⟨hev, (hasGradientAt_affine p.1 p.2 y).congr_of_eventuallyEq hev⟩
 
-private lemma subsingleton_subdifferential_of_differentiableAt {f : H → ℝ} {y : H}
-    (hd : DifferentiableAt ℝ f y) :
-    (subdifferential (innerₗ H) (fun z ↦ (f z : EReal)) y).Subsingleton := by
-  intro g₁ hg₁ g₂ hg₂
-  have hd' : DifferentiableAt ℝ (fun z : H ↦ ((f z : EReal)).toReal) y := by
-    simpa only [EReal.toReal_coe] using hd
-  have hdom : ∀ᶠ z in 𝓝 y, (f z : EReal) ≠ ⊤ :=
-    Filter.Eventually.of_forall fun z ↦ EReal.coe_ne_top (f z)
-  exact (gradient_toReal_eq_of_mem_subdifferential hg₁ hdom hd').symm.trans
-    (gradient_toReal_eq_of_mem_subdifferential hg₂ hdom hd')
-
 private lemma proximalMap_eq_iff_of_mem_strictActiveCell {f : H → ℝ} {s : Finset (H × ℝ)}
     (hs : s.Nonempty) (hrepr : ∀ x, f x = s.sup' hs fun p ↦ ⟪p.1, x⟫ + p.2) {p : H × ℝ}
     (hps : p ∈ s) {z : H} (hz : z ∈ strictActiveCell s p) (x : H) :
@@ -602,7 +591,9 @@ private lemma proximalMap_eq_iff_of_mem_strictActiveCell {f : H → ℝ} {s : Fi
     have hd := (eventuallyEq_and_hasGradientAt_of_mem_strictActiveCell hs hrepr hps hz).2
     have hp_mem := mem_subdifferential_of_mem_repr hs hrepr hps
       (apply_eq_of_mem_strictActiveCell hs hrepr hps hz).symm
-    have hss := subsingleton_subdifferential_of_differentiableAt hd.differentiableAt
+    have hss := subsingleton_subdifferential_of_differentiableAt
+      (f := fun w ↦ (f w : EReal)) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+      (by simpa only [EReal.toReal_coe] using hd.differentiableAt)
     ext g; simp only [mem_singleton_iff]; exact ⟨fun hg ↦ hss hg hp_mem, fun hg ↦ hg ▸ hp_mem⟩
   rw [eq_comm, eq_proximalMap_one_iff_sub_mem_subdifferential hf.inGamma0, hsub,
     mem_singleton_iff, sub_eq_iff_eq_add, add_comm]
@@ -613,7 +604,9 @@ theorem IsPolyhedral.differentiableAt_iff_subdifferential_subsingleton {f : H �
     (hf : IsPolyhedral f) {y : H} :
     DifferentiableAt ℝ f y ↔
       (subdifferential (innerₗ H) (fun z ↦ (f z : EReal)) y).Subsingleton := by
-  refine ⟨subsingleton_subdifferential_of_differentiableAt, fun hsub ↦ ?_⟩
+  refine ⟨fun hd ↦ subsingleton_subdifferential_of_differentiableAt
+      (f := fun z ↦ (f z : EReal)) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+      (by simpa only [EReal.toReal_coe] using hd), fun hsub ↦ ?_⟩
   obtain ⟨s, hs, hrepr⟩ := hf
   obtain ⟨p, hps, hy⟩ := exists_mem_strictActiveCell_of_subsingleton hs hrepr hsub
   exact (eventuallyEq_and_hasGradientAt_of_mem_strictActiveCell hs hrepr hps hy).2.differentiableAt
@@ -625,7 +618,9 @@ theorem IsPolyhedral.eventually_eq_affine_of_differentiableAt {f : H → ℝ} (h
     ∃ c : ℝ, f =ᶠ[𝓝 y] fun z ↦ ⟪gradient f y, z⟫ + c := by
   obtain ⟨s, hs, hrepr⟩ := isPolyhedral_iff.1 hf
   obtain ⟨p, hps, hy⟩ := exists_mem_strictActiveCell_of_subsingleton hs hrepr
-    (subsingleton_subdifferential_of_differentiableAt hd)
+    (subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (f z : EReal))
+      (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+      (by simpa only [EReal.toReal_coe] using hd))
   obtain ⟨hev, hgrad⟩ := eventuallyEq_and_hasGradientAt_of_mem_strictActiveCell hs hrepr hps hy
   rw [← hgrad.gradient] at hev; exact ⟨p.2, hev⟩
 
@@ -746,7 +741,9 @@ theorem IsPolyhedral.exists_union_generalizedStrip_subset {f₁ f₂ : H → ℝ
   refine ⟨F, hF_poly, fun x hx ↦ ?_, ?_⟩
   · by_contra hxF; rw [mem_generalizedStrip_iff, Classical.not_not] at hxF
     set y := proximalMap (fun z ↦ (F z : EReal)) 1 x
-    have hsub := subsingleton_subdifferential_of_differentiableAt hxF
+    have hsub := subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (F z : EReal))
+      (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+      (by simpa only [EReal.toReal_coe] using hxF)
     have hxy_mem := sub_proximalMap_one_mem_subdifferential hF_poly.inGamma0 x
     obtain ⟨⟨p₀, q₀⟩, hpq₀, hpq₀_eq⟩ := Finset.exists_mem_eq_sup' (hs₁.product hs₂)
       fun pq ↦ ⟪pq.1.1 + pq.2.1, y⟫ + (pq.1.2 + pq.2.2 + ⟪pq.1.1, pq.2.1⟫)
@@ -849,7 +846,9 @@ theorem IsPolyhedral.exists_generalizedStrip_subset_interior {f : H → ℝ} (hf
       refine ⟨r, by positivity, fun x hxx' ↦ ?_⟩; rw [Metric.mem_ball] at hxx'
       by_contra hx_not; rw [mem_generalizedStrip_iff, Classical.not_not] at hx_not
       set y := proximalMap (fun z ↦ (f' z : EReal)) 1 x
-      have hsub := subsingleton_subdifferential_of_differentiableAt hx_not
+      have hsub := subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (f' z : EReal))
+        (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+        (by simpa only [EReal.toReal_coe] using hx_not)
       have hxy_mem := sub_proximalMap_one_mem_subdifferential hf'_poly.inGamma0 x
       obtain ⟨p, hps, hp_eq⟩ := Finset.exists_mem_eq_sup' hs fun q ↦
         ⟪(1 + δ) • q.1, y⟫ + ((1 + δ) * q.2 + δ * (1 + δ) / 2 * ‖q.1‖ ^ 2)
@@ -922,7 +921,9 @@ theorem IsPolyhedral.frontier_image_proximalMap_subset_nondiffLocus {f : H → �
   intro y hy; rw [mem_nondiffLocus_iff]; intro hy_diff
   obtain ⟨s, hs, hrepr⟩ := isPolyhedral_iff.1 hf
   obtain ⟨p₀, hp₀s, hy_cell⟩ := exists_mem_strictActiveCell_of_subsingleton hs hrepr
-    (subsingleton_subdifferential_of_differentiableAt hy_diff)
+    (subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (f z : EReal))
+      (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+      (by simpa only [EReal.toReal_coe] using hy_diff))
   set U := strictActiveCell s p₀; have hU_open : IsOpen U := isOpen_strictActiveCell s p₀
   have hfiber (z : H) (hz : z ∈ U) :
       z ∈ proximalMap (fun y ↦ (f y : EReal)) 1 '' A ↔ z + p₀.1 ∈ A := by
@@ -1081,7 +1082,9 @@ theorem IsPolyhedral.volume_diff_generalizedStrip_le_volume_image_proximalMap {f
         hxV).2.differentiableAt⟩⟩
     rintro ⟨hxA, hdiff⟩
     obtain ⟨p, hps, hy_cell⟩ := exists_mem_strictActiveCell_of_subsingleton hs hrepr
-      (subsingleton_subdifferential_of_differentiableAt hdiff)
+      (subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (f z : EReal))
+        (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+        (by simpa only [EReal.toReal_coe] using hdiff))
     have hsub_eq : x - p.1 = proximalMap (fun y ↦ (f y : EReal)) 1 x :=
       sub_eq_of_eq_add ((proximalMap_eq_iff_of_mem_strictActiveCell hs hrepr hps hy_cell x).1 rfl)
     exact ⟨p, hps, hxA, by simp only [V, mem_preimage]; rwa [hsub_eq]⟩
@@ -1126,7 +1129,9 @@ theorem IsPolyhedral.volume_generalizedStrip_inter_ball_le {f : H → ℝ} (hf :
     rintro y ⟨hy_ball, hy_diff⟩; rw [mem_nondiffLocus_iff, Classical.not_not] at hy_diff
     obtain ⟨s, hs, hrepr, -, -, hlip_s⟩ := hf.exists_irredundant_repr
     obtain ⟨p, hps, hy_cell⟩ := exists_mem_strictActiveCell_of_subsingleton hs hrepr
-      (subsingleton_subdifferential_of_differentiableAt hy_diff)
+      (subsingleton_subdifferential_of_differentiableAt (f := fun z ↦ (f z : EReal))
+        (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+        (by simpa only [EReal.toReal_coe] using hy_diff))
     set x := y + p.1
     have hPx : proximalMap (fun y ↦ (f y : EReal)) 1 x = y :=
       (proximalMap_eq_iff_of_mem_strictActiveCell hs hrepr hps hy_cell x).2 rfl

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.SubGaussian
 public import PaperLib.Probability.Concentration.SubGamma
+public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 
 import PaperLib.Probability.Concentration.SubgaussianQuadraticForm.GaussianTail
 
@@ -14,7 +15,9 @@ Directional subgaussian random vectors, Gaussian decoupling exponential moment b
 dimension-free upper tail inequalities for positive-semidefinite quadratic forms $\|A X\|_2^2$:
 
 1. **Subgaussian random vectors**:
-   `PaperLib.ProbabilityTheory.HasSubgaussianVectorMGF`, equivalence with directional
+   `PaperLib.ProbabilityTheory.HasSubgaussianVectorMGF` (factored onto the canonical
+   `_root_.ProbabilityTheory.IsSubgaussianVec` carrier from
+   `PaperLib.Statistics.HighDimensional.SubgaussianProcess`), equivalence with directional
    `_root_.ProbabilityTheory.HasSubgaussianMGF`, closure under independent coordinates and
    isotropic Gaussians, and `[Nontrivial]` positive and negative witnesses.
 2. **Gaussian decoupling MGF bounds**:
@@ -54,36 +57,18 @@ section SubgaussianVectors
 
 /-- A random vector $X : \Omega \to \mathrm{EuclideanSpace}\ \mathbb{R}\ n$ has a
 $\sigma$-subgaussian moment-generating function around mean proxy $\mu$ under $P$ if $\sigma \ge 0$
-and for every direction $\alpha \in \mathrm{EuclideanSpace}\ \mathbb{R}\ n$,
+and the centered vector $X - \mu$ is $\sigma^2$-sub-Gaussian in the sense of
+`_root_.ProbabilityTheory.IsSubgaussianVec` (equivalently, for every direction
+$\alpha \in \mathrm{EuclideanSpace}\ \mathbb{R}\ n$,
 $\exp\langle \alpha, X - \mu\rangle$ is $P$-integrable with
-$$\int \exp\langle \alpha, X(\omega) - \mu\rangle\,dP(\omega)
-  \le \exp\!\left(\frac{\|\alpha\|_2^2 \sigma^2}{2}\right).$$ -/
+$\int \exp\langle \alpha, X(\omega) - \mu\rangle\,dP(\omega)
+  \le \exp(\|\alpha\|_2^2 \sigma^2 / 2)$). -/
 @[expose]
 def HasSubgaussianVectorMGF {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
     (X : Ω → EuclideanSpace ℝ n) (μ : EuclideanSpace ℝ n) (σ : ℝ)
     (P : Measure Ω := by volume_tac) : Prop :=
-  0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
-    Integrable (fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ))) P ∧
-      ∫ ω, _root_.Real.exp (inner ℝ α (X ω - μ)) ∂P ≤ _root_.Real.exp (‖α‖ ^ 2 * σ ^ 2 / 2)
-
-/-- Definitional unfolding of `HasSubgaussianVectorMGF`. -/
-theorem hasSubgaussianVectorMGF_def {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
-    (X : Ω → EuclideanSpace ℝ n) (μ : EuclideanSpace ℝ n) (σ : ℝ) (P : Measure Ω) :
-    HasSubgaussianVectorMGF X μ σ P ↔
-      0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
-        Integrable (fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ))) P ∧
-          ∫ ω, _root_.Real.exp (inner ℝ α (X ω - μ)) ∂P ≤ _root_.Real.exp (‖α‖ ^ 2 * σ ^ 2 / 2) :=
-  Iff.rfl
-
-/-- Unfolding characterization of `HasSubgaussianVectorMGF`. -/
-@[grind =]
-theorem hasSubgaussianVectorMGF_iff {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
-    {X : Ω → EuclideanSpace ℝ n} {μ : EuclideanSpace ℝ n} {σ : ℝ} {P : Measure Ω} :
-    HasSubgaussianVectorMGF X μ σ P ↔
-      0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
-        Integrable (fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ))) P ∧
-          ∫ ω, _root_.Real.exp (inner ℝ α (X ω - μ)) ∂P ≤ _root_.Real.exp (‖α‖ ^ 2 * σ ^ 2 / 2) :=
-  Iff.rfl
+  0 ≤ σ ∧ _root_.ProbabilityTheory.IsSubgaussianVec (fun ω ↦ X ω - μ)
+    (NNReal.mk (σ ^ 2) (sq_nonneg σ)) P
 
 /-- Equivalence between `HasSubgaussianVectorMGF` and directionwise scalar `HasSubgaussianMGF`. -/
 theorem hasSubgaussianVectorMGF_iff_hasSubgaussianMGF {Ω n : Type*} [MeasurableSpace Ω]
@@ -92,8 +77,32 @@ theorem hasSubgaussianVectorMGF_iff_hasSubgaussianMGF {Ω n : Type*} [Measurable
       0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
         HasSubgaussianMGF (fun ω ↦ inner ℝ α (X ω - μ))
           ⟨‖α‖ ^ 2 * σ ^ 2, mul_nonneg (sq_nonneg _) (sq_nonneg _)⟩ P := by
-  rw [hasSubgaussianVectorMGF_iff]
-  refine and_congr_right fun _hσ ↦ ⟨fun h α ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩, fun h α ↦ ?_⟩
+  refine and_congr_right fun _ ↦ ?_
+  rw [isSubgaussianVec_iff]
+  refine forall_congr' fun α ↦ ?_
+  have hparam : ‖α‖₊ ^ 2 * NNReal.mk (σ ^ 2) (sq_nonneg σ) =
+      ⟨‖α‖ ^ 2 * σ ^ 2, mul_nonneg (sq_nonneg _) (sq_nonneg _)⟩ :=
+    NNReal.coe_injective (by simp; rfl)
+  rw [hparam]
+
+/-- Unfolding characterization of `HasSubgaussianVectorMGF`. -/
+@[grind =]
+theorem hasSubgaussianVectorMGF_iff {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
+    {X : Ω → EuclideanSpace ℝ n} {μ : EuclideanSpace ℝ n} {σ : ℝ} {P : Measure Ω} :
+    HasSubgaussianVectorMGF X μ σ P ↔
+      0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
+        Integrable (fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ))) P ∧
+          ∫ ω, _root_.Real.exp (inner ℝ α (X ω - μ)) ∂P ≤
+            _root_.Real.exp (‖α‖ ^ 2 * σ ^ 2 / 2) := by
+  rw [hasSubgaussianVectorMGF_iff_hasSubgaussianMGF]
+  refine and_congr_right fun _hσ ↦ ⟨fun h α ↦ ?_, fun h α ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩⟩
+  · have h1 := h α
+    refine ⟨by simpa only [one_mul] using h1.integrable_exp_mul 1, ?_⟩
+    have hm := h1.mgf_le 1
+    rw [mgf] at hm
+    change ∫ x, _root_.Real.exp (1 * inner ℝ α (X x - μ)) ∂P ≤
+      _root_.Real.exp ((‖α‖ ^ 2 * σ ^ 2) * 1 ^ 2 / 2) at hm
+    simpa only [one_mul, one_pow, mul_one] using hm
   · have ht := (h (t • α)).1
     simpa only [real_inner_smul_left] using ht
   · have ht := (h (t • α)).2
@@ -102,13 +111,15 @@ theorem hasSubgaussianVectorMGF_iff_hasSubgaussianMGF {Ω n : Type*} [Measurable
       _root_.Real.exp ((‖α‖ ^ 2 * σ ^ 2) * t ^ 2 / 2)
     simpa only [real_inner_smul_left, norm_smul, _root_.Real.norm_eq_abs, mul_pow, sq_abs,
       show t ^ 2 * ‖α‖ ^ 2 * σ ^ 2 / 2 = (‖α‖ ^ 2 * σ ^ 2) * t ^ 2 / 2 by ring] using ht
-  · have h1 := h α
-    refine ⟨by simpa only [one_mul] using h1.integrable_exp_mul 1, ?_⟩
-    have hm := h1.mgf_le 1
-    rw [mgf] at hm
-    change ∫ x, _root_.Real.exp (1 * inner ℝ α (X x - μ)) ∂P ≤
-      _root_.Real.exp ((‖α‖ ^ 2 * σ ^ 2) * 1 ^ 2 / 2) at hm
-    simpa only [one_mul, one_pow, mul_one] using hm
+
+/-- Exponential-moment characterization of `HasSubgaussianVectorMGF`. -/
+theorem hasSubgaussianVectorMGF_def {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
+    (X : Ω → EuclideanSpace ℝ n) (μ : EuclideanSpace ℝ n) (σ : ℝ) (P : Measure Ω) :
+    HasSubgaussianVectorMGF X μ σ P ↔
+      0 ≤ σ ∧ ∀ α : EuclideanSpace ℝ n,
+        Integrable (fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ))) P ∧
+          ∫ ω, _root_.Real.exp (inner ℝ α (X ω - μ)) ∂P ≤ _root_.Real.exp (‖α‖ ^ 2 * σ ^ 2 / 2) :=
+  hasSubgaussianVectorMGF_iff
 
 /-- Directionwise `HasSubgaussianMGF` extraction from `HasSubgaussianVectorMGF`. -/
 theorem HasSubgaussianVectorMGF.hasSubgaussianMGF_inner {Ω n : Type*} [MeasurableSpace Ω]
@@ -123,13 +134,11 @@ theorem HasSubgaussianVectorMGF.aemeasurable {Ω n : Type*} [MeasurableSpace Ω]
     {X : Ω → EuclideanSpace ℝ n} {μ : EuclideanSpace ℝ n} {σ : ℝ} {P : Measure Ω}
     (hX : HasSubgaussianVectorMGF X μ σ P) :
     AEMeasurable X P := by
-  classical
   have hcoord : ∀ j : n, AEMeasurable (fun ω ↦ (X ω).ofLp j) P := fun j ↦ by
-    have hj := (hX.hasSubgaussianMGF_inner (EuclideanSpace.single j 1)).aemeasurable
-    have heq : (fun ω ↦ (X ω).ofLp j) =
-        fun ω ↦ inner ℝ (EuclideanSpace.single j 1) (X ω - μ) + μ.ofLp j := by
+    have hj := (hX.2.hasSubgaussianMGF_coord_euclideanSpace j).aemeasurable
+    have heq : (fun ω ↦ (X ω).ofLp j) = fun ω ↦ (X ω - μ) j + μ.ofLp j := by
       ext ω
-      simp [EuclideanSpace.inner_single_left]
+      simp
     rw [heq]
     exact hj.add_const _
   have hpi : AEMeasurable (fun ω ↦ (X ω).ofLp) P := aemeasurable_pi_iff.mpr hcoord
@@ -142,37 +151,26 @@ theorem HasSubgaussianVectorMGF.aemeasurable {Ω n : Type*} [MeasurableSpace Ω]
 theorem HasSubgaussianVectorMGF.mono {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
     {X : Ω → EuclideanSpace ℝ n} {μ : EuclideanSpace ℝ n} {σ σ' : ℝ} {P : Measure Ω}
     (hX : HasSubgaussianVectorMGF X μ σ P) (hσσ' : σ ≤ σ') :
-    HasSubgaussianVectorMGF X μ σ' P := by
-  refine ⟨hX.1.trans hσσ', fun α ↦ ⟨(hX.2 α).1, (hX.2 α).2.trans (_root_.Real.exp_le_exp.mpr ?_)⟩⟩
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hX.1 hσσ' 2) (sq_nonneg ‖α‖)) zero_le_two
+    HasSubgaussianVectorMGF X μ σ' P :=
+  ⟨hX.1.trans hσσ',
+    hX.2.mono (show NNReal.mk (σ ^ 2) (sq_nonneg σ) ≤ NNReal.mk (σ' ^ 2) (sq_nonneg σ') from
+      pow_le_pow_left₀ hX.1 hσσ' 2)⟩
 
 /-- At $\sigma = 0$, any subgaussian random vector equals its center $\mu$ almost everywhere. -/
 theorem HasSubgaussianVectorMGF.ae_eq_of_zero {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
     {X : Ω → EuclideanSpace ℝ n} {μ : EuclideanSpace ℝ n} {P : Measure Ω}
     (hX : HasSubgaussianVectorMGF X μ 0 P) :
     X =ᵐ[P] fun _ ↦ μ := by
-  classical
   have hcoord : ∀ j : n, ∀ᵐ ω ∂P, (X ω).ofLp j = μ.ofLp j := fun j ↦ by
-    have hj := hX.hasSubgaussianMGF_inner (EuclideanSpace.single j 1)
-    have h0 : (⟨‖EuclideanSpace.single j (1 : ℝ)‖ ^ 2 * 0 ^ 2,
-        mul_nonneg (sq_nonneg _) (sq_nonneg _)⟩ : ℝ≥0) = 0 := by ext; simp
+    have hj := hX.2.hasSubgaussianMGF_coord_euclideanSpace j
+    have h0 : NNReal.mk ((0 : ℝ) ^ 2) (sq_nonneg 0) = 0 := by ext; simp
     rw [h0] at hj
     filter_upwards [hj.ae_eq_zero_of_hasSubgaussianMGF_zero] with ω hω
-    simp only [Pi.zero_apply, EuclideanSpace.inner_single_left, starRingEnd_apply, star_trivial,
-      one_mul, PiLp.sub_apply] at hω
+    simp only [Pi.zero_apply, PiLp.sub_apply] at hω
     linarith
-  have hall : ∀ s : Finset n, ∀ᵐ ω ∂P, ∀ j ∈ s, (X ω).ofLp j = μ.ofLp j := fun s ↦ by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih =>
-      filter_upwards [hcoord a, ih] with ω haω hsω j hj
-      rcases Finset.mem_cons.mp hj with rfl | hjs
-      · exact haω
-      · exact hsω j hjs
-  filter_upwards [hall Finset.univ] with ω hω
+  filter_upwards [ae_all_iff.mpr hcoord] with ω hω
   ext j
-  exact hω j (Finset.mem_univ j)
+  exact hω j
 
 /-- Independent coordinates with scalar `HasSubgaussianMGF` assemble into a subgaussian random
 vector on `EuclideanSpace ℝ n`. -/
@@ -181,26 +179,11 @@ theorem HasSubgaussianVectorMGF.of_iIndepFun_hasSubgaussianMGF {Ω n : Type*} [M
     (hindep : iIndepFun x P)
     (hx : ∀ j, HasSubgaussianMGF (fun ω ↦ x j ω - μ j) ⟨σ ^ 2, sq_nonneg σ⟩ P) :
     HasSubgaussianVectorMGF (fun ω ↦ WithLp.toLp 2 (fun j ↦ x j ω)) (WithLp.toLp 2 μ) σ P := by
-  rw [hasSubgaussianVectorMGF_iff_hasSubgaussianMGF]
-  refine ⟨hσ, fun α ↦ ?_⟩
-  let Y : n → Ω → ℝ := fun j ω ↦ α.ofLp j * (x j ω - μ j)
-  have hindY : iIndepFun Y P :=
-    hindep.comp (fun j u ↦ α.ofLp j * (u - μ j)) (fun _ ↦ by fun_prop)
-  have hY : ∀ j ∈ (Finset.univ : Finset n),
-      HasSubgaussianMGF (Y j) (⟨α.ofLp j ^ 2, sq_nonneg _⟩ * ⟨σ ^ 2, sq_nonneg σ⟩) P :=
-    fun j _ ↦ (hx j).const_mul (α.ofLp j)
-  have hsum := HasSubgaussianMGF.sum_of_iIndepFun hindY hY
-  have hc_eq : (∑ j : n, ⟨α.ofLp j ^ 2, sq_nonneg _⟩ * ⟨σ ^ 2, sq_nonneg σ⟩ : ℝ≥0) =
-      ⟨‖α‖ ^ 2 * σ ^ 2, by positivity⟩ := by
-    ext
-    rw [NNReal.coe_sum]
-    change (∑ i : n, α.ofLp i ^ 2 * σ ^ 2) = ‖α‖ ^ 2 * σ ^ 2
-    rw [← Finset.sum_mul, EuclideanSpace.norm_sq_eq]
-    simp only [_root_.Real.norm_eq_abs, sq_abs]
-  rw [hc_eq] at hsum
-  refine hsum.congr (.of_forall fun ω ↦ ?_)
-  simp only [Y, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-    PiLp.sub_apply, mul_comm (α.ofLp _)]
+  refine ⟨hσ, ?_⟩
+  have hindep' : iIndepFun (fun j ω ↦ x j ω - μ j) P :=
+    hindep.comp (fun j u ↦ u - μ j) (fun _ ↦ by fun_prop)
+  exact (isSubgaussianVec_euclideanSpace_of_iIndepFun hindep' hx).congr
+    (.of_forall fun ω ↦ by ext j; simp)
 
 /-- Exact exponential moment of a linear functional under the isotropic Gaussian measure
 `stdGaussian`: for every $v \in \mathrm{EuclideanSpace}\ \mathbb{R}\ m$,
@@ -267,6 +250,7 @@ theorem HasSubgaussianVectorMGF.of_hasLaw_stdGaussian {Ω n : Type*} [Measurable
     {P : Measure Ω} {X : Ω → EuclideanSpace ℝ n}
     (hX : HasLaw X (stdGaussian (EuclideanSpace ℝ n)) P) :
     HasSubgaussianVectorMGF X 0 1 P := by
+  rw [hasSubgaussianVectorMGF_iff]
   refine ⟨zero_le_one, fun α ↦ ?_⟩
   obtain ⟨hint, heq⟩ := integral_exp_inner_stdGaussian α
   have hg_meas : Measurable fun z : EuclideanSpace ℝ n ↦ _root_.Real.exp (inner ℝ α z) :=
@@ -468,12 +452,13 @@ theorem IndepFun.bilinear_mgf_le_stdGaussian_quad_linear {Ω m n : Type*} [Measu
           fun x ↦ ENNReal.ofReal (_root_.Real.exp (inner ℝ α (x - μ)) * _root_.Real.exp c) by
         ext x; rw [hfx],
         lintegral_map' hg_meas.ennreal_ofReal.aemeasurable hX_meas]
-      have hint_α := ((hX.2 α).1).mul_const (_root_.Real.exp c)
+      have hint_α := (((hasSubgaussianVectorMGF_iff.mp hX).2 α).1).mul_const (_root_.Real.exp c)
       rw [← ofReal_integral_eq_lintegral_ofReal hint_α
         (.of_forall fun _ ↦ mul_nonneg (_root_.Real.exp_pos _).le (_root_.Real.exp_pos _).le)]
       refine ENNReal.ofReal_le_ofReal ?_
       rw [integral_mul_const]
-      refine (mul_le_mul_of_nonneg_right (hX.2 α).2 (_root_.Real.exp_pos _).le).trans_eq ?_
+      refine (mul_le_mul_of_nonneg_right ((hasSubgaussianVectorMGF_iff.mp hX).2 α).2
+        (_root_.Real.exp_pos _).le).trans_eq ?_
       rw [← _root_.Real.exp_add]
       congr 1
       simp only [α, norm_smul, _root_.Real.norm_eq_abs, mul_pow, sq_abs]
@@ -509,7 +494,8 @@ theorem IndepFun.bilinear_mgf_le_stdGaussian_quad_linear {Ω m n : Type*} [Measu
         fun ω ↦ _root_.Real.exp (inner ℝ α (X ω - μ)) * _root_.Real.exp c := by
       ext ω; simp only [f, hinner_adj (X ω) z, _root_.Real.exp_add, α, c]
     rw [hfx, integral_mul_const]
-    refine (mul_le_mul_of_nonneg_right (hX.2 α).2 (_root_.Real.exp_pos _).le).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_right ((hasSubgaussianVectorMGF_iff.mp hX).2 α).2
+      (_root_.Real.exp_pos _).le).trans_eq ?_
     rw [← _root_.Real.exp_add]; congr 1
     simp only [α, norm_smul, _root_.Real.norm_eq_abs, mul_pow, sq_abs]; ring
   refine h2.trans_eq ?_
@@ -555,13 +541,15 @@ theorem HasSubgaussianVectorMGF.integral_exp_mul_quadForm_le_stdGaussian {Ω m n
   let X' : EuclideanSpace ℝ n × EuclideanSpace ℝ m → EuclideanSpace ℝ n := Prod.fst
   let Z' : EuclideanSpace ℝ n × EuclideanSpace ℝ m → EuclideanSpace ℝ m := Prod.snd
   have hX' : HasSubgaussianVectorMGF X' μ σ Q := by
+    rw [hasSubgaussianVectorMGF_iff]
     refine ⟨hX.1, fun α ↦ ?_⟩
     have hg_meas : Measurable fun x : EuclideanSpace ℝ n ↦ _root_.Real.exp (inner ℝ α (x - μ)) :=
       (_root_.Real.continuous_exp.comp
         (continuous_const.inner (continuous_id.sub continuous_const))).measurable
     have hint_map : Integrable (fun x : EuclideanSpace ℝ n ↦ _root_.Real.exp (inner ℝ α (x - μ)))
         (P.map X) :=
-      (integrable_map_measure hg_meas.aestronglyMeasurable hX_meas).mpr (hX.2 α).1
+      (integrable_map_measure hg_meas.aestronglyMeasurable hX_meas).mpr
+        ((hasSubgaussianVectorMGF_iff.mp hX).2 α).1
     have hint1 : Integrable (fun p : EuclideanSpace ℝ n × EuclideanSpace ℝ m ↦
         _root_.Real.exp (inner ℝ α (p.1 - μ))) Q :=
       hint_map.comp_fst (ν := γm)
@@ -569,7 +557,7 @@ theorem HasSubgaussianVectorMGF.integral_exp_mul_quadForm_le_stdGaussian {Ω m n
     rw [show Q = (P.map X).prod γm from rfl, integral_prod _ hint1]
     simp only [integral_const, probReal_univ, one_smul]
     rw [integral_map hX_meas hg_meas.aestronglyMeasurable]
-    exact (hX.2 α).2
+    exact ((hasSubgaussianVectorMGF_iff.mp hX).2 α).2
   have hZ' : HasLaw Z' γm Q :=
     ⟨measurable_snd.aemeasurable, Measure.snd_prod⟩
   have hXZ' : IndepFun X' Z' Q := by

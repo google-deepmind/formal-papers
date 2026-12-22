@@ -335,8 +335,8 @@ theorem ne_logDiscrepancy_of_strict_step {E : Type*} {I : ℕ → Type*}
     {j : ℕ} (hj : i₀ < j) :
     logDiscrepancy (a i₀) (mult i₀) (Δ i₀) eStar <
       logDiscrepancy (a j) (mult j) (Δ j) eStar ∧
-    (fun e : S ↦ logDiscrepancy (a j) (mult j) (Δ j) e.1) ≠
-      (fun e : S ↦ logDiscrepancy (a i₀) (mult i₀) (Δ i₀) e.1) := by
+    (fun e : S ↦ logDiscrepancy (a j) (mult j) (Δ j) e.val) ≠
+      (fun e : S ↦ logDiscrepancy (a i₀) (mult i₀) (Δ i₀) e.val) := by
   have hmono_le : ∀ m n : ℕ, m ≤ n →
       logDiscrepancy (a m) (mult m) (Δ m) eStar ≤ logDiscrepancy (a n) (mult n) (Δ n) eStar := by
     intro m n hmn
@@ -541,12 +541,12 @@ section Witnesses
 def finTwoEffectiveCone : PointedCone ℝ (RealWeilDivisor (Fin 2)) where
   carrier := {w : RealWeilDivisor (Fin 2) | 0 ≤ w 0 ∧ 0 ≤ w 1}
   add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, Finsupp.coe_add, Pi.add_apply] at ha hb ⊢
+    simp only [Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply] at ha hb ⊢
     exact ⟨add_nonneg ha.1 hb.1, add_nonneg ha.2 hb.2⟩
   zero_mem' := by simp
   smul_mem' c {x} hx := by
-    simp only [Set.mem_ofPred_eq, Finsupp.coe_smul, Pi.smul_apply] at hx ⊢
-    exact ⟨mul_nonneg c.2 hx.1, mul_nonneg c.2 hx.2⟩
+    simp only [Set.mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply] at hx ⊢
+    exact ⟨mul_nonneg c.val_nonneg hx.1, mul_nonneg c.val_nonneg hx.2⟩
 
 /-- A real Weil divisor on `Fin 2` belongs to `finTwoEffectiveCone` if and only if both of its
 coordinates are nonnegative. -/
@@ -590,13 +590,13 @@ lemma finTwoGeomAmple_def : finTwoGeomAmple = Finsupp.single 0 1 + Finsupp.singl
 /-- The `0`-th coordinate of `finTwoGeomAmple` is `1`. -/
 @[simp, grind =]
 lemma finTwoGeomAmple_apply_zero : finTwoGeomAmple 0 = 1 := by
-  rw [finTwoGeomAmple, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+  rw [finTwoGeomAmple, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide), add_zero]
 
 /-- The `1`-st coordinate of `finTwoGeomAmple` is `1`. -/
 @[simp, grind =]
 lemma finTwoGeomAmple_apply_one : finTwoGeomAmple 1 = 1 := by
-  rw [finTwoGeomAmple, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne (by decide),
+  rw [finTwoGeomAmple, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne (by decide),
     Finsupp.single_eq_same, zero_add]
 
 /-- Positive nontrivial witness: the geometric threshold sequence $t_i = (1 / 2)^{i + 1}$ satisfies
@@ -615,14 +615,14 @@ theorem isScalingChamberSequence_finTwoGeom :
   refine ⟨hti_nonneg, hle_prev, ?_, ?_⟩
   · intro μ hμ_ge _
     rw [mem_finTwoEffectiveCone_iff]
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       finTwoGeomBase_apply_zero, finTwoGeomBase_apply_one,
       finTwoGeomAmple_apply_zero, finTwoGeomAmple_apply_one]
     exact ⟨by linarith, by linarith⟩
   · intro μ _ hμ_lt hmem
     rw [mem_finTwoEffectiveCone_iff] at hmem
     have h0 := hmem.1
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       finTwoGeomBase_apply_zero, finTwoGeomAmple_apply_zero] at h0
     linarith
 

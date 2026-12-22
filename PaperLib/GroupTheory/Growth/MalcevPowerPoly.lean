@@ -1,9 +1,9 @@
 module
 
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.Basic
-public import PaperLib.GroupTheory.Growth.MalcevBasis
 public import PaperLib.GroupTheory.Growth.WeightedPoly
 
 import Mathlib.Algebra.Polynomial.BigOperators
@@ -29,6 +29,44 @@ namespace PaperLib.GroupTheory.Growth
 
 section HallPolynomiality
 
+private lemma orderedProd_zero {G : Type*} [Group G] {m : ℕ} (gen : Fin m → G) :
+    ((List.finRange m).map fun i ↦ gen i ^ (0 : Fin m → ℤ) i).prod = 1 := by
+  have hmap : ((List.finRange m).map fun i ↦ gen i ^ (0 : Fin m → ℤ) i) =
+      List.replicate m (1 : G) := by
+    refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
+    simp
+  rw [hmap, List.prod_replicate, one_pow]
+
+private lemma orderedProd_succ {G : Type*} [Group G] {m : ℕ} (gen : Fin (m + 1) → G)
+    (e : Fin (m + 1) → ℤ) :
+    ((List.finRange (m + 1)).map fun i ↦ gen i ^ e i).prod =
+      gen 0 ^ e 0 * ((List.finRange m).map fun i ↦ Fin.tail gen i ^ Fin.tail e i).prod := by
+  rw [List.finRange_succ, List.map_cons, List.prod_cons, List.map_map]
+  rfl
+
+private lemma orderedProd_single {G : Type*} [Group G] {m : ℕ} (gen : Fin m → G)
+    (j : Fin m) (z : ℤ) :
+    ((List.finRange m).map fun i ↦ gen i ^ Function.update (0 : Fin m → ℤ) j z i).prod =
+      gen j ^ z := by
+  induction m with
+  | zero => exact j.elim0
+  | succ m ih =>
+    rw [orderedProd_succ]
+    refine Fin.cases ?_ (fun j' ↦ ?_) j
+    · have htail : Fin.tail (Function.update (0 : Fin (m + 1) → ℤ) 0 z) = 0 := by
+        ext i; simp [Fin.tail]
+      rw [htail, orderedProd_zero, mul_one, Function.update_self]
+    · have h0 : Function.update (0 : Fin (m + 1) → ℤ) j'.succ z 0 = 0 :=
+        Function.update_of_ne (Fin.succ_ne_zero j').symm z 0
+      have htail : Fin.tail (Function.update (0 : Fin (m + 1) → ℤ) j'.succ z) =
+          Function.update (0 : Fin m → ℤ) j' z := by
+        ext i
+        by_cases hi : i = j'
+        · subst hi; simp [Fin.tail]
+        · simp [Fin.tail, Fin.succ_inj, hi]
+      rw [h0, zpow_zero, one_mul, htail, ih (Fin.tail gen) j']
+      rfl
+
 /-- Abstract tail-subgroup Malcev data on `Fin m` used for the inductive proof of Hall's
 polynomiality theorem. -/
 structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
@@ -38,21 +76,30 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
   wt : Fin m → ℕ
   wt_pos : ∀ i, 1 ≤ wt i
   wt_mono : Monotone wt
-  eval_inj : Function.Injective (evalOrdered gen)
-  mul_closed : ∀ x y : Fin m → ℤ, ∃ z : Fin m → ℤ, evalOrdered gen z =
-    evalOrdered gen x * evalOrdered gen y
-  inv_closed : ∀ x : Fin m → ℤ, ∃ z : Fin m → ℤ, evalOrdered gen z = (evalOrdered gen x)⁻¹
+  eval_inj : Function.Injective
+    fun e : Fin m → ℤ ↦ ((List.finRange m).map fun i ↦ gen i ^ e i).prod
+  mul_closed : ∀ x y : Fin m → ℤ, ∃ z : Fin m → ℤ,
+    ((List.finRange m).map fun i ↦ gen i ^ z i).prod =
+      ((List.finRange m).map fun i ↦ gen i ^ x i).prod *
+        ((List.finRange m).map fun i ↦ gen i ^ y i).prod
+  inv_closed : ∀ x : Fin m → ℤ, ∃ z : Fin m → ℤ,
+    ((List.finRange m).map fun i ↦ gen i ^ z i).prod =
+      (((List.finRange m).map fun i ↦ gen i ^ x i).prod)⁻¹
   tail_mul_closed : ∀ (k : ℕ) (x y z : Fin m → ℤ),
     (∀ i : Fin m, i.val < k → x i = 0) →
     (∀ i : Fin m, i.val < k → y i = 0) →
-    evalOrdered gen z = evalOrdered gen x * evalOrdered gen y →
+    ((List.finRange m).map fun i ↦ gen i ^ z i).prod =
+      ((List.finRange m).map fun i ↦ gen i ^ x i).prod *
+        ((List.finRange m).map fun i ↦ gen i ^ y i).prod →
     ∀ i : Fin m, i.val < k → z i = 0
   tail_inv_closed : ∀ (k : ℕ) (x z : Fin m → ℤ),
     (∀ i : Fin m, i.val < k → x i = 0) →
-    evalOrdered gen z = (evalOrdered gen x)⁻¹ →
+    ((List.finRange m).map fun i ↦ gen i ^ z i).prod =
+      (((List.finRange m).map fun i ↦ gen i ^ x i).prod)⁻¹ →
     ∀ i : Fin m, i.val < k → z i = 0
   comm_support : ∀ i j : Fin m, ∃ c : Fin m → ℤ,
-    evalOrdered gen c = ⁅gen i, gen j⁆ ∧ ∀ l : Fin m, c l ≠ 0 → wt i + wt j ≤ wt l
+    ((List.finRange m).map fun l ↦ gen l ^ c l).prod = ⁅gen i, gen j⁆ ∧
+      ∀ l : Fin m, c l ≠ 0 → wt i + wt j ≤ wt l
 
 /-- Helper: restrict a `TailMalcev G (m + 1)` to its tail `Fin m`. -/
 @[expose] def TailMalcev.tail {G : Type*} [Group G] {m : ℕ} (T : TailMalcev G (m + 1)) :
@@ -62,8 +109,12 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
   wt_pos := fun i ↦ T.wt_pos i.succ
   wt_mono := fun _ _ h ↦ T.wt_mono (Fin.succ_le_succ_iff.mpr h)
   eval_inj := fun x y hEq ↦ by
-    have hcons : evalOrdered T.gen (Fin.cons 0 x) = evalOrdered T.gen (Fin.cons 0 y) := by
-      rw [evalOrdered_succ, evalOrdered_succ]
+    have hcons :
+        ((List.finRange (m + 1)).map fun i ↦
+            T.gen i ^ (Fin.cons 0 x : Fin (m + 1) → ℤ) i).prod =
+          ((List.finRange (m + 1)).map fun i ↦
+            T.gen i ^ (Fin.cons 0 y : Fin (m + 1) → ℤ) i).prod := by
+      rw [orderedProd_succ, orderedProd_succ]
       simpa using hEq
     have hEq' := T.eval_inj hcons
     funext i
@@ -75,7 +126,7 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
       (fun i hi ↦ by have : i = 0 := Fin.ext (Nat.lt_one_iff.mp hi); subst this; rfl)
       hz 0 Nat.zero_lt_one
     refine ⟨Fin.tail z, ?_⟩
-    rw [evalOrdered_succ, evalOrdered_succ, evalOrdered_succ, hz0] at hz
+    rw [orderedProd_succ, orderedProd_succ, orderedProd_succ, hz0] at hz
     simpa using hz
   inv_closed := fun x ↦ by
     obtain ⟨z, hz⟩ := T.inv_closed (Fin.cons 0 x)
@@ -83,12 +134,17 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
       (fun i hi ↦ by have : i = 0 := Fin.ext (Nat.lt_one_iff.mp hi); subst this; rfl)
       hz 0 Nat.zero_lt_one
     refine ⟨Fin.tail z, ?_⟩
-    rw [evalOrdered_succ, evalOrdered_succ, hz0] at hz
+    rw [orderedProd_succ, orderedProd_succ, hz0] at hz
     simpa using hz
   tail_mul_closed := fun k x y z hx hy hz i hi ↦ by
-    have hEq : evalOrdered T.gen (Fin.cons 0 z) =
-        evalOrdered T.gen (Fin.cons 0 x) * evalOrdered T.gen (Fin.cons 0 y) := by
-      rw [evalOrdered_succ, evalOrdered_succ, evalOrdered_succ]
+    have hEq :
+        ((List.finRange (m + 1)).map fun u ↦
+            T.gen u ^ (Fin.cons 0 z : Fin (m + 1) → ℤ) u).prod =
+          ((List.finRange (m + 1)).map fun u ↦
+              T.gen u ^ (Fin.cons 0 x : Fin (m + 1) → ℤ) u).prod *
+            ((List.finRange (m + 1)).map fun u ↦
+              T.gen u ^ (Fin.cons 0 y : Fin (m + 1) → ℤ) u).prod := by
+      rw [orderedProd_succ, orderedProd_succ, orderedProd_succ]
       simpa using hz
     have h0 := T.tail_mul_closed (k + 1) (Fin.cons 0 x) (Fin.cons 0 y) (Fin.cons 0 z)
       (fun u hu ↦ by
@@ -102,8 +158,12 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
       hEq i.succ (Nat.succ_lt_succ hi)
     simpa using h0
   tail_inv_closed := fun k x z hx hz i hi ↦ by
-    have hEq : evalOrdered T.gen (Fin.cons 0 z) = (evalOrdered T.gen (Fin.cons 0 x))⁻¹ := by
-      rw [evalOrdered_succ, evalOrdered_succ]
+    have hEq :
+        ((List.finRange (m + 1)).map fun u ↦
+            T.gen u ^ (Fin.cons 0 z : Fin (m + 1) → ℤ) u).prod =
+          (((List.finRange (m + 1)).map fun u ↦
+            T.gen u ^ (Fin.cons 0 x : Fin (m + 1) → ℤ) u).prod)⁻¹ := by
+      rw [orderedProd_succ, orderedProd_succ]
       simpa using hz
     have h0 := T.tail_inv_closed (k + 1) (Fin.cons 0 x) (Fin.cons 0 z)
       (fun u hu ↦ by
@@ -121,7 +181,7 @@ structure TailMalcev (G : Type*) [Group G] (m : ℕ) where
       have h3 := T.wt_pos j.succ
       omega
     refine ⟨Fin.tail c, ?_, fun l hl ↦ hsupp l.succ hl⟩
-    rw [evalOrdered_succ, hc0, zpow_zero, one_mul] at hc
+    rw [orderedProd_succ, hc0, zpow_zero, one_mul] at hc
     exact hc
 
 @[simp] lemma TailMalcev.tail_gen {G : Type*} [Group G] {m : ℕ} (T : TailMalcev G (m + 1)) :
@@ -143,7 +203,9 @@ structure HallPolyLaw {G : Type*} [Group G] {m : ℕ} (T : TailMalcev G m) where
     (∃ i : Fin m, 0 < mon (Sum.inl i)) ∧
     (∃ j : Fin m, 0 < mon (Sum.inr j))
   eval_mul : ∀ x y z : Fin m → ℤ,
-    evalOrdered T.gen z = evalOrdered T.gen x * evalOrdered T.gen y →
+    ((List.finRange m).map fun i ↦ T.gen i ^ z i).prod =
+      ((List.finRange m).map fun i ↦ T.gen i ^ x i).prod *
+        ((List.finRange m).map fun i ↦ T.gen i ^ y i).prod →
     ∀ l : Fin m, MvPolynomial.eval (Sum.elim (fun i ↦ (x i : ℚ)) (fun j ↦ (y j : ℚ))) (P l) =
       (z l : ℚ)
 
@@ -194,10 +256,22 @@ private lemma poly_eq_zero_of_nat_eval (p : Polynomial ℚ)
       MvPolynomial.coeff_X_pow] at hc
     rw [Finset.sum_eq_single d] at hc
     · simpa using hc
-    · intro b _ hbd; simp [hbd]
+    · intro b _ hbd; simp [hbd.symm]
     · intro hnot; exact (hnot (Finset.mem_range.mpr hd)).elim
   · rw [Polynomial.coeff_zero]
     exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+
+private lemma eval_aeval_rat {σ τ : Type*} (f : σ → MvPolynomial τ ℚ) (x : τ → ℚ)
+    (p : MvPolynomial σ ℚ) :
+    MvPolynomial.eval x (MvPolynomial.aeval f p) =
+      MvPolynomial.eval (fun i ↦ MvPolynomial.eval x (f i)) p := by
+  rw [MvPolynomial.map_aeval]
+  have hcomp :
+      (MvPolynomial.eval x).comp (algebraMap ℚ (MvPolynomial τ ℚ)) = RingHom.id ℚ := by
+    ext q
+    simp [MvPolynomial.algebraMap_eq]
+  rw [hcomp]
+  rfl
 
 /-- Helper: if `p` vanishes whenever `v_i = 0` for all `i ∈ S`, then every monomial in `p.support`
 uses at least one variable in `S`. -/
@@ -207,13 +281,11 @@ lemma exists_var_in_support_of_eval_zero {σ : Type*} [Finite σ] (S : Set σ)
     ∀ mon ∈ p.support, ∃ i ∈ S, 0 < mon i := by
   classical
   let f : σ → MvPolynomial σ ℚ := fun i ↦ if i ∈ S then 0 else MvPolynomial.X i
-  have hbind0 : MvPolynomial.bind₁ f p = 0 := by
+  have hbind0 : MvPolynomial.aeval f p = 0 := by
     refine mvPoly_eq_of_nat_eval fun v ↦ ?_
-    rw [map_zero]
-    change MvPolynomial.eval₂Hom (RingHom.id ℚ) (fun i ↦ (v i : ℚ)) (MvPolynomial.bind₁ f p) = 0
-    rw [MvPolynomial.eval₂Hom_bind₁]
+    rw [map_zero, eval_aeval_rat]
     let v' : σ → ℕ := fun i ↦ if i ∈ S then 0 else v i
-    have hv' : (fun i ↦ MvPolynomial.eval₂Hom (RingHom.id ℚ) (fun j ↦ (v j : ℚ)) (f i)) =
+    have hv' : (fun i ↦ MvPolynomial.eval (fun j ↦ (v j : ℚ)) (f i)) =
         (fun i ↦ (v' i : ℚ)) := by
       funext i; dsimp only [f, v']; split_ifs <;> simp
     rw [hv']
@@ -222,15 +294,15 @@ lemma exists_var_in_support_of_eval_zero {σ : Type*} [Finite σ] (S : Set σ)
   by_contra hnone
   push Not at hnone
   have hmon_zero : ∀ i ∈ S, mon i = 0 := fun i hi ↦ Nat.eq_zero_of_le_zero (hnone i hi)
-  have hcoeff : (MvPolynomial.bind₁ f p).coeff mon = p.coeff mon := by
+  have hcoeff : (MvPolynomial.aeval f p).coeff mon = p.coeff mon := by
     rw [MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
     have hterm (m' : σ →₀ ℕ) :
-        (MvPolynomial.bind₁ f (MvPolynomial.monomial m' (p.coeff m'))).coeff mon =
-          if m' = mon then p.coeff m' else 0 := by
-      rw [MvPolynomial.bind₁_monomial]
+        (MvPolynomial.aeval f (MvPolynomial.monomial m' (p.coeff m'))).coeff mon =
+          if mon = m' then p.coeff m' else 0 := by
+      rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, Finsupp.prod]
       by_cases hS : ∃ i ∈ S, 0 < m' i
       · obtain ⟨i, hiS, hipos⟩ := hS
-        have hne : m' ≠ mon := fun heq ↦ by rw [heq, hmon_zero i hiS] at hipos; omega
+        have hne : mon ≠ m' := fun heq ↦ by rw [← heq, hmon_zero i hiS] at hipos; omega
         simp only [hne, ↓reduceIte]
         have hprod0 : (∏ j ∈ m'.support, f j ^ m' j) = 0 :=
           Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr (Nat.pos_iff_ne_zero.mp hipos))
@@ -249,7 +321,7 @@ lemma exists_var_in_support_of_eval_zero {σ : Type*} [Finite σ] (S : Set σ)
           simp [f, hj_not]
         rw [heq_m, MvPolynomial.coeff_monomial]
     simp_rw [hterm]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     simp [hmon]
   rw [hbind0, AddMonoidAlgebra.coeff_zero] at hcoeff
   exact MvPolynomial.mem_support_iff.mp hmon hcoeff.symm
@@ -263,21 +335,20 @@ lemma support_subset_of_eval_indep {σ : Type*} [Finite σ] (T : Set σ)
     ∀ mon ∈ p.support, ∀ i : σ, 0 < mon i → i ∈ T := by
   classical
   let f : σ → MvPolynomial σ ℚ := fun i ↦ if i ∈ T then MvPolynomial.X i else 0
-  have hbind : MvPolynomial.bind₁ f p = p := by
+  have hbind : MvPolynomial.aeval f p = p := by
     refine mvPoly_eq_of_nat_eval fun v ↦ ?_
-    change MvPolynomial.eval₂Hom (RingHom.id ℚ) (fun i ↦ (v i : ℚ)) (MvPolynomial.bind₁ f p) = _
-    rw [MvPolynomial.eval₂Hom_bind₁]
-    have hv : (fun i ↦ MvPolynomial.eval₂Hom (RingHom.id ℚ) (fun j ↦ (v j : ℚ)) (f i)) =
+    rw [eval_aeval_rat]
+    have hv : (fun i ↦ MvPolynomial.eval (fun j ↦ (v j : ℚ)) (f i)) =
         (fun i ↦ if i ∈ T then (v i : ℚ) else 0) := by
       funext i; dsimp only [f]; split_ifs <;> simp
     rw [hv]
     exact (h v).symm
   intro mon hmon i hi
   by_contra hiT
-  have hcoeff : (MvPolynomial.bind₁ f p).coeff mon = 0 := by
+  have hcoeff : (MvPolynomial.aeval f p).coeff mon = 0 := by
     rw [MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
     refine Finset.sum_eq_zero fun m' _ ↦ ?_
-    rw [MvPolynomial.bind₁_monomial]
+    rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, Finsupp.prod]
     by_cases hbad : ∃ j, j ∉ T ∧ 0 < m' j
     · obtain ⟨j, hjT, hjpos⟩ := hbad
       have hprod0 : (∏ s ∈ m'.support, f s ^ m' s) = 0 :=
@@ -297,11 +368,12 @@ lemma support_subset_of_eval_indep {σ : Type*} [Finite σ] (T : Set σ)
           exact Finsupp.mem_support_iff.mp hs (Nat.eq_zero_of_le_zero (hbad s hsnot))
         simp [f, hsT]
       rw [heq_m, MvPolynomial.coeff_monomial]
-      simp [hne]
+      simp [hne.symm]
   rw [hbind] at hcoeff
   exact MvPolynomial.mem_support_iff.mp hmon hcoeff
 
-/-- Sublemma 2.1: Given `H : HallPolyLaw T`, `j : Fin m`, and `u = evalOrdered T.gen v`
+/-- Sublemma 2.1: Given `H : HallPolyLaw T`, `j : Fin m`, and
+`u = ((List.finRange m).map fun i ↦ T.gen i ^ v i).prod`
 where `v i = 0` for `i < j`, `v j = 1`, and `v l ≠ 0 → T.wt j + w₀ ≤ T.wt l` for `l > j`
 (with `1 ≤ w₀ ≤ T.wt j`), the coordinates of `u ^ z` (`z : ℤ`) are univariate rational polynomials
 `q l` with `q l = 0` for `l < j`, `q j = X`, and for `l > j`, `q l = 0` if `T.wt l < T.wt j + w₀`
@@ -315,15 +387,18 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
       q j = Polynomial.X ∧
       (∀ l, j < l → (T.wt l < T.wt j + w₀ → q l = 0) ∧
         (T.wt j + w₀ ≤ T.wt l → (q l).natDegree * T.wt j ≤ T.wt l - w₀)) ∧
-      (∀ (z : ℤ) (e : Fin m → ℤ), evalOrdered T.gen e = (evalOrdered T.gen v) ^ z →
+      (∀ (z : ℤ) (e : Fin m → ℤ),
+        ((List.finRange m).map fun i ↦ T.gen i ^ e i).prod =
+          (((List.finRange m).map fun i ↦ T.gen i ^ v i).prod) ^ z →
         ∀ l : Fin m, (q l).eval (z : ℚ) = (e l : ℚ)) := by
   classical
-  set u : G := evalOrdered T.gen v
-  have hu_pow_ex (z : ℤ) : ∃ e : Fin m → ℤ, evalOrdered T.gen e = u ^ z := by
+  set u : G := ((List.finRange m).map fun i ↦ T.gen i ^ v i).prod
+  have hu_pow_ex (z : ℤ) :
+      ∃ e : Fin m → ℤ, ((List.finRange m).map fun i ↦ T.gen i ^ e i).prod = u ^ z := by
     cases z with
     | ofNat n =>
       induction n with
-      | zero => exact ⟨0, by simp [evalOrdered_zero]⟩
+      | zero => exact ⟨0, by simp⟩
       | succ n ih =>
         obtain ⟨e, he⟩ := ih
         obtain ⟨e', he'⟩ := T.mul_closed e v
@@ -332,10 +407,12 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
         change u ^ (n : ℤ) * u = u ^ ((n + 1 : ℕ) : ℤ)
         rw [Nat.cast_add, Nat.cast_one, zpow_add, zpow_one]
     | negSucc n =>
-      have hpos : ∀ k : ℕ, ∃ e : Fin m → ℤ, evalOrdered T.gen e = u ^ k := by
+      have hpos :
+          ∀ k : ℕ, ∃ e : Fin m → ℤ,
+            ((List.finRange m).map fun i ↦ T.gen i ^ e i).prod = u ^ k := by
         intro k
         induction k with
-        | zero => exact ⟨0, by simp [evalOrdered_zero]⟩
+        | zero => exact ⟨0, by simp⟩
         | succ k ih =>
           obtain ⟨e, he⟩ := ih
           obtain ⟨e', he'⟩ := T.mul_closed e v
@@ -370,9 +447,13 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
           · subst hij; simp [y]
           · have h0 := hw (Sum.inr i) (Or.inr ⟨i, hij, rfl⟩)
             simp [y, hij, h0]
-      have hmul : evalOrdered T.gen (Function.update 0 j ((w (Sum.inl j) : ℤ) +
-          (w (Sum.inr j) : ℤ))) = evalOrdered T.gen x * evalOrdered T.gen y := by
-        rw [evalOrdered_single, evalOrdered_single, evalOrdered_single, zpow_add]
+      have hmul :
+          ((List.finRange m).map fun i ↦
+              T.gen i ^ Function.update (0 : Fin m → ℤ) j
+                ((w (Sum.inl j) : ℤ) + (w (Sum.inr j) : ℤ)) i).prod =
+            ((List.finRange m).map fun i ↦ T.gen i ^ x i).prod *
+              ((List.finRange m).map fun i ↦ T.gen i ^ y i).prod := by
+        rw [orderedProd_single, orderedProd_single, orderedProd_single, zpow_add]
       have hPl := H.eval_mul x y _ hmul l
       have hlj : l ≠ j := hl.ne'
       simp only [Q, map_sub, MvPolynomial.eval_X, harg, Sum.elim_inl, Sum.elim_inr]
@@ -405,8 +486,10 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
           (v l₀ : ℚ) + MvPolynomial.eval
             (Sum.elim (fun i ↦ (coordPow n i : ℚ)) (fun i ↦ (v i : ℚ)))
             (H.P l₀ - MvPolynomial.X (Sum.inl l₀) - MvPolynomial.X (Sum.inr l₀)) := by
-        have hmul : evalOrdered T.gen (coordPow (n + 1)) =
-            evalOrdered T.gen (coordPow n) * evalOrdered T.gen v := by
+        have hmul :
+            ((List.finRange m).map fun i ↦ T.gen i ^ coordPow (n + 1) i).prod =
+              ((List.finRange m).map fun i ↦ T.gen i ^ coordPow n i).prod *
+                ((List.finRange m).map fun i ↦ T.gen i ^ v i).prod := by
           rw [hcoordPow, hcoordPow, zpow_add, zpow_one]
         have hP := H.eval_mul (coordPow n) v (coordPow (n + 1)) hmul l₀
         simp only [map_sub, MvPolynomial.eval_X, Sum.elim_inl, Sum.elim_inr]
@@ -467,7 +550,8 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
       have hr₀_nat (n : ℕ) : r₀.eval (n : ℚ) = (coordPow n l₀ : ℚ) := by
         induction n with
         | zero =>
-          have h0 : coordPow 0 = 0 := T.eval_inj (by rw [hcoordPow, evalOrdered_zero]; simp)
+          have h0 : coordPow 0 = 0 :=
+            T.eval_inj (by dsimp only; rw [hcoordPow, orderedProd_zero]; simp)
           simp [hr₀_eval0, h0]
         | succ n ihn =>
           have hd := hr₀_diff (n : ℚ)
@@ -843,7 +927,7 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
     let pL : MvPolynomial (Fin 2) ℚ :=
       (q l).eval₂ MvPolynomial.C (MvPolynomial.X 0 + MvPolynomial.X 1)
     let pR : MvPolynomial (Fin 2) ℚ :=
-      MvPolynomial.bind₁ (Sum.elim (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 0))
+      MvPolynomial.aeval (Sum.elim (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 0))
         (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 1))) (H.P l)
     have hp_eq : pL = pR := by
       refine mvPoly_eq_of_nat_eval fun ab ↦ ?_
@@ -857,9 +941,7 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
           MvPolynomial.eval
             (Sum.elim (fun i ↦ (q i).eval (ab 0 : ℚ)) (fun i ↦ (q i).eval (ab 1 : ℚ))) (H.P l) := by
         dsimp only [pR]
-        change MvPolynomial.eval₂Hom (RingHom.id ℚ) (fun i : Fin 2 ↦ (ab i : ℚ))
-          (MvPolynomial.bind₁ _ (H.P l)) = MvPolynomial.eval₂Hom (RingHom.id ℚ) _ (H.P l)
-        rw [MvPolynomial.eval₂Hom_bind₁]
+        rw [eval_aeval_rat]
         congr 2; funext s
         cases s with
         | inl i =>
@@ -871,8 +953,10 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
           rw [Polynomial.eval₂_eq_sum_range, map_sum, Polynomial.eval_eq_sum_range]
           exact Finset.sum_congr rfl fun d _ ↦ by simp
       rw [hevL, hevR, hnat l l.isLt (ab 0 + ab 1)]
-      have hmul : evalOrdered T.gen (coordPow ((ab 0 + ab 1 : ℕ) : ℤ)) =
-          evalOrdered T.gen (coordPow (ab 0 : ℤ)) * evalOrdered T.gen (coordPow (ab 1 : ℤ)) := by
+      have hmul :
+          ((List.finRange m).map fun i ↦ T.gen i ^ coordPow ((ab 0 + ab 1 : ℕ) : ℤ) i).prod =
+            ((List.finRange m).map fun i ↦ T.gen i ^ coordPow (ab 0 : ℤ) i).prod *
+              ((List.finRange m).map fun i ↦ T.gen i ^ coordPow (ab 1 : ℤ) i).prod := by
         rw [hcoordPow, hcoordPow, hcoordPow]; push_cast; rw [zpow_add]
       have hPl := H.eval_mul (coordPow (ab 0 : ℤ)) (coordPow (ab 1 : ℤ))
         (coordPow ((ab 0 + ab 1 : ℕ) : ℤ)) hmul l
@@ -892,9 +976,7 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
         MvPolynomial.eval
           (Sum.elim (fun i ↦ (q i).eval (z₁ : ℚ)) (fun i ↦ (q i).eval (z₂ : ℚ))) (H.P l) := by
       dsimp only [pR]
-      change MvPolynomial.eval₂Hom (RingHom.id ℚ) ![((z₁ : ℚ)), ((z₂ : ℚ))]
-        (MvPolynomial.bind₁ _ (H.P l)) = MvPolynomial.eval₂Hom (RingHom.id ℚ) _ (H.P l)
-      rw [MvPolynomial.eval₂Hom_bind₁]
+      rw [eval_aeval_rat]
       congr 2; funext s
       cases s with
       | inl i =>
@@ -907,7 +989,8 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
         exact Finset.sum_congr rfl fun d _ ↦ by simp
     rw [hevL, hevR] at hval
     exact hval
-  have hqInt_eval (z : ℤ) : evalOrdered T.gen (fun l ↦ qInt l z) = u ^ z := by
+  have hqInt_eval (z : ℤ) :
+      ((List.finRange m).map fun i ↦ T.gen i ^ qInt i z).prod = u ^ z := by
     cases z with
     | ofNat n =>
       have heq : (fun l ↦ qInt l (n : ℤ)) = coordPow (n : ℤ) := by
@@ -915,8 +998,11 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
         have h1 : (qInt l (n : ℤ) : ℚ) = (coordPow (n : ℤ) l : ℚ) := by
           rw [← hqInt l (n : ℤ)]; exact hnat l l.isLt n
         exact Int.cast_injective h1
-      change evalOrdered T.gen (fun l ↦ qInt l (n : ℤ)) = u ^ (n : ℤ)
-      rw [heq]; exact hcoordPow (n : ℤ)
+      change ((List.finRange m).map fun i ↦ T.gen i ^ qInt i (n : ℤ)).prod = u ^ (n : ℤ)
+      have hfun : ((List.finRange m).map fun i ↦ T.gen i ^ qInt i (n : ℤ)).prod =
+          ((List.finRange m).map fun i ↦ T.gen i ^ coordPow (n : ℤ) i).prod := by
+        simp [congrFun heq]
+      rw [hfun]; exact hcoordPow (n : ℤ)
     | negSucc n =>
       set k : ℕ := n + 1
       have hpos_eq : (fun l ↦ qInt l (k : ℤ)) = coordPow (k : ℤ) := by
@@ -939,12 +1025,17 @@ lemma exists_pow_poly_shifted {G : Type*} [Group G] {m : ℕ} {T : TailMalcev G 
           | inr i => exact hqInt i (k : ℤ)
         rw [harg, hPl] at hadd
         have h0 : (q l).eval 0 = 0 := by
-          have h00 : coordPow 0 = 0 := T.eval_inj (by rw [hcoordPow, evalOrdered_zero]; simp)
+          have h00 : coordPow 0 = 0 :=
+            T.eval_inj (by dsimp only; rw [hcoordPow, orderedProd_zero]; simp)
           simpa [h00] using hnat l l.isLt 0
         rw [h0] at hadd
         exact Int.cast_injective hadd.symm
-      rw [hw0, evalOrdered_zero, hpos_eq, hcoordPow] at hw
-      have hinv : evalOrdered T.gen (fun l ↦ qInt l (-(k : ℤ))) = (u ^ (k : ℤ))⁻¹ :=
+      have hpos_prod : ((List.finRange m).map fun i ↦ T.gen i ^ qInt i (k : ℤ)).prod =
+          ((List.finRange m).map fun i ↦ T.gen i ^ coordPow (k : ℤ) i).prod := by
+        simp [congrFun hpos_eq]
+      rw [hw0, orderedProd_zero, hpos_prod, hcoordPow] at hw
+      have hinv : ((List.finRange m).map fun i ↦ T.gen i ^ qInt i (-(k : ℤ))).prod =
+          (u ^ (k : ℤ))⁻¹ :=
         eq_inv_of_mul_eq_one_left hw.symm
       have hneg : Int.negSucc n = -(k : ℤ) := by simp [k, Int.negSucc_eq]
       rw [hneg, hinv, zpow_neg]

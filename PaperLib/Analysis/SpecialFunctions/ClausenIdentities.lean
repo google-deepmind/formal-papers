@@ -41,6 +41,11 @@ $\mathrm{Cl}_2'(\theta) = -\log(2 \sin(\theta / 2))$ on $(0, 2\pi)$.
 - `Real.continuous_multipleClausen_singleton`, `Real.hasDerivAt_multipleClausen_three`,
   `Real.hasDerivAt_multipleClausen_two`, `Real.multipleClausen_three_zero_pos`: continuity,
   derivatives of $\mathrm{Cl}_3$ and $\mathrm{Cl}_2$, and positivity witness.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *A Note on Sun's Conjectures on Ap\'ery-like Sums Involving Lucas
+  Sequences and Harmonic Numbers*, arXiv:2204.08277 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,7 +261,7 @@ private lemma sum_range_cos_add_two_pi_div {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (�
       Complex.exp (Complex.I * ((n : ℝ) * θ : ℝ)) * ∑ k ∈ Finset.range r, ζ ^ k := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1; push_cast; ring
   have hre : (∑ k ∈ Finset.range r,
       Complex.exp (Complex.I * ((n : ℝ) * (θ + 2 * π * (k : ℝ) / (r : ℝ)) : ℝ))).re =
@@ -273,7 +278,7 @@ private lemma sum_range_cos_add_two_pi_div {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (�
       have hr0 : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       rw [Nat.cast_mul, show 2 * (π : ℂ) * Complex.I * ((r : ℂ) * (q : ℂ)) / (r : ℂ) =
           (q : ℂ) * (2 * (π : ℂ) * Complex.I) by field_simp [hr0],
-        Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+        Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
     simp only [hζ1, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
       Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero,
       mul_comm Complex.I, Complex.exp_ofReal_mul_I_re]
@@ -298,9 +303,9 @@ private lemma sum_range_cos_add_two_pi_div {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (�
     have hζr : ζ ^ r = 1 := by
       dsimp only [ζ]
       have hr0 : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      rw [← Complex.exp_nat_mul, show (r : ℂ) * (2 * (π : ℂ) * Complex.I * (n : ℂ) / (r : ℂ)) =
+      rw [← Complex.exp_natCast_mul, show (r : ℂ) * (2 * (π : ℂ) * Complex.I * (n : ℂ) / (r : ℂ)) =
           (n : ℂ) * (2 * (π : ℂ) * Complex.I) by field_simp [hr0],
-        Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+        Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
     rw [geom_sum_eq hζne, hζr, sub_self, zero_div, mul_zero, Complex.zero_re]
 
 /-- Lewin's multiplication formula for odd-weight Clausen functions: for integers $m \ge 1$ and
@@ -573,7 +578,7 @@ private lemma hasDerivAt_damped_clausen2 {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (
       fun k : ℕ ↦ r ^ (k + 1) * Real.cos ((k + 1 : ℝ) * θ) / (k + 1 : ℝ) := by
     ext k
     dsimp only [z]
-    rw [mul_pow, ← Complex.exp_nat_mul,
+    rw [mul_pow, ← Complex.exp_natCast_mul,
       show ((k + 1 : ℕ) : ℂ) * (Complex.I * (θ : ℂ)) =
         (((k + 1 : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring,
       show (k + 1 : ℂ) = (((k + 1 : ℝ)) : ℂ) by push_cast; rfl,

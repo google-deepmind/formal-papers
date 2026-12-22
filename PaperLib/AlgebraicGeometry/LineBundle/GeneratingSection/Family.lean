@@ -172,7 +172,7 @@ theorem not_isGeneratingSectionFamily_zero_polynomial_int :
 
 /-- Over a commutative ring $R$, the $R$-linear map `(Fin (n + 1) → R) →ₗ[R] Γ(L.obj, ⊤)`
 determined by $s_0, \dots, s_n \in \Gamma(X, \mathcal{L})$ is basepoint-free if and only if
-$\bigsqcup_{i=0}^n X_{s_i} = \top$ (`\label{thm:lb-proj-universal-property}`, part (c)). -/
+$\bigsqcup_{i=0}^n X_{s_i} = \top$ ( part (c)). -/
 theorem isGeneratingLinearMap_constr_iff (R : Type u) [CommRing R] [Scheme.Over X (Spec (.of R))]
     {n : ℕ} (L : InvertibleSheaf X) (s : Fin (n + 1) → Γ(L.obj, ⊤)) :
     L.IsGeneratingLinearMap R ((Pi.basisFun R (Fin (n + 1))).constr R s) ↔
@@ -236,7 +236,7 @@ def GeneratingSections {X : Scheme.{u}} (n : ℕ) (L : InvertibleSheaf X) : Type
 /-- A bundled family $(\mathcal{L}; s_0, \dots, s_n)$ consisting of an invertible
 $\mathcal{O}_X$-module $\mathcal{L}$ on an $R$-scheme $X$ and global sections
 $s_0, \dots, s_n \in \Gamma(X, \mathcal{L})$ whose nonvanishing loci cover $X$
-(`\label{thm:lb-proj-universal-property}`, part (c)). -/
+( part (c)). -/
 structure GeneratingSectionFamily (R : Type u) [CommRing R] (n : ℕ) (X : Scheme.{u})
     [Scheme.Over X (Spec (.of R))] where
   /-- The underlying invertible $\mathcal{O}_X$-module $\mathcal{L}$. -/
@@ -252,11 +252,11 @@ variable {R : Type u} [CommRing R] {n : ℕ} {X : Scheme.{u}} [Scheme.Over X (Sp
 
 /-- Extract the underlying coordinate section family `Fin (n + 1) → Γ(L.obj, ⊤)`. -/
 def sections (S : GeneratingSectionFamily R n X) : Fin (n + 1) → Γ(S.lineBundle.obj, ⊤) :=
-  S.generatingSections.1
+  S.generatingSections.val
 
 /-- The section family of a `GeneratingSectionFamily` covers $X$. -/
 theorem isGeneratingSectionFamily (S : GeneratingSectionFamily R n X) :
-    S.lineBundle.IsGeneratingSectionFamily S.sections := S.generatingSections.2
+    S.lineBundle.IsGeneratingSectionFamily S.sections := S.generatingSections.property
 
 variable (R) in
 /-- Constructor for `GeneratingSectionFamily` from `(L, s, hs)`. -/
@@ -441,8 +441,8 @@ def generatingSectionFamilyEquivLinearPair (R : Type u) [CommRing R] (n : ℕ) (
     cases P with | mk L gm =>
     apply congrArg (GeneratingLinearPair.mk L); apply Subtype.ext
     exact (Pi.basisFun R (Fin (n + 1))).ext fun i ↦ by
-      change (Pi.basisFun R (Fin (n + 1))).constr R (fun k ↦ gm.1 (Pi.single k 1))
-        (Pi.basisFun R (Fin (n + 1)) i) = gm.1 (Pi.basisFun R (Fin (n + 1)) i)
+      change (Pi.basisFun R (Fin (n + 1))).constr R (fun k ↦ gm.val (Pi.single k 1))
+        (Pi.basisFun R (Fin (n + 1)) i) = gm.val (Pi.basisFun R (Fin (n + 1)) i)
       rw [Module.Basis.constr_basis, Pi.basisFun_apply]
 
 /-- Forward evaluation of `generatingSectionFamilyEquivLinearPair`. -/
@@ -460,7 +460,7 @@ theorem generatingSectionFamilyEquivLinearPair_symm_apply {R : Type u} [CommRing
       GeneratingSectionFamily.ofLinearPair P := rfl
 
 /-- Canonical equivalence between `GeneratingSectionClass R n X` and
-`GeneratingLinearClass R (Fin (n + 1) → R) X` (`\label{thm:lb-proj-universal-property}`,
+`GeneratingLinearClass R (Fin (n + 1) → R) X` (
 part (c)). -/
 def generatingSectionClassEquivLinearClass (R : Type u) [CommRing R] (n : ℕ) (X : Scheme.{u})
     [Scheme.Over X (Spec (.of R))] :

@@ -48,6 +48,11 @@ non-monoid semigroup with non-empty orientable subset.
 * `Semigroup.orientable_multiplicative_pnat_eq_empty`,
   `Semigroup.exists_nonMonoid_semigroup_orientable_nonempty`: examples with empty orientable
   subset and with non-empty orientable subset in a non-monoid semigroup.
+
+## References
+
+* Paul A Cummings, Brian Ortega, *On a reformulation of the commutator subgroup*,
+  arXiv:2211.00187 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -706,11 +711,11 @@ theorem exists_nonMonoid_semigroup_orientable_nonempty :
       (¬ ∃ e : S, ∀ x : S, e * x = x ∧ x * e = x) ∧ (orientable S).Nonempty := by
   refine ⟨nonBijectiveEndFinThree, inferInstance, ?_, ?_⟩
   · rintro ⟨e, he⟩
-    have hid : ∀ i : Fin 3, e.1 i = i := fun i ↦ by
+    have hid : ∀ i : Fin 3, e.val i = i := fun i ↦ by
       let ci : nonBijectiveEndFinThree :=
         ⟨fun _ ↦ i, fun h ↦ absurd (h.1 rfl : (0 : Fin 3) = 1) (by decide)⟩
       exact congrFun (congrArg Subtype.val (he ci).1) 0
-    exact e.2 (by rw [funext hid]; exact Function.bijective_id)
+    exact e.property (by rw [funext hid]; exact Function.bijective_id)
   · let c0 : nonBijectiveEndFinThree :=
       ⟨fun _ ↦ 0, fun h ↦ absurd (h.1 rfl : (0 : Fin 3) = 1) (by decide)⟩
     exact ⟨c0, idempotent_mem_orientable (by ext; rfl)⟩

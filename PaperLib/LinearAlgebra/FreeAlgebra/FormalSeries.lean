@@ -191,9 +191,9 @@ theorem ker_truncLtSeries (R X : Type*) [CommSemiring R] (n : ℕ) :
 theorem finite_words_length_lt (X : Type*) [Finite X] (n : ℕ) :
     {w : FreeMonoid X | w.toList.length < n}.Finite := by
   refine (Set.finite_iUnion fun i : Fin n ↦
-    Set.finite_range (fun g : Fin i.1 → X ↦ FreeMonoid.ofList (List.ofFn g))).subset fun w hw ↦ ?_
+    Set.finite_range (fun g : Fin i.val → X ↦ FreeMonoid.ofList (List.ofFn g))).subset fun w hw ↦ ?_
   rw [Set.mem_ofPred_eq] at hw
-  exact Set.mem_iUnion.mpr ⟨⟨w.toList.length, hw⟩, fun j ↦ w.toList[j.1],
+  exact Set.mem_iUnion.mpr ⟨⟨w.toList.length, hw⟩, fun j ↦ w.toList[j.val],
     FreeMonoid.ext (by simp)⟩
 
 /-- Degree-$< n$ polynomial truncation $\tau_{< n} : R\langle\langle X \rangle\rangle \to
@@ -425,12 +425,12 @@ def toFinSupportAlgEquiv (R X : Type*) [CommSemiring R] :
 @[simp, grind =] theorem toFinSupportAlgEquiv_symm_apply {R X : Type*} [CommSemiring R]
     (f : WordSeries.finSupportSubalgebra R X) :
     (toFinSupportAlgEquiv R X).symm f =
-      ∑ w ∈ (WordSeries.mem_finSupportSubalgebra_iff.mp f.2).toFinset,
+      ∑ w ∈ (WordSeries.mem_finSupportSubalgebra_iff.mp f.property).toFinset,
         WordSeries.coeff w (f : WordSeries X R) • basisFreeMonoid R X w := by
   refine toWordSeries_injective R X ?_
   rw [← toFinSupportAlgEquiv_apply_coe, (toFinSupportAlgEquiv R X).apply_symm_apply,
     toWordSeries_sum_basisFreeMonoid fun w hw ↦
-      (WordSeries.mem_finSupportSubalgebra_iff.mp f.2).mem_toFinset.mpr hw]
+      (WordSeries.mem_finSupportSubalgebra_iff.mp f.property).mem_toFinset.mpr hw]
 
 end FinSupportEquiv
 section UnivariateCompatibility
@@ -471,10 +471,10 @@ R\langle\langle \iota \rangle\rangle$ on a singleton alphabet $\iota$, upgrading
 def powerSeriesAlgEquiv (R ι : Type*) [CommSemiring R] [Unique ι] :
     PowerSeries R ≃ₐ[R] WordSeries ι R where
   __ := powerSeriesEquiv (ι := ι) (R := R)
-  commutes' r := by
-    change powerSeriesEquiv (algebraMap R (PowerSeries R) r) = algebraMap R (WordSeries ι R) r
-    rw [PowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply, powerSeriesEquiv_C,
-      algebraMap_eq_C]
+  map_smul' r Φ := by
+    ext w
+    change coeff w (powerSeriesEquiv (r • Φ)) = coeff w (r • powerSeriesEquiv Φ)
+    rw [coeff_powerSeriesEquiv, coeff_smul, coeff_powerSeriesEquiv, map_smul]
 
 theorem powerSeriesAlgEquiv_def (R ι : Type*) [CommSemiring R] [Unique ι] :
     (powerSeriesAlgEquiv R ι).toRingEquiv = powerSeriesEquiv (ι := ι) (R := R) := rfl
@@ -791,18 +791,20 @@ variable (R ι) in
 $\mathbb{Q}$-algebra $R$, given by $f \mapsto \exp(f)$ and $g \mapsto \log(1 + (g - 1))$. -/
 def expEquiv :
     {f : WordSeries ι R // constantCoeff f = 0} ≃ {g : WordSeries ι R // constantCoeff g = 1} where
-  toFun f := ⟨exp f.2, constantCoeff_exp f.2⟩
-  invFun g := ⟨logOneAdd (by rw [map_sub, g.2, map_one, sub_self] : constantCoeff (g.1 - 1) = 0),
+  toFun f := ⟨exp f.property, constantCoeff_exp f.property⟩
+  invFun g := ⟨logOneAdd (by rw [map_sub, g.property, map_one, sub_self] : constantCoeff
+      (g.val - 1) = 0),
     constantCoeff_logOneAdd _⟩
-  left_inv f := Subtype.ext (logOneAdd_exp_sub_one f.2)
+  left_inv f := Subtype.ext (logOneAdd_exp_sub_one f.property)
   right_inv g := Subtype.ext (by simp [exp_logOneAdd])
 
 @[simp, grind =] theorem expEquiv_apply_coe (f : {f : WordSeries ι R // constantCoeff f = 0}) :
-    (expEquiv R ι f : WordSeries ι R) = exp f.2 := rfl
+    (expEquiv R ι f : WordSeries ι R) = exp f.property := rfl
 
 @[simp, grind =] theorem expEquiv_symm_apply_coe (g : {g : WordSeries ι R // constantCoeff g = 1}) :
     ((expEquiv R ι).symm g : WordSeries ι R) =
-      logOneAdd (by rw [map_sub, g.2, map_one, sub_self] : constantCoeff (g.1 - 1) = 0) := rfl
+      logOneAdd (by rw [map_sub, g.property, map_one, sub_self] : constantCoeff (g.val - 1) =
+          0) := rfl
 
 /-- Commuting exponential addition law: if $f, g \in R\langle\langle \iota \rangle\rangle$ have zero
 constant term and commute ($f g = g f$), then $\exp(f + g) = \exp(f)\,\exp(g)$. -/

@@ -57,6 +57,11 @@ embedding live in `PaperLib.GroupTheory.ExteriorPower.ExteriorCentralizer`):
 - `Subgroup.tensorSwapMulEquiv`, `Subgroup.tprod_eq_one_iff_swap`,
   `Subgroup.natCard_tensorKernel_comm`, `Subgroup.exteriorSwapMulEquiv`,
   `Subgroup.wedge_eq_one_iff_swap`.
+
+## References
+
+* Ahmad M. A. Alghamdi, Francesco G. Russo, *Remarks on the tensor degree of finite groups*,
+  arXiv:1309.5983 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,8 @@ tensor map for the conjugation actions of normal subgroups `H` and `K`. -/
 theorem isNonabelianTensorMap_commutator :
     IsNonabelianTensorMap (H.conjActionOn K) (K.conjActionOn H)
       (fun h : H ↦ fun k : K ↦
-        (⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.2 k.2⟩ : ↥⁅H, K⁆)) := by
+        (⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.property k.property⟩ : ↥⁅H,
+            K⁆)) := by
   refine ⟨fun h₁ h₂ k ↦ Subtype.ext ?_, fun h k₁ k₂ ↦ Subtype.ext ?_⟩
   · change ⁅(h₁ : G) * (h₂ : G), (k : G)⁆ =
       ⁅((h₁ * h₂ * h₁⁻¹ : H) : G), ((H.conjActionOn K h₁ k : K) : G)⁆ * ⁅(h₁ : G), (k : G)⁆
@@ -153,7 +159,7 @@ lemma tensorKappaHom_def :
 @[simp, grind =]
 theorem tensorKappaHom_tprod (h : H) (k : K) :
     H.tensorKappaHom K (NonabelianTensorProduct.tprod (H.conjActionOn K) (K.conjActionOn H) h k) =
-      ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.2 k.2⟩ :=
+      ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.property k.property⟩ :=
   NonabelianTensorProduct.lift_tprod _ (isNonabelianTensorMap_commutator H K) h k
 
 /-- Coercion to `G` of `tensorKappaHom H K` evaluated on a pure tensor `h ⊗ k`. -/
@@ -172,7 +178,7 @@ theorem tensorKappaHom_surjective : Function.Surjective (H.tensorKappaHom K) := 
     intro h hh k hk
     exact ⟨H.tensorKappaHom K (NonabelianTensorProduct.tprod _ _ ⟨h, hh⟩ ⟨k, hk⟩),
       ⟨_, rfl⟩, coe_tensorKappaHom_tprod H K ⟨h, hh⟩ ⟨k, hk⟩⟩
-  obtain ⟨y, hy, hyx⟩ := hle x.2
+  obtain ⟨y, hy, hyx⟩ := hle x.property
   have hy_eq : y = x := Subtype.ext hyx
   exact hy_eq ▸ hy
 
@@ -255,7 +261,7 @@ theorem tensorKernel_le_center :
 /-- Commutativity of the central tensor kernel `J(G, H, K)`. -/
 instance instIsMulCommutativeTensorKernel : IsMulCommutative ↥(H.tensorKernel K) :=
   ⟨⟨fun a b ↦ Subtype.ext ((Subgroup.mem_center_iff.mp
-    (tensorKernel_le_center H K a.2) b.1).symm)⟩⟩
+    (tensorKernel_le_center H K a.property) b.val).symm)⟩⟩
 
 /-- Membership of a pure tensor `h ⊗ k` in `J(G, H, K)` is equivalent to `h` and `k` commuting in
 `G`. -/
@@ -294,7 +300,7 @@ theorem quotientTensorKernelMulEquiv_symm_tensorKappaHom
 @[simp, grind =]
 theorem quotientTensorKernelMulEquiv_symm_commutator (h : H) (k : K) :
     (H.quotientTensorKernelMulEquiv K).symm
-        ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.2 k.2⟩ =
+        ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.property k.property⟩ =
       QuotientGroup.mk
         (NonabelianTensorProduct.tprod (H.conjActionOn K) (K.conjActionOn H) h k) := by
   rw [← tensorKappaHom_tprod H K h k, quotientTensorKernelMulEquiv_symm_tensorKappaHom]
@@ -439,7 +445,7 @@ theorem wedge_self_of_mem_inf (x : G) (hx : x ∈ H ⊓ K) :
 -/
 theorem wedge_eq_one_of_coe_eq {h : H} {k : K} (heq : (h : G) = (k : G)) :
     wedge h k = 1 := by
-  have hx : (h : G) ∈ H ⊓ K := ⟨h.2, heq ▸ k.2⟩
+  have hx : (h : G) ∈ H ⊓ K := ⟨h.property, heq ▸ k.property⟩
   have h₁ : h = ⟨(h : G), hx.1⟩ := Subtype.ext rfl
   have hk : k = ⟨(h : G), hx.2⟩ := Subtype.ext heq.symm
   rw [h₁, hk]
@@ -553,7 +559,7 @@ lemma exteriorKappaHom_def (H K : Subgroup G) [H.Normal] [K.Normal] :
 @[simp, grind =]
 theorem exteriorKappaHom_wedge (h : H) (k : K) :
     exteriorKappaHom H K (wedge h k) =
-      ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.2 k.2⟩ := by
+      ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.property k.property⟩ := by
   change QuotientGroup.lift (H.nablaSubgroup K) (H.tensorKappaHom K)
     ((tensorKernel_def H K) ▸ nablaSubgroup_le_tensorKernel H K) (QuotientGroup.mk _) = _
   rw [QuotientGroup.lift_mk, tensorKappaHom_tprod]
@@ -884,7 +890,7 @@ theorem schurMultiplierTriple_le_center :
 instance instIsMulCommutativeSchurMultiplierTriple :
     IsMulCommutative ↥(H.schurMultiplierTriple K) :=
   ⟨⟨fun a b ↦ Subtype.ext ((Subgroup.mem_center_iff.mp
-    (schurMultiplierTriple_le_center H K a.2) b.1).symm)⟩⟩
+    (schurMultiplierTriple_le_center H K a.property) b.val).symm)⟩⟩
 
 /-- Canonical isomorphism `(H ∧ K) ⧸ M(G, H, K) ≃* ⁅H, K⁆`. -/
 noncomputable def quotientSchurMultiplierTripleMulEquiv :
@@ -917,7 +923,7 @@ theorem quotientSchurMultiplierTripleMulEquiv_symm_exteriorKappaHom
 @[simp, grind =]
 theorem quotientSchurMultiplierTripleMulEquiv_symm_commutator (h : H) (k : K) :
     (H.quotientSchurMultiplierTripleMulEquiv K).symm
-        ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.2 k.2⟩ =
+        ⟨⁅(h : G), (k : G)⁆, Subgroup.commutator_mem_commutator h.property k.property⟩ =
       QuotientGroup.mk (NonabelianExterior.wedge h k) := by
   rw [← NonabelianExterior.exteriorKappaHom_wedge h k,
     quotientSchurMultiplierTripleMulEquiv_symm_exteriorKappaHom]
@@ -1024,14 +1030,14 @@ theorem tensorSwapMulEquiv_mem_tensorKernel_iff
 theorem natCard_tensorKernel_comm :
     Nat.card ↥(H.tensorKernel K) = Nat.card ↥(K.tensorKernel H) := by
   let e : ↥(H.tensorKernel K) ≃* ↥(K.tensorKernel H) :=
-    { toFun := fun t ↦ ⟨tensorSwapMulEquiv H K t.1,
-        (tensorSwapMulEquiv_mem_tensorKernel_iff H K).mpr t.2⟩
-      invFun := fun s ↦ ⟨(tensorSwapMulEquiv H K).symm s.1, by
+    { toFun := fun t ↦ ⟨tensorSwapMulEquiv H K t.val,
+        (tensorSwapMulEquiv_mem_tensorKernel_iff H K).mpr t.property⟩
+      invFun := fun s ↦ ⟨(tensorSwapMulEquiv H K).symm s.val, by
         rw [← tensorSwapMulEquiv_mem_tensorKernel_iff H K, MulEquiv.apply_symm_apply]
-        exact s.2⟩
-      left_inv := fun t ↦ Subtype.ext ((tensorSwapMulEquiv H K).symm_apply_apply t.1)
-      right_inv := fun s ↦ Subtype.ext ((tensorSwapMulEquiv H K).apply_symm_apply s.1)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul (tensorSwapMulEquiv H K) a.1 b.1) }
+        exact s.property⟩
+      left_inv := fun t ↦ Subtype.ext ((tensorSwapMulEquiv H K).symm_apply_apply t.val)
+      right_inv := fun s ↦ Subtype.ext ((tensorSwapMulEquiv H K).apply_symm_apply s.val)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul (tensorSwapMulEquiv H K) a.val b.val) }
   exact Nat.card_congr e.toEquiv
 
 /-- Swap anti-isomorphism check: `(h, k) ↦ (k ∧ h)⁻¹` is a non-abelian tensor map. -/
@@ -1118,7 +1124,8 @@ private lemma isNonabelianTensorMap_signMul :
       ((⊤ : Subgroup (Equiv.Perm (Fin 3))).conjActionOn ⊤)
       (fun g h : ↥(⊤ : Subgroup (Equiv.Perm (Fin 3))) ↦
         Multiplicative.ofAdd
-          (Multiplicative.toAdd (signZModTwo g.1) * Multiplicative.toAdd (signZModTwo h.1))) := by
+          (Multiplicative.toAdd (signZModTwo g.val) * Multiplicative.toAdd
+              (signZModTwo h.val))) := by
   refine ⟨fun g₁ g₂ h ↦ ?_, fun g h₁ h₂ ↦ ?_⟩
   · dsimp only
     simp only [Subgroup.coe_mul, InvMemClass.coe_inv, coe_conjActionOn_apply, signZModTwo_conj]
@@ -1165,8 +1172,8 @@ instance instNontrivialSchurMultiplierTripleZModTwoProd :
         ⊤) := by
   let G := Multiplicative (ZMod 2) × Multiplicative (ZMod 2)
   let det2 : ↥(⊤ : Subgroup G) → ↥(⊤ : Subgroup G) → Multiplicative (ZMod 2) := fun x y ↦
-    Multiplicative.ofAdd (Multiplicative.toAdd x.1.1 * Multiplicative.toAdd y.1.2 -
-      Multiplicative.toAdd y.1.1 * Multiplicative.toAdd x.1.2)
+    Multiplicative.ofAdd (Multiplicative.toAdd x.val.1 * Multiplicative.toAdd y.val.2 -
+      Multiplicative.toAdd y.val.1 * Multiplicative.toAdd x.val.2)
   have hdet2 : IsNonabelianTensorMap
       ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) det2 := by
     refine ⟨fun x₁ x₂ y ↦ ?_, fun x y₁ y₂ ↦ ?_⟩ <;>
@@ -1179,9 +1186,9 @@ instance instNontrivialSchurMultiplierTripleZModTwoProd :
   let b : ↥(⊤ : Subgroup G) := ⟨(1, Multiplicative.ofAdd 1), trivial⟩
   have hw_ker : NonabelianExterior.wedge a b ∈ (⊤ : Subgroup G).schurMultiplierTriple ⊤ := by
     rw [mem_schurMultiplierTriple_iff, NonabelianExterior.exteriorKappaHom_wedge]
-    exact Subtype.ext (commutatorElement_eq_one_iff_commute.mpr (Commute.all a.1 b.1))
+    exact Subtype.ext (commutatorElement_eq_one_iff_commute.mpr (Commute.all a.val b.val))
   refine ⟨⟨⟨NonabelianExterior.wedge a b, hw_ker⟩, 1, fun h1 ↦ ?_⟩⟩
-  have hval := congrArg (fun z : ↥((⊤ : Subgroup G).schurMultiplierTriple ⊤) ↦ φ z.1) h1
+  have hval := congrArg (fun z : ↥((⊤ : Subgroup G).schurMultiplierTriple ⊤) ↦ φ z.val) h1
   rw [OneMemClass.coe_one, map_one] at hval
   change φ (NonabelianExterior.wedge a b) = 1 at hval
   rw [NonabelianExterior.lift_wedge] at hval

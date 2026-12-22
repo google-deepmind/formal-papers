@@ -562,7 +562,7 @@ noncomputable def mappingConeSingleZeroComponentIso {P₁ P₀ : C} (f : P₁ �
     HomologicalComplex.singleObjXSelf (.up ℤ) 0 P₀ ≪≫ (twoTermXZeroIso f).symm
   if hi1 : i = -1 then
     eqToIso (congrArg (mappingCone φ).X hi1) ≪≫
-      { hom := (mappingCone.fst φ).1.v (-1) 0 rfl ≫ e₁.hom
+      { hom := (mappingCone.fst φ).val.v (-1) 0 rfl ≫ e₁.hom
         inv := e₁.inv ≫ (mappingCone.inl φ).v 0 (-1) rfl
         hom_inv_id := by
           rw [Category.assoc, ← Category.assoc e₁.hom, e₁.hom_inv_id, Category.id_comp]
@@ -578,7 +578,7 @@ noncomputable def mappingConeSingleZeroComponentIso {P₁ P₀ : C} (f : P₁ �
         inv := e₀.inv ≫ (mappingCone.inr φ).f 0
         hom_inv_id := by
           rw [Category.assoc, ← Category.assoc e₀.hom, e₀.hom_inv_id, Category.id_comp]
-          have hfst : (mappingCone.fst φ).1.v 0 1 rfl = 0 :=
+          have hfst : (mappingCone.fst φ).val.v 0 1 rfl = 0 :=
             (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 P₁ 1 (by omega)).eq_of_tgt _ _
           simpa [hfst] using mappingCone.id_X φ 0 1 rfl
         inv_hom_id := by rw [Category.assoc, ← Category.assoc ((mappingCone.inr φ).f 0),
@@ -592,7 +592,7 @@ lemma mappingConeSingleZeroComponentIso_def {P₁ P₀ : C} (f : P₁ ⟶ P₀) 
     (mappingConeSingleZeroComponentIso f i).hom =
       if hi1 : i = -1 then
         eqToHom (congrArg (mappingCone ((singleFunctor C 0).map f)).X hi1) ≫
-          ((mappingCone.fst ((singleFunctor C 0).map f)).1.v (-1) 0 rfl ≫
+          ((mappingCone.fst ((singleFunctor C 0).map f)).val.v (-1) 0 rfl ≫
             (HomologicalComplex.singleObjXSelf (.up ℤ) 0 P₁ ≪≫ (twoTermXNegOneIso f).symm).hom) ≫
           eqToHom (congrArg (twoTerm f).X hi1.symm) else if hi0 : i = 0 then
         eqToHom (congrArg (mappingCone ((singleFunctor C 0).map f)).X hi0) ≫
@@ -610,7 +610,7 @@ lemma mappingConeSingleZeroComponentIso_def {P₁ P₀ : C} (f : P₁ ⟶ P₀) 
 /-- Forward morphism of `CochainComplex.mappingConeSingleZeroComponentIso f (-1)`. -/
 @[simp, grind =] lemma mappingConeSingleZeroComponentIso_hom_neg_one {P₁ P₀ : C} (f : P₁ ⟶ P₀) :
     (mappingConeSingleZeroComponentIso f (-1)).hom =
-      (mappingCone.fst ((singleFunctor C 0).map f)).1.v (-1) 0 rfl ≫
+      (mappingCone.fst ((singleFunctor C 0).map f)).val.v (-1) 0 rfl ≫
         (HomologicalComplex.singleObjXSelf (.up ℤ) 0 P₁).hom ≫
           eqToHom (twoTerm_X_neg_one f).symm := by
   simp [mappingConeSingleZeroComponentIso, -twoTerm_X_neg_one]
@@ -696,7 +696,7 @@ lemma mappingConeSingleZeroIso_hom_f_def {P₁ P₀ : C} (f : P₁ ⟶ P₀) (i 
 /-- Degree-`(-1)` forward component of `CochainComplex.mappingConeSingleZeroIso f`. -/
 @[simp, grind =] lemma mappingConeSingleZeroIso_hom_f_neg_one {P₁ P₀ : C} (f : P₁ ⟶ P₀) :
     (mappingConeSingleZeroIso f).hom.f (-1) =
-      (mappingCone.fst ((singleFunctor C 0).map f)).1.v (-1) 0 rfl ≫
+      (mappingCone.fst ((singleFunctor C 0).map f)).val.v (-1) 0 rfl ≫
         (HomologicalComplex.singleObjXSelf (.up ℤ) 0 P₁).hom ≫
           eqToHom (twoTerm_X_neg_one f).symm := by
   simp [mappingConeSingleZeroIso, -twoTerm_X_neg_one]

@@ -35,9 +35,9 @@ Kullback--Leibler divergence decomposition across bandit environments under a sh
   uniform-bound forms of the sequential bandit relative-entropy identity, plus sharpness on
   constant deterministic policies.
 
-`\label{sec:dec-bandit-kl}`; cf. T. Lattimore and C. Szepesvári, *Bandit Algorithms*, Cambridge
+; cf. T. Lattimore and C. Szepesvári, *Bandit Algorithms*, Cambridge
 University Press, 2020, Chapter 4 and Lemma 15.1:
-- `\label{def:dec-bandit-history}`: `ProbabilityTheory.SeqBanditHistory`,
+- `ProbabilityTheory.SeqBanditHistory`,
   `ProbabilityTheory.instUniqueBanditHistoryZero`,
   `ProbabilityTheory.instMeasurableSpaceBanditHistory`,
   `ProbabilityTheory.instCountableBanditHistory`,
@@ -46,7 +46,7 @@ University Press, 2020, Chapter 4 and Lemma 15.1:
   `ProbabilityTheory.instNonemptyBanditHistory`,
   `ProbabilityTheory.banditHistoryPrefix`, `ProbabilityTheory.banditHistoryAction`,
   `ProbabilityTheory.banditHistoryReward`.
-- `\label{prop:dec-bandit-history-api}`: `ProbabilityTheory.banditHistoryPrefix_zero`,
+- `ProbabilityTheory.banditHistoryPrefix_zero`,
   `ProbabilityTheory.banditHistoryPrefix_self`,
   `ProbabilityTheory.banditHistoryPrefix_succ_of_le`,
   `ProbabilityTheory.banditHistoryPrefix_succ_self`,
@@ -60,19 +60,19 @@ University Press, 2020, Chapter 4 and Lemma 15.1:
   `ProbabilityTheory.banditHistoryReward_castSucc`,
   `ProbabilityTheory.banditHistoryReward_prefix`,
   `ProbabilityTheory.measurable_banditHistoryReward`.
-- `\label{def:dec-bandit-pull-count}`: `ProbabilityTheory.banditHistoryPullCount`,
+- `ProbabilityTheory.banditHistoryPullCount`,
   `ProbabilityTheory.banditHistoryPullCount_def`.
-- `\label{prop:dec-bandit-pull-count-api}`: `ProbabilityTheory.banditHistoryPullCount_zero`,
+- `ProbabilityTheory.banditHistoryPullCount_zero`,
   `ProbabilityTheory.banditHistoryPullCount_succ`,
   `ProbabilityTheory.banditHistoryPullCount_eq_sum_ite`,
   `ProbabilityTheory.sum_banditHistoryPullCount`,
   `ProbabilityTheory.banditHistoryPullCount_le`,
   `ProbabilityTheory.measurable_banditHistoryPullCount`,
   `ProbabilityTheory.integrable_banditHistoryPullCount`.
-- `\label{def:dec-bandit-traj-measure}`: `ProbabilityTheory.seqBanditStepKernel`,
+- `ProbabilityTheory.seqBanditStepKernel`,
   `ProbabilityTheory.seqBanditStepKernel_def`, `ProbabilityTheory.banditTrajMeasure`,
   `ProbabilityTheory.banditTrajMeasure_zero`, `ProbabilityTheory.banditTrajMeasure_succ`.
-- `\label{prop:dec-bandit-traj-consistency}`:
+-
   `ProbabilityTheory.instIsSFiniteKernelSeqBanditStepKernel`,
   `ProbabilityTheory.instIsFiniteKernelSeqBanditStepKernel`,
   `ProbabilityTheory.instIsMarkovKernelSeqBanditStepKernel`,
@@ -80,16 +80,22 @@ University Press, 2020, Chapter 4 and Lemma 15.1:
   `ProbabilityTheory.instIsProbabilityMeasureBanditTrajMeasure`,
   `ProbabilityTheory.fst_banditTrajMeasure_succ`,
   `ProbabilityTheory.map_banditHistoryPrefix_banditTrajMeasure`.
-- `\label{thm:dec-bandit-kl-decomposition}`: `ProbabilityTheory.klDiv_seqBanditStepKernel`,
+- `ProbabilityTheory.klDiv_seqBanditStepKernel`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_zero`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_succ`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_eq_sum_rounds`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_eq_sum_lintegral`,
   `ProbabilityTheory.toReal_klDiv_banditTrajMeasure_eq_sum_integral`.
-- `\label{cor:dec-bandit-kl-upper-bound}`: `ProbabilityTheory.klDiv_banditTrajMeasure_le_mul`,
+- `ProbabilityTheory.klDiv_banditTrajMeasure_le_mul`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_ne_top`,
   `ProbabilityTheory.toReal_klDiv_banditTrajMeasure_le_mul`,
   `ProbabilityTheory.klDiv_banditTrajMeasure_const_dirac`.
+
+## References
+
+* Raghav Bongole, Tobias J. Oechtering, Mikael Skoglund, *Instantiating Bayesian CVaR lower
+  bounds in Interactive Decision Making Problems*, arXiv:2604.12519 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

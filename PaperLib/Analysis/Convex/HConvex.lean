@@ -73,6 +73,11 @@ Sarikaya--Saglam--Yildirim Hermite--Hadamard inequalities, and separation witnes
   `Real.not_hConvexOn_Ioc_rpow_half_rpow_three_fourths`,
   `Real.not_hermiteHadamard_lower_of_neg_h`,
   `Real.exists_hConvexOn_sup_not_hConvexOn_of_neg_h`.
+
+## References
+
+* Peter Olamide Olanipekun, *Fractional Integral Estimates of Hermite-Hadamard type in Global
+  Nonpositive Curvature Spaces*, arXiv:2404.09400 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

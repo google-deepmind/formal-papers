@@ -42,6 +42,12 @@ Explicit `2 × 2` block matrices over `Fin 2 × Fin 2` witness both exact equali
 - **Concrete sharpness and strict-gap witnesses**: `Matrix.blockSparseSharpWitness`,
   `Matrix.blockSparseSharpWitness_spec`, `Matrix.blockSparseGapWitness`,
   `Matrix.blockSparseGapWitness_spec`.
+
+## References
+
+* Nithin Govindarajan, Shivkumar Chandrasekaran, Patrick Dewilde, *Tree quasi-separable
+  matrices: a simultaneous generalization of sequentially and hierarchically semi-separable
+  representations*, arXiv:2402.13381 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

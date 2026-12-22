@@ -41,6 +41,12 @@ itself to be finite):
   `MulChar.card_filter_pow_eq_one_add_sum_torsionFinset_erase`,
   `MulChar.card_toFinset_pow_eq_one_add_sum_torsionFinset_erase`: subgroup annihilators, $n$-th
   power indicators, and uniform finite-field root-multiplicity identities.
+
+## References
+
+* Marius Krumm, Philipp A. Hoehn, Markus P. Mueller, *Quantum reference frame transformations as
+  symmetries and the paradox of the third particle*, arXiv:2011.01951 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -536,7 +542,7 @@ recovers `χ.1 u`. -/
 @[simp, grind =]
 theorem annihilatorMulEquiv_apply_mk {R : Type*} [CommRing R] (H : Subgroup Mˣ)
     (χ : annihilatorSubgroup R H) (u : Mˣ) :
-    annihilatorMulEquiv R H χ (QuotientGroup.mk u) = χ.1 (u : M) := by
+    annihilatorMulEquiv R H χ (QuotientGroup.mk u) = χ.val (u : M) := by
   let qu : (Mˣ ⧸ H)ˣ := toUnits (QuotientGroup.mk (s := H) u)
   have hmk : QuotientGroup.mk (s := H) u = (qu : Mˣ ⧸ H) := rfl
   rw [hmk]
@@ -610,7 +616,7 @@ theorem card_annihilatorFinset (H : Subgroup Mˣ) :
   rw [← natCard_annihilatorSubgroup (R := R) H, Nat.card_eq_fintype_card, ← Finset.card_univ]
   refine Finset.card_bij (fun χ hχ ↦ ⟨χ, mem_annihilatorFinset.mp hχ⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun χ _ ↦ ⟨χ.1, mem_annihilatorFinset.mpr χ.2, rfl⟩)
+    (fun χ _ ↦ ⟨χ.val, mem_annihilatorFinset.mpr χ.property, rfl⟩)
 
 /-- **Subgroup annihilator coset indicator on units**: for $u \in M^\times$,
 $\sum_{\chi \in H^\perp} \chi(u)$ equals $[M^\times : H] \cdot 1_R$ if $u \in H$ and $0$ if
@@ -626,11 +632,11 @@ theorem sum_annihilatorFinset_unit (H : Subgroup Mˣ) (u : Mˣ) [Decidable (u �
   let _ : Fintype (MulChar (Mˣ ⧸ H) R) := Fintype.ofFinite _
   let _ : Fintype (annihilatorSubgroup R H) := Fintype.ofFinite _
   have hrew : ∑ χ ∈ annihilatorFinset R H, χ (u : M) =
-      ∑ χ : annihilatorSubgroup R H, χ.1 (u : M) := by
+      ∑ χ : annihilatorSubgroup R H, χ.val (u : M) := by
     refine Finset.sum_bij (fun χ hχ ↦ ⟨χ, mem_annihilatorFinset.mp hχ⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun χ _ ↦ ⟨χ.1, mem_annihilatorFinset.mpr χ.2, rfl⟩) (fun _ _ ↦ rfl)
-  have hquot : ∑ χ : annihilatorSubgroup R H, χ.1 (u : M) =
+      (fun χ _ ↦ ⟨χ.val, mem_annihilatorFinset.mpr χ.property, rfl⟩) (fun _ _ ↦ rfl)
+  have hquot : ∑ χ : annihilatorSubgroup R H, χ.val (u : M) =
       ∑ ψ : MulChar (Mˣ ⧸ H) R, ψ (QuotientGroup.mk u) :=
     Fintype.sum_equiv (annihilatorMulEquiv R H).toEquiv _ _ fun χ ↦
       (annihilatorMulEquiv_apply_mk H χ u).symm
@@ -810,17 +816,18 @@ private theorem card_pow_fiber_eq_card_ker [DecidableEq F] {d : ℕ} (hd : 0 < d
     (Finset.univ.filter (fun x : F ↦ x ^ d = (v : F))).card =
       Nat.card (powMonoidHom d : Fˣ →* Fˣ).ker := by
   rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-  have hxne (x : Finset.univ.filter (fun x : F ↦ x ^ d = (v : F))) : x.1 ≠ 0 := by
+  have hxne (x : Finset.univ.filter (fun x : F ↦ x ^ d = (v : F))) : x.val ≠ 0 := by
     intro hx0
-    exact v.ne_zero (by simpa [hx0, zero_pow hd.ne'] using (Finset.mem_filter.mp x.2).2.symm)
-  refine Nat.card_congr ⟨fun x ↦ ⟨w⁻¹ * Units.mk0 x.1 (hxne x), ?_⟩,
-    fun z ↦ ⟨((w * z.1 : Fˣ) : F), ?_⟩, fun x ↦ ?_, fun z ↦ ?_⟩
+    exact v.ne_zero (by simpa [hx0, zero_pow hd.ne'] using (Finset.mem_filter.mp x.property).2.symm)
+  refine Nat.card_congr ⟨fun x ↦ ⟨w⁻¹ * Units.mk0 x.val (hxne x), ?_⟩,
+    fun z ↦ ⟨((w * z.val : Fˣ) : F), ?_⟩, fun x ↦ ?_, fun z ↦ ?_⟩
   · rw [MonoidHom.mem_ker, powMonoidHom_apply, mul_pow, inv_pow, hw]
-    ext; push_cast; rw [Units.val_mk0, (Finset.mem_filter.mp x.2).2, inv_mul_cancel₀ v.ne_zero]
+    ext; push_cast; rw [Units.val_mk0,
+        (Finset.mem_filter.mp x.property).2, inv_mul_cancel₀ v.ne_zero]
   · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    have hwz : (w * z.1 : Fˣ) ^ d = v := by
-      rw [mul_pow, show (z.1 : Fˣ) ^ d = 1 from z.2, mul_one, hw]
-    exact (Units.val_pow_eq_pow_val (w * z.1) d).symm.trans (congrArg Units.val hwz)
+    have hwz : (w * z.val : Fˣ) ^ d = v := by
+      rw [mul_pow, show (z.val : Fˣ) ^ d = 1 from z.property, mul_one, hw]
+    exact (Units.val_pow_eq_pow_val (w * z.val) d).symm.trans (congrArg Units.val hwz)
   · ext; simp
   · ext; simp
 

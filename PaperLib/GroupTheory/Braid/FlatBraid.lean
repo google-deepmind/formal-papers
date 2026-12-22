@@ -30,6 +30,11 @@ adjacent generators.
 `Braid.FlatBraidGroup.ofPerm`, `Braid.FlatBraidGroup.permEquiv`,
 `Braid.FlatBraidGroup.sigma_ne_one`, `Braid.FlatBraidGroup.orderOf_sigma`,
 `Braid.FlatBraidGroup.sigma_injective`, `Braid.FlatBraidGroup.not_commute_sigma`.
+
+## References
+
+* Andrey Egorov, *Virtual Braids and Cluster Algebras*, arXiv:2408.12684 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -50,9 +55,9 @@ and adjacent braid relations
 $\sigma_i \sigma_{i+1} \sigma_i = \sigma_{i+1} \sigma_i \sigma_{i+1}$. -/
 def relSet (n : ℕ) : Set (FreeGroup (Fin (n - 1))) :=
   { x | (∃ (i : Fin (n - 1)), x = FreeGroup.of i * FreeGroup.of i) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 < j.1 ∧
+        (∃ (i j : Fin (n - 1)), i.val + 1 < j.val ∧
           x = FreeGroup.of i * FreeGroup.of j * (FreeGroup.of j * FreeGroup.of i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧
           x = FreeGroup.of i * FreeGroup.of j * FreeGroup.of i *
             (FreeGroup.of j * FreeGroup.of i * FreeGroup.of j)⁻¹) }
 
@@ -97,7 +102,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (Fin (n - 1))} :
 /-- Quotient induction principle for `FlatBraidGroup n` via `mk n`. -/
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : FlatBraidGroup n → Prop} (w : FlatBraidGroup n)
-    (h : ∀ x : FreeGroup (Fin (n - 1)), P (mk n x)) : P w := Quotient.inductionOn' w h
+    (h : ∀ x : FreeGroup (Fin (n - 1)), P (mk n x)) : P w := Quotient.inductionOn w h
 
 /-- The `i`-th flat braid generator $\sigma_i \in FB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : FlatBraidGroup n := mk n (FreeGroup.of i)
@@ -122,8 +127,8 @@ involution, distant commutation, and adjacent braid relations induces a unique g
 `FlatBraidGroup n →* G`. -/
 def lift {n : ℕ} {G : Type*} [Group G] (f : Fin (n - 1) → G)
     (h_self : ∀ i : Fin (n - 1), f i * f i = 1)
-    (h_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → f i * f j = f j * f i)
-    (h_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → f i * f j * f i = f j * f i * f j) :
+    (h_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → f i * f j = f j * f i)
+    (h_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → f i * f j * f i = f j * f i * f j) :
     FlatBraidGroup n →* G :=
   let φ : FreeGroup (Fin (n - 1)) →* G := FreeGroup.lift f
   QuotientGroup.lift (relNormal n) φ fun x hx ↦ by
@@ -190,7 +195,7 @@ private lemma subsingleton_of_le_one {n : ℕ} (hn : n ≤ 1) : Subsingleton (Fl
   have h1 : ∀ w : FlatBraidGroup n, w = 1 := fun w ↦ by
     induction w using gen_induction_on with
     | one => rfl
-    | sigma i => exact absurd i.2 (by omega)
+    | sigma i => exact absurd i.isLt (by omega)
     | mul x y hx hy => rw [hx, hy, mul_one]
     | inv x hx => rw [hx, inv_one]
   rw [h1 a, h1 b]
@@ -346,7 +351,7 @@ theorem sigma_injective {n : ℕ} : Function.Injective (sigma (n := n)) := by
 
 /-- Adjacent flat generators `sigma i` and `sigma j` (`i.1 + 1 = j.1`) do not commute in
 `FlatBraidGroup n`. -/
-theorem not_commute_sigma {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem not_commute_sigma {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     ¬ Commute (sigma i) (sigma j) := by
   intro hcomm
   have hij : i ≠ j := fun hij ↦ by

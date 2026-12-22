@@ -305,8 +305,8 @@ theorem veroneseGradedHom_surjective [NeZero d] :
 commutative ring `R`. -/
 theorem veroneseRelation_eq_sub_X_mul_X {N : ℕ} (q : TauCeti.VeroneseRelationIndex N d) :
     TauCeti.veroneseRelation R N d q =
-      MvPolynomial.X q.1.1.1 * MvPolynomial.X q.1.1.2 -
-        MvPolynomial.X q.1.2.1 * MvPolynomial.X q.1.2.2 :=
+      MvPolynomial.X q.val.1.1 * MvPolynomial.X q.val.1.2 -
+        MvPolynomial.X q.val.2.1 * MvPolynomial.X q.val.2.2 :=
   sub_eq_zero.mp <| eq_zero_of_isHomogeneous_two_eval_eq_zero
     ((TauCeti.isHomogeneous_veroneseRelation R N d q).sub
       (((MvPolynomial.isHomogeneous_X R _).mul (MvPolynomial.isHomogeneous_X R _)).sub
@@ -321,14 +321,14 @@ theorem veroneseRelation_mem_ker_veronesePolyHom
       RingHom.ker (veronesePolyHom R n d).toRingHom := by
   rw [RingHom.mem_ker, veroneseRelation_eq_sub_X_mul_X]; apply Subtype.ext
   change ((veronesePolyHom R n d
-    (MvPolynomial.X q.1.1.1 * MvPolynomial.X q.1.1.2 -
-      MvPolynomial.X q.1.2.1 * MvPolynomial.X q.1.2.2) :
+    (MvPolynomial.X q.val.1.1 * MvPolynomial.X q.val.1.2 -
+      MvPolynomial.X q.val.2.1 * MvPolynomial.X q.val.2.2) :
     veroneseSubalgebra (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) d) :
       MvPolynomial (Fin (n + 1)) R) = 0
   rw [map_sub, Subalgebra.coe_sub, map_mul, map_mul, MulMemClass.coe_mul, MulMemClass.coe_mul,
     coe_veronesePolyHom_X, coe_veronesePolyHom_X, coe_veronesePolyHom_X, coe_veronesePolyHom_X,
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  simp only [← pow_add, ← Pi.add_apply, q.2, sub_self]
+  simp only [← pow_add, ← Pi.add_apply, q.property, sub_self]
 
 /-- Evaluating `veronesePolyHom R n d` on `TauCeti.veroneseLinearForm d F` recovers any homogeneous
 degree-`d` polynomial `F ∈ R[X₀, …, Xₙ]_d`. -/
@@ -527,9 +527,9 @@ variable (R : Type u) [CommRing R]
 theorem veroneseDim_two_two : TauCeti.veroneseDim 2 2 = 3 := by
   have hcard : (Finset.Nat.antidiagonalTuple 2 2).card = 3 := by decide
   have heq := Fintype.card_congr ((TauCeti.veroneseExponentEquiv 2 2).trans
-    { toFun := fun α ↦ (⟨α.1, Finset.Nat.mem_antidiagonalTuple.mpr α.2⟩ :
+    { toFun := fun α ↦ (⟨α.val, Finset.Nat.mem_antidiagonalTuple.mpr α.property⟩ :
         ↥(Finset.Nat.antidiagonalTuple 2 2))
-      invFun := fun α ↦ ⟨α.1, Finset.Nat.mem_antidiagonalTuple.mp α.2⟩
+      invFun := fun α ↦ ⟨α.val, Finset.Nat.mem_antidiagonalTuple.mp α.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl })
   rwa [Fintype.card_fin, Fintype.card_coe, hcard] at heq
@@ -554,9 +554,9 @@ theorem veroneseRelation_twistedConic_ne_zero [Nontrivial R] :
     if TauCeti.veroneseExponent 2 2 r 0 = 1 then 1 else 0
   have heval := congrArg (MvPolynomial.eval y) h0
   rw [TauCeti.eval_veroneseRelation, map_zero,
-    show y twistedConicRelationIndex.1.1.1 = 0 by simp [y, twistedConicRelationIndex],
-    show twistedConicRelationIndex.1.2.2 = twistedConicRelationIndex.1.2.1 from rfl,
-    show y twistedConicRelationIndex.1.2.1 = 1 by simp [y, twistedConicRelationIndex],
+    show y twistedConicRelationIndex.val.1.1 = 0 by simp [y, twistedConicRelationIndex],
+    show twistedConicRelationIndex.val.2.2 = twistedConicRelationIndex.val.2.1 from rfl,
+    show y twistedConicRelationIndex.val.2.1 = 1 by simp [y, twistedConicRelationIndex],
     zero_mul, mul_one, zero_sub, neg_eq_zero] at heval
   exact one_ne_zero heval
 
@@ -574,7 +574,7 @@ theorem not_isIso_veroneseEmbedding_one_two [Nontrivial R] :
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R
   let _ : Field (R ⧸ 𝔪) := Ideal.Quotient.field 𝔪
   let ℬ := MvPolynomial.homogeneousSubmodule (Fin (TauCeti.veroneseDim 2 2)) R
-  let r₁ := twistedConicRelationIndex.1.2.1
+  let r₁ := twistedConicRelationIndex.val.2.1
   let φ : MvPolynomial (Fin (TauCeti.veroneseDim 2 2)) R →+* Polynomial (R ⧸ 𝔪) :=
     MvPolynomial.eval₂Hom (Polynomial.C.comp (Ideal.Quotient.mk 𝔪))
       fun r ↦ if r = r₁ then Polynomial.X else 0
@@ -655,12 +655,12 @@ theorem not_isIso_veroneseEmbedding_one_two [Nontrivial R] :
       RingHom.mem_ker.mp (veroneseRelation_mem_ker_veronesePolyHom R 1 2 twistedConicRelationIndex)
     rw [veroneseGradedHom_apply, hrel_ker]
     exact Ideal.zero_mem _
-  have h0_ne : twistedConicRelationIndex.1.1.1 ≠ r₁ := fun h ↦ by
+  have h0_ne : twistedConicRelationIndex.val.1.1 ≠ r₁ := fun h ↦ by
     have h0 := congrFun (congrArg (TauCeti.veroneseExponent 2 2) h) 0
     simp [r₁, twistedConicRelationIndex] at h0
   rw [veroneseRelation_eq_sub_X_mul_X] at hphi_rel
   simp only [φ, map_sub, map_mul, MvPolynomial.eval₂Hom_X', h0_ne, r₁,
-    show twistedConicRelationIndex.1.2.2 = twistedConicRelationIndex.1.2.1 from rfl, ↓reduceIte,
+    show twistedConicRelationIndex.val.2.2 = twistedConicRelationIndex.val.2.1 from rfl, ↓reduceIte,
     zero_mul, zero_sub, neg_eq_zero] at hphi_rel
   exact mul_self_ne_zero.mpr hX_ne hphi_rel
 

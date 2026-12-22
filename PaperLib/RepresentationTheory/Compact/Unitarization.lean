@@ -64,6 +64,11 @@ normal operators.
   `PaperLib.ContinuousLinearMap.upperNilpotentFinTwo`,
   `PaperLib.ContinuousLinearMap.similar_and_not_unitaryEquiv_upperNilpotentFinTwo`: concrete shear
   `Circle` unitarization witness and non-normal nilpotent similarity counterexample.
+
+## References
+
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -723,7 +728,7 @@ lemma circleDiagRep_apply_one (z : Circle) (v : EuclideanSpace ℂ (Fin 2)) :
 
 /-- `circleDiagRep` is operator-norm continuous on `Circle`. -/
 theorem continuous_circleDiagRep : Continuous circleDiagRep :=
-  ((continuous_subtype_val.smul continuous_const).add continuous_const).congr
+  ((continuous_subtypeVal.smul continuous_const).add continuous_const).congr
     fun z ↦ (circleDiagRep_def z).symm
 
 /-- Non-orthogonal upper-triangular shear `(v₀, v₁) ↦ (v₀ + v₁, v₁)` on
@@ -731,13 +736,13 @@ theorem continuous_circleDiagRep : Continuous circleDiagRep :=
 @[expose]
 noncomputable def shearEquivFinTwo :
     EuclideanSpace ℂ (Fin 2) ≃L[ℂ] EuclideanSpace ℂ (Fin 2) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.id ℂ _ +
       ContinuousLinearMap.smulRight (EuclideanSpace.proj (1 : Fin 2)) (EuclideanSpace.single 0 1))
     (ContinuousLinearMap.id ℂ _ -
       ContinuousLinearMap.smulRight (EuclideanSpace.proj (1 : Fin 2)) (EuclideanSpace.single 0 1))
-    (fun v ↦ by ext i; fin_cases i <;> simp)
-    (fun v ↦ by ext i; fin_cases i <;> simp)
+    (by ext v i; fin_cases i <;> simp)
+    (by ext v i; fin_cases i <;> simp)
 
 /-- Definitional unfolding of `PaperLib.ContRepresentation.shearEquivFinTwo` on vectors. -/
 lemma shearEquivFinTwo_def (v : EuclideanSpace ℂ (Fin 2)) :
@@ -892,7 +897,7 @@ theorem not_isStarNormal_upperNilpotentFinTwo_one :
 @[expose]
 noncomputable def diagScaleTwoEquivFinTwo :
     EuclideanSpace ℂ (Fin 2) ≃L[ℂ] EuclideanSpace ℂ (Fin 2) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((2 : ℂ) • ContinuousLinearMap.smulRight (EuclideanSpace.proj (0 : Fin 2))
         (EuclideanSpace.single 0 1) +
       ContinuousLinearMap.smulRight (EuclideanSpace.proj (1 : Fin 2))
@@ -901,8 +906,8 @@ noncomputable def diagScaleTwoEquivFinTwo :
         (EuclideanSpace.single 0 1) +
       ContinuousLinearMap.smulRight (EuclideanSpace.proj (1 : Fin 2))
         (EuclideanSpace.single 1 1))
-    (fun v ↦ by ext i; fin_cases i <;> simp)
-    (fun v ↦ by ext i; fin_cases i <;> simp)
+    (by ext v i; fin_cases i <;> simp)
+    (by ext v i; fin_cases i <;> simp)
 
 /-- Definitional evaluation of `diagScaleTwoEquivFinTwo`. -/
 lemma diagScaleTwoEquivFinTwo_def (v : EuclideanSpace ℂ (Fin 2)) :

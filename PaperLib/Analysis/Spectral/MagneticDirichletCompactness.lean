@@ -55,6 +55,12 @@ All declarations are proved under standard Lean axioms.
   `MagneticDirichlet.eLpNorm_valueCLM_restrict_le_of_volume_ne_top`,
   `MagneticDirichlet.isSesqCoercive_sesqEnergyForm`
 * `MagneticDirichlet.isCompactOperator_valueCLM`
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +272,7 @@ private theorem eLpNorm_diamagReg_le {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (
   have hsupp : tsupport (diamagReg ε φ) ⊆ (Ω : Set (EuclideanSpace ℝ (Fin 2))) :=
     (tsupport_diamagReg_subset hε φ).trans hφ_ts
   have hsob := TauCeti.eLpNorm_le_mul_measure_rpow_mul_eLpNorm_fderiv_of_lt (μ := volume)
-    hcd hcs Ω.isOpen.measurableSet hsupp (p := 2) (q := q) (by norm_num) hq hδ
+    hcd hcs hsupp (p := 2) (q := q) (by norm_num) hq hδ
     (by simpa [finrank_euclideanSpace_two] using hδn)
   simp only [finrank_euclideanSpace_two, Nat.cast_ofNat] at hsob
   refine hsob.trans ?_
@@ -1056,7 +1062,7 @@ private theorem isCompactOperator_of_comp_linearIsometry {V H H' : Type*}
     have ht_pre : ∀ y ∈ t, ∃ x ∈ T '' ball 0 1, L x = y := fun y hy ↦ ht_sub hy
     choose pre hpre_mem hpre_eq using ht_pre
     have : Finite t := ht_fin.to_subtype
-    refine ⟨range (fun y : t ↦ pre y.1 y.2), finite_range _, fun x hx ↦ ?_⟩
+    refine ⟨range (fun y : t ↦ pre y.val y.property), finite_range _, fun x hx ↦ ?_⟩
     have hLx : L x ∈ ⋃ y ∈ t, ball y ε := ht_cov (mem_image_of_mem L hx)
     simp only [mem_iUnion, mem_ball, mem_range, exists_prop, exists_exists_eq_and] at hLx ⊢
     obtain ⟨y, hy, hdist⟩ := hLx

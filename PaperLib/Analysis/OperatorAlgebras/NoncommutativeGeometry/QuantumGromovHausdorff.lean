@@ -8,6 +8,7 @@ public import Mathlib.Topology.MetricSpace.GromovHausdorff
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 
 /-!
 # Rieffel's Quantum Gromov–Hausdorff Distance and Bridge Splitting
@@ -20,8 +21,9 @@ under standard Lean axioms.
 ## Main declarations
 
 * `CStarAlgebra.ExtendedLipSeminorm.IsLipNorm`, `eq_smul_one_of_map_eq_zero`,
-  `IsLipNorm.stateSpaceMetricSpace`: Rieffel Lip-norms, kernel scalar rigidity, and compact metric
-  state spaces.
+  `IsLipNorm.map_eq_zero_iff`, `IsLipNorm.stateSpaceMetricSpace`,
+  `isLipNorm_of_finiteDimensional`: Rieffel Lip-norms, kernel scalar rigidity, compact metric
+  state spaces, and finite-dimensional criterion.
 * `ContinuousMap.lipSeminorm`, `ContinuousMap.isLipNorm_lipSeminorm`: classical Lipschitz
   extended Lip-seminorm on $C(X, \mathbb{C})$ and its compact quantum metric property.
 * `CStarAlgebra.prodFstPullback`, `prodSndPullback`, `ExtendedLipSeminorm.IsQuotientInduced`,
@@ -33,6 +35,12 @@ under standard Lean axioms.
   `quantumGromovHausdorffEDist_le_of_splitting`, `quantumGromovHausdorffDist_le_of_splitting`,
   `quantumGromovHausdorffEDist_self`, `quantumGromovHausdorffDist_self`: Rieffel bridges, unital
   positive splitting estimates, and reflexivity.
+
+## References
+
+* Tirthankar Bhattacharyya, Sushil Singla, *Sequences of operator algebras converging to odd
+  spheres in the quantum Gromov-Hausdorff distance*, arXiv:2211.04321 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -83,9 +91,7 @@ weak-$*$ topology). -/
 @[expose, instance_reducible]
 def IsLipNorm.stateSpaceMetricSpace {L : ExtendedLipSeminorm A} (hL : L.IsLipNorm) :
     MetricSpace (TauCeti.stateSpace A) :=
-  @EMetricSpace.toMetricSpace (TauCeti.stateSpace A)
-    (L.stateSpaceEMetric hL.dense_lipschitzSubmodule)
-    fun φ ψ ↦ (hL.isCompactQuantumMetric.1 φ.1 φ.2 ψ.1 ψ.2).ne
+  L.stateSpaceMetricSpace hL.isCompactQuantumMetric hL.dense_lipschitzSubmodule
 
 section StarOrdered
 variable [StarOrderedRing A]
@@ -106,11 +112,9 @@ theorem IsLipNorm.of_totallyBounded {L : ExtendedLipSeminorm A}
 
 private lemma norm_sa_eq_zero_of_forall_state_zero {y : A} (hy : IsSelfAdjoint y)
     (h : ∀ φ ∈ TauCeti.stateSpace A, φ y = 0) [Nontrivial A] : y = 0 := by
-  obtain ⟨μ, hμ⟩ := TauCeti.stateSpace_nonempty (A := A)
-  rw [← norm_eq_zero, norm_eq_sSup_stateSpace_of_isSelfAdjoint hy]
-  refine le_antisymm (csSup_le ⟨‖μ y‖, μ, hμ, rfl⟩ ?_) ?_
-  · rintro _ ⟨φ, hφ, rfl⟩; simp [h φ hφ]
-  · rw [← norm_eq_sSup_stateSpace_of_isSelfAdjoint hy]; exact norm_nonneg _
+  have : IsStarNormal y := hy.isStarNormal
+  obtain ⟨φ, hφ, hnorm⟩ := TauCeti.exists_mem_stateSpace_norm_apply_eq_norm_of_isStarNormal y
+  rw [← norm_eq_zero, ← hnorm, h φ hφ, norm_zero]
 
 /-- **Scalar rigidity of the kernel of a Lip-norm**: on a nontrivial unital $C^*$-algebra `A`,
 every element `a : A` with `L a = 0` is a complex scalar multiple of `1`. -/
@@ -128,16 +132,167 @@ theorem eq_smul_one_of_map_eq_zero [Nontrivial A] {L : ExtendedLipSeminorm A}
       StarHomClass.map_star (PositiveLinearMap.mk₀ (toStrongDual φ : A →ₗ[ℂ] ℂ) fun _ ↦
         TauCeti.map_nonneg_of_mem_stateSpace hφ) x
     simp [hstar, hφx φ hφ]
-  have hre0 : (ℜ x : A) = 0 := norm_sa_eq_zero_of_forall_state_zero (ℜ x).2 fun φ hφ ↦ by
+  have hre0 : (ℜ x : A) = 0 := norm_sa_eq_zero_of_forall_state_zero (ℜ x).property fun φ hφ ↦ by
     have h1 : (ℜ x : A) = ((2 : ℂ)⁻¹) • (x + star x) := by
       rw [realPart_apply_coe, ← Complex.coe_smul]; push_cast; rfl
     rw [h1, _root_.map_smul, map_add, hφx φ hφ, hφ_star φ hφ]; simp
-  have him0 : (ℑ x : A) = 0 := norm_sa_eq_zero_of_forall_state_zero (ℑ x).2 fun φ hφ ↦ by
+  have him0 : (ℑ x : A) = 0 := norm_sa_eq_zero_of_forall_state_zero (ℑ x).property fun φ hφ ↦ by
     have h1 : (ℑ x : A) = (-Complex.I) • ((2 : ℂ)⁻¹ • (x - star x)) := by
       rw [imaginaryPart_apply_coe, ← Complex.coe_smul]; push_cast; rfl
     rw [h1, _root_.map_smul, _root_.map_smul, map_sub, hφx φ hφ, hφ_star φ hφ]; simp
   calc x = (ℜ x : A) + Complex.I • (ℑ x : A) := (realPart_add_I_smul_imaginaryPart x).symm
     _ = 0 := by simp [hre0, him0]
+
+/-- A Lip-norm on a unital $C^*$-algebra `A` vanishes precisely on scalar multiples of `1`. -/
+theorem IsLipNorm.map_eq_zero_iff {L : ExtendedLipSeminorm A} (hL : L.IsLipNorm) (a : A) :
+    L a = 0 ↔ ∃ c : ℂ, a = c • (1 : A) := by
+  refine ⟨fun ha ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸ L.map_smul_one_eq_zero hL.vanishesOnScalars c⟩
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact ⟨0, by simp [Subsingleton.elim a 0]⟩
+  · exact eq_smul_one_of_map_eq_zero hL ha
+
+/-- **Rieffel's finite-dimensional criterion** (Rieffel 1998, Proposition 1.6): on a
+finite-dimensional unital $C^*$-algebra `A`, any `L : ExtendedLipSeminorm A` vanishing on
+scalars with norm-dense Lipschitz domain and scalar kernel `L a = 0 → a ∈ ℂ • 1` is a
+Lip-norm. -/
+theorem isLipNorm_of_finiteDimensional [FiniteDimensional ℂ A] (L : ExtendedLipSeminorm A)
+    (h1 : L.VanishesOnScalars) (hdense : Dense (L.lipschitzSubmodule : Set A))
+    (hker : ∀ a : A, L a = 0 → ∃ c : ℂ, a = c • (1 : A)) : L.IsLipNorm := by
+  have hker_iff : ∀ a : A, L a = 0 ↔ ∃ c : ℂ, a = c • (1 : A) :=
+    fun a ↦ ⟨hker a, fun ⟨c, hc⟩ ↦ hc ▸ L.map_smul_one_eq_zero h1 c⟩
+  refine ⟨h1, hdense, ?_⟩
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · have hemp : IsEmpty (TauCeti.stateSpace A) := ⟨fun φ ↦
+      absurd (TauCeti.norm_toStrongDual_of_mem_stateSpace φ.property)
+        (by simp [Subsingleton.elim (toStrongDual φ.val) 0])⟩
+    exact ⟨fun φ hφ ↦ (hemp.false ⟨φ, hφ⟩).elim,
+      TopologicalSpace.ext_iff.mpr fun s ↦ by simp [Set.eq_empty_of_isEmpty s]⟩
+  obtain ⟨μ, hμ⟩ := TauCeti.stateSpace_nonempty (A := A)
+  have hdom_eq : (L.lipschitzSubmodule : Set A) = Set.univ :=
+    (Submodule.isClosed_of_finiteDimensional L.lipschitzSubmodule).closure_eq ▸ hdense.closure_eq
+  have hfin : ∀ a : A, L a < ⊤ := fun a ↦ by
+    have : a ∈ (L.lipschitzSubmodule : Set A) := hdom_eq.symm ▸ Set.mem_univ a
+    exact this
+  let S : Submodule ℂ A := Submodule.span ℂ {(1 : A)}
+  have hS_mem_iff : ∀ a : A, a ∈ S ↔ ∃ c : ℂ, a = c • (1 : A) := fun a ↦ by
+    simp [S, Submodule.mem_span_singleton, eq_comm]
+  have hL_cong : ∀ a b : A, Submodule.Quotient.mk (p := S) a = Submodule.Quotient.mk b →
+      L a = L b := fun a b hab ↦ by
+    have hL0 : L (a - b) = 0 :=
+      (hker_iff _).mpr ((hS_mem_iff _).mp ((Submodule.Quotient.eq S).mp hab))
+    refine le_antisymm ?_ ?_
+    · exact (add_sub_cancel b a ▸ L.map_add_le b (a - b)).trans_eq (by rw [hL0, add_zero])
+    · exact (add_sub_cancel a b ▸ L.map_add_le a (b - a)).trans_eq
+        (by rw [L.map_sub_rev, hL0, add_zero])
+  let Lq : A ⧸ S → ℝ := Quotient.lift (fun a : A ↦ (L a).toReal)
+    fun a b hab ↦ congrArg ENNReal.toReal (hL_cong a b (Quotient.sound hab))
+  have hLq_nonneg : ∀ q : A ⧸ S, 0 ≤ Lq q := Quotient.ind fun _ ↦ ENNReal.toReal_nonneg
+  have hLq_zero : ∀ q : A ⧸ S, Lq q = 0 ↔ q = 0 := Quotient.ind fun a ↦ by
+    change (L a).toReal = 0 ↔ Submodule.Quotient.mk (p := S) a = 0
+    rw [ENNReal.toReal_eq_zero_iff, or_iff_left (hfin a).ne, hker_iff,
+      ← hS_mem_iff, Submodule.Quotient.mk_eq_zero]
+  have hLq_add : ∀ q₁ q₂ : A ⧸ S, Lq (q₁ + q₂) ≤ Lq q₁ + Lq q₂ := Quotient.ind₂ fun a b ↦ by
+    change (L (a + b)).toReal ≤ (L a).toReal + (L b).toReal
+    exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨(hfin a).ne, (hfin b).ne⟩)
+      (L.map_add_le a b)).trans_eq (ENNReal.toReal_add (hfin a).ne (hfin b).ne)
+  have hLq_smul : ∀ (c : ℂ) (q : A ⧸ S), Lq (c • q) = ‖c‖ * Lq q := fun c ↦ Quotient.ind fun a ↦ by
+    change (L (c • a)).toReal = ‖c‖ * (L a).toReal
+    rw [L.map_smul, ENNReal.toReal_mul, ENNReal.coe_toReal, coe_nnNorm]
+  have hLq_sub : ∀ q₁ q₂ : A ⧸ S, |Lq q₁ - Lq q₂| ≤ Lq (q₁ - q₂) := fun q₁ q₂ ↦ by
+    have hneg : Lq (q₂ - q₁) = Lq (q₁ - q₂) := by
+      rw [show q₂ - q₁ = (-1 : ℂ) • (q₁ - q₂) by simp, hLq_smul, norm_neg, norm_one, one_mul]
+    rw [abs_sub_le_iff]; refine ⟨?_, ?_⟩
+    · linarith [show Lq q₁ ≤ Lq q₂ + Lq (q₁ - q₂) by simpa using hLq_add q₂ (q₁ - q₂)]
+    · linarith [show Lq q₂ ≤ Lq q₁ + Lq (q₂ - q₁) by simpa using hLq_add q₁ (q₂ - q₁)]
+  have hS_closed : IsClosed (S : Set A) := Submodule.isClosed_of_finiteDimensional S
+  have : Fact (IsClosed (S : Set A)) := ⟨hS_closed⟩
+  let _ : NormedAddCommGroup (A ⧸ S) := Submodule.Quotient.normedAddCommGroup S
+  let _ : NormedSpace ℂ (A ⧸ S) := Submodule.Quotient.normedSpace S ℂ
+  have : ProperSpace (A ⧸ S) := FiniteDimensional.proper ℂ (A ⧸ S)
+  set n : ℕ := Module.finrank ℂ (A ⧸ S)
+  let b : Module.Basis (Fin n) ℂ (A ⧸ S) := Module.finBasis ℂ (A ⧸ S)
+  have h_quot_le : ∃ C : ℝ, 0 < C ∧ ∀ q : A ⧸ S, ‖q‖ ≤ C * Lq q := by
+    rcases Nat.eq_zero_or_pos n with hn0 | hn_pos
+    · refine ⟨1, zero_lt_one, fun q ↦ ?_⟩
+      have : Subsingleton (Fin n → ℂ) := by rw [hn0]; exact inferInstance
+      have hq0 : q = 0 := by
+        rw [← b.equivFun.symm_apply_apply q, Subsingleton.elim (b.equivFun q) 0]; simp
+      simp [hq0, hLq_nonneg 0]
+    · let fC : (A ⧸ S) →L[ℂ] (Fin n → ℂ) :=
+        ⟨b.equivFun.toLinearMap, b.equivFun.toLinearMap.continuous_of_finiteDimensional⟩
+      let K : ℝ := (∑ i : Fin n, Lq (b i)) * ‖fC‖
+      have hK_nonneg : 0 ≤ K :=
+        mul_nonneg (Finset.sum_nonneg fun _ _ ↦ hLq_nonneg _) (norm_nonneg _)
+      have hLq_le : ∀ q : A ⧸ S, Lq q ≤ K * ‖q‖ := fun q ↦ by
+        have hsum_le : Lq (∑ i : Fin n, b.equivFun q i • b i) ≤
+            ∑ i : Fin n, ‖b.equivFun q i‖ * Lq (b i) := by
+          induction (Finset.univ : Finset (Fin n)) using Finset.induction with
+          | empty => simp [(hLq_zero 0).mpr rfl]
+          | @insert i s hi ih =>
+            rw [Finset.sum_insert hi, Finset.sum_insert hi]
+            exact (hLq_add _ _).trans (add_le_add (by rw [hLq_smul]) ih)
+        calc Lq q = Lq (∑ i : Fin n, b.equivFun q i • b i) := congrArg Lq (b.sum_equivFun q).symm
+          _ ≤ ∑ i : Fin n, ‖b.equivFun q i‖ * Lq (b i) := hsum_le
+          _ ≤ ∑ i : Fin n, (‖fC‖ * ‖q‖) * Lq (b i) := Finset.sum_le_sum fun i _ ↦
+              mul_le_mul_of_nonneg_right
+                ((norm_le_pi_norm (b.equivFun q) i).trans (fC.le_opNorm q)) (hLq_nonneg _)
+          _ = K * ‖q‖ := by rw [← Finset.mul_sum]; dsimp [K]; ring
+      have hLq_cont : Continuous Lq := continuous_iff_continuousAt.mpr fun q ↦
+        Metric.continuousAt_iff.mpr fun ε hε ↦ ⟨ε / (K + 1), div_pos hε (by linarith),
+          fun {r} hr ↦ by
+            rw [Real.dist_eq]
+            calc |Lq r - Lq q| ≤ Lq (r - q) := hLq_sub r q
+              _ ≤ K * ‖r - q‖ := hLq_le (r - q)
+              _ < (K + 1) * (ε / (K + 1)) := by nlinarith [dist_eq_norm r q, norm_nonneg (r - q)]
+              _ = ε := mul_div_cancel₀ ε (by linarith)⟩
+      let i0 : Fin n := ⟨0, hn_pos⟩
+      have hb0_pos : 0 < ‖b i0‖ := norm_pos_iff.mpr (b.ne_zero i0)
+      obtain ⟨q₀, hq₀_mem, hq₀_min⟩ := (isCompact_sphere (0 : A ⧸ S) 1).exists_isMinOn
+        ⟨(‖b i0‖⁻¹ : ℝ) • b i0, by simp [norm_smul, inv_mul_cancel₀ hb0_pos.ne']⟩
+        hLq_cont.continuousOn
+      have hq₀_ne : q₀ ≠ 0 := fun h0 ↦ by
+        have hnorm : ‖q₀‖ = 1 := by simpa using hq₀_mem
+        simp [h0] at hnorm
+      have hm_pos : 0 < Lq q₀ :=
+        lt_of_le_of_ne (hLq_nonneg _) (Ne.symm fun hm0 ↦ hq₀_ne ((hLq_zero _).mp hm0))
+      refine ⟨(Lq q₀)⁻¹, inv_pos.mpr hm_pos, fun q ↦ ?_⟩
+      rcases eq_or_ne q 0 with rfl | hq0
+      · simp [(hLq_zero 0).mpr rfl]
+      · have hq_pos : 0 < ‖q‖ := norm_pos_iff.mpr hq0
+        have hm_le : Lq q₀ ≤ Lq ((‖q‖⁻¹ : ℝ) • q) :=
+          hq₀_min (by simp [norm_smul, inv_mul_cancel₀ hq_pos.ne'])
+        have hLu : Lq ((‖q‖⁻¹ : ℝ) • q) = ‖q‖⁻¹ * Lq q := by
+          change Lq (((‖q‖⁻¹ : ℝ) : ℂ) • q) = ‖q‖⁻¹ * Lq q
+          rw [hLq_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hq_pos.le)]
+        rw [hLu, le_inv_mul_iff₀ hq_pos] at hm_le
+        rwa [inv_mul_eq_div, le_div_iff₀ hm_pos]
+  obtain ⟨C₂, hC₂, hquot_le⟩ := h_quot_le
+  have htb : TotallyBounded (L.centeredSelfAdjointUnitBall μ) := by
+    have : ProperSpace A := FiniteDimensional.proper ℂ A
+    refine (isCompact_closedBall (0 : A) (2 * (C₂ + 1))).totallyBounded.subset ?_
+    rintro b ⟨a, ⟨_, ha_le⟩, rfl⟩
+    rw [Metric.mem_closedBall, dist_zero_right]
+    have ha_real : (L a).toReal ≤ 1 :=
+      ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using ha_le)
+    have hq_le : ‖Submodule.Quotient.mk (p := S) a‖ ≤ C₂ :=
+      (hquot_le (Submodule.Quotient.mk a)).trans
+        ((mul_le_mul_of_nonneg_left ha_real hC₂.le).trans_eq (mul_one C₂))
+    obtain ⟨m, hm_eq, hm_lt⟩ :=
+      Submodule.Quotient.norm_mk_lt (Submodule.Quotient.mk (p := S) a) zero_lt_one
+    obtain ⟨c, hc⟩ := (hS_mem_iff (a - m)).mp ((Submodule.Quotient.eq S).mp hm_eq.symm)
+    have ha_eq : a = m + c • (1 : A) := by rw [← hc, add_sub_cancel]
+    have hb_eq : a - μ a • (1 : A) = m - μ m • (1 : A) := by
+      rw [ha_eq, map_add, _root_.map_smul, smul_eq_mul, TauCeti.map_one_of_mem_stateSpace hμ,
+        mul_one, add_smul]; abel
+    dsimp only; rw [hb_eq]
+    calc ‖m - μ m • (1 : A)‖ ≤ ‖m‖ + ‖μ m‖ * ‖(1 : A)‖ :=
+        (norm_sub_le _ _).trans_eq (by rw [norm_smul])
+      _ ≤ ‖m‖ + ‖m‖ * 1 := by
+          gcongr
+          · exact TauCeti.norm_apply_le_of_mem_stateSpace hμ m
+          · exact norm_one.le
+      _ ≤ 2 * (C₂ + 1) := by linarith [hm_lt, hq_le]
+  exact (L.isCompactQuantumMetric_of_totallyBounded hdense htb).1
 end StarOrdered
 end LipNorm
 end ExtendedLipSeminorm
@@ -362,8 +517,8 @@ theorem isLipNorm_lipSeminorm : (lipSeminorm (X := X)).IsLipNorm := by
   rcases isEmpty_or_nonempty X with hEmpty | ⟨⟨x₀⟩⟩
   · have hsub : Subsingleton C(X, ℂ) := ⟨fun f g ↦ by ext x; exact hEmpty.elim x⟩
     have hemp_st : IsEmpty (TauCeti.stateSpace C(X, ℂ)) := ⟨fun φ ↦ by
-      have h1 := TauCeti.norm_toStrongDual_of_mem_stateSpace φ.2
-      rw [Subsingleton.elim (toStrongDual φ.1) 0, norm_zero] at h1; exact zero_ne_one h1⟩
+      have h1 := TauCeti.norm_toStrongDual_of_mem_stateSpace φ.property
+      rw [Subsingleton.elim (toStrongDual φ.val) 0, norm_zero] at h1; exact zero_ne_one h1⟩
     rw [CStarAlgebra.ExtendedLipSeminorm.isCompactQuantumMetric_iff]
     exact ⟨fun φ hφ _ _ ↦ (hemp_st.false ⟨φ, hφ⟩).elim,
       TopologicalSpace.ext_nhds fun s ↦ (hemp_st.false s).elim⟩
@@ -415,14 +570,14 @@ def prodFstPullback : WeakDual ℂ A →L[ℂ] WeakDual ℂ (A × B) where
   toFun φ := StrongDual.toWeakDual ((toStrongDual φ).comp (ContinuousLinearMap.fst ℂ A B))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := WeakDual.continuous_of_continuous_eval fun p ↦ WeakDual.eval_continuous p.1
+  cont := WeakDual.continuous_of_continuous_eval fun p ↦ WeakDual.continuous_eval continuous_id p.1
 
 /-- Pullback of weak-$*$ functionals along the second coordinate projection `A × B → B`. -/
 def prodSndPullback : WeakDual ℂ B →L[ℂ] WeakDual ℂ (A × B) where
   toFun ψ := StrongDual.toWeakDual ((toStrongDual ψ).comp (ContinuousLinearMap.snd ℂ A B))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := WeakDual.continuous_of_continuous_eval fun p ↦ WeakDual.eval_continuous p.2
+  cont := WeakDual.continuous_of_continuous_eval fun p ↦ WeakDual.continuous_eval continuous_id p.2
 
 /-- Evaluation formula for `prodFstPullback`. -/
 @[simp, grind =] theorem prodFstPullback_apply (φ : WeakDual ℂ A) (p : A × B) :
@@ -1020,15 +1175,15 @@ theorem ghDist_stateSpace_le_quantumGromovHausdorffDist [Nontrivial A] [Nontrivi
   · have hle_edist : ENNReal.ofReal gh ≤ quantumGromovHausdorffEDist L_A L_B := by
       refine le_iInf₂ fun L hL ↦ ?_
       let Φ : TauCeti.stateSpace A → TauCeti.stateSpace (A × B) :=
-        fun φ ↦ ⟨prodFstPullback φ.1, prodFstPullback_mem_stateSpace φ.2⟩
+        fun φ ↦ ⟨prodFstPullback φ.val, prodFstPullback_mem_stateSpace φ.property⟩
       let Ψ : TauCeti.stateSpace B → TauCeti.stateSpace (A × B) :=
-        fun ψ ↦ ⟨prodSndPullback ψ.1, prodSndPullback_mem_stateSpace ψ.2⟩
+        fun ψ ↦ ⟨prodSndPullback ψ.val, prodSndPullback_mem_stateSpace ψ.property⟩
       have hΦ : @Isometry _ _ hLA.stateSpaceMetricSpace.toPseudoEMetricSpace
           hL.1.stateSpaceMetricSpace.toPseudoEMetricSpace Φ :=
-        fun φ₁ φ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodFstPullback hL.2.1 φ₁.1 φ₂.1
+        fun φ₁ φ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodFstPullback hL.2.1 φ₁.val φ₂.val
       have hΨ : @Isometry _ _ hLB.stateSpaceMetricSpace.toPseudoEMetricSpace
           hL.1.stateSpaceMetricSpace.toPseudoEMetricSpace Ψ :=
-        fun ψ₁ ψ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodSndPullback hL.2.2 ψ₁.1 ψ₂.1
+        fun ψ₁ ψ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodSndPullback hL.2.2 ψ₁.val ψ₂.val
       have hgh := @GromovHausdorff.ghDist_le_hausdorffDist
         (TauCeti.stateSpace A) hLA.stateSpaceMetricSpace
           hLA.compactSpace_stateSpaceMetricSpace TauCeti.stateSpace_nonempty.to_subtype
@@ -1041,10 +1196,10 @@ theorem ghDist_stateSpace_le_quantumGromovHausdorffDist [Nontrivial A] [Nontrivi
         rw [← @Metric.hausdorffEDist_image _ _ pmS (mkEDistPseudoEMetric L) _ _ Subtype.val
           fun _ _ ↦ rfl]
         have hrΦ : Subtype.val '' range Φ = prodFstPullback '' TauCeti.stateSpace A := by
-          ext ω; exact ⟨by rintro ⟨_, ⟨φ, rfl⟩, rfl⟩; exact ⟨φ.1, φ.2, rfl⟩,
+          ext ω; exact ⟨by rintro ⟨_, ⟨φ, rfl⟩, rfl⟩; exact ⟨φ.val, φ.property, rfl⟩,
             by rintro ⟨φ, hφ, rfl⟩; exact ⟨Φ ⟨φ, hφ⟩, ⟨⟨φ, hφ⟩, rfl⟩, rfl⟩⟩
         have hrΨ : Subtype.val '' range Ψ = prodSndPullback '' TauCeti.stateSpace B := by
-          ext ω; exact ⟨by rintro ⟨_, ⟨ψ, rfl⟩, rfl⟩; exact ⟨ψ.1, ψ.2, rfl⟩,
+          ext ω; exact ⟨by rintro ⟨_, ⟨ψ, rfl⟩, rfl⟩; exact ⟨ψ.val, ψ.property, rfl⟩,
             by rintro ⟨ψ, hψ, rfl⟩; exact ⟨Ψ ⟨ψ, hψ⟩, ⟨⟨ψ, hψ⟩, rfl⟩, rfl⟩⟩
         rw [hrΦ, hrΨ]; rfl
       have hgh' : gh ≤ (@Metric.hausdorffEDist _ pmS (range Φ) (range Ψ)).toReal := hgh
@@ -1134,7 +1289,7 @@ def positivePullbackFunctional (σ : B →ₚ[ℂ] A) : WeakDual ℂ A →L[ℂ]
     ((toStrongDual ν).comp (PositiveContinuousLinearMap.ofClass σ : B →L[ℂ] A))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := WeakDual.continuous_of_continuous_eval fun b ↦ WeakDual.eval_continuous (σ b)
+  cont := WeakDual.continuous_of_continuous_eval (WeakDual.continuous_eval continuous_id <| σ ·)
 
 /-- Evaluation formula for `positivePullbackFunctional`. -/
 @[simp, grind =] theorem positivePullbackFunctional_apply (σ : B →ₚ[ℂ] A) (ν : WeakDual ℂ A)
@@ -1255,8 +1410,8 @@ theorem quantumGromovHausdorffEDist_self {A : Type*}
       (zero_ne_one (α := ℝ)) (by simpa [Subsingleton.elim (toStrongDual φ) 0] using
         TauCeti.norm_toStrongDual_of_mem_stateSpace hφ)
     have hemp_AA : IsEmpty (TauCeti.stateSpace (A × A)) := ⟨fun ω ↦
-      (zero_ne_one (α := ℝ)) (by simpa [Subsingleton.elim (toStrongDual ω.1) 0] using
-        TauCeti.norm_toStrongDual_of_mem_stateSpace ω.2)⟩
+      (zero_ne_one (α := ℝ)) (by simpa [Subsingleton.elim (toStrongDual ω.val) 0] using
+        TauCeti.norm_toStrongDual_of_mem_stateSpace ω.property)⟩
     have h0_mem : (0 : ExtendedLipSeminorm (A × A)) ∈ couplingLipSeminorms L_A L_A :=
       ⟨⟨by simp, by
           rw [dense_iff_closure_eq, show ((0 : ExtendedLipSeminorm (A × A)).lipschitzSubmodule :
@@ -1267,7 +1422,7 @@ theorem quantumGromovHausdorffEDist_self {A : Type*}
         fun a ↦ by rw [Subsingleton.elim a 0, L_A.map_zero]; simp,
         fun b ↦ by rw [Subsingleton.elim b 0, L_A.map_zero]; simp⟩
     refine le_antisymm ((quantumGromovHausdorffEDist_le_of_mem h0_mem).trans ?_) bot_le
-    simp [couplingStateHausdorffEDist, hemp_A]
+    simp [couplingStateHausdorffEDist]
   · refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) bot_le
     have hγ : 0 < (ε : ℝ) / 2 := half_pos (NNReal.coe_pos.mpr hε)
     have hle := quantumGromovHausdorffEDist_le_of_splitting hLA hLA (StarAlgHom.id ℂ A)

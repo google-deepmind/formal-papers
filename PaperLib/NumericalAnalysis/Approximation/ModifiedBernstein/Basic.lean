@@ -108,6 +108,9 @@ degenerate-interval witnesses.
   doi:10.1016/j.amc.2005.05.049.
 - R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften, vol. 303, Springer, Berlin, 1993, doi:10.1007/978-3-662-02888-9.
+* Hazrat Ali, Nilormy Gupta Trisha, Md. Shafiqul Islam, *Galerkin-Bernstein Approximations of
+  the System of Time Dependent Nonlinear Parabolic PDEs*, arXiv:2307.04581 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -975,7 +978,7 @@ private lemma eq_zero_of_eval_eq_zero_on_Icc {a b : ℝ} (hab : a < b) {p : Poly
 $a < b$. -/
 theorem linearIndependent_modifiedBernstein_Icc {a b : ℝ} (hab : a < b) (m : ℕ) :
     LinearIndependent ℝ
-      (fun (j : Fin (m + 1)) (x : Set.Icc a b) ↦ modifiedBernstein a b m j x.1) := by
+      (fun (j : Fin (m + 1)) (x : Set.Icc a b) ↦ modifiedBernstein a b m j x.val) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc
   let p : ℝ[X] := ∑ j : Fin (m + 1), c j • modifiedBernsteinPoly a b m j
@@ -990,7 +993,7 @@ theorem linearIndependent_modifiedBernstein_Icc {a b : ℝ} (hab : a < b) (m : �
 $[a, b]$ when $a < b$. -/
 theorem linearIndependent_deriv_modifiedBernstein_Icc {a b : ℝ} (hab : a < b) (m : ℕ) :
     LinearIndependent ℝ
-      (fun (j : Fin (m + 1)) (x : Set.Icc a b) ↦ deriv (modifiedBernstein a b m j) x.1) := by
+      (fun (j : Fin (m + 1)) (x : Set.Icc a b) ↦ deriv (modifiedBernstein a b m j) x.val) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc
   let q : ℝ[X] := ∑ j : Fin (m + 1), c j • (modifiedBernsteinPoly a b m j).derivative
@@ -1185,13 +1188,13 @@ theorem modifiedBernstein_one_one_unit (x : ℝ) :
 modified Bernstein basis function vanishes identically. -/
 theorem not_linearIndependent_modifiedBernstein_Icc_self (a : ℝ) (m : ℕ) :
     ¬ LinearIndependent ℝ
-      (fun (j : Fin (m + 1)) (x : Set.Icc a a) ↦ modifiedBernstein a a m j x.1) := by
+      (fun (j : Fin (m + 1)) (x : Set.Icc a a) ↦ modifiedBernstein a a m j x.val) := by
   intro h
-  have hne : (fun x : Set.Icc a a ↦ modifiedBernstein a a m (0 : Fin (m + 1)) x.1) ≠ 0 :=
+  have hne : (fun x : Set.Icc a a ↦ modifiedBernstein a a m (0 : Fin (m + 1)) x.val) ≠ 0 :=
     h.ne_zero 0
   apply hne
   ext x
-  have hxa : x.1 = a := le_antisymm x.2.2 x.2.1
+  have hxa : x.val = a := le_antisymm x.property.2 x.property.1
   simp [hxa]
 
 end Witnesses

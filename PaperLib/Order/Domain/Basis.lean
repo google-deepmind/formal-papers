@@ -31,6 +31,11 @@ domains (`Order.DomainCat`, `Order.AlgebraicDomainCat`, `Order.PointedDomainCat`
   `Order.AlgebraicDomainCat`, `Order.pointedDomainProperty`, `Order.PointedDomainCat`,
   `Order.algebraicPointedDomainProperty`, `Order.PointedAlgebraicDomainCat`: universe-polymorphic
   categories of domains and Scott-continuous functions.
+
+## References
+
+* Dieter Spreen, *Domains, Information Frames, Rough Sets: An Equivalence of Categories*,
+  arXiv:2502.20991 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +197,7 @@ theorem isUnpointedLDomain_iff_isLUB_Iic {P : Type*} [PartialOrder P] :
     · rcases hw with rfl | rfl
       · exact hxu
       · exact hyu
-    · exact hmin w.1 w.2 (hw (Or.inl rfl)) (hw (Or.inr rfl))
+    · exact hmin w.val w.property (hw (Or.inl rfl)) (hw (Or.inr rfl))
   · intro h x y z hxz hyz
     obtain ⟨⟨u, huz⟩, hlub⟩ := h hxz hyz
     refine ⟨u, hlub.1 (Or.inl rfl), hlub.1 (Or.inr rfl), huz, fun w hwz hxw hyw ↦ ?_⟩

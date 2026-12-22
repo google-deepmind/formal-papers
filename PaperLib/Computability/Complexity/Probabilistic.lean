@@ -50,6 +50,11 @@ countable i.i.d. product spaces `(ℕ → Ω, Measure.infinitePi (fun _ ↦ μ))
   `Computability.atlantic_city_of_weak_probabilistic`.
 - `Computability.orAmplifyAlg`, `Computability.measure_infinitePi_or_fail_le`,
   `Computability.monte_carlo_of_weak_one_sided_probabilistic`.
+
+## References
+
+* Ke Shi, Chao Xu, *Almost optimum $\ell$-covering of $\mathbb{Z}_n$*, arXiv:2207.05017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,7 +543,7 @@ private lemma pi_binomial_ge_le [MeasurableSpace Ω] (μ : Measure Ω) [IsProbab
             refine pow_le_pow_left₀ (by nlinarith) ?_ m
             linarith [Real.add_one_le_exp (-(1 - 2 * δ) ^ 2)]
         _ = Real.exp (-(1 - 2 * δ) ^ 2 * (m : ℝ)) := by
-            rw [← Real.exp_nat_mul, mul_comm]
+            rw [← Real.exp_natCast_mul, mul_comm]
     rw [← ENNReal.ofReal_toReal (measure_ne_top ν E)]
     exact ENNReal.ofReal_le_ofReal (le_trans hνE_real hexp_step)
 
@@ -570,14 +575,14 @@ theorem measure_infinitePi_binomial_ge_le [MeasurableSpace Ω] (μ : Measure Ω)
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, E, Finset.restrict]
     have hcard : (I.filter (fun i ↦ ω i ∈ S)).card =
-        (Finset.univ.filter (fun i : I ↦ ω i.1 ∈ S)).card := by
+        (Finset.univ.filter (fun i : I ↦ ω i.val ∈ S)).card := by
       refine Finset.card_bij (fun a ha ↦ ⟨a, (Finset.mem_filter.mp ha).1⟩) ?_ ?_ ?_
       · intro a ha
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha).2⟩
       · intro a₁ _ a₂ _ h
         exact congrArg Subtype.val h
       · intro b hb
-        exact ⟨b.1, Finset.mem_filter.mpr ⟨b.2, (Finset.mem_filter.mp hb).2⟩, rfl⟩
+        exact ⟨b.val, Finset.mem_filter.mpr ⟨b.property, (Finset.mem_filter.mp hb).2⟩, rfl⟩
     rw [hcard]
     rfl
   rw [hpre, ← Measure.map_apply (Finset.measurable_restrict I) hE_meas,
@@ -588,7 +593,7 @@ private lemma exp_neg_le_two_zpow_neg (k : ℕ) :
     Real.exp (-(k : ℝ)) ≤ (2 : ℝ) ^ (-(k : ℤ)) := by
   have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have hpow : (2 : ℝ) ^ k ≤ (Real.exp 1) ^ k := pow_le_pow_left₀ (by norm_num) h2e k
-  rw [← Real.exp_nat_mul, mul_one] at hpow
+  rw [← Real.exp_natCast_mul, mul_one] at hpow
   rw [Real.exp_neg, zpow_neg, zpow_natCast]
   exact inv_anti₀ (by positivity) hpow
 
@@ -919,14 +924,14 @@ theorem measure_infinitePi_bernoulli_dev_le [MeasurableSpace Ω] (μ : Measure �
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, E, Finset.restrict]
     have hcard : (I.filter (fun i ↦ ω i ∈ S)).card =
-        (Finset.univ.filter (fun i : I ↦ ω i.1 ∈ S)).card := by
+        (Finset.univ.filter (fun i : I ↦ ω i.val ∈ S)).card := by
       refine Finset.card_bij (fun a ha ↦ ⟨a, (Finset.mem_filter.mp ha).1⟩) ?_ ?_ ?_
       · intro a ha
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha).2⟩
       · intro a₁ _ a₂ _ h
         exact congrArg Subtype.val h
       · intro b hb
-        exact ⟨b.1, Finset.mem_filter.mpr ⟨b.2, (Finset.mem_filter.mp hb).2⟩, rfl⟩
+        exact ⟨b.val, Finset.mem_filter.mpr ⟨b.property, (Finset.mem_filter.mp hb).2⟩, rfl⟩
     rw [hcard]
     rfl
   rw [hpre, ← Measure.map_apply (Finset.measurable_restrict I) hE_meas,
@@ -1093,12 +1098,12 @@ theorem measure_infinitePi_or_fail_le [MeasurableSpace Ω] (μ : Measure Ω)
     exact tsub_le_tsub_left hμS 1
   have hpow : (μ Sᶜ) ^ k ≤ ENNReal.ofReal ((1 - δ) ^ k) := by
     rw [ENNReal.ofReal_pow (by linarith)]
-    exact pow_le_pow_left' hcompl k
+    exact pow_le_pow_left hcompl k
   refine le_trans hpow (ENNReal.ofReal_le_ofReal ?_)
   calc (1 - δ) ^ k
       ≤ (Real.exp (-δ)) ^ k :=
         pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-δ)]) k
-    _ = Real.exp (-δ * (k : ℝ)) := by rw [← Real.exp_nat_mul, mul_comm]
+    _ = Real.exp (-δ * (k : ℝ)) := by rw [← Real.exp_natCast_mul, mul_comm]
 
 /-- Amplification of a weak one-sided (`α = 0`) probabilistic algorithm to strict polynomial-time
 Monte Carlo: black-box Markov truncation (`truncateProbAlg`) followed by OR-repetition

@@ -264,8 +264,8 @@ instance GroupWithActionSubobj.instIsReducedGroupWithActionSubtype {G : Type*} [
     [GroupWithAction G] [IsReducedGroupWithAction G] (S : GroupWithActionSubobj G) :
     IsReducedGroupWithAction ↥S where
   act_add_comm_of_ne_zero _ x z :=
-    Subtype.ext (IsReducedGroupWithAction.add_comm (GroupWithAction.act x.1 _) z.1)
-  act_act_self x y z := Subtype.ext (GroupWithAction.act_act_self x.1 y.1 z.1)
+    Subtype.ext (IsReducedGroupWithAction.add_comm (GroupWithAction.act x.val _) z.val)
+  act_act_self x y z := Subtype.ext (GroupWithAction.act_act_self x.val y.val z.val)
 
 /-- Every quotient of a reduced group with action by an ideal is reduced. -/
 instance GroupWithActionIdeal.instIsReducedGroupWithActionQuotient {G : Type*} [AddGroup G]
@@ -574,9 +574,9 @@ theorem derivedIdeal_le_stabilizer (G : Type*) [AddGroup G] [GroupWithAction G]
 theorem derivedSubobj_derivedSubobj_eq_bot (G : Type*) [AddGroup G] [GroupWithAction G]
     [IsReducedGroupWithAction G] : derivedSubobj ↥(derivedSubobj G) = ⊥ := by
   rw [derivedSubobj_eq_bot_iff]
-  refine ⟨fun x y ↦ Subtype.ext (IsReducedGroupWithAction.add_comm x.1 y.1), fun x y ↦ ?_⟩
-  have hy : y.1 ∈ stabilizer G := derivedSubobj_le_stabilizer G y.2
-  exact Subtype.ext (mem_stabilizer_iff.mp hy x.1)
+  refine ⟨fun x y ↦ Subtype.ext (IsReducedGroupWithAction.add_comm x.val y.val), fun x y ↦ ?_⟩
+  have hy : y.val ∈ stabilizer G := derivedSubobj_le_stabilizer G y.property
+  exact Subtype.ext (mem_stabilizer_iff.mp hy x.val)
 
 /-- A group with action `G` is *perfect* if `derivedSubobj G = ⊤`. -/
 class IsPerfect (G : Type*) [AddGroup G] [GroupWithAction G] : Prop where
@@ -926,7 +926,7 @@ theorem mono_iff_injective {X Y : ReducedGrpWithActionCat.{u}} (f : X ⟶ Y) :
   let u : of ↥f.hom.kerSubobj ⟶ X := ⟨f.hom.kerSubobj.subtypeHom⟩
   have hu : u ≫ f = (0 : of ↥f.hom.kerSubobj ⟶ X) ≫ f := by
     rw [zero_comp]
-    exact ext fun z ↦ z.2
+    exact ext fun z ↦ z.property
   have hu₀ : u = 0 := (cancel_mono f).mp hu
   have hz : u ⟨x₁ - x₂, hsub⟩ = (0 : of ↥f.hom.kerSubobj ⟶ X) ⟨x₁ - x₂, hsub⟩ :=
     ConcreteCategory.congr_hom hu₀ ⟨x₁ - x₂, hsub⟩
@@ -935,7 +935,7 @@ theorem mono_iff_injective {X Y : ReducedGrpWithActionCat.{u}} (f : X ⟶ Y) :
 /-- Equalizer fork of `f g : X ⟶ Y` in `ReducedGrpWithActionCat` built on `f.hom.eqLocusSubobj`. -/
 @[expose] def equalizerFork {X Y : ReducedGrpWithActionCat.{u}} (f g : X ⟶ Y) : Fork f g :=
   Fork.ofι (P := of ↥(f.hom.eqLocusSubobj g.hom))
-    (ofHom (f.hom.eqLocusSubobj g.hom).subtypeHom) (ext fun z ↦ z.2)
+    (ofHom (f.hom.eqLocusSubobj g.hom).subtypeHom) (ext fun z ↦ z.property)
 
 /-- The concrete equalizer fork in `ReducedGrpWithActionCat` is a limit cone. -/
 def equalizerIsLimit {X Y : ReducedGrpWithActionCat.{u}} (f g : X ⟶ Y) :
@@ -990,7 +990,7 @@ lemma exists_eq_of_isLimit_kernelFork {K A B : ReducedGrpWithActionCat.{u}}
     {i : K ⟶ A} {p : A ⟶ B} {w : i ≫ p = 0} (hk : IsLimit (KernelFork.ofι i w))
     {a : A} (ha : p a = 0) : ∃ x : K, i x = a := by
   let u : of ↥p.hom.kerSubobj ⟶ A := ⟨p.hom.kerSubobj.subtypeHom⟩
-  obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' hk u (ext fun z ↦ z.2)
+  obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' hk u (ext fun z ↦ z.property)
   exact ⟨l ⟨a, ha⟩, ConcreteCategory.congr_hom hl ⟨a, ha⟩⟩
 
 /-- Exactness characterization of categorical kernel forks in `ReducedGrpWithActionCat`. -/
@@ -1020,7 +1020,7 @@ lemma mem_pullbackSubobj {X Y Z : ReducedGrpWithActionCat.{u}} {f : X ⟶ Z} {g 
     (W := of ↥(pullbackSubobj f g))
     (ofHom ((GroupWithActionHom.fst X Y).comp (pullbackSubobj f g).subtypeHom))
     (ofHom ((GroupWithActionHom.snd X Y).comp (pullbackSubobj f g).subtypeHom))
-    (ext fun p ↦ p.2)
+    (ext fun p ↦ p.property)
 
 /-- The concrete pullback cone in `ReducedGrpWithActionCat` is a limit cone. -/
 def pullbackIsLimit {X Y Z : ReducedGrpWithActionCat.{u}} (f : X ⟶ Z) (g : Y ⟶ Z) :

@@ -12,11 +12,14 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Rpow
 
 import PaperLib.Analysis.Matrix.SchattenNorm
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.SingularValues
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Connected
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
 
 /-!
 # General Polar Decomposition and Thompson's Matrix Triangle Inequality
@@ -49,10 +52,16 @@ establishes under standard Lean axioms:
   `Matrix.exists_unitary_realPart_le_conj_abs`, `Matrix.exists_unitary_abs_add_le`: spectral
   domination of the Hermitian real part and Thompson's matrix triangle inequality.
 
-`\label{sec:thompson-triangle}`, `\label{prop:thompson-triangle-polar}`,
-`\label{def:thompson-triangle-real-part}`, `\label{thm:thompson-triangle-main}`; see also
+
+; see also
 R. C. Thompson, *Convex and concave functions of singular values of matrix sums*, Pacific J.
 Math. 66 (1976), 285–290, and R. Bhatia, *Matrix Analysis*, Springer, 1997, Section III.5.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

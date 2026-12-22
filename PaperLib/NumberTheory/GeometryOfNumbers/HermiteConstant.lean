@@ -37,6 +37,11 @@ lattice bounds $\sqrt{2} \le \gamma_4$ and $\gamma_4^4 < 6$.
 - **Four-dimensional $D_4$ witness and separation**:
   `ZLattice.sqrt_two_le_hermiteConstant_four`,
   `ZLattice.hermiteConstant_four_pow_four_lt_six`.
+
+## References
+
+* Christian Porter, *Strongly Reduced Lattice Bases*, arXiv:2304.12135 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -173,8 +178,8 @@ private noncomputable def euclideanDiagEquiv {n : ℕ} (d : Fin n → ℝ) (hd :
 private lemma det_euclideanDiagEquiv {n : ℕ} (d : Fin n → ℝ) (hd : ∀ j, d j ≠ 0) :
     (euclideanDiagEquiv d hd).toLinearMap.det = ∏ j : Fin n, d j := by
   have heq : (euclideanDiagEquiv d hd).toLinearMap.det = (Matrix.diagonal d).det := by
-    rw [← LinearMap.det_toLin' (Matrix.diagonal d),
-      ← LinearMap.det_conj (Matrix.toLin' (Matrix.diagonal d))
+    rw [← Matrix.det_mulVecLin (Matrix.diagonal d),
+      ← LinearMap.det_conj (Matrix.diagonal d).mulVecLin
         (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm]
     congr 1
     ext x i
@@ -374,7 +379,7 @@ end MinkowskiSecondHermite
 section MahlerAttainment
 
 private noncomputable def matrixColSystole {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
-  ⨅ z : {z : Fin n → ℤ // z ≠ 0}, ‖WithLp.toLp 2 (A *ᵥ fun j ↦ (z.1 j : ℝ))‖
+  ⨅ z : {z : Fin n → ℤ // z ≠ 0}, ‖WithLp.toLp 2 (A *ᵥ fun j ↦ (z.val j : ℝ))‖
 
 private lemma upperSemicontinuous_matrixColSystole (n : ℕ) :
     UpperSemicontinuous (matrixColSystole (n := n)) := by
@@ -416,7 +421,7 @@ private lemma matrixColSystole_eq_successiveMin_zero {n : ℕ} (hn : 0 < n)
     have hz0 : z ≠ 0 := fun h0 ↦ hv0 (by subst h0; ext i; simp [Matrix.mulVec])
     rw [← hvnorm]
     exact ciInf_le (f := fun u : {z : Fin n → ℤ // z ≠ 0} ↦
-      ‖WithLp.toLp 2 (A *ᵥ fun j ↦ (u.1 j : ℝ))‖)
+      ‖WithLp.toLp 2 (A *ᵥ fun j ↦ (u.val j : ℝ))‖)
       ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩ ⟨z, hz0⟩
   · refine le_ciInf fun ⟨z, hz0⟩ ↦ ?_
     let v : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (A *ᵥ fun j ↦ (z j : ℝ))
@@ -447,7 +452,7 @@ private lemma exists_bounded_matrix_of_covolume_one_and_one_le {n : ℕ} (hn : 0
   have hsymm : ∀ v ∈ B, -v ∈ B := fun _ hv ↦ ConvexBody.neg_mem_euclideanUnitBall hv
   have h1_le : ∀ j : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))),
       1 ≤ successiveMin L B j := fun j ↦
-    hmin.trans (monotone_successiveMin L h0 (Fin.mk_le_mk.mpr (Nat.zero_le j.1)))
+    hmin.trans (monotone_successiveMin L h0 (Fin.mk_le_mk.mpr (Nat.zero_le j.val)))
   have hprod_le : (∏ j : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))),
       successiveMin L B j ^ 2) ≤ ((Real.sqrt n) ^ n) ^ 2 := by
     calc (∏ j : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))), successiveMin L B j ^ 2)
@@ -658,7 +663,7 @@ theorem exists_covolume_one_and_successiveMin_sq_eq_hermiteConstant {n : ℕ} (h
     intro j
     rw [← hlam0_eq]
     exact pow_le_pow_left₀ (successiveMin_nonneg L_max B i₀)
-      (monotone_successiveMin L_max h0 (Fin.mk_le_mk.mpr (Nat.zero_le j.1))) 2
+      (monotone_successiveMin L_max h0 (Fin.mk_le_mk.mpr (Nat.zero_le j.val))) 2
   have hprod_le : (∏ j : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))),
       successiveMin L_max B j ^ 2) ≤ hermiteConstant n ^ n := by
     simpa [hcov] using prod_successiveMin_sq_le_hermiteConstant_pow_mul_covolume_sq n L_max
@@ -755,7 +760,8 @@ private lemma blichfeldt_tsum_weight_le_one {n : ℕ} (hn : 0 < n)
           _ ≤ ∑ h ∈ S'.erase g, ‖u g - u h‖ ^ 2 := by
                 refine Finset.sum_le_sum fun h hh ↦ ?_
                 have hne : g ≠ h := (Finset.ne_of_mem_erase hh).symm
-                have hdiff_mem : (g : EuclideanSpace ℝ (Fin n)) - h ∈ L := L.sub_mem g.2 h.2
+                have hdiff_mem : (g : EuclideanSpace ℝ (Fin n)) - h ∈ L :=
+                    L.sub_mem g.property h.property
                 have hdiff_ne : (g : EuclideanSpace ℝ (Fin n)) - h ≠ 0 :=
                   sub_ne_zero.mpr fun heq ↦ hne (Subtype.ext heq)
                 have hsub_eq : u g - u h = (g : EuclideanSpace ℝ (Fin n)) - h := by simp [u]
@@ -1140,7 +1146,7 @@ private lemma det_d4BasisMatrix : d4BasisMatrix.det = 2 := by
     have hi0 : i ≠ 0 := by
       intro h
       subst h
-      exact Nat.not_lt_zero j.1 hij
+      exact Nat.not_lt_zero j.val hij
     have hij_ne : i ≠ j := hij.ne'
     simp [d4BasisMatrix, hi0, hij_ne]
   rw [Matrix.det_of_isUpperTriangular htri, Fin.prod_univ_four]

@@ -75,6 +75,11 @@ ground field `K`:
   (`AlgebraicGeometry.topologicalKrullDim_image_line_finTwo_rat`,
   `AlgebraicGeometry.not_dense_affineZariski_image_line_finTwo_rat`,
   `AlgebraicGeometry.topologicalKrullDim_image_shear_basicOpen_finTwo_rat`).
+
+## References
+
+* Mireille Boutin, Gregor Kemper, *Can a Ground-Based Vehicle Hear the Shape of a Room?*,
+  arXiv:2204.00244 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,9 +189,9 @@ theorem topologicalKrullDim_iUnion_le {X α : Type*} [TopologicalSpace X] [Finit
   refine (topologicalKrullDim_subspace_mono hS).trans ?_
   let U := {x : X // x ∈ ⋃ a, Z a}
   let W : α → Set U := fun a ↦ ((↑) : U → X) ⁻¹' Z a
-  have hW_closed (a : α) : IsClosed (W a) := (hZ a).preimage continuous_subtype_val
+  have hW_closed (a : α) : IsClosed (W a) := (hZ a).preimage continuous_subtypeVal
   have hW_cover (y : U) : ∃ a, y ∈ W a := by
-    have hy : y.1 ∈ ⋃ a, Z a := y.2
+    have hy : y.val ∈ ⋃ a, Z a := y.property
     rw [Set.mem_iUnion] at hy
     exact hy
   rw [TauCeti.topologicalKrullDim_eq_iSup_of_isClosed W hW_closed hW_cover]
@@ -248,7 +253,7 @@ theorem topologicalKrullDim_subspace_le_ringKrullDim_quotient {K τ : Type*} [Fi
       ← IsInducing.subtypeVal.closure_eq_preimage_closure_image, W.isClosed.closure_eq]
   have hirr_img (W : IrreducibleCloseds {y // y ∈ Z}) :
       IsIrreducible (Subtype.val '' (W : Set {y // y ∈ Z})) :=
-    W.isIrreducible.image Subtype.val continuous_subtype_val.continuousOn
+    W.isIrreducible.image Subtype.val continuous_subtypeVal.continuousOn
   have hle (W : IrreducibleCloseds {y // y ∈ Z}) :
       I ≤ MvPolynomial.vanishingIdeal K (Subtype.val '' (W : Set {y // y ∈ Z})) :=
     MvPolynomial.vanishingIdeal_anti_mono (Subtype.coe_image_subset Z W)
@@ -454,7 +459,7 @@ theorem topologicalKrullDim_affineZariski_eq {K σ : Type*} [Field K] [Finite σ
     refine lt_of_le_of_ne ?_ fun heq ↦ ?_
     · intro x hx i hi
       exact hx i (le_trans (Nat.le_of_lt hkl) hi)
-    · let k₀ : Fin n := ⟨(k : ℕ), Nat.lt_of_lt_of_le hkl (Nat.lt_succ_iff.1 l.2)⟩
+    · let k₀ : Fin n := ⟨(k : ℕ), Nat.lt_of_lt_of_le hkl (Nat.lt_succ_iff.1 l.isLt)⟩
       let pt : σ → K := Pi.single (e k₀) 1
       have hpt_l : pt ∈ W l := by
         intro i hi
@@ -570,23 +575,24 @@ private lemma ringKrullDim_quotient_vanishingIdeal_slice_ge
     let _ : TopologicalSpace (Fin i → K) := affineZariskiTopology K (Fin i)
     have : PreirreducibleSpace (Fin i → K) := ⟨isIrreducible_affineZariski_univ.isPreirreducible⟩
     exact dense_affineZariski_iff_vanishingIdeal_eq_bot.1 (hUslice_open.dense hUslice_ne)
+  have hφ_ker : ∀ q ∈ I, (MvPolynomial.aeval Pslice) q = 0 := by
+    intro q hq
+    rw [← Ideal.mem_bot, ← hUslice_van, MvPolynomial.mem_vanishingIdeal_iff]
+    intro t ht
+    have hcomp := DFunLike.congr_fun
+      (MvPolynomial.comp_aeval (R := K) Pslice (MvPolynomial.aeval t)) q
+    change MvPolynomial.aeval t (MvPolynomial.aeval Pslice q) =
+      MvPolynomial.aeval (fSlice t) q at hcomp
+    rw [hcomp]
+    exact (MvPolynomial.mem_vanishingIdeal_iff.1 hq) (fSlice t) (Set.mem_image_of_mem fSlice ht)
   let φ : (MvPolynomial τ K ⧸ I) →ₐ[K] MvPolynomial (Fin i) K :=
-    Ideal.Quotient.liftₐ I (MvPolynomial.aeval Pslice) fun q hq ↦ by
-      change MvPolynomial.aeval Pslice q = 0
-      rw [← Ideal.mem_bot, ← hUslice_van, MvPolynomial.mem_vanishingIdeal_iff]
-      intro t ht
-      have hcomp := DFunLike.congr_fun
-        (MvPolynomial.comp_aeval (R := K) Pslice (MvPolynomial.aeval t)) q
-      change MvPolynomial.aeval t (MvPolynomial.aeval Pslice q) =
-        MvPolynomial.aeval (fSlice t) q at hcomp
-      rw [hcomp]
-      exact hq (fSlice t) ⟨t, ht, rfl⟩
+    Ideal.Quotient.liftₐ I (MvPolynomial.aeval Pslice) hφ_ker
   let ψ : MvPolynomial (Fin i) K →ₐ[K] (MvPolynomial τ K ⧸ I) :=
     MvPolynomial.aeval (fun a ↦ Ideal.Quotient.mk I (MvPolynomial.X (rIdx (Fin.castLE hi a))))
   have hcomp_id : φ.comp ψ = MvPolynomial.aeval Psub := by
     apply MvPolynomial.algHom_ext; intro a
-    simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, φ, ψ, Psub, Ideal.Quotient.liftₐ_apply]
-    simp
+    simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, ψ, Psub]
+    exact MvPolynomial.aeval_X Pslice (rIdx (Fin.castLE hi a))
   have hψ_inj : Function.Injective ψ :=
     Function.Injective.of_comp (show Function.Injective (φ.comp ψ) by rw [hcomp_id]; exact halg_ind)
   have hfg : Algebra.FiniteType K (MvPolynomial τ K ⧸ I) :=
@@ -637,7 +643,7 @@ private lemma isIrreducible_subtype_zariskiClosure_image {K τ : Type*} [Field K
     obtain ⟨W₂', hW₂', rfl⟩ := Topology.IsInducing.subtypeVal.isOpen_iff.1 hW₂
     obtain ⟨x₁, hx₁, hxW₁⟩ := h1; obtain ⟨x₂, hx₂, hxW₂⟩ := h2
     obtain ⟨z, ⟨w, hw, rfl⟩, hz1, hz2⟩ := hval_irr.isPreirreducible W₁' W₂' hW₁' hW₂'
-      ⟨x₁.1, ⟨x₁, hx₁, rfl⟩, hxW₁⟩ ⟨x₂.1, ⟨x₂, hx₂, rfl⟩, hxW₂⟩
+      ⟨x₁.val, ⟨x₁, hx₁, rfl⟩, hxW₁⟩ ⟨x₂.val, ⟨x₂, hx₂, rfl⟩, hxW₂⟩
     exact ⟨w, hw, hz1, hz2⟩
 
 /-- If a polynomial map `P : τ → MvPolynomial σ K` has a nonvanishing `d × d` Jacobian minor at
@@ -704,7 +710,7 @@ theorem le_topologicalKrullDim_image_poly_of_det_submatrix_ne_zero
         conv_lhs => rw [← hcs, hL_cSlice, MvPolynomial.aeval_X]
         dsimp only [t']; split_ifs
         · rfl
-        · exact absurd k.2 ‹_›
+        · exact absurd k.isLt ‹_›
       · by_cases hs_j : ∃ k : Fin j, cSlice j hj k = s
         · obtain ⟨k, rfl⟩ := hs_j
           have hnot : ¬ (k : ℕ) < i := fun hk ↦ hs_i ⟨⟨k, hk⟩, rfl⟩
@@ -722,36 +728,38 @@ theorem le_topologicalKrullDim_image_poly_of_det_submatrix_ne_zero
       (hUslice_irr i hi) (hπ i hi)
   let Y := {y // y ∈ f '' U}
   let Cset (k : Fin (d + 1)) : Set Y :=
-    Subtype.val ⁻¹' MvPolynomial.zariskiClosure K (fSlice k.1 (Nat.lt_succ_iff.1 k.2) ''
-      Uslice k.1 (Nat.lt_succ_iff.1 k.2))
-  have hC_closed (k : Fin (d + 1)) : IsClosed (Cset k) := IsClosed.preimage continuous_subtype_val
+    Subtype.val ⁻¹' MvPolynomial.zariskiClosure K (fSlice k.val (Nat.lt_succ_iff.1 k.isLt) ''
+      Uslice k.val (Nat.lt_succ_iff.1 k.isLt))
+  have hC_closed (k : Fin (d + 1)) : IsClosed (Cset k) := IsClosed.preimage continuous_subtypeVal
     (by rw [← closure_affineZariski_eq_zariskiClosure]; exact isClosed_closure)
   have hC_irr (k : Fin (d + 1)) : IsIrreducible (Cset k) :=
-    isIrreducible_subtype_zariskiClosure_image (himg_sub k.1 (Nat.lt_succ_iff.1 k.2))
-      (isIrreducible_affineZariski_image_poly (Pslice k.1 _) (hUslice_irr k.1 _))
+    isIrreducible_subtype_zariskiClosure_image (himg_sub k.val (Nat.lt_succ_iff.1 k.isLt))
+      (isIrreducible_affineZariski_image_poly (Pslice k.val _) (hUslice_irr k.val _))
   let chainFun : Fin (d + 1) → IrreducibleCloseds Y := fun k ↦ ⟨Cset k, hC_irr k, hC_closed k⟩
   have hchain : StrictMono chainFun := by
     intro a b hab
-    let ha := Nat.lt_succ_iff.1 a.2; let hb := Nat.lt_succ_iff.1 b.2
+    let ha := Nat.lt_succ_iff.1 a.isLt; let hb := Nat.lt_succ_iff.1 b.isLt
     refine lt_of_le_of_ne (fun y hy ↦
       (MvPolynomial.zariskiClosure K).monotone (himg_mono ha hb hab.le) hy) fun heq ↦ ?_
-    have hsub_eq : fSlice b.1 hb '' Uslice b.1 hb ⊆
-        MvPolynomial.zariskiClosure K (fSlice a.1 ha '' Uslice a.1 ha) := fun y hy ↦
-      (Set.ext_iff.1 (congrArg SetLike.coe heq) ⟨y, himg_sub b.1 hb hy⟩).2
+    have hsub_eq : fSlice b.val hb '' Uslice b.val hb ⊆
+        MvPolynomial.zariskiClosure K (fSlice a.val ha '' Uslice a.val ha) := fun y hy ↦
+      (Set.ext_iff.1 (congrArg SetLike.coe heq) ⟨y, himg_sub b.val hb hy⟩).2
         ((MvPolynomial.zariskiClosure K).le_closure _ hy)
-    have hvan_eq : MvPolynomial.vanishingIdeal K (fSlice a.1 ha '' Uslice a.1 ha) =
-        MvPolynomial.vanishingIdeal K (fSlice b.1 hb '' Uslice b.1 hb) := by
+    have hvan_eq : MvPolynomial.vanishingIdeal K (fSlice a.val ha '' Uslice a.val ha) =
+        MvPolynomial.vanishingIdeal K (fSlice b.val hb '' Uslice b.val hb) := by
       refine le_antisymm ?_ (MvPolynomial.vanishingIdeal_anti_mono (himg_mono ha hb hab.le))
-      rw [← MvPolynomial.vanishingIdeal_zariskiClosure (k := K) (fSlice a.1 ha '' Uslice a.1 ha)]
+      rw [← MvPolynomial.vanishingIdeal_zariskiClosure (k :=
+          K) (fSlice a.val ha '' Uslice a.val ha)]
       exact MvPolynomial.vanishingIdeal_anti_mono hsub_eq
     have hup : ringKrullDim (MvPolynomial τ K ⧸
-        MvPolynomial.vanishingIdeal K (fSlice a.1 ha '' Uslice a.1 ha)) ≤ (a.1 : WithBot ℕ∞) := by
-      have hf_eq : fSlice a.1 ha = fun x j ↦ MvPolynomial.aeval x (Pslice a.1 ha j) := rfl
+        MvPolynomial.vanishingIdeal K (fSlice a.val ha '' Uslice a.val ha)) ≤
+            (a.val : WithBot ℕ∞) := by
+      have hf_eq : fSlice a.val ha = fun x j ↦ MvPolynomial.aeval x (Pslice a.val ha j) := rfl
       rw [hf_eq]
       simpa using ringKrullDim_quotient_vanishingIdeal_image_poly_le
-        (hUslice_irr a.1 ha) (Pslice a.1 ha)
-    have hlo : (b.1 : WithBot ℕ∞) ≤ ringKrullDim (MvPolynomial τ K ⧸
-        MvPolynomial.vanishingIdeal K (fSlice b.1 hb '' Uslice b.1 hb)) := hring_ge b.1 hb
+        (hUslice_irr a.val ha) (Pslice a.val ha)
+    have hlo : (b.val : WithBot ℕ∞) ≤ ringKrullDim (MvPolynomial τ K ⧸
+        MvPolynomial.vanishingIdeal K (fSlice b.val hb '' Uslice b.val hb)) := hring_ge b.val hb
     rw [← hvan_eq] at hlo
     exact absurd (hlo.trans hup) (not_le.2 (by exact_mod_cast hab))
   rw [topologicalKrullDim]

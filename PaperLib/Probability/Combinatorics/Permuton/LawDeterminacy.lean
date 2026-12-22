@@ -506,14 +506,15 @@ theorem exists_isAEMeasurePreservingBijection_iff_graph_and_swap (μ : Permuton)
     obtain ⟨N, hN_meas, hN_null, hinj⟩ := hf.exists_null_injOn
     let S : Set ℝ := Set.Icc (0 : ℝ) 1 \ N
     have : StandardBorelSpace S := (measurableSet_Icc.diff hN_meas).standardBorel
-    let fS : S → ℝ := fun x ↦ f x.1
-    have hfS_inj : Function.Injective fS := fun a b hab ↦ Subtype.ext (hinj a.2 b.2 hab)
+    let fS : S → ℝ := fun x ↦ f x.val
+    have hfS_inj : Function.Injective fS :=
+        fun a b hab ↦ Subtype.ext (hinj a.property b.property hab)
     have hemb : MeasurableEmbedding fS :=
-      (hf.measurable.comp measurable_subtype_coe).measurableEmbedding hfS_inj
+      (hf.measurable.comp measurable_subtypeVal).measurableEmbedding hfS_inj
     classical
-    let g : ℝ → ℝ := fun y ↦ if h : ∃ x : S, fS x = y then h.choose.1 else 0
-    have hg_left : ∀ x : S, g (f x.1) = x.1 := fun x ↦ by
-      have hex : ∃ x' : S, fS x' = f x.1 := ⟨x, rfl⟩
+    let g : ℝ → ℝ := fun y ↦ if h : ∃ x : S, fS x = y then h.choose.val else 0
+    have hg_left : ∀ x : S, g (f x.val) = x.val := fun x ↦ by
+      have hex : ∃ x' : S, fS x' = f x.val := ⟨x, rfl⟩
       simp only [g, hex, ↓reduceDIte]; exact congrArg Subtype.val (hfS_inj hex.choose_spec)
     have hg_meas : Measurable g := fun A hA ↦ by
       rw [show g ⁻¹' A = (fS '' (Subtype.val ⁻¹' A)) ∪
@@ -528,7 +529,7 @@ theorem exists_isAEMeasurePreservingBijection_iff_graph_and_swap (μ : Permuton)
           rintro (⟨x, _, hxy⟩ | hR)
           · exact absurd ⟨x, hxy⟩ hex
           · split_ifs at hR with h0 <;> [exact h0; exact False.elim hR]]
-      refine (hemb.measurableSet_image.mpr (hA.preimage measurable_subtype_coe)).union ?_
+      refine (hemb.measurableSet_image.mpr (hA.preimage measurable_subtypeVal)).union ?_
       split_ifs <;> [exact hemb.measurableSet_range.compl; exact MeasurableSet.empty]
     refine ⟨g, hg_meas, ?_⟩
     have hm_f : Measurable (fun x : ℝ ↦ (x, f x)) := measurable_id.prodMk hf.measurable
@@ -814,10 +815,10 @@ theorem ext_law_of_forall_annealedSampledPermLaw_eq {P₁ P₂ : Measure Permuto
     | mem _ hg => obtain ⟨π, rfl⟩ := hg; exact hint_pd π
     | zero => simp
     | add x y _ _ hx hy =>
-      simp only [ContinuousMap.coe_add, Pi.add_apply]
+      simp only [FunLike.coe_add, Pi.add_apply]
       rw [integral_add (hintC P₁ x) (hintC P₁ y), integral_add (hintC P₂ x) (hintC P₂ y), hx, hy]
     | smul _ _ _ hx =>
-      simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       rw [integral_const_mul, integral_const_mul, hx]
   refine Measure.ext_of_integral_eq_on_compactlySupported fun F₀ ↦ ?_
   let F : C(Permuton, ℝ) := F₀.toContinuousMap
@@ -832,7 +833,7 @@ theorem ext_law_of_forall_annealedSampledPermLaw_eq {P₁ P₂ : Measure Permuto
       _ ≤ ∫ _, (ε / 2) ∂P := integral_mono ((hintC P F).sub (hintC P G)).abs (integrable_const _)
           fun μ ↦ by
             have h1 := ContinuousMap.norm_coe_le_norm (F - G) μ
-            rw [Real.norm_eq_abs, ContinuousMap.coe_sub, Pi.sub_apply] at h1
+            rw [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] at h1
             rw [dist_eq_norm] at hFG; exact h1.trans hFG.le
       _ = ε / 2 := by rw [integral_const, probReal_univ, smul_eq_mul, one_mul]
   change dist (∫ μ, F μ ∂P₁) (∫ μ, F μ ∂P₂) ≤ ε
@@ -998,7 +999,7 @@ there exists an injective coordinate map `c : ι → ℕ` (depending only on `e`
 theorem exists_injective_excursionSign_eq {ι : Type*} (e : C(unitInterval, ℝ))
     (t : ι → ℝ) (ht_inj : Function.Injective t)
     (ht_rat : ∀ i, ∃ pq : RatUnitSubinterval,
-      excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) = t i) :
+      excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) = t i) :
     ∃ c : ι → ℕ, Function.Injective c ∧ ∀ (ω : ℕ → Bool) (i : ι),
       excursionSign e ω (t i) = ω (c i) := by
   classical

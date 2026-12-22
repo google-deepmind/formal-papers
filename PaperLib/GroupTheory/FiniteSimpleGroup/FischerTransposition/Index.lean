@@ -44,6 +44,8 @@ hypothesis-sharpness counterexamples.
   232--246, doi:10.1007/BF01404633.
 - M. Aschbacher, *3-Transposition Groups*, Cambridge Tracts in Mathematics 124, Cambridge Univ.
   Press, 1996, doi:10.1017/CBO9780511759413.
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,19 +301,19 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
     intro g x hx
     have hcomm : Equiv.swap a b * (g : Equiv.Perm (Fin n)) =
         (g : Equiv.Perm (Fin n)) * Equiv.swap a b :=
-      g.2 (Equiv.swap a b) (Set.mem_singleton _)
+      g.property (Equiv.swap a b) (Set.mem_singleton _)
     rw [← hfix]
     have := congrArg (fun σ : Equiv.Perm (Fin n) ↦ σ x) hcomm
     simpa [Equiv.Perm.mul_apply, (hfix x).mpr hx] using this
   let restrict : C →* Equiv.Perm S :=
     { toFun := fun g ↦
-        { toFun := fun x ↦ ⟨(g : Equiv.Perm (Fin n)) x.1, hcomm_mem g x.1 x.2⟩
-          invFun := fun x ↦ ⟨(g⁻¹ : C).1 x.1, hcomm_mem g⁻¹ x.1 x.2⟩
+        { toFun := fun x ↦ ⟨(g : Equiv.Perm (Fin n)) x.val, hcomm_mem g x.val x.property⟩
+          invFun := fun x ↦ ⟨(g⁻¹ : C).val x.val, hcomm_mem g⁻¹ x.val x.property⟩
           left_inv := fun x ↦ Subtype.ext (by
-            change (g : Equiv.Perm (Fin n))⁻¹ ((g : Equiv.Perm (Fin n)) x.1) = x.1
+            change (g : Equiv.Perm (Fin n))⁻¹ ((g : Equiv.Perm (Fin n)) x.val) = x.val
             exact Equiv.symm_apply_apply _ _)
           right_inv := fun x ↦ Subtype.ext (by
-            change (g : Equiv.Perm (Fin n)) ((g : Equiv.Perm (Fin n))⁻¹ x.1) = x.1
+            change (g : Equiv.Perm (Fin n)) ((g : Equiv.Perm (Fin n))⁻¹ x.val) = x.val
             exact Equiv.apply_symm_apply _ _) }
       map_one' := by ext x; rfl
       map_mul' := fun g h ↦ by ext x; rfl }
@@ -328,7 +330,7 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
       rw [map_zpow]
       suffices restrict dC = 1 by rw [this, one_zpow]
       refine Equiv.Perm.ext fun x ↦ Subtype.ext ?_
-      exact (hfix x.1).mpr x.2
+      exact (hfix x.val).mpr x.property
     · intro h1
       have hfixS : ∀ x ∈ S, (g : Equiv.Perm (Fin n)) x = x := fun x hx ↦
         congrArg Subtype.val (Equiv.Perm.congr_fun h1 ⟨x, hx⟩)
@@ -365,12 +367,12 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
         rw [hgd]; exact Subgroup.mem_zpowers dC
   have hsurj : Function.Surjective restrict := by
     intro σ
-    let f : Fin n → Fin n := fun x ↦ if hx : x ∈ S then (σ ⟨x, hx⟩).1 else x
-    let f_inv : Fin n → Fin n := fun x ↦ if hx : x ∈ S then (σ⁻¹ ⟨x, hx⟩).1 else x
+    let f : Fin n → Fin n := fun x ↦ if hx : x ∈ S then (σ ⟨x, hx⟩).val else x
+    let f_inv : Fin n → Fin n := fun x ↦ if hx : x ∈ S then (σ⁻¹ ⟨x, hx⟩).val else x
     have hf : Function.LeftInverse f_inv f := fun x ↦ by
       dsimp only [f, f_inv]
       by_cases hx : x ∈ S
-      · simp [hx, (σ ⟨x, hx⟩).2]
+      · simp [hx, (σ ⟨x, hx⟩).property]
       · simp [hx]
     have hf' : Function.RightInverse f_inv f := fun x ↦ by
       dsimp only [f, f_inv]
@@ -384,7 +386,7 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
       refine Equiv.Perm.ext fun x ↦ ?_
       change Equiv.swap a b (f x) = f (Equiv.swap a b x)
       by_cases hx : x ∈ S
-      · have hfx : f x ∈ S := by simp [f, hx, (σ ⟨x, hx⟩).2]
+      · have hfx : f x ∈ S := by simp [f, hx, (σ ⟨x, hx⟩).property]
         rw [(hfix _).mpr hfx, (hfix _).mpr hx]
       · have hsw : Equiv.swap a b x ∉ S := fun hmem ↦ hx (by
           have := (hfix (Equiv.swap a b x)).mpr hmem
@@ -392,8 +394,8 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
           exact (hfix x).mp this.symm)
         simp [f, hx, hsw]
     refine ⟨⟨g, hgC⟩, Equiv.Perm.ext fun x ↦ Subtype.ext ?_⟩
-    change f x.1 = (σ x).1
-    simp [f, x.2]
+    change f x.val = (σ x).val
+    simp [f, x.property]
   have hlift_inj : Function.Injective
       (QuotientGroup.lift Z restrict fun g hg ↦ (hker g).mp hg) := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
@@ -419,7 +421,7 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
     rw [hmk_eq]
     rcases hg' with ⟨u, v, huv, hguv⟩
     have hcomm : Equiv.swap a b * Equiv.swap u v = Equiv.swap u v * Equiv.swap a b := by
-      rw [← hguv]; exact g'.2 (Equiv.swap a b) (Set.mem_singleton _)
+      rw [← hguv]; exact g'.property (Equiv.swap a b) (Set.mem_singleton _)
     have hne_swap : Equiv.swap u v ≠ Equiv.swap a b := by
       intro heq
       apply hne
@@ -459,8 +461,8 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
     apply eS.symm.injective
     apply Subtype.ext
     rw [he_apply, eS.symm_apply_apply]
-    change (g' : Equiv.Perm (Fin n)) (eS.symm y).1 =
-      (eS.symm (Equiv.swap (eS ⟨u, huS⟩) (eS ⟨v, hvS⟩) y)).1
+    change (g' : Equiv.Perm (Fin n)) (eS.symm y).val =
+      (eS.symm (Equiv.swap (eS ⟨u, huS⟩) (eS ⟨v, hvS⟩) y)).val
     rw [hguv]
     by_cases hyu : eS.symm y = ⟨u, huS⟩
     · have hy : y = eS ⟨u, huS⟩ := by rw [← hyu, eS.apply_symm_apply]
@@ -468,50 +470,51 @@ theorem sym_centralizerQuot_equiv (n : ℕ) {d : Equiv.Perm (Fin n)} (hd : d.IsS
     · by_cases hyv : eS.symm y = ⟨v, hvS⟩
       · have hy : y = eS ⟨v, hvS⟩ := by rw [← hyv, eS.apply_symm_apply]
         subst hy; simp [eS.symm_apply_apply]
-      · have h1 : (eS.symm y).1 ≠ u := fun h ↦ hyu (Subtype.ext h)
-        have h2 : (eS.symm y).1 ≠ v := fun h ↦ hyv (Subtype.ext h)
+      · have h1 : (eS.symm y).val ≠ u := fun h ↦ hyu (Subtype.ext h)
+        have h2 : (eS.symm y).val ≠ v := fun h ↦ hyv (Subtype.ext h)
         have h3 : y ≠ eS ⟨u, huS⟩ := fun h ↦ hyu (by rw [h, eS.symm_apply_apply])
         have h4 : y ≠ eS ⟨v, hvS⟩ := fun h ↦ hyv (by rw [h, eS.symm_apply_apply])
         rw [Equiv.swap_apply_of_ne_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne h3 h4]
   · rintro ⟨x, y, hxy, rfl⟩
     let u : S := eS.symm x
     let v : S := eS.symm y
-    have huv : u.1 ≠ v.1 := fun h ↦ hxy (eS.symm.injective (Subtype.ext h))
-    have hswC : Equiv.swap u.1 v.1 ∈ C := by
+    have huv : u.val ≠ v.val := fun h ↦ hxy (eS.symm.injective (Subtype.ext h))
+    have hswC : Equiv.swap u.val v.val ∈ C := by
       rw [Subgroup.mem_centralizer_iff]
       intro z hz; subst hz
       refine Equiv.Perm.ext fun w ↦ ?_
-      change Equiv.swap a b (Equiv.swap u.1 v.1 w) = Equiv.swap u.1 v.1 (Equiv.swap a b w)
-      by_cases hwu : w = u.1
+      change Equiv.swap a b (Equiv.swap u.val v.val w) = Equiv.swap u.val v.val (Equiv.swap a b w)
+      by_cases hwu : w = u.val
       · subst hwu
-        rw [Equiv.swap_apply_left, (hfix v.1).mpr v.2, (hfix u.1).mpr u.2, Equiv.swap_apply_left]
-      · by_cases hwv : w = v.1
+        rw [Equiv.swap_apply_left, (hfix v.val).mpr v.property,
+            (hfix u.val).mpr u.property, Equiv.swap_apply_left]
+      · by_cases hwv : w = v.val
         · subst hwv
-          rw [Equiv.swap_apply_right, (hfix u.1).mpr u.2, (hfix v.1).mpr v.2,
+          rw [Equiv.swap_apply_right, (hfix u.val).mpr u.property, (hfix v.val).mpr v.property,
             Equiv.swap_apply_right]
         · rw [Equiv.swap_apply_of_ne_of_ne hwu hwv]
-          have h1 : Equiv.swap a b w ≠ u.1 := fun h ↦ hwu (by
+          have h1 : Equiv.swap a b w ≠ u.val := fun h ↦ hwu (by
             have := congrArg (Equiv.swap a b) h
-            simpa [(hfix u.1).mpr u.2] using this)
-          have h2 : Equiv.swap a b w ≠ v.1 := fun h ↦ hwv (by
+            simpa [(hfix u.val).mpr u.property] using this)
+          have h2 : Equiv.swap a b w ≠ v.val := fun h ↦ hwv (by
             have := congrArg (Equiv.swap a b) h
-            simpa [(hfix v.1).mpr v.2] using this)
+            simpa [(hfix v.val).mpr v.property] using this)
           rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
-    let g' : C := ⟨Equiv.swap u.1 v.1, hswC⟩
+    let g' : C := ⟨Equiv.swap u.val v.val, hswC⟩
     have heq : e (QuotientGroup.mk' Z g') = Equiv.swap x y := by
       refine Equiv.Perm.ext fun z ↦ ?_
       apply eS.symm.injective
       apply Subtype.ext
       rw [he_apply, eS.symm_apply_apply]
-      change Equiv.swap u.1 v.1 (eS.symm z).1 = (eS.symm (Equiv.swap x y z)).1
+      change Equiv.swap u.val v.val (eS.symm z).val = (eS.symm (Equiv.swap x y z)).val
       by_cases hzx : z = x
       · subst hzx; simp [u, v]
       · by_cases hzy : z = y
         · subst hzy; simp [u, v]
-        · have h1 : (eS.symm z).1 ≠ u.1 := fun h ↦ hzx (eS.symm.injective (Subtype.ext h))
-          have h2 : (eS.symm z).1 ≠ v.1 := fun h ↦ hzy (eS.symm.injective (Subtype.ext h))
+        · have h1 : (eS.symm z).val ≠ u.val := fun h ↦ hzx (eS.symm.injective (Subtype.ext h))
+          have h2 : (eS.symm z).val ≠ v.val := fun h ↦ hzy (eS.symm.injective (Subtype.ext h))
           rw [Equiv.swap_apply_of_ne_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne hzx hzy]
-    refine ⟨QuotientGroup.mk' Z g', ⟨⟨g', ⟨u.1, v.1, huv, rfl⟩, rfl⟩, ?_⟩, heq⟩
+    refine ⟨QuotientGroup.mk' Z g', ⟨⟨g', ⟨u.val, v.val, huv, rfl⟩, rfl⟩, ?_⟩, heq⟩
     rw [Set.mem_singleton_iff]
     intro h1
     have hsw1 : Equiv.swap x y = 1 := by rw [← heq, h1, map_one]
@@ -575,7 +578,7 @@ theorem sp4_not_centralizerQuot_equiv_sp2 :
   let Z : Subgroup C := Subgroup.zpowers t0C
   have ht0_sq : t0C ^ 2 = 1 := by
     refine Subtype.ext (Subtype.ext (LinearEquiv.ext fun x ↦ ?_))
-    change (sp4Transv v0).1 ((sp4Transv v0).1 x) = x
+    change (sp4Transv v0).val ((sp4Transv v0).val x) = x
     rw [sp4Transv_apply, sp4Transv_apply]
     revert x; decide
   have hmemC : ∀ k : Fin 4, sp4Transv (sp4WitnessVecs k) ∈ C := by
@@ -583,8 +586,8 @@ theorem sp4_not_centralizerQuot_equiv_sp2 :
     rw [Subgroup.mem_centralizer_iff]
     intro y hy; subst hy
     refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
-    change (sp4Transv v0).1 ((sp4Transv (sp4WitnessVecs k)).1 x) =
-      (sp4Transv (sp4WitnessVecs k)).1 ((sp4Transv v0).1 x)
+    change (sp4Transv v0).val ((sp4Transv (sp4WitnessVecs k)).val x) =
+      (sp4Transv (sp4WitnessVecs k)).val ((sp4Transv v0).val x)
     rw [sp4Transv_apply, sp4Transv_apply, sp4Transv_apply, sp4Transv_apply]
     revert k x; decide
   let q : Fin 4 → transpositionCentralizerQuot (stdSymplecticGroupZMod2 2) t0 :=
@@ -607,11 +610,11 @@ theorem sp4_not_centralizerQuot_equiv_sp2 :
       (QuotientGroup.eq_one_iff _).mp h1
     rcases (hZ _).mp hmem with heq | heq
     · obtain ⟨x, hx⟩ := sp4Witness_ne_id k
-      exact hx (by rw [← sp4Transv_apply]; exact congrArg (fun g : C ↦ g.1.1 x) heq)
+      exact hx (by rw [← sp4Transv_apply]; exact congrArg (fun g : C ↦ g.val.val x) heq)
     · obtain ⟨x, hx⟩ := sp4Witness_ne_v0 k
       exact hx (by
         rw [← sp4Transv_apply, ← sp4Transv_apply]
-        exact congrArg (fun g : C ↦ g.1.1 x) heq)
+        exact congrArg (fun g : C ↦ g.val.val x) heq)
   have hq_mem : ∀ k : Fin 4,
       q k ∈ transpositionCentralizerQuotSet (stdSymplecticTransvectionSetZMod2 2) t0 := by
     intro k
@@ -633,7 +636,7 @@ theorem sp4_not_centralizerQuot_equiv_sp2 :
         congrArg Subtype.val (eq_mul_of_inv_mul_eq h2)
       exact hx (by
         rw [← sp4Transv_apply, ← sp4Transv_apply, ← sp4Transv_apply]
-        exact congrArg (fun g : stdSymplecticGroupZMod2 2 ↦ g.1 x) heq)
+        exact congrArg (fun g : stdSymplecticGroupZMod2 2 ↦ g.val x) heq)
   choose f hf_ne hf using fun k : Fin 4 ↦
     (mem_stdSymplecticTransvectionSetZMod2_iff 1 (e (q k))).mp (e.apply_mem_iff.mpr (hq_mem k))
   let fSub : Fin 4 → {w : Fin 2 → ZMod 2 // w ≠ 0} := fun k ↦ ⟨f k, hf_ne k⟩

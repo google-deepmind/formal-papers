@@ -4,6 +4,7 @@ public import PaperLib.Algebra.AffineMonoid.Normal.GroupAlgebra
 public import PaperLib.Algebra.AffineMonoid.Normal.HochsterGilmer
 public import PaperLib.Analysis.SeveralComplexVariables.ToroidalCompactification.TubeUniformization
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.Algebra.Module.Torsion.Hom
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.Geometry.Toric.Algebraic.Fan.DenseTorus
@@ -65,6 +66,11 @@ charts and finite toric fan schemes associated with integral lattices, rational 
   `TauCeti.Toric.isSimplicial_singularQuadricCone`,
   `TauCeti.Toric.not_isRegularCone_singularQuadricCone`,
   `TauCeti.Toric.closure_singularQuadricDualGen_eq_top`
+
+## References
+
+* Ekaterina Nistiuk (Presnova), Yulia Zaitseva, *Root monoids and active algebraic groups*,
+  arXiv:2510.16638 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,41 +158,29 @@ theorem conePerpSubgroup_le_dualSemigroup (hi : IsIntegralLattice i) (σ : Point
     (conePerpSubgroup hi σ).toAddSubmonoid ≤ dualSemigroup hi σ :=
   fun m hm ↦ (mem_dualSemigroup hi m).mpr fun x hx ↦ (hm x hx).ge
 
-/-- The character group `N →+ ℤ` is torsion-free (`HasUniqueDiv`). -/
-scoped instance instHasUniqueDivCharacterGroup : HasUniqueDiv (N →+ ℤ) where
-  nsmul_right_injective _ hk _ _ h := by
-    ext n; exact nsmul_right_injective hk (by simpa using DFunLike.congr_fun h n)
-
 /-- For any pointed cone `σ`, `dualSemigroup hi σ` is torsion-free (`HasUniqueDiv`). -/
 instance instHasUniqueDivDualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     HasUniqueDiv (dualSemigroup hi σ) :=
   Function.Injective.hasUniqueDiv (dualSemigroup hi σ).subtype
     (dualSemigroup hi σ).subtype_injective
 
-/-- Multiplicative `HasUniqueRoots` instance on `Multiplicative (dualSemigroup hi σ)`. -/
-scoped instance instHasUniqueRootsMultiplicativeDualSemigroup (hi : IsIntegralLattice i)
-    (σ : PointedCone ℝ V) : HasUniqueRoots (Multiplicative (dualSemigroup hi σ)) :=
-  inferInstance
-
 /-- **Saturation of the dual semigroup**: if `0 < k` and `k • m ∈ dualSemigroup hi σ`, then
 `m ∈ dualSemigroup hi σ`. -/
 theorem mem_dualSemigroup_of_nsmul_mem (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
     {m : N →+ ℤ} {k : ℕ} (hk : 0 < k) (hkm : k • m ∈ dualSemigroup hi σ) :
-    m ∈ dualSemigroup hi σ := by
-  rw [mem_dualSemigroup] at hkm ⊢; intro x hx
-  exact nonneg_of_mul_nonneg_right (by simpa [map_nsmul, nsmul_eq_mul] using hkm hx)
-    (Nat.cast_pos.mpr hk)
+    m ∈ dualSemigroup hi σ :=
+  (nsmulSaturated_dualSemigroup hi σ hkm).resolve_left hk.ne'
 
 /-- `dualSemigroup hi σ` is `NSMulSaturated` inside `N →+ ℤ`. -/
 theorem nsmulSaturated_dualSemigroup_normal_separated (hi : IsIntegralLattice i)
     (σ : PointedCone ℝ V) :
-    (dualSemigroup hi σ).NSMulSaturated := fun k _ hkm ↦
-  (eq_or_ne k 0).imp id fun hk ↦ mem_dualSemigroup_of_nsmul_mem hi (Nat.pos_of_ne_zero hk) hkm
+    (dualSemigroup hi σ).NSMulSaturated :=
+  nsmulSaturated_dualSemigroup hi σ
 
 /-- Saturating `dualSemigroup hi σ` by positive natural multiples in `N →+ ℤ` is a no-op. -/
 theorem nsmulSaturation_dualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     (dualSemigroup hi σ).nsmulSaturation = dualSemigroup hi σ :=
-  AddSubmonoid.nsmulSaturation_eq_self (nsmulSaturated_dualSemigroup_normal_separated hi σ)
+  AddSubmonoid.nsmulSaturation_eq_self (nsmulSaturated_dualSemigroup hi σ)
 
 /-- Every dual semigroup `dualSemigroup hi σ` is a normal additive commutative monoid. -/
 instance instIsNormalAddMonoidDualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
@@ -212,7 +206,7 @@ theorem isAddUnit_dualSemigroup_iff (hi : IsIntegralLattice i) {σ : PointedCone
   refine ⟨fun ⟨u, hm⟩ ↦ ?_, fun hneg ↦ ⟨⟨m, ⟨-(m : N →+ ℤ), hneg⟩,
     Subtype.ext (add_neg_cancel _), Subtype.ext (neg_add_cancel _)⟩, rfl⟩⟩
   subst hm
-  exact (eq_neg_iff_add_eq_zero.mpr (congrArg Subtype.val u.neg_val)).symm ▸ u.neg.2
+  exact (eq_neg_iff_add_eq_zero.mpr (congrArg Subtype.val u.neg_val)).symm ▸ u.neg.property
 
 /-- An element `m : dualSemigroup hi σ` is an additive unit iff `m.1 ∈ conePerpSubgroup hi σ`. -/
 @[simp, grind =]
@@ -221,7 +215,7 @@ theorem isAddUnit_dualSemigroup_iff_mem_conePerpSubgroup (hi : IsIntegralLattice
     IsAddUnit m ↔ (m : N →+ ℤ) ∈ conePerpSubgroup hi σ := by
   rw [isAddUnit_dualSemigroup_iff, mem_dualSemigroup, mem_conePerpSubgroup_iff]
   refine ⟨fun hneg x hx ↦ ?_, fun h0 x hx ↦ by rw [map_neg, LinearMap.neg_apply, h0 x hx, neg_zero]⟩
-  have h₁ := (mem_dualSemigroup hi (m : N →+ ℤ)).mp m.2 hx
+  have h₁ := (mem_dualSemigroup hi (m : N →+ ℤ)).mp m.property hx
   have h₂ := hneg hx; rw [map_neg, LinearMap.neg_apply, neg_nonneg] at h₂
   exact le_antisymm h₂ h₁
 
@@ -229,11 +223,11 @@ theorem isAddUnit_dualSemigroup_iff_mem_conePerpSubgroup (hi : IsIntegralLattice
 `conePerpSubgroup hi σ`. -/
 noncomputable def dualSemigroupAddUnitsEquiv (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     AddUnits (dualSemigroup hi σ) ≃+ conePerpSubgroup hi σ where
-  toFun u := ⟨u.val.1, (isAddUnit_dualSemigroup_iff_mem_conePerpSubgroup hi u.val).mp u.isAddUnit⟩
+  toFun u := ⟨u.val.val, (isAddUnit_dualSemigroup_iff_mem_conePerpSubgroup hi u.val).mp u.isAddUnit⟩
   invFun m :=
-    ⟨⟨m.1, conePerpSubgroup_le_dualSemigroup hi σ m.2⟩,
-      ⟨-m.1, conePerpSubgroup_le_dualSemigroup hi σ ((conePerpSubgroup hi σ).neg_mem m.2)⟩,
-      Subtype.ext (add_neg_cancel m.1), Subtype.ext (neg_add_cancel m.1)⟩
+    ⟨⟨m.val, conePerpSubgroup_le_dualSemigroup hi σ m.property⟩,
+      ⟨-m.val, conePerpSubgroup_le_dualSemigroup hi σ ((conePerpSubgroup hi σ).neg_mem m.property)⟩,
+      Subtype.ext (add_neg_cancel m.val), Subtype.ext (neg_add_cancel m.val)⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_add' _ _ := by ext; rfl
@@ -257,7 +251,8 @@ theorem subsingleton_addUnits_dualSemigroup_of_span_eq_top (hi : IsIntegralLatti
   have hbot := conePerpSubgroup_eq_bot_of_span_eq_top hi hspan
   have : Subsingleton (conePerpSubgroup hi σ) :=
     ⟨fun a b ↦ Subtype.ext <|
-      (AddSubgroup.mem_bot.mp (hbot ▸ a.2)).trans (AddSubgroup.mem_bot.mp (hbot ▸ b.2)).symm⟩
+      (AddSubgroup.mem_bot.mp (hbot ▸ a.property)).trans (AddSubgroup.mem_bot.mp
+          (hbot ▸ b.property)).symm⟩
   exact (dualSemigroupAddUnitsEquiv hi σ).injective.subsingleton
 
 /-- **Group generation of dual semigroups**: for any toric cone `σ`, every character `m : N →+ ℤ`
@@ -450,7 +445,7 @@ instance instFiniteAffineToricOpenCoverI₀ : Finite Φ.affineToricOpenCover.I�
 /-- The toric scheme `Φ.algebraicRealization` of any finite fan `Φ` is a normal scheme. -/
 instance instIsNormalSchemeAlgebraicRealization : IsNormalScheme Φ.algebraicRealization :=
   (isNormalScheme_iff_openCover Φ.affineToricOpenCover).mpr fun σ ↦
-    inferInstanceAs (IsNormalScheme (affineToricScheme Φ.lattice σ.1))
+    inferInstanceAs (IsNormalScheme (affineToricScheme Φ.lattice σ.val))
 
 /-- The underlying topological space of `Φ.algebraicRealization` is compact (quasi-compact). -/
 instance instCompactSpaceAlgebraicRealization : CompactSpace Φ.algebraicRealization := by
@@ -467,12 +462,12 @@ theorem irreducibleSpace_algebraicRealization (hne : Nonempty Φ.cones) :
     refine PreirreducibleSpace.of_forall_nonempty_inter fun U W hU hW ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_
     obtain ⟨σ, x₀, rfl⟩ := Φ.exists_affineToricChartι_apply_eq x
     obtain ⟨τ, y₀, rfl⟩ := Φ.exists_affineToricChartι_apply_eq y
-    let fσ := faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf
-    let fτ := faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone τ.2).salient.bot_isFaceOf
+    let fσ := faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf
+    let fτ := faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone τ.property).salient.bot_isFaceOf
     have _ : IsOpenImmersion fσ :=
-      (Φ.isToricCone σ.2).rational.isOpenImmersion_faceAffineToricSchemeMap Φ.lattice _
+      (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineToricSchemeMap Φ.lattice _
     have _ : IsOpenImmersion fτ :=
-      (Φ.isToricCone τ.2).rational.isOpenImmersion_faceAffineToricSchemeMap Φ.lattice _
+      (Φ.isToricCone τ.property).rational.isOpenImmersion_faceAffineToricSchemeMap Φ.lattice _
     obtain ⟨_, hpU, q, rfl⟩ := nonempty_preirreducible_inter
       (hU.preimage (Φ.affineToricChartι σ).continuous) fσ.isOpenEmbedding.isOpen_range
       ⟨x₀, hx⟩ (Set.range_nonempty fσ)
@@ -513,28 +508,29 @@ theorem denseRange_denseTorusι (hne : Nonempty Φ.cones) : DenseRange (Φ.dense
 /-- Multiplication of monomials along the face restrictions `σ ⊓ τ ≼ σ` and `σ ⊓ τ ≼ τ`, bundled
 as a `ℂ`-algebra homomorphism from `ℂ[S_σ] ⊗[ℂ] ℂ[S_τ]` to `ℂ[S_{σ ⊓ τ}]`. -/
 noncomputable def overlapCoordinateRingMul (σ τ : Φ.cones) :
-    affineCoordinateRing Φ.lattice σ.1 ⊗[ℂ] affineCoordinateRing Φ.lattice τ.1 →ₐ[ℂ]
-      affineCoordinateRing Φ.lattice (σ.1 ⊓ τ.1) :=
+    affineCoordinateRing Φ.lattice σ.val ⊗[ℂ] affineCoordinateRing Φ.lattice τ.val →ₐ[ℂ]
+      affineCoordinateRing Φ.lattice (σ.val ⊓ τ.val) :=
   Algebra.TensorProduct.productMap
-    (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.2 τ.2))
-    (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.2 τ.2))
+    (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+    (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
 
 /-- Definitional unfolding of `TauCeti.Toric.Fan.overlapCoordinateRingMul`. -/
 theorem overlapCoordinateRingMul_def (σ τ : Φ.cones) :
     Φ.overlapCoordinateRingMul σ τ =
       Algebra.TensorProduct.productMap
-        (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.2 τ.2))
-        (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.2 τ.2)) := (rfl)
+        (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+        (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property)) :=
+            (rfl)
 
 /-- Evaluation of `overlapCoordinateRingMul` on a pure tensor of single monomials. -/
 @[simp, grind =]
 theorem overlapCoordinateRingMul_tmul_single (σ τ : Φ.cones)
-    (m₁ : dualSemigroup Φ.lattice σ.1) (m₂ : dualSemigroup Φ.lattice τ.1) (z₁ z₂ : ℂ) :
+    (m₁ : dualSemigroup Φ.lattice σ.val) (m₂ : dualSemigroup Φ.lattice τ.val) (z₁ z₂ : ℂ) :
     Φ.overlapCoordinateRingMul σ τ
         (MonoidAlgebra.single (ofAdd m₁) z₁ ⊗ₜ[ℂ] MonoidAlgebra.single (ofAdd m₂) z₂) =
       MonoidAlgebra.single (ofAdd ⟨(m₁ : N →+ ℤ) + (m₂ : N →+ ℤ),
-        add_mem (dualSemigroup_anti Φ.lattice inf_le_left m₁.2)
-          (dualSemigroup_anti Φ.lattice inf_le_right m₂.2)⟩) (z₁ * z₂) := by
+        add_mem (dualSemigroup_anti Φ.lattice inf_le_left m₁.property)
+          (dualSemigroup_anti Φ.lattice inf_le_right m₂.property)⟩) (z₁ * z₂) := by
   rw [overlapCoordinateRingMul_def, Algebra.TensorProduct.productMap_apply_tmul,
     faceAffineCoordinateRingMap_single, faceAffineCoordinateRingMap_single,
     MonoidAlgebra.single_mul_single]
@@ -548,11 +544,11 @@ theorem overlapCoordinateRingMul_surjective (σ τ : Φ.cones) :
   induction f using MonoidAlgebra.induction_on with
   | of u =>
     obtain ⟨u, rfl⟩ := ofAdd.surjective u
-    have hu : (u : N →+ ℤ) ∈ dualSemigroup Φ.lattice σ.1 ⊔ dualSemigroup Φ.lattice τ.1 := by
-      rw [← Φ.dualSemigroup_inf_eq_sup σ.2 τ.2]; exact u.2
+    have hu : (u : N →+ ℤ) ∈ dualSemigroup Φ.lattice σ.val ⊔ dualSemigroup Φ.lattice τ.val := by
+      rw [← Φ.dualSemigroup_inf_eq_sup σ.property τ.property]; exact u.property
     obtain ⟨m₁, hm₁, m₂, hm₂, hsum⟩ := AddSubmonoid.mem_sup.mp hu
-    refine ⟨MonoidAlgebra.single (ofAdd (⟨m₁, hm₁⟩ : dualSemigroup Φ.lattice σ.1)) 1 ⊗ₜ[ℂ]
-      MonoidAlgebra.single (ofAdd (⟨m₂, hm₂⟩ : dualSemigroup Φ.lattice τ.1)) 1, ?_⟩
+    refine ⟨MonoidAlgebra.single (ofAdd (⟨m₁, hm₁⟩ : dualSemigroup Φ.lattice σ.val)) 1 ⊗ₜ[ℂ]
+      MonoidAlgebra.single (ofAdd (⟨m₂, hm₂⟩ : dualSemigroup Φ.lattice τ.val)) 1, ?_⟩
     rw [overlapCoordinateRingMul_tmul_single, one_mul, MonoidAlgebra.of_apply]
     exact congrArg (fun x ↦ MonoidAlgebra.single x 1) (toAdd.injective (Subtype.ext hsum))
   | add _ _ ihf ihg =>
@@ -600,7 +596,7 @@ instance instQuasiCompactAlgebraicRealizationStructureMap :
 private lemma locallyOfFiniteType_affineToricChartι_comp_structureMap (σ : Φ.cones) :
     LocallyOfFiniteType (Φ.affineToricChartι σ ≫ Φ.algebraicRealizationStructureMap) := by
   rw [Φ.affineToricChartι_comp_algebraicRealizationStructureMap]
-  exact (Φ.isToricCone σ.2).rational.locallyOfFiniteType_specMap_algebraMap Φ.lattice
+  exact (Φ.isToricCone σ.property).rational.locallyOfFiniteType_specMap_algebraMap Φ.lattice
 
 /-- The structure morphism `Φ.algebraicRealizationStructureMap : X_Φ ⟶ Spec ℂ` is locally of finite
 type. -/
@@ -621,7 +617,7 @@ theorem isClosedImmersion_mapDesc_affineToricChartι (σ τ : Φ.cones) :
   let eL := Φ.affineToricChartι_comp_algebraicRealizationStructureMap σ
   let eR := Φ.affineToricChartι_comp_algebraicRealizationStructureMap τ
   let isoS := pullback.congrHom eL eR ≪≫
-    pullbackSpecIso ℂ (affineCoordinateRing Φ.lattice σ.1) (affineCoordinateRing Φ.lattice τ.1)
+    pullbackSpecIso ℂ (affineCoordinateRing Φ.lattice σ.val) (affineCoordinateRing Φ.lattice τ.val)
   have hfac : (hpb.isoPullback.hom ≫
       pullback.mapDesc (Φ.affineToricChartι σ) (Φ.affineToricChartι τ)
         Φ.algebraicRealizationStructureMap) ≫ isoS.hom =
@@ -633,16 +629,18 @@ theorem isClosedImmersion_mapDesc_affineToricChartι (σ τ : Φ.cones) :
         ← Spec.map_comp, ← CommRingCat.ofHom_comp]
       exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
         (RingHom.ext fun x ↦ (Algebra.TensorProduct.productMap_left_apply
-          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.2 τ.2))
-          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.2 τ.2)) x).symm)
+          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+          (faceAffineCoordinateRingMap Φ.lattice
+              (Φ.inf_isFaceOf_right σ.property τ.property)) x).symm)
     · simp only [Category.assoc, pullback.lift_snd, IsPullback.isoPullback_hom_snd,
         isoS, Iso.trans_inv, pullback.congrHom_inv, Category.comp_id]
       rw [pullbackSpecIso_inv_snd, affineToricOverlapRight_def, faceAffineToricSchemeMap_def,
         ← Spec.map_comp, ← CommRingCat.ofHom_comp]
       exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
         (RingHom.ext fun x ↦ (Algebra.TensorProduct.productMap_right_apply
-          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.2 τ.2))
-          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_right σ.2 τ.2)) x).symm)
+          (faceAffineCoordinateRingMap Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+          (faceAffineCoordinateRingMap Φ.lattice
+              (Φ.inf_isFaceOf_right σ.property τ.property)) x).symm)
   have hspec : IsClosedImmersion
       (Spec.map (CommRingCat.ofHom (Φ.overlapCoordinateRingMul σ τ).toRingHom)) :=
     IsClosedImmersion.spec_of_surjective _ (Φ.overlapCoordinateRingMul_surjective σ τ)
@@ -721,13 +719,12 @@ theorem smooth_monoidAlgebra_finsupp_prod (R α ι : Type*) [CommRing R] [Finite
     rw [hw₀, ← ofAdd_nsmul, ← ofAdd_add, toAdd_ofAdd]
     change mixedFinsuppToLaurent α ι x = (p, q) + n • (0, ∑ j : ι, Finsupp.single j (1 : ℤ))
     refine Prod.ext (by simp [x, mixedFinsuppToLaurent]) (Finsupp.ext fun j ↦ ?_)
-    have hsum1 : (∑ k : ι, Finsupp.single k (1 : ℤ)) j = 1 := by
-      rw [← Finsupp.coeFnAddHom_apply, map_sum, Finset.sum_apply]; simp [Finsupp.single_apply]
+    have hsum1 : (∑ k : ι, Finsupp.single k (1 : ℤ)) j = 1 := by simp [Finsupp.single_apply]
     have hxj : (mixedFinsuppToLaurent α ι x).2 j = ((q j + n).toNat : ℤ) := by
       simp [x, mixedFinsuppToLaurent]
     rw [hxj, Int.toNat_of_nonneg (hqn j)]
     change q j + (n : ℤ) = (q + n • ∑ k : ι, Finsupp.single k (1 : ℤ)) j
-    rw [Finsupp.add_apply, Finsupp.coe_smul, Pi.smul_apply, hsum1, nsmul_one]
+    rw [add_apply, FunLike.coe_smul, Pi.smul_apply, hsum1, nsmul_one]
   let _ : Algebra (MonoidAlgebra R (Multiplicative ((α ⊕ ι) →₀ ℕ)))
       (MonoidAlgebra R (Multiplicative ((α →₀ ℕ) × (ι →₀ ℤ)))) :=
     (MonoidAlgebra.mapDomainRingHom R f).toAlgebra
@@ -782,7 +779,7 @@ private lemma smooth_affineToricChartι_comp_structureMap
     {Φ : Fan i} (hΦ : Φ.IsRegular) (σ : Φ.cones) :
     AlgebraicGeometry.Smooth (Φ.affineToricChartι σ ≫ Φ.algebraicRealizationStructureMap) := by
   rw [Φ.affineToricChartι_comp_algebraicRealizationStructureMap]
-  exact ((Fan.isRegular_iff.mp hΦ) σ.1 σ.2).smooth_specMap_algebraMap Φ.lattice
+  exact ((Fan.isRegular_iff.mp hΦ) σ.val σ.property).smooth_specMap_algebraMap Φ.lattice
 
 /-- **Smoothness of regular toric fan schemes**: for a regular finite fan `Φ`,
 `Φ.algebraicRealizationStructureMap : X_Φ ⟶ Spec ℂ` is smooth. -/
@@ -881,7 +878,7 @@ theorem mem_singularQuadricCone_iff (x : Fin 2 → ℝ) :
     Submodule.mem_span_pair]
   constructor
   · rintro ⟨a, b, rfl⟩
-    have ha : (0 : ℝ) ≤ a := a.2; have hb : (0 : ℝ) ≤ b := b.2
+    have ha : (0 : ℝ) ≤ a := a.val_nonneg; have hb : (0 : ℝ) ≤ b := b.val_nonneg
     simp only [← Nonneg.coe_smul, Pi.add_apply, Pi.smul_apply, AddMonoidHom.compLeft_apply,
       Function.comp_apply, Int.coe_castAddHom, singularQuadricVec₁_zero, singularQuadricVec₁_one,
       singularQuadricVec₂_zero, singularQuadricVec₂_one, Int.cast_ofNat, Int.cast_neg,
@@ -935,7 +932,7 @@ private lemma even_primitiveGenerator_zero_singularQuadricCone
       isToricCone_singularQuadricCone ρ 0) := by
   let u := primitiveGenerator (isIntegralLattice_intCast 2) isToricCone_singularQuadricCone ρ
   have hu_mem : ((Int.castAddHom ℝ).compLeft (Fin 2)) u ∈ singularQuadricCone :=
-    ρ.1.isFaceOf.le (primitiveGenerator_mem (isIntegralLattice_intCast 2)
+    ρ.val.isFaceOf.le (primitiveGenerator_mem (isIntegralLattice_intCast 2)
       isToricCone_singularQuadricCone ρ)
   rw [singularQuadricCone_def, Finset.coe_insert, Finset.coe_singleton, Set.image_pair] at hu_mem
   by_cases hv₁ : ((Int.castAddHom ℝ).compLeft (Fin 2)) singularQuadricVec₁ ∈ ρ.toPointedCone
@@ -960,12 +957,15 @@ private lemma even_primitiveGenerator_zero_singularQuadricCone
           singularQuadricCone := by rw [mem_singularQuadricCone_iff]; simp
       have ha0 : (a : ℝ) = 0 := by
         by_contra hane
-        exact hv₁ <| ρ.1.isFaceOf.mem_of_smul_add_mem hv₁_mem (PointedCone.smul_mem _ b.2 hv₂_mem)
-          (lt_of_le_of_ne a.2 (Ne.symm hane)) (by simpa only [← Nonneg.coe_smul] using (hab ▸ hρu))
+        exact hv₁ <| ρ.val.isFaceOf.mem_of_smul_add_mem hv₁_mem
+            (PointedCone.smul_mem _ b.val_nonneg hv₂_mem)
+          (lt_of_le_of_ne a.val_nonneg (Ne.symm hane)) (by simpa only [← Nonneg.coe_smul] using
+              (hab ▸ hρu))
       have hb0 : (b : ℝ) = 0 := by
         by_contra hbne
-        exact hv₂ <| ρ.1.isFaceOf.mem_of_smul_add_mem hv₂_mem (PointedCone.smul_mem _ a.2 hv₁_mem)
-          (lt_of_le_of_ne b.2 (Ne.symm hbne))
+        exact hv₂ <| ρ.val.isFaceOf.mem_of_smul_add_mem hv₂_mem
+            (PointedCone.smul_mem _ a.val_nonneg hv₁_mem)
+          (lt_of_le_of_ne b.val_nonneg (Ne.symm hbne))
           (by rw [add_comm]; simpa only [← Nonneg.coe_smul] using (hab ▸ hρu))
       have hu0 : ((Int.castAddHom ℝ).compLeft (Fin 2)) u = 0 := by
         rw [← hab, ← Nonneg.coe_smul, ← Nonneg.coe_smul, ha0, hb0, zero_smul, zero_smul, add_zero]

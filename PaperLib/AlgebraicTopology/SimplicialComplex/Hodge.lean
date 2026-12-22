@@ -39,6 +39,11 @@ formulas, and circle-versus-disk harmonic and invertibility witnesses on `Fin 3`
   `AbstractSimplicialComplex.finrank_harmonicSubspace_standardSuccSimplexBoundary_one`,
   `AbstractSimplicialComplex.not_isInvertible_hodgeLaplacian_standardSuccSimplexBoundary_one`,
   `AbstractSimplicialComplex.isInvertible_hodgeLaplacian_top_fin_three`.
+
+## References
+
+* Saugata Basu, Nathanael Cox, *Harmonic Persistent Homology*, arXiv:2105.15170 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,7 +327,7 @@ theorem weightedBoundary_hilbertBasis {w : ∀ n : ℕ, K.RealizationCell n → 
   rw [Real.sqrt_div (hw n (c.face j)).le]
   by_cases hd : d = c.face j
   · subst hd
-    simp only [map_smul, weightScaleEquiv_symm_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [map_smul, weightScaleEquiv_symm_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       Finsupp.single_eq_same, hilbertBasis_apply_self, div_eq_mul_inv]
     ring
   · simp [hd]
@@ -600,15 +605,16 @@ diagonal weight rescaling `D_n^{(w)}` to `w`-harmonic chains with explicit inver
 orthogonal projection onto `K.harmonicSubspace hw n`. -/
 def harmonicHomologyEquiv (n : ℕ) :
     K.harmonicSubspace hw n ≃ₗ[ℝ] K.SimplicialHomology ℝ n where
-  toFun h := Submodule.Quotient.mk ⟨K.weightScaleEquiv hw n h.1,
-    (K.weightScaleEquiv_mem_ker_iff hw n h.1).mpr
-      (K.harmonicSubspace_le_ker_weightedOutBoundary hw n h.2)⟩
+  toFun h := Submodule.Quotient.mk ⟨K.weightScaleEquiv hw n h.val,
+    (K.weightScaleEquiv_mem_ker_iff hw n h.val).mpr
+      (K.harmonicSubspace_le_ker_weightedOutBoundary hw n h.property)⟩
   map_add' h₁ h₂ := by
     rw [← Submodule.Quotient.mk_add]
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (map_add (K.weightScaleEquiv hw n) h₁.1 h₂.1))
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (map_add
+        (K.weightScaleEquiv hw n) h₁.val h₂.val))
   map_smul' r h := by
     rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul]
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (map_smul (K.weightScaleEquiv hw n) r h.1))
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (map_smul (K.weightScaleEquiv hw n) r h.val))
   invFun := ((LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) ℝ n)).comap
       (LinearMap.ker (K.orderedOutBoundary ℝ n)).subtype).liftQ
     (((K.harmonicSubspace hw n).starProjection.toLinearMap.comp
@@ -619,19 +625,19 @@ def harmonicHomologyEquiv (n : ℕ) :
     (by
       intro z hz
       rw [Submodule.mem_comap, Submodule.coe_subtype] at hz
-      have hmem : (K.weightScaleEquiv hw n).symm z.1 ∈ (K.harmonicSubspace hw n)ᗮ :=
+      have hmem : (K.weightScaleEquiv hw n).symm z.val ∈ (K.harmonicSubspace hw n)ᗮ :=
         Submodule.isOrtho_iff_le.mp (K.isOrtho_range_weightedBoundary_harmonicSubspace hw n)
-          ((weightScaleEquiv_mem_range_iff K hw n ((K.weightScaleEquiv hw n).symm z.1)).mp
+          ((weightScaleEquiv_mem_range_iff K hw n ((K.weightScaleEquiv hw n).symm z.val)).mp
             (by rw [LinearEquiv.apply_symm_apply]; exact hz))
       have hp0 : (K.harmonicSubspace hw n).starProjection
-          ((K.weightScaleEquiv hw n).symm z.1) = 0 :=
+          ((K.weightScaleEquiv hw n).symm z.val) = 0 :=
         LinearMap.mem_ker.mp ((K.harmonicSubspace hw n).ker_starProjection.symm ▸ hmem)
       exact LinearMap.mem_ker.mpr (Subtype.ext hp0))
   left_inv h := Subtype.ext (by
     change (K.harmonicSubspace hw n).starProjection
-        ((K.weightScaleEquiv hw n).symm (K.weightScaleEquiv hw n h.1)) = h.1
+        ((K.weightScaleEquiv hw n).symm (K.weightScaleEquiv hw n h.val)) = h.val
     rw [LinearEquiv.symm_apply_apply]
-    exact (K.harmonicSubspace hw n).starProjection_eq_self_iff.mpr h.2)
+    exact (K.harmonicSubspace hw n).starProjection_eq_self_iff.mpr h.property)
   right_inv q := by
     let B : Submodule ℝ (LinearMap.ker (K.orderedOutBoundary ℝ n)) :=
       (LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) ℝ n)).comap
@@ -667,9 +673,9 @@ of the weight-rescaled cycle `K.weightScaleEquiv hw n h`. -/
 @[simp, grind =]
 theorem harmonicHomologyEquiv_apply (n : ℕ) (h : K.harmonicSubspace hw n) :
     K.harmonicHomologyEquiv hw n h =
-      Submodule.Quotient.mk ⟨K.weightScaleEquiv hw n h.1,
-        (K.weightScaleEquiv_mem_ker_iff hw n h.1).mpr
-          (K.harmonicSubspace_le_ker_weightedOutBoundary hw n h.2)⟩ := rfl
+      Submodule.Quotient.mk ⟨K.weightScaleEquiv hw n h.val,
+        (K.weightScaleEquiv_mem_ker_iff hw n h.val).mpr
+          (K.harmonicSubspace_le_ker_weightedOutBoundary hw n h.property)⟩ := rfl
 
 /-- The inverse of `K.harmonicHomologyEquiv hw n` sends the homology class of a cycle `z` to the
 orthogonal projection of `(K.weightScaleEquiv hw n).symm z` onto `K.harmonicSubspace hw n`. -/
@@ -677,7 +683,7 @@ orthogonal projection of `(K.weightScaleEquiv hw n).symm z` onto `K.harmonicSubs
 theorem harmonicHomologyEquiv_symm_apply_mk (n : ℕ)
     (z : LinearMap.ker (K.orderedOutBoundary ℝ n)) :
     ((K.harmonicHomologyEquiv hw n).symm (Submodule.Quotient.mk z) : K.HilbertChain n) =
-      (K.harmonicSubspace hw n).starProjection ((K.weightScaleEquiv hw n).symm z.1) := rfl
+      (K.harmonicSubspace hw n).starProjection ((K.weightScaleEquiv hw n).symm z.val) := rfl
 
 /-- Weight independence of harmonic dimension: `\dim_ℝ ℋ_n^{(w)}(K) = β_n(K; ℝ)` for every
 positive simplicial weight `w` on `K`. -/
@@ -711,11 +717,11 @@ variable {ι : Type u}
 /-- Combinatorial up-degree `\deg_{\mathrm{up}}(c)` of an `n`-cell `c ∈ \mathcal{C}_n(K)`: the
 number of `(n + 1)`-cells of `K` containing `c` (taking value `0` if infinite). -/
 def upDegree (K : AbstractSimplicialComplex ι) (n : ℕ) (c : K.RealizationCell n) : ℕ :=
-  Set.ncard {c' : K.RealizationCell (n + 1) | c.1.1 ⊆ c'.1.1}
+  Set.ncard {c' : K.RealizationCell (n + 1) | c.val.val ⊆ c'.val.val}
 
 /-- Definitional equation for `AbstractSimplicialComplex.upDegree`. -/
 theorem upDegree_def (K : AbstractSimplicialComplex ι) (n : ℕ) (c : K.RealizationCell n) :
-    K.upDegree n c = Set.ncard {c' : K.RealizationCell (n + 1) | c.1.1 ⊆ c'.1.1} := rfl
+    K.upDegree n c = Set.ncard {c' : K.RealizationCell (n + 1) | c.val.val ⊆ c'.val.val} := rfl
 
 private theorem norm_sq_eq_sum_inner_hilbertBasis [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) {n : ℕ} [Fintype (K.RealizationCell n)]
@@ -743,14 +749,15 @@ private theorem inner_hilbertBasis_unit_weightedBoundary_sq (n : ℕ) (c : K.Rea
     ⟪K.hilbertBasis n c,
       K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight n
         (K.hilbertBasis (n + 1) c')⟫_ℝ ^ 2 =
-      if c.1.1 ⊆ c'.1.1 then 1 else 0 := by
+      if c.val.val ⊆ c'.val.val then 1 else 0 := by
   classical
-  rw [unit_weightedBoundary_hilbertBasis, inner_hilbertBasis_left, lp.coeFn_sum, Finset.sum_apply]
-  by_cases hsub : c.1.1 ⊆ c'.1.1
+  rw [unit_weightedBoundary_hilbertBasis, inner_hilbertBasis_left, FunLike.coe_sum,
+    Finset.sum_apply]
+  by_cases hsub : c.val.val ⊆ c'.val.val
   · rw [ite_eq_left hsub]
     obtain ⟨j, rfl⟩ := (c'.exists_face_eq_iff_subset c).mpr hsub
     rw [Finset.sum_eq_single j]
-    · simp only [lp.coeFn_smul, Pi.smul_apply, hilbertBasis_apply_self, smul_eq_mul, mul_one]
+    · simp only [FunLike.coe_smul, Pi.smul_apply, hilbertBasis_apply_self, smul_eq_mul, mul_one]
       rw [← pow_mul, mul_comm _ 2, pow_mul]; norm_num
     · intro i _ hij
       have hne : c'.face j ≠ c'.face i := fun h ↦ hij (c'.face_injective h.symm)
@@ -776,14 +783,14 @@ private theorem norm_sq_adjoint_unit_weightedBoundary_hilbertBasis (n : ℕ)
         ContinuousLinearMap.adjoint
           (K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight n)
           (K.hilbertBasis n c)⟫_ℝ ^ 2 =
-        if c.1.1 ⊆ c'.1.1 then (1 : ℝ) else 0 := by
+        if c.val.val ⊆ c'.val.val then (1 : ℝ) else 0 := by
     intro c'
     rw [ContinuousLinearMap.adjoint_inner_right, real_inner_comm,
       inner_hilbertBasis_unit_weightedBoundary_sq]
   simp_rw [hterm]
   rw [Finset.sum_boole]
-  have heq : {c' : K.RealizationCell (n + 1) | c.1.1 ⊆ c'.1.1} =
-      ((Finset.univ.filter fun c' : K.RealizationCell (n + 1) ↦ c.1.1 ⊆ c'.1.1) :
+  have heq : {c' : K.RealizationCell (n + 1) | c.val.val ⊆ c'.val.val} =
+      ((Finset.univ.filter fun c' : K.RealizationCell (n + 1) ↦ c.val.val ⊆ c'.val.val) :
         Set (K.RealizationCell (n + 1))) := by
     ext c'; simp
   rw [upDegree_def, heq, Set.ncard_coe_finset]

@@ -550,7 +550,7 @@ theorem sum_sq_radius_le_four_of_pairwise_disjoint {V : Type*} [Fintype V]
     rw [← measure_biUnion_finset hS_disj hS_meas]
     exact measure_mono hS_sub
   have hvol_eq : ∀ x : V, volume (S x) = ENNReal.ofReal (Real.pi / 3 * radius x ^ 2) :=
-    fun x ↦ volume_sphericalSector_one_sub_sq_div_two (center x).2 (hr_pos x).le (hr_le x)
+    fun x ↦ volume_sphericalSector_one_sub_sq_div_two (center x).property (hr_pos x).le (hr_le x)
   simp_rw [hvol_eq] at hvol_le
   rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ ↦ by positivity),
     EuclideanSpace.volume_ball_fin_three] at hvol_le

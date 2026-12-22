@@ -23,6 +23,12 @@ its neighborhood independent sets strictly heavier than `v` for maximum-weight i
   `SimpleGraph.maxIndepWeight_extendedStructionGraph_clawThreeGraph`,
   `SimpleGraph.maxIndepWeight_clawThreeGraph`,
   `SimpleGraph.maxIndepWeight_extendedStructionGraph_cycleGraph_four`.
+
+## References
+
+* Ernestine Großmann, Kenneth Langedal, Christian Schulz, *Accelerating Reductions Using Graph
+  Neural Networks and a New Concurrent Local Search for the Maximum Weight Independent Set
+  Problem*, arXiv:2412.14198 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +111,7 @@ lemma mem_structionNodes [Fintype V] (G : SimpleGraph V) (ω : V → ℝ) (v : V
 /-- When `0 ≤ ω v`, every struction node `c ∈ G.structionNodes ω v` is nonempty. -/
 theorem nonempty_of_mem_structionNodes [Fintype V] {G : SimpleGraph V} {ω : V → ℝ} {v : V}
     (hωv : 0 ≤ ω v) {c : Finset V} (hc : c ∈ G.structionNodes ω v) : c.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   rintro rfl
   have hlt := ((G.mem_structionNodes ω v ∅).mp hc).2.2
   rw [vertexSetWeight_empty] at hlt
@@ -118,9 +124,9 @@ deletes `G.closedNeighborSet v`, adjoins a clique of vertices `.node c` for all 
 def extendedStructionGraph (G : SimpleGraph V) (ω : V → ℝ) (v : V) :
     SimpleGraph (StructionVertex G ω v) where
   Adj
-    | .residual x, .residual y => G.Adj x.1 y.1
-    | .residual x, .node c => ∃ u ∈ c.1, G.Adj x.1 u
-    | .node c, .residual x => ∃ u ∈ c.1, G.Adj x.1 u
+    | .residual x, .residual y => G.Adj x.val y.val
+    | .residual x, .node c => ∃ u ∈ c.val, G.Adj x.val u
+    | .node c, .residual x => ∃ u ∈ c.val, G.Adj x.val u
     | .node c₁, .node c₂ => c₁ ≠ c₂
   symm.symm
     | .residual _, .residual _, h => h.symm
@@ -128,20 +134,20 @@ def extendedStructionGraph (G : SimpleGraph V) (ω : V → ℝ) (v : V) :
     | .node _, .residual _, h => h
     | .node _, .node _, h => h.symm
   loopless.irrefl
-    | .residual x, h => G.loopless.irrefl x.1 h
+    | .residual x, h => G.loopless.irrefl x.val h
     | .node _, h => h rfl
 
 @[simp]
 lemma extendedStructionGraph_adj_residual_residual (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x y : {x : V // x ∉ G.closedNeighborSet v}) :
-    (G.extendedStructionGraph ω v).Adj (.residual x) (.residual y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.extendedStructionGraph ω v).Adj (.residual x) (.residual y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp]
 lemma extendedStructionGraph_adj_residual_node (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x : {x : V // x ∉ G.closedNeighborSet v})
     (c : {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
       ω v < vertexSetWeight ω c}) :
-    (G.extendedStructionGraph ω v).Adj (.residual x) (.node c) ↔ ∃ u ∈ c.1, G.Adj x.1 u :=
+    (G.extendedStructionGraph ω v).Adj (.residual x) (.node c) ↔ ∃ u ∈ c.val, G.Adj x.val u :=
   Iff.rfl
 
 @[simp]
@@ -149,7 +155,7 @@ lemma extendedStructionGraph_adj_node_residual (G : SimpleGraph V) (ω : V → �
     (c : {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
       ω v < vertexSetWeight ω c})
     (x : {x : V // x ∉ G.closedNeighborSet v}) :
-    (G.extendedStructionGraph ω v).Adj (.node c) (.residual x) ↔ ∃ u ∈ c.1, G.Adj x.1 u :=
+    (G.extendedStructionGraph ω v).Adj (.node c) (.residual x) ↔ ∃ u ∈ c.val, G.Adj x.val u :=
   Iff.rfl
 
 @[simp]
@@ -162,7 +168,7 @@ lemma extendedStructionGraph_adj_node_node (G : SimpleGraph V) (ω : V → ℝ) 
 instance instDecidableRelExtendedStructionGraphAdj [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (ω : V → ℝ) (v : V) :
     DecidableRel (G.extendedStructionGraph ω v).Adj
-  | .residual x, .residual y => ‹DecidableRel G.Adj› x.1 y.1
+  | .residual x, .residual y => ‹DecidableRel G.Adj› x.val y.val
   | .residual _, .node _ => Finset.decidableExistsAndFinset
   | .node _, .residual _ => Finset.decidableExistsAndFinset
   | .node c₁, .node c₂ => inferInstanceAs (Decidable (c₁ ≠ c₂))
@@ -171,27 +177,27 @@ instance instDecidableRelExtendedStructionGraphAdj [DecidableEq V] (G : SimpleGr
 struction node `.node c` carries reduced weight `vertexSetWeight ω c.1 - ω v`. -/
 def extendedStructionWeight {G : SimpleGraph V} (ω : V → ℝ) (v : V) :
     StructionVertex G ω v → ℝ
-  | .residual x => ω x.1
-  | .node c => vertexSetWeight ω c.1 - ω v
+  | .residual x => ω x.val
+  | .node c => vertexSetWeight ω c.val - ω v
 
 @[simp]
 lemma extendedStructionWeight_residual {G : SimpleGraph V} (ω : V → ℝ) (v : V)
     (x : {x : V // x ∉ G.closedNeighborSet v}) :
-    extendedStructionWeight ω v (.residual x) = ω x.1 := rfl
+    extendedStructionWeight ω v (.residual x) = ω x.val := rfl
 
 @[simp]
 lemma extendedStructionWeight_node {G : SimpleGraph V} (ω : V → ℝ) (v : V)
     (c : {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
       ω v < vertexSetWeight ω c}) :
-    extendedStructionWeight ω v (.node c) = vertexSetWeight ω c.1 - ω v := rfl
+    extendedStructionWeight ω v (.node c) = vertexSetWeight ω c.val - ω v := rfl
 
 /-- Under strictly positive vertex weights on `G`, every vertex of `G.extendedStructionGraph ω v`
 has strictly positive weight. -/
 theorem extendedStructionWeight_pos {G : SimpleGraph V} {ω : V → ℝ} (hω : ∀ x, 0 < ω x) (v : V)
     (u : StructionVertex G ω v) : 0 < extendedStructionWeight ω v u := by
   cases u with
-  | residual x => exact hω x.1
-  | node c => exact sub_pos.mpr c.2.2.2
+  | residual x => exact hω x.val
+  | node c => exact sub_pos.mpr c.property.2.2
 
 end StructionDefinitions
 
@@ -205,14 +211,14 @@ noncomputable def structionResiduals {G : SimpleGraph V} {ω : V → ℝ} {v : V
     (I' : Finset (StructionVertex G ω v)) : Finset V := by
   classical
   exact I'.biUnion fun
-    | .residual x => {x.1}
+    | .residual x => {x.val}
     | .node _ => ∅
 
 @[simp, grind =]
 lemma mem_structionResiduals {G : SimpleGraph V} {ω : V → ℝ} {v : V}
     {I' : Finset (StructionVertex G ω v)} {u : V} :
     u ∈ structionResiduals I' ↔
-      ∃ x : {x : V // x ∉ G.closedNeighborSet v}, StructionVertex.residual x ∈ I' ∧ x.1 = u := by
+      ∃ x : {x : V // x ∉ G.closedNeighborSet v}, StructionVertex.residual x ∈ I' ∧ x.val = u := by
   classical
   simp only [structionResiduals, Finset.mem_biUnion]
   constructor
@@ -228,7 +234,7 @@ private lemma structionResiduals_notMem_closedNeighborSet {G : SimpleGraph V} {�
     (I' : Finset (StructionVertex G ω v)) {u : V} (hu : u ∈ structionResiduals I') :
     u ∉ G.closedNeighborSet v := by
   obtain ⟨x, _, rfl⟩ := mem_structionResiduals.mp hu
-  exact x.2
+  exact x.property
 
 private lemma structionResiduals_isIndepSet {G : SimpleGraph V} {ω : V → ℝ} {v : V}
     {I' : Finset (StructionVertex G ω v)}
@@ -272,7 +278,7 @@ private lemma vertexWeight_eq_structionResiduals_add_of_node_mem
     (hI' : (G.extendedStructionGraph ω v).IsIndepSet (I' : Set (StructionVertex G ω v)))
     {c} (hc : StructionVertex.node c ∈ I') :
     vertexSetWeight (extendedStructionWeight ω v) I' =
-      vertexSetWeight ω (structionResiduals I') + (vertexSetWeight ω c.1 - ω v) := by
+      vertexSetWeight ω (structionResiduals I') + (vertexSetWeight ω c.val - ω v) := by
   classical
   have hno : ∀ c', StructionVertex.node c' ∉ I'.erase (.node c) := by
     intro c' hc'
@@ -295,7 +301,7 @@ noncomputable def structionReconstruct {G : SimpleGraph V} {ω : V → ℝ} {v :
     (I' : Finset (StructionVertex G ω v)) : Finset V := by
   classical
   exact if h : ∃ c, StructionVertex.node c ∈ I' then
-    structionResiduals I' ∪ h.choose.1
+    structionResiduals I' ∪ h.choose.val
   else
     insert v (structionResiduals I')
 
@@ -303,7 +309,7 @@ lemma structionReconstruct_of_node_mem [DecidableEq V] {G : SimpleGraph V} {ω :
     {I' : Finset (StructionVertex G ω v)}
     (hI' : (G.extendedStructionGraph ω v).IsIndepSet (I' : Set (StructionVertex G ω v)))
     {c} (hc : StructionVertex.node c ∈ I') :
-    structionReconstruct I' = structionResiduals I' ∪ c.1 := by
+    structionReconstruct I' = structionResiduals I' ∪ c.val := by
   classical
   have hex : ∃ c', StructionVertex.node c' ∈ I' := ⟨c, hc⟩
   have hch : hex.choose = c := by
@@ -342,7 +348,7 @@ private lemma structionReconstruct_isIndepSet {G : SimpleGraph V} {ω : V → �
     · obtain ⟨y, hy, rfl⟩ := mem_structionResiduals.mp hb
       exact hI' hc hy (by simp)
         ((G.extendedStructionGraph_adj_node_residual ω v c y).mpr ⟨a, ha, hadj.symm⟩)
-    · exact c.2.2.1 ha hb hab hadj
+    · exact c.property.2.1 ha hb hab hadj
   · push Not at hex
     rw [structionReconstruct_of_forall_node_notMem hex, Finset.coe_insert]
     intro a ha b hb hab hadj
@@ -363,11 +369,11 @@ private lemma vertexWeight_structionReconstruct {G : SimpleGraph V} {ω : V → 
   classical
   by_cases hex : ∃ c, StructionVertex.node c ∈ I'
   · obtain ⟨c, hc⟩ := hex
-    have hdisj : Disjoint (structionResiduals I') c.1 := by
+    have hdisj : Disjoint (structionResiduals I') c.val := by
       rw [Finset.disjoint_left]
       intro u hu huc
       exact structionResiduals_notMem_closedNeighborSet I' hu
-        ((G.mem_closedNeighborSet v u).mpr (Or.inr (c.2.1 huc)))
+        ((G.mem_closedNeighborSet v u).mpr (Or.inr (c.property.1 huc)))
     rw [structionReconstruct_of_node_mem hI' hc, vertexSetWeight_union_disjoint _ hdisj,
       vertexWeight_eq_structionResiduals_add_of_node_mem hI' hc]
     ring
@@ -393,7 +399,7 @@ theorem maxIndepWeight_eq_extendedStructionGraph_add [Fintype V] (G : SimpleGrap
     · let f : {x : V // x ∉ G.closedNeighborSet v} ↪ StructionVertex G ω v :=
         ⟨.residual, fun x y h ↦ by cases h; rfl⟩
       let S : Finset {x : V // x ∉ G.closedNeighborSet v} :=
-        Finset.univ.filter fun x ↦ x.1 ∈ I
+        Finset.univ.filter fun x ↦ x.val ∈ I
       let I' : Finset (StructionVertex G ω v) := S.map f
       have hI'ind : (G.extendedStructionGraph ω v).IsIndepSet
           (I' : Set (StructionVertex G ω v)) := by
@@ -415,7 +421,7 @@ theorem maxIndepWeight_eq_extendedStructionGraph_add [Fintype V] (G : SimpleGrap
             · exact huv rfl
             · exact hI.isIndepSet hv huI (Ne.symm huv) hadj
           · rintro ⟨x, hx, rfl⟩
-            exact ⟨fun heq ↦ x.2 ((G.mem_closedNeighborSet v x.1).mpr (Or.inl heq)), hx⟩
+            exact ⟨fun heq ↦ x.property ((G.mem_closedNeighborSet v x.val).mpr (Or.inl heq)), hx⟩
         rw [hmap, vertexSetWeight_map, vertexSetWeight_map]
         rfl
       have hle := vertexSetWeight_le_maxIndepWeight hI'ind (ω := extendedStructionWeight ω v)
@@ -437,7 +443,7 @@ theorem maxIndepWeight_eq_extendedStructionGraph_add [Fintype V] (G : SimpleGrap
         · exact hv hu.1
         · exact hu.2 ⟨hu.1, hadj⟩
       let S : Finset {x : V // x ∉ G.closedNeighborSet v} :=
-        Finset.univ.filter fun x ↦ x.1 ∈ IR
+        Finset.univ.filter fun x ↦ x.val ∈ IR
       let f : {x : V // x ∉ G.closedNeighborSet v} ↪ StructionVertex G ω v :=
         ⟨.residual, fun x y h ↦ by cases h; rfl⟩
       let I'R : Finset (StructionVertex G ω v) := S.map f
@@ -478,13 +484,13 @@ theorem maxIndepWeight_eq_extendedStructionGraph_add [Fintype V] (G : SimpleGrap
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, S] at hx
             obtain ⟨u, huc, hadjxu⟩ :=
               (G.extendedStructionGraph_adj_node_residual ω v c₀ x).mp hadj
-            have hne : u ≠ x.1 := fun h ↦ (Finset.mem_sdiff.mp hx).2 (h ▸ huc)
+            have hne : u ≠ x.val := fun h ↦ (Finset.mem_sdiff.mp hx).2 (h ▸ huc)
             exact hI.isIndepSet (hcI huc) (Finset.sdiff_subset hx) hne hadjxu.symm
           · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, S] at hx
             obtain ⟨u, huc, hadjxu⟩ :=
               (G.extendedStructionGraph_adj_residual_node ω v x c₀).mp hadj
-            have hne : x.1 ≠ u := fun h ↦ (Finset.mem_sdiff.mp hx).2 (h ▸ huc)
+            have hne : x.val ≠ u := fun h ↦ (Finset.mem_sdiff.mp hx).2 (h ▸ huc)
             exact hI.isIndepSet (Finset.sdiff_subset hx) (hcI huc) hne hadjxu
           · exact hI'R_ind ha hb hab hadj
         have hI'wt : vertexSetWeight (extendedStructionWeight ω v) I' =
@@ -599,8 +605,8 @@ theorem maxIndepWeight_extendedStructionGraph_clawThreeGraph :
                 (fun h ↦ hne_dc (congrArg _ h)))
         have hI'eq : I' = {.node c} :=
           Finset.Subset.antisymm hsub (Finset.singleton_subset_iff.mpr ha)
-        have hcsub : c.1 ⊆ {1, 2, 3} := fun u hu ↦ by
-          have hadj : clawThreeGraph.Adj 0 u := c.2.1 hu
+        have hcsub : c.val ⊆ {1, 2, 3} := fun u hu ↦ by
+          have hadj : clawThreeGraph.Adj 0 u := c.property.1 hu
           fin_cases u <;> simp_all
         have hnonneg : ∀ u : Fin 4, 0 ≤ clawThreeWeight u := fun u ↦ by
           fin_cases u <;> norm_num [clawThreeWeight]
@@ -616,7 +622,7 @@ theorem maxIndepWeight_extendedStructionGraph_clawThreeGraph :
     clawThreeGraph.extendedStructionGraph clawThreeWeight 0)
       (ω := extendedStructionWeight clawThreeWeight 0) (J := {.node c₀}) (by simp [IsIndepSet])
     rw [vertexSetWeight_singleton, extendedStructionWeight_node] at hle
-    have hval : vertexSetWeight clawThreeWeight c₀.1 - clawThreeWeight 0 = 3 := by
+    have hval : vertexSetWeight clawThreeWeight c₀.val - clawThreeWeight 0 = 3 := by
       simp only [c₀, vertexSetWeight_def]; norm_num [clawThreeWeight]
     linarith
 
@@ -643,7 +649,7 @@ theorem maxIndepWeight_extendedStructionGraph_cycleGraph_four :
     rw [mem_closedNeighborSet]
     decide
   let x2 : {x : Fin 4 // x ∉ (cycleGraph 4).closedNeighborSet 0} := ⟨2, hx2_not⟩
-  have hres_eq : ∀ x : {x : Fin 4 // x ∉ (cycleGraph 4).closedNeighborSet 0}, x.1 = 2 := by
+  have hres_eq : ∀ x : {x : Fin 4 // x ∉ (cycleGraph 4).closedNeighborSet 0}, x.val = 2 := by
     rintro ⟨xval, hxval⟩
     fin_cases xval
     · exact absurd (by simp : (0 : Fin 4) ∈ (cycleGraph 4).closedNeighborSet 0) hxval
@@ -659,10 +665,10 @@ theorem maxIndepWeight_extendedStructionGraph_cycleGraph_four :
       rw [← hI'max]
       by_cases hnode : ∃ c, StructionVertex.node c ∈ I'
       · obtain ⟨c, hc⟩ := hnode
-        have hcne : c.1.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+        have hcne : c.val.Nonempty := by
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hemp
-          have hlt := c.2.2.2
+          have hlt := c.property.2.2
           rw [hemp, vertexSetWeight_empty] at hlt
           norm_num [c4StructionWeight] at hlt
         have hsub : I' ⊆ {.node c} := fun a ha ↦ by
@@ -670,8 +676,8 @@ theorem maxIndepWeight_extendedStructionGraph_cycleGraph_four :
           rcases a with x | d
           · have hx2 := hres_eq x
             obtain ⟨u, huc⟩ := hcne
-            have hadj0 : (cycleGraph 4).Adj 0 u := c.2.1 huc
-            have hadj_xu : (cycleGraph 4).Adj x.1 u := by
+            have hadj0 : (cycleGraph 4).Adj 0 u := c.property.1 huc
+            have hadj_xu : (cycleGraph 4).Adj x.val u := by
               rw [hx2]
               fin_cases u
               · exact absurd hadj0 (by decide)
@@ -688,8 +694,8 @@ theorem maxIndepWeight_extendedStructionGraph_cycleGraph_four :
                 (fun h ↦ hne_dc (congrArg _ h)))
         have hI'eq : I' = {.node c} :=
           Finset.Subset.antisymm hsub (Finset.singleton_subset_iff.mpr hc)
-        have hcsub : c.1 ⊆ {1, 3} := fun u hu ↦ by
-          have hadj0 : (cycleGraph 4).Adj 0 u := c.2.1 hu
+        have hcsub : c.val ⊆ {1, 3} := fun u hu ↦ by
+          have hadj0 : (cycleGraph 4).Adj 0 u := c.property.1 hu
           fin_cases u
           · exact absurd hadj0 (by decide)
           · simp
@@ -715,14 +721,14 @@ theorem maxIndepWeight_extendedStructionGraph_cycleGraph_four :
             (fun u : Fin 4 ↦ by fin_cases u <;> norm_num [c4StructionWeight]) 0 a).le
         have hle := vertexSetWeight_mono hnonneg hsub
         rw [vertexSetWeight_singleton, extendedStructionWeight_residual] at hle
-        have hx2val : c4StructionWeight x2.1 = 4 := by norm_num [x2, c4StructionWeight]
+        have hx2val : c4StructionWeight x2.val = 4 := by norm_num [x2, c4StructionWeight]
         linarith
     · have hle := vertexSetWeight_le_maxIndepWeight
         (G := (cycleGraph 4).extendedStructionGraph c4StructionWeight 0)
         (ω := extendedStructionWeight c4StructionWeight 0) (J := {.residual x2})
         (by simp [IsIndepSet])
       rw [vertexSetWeight_singleton, extendedStructionWeight_residual] at hle
-      have hx2val : c4StructionWeight x2.1 = 4 := by norm_num [x2, c4StructionWeight]
+      have hx2val : c4StructionWeight x2.val = 4 := by norm_num [x2, c4StructionWeight]
       linarith
   refine ⟨hc0, ?_⟩
   rw [(cycleGraph 4).maxIndepWeight_eq_extendedStructionGraph_add c4StructionWeight 0, hc0]

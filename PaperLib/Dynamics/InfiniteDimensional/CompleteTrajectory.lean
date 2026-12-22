@@ -118,30 +118,30 @@ theorem isStrictlyInvariant_iff_forall_exists_isCompleteTrajectory {S : ℝ → 
     IsStrictlyInvariant S A ↔
       ∀ x ∈ A, ∃ γ : ℝ → H, IsCompleteTrajectory S γ ∧ γ 0 = x ∧ range γ ⊆ A := by
   refine ⟨fun hA x hx ↦ ?_, isStrictlyInvariant_of_forall_exists_isCompleteTrajectory⟩
-  have h_pre : ∀ y : A, ∃ z : A, S 1 z.1 = y.1 := fun y ↦ by
-    rcases (isStrictlyInvariant_iff.mp hA zero_le_one).symm.subset y.2 with ⟨z, hzA, hzy⟩
+  have h_pre : ∀ y : A, ∃ z : A, S 1 z.val = y.val := fun y ↦ by
+    rcases (isStrictlyInvariant_iff.mp hA zero_le_one).symm.subset y.property with ⟨z, hzA, hzy⟩
     exact ⟨⟨z, hzA⟩, hzy⟩
   choose prev hprev using h_pre
   let z : ℕ → A := fun n ↦ prev^[n] ⟨x, hx⟩
-  have hz_step : ∀ n : ℕ, S 1 (z (n + 1)).1 = (z n).1 := fun n ↦ by
-    change S 1 (prev^[n + 1] ⟨x, hx⟩).1 = (prev^[n] ⟨x, hx⟩).1
+  have hz_step : ∀ n : ℕ, S 1 (z (n + 1)).val = (z n).val := fun n ↦ by
+    change S 1 (prev^[n + 1] ⟨x, hx⟩).val = (prev^[n] ⟨x, hx⟩).val
     rw [Function.iterate_succ_apply']; exact hprev _
-  have hz_iter : ∀ n k : ℕ, S (k : ℝ) (z (n + k)).1 = (z n).1 := fun n k ↦ by
+  have hz_iter : ∀ n k : ℕ, S (k : ℝ) (z (n + k)).val = (z n).val := fun n k ↦ by
     induction k with
-    | zero => simpa using h0 (z n).1
+    | zero => simpa using h0 (z n).val
     | succ k ih =>
       have h_eq : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
       rw [h_eq, hadd (Nat.cast_nonneg k) zero_le_one, Nat.add_succ, hz_step (n + k), ih]
-  have hz_le : ∀ {n m : ℕ}, n ≤ m → S ((m - n : ℕ) : ℝ) (z m).1 = (z n).1 := fun {n m} hnm ↦ by
+  have hz_le : ∀ {n m : ℕ}, n ≤ m → S ((m - n : ℕ) : ℝ) (z m).val = (z n).val := fun {n m} hnm ↦ by
     simpa [Nat.add_sub_of_le hnm] using hz_iter n (m - n)
   let N : ℝ → ℕ := fun s ↦ ⌈max (-s) 0⌉₊
   have hN_nn : ∀ s : ℝ, 0 ≤ s + (N s : ℝ) := fun s ↦ by
     linarith [(le_max_left (-s) 0).trans (Nat.le_ceil (max (-s) 0))]
-  let γ : ℝ → H := fun s ↦ S (s + (N s : ℝ)) (z (N s)).1
-  have hγ_indep : ∀ (r : ℝ) {m : ℕ}, N r ≤ m → S (r + (m : ℝ)) (z m).1 = γ r := fun r {m} hm ↦ by
+  let γ : ℝ → H := fun s ↦ S (s + (N s : ℝ)) (z (N s)).val
+  have hγ_indep : ∀ (r : ℝ) {m : ℕ}, N r ≤ m → S (r + (m : ℝ)) (z m).val = γ r := fun r {m} hm ↦ by
     have hsplit : r + (m : ℝ) = (r + (N r : ℝ)) + ((m - N r : ℕ) : ℝ) := by
       rw [Nat.cast_sub hm]; ring
-    rw [hsplit, hadd (hN_nn r) (Nat.cast_nonneg _) (z m).1, hz_le hm]
+    rw [hsplit, hadd (hN_nn r) (Nat.cast_nonneg _) (z m).val, hz_le hm]
   refine ⟨γ, fun s t ht ↦ ?_, by simp [γ, N, z, h0], ?_⟩
   · let M : ℕ := max (N s) (N (s + t))
     have hsM : 0 ≤ s + (M : ℝ) := by
@@ -151,8 +151,8 @@ theorem isStrictlyInvariant_iff_forall_exists_isCompleteTrajectory {S : ℝ → 
     have h_assoc : s + t + (M : ℝ) = t + (s + (M : ℝ)) := by ring
     rw [h_assoc, hadd ht hsM]
   · rintro _ ⟨s, rfl⟩
-    have hmem : S (s + (N s : ℝ)) (z (N s)).1 ∈ S (s + (N s : ℝ)) '' A :=
-      ⟨(z (N s)).1, (z (N s)).2, rfl⟩
+    have hmem : S (s + (N s : ℝ)) (z (N s)).val ∈ S (s + (N s : ℝ)) '' A :=
+      ⟨(z (N s)).val, (z (N s)).property, rfl⟩
     rwa [isStrictlyInvariant_iff.mp hA (hN_nn s)] at hmem
 
 end CompleteTrajectorySet
@@ -874,7 +874,7 @@ instance instCompactSpacePlanarUnitCircle : CompactSpace planarUnitCircle :=
 /-- Nontriviality instance on `Dynamics.Semigroup.planarUnitCircle` ($(1, 0) \ne (-1, 0)$). -/
 instance instNontrivialPlanarUnitCircle : Nontrivial planarUnitCircle :=
   ⟨⟨(1, 0), by simp⟩, ⟨(-1, 0), by simp⟩, fun h ↦ by
-    linarith [congr_arg (fun z : planarUnitCircle ↦ z.1.1) h]⟩
+    linarith [congr_arg (fun z : planarUnitCircle ↦ z.val.1) h]⟩
 
 /-- The planar rotation semiflow restricted to the invariant unit circle subtype $S^1$. -/
 noncomputable def circleRotationSemiflow : ℝ → planarUnitCircle → planarUnitCircle :=
@@ -887,7 +887,7 @@ lemma circleRotationSemiflow_def :
 
 @[simp, grind =]
 lemma coe_circleRotationSemiflow_of_nonneg {t : ℝ} (ht : 0 ≤ t) (z : planarUnitCircle) :
-    (circleRotationSemiflow t z : ℝ × ℝ) = planarRotationFlow t z.1 := by
+    (circleRotationSemiflow t z : ℝ × ℝ) = planarRotationFlow t z.val := by
   rw [circleRotationSemiflow_def, coe_restrictSemigroup_of_nonneg _ _ _ ht]
 
 @[simp, grind =]
@@ -909,7 +909,8 @@ theorem isCompactGlobalAttractor_univ_circleRotationSemiflow :
   rw [isCompactGlobalAttractor_iff]
   refine ⟨isCompact_univ, isStrictlyInvariant_iff.mpr fun t ht ↦ ?_, fun D _ ↦ ?_⟩
   · refine Subset.antisymm (subset_univ _) fun z _ ↦ ?_
-    refine ⟨⟨planarRotationFlow (-t) z.1, planarRotationFlow_mem_planarUnitCircle (-t) z.2⟩,
+    refine ⟨⟨planarRotationFlow (-t) z.val, planarRotationFlow_mem_planarUnitCircle
+        (-t) z.property⟩,
       mem_univ _, Subtype.ext ?_⟩
     rw [coe_circleRotationSemiflow_of_nonneg ht, ← planarRotationFlow_add, add_neg_cancel,
       planarRotationFlow_zero]
@@ -924,14 +925,14 @@ theorem stationarySet_circleRotationSemiflow : stationarySet circleRotationSemif
   ext z
   simp only [mem_stationarySet_iff, isStationaryPoint_iff, mem_empty_iff_false, iff_false]
   intro hz
-  have hpi : (circleRotationSemiflow Real.pi z : ℝ × ℝ) = z.1 :=
+  have hpi : (circleRotationSemiflow Real.pi z : ℝ × ℝ) = z.val :=
     congr_arg Subtype.val (hz Real.pi_pos.le)
   rw [coe_circleRotationSemiflow_of_nonneg Real.pi_pos.le] at hpi
-  have h1 : (planarRotationFlow Real.pi z.1).1 = z.1.1 := congr_arg Prod.fst hpi
-  have h2 : (planarRotationFlow Real.pi z.1).2 = z.1.2 := congr_arg Prod.snd hpi
+  have h1 : (planarRotationFlow Real.pi z.val).1 = z.val.1 := congr_arg Prod.fst hpi
+  have h2 : (planarRotationFlow Real.pi z.val).2 = z.val.2 := congr_arg Prod.snd hpi
   simp only [planarRotationFlow_fst, planarRotationFlow_snd, Real.cos_pi, Real.sin_pi, mul_neg,
     mul_one, mul_zero, sub_zero, zero_add] at h1 h2
-  have hz_mem : z.1.1 ^ 2 + z.1.2 ^ 2 = 1 := mem_planarUnitCircle_iff.mp z.2
+  have hz_mem : z.val.1 ^ 2 + z.val.2 ^ 2 = 1 := mem_planarUnitCircle_iff.mp z.property
   nlinarith
 
 /-- For the restricted planar rotation semiflow on $S^1$, $W^u(\mathcal{E}_{S^1}) = \emptyset$. -/

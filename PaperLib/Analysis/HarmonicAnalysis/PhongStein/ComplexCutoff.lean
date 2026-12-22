@@ -34,6 +34,11 @@ the scale-invariant two-dimensional $C^2$ Sobolev bump norm `MeasureTheory.compl
 the smooth product cutoff `MeasureTheory.complexClusterCutoff` centered at a finite point cluster
 $z : \mathrm{Fin}\,k \to \mathbb{C}$ at scale $M > 0$, together with explicit derivative bounds and
 support properties. All results are proved under standard Lean axioms.
+
+## References
+
+* Reuben Wheeler, *Root structures of polynomials with sparse exponents*, arXiv:2204.05046
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

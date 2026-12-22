@@ -42,6 +42,22 @@ across compatible triples, and the orthomodular (generally non-distributive) lat
   `ClosedSubmodule.exists_closedSubmodule_inf_sup_ne_of_orthonormal`,
   `ClosedSubmodule.not_distrib_closedSubmodule_euclideanFin2`: orthomodularity and
   non-distributivity of closed subspaces of Hilbert spaces.
+
+## References
+
+* Birkhoff & von Neumann (1936), The Logic of Quantum Mechanics, Ann. of Math. 37(4), 823-843 —
+  missing classical reference for Hilbert-space closed-subspace quantum logic.
+* Husimi (1937), Studies on the foundation of quantum mechanics I, Proc. Phys.-Math. Soc. Japan
+  19, 766-789 — missing classical reference for the orthomodular law.
+* Foulis (1962), A note on orthomodular lattices, Portugal. Math. 21, 65-72 / Holland (1963), A
+  Radon-Nikodym theorem in dimension lattices, Trans. Amer. Math. Soc. 108, 66-87 — missing
+  classical references for compatibility and Foulis-Holland distributivity.
+* Kalmbach (1983), Orthomodular Lattices, Academic Press (and/or Beran 1985, Orthomodular
+  Lattices: Algebraic Approach) — missing standard textbook reference for ortholattices, Sasaki
+  operations, and the O_6 counterexample.
+* Ivan Chajda, Davide Fazio, Helmut Länger, Antonio Ledda, Jan Paseka, *Implication in sharply
+  paraorthomodular and relatively paraorthomodular posets*, arXiv:2301.09529 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,12 @@ isometries `UnitAddTorus.coordShift d i`, and the unitary slice decomposition
   `UnitAddTorus.hasSum_inner_bidiskToLpHardy`:
   unitary bidisk slice isomorphism $H^2(\mathbb{T}^2) \simeq \ell^2(\mathbb{N}, H^2(\mathbb{T}))$,
   shift intertwining, fiber embedding and slice evaluation, and orthogonal fiber series.
+
+## References
+
+* Shunhua Sun, Anjian Xu, *Characterizations of functions in wandering subspaces of the Bergman
+  Shift via the Hardy space of the Bidisc*, arXiv:2209.08981 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -97,7 +103,8 @@ private lemma mFourierBasis_repr_torus (f : Lp ℂ 2 (torusMeasure d)) (n : d �
 private lemma ae_norm_mFourierLp_eq_one (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → ℤ) :
     ∀ᵐ x ∂torusMeasure d, ‖mFourierLp (d := d) p n x‖ = 1 := by
   filter_upwards [coeFn_mFourierLp (d := d) p n] with x hx
-  simp only [hx, mFourier, ContinuousMap.coe_mk, norm_prod, fourier_apply, Circle.norm_coe,
+  simp only [hx, mFourier, ContinuousMap.coe_mk, norm_prod, AddCircle.fourier_apply,
+      Circle.norm_coe,
     Finset.prod_const_one]
 
 private lemma mFourierLp_smul_mFourierBasis (m n : d → ℤ) :
@@ -119,7 +126,7 @@ private lemma mFourierLp_zero_smul (f : Lp ℂ 2 (torusMeasure d)) :
     (mFourierLp (d := d) ∞ 0 • f : Lp ℂ 2 (torusMeasure d)) = f := by
   apply Lp.ext
   filter_upwards [coeFn_mFourierLp_smul (0 : d → ℤ) f] with x hx
-  rw [hx, mFourier_zero (d := d), ContinuousMap.one_apply, one_mul]
+  rw [hx, mFourier_zero (d := d), one_apply, one_mul]
 
 private lemma mFourierCoeff_smul_mFourierBasis (a : Lp ℂ ∞ (torusMeasure d)) (m n : d → ℤ) :
     mFourierCoeff ((a • mFourierBasis m : Lp ℂ 2 (torusMeasure d)) : UnitAddTorus d → ℂ) n =
@@ -298,7 +305,7 @@ theorem adjoint_coordShift_hardyBasis (i : d) (α : d → ℕ) :
   refine (hardyBasis d).repr.injective (lp.ext (funext fun β ↦ ?_))
   rw [hardyBasis_repr_adjoint_coordShift, HilbertBasis.repr_self, lp.single_apply]
   split_ifs with hα0
-  · rw [map_zero, lp.coeFn_zero, Pi.zero_apply, Pi.single_eq_of_ne]
+  · rw [map_zero, FunLike.coe_zero, Pi.zero_apply, Pi.single_eq_of_ne]
     intro heq
     have hi := congrFun heq i
     simp only [Pi.add_apply, Pi.single_eq_same, hα0] at hi
@@ -421,7 +428,7 @@ private def curryRowHardy (c : lp (fun _ : Fin 2 → ℕ ↦ ℂ) 2) (j : ℕ) :
 
 private lemma hardyBasis_repr_curryRowHardy (c : lp (fun _ : Fin 2 → ℕ ↦ ℂ) 2) (j m : ℕ) :
     TauCeti.hardyBasis.repr (curryRowHardy c j) m = c ![j, m] :=
-  congrFun (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply _)) m
+  DFunLike.congr_fun (TauCeti.hardyBasis.repr.apply_symm_apply _) m
 
 private lemma norm_sq_curryRowHardy (c : lp (fun _ : Fin 2 → ℕ ↦ ℂ) 2) (j : ℕ) :
     ‖curryRowHardy c j‖ ^ 2 = ∑' m : ℕ, ‖c ![j, m]‖ ^ 2 := by
@@ -658,7 +665,7 @@ theorem diskFunction_bidiskEmbedRight (g : TauCeti.HardySpace) {z w : ℂ}
     have hrepr : (hardyBasis (Fin 2)).repr (bidiskEmbedRight g) α = 0 := by
       have hα_eq : α = ![α 0, α 1] := funext fun i ↦ by fin_cases i <;> rfl
       rw [hα_eq, ← hardyBasis_repr_bidiskToLpHardy, bidiskToLpHardy_bidiskEmbedRight,
-        lp.single_apply, Pi.single_eq_of_ne hα0, map_zero, lp.coeFn_zero, Pi.zero_apply]
+        lp.single_apply, Pi.single_eq_of_ne hα0, map_zero, FunLike.coe_zero, Pi.zero_apply]
     rw [hrepr, zero_mul])).mpr hbi
   refine hpull.unique ((g.hasSum_diskFunction hw).congr_fun fun m ↦ ?_)
   dsimp only [Function.comp_def]

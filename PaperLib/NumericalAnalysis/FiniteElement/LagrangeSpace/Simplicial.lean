@@ -32,6 +32,12 @@ simplicial triangulations and their $L^2(\Omega)$-orthogonal projections under s
    canonical embedding `FiniteElement.continuousClosureToL2`, finite-dimensional closed subspace
    `SimplicialTriangulation.lagrangeL2Submodule`, and orthogonal projector
    `SimplicialTriangulation.lagrangeL2Proj`.
+
+## References
+
+* Arushi Arushi, Naresh Kumar, *A High-Order Conformal FEM for Multidimensional Nonlinear
+  Collisional Breakage Equations: Analysis and Computation*, arXiv:2604.10613 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,11 +267,11 @@ theorem mem_interior_closedInterior_iff_simplexBaryCoord_pos {d : ℕ} (hd : 0 <
 
 /-- Barycentric multi-index tuple `Fin.snoc α.1 (barycentricSlack α)` summing to `r`. -/
 def principalBaryTuple {d r : ℕ} (α : MvPolynomial.PrincipalLattice d r) : Fin (d + 1) → ℕ :=
-  Fin.snoc α.1 (MvPolynomial.barycentricSlack α)
+  Fin.snoc α.val (MvPolynomial.barycentricSlack α)
 
 @[simp, grind =]
 theorem principalBaryTuple_castSucc {d r : ℕ} (α : MvPolynomial.PrincipalLattice d r) (j : Fin d) :
-    principalBaryTuple α (Fin.castSucc j) = α.1 j := by simp [principalBaryTuple]
+    principalBaryTuple α (Fin.castSucc j) = α.val j := by simp [principalBaryTuple]
 
 @[simp, grind =]
 theorem principalBaryTuple_last {d r : ℕ} (α : MvPolynomial.PrincipalLattice d r) :
@@ -428,10 +434,10 @@ private def reindexPrincipalLatticeEquiv {d r : ℕ} (σ : Equiv.Perm (Fin (d + 
   toFun := reindexPrincipalLattice σ
   invFun := reindexPrincipalLattice σ.symm
   left_inv α := Subtype.ext (funext fun j ↦ by
-    change principalBaryTuple (reindexPrincipalLattice σ α) (σ.symm (Fin.castSucc j)) = α.1 j
+    change principalBaryTuple (reindexPrincipalLattice σ α) (σ.symm (Fin.castSucc j)) = α.val j
     rw [principalBaryTuple_reindex, σ.apply_symm_apply, principalBaryTuple_castSucc])
   right_inv α := Subtype.ext (funext fun j ↦ by
-    change principalBaryTuple (reindexPrincipalLattice σ.symm α) (σ (Fin.castSucc j)) = α.1 j
+    change principalBaryTuple (reindexPrincipalLattice σ.symm α) (σ (Fin.castSucc j)) = α.val j
     rw [principalBaryTuple_reindex, σ.symm_apply_apply, principalBaryTuple_castSucc])
 
 /-- **Inter-element trace compatibility**: on any two conforming simplices `S₁, S₂` meeting along
@@ -499,9 +505,9 @@ theorem sum_simplexLagrangeFun_eq_of_mem_inter {d : ℕ}
     have hm : S₂.points j ∈ Set.range S₁.points := hSV1 _ (Finset.mem_filter.mp hj).2
     ⟨hm.choose, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       hm.choose_spec.symm ▸ (Finset.mem_filter.mp hj).2⟩⟩
-  have htoF2 : ∀ p : {i // i ∈ F₁}, S₂.points (toF2 p).1 = S₁.points p.1 :=
+  have htoF2 : ∀ p : {i // i ∈ F₁}, S₂.points (toF2 p).val = S₁.points p.val :=
     fun ⟨i, hi⟩ ↦ (hSV2 _ (Finset.mem_filter.mp hi).2).choose_spec
-  have htoF1 : ∀ q : {j // j ∈ F₂}, S₁.points (toF1 q).1 = S₂.points q.1 :=
+  have htoF1 : ∀ q : {j // j ∈ F₂}, S₁.points (toF1 q).val = S₂.points q.val :=
     fun ⟨j, hj⟩ ↦ (hSV1 _ (Finset.mem_filter.mp hj).2).choose_spec
   let hFe : {i // i ∈ F₁} ≃ {j // j ∈ F₂} :=
     { toFun := toF2, invFun := toF1
@@ -515,10 +521,10 @@ theorem sum_simplexLagrangeFun_eq_of_mem_inter {d : ℕ}
     by_cases hi : i ∈ F₁
     · simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hi,
         Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl, hi, iff_true]
-      exact (hFe ⟨i, hi⟩).2
+      exact (hFe ⟨i, hi⟩).property
     · simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_neg hi,
         Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr, hi, iff_false]
-      exact (hce ⟨i, hi⟩).2
+      exact (hce ⟨i, hi⟩).property
   have hσ_pts : ∀ i ∈ F₁, S₂.points (σ i) = S₁.points i := fun i hi ↦ by
     simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hi,
       Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]; exact htoF2 ⟨i, hi⟩
@@ -583,7 +589,7 @@ submodule of `C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ)`. -/
 def SimplicialTriangulation.lagrangeSubmodule (T : SimplicialTriangulation d Ω) (r : ℕ) :
     Submodule ℝ C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ) where
   carrier := {v | ∀ S ∈ T.cells, ∃ p ∈ totalDegreePolySubmodule d r,
-    ∀ x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))), x.1 ∈ S.closedInterior → v x = p x.1}
+    ∀ x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))), x.val ∈ S.closedInterior → v x = p x.val}
   zero_mem' := fun _ _ ↦ ⟨0, Submodule.zero_mem _, fun _ _ ↦ rfl⟩
   add_mem' := fun {u v} hu hv S hS ↦ by
     obtain ⟨pu, hpu, hueq⟩ := hu S hS; obtain ⟨pv, hpv, hveq⟩ := hv S hS
@@ -598,7 +604,7 @@ theorem SimplicialTriangulation.mem_lagrangeSubmodule_iff (T : SimplicialTriangu
     v ∈ T.lagrangeSubmodule r ↔
       ∀ S ∈ T.cells, ∃ p ∈ totalDegreePolySubmodule d r,
         ∀ x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))),
-          x.1 ∈ S.closedInterior → v x = p x.1 := by rfl
+          x.val ∈ S.closedInterior → v x = p x.val := by rfl
 
 /-- Finite set of all global degree-`r` Lagrange nodes across all cells of `T`. -/
 def SimplicialTriangulation.lagrangeNodeFinset (T : SimplicialTriangulation d Ω) (r : ℕ) :
@@ -623,13 +629,14 @@ theorem SimplicialTriangulation.lagrangeNode_mem_closure (T : SimplicialTriangul
 
 private lemma exists_cell_of_mem_closure (T : SimplicialTriangulation d Ω)
     (x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    ∃ S ∈ T.cells, x.1 ∈ S.closedInterior := by
-  have hx : x.1 ∈ ⋃ S ∈ T.cells, S.closedInterior := T.cover ▸ x.2
+    ∃ S ∈ T.cells, x.val ∈ S.closedInterior := by
+  have hx : x.val ∈ ⋃ S ∈ T.cells, S.closedInterior := T.cover ▸ x.property
   obtain ⟨S, hS, hxS⟩ := mem_iUnion₂.mp hx; exact ⟨S, hS, hxS⟩
 
 private lemma iUnion_cells_closure_eq_univ (T : SimplicialTriangulation d Ω) :
     (⋃ S : {S // S ∈ T.cells},
-      {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) | x.1 ∈ S.1.closedInterior}) = univ := by
+      {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) | x.val ∈ S.val.closedInterior}) =
+          univ := by
   ext x; simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true]
   obtain ⟨S, hS, hxS⟩ := exists_cell_of_mem_closure T x; exact ⟨⟨S, hS⟩, hxS⟩
 
@@ -639,38 +646,38 @@ def SimplicialTriangulation.lagrangeNodalInterp (T : SimplicialTriangulation d �
     {r : ℕ} (hr : 1 ≤ r) (g : EuclideanSpace ℝ (Fin d) → ℝ) :
     C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ) :=
   let cov : {S // S ∈ T.cells} → Set (closure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    fun S ↦ {x | x.1 ∈ S.1.closedInterior}
+    fun S ↦ {x | x.val ∈ S.val.closedInterior}
   let loc : ∀ S : {S // S ∈ T.cells}, cov S → ℝ := fun S x ↦
     ∑ α : MvPolynomial.PrincipalLattice d r,
-      g (S.1.principalNode α) * simplexLagrangeFun S.1 hr α x.1.1
+      g (S.val.principalNode α) * simplexLagrangeFun S.val hr α x.val.val
   have hagree : ∀ (S₁ S₂ : {S // S ∈ T.cells})
       (x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))))
       (h₁ : x ∈ cov S₁) (h₂ : x ∈ cov S₂), loc S₁ ⟨x, h₁⟩ = loc S₂ ⟨x, h₂⟩ :=
     fun S₁ S₂ _ h₁ h₂ ↦
-      sum_simplexLagrangeFun_eq_of_mem_inter hr (T.conforming S₁.2 S₂.2) g ⟨h₁, h₂⟩
+      sum_simplexLagrangeFun_eq_of_mem_inter hr (T.conforming S₁.property S₂.property) g ⟨h₁, h₂⟩
   have hcov := iUnion_cells_closure_eq_univ T
   { toFun := Set.liftCover cov loc hagree hcov
     continuous_toFun := by
       refine (locallyFinite_of_finite cov).continuous hcov
-        (fun S ↦ (isClosed_closedInterior_euclidean S.1).preimage continuous_subtype_val)
+        (fun S ↦ (isClosed_closedInterior_euclidean S.val).preimage continuous_subtypeVal)
         fun S ↦ ?_
       have hcont : Continuous fun x : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ↦
           ∑ α : MvPolynomial.PrincipalLattice d r,
-            g (S.1.principalNode α) * simplexLagrangeFun S.1 hr α x.1 :=
+            g (S.val.principalNode α) * simplexLagrangeFun S.val hr α x.val :=
         continuous_finsetSum _ fun α _ ↦ continuous_const.mul <|
           (contDiff_of_mem_totalDegreePolySubmodule
-            (simplexLagrangeFun_mem_totalDegreePolySubmodule S.1 hr α)).continuous.comp
-            continuous_subtype_val
+            (simplexLagrangeFun_mem_totalDegreePolySubmodule S.val hr α)).continuous.comp
+            continuous_subtypeVal
       exact hcont.continuousOn.congr fun x hx ↦ Set.liftCover_of_mem (S := cov) hx }
 
 /-- Elementwise restriction formula for `T.lagrangeNodalInterp`. -/
 theorem SimplicialTriangulation.lagrangeNodalInterp_apply_of_mem (T : SimplicialTriangulation d Ω)
     {r : ℕ} (hr : 1 ≤ r) (g : EuclideanSpace ℝ (Fin d) → ℝ)
     {S : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} (hS : S ∈ T.cells)
-    {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))} (hx : x.1 ∈ S.closedInterior) :
+    {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))} (hx : x.val ∈ S.closedInterior) :
     T.lagrangeNodalInterp hr g x =
       ∑ α : MvPolynomial.PrincipalLattice d r,
-        g (S.principalNode α) * simplexLagrangeFun S hr α x.1 := by
+        g (S.principalNode α) * simplexLagrangeFun S hr α x.val := by
   dsimp only [SimplicialTriangulation.lagrangeNodalInterp, ContinuousMap.coe_mk]
   exact Set.liftCover_of_mem (i := (⟨S, hS⟩ : {S // S ∈ T.cells})) hx
 
@@ -708,16 +715,16 @@ theorem SimplicialTriangulation.lagrangeNodalInterp_eq_of_mem_poly
     (T : SimplicialTriangulation d Ω) {r : ℕ} (hr : 1 ≤ r)
     {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ totalDegreePolySubmodule d r)
     (x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    T.lagrangeNodalInterp hr p x = p x.1 := by
+    T.lagrangeNodalInterp hr p x = p x.val := by
   obtain ⟨S, hS, hxS⟩ := exists_cell_of_mem_closure T x
   rw [T.lagrangeNodalInterp_apply_of_mem hr p hS hxS]
-  exact (eq_sum_simplexLagrangeFun S hr hp x.1).symm
+  exact (eq_sum_simplexLagrangeFun S hr hp x.val).symm
 
 /-- Global cardinal nodal basis function `φ_z ∈ C(closure Ω, ℝ)` for `z ∈ lagrangeNodeFinset`. -/
 def SimplicialTriangulation.lagrangeNodalBasis (T : SimplicialTriangulation d Ω)
     {r : ℕ} (hr : 1 ≤ r) (z : {z // z ∈ T.lagrangeNodeFinset r}) :
     C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ) :=
-  T.lagrangeNodalInterp hr fun y ↦ by classical exact if y = z.1 then 1 else 0
+  T.lagrangeNodalInterp hr fun y ↦ by classical exact if y = z.val then 1 else 0
 
 /-- Membership of `T.lagrangeNodalBasis hr z` in `T.lagrangeSubmodule r`. -/
 theorem SimplicialTriangulation.lagrangeNodalBasis_mem (T : SimplicialTriangulation d Ω)
@@ -727,13 +734,13 @@ theorem SimplicialTriangulation.lagrangeNodalBasis_mem (T : SimplicialTriangulat
 /-- Kronecker delta `φ_{z₁}(z₂) = δ_{z₁, z₂}` for the global simplicial nodal basis. -/
 theorem SimplicialTriangulation.lagrangeNodalBasis_node (T : SimplicialTriangulation d Ω)
     {r : ℕ} (hr : 1 ≤ r) (z₁ z₂ : {z // z ∈ T.lagrangeNodeFinset r}) :
-    T.lagrangeNodalBasis hr z₁ ⟨z₂.1, T.lagrangeNode_mem_closure z₂.2⟩ =
+    T.lagrangeNodalBasis hr z₁ ⟨z₂.val, T.lagrangeNode_mem_closure z₂.property⟩ =
       if z₁ = z₂ then 1 else 0 := by
   classical
-  rw [SimplicialTriangulation.lagrangeNodalBasis, T.lagrangeNodalInterp_node hr _ z₂.2]
+  rw [SimplicialTriangulation.lagrangeNodalBasis, T.lagrangeNodalInterp_node hr _ z₂.property]
   by_cases h : z₁ = z₂
   · subst h; simp
-  · have hne : z₂.1 ≠ z₁.1 := fun heq ↦ h (Subtype.ext heq.symm)
+  · have hne : z₂.val ≠ z₁.val := fun heq ↦ h (Subtype.ext heq.symm)
     simp [h, hne]
 
 /-- Compact element-patch support: `φ_z` vanishes on cells not containing `z`. -/
@@ -741,8 +748,8 @@ theorem SimplicialTriangulation.lagrangeNodalBasis_eq_zero_of_notMem_cell
     (T : SimplicialTriangulation d Ω) {r : ℕ} (hr : 1 ≤ r)
     (z : {z // z ∈ T.lagrangeNodeFinset r})
     {S : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} (hS : S ∈ T.cells)
-    (hz : ∀ α : MvPolynomial.PrincipalLattice d r, S.principalNode α ≠ z.1)
-    {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))} (hx : x.1 ∈ S.closedInterior) :
+    (hz : ∀ α : MvPolynomial.PrincipalLattice d r, S.principalNode α ≠ z.val)
+    {x : closure (Ω : Set (EuclideanSpace ℝ (Fin d)))} (hx : x.val ∈ S.closedInterior) :
     T.lagrangeNodalBasis hr z x = 0 := by
   classical
   rw [SimplicialTriangulation.lagrangeNodalBasis, T.lagrangeNodalInterp_apply_of_mem hr _ hS hx]
@@ -753,13 +760,13 @@ theorem SimplicialTriangulation.eq_sum_lagrangeNodalBasis (T : SimplicialTriangu
     {r : ℕ} (hr : 1 ≤ r) {v : C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ)}
     (hv : v ∈ T.lagrangeSubmodule r) :
     v = ∑ z : {z // z ∈ T.lagrangeNodeFinset r},
-      v ⟨z.1, T.lagrangeNode_mem_closure z.2⟩ • T.lagrangeNodalBasis hr z := by
+      v ⟨z.val, T.lagrangeNode_mem_closure z.property⟩ • T.lagrangeNodalBasis hr z := by
   classical
   ext x
   obtain ⟨S, hS, hxS⟩ := exists_cell_of_mem_closure T x
   obtain ⟨p, hp, hvp⟩ := hv S hS
-  rw [hvp x hxS, eq_sum_simplexLagrangeFun S hr hp x.1]
-  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+  rw [hvp x hxS, eq_sum_simplexLagrangeFun S hr hp x.val]
+  simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, SimplicialTriangulation.lagrangeNodalBasis,
     T.lagrangeNodalInterp_apply_of_mem hr _ hS hxS]
   simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
@@ -771,7 +778,7 @@ theorem SimplicialTriangulation.eq_sum_lagrangeNodalBasis (T : SimplicialTriangu
     rw [hvp ⟨S.principalNode α, T.lagrangeNode_mem_closure hmem⟩
       (S.principalNode_mem_closedInterior α)]
   · intro z _ hz
-    have hne : S.principalNode α ≠ z.1 := fun h ↦ hz (Subtype.ext h.symm)
+    have hne : S.principalNode α ≠ z.val := fun h ↦ hz (Subtype.ext h.symm)
     simp [hne]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
@@ -780,8 +787,8 @@ theorem SimplicialTriangulation.linearIndependent_lagrangeNodalBasis
     (T : SimplicialTriangulation d Ω) {r : ℕ} (hr : 1 ≤ r) :
     LinearIndependent ℝ (T.lagrangeNodalBasis hr) := by
   refine Fintype.linearIndependent_iff.mpr fun c hc z ↦ ?_
-  have heval := DFunLike.congr_fun hc ⟨z.1, T.lagrangeNode_mem_closure z.2⟩
-  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, ContinuousMap.zero_apply,
+  have heval := DFunLike.congr_fun hc ⟨z.val, T.lagrangeNode_mem_closure z.property⟩
+  simp only [FunLike.coe_sum, FunLike.coe_smul, zero_apply,
     Finset.sum_apply, Pi.smul_apply, smul_eq_mul, T.lagrangeNodalBasis_node hr] at heval
   simpa using heval
 
@@ -795,7 +802,7 @@ instance SimplicialTriangulation.instFiniteDimensionalLagrangeSubmodule
     let φ : {z // z ∈ T.lagrangeNodeFinset (max r 1)} → T.lagrangeSubmodule (max r 1) :=
       fun z ↦ ⟨T.lagrangeNodalBasis hr1 z, T.lagrangeNodalBasis_mem hr1 z⟩
     refine Module.Finite.of_surjective (Fintype.linearCombination ℝ φ) fun ⟨v, hv⟩ ↦
-      ⟨fun z ↦ v ⟨z.1, T.lagrangeNode_mem_closure z.2⟩, Subtype.ext ?_⟩
+      ⟨fun z ↦ v ⟨z.val, T.lagrangeNode_mem_closure z.property⟩, Subtype.ext ?_⟩
     simpa [Fintype.linearCombination_apply, φ] using (T.eq_sum_lagrangeNodalBasis hr1 hv).symm
   exact Module.Finite.of_injective (Submodule.inclusion hsub) (Submodule.inclusion_injective hsub)
 
@@ -811,8 +818,8 @@ theorem SimplicialTriangulation.one_mem_lagrangeSubmodule (T : SimplicialTriangu
 `d ≤ r`. -/
 theorem SimplicialTriangulation.prodCoord_mem_lagrangeSubmodule (T : SimplicialTriangulation d Ω)
     {r : ℕ} (hdr : d ≤ r) :
-    (⟨fun x ↦ ∏ i : Fin d, x.1 i, continuous_finsetProd _ fun i _ ↦
-        (EuclideanSpace.proj i).continuous.comp continuous_subtype_val⟩ :
+    (⟨fun x ↦ ∏ i : Fin d, x.val i, continuous_finsetProd _ fun i _ ↦
+        (EuclideanSpace.proj i).continuous.comp continuous_subtypeVal⟩ :
       C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ)) ∈ T.lagrangeSubmodule r := fun _ _ ↦
   ⟨monomialFun (fun _ : Fin d ↦ 1),
     monomialFun_mem_totalDegreePolySubmodule (by simpa using hdr),

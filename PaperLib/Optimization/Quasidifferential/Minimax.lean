@@ -40,6 +40,11 @@ Pointwise extrema and parametric envelope rules in Demyanov–Rubinov quasidiffe
 - `Optimization.affineLeakyRelu`, `Optimization.hasQuasidifferentialAt_affineLeakyRelu`,
   `Optimization.isInfStationaryAt_affineLeakyRelu_iff_of_inner_add_eq_zero`,
   `Optimization.not_isInfStationaryAt_affineLeakyRelu_of_pos`.
+
+## References
+
+* Vinesha Peiris, Nadezda Sukhorukova, *Nonsmooth Optimisation and neural networks*,
+  arXiv:2503.01860 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,18 +124,20 @@ private lemma isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι)
     (hconv : ∀ k ∈ s, Convex ℝ (C k)) :
     IsCompact (convexHull ℝ (⋃ k ∈ s, C k)) := by
   classical
-  have : ∀ k : s, CompactSpace (C k.1) := fun k ↦ isCompact_iff_compactSpace.mp (hcomp k.1 k.2)
-  have : Nonempty (∀ k : s, C k.1) := ⟨fun k ↦ ⟨(hne k.1 k.2).choose, (hne k.1 k.2).choose_spec⟩⟩
-  let Φ : Convexity.StdSimplex ℝ s × (∀ k : s, C k.1) → E :=
-    fun p ↦ ∑ k : s, p.1.weights k • (p.2 k).1
+  have : ∀ k : s, CompactSpace (C k.val) :=
+    fun k ↦ isCompact_iff_compactSpace.mp (hcomp k.val k.property)
+  have : Nonempty (∀ k : s, C k.val) :=
+    ⟨fun k ↦ ⟨(hne k.val k.property).choose, (hne k.val k.property).choose_spec⟩⟩
+  let Φ : Convexity.StdSimplex ℝ s × (∀ k : s, C k.val) → E :=
+    fun p ↦ ∑ k : s, p.1.weights k • (p.2 k).val
   have hΦ_cont : Continuous Φ := by
     have hw_cont : ∀ k : s,
-        Continuous (fun p : Convexity.StdSimplex ℝ s × (∀ j : s, C j.1) ↦ p.1.weights k) :=
+        Continuous (fun p : Convexity.StdSimplex ℝ s × (∀ j : s, C j.val) ↦ p.1.weights k) :=
       fun k ↦ ((continuous_apply k).comp
         (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ s).continuous).comp continuous_fst
     have hv_cont : ∀ k : s,
-        Continuous (fun p : Convexity.StdSimplex ℝ s × (∀ j : s, C j.1) ↦ (p.2 k).1) :=
-      fun k ↦ continuous_subtype_val.comp ((continuous_apply k).comp continuous_snd)
+        Continuous (fun p : Convexity.StdSimplex ℝ s × (∀ j : s, C j.val) ↦ (p.2 k).val) :=
+      fun k ↦ continuous_subtypeVal.comp ((continuous_apply k).comp continuous_snd)
     fun_prop
   have hrange : Set.range Φ = convexHull ℝ (⋃ k ∈ s, C k) := by
     refine Set.Subset.antisymm ?_ (convexHull_min ?_ ?_)
@@ -140,22 +147,22 @@ private lemma isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι)
         rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)] at ht
       refine (convex_convexHull ℝ (⋃ k ∈ s, C k)).sum_mem
         (fun k _ ↦ w.weights_nonneg k) htot fun k _ ↦ ?_
-      exact subset_convexHull ℝ (⋃ j ∈ s, C j) (Set.mem_biUnion k.2 (c k).2)
+      exact subset_convexHull ℝ (⋃ j ∈ s, C j) (Set.mem_biUnion k.property (c k).property)
     · rintro u hu
       rcases Set.mem_iUnion₂.1 hu with ⟨k₀, hk₀, huC⟩
-      let c₀ : ∀ k : s, C k.1 := Classical.arbitrary _
+      let c₀ : ∀ k : s, C k.val := Classical.arbitrary _
       refine ⟨⟨Convexity.StdSimplex.single ⟨k₀, hk₀⟩, Function.update c₀ ⟨k₀, hk₀⟩ ⟨u, huC⟩⟩, ?_⟩
       simp [Φ, Convexity.StdSimplex.weights_single, Finsupp.single_apply]
     · rintro _ ⟨⟨w₁, c₁⟩, rfl⟩ _ ⟨⟨w₂, c₂⟩, rfl⟩ a b ha hb hab
-      let c₀ : ∀ k : s, C k.1 := Classical.arbitrary _
+      let c₀ : ∀ k : s, C k.val := Classical.arbitrary _
       let w : Convexity.StdSimplex ℝ s := Convexity.convexCombPair a b ha hb hab w₁ w₂
       have hw_apply : ∀ k : s, w.weights k = a * w₁.weights k + b * w₂.weights k := by
         intro k; simp [w, Convexity.StdSimplex.weights_convexCombPair]
-      let c : ∀ k : s, C k.1 := fun k ↦
+      let c : ∀ k : s, C k.val := fun k ↦
         if hk : 0 < w.weights k then
-          ⟨((a * w₁.weights k) / w.weights k) • (c₁ k).1 +
-            ((b * w₂.weights k) / w.weights k) • (c₂ k).1,
-            hconv k.1 k.2 (c₁ k).2 (c₂ k).2
+          ⟨((a * w₁.weights k) / w.weights k) • (c₁ k).val +
+            ((b * w₂.weights k) / w.weights k) • (c₂ k).val,
+            hconv k.val k.property (c₁ k).property (c₂ k).property
               (div_nonneg (mul_nonneg ha (w₁.weights_nonneg k)) hk.le)
               (div_nonneg (mul_nonneg hb (w₂.weights_nonneg k)) hk.le)
               (by
@@ -163,8 +170,8 @@ private lemma isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι)
         else c₀ k
       refine ⟨⟨w, c⟩, ?_⟩
       have hterm : ∀ k : s,
-          w.weights k • (c k).1 =
-            a • (w₁.weights k • (c₁ k).1) + b • (w₂.weights k • (c₂ k).1) := by
+          w.weights k • (c k).val =
+            a • (w₁.weights k • (c₁ k).val) + b • (w₂.weights k • (c₂ k).val) := by
         intro k
         have hw_eq := hw_apply k
         by_cases hk : 0 < w.weights k
@@ -206,14 +213,16 @@ private lemma isLocallyLipschitzAt_finset_sup' {ι : Type*} (s : Finset ι) (hs 
   choose K hK using fun i (hi : i ∈ s) ↦ VariationalAnalysis.isLocallyLipschitzAt_iff.1 (hlip i hi)
   choose hK0 U hU hKlip using fun i (hi : i ∈ s) ↦
     VariationalAnalysis.isLocallyLipschitzWithAt_iff.1 (hK i hi)
-  let Kmax : ℝ := s.attach.sup' hs.attach fun i ↦ K i.1 i.2
+  let Kmax : ℝ := s.attach.sup' hs.attach fun i ↦ K i.val i.property
   have ⟨i₀, hi₀⟩ := hs
   have hKmax0 : 0 ≤ Kmax :=
-    (hK0 i₀ hi₀).trans (Finset.le_sup' (fun j : s ↦ K j.1 j.2) (Finset.mem_attach s ⟨i₀, hi₀⟩))
+    (hK0 i₀ hi₀).trans
+      (Finset.le_sup' (fun j : s ↦ K j.val j.property) (Finset.mem_attach s ⟨i₀, hi₀⟩))
   refine VariationalAnalysis.isLocallyLipschitzAt_iff.2
     ⟨Kmax, VariationalAnalysis.isLocallyLipschitzWithAt_iff.2
-      ⟨hKmax0, ⋂ i : s, U i.1 i.2, iInter_mem.2 fun i ↦ hU i.1 i.2, ?_⟩⟩
-  have hle_one : ∀ a b : E, a ∈ ⋂ i : s, U i.1 i.2 → b ∈ ⋂ i : s, U i.1 i.2 →
+      ⟨hKmax0, ⋂ i : s, U i.val i.property, iInter_mem.2 fun i ↦ hU i.val i.property, ?_⟩⟩
+  have hle_one : ∀ a b : E,
+      a ∈ ⋂ i : s, U i.val i.property → b ∈ ⋂ i : s, U i.val i.property →
       s.sup' hs (fun i ↦ f i a) - s.sup' hs (fun i ↦ f i b) ≤ Kmax * ‖a - b‖ := by
     intro a b ha hb
     rw [Set.mem_iInter] at ha hb
@@ -222,7 +231,7 @@ private lemma isLocallyLipschitzAt_finset_sup' {ι : Type*} (s : Finset ι) (hs 
     have hab : f i a - f i b ≤ K i hi * ‖a - b‖ :=
       (le_abs_self _).trans (hKlip i hi a (ha ⟨i, hi⟩) b (hb ⟨i, hi⟩))
     have hKi : K i hi ≤ Kmax :=
-      Finset.le_sup' (fun j : s ↦ K j.1 j.2) (Finset.mem_attach s ⟨i, hi⟩)
+      Finset.le_sup' (fun j : s ↦ K j.val j.property) (Finset.mem_attach s ⟨i, hi⟩)
     have hmul : K i hi * ‖a - b‖ ≤ Kmax * ‖a - b‖ :=
       mul_le_mul_of_nonneg_right hKi (norm_nonneg _)
     have hsupb : f i b ≤ s.sup' hs (fun j ↦ f j b) := Finset.le_sup' (fun j ↦ f j b) hi
@@ -247,7 +256,7 @@ private lemma finset_sup'_eventuallyEq_activeMaxSet {ι : Type*} (s : Finset ι)
     exact Filter.Eventually.of_forall fun z ↦ by
       change s.sup' hs (fun i ↦ f i z) = R.sup' hR (fun k ↦ f k z)
       simp only [hEq]
-  · have hs' : (s \ R).Nonempty := Finset.nonempty_iff_ne_empty.2 hRs
+  · have hs' : (s \ R).Nonempty := Finset.ne_empty_iff_nonempty.1 hRs
     set M := s.sup' hs (fun i ↦ f i x)
     set M' := (s \ R).sup' hs' (fun j ↦ f j x)
     have hM'lt : M' < M := by
@@ -739,7 +748,7 @@ private lemma isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCo
   have : Nonempty G := hG_ne.to_subtype
   let n : ℕ := Module.finrank ℝ E + 1
   let Φ : Convexity.StdSimplex ℝ (Fin n) × (Fin n → G) → E :=
-    fun p ↦ ∑ j : Fin n, p.1.weights j • (p.2 j).1
+    fun p ↦ ∑ j : Fin n, p.1.weights j • (p.2 j).val
   have hΦ_cont : Continuous Φ := by
     have hw_cont : ∀ j : Fin n,
         Continuous (fun p : Convexity.StdSimplex ℝ (Fin n) × (Fin n → G) ↦ p.1.weights j) :=
@@ -747,8 +756,8 @@ private lemma isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCo
         (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin n)).continuous).comp
         continuous_fst
     have hv_cont : ∀ j : Fin n,
-        Continuous (fun p : Convexity.StdSimplex ℝ (Fin n) × (Fin n → G) ↦ (p.2 j).1) :=
-      fun j ↦ continuous_subtype_val.comp ((continuous_apply j).comp continuous_snd)
+        Continuous (fun p : Convexity.StdSimplex ℝ (Fin n) × (Fin n → G) ↦ (p.2 j).val) :=
+      fun j ↦ continuous_subtypeVal.comp ((continuous_apply j).comp continuous_snd)
     fun_prop
   have hrange : Set.range Φ = convexHull ℝ G := by
     refine Set.Subset.antisymm ?_ fun u hu ↦ ?_
@@ -757,7 +766,7 @@ private lemma isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCo
         have ht := w.total
         rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)] at ht
       exact (convex_convexHull ℝ G).sum_mem (fun j _ ↦ w.weights_nonneg j) htot
-        fun j _ ↦ subset_convexHull ℝ G (v j).2
+        fun j _ ↦ subset_convexHull ℝ G (v j).property
     · rw [convexHull_eq_union] at hu
       simp only [Set.mem_iUnion, exists_prop] at hu
       obtain ⟨t, htG, haff, hut⟩ := hu
@@ -769,15 +778,15 @@ private lemma isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCo
       obtain ⟨α, hα_nonneg, hα_sum, hα_comb⟩ := hut
       let g₀ : G := Classical.arbitrary G
       let wFun : Fin n → ℝ := fun j ↦
-        if hj : ∃ z : t, emb z = j then α hj.choose.1 else 0
+        if hj : ∃ z : t, emb z = j then α hj.choose.val else 0
       let v : Fin n → G := fun j ↦
-        if hj : ∃ z : t, emb z = j then ⟨hj.choose.1, htG hj.choose.2⟩ else g₀
+        if hj : ∃ z : t, emb z = j then ⟨hj.choose.val, htG hj.choose.property⟩ else g₀
       have hw_nonneg : ∀ j : Fin n, 0 ≤ wFun j := by
         intro j; dsimp only [wFun]; split_ifs with hj
-        · exact hα_nonneg _ hj.choose.2
+        · exact hα_nonneg _ hj.choose.property
         · exact le_rfl
       have hw_sum : ∑ j : Fin n, wFun j = 1 := by
-        have hsum_eq : ∑ j : Fin n, wFun j = ∑ z : t, α z.1 := by
+        have hsum_eq : ∑ j : Fin n, wFun j = ∑ z : t, α z.val := by
           rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb)),
             Finset.sum_image (fun z₁ _ z₂ _ h ↦ emb.injective h)]
           · refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -794,16 +803,16 @@ private lemma isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCo
         intro j; exact hw_nonneg j, by
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]; exact hw_sum⟩
       refine ⟨⟨w, v⟩, ?_⟩
-      have hcomb_eq : ∑ j : Fin n, w.weights j • (v j).1 = ∑ z : t, α z.1 • z.1 := by
+      have hcomb_eq : ∑ j : Fin n, w.weights j • (v j).val = ∑ z : t, α z.val • z.val := by
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb)),
           Finset.sum_image (fun z₁ _ z₂ _ h ↦ emb.injective h)]
         · refine Finset.sum_congr rfl fun z _ ↦ ?_
           have hex : ∃ z' : t, emb z' = emb z := ⟨z, rfl⟩
           have hch : hex.choose = z := emb.injective hex.choose_spec
-          have hwz : w.weights (emb z) = α z.1 := by
-            change wFun (emb z) = α z.1
+          have hwz : w.weights (emb z) = α z.val := by
+            change wFun (emb z) = α z.val
             dsimp only [wFun]; rw [dite_eq_left_of_eq_true (eq_true hex), hch]
-          have hvz : (v (emb z)).1 = z.1 := by
+          have hvz : (v (emb z)).val = z.val := by
             dsimp only [v]; rw [dite_eq_left_of_eq_true (eq_true hex), hch]
           rw [hwz, hvz]
         · intro j _ hj_not_img

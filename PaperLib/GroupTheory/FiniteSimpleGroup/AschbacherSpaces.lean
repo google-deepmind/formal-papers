@@ -36,6 +36,11 @@ subgroup classification of finite classical groups:
   `Aschbacher.ClassicalSpaceSpec.classicalSocleSubgroup`,
   `Aschbacher.specialUnitarySubgroup`, `Aschbacher.standardQuadraticForm`,
   `Aschbacher.orthogonalSubgroup`, `Aschbacher.omegaSubgroup`.
+
+## References
+
+* Wei Tang, Yue Zhou, *Equivalence and automorphism groups of two families of maximum scattered
+  linear sets*, arXiv:2212.13037 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -391,29 +396,29 @@ private lemma hermitianAdjoint_mul {n : ℕ} (p f : ℕ) [Fact p.Prime]
 -/
 noncomputable def specialUnitarySubgroup (n p f : ℕ) [Fact p.Prime] :
     Subgroup (Matrix.SpecialLinearGroup (Fin n) (GaloisField p (2 * f))) where
-  carrier := {g | hermitianAdjoint p f g.1 * g.1 = 1}
+  carrier := {g | hermitianAdjoint p f g.val * g.val = 1}
   mul_mem' {a b} ha hb := by
-    change hermitianAdjoint p f (a * b).1 * (a * b).1 = 1
+    change hermitianAdjoint p f (a * b).val * (a * b).val = 1
     rw [Matrix.SpecialLinearGroup.coe_mul, hermitianAdjoint_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (hermitianAdjoint p f a.1), ha, Matrix.one_mul, hb]
+      ← Matrix.mul_assoc (hermitianAdjoint p f a.val), ha, Matrix.one_mul, hb]
   one_mem' := by change hermitianAdjoint p f 1 * 1 = 1; rw [hermitianAdjoint_one, Matrix.one_mul]
   inv_mem' {a} ha := by
-    change hermitianAdjoint p f (a⁻¹).1 * (a⁻¹).1 = 1
-    have hmul : a.1 * (a⁻¹).1 = 1 := by
+    change hermitianAdjoint p f (a⁻¹).val * (a⁻¹).val = 1
+    have hmul : a.val * (a⁻¹).val = 1 := by
       rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel, Matrix.SpecialLinearGroup.coe_one]
-    have hadj : hermitianAdjoint p f (a⁻¹).1 * hermitianAdjoint p f a.1 = 1 := by
+    have hadj : hermitianAdjoint p f (a⁻¹).val * hermitianAdjoint p f a.val = 1 := by
       rw [← hermitianAdjoint_mul, hmul, hermitianAdjoint_one]
-    calc hermitianAdjoint p f (a⁻¹).1 * (a⁻¹).1
-      _ = hermitianAdjoint p f (a⁻¹).1 * (hermitianAdjoint p f a.1 * a.1) * (a⁻¹).1 := by
+    calc hermitianAdjoint p f (a⁻¹).val * (a⁻¹).val
+      _ = hermitianAdjoint p f (a⁻¹).val * (hermitianAdjoint p f a.val * a.val) * (a⁻¹).val := by
           rw [ha, Matrix.mul_one]
-      _ = (hermitianAdjoint p f (a⁻¹).1 * hermitianAdjoint p f a.1) * (a.1 * (a⁻¹).1) := by
+      _ = (hermitianAdjoint p f (a⁻¹).val * hermitianAdjoint p f a.val) * (a.val * (a⁻¹).val) := by
           simp only [Matrix.mul_assoc]
       _ = 1 := by rw [hadj, hmul, Matrix.one_mul]
 
 /-- Membership characterization for `Aschbacher.specialUnitarySubgroup`. -/
 @[simp, grind =] theorem mem_specialUnitarySubgroup_iff {n p f : ℕ} [Fact p.Prime]
     {g : Matrix.SpecialLinearGroup (Fin n) (GaloisField p (2 * f))} :
-    g ∈ specialUnitarySubgroup n p f ↔ hermitianAdjoint p f g.1 * g.1 = 1 := Iff.rfl
+    g ∈ specialUnitarySubgroup n p f ↔ hermitianAdjoint p f g.val * g.val = 1 := Iff.rfl
 
 /-- Canonical reindexing $\mathrm{Fin}\ (m + m) \simeq \mathrm{Fin}\ (2 m)$. -/
 def symplecticFinEquiv (m : ℕ) : Fin (m + m) ≃ Fin (2 * m) := finCongr (Nat.two_mul m).symm

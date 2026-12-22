@@ -10,8 +10,8 @@ public import PaperLib.Analysis.ODE.PlanarEquilibrium
 import PaperLib.Analysis.ODE.LyapunovComparison
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -51,6 +51,11 @@ for vector fields `v : E → E` on an open subset `Ω ⊆ E` of a real normed or
 * `ODE.isLocalUnstableOn_of_chetaev`, `ODE.not_isLocalLyapunovStableOn_of_isLocalUnstableOn`.
 * `ODE.isLocalAsympStableOn_of_hasFDerivAt_hurwitz`, `ODE.isLocalUnstableOn_of_hasFDerivAt_det_neg`,
   `ODE.isOpen_stableBasinOn`.
+
+## References
+
+* Eduardo D. Sontag, *A note on bistability of a two-gene competitive system*, arXiv:2609.27270
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -474,9 +479,9 @@ theorem isLocalUnstableOn_of_chetaev {E : Type*} [NormedAddCommGroup E] [NormedS
     have hpos_mul : 0 < w 0 * Real.exp (-(-c * (τ - 0))) := mul_pos hw0_pos (Real.exp_pos _)
     dsimp [g] at hg_le
     linarith [hw_tau0]
-  have hneg_le : ∀ t ≥ 0, -w t ≤ -w 0 * Real.exp (-(-c) * (t - 0)) := fun t ht ↦
-    le_mul_exp_of_hasDerivWithinAt_le_neg_mul (V := fun s ↦ -w s)
-      (V' := fun s ↦ -(fderiv ℝ V (x s) (v (x s)))) (a := 0) (lam := -c)
+  have hneg_le : ∀ t ≥ 0, -w t ≤ -w 0 * Real.exp (-(-c * (t - 0))) := fun t ht ↦
+    TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := fun s ↦ -w s)
+      (g' := fun s ↦ -(fderiv ℝ V (x s) (v (x s)))) (T := 0) (lam := -c)
       hw_cont.neg (fun s hs' ↦ (hw_deriv s hs').neg)
       (fun s hs' ↦ by
         have hdot := hV_dot (x s) (hx_ball s hs') (hw_pos s hs')
@@ -530,12 +535,12 @@ section LinearizationAndOpenBasin
 private lemma contMDiff_openSubmanifold_field_stab {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {U : Set E} (hU : IsOpen U) {v : E → E} (hv : ContDiffOn ℝ 1 v U) :
     let M : TopologicalSpace.Opens E := ⟨U, hU⟩
-    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
     CMDiff 1 (fun x : M ↦ (⟨x, vM x⟩ : TangentBundle 𝓘(ℝ, E) M)) := by
   intro M vM x
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨contMDiffAt_id, ?_⟩
-  have hv_at : ContDiffAt ℝ 1 v (x : E) := hv.contDiffAt (hU.mem_nhds x.2)
+  have hv_at : ContDiffAt ℝ 1 v (x : E) := hv.contDiffAt (hU.mem_nhds x.property)
   have hcoord :
       (fun y : M ↦
         (trivializationAt E (TangentSpace 𝓘(ℝ, E) : M → Type _) x ⟨y, vM y⟩).2) =ᶠ[𝓝 x]
@@ -576,7 +581,7 @@ private lemma contMDiff_openSubmanifold_field_stab {E : Type*} [NormedAddCommGro
     rw [hmodel, TauCeti.Manifold.tangentSpaceOpenEquiv_apply] at hz2
     exact hz2.symm
   have hv_mdiff : CMDiffAt 1 (fun y : M ↦ v (y : E)) x :=
-    hv_at.contMDiffAt.comp x (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := M) x)
+    hv_at.contMDiffAt.comp x (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := M) x)
   exact hv_mdiff.congr_of_eventuallyEq hcoord
 
 private lemma isMIntegralCurveOn_lift_open_stab {E : Type*} [NormedAddCommGroup E]
@@ -584,7 +589,7 @@ private lemma isMIntegralCurveOn_lift_open_stab {E : Type*} [NormedAddCommGroup 
     (hmem : ∀ t ∈ s, γ t ∈ U) (hderiv : ∀ t ∈ s, HasDerivWithinAt γ (v (γ t)) s t)
     {x₀ : E} (hx₀ : x₀ ∈ U) [DecidablePred (· ∈ U)] :
     let M : TopologicalSpace.Opens E := ⟨U, hU⟩
-    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
     let γM : ℝ → M := fun t ↦ if h : γ t ∈ U then ⟨γ t, h⟩ else ⟨x₀, hx₀⟩
     IsMIntegralCurveOn (I := 𝓘(ℝ, E)) γM vM s := by
   intro M vM γM t ht
@@ -624,7 +629,7 @@ private lemma maximalCurve_open_eqOn_Ici_stab {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {U : Set E} (hU : IsOpen U) {v : E → E}
     (hv : ContDiffOn ℝ 1 v U) {x : ℝ → E} (hx : IsGlobalForwardODESol v U (x 0) x) :
     let M : TopologicalSpace.Opens E := ⟨U, hU⟩
-    let vM : (z : M) → TangentSpace 𝓘(ℝ, E) z := fun z ↦ v z.1
+    let vM : (z : M) → TangentSpace 𝓘(ℝ, E) z := fun z ↦ v z.val
     let x₀M : M := ⟨x 0, hx.mem_domain le_rfl⟩
     Ici (0 : ℝ) ⊆ maximalIntegralCurveInterval (M := M) (I := 𝓘(ℝ, E)) vM x₀M ∧
       EqOn (fun t ↦ ((maximalIntegralCurve (M := M) (I := 𝓘(ℝ, E)) vM x₀M t : M) : E))
@@ -656,8 +661,7 @@ private lemma maximalCurve_open_eqOn_Ici_stab {E : Type*} [NormedAddCommGroup E]
   have heq_Icc : EqOn γM xM (Icc 0 b) :=
     IsMIntegralCurveOn.eqOn_of_isPreconnected (hγM_ic.mono hIcc_sub)
       (hxM_ic.mono Icc_subset_Ici_self) isPreconnected_Icc ⟨le_rfl, hb_pos.le⟩
-      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hvM.contMDiffAt)
-      (maximalIntegralCurve_zero.trans hx0M.symm)
+      (fun _ _ ↦ hvM.contMDiffAt) (maximalIntegralCurve_zero.trans hx0M.symm)
   have hγb : γM b = xM b := heq_Icc ⟨hb_pos.le, le_rfl⟩
   have hIoi_sub : Ioi (-b) ⊆ maximalIntegralCurveInterval (M := M) (I := 𝓘(ℝ, E)) vM (xM b) := by
     simpa [zero_sub] using hxM_ic.Ioi_subset_maximalIntegralCurveInterval_of_Ici hb_pos
@@ -735,7 +739,7 @@ theorem isOpen_stableBasinOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   have hT_ball : dist (x T) p < δ / 2 := hT₀ T (le_max_left _ _)
   let M : TopologicalSpace.Opens E := ⟨Ω, hΩ⟩
-  let vM : (w : M) → TangentSpace 𝓘(ℝ, E) w := fun w ↦ v w.1
+  let vM : (w : M) → TangentSpace 𝓘(ℝ, E) w := fun w ↦ v w.val
   have hvM : CMDiff 1 (fun w : M ↦ (⟨w, vM w⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     contMDiff_openSubmanifold_field_stab hΩ hv
   obtain ⟨hIci, hEq⟩ := maximalCurve_open_eqOn_Ici_stab hΩ hv (hx_sol.apply_zero ▸ hx_sol)
@@ -749,7 +753,7 @@ theorem isOpen_stableBasinOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   have hcontM : ContinuousAt
       (fun q : M × ℝ ↦ ((maximalIntegralCurve (M := M) (I := 𝓘(ℝ, E)) vM q.1 q.2 : M) : E))
       (⟨x₀, hx₀Ω⟩, T) :=
-    continuous_subtype_val.continuousAt.comp
+    continuous_subtypeVal.continuousAt.comp
       (TauCeti.continuousAt_maximalIntegralCurve (I := 𝓘(ℝ, E)) hvM
         (p := (⟨x₀, hx₀Ω⟩, T)) hT_mem_int)
   have hcont_at_T : ContinuousAt
@@ -774,10 +778,10 @@ theorem isOpen_stableBasinOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
       Filter.eventually_of_mem hball_nhds fun z hz ↦
         lt_of_le_of_lt (dist_triangle z (x T) p) (by linarith [Metric.mem_ball.mp hz])
   obtain ⟨U₀, hU₀_sub, hU₀_open, hx₀U₀⟩ := _root_.mem_nhds_iff.mp (hdom_nhds.and hnear_M)
-  have hU_open : IsOpen (Subtype.val '' U₀) := hΩ.isOpenMap_subtype_val U₀ hU₀_open
+  have hU_open : IsOpen (Subtype.val '' U₀) := hΩ.isOpenMap_subtypeVal U₀ hU₀_open
   refine Filter.mem_of_superset (hU_open.mem_nhds ⟨⟨x₀, hx₀Ω⟩, hx₀U₀, rfl⟩) ?_
   rintro y ⟨yM, hyM_U₀, rfl⟩
-  have hy_mem : (yM : E) ∈ Ω := yM.2
+  have hy_mem : (yM : E) ∈ Ω := yM.property
   obtain ⟨γ, hγ_sol⟩ := hglobal (yM : E) hy_mem
   have hγ_sol' : IsGlobalForwardODESol v Ω (γ 0) γ := hγ_sol.apply_zero ▸ hγ_sol
   obtain ⟨hγ_Ici, hγ_Eq⟩ := maximalCurve_open_eqOn_Ici_stab hΩ hv hγ_sol'

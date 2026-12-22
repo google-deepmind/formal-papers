@@ -47,6 +47,12 @@ This module establishes the first-order variational foundations for symmetric su
   `VariationalAnalysis.innerSymmetricSubdiff_neg_abs_zero`,
   `VariationalAnalysis.saddleCusp`,
   `VariationalAnalysis.innerSymmetricSubdiff_saddleCusp_zero_strict_and_nonconvex`.
+
+## References
+
+* Nguyen Quang Huy, Do Sang Kim, Nguyen Van Tuyen, *Strong Second-Order Karush--Kuhn--Tucker
+  Optimality Conditions for Vector Optimization*, arXiv:1612.00142 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

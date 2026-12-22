@@ -99,11 +99,11 @@ theorem over_coordProjectiveSpace :
 instance instIsProperCoordProjectiveSpaceToSpec [Finite ι] :
     IsProper (coordProjectiveSpaceToSpec R ι) := by
   have : Algebra.IsIntegral R (MvPolynomial.homogeneousSubmodule ι R 0) :=
-    Algebra.isIntegral_of_surjective fun x ↦ ⟨x.1.coeff 0, Subtype.ext <| by
+    Algebra.isIntegral_of_surjective fun x ↦ ⟨x.val.coeff 0, Subtype.ext <| by
       rw [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
       exact (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
         ((MvPolynomial.totalDegree_zero_iff_isHomogeneous ι).mpr
-          ((MvPolynomial.mem_homogeneousSubmodule 0 x.1).mp x.2))).symm⟩
+          ((MvPolynomial.mem_homogeneousSubmodule 0 x.val).mp x.property))).symm⟩
   exact Proj.isProper_toSpecCoeff (MvPolynomial.homogeneousSubmodule ι R)
 
 /-- Every variable `Xᵢ` has homogeneous total degree `1` in `R[Xⱼ | j ∈ ι]`. -/
@@ -377,7 +377,7 @@ private theorem bijective_appTop_coordProjectiveSpaceToSpec [Nonempty ι] :
           (Proj.toTwistingSheaf symHom (rfl : (0 : ℤ) = 0) ⊤) ∘ algebraMap R (symHom 0) := by
         ext r : 1; refine Proj.twistingSheaf.ext fun x ↦ ?_
         change (((TauCeti.SymmetricAlgebra.projToSpec R (ι →₀ R)).appTop
-          ((Scheme.ΓSpecIso (.of R)).inv r)).1 x).val =
+          ((Scheme.ΓSpecIso (.of R)).inv r)).val x).val =
           Localization.mk ((algebraMap R (symHom 0) r : SymmetricAlgebra R (ι →₀ R))) 1
         rw [TauCeti.SymmetricAlgebra.projToSpec_def, ← Proj.toSpecCoeff_def,
           SetLike.GradeZero.coe_algebraMap]

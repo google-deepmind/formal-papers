@@ -48,6 +48,12 @@ estimate comparing the dominant Binet term to $3 \cdot 2^{n-2}$ for $2 - k \le n
 - `PaperLib.Real.abs_kGenLucas_binet_sub_three_mul_two_zpow_lt`: exponential proximity of the
   dominant Binet term $f_k(\alpha_k)(2\alpha_k - 1)\alpha_k^{n-1}$ to $3 \cdot 2^{n-2}$ in the
   regime $2 - k \le n < 2^{k/2}$.
+
+## References
+
+* Herbert Batte, Florian Luca, *The Discriminant of the Characteristic Polynomial of the $k$th
+  Fibonacci sequence is not a member of the $k$th Lucas sequence*, arXiv:2504.02514 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

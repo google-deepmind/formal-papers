@@ -31,6 +31,11 @@ Brun pure-sieve weights with their finite Euler-product approximation:
   `Nat.isUpperMoebius_truncatedMoebiusWeight_even`, `Nat.isLowerMoebius_truncatedMoebiusWeight_odd`
 - `Finset.brunPowersetSum`, `Finset.brunTheta`, `Nat.brunPowersetSum_brunInd_true_nonneg`,
   `Nat.brunPowersetSum_brunInd_true_le`, `Nat.le_brunPowersetSum_brunInd_false`
+
+## References
+
+* Yuchen Ding, *A counterexample of two Romanov type conjectures*, arXiv:2205.08511 (2022)
+  (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 namespace Nat

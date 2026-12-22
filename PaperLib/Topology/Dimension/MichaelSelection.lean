@@ -9,9 +9,11 @@ public import PaperLib.Topology.Dimension.CoveringDimension
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+public import Mathlib.Topology.Semicontinuity.Defs
 
 import PaperLib.Topology.Dimension.ZeroDimensional
 import Mathlib.Analysis.Normed.Group.FunctionSeries
+import Mathlib.Topology.Semicontinuity.Hemicontinuity
 import TauCeti.Topology.Separation.ZeroDimensional
 
 /-!
@@ -19,28 +21,22 @@ import TauCeti.Topology.Separation.ZeroDimensional
 
 This module establishes ultraparacompactness (precise pairwise disjoint clopen refinements of
 open covers) for paracompact Hausdorff spaces of Lebesgue covering dimension at most $0$,
-develops lower semicontinuous set-valued maps (`TopologicalSpace.IsLowerSemicontinuousSetValued`),
 proves Ernest Michael's zero-dimensional continuous selection theorem (1956) and its closed-subset
-selection extension corollary under standard Lean axioms, and develops absolute extensors for
-compact Hausdorff zero-dimensional spaces (`TopologicalSpace.IsAbsoluteExtensorForCompactZeroDim`)
-and for spaces of covering dimension at most $0$
-(`TopologicalSpace.IsAbsoluteExtensorForZeroDim`), together with non-degenerate Cantor-cube
-witnesses on $\mathbb{N} \to \mathrm{Bool}$.
+selection extension corollary over Mathlib's `LowerHemicontinuous` under standard Lean axioms, and
+develops absolute extensors for compact Hausdorff zero-dimensional spaces
+(`TopologicalSpace.IsAbsoluteExtensorForCompactZeroDim`) and for spaces of covering dimension at
+most $0$ (`TopologicalSpace.IsAbsoluteExtensorForZeroDim`), together with non-degenerate
+Cantor-cube witnesses on $\mathbb{N} \to \mathrm{Bool}$.
 
 ## Main declarations
 
-- `TopologicalSpace.IsLowerSemicontinuousSetValued`,
-  `TopologicalSpace.isLowerSemicontinuousSetValued_def`,
-  `TopologicalSpace.isLowerSemicontinuousSetValued_iff`,
-  `TopologicalSpace.isLowerSemicontinuousSetValued_iff_forall`,
-  `TopologicalSpace.IsLowerSemicontinuousSetValued.comp_continuous`,
-  `TopologicalSpace.isLowerSemicontinuousSetValued_Icc_of_continuous`: lower semicontinuous
-  set-valued maps, pointwise neighborhood characterization, continuous precomposition, and
-  closed-interval examples.
+- `TopologicalSpace.lowerHemicontinuous_iff_forall`,
+  `TopologicalSpace.lowerHemicontinuous_Icc_of_continuous`: pointwise open-neighborhood
+  characterization and closed-interval examples for Mathlib's `LowerHemicontinuous`.
 - `TopologicalSpace.exists_disjoint_clopen_refinement_of_coveringDim_zero`,
   `TopologicalSpace.exists_disjoint_clopen_refinement_of_compact_zeroDimensional`: precise
   pairwise disjoint clopen refinements of open covers.
-- `TopologicalSpace.exists_continuous_selection_of_isLowerSemicontinuousSetValued`,
+- `TopologicalSpace.exists_continuous_selection_of_lowerHemicontinuous`,
   `TopologicalSpace.exists_continuous_selection_of_isCompletelyMetrizableSpace`,
   `TopologicalSpace.exists_continuous_selection_compact_zeroDimensional`,
   `TopologicalSpace.exists_continuous_selection_extend`: Michael's zero-dimensional continuous
@@ -68,6 +64,11 @@ witnesses on $\mathbb{N} \to \mathrm{Bool}$.
 - `TopologicalSpace.exists_nontrivial_clopen_refinement_cantor`,
   `TopologicalSpace.exists_nontrivial_selection_cantor`: non-vacuity witnesses on
   $\mathbb{N} \to \mathrm{Bool}$.
+
+## References
+
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -76,55 +77,27 @@ open Filter Function Set Topology
 
 namespace TopologicalSpace
 
-section LowerSemicontinuousSetValued
+section LowerHemicontinuous
 
-/-- A set-valued map $\Phi : X \to \mathcal{P}(Y)$ between topological spaces is *lower
-semicontinuous* if $\{x \in X \mid \Phi(x) \cap U \neq \emptyset\}$ is open in $X$ for every open
-subset $U \subseteq Y$. -/
-def IsLowerSemicontinuousSetValued {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (Φ : X → Set Y) : Prop :=
-  ∀ U : Set Y, IsOpen U → IsOpen {x : X | (Φ x ∩ U).Nonempty}
-
-/-- Definitional unfolding of `TopologicalSpace.IsLowerSemicontinuousSetValued`. -/
-theorem isLowerSemicontinuousSetValued_def {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (Φ : X → Set Y) :
-    IsLowerSemicontinuousSetValued Φ =
-      ∀ U : Set Y, IsOpen U → IsOpen {x : X | (Φ x ∩ U).Nonempty} :=
-  propext Iff.rfl
-
-/-- Equivalence characterization of `TopologicalSpace.IsLowerSemicontinuousSetValued`. -/
-@[simp]
-theorem isLowerSemicontinuousSetValued_iff {X Y : Type*} [TopologicalSpace X]
+/-- Pointwise open-neighborhood characterization of lower hemicontinuous set-valued maps. -/
+theorem lowerHemicontinuous_iff_forall {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {Φ : X → Set Y} :
-    IsLowerSemicontinuousSetValued Φ ↔
-      ∀ U : Set Y, IsOpen U → IsOpen {x : X | (Φ x ∩ U).Nonempty} :=
-  iff_of_eq (isLowerSemicontinuousSetValued_def Φ)
-
-/-- Pointwise open-neighborhood characterization of lower semicontinuous set-valued maps. -/
-theorem isLowerSemicontinuousSetValued_iff_forall {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {Φ : X → Set Y} :
-    IsLowerSemicontinuousSetValued Φ ↔
+    LowerHemicontinuous Φ ↔
       ∀ x : X, ∀ y ∈ Φ x, ∀ U : Set Y, IsOpen U → y ∈ U →
         ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ ∀ x' ∈ V, (Φ x' ∩ U).Nonempty := by
+  rw [lowerHemicontinuous_iff_isOpen_inter_nonempty]
   refine ⟨fun h x y hyΦ U hUo hyU ↦
     ⟨{x' : X | (Φ x' ∩ U).Nonempty}, h U hUo, ⟨y, hyΦ, hyU⟩, fun _ hx' ↦ hx'⟩, fun h U hUo ↦ ?_⟩
   refine isOpen_iff_forall_mem_open.mpr fun x ⟨y, hyΦ, hyU⟩ ↦ ?_
   obtain ⟨V, hVo, hxV, hVU⟩ := h x y hyΦ U hUo hyU
   exact ⟨V, hVU, hVo, hxV⟩
 
-/-- Precomposition with a continuous map preserves lower semicontinuity of set-valued maps. -/
-theorem IsLowerSemicontinuousSetValued.comp_continuous {X Y Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace Z] {Φ : Y → Set Z} {f : X → Y}
-    (hΦ : IsLowerSemicontinuousSetValued Φ) (hf : Continuous f) :
-    IsLowerSemicontinuousSetValued (Φ ∘ f) := fun U hUo ↦
-  (hΦ U hUo).preimage hf
-
 /-- A closed-interval set-valued map $x \mapsto [a(x), b(x)]$ with continuous endpoints satisfying
-$a(x) < b(x)$ everywhere is lower semicontinuous. -/
-theorem isLowerSemicontinuousSetValued_Icc_of_continuous {X : Type*} [TopologicalSpace X]
+$a(x) < b(x)$ everywhere is lower hemicontinuous. -/
+theorem lowerHemicontinuous_Icc_of_continuous {X : Type*} [TopologicalSpace X]
     {a b : X → ℝ} (ha : Continuous a) (hb : Continuous b) (hab : ∀ x : X, a x < b x) :
-    IsLowerSemicontinuousSetValued (fun x ↦ Set.Icc (a x) (b x)) := by
-  rw [isLowerSemicontinuousSetValued_iff_forall]
+    LowerHemicontinuous (fun x ↦ Set.Icc (a x) (b x)) := by
+  rw [lowerHemicontinuous_iff_forall]
   intro x y hy U hUo hyU
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hUo y hyU
   let δ : ℝ := min ε ((b x - a x) / 2) / 2
@@ -149,7 +122,7 @@ theorem isLowerSemicontinuousSetValued_Icc_of_continuous {X : Type*} [Topologica
     (isOpen_Iio.preimage ha).inter (isOpen_Ioi.preimage hb), hz_mem, fun x' hx' ↦ ?_⟩
   exact ⟨z, ⟨hx'.1.le, hx'.2.le⟩, hzU⟩
 
-end LowerSemicontinuousSetValued
+end LowerHemicontinuous
 
 section ClopenRefinements
 
@@ -174,7 +147,7 @@ theorem exists_disjoint_clopen_refinement_of_coveringDim_zero {X ι : Type*}
   obtain ⟨H, hHo, hHcov, hHlf, hHG⟩ := precise_refinement G hGo hGcov
   let F : ι → Set X := fun i ↦ ⋃ (x : X) (_ : ix x = i), closure (H x)
   have hFc (i : ι) : IsClosed (F i) := by
-    have hF_eq : F i = ⋃ x : {x : X // ix x = i}, closure (H x.1) := by
+    have hF_eq : F i = ⋃ x : {x : X // ix x = i}, closure (H x.val) := by
       ext y; simp [F]
     rw [hF_eq]
     exact (hHlf.closure.comp_injective Subtype.val_injective).isClosed_iUnion
@@ -200,9 +173,9 @@ theorem exists_disjoint_clopen_refinement_of_coveringDim_zero {X ι : Type*}
     let S : Set X := ⋃ (j : ι) (_ : j < i), C j
     have hSo : IsOpen S := isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (hCc j).isOpen
     have hSc : IsClosed S := by
-      have hS_eq : S = ⋃ j : {j : ι // j < i}, C j.1 := by ext y; simp [S]
+      have hS_eq : S = ⋃ j : {j : ι // j < i}, C j.val := by ext y; simp [S]
       rw [hS_eq]
-      exact (hClf.comp_injective Subtype.val_injective).isClosed_iUnion fun j ↦ (hCc j.1).isClosed
+      exact (hClf.comp_injective Subtype.val_injective).isClosed_iUnion fun j ↦ (hCc j.val).isClosed
     exact (hCc i).diff ⟨hSc, hSo⟩
   refine ⟨W, hW_clopen, fun i ↦ sdiff_subset.trans ((hCV i).trans (hVU i)), ?_, ?_⟩
   · refine eq_univ_of_forall fun x ↦ ?_
@@ -257,17 +230,18 @@ private lemma exists_continuous_of_isOpen_cover {X Y : Type*} [TopologicalSpace 
 /-- **Michael's zero-dimensional selection theorem** (complete metric codomain): every nonempty,
 closed-valued, lower semicontinuous set-valued map from a paracompact Hausdorff space of Lebesgue
 covering dimension at most $0$ into a complete metric space admits a continuous selection. -/
-theorem exists_continuous_selection_of_isLowerSemicontinuousSetValued
+theorem exists_continuous_selection_of_lowerHemicontinuous
     {X Y : Type*} [TopologicalSpace X] [T2Space X] [ParacompactSpace X]
     (hdim : HasCoveringDimLE X 0) [MetricSpace Y] [CompleteSpace Y]
-    {Φ : X → Set Y} (hΦ_lsc : IsLowerSemicontinuousSetValued Φ)
+    {Φ : X → Set Y} (hΦ_lsc : LowerHemicontinuous Φ)
     (hΦ_ne : ∀ x : X, (Φ x).Nonempty) (hΦ_closed : ∀ x : X, IsClosed (Φ x)) :
     ∃ φ : C(X, Y), ∀ x : X, φ x ∈ Φ x := by
   let P (n : ℕ) :=
     {f : C(X, Y) // ∀ x : X, (Φ x ∩ Metric.ball (f x) ((1 / 2 : ℝ) ^ n)).Nonempty}
   have hbase_ex : Nonempty (P 0) := by
     let U : Y → Set X := fun y ↦ {x : X | (Φ x ∩ Metric.ball y ((1 / 2 : ℝ) ^ 0)).Nonempty}
-    have hUo : ∀ y, IsOpen (U y) := fun y ↦ hΦ_lsc _ Metric.isOpen_ball
+    have hUo : ∀ y, IsOpen (U y) := fun y ↦
+      lowerHemicontinuous_iff_isOpen_inter_nonempty.mp hΦ_lsc _ Metric.isOpen_ball
     have hUcov : (⋃ y, U y) = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨y, hyΦ⟩ := hΦ_ne x
       exact mem_iUnion.mpr ⟨y, y, hyΦ, Metric.mem_ball_self (by positivity)⟩
@@ -275,25 +249,26 @@ theorem exists_continuous_selection_of_isLowerSemicontinuousSetValued
     exact ⟨⟨f, hf⟩⟩
   let base : P 0 := Classical.choice hbase_ex
   let stepFn (n : ℕ) (p : P n) :
-      {q : P (n + 1) // ∀ x : X, dist (q.1 x) (p.1 x) < (1 / 2 : ℝ) ^ n} := by
+      {q : P (n + 1) // ∀ x : X, dist (q.val x) (p.val x) < (1 / 2 : ℝ) ^ n} := by
     let U : Y → Set X := fun y ↦
-      p.1 ⁻¹' Metric.ball y ((1 / 2 : ℝ) ^ n) ∩
+      p.val ⁻¹' Metric.ball y ((1 / 2 : ℝ) ^ n) ∩
         {x : X | (Φ x ∩ Metric.ball y ((1 / 2 : ℝ) ^ (n + 1))).Nonempty}
     have hUo : ∀ y, IsOpen (U y) := fun y ↦
-      (Metric.isOpen_ball.preimage p.1.continuous).inter (hΦ_lsc _ Metric.isOpen_ball)
+      (Metric.isOpen_ball.preimage p.val.continuous).inter
+        (lowerHemicontinuous_iff_isOpen_inter_nonempty.mp hΦ_lsc _ Metric.isOpen_ball)
     have hUcov : (⋃ y, U y) = univ := eq_univ_of_forall fun x ↦ by
-      obtain ⟨y, hyΦ, hyball⟩ := p.2 x
+      obtain ⟨y, hyΦ, hyball⟩ := p.property x
       exact mem_iUnion.mpr ⟨y, Metric.mem_ball_comm.mp hyball, y, hyΦ,
         Metric.mem_ball_self (by positivity)⟩
     exact Classical.indefiniteDescription _ <| by
       obtain ⟨f', hf'⟩ := exists_continuous_of_isOpen_cover hdim hUo hUcov
       refine ⟨⟨f', fun x ↦ (hf' x).2⟩, fun x ↦ ?_⟩
       exact Metric.mem_ball_comm.mp (hf' x).1
-  let seq : ∀ n : ℕ, P n := Nat.rec base fun n prev ↦ (stepFn n prev).1
-  let g : ℕ → C(X, Y) := fun n ↦ (seq n).1
+  let seq : ∀ n : ℕ, P n := Nat.rec base fun n prev ↦ (stepFn n prev).val
+  let g : ℕ → C(X, Y) := fun n ↦ (seq n).val
   have hg_step (n : ℕ) (x : X) : dist (g n x) (g (n + 1) x) ≤ (1 / 2 : ℝ) ^ n := by
     rw [dist_comm]
-    exact ((stepFn n (seq n)).2 x).le
+    exact ((stepFn n (seq n)).property x).le
   have hcauchy (x : X) : CauchySeq (fun n ↦ g n x) :=
     cauchySeq_of_dist_le_of_summable (fun n ↦ (1 / 2 : ℝ) ^ n) (fun n ↦ hg_step n x)
       summable_geometric_two
@@ -317,7 +292,7 @@ theorem exists_continuous_selection_of_isLowerSemicontinuousSetValued
   have hφ₀_cont : Continuous φ₀ :=
     hunif.continuous (Frequently.of_forall fun n ↦ (g n).continuous)
   refine ⟨⟨φ₀, hφ₀_cont⟩, fun x ↦ ?_⟩
-  choose y hyΦ hyball using fun n : ℕ ↦ (seq n).2 x
+  choose y hyΦ hyball using fun n : ℕ ↦ (seq n).property x
   have hy_lim : Tendsto y atTop (𝓝 (φ₀ x)) := by
     rw [Metric.tendsto_nhds]
     intro ε hε
@@ -338,11 +313,11 @@ selection. -/
 theorem exists_continuous_selection_of_isCompletelyMetrizableSpace
     {X Y : Type*} [TopologicalSpace X] [T2Space X] [ParacompactSpace X]
     (hdim : HasCoveringDimLE X 0) [TopologicalSpace Y] [IsCompletelyMetrizableSpace Y]
-    {Φ : X → Set Y} (hΦ_lsc : IsLowerSemicontinuousSetValued Φ)
+    {Φ : X → Set Y} (hΦ_lsc : LowerHemicontinuous Φ)
     (hΦ_ne : ∀ x : X, (Φ x).Nonempty) (hΦ_closed : ∀ x : X, IsClosed (Φ x)) :
     ∃ φ : C(X, Y), ∀ x : X, φ x ∈ Φ x := by
   let := upgradeIsCompletelyMetrizable Y
-  exact exists_continuous_selection_of_isLowerSemicontinuousSetValued hdim hΦ_lsc hΦ_ne hΦ_closed
+  exact exists_continuous_selection_of_lowerHemicontinuous hdim hΦ_lsc hΦ_ne hΦ_closed
 
 /-- **Michael's zero-dimensional selection theorem** (compact zero-dimensional domain): every
 nonempty, closed-valued, lower semicontinuous set-valued map from a compact Hausdorff
@@ -350,7 +325,7 @@ zero-dimensional space into a completely metrizable space admits a continuous se
 theorem exists_continuous_selection_compact_zeroDimensional
     {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [ZeroDimensionalSpace X]
     [TopologicalSpace Y] [IsCompletelyMetrizableSpace Y]
-    {Φ : X → Set Y} (hΦ_lsc : IsLowerSemicontinuousSetValued Φ)
+    {Φ : X → Set Y} (hΦ_lsc : LowerHemicontinuous Φ)
     (hΦ_ne : ∀ x : X, (Φ x).Nonempty) (hΦ_closed : ∀ x : X, IsClosed (Φ x)) :
     ∃ φ : C(X, Y), ∀ x : X, φ x ∈ Φ x :=
   exists_continuous_selection_of_isCompletelyMetrizableSpace
@@ -363,9 +338,9 @@ completely metrizable space extends to a global continuous selection $\varphi : 
 theorem exists_continuous_selection_extend
     {X Y : Type*} [TopologicalSpace X] [T2Space X] [ParacompactSpace X]
     (hdim : HasCoveringDimLE X 0) [TopologicalSpace Y] [IsCompletelyMetrizableSpace Y]
-    {Φ : X → Set Y} (hΦ_lsc : IsLowerSemicontinuousSetValued Φ)
+    {Φ : X → Set Y} (hΦ_lsc : LowerHemicontinuous Φ)
     (hΦ_ne : ∀ x : X, (Φ x).Nonempty) (hΦ_closed : ∀ x : X, IsClosed (Φ x))
-    {s : Set X} (hs : IsClosed s) {f : C(s, Y)} (hf : ∀ x : s, f x ∈ Φ x.1) :
+    {s : Set X} (hs : IsClosed s) {f : C(s, Y)} (hf : ∀ x : s, f x ∈ Φ x.val) :
     ∃ φ : C(X, Y), (∀ x : X, φ x ∈ Φ x) ∧ φ.restrict s = f := by
   classical
   let := upgradeIsCompletelyMetrizable Y
@@ -380,8 +355,8 @@ theorem exists_continuous_selection_extend
     split_ifs with hx
     · exact isClosed_singleton
     · exact hΦ_closed x
-  have hΨ_lsc : IsLowerSemicontinuousSetValued Ψ := by
-    rw [isLowerSemicontinuousSetValued_iff_forall]
+  have hΨ_lsc : LowerHemicontinuous Ψ := by
+    rw [lowerHemicontinuous_iff_forall]
     intro x y hy U hUo hyU
     by_cases hx : x ∈ s
     · have hy_eq : y = f ⟨x, hx⟩ := by
@@ -394,7 +369,7 @@ theorem exists_continuous_selection_extend
         change f ⟨x, hx⟩ ∈ U
         exact hy_eq ▸ hyU
       obtain ⟨V₂, hV₂o, hxV₂, hV₂U⟩ :=
-        isLowerSemicontinuousSetValued_iff_forall.mp hΦ_lsc x y (hy_eq ▸ hf ⟨x, hx⟩) U hUo hyU
+        lowerHemicontinuous_iff_forall.mp hΦ_lsc x y (hy_eq ▸ hf ⟨x, hx⟩) U hUo hyU
       refine ⟨V₁ ∩ V₂, hV₁o.inter hV₂o, ⟨hxV₁, hxV₂⟩, fun x' ⟨hx'₁, hx'₂⟩ ↦ ?_⟩
       by_cases hx' : x' ∈ s
       · have hmem : (⟨x', hx'⟩ : s) ∈ f ⁻¹' U := by rw [← hV₁s]; exact hx'₁
@@ -404,20 +379,20 @@ theorem exists_continuous_selection_extend
     · have hyΦ : y ∈ Φ x := by
         rwa [show Ψ x = Φ x from dite_eq_right hx] at hy
       obtain ⟨V, hVo, hxV, hVU⟩ :=
-        isLowerSemicontinuousSetValued_iff_forall.mp hΦ_lsc x y hyΦ U hUo hyU
+        lowerHemicontinuous_iff_forall.mp hΦ_lsc x y hyΦ U hUo hyU
       refine ⟨V ∩ sᶜ, hVo.inter hs.isOpen_compl, ⟨hxV, hx⟩, fun x' ⟨hx'V, hx's⟩ ↦ ?_⟩
       rw [show Ψ x' = Φ x' from dite_eq_right hx's]
       exact hVU x' hx'V
   obtain ⟨φ, hφ⟩ :=
-    exists_continuous_selection_of_isLowerSemicontinuousSetValued hdim hΨ_lsc hΨ_ne hΨ_closed
+    exists_continuous_selection_of_lowerHemicontinuous hdim hΨ_lsc hΨ_ne hΨ_closed
   refine ⟨φ, fun x ↦ ?_, ContinuousMap.ext fun x ↦ ?_⟩
   · have hx := hφ x
     by_cases hxs : x ∈ s
     · rw [show Ψ x = {f ⟨x, hxs⟩} from dite_eq_left hxs] at hx
       exact (mem_singleton_iff.mp hx).symm ▸ hf ⟨x, hxs⟩
     · rwa [show Ψ x = Φ x from dite_eq_right hxs] at hx
-  · have hx := hφ x.1
-    rw [show Ψ x.1 = {f x} from dite_eq_left x.2] at hx
+  · have hx := hφ x.val
+    rw [show Ψ x.val = {f x} from dite_eq_left x.property] at hx
     exact mem_singleton_iff.mp hx
 
 end MichaelSelection
@@ -453,8 +428,8 @@ theorem IsAbsoluteExtensorForCompactZeroDim.of_homeomorph {X Y : Type v} [Topolo
     [TopologicalSpace Y] (hX : IsAbsoluteExtensorForCompactZeroDim.{v, w} X) (e : X ≃ₜ Y) :
     IsAbsoluteExtensorForCompactZeroDim.{v, w} Y := by
   intro Z _ _ _ _ s hs f
-  obtain ⟨F, hF⟩ := hX Z s hs ((e.symm : C(Y, X)).comp f)
-  refine ⟨(e : C(X, Y)).comp F, ContinuousMap.ext fun x ↦ ?_⟩
+  obtain ⟨F, hF⟩ := hX Z s hs (e.symm.toContinuousMap.comp f)
+  refine ⟨e.toContinuousMap.comp F, ContinuousMap.ext fun x ↦ ?_⟩
   have hx := DFunLike.congr_fun hF x
   simpa [ContinuousMap.restrict_apply] using congrArg e hx
 
@@ -503,16 +478,8 @@ theorem isAbsoluteExtensorForCompactZeroDim_of_isCompletelyMetrizableSpace
   intro Z _ _ _ _ s hs f
   have hdim : HasCoveringDimLE Z 0 :=
     hasCoveringDimLE_zero_of_lindelofSpace_zeroDimensionalSpace Z
-  have h_lsc : IsLowerSemicontinuousSetValued (fun _ : Z ↦ (Set.univ : Set Y)) := by
-    intro U _
-    by_cases hne : U.Nonempty
-    · have heq : {z : Z | ((Set.univ : Set Y) ∩ U).Nonempty} = Set.univ := by
-        ext z; simpa using hne
-      rw [heq]; exact isOpen_univ
-    · have heq : {z : Z | ((Set.univ : Set Y) ∩ U).Nonempty} = ∅ := by
-        ext z; simpa using hne
-      rw [heq]; exact isOpen_empty
-  obtain ⟨F, -, hF⟩ := exists_continuous_selection_extend hdim h_lsc
+  obtain ⟨F, -, hF⟩ := exists_continuous_selection_extend hdim
+    (LowerHemicontinuous.const : LowerHemicontinuous (fun _ : Z ↦ (Set.univ : Set Y)))
     (fun _ ↦ Set.univ_nonempty) (fun _ ↦ isClosed_univ) hs (f := f) (fun _ ↦ trivial)
   exact ⟨F, hF⟩
 
@@ -557,8 +524,8 @@ theorem IsAbsoluteExtensorForZeroDim.of_homeomorph {X Y : Type v} [TopologicalSp
     [TopologicalSpace Y] (hX : IsAbsoluteExtensorForZeroDim.{v, w} X) (e : X ≃ₜ Y) :
     IsAbsoluteExtensorForZeroDim.{v, w} Y := by
   intro Z _ hdim s hs f
-  obtain ⟨F, hF⟩ := hX Z hdim s hs ((e.symm : C(Y, X)).comp f)
-  refine ⟨(e : C(X, Y)).comp F, ContinuousMap.ext fun x ↦ ?_⟩
+  obtain ⟨F, hF⟩ := hX Z hdim s hs (e.symm.toContinuousMap.comp f)
+  refine ⟨e.toContinuousMap.comp F, ContinuousMap.ext fun x ↦ ?_⟩
   have hx := DFunLike.congr_fun hF x
   simpa [ContinuousMap.restrict_apply] using congrArg e hx
 
@@ -603,7 +570,7 @@ theorem isAbsoluteExtensorForZeroDim_bool :
     exact IsClosed.union (by split_ifs; exacts [hUc.isClosed, isClosed_empty])
       (by split_ifs; exacts [hUc.compl.isClosed, isClosed_empty])
   refine ⟨⟨fun z ↦ decide (z ∈ U), hcont⟩, ContinuousMap.ext fun x ↦ ?_⟩
-  change decide (x.1 ∈ U) = f x
+  change decide (x.val ∈ U) = f x
   cases hfx : f x
   · exact decide_eq_false (fun hxU ↦ Set.disjoint_left.mp hUF hxU ⟨x, hfx, rfl⟩)
   · exact decide_eq_true (hTU ⟨x, hfx, rfl⟩)
@@ -672,11 +639,11 @@ theorem exists_nontrivial_selection_cantor :
       (∀ x : ℕ → Bool, (Φ x).Nonempty ∧ IsClosed (Φ x) ∧
         ∃ y₁ ∈ Φ x, ∃ y₂ ∈ Φ x, y₁ ≠ y₂) ∧
       (∃ x₁ x₂ : ℕ → Bool, Φ x₁ ≠ Φ x₂) ∧
-      IsLowerSemicontinuousSetValued Φ ∧
+      LowerHemicontinuous Φ ∧
       ∃ φ : C(ℕ → Bool, ℝ), ∀ x : ℕ → Bool, φ x ∈ Φ x := by
   let Φ : (ℕ → Bool) → Set ℝ := fun x ↦ Set.Icc (cantorReal x) (cantorReal x + 1)
-  have hΦ_lsc : IsLowerSemicontinuousSetValued Φ :=
-    isLowerSemicontinuousSetValued_Icc_of_continuous continuous_cantorReal
+  have hΦ_lsc : LowerHemicontinuous Φ :=
+    lowerHemicontinuous_Icc_of_continuous continuous_cantorReal
       (continuous_cantorReal.add continuous_const) fun x ↦ lt_add_one (cantorReal x)
   have hΦ_ne (x : ℕ → Bool) : (Φ x).Nonempty := ⟨cantorReal x, le_rfl, (lt_add_one _).le⟩
   have hΦ_closed (x : ℕ → Bool) : IsClosed (Φ x) := isClosed_Icc

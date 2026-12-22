@@ -43,6 +43,11 @@ $\mathbb{E}_Y[D] = 2 N (N + 1) H_N - 4 N^2$.
   `PhylogeneticTree.sackinIndex`, `PhylogeneticTree.expectedSackinIndex`,
   `PhylogeneticTree.totalLeafDist`, `PhylogeneticTree.expectedTotalLeafDist`:
   Yule normalization, leaf-pair symmetry, and expected Sackin and total path-distance formulas.
+
+## References
+
+* Gabriel Cardona, Arnau Mir, Francesc Rossello, *The expected value under the Yule model of the
+  squared path-difference distance*, arXiv:1203.2503 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -507,7 +512,8 @@ instance instDecidableEqSubPhylogeneticTree (S : Finset ℕ) :
     {t : BinaryTreeShape ℕ // t.IsCanonical ∧ t.leafLabels.Nodup ∧ t.leafLabels.toFinset = S})
 
 @[ext]
-theorem subPhylogeneticTree_ext {S : Finset ℕ} {T₁ T₂ : SubPhylogeneticTree S} (h : T₁.1 = T₂.1) :
+theorem subPhylogeneticTree_ext {S : Finset ℕ} {T₁ T₂ : SubPhylogeneticTree S} (h : T₁.val =
+    T₂.val) :
     T₁ = T₂ := Subtype.ext h
 
 instance instFintypeSubPhylogeneticTree (S : Finset ℕ) : Fintype (SubPhylogeneticTree S) :=
@@ -545,10 +551,10 @@ private theorem projectFromSub_embedToSub (S : Finset ℕ) {m : ℕ} (hS : S.car
 private theorem embedToSub_projectFromSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1) {y : ℕ}
     (hy : y ∈ S) : embedToSub S hS (projectFromSub S hS y) = y := by
   let i : Fin (m + 1) := (S.orderIsoOfFin hS).symm ⟨y, hy⟩
-  have hproj : projectFromSub S hS y = i.1 + 1 := by simp [projectFromSub, hy, i]
-  have hb : 1 ≤ i.1 + 1 ∧ i.1 + 1 ≤ m + 1 := ⟨by omega, by omega⟩
+  have hproj : projectFromSub S hS y = i.val + 1 := by simp [projectFromSub, hy, i]
+  have hb : 1 ≤ i.val + 1 ∧ i.val + 1 ≤ m + 1 := ⟨by omega, by omega⟩
   rw [hproj]; simp only [embedToSub, hb, and_self, ↓reduceDIte]
-  have hi : (⟨i.1 + 1 - 1, by omega⟩ : Fin (m + 1)) = i := by ext; simp
+  have hi : (⟨i.val + 1 - 1, by omega⟩ : Fin (m + 1)) = i := by ext; simp
   rw [hi, ← S.coe_orderIsoOfFin_apply hS i]; simp [i]
 
 private theorem embedToSub_injOn (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1) {x y : ℕ}
@@ -589,15 +595,15 @@ element subset `S ⊆ ℕ`. -/
       · rw [List.toFinset_card_of_nodup hnodup, BinaryTreeShape.leafLabels_mapLabels,
           List.length_map, T.length_leafLabels, hS]⟩
   invFun U :=
-    ⟨U.1.mapLabels (projectFromSub S hS), by
-      rcases U.2 with ⟨hcanU, hnodupU, hsetU⟩
-      have hsubU : ∀ y ∈ U.1.leafLabels, y ∈ S := fun _ hy ↦ hsetU ▸ List.mem_toFinset.mpr hy
-      have hnodup : (U.1.mapLabels (projectFromSub S hS)).leafLabels.Nodup := by
+    ⟨U.val.mapLabels (projectFromSub S hS), by
+      rcases U.property with ⟨hcanU, hnodupU, hsetU⟩
+      have hsubU : ∀ y ∈ U.val.leafLabels, y ∈ S := fun _ hy ↦ hsetU ▸ List.mem_toFinset.mpr hy
+      have hnodup : (U.val.mapLabels (projectFromSub S hS)).leafLabels.Nodup := by
         rw [BinaryTreeShape.leafLabels_mapLabels]
         refine hnodupU.map_on fun a ha b hb heq ↦ ?_
         have h1 := embedToSub_projectFromSub S hS (hsubU a ha)
         rw [heq, embedToSub_projectFromSub S hS (hsubU b hb)] at h1; exact h1.symm
-      have hset : (U.1.mapLabels (projectFromSub S hS)).leafLabels.toFinset =
+      have hset : (U.val.mapLabels (projectFromSub S hS)).leafLabels.toFinset =
           Finset.Icc 1 (m + 1) := by
         apply Finset.eq_of_subset_of_card_le
         · intro x hx
@@ -605,7 +611,7 @@ element subset `S ⊆ ℕ`. -/
           rcases hx with ⟨y, hy, rfl⟩
           have hyS := hsubU y hy
           simp only [projectFromSub, hyS, ↓reduceDIte, Finset.mem_Icc]; exact ⟨by omega, by omega⟩
-        · have hlenU : U.1.leafLabels.length = m + 1 := by
+        · have hlenU : U.val.leafLabels.length = m + 1 := by
             rw [← List.toFinset_card_of_nodup hnodupU, hsetU, hS]
           rw [List.toFinset_card_of_nodup hnodup, BinaryTreeShape.leafLabels_mapLabels,
             List.length_map, hlenU, Nat.card_Icc]; omega
@@ -623,29 +629,29 @@ element subset `S ⊆ ℕ`. -/
     ext; dsimp only
     rw [← BinaryTreeShape.mapLabels_comp]
     exact (BinaryTreeShape.mapLabels_congr fun y hy ↦
-      embedToSub_projectFromSub S hS (U.2.2.2 ▸ List.mem_toFinset.mpr hy)).trans
+      embedToSub_projectFromSub S hS (U.property.2.2 ▸ List.mem_toFinset.mpr hy)).trans
       (BinaryTreeShape.mapLabels_id _)
 
 @[simp]
 theorem relabelToSub_apply_val (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
     (T : PhylogeneticTree m) :
-    (relabelToSub S hS T).1 =
+    (relabelToSub S hS T).val =
       T.val.mapLabels (fun x ↦
         if hx : 1 ≤ x ∧ x ≤ m + 1 then S.orderEmbOfFin hS ⟨x - 1, by omega⟩ else 0) := rfl
 
 theorem yuleInternalProd_relabelToSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
     (T : PhylogeneticTree m) :
-    (relabelToSub S hS T).1.yuleInternalProd = T.val.yuleInternalProd := by
+    (relabelToSub S hS T).val.yuleInternalProd = T.val.yuleInternalProd := by
   simp
 
 @[simp]
 theorem yuleInternalProd_relabelToSub_symm (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
     (U : SubPhylogeneticTree S) :
-    ((relabelToSub S hS).symm U).val.yuleInternalProd = U.1.yuleInternalProd := by
+    ((relabelToSub S hS).symm U).val.yuleInternalProd = U.val.yuleInternalProd := by
   simpa using (yuleInternalProd_relabelToSub S hS ((relabelToSub S hS).symm U)).symm
 
 theorem numBranches_relabelToSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
-    (T : PhylogeneticTree m) : (relabelToSub S hS T).1.numBranches = m := by
+    (T : PhylogeneticTree m) : (relabelToSub S hS T).val.numBranches = m := by
   simp
 
 theorem numBranches_relabelToSub_symm (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
@@ -654,7 +660,7 @@ theorem numBranches_relabelToSub_symm (S : Finset ℕ) {m : ℕ} (hS : S.card = 
 
 theorem leafDepth_relabelToSub_orderEmbOfFin (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
     (T : PhylogeneticTree m) (i : Fin (m + 1)) :
-    (relabelToSub S hS T).1.leafDepth (S.orderEmbOfFin hS i) = T.leafDepth ((i : ℕ) + 1) := by
+    (relabelToSub S hS T).val.leafDepth (S.orderEmbOfFin hS i) = T.leafDepth ((i : ℕ) + 1) := by
   have hb : 1 ≤ (i : ℕ) + 1 ∧ (i : ℕ) + 1 ≤ m + 1 := ⟨by omega, by omega⟩
   have hemb : embedToSub S hS ((i : ℕ) + 1) = S.orderEmbOfFin hS i := by simp [embedToSub, hb]
   change (T.val.mapLabels (embedToSub S hS)).leafDepth (S.orderEmbOfFin hS i) = _
@@ -665,7 +671,7 @@ theorem leafDepth_relabelToSub_orderEmbOfFin (S : Finset ℕ) {m : ℕ} (hS : S.
 
 theorem leafDist_relabelToSub_orderEmbOfFin (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
     (T : PhylogeneticTree m) (i j : Fin (m + 1)) :
-    (relabelToSub S hS T).1.leafDist (S.orderEmbOfFin hS i) (S.orderEmbOfFin hS j) =
+    (relabelToSub S hS T).val.leafDist (S.orderEmbOfFin hS i) (S.orderEmbOfFin hS j) =
       T.leafDist ((i : ℕ) + 1) ((j : ℕ) + 1) := by
   have hbi : 1 ≤ (i : ℕ) + 1 ∧ (i : ℕ) + 1 ≤ m + 1 := ⟨by omega, by omega⟩
   have hbj : 1 ≤ (j : ℕ) + 1 ∧ (j : ℕ) + 1 ≤ m + 1 := ⟨by omega, by omega⟩
@@ -679,7 +685,7 @@ theorem leafDist_relabelToSub_orderEmbOfFin (S : Finset ℕ) {m : ℕ} (hS : S.c
       (T.mem_leafLabels_iff.mp hb')) (T.mem_leafLabels_iff.mpr hbi) (T.mem_leafLabels_iff.mpr hbj)
 
 theorem sackinIndex_relabelToSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
-    (T : PhylogeneticTree m) : (relabelToSub S hS T).1.sackinIndex = T.val.sackinIndex := by
+    (T : PhylogeneticTree m) : (relabelToSub S hS T).val.sackinIndex = T.val.sackinIndex := by
   change (T.val.mapLabels (embedToSub S hS)).sackinIndex = _
   simp only [BinaryTreeShape.sackinIndex_def, BinaryTreeShape.leafLabels_mapLabels, List.map_map]
   congr 1; refine List.map_congr_left fun a ha ↦ ?_
@@ -688,8 +694,9 @@ theorem sackinIndex_relabelToSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1
       (T.mem_leafLabels_iff.mp hy)) ha
 
 theorem totalLeafDist_relabelToSub (S : Finset ℕ) {m : ℕ} (hS : S.card = m + 1)
-    (T : PhylogeneticTree m) : (relabelToSub S hS T).1.totalLeafDist = T.val.totalLeafDist := by
-  have hset : (relabelToSub S hS T).1.leafLabels.toFinset = S := (relabelToSub S hS T).2.2.2
+    (T : PhylogeneticTree m) : (relabelToSub S hS T).val.totalLeafDist = T.val.totalLeafDist := by
+  have hset : (relabelToSub S hS T).val.leafLabels.toFinset = S :=
+      (relabelToSub S hS T).property.2.2
   rw [BinaryTreeShape.totalLeafDist_def, BinaryTreeShape.totalLeafDist_def, hset,
     T.toFinset_leafLabels]
   refine (Finset.sum_bij (fun a _ ↦ embedToSub S hS a)
@@ -756,20 +763,20 @@ theorem yuleProb_one (T : PhylogeneticTree 1) : T.yuleProb = 1 := by
 phylogenetic tree of order `n + 1`. -/
 theorem isPhylogeneticTree_symmBranch_sub {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 (n + 2))
     (T₁ : SubPhylogeneticTree S) (T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S)) :
-    IsPhylogeneticTree (n + 1) (BinaryTreeShape.symmBranch T₁.1 T₂.1) := by
-  rcases T₁.2 with ⟨hc₁, hd₁, hs₁⟩
-  rcases T₂.2 with ⟨hc₂, hd₂, hs₂⟩
-  have hdisj : Disjoint T₁.1.leafLabels.toFinset T₂.1.leafLabels.toFinset := by
+    IsPhylogeneticTree (n + 1) (BinaryTreeShape.symmBranch T₁.val T₂.val) := by
+  rcases T₁.property with ⟨hc₁, hd₁, hs₁⟩
+  rcases T₂.property with ⟨hc₂, hd₂, hs₂⟩
+  have hdisj : Disjoint T₁.val.leafLabels.toFinset T₂.val.leafLabels.toFinset := by
     rw [hs₁, hs₂]; exact disjoint_sdiff_self_right
-  have hne : T₁.1.minLabel ≠ T₂.1.minLabel := fun h ↦ Finset.disjoint_left.mp hdisj
-    (List.mem_toFinset.mpr T₁.1.minLabel_mem_leafLabels)
-    (h ▸ List.mem_toFinset.mpr T₂.1.minLabel_mem_leafLabels)
-  have hnodup : (BinaryTreeShape.symmBranch T₁.1 T₂.1).leafLabels.Nodup := by
-    rw [(BinaryTreeShape.sameNonplanarTree_symmBranch T₁.1 T₂.1).nodup_leafLabels_iff,
+  have hne : T₁.val.minLabel ≠ T₂.val.minLabel := fun h ↦ Finset.disjoint_left.mp hdisj
+    (List.mem_toFinset.mpr T₁.val.minLabel_mem_leafLabels)
+    (h ▸ List.mem_toFinset.mpr T₂.val.minLabel_mem_leafLabels)
+  have hnodup : (BinaryTreeShape.symmBranch T₁.val T₂.val).leafLabels.Nodup := by
+    rw [(BinaryTreeShape.sameNonplanarTree_symmBranch T₁.val T₂.val).nodup_leafLabels_iff,
       BinaryTreeShape.leafLabels_branch, List.nodup_append]
     exact ⟨hd₁, hd₂, fun a ha b hb hab ↦
       Finset.disjoint_left.mp hdisj (List.mem_toFinset.mpr ha) (hab ▸ List.mem_toFinset.mpr hb)⟩
-  have hset : (BinaryTreeShape.symmBranch T₁.1 T₂.1).leafLabels.toFinset =
+  have hset : (BinaryTreeShape.symmBranch T₁.val T₂.val).leafLabels.toFinset =
       Finset.Icc 1 (n + 2) := by
     rw [BinaryTreeShape.toFinset_leafLabels_symmBranch, hs₁, hs₂]
     exact Finset.union_sdiff_of_subset hS
@@ -794,7 +801,7 @@ theorem card_sdiff_sub_eq_pred_add_one {n k : ℕ} (hk : k ∈ Finset.Icc 1 (n +
 theorem yuleProb_symmBranch_sub {n k : ℕ} (hk : k ∈ Finset.Icc 1 (n + 1))
     {S : Finset ℕ} (hS : S ∈ (Finset.Icc 1 (n + 2)).powersetCard k)
     (T₁ : SubPhylogeneticTree S) (T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S)) :
-    (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
+    (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
       (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp hS).1 T₁ T₂)).yuleProb =
       (2 / (((n + 1 : ℚ)) * ((Nat.choose (n + 2) k : ℚ)))) *
         ((relabelToSub S (card_sub_eq_pred_add_one hk hS)).symm T₁).yuleProb *
@@ -805,18 +812,18 @@ theorem yuleProb_symmBranch_sub {n k : ℕ} (hk : k ∈ Finset.Icc 1 (n + 1))
   set hR := card_sdiff_sub_eq_pred_add_one hk hS
   set U₁ := (relabelToSub S hL).symm T₁
   set U₂ := (relabelToSub (Finset.Icc 1 (n + 2) \ S) hR).symm T₂
-  have hP₁ : T₁.1.yuleInternalProd = U₁.val.yuleInternalProd :=
+  have hP₁ : T₁.val.yuleInternalProd = U₁.val.yuleInternalProd :=
     (yuleInternalProd_relabelToSub_symm S hL T₁).symm
-  have hP₂ : T₂.1.yuleInternalProd = U₂.val.yuleInternalProd :=
+  have hP₂ : T₂.val.yuleInternalProd = U₂.val.yuleInternalProd :=
     (yuleInternalProd_relabelToSub_symm _ hR T₂).symm
-  have hb₁ : T₁.1.numBranches = k - 1 := by
+  have hb₁ : T₁.val.numBranches = k - 1 := by
     have h := numBranches_relabelToSub S hL ((relabelToSub S hL).symm T₁)
     rwa [Equiv.apply_symm_apply] at h
-  have hb₂ : T₂.1.numBranches = n + 1 - k := by
+  have hb₂ : T₂.val.numBranches = n + 1 - k := by
     have h := numBranches_relabelToSub (Finset.Icc 1 (n + 2) \ S) hR
       ((relabelToSub (Finset.Icc 1 (n + 2) \ S) hR).symm T₂)
     rwa [Equiv.apply_symm_apply] at h
-  have hprod : (BinaryTreeShape.symmBranch T₁.1 T₂.1).yuleInternalProd =
+  have hprod : (BinaryTreeShape.symmBranch T₁.val T₂.val).yuleInternalProd =
       (n + 1) * U₁.val.yuleInternalProd * U₂.val.yuleInternalProd := by
     rw [BinaryTreeShape.yuleInternalProd_symmBranch, hb₁, hb₂, hP₁, hP₂]
     have hsum : (k - 1) + (n + 1 - k) + 1 = n + 1 := by omega
@@ -850,31 +857,34 @@ theorem two_mul_sum_succ {n : ℕ} (F : PhylogeneticTree (n + 1) → ℚ) :
     2 * ∑ T : PhylogeneticTree (n + 1), F T =
       ∑ k ∈ Finset.Icc 1 (n + 1),
         ∑ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k).attach,
-          ∑ T₁ : SubPhylogeneticTree S.1,
-            ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-              F (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-                (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)) := by
-  let Ω := Σ k : Finset.Icc 1 (n + 1), Σ S : ((Finset.Icc 1 (n + 2)).powersetCard k.1),
-    SubPhylogeneticTree S.1 × SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1)
+          ∑ T₁ : SubPhylogeneticTree S.val,
+            ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+              F (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+                (isPhylogeneticTree_symmBranch_sub
+                    (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)) := by
+  let Ω := Σ k : Finset.Icc 1 (n + 1), Σ S : ((Finset.Icc 1 (n + 2)).powersetCard k.val),
+    SubPhylogeneticTree S.val × SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val)
   let π : Ω → PhylogeneticTree (n + 1) := fun ω ↦
-    mk (BinaryTreeShape.symmBranch ω.2.2.1.1 ω.2.2.2.1)
-      (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp ω.2.1.2).1 ω.2.2.1 ω.2.2.2)
+    mk (BinaryTreeShape.symmBranch ω.2.2.1.val ω.2.2.2.val)
+      (isPhylogeneticTree_symmBranch_sub
+          (Finset.mem_powersetCard.mp ω.2.1.property).1 ω.2.2.1 ω.2.2.2)
   have hsumΩ : ∑ ω : Ω, F (π ω) =
       ∑ k ∈ Finset.Icc 1 (n + 1),
         ∑ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k).attach,
-          ∑ T₁ : SubPhylogeneticTree S.1,
-            ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-              F (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-                (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)) := by
+          ∑ T₁ : SubPhylogeneticTree S.val,
+            ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+              F (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+                (isPhylogeneticTree_symmBranch_sub
+                    (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)) := by
     dsimp only [Ω, π]
     rw [Fintype.sum_sigma]
     simp only [Fintype.sum_sigma, Fintype.sum_prod_type, Finset.univ_eq_attach]
     exact Finset.sum_attach (Finset.Icc 1 (n + 1)) fun k ↦
       ∑ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k).attach,
-        ∑ T₁ : SubPhylogeneticTree S.1,
-          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-            F (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂))
+        ∑ T₁ : SubPhylogeneticTree S.val,
+          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+            F (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.property).1 T₁ T₂))
   rw [← hsumΩ, ← Finset.sum_fiberwise_of_maps_to (g := π) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _), Finset.mul_sum]
   refine Finset.sum_congr rfl fun T _ ↦ ?_
@@ -915,13 +925,13 @@ theorem two_mul_sum_succ {n : ℕ} (F : PhylogeneticTree (n + 1) → ℚ) :
       ⟨r, hcr, hdr, rfl⟩, ⟨l, hcl, hdl, hL_eq⟩⟩
     have hne : ω₁ ≠ ω₂ := fun h ↦ Finset.disjoint_left.mp hdisj
       (List.mem_toFinset.mpr l.minLabel_mem_leafLabels)
-      ((by simpa [ω₁, ω₂] using congrArg (fun x : Ω ↦ x.2.1.1) h : L = R) ▸
+      ((by simpa [ω₁, ω₂] using congrArg (fun x : Ω ↦ x.2.1.val) h : L = R) ▸
         List.mem_toFinset.mpr l.minLabel_mem_leafLabels)
     have hfib : Finset.univ.filter (fun ω : Ω ↦ π ω = T) = {ω₁, ω₂} := by
       ext ω; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_singleton]
       refine ⟨fun hπ ↦ ?_, ?_⟩
-      · have hv : BinaryTreeShape.symmBranch ω.2.2.1.1 ω.2.2.2.1 = .branch l r := by
+      · have hv : BinaryTreeShape.symmBranch ω.2.2.1.val ω.2.2.2.val = .branch l r := by
           simpa [π, hval] using congrArg Subtype.val hπ
         rcases ω with ⟨⟨k, hk⟩, ⟨S, hS⟩, ⟨t₁, ht₁⟩, ⟨t₂, ht₂⟩⟩
         by_cases hle : t₁.minLabel ≤ t₂.minLabel
@@ -952,9 +962,9 @@ theorem sum_yuleProb_mul_split {n : ℕ} (G : PhylogeneticTree (n + 1) → ℚ)
       (S : Finset ℕ) (hS : S ∈ (Finset.Icc 1 (n + 2)).powersetCard k)
       (T₁ : PhylogeneticTree (k - 1)) (T₂ : PhylogeneticTree (n + 1 - k)),
       G (mk (BinaryTreeShape.symmBranch
-          (relabelToSub S (card_sub_eq_pred_add_one hk hS) T₁).1
+          (relabelToSub S (card_sub_eq_pred_add_one hk hS) T₁).val
           (relabelToSub (Finset.Icc 1 (n + 2) \ S)
-            (card_sdiff_sub_eq_pred_add_one hk hS) T₂).1)
+            (card_sdiff_sub_eq_pred_add_one hk hS) T₂).val)
         (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp hS).1
           (relabelToSub S (card_sub_eq_pred_add_one hk hS) T₁)
           (relabelToSub (Finset.Icc 1 (n + 2) \ S)
@@ -962,79 +972,79 @@ theorem sum_yuleProb_mul_split {n : ℕ} (G : PhylogeneticTree (n + 1) → ℚ)
       G_split k hk T₁ T₂) :
     ∑ T : PhylogeneticTree (n + 1), G T * T.yuleProb =
       ((n + 1 : ℚ))⁻¹ * ∑ k ∈ (Finset.Icc 1 (n + 1)).attach,
-        ∑ T₁ : PhylogeneticTree (k.1 - 1),
-          ∑ T₂ : PhylogeneticTree (n + 1 - k.1),
-            G_split k.1 k.2 T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
+        ∑ T₁ : PhylogeneticTree (k.val - 1),
+          ∑ T₂ : PhylogeneticTree (n + 1 - k.val),
+            G_split k.val k.property T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
   have h2 := two_mul_sum_succ (fun T ↦ G T * T.yuleProb)
   have hrhs : ∑ k ∈ Finset.Icc 1 (n + 1),
       ∑ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k).attach,
-        ∑ T₁ : SubPhylogeneticTree S.1,
-          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-            G (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)) *
-            (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
+        ∑ T₁ : SubPhylogeneticTree S.val,
+          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+            G (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)) *
+            (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
               (isPhylogeneticTree_symmBranch_sub
-                (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)).yuleProb =
+                (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)).yuleProb =
       2 * (((n + 1 : ℚ))⁻¹ * ∑ k ∈ (Finset.Icc 1 (n + 1)).attach,
-        ∑ T₁ : PhylogeneticTree (k.1 - 1),
-          ∑ T₂ : PhylogeneticTree (n + 1 - k.1),
-            G_split k.1 k.2 T₁ T₂ * T₁.yuleProb * T₂.yuleProb) := by
+        ∑ T₁ : PhylogeneticTree (k.val - 1),
+          ∑ T₂ : PhylogeneticTree (n + 1 - k.val),
+            G_split k.val k.property T₁ T₂ * T₁.yuleProb * T₂.yuleProb) := by
     rw [← Finset.sum_coe_sort (Finset.Icc 1 (n + 1)), Finset.univ_eq_attach]
     have hmul2 : 2 * (((n + 1 : ℚ))⁻¹ * ∑ k ∈ (Finset.Icc 1 (n + 1)).attach,
-        ∑ T₁ : PhylogeneticTree (k.1 - 1),
-          ∑ T₂ : PhylogeneticTree (n + 1 - k.1),
-            G_split k.1 k.2 T₁ T₂ * T₁.yuleProb * T₂.yuleProb) =
+        ∑ T₁ : PhylogeneticTree (k.val - 1),
+          ∑ T₂ : PhylogeneticTree (n + 1 - k.val),
+            G_split k.val k.property T₁ T₂ * T₁.yuleProb * T₂.yuleProb) =
       ∑ k ∈ (Finset.Icc 1 (n + 1)).attach,
         (2 * ((n + 1 : ℚ))⁻¹) *
-          ∑ T₁ : PhylogeneticTree (k.1 - 1),
-            ∑ T₂ : PhylogeneticTree (n + 1 - k.1),
-              G_split k.1 k.2 T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
+          ∑ T₁ : PhylogeneticTree (k.val - 1),
+            ∑ T₂ : PhylogeneticTree (n + 1 - k.val),
+              G_split k.val k.property T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
       rw [← mul_assoc, Finset.mul_sum]
     rw [hmul2]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk' := Finset.mem_Icc.mp k.2
-    have hconst : ∀ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k.1).attach,
-        (∑ T₁ : SubPhylogeneticTree S.1,
-          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-            G (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)) *
-            (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
+    have hk' := Finset.mem_Icc.mp k.property
+    have hconst : ∀ S ∈ ((Finset.Icc 1 (n + 2)).powersetCard k.val).attach,
+        (∑ T₁ : SubPhylogeneticTree S.val,
+          ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+            G (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+              (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)) *
+            (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
               (isPhylogeneticTree_symmBranch_sub
-                (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)).yuleProb) =
-        (2 / (((n + 1 : ℚ)) * ((Nat.choose (n + 2) k.1 : ℚ)))) *
-          ∑ T₁ : PhylogeneticTree (k.1 - 1),
-            ∑ T₂ : PhylogeneticTree (n + 1 - k.1),
-              G_split k.1 k.2 T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
+                (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)).yuleProb) =
+        (2 / (((n + 1 : ℚ)) * ((Nat.choose (n + 2) k.val : ℚ)))) *
+          ∑ T₁ : PhylogeneticTree (k.val - 1),
+            ∑ T₂ : PhylogeneticTree (n + 1 - k.val),
+              G_split k.val k.property T₁ T₂ * T₁.yuleProb * T₂.yuleProb := by
       intro S _
-      let e₁ := relabelToSub S.1 (card_sub_eq_pred_add_one k.2 S.2)
-      let e₂ := relabelToSub (Finset.Icc 1 (n + 2) \ S.1)
-        (card_sdiff_sub_eq_pred_add_one k.2 S.2)
+      let e₁ := relabelToSub S.val (card_sub_eq_pred_add_one k.property S.property)
+      let e₂ := relabelToSub (Finset.Icc 1 (n + 2) \ S.val)
+        (card_sdiff_sub_eq_pred_add_one k.property S.property)
       rw [← Equiv.sum_comp e₁ (g := fun T₁ ↦
-        ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.1),
-          G (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
-            (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)) *
-          (mk (BinaryTreeShape.symmBranch T₁.1 T₂.1)
+        ∑ T₂ : SubPhylogeneticTree (Finset.Icc 1 (n + 2) \ S.val),
+          G (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
+            (isPhylogeneticTree_symmBranch_sub (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)) *
+          (mk (BinaryTreeShape.symmBranch T₁.val T₂.val)
             (isPhylogeneticTree_symmBranch_sub
-              (Finset.mem_powersetCard.mp S.2).1 T₁ T₂)).yuleProb)]
+              (Finset.mem_powersetCard.mp S.property).1 T₁ T₂)).yuleProb)]
       conv_rhs => rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun T₁ _ ↦ ?_
       rw [← Equiv.sum_comp e₂ (g := fun T₂ ↦
-        G (mk (BinaryTreeShape.symmBranch (e₁ T₁).1 T₂.1)
+        G (mk (BinaryTreeShape.symmBranch (e₁ T₁).val T₂.val)
           (isPhylogeneticTree_symmBranch_sub
-            (Finset.mem_powersetCard.mp S.2).1 (e₁ T₁) T₂)) *
-        (mk (BinaryTreeShape.symmBranch (e₁ T₁).1 T₂.1)
+            (Finset.mem_powersetCard.mp S.property).1 (e₁ T₁) T₂)) *
+        (mk (BinaryTreeShape.symmBranch (e₁ T₁).val T₂.val)
           (isPhylogeneticTree_symmBranch_sub
-            (Finset.mem_powersetCard.mp S.2).1 (e₁ T₁) T₂)).yuleProb)]
+            (Finset.mem_powersetCard.mp S.property).1 (e₁ T₁) T₂)).yuleProb)]
       conv_rhs => rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun T₂ _ ↦ ?_
-      rw [yuleProb_symmBranch_sub k.2 S.2 (e₁ T₁) (e₂ T₂),
-        Equiv.symm_apply_apply, Equiv.symm_apply_apply, hG k.1 k.2 S.1 S.2]
+      rw [yuleProb_symmBranch_sub k.property S.property (e₁ T₁) (e₂ T₂),
+        Equiv.symm_apply_apply, Equiv.symm_apply_apply, hG k.val k.property S.val S.property]
       ring
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_attach, Finset.card_powersetCard,
       Nat.card_Icc, nsmul_eq_mul]
     have hsub : n + 2 + 1 - 1 = n + 2 := by omega
     rw [hsub]
-    have hch : ((Nat.choose (n + 2) k.1 : ℚ)) ≠ 0 :=
+    have hch : ((Nat.choose (n + 2) k.val : ℚ)) ≠ 0 :=
       Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos (by omega)))
     field_simp [hch]
   linarith
@@ -1050,10 +1060,11 @@ theorem sum_yuleProb_eq_one (n : ℕ) : ∑ T : PhylogeneticTree n, T.yuleProb =
         (fun _ _ _ _ _ _ ↦ rfl)
       simp only [one_mul] at hsplit; rw [hsplit]
       have hterm : ∀ k ∈ (Finset.Icc 1 (m + 1)).attach,
-          (∑ T₁ : PhylogeneticTree (k.1 - 1), ∑ T₂ : PhylogeneticTree (m + 1 - k.1),
+          (∑ T₁ : PhylogeneticTree (k.val - 1), ∑ T₂ : PhylogeneticTree (m + 1 - k.val),
             T₁.yuleProb * T₂.yuleProb) = 1 := fun k _ ↦ by
-        have hk' := Finset.mem_Icc.mp k.2
-        simp_rw [← Finset.mul_sum, ih (m + 1 - k.1) (by omega), mul_one, ih (k.1 - 1) (by omega)]
+        have hk' := Finset.mem_Icc.mp k.property
+        simp_rw [← Finset.mul_sum, ih (m +
+            1 - k.val) (by omega), mul_one, ih (k.val - 1) (by omega)]
       have hcard : (Finset.Icc 1 (m + 1)).attach.card = m + 1 := by simp
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, hcard, nsmul_eq_mul]
       push_cast

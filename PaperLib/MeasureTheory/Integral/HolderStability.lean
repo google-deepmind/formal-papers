@@ -60,6 +60,11 @@ $|g_n|^q / \lVert g_n \rVert_q^q$ whenever the Hölder ratio tends to $1$.
   `MeasureTheory.tsum_holder_stability_strict_witness_int`,
   `MeasureTheory.tendsto_tsum_holder_stability_witness_int`:
   equality, strict-separation, sharpness, and sequential stability witnesses.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,12 @@ reduced-field error bounds, and curved planar parabolic witnesses on $\mathbb{R}
   `Dynamics.HasFastSpectralGap.norm_reduced_sub_le_of_backward_horizon`,
   `Dynamics.planarParabolicField`, `Dynamics.planarParabolicManifold`: attraction, error bounds,
   and curved planar parabolic witnesses.
+
+## References
+
+* Riccardo Muolo, Hiroya Nakao, Christian Bick, *Physical and emergent nonpairwise interactions
+  in oscillator networks: from higher-order phase reduction to coupling design*,
+  arXiv:2609.20632 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -539,10 +545,10 @@ private lemma contractingWith_kerRestrict (π : V →L[ℝ] U) {G : V → V} {K 
     (hlip : ∀ w₁ ∈ LinearMap.ker π.toLinearMap, ∀ w₂ ∈ LinearMap.ker π.toLinearMap,
       ‖G w₁ - G w₂‖ ≤ K * ‖w₁ - w₂‖) :
     ContractingWith (Real.toNNReal K)
-      (fun x : LinearMap.ker π.toLinearMap ↦ ⟨G x.1, hmaps x.1 x.2⟩) := by
+      (fun x : LinearMap.ker π.toLinearMap ↦ ⟨G x.val, hmaps x.val x.property⟩) := by
   refine ⟨(Real.toNNReal_lt_one).mpr hK1, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm, Real.coe_toNNReal K hK0]
-  exact hlip x.1 x.2 y.1 y.2
+  exact hlip x.val x.property y.val y.property
 
 variable [CompleteSpace V]
 
@@ -558,10 +564,10 @@ theorem existsUnique_ker_fixedPoint (π : V →L[ℝ] U) {G : V → V} {K : ℝ}
       ∀ w, w ∈ LinearMap.ker π.toLinearMap → G w = w → ‖w‖ ≤ ‖G 0‖ / (1 - K) := by
   let W : Submodule ℝ V := LinearMap.ker π.toLinearMap
   have : CompleteSpace W := π.isClosed_ker.completeSpace_coe
-  let G_W : W → W := fun x ↦ ⟨G x.1, hmaps x.1 x.2⟩
+  let G_W : W → W := fun x ↦ ⟨G x.val, hmaps x.val x.property⟩
   have hcontr := contractingWith_kerRestrict π hK0 hK1 hmaps hlip
   let w_star : W := hcontr.fixedPoint G_W
-  have hfw : G w_star.1 = w_star.1 := congrArg Subtype.val hcontr.fixedPoint_isFixedPt
+  have hfw : G w_star.val = w_star.val := congrArg Subtype.val hcontr.fixedPoint_isFixedPt
   have hnorm : ∀ z, z ∈ LinearMap.ker π.toLinearMap → G z = z → ‖z‖ ≤ ‖G 0‖ / (1 - K) := by
     intro z hz hfz
     have htri : ‖z‖ ≤ ‖G z - G 0‖ + ‖G 0‖ := by
@@ -571,7 +577,7 @@ theorem existsUnique_ker_fixedPoint (π : V →L[ℝ] U) {G : V → V} {K : ℝ}
       simpa only [sub_zero] using hlip z hz 0 (Submodule.zero_mem _)
     rw [le_div_iff₀ (by linarith)]
     linarith
-  refine ⟨⟨w_star.1, ⟨w_star.2, hfw⟩, fun z ⟨hz, hfz⟩ ↦ ?_⟩, hnorm⟩
+  refine ⟨⟨w_star.val, ⟨w_star.property, hfw⟩, fun z ⟨hz, hfz⟩ ↦ ?_⟩, hnorm⟩
   exact congrArg Subtype.val (hcontr.fixedPoint_unique (x := ⟨z, hz⟩) (Subtype.ext hfz))
 
 /-- Unique fixed point $w^* \in \ker \Pi$ of a $K$-contraction $G \colon V \to V$ preserving

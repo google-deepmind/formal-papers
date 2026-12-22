@@ -55,6 +55,11 @@ This module develops pullback-reflection theorems in regular and Bourn-protomodu
   `CategoryTheory.exists_not_mono_of_isPullback_type`,
   `CategoryTheory.exists_not_isPullback_of_left_isSplitEpi_type`: non-degenerate positive witnesses
   in `GrpCat.{0}` and sharpness counterexamples in `Type 0`.
+
+## References
+
+* Andrea Cappelletti, Andrea Montoli, *Homological Lemmas in a Non-pointed Context*,
+  arXiv:2405.11038 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -608,7 +613,7 @@ lemma exists_not_mono_of_isPullback_type :
   have hpb : IsPullback p₁ p₂ f g := by
     refine ⟨⟨hw⟩, ⟨((PullbackCone.mk p₁ p₂ hw).isLimitEquivBijective).symm ⟨?_, ?_⟩⟩⟩
     · intro b₁ b₂ heq
-      exact congr_arg (fun z ↦ z.1.2) heq
+      exact congr_arg (fun z ↦ z.val.2) heq
     · rintro ⟨⟨x, y⟩, hxy⟩
       rcases x with b | _
       · have hby : b = y := Option.some.inj hxy
@@ -654,7 +659,7 @@ lemma exists_not_isPullback_of_left_isSplitEpi_type :
   have h₁ : IsPullback u p q u' := by
     refine ⟨⟨hw₁⟩, ⟨((PullbackCone.mk u p hw₁).isLimitEquivBijective).symm ⟨?_, ?_⟩⟩⟩
     · intro b₁ b₂ heq
-      have hf := congr_arg (fun z ↦ z.1.1) heq
+      have hf := congr_arg (fun z ↦ z.val.1) heq
       cases b₁ <;> cases b₂ <;> simp only [PullbackCone.toPullbackObj, PullbackCone.mk_fst,
         u] at hf <;> first | rfl | cases hf
     · rintro ⟨⟨y, _⟩, hy⟩
@@ -667,7 +672,7 @@ lemma exists_not_isPullback_of_left_isSplitEpi_type :
   have h₁₂ : IsPullback (u ≫ v) p r (u' ≫ v') := by
     refine ⟨⟨rfl⟩, ⟨((PullbackCone.mk (u ≫ v) p rfl).isLimitEquivBijective).symm ⟨?_, ?_⟩⟩⟩
     · intro b₁ b₂ heq
-      have hf := congr_arg (fun z ↦ z.1.1) heq
+      have hf := congr_arg (fun z ↦ z.val.1) heq
       cases b₁ <;> cases b₂ <;> simp only [PullbackCone.toPullbackObj, PullbackCone.mk_fst,
         ConcreteCategory.comp_apply, u, v] at hf <;> first | rfl | cases hf
     · rintro ⟨⟨b, _⟩, _⟩

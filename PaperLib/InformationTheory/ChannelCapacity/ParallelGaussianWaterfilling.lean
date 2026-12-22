@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Monotone.Basic
@@ -16,6 +15,7 @@ import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Strict
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Order.Filter.AtTopBot.Field
 import Mathlib.Topology.Algebra.Monoid
@@ -26,63 +26,89 @@ import Mathlib.Topology.Order.IntermediateValue
 
 This module formalizes the classical water-filling power allocation and sum-rate optimality theory
 for parallel independent additive white Gaussian noise (AWGN) channels (Cover and Thomas,
-*Elements of Information Theory*; Gallager, *Information Theory and Reliable Communication*).
-Given a finite family of parallel subchannels indexed by `ι` with nonnegative channel power gains
-`g : ι → ℝ`, common noise power `σSq > 0`, and total transmit power budget `P ≥ 0`:
+*Elements of Information Theory*; Gallager, *Information Theory and Reliable Communication*; Boyd
+and Vandenberghe, *Convex Optimization*). Given a finite family of parallel subchannels indexed by
+`ι` with nonnegative channel power gains `g : ι → ℝ`, common noise power `σSq > 0`, and total
+transmit power budget `P ≥ 0`:
 
-1. **Water-filling allocation**: For a water level `c : ℝ`, each active subchannel (`0 < g i`)
-   receives power `max (c - σSq / g i) 0`, while nonpositive-gain subchannels receive `0`
-   (`waterfillAlloc`).
+1. **Water-filling allocation and KKT conditions**: For a water level `c : ℝ`, each active
+   subchannel (`0 < g i`) receives power `max (c - σSq / g i) 0`, while nonpositive-gain
+   subchannels receive `0` (`waterfillAlloc`), satisfying the single-subchannel Karush–Kuhn–Tucker
+   conditions (`waterfillAlloc_kkt`).
 2. **Total allocated power**: `waterfillPowerSum g σSq c = ∑ i, waterfillAlloc g σSq c i` is
    nonnegative, vanishes for `c ≤ 0` when `0 < σSq`, is continuous and monotone in `c`, is
-   strictly increasing on `{c | ∃ i, 0 < g i ∧ σSq / g i ≤ c}`, and diverges to `atTop` as
-   `c → atTop` whenever at least one subchannel has positive gain.
+   strictly increasing on `{c | ∃ i, 0 < g i ∧ σSq / g i ≤ c}`, obeys the linear lower bound
+   `|ι| * c - ∑ i, σSq / g i ≤ waterfillPowerSum g σSq c` for positive gains, and diverges to
+   `atTop` as `c → atTop` whenever at least one subchannel has positive gain.
 3. **Water-level threshold**: Whenever `0 < σSq`, `0 < P`, and `∃ i, 0 < g i`, there exists a
    unique positive water level `c = waterfillThreshold g σSq P > 0` satisfying
-   `waterfillPowerSum g σSq c = P`.
+   `waterfillPowerSum g σSq c = P`. Globally for `0 < σSq`, `waterfillThreshold g σSq P` agrees
+   with `sInf {c | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c}`, is monotone nondecreasing in `P`,
+   obeys two-sided average-floor bounds, and yields 1-Lipschitz optimal power allocations in `P`.
 4. **Parallel Gaussian sum rate and global optimality**: For `parallelGaussianSumRate g σSq p =
-   ∑ i, Real.logb 2 (1 + g i * p i / σSq)`, water-filling maximizes the sum rate over all
-   nonnegative power allocations `p` with `∑ i, p i ≤ P`, and is the unique maximizer on all
-   positive-gain coordinates `{i | 0 < g i}` when `0 < P`.
+   ∑ i, Real.logb 2 (1 + g i * p i / σSq)`, water-filling maximizes both the natural-log and
+   base-2 sum rates over all nonnegative power allocations `p` with `∑ i, p i ≤ P`, is the unique
+   maximizer on all positive-gain coordinates `{i | 0 < g i}` when `0 < P`, and achieves strictly
+   increasing sum rate as `P ≥ 0` grows.
 5. **Equal-power Jensen bound and high-SNR asymptotics**: Equal power allocation is bounded above
    by Jensen's inequality (with exact equality for constant gains), and as `P → atTop` with all
    gains positive, `waterfillThreshold g σSq P - (P + ∑ i, σSq / g i) / |ι| → 0`, each normalized
    share `waterfillAlloc g σSq (waterfillThreshold g σSq P) i / P → |ι|⁻¹`, and the rate gap
    between water-filling and equal-power allocation vanishes.
-6. **Two-channel witness**: Explicit evaluation on `g = ![1, 4]`, `σSq = 1`, `P = 1 / 2`, where
-   channel `0` is inactive (`0` power), channel `1` receives `1 / 2`, and equal power `(1/4, 1/4)`
-   achieves strictly smaller sum rate than water-filling.
 
 ## Main declarations
 
 - `InformationTheory.waterfillAlloc`, `InformationTheory.waterfillAlloc_def`,
   `InformationTheory.waterfillAlloc_apply`, `InformationTheory.waterfillAlloc_nonneg`,
   `InformationTheory.waterfillAlloc_eq_zero_of_nonpos`, `InformationTheory.waterfillAlloc_monotone`,
-  `InformationTheory.continuous_waterfillAlloc`.
+  `InformationTheory.continuous_waterfillAlloc`, `InformationTheory.waterfillAlloc_kkt`.
 - `InformationTheory.waterfillPowerSum`, `InformationTheory.waterfillPowerSum_def`,
   `InformationTheory.waterfillPowerSum_apply`, `InformationTheory.waterfillPowerSum_nonneg`,
   `InformationTheory.waterfillPowerSum_eq_zero_of_nonpos`,
   `InformationTheory.waterfillPowerSum_monotone`,
   `InformationTheory.continuous_waterfillPowerSum`,
   `InformationTheory.waterfillPowerSum_strictMonoOn`,
+  `InformationTheory.card_mul_sub_sum_div_le_waterfillPowerSum`,
   `InformationTheory.tendsto_waterfillPowerSum_atTop`.
 - `InformationTheory.existsUnique_waterfillThreshold`, `InformationTheory.waterfillThreshold`,
-  `InformationTheory.waterfillThreshold_pos`,
+  `InformationTheory.waterfillThreshold_nonneg`, `InformationTheory.waterfillThreshold_pos`,
+  `InformationTheory.waterfillThreshold_eq_zero_of_nonpos`,
+  `InformationTheory.waterfillThreshold_eq_zero_of_gains_nonpos`,
   `InformationTheory.waterfillPowerSum_waterfillThreshold`,
+  `InformationTheory.waterfillPowerSum_waterfillThreshold_of_nonneg`,
   `InformationTheory.sum_waterfillAlloc_waterfillThreshold_eq`,
-  `InformationTheory.waterfillThreshold_eq_of_eq`,
-  `InformationTheory.waterfillAlloc_waterfillThreshold_nonneg`.
+  `InformationTheory.waterfillThreshold_eq_of_eq`, `InformationTheory.waterfillThreshold_eq_sInf`,
+  `InformationTheory.waterfillThreshold_monotone`,
+  `InformationTheory.waterfillAlloc_waterfillThreshold_nonneg`,
+  `InformationTheory.waterfillAlloc_waterfillThreshold_monotone`,
+  `InformationTheory.waterfillThreshold_ge_div_card`,
+  `InformationTheory.waterfillThreshold_le_div_card_add`,
+  `InformationTheory.one_add_mul_div_waterfillAlloc_ge`,
+  `InformationTheory.waterfillAlloc_waterfillThreshold_lipschitz`.
 - `InformationTheory.parallelGaussianSumRate`, `InformationTheory.parallelGaussianSumRate_def`,
   `InformationTheory.parallelGaussianSumRate_apply`,
-  `InformationTheory.parallelGaussianSumRate_nonneg`,
+  `InformationTheory.parallelGaussianSumRate_nonneg`, `InformationTheory.sum_log_le_waterfill`,
   `InformationTheory.parallelGaussianSumRate_le_waterfill`,
-  `InformationTheory.eq_waterfillAlloc_of_isMax_parallelGaussianSumRate`.
+  `InformationTheory.eq_waterfillAlloc_of_isMax_sum_log`,
+  `InformationTheory.eq_waterfillAlloc_of_isMax_parallelGaussianSumRate`,
+  `InformationTheory.parallelGaussianSumRate_waterfill_strictMono`.
 - `InformationTheory.parallelGaussianSumRate_equalPower_le_jensen`,
   `InformationTheory.parallelGaussianSumRate_equalPower_of_const`,
   `InformationTheory.tendsto_waterfillThreshold_sub_div_atTop`,
   `InformationTheory.tendsto_waterfillAlloc_div_atTop`,
   `InformationTheory.tendsto_parallelGaussianSumRate_waterfill_sub_equalPower_atTop`.
-- `InformationTheory.waterfill_twoChannel_witness`.
+
+## References
+
+- Thomas M. Cover and Joy A. Thomas, *Elements of Information Theory*, 2nd ed.,
+  Wiley-Interscience, 2006, DOI `10.1002/047174882x`.
+- Stephen P. Boyd and Lieven Vandenberghe, *Convex Optimization*, Cambridge University Press,
+  2004, DOI `10.1017/cbo9780511804441`.
+- Robert G. Gallager, *Information Theory and Reliable Communication*, John Wiley & Sons, 1968,
+  ISBN `978-0-471-29048-3`.
+* Jiancheng An, Qingqing Wu, Chau Yuen, *Scalable Channel Estimation and Reflection Optimization
+  for Reconfigurable Intelligent Surface-Enhanced OFDM Systems*, arXiv:2110.12799 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,6 +211,31 @@ theorem continuous_waterfillAlloc {ι : Type*} (g : ι → ℝ) (σSq : ℝ) (i 
   · exact (continuous_id.sub continuous_const).max continuous_const
   · exact continuous_const
 
+/-- **Karush–Kuhn–Tucker optimality conditions** for a single subchannel: for `0 ≤ g i`,
+`0 < σSq`, and `0 < c`, the marginal logarithmic gain `g i / (σSq + g i * p_i)` is at most `c⁻¹`,
+with complementary slackness `(c⁻¹ - g i / (σSq + g i * p_i)) * p_i = 0`. -/
+theorem waterfillAlloc_kkt {ι : Type*} {g : ι → ℝ} {σSq c : ℝ} {i : ι}
+    (hg : 0 ≤ g i) (hσ : 0 < σSq) (hc : 0 < c) :
+    g i / (σSq + g i * waterfillAlloc g σSq c i) ≤ c⁻¹ ∧
+      (c⁻¹ - g i / (σSq + g i * waterfillAlloc g σSq c i)) *
+        waterfillAlloc g σSq c i = 0 := by
+  rcases hg.eq_or_lt with hg0 | hg_pos
+  · rw [waterfillAlloc_eq_zero_of_gain_nonpos hg0.ge, ← hg0]
+    simp [inv_nonneg.mpr hc.le]
+  · rcases le_or_gt c (σSq / g i) with hle | hlt
+    · rw [waterfillAlloc_eq_zero_of_le hg_pos hle]
+      simp only [mul_zero, add_zero, and_true]
+      rw [div_le_iff₀ hσ, inv_mul_eq_div, le_div_iff₀ hc, mul_comm]
+      exact (le_div_iff₀ hg_pos).mp hle
+    · rw [waterfillAlloc_eq_sub hg_pos hlt.le]
+      have hden : σSq + g i * (c - σSq / g i) = g i * c := by
+        field_simp [hg_pos.ne']
+        ring
+      have hdiv : g i / (σSq + g i * (c - σSq / g i)) = c⁻¹ := by
+        rw [hden, div_mul_cancel_left₀ hg_pos.ne']
+      rw [hdiv]
+      exact ⟨le_rfl, by simp⟩
+
 end WaterfillAlloc
 
 /-! ### 2. Total allocated power and monotonicity -/
@@ -239,6 +290,22 @@ theorem waterfillPowerSum_strictMonoOn {ι : Type*} [Fintype ι] (g : ι → ℝ
     ⟨i₀, Finset.mem_univ i₀, ?_⟩
   rw [waterfillAlloc_eq_sub hg₀ hcut, waterfillAlloc_eq_sub hg₀ (hcut.trans hlt.le)]
   exact sub_lt_sub_right hlt _
+
+/-- Linear lower bound `|ι| * c - ∑ i, σSq / g i ≤ waterfillPowerSum g σSq c` when all subchannel
+gains are strictly positive. -/
+theorem card_mul_sub_sum_div_le_waterfillPowerSum {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} (hg : ∀ i : ι, 0 < g i) (σSq c : ℝ) :
+    (Fintype.card ι : ℝ) * c - ∑ i : ι, σSq / g i ≤ waterfillPowerSum g σSq c := by
+  calc (Fintype.card ι : ℝ) * c - ∑ i : ι, σSq / g i
+      = ∑ i : ι, (c - σSq / g i) := by
+          simp [Finset.sum_sub_distrib, nsmul_eq_mul]
+    _ ≤ ∑ i : ι, waterfillAlloc g σSq c i := by
+          refine Finset.sum_le_sum fun i _ ↦ ?_
+          rw [waterfillAlloc_apply]
+          split_ifs with h
+          · exact le_max_left _ _
+          · exact absurd (hg i) h
+    _ = waterfillPowerSum g σSq c := (waterfillPowerSum_apply g σSq c).symm
 
 /-- Whenever at least one subchannel has strictly positive gain, total water-filling power tends
 to `atTop` as the water level `c → atTop`. -/
@@ -371,6 +438,199 @@ theorem waterfillThreshold_eq_zero_of_nonpos {ι : Type*} [Fintype ι]
   · exact absurd h.2.1 (not_lt.mpr hP)
   · rfl
 
+/-- The water-filling threshold is always nonnegative. -/
+theorem waterfillThreshold_nonneg {ι : Type*} [Fintype ι]
+    (g : ι → ℝ) (σSq P : ℝ) : 0 ≤ waterfillThreshold g σSq P := by
+  classical
+  rw [waterfillThreshold]
+  split_ifs with h
+  · exact (existsUnique_waterfillThreshold h.1 h.2.1 h.2.2).exists.choose_spec.1.le
+  · exact le_rfl
+
+/-- When all subchannel gains are nonpositive, `waterfillThreshold g σSq P` vanishes. -/
+theorem waterfillThreshold_eq_zero_of_gains_nonpos {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} (hg : ∀ i : ι, g i ≤ 0) (σSq P : ℝ) :
+    waterfillThreshold g σSq P = 0 := by
+  classical
+  rw [waterfillThreshold]
+  split_ifs with h
+  · obtain ⟨i, hi⟩ := h.2.2
+    exact absurd hi (not_lt.mpr (hg i))
+  · rfl
+
+/-- Total allocated power at `waterfillThreshold g σSq P` equals any nonnegative budget `P ≥ 0`
+whenever `0 < σSq` and at least one subchannel has positive gain. -/
+theorem waterfillPowerSum_waterfillThreshold_of_nonneg {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 ≤ P) (hg : ∃ i : ι, 0 < g i) :
+    waterfillPowerSum g σSq (waterfillThreshold g σSq P) = P := by
+  rcases eq_or_lt_of_le hP with rfl | hPpos
+  · rw [waterfillThreshold_eq_zero_of_nonpos g σSq le_rfl,
+      waterfillPowerSum_eq_zero_of_nonpos g hσ le_rfl]
+  · exact waterfillPowerSum_waterfillThreshold hσ hPpos hg
+
+/-- Infimum characterization of `waterfillThreshold`: for `0 < σSq`,
+`waterfillThreshold g σSq P = sInf {c : ℝ | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c}`. -/
+theorem waterfillThreshold_eq_sInf {ι : Type*} [Fintype ι]
+    (g : ι → ℝ) {σSq : ℝ} (hσ : 0 < σSq) (P : ℝ) :
+    waterfillThreshold g σSq P =
+      sInf {c : ℝ | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c} := by
+  rcases le_or_gt P 0 with hP | hP
+  · rw [waterfillThreshold_eq_zero_of_nonpos g σSq hP]
+    have hleast : IsLeast {c : ℝ | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c} 0 := by
+      refine ⟨⟨le_rfl, ?_⟩, fun c hc ↦ hc.1⟩
+      rw [waterfillPowerSum_eq_zero_of_nonpos g hσ le_rfl]
+      exact hP
+    exact hleast.csInf_eq.symm
+  · by_cases hg : ∃ i : ι, 0 < g i
+    · have hleast : IsLeast {c : ℝ | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c}
+          (waterfillThreshold g σSq P) := by
+        refine ⟨⟨(waterfillThreshold_pos hσ hP hg).le,
+          (waterfillPowerSum_waterfillThreshold hσ hP hg).ge⟩, fun c hc ↦ ?_⟩
+        by_contra hlt
+        push Not at hlt
+        have hc_mem : c ∈ {x : ℝ | ∃ i : ι, 0 < g i ∧ σSq / g i ≤ x} :=
+          mem_active_of_waterfillPowerSum_pos (lt_of_lt_of_le hP hc.2)
+        have hstar_mem : waterfillThreshold g σSq P ∈
+            {x : ℝ | ∃ i : ι, 0 < g i ∧ σSq / g i ≤ x} :=
+          mem_active_of_waterfillPowerSum_pos
+            (by rw [waterfillPowerSum_waterfillThreshold hσ hP hg]; exact hP)
+        have hstrict := waterfillPowerSum_strictMonoOn g σSq hc_mem hstar_mem hlt
+        rw [waterfillPowerSum_waterfillThreshold hσ hP hg] at hstrict
+        exact not_lt_of_ge hc.2 hstrict
+      exact hleast.csInf_eq.symm
+    · push Not at hg
+      rw [waterfillThreshold_eq_zero_of_gains_nonpos hg σSq P]
+      have hemp : {c : ℝ | 0 ≤ c ∧ P ≤ waterfillPowerSum g σSq c} = ∅ := by
+        ext c
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_le]
+        intro _
+        have hzero : waterfillPowerSum g σSq c = 0 :=
+          Finset.sum_eq_zero fun i _ ↦ waterfillAlloc_eq_zero_of_gain_nonpos (hg i) σSq c
+        rwa [hzero]
+      rw [hemp, Real.sInf_empty]
+
+/-- For fixed channel gains `g` and positive noise variance `σSq`, `P ↦ waterfillThreshold g σSq P`
+is monotone nondecreasing on `ℝ`. -/
+theorem waterfillThreshold_monotone {ι : Type*} [Fintype ι]
+    (g : ι → ℝ) {σSq : ℝ} (hσ : 0 < σSq) :
+    Monotone (waterfillThreshold g σSq) := by
+  intro P₁ P₂ hP
+  rcases le_or_gt P₁ 0 with hP₁ | hP₁
+  · rw [waterfillThreshold_eq_zero_of_nonpos g σSq hP₁]
+    exact waterfillThreshold_nonneg g σSq P₂
+  · by_cases hg : ∃ i : ι, 0 < g i
+    · have hP₂ : 0 < P₂ := lt_of_lt_of_le hP₁ hP
+      by_contra hlt
+      push Not at hlt
+      have h1 : waterfillPowerSum g σSq (waterfillThreshold g σSq P₁) = P₁ :=
+        waterfillPowerSum_waterfillThreshold hσ hP₁ hg
+      have h2 : waterfillPowerSum g σSq (waterfillThreshold g σSq P₂) = P₂ :=
+        waterfillPowerSum_waterfillThreshold hσ hP₂ hg
+      have hm1 : waterfillThreshold g σSq P₁ ∈
+          {x : ℝ | ∃ i : ι, 0 < g i ∧ σSq / g i ≤ x} :=
+        mem_active_of_waterfillPowerSum_pos (by rw [h1]; exact hP₁)
+      have hm2 : waterfillThreshold g σSq P₂ ∈
+          {x : ℝ | ∃ i : ι, 0 < g i ∧ σSq / g i ≤ x} :=
+        mem_active_of_waterfillPowerSum_pos (by rw [h2]; exact hP₂)
+      have hstrict := waterfillPowerSum_strictMonoOn g σSq hm2 hm1 hlt
+      rw [h1, h2] at hstrict
+      exact not_lt_of_ge hP hstrict
+    · push Not at hg
+      rw [waterfillThreshold_eq_zero_of_gains_nonpos hg σSq P₁,
+        waterfillThreshold_eq_zero_of_gains_nonpos hg σSq P₂]
+
+/-- For fixed channel gains `g`, positive noise variance `σSq`, and coordinate `i`, the optimal
+water-filling allocation `P ↦ waterfillAlloc g σSq (waterfillThreshold g σSq P) i` is monotone
+nondecreasing in the power budget `P`. -/
+theorem waterfillAlloc_waterfillThreshold_monotone {ι : Type*} [Fintype ι]
+    (g : ι → ℝ) {σSq : ℝ} (hσ : 0 < σSq) (i : ι) :
+    Monotone (fun P ↦ waterfillAlloc g σSq (waterfillThreshold g σSq P) i) :=
+  fun _ _ hP ↦ waterfillAlloc_monotone g σSq i (waterfillThreshold_monotone g hσ hP)
+
+/-- Lower bound `P / |ι| ≤ waterfillThreshold g σSq P` whenever `0 < σSq`, `0 ≤ P`, and at least
+one subchannel has positive gain. -/
+theorem waterfillThreshold_ge_div_card {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 ≤ P) (hg : ∃ i : ι, 0 < g i) :
+    P / (Fintype.card ι : ℝ) ≤ waterfillThreshold g σSq P := by
+  rcases hg with ⟨i₀, hi₀⟩
+  have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr (@Fintype.card_pos ι _ ⟨i₀⟩)
+  rw [div_le_iff₀ hcard, mul_comm]
+  calc P = waterfillPowerSum g σSq (waterfillThreshold g σSq P) :=
+        (waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP ⟨i₀, hi₀⟩).symm
+    _ ≤ ∑ _i : ι, waterfillThreshold g σSq P := by
+        rw [waterfillPowerSum_apply]
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        by_cases hgi : 0 < g i
+        · rw [waterfillAlloc_apply]
+          split_ifs
+          have hdiv : 0 < σSq / g i := div_pos hσ hgi
+          exact max_le (by linarith) (waterfillThreshold_nonneg g σSq P)
+        · rw [waterfillAlloc_eq_zero_of_gain_nonpos (not_lt.mp hgi)]
+          exact waterfillThreshold_nonneg g σSq P
+    _ = (Fintype.card ι : ℝ) * waterfillThreshold g σSq P := by simp [nsmul_eq_mul]
+
+/-- Upper bound `waterfillThreshold g σSq P ≤ P / |ι| + (∑ i, σSq / g i) / |ι|` for nonempty `ι`,
+`0 < σSq`, `0 ≤ P`, and strictly positive channel gains. -/
+theorem waterfillThreshold_le_div_card_add {ι : Type*} [Fintype ι] [Nonempty ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 ≤ P) (hg : ∀ i : ι, 0 < g i) :
+    waterfillThreshold g σSq P ≤
+      P / (Fintype.card ι : ℝ) + (∑ i : ι, σSq / g i) / (Fintype.card ι : ℝ) := by
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+  have h1 := card_mul_sub_sum_div_le_waterfillPowerSum hg σSq (waterfillThreshold g σSq P)
+  rw [waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP ⟨i₀, hg i₀⟩] at h1
+  rw [← add_div, le_div_iff₀ hcard, mul_comm]
+  linarith
+
+/-- Uniform lower bound `P / |ι| * (g i / σSq) ≤ 1 + g i * p_i^* / σSq` valid for all `0 < σSq`,
+`0 ≤ P`, and strictly positive channel gains `g`. -/
+theorem one_add_mul_div_waterfillAlloc_ge {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 ≤ P) (hg : ∀ i : ι, 0 < g i) (i : ι) :
+    P / (Fintype.card ι : ℝ) * (g i / σSq) ≤
+      1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P) i / σSq := by
+  have hμ := waterfillThreshold_ge_div_card hσ hP ⟨i, hg i⟩
+  have hgi := hg i
+  have hge : waterfillThreshold g σSq P - σSq / g i ≤
+      waterfillAlloc g σSq (waterfillThreshold g σSq P) i := by
+    rw [waterfillAlloc_apply]
+    split_ifs
+    exact le_max_left _ _
+  calc P / (Fintype.card ι : ℝ) * (g i / σSq)
+      ≤ waterfillThreshold g σSq P * (g i / σSq) :=
+        mul_le_mul_of_nonneg_right hμ (div_nonneg hgi.le hσ.le)
+    _ = 1 + g i * (waterfillThreshold g σSq P - σSq / g i) / σSq := by
+        field_simp [hgi.ne', hσ.ne']
+        ring
+    _ ≤ 1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P) i / σSq := by
+        gcongr
+
+/-- 1-Lipschitz continuity of `P ↦ waterfillAlloc g σSq (waterfillThreshold g σSq P) i` on
+`P ≥ 0` whenever `0 < σSq` and at least one subchannel has positive gain. -/
+theorem waterfillAlloc_waterfillThreshold_lipschitz {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq : ℝ} (hσ : 0 < σSq) (hg : ∃ i : ι, 0 < g i)
+    {P₁ P₂ : ℝ} (hP₁ : 0 ≤ P₁) (hP₂ : 0 ≤ P₂) (i : ι) :
+    |waterfillAlloc g σSq (waterfillThreshold g σSq P₁) i -
+      waterfillAlloc g σSq (waterfillThreshold g σSq P₂) i| ≤ |P₁ - P₂| := by
+  wlog hle : P₁ ≤ P₂ generalizing P₁ P₂
+  · rw [abs_sub_comm, abs_sub_comm P₁ P₂]
+    exact this hP₂ hP₁ (le_of_not_ge hle)
+  rw [abs_of_nonpos
+      (sub_nonpos.mpr (waterfillAlloc_waterfillThreshold_monotone g hσ i hle)),
+    abs_of_nonpos (sub_nonpos.mpr hle), neg_sub, neg_sub]
+  calc waterfillAlloc g σSq (waterfillThreshold g σSq P₂) i -
+        waterfillAlloc g σSq (waterfillThreshold g σSq P₁) i
+      ≤ ∑ j : ι, (waterfillAlloc g σSq (waterfillThreshold g σSq P₂) j -
+          waterfillAlloc g σSq (waterfillThreshold g σSq P₁) j) :=
+        Finset.single_le_sum
+          (fun j _ ↦ sub_nonneg.mpr (waterfillAlloc_waterfillThreshold_monotone g hσ j hle))
+          (Finset.mem_univ i)
+    _ = waterfillPowerSum g σSq (waterfillThreshold g σSq P₂) -
+          waterfillPowerSum g σSq (waterfillThreshold g σSq P₁) := by
+        rw [Finset.sum_sub_distrib, waterfillPowerSum_apply, waterfillPowerSum_apply]
+    _ = P₂ - P₁ := by
+        rw [waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP₂ hg,
+          waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP₁ hg]
+
 end WaterfillThreshold
 
 /-! ### 4. Parallel Gaussian sum rate and global optimality -/
@@ -488,6 +748,42 @@ private lemma eq_of_log_ratio_eq_sub_div {g_i σSq c p_i pStar_i : ℝ}
   have hmul : g_i * p_i / σSq = g_i * pStar_i / σSq := add_left_cancel huv_eq
   exact mul_left_cancel₀ hg.ne' ((div_left_inj₀ hσ.ne').mp hmul)
 
+/-- **Natural-logarithm global optimality of water-filling**: for any nonnegative channel gains
+`g`, positive noise variance `σSq`, nonnegative power budget `P`, and nonnegative power allocation
+`p` with `∑ i, p i ≤ P`, water-filling maximizes `∑ i, Real.log (1 + g i * p i / σSq)`. -/
+theorem sum_log_le_waterfill {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 ≤ P) (hg : ∀ i : ι, 0 ≤ g i)
+    {p : ι → ℝ} (hp_nonneg : ∀ i : ι, 0 ≤ p i) (hp_sum : ∑ i : ι, p i ≤ P) :
+    ∑ i : ι, Real.log (1 + g i * p i / σSq) ≤
+      ∑ i : ι, Real.log (1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P) i / σSq) := by
+  rcases eq_or_lt_of_le hP with rfl | hP_pos
+  · have hp0 : ∀ i ∈ Finset.univ, p i = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hp_nonneg i).mp
+        (le_antisymm hp_sum (Finset.sum_nonneg fun i _ ↦ hp_nonneg i))
+    have hthr0 : waterfillThreshold g σSq 0 = 0 :=
+      waterfillThreshold_eq_zero_of_nonpos g σSq le_rfl
+    rw [hthr0]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    rw [hp0 i hi, waterfillAlloc_eq_zero_of_nonpos g hσ le_rfl i]
+  · by_cases hg_pos : ∃ i : ι, 0 < g i
+    · let c : ℝ := waterfillThreshold g σSq P
+      let pStar : ι → ℝ := waterfillAlloc g σSq c
+      have hc_pos : 0 < c := waterfillThreshold_pos hσ hP_pos hg_pos
+      have hsum_eq : ∑ i : ι, pStar i = P :=
+        sum_waterfillAlloc_waterfillThreshold_eq hσ hP_pos hg_pos
+      rw [← sub_nonpos, ← Finset.sum_sub_distrib]
+      calc ∑ i : ι, (Real.log (1 + g i * p i / σSq) - Real.log (1 + g i * pStar i / σSq))
+          ≤ ∑ i : ι, (p i - pStar i) / c :=
+            Finset.sum_le_sum fun i _ ↦
+              log_ratio_le_sub_div hσ hc_pos (hg i) (hp_nonneg i) (waterfillAlloc_apply g σSq c i)
+        _ = (∑ i : ι, p i - ∑ i : ι, pStar i) / c := by
+            rw [← Finset.sum_div, Finset.sum_sub_distrib]
+        _ ≤ (P - P) / c := div_le_div_of_nonneg_right (sub_le_sub hp_sum hsum_eq.ge) hc_pos.le
+        _ = 0 := by simp
+    · push Not at hg_pos
+      have hg0 : ∀ i : ι, g i = 0 := fun i ↦ le_antisymm (hg_pos i) (hg i)
+      simp [hg0]
+
 /-- **Global optimality of water-filling**: for any nonnegative channel gains `g`, positive noise
 variance `σSq`, nonnegative power budget `P`, and nonnegative power allocation `p` with
 `∑ i, p i ≤ P`, the water-filling allocation at `waterfillThreshold g σSq P` achieves at least
@@ -497,51 +793,23 @@ theorem parallelGaussianSumRate_le_waterfill {ι : Type*} [Fintype ι]
     {p : ι → ℝ} (hp_nonneg : ∀ i : ι, 0 ≤ p i) (hp_sum : ∑ i : ι, p i ≤ P) :
     parallelGaussianSumRate g σSq p ≤
       parallelGaussianSumRate g σSq (waterfillAlloc g σSq (waterfillThreshold g σSq P)) := by
-  rcases eq_or_lt_of_le hP with rfl | hP_pos
-  · have hp0 : ∀ i ∈ Finset.univ, p i = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hp_nonneg i).mp
-        (le_antisymm hp_sum (Finset.sum_nonneg fun i _ ↦ hp_nonneg i))
-    have hthr0 : waterfillThreshold g σSq 0 = 0 :=
-      waterfillThreshold_eq_zero_of_nonpos g σSq le_rfl
-    simp only [parallelGaussianSumRate_apply, hthr0]
-    refine Finset.sum_le_sum fun i hi ↦ ?_
-    rw [hp0 i hi, waterfillAlloc_eq_zero_of_nonpos g hσ le_rfl i]
-  · by_cases hg_pos : ∃ i : ι, 0 < g i
-    · let c : ℝ := waterfillThreshold g σSq P
-      let pStar : ι → ℝ := waterfillAlloc g σSq c
-      have hc_pos : 0 < c := waterfillThreshold_pos hσ hP_pos hg_pos
-      have hsum_eq : ∑ i : ι, pStar i = P :=
-        sum_waterfillAlloc_waterfillThreshold_eq hσ hP_pos hg_pos
-      have hlog_sum : ∑ i : ι, Real.log (1 + g i * p i / σSq) ≤
-          ∑ i : ι, Real.log (1 + g i * pStar i / σSq) := by
-        rw [← sub_nonpos, ← Finset.sum_sub_distrib]
-        calc ∑ i : ι, (Real.log (1 + g i * p i / σSq) - Real.log (1 + g i * pStar i / σSq))
-            ≤ ∑ i : ι, (p i - pStar i) / c :=
-              Finset.sum_le_sum fun i _ ↦
-                log_ratio_le_sub_div hσ hc_pos (hg i) (hp_nonneg i) (waterfillAlloc_apply g σSq c i)
-          _ = (∑ i : ι, p i - ∑ i : ι, pStar i) / c := by
-              rw [← Finset.sum_div, Finset.sum_sub_distrib]
-          _ ≤ (P - P) / c := div_le_div_of_nonneg_right (sub_le_sub hp_sum hsum_eq.ge) hc_pos.le
-          _ = 0 := by simp
-      change ∑ i : ι, Real.logb 2 (1 + g i * p i / σSq) ≤
-        ∑ i : ι, Real.logb 2 (1 + g i * pStar i / σSq)
-      simp only [Real.logb, ← Finset.sum_div]
-      exact div_le_div_of_nonneg_right hlog_sum (Real.log_pos one_lt_two).le
-    · push Not at hg_pos
-      have hg0 : ∀ i : ι, g i = 0 := fun i ↦ le_antisymm (hg_pos i) (hg i)
-      simp [parallelGaussianSumRate_apply, hg0]
+  change ∑ i : ι, Real.logb 2 (1 + g i * p i / σSq) ≤
+    ∑ i : ι, Real.logb 2 (1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P) i / σSq)
+  simp only [Real.logb, ← Finset.sum_div]
+  exact div_le_div_of_nonneg_right
+    (sum_log_le_waterfill hσ hP hg hp_nonneg hp_sum) (Real.log_pos one_lt_two).le
 
-/-- **Uniqueness of optimal power allocation**: when `0 < σSq`, `0 < P`, `∀ i, 0 ≤ g i`, and
-`∃ i, 0 < g i`, any feasible allocation `p` achieving at least the water-filling sum rate
-coincides with `waterfillAlloc g σSq (waterfillThreshold g σSq P)` on every positive-gain
-subchannel `0 < g i`. -/
-theorem eq_waterfillAlloc_of_isMax_parallelGaussianSumRate {ι : Type*} [Fintype ι]
+/-- **Uniqueness of optimal power allocation (natural-log form)**: when `0 < σSq`, `0 < P`,
+`∀ i, 0 ≤ g i`, and `∃ i, 0 < g i`, any feasible allocation `p` achieving at least the
+water-filling natural-log sum rate coincides with
+`waterfillAlloc g σSq (waterfillThreshold g σSq P)` on every positive-gain subchannel `0 < g i`. -/
+theorem eq_waterfillAlloc_of_isMax_sum_log {ι : Type*} [Fintype ι]
     {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 < P)
     (hg_nonneg : ∀ i : ι, 0 ≤ g i) (hg_pos : ∃ i : ι, 0 < g i)
     {p : ι → ℝ} (hp_nonneg : ∀ i : ι, 0 ≤ p i) (hp_sum : ∑ i : ι, p i ≤ P)
-    (hmax : parallelGaussianSumRate g σSq
-      (waterfillAlloc g σSq (waterfillThreshold g σSq P)) ≤
-      parallelGaussianSumRate g σSq p)
+    (hmax : ∑ j : ι,
+        Real.log (1 + g j * waterfillAlloc g σSq (waterfillThreshold g σSq P) j / σSq) ≤
+      ∑ j : ι, Real.log (1 + g j * p j / σSq))
     {i : ι} (hi : 0 < g i) :
     p i = waterfillAlloc g σSq (waterfillThreshold g σSq P) i := by
   let c : ℝ := waterfillThreshold g σSq P
@@ -554,13 +822,9 @@ theorem eq_waterfillAlloc_of_isMax_parallelGaussianSumRate {ι : Type*} [Fintype
   have hfh : ∀ j : ι, f j ≤ h j := fun j ↦
     log_ratio_le_sub_div hσ hc_pos (hg_nonneg j) (hp_nonneg j) (waterfillAlloc_apply g σSq c j)
   have hf_sum : 0 ≤ ∑ j : ι, f j := by
-    change ∑ j : ι, Real.logb 2 (1 + g j * pStar j / σSq) ≤
-      ∑ j : ι, Real.logb 2 (1 + g j * p j / σSq) at hmax
-    simp only [Real.logb, ← Finset.sum_div] at hmax
-    have hlog_le : ∑ j : ι, Real.log (1 + g j * pStar j / σSq) ≤
-        ∑ j : ι, Real.log (1 + g j * p j / σSq) :=
-      (div_le_div_iff_of_pos_right (Real.log_pos one_lt_two)).mp hmax
-    simpa [f, Finset.sum_sub_distrib] using sub_nonneg.mpr hlog_le
+    dsimp only [f, pStar, c]
+    rw [Finset.sum_sub_distrib]
+    exact sub_nonneg.mpr hmax
   have hh_sum : ∑ j : ι, h j ≤ 0 := by
     have hEq : ∑ j : ι, h j = (∑ j : ι, p j - ∑ j : ι, pStar j) / c := by
       dsimp only [h]
@@ -583,6 +847,74 @@ theorem eq_waterfillAlloc_of_isMax_parallelGaussianSumRate {ι : Type*} [Fintype
     split_ifs
     rfl
   exact eq_of_log_ratio_eq_sub_div hσ hc_pos hi (hp_nonneg i) hpStar_i hi_eq
+
+/-- **Uniqueness of optimal power allocation**: when `0 < σSq`, `0 < P`, `∀ i, 0 ≤ g i`, and
+`∃ i, 0 < g i`, any feasible allocation `p` achieving at least the water-filling sum rate
+coincides with `waterfillAlloc g σSq (waterfillThreshold g σSq P)` on every positive-gain
+subchannel `0 < g i`. -/
+theorem eq_waterfillAlloc_of_isMax_parallelGaussianSumRate {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq P : ℝ} (hσ : 0 < σSq) (hP : 0 < P)
+    (hg_nonneg : ∀ i : ι, 0 ≤ g i) (hg_pos : ∃ i : ι, 0 < g i)
+    {p : ι → ℝ} (hp_nonneg : ∀ i : ι, 0 ≤ p i) (hp_sum : ∑ i : ι, p i ≤ P)
+    (hmax : parallelGaussianSumRate g σSq
+      (waterfillAlloc g σSq (waterfillThreshold g σSq P)) ≤
+      parallelGaussianSumRate g σSq p)
+    {i : ι} (hi : 0 < g i) :
+    p i = waterfillAlloc g σSq (waterfillThreshold g σSq P) i := by
+  change ∑ j : ι,
+      Real.logb 2 (1 + g j * waterfillAlloc g σSq (waterfillThreshold g σSq P) j / σSq) ≤
+    ∑ j : ι, Real.logb 2 (1 + g j * p j / σSq) at hmax
+  simp only [Real.logb, ← Finset.sum_div] at hmax
+  have hlog_le : ∑ j : ι,
+      Real.log (1 + g j * waterfillAlloc g σSq (waterfillThreshold g σSq P) j / σSq) ≤
+      ∑ j : ι, Real.log (1 + g j * p j / σSq) :=
+    (div_le_div_iff_of_pos_right (Real.log_pos one_lt_two)).mp hmax
+  exact eq_waterfillAlloc_of_isMax_sum_log hσ hP hg_nonneg hg_pos hp_nonneg hp_sum hlog_le hi
+
+/-- Strict monotonicity of the achieved parallel Gaussian water-filling sum rate in the power
+budget `P ≥ 0` whenever `0 < σSq` and at least one subchannel has positive gain. -/
+theorem parallelGaussianSumRate_waterfill_strictMono {ι : Type*} [Fintype ι]
+    {g : ι → ℝ} {σSq : ℝ} (hσ : 0 < σSq) (hg : ∃ i : ι, 0 < g i)
+    {P₁ P₂ : ℝ} (hP₁ : 0 ≤ P₁) (hP : P₁ < P₂) :
+    parallelGaussianSumRate g σSq (waterfillAlloc g σSq (waterfillThreshold g σSq P₁)) <
+      parallelGaussianSumRate g σSq (waterfillAlloc g σSq (waterfillThreshold g σSq P₂)) := by
+  have hP₂ : 0 ≤ P₂ := hP₁.trans hP.le
+  obtain ⟨i₀, hi₀⟩ : ∃ i : ι,
+      waterfillAlloc g σSq (waterfillThreshold g σSq P₁) i <
+        waterfillAlloc g σSq (waterfillThreshold g σSq P₂) i := by
+    by_contra hall
+    push Not at hall
+    have hsum : waterfillPowerSum g σSq (waterfillThreshold g σSq P₂) ≤
+        waterfillPowerSum g σSq (waterfillThreshold g σSq P₁) :=
+      Finset.sum_le_sum fun i _ ↦ hall i
+    rw [waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP₁ hg,
+      waterfillPowerSum_waterfillThreshold_of_nonneg hσ hP₂ hg] at hsum
+    linarith
+  have hi₀_gain : 0 < g i₀ := by
+    by_contra hle
+    have hp1 := waterfillAlloc_eq_zero_of_gain_nonpos (not_lt.mp hle) σSq
+      (waterfillThreshold g σSq P₁)
+    have hp2 := waterfillAlloc_eq_zero_of_gain_nonpos (not_lt.mp hle) σSq
+      (waterfillThreshold g σSq P₂)
+    linarith
+  rw [parallelGaussianSumRate_apply, parallelGaussianSumRate_apply]
+  refine Finset.sum_lt_sum (fun i _ ↦ ?_) ⟨i₀, Finset.mem_univ i₀, ?_⟩
+  · by_cases hgi : 0 < g i
+    · have hpos1 : 0 < 1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P₁) i / σSq :=
+        lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right (div_nonneg
+          (mul_nonneg hgi.le (waterfillAlloc_waterfillThreshold_nonneg g σSq P₁ i)) hσ.le))
+      have hpos2 : 0 < 1 + g i * waterfillAlloc g σSq (waterfillThreshold g σSq P₂) i / σSq :=
+        lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right (div_nonneg
+          (mul_nonneg hgi.le (waterfillAlloc_waterfillThreshold_nonneg g σSq P₂ i)) hσ.le))
+      exact (Real.logb_le_logb one_lt_two hpos1 hpos2).mpr (by
+        gcongr
+        exact waterfillAlloc_waterfillThreshold_monotone g hσ i hP.le)
+    · rw [waterfillAlloc_eq_zero_of_gain_nonpos (not_lt.mp hgi),
+        waterfillAlloc_eq_zero_of_gain_nonpos (not_lt.mp hgi)]
+  · have hpos1 : 0 < 1 + g i₀ * waterfillAlloc g σSq (waterfillThreshold g σSq P₁) i₀ / σSq :=
+      lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right (div_nonneg
+        (mul_nonneg hi₀_gain.le (waterfillAlloc_waterfillThreshold_nonneg g σSq P₁ i₀)) hσ.le))
+    exact Real.logb_lt_logb one_lt_two hpos1 (by gcongr)
 
 end ParallelGaussianSumRate
 
@@ -792,15 +1124,18 @@ theorem tendsto_parallelGaussianSumRate_waterfill_sub_equalPower_atTop
 
 end EqualPowerAndAsymptotics
 
+end InformationTheory
+
+end
+
 /-! ### 6. Non-vacuity and strict suboptimality witness on Fin 2 -/
 
-section Witnesses
-
-/-- Concrete two-channel witness on `Fin 2`: for channel gains `g = ![1, 4]`, noise variance
+/- Concrete two-channel witness on `Fin 2`: for channel gains `g = ![1, 4]`, noise variance
 `σSq = 1`, and total power budget `P = 1 / 2`, the water-filling threshold is `3 / 4`, channel `0`
 is inactive (`0` power), channel `1` receives all `1 / 2` power, and equal power `(1/4, 1/4)`
 yields a strictly smaller sum rate (`log₂ (5/2) < log₂ 3`) than water-filling. -/
-theorem waterfill_twoChannel_witness :
+open InformationTheory in
+example :
     let g : Fin 2 → ℝ := ![1, 4]
     waterfillThreshold g 1 (1 / 2) = 3 / 4 ∧
       waterfillAlloc g 1 (waterfillThreshold g 1 (1 / 2)) 0 = 0 ∧
@@ -846,7 +1181,3 @@ theorem waterfill_twoChannel_witness :
   refine ⟨hthr, ha0, ha1, hrate_eq, hrate_wf, ?_⟩
   rw [hrate_eq, hrate_wf]
   exact Real.logb_lt_logb one_lt_two (by norm_num) (by norm_num)
-
-end Witnesses
-
-end InformationTheory

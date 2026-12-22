@@ -42,6 +42,11 @@ characteristic-zero prime ideals of `WittRing K`, and the identification of `Rea
   `TauCeti.WittRing.prime_dichotomy_of_two_notMem`,
   `TauCeti.WittRing.realSpectrumEquivCharZeroPrime`, `TauCeti.WittRing.mem_minimalPrimes_iff`:
   Harrison prime ideal classification and bijection with `RealSpectrum K`.
+
+## References
+
+* Olivier Benoist, Samuel Lerbet, *Separating components of real algebraic varieties by
+  cohomological invariants*, arXiv:2610.18562 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,8 +606,8 @@ noncomputable def realSpectrumEquivCharZeroPrime :
     RealSpectrum K ≃ {𝔭 : Ideal (WittRing K) // 𝔭.IsPrime ∧ CharZero (WittRing K ⧸ 𝔭)} where
   toFun α := ⟨orderingPrimeIdeal α, inferInstance, inferInstance⟩
   invFun 𝔭 :=
-    let _ := 𝔭.2.1; let _ := 𝔭.2.2
-    orderingOfPrimeIdeal 𝔭.1 (two_notMem_of_charZero_quotient 𝔭.1)
+    let _ := 𝔭.property.1; let _ := 𝔭.property.2
+    orderingOfPrimeIdeal 𝔭.val (two_notMem_of_charZero_quotient 𝔭.val)
   left_inv α := orderingOfPrimeIdeal_orderingPrimeIdeal α _
   right_inv := by
     rintro ⟨𝔭, hprime, hchar⟩
@@ -634,7 +639,8 @@ $\mathfrak{p}$ of `WittRing K` to `orderingOfPrimeIdeal 𝔭`. -/
 theorem realSpectrumEquivCharZeroPrime_symm_apply
     (𝔭 : {𝔭 : Ideal (WittRing K) // 𝔭.IsPrime ∧ CharZero (WittRing K ⧸ 𝔭)}) :
     (realSpectrumEquivCharZeroPrime K).symm 𝔭 =
-      @orderingOfPrimeIdeal K _ _ 𝔭.1 𝔭.2.1 (@two_notMem_of_charZero_quotient K _ _ 𝔭.1 𝔭.2.2) :=
+      @orderingOfPrimeIdeal K _ _ 𝔭.val 𝔭.property.1
+          (@two_notMem_of_charZero_quotient K _ _ 𝔭.val 𝔭.property.2) :=
   rfl
 
 /-- Distinct orderings have incomparable signature kernels:

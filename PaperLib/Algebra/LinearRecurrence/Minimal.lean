@@ -36,6 +36,11 @@ nondegeneracy from any annihilating recurrence, and identifies `(minRecurrence u
 * `LinearRecurrence.finite_span_shift`, `LinearRecurrence.minRecurrence_order_eq_finrank`:
   finite-dimensionality of the shift span of a C-finite sequence and equality of its `finrank`
   with `(minRecurrence u).order`.
+
+## References
+
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

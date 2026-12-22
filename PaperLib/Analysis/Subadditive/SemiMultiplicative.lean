@@ -43,6 +43,11 @@ $\eta^{-1}$ and a reciprocal scale-product inequality.
   `Subadditive.isAlmostSemiMultiplicative_rpow_mul_log_rpow`,
   `Subadditive.not_isAlmostSemiMultiplicative_exp`: power, logarithmic-power, and exponential
   benchmark witnesses.
+
+## References
+
+* A. A. Kon'kov, *On blow-up conditions for solutions of differential inequalities with
+  $\varphi$-Laplacian*, arXiv:2212.13493 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

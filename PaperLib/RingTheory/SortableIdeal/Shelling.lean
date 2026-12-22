@@ -20,6 +20,11 @@ and proves Herzog and Zhu's edge-count and sumset characterizations of chordalit
 
 - `Finsupp.IsSortableExpFinset.card_edgeFinset_eq_iff_isChordal`
 - `Finsupp.IsSortableExpFinset.card_add_eq_iff_isChordal`
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,12 +376,12 @@ private lemma shelling_edge_formula_and_chordal {V : Type*} [Fintype V] [Decidab
       obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp hS2).2
       exact ⟨s(a, b), SimpleGraph.mem_edgeFinset.mpr (hScl (by simp) (by simp) hab),
         by ext x; simp [toFin]⟩
-  have hex_edge (S : ↥E₂) : (Finset.univ.filter fun j : Fin t ↦ S.1 ⊆ F j).Nonempty := by
-    obtain ⟨j, hj⟩ := hF_cov S.1 (Finset.mem_filter.mp S.2).2
+  have hex_edge (S : ↥E₂) : (Finset.univ.filter fun j : Fin t ↦ S.val ⊆ F j).Nonempty := by
+    obtain ⟨j, hj⟩ := hF_cov S.val (Finset.mem_filter.mp S.property).2
     exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
   let firstE : ↥E₂ → Fin t := fun S ↦
-    (Finset.univ.filter fun j : Fin t ↦ S.1 ⊆ F j).min' (hex_edge S)
-  have hfirstE_iff (S : ↥E₂) (j : Fin t) : firstE S = j ↔ S.1 ⊆ F j ∧ Res j ⊆ S.1 := by
+    (Finset.univ.filter fun j : Fin t ↦ S.val ⊆ F j).min' (hex_edge S)
+  have hfirstE_iff (S : ↥E₂) (j : Fin t) : firstE S = j ↔ S.val ⊆ F j ∧ Res j ⊆ S.val := by
     constructor
     · rintro rfl; have hmem := (Finset.mem_filter.mp (Finset.min'_mem _ (hex_edge S))).2
       exact ⟨hmem, (hpart hmem).mp fun i hi hsub ↦
@@ -388,11 +393,11 @@ private lemma shelling_edge_formula_and_chordal {V : Type*} [Fintype V] [Decidab
         (Finset.mem_filter.mp (Finset.min'_mem _ (hex_edge S))).2
   have hcard_fiber_E (j : Fin t) : (Finset.univ.filter fun S : ↥E₂ ↦ firstE S = j).card =
       (((F j).powersetCard 2).filter fun S ↦ Res j ⊆ S).card :=
-    Finset.card_bij (fun S _ ↦ S.1)
+    Finset.card_bij (fun S _ ↦ S.val)
       (fun S hS ↦ by
         obtain ⟨hSF, hRes_S⟩ := (hfirstE_iff S j).mp (Finset.mem_filter.mp hS).2
         exact Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr
-          ⟨hSF, (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.2).1).2⟩, hRes_S⟩)
+          ⟨hSF, (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.property).1).2⟩, hRes_S⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun S hS ↦ by
         obtain ⟨hSpow, hRes_S⟩ := Finset.mem_filter.mp hS

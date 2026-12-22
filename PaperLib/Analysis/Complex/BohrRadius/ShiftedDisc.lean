@@ -46,6 +46,9 @@ that the Bohr radius of $\Omega_{\gamma}$ equals $(1 + \gamma) / (3 + \gamma)$.
 - A. Defant, D. García, M. Maestre, and P. Sevilla-Peris, *Dirichlet Series and Holomorphic
   Functions in High Dimensions*, Cambridge University Press, 2019, DOI `10.1017/9781108691611`.
 - J. B. Garnett, *Bounded Analytic Functions*, Springer, 2007, DOI `10.1007/0-387-49763-3`.
+* Vasudevarao Allu, Nirupam Ghosh, *Bohr type inequality for {C}es\'{a}ro and {B}ernardi
+  integral operator on simply connected domain*, arXiv:2106.10735 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

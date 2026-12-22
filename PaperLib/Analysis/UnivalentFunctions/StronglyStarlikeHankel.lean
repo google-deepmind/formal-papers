@@ -37,6 +37,11 @@ together with explicit sharpness witnesses under standard Lean axioms:
 - `Complex.IsStronglyStarlikeOfOrder.norm_taylorCoeff_four_le`,
   `Complex.exists_isStronglyStarlikeOfOrder_norm_taylorCoeff_four_eq_first`,
   `Complex.norm_taylorCoeff_four_stronglyStarlikeAsymExtremal`.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Directional Coefficient Inequalities for Strongly Starlike
+  Mappings in Complex Banach Spaces*, arXiv:2610.20849 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

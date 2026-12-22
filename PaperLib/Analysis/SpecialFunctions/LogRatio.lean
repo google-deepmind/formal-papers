@@ -40,6 +40,12 @@ $H(z) = (1 + 2z)^2 \Phi''(z)$ (`Real.logRatioWeight`) on $(0, \infty)$.
   strict monotonicity of $\Phi$ and $\Phi'$ on $(0, \infty)$.
 * `Real.logRatio_one_gt_one`, `Real.logRatioWeight_one_pos`,
   `Real.logRatioWeight_neg_one_half_eq_zero`: non-tautology and domain-sharpness witnesses.
+
+## References
+
+* Haiyan Wang, Melinda Wang, *Necessary and Sufficient Conditions for Existence of a Unique
+  Solution to Gamma Moment Closure for the Stochastic Ricker Equation*, arXiv:2601.20523 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -24,6 +24,11 @@ cumulative distribution functions on finite chains. All results use standard Lea
   `InformationTheory.chainRelDiv_eq_two_step`.
 - **Finite-chain cumulative distribution functions**: `InformationTheory.finChainCDF`,
   `InformationTheory.monotone_finChainCDF`, `InformationTheory.isGradingFunction_finChainCDF_iff`.
+
+## References
+
+* Alexander Dukhovny, *Conditional Probability formula as a consequence of the Insufficient
+  Reason Principle*, arXiv:2507.08040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,21 +153,21 @@ section ChainRelativeDivergence
 /-- The increment $F(y) - F(x)$ of $F : W \to \mathbb{R}$ across a covering relation $x \lessdot y$
 in a preorder $W$. -/
 def covStepIncrement {W : Type*} [Preorder W] (F : W → ℝ) (e : {p : W × W // p.1 ⋖ p.2}) : ℝ :=
-  F e.1.2 - F e.1.1
+  F e.val.2 - F e.val.1
 
 /-- Definitional unfolding of `covStepIncrement`. -/
 theorem covStepIncrement_def {W : Type*} [Preorder W] (F : W → ℝ) :
-    covStepIncrement F = fun e ↦ F e.1.2 - F e.1.1 := by rfl
+    covStepIncrement F = fun e ↦ F e.val.2 - F e.val.1 := by rfl
 
 @[simp, grind =]
 theorem covStepIncrement_apply {W : Type*} [Preorder W] (F : W → ℝ)
     (e : {p : W × W // p.1 ⋖ p.2}) :
-    covStepIncrement F e = F e.1.2 - F e.1.1 := by rfl
+    covStepIncrement F e = F e.val.2 - F e.val.1 := by rfl
 
 /-- Every covering-step increment of a grading function on a preorder is strictly positive. -/
 theorem IsGradingFunction.covStepIncrement_pos {W : Type*} [Preorder W] {F : W → ℝ}
     (hF : IsGradingFunction F) (e : {p : W × W // p.1 ⋖ p.2}) : 0 < covStepIncrement F e :=
-  sub_pos.2 ((hF e.1.1 e.1.2).1 e.2.lt)
+  sub_pos.2 ((hF e.val.1 e.val.2).1 e.property.lt)
 
 /-- Intrinsic **relative divergence** $\mathcal{D}(F \Vert G)\vert_W = -\sum_{x \lessdot y}
 \log\bigl(\frac{F(y) - F(x)}{G(y) - G(x)}\bigr) (F(y) - F(x))$ of $F$ from $G$ across all covering
@@ -274,7 +279,7 @@ $k \mapsto (w(k - 1), w(k))$. -/
 def intCovStepEquiv {W : Type*} [Preorder W] (w : ℤ ≃o W) :
     ℤ ≃ {p : W × W // p.1 ⋖ p.2} where
   toFun k := ⟨(w (k - 1), w k), (covBy_orderIso_iff w).2 (int_covBy_sub_one k)⟩
-  invFun e := w.symm e.1.2
+  invFun e := w.symm e.val.2
   left_inv k := w.symm_apply_apply k
   right_inv := by
     rintro ⟨⟨x, y⟩, hxy⟩
@@ -288,12 +293,12 @@ def intCovStepEquiv {W : Type*} [Preorder W] (w : ℤ ≃o W) :
 
 @[simp, grind =]
 theorem intCovStepEquiv_apply_coe {W : Type*} [Preorder W] (w : ℤ ≃o W) (k : ℤ) :
-    (intCovStepEquiv w k).1 = (w (k - 1), w k) := by rfl
+    (intCovStepEquiv w k).val = (w (k - 1), w k) := by rfl
 
 @[simp, grind =]
 theorem intCovStepEquiv_symm_apply {W : Type*} [Preorder W] (w : ℤ ≃o W)
     (e : {p : W × W // p.1 ⋖ p.2}) :
-    (intCovStepEquiv w).symm e = w.symm e.1.2 := by rfl
+    (intCovStepEquiv w).symm e = w.symm e.val.2 := by rfl
 
 /-- Evaluating `covStepIncrement F` at `intCovStepEquiv w k` gives `intChainIncrement w F k`. -/
 theorem covStepIncrement_intCovStepEquiv {W : Type*} [Preorder W] (w : ℤ ≃o W) (F : W → ℝ)
@@ -329,11 +334,11 @@ private lemma fin_covBy_castSucc_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.s
   omega
 
 private lemma fin_val_succ_eq_of_covBy {n : ℕ} {a b : Fin (n + 1)} (h : a ⋖ b) :
-    b.1 = a.1 + 1 := by
-  have hlt : a.1 < b.1 := Fin.lt_def.1 h.lt
+    b.val = a.val + 1 := by
+  have hlt : a.val < b.val := Fin.lt_def.1 h.lt
   by_contra hne
-  have hmid : a.1 + 1 < n + 1 := by omega
-  exact h.2 (c := ⟨a.1 + 1, hmid⟩) (Fin.lt_def.2 (Nat.lt_succ_self a.1))
+  have hmid : a.val + 1 < n + 1 := by omega
+  exact h.2 (c := ⟨a.val + 1, hmid⟩) (Fin.lt_def.2 (Nat.lt_succ_self a.val))
     (Fin.lt_def.2 (by dsimp only; omega))
 
 /-- Bijection between $\mathrm{Fin}\,n$ and the covering steps
@@ -344,10 +349,10 @@ def finCovStepEquiv {W : Type*} [Preorder W] {n : ℕ} (w : Fin (n + 1) ≃o W) 
     Fin n ≃ {p : W × W // p.1 ⋖ p.2} where
   toFun i := ⟨(w i.castSucc, w i.succ), (covBy_orderIso_iff w).2 (fin_covBy_castSucc_succ i)⟩
   invFun e :=
-    ⟨(w.symm e.1.1).1, by
-      have hlt : (w.symm e.1.1).1 < (w.symm e.1.2).1 :=
-        Fin.lt_def.1 (w.symm.lt_iff_lt.2 e.2.lt)
-      have hb := (w.symm e.1.2).2
+    ⟨(w.symm e.val.1).val, by
+      have hlt : (w.symm e.val.1).val < (w.symm e.val.2).val :=
+        Fin.lt_def.1 (w.symm.lt_iff_lt.2 e.property.lt)
+      have hb := (w.symm e.val.2).isLt
       omega⟩
   left_inv i := by
     ext
@@ -358,26 +363,27 @@ def finCovStepEquiv {W : Type*} [Preorder W] {n : ℕ} (w : Fin (n + 1) ≃o W) 
       refine (covBy_orderIso_iff w).1 ?_
       simpa using hxy
     have hval := fin_val_succ_eq_of_covBy hcov
-    have hx_lt : (w.symm x).1 < n := by
-      have := (w.symm y).2
+    have hx_lt : (w.symm x).val < n := by
+      have := (w.symm y).isLt
       omega
     ext
     · dsimp only
-      have hcast : (⟨(w.symm x).1, hx_lt⟩ : Fin n).castSucc = w.symm x := by
+      have hcast : (⟨(w.symm x).val, hx_lt⟩ : Fin n).castSucc = w.symm x := by
         ext; rfl
       rw [hcast, w.apply_symm_apply]
     · dsimp only
-      have hsucc : (⟨(w.symm x).1, hx_lt⟩ : Fin n).succ = w.symm y := by
+      have hsucc : (⟨(w.symm x).val, hx_lt⟩ : Fin n).succ = w.symm y := by
         ext; exact hval.symm
       rw [hsucc, w.apply_symm_apply]
 
 @[simp, grind =]
 theorem finCovStepEquiv_apply_coe {W : Type*} [Preorder W] {n : ℕ} (w : Fin (n + 1) ≃o W)
-    (i : Fin n) : (finCovStepEquiv w i).1 = (w i.castSucc, w i.succ) := by rfl
+    (i : Fin n) : (finCovStepEquiv w i).val = (w i.castSucc, w i.succ) := by rfl
 
 @[simp, grind =]
 theorem finCovStepEquiv_symm_apply_val {W : Type*} [Preorder W] {n : ℕ} (w : Fin (n + 1) ≃o W)
-    (e : {p : W × W // p.1 ⋖ p.2}) : ((finCovStepEquiv w).symm e).1 = (w.symm e.1.1).1 := by rfl
+    (e : {p : W × W // p.1 ⋖ p.2}) : ((finCovStepEquiv w).symm e).val = (w.symm e.val.1).val :=
+        by rfl
 
 /-- Evaluating `covStepIncrement F` at `finCovStepEquiv w i` gives
 `F (w i.succ) - F (w i.castSucc)`. -/

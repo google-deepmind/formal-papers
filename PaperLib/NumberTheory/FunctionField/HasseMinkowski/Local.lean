@@ -9,9 +9,9 @@ public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldLocal
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Classification
 public import TauCeti.NumberTheory.LocalField.SquareClass
 
-import PaperLib.FieldTheory.QuadraticForm.FiniteWitt.UInvariant
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.NumberTheory.LocalField.QuadraticForm.HilbertSymbolForm
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Symbol
@@ -32,14 +32,19 @@ on canonical `TauCeti` and `PaperLib` carriers:
 
 ## Source correspondence
 
-Under `\label{subsec:ff-hasse-minkowski}`:
-- `\label{def:ff-hm-sumsq-length}`: `Ring.sumSqLength`, API, and concrete witnesses.
-- `\label{thm:ff-hm-local-anisotropic-rank}`: local anisotropic rank classification (`0`–`4`) and
+Under:
+- `Ring.sumSqLength`, API, and concrete witnesses.
+- local anisotropic rank classification (`0`–`4`) and
   odd-residue / unimodular reductions.
-- `\label{thm:ff-hm-springer}`: `TauCeti.residueUnitForm`, Springer's isotropy criterion, Witt
+- `TauCeti.residueUnitForm`, Springer's isotropy criterion, Witt
   index formula, and anisotropic-dimension formula.
-- `\label{prop:ff-hm-local-sumsq-length}`: local square-class uniqueness, Hilbert-symbol bridges,
+- local square-class uniqueness, Hilbert-symbol bridges,
   local `sumSqLength` classification, and `TauCeti.FunctionField` completion bridges.
+
+## References
+
+* Mawunyo Kofi Darkey-Mensah, *Algorithms for quadratic forms over global function fields of odd
+  characteristic*, arXiv:2104.10547 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ theorem sumSqLength_le_iff {a : R} {b : ℕ∞} :
     sumSqLength a ≤ b ↔ b = ⊤ ∨ ∃ m : ℕ, 1 ≤ m ∧ (m : ℕ∞) ≤ b ∧ a ∈ sumSqBounded R m := by
   cases b with | top => simp | coe n =>
     rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact ⟨fun h0 ↦ absurd (le_zero_iff.mp h0 ▸ one_le_sumSqLength a) (by decide), fun h ↦
+    · exact ⟨fun h0 ↦ absurd (nonpos_iff_eq_zero.mp h0 ▸ one_le_sumSqLength a) (by decide), fun h ↦
         h.elim (fun ht ↦ absurd ht (ENat.natCast_ne_top 0))
           fun ⟨_, _, hm0, _⟩ ↦ absurd (Nat.cast_le.mp hm0) (by omega)⟩
     · rw [sumSqLength_le_nat_iff hn]; simp only [ENat.natCast_ne_top, Nat.cast_le, false_or]
@@ -831,18 +836,23 @@ theorem isSquare_neg_one_localField_iff_natCard_residueField_mod_four_eq_one
     (h2 : IsUnit (2 : 𝒪[L])) : IsSquare (-1 : L) ↔ Nat.card 𝓀[L] % 4 = 1 := by
   let _ : Invertible (2 : 𝓀[L]) :=
     invertibleOfNonzero (by exact_mod_cast (h2.map (residue 𝒪[L])).ne_zero)
+  have hchar : ringChar 𝓀[L] ≠ 2 := fun h ↦
+    not_ringChar_dvd_of_invertible (R := 𝓀[L]) (t := 2) h.dvd
+  cases nonempty_fintype 𝓀[L]
+  have hodd : Nat.card 𝓀[L] % 2 = 1 := by
+    rw [Nat.card_eq_fintype_card]
+    exact FiniteField.odd_card_of_char_ne_two hchar
   rw [isSquare_neg_one_iff_residue_unit h2, show IsSquare (-1 : 𝓀[L]ˣ) ↔ IsSquare (-1 : 𝓀[L]) by
     simpa using (Units.isSquare_coe_iff (a := (-1 : 𝓀[L]ˣ))).symm,
-    FiniteField.isSquare_neg_one_iff_natCard_mod_four_eq_one]
+    TauCeti.FiniteField.isSquare_neg_one_iff_natCard]
+  omega
 
 /-- In odd residue characteristic, `-1` is not a square in `L` iff `|𝓀[L]| ≡ 3 [MOD 4]`. -/
 theorem not_isSquare_neg_one_localField_iff_natCard_residueField_mod_four_eq_three
     (h2 : IsUnit (2 : 𝒪[L])) : ¬ IsSquare (-1 : L) ↔ Nat.card 𝓀[L] % 4 = 3 := by
-  let _ : Invertible (2 : 𝓀[L]) :=
-    invertibleOfNonzero (by exact_mod_cast (h2.map (residue 𝒪[L])).ne_zero)
-  rw [not_congr ((isSquare_neg_one_localField_iff_natCard_residueField_mod_four_eq_one h2).trans
-    (FiniteField.isSquare_neg_one_iff_natCard_mod_four_eq_one (K := 𝓀[L])).symm),
-    FiniteField.not_isSquare_neg_one_iff_natCard_mod_four_eq_three]
+  rw [isSquare_neg_one_iff_residue_unit h2, show IsSquare (-1 : 𝓀[L]ˣ) ↔ IsSquare (-1 : 𝓀[L]) by
+    simpa using (Units.isSquare_coe_iff (a := (-1 : 𝓀[L]ˣ))).symm,
+    TauCeti.FiniteField.isSquare_neg_one_iff_natCard, not_ne_iff]
 
 /-- In odd residue characteristic, `(-1, a)_L = 1` for every `a : Lˣ` of even valuation. -/
 theorem hilbertSymbol_neg_one_of_even_val (h2 : IsUnit (2 : 𝒪[L])) {a : Lˣ}

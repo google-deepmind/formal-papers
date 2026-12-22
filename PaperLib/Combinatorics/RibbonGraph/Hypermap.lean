@@ -23,6 +23,11 @@ and cyclic universal covers on `PaperLib.RibbonGraph`.
 * `IsCocycle`, `faceCirculation`, `coverRot`, `coverEdgeRev`, `coverFacePerm`, `deckShift`,
   `liftOrientation`, `coverFacePerm_pow_faceDegree`, `IsConnected.exists_separating_cocycle`,
   `triangleMap`, `exists_nontrivial_hypermap_witnesses`, `exists_planarBouquet_separating_cocycle`
+
+## References
+
+* Marie Albenque, Jérémie Bouttier, *The slice decomposition of planar hypermaps*,
+  arXiv:2509.06850 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,35 +92,36 @@ theorem IsFaceConsistent.rot_eq {M : RibbonGraph.{u}} {isFwd : M.D → Bool}
 def properFaceColoringEquivFaceConsistent :
     { color : M.Face → Bool // M.IsProperFaceColoring color } ≃
       { isFwd : M.D → Bool // M.IsFaceConsistent isFwd } where
-  toFun c := ⟨fun d ↦ c.1 (M.faceOf d), ⟨fun d ↦ by
-    have hne := c.2 d
-    cases h1 : c.1 (M.faceOf d) <;> cases h2 : c.1 (M.faceOf (M.edgeRev d)) <;> simp_all,
+  toFun c := ⟨fun d ↦ c.val (M.faceOf d), ⟨fun d ↦ by
+    have hne := c.property d
+    cases h1 : c.val (M.faceOf d) <;> cases h2 : c.val (M.faceOf (M.edgeRev d)) <;> simp_all,
     fun d ↦ by dsimp only; rw [M.faceOf_facePerm]⟩⟩
-  invFun o := ⟨Quotient.lift o.1 (fun d₁ _ hsc ↦ by
+  invFun o := ⟨Quotient.lift o.val (fun d₁ _ hsc ↦ by
       obtain ⟨k, rfl⟩ := hsc; induction k using Int.induction_on with
       | zero => rfl
-      | succ k ih => rw [add_comm (k : ℤ) 1, zpow_add, zpow_one, Perm.mul_apply, o.2.2]; exact ih
+      | succ k ih => rw [add_comm
+          (k : ℤ) 1, zpow_add, zpow_one, Perm.mul_apply, o.property.2]; exact ih
       | pred k ih =>
         rw [sub_eq_add_neg, add_comm (-k : ℤ) (-1), zpow_add, zpow_neg_one, Perm.mul_apply]
-        exact ih.trans (by simpa using o.2.2 (M.facePerm⁻¹ ((M.facePerm ^ (-k : ℤ)) d₁)))),
-    fun d ↦ by change o.1 (M.edgeRev d) ≠ o.1 d; rw [o.2.1 d]; cases o.1 d <;> decide⟩
+        exact ih.trans (by simpa using o.property.2 (M.facePerm⁻¹ ((M.facePerm ^ (-k : ℤ)) d₁)))),
+    fun d ↦ by change o.val (M.edgeRev d) ≠ o.val d; rw [o.property.1 d]; cases o.val d <;> decide⟩
   left_inv _ := Subtype.ext <| funext fun f ↦ Quotient.inductionOn f fun _ ↦ rfl
   right_inv _ := Subtype.ext <| funext fun _ ↦ rfl
 
 @[simp] theorem properFaceColoringEquivFaceConsistent_apply
     (c : { color : M.Face → Bool // M.IsProperFaceColoring color }) (d : M.D) :
-    (M.properFaceColoringEquivFaceConsistent c).1 d = c.1 (M.faceOf d) := (rfl)
+    (M.properFaceColoringEquivFaceConsistent c).val d = c.val (M.faceOf d) := (rfl)
 
 @[simp] theorem properFaceColoringEquivFaceConsistent_symm_apply_faceOf
     (o : { isFwd : M.D → Bool // M.IsFaceConsistent isFwd }) (d : M.D) :
-    (M.properFaceColoringEquivFaceConsistent.symm o).1 (M.faceOf d) = o.1 d := (rfl)
+    (M.properFaceColoringEquivFaceConsistent.symm o).val (M.faceOf d) = o.val d := (rfl)
 
 /-- A ribbon graph is face-bipartite iff it admits a face-consistent edge orientation. -/
 theorem isFaceBipartite_iff_exists_isFaceConsistent :
     M.IsFaceBipartite ↔ ∃ isFwd : M.D → Bool, M.IsFaceConsistent isFwd :=
   M.isFaceBipartite_iff.trans
-    ⟨fun ⟨c, hc⟩ ↦ ⟨_, (M.properFaceColoringEquivFaceConsistent ⟨c, hc⟩).2⟩,
-      fun ⟨o, ho⟩ ↦ ⟨_, (M.properFaceColoringEquivFaceConsistent.symm ⟨o, ho⟩).2⟩⟩
+    ⟨fun ⟨c, hc⟩ ↦ ⟨_, (M.properFaceColoringEquivFaceConsistent ⟨c, hc⟩).property⟩,
+      fun ⟨o, ho⟩ ↦ ⟨_, (M.properFaceColoringEquivFaceConsistent.symm ⟨o, ho⟩).property⟩⟩
 end FaceColoringAndOrientation
 
 /-! ### 2. Boundary-Relaxed Orientations, Digraph, Oriented Walks, Balance, and Accessibility -/
@@ -264,12 +270,12 @@ theorem edist_le_iff_exists_isOrientedWalk (isFwd : M.D → Bool) (u v : M.Verte
 /-- `(M.orientedDigraph isFwd).edist u v` equals the infimum of lengths of `OrientedWalk`s. -/
 theorem edist_orientedDigraph_eq_iInf_orientedWalk (isFwd : M.D → Bool) (u v : M.Vertex) :
     (M.orientedDigraph isFwd).edist u v =
-      ⨅ w : { w : M.OrientedWalk isFwd // w.start = u ∧ w.target = v }, (w.1.length : ℕ∞) := by
+      ⨅ w : { w : M.OrientedWalk isFwd // w.start = u ∧ w.target = v }, (w.val.length : ℕ∞) := by
   refine le_antisymm (le_iInf fun ⟨w, hs, ht⟩ ↦ (hs ▸ ht ▸ w.valid).edist_le_length) ?_
   rw [Digraph.edist_def]; refine le_iInf fun p ↦ ?_
   obtain ⟨ds, hds, hlen⟩ := exists_isOrientedWalk_of_arrowWalk p
   exact (iInf_le (fun w : { w : M.OrientedWalk isFwd // w.start = u ∧ w.target = v } ↦
-    (w.1.length : ℕ∞)) ⟨⟨u, v, ds, hds⟩, rfl, rfl⟩).trans
+    (w.val.length : ℕ∞)) ⟨⟨u, v, ds, hds⟩, rfl, rfl⟩).trans
     (by simp [OrientedWalk.length_def, hlen])
 
 /-- **Dart-level balance away from boundaries**: non-boundary vertices have equal out/in darts. -/
@@ -373,7 +379,7 @@ private theorem forall_reflTransGen_of_balanced_reachable {M : RibbonGraph.{u}}
   obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq d₀ dw
   have hg' : (g : Perm M.D) d₀ = dw := hg
   exact hdw ▸ (mem_filter.mp
-    (hg' ▸ (hle g.2 d₀).mpr (mem_filter.mpr ⟨mem_univ _, hd₀ ▸ .refl⟩))).2
+    (hg' ▸ (hle g.property d₀).mpr (mem_filter.mpr ⟨mem_univ _, hd₀ ▸ .refl⟩))).2
 
 /-- **Strong connectivity of monochromatic hypermaps** (`IsConnected` + `IsFaceConsistent`). -/
 theorem IsConnected.isStronglyConnected_orientedDigraph {M : RibbonGraph.{u}}
@@ -795,14 +801,14 @@ theorem coverFacePerm_pow_faceDegree (α : M.D → ℤ) (hα : M.IsCocycle α) (
   rw [M.coverFacePerm_pow_apply, M.facePerm_pow_faceDegree, deckShift_apply, M.faceCirculation_def]
   congr 2; refine sum_bij (fun i _ ↦ (M.facePerm ^ i) d) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · intro i hi; rw [← M.faceCycleEquiv_apply_val d ⟨i, mem_range.mp hi⟩]
-    exact mem_filter.mpr ⟨mem_univ _, (M.faceCycleEquiv d ⟨i, mem_range.mp hi⟩).2⟩
+    exact mem_filter.mpr ⟨mem_univ _, (M.faceCycleEquiv d ⟨i, mem_range.mp hi⟩).property⟩
   · intro i₁ hi₁ i₂ hi₂ hEq
     have hfin : M.faceCycleEquiv d ⟨i₁, mem_range.mp hi₁⟩ =
         M.faceCycleEquiv d ⟨i₂, mem_range.mp hi₂⟩ := Subtype.ext <| by
       rw [M.faceCycleEquiv_apply_val, M.faceCycleEquiv_apply_val]; exact hEq
     exact congrArg Fin.val ((M.faceCycleEquiv d).injective hfin)
   · intro x hx; let idx := (M.faceCycleEquiv d).symm ⟨x, (mem_filter.mp hx).2⟩
-    exact ⟨idx.1, mem_range.mpr idx.2, by
+    exact ⟨idx.val, mem_range.mpr idx.isLt, by
       rw [← M.faceCycleEquiv_apply_val d idx]
       exact congrArg Subtype.val ((M.faceCycleEquiv d).apply_symm_apply _)⟩
 
@@ -866,10 +872,10 @@ private theorem exists_sheet_sameCycle_coverFacePerm (α : M.D → ℤ) (hα : M
     (d : M.D) (m : ℤ) (x : M.D) (hx : M.faceOf x = M.faceOf d) :
     ∃ n : ℤ, (M.coverFacePerm α hα).SameCycle (n, d) (m, x) := by
   let idx := (M.faceCycleEquiv d).symm ⟨x, hx⟩
-  have hpow : (M.facePerm ^ idx.1) d = x := by
+  have hpow : (M.facePerm ^ idx.val) d = x := by
     rw [← M.faceCycleEquiv_apply_val d idx]
     exact congrArg Subtype.val ((M.faceCycleEquiv d).apply_symm_apply ⟨x, hx⟩)
-  exact ⟨m - ∑ i ∈ range idx.1, α ((M.facePerm ^ i) d), ⟨(idx.1 : ℤ), by
+  exact ⟨m - ∑ i ∈ range idx.val, α ((M.facePerm ^ i) d), ⟨(idx.val : ℤ), by
     rw [zpow_natCast, M.coverFacePerm_pow_apply, hpow]; exact Prod.ext (by ring) rfl⟩⟩
 
 /-- Zero-circulation faces lift to finite `coverFacePerm`-cycles of minimal period
@@ -999,7 +1005,7 @@ theorem IsConnected.exists_separating_cocycle {M : RibbonGraph.{u}} (hM : M.IsCo
     obtain ⟨d₁, hd₁⟩ := M.faceOf_surjective f₁; obtain ⟨d₂, hd₂⟩ := M.faceOf_surjective f₂
     obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq d₁ d₂
     have hg' : (g : Perm M.D) d₁ = d₂ := hg
-    exact hd₂ ▸ (hg' ▸ (hle g.2 d₁).mpr (hd₁ ▸ .refl))
+    exact hd₂ ▸ (hg' ▸ (hle g.property d₁).mpr (hd₁ ▸ .refl))
   have hgen : ∀ g, ReflTransGen adj f₁ g → ∃ α : M.D → ℤ, M.IsCocycle α ∧
       ∀ f, M.faceCirculation α f = (if f = f₁ then 1 else 0) - (if f = g then 1 else 0) :=
     fun g hg ↦ by
@@ -1100,7 +1106,7 @@ theorem exists_nontrivial_hypermap_witnesses :
     exact hc (0 : Fin 4) (congrArg c (Subsingleton.elim _ _))
   exact ⟨⟨Fintype.one_lt_card_iff_nontrivial.mp (by rw [card_D_triangleMap]; decide),
       ⟨_, (triangleMap.properFaceColoringEquivFaceConsistent.symm
-        ⟨triangleMapFwd, isFaceConsistent_triangleMapFwd⟩).2⟩, fun h ↦ h d0 rfl,
+        ⟨triangleMapFwd, isFaceConsistent_triangleMapFwd⟩).property⟩, fun h ↦ h d0 rfl,
       isConnected_triangleMap.isStronglyConnected_orientedDigraph isFaceConsistent_triangleMapFwd⟩,
     ⟨{triangleMap.faceOf d0, triangleMap.faceOf d1}, isFwdFlip,
       ⟨triangleMap.faceOf d0, by simp⟩, hinner, hnotStrong⟩,

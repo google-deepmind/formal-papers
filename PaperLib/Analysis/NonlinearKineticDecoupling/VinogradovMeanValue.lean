@@ -546,7 +546,7 @@ theorem vinogradovCount_deg_one_le {s : ℕ} (hs : 1 ≤ s) (N : ℕ) :
   let proj :
       (Fin s → Fin N) × (Fin s → Fin N) →
         (Fin s → Fin N) × ({i : Fin s // i ≠ i₀} → Fin N) :=
-    fun p ↦ (p.1, fun i ↦ p.2 i.1)
+    fun p ↦ (p.1, fun i ↦ p.2 i.val)
   have hinj :
       Set.InjOn proj
         (Finset.univ.filter fun p : (Fin s → Fin N) × (Fin s → Fin N) ↦

@@ -38,6 +38,11 @@ arbitrary probability spaces $(\Omega, P)$:
 * `ProbabilityTheory.maxDualThreshold`
 * `ProbabilityTheory.maxDualThreshold_add_linear`
 * `ProbabilityTheory.fDivRisk_lt_essSup_of_prob_lt`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ theorem divBiconjugate_eq_iSup_rat {φ : ℝ → EReal}
     (hlsc : LowerSemicontinuous φ) (hbot : ∀ z, φ z ≠ ⊥)
     (hneg : ∀ z < 0, φ z = ⊤) (h1 : φ 1 = 0) (hnn : ∀ z, 0 ≤ φ z) (z : ℝ) :
     φ z = ⨆ q : {q : ℚ // divConjugate φ (q : ℝ) ≠ ⊤},
-      (((q.1 : ℝ) * z : ℝ) : EReal) - divConjugate φ (q.1 : ℝ) := by
+      (((q.val : ℝ) * z : ℝ) : EReal) - divConjugate φ (q.val : ℝ) := by
   let ψ := divConjugate φ
   have hψ_bot : ∀ y, ψ y ≠ ⊥ := fun y ↦ divConjugate_ne_bot (by simp [h1] : φ 1 ≠ ⊤) y
   have hψ0 : ψ 0 = 0 := by
@@ -75,12 +80,12 @@ theorem divBiconjugate_eq_iSup_rat {φ : ℝ → EReal}
       rw [← smul_eq_mul, ← ℓ.map_smul, smul_eq_mul, mul_one]⟩
   have hbic := congrFun (TauCeti.fenchelConjugate_flip_fenchelConjugate_eq hB hconv hlsc hbot) z
   rw [← hbic, TauCeti.fenchelConjugate_apply]
-  refine le_antisymm (iSup_le fun y ↦ ?_) (iSup_le fun q ↦ le_iSup_of_le (q.1 : ℝ) (by
+  refine le_antisymm (iSup_le fun y ↦ ?_) (iSup_le fun q ↦ le_iSup_of_le (q.val : ℝ) (by
     simp only [LinearMap.flip_apply, LinearMap.mul_apply', mul_comm, ← divConjugate_def]
     rfl))
   simp only [LinearMap.flip_apply, LinearMap.mul_apply', mul_comm z y, ← divConjugate_def]
   set S : EReal := ⨆ q : {q : ℚ // ψ (q : ℝ) ≠ ⊤},
-    (((q.1 : ℝ) * z : ℝ) : EReal) - ψ (q.1 : ℝ)
+    (((q.val : ℝ) * z : ℝ) : EReal) - ψ (q.val : ℝ)
   by_cases hy_top : ψ y = ⊤
   · change ((y * z : ℝ) : EReal) - ψ y ≤ S
     rw [hy_top, EReal.sub_top]; exact bot_le
@@ -137,20 +142,20 @@ theorem convex_lsc_ereal_integral_le {μ : Measure Ω} [IsProbabilityMeasure μ]
     φ (∫ ω, Z ω ∂μ) ≤ ((∫ ω, (φ (Z ω)).toReal ∂μ : ℝ) : EReal) := by
   rw [divBiconjugate_eq_iSup_rat hconv hlsc hbot hneg h1 hnn]
   refine iSup_le fun q ↦ ?_
-  have hbot_ψ : divConjugate φ (q.1 : ℝ) ≠ ⊥ :=
-    divConjugate_ne_bot (by simp [h1] : φ 1 ≠ ⊤) (q.1 : ℝ)
-  set rq := (divConjugate φ (q.1 : ℝ)).toReal
-  have hrq : divConjugate φ (q.1 : ℝ) = (rq : EReal) := (EReal.coe_toReal q.2 hbot_ψ).symm
+  have hbot_ψ : divConjugate φ (q.val : ℝ) ≠ ⊥ :=
+    divConjugate_ne_bot (by simp [h1] : φ 1 ≠ ⊤) (q.val : ℝ)
+  set rq := (divConjugate φ (q.val : ℝ)).toReal
+  have hrq : divConjugate φ (q.val : ℝ) = (rq : EReal) := (EReal.coe_toReal q.property hbot_ψ).symm
   rw [hrq, ← EReal.coe_sub, EReal.coe_le_coe_iff]
-  have hae : ∀ᵐ ω ∂μ, (q.1 : ℝ) * Z ω - rq ≤ (φ (Z ω)).toReal := by
+  have hae : ∀ᵐ ω ∂μ, (q.val : ℝ) * Z ω - rq ≤ (φ (Z ω)).toReal := by
     filter_upwards [hφZ_top] with ω hω
-    have hsub := sub_le_divConjugate φ (Z ω) (q.1 : ℝ)
+    have hsub := sub_le_divConjugate φ (Z ω) (q.val : ℝ)
     rw [← EReal.coe_toReal hω (hbot (Z ω)), hrq, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hsub
     linarith
-  have hint := integral_mono_ae ((hZ_int.const_mul (q.1 : ℝ)).sub (integrable_const rq))
+  have hint := integral_mono_ae ((hZ_int.const_mul (q.val : ℝ)).sub (integrable_const rq))
     hφZ_int hae
-  change ∫ ω, (q.1 : ℝ) * Z ω - rq ∂μ ≤ ∫ ω, (φ (Z ω)).toReal ∂μ at hint
-  rwa [integral_sub (hZ_int.const_mul (q.1 : ℝ)) (integrable_const rq), integral_const_mul,
+  change ∫ ω, (q.val : ℝ) * Z ω - rq ∂μ ≤ ∫ ω, (φ (Z ω)).toReal ∂μ at hint
+  rwa [integral_sub (hZ_int.const_mul (q.val : ℝ)) (integrable_const rq), integral_const_mul,
     integral_const, probReal_univ, smul_eq_mul, one_mul] at hint
 
 end RationalEnvelopeAndJensen

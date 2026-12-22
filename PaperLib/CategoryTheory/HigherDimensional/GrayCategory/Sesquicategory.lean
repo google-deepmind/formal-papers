@@ -36,6 +36,11 @@ Formalizes sesquicategories and $2$-categories in the style of Street and Moreho
   `CategoryTheory.TwoCategory.ofStrictBicategory`, `CategoryTheory.TwoCategory.cat`.
 - `CategoryTheory.Sesquicategory.NonInterchangeSesqui`,
   `CategoryTheory.Sesquicategory.not_twoCategory_nonInterchangeSesqui`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

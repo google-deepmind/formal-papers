@@ -38,6 +38,11 @@ degree $d$ (Berkani 1999; Hamdan--Berkani 2024):
   `ContinuousLinearMap.coFG_range_pow_sup_ker_pow_of_rightBFredholm`,
   `ContinuousLinearMap.closedComplemented_ker_pow_inf_range_pow_of_rightBFredholm`,
   `ContinuousLinearMap.closedComplemented_range_pow_of_rightBFredholm`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +260,7 @@ lemma isClosed_range_pow_of_rightBFredholm :
       rintro ⟨_, y, rfl⟩
       exact ⟨y, rfl⟩
     have hq_k : IsQuotientMap Φk := Φk.isQuotientMap hΦk_surj
-    let Wk1 : Set Rk := {z : Rk | z.1 ∈ (S ^ (k + 1)).range}
+    let Wk1 : Set Rk := {z : Rk | z.val ∈ (S ^ (k + 1)).range}
     have hpre_Wk1 : Φk ⁻¹' Wk1 = ((S.range ⊔ (S ^ k).ker : Submodule 𝕜 (X ⧸ T.ker)) :
         Set (X ⧸ T.ker)) := by
       ext y
@@ -310,11 +315,12 @@ lemma isClosed_range_pow_of_rightBFredholm :
       rw [hN₁_pre]; exact hclosed_qs.preimage (Submodule.continuous_mkQ T.ker)
     have hN₁_banach : CompleteSpace N₁ := hN₁_closed.completeSpace_coe
     let Φ₁ : X × T.ker →L[𝕜] N₁ :=
-      { toFun := fun p ↦ ⟨(T ^ (k + 1)) p.1 + p.2.1, Submodule.add_mem_sup ⟨p.1, rfl⟩ p.2.2⟩
+      { toFun := fun p ↦ ⟨(T ^ (k + 1)) p.1 +
+          p.2.val, Submodule.add_mem_sup ⟨p.1, rfl⟩ p.2.property⟩
         map_add' := fun a b ↦ Subtype.ext (by simp [map_add]; abel)
         map_smul' := fun c a ↦ Subtype.ext (by simp [map_smul])
         cont := (((T ^ (k + 1)).continuous.comp continuous_fst).add
-          (continuous_subtype_val.comp continuous_snd)).subtype_mk _ }
+          (continuous_subtypeVal.comp continuous_snd)).subtype_mk _ }
     have hΦ₁_surj : Function.Surjective Φ₁ := by
       rintro ⟨y, hy⟩
       rcases Submodule.mem_sup.mp hy with ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩
@@ -323,15 +329,15 @@ lemma isClosed_range_pow_of_rightBFredholm :
     let K_sub : Submodule 𝕜 T.ker :=
       Submodule.comap T.ker.subtype (T.ker ⊓ (T ^ (k + 1)).range)
     have hK_sub_closed : IsClosed (K_sub : Set T.ker) :=
-      hcompl.isClosed.preimage continuous_subtype_val
-    let S_sub : Set N₁ := {y : N₁ | y.1 ∈ (T ^ (k + 1)).range}
+      hcompl.isClosed.preimage continuous_subtypeVal
+    let S_sub : Set N₁ := {y : N₁ | y.val ∈ (T ^ (k + 1)).range}
     have hpre_S : Φ₁ ⁻¹' S_sub = Set.univ ×ˢ (K_sub : Set T.ker) := by
       ext ⟨x, z⟩
       simp only [Set.mem_preimage, S_sub, Set.mem_ofPred_eq, Φ₁, ContinuousLinearMap.coe_mk',
         LinearMap.coe_mk, AddHom.coe_mk, Set.mem_prod, Set.mem_univ, true_and,
         SetLike.mem_coe, K_sub, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_inf]
-      refine ⟨fun h ↦ ⟨z.2, ?_⟩, fun ⟨_, hzR⟩ ↦ Submodule.add_mem _ ⟨x, rfl⟩ hzR⟩
-      have : ((T ^ (k + 1)) x + z.1) - (T ^ (k + 1)) x ∈ (T ^ (k + 1)).range :=
+      refine ⟨fun h ↦ ⟨z.property, ?_⟩, fun ⟨_, hzR⟩ ↦ Submodule.add_mem _ ⟨x, rfl⟩ hzR⟩
+      have : ((T ^ (k + 1)) x + z.val) - (T ^ (k + 1)) x ∈ (T ^ (k + 1)).range :=
         Submodule.sub_mem _ h ⟨x, rfl⟩
       simpa using this
     have hS_closed : IsClosed S_sub := by
@@ -615,23 +621,23 @@ lemma closedComplemented_ker_pow_inf_range_pow_of_rightBFredholm
       have : (i + z) - i ∈ Rd := Submodule.sub_mem Rd hrRd (hI₁_le_Rd hi)
       simpa using this
     exact ⟨i, hi, z, ⟨hz, hzRd⟩, rfl⟩
-  have hφ_mem : ∀ w : W_R, T w.1 ∈ Rd1 := by
+  have hφ_mem : ∀ w : W_R, T w.val ∈ Rd1 := by
     intro w
-    rcases w.2.2 with ⟨x, hx⟩
+    rcases w.property.2 with ⟨x, hx⟩
     refine ⟨x, ?_⟩
     rw [← hx]
     change (T ^ (d + 1)) x = T ((T ^ d) x)
     rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ']
   let φ : W_R →L[𝕜] Rd1 :=
-    { toFun := fun w ↦ ⟨T w.1, hφ_mem w⟩
-      map_add' := fun a b ↦ Subtype.ext (map_add T a.1 b.1)
-      map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.1)
-      cont := (T.continuous.comp continuous_subtype_val).subtype_mk hφ_mem }
+    { toFun := fun w ↦ ⟨T w.val, hφ_mem w⟩
+      map_add' := fun a b ↦ Subtype.ext (map_add T a.val b.val)
+      map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.val)
+      cont := (T.continuous.comp continuous_subtypeVal).subtype_mk hφ_mem }
   have hφ_ker : LinearMap.ker (φ : W_R →ₗ[𝕜] Rd1) = ⊥ := by
     rw [eq_bot_iff]
     intro w hw
-    have hTw0 : T w.1 = 0 := congrArg Subtype.val hw
-    have hw_inf : w.1 ∈ I₁ ⊓ Z₁ := ⟨⟨hTw0, w.2.2⟩, w.2.1⟩
+    have hTw0 : T w.val = 0 := congrArg Subtype.val hw
+    have hw_inf : w.val ∈ I₁ ⊓ Z₁ := ⟨⟨hTw0, w.property.2⟩, w.property.1⟩
     rw [hI₁Z₁.isCompl.inf_eq_bot, Submodule.mem_bot] at hw_inf
     exact Subtype.ext hw_inf
   have hφ_range : LinearMap.range (φ : W_R →ₗ[𝕜] Rd1) = ⊤ := by
@@ -667,16 +673,16 @@ lemma closedComplemented_ker_pow_inf_range_pow_of_rightBFredholm
     obtain ⟨Zj, hIjZj⟩ := ih.exists_isTopCompl
     let Pj : X →L[𝕜] Ij := Ij.projectionOntoL Zj hIjZj
     let incl : Ij →L[𝕜] Rd1 :=
-      { toFun := fun y ↦ ⟨y.1, hIj_le_Rd1 y.2⟩
+      { toFun := fun y ↦ ⟨y.val, hIj_le_Rd1 y.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ Subtype.ext rfl
-        cont := continuous_subtype_val.subtype_mk _ }
+        cont := continuous_subtypeVal.subtype_mk _ }
     let sL : Ij →L[𝕜] X :=
       W_R.subtypeL.comp (e.symm.toContinuousLinearMap.comp incl)
-    have hsL_T : ∀ y : Ij, T (sL y) = y.1 := fun y ↦ by
-      have he_eq := congrArg Subtype.val (e.apply_symm_apply ⟨y.1, hIj_le_Rd1 y.2⟩)
+    have hsL_T : ∀ y : Ij, T (sL y) = y.val := fun y ↦ by
+      have he_eq := congrArg Subtype.val (e.apply_symm_apply ⟨y.val, hIj_le_Rd1 y.property⟩)
       exact he_eq
-    have hsL_mem : ∀ y : Ij, sL y ∈ Rd := fun y ↦ (e.symm ⟨y.1, hIj_le_Rd1 y.2⟩).2.2
+    have hsL_mem : ∀ y : Ij, sL y ∈ Rd := fun y ↦ (e.symm ⟨y.val, hIj_le_Rd1 y.property⟩).property.2
     let uL : X →L[𝕜] X := sL.comp (Pj.comp T)
     let proj : X →L[𝕜] X := uL + I₁.subtypeL.comp (P₁.comp (1 - uL))
     have hproj_apply : ∀ x : X, proj x = uL x + (P₁ (x - uL x) : X) := fun x ↦ rfl
@@ -688,14 +694,14 @@ lemma closedComplemented_ker_pow_inf_range_pow_of_rightBFredholm
       intro x
       refine ⟨?_, ?_⟩
       · change (T ^ (j + 1)) (proj x) = 0
-        have hTP₁ : T (P₁ (x - uL x) : X) = 0 := (P₁ (x - uL x)).2.1
+        have hTP₁ : T (P₁ (x - uL x) : X) = 0 := (P₁ (x - uL x)).property.1
         have hTproj : T (proj x) = (Pj (T x) : X) := by
           rw [hproj_apply, map_add, hTP₁, add_zero]
           exact hsL_T (Pj (T x))
         rw [pow_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, hTproj]
-        exact (Pj (T x)).2.1
+        exact (Pj (T x)).property.1
       · rw [hproj_apply]
-        exact Rd.add_mem (hsL_mem (Pj (T x))) (P₁ (x - uL x)).2.2
+        exact Rd.add_mem (hsL_mem (Pj (T x))) (P₁ (x - uL x)).property.2
     have hproj_fix : ∀ y ∈ (T ^ (j + 1)).ker ⊓ Rd, proj y = y := by
       rintro y ⟨hy_ker, hy_Rd⟩
       have hTy_Ij : T y ∈ Ij := by

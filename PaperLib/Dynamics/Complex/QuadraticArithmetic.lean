@@ -69,6 +69,11 @@ family $Q_c(X) = X^2 + c$ and $q_c(z) = z^2 + c$:
   `Complex.IsParabolicQuadratic.isUnit_quotient_two_algebraicClosure`,
   `Complex.IsParabolicQuadratic.odd_of_four_mul_eq_intCast`,
   `Complex.not_isParabolicQuadratic_neg_three_halves`.
+
+## References
+
+* Xavier Buff, Sarah Koch, *Totally real points in the Mandelbrot set*, arXiv:2211.15725 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -552,7 +557,7 @@ private lemma ratPolyToFractionRingIntPoly_injective :
   let p₀ : ℤ[X] := ∑ i ∈ q.support, monomial i (m i)
   have hp₀_map : p₀.map (Int.castRingHom ℚ) = C (D : ℚ) * q := by
     ext i; rw [coeff_map, coeff_C_mul, finsetSum_coeff]
-    simp only [coeff_monomial_apply, Finset.sum_ite_eq', Int.coe_castRingHom]
+    simp only [coeff_monomial_apply, Finset.sum_ite_eq, Int.coe_castRingHom]
     split_ifs with hi
     · exact (hm i).symm
     · rw [notMem_support_iff.mp hi, mul_zero, Int.cast_zero]
@@ -663,7 +668,7 @@ theorem quadraticDynatomicDiscr_def (n : ℕ) :
 theorem map_quadraticDynatomicDiscr_rat (n : ℕ) :
     (quadraticDynatomicDiscr n).map (Int.castRingHom ℚ) = quadraticDynatomicDiscrRat n := by
   ext k; rw [coeff_map, quadraticDynatomicDiscr_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Int.coe_castRingHom]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Int.coe_castRingHom]
   split_ifs with hk
   · exact Rat.intCast_num_of_den_eq_one (den_coeff_quadraticDynatomicDiscrRat n k)
   · rw [notMem_support_iff.mp hk, Int.cast_zero]
@@ -1169,7 +1174,8 @@ theorem not_isUnit_quotient_two_neg_six :
   obtain ⟨u, hu_eq⟩ := hu.exists_right_inv
   have h := congr_arg (integralClosure ℤ ℂ).val hu_eq
   rw [map_mul, map_ofNat, map_one, Subalgebra.coe_val] at h
-  exact not_isIntegral_int_half_complex ((by linear_combination h / 2 : (u : ℂ) = 1 / 2) ▸ u.2)
+  exact not_isIntegral_int_half_complex ((by linear_combination h / 2 : (u : ℂ) =
+      1 / 2) ▸ u.property)
 
 /-- The integer $-6$ is not a unit modulo $2$ in
 `(integralClosure ℤ (algebraicClosure ℚ ℂ)) ⧸ Ideal.span {2}`. -/
@@ -1183,7 +1189,7 @@ theorem not_isUnit_quotient_two_algebraicClosure_neg_six :
   have h2 := congr_arg (algebraicClosure ℚ ℂ).val h1
   rw [map_mul, map_ofNat, map_one, IntermediateField.coe_val] at h2
   have hu_half : ((u : algebraicClosure ℚ ℂ) : ℂ) = 1 / 2 := by linear_combination h2 / 2
-  exact not_isIntegral_int_half_complex (hu_half ▸ isIntegral_algebraMap_iff.mpr u.2)
+  exact not_isIntegral_int_half_complex (hu_half ▸ isIntegral_algebraMap_iff.mpr u.property)
 
 /-- Concrete application of Bousch's mod-$2$ unit obstruction: for $c = -3 / 2 \in \mathbb{C}$
 (where $4 c = -6 \in \mathbb{Z}$), $\mathrm{discr}(Q_{-3/2}^{[n]}(X) - X) \ne 0$ for every

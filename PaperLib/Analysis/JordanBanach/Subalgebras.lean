@@ -11,7 +11,6 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 
 /-!
@@ -66,6 +65,12 @@ of self-adjoint elements of any $C^*$-algebra:
   `CStarAlgebra.SelfAdjointSubalgebra.norm_quadOp_le`
 * `CStarAlgebra.pauliX`, `CStarAlgebra.pauliZ`,
   `CStarAlgebra.exists_not_mul_assoc_selfAdjointSubalgebra`
+
+## References
+
+* Sarah Chehade, Shuzhou Wang, Zhenhua Wang, *Suzuki Type Estimates for Exponentiated Sums and
+  Generalized Lie-Trotter Formulas in JB-Algebras*, arXiv:2306.13168 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,7 +225,7 @@ theorem subtypeHom_apply (S : ClosedJordanSubalgebra 𝕜 A) (x : S) :
 
 /-- The canonical inclusion `subtypeHom S : S →ⱼ[𝕜] A` is an isometry. -/
 theorem isometry_subtypeHom (S : ClosedJordanSubalgebra 𝕜 A) : Isometry (subtypeHom S) :=
-  isometry_subtype_coe
+  isometry_subtypeVal
 
 end ClosedJordanSubalgebra
 
@@ -512,7 +517,7 @@ instance instNatCast : NatCast (SingleGenSubalgebra 𝕜 a) :=
 /-- Integer cast into `SingleGenSubalgebra 𝕜 a`. -/
 instance instIntCast : IntCast (SingleGenSubalgebra 𝕜 a) :=
   ⟨fun z ↦ ⟨((z : ClosedJordanSubalgebra.singleGen 𝕜 a) : A),
-    (z : ClosedJordanSubalgebra.singleGen 𝕜 a).2⟩⟩
+    (z : ClosedJordanSubalgebra.singleGen 𝕜 a).property⟩⟩
 
 /-- Norm on `SingleGenSubalgebra 𝕜 a` inherited from `A`. -/
 instance instNorm : Norm (SingleGenSubalgebra 𝕜 a) := ⟨fun x ↦ ‖x.val‖⟩
@@ -853,10 +858,10 @@ instance instJBAlgebra (C : Type*) [CStarAlgebra C] :
   norm_mul_le x y := by
     simpa only [← PaperLib.CommJordan.ClosedJordanSubalgebra.norm_coe,
       PaperLib.CommJordan.ClosedJordanSubalgebra.coe_mul] using
-      JordanBanachAlgebra.norm_mul_le x.1 y.1
+      JordanBanachAlgebra.norm_mul_le x.val y.val
   norm_mul_self x := by
     have hx : IsSelfAdjoint (NormSymAlg.ofNormSym (x : NormSymAlg ℝ C)) :=
-      mem_selfAdjointSubalgebra.mp x.2
+      mem_selfAdjointSubalgebra.mp x.property
     rw [← PaperLib.CommJordan.ClosedJordanSubalgebra.norm_coe,
       PaperLib.CommJordan.ClosedJordanSubalgebra.coe_mul, ← NormSymAlg.norm_ofNormSym,
       NormSymAlg.ofNormSym_mul_self]
@@ -865,9 +870,9 @@ instance instJBAlgebra (C : Type*) [CStarAlgebra C] :
       PaperLib.CommJordan.ClosedJordanSubalgebra.norm_coe, sq]
   norm_mul_self_le_add x y := by
     have hx : IsSelfAdjoint (NormSymAlg.ofNormSym (x : NormSymAlg ℝ C)) :=
-      mem_selfAdjointSubalgebra.mp x.2
+      mem_selfAdjointSubalgebra.mp x.property
     have hy : IsSelfAdjoint (NormSymAlg.ofNormSym (y : NormSymAlg ℝ C)) :=
-      mem_selfAdjointSubalgebra.mp y.2
+      mem_selfAdjointSubalgebra.mp y.property
     let a : C := NormSymAlg.ofNormSym (x : NormSymAlg ℝ C)
     let b : C := NormSymAlg.ofNormSym (y : NormSymAlg ℝ C)
     have hlhs : ‖x * x‖ = ‖star a * a‖ := by
@@ -884,7 +889,6 @@ instance instJBAlgebra (C : Type*) [CStarAlgebra C] :
     rw [hlhs, hrhs]
     let _ord := CStarAlgebra.spectralOrder C
     let _sord := CStarAlgebra.spectralOrderedRing C
-    have _nns : NonnegSpectrumClass ℝ C := CStarAlgebra.instNonnegSpectrumClass'
     exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
       (le_add_of_nonneg_right (star_mul_self_nonneg b))
 
@@ -892,10 +896,10 @@ instance instJBAlgebra (C : Type*) [CStarAlgebra C] :
 def toSelfAdjointEquiv (C : Type*) [CStarAlgebra C] :
     selfAdjointSubalgebra C ≃ₗᵢ[ℝ] selfAdjoint C where
   toFun x := ⟨NormSymAlg.ofNormSym (x : NormSymAlg ℝ C),
-    selfAdjoint.mem_iff.mpr (isSelfAdjoint_iff.mp (mem_selfAdjointSubalgebra.mp x.2))⟩
+    selfAdjoint.mem_iff.mpr (isSelfAdjoint_iff.mp (mem_selfAdjointSubalgebra.mp x.property))⟩
   invFun y := ⟨NormSymAlg.toNormSym ℝ (y : C), mem_selfAdjointSubalgebra.mpr
     (by simpa only [NormSymAlg.ofNormSym_toNormSym] using
-      isSelfAdjoint_iff.mpr (selfAdjoint.mem_iff.mp y.2))⟩
+      isSelfAdjoint_iff.mpr (selfAdjoint.mem_iff.mp y.property))⟩
   left_inv _ := Subtype.ext (NormSymAlg.toNormSym_ofNormSym _)
   right_inv _ := Subtype.ext (NormSymAlg.ofNormSym_toNormSym _)
   map_add' _ _ := Subtype.ext rfl
@@ -1015,7 +1019,7 @@ theorem exists_not_mul_assoc_selfAdjointSubalgebra :
     intro h0
     have hval := congrArg (fun t : selfAdjointSubalgebra
         (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) ↦
-      (NormSymAlg.ofNormSym t.1) (WithLp.toLp 2 ![0, 1]) 0) h0
+      (NormSymAlg.ofNormSym t.val) (WithLp.toLp 2 ![0, 1]) 0) h0
     simp [x] at hval
   refine ⟨x, z, z, ?_⟩
   rw [hxz, zero_mul, hzz, mul_one]

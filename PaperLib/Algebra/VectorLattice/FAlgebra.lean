@@ -41,7 +41,8 @@ class IsFAlgebra (F : Type*) [NonUnitalRing F] [Lattice F] : Prop where
     IsFAlgebra F ↔ (∀ ⦃x y : F⦄, 0 ≤ x → 0 ≤ y → 0 ≤ x * y) ∧
       (∀ ⦃x y z : F⦄, x ⊓ y = 0 → 0 ≤ z → (z * x) ⊓ y = 0) ∧
       (∀ ⦃x y z : F⦄, x ⊓ y = 0 → 0 ≤ z → (x * z) ⊓ y = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.mul_nonneg, h.mul_left_inf_eq_zero, h.mul_right_inf_eq_zero⟩,
+    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- `ℝ` is an $f$-algebra under its standard order and multiplication. -/
 instance instIsFAlgebraReal : IsFAlgebra ℝ where
@@ -77,15 +78,15 @@ namespace RightFAlgebraProd
 /-- Non-unital ring structure `(a, b) * (c, d) = (a * c, b * c)` on `RightFAlgebraProd`. -/
 instance instNonUnitalRing : NonUnitalRing RightFAlgebraProd :=
   let _ : Zero RightFAlgebraProd := ⟨⟨0, 0⟩⟩
-  let _ : Add RightFAlgebraProd := ⟨fun x y ↦ ⟨x.1 + y.1, x.2 + y.2⟩⟩
-  let _ : Neg RightFAlgebraProd := ⟨fun x ↦ ⟨-x.1, -x.2⟩⟩
-  let _ : Sub RightFAlgebraProd := ⟨fun x y ↦ ⟨x.1 - y.1, x.2 - y.2⟩⟩
-  let _ : SMul ℕ RightFAlgebraProd := ⟨fun n x ↦ ⟨n • x.1, n • x.2⟩⟩
-  let _ : SMul ℤ RightFAlgebraProd := ⟨fun z x ↦ ⟨z • x.1, z • x.2⟩⟩
-  { (show Function.Injective (fun x : RightFAlgebraProd ↦ (x.1, x.2)) from
+  let _ : Add RightFAlgebraProd := ⟨fun x y ↦ ⟨x.fst + y.fst, x.snd + y.snd⟩⟩
+  let _ : Neg RightFAlgebraProd := ⟨fun x ↦ ⟨-x.fst, -x.snd⟩⟩
+  let _ : Sub RightFAlgebraProd := ⟨fun x y ↦ ⟨x.fst - y.fst, x.snd - y.snd⟩⟩
+  let _ : SMul ℕ RightFAlgebraProd := ⟨fun n x ↦ ⟨n • x.fst, n • x.snd⟩⟩
+  let _ : SMul ℤ RightFAlgebraProd := ⟨fun z x ↦ ⟨z • x.fst, z • x.snd⟩⟩
+  { (show Function.Injective (fun x : RightFAlgebraProd ↦ (x.fst, x.snd)) from
       fun _ _ h ↦ ext (congrArg Prod.fst h) (congrArg Prod.snd h)).addCommGroup
       _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) with
-    mul := fun x y ↦ ⟨x.1 * y.1, x.2 * y.1⟩,
+    mul := fun x y ↦ ⟨x.fst * y.fst, x.snd * y.fst⟩,
     left_distrib := fun _ _ _ ↦ ext (mul_add _ _ _) (mul_add _ _ _),
     right_distrib := fun _ _ _ ↦ ext (add_mul _ _ _) (add_mul _ _ _),
     zero_mul := fun _ ↦ ext (zero_mul _) (zero_mul _),
@@ -94,9 +95,10 @@ instance instNonUnitalRing : NonUnitalRing RightFAlgebraProd :=
 
 /-- Coordinatewise lattice structure on `RightFAlgebraProd`. -/
 instance instLattice : Lattice RightFAlgebraProd :=
-  { PartialOrder.lift (fun x : RightFAlgebraProd ↦ (x.1, x.2))
+  { PartialOrder.lift (fun x : RightFAlgebraProd ↦ (x.fst, x.snd))
       (fun _ _ h ↦ ext (congrArg Prod.fst h) (congrArg Prod.snd h)) with
-    sup := fun x y ↦ ⟨x.1 ⊔ y.1, x.2 ⊔ y.2⟩, inf := fun x y ↦ ⟨x.1 ⊓ y.1, x.2 ⊓ y.2⟩,
+    sup := fun x y ↦ ⟨x.fst ⊔ y.fst, x.snd ⊔ y.snd⟩,
+    inf := fun x y ↦ ⟨x.fst ⊓ y.fst, x.snd ⊓ y.snd⟩,
     le_sup_left := fun _ _ ↦ ⟨le_sup_left, le_sup_left⟩,
     le_sup_right := fun _ _ ↦ ⟨le_sup_right, le_sup_right⟩,
     sup_le := fun _ _ _ h1 h2 ↦ ⟨sup_le h1.1 h2.1, sup_le h1.2 h2.2⟩,
@@ -354,7 +356,8 @@ class IsSemiprimeFAlgebra (F : Type*) [NonUnitalRing F] [Lattice F] : Prop exten
 /-- Unfolding characterization of `VectorLattice.IsSemiprimeFAlgebra`. -/
 @[simp, grind =] theorem isSemiprimeFAlgebra_iff {F : Type*} [NonUnitalRing F] [Lattice F] :
     IsSemiprimeFAlgebra F ↔ IsFAlgebra F ∧ ∀ ⦃x : F⦄, x * x = 0 → x = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨hF, h0⟩ ↦ { toIsFAlgebra := hF, eq_zero_of_mul_self_eq_zero := h0 }⟩
+  ⟨fun h ↦ ⟨h.toIsFAlgebra, h.eq_zero_of_mul_self_eq_zero⟩,
+    fun ⟨hF, h0⟩ ↦ { toIsFAlgebra := hF, eq_zero_of_mul_self_eq_zero := h0 }⟩
 
 /-- `ℝ` is a semiprime $f$-algebra. -/
 instance instIsSemiprimeFAlgebraReal : IsSemiprimeFAlgebra ℝ where
@@ -523,11 +526,12 @@ namespace ZeroMulReal
 
 /-- Non-unital ring structure on `ZeroMulReal` with zero multiplication. -/
 instance instNonUnitalRing : NonUnitalRing ZeroMulReal :=
-  let _ : Zero ZeroMulReal := ⟨⟨0⟩⟩; let _ : Neg ZeroMulReal := ⟨fun x ↦ ⟨-x.1⟩⟩
-  let _ : Add ZeroMulReal := ⟨fun x y ↦ ⟨x.1 + y.1⟩⟩
-  let _ : Sub ZeroMulReal := ⟨fun x y ↦ ⟨x.1 - y.1⟩⟩
-  let _ : SMul ℕ ZeroMulReal := ⟨fun n x ↦ ⟨n • x.1⟩⟩
-  let _ : SMul ℤ ZeroMulReal := ⟨fun z x ↦ ⟨z • x.1⟩⟩
+  let _ : Zero ZeroMulReal := ⟨⟨0⟩⟩
+  let _ : Neg ZeroMulReal := ⟨fun x ↦ ⟨-x.toReal⟩⟩
+  let _ : Add ZeroMulReal := ⟨fun x y ↦ ⟨x.toReal + y.toReal⟩⟩
+  let _ : Sub ZeroMulReal := ⟨fun x y ↦ ⟨x.toReal - y.toReal⟩⟩
+  let _ : SMul ℕ ZeroMulReal := ⟨fun n x ↦ ⟨n • x.toReal⟩⟩
+  let _ : SMul ℤ ZeroMulReal := ⟨fun z x ↦ ⟨z • x.toReal⟩⟩
   { (show Function.Injective toReal from fun _ _ h ↦ ext h).addCommGroup
       _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) with
     mul := fun _ _ ↦ ⟨0⟩, left_distrib := fun _ _ _ ↦ ext (add_zero (0 : ℝ)).symm,
@@ -647,7 +651,8 @@ class IsSqrtClosedFAlgebra (F : Type*) [NonUnitalRing F] [Lattice F] : Prop exte
 /-- Unfolding characterization of `VectorLattice.IsSqrtClosedFAlgebra`. -/
 @[simp, grind =] theorem isSqrtClosedFAlgebra_iff {F : Type*} [NonUnitalRing F] [Lattice F] :
     IsSqrtClosedFAlgebra F ↔ IsSemiprimeFAlgebra F ∧ ∀ ⦃a : F⦄, 0 ≤ a → HasPosSqrt a :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨hS, hsq⟩ ↦ { toIsSemiprimeFAlgebra := hS, hasPosSqrt := hsq }⟩
+  ⟨fun h ↦ ⟨h.toIsSemiprimeFAlgebra, h.hasPosSqrt⟩,
+    fun ⟨hS, hsq⟩ ↦ { toIsSemiprimeFAlgebra := hS, hasPosSqrt := hsq }⟩
 
 /-- `ℝ` is a square-root-closed $f$-algebra. -/
 instance instIsSqrtClosedFAlgebraReal : IsSqrtClosedFAlgebra ℝ where
@@ -673,7 +678,7 @@ def mk (f : ℕ → ℝ) (hf : ∃ C : ℝ, ∀ n : ℕ, |f n| ≤ C / (n + 1 : 
 def val (f : InvDecaySeq) : ℕ → ℝ := Subtype.val f
 
 /-- Bound certificate for `InvDecaySeq`. -/
-theorem bound (f : InvDecaySeq) : ∃ C : ℝ, ∀ n : ℕ, |f.val n| ≤ C / (n + 1 : ℝ) := f.2
+theorem bound (f : InvDecaySeq) : ∃ C : ℝ, ∀ n : ℕ, |f.val n| ≤ C / (n + 1 : ℝ) := f.property
 
 /-- Extensionality for `InvDecaySeq`. -/
 @[ext] theorem ext {f g : InvDecaySeq} (h : ∀ n : ℕ, f.val n = g.val n) : f = g :=

@@ -59,6 +59,11 @@ This module develops the structural theory of eventually periodic sequences `a :
 * `Function.countable_setOf_isEventuallyPeriodicSeq`,
   `Function.not_isEventuallyPeriodicSeq_of_long_avoidance`,
   `Function.not_isEventuallyPeriodicSeq_indicator_of_unbounded_gaps`
+
+## References
+
+* Kai Liang, *Infinite Subtraction Games with Periodic Outcomes and Aperiodic SG Values*,
+  arXiv:2608.17654 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,15 +472,15 @@ theorem countable_setOf_isEventuallyPeriodicSeq {α : Type*} [Countable α] :
   rw [hcover]
   refine Set.countable_iUnion fun p ↦ Set.countable_iUnion fun t ↦ ?_
   have hinj : Injective
-      (fun (a : {a : ℕ → α | IsEventuallyPeriodicFrom a p t}) (j : Fin (p + t)) ↦ a.1 j.1) := by
+      (fun (a : {a : ℕ → α | IsEventuallyPeriodicFrom a p t}) (j : Fin (p + t)) ↦ a.val j.val) := by
     intro a b hab
     ext i
-    have hfin : ∀ k : ℕ, (hk : k < p + t) → a.1 k = b.1 k := fun k hk ↦
+    have hfin : ∀ k : ℕ, (hk : k < p + t) → a.val k = b.val k := fun k hk ↦
       congrFun hab ⟨k, hk⟩
     rcases lt_or_ge i p with hlt | hge
     · exact hfin i (Nat.lt_add_right t hlt)
-    · rw [a.2.apply_eq_add_sub_mod hge, b.2.apply_eq_add_sub_mod hge]
-      exact hfin (p + (i - p) % t) (Nat.add_lt_add_left (Nat.mod_lt _ a.2.1) p)
+    · rw [a.property.apply_eq_add_sub_mod hge, b.property.apply_eq_add_sub_mod hge]
+      exact hfin (p + (i - p) % t) (Nat.add_lt_add_left (Nat.mod_lt _ a.property.1) p)
   exact Set.countable_coe_iff.mp hinj.countable
 
 /-- Unbounded-avoidance criterion for non-eventual-periodicity: if a value `c : α` occurs at

@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -34,6 +35,11 @@ singular expansion of `polylog (1 - α) (Complex.exp μ)` for `1 < α`, `μ.re <
   `Complex.polylog_one_sub_exp_eq_Gamma_add_tsum`,
   `Complex.exists_norm_polylog_one_sub_exp_sub_Gamma_le`: Poisson summation representation,
   power-series convergence, DLMF 25.12.12 singular expansion, and uniform remainder bound.
+
+## References
+
+* Ana-Maria Castravet, Luc Pirio, *Hyperlogarithmic functional equations on del Pezzo surfaces*,
+  arXiv:2301.06775 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,7 +240,11 @@ theorem polylog_neg_one_eq_tauCeti {w : ℂ} (hw : ‖w‖ < 1) :
     intro h
     subst h
     simp at hw
-  rw [polylog_neg_one_eq hw, TauCeti.Polylog.polylog_neg_one hw1]
+  have htau : TauCeti.Polylog.polylog (-1) w = w / (1 - w) ^ 2 := by
+    have h := TauCeti.Polylog.polylog_neg_nat_succ 0 w
+    simp only [zero_add, Nat.cast_one, Nat.cast_zero, neg_zero] at h
+    rw [h, (TauCeti.Polylog.hasDerivAt_polylog_zero_weight hw1).deriv, mul_one_div]
+  rw [polylog_neg_one_eq hw, htau]
 
 /-- Nontriviality witness for weight zero at `1 / 2`: `polylog 0 (1 / 2) = 1`. -/
 theorem polylog_zero_half : polylog 0 (1 / 2) = 1 := by
@@ -380,8 +390,9 @@ private lemma integral_Ioi_cpow_mul_exp_neg_mul_aux {z c : ℂ} (hz : 0 < z.re) 
       simp at this
       linarith
   have h1mem : (1 : ℂ) ∈ Ω := by change (0 : ℝ) < (1 : ℂ).re; simp
-  exact (hF_diff.analyticOnNhd hΩ_open).eqOn_of_preconnected_of_frequently_eq
-    (hG_diff.analyticOnNhd hΩ_open) hΩ_conv.isPreconnected h1mem hfreq hc
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+    (hF_diff.analyticOnNhd hΩ_open) (hG_diff.analyticOnNhd hΩ_open)
+    hΩ_conv.isPreconnected h1mem hfreq hc
 
 private lemma summable_poisson_terms {α : ℝ} (hα : 1 < α) (μ : ℂ) :
     Summable fun m : ℤ ↦
@@ -507,7 +518,7 @@ theorem polylog_one_sub_exp_eq_tsum_int {α : ℝ} (hα : 1 < α) {μ : ℂ} (h�
   have hsum_F : Summable fun m : ℤ ↦ 𝓕 g (m : ℝ) := by
     simpa only [hFour] using summable_poisson_terms hα μ
   have hpoisson := Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hg_cont hα hg_bigO hsum_F 0
-  simp only [zero_add, AddCircle.coe_zero, fourier_eval_zero, mul_one, hFour] at hpoisson
+  simp only [zero_add, AddCircle.coe_zero, AddCircle.fourier_eval_zero, mul_one, hFour] at hpoisson
   rw [← hpoisson]
   have hterm : ∀ n : ℕ, g ((n + 1 : ℕ) : ℝ) =
       (Complex.exp μ) ^ (n + 1) / ((n + 1 : ℂ) ^ (1 - (α : ℂ))) := by
@@ -515,7 +526,7 @@ theorem polylog_one_sub_exp_eq_tsum_int {α : ℝ} (hα : 1 < α) {μ : ℂ} (h�
     have hn_pos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
     rw [hg_pos _ (by exact_mod_cast hn_pos)]
     push_cast
-    rw [← Complex.exp_nat_mul,
+    rw [← exp_natCast_mul,
       show (↑(n + 1) : ℂ) * μ = μ * (↑n + 1 : ℂ) by push_cast; ring,
       show (α : ℂ) - 1 = -(1 - (α : ℂ)) by ring, cpow_neg, inv_mul_eq_div]
   have hsum_succ : Summable fun n : ℕ ↦ g ((n + 1 : ℕ) : ℝ) := by
@@ -814,9 +825,9 @@ theorem polylog_one_sub_exp_eq_Gamma_add_tsum {α : ℝ} (hα : 1 < α) {μ : �
     have hIr_ne : Complex.I * (r : ℂ) ≠ 0 := mul_ne_zero I_ne_zero hr_ne
     have hnIr_ne : -Complex.I * (r : ℂ) ≠ 0 := mul_ne_zero (neg_ne_zero.mpr I_ne_zero) hr_ne
     have harg_Ir : (Complex.I * (r : ℂ)).arg = Real.pi / 2 := by
-      rw [mul_comm, Complex.arg_real_mul _ hr_pos, Complex.arg_I]
+      rw [mul_comm, Complex.arg_ofReal_mul hr_pos, Complex.arg_I]
     have harg_nIr : (-Complex.I * (r : ℂ)).arg = -(Real.pi / 2) := by
-      rw [mul_comm, Complex.arg_real_mul _ hr_pos, Complex.arg_neg_I]
+      rw [mul_comm, Complex.arg_ofReal_mul hr_pos, Complex.arg_neg_I]
     have hfac_pos : (-μ + 2 * (Real.pi : ℂ) * Complex.I * ((m + 1 : ℕ) : ℂ)) =
         (Complex.I * (r : ℂ)) * (1 + zpos) := by
       dsimp [r, zpos]
@@ -976,7 +987,7 @@ theorem polylog_one_sub_exp_eq_Gamma_add_tsum {α : ℝ} (hα : 1 < α) {μ : �
     dsimp [F]
     have hmul : ((2 * Real.pi * (m + 1 : ℝ) : ℝ) : ℂ) ^ (-(α : ℂ) - k) =
         (2 * (Real.pi : ℂ)) ^ (-(α : ℂ) - k) * ((m + 1 : ℝ) : ℂ) ^ (-(α : ℂ) - k) := by
-      rw [ofReal_mul, mul_cpow_ofReal_nonneg (by positivity) (by positivity)]
+      rw [ofReal_mul, Complex.ofReal_mul_cpow (by positivity)]
       push_cast; rfl
     rw [hmul]
     ring

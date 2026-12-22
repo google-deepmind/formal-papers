@@ -4,6 +4,7 @@ public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Data.Rat.ZMultiples
 
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Data.Finsupp.Order
 import Mathlib.Order.SuccPred.Nat
@@ -169,8 +170,8 @@ lemma exists_not_isFactorialDigits : ∃ d : ℤ →₀ ℕ, ¬ IsFactorialDigit
 instance instNontrivialSubtypeIsFactorialDigits :
     Nontrivial {d : ℤ →₀ ℕ // IsFactorialDigits d} :=
   ⟨⟨0, isFactorialDigits_zero⟩, ⟨Finsupp.single 1 1, isFactorialDigits_single_one_one⟩, fun h ↦ by
-    have h1 := congr_arg (fun x : {d : ℤ →₀ ℕ // IsFactorialDigits d} ↦ x.1 1) h
-    rw [Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_eq_same] at h1; omega⟩
+    have h1 := congr_arg (fun x : {d : ℤ →₀ ℕ // IsFactorialDigits d} ↦ x.val 1) h
+    rw [FunLike.coe_zero, Pi.zero_apply, Finsupp.single_eq_same] at h1; omega⟩
 
 /-- Pointwise sum $d_1 + d_2$ satisfies `Rat.IsFactorialDigits` when $d_1(t) + d_2(t) \le |t|$. -/
 lemma isFactorialDigits_add_of_le {d₁ d₂ : ℤ →₀ ℕ}
@@ -331,7 +332,7 @@ lemma factorialDigitsEvalInt_add (d₁ d₂ : ℤ →₀ ℕ) :
   simp only [factorialDigitsEvalInt_def]
   rw [Finsupp.support_add_eq_union, sum_filter_pos_support_eq subset_union_left,
     sum_filter_pos_support_eq subset_union_right, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by simp only [Finsupp.coe_add, Pi.add_apply]; push_cast; ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by simp only [FunLike.coe_add, Pi.add_apply]; push_cast; ring
 
 /-- Positive-part rational evaluation `Rat.factorialDigitsEvalPos` is additive. -/
 lemma factorialDigitsEvalPos_add (d₁ d₂ : ℤ →₀ ℕ) :
@@ -845,25 +846,25 @@ theorem existsUnique_isFactorialDigits (q : ℚ) :
 
 /-- Canonical bijection (`Equiv`) between alternating factorial digit sequences and $\mathbb{Q}$. -/
 noncomputable def factorialDigitsEquiv : {d : ℤ →₀ ℕ // IsFactorialDigits d} ≃ ℚ where
-  toFun d := factorialDigitsEval d.1
+  toFun d := factorialDigitsEval d.val
   invFun q := ⟨q.factorialDigits, isFactorialDigits_factorialDigits q⟩
-  left_inv d := Subtype.ext (factorialDigits_of_isFactorialDigits d.2 rfl)
+  left_inv d := Subtype.ext (factorialDigits_of_isFactorialDigits d.property rfl)
   right_inv q := factorialDigitsEval_factorialDigits q
 
 /-- Explicit bundled definition of `Rat.factorialDigitsEquiv`. -/
 lemma factorialDigitsEquiv_def :
-    factorialDigitsEquiv = ⟨fun d ↦ factorialDigitsEval d.1,
+    factorialDigitsEquiv = ⟨fun d ↦ factorialDigitsEval d.val,
       fun q ↦ ⟨q.factorialDigits, isFactorialDigits_factorialDigits q⟩,
-      fun d ↦ Subtype.ext (factorialDigits_of_isFactorialDigits d.2 rfl),
+      fun d ↦ Subtype.ext (factorialDigits_of_isFactorialDigits d.property rfl),
       factorialDigitsEval_factorialDigits⟩ := by rfl
 
 /-- Applying `Rat.factorialDigitsEquiv` evaluates the underlying factorial digit sequence. -/
 @[simp, grind =] lemma factorialDigitsEquiv_apply (d : {d : ℤ →₀ ℕ // IsFactorialDigits d}) :
-    factorialDigitsEquiv d = factorialDigitsEval d.1 := by rfl
+    factorialDigitsEquiv d = factorialDigitsEval d.val := by rfl
 
 /-- Applying `Rat.factorialDigitsEquiv.symm` extracts `Rat.factorialDigits`. -/
 @[simp, grind =] lemma factorialDigitsEquiv_symm_apply (q : ℚ) :
-    (factorialDigitsEquiv.symm q).1 = q.factorialDigits := by rfl
+    (factorialDigitsEquiv.symm q).val = q.factorialDigits := by rfl
 
 /-! ### Support Domains and Denominator Divisibility Characterizations -/
 /-- Full factorial support $\mathrm{dom}(q) = \{t \in \mathbb{Z} \mid d_q(t) \ne 0\}$ of $q$. -/
@@ -940,7 +941,7 @@ theorem disjoint_factorialDomNeg_factorialDomPos (q : ℚ) :
 
 /-- The factorial support $\mathrm{dom}(q)$ is nonempty if and only if $q \ne 0$. -/
 lemma factorialDom_nonempty_iff {q : ℚ} : q.factorialDom.Nonempty ↔ q ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, factorialDom_eq_empty]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, factorialDom_eq_empty]
 
 /-- Every $q \in \mathbb{Q}$ splits as the sum of its expansions on $\mathrm{dom}^-(q)$ and
 $\mathrm{dom}^+(q)$. -/
@@ -988,7 +989,8 @@ theorem factorialDigitsEvalInt_factorialDigits_eq_zero_iff {q : ℚ} :
 /-- The integer-part evaluation of $q$ is nonzero if and only if $\mathrm{dom}^+(q)$ is nonempty. -/
 theorem factorialDigitsEvalInt_factorialDigits_ne_zero_iff {q : ℚ} :
     factorialDigitsEvalInt q.factorialDigits ≠ 0 ↔ q.factorialDomPos.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, factorialDigitsEvalInt_factorialDigits_eq_zero_iff]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not,
+    factorialDigitsEvalInt_factorialDigits_eq_zero_iff]
 
 /-- Whenever $\mathrm{dom}^-(q) = \emptyset$, $q$ equals the cast of its integer-part evaluation. -/
 lemma eq_factorialDigitsEvalInt_of_factorialDomNeg_eq_empty {q : ℚ} (hq : q.factorialDomNeg = ∅) :
@@ -1014,7 +1016,7 @@ lemma eq_factorialDigitsEvalInt_of_factorialDomNeg_eq_empty {q : ℚ} (hq : q.fa
 /-- For every $q \in \mathbb{Q}$, $\mathrm{dom}^-(q)$ is nonempty if and only if `q.den ≠ 1`. -/
 lemma factorialDomNeg_nonempty_iff_den_ne_one {q : ℚ} :
     q.factorialDomNeg.Nonempty ↔ q.den ≠ 1 := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, factorialDomNeg_eq_empty]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, factorialDomNeg_eq_empty]
 
 /-- For every $z \in \mathbb{Z}$, the integer-part evaluation of $(z : \mathbb{Q})$ equals $z$. -/
 lemma factorialDigitsEvalInt_intCast (z : ℤ) :

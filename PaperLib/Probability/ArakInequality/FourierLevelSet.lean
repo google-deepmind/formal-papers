@@ -35,6 +35,11 @@ torus-distance subadditivity, and multidimensional Fejér packing bounds on
 * `ProbabilityTheory.card_separated_le_of_avg_torusDist_sq_le`: multidimensional Fejér packing
   upper bound on `1`-separated finite sets whose pairwise differences have small `S`-averaged
   squared torus distance.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -785,7 +790,7 @@ theorem exists_levelSet_and_good_indices {d n : ℕ} {R₀ c₀ C_ess q n' : ℝ
         (1 - r) / (2 * C_ess) * q * r ^ j := fun j ↦ by
       have hexp_comb : Real.exp (-c₀ * (j : ℝ)) * r *
           Real.exp ((c₀ / 2) * ((j + 1 : ℕ) : ℝ)) = r ^ j := by
-        simp only [r, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
+        simp only [r, ← exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring
       calc Real.exp (-c₀ * (j : ℝ)) *
             ((1 - r) * r / (2 * C_ess) * q * Real.exp ((c₀ / 2) * ((j + 1 : ℕ) : ℝ)))
           = (1 - r) / (2 * C_ess) * q *

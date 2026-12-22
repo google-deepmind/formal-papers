@@ -45,6 +45,11 @@ continuous linear polynomial projection operators on $C([a, b], \mathbb{R})$.
   `Approximation.zero_operator_non_projection_witness`: non-vacuity witness at `n = 0` under
   standard Lean axioms and non-projection counterexample at `n = 15` showing the `L p = p`
   hypothesis is essential.
+
+## References
+
+* Ludovico Bruni Bruno, Wolfgang Erb, *The Fekete problem in segmental polynomial
+  interpolation*, arXiv:2403.09378 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,15 +332,15 @@ mapping `f ∈ C(AddCircle (2 * Real.pi), ℝ)` and `α ∈ AddCircle (2 * Real.
 `C(Set.Icc (-1 : ℝ) 1, ℝ)`. -/
 def evenPullback (f : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (2 * Real.pi)) :
     C(Set.Icc (-1 : ℝ) 1, ℝ) where
-  toFun x := (f (α + (Real.arccos x.1 : AddCircle (2 * Real.pi))) +
-    f (α - (Real.arccos x.1 : AddCircle (2 * Real.pi)))) / 2
+  toFun x := (f (α + (Real.arccos x.val : AddCircle (2 * Real.pi))) +
+    f (α - (Real.arccos x.val : AddCircle (2 * Real.pi)))) / 2
   continuous_toFun := by fun_prop
 
 /-- Definitional formula for `Approximation.evenPullback`. -/
 theorem evenPullback_def (f : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (2 * Real.pi)) :
     evenPullback f α =
-      ⟨fun x ↦ (f (α + (Real.arccos x.1 : AddCircle (2 * Real.pi))) +
-          f (α - (Real.arccos x.1 : AddCircle (2 * Real.pi)))) / 2,
+      ⟨fun x ↦ (f (α + (Real.arccos x.val : AddCircle (2 * Real.pi))) +
+          f (α - (Real.arccos x.val : AddCircle (2 * Real.pi)))) / 2,
         by fun_prop⟩ := rfl
 
 /-- Pointwise evaluation formula for `Approximation.evenPullback`. -/
@@ -343,39 +348,39 @@ theorem evenPullback_def (f : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (
 theorem evenPullback_apply (f : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (2 * Real.pi))
     (x : Set.Icc (-1 : ℝ) 1) :
     evenPullback f α x =
-      (f (α + (Real.arccos x.1 : AddCircle (2 * Real.pi))) +
-        f (α - (Real.arccos x.1 : AddCircle (2 * Real.pi)))) / 2 := rfl
+      (f (α + (Real.arccos x.val : AddCircle (2 * Real.pi))) +
+        f (α - (Real.arccos x.val : AddCircle (2 * Real.pi)))) / 2 := rfl
 
 /-- Pointwise additivity of `Approximation.evenPullback` in `f`. -/
 @[simp, grind =]
 theorem evenPullback_add (f g : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (2 * Real.pi)) :
     evenPullback (f + g) α = evenPullback f α + evenPullback g α := by
-  ext x; simp only [evenPullback_apply, ContinuousMap.add_apply]; ring
+  ext x; simp only [evenPullback_apply, add_apply]; ring
 
 /-- Pointwise scalar homogeneity of `Approximation.evenPullback` in `f`. -/
 @[simp, grind =]
 theorem evenPullback_smul (c : ℝ) (f : C(AddCircle (2 * Real.pi), ℝ))
     (α : AddCircle (2 * Real.pi)) :
     evenPullback (c • f) α = c • evenPullback f α := by
-  ext x; simp only [evenPullback_apply, ContinuousMap.smul_apply, smul_eq_mul]; ring
+  ext x; simp only [evenPullback_apply, smul_apply, smul_eq_mul]; ring
 
 /-- Even pullback of the constant function `1` is `1`. -/
 @[simp, grind =]
 theorem evenPullback_one (α : AddCircle (2 * Real.pi)) :
     evenPullback 1 α = 1 := by
-  ext x; simp only [evenPullback_apply, ContinuousMap.one_apply]; norm_num
+  ext x; simp only [evenPullback_apply, one_apply]; norm_num
 
 /-- Sup-norm nonexpansiveness of `Approximation.evenPullback`. -/
 theorem norm_evenPullback_le (f : C(AddCircle (2 * Real.pi), ℝ)) (α : AddCircle (2 * Real.pi)) :
     ‖evenPullback f α‖ ≤ ‖f‖ := by
   refine (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun x ↦ ?_
   rw [evenPullback_apply, Real.norm_eq_abs, abs_div, show |(2 : ℝ)| = 2 by norm_num]
-  have h1 : |f (α + (Real.arccos x.1 : AddCircle (2 * Real.pi)))| ≤ ‖f‖ := by
+  have h1 : |f (α + (Real.arccos x.val : AddCircle (2 * Real.pi)))| ≤ ‖f‖ := by
     simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f _
-  have h2 : |f (α - (Real.arccos x.1 : AddCircle (2 * Real.pi)))| ≤ ‖f‖ := by
+  have h2 : |f (α - (Real.arccos x.val : AddCircle (2 * Real.pi)))| ≤ ‖f‖ := by
     simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f _
-  linarith [abs_add_le (f (α + (Real.arccos x.1 : AddCircle (2 * Real.pi))))
-    (f (α - (Real.arccos x.1 : AddCircle (2 * Real.pi))))]
+  linarith [abs_add_le (f (α + (Real.arccos x.val : AddCircle (2 * Real.pi))))
+    (f (α - (Real.arccos x.val : AddCircle (2 * Real.pi))))]
 
 /-- Continuity of `α ↦ evenPullback f α` into `C(Set.Icc (-1 : ℝ) 1, ℝ)`. -/
 @[fun_prop]
@@ -383,54 +388,55 @@ theorem continuous_evenPullback (f : C(AddCircle (2 * Real.pi), ℝ)) :
     Continuous (evenPullback f) :=
   ContinuousMap.continuous_of_continuous_uncurry _ (by
     change Continuous fun p : AddCircle (2 * Real.pi) × Set.Icc (-1 : ℝ) 1 ↦
-      (f (p.1 + (Real.arccos p.2.1 : AddCircle (2 * Real.pi))) +
-        f (p.1 - (Real.arccos p.2.1 : AddCircle (2 * Real.pi)))) / 2
+      (f (p.1 + (Real.arccos p.2.val : AddCircle (2 * Real.pi))) +
+        f (p.1 - (Real.arccos p.2.val : AddCircle (2 * Real.pi)))) / 2
     fun_prop)
 
 private lemma evenPullback_re_im_aux (k : ℕ) (α : AddCircle (2 * Real.pi))
     (x : Set.Icc (-1 : ℝ) 1) :
-    let γ : ℝ := Real.arccos x.1
-    fourier (k : ℤ) (α + (γ : AddCircle (2 * Real.pi))) +
-        fourier (k : ℤ) (α - (γ : AddCircle (2 * Real.pi))) =
-      fourier (k : ℤ) α * (((2 * (Polynomial.Chebyshev.T ℝ k).eval x.1 : ℝ) : ℂ)) := by
+    let γ : ℝ := Real.arccos x.val
+    AddCircle.fourier (k : ℤ) (α + (γ : AddCircle (2 * Real.pi))) +
+        AddCircle.fourier (k : ℤ) (α - (γ : AddCircle (2 * Real.pi))) =
+      AddCircle.fourier (k : ℤ) α * (((2 * (Polynomial.Chebyshev.T ℝ k).eval x.val : ℝ) : ℂ)) := by
   intro γ
-  have h1 : fourier (k : ℤ) (α + (γ : AddCircle (2 * Real.pi))) =
-      fourier (k : ℤ) α * fourier (k : ℤ) (γ : AddCircle (2 * Real.pi)) := by
-    rw [fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul]; rfl
-  have h2 : fourier (k : ℤ) (α - (γ : AddCircle (2 * Real.pi))) =
-      fourier (k : ℤ) α * starRingEnd ℂ (fourier (k : ℤ) (γ : AddCircle (2 * Real.pi))) := by
-    rw [sub_eq_add_neg, fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul,
-      smul_neg, fourier_neg', ← fourier_apply]
-  have hw_re : (fourier (k : ℤ) (γ : AddCircle (2 * Real.pi))).re =
-      (Polynomial.Chebyshev.T ℝ k).eval x.1 := by
+  have h1 : AddCircle.fourier (k : ℤ) (α + (γ : AddCircle (2 * Real.pi))) =
+      AddCircle.fourier (k : ℤ) α * AddCircle.fourier (k : ℤ) (γ : AddCircle (2 * Real.pi)) := by
+    rw [AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul]; rfl
+  have h2 : AddCircle.fourier (k : ℤ) (α - (γ : AddCircle (2 * Real.pi))) =
+      AddCircle.fourier (k : ℤ) α * starRingEnd ℂ (AddCircle.fourier (k : ℤ) (γ : AddCircle
+          (2 * Real.pi))) := by
+    rw [sub_eq_add_neg, AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul,
+      smul_neg, AddCircle.fourier_neg', ← AddCircle.fourier_apply]
+  have hw_re : (AddCircle.fourier (k : ℤ) (γ : AddCircle (2 * Real.pi))).re =
+      (Polynomial.Chebyshev.T ℝ k).eval x.val := by
     rw [← AddCircle.eval_T_coe_cosCircle, AddCircle.coe_cosCircle_coe,
-      Real.cos_arccos x.2.1 x.2.2]
+      Real.cos_arccos x.property.1 x.property.2]
   rw [h1, h2, ← mul_add, Complex.add_conj, hw_re]
 
 /-- Even pullback on a cosine mode `x ↦ (fourier k x).re` factors as `cos(k α) • T_k`. -/
 theorem evenPullback_re_fourier (k : ℕ) (α : AddCircle (2 * Real.pi)) :
-    evenPullback ⟨fun y ↦ (fourier (k : ℤ) y).re, by fun_prop⟩ α =
-      (fourier (k : ℤ) α).re •
+    evenPullback ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).re, by fun_prop⟩ α =
+      (AddCircle.fourier (k : ℤ) α).re •
         (Polynomial.Chebyshev.T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1) := by
   ext x
   have hre := congrArg Complex.re (evenPullback_re_im_aux k α x)
   rw [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero,
     sub_zero] at hre
-  change ((fourier (k : ℤ) (α + _)).re + (fourier (k : ℤ) (α - _)).re) / 2 =
-    (fourier (k : ℤ) α).re * (Polynomial.Chebyshev.T ℝ k).eval x.1
+  change ((AddCircle.fourier (k : ℤ) (α + _)).re + (AddCircle.fourier (k : ℤ) (α - _)).re) / 2 =
+    (AddCircle.fourier (k : ℤ) α).re * (Polynomial.Chebyshev.T ℝ k).eval x.val
   rw [hre]; ring
 
 /-- Even pullback on a sine mode `x ↦ (fourier k x).im` factors as `sin(k α) • T_k`. -/
 theorem evenPullback_im_fourier (k : ℕ) (α : AddCircle (2 * Real.pi)) :
-    evenPullback ⟨fun y ↦ (fourier (k : ℤ) y).im, by fun_prop⟩ α =
-      (fourier (k : ℤ) α).im •
+    evenPullback ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).im, by fun_prop⟩ α =
+      (AddCircle.fourier (k : ℤ) α).im •
         (Polynomial.Chebyshev.T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1) := by
   ext x
   have him := congrArg Complex.im (evenPullback_re_im_aux k α x)
   rw [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero,
     zero_add] at him
-  change ((fourier (k : ℤ) (α + _)).im + (fourier (k : ℤ) (α - _)).im) / 2 =
-    (fourier (k : ℤ) α).im * (Polynomial.Chebyshev.T ℝ k).eval x.1
+  change ((AddCircle.fourier (k : ℤ) (α + _)).im + (AddCircle.fourier (k : ℤ) (α - _)).im) / 2 =
+    (AddCircle.fourier (k : ℤ) α).im * (Polynomial.Chebyshev.T ℝ k).eval x.val
   rw [him]; ring
 
 private lemma continuous_bermanEval
@@ -478,7 +484,7 @@ def bermanOperator (L : C(Set.Icc (-1 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (-1 : �
             exact (continuous_bermanEval L f).comp (continuous_id.prodMk continuous_const) }
       map_add' := fun f g ↦ by
         ext θ
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
+        simp only [ContinuousMap.coe_mk, add_apply]
         have hfun : (fun α ↦ (L (evenPullback (f + g) α)) (AddCircle.cosCircle (θ - α))) =
             fun α ↦ (L (evenPullback f α)) (AddCircle.cosCircle (θ - α)) +
               (L (evenPullback g α)) (AddCircle.cosCircle (θ - α)) := by
@@ -486,7 +492,7 @@ def bermanOperator (L : C(Set.Icc (-1 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (-1 : �
         rw [hfun, integral_add (integrable_bermanEval L f θ) (integrable_bermanEval L g θ)]
       map_smul' := fun c f ↦ by
         ext θ
-        simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply, smul_eq_mul]
+        simp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply, smul_eq_mul]
         have hfun : (fun α ↦ (L (evenPullback (c • f) α)) (AddCircle.cosCircle (θ - α))) =
             fun α ↦ c * (L (evenPullback f α)) (AddCircle.cosCircle (θ - α)) := by
           ext α; simp
@@ -534,50 +540,54 @@ theorem norm_bermanOperator_apply_le
 /-! ### 2. Berman's Identity via Trigonometric Modes and Fejér Means -/
 
 private lemma integral_fourier_haar (m : ℤ) :
-    ∫ α : AddCircle (2 * Real.pi), fourier m α ∂AddCircle.haarAddCircle =
+    ∫ α : AddCircle (2 * Real.pi), AddCircle.fourier m α ∂AddCircle.haarAddCircle =
       if m = 0 then 1 else 0 := by
-  have h := congrFun (fourierCoeff_const (T := 2 * Real.pi) (1 : ℂ)) (-m)
-  simpa only [fourierCoeff, neg_neg, smul_eq_mul, mul_one, Pi.single_apply, neg_eq_zero] using h
+  have h := congrFun (AddCircle.fourierCoeff_const (T := 2 * Real.pi) (1 : ℂ)) (-m)
+  simpa only [AddCircle.fourierCoeff, neg_neg, smul_eq_mul, mul_one, Pi.single_apply,
+    neg_eq_zero] using h
 
 private lemma integral_re_fourier_haar (m : ℤ) :
-    ∫ α : AddCircle (2 * Real.pi), (fourier m α).re ∂AddCircle.haarAddCircle =
+    ∫ α : AddCircle (2 * Real.pi), (AddCircle.fourier m α).re ∂AddCircle.haarAddCircle =
       if m = 0 then 1 else 0 := by
-  have hint : Integrable (fourier (T := 2 * Real.pi) m) AddCircle.haarAddCircle :=
-    (fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hint : Integrable (AddCircle.fourier (T := 2 * Real.pi) m) AddCircle.haarAddCircle :=
+    (AddCircle.fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hcomm := Complex.reCLM.integral_comp_comm hint
-  change ∫ α, Complex.reCLM (fourier m α) ∂AddCircle.haarAddCircle = _
+  change ∫ α, Complex.reCLM (AddCircle.fourier m α) ∂AddCircle.haarAddCircle = _
   rw [hcomm, Complex.reCLM_apply, integral_fourier_haar]
   split_ifs <;> simp
 
 private lemma integral_im_fourier_haar (m : ℤ) :
-    ∫ α : AddCircle (2 * Real.pi), (fourier m α).im ∂AddCircle.haarAddCircle = 0 := by
-  have hint : Integrable (fourier (T := 2 * Real.pi) m) AddCircle.haarAddCircle :=
-    (fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+    ∫ α : AddCircle (2 * Real.pi), (AddCircle.fourier m α).im ∂AddCircle.haarAddCircle = 0 := by
+  have hint : Integrable (AddCircle.fourier (T := 2 * Real.pi) m) AddCircle.haarAddCircle :=
+    (AddCircle.fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hcomm := Complex.imCLM.integral_comp_comm hint
-  change ∫ α, Complex.imCLM (fourier m α) ∂AddCircle.haarAddCircle = _
+  change ∫ α, Complex.imCLM (AddCircle.fourier m α) ∂AddCircle.haarAddCircle = _
   rw [hcomm, Complex.imCLM_apply, integral_fourier_haar]
   split_ifs <;> simp
 
 private lemma integral_fourier_mul_re_sub {j k : ℕ} (hk : 1 ≤ k)
     (θ : AddCircle (2 * Real.pi)) :
     ∫ α : AddCircle (2 * Real.pi),
-        fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ) ∂AddCircle.haarAddCircle =
-      if j = k then (1 / 2 : ℂ) * fourier (k : ℤ) θ else 0 := by
+        AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+            α)).re : ℂ) ∂AddCircle.haarAddCircle =
+      if j = k then (1 / 2 : ℂ) * AddCircle.fourier (k : ℤ) θ else 0 := by
   have hfun : (fun α : AddCircle (2 * Real.pi) ↦
-        fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) =
-      fun α ↦ (1 / 2 : ℂ) * fourier (j : ℤ) θ * fourier ((k : ℤ) - (j : ℤ)) α +
-        (1 / 2 : ℂ) * fourier (-(j : ℤ)) θ * fourier ((k : ℤ) + (j : ℤ)) α := by
+        AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ - α)).re : ℂ)) =
+      fun α ↦ (1 / 2 : ℂ) * AddCircle.fourier (j : ℤ) θ * AddCircle.fourier ((k : ℤ) - (j : ℤ)) α +
+        (1 / 2 : ℂ) * AddCircle.fourier (-(j : ℤ)) θ * AddCircle.fourier ((k : ℤ) + (j : ℤ)) α := by
     ext α
-    have hadd1 : fourier (j : ℤ) (θ - α) = fourier (j : ℤ) θ * fourier (-(j : ℤ)) α := by
-      rw [sub_eq_add_neg, fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul,
-        smul_neg, ← fourier_apply, ← neg_smul, ← fourier_apply]
-    have hconj : starRingEnd ℂ (fourier (j : ℤ) (θ - α)) =
-        fourier (-(j : ℤ)) θ * fourier (j : ℤ) α := by
-      rw [hadd1, map_mul, ← fourier_neg, ← fourier_neg, neg_neg]
-    have hre_z : ((fourier (j : ℤ) (θ - α)).re : ℂ) =
-        (fourier (j : ℤ) (θ - α) + starRingEnd ℂ (fourier (j : ℤ) (θ - α))) / 2 := by
+    have hadd1 : AddCircle.fourier (j : ℤ) (θ - α) =
+        AddCircle.fourier (j : ℤ) θ * AddCircle.fourier (-(j : ℤ)) α := by
+      rw [sub_eq_add_neg, AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul,
+        smul_neg, ← AddCircle.fourier_apply, ← neg_smul, ← AddCircle.fourier_apply]
+    have hconj : starRingEnd ℂ (AddCircle.fourier (j : ℤ) (θ - α)) =
+        AddCircle.fourier (-(j : ℤ)) θ * AddCircle.fourier (j : ℤ) α := by
+      rw [hadd1, map_mul, ← AddCircle.fourier_neg, ← AddCircle.fourier_neg, neg_neg]
+    have hre_z : ((AddCircle.fourier (j : ℤ) (θ - α)).re : ℂ) =
+        (AddCircle.fourier (j : ℤ) (θ - α) +
+            starRingEnd ℂ (AddCircle.fourier (j : ℤ) (θ - α))) / 2 := by
       rw [Complex.add_conj]; push_cast; ring
-    rw [hre_z, hconj, hadd1, sub_eq_add_neg, fourier_add, fourier_add]; ring
+    rw [hre_z, hconj, hadd1, sub_eq_add_neg, AddCircle.fourier_add, AddCircle.fourier_add]; ring
   rw [hfun, integral_add
       (Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _))
       (Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)),
@@ -591,32 +601,38 @@ private lemma integral_fourier_mul_re_sub {j k : ℕ} (hk : 1 ≤ k)
 
 private lemma integral_re_mul_re_sub {j k : ℕ} (hk : 1 ≤ k) (θ : AddCircle (2 * Real.pi)) :
     ∫ α : AddCircle (2 * Real.pi),
-        (fourier (k : ℤ) α).re * (fourier (j : ℤ) (θ - α)).re ∂AddCircle.haarAddCircle =
-      if j = k then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).re else 0 := by
+        (AddCircle.fourier (k : ℤ) α).re * (AddCircle.fourier (j : ℤ) (θ -
+            α)).re ∂AddCircle.haarAddCircle =
+      if j = k then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).re else 0 := by
   have hint : Integrable (fun α : AddCircle (2 * Real.pi) ↦
-        fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) AddCircle.haarAddCircle :=
+        AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+            α)).re : ℂ)) AddCircle.haarAddCircle :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
   have hc := Complex.reCLM.integral_comp_comm hint
   rw [Complex.reCLM_apply, integral_fourier_mul_re_sub hk θ] at hc
   have hlhs : (fun α : AddCircle (2 * Real.pi) ↦
-        (fourier (k : ℤ) α).re * (fourier (j : ℤ) (θ - α)).re) =
-      fun α ↦ Complex.reCLM (fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) := by
+        (AddCircle.fourier (k : ℤ) α).re * (AddCircle.fourier (j : ℤ) (θ - α)).re) =
+      fun α ↦ Complex.reCLM (AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+          α)).re : ℂ)) := by
     ext α; simp [Complex.reCLM_apply]
   rw [hlhs, hc]
   split_ifs <;> simp
 
 private lemma integral_im_mul_re_sub {j k : ℕ} (hk : 1 ≤ k) (θ : AddCircle (2 * Real.pi)) :
     ∫ α : AddCircle (2 * Real.pi),
-        (fourier (k : ℤ) α).im * (fourier (j : ℤ) (θ - α)).re ∂AddCircle.haarAddCircle =
-      if j = k then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).im else 0 := by
+        (AddCircle.fourier (k : ℤ) α).im * (AddCircle.fourier (j : ℤ) (θ -
+            α)).re ∂AddCircle.haarAddCircle =
+      if j = k then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).im else 0 := by
   have hint : Integrable (fun α : AddCircle (2 * Real.pi) ↦
-        fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) AddCircle.haarAddCircle :=
+        AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+            α)).re : ℂ)) AddCircle.haarAddCircle :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
   have hc := Complex.imCLM.integral_comp_comm hint
   rw [Complex.imCLM_apply, integral_fourier_mul_re_sub hk θ] at hc
   have hlhs : (fun α : AddCircle (2 * Real.pi) ↦
-        (fourier (k : ℤ) α).im * (fourier (j : ℤ) (θ - α)).re) =
-      fun α ↦ Complex.imCLM (fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) := by
+        (AddCircle.fourier (k : ℤ) α).im * (AddCircle.fourier (j : ℤ) (θ - α)).re) =
+      fun α ↦ Complex.imCLM (AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+          α)).re : ℂ)) := by
     ext α; simp [Complex.imCLM_apply]
   rw [hlhs, hc]
   split_ifs <;> simp
@@ -624,7 +640,7 @@ private lemma integral_im_mul_re_sub {j k : ℕ} (hk : 1 ≤ k) (θ : AddCircle 
 private lemma integral_fourier_mul_poly_cos_eq_zero {n k : ℕ} (hkn : n < k) {q : ℝ[X]}
     (hq : q ∈ Polynomial.degreeLE ℝ n) (θ : AddCircle (2 * Real.pi)) :
     ∫ α : AddCircle (2 * Real.pi),
-        fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ)
+        AddCircle.fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ)
         ∂AddCircle.haarAddCircle = 0 := by
   have hunit : ∀ i ≤ n, IsUnit ((Polynomial.Chebyshev.chebyshevTSequence ℝ) i).leadingCoeff := by
     intro i _
@@ -638,11 +654,12 @@ private lemma integral_fourier_mul_poly_cos_eq_zero {n k : ℕ} (hkn : n < k) {q
   obtain ⟨c, rfl⟩ := hmem
   simp_rw [Polynomial.Chebyshev.chebyshevTSequence]
   have hfun : (fun α : AddCircle (2 * Real.pi) ↦
-        fourier (k : ℤ) α *
+        AddCircle.fourier (k : ℤ) α *
           (((∑ j ∈ Finset.range (n + 1), c j • Polynomial.Chebyshev.T ℝ j).eval
             (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ)) =
       fun α ↦ ∑ j ∈ Finset.range (n + 1),
-        (c j : ℂ) * (fourier (k : ℤ) α * ((fourier (j : ℤ) (θ - α)).re : ℂ)) := by
+        (c j : ℂ) * (AddCircle.fourier (k : ℤ) α * ((AddCircle.fourier (j : ℤ) (θ -
+            α)).re : ℂ)) := by
     ext α
     rw [Polynomial.eval_finsetSum, Complex.ofReal_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -660,10 +677,10 @@ private lemma bermanOperator_re_fourier_of_pos
     (hFix : ∀ p ∈ Polynomial.degreeLE ℝ n,
       L (p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) = p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1))
     {k : ℕ} (hk : 1 ≤ k) (θ : AddCircle (2 * Real.pi)) :
-    bermanOperator L ⟨fun y ↦ (fourier (k : ℤ) y).re, by fun_prop⟩ θ =
-      if k ≤ n then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).re else 0 := by
+    bermanOperator L ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).re, by fun_prop⟩ θ =
+      if k ≤ n then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).re else 0 := by
   rw [bermanOperator_apply]
-  simp_rw [evenPullback_re_fourier, L.map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+  simp_rw [evenPullback_re_fourier, L.map_smul, smul_apply, smul_eq_mul]
   by_cases hkn : k ≤ n
   · have hTk : Polynomial.Chebyshev.T ℝ k ∈ Polynomial.degreeLE ℝ n := by
       rw [Polynomial.mem_degreeLE, Polynomial.Chebyshev.degree_T, Int.natAbs_natCast]
@@ -677,7 +694,7 @@ private lemma bermanOperator_re_fourier_of_pos
     rw [hLq]
     simp only [hkn, ↓reduceIte]
     have hint : Integrable (fun α : AddCircle (2 * Real.pi) ↦
-          fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ))
+          AddCircle.fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ))
         AddCircle.haarAddCircle :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
     have hc := Complex.reCLM.integral_comp_comm hint
@@ -692,10 +709,10 @@ private lemma bermanOperator_im_fourier_of_pos
     (hFix : ∀ p ∈ Polynomial.degreeLE ℝ n,
       L (p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) = p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1))
     {k : ℕ} (hk : 1 ≤ k) (θ : AddCircle (2 * Real.pi)) :
-    bermanOperator L ⟨fun y ↦ (fourier (k : ℤ) y).im, by fun_prop⟩ θ =
-      if k ≤ n then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).im else 0 := by
+    bermanOperator L ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).im, by fun_prop⟩ θ =
+      if k ≤ n then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).im else 0 := by
   rw [bermanOperator_apply]
-  simp_rw [evenPullback_im_fourier, L.map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+  simp_rw [evenPullback_im_fourier, L.map_smul, smul_apply, smul_eq_mul]
   by_cases hkn : k ≤ n
   · have hTk : Polynomial.Chebyshev.T ℝ k ∈ Polynomial.degreeLE ℝ n := by
       rw [Polynomial.mem_degreeLE, Polynomial.Chebyshev.degree_T, Int.natAbs_natCast]
@@ -709,7 +726,7 @@ private lemma bermanOperator_im_fourier_of_pos
     rw [hLq]
     simp only [hkn, ↓reduceIte]
     have hint : Integrable (fun α : AddCircle (2 * Real.pi) ↦
-          fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ))
+          AddCircle.fourier (k : ℤ) α * ((q.eval (AddCircle.cosCircle (θ - α) : ℝ) : ℝ) : ℂ))
         AddCircle.haarAddCircle :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
     have hc := Complex.imCLM.integral_comp_comm hint
@@ -753,7 +770,7 @@ private lemma partialMeanTarget_add (n : ℕ) (f g : C(AddCircle (2 * Real.pi), 
       AddCircle.circlePartialSum n (fun x ↦ (f x : ℂ)) θ +
         AddCircle.circlePartialSum n (fun x ↦ (g x : ℂ)) θ := by
     rw [AddCircle.circlePartialSum_apply, AddCircle.circlePartialSum_apply,
-      AddCircle.circlePartialSum_apply, hfc, fourierCoeff.add hf_int hg_int]
+      AddCircle.circlePartialSum_apply, hfc, AddCircle.fourierCoeff_add hf_int hg_int]
     simp only [Pi.add_apply, smul_eq_mul, mul_add, Finset.sum_add_distrib]
   rw [partialMeanTarget, partialMeanTarget, partialMeanTarget, hps, Complex.add_re,
     show (fun x ↦ (f + g) x) = fun x ↦ f x + g x by rfl,
@@ -770,17 +787,17 @@ private lemma partialMeanTarget_smul (n : ℕ) (c : ℝ) (f : C(AddCircle (2 * R
       (c : ℂ) * AddCircle.circlePartialSum n (fun x ↦ (f x : ℂ)) θ := by
     rw [AddCircle.circlePartialSum_apply, AddCircle.circlePartialSum_apply, hfc, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [fourierCoeff.const_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]; ring
+    rw [AddCircle.fourierCoeff_const_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]; ring
   rw [partialMeanTarget, partialMeanTarget, hps, Complex.mul_re, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, sub_zero,
     show (fun x ↦ (c • f) x) = fun x ↦ c * f x by rfl, integral_const_mul]
   ring
 
 private lemma circlePartialSum_fourier_eq (n : ℕ) (m : ℤ) (θ : AddCircle (2 * Real.pi)) :
-    AddCircle.circlePartialSum n (fourier (T := 2 * Real.pi) m) θ =
-      if m ∈ Finset.Icc (-(n : ℤ)) n then fourier m θ else 0 := by
+    AddCircle.circlePartialSum n (AddCircle.fourier (T := 2 * Real.pi) m) θ =
+      if m ∈ Finset.Icc (-(n : ℤ)) n then AddCircle.fourier m θ else 0 := by
   rw [AddCircle.circlePartialSum_apply]
-  simp_rw [fourierCoeff_fourier, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero]
+  simp_rw [AddCircle.fourierCoeff_fourier, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero]
   split_ifs with hm
   · exact (Finset.sum_eq_single m (fun k _ hkm ↦ by simp [hkm]) (fun h ↦ absurd hm h)).trans
       (by simp)
@@ -789,10 +806,10 @@ private lemma circlePartialSum_fourier_eq (n : ℕ) (m : ℤ) (θ : AddCircle (2
 private lemma partialMeanTarget_one (n : ℕ) (θ : AddCircle (2 * Real.pi)) :
     partialMeanTarget n 1 θ = 1 := by
   have h1 : (fun x : AddCircle (2 * Real.pi) ↦ ((1 : C(AddCircle (2 * Real.pi), ℝ)) x : ℂ)) =
-      fourier 0 := by ext x; simp
+      AddCircle.fourier 0 := by ext x; simp
   have hmem : (0 : ℤ) ∈ Finset.Icc (-(n : ℤ)) n := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
   rw [partialMeanTarget, h1, circlePartialSum_fourier_eq]
-  simp only [hmem, ↓reduceIte, fourier_zero, Complex.one_re, ContinuousMap.one_apply,
+  simp only [hmem, ↓reduceIte, AddCircle.fourier_zero, Complex.one_re, one_apply,
     integral_const, probReal_univ, one_smul]
   norm_num
 
@@ -800,33 +817,37 @@ private lemma circlePartialSum_linear_comb (n : ℕ) (a b : ℂ) (k : ℕ)
     (θ : AddCircle (2 * Real.pi)) :
     AddCircle.circlePartialSum n
         (fun x : AddCircle (2 * Real.pi) ↦
-          a * fourier (k : ℤ) x + b * fourier (-(k : ℤ)) x) θ =
-      (if k ≤ n then a * fourier (k : ℤ) θ + b * fourier (-(k : ℤ)) θ else 0) := by
-  have hf1 : Integrable (fourier (T := 2 * Real.pi) (k : ℤ)) AddCircle.haarAddCircle :=
-    (fourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hf2 : Integrable (fourier (T := 2 * Real.pi) (-(k : ℤ))) AddCircle.haarAddCircle :=
-    (fourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+          a * AddCircle.fourier (k : ℤ) x + b * AddCircle.fourier (-(k : ℤ)) x) θ =
+      (if k ≤ n then a * AddCircle.fourier (k : ℤ) θ +
+          b * AddCircle.fourier (-(k : ℤ)) θ else 0) := by
+  have hf1 : Integrable (AddCircle.fourier (T := 2 * Real.pi) (k : ℤ)) AddCircle.haarAddCircle :=
+    (AddCircle.fourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hf2 : Integrable (AddCircle.fourier (T := 2 * Real.pi) (-(k : ℤ))) AddCircle.haarAddCircle :=
+    (AddCircle.fourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hcoeff (m : ℤ) :
-      fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦
-          a * fourier (k : ℤ) x + b * fourier (-(k : ℤ)) x) m =
-        a * fourierCoeff (fourier (T := 2 * Real.pi) (k : ℤ)) m +
-          b * fourierCoeff (fourier (T := 2 * Real.pi) (-(k : ℤ))) m := by
+      AddCircle.fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦
+          a * AddCircle.fourier (k : ℤ) x + b * AddCircle.fourier (-(k : ℤ)) x) m =
+        a * AddCircle.fourierCoeff (AddCircle.fourier (T := 2 * Real.pi) (k : ℤ)) m +
+          b * AddCircle.fourierCoeff (AddCircle.fourier (T := 2 * Real.pi) (-(k : ℤ))) m := by
     rw [show (fun x : AddCircle (2 * Real.pi) ↦
-          a * fourier (k : ℤ) x + b * fourier (-(k : ℤ)) x) =
-        (fun x ↦ a * fourier (T := 2 * Real.pi) (k : ℤ) x) +
-          (fun x ↦ b * fourier (T := 2 * Real.pi) (-(k : ℤ)) x) by rfl,
-      fourierCoeff.add (hf1.const_mul _) (hf2.const_mul _)]
-    simp only [Pi.add_apply, fourierCoeff.const_mul (T := 2 * Real.pi)]
+          a * AddCircle.fourier (k : ℤ) x + b * AddCircle.fourier (-(k : ℤ)) x) =
+        (fun x ↦ a * AddCircle.fourier (T := 2 * Real.pi) (k : ℤ) x) +
+          (fun x ↦ b * AddCircle.fourier (T := 2 * Real.pi) (-(k : ℤ)) x) by rfl,
+      AddCircle.fourierCoeff_add (hf1.const_mul _) (hf2.const_mul _)]
+    simp only [Pi.add_apply, AddCircle.fourierCoeff_const_mul (T := 2 * Real.pi)]
   rw [AddCircle.circlePartialSum_apply]
   simp_rw [hcoeff, smul_eq_mul, mul_add, Finset.sum_add_distrib]
   have hsum1 : ∑ m ∈ Finset.Icc (-(n : ℤ)) n,
-        fourier m θ * (a * fourierCoeff (fourier (T := 2 * Real.pi) (k : ℤ)) m) =
-      a * AddCircle.circlePartialSum n (fourier (T := 2 * Real.pi) (k : ℤ)) θ := by
+        AddCircle.fourier m θ *
+          (a * AddCircle.fourierCoeff (AddCircle.fourier (T := 2 * Real.pi) (k : ℤ)) m) =
+      a * AddCircle.circlePartialSum n (AddCircle.fourier (T := 2 * Real.pi) (k : ℤ)) θ := by
     rw [AddCircle.circlePartialSum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_; rw [smul_eq_mul]; ring
   have hsum2 : ∑ m ∈ Finset.Icc (-(n : ℤ)) n,
-        fourier m θ * (b * fourierCoeff (fourier (T := 2 * Real.pi) (-(k : ℤ))) m) =
-      b * AddCircle.circlePartialSum n (fourier (T := 2 * Real.pi) (-(k : ℤ))) θ := by
+        AddCircle.fourier m θ *
+          (b * AddCircle.fourierCoeff (AddCircle.fourier (T := 2 * Real.pi) (-(k : ℤ))) m) =
+      b * AddCircle.circlePartialSum n
+        (AddCircle.fourier (T := 2 * Real.pi) (-(k : ℤ))) θ := by
     rw [AddCircle.circlePartialSum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_; rw [smul_eq_mul]; ring
   rw [hsum1, hsum2, circlePartialSum_fourier_eq, circlePartialSum_fourier_eq]
@@ -840,53 +861,50 @@ private lemma circlePartialSum_linear_comb (n : ℕ) (a b : ℂ) (k : ℕ)
 
 private lemma partialMeanTarget_re_fourier_of_pos (n : ℕ) {k : ℕ} (hk : 1 ≤ k)
     (θ : AddCircle (2 * Real.pi)) :
-    partialMeanTarget n ⟨fun y ↦ (fourier (k : ℤ) y).re, by fun_prop⟩ θ =
-      if k ≤ n then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).re else 0 := by
-  have hdecomp : (fun x : AddCircle (2 * Real.pi) ↦ (((fourier (k : ℤ) x).re : ℝ) : ℂ)) =
-      fun x ↦ (1 / 2 : ℂ) * fourier (k : ℤ) x + (1 / 2 : ℂ) * fourier (-(k : ℤ)) x := by
-    ext x; rw [fourier_neg, ← mul_add, Complex.add_conj]; push_cast; ring
+    partialMeanTarget n ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).re, by fun_prop⟩ θ =
+      if k ≤ n then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).re else 0 := by
+  have hdecomp : (fun x : AddCircle (2 * Real.pi) ↦ (((AddCircle.fourier (k : ℤ) x).re : ℝ) : ℂ)) =
+      fun x ↦ (1 / 2 : ℂ) * AddCircle.fourier (k : ℤ) x +
+          (1 / 2 : ℂ) * AddCircle.fourier (-(k : ℤ)) x := by
+    ext x; rw [AddCircle.fourier_neg, ← mul_add, Complex.add_conj]; push_cast; ring
   rw [partialMeanTarget, ContinuousMap.coe_mk, hdecomp, circlePartialSum_linear_comb,
     integral_re_fourier_haar]
   simp only [show (k : ℤ) ≠ 0 by omega, ↓reduceIte, mul_zero, add_zero]
   split_ifs
-  · rw [fourier_neg, ← mul_add, Complex.add_conj]; simp
+  · rw [AddCircle.fourier_neg, ← mul_add, Complex.add_conj]; simp
   · simp
 
 private lemma partialMeanTarget_im_fourier_of_pos (n k : ℕ)
     (θ : AddCircle (2 * Real.pi)) :
-    partialMeanTarget n ⟨fun y ↦ (fourier (k : ℤ) y).im, by fun_prop⟩ θ =
-      if k ≤ n then (1 / 2 : ℝ) * (fourier (k : ℤ) θ).im else 0 := by
-  have hdecomp : (fun x : AddCircle (2 * Real.pi) ↦ (((fourier (k : ℤ) x).im : ℝ) : ℂ)) =
-      fun x ↦ (-(Complex.I / 2)) * fourier (k : ℤ) x +
-        (Complex.I / 2) * fourier (-(k : ℤ)) x := by
+    partialMeanTarget n ⟨fun y ↦ (AddCircle.fourier (k : ℤ) y).im, by fun_prop⟩ θ =
+      if k ≤ n then (1 / 2 : ℝ) * (AddCircle.fourier (k : ℤ) θ).im else 0 := by
+  have hdecomp : (fun x : AddCircle (2 * Real.pi) ↦ (((AddCircle.fourier (k : ℤ) x).im : ℝ) : ℂ)) =
+      fun x ↦ (-(Complex.I / 2)) * AddCircle.fourier (k : ℤ) x +
+        (Complex.I / 2) * AddCircle.fourier (-(k : ℤ)) x := by
     ext x
-    rw [fourier_neg]
-    have hsub := Complex.sub_conj (fourier (k : ℤ) x)
+    let z := AddCircle.fourier (T := 2 * Real.pi) (k : ℤ) x
+    have hsub := Complex.sub_conj z
     push_cast at hsub
-    calc (((fourier (k : ℤ) x).im : ℝ) : ℂ)
-        = (2 * ((fourier (k : ℤ) x).im : ℂ) * Complex.I) / (2 * Complex.I) := by
+    rw [AddCircle.fourier_neg]
+    calc ((z.im : ℝ) : ℂ) = (2 * (z.im : ℂ) * Complex.I) / (2 * Complex.I) := by
           field_simp [Complex.I_ne_zero]
-      _ = (fourier (k : ℤ) x - starRingEnd ℂ (fourier (k : ℤ) x)) / (2 * Complex.I) := by
-          rw [hsub]
-      _ = -(Complex.I / 2) * fourier (k : ℤ) x +
-            Complex.I / 2 * starRingEnd ℂ (fourier (k : ℤ) x) := by
+      _ = (z - starRingEnd ℂ z) / (2 * Complex.I) := by rw [hsub]
+      _ = -(Complex.I / 2) * z + Complex.I / 2 * starRingEnd ℂ z := by
           field_simp [Complex.I_ne_zero]; rw [Complex.I_sq]; ring
   rw [partialMeanTarget, ContinuousMap.coe_mk, hdecomp, circlePartialSum_linear_comb,
     integral_im_fourier_haar, mul_zero, add_zero]
   split_ifs
-  · rw [fourier_neg]
-    have hsub := Complex.sub_conj (fourier (k : ℤ) θ)
+  · let z := AddCircle.fourier (T := 2 * Real.pi) (k : ℤ) θ
+    have hsub := Complex.sub_conj z
     push_cast at hsub
-    have hlin : -(Complex.I / 2) * fourier (k : ℤ) θ +
-          Complex.I / 2 * starRingEnd ℂ (fourier (k : ℤ) θ) =
-        ((fourier (k : ℤ) θ).im : ℂ) := by
-      calc -(Complex.I / 2) * fourier (k : ℤ) θ +
-            Complex.I / 2 * starRingEnd ℂ (fourier (k : ℤ) θ)
-          = -(Complex.I / 2) * (fourier (k : ℤ) θ - starRingEnd ℂ (fourier (k : ℤ) θ)) := by ring
-        _ = -(Complex.I / 2) * (2 * ((fourier (k : ℤ) θ).im : ℂ) * Complex.I) := by rw [hsub]
-        _ = ((fourier (k : ℤ) θ).im : ℂ) := by
+    rw [AddCircle.fourier_neg]
+    have hlin : -(Complex.I / 2) * z + Complex.I / 2 * starRingEnd ℂ z = ((z.im : ℝ) : ℂ) := by
+      calc -(Complex.I / 2) * z + Complex.I / 2 * starRingEnd ℂ z
+          = -(Complex.I / 2) * (z - starRingEnd ℂ z) := by ring
+        _ = -(Complex.I / 2) * (2 * (z.im : ℂ) * Complex.I) := by rw [hsub]
+        _ = (z.im : ℂ) := by
             have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-            linear_combination -((fourier (k : ℤ) θ).im : ℂ) * hI
+            linear_combination -(z.im : ℂ) * hI
     rw [hlin, Complex.ofReal_re]
   · simp
 
@@ -896,38 +914,42 @@ private lemma berman_eq_partialMean_on_scaled_fourier
     (hFix : ∀ p ∈ Polynomial.degreeLE ℝ n,
       L (p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) = p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1))
     (c : ℂ) (k : ℤ) (θ : AddCircle (2 * Real.pi)) :
-    let g : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun x ↦ (c * fourier k x).re, by fun_prop⟩
+    let g : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun x ↦ (c * AddCircle.fourier k x).re, by fun_prop⟩
     bermanOperator L g θ = partialMeanTarget n g θ := by
   intro g
   rcases Int.eq_nat_or_neg k with ⟨m, rfl | rfl⟩ <;> rcases Nat.eq_zero_or_pos m with rfl | hm
   · have hg : g = c.re • (1 : C(AddCircle (2 * Real.pi), ℝ)) := by ext x; simp [g]
-    rw [hg, (bermanOperator L).map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [hg, (bermanOperator L).map_smul, smul_apply, smul_eq_mul,
       partialMeanTarget_smul, bermanOperator_one L n hFix θ, partialMeanTarget_one]
-  · let fR : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun y ↦ (fourier (m : ℤ) y).re, by fun_prop⟩
-    let fI : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun y ↦ (fourier (m : ℤ) y).im, by fun_prop⟩
+  · let fR : C(AddCircle (2 * Real.pi), ℝ) :=
+      ⟨fun y ↦ (AddCircle.fourier (m : ℤ) y).re, by fun_prop⟩
+    let fI : C(AddCircle (2 * Real.pi), ℝ) :=
+        ⟨fun y ↦ (AddCircle.fourier (m : ℤ) y).im, by fun_prop⟩
     have hg : g = c.re • fR + (-c.im) • fI := by
       ext x; simp [g, fR, fI, Complex.mul_re]; ring
     rw [hg, (bermanOperator L).map_add, (bermanOperator L).map_smul,
-      (bermanOperator L).map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul, partialMeanTarget_add,
+      (bermanOperator L).map_smul, add_apply, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul, partialMeanTarget_add,
       partialMeanTarget_smul, partialMeanTarget_smul,
       bermanOperator_re_fourier_of_pos L n hRange hFix hm θ,
       bermanOperator_im_fourier_of_pos L n hRange hFix hm θ,
       partialMeanTarget_re_fourier_of_pos n hm θ, partialMeanTarget_im_fourier_of_pos n m θ]
   · have hg : g = c.re • (1 : C(AddCircle (2 * Real.pi), ℝ)) := by ext x; simp [g]
-    rw [hg, (bermanOperator L).map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [hg, (bermanOperator L).map_smul, smul_apply, smul_eq_mul,
       partialMeanTarget_smul, bermanOperator_one L n hFix θ, partialMeanTarget_one]
-  · let fR : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun y ↦ (fourier (m : ℤ) y).re, by fun_prop⟩
-    let fI : C(AddCircle (2 * Real.pi), ℝ) := ⟨fun y ↦ (fourier (m : ℤ) y).im, by fun_prop⟩
+  · let fR : C(AddCircle (2 * Real.pi), ℝ) :=
+      ⟨fun y ↦ (AddCircle.fourier (m : ℤ) y).re, by fun_prop⟩
+    let fI : C(AddCircle (2 * Real.pi), ℝ) :=
+        ⟨fun y ↦ (AddCircle.fourier (m : ℤ) y).im, by fun_prop⟩
     have hg : g = c.re • fR + c.im • fI := by
       ext x
-      simp only [g, fR, fI, ContinuousMap.coe_mk, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul]
-      rw [fourier_neg, Complex.mul_re, Complex.conj_re, Complex.conj_im]
+      simp only [g, fR, fI, ContinuousMap.coe_mk, add_apply,
+        smul_apply, smul_eq_mul]
+      rw [AddCircle.fourier_neg, Complex.mul_re, Complex.conj_re, Complex.conj_im]
       ring
     rw [hg, (bermanOperator L).map_add, (bermanOperator L).map_smul,
-      (bermanOperator L).map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul, partialMeanTarget_add,
+      (bermanOperator L).map_smul, add_apply, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul, partialMeanTarget_add,
       partialMeanTarget_smul, partialMeanTarget_smul,
       bermanOperator_re_fourier_of_pos L n hRange hFix hm θ,
       bermanOperator_im_fourier_of_pos L n hRange hFix hm θ,
@@ -937,17 +959,18 @@ private lemma norm_partialMeanTarget_le (n : ℕ) (f : C(AddCircle (2 * Real.pi)
     (θ : AddCircle (2 * Real.pi)) :
     |partialMeanTarget n f θ| ≤ ((n : ℝ) + 1) * ‖f‖ := by
   have hcoeff (k : ℤ) :
-      ‖fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦ (f x : ℂ)) k‖ ≤ ‖f‖ := by
-    rw [fourierCoeff]
+      ‖AddCircle.fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦ (f x : ℂ)) k‖ ≤ ‖f‖ := by
+    rw [AddCircle.fourierCoeff]
     calc ‖∫ t : AddCircle (2 * Real.pi),
-            fourier (-k) t • (f t : ℂ) ∂AddCircle.haarAddCircle‖
+            AddCircle.fourier (-k) t • (f t : ℂ) ∂AddCircle.haarAddCircle‖
         ≤ ∫ t : AddCircle (2 * Real.pi),
-            ‖fourier (-k) t • (f t : ℂ)‖ ∂AddCircle.haarAddCircle :=
+            ‖AddCircle.fourier (-k) t • (f t : ℂ)‖ ∂AddCircle.haarAddCircle :=
           norm_integral_le_integral_norm _
       _ ≤ ∫ _ : AddCircle (2 * Real.pi), ‖f‖ ∂AddCircle.haarAddCircle := by
           refine integral_mono (Continuous.integrable_of_hasCompactSupport
             (by fun_prop) (.of_compactSpace _)) (integrable_const _) fun t ↦ ?_
-          rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, Complex.norm_real]
+          rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul,
+              Complex.norm_real]
           exact ContinuousMap.norm_coe_le_norm f t
       _ = ‖f‖ := by simp
   have hps : ‖AddCircle.circlePartialSum n
@@ -955,10 +978,11 @@ private lemma norm_partialMeanTarget_le (n : ℕ) (f : C(AddCircle (2 * Real.pi)
     rw [AddCircle.circlePartialSum_apply]
     refine (norm_sum_le _ _).trans ?_
     have hterm : ∑ k ∈ Finset.Icc (-(n : ℤ)) n,
-          ‖fourier k θ • fourierCoeff (fun x ↦ (f x : ℂ)) k‖ ≤
+          ‖AddCircle.fourier k θ • AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) k‖ ≤
         ∑ _k ∈ Finset.Icc (-(n : ℤ)) n, ‖f‖ :=
       Finset.sum_le_sum fun k _ ↦ by
-        rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul]; exact hcoeff k
+        rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]; exact
+            hcoeff k
     refine hterm.trans_eq ?_
     simp only [Finset.sum_const, Int.card_Icc, sub_neg_eq_add, nsmul_eq_mul,
       show ((n : ℤ) + 1 + n).toNat = 2 * n + 1 by omega]
@@ -1003,22 +1027,23 @@ theorem bermanOperator_eq (L : C(Set.Icc (-1 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc 
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
       (AddCircle.tendsto_norm_circleCesaroMeanContinuousMap_sub fc)
     refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs,
+    rw [sub_apply, Real.norm_eq_abs,
       show g N x - f x = (AddCircle.circleCesaroMeanContinuousMap N fc x - fc x).re by
         simp [g, fc, AddCircle.coe_circleCesaroMeanContinuousMap]]
     exact (Complex.abs_re_le_norm _).trans
       (ContinuousMap.norm_coe_le_norm (AddCircle.circleCesaroMeanContinuousMap N fc - fc) x)
   have hg_eq : ∀ N : ℕ, bermanOperator L (g N) θ = partialMeanTarget n (g N) θ := fun N ↦ by
     let term : ℤ → C(AddCircle (2 * Real.pi), ℝ) := fun k ↦
-      ⟨fun x ↦ (((1 - |(k : ℝ)| / N : ℝ) : ℂ) * fourierCoeff fc k * fourier k x).re,
+      ⟨fun x ↦ (((1 - |(k : ℝ)| / N : ℝ) : ℂ) * AddCircle.fourierCoeff fc k * AddCircle.fourier k
+          x).re,
         by fun_prop⟩
     have hgN : g N = ∑ k ∈ Finset.Ioo (-(N : ℤ)) N, term k := by
       ext x
       simp only [g, ContinuousMap.coe_mk, AddCircle.circleCesaroMean_eq_sum, smul_eq_mul,
-        Complex.re_sum, ContinuousMap.coe_sum, Finset.sum_apply, term]
+        Complex.re_sum, FunLike.coe_sum, Finset.sum_apply, term]
       refine Finset.sum_congr rfl fun k _ ↦ ?_; congr 1; ring
     rw [hgN, map_sum]
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply]
+    simp only [FunLike.coe_sum, Finset.sum_apply]
     have hpart_sum : ∀ s : Finset ℤ,
         partialMeanTarget n (∑ k ∈ s, term k) θ = ∑ k ∈ s, partialMeanTarget n (term k) θ := by
       intro s; classical
@@ -1250,13 +1275,13 @@ theorem kharshiladze_lozinski_Icc_add_one {a b : ℝ} (hab : a < b) (n : ℕ)
     2 / Real.pi ^ 2 * Real.log ((n : ℝ) + 1) - 1 / 2 ≤ ‖L‖ := by
   have hba : 0 < b - a := sub_pos.mpr hab
   let τ₁ : C(Set.Icc (-1 : ℝ) 1, Set.Icc a b) :=
-    { toFun := fun x ↦ ⟨((a + b) + (b - a) * x.1) / 2,
-        ⟨by nlinarith [x.2.1, x.2.2], by nlinarith [x.2.1, x.2.2]⟩⟩
+    { toFun := fun x ↦ ⟨((a + b) + (b - a) * x.val) / 2,
+        ⟨by nlinarith [x.property.1, x.property.2], by nlinarith [x.property.1, x.property.2]⟩⟩
       continuous_toFun := by fun_prop }
   let τ₂ : C(Set.Icc a b, Set.Icc (-1 : ℝ) 1) :=
-    { toFun := fun t ↦ ⟨(2 * t.1 - (a + b)) / (b - a),
-        ⟨by rw [le_div_iff₀ hba]; linarith [t.2.1, t.2.2],
-         by rw [div_le_one hba]; linarith [t.2.1, t.2.2]⟩⟩
+    { toFun := fun t ↦ ⟨(2 * t.val - (a + b)) / (b - a),
+        ⟨by rw [le_div_iff₀ hba]; linarith [t.property.1, t.property.2],
+         by rw [div_le_one hba]; linarith [t.property.1, t.property.2]⟩⟩
       continuous_toFun := by fun_prop }
   let Φ : C(Set.Icc a b, ℝ) →L[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ) :=
     LinearMap.mkContinuous
@@ -1312,7 +1337,7 @@ theorem kharshiladze_lozinski_Icc_add_one {a b : ℝ} (hab : a < b) (n : ℕ)
         Ψ (p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) = r.toContinuousMapOn (Set.Icc a b) := by
       apply ContinuousMap.ext
       intro t
-      change p.eval (τ₂ t).1 = r.eval t.1
+      change p.eval (τ₂ t).val = r.eval t.val
       simp only [r, τ₂, ContinuousMap.coe_mk, Polynomial.eval_comp, Polynomial.eval_add,
         Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
       congr 1; field_simp [hba.ne']; ring
@@ -1439,7 +1464,7 @@ theorem zero_operator_non_projection_witness :
     simp [Z] at h01
   have hexp5 : Real.exp 5 < (15 : ℝ) ^ 2 := by
     have he1 : Real.exp 1 < 2.8 := Real.exp_one_lt_d9.trans (by norm_num)
-    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact (pow_lt_pow_left₀ he1 (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
   have hlog15 : (5 / 2 : ℝ) < Real.log (15 : ℝ) := by
     have hlog_lt : (5 : ℝ) < Real.log ((15 : ℝ) ^ 2) := by

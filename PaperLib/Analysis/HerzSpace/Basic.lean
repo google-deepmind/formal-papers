@@ -962,7 +962,8 @@ theorem memInhomHerz_zero_weight_iff_memLp [OpensMeasurableSpace E] {p : ℝ≥0
     MemInhomHerz μ 0 p p f ↔ MemLp f p μ := by
   rw [memInhomHerz_iff_eInhomHerzShellNorm_lt_top hp,
     eInhomHerzShellNorm_zero_weight_eq_eLpNorm hp]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.aestronglyMeasurable, h⟩⟩
+  exact ⟨fun h ↦ (memLp_iff_eLpNorm_of_pos hp).mpr h.2,
+    fun h ↦ ⟨h.aestronglyMeasurable, (memLp_iff_eLpNorm_of_pos hp).mp h⟩⟩
 
 /-- Exponent embedding for `eHomHerzNorm`: `0 < q₁ ≤ q₂` implies `‖f‖_{q₂} ≤ ‖f‖_{q₁}`. -/
 theorem eHomHerzNorm_le_of_exponent_le {q₁ q₂ : ℝ≥0∞} (hq₁ : 0 < q₁) (hq : q₁ ≤ q₂)
@@ -1208,7 +1209,8 @@ theorem memHomHerz_zero_weight_iff_memLp {μ : Measure E} [NullSingletonClass μ
     {p : ℝ≥0∞} (hp : 0 < p) {f : E → G} :
     MemHomHerz μ 0 p p f ↔ MemLp f p μ := by
   rw [memHomHerz_iff, eHomHerzNorm_zero_weight_eq_eLpNorm μ hp]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.aestronglyMeasurable, h⟩⟩
+  exact ⟨fun h ↦ (memLp_iff_eLpNorm_of_pos hp).mpr h.2,
+    fun h ↦ ⟨h.aestronglyMeasurable, (memLp_iff_eLpNorm_of_pos hp).mp h⟩⟩
 
 /-- Power-weighted $L^p$ lower bound for `eHomHerzNorm μ α p p f ^ p.toReal` (`0 < p < ∞`). -/
 theorem mul_eHomHerzNorm_rpow_le_lintegral {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞)
@@ -1422,6 +1424,7 @@ theorem eLpNorm_le_mul_eInhomHerzNorm [TopologicalSpace.PseudoMetrizableSpace F]
 theorem memInhomHerz_iff_memHomHerz_and_memLp {μ : Measure E}
     {α : ℝ} (hα : 0 < α) {p q : ℝ≥0∞} (hp : 0 < p) (hq : 0 < q) {f : E → G} :
     MemInhomHerz μ α p q f ↔ MemHomHerz μ α p q f ∧ MemLp f p μ := by
+  rw [memLp_iff_eLpNorm_of_pos hp]
   refine ⟨fun ⟨hmeas, hfin⟩ ↦ ?_, fun ⟨hf_hom, hf_lp⟩ ↦ ⟨hf_hom.1,
     (eInhomHerzNorm_le_eLpNorm_add_eHomHerzNorm μ α p q f).trans_lt
       (ENNReal.add_lt_top.mpr ⟨hf_lp, hf_hom.2⟩)⟩⟩
@@ -1469,7 +1472,7 @@ theorem exists_memHomHerz_and_not_memHomHerz_volume :
     have hvol : eLpNorm (fun _ : ℝ ↦ (1 : ℝ)) 1 volume = ∞ := by
       rw [eLpNorm_const (1 : ℝ) one_ne_zero (NeZero.ne volume), eNorm_one, one_mul,
         ENNReal.toReal_one, one_div_one, ENNReal.rpow_one, Real.volume_univ]
-    exact h.ne hvol
+    exact h.eLpNorm_lt_top.ne hvol
   refine ⟨⟨f, (memHomHerz_zero_weight_iff_memLp zero_lt_one).mpr hf_lp,
       by rwa [eHomHerzNorm_zero_weight_eq_eLpNorm volume zero_lt_one]⟩,
     ⟨fun _ ↦ 1, fun h ↦ hg_not_lp ((memHomHerz_zero_weight_iff_memLp zero_lt_one).mp h)⟩,

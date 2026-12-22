@@ -51,6 +51,12 @@ Reusable direct-solver infrastructure for banded and nearly banded real Sylveste
   `Matrix.sylvesterWoodburySolve`, `Matrix.isUnit_shifted_woodbury_of_posDef`,
   `Matrix.sylvesterWoodburySolve_eq_sylvesterDiagSolve`, `Matrix.sylvesterWoodburySolve_spec`,
   `Matrix.eq_sylvesterWoodburySolve_of_posDef`, `Matrix.existsUnique_sylvester_woodbury_of_posDef`.
+
+## References
+
+* Joy Saha, Jun Yang, Peimeng Yin, *Low-cost non-iterative Sylvester solvers for dynamical
+  low-rank approximation of reaction-diffusion equations*, arXiv:2610.18419 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

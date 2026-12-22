@@ -32,6 +32,11 @@ Benjamini--Schramm ultrametric, second-countable Borel structure, and component 
   `Graph.rootedComponentClass_eq_iff`, `Graph.RootedMultigraphClass.ball`,
   `Graph.RootedMultigraphClass.componentENCard`, `Graph.RootedMultigraphClass.invComponentCard`,
   `Graph.RootedMultigraphClass.instMetricSpace`, `Graph.RootedMultigraphClass.instBorelSpace`.
+
+## References
+
+* Remco van der Hofstad, Manish Pandey, *Connectivity of random graphs after centrality-based
+  vertex removal*, arXiv:2303.16596 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,9 +96,9 @@ theorem IsLocallyFinite.finite_linkEdgeSet (hG : G.IsLocallyFinite) (x y : α) :
 /-- Under `G.IsLocallyFinite`, every vertex of `G.toSimpleGraph` has finitely many neighbors. -/
 theorem IsLocallyFinite.finite_neighborSet_toSimpleGraph (hG : G.IsLocallyFinite) (v : V(G)) :
     (G.toSimpleGraph.neighborSet v).Finite := by
-  have : Finite (G.incidenceSet v.1) := hG v.1 v.2
-  refine (Set.finite_univ.image fun e : G.incidenceSet v.1 ↦
-      (⟨e.2.other, e.2.isLink_other.right_mem⟩ : V(G))).subset fun w ⟨_, e, hlink⟩ ↦
+  have : Finite (G.incidenceSet v.val) := hG v.val v.property
+  refine (Set.finite_univ.image fun e : G.incidenceSet v.val ↦
+      (⟨e.property.other, e.property.isLink_other.right_mem⟩ : V(G))).subset fun w ⟨_, e, hlink⟩ ↦
     ⟨⟨e, hlink.inc_left⟩, Set.mem_univ _,
       Subtype.ext (hlink.inc_left.isLink_other.right_unique hlink)⟩
 
@@ -169,7 +174,7 @@ theorem IsLocallyFinite.finite_closedBallSet (hG : G.IsLocallyFinite) (o : α) (
         | nil => simp [hrp] at hprev
         | @cons _ y _ hadj q =>
           have hq : q.length = r := by simpa [hrp] using hprev
-          exact Or.inr (Set.mem_iUnion₂.mpr ⟨y, mem_closedBallSet_iff.mpr ⟨ho, y.2,
+          exact Or.inr (Set.mem_iUnion₂.mpr ⟨y, mem_closedBallSet_iff.mpr ⟨ho, y.property,
             (SimpleGraph.edist_le q.reverse).trans (by simp [hq])⟩, ⟨x, hxV⟩, hadj.symm, rfl⟩)
       · exact Or.inl (mem_closedBallSet_iff.mpr ⟨ho, hxV,
           (ENat.lt_add_one_iff (ENat.natCast_ne_top r)).mp (by simpa using hlt)⟩)
@@ -188,8 +193,8 @@ theorem ballSubgraph_isLocallyFinite (hG : G.IsLocallyFinite) (o : α) (r : ℕ)
 private theorem liftWalk_induce {X : Set α} {o : α} {r : ℕ} (ho : o ∈ V(G))
     (hBX : G.closedBallSet o r ⊆ X) :
     ∀ {u v : V(G)} (p : G.toSimpleGraph.Walk u v), G.toSimpleGraph.edist ⟨o, ho⟩ u + p.length ≤ r →
-      ∀ (hu : u.1 ∈ X) (hv : v.1 ∈ X),
-        ∃ q : (G.induce X).toSimpleGraph.Walk ⟨u.1, hu⟩ ⟨v.1, hv⟩, q.length = p.length
+      ∀ (hu : u.val ∈ X) (hv : v.val ∈ X),
+        ∃ q : (G.induce X).toSimpleGraph.Walk ⟨u.val, hu⟩ ⟨v.val, hv⟩, q.length = p.length
   | _, _, .nil, _, _, _ => ⟨.nil, rfl⟩
   | u, _, .cons (v := w) hadj p, hlen, hu, hv => by
     have hw : G.toSimpleGraph.edist ⟨o, ho⟩ w + p.length ≤ r := by
@@ -199,7 +204,7 @@ private theorem liftWalk_induce {X : Set α} {o : α} {r : ℕ} (ho : o ∈ V(G)
               (add_le_add_right (SimpleGraph.edist_eq_one_iff_adj.mpr hadj).le _)) _
         _ = G.toSimpleGraph.edist ⟨o, ho⟩ u + (p.length + 1 : ℕ) := by push_cast; ring
         _ ≤ r := hlen
-    have hwX : w.1 ∈ X := hBX (mem_closedBallSet_iff.mpr ⟨ho, w.2, le_self_add.trans hw⟩)
+    have hwX : w.val ∈ X := hBX (mem_closedBallSet_iff.mpr ⟨ho, w.property, le_self_add.trans hw⟩)
     obtain ⟨hne, e, hlink⟩ := hadj
     obtain ⟨q, hq⟩ := liftWalk_induce ho hBX p hw hwX hv
     exact ⟨.cons ⟨fun h ↦ hne (Subtype.ext (Subtype.mk.inj h)), e, hlink, hu, hwX⟩ q,
@@ -210,7 +215,7 @@ private theorem closedBallSet_induce_eq {X : Set α} {o : α} {r : ℕ} (ho : o 
     (G.induce X).closedBallSet o r = G.closedBallSet o r := by
   have hoX : o ∈ X := hBX (G.self_mem_closedBallSet ho r)
   let hom : (G.induce X).toSimpleGraph →g G.toSimpleGraph :=
-    ⟨fun v ↦ ⟨v.1, hXV v.2⟩, fun ⟨hne, e, hl, _, _⟩ ↦
+    ⟨fun v ↦ ⟨v.val, hXV v.property⟩, fun ⟨hne, e, hl, _, _⟩ ↦
       ⟨fun h ↦ hne (Subtype.ext (Subtype.mk.inj h)), e, hl⟩⟩
   ext x; simp only [mem_closedBallSet_iff]
   refine ⟨fun ⟨_, hxX, hd⟩ ↦ ⟨ho, hXV hxX, (hom.edist_le ⟨o, hoX⟩ ⟨x, hxX⟩).trans hd⟩, ?_⟩
@@ -235,10 +240,10 @@ theorem ballSubgraph_connected (G : Graph α β) {o : α} (ho : o ∈ V(G)) (r :
   have hoB := G.self_mem_vertexSet_ballSubgraph ho r
   have hreach : ∀ u : V(G.ballSubgraph o r),
       (G.ballSubgraph o r).toSimpleGraph.Reachable ⟨o, hoB⟩ u := fun u ↦ by
-    obtain ⟨_, _, hd⟩ := mem_closedBallSet_iff.mp u.2
+    obtain ⟨_, _, hd⟩ := mem_closedBallSet_iff.mp u.property
     obtain ⟨p, hp⟩ := SimpleGraph.exists_walk_of_edist_ne_top
       (ne_of_lt (lt_of_le_of_lt hd (ENat.natCast_lt_top r)))
-    obtain ⟨q, -⟩ := liftWalk_induce ho subset_rfl p (by simpa [hp] using hd) hoB u.2
+    obtain ⟨q, -⟩ := liftWalk_induce ho subset_rfl p (by simpa [hp] using hd) hoB u.property
     exact q.reachable
   exact (SimpleGraph.connected_iff _).mpr
     ⟨fun u v ↦ (hreach u).symm.trans (hreach v), ⟨⟨o, hoB⟩⟩⟩
@@ -264,12 +269,12 @@ theorem ballSubgraph_ballSubgraph_of_le (G : Graph α β) (o : α) {r s : ℕ} (
 
 /-- On a connected multigraph, `G.connectedComponentOf o ho` is `G` itself. -/
 theorem Connected.connectedComponentOf_eq_self (hconn : G.Connected) {o : α} (ho : o ∈ V(G)) :
-    (G.connectedComponentOf o ho).1 = G :=
-  hconn.ext_of_isClosedSubgraph (G.connectedComponentOf o ho).2.isClosedSubgraph
-    (G.connectedComponentOf o ho).2.nonempty
+    (G.connectedComponentOf o ho).val = G :=
+  hconn.ext_of_isClosedSubgraph (G.connectedComponentOf o ho).property.isClosedSubgraph
+    (G.connectedComponentOf o ho).property.nonempty
 
 private theorem closedBallSet_subset_comp {o : α} (ho : o ∈ V(G)) (r : ℕ) :
-    G.closedBallSet o r ⊆ V((G.connectedComponentOf o ho).1) := fun x hx ↦ by
+    G.closedBallSet o r ⊆ V((G.connectedComponentOf o ho).val) := fun x hx ↦ by
   obtain ⟨_, hxV, hd⟩ := mem_closedBallSet_iff.mp hx
   exact (mem_vertexSet_connectedComponentOf_iff ho).mpr
     ((toSimpleGraph_reachable_iff (u := ⟨o, ho⟩) (v := ⟨x, hxV⟩)).mp
@@ -299,18 +304,18 @@ theorem Connected.countable_edgeSet_of_isLocallyFinite (hconn : G.Connected)
 private theorem walk_mem_closedBall_of_step {o : α} (ho : o ∈ V(G)) {k : ℕ}
     (hstep : G.closedBallSet o (k + 1) ⊆ G.closedBallSet o k) :
     ∀ {u v : V(G)}, G.toSimpleGraph.Walk u v →
-      u.1 ∈ G.closedBallSet o k → v.1 ∈ G.closedBallSet o k
+      u.val ∈ G.closedBallSet o k → v.val ∈ G.closedBallSet o k
   | _, _, .nil, hu => hu
   | _, _, .cons (v := w) hadj q, hu => by
     obtain ⟨_, _, hd⟩ := mem_closedBallSet_iff.mp hu
-    have hw : w.1 ∈ G.closedBallSet o (k + 1) := mem_closedBallSet_iff.mpr ⟨ho, w.2,
+    have hw : w.val ∈ G.closedBallSet o (k + 1) := mem_closedBallSet_iff.mpr ⟨ho, w.property,
       G.toSimpleGraph.edist_triangle.trans (by
         simpa [Nat.cast_add, Nat.cast_one] using
           add_le_add hd (SimpleGraph.edist_eq_one_iff_adj.mpr hadj).le)⟩
     exact walk_mem_closedBall_of_step ho hstep q (hstep hw)
 
 private theorem closedBallSet_lt_encard_of_ssubset {o : α} (ho : o ∈ V(G)) :
-    ∀ {k : ℕ}, ¬ V((G.connectedComponentOf o ho).1) ⊆ G.closedBallSet o k →
+    ∀ {k : ℕ}, ¬ V((G.connectedComponentOf o ho).val) ⊆ G.closedBallSet o k →
       (k : ℕ∞) < (G.closedBallSet o k).encard
   | 0, _ => by
     simpa using (Set.one_le_encard_iff_nonempty.mpr ⟨o, G.self_mem_closedBallSet ho 0⟩)
@@ -339,11 +344,11 @@ private theorem closedBallSet_lt_encard_of_ssubset {o : α} (ho : o ∈ V(G)) :
 /-- **Component-size versus ball-size characterization**: `k < |C_G(o)|` (in `ℕ∞`) holds if and
 only if `k < (G.closedBallSet o k).encard`. -/
 theorem lt_encard_connectedComponentOf_iff {o : α} (ho : o ∈ V(G)) (k : ℕ) :
-    (k : ℕ∞) < V((G.connectedComponentOf o ho).1).encard ↔
+    (k : ℕ∞) < V((G.connectedComponentOf o ho).val).encard ↔
       (k : ℕ∞) < (G.closedBallSet o k).encard := by
   refine ⟨fun hlt ↦ ?_, fun hlt ↦ lt_of_lt_of_le hlt
     (Set.encard_le_encard (closedBallSet_subset_comp ho k))⟩
-  by_cases hsub : V((G.connectedComponentOf o ho).1) ⊆ G.closedBallSet o k
+  by_cases hsub : V((G.connectedComponentOf o ho).val) ⊆ G.closedBallSet o k
   · rwa [Subset.antisymm hsub (closedBallSet_subset_comp ho k)] at hlt
   · exact closedBallSet_lt_encard_of_ssubset ho hsub
 
@@ -352,12 +357,12 @@ connected component `C` of `o ∈ V(G)` is finite of size `≤ k` if and only if
 `(G.closedBallSet o k).ncard ≤ k` and `C = G.closedBallSet o k`. -/
 theorem IsLocallyFinite.finite_and_ncard_connectedComponentOf_le_iff (hG : G.IsLocallyFinite)
     {o : α} (ho : o ∈ V(G)) (k : ℕ) :
-    V((G.connectedComponentOf o ho).1).Finite ∧ V((G.connectedComponentOf o ho).1).ncard ≤ k ↔
+    V((G.connectedComponentOf o ho).val).Finite ∧ V((G.connectedComponentOf o ho).val).ncard ≤ k ↔
       (G.closedBallSet o k).ncard ≤ k ∧
-        V((G.connectedComponentOf o ho).1) = G.closedBallSet o k := by
+        V((G.connectedComponentOf o ho).val) = G.closedBallSet o k := by
   refine ⟨fun ⟨hCfin, hCle⟩ ↦ ?_,
     fun ⟨hBle, hCeq⟩ ↦ ⟨hCeq ▸ hG.finite_closedBallSet o k, hCeq ▸ hBle⟩⟩
-  have hCeq : V((G.connectedComponentOf o ho).1) = G.closedBallSet o k := by
+  have hCeq : V((G.connectedComponentOf o ho).val) = G.closedBallSet o k := by
     refine Subset.antisymm ?_ (closedBallSet_subset_comp ho k)
     by_contra hnot
     have hlt := (lt_encard_connectedComponentOf_iff ho k).mpr
@@ -376,25 +381,26 @@ variable {α₁ : Type u₁} {β₁ : Type v₁} {α₂ : Type u₂} {β₂ : Ty
 /-- Multiplicity-preserving bijection between vertex sets of two multigraphs. -/
 def IsMultigraphIso (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) : Prop :=
   ∃ φ : V(G₁) ≃ V(G₂), ∀ x y : V(G₁),
-    G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1
+    G₁.edgeMultiplicity x.val y.val = G₂.edgeMultiplicity (φ x).val (φ y).val
 
 /-- Rooted multiplicity-preserving isomorphism between `(G₁, o₁)` and `(G₂, o₂)`. -/
 def IsRootedMultigraphIso (G₁ : Graph α₁ β₁) (o₁ : α₁) (G₂ : Graph α₂ β₂) (o₂ : α₂) : Prop :=
   ∃ (ho₁ : o₁ ∈ V(G₁)) (ho₂ : o₂ ∈ V(G₂)) (φ : V(G₁) ≃ V(G₂)),
     φ ⟨o₁, ho₁⟩ = ⟨o₂, ho₂⟩ ∧
-      ∀ x y : V(G₁), G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1
+      ∀ x y : V(G₁), G₁.edgeMultiplicity x.val y.val = G₂.edgeMultiplicity (φ x).val (φ y).val
 
 /-- Unfolding characterization of `Graph.IsMultigraphIso`. -/
 theorem isMultigraphIso_def (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) :
     IsMultigraphIso G₁ G₂ ↔ ∃ φ : V(G₁) ≃ V(G₂), ∀ x y : V(G₁),
-      G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1 := Iff.rfl
+      G₁.edgeMultiplicity x.val y.val = G₂.edgeMultiplicity (φ x).val (φ y).val := Iff.rfl
 
 /-- Unfolding characterization of `Graph.IsRootedMultigraphIso`. -/
 theorem isRootedMultigraphIso_def (G₁ : Graph α₁ β₁) (o₁ : α₁) (G₂ : Graph α₂ β₂) (o₂ : α₂) :
     IsRootedMultigraphIso G₁ o₁ G₂ o₂ ↔
       ∃ (ho₁ : o₁ ∈ V(G₁)) (ho₂ : o₂ ∈ V(G₂)) (φ : V(G₁) ≃ V(G₂)),
         φ ⟨o₁, ho₁⟩ = ⟨o₂, ho₂⟩ ∧
-          ∀ x y : V(G₁), G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1 :=
+          ∀ x y : V(G₁), G₁.edgeMultiplicity x.val y.val =
+              G₂.edgeMultiplicity (φ x).val (φ y).val :=
   Iff.rfl
 
 /-- Reflexivity of `Graph.IsMultigraphIso`. -/
@@ -440,14 +446,16 @@ theorem Iso.isMultigraphIso {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂
     IsMultigraphIso G₁ G₂ := by
   refine ⟨Φ.vertexEquiv, fun x y ↦ ?_⟩
   rw [edgeMultiplicity_def, edgeMultiplicity_def]
-  let toF : G₁.linkEdgeSet x.1 y.1 → G₂.linkEdgeSet (Φ.vertexEquiv x).1 (Φ.vertexEquiv y).1 :=
-    fun e ↦ let he := (mem_linkEdgeSet_iff G₁ x.1 y.1 e.1).mp e.2
-      ⟨(Φ.edgeEquiv ⟨e.1, he.edge_mem⟩).1,
-        (mem_linkEdgeSet_iff G₂ _ _ _).mpr ((Φ.map_isLink_iff ⟨e.1, he.edge_mem⟩ x y).mpr he)⟩
-  let invF : G₂.linkEdgeSet (Φ.vertexEquiv x).1 (Φ.vertexEquiv y).1 → G₁.linkEdgeSet x.1 y.1 :=
-    fun e ↦ let he := (mem_linkEdgeSet_iff G₂ _ _ e.1).mp e.2
-      ⟨(Φ.edgeEquiv.symm ⟨e.1, he.edge_mem⟩).1, (mem_linkEdgeSet_iff G₁ _ _ _).mpr (by
-        have h := Φ.symm.map_isLink_iff ⟨e.1, he.edge_mem⟩ (Φ.vertexEquiv x) (Φ.vertexEquiv y)
+  let toF : G₁.linkEdgeSet x.val y.val →
+      G₂.linkEdgeSet (Φ.vertexEquiv x).val (Φ.vertexEquiv y).val :=
+    fun e ↦ let he := (mem_linkEdgeSet_iff G₁ x.val y.val e.val).mp e.property
+      ⟨(Φ.edgeEquiv ⟨e.val, he.edge_mem⟩).val,
+        (mem_linkEdgeSet_iff G₂ _ _ _).mpr ((Φ.map_isLink_iff ⟨e.val, he.edge_mem⟩ x y).mpr he)⟩
+  let invF : G₂.linkEdgeSet (Φ.vertexEquiv x).val (Φ.vertexEquiv y).val →
+      G₁.linkEdgeSet x.val y.val :=
+    fun e ↦ let he := (mem_linkEdgeSet_iff G₂ _ _ e.val).mp e.property
+      ⟨(Φ.edgeEquiv.symm ⟨e.val, he.edge_mem⟩).val, (mem_linkEdgeSet_iff G₁ _ _ _).mpr (by
+        have h := Φ.symm.map_isLink_iff ⟨e.val, he.edge_mem⟩ (Φ.vertexEquiv x) (Φ.vertexEquiv y)
         rw [Φ.symm_edgeEquiv, Φ.symm_vertexEquiv_apply_vertexEquiv,
           Φ.symm_vertexEquiv_apply_vertexEquiv] at h
         exact h.mpr he)⟩
@@ -460,56 +468,60 @@ theorem IsMultigraphIso.isLocallyFinite {G₁ : Graph α₁ β₁} {G₂ : Graph
     (hfin₂ : ∀ x ∈ V(G₂), ∀ y ∈ V(G₂), (G₂.linkEdgeSet x y).Finite) : G₂.IsLocallyFinite := by
   obtain ⟨φ, hφ⟩ := hiso; intro u hu
   let x := φ.symm ⟨u, hu⟩
-  have hSfin : ({y : V(G₁) | 0 < G₁.edgeMultiplicity x.1 y.1} : Set V(G₁)).Finite := by
+  have hSfin : ({y : V(G₁) | 0 < G₁.edgeMultiplicity x.val y.val} : Set V(G₁)).Finite := by
     refine ((Set.finite_singleton x).union
         (h₁.finite_neighborSet_toSimpleGraph x)).subset fun y hy ↦ ?_
     by_cases hxy : y = x; · exact Or.inl hxy
-    have hy' : 0 < (G₁.linkEdgeSet x.1 y.1).ncard := by
+    have hy' : 0 < (G₁.linkEdgeSet x.val y.val).ncard := by
       simpa only [Set.mem_ofPred_eq, edgeMultiplicity_def] using hy
-    obtain ⟨e, he⟩ := (Set.ncard_pos (h₁.finite_linkEdgeSet x.1 y.1)).mp hy'
-    exact Or.inr ⟨Ne.symm hxy, e, (mem_linkEdgeSet_iff G₁ x.1 y.1 e).mp he⟩
-  refine (hSfin.biUnion fun y _ ↦ hfin₂ u hu (φ y).1 (φ y).2).subset fun e ⟨w, hw⟩ ↦ ?_
+    obtain ⟨e, he⟩ := (Set.ncard_pos (h₁.finite_linkEdgeSet x.val y.val)).mp hy'
+    exact Or.inr ⟨Ne.symm hxy, e, (mem_linkEdgeSet_iff G₁ x.val y.val e).mp he⟩
+  refine (hSfin.biUnion fun y _ ↦ hfin₂ u hu (φ y).val (φ y).property).subset fun e ⟨w, hw⟩ ↦ ?_
   let y := φ.symm ⟨w, hw.right_mem⟩
-  have hm : G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity u w := by simpa [x, y] using hφ x y
-  have hpos : 0 < G₁.edgeMultiplicity x.1 y.1 := by
+  have hm : G₁.edgeMultiplicity x.val y.val = G₂.edgeMultiplicity u w := by
+      simpa [x, y] using hφ x y
+  have hpos : 0 < G₁.edgeMultiplicity x.val y.val := by
     rw [hm, edgeMultiplicity_def]
     exact (Set.ncard_pos (hfin₂ u hu w hw.right_mem)).mpr ⟨e, (mem_linkEdgeSet_iff G₂ u w e).mpr hw⟩
   exact Set.mem_iUnion₂.mpr ⟨y, hpos, (mem_linkEdgeSet_iff G₂ _ _ e).mpr (by simpa [y] using hw)⟩
 
 private noncomputable def endSym2 {α : Type u} {β : Type v} (G : Graph α β) (e : E(G)) :
     Sym2 V(G) :=
-  let h := G.exists_isLink_of_mem_edgeSet e.2
+  let h := G.exists_isLink_of_mem_edgeSet e.property
   let hx := Classical.choose_spec h
   let hxy := Classical.choose_spec hx
   s(⟨Classical.choose h, hxy.left_mem⟩, ⟨Classical.choose hx, hxy.right_mem⟩)
 
 private theorem endSym2_eq_iff {α : Type u} {β : Type v} (G : Graph α β) (e : E(G))
-    (u v : V(G)) : G.endSym2 e = s(u, v) ↔ G.IsLink e.1 u.1 v.1 := by
-  let h := G.exists_isLink_of_mem_edgeSet e.2
+    (u v : V(G)) : G.endSym2 e = s(u, v) ↔ G.IsLink e.val u.val v.val := by
+  let h := G.exists_isLink_of_mem_edgeSet e.property
   let hx := Classical.choose_spec h
-  have hxy : G.IsLink e.1 (Classical.choose h) (Classical.choose hx) := Classical.choose_spec hx
+  have hxy : G.IsLink e.val (Classical.choose h) (Classical.choose hx) := Classical.choose_spec hx
   change s(⟨Classical.choose h, hxy.left_mem⟩, ⟨Classical.choose hx, hxy.right_mem⟩) = s(u, v) ↔ _
   rw [hxy.isLink_iff_sym2_eq, Sym2.eq_iff, Sym2.eq_iff]; simp [Subtype.ext_iff]
 
 private def endSym2FiberEquiv {α : Type u} {β : Type v} (G : Graph α β) (u v : V(G)) :
-    {e : E(G) // G.endSym2 e = s(u, v)} ≃ G.linkEdgeSet u.1 v.1 where
-  toFun e := ⟨e.1.1, (mem_linkEdgeSet_iff G _ _ _).mpr ((G.endSym2_eq_iff e.1 u v).mp e.2)⟩
-  invFun e := let he := (mem_linkEdgeSet_iff G _ _ _).mp e.2
-    ⟨⟨e.1, he.edge_mem⟩, (G.endSym2_eq_iff _ u v).mpr he⟩
+    {e : E(G) // G.endSym2 e = s(u, v)} ≃ G.linkEdgeSet u.val v.val where
+  toFun e := ⟨e.val.val, (mem_linkEdgeSet_iff G _ _ _).mpr
+      ((G.endSym2_eq_iff e.val u v).mp e.property)⟩
+  invFun e := let he := (mem_linkEdgeSet_iff G _ _ _).mp e.property
+    ⟨⟨e.val, he.edge_mem⟩, (G.endSym2_eq_iff _ u v).mpr he⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
 
 private theorem exists_iso_of_edgeMultiplicity {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂}
     (h₁ : G₁.IsLocallyFinite) (h₂ : G₂.IsLocallyFinite) (φ : V(G₁) ≃ V(G₂))
-    (hφ : ∀ x y : V(G₁), G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1) :
+    (hφ : ∀ x y : V(G₁), G₁.edgeMultiplicity x.val y.val =
+        G₂.edgeMultiplicity (φ x).val (φ y).val) :
     ∃ Φ : G₁.Iso G₂, Φ.vertexEquiv = φ := by
   have hfib : ∀ p : Sym2 V(G₁), Nonempty ({e : E(G₁) // G₁.endSym2 e = p} ≃
       {e : E(G₂) // G₂.endSym2 e = Sym2.map φ p}) := fun p ↦ by
     induction p using Sym2.ind with | _ u v =>
-      have : Finite (G₁.linkEdgeSet u.1 v.1) := h₁.finite_linkEdgeSet u.1 v.1
-      have : Finite (G₂.linkEdgeSet (φ u).1 (φ v).1) := h₂.finite_linkEdgeSet (φ u).1 (φ v).1
-      have hcard : Nat.card (G₁.linkEdgeSet u.1 v.1) =
-          Nat.card (G₂.linkEdgeSet (φ u).1 (φ v).1) := by
+      have : Finite (G₁.linkEdgeSet u.val v.val) := h₁.finite_linkEdgeSet u.val v.val
+      have : Finite (G₂.linkEdgeSet (φ u).val (φ v).val) :=
+          h₂.finite_linkEdgeSet (φ u).val (φ v).val
+      have hcard : Nat.card (G₁.linkEdgeSet u.val v.val) =
+          Nat.card (G₂.linkEdgeSet (φ u).val (φ v).val) := by
         simpa [Nat.card_coe_set_eq, ← edgeMultiplicity_def] using hφ u v
       change Nonempty ({e : E(G₁) // G₁.endSym2 e = s(u, v)} ≃
         {e : E(G₂) // G₂.endSym2 e = s(φ u, φ v)})
@@ -522,7 +534,7 @@ private theorem exists_iso_of_edgeMultiplicity {G₁ : Graph α₁ β₁} {G₂ 
     ((Equiv.sigmaCongr symEquiv ψ).trans (Equiv.sigmaFiberEquiv G₂.endSym2))
   refine ⟨⟨φ, edgeEq, fun e u v ↦ ?_⟩, rfl⟩
   have hend : G₂.endSym2 (edgeEq e) = Sym2.map φ (G₁.endSym2 e) :=
-    (ψ (G₁.endSym2 e) ⟨e, rfl⟩).2
+    (ψ (G₁.endSym2 e) ⟨e, rfl⟩).property
   rw [← G₂.endSym2_eq_iff, hend, ← G₁.endSym2_eq_iff]
   exact ⟨fun h ↦ Sym2.map.injective φ.injective h, congrArg (Sym2.map φ)⟩
 
@@ -552,14 +564,15 @@ theorem IsRootedMultigraphIso.degree_root_eq {G₁ : Graph α₁ β₁} {o₁ : 
 
 private theorem mem_closedBall_iff_of_mult {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂}
     (h₁ : G₁.IsLocallyFinite) (h₂ : G₂.IsLocallyFinite) (φ : V(G₁) ≃ V(G₂))
-    (hφ : ∀ x y : V(G₁), G₁.edgeMultiplicity x.1 y.1 = G₂.edgeMultiplicity (φ x).1 (φ y).1)
+    (hφ : ∀ x y : V(G₁), G₁.edgeMultiplicity x.val y.val = G₂.edgeMultiplicity (φ x).val (φ y).val)
     (o x : V(G₁)) (r : ℕ) :
-    (φ x).1 ∈ G₂.closedBallSet (φ o).1 r ↔ x.1 ∈ G₁.closedBallSet o.1 r := by
+    (φ x).val ∈ G₂.closedBallSet (φ o).val r ↔ x.val ∈ G₁.closedBallSet o.val r := by
   obtain ⟨Φ, hΦ⟩ := exists_iso_of_edgeMultiplicity h₁ h₂ φ hφ
   have heq : G₂.toSimpleGraph.edist (φ o) (φ x) = G₁.toSimpleGraph.edist o x := by
     simpa [hΦ] using Φ.toSimpleGraphIso.edist_eq o x
   simp only [mem_closedBallSet_iff]
-  exact ⟨fun ⟨_, _, hd⟩ ↦ ⟨o.2, x.2, heq ▸ hd⟩, fun ⟨_, _, hd⟩ ↦ ⟨(φ o).2, (φ x).2, heq.symm ▸ hd⟩⟩
+  exact ⟨fun ⟨_, _, hd⟩ ↦ ⟨o.property, x.property, heq ▸ hd⟩, fun ⟨_, _, hd⟩ ↦ ⟨(φ o).property,
+      (φ x).property, heq.symm ▸ hd⟩⟩
 
 private theorem edgeMultiplicity_ballSubgraph {α : Type u} {β : Type v} (G : Graph α β)
     {o x y : α} {r : ℕ} (hx : x ∈ V(G.ballSubgraph o r)) (hy : y ∈ V(G.ballSubgraph o r)) :
@@ -577,21 +590,22 @@ theorem IsRootedMultigraphIso.ballSubgraph {G₁ : Graph α₁ β₁} {o₁ : α
     (hiso : IsRootedMultigraphIso G₁ o₁ G₂ o₂) (r : ℕ) :
     IsRootedMultigraphIso (G₁.ballSubgraph o₁ r) o₁ (G₂.ballSubgraph o₂ r) o₂ := by
   obtain ⟨ho₁, ho₂, φ, hroot, hφ⟩ := hiso
-  have hmem : ∀ x : V(G₁), (φ x).1 ∈ G₂.closedBallSet o₂ r ↔ x.1 ∈ G₁.closedBallSet o₁ r :=
+  have hmem : ∀ x : V(G₁), (φ x).val ∈ G₂.closedBallSet o₂ r ↔ x.val ∈ G₁.closedBallSet o₁ r :=
     fun x ↦ by have h := mem_closedBall_iff_of_mult h₁ h₂ φ hφ ⟨o₁, ho₁⟩ x r; rwa [hroot] at h
   let ψ : V(G₁.ballSubgraph o₁ r) ≃ V(G₂.ballSubgraph o₂ r) :=
-    ⟨fun x ↦ ⟨(φ ⟨x.1, G₁.closedBallSet_subset_vertexSet o₁ r x.2⟩).1,
-        (hmem ⟨x.1, G₁.closedBallSet_subset_vertexSet o₁ r x.2⟩).mpr x.2⟩,
-      fun y ↦ ⟨(φ.symm ⟨y.1, G₂.closedBallSet_subset_vertexSet o₂ r y.2⟩).1, by
-        have hy := hmem (φ.symm ⟨y.1, G₂.closedBallSet_subset_vertexSet o₂ r y.2⟩)
-        rw [Equiv.apply_symm_apply] at hy; exact hy.mp y.2⟩,
+    ⟨fun x ↦ ⟨(φ ⟨x.val, G₁.closedBallSet_subset_vertexSet o₁ r x.property⟩).val,
+        (hmem ⟨x.val, G₁.closedBallSet_subset_vertexSet o₁ r x.property⟩).mpr x.property⟩,
+      fun y ↦ ⟨(φ.symm ⟨y.val, G₂.closedBallSet_subset_vertexSet o₂ r y.property⟩).val, by
+        have hy := hmem (φ.symm ⟨y.val, G₂.closedBallSet_subset_vertexSet o₂ r y.property⟩)
+        rw [Equiv.apply_symm_apply] at hy; exact hy.mp y.property⟩,
       fun x ↦ Subtype.ext (by dsimp only; exact congrArg Subtype.val (φ.symm_apply_apply _)),
       fun y ↦ Subtype.ext (by dsimp only; exact congrArg Subtype.val (φ.apply_symm_apply _))⟩
   refine ⟨G₁.self_mem_vertexSet_ballSubgraph ho₁ r, G₂.self_mem_vertexSet_ballSubgraph ho₂ r,
     ψ, Subtype.ext (by simpa [ψ] using congrArg Subtype.val hroot), fun x y ↦ ?_⟩
-  rw [edgeMultiplicity_ballSubgraph G₁ x.2 y.2, edgeMultiplicity_ballSubgraph G₂ (ψ x).2 (ψ y).2]
-  exact hφ ⟨x.1, G₁.closedBallSet_subset_vertexSet o₁ r x.2⟩
-    ⟨y.1, G₁.closedBallSet_subset_vertexSet o₁ r y.2⟩
+  rw [edgeMultiplicity_ballSubgraph G₁ x.property y.property, edgeMultiplicity_ballSubgraph G₂
+      (ψ x).property (ψ y).property]
+  exact hφ ⟨x.val, G₁.closedBallSet_subset_vertexSet o₁ r x.property⟩
+    ⟨y.val, G₁.closedBallSet_subset_vertexSet o₁ r y.property⟩
 
 @[ext] private structure RootedBallIso (G₁ : Graph α₁ β₁) (o₁ : α₁) (G₂ : Graph α₂ β₂) (o₂ : α₂)
     (r : ℕ) where
@@ -599,8 +613,8 @@ theorem IsRootedMultigraphIso.ballSubgraph {G₁ : Graph α₁ β₁} {o₁ : α
   map_root : ∀ (hb₁ : o₁ ∈ V(G₁.ballSubgraph o₁ r)) (hb₂ : o₂ ∈ V(G₂.ballSubgraph o₂ r)),
     toEquiv ⟨o₁, hb₁⟩ = ⟨o₂, hb₂⟩
   map_mult : ∀ x y : V(G₁.ballSubgraph o₁ r),
-    (G₁.ballSubgraph o₁ r).edgeMultiplicity x.1 y.1 =
-      (G₂.ballSubgraph o₂ r).edgeMultiplicity (toEquiv x).1 (toEquiv y).1
+    (G₁.ballSubgraph o₁ r).edgeMultiplicity x.val y.val =
+      (G₂.ballSubgraph o₂ r).edgeMultiplicity (toEquiv x).val (toEquiv y).val
 
 private instance instTopRootedBallIso (G₁ : Graph α₁ β₁) (o₁ : α₁) (G₂ : Graph α₂ β₂) (o₂ : α₂)
     (r : ℕ) : TopologicalSpace (RootedBallIso G₁ o₁ G₂ o₂ r) := ⊥
@@ -616,17 +630,17 @@ private theorem restrictRootedBallIso_mem {G₁ : Graph α₁ β₁} {o₁ : α�
     {o₂ : α₂} (h₁ : G₁.IsLocallyFinite) (h₂ : G₂.IsLocallyFinite) (ho₁ : o₁ ∈ V(G₁))
     (ho₂ : o₂ ∈ V(G₂)) {r s : ℕ} (hrs : r ≤ s) (f : RootedBallIso G₁ o₁ G₂ o₂ s)
     (x : V(G₁.ballSubgraph o₁ s)) :
-    (f.toEquiv x).1 ∈ V(G₂.ballSubgraph o₂ r) ↔ x.1 ∈ V(G₁.ballSubgraph o₁ r) := by
+    (f.toEquiv x).val ∈ V(G₂.ballSubgraph o₂ r) ↔ x.val ∈ V(G₁.ballSubgraph o₁ r) := by
   have hb₁s := G₁.self_mem_vertexSet_ballSubgraph ho₁ s
   have hb₂s := G₂.self_mem_vertexSet_ballSubgraph ho₂ s
   have h := mem_closedBall_iff_of_mult (ballSubgraph_isLocallyFinite h₁ o₁ s)
     (ballSubgraph_isLocallyFinite h₂ o₂ s) f.toEquiv f.map_mult ⟨o₁, hb₁s⟩ x r
-  have hr_eq : (f.toEquiv ⟨o₁, hb₁s⟩).1 = o₂ := congrArg Subtype.val (f.map_root hb₁s hb₂s)
+  have hr_eq : (f.toEquiv ⟨o₁, hb₁s⟩).val = o₂ := congrArg Subtype.val (f.map_root hb₁s hb₂s)
   have hc₁ : (G₁.ballSubgraph o₁ s).closedBallSet o₁ r = G₁.closedBallSet o₁ r :=
     congrArg Graph.vertexSet (G₁.ballSubgraph_ballSubgraph_of_le o₁ hrs)
   have hc₂ : (G₂.ballSubgraph o₂ s).closedBallSet o₂ r = G₂.closedBallSet o₂ r :=
     congrArg Graph.vertexSet (G₂.ballSubgraph_ballSubgraph_of_le o₂ hrs)
-  change (f.toEquiv x).1 ∈ G₂.closedBallSet o₂ r ↔ x.1 ∈ G₁.closedBallSet o₁ r
+  change (f.toEquiv x).val ∈ G₂.closedBallSet o₂ r ↔ x.val ∈ G₁.closedBallSet o₁ r
   rwa [hr_eq, hc₂, hc₁] at h
 
 private noncomputable def restrictRootedBallIso {G₁ : Graph α₁ β₁} {o₁ : α₁} {G₂ : Graph α₂ β₂}
@@ -635,36 +649,37 @@ private noncomputable def restrictRootedBallIso {G₁ : Graph α₁ β₁} {o₁
     (f : RootedBallIso G₁ o₁ G₂ o₂ s) : RootedBallIso G₁ o₁ G₂ o₂ r where
   toEquiv :=
     { toFun := fun x ↦
-        ⟨(f.toEquiv ⟨x.1, G₁.mem_ballSubgraph_mono o₁ hrs x.2⟩).1,
+        ⟨(f.toEquiv ⟨x.val, G₁.mem_ballSubgraph_mono o₁ hrs x.property⟩).val,
           (restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f
-            ⟨x.1, G₁.mem_ballSubgraph_mono o₁ hrs x.2⟩).mpr x.2⟩
+            ⟨x.val, G₁.mem_ballSubgraph_mono o₁ hrs x.property⟩).mpr x.property⟩
       invFun := fun y ↦
-        ⟨(f.toEquiv.symm ⟨y.1, G₂.mem_ballSubgraph_mono o₂ hrs y.2⟩).1, by
+        ⟨(f.toEquiv.symm ⟨y.val, G₂.mem_ballSubgraph_mono o₂ hrs y.property⟩).val, by
           have h := restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f
-            (f.toEquiv.symm ⟨y.1, G₂.mem_ballSubgraph_mono o₂ hrs y.2⟩)
-          rw [Equiv.apply_symm_apply] at h; exact h.mp y.2⟩
+            (f.toEquiv.symm ⟨y.val, G₂.mem_ballSubgraph_mono o₂ hrs y.property⟩)
+          rw [Equiv.apply_symm_apply] at h; exact h.mp y.property⟩
       left_inv := fun x ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (f.toEquiv.symm_apply_apply ⟨x.1, G₁.mem_ballSubgraph_mono o₁ hrs x.2⟩))
+          (f.toEquiv.symm_apply_apply ⟨x.val, G₁.mem_ballSubgraph_mono o₁ hrs x.property⟩))
       right_inv := fun y ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (f.toEquiv.apply_symm_apply ⟨y.1, G₂.mem_ballSubgraph_mono o₂ hrs y.2⟩)) }
+          (f.toEquiv.apply_symm_apply ⟨y.val, G₂.mem_ballSubgraph_mono o₂ hrs y.property⟩)) }
   map_root _ _ := Subtype.ext (by
     dsimp only [Equiv.coe_fn_mk]
     exact congrArg Subtype.val (f.map_root (G₁.self_mem_vertexSet_ballSubgraph ho₁ s)
       (G₂.self_mem_vertexSet_ballSubgraph ho₂ s)))
   map_mult x y := by
     dsimp only [Equiv.coe_fn_mk]
-    have hx := G₁.mem_ballSubgraph_mono o₁ hrs x.2
-    have hy := G₁.mem_ballSubgraph_mono o₁ hrs y.2
-    have hm := f.map_mult ⟨x.1, hx⟩ ⟨y.1, hy⟩
+    have hx := G₁.mem_ballSubgraph_mono o₁ hrs x.property
+    have hy := G₁.mem_ballSubgraph_mono o₁ hrs y.property
+    have hm := f.map_mult ⟨x.val, hx⟩ ⟨y.val, hy⟩
     rw [edgeMultiplicity_ballSubgraph G₁ hx hy,
-      edgeMultiplicity_ballSubgraph G₂ (f.toEquiv ⟨x.1, hx⟩).2 (f.toEquiv ⟨y.1, hy⟩).2] at hm
-    rw [edgeMultiplicity_ballSubgraph G₁ x.2 y.2, edgeMultiplicity_ballSubgraph G₂
-      ((restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f ⟨x.1, hx⟩).mpr x.2)
-      ((restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f ⟨y.1, hy⟩).mpr y.2)]
+      edgeMultiplicity_ballSubgraph G₂ (f.toEquiv ⟨x.val, hx⟩).property
+          (f.toEquiv ⟨y.val, hy⟩).property] at hm
+    rw [edgeMultiplicity_ballSubgraph G₁ x.property y.property, edgeMultiplicity_ballSubgraph G₂
+      ((restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f ⟨x.val, hx⟩).mpr x.property)
+      ((restrictRootedBallIso_mem h₁ h₂ ho₁ ho₂ hrs f ⟨y.val, hy⟩).mpr y.property)]
     exact hm
 
 /-- **König's theorem for rooted locally finite connected multigraphs**: two rooted connected
@@ -696,11 +711,12 @@ theorem forall_ballSubgraph_isRootedMultigraphIso_iff {G₁ : Graph α₁ β₁}
     ⟨fun r ↦ if hr : r ≤ N then res hr (f₀ N) else f₀ r, fun r hr ↦ by
       simp only [hr, le_refl N, ↓reduceDIte]; ext x; rfl⟩
   have hK_cl : ∀ N : ℕ, IsClosed (K N) := fun N ↦ by
-    have hKeq : K N = ⋂ r : Fin (N + 1), {ω | ω r.1 = res (Nat.lt_succ_iff.mp r.2) (ω N)} := by
+    have hKeq : K N = ⋂ r : Fin (N + 1), {ω | ω r.val = res (Nat.lt_succ_iff.mp r.isLt) (ω N)} := by
       ext ω; simp only [K, Set.mem_ofPred_eq, mem_iInter]
-      exact ⟨fun h r ↦ h r.1 (Nat.lt_succ_iff.mp r.2), fun h r hr ↦ h ⟨r, Nat.lt_succ_of_le hr⟩⟩
-    exact hKeq ▸ isClosed_iInter fun r ↦ isClosed_eq (continuous_apply r.1)
-      ((continuous_bot : Continuous (res (Nat.lt_succ_iff.mp r.2))).comp (continuous_apply N))
+      exact ⟨fun h r ↦ h r.val
+          (Nat.lt_succ_iff.mp r.isLt), fun h r hr ↦ h ⟨r, Nat.lt_succ_of_le hr⟩⟩
+    exact hKeq ▸ isClosed_iInter fun r ↦ isClosed_eq (continuous_apply r.val)
+      ((continuous_bot : Continuous (res (Nat.lt_succ_iff.mp r.isLt))).comp (continuous_apply N))
   obtain ⟨ω, hω⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed K hK_anti
     hK_ne (hK_cl 0).isCompact hK_cl
   have hcoh : ∀ {r s : ℕ} (hrs : r ≤ s), ω r = res hrs (ω s) :=
@@ -709,45 +725,45 @@ theorem forall_ballSubgraph_isRootedMultigraphIso_iff {G₁ : Graph α₁ β₁}
   have hconnS₂ := connected_iff_toSimpleGraph_connected.mp hconn₂
   let r₁ : V(G₁) → ℕ := fun x ↦ G₁.toSimpleGraph.dist ⟨o₁, ho₁⟩ x
   let r₂ : V(G₂) → ℕ := fun y ↦ G₂.toSimpleGraph.dist ⟨o₂, ho₂⟩ y
-  have hx_mem : ∀ (x : V(G₁)) (R : ℕ), r₁ x ≤ R → x.1 ∈ V(G₁.ballSubgraph o₁ R) := fun x R hR ↦
-    mem_closedBallSet_iff.mpr ⟨ho₁, x.2,
+  have hx_mem : ∀ (x : V(G₁)) (R : ℕ), r₁ x ≤ R → x.val ∈ V(G₁.ballSubgraph o₁ R) := fun x R hR ↦
+    mem_closedBallSet_iff.mpr ⟨ho₁, x.property,
       (hconnS₁ ⟨o₁, ho₁⟩ x).coe_dist_eq_edist ▸ Nat.cast_le.mpr hR⟩
-  have hy_mem : ∀ (y : V(G₂)) (R : ℕ), r₂ y ≤ R → y.1 ∈ V(G₂.ballSubgraph o₂ R) := fun y R hR ↦
-    mem_closedBallSet_iff.mpr ⟨ho₂, y.2,
+  have hy_mem : ∀ (y : V(G₂)) (R : ℕ), r₂ y ≤ R → y.val ∈ V(G₂.ballSubgraph o₂ R) := fun y R hR ↦
+    mem_closedBallSet_iff.mpr ⟨ho₂, y.property,
       (hconnS₂ ⟨o₂, ho₂⟩ y).coe_dist_eq_edist ▸ Nat.cast_le.mpr hR⟩
   let toF : V(G₁) → V(G₂) := fun x ↦
-    let v := (ω (r₁ x)).toEquiv ⟨x.1, hx_mem x (r₁ x) le_rfl⟩
-    ⟨v.1, G₂.closedBallSet_subset_vertexSet o₂ (r₁ x) v.2⟩
+    let v := (ω (r₁ x)).toEquiv ⟨x.val, hx_mem x (r₁ x) le_rfl⟩
+    ⟨v.val, G₂.closedBallSet_subset_vertexSet o₂ (r₁ x) v.property⟩
   let invF : V(G₂) → V(G₁) := fun y ↦
-    let u := (ω (r₂ y)).toEquiv.symm ⟨y.1, hy_mem y (r₂ y) le_rfl⟩
-    ⟨u.1, G₁.closedBallSet_subset_vertexSet o₁ (r₂ y) u.2⟩
+    let u := (ω (r₂ y)).toEquiv.symm ⟨y.val, hy_mem y (r₂ y) le_rfl⟩
+    ⟨u.val, G₁.closedBallSet_subset_vertexSet o₁ (r₂ y) u.property⟩
   have htoF : ∀ (x : V(G₁)) (R : ℕ) (hR : r₁ x ≤ R),
-      (toF x).1 = ((ω R).toEquiv ⟨x.1, hx_mem x R hR⟩).1 := fun x R hR ↦
-    congrArg (fun g ↦ (g.toEquiv ⟨x.1, hx_mem x (r₁ x) le_rfl⟩).1) (hcoh hR)
+      (toF x).val = ((ω R).toEquiv ⟨x.val, hx_mem x R hR⟩).val := fun x R hR ↦
+    congrArg (fun g ↦ (g.toEquiv ⟨x.val, hx_mem x (r₁ x) le_rfl⟩).val) (hcoh hR)
   have hinvF : ∀ (y : V(G₂)) (R : ℕ) (hR : r₂ y ≤ R),
-      (invF y).1 = ((ω R).toEquiv.symm ⟨y.1, hy_mem y R hR⟩).1 := fun y R hR ↦ by
-    let u₀ := (ω (r₂ y)).toEquiv.symm ⟨y.1, hy_mem y (r₂ y) le_rfl⟩
-    have huR : u₀.1 ∈ V(G₁.ballSubgraph o₁ R) := G₁.closedBallSet_mono o₁ hR u₀.2
-    have h1 : ((ω (r₂ y)).toEquiv u₀).1 = ((ω R).toEquiv ⟨u₀.1, huR⟩).1 :=
-      congrArg (fun g ↦ (g.toEquiv u₀).1) (hcoh hR)
-    have h2 : ((ω (r₂ y)).toEquiv u₀).1 = y.1 :=
-      congrArg Subtype.val ((ω (r₂ y)).toEquiv.apply_symm_apply ⟨y.1, hy_mem y (r₂ y) le_rfl⟩)
-    have happ : ⟨u₀.1, huR⟩ = (ω R).toEquiv.symm ⟨y.1, hy_mem y R hR⟩ :=
+      (invF y).val = ((ω R).toEquiv.symm ⟨y.val, hy_mem y R hR⟩).val := fun y R hR ↦ by
+    let u₀ := (ω (r₂ y)).toEquiv.symm ⟨y.val, hy_mem y (r₂ y) le_rfl⟩
+    have huR : u₀.val ∈ V(G₁.ballSubgraph o₁ R) := G₁.closedBallSet_mono o₁ hR u₀.property
+    have h1 : ((ω (r₂ y)).toEquiv u₀).val = ((ω R).toEquiv ⟨u₀.val, huR⟩).val :=
+      congrArg (fun g ↦ (g.toEquiv u₀).val) (hcoh hR)
+    have h2 : ((ω (r₂ y)).toEquiv u₀).val = y.val :=
+      congrArg Subtype.val ((ω (r₂ y)).toEquiv.apply_symm_apply ⟨y.val, hy_mem y (r₂ y) le_rfl⟩)
+    have happ : ⟨u₀.val, huR⟩ = (ω R).toEquiv.symm ⟨y.val, hy_mem y R hR⟩ :=
       (ω R).toEquiv.eq_symm_apply.mpr (Subtype.ext (h1.symm.trans h2))
     exact congrArg Subtype.val happ
   let φ : V(G₁) ≃ V(G₂) :=
     ⟨toF, invF, fun x ↦ by
         let R := max (r₁ x) (r₂ (toF x))
         apply Subtype.ext; rw [hinvF (toF x) R (le_max_right _ _)]
-        have h1 : (⟨(toF x).1, hy_mem (toF x) R (le_max_right _ _)⟩ : V(G₂.ballSubgraph o₂ R)) =
-            (ω R).toEquiv ⟨x.1, hx_mem x R (le_max_left _ _)⟩ :=
+        have h1 : (⟨(toF x).val, hy_mem (toF x) R (le_max_right _ _)⟩ : V(G₂.ballSubgraph o₂ R)) =
+            (ω R).toEquiv ⟨x.val, hx_mem x R (le_max_left _ _)⟩ :=
           Subtype.ext (htoF x R (le_max_left _ _))
         rw [h1, Equiv.symm_apply_apply],
       fun y ↦ by
         let R := max (r₁ (invF y)) (r₂ y)
         apply Subtype.ext; rw [htoF (invF y) R (le_max_left _ _)]
-        have h1 : (⟨(invF y).1, hx_mem (invF y) R (le_max_left _ _)⟩ : V(G₁.ballSubgraph o₁ R)) =
-            (ω R).toEquiv.symm ⟨y.1, hy_mem y R (le_max_right _ _)⟩ :=
+        have h1 : (⟨(invF y).val, hx_mem (invF y) R (le_max_left _ _)⟩ : V(G₁.ballSubgraph o₁ R)) =
+            (ω R).toEquiv.symm ⟨y.val, hy_mem y R (le_max_right _ _)⟩ :=
           Subtype.ext (hinvF y R (le_max_right _ _))
         rw [h1, Equiv.apply_symm_apply]⟩
   refine ⟨ho₁, ho₂, φ, Subtype.ext ?_, fun x y ↦ ?_⟩
@@ -756,12 +772,12 @@ theorem forall_ballSubgraph_isRootedMultigraphIso_iff {G₁ : Graph α₁ β₁}
         (G₂.self_mem_vertexSet_ballSubgraph ho₂ 0)))
   · let R := max (r₁ x) (r₁ y)
     have hxR := hx_mem x R (le_max_left _ _); have hyR := hx_mem y R (le_max_right _ _)
-    have hm := (ω R).map_mult ⟨x.1, hxR⟩ ⟨y.1, hyR⟩
+    have hm := (ω R).map_mult ⟨x.val, hxR⟩ ⟨y.val, hyR⟩
     rw [edgeMultiplicity_ballSubgraph G₁ hxR hyR,
-      edgeMultiplicity_ballSubgraph G₂ ((ω R).toEquiv ⟨x.1, hxR⟩).2
-        ((ω R).toEquiv ⟨y.1, hyR⟩).2] at hm
+      edgeMultiplicity_ballSubgraph G₂ ((ω R).toEquiv ⟨x.val, hxR⟩).property
+        ((ω R).toEquiv ⟨y.val, hyR⟩).property] at hm
     exact hm.trans (by
-      change _ = G₂.edgeMultiplicity (toF x).1 (toF y).1
+      change _ = G₂.edgeMultiplicity (toF x).val (toF y).val
       rw [htoF x R (le_max_left _ _), htoF y R (le_max_right _ _)])
 
 end Isomorphism
@@ -811,7 +827,8 @@ private theorem exists_rootedMultigraph_iso {α : Type u} {β : Type v} (G : Gra
   let V₀ : Set ℕ := Set.range f
   let mult : ℕ → ℕ → ℕ := fun i j ↦
     if hi : i ∈ V₀ then
-      if hj : j ∈ V₀ then G.edgeMultiplicity (Classical.choose hi).1 (Classical.choose hj).1 else 0
+      if hj : j ∈ V₀ then G.edgeMultiplicity (Classical.choose hi).val
+          (Classical.choose hj).val else 0
     else 0
   have hSymm : ∀ i j, mult i j = mult j i := fun i j ↦ by
     by_cases hi : i ∈ V₀ <;> by_cases hj : j ∈ V₀ <;>
@@ -834,10 +851,11 @@ private theorem exists_rootedMultigraph_iso {α : Type u} {β : Type v} (G : Gra
       Finset.mem_range, Prod.mk.injEq]
     exact ⟨fun ⟨hp, hk⟩ ↦ ⟨k, hk, hp.symm, rfl⟩, fun ⟨_, hk, hp, hk'⟩ ↦ ⟨hp.symm, hk' ▸ hk⟩⟩
   let φ : V(G) ≃ V(H) := Equiv.ofInjective f hf
-  have hmult : ∀ x y : V(G), G.edgeMultiplicity x.1 y.1 = H.edgeMultiplicity (φ x).1 (φ y).1 :=
+  have hmult : ∀ x y : V(G), G.edgeMultiplicity x.val y.val =
+      H.edgeMultiplicity (φ x).val (φ y).val :=
     fun x y ↦ by
       have hx : f x ∈ V₀ := ⟨x, rfl⟩; have hy : f y ∈ V₀ := ⟨y, rfl⟩
-      rw [H.edgeMultiplicity_def, show (φ x).1 = f x from rfl, show (φ y).1 = f y from rfl,
+      rw [H.edgeMultiplicity_def, show (φ x).val = f x from rfl, show (φ y).val = f y from rfl,
         hlink hx hy, Set.ncard_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2),
         Set.ncard_coe_finset, Finset.card_range]
       simp only [mult, hx, hy, ↓reduceDIte, hf (Classical.choose_spec hx),
@@ -854,17 +872,18 @@ noncomputable def rootedComponentClass {α : Type u} {β : Type v} (G : Graph α
     (hloc : G.IsLocallyFinite) (o : α) (ho : o ∈ V(G)) : RootedMultigraphClass :=
   Quotient.mk RootedMultigraph.setoid
     (Classical.choose (by
-      exact exists_rootedMultigraph_iso (G.connectedComponentOf o ho).1
-        (G.connectedComponentOf o ho).2.connected
-        (hloc.mono (G.connectedComponentOf o ho).2.le)
+      exact exists_rootedMultigraph_iso (G.connectedComponentOf o ho).val
+        (G.connectedComponentOf o ho).property.connected
+        (hloc.mono (G.connectedComponentOf o ho).property.le)
         o (mem_vertexSet_connectedComponentOf_self ho)))
 
 private theorem rootedComponentClass_rep_spec {α : Type u} {β : Type v} (G : Graph α β)
     (hloc : G.IsLocallyFinite) (o : α) (ho : o ∈ V(G)) :
     ∃ M : RootedMultigraph, rootedComponentClass G hloc o ho = mkClass M ∧
-      IsRootedMultigraphIso (G.connectedComponentOf o ho).1 o M.graph M.root := by
-  let hex := exists_rootedMultigraph_iso (G.connectedComponentOf o ho).1
-    (G.connectedComponentOf o ho).2.connected (hloc.mono (G.connectedComponentOf o ho).2.le)
+      IsRootedMultigraphIso (G.connectedComponentOf o ho).val o M.graph M.root := by
+  let hex := exists_rootedMultigraph_iso (G.connectedComponentOf o ho).val
+    (G.connectedComponentOf o ho).property.connected (hloc.mono
+        (G.connectedComponentOf o ho).property.le)
     o (mem_vertexSet_connectedComponentOf_self ho)
   exact ⟨Classical.choose hex, rfl, Classical.choose_spec hex⟩
 
@@ -874,8 +893,8 @@ theorem rootedComponentClass_eq_iff {α₁ : Type u₁} {β₁ : Type v₁} {α�
     {G₁ : Graph α₁ β₁} {h₁ : G₁.IsLocallyFinite} {o₁ : α₁} {ho₁ : o₁ ∈ V(G₁)}
     {G₂ : Graph α₂ β₂} {h₂ : G₂.IsLocallyFinite} {o₂ : α₂} {ho₂ : o₂ ∈ V(G₂)} :
     rootedComponentClass G₁ h₁ o₁ ho₁ = rootedComponentClass G₂ h₂ o₂ ho₂ ↔
-      IsRootedMultigraphIso (G₁.connectedComponentOf o₁ ho₁).1 o₁
-        (G₂.connectedComponentOf o₂ ho₂).1 o₂ := by
+      IsRootedMultigraphIso (G₁.connectedComponentOf o₁ ho₁).val o₁
+        (G₂.connectedComponentOf o₂ ho₂).val o₂ := by
   obtain ⟨M₁, hM₁, hiso₁⟩ := rootedComponentClass_rep_spec G₁ h₁ o₁ ho₁
   obtain ⟨M₂, hM₂, hiso₂⟩ := rootedComponentClass_rep_spec G₂ h₂ o₂ ho₂
   rw [hM₁, hM₂, mkClass_eq_iff]
@@ -900,11 +919,11 @@ private theorem mkClass_eq_rootedComponentClass (M : RootedMultigraph) :
 
 private theorem loopless_iff_edgeMultiplicity_self {α : Type u} {β : Type v} {G : Graph α β}
     (hloc : G.IsLocallyFinite) :
-    G.Loopless ↔ ∀ x : V(G), G.edgeMultiplicity x.1 x.1 = 0 := by
+    G.Loopless ↔ ∀ x : V(G), G.edgeMultiplicity x.val x.val = 0 := by
   rw [loopless_iff]
   refine ⟨fun hl x ↦ ?_, fun hm e u hu ↦ ?_⟩
-  · have hem : G.linkEdgeSet x.1 x.1 = ∅ :=
-      eq_empty_of_forall_notMem fun e he ↦ hl e x.1 ((mem_linkEdgeSet_iff G _ _ e).mp he)
+  · have hem : G.linkEdgeSet x.val x.val = ∅ :=
+      eq_empty_of_forall_notMem fun e he ↦ hl e x.val ((mem_linkEdgeSet_iff G _ _ e).mp he)
     rw [edgeMultiplicity_def, hem, ncard_empty]
   · have hpos : 0 < G.edgeMultiplicity u u := by
       rw [edgeMultiplicity_def]
@@ -946,16 +965,17 @@ private theorem ball_mkClass (M : RootedMultigraph) (r : ℕ) :
   rw [hM, ball_mkClass, rootedComponentClass_eq_iff_of_connected
     (M.graph.ballSubgraph_connected M.root_mem r) (G.ballSubgraph_connected ho r)]
   have hb := hiso.symm.ballSubgraph M.locallyFinite
-    (hloc.mono (G.connectedComponentOf o ho).2.le) r
-  have hC : G.induce V((G.connectedComponentOf o ho).1) = (G.connectedComponentOf o ho).1 :=
-    le_antisymm ((G.connectedComponentOf o ho).2.isInducedSubgraph.le_of_le_subset
-      (G.induce_le (G.connectedComponentOf o ho).2.le.vertexSet_mono) subset_rfl)
+    (hloc.mono (G.connectedComponentOf o ho).property.le) r
+  have hC : G.induce V((G.connectedComponentOf o ho).val) = (G.connectedComponentOf o ho).val :=
+    le_antisymm ((G.connectedComponentOf o ho).property.isInducedSubgraph.le_of_le_subset
+      (G.induce_le (G.connectedComponentOf o ho).property.le.vertexSet_mono) subset_rfl)
       ⟨subset_rfl, fun _ _ _ h ↦
-        ⟨h.mono (G.connectedComponentOf o ho).2.le, h.left_mem, h.right_mem⟩⟩
+        ⟨h.mono (G.connectedComponentOf o ho).property.le, h.left_mem, h.right_mem⟩⟩
   have hsub := closedBallSet_subset_comp ho r
-  have hCB : ((G.connectedComponentOf o ho).1).ballSubgraph o r = G.ballSubgraph o r := by
-    change ((G.connectedComponentOf o ho).1).induce _ = G.induce _
-    rw [← hC, closedBallSet_induce_eq ho hsub (G.connectedComponentOf o ho).2.le.vertexSet_mono,
+  have hCB : ((G.connectedComponentOf o ho).val).ballSubgraph o r = G.ballSubgraph o r := by
+    change ((G.connectedComponentOf o ho).val).induce _ = G.induce _
+    rw [← hC, closedBallSet_induce_eq ho hsub
+        (G.connectedComponentOf o ho).property.le.vertexSet_mono,
       induce_induce_of_subset G hsub]
   rwa [hCB] at hb
 
@@ -987,8 +1007,8 @@ theorem eq_iff_forall_ball_eq {x y : RootedMultigraphClass} :
 /-- For every radius `r : ℕ`, the range of `ball r` is countable. -/
 theorem countable_range_ball (r : ℕ) : (Set.range (ball r)).Countable := by
   classical
-  have hex : ∀ z : Set.range (ball r), ∃ M : RootedMultigraph, ball r (mkClass M) = z.1 :=
-    fun z ↦ by obtain ⟨x, hx⟩ := z.2; induction x using indClass with | _ M => exact ⟨M, hx⟩
+  have hex : ∀ z : Set.range (ball r), ∃ M : RootedMultigraph, ball r (mkClass M) = z.val :=
+    fun z ↦ by obtain ⟨x, hx⟩ := z.property; induction x using indClass with | _ M => exact ⟨M, hx⟩
   choose M hM using hex
   have hfinH : ∀ z : Set.range (ball r),
       Finite V((M z).graph.ballSubgraph (M z).root r) := fun z ↦
@@ -999,9 +1019,9 @@ theorem countable_range_ball (r : ℕ) : (Set.range (ball r)).Countable := by
     have := hfinH z
     let e : V(H) ≃ Fin (Nat.card V(H)) := Finite.equivFin V(H)
     ⟨Nat.card V(H),
-      (e ⟨(M z).root, (M z).graph.self_mem_vertexSet_ballSubgraph (M z).root_mem r⟩).1,
+      (e ⟨(M z).root, (M z).graph.self_mem_vertexSet_ballSubgraph (M z).root_mem r⟩).val,
       (Finset.univ : Finset (Fin (Nat.card V(H)) × Fin (Nat.card V(H)))).image fun p ↦
-        (p.1.1, p.2.1, H.edgeMultiplicity (e.symm p.1).1 (e.symm p.2).1)⟩
+        (p.1.val, p.2.val, H.edgeMultiplicity (e.symm p.1).val (e.symm p.2).val)⟩
   have hcode_inj : Injective code := fun z₁ z₂ hz ↦ by
     have hn : (code z₁).1 = (code z₂).1 := congrArg Prod.fst hz
     have hroot : (code z₁).2.1 = (code z₂).2.1 := congrArg (fun p ↦ p.2.1) hz
@@ -1021,15 +1041,17 @@ theorem countable_range_ball (r : ℕ) : (Set.range (ball r)).Countable := by
       refine ⟨(M z₁).graph.self_mem_vertexSet_ballSubgraph (M z₁).root_mem r,
         (M z₂).graph.self_mem_vertexSet_ballSubgraph (M z₂).root_mem r, φ,
         e₂.symm_apply_eq.mpr hroot_eq.symm, fun x y ↦ ?_⟩
-      have hmem₁ : ((e₁ x).1, (e₁ y).1, H₁.edgeMultiplicity x.1 y.1) ∈ (code z₁).2.2 :=
+      have hmem₁ : ((e₁ x).val, (e₁ y).val, H₁.edgeMultiplicity x.val y.val) ∈ (code z₁).2.2 :=
         Finset.mem_image.mpr ⟨(e₁ x, e₁ y), Finset.mem_univ _, by
-          change ((e₁ x).1, (e₁ y).1, H₁.edgeMultiplicity (e₁.symm (e₁ x)).1 (e₁.symm (e₁ y)).1) = _
+          change ((e₁ x).val, (e₁ y).val, H₁.edgeMultiplicity (e₁.symm (e₁ x)).val (e₁.symm
+              (e₁ y)).val) = _
           rw [e₁.symm_apply_apply, e₁.symm_apply_apply]⟩
       rw [hS] at hmem₁
       obtain ⟨⟨i, j⟩, -, hij⟩ := Finset.mem_image.mp hmem₁
       have hxi : i = finCongr hn (e₁ x) := Fin.ext (congrArg Prod.fst hij)
       have hyj : j = finCongr hn (e₁ y) := Fin.ext (congrArg (fun p ↦ p.2.1) hij)
-      have hm : H₂.edgeMultiplicity (e₂.symm i).1 (e₂.symm j).1 = H₁.edgeMultiplicity x.1 y.1 :=
+      have hm : H₂.edgeMultiplicity (e₂.symm i).val (e₂.symm j).val =
+          H₁.edgeMultiplicity x.val y.val :=
         congrArg (fun p ↦ p.2.2) hij
       simp only [φ, Equiv.trans_apply, ← hxi, ← hyj]; exact hm.symm
     apply Subtype.ext; rw [← hM z₁, ← hM z₂, ball_mkClass, ball_mkClass]
@@ -1052,10 +1074,10 @@ theorem isLoopless_rootedComponentClass {α : Type u} {β : Type v} (G : Graph �
     IsLoopless (rootedComponentClass G hloc o ho) := by
   obtain ⟨M, hM, _, _, φ, _, hφ⟩ := rootedComponentClass_rep_spec G hloc o ho
   rw [hM]; change M.graph.Loopless
-  have hC : (G.connectedComponentOf o ho).1.Loopless :=
-    Loopless.anti (G.connectedComponentOf o ho).2.le
+  have hC : (G.connectedComponentOf o ho).val.Loopless :=
+    Loopless.anti (G.connectedComponentOf o ho).property.le
   have hC0 := (loopless_iff_edgeMultiplicity_self
-    (hloc.mono (G.connectedComponentOf o ho).2.le)).mp hC
+    (hloc.mono (G.connectedComponentOf o ho).property.le)).mp hC
   exact (loopless_iff_edgeMultiplicity_self M.locallyFinite).mpr fun y ↦ by
     simpa using (hφ (φ.symm y) (φ.symm y)).symm.trans (hC0 _)
 
@@ -1068,11 +1090,11 @@ theorem ball_zero_eq_of_loopless {x y : RootedMultigraphClass} (hx : x.IsLooples
       rw [ball_mkClass, ball_mkClass, rootedComponentClass_eq_iff_of_connected
         (M₁.graph.ballSubgraph_connected M₁.root_mem 0)
         (M₂.graph.ballSubgraph_connected M₂.root_mem 0)]
-      have hu₁ : ∀ u : V(M₁.graph.ballSubgraph M₁.root 0), u.1 = M₁.root := fun u ↦ by
-        have h : u.1 ∈ M₁.graph.closedBallSet M₁.root 0 := u.2
+      have hu₁ : ∀ u : V(M₁.graph.ballSubgraph M₁.root 0), u.val = M₁.root := fun u ↦ by
+        have h : u.val ∈ M₁.graph.closedBallSet M₁.root 0 := u.property
         rwa [M₁.graph.closedBallSet_zero_eq_singleton M₁.root_mem, mem_singleton_iff] at h
-      have hu₂ : ∀ v : V(M₂.graph.ballSubgraph M₂.root 0), v.1 = M₂.root := fun v ↦ by
-        have h : v.1 ∈ M₂.graph.closedBallSet M₂.root 0 := v.2
+      have hu₂ : ∀ v : V(M₂.graph.ballSubgraph M₂.root 0), v.val = M₂.root := fun v ↦ by
+        have h : v.val ∈ M₂.graph.closedBallSet M₂.root 0 := v.property
         rwa [M₂.graph.closedBallSet_zero_eq_singleton M₂.root_mem, mem_singleton_iff] at h
       have hb₁ := M₁.graph.self_mem_vertexSet_ballSubgraph M₁.root_mem 0
       have hb₂ := M₂.graph.self_mem_vertexSet_ballSubgraph M₂.root_mem 0
@@ -1083,8 +1105,8 @@ theorem ball_zero_eq_of_loopless {x y : RootedMultigraphClass} (hx : x.IsLooples
       have hl₂ := (loopless_iff_edgeMultiplicity_self (M₂.locallyFinite.induce _)).mp
         (Loopless.anti (M₂.graph.induce_le (M₂.graph.closedBallSet_subset_vertexSet _ 0)))
         ⟨M₂.root, hb₂⟩
-      have huv : u.1 = v.1 := (hu₁ u).trans (hu₁ v).symm
-      change (M₁.graph.ballSubgraph M₁.root 0).edgeMultiplicity u.1 v.1 =
+      have huv : u.val = v.val := (hu₁ u).trans (hu₁ v).symm
+      change (M₁.graph.ballSubgraph M₁.root 0).edgeMultiplicity u.val v.val =
         (M₂.graph.ballSubgraph M₂.root 0).edgeMultiplicity M₂.root M₂.root
       rw [← huv]
       exact hl₁.trans hl₂.symm
@@ -1097,7 +1119,7 @@ noncomputable def componentENCard : RootedMultigraphClass → ℕ∞ :=
 @[simp] theorem componentENCard_rootedComponentClass {α : Type u} {β : Type v} (G : Graph α β)
     (hloc : G.IsLocallyFinite) (o : α) (ho : o ∈ V(G)) :
     componentENCard (rootedComponentClass G hloc o ho) =
-      V((G.connectedComponentOf o ho).1).encard := by
+      V((G.connectedComponentOf o ho).val).encard := by
   obtain ⟨M, hM, _, _, φ, _, _⟩ := rootedComponentClass_rep_spec G hloc o ho
   rw [hM]; exact (Set.encard_congr φ).symm
 

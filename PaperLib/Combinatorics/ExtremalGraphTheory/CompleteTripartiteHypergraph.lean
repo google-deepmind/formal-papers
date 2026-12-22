@@ -52,6 +52,8 @@ radius, and link and shadow simple graphs of uniform hypergraphs:
   Discrete Math. **28** (2014), no. 4, 1838–1854.
 - V. Nikiforov, *Analytic methods for uniform hypergraphs*, Linear Algebra Appl. **457**
   (2014), 455–535.
+* Zhenyu Ni, Lele Liu, Liying Kang, *Spectral Tur\'an Type Problems on Cancellative
+  Hypergraphs*, arXiv:2207.03271 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,7 +342,7 @@ theorem IsCompleteTripartite3.pSpectralRadius_eq {p : ℝ} (hp : 1 < p)
     have hH0 : H = empty 3 V := by ext e; simp [hE0]
     rw [hH0, pSpectralRadius_empty, edges_empty, card_empty, Nat.cast_zero, mul_zero,
       Real.zero_rpow h1p_pos.ne', zero_div]
-  · simp only [not_or, ← nonempty_iff_ne_empty] at hemp
+  · simp only [not_or, ne_empty_iff_nonempty] at hemp
     rcases hemp with ⟨⟨v₁, hv₁⟩, ⟨v₂, hv₂⟩, ⟨v₃, hv₃⟩⟩
     have : Nonempty V := ⟨v₁⟩
     rcases isTripartition_iff.mp hpart with ⟨d12, d13, d23, hunion⟩

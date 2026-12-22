@@ -519,7 +519,7 @@ theorem two_mul_unitDistCount_eq_card_filter (S : Finset E)
   have hcard : unitDistCount S = H.edgeFinset.card := unitDistCount_eq_card_edgeFinset S
   rw [hcard, H.two_mul_card_edgeFinset]
   refine Finset.card_bij (fun xy _ ↦ ((xy.1 : E), (xy.2 : E)))
-    (fun xy hxy ↦ Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨xy.1.2, xy.2.2⟩,
+    (fun xy hxy ↦ Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨xy.1.property, xy.2.property⟩,
       (Finset.mem_filter.mp hxy).2⟩)
     (fun xy₁ xy₂ _ _ h ↦ Prod.ext (Subtype.ext (congrArg Prod.fst h))
       (Subtype.ext (congrArg Prod.snd h)))
@@ -574,7 +574,7 @@ theorem two_mul_unitDistCount_eq_sum (S : Finset E) :
     ← Finset.sum_attach S]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← H.card_neighborSet_eq_degree, Set.fintypeCard_eq_ncard]
-  exact Set.ncard_congr (fun y _ ↦ (y : E)) (fun y hy ↦ ⟨y.2, hy⟩)
+  exact Set.ncard_congr (fun y _ ↦ (y : E)) (fun y hy ↦ ⟨y.property, hy⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ ⟨⟨y, hy.1⟩, hy.2, rfl⟩)
 
 /-- Every finite point set `S ⊆ E` determines at most `(|S|).choose 2` unit distances. -/
@@ -632,7 +632,7 @@ theorem maxUnitDistances_le_of_forall {n k : ℕ}
     {m : ℕ | ∃ G : SimpleGraph (Fin n), G.IsUnitDistRealizable E ∧ Nat.card G.edgeSet = m}
   change sSup A ≤ k
   rcases A.eq_empty_or_nonempty with hA | hA
-  · rw [hA, csSup_empty]
+  · rw [hA, sSup_empty]
     exact Nat.zero_le k
   · exact csSup_le hA fun m ⟨G, hG, hm⟩ ↦ hm ▸ h G hG
 
@@ -858,10 +858,10 @@ theorem unitDistCount_real_le {S : Finset ℝ} (hS : S.Nonempty) : unitDistCount
       rwa [Real.dist_eq] at hxy
     rcases le_total (x : ℝ) (y : ℝ) with hle | hge
     · have hy : (y : ℝ) = (x : ℝ) + 1 := by rw [abs_of_nonpos (by linarith)] at hd; linarith
-      have hxb : (y : ℝ) ≤ xmax := Finset.le_max' S y y.2
+      have hxb : (y : ℝ) ≤ xmax := Finset.le_max' S y y.property
       rw [min_eq_left hle]; exact ⟨by linarith, by simp [hy]⟩
     · have hx : (x : ℝ) = (y : ℝ) + 1 := by rw [abs_of_nonneg (by linarith)] at hd; linarith
-      have hxa : (x : ℝ) ≤ xmax := Finset.le_max' S x x.2
+      have hxa : (x : ℝ) ≤ xmax := Finset.le_max' S x x.property
       rw [min_eq_right hge]; refine ⟨by linarith, ?_⟩
       rw [Sym2.eq_swap]; simp [hx]
   have hmem : ∀ e : H.edgeSet, φ e ∈ S.erase xmax := by
@@ -869,8 +869,8 @@ theorem unitDistCount_real_le {S : Finset ℝ} (hS : S.Nonempty) : unitDistCount
     have hlt := (hpair he).1
     change min (a : ℝ) (b : ℝ) ∈ S.erase xmax
     rcases le_total (a : ℝ) (b : ℝ) with hle | hge
-    · rw [min_eq_left hle] at hlt ⊢; exact Finset.mem_erase.mpr ⟨hlt.ne, a.2⟩
-    · rw [min_eq_right hge] at hlt ⊢; exact Finset.mem_erase.mpr ⟨hlt.ne, b.2⟩
+    · rw [min_eq_left hle] at hlt ⊢; exact Finset.mem_erase.mpr ⟨hlt.ne, a.property⟩
+    · rw [min_eq_right hge] at hlt ⊢; exact Finset.mem_erase.mpr ⟨hlt.ne, b.property⟩
   refine Fintype.card_le_of_injective (fun e ↦ ⟨φ e, hmem e⟩) fun ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ h ↦ ?_
   apply Subtype.ext; have hφ : φ ⟨e₁, he₁⟩ = φ ⟨e₂, he₂⟩ := congrArg Subtype.val h
   induction e₁ using Sym2.ind with | _ a₁ b₁ =>

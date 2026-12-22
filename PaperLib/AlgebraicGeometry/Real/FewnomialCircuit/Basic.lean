@@ -254,14 +254,14 @@ private lemma hasFDerivAt_realMonomial_expVec (a u : Fin n → ℝ) :
 theorem hasFDerivAt_evalSystem_expVec {ι : Type*} [Fintype ι] (c : Fin n → ι → ℝ)
     (w : ι → Fin n → ℝ) (u : Fin n → ℝ) :
     HasFDerivAt (fun v : Fin n → ℝ ↦ evalSystem c w (expVec v))
-      (Matrix.toLin' (logJacobianMatrix c w u)).toContinuousLinearMap u := by
+      (Matrix.mulVecLin (logJacobianMatrix c w u)).toContinuousLinearMap u := by
   refine (hasFDerivAt_pi.mpr fun i ↦
     HasFDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) ↦
       (hasFDerivAt_realMonomial_expVec (w k) u).const_mul (c i k)).congr_fderiv ?_
   ext v i
   simp only [ContinuousLinearMap.pi_apply, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
     Pi.smul_apply, ContinuousLinearMap.proj_apply, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLin'_apply, Matrix.mulVec, dotProduct, logJacobianMatrix_apply, smul_eq_mul]
+    Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, logJacobianMatrix_apply, smul_eq_mul]
   calc ∑ x : ι, c i x * (realMonomial (w x) (expVec u) * ∑ j : Fin n, w x j * v j)
       = ∑ x : ι, ∑ j : Fin n, c i x * w x j * realMonomial (w x) (expVec u) * v j :=
         Finset.sum_congr rfl fun k _ ↦ by rw [Finset.mul_sum, Finset.mul_sum]; congr 1; ext j; ring
@@ -273,14 +273,14 @@ represented by `jacobianMatrix`. -/
 theorem hasFDerivAt_evalSystem {ι : Type*} [Fintype ι] (c : Fin n → ι → ℝ) (w : ι → Fin n → ℝ)
     {z : Fin n → ℝ} (hz : IsPositiveVec z) :
     HasFDerivAt (evalSystem c w)
-      (Matrix.toLin' (jacobianMatrix c w z)).toContinuousLinearMap z := by
+      (Matrix.mulVecLin (jacobianMatrix c w z)).toContinuousLinearMap z := by
   have hlog : HasFDerivAt logVec
-      (Matrix.toLin' (Matrix.diagonal fun j ↦ (z j)⁻¹)).toContinuousLinearMap z := by
+      (Matrix.mulVecLin (Matrix.diagonal fun j ↦ (z j)⁻¹)).toContinuousLinearMap z := by
     refine (hasFDerivAt_pi.mpr fun j ↦
       (Real.hasDerivAt_log (hz j).ne').comp_hasFDerivAt z
         ((ContinuousLinearMap.proj j : (Fin n → ℝ) →L[ℝ] ℝ).hasFDerivAt (x := z))).congr_fderiv ?_
     ext v j
-    simp [Matrix.toLin'_apply, Matrix.mulVec_diagonal, mul_comm]
+    simp [Matrix.mulVec_diagonal, mul_comm]
   have hcomp := (hasFDerivAt_evalSystem_expVec c w (logVec z)).comp z hlog
   have hev : (fun y : Fin n → ℝ ↦ evalSystem c w (expVec (logVec y))) =ᶠ[𝓝 z] evalSystem c w := by
     filter_upwards [isOpen_setOf_isPositiveVec.mem_nhds hz] with y hy
@@ -288,7 +288,7 @@ theorem hasFDerivAt_evalSystem {ι : Type*} [Fintype ι] (c : Fin n → ι → �
   refine (hcomp.congr_of_eventuallyEq hev.symm).congr_fderiv ?_
   ext v
   simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLin'_apply, Matrix.mulVec_mulVec]
+    Matrix.mulVecLin_apply, Matrix.mulVec_mulVec]
   congr 1
   have hmul := jacobianMatrix_mul_diagonal c w hz
   have hinv : Matrix.diagonal z * Matrix.diagonal (fun j ↦ (z j)⁻¹) = 1 := by
@@ -340,7 +340,7 @@ theorem isNondegeneratePosSol_iff_bijective_fderiv {ι : Type*} [Fintype ι] {c 
         Function.Bijective (fderiv ℝ (evalSystem c w) z) := by
   refine and_congr_right fun hz ↦ and_congr_right fun _ ↦ ?_
   rw [(hasFDerivAt_evalSystem c w hz).fderiv]
-  let L : (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ := Matrix.toLin' (jacobianMatrix c w z)
+  let L : (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ := Matrix.mulVecLin (jacobianMatrix c w z)
   change (jacobianMatrix c w z).det ≠ 0 ↔ Function.Bijective L
   rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det, ← Matrix.mulVec_injective_iff_isUnit]
   exact ⟨fun hinj ↦ ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩, fun hbij ↦ hbij.1⟩
@@ -437,22 +437,23 @@ noncomputable def nondegeneratePosSolSmulEquiv {ι : Type*} [Fintype ι] (c : Fi
     (w : ι → Fin n → ℝ) {r : ℝ} (hr : r ≠ 0) :
     {z : Fin n → ℝ // IsNondegeneratePosSol c (r • w) z} ≃
       {z : Fin n → ℝ // IsNondegeneratePosSol c w z} where
-  toFun z := ⟨fun j ↦ z.1 j ^ r,
-    (isNondegeneratePosSol_rpow_iff c w hr (isNondegeneratePosSol_iff.mp z.2).1).mp z.2⟩
-  invFun z := ⟨fun j ↦ z.1 j ^ r⁻¹, by
-    have hz_pos : IsPositiveVec z.1 := (isNondegeneratePosSol_iff.mp z.2).1
-    have hzr : IsPositiveVec (fun j ↦ z.1 j ^ r⁻¹) :=
+  toFun z := ⟨fun j ↦ z.val j ^ r,
+    (isNondegeneratePosSol_rpow_iff c w hr
+      (isNondegeneratePosSol_iff.mp z.property).1).mp z.property⟩
+  invFun z := ⟨fun j ↦ z.val j ^ r⁻¹, by
+    have hz_pos : IsPositiveVec z.val := (isNondegeneratePosSol_iff.mp z.property).1
+    have hzr : IsPositiveVec (fun j ↦ z.val j ^ r⁻¹) :=
       fun j ↦ Real.rpow_pos_of_pos (hz_pos j) r⁻¹
     refine (isNondegeneratePosSol_rpow_iff c w hr hzr).mpr ?_
-    convert z.2 using 1
+    convert z.property using 1
     ext j
     rw [← Real.rpow_mul (hz_pos j).le, inv_mul_cancel₀ hr, Real.rpow_one]⟩
   left_inv z := Subtype.ext <| funext fun j ↦ by
-    have hz_pos : IsPositiveVec z.1 := (isNondegeneratePosSol_iff.mp z.2).1
+    have hz_pos : IsPositiveVec z.val := (isNondegeneratePosSol_iff.mp z.property).1
     dsimp only
     rw [← Real.rpow_mul (hz_pos j).le, mul_inv_cancel₀ hr, Real.rpow_one]
   right_inv z := Subtype.ext <| funext fun j ↦ by
-    have hz_pos : IsPositiveVec z.1 := (isNondegeneratePosSol_iff.mp z.2).1
+    have hz_pos : IsPositiveVec z.val := (isNondegeneratePosSol_iff.mp z.property).1
     dsimp only
     rw [← Real.rpow_mul (hz_pos j).le, inv_mul_cancel₀ hr, Real.rpow_one]
 
@@ -461,7 +462,7 @@ theorem coe_nondegeneratePosSolSmulEquiv_apply {ι : Type*} [Fintype ι] (c : Fi
     (w : ι → Fin n → ℝ) {r : ℝ} (hr : r ≠ 0)
     (z : {z : Fin n → ℝ // IsNondegeneratePosSol c (r • w) z}) :
     ((nondegeneratePosSolSmulEquiv c w hr z :
-      {z : Fin n → ℝ // IsNondegeneratePosSol c w z}) : Fin n → ℝ) = fun j ↦ z.1 j ^ r := rfl
+      {z : Fin n → ℝ // IsNondegeneratePosSol c w z}) : Fin n → ℝ) = fun j ↦ z.val j ^ r := rfl
 
 @[simp]
 theorem coe_nondegeneratePosSolSmulEquiv_symm_apply {ι : Type*} [Fintype ι] (c : Fin n → ι → ℝ)
@@ -469,7 +470,7 @@ theorem coe_nondegeneratePosSolSmulEquiv_symm_apply {ι : Type*} [Fintype ι] (c
     (z : {z : Fin n → ℝ // IsNondegeneratePosSol c w z}) :
     (((nondegeneratePosSolSmulEquiv c w hr).symm z :
       {z : Fin n → ℝ // IsNondegeneratePosSol c (r • w) z}) : Fin n → ℝ) =
-      fun j ↦ z.1 j ^ r⁻¹ := rfl
+      fun j ↦ z.val j ^ r⁻¹ := rfl
 
 end GeneralizedPolynomialSystems
 
@@ -496,18 +497,18 @@ nonzero affine dependency while every proper subconfiguration is affinely indepe
 $\mathbb{R}$. -/
 def IsAffineCircuit {ι : Type*} [Fintype ι] (w : ι → Fin n → ℝ) : Prop :=
   (∃ μ : ι → ℝ, μ ≠ 0 ∧ IsAffineDependency w μ) ∧
-    ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.1)
+    ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.val)
 
 lemma isAffineCircuit_def {ι : Type*} [Fintype ι] (w : ι → Fin n → ℝ) :
     IsAffineCircuit w ↔
       (∃ μ : ι → ℝ, μ ≠ 0 ∧ IsAffineDependency w μ) ∧
-        ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.1) := Iff.rfl
+        ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.val) := Iff.rfl
 
 @[simp, grind =]
 lemma isAffineCircuit_iff {ι : Type*} [Fintype ι] {w : ι → Fin n → ℝ} :
     IsAffineCircuit w ↔
       (∃ μ : ι → ℝ, μ ≠ 0 ∧ IsAffineDependency w μ) ∧
-        ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.1) := Iff.rfl
+        ∀ s : Set ι, s ≠ Set.univ → AffineIndependent ℝ (fun k : s ↦ w k.val) := Iff.rfl
 
 /-- Characterization of affine independence of a finite family via vanishing of affine
 dependencies. -/
@@ -521,16 +522,16 @@ theorem affineIndependent_iff_forall_isAffineDependency_eq_zero {ι : Type*} [Fi
     · obtain ⟨i₀⟩ := hne
       have hli := (affineIndependent_iff_linearIndependent_vsub ℝ w i₀).mp h
       rw [Fintype.linearIndependent_iff] at hli
-      have hcomb : ∑ x : {k : ι // k ≠ i₀}, μ x.1 • (w x.1 -ᵥ w i₀) = 0 := by
+      have hcomb : ∑ x : {k : ι // k ≠ i₀}, μ x.val • (w x.val -ᵥ w i₀) = 0 := by
         have hsub : ∑ k : ι, μ k • (w k - w i₀) = 0 := by
           simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hμ.1, hμ.2, zero_smul,
             sub_zero]
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), sub_self, smul_zero, zero_add] at hsub
         have hst : ∑ k ∈ Finset.univ.erase i₀, μ k • (w k - w i₀) =
-            ∑ x : {k : ι // k ≠ i₀}, μ x.1 • (w x.1 - w i₀) :=
+            ∑ x : {k : ι // k ≠ i₀}, μ x.val • (w x.val - w i₀) :=
           Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) (fun k ↦ μ k • (w k - w i₀))
         simpa [vsub_eq_sub] using hst.symm.trans hsub
-      have hzero : ∀ x : {k : ι // k ≠ i₀}, μ x.1 = 0 := fun x ↦ hli (fun y ↦ μ y.1) hcomb x
+      have hzero : ∀ x : {k : ι // k ≠ i₀}, μ x.val = 0 := fun x ↦ hli (fun y ↦ μ y.val) hcomb x
       have hi₀ : μ i₀ = 0 := by
         have hsum := hμ.2
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hsum
@@ -551,29 +552,29 @@ theorem affineIndependent_iff_forall_isAffineDependency_eq_zero {ι : Type*} [Fi
       have hν_sum : ∑ k : ι, ν k = 0 := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
         have her : ∑ k ∈ Finset.univ.erase i₀, ν k = ∑ y : {j : ι // j ≠ i₀}, α y := by
-          have hst : ∑ k ∈ Finset.univ.erase i₀, ν k = ∑ y : {j : ι // j ≠ i₀}, ν y.1 :=
+          have hst : ∑ k ∈ Finset.univ.erase i₀, ν k = ∑ y : {j : ι // j ≠ i₀}, ν y.val :=
             Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) ν
           rw [hst]
-          exact Finset.sum_congr rfl fun y _ ↦ by simp [ν, y.2]
+          exact Finset.sum_congr rfl fun y _ ↦ by simp [ν, y.property]
         rw [her]; simp [ν]
       have hν_vec : ∑ k : ι, ν k • w k = 0 := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
         have her : ∑ k ∈ Finset.univ.erase i₀, ν k • w k =
-            ∑ y : {j : ι // j ≠ i₀}, α y • w y.1 := by
+            ∑ y : {j : ι // j ≠ i₀}, α y • w y.val := by
           have hst : ∑ k ∈ Finset.univ.erase i₀, ν k • w k =
-              ∑ y : {j : ι // j ≠ i₀}, ν y.1 • w y.1 :=
+              ∑ y : {j : ι // j ≠ i₀}, ν y.val • w y.val :=
             Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) (fun k ↦ ν k • w k)
           rw [hst]
-          exact Finset.sum_congr rfl fun y _ ↦ by simp [ν, y.2]
+          exact Finset.sum_congr rfl fun y _ ↦ by simp [ν, y.property]
         rw [her]
         simp only [ν, ↓reduceDIte, neg_smul, Finset.sum_smul]
-        have hα' : ∑ y : {j : ι // j ≠ i₀}, α y • w y.1 -
+        have hα' : ∑ y : {j : ι // j ≠ i₀}, α y • w y.val -
             ∑ y : {j : ι // j ≠ i₀}, α y • w i₀ = 0 := by
           simpa [vsub_eq_sub, smul_sub, Finset.sum_sub_distrib] using hα
         rw [← sub_eq_neg_add]; exact hα'
       have hν0 := h ν ⟨hν_vec, hν_sum⟩
-      have hx0 := congr_fun hν0 x.1
-      simpa [ν, x.2] using hx0
+      have hx0 := congr_fun hν0 x.val
+      simpa [ν, x.property] using hx0
     · have : IsEmpty ι := not_nonempty_iff.mp hne
       exact affineIndependent_of_subsingleton ℝ w
 
@@ -691,7 +692,7 @@ theorem exists_ne_zero_isAffineDependency (w : Fin (n + 2) → Fin n → ℝ) :
 independent. -/
 theorem IsAffineCircuit.affineIndependent_subtype_ne {ι : Type*} [Fintype ι]
     {w : ι → Fin n → ℝ} (hw : IsAffineCircuit w) (p : ι) :
-    AffineIndependent ℝ (fun k : {k : ι // k ≠ p} ↦ w k.1) :=
+    AffineIndependent ℝ (fun k : {k : ι // k ≠ p} ↦ w k.val) :=
   hw.2 {k | k ≠ p} fun h ↦ by
     have : p ∈ ({k : ι | k ≠ p} : Set ι) := h.symm ▸ Set.mem_univ p
     exact this rfl
@@ -704,12 +705,12 @@ theorem IsAffineCircuit.ne_zero_of_isAffineDependency {ι : Type*} [Fintype ι]
   intro hk0
   have hind := hw.affineIndependent_subtype_ne k
   rw [affineIndependent_iff_forall_isAffineDependency_eq_zero] at hind
-  let μ' : {j : ι // j ≠ k} → ℝ := fun j ↦ μ j.1
+  let μ' : {j : ι // j ≠ k} → ℝ := fun j ↦ μ j.val
   have hsum_sub : ∀ {M : Type} [AddCommMonoid M] (f : ι → M), f k = 0 →
-      (∑ j : {j : ι // j ≠ k}, f j.1) = ∑ j : ι, f j := fun f hfk ↦ by
+      (∑ j : {j : ι // j ≠ k}, f j.val) = ∑ j : ι, f j := fun f hfk ↦ by
     rw [← Finset.sum_subtype (Finset.univ.erase k) (fun _ ↦ Finset.mem_erase.trans (by simp)) f,
       ← Finset.add_sum_erase _ _ (Finset.mem_univ k), hfk, zero_add]
-  have hdep' : IsAffineDependency (fun j : {j : ι // j ≠ k} ↦ w j.1) μ' :=
+  have hdep' : IsAffineDependency (fun j : {j : ι // j ≠ k} ↦ w j.val) μ' :=
     ⟨(hsum_sub (fun j ↦ μ j • w j) (by simp [hk0])).trans hμ_dep.1,
       (hsum_sub μ hk0).trans hμ_dep.2⟩
   have hμ'0 := hind μ' hdep'
@@ -723,14 +724,14 @@ theorem IsAffineCircuit.ne_zero_of_isAffineDependency {ι : Type*} [Fintype ι]
 linearly independent vectors. -/
 theorem IsAffineCircuit.linearIndependent_sub {ι : Type*} [Fintype ι]
     {w : ι → Fin n → ℝ} (hw : IsAffineCircuit w) {p q : ι} (hpq : p ≠ q) :
-    LinearIndependent ℝ (fun k : {k : ι // k ≠ q ∧ k ≠ p} ↦ w k.1 - w p) := by
+    LinearIndependent ℝ (fun k : {k : ι // k ≠ q ∧ k ≠ p} ↦ w k.val - w p) := by
   have hind := hw.affineIndependent_subtype_ne q
   rw [affineIndependent_iff_linearIndependent_vsub ℝ _ (⟨p, hpq⟩ : {k : ι // k ≠ q})] at hind
   let emb : {k : ι // k ≠ q ∧ k ≠ p} → {x : {k : ι // k ≠ q} // x ≠ ⟨p, hpq⟩} :=
-    fun k ↦ ⟨⟨k.1, k.2.1⟩, fun h ↦ k.2.2 (congr_arg Subtype.val h)⟩
+    fun k ↦ ⟨⟨k.val, k.property.1⟩, fun h ↦ k.property.2 (congr_arg Subtype.val h)⟩
   have hemb_inj : Function.Injective emb := fun a b h ↦ by
-    have h1 : (emb a).1 = (emb b).1 := congrArg Subtype.val h
-    have h2 : a.1 = b.1 := congrArg (fun x : {k : ι // k ≠ q} ↦ x.1) h1
+    have h1 : (emb a).val = (emb b).val := congrArg Subtype.val h
+    have h2 : a.val = b.val := congrArg (fun x : {k : ι // k ≠ q} ↦ x.val) h1
     exact Subtype.ext h2
   exact hind.comp emb hemb_inj
 
@@ -792,7 +793,7 @@ private lemma isAffineCircuit_comp_equiv_of {ι ι' : Type*} [Fintype ι] [Finty
     rcases this with ⟨b', hb', hbb'⟩
     exact f.injective hbb' ▸ hb'
   have h1 := hind (f '' s) hfs
-  let g : s → f '' s := fun b ↦ ⟨f b.1, Set.mem_image_of_mem f b.2⟩
+  let g : s → f '' s := fun b ↦ ⟨f b.val, Set.mem_image_of_mem f b.property⟩
   have hg : Function.Injective g := fun a b h ↦
     Subtype.ext (f.injective (congrArg Subtype.val h))
   exact h1.comp_embedding ⟨g, hg⟩
@@ -828,7 +829,7 @@ theorem isAffineCircuit_smul_iff {ι : Type*} [Fintype ι] (w : ι → Fin n →
   rw [affineIndependent_iff_forall_isAffineDependency_eq_zero,
     affineIndependent_iff_forall_isAffineDependency_eq_zero]
   exact forall_congr' fun μ ↦
-    imp_congr_left (isAffineDependency_smul_iff_aux (fun k : s ↦ w k.1) hr μ)
+    imp_congr_left (isAffineDependency_smul_iff_aux (fun k : s ↦ w k.val) hr μ)
 
 /-- If $w : \mathrm{Fin}\, (n + 2) \to \mathrm{Fin}\, n \to \mathbb{R}$ spans $\mathbb{R}^n$
 affinely and $\mu$ is an affine dependency with $\mu_p \neq 0$, then deleting $p$ yields an
@@ -836,25 +837,26 @@ affinely independent family. -/
 theorem affineIndependent_compl_of_affineSpan_eq_top {w : Fin (n + 2) → Fin n → ℝ}
     (hspan : affineSpan ℝ (Set.range w) = ⊤) {μ : Fin (n + 2) → ℝ}
     (hdep : IsAffineDependency w μ) {p : Fin (n + 2)} (hp : μ p ≠ 0) :
-    AffineIndependent ℝ (fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.1) := by
+    AffineIndependent ℝ (fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.val) := by
   classical
-  have hspan_p : affineSpan ℝ (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.1) = ⊤ := by
+  have hspan_p : affineSpan ℝ (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.val) = ⊤ := by
     refine top_unique ?_
     rw [← hspan, affineSpan_le]
     rintro _ ⟨k, rfl⟩
     by_cases hkp : k = p
     · subst hkp
-      let α : {j : Fin (n + 2) // j ≠ k} → ℝ := fun j ↦ -μ j.1 / μ k
+      let α : {j : Fin (n + 2) // j ≠ k} → ℝ := fun j ↦ -μ j.val / μ k
       have hsum1 : ∑ j : {j : Fin (n + 2) // j ≠ k}, α j = 1 := by
-        have hsum_er : ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.1 = -μ k := by
+        have hsum_er : ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.val = -μ k := by
           have h := hdep.2
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)] at h
-          have hsub : ∑ x ∈ Finset.univ.erase k, μ x = ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.1 :=
+          have hsub : ∑ x ∈ Finset.univ.erase k, μ x = ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.val :=
             Finset.sum_subtype (Finset.univ.erase k) (fun _ ↦ by simp) μ
           linarith
         simp only [α, div_eq_mul_inv, ← Finset.sum_mul, Finset.sum_neg_distrib, hsum_er, neg_neg,
           mul_inv_cancel₀ hp]
-      have hcomb : Finset.univ.affineCombination ℝ (fun j : {j : Fin (n + 2) // j ≠ k} ↦ w j.1) α =
+      have hcomb : Finset.univ.affineCombination ℝ (fun j : {j : Fin (n + 2) // j ≠
+        k} ↦ w j.val) α =
           w k := by
         rw [Finset.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ _ hsum1 0,
           Finset.weightedVSubOfPoint_apply]
@@ -863,14 +865,14 @@ theorem affineIndependent_compl_of_affineSpan_eq_top {w : Fin (n + 2) → Fin n 
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hvm
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)] at hvm
         have hsub : ∑ x ∈ Finset.univ.erase k, μ x * w x m =
-            ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.1 * w j.1 m :=
+            ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.val * w j.val m :=
           Finset.sum_subtype (Finset.univ.erase k) (fun _ ↦ by simp) (fun j ↦ μ j * w j m)
-        have hsum_m : ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.1 * w j.1 m = -(μ k * w k m) := by
+        have hsum_m : ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.val * w j.val m = -(μ k * w k m) := by
           linarith
         simp only [vadd_eq_add, vsub_eq_sub, sub_zero, add_zero, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul, α]
-        have hfac : (∑ j : {j : Fin (n + 2) // j ≠ k}, (-μ j.1 / μ k) * w j.1 m) =
-            -(μ k)⁻¹ * ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.1 * w j.1 m := by
+        have hfac : (∑ j : {j : Fin (n + 2) // j ≠ k}, (-μ j.val / μ k) * w j.val m) =
+            -(μ k)⁻¹ * ∑ j : {j : Fin (n + 2) // j ≠ k}, μ j.val * w j.val m := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ by ring
         rw [hfac, hsum_m]
         field_simp [hp]
@@ -888,13 +890,13 @@ theorem affineIndependent_compl_of_affineSpan_eq_top {w : Fin (n + 2) → Fin n 
   refine linearIndependent_of_top_le_span_of_card_eq_finrank ?_ (by simp [hcard])
   have hsub_span :
       Submodule.span ℝ (Set.range fun x : {x : {k : Fin (n + 2) // k ≠ p} // x ≠ base} ↦
-        w x.1.1 -ᵥ w base) =
-      vectorSpan ℝ (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.1) := by
+        w x.val.val -ᵥ w base) =
+      vectorSpan ℝ (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.val) := by
     rw [vectorSpan_eq_span_vsub_set_right ℝ (Set.mem_range_self base)]
     refine le_antisymm ?_ ?_
     · rw [Submodule.span_le]
       rintro _ ⟨x, rfl⟩
-      exact Submodule.subset_span ⟨w x.1.1, Set.mem_range_self x.1, rfl⟩
+      exact Submodule.subset_span ⟨w x.val.val, Set.mem_range_self x.val, rfl⟩
     · rw [Submodule.span_le]
       rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
       by_cases hx : x = base
@@ -912,9 +914,9 @@ theorem isAffineCircuit_of_affineSpan_eq_top_of_forall_ne_zero {w : Fin (n + 2) 
   obtain ⟨p, hp⟩ : ∃ p : Fin (n + 2), p ∉ s := by
     by_contra hall; push Not at hall; exact hs (Set.eq_univ_of_forall hall)
   have hind := affineIndependent_compl_of_affineSpan_eq_top hspan hdep (hne p)
-  let g : s → {k : Fin (n + 2) // k ≠ p} := fun x ↦ ⟨x.1, fun h ↦ hp (h ▸ x.2)⟩
+  let g : s → {k : Fin (n + 2) // k ≠ p} := fun x ↦ ⟨x.val, fun h ↦ hp (h ▸ x.property)⟩
   have hg : Function.Injective g := fun a b h ↦
-    Subtype.ext (congrArg (fun x : {k : Fin (n + 2) // k ≠ p} ↦ x.1) h)
+    Subtype.ext (congrArg (fun x : {k : Fin (n + 2) // k ≠ p} ↦ x.val) h)
   exact hind.comp_embedding ⟨g, hg⟩
 
 end AffineCircuits
@@ -998,13 +1000,13 @@ span $\mathbb{R}^n$. -/
 theorem compl_col_span_eq_top_of_pos_sol {ι : Type*} [Fintype ι] {c : Fin n → ι → ℝ}
     {w : ι → Fin n → ℝ} {z₀ : Fin n → ℝ} (hrank : Matrix.rank c = n) (hz₀ : IsPositiveVec z₀)
     (hsol : evalSystem c w z₀ = 0) (p : ι) :
-    Submodule.span ℝ (Set.range fun k : {k : ι // k ≠ p} ↦ Matrix.col c k.1) = ⊤ := by
+    Submodule.span ℝ (Set.range fun k : {k : ι // k ≠ p} ↦ Matrix.col c k.val) = ⊤ := by
   classical
   have htop_all : Submodule.span ℝ (Set.range (Matrix.col c)) = ⊤ := by
     have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range (Matrix.col c))) = n := by
-      have h := Matrix.rank_eq_finrank_span_cols c
+      have h := Matrix.finrank_span_range_col c
       rw [hrank] at h
-      exact h.symm
+      exact h
     exact Submodule.eq_top_of_finrank_eq (by simpa using hfin)
   refine top_unique ?_
   rw [← htop_all, Submodule.span_le]
@@ -1014,25 +1016,25 @@ theorem compl_col_span_eq_top_of_pos_sol {ι : Type*} [Fintype ι] {c : Fin n �
     have hmon_p : realMonomial (w k) z₀ ≠ 0 := realMonomial_ne_zero (w k) hz₀
     have hcomb : Matrix.col c k =
         ∑ j : {j : ι // j ≠ k},
-          (-(realMonomial (w j.1) z₀ / realMonomial (w k) z₀)) • Matrix.col c j.1 := by
+          (-(realMonomial (w j.val) z₀ / realMonomial (w k) z₀)) • Matrix.col c j.val := by
       ext i
       have hi := congr_fun hsol i
       simp only [evalSystem_apply, Pi.zero_apply] at hi
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)] at hi
       have hsub : ∑ x ∈ Finset.univ.erase k, c i x * realMonomial (w x) z₀ =
-          ∑ j : {j : ι // j ≠ k}, c i j.1 * realMonomial (w j.1) z₀ :=
+          ∑ j : {j : ι // j ≠ k}, c i j.val * realMonomial (w j.val) z₀ :=
         Finset.sum_subtype (Finset.univ.erase k) (fun _ ↦ by simp)
           (fun j ↦ c i j * realMonomial (w j) z₀)
-      have hsum : ∑ j : {j : ι // j ≠ k}, c i j.1 * realMonomial (w j.1) z₀ =
+      have hsum : ∑ j : {j : ι // j ≠ k}, c i j.val * realMonomial (w j.val) z₀ =
           -(c i k * realMonomial (w k) z₀) := by linarith
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       change c i k = ∑ j : {j : ι // j ≠ k},
-        -(realMonomial (w j.1) z₀ / realMonomial (w k) z₀) * c i j.1
+        -(realMonomial (w j.val) z₀ / realMonomial (w k) z₀) * c i j.val
       have hfac :
           (∑ j : {j : ι // j ≠ k},
-            -(realMonomial (w j.1) z₀ / realMonomial (w k) z₀) * c i j.1) =
+            -(realMonomial (w j.val) z₀ / realMonomial (w k) z₀) * c i j.val) =
             -(realMonomial (w k) z₀)⁻¹ *
-              ∑ j : {j : ι // j ≠ k}, c i j.1 * realMonomial (w j.1) z₀ := by
+              ∑ j : {j : ι // j ≠ k}, c i j.val * realMonomial (w j.val) z₀ := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ by ring
       rw [hfac, hsum]
       field_simp [hmon_p]
@@ -1154,9 +1156,9 @@ permutation $\sigma$ with $\sigma(n) = p$, linearly independent shifted exponent
 v_{n-1}$, and an equivalent diagonal system `(diagCoeff a b, diagExponents v v_last)`. -/
 theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) → ℝ}
     {w : Fin (n + 2) → Fin n → ℝ} (p : Fin (n + 2))
-    (hind : AffineIndependent ℝ (fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.1))
+    (hind : AffineIndependent ℝ (fun k : {k : Fin (n + 2) // k ≠ p} ↦ w k.val))
     (hcol : Submodule.span ℝ
-      (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ Matrix.col c k.1) = ⊤) :
+      (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ Matrix.col c k.val) = ⊤) :
     ∃ (M : (Matrix (Fin n) (Fin n) ℝ)ˣ) (σ : Fin (n + 2) ≃ Fin (n + 2)) (a b : Fin n → ℝ),
       σ (Fin.castSucc (Fin.last n)) = p ∧
       (M : Matrix (Fin n) (Fin n) ℝ) * (Matrix.of c).submatrix id σ = diagCoeff a b ∧
@@ -1174,7 +1176,7 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
               (fun i ↦ w (σ i.castSucc.castSucc) - w (σ (Fin.last (n + 1))))
               (w (σ (Fin.castSucc (Fin.last n))) - w (σ (Fin.last (n + 1))))) z) := by
   classical
-  let cols : {k : Fin (n + 2) // k ≠ p} → Fin n → ℝ := fun k ↦ Matrix.col c k.1
+  let cols : {k : Fin (n + 2) // k ≠ p} → Fin n → ℝ := fun k ↦ Matrix.col c k.val
   obtain ⟨I, _, _, hI_span, hI_li⟩ := exists_linearIndepOn_extension
     (s := (∅ : Set {k : Fin (n + 2) // k ≠ p})) (t := Set.univ) (v := cols)
     (linearIndepOn_empty ℝ _) (Set.empty_subset _)
@@ -1183,11 +1185,11 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
     rw [← hcol, Submodule.span_le]
     simpa [cols, Set.image_univ] using hI_span
   have hI_card : Fintype.card I = n := by
-    have hsp : Submodule.span ℝ (Set.range fun x : I ↦ cols x.1) = ⊤ := by
-      have hre : (Set.range fun x : I ↦ cols x.1) = cols '' I := by
+    have hsp : Submodule.span ℝ (Set.range fun x : I ↦ cols x.val) = ⊤ := by
+      have hre : (Set.range fun x : I ↦ cols x.val) = cols '' I := by
         ext y; simp
       rw [hre]; exact hI_top
-    have hfin := finrank_span_eq_card (b := fun x : I ↦ cols x.1) hI_li
+    have hfin := finrank_span_eq_card (b := fun x : I ↦ cols x.val) hI_li
     rw [hsp, finrank_top, Module.finrank_fin_fun] at hfin
     exact hfin.symm
   have hcomp_card : Fintype.card {x : {k : Fin (n + 2) // k ≠ p} // x ∉ I} = 1 := by
@@ -1200,14 +1202,14 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
   have hne_comp : Nonempty {x : {k : Fin (n + 2) // k ≠ p} // x ∉ I} :=
     Fintype.card_pos_iff.mp (by omega)
   let q_sub : {x : {k : Fin (n + 2) // k ≠ p} // x ∉ I} := Classical.arbitrary _
-  let q : Fin (n + 2) := q_sub.1.1
-  have hqp : q ≠ p := q_sub.1.2
+  let q : Fin (n + 2) := q_sub.val.val
+  have hqp : q ≠ p := q_sub.val.property
   let eI : Fin n ≃ I := Fintype.equivOfCardEq (by rw [Fintype.card_fin, hI_card])
   let f : Fin (n + 2) → Fin (n + 2) :=
-    Fin.snoc (Fin.snoc (fun i : Fin n ↦ (eI i).1.1) p) q
+    Fin.snoc (Fin.snoc (fun i : Fin n ↦ (eI i).val.val) p) q
   have hf_last : f (Fin.last (n + 1)) = q := by simp [f]
   have hf_n : f (Fin.castSucc (Fin.last n)) = p := by simp [f]
-  have hf_i : ∀ i : Fin n, f i.castSucc.castSucc = (eI i).1.1 := fun i ↦ by simp [f]
+  have hf_i : ∀ i : Fin n, f i.castSucc.castSucc = (eI i).val.val := fun i ↦ by simp [f]
   have hf_inj : Function.Injective f := by
     intro a b
     refine Fin.lastCases ?_ (fun a₁ ↦ Fin.lastCases ?_ (fun i ↦ ?_) a₁) a <;>
@@ -1216,13 +1218,13 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
     · rfl
     · rw [hf_last, hf_n] at hab; exact (hqp hab).elim
     · rw [hf_last, hf_i] at hab
-      exact (q_sub.2 (Subtype.ext hab ▸ (eI j).2)).elim
+      exact (q_sub.property (Subtype.ext hab ▸ (eI j).property)).elim
     · rw [hf_n, hf_last] at hab; exact (hqp hab.symm).elim
     · rfl
-    · rw [hf_n, hf_i] at hab; exact ((eI j).1.2 hab.symm).elim
+    · rw [hf_n, hf_i] at hab; exact ((eI j).val.property hab.symm).elim
     · rw [hf_i, hf_last] at hab
-      exact (q_sub.2 (Subtype.ext hab.symm ▸ (eI i).2)).elim
-    · rw [hf_i, hf_n] at hab; exact ((eI i).1.2 hab).elim
+      exact (q_sub.property (Subtype.ext hab.symm ▸ (eI i).property)).elim
+    · rw [hf_i, hf_n] at hab; exact ((eI i).val.property hab).elim
     · rw [hf_i, hf_i] at hab
       exact congrArg (fun t : Fin n ↦ t.castSucc.castSucc)
         (eI.injective (Subtype.ext (Subtype.ext hab)))
@@ -1230,11 +1232,11 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
     Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
   have hσ_n : σ (Fin.castSucc (Fin.last n)) = p := hf_n
   have hσ_last : σ (Fin.last (n + 1)) = q := hf_last
-  have hσ_i : ∀ i : Fin n, σ i.castSucc.castSucc = (eI i).1.1 := hf_i
+  have hσ_i : ∀ i : Fin n, σ i.castSucc.castSucc = (eI i).val.val := hf_i
   have hdet : (Matrix.of fun i (j : Fin n) ↦ c i (σ j.castSucc.castSucc)).det ≠ 0 := by
     have hli_col :
         LinearIndependent ℝ (fun j : Fin n ↦ fun i : Fin n ↦ c i (σ j.castSucc.castSucc)) := by
-      have hli_I : LinearIndependent ℝ (fun x : I ↦ cols x.1) := hI_li
+      have hli_I : LinearIndependent ℝ (fun x : I ↦ cols x.val) := hI_li
       have hcomp := hli_I.comp eI eI.injective
       convert hcomp using 1
       ext j i
@@ -1247,12 +1249,12 @@ theorem gaussian_elimination_of_compl_span_eq_top {c : Fin n → Fin (n + 2) →
     gaussian_elimination_of_det_ne_zero (w := w) σ hdet
   have hv_li : LinearIndependent ℝ
       (fun i : Fin n ↦ w (σ i.castSucc.castSucc) - w (σ (Fin.last (n + 1)))) := by
-    rw [affineIndependent_iff_linearIndependent_vsub ℝ _ q_sub.1] at hind
-    let g : Fin n → {x : {k : Fin (n + 2) // k ≠ p} // x ≠ q_sub.1} :=
-      fun i ↦ ⟨(eI i).1, fun h ↦ q_sub.2 (h ▸ (eI i).2)⟩
+    rw [affineIndependent_iff_linearIndependent_vsub ℝ _ q_sub.val] at hind
+    let g : Fin n → {x : {k : Fin (n + 2) // k ≠ p} // x ≠ q_sub.val} :=
+      fun i ↦ ⟨(eI i).val, fun h ↦ q_sub.property (h ▸ (eI i).property)⟩
     have hg : Function.Injective g := fun a b h ↦
       eI.injective (Subtype.ext
-        (congrArg (fun x : {x : {k : Fin (n + 2) // k ≠ p} // x ≠ q_sub.1} ↦ x.1) h))
+        (congrArg (fun x : {x : {k : Fin (n + 2) // k ≠ p} // x ≠ q_sub.val} ↦ x.val) h))
     have hli := hind.comp g hg
     convert hli using 1
     ext i j
@@ -1283,7 +1285,7 @@ theorem IsAffineCircuit.exists_diagonal_reduction {c : Fin n → Fin (n + 2) →
   let cols : Fin (n + 2) → Fin n → ℝ := fun k ↦ Matrix.col c k
   have htop_all : Submodule.span ℝ (Set.range cols) = ⊤ := by
     have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range cols)) = n := by
-      have h := Matrix.rank_eq_finrank_span_cols c; rw [hrank] at h; exact h.symm
+      have h := Matrix.finrank_span_range_col c; rw [hrank] at h; exact h
     exact Submodule.eq_top_of_finrank_eq (by simpa using hfin)
   obtain ⟨I, _, _, hI_span, hI_li⟩ := exists_linearIndepOn_extension
     (s := (∅ : Set (Fin (n + 2)))) (t := Set.univ) (v := cols)
@@ -1293,11 +1295,11 @@ theorem IsAffineCircuit.exists_diagonal_reduction {c : Fin n → Fin (n + 2) →
     rw [← htop_all, Submodule.span_le]
     simpa [Set.image_univ] using hI_span
   have hI_card : Fintype.card I = n := by
-    have hsp : Submodule.span ℝ (Set.range fun x : I ↦ cols x.1) = ⊤ := by
-      have hre : (Set.range fun x : I ↦ cols x.1) = cols '' I := by
+    have hsp : Submodule.span ℝ (Set.range fun x : I ↦ cols x.val) = ⊤ := by
+      have hre : (Set.range fun x : I ↦ cols x.val) = cols '' I := by
         ext y; simp
       rw [hre]; exact hI_top
-    have hfin := finrank_span_eq_card (b := fun x : I ↦ cols x.1) hI_li
+    have hfin := finrank_span_eq_card (b := fun x : I ↦ cols x.val) hI_li
     rw [hsp, finrank_top, Module.finrank_fin_fun] at hfin
     exact hfin.symm
   have hcomp_card : Fintype.card {k : Fin (n + 2) // k ∉ I} = 2 := by
@@ -1305,9 +1307,9 @@ theorem IsAffineCircuit.exists_diagonal_reduction {c : Fin n → Fin (n + 2) →
   obtain ⟨p, hp⟩ : ∃ p : Fin (n + 2), p ∉ I := by
     have hne : Nonempty {k : Fin (n + 2) // k ∉ I} := Fintype.card_pos_iff.mp (by omega)
     let x : {k : Fin (n + 2) // k ∉ I} := Classical.arbitrary _
-    exact ⟨x.1, x.2⟩
+    exact ⟨x.val, x.property⟩
   have hcol_p : Submodule.span ℝ
-      (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ Matrix.col c k.1) = ⊤ := by
+      (Set.range fun k : {k : Fin (n + 2) // k ≠ p} ↦ Matrix.col c k.val) = ⊤ := by
     refine top_unique ?_
     rw [← hI_top, Submodule.span_le]
     rintro _ ⟨k, hkI, rfl⟩

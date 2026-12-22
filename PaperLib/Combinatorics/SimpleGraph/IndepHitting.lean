@@ -83,6 +83,11 @@ Bollobás–Erdős–Tuza conjectures on canonical `SimpleGraph` carriers:
   `SimpleGraph.inducedEvenCycleBETConjecture_iff_isLittleO`,
   `SimpleGraph.BollobasErdosTuzaConjecture.inducedEvenCycleBETConjecture`,
   `SimpleGraph.InducedEvenCycleBETConjecture.eventually_lt`.
+
+## References
+
+* Xinbu Cheng, Zixiang Xu, *Bollob\'{a}s-Erd\H{o}s-Tuza conjecture for graphs with no induced
+  $K_{s,t}$*, arXiv:2405.18264 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,7 +630,7 @@ theorem hittingNum_le_floor_card_mul_log_maxIndepCount_div_indepNum_add_one [Fin
     calc (((n - α : ℕ) : ℝ) / (n : ℝ)) ^ k
         ≤ (Real.exp (-((α : ℝ) / (n : ℝ)))) ^ k :=
           pow_le_pow_left₀ (by positivity) hbase_le_exp k
-      _ = Real.exp ((k : ℝ) * (-((α : ℝ) / (n : ℝ)))) := (Real.exp_nat_mul _ k).symm
+      _ = Real.exp ((k : ℝ) * (-((α : ℝ) / (n : ℝ)))) := (Real.exp_natCast_mul k _).symm
       _ = Real.exp (-((α : ℝ) * (k : ℝ) / (n : ℝ))) := by congr 1; ring
   have hprod_lt_one : (M : ℝ) * (((n - α : ℕ) : ℝ) / (n : ℝ)) ^ k < 1 := by
     calc (M : ℝ) * (((n - α : ℕ) : ℝ) / (n : ℝ)) ^ k

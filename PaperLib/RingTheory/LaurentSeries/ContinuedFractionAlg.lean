@@ -38,6 +38,11 @@ $\sum_{n=1}^k \deg a_n(\theta)$:
   `LaurentSeries.natDegree_cfDen_cfPartialQuot`, `LaurentSeries.cfDenDegSum_strictMono`
 - `LaurentSeries.cfPartialQuot_cfLimit`
 - `LaurentSeries.cfPartialQuot_zmodTwo_X`, `LaurentSeries.cfDenDegSum_zmodTwo_X`
+
+## References
+
+* Yining Hu, Alain Lasjaunias, *Period-doubling Continued Fractions are Algebraic in
+  Characteristic $2$*, arXiv:2204.01068 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

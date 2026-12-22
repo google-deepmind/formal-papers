@@ -775,7 +775,7 @@ theorem exists_inscribed_closedBall {A : Set (HyperboloidSpace E)}
     ∃ o : HyperboloidSpace E, Metric.closedBall o (innerRadius A) ⊆ A := by
   let ρ : ℝ := innerRadius A
   have hne : {r : ℝ | 0 ≤ r ∧ ∃ p, Metric.closedBall p r ⊆ A}.Nonempty :=
-    nonempty_iff_ne_empty.mpr fun he ↦ by simp [innerRadius_def, he] at hr
+    ne_empty_iff_nonempty.mp fun he ↦ by simp [innerRadius_def, he] at hr
   have hex : ∀ n : ℕ, ∃ p ∈ A, Metric.closedBall p (max 0 (ρ - 1 / (n + 1 : ℝ))) ⊆ A := fun n ↦ by
     obtain ⟨r, ⟨hr0, p, hsub⟩, hrgt⟩ := exists_lt_of_lt_csSup hne
       (show ρ - 1 / (n + 1 : ℝ) < ρ by linarith [show (0 : ℝ) < 1 / (n + 1 : ℝ) by positivity])

@@ -306,7 +306,7 @@ theorem exists_regular_seq_and_prime
       P ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes ∧
       P.height = (j : ℕ∞) ∧
       (∀ (s : ℕ), s ≤ S' → ∀ (i : Fin j) (α : Fin (m + 1) → ℕ),
-        (∑ u, α u) ≤ (j - i.1) * T' →
+        (∑ u, α u) ≤ (j - i.val) * T' →
         iterDeriv (yuDerivs w) α (g i) ∈ P.map (coordTranslate χ (-(s : ℤ))).toRingHom) := by
   classical
   let B := YuCoordRing k Λ₀
@@ -366,10 +366,10 @@ theorem exists_regular_seq_and_prime
       P ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes ∧
       P.height = (j : ℕ∞) ∧
       (∀ (s : ℕ), s ≤ S' → ∀ (i : Fin j) (α : Fin (m + 1) → ℕ),
-        (∑ u, α u) ≤ (j - i.1) * T' →
+        (∑ u, α u) ≤ (j - i.val) * T' →
         iterDeriv D α (g i) ∈ P.map (coordTranslate χ (-(s : ℤ))).toRingHom)
   have hfinish : ∀ (j : ℕ), 1 ≤ j → j ≤ m + 2 → ∀ (g : Fin j → B),
-      (∀ i, g i ∈ W i.1) →
+      (∀ i, g i ∈ W i.val) →
       RingTheory.Sequence.IsWeaklyRegular B (List.ofFn g) →
       ∀ (P : Ideal B), P ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes →
       (W j : Set B) ⊆ P → Goal := by
@@ -378,16 +378,16 @@ theorem exists_regular_seq_and_prime
     have hPht : P.height = (j : ℕ∞) := by
       have h := (associatedPrimes_quotient_ofList_and_height (List.ofFn g) hreg).2 P hPmin
       simpa only [List.length_ofFn] using h
-    refine ⟨j, hj1, hj2, g, P, hPprime, fun i ↦ hW_le_V1 i.1 (hgW i), hreg, hPmin, hPht, ?_⟩
+    refine ⟨j, hj1, hj2, g, P, hPprime, fun i ↦ hW_le_V1 i.val (hgW i), hreg, hPmin, hPht, ?_⟩
     intro s hs i α hα
     have hmemW : coordTranslate χ (s : ℤ) (iterDeriv D α (g i)) ∈ W j := by
-      have hstep : i.1 + (j - i.1) = j := Nat.add_sub_of_le i.2.le
-      have hsle : s ≤ (j - i.1) * S' := by
-        have h1 : 1 ≤ j - i.1 := by omega
+      have hstep : i.val + (j - i.val) = j := Nat.add_sub_of_le i.isLt.le
+      have hsle : s ≤ (j - i.val) * S' := by
+        have h1 : 1 ≤ j - i.val := by omega
         calc s ≤ 1 * S' := by simpa using hs
-          _ ≤ (j - i.1) * S' := Nat.mul_le_mul_right S' h1
+          _ ≤ (j - i.val) * S' := Nat.mul_le_mul_right S' h1
       rw [← hstep]
-      exact hW_shift i.1 (j - i.1) (g i) (hgW i) s α hsle hα
+      exact hW_shift i.val (j - i.val) (g i) (hgW i) s α hsle hα
     have hmemP : coordTranslate χ (s : ℤ) (iterDeriv D α (g i)) ∈ P := hWP hmemW
     have hmap : coordTranslate χ (-(s : ℤ)) (coordTranslate χ (s : ℤ) (iterDeriv D α (g i))) ∈
         P.map (coordTranslate χ (-(s : ℤ))).toRingHom :=
@@ -399,7 +399,7 @@ theorem exists_regular_seq_and_prime
     rwa [hcancel] at hmap
   -- Inductively construct either `Goal` or a regular sequence of length `k` inside `W`.
   have hbuild : ∀ k : ℕ, 1 ≤ k → k ≤ m + 2 →
-      Goal ∨ ∃ g : Fin k → B, (∀ i, g i ∈ W i.1) ∧
+      Goal ∨ ∃ g : Fin k → B, (∀ i, g i ∈ W i.val) ∧
         RingTheory.Sequence.IsWeaklyRegular B (List.ofFn g) := by
     intro k hk1 hk2
     induction k with
@@ -408,7 +408,7 @@ theorem exists_regular_seq_and_prime
       rcases eq_or_ne k 0 with rfl | hk0
       · right
         refine ⟨fun _ ↦ F, fun i ↦ ?_, ?_⟩
-        · have hi0 : i.1 = 0 := by omega
+        · have hi0 : i.val = 0 := by omega
           rw [hi0]
           refine Submodule.subset_span ⟨0, 0, by simp, by simp, ?_⟩
           simp [iterDeriv_zero, coordTranslate_zero]
@@ -468,7 +468,7 @@ theorem exists_regular_seq_and_prime
       rw [Ideal.span_le]
       intro x hx
       obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-      exact hW_le_m₀ i.1 (by omega) (hgW i)
+      exact hW_le_m₀ i.val (by omega) (hgW i)
     obtain ⟨P, hPmin, hPm₀⟩ := Ideal.exists_minimalPrimes_le hJm₀
     have hPprime : P.IsPrime := hPmin.1.1
     have hPht : P.height = ((m + 2 : ℕ) : ℕ∞) := by
@@ -569,19 +569,19 @@ theorem exists_jacobian_submatrix {B : Type*} [CommRing B] [Algebra k B]
     (P : Ideal B) [P.IsPrime] {m t : ℕ} (D : Fin m → Derivation k B B)
     (ht : t ≤ Module.finrank P.ResidueField (Submodule.span P.ResidueField
       (Set.range fun f : P ↦ fun i : Fin m ↦
-        algebraMap (B ⧸ P) P.ResidueField (Ideal.Quotient.mk P (D i f.1))))) :
+        algebraMap (B ⧸ P) P.ResidueField (Ideal.Quotient.mk P (D i f.val))))) :
     ∃ (a : Fin t → B) (σ : Fin t ↪ Fin m), (∀ u, a u ∈ P) ∧
       Matrix.det (fun u i : Fin t ↦ Ideal.Quotient.mk P (D (σ i) (a u))) ≠ 0 := by
   classical
   let κ := P.ResidueField
   let π : B →+* κ := (algebraMap (B ⧸ P) κ).comp (Ideal.Quotient.mk P)
-  let S : Set (Fin m → κ) := Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.1)
+  let S : Set (Fin m → κ) := Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.val)
   let Ψ : Submodule κ (Fin m → κ) := Submodule.span κ S
   obtain ⟨B_set, hBsub, hBspan, hBli⟩ := exists_linearIndependent κ S
   have hBfin : B_set.Finite := hBli.setFinite
   let _ : Fintype B_set := hBfin.fintype
   have hBcard : t ≤ Fintype.card B_set := by
-    let fB : B_set → Ψ := fun x ↦ ⟨x.1, Submodule.subset_span (hBsub x.2)⟩
+    let fB : B_set → Ψ := fun x ↦ ⟨x.val, Submodule.subset_span (hBsub x.property)⟩
     have hfB_li : LinearIndependent κ fB := hBli.of_comp Ψ.subtype
     have hbas : Module.Basis B_set κ Ψ :=
       Module.Basis.mk hfB_li (by
@@ -590,18 +590,18 @@ theorem exists_jacobian_submatrix {B : Type*} [CommRing B] [Algebra k B]
         have hrange : Ψ.subtype '' Set.range fB = B_set := by
           ext v
           simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, Submodule.coe_subtype, fB]
-          exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
+          exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
         rw [hrange]
         exact hBspan.symm.le)
     rwa [← Module.finrank_eq_card_basis hbas]
   obtain ⟨ι⟩ := Function.Embedding.nonempty_of_card_le
     (by simpa using hBcard : Fintype.card (Fin t) ≤ Fintype.card B_set)
-  have hmemS : ∀ u : Fin t, (ι u).1 ∈ S := fun u ↦ hBsub (ι u).2
+  have hmemS : ∀ u : Fin t, (ι u).val ∈ S := fun u ↦ hBsub (ι u).property
   choose f hf using fun u : Fin t ↦ hmemS u
-  let a : Fin t → B := fun u ↦ (f u).1
+  let a : Fin t → B := fun u ↦ (f u).val
   let M : Matrix (Fin t) (Fin m) κ := fun u i ↦ π (D i (a u))
   have hMrows_li : LinearIndependent κ (fun u : Fin t ↦ M u) := by
-    have hcomp : (fun u : Fin t ↦ M u) = (fun x : B_set ↦ x.1) ∘ ι := by
+    have hcomp : (fun u : Fin t ↦ M u) = (fun x : B_set ↦ x.val) ∘ ι := by
       ext u i
       exact congrFun (hf u) i
     rw [hcomp]
@@ -641,14 +641,14 @@ theorem exists_jacobian_submatrix {B : Type*} [CommRing B] [Algebra k B]
         (by rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq, hCspan, hspan_cols])
     simpa only [Module.finrank_fin_fun] using (Module.finrank_eq_card_basis hbas).symm
   let eC : Fin t ≃ C_set := (Fintype.equivFinOfCardEq hCcard).symm
-  choose j_col hj_col using fun i : Fin t ↦ hCsub (eC i).2
+  choose j_col hj_col using fun i : Fin t ↦ hCsub (eC i).property
   have hj_inj : Function.Injective j_col := by
     intro i₁ i₂ heq
-    have h1 : (eC i₁).1 = (eC i₂).1 := by rw [← hj_col i₁, ← hj_col i₂, heq]
+    have h1 : (eC i₁).val = (eC i₂).val := by rw [← hj_col i₁, ← hj_col i₂, heq]
     exact eC.injective (Subtype.ext h1)
   let σ : Fin t ↪ Fin m := ⟨j_col, hj_inj⟩
   have hsub_li : LinearIndependent κ (fun i : Fin t ↦ fun u : Fin t ↦ M u (σ i)) := by
-    have hcomp : (fun i : Fin t ↦ fun u : Fin t ↦ M u (σ i)) = (fun x : C_set ↦ x.1) ∘ eC := by
+    have hcomp : (fun i : Fin t ↦ fun u : Fin t ↦ M u (σ i)) = (fun x : C_set ↦ x.val) ∘ eC := by
       ext i u
       exact congrFun (hj_col i) u
     rw [hcomp]
@@ -658,7 +658,7 @@ theorem exists_jacobian_submatrix {B : Type*} [CommRing B] [Algebra k B]
       (Matrix.linearIndependent_col_iff_isUnit (A := Matrix.of fun u i : Fin t ↦ M u (σ i))).mp
         hsub_li
     exact (Matrix.isUnit_iff_isUnit_det _).mp hunit |>.ne_zero
-  refine ⟨a, σ, fun u ↦ (f u).2, ?_⟩
+  refine ⟨a, σ, fun u ↦ (f u).property, ?_⟩
   intro hdet0
   have hmap := congrArg (algebraMap (B ⧸ P) κ) hdet0
   rw [map_zero] at hmap
@@ -797,32 +797,33 @@ theorem homogenizeIdeal_mem_minimalPrimes
   have hQeq : Q = P := le_antisymm hQP (hPmin.2 ⟨hQ_prime, hJQ⟩ hQP)
   -- Every `f ∈ homogenizeIdeal P` has each coefficient in `Q`, so `T^N * f ∈ q`, hence `f ∈ q`.
   intro f hf
-  have hcoeff : ∀ j ∈ f.1.support, ∃ (kj : ℕ) (hb : f.1.coeff j ∈ V kj),
-      TauCeti.coeffSubalgebra.monomial V kj (f.1.coeff j) hb ∈ q := fun j _ ↦ by
-    have hmemQ : f.1.coeff j ∈ Q := hQeq.symm ▸ (mem_homogenizeIdeal (J := P)).mp hf j
+  have hcoeff : ∀ j ∈ f.val.support, ∃ (kj : ℕ) (hb : f.val.coeff j ∈ V kj),
+      TauCeti.coeffSubalgebra.monomial V kj (f.val.coeff j) hb ∈ q := fun j _ ↦ by
+    have hmemQ : f.val.coeff j ∈ Q := hQeq.symm ▸ (mem_homogenizeIdeal (J := P)).mp hf j
     exact hmemQ
   choose k_of hb_of hq_of using hcoeff
-  let N : ℕ := f.1.support.attach.sup fun j ↦ k_of j.1 j.2
+  let N : ℕ := f.val.support.attach.sup fun j ↦ k_of j.val j.property
   have hTNf : T ^ N * f ∈ q := by
-    have hdecomp : T ^ N * f = ∑ j ∈ f.1.support.attach,
-        T ^ (N + j.1 - k_of j.1 j.2) *
-          TauCeti.coeffSubalgebra.monomial V (k_of j.1 j.2) (f.1.coeff j.1) (hb_of j.1 j.2) := by
+    have hdecomp : T ^ N * f = ∑ j ∈ f.val.support.attach,
+        T ^ (N + j.val - k_of j.val j.property) *
+          TauCeti.coeffSubalgebra.monomial V (k_of j.val j.property) (f.val.coeff j.val)
+              (hb_of j.val j.property) := by
       apply Subtype.ext
       rw [Subalgebra.coe_mul, Subalgebra.coe_pow, TauCeti.coeffSubalgebra.coe_X]
-      change Polynomial.X ^ N * f.1 = (YuGradedRing k Λ₀ L₀ Ω).val _
+      change Polynomial.X ^ N * f.val = (YuGradedRing k Λ₀ L₀ Ω).val _
       rw [map_sum]
-      conv_lhs => rw [Polynomial.as_sum_support f.1]
-      rw [Finset.mul_sum, ← Finset.sum_attach f.1.support]
+      conv_lhs => rw [Polynomial.as_sum_support f.val]
+      rw [Finset.mul_sum, ← Finset.sum_attach f.val.support]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hle : k_of j.1 j.2 ≤ N := Finset.le_sup (f := fun j : {x // x ∈ f.1.support} ↦
-        k_of j.1 j.2) (Finset.mem_attach _ j)
+      have hle : k_of j.val j.property ≤ N := Finset.le_sup (f := fun j : {x // x ∈ f.val.support} ↦
+        k_of j.val j.property) (Finset.mem_attach _ j)
       dsimp only [T]
       rw [Subalgebra.coe_val, Subalgebra.coe_mul, Subalgebra.coe_pow,
         TauCeti.coeffSubalgebra.coe_X, TauCeti.coeffSubalgebra.coe_monomial,
         Polynomial.X_pow_mul_monomial, Polynomial.X_pow_mul_monomial,
-        Nat.add_sub_cancel' (hle.trans (Nat.le_add_right N j.1)), add_comm j.1 N]
+        Nat.add_sub_cancel' (hle.trans (Nat.le_add_right N j.val)), add_comm j.val N]
     rw [hdecomp]
-    exact q.sum_mem fun j _ ↦ q.mul_mem_left _ (hq_of j.1 j.2)
+    exact q.sum_mem fun j _ ↦ q.mul_mem_left _ (hq_of j.val j.property)
   rcases hq_prime.mem_or_mem hTNf with hTpow | hfq
   · exact absurd (hq_prime.mem_of_pow_mem N hTpow) hTq
   · exact hfq
@@ -887,9 +888,9 @@ private theorem length_homogenizeIdeal_eq_span
     TauCeti.coeffSubalgebra.monomial V 1 (g i) (by dsimp only [V]; rw [pow_one]; exact hgV i)
   let I_grad : Ideal (YuGradedRing k Λ₀ L₀ Ω) := Ideal.span (Set.range g_grad)
   have hI_eq_ofList : I_grad = Ideal.ofList ((List.ofFn g).attach.map fun x ↦
-      TauCeti.coeffSubalgebra.monomial V 1 x.1 (by
+      TauCeti.coeffSubalgebra.monomial V 1 x.val (by
         dsimp only [V]; rw [pow_one]
-        obtain ⟨i, hi⟩ := List.mem_ofFn.mp x.2; exact hi ▸ hgV i)) := by
+        obtain ⟨i, hi⟩ := List.mem_ofFn.mp x.property; exact hi ▸ hgV i)) := by
     change Ideal.span (Set.range g_grad) = Ideal.span _
     congr 1
     ext z

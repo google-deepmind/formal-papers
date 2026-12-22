@@ -34,6 +34,11 @@ walking monad `CategoryTheory.Bicategory.WalkingMonad` and Schanuel–Street's w
   `CategoryTheory.Bicategory.WalkingComonad.comul`:
   walking comonad bicategory, generating endomorphism, powers, counit, comultiplication,
   coherence laws, and separation witnesses.
+
+## References
+
+* G. A. Kavvos, Daniel Gratzer, *Under Lock and Key: A Proof System for a Multimodal Logic*,
+  arXiv:2211.06217 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

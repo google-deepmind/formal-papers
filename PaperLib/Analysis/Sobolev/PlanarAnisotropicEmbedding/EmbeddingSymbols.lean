@@ -62,6 +62,9 @@ All public declarations live in `PaperLib.Analysis.Sobolev.PlanarAnisotropicEmbe
 * H. Bahouri, J.-Y. Chemin, and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
   Equations*, Grundlehren Math. Wiss., vol. 343, Springer, 2011,
   DOI `10.1007/978-3-642-16830-7`.
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -702,18 +705,20 @@ public theorem exists_nonzero_euclideanLpMultiplierCLM_anisotropicEmbedSym0 :
       (Complex.ofRealCLM.contDiff.comp b.contDiff)
   have hφ_ne : φ.toLp 2 volume ≠ 0 := fun h0 ↦ by
     have hae : (φ : E₂ → ℂ) =ᵐ[volume] 0 := by
-      filter_upwards [φ.coeFn_toLp 2 volume, Lp.coeFn_zero ℂ 2 (volume : Measure E₂)]
-        with x hx₁ hx₂; rw [← hx₁, h0, hx₂]
+      filter_upwards [φ.coeFn_toLp (p := 2) (by simp) volume,
+        Lp.coeFn_zero ℂ 2 (volume : Measure E₂)] with x hx₁ hx₂
+      rw [← hx₁, h0, hx₂]
     have h0eq : (φ 0 : ℂ) = 0 := congrFun (Measure.eq_of_ae_eq hae φ.continuous continuous_const) 0
     have hb0 : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)
     rw [show φ 0 = (b 0 : ℂ) from rfl, hb0] at h0eq; norm_num at h0eq
   refine ⟨C, hm, φ.toLp (ENNReal.ofReal 2) volume, fun hzero ↦ hφ_ne ?_⟩
   let g := fun ξ ↦ anisotropicEmbedSym0 ξ * 𝓕 φ ξ
   have hg_int : Integrable g volume := ((isEuclideanLpMultiplier_iff.1 hm).2 φ).1
-  have hg_mem2 : MemLp g 2 volume := ((𝓕 φ).memLp 2 volume).mono hg_int.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun ξ ↦ by
-      simpa [g, norm_mul] using
-        mul_le_mul_of_nonneg_right (norm_anisotropicEmbedSym0_le ξ) (norm_nonneg _))
+  have hg_mem2 : MemLp g 2 volume :=
+    ((𝓕 φ).memLp 2 (by simp) volume).mono hg_int.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ξ ↦ by
+        simpa [g, norm_mul] using
+          mul_le_mul_of_nonneg_right (norm_anisotropicEmbedSym0_le ξ) (norm_nonneg _))
   have hop0 : euclideanFourierMultiplierOp anisotropicEmbedSym0 φ =ᵐ[volume] 0 := by
     filter_upwards [PaperLib.Analysis.Fourier.coeFn_euclideanLpMultiplierCLM_toLp hm φ,
       Lp.coeFn_zero ℂ (ENNReal.ofReal 6) (volume : Measure E₂)] with x hx₁ hx₂
@@ -734,8 +739,9 @@ public theorem exists_nonzero_euclideanLpMultiplierCLM_anisotropicEmbedSym0 :
   apply (Lp.fourierTransformₗᵢ E₂ ℂ).injective
   rw [map_zero]; change 𝓕 (φ.toLp 2 volume) = 0; rw [SchwartzMap.toLp_fourier_eq]
   apply Lp.ext
-  filter_upwards [(𝓕 φ).coeFn_toLp 2 volume, hf0, Lp.coeFn_zero ℂ 2 (volume : Measure E₂)]
-    with ξ h₁ h₂ h₃; rw [h₁, h₂, h₃]
+  filter_upwards [(𝓕 φ).coeFn_toLp (p := 2) (by simp) volume, hf0,
+    Lp.coeFn_zero ℂ 2 (volume : Measure E₂)] with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
 
 end Witness
 

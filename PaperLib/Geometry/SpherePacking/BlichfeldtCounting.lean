@@ -39,6 +39,11 @@ and lattice sphere-packing covolume density bounds.
   `EuclideanGeometry.pi_div_two_mul_sqrt_three_le_latticePackingDensity_two`,
   `EuclideanGeometry.exists_not_isSpherePacking_zspan_fin_two`,
   `EuclideanGeometry.volume_zspan_fundamentalDomain_basisFun_lt_unitBall`.
+
+## References
+
+* N. Filonov, *On the P\'olya conjecture for the Neumann problem in planar convex domains*,
+  arXiv:2309.01432 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,11 +235,11 @@ theorem volume_real_zspan_fundamentalDomain_smul {d : ℕ}
   have hmat : v.toMatrix (v.unitsSMul w) = Matrix.diagonal (fun _ : Fin d ↦ r) := by
     ext i j
     rw [Module.Basis.toMatrix_apply, Module.Basis.unitsSMul_apply, Units.smul_def,
-      Units.val_mk0, map_smul, Module.Basis.repr_self, Finsupp.coe_smul, Pi.smul_apply,
+      Units.val_mk0, map_smul, Module.Basis.repr_self, FunLike.coe_smul, Pi.smul_apply,
       Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · simp [hij, Ne.symm hij]
+    · simp [hij]
   rw [hmat, Matrix.det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     abs_of_nonneg (pow_nonneg hr.le d)]
 

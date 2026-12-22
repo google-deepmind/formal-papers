@@ -10,7 +10,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Fourier.FourierTransform
 import Mathlib.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
@@ -41,7 +43,7 @@ develops the variational theory of $-\Delta + \alpha (-\Delta)^s$ (`0 ≤ s ≤ 
   `TauCeti.mixedDirichletForm_compAffineIsometryEquivL`: orthogonal `O(E)` invariance.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -56,7 +58,7 @@ open scoped ENNReal FourierTransform InnerProductSpace LineDeriv NNReal Real Sch
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-local instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
+local instance instFactOneLeTwoMixedOperator : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 /-- Volume restricted to the top open set `⊤ : Opens E` equals `volume`. -/
 theorem W1p.volume_restrict_top :
@@ -187,15 +189,15 @@ private lemma fracSeminormSq_one_mk (u : W1p (volume : Measure E) ⊤ 2) :
   rwa [hL, hR] at hsum
 
 /-- Exact isometric identification `H¹(E) ≃ₗᵢ[ℝ] RealFracSobolev E 1`. -/
-def W1p.toRealFracSobolevOne :
+@[expose] def W1p.toRealFracSobolevOne :
     W1p (volume : Measure E) (⊤ : Opens E) 2 ≃ₗᵢ[ℝ] RealFracSobolev E 1 :=
   LinearIsometryEquiv.ofSurjective
     { toFun u := ⟨castLpₗᵢ (𝕜 := ℝ) (W1p.volume_restrict_top (E := E)) (W1p.value u),
         W1p.memSobolev_one u⟩
       map_add' u v := RealFracSobolev.ext <| by
-        simp only [RealFracSobolev.toLp_add, ← W1p.valueL_apply, map_add]
+        simp only [RealFracSobolev.toLp_add, map_add]
       map_smul' c u := RealFracSobolev.ext <| by
-        simp only [RingHom.id_apply, RealFracSobolev.toLp_smul, ← W1p.valueL_apply, map_smul]
+        simp only [RingHom.id_apply, RealFracSobolev.toLp_smul, map_smul]
       norm_map' u := by
         have hsq :
             ‖(⟨castLpₗᵢ (𝕜 := ℝ) (W1p.volume_restrict_top (E := E)) (W1p.value u),
@@ -251,7 +253,7 @@ theorem W1p.fracDirichletForm_toRealFracSobolevOne :
     RealFracSobolev.fracDirichletForm_symm (W1p.toRealFracSobolevOne v) _,
     ← RealFracSobolev.fracSeminormSq_def, ← RealFracSobolev.fracSeminormSq_def,
     W1p.fracSeminormSq_toRealFracSobolevOne, W1p.fracSeminormSq_toRealFracSobolevOne,
-    W1p.gradient_add, norm_add_sq_real] at hadd
+    map_add, norm_add_sq_real] at hadd
   linarith
 
 theorem W1p.value_toRealFracSobolevOne_symm (w : RealFracSobolev E 1) :
@@ -295,7 +297,7 @@ private lemma fracSeminormSq_mono_le {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
   linarith [mul_le_mul_of_nonneg_right hpt (sq_nonneg ‖u₁.fourierLp ξ‖)]
 
 /-- Continuous linear embedding `H¹(E) →L[ℝ] RealFracSobolev E s` for `0 ≤ s ≤ 1`. -/
-def W1p.toRealFracSobolev {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
+@[expose] def W1p.toRealFracSobolev {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
     W1p (volume : Measure E) (⊤ : Opens E) 2 →L[ℝ] RealFracSobolev E s :=
   LinearMap.mkContinuous
     { toFun u := ⟨(W1p.toRealFracSobolevOne u).toLp,
@@ -359,7 +361,7 @@ variable {s : ℝ} (α : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (c : ℝ)
   (u u₁ u₂ v v₁ v₂ : W1p (volume : Measure E) (⊤ : Opens E) 2)
 
 /-- Mixed local-nonlocal Dirichlet form `⟪∇u, ∇v⟫_ℝ + α * B_s(u, v)` on `H¹(E)`. -/
-def mixedDirichletForm : ℝ :=
+@[expose] def mixedDirichletForm : ℝ :=
   ⟪W1p.gradient u, W1p.gradient v⟫_ℝ +
     α * (W1p.toRealFracSobolev hs0 hs1 u).fracDirichletForm (W1p.toRealFracSobolev hs0 hs1 v)
 
@@ -369,7 +371,7 @@ theorem mixedDirichletForm_def :
   rfl
 
 /-- Mixed local-nonlocal quadratic seminorm squared `mixedDirichletForm α hs0 hs1 u u`. -/
-def mixedSeminormSq : ℝ := mixedDirichletForm α hs0 hs1 u u
+@[expose] def mixedSeminormSq : ℝ := mixedDirichletForm α hs0 hs1 u u
 
 theorem mixedSeminormSq_def :
     mixedSeminormSq α hs0 hs1 u = mixedDirichletForm α hs0 hs1 u u := rfl
@@ -386,7 +388,7 @@ theorem mixedDirichletForm_symm :
     RealFracSobolev.fracDirichletForm_symm]
 
 @[simp] theorem mixedDirichletForm_zero_left : mixedDirichletForm α hs0 hs1 0 v = 0 := by
-  rw [mixedDirichletForm_def, ← W1p.gradientL_apply, map_zero, inner_zero_left, map_zero,
+  rw [mixedDirichletForm_def, map_zero, inner_zero_left, map_zero,
     RealFracSobolev.fracDirichletForm_zero_left, mul_zero, add_zero]
 
 @[simp] theorem mixedDirichletForm_zero_right : mixedDirichletForm α hs0 hs1 u 0 = 0 := by
@@ -396,7 +398,7 @@ theorem mixedDirichletForm_add_left :
     mixedDirichletForm α hs0 hs1 (u₁ + u₂) v =
       mixedDirichletForm α hs0 hs1 u₁ v + mixedDirichletForm α hs0 hs1 u₂ v := by
   rw [mixedDirichletForm_def, mixedDirichletForm_def, mixedDirichletForm_def,
-    W1p.gradient_add, inner_add_left, map_add, RealFracSobolev.fracDirichletForm_add_left]; ring
+    map_add, inner_add_left, map_add, RealFracSobolev.fracDirichletForm_add_left]; ring
 
 theorem mixedDirichletForm_add_right :
     mixedDirichletForm α hs0 hs1 u (v₁ + v₂) =
@@ -406,7 +408,7 @@ theorem mixedDirichletForm_add_right :
 
 theorem mixedDirichletForm_neg_left :
     mixedDirichletForm α hs0 hs1 (-u) v = -mixedDirichletForm α hs0 hs1 u v := by
-  rw [mixedDirichletForm_def, mixedDirichletForm_def, W1p.gradient_neg, inner_neg_left, map_neg,
+  rw [mixedDirichletForm_def, mixedDirichletForm_def, map_neg, inner_neg_left, map_neg,
     RealFracSobolev.fracDirichletForm_neg_left]; ring
 
 theorem mixedDirichletForm_neg_right :
@@ -426,9 +428,8 @@ theorem mixedDirichletForm_sub_right :
 
 theorem mixedDirichletForm_smul_left :
     mixedDirichletForm α hs0 hs1 (c • u) v = c * mixedDirichletForm α hs0 hs1 u v := by
-  rw [mixedDirichletForm_def, mixedDirichletForm_def, ← W1p.gradientL_apply, map_smul,
-    W1p.gradientL_apply, inner_smul_left, conj_trivial, map_smul,
-    RealFracSobolev.fracDirichletForm_smul_left]; ring
+  rw [mixedDirichletForm_def, mixedDirichletForm_def, map_smul, inner_smul_left, conj_trivial,
+    map_smul, RealFracSobolev.fracDirichletForm_smul_left]; ring
 
 theorem mixedDirichletForm_smul_right :
     mixedDirichletForm α hs0 hs1 u (c • v) = c * mixedDirichletForm α hs0 hs1 u v := by
@@ -471,8 +472,7 @@ theorem continuous_mixedDirichletForm :
     Continuous (fun p : W1p (volume : Measure E) ⊤ 2 × W1p (volume : Measure E) ⊤ 2 ↦
       mixedDirichletForm α hs0 hs1 p.1 p.2) := by
   have hG : Continuous (fun u : W1p (volume : Measure E) ⊤ 2 ↦ W1p.gradient u) :=
-    (W1p.gradientL (E := E) (mu := volume) (Omega := ⊤) (p := 2)).continuous.congr
-      W1p.gradientL_apply
+    (W1p.gradient (E := E) (mu := volume) (Omega := ⊤) (p := 2)).continuous
   have hW : Continuous (fun u : W1p (volume : Measure E) ⊤ 2 ↦
       (W1p.toRealFracSobolev hs0 hs1 u).weightedFourier) :=
     (RealFracSobolev.weightedFourierCLM.continuous.comp
@@ -492,7 +492,7 @@ end MixedForm
 section SharpInterpolation
 
 /-- Sharp threshold constant `C_{s, t} = s^(-s) * (1 - s)^(s - 1) * t^(1 - s)`. -/
-def mixedAlphaThreshold (s t : ℝ) : ℝ := s ^ (-s) * (1 - s) ^ (s - 1) * t ^ (1 - s)
+@[expose] def mixedAlphaThreshold (s t : ℝ) : ℝ := s ^ (-s) * (1 - s) ^ (s - 1) * t ^ (1 - s)
 
 theorem mixedAlphaThreshold_def (s t : ℝ) :
     mixedAlphaThreshold s t = s ^ (-s) * (1 - s) ^ (s - 1) * t ^ (1 - s) := rfl
@@ -559,6 +559,7 @@ end SharpInterpolation
 section CoercivityAndWeakLSC
 
 /-- Explicit lower coercivity constant `min 1 t * min 1 (1 + α / mixedAlphaThreshold s t)`. -/
+@[expose]
 def mixedCoercivityConst (s α t : ℝ) : ℝ := min 1 t * min 1 (1 + α / mixedAlphaThreshold s t)
 
 theorem mixedCoercivityConst_def (s α t : ℝ) :
@@ -639,7 +640,7 @@ theorem convexOn_mixedSeminormSq_add {s α t : ℝ} (hs0 : 0 < s) (hs1 : s < 1) 
   simp only [smul_eq_mul, mixedSeminormSq_def, mixedDirichletForm_add_left,
     mixedDirichletForm_add_right, mixedDirichletForm_sub_left, mixedDirichletForm_sub_right,
     mixedDirichletForm_smul_left, mixedDirichletForm_smul_right,
-    mixedDirichletForm_symm α hs0.le hs1.le v u, ← W1p.valueL_apply, map_add, map_sub, map_smul,
+    mixedDirichletForm_symm α hs0.le hs1.le v u, map_add, map_sub, map_smul,
     norm_add_sq_real, norm_sub_sq_real, norm_smul, inner_smul_left, inner_smul_right, conj_trivial,
     Real.norm_eq_abs, mul_pow, sq_abs] at hprod ⊢
   subst hb'; linarith
@@ -649,19 +650,23 @@ private lemma continuous_mixedSeminormSq_add {s : ℝ} (α : ℝ) (hs0 : 0 ≤ s
     Continuous (fun u : W1p (volume : Measure E) ⊤ 2 ↦
       mixedSeminormSq α hs0 hs1 u + t * ‖W1p.value u‖ ^ 2) :=
   (continuous_mixedSeminormSq α hs0 hs1).add <| continuous_const.mul <|
-    ((W1p.valueL (E := E) (mu := volume) (Omega := ⊤) (p := 2)).continuous.congr
-      W1p.valueL_apply).norm.pow 2
+    (W1p.value (E := E) (mu := volume) (Omega := ⊤) (p := 2)).continuous.norm.pow 2
 
 /-- Weak sequential lower semicontinuity (in `EReal`) for `α > -mixedAlphaThreshold s t`. -/
 theorem isWeakSeqLowerSemicontinuous_mixedSeminormSq_add {s α t : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
     (ht : 0 < t) (hα : -mixedAlphaThreshold s t < α) :
-    IsWeakSeqLowerSemicontinuous (fun u : W1p (volume : Measure E) ⊤ 2 ↦
-      ((mixedSeminormSq α hs0.le hs1.le u + t * ‖W1p.value u‖ ^ 2 : ℝ) : EReal)) :=
-  isWeakSeqLowerSemicontinuousOn_univ.mp
-    ((convexOn_mixedSeminormSq_add (E := E) hs0 hs1 ht hα).isWeakSeqLowerSemicontinuousOn_coe
-      isClosed_univ
-      ((continuous_mixedSeminormSq_add (E := E) α hs0.le hs1.le t).lowerSemicontinuous
-        |>.lowerSemicontinuousOn univ))
+    SeqLowerSemicontinuous
+      (fun w : WeakSpace ℝ (W1p (volume : Measure E) ⊤ 2) ↦
+        ((mixedSeminormSq α hs0.le hs1.le
+            ((toWeakSpace ℝ (W1p (volume : Measure E) ⊤ 2)).symm w) +
+          t * ‖W1p.value ((toWeakSpace ℝ (W1p (volume : Measure E) ⊤ 2)).symm w)‖ ^ 2 : ℝ) :
+          EReal)) :=
+  continuous_coe_real_ereal.comp_seqLowerSemicontinuous
+    ((convexOn_mixedSeminormSq_add (E := E) hs0 hs1 ht hα).quasiconvexOn
+      |>.lowerSemicontinuous_comp_toWeakSpace_symm (𝕜 := ℝ)
+      (continuous_mixedSeminormSq_add (E := E) α hs0.le hs1.le t).lowerSemicontinuous
+      |>.seqLowerSemicontinuous)
+    EReal.coe_strictMono.monotone
 
 /-- Real-valued sequential weak lower semicontinuity for `α > -mixedAlphaThreshold s t`. -/
 theorem mixedSeminormSq_add_le_liminf_of_tendsto_weak {s α t : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
@@ -673,7 +678,6 @@ theorem mixedSeminormSq_add_le_liminf_of_tendsto_weak {s α t : ℝ} (hs0 : 0 < 
         t * ‖W1p.value (u n)‖ ^ 2) atTop := by
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hw.isBounded_range_of_toWeakSpace
   refine (convexOn_mixedSeminormSq_add (E := E) hs0 hs1 ht hα).le_liminf_of_tendsto_toWeakSpace
-    isClosed_univ
     ((continuous_mixedSeminormSq_add (E := E) α hs0.le hs1.le t).lowerSemicontinuous
       |>.lowerSemicontinuousOn univ)
     (mem_univ u₀) (fun _ ↦ mem_univ _) hw
@@ -690,6 +694,7 @@ variable {s : ℝ} (α : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (t : ℝ)
   (u v : W1p (volume : Measure E) (⊤ : Opens E) 2)
 
 /-- Mixed quadratic energy `E_mix(u) = (1/2) * (mixedSeminormSq α u + t * ‖W1p.value u‖²)`. -/
+@[expose]
 def mixedEnergy : ℝ := (1 / 2 : ℝ) * (mixedSeminormSq α hs0 hs1 u + t * ‖W1p.value u‖ ^ 2)
 
 theorem mixedEnergy_def :
@@ -697,14 +702,14 @@ theorem mixedEnergy_def :
       (1 / 2 : ℝ) * (mixedSeminormSq α hs0 hs1 u + t * ‖W1p.value u‖ ^ 2) := rfl
 
 /-- Fréchet derivative of `mixedEnergy` at `u`. -/
-def mixedEnergyDeriv : W1p (volume : Measure E) (⊤ : Opens E) 2 →L[ℝ] ℝ :=
+@[expose] def mixedEnergyDeriv : W1p (volume : Measure E) (⊤ : Opens E) 2 →L[ℝ] ℝ :=
   LinearMap.mkContinuous
     { toFun w := mixedDirichletForm α hs0 hs1 u w + t * ⟪W1p.value u, W1p.value w⟫_ℝ
       map_add' _ _ := by
-        simp only [mixedDirichletForm_add_right, ← W1p.valueL_apply, map_add, inner_add_right]
+        simp only [mixedDirichletForm_add_right, map_add, inner_add_right]
         ring
       map_smul' _ _ := by
-        simp only [mixedDirichletForm_smul_right, ← W1p.valueL_apply, map_smul, inner_smul_right,
+        simp only [mixedDirichletForm_smul_right, map_smul, inner_smul_right,
           RingHom.id_apply, smul_eq_mul]; ring }
     ((1 + |α| + |t|) * ‖u‖)
     (fun w ↦ by
@@ -731,7 +736,7 @@ theorem hasFDerivAt_mixedEnergy :
         mixedEnergyDeriv α hs0 hs1 t u h) = mixedEnergy α hs0 hs1 t := funext fun h ↦ by
     simp only [mixedEnergy_def, mixedEnergyDeriv_apply, mixedSeminormSq_def,
       mixedDirichletForm_add_left, mixedDirichletForm_add_right,
-      mixedDirichletForm_symm α hs0 hs1 h u, ← W1p.valueL_apply, map_add, norm_add_sq_real]; ring
+      mixedDirichletForm_symm α hs0 hs1 h u, map_add, norm_add_sq_real]; ring
   rw [hrem, Asymptotics.isLittleO_iff]
   intro c hc
   set C : ℝ := (1 + |α| + |t|) / 2
@@ -771,16 +776,17 @@ private lemma fourier_compMeasurePreserving_linearIsometry (Q : E ≃ₗᵢ[ℝ]
   have hcomp : Lp.compMeasurePreserving Q Q.measurePreserving (φ.toLp 2 volume) =
       ψ.toLp 2 volume := Lp.ext <| by
     filter_upwards [Lp.coeFn_compMeasurePreserving (φ.toLp 2 volume) Q.measurePreserving,
-      Q.measurePreserving.quasiMeasurePreserving.ae (φ.coeFn_toLp 2 volume),
-      ψ.coeFn_toLp 2 volume] with x h1 h2 h3
+      Q.measurePreserving.quasiMeasurePreserving.ae (φ.coeFn_toLp (p := 2) two_ne_zero volume),
+      ψ.coeFn_toLp (p := 2) two_ne_zero volume] with x h1 h2 h3
     rw [h1, Function.comp_apply, h2, h3]; rfl
   change 𝓕 (Lp.compMeasurePreserving Q Q.measurePreserving (φ.toLp 2 volume)) =
     Lp.compMeasurePreserving Q Q.measurePreserving (𝓕 (φ.toLp 2 volume))
   rw [hcomp, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
-  filter_upwards [(𝓕 ψ).coeFn_toLp 2 volume,
+  filter_upwards [(𝓕 ψ).coeFn_toLp (p := 2) two_ne_zero volume,
     Lp.coeFn_compMeasurePreserving ((𝓕 φ).toLp 2 volume) Q.measurePreserving,
-    Q.measurePreserving.quasiMeasurePreserving.ae ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2 h3
+    Q.measurePreserving.quasiMeasurePreserving.ae
+      ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)] with ξ h1 h2 h3
   rw [h1, h2, Function.comp_apply, h3, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
   exact Real.fourier_comp_linearIsometry Q (φ : E → ℂ) ξ
 
@@ -796,7 +802,7 @@ private lemma ofReal_compLp_compMeasurePreserving (Q : E ≃ₗᵢ[ℝ] E)
   rw [h1, h2, h3, Function.comp_apply, Function.comp_apply, h4]
 
 /-- Action of `Q : E ≃ₗᵢ[ℝ] E` on `RealFracSobolev E s` by precomposition. -/
-def RealFracSobolev.compLinearIsometry {s : ℝ} (Q : E ≃ₗᵢ[ℝ] E)
+@[expose] def RealFracSobolev.compLinearIsometry {s : ℝ} (Q : E ≃ₗᵢ[ℝ] E)
     (u : RealFracSobolev E s) : RealFracSobolev E s where
   toLp := Lp.compMeasurePreserving Q Q.measurePreserving u.toLp
   mem_sobolev := by

@@ -1,23 +1,31 @@
 module
 
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Defs
+public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Hecke
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
-# Ramanujan's Tau Function and Lehmer's Nonvanishing Conjecture
+# Ramanujan's Tau Function, Eisenstein $q$-Series, and Lehmer's Conjecture
 
 This module defines Ramanujan's arithmetic function $\tau : \mathbb{N} \to \mathbb{Z}$ as the
 integral $n$-th Fourier coefficient of the level-one weight-$12$ modular discriminant
 $\Delta(\tau) = \sum_{n=1}^\infty \tau(n) q^n$ ($q = e^{2\pi i\tau}$), exports its low-order
 values ($\tau(0) = 0$, $\tau(1) = 1$, $\tau(2) = -24$, $\tau(3) = 252$), $q$-series convergence,
 coprime multiplicativity, prime-power Hecke recurrence, level-one Hecke eigenform action, and
-cusp-form normalization uniqueness, and formalizes Lehmer's nonvanishing conjecture together with
-its prime-power and prime-index equivalences.
+cusp-form normalization uniqueness, develops the universal integral power series for
+$E_2, E_4, E_6, \Delta$ together with Ramanujan's differential identities, and formalizes Lehmer's
+nonvanishing conjecture together with its prime-power and prime-index equivalences.
 
 ## Main declarations
 
@@ -37,6 +45,14 @@ its prime-power and prime-index equivalences.
   `CuspForm.eq_discriminant_iff_qExpansion_coeff_one_eq_one`: level-one Hecke eigenrelation
   $T_n \Delta = \tau(n) \Delta$ and characterization of `CuspForm.discriminant` as the unique
   weight-$12$ level-one cusp form with first Fourier coefficient $1$.
+- `ModularForm.eisensteinTwoSeries`, `ModularForm.eisensteinFourSeries`,
+  `ModularForm.eisensteinSixSeries`, `ModularForm.discriminantSeries`,
+  `ModularForm.mul_discriminantSeries_eq`,
+  `ModularForm.twelve_mul_X_mul_derivative_eisensteinTwoSeries`,
+  `ModularForm.three_mul_X_mul_derivative_eisensteinFourSeries`,
+  `ModularForm.two_mul_X_mul_derivative_eisensteinSixSeries`: integral $q$-series of
+  $E_2, E_4, E_6, \Delta$ over any commutative ring, complex $q$-expansion identifications,
+  $1728\,\Delta = E_4^3 - E_6^2$, and Ramanujan's differential system.
 - `ModularForm.LehmerTauConjecture`, `ModularForm.lehmerTauConjecture_def`,
   `ModularForm.lehmerTauConjecture_iff`, `ModularForm.ramanujanTau_prime_pow_ne_zero`,
   `ModularForm.lehmerTauConjecture_iff_forall_prime_pow`,
@@ -263,8 +279,8 @@ private lemma ramanujanTau_sq_eq_mul_prime_pow_eleven_false {p : ℕ} (hp : p.Pr
       rw [ha_sq, hb_int, hc_eq]
     exact Int.ofNat.inj hint
   have hfac := congrArg (fun n : ℕ ↦ n.factorization p) hnat_eq
-  rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
-    Nat.factorization_mul hb_ne (pow_ne_zero 11 hp.ne_zero), Finsupp.add_apply,
+  rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
+    Nat.factorization_mul hb_ne (pow_ne_zero 11 hp.ne_zero), add_apply,
     Nat.factorization_pow_self hp] at hfac
   have hp_dvd_b : p ∣ b := Nat.dvd_of_factorization_pos (by omega)
   rcases hb_cases with hb | hb | hb
@@ -444,7 +460,7 @@ theorem LehmerTauConjecture.heckeTCuspLevelOne_discriminant_ne_zero
     TauCeti.heckeTCuspLevelOne 12 n CuspForm.discriminant ≠ 0 := by
   rw [TauCeti.heckeTCuspLevelOne_discriminant]
   exact smul_ne_zero (Int.cast_ne_zero.mpr (h n (Nat.pos_of_neZero n)))
-    (DFunLike.ne_iff.mpr ⟨I, discriminant_ne_zero _⟩)
+    (DFunLike.ne_iff.mpr ⟨UpperHalfPlane.I, discriminant_ne_zero _⟩)
 
 /-- Sharpness witness for the lower bound $1 \le n$ in `ModularForm.LehmerTauConjecture`:
 $\tau(0) = 0$, so `ramanujanTau` does not avoid zero on all of $\mathbb{N}$. -/
@@ -454,5 +470,415 @@ theorem not_forall_ramanujanTau_ne_zero : ¬ ∀ n : ℕ, ramanujanTau n ≠ 0 :
 /-- Concrete non-vacuity witness showing $\tau(2) = -24 \neq 0$. -/
 theorem ramanujanTau_two_ne_zero : ramanujanTau 2 ≠ 0 := by
   norm_num
+
+/-! ### Formal $q$-Series of Eisenstein Series, Discriminant, and Ramanujan Identities -/
+
+section EisensteinQSeries
+
+open scoped Manifold ModularForm PowerSeries Topology
+
+private lemma map_divisorSumSeries {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S) (k : ℕ) :
+    PowerSeries.map φ (TauCeti.divisorSumSeries (R := R) k) =
+      TauCeti.divisorSumSeries (R := S) k := by
+  ext n; simp
+
+/-- The integral $q$-expansion of the weight-$2$ Eisenstein series:
+$P_R(X) = 1 - 24 \sum_{n=1}^{\infty} \sigma_1(n) X^n \in R\llbracket X \rrbracket$. -/
+noncomputable def eisensteinTwoSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
+  1 - 24 * TauCeti.divisorSumSeries (R := R) 1
+
+/-- Definitional unfolding of `ModularForm.eisensteinTwoSeries`. -/
+theorem eisensteinTwoSeries_def (R : Type*) [CommRing R] :
+    eisensteinTwoSeries R = 1 - 24 * TauCeti.divisorSumSeries (R := R) 1 := by
+  rw [eisensteinTwoSeries]
+
+@[simp, grind =]
+theorem coeff_eisensteinTwoSeries (R : Type*) [CommRing R] (n : ℕ) :
+    (eisensteinTwoSeries R).coeff n =
+      if n = 0 then 1 else -24 * (ArithmeticFunction.sigma 1 n : R) := by
+  rw [eisensteinTwoSeries_def]
+  rcases eq_or_ne n 0 with rfl | hn <;>
+    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
+
+@[simp, grind =]
+theorem constantCoeff_eisensteinTwoSeries (R : Type*) [CommRing R] :
+    PowerSeries.constantCoeff (eisensteinTwoSeries R) = 1 := by
+  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+@[simp]
+theorem map_eisensteinTwoSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
+    PowerSeries.map φ (eisensteinTwoSeries R) = eisensteinTwoSeries S := by
+  simp [eisensteinTwoSeries_def, map_ofNat, map_divisorSumSeries]
+
+/-- The integral $q$-expansion of the weight-$4$ Eisenstein series:
+$Q_R(X) = 1 + 240 \sum_{n=1}^{\infty} \sigma_3(n) X^n \in R\llbracket X \rrbracket$. -/
+noncomputable def eisensteinFourSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
+  1 + 240 * TauCeti.divisorSumSeries (R := R) 3
+
+/-- Definitional unfolding of `ModularForm.eisensteinFourSeries`. -/
+theorem eisensteinFourSeries_def (R : Type*) [CommRing R] :
+    eisensteinFourSeries R = 1 + 240 * TauCeti.divisorSumSeries (R := R) 3 := by
+  rw [eisensteinFourSeries]
+
+@[simp, grind =]
+theorem coeff_eisensteinFourSeries (R : Type*) [CommRing R] (n : ℕ) :
+    (eisensteinFourSeries R).coeff n =
+      if n = 0 then 1 else 240 * (ArithmeticFunction.sigma 3 n : R) := by
+  rw [eisensteinFourSeries_def]
+  rcases eq_or_ne n 0 with rfl | hn <;>
+    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
+
+@[simp, grind =]
+theorem constantCoeff_eisensteinFourSeries (R : Type*) [CommRing R] :
+    PowerSeries.constantCoeff (eisensteinFourSeries R) = 1 := by
+  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+@[simp]
+theorem map_eisensteinFourSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
+    PowerSeries.map φ (eisensteinFourSeries R) = eisensteinFourSeries S := by
+  simp [eisensteinFourSeries_def, map_ofNat, map_divisorSumSeries]
+
+/-- The integral $q$-expansion of the weight-$6$ Eisenstein series:
+$R_R(X) = 1 - 504 \sum_{n=1}^{\infty} \sigma_5(n) X^n \in R\llbracket X \rrbracket$. -/
+noncomputable def eisensteinSixSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
+  1 - 504 * TauCeti.divisorSumSeries (R := R) 5
+
+/-- Definitional unfolding of `ModularForm.eisensteinSixSeries`. -/
+theorem eisensteinSixSeries_def (R : Type*) [CommRing R] :
+    eisensteinSixSeries R = 1 - 504 * TauCeti.divisorSumSeries (R := R) 5 := by
+  rw [eisensteinSixSeries]
+
+@[simp, grind =]
+theorem coeff_eisensteinSixSeries (R : Type*) [CommRing R] (n : ℕ) :
+    (eisensteinSixSeries R).coeff n =
+      if n = 0 then 1 else -504 * (ArithmeticFunction.sigma 5 n : R) := by
+  rw [eisensteinSixSeries_def]
+  rcases eq_or_ne n 0 with rfl | hn <;>
+    simp [*, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul]
+
+@[simp, grind =]
+theorem constantCoeff_eisensteinSixSeries (R : Type*) [CommRing R] :
+    PowerSeries.constantCoeff (eisensteinSixSeries R) = 1 := by
+  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+@[simp]
+theorem map_eisensteinSixSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
+    PowerSeries.map φ (eisensteinSixSeries R) = eisensteinSixSeries S := by
+  simp [eisensteinSixSeries_def, map_ofNat, map_divisorSumSeries]
+
+/-- The integral discriminant power series $\Delta_R(X) = \sum_{n=0}^{\infty} \tau(n) X^n$ over
+any commutative ring `R`. -/
+noncomputable def discriminantSeries (R : Type*) [CommRing R] : R⟦X⟧ :=
+  PowerSeries.mk fun n ↦ (ramanujanTau n : R)
+
+/-- Definitional unfolding of `ModularForm.discriminantSeries`. -/
+theorem discriminantSeries_def (R : Type*) [CommRing R] :
+    discriminantSeries R = PowerSeries.mk fun n ↦ (ramanujanTau n : R) := by
+  rw [discriminantSeries]
+
+@[simp, grind =]
+theorem coeff_discriminantSeries (R : Type*) [CommRing R] (n : ℕ) :
+    (discriminantSeries R).coeff n = (ramanujanTau n : R) :=
+  PowerSeries.coeff_mk n _
+
+@[simp, grind =]
+theorem constantCoeff_discriminantSeries (R : Type*) [CommRing R] :
+    PowerSeries.constantCoeff (discriminantSeries R) = 0 := by
+  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+@[simp]
+theorem map_discriminantSeries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
+    PowerSeries.map φ (discriminantSeries R) = discriminantSeries S := by
+  ext n; simp
+
+private lemma E2_hasSum_qExpansion (τ : ℍ) :
+    HasSum (fun m : ℕ ↦
+      (if m = 0 then (1 : ℂ) else -24 * (ArithmeticFunction.sigma 1 m : ℂ)) •
+        Function.Periodic.qParam 1 (τ : ℂ) ^ m) (EisensteinSeries.E2 τ) := by
+  simpa [Function.Periodic.qParam] using (EisensteinSeries.hasSum_qExpansion_E2 (z := τ))
+
+private lemma E2_isBoundedAtImInfty : IsBoundedAtImInfty EisensteinSeries.E2 :=
+  UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion zero_lt_one E2_hasSum_qExpansion
+
+private lemma periodic_E2_comp_ofComplex :
+    Function.Periodic (EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) 1 :=
+  EisensteinSeries.E2_periodic
+
+private lemma analyticAt_cuspFunction_E2 :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) 0 :=
+  UpperHalfPlane.analyticAt_cuspFunction_zero one_pos periodic_E2_comp_ofComplex
+    E2_mdifferentiable E2_isBoundedAtImInfty
+
+private lemma qExpansion_E2 :
+    qExpansion 1 EisensteinSeries.E2 = 1 - 24 * TauCeti.divisorSumSeries (R := ℂ) 1 := by
+  have h1 := (UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction zero_lt_one
+    analyticAt_cuspFunction_E2 E2_hasSum_qExpansion).hasFPowerSeriesAt
+  have h2 : HasFPowerSeriesAt (cuspFunction 1 EisensteinSeries.E2)
+      (.ofScalars ℂ fun m ↦ (qExpansion 1 EisensteinSeries.E2).coeff m) 0 := by
+    simpa [UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm] using
+      analyticAt_cuspFunction_E2.hasFPowerSeriesAt
+  ext n
+  have hc := congr_arg (fun s : FormalMultilinearSeries ℂ ℂ ℂ ↦ s.coeff n)
+    (h1.eq_formalMultilinearSeries h2)
+  rw [← eisensteinTwoSeries_def, coeff_eisensteinTwoSeries]
+  simpa using hc.symm
+
+/-- Over $\mathbb{C}$, `eisensteinTwoSeries ℂ` equals `qExpansion 1 EisensteinSeries.E2`. -/
+theorem eisensteinTwoSeries_complex_eq :
+    eisensteinTwoSeries ℂ = qExpansion 1 EisensteinSeries.E2 := by
+  rw [eisensteinTwoSeries_def, qExpansion_E2]
+
+/-- Over $\mathbb{C}$, `eisensteinFourSeries ℂ` equals `qExpansion 1 ModularForm.E₄`. -/
+theorem eisensteinFourSeries_complex_eq :
+    eisensteinFourSeries ℂ = qExpansion 1 E₄ := by
+  simp [TauCeti.ModularForm.qExpansion_E₄_eq, map_ofNat, map_divisorSumSeries,
+    eisensteinFourSeries_def]
+
+/-- Over $\mathbb{C}$, `eisensteinSixSeries ℂ` equals `qExpansion 1 ModularForm.E₆`. -/
+theorem eisensteinSixSeries_complex_eq :
+    eisensteinSixSeries ℂ = qExpansion 1 E₆ := by
+  simp [TauCeti.ModularForm.qExpansion_E₆_eq, map_ofNat, map_divisorSumSeries,
+    eisensteinSixSeries_def]
+
+/-- Over $\mathbb{C}$, `discriminantSeries ℂ` equals `qExpansion 1 ModularForm.discriminant`. -/
+theorem discriminantSeries_complex_eq :
+    discriminantSeries ℂ = qExpansion 1 discriminant := by
+  ext n; simp [coe_ramanujanTau]
+
+private lemma intCast_eq_of_complex_qExpansion {f g : PowerSeries ℤ}
+    (hC : PowerSeries.map (Int.castRingHom ℂ) f = PowerSeries.map (Int.castRingHom ℂ) g) :
+    f = g := by
+  ext n
+  exact Int.cast_injective (α := ℂ)
+    (by simpa [PowerSeries.coeff_map] using PowerSeries.ext_iff.mp hC n)
+
+/-- Over every commutative ring `R`, $1728\,\Delta_R(X) = Q_R(X)^3 - R_R(X)^2$. -/
+theorem mul_discriminantSeries_eq (R : Type*) [CommRing R] :
+    1728 * discriminantSeries R = eisensteinFourSeries R ^ 3 - eisensteinSixSeries R ^ 2 := by
+  have hint :
+      1728 * discriminantSeries ℤ = eisensteinFourSeries ℤ ^ 3 - eisensteinSixSeries ℤ ^ 2 := by
+    have hm := congrArg ((1728 : ℂ) • ·)
+      TauCeti.ModularForm.qExpansion_discriminant_eq_E₄_cube_sub_E₆_sq
+    rw [← discriminantSeries_complex_eq, ← eisensteinFourSeries_complex_eq,
+      ← eisensteinSixSeries_complex_eq, smul_smul, mul_inv_cancel₀ (by norm_num), one_smul] at hm
+    refine intCast_eq_of_complex_qExpansion ?_
+    rw [map_mul, map_ofNat, map_sub, map_pow, map_pow, map_discriminantSeries,
+      map_eisensteinFourSeries, map_eisensteinSixSeries, ← hm, PowerSeries.smul_eq_C_mul,
+      map_ofNat]
+  simpa [map_mul, map_sub, map_pow, map_ofNat] using
+    congrArg (PowerSeries.map (Int.castRingHom R)) hint
+
+private lemma analyticAt_cuspFunction_E4 :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 ⇑E₄) 0 :=
+  ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL
+
+private lemma analyticAt_cuspFunction_E6 :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 ⇑E₆) 0 :=
+  ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL
+
+private lemma analyticAt_cuspFunction_sub {f g : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) :
+    AnalyticAt ℂ (cuspFunction 1 (f - g)) 0 :=
+  (UpperHalfPlane.cuspFunction_sub hf.continuousAt hg.continuousAt).symm ▸ hf.sub hg
+
+private lemma analyticAt_cuspFunction_mul {f g : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) :
+    AnalyticAt ℂ (cuspFunction 1 (f * g)) 0 :=
+  (UpperHalfPlane.cuspFunction_mul hf.continuousAt hg.continuousAt).symm ▸ hf.mul hg
+
+private lemma analyticAt_cuspFunction_sq {f : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) :
+    AnalyticAt ℂ (cuspFunction 1 (f ^ 2)) 0 :=
+  pow_two f ▸ analyticAt_cuspFunction_mul hf hf
+
+private lemma qExpansion_nat_mul_smul_inv_sub (c : ℕ) (hc : (c : ℂ) ≠ 0) {g h : ℍ → ℂ}
+    (hg : AnalyticAt ℂ (cuspFunction 1 g) 0) (hh : AnalyticAt ℂ (cuspFunction 1 h) 0) :
+    (c : ℂ⟦X⟧) * qExpansion 1 (((c : ℂ)⁻¹) • (g - h)) = qExpansion 1 g - qExpansion 1 h := by
+  rw [UpperHalfPlane.qExpansion_smul (analyticAt_cuspFunction_sub hg hh) ((c : ℂ)⁻¹),
+    UpperHalfPlane.qExpansion_sub hg hh, PowerSeries.smul_eq_C_mul, ← mul_assoc,
+    ← map_natCast (PowerSeries.C (R := ℂ)) c, ← map_mul, mul_inv_cancel₀ hc, map_one, one_mul]
+
+private lemma periodic_normalizedDerivOfComplex {f : ℍ → ℂ}
+    (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 1) :
+    Function.Periodic (Derivative.normalizedDerivOfComplex f ∘ UpperHalfPlane.ofComplex) 1 := by
+  intro z
+  simp only [Function.comp_apply, Derivative.normalizedDerivOfComplex]
+  by_cases hz : 0 < z.im
+  · rw [UpperHalfPlane.ofComplex_apply_of_im_pos hz,
+      UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hz)]
+    congr 1
+    have hshift : (fun w : ℂ ↦ f (UpperHalfPlane.ofComplex (w + 1))) =
+        f ∘ UpperHalfPlane.ofComplex := by ext w; exact hfper w
+    simpa [Function.comp_apply, hshift] using
+      (deriv_comp_add_const (f ∘ UpperHalfPlane.ofComplex) (1 : ℂ) z).symm
+  · rw [UpperHalfPlane.ofComplex_apply_of_im_nonpos (le_of_not_gt hz),
+      UpperHalfPlane.ofComplex_apply_of_im_nonpos (le_of_not_gt (by simpa using hz))]
+
+private lemma normalizedDerivOfComplex_eq_qParam_mul_deriv_cuspFunction {f : ℍ → ℂ}
+    (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 1)
+    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) (z : ℍ) :
+    Derivative.normalizedDerivOfComplex f z = Function.Periodic.qParam 1 (z : ℂ) *
+      deriv (cuspFunction 1 f) (Function.Periodic.qParam 1 (z : ℂ)) := by
+  let g := cuspFunction 1 f
+  have hgdiff := UpperHalfPlane.differentiableAt_cuspFunction zero_lt_one hfper hfhol hfbdd
+    (Function.Periodic.norm_qParam_lt_one zero_lt_one z.im_pos)
+  have hlin : HasDerivAt (fun w : ℂ ↦ 2 * Real.pi * Complex.I * w)
+      (2 * Real.pi * Complex.I) (z : ℂ) := by
+    simpa using (hasDerivAt_id (z : ℂ)).const_mul (2 * Real.pi * Complex.I)
+  have hqeq : Complex.exp (2 * Real.pi * Complex.I * (z : ℂ)) =
+      Function.Periodic.qParam 1 (z : ℂ) := by
+    simp [Function.Periodic.qParam]
+  have hcomp := (hqeq.symm ▸ hgdiff.hasDerivAt).comp (z : ℂ) hlin.cexp
+  have heq : (f ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (z : ℂ)]
+      (g ∘ fun w : ℂ ↦ Complex.exp (2 * Real.pi * Complex.I * w)) := by
+    filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    have hqw : Complex.exp (2 * Real.pi * Complex.I * w) =
+        Function.Periodic.qParam 1 (⟨w, hw⟩ : ℍ) := by
+      simp [Function.Periodic.qParam]
+    simp only [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hw, hqw]
+    exact (UpperHalfPlane.eq_cuspFunction ⟨w, hw⟩ one_ne_zero hfper).symm
+  rw [Derivative.normalizedDerivOfComplex, heq.deriv_eq, hcomp.deriv, hqeq]
+  have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  field_simp [h2pi]
+
+private lemma cuspFunction_normalizedDerivOfComplex_eq_eventually {f : ℍ → ℂ}
+    (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 1)
+    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) :
+    cuspFunction 1 (Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 (0 : ℂ)]
+      fun q : ℂ ↦ q * deriv (cuspFunction 1 f) q := by
+  have hDper := periodic_normalizedDerivOfComplex hfper
+  have hDzero := Derivative.isZeroAtImInfty_normalizedDerivOfComplex hfhol hfbdd
+  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one] with q hq
+  rw [Metric.mem_ball, dist_zero_right] at hq
+  by_cases hq0 : q = 0
+  · subst hq0; simpa using hDzero.cuspFunction_apply_zero zero_lt_one
+  · let τ : ℍ := ⟨Complex.log q / (2 * Real.pi * Complex.I), by
+      have hdiv : Complex.log q / (2 * Real.pi * Complex.I) =
+          -Complex.I * (Complex.log q / ((2 * Real.pi : ℝ) : ℂ)) := by
+        have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+        push_cast; field_simp [h2pi, Complex.I_ne_zero]; rw [Complex.I_sq]; ring
+      have him : (Complex.log q / (2 * Real.pi * Complex.I)).im =
+          -Real.log ‖q‖ / (2 * Real.pi) := by
+        rw [hdiv, Complex.mul_im, Complex.neg_re, Complex.I_re, neg_zero, zero_mul,
+          Complex.neg_im, Complex.I_im, Complex.div_ofReal_re, Complex.log_re]; ring
+      rw [him]; exact div_pos (neg_pos.mpr (Real.log_neg (norm_pos_iff.mpr hq0) hq))
+        (by positivity)⟩
+    have hqτ : Function.Periodic.qParam 1 (τ : ℂ) = q := by
+      simp only [Function.Periodic.qParam, τ, Complex.ofReal_one, div_one]
+      rw [mul_div_cancel₀ _ (by simp [Real.pi_ne_zero, Complex.I_ne_zero]), Complex.exp_log hq0]
+    rw [← hqτ, UpperHalfPlane.eq_cuspFunction τ one_ne_zero hDper]
+    exact normalizedDerivOfComplex_eq_qParam_mul_deriv_cuspFunction hfper hfhol hfbdd τ
+
+private lemma qExpansion_normalizedDerivOfComplex {f : ℍ → ℂ}
+    (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 1)
+    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) :
+    qExpansion 1 (Derivative.normalizedDerivOfComplex f) =
+      PowerSeries.X * PowerSeries.derivative (qExpansion 1 f) := by
+  let g := cuspFunction 1 f
+  have hgevent := cuspFunction_normalizedDerivOfComplex_eq_eventually hfper hfhol hfbdd
+  have hderivcont : ContDiffAt ℂ (⊤ : ℕ∞) (deriv g) 0 :=
+    (((UpperHalfPlane.differentiableOn_cuspFunction_ball zero_lt_one hfper hfhol hfbdd).deriv
+      Metric.isOpen_ball).contDiffOn Metric.isOpen_ball).contDiffAt
+      (Metric.ball_mem_nhds 0 zero_lt_one)
+  ext n
+  have hid : ContDiffAt ℂ (n : ℕ∞) (fun q : ℂ ↦ q) 0 := contDiffAt_id
+  rcases n with _ | m
+  · simp [UpperHalfPlane.qExpansion_coeff, hgevent.eq_of_nhds, PowerSeries.coeff_zero_X_mul]
+  · rw [UpperHalfPlane.qExpansion_coeff, Filter.EventuallyEq.iteratedDeriv_eq (m + 1) hgevent,
+      PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative, UpperHalfPlane.qExpansion_coeff]
+    change (((m + 1).factorial : ℂ)⁻¹) * iteratedDeriv (m + 1) ((fun q : ℂ ↦ q) * deriv g) 0 =
+      (((m + 1).factorial : ℂ)⁻¹ * iteratedDeriv (m + 1) g 0) * ((m : ℂ) + 1)
+    rw [iteratedDeriv_mul hid (hderivcont.of_le (by exact_mod_cast le_top))]
+    have hsum : ∑ i ∈ Finset.range (m + 1 + 1),
+        ((m + 1).choose i : ℂ) * iteratedDeriv i (fun q : ℂ ↦ q) 0 *
+          iteratedDeriv (m + 1 - i) (deriv g) 0 =
+        ((m + 1 : ℕ) : ℂ) * iteratedDeriv (m + 1) g 0 := by
+      rw [Finset.sum_eq_single 1]
+      · have hid1 : iteratedDeriv 1 (fun q : ℂ ↦ q) (0 : ℂ) = 1 := by simp [iteratedDeriv_succ]
+        simp [Nat.choose_one_right, hid1,
+          congr_fun (iteratedDeriv_succ' (n := m) (f := g)).symm 0]
+      · intro i _ hi
+        have hzero : iteratedDeriv i (fun q : ℂ ↦ q) (0 : ℂ) = 0 := match i with
+          | 0 => by simp
+          | 1 => absurd rfl hi
+          | k + 2 => by
+            rw [iteratedDeriv_succ', deriv_id'', iteratedDeriv_succ']; simp [deriv_const']
+        simp [hzero]
+      · exact fun h1 ↦ absurd (Finset.mem_range.mpr (by omega)) h1
+    rw [hsum]
+    push_cast
+    ring
+
+/-- **Ramanujan's first differential identity**: over every commutative ring `R`,
+$12 X P_R'(X) = P_R(X)^2 - Q_R(X)$. -/
+theorem twelve_mul_X_mul_derivative_eisensteinTwoSeries (R : Type*) [CommRing R] :
+    12 * (PowerSeries.X * PowerSeries.derivative (eisensteinTwoSeries R)) =
+      eisensteinTwoSeries R ^ 2 - eisensteinFourSeries R := by
+  have hint : 12 * (PowerSeries.X * PowerSeries.derivative (eisensteinTwoSeries ℤ)) =
+      eisensteinTwoSeries ℤ ^ 2 - eisensteinFourSeries ℤ := by
+    refine intCast_eq_of_complex_qExpansion ?_
+    simp only [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
+      ← PowerSeries.derivative_map, map_eisensteinTwoSeries, map_eisensteinFourSeries,
+      eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
+      ← qExpansion_normalizedDerivOfComplex periodic_E2_comp_ofComplex
+        E2_mdifferentiable E2_isBoundedAtImInfty,
+      Derivative.normalizedDerivOfComplex_E₂]
+    have h := qExpansion_nat_mul_smul_inv_sub 12 (by norm_num)
+      (analyticAt_cuspFunction_sq analyticAt_cuspFunction_E2) analyticAt_cuspFunction_E4
+    simpa [pow_two, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2
+      analyticAt_cuspFunction_E2] using h
+  simpa [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
+    ← PowerSeries.derivative_map] using congrArg (PowerSeries.map (Int.castRingHom R)) hint
+
+/-- **Ramanujan's second differential identity**: over every commutative ring `R`,
+$3 X Q_R'(X) = P_R(X) Q_R(X) - R_R(X)$. -/
+theorem three_mul_X_mul_derivative_eisensteinFourSeries (R : Type*) [CommRing R] :
+    3 * (PowerSeries.X * PowerSeries.derivative (eisensteinFourSeries R)) =
+      eisensteinTwoSeries R * eisensteinFourSeries R - eisensteinSixSeries R := by
+  have hint : 3 * (PowerSeries.X * PowerSeries.derivative (eisensteinFourSeries ℤ)) =
+      eisensteinTwoSeries ℤ * eisensteinFourSeries ℤ - eisensteinSixSeries ℤ := by
+    refine intCast_eq_of_complex_qExpansion ?_
+    simp only [map_mul, map_sub, map_ofNat, PowerSeries.map_X, ← PowerSeries.derivative_map,
+      map_eisensteinTwoSeries, map_eisensteinFourSeries, map_eisensteinSixSeries,
+      eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
+      eisensteinSixSeries_complex_eq,
+      ← qExpansion_normalizedDerivOfComplex
+        (SlashInvariantFormClass.periodic_comp_ofComplex E₄ one_mem_strictPeriods_SL)
+        E₄.holo' (ModularFormClass.bdd_at_infty E₄),
+      Derivative.normalizedDerivOfComplex_E₄]
+    have h := qExpansion_nat_mul_smul_inv_sub 3 (by norm_num)
+      (analyticAt_cuspFunction_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E4)
+      analyticAt_cuspFunction_E6
+    simpa [UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E4]
+      using h
+  simpa [map_mul, map_sub, map_ofNat, PowerSeries.map_X, ← PowerSeries.derivative_map] using
+    congrArg (PowerSeries.map (Int.castRingHom R)) hint
+
+/-- **Ramanujan's third differential identity**: over every commutative ring `R`,
+$2 X R_R'(X) = P_R(X) R_R(X) - Q_R(X)^2$. -/
+theorem two_mul_X_mul_derivative_eisensteinSixSeries (R : Type*) [CommRing R] :
+    2 * (PowerSeries.X * PowerSeries.derivative (eisensteinSixSeries R)) =
+      eisensteinTwoSeries R * eisensteinSixSeries R - eisensteinFourSeries R ^ 2 := by
+  have hint : 2 * (PowerSeries.X * PowerSeries.derivative (eisensteinSixSeries ℤ)) =
+      eisensteinTwoSeries ℤ * eisensteinSixSeries ℤ - eisensteinFourSeries ℤ ^ 2 := by
+    refine intCast_eq_of_complex_qExpansion ?_
+    simp only [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
+      ← PowerSeries.derivative_map, map_eisensteinTwoSeries, map_eisensteinFourSeries,
+      map_eisensteinSixSeries, eisensteinTwoSeries_complex_eq, eisensteinFourSeries_complex_eq,
+      eisensteinSixSeries_complex_eq,
+      ← qExpansion_normalizedDerivOfComplex
+        (SlashInvariantFormClass.periodic_comp_ofComplex E₆ one_mem_strictPeriods_SL)
+        E₆.holo' (ModularFormClass.bdd_at_infty E₆),
+      Derivative.normalizedDerivOfComplex_E₆]
+    have h := qExpansion_nat_mul_smul_inv_sub 2 (by norm_num)
+      (analyticAt_cuspFunction_mul analyticAt_cuspFunction_E2 analyticAt_cuspFunction_E6)
+      (analyticAt_cuspFunction_sq analyticAt_cuspFunction_E4)
+    simpa [pow_two, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2
+      analyticAt_cuspFunction_E6, UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E4
+      analyticAt_cuspFunction_E4] using h
+  simpa [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.map_X,
+    ← PowerSeries.derivative_map] using congrArg (PowerSeries.map (Int.castRingHom R)) hint
+
+end EisensteinQSeries
 
 end ModularForm

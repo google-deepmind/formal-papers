@@ -24,6 +24,11 @@ implies `Nat.WeakCollatzConjecture`, and verifies termination on periodic orbits
   WeakCollatzConjecture`.
 - `Nat.collatzStep_periodic_terminates_of_le_nine`: termination for periodic orbits starting at
   $1 \le n \le 9$.
+
+## References
+
+* Franciszek Kobus, *Certain Representation of the Rationals With Bounded Partial Quotients*,
+  arXiv:2504.07970 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Nat
@@ -115,22 +120,22 @@ public theorem weakCollatzConjecture_iff_syracuse :
       rw [← hstep_v, ← Function.iterate_add_apply, add_comm k v, Function.iterate_add_apply, hfix]
     choose t _ ht using fun i : ℕ ↦
       exists_iterate_collatzStep_eq_iterate_collatzSyracuseStep hm_odd i
-    let f : Fin (k + 1) → Fin k := fun i ↦ ⟨t i.1 % k, Nat.mod_lt _ hk1⟩
+    let f : Fin (k + 1) → Fin k := fun i ↦ ⟨t i.val % k, Nat.mod_lt _ hk1⟩
     have hcard : Fintype.card (Fin k) < Fintype.card (Fin (k + 1)) := by simp
     obtain ⟨i, j, hij, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
-    have hmod : t i.1 % k = t j.1 % k := congrArg Fin.val hfeq
-    have hsyr_eq : collatzSyracuseStep^[i.1] m = collatzSyracuseStep^[j.1] m := by
-      rw [← ht i.1, ← ht j.1, iterate_mod_eq_of_fixed hm_fix (t i.1),
-        iterate_mod_eq_of_fixed hm_fix (t j.1), hmod]
-    have hne_val : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+    have hmod : t i.val % k = t j.val % k := congrArg Fin.val hfeq
+    have hsyr_eq : collatzSyracuseStep^[i.val] m = collatzSyracuseStep^[j.val] m := by
+      rw [← ht i.val, ← ht j.val, iterate_mod_eq_of_fixed hm_fix (t i.val),
+        iterate_mod_eq_of_fixed hm_fix (t j.val), hmod]
+    have hne_val : i.val ≠ j.val := Fin.val_ne_of_ne hij
     have hex_one : ∃ a : ℕ, collatzSyracuseStep^[a] m = 1 := by
       rcases lt_or_gt_of_ne hne_val with hlt | hgt
-      · refine ⟨i.1, hs (collatzSyracuseStep^[i.1] m)
-          (odd_iterate_collatzSyracuseStep hm_odd i.1) ⟨j.1 - i.1, by omega, ?_⟩⟩
-        rw [← Function.iterate_add_apply, show j.1 - i.1 + i.1 = j.1 by omega, hsyr_eq]
-      · refine ⟨j.1, hs (collatzSyracuseStep^[j.1] m)
-          (odd_iterate_collatzSyracuseStep hm_odd j.1) ⟨i.1 - j.1, by omega, ?_⟩⟩
-        rw [← Function.iterate_add_apply, show i.1 - j.1 + j.1 = i.1 by omega, ← hsyr_eq]
+      · refine ⟨i.val, hs (collatzSyracuseStep^[i.val] m)
+          (odd_iterate_collatzSyracuseStep hm_odd i.val) ⟨j.val - i.val, by omega, ?_⟩⟩
+        rw [← Function.iterate_add_apply, show j.val - i.val + i.val = j.val by omega, hsyr_eq]
+      · refine ⟨j.val, hs (collatzSyracuseStep^[j.val] m)
+          (odd_iterate_collatzSyracuseStep hm_odd j.val) ⟨i.val - j.val, by omega, ?_⟩⟩
+        rw [← Function.iterate_add_apply, show i.val - j.val + j.val = i.val by omega, ← hsyr_eq]
     have hm_term : CollatzTerminates m :=
       (collatzTerminates_iff_exists_iterate_collatzSyracuseStep_eq_one hm_odd).mpr hex_one
     exact CollatzTerminates.of_iterate v (by simpa [hstep_v] using hm_term)

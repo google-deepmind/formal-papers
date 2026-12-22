@@ -605,14 +605,15 @@ private lemma rieger_selbergSum_lower {A B G m₀ P : ℕ} {X : ℝ}
   have hcop_lΔ : l.Coprime Δ := hcop_P.coprime_dvd_left hl_dvd_P
   let U := (Finset.Icc 1 z).filter fun u : ℕ ↦ u.primeFactors ⊆ Δ.primeFactors ∪ l.primeFactors
   let J := l.primeFactors → Fin 3
-  let part (j : J) (k : Fin 3) : ℕ := ∏ p ∈ l.primeFactors.attach with j p = k, p.1
+  let part (j : J) (k : Fin 3) : ℕ := ∏ p ∈ l.primeFactors.attach with j p = k, p.val
   have hpart_mul : ∀ j : J, part j 0 * part j 1 * part j 2 = l := fun j ↦ by
     have h := Finset.prod_fiberwise_of_maps_to (s := l.primeFactors.attach)
-      (t := (Finset.univ : Finset (Fin 3))) (g := j) (fun _ _ ↦ Finset.mem_univ _) (fun p ↦ p.1)
+      (t := (Finset.univ : Finset (Fin 3))) (g := j) (fun _ _ ↦ Finset.mem_univ _) (fun p ↦ p.val)
     rw [Fin.prod_univ_three, Finset.prod_attach l.primeFactors (fun p ↦ p),
       Nat.prod_primeFactors_of_squarefree hl_sq] at h
     exact h
-  let jOf (t : (ℕ × ℕ) × ℕ) : J := fun p ↦ if p.1 ∣ t.1.1 then 0 else if p.1 ∣ t.1.2 then 1 else 2
+  let jOf (t : (ℕ × ℕ) × ℕ) : J :=
+      fun p ↦ if p.val ∣ t.1.1 then 0 else if p.val ∣ t.1.2 then 1 else 2
   let enc (t : (ℕ × ℕ) × ℕ) : J × ((ℕ × ℕ) × ℕ) :=
     (jOf t, ((t.1.1 / part (jOf t) 0, t.1.2 / part (jOf t) 1), t.2 / part (jOf t) 2))
   have henc_dvd : ∀ t ∈ T3.filter (fun t ↦ L t = l),
@@ -620,9 +621,9 @@ private lemma rieger_selbergSum_lower {A B G m₀ P : ℕ} {X : ℝ}
     intro t ht; rcases Finset.mem_filter.mp ht with ⟨htT3, hLt⟩
     have hl_dvd_prod : l ∣ t.1.1 * t.1.2 * t.2 := hLt ▸ (hL_mem t htT3).2.1
     have hdvd_set : ∀ (k : Fin 3) (m : ℕ),
-        (∀ p : {p // p ∈ l.primeFactors}, jOf t p = k → p.1 ∣ m) → part (jOf t) k ∣ m := by
+        (∀ p : {p // p ∈ l.primeFactors}, jOf t p = k → p.val ∣ m) → part (jOf t) k ∣ m := by
       intro k m hm; dsimp [part]
-      have hdvd_l : (∏ p ∈ l.primeFactors.attach with jOf t p = k, p.1) ∣ l := by
+      have hdvd_l : (∏ p ∈ l.primeFactors.attach with jOf t p = k, p.val) ∣ l := by
         conv_rhs => rw [← Nat.prod_primeFactors_of_squarefree hl_sq,
           ← Finset.prod_attach l.primeFactors (fun p ↦ p)]
         exact Finset.prod_dvd_prod_of_subset _ _ Subtype.val (Finset.filter_subset _ _)
@@ -633,8 +634,8 @@ private lemma rieger_selbergSum_lower {A B G m₀ P : ℕ} {X : ℝ}
         intro q hq; have hq_prime := Nat.prime_of_mem_primeFactors hq
         rcases (hq_prime.prime.dvd_finsetProd_iff _).mp (Nat.dvd_of_mem_primeFactors hq) with
           ⟨p, hp_mem, hqp⟩
-        have hp_prime := Nat.prime_of_mem_primeFactors p.2
-        have hq_eq_p : q = p.1 := ((hp_prime.dvd_iff_eq hq_prime.ne_one).mp hqp).symm
+        have hp_prime := Nat.prime_of_mem_primeFactors p.property
+        have hq_eq_p : q = p.val := ((hp_prime.dvd_iff_eq hq_prime.ne_one).mp hqp).symm
         exact hq_eq_p ▸ Nat.mem_primeFactors.mpr
           ⟨hp_prime, hm p (Finset.mem_filter.mp hp_mem).2, hm_pos.ne'⟩
     refine ⟨hdvd_set 0 t.1.1 fun p hp ↦ by
@@ -645,8 +646,9 @@ private lemma rieger_selbergSum_lower {A B G m₀ P : ℕ} {X : ℝ}
         dsimp [jOf] at hp; split_ifs at hp with h1 h2
         · simp at hp
         · simp at hp
-        · have hp_prime := Nat.prime_of_mem_primeFactors p.2
-          rcases hp_prime.dvd_mul.mp ((Nat.dvd_of_mem_primeFactors p.2).trans hl_dvd_prod) with
+        · have hp_prime := Nat.prime_of_mem_primeFactors p.property
+          rcases hp_prime.dvd_mul.mp
+              ((Nat.dvd_of_mem_primeFactors p.property).trans hl_dvd_prod) with
             h12 | h3
           · rcases hp_prime.dvd_mul.mp h12 with h1' | h2'
             · exact False.elim (h1 h1')
@@ -673,7 +675,7 @@ private lemma rieger_selbergSum_lower {A B G m₀ P : ℕ} {X : ℝ}
       rcases Finset.mem_product.mp ht12 with ⟨ht1, ht2⟩
       have hm₀_le_z : m₀ ≤ z := by dsimp [z]; exact Nat.le_self_pow (by norm_num) m₀
       have hpart_pos : ∀ k, 1 ≤ part (jOf t) k := fun k ↦
-        Finset.one_le_prod fun p _ ↦ (Nat.prime_of_mem_primeFactors p.2).one_le
+        Finset.one_le_prod fun p _ ↦ (Nat.prime_of_mem_primeFactors p.property).one_le
       have hmemU : ∀ {m d : ℕ}, m ∈ Finset.Icc 1 m₀ → d ∣ m → 1 ≤ d →
           m ∣ t.1.1 * t.1.2 * t.2 → m / d ∈ U := fun {m d} hm hdm hd1 hm_prod ↦ by
         rcases Finset.mem_Icc.mp hm with ⟨hm1, hmm₀⟩
@@ -877,12 +879,13 @@ private lemma rieger_linearFormsPrimeCount_le {A B G : ℕ} {X : ℝ}
           (by dsimp [z]; push_cast
               exact pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.floor_le (by positivity)) 3) 4
       _ = Real.exp (12 * (Real.log X / 18)) := by
-          rw [show (R ^ 3) ^ 4 = R ^ 12 by ring]; dsimp [R]; rw [← Real.exp_nat_mul]; push_cast; rfl
+          rw [show (R ^ 3) ^ 4 =
+              R ^ 12 by ring]; dsimp [R]; rw [← Real.exp_natCast_mul]; push_cast; rfl
       _ = Real.exp (2 * Real.log X / 3) := by ring_nf
     have hexp_bound : (Real.log X) ^ 3 ≤ 729 * Real.exp (Real.log X / 3) := by
       have h3 := pow_le_pow_left₀ (by positivity) (show Real.log X / 9 ≤ Real.exp (Real.log X / 9)
         by linarith [Real.add_one_le_exp (Real.log X / 9)]) 3
-      rw [← Real.exp_nat_mul] at h3
+      rw [← Real.exp_natCast_mul] at h3
       have h3' : (Real.log X) ^ 3 / 729 ≤ Real.exp (Real.log X / 3) := by
         convert h3 using 1 <;> ring_nf
       linarith

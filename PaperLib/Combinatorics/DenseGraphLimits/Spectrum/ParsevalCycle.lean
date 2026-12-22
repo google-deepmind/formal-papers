@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.DenseGraphLimits.KernelDensity
 public import PaperLib.Combinatorics.DenseGraphLimits.Spectrum.Basic
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Parseval Identity, Trace Moments, and Cycle Homomorphism Densities
@@ -72,6 +73,11 @@ spectral cycle formulas for graphons and operator-norm upper bounds on cycle den
   `DenseGraphLimits.l2sq_finiteGraphGraphonOnFin_top_two`,
   `DenseGraphLimits.homDensity_cycleGraph_finiteGraphGraphonOnFin_top_two`:
   concrete Parseval and cycle witnesses.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,7 +321,8 @@ theorem card_eigenbasis_eq_specMult (K : SymmKernel Ω μ) {ι : Type*}
   set Ir := {i : ι | lam i = r}
   let _ : Fintype Ir := hfin.fintype
   let v : Ir → Er := fun j ↦
-    ⟨b j.1, Module.End.mem_eigenspace_iff.2 (by rw [ContinuousLinearMap.coe_coe, hb j.1, j.2])⟩
+    ⟨b j.val, Module.End.mem_eigenspace_iff.2
+        (by rw [ContinuousLinearMap.coe_coe, hb j.val, j.property])⟩
   have hv_ortho : Orthonormal ℝ v :=
     ((Submodule.subtypeₗᵢ Er).orthonormal_comp_iff (v := v)).1
       (b.orthonormal.comp _ Subtype.val_injective)
@@ -325,7 +332,7 @@ theorem card_eigenbasis_eq_specMult (K : SymmKernel Ω μ) {ι : Type*}
     refine Subtype.ext ?_
     change y = 0
     refine b.repr.injective (lp.ext (funext fun i ↦ ?_))
-    rw [HilbertBasis.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hi : lam i = r
     · have h0 := (Submodule.mem_orthogonal' _ ⟨y, hy⟩).1 hy_orth (v ⟨i, hi⟩)
         (Submodule.subset_span (Set.mem_range_self (⟨i, hi⟩ : Ir)))
@@ -352,16 +359,16 @@ private theorem tsum_fiber_eigenbasis_eq (K : SymmKernel Ω μ) {ι : Type*}
   rcases eq_or_ne r 0 with rfl | hr
   · have hzero : (fun i : lam ⁻¹' {0} ↦ f (lam i)) = fun _ ↦ (0 : ℝ) := by
       funext i
-      have hi : lam i.1 = 0 := i.2
+      have hi : lam i.val = 0 := i.property
       rw [hi, hf0]
     rw [hzero, tsum_zero, K.specMult_zero, Nat.cast_zero, zero_mul]
   · have hfin := finite_eigenbasis_eq K b hb hr
     let _ : Fintype {i : ι | lam i = r} := hfin.fintype
-    change (∑' i : {i : ι | lam i = r}, f (lam i.1)) = (K.specMult r : ℝ) * f r
+    change (∑' i : {i : ι | lam i = r}, f (lam i.val)) = (K.specMult r : ℝ) * f r
     rw [tsum_fintype]
-    have hconst : ∑ i : {i : ι | lam i = r}, f (lam i.1) = ∑ _ : {i : ι | lam i = r}, f r := by
+    have hconst : ∑ i : {i : ι | lam i = r}, f (lam i.val) = ∑ _ : {i : ι | lam i = r}, f r := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : lam i.1 = r := i.2
+      have hi : lam i.val = r := i.property
       rw [hi]
     rw [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       ← Set.Finite.card_toFinset hfin, card_eigenbasis_eq_specMult K b hb hr]
@@ -408,7 +415,7 @@ theorem l2sq_eq_tsum_specMult (K : SymmKernel Ω μ) :
 nonzero eigenvalues with positive multiplicity. -/
 theorem tsum_specMult_mul_pow_eq_tsum_subtype (K : SymmKernel Ω μ) (k : ℕ) :
     (∑' r : ℝ, (K.specMult r : ℝ) * r ^ k) =
-      ∑' r : {r : ℝ // K.specMult r ≠ 0}, (K.specMult r.1 : ℝ) * r.1 ^ k := by
+      ∑' r : {r : ℝ // K.specMult r ≠ 0}, (K.specMult r.val : ℝ) * r.val ^ k := by
   refine (tsum_subtype_eq_of_support_subset
     (f := fun r : ℝ ↦ (K.specMult r : ℝ) * r ^ k)
     (s := {r : ℝ | K.specMult r ≠ 0}) fun r hr ↦ ?_).symm
@@ -418,7 +425,7 @@ theorem tsum_specMult_mul_pow_eq_tsum_subtype (K : SymmKernel Ω μ) (k : ℕ) :
 /-- Reindexing the absolute spectral power sum over `{r : ℝ // K.specMult r ≠ 0}`. -/
 theorem tsum_specMult_mul_abs_pow_eq_tsum_subtype (K : SymmKernel Ω μ) (k : ℕ) :
     (∑' r : ℝ, (K.specMult r : ℝ) * |r| ^ k) =
-      ∑' r : {r : ℝ // K.specMult r ≠ 0}, (K.specMult r.1 : ℝ) * |r.1| ^ k := by
+      ∑' r : {r : ℝ // K.specMult r ≠ 0}, (K.specMult r.val : ℝ) * |r.val| ^ k := by
   refine (tsum_subtype_eq_of_support_subset
     (f := fun r : ℝ ↦ (K.specMult r : ℝ) * |r| ^ k)
     (s := {r : ℝ | K.specMult r ≠ 0}) fun r hr ↦ ?_).symm
@@ -432,7 +439,7 @@ theorem tsum_specMult_mul_pow_eq_sum_add_tsum_abs_le (K : SymmKernel Ω μ) {c :
     (∑' r : ℝ, (K.specMult r : ℝ) * r ^ k) =
       (∑ r ∈ (K.finite_specMult_ne_zero_of_abs_gt hc).toFinset,
           (K.specMult r : ℝ) * r ^ k) +
-        ∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.1 : ℝ) * r.1 ^ k := by
+        ∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.val : ℝ) * r.val ^ k := by
   classical
   let f : ℝ → ℝ := fun r ↦ (K.specMult r : ℝ) * r ^ k
   have hf : Summable f := K.summable_specMult_mul_pow hk
@@ -452,9 +459,9 @@ theorem tsum_specMult_mul_pow_eq_sum_add_tsum_abs_le (K : SymmKernel Ω μ) {c :
   have htail : (∑' r : ↑({r : ℝ | c < |r|}ᶜ), f r) = ∑' r : {r : ℝ // |r| ≤ c}, f r := by
     let e : {r : ℝ // |r| ≤ c} ≃ ↑({r : ℝ | c < |r|}ᶜ) :=
       { toFun := fun r ↦
-          ⟨r.1, by simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt]; exact r.2⟩
+          ⟨r.val, by simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt]; exact r.property⟩
         invFun := fun r ↦
-          ⟨r.1, by simpa only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt] using r.2⟩
+          ⟨r.val, by simpa only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt] using r.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← e.tsum_eq]; rfl
@@ -746,12 +753,10 @@ private theorem integral_cycleChainIntegrand_succ (K : SymmKernel Ω μ) (n m : 
     (∫ w : Fin (m + 3) → Ω, cycleChainIntegrand K n (m + 1) w ∂(Measure.pi fun _ ↦ μ)) =
       ∫ w : Fin (m + 2) → Ω, cycleChainIntegrand K (n + 1) m w ∂(Measure.pi fun _ ↦ μ) := by
   obtain ⟨M, hM⟩ := exists_bound_cycleChainIntegrand K n (m + 1)
-  have hint : Integrable (fun p : Ω × (Fin (m + 2) → Ω) ↦
-      cycleChainIntegrand K n (m + 1) (Fin.cons p.1 p.2))
-      (μ.prod (Measure.pi fun _ : Fin (m + 2) ↦ μ)) :=
-    Measure.integrable_comp_finCons_of_abs_le μ (measurable_cycleChainIntegrand K n (m + 1)) hM
-  rw [Measure.integral_pi_fin_succ_eq_integral_integral_finCons μ
-    (cycleChainIntegrand K n (m + 1)) hint]
+  have hint : Integrable (cycleChainIntegrand K n (m + 1)) (Measure.pi fun _ : Fin (m + 3) ↦ μ) :=
+    (integrable_const M).mono' (measurable_cycleChainIntegrand K n (m + 1)).aestronglyMeasurable
+      (ae_of_all _ fun w ↦ by simpa only [Real.norm_eq_abs] using hM w)
+  rw [TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons (fun _ ↦ μ) hint]
   refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
   have hcons : ∀ a : Ω, cycleChainIntegrand K n (m + 1) (Fin.cons a w) =
       (K.pathChain n (w (Fin.last (m + 1))) a * K a (w 0)) *

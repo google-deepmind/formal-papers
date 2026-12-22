@@ -44,6 +44,12 @@ age-dependent Bellman–Harris branching processes on `ProbabilityTheory.bhTreeM
   `ProbabilityTheory.integrableOn_deriv_bhPGF_Ioo`,
   `ProbabilityTheory.integral_mul_deriv_bhPGF_Ioo_eq_tsum`,
   `ProbabilityTheory.integral_deriv_bhPGF_Ioo`.
+
+## References
+
+* Jan Lukas Igelbrink, Jasper Ischebeck, *Ancestral reproductive bias in continuous time
+  branching trees under various sampling schemes*, arXiv:2309.05998 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -438,28 +444,29 @@ theorem bhPGF_eq_renewal (ν : Measure ℕ) (μ : Measure ℝ≥0) [HasFiniteOff
     · simp [hp]
     · simp only [hp, ↓reduceIte]
       let Y : Finset.range p.1 → (ℕ → List ℕ → ℕ × ℝ≥0) → ℝ :=
-        fun i g ↦ s ^ bhPopSize (g i.1) (t - p.2)
+        fun i g ↦ s ^ bhPopSize (g i.val) (t - p.2)
       have hY_ind : iIndepFun Y Q := by
-        have hsub : iIndepFun (fun i : Finset.range p.1 ↦ fun g ↦ g i.1) Q :=
+        have hsub : iIndepFun (fun i : Finset.range p.1 ↦ fun g ↦ g i.val) Q :=
           hQ_ind.precomp Subtype.val_injective
         exact hsub.comp (fun (_ : Finset.range p.1) ω ↦ s ^ bhPopSize ω (t - p.2))
           fun _ ↦ measurable_const.pow (measurable_bhPopSize (t - p.2))
       have hY_meas : ∀ i : Finset.range p.1, AEStronglyMeasurable (Y i) Q :=
         fun i ↦ (measurable_const.pow
-          ((measurable_bhPopSize (t - p.2)).comp (measurable_pi_apply i.1))).aestronglyMeasurable
+          ((measurable_bhPopSize (t - p.2)).comp (measurable_pi_apply i.val))).aestronglyMeasurable
       have hprod_eq : (fun g ↦ ∏ i ∈ Finset.range p.1, s ^ bhPopSize (g i) (t - p.2)) =
           fun g ↦ ∏ i : Finset.range p.1, Y i g := by
         funext g
         exact (Finset.prod_coe_sort (Finset.range p.1)
           fun i ↦ s ^ bhPopSize (g i) (t - p.2)).symm
       have hY_int : ∀ i : Finset.range p.1, ∫ g, Y i g ∂Q = bhPGF ν μ (t - p.2) s := fun i ↦ by
-        have hm1 : AEMeasurable (fun g : ℕ → List ℕ → ℕ × ℝ≥0 ↦ g i.1) Q :=
-          (measurable_pi_apply i.1).aemeasurable
+        have hm1 : AEMeasurable (fun g : ℕ → List ℕ → ℕ × ℝ≥0 ↦ g i.val) Q :=
+          (measurable_pi_apply i.val).aemeasurable
         have hm2 : AEStronglyMeasurable (fun ω : List ℕ → ℕ × ℝ≥0 ↦ s ^ bhPopSize ω (t - p.2))
-            (Q.map fun g : ℕ → List ℕ → ℕ × ℝ≥0 ↦ g i.1) :=
+            (Q.map fun g : ℕ → List ℕ → ℕ × ℝ≥0 ↦ g i.val) :=
           (measurable_const.pow (measurable_bhPopSize (t - p.2))).aestronglyMeasurable
         exact (integral_map hm1 hm2).symm.trans (by
-          rw [(measurePreserving_eval_infinitePi (fun _ : ℕ ↦ P) i.1).map_eq, bhPGF_def, pgf_def])
+          rw [(measurePreserving_eval_infinitePi (fun _ : ℕ ↦ P) i.val).map_eq,
+            bhPGF_def, pgf_def])
       rw [hprod_eq, hY_ind.integral_fun_prod_eq_prod_integral hY_meas]
       simp_rw [hY_int, Finset.prod_const, Finset.card_univ, Fintype.card_coe, Finset.card_range]
   have hf_eq : bhPGF ν μ t s =
@@ -622,7 +629,7 @@ theorem eq_bhMean_of_renewalEq (ν : Measure ℕ) (μ : Measure ℝ≥0) [HasFin
 private lemma measurable_pgf_comp {α : Type*} [MeasurableSpace α] (ν : Measure ℕ)
     [IsProbabilityMeasure ν] {h : α → ℝ} (hh_meas : Measurable h) (hh_le : ∀ x, |h x| ≤ 1) :
     Measurable fun x ↦ TauCeti.Probability.pgf id ν (h x) :=
-  (continuousOn_pgf_Icc ν).domRestrict.measurable.comp
+  (continuousOn_pgf ν).domRestrict.measurable.comp
     (hh_meas.codRestrict fun x ↦ abs_le.mp (hh_le x))
 
 private lemma integrableOn_pgf_comp_Iic (ν : Measure ℕ) (μ : Measure ℝ≥0)
@@ -785,7 +792,7 @@ theorem continuousOn_bhPGF_Icc (ν : Measure ℕ) (μ : Measure ℝ≥0) [IsProb
       ((bhTreeMeasure ν μ).map (fun ω ↦ bhPopSize ω t)) :=
     funext fun s ↦ (pgf_map (measurable_bhPopSize t).aemeasurable s).symm
   rw [heq]
-  exact continuousOn_pgf_Icc _
+  exact continuousOn_pgf _
 
 /-- `bhPGF ν μ t` is real-analytic on `(-1, 1)`. -/
 theorem analyticOnNhd_bhPGF (ν : Measure ℕ) (μ : Measure ℝ≥0) [IsProbabilityMeasure ν]

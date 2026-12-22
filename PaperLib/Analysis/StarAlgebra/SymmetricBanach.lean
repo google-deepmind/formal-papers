@@ -41,6 +41,11 @@ on symmetric Banach `⋆`-algebras, and the Raikov–Pták `TFAE` characterizati
 * `StarAlgebra.raikov_ptak_cstar_tfae`, `StarAlgebra.cstar_identity_iff_norm_le_ptakRadius`,
   `StarAlgebra.cstar_identity_iff_isSymmetric_and_norm_eq_envelopingSeminorm`,
   `StarAlgebra.cstar_identity_iff_isometry_toEnveloping`: Raikov–Pták characterization.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *On the inverse-closedness of operator-valued matrices with
+  polynomial off-diagonal decay*, arXiv:2501.09603 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,7 +327,7 @@ instance instNontrivial : Nontrivial SwapComplexProd :=
 
 /-- Underlying `ℂ`-algebra equivalence `SwapComplexProd ≃ₐ[ℂ] ℂ × ℂ` (forgetting `star`). -/
 def toProdAlgEquiv : SwapComplexProd ≃ₐ[ℂ] ℂ × ℂ :=
-  { toProd with map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+  { toProd with map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 /-- Underlying function of `toProdAlgEquiv`. -/
 @[simp, grind =] theorem toProdAlgEquiv_apply (x : SwapComplexProd) :
@@ -555,7 +560,7 @@ theorem sSup_norm_quasispectrum_le_ptakRadius (a : A) :
 theorem spectralRadius_le_ofReal_ptakRadius (a : A) :
     spectralRadius ℂ a ≤ ENNReal.ofReal (ptakRadius a) := by
   refine iSup₂_le fun z hz ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (norm_le_ptakRadius_of_mem_quasispectrum a hz)
 end PtakInequality
 

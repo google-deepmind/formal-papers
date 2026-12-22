@@ -59,6 +59,12 @@ product and Hilbert spaces together with its exact second-order subdifferential 
 - `VariationalAnalysis.isTiltStableMin_half_norm_sq`,
   `VariationalAnalysis.isTiltStableMin_half_norm_sq_add_abs_zero`,
   `VariationalAnalysis.not_isTiltStableMin_zero`.
+
+## References
+
+* Tran T. A. Nghia, Nghia V. Vo, Khoa V. H. Vu, *Nonsmooth Newton methods with effective
+  subspaces for polyhedral regularization*, arXiv:2511.16514 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -167,7 +173,8 @@ theorem innerFrechetSubdiff_eq_subdifferential_of_convex {φ : H → EReal}
   ext v
   rw [mem_innerFrechetSubdiff_iff, frechetSubdiff_eq_subdifferential_of_convex_epigraph hconv,
     TauCeti.mem_subdifferential_iff, TauCeti.mem_subdifferential_iff]
-  simp only [evalPairing_apply, innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm]
+  simp only [LinearMap.flip_apply, topDualPairing_apply, innerSL_apply_apply, innerₗ_apply_apply,
+    real_inner_comm]
 
 /-- For an extended-real functional `φ : H → EReal` with convex real epigraph, the primal
 Mordukhovich limiting subdifferential `innerLimitingSubdiff φ x` coincides with the convex
@@ -177,17 +184,18 @@ theorem innerLimitingSubdiff_eq_subdifferential_of_convex {φ : H → EReal}
     innerLimitingSubdiff φ x = TauCeti.subdifferential (innerₗ H) φ x := by
   refine Subset.antisymm (fun v hv ↦ ?_) ?_
   · rcases hv with ⟨hbot, htop, u, η, hmem, hu, hval, hη⟩
-    have hmem' : ∀ n, η n ∈ TauCeti.subdifferential (evalPairing H) φ (u n) := fun n ↦
+    have hmem' : ∀ n, η n ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip φ (u n) := fun n ↦
       frechetSubdiff_eq_subdifferential_of_convex_epigraph hconv ▸ hmem n
     rw [TauCeti.mem_subdifferential_iff]
     refine ⟨hbot, htop, fun y ↦ ?_⟩
     rcases eq_or_ne (φ y) ⊤ with hy_top | hy_top
     · rw [hy_top]; exact le_top
     have hy_bot : φ y ≠ ⊥ :=
-      TauCeti.apply_ne_bot_of_mem_subdifferential (evalPairing H) (hmem' 0) y
+      TauCeti.apply_ne_bot_of_mem_subdifferential (topDualPairing ℝ H).flip (hmem' 0) y
     have hstep : ∀ n, (φ (u n)).toReal + η n (y - u n) ≤ (φ y).toReal := fun n ↦ by
-      simpa only [evalPairing_apply] using
-        TauCeti.toReal_add_le_toReal_of_mem_subdifferential (evalPairing H) (hmem' n) hy_top
+      simpa only [LinearMap.flip_apply, topDualPairing_apply] using
+        TauCeti.toReal_add_le_toReal_of_mem_subdifferential (topDualPairing ℝ H).flip (hmem' n)
+          hy_top
     have heval : Tendsto (fun n ↦ η n (y - u n)) atTop (𝓝 ((innerSL ℝ v) (y - x))) :=
       (isBoundedBilinearMap_apply.continuous.tendsto (innerSL ℝ v, y - x)).comp
         (hη.prodMk_nhds (tendsto_const_nhds.sub hu))

@@ -291,7 +291,7 @@ theorem isNilpotentOfStep_centralizer_of_quotient {G₀ : Type*} [Group G₀] (H
     have hxH : (x : G₀) ∈ H := (QuotientGroup.eq_one_iff (x : G₀)).mp hφx
     rw [Subgroup.mem_center_iff]
     intro c; ext; simp only [Subgroup.coe_mul]
-    exact (Subgroup.mem_centralizer_iff.mp c.2 (x : G₀) hxH).symm
+    exact (Subgroup.mem_centralizer_iff.mp c.property (x : G₀) hxH).symm
   rw [isNilpotentOfStep_iff, lowerCentralSeriesOne_succ_eq_commutator C (Nat.le_add_left 1 s),
     eq_bot_iff, Subgroup.commutator_le]
   intro x hx y _

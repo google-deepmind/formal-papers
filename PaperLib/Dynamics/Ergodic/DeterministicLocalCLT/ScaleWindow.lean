@@ -50,6 +50,8 @@ and proves rescaled `L²` negligibility of the low-scale and high-scale Birkhoff
 * Z. Kosloff and D. Volný, *Local limit theorem in deterministic systems*, Ann. Inst. H. Poincaré
   Probab. Statist. **58** (2022), 548–566, doi:10.1214/21-AIHP1169.
 * J. Aaronson, *An Introduction to Infinite Ergodic Theory*, AMS, 1997, doi:10.1090/surv/050.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +221,7 @@ theorem two_pow_le_of_le_kvLogBaseTwo {m n : ℕ} (hn : 1 ≤ n) (hm : (m : ℝ)
   have hm' : (m : ℝ) * Real.log 2 ≤ Real.log (n : ℝ) :=
     (le_div_iff₀ (Real.log_pos (by norm_num))).mp hm
   have hexp := Real.exp_le_exp.mpr hm'
-  rw [Real.exp_nat_mul, Real.exp_log (by norm_num), Real.exp_log (by exact_mod_cast hn)] at hexp
+  rw [Real.exp_natCast_mul, Real.exp_log (by norm_num), Real.exp_log (by exact_mod_cast hn)] at hexp
   exact_mod_cast hexp
 
 /-- If `1 ≤ n` and `kvLogBaseTwo n ≤ (m : ℝ)`, then `n ≤ 2 ^ m`. -/
@@ -229,7 +231,8 @@ theorem le_two_pow_of_kvLogBaseTwo_le {m n : ℕ} (hn : 1 ≤ n) (hm : kvLogBase
   have hm' : Real.log (n : ℝ) ≤ (m : ℝ) * Real.log 2 :=
     (div_le_iff₀ (Real.log_pos (by norm_num))).mp hm
   have hexp := Real.exp_le_exp.mpr hm'
-  rw [Real.exp_log (Nat.cast_pos.mpr hn), Real.exp_nat_mul, Real.exp_log (by norm_num)] at hexp
+  rw [Real.exp_log (Nat.cast_pos.mpr hn), Real.exp_natCast_mul,
+    Real.exp_log (by norm_num)] at hexp
   exact_mod_cast hexp
 
 /-- For `1 ≤ n` and `kvWindowLow n ≤ k`, the delay satisfies `4 * n ≤ kvScaleDelay k`. -/
@@ -536,23 +539,29 @@ private lemma indepFun_birkhoffSum_kvCoboundaryTerm_past
   let sPos := s.filter (fun l ↦ 1 ≤ l)
   let φ : (Fin N → ℤ) → ℝ := fun g ↦ ∑ m ∈ (Finset.range n).attach,
     ∑ j ∈ (Finset.range (kvScaleStep k)).attach,
-      ((g ⟨m.1 + j.1, by
-          have := Finset.mem_range.mp m.2; have := Finset.mem_range.mp j.2; omega⟩ : ℝ) -
-        (g ⟨m.1 + (j.1 + kvScaleDelay k), by
-          have := Finset.mem_range.mp m.2; have := Finset.mem_range.mp j.2; omega⟩ : ℝ))
+      ((g ⟨m.val + j.val, by
+          have := Finset.mem_range.mp m.property
+          have := Finset.mem_range.mp j.property
+          omega⟩ : ℝ) -
+        (g ⟨m.val + (j.val + kvScaleDelay k), by
+          have := Finset.mem_range.mp m.property
+          have := Finset.mem_range.mp j.property
+          omega⟩ : ℝ))
   let ψ : (({l : ℕ // 1 ≤ l ∧ l < k} × Fin N) → ℤ) → ℝ := fun h ↦
     ∑ l ∈ sPos.attach, ∑ m ∈ (Finset.range n).attach,
-      ∑ j ∈ (Finset.range (kvScaleStep l.1)).attach,
-        ((h (⟨l.1, (Finset.mem_filter.mp l.2).2, hs l.1 (Finset.mem_filter.mp l.2).1⟩,
-            ⟨m.1 + j.1, lt_of_le_of_lt (by omega)
-              (past_iterate_lt_window (Finset.mem_filter.mp l.2).2
-                (hs l.1 (Finset.mem_filter.mp l.2).1) hnd
-                (Finset.mem_range.mp m.2) (Finset.mem_range.mp j.2))⟩) : ℝ) -
-          (h (⟨l.1, (Finset.mem_filter.mp l.2).2, hs l.1 (Finset.mem_filter.mp l.2).1⟩,
-            ⟨m.1 + (j.1 + kvScaleDelay l.1),
-              past_iterate_lt_window (Finset.mem_filter.mp l.2).2
-                (hs l.1 (Finset.mem_filter.mp l.2).1) hnd
-                (Finset.mem_range.mp m.2) (Finset.mem_range.mp j.2)⟩) : ℝ))
+      ∑ j ∈ (Finset.range (kvScaleStep l.val)).attach,
+        ((h (⟨l.val, (Finset.mem_filter.mp l.property).2,
+              hs l.val (Finset.mem_filter.mp l.property).1⟩,
+            ⟨m.val + j.val, lt_of_le_of_lt (by omega)
+              (past_iterate_lt_window (Finset.mem_filter.mp l.property).2
+                (hs l.val (Finset.mem_filter.mp l.property).1) hnd
+                (Finset.mem_range.mp m.property) (Finset.mem_range.mp j.property))⟩) : ℝ) -
+          (h (⟨l.val, (Finset.mem_filter.mp l.property).2,
+              hs l.val (Finset.mem_filter.mp l.property).1⟩,
+            ⟨m.val + (j.val + kvScaleDelay l.val),
+              past_iterate_lt_window (Finset.mem_filter.mp l.property).2
+                (hs l.val (Finset.mem_filter.mp l.property).1) hnd
+                (Finset.mem_range.mp m.property) (Finset.mem_range.mp j.property)⟩) : ℝ))
   have hφ : Measurable φ := Finset.measurable_sum _ fun _ _ ↦ Finset.measurable_sum _ fun _ _ ↦
     (Measurable.of_discrete.comp (measurable_pi_apply _)).sub
       (Measurable.of_discrete.comp (measurable_pi_apply _))
@@ -568,8 +577,8 @@ private lemma indepFun_birkhoffSum_kvCoboundaryTerm_past
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [← Finset.sum_attach (Finset.range (kvScaleStep k))]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm j.1 m.1,
-        add_comm (j.1 + kvScaleDelay k) m.1]
+      rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm j.val m.val,
+        add_comm (j.val + kvScaleDelay k) m.val]
   · simp only [Function.comp_apply, ψ]
     have hfilt : ∑ l ∈ sPos, ((birkhoffSum T (kvCoboundaryTerm T fBar l) n x : ℤ) : ℝ) =
         ∑ l ∈ s, ((birkhoffSum T (kvCoboundaryTerm T fBar l) n x : ℤ) : ℝ) := by
@@ -581,14 +590,14 @@ private lemma indepFun_birkhoffSum_kvCoboundaryTerm_past
       subst hl0; simp [birkhoffSum]
     rw [← hfilt, ← Finset.sum_attach sPos]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hl1 : 1 ≤ l.1 := (Finset.mem_filter.mp l.2).2
+    have hl1 : 1 ≤ l.val := (Finset.mem_filter.mp l.property).2
     simp only [birkhoffSum, kvCoboundaryTerm_of_one_le T fBar hl1, Int.cast_sum, Int.cast_sub]
     rw [← Finset.sum_attach (Finset.range n)]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [← Finset.sum_attach (Finset.range (kvScaleStep l.1))]
+    rw [← Finset.sum_attach (Finset.range (kvScaleStep l.val))]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm j.1 m.1,
-        add_comm (j.1 + kvScaleDelay l.1) m.1]
+      rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm j.val m.val,
+        add_comm (j.val + kvScaleDelay l.val) m.val]
 
 /-- Characteristic-function factorization for `∑ k ∈ Finset.range M, S_n(f_k)` across scales
 `k0 ≤ k < M` satisfying `2 ≤ k0` and `n ≤ kvScaleDelay k`. -/
@@ -1370,8 +1379,10 @@ theorem tendsto_aboveHighWindow_birkhoffSum_eLpNorm_div_sqrt [IsProbabilityMeasu
             (memLp_kvCoboundaryTerm hT.measurable hfBar k).comp_measurePreserving (hT.iterate m)
       exact hobs_mem.sub htop_mem
     have htri : (eLpNorm (W + U) 2 μ).toReal ≤ (eLpNorm W 2 μ).toReal + (eLpNorm U 2 μ).toReal :=
-      (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hW_mem.ne, hU_mem.ne⟩)
-        (eLpNorm_add_le one_le_two)).trans_eq (ENNReal.toReal_add hW_mem.ne hU_mem.ne)
+      (ENNReal.toReal_mono
+          (ENNReal.add_ne_top.mpr ⟨hW_mem.eLpNorm_lt_top.ne, hU_mem.eLpNorm_lt_top.ne⟩)
+          (eLpNorm_add_le one_le_two)).trans_eq
+        (ENNReal.toReal_add hW_mem.eLpNorm_lt_top.ne hU_mem.eLpNorm_lt_top.ne)
     rw [hsplit, ← add_div]
     exact div_le_div_of_nonneg_right htri (Real.sqrt_nonneg _)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds

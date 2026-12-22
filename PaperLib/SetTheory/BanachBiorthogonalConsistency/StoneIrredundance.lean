@@ -227,7 +227,7 @@ theorem exists_separating_of_notMem_booleanSubalgebra (S : BooleanSubalgebra B) 
         ⟨s₁ ⊔ s₂, by rw [Set.mem_ofPred_eq, BooleanSubalgebra.val_sup]; exact sup_le hs₁ hs₂,
           le_sup_left, le_sup_right⟩ }
   have hdisj₀ : Disjoint (F₀ : Set S) (I₀ : Set S) :=
-    Set.disjoint_left.mpr fun s hsF hsI ↦ hb (le_antisymm hsI hsF ▸ s.2)
+    Set.disjoint_left.mpr fun s hsF hsI ↦ hb (le_antisymm hsI hsF ▸ s.property)
   obtain ⟨Q₀, hQ₀, hF₀Q, hQI₀⟩ := DistribLattice.prime_filter_of_disjoint_filter_ideal hdisj₀
   let Q : StoneSpectrum S := ⟨Q₀, hQ₀⟩
   let mapQ : Order.PFilter B := Order.IsPFilter.toPFilter <|
@@ -412,14 +412,14 @@ section WeightAndCountability
 private lemma exists_injective_finset_of_isTopologicalBasis {B : Type*} [BooleanAlgebra B]
     {ℬ : Set (Set (StoneSpectrum B))} (hℬ : IsTopologicalBasis ℬ) :
     ∃ φ : B → Finset ℬ, Function.Injective φ := by
-  have hex : ∀ a : B, ∃ F : Finset ℬ, basicSet a = ⋃ V ∈ F, (V.1 : Set (StoneSpectrum B)) := by
+  have hex : ∀ a : B, ∃ F : Finset ℬ, basicSet a = ⋃ V ∈ F, (V.val : Set (StoneSpectrum B)) := by
     intro a
-    have hpt : ∀ u : basicSet a, ∃ V : ℬ, u.1 ∈ V.1 ∧ V.1 ⊆ basicSet a := fun u ↦ by
-      obtain ⟨V, hVℬ, huV, hVa⟩ := hℬ.exists_subset_of_mem_open u.2 (isOpen_basicSet a)
+    have hpt : ∀ u : basicSet a, ∃ V : ℬ, u.val ∈ V.val ∧ V.val ⊆ basicSet a := fun u ↦ by
+      obtain ⟨V, hVℬ, huV, hVa⟩ := hℬ.exists_subset_of_mem_open u.property (isOpen_basicSet a)
       exact ⟨⟨V, hVℬ⟩, huV, hVa⟩
     choose V hV_mem hV_sub using hpt
     obtain ⟨t, ht⟩ := (isClosed_basicSet a).isCompact.elim_finite_subcover
-      (fun u : basicSet a ↦ (V u).1) (fun u ↦ hℬ.isOpen (V u).2)
+      (fun u : basicSet a ↦ (V u).val) (fun u ↦ hℬ.isOpen (V u).property)
       (fun U hU ↦ Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hV_mem ⟨U, hU⟩⟩)
     classical
     refine ⟨t.image V, Set.Subset.antisymm ?_ ?_⟩

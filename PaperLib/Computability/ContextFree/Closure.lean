@@ -35,6 +35,12 @@ non-vacuity witnesses.
   `Language.IsCoContextFree.add_isRegular`, `Language.IsCoContextFree.sup_isRegular`,
   `Language.isCoContextFree_image_mapAfterFirstNone_iff`,
   `Language.IsCoContextFree.preimage_flatMap`: co-context-free languages and closure API.
+
+## References
+
+* Tara Macalister Brough, Marianne Johnson, Mark Kambites, Carl-Fredrik Nyberg-Brodda, *Free
+  inverse monoids are co-context-free*, arXiv:2511.00566 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

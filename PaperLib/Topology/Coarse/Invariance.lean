@@ -68,6 +68,11 @@ spaces (`CoarseSpace X`) in the sense of Roe:
   `CoarseSpace.isCoarseEquiv_euclideanSpace_pi`,
   `CoarseSpace.isCoarselyEquivalent_euclideanSpace_pi_int`,
   `CoarseSpace.asymptoticDim_euclideanSpace_fin_one`.
+
+## References
+
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,7 +311,7 @@ theorem IsCoarseEmbedding.isCoarseEquiv_imageFactorization {X Y : Type*} [Coarse
   have hborn : IsBornologous (Set.imageFactorization f A) :=
     (isBornologous_def _).mpr fun E hE ↦ isControlled_subtype_iff.mpr <|
       (hf.isBornologous (isControlled_subtype_iff.mp hE)).mono <| by
-        rintro _ ⟨_, ⟨⟨a₁, a₂⟩, ha, rfl⟩, rfl⟩; exact ⟨(a₁.1, a₂.1), ⟨(a₁, a₂), ha, rfl⟩, rfl⟩
+        rintro _ ⟨_, ⟨⟨a₁, a₂⟩, ha, rfl⟩, rfl⟩; exact ⟨(a₁.val, a₂.val), ⟨(a₁, a₂), ha, rfl⟩, rfl⟩
   have hemb : IsCoarseEmbedding (Set.imageFactorization f A) :=
     IsCoarseEmbedding.of_comp hborn isBornologous_subtypeVal
       (hf.comp isCoarseEmbedding_subtypeVal)

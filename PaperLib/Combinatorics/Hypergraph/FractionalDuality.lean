@@ -38,6 +38,11 @@ fractional matchings, vertex covers, set covers, and anticliques (`Hypergraph.Is
   `Hypergraph.IsFracAnticlique`, `Hypergraph.fracAnticliqueNum`,
   `Hypergraph.fracMatchingNum_le_fracVertexCoverNum`,
   `Hypergraph.fracAnticliqueNum_le_fracSetCoverNum`.
+
+## References
+
+* Jacek Gulgowski, Paweł Sawicki, *Compactness in Combinatorial Banach Spaces and Beyond*,
+  arXiv:2610.09810 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,10 +264,7 @@ theorem IsAnticlique.anti {H : Hypergraph V} {S' S : Set V} (hsub : S' ⊆ S)
 /-- `S` is an anticlique of `H` iff `S ⊆ V(H)` and `S` is an independent set of `H.primalGraph`. -/
 theorem isAnticlique_iff_isIndepSet_primalGraph {H : Hypergraph V} {S : Set V} :
     H.IsAnticlique S ↔ S ⊆ V(H) ∧ H.primalGraph.IsIndepSet S := by
-  rw [isAnticlique_iff, SimpleGraph.isIndepSet_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h u hu v hv huv hadj ↦ ?_, fun h e he u hu v hv ↦ ?_⟩
-  · obtain ⟨_, e, he, hue, hve⟩ := primalGraph_adj.mp hadj; exact huv (h e he ⟨hue, hu⟩ ⟨hve, hv⟩)
-  · by_contra huv; exact h hu.2 hv.2 huv (primalGraph_adj.mpr ⟨huv, e, he, hu.1, hv.1⟩)
+  rw [isAnticlique_iff, ← isStrongIndep_iff, isStrongIndep_iff_primalGraph_isIndepSet]
 
 /-- The *extended anticlique number* of `H`. -/
 noncomputable def anticliqueNum (H : Hypergraph V) : ℕ∞ :=

@@ -40,6 +40,11 @@ measure `volume.restrict (Set.Ico (0 : ℝ) 1)` on `[0, 1)`, building on:
 - `GenContFract.tendsto_measureReal_convDen_mod`,
   `GenContFract.exists_tendsto_measureReal_convDen_mod_ne_inv`: asymptotic marginal weights
   `lim_{p → ∞} ℙ(q_p ≡ u (mod v)) = m(u, v) / k(v)` and non-uniformity at `u = 1`.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ private lemma hasSum_measureReal_iUnion' {ι : Type*} [Countable ι] {μ : Measu
 
 private lemma digitSigmaAlgebra_eq_comap' (n : ℕ) :
     digitSigmaAlgebra n =
-      MeasurableSpace.comap (fun x (i : Fin n) ↦ cfDigit x (i.1 + 1)) ⊤ := by
+      MeasurableSpace.comap (fun x (i : Fin n) ↦ cfDigit x (i.val + 1)) ⊤ := by
   have hpi : (⊤ : MeasurableSpace (Fin n → ℕ)) =
       ⨆ i : Fin n, MeasurableSpace.comap (Function.eval i) inferInstance := by
     refine le_antisymm ?_ le_top
@@ -123,7 +128,7 @@ private noncomputable def lebesgueCylinderJacobian (a : ℕ → ℕ) (n : ℕ) (
 
 private lemma lebesgueCylinderJacobian_bv_bound (a : ℕ → ℕ) (n : ℕ)
     (ha : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) :
-    ∃ W : BV01, (∀ x : Ico01, W x = lebesgueCylinderJacobian a n x.1) ∧ ‖W‖ ≤ 14 := by
+    ∃ W : BV01, (∀ x : Ico01, W x = lebesgueCylinderJacobian a n x.val) ∧ ‖W‖ ≤ 14 := by
   let q : ℝ := cfDenSeq a n
   let q' : ℝ := cfDenPrev a n
   have hq : 0 < q := Nat.cast_pos.mpr (cfDenSeq_pos ha)
@@ -210,7 +215,7 @@ private lemma lebesgueCylinderJacobian_bv_bound (a : ℕ → ℕ) (n : ℕ)
     rw [hfac_eq x, abs_mul]
     exact (mul_le_mul (hf₁_bdd x hx) (hf₂_bdd x hx) (abs_nonneg _) (by norm_num)).trans_eq
       (mul_one 4)
-  have hIco : eVariationOn (fun x : Ico01 ↦ lebesgueCylinderJacobian a n x.1) univ ≤
+  have hIco : eVariationOn (fun x : Ico01 ↦ lebesgueCylinderJacobian a n x.val) univ ≤
       ENNReal.ofReal 6 := by
     rw [eVariationOn_subtype_eq]
     have h1 : eVariationOn (lebesgueCylinderJacobian a n) (Ico (0 : ℝ) 1) ≤
@@ -225,14 +230,14 @@ private lemma lebesgueCylinderJacobian_bv_bound (a : ℕ → ℕ) (n : ℕ)
       rw [Function.comp_id, hid, mul_one] at hcomp
       exact hcomp.trans_eq (by norm_num)
     exact h1.trans h2
-  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ lebesgueCylinderJacobian a n x.1) univ :=
+  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ lebesgueCylinderJacobian a n x.val) univ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top hIco
-  let W : BV01 := ⟨fun x ↦ lebesgueCylinderJacobian a n x.1, hbv_Ico⟩
+  let W : BV01 := ⟨fun x ↦ lebesgueCylinderJacobian a n x.val, hbv_Ico⟩
   refine ⟨W, fun _ ↦ rfl, ?_⟩
   have hsup : W.supNorm ≤ 4 :=
     (BoundedVariationFun.supNorm_le_iff (by norm_num)).mpr fun x ↦ by
       simpa only [Real.norm_eq_abs, W, BoundedVariationFun.mk_apply] using
-        hbdd x.1 (Ico_subset_Icc_self x.2)
+        hbdd x.val (Ico_subset_Icc_self x.property)
   have hvar : W.variation ≤ 6 := by
     rw [BoundedVariationFun.variation_def]
     exact ENNReal.toReal_le_of_le_ofReal (by norm_num) hIco
@@ -494,9 +499,9 @@ private lemma kesten_cylinder_pair_mixing {v : ℕ} (hv : 2 ≤ v)
         fun g' ↦ by
           rw [setIntegral_univ, pow_zero, one_apply_eq_self]
           conv_lhs => rw [← hlift]
-          rw [integral_map measurable_subtype_coe.aemeasurable
+          rw [integral_map measurable_subtypeVal.aemeasurable
             (by rw [hlift]; exact (measurable_extIccGauss _).aestronglyMeasurable)]
-          exact integral_congr_ae (ae_of_all _ fun x ↦ extIccGauss_of_mem_Ico _ x.2)
+          exact integral_congr_ae (ae_of_all _ fun x ↦ extIccGauss_of_mem_Ico _ x.property)
       rw [Finset.sum_congr rfl fun g' _ ↦ hmap g', kestenJointIntegral_def,
         ← mul_assoc, mul_inv_cancel₀ hk_pos.ne', one_mul]
     rw [hI_eq, mul_assoc] at hsum_eq
@@ -616,8 +621,8 @@ theorem exists_abs_measureReal_convDen_pair_mod_sub_le {v : ℕ} (hv : 2 ≤ v) 
         MeasurableSet[tailSigmaAlgebra (m + p + 1)] E →
         ∀ (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}),
           let P := volume.restrict (Set.Ico (0 : ℝ) 1)
-          |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-              Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) -
+          |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+              Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) -
             (1 / (admissibleModPairCard v : ℝ)) * P.real F * P.real E| ≤
             C * θ ^ p * P.real F * P.real E := by
   let P := volume.restrict (Set.Ico (0 : ℝ) 1)
@@ -762,40 +767,40 @@ theorem exists_abs_measureReal_convDen_pair_mod_sub_le {v : ℕ} (hv : 2 ≤ v) 
       _ = (2 * C_cyl + 4) * θ ^ p * P.real (cylinder a m) * P.real (gaussMap^[m + p] ⁻¹' B) := by
           ring
   obtain ⟨T, rfl⟩ := (measurableSet_digitSigmaAlgebra_iff' m F).mp hF
-  let Target : Set ℝ := {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-      Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ (gaussMap^[m + p] ⁻¹' B)
+  let Target : Set ℝ := {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+      Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ (gaussMap^[m + p] ⁻¹' B)
   have hmod_meas : ∀ k c : ℕ, MeasurableSet {x : ℝ | Dynamics.convDen x k % v = c} :=
     fun k c ↦ (measurableSet_singleton c).preimage
       ((Measurable.of_discrete (f := fun q : ℕ ↦ q % v)).comp (measurable_convDen k))
   have hTarget_meas : MeasurableSet Target :=
-    ((hmod_meas (m + p - 1) g.1.1.val).inter (hmod_meas (m + p) g.1.2.val)).inter
+    ((hmod_meas (m + p - 1) g.val.1.val).inter (hmod_meas (m + p) g.val.2.val)).inter
       (hB.preimage (measurable_gaussMap.iterate (m + p)))
-  have h_union_eq : (⋃ w ∈ T, digitAtom m w) = ⋃ w : T, digitAtom m w.1 := by ext x; simp
-  have h_inter_eq : (⋃ w ∈ T, digitAtom m w) ∩ Target = ⋃ w : T, (digitAtom m w.1 ∩ Target) := by
+  have h_union_eq : (⋃ w ∈ T, digitAtom m w) = ⋃ w : T, digitAtom m w.val := by ext x; simp
+  have h_inter_eq : (⋃ w ∈ T, digitAtom m w) ∩ Target = ⋃ w : T, (digitAtom m w.val ∩ Target) := by
     ext x; simp [and_comm]
   have hsum_F :
-      HasSum (fun w : T ↦ P.real (digitAtom m w.1)) (P.real (⋃ w ∈ T, digitAtom m w)) := by
+      HasSum (fun w : T ↦ P.real (digitAtom m w.val)) (P.real (⋃ w ∈ T, digitAtom m w)) := by
     rw [h_union_eq]
     exact hasSum_measureReal_iUnion'
       (fun _ _ hne ↦ pairwise_disjoint_digitAtom m (Subtype.coe_ne_coe.mpr hne))
-      (fun w ↦ measurableSet_digitAtom m w.1)
-  have hsum_FT : HasSum (fun w : T ↦ P.real (digitAtom m w.1 ∩ Target))
+      (fun w ↦ measurableSet_digitAtom m w.val)
+  have hsum_FT : HasSum (fun w : T ↦ P.real (digitAtom m w.val ∩ Target))
       (P.real ((⋃ w ∈ T, digitAtom m w) ∩ Target)) := by
     rw [h_inter_eq]
     exact hasSum_measureReal_iUnion'
       (fun _ _ hne ↦ (pairwise_disjoint_digitAtom m (Subtype.coe_ne_coe.mpr hne)).mono
         inter_subset_left inter_subset_left)
-      (fun w ↦ (measurableSet_digitAtom m w.1).inter hTarget_meas)
+      (fun w ↦ (measurableSet_digitAtom m w.val).inter hTarget_meas)
   let term : T → ℝ := fun w ↦
-    P.real (digitAtom m w.1 ∩ Target) -
-      (1 / (admissibleModPairCard v : ℝ)) * P.real (digitAtom m w.1) *
+    P.real (digitAtom m w.val ∩ Target) -
+      (1 / (admissibleModPairCard v : ℝ)) * P.real (digitAtom m w.val) *
         P.real (gaussMap^[m + p] ⁻¹' B)
   have hsum_diff : HasSum term
       (P.real ((⋃ w ∈ T, digitAtom m w) ∩ Target) -
         (1 / (admissibleModPairCard v : ℝ)) * P.real (⋃ w ∈ T, digitAtom m w) *
           P.real (gaussMap^[m + p] ⁻¹' B)) := by
     have hmul : HasSum
-        (fun w : T ↦ (1 / (admissibleModPairCard v : ℝ)) * P.real (digitAtom m w.1) *
+        (fun w : T ↦ (1 / (admissibleModPairCard v : ℝ)) * P.real (digitAtom m w.val) *
           P.real (gaussMap^[m + p] ⁻¹' B))
         ((1 / (admissibleModPairCard v : ℝ)) * P.real (⋃ w ∈ T, digitAtom m w) *
           P.real (gaussMap^[m + p] ⁻¹' B)) := by
@@ -803,41 +808,41 @@ theorem exists_abs_measureReal_convDen_pair_mod_sub_le {v : ℕ} (hv : 2 ≤ v) 
         (1 / (admissibleModPairCard v : ℝ))
     exact hsum_FT.sub hmul
   have hterm_le : ∀ w : T, |term w| ≤
-      ((2 * C_cyl + 4) * θ ^ p * P.real (gaussMap^[m + p] ⁻¹' B)) * P.real (digitAtom m w.1) := by
+      ((2 * C_cyl + 4) * θ ^ p * P.real (gaussMap^[m + p] ⁻¹' B)) * P.real (digitAtom m w.val) := by
     intro w
-    by_cases hw : ∀ i : Fin m, 1 ≤ w.1 i
-    · let a_w : ℕ → ℕ := fun j ↦ if h : 1 ≤ j ∧ j ≤ m then w.1 ⟨j - 1, by omega⟩ else 1
+    by_cases hw : ∀ i : Fin m, 1 ≤ w.val i
+    · let a_w : ℕ → ℕ := fun j ↦ if h : 1 ≤ j ∧ j ≤ m then w.val ⟨j - 1, by omega⟩ else 1
       have ha_w : ∀ j, 1 ≤ j → j ≤ m → 1 ≤ a_w j := fun j hj1 hjm ↦ by
         dsimp only [a_w]; rw [dite_eq_left ⟨hj1, hjm⟩]; exact hw ⟨j - 1, by omega⟩
-      have hae_atom : (digitAtom m w.1 : Set ℝ) =ᵐ[P] cylinder a_w m := by
-        have hdiff : symmDiff (digitAtom m w.1) (cylinder a_w m) ⊆
+      have hae_atom : (digitAtom m w.val : Set ℝ) =ᵐ[P] cylinder a_w m := by
+        have hdiff : symmDiff (digitAtom m w.val) (cylinder a_w m) ⊆
             (Ico (0 : ℝ) 1)ᶜ ∪ Set.range (Rat.cast : ℚ → ℝ) := by
           intro x hx
           by_cases hx01 : x ∈ Ico (0 : ℝ) 1
           · by_cases hirr : Irrational x
             · exfalso
-              have heq : x ∈ digitAtom m w.1 ↔ x ∈ cylinder a_w m := by
+              have heq : x ∈ digitAtom m w.val ↔ x ∈ cylinder a_w m := by
                 rw [mem_cylinder_iff_of_irrational hx01 hirr ha_w, mem_digitAtom_iff]
                 constructor
                 · intro hd k hk1 hkm
                   dsimp only [a_w]; rw [dite_eq_left ⟨hk1, hkm⟩]
                   simpa [Nat.sub_add_cancel hk1] using hd ⟨k - 1, by omega⟩
                 · intro hc i
-                  have hc' := hc (i.1 + 1) (by omega) i.2
-                  dsimp only [a_w] at hc'; rw [dite_eq_left ⟨by omega, i.2⟩] at hc'
+                  have hc' := hc (i.val + 1) (by omega) i.isLt
+                  dsimp only [a_w] at hc'; rw [dite_eq_left ⟨by omega, i.isLt⟩] at hc'
                   simpa using hc'
               rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> [exact h2 (heq.mp h1); exact h2 (heq.mpr h1)]
             · right; obtain ⟨q, hq⟩ := exists_rat_of_not_irrational hirr; exact ⟨q, hq.symm⟩
           · left; exact hx01
-        have hnull : P (symmDiff (digitAtom m w.1) (cylinder a_w m)) = 0 := by
+        have hnull : P (symmDiff (digitAtom m w.val) (cylinder a_w m)) = 0 := by
           refine measure_mono_null hdiff (measure_union_null ?_ volume_ratCast_Ico_eq_zero)
           rw [Measure.restrict_apply' measurableSet_Ico, compl_inter_self, measure_empty]
         rw [ae_eq_set]
         exact ⟨measure_mono_null (fun _ hx ↦ Or.inl hx) hnull,
           measure_mono_null (fun _ hx ↦ Or.inr hx) hnull⟩
-      have hP_atom : P.real (digitAtom m w.1) = P.real (cylinder a_w m) :=
+      have hP_atom : P.real (digitAtom m w.val) = P.real (cylinder a_w m) :=
         measureReal_congr hae_atom
-      have hP_inter : P.real (digitAtom m w.1 ∩ Target) =
+      have hP_inter : P.real (digitAtom m w.val ∩ Target) =
           P.real (cylinder a_w m ∩ {x | convDenModPair hv x (m + p) = g} ∩
             gaussMap^[m + p] ⁻¹' B) := by
         have hTarget_eq : Target =
@@ -857,25 +862,25 @@ theorem exists_abs_measureReal_convDen_pair_mod_sub_le {v : ℕ} (hv : 2 ≤ v) 
       exact (hcyl_E a_w ha_w).trans_eq (by ring)
     · push Not at hw
       obtain ⟨i, hi⟩ := hw
-      have hi0 : w.1 i = 0 := by omega
-      have hzero : P (digitAtom m w.1) = 0 := by
-        have hsub : digitAtom m w.1 ⊆ (Ico (0 : ℝ) 1)ᶜ ∪ Set.range (Rat.cast : ℚ → ℝ) := by
+      have hi0 : w.val i = 0 := by omega
+      have hzero : P (digitAtom m w.val) = 0 := by
+        have hsub : digitAtom m w.val ⊆ (Ico (0 : ℝ) 1)ᶜ ∪ Set.range (Rat.cast : ℚ → ℝ) := by
           intro x hx
           by_cases hx01 : x ∈ Ico (0 : ℝ) 1
           · right
             have hnot : ¬ Irrational x := fun hirr ↦ by
-              have h1 := (irrational_iff_forall_one_le_cfDigit hx01).mp hirr (i.1 + 1) (by omega)
+              have h1 := (irrational_iff_forall_one_le_cfDigit hx01).mp hirr (i.val + 1) (by omega)
               rw [hx i, hi0] at h1; omega
             obtain ⟨q, hq⟩ := exists_rat_of_not_irrational hnot; exact ⟨q, hq.symm⟩
           · left; exact hx01
         refine measure_mono_null hsub (measure_union_null ?_ volume_ratCast_Ico_eq_zero)
         rw [Measure.restrict_apply' measurableSet_Ico, compl_inter_self, measure_empty]
-      have hzero_inter : P (digitAtom m w.1 ∩ Target) = 0 :=
+      have hzero_inter : P (digitAtom m w.val ∩ Target) = 0 :=
         measure_mono_null inter_subset_left hzero
       simp [term, measureReal_def, hzero, hzero_inter]
   have hsum_maj : HasSum
       (fun w : T ↦ ((2 * C_cyl + 4) * θ ^ p * P.real (gaussMap^[m + p] ⁻¹' B)) *
-        P.real (digitAtom m w.1))
+        P.real (digitAtom m w.val))
       (((2 * C_cyl + 4) * θ ^ p * P.real (gaussMap^[m + p] ⁻¹' B)) *
         P.real (⋃ w ∈ T, digitAtom m w)) :=
     hsum_F.mul_left _
@@ -894,7 +899,7 @@ theorem exists_abs_measureReal_convDen_pair_mod_sub_le {v : ℕ} (hv : 2 ≤ v) 
       _ ≤ ∑' w : T, ‖term w‖ :=
           norm_tsum_le_tsum_norm (by simpa only [Real.norm_eq_abs] using hsum_abs)
       _ ≤ ∑' w : T, ((2 * C_cyl + 4) * θ ^ p * P.real (gaussMap^[m + p] ⁻¹' B)) *
-            P.real (digitAtom m w.1) := by
+            P.real (digitAtom m w.val) := by
           simpa only [Real.norm_eq_abs] using hsum_abs.tsum_le_tsum hterm_le hsum_maj.summable
       _ = (2 * C_cyl + 4) * θ ^ p * P.real (⋃ w ∈ T, digitAtom m w) *
             P.real (gaussMap^[m + p] ⁻¹' B) := by rw [hsum_maj.tsum_eq]; ring
@@ -965,7 +970,7 @@ theorem exists_abs_measureReal_convDen_mod_sub_le {v : ℕ} (hv : 2 ≤ v) :
       _ ≤ (v : ℝ) * max C₁ 1 * P.real F := by gcongr
   · let u' : Fin v := ⟨u % v, Nat.mod_lt u (by omega)⟩
     let S : Finset {p : Fin v × Fin v // p ∈ admissibleModPairs v} :=
-      Finset.univ.filter fun g ↦ g.1.2 = u'
+      Finset.univ.filter fun g ↦ g.val.2 = u'
     have hS_card : (S.card : ℝ) = admissibleModFiberCard v u := by
       have h1 : S.card = ((admissibleModPairs v).filter fun p ↦ p.2 = u').card := by
         dsimp only [S]
@@ -978,11 +983,11 @@ theorem exists_abs_measureReal_convDen_mod_sub_le {v : ℕ} (hv : 2 ≤ v) :
       exact_mod_cast (hS_card ▸ Nat.cast_le (α := ℝ).mpr this)
     have hpart_ae :
         P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p) % v = u % v} ∩ E) =
-          ∑ g ∈ S, P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-            Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) := by
+          ∑ g ∈ S, P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+            Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) := by
       have hset_eq : (F ∩ {x : ℝ | Dynamics.convDen x (m + p) % v = u % v} ∩ E) =
-          ⋃ g ∈ S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-            Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) := by
+          ⋃ g ∈ S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+            Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) := by
         ext x; simp only [mem_inter_iff, mem_ofPred_eq, mem_iUnion, exists_prop, S,
           Finset.mem_filter, Finset.mem_univ, true_and]
         constructor
@@ -994,15 +999,15 @@ theorem exists_abs_measureReal_convDen_mod_sub_le {v : ℕ} (hv : 2 ≤ v) :
         · rintro ⟨g, hg2, ⟨⟨hxF, _, hx2⟩, hxE⟩⟩
           refine ⟨⟨hxF, ?_⟩, hxE⟩
           rw [hx2, hg2]
-      have hU_eq : (⋃ g ∈ S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-            Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E)) =
-          ⋃ g : S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.1.val ∧
-            Dynamics.convDen x (m + p) % v = g.1.1.2.val} ∩ E) := by
+      have hU_eq : (⋃ g ∈ S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+            Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E)) =
+          ⋃ g : S, (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.val.1.val ∧
+            Dynamics.convDen x (m + p) % v = g.val.val.2.val} ∩ E) := by
         ext x; simp only [mem_iUnion, Subtype.exists, exists_prop]
       rw [hset_eq, hU_eq, measureReal_iUnion_fintype]
       · exact Finset.sum_attach S fun g ↦
-          P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-            Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E)
+          P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+            Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E)
       · intro g₁ g₂ hne; rw [Function.onFun, Set.disjoint_left]
         intro x ⟨⟨_, h1a, h1b⟩, _⟩ ⟨⟨_, h2a, h2b⟩, _⟩
         apply hne; apply Subtype.ext; apply Subtype.ext; apply Prod.ext
@@ -1014,19 +1019,19 @@ theorem exists_abs_measureReal_convDen_mod_sub_le {v : ℕ} (hv : 2 ≤ v) :
         have hmod_meas : ∀ k c : ℕ, MeasurableSet {x : ℝ | Dynamics.convDen x k % v = c} :=
           fun k c ↦ (measurableSet_singleton c).preimage
             ((Measurable.of_discrete (f := fun q : ℕ ↦ q % v)).comp (measurable_convDen k))
-        exact (hF_b.inter ((hmod_meas (m + p - 1) g.1.1.1.val).inter
-          (hmod_meas (m + p) g.1.1.2.val))).inter hE_b
+        exact (hF_b.inter ((hmod_meas (m + p - 1) g.val.val.1.val).inter
+          (hmod_meas (m + p) g.val.val.2.val))).inter hE_b
     rw [hpart_ae]
     have hsum_target :
         ((admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ)) * P.real F * P.real E =
           ∑ _g ∈ S, (1 / (admissibleModPairCard v : ℝ)) * P.real F * P.real E := by
       rw [Finset.sum_const, nsmul_eq_mul, hS_card]; ring
     rw [hsum_target, ← Finset.sum_sub_distrib]
-    calc |∑ g ∈ S, (P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-              Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) -
+    calc |∑ g ∈ S, (P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+              Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) -
             (1 / (admissibleModPairCard v : ℝ)) * P.real F * P.real E)|
-        ≤ ∑ g ∈ S, |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-              Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) -
+        ≤ ∑ g ∈ S, |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+              Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) -
             (1 / (admissibleModPairCard v : ℝ)) * P.real F * P.real E| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _g ∈ S, C₁ * θ ^ p * P.real F * P.real E :=
@@ -1138,8 +1143,8 @@ theorem exists_kesten_szusz_congruence_mixing {v : ℕ} (hv : 2 ≤ v) :
           MeasurableSet[tailSigmaAlgebra (m + p + 1)] E →
           ∀ (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}),
             let P := volume.restrict (Set.Ico (0 : ℝ) 1)
-            |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.1.1.val ∧
-                Dynamics.convDen x (m + p) % v = g.1.2.val} ∩ E) -
+            |P.real (F ∩ {x : ℝ | Dynamics.convDen x (m + p - 1) % v = g.val.1.val ∧
+                Dynamics.convDen x (m + p) % v = g.val.2.val} ∩ E) -
               (1 / (admissibleModPairCard v : ℝ)) * P.real F * P.real E| ≤
               C * θ ^ p * P.real F * P.real E) ∧
       (∀ (m p : ℕ) ⦃F E : Set ℝ⦄, MeasurableSet[digitSigmaAlgebra m] F →

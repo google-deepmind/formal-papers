@@ -5,7 +5,10 @@ public import PaperLib.Geometry.MeasureTheory.TangentialDerivative.Basic
 import PaperLib.Geometry.MeasureTheory.ApproximateTangent.Uniqueness
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.FDeriv.ImageCone
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
@@ -464,12 +467,12 @@ private lemma exists_measurable_ae_eq_of_patch_cover {E α : Type*} [EMetricSpac
   classical
   choose g_n hgn_m hgn_ae using hpiece
   let S_all : Set E := ⋃ n, S n
-  have hindex (x : S_all) : ∃ n, (x : E) ∈ S n := mem_iUnion.mp x.2
-  let F_sel : S_all → α := fun x ↦ g_n (Nat.find (hindex x)) x.1
+  have hindex (x : S_all) : ∃ n, (x : E) ∈ S n := mem_iUnion.mp x.property
+  let F_sel : S_all → α := fun x ↦ g_n (Nat.find (hindex x)) x.val
   have hF_meas : Measurable F_sel := Measurable.find
-    (fun n ↦ (hgn_m n).comp measurable_subtype_coe)
-    (fun n ↦ (hSm n).preimage measurable_subtype_coe) hindex
-  obtain ⟨G, hGm, hG_ext⟩ := (MeasurableEmbedding.subtype_coe (MeasurableSet.iUnion hSm))
+    (fun n ↦ (hgn_m n).comp measurable_subtypeVal)
+    (fun n ↦ (hSm n).preimage measurable_subtypeVal) hindex
+  obtain ⟨G, hGm, hG_ext⟩ := (MeasurableEmbedding.subtypeVal (MeasurableSet.iUnion hSm))
     |>.exists_measurable_extend hF_meas fun _ ↦ ⟨default⟩
   refine ⟨G, hGm, ?_⟩
   rw [Filter.EventuallyEq, ae_restrict_iff'₀ hMm]
@@ -633,9 +636,9 @@ theorem exists_measurable_ae_eq_approxTangentialFDeriv {k : ℕ} {M : Set E}
   obtain ⟨ψ, hLipψ, hψ_eq⟩ := hfφ.extend_finite_dimension
   have he := (hLip n).continuous.continuousOn.measurableEmbedding (hBm n)
     (injOn_iff_injective.mpr (hAnti n).injective)
-  let α : B n → E →L[ℝ] F := fun u ↦ (fderiv ℝ ψ u.1).comp (pinvCLM (fderiv ℝ (φ n) u.1))
+  let α : B n → E →L[ℝ] F := fun u ↦ (fderiv ℝ ψ u.val).comp (pinvCLM (fderiv ℝ (φ n) u.val))
   have hα_meas : Measurable α := (measurable_clm_comp (measurable_fderiv ℝ ψ)
-    ((measurable_pinvCLM k).comp (measurable_fderiv ℝ (φ n)))).comp measurable_subtype_coe
+    ((measurable_pinvCLM k).comp (measurable_fderiv ℝ (φ n)))).comp measurable_subtypeVal
   obtain ⟨D_n, hDn_m, hDn_eq⟩ := he.exists_measurable_extend (g := α) hα_meas (fun _ ↦ ⟨0⟩)
   refine ⟨D_n, hDn_m, ae_image_of_ae_param (hLip n) ?_⟩
   refine (ae_fderiv_eq_approxTangentialFDeriv_comp_of_lipschitzWith_eqOn hM hMm hf (hBm n)
@@ -692,11 +695,11 @@ theorem aemeasurable_approxTangentialJacobian {k : ℕ} {M : Set E}
   obtain ⟨ψ, hLipψ, hψ_eq⟩ := hfφ.extend_finite_dimension
   have he := (hLip n).continuous.continuousOn.measurableEmbedding (hBm n)
     (injOn_iff_injective.mpr (hAnti n).injective)
-  let β : B n → ℝ := fun u ↦ (fderiv ℝ ψ u.1).normDet / (fderiv ℝ (φ n) u.1).normDet
+  let β : B n → ℝ := fun u ↦ (fderiv ℝ ψ u.val).normDet / (fderiv ℝ (φ n) u.val).normDet
   have hβ_m : Measurable β :=
     ((ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ ψ)).div
       (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ (φ n)))).comp
-      measurable_subtype_coe
+      measurable_subtypeVal
   obtain ⟨J_n, hJn_m, hJn_eq⟩ := he.exists_measurable_extend (g := β) hβ_m (fun _ ↦ ⟨0⟩)
   refine ⟨J_n, hJn_m, ae_image_of_ae_param (hLip n) ?_⟩
   refine (ae_fderiv_eq_approxTangentialFDeriv_comp_of_lipschitzWith_eqOn hM hMm hf (hBm n)

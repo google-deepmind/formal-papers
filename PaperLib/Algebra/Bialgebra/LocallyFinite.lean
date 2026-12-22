@@ -108,9 +108,9 @@ theorem of_mulEquiv {N : Type*} [Monoid N] [Monoid.IsLocallyFinite M]
       rw [← Set.image_comp]
       simp
     let φ : Submonoid.closure (e.symm '' s) → Submonoid.closure s := fun x ↦
-      ⟨e x.1, hmap ▸ ⟨x.1, x.2, rfl⟩⟩
+      ⟨e x.val, hmap ▸ ⟨x.val, x.property, rfl⟩⟩
     have hsurj : Function.Surjective φ := fun y ↦ by
-      have hy : y.1 ∈ (Submonoid.closure (e.symm '' s)).map (e : M →* N) := hmap.symm ▸ y.2
+      have hy : y.val ∈ (Submonoid.closure (e.symm '' s)).map (e : M →* N) := hmap.symm ▸ y.property
       obtain ⟨x, hx, hxy⟩ := Submonoid.mem_map.mp hy
       exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
     exact Finite.of_surjective φ hsurj
@@ -143,13 +143,13 @@ theorem Monoid.isLocallyFinite_iff_groupIsLocallyFinite {G : Type u} [Group G] :
     let H : Subgroup G := { N with inv_mem' := hinv }
     have hle : Subgroup.closure s ≤ H :=
       (Subgroup.closure_le H).mpr fun g hg ↦ Submonoid.subset_closure (Or.inl hg)
-    exact Finite.of_injective (fun x : Subgroup.closure s ↦ (⟨x.1, hle x.2⟩ : N))
+    exact Finite.of_injective (fun x : Subgroup.closure s ↦ (⟨x.val, hle x.property⟩ : N))
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   · have hfin : Finite (Subgroup.closure s) := hG.finite_closure s hs
     have hle : Submonoid.closure s ≤ (Subgroup.closure s).toSubmonoid :=
       Submonoid.closure_le.mpr Subgroup.subset_closure
     exact Finite.of_injective
-      (fun x : Submonoid.closure s ↦ (⟨x.1, hle x.2⟩ : Subgroup.closure s))
+      (fun x : Submonoid.closure s ↦ (⟨x.val, hle x.property⟩ : Subgroup.closure s))
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
 
 namespace Monoid.IsLocallyFinite
@@ -254,11 +254,12 @@ theorem of_algEquiv {B : Type*} [Semiring B] [Algebra R B] [Algebra.IsLocallyFin
       rw [← Set.image_comp]
       simp
     let φ : Algebra.adjoin R (e.symm '' s) →ₗ[R] Algebra.adjoin R s :=
-      { toFun := fun x ↦ ⟨e x.1, hmap ▸ ⟨x.1, x.2, rfl⟩⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add e x.1 y.1)
-        map_smul' := fun r x ↦ Subtype.ext (map_smul e r x.1) }
+      { toFun := fun x ↦ ⟨e x.val, hmap ▸ ⟨x.val, x.property, rfl⟩⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add e x.val y.val)
+        map_smul' := fun r x ↦ Subtype.ext (map_smul e r x.val) }
     have hsurj : Function.Surjective φ := fun y ↦ by
-      have hy : y.1 ∈ (Algebra.adjoin R (e.symm '' s)).map (e : A →ₐ[R] B) := hmap.symm ▸ y.2
+      have hy : y.val ∈ (Algebra.adjoin R (e.symm '' s)).map (e : A →ₐ[R] B) :=
+          hmap.symm ▸ y.property
       obtain ⟨x, hx, hxy⟩ := Subalgebra.mem_map.mp hy
       exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
     exact Module.Finite.of_surjective φ hsurj
@@ -314,9 +315,9 @@ theorem of_injective [IsNoetherianRing R] {B : Type w} [Ring B] [Algebra R B]
     have hNoeth : IsNoetherian R T := isNoetherian_of_isNoetherianRing_of_finite R T
     have hmap : (Algebra.adjoin R s).map f = T := AlgHom.map_adjoin f s
     let g : Algebra.adjoin R s →ₗ[R] T :=
-      { toFun := fun x ↦ ⟨f x.1, hmap ▸ ⟨x.1, x.2, rfl⟩⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1)
-        map_smul' := fun r x ↦ Subtype.ext (map_smul f r x.1) }
+      { toFun := fun x ↦ ⟨f x.val, hmap ▸ ⟨x.val, x.property, rfl⟩⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val)
+        map_smul' := fun r x ↦ Subtype.ext (map_smul f r x.val) }
     have hginj : Function.Injective g := fun x y hxy ↦
       Subtype.ext (hf (Subtype.mk.inj hxy))
     exact Module.Finite.of_injective g hginj
@@ -418,22 +419,22 @@ theorem Monoid.isLocallyFinite_of_monoidAlgebra (R : Type u) [CommSemiring R] [N
     let A : Subalgebra R (MonoidAlgebra R M) := Algebra.adjoin R s
     have hAfin : Module.Finite R A := Algebra.IsLocallyFinite.finite_adjoin s (hT.image _)
     obtain ⟨G, hG⟩ := Module.Finite.fg_top (R := R) (M := A)
-    let U : Finset M := G.biUnion fun g ↦ (g.1 : MonoidAlgebra R M).coeff.support
+    let U : Finset M := G.biUnion fun g ↦ (g.val : MonoidAlgebra R M).coeff.support
     have hsupp : ∀ p ∈ A, p.coeff.support ⊆ U := fun p hp ↦ by
       have hp' : (⟨p, hp⟩ : A) ∈ Submodule.span R (G : Set A) := by rw [hG]; trivial
-      have hsub : ∀ q : A, q ∈ Submodule.span R (G : Set A) → q.1.coeff.support ⊆ U :=
+      have hsub : ∀ q : A, q ∈ Submodule.span R (G : Set A) → q.val.coeff.support ⊆ U :=
         fun q hq ↦ by
-          refine Submodule.span_induction (p := fun q _ ↦ q.1.coeff.support ⊆ U)
+          refine Submodule.span_induction (p := fun q _ ↦ q.val.coeff.support ⊆ U)
             (fun g hg m hm ↦ Finset.mem_biUnion.mpr ⟨g, hg, hm⟩)
             (by simp)
             (fun x y _ _ hx hy m hm ↦ by
-              change m ∈ (x.1 + y.1).coeff.support at hm
+              change m ∈ (x.val + y.val).coeff.support at hm
               rw [MonoidAlgebra.coeff_add] at hm
               rcases Finset.mem_union.mp (Finsupp.support_add hm) with hmx | hmy
               · exact hx hmx
               · exact hy hmy)
             (fun r x _ hx m hm ↦ by
-              change m ∈ (r • x.1).coeff.support at hm
+              change m ∈ (r • x.val).coeff.support at hm
               rw [MonoidAlgebra.coeff_smul] at hm
               exact hx (Finsupp.support_smul hm)) hq
       exact hsub ⟨p, hp⟩ hp'
@@ -558,7 +559,7 @@ theorem closureFinset_def (T : Finset B) :
 theorem subset_closureFinset (T : Finset B) : (T : Set B) ⊆ (closureFinset K T : Set B) := by
   intro b hb
   rw [SetLike.mem_coe, ← mem_toSubmodule, closureFinset_def, sInf_toSubmodule, Submodule.mem_iInf]
-  exact fun D ↦ D.2 hb
+  exact fun D ↦ D.property hb
 
 /-- Universal minimality of `Subcoalgebra.closureFinset`. -/
 @[simp, grind =]
@@ -585,8 +586,8 @@ instance instFiniteDimensionalToSubmoduleClosureFinset (T : Finset B) :
 instance instModuleFiniteClosureFinset (T : Finset B) :
     Module.Finite K (closureFinset K T) := by
   let e : (closureFinset K T).toSubmodule ≃ₗ[K] closureFinset K T :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -648,9 +649,9 @@ instance instFiniteTypeFgClosure (T : Finset B) : Algebra.FiniteType K (fgClosur
     rw [← coe_toSubalgebra, ← hG]
     exact Algebra.subset_adjoin
   let G' : Finset (fgClosure K T) := G.attach.map
-    ⟨fun x ↦ ⟨x.1, hsub x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hsub x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   refine ⟨⟨G', eq_top_iff.mpr fun x _ ↦ ?_⟩⟩
-  have hx : (x : B) ∈ Algebra.adjoin K (G : Set B) := by rw [hG]; exact x.2
+  have hx : (x : B) ∈ Algebra.adjoin K (G : Set B) := by rw [hG]; exact x.property
   have hmap : (Algebra.adjoin K (G' : Set (fgClosure K T))).map (fgClosure K T).val =
       Algebra.adjoin K (G : Set B) := by
     rw [AlgHom.map_adjoin]
@@ -658,7 +659,7 @@ instance instFiniteTypeFgClosure (T : Finset B) : Algebra.FiniteType K (fgClosur
     ext b
     simp only [G', Finset.coe_map, Finset.coe_attach, Set.image_image,
       Set.mem_image, Set.mem_univ, true_and, val_apply]
-    exact ⟨fun ⟨a, hab⟩ ↦ hab ▸ a.2, fun hb ↦ ⟨⟨b, hb⟩, rfl⟩⟩
+    exact ⟨fun ⟨a, hab⟩ ↦ hab ▸ a.property, fun hb ↦ ⟨⟨b, hb⟩, rfl⟩⟩
   obtain ⟨y, hy, hyx⟩ := Subalgebra.mem_map.mp (hmap ▸ hx)
   rw [val_apply] at hyx
   have hxy : y = x := Subtype.ext hyx
@@ -700,8 +701,8 @@ instance instFiniteDimensionalFgClosure [Algebra.IsLocallyFinite K B] (T : Finse
   have hfin : Module.Finite K (fgClosure K T).toSubalgebra :=
     Algebra.IsLocallyFinite.finite_of_fg (fg_toSubalgebra_fgClosure K T)
   let e : (fgClosure K T).toSubalgebra ≃ₗ[K] fgClosure K T :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -801,7 +802,7 @@ theorem IsHopfSubbialgebra.of_finiteDimensional (S : Subbialgebra K H) [FiniteDi
   have hx' := LinearMap.congr_fun (congrArg ofConv heq) ⟨x, hx⟩
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, val_apply] at hx'
   rw [hx']
-  exact (τ ⟨x, hx⟩).2
+  exact (τ ⟨x, hx⟩).property
 
 /-- Every finite-dimensional subbialgebra `S` of a `K`-Hopf algebra `H` admits an intrinsic
 two-sided antipode. -/
@@ -820,11 +821,11 @@ theorem IsHopfSubbialgebra.of_isLocallyFinite (S : Subbialgebra K H) [Algebra.Is
   let T : Subbialgebra K H := S₀.map S.subtypeBialgHom
   have hfinT : FiniteDimensional K T := by
     let φ : S₀ →ₗ[K] T :=
-      { toFun := fun y ↦ ⟨S.subtypeBialgHom y.1, mem_map.mpr ⟨y.1, y.2, rfl⟩⟩
-        map_add' := fun a b ↦ Subtype.ext (map_add S.subtypeBialgHom a.1 b.1)
-        map_smul' := fun r a ↦ Subtype.ext (map_smul S.subtypeBialgHom r a.1) }
+      { toFun := fun y ↦ ⟨S.subtypeBialgHom y.val, mem_map.mpr ⟨y.val, y.property, rfl⟩⟩
+        map_add' := fun a b ↦ Subtype.ext (map_add S.subtypeBialgHom a.val b.val)
+        map_smul' := fun r a ↦ Subtype.ext (map_smul S.subtypeBialgHom r a.val) }
     have hφsurj : Function.Surjective φ := fun z ↦ by
-      obtain ⟨y, hy, hyz⟩ := mem_map.mp z.2
+      obtain ⟨y, hy, hyz⟩ := mem_map.mp z.property
       exact ⟨⟨y, hy⟩, Subtype.ext hyz⟩
     exact Module.Finite.of_surjective φ hφsurj
   have hTHopf : T.IsHopfSubbialgebra := IsHopfSubbialgebra.of_finiteDimensional T
@@ -834,7 +835,7 @@ theorem IsHopfSubbialgebra.of_isLocallyFinite (S : Subbialgebra K H) [Algebra.Is
   have hTS : T ≤ S := fun _ ha ↦ by
     obtain ⟨y, _, rfl⟩ := mem_map.mp ha
     rw [S.subtypeBialgHom_apply]
-    exact y.2
+    exact y.property
   exact hTS ((T.isHopfSubbialgebra_iff.mp hTHopf) hxT)
 
 /-- Every locally finite subbialgebra `S` of a `K`-Hopf algebra `H` admits an intrinsic two-sided

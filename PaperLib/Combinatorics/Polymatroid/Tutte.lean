@@ -28,6 +28,12 @@ bridges, symmetries, and `[Nontrivial α]` separating witnesses.
   `BasePolymatroid.exteriorPolyOrd`, `BasePolymatroid.isInternallyActive_iff_exists_isTight_sdiff`,
   `BasePolymatroid.isExternallyActive_iff_exists_isTight`, `BasePolymatroid.tuttePolyOrd_congr`,
   `BasePolymatroid.tuttePoly`, `BasePolymatroid.interiorPoly`, `BasePolymatroid.exteriorPoly`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

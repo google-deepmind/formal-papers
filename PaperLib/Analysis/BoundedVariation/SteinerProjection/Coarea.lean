@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Geometry.MeasureTheory.TangentialDerivative.Basic
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.GaussGreen
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.Rectifiability
@@ -58,6 +61,11 @@ projection and slicing foundations for sets of finite perimeter:
   `MeasureTheory.mem_goodSteinerDirections_iff_forall_null_preimage`.
 - `MeasureTheory.mem_goodSteinerDirections_ball`,
   `MeasureTheory.not_mem_goodSteinerDirections_halfSpace_fin2`.
+
+## References
+
+* Youjiang Lin, *The Petty projection inequality for sets of finite perimeter*, arXiv:2102.07103
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +127,7 @@ private lemma det_id_sub_rankOne {W : Type*} [NormedAddCommGroup W] [InnerProduc
       rw [show (e.toLinearEquiv.symm : W → (ℝ ∙ u₀)ᗮ × ℝ) (e (y, t)) = (y, t) from hsymm]
       have hy_u : ⟪u, (y : W)⟫ = 0 := by
         have h1 : ⟪u₀, (y : W)⟫ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
         have h2 : u = ‖u‖ • u₀ := by simp [u₀, smul_smul, mul_inv_cancel₀ hu_pos.ne']
         rw [h2, real_inner_smul_left, h1, mul_zero]
       have hu_u₀ : ⟪u, u₀⟫ = ‖u‖ := by
@@ -291,9 +299,7 @@ private lemma setLIntegral_fiber_eq_count {e : E} (he : ‖e‖ = 1) {M : Set E}
       constructor
       · rintro ⟨htA, htM⟩
         refine ⟨htA, htM, ?_⟩
-        simp [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-          Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-            (Submodule.mem_span_singleton_self e)]
+        simp
       · rintro ⟨htA, htM, _⟩; exact ⟨htA, htM⟩
     have himg : (fun t : ℝ ↦ (x' : E) + t • e) ''
         ((fun t : ℝ ↦ (x' : E) + t • e) ⁻¹'
@@ -800,7 +806,7 @@ private lemma euclideanHausdorffMeasure_sphere_inter_orthogonal_eq_zero {ν : E}
         simpa [mem_sphere_zero_iff_norm] using huS
       · rintro ⟨w, hwS, rfl⟩
         exact ⟨by simpa [mem_sphere_zero_iff_norm] using hwS,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2⟩
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property⟩
     rw [himg, euclideanHausdorffMeasure_image_eq_of_dist_eq
       (fun x _ y _ ↦ K.subtypeₗᵢ.isometry.dist_eq x y)]
     have hlt : finrank ℝ K - 1 < finrank ℝ E - 1 := by
@@ -1068,9 +1074,7 @@ theorem euclideanHausdorffMeasure_verticalReducedBoundary_inter_preimage_eq_zero
         fun y _ ↦ ?_
       have hnot : (x' : E) + y • e ∉ R ∩ π ⁻¹' V := fun hmem ↦ by
         have hπ : π ((x' : E) + y • e) = x' := by
-          simp [π, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-            Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-              (Submodule.mem_span_singleton_self e)]
+          simp [π]
         exact hx'.2 (hπ ▸ hmem.2)
       simp [g, hnot]
     exact hlhs.symm.trans (hco.trans hrhs)
@@ -1145,13 +1149,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 Steiner direction for every open ball `Metric.ball c r` with `r > 0`. -/
 theorem mem_goodSteinerDirections_ball {e : E} (he : ‖e‖ = 1) (c : E) {r : ℝ} (hr : 0 < r) :
     e ∈ goodSteinerDirections (ball c r) := by
-  have h1 : 1 ≤ finrank ℝ E := one_le_finrank_of_norm_eq_one he
   refine ⟨mem_sphere_zero_iff_norm.mpr he, ?_⟩
   have hsub : verticalReducedBoundary (ball c r) e ⊆
       (fun u : E ↦ c + r • u) '' (sphere (0 : E) 1 ∩ {u : E | ⟪u, e⟫ = 0}) := by
     intro x ⟨hxR, hx0⟩
-    rw [reducedBoundary_ball h1 c hr] at hxR
-    rw [outerNormal_ball_eq_of_mem_sphere h1 hr hxR, real_inner_smul_right,
+    rw [reducedBoundary_ball hr] at hxR
+    rw [outerNormal_ball hr hxR, real_inner_smul_right,
       mul_eq_zero] at hx0
     have hinner0 : ⟪x - c, e⟫ = 0 := by
       rw [real_inner_comm]

@@ -55,6 +55,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Computation in Mathematics **10**, Springer, Berlin, 2003, `doi:10.1007/978-3-662-05355-3`.
 * J. Bochnak, M. Coste, and M.-F. Roy, *Real Algebraic Geometry*, Ergebnisse der Mathematik und
   ihrer Grenzgebiete (3) **36**, Springer, Berlin, 1998, `doi:10.1007/978-3-662-03718-8`.
+* Théophile Dolmaire, Eleni Hübner-Rosenau, *One-dimensional inelastic collapse of four
+  particles: asymmetric collision sequences and spherical billiard reduction*, arXiv:2411.10324
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

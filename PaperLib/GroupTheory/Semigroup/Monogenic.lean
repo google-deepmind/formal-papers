@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Data.PNat.Basic
 public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Algebra.Group.TypeTags.Finite
@@ -22,6 +23,11 @@ period-one equivalences.
   monogenic index/period, modular reduction, unique idempotent, and universal finite model.
 - `Semigroup.IsPeriodic`, `Semigroup.IsSubgroupSet`, `Semigroup.IsAperiodic`:
   periodic semigroups, subgroup sets, unconditional and Schützenberger characterizations.
+
+## References
+
+* Pedro A. García-Sánchez, Salvatore Tringali, *Semigroups of ideals and isomorphism problems*,
+  arXiv:2410.15622 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,8 +211,8 @@ theorem finite_closure_singleton_iff_not_injective_ppow {S : Type*} [Semigroup S
   obtain ⟨m, r, hmr⟩ := exists_ppow_eq_add_of_not_injective hnot
   have hm_pos := m.pos; have hr_pos := r.pos
   refine Finite.of_surjective
-    (fun i : Fin ((m : ℕ) + (r : ℕ) - 1) ↦ (⟨ppow x ⟨i.1 + 1, Nat.succ_pos i.1⟩,
-      mem_closure_singleton_iff_exists_ppow.mpr ⟨⟨i.1 + 1, Nat.succ_pos i.1⟩, rfl⟩⟩ :
+    (fun i : Fin ((m : ℕ) + (r : ℕ) - 1) ↦ (⟨ppow x ⟨i.val + 1, Nat.succ_pos i.val⟩,
+      mem_closure_singleton_iff_exists_ppow.mpr ⟨⟨i.val + 1, Nat.succ_pos i.val⟩, rfl⟩⟩ :
       ↥(Subsemigroup.closure ({x} : Set S)))) ?_
   rintro ⟨y, hy⟩
   obtain ⟨n, rfl⟩ := mem_closure_singleton_iff_exists_ppow.mp hy
@@ -226,10 +232,10 @@ theorem finite_closure_singleton_iff_not_injective_ppow {S : Type*} [Semigroup S
       rw [PNat.add_coe, PNat.mul_coe, PNat.mk_coe, PNat.mk_coe]
       have hcomm := Nat.mul_comm (d / (r : ℕ)) (r : ℕ); omega)
     let idx : Fin ((m : ℕ) + (r : ℕ) - 1) := ⟨((m : ℕ) + d % (r : ℕ)) - 1, by omega⟩
-    have hidx : (⟨idx.1 + 1, Nat.succ_pos idx.1⟩ : ℕ+) = k :=
+    have hidx : (⟨idx.val + 1, Nat.succ_pos idx.val⟩ : ℕ+) = k :=
       PNat.eq (by dsimp [idx]; rw [PNat.mk_coe]; omega)
     refine ⟨idx, Subtype.ext ?_⟩
-    change ppow x ⟨idx.1 + 1, Nat.succ_pos idx.1⟩ = ppow x n
+    change ppow x ⟨idx.val + 1, Nat.succ_pos idx.val⟩ = ppow x n
     have hmk : m ≤ k := (PNat.coe_le_coe _ _).mp (by rw [PNat.mk_coe]; omega)
     rw [hidx, ← hkq, ppow_add_mul_eq_of_le hmr hmk q]
 
@@ -419,24 +425,25 @@ instance instFintype (m r : ℕ+) : Fintype (FinMonogenic m r) :=
 /-- Commutative semigroup structure on `Semigroup.FinMonogenic m r` given by
 clamping-and-modular-reduction of $a + b + 1$. -/
 instance instCommSemigroup (m r : ℕ+) : CommSemigroup (FinMonogenic m r) where
-  mul a b := ⟨⟨finMonogenicClamp m r (a.val.1 + b.val.1 + 1), finMonogenicClamp_lt m r _⟩⟩
+  mul a b := ⟨⟨finMonogenicClamp m r (a.val.val + b.val.val + 1), finMonogenicClamp_lt m r _⟩⟩
   mul_assoc a b c := FinMonogenic.ext (Fin.ext (by
-    change finMonogenicClamp m r (finMonogenicClamp m r (a.val.1 + b.val.1 + 1) + c.val.1 + 1) =
-      finMonogenicClamp m r (a.val.1 + finMonogenicClamp m r (b.val.1 + c.val.1 + 1) + 1)
-    have h1 : finMonogenicClamp m r (a.val.1 + b.val.1 + 1) + c.val.1 + 1 =
-        finMonogenicClamp m r (a.val.1 + b.val.1 + 1) + (c.val.1 + 1) := by omega
-    have h2 : a.val.1 + finMonogenicClamp m r (b.val.1 + c.val.1 + 1) + 1 =
-        finMonogenicClamp m r (b.val.1 + c.val.1 + 1) + (a.val.1 + 1) := by omega
+    change finMonogenicClamp m r (finMonogenicClamp m r (a.val.val + b.val.val + 1) + c.val.val +
+      1) =
+      finMonogenicClamp m r (a.val.val + finMonogenicClamp m r (b.val.val + c.val.val + 1) + 1)
+    have h1 : finMonogenicClamp m r (a.val.val + b.val.val + 1) + c.val.val + 1 =
+        finMonogenicClamp m r (a.val.val + b.val.val + 1) + (c.val.val + 1) := by omega
+    have h2 : a.val.val + finMonogenicClamp m r (b.val.val + c.val.val + 1) + 1 =
+        finMonogenicClamp m r (b.val.val + c.val.val + 1) + (a.val.val + 1) := by omega
     rw [h1, h2, finMonogenicClamp_add, finMonogenicClamp_add]; congr 1; omega))
   mul_comm a b := FinMonogenic.ext (Fin.ext (by
-    change finMonogenicClamp m r (a.val.1 + b.val.1 + 1) =
-      finMonogenicClamp m r (b.val.1 + a.val.1 + 1)
+    change finMonogenicClamp m r (a.val.val + b.val.val + 1) =
+      finMonogenicClamp m r (b.val.val + a.val.val + 1)
     congr 1; omega))
 
 end FinMonogenic
 /-- Coordinate formula for multiplication in `Semigroup.FinMonogenic m r`. -/
 @[simp] theorem FinMonogenic.val_mul {m r : ℕ+} (a b : FinMonogenic m r) :
-    (a * b).val.1 = finMonogenicClamp m r (a.val.1 + b.val.1 + 1) := rfl
+    (a * b).val.val = finMonogenicClamp m r (a.val.val + b.val.val + 1) := rfl
 
 /-- Exact cardinality of `Semigroup.FinMonogenic m r`: $|M(m, r)| = m + r - 1$. -/
 @[simp] theorem card_finMonogenic (m r : ℕ+) :
@@ -454,21 +461,22 @@ def FinMonogenic.gen {m r : ℕ+} : FinMonogenic m r :=
 
 /-- Coordinate value of `Semigroup.FinMonogenic.gen`. -/
 @[simp] theorem FinMonogenic.val_gen {m r : ℕ+} :
-    (FinMonogenic.gen (m := m) (r := r)).val.1 = 0 := rfl
+    (FinMonogenic.gen (m := m) (r := r)).val.val = 0 := rfl
 
 /-- Positive integer exponent `a.val.1 + 1 : ℕ+` corresponding to `a : FinMonogenic m r`. -/
-def FinMonogenic.toPNat {m r : ℕ+} (a : FinMonogenic m r) : ℕ+ := ⟨a.val.1 + 1, Nat.succ_pos _⟩
+def FinMonogenic.toPNat {m r : ℕ+} (a : FinMonogenic m r) : ℕ+ := ⟨a.val.val + 1, Nat.succ_pos _⟩
 
 /-- Coercion of `Semigroup.FinMonogenic.toPNat` to `ℕ`. -/
 @[simp] theorem FinMonogenic.coe_toPNat {m r : ℕ+} (a : FinMonogenic m r) :
-    (a.toPNat : ℕ) = a.val.1 + 1 := rfl
+    (a.toPNat : ℕ) = a.val.val + 1 := rfl
 
 /-- Exponent of `Semigroup.FinMonogenic.gen` is `1`. -/
 @[simp] theorem FinMonogenic.toPNat_gen {m r : ℕ+} :
     (FinMonogenic.gen (m := m) (r := r)).toPNat = 1 := PNat.eq rfl
 
 private lemma FinMonogenic.val_ppow_gen (m r : ℕ+) (n : ℕ+) :
-    (ppow (FinMonogenic.gen (m := m) (r := r)) n).val.1 = finMonogenicClamp m r ((n : ℕ) - 1) := by
+    (ppow (FinMonogenic.gen (m := m) (r :=
+      r)) n).val.val = finMonogenicClamp m r ((n : ℕ) - 1) := by
   induction n using PNat.recOn with
   | one =>
     rw [ppow_one, FinMonogenic.val_gen, PNat.one_coe]
@@ -482,7 +490,7 @@ private lemma FinMonogenic.ppow_gen_toPNat {m r : ℕ+} (a : FinMonogenic m r) :
     ppow (FinMonogenic.gen (m := m) (r := r)) a.toPNat = a := by
   ext
   rw [FinMonogenic.val_ppow_gen, FinMonogenic.coe_toPNat, Nat.add_sub_cancel,
-    finMonogenicClamp_eq_self a.val.2]
+    finMonogenicClamp_eq_self a.val.isLt]
 
 /-- Every `Semigroup.FinMonogenic m r` is monogenic, generated by `FinMonogenic.gen`. -/
 theorem isMonogenic_finMonogenic (m r : ℕ+) : IsMonogenic (FinMonogenic m r) :=
@@ -504,7 +512,7 @@ theorem hasIndexPeriod_gen (m r : ℕ+) :
   · by_contra hlt; push Not at hlt
     have hlt_nat : (m' : ℕ) < (m : ℕ) := hlt
     have hm'_pos := m'.pos; have hr'_pos := r'.pos
-    have hval := congrArg (fun z : FinMonogenic m r ↦ z.val.1) heq
+    have hval := congrArg (fun z : FinMonogenic m r ↦ z.val.val) heq
     rw [FinMonogenic.val_ppow_gen, FinMonogenic.val_ppow_gen,
       finMonogenicClamp_of_lt (by omega), finMonogenicClamp_def] at hval
     split_ifs at hval with h2
@@ -513,7 +521,7 @@ theorem hasIndexPeriod_gen (m r : ℕ+) :
   · by_contra hlt; push Not at hlt
     have hlt_nat : (r' : ℕ) < (r : ℕ) := hlt
     have hm_pos := m.pos; have hr'_pos := r'.pos
-    have hval := congrArg (fun z : FinMonogenic m r ↦ z.val.1) heq
+    have hval := congrArg (fun z : FinMonogenic m r ↦ z.val.val) heq
     rw [FinMonogenic.val_ppow_gen, FinMonogenic.val_ppow_gen, finMonogenicClamp_of_ge (lt_irrefl _),
       finMonogenicClamp_of_ge (by rw [PNat.add_coe]; omega), Nat.sub_self, Nat.zero_mod,
       Nat.add_zero] at hval
@@ -526,13 +534,13 @@ def FinMonogenic.lift {m r : ℕ+} {S : Type*} [Semigroup S] (x : S)
     (hx : ppow x m = ppow x (m + r)) : FinMonogenic m r →ₙ* S where
   toFun a := ppow x a.toPNat
   map_mul' a b := by
-    let n : ℕ := a.val.1 + b.val.1 + 1
+    let n : ℕ := a.val.val + b.val.val + 1
     have hm_pos := m.pos
     change ppow x (a * b).toPNat = ppow x a.toPNat * ppow x b.toPNat
     let np1 : ℕ+ := ⟨n + 1, Nat.succ_pos n⟩
     have hsum : a.toPNat + b.toPNat = np1 := PNat.eq (by
       rw [PNat.add_coe, FinMonogenic.coe_toPNat, FinMonogenic.coe_toPNat]
-      change a.val.1 + 1 + (b.val.1 + 1) = n + 1; dsimp [n]; omega)
+      change a.val.val + 1 + (b.val.val + 1) = n + 1; dsimp [n]; omega)
     rw [← ppow_add, hsum]
     by_cases hn : n < (m : ℕ) - 1
     · exact congrArg (ppow x) (PNat.eq (by
@@ -562,20 +570,21 @@ theorem FinMonogenic.lift_gen {m r : ℕ+} {S : Type*} [Semigroup S] (x : S)
 homomorphisms `FinMonogenic m r →ₙ* S`. -/
 def FinMonogenic.liftEquiv (m r : ℕ+) (S : Type*) [Semigroup S] :
     {x : S // ppow x m = ppow x (m + r)} ≃ (FinMonogenic m r →ₙ* S) where
-  toFun x := FinMonogenic.lift x.1 x.2
+  toFun x := FinMonogenic.lift x.val x.property
   invFun f := ⟨f FinMonogenic.gen, by rw [← map_ppow, ← map_ppow, (hasIndexPeriod_gen m r).1]⟩
-  left_inv x := Subtype.ext (FinMonogenic.lift_gen x.1 x.2)
+  left_inv x := Subtype.ext (FinMonogenic.lift_gen x.val x.property)
   right_inv f := by ext a; rw [FinMonogenic.lift_apply, ← map_ppow, FinMonogenic.ppow_gen_toPNat]
 
 /-- Evaluation of `Semigroup.FinMonogenic.liftEquiv` at any element `a`. -/
 @[simp] theorem FinMonogenic.liftEquiv_apply {m r : ℕ+} {S : Type*} [Semigroup S]
     (x : {x : S // ppow x m = ppow x (m + r)}) (a : FinMonogenic m r) :
-    FinMonogenic.liftEquiv m r S x a = ppow x.1 a.toPNat := rfl
+    FinMonogenic.liftEquiv m r S x a = ppow x.val a.toPNat := rfl
 
 /-- Evaluation of `Semigroup.FinMonogenic.liftEquiv` at `FinMonogenic.gen`. -/
 theorem FinMonogenic.liftEquiv_gen {m r : ℕ+} {S : Type*} [Semigroup S]
     (x : {x : S // ppow x m = ppow x (m + r)}) :
-    FinMonogenic.liftEquiv m r S x FinMonogenic.gen = x.1 := FinMonogenic.lift_gen x.1 x.2
+    FinMonogenic.liftEquiv m r S x FinMonogenic.gen = x.val :=
+  FinMonogenic.lift_gen x.val x.property
 
 /-- Inverse of `Semigroup.FinMonogenic.liftEquiv` evaluates a homomorphism on `FinMonogenic.gen`. -/
 @[simp] theorem FinMonogenic.coe_liftEquiv_symm {m r : ℕ+} {S : Type*} [Semigroup S]
@@ -791,13 +800,13 @@ theorem isAperiodic_iff_forall_mulHom_group_subsingleton.{u, v} {S : Type u} [Se
   classical
   obtain ⟨e, heG, _, hid, hmul, hinv⟩ := hG
   let grp : Group ↥G :=
-    { mul := fun a b ↦ ⟨a.1 * b.1, hmul a.1 a.2 b.1 b.2⟩
-      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.1 b.1 c.1)
+    { mul := fun a b ↦ ⟨a.val * b.val, hmul a.val a.property b.val b.property⟩
+      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.val b.val c.val)
       one := ⟨e, heG⟩
-      one_mul := fun a ↦ Subtype.ext (hid a.1 a.2).1
-      mul_one := fun a ↦ Subtype.ext (hid a.1 a.2).2
-      inv := fun a ↦ ⟨(hinv a.1 a.2).choose, (hinv a.1 a.2).choose_spec.1⟩
-      inv_mul_cancel := fun a ↦ Subtype.ext (hinv a.1 a.2).choose_spec.2.2 }
+      one_mul := fun a ↦ Subtype.ext (hid a.val a.property).1
+      mul_one := fun a ↦ Subtype.ext (hid a.val a.property).2
+      inv := fun a ↦ ⟨(hinv a.val a.property).choose, (hinv a.val a.property).choose_spec.1⟩
+      inv_mul_cancel := fun a ↦ Subtype.ext (hinv a.val a.property).choose_spec.2.2 }
   have eq_e : ∀ z (hzG : z ∈ G), z = e := fun z hzG ↦ by
     let zHom : ULift.{v} (Multiplicative ℤ) →ₙ* S :=
       { toFun := fun n ↦ ((@HPow.hPow ↥G ℤ ↥G (@instHPow ↥G ℤ grp.toPow)

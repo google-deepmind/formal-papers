@@ -1,21 +1,26 @@
 module
 
 public import PaperLib.Analysis.DifferenceEquation.TimeScale.Defs
+public import PaperLib.Analysis.TimeScales.RdContinuous
 
 /-!
 # Right-Dense Continuity and Regularity Spaces on Time Scales
 
 This module develops Stefan Hilger's regulated function space `C_rd(𝕋)` of right-dense continuous
-functions on a time scale `𝕋`, together with the higher delta-regularity spaces `C_rd^Δ(𝕋)` and
-`C_rd^{Δ²}(𝕋)` used for delta antiderivatives, boundary value problems, and dynamic equations.
+functions on a time scale `𝕋` (interfacing with `_root_.TimeScale.IsRdContinuous` from
+`PaperLib.Analysis.TimeScales.RdContinuous` via `IsRdContinuous.toTimeScale`), together with the
+higher delta-regularity spaces `C_rd^Δ(𝕋)` and `C_rd^{Δ²}(𝕋)` used for delta antiderivatives,
+boundary value problems, and dynamic equations.
 
 ## Main definitions and results
 
-* `PaperLib.Analysis.TimeScale.IsRdContinuous`: right-dense continuity `f ∈ C_rd(𝕋)` (continuity
-  within `𝕋` at every point `t ∈ 𝕋` with `σ(t) = t`, and existence of finite left-sided limits
-  within `𝕋` at every left-dense point of `𝕋`), congruence, derived-domain restriction to `𝕋^κ`,
-  commutative `ℝ`-algebra and absolute-value closure, quotient closure, and specializations to `ℝ`,
-  `[a, b]`, `hℤ`, and `ℤ`.
+* `PaperLib.Analysis.TimeScale.IsRdContinuous`,
+  `PaperLib.Analysis.TimeScale.IsRdContinuous.toTimeScale`: right-dense continuity `f ∈ C_rd(𝕋)`
+  (continuity within `𝕋` at every point `t ∈ 𝕋` with `σ(t) = t`, and existence of finite left-sided
+  limits within `𝕋` at every left-dense point of `𝕋`), embedding into
+  `_root_.TimeScale.IsRdContinuous`, congruence, derived-domain restriction to `𝕋^κ`, commutative
+  `ℝ`-algebra and absolute-value closure, quotient closure, and specializations to `ℝ`, `[a, b]`,
+  `hℤ`, and `ℤ`.
 * `PaperLib.Analysis.TimeScale.IsCrdDelta`, `PaperLib.Analysis.TimeScale.IsCrdDelta2`: the
   regularity spaces `C_rd^Δ(𝕋)` and `C_rd^{Δ²}(𝕋)`, continuity and rd-continuity inclusions,
   congruence, derived-domain characterizations, and algebraic closure rules.
@@ -40,6 +45,8 @@ functions on a time scale `𝕋`, together with the higher delta-regularity spac
   Birkhäuser, Boston, 2001, `doi:10.1007/978-1-4612-0201-1`.
 * D. Fraňková, *Regulated functions*, Math. Bohem. **116** (1991), 20–59,
   `doi:10.21136/MB.1991.126195`.
+* Douglas R. Anderson, *Hyers-Ulam stability of second-order linear dynamic equations on time
+  scales*, arXiv:1008.3726 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -91,6 +98,12 @@ theorem IsRdContinuous.exists_tendsto_left {T : TimeScale} {f : ℝ → ℝ}
     (hf : T.IsRdContinuous f) {t : ℝ} (hld : T.IsLeftDense t) :
     ∃ L : ℝ, Filter.Tendsto f (nhdsWithin t ((T : Set ℝ) ∩ Set.Iio t)) (nhds L) :=
   hf.2 t (isLeftDense_iff.mp hld).1 hld
+
+/-- Every function satisfying `PaperLib.Analysis.TimeScale.IsRdContinuous` satisfies the canonical
+`_root_.TimeScale.IsRdContinuous` predicate. -/
+theorem IsRdContinuous.toTimeScale {T : TimeScale} {f : ℝ → ℝ} (hf : T.IsRdContinuous f) :
+    _root_.TimeScale.IsRdContinuous T f :=
+  ⟨fun _ ⟨ht, _, hσ⟩ ↦ hf.1 _ ht hσ, fun _ hld ↦ hf.2 _ hld.1 hld⟩
 
 /-- The space `C_rd^Δ(𝕋)` of functions that are delta-differentiable on `T.kappa` such that
 `T.deltaDeriv f` is continuous within `T.kappa` at every `t ∈ T.kappa` with `T.sigma t = t` and
@@ -913,60 +926,13 @@ theorem IsCrdDelta.exists_isRdContinuous_eqOn_ico {T : TimeScale} {F : ℝ → �
 /-- Every rd-continuous function `f` on a compact time scale `T` is globally bounded on `T`. -/
 theorem IsRdContinuous.exists_abs_le_of_isCompact {T : TimeScale} (hc : IsCompact (T : Set ℝ))
     {f : ℝ → ℝ} (hf : T.IsRdContinuous f) : ∃ M ≥ 0, ∀ t ∈ T, |f t| ≤ M := by
-  have hloc : ∀ t ∈ T, ∃ δ > 0, ∃ B : ℝ,
-      ∀ s ∈ T, s ∈ Metric.ball t δ → |f s| ≤ B := by
-    intro t htT
-    by_cases hσ : T.sigma t = t
-    · rcases Metric.continuousWithinAt_iff.mp (hf.1 t htT hσ) 1 zero_lt_one with ⟨δ, hδ, hb⟩
-      refine ⟨δ, hδ, |f t| + 1, fun s hsT hball ↦ ?_⟩
-      have hdist := hb hsT (Metric.mem_ball.mp hball)
-      rw [Real.dist_eq] at hdist
-      linarith [abs_sub_abs_le_abs_sub (f s) (f t), le_abs_self (f s - f t)]
-    · have hlt_σ : t < T.sigma t := lt_of_le_of_ne (T.le_sigma t) (Ne.symm hσ)
-      by_cases hld : T.IsLeftDense t
-      · rcases hf.2 t htT hld with ⟨L, hL⟩
-        rcases Metric.tendsto_nhdsWithin_nhds.mp hL 1 zero_lt_one with ⟨δ₁, hδ₁, hb₁⟩
-        refine ⟨min δ₁ (T.sigma t - t), lt_min hδ₁ (sub_pos.mpr hlt_σ),
-          max |f t| (|L| + 1), fun s hsT hball ↦ ?_⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hball
-        rcases lt_trichotomy s t with hst | rfl | hts
-        · have hd : dist s t < δ₁ := by
-            rw [Real.dist_eq, abs_lt]
-            exact ⟨by linarith [min_le_left δ₁ (T.sigma t - t)], by linarith⟩
-          have hdist := hb₁ ⟨hsT, hst⟩ hd
-          rw [Real.dist_eq] at hdist
-          have hle : |f s| ≤ |L| + 1 := by
-            linarith [abs_sub_abs_le_abs_sub (f s) L, le_abs_self (f s - L)]
-          exact hle.trans (le_max_right _ _)
-        · exact le_max_left _ _
-        · exact (notMem_Ioo_sigma hsT
-            ⟨hts, by linarith [min_le_right δ₁ (T.sigma t - t)]⟩).elim
-      · have hn : ¬ ∀ δ > 0, ∃ s ∈ T, t - δ < s ∧ s < t :=
-          fun hp ↦ hld (isLeftDense_iff_forall_pos.mpr ⟨htT, hp⟩)
-        push Not at hn
-        rcases hn with ⟨δ₁, hδ₁, hempty⟩
-        refine ⟨min δ₁ (T.sigma t - t), lt_min hδ₁ (sub_pos.mpr hlt_σ),
-          |f t|, fun s hsT hball ↦ ?_⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hball
-        rcases lt_trichotomy s t with hst | rfl | hts
-        · exact (hst.not_ge
-            (hempty s hsT (by linarith [min_le_left δ₁ (T.sigma t - t)]))).elim
-        · exact le_rfl
-        · exact (notMem_Ioo_sigma hsT
-            ⟨hts, by linarith [min_le_right δ₁ (T.sigma t - t)]⟩).elim
-  classical
-  choose δ hδ B hB using fun t : (T : Set ℝ) ↦ hloc t.1 t.2
-  rcases hc.elim_finite_subcover
-      (fun i : (T : Set ℝ) ↦ Metric.ball i.1 (δ i))
-      (fun _ ↦ Metric.isOpen_ball)
-      (fun s hs ↦ Set.mem_iUnion.mpr ⟨⟨s, hs⟩, Metric.mem_ball_self (hδ ⟨s, hs⟩)⟩) with
-    ⟨F, hcover⟩
-  refine ⟨∑ i ∈ F, max 0 (B i), Finset.sum_nonneg fun i _ ↦ le_max_left 0 (B i),
-    fun s hs ↦ ?_⟩
-  rcases Set.mem_iUnion₂.mp (hcover hs) with ⟨i, hiF, hsball⟩
-  exact (hB i s hs hsball).trans
-    ((le_max_right 0 (B i)).trans
-      (Finset.single_le_sum (fun j _ ↦ le_max_left 0 (B j)) hiF))
+  have ha : sInf (T : Set ℝ) ∈ T := T.isClosed.csInf_mem T.nonempty hc.bddBelow
+  have hb : sSup (T : Set ℝ) ∈ T := T.isClosed.csSup_mem T.nonempty hc.bddAbove
+  rcases hf.toTimeScale.exists_bound_on_Icc ha hb with ⟨C, hC⟩
+  refine ⟨max C 0, le_max_right _ _, fun t ht ↦ ?_⟩
+  have hmem : t ∈ _root_.TimeScale.Icc T (sInf (T : Set ℝ)) (sSup (T : Set ℝ)) :=
+    ⟨⟨csInf_le hc.bddBelow ht, le_csSup hc.bddAbove ht⟩, ht⟩
+  simpa only [Real.norm_eq_abs] using (hC t hmem).trans (le_max_left _ _)
 
 /-- Every rd-continuous function `f` on the compact subinterval time scale
 `T.subinterval a b ha hb hab` is bounded on `T.icc a b`. -/
@@ -981,22 +947,10 @@ theorem IsRdContinuous.exists_abs_le_subinterval {T : TimeScale} {a b : ℝ}
 theorem IsRdContinuous.exists_abs_le_icc {T : TimeScale} {a b : ℝ}
     (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b) {f : ℝ → ℝ} (hf : T.IsRdContinuous f) :
     ∃ M ≥ 0, ∀ t ∈ T.icc a b, |f t| ≤ M := by
-  rcases exists_isRdContinuous_subinterval_eq_of_ne_right (d := f) ha hb hab
-      (fun _ ht hσS ↦ hf.continuousWithinAt_subinterval_of_lt ha hb hab ht hσS)
-      (fun t ht hldS ↦ by
-        rcases hf.2 t (mem_ico_iff.mp ht).1 (isLeftDense_of_subinterval hldS) with ⟨L, hL⟩
-        exact ⟨L, hL.mono_left (nhdsWithin_mono t
-          (inter_subset_inter_left _ (T.icc_subset a b)))⟩)
-      (fun hldb ↦ by
-        rcases hf.2 b hb (isLeftDense_of_subinterval hldb) with ⟨L, hL⟩
-        exact ⟨L, hL.mono_left (nhdsWithin_mono b
-          (inter_subset_inter_left _ (T.icc_subset a b)))⟩) with
-    ⟨f₁, hf₁, heq⟩
-  rcases hf₁.exists_abs_le_of_isCompact (T.isCompact_icc a b) with ⟨M₁, hM₁0, hM₁⟩
-  refine ⟨max M₁ |f b|, hM₁0.trans (le_max_left _ _), fun t ht ↦ ?_⟩
-  by_cases htb : t = b
-  · subst htb; exact le_max_right _ _
-  · rw [← heq t htb]
-    exact (hM₁ t ht).trans (le_max_left _ _)
+  have _ := hab
+  rcases hf.toTimeScale.exists_bound_on_Icc ha hb with ⟨C, hC⟩
+  refine ⟨max C 0, le_max_right _ _, fun t ht ↦ ?_⟩
+  have hmem : t ∈ _root_.TimeScale.Icc T a b := ⟨⟨ht.2.1, ht.2.2⟩, ht.1⟩
+  simpa only [Real.norm_eq_abs] using (hC t hmem).trans (le_max_left _ _)
 
 end PaperLib.Analysis.TimeScale

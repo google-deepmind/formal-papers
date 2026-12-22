@@ -38,6 +38,12 @@ positive and sharpness witnesses.
 - `existsUnique_fixedPoint_antitoneOn_Icc_real_witness`,
   `exists_not_unique_fixedPoint_antitoneOn_Icc_strict_chi`: one-dimensional active witness and
   planar sharpness counterexample showing strict inequality `χ c < 1 / c` is essential.
+
+## References
+
+* Isidora Rapajić, Srboljub Simić, Endre Süli, *Modelling Capillary Rise with a Slip Boundary
+  Condition: Well-posedness and Long-time Dynamics of Solutions to Washburn's Equation*,
+  arXiv:2502.14312 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

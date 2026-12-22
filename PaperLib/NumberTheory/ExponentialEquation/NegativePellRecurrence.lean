@@ -15,6 +15,11 @@ Gaussian-integer Diophantine approximation to the fourth root `(1 - z₀) ^ (1 /
 point `z₀ = (1 - i) / (120 + 119 i)`.
 
 All results are proved unconditionally under the standard Lean axioms.
+
+## References
+
+* Refik Keskin, Zafer Şiar, *A Note on Terai's Conjecture Concerning the Exponential Diophantine
+  Equation x^{2}+b^{y}=c^{z}*, arXiv:2105.14814 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,8 +121,8 @@ private def isqrtAux (n : ℕ) : ℕ → ℕ → ℕ
     if cand * cand ≤ n then isqrtAux n b cand else isqrtAux n b acc
 
 private theorem negPellPair_non_square_lt_56 :
-    ∀ k : Fin 56, k.1 ≠ 0 → k.1 ≠ 3 →
-      let v := (negPellPair k.1).2
+    ∀ k : Fin 56, k.val ≠ 0 → k.val ≠ 3 →
+      let v := (negPellPair k.val).2
       let s := isqrtAux v 80 0
       s ^ 2 < v ∧ v < (s + 1) ^ 2 := by
   decide
@@ -333,7 +338,7 @@ private theorem ljunggrenBaseRoot_pow_four :
     have := norm_one_sub_ljunggrenBaseZ
     rw [h, norm_zero] at this
     norm_num at this
-  rw [Complex.cpow_def_of_ne_zero hw0, ← Complex.exp_nat_mul]
+  rw [Complex.cpow_def_of_ne_zero hw0, ← Complex.exp_natCast_mul]
   have hexp :
       (4 : ℕ) * (Complex.log (1 - Complex.ljunggrenBaseZ) * (1 / 4 : ℂ)) =
         Complex.log (1 - Complex.ljunggrenBaseZ) := by

@@ -31,6 +31,11 @@ convergence.
   representation in `EReal` for equal-trace positive definite matrices.
 - `Matrix.PosDef.relativeEntropy_eq_lintegral_hockeyStick_fin_two`: non-vacuity witness on
   diagonal `Fin 2` positive definite density matrices.
+
+## References
+
+* Paula Belzig, Li Gao, Graeme Smith, Peixue Wu, *Reverse-Type Data Processing Inequality*,
+  arXiv:2411.19890 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ private lemma card_pos_le_of_conj_diagonal {k : Type*} [Fintype k] [DecidableEq 
     { toFun := fun x j ↦ if hj : 0 < d₂ j then x ⟨j, hj⟩ else 0
       map_add' := fun x y ↦ by ext j; by_cases hj : 0 < d₂ j <;> simp [hj]
       map_smul' := fun c x ↦ by ext j; by_cases hj : 0 < d₂ j <;> simp [hj] }
-  let res₁ : (k → ℂ) →ₗ[ℂ] (P₁ → ℂ) := ⟨⟨fun y i ↦ y i.1, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let res₁ : (k → ℂ) →ₗ[ℂ] (P₁ → ℂ) := ⟨⟨fun y i ↦ y i.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   have hinj : Function.Injective (res₁.comp (S.mulVecLin.comp ext₂)) := by
     rw [injective_iff_map_eq_zero]; intro x hx; set v : k → ℂ := ext₂ x; set w : k → ℂ := S *ᵥ v
     have hquad : star v ⬝ᵥ (diagonal (fun j ↦ (d₂ j : ℂ)) *ᵥ v) =

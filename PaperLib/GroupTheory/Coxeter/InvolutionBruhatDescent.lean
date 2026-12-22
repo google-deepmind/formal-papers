@@ -33,6 +33,11 @@ symmetric groups and its effect on Coxeter length, cycle count, and `ellHat`.
   `reflStep_length_lt`, `not_isRightDescent_reflStep`, `reflStep_lt`,
   `le_reflStep_of_not_isRightDescent`, `reflStep_lt_reflStep`,
   `isRightDescent_reflStep_of_not`, `le_of_reflStep_le`, `le_of_conj_le_of_isRightDescent`).
+
+## References
+
+* Michael Coopman, Zachary Hamaker, *Involutions under Bruhat order and labeled Motzkin paths*,
+  arXiv:2106.06021 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -353,7 +353,7 @@ private lemma exists_fin_ofFn_eq_of_mem_range {M : Type*} (ι : M ↪ ℕ) {n : 
     (hlen : args.length = n) (hmem : ∀ a ∈ args, a ∈ Set.range ι) :
     ∃ xs : Fin n → M, (List.ofFn fun i ↦ ι (xs i)) = args := by
   classical
-  have hmem' : ∀ i : Fin n, args[i.1]'(hlen ▸ i.2) ∈ Set.range ι := fun i ↦
+  have hmem' : ∀ i : Fin n, args[i.val]'(hlen ▸ i.isLt) ∈ Set.range ι := fun i ↦
     hmem _ (List.getElem_mem _)
   let xs : Fin n → M := fun i ↦ (hmem' i).choose
   refine ⟨xs, List.ext_getElem (by simp [hlen]) fun i _ hi₂ ↦ ?_⟩
@@ -1073,7 +1073,7 @@ private lemma eq_of_carrier_diagram {A B : ComputableCopy L}
       let _ : L.Structure U₁ := s₂
       ext n f xs
       · have hin : funAtomCode n (ComputableLanguage.encodeFunc f)
-            (List.ofFn fun i ↦ (xs i).1) (@Structure.funMap L U₁ s₁ n f xs).1 ∈
+            (List.ofFn fun i ↦ (xs i).val) (@Structure.funMap L U₁ s₁ n f xs).val ∈
             @atomicDiagramOn L _ U₁ ⟨Subtype.val, Subtype.val_injective⟩ s₁ :=
           (@funAtomCode_ofFn_mem_atomicDiagramOn_iff L _ U₁ ⟨Subtype.val,
             Subtype.val_injective⟩ s₁ n f xs (@Structure.funMap L U₁ s₁ n f xs)).mpr rfl
@@ -1106,10 +1106,10 @@ end
 noncomputable def primcodableRangeEquiv (M : Type*) [Primcodable M] :
     M ≃ Set.range (Encodable.encode : M → ℕ) where
   toFun m := ⟨Encodable.encode m, m, rfl⟩
-  invFun x := Classical.choose x.2
+  invFun x := Classical.choose x.property
   left_inv m := Encodable.encode_injective
     (Classical.choose_spec (⟨m, rfl⟩ : ∃ x : M, Encodable.encode x = Encodable.encode m))
-  right_inv x := Subtype.ext (Classical.choose_spec x.2)
+  right_inv x := Subtype.ext (Classical.choose_spec x.property)
 
 /-- Lift a `Primcodable` computable `L`-structure `M` to a canonical `ComputableCopy L`. -/
 noncomputable def ofPrimcodable (L : Language.{0, 0}) [ComputableLanguage L]
@@ -1193,18 +1193,18 @@ private lemma countable_computablePred_setNat :
   classical
   let codeOf : {S : Set ℕ // ComputablePred (· ∈ S)} → Nat.Partrec.Code := fun S ↦
     (Nat.Partrec.Code.exists_code.mp
-      (Partrec.nat_iff.mp (Computable.encode.comp S.2.decide).partrec)).choose
+      (Partrec.nat_iff.mp (Computable.encode.comp S.property.decide).partrec)).choose
   have hinj : Function.Injective codeOf := by
     intro S₁ S₂ h; ext n
     have he₁ := (Nat.Partrec.Code.exists_code.mp
-      (Partrec.nat_iff.mp (Computable.encode.comp S₁.2.decide).partrec)).choose_spec
+      (Partrec.nat_iff.mp (Computable.encode.comp S₁.property.decide).partrec)).choose_spec
     have he₂ := (Nat.Partrec.Code.exists_code.mp
-      (Partrec.nat_iff.mp (Computable.encode.comp S₂.2.decide).partrec)).choose_spec
+      (Partrec.nat_iff.mp (Computable.encode.comp S₂.property.decide).partrec)).choose_spec
     change Nat.Partrec.Code.eval (codeOf S₁) = _ at he₁
     change Nat.Partrec.Code.eval (codeOf S₂) = _ at he₂
     rw [h] at he₁
-    have hpt : Part.some (Encodable.encode (decide (n ∈ S₁.1))) =
-        Part.some (Encodable.encode (decide (n ∈ S₂.1))) := congrFun (he₁.symm.trans he₂) n
+    have hpt : Part.some (Encodable.encode (decide (n ∈ S₁.val))) =
+        Part.some (Encodable.encode (decide (n ∈ S₂.val))) := congrFun (he₁.symm.trans he₂) n
     simpa only [decide_eq_decide] using Encodable.encode_injective (Part.some_inj.mp hpt)
   exact Function.Injective.countable hinj
 
@@ -1241,8 +1241,8 @@ theorem nonempty_isomorphicCopies_ofPrimcodable (L : Language.{0, 0}) [Computabl
 def isomorphicCopiesEquivOfEquiv {L : Language.{0, 0}} [ComputableLanguage L]
     {M N : Type*} [L.Structure M] [L.Structure N] (e : M ≃[L] N) :
     IsomorphicCopies L M ≃ IsomorphicCopies L N where
-  toFun A := ⟨A.1, ⟨A.2.some.comp e.symm⟩⟩
-  invFun B := ⟨B.1, ⟨B.2.some.comp e⟩⟩
+  toFun A := ⟨A.val, ⟨A.property.some.comp e.symm⟩⟩
+  invFun B := ⟨B.val, ⟨B.property.some.comp e⟩⟩
   left_inv _ := rfl; right_inv _ := rfl
 end ComputableCopies
 /-! ### 4. Uniformly Computable Families of Structures and Languages -/

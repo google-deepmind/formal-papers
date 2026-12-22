@@ -90,7 +90,7 @@ public lemma strictMono_extCircleNodes {n : ℕ} [NeZero n] {x : Fin n → ℝ} 
     exact hx (Fin.castSucc_lt_castSucc_iff.mp (hj ▸ Fin.castSucc_lt_succ (i := k)))
   · rw [hlast, extCircleNodes_last]
     have hk : k ≤ ⟨n - 1, Nat.sub_lt (NeZero.pos n) zero_lt_one⟩ :=
-      Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt k.2)
+      Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt k.isLt)
     exact (hx.monotone hk).trans_lt hx_span
 
 /-- Positivity of every adjacent subinterval length $\hat{x}_{k+1} - \hat{x}_k > 0$ for a strictly
@@ -236,11 +236,11 @@ public theorem finite_Icc_zeros_of_hasOnlyHyperbolicZeros {f : CircleC1VectorFie
   have hZ_compact : IsCompact Z :=
     isCompact_Icc.inter_right (isClosed_eq f.continuous_coe continuous_const)
   choose δ hδ_pos hδ_uniq using
-    fun z : Z ↦ exists_isolating_radius_of_hasOnlyHyperbolicZeros hf z.1 z.2.2
-  have hcover : Z ⊆ ⋃ z : Z, Ioo (z.1 - δ z) (z.1 + δ z) := fun w hw ↦
+    fun z : Z ↦ exists_isolating_radius_of_hasOnlyHyperbolicZeros hf z.val z.property.2
+  have hcover : Z ⊆ ⋃ z : Z, Ioo (z.val - δ z) (z.val + δ z) := fun w hw ↦
     mem_iUnion.mpr ⟨⟨w, hw⟩, by linarith [hδ_pos ⟨w, hw⟩], by linarith [hδ_pos ⟨w, hw⟩]⟩
   obtain ⟨t, ht⟩ := hZ_compact.elim_finite_subcover
-    (fun z : Z ↦ Ioo (z.1 - δ z) (z.1 + δ z)) (fun _ ↦ isOpen_Ioo) hcover
+    (fun z : Z ↦ Ioo (z.val - δ z) (z.val + δ z)) (fun _ ↦ isOpen_Ioo) hcover
   refine (t.finite_toSet.image Subtype.val).subset fun w hw ↦ ?_
   obtain ⟨z, hzt, hw_mem⟩ := mem_iUnion₂.mp (ht hw)
   exact ⟨z, hzt, (hδ_uniq z w (Ioo_subset_Icc_self hw_mem) hw.2).symm⟩
@@ -258,7 +258,7 @@ private lemma exists_mem_Ico_zero_of_mem_circleZeroSet {f : CircleC1VectorField}
     ∃ u ∈ Ico (0 : ℝ) 1, f u = 0 ∧ (u : UnitAddCircle) = p := by
   let u : ℝ := (AddCircle.equivIco (1 : ℝ) 0 p : ℝ)
   have hu_mem : u ∈ Ico (0 : ℝ) 1 := by
-    simpa only [u, zero_add] using (AddCircle.equivIco (1 : ℝ) 0 p).2
+    simpa only [u, zero_add] using (AddCircle.equivIco (1 : ℝ) 0 p).property
   have hcoe : (u : UnitAddCircle) = p := AddCircle.coe_equivIco
   refine ⟨u, hu_mem, ?_, hcoe⟩
   rwa [← f.toCircle_coe u, hcoe, ← mem_circleZeroSet_iff]
@@ -410,13 +410,13 @@ private lemma apply_ne_zero_of_mem_Ioo_extCircleNodes {f : CircleC1VectorField} 
   obtain ⟨i, hi⟩ := hf_zeros ▸ hmem_circle
   have hxi_Ico : x i ∈ Ico (x ⟨0, NeZero.pos n⟩) (x ⟨0, NeZero.pos n⟩ + 1) :=
     ⟨hx.monotone (Fin.zero_le i),
-      (hx.monotone (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.2))).trans_lt hx_span⟩
+      (hx.monotone (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.isLt))).trans_lt hx_span⟩
   have hu_eq : u = extCircleNodes x i.castSucc := by
     rw [extCircleNodes_castSucc]
     exact ((AddCircle.coe_eq_coe_iff_of_mem_Ico hxi_Ico hu_Ico).mp hi).symm
   rw [hu_eq] at hu
-  have hlt1 : k.1 < i.1 := Fin.castSucc_lt_castSucc_iff.mp (hsmX.lt_iff_lt.mp hu.1)
-  have hlt2 : i.1 < k.1 + 1 := hsmX.lt_iff_lt.mp hu.2
+  have hlt1 : k.val < i.val := Fin.castSucc_lt_castSucc_iff.mp (hsmX.lt_iff_lt.mp hu.1)
+  have hlt2 : i.val < k.val + 1 := hsmX.lt_iff_lt.mp hu.2
   omega
 
 /-- On each complementary open arc `(extCircleNodes x k.castSucc, extCircleNodes x k.succ)` of a
@@ -767,25 +767,25 @@ namespace Dynamics
 
 private lemma exists_uniform_partition_cover {a b : ℝ} (hab : a < b) {N : ℕ} (hN_pos : 0 < N) :
     let step : ℝ := (b - a) / N
-    let J : Fin N → Set ℝ := fun j ↦ Icc (a + (j.1 : ℝ) * step) (a + ((j.1 : ℝ) + 1) * step)
+    let J : Fin N → Set ℝ := fun j ↦ Icc (a + (j.val : ℝ) * step) (a + ((j.val : ℝ) + 1) * step)
     (∀ j : Fin N, J j ⊆ Icc a b) ∧ ∀ x ∈ Icc a b, ∃ j : Fin N, x ∈ J j := by
   intro step J
   have hba_pos : 0 < b - a := sub_pos.mpr hab
   have hN_real_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN_pos
   have hstep_pos : 0 < step := div_pos hba_pos hN_real_pos
   refine ⟨fun j z hz ↦ ?_, fun x hx ↦ ?_⟩
-  · have hj_nonneg : (0 : ℝ) ≤ (j.1 : ℝ) * step := mul_nonneg (Nat.cast_nonneg _) hstep_pos.le
-    have hj_le : ((j.1 : ℝ) + 1) ≤ (N : ℝ) := by exact_mod_cast Nat.succ_le_of_lt j.2
-    have hmul_le : ((j.1 : ℝ) + 1) * step ≤ b - a := by
+  · have hj_nonneg : (0 : ℝ) ≤ (j.val : ℝ) * step := mul_nonneg (Nat.cast_nonneg _) hstep_pos.le
+    have hj_le : ((j.val : ℝ) + 1) ≤ (N : ℝ) := by exact_mod_cast Nat.succ_le_of_lt j.isLt
+    have hmul_le : ((j.val : ℝ) + 1) * step ≤ b - a := by
       have h1 := mul_le_mul_of_nonneg_right hj_le hstep_pos.le
       dsimp only [step] at h1 ⊢
       rwa [mul_div_cancel₀ _ hN_real_pos.ne'] at h1
     exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
   · rcases eq_or_lt_of_le hx.2 with hx_eq | hx_lt
     · let jlast : Fin N := ⟨N - 1, Nat.sub_lt hN_pos zero_lt_one⟩
-      have hcast : ((jlast.1 : ℝ) + 1) = (N : ℝ) := by
+      have hcast : ((jlast.val : ℝ) + 1) = (N : ℝ) := by
         dsimp only [jlast]; exact_mod_cast Nat.sub_add_cancel hN_pos
-      have hend : a + ((jlast.1 : ℝ) + 1) * step = b := by
+      have hend : a + ((jlast.val : ℝ) + 1) * step = b := by
         rw [hcast]; dsimp only [step]; rw [mul_div_cancel₀ _ hN_real_pos.ne']; ring
       exact ⟨jlast, hx_eq ▸ ⟨by linarith [hend, hstep_pos], by linarith [hend]⟩⟩
     · let k : ℕ := ⌊(x - a) / step⌋₊
@@ -827,7 +827,7 @@ public theorem exists_regular_value_Ioo_of_contDiffOn_Icc {f : ℝ → ℝ} {a b
     rw [div_lt_iff₀ hN_real_pos, mul_comm, ← div_lt_iff₀ hr_pos]
     have hlt := Nat.lt_floor_add_one ((b - a) / r)
     dsimp only [N]; push_cast; linarith
-  let J : Fin N → Set ℝ := fun j ↦ Icc (a + (j.1 : ℝ) * step) (a + ((j.1 : ℝ) + 1) * step)
+  let J : Fin N → Set ℝ := fun j ↦ Icc (a + (j.val : ℝ) * step) (a + ((j.val : ℝ) + 1) * step)
   obtain ⟨hJ_sub, hJ_cover⟩ := exists_uniform_partition_cover hab hN_pos
   have hJ_crit_osc : ∀ (j : Fin N) {x₀ u v : ℝ},
       x₀ ∈ J j → derivWithin f (Icc a b) x₀ = 0 → u ∈ J j → v ∈ J j →
@@ -848,12 +848,12 @@ public theorem exists_regular_value_Ioo_of_contDiffOn_Icc {f : ℝ → ℝ} {a b
     have hprod : δ₀ * step = η / (4 * (N : ℝ)) := by
       dsimp only [δ₀, step]; field_simp [hba_pos.ne', hN_real_pos.ne']
     exact hmvt.trans ((mul_le_mul_of_nonneg_left hvu hδ₀_pos.le).trans_eq hprod)
-  let c : Fin (N + 1) → ℝ := fun k ↦ ((k.1 : ℝ) + 1) * η / ((N : ℝ) + 2)
+  let c : Fin (N + 1) → ℝ := fun k ↦ ((k.val : ℝ) + 1) * η / ((N : ℝ) + 2)
   have hc_Ioo : ∀ k : Fin (N + 1), c k ∈ Ioo 0 η := fun k ↦ by
-    have hk_pos : 0 < (k.1 : ℝ) + 1 := by positivity
+    have hk_pos : 0 < (k.val : ℝ) + 1 := by positivity
     have hden_pos : 0 < (N : ℝ) + 2 := by positivity
-    have hk_lt : (k.1 : ℝ) + 1 < (N : ℝ) + 2 := by
-      have h2 : (k.1 : ℝ) + 1 ≤ (N : ℝ) + 1 := by exact_mod_cast k.2
+    have hk_lt : (k.val : ℝ) + 1 < (N : ℝ) + 2 := by
+      have h2 : (k.val : ℝ) + 1 ≤ (N : ℝ) + 1 := by exact_mod_cast k.isLt
       linarith
     refine ⟨div_pos (mul_pos hk_pos hη) hden_pos, ?_⟩
     dsimp only [c]; rw [div_lt_iff₀ hden_pos]; nlinarith
@@ -865,13 +865,14 @@ public theorem exists_regular_value_Ioo_of_contDiffOn_Icc {f : ℝ → ℝ} {a b
   have hupper : |c k₂ - c k₁| ≤ η / (4 * (N : ℝ)) := by
     rw [← hxk_val k₁, ← hxk_val k₂]
     exact hJ_crit_osc (φ k₁) (hφ k₁) (hxk_der k₁) (hφ k₁) (hφeq ▸ hφ k₂)
-  have hk_gap : 1 ≤ |(k₂.1 : ℝ) - (k₁.1 : ℝ)| := by
-    have hne_int : (k₂.1 : ℤ) - (k₁.1 : ℤ) ≠ 0 :=
+  have hk_gap : 1 ≤ |(k₂.val : ℝ) - (k₁.val : ℝ)| := by
+    have hne_int : (k₂.val : ℤ) - (k₁.val : ℤ) ≠ 0 :=
       sub_ne_zero.mpr (by exact_mod_cast Fin.val_ne_of_ne hkne.symm)
     exact_mod_cast Int.one_le_abs hne_int
   have hden_pos : 0 < (N : ℝ) + 2 := by positivity
   have hlower : η / ((N : ℝ) + 2) ≤ |c k₂ - c k₁| := by
-    rw [show c k₂ - c k₁ = ((k₂.1 : ℝ) - (k₁.1 : ℝ)) * (η / ((N : ℝ) + 2)) by dsimp only [c]; ring,
+    rw [show c k₂ - c k₁ =
+        ((k₂.val : ℝ) - (k₁.val : ℝ)) * (η / ((N : ℝ) + 2)) by dsimp only [c]; ring,
       abs_mul, abs_of_pos (div_pos hη hden_pos)]
     nlinarith [div_pos hη hden_pos]
   linarith [div_lt_div_of_pos_left hη hden_pos (by linarith : (N : ℝ) + 2 < 4 * (N : ℝ))]

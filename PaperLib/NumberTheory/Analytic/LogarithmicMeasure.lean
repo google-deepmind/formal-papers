@@ -43,6 +43,11 @@ in analytic number theory.
   measure, together with a block-indexed corollary
   (`AnalyticNumberTheory.exists_hasFiniteLogMeasure_norm_le_log_log_sq_of_block`) and a sharpness
   counterexample (`AnalyticNumberTheory.not_exists_hasFiniteLogMeasure_without_block_const`).
+
+## References
+
+* Arshay Sheth, *Euler Products at the Centre and Applications to Chebyshev's Bias*,
+  arXiv:2405.01512 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1464,7 +1469,7 @@ theorem not_exists_hasFiniteLogMeasure_without_block_const :
       have hexp_cube : x ^ 3 / 27 ≤ Real.exp x := by
         have h2 := pow_le_pow_left₀ (by linarith)
           (show x / 3 ≤ Real.exp (x / 3) by linarith [Real.add_one_le_exp (x / 3)]) 3
-        rw [← Real.exp_nat_mul, show (3 : ℕ) * (x / 3) = x by push_cast; ring] at h2
+        rw [← Real.exp_natCast_mul, show (3 : ℕ) * (x / 3) = x by push_cast; ring] at h2
         linarith [show (x / 3) ^ 3 = x ^ 3 / 27 by ring]
       have hlog2_le : Real.log 2 ≤ 1 := by
         rw [Real.log_le_iff_le_exp (by norm_num)]; linarith [Real.add_one_le_exp (1 : ℝ)]

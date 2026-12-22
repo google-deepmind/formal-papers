@@ -458,7 +458,7 @@ theorem integrable_norm_sq_div_of_exponential {U : Half3 → ℂ} {c : Euclid2 �
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     by_cases ht : 0 < t
     · simp only [ht, ite_true, Set.indicator_of_mem (mem_Ioi.2 ht), norm_mul, mul_pow,
-        Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+        Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
     · simp [ht]
   rw [h1, integral_const_mul, integral_exp_mul_Ioi (by linarith : -(4 * π * ‖ξ'‖) < 0) 0]
@@ -592,11 +592,12 @@ theorem toLp_tensorSchwartz (ψ : 𝓢(ℝ, ℝ)) (η : 𝓢(Euclid2, ℂ)) :
     Measure.quasiMeasurePreserving_fst.comp volume_preserving_half3_ofLp.quasiMeasurePreserving
   have hqmp₂ : QuasiMeasurePreserving (fun y : Half3 ↦ y.snd) volume volume :=
     Measure.quasiMeasurePreserving_snd.comp volume_preserving_half3_ofLp.quasiMeasurePreserving
-  filter_upwards [(tensorSchwartz ψ η).coeFn_toLp 2 volume,
+  filter_upwards [(tensorSchwartz ψ η).coeFn_toLp (p := 2) (by norm_num) volume,
     coeFn_tensorLp2 ((SchwartzMap.postcompCLM Complex.ofRealCLM ψ).toLp 2 volume)
       (η.toLp 2 volume),
-    hqmp₁.ae_eq_comp ((SchwartzMap.postcompCLM Complex.ofRealCLM ψ).coeFn_toLp 2 volume),
-    hqmp₂.ae_eq_comp (η.coeFn_toLp 2 volume)] with y h1 h2 h3 h4
+    hqmp₁.ae_eq_comp
+      ((SchwartzMap.postcompCLM Complex.ofRealCLM ψ).coeFn_toLp (p := 2) (by norm_num) volume),
+    hqmp₂.ae_eq_comp (η.coeFn_toLp (p := 2) (by norm_num) volume)] with y h1 h2 h3 h4
   rw [h1, h2]
   simp only [Function.comp_apply] at h3 h4
   rw [h3, h4, tensorSchwartz_apply]
@@ -1060,7 +1061,7 @@ theorem ae_eq_exponential_of_doubleAntideriv {u : ℝ → ℂ} {k : ℝ} (hk : 0
         (Eventually.of_forall fun t ↦ ?_)
       dsimp only
       rw [norm_mul cNeg, mul_pow ‖cNeg‖, Complex.norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+        Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
   have hgrow2 : MemLp (fun t : ℝ ↦ cPos * (Real.exp (k * t) : ℂ)) 2 (volume.restrict (Ioi 0)) :=
     (hu2.sub hdec2).ae_eq (by filter_upwards [hu_exp] with t ht; rw [Pi.sub_apply, ht]; ring)
@@ -1072,7 +1073,7 @@ theorem ae_eq_exponential_of_doubleAntideriv {u : ℝ → ℂ} {k : ℝ} (hk : 0
       refine (hsq.const_mul (‖cPos‖ ^ 2)⁻¹).congr (Eventually.of_forall fun t ↦ ?_)
       dsimp only
       rw [norm_mul cPos, mul_pow ‖cPos‖, Complex.norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+        Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
       have h2 : (2 : ℕ) * (k * t) = (2 * k) * t := by push_cast; ring
       rw [h2, ← mul_assoc, inv_mul_cancel₀ hpos_norm.ne', one_mul]
     have hneg : 2 * k < 0 := (TauCeti.integrableOn_exp_mul_Ioi_iff (a := 2 * k) (c := 0)).1 hexp_int

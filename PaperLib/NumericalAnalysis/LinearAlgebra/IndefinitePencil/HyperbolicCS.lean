@@ -51,6 +51,11 @@ non-vacuity and sharpness witnesses on `Fin 2`:
   `Matrix.exists_hyperbolicCS_witness_fin_two`,
   `Matrix.kantorovich_sharpness_witness_fin_two`: explicit `Fin 2` non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -415,10 +420,10 @@ theorem exists_indefinitePencil_witness_fin_two :
       (∃ X : Matrix (Fin 1 ⊕ Fin 1) (Fin 1) ℝ,
         Xᵀ * indefiniteSignature 1 1 * X = -1 ∧
         (Xᵀ * A * X).trace =
-          -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.1, by omega⟩)) ∧
+          -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.val, by omega⟩)) ∧
       (∃ X₀ : Matrix (Fin 1 ⊕ Fin 1) (Fin 1) ℝ,
         X₀ᵀ * indefiniteSignature 1 1 * X₀ = -1 ∧
-        -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.1, by omega⟩) <
+        -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.val, by omega⟩) <
           (X₀ᵀ * A * X₀).trace) := by
   let A : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
     Matrix.of fun r c ↦ match r, c with
@@ -546,7 +551,7 @@ theorem exists_indefinitePencil_witness_fin_two :
     simp [X₀, Matrix.mul_apply, Fintype.sum_sum_type, Function.swap]
   have hX₀_tr : (X₀ᵀ * A * X₀).trace = 244 / 9 := by
     simp [Matrix.trace, X₀, A, Matrix.mul_apply, Fintype.sum_sum_type, Function.swap]
-  have hsum : -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.1, by omega⟩) = 4 := by
+  have hsum : -(∑ j : Fin 1, indefinitePencilEigenvalues₀ 1 1 A ⟨1 + j.val, by omega⟩) = 4 := by
     simp [heig1]
   refine ⟨A, hA_pos, by norm_num [A], heig0, heig1, ⟨X, hX, hX_tr.trans hsum.symm⟩,
     ⟨X₀, hX₀, by rw [hsum, hX₀_tr]; norm_num⟩⟩

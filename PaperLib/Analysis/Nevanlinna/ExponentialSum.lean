@@ -70,6 +70,11 @@ standard Lean axioms:
 * `Complex.wronskian_cexp_pair`, `Complex.sum_cexp_pair_add_pi_mul_I`,
   `Complex.sum_cexp_fin_zero_and_no_distinct_pair`,
   `Complex.exists_sum_mul_differentiable_eq_zero_pairwise_ne`
+
+## References
+
+* Ricardo Fraiman, Leonardo Moreno, Thomas Ransford, *A Cramér-Wold theorem for mixtures*,
+  arXiv:2410.22038 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -895,25 +900,25 @@ private lemma exists_sub_const_of_sum_mul_cexp_card :
           Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ, hcard]
       have hne_ι' : Nonempty ι' :=
         Fintype.card_pos_iff.mp (by omega)
-      let h : ι' → ℂ → ℂ := fun j z ↦ g j.1 z - g i₀ z
+      let h : ι' → ℂ → ℂ := fun j z ↦ g j.val z - g i₀ z
       let F : ι' → ℂ → ℂ := fun j z ↦ Complex.exp (h j z)
-      let a : ι' → ℂ := fun j ↦ -c j.1 / c i₀
-      have hh_diff : ∀ j : ι', Differentiable ℂ (h j) := fun j ↦ (hg j.1).sub (hg i₀)
+      let a : ι' → ℂ := fun j ↦ -c j.val / c i₀
+      have hh_diff : ∀ j : ι', Differentiable ℂ (h j) := fun j ↦ (hg j.val).sub (hg i₀)
       have ha_ne : ∀ j : ι', a j ≠ 0 := fun j ↦
-        div_ne_zero (neg_ne_zero.mpr (hc j.1)) (hc i₀)
+        div_ne_zero (neg_ne_zero.mpr (hc j.val)) (hc i₀)
       have hsum1 : ∀ z : ℂ, ∑ j : ι', a j * F j z = 1 := by
         intro z
         have hsplit := Finset.add_sum_erase Finset.univ
           (fun j : ι ↦ c j * Complex.exp (g j z)) (Finset.mem_univ i₀)
         rw [hsum z] at hsplit
         have hsub_sum : ∑ j ∈ Finset.univ.erase i₀, c j * Complex.exp (g j z) =
-            ∑ j : ι', c j.1 * Complex.exp (g j.1 z) :=
+            ∑ j : ι', c j.val * Complex.exp (g j.val z) :=
           Finset.sum_subtype (p := fun i : ι ↦ i ≠ i₀) (Finset.univ.erase i₀)
             (fun i ↦ by simp) (fun i ↦ c i * Complex.exp (g i z))
         rw [hsub_sum] at hsplit
         calc ∑ j : ι', a j * F j z
             = (-1 / (c i₀ * Complex.exp (g i₀ z))) *
-                ∑ j : ι', c j.1 * Complex.exp (g j.1 z) := by
+                ∑ j : ι', c j.val * Complex.exp (g j.val z) := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               simp only [a, F, h, Complex.exp_sub]
@@ -924,7 +929,7 @@ private lemma exists_sub_const_of_sum_mul_cexp_card :
               field_simp [hc i₀, Complex.exp_ne_zero (g i₀ z)]
       by_cases hconst_some : ∃ j : ι', ∃ b : ℂ, ∀ z : ℂ, h j z = b
       · obtain ⟨j, b, hb⟩ := hconst_some
-        exact ⟨j.1, i₀, j.2, b, hb⟩
+        exact ⟨j.val, i₀, j.property, b, hb⟩
       · by_cases hli : LinearIndependent ℂ F
         · exfalso
           obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : Fintype.card ι' ≠ 0)
@@ -951,11 +956,11 @@ private lemma exists_sub_const_of_sum_mul_cexp_card :
           have hcard_J_lt : Fintype.card J < n := by
             have hle : Fintype.card J ≤ Fintype.card ι' := Fintype.card_subtype_le _
             omega
-          have hd_zero : ∀ z : ℂ, ∑ j : J, d j.1 * Complex.exp (h j.1 z) = 0 := by
+          have hd_zero : ∀ z : ℂ, ∑ j : J, d j.val * Complex.exp (h j.val z) = 0 := by
             intro z
             have hz := congr_fun hd_sum z
             simp only [Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, F] at hz
-            have hsub_eq : ∑ j : J, d j.1 * Complex.exp (h j.1 z) =
+            have hsub_eq : ∑ j : J, d j.val * Complex.exp (h j.val z) =
                 ∑ j : ι', d j * Complex.exp (h j z) := by
               rw [← Finset.sum_subtype (p := fun j : ι' ↦ d j ≠ 0)
                 (Finset.univ.filter fun j : ι' ↦ d j ≠ 0)
@@ -965,8 +970,8 @@ private lemma exists_sub_const_of_sum_mul_cexp_card :
               simp [hdj]
             exact hsub_eq.trans hz
           obtain ⟨p, q, hpq, b, hb⟩ := ih (Fintype.card J) hcard_J_lt rfl
-            (fun j : J ↦ hh_diff j.1) (fun j : J ↦ j.2) hd_zero
-          refine ⟨p.1.1, q.1.1, ?_, b, fun z ↦ ?_⟩
+            (fun j : J ↦ hh_diff j.val) (fun j : J ↦ j.property) hd_zero
+          refine ⟨p.val.val, q.val.val, ?_, b, fun z ↦ ?_⟩
           · intro heq
             exact hpq (Subtype.ext (Subtype.ext heq))
           · have hbz := hb z
@@ -1034,9 +1039,9 @@ theorem exists_sub_const_of_sum_mul_cexp_eq_zero_normedSpace
     ∃ j k : ι, j ≠ k ∧ ∃ a : ℂ, ∀ z : E, g j z - g k z = a := by
   classical
   let P := {p : ι × ι // p.1 ≠ p.2}
-  let Z : P → Set E := fun p ↦ {z : E | g p.1.1 z - g p.1.2 z = g p.1.1 0 - g p.1.2 0}
+  let Z : P → Set E := fun p ↦ {z : E | g p.val.1 z - g p.val.2 z = g p.val.1 0 - g p.val.2 0}
   have hZ_closed : ∀ p : P, IsClosed (Z p) := fun p ↦
-    isClosed_eq ((hg p.1.1).continuous.sub (hg p.1.2).continuous) continuous_const
+    isClosed_eq ((hg p.val.1).continuous.sub (hg p.val.2).continuous) continuous_const
   have hcov : (univ : Set E) = ⋃ p : P, Z p := by
     ext z
     simp only [mem_univ, mem_iUnion, true_iff]
@@ -1058,9 +1063,9 @@ theorem exists_sub_const_of_sum_mul_cexp_eq_zero_normedSpace
     rw [← hcov, interior_univ] at hempty
     exact Set.univ_nonempty.ne_empty hempty
   obtain ⟨p, hp_int⟩ := hex_int
-  refine ⟨p.1.1, p.1.2, p.2, g p.1.1 0 - g p.1.2 0, fun z ↦ ?_⟩
-  let h : E → ℂ := fun x ↦ (g p.1.1 x - g p.1.2 x) - (g p.1.1 0 - g p.1.2 0)
-  have hh_diff : Differentiable ℂ h := ((hg p.1.1).sub (hg p.1.2)).sub_const _
+  refine ⟨p.val.1, p.val.2, p.property, g p.val.1 0 - g p.val.2 0, fun z ↦ ?_⟩
+  let h : E → ℂ := fun x ↦ (g p.val.1 x - g p.val.2 x) - (g p.val.1 0 - g p.val.2 0)
+  have hh_diff : Differentiable ℂ h := ((hg p.val.1).sub (hg p.val.2)).sub_const _
   have hZ_eq : {x : E | h x = 0} = Z p := by
     ext x
     simp [h, Z, sub_eq_zero]

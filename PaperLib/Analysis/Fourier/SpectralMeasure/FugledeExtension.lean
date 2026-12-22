@@ -57,6 +57,11 @@ eigenspaces on connected open domains:
   `MeasureTheory.isClosed_jointEigenvalueSpectrum`,
   `MeasureTheory.discreteTopology_jointEigenvalueSpectrum`,
   `MeasureTheory.countable_jointEigenvalueSpectrum`
+
+## References
+
+* Dorin Ervin Dutkay, Palle E. T. Jorgensen, *The momentum operator on a union of intervals and
+  the Fuglede conjecture*, arXiv:2301.11377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -793,7 +798,7 @@ private lemma inner_coreMomentumOp_posExpCharLp {Ω : Set (EuclideanSpace ℝ (F
     ⟪coreMomentumOp Ω j u, posExpCharLp Ω lam⟫_ℂ =
       ⟪(u : Lp ℂ 2 (volume.restrict Ω)), (lam j : ℂ) • posExpCharLp Ω lam⟫_ℂ := by
   obtain ⟨φ, hφ_diff, hφ_comp, hφ_supp, hφ_ae⟩ :=
-    (mem_coreMomentumOp_domain_iff hopen j (u : _)).mp u.2
+    (mem_coreMomentumOp_domain_iff hopen j (u : _)).mp u.property
   obtain ⟨hf_d, hcore_ae⟩ := coreMomentumOp_apply_ae hopen j hφ_diff hφ_comp hφ_supp hφ_ae
   change ⟪coreMomentumOp Ω j ⟨(u : _), hf_d⟩, posExpCharLp Ω lam⟫_ℂ = _
   let v := EuclideanSpace.single j (1 : ℝ)
@@ -1172,7 +1177,7 @@ theorem discreteTopology_jointEigenvalueSpectrum {Ω : Set (EuclideanSpace ℝ (
   refine discreteTopology_iff_isOpen_singleton.mpr fun lam ↦
     Metric.isOpen_singleton_iff.mpr ⟨δ, hδ, fun y hy ↦ ?_⟩
   by_contra hne
-  exact hy.not_ge (hsep y.1 y.2 lam.1 lam.2 fun h ↦ hne (Subtype.ext h))
+  exact hy.not_ge (hsep y.val y.property lam.val lam.property fun h ↦ hne (Subtype.ext h))
 
 /-- On a connected open set $\Omega$ with $0 < \mathrm{vol}(\Omega) < \infty$, the joint eigenvalue
 spectrum `jointEigenvalueSpectrum H` is countable. -/

@@ -40,6 +40,11 @@ inversion enumeration formula for primitive words of length $n$ over any finite 
 - `List.isPrimitive_zero_one_fin2`, `List.not_isPrimitive_zero_one_zero_one_fin2`,
   `List.card_primitiveWords_fin2_four`, `List.card_primitiveWords_fin2_six`:
   concrete binary witnesses and exact evaluations.
+
+## References
+
+* Shay Golan, Arseny M. Shur, *Expected Density of Random Minimizers*, arXiv:2410.16968 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -67,6 +67,11 @@ the complete graph `K_G` on a finite additive abelian group `G` from a quasi-Hef
 ## Source correspondence
 
 - Archdeacon's embedding theorem for Heffter arrays (Archdeacon 2015).
+
+## References
+
+* Simone Costa, Lorenzo Mella, *A class of highly symmetric Archdeacon embeddings*,
+  arXiv:2212.08491 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,24 +101,24 @@ private lemma neg_mem_of_notMem (hA : IsQuasiHeffterArray A h k) {a : G} (ha_ne 
 `π₂` on `-entrySet A`. -/
 def localRotFun (hA : IsQuasiHeffterArray A h k)
     (π₁ π₂ : Equiv.Perm (entrySet A)) (x : {y : G // y ≠ 0}) : {y : G // y ≠ 0} :=
-  if hx : x.1 ∈ entrySet A then
-    ⟨-(π₁ ⟨x.1, hx⟩).1,
-      neg_ne_zero.mpr fun h0 ↦ hA.zero_notMem_entrySet (h0 ▸ (π₁ ⟨x.1, hx⟩).2)⟩
+  if hx : x.val ∈ entrySet A then
+    ⟨-(π₁ ⟨x.val, hx⟩).val,
+      neg_ne_zero.mpr fun h0 ↦ hA.zero_notMem_entrySet (h0 ▸ (π₁ ⟨x.val, hx⟩).property)⟩
   else
-    ⟨(π₂ ⟨-x.1, (hA.mem_or_neg_mem x.2).resolve_left hx⟩).1,
+    ⟨(π₂ ⟨-x.val, (hA.mem_or_neg_mem x.property).resolve_left hx⟩).val,
       fun h0 ↦ hA.zero_notMem_entrySet
-        (h0 ▸ (π₂ ⟨-x.1, (hA.mem_or_neg_mem x.2).resolve_left hx⟩).2)⟩
+        (h0 ▸ (π₂ ⟨-x.val, (hA.mem_or_neg_mem x.property).resolve_left hx⟩).property)⟩
 
 private lemma localRotFun_of_mem (hA : IsQuasiHeffterArray A h k)
     (π₁ π₂ : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∈ entrySet A) :
-    (localRotFun hA π₁ π₂ ⟨a, ha_ne⟩).1 = -(π₁ ⟨a, ha⟩).1 := by
+    (localRotFun hA π₁ π₂ ⟨a, ha_ne⟩).val = -(π₁ ⟨a, ha⟩).val := by
   dsimp only [localRotFun]
   exact congrArg Subtype.val (dite_eq_left ha)
 
 private lemma localRotFun_of_notMem (hA : IsQuasiHeffterArray A h k)
     (π₁ π₂ : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∉ entrySet A) :
-    (localRotFun hA π₁ π₂ ⟨a, ha_ne⟩).1 =
-      (π₂ ⟨-a, neg_mem_of_notMem hA ha_ne ha⟩).1 := by
+    (localRotFun hA π₁ π₂ ⟨a, ha_ne⟩).val =
+      (π₂ ⟨-a, neg_mem_of_notMem hA ha_ne ha⟩).val := by
   dsimp only [localRotFun]
   exact congrArg Subtype.val (dite_eq_right ha)
 
@@ -123,26 +128,26 @@ lemma localRotFun_inv (hA : IsQuasiHeffterArray A h k)
     localRotFun hA π₂.symm π₁.symm (localRotFun hA π₁ π₂ x) = x := by
   rcases x with ⟨a, ha_ne⟩
   by_cases ha : a ∈ entrySet A
-  · have hb_mem : (π₁ ⟨a, ha⟩).1 ∈ entrySet A := (π₁ ⟨a, ha⟩).2
-    have hb_ne : -(π₁ ⟨a, ha⟩).1 ≠ 0 := neg_neZero_of_mem hA hb_mem
-    have hb_not : -(π₁ ⟨a, ha⟩).1 ∉ entrySet A := hA.neg_notMem_entrySet hb_mem
-    have hy : localRotFun hA π₁ π₂ ⟨a, ha_ne⟩ = ⟨-(π₁ ⟨a, ha⟩).1, hb_ne⟩ :=
+  · have hb_mem : (π₁ ⟨a, ha⟩).val ∈ entrySet A := (π₁ ⟨a, ha⟩).property
+    have hb_ne : -(π₁ ⟨a, ha⟩).val ≠ 0 := neg_neZero_of_mem hA hb_mem
+    have hb_not : -(π₁ ⟨a, ha⟩).val ∉ entrySet A := hA.neg_notMem_entrySet hb_mem
+    have hy : localRotFun hA π₁ π₂ ⟨a, ha_ne⟩ = ⟨-(π₁ ⟨a, ha⟩).val, hb_ne⟩ :=
       Subtype.ext (localRotFun_of_mem hA π₁ π₂ ha)
     rw [hy]
     ext
     rw [localRotFun_of_notMem hA π₂.symm π₁.symm hb_not]
-    have harg : (⟨-(-(π₁ ⟨a, ha⟩).1), neg_mem_of_notMem hA hb_ne hb_not⟩ : entrySet A) =
+    have harg : (⟨-(-(π₁ ⟨a, ha⟩).val), neg_mem_of_notMem hA hb_ne hb_not⟩ : entrySet A) =
         π₁ ⟨a, ha⟩ := Subtype.ext (neg_neg _)
     rw [harg, Equiv.symm_apply_apply]
   · have hna : -a ∈ entrySet A := neg_mem_of_notMem hA ha_ne ha
-    have hb_mem : (π₂ ⟨-a, hna⟩).1 ∈ entrySet A := (π₂ ⟨-a, hna⟩).2
-    have hb_ne : (π₂ ⟨-a, hna⟩).1 ≠ 0 := neZero_of_mem hA hb_mem
-    have hy : localRotFun hA π₁ π₂ ⟨a, ha_ne⟩ = ⟨(π₂ ⟨-a, hna⟩).1, hb_ne⟩ :=
+    have hb_mem : (π₂ ⟨-a, hna⟩).val ∈ entrySet A := (π₂ ⟨-a, hna⟩).property
+    have hb_ne : (π₂ ⟨-a, hna⟩).val ≠ 0 := neZero_of_mem hA hb_mem
+    have hy : localRotFun hA π₁ π₂ ⟨a, ha_ne⟩ = ⟨(π₂ ⟨-a, hna⟩).val, hb_ne⟩ :=
       Subtype.ext (localRotFun_of_notMem hA π₁ π₂ ha)
     rw [hy]
     ext
     rw [localRotFun_of_mem hA π₂.symm π₁.symm hb_mem]
-    have harg : (⟨(π₂ ⟨-a, hna⟩).1, hb_mem⟩ : entrySet A) = π₂ ⟨-a, hna⟩ := rfl
+    have harg : (⟨(π₂ ⟨-a, hna⟩).val, hb_mem⟩ : entrySet A) = π₂ ⟨-a, hna⟩ := rfl
     rw [harg, Equiv.symm_apply_apply, neg_neg]
 
 /-- Archdeacon's local cyclic permutation on `{x : G // x ≠ 0}` associated to a quasi-Heffter
@@ -157,27 +162,27 @@ def archdeaconLocalRot (hA : IsQuasiHeffterArray A h k) (ωr ωc : Equiv.Perm (e
 /-- Value of `archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩` when `a ∈ entrySet A`. -/
 @[simp] lemma coe_archdeaconLocalRot_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∈ entrySet A) :
-    (archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩).1 = -(ωr ⟨a, ha⟩).1 :=
+    (archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩).val = -(ωr ⟨a, ha⟩).val :=
   localRotFun_of_mem hA ωr ωc ha
 
 /-- Value of `archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩` when `a ∉ entrySet A`. -/
 @[simp] lemma coe_archdeaconLocalRot_of_notMem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∉ entrySet A) :
-    (archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩).1 =
-      (ωc ⟨-a, (hA.mem_or_neg_mem ha_ne).resolve_left ha⟩).1 :=
+    (archdeaconLocalRot hA ωr ωc ⟨a, ha_ne⟩).val =
+      (ωc ⟨-a, (hA.mem_or_neg_mem ha_ne).resolve_left ha⟩).val :=
   localRotFun_of_notMem hA ωr ωc ha
 
 /-- Value of `(archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩` when `a ∈ entrySet A`. -/
 @[simp] lemma coe_archdeaconLocalRot_symm_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∈ entrySet A) :
-    ((archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩).1 = -(ωc.symm ⟨a, ha⟩).1 :=
+    ((archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩).val = -(ωc.symm ⟨a, ha⟩).val :=
   localRotFun_of_mem hA ωc.symm ωr.symm ha
 
 /-- Value of `(archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩` when `a ∉ entrySet A`. -/
 @[simp] lemma coe_archdeaconLocalRot_symm_of_notMem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {a : G} {ha_ne : a ≠ 0} (ha : a ∉ entrySet A) :
-    ((archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩).1 =
-      (ωr.symm ⟨-a, (hA.mem_or_neg_mem ha_ne).resolve_left ha⟩).1 :=
+    ((archdeaconLocalRot hA ωr ωc).symm ⟨a, ha_ne⟩).val =
+      (ωr.symm ⟨-a, (hA.mem_or_neg_mem ha_ne).resolve_left ha⟩).val :=
   localRotFun_of_notMem hA ωc.symm ωr.symm ha
 
 /-- When `ωr` and `ωc` are compatible (`IsCompatibleOrdering ωr ωc`), `archdeaconLocalRot hA ωr ωc`
@@ -186,15 +191,15 @@ theorem isSingleCycle_archdeaconLocalRot (hA : IsQuasiHeffterArray A h k)
     {ωr ωc : Equiv.Perm (entrySet A)} (hcompat : IsCompatibleOrdering ωr ωc) :
     IsSingleCycle (archdeaconLocalRot hA ωr ωc) := by
   let σ := archdeaconLocalRot hA ωr ωc
-  let inl : entrySet A → {x : G // x ≠ 0} := fun u ↦ ⟨u.1, neZero_of_mem hA u.2⟩
-  let inr : entrySet A → {x : G // x ≠ 0} := fun u ↦ ⟨-u.1, neg_neZero_of_mem hA u.2⟩
+  let inl : entrySet A → {x : G // x ≠ 0} := fun u ↦ ⟨u.val, neZero_of_mem hA u.property⟩
+  let inr : entrySet A → {x : G // x ≠ 0} := fun u ↦ ⟨-u.val, neg_neZero_of_mem hA u.property⟩
   have hσ_inl : ∀ u : entrySet A, σ (inl u) = inr (ωr u) := fun u ↦
-    Subtype.ext (coe_archdeaconLocalRot_of_mem hA ωr ωc u.2)
+    Subtype.ext (coe_archdeaconLocalRot_of_mem hA ωr ωc u.property)
   have hσ_inr : ∀ u : entrySet A, σ (inr u) = inl (ωc u) := fun u ↦ by
     ext
-    rw [coe_archdeaconLocalRot_of_notMem hA ωr ωc (hA.neg_notMem_entrySet u.2)]
+    rw [coe_archdeaconLocalRot_of_notMem hA ωr ωc (hA.neg_notMem_entrySet u.property)]
     congr 2
-    exact Subtype.ext (neg_neg u.1)
+    exact Subtype.ext (neg_neg u.val)
   have hpow : ∀ (t : ℕ) (u : entrySet A), (σ ^ (2 * t)) (inl u) = inl (((ωc * ωr) ^ t) u) := by
     intro t
     induction t with
@@ -205,9 +210,9 @@ theorem isSingleCycle_archdeaconLocalRot (hA : IsQuasiHeffterArray A h k)
         hσ_inl, hσ_inr, ih, pow_succ, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
   have hreach : ∀ x : {x : G // x ≠ 0}, ∃ u : entrySet A, σ.SameCycle x (inl u) := by
     intro x
-    by_cases hx : x.1 ∈ entrySet A
-    · exact ⟨⟨x.1, hx⟩, Equiv.Perm.SameCycle.refl σ x⟩
-    · refine ⟨ωc ⟨-x.1, neg_mem_of_notMem hA x.2 hx⟩, ⟨1, ?_⟩⟩
+    by_cases hx : x.val ∈ entrySet A
+    · exact ⟨⟨x.val, hx⟩, Equiv.Perm.SameCycle.refl σ x⟩
+    · refine ⟨ωc ⟨-x.val, neg_mem_of_notMem hA x.property hx⟩, ⟨1, ?_⟩⟩
       rw [zpow_one]
       exact Subtype.ext (coe_archdeaconLocalRot_of_notMem hA ωr ωc hx)
   rw [isSingleCycle_iff]
@@ -233,21 +238,21 @@ def archdeaconRot (hA : IsQuasiHeffterArray A h k) (ωr ωc : Equiv.Perm (entryS
     Equiv.Perm (⊤ : SimpleGraph G).Dart where
   toFun d :=
     let v := archdeaconLocalRot hA ωr ωc ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩
-    ⟨(d.fst, d.fst + v.1), (SimpleGraph.top_adj _ _).mpr
-      fun heq ↦ v.2 (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))⟩
+    ⟨(d.fst, d.fst + v.val), (SimpleGraph.top_adj _ _).mpr
+      fun heq ↦ v.property (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))⟩
   invFun d :=
     let v := (archdeaconLocalRot hA ωr ωc).symm ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩
-    ⟨(d.fst, d.fst + v.1), (SimpleGraph.top_adj _ _).mpr
-      fun heq ↦ v.2 (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))⟩
+    ⟨(d.fst, d.fst + v.val), (SimpleGraph.top_adj _ _).mpr
+      fun heq ↦ v.property (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))⟩
   left_inv d := by
     ext
     · rfl
     · dsimp only
       have hsub : (⟨(d.fst + (archdeaconLocalRot hA ωr ωc
-          ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1) - d.fst,
+          ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val) - d.fst,
           sub_ne_zero.mpr ((SimpleGraph.top_adj _ _).mpr
             fun heq ↦ (archdeaconLocalRot hA ωr ωc
-              ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).2
+              ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).property
               (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))).symm⟩ :
           {x : G // x ≠ 0}) =
           archdeaconLocalRot hA ωr ωc ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩ :=
@@ -258,10 +263,10 @@ def archdeaconRot (hA : IsQuasiHeffterArray A h k) (ωr ωc : Equiv.Perm (entryS
     · rfl
     · dsimp only
       have hsub : (⟨(d.fst + ((archdeaconLocalRot hA ωr ωc).symm
-          ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1) - d.fst,
+          ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val) - d.fst,
           sub_ne_zero.mpr ((SimpleGraph.top_adj _ _).mpr
             fun heq ↦ ((archdeaconLocalRot hA ωr ωc).symm
-              ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).2
+              ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).property
               (add_left_cancel (heq.symm.trans (add_zero d.fst).symm))).symm⟩ :
           {x : G // x ≠ 0}) =
           (archdeaconLocalRot hA ωr ωc).symm ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩ :=
@@ -277,7 +282,7 @@ def archdeaconRot (hA : IsQuasiHeffterArray A h k) (ωr ωc : Equiv.Perm (entryS
 @[simp] lemma archdeaconRot_snd (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) (d : (⊤ : SimpleGraph G).Dart) :
     (archdeaconRot hA ωr ωc d).snd =
-      d.fst + (archdeaconLocalRot hA ωr ωc ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1 := rfl
+      d.fst + (archdeaconLocalRot hA ωr ωc ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val := rfl
 
 /-- Applying `(archdeaconRot hA ωr ωc).symm` preserves the source vertex `d.fst` of a dart. -/
 @[simp] lemma archdeaconRot_symm_fst (hA : IsQuasiHeffterArray A h k)
@@ -289,7 +294,7 @@ def archdeaconRot (hA : IsQuasiHeffterArray A h k) (ωr ωc : Equiv.Perm (entryS
     (ωr ωc : Equiv.Perm (entrySet A)) (d : (⊤ : SimpleGraph G).Dart) :
     ((archdeaconRot hA ωr ωc).symm d).snd =
       d.fst +
-        ((archdeaconLocalRot hA ωr ωc).symm ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1 :=
+        ((archdeaconLocalRot hA ωr ωc).symm ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val :=
   rfl
 
 private lemma archdeaconRot_pow_apply (hA : IsQuasiHeffterArray A h k)
@@ -297,7 +302,7 @@ private lemma archdeaconRot_pow_apply (hA : IsQuasiHeffterArray A h k)
     ((archdeaconRot hA ωr ωc ^ t) d).fst = d.fst ∧
       ((archdeaconRot hA ωr ωc ^ t) d).snd =
         d.fst +
-          ((archdeaconLocalRot hA ωr ωc ^ t) ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1 := by
+          ((archdeaconLocalRot hA ωr ωc ^ t) ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val := by
   induction t with
   | zero => simp
   | succ t ih =>
@@ -305,7 +310,7 @@ private lemma archdeaconRot_pow_apply (hA : IsQuasiHeffterArray A h k)
     rcases hdt : (archdeaconRot hA ωr ωc ^ t) d with ⟨⟨u, v⟩, hadj⟩
     have hu : u = d.fst := by simpa [hdt] using ih.1
     have hv : v = d.fst +
-        ((archdeaconLocalRot hA ωr ωc ^ t) ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).1 := by
+        ((archdeaconLocalRot hA ωr ωc ^ t) ⟨d.snd - d.fst, sub_ne_zero.mpr d.adj.symm⟩).val := by
       simpa [hdt] using ih.2
     refine ⟨hu, ?_⟩
     rw [archdeaconRot_snd]
@@ -464,7 +469,7 @@ lemma rotationFacePerm_archdeaconRot_snd_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {d : (⊤ : SimpleGraph G).Dart}
     (ha : d.snd - d.fst ∈ entrySet A) :
     (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) d).snd =
-      d.snd + (ωr.symm ⟨d.snd - d.fst, ha⟩).1 := by
+      d.snd + (ωr.symm ⟨d.snd - d.fst, ha⟩).val := by
   rw [SimpleGraph.rotationFacePerm_apply]
   change ((archdeaconRot hA ωr ωc).symm d.symm).snd = _
   rw [archdeaconRot_symm_snd]
@@ -472,7 +477,7 @@ lemma rotationFacePerm_archdeaconRot_snd_of_mem (hA : IsQuasiHeffterArray A h k)
     rw [← neg_sub d.snd d.fst]
     exact hA.neg_notMem_entrySet ha
   change d.snd + ((archdeaconLocalRot hA ωr ωc).symm
-    ⟨d.fst - d.snd, sub_ne_zero.mpr d.adj⟩).1 = _
+    ⟨d.fst - d.snd, sub_ne_zero.mpr d.adj⟩).val = _
   rw [coe_archdeaconLocalRot_symm_of_notMem hA ωr ωc hnot]
   congr 3
   exact Subtype.ext (neg_sub d.fst d.snd)
@@ -484,7 +489,7 @@ lemma rotationFacePerm_archdeaconRot_snd_of_notMem (hA : IsQuasiHeffterArray A h
     (ha : d.snd - d.fst ∉ entrySet A) :
     (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) d).snd =
       d.snd - (ωc.symm ⟨-(d.snd - d.fst),
-        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).1 := by
+        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).val := by
   rw [SimpleGraph.rotationFacePerm_apply]
   change ((archdeaconRot hA ωr ωc).symm d.symm).snd = _
   rw [archdeaconRot_symm_snd]
@@ -492,19 +497,19 @@ lemma rotationFacePerm_archdeaconRot_snd_of_notMem (hA : IsQuasiHeffterArray A h
     rw [← neg_sub d.snd d.fst]
     exact neg_mem_of_notMem hA (sub_ne_zero.mpr d.adj.symm) ha
   change d.snd + ((archdeaconLocalRot hA ωr ωc).symm
-    ⟨d.fst - d.snd, sub_ne_zero.mpr d.adj⟩).1 = _
+    ⟨d.fst - d.snd, sub_ne_zero.mpr d.adj⟩).val = _
   rw [coe_archdeaconLocalRot_symm_of_mem hA ωr ωc hmem, ← sub_eq_add_neg]
   congr 3
   exact Subtype.ext (neg_sub d.snd d.fst).symm
 
 private lemma rotationFacePerm_step_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) (e : (⊤ : SimpleGraph G).Dart) (y : entrySet A)
-    (hy : e.snd - e.fst = y.1) :
+    (hy : e.snd - e.fst = y.val) :
     (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst = e.snd ∧
       (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).snd -
         (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst =
-        (ωr.symm y).1 := by
-  have he : e.snd - e.fst ∈ entrySet A := hy ▸ y.2
+        (ωr.symm y).val := by
+  have he : e.snd - e.fst ∈ entrySet A := hy ▸ y.property
   refine ⟨rotationFacePerm_archdeaconRot_fst hA ωr ωc e, ?_⟩
   rw [rotationFacePerm_archdeaconRot_fst, rotationFacePerm_archdeaconRot_snd_of_mem hA ωr ωc he,
     add_sub_cancel_left]
@@ -513,12 +518,12 @@ private lemma rotationFacePerm_step_mem (hA : IsQuasiHeffterArray A h k)
 
 private lemma rotationFacePerm_step_notMem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) (e : (⊤ : SimpleGraph G).Dart) (y : entrySet A)
-    (hy : e.snd - e.fst = -y.1) :
+    (hy : e.snd - e.fst = -y.val) :
     (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst = e.snd ∧
       (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).snd -
         (SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst =
-        -(ωc.symm y).1 := by
-  have he : e.snd - e.fst ∉ entrySet A := hy ▸ hA.neg_notMem_entrySet y.2
+        -(ωc.symm y).val := by
+  have he : e.snd - e.fst ∉ entrySet A := hy ▸ hA.neg_notMem_entrySet y.property
   refine ⟨rotationFacePerm_archdeaconRot_fst hA ωr ωc e, ?_⟩
   rw [rotationFacePerm_archdeaconRot_fst,
     rotationFacePerm_archdeaconRot_snd_of_notMem hA ωr ωc he, sub_sub_cancel_left]
@@ -534,8 +539,8 @@ lemma rotationFacePerm_archdeaconRot_pow_sub_of_mem (hA : IsQuasiHeffterArray A 
         (archdeaconRot hA ωr ωc) ^ t) d).snd -
       ((SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G)
         (archdeaconRot hA ωr ωc) ^ t) d).fst =
-      ((ωr.symm ^ t) ⟨d.snd - d.fst, ha⟩).1 :=
-  (dartPerm_pow_fst_and_sub _ ωr.symm (fun y : entrySet A ↦ y.1)
+      ((ωr.symm ^ t) ⟨d.snd - d.fst, ha⟩).val :=
+  (dartPerm_pow_fst_and_sub _ ωr.symm (fun y : entrySet A ↦ y.val)
     (rotationFacePerm_step_mem hA ωr ωc) rfl t).1
 
 /-- Base vertex `.fst` along the `t`-th step of `SimpleGraph.rotationFacePerm` when
@@ -545,8 +550,8 @@ lemma rotationFacePerm_archdeaconRot_pow_fst_of_mem (hA : IsQuasiHeffterArray A 
     (ha : d.snd - d.fst ∈ entrySet A) (t : ℕ) :
     ((SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G)
         (archdeaconRot hA ωr ωc) ^ t) d).fst =
-      d.fst + ∑ s ∈ Finset.range t, ((ωr.symm ^ s) ⟨d.snd - d.fst, ha⟩).1 :=
-  (dartPerm_pow_fst_and_sub _ ωr.symm (fun y : entrySet A ↦ y.1)
+      d.fst + ∑ s ∈ Finset.range t, ((ωr.symm ^ s) ⟨d.snd - d.fst, ha⟩).val :=
+  (dartPerm_pow_fst_and_sub _ ωr.symm (fun y : entrySet A ↦ y.val)
     (rotationFacePerm_step_mem hA ωr ωc) rfl t).2
 
 /-- Difference `snd - fst` along the `t`-th step of `SimpleGraph.rotationFacePerm` when
@@ -559,8 +564,8 @@ lemma rotationFacePerm_archdeaconRot_pow_sub_of_notMem (hA : IsQuasiHeffterArray
       ((SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G)
         (archdeaconRot hA ωr ωc) ^ t) d).fst =
       -((ωc.symm ^ t) ⟨-(d.snd - d.fst),
-        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).1 :=
-  (dartPerm_pow_fst_and_sub _ ωc.symm (fun y : entrySet A ↦ -y.1)
+        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).val :=
+  (dartPerm_pow_fst_and_sub _ ωc.symm (fun y : entrySet A ↦ -y.val)
     (rotationFacePerm_step_notMem hA ωr ωc) (x := ⟨-(d.snd - d.fst),
       neg_mem_of_notMem hA (sub_ne_zero.mpr d.adj.symm) ha⟩) (neg_neg _).symm t).1
 
@@ -572,8 +577,8 @@ lemma rotationFacePerm_archdeaconRot_pow_fst_of_notMem (hA : IsQuasiHeffterArray
     ((SimpleGraph.rotationFacePerm (⊤ : SimpleGraph G)
         (archdeaconRot hA ωr ωc) ^ t) d).fst =
       d.fst - ∑ s ∈ Finset.range t, ((ωc.symm ^ s) ⟨-(d.snd - d.fst),
-        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).1 := by
-  have h := (dartPerm_pow_fst_and_sub _ ωc.symm (fun y : entrySet A ↦ -y.1)
+        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).val := by
+  have h := (dartPerm_pow_fst_and_sub _ ωc.symm (fun y : entrySet A ↦ -y.val)
     (rotationFacePerm_step_notMem hA ωr ωc) (x := ⟨-(d.snd - d.fst),
       neg_mem_of_notMem hA (sub_ne_zero.mpr d.adj.symm) ha⟩) (neg_neg _).symm t).2
   simpa [Finset.sum_neg_distrib, sub_eq_add_neg] using h
@@ -596,10 +601,10 @@ theorem rotationFaceDegree_archdeaconRot_of_mem (hA : IsHeffterArray A h k)
   have hper : (ωr ^ h) x = x := by
     rw [← minimalPeriod_rowPerm hA.1 ωR x, Equiv.Perm.coe_pow]
     exact Function.iterate_minimalPeriod
-  have hsum : ∑ s ∈ Finset.range h, ((ωr.symm ^ s) x).1 = 0 :=
-    sum_range_symm_orbit_eq_zero ωr (fun y : entrySet A ↦ y.1) x h hper
+  have hsum : ∑ s ∈ Finset.range h, ((ωr.symm ^ s) x).val = 0 :=
+    sum_range_symm_orbit_eq_zero ωr (fun y : entrySet A ↦ y.val) x h hper
       (sum_rowPerm_orbit hA ωR)
-  exact minimalPeriod_dartPerm_eq _ ωr.symm (fun y : entrySet A ↦ y.1) Subtype.val_injective
+  exact minimalPeriod_dartPerm_eq _ ωr.symm (fun y : entrySet A ↦ y.val) Subtype.val_injective
     (rotationFacePerm_step_mem hA.1 ωr ωc) rfl hp hsum
 
 /-- For a Heffter array `H(m, n; h, k)` with row and column orderings `ωR` and `ωC`, every dart
@@ -620,11 +625,11 @@ theorem rotationFaceDegree_archdeaconRot_of_notMem (hA : IsHeffterArray A h k)
   have hper : (ωc ^ k) x = x := by
     rw [← minimalPeriod_colPerm hA.1 ωC x, Equiv.Perm.coe_pow]
     exact Function.iterate_minimalPeriod
-  have hsum : ∑ s ∈ Finset.range k, -((ωc.symm ^ s) x).1 = 0 := by
+  have hsum : ∑ s ∈ Finset.range k, -((ωc.symm ^ s) x).val = 0 := by
     rw [Finset.sum_neg_distrib, neg_eq_zero]
-    exact sum_range_symm_orbit_eq_zero ωc (fun y : entrySet A ↦ y.1) x k hper
+    exact sum_range_symm_orbit_eq_zero ωc (fun y : entrySet A ↦ y.val) x k hper
       (sum_colPerm_orbit hA ωC)
-  exact minimalPeriod_dartPerm_eq _ ωc.symm (fun y : entrySet A ↦ -y.1)
+  exact minimalPeriod_dartPerm_eq _ ωc.symm (fun y : entrySet A ↦ -y.val)
     (neg_injective.comp Subtype.val_injective) (rotationFacePerm_step_notMem hA.1 ωr ωc)
     (neg_neg _).symm hp hsum
 
@@ -688,42 +693,42 @@ theorem archFacePerm_conj_rotationFacePerm {V : Type*} (H : SimpleGraph V)
 
 private lemma archFacePerm_step_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) (e : (⊤ : SimpleGraph G).Dart) (y : entrySet A)
-    (hy : e.snd - e.fst = y.1) :
+    (hy : e.snd - e.fst = y.val) :
     (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst = e.snd ∧
       (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).snd -
         (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst =
-        (ωc y).1 := by
+        (ωc y).val := by
   have hnot : e.fst - e.snd ∉ entrySet A := by
     rw [← neg_sub e.snd e.fst, hy]
-    exact hA.neg_notMem_entrySet y.2
+    exact hA.neg_notMem_entrySet y.property
   refine ⟨rfl, ?_⟩
   rw [archFacePerm_apply, archdeaconRot_fst, archdeaconRot_snd]
   change (e.snd + (archdeaconLocalRot hA ωr ωc
-    ⟨e.fst - e.snd, sub_ne_zero.mpr e.adj⟩).1) - e.snd = _
+    ⟨e.fst - e.snd, sub_ne_zero.mpr e.adj⟩).val) - e.snd = _
   rw [add_sub_cancel_left, coe_archdeaconLocalRot_of_notMem hA ωr ωc hnot]
   congr 1
   exact congrArg ωc (Subtype.ext (by rw [← hy]; exact neg_sub e.fst e.snd))
 
 private lemma archFacePerm_step_notMem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) (e : (⊤ : SimpleGraph G).Dart) (y : entrySet A)
-    (hy : e.snd - e.fst = -y.1) :
+    (hy : e.snd - e.fst = -y.val) :
     (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst = e.snd ∧
       (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).snd -
         (archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) e).fst =
-        -(ωr y).1 := by
+        -(ωr y).val := by
   have hmem : e.fst - e.snd ∈ entrySet A := by
     rw [← neg_sub e.snd e.fst, hy, neg_neg]
-    exact y.2
+    exact y.property
   refine ⟨rfl, ?_⟩
   rw [archFacePerm_apply, archdeaconRot_fst, archdeaconRot_snd]
   change (e.snd + (archdeaconLocalRot hA ωr ωc
-    ⟨e.fst - e.snd, sub_ne_zero.mpr e.adj⟩).1) - e.snd = _
+    ⟨e.fst - e.snd, sub_ne_zero.mpr e.adj⟩).val) - e.snd = _
   rw [add_sub_cancel_left, coe_archdeaconLocalRot_of_mem hA ωr ωc hmem]
   have hsub' : (⟨e.fst - e.snd, hmem⟩ : entrySet A) = y := by
     ext
     dsimp only
     rw [← neg_sub e.snd e.fst, hy, neg_neg]
-  exact congrArg (fun u : entrySet A ↦ -(ωr u).1) hsub'
+  exact congrArg (fun u : entrySet A ↦ -(ωr u).val) hsub'
 
 /-- Base vertex `.fst` along the `t`-th step of `archFacePerm` when `d.snd - d.fst ∈ entrySet A`
 (column-sum boundary sequence). -/
@@ -731,8 +736,8 @@ theorem archFacePerm_pow_fst_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωr ωc : Equiv.Perm (entrySet A)) {d : (⊤ : SimpleGraph G).Dart}
     (ha : d.snd - d.fst ∈ entrySet A) (t : ℕ) :
     ((archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) ^ t) d).fst =
-      d.fst + ∑ s ∈ Finset.range t, ((ωc ^ s) ⟨d.snd - d.fst, ha⟩).1 :=
-  (dartPerm_pow_fst_and_sub _ ωc (fun y : entrySet A ↦ y.1)
+      d.fst + ∑ s ∈ Finset.range t, ((ωc ^ s) ⟨d.snd - d.fst, ha⟩).val :=
+  (dartPerm_pow_fst_and_sub _ ωc (fun y : entrySet A ↦ y.val)
     (archFacePerm_step_mem hA ωr ωc) rfl t).2
 
 /-- Base vertex `.fst` along the `t`-th step of `archFacePerm` when `d.snd - d.fst ∉ entrySet A`
@@ -742,8 +747,8 @@ theorem archFacePerm_pow_fst_of_notMem (hA : IsQuasiHeffterArray A h k)
     (ha : d.snd - d.fst ∉ entrySet A) (t : ℕ) :
     ((archFacePerm (⊤ : SimpleGraph G) (archdeaconRot hA ωr ωc) ^ t) d).fst =
       d.fst - ∑ s ∈ Finset.range t, ((ωr ^ s) ⟨-(d.snd - d.fst),
-        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).1 := by
-  have h := (dartPerm_pow_fst_and_sub _ ωr (fun y : entrySet A ↦ -y.1)
+        (hA.mem_or_neg_mem (sub_ne_zero.mpr d.adj.symm)).resolve_left ha⟩).val := by
+  have h := (dartPerm_pow_fst_and_sub _ ωr (fun y : entrySet A ↦ -y.val)
     (archFacePerm_step_notMem hA ωr ωc) (x := ⟨-(d.snd - d.fst),
       neg_mem_of_notMem hA (sub_ne_zero.mpr d.adj.symm) ha⟩) (neg_neg _).symm t).2
   simpa [Finset.sum_neg_distrib, sub_eq_add_neg] using h
@@ -872,7 +877,7 @@ theorem isCycle_faceBoundaryWalk_of_injOn {V : Type*} [Fintype V] [DecidableEq V
     {H : SimpleGraph V} [DecidableRel H.Adj] {ρ : Equiv.Perm H.Dart}
     (hρ : H.IsGraphRotation ρ) {d : H.Dart}
     (hdeg : 3 ≤ SimpleGraph.rotationFaceDegree H ρ (SimpleGraph.rotationFaceOf H ρ d))
-    (hinj : Function.Injective fun i ↦ (SimpleGraph.faceCycleEquiv H ρ d i).1.fst) :
+    (hinj : Function.Injective fun i ↦ (SimpleGraph.faceCycleEquiv H ρ d i).val.fst) :
     (faceBoundaryWalk H ρ hρ d).IsCycle := by
   set L := SimpleGraph.rotationFaceDegree H ρ (SimpleGraph.rotationFaceOf H ρ d)
   have hL_pos : 0 < L := lt_of_lt_of_le (by decide : 0 < 3) hdeg
@@ -893,7 +898,7 @@ theorem isCycle_faceBoundaryWalk_of_injOn {V : Type*} [Fintype V] [DecidableEq V
     have hper : (SimpleGraph.rotationFacePerm H ρ ^ L) d = d := facePerm_pow_degree_eq H ρ d
     have hstep : ∀ (k : ℕ) (hk : k < L),
         ((SimpleGraph.rotationFacePerm H ρ ^ (1 + k)) d).fst =
-          (SimpleGraph.faceCycleEquiv H ρ d (finRotate L ⟨k, hk⟩)).1.fst := by
+          (SimpleGraph.faceCycleEquiv H ρ d (finRotate L ⟨k, hk⟩)).val.fst := by
       intro k hk
       rw [SimpleGraph.faceCycleEquiv_apply]
       have hrot : (finRotate L ⟨k, hk⟩).val = (1 + k) % L := by
@@ -916,7 +921,7 @@ theorem isCycle_faceBoundaryWalk_of_injOn {V : Type*} [Fintype V] [DecidableEq V
 private lemma partialSum_eq_partialSum_sub_one_add {G : Type*} [AddCommGroup G]
     {S : Finset G} (e : SetOrdering S) (hsum : ∑ x ∈ S, x = 0) (u : Fin S.card) :
     have : NeZero S.card := u.neZero
-    partialSum e u = partialSum e (u - 1) + (e u).1 := by
+    partialSum e u = partialSum e (u - 1) + (e u).val := by
   have : NeZero S.card := u.neZero
   dsimp only
   have hpos : 0 < S.card := u.pos
@@ -924,7 +929,7 @@ private lemma partialSum_eq_partialSum_sub_one_add {G : Type*} [AddCommGroup G]
   · obtain rfl : u = 0 := Fin.ext hu0
     have hIic0 : Finset.Iic (0 : Fin S.card) = {0} := by
       ext i; simp
-    have hps0 : partialSum e 0 = (e 0).1 := by
+    have hps0 : partialSum e 0 = (e 0).val := by
       rw [partialSum_def, hIic0, Finset.sum_singleton]
     have hlast_val : ((0 : Fin S.card) - 1).val + 1 = S.card := by
       rw [Fin.val_sub, Fin.val_zero, Fin.coe_ofNat_eq_mod]
@@ -952,7 +957,7 @@ private lemma partialSum_eq_partialSum_sub_one_add {G : Type*} [AddCommGroup G]
 private lemma sum_cyclePerm_symm_range_eq {G : Type*} [AddCommGroup G]
     {S : Finset G} (e : SetOrdering S) (hsum : ∑ x ∈ S, x = 0) (r₀ : Fin S.card) :
     ∀ k : ℕ, (hk : k < S.card) →
-      ∑ s ∈ Finset.range k, (e (((finRotate S.card).symm ^ s) r₀)).1 =
+      ∑ s ∈ Finset.range k, (e (((finRotate S.card).symm ^ s) r₀)).val =
         partialSum e r₀ - partialSum e (r₀ - ⟨k, hk⟩) := by
   have : NeZero S.card := r₀.neZero
   intro k
@@ -1001,7 +1006,7 @@ private lemma sum_cyclePerm_symm_range_injective {G : Type*} [AddCommGroup G]
     {S : Finset G} (e : SetOrdering S) (he : IsSimpleOrdering e)
     (hsum : ∑ x ∈ S, x = 0) (x₀ : S) :
     Function.Injective fun t : Fin S.card ↦
-      ∑ s ∈ Finset.range t.val, (((cyclePerm e).symm ^ s) x₀).1 := by
+      ∑ s ∈ Finset.range t.val, (((cyclePerm e).symm ^ s) x₀).val := by
   have : NeZero S.card := (e.symm x₀).neZero
   have hpow : ∀ s : ℕ, ((cyclePerm e).symm ^ s) x₀ =
       e (((finRotate S.card).symm ^ s) (e.symm x₀)) := by
@@ -1013,7 +1018,7 @@ private lemma sum_cyclePerm_symm_range_injective {G : Type*} [AddCommGroup G]
       change e (((finRotate S.card).symm * (finRotate S.card).symm ^ s) (e.symm x₀)) = _
       rw [← pow_succ']
   have hfun : (fun t : Fin S.card ↦
-      ∑ s ∈ Finset.range t.val, (((cyclePerm e).symm ^ s) x₀).1) =
+      ∑ s ∈ Finset.range t.val, (((cyclePerm e).symm ^ s) x₀).val) =
       fun t : Fin S.card ↦ partialSum e (e.symm x₀) - partialSum e (e.symm x₀ - t) := by
     ext t
     simp_rw [hpow]
@@ -1076,15 +1081,15 @@ theorem isCycle_faceBoundaryWalk_archdeaconRot (hA : IsHeffterArray A h k)
       Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·) hA.1.biUnion_rowEntrySet.symm) ha)
     have hinj := sum_cyclePerm_symm_range_injective (ωR i) (hR i)
       (hA.sum_rowEntrySet i) ⟨d.snd - d.fst, hi⟩
-    have hpow : ∀ s : ℕ, (((rowPerm hA.1 ωR).symm ^ s) ⟨d.snd - d.fst, ha⟩).1 =
-        (((cyclePerm (ωR i)).symm ^ s) ⟨d.snd - d.fst, hi⟩).1 := by
+    have hpow : ∀ s : ℕ, (((rowPerm hA.1 ωR).symm ^ s) ⟨d.snd - d.fst, ha⟩).val =
+        (((cyclePerm (ωR i)).symm ^ s) ⟨d.snd - d.fst, hi⟩).val := by
       intro s
       induction s with
       | zero => rfl
       | succ s ih =>
         rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply]
-        have hmem : (((rowPerm hA.1 ωR).symm ^ s) ⟨d.snd - d.fst, ha⟩).1 ∈ rowEntrySet A i :=
-          ih ▸ (((cyclePerm (ωR i)).symm ^ s) ⟨d.snd - d.fst, hi⟩).2
+        have hmem : (((rowPerm hA.1 ωR).symm ^ s) ⟨d.snd - d.fst, ha⟩).val ∈ rowEntrySet A i :=
+          ih ▸ (((cyclePerm (ωR i)).symm ^ s) ⟨d.snd - d.fst, hi⟩).property
         rw [coe_rowPerm_symm_apply_of_mem hA.1 ωR hmem]
         congr 2
         exact Subtype.ext ih
@@ -1107,16 +1112,16 @@ theorem isCycle_faceBoundaryWalk_archdeaconRot (hA : IsHeffterArray A h k)
       Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·) hA.1.biUnion_colEntrySet.symm) hna)
     have hinj := sum_cyclePerm_symm_range_injective (ωC j) (hC j)
       (hA.sum_colEntrySet j) ⟨-(d.snd - d.fst), hj⟩
-    have hpow : ∀ s : ℕ, (((colPerm hA.1 ωC).symm ^ s) ⟨-(d.snd - d.fst), hna⟩).1 =
-        (((cyclePerm (ωC j)).symm ^ s) ⟨-(d.snd - d.fst), hj⟩).1 := by
+    have hpow : ∀ s : ℕ, (((colPerm hA.1 ωC).symm ^ s) ⟨-(d.snd - d.fst), hna⟩).val =
+        (((cyclePerm (ωC j)).symm ^ s) ⟨-(d.snd - d.fst), hj⟩).val := by
       intro s
       induction s with
       | zero => rfl
       | succ s ih =>
         rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply]
-        have hmem : (((colPerm hA.1 ωC).symm ^ s) ⟨-(d.snd - d.fst), hna⟩).1 ∈
+        have hmem : (((colPerm hA.1 ωC).symm ^ s) ⟨-(d.snd - d.fst), hna⟩).val ∈
             colEntrySet A j :=
-          ih ▸ (((cyclePerm (ωC j)).symm ^ s) ⟨-(d.snd - d.fst), hj⟩).2
+          ih ▸ (((cyclePerm (ωC j)).symm ^ s) ⟨-(d.snd - d.fst), hj⟩).property
         rw [coe_colPerm_symm_apply_of_mem hA.1 ωC hmem]
         congr 2
         exact Subtype.ext ih

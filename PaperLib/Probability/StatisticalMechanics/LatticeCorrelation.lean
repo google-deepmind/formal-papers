@@ -21,6 +21,11 @@ finite-volume Gibbs probability measures on distributive lattices.
 - `ProbabilityTheory.fkg_sum_monotone`, `ProbabilityTheory.fkg_sum_isSublattice`,
   `ProbabilityTheory.latticeGibbsMeasure`, `ProbabilityTheory.fkg_integral_latticeGibbsMeasure`,
   `ProbabilityTheory.fkg_latticeGibbsMeasure_real_inter_isUpperSet`.
+
+## References
+
+* Shaojie Tang, *Stochastic Submodular Probing with State-Dependent Costs*, arXiv:1909.01795
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

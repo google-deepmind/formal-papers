@@ -12,6 +12,11 @@ Section 5). It introduces hit-increasing subbase subsets, relational hit-images,
 Vietoris multirelation, monotone Lower-Vietoris-type families, induced multirelations on quotients
 by surjective homomorphisms, one-to-one monotone meet-relations, and congruence-kernel bridges.
 All results are proved under standard Lean axioms.
+
+## References
+
+* B. Gimenez, G. Pelaitay, W. Zuluaga, *A Stone-type duality for semilattices with adjunctions*,
+  arXiv:2412.02063 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -24,7 +29,7 @@ section HitIncreasingAndRelHitImage
 
 private lemma mem_vietorisHit_iff {X : Type*} {K F : Set (Set X)} {U : Set X}
     {Y : LowerVietoris K F} :
-    Y ∈ vietorisHit K F U ↔ (Y.1 ∩ U).Nonempty := by rfl
+    Y ∈ vietorisHit K F U ↔ (Y.val ∩ U).Nonempty := by rfl
 
 /-- Subbasic elements `V ∈ K` whose Lower-Vietoris hit set `◇_F(V)` contains `◇_F(U)` for some
 `U ∈ H ∩ K`. -/
@@ -97,32 +102,33 @@ theorem vietorisHit_compl_beta_antitone {A : Type u} [SemilatticeInf A] [OrderTo
   ⟨P, hPY, fun hPa ↦ hPb (SemilatticeSpectrum.beta_subset_beta_iff.mpr hab hPa)⟩
 
 /-- Characterization of `(⟨relImage T x, hx⟩ : LowerVietoris K F) ∈ vietorisHit K F (beta a)ᶜ`
-via non-membership in `boxOp T (beta a)`. -/
+via non-membership in `SetRel.core T (beta a)`. -/
 theorem relImage_mem_vietorisHit_compl_beta_iff {X : Type*} {A : Type u}
     [SemilatticeInf A] [OrderTop A] {K F : Set (Set (SemilatticeSpectrum A))}
     {T : Set (X × SemilatticeSpectrum A)} {x : X} (hx : relImage T x ∈ F) (a : A) :
     (⟨relImage T x, hx⟩ : LowerVietoris K F) ∈
         vietorisHit K F (SemilatticeSpectrum.beta a)ᶜ ↔
-      x ∉ boxOp T (SemilatticeSpectrum.beta a) := by
-  rw [mem_boxOp, Set.not_subset]
+      x ∉ SetRel.core T (SemilatticeSpectrum.beta a) := by
+  change _ ↔ ¬relImage T x ⊆ SemilatticeSpectrum.beta a
+  rw [Set.not_subset]
   exact ⟨fun ⟨y, hy1, hy2⟩ ↦ ⟨y, hy1, hy2⟩, fun ⟨y, hy1, hy2⟩ ↦ ⟨y, hy1, hy2⟩⟩
 
 end HitIncreasingAndRelHitImage
 
 section CanonicalVietorisMultirelation
 
-private lemma boxOp_vietorisCanonRel {X : Type u} (K F : Set (Set X)) (A : Set X) :
-    boxOp (vietorisCanonRel K F) A = (vietorisHit K F Aᶜ)ᶜ := by
+private lemma core_vietorisCanonRel {X : Type u} (K F : Set (Set X)) (A : Set X) :
+    SetRel.core (vietorisCanonRel K F) A = (vietorisHit K F Aᶜ)ᶜ := by
   ext Y
-  simp only [mem_boxOp, Set.mem_compl_iff, mem_vietorisHit_iff, Set.not_nonempty_iff_eq_empty,
-    Set.eq_empty_iff_forall_notMem, Set.mem_inter_iff]
+  simp only [SetRel.mem_core, Set.mem_compl_iff, mem_vietorisHit_iff,
+    Set.not_nonempty_iff_eq_empty, Set.eq_empty_iff_forall_notMem, Set.mem_inter_iff]
   refine ⟨fun h x ⟨hxY, hxAc⟩ ↦ hxAc (h hxY), fun h x hxY ↦ by_contra fun hxA ↦ h x ⟨hxY, hxA⟩⟩
 
 /-- Canonical Lower-Vietoris multirelation `R_F` on `LowerVietoris M.toSSpace.subbase F`. -/
 def vietorisCanonMultirel {X : Type u} [TopologicalSpace X] (M : MSpace X) (F : Set (Set X)) :
     Set (LowerVietoris M.toSSpace.subbase F × Set (LowerVietoris M.toSSpace.subbase F)) :=
   {p | p.2 ∈ subbasicIntersections (vietorisSubbase M.toSSpace.subbase F) ∧
-    ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.1 →
+    ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.val →
       (p.2 ∩ (vietorisHit M.toSSpace.subbase F U)ᶜ).Nonempty}
 
 /-- Definitional unfolding of `Order.vietorisCanonMultirel`. -/
@@ -130,7 +136,7 @@ theorem vietorisCanonMultirel_def {X : Type u} [TopologicalSpace X] (M : MSpace 
     (F : Set (Set X)) :
     vietorisCanonMultirel M F =
       {p | p.2 ∈ subbasicIntersections (vietorisSubbase M.toSSpace.subbase F) ∧
-        ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.1 →
+        ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.val →
           (p.2 ∩ (vietorisHit M.toSSpace.subbase F U)ᶜ).Nonempty} := by rfl
 
 @[simp] lemma mem_vietorisCanonMultirel_iff {X : Type u} [TopologicalSpace X]
@@ -138,7 +144,7 @@ theorem vietorisCanonMultirel_def {X : Type u} [TopologicalSpace X] (M : MSpace 
     {p : LowerVietoris M.toSSpace.subbase F × Set (LowerVietoris M.toSSpace.subbase F)} :
     p ∈ vietorisCanonMultirel M F ↔
       p.2 ∈ subbasicIntersections (vietorisSubbase M.toSSpace.subbase F) ∧
-        ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.1 →
+        ∀ U ∈ M.toSSpace.subbase, U ∉ relHitImage M p.1.val →
           (p.2 ∩ (vietorisHit M.toSSpace.subbase F U)ᶜ).Nonempty := by rfl
 
 /-- Modal action of `vietorisCanonMultirel M F` on complements of subbasic hit sets. -/
@@ -148,19 +154,20 @@ theorem modalOp_vietorisCanonMultirel {X : Type u} [TopologicalSpace X] {M : MSp
     {U : Set X} (hU : U ∈ M.toSSpace.subbase) :
     modalOp (vietorisSubbase M.toSSpace.subbase F) (vietorisCanonMultirel M F)
         (vietorisHit M.toSSpace.subbase F U)ᶜ =
-      {Y : LowerVietoris M.toSSpace.subbase F | Y.1 ⊆ modalOp M.toSSpace.subbase M.rel Uᶜ} := by
+      {Y : LowerVietoris M.toSSpace.subbase F | Y.val ⊆ modalOp M.toSSpace.subbase M.rel Uᶜ} := by
   ext Y
   rw [mem_modalOp_iff]
   refine ⟨fun hY ↦ by_contra fun hnot ↦ ?_,
     fun hsub Z hZ ↦ mem_hitSubbasicIntersections_iff.mpr ⟨hZ.1, ?_⟩⟩
-  · have hUhit : U ∈ relHitImage M Y.1 := (subbase_mem_relHitImage_iff hU).mpr hnot
+  · have hUhit : U ∈ relHitImage M Y.val := (subbase_mem_relHitImage_iff hU).mpr hnot
     have hmem : (Y, vietorisHit M.toSSpace.subbase F U) ∈ vietorisCanonMultirel M F := by
       refine ⟨subset_subbasicIntersections _ ⟨U, hU, rfl⟩, fun V hV hVnot ↦ ?_⟩
       by_contra hEmp
       rw [Set.not_nonempty_iff_eq_empty] at hEmp
       have hsubV : vietorisHit M.toSSpace.subbase F U ⊆ vietorisHit M.toSSpace.subbase F V :=
         fun x hx ↦ by_contra fun hxV ↦ Set.eq_empty_iff_forall_notMem.mp hEmp x ⟨hx, hxV⟩
-      exact hVnot ((isHitIncreasing_iff_forall.mp (hInc Y.1 Y.2)) U ⟨hUhit, hU⟩ V hV hsubV)
+      exact hVnot
+        ((isHitIncreasing_iff_forall.mp (hInc Y.val Y.property)) U ⟨hUhit, hU⟩ V hV hsubV)
     obtain ⟨W, hW1, hW2⟩ := (mem_hitSubbasicIntersections_iff.mp (hY _ hmem)).2
     exact hW2 hW1
   · exact hZ.2 U hU ((subbase_mem_relHitImage_iff hU).not.mpr (not_not.mpr hsub))
@@ -287,9 +294,9 @@ theorem isMonotoneMeetRelation_vietorisCanonRel {X : Type u} [TopologicalSpace X
   refine isMonotoneMeetRelation_iff.mpr ⟨hF.isOneToOneMeetRelation.1, fun A hA ↦ ?_⟩
   rw [hF.subbase_eq, hF.rel_eq]
   have hAc : Aᶜ ∈ M.toSSpace.subbase := mem_subbasicCompls_iff.mp hA
-  conv_rhs => rw [boxOp_vietorisCanonRel, modalOp_vietorisCanonMultirel hF.2 hAc, compl_compl]
+  conv_rhs => rw [core_vietorisCanonRel, modalOp_vietorisCanonMultirel hF.2 hAc, compl_compl]
   ext Y
-  simp only [mem_boxOp, Set.mem_ofPred_eq]
+  simp only [SetRel.mem_core, Set.mem_ofPred_eq]
   rfl
 
 end CanonicalVietorisMultirelation
@@ -316,7 +323,9 @@ theorem vietorisRangeMap_bijective {A : Type u} {B : Type v} [SemilatticeInf A] 
   obtain ⟨a, rfl⟩ := hh b
   have hfib : relImage (dualHomRel h) Q₁ = relImage (dualHomRel h) Q₂ := congrArg Subtype.val hQ
   change Q₁ ∈ SemilatticeSpectrum.beta (h a) ↔ Q₂ ∈ SemilatticeSpectrum.beta (h a)
-  rw [← boxOp_dualHomRel_beta h a, mem_boxOp, mem_boxOp, hfib]
+  rw [← core_dualHomRel_beta h a]
+  change relImage (dualHomRel h) Q₁ ⊆ _ ↔ relImage (dualHomRel h) Q₂ ⊆ _
+  rw [hfib]
 
 /-- Preimage of a subbasic hit set under `vietorisRangeMap h`. -/
 theorem vietorisRangeMap_preimage_hit_compl_beta {A : Type u} {B : Type v}
@@ -329,7 +338,7 @@ theorem vietorisRangeMap_preimage_hit_compl_beta {A : Type u} {B : Type v}
   ext Q
   have hx : relImage (dualHomRel h) Q ∈ Set.range (relImage (dualHomRel h)) := ⟨Q, rfl⟩
   exact (relImage_mem_vietorisHit_compl_beta_iff (K := SemilatticeSpectrum.subbasicOpens A)
-    hx a).trans (by rw [boxOp_dualHomRel_beta]; rfl)
+    hx a).trans (by rw [core_dualHomRel_beta]; rfl)
 
 /-- Direct image of `(beta (h a))ᶜ` under `vietorisRangeMap h` for surjective `h`. -/
 theorem vietorisRangeMap_image_compl_beta {A : Type u} {B : Type v}
@@ -401,14 +410,14 @@ noncomputable def vietorisInducedMultirel {A : Type u} {B : Type v}
           (Set.range (relImage (dualHomRel h))) ×
          Set (LowerVietoris (SemilatticeSpectrum.subbasicOpens A)
           (Set.range (relImage (dualHomRel h))))) :=
-  {p | (Classical.choose p.1.2, vietorisRangeMap h ⁻¹' p.2) ∈ R₂}
+  {p | (Classical.choose p.1.property, vietorisRangeMap h ⁻¹' p.2) ∈ R₂}
 
 /-- Definitional unfolding of `Order.vietorisInducedMultirel`. -/
 theorem vietorisInducedMultirel_def {A : Type u} {B : Type v}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B]
     (h : InfTopHom A B) (R₂ : Set (SemilatticeSpectrum B × Set (SemilatticeSpectrum B))) :
     vietorisInducedMultirel h R₂ =
-      {p | (Classical.choose p.1.2, vietorisRangeMap h ⁻¹' p.2) ∈ R₂} := by rfl
+      {p | (Classical.choose p.1.property, vietorisRangeMap h ⁻¹' p.2) ∈ R₂} := by rfl
 
 @[simp] lemma mem_vietorisInducedMultirel_iff {A : Type u} {B : Type v}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B]
@@ -418,7 +427,7 @@ theorem vietorisInducedMultirel_def {A : Type u} {B : Type v}
          Set (LowerVietoris (SemilatticeSpectrum.subbasicOpens A)
           (Set.range (relImage (dualHomRel h))))} :
     p ∈ vietorisInducedMultirel h R₂ ↔
-      (Classical.choose p.1.2, vietorisRangeMap h ⁻¹' p.2) ∈ R₂ := by rfl
+      (Classical.choose p.1.property, vietorisRangeMap h ⁻¹' p.2) ∈ R₂ := by rfl
 
 /-- Membership characterization of `vietorisInducedMultirel` at `vietorisRangeMap h Q` when `h`
 is surjective. -/
@@ -432,9 +441,9 @@ theorem vietorisRangeMap_mem_vietorisInducedMultirel_iff {A : Type u} {B : Type 
     (vietorisRangeMap h Q, Z) ∈ vietorisInducedMultirel h R₂ ↔
       (Q, vietorisRangeMap h ⁻¹' Z) ∈ R₂ := by
   rw [mem_vietorisInducedMultirel_iff]
-  have hch : Classical.choose (vietorisRangeMap h Q).2 = Q :=
+  have hch : Classical.choose (vietorisRangeMap h Q).property = Q :=
     (vietorisRangeMap_bijective hh).1
-      (LowerVietoris.ext (Classical.choose_spec (vietorisRangeMap h Q).2))
+      (LowerVietoris.ext (Classical.choose_spec (vietorisRangeMap h Q).property))
   rw [hch]
 
 /-- Transported $mS$-space on `LowerVietoris (subbasicOpens A)
@@ -473,10 +482,10 @@ noncomputable def vietorisInducedMSpace {A : Type u} {B : Type v}
   dsimp only [vietorisInducedMSpace]
   rw [MSpace.mem_ofBijective_rel_iff, mem_vietorisInducedMultirel_iff]
   have heq : Equiv.ofBijective (vietorisRangeMap h) (vietorisRangeMap_bijective hh)
-      (Classical.choose Y.2) = Y :=
-    LowerVietoris.ext (Classical.choose_spec Y.2)
+      (Classical.choose Y.property) = Y :=
+    LowerVietoris.ext (Classical.choose_spec Y.property)
   have hsymm : (Equiv.ofBijective (vietorisRangeMap h)
-      (vietorisRangeMap_bijective hh)).symm Y = Classical.choose Y.2 :=
+      (vietorisRangeMap_bijective hh)).symm Y = Classical.choose Y.property :=
     (Equiv.ofBijective (vietorisRangeMap h) (vietorisRangeMap_bijective hh)).symm_apply_eq.mpr
       heq.symm
   rw [hsymm]
@@ -531,7 +540,8 @@ theorem subbasicOpen_mem_relHitImage_iff_compl_mem_vietorisInducedMultirel
     MonotoneSemilattice.dualMSpace_rel, compl_compl,
     modalOp_dualMultirel_beta M₂.monotone (h a), ← h.map_op a,
     ← MonotoneSemilatticeHom.coe_toInfTopHom h,
-    ← boxOp_dualHomRel_beta h.toInfTopHom (M₁.op a), mem_boxOp]
+    ← core_dualHomRel_beta h.toInfTopHom (M₁.op a)]
+  rfl
 
 /-- For a `MonotoneSemilatticeHom`, `relHitImage M₁.dualMSpace Y` is hit-increasing for every
 `Y ∈ Set.range (relImage (dualHomRel h.toInfTopHom))`. -/
@@ -571,15 +581,17 @@ theorem isHitIncreasing_relHitImage_range_dualHomRel {A₁ : Type u} {A₂ : Typ
     rw [subbase_mem_relHitImage_iff hUa, MonotoneSemilattice.dualMSpace_toSSpace,
       SemilatticeSpectrum.dualSSpace_subbase, MonotoneSemilattice.dualMSpace_rel, compl_compl,
       modalOp_dualMultirel_beta M₁.monotone a] at hUhit
-    change ¬ relImage (dualHomRel h.toInfTopHom) P ⊆ SemilatticeSpectrum.beta (M₁.op a) at hUhit
-    rw [← mem_boxOp, boxOp_dualHomRel_beta, SemilatticeSpectrum.mem_beta,
+    change P ∉ SetRel.core (dualHomRel h.toInfTopHom)
+      (SemilatticeSpectrum.beta (M₁.op a)) at hUhit
+    rw [core_dualHomRel_beta, SemilatticeSpectrum.mem_beta,
       MonotoneSemilatticeHom.coe_toInfTopHom, h.map_op a] at hUhit
     exact hUhit
   have hmb : M₂.op (h b) ∉ P := fun hmem ↦ hma (P.mem_of_le (M₂.monotone hle) hmem)
   rw [subbase_mem_relHitImage_iff hUb, MonotoneSemilattice.dualMSpace_toSSpace,
     SemilatticeSpectrum.dualSSpace_subbase, MonotoneSemilattice.dualMSpace_rel, compl_compl,
     modalOp_dualMultirel_beta M₁.monotone b]
-  rw [← mem_boxOp, boxOp_dualHomRel_beta, SemilatticeSpectrum.mem_beta,
+  change P ∉ SetRel.core (dualHomRel h.toInfTopHom) (SemilatticeSpectrum.beta (M₁.op b))
+  rw [core_dualHomRel_beta, SemilatticeSpectrum.mem_beta,
     MonotoneSemilatticeHom.coe_toInfTopHom, h.map_op b]
   exact hmb
 
@@ -693,19 +705,19 @@ theorem vietorisOneToOneMap_bijective {X₁ : Type u} {X₂ : Type v}
   have hfib : relImage T x = relImage T y := congrArg Subtype.val hxy
   simp only [S₁.mem_evalPoint_iff]
   refine ⟨fun hxA ↦ by_contra fun hyA ↦ ?_, fun hyA ↦ by_contra fun hxA ↦ ?_⟩
-  · obtain ⟨V, _, hAV, hyV⟩ := hT.2 y A.1 A.2 hyA
-    exact hyV (fun z hz ↦ hAV hxA (hfib ▸ hz))
-  · obtain ⟨V, _, hAV, hxV⟩ := hT.2 x A.1 A.2 hxA
-    exact hxV (fun z hz ↦ hAV hyA (hfib.symm ▸ hz))
+  · obtain ⟨V, _, hAV, hyV⟩ := hT.2 y A.val A.property hyA
+    exact hyV (fun z hz ↦ hAV hxA ((Set.ext_iff.mp hfib z).mpr hz))
+  · obtain ⟨V, _, hAV, hxV⟩ := hT.2 x A.val A.property hxA
+    exact hxV (fun z hz ↦ hAV hyA ((Set.ext_iff.mp hfib z).mp hz))
 
 private lemma vietorisOneToOneMap_preimage_hit {X₁ : Type u} {X₂ : Type v} [TopologicalSpace X₂]
     (S₂ : SSpace X₂) (T : Set (X₁ × X₂)) (V : Set X₂) :
     vietorisOneToOneMap S₂ T ⁻¹'
         vietorisHit S₂.subbase (Set.range (relImage T)) V =
-      (boxOp T Vᶜ)ᶜ := by
+      (SetRel.core T Vᶜ)ᶜ := by
   ext x
-  simp only [Set.mem_preimage, vietorisOneToOneMap_apply, Set.mem_compl_iff, mem_boxOp,
-    Set.not_subset]
+  change (relImage T x ∩ V).Nonempty ↔ ¬relImage T x ⊆ Vᶜ
+  rw [Set.not_subset]
   exact ⟨fun ⟨y, hyT, hyV⟩ ↦ ⟨y, hyT, fun hVc ↦ hVc hyV⟩,
     fun ⟨y, hyT, hyVc⟩ ↦ ⟨y, hyT, not_not.mp hyVc⟩⟩
 
@@ -717,19 +729,19 @@ private lemma vietorisSubbase_range_relImage_eq {X₁ : Type u} {X₂ : Type v}
   have hbij := vietorisOneToOneMap_bijective hT
   ext Z
   refine ⟨fun ⟨V, hV, hVZ⟩ ↦ ?_, fun ⟨W, hW, hWZ⟩ ↦ ?_⟩
-  · refine ⟨(boxOp T Vᶜ)ᶜ, mem_subbasicCompls_iff.mp (hT.1.1 (compl_mem_subbasicCompls_iff.mpr hV)),
-      ?_⟩
+  · refine ⟨(SetRel.core T Vᶜ)ᶜ,
+      mem_subbasicCompls_iff.mp (hT.1.1 (compl_mem_subbasicCompls_iff.mpr hV)), ?_⟩
     rw [hVZ]
     dsimp only
     rw [← vietorisOneToOneMap_preimage_hit S₂ T V, Set.image_preimage_eq _ hbij.2]
   · obtain ⟨A, hA⟩ := (boxHom_surjective_iff_isOneToOneMeetRelation hT.1).mpr hT
       ⟨Wᶜ, compl_mem_subbasicCompls_iff.mpr hW⟩
-    have hboxA : boxOp T A.1 = Wᶜ :=
+    have hboxA : SetRel.core T A.val = Wᶜ :=
       (hT.1.coe_boxHom_apply A).symm.trans (congrArg Subtype.val hA)
-    refine ⟨A.1ᶜ, mem_subbasicCompls_iff.mp A.2, ?_⟩
+    refine ⟨A.valᶜ, mem_subbasicCompls_iff.mp A.property, ?_⟩
     rw [← hWZ]
     dsimp only
-    rw [← Set.image_preimage_eq (vietorisHit S₂.subbase (Set.range (relImage T)) A.1ᶜ) hbij.2,
+    rw [← Set.image_preimage_eq (vietorisHit S₂.subbase (Set.range (relImage T)) A.valᶜ) hbij.2,
       vietorisOneToOneMap_preimage_hit, compl_compl, hboxA, compl_compl]
 
 /-- For every one-to-one meet-relation `T` from `S₁` to `S₂`, `Set.range (relImage T)` is a
@@ -759,17 +771,19 @@ theorem isMonotoneLowerVietorisFamily_range_relImage {X₁ : Type u} {X₂ : Typ
   rintro _ ⟨x, rfl⟩
   rw [isHitIncreasing_iff_forall]
   rintro U ⟨hUhit, hU⟩ V hV hUV
-  rw [subbase_mem_relHitImage_iff hU, ← mem_boxOp,
-    (isMonotoneMeetRelation_iff.mp hT).2 Uᶜ (compl_mem_subbasicCompls_iff.mpr hU)] at hUhit
-  have hpre : (boxOp T Uᶜ)ᶜ ⊆ (boxOp T Vᶜ)ᶜ := by
+  rw [subbase_mem_relHitImage_iff hU] at hUhit
+  change x ∉ SetRel.core T (modalOp M₂.toSSpace.subbase M₂.rel Uᶜ) at hUhit
+  rw [(isMonotoneMeetRelation_iff.mp hT).2 Uᶜ (compl_mem_subbasicCompls_iff.mpr hU)] at hUhit
+  have hpre : (SetRel.core T Uᶜ)ᶜ ⊆ (SetRel.core T Vᶜ)ᶜ := by
     have h1 := Set.preimage_mono (f := vietorisOneToOneMap M₂.toSSpace T) hUV
     rwa [vietorisOneToOneMap_preimage_hit, vietorisOneToOneMap_preimage_hit] at h1
-  have hbox : boxOp T Vᶜ ⊆ boxOp T Uᶜ := Set.compl_subset_compl.mp hpre
-  have hmono : modalOp M₁.toSSpace.subbase M₁.rel (boxOp T Vᶜ) ⊆
-      modalOp M₁.toSSpace.subbase M₁.rel (boxOp T Uᶜ) :=
+  have hbox : SetRel.core T Vᶜ ⊆ SetRel.core T Uᶜ := Set.compl_subset_compl.mp hpre
+  have hmono : modalOp M₁.toSSpace.subbase M₁.rel (SetRel.core T Vᶜ) ⊆
+      modalOp M₁.toSSpace.subbase M₁.rel (SetRel.core T Uᶜ) :=
     modalOp_mono M₁.toSSpace.subbase M₁.rel hbox
-  rw [subbase_mem_relHitImage_iff hV, ← mem_boxOp,
-    (isMonotoneMeetRelation_iff.mp hT).2 Vᶜ (compl_mem_subbasicCompls_iff.mpr hV)]
+  rw [subbase_mem_relHitImage_iff hV]
+  change x ∉ SetRel.core T (modalOp M₂.toSSpace.subbase M₂.rel Vᶜ)
+  rw [(isMonotoneMeetRelation_iff.mp hT).2 Vᶜ (compl_mem_subbasicCompls_iff.mpr hV)]
   exact fun hx ↦ hUhit (hmono hx)
 
 end OneToOneMonotoneMeetRelations
@@ -861,14 +875,14 @@ theorem surjective_range_dualHomRel_eq_of_hit_eq {A : Type u} {B : Type v}
     isOneToOneMeetRelation_vietorisCanonRel hF
   let g : InfTopHom A S_F.DualSemilattice :=
     hT_F.1.boxHom.comp (SemilatticeSpectrum.betaInfTopHom A)
-  have hg_coe : ∀ a : A, (g a).1 =
+  have hg_coe : ∀ a : A, (g a).val =
       (vietorisHit (SemilatticeSpectrum.dualSSpace A).subbase F
         (SemilatticeSpectrum.beta a)ᶜ)ᶜ := by
     intro a
     change ((hT_F.1.boxHom (SemilatticeSpectrum.betaInfTopHom A a) :
       S_F.DualSemilattice) : Set LV) = _
     rw [IsMeetRelation.coe_boxHom_apply, SemilatticeSpectrum.coe_betaInfTopHom_apply,
-      boxOp_vietorisCanonRel]
+      core_vietorisCanonRel]
   have hg_surj : Function.Surjective g := by
     intro U
     obtain ⟨V, hV⟩ := (boxHom_surjective_iff_isOneToOneMeetRelation hT_F.1).mpr hT_F U
@@ -888,7 +902,7 @@ theorem surjective_range_dualHomRel_eq_of_hit_eq {A : Type u} {B : Type v}
     rw [hker a b, ← hker_hit a b]
     refine ⟨fun heq ↦ Subtype.ext (by
       rw [hg_coe a, hg_coe b]; exact congrArg compl heq), fun heq ↦ ?_⟩
-    have heq' := congrArg (fun u : S_F.DualSemilattice ↦ u.1) heq
+    have heq' := congrArg (fun u : S_F.DualSemilattice ↦ u.val) heq
     rw [hg_coe a, hg_coe b] at heq'
     exact compl_injective heq'
   let φ : B ≃o S_F.DualSemilattice :=
@@ -917,13 +931,13 @@ theorem surjective_range_dualHomRel_eq_of_hit_eq {A : Type u} {B : Type v}
   have hφh : ∀ a : A, φ (h a) = g a := fun a ↦
     (hker_g (Classical.choose (hh (h a))) a).mp (Classical.choose_spec (hh (h a)))
   have hY_iff : ∀ Y : LV, ∀ Q : SemilatticeSpectrum B,
-      (∀ a : A, h a ∈ Q ↔ Y ∈ (g a).1) → relImage (dualHomRel h) Q = Y.1 := by
+      (∀ a : A, h a ∈ Q ↔ Y ∈ (g a).val) → relImage (dualHomRel h) Q = Y.val := by
     intro Y Q hYQ
-    have hYsub : ∀ a : A, Y.1 ⊆ SemilatticeSpectrum.beta a ↔ h a ∈ Q := fun a ↦ by
+    have hYsub : ∀ a : A, Y.val ⊆ SemilatticeSpectrum.beta a ↔ h a ∈ Q := fun a ↦ by
       rw [hYQ a, hg_coe a, Set.mem_compl_iff, mem_vietorisHit_iff,
         Set.not_nonempty_iff_eq_empty, Set.eq_empty_iff_forall_notMem]
       exact ⟨fun h x hx ↦ hx.2 (h hx.1), fun h x hx ↦ by_contra fun hx' ↦ h x ⟨hx, hx'⟩⟩
-    obtain ⟨𝒜, h𝒜, hYA⟩ := (hF.1 Y.1 Y.2).1
+    obtain ⟨𝒜, h𝒜, hYA⟩ := (hF.1 Y.val Y.property).1
     ext R
     refine ⟨fun hR ↦ ?_, fun hR a haQ ↦ ?_⟩
     · rw [hYA, Set.mem_sInter]
@@ -935,18 +949,18 @@ theorem surjective_range_dualHomRel_eq_of_hit_eq {A : Type u} {B : Type v}
   ext Y
   refine ⟨fun ⟨Q, hQ⟩ ↦ ?_, fun hYF ↦ ?_⟩
   · obtain ⟨Z, hZ⟩ := S_F.evalPoint_surjective (comapSpectrum φ.symm Q)
-    have hZQ : ∀ a : A, h a ∈ Q ↔ Z ∈ (g a).1 := fun a ↦ by
+    have hZQ : ∀ a : A, h a ∈ Q ↔ Z ∈ (g a).val := fun a ↦ by
       have hev : g a ∈ S_F.evalPoint Z ↔ g a ∈ comapSpectrum φ.symm Q := by rw [hZ]
       rw [S_F.mem_evalPoint_iff, mem_comapSpectrum_iff] at hev
-      change Z ∈ (g a).1 ↔ φ.symm (g a) ∈ Q at hev
+      change Z ∈ (g a).val ↔ φ.symm (g a) ∈ Q at hev
       conv_rhs at hev => rw [← hφh a, φ.symm_apply_apply]
       exact hev.symm
     rw [← hQ, hY_iff Z Q hZQ]
-    exact Z.2
+    exact Z.property
   · let Y' : LV := ⟨Y, hYF⟩
     let Q := comapSpectrum φ (S_F.evalPoint Y')
     refine ⟨Q, hY_iff Y' Q fun a ↦ ?_⟩
-    change φ (h a) ∈ S_F.evalPoint Y' ↔ Y' ∈ (g a).1
+    change φ (h a) ∈ S_F.evalPoint Y' ↔ Y' ∈ (g a).val
     rw [hφh a, S_F.mem_evalPoint_iff]
     rfl
 

@@ -56,6 +56,8 @@ identical denotation (`ProdClosedTerm.eval_toPure`).
 - Morten Heine Sørensen and Paweł Urzyczyn, *Lectures on the Curry–Howard Isomorphism*, Studies
   in Logic and the Foundations of Mathematics 149, Elsevier, Amsterdam, 2006,
   ISBN 978-0-444-52077-7.
+* Chuangjie Xu, *A syntactic approach to continuity of T-definable functionals*,
+  arXiv:1904.09794 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 

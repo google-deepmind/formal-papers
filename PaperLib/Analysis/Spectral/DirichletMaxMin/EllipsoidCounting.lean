@@ -25,6 +25,11 @@ nonnegative Euclidean balls (for cube Neumann cosine modes) on `EuclideanSpace �
 * `TauCeti.PDE.tendsto_nonnegCubeFreq_ncard_div_rpow`: Weyl counting asymptotics
   $\lambda^{-d/2} \#\{m \in \mathbb{N}^d : \pi^2 \sum_{i=1}^d m_i^2 < \lambda r^2\}
   \to \omega_d r^d / (2\pi)^d$ as $\lambda \to \infty$.
+
+## References
+
+* Eldar Sultanow, Andreas Hatziiliou, *Hearing the Sides: Recovering a Planar Rectangle from
+  Eigenvalues*, arXiv:2511.23047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,11 +191,15 @@ private lemma coordScaleCLM_apply {d : ℕ} (c : Fin d → ℝ) (x : EuclideanSp
 
 private def coordScaleCLE {d : ℕ} (c : Fin d → ℝ) (hc : ∀ i, 0 < c i) :
     EuclideanSpace ℝ (Fin d) ≃L[ℝ] EuclideanSpace ℝ (Fin d) :=
-  ContinuousLinearEquiv.equivOfInverse (coordScaleCLM c) (coordScaleCLM fun i ↦ (c i)⁻¹)
-    (fun x ↦ by
-      ext i; simp only [coordScaleCLM_apply, ← mul_assoc, inv_mul_cancel₀ (hc i).ne', one_mul])
-    (fun x ↦ by
-      ext i; simp only [coordScaleCLM_apply, ← mul_assoc, mul_inv_cancel₀ (hc i).ne', one_mul])
+  ContinuousLinearEquiv.ofContinuousLinearMap (coordScaleCLM c) (coordScaleCLM fun i ↦ (c i)⁻¹)
+    (by
+      ext x i
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, coordScaleCLM_apply,
+        ← mul_assoc, mul_inv_cancel₀ (hc i).ne', one_mul])
+    (by
+      ext x i
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, coordScaleCLM_apply,
+        ← mul_assoc, inv_mul_cancel₀ (hc i).ne', one_mul])
 
 private lemma coordScaleCLE_apply {d : ℕ} (c : Fin d → ℝ) (hc : ∀ i, 0 < c i)
     (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) : coordScaleCLE c hc x i = c i * x i := rfl

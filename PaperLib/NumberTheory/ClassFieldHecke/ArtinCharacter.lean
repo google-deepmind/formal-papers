@@ -206,7 +206,7 @@ theorem baseChange_artinHeckeCharacter (χ : Gal(L/K) →* ℂˣ) :
     rw [ker_ideleClassArtinMap]
     exact ⟨c, rfl⟩
   rw [HeckeCharacter.baseChange_apply, artinHeckeCharacter_apply, MonoidHom.mem_ker.mp hc,
-    map_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+    map_one, FunLike.coe_one, Pi.one_apply]
 
 /-- **Exactness of `1 → (Gal(L/K) →* ℂˣ) → HeckeCharacter K → HeckeCharacter L`**: the kernel of
 `HeckeCharacter.baseChange L` is precisely the range of `artinHeckeCharacter K L`. -/
@@ -224,17 +224,6 @@ only if `ψ` is an Artin Hecke character of `L/K`. -/
 theorem baseChange_eq_one_iff_mem_range_artinHeckeCharacter {ψ : HeckeCharacter K} :
     HeckeCharacter.baseChange L ψ = 1 ↔ ψ ∈ (artinHeckeCharacter K L).range := by
   rw [← MonoidHom.mem_ker, ker_baseChange_eq_range_artinHeckeCharacter]
-
-/-- **Tower compatibility of the abelian global Artin map**: for a `K`-algebra homomorphism
-`f : M →ₐ[K] L` between finite abelian extensions of `K`, restricting the Artin symbol of `c ∈ C_K`
-along `f` yields the Artin symbol of `c` in `Gal(M/K)`. -/
-theorem restrictNormalHom_ideleClassArtinMap {M : Type*} [Field M] [NumberField M]
-    [Algebra K M] [IsAbelianGalois K M] (f : M →ₐ[K] L) (c : IdeleClassGroup (𝓞 K) K) :
-    f.restrictNormalHom (ideleClassArtinMap K L c) = ideleClassArtinMap K M c := by
-  apply Group.Abelianization.of_injective
-  rw [← Group.Abelianization.map_of, of_ideleClassArtinMap K L IsSepClosed.lift,
-    of_ideleClassArtinMap K M (IsSepClosed.lift.comp f), ← globalArtinMap_comp K L f]
-  rfl
 
 /-- **Inflation invariance of Artin Hecke characters in towers**: inflating a character
 `χ : Gal(M/K) →* ℂˣ` along `f.restrictNormalHom : Gal(L/K) →* Gal(M/K)` produces the same Hecke
@@ -361,17 +350,6 @@ theorem IsAdmissibleModulus.of_algHom {M : Type} [Field M] [NumberField M] [Alge
   isAdmissibleModulus_iff.mpr
     ((isAdmissibleModulus_iff.mp h).trans (range_ideleClassNormMap_le_of_algHom f))
 
-/-- **Tower compatibility of the ray-class Artin map**: for `f : M →ₐ[K] L` between finite abelian
-extensions of `K` and a modulus `𝔪` admissible for `L/K`, restricting `rayClassArtinMap 𝔪 h x`
-along `f` gives `rayClassArtinMap 𝔪 (h.of_algHom f) x`. -/
-theorem restrictNormalHom_rayClassArtinMap {M : Type} [Field M] [NumberField M] [Algebra K M]
-    [IsAbelianGalois K M] (f : M →ₐ[K] L) {𝔪 : Modulus K} (h : IsAdmissibleModulus K L 𝔪)
-    (x : RayClassGroup 𝔪) :
-    f.restrictNormalHom (rayClassArtinMap 𝔪 h x) = rayClassArtinMap 𝔪 (h.of_algHom f) x := by
-  obtain ⟨c, rfl⟩ := rayClassQuotient_surjective 𝔪 x
-  rw [rayClassArtinMap_rayClassQuotient, restrictNormalHom_ideleClassArtinMap K L f c,
-    rayClassArtinMap_rayClassQuotient]
-
 /-- **Inflation invariance of ray-class Artin characters in towers**: for `f : M →ₐ[K] L` between
 finite abelian extensions of `K` and a modulus `𝔪` admissible for `L/K`, inflating a character
 `χ : Gal(M/K) →* ℂˣ` via `f.restrictNormalHom` gives `artinRayClassCharacter (h.of_algHom f) χ`. -/
@@ -382,8 +360,9 @@ theorem artinRayClassCharacter_comp_restrictNormalHom {M : Type} [Field M] [Numb
     artinRayClassCharacter h (χ.comp f.restrictNormalHom) =
       artinRayClassCharacter (h.of_algHom f) χ := by
   refine MonoidHom.ext fun x ↦ ?_
-  rw [artinRayClassCharacter_apply, MonoidHom.comp_apply, restrictNormalHom_rayClassArtinMap,
-    artinRayClassCharacter_apply]
+  rw [artinRayClassCharacter_apply, MonoidHom.comp_apply,
+    algHom_restrictNormalHom_rayClassArtinMap (Modulus.dvd_refl 𝔪) (h.of_algHom f) h f x,
+    classMap_refl_apply, artinRayClassCharacter_apply]
 
 end ArtinRayClassCharacter
 
@@ -610,19 +589,6 @@ variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L]
   [Algebra K L] [IsAbelianGalois K L]
 
 omit [IsAbelianGalois K L] in
-/-- `K`-isomorphic extensions of `K` have the same `abelianConductor`. -/
-theorem abelianConductor_eq_of_algEquiv {M : Type} [Field M] [NumberField M] [Algebra K M]
-    (e : L ≃ₐ[K] M) :
-    abelianConductor K L = abelianConductor K M := by
-  refine Modulus.dvd_antisymm ?_ ?_
-  · rw [← isAdmissibleModulus_iff_abelianConductor_dvd, isAdmissibleModulus_iff,
-      range_ideleClassNormMap_eq_of_algEquiv e, ← isAdmissibleModulus_iff]
-    exact isAdmissibleModulus_abelianConductor K M
-  · rw [← isAdmissibleModulus_iff_abelianConductor_dvd, isAdmissibleModulus_iff,
-      ← range_ideleClassNormMap_eq_of_algEquiv e, ← isAdmissibleModulus_iff]
-    exact isAdmissibleModulus_abelianConductor K L
-
-omit [IsAbelianGalois K L] in
 /-- The abelian conductor of the fixed field of `⊥ ≤ Gal(L/K)` equals `abelianConductor K L`. -/
 @[simp]
 theorem abelianConductor_fixedField_bot :
@@ -658,7 +624,7 @@ theorem range_ideleClassNormMap_fixedField_eq_comap (H : Subgroup Gal(L/K)) :
   rw [← ker_ideleClassArtinMap K (IntermediateField.fixedField H)]
   ext c
   rw [MonoidHom.mem_ker, Subgroup.mem_comap,
-    ← restrictNormalHom_ideleClassArtinMap K L (IntermediateField.fixedField H).val c,
+    ← restrictNormalHom_ideleClassArtinMap (IntermediateField.fixedField H).val c,
     IntermediateField.restrictNormalHom_val, ← MonoidHom.mem_ker,
     IntermediateField.restrictNormalHom_ker, IntermediateField.fixingSubgroup_fixedField]
 

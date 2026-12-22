@@ -20,6 +20,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.LevelSet
 import TauCeti.Analysis.Sobolev.W1p.Restriction
@@ -61,30 +62,6 @@ theorem unitBallOpen_eq_ball_two_mul_half (m : ℕ) :
     unitBallOpen m = ⟨ball 0 (2 * (1 / 2)), isOpen_ball⟩ := by
   ext z
   simp [unitBallOpen]
-
-/-- A `W^{1,2}_0` function shifted by a nonpositive `W^{1,2}` function still has its positive part
-in `W^{1,2}_0`. -/
-theorem posPart_add_mem_w1p0Submodule_of_nonpos {E : Type*} [MeasurableSpace E]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-    {mu : Measure E} [mu.IsAddHaarMeasure] {Omega : Opens E}
-    {a g : W1p mu Omega 2} (ha : a ∈ w1p0Submodule mu Omega 2)
-    (hg : ∀ᵐ x ∂mu.restrict Omega, W1p.value g x ≤ 0) :
-    W1p.posPart (by norm_num) (a + g) ∈ w1p0Submodule mu Omega 2 := by
-  have hclosed : IsClosed {v : W1p mu Omega 2 |
-      W1p.posPart (by norm_num) (v + g) ∈ w1p0Submodule mu Omega 2} :=
-    (w1p0Submodule mu Omega 2).isClosed.preimage
-      ((W1p.continuous_posPart (by norm_num)).comp (continuous_id.add continuous_const))
-  refine w1p0Submodule_subset_of_isClosed hclosed (fun φ => ?_) ha
-  refine W1p.mem_w1p0Submodule_of_isCompact (by norm_num) φ.hasCompactSupport φ.tsupport_subset ?_
-  have hadd : ⇑(W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ + g)) =ᵐ[mu.restrict Omega]
-      ⇑(W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ)) + ⇑(W1p.value g) := by
-    simpa only [← W1p.valueL_apply, map_add] using
-      Lp.coeFn_add (W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ)) (W1p.value g)
-  filter_upwards [Lp.coeFn_posPart (W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ + g)),
-    hadd, W1p.value_ofTestFunctionₗ_ae (mu := mu) (Omega := Omega) (p := 2) φ, hg]
-    with x hpos haddx hφx hgx hxnot
-  rw [W1p.value_posPart, hpos, haddx, Pi.add_apply, hφx, image_eq_zero_of_notMem_tsupport hxnot,
-    zero_add, max_eq_right hgx]
 
 /-- Exterior-sphere Newtonian barrier at every boundary point `ξ` of
 `ball 0 1 \ closedBallUnion s`. -/
@@ -205,39 +182,17 @@ private lemma exists_w1p_weak_harmonic_of_harmonicOnNhd_compl_singleton
   have htest : ∀ φ : 𝓓(U, ℝ),
       ⟪W1p.gradient bSob, W1p.gradient (W1p.ofTestFunctionₗ volume U 2 φ)⟫_ℝ = 0 := by
     intro φ
-    obtain ⟨θ, -, hθ1, hθsupp⟩ :=
-      TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞)) (Ω := ⊤) φ.hasCompactSupport
-        isOpen_compl_singleton (φ.tsupport_subset.trans (subset_closure.trans hcl_sub_compl))
-        (subset_univ _)
-    let bExt : EuclideanSpace ℝ (Fin (m + 3)) → ℝ := fun z => θ z * b z
-    have hbExt_c2 : ContDiff ℝ 2 bExt := by
-      refine contDiff_iff_contDiffAt.mpr fun z => ?_
-      by_cases hz : z = y
-      · have hnot : z ∉ tsupport (θ : _ → ℝ) := fun hm => (hθsupp hm) hz
-        have hev : bExt =ᶠ[𝓝 z] fun _ => (0 : ℝ) :=
-          (notMem_tsupport_iff_eventuallyEq.mp hnot).mono fun w hw => by
-            dsimp only [bExt]
-            rw [hw]
-            simp
-        exact contDiffAt_const.congr_of_eventuallyEq hev
-      · exact (θ.contDiff.contDiffAt.of_le (by simp)).mul ((hb_harm z hz).1.of_le (by simp))
-    have hbExt_eq : ∀ᶠ z in 𝓝ˢ (tsupport (φ : _ → ℝ)), bExt z = b z :=
-      hθ1.mono fun z hz => by simp [bExt, hz]
-    have hgrad_eq : ∀ z ∈ tsupport (φ : _ → ℝ), ∇ bExt z = ∇ b z := fun z hz => by
-      have hmem : bExt =ᶠ[𝓝 z] b := mem_nhdsSet_iff_forall.mp hbExt_eq z hz
-      simp only [gradient, Filter.EventuallyEq.fderiv_eq hmem]
-    have hlap_zero : ∀ z ∈ tsupport (φ : _ → ℝ), Δ bExt z = 0 := by
-      intro z hz
-      have hmem : bExt =ᶠ[𝓝 z] b := mem_nhdsSet_iff_forall.mp hbExt_eq z hz
-      rw [(laplacian_congr_nhds hmem).eq_of_nhds]
-      exact (hb_harm z (hcl_sub_compl (subset_closure (φ.tsupport_subset hz)))).2.self_of_nhds
+    have hb_c2 : ∀ x ∈ tsupport (φ : _ → ℝ), ContDiffAt ℝ 2 b x := fun x hx =>
+      (hb_harm x (hcl_sub_compl (subset_closure (φ.tsupport_subset hx)))).1.of_le (by simp)
+    have hlap_zero : ∀ x ∈ tsupport (φ : _ → ℝ), Δ b x = 0 := fun x hx =>
+      (hb_harm x (hcl_sub_compl (subset_closure (φ.tsupport_subset hx)))).2.self_of_nhds
     rw [L2.inner_def]
     have hint_eq :
         ∫ x in (U : Set _), ⟪W1p.gradient bSob x,
             W1p.gradient (W1p.ofTestFunctionₗ volume U 2 φ) x⟫_ℝ =
-          ∫ x, ⟪∇ bExt x, ∇ (φ : _ → ℝ) x⟫_ℝ := by
+          ∫ x, ⟪∇ b x, ∇ (φ : _ → ℝ) x⟫_ℝ := by
       rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (U : Set _))
-        (f := fun x => ⟪∇ bExt x, ∇ (φ : _ → ℝ) x⟫_ℝ) fun x hx => by
+        (f := fun x => ⟪∇ b x, ∇ (φ : _ → ℝ) x⟫_ℝ) fun x hx => by
           have hnot : x ∉ tsupport (φ : _ → ℝ) := fun hm => hx (φ.tsupport_subset hm)
           have hfd0 : fderiv ℝ (φ : _ → ℝ) x = 0 := fderiv_of_notMem_tsupport ℝ hnot
           have hg0 : ∇ (φ : _ → ℝ) x = 0 := by simp [gradient, hfd0]
@@ -246,31 +201,24 @@ private lemma exists_w1p_weak_harmonic_of_harmonicOnNhd_compl_singleton
       filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := U) 2 φ,
         hbSob_grad] with x hφg hbg
       rw [W1p.gradient_ofTestFunctionₗ, hφg, hbg]
-      by_cases hx : x ∈ tsupport (φ : _ → ℝ)
-      · rw [hgrad_eq x hx]
-      · have hfd0 : fderiv ℝ (φ : _ → ℝ) x = 0 := fderiv_of_notMem_tsupport ℝ hx
-        have hg0 : ∇ (φ : _ → ℝ) x = 0 := by simp [gradient, hfd0]
-        simp [hg0]
     rw [hint_eq,
-      TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian hbExt_c2
+      TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian hb_c2
         (φ.contDiff.of_le (by simp)) φ.hasCompactSupport, neg_eq_zero]
     refine integral_eq_zero_of_ae (.of_forall fun x => ?_)
-    change φ x * Δ bExt x = 0
+    change φ x * Δ b x = 0
     by_cases hx : x ∈ tsupport (φ : _ → ℝ)
     · rw [hlap_zero x hx, mul_zero]
     · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
-  have hclosed : IsClosed {w : W1p volume U 2 | ⟪W1p.gradient bSob, W1p.gradientL w⟫_ℝ = 0} :=
+  have hclosed : IsClosed {w : W1p volume U 2 | ⟪W1p.gradient bSob, W1p.gradient w⟫_ℝ = 0} :=
     isClosed_eq
-      (continuous_const.inner (W1p.gradientL (mu := volume) (Omega := U) (p := 2)).continuous)
+      (continuous_const.inner (W1p.gradient (mu := volume) (Omega := U) (p := 2)).continuous)
       continuous_const
   have hsub := w1p0Submodule_subset_of_isClosed hclosed fun φ => by
-    change ⟪W1p.gradient bSob, W1p.gradientL (W1p.ofTestFunctionₗ volume U 2 φ)⟫_ℝ = 0
-    rw [W1p.gradientL_apply]
+    change ⟪W1p.gradient bSob, W1p.gradient (W1p.ofTestFunctionₗ volume U 2 φ)⟫_ℝ = 0
     exact htest φ
   intro v
   rw [TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner]
-  have hv : ⟪W1p.gradient bSob, W1p.gradientL (v : W1p volume U 2)⟫_ℝ = 0 := hsub v.2
-  rwa [W1p.gradientL_apply] at hv
+  exact hsub v.property
 
 private lemma w1p_smul_add_const_harm {U : Opens (EuclideanSpace ℝ (Fin (m + 3)))}
     [IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (m + 3)))))]
@@ -292,20 +240,10 @@ private lemma w1p_smul_add_const_value_ae {U : Opens (EuclideanSpace ℝ (Fin (m
   have hadd : ⇑(W1p.value (k • bSob + W1p.const (mu := volume) (Omega := U) (p := 2) c)) =ᵐ[
       volume.restrict U]
       ⇑(W1p.value (k • bSob)) +
-        ⇑(W1p.value (W1p.const (mu := volume) (Omega := U) (p := 2) c)) := by
-    have hEq : W1p.value (k • bSob + W1p.const (mu := volume) (Omega := U) (p := 2) c) =
-        W1p.value (k • bSob) +
-          W1p.value (W1p.const (mu := volume) (Omega := U) (p := 2) c) := by
-      simp only [← W1p.valueL_apply]
-      exact map_add W1p.valueL _ _
-    rw [hEq]
-    exact Lp.coeFn_add _ _
-  have hsm : ⇑(W1p.value (k • bSob)) =ᵐ[volume.restrict U] k • ⇑(W1p.value bSob) := by
-    have hEq : W1p.value (k • bSob) = k • W1p.value bSob := by
-      simp only [← W1p.valueL_apply]
-      exact map_smul W1p.valueL k bSob
-    rw [hEq]
-    exact Lp.coeFn_smul k (W1p.value bSob)
+        ⇑(W1p.value (W1p.const (mu := volume) (Omega := U) (p := 2) c)) :=
+    W1p.value_add_ae (k • bSob) (W1p.const (mu := volume) (Omega := U) (p := 2) c)
+  have hsm : ⇑(W1p.value (k • bSob)) =ᵐ[volume.restrict U] k • ⇑(W1p.value bSob) :=
+    W1p.value_smul_ae k bSob
   have hc : ⇑(W1p.value (W1p.const (mu := volume) (Omega := U) (p := 2) c)) =ᵐ[
       volume.restrict U] Function.const _ c := by
     rw [W1p.value_const]
@@ -645,8 +583,7 @@ private lemma value_le_of_weak_harmonic_posPart_mem
     have h1 := hu ⟨p, hbd⟩
     have h2 := hv ⟨p, hbd⟩
     rw [TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner] at h1 h2
-    rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply,
-      inner_sub_left, h1, h2, sub_self]
+    rw [map_sub, inner_sub_left, h1, h2, sub_self]
   have hnorm0 : ‖W1p.gradient p‖ ^ 2 = 0 := by
     rw [← real_inner_self_eq_norm_sq, ← hinner0, L2.inner_def, L2.inner_def]
     refine integral_congr_ae ?_
@@ -666,8 +603,7 @@ private lemma value_le_of_weak_harmonic_posPart_mem
   have hp0 : Lp.posPart (W1p.value (u - v)) = 0 := by
     rw [← W1p.value_posPart (by norm_num) (u - v)]
     exact norm_eq_zero.mp hval0
-  have hsubv : W1p.value (u - v) = W1p.value u - W1p.value v := by
-    simp only [← W1p.valueL_apply, map_sub]
+  have hsubv : W1p.value (u - v) = W1p.value u - W1p.value v := map_sub W1p.value u v
   filter_upwards [Lp.coeFn_posPart (W1p.value (u - v)),
     Lp.coeFn_zero ℝ 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (m + 3))))),
     Lp.coeFn_sub (W1p.value u) (W1p.value v)] with x h1 h2 h3
@@ -708,24 +644,18 @@ private lemma weak_comparison_of_dirichlet_solution
   refine ⟨?_, ?_⟩
   · intro w hw hφw
     have hbd : W1p.posPart (by norm_num) (uU - w) ∈ w1p0Submodule volume U 2 := by
-      rw [show uU - w = (uU - gU) + (gU - w) by abel]
-      refine posPart_add_mem_w1p0Submodule_of_nonpos huU_sub ?_
-      have hsubv : ⇑(W1p.value (gU - w)) =ᵐ[volume.restrict U]
-          ⇑(W1p.value gU) - ⇑(W1p.value w) := by
-        simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub (W1p.value gU) (W1p.value w)
-      filter_upwards [hsubv, hgUv, hφw] with x h1 h2 h3
+      rw [show uU - w = (uU - gU) - (w - gU) by abel]
+      refine W1p.posPart_sub_mem_w1p0Submodule (by norm_num) huU_sub ?_
+      filter_upwards [W1p.value_sub_ae w gU, hgUv, hφw] with x h1 h2 h3
       rw [h1, Pi.sub_apply, h2]
       linarith
     exact value_le_of_weak_harmonic_posPart_mem hU_ball huU_harm hw hbd
   · intro w hw hwφ
     have hbd : W1p.posPart (by norm_num) (w - uU) ∈ w1p0Submodule volume U 2 := by
-      rw [show w - uU = (-(uU - gU)) + (w - gU) by abel]
-      refine posPart_add_mem_w1p0Submodule_of_nonpos
+      rw [show w - uU = (-(uU - gU)) - (gU - w) by abel]
+      refine W1p.posPart_sub_mem_w1p0Submodule (by norm_num)
         ((w1p0Submodule volume U 2).neg_mem huU_sub) ?_
-      have hsubv : ⇑(W1p.value (w - gU)) =ᵐ[volume.restrict U]
-          ⇑(W1p.value w) - ⇑(W1p.value gU) := by
-        simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub (W1p.value w) (W1p.value gU)
-      filter_upwards [hsubv, hgUv, hwφ] with x h1 h2 h3
+      filter_upwards [W1p.value_sub_ae gU w, hgUv, hwφ] with x h1 h2 h3
       rw [h1, Pi.sub_apply, h2]
       linarith
     exact value_le_of_weak_harmonic_posPart_mem hU_ball hw huU_harm hbd
@@ -835,10 +765,8 @@ theorem exists_capacitaryPotential {s : Finset (EuclideanSpace ℝ (Fin (m + 3))
   have hu_ae : W1p.value (uSob : W1p volume B₁ 2) =ᵐ[volume.restrict (ball 0 1)] u := by
     have hadd : ⇑(W1p.value (uSob : W1p volume B₁ 2)) =ᵐ[volume.restrict B₁]
         ⇑(W1p.value (W1p.ofTestFunctionₗ volume B₁ 2 φ₀)) +
-          ⇑(W1p.value (vExt : W1p volume B₁ 2)) := by
-      simpa only [uSob, Submodule.coe_add, ← W1p.valueL_apply, map_add] using
-        Lp.coeFn_add (W1p.value (W1p.ofTestFunctionₗ volume B₁ 2 φ₀))
-          (W1p.value (vExt : W1p volume B₁ 2))
+          ⇑(W1p.value (vExt : W1p volume B₁ 2)) :=
+      W1p.value_add_ae (W1p.ofTestFunctionₗ volume B₁ 2 φ₀) (vExt : W1p volume B₁ 2)
     have hvext : ⇑(W1p.value (vExt : W1p volume B₁ 2)) =ᵐ[volume.restrict B₁]
         (U : Set _).indicator (⇑(W1p.value (uU - gU))) := by
       rw [W1p0.value_extendByZeroL]
@@ -855,8 +783,8 @@ theorem exists_capacitaryPotential {s : Finset (EuclideanSpace ℝ (Fin (m + 3))
     have hsub_ae : ∀ᵐ x ∂volume.restrict B₁, x ∈ (U : Set _) →
         W1p.value (uU - gU) x = h x - φ₀ x := by
       have h1 : ⇑(W1p.value (uU - gU)) =ᵐ[volume.restrict U]
-          ⇑(W1p.value uU) - ⇑(W1p.value gU) := by
-        simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub (W1p.value uU) (W1p.value gU)
+          ⇑(W1p.value uU) - ⇑(W1p.value gU) :=
+        W1p.value_sub_ae uU gU
       have hU_ae : ∀ᵐ x ∂volume.restrict U, W1p.value (uU - gU) x = h x - φ₀ x := by
         filter_upwards [h1, hh_ae, hgUv] with x hx1 hx2 hx3
         rw [hx1, Pi.sub_apply, hx2, hx3]

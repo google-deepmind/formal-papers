@@ -54,6 +54,8 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
   selfinjective algebras*, K-Theory 33 (2004), no. 1, 67--87.
 * I. Assem, M. A. Gatica, R. Schiffler, and R. Taillefer, *Hochschild cohomology of relation
   extension algebras*, J. Pure Appl. Algebra 220 (2016), no. 7, 2471--2499.
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,9 +238,8 @@ private noncomputable instance instAlgebraSmallModel (K : Type u) (Λ : Type v) 
         RingEquiv.apply_symm_apply, Algebra.commutes])
 
 private noncomputable def smallModelAlgEquiv (K : Type u) (Λ : Type v) [Field K] [Ring Λ]
-    [Algebra K Λ] [FiniteDimensional K Λ] : Λ ≃ₐ[K] SmallModel K Λ where
-  __ := (smallRingEquiv K Λ).symm
-  commutes' _ := rfl
+    [Algebra K Λ] [FiniteDimensional K Λ] : Λ ≃ₐ[K] SmallModel K Λ :=
+  AlgEquiv.ofCommutes (smallRingEquiv K Λ).symm fun _ ↦ rfl
 
 private theorem smallModel_finiteDimensional (K : Type u) (Λ : Type v) [Field K] [Ring Λ]
     [Algebra K Λ] [FiniteDimensional K Λ] : FiniteDimensional K (SmallModel K Λ) :=

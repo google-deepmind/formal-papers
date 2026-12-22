@@ -1,23 +1,22 @@
 module
 
 public import PaperLib.Computability.Complexity.SimpleMinBisection
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeBinaryDivision
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
+
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.List.GetD
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
+import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
 
 /-!
 # Cubic Torus Gadget Definitions and Poly-Time Reduction
 
 Defines the 4-vertex-cell cubic torus gadget `torusGadgetEdges`, the reduction graph
 `torusReductionGraph`, and the polynomial-time reduction `toThreeMinBisection` from
-`MinBisection` to `ThreeMinBisection`, together with basic vertex-encoding lemmas and
-polynomial-time computability.
+`MinBisection` to `ThreeMinBisection`, together with basic vertex-encoding lemmas,
+minority-set cut bounds, and polynomial-time computability.
 
 ## Main definitions
 
@@ -30,7 +29,7 @@ polynomial-time computability.
 ## Main results
 
 * `PaperLib.Complexity.MinBisection.computableInPolyTime_toThreeMinBisection`: poly-time
-  computability.
+  computability under `PaperLib.Computability.encodeMinBisection`.
 
 ## References
 
@@ -44,7 +43,7 @@ public section
 
 namespace PaperLib.Complexity.MinBisection
 
-open Cslib.Complexity Turing.MultiTapeTM ComputableInPolyTime
+open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 /-- Vertex ID of cell `(r, c)` and subvertex `t ∈ {0, 1, 2, 3}` in gadget `u` of side `K`. -/
 @[expose]
@@ -76,129 +75,177 @@ theorem torusCellEdges_eq (K u degU r c : ℕ) :
 deleted (`(a_{i,i}, b_{i,i})` removed for `i < degU`). -/
 @[expose]
 def torusGadgetEdges (K u degU : ℕ) : List (ℕ × ℕ) :=
-  (List.range K).flatMap fun r =>
-    (List.range K).flatMap fun c =>
+  (List.range K).flatMap fun r ↦
+    (List.range K).flatMap fun c ↦
       torusCellEdges K u degU r c
 
 theorem torusGadgetEdges_eq (K u degU : ℕ) :
     torusGadgetEdges K u degU =
-      (List.range K).flatMap fun r =>
-        (List.range K).flatMap fun c => torusCellEdges K u degU r c := rfl
+      (List.range K).flatMap fun r ↦
+        (List.range K).flatMap fun c ↦ torusCellEdges K u degU r c := rfl
 
 /-- Fixed YES-instance of `ThreeMinBisection`: `K₄` with bound `4`. -/
 @[expose]
-def threeYesInstance : MinBisectionInstance :=
-  ⟨⟨[0, 1, 2, 3], [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]⟩, 4⟩
+def threeYesInstance : MinBisectionInstance := (⟨4, ⊤⟩, 4)
 
 /-- Fixed NO-instance of `ThreeMinBisection`: `K₄` with bound `0`. -/
 @[expose]
-def threeNoInstance : MinBisectionInstance :=
-  ⟨⟨[0, 1, 2, 3], [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]⟩, 0⟩
+def threeNoInstance : MinBisectionInstance := (⟨4, ⊤⟩, 0)
 
 theorem threeYesInstance_mem : threeYesInstance ∈ ThreeMinBisection := by
-  refine ⟨by decide, by decide, ?_, ?_⟩
-  · intro ⟨v, hv⟩
-    have h0123 : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 := by simpa [threeYesInstance] using hv
-    have hdeg_eq : threeYesInstance.graph.induced.degree ⟨v, hv⟩ =
-        (threeYesInstance.graph.vertices.filter fun u =>
-          threeYesInstance.graph.adjBool v u).length := by
-      rw [SimpleGraph.degree,
-        ← List.toFinset_card_of_nodup ((by decide : threeYesInstance.graph.vertices.Nodup).filter
-          _)]
-      rw [← Finset.card_map (Function.Embedding.subtype (· ∈ threeYesInstance.graph.vertices))]
-      congr 1; ext u
-      simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, Graph.induced_adj,
-        Function.Embedding.coe_subtype, List.mem_toFinset, List.mem_filter,
-        Graph.adjBool_eq_true_iff]
-      exact ⟨fun ⟨⟨w, hw⟩, hadj, heq⟩ => ⟨heq ▸ hw, heq ▸ hadj⟩,
-        fun ⟨hu, hadj⟩ => ⟨⟨u, hu⟩, hadj, rfl⟩⟩
-    rw [hdeg_eq]
-    rcases h0123 with rfl | rfl | rfl | rfl <;> decide
-  · rw [mem_MinBisection_iff]
-    refine ⟨{0, 1}, by intro v hv; simp [threeYesInstance] at hv ⊢; omega, ?_, ?_⟩
-    · rw [Graph.length_distinctVertices]; simp [threeYesInstance]
-    · have hle : (threeYesInstance.graph.induced.interedges
-          (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))
-          (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))ᶜ).card ≤ 4 := by
-        have hsub : threeYesInstance.graph.induced.interedges
-            (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))
-            (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))ᶜ ⊆
-            (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices)) ×ˢ
-            (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))ᶜ := by
-          intro ⟨a, b⟩ h; rw [SimpleGraph.mem_interedges_iff] at h
-          exact Finset.mem_product.mpr ⟨h.1, h.2.1⟩
-        have h1 := Finset.card_le_card hsub
-        rw [Finset.card_product] at h1
-        have hca : (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices)).card =
-          2 := by
-          refine Finset.card_eq_two.mpr ⟨⟨0, by simp [threeYesInstance]⟩,
-            ⟨1, by simp [threeYesInstance]⟩, by simp [Subtype.ext_iff], ?_⟩
-          ext ⟨w, hw⟩
-          simp only [Finset.mem_subtype, Finset.mem_insert, Finset.mem_singleton]
-          exact ⟨fun h => by rcases h with rfl | rfl <;> simp,
-            fun h => by rcases h with h | h <;> simp [Subtype.ext_iff] at h <;> omega⟩
-        have hcb : (({0, 1} : Finset ℕ).subtype (· ∈ threeYesInstance.graph.vertices))ᶜ.card =
-          2 := by
-          have := Finset.card_compl (({0, 1} : Finset ℕ).subtype
-            (· ∈ threeYesInstance.graph.vertices))
-          have hv : Fintype.card {v // v ∈ threeYesInstance.graph.vertices} = 4 := by
-            rw [card_subtype_eq_distinctVertices]; decide
-          omega
-        rw [hca, hcb] at h1; exact h1
-      exact hle
+  refine ⟨fun v ↦ ?_, ?_⟩
+  · dsimp only [threeYesInstance] at v ⊢
+    let _ := Classical.decRel (⊤ : SimpleGraph (Fin 4)).Adj
+    have hnf : (⊤ : SimpleGraph (Fin 4)).neighborFinset v = Finset.univ.erase v := by
+      ext w; simp [ne_comm]
+    change ((⊤ : SimpleGraph (Fin 4)).neighborFinset v).card = 3
+    rw [hnf, Finset.card_erase_of_mem (Finset.mem_univ v)]; decide
+  · rw [MinBisection, mem_minBisectionLanguage_iff]
+    dsimp only [threeYesInstance]
+    refine ⟨⟨2, by rfl⟩, {0, 1}, by decide, ?_⟩
+    let _ := Classical.decRel (⊤ : SimpleGraph (Fin 4)).Adj
+    rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite]
+    refine (Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun _ _ ↦ ?_).trans
+      (by decide : (∑ _i ∈ ({0, 1} : Finset (Fin 4)), ∑ _j ∈ ({0, 1} : Finset (Fin 4))ᶜ, 1) ≤ 4)
+    split_ifs <;> omega
 
 theorem threeNoInstance_notMem : threeNoInstance ∉ ThreeMinBisection := by
-  rintro ⟨_, _, _, S, hcard, hcut⟩
-  have hS2 : S.card = 2 := by
-    have hv : Fintype.card {v // v ∈ threeNoInstance.graph.vertices} = 4 := by
-      rw [card_subtype_eq_distinctVertices]; decide
-    omega
-  have hSc : Sᶜ.card = 2 := by
-    have := Finset.card_compl S
-    have hv : Fintype.card {v // v ∈ threeNoInstance.graph.vertices} = 4 := by
-      rw [card_subtype_eq_distinctVertices]; decide
-    omega
+  rintro ⟨_, hmem⟩
+  rw [MinBisection, mem_minBisectionLanguage_iff] at hmem
+  dsimp only [threeNoInstance] at hmem
+  rcases hmem with ⟨_, S, hcard, hcut⟩
+  let _ := Classical.decRel (⊤ : SimpleGraph (Fin 4)).Adj
+  rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite] at hcut
+  have hS : S.card = 2 := by omega
+  have hSc : Sᶜ.card = 2 := by have := Finset.card_compl S; simp at this; omega
   obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
   obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < Sᶜ.card)
-  have hne : u ≠ v := fun h => (Finset.mem_compl.mp hv) (h ▸ hu)
-  have hadj : threeNoInstance.graph.induced.Adj u v := by
-    rw [Graph.induced_adj, Graph.toSimpleGraph_adj]
-    refine ⟨fun h => hne (Subtype.ext h), ?_⟩
-    have hu4 : u.1 = 0 ∨ u.1 = 1 ∨ u.1 = 2 ∨ u.1 = 3 := by simpa [threeNoInstance] using u.2
-    have hv4 : v.1 = 0 ∨ v.1 = 1 ∨ v.1 = 2 ∨ v.1 = 3 := by simpa [threeNoInstance] using v.2
-    have hne' : u.1 ≠ v.1 := fun h => hne (Subtype.ext h)
-    rcases hu4 with h1 | h1 | h1 | h1 <;> rcases hv4 with h2 | h2 | h2 | h2 <;>
-      simp [threeNoInstance, h1, h2] at hne' ⊢
-  have hpos : 0 < (threeNoInstance.graph.induced.interedges S Sᶜ).card :=
-    Finset.card_pos.mpr ⟨(u, v), by rw [SimpleGraph.mem_interedges_iff]; exact ⟨hu, hv, hadj⟩⟩
-  change (threeNoInstance.graph.induced.interedges S Sᶜ).card ≤ 0 at hcut
+  have hne : u ≠ v := fun h ↦ (Finset.mem_compl.mp hv) (h ▸ hu)
+  have hpos : 1 ≤ ∑ i ∈ S, ∑ j ∈ Sᶜ, if (⊤ : SimpleGraph (Fin 4)).Adj i j then 1 else 0 := by
+    refine le_trans ?_ (Finset.single_le_sum (f := fun i ↦ ∑ j ∈ Sᶜ,
+      if (⊤ : SimpleGraph (Fin 4)).Adj i j then 1 else 0) (fun _ _ ↦ Nat.zero_le _) hu)
+    refine le_trans ?_ (Finset.single_le_sum (f := fun j ↦
+      if (⊤ : SimpleGraph (Fin 4)).Adj u j then 1 else 0) (fun _ _ ↦ Nat.zero_le _) hv)
+    simp [hne]
   omega
+
+private lemma finRange_map_val (n : ℕ) : (List.finRange n).map Fin.val = List.range n :=
+  List.ext_getElem (by simp) fun _ _ _ ↦ by simp
+
+private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : ℕ}
+    (hf : ∀ a, (f a).length = m) : ∀ (L : List α) (k j : ℕ), j < m →
+    (L.flatMap f)[k * m + j]? = (L[k]?).bind fun a ↦ (f a)[j]?
+  | [], _, _, _ => by simp
+  | a :: _, 0, j, hj => by simp only [List.flatMap_cons, zero_mul, zero_add,
+      List.getElem?_cons_zero, Option.bind_some]; exact List.getElem?_append_left (hf a ▸ hj)
+  | a :: as, k + 1, j, hj => by
+    rw [List.flatMap_cons, List.getElem?_append_right (by rw [hf]; nlinarith),
+      show (k + 1) * m + j - (f a).length = k * m + j by rw [hf, Nat.add_one_mul]; omega]
+    exact getElem?_flatMap_const hf as k j hj
+
+private lemma encodeFinGraph_getD_entry (G : _root_.SimpleGraph.FinGraph) (i j : Fin G.1) :
+    (_root_.SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
+      let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
+  rw [List.getD_eq_getElem?_getD, _root_.SimpleGraph.encodeFinGraph_def,
+    getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
+
+private lemma encodeFinGraph_eq_range (G : _root_.SimpleGraph.FinGraph) (N : ℕ) (hN : G.1 = N)
+    (f : ℕ → ℕ → Bool)
+    (hf : ∀ u v : Fin G.1,
+      f u.val v.val = let _ := Classical.decRel G.2.Adj; decide (G.2.Adj u v)) :
+    (List.range N).flatMap (fun u ↦ (List.range N).map (f u)) =
+      _root_.SimpleGraph.encodeFinGraph G := by
+  subst hN; rw [_root_.SimpleGraph.encodeFinGraph_def, ← finRange_map_val G.1, List.flatMap_map]
+  refine List.flatMap_congr fun u _ ↦ ?_
+  rw [List.map_map]; exact List.map_congr_left fun v _ ↦ hf u v
+
+/-- Directed cell-edge adjacency check matching `torusCellEdges`. -/
+@[expose]
+def torusCellDirAdj (K degU r1 c1 t1 r2 c2 t2 : ℕ) : Bool :=
+  (decide (t1 = 0) && decide (t2 = 2) && decide (r1 = r2) && decide (c1 = c2)) ||
+  (decide (t1 = 2) && decide (t2 = 0) && decide (r1 = r2) && decide (c2 = (c1 + 1) % K)) ||
+  (decide (t1 = 1) && decide (t2 = 3) && decide (r1 = r2) && decide (c1 = c2)) ||
+  (decide (t1 = 3) && decide (t2 = 1) && decide (c1 = c2) && decide (r2 = (r1 + 1) % K)) ||
+  (decide (t1 = 2) && decide (t2 = 3) && decide (r1 = r2) && decide (c1 = c2)) ||
+  (decide (t1 = 0) && decide (t2 = 1) && decide (r1 = r2) && decide (c1 = c2) &&
+    !(decide (r1 = c1) && decide (r1 < degU)))
+
+private lemma torusCellDirAdj_self (K degU r c t : ℕ) :
+    torusCellDirAdj K degU r c t r c t = false := by
+  dsimp only [torusCellDirAdj]
+  rcases t with _ | _ | _ | _ | t <;> simp
+
+/-- Boolean adjacency predicate of the cubic torus reduction graph on encoded `FinGraph`s. -/
+@[expose]
+noncomputable def torusAdjBool (G : _root_.SimpleGraph.FinGraph) (x y : ℕ) : Bool :=
+  let n := G.1; let K := 4 * n * n + 8; let bits := _root_.SimpleGraph.encodeFinGraph G
+  let tx := x % 4; let cx := (x / 4) % K; let rx := (x / 4 / K) % K; let ux := x / 4 / K / K
+  let ty := y % 4; let cy := (y / 4) % K; let ry := (y / 4 / K) % K; let uy := y / 4 / K / K
+  let degUx := ((List.range n).filter fun w ↦ bits.getD (ux * n + w) false).length
+  let rankXY := ((List.range n).filter fun w ↦
+    decide (w < uy) && bits.getD (ux * n + w) false).length
+  let rankYX := ((List.range n).filter fun w ↦
+    decide (w < ux) && bits.getD (uy * n + w) false).length
+  let same := decide (ux = uy) &&
+    (torusCellDirAdj K degUx rx cx tx ry cy ty || torusCellDirAdj K degUx ry cy ty rx cx tx)
+  let cross := !(decide (ux = uy)) && decide (ux < n) && decide (uy < n) &&
+    bits.getD (ux * n + uy) false && decide (rx = rankXY) && decide (cx = rankXY) &&
+    decide (ry = rankYX) && decide (cy = rankYX) &&
+    ((decide (tx = 0) && decide (ty = 0)) || (decide (tx = 1) && decide (ty = 1)))
+  same || cross
+
+private lemma torusAdjBool_symm (G : _root_.SimpleGraph.FinGraph) (x y : ℕ) :
+    torusAdjBool G x y = torusAdjBool G y x := by
+  dsimp only [torusAdjBool]
+  congr 1
+  · by_cases h : x / 4 / (4 * G.1 * G.1 + 8) / (4 * G.1 * G.1 + 8) =
+        y / 4 / (4 * G.1 * G.1 + 8) / (4 * G.1 * G.1 + 8)
+    · rw [h]; simp [Bool.or_comm]
+    · have h' : y / 4 / (4 * G.1 * G.1 + 8) / (4 * G.1 * G.1 + 8) ≠
+          x / 4 / (4 * G.1 * G.1 + 8) / (4 * G.1 * G.1 + 8) := Ne.symm h
+      simp [h, h']
+  · apply Bool.eq_iff_iff.mpr
+    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq,
+      decide_eq_false_iff_not]
+    have hbit : ∀ {a b : ℕ} (ha : a < G.1) (hb : b < G.1),
+        (_root_.SimpleGraph.encodeFinGraph G).getD (a * G.1 + b) false =
+          (_root_.SimpleGraph.encodeFinGraph G).getD (b * G.1 + a) false := fun {a b} ha hb ↦ by
+      rw [encodeFinGraph_getD_entry G ⟨a, ha⟩ ⟨b, hb⟩, encodeFinGraph_getD_entry G ⟨b, hb⟩ ⟨a, ha⟩]
+      let _ := Classical.decRel G.2.Adj
+      exact Bool.eq_iff_iff.mpr (by simp [G.2.adj_comm])
+    constructor
+    · rintro ⟨⟨⟨⟨⟨⟨⟨⟨hne, hux⟩, huy⟩, hb⟩, hr1⟩, hc1⟩, hr2⟩, hc2⟩, ht⟩
+      refine ⟨⟨⟨⟨⟨⟨⟨⟨Ne.symm hne, huy⟩, hux⟩, ?_⟩, hr2⟩, hc2⟩, hr1⟩, hc1⟩, ?_⟩
+      · rwa [← hbit hux huy]
+      · rcases ht with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> [exact Or.inl ⟨h2, h1⟩; exact Or.inr ⟨h2, h1⟩]
+    · rintro ⟨⟨⟨⟨⟨⟨⟨⟨hne, huy⟩, hux⟩, hb⟩, hr2⟩, hc2⟩, hr1⟩, hc1⟩, ht⟩
+      refine ⟨⟨⟨⟨⟨⟨⟨⟨Ne.symm hne, hux⟩, huy⟩, ?_⟩, hr1⟩, hc1⟩, hr2⟩, hc2⟩, ?_⟩
+      · rwa [hbit hux huy]
+      · rcases ht with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> [exact Or.inl ⟨h2, h1⟩; exact Or.inr ⟨h2, h1⟩]
+
+private lemma torusAdjBool_self (G : _root_.SimpleGraph.FinGraph) (x : ℕ) :
+    torusAdjBool G x x = false := by
+  simp [torusAdjBool, torusCellDirAdj_self]
+
+/-- The cubic torus-gadget graph `G'` built from `G` in the main case of `toThreeMinBisection`. -/
+@[expose]
+noncomputable def torusReductionGraph (G : _root_.SimpleGraph.FinGraph) :
+    _root_.SimpleGraph.FinGraph :=
+  let K := 4 * G.1 * G.1 + 8
+  ⟨4 * K * K * G.1,
+    { Adj := fun x y ↦ torusAdjBool G x.val y.val = true
+      symm := ⟨fun x y h ↦ by rw [torusAdjBool_symm]; exact h⟩
+      loopless := ⟨fun x h ↦ by rw [torusAdjBool_self] at h; exact Bool.false_ne_true h⟩ }⟩
 
 /-- Reduction from `MinBisection` to `ThreeMinBisection`. -/
 @[expose]
-def toThreeMinBisection (x : MinBisectionInstance) : MinBisectionInstance :=
-  let V := x.graph.distinctVertices
-  let n := V.length
-  if n == 0 then
-    threeYesInstance
-  else if !(n % 2 == 0) then
-    threeNoInstance
-  else if decide (n * n ≤ x.bound) then
-    threeYesInstance
-  else
-    let K := 4 * n * n + 8
-    let nbrs := fun u =>
-      (List.range n).filter fun v => x.graph.adjBool (V.getD u 0) (V.getD v 0)
-    let internalEdges := (List.range n).flatMap fun u =>
-      torusGadgetEdges K u (nbrs u).length
-    let crossEdges := (List.range n).flatMap fun u =>
-      ((List.range n).filter fun v =>
-        decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-          let i := (nbrs u).idxOf v
-          let j := (nbrs v).idxOf u
-          [(torusVid K u i i 0, torusVid K v j j 0),
-           (torusVid K u i i 1, torusVid K v j j 1)]
-    ⟨⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩, 2 * x.bound⟩
+noncomputable def toThreeMinBisection (x : MinBisectionInstance) : MinBisectionInstance :=
+  let n := x.1.1
+  if n = 0 then threeYesInstance
+  else if n % 2 ≠ 0 then threeNoInstance
+  else if n * n ≤ x.2 then threeYesInstance
+  else (torusReductionGraph x.1, 2 * x.2)
 
 theorem torusVid_injective {K : ℕ} (hK : 0 < K)
     {u1 r1 c1 t1 u2 r2 c2 t2 : ℕ}
@@ -359,62 +406,6 @@ theorem cycle_cut_ge_two {K : ℕ} (hK : 2 ≤ K) (A : ℕ → Bool)
   omega
 
 
-/-- The cubic torus-gadget graph `G'` built from `G` in the main case of `toThreeMinBisection`. -/
-@[expose]
-def torusReductionGraph (G : Graph) : Graph :=
-  let V := G.distinctVertices
-  let n := V.length
-  let K := 4 * n * n + 8
-  let nbrs := fun u => (List.range n).filter fun v => G.adjBool (V.getD u 0) (V.getD v 0)
-  let internalEdges := (List.range n).flatMap fun u => torusGadgetEdges K u (nbrs u).length
-  let crossEdges := (List.range n).flatMap fun u =>
-    ((List.range n).filter fun v =>
-      decide (u < v) && G.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-        let i := (nbrs u).idxOf v
-        let j := (nbrs v).idxOf u
-        [(torusVid K u i i 0, torusVid K v j j 0),
-         (torusVid K u i i 1, torusVid K v j j 1)]
-  ⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩
-
-@[simp]
-theorem torusReductionGraph_vertices (G : Graph) :
-    (torusReductionGraph G).vertices =
-      let n := G.distinctVertices.length
-      let K := 4 * n * n + 8
-      List.range (4 * K * K * n) := rfl
-
-theorem torusReductionGraph_eq (G : Graph) :
-    torusReductionGraph G =
-      let V := G.distinctVertices; let n := V.length; let K := 4 * n * n + 8
-      let nbrs := fun u => (List.range n).filter fun v => G.adjBool (V.getD u 0) (V.getD v 0)
-      let internalEdges := (List.range n).flatMap fun u => torusGadgetEdges K u (nbrs u).length
-      let crossEdges := (List.range n).flatMap fun u =>
-        ((List.range n).filter fun v =>
-          decide (u < v) && G.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-            let i := (nbrs u).idxOf v; let j := (nbrs v).idxOf u
-            [(torusVid K u i i 0, torusVid K v j j 0),
-             (torusVid K u i i 1, torusVid K v j j 1)]
-      ⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩ := rfl
-
-theorem toThreeMinBisection_eq (x : MinBisectionInstance) :
-    toThreeMinBisection x =
-      let V := x.graph.distinctVertices; let n := V.length
-      if n == 0 then threeYesInstance
-      else if !(n % 2 == 0) then threeNoInstance
-      else if decide (n * n ≤ x.bound) then threeYesInstance
-      else
-        let K := 4 * n * n + 8
-        let nbrs := fun u =>
-          (List.range n).filter fun v => x.graph.adjBool (V.getD u 0) (V.getD v 0)
-        let internalEdges := (List.range n).flatMap fun u => torusGadgetEdges K u (nbrs u).length
-        let crossEdges := (List.range n).flatMap fun u =>
-          ((List.range n).filter fun v =>
-            decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-              let i := (nbrs u).idxOf v; let j := (nbrs v).idxOf u
-              [(torusVid K u i i 0, torusVid K v j j 0),
-               (torusVid K u i i 1, torusVid K v j j 1)]
-        ⟨⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩, 2 * x.bound⟩ := rfl
-
 /-- Helper relating `Finset.range` sums to `List.range` sums. -/
 theorem sum_range_eq_list_sum {α : Type*} [AddCommMonoid α] (m : ℕ) (f : ℕ → α) :
     ∑ i ∈ Finset.range m, f i = ((List.range m).map f).sum := by
@@ -423,308 +414,107 @@ theorem sum_range_eq_list_sum {α : Type*} [AddCommMonoid α] (m : ℕ) (f : ℕ
   | succ m ih =>
     rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append, ih]; simp
 
-attribute [local irreducible] encMinBisection encGraph encNat encUnary in
-private theorem computableInPolyTime_torusVid_comp {α : Type} {enc : α ↪ List Bool}
-    {K u r c t : α → ℕ}
-    (hK : ComputableInPolyTime K enc encUnary) (hu : ComputableInPolyTime u enc encUnary)
-    (hr : ComputableInPolyTime r enc encUnary) (hc : ComputableInPolyTime c enc encUnary)
-    (ht : ComputableInPolyTime t enc encUnary) :
-    ComputableInPolyTime (fun x => torusVid (K x) (u x) (r x) (c x) (t x)) enc encNat := by
-  unfold torusVid
-  have hKb := ComputableInPolyTime.unary_to_binary.comp' hK
-  have hub := ComputableInPolyTime.unary_to_binary.comp' hu
-  have hrb := ComputableInPolyTime.unary_to_binary.comp' hr
-  have hcb := ComputableInPolyTime.unary_to_binary.comp' hc
-  have htb := ComputableInPolyTime.unary_to_binary.comp' ht
-  fun_prop
+private theorem computableInPolyTime_torusCellDirAdj {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {fK fdeg fr1 fc1 ft1 fr2 fc2 ft2 : α → ℕ}
+    (hK : ComputableInPolyTime ea unaryUnit fK) (hdeg : ComputableInPolyTime ea unaryUnit fdeg)
+    (hr1 : ComputableInPolyTime ea unaryUnit fr1) (hc1 : ComputableInPolyTime ea unaryUnit fc1)
+    (ht1 : ComputableInPolyTime ea unaryUnit ft1) (hr2 : ComputableInPolyTime ea unaryUnit fr2)
+    (hc2 : ComputableInPolyTime ea unaryUnit fc2) (ht2 : ComputableInPolyTime ea unaryUnit ft2) :
+    ComputableInPolyTime ea encodeBool (fun a ↦
+      torusCellDirAdj (fK a) (fdeg a) (fr1 a) (fc1 a) (ft1 a) (fr2 a) (fc2 a) (ft2 a)) := by
+  have he1 := (((peq ht1 (pconst 0)).and (peq ht2 (pconst 2))).and (peq hr1 hr2)).and (peq hc1 hc2)
+  have he2 := (((peq ht1 (pconst 2)).and (peq ht2 (pconst 0))).and (peq hr1 hr2)).and
+    (peq hc2 (pmod (padd hc1 (pconst 1)) hK))
+  have he3 := (((peq ht1 (pconst 1)).and (peq ht2 (pconst 3))).and (peq hr1 hr2)).and (peq hc1 hc2)
+  have he4 := (((peq ht1 (pconst 3)).and (peq ht2 (pconst 1))).and (peq hc1 hc2)).and
+    (peq hr2 (pmod (padd hr1 (pconst 1)) hK))
+  have he5 := (((peq ht1 (pconst 2)).and (peq ht2 (pconst 3))).and (peq hr1 hr2)).and (peq hc1 hc2)
+  have he6 := ((((peq ht1 (pconst 0)).and (peq ht2 (pconst 1))).and (peq hr1 hr2)).and
+    (peq hc1 hc2)).and (((peq hr1 hc1).and (plt hr1 hdeg)).not)
+  exact ((((he1.or he2).or he3).or he4).or he5).or he6
 
-attribute [local irreducible] encMinBisection encGraph encNat encUnary in
-private theorem computableInPolyTime_torusCellEdges :
-    ComputableInPolyTime
-      (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => torusCellEdges q.1.1.1.1 q.1.1.1.2 q.1.1.2 q.1.2 q.2)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      (encList (encPair encNat encNat)) := by
-  unfold torusCellEdges
-  have hK : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.1.1.1.1)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by fun_prop
-  have hu : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.1.1.1.2)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by fun_prop
-  have hr : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.1.2)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by fun_prop
-  have hc : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.2)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by fun_prop
-  have hc1 : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => (q.2 + 1) % q.1.1.1.1)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by
-    have hplus : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.2 + 1)
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encUnary := by fun_prop
-    have hmod : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => (q.2 + 1) % q.1.1.1.1)
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encNat :=
-      ComputableInPolyTime.binary_mod.comp'
-        ((ComputableInPolyTime.unary_to_binary.comp' hplus).prod
-          (ComputableInPolyTime.unary_to_binary.comp' hK))
-    exact (ComputableInPolyTime.binary_min_unary' hplus hmod).of_enc_eq fun q => by
-      simp [Nat.min_eq_right (Nat.mod_le _ _)]
-  have hr1 : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => (q.1.2 + 1) % q.1.1.1.1)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := by
-    have hplus : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.1.2 + 1)
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encUnary := by fun_prop
-    have hmod : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ =>
-        (q.1.2 + 1) % q.1.1.1.1)
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encNat :=
-      ComputableInPolyTime.binary_mod.comp'
-        ((ComputableInPolyTime.unary_to_binary.comp' hplus).prod
-          (ComputableInPolyTime.unary_to_binary.comp' hK))
-    exact (ComputableInPolyTime.binary_min_unary' hplus hmod).of_enc_eq fun q => by
-      simp [Nat.min_eq_right (Nat.mod_le _ _)]
-  have hconst (c : ℕ) : ComputableInPolyTime (fun _ : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => c)
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encUnary := ComputableInPolyTime.const c
-  have ha := computableInPolyTime_torusVid_comp hK hu hr hc (hconst 0)
-  have hb := computableInPolyTime_torusVid_comp hK hu hr hc (hconst 1)
-  have hcv := computableInPolyTime_torusVid_comp hK hu hr hc (hconst 2)
-  have hd := computableInPolyTime_torusVid_comp hK hu hr hc (hconst 3)
-  have haN := computableInPolyTime_torusVid_comp hK hu hr hc1 (hconst 0)
-  have hbN := computableInPolyTime_torusVid_comp hK hu hr1 hc (hconst 1)
-  have hbase := ComputableInPolyTime.cons' (ha.prod hcv)
-    (ComputableInPolyTime.cons' (hcv.prod haN)
-      (ComputableInPolyTime.cons' (hb.prod hd)
-        (ComputableInPolyTime.cons' (hd.prod hbN)
-          (ComputableInPolyTime.cons' (hcv.prod hd) (ComputableInPolyTime.const [])))))
-  have hcond : ComputableInPolyTime
-      (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => decide (q.1.2 == q.2 && q.1.2 < q.1.1.2))
-      (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-      encBool := by
-    have heq : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => q.1.2 == q.2)
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encBool :=
-      (ComputableInPolyTime.decide_eq' hr hc).of_enc_eq fun q => by
-        cases h : (q.1.2 == q.2) <;> simp_all
-    have hlt : ComputableInPolyTime (fun q : (((ℕ × ℕ) × ℕ) × ℕ) × ℕ => decide (q.1.2 < q.1.1.2))
-        (encPair (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encUnary)
-        encBool := by fun_prop
-    exact (ComputableInPolyTime.bool_and.comp' (heq.prod hlt)).of_enc_eq fun q => by
-      cases (q.1.2 == q.2) <;> cases h : decide (q.1.2 < q.1.1.2) <;> simp_all
-  exact ComputableInPolyTime.ite hcond hbase (ComputableInPolyTime.cons' (ha.prod hb) hbase)
-
-attribute [local irreducible] encMinBisection encGraph encNat encUnary in
-private theorem computableInPolyTime_torusGadgetEdges_comp {α : Type} {enc : α ↪ List Bool}
-    {K u degU : α → ℕ}
-    (hK : ComputableInPolyTime K enc encUnary) (hu : ComputableInPolyTime u enc encUnary)
-    (hdeg : ComputableInPolyTime degU enc encUnary) :
-    ComputableInPolyTime (fun x => torusGadgetEdges (K x) (u x) (degU x)) enc
-      (encList (encPair encNat encNat)) := by
-  have hbase : ComputableInPolyTime
-      (fun p : (ℕ × ℕ) × ℕ => torusGadgetEdges p.1.1 p.1.2 p.2)
-      (encPair (encPair encUnary encUnary) encUnary) (encList (encPair encNat encNat)) := by
-    unfold torusGadgetEdges
-    refine ComputableInPolyTime.flatMapWithInput (by fun_prop) ?_
-    refine ComputableInPolyTime.flatMapWithInput (by fun_prop) ?_
-    exact computableInPolyTime_torusCellEdges
-  exact hbase.comp' ((hK.prod hu).prod hdeg)
-
-attribute [local irreducible] encMinBisection encGraph encNat encUnary in
+/-- Polynomial-time computability of `toThreeMinBisection` under `encodeMinBisection`. -/
 theorem computableInPolyTime_toThreeMinBisection :
-    ComputableInPolyTime toThreeMinBisection encMinBisection encMinBisection := by
-  have hmain : ComputableInPolyTime
-      (fun x : MinBisectionInstance =>
-        let V := x.graph.distinctVertices
-        let n := V.length
-        let K := 4 * n * n + 8
-        let nbrs := fun u => (List.range n).filter fun v => x.graph.adjBool (V.getD u 0)
-          (V.getD v 0)
-        let internalEdges := (List.range n).flatMap fun u => torusGadgetEdges K u (nbrs u).length
-        let crossEdges := (List.range n).flatMap fun u =>
-          ((List.range n).filter fun v =>
-            decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-              let i := (nbrs u).idxOf v
-              let j := (nbrs v).idxOf u
-              [(torusVid K u i i 0, torusVid K v j j 0),
-               (torusVid K u i i 1, torusVid K v j j 1)]
-        (⟨⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩,
-          2 * x.bound⟩ : MinBisectionInstance))
-      encMinBisection encMinBisection := by
-    have hV : ComputableInPolyTime (fun x : MinBisectionInstance => x.graph.distinctVertices)
-        encMinBisection (encList encNat) := by fun_prop
-    have hn : ComputableInPolyTime (fun x : MinBisectionInstance => x.graph.distinctVertices.length)
-        encMinBisection encUnary := by fun_prop
-    have hK : ComputableInPolyTime (fun x : MinBisectionInstance =>
-        4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length + 8)
-        encMinBisection encUnary := by fun_prop
-    have hverts : ComputableInPolyTime
-        (fun x : MinBisectionInstance =>
-          List.range (4 * (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-            8) *
-            (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length + 8) *
-            x.graph.distinctVertices.length))
-        encMinBisection (encList encNat) := by
-      have hr : ComputableInPolyTime
-          (fun x : MinBisectionInstance =>
-            List.range (4 * (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-              8) *
-              (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length + 8) *
-              x.graph.distinctVertices.length))
-          encMinBisection (encList encUnary) := by fun_prop
-      exact ((ComputableInPolyTime.map ComputableInPolyTime.unary_to_binary).comp hr).of_enc_eq
-        fun _ => by simp only [Function.comp_apply, List.map_id']
-    have hnbrs : ComputableInPolyTime
-        (fun p : MinBisectionInstance × ℕ =>
-          (List.range p.1.graph.distinctVertices.length).filter fun v =>
-            p.1.graph.adjBool (p.1.graph.distinctVertices.getD p.2 0)
-              (p.1.graph.distinctVertices.getD v 0))
-        (encPair encMinBisection encUnary) (encList encUnary) := by
-      refine ComputableInPolyTime.filterWithInput (by fun_prop) ?_
-      have hget1 : ComputableInPolyTime
-          (fun q : (MinBisectionInstance × ℕ) × ℕ => q.1.1.graph.distinctVertices.getD q.1.2 0)
-          (encPair (encPair encMinBisection encUnary) encUnary) encNat := by fun_prop
-      have hget2 : ComputableInPolyTime
-          (fun q : (MinBisectionInstance × ℕ) × ℕ => q.1.1.graph.distinctVertices.getD q.2 0)
-          (encPair (encPair encMinBisection encUnary) encUnary) encNat := by fun_prop
-      exact Graph.computableInPolyTime_adjBool_comp (by fun_prop) hget1 hget2
-    have hint : ComputableInPolyTime
-        (fun x : MinBisectionInstance =>
-          (List.range x.graph.distinctVertices.length).flatMap fun u =>
-            torusGadgetEdges (4 * x.graph.distinctVertices.length *
-              x.graph.distinctVertices.length + 8) u
-              ((List.range x.graph.distinctVertices.length).filter fun v =>
-                x.graph.adjBool (x.graph.distinctVertices.getD u 0)
-                  (x.graph.distinctVertices.getD v 0)).length)
-        encMinBisection (encList (encPair encNat encNat)) := by
-      refine ComputableInPolyTime.flatMapWithInput (by fun_prop) ?_
-      have hlen : ComputableInPolyTime
-          (fun p : MinBisectionInstance × ℕ =>
-            ((List.range p.1.graph.distinctVertices.length).filter fun v =>
-              p.1.graph.adjBool (p.1.graph.distinctVertices.getD p.2 0)
-                (p.1.graph.distinctVertices.getD v 0)).length)
-          (encPair encMinBisection encUnary) encUnary :=
-        (ComputableInPolyTime.length_list encUnary).comp' hnbrs
-      exact computableInPolyTime_torusGadgetEdges_comp
-        (hK.comp' (ComputableInPolyTime.fst encMinBisection encUnary))
-        (ComputableInPolyTime.snd encMinBisection encUnary) hlen
-    have hcross : ComputableInPolyTime
-        (fun x : MinBisectionInstance =>
-          (List.range x.graph.distinctVertices.length).flatMap fun u =>
-            ((List.range x.graph.distinctVertices.length).filter fun v =>
-              decide (u < v) && x.graph.adjBool (x.graph.distinctVertices.getD u 0)
-                (x.graph.distinctVertices.getD v 0)).flatMap fun v =>
-                let i := ((List.range x.graph.distinctVertices.length).filter fun w =>
-                  x.graph.adjBool (x.graph.distinctVertices.getD u 0)
-                    (x.graph.distinctVertices.getD w 0)).idxOf v
-                let j := ((List.range x.graph.distinctVertices.length).filter fun w =>
-                  x.graph.adjBool (x.graph.distinctVertices.getD v 0)
-                    (x.graph.distinctVertices.getD w 0)).idxOf u
-                [(torusVid (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-                  8) u i i 0,
-                  torusVid (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-                    8) v j j 0),
-                 (torusVid (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-                   8) u i i 1,
-                  torusVid (4 * x.graph.distinctVertices.length * x.graph.distinctVertices.length +
-                    8) v j j 1)])
-        encMinBisection (encList (encPair encNat encNat)) := by
-      refine ComputableInPolyTime.flatMapWithInput (by fun_prop) ?_
-      have hfilt : ComputableInPolyTime
-          (fun p : MinBisectionInstance × ℕ =>
-            (List.range p.1.graph.distinctVertices.length).filter fun v =>
-              decide (p.2 < v) && p.1.graph.adjBool (p.1.graph.distinctVertices.getD p.2 0)
-                (p.1.graph.distinctVertices.getD v 0))
-          (encPair encMinBisection encUnary) (encList encUnary) := by
-        refine ComputableInPolyTime.filterWithInput (by fun_prop) ?_
-        have hget1 : ComputableInPolyTime
-            (fun q : (MinBisectionInstance × ℕ) × ℕ => q.1.1.graph.distinctVertices.getD q.1.2 0)
-            (encPair (encPair encMinBisection encUnary) encUnary) encNat := by fun_prop
-        have hget2 : ComputableInPolyTime
-            (fun q : (MinBisectionInstance × ℕ) × ℕ => q.1.1.graph.distinctVertices.getD q.2 0)
-            (encPair (encPair encMinBisection encUnary) encUnary) encNat := by fun_prop
-        have hg : ComputableInPolyTime (fun q : (MinBisectionInstance × ℕ) × ℕ => q.1.1.graph)
-            (encPair (encPair encMinBisection encUnary) encUnary) encGraph := by fun_prop
-        have hadj := Graph.computableInPolyTime_adjBool_comp hg hget1 hget2
-        fun_prop
-      refine ComputableInPolyTime.flatMapWithInput hfilt ?_
-      let encQ := encPair (encPair encMinBisection encUnary) encUnary
-      have hK' : ComputableInPolyTime (fun q : (MinBisectionInstance × ℕ) × ℕ =>
-          4 * q.1.1.graph.distinctVertices.length * q.1.1.graph.distinctVertices.length +
-            8) encQ encUnary := by dsimp [encQ]; fun_prop
-      have hu' : ComputableInPolyTime (fun q : (MinBisectionInstance × ℕ) × ℕ =>
-        q.1.2) encQ encUnary := by dsimp [encQ]; fun_prop
-      have hv' : ComputableInPolyTime (fun q : (MinBisectionInstance × ℕ) × ℕ => q.2)
-        encQ encUnary := by dsimp [encQ]; fun_prop
-      have hi : ComputableInPolyTime
-          (fun q : (MinBisectionInstance × ℕ) × ℕ =>
-            ((List.range q.1.1.graph.distinctVertices.length).filter fun w =>
-              q.1.1.graph.adjBool (q.1.1.graph.distinctVertices.getD q.1.2 0)
-                (q.1.1.graph.distinctVertices.getD w 0)).idxOf q.2) encQ encUnary :=
-        ComputableInPolyTime.idxOfWithInput
-          (hnbrs.comp (ComputableInPolyTime.fst (encPair encMinBisection encUnary) encUnary)) hv'
-      have hj : ComputableInPolyTime
-          (fun q : (MinBisectionInstance × ℕ) × ℕ =>
-            ((List.range q.1.1.graph.distinctVertices.length).filter fun w =>
-              q.1.1.graph.adjBool (q.1.1.graph.distinctVertices.getD q.2 0)
-                (q.1.1.graph.distinctVertices.getD w 0)).idxOf q.1.2) encQ encUnary :=
-        ComputableInPolyTime.idxOfWithInput
-          (hnbrs.comp
-            (((ComputableInPolyTime.fst encMinBisection encUnary).comp
-              (ComputableInPolyTime.fst (encPair encMinBisection encUnary) encUnary)).prod hv'))
-          hu'
-      have hconst0 : ComputableInPolyTime (fun _ : (MinBisectionInstance × ℕ) × ℕ => 0)
-          (encPair (encPair encMinBisection encUnary) encUnary) encUnary :=
-        ComputableInPolyTime.const 0
-      have hconst1 : ComputableInPolyTime (fun _ : (MinBisectionInstance × ℕ) × ℕ => 1)
-          (encPair (encPair encMinBisection encUnary) encUnary) encUnary :=
-        ComputableInPolyTime.const 1
-      have ha_u := computableInPolyTime_torusVid_comp hK' hu' hi hi hconst0
-      have ha_v := computableInPolyTime_torusVid_comp hK' hv' hj hj hconst0
-      have hb_u := computableInPolyTime_torusVid_comp hK' hu' hi hi hconst1
-      have hb_v := computableInPolyTime_torusVid_comp hK' hv' hj hj hconst1
-      have hpair1 := ha_u.prod ha_v
-      have hpair2 := hb_u.prod hb_v
-      exact ComputableInPolyTime.cons' hpair1
-        (ComputableInPolyTime.cons' hpair2 (ComputableInPolyTime.const []))
-    have hgraph := encGraph_mk_polyTime hverts (ComputableInPolyTime.listAppend' hint hcross)
-    have hbound : ComputableInPolyTime (fun x : MinBisectionInstance => 2 * x.bound)
-        encMinBisection encNat := by fun_prop
-    exact encMinBisection_mk_polyTime hgraph hbound
-  unfold toThreeMinBisection
-  have hn_u : ComputableInPolyTime (fun x : MinBisectionInstance => x.graph.distinctVertices.length)
-      encMinBisection encUnary := by fun_prop
-  have hn_b : ComputableInPolyTime (fun x : MinBisectionInstance => x.graph.distinctVertices.length)
-      encMinBisection encNat := ComputableInPolyTime.unary_to_binary.comp hn_u
-  have hc1 : ComputableInPolyTime (fun x : MinBisectionInstance =>
-    x.graph.distinctVertices.length == 0)
-      encMinBisection encBool := by
-    exact (ComputableInPolyTime.decide_eq' hn_u (ComputableInPolyTime.const 0)).of_enc_eq fun x =>
-      by cases h : (x.graph.distinctVertices.length == 0) <;> simp_all
-  have hc2 : ComputableInPolyTime (fun x : MinBisectionInstance =>
-    !(x.graph.distinctVertices.length % 2 == 0))
-      encMinBisection encBool := by
-    have hm : ComputableInPolyTime (fun x : MinBisectionInstance =>
-      x.graph.distinctVertices.length % 2)
-        encMinBisection encNat :=
-      ComputableInPolyTime.binary_mod.comp' (hn_b.prod (ComputableInPolyTime.const 2))
-    have heq : ComputableInPolyTime (fun x : MinBisectionInstance =>
-        x.graph.distinctVertices.length % 2 == 0) encMinBisection encBool :=
-      (ComputableInPolyTime.decide_eq' hm (ComputableInPolyTime.const 0)).of_enc_eq fun x => by
-        cases h : (x.graph.distinctVertices.length % 2 == 0) <;> simp_all
-    exact ComputableInPolyTime.bool_not.comp heq
-  have hc3 : ComputableInPolyTime
-      (fun x : MinBisectionInstance =>
-        decide (x.graph.distinctVertices.length * x.graph.distinctVertices.length ≤ x.bound))
-      encMinBisection encBool := by fun_prop
-  exact ComputableInPolyTime.ite hc1 (ComputableInPolyTime.const threeYesInstance)
-    (ComputableInPolyTime.ite hc2 (ComputableInPolyTime.const threeNoInstance)
-      (ComputableInPolyTime.ite hc3 (ComputableInPolyTime.const threeYesInstance) hmain))
-
-
-
+    ComputableInPolyTime encodeMinBisection encodeMinBisection toThreeMinBisection := by
+  let enc1 := encodeProdList encodeMinBisection unaryUnit
+  let enc2 := encodeProdList enc1 unaryUnit
+  have hbits : ComputableInPolyTime encodeMinBisection (id : List Bool → List Bool)
+      (fun I ↦ _root_.SimpleGraph.encodeFinGraph I.1) :=
+    computableInPolyTime_graph_minBisection.comp
+      ((computableInPolyTime_id (id : List Bool → List Bool)).reencode fun _ ↦ rfl)
+  have hn := computableInPolyTime_numVertices_minBisection
+  have hB := computableInPolyTime_target_minBisection
+  have hK : ComputableInPolyTime encodeMinBisection unaryUnit (fun I ↦ 4 * I.1.1 * I.1.1 + 8) :=
+    padd (pmul (pmul (pconst 4) hn) hn) (pconst 8)
+  have hN : ComputableInPolyTime encodeMinBisection unaryUnit
+      (fun I ↦ 4 * (4 * I.1.1 * I.1.1 + 8) * (4 * I.1.1 * I.1.1 + 8) * I.1.1) :=
+    pmul (pmul (pmul (pconst 4) hK) hK) hn
+  have hdeg : ComputableInPolyTime enc1 unaryUnit (fun p ↦
+      ((List.range p.1.1.1).filter fun w ↦
+        (_root_.SimpleGraph.encodeFinGraph p.1.1).getD (p.2 * p.1.1.1 + w) false).length) :=
+    (pfst.comp hn).count_lt (pget_d ((pfst.comp pfst).comp hbits)
+      (padd (pmul (pfst.comp psnd) ((pfst.comp pfst).comp hn)) psnd))
+  have hrank : ComputableInPolyTime enc2 unaryUnit (fun q ↦
+      ((List.range q.1.1.1.1).filter fun w ↦
+        decide (w < q.2) &&
+          (_root_.SimpleGraph.encodeFinGraph q.1.1.1).getD (q.1.2 * q.1.1.1.1 + w) false).length) :=
+    ((pfst.comp pfst).comp hn).count_lt ((plt psnd (pfst.comp psnd)).and
+      (pget_d (((pfst.comp pfst).comp pfst).comp hbits)
+        (padd (pmul ((pfst.comp pfst).comp psnd) (((pfst.comp pfst).comp pfst).comp hn)) psnd)))
+  have hadj : ComputableInPolyTime enc2 encodeBool (fun q ↦ torusAdjBool q.1.1.1 q.1.2 q.2) := by
+    have hI2 : ComputableInPolyTime enc2 encodeMinBisection (fun q ↦ q.1.1) := pfst.comp pfst
+    have hx : ComputableInPolyTime enc2 unaryUnit (fun q ↦ q.1.2) := pfst.comp psnd
+    have hy : ComputableInPolyTime enc2 unaryUnit (fun q ↦ q.2) := psnd
+    have hn2 := hI2.comp hn; have hK2 := hI2.comp hK; have hbits2 := hI2.comp hbits
+    have htx := pmod hx (pconst 4); have hcx := pmod (pdiv hx (pconst 4)) hK2
+    have hrx := pmod (pdiv (pdiv hx (pconst 4)) hK2) hK2
+    have hux := pdiv (pdiv (pdiv hx (pconst 4)) hK2) hK2
+    have hty := pmod hy (pconst 4); have hcy := pmod (pdiv hy (pconst 4)) hK2
+    have hry := pmod (pdiv (pdiv hy (pconst 4)) hK2) hK2
+    have huy := pdiv (pdiv (pdiv hy (pconst 4)) hK2) hK2
+    have hdegUx := (hI2.prodMk hux).comp hdeg
+    have hrankXY := ((hI2.prodMk hux).prodMk huy).comp hrank
+    have hrankYX := ((hI2.prodMk huy).prodMk hux).comp hrank
+    have hsame := (peq hux huy).and
+      ((computableInPolyTime_torusCellDirAdj hK2 hdegUx hrx hcx htx hry hcy hty).or
+        (computableInPolyTime_torusCellDirAdj hK2 hdegUx hry hcy hty hrx hcx htx))
+    have hcross := ((((((((peq hux huy).not.and (plt hux hn2)).and (plt huy hn2)).and
+      (pget_d hbits2 (padd (pmul hux hn2) huy))).and (peq hrx hrankXY)).and
+      (peq hcx hrankXY)).and (peq hry hrankYX)).and (peq hcy hrankYX)).and
+      (((peq htx (pconst 0)).and (peq hty (pconst 0))).or
+        ((peq htx (pconst 1)).and (peq hty (pconst 1))))
+    exact (hsame.or hcross).of_eq fun _ ↦ rfl
+  have hbitsMain := hN.build_flatMap_bool ((pfst.comp hN).build_bool_list hadj)
+  let yesBits := _root_.SimpleGraph.encodeFinGraph threeYesInstance.1
+  let noBits := _root_.SimpleGraph.encodeFinGraph threeNoInstance.1
+  have hcond1 := peq hn (pconst 0)
+  have hcond2 := (peq (pmod hn (pconst 2)) (pconst 0)).not
+  have hcond3 := ple (pmul hn hn) hB
+  have hfBits := ComputableInPolyTime.ite hcond1 (pconst yesBits)
+    (ComputableInPolyTime.ite hcond2 (pconst noBits)
+      (ComputableInPolyTime.ite hcond3 (pconst yesBits) hbitsMain))
+  have hfTgt := ComputableInPolyTime.ite hcond1 (pconst threeYesInstance.2)
+    (ComputableInPolyTime.ite hcond2 (pconst threeNoInstance.2)
+      (ComputableInPolyTime.ite hcond3 (pconst threeYesInstance.2) (pmul (pconst 2) hB)))
+  exact computableInPolyTime_of_encode_eq (hfBits.prodMk hfTgt) fun I ↦ by
+    rw [encodeMinBisection_def, encodeProdList_apply, encodeProdList_apply]
+    dsimp only [toThreeMinBisection]
+    by_cases h0 : I.1.1 = 0
+    · simp [h0, yesBits]
+    · by_cases hodd : I.1.1 % 2 ≠ 0
+      · have hmod : I.1.1 % 2 ≠ 0 := hodd
+        simp [h0, hmod, noBits]
+      · have hev : I.1.1 % 2 = 0 := not_not.mp hodd
+        by_cases hle : I.1.1 * I.1.1 ≤ I.2
+        · simp [h0, hev, hle, yesBits]
+        · simp only [h0, hev, hle, decide_false, decide_true, Bool.not_true,
+            Bool.false_eq_true, ↓reduceIte]
+          congr 2
+          exact (encodeFinGraph_eq_range (torusReductionGraph I.1) _ rfl (torusAdjBool I.1)
+            fun u v ↦ by
+              let _ := Classical.decRel (torusReductionGraph I.1).2.Adj
+              have hd := @decide_eq_true_eq _ (Classical.decRel (torusReductionGraph I.1).2.Adj u v)
+              exact Bool.eq_iff_iff.mpr (iff_of_eq hd.symm)).symm
 
 /-- Minority-set size and port-count bounds on a single cubic torus gadget `H_u`. -/
 theorem torus_gadget_minority_bounds {K u degU : ℕ} (hK_ge : 8 ≤ K) (hdeg : degU < K)

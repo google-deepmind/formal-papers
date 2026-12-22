@@ -36,6 +36,11 @@ neighborhood inclusions:
 - `NumericalAnalysis.NonlinearEquations.iteratedDeriv_three_localInverse`
 - `NumericalAnalysis.NonlinearEquations.iteratedDeriv_four_localInverse`
 - `NumericalAnalysis.NonlinearEquations.exists_localInverse_contDiff4`
+
+## References
+
+* Robert M. Corless, *Inverse Cubic Iteration*, arXiv:2007.06571 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 open Filter Metric Topology

@@ -1,7 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import PaperLib.Analysis.FractionalCalculus.Conformable
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -14,43 +13,24 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Conformable Fractional Derivatives, Integrals, and Calculus
-
-Develops the Khalil–Anderson conformable fractional derivative, iterated conformable derivatives,
-conformable time reparametrization (`φ_α(t) = t ^ α / α`, `ψ_α(u) = (α * u) ^ (1 / α)`),
-conformable fractional integrals with substitution bridges, explicit power evaluations, conformable
-Fundamental Theorems of Calculus, integration by parts, the Mean Value Theorem, and canonical
-eigenfunction and boundary-behavior examples.
+Extends `PaperLib.Analysis.FractionalCalculus.Conformable` with within-set (`s ⊆ ℝ`) and
+right-limit-at-zero (`t = 0`) Khalil–Anderson conformable derivatives, iterated derivatives,
+time reparametrization (`φ_α(t) = t ^ α / α`, `ψ_α(u) = (α * u) ^ (1 / α)`), fractional integrals,
+conformable FTC, integration by parts, the Mean Value Theorem, and boundary/eigenfunction witnesses.
 
 ## Main declarations
+- Derivatives & bridges: `Real.conformableDerivWithin`, `Real.conformableDeriv`,
+  `Real.HasConformableDerivWithinAt`, `Real.HasConformableDerivAt`,
+  `Real.hasConformableDerivAt_iff_root`, `Real.conformableDeriv_eq_root`.
+- Iteration & calculus: `Real.iteratedConformableDeriv`, `Real.ConformableDiffOrderOn`,
+  `Real.iteratedConformableDeriv_eqOn_Ioi`, `Real.conformableTime`, `Real.conformableIntegral`,
+  `Real.hasConformableDerivAt_conformableIntegral`, `Real.conformableIntegral_conformableDeriv`.
 
-- `Real.conformableDerivWithin`, `Real.conformableDeriv`, `Real.HasConformableDerivWithinAt`,
-  `Real.HasConformableDerivAt`, `Real.ConformableDifferentiableWithinAt`,
-  `Real.ConformableDifferentiableAt`, `Real.ConformableDifferentiableOn`.
-- `Real.hasConformableDerivWithinAt_iff_hasDerivWithinAt`,
-  `Real.hasConformableDerivAt_iff_hasDerivAt`,
-  `Real.conformableDerivWithin_eq_rpow_mul_derivWithin`, `Real.conformableDeriv_eq_rpow_mul_deriv`,
-  `Real.conformableDerivWithin_one_eq_derivWithin`.
-- `Real.iteratedConformableDerivWithin`, `Real.iteratedConformableDeriv`,
-  `Real.ConformableDiffOrderOn`.
-- `Real.conformableTime`, `Real.conformableInvTime`,
-  `Real.hasConformableDerivWithinAt_comp_conformableTime`,
-  `Real.conformableDiffOrderOn_comp_conformableTime`,
-  `Real.iteratedConformableDeriv_comp_conformableTime`,
-  `Real.continuousOn_comp_conformableInvTime`, `Real.hasDerivAt_comp_conformableInvTime`.
-- `Real.conformableIntegral`, `Real.AlphaFractionalIntegrable`,
-  `Real.alphaFractionalIntegrable_iff_intervalIntegrable_comp`,
-  `Real.conformableIntegral_eq_integral_comp`, `Real.conformableIntegral_const_one`,
-  `Real.conformableIntegral_sub_rpow_pow`, `Real.conformableIntegral_rpow_sub_pow`,
-  `Real.hasConformableDerivWithinAt_conformableIntegral`,
-  `Real.hasConformableDerivAt_conformableIntegral`, `Real.conformableIntegral_conformableDeriv`,
-  `Real.conformableIntegral_eq_sub_of_hasConformableDerivAt`,
-  `Real.conformableIntegral_mul_conformableDeriv_eq_sub`,
-  `Real.exists_hasConformableDerivAt_eq_div`.
-- `Real.hasConformableDerivAt_conformableTime`, `Real.conformableDiffOrderOn_ite_zero`,
-  `Real.iteratedConformableDeriv_succ_ite_zero`, `Real.conformableDiffOrderOn_exp_conformableTime`.
--/
+## References
+* Douglas R. Anderson, *Taylor's formula and integral inequalities for conformable fractional
+  derivatives*, arXiv:1409.5888 (2014) (source licensed under CC BY 3.0). -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped Interval Topology
@@ -62,12 +42,13 @@ namespace Real
 section ConformableDeriv
 
 /-- Conformable fractional derivative of `f` of order `α` at `t` within `s` (`0` for `t < 0`). -/
-noncomputable def conformableDerivWithin (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) (t : ℝ) : ℝ :=
+@[expose] noncomputable def conformableDerivWithin (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ)
+    (t : ℝ) : ℝ :=
   if 0 < t then limUnder (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s))
-    (fun ε ↦ (f (t + ε * t ^ (1 - α)) - f t) / ε)
+    (fun ε ↦ conformableDiffQuot α f t ε)
   else if t = 0 then limUnder (𝓝[s ∩ Ioi 0] 0) (fun τ ↦ limUnder
     (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ τ + ε * τ ^ (1 - α)) (𝓟 s))
-    (fun ε ↦ (f (τ + ε * τ ^ (1 - α)) - f τ) / ε)) else 0
+    (fun ε ↦ conformableDiffQuot α f τ ε)) else 0
 /-- Definitional unfolding of `Real.conformableDerivWithin`. -/
 lemma conformableDerivWithin_def (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) (t : ℝ) :
     conformableDerivWithin α f s t = if 0 < t then
@@ -75,36 +56,38 @@ lemma conformableDerivWithin_def (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) (t :
         (fun ε ↦ (f (t + ε * t ^ (1 - α)) - f t) / ε)
     else if t = 0 then limUnder (𝓝[s ∩ Ioi 0] 0) (fun τ ↦ limUnder
       (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ τ + ε * τ ^ (1 - α)) (𝓟 s))
-      (fun ε ↦ (f (τ + ε * τ ^ (1 - α)) - f τ) / ε)) else 0 := rfl
+      (fun ε ↦ (f (τ + ε * τ ^ (1 - α)) - f τ) / ε)) else 0 := by
+  simp only [conformableDerivWithin, conformableDiffQuot_real_apply]
 /-- Global conformable fractional derivative of `f` of order `α` at `t` (`s = Ici 0`). -/
-noncomputable def conformableDeriv (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+@[expose] noncomputable def conformableDeriv (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
   conformableDerivWithin α f (Ici 0) t
 /-- Definitional unfolding of `Real.conformableDeriv`. -/
 lemma conformableDeriv_def (α : ℝ) (f : ℝ → ℝ) (t : ℝ) :
     conformableDeriv α f t = conformableDerivWithin α f (Ici 0) t := rfl
 
 /-- `f` has conformable fractional derivative `d` of order `α` within `s` at `t`. -/
-def HasConformableDerivWithinAt (α : ℝ) (f : ℝ → ℝ) (d : ℝ) (s : Set ℝ) (t : ℝ) : Prop :=
-  if 0 < t then Tendsto (fun ε ↦ (f (t + ε * t ^ (1 - α)) - f t) / ε)
+@[expose] def HasConformableDerivWithinAt (α : ℝ) (f : ℝ → ℝ) (d : ℝ) (s : Set ℝ)
+    (t : ℝ) : Prop :=
+  if 0 < t then Tendsto (conformableDiffQuot α f t)
     (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s)) (𝓝 d)
   else if t = 0 then ∃ D : ℝ → ℝ, (∀ᶠ τ in 𝓝[s ∩ Ioi 0] 0,
-    Tendsto (fun ε ↦ (f (τ + ε * τ ^ (1 - α)) - f τ) / ε)
+    Tendsto (conformableDiffQuot α f τ)
       (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ τ + ε * τ ^ (1 - α)) (𝓟 s)) (𝓝 (D τ))) ∧
     Tendsto D (𝓝[s ∩ Ioi 0] 0) (𝓝 d) else False
 /-- `f` has conformable fractional derivative `d` of order `α` at `t` (`s = Ici 0`). -/
-def HasConformableDerivAt (α : ℝ) (f : ℝ → ℝ) (d t : ℝ) : Prop :=
+@[expose] def HasConformableDerivAt (α : ℝ) (f : ℝ → ℝ) (d t : ℝ) : Prop :=
   HasConformableDerivWithinAt α f d (Ici 0) t
 /-- Characterization of `HasConformableDerivAt` via `HasConformableDerivWithinAt`. -/
 lemma hasConformableDerivAt_iff_within (α : ℝ) (f : ℝ → ℝ) (d t : ℝ) :
     HasConformableDerivAt α f d t ↔ HasConformableDerivWithinAt α f d (Ici 0) t := Iff.rfl
 /-- `f` is conformably differentiable of order `α` within `s` at `t`. -/
-def ConformableDifferentiableWithinAt (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) (t : ℝ) : Prop :=
+@[expose] def ConformableDifferentiableWithinAt (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) (t : ℝ) : Prop :=
   ∃ d, HasConformableDerivWithinAt α f d s t
 /-- `f` is conformably differentiable of order `α` at `t` (`s = Ici 0`). -/
-def ConformableDifferentiableAt (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : Prop :=
+@[expose] def ConformableDifferentiableAt (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : Prop :=
   ∃ d, HasConformableDerivAt α f d t
 /-- `f` is conformably differentiable of order `α` on `s`. -/
-def ConformableDifferentiableOn (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) : Prop :=
+@[expose] def ConformableDifferentiableOn (α : ℝ) (f : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ t ∈ s, ConformableDifferentiableWithinAt α f s t
 
 variable {α : ℝ} {f g : ℝ → ℝ} {d df dg : ℝ} {s s₁ s₂ : Set ℝ} {t : ℝ}
@@ -141,6 +124,39 @@ theorem HasConformableDerivWithinAt.nonneg (h : HasConformableDerivWithinAt α f
 theorem HasConformableDerivAt.nonneg (h : HasConformableDerivAt α f d t) : 0 ≤ t :=
   HasConformableDerivWithinAt.nonneg h
 
+private lemma comap_conformable_mem_nhds {α t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) :
+    𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s) = 𝓝[≠] 0 :=
+  inf_of_le_left (inf_le_left.trans ((show ContinuousAt (fun ε ↦ t + ε * t ^ (1 - α)) 0 by
+    fun_prop).tendsto.mono_right (by simpa using hs)).le_comap)
+/-- For `t > 0` and `s ∈ 𝓝 t`, `Real.HasConformableDerivWithinAt` agrees with
+`_root_.HasConformableDerivAt`. -/
+theorem hasConformableDerivWithinAt_iff_root (ht : 0 < t) (hs : s ∈ 𝓝 t) :
+    HasConformableDerivWithinAt α f d s t ↔ _root_.HasConformableDerivAt α f d t := by
+  simp only [HasConformableDerivWithinAt, ht, ↓reduceIte, comap_conformable_mem_nhds hs,
+    _root_.hasConformableDerivAt_iff]
+/-- For `t > 0`, `Real.HasConformableDerivAt` agrees with `_root_.HasConformableDerivAt`. -/
+theorem hasConformableDerivAt_iff_root (ht : 0 < t) :
+    HasConformableDerivAt α f d t ↔ _root_.HasConformableDerivAt α f d t :=
+  hasConformableDerivWithinAt_iff_root ht (Ici_mem_nhds ht)
+/-- At `t = 0`, `Real.HasConformableDerivAt` is the right-hand limit of
+`_root_.HasConformableDerivAt` along `𝓝[>] 0`. -/
+theorem hasConformableDerivAt_zero_iff_root :
+    HasConformableDerivAt α f d 0 ↔
+      ∃ D : ℝ → ℝ, (∀ᶠ τ in 𝓝[Ioi 0] 0, _root_.HasConformableDerivAt α f (D τ) τ) ∧
+        Tendsto D (𝓝[Ioi 0] 0) (𝓝 d) := by
+  simp only [HasConformableDerivAt, HasConformableDerivWithinAt, lt_irrefl, ↓reduceIte,
+    inter_eq_right.mpr Ioi_subset_Ici_self]
+  constructor <;> rintro ⟨D, h1, h2⟩ <;> refine ⟨D, ?_, h2⟩ <;>
+    filter_upwards [h1, self_mem_nhdsWithin] with τ hτ (hτ_pos : 0 < τ)
+  · rwa [comap_conformable_mem_nhds (Ici_mem_nhds hτ_pos), ← _root_.hasConformableDerivAt_iff] at hτ
+  · rwa [comap_conformable_mem_nhds (Ici_mem_nhds hτ_pos), ← _root_.hasConformableDerivAt_iff]
+/-- For `t > 0`, `Real.ConformableDifferentiableAt` agrees with
+`_root_.ConformableDifferentiableAt`. -/
+theorem conformableDifferentiableAt_iff_root (ht : 0 < t) :
+    ConformableDifferentiableAt α f t ↔ _root_.ConformableDifferentiableAt α f t := by
+  simp only [ConformableDifferentiableAt, _root_.ConformableDifferentiableAt,
+    hasConformableDerivAt_iff_root ht]
+
 private noncomputable def conformableAffineHomeo (α : ℝ) {t : ℝ} (ht : 0 < t) : ℝ ≃ₜ ℝ :=
   (Homeomorph.mulRight₀ (t ^ (1 - α)) (rpow_pos_of_pos ht _).ne').trans (Homeomorph.addLeft t)
 private lemma rpow_one_sub_mul_sub_one (ht : 0 < t) (α x : ℝ) :
@@ -168,13 +184,14 @@ theorem hasConformableDerivWithinAt_iff_hasDerivWithinAt (ht : 0 < t) :
     HasConformableDerivWithinAt α f d s t ↔ HasDerivWithinAt f (t ^ (α - 1) * d) s t := by
   simp only [HasConformableDerivWithinAt, ht, ↓reduceIte]
   let e := conformableAffineHomeo α ht; have hc_pos : 0 < t ^ (1 - α) := rpow_pos_of_pos ht _
-  have hcomp : Tendsto (fun ε ↦ (f (t + ε * t ^ (1 - α)) - f t) / ε)
+  have hcomp : Tendsto (conformableDiffQuot α f t)
         (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s)) (𝓝 d) ↔
       Tendsto (fun y ↦ t ^ (1 - α) * slope f t y) (𝓝[s \ {t}] t) (𝓝 d) := by
     rw [← conformableFilter_map α s ht, Filter.tendsto_map'_iff]; refine Filter.tendsto_congr' ?_
     filter_upwards [inf_le_left (b := Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s))
       self_mem_nhdsWithin] with ε (hε : ε ≠ 0)
     have het : e ε - t = ε * t ^ (1 - α) := by simp [e, conformableAffineHomeo]
+    rw [conformableDiffQuot_real_apply]
     change (f (e ε) - f t) / ε = t ^ (1 - α) * slope f t (e ε)
     simp only [slope_def_field, het]; field_simp [hε, hc_pos.ne']
   rw [hcomp, hasDerivWithinAt_iff_tendsto_slope]
@@ -184,8 +201,8 @@ theorem hasConformableDerivWithinAt_iff_hasDerivWithinAt (ht : 0 < t) :
 /-- **Exact equivalence with classical derivative for `t > 0`** (`Ici 0` version). -/
 theorem hasConformableDerivAt_iff_hasDerivAt (ht : 0 < t) :
     HasConformableDerivAt α f d t ↔ HasDerivAt f (t ^ (α - 1) * d) t := by
-  rw [hasConformableDerivAt_iff_within, hasConformableDerivWithinAt_iff_hasDerivWithinAt ht]
-  exact ⟨fun h ↦ h.hasDerivAt (Ici_mem_nhds ht), fun h ↦ h.hasDerivWithinAt⟩
+  rw [hasConformableDerivAt_iff_root ht, _root_.hasConformableDerivAt_iff_hasDerivAt ht,
+    smul_eq_mul]
 /-- Equivalence of `ConformableDifferentiableWithinAt` and `DifferentiableWithinAt` (`t > 0`). -/
 theorem conformableDifferentiableWithinAt_iff_differentiableWithinAt (ht : 0 < t) :
     ConformableDifferentiableWithinAt α f s t ↔ DifferentiableWithinAt ℝ f s t :=
@@ -196,9 +213,8 @@ theorem conformableDifferentiableWithinAt_iff_differentiableWithinAt (ht : 0 < t
 /-- Equivalence of `ConformableDifferentiableAt` and `DifferentiableAt` for `t > 0`. -/
 theorem conformableDifferentiableAt_iff_differentiableAt (ht : 0 < t) :
     ConformableDifferentiableAt α f t ↔ DifferentiableAt ℝ f t := by
-  simp only [ConformableDifferentiableAt, hasConformableDerivAt_iff_hasDerivAt ht]
-  exact ⟨fun ⟨_, hd⟩ ↦ hd.differentiableAt, fun hd ↦ ⟨t ^ (1 - α) * deriv f t, by
-    rw [rpow_sub_one_mul_one_sub ht]; exact hd.hasDerivAt⟩⟩
+  rw [conformableDifferentiableAt_iff_root ht,
+    _root_.conformableDifferentiableAt_iff_differentiableAt ht]
 
 private lemma hasConformableDerivWithinAt_zero_iff :
     HasConformableDerivWithinAt α f d s 0 ↔
@@ -206,11 +222,11 @@ private lemma hasConformableDerivWithinAt_zero_iff :
         Tendsto D (𝓝[s ∩ Ioi 0] 0) (𝓝 d) := by
   simp only [HasConformableDerivWithinAt, lt_irrefl, ↓reduceIte]
   constructor <;> rintro ⟨D, h1, h2⟩ <;> refine ⟨D, ?_, h2⟩ <;>
-    filter_upwards [h1, self_mem_nhdsWithin] with τ hτ hτm <;> have hp : 0 < τ := hτm.2
-  · exact (hasConformableDerivWithinAt_iff_hasDerivWithinAt hp).mp
-      (by simp only [HasConformableDerivWithinAt, hp, ↓reduceIte]; exact hτ)
-  · have h' := (hasConformableDerivWithinAt_iff_hasDerivWithinAt hp).mpr hτ
-    simp only [HasConformableDerivWithinAt, hp, ↓reduceIte] at h'; exact h'
+    filter_upwards [h1, self_mem_nhdsWithin] with τ hτ hτm <;>
+    have hp : 0 < τ := hτm.2 <;> [exact (hasConformableDerivWithinAt_iff_hasDerivWithinAt hp).mp
+      (by simpa [HasConformableDerivWithinAt, hp] using hτ);
+      simpa [HasConformableDerivWithinAt, hp] using
+        (hasConformableDerivWithinAt_iff_hasDerivWithinAt hp).mpr hτ]
 /-- Uniqueness of `conformableDerivWithin` at `t > 0` under `UniqueDiffWithinAt`. -/
 theorem HasConformableDerivWithinAt.conformableDerivWithin_of_pos
     (h : HasConformableDerivWithinAt α f d s t) (ht : 0 < t) (hs : UniqueDiffWithinAt ℝ s t) :
@@ -218,8 +234,8 @@ theorem HasConformableDerivWithinAt.conformableDerivWithin_of_pos
   have : (𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 s)).NeBot :=
     neBot_iff.mpr fun hbot ↦ (accPt_principal_iff_nhdsWithin.mp hs.accPt).ne
       ((conformableFilter_map α s ht).symm.trans (by rw [hbot, Filter.map_bot]))
-  rw [Real.conformableDerivWithin_of_pos ht]
-  simp only [HasConformableDerivWithinAt, ht, ↓reduceIte] at h; exact h.limUnder_eq
+  simp only [conformableDerivWithin, HasConformableDerivWithinAt, ht, ↓reduceIte] at h ⊢
+  exact h.limUnder_eq
 private lemma hasConformableDerivWithinAt_zero_tendsto (h : HasConformableDerivWithinAt α f d s 0)
     (hs : ∀ᶠ τ in 𝓝[s ∩ Ioi 0] 0, UniqueDiffWithinAt ℝ s τ) :
     Tendsto (conformableDerivWithin α f s) (𝓝[s ∩ Ioi 0] 0) (𝓝 d) := by
@@ -245,6 +261,12 @@ theorem HasConformableDerivWithinAt.conformableDerivWithin
 /-- Uniqueness of `conformableDeriv`. -/
 theorem HasConformableDerivAt.conformableDeriv (h : HasConformableDerivAt α f d t) :
     conformableDeriv α f t = d := h.conformableDerivWithin Subset.rfl (uniqueDiffOn_Ici 0) h.nonneg
+/-- For `t > 0`, when `f` is conformably differentiable at `t`, `Real.conformableDeriv` agrees
+with `_root_.conformableDeriv`. -/
+theorem conformableDeriv_eq_root (ht : 0 < t)
+    (hf : _root_.ConformableDifferentiableAt α f t) :
+    conformableDeriv α f t = _root_.conformableDeriv α f t :=
+  ((hasConformableDerivAt_iff_root ht).mpr hf.hasConformableDerivAt).conformableDeriv
 /-- Formula `conformableDerivWithin α f s t = t ^ (1 - α) * derivWithin f s t` (`t > 0`). -/
 theorem conformableDerivWithin_eq_rpow_mul_derivWithin (ht : 0 < t)
     (hs : UniqueDiffWithinAt ℝ s t) (hf : DifferentiableWithinAt ℝ f s t) :
@@ -255,9 +277,8 @@ theorem conformableDerivWithin_eq_rpow_mul_derivWithin (ht : 0 < t)
 /-- Explicit formula `conformableDeriv α f t = t ^ (1 - α) * deriv f t` (`t > 0`). -/
 theorem conformableDeriv_eq_rpow_mul_deriv (ht : 0 < t) (hf : DifferentiableAt ℝ f t) :
     conformableDeriv α f t = t ^ (1 - α) * deriv f t := by
-  rw [conformableDeriv_def, conformableDerivWithin_eq_rpow_mul_derivWithin ht
-    (uniqueDiffOn_Ici 0 t ht.le) hf.differentiableWithinAt,
-    derivWithin_of_mem_nhds (Ici_mem_nhds ht)]
+  rw [conformableDeriv_eq_root ht ((_root_.conformableDifferentiableAt_iff_differentiableAt ht).mpr
+    hf), _root_.conformableDeriv_eq_mul_deriv α f ht]
 /-- Extract `HasDerivWithinAt` from `HasConformableDerivWithinAt` for `t > 0`. -/
 theorem HasConformableDerivWithinAt.hasDerivWithinAt (h : HasConformableDerivWithinAt α f d s t)
     (ht : 0 < t) : HasDerivWithinAt f (t ^ (α - 1) * d) s t :=
@@ -282,7 +303,8 @@ theorem conformableDerivWithin_one_eq_derivWithin (ht : 0 < t) (hs : UniqueDiffW
 /-- At order `α = 1`, `conformableDeriv` coincides with `deriv` for `t > 0`. -/
 theorem conformableDeriv_one_eq_deriv (ht : 0 < t) (hf : DifferentiableAt ℝ f t) :
     conformableDeriv 1 f t = deriv f t := by
-  rw [conformableDeriv_eq_rpow_mul_deriv ht hf, sub_self, rpow_zero, one_mul]
+  rw [conformableDeriv_eq_root ht ((_root_.conformableDifferentiableAt_iff_differentiableAt ht).mpr
+    hf), _root_.conformableDeriv_one_eq_deriv f ht]
 
 /-! #### Algebraic rules for conformable derivatives -/
 
@@ -329,14 +351,13 @@ theorem conformableDerivWithin_congr (hfg : EqOn f g s) (ht : t = 0 ∨ t ∈ s)
     conformableDerivWithin α f s t = conformableDerivWithin α g s t := by
   have hp : ∀ τ > 0, τ ∈ s → conformableDerivWithin α f s τ = conformableDerivWithin α g s τ :=
     fun τ hτ hτs ↦ by
-      rw [Real.conformableDerivWithin_of_pos hτ, Real.conformableDerivWithin_of_pos hτ]
-      simp only [limUnder]; congr 1
-      refine Filter.map_congr (eventually_of_mem (inf_le_right (a := 𝓝[≠] (0 : ℝ))
+      simp only [Real.conformableDerivWithin_of_pos hτ, limUnder]
+      congr 1; refine Filter.map_congr (eventually_of_mem (inf_le_right (a := 𝓝[≠] (0 : ℝ))
         (mem_comap.mpr ⟨s, Subset.rfl, Subset.rfl⟩)) fun ε hε ↦ by dsimp; rw [hfg hε, hfg hτs])
   rcases lt_trichotomy t 0 with hneg | rfl | hpos
   · rw [conformableDerivWithin_of_neg hneg, conformableDerivWithin_of_neg hneg]
-  · rw [conformableDerivWithin_zero_eq, conformableDerivWithin_zero_eq]; simp only [limUnder]
-    congr 1; exact Filter.map_congr (eventually_nhdsWithin_of_forall fun τ hτ ↦ hp τ hτ.2 hτ.1)
+  · simp only [conformableDerivWithin_zero_eq, limUnder]; congr 1
+    exact Filter.map_congr (eventually_nhdsWithin_of_forall fun τ hτ ↦ hp τ hτ.2 hτ.1)
   · exact hp t hpos (ht.resolve_left hpos.ne')
 /-- Constant function rule for `HasConformableDerivWithinAt`. -/
 theorem hasConformableDerivWithinAt_const (ht : 0 ≤ t) (c : ℝ) :
@@ -345,8 +366,7 @@ theorem hasConformableDerivWithinAt_const (ht : 0 ≤ t) (c : ℝ) :
   · exact hasConformableDerivWithinAt_zero_iff.mpr ⟨fun _ ↦ 0,
       eventually_nhdsWithin_of_forall fun τ _ ↦ by simpa using hasDerivWithinAt_const τ s c,
       tendsto_const_nhds⟩
-  · exact (hasConformableDerivWithinAt_iff_hasDerivWithinAt hpos).mpr
-      (by simpa using hasDerivWithinAt_const t s c)
+  · simpa [hasConformableDerivWithinAt_iff_hasDerivWithinAt hpos] using hasDerivWithinAt_const t s c
 /-- Constant function rule for `HasConformableDerivAt`. -/
 theorem hasConformableDerivAt_const (ht : 0 ≤ t) (c : ℝ) :
     HasConformableDerivAt α (fun _ ↦ c) 0 t := hasConformableDerivWithinAt_const ht c
@@ -533,19 +553,19 @@ end ConformableDeriv
 section IteratedConformableDeriv
 
 /-- `n`-th iterated conformable fractional derivative of `f` of order `α` within `s`. -/
-noncomputable def iteratedConformableDerivWithin (α : ℝ) (n : ℕ) (f : ℝ → ℝ) (s : Set ℝ) :
-    ℝ → ℝ := (fun g ↦ conformableDerivWithin α g s)^[n] f
+@[expose] noncomputable def iteratedConformableDerivWithin (α : ℝ) (n : ℕ) (f : ℝ → ℝ)
+    (s : Set ℝ) : ℝ → ℝ := (fun g ↦ conformableDerivWithin α g s)^[n] f
 /-- Definitional unfolding of `Real.iteratedConformableDerivWithin`. -/
 lemma iteratedConformableDerivWithin_def (α : ℝ) (n : ℕ) (f : ℝ → ℝ) (s : Set ℝ) :
     iteratedConformableDerivWithin α n f s = (fun g ↦ conformableDerivWithin α g s)^[n] f := rfl
 /-- `n`-th global iterated conformable fractional derivative of `f` of order `α`. -/
-noncomputable def iteratedConformableDeriv (α : ℝ) (n : ℕ) (f : ℝ → ℝ) : ℝ → ℝ :=
+@[expose] noncomputable def iteratedConformableDeriv (α : ℝ) (n : ℕ) (f : ℝ → ℝ) : ℝ → ℝ :=
   iteratedConformableDerivWithin α n f (Ici 0)
 /-- Definitional unfolding of `Real.iteratedConformableDeriv`. -/
 lemma iteratedConformableDeriv_def (α : ℝ) (n : ℕ) (f : ℝ → ℝ) :
     iteratedConformableDeriv α n f = iteratedConformableDerivWithin α n f (Ici 0) := rfl
 /-- `f` has conformable differentiability order `n` on `s`. -/
-def ConformableDiffOrderOn (α : ℝ) (n : ℕ) (f : ℝ → ℝ) (s : Set ℝ) : Prop :=
+@[expose] def ConformableDiffOrderOn (α : ℝ) (n : ℕ) (f : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ k < n, ConformableDifferentiableOn α (iteratedConformableDerivWithin α k f s) s
 
 /-- Order-`0` iterated conformable derivative within `s`. -/
@@ -593,6 +613,21 @@ theorem ConformableDiffOrderOn.of_le {m n : ℕ} (hmn : m ≤ n)
     (hf : ConformableDiffOrderOn α n f s) : ConformableDiffOrderOn α m f s :=
   fun k hk ↦ hf k (hk.trans_le hmn)
 
+/-- On `(0, ∞)`, `Real.iteratedConformableDeriv` agrees with `_root_.iteratedConformableDeriv`
+for `k ≤ n` whenever `f` has `ConformableDiffOrderOn α n f (Ici 0)`. -/
+theorem iteratedConformableDeriv_eqOn_Ioi (hord : ConformableDiffOrderOn α n f (Ici 0))
+    (hk : k ≤ n) :
+    EqOn (iteratedConformableDeriv α k f) (_root_.iteratedConformableDeriv k α f) (Ioi 0) := by
+  induction k with
+  | zero => intro _ _; rfl
+  | succ k ih =>
+    intro t ht
+    rw [iteratedConformableDeriv_succ_left, _root_.iteratedConformableDeriv_succ]
+    rw [conformableDeriv_eq_root (f := iteratedConformableDeriv α k f) ht
+      ((conformableDifferentiableAt_iff_root ht).mp (hord k hk t ht.le))]
+    exact _root_.conformableDeriv_congr_of_eventuallyEq
+      ((ih (Nat.le_of_succ_le hk)).eventuallyEq_of_mem (Ioi_mem_nhds ht)) ht
+
 private lemma Icc_subset_Ici_of_nonneg (ha : 0 ≤ a) : Icc a b ⊆ Ici 0 := fun _ hx ↦ ha.trans hx.1
 
 private lemma nhdsWithin_Icc_inter_Ioi_zero (hb : 0 < b) :
@@ -604,17 +639,13 @@ private lemma nhdsWithin_Icc_inter_Ioi_zero (hb : 0 < b) :
 private lemma conformableDerivWithin_eq_of_eventuallyEq {s₁ s₂ : Set ℝ} (ht : 0 < t)
     (hs₁ : s₁ ∈ 𝓝 t) (hs₂ : s₂ ∈ 𝓝 t) (hfg : f =ᶠ[𝓝 t] g) :
     conformableDerivWithin α f s₁ t = conformableDerivWithin α g s₂ t := by
-  have hc : ContinuousAt (fun ε ↦ t + ε * t ^ (1 - α)) 0 := by fun_prop
   have hct : Tendsto (fun ε ↦ t + ε * t ^ (1 - α)) (𝓝[≠] 0) (𝓝 t) := by
-    simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have hfl : ∀ u ∈ 𝓝 t,
-      𝓝[≠] 0 ⊓ Filter.comap (fun ε ↦ t + ε * t ^ (1 - α)) (𝓟 u) = 𝓝[≠] 0 := fun u hu ↦
-    inf_of_le_left (inf_le_left.trans (hc.tendsto.mono_right (by simpa using hu)).le_comap)
-  rw [Real.conformableDerivWithin_of_pos ht, Real.conformableDerivWithin_of_pos ht,
-    hfl s₁ hs₁, hfl s₂ hs₂]
-  simp only [limUnder]; congr 1
-  exact Filter.map_congr <|
-    (hct.eventually hfg).mono fun ε hε ↦ by dsimp only; rw [hε, hfg.eq_of_nhds]
+    simpa using (show ContinuousAt (fun ε ↦ t + ε * t ^ (1 - α)) 0 by fun_prop).tendsto.mono_left
+      nhdsWithin_le_nhds
+  simp only [conformableDerivWithin, ht, ↓reduceIte,
+    comap_conformable_mem_nhds hs₁, comap_conformable_mem_nhds hs₂, limUnder]
+  congr 1; exact Filter.map_congr <| (hct.eventually hfg).mono fun ε hε ↦ by
+    simp only [conformableDiffQuot_apply]; rw [hε, hfg.eq_of_nhds]
 /-- Localization of `conformableDerivWithin` to `conformableDeriv` on neighborhoods of `t > 0`. -/
 theorem conformableDerivWithin_eq_conformableDeriv_of_mem_nhds (ht : 0 < t) (hs : s ∈ 𝓝 t) :
     conformableDerivWithin α f s t = conformableDeriv α f t :=
@@ -622,8 +653,8 @@ theorem conformableDerivWithin_eq_conformableDeriv_of_mem_nhds (ht : 0 < t) (hs 
 /-- Localization of `conformableDerivWithin` at `0` on `Icc 0 b` (`0 < b`). -/
 theorem conformableDerivWithin_Icc_zero_eq_conformableDeriv (hb : 0 < b) :
     conformableDerivWithin α f (Icc 0 b) 0 = conformableDeriv α f 0 := by
-  rw [conformableDeriv_def, conformableDerivWithin_zero_eq, conformableDerivWithin_zero_eq,
-    nhdsWithin_Icc_inter_Ioi_zero hb]; simp only [limUnder]; congr 1
+  simp only [conformableDeriv_def, conformableDerivWithin_zero_eq,
+    nhdsWithin_Icc_inter_Ioi_zero hb, limUnder]; congr 1
   have hIoo : Ioo (0 : ℝ) b ∈ 𝓝[Ici 0 ∩ Ioi 0] (0 : ℝ) :=
     (inter_eq_right.mpr (Ioi_subset_Ici_self (a := (0 : ℝ)))).symm ▸ Ioo_mem_nhdsGT hb
   exact Filter.map_congr <| eventually_of_mem hIoo fun τ hτ ↦
@@ -636,9 +667,8 @@ theorem iteratedConformableDerivWithin_Icc_eqOn_Ioo (n : ℕ) (ha : 0 ≤ a) :
   | zero => intro _ _; rfl
   | succ n ih =>
     intro t ht; rw [iteratedConformableDerivWithin_succ_left, iteratedConformableDeriv_succ_left]
-    exact conformableDerivWithin_eq_of_eventuallyEq (ha.trans_lt ht.1)
-      (Icc_mem_nhds ht.1 ht.2) (Ici_mem_nhds (ha.trans_lt ht.1))
-      (ih.eventuallyEq_of_mem (Ioo_mem_nhds ht.1 ht.2))
+    exact conformableDerivWithin_eq_of_eventuallyEq (ha.trans_lt ht.1) (Icc_mem_nhds ht.1 ht.2)
+      (Ici_mem_nhds (ha.trans_lt ht.1)) (ih.eventuallyEq_of_mem (Ioo_mem_nhds ht.1 ht.2))
 /-- Localization on `Icc a b` (`0 ≤ a < b`) under `ConformableDiffOrderOn α n f (Ici 0)`. -/
 theorem iteratedConformableDerivWithin_Icc_eqOn_Icc (ha : 0 ≤ a) (hab : a < b)
     (hord : ConformableDiffOrderOn α n f (Ici 0)) (hk : k ≤ n) :
@@ -666,12 +696,12 @@ theorem ConformableDifferentiableWithinAt.continuousWithinAt_derivWithin_zero
     (hf : ConformableDifferentiableWithinAt α f s 0) :
     ContinuousWithinAt (conformableDerivWithin α f s) s 0 := by
   rcases hf with ⟨d, hd⟩
-  have htend := hasConformableDerivWithinAt_zero_tendsto hd
-    (eventually_nhdsWithin_of_forall fun τ hτ ↦ hs τ hτ.1)
   have hnhds : 𝓝[s] (0 : ℝ) = 𝓝[insert 0 (s \ {0})] 0 := by
     rw [Set.insert_sdiff_singleton, Set.insert_eq_of_mem h0]
   rw [ContinuousWithinAt, hnhds, nhdsWithin_insert, tendsto_sup, sdiff_zero_eq_inter_Ioi hs₀]
-  exact ⟨tendsto_pure_nhds _ _, hd.conformableDerivWithin hs₀ hs h0 ▸ htend⟩
+  exact ⟨tendsto_pure_nhds _ _, hd.conformableDerivWithin hs₀ hs h0 ▸
+    hasConformableDerivWithinAt_zero_tendsto hd
+      (eventually_nhdsWithin_of_forall fun τ hτ ↦ hs τ hτ.1)⟩
 /-- Automatic right-continuity at `0` for iterated conformable derivatives of order `1 ≤ k ≤ n`. -/
 theorem ConformableDiffOrderOn.continuousWithinAt_zero (hs₀ : s ⊆ Ici 0) (hs : UniqueDiffOn ℝ s)
     (h0 : (0 : ℝ) ∈ s) (hord : ConformableDiffOrderOn α n f s) (hk1 : 1 ≤ k) (hkn : k ≤ n) :
@@ -721,13 +751,12 @@ private lemma iteratedConformableDerivWithin_linear_aux (c₁ c₂ : ℝ) (hs₀
   | zero => exact ⟨hh, fun hk0 t ht ↦ ⟨_, (((hf 0 hk0 t ht).choose_spec.const_mul c₁).add
       ((hg 0 hk0 t ht).choose_spec.const_mul c₂)).congr hh.symm (Or.inr ht)⟩⟩
   | succ k ih =>
-    have hk_lt : k < n := hk
     have heq : EqOn (iteratedConformableDerivWithin α (k + 1) h s)
         (fun x ↦ c₁ * iteratedConformableDerivWithin α (k + 1) f s x +
           c₂ * iteratedConformableDerivWithin α (k + 1) g s x) s := fun t ht ↦ by
       rw [iteratedConformableDerivWithin_succ_left,
-        conformableDerivWithin_congr (ih hk_lt.le).1 (Or.inr ht),
-        conformableDerivWithin_linear c₁ c₂ hs₀ hs ht (hf k hk_lt t ht) (hg k hk_lt t ht),
+        conformableDerivWithin_congr (ih (Nat.lt_of_succ_le hk).le).1 (Or.inr ht),
+        conformableDerivWithin_linear c₁ c₂ hs₀ hs ht (hf k hk t ht) (hg k hk t ht),
         ← iteratedConformableDerivWithin_succ_left, ← iteratedConformableDerivWithin_succ_left]
     exact ⟨heq, fun hk1 t ht ↦ ⟨_, (((hf (k + 1) hk1 t ht).choose_spec.const_mul c₁).add
       ((hg (k + 1) hk1 t ht).choose_spec.const_mul c₂)).congr heq.symm (Or.inr ht)⟩⟩
@@ -761,18 +790,15 @@ theorem ConformableDiffOrderOn.sub (hs₀ : s ⊆ Ici 0) (hs : UniqueDiffOn ℝ 
     (hf : ConformableDiffOrderOn α n f s) (hg : ConformableDiffOrderOn α n g s) :
     ConformableDiffOrderOn α n (f - g) s := fun k hk ↦
   (iteratedConformableDerivWithin_linear_aux 1 (-1) hs₀ hs hf hg (f - g)
-    (fun _ _ ↦ by dsimp only; rw [Pi.sub_apply, one_mul, neg_one_mul, sub_eq_add_neg]) k
-    hk.le).2 hk
+    (fun _ _ ↦ by simp [sub_eq_add_neg]) k hk.le).2 hk
 /-- Subtraction rule for `iteratedConformableDerivWithin` on `s`. -/
 theorem iteratedConformableDerivWithin_sub (hs₀ : s ⊆ Ici 0) (hs : UniqueDiffOn ℝ s)
     (hf : ConformableDiffOrderOn α n f s) (hg : ConformableDiffOrderOn α n g s) (hk : k ≤ n) :
     EqOn (iteratedConformableDerivWithin α k (f - g) s)
       (iteratedConformableDerivWithin α k f s - iteratedConformableDerivWithin α k g s) s :=
   fun _ ht ↦ by
-    have h := (iteratedConformableDerivWithin_linear_aux 1 (-1) hs₀ hs hf hg (f - g)
-      (fun _ _ ↦ by dsimp only; rw [Pi.sub_apply, one_mul, neg_one_mul, sub_eq_add_neg]) k hk).1
-      ht
-    dsimp only at h; rwa [one_mul, neg_one_mul, ← sub_eq_add_neg] at h
+    simpa [sub_eq_add_neg] using (iteratedConformableDerivWithin_linear_aux 1 (-1) hs₀ hs hf hg
+      (f - g) (fun _ _ ↦ by simp [sub_eq_add_neg]) k hk).1 ht
 private lemma iteratedConformableDerivWithin_zero_eqOn (hs₀ : s ⊆ Ici 0) (hs : UniqueDiffOn ℝ s)
     (m : ℕ) : EqOn (iteratedConformableDerivWithin α m (fun _ ↦ (0 : ℝ)) s) (fun _ ↦ 0) s := by
   induction m with
@@ -791,7 +817,8 @@ theorem ConformableDiffOrderOn.sum {ι : Type*} {I : Finset ι} {f : ι → ℝ 
       (hasConformableDerivWithinAt_const (hs₀ ht) 0).congr
         (iteratedConformableDerivWithin_zero_eqOn hs₀ hs k).symm (Or.inr ht)⟩
   | insert a I ha ih =>
-    simp only [Finset.sum_insert ha]; exact (hf a (Finset.mem_insert_self a I)).add hs₀ hs
+    simp only [Finset.sum_insert ha]
+    exact (hf a (Finset.mem_insert_self a I)).add hs₀ hs
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 /-- Finite sum rule for `iteratedConformableDerivWithin` on `s`. -/
 theorem iteratedConformableDerivWithin_sum {ι : Type*} {I : Finset ι} {f : ι → ℝ → ℝ}
@@ -839,11 +866,11 @@ end IteratedConformableDeriv
 section TimeReparametrization
 
 /-- Conformable time reparametrization `φ_α(t) = t ^ α / α`. -/
-noncomputable def conformableTime (α t : ℝ) : ℝ := t ^ α / α
+@[expose] noncomputable def conformableTime (α t : ℝ) : ℝ := t ^ α / α
 /-- Definitional unfolding of `Real.conformableTime`. -/
 lemma conformableTime_def (α t : ℝ) : conformableTime α t = t ^ α / α := rfl
 /-- Inverse conformable time reparametrization `ψ_α(u) = (α * u) ^ (1 / α)`. -/
-noncomputable def conformableInvTime (α u : ℝ) : ℝ := (α * u) ^ (1 / α)
+@[expose] noncomputable def conformableInvTime (α u : ℝ) : ℝ := (α * u) ^ (1 / α)
 /-- Definitional unfolding of `Real.conformableInvTime`. -/
 lemma conformableInvTime_def (α u : ℝ) : conformableInvTime α u = (α * u) ^ (1 / α) := rfl
 
@@ -908,7 +935,7 @@ theorem hasDerivAt_conformableInvTime (hα : 0 < α) (hu : 0 < u) :
     (by simpa using (hasDerivAt_id u).const_mul α)
   refine hr.congr_deriv ?_
   rw [conformableInvTime_def, ← rpow_mul (mul_nonneg hα.le hu.le),
-    show (1 / α) * (1 - α) = 1 / α - 1 by field_simp [hα.ne'] ]
+    show (1 / α) * (1 - α) = 1 / α - 1 from (by field_simp [hα.ne'])]
   field_simp [hα.ne']
 /-- Chain rule pullback along `conformableTime α` at `t > 0`. -/
 theorem hasConformableDerivWithinAt_comp_conformableTime {s s' : Set ℝ} (hα : α ≠ 0) (ht : 0 < t)
@@ -968,9 +995,8 @@ theorem iteratedConformableDeriv_comp_conformableTime (hα : 0 < α)
   | zero => intro _ _; rfl
   | succ k ih =>
     intro t ht; rw [iteratedConformableDeriv_succ_left]
-    exact HasConformableDerivAt.conformableDeriv (HasConformableDerivWithinAt.congr
-      (hasConformableDerivAt_comp_conformableTime_Ici hα hg hk ht)
-      (fun x hx ↦ (ih (Nat.le_of_succ_le hk) x hx).symm) (Or.inr ht))
+    exact ((hasConformableDerivAt_comp_conformableTime_Ici hα hg hk ht).congr
+      (fun x hx ↦ (ih (Nat.le_of_succ_le hk) x hx).symm)).conformableDeriv
 /-- Pullback of `ContDiffOn ℝ n g (Ici 0)` has `ConformableDiffOrderOn α n _ (Ici 0)`. -/
 theorem conformableDiffOrderOn_comp_conformableTime (hα : 0 < α) (hg : ContDiffOn ℝ n g (Ici 0)) :
     ConformableDiffOrderOn α n (g ∘ conformableTime α) (Ici 0) := fun k hk _ ht ↦
@@ -1023,13 +1049,13 @@ end TimeReparametrization
 section ConformableIntegral
 
 /-- Conformable fractional integral `∫ t in a..b, f t * t ^ (α - 1)`. -/
-noncomputable def conformableIntegral (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) : ℝ :=
+@[expose] noncomputable def conformableIntegral (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) : ℝ :=
   ∫ t in a..b, f t * t ^ (α - 1)
 /-- Definitional unfolding of `Real.conformableIntegral`. -/
 lemma conformableIntegral_def (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) :
     conformableIntegral α f a b = ∫ t in a..b, f t * t ^ (α - 1) := rfl
 /-- Integrability predicate for the conformable fractional integral on `a..b`. -/
-def AlphaFractionalIntegrable (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) : Prop :=
+@[expose] def AlphaFractionalIntegrable (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) : Prop :=
   IntervalIntegrable (fun t ↦ f t * t ^ (α - 1)) volume a b
 /-- Characterization of `AlphaFractionalIntegrable` via `IntervalIntegrable`. -/
 @[simp, grind =] theorem alphaFractionalIntegrable_iff (α : ℝ) (f : ℝ → ℝ) (a b : ℝ) :
@@ -1106,14 +1132,14 @@ theorem conformableIntegral_add_adjacent {c : ℝ} (hab : AlphaFractionalIntegra
 theorem conformableIntegral_add (hf : AlphaFractionalIntegrable α f a b)
     (hg : AlphaFractionalIntegrable α g a b) : conformableIntegral α (f + g) a b =
       conformableIntegral α f a b + conformableIntegral α g a b := by
-  simp only [conformableIntegral_def, Pi.add_apply, add_mul]
-  exact intervalIntegral.integral_add hf hg
+  simpa only [conformableIntegral_def, Pi.add_apply, add_mul] using
+    intervalIntegral.integral_add hf hg
 /-- Linearity (subtraction) of `conformableIntegral`. -/
 theorem conformableIntegral_sub (hf : AlphaFractionalIntegrable α f a b)
     (hg : AlphaFractionalIntegrable α g a b) : conformableIntegral α (f - g) a b =
       conformableIntegral α f a b - conformableIntegral α g a b := by
-  simp only [conformableIntegral_def, Pi.sub_apply, sub_mul]
-  exact intervalIntegral.integral_sub hf hg
+  simpa only [conformableIntegral_def, Pi.sub_apply, sub_mul] using
+    intervalIntegral.integral_sub hf hg
 /-- Congruence of `conformableIntegral` along `EqOn f g [[a, b]]`. -/
 theorem conformableIntegral_congr (h : EqOn f g [[a, b]]) :
     conformableIntegral α f a b = conformableIntegral α g a b :=
@@ -1141,11 +1167,10 @@ theorem ContinuousOn.alphaFractionalIntegrable (hα : 0 < α) (hf : ContinuousOn
 /-- Monotonicity on `[[a, b]]` implies `AlphaFractionalIntegrable` for `α > 0`. -/
 theorem MonotoneOn.alphaFractionalIntegrable (hα : 0 < α) (hf : MonotoneOn f [[a, b]]) :
     AlphaFractionalIntegrable α f a b := by
-  have hrpow : IntervalIntegrable (fun t : ℝ ↦ t ^ (α - 1)) volume a b :=
-    intervalIntegral.intervalIntegrable_rpow' (by linarith)
-  refine (hrpow.abs.const_mul (max |f (min a b)| |f (max a b)|)).mono_fun'
+  have hr := intervalIntegral.intervalIntegrable_rpow' (a := a) (b := b) (r := α - 1) (by linarith)
+  refine (hr.abs.const_mul (max |f (min a b)| |f (max a b)|)).mono_fun'
     (hf.intervalIntegrable.aestronglyMeasurable_restrict_uIoc.mul
-      hrpow.aestronglyMeasurable_restrict_uIoc) ?_
+      hr.aestronglyMeasurable_restrict_uIoc) ?_
   filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
   have hti : t ∈ [[a, b]] := uIoc_subset_uIcc ht; rw [Real.norm_eq_abs, abs_mul]
   exact mul_le_mul_of_nonneg_right (abs_le.mpr
@@ -1162,8 +1187,8 @@ theorem AntitoneOn.alphaFractionalIntegrable (hα : 0 < α) (hf : AntitoneOn f [
 /-- Multiplication by a continuous function preserves `AlphaFractionalIntegrable`. -/
 theorem AlphaFractionalIntegrable.mul_continuousOn (hf : AlphaFractionalIntegrable α f a b)
     (hg : ContinuousOn g [[a, b]]) : AlphaFractionalIntegrable α (f * g) a b := by
-  rw [alphaFractionalIntegrable_iff] at hf ⊢
-  simpa only [Pi.mul_apply, mul_right_comm] using hf.mul_continuousOn hg
+  rw [alphaFractionalIntegrable_iff] at hf ⊢; simpa only [Pi.mul_apply, mul_right_comm] using
+    hf.mul_continuousOn hg
 /-- At `α = 1`, `conformableIntegral` equals the ordinary interval integral. -/
 @[simp, grind =] theorem conformableIntegral_one_eq_integral (f : ℝ → ℝ) (a b : ℝ) :
     conformableIntegral 1 f a b = ∫ t in a..b, f t := by simp [conformableIntegral_def]
@@ -1199,8 +1224,8 @@ theorem conformableIntegral_eq_integral_comp (hα : 0 < α) (ha : 0 ≤ a) (hb :
 /-- Conformable integral of the constant function `1` for `α > 0`. -/
 theorem conformableIntegral_const_one (hα : 0 < α) :
     conformableIntegral α (fun _ ↦ 1) a b = (b ^ α - a ^ α) / α := by
-  rw [conformableIntegral_def, show (fun t : ℝ ↦ (1 : ℝ) * t ^ (α - 1)) = (· ^ (α - 1)) from
-    funext fun _ ↦ one_mul _, integral_rpow (Or.inl (by linarith)), sub_add_cancel]
+  simpa [conformableIntegral_def, sub_add_cancel] using integral_rpow (a := a) (b := b)
+    (r := α - 1) (Or.inl (by linarith))
 /-- Uniform bound on `|conformableIntegral α f a b|` for `0 ≤ a ≤ b`. -/
 theorem abs_conformableIntegral_le_mul {M : ℝ} (hα : 0 < α) (hab : a ≤ b) (ha : 0 ≤ a)
     (hf_int : AlphaFractionalIntegrable α f a b) (hf : ∀ t ∈ Icc a b, |f t| ≤ M) :
@@ -1230,14 +1255,14 @@ private lemma conformableIntegral_linear_rpow_pow (n : ℕ) (hα : 0 < α) (ha :
 theorem conformableIntegral_sub_rpow_pow (c : ℝ) (n : ℕ) (hα : 0 < α) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     conformableIntegral α (fun t ↦ (c - t ^ α) ^ n) a b =
       ((c - a ^ α) ^ (n + 1) - (c - b ^ α) ^ (n + 1)) / (α * (n + 1)) := by
-  have h := conformableIntegral_linear_rpow_pow n hα ha hb (p := -1) (by norm_num) c
-  simp only [neg_mul, one_mul, neg_add_eq_sub, div_neg, neg_div', neg_sub] at h; exact h
+  simpa [neg_add_eq_sub, div_neg, neg_div', neg_sub] using
+    conformableIntegral_linear_rpow_pow n hα ha hb (p := -1) (by norm_num) c
 /-- Explicit evaluation of `conformableIntegral α (fun t ↦ (t ^ α - c) ^ n) a b`. -/
 theorem conformableIntegral_rpow_sub_pow (c : ℝ) (n : ℕ) (hα : 0 < α) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     conformableIntegral α (fun t ↦ (t ^ α - c) ^ n) a b =
       ((b ^ α - c) ^ (n + 1) - (a ^ α - c) ^ (n + 1)) / (α * (n + 1)) := by
-  have h := conformableIntegral_linear_rpow_pow n hα ha hb (p := 1) one_ne_zero (-c)
-  simp only [one_mul, ← sub_eq_add_neg] at h; exact h
+  simpa [← sub_eq_add_neg] using
+    conformableIntegral_linear_rpow_pow n hα ha hb (p := 1) one_ne_zero (-c)
 
 /-! #### Conformable FTC, Integration by Parts, and Mean Value Theorem -/
 
@@ -1269,9 +1294,9 @@ private lemma hasConformableDerivWithinAt_conformableIntegral_Icc {m : ℝ} (hα
     exact hasConformableDerivWithinAt_comp_conformableTime_zero (g := G)
       (g' := f ∘ conformableInvTime α) hα hmaps (fun u hu ↦ hG_deriv u hu.1)
       (h0.mono_left (nhdsWithin_mono 0 inter_subset_left))
-  · exact hasConformableDerivWithinAt_comp_conformableTime hα.ne' ht_pos (by
-      have hgu := hG_deriv (conformableTime α t) (hmaps ht)
-      rwa [conformableInvTime_conformableTime hα ht_pos.le] at hgu) hmaps
+  · exact hasConformableDerivWithinAt_comp_conformableTime hα.ne' ht_pos
+      (by simpa [conformableInvTime_conformableTime hα ht_pos.le] using
+        hG_deriv (conformableTime α t) (hmaps ht)) hmaps
 /-- **Conformable Fundamental Theorem of Calculus (Part 1)** on `[a, b]` (`0 ≤ a < b`). -/
 theorem hasConformableDerivWithinAt_conformableIntegral (hα : 0 < α) (ha : 0 ≤ a) (hab : a < b)
     (hf : ContinuousOn f (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
@@ -1299,8 +1324,8 @@ theorem hasConformableDerivAt_conformableIntegral (hα : 0 < α) (ha : 0 ≤ a) 
       (Ioi_subset_Ici_self (a := (0 : ℝ)))).symm ▸ Ioo_mem_nhdsGT hB] with τ hτ hτo
     exact (hτ.hasDerivAt (Icc_mem_nhds hτo.1 hτo.2)).hasDerivWithinAt
   · exact (hasConformableDerivAt_iff_hasDerivAt ht_pos).mpr
-      ((hIcc.hasDerivWithinAt ht_pos).hasDerivAt
-        (Icc_mem_nhds ht_pos (by linarith [le_max_right a t])))
+      ((hIcc.hasDerivWithinAt ht_pos).hasDerivAt (Icc_mem_nhds ht_pos
+        (by linarith [le_max_right a t])))
 /-- Conformable derivative form of FTC-1 on `[0, ∞)`. -/
 theorem conformableDeriv_conformableIntegral (hα : 0 < α) (ha : 0 ≤ a) {t : ℝ} (ht : 0 ≤ t)
     (hf : ContinuousOn f (Ici 0)) : conformableDeriv α (conformableIntegral α f a) t = f t :=
@@ -1326,12 +1351,11 @@ theorem conformableIntegral_eq_sub_of_hasConformableDerivAt {f' : ℝ → ℝ} (
     (hderiv : ∀ t ∈ Ioo (min a b) (max a b), HasConformableDerivAt α f (f' t) t)
     (hint : AlphaFractionalIntegrable α f' a b) : conformableIntegral α f' a b = f b - f a := by
   rw [conformableIntegral_eq_integral_comp hα ha hb]
-  simpa [Function.comp_apply, conformableInvTime_conformableTime hα ha,
-    conformableInvTime_conformableTime hα hb] using
-      intervalIntegral.integral_eq_sub_of_hasDeriv_right
-        (continuousOn_comp_conformableInvTime_uIcc hα ha hb hcont)
-        (fun u hu ↦ (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hderiv u hu).hasDerivWithinAt)
-        ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hint)
+  simpa [conformableInvTime_conformableTime hα ha, conformableInvTime_conformableTime hα hb] using
+    intervalIntegral.integral_eq_sub_of_hasDeriv_right
+      (continuousOn_comp_conformableInvTime_uIcc hα ha hb hcont)
+      (fun u hu ↦ (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hderiv u hu).hasDerivWithinAt)
+      ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hint)
 /-- **Conformable Fundamental Theorem of Calculus (Part 2)** (`conformableDeriv` form). -/
 theorem conformableIntegral_conformableDeriv (hα : 0 < α) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hcont : ContinuousOn f [[a, b]])
@@ -1349,16 +1373,15 @@ theorem conformableIntegral_mul_eq_sub_of_hasConformableDerivAt {u u' v v' : ℝ
     (hu' : AlphaFractionalIntegrable α u' a b) (hv' : AlphaFractionalIntegrable α v' a b) :
     conformableIntegral α (fun t ↦ u t * v' t) a b =
       u b * v b - u a * v a - conformableIntegral α (fun t ↦ u' t * v t) a b := by
-  rw [conformableIntegral_eq_integral_comp hα ha hb, conformableIntegral_eq_integral_comp hα ha hb]
-  simpa [Function.comp_apply, conformableInvTime_conformableTime hα ha,
-    conformableInvTime_conformableTime hα hb] using
-      intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
-        (continuousOn_comp_conformableInvTime_uIcc hα ha hb hu_cont)
-        (continuousOn_comp_conformableInvTime_uIcc hα ha hb hv_cont)
-        (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hu_deriv)
-        (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hv_deriv)
-        ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hu')
-        ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hv')
+  simp only [conformableIntegral_eq_integral_comp hα ha hb]
+  simpa [conformableInvTime_conformableTime hα ha, conformableInvTime_conformableTime hα hb] using
+    intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
+      (continuousOn_comp_conformableInvTime_uIcc hα ha hb hu_cont)
+      (continuousOn_comp_conformableInvTime_uIcc hα ha hb hv_cont)
+      (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hu_deriv)
+      (hasDerivAt_comp_conformableInvTime_uIoo hα ha hb hv_deriv)
+      ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hu')
+      ((alphaFractionalIntegrable_iff_intervalIntegrable_comp hα ha hb).mp hv')
 /-- **Conformable Integration by Parts** (`conformableDeriv` form). -/
 theorem conformableIntegral_mul_conformableDeriv_eq_sub {u v : ℝ → ℝ} (hα : 0 < α) (ha : 0 ≤ a)
     (hb : 0 ≤ b) (hu_cont : ContinuousOn u [[a, b]]) (hv_cont : ContinuousOn v [[a, b]])
@@ -1401,13 +1424,12 @@ section Benchmarks
 /-- Benchmark: `t ↦ t ^ α / α` has conformable derivative `1` for every `t ≥ 0`. -/
 theorem hasConformableDerivAt_conformableTime {α t : ℝ} (hα : 0 < α) (ht : 0 ≤ t) :
     HasConformableDerivAt α (conformableTime α) 1 t := by
-  have hmaps : MapsTo (conformableTime α) (Ici 0) (Ici 0) := fun _ hx ↦ conformableTime_nonneg hα hx
-  change HasConformableDerivWithinAt α (id ∘ conformableTime α) 1 (Ici 0) t
+  have hm : MapsTo (conformableTime α) (Ici 0) (Ici 0) := fun _ hx ↦ conformableTime_nonneg hα hx
   rcases ht.eq_or_lt with rfl | ht_pos
   · exact hasConformableDerivWithinAt_comp_conformableTime_zero (g := id) (g' := fun _ ↦ 1) hα
-      hmaps (fun u _ ↦ (hasDerivAt_id u).hasDerivWithinAt) tendsto_const_nhds
-  · exact hasConformableDerivWithinAt_comp_conformableTime hα.ne' ht_pos
-      (hasDerivAt_id (conformableTime α t)).hasDerivWithinAt hmaps
+      hm (fun u _ ↦ (hasDerivAt_id u).hasDerivWithinAt) tendsto_const_nhds
+  · exact hasConformableDerivWithinAt_comp_conformableTime (g := id) hα.ne' ht_pos
+      (hasDerivAt_id (conformableTime α t)).hasDerivWithinAt hm
 /-- Conformable derivative value `conformableDeriv α (conformableTime α) t = 1` for `t ≥ 0`. -/
 theorem conformableDeriv_conformableTime {α t : ℝ} (hα : 0 < α) (ht : 0 ≤ t) :
     conformableDeriv α (conformableTime α) t = 1 :=
@@ -1419,26 +1441,22 @@ theorem not_differentiableAt_conformableTime_zero {α : ℝ} (hα0 : 0 < α) (h�
     (show (fun t : ℝ ↦ t ^ α) = fun t ↦ α * conformableTime α t from funext fun t ↦ by
       rw [conformableTime_def, mul_div_cancel₀ _ hα0.ne']) ▸ hd.const_mul α
 private lemma hasConformableDerivAt_ite_zero_pos (α : ℝ) {t : ℝ} (ht : 0 < t) :
-    HasConformableDerivAt α (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) 0 t := by
-  rw [hasConformableDerivAt_iff_hasDerivAt ht, mul_zero]
-  exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq
-    (eventually_of_mem (Ioi_mem_nhds ht) fun _ (hx : 0 < _) ↦ by simp [hx.ne'])).congr_deriv
-    (by simp)
+    _root_.HasConformableDerivAt α (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) 0 t :=
+  (_root_.hasConformableDerivAt_const α (0 : ℝ) t).congr_of_eventuallyEq
+    (eventually_of_mem (Ioi_mem_nhds ht) fun _ (hx : 0 < _) ↦ by simp [hx.ne']) ht
 /-- Witness `fun t ↦ if t = 0 then 1 else 0` has conformable derivative `0` on `[0, ∞)`. -/
 theorem hasConformableDerivAt_ite_zero (α : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     HasConformableDerivAt α (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) 0 t := by
   rcases ht.eq_or_lt with rfl | ht_pos
-  · rw [hasConformableDerivAt_iff_within, hasConformableDerivWithinAt_zero_iff]
-    exact ⟨fun _ ↦ 0, eventually_of_mem self_mem_nhdsWithin fun _ hτ ↦
-      ((hasConformableDerivAt_ite_zero_pos α hτ.2).hasDerivAt hτ.2).hasDerivWithinAt,
+  · exact hasConformableDerivAt_zero_iff_root.mpr ⟨fun _ ↦ 0,
+      eventually_of_mem self_mem_nhdsWithin fun _ hτ ↦ hasConformableDerivAt_ite_zero_pos α hτ,
       tendsto_const_nhds⟩
-  · exact hasConformableDerivAt_ite_zero_pos α ht_pos
+  · exact (hasConformableDerivAt_iff_root ht_pos).mpr (hasConformableDerivAt_ite_zero_pos α ht_pos)
 /-- Global conformable derivative of `fun x ↦ if x = 0 then 1 else 0` vanishes identically. -/
 theorem conformableDeriv_ite_zero (α : ℝ) :
     conformableDeriv α (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) = 0 := by
   ext t; rcases le_or_gt 0 t with ht | ht
-  · exact (hasConformableDerivAt_ite_zero α ht).conformableDeriv
-  · exact conformableDeriv_of_neg ht
+  exacts [(hasConformableDerivAt_ite_zero α ht).conformableDeriv, conformableDeriv_of_neg ht]
 /-- Higher-order conformable derivatives of `fun x ↦ if x = 0 then 1 else 0` vanish identically. -/
 theorem iteratedConformableDeriv_succ_ite_zero (α : ℝ) (k : ℕ) :
     iteratedConformableDeriv α (k + 1) (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) = 0 := by
@@ -1447,11 +1465,12 @@ theorem iteratedConformableDeriv_succ_ite_zero (α : ℝ) (k : ℕ) :
     rw [iteratedConformableDeriv_succ_left, ih]; ext t; exact conformableDeriv_zero α t
 /-- `fun x ↦ if x = 0 then 1 else 0` has `ConformableDiffOrderOn α n` on `Ici 0` for every `n`. -/
 theorem conformableDiffOrderOn_ite_zero (α : ℝ) (n : ℕ) :
-    ConformableDiffOrderOn α n (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) (Ici 0) := by
-  intro k _ t ht; rcases k with _ | k
-  · exact ⟨0, hasConformableDerivAt_ite_zero α ht⟩
-  · rw [← iteratedConformableDeriv_def, iteratedConformableDeriv_succ_ite_zero]
-    exact ⟨0, hasConformableDerivAt_const ht 0⟩
+    ConformableDiffOrderOn α n (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) (Ici 0) :=
+  fun k _ t ht ↦ by
+    rcases k with _ | k
+    exacts [⟨0, hasConformableDerivAt_ite_zero α ht⟩,
+      ⟨0, by rw [← iteratedConformableDeriv_def, iteratedConformableDeriv_succ_ite_zero]
+             exact hasConformableDerivAt_const ht 0⟩]
 /-- `fun x ↦ if x = 0 then 1 else 0` is not right-continuous at `0` on `Ici 0`. -/
 theorem not_continuousWithinAt_ite_zero :
     ¬ ContinuousWithinAt (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) (Ici 0) 0 := fun hc ↦ by
@@ -1461,16 +1480,14 @@ theorem not_continuousWithinAt_ite_zero :
   norm_num at heq
 /-- Exponential eigenfunction witness: `t ↦ exp (t ^ α / α)` has `ConformableDiffOrderOn α n`. -/
 theorem conformableDiffOrderOn_exp_conformableTime {α : ℝ} (hα : 0 < α) (n : ℕ) :
-    ConformableDiffOrderOn α n (fun t ↦ Real.exp (conformableTime α t)) (Ici 0) := by
-  change ConformableDiffOrderOn α n (Real.exp ∘ conformableTime α) (Ici 0)
-  exact conformableDiffOrderOn_comp_conformableTime hα
+    ConformableDiffOrderOn α n (fun t ↦ Real.exp (conformableTime α t)) (Ici 0) :=
+  conformableDiffOrderOn_comp_conformableTime (g := Real.exp) hα
     (contDiff_exp : ContDiff ℝ n Real.exp).contDiffOn
 /-- Exponential eigenfunction identity `T_α^k (exp ∘ φ_α) = exp ∘ φ_α` on `[0, ∞)`. -/
 theorem iteratedConformableDeriv_exp_conformableTime {α : ℝ} (hα : 0 < α) (k : ℕ) {t : ℝ}
     (ht : 0 ≤ t) : iteratedConformableDeriv α k (fun s ↦ Real.exp (conformableTime α s)) t =
       Real.exp (conformableTime α t) := by
-  change iteratedConformableDeriv α k (Real.exp ∘ conformableTime α) t = _
-  have h := iteratedConformableDeriv_comp_conformableTime (n := k) hα
+  have h := iteratedConformableDeriv_comp_conformableTime (g := Real.exp) (n := k) hα
     (contDiff_exp : ContDiff ℝ k Real.exp).contDiffOn k le_rfl t ht
   rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
     (contDiff_exp : ContDiff ℝ k Real.exp).contDiffAt (conformableTime_nonneg hα ht)] at h

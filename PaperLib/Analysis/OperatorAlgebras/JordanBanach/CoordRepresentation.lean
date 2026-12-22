@@ -71,7 +71,7 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
     (K : Finset ↥fr.F) (y : M) (ξ : ↥fr.F → CoordAlg fr) :
     ∑ f ∈ K, ‖∑ g ∈ K, CoordAlg.cmul (matEntry fr y f g) (ξ g)‖ ^ 2 ≤
       ‖y‖ ^ 2 * ∑ f ∈ K, ‖ξ f‖ ^ 2 := by
-  let pK : M := ∑ f ∈ K, f.1
+  let pK : M := ∑ f ∈ K, f.val
   have hpK_idem : pK * pK = pK := by
     dsimp only [pK]
     rw [Finset.sum_mul]
@@ -80,13 +80,13 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
     · exact fr.idem_of f
     · intro g _ hgf; exact fr.orth_of hgf.symm
     · intro hnot; exact absurd hf hnot
-  have hpK_mem : ∀ f ∈ K, f.1 * pK = f.1 := fun f hf ↦ by
+  have hpK_mem : ∀ f ∈ K, f.val * pK = f.val := fun f hf ↦ by
     dsimp only [pK]
     rw [Finset.mul_sum, Finset.sum_eq_single f]
     · exact fr.idem_of f
     · intro g _ hgf; exact fr.orth_of hgf.symm
     · intro hnot; exact absurd hf hnot
-  have hpK_notMem : ∀ f ∉ K, f.1 * pK = 0 := fun f hf ↦ by
+  have hpK_notMem : ∀ f ∉ K, f.val * pK = 0 := fun f hf ↦ by
     dsimp only [pK]
     rw [Finset.mul_sum]
     exact Finset.sum_eq_zero fun g hg ↦ fr.orth_of (fun e ↦ hf (e ▸ hg))
@@ -94,7 +94,7 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
   have hmat_zero_out : ∀ z : M, pK * z = z → ∀ f g : ↥fr.F, f ∉ K ∨ g ∉ K →
       matEntry fr z f g = 0 := by
     intro z hz f g hfg_out
-    have hmul0 : ∀ h ∉ K, h.1 * z = 0 := fun h hh ↦
+    have hmul0 : ∀ h ∉ K, h.val * z = 0 := fun h hh ↦
       mul_eq_zero_of_orthog_proj_mem hpK_idem (hpK_notMem h hh) hz
     by_cases hfg : f = g
     · subst hfg
@@ -182,12 +182,12 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
       dsimp only [yK]
       rw [quadOp_proj_eq_peirceProjOne hpK_idem]
       exact CommJordan.eq_peirceProjOne_add_peirceProjHalf_add_peirceProjZero ℝ pK y
-    have h0_zero : ∀ h ∈ K, h.1 * CommJordan.peirceProjZero ℝ pK y = 0 := fun h hh ↦ by
+    have h0_zero : ∀ h ∈ K, h.val * CommJordan.peirceProjZero ℝ pK y = 0 := fun h hh ↦ by
       have h1 : (1 - pK) * CommJordan.peirceProjZero ℝ pK y = CommJordan.peirceProjZero ℝ pK y := by
         rw [sub_mul, one_mul, mul_peirceProjZero hpK_idem y, sub_zero]
       have hq : (1 - pK) * (1 - pK) = 1 - pK := by
         rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, hpK_idem]; abel
-      have hhq : h.1 * (1 - pK) = 0 := by rw [mul_sub, mul_one, hpK_mem h hh, sub_self]
+      have hhq : h.val * (1 - pK) = 0 := by rw [mul_sub, mul_one, hpK_mem h hh, sub_self]
       exact mul_eq_zero_of_orthog_proj_mem hq hhq h1
     have hhalf_zero : matEntry fr (CommJordan.peirceProjHalf ℝ pK y) f g = 0 := by
       set zh : M := CommJordan.peirceProjHalf ℝ pK y
@@ -196,28 +196,30 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
         rw [CommJordan.peirceProjHalf_apply]
         simpa [one_div] using mul_peirceProjHalf hpK_idem y
       have hUs_zh : CommJordan.quadOp ℝ s zh = -zh := hUs_neg zh hzh
-      have hUs_f : CommJordan.quadOp ℝ s f.1 = f.1 := hUs_fix f.1 (by rw [mul_comm, hpK_mem f hf])
+      have hUs_f : CommJordan.quadOp ℝ s f.val = f.val :=
+          hUs_fix f.val (by rw [mul_comm, hpK_mem f hf])
       by_cases hfg : f = g
       · subst hfg
         rw [matEntry_diag]
         have hq := quadOp_eq_minCoeff (fr.min_of f) zh
-        have h1 : CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.1 zh) =
-            minCoeff (fr.min_of f) zh • f.1 := by
+        have h1 : CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.val zh) =
+            minCoeff (fr.min_of f) zh • f.val := by
           rw [hq, map_smul, hUs_f]
-        have h2 : CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.1 zh) =
-            -(minCoeff (fr.min_of f) zh • f.1) := by
+        have h2 : CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.val zh) =
+            -(minCoeff (fr.min_of f) zh • f.val) := by
           conv_lhs => arg 2; rw [CommJordan.quadOp_apply]
           rw [map_sub, map_smul, quadOp_symm_mul hs, quadOp_symm_mul hs, quadOp_symm_mul hs,
             quadOp_symm_mul hs, hUs_f, hUs_zh, mul_neg, mul_neg, mul_neg, smul_neg, ← hq,
             CommJordan.quadOp_apply]
           abel
-        have h3 : ((2 : ℝ) * minCoeff (fr.min_of f) zh) • f.1 = 0 := by
+        have h3 : ((2 : ℝ) * minCoeff (fr.min_of f) zh) • f.val = 0 := by
           rw [mul_smul, two_smul]
-          have hsub : minCoeff (fr.min_of f) zh • f.1 - -(minCoeff (fr.min_of f) zh • f.1) = 0 := by
+          have hsub : minCoeff (fr.min_of f) zh • f.val - -(minCoeff (fr.min_of f) zh • f.val) =
+              0 := by
             calc
-              minCoeff (fr.min_of f) zh • f.1 - -(minCoeff (fr.min_of f) zh • f.1)
-                  = CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.1 zh) -
-                      CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.1 zh) :=
+              minCoeff (fr.min_of f) zh • f.val - -(minCoeff (fr.min_of f) zh • f.val)
+                  = CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.val zh) -
+                      CommJordan.quadOp ℝ s (CommJordan.quadOp ℝ f.val zh) :=
                     congrArg₂ HSub.hSub h1.symm h2.symm
               _ = 0 := sub_self _
           simpa [sub_neg_eq_add] using hsub
@@ -228,12 +230,13 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
       · have hfg : f ≠ g := hfg
         apply CoordAlg.ext
         rw [matEntry_offDiag fr zh hfg]
-        have hUs_g : CommJordan.quadOp ℝ s g.1 = g.1 := hUs_fix g.1 (by rw [mul_comm, hpK_mem g hg])
+        have hUs_g : CommJordan.quadOp ℝ s g.val = g.val :=
+            hUs_fix g.val (by rw [mul_comm, hpK_mem g hg])
         have hp_od : pK * offDiag fr f g zh = offDiag fr f g zh := by
           dsimp only [pK]
           rw [Finset.sum_mul, ← Finset.add_sum_erase K _ hf,
             ← Finset.add_sum_erase (K.erase f) _ (Finset.mem_erase.mpr ⟨hfg.symm, hg⟩)]
-          have hrest : ∑ h ∈ (K.erase f).erase g, h.1 * offDiag fr f g zh = 0 :=
+          have hrest : ∑ h ∈ (K.erase f).erase g, h.val * offDiag fr f g zh = 0 :=
             Finset.sum_eq_zero fun h hh ↦
               fr.mul_eq_zero_of_peirceHalf_pair hfg
                 (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hh)).symm
@@ -274,7 +277,7 @@ theorem finSum_norm_sq_le [DecidableEq ↥fr.F]
     conv_rhs => rw [hy_split]
     rw [matEntry_add, matEntry_add, hhalf_zero, hzero_zero, add_zero, add_zero]
   -- Construct `w₁` via `jbCfc` with `pK * w₁ = w₁` and `w₁ * w₁ = ‖y‖ ^ 2 • pK - yK * yK`.
-  have hnt : Nontrivial M := ⟨⟨fr.e₀.1, 0, (fr.min_of fr.e₀).2.1⟩⟩
+  have hnt : Nontrivial M := ⟨⟨fr.e₀.val, 0, (fr.min_of fr.e₀).2.1⟩⟩
   let φ : ℝ → ℝ := fun t ↦ Real.sqrt (max 0 (‖y‖ ^ 2 - t ^ 2))
   have hφ_cont : Continuous φ :=
     Real.continuous_sqrt.comp (continuous_const.max (continuous_const.sub (continuous_pow 2)))
@@ -475,13 +478,13 @@ private theorem tendsto_sum_single [DecidableEq ↥fr.F] (ξ : CoordHilbert fr) 
     have hcoe : ∀ i : ↥fr.F, ((∑ g ∈ K, lp.single 2 g (ξ g)) - ξ) i =
         if i ∈ K then 0 else -ξ i := by
       intro i
-      rw [lp.coeFn_sub, Pi.sub_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply]
       have hsum_coe : ∀ S : Finset ↥fr.F,
           (∑ g ∈ S, lp.single 2 g (ξ g)) i = if i ∈ S then ξ i else 0 := fun S ↦ by
         induction S using Finset.induction_on with
         | empty => simp
         | insert a s has ih =>
-          rw [Finset.sum_insert has, lp.coeFn_add, Pi.add_apply, ih, lp.coeFn_single,
+          rw [Finset.sum_insert has, FunLike.coe_add, Pi.add_apply, ih, lp.coeFn_single,
             Pi.single_apply]
           by_cases hia : i = a
           · subst hia; simp [has]
@@ -853,7 +856,8 @@ private theorem liftSelfAdjointHom_inj {H : Type*} [NormedAddCommGroup H]
     {h₁ : T₁.IsSymmetric} {h₂ : T₂.IsSymmetric}
     (h : liftSelfAdjointHom T₁ h₁ = liftSelfAdjointHom T₂ h₂) : T₁ = T₂ := by
   have hlift : Complexify.liftCLM T₁ = Complexify.liftCLM T₂ := by
-    have h1 := congrArg (fun u : CStarAlgebra.selfAdjointSubalgebra _ ↦ NormSymAlg.ofNormSym u.1) h
+    have h1 := congrArg (fun u : CStarAlgebra.selfAdjointSubalgebra _ ↦ NormSymAlg.ofNormSym
+        u.val) h
     dsimp only [liftSelfAdjointHom] at h1
     rwa [NormSymAlg.ofNormSym_toNormSym, NormSymAlg.ofNormSym_toNormSym] at h1
   have hsub : Complexify.liftCLM (T₁ - T₂) = 0 := by
@@ -916,9 +920,9 @@ theorem coordHom_injective [DecidableEq ↥fr.F]
     have h2 : ‖minCoeff (fr.min_of f') z • CoordAlg.one fr‖ = 0 := by rw [h1, norm_zero]
     rw [norm_smul, CoordAlg.norm_one, mul_one, norm_eq_zero] at h2
     exact h2
-  have hUf0 : CommJordan.quadOp ℝ f'.1 z = 0 := by
+  have hUf0 : CommJordan.quadOp ℝ f'.val z = 0 := by
     rw [quadOp_eq_minCoeff (fr.min_of f') z, hmc0, zero_smul]
-  have hyh0 : (2 : ℝ) • (f'.1 * z - CommJordan.quadOp ℝ f'.1 z) = 0 := by
+  have hyh0 : (2 : ℝ) • (f'.val * z - CommJordan.quadOp ℝ f'.val z) = 0 := by
     have htend := (tendsto_sum_offDiag fr hmax f' z).1
     have hconst : (fun K : Finset ↥fr.F ↦ ∑ h ∈ K.erase f', offDiag fr f' h z) = fun _ ↦ 0 := by
       funext K
@@ -1023,7 +1027,7 @@ theorem exists_cstar_rep_ne_zero.{u} {A : Type u} [JBAlgebra A] (a b : A)
     @coordHom_injective M _ fr (Classical.decEq ↥fr.F) hF_max
   refine ⟨Complexify (CoordHilbert fr) →L[ℂ] Complexify (CoordHilbert fr), inferInstance,
     ψ.comp π, fun h0 ↦ hπx ?_⟩
-  exact hψ_inj (by simpa only [JordanAlgHom.comp_apply, map_zero] using h0)
+  exact hψ_inj (h0.trans ψ.map_zero'.symm)
 
 end Dispatch
 

@@ -12,8 +12,8 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 Constructs the canonical infinite $k$-regular tree `SimpleGraph.regTreeGraph`, the computable
 tree-walk dynamic program `SimpleGraph.regTreeWalkCount` and `SimpleGraph.cycleFreeClosedWalkCount`,
 closed-form polynomials and growth inequalities, the bijective covering bridge to closed walks and
-adjacency matrix traces up to `egirth`, the leading-eigenvalue identity for (possibly disconnected)
-finite $k$-regular graphs, and `[Nontrivial]` witnesses on $C_4$, $K_4$, $K_{3,3}$, and $(C_4)^c$.
+adjacency matrix traces up to `egirth`, and `[Nontrivial]` witnesses on $C_4$, $K_4$, $K_{3,3}$,
+and $(C_4)^c$.
 
 ## Main declarations
 
@@ -39,8 +39,12 @@ finite $k$-regular graphs, and `[Nontrivial]` witnesses on $C_4$, $K_4$, $K_{3,3
   `SimpleGraph.card_closedWalks_not_isCycle_eq_of_le_egirth`,
   `SimpleGraph.card_closedWalks_not_isCycle_eq`,
   `SimpleGraph.card_closedWalks_isCycle_eq_two_mul`, `SimpleGraph.trace_adjMatrix_pow_egirth_eq`.
-- **Regular spectrum (without connectedness)**:
-  `SimpleGraph.IsRegularOfDegree.adjEigenvalues_zero`.
+
+## References
+
+* Robert Jajcay, Jorik Jooken, István Porupsánszki, *On vertex-girth-regular graphs:
+  (Non-)existence, bounds and enumeration*, arXiv:2408.14557 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -382,7 +386,7 @@ section TreeWalkBijection
 
 private def consWalkEquiv {V : Type*} (G : SimpleGraph V) (u z : V) (ℓ : ℕ) :
     {w : G.Walk u z // w.length = ℓ + 1} ≃
-      Σ v' : G.neighborSet u, {w' : G.Walk v'.1 z // w'.length = ℓ} where
+      Σ v' : G.neighborSet u, {w' : G.Walk v'.val z // w'.length = ℓ} where
   toFun := fun ⟨w, hw⟩ ↦ match w, hw with
     | .cons hadj w', h => ⟨⟨_, hadj⟩, ⟨w', by rw [Walk.length_cons] at h; omega⟩⟩
   invFun := fun ⟨⟨_, hadj⟩, ⟨w', hw'⟩⟩ ↦
@@ -447,7 +451,7 @@ def regTreeWalkEquivFin (k : ℕ) :
       right_inv := fun x ↦ Fin.elim0 (Fin.cast (by simp) x) }
   | ℓ + 1, none =>
     let step23 : (Σ v' : (regTreeGraph k).neighborSet none,
-        {w' : (regTreeGraph k).Walk v'.1 none // w'.length = ℓ}) ≃
+        {w' : (regTreeGraph k).Walk v'.val none // w'.length = ℓ}) ≃
         Fin k × Fin (regTreeWalkCount ℓ 1 k) :=
       { toFun := fun ⟨⟨v, hv⟩, w'⟩ ↦ match v, hv, w' with
           | some (i, []), _, w' => (i, regTreeWalkEquivFin k ℓ (some (i, [])) w')
@@ -463,7 +467,7 @@ def regTreeWalkEquivFin (k : ℕ) :
       (step23.trans (finProdFinEquiv.trans (finCongr (by simp))))
   | ℓ + 1, some (i, l) =>
     let step23 : (Σ v' : (regTreeGraph k).neighborSet (some (i, l)),
-        {w' : (regTreeGraph k).Walk v'.1 none // w'.length = ℓ}) ≃
+        {w' : (regTreeGraph k).Walk v'.val none // w'.length = ℓ}) ≃
         Fin (regTreeWalkCount ℓ l.length k) ⊕
           Fin (k - 1) × Fin (regTreeWalkCount ℓ (l.length + 2) k) :=
       { toFun := fun ⟨⟨v, hv⟩, w'⟩ ↦ match v, hv, w' with
@@ -602,10 +606,10 @@ theorem sq_cycleFreeClosedWalkCount_lt {k m : ℕ} (hk : 2 ≤ k) (hm : 1 ≤ m)
   let w0 : T := ⟨p.append p.reverse, by rw [Walk.length_append, Walk.length_reverse, hp_len]; omega⟩
   have hw0_notMem : w0 ∉ Set.range f := by
     rintro ⟨⟨⟨w₁, h₁⟩, ⟨w₂, h₂⟩⟩, heq⟩
-    have hget := congrArg (fun z : T ↦ z.1.getVert (2 * m)) heq
-    have hlhs : (f (⟨w₁, h₁⟩, ⟨w₂, h₂⟩)).1.getVert (2 * m) = none := by
+    have hget := congrArg (fun z : T ↦ z.val.getVert (2 * m)) heq
+    have hlhs : (f (⟨w₁, h₁⟩, ⟨w₂, h₂⟩)).val.getVert (2 * m) = none := by
       simp [f, Walk.getVert_append, h₁]
-    have hrhs : w0.1.getVert (2 * m) =
+    have hrhs : w0.val.getVert (2 * m) =
         some (⟨0, by omega⟩, List.replicate (2 * m - 1) ⟨0, by omega⟩) := by
       simp only [w0, Walk.getVert_append, hp_len, lt_irrefl, ↓reduceIte, Nat.sub_self,
         Walk.getVert_zero]
@@ -682,7 +686,7 @@ private lemma isCycle_of_minimal_locallyNonBacktracking {V : Type*} {G : SimpleG
     have hle := hmin _ q (Walk.not_nil_iff_lt_length.mpr (by rw [hqlen]; omega)) hqnb
     rw [hqlen] at hle; omega
   intro i hi j hj hij
-  simp only [Set.mem_ofPred_eq] at hi hj
+  simp only [Set.mem_Iic] at hi hj
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact hno i j hi hj hlt hij
@@ -734,15 +738,15 @@ variable {V : Type*} {G : SimpleGraph V} {k : ℕ} (u : V)
 
 private noncomputable def regTreeCoverBranch (i : Fin k) :
     List (Fin (k - 1)) → {p : V × V // G.Adj p.1 p.2}
-  | [] => ⟨((φ u i).1, u), (φ u i).2.symm⟩
+  | [] => ⟨((φ u i).val, u), (φ u i).property.symm⟩
   | c :: l =>
     let prev := regTreeCoverBranch i l
-    let z := ψ prev.1.1 prev.1.2 prev.2 c
-    ⟨(z.1, prev.1.1), z.2.1.symm⟩
+    let z := ψ prev.val.1 prev.val.2 prev.property c
+    ⟨(z.val, prev.val.1), z.property.1.symm⟩
 
 private noncomputable def regTreeCover : RegTreeVert k → V
   | none => u
-  | some (i, l) => (regTreeCoverBranch u φ ψ i l).1.1
+  | some (i, l) => (regTreeCoverBranch u φ ψ i l).val.1
 
 private noncomputable def regTreeCoverHom : regTreeGraph k →g G where
   toFun := regTreeCover u φ ψ
@@ -752,40 +756,42 @@ private noncomputable def regTreeCoverHom : regTreeGraph k →g G where
       intro v p hp
       rcases v with _ | ⟨i, _ | ⟨c, l⟩⟩
       · simp at hp
-      · simp only [regTreeParent_some_nil, Option.some.injEq] at hp; subst hp; exact (φ u i).2.symm
+      · simp only [regTreeParent_some_nil, Option.some.injEq] at hp; subst hp; exact
+          (φ u i).property.symm
       · simp only [regTreeParent_some_cons, Option.some.injEq] at hp; subst hp
-        exact (ψ _ _ _ c).2.1.symm
+        exact (ψ _ _ _ c).property.1.symm
     rcases regTreeGraph_adj.mp hab with h | h
     · exact (hadj_par h).symm
     · exact hadj_par h
 
 private lemma regTreeCover_neighbor_bijective (v : RegTreeVert k) :
     Function.Bijective (fun w : (regTreeGraph k).neighborSet v ↦
-      (⟨regTreeCover u φ ψ w.1, (regTreeCoverHom u φ ψ).map_rel w.2⟩ :
+      (⟨regTreeCover u φ ψ w.val, (regTreeCoverHom u φ ψ).map_rel w.property⟩ :
         G.neighborSet (regTreeCover u φ ψ v))) := by
   let f := fun w : (regTreeGraph k).neighborSet v ↦
-    (⟨regTreeCover u φ ψ w.1, (regTreeCoverHom u φ ψ).map_rel w.2⟩ :
+    (⟨regTreeCover u φ ψ w.val, (regTreeCoverHom u φ ψ).map_rel w.property⟩ :
       G.neighborSet (regTreeCover u φ ψ v))
   rcases v with _ | ⟨i, l⟩
   · have hcomp : f ∘ (regTreeRootNeighborsEquivFin k).symm = φ u := rfl
     exact ((regTreeRootNeighborsEquivFin k).symm.bijective_comp f).mp (hcomp ▸ (φ u).bijective)
   · let b := regTreeCoverBranch u φ ψ i l
-    let g : Unit ⊕ Fin (k - 1) → G.neighborSet b.1.1
-      | Sum.inl () => ⟨b.1.2, b.2⟩
-      | Sum.inr c => ⟨(ψ b.1.1 b.1.2 b.2 c).1, (ψ b.1.1 b.1.2 b.2 c).2.1⟩
+    let g : Unit ⊕ Fin (k - 1) → G.neighborSet b.val.1
+      | Sum.inl () => ⟨b.val.2, b.property⟩
+      | Sum.inr c => ⟨(ψ b.val.1 b.val.2 b.property c).val,
+          (ψ b.val.1 b.val.2 b.property c).property.1⟩
     have hg_bij : Function.Bijective g := by
       refine ⟨?_, fun ⟨z, hz⟩ ↦ ?_⟩
       · rintro (⟨⟩ | c) (⟨⟩ | c') heq
         · rfl
-        · exact absurd (congrArg Subtype.val heq).symm (ψ b.1.1 b.1.2 b.2 c').2.2
-        · exact absurd (congrArg Subtype.val heq) (ψ b.1.1 b.1.2 b.2 c).2.2
+        · exact absurd (congrArg Subtype.val heq).symm (ψ b.val.1 b.val.2 b.property c').property.2
+        · exact absurd (congrArg Subtype.val heq) (ψ b.val.1 b.val.2 b.property c).property.2
         · dsimp only [g] at heq
-          exact congrArg Sum.inr ((ψ b.1.1 b.1.2 b.2).injective
-            (Subtype.ext (congrArg (fun t : G.neighborSet b.1.1 ↦ t.1) heq)))
-      · by_cases hzy : z = b.1.2
+          exact congrArg Sum.inr ((ψ b.val.1 b.val.2 b.property).injective
+            (Subtype.ext (congrArg (fun t : G.neighborSet b.val.1 ↦ t.val) heq)))
+      · by_cases hzy : z = b.val.2
         · subst hzy; exact ⟨Sum.inl (), rfl⟩
-        · obtain ⟨c, hc⟩ := (ψ b.1.1 b.1.2 b.2).surjective ⟨z, hz, hzy⟩
-          have hc' : (ψ b.1.1 b.1.2 b.2 c).1 = z := congrArg Subtype.val hc
+        · obtain ⟨c, hc⟩ := (ψ b.val.1 b.val.2 b.property).surjective ⟨z, hz, hzy⟩
+          have hc' : (ψ b.val.1 b.val.2 b.property c).val = z := congrArg Subtype.val hc
           exact ⟨Sum.inr c, Subtype.ext hc'⟩
     have hcomp : f ∘ (regTreeBranchNeighborsEquiv k i l).symm = g := by
       funext s; rcases s with ⟨⟩ | c <;> cases l <;> rfl
@@ -793,7 +799,7 @@ private lemma regTreeCover_neighbor_bijective (v : RegTreeVert k) :
 
 private def sigmaConsWalkEquiv {V : Type*} (G : SimpleGraph V) (u₀ : V) (ℓ : ℕ) :
     (Σ x : V, {w : G.Walk u₀ x // w.length = ℓ + 1}) ≃
-      Σ v' : G.neighborSet u₀, Σ x : V, {w' : G.Walk v'.1 x // w'.length = ℓ} where
+      Σ v' : G.neighborSet u₀, Σ x : V, {w' : G.Walk v'.val x // w'.length = ℓ} where
   toFun := fun ⟨_, ⟨w, hw⟩⟩ ↦ match w, hw with
     | .cons hadj w', h => ⟨⟨_, hadj⟩, ⟨_, ⟨w', by rw [Walk.length_cons] at h; omega⟩⟩⟩
   invFun := fun ⟨⟨_, hadj⟩, ⟨_, ⟨w', hw'⟩⟩⟩ ↦
@@ -805,7 +811,7 @@ private lemma regTreeCover_walkLift_bijective (ℓ : ℕ) (v₀ : RegTreeVert k)
     Function.Bijective (fun p : Σ v : RegTreeVert k,
         {w : (regTreeGraph k).Walk v₀ v // w.length = ℓ} ↦
       (⟨regTreeCoverHom u φ ψ p.1,
-        ⟨p.2.1.map (regTreeCoverHom u φ ψ), by rw [Walk.length_map]; exact p.2.2⟩⟩ :
+        ⟨p.2.val.map (regTreeCoverHom u φ ψ), by rw [Walk.length_map]; exact p.2.property⟩⟩ :
         Σ x : V, {w : G.Walk (regTreeCoverHom u φ ψ v₀) x // w.length = ℓ})) := by
   let πHom := regTreeCoverHom u φ ψ
   induction ℓ generalizing v₀ with
@@ -820,24 +826,25 @@ private lemma regTreeCover_walkLift_bijective (ℓ : ℕ) (v₀ : RegTreeVert k)
     let e₁ := sigmaConsWalkEquiv (regTreeGraph k) v₀ ℓ
     let e₂ := sigmaConsWalkEquiv G (πHom v₀) ℓ
     let nb : (regTreeGraph k).neighborSet v₀ → G.neighborSet (πHom v₀) :=
-      fun w ↦ ⟨πHom w.1, πHom.map_rel w.2⟩
+      fun w ↦ ⟨πHom w.val, πHom.map_rel w.property⟩
     have hnb := regTreeCover_neighbor_bijective u φ ψ v₀
     let step : (Σ v' : (regTreeGraph k).neighborSet v₀,
-          Σ v : RegTreeVert k, {w' : (regTreeGraph k).Walk v'.1 v // w'.length = ℓ}) →
-        Σ y' : G.neighborSet (πHom v₀), Σ x : V, {w' : G.Walk y'.1 x // w'.length = ℓ} :=
-      fun ⟨v', p⟩ ↦ ⟨nb v', ⟨πHom p.1, ⟨p.2.1.map πHom, by rw [Walk.length_map]; exact p.2.2⟩⟩⟩
+          Σ v : RegTreeVert k, {w' : (regTreeGraph k).Walk v'.val v // w'.length = ℓ}) →
+        Σ y' : G.neighborSet (πHom v₀), Σ x : V, {w' : G.Walk y'.val x // w'.length = ℓ} :=
+      fun ⟨v', p⟩ ↦ ⟨nb v', ⟨πHom p.1, ⟨p.2.val.map πHom, by rw [Walk.length_map]; exact
+          p.2.property⟩⟩⟩
     have hstep : Function.Bijective step := by
       refine ⟨?_, fun ⟨⟨y, hy⟩, q⟩ ↦ ?_⟩
       · rintro ⟨v₁, p₁⟩ ⟨v₂, p₂⟩ heq
         have hv : v₁ = v₂ := hnb.1 (Sigma.ext_iff.mp heq).1; subst hv
-        have hp : p₁ = p₂ := (ih v₁.1).1 (eq_of_heq (Sigma.ext_iff.mp heq).2); subst hp; rfl
+        have hp : p₁ = p₂ := (ih v₁.val).1 (eq_of_heq (Sigma.ext_iff.mp heq).2); subst hp; rfl
       · obtain ⟨⟨v', hv'⟩, hvy⟩ := hnb.2 ⟨y, hy⟩
         have hvy' : πHom v' = y := congrArg Subtype.val hvy; subst hvy'
         obtain ⟨p, hp⟩ := (ih v').2 q
         refine ⟨⟨⟨v', hv'⟩, p⟩, ?_⟩; dsimp only [step]; exact Sigma.ext rfl (heq_of_eq hp)
     have hcomm : e₂ ∘ (fun p : Σ v : RegTreeVert k,
           {w : (regTreeGraph k).Walk v₀ v // w.length = ℓ + 1} ↦
-        (⟨πHom p.1, ⟨p.2.1.map πHom, by rw [Walk.length_map]; exact p.2.2⟩⟩ :
+        (⟨πHom p.1, ⟨p.2.val.map πHom, by rw [Walk.length_map]; exact p.2.property⟩⟩ :
           Σ x : V, {w : G.Walk (πHom v₀) x // w.length = ℓ + 1})) = step ∘ e₁ := by
       funext ⟨v, ⟨w, hw⟩⟩; cases w with | nil => simp at hw | cons _ _ => rfl
     exact (e₂.bijective.of_comp_iff' _).mp (hcomm ▸ hstep.comp e₁.bijective)
@@ -845,7 +852,7 @@ private lemma regTreeCover_walkLift_bijective (ℓ : ℕ) (v₀ : RegTreeVert k)
 private lemma locallyNonBacktracking_map_of_neighbor_inj {V W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} (f : G →g H)
     (hinj : ∀ v : V, Function.Injective (fun w : G.neighborSet v ↦
-      (⟨f w.1, f.map_rel w.2⟩ : H.neighborSet (f v))))
+      (⟨f w.val, f.map_rel w.property⟩ : H.neighborSet (f v))))
     {a b : V} {p : G.Walk a b} (hnb : LocallyNonBacktracking p) :
     LocallyNonBacktracking (p.map f) := fun i hi heq ↦ by
   rw [Walk.length_map] at hi; rw [Walk.getVert_map, Walk.getVert_map] at heq
@@ -1009,7 +1016,7 @@ theorem card_closedWalks_isCycle_eq_two_mul {V : Type*} [Fintype V] [DecidableEq
   classical
   let Cu := (G.cyclesOfLength g).filter fun γ ↦ ∃ e ∈ γ.edges, u ∈ e
   have hex : ∀ γ : Cu, ∃ (c : G.Walk u u) (hc : c.IsCycle),
-      c.length = g ∧ SimpleCycle.ofWalk c hc = γ.1 := by
+      c.length = g ∧ SimpleCycle.ofWalk c hc = γ.val := by
     intro ⟨γ, hγ⟩
     obtain ⟨hmem, e, he_mem, hue⟩ := Finset.mem_filter.mp hγ
     obtain ⟨u₀, c₀, hc₀, rfl⟩ := γ.exists_ofWalk_eq
@@ -1024,38 +1031,42 @@ theorem card_closedWalks_isCycle_eq_two_mul {V : Type*} [Fintype V] [DecidableEq
   let pick : Cu → {w : G.Walk u u // w.length = g ∧ w.IsCycle} := fun γ ↦
     ⟨Classical.choose (hex γ), (Classical.choose_spec (hex γ)).2.1,
       (Classical.choose_spec (hex γ)).1⟩
-  have hpick_of : ∀ γ : Cu, SimpleCycle.ofWalk (pick γ).1 (pick γ).2.2 = γ.1 := fun γ ↦
+  have hpick_of : ∀ γ : Cu, SimpleCycle.ofWalk (pick γ).val (pick γ).property.2 = γ.val := fun γ ↦
     (Classical.choose_spec (hex γ)).2.2
   let invF : Cu × Bool → {w : G.Walk u u // w.length = g ∧ w.IsCycle}
     | (γ, false) => pick γ
-    | (γ, true) => ⟨(pick γ).1.reverse, by simpa using (pick γ).2.1, (pick γ).2.2.reverse⟩
+    | (γ, true) => ⟨(pick γ).val.reverse, by simpa using (pick γ).property.1,
+        (pick γ).property.2.reverse⟩
   let cuOf : ∀ (w : G.Walk u u), w.length = g → w.IsCycle → Cu := fun w hlen hw ↦
     ⟨SimpleCycle.ofWalk w hw, Finset.mem_filter.mpr
       ⟨(mem_cyclesOfLength G g _).mpr (by rw [SimpleCycle.length_ofWalk, hlen]),
         ⟨s(u, w.snd), (SimpleCycle.mem_edges_ofWalk_iff w hw _).mpr
           (Walk.mk_start_snd_mem_edges hw.not_nil), Sym2.mem_mk_left u w.snd⟩⟩⟩
   let toF : {w : G.Walk u u // w.length = g ∧ w.IsCycle} → Cu × Bool := fun ⟨w, hlen, hw⟩ ↦
-    let γ := cuOf w hlen hw; if w = (pick γ).1 then (γ, false) else (γ, true)
+    let γ := cuOf w hlen hw; if w = (pick γ).val then (γ, false) else (γ, true)
   have hleft : ∀ w, invF (toF w) = w := fun ⟨w, hlen, hw⟩ ↦ by
     dsimp only [toF]; split_ifs with heq
     · exact Subtype.ext heq.symm
     · set γ := cuOf w hlen hw
-      obtain ⟨hu', hrot | hrot⟩ := (SimpleCycle.ofWalk_eq_ofWalk_iff _ (pick γ).2.2 w hw).mp
+      obtain ⟨hu', hrot | hrot⟩ := (SimpleCycle.ofWalk_eq_ofWalk_iff _ (pick γ).property.2 w hw).mp
         (hpick_of γ)
       · rw [walk_rotate_self_start] at hrot; exact (heq hrot).elim
       · rw [walk_rotate_self_start] at hrot; exact Subtype.ext hrot.symm
   have hright : ∀ x, toF (invF x) = x := by
-    have hcu_pick : ∀ γ : Cu, cuOf (pick γ).1 (pick γ).2.1 (pick γ).2.2 = γ := fun γ ↦
+    have hcu_pick : ∀ γ : Cu, cuOf (pick γ).val (pick γ).property.1 (pick γ).property.2 = γ :=
+        fun γ ↦
       Subtype.ext (hpick_of γ)
     have hcu_rev : ∀ γ : Cu,
-        cuOf (pick γ).1.reverse (by simpa using (pick γ).2.1) (pick γ).2.2.reverse = γ :=
+        cuOf (pick γ).val.reverse (by simpa using (pick γ).property.1)
+            (pick γ).property.2.reverse = γ :=
       fun γ ↦ Subtype.ext (by
-        dsimp only [cuOf]; rw [SimpleCycle.ofWalk_reverse (pick γ).1 (pick γ).2.2, hpick_of γ])
+        dsimp only [cuOf]; rw [SimpleCycle.ofWalk_reverse (pick γ).val
+            (pick γ).property.2, hpick_of γ])
     rintro ⟨γ, b⟩; cases b with
     | false => dsimp only [invF, toF]; rw [hcu_pick γ]; simp
     | true =>
       dsimp only [invF, toF]; rw [hcu_rev γ]
-      simp [(isCycle_ne_reverse_local (pick γ).2.2).symm]
+      simp [(isCycle_ne_reverse_local (pick γ).property.2).symm]
   rw [Fintype.card_congr ⟨toF, invF, hleft, hright⟩, Fintype.card_prod, Fintype.card_bool,
     Fintype.card_coe, mul_comm]
 
@@ -1084,7 +1095,7 @@ theorem trace_adjMatrix_pow_egirth_eq {V : Type*} [Fintype V] [DecidableEq V]
       ∑ u : V, Fintype.card {w : G.Walk u u // w.length = g ∧ w.IsCycle} =
         2 * g * G.cycleCount g := by
     let eqv : (Σ u : V, {w : G.Walk u u // w.length = g ∧ w.IsCycle}) ≃
-        {x : Σ u : V, {w : G.Walk u u // w.length = g} // x.2.1.IsCycle} :=
+        {x : Σ u : V, {w : G.Walk u u // w.length = g} // x.2.val.IsCycle} :=
       { toFun := fun ⟨u, ⟨w, hw, hc⟩⟩ ↦ ⟨⟨u, ⟨w, hw⟩⟩, hc⟩
         invFun := fun ⟨⟨u, ⟨w, hw⟩⟩, hc⟩ ↦ ⟨u, ⟨w, hw, hc⟩⟩
         left_inv := fun ⟨_, ⟨_, _, _⟩⟩ ↦ rfl, right_inv := fun ⟨⟨_, ⟨_, _⟩⟩, _⟩ ↦ rfl }
@@ -1096,35 +1107,16 @@ theorem trace_adjMatrix_pow_egirth_eq {V : Type*} [Fintype V] [DecidableEq V]
 
 end GirthBridge
 
-/-! ### 5. Leading Adjacency Eigenvalue of Regular Graphs (Without Connectedness) -/
+/-! ### 5. Concrete `[Nontrivial]` Witnesses -/
 
-section RegularSpectrum
+section Witnesses
 
 private lemma isRegularOfDegree_adjSpectralRadius_eq {V : Type*} [Fintype V]
     [Nonempty V] {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hk : G.IsRegularOfDegree k) :
     G.adjSpectralRadius = (k : ℝ) := by
-  have hnn : ∀ i j : V, 0 ≤ G.adjMatrix ℝ i j := fun i j ↦ by
-    simp only [adjMatrix_apply]; split_ifs <;> norm_num
-  have hAv : (G.adjMatrix ℝ).mulVec (1 : V → ℝ) = (k : ℝ) • (1 : V → ℝ) := by
-    ext v
-    have hdeg : ∑ w : V, G.adjMatrix ℝ v w = (G.degree v : ℝ) := by
-      simp [adjMatrix_apply, degree, neighborFinset]
-    simpa [Matrix.mulVec, dotProduct, hk v] using hdeg
   classical
-  exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul hnn (fun _ ↦ zero_lt_one) hAv
-
-/-- In a nonempty finite `k`-regular simple graph (without assuming connectedness), the leading
-real adjacency eigenvalue `G.adjEigenvalues ⟨0, Fintype.card_pos⟩` equals `k`. -/
-theorem IsRegularOfDegree.adjEigenvalues_zero {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hk : G.IsRegularOfDegree k) :
-    G.adjEigenvalues ⟨0, Fintype.card_pos⟩ = (k : ℝ) :=
-  G.adjSpectralRadius_eq_adjEigenvalues_zero.symm.trans (isRegularOfDegree_adjSpectralRadius_eq hk)
-
-end RegularSpectrum
-
-/-! ### 6. Concrete `[Nontrivial]` Witnesses -/
-
-section Witnesses
+  rw [G.adjSpectralRadius_eq_adjEigenvalues_zero, ← G.largestEigenvalue_def,
+    hk.largestEigenvalue_eq]
 
 /-- The `4`-cycle `cycleGraph 4` on `Fin 4` is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph_four : (cycleGraph 4).IsRegularOfDegree 2 :=
@@ -1154,7 +1146,7 @@ theorem adjSpectralRadius_cycleGraph_four : (cycleGraph 4).adjSpectralRadius = 2
 /-- On `Fin 4`, `cycleGraph 4` has leading adjacency eigenvalue `2`. -/
 theorem adjEigenvalues_zero_cycleGraph_four :
     (cycleGraph 4).adjEigenvalues ⟨0, Fintype.card_pos⟩ = 2 := by
-  simpa using isRegularOfDegree_cycleGraph_four.adjEigenvalues_zero
+  simpa [largestEigenvalue_def] using isRegularOfDegree_cycleGraph_four.largestEigenvalue_eq
 
 /-- On `Fin 4`, `K_4` satisfies `tr(A(K_4)^2) = 12`. -/
 theorem trace_adjMatrix_sq_top_fin_four :
@@ -1182,7 +1174,7 @@ theorem trace_adjMatrix_cube_top_fin_four :
 /-- On `Fin 4`, `K_4` has leading adjacency eigenvalue `3`. -/
 theorem adjEigenvalues_zero_top_fin_four :
     (⊤ : SimpleGraph (Fin 4)).adjEigenvalues ⟨0, Fintype.card_pos⟩ = 3 := by
-  simpa using (IsRegularOfDegree.top (V := Fin 4)).adjEigenvalues_zero
+  simpa [largestEigenvalue_def] using (IsRegularOfDegree.top (V := Fin 4)).largestEigenvalue_eq
 
 /-- The complete bipartite graph `K_{3,3}` on `Fin 3 ⊕ Fin 3` is `3`-regular. -/
 theorem isRegularOfDegree_completeBipartiteGraph_fin_three_three
@@ -1236,7 +1228,7 @@ theorem cycleCount_four_completeBipartiteGraph_fin_three_three :
   have htr := trace_adjMatrix_pow_egirth_eq
     (isRegularOfDegree_completeBipartiteGraph_fin_three_three _)
     egirth_completeBipartiteGraph_fin_three_three
-  rw [trace_adjMatrix_pow_four_completeBipartiteGraph_fin_three_three (Classical.decRel _),
+  rw [trace_adjMatrix_pow_four_completeBipartiteGraph_fin_three_three _,
     cycleFreeClosedWalkCount_four_real, Fintype.card_sum, Fintype.card_fin] at htr
   norm_num at htr
   have hreal : ((completeBipartiteGraph (Fin 3) (Fin 3)).cycleCount 4 : ℝ) = 9 := by linarith
@@ -1258,8 +1250,8 @@ theorem adjEigenvalues_zero_completeBipartiteGraph_fin_three_three
       ⟨0, Fintype.card_pos⟩ = 3 := by
   classical
   have hd : d = Classical.decRel _ := Subsingleton.elim _ _
-  simpa [hd] using
-    (isRegularOfDegree_completeBipartiteGraph_fin_three_three _).adjEigenvalues_zero
+  simpa [hd, largestEigenvalue_def] using
+    (isRegularOfDegree_completeBipartiteGraph_fin_three_three _).largestEigenvalue_eq
 
 private lemma isRegularOfDegree_compl_cycleGraph_four : (cycleGraph 4)ᶜ.IsRegularOfDegree 1 := by
   simpa using isRegularOfDegree_cycleGraph_four.compl
@@ -1287,7 +1279,7 @@ theorem adjSpectralRadius_compl_cycleGraph_four : (cycleGraph 4)ᶜ.adjSpectralR
 /-- Even without connectedness, `(cycleGraph 4)ᶜ` has leading adjacency eigenvalue `1`. -/
 theorem adjEigenvalues_zero_compl_cycleGraph_four :
     (cycleGraph 4)ᶜ.adjEigenvalues ⟨0, Fintype.card_pos⟩ = 1 := by
-  simpa using isRegularOfDegree_compl_cycleGraph_four.adjEigenvalues_zero
+  simpa [largestEigenvalue_def] using isRegularOfDegree_compl_cycleGraph_four.largestEigenvalue_eq
 
 end Witnesses
 

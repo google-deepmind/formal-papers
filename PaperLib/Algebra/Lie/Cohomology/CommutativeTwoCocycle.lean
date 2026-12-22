@@ -255,8 +255,8 @@ private theorem root_add_eq_zero_impossible {β γ δ : H.root}
       simp only [Pi.add_apply, Pi.zero_apply, Pi.smul_apply, nsmul_eq_mul,
         Nat.cast_ofNat, Weight.coe_neg, Pi.neg_apply] at h1 h2 ⊢
       linear_combination h1 + h2
-    rw [h2]; exact (-γ.1).genWeightSpace_ne_bot L
-  exact hne_bot (rootSpace_two_smul δ.1 (H.isNonZero_coe_root δ))
+    rw [h2]; exact (-γ.val).genWeightSpace_ne_bot L
+  exact hne_bot (rootSpace_two_smul δ.val (H.isNonZero_coe_root δ))
 
 private theorem exists_cartan_one_one {γ δ : H.root} (hne : γ ≠ δ) (hneg : γ ≠ -δ) :
     ∃ h₀ : H, (γ : Weight K H L) h₀ = 1 ∧ (δ : Weight K H L) h₀ = 1 := by
@@ -271,93 +271,94 @@ private theorem exists_cartan_one_one {γ δ : H.root} (hne : γ ≠ δ) (hneg :
 
 private theorem bilin_root_cartan_eq_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) (α : H.root)
-    {x : L} (hx : x ∈ rootSpace H α.1) (h : H) : B x (h : L) = 0 := by
+    {x : L} (hx : x ∈ rootSpace H α.val) (h : H) : B x (h : L) = 0 := by
   obtain ⟨γ, δ, _, _, hsum, hlie⟩ := exists_rootSpace_lie_ne_zero_of_two_le_finrank_cartan hH α
-  obtain ⟨e₁, he₁, he₁0⟩ := γ.1.exists_ne_zero
-  obtain ⟨e₂, he₂, he₂0⟩ := δ.1.exists_ne_zero
+  obtain ⟨e₁, he₁, he₁0⟩ := γ.val.exists_ne_zero
+  obtain ⟨e₂, he₂, he₂0⟩ := δ.val.exists_ne_zero
   obtain ⟨hmem, hne0⟩ := hlie he₁ he₁0 he₂ he₂0
   have hne : γ ≠ δ := by
     rintro rfl
-    obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace γ.1 (H.isNonZero_coe_root γ) he₁0 he₁ he₂
+    obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace γ.val (H.isNonZero_coe_root γ) he₁0 he₁ he₂
     exact hne0 (by simp)
   have hneg : γ ≠ -δ := fun hgd ↦ H.isNonZero_coe_root α <| (Weight.coe_eq_zero_iff _).mp <| by
     rw [← hsum, hgd, val_neg_root, Weight.coe_neg, neg_add_cancel]
   obtain ⟨h₀, hγ0, hδ0⟩ := exists_cartan_one_one hne hneg
   have hcyc := hB.cyclic_eq_zero (h₀ : L) e₁ e₂
-  have he1 : ⁅(h₀ : L), e₁⁆ = γ.1 h₀ • e₁ := lie_eq_smul_of_mem_rootSpace he₁ h₀
-  have he2 : ⁅e₂, (h₀ : L)⁆ = -(δ.1 h₀ • e₂) := by
+  have he1 : ⁅(h₀ : L), e₁⁆ = γ.val h₀ • e₁ := lie_eq_smul_of_mem_rootSpace he₁ h₀
+  have he2 : ⁅e₂, (h₀ : L)⁆ = -(δ.val h₀ • e₂) := by
     rw [← lie_skew e₂ (h₀ : L)]; exact congrArg Neg.neg (lie_eq_smul_of_mem_rootSpace he₂ h₀)
   rw [he1, he2, B.smul_left, B.neg_left, B.smul_left, hγ0, hδ0, one_mul, one_mul,
     hB.symm_eq e₂ e₁, add_comm (B e₁ e₂) _, add_assoc, add_neg_cancel, add_zero] at hcyc
   have hcross := bilin_root_cartan_cross hB hmem h h₀
-  have hα0 : α.1 h₀ = 2 := by
+  have hα0 : α.val h₀ = 2 := by
     have := congrFun hsum h₀; simp only [Pi.add_apply] at this; rw [← this, hγ0, hδ0]; norm_num
   rw [hcyc, mul_zero, hα0] at hcross
   have hbr0 : B ⁅e₁, e₂⁆ (h : L) = 0 := (mul_eq_zero.mp hcross).resolve_left two_ne_zero
-  obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace α.1 (H.isNonZero_coe_root α) hne0 hmem hx
+  obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace α.val (H.isNonZero_coe_root α) hne0 hmem hx
   rw [B.smul_left, hbr0, mul_zero]
 
 private theorem bilin_root_root_eq_zero_of_ne_of_add_ne_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) {α γ : H.root}
-    (hne : α ≠ γ) (hneg : α ≠ -γ) {x y : L} (hx : x ∈ rootSpace H α.1)
-    (hy : y ∈ rootSpace H γ.1) : B x y = 0 := by
-  obtain ⟨h, hh⟩ : ∃ h : H, α.1 h ≠ γ.1 h := by
+    (hne : α ≠ γ) (hneg : α ≠ -γ) {x y : L} (hx : x ∈ rootSpace H α.val)
+    (hy : y ∈ rootSpace H γ.val) : B x y = 0 := by
+  obtain ⟨h, hh⟩ : ∃ h : H, α.val h ≠ γ.val h := by
     by_contra hall; push Not at hall; exact hne (Subtype.ext (Weight.ext hall))
   have hcyc := hB.cyclic_eq_zero (h : L) x y
-  have hx1 : ⁅(h : L), x⁆ = α.1 h • x := lie_eq_smul_of_mem_rootSpace hx h
-  have hy1 : ⁅y, (h : L)⁆ = -(γ.1 h • y) := by
+  have hx1 : ⁅(h : L), x⁆ = α.val h • x := lie_eq_smul_of_mem_rootSpace hx h
+  have hy1 : ⁅y, (h : L)⁆ = -(γ.val h • y) := by
     rw [← lie_skew y (h : L)]; exact congrArg Neg.neg (lie_eq_smul_of_mem_rootSpace hy h)
   have hbr : B ⁅x, y⁆ (h : L) = 0 := by
-    have hmem : ⁅x, y⁆ ∈ rootSpace H ((α.1 : H → K) + γ.1) :=
-      mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L α.1 γ.1 hx hy
-    by_cases hbot : rootSpace H ((α.1 : H → K) + γ.1) = ⊥
+    have hmem : ⁅x, y⁆ ∈ rootSpace H ((α.val : H → K) + γ.val) :=
+      mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L α.val γ.val hx hy
+    by_cases hbot : rootSpace H ((α.val : H → K) + γ.val) = ⊥
     · rw [hbot] at hmem; rw [(LieSubmodule.mem_bot _).mp hmem, B.zero_left]
-    · let θw : Weight K H L := ⟨(α.1 : H → K) + γ.1, hbot⟩
+    · let θw : Weight K H L := ⟨(α.val : H → K) + γ.val, hbot⟩
       have hθnz : θw.IsNonZero := fun hz ↦ hneg <| Subtype.ext <| Weight.ext fun u ↦ by
         have hu := congrFun ((Weight.coe_eq_zero_iff θw).mpr hz) u
         simp only [θw, Weight.coe_weight_mk, Pi.add_apply, Pi.zero_apply] at hu
         rw [val_neg_root, Weight.coe_neg, Pi.neg_apply]; exact eq_neg_of_add_eq_zero_left hu
       exact bilin_root_cartan_eq_zero hH hB ⟨θw, by simpa [LieSubalgebra.root] using hθnz⟩ hmem h
   rw [hx1, hy1, B.smul_left, B.neg_left, B.smul_left, hB.symm_eq y x, hbr, add_zero] at hcyc
-  exact (mul_eq_zero.mp (by linear_combination hcyc : (α.1 h - γ.1 h) * B x y = 0)).resolve_left
+  exact (mul_eq_zero.mp (by linear_combination hcyc : (α.val h - γ.val h) * B x y = 0)).resolve_left
     (sub_ne_zero.mpr hh)
 
 private theorem bilin_root_root_eq_zero_of_add_ne_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) {α γ : H.root}
-    (hneg : α ≠ -γ) {x y : L} (hx : x ∈ rootSpace H α.1) (hy : y ∈ rootSpace H γ.1) :
+    (hneg : α ≠ -γ) {x y : L} (hx : x ∈ rootSpace H α.val) (hy : y ∈ rootSpace H γ.val) :
     B x y = 0 := by
   by_cases hne : α ≠ γ
   · exact bilin_root_root_eq_zero_of_ne_of_add_ne_zero hH hB hne hneg hx hy
   · obtain rfl := not_not.mp hne
     obtain ⟨δ₁, δ₂, _, _, hsum, hlie⟩ :=
       exists_rootSpace_lie_ne_zero_of_two_le_finrank_cartan hH α
-    obtain ⟨e₁, he₁, he₁0⟩ := δ₁.1.exists_ne_zero
-    obtain ⟨e₂, he₂, he₂0⟩ := δ₂.1.exists_ne_zero
+    obtain ⟨e₁, he₁, he₁0⟩ := δ₁.val.exists_ne_zero
+    obtain ⟨e₂, he₂, he₂0⟩ := δ₂.val.exists_ne_zero
     obtain ⟨hmem, hne0⟩ := hlie he₁ he₁0 he₂ he₂0
-    have hkill : ∀ {u v : H.root} {a b : L}, ((u.1 : H → K) + α.1) ≠ 0 →
-        ((u.1 : H → K) + α.1) ≠ v.1 → ((u.1 : H → K) + α.1) ≠ -(v.1 : H → K) →
-        a ∈ rootSpace H u.1 → b ∈ rootSpace H v.1 → B ⁅a, y⁆ b = 0 := by
+    have hkill : ∀ {u v : H.root} {a b : L}, ((u.val : H → K) + α.val) ≠ 0 →
+        ((u.val : H → K) + α.val) ≠ v.val → ((u.val : H → K) + α.val) ≠ -(v.val : H → K) →
+        a ∈ rootSpace H u.val → b ∈ rootSpace H v.val → B ⁅a, y⁆ b = 0 := by
       intro u v a b hnz hneq hnegn ha hb
-      have hm : ⁅a, y⁆ ∈ rootSpace H ((u.1 : H → K) + α.1) :=
-        mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L u.1 α.1 ha hy
-      by_cases hbot : rootSpace H ((u.1 : H → K) + α.1) = ⊥
+      have hm : ⁅a, y⁆ ∈ rootSpace H ((u.val : H → K) + α.val) :=
+        mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L u.val α.val ha hy
+      by_cases hbot : rootSpace H ((u.val : H → K) + α.val) = ⊥
       · rw [hbot] at hm; rw [(LieSubmodule.mem_bot _).mp hm, B.zero_left]
-      · let ηw : Weight K H L := ⟨(u.1 : H → K) + α.1, hbot⟩
+      · let ηw : Weight K H L := ⟨(u.val : H → K) + α.val, hbot⟩
         have hηnz : ηw.IsNonZero := fun hz ↦ hnz ((Weight.coe_eq_zero_iff ηw).mpr hz)
         let η : H.root := ⟨ηw, by simpa [LieSubalgebra.root] using hηnz⟩
-        have hηv : η ≠ v := fun h ↦ hneq (congrArg (fun r : H.root ↦ (r.1 : H → K)) h)
+        have hηv : η ≠ v := fun h ↦ hneq (congrArg (fun r : H.root ↦ (r.val : H → K)) h)
         have hηneg : η ≠ -v := fun h ↦ hnegn <| by
           simpa [η, ηw, val_neg_root, Weight.coe_neg] using
-            congrArg (fun r : H.root ↦ (r.1 : H → K)) h
+            congrArg (fun r : H.root ↦ (r.val : H → K)) h
         exact bilin_root_root_eq_zero_of_ne_of_add_ne_zero hH hB hηv hηneg hm hb
     have hsum' : ((δ₂ : Weight K H L) : H → K) + (δ₁ : Weight K H L) = α := by
       rw [add_comm]; exact hsum
-    have h2ne : ∀ {u v : H.root}, ((u.1 : H → K) + v.1) = α.1 → ((u.1 : H → K) + α.1) ≠ v.1 :=
+    have h2ne : ∀ {u v : H.root},
+        ((u.val : H → K) + v.val) = α.val → ((u.val : H → K) + α.val) ≠ v.val :=
       fun {u v} huv heq ↦ H.isNonZero_coe_root u <| (Weight.coe_eq_zero_iff _).mp <| by
         ext w; have h1 := congrFun huv w; have h2 := congrFun heq w
         simp only [Pi.add_apply, Pi.zero_apply] at h1 h2 ⊢; linear_combination (h1 + h2) / 2
     have h2neg : ∀ {u v : H.root},
-        ((u.1 : H → K) + v.1) = α.1 → ((u.1 : H → K) + α.1) ≠ -(v.1 : H → K) :=
+        ((u.val : H → K) + v.val) = α.val → ((u.val : H → K) + α.val) ≠ -(v.val : H → K) :=
       fun {u v} huv heq ↦ H.isNonZero_coe_root α <| (Weight.coe_eq_zero_iff _).mp <| by
         ext w; have h1 := congrFun huv w; have h2 := congrFun heq w
         simp only [Pi.add_apply, Pi.neg_apply, Pi.zero_apply] at h1 h2 ⊢
@@ -369,12 +370,12 @@ private theorem bilin_root_root_eq_zero_of_add_ne_zero (hH : 2 ≤ Module.finran
       exact hkill (root_add_eq_zero_impossible hsum') (h2ne hsum) (h2neg hsum) he₁ he₂
     have hcyc := hB.cyclic_eq_zero e₁ e₂ y
     rw [ht1, ht2, add_zero, add_zero] at hcyc
-    obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace α.1 (H.isNonZero_coe_root α) hne0 hmem hx
+    obtain ⟨c, rfl⟩ := exists_smul_of_mem_rootSpace α.val (H.isNonZero_coe_root α) hne0 hmem hx
     rw [B.smul_left, hcyc, mul_zero]
 
 private noncomputable def rootTriple (θ : H.root) :
-    { p : L × L // IsSl2Triple (coroot θ.1 : L) p.1 p.2 ∧
-        p.1 ∈ rootSpace H θ.1 ∧ p.2 ∈ rootSpace H (-θ.1) } :=
+    { p : L × L // IsSl2Triple (coroot θ.val : L) p.1 p.2 ∧
+        p.1 ∈ rootSpace H θ.val ∧ p.2 ∈ rootSpace H (-θ.val) } :=
   let hspec := Classical.choose_spec
     (exists_isSl2Triple_of_weight_isNonZero (H.isNonZero_coe_root θ))
   let espec := Classical.choose_spec hspec; let fspec := Classical.choose_spec espec
@@ -383,13 +384,13 @@ private noncomputable def rootTriple (θ : H.root) :
     fspec.2.1, fspec.2.2⟩
 
 private noncomputable def rootκ (θ : H.root) : K :=
-  killingForm K L (rootTriple θ).1.1 (rootTriple θ).1.2
+  killingForm K L (rootTriple θ).val.1 (rootTriple θ).val.2
 
 private theorem coroot_eq_κ_smul (θ : H.root) :
-    coroot θ.1 = rootκ (H := H) θ • (cartanEquivDual H).symm θ.1 :=
-  Subtype.ext <| (rootTriple θ).2.1.lie_e_f.symm.trans <|
+    coroot θ.val = rootκ (H := H) θ • (cartanEquivDual H).symm θ.val :=
+  Subtype.ext <| (rootTriple θ).property.1.lie_e_f.symm.trans <|
     lie_eq_killingForm_smul_of_mem_rootSpace_of_mem_rootSpace_neg
-      (rootTriple θ).2.2.1 (rootTriple θ).2.2.2
+      (rootTriple θ).property.2.1 (rootTriple θ).property.2.2
 
 private theorem rootκ_ne_zero (θ : H.root) : rootκ (H := H) θ ≠ 0 := fun h0 ↦ by
   have hc := coroot_eq_κ_smul (H := H) θ; rw [h0, zero_smul] at hc
@@ -397,88 +398,92 @@ private theorem rootκ_ne_zero (θ : H.root) : rootκ (H := H) θ ≠ 0 := fun h
   rw [hc, map_zero] at h2; exact two_ne_zero h2.symm
 
 private theorem traceForm_cartanEquivDual_symm (θ : H.root) (h : H) :
-    traceForm K H L ((cartanEquivDual H).symm θ.1) h = θ.1 h := by
-  have h1 : traceForm K H L (coroot θ.1) h =
-      rootκ (H := H) θ * traceForm K H L ((cartanEquivDual H).symm θ.1) h := by
+    traceForm K H L ((cartanEquivDual H).symm θ.val) h = θ.val h := by
+  have h1 : traceForm K H L (coroot θ.val) h =
+      rootκ (H := H) θ * traceForm K H L ((cartanEquivDual H).symm θ.val) h := by
     rw [coroot_eq_κ_smul (H := H) θ, LinearMap.BilinForm.smul_left]
-  have h2 : traceForm K H L (coroot θ.1) h =
-      (2 : K) * (θ.1 ((cartanEquivDual H).symm θ.1))⁻¹ * θ.1 h := by
-    simpa [smul_eq_mul, mul_assoc] using traceForm_coroot θ.1 h
-  have h3 : (2 : K) = rootκ (H := H) θ * θ.1 ((cartanEquivDual H).symm θ.1) := by
+  have h2 : traceForm K H L (coroot θ.val) h =
+      (2 : K) * (θ.val ((cartanEquivDual H).symm θ.val))⁻¹ * θ.val h := by
+    simpa [smul_eq_mul, mul_assoc] using traceForm_coroot θ.val h
+  have h3 : (2 : K) = rootκ (H := H) θ * θ.val ((cartanEquivDual H).symm θ.val) := by
     have h4 := root_apply_coroot (H.isNonZero_coe_root θ)
     rw [coroot_eq_κ_smul (H := H) θ, map_smul, smul_eq_mul] at h4; exact h4.symm
-  have hκ2 : rootκ (H := H) θ = (2 : K) * (θ.1 ((cartanEquivDual H).symm θ.1))⁻¹ := by
+  have hκ2 : rootκ (H := H) θ = (2 : K) * (θ.val ((cartanEquivDual H).symm θ.val))⁻¹ := by
     rw [h3, mul_assoc, mul_inv_cancel₀ (root_apply_cartanEquivDual_symm_ne_zero
       (H.isNonZero_coe_root θ)), mul_one]
   rw [← hκ2] at h2; exact mul_left_cancel₀ (rootκ_ne_zero (H := H) θ) (h1.symm.trans h2)
 
 private theorem killingForm_coroot_cartan (θ : H.root) (h : H) :
-    killingForm K L (coroot θ.1 : L) (h : L) = rootκ (H := H) θ * θ.1 h := by
-  have hr := LinearMap.BilinForm.congr_fun (restrict_killingForm K L H) (coroot θ.1) h
+    killingForm K L (coroot θ.val : L) (h : L) = rootκ (H := H) θ * θ.val h := by
+  have hr := LinearMap.BilinForm.congr_fun (restrict_killingForm K L H) (coroot θ.val) h
   rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] at hr
   rw [hr, coroot_eq_κ_smul (H := H) θ, LinearMap.BilinForm.smul_left,
     traceForm_cartanEquivDual_symm]
 
 private noncomputable def rootCoeff (B : LinearMap.BilinForm K L) (θ : H.root) : K :=
-  B (rootTriple θ).1.1 (rootTriple θ).1.2 / rootκ (H := H) θ
+  B (rootTriple θ).val.1 (rootTriple θ).val.2 / rootκ (H := H) θ
 
 private theorem bilin_coroot_cartan {B : LinearMap.BilinForm K L}
     (hB : B.IsCommutativeTwoCocycle) (θ : H.root) (h : H) :
-    B (coroot θ.1 : L) (h : L) =
-      -(2 * rootCoeff (H := H) B θ) * killingForm K L (coroot θ.1 : L) (h : L) := by
-  have hcyc := hB.cyclic_eq_zero (rootTriple θ).1.1 (rootTriple θ).1.2 (h : L)
-  have hef : ⁅(rootTriple θ).1.1, (rootTriple θ).1.2⁆ = (coroot θ.1 : L) :=
-    (rootTriple θ).2.1.lie_e_f
-  have hfe : ⁅(rootTriple θ).1.2, (h : L)⁆ = θ.1 h • (rootTriple θ).1.2 := by
-    rw [← lie_skew _ (h : L), show ⁅(h : L), (rootTriple θ).1.2⁆ =
-        (-θ.1) h • (rootTriple θ).1.2 from lie_eq_smul_of_mem_rootSpace (rootTriple θ).2.2.2 h,
+    B (coroot θ.val : L) (h : L) =
+      -(2 * rootCoeff (H := H) B θ) * killingForm K L (coroot θ.val : L) (h : L) := by
+  have hcyc := hB.cyclic_eq_zero (rootTriple θ).val.1 (rootTriple θ).val.2 (h : L)
+  have hef : ⁅(rootTriple θ).val.1, (rootTriple θ).val.2⁆ = (coroot θ.val : L) :=
+    (rootTriple θ).property.1.lie_e_f
+  have hfe : ⁅(rootTriple θ).val.2, (h : L)⁆ = θ.val h • (rootTriple θ).val.2 := by
+    rw [← lie_skew _ (h : L), show ⁅(h : L), (rootTriple θ).val.2⁆ =
+        (-θ.val) h • (rootTriple θ).val.2 from
+          lie_eq_smul_of_mem_rootSpace (rootTriple θ).property.2.2 h,
       Weight.coe_neg, Pi.neg_apply, neg_smul, neg_neg]
-  have hhe : ⁅(h : L), (rootTriple θ).1.1⁆ = θ.1 h • (rootTriple θ).1.1 :=
-    lie_eq_smul_of_mem_rootSpace (rootTriple θ).2.2.1 h
-  rw [hef, hfe, hhe, B.smul_left, B.smul_left, hB.symm_eq (rootTriple θ).1.2 _] at hcyc
+  have hhe : ⁅(h : L), (rootTriple θ).val.1⁆ = θ.val h • (rootTriple θ).val.1 :=
+    lie_eq_smul_of_mem_rootSpace (rootTriple θ).property.2.1 h
+  rw [hef, hfe, hhe, B.smul_left, B.smul_left, hB.symm_eq (rootTriple θ).val.2 _] at hcyc
   rw [killingForm_coroot_cartan θ h]
   have hκ := rootκ_ne_zero (H := H) θ
   dsimp only [rootCoeff]; field_simp [hκ] at hcyc ⊢; linear_combination hcyc
 
 private theorem rootCoeff_eq_of_killingForm_coroot_ne_zero {B : LinearMap.BilinForm K L}
     (hB : B.IsCommutativeTwoCocycle) {θ η : H.root}
-    (hne : killingForm K L (coroot θ.1 : L) (coroot η.1 : L) ≠ 0) :
+    (hne : killingForm K L (coroot θ.val : L) (coroot η.val : L) ≠ 0) :
     rootCoeff (H := H) B θ = rootCoeff (H := H) B η := by
-  have h1 := bilin_coroot_cartan hB θ (coroot η.1)
-  have h2 := bilin_coroot_cartan hB η (coroot θ.1)
-  rw [hB.symm_eq (coroot η.1 : L) (coroot θ.1 : L),
-    traceForm_comm K L L (coroot η.1 : L) (coroot θ.1 : L)] at h2
+  have h1 := bilin_coroot_cartan hB θ (coroot η.val)
+  have h2 := bilin_coroot_cartan hB η (coroot θ.val)
+  rw [hB.symm_eq (coroot η.val : L) (coroot θ.val : L),
+    traceForm_comm K L L (coroot η.val : L) (coroot θ.val : L)] at h2
   have h4 := mul_right_cancel₀ hne (h1.symm.trans h2)
   linear_combination -h4 / 2
 
 private theorem rootCoeff_sum_eq_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) (β : H.root) :
-    ∃ α γ : H.root, ((α : Weight K H L) : H → K) + γ.1 = β.1 ∧
+    ∃ α γ : H.root, ((α : Weight K H L) : H → K) + γ.val = β.val ∧
       rootCoeff (H := H) B β + rootCoeff (H := H) B α + rootCoeff (H := H) B γ = 0 := by
   obtain ⟨α, γ, _, _, hsum, hlie⟩ := exists_rootSpace_lie_ne_zero_of_two_le_finrank_cartan hH β
-  let e : H.root → L := fun θ ↦ (rootTriple (H := H) θ).1.1
-  let f : H.root → L := fun θ ↦ (rootTriple (H := H) θ).1.2
-  obtain ⟨hmem, hne0⟩ := hlie (rootTriple (H := H) α).2.2.1 (rootTriple (H := H) α).2.1.e_ne_zero
-    (rootTriple (H := H) γ).2.2.1 (rootTriple (H := H) γ).2.1.e_ne_zero
-  obtain ⟨s, hs⟩ := exists_smul_of_mem_rootSpace β.1 (H.isNonZero_coe_root β)
-    (rootTriple (H := H) β).2.1.e_ne_zero (rootTriple (H := H) β).2.2.1 hmem
+  let e : H.root → L := fun θ ↦ (rootTriple (H := H) θ).val.1
+  let f : H.root → L := fun θ ↦ (rootTriple (H := H) θ).val.2
+  obtain ⟨hmem, hne0⟩ := hlie
+    (rootTriple (H := H) α).property.2.1 (rootTriple (H := H) α).property.1.e_ne_zero
+    (rootTriple (H := H) γ).property.2.1 (rootTriple (H := H) γ).property.1.e_ne_zero
+  obtain ⟨s, hs⟩ := exists_smul_of_mem_rootSpace β.val (H.isNonZero_coe_root β)
+    (rootTriple (H := H) β).property.1.e_ne_zero (rootTriple (H := H) β).property.2.1 hmem
   have hs0 : s ≠ 0 := fun h ↦ hne0 (by rw [← hs, h, zero_smul])
-  have hgf_mem : ⁅e γ, f β⁆ ∈ rootSpace H (-α.1) := by
-    rw [← show (γ.1 : H → K) + -(β.1 : H → K) = -(α.1 : H → K) from funext fun h ↦ by
+  have hgf_mem : ⁅e γ, f β⁆ ∈ rootSpace H (-α.val) := by
+    rw [← show (γ.val : H → K) + -(β.val : H → K) = -(α.val : H → K) from funext fun h ↦ by
       have := congrFun hsum h; simp only [Pi.add_apply, Pi.neg_apply] at this ⊢
       linear_combination this]
-    exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L (γ.1 : H → K) (-(β.1 : H → K))
-      (rootTriple (H := H) γ).2.2.1 (rootTriple (H := H) β).2.2.2
-  have hfa_mem : ⁅f β, e α⁆ ∈ rootSpace H (-γ.1) := by
-    rw [← show -(β.1 : H → K) + (α.1 : H → K) = -(γ.1 : H → K) from funext fun h ↦ by
+    exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L
+      (γ.val : H → K) (-(β.val : H → K))
+      (rootTriple (H := H) γ).property.2.1 (rootTriple (H := H) β).property.2.2
+  have hfa_mem : ⁅f β, e α⁆ ∈ rootSpace H (-γ.val) := by
+    rw [← show -(β.val : H → K) + (α.val : H → K) = -(γ.val : H → K) from funext fun h ↦ by
       have := congrFun hsum h; simp only [Pi.add_apply, Pi.neg_apply] at this ⊢
       linear_combination this]
-    exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L (-(β.1 : H → K)) (α.1 : H → K)
-      (rootTriple (H := H) β).2.2.2 (rootTriple (H := H) α).2.2.1
-  obtain ⟨u, hu⟩ := exists_smul_of_mem_rootSpace (-α.1) (H.isNonZero_coe_root α).neg
-    (rootTriple (H := H) α).2.1.f_ne_zero (rootTriple (H := H) α).2.2.2 hgf_mem
-  obtain ⟨v, hv⟩ := exists_smul_of_mem_rootSpace (-γ.1) (H.isNonZero_coe_root γ).neg
-    (rootTriple (H := H) γ).2.1.f_ne_zero (rootTriple (H := H) γ).2.2.2 hfa_mem
+    exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L
+      (-(β.val : H → K)) (α.val : H → K)
+      (rootTriple (H := H) β).property.2.2 (rootTriple (H := H) α).property.2.1
+  obtain ⟨u, hu⟩ := exists_smul_of_mem_rootSpace (-α.val) (H.isNonZero_coe_root α).neg
+    (rootTriple (H := H) α).property.1.f_ne_zero (rootTriple (H := H) α).property.2.2 hgf_mem
+  obtain ⟨v, hv⟩ := exists_smul_of_mem_rootSpace (-γ.val) (H.isNonZero_coe_root γ).neg
+    (rootTriple (H := H) γ).property.1.f_ne_zero (rootTriple (H := H) γ).property.2.2 hfa_mem
   have hκ_rhs : killingForm K L ⁅e α, e γ⁆ (f β) = s * rootκ (H := H) β := by
     rw [← hs, (killingForm K L).smul_left]; rfl
   have hu_eq : u * rootκ (H := H) α = s * rootκ (H := H) β := by
@@ -503,14 +508,14 @@ private theorem rootCoeff_eq_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) (β : H.root) :
     rootCoeff (H := H) B β = 0 := by
   obtain ⟨α, γ, hsum, hcsum⟩ := rootCoeff_sum_eq_zero hH hB β
-  let t : H.root → H := fun θ ↦ (cartanEquivDual H).symm θ.1
+  let t : H.root → H := fun θ ↦ (cartanEquivDual H).symm θ.val
   have ht_sum : t β = t α + t γ := by
-    have hlin : (β.1 : Module.Dual K H) = α.1 + γ.1 := by ext h; exact (congrFun hsum h).symm
+    have hlin : (β.val : Module.Dual K H) = α.val + γ.val := by ext h; exact (congrFun hsum h).symm
     simp only [t, hlin, map_add]
-  have hpair_eq : ∀ θ η : H.root, killingForm K L (coroot θ.1 : L) (coroot η.1 : L) =
+  have hpair_eq : ∀ θ η : H.root, killingForm K L (coroot θ.val : L) (coroot η.val : L) =
       rootκ (H := H) θ * rootκ (H := H) η * traceForm K H L (t θ) (t η) := fun θ η ↦ by
-    rw [killingForm_coroot_cartan θ (coroot η.1), coroot_eq_κ_smul (H := H) η, map_smul,
-      smul_eq_mul, ← traceForm_cartanEquivDual_symm θ ((cartanEquivDual H).symm η.1)]
+    rw [killingForm_coroot_cartan θ (coroot η.val), coroot_eq_κ_smul (H := H) η, map_smul,
+      smul_eq_mul, ← traceForm_cartanEquivDual_symm θ ((cartanEquivDual H).symm η.val)]
     simp only [t]; ring
   have hdiag : ∀ θ : H.root, traceForm K H L (t θ) (t θ) ≠ 0 := fun θ ↦ by
     rw [traceForm_cartanEquivDual_symm]
@@ -541,15 +546,15 @@ private theorem rootCoeff_eq_zero (hH : 2 ≤ Module.finrank K H)
 
 private theorem bilin_root_neg_root_eq_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) (β : H.root)
-    {x y : L} (hx : x ∈ rootSpace H β.1) (hy : y ∈ rootSpace H (-β.1)) : B x y = 0 := by
+    {x y : L} (hx : x ∈ rootSpace H β.val) (hy : y ∈ rootSpace H (-β.val)) : B x y = 0 := by
   have hc := rootCoeff_eq_zero hH (B := B) hB β
   dsimp only [rootCoeff] at hc
-  have hBef : B (rootTriple (H := H) β).1.1 (rootTriple (H := H) β).1.2 = 0 :=
+  have hBef : B (rootTriple (H := H) β).val.1 (rootTriple (H := H) β).val.2 = 0 :=
     (div_eq_zero_iff.mp hc).resolve_right (rootκ_ne_zero (H := H) β)
-  obtain ⟨a, rfl⟩ := exists_smul_of_mem_rootSpace β.1 (H.isNonZero_coe_root β)
-    (rootTriple (H := H) β).2.1.e_ne_zero (rootTriple (H := H) β).2.2.1 hx
-  obtain ⟨b, rfl⟩ := exists_smul_of_mem_rootSpace (-β.1) (H.isNonZero_coe_root β).neg
-    (rootTriple (H := H) β).2.1.f_ne_zero (rootTriple (H := H) β).2.2.2 hy
+  obtain ⟨a, rfl⟩ := exists_smul_of_mem_rootSpace β.val (H.isNonZero_coe_root β)
+    (rootTriple (H := H) β).property.1.e_ne_zero (rootTriple (H := H) β).property.2.1 hx
+  obtain ⟨b, rfl⟩ := exists_smul_of_mem_rootSpace (-β.val) (H.isNonZero_coe_root β).neg
+    (rootTriple (H := H) β).property.1.f_ne_zero (rootTriple (H := H) β).property.2.2 hy
   rw [B.smul_left, B.smul_right, hBef, mul_zero, mul_zero]
 
 private theorem bilin_cartan_cartan_eq_zero (hH : 2 ≤ Module.finrank K H)
@@ -571,7 +576,7 @@ private theorem bilin_cartan_cartan_eq_zero (hH : 2 ≤ Module.finrank K H)
 
 private theorem bilin_root_root_eq_zero (hH : 2 ≤ Module.finrank K H)
     {B : LinearMap.BilinForm K L} (hB : B.IsCommutativeTwoCocycle) (α γ : H.root)
-    {x y : L} (hx : x ∈ rootSpace H α.1) (hy : y ∈ rootSpace H γ.1) : B x y = 0 := by
+    {x y : L} (hx : x ∈ rootSpace H α.val) (hy : y ∈ rootSpace H γ.val) : B x y = 0 := by
   by_cases hneg : α = -γ
   · rw [hneg, val_neg_root] at hx; rw [hB.symm_eq]
     exact bilin_root_neg_root_eq_zero hH hB γ hy hx
@@ -589,7 +594,7 @@ theorem eq_zero_of_isCommutativeTwoCocycle_of_two_le_finrank_cartan
       H))
     simpa [LieSubmodule.sup_toSubmodule, LieSubmodule.iSup_toSubmodule] using h1
   have hright : ∀ x : L, (∀ h : H, B x (h : L) = 0) →
-      (∀ α : H.root, ∀ y ∈ rootSpace H α.1, B x y = 0) → B x = 0 := fun x hxH hxR ↦ by
+      (∀ α : H.root, ∀ y ∈ rootSpace H α.val, B x y = 0) → B x = 0 := fun x hxH hxR ↦ by
     rw [← LinearMap.ker_eq_top, ← top_le_iff, ← htop]
     exact sup_le (fun z hz ↦ LinearMap.mem_ker.mpr (hxH ⟨z, hz⟩)) (iSup_le fun α ↦ iSup_le fun hα
       z hz ↦ LinearMap.mem_ker.mpr (hxR ⟨α, by simpa [LieSubalgebra.root] using hα⟩ z hz))

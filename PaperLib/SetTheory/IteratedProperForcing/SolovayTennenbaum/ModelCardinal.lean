@@ -54,9 +54,9 @@ theorem IsZFModel.stSuccLimit_of_isInnerModelCardinal (hZF : M.IsZFModel) {κ : 
   have hγM : γ.toZFSet ∈ M := hZF.stToZFSet_mm_ofle (hκEq ▸ le_of_lt (lt_add_one γ)) hκ.1
   have hωM : Ordinal.omega0.toZFSet ∈ M := hZF.stOmg0_toZFSet_mem
   let f := (κ.toZFSet.prod γ.toZFSet).sep (fun p ↦ p = ZFSet.pair γ.toZFSet ∅ ∨
-    (∃ u : M, u.1 ∈ Ordinal.omega0.toZFSet ∧ ∃ s : M, s.1 = insert u.1 u.1 ∧
-      p = ZFSet.pair u.1 s.1) ∨
-    (∃ u : M, u.1 ∈ γ.toZFSet ∧ u.1 ∉ Ordinal.omega0.toZFSet ∧ p = ZFSet.pair u.1 u.1))
+    (∃ u : M, u.val ∈ Ordinal.omega0.toZFSet ∧ ∃ s : M, s.val = insert u.val u.val ∧
+      p = ZFSet.pair u.val s.val) ∨
+    (∃ u : M, u.val ∈ γ.toZFSet ∧ u.val ∉ Ordinal.omega0.toZFSet ∧ p = ZFSet.pair u.val u.val))
   have hfM : f ∈ M := (StDef.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     exact or_congr_left (by simp [Subtype.ext_iff])) <|
@@ -151,22 +151,23 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       (a₁ ∈ a₂ ∨ a₁ ∈ b₂) ∧ (b₁ ∈ a₂ ∨ b₁ ∈ b₂)
     let glt : ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → Prop := fun a₁ b₁ a₂ b₂ ↦
       mlt a₁ b₁ a₂ b₂ ∨ (¬ mlt a₁ b₁ a₂ b₂ ∧ ¬ mlt a₂ b₂ a₁ b₁ ∧ (a₁ ∈ a₂ ∨ (a₁ = a₂ ∧ b₁ ∈ b₂)))
-    have hkp : M.StDef 5 (fun xs ↦ (xs 4).1 = ZFSet.pair (ZFSet.pair (xs 0).1 (xs 1).1)
-        (ZFSet.pair (xs 2).1 (xs 3).1)) :=
+    have hkp : M.StDef 5 (fun xs ↦ (xs 4).val = ZFSet.pair (ZFSet.pair (xs 0).val (xs 1).val)
+        (ZFSet.pair (xs 2).val (xs 3).val)) :=
       StDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun h ↦ ⟨⟨_, hrud.pair_mem (xs 0).2 (xs 1).2⟩,
-            ⟨_, hrud.pair_mem (xs 2).2 (xs 3).2⟩, rfl, rfl, h⟩,
+        exact ⟨fun h ↦ ⟨⟨_, hrud.pair_mem (xs 0).property (xs 1).property⟩,
+            ⟨_, hrud.pair_mem (xs 2).property (xs 3).property⟩, rfl, rfl, h⟩,
           fun ⟨_, _, h1, h2, h3⟩ ↦ by rw [h3, h1, h2]⟩) <|
       StDef.ex (StDef.ex (((isDef_isPair htr).relabel ![2, 3, 1]).and
         (((isDef_isPair htr).relabel ![4, 5, 0]).and ((isDef_isPair htr).relabel ![1, 0, 6]))))
-    let R := (P.prod P).sep (fun q ↦ ∃ a₁ b₁ a₂ b₂ : M, a₁.1 ∈ κ.toZFSet ∧ b₁.1 ∈ κ.toZFSet ∧
-      a₂.1 ∈ κ.toZFSet ∧ b₂.1 ∈ κ.toZFSet ∧
-      q = ZFSet.pair (ZFSet.pair a₁.1 b₁.1) (ZFSet.pair a₂.1 b₂.1) ∧ glt a₁.1 b₁.1 a₂.1 b₂.1)
+    let R := (P.prod P).sep (fun q ↦ ∃ a₁ b₁ a₂ b₂ : M, a₁.val ∈ κ.toZFSet ∧ b₁.val ∈ κ.toZFSet ∧
+      a₂.val ∈ κ.toZFSet ∧ b₂.val ∈ κ.toZFSet ∧
+      q = ZFSet.pair (ZFSet.pair a₁.val b₁.val) (ZFSet.pair a₂.val b₂.val) ∧
+          glt a₁.val b₁.val a₂.val b₂.val)
     have hRM : R ∈ M := by
-      have hmlt : M.StDef 4 (fun xs ↦ mlt (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      have hmlt : M.StDef 4 (fun xs ↦ mlt (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
         ((StDef.of_mem 0 2).or (StDef.of_mem 0 3)).and ((StDef.of_mem 1 2).or (StDef.of_mem 1 3))
-      have hglt : M.StDef 4 (fun xs ↦ glt (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      have hglt : M.StDef 4 (fun xs ↦ glt (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
         StDef.congr (fun xs ↦ by simp [glt, Function.comp_apply, Subtype.ext_iff]) <|
         hmlt.or (hmlt.not.and ((hmlt.relabel ![2, 3, 0, 1]).not.and
           ((StDef.of_mem 0 2).or ((StDef.of_eq 0 2).and (StDef.of_mem 1 3)))))
@@ -192,9 +193,10 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       by rw [← Ordinal.toZFSet_mem_toZFSet_iff,
         ((ZFSet.isOrdinal_toZFSet κ).mem hu).toZFSet_rank_eq,
         ((ZFSet.isOrdinal_toZFSet κ).mem hv).toZFSet_rank_eq]
-    have hRiff : ∀ p₁ p₂ : P, ZFSet.pair p₁.1 p₂.1 ∈ R ↔ key p₁.1 < key p₂.1 := fun p₁ p₂ ↦ by
-      obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := ZFSet.mem_prod.mp p₁.2
-      obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := ZFSet.mem_prod.mp p₂.2
+    have hRiff : ∀ p₁ p₂ : P, ZFSet.pair p₁.val p₂.val ∈ R ↔ key p₁.val < key p₂.val :=
+        fun p₁ p₂ ↦ by
+      obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := ZFSet.mem_prod.mp p₁.property
+      obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := ZFSet.mem_prod.mp p₂.property
       have hmlt_iff : ∀ x₁ y₁ x₂ y₂, x₁ ∈ κ.toZFSet → y₁ ∈ κ.toZFSet → x₂ ∈ κ.toZFSet →
           y₂ ∈ κ.toZFSet → (mlt x₁ y₁ x₂ y₂ ↔ max x₁.rank y₁.rank < max x₂.rank y₂.rank) :=
         fun x₁ y₁ x₂ y₂ hx₁ hy₁ hx₂ hy₂ ↦ by
@@ -213,23 +215,25 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       exact ⟨fun ⟨_, _, _, _, _, _, _, _, _, hpeq, hg⟩ ↦
         let ⟨e1, e2⟩ := ZFSet.pair_injective hpeq
         let ⟨ea1, eb1⟩ := ZFSet.pair_injective e1; let ⟨ea2, eb2⟩ := ZFSet.pair_injective e2
-        ea1 ▸ eb1 ▸ ea2 ▸ eb2 ▸ hg, fun hg ↦ ⟨ZFSet.pair_mem_prod.mpr ⟨hp₁ ▸ p₁.2, hp₂ ▸ p₂.2⟩,
+        ea1 ▸ eb1 ▸ ea2 ▸ eb2 ▸ hg, fun hg ↦ ⟨ZFSet.pair_mem_prod.mpr ⟨hp₁ ▸ p₁.property, hp₂ ▸
+            p₂.property⟩,
         ⟨a₁, htr.mem_of_mem hκ.1 ha₁⟩, ⟨b₁, htr.mem_of_mem hκ.1 hb₁⟩,
         ⟨a₂, htr.mem_of_mem hκ.1 ha₂⟩, ⟨b₂, htr.mem_of_mem hκ.1 hb₂⟩,
         ha₁, hb₁, ha₂, hb₂, rfl, hg⟩⟩
-    have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ ZFSet.pair p₁.1 p₂.1 ∈ R) :=
+    have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ ZFSet.pair p₁.val p₂.val ∈ R) :=
       @IsWellOrder.mk _ _ ⟨fun p₁ p₂ h1 h2 ↦ Subtype.ext <| by
-        have hEq : key p₁.1 = key p₂.1 := le_antisymm
+        have hEq : key p₁.val = key p₂.val := le_antisymm
           (not_lt.mp fun h ↦ h2 ((hRiff p₂ p₁).mpr h)) (not_lt.mp fun h ↦ h1 ((hRiff p₁ p₂).mpr h))
-        obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := ZFSet.mem_prod.mp p₁.2
-        obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := ZFSet.mem_prod.mp p₂.2; rw [hp₁, hp₂, hkey, hkey] at hEq
+        obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := ZFSet.mem_prod.mp p₁.property
+        obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ :=
+            ZFSet.mem_prod.mp p₂.property; rw [hp₁, hp₂, hkey, hkey] at hEq
         have haEq : a₁.rank = a₂.rank := congrArg (fun t ↦ (ofLex (ofLex t).2).1) hEq
         have hbEq : b₁.rank = b₂.rank := congrArg (fun t ↦ (ofLex (ofLex t).2).2) hEq
         rw [hp₁, hp₂, ← ((ZFSet.isOrdinal_toZFSet κ).mem ha₁).toZFSet_rank_eq,
           ← ((ZFSet.isOrdinal_toZFSet κ).mem ha₂).toZFSet_rank_eq,
           ← ((ZFSet.isOrdinal_toZFSet κ).mem hb₁).toZFSet_rank_eq,
           ← ((ZFSet.isOrdinal_toZFSet κ).mem hb₂).toZFSet_rank_eq, haEq, hbEq]⟩
-        (Subrelation.wf (r := InvImage (· < ·) (fun p : P ↦ key p.1))
+        (Subrelation.wf (r := InvImage (· < ·) (fun p : P ↦ key p.val))
           (fun h ↦ (hRiff _ _).mp h) (InvImage.wf _ wellFounded_lt))
     obtain ⟨ξ, hξM, e, heM, he⟩ := hZF.stExst_ord_relIso hPM hRM hwo
     have hξle : ξ ≤ κ := by
@@ -267,13 +271,16 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
           rw [← Cardinal.lift_le.{u + 1}, Cardinal.lift_mul, ← ZFSet.cardinalMk_coe_sort,
             ← ZFSet.cardinalMk_coe_sort]
           simpa only [Cardinal.mk_prod, Cardinal.lift_id] using Cardinal.mk_le_of_injective
-            (f := fun u : κ.toZFSet ↦ ((⟨(heDom u.1 u.2).choose, (heDom u.1 u.2).choose_spec.1⟩,
-              ⟨(heDom u.1 u.2).choose_spec.2.choose,
-                (heDom u.1 u.2).choose_spec.2.choose_spec.1⟩) : δ.toZFSet × δ.toZFSet))
-            fun u₁ u₂ hEq ↦ Subtype.ext <| he.isZFBijection.2.1 u₁.1 (htrξ u₁.2) u₂.1 (htrξ u₂.2)
-              _ (heDom u₁.1 u₁.2).choose_spec.2.choose_spec.2
-              ((congrArg₂ ZFSet.pair (congrArg (fun t ↦ t.1.1) hEq)
-                (congrArg (fun t ↦ t.2.1) hEq)) ▸ (heDom u₂.1 u₂.2).choose_spec.2.choose_spec.2)
+            (f := fun u : κ.toZFSet ↦ ((⟨(heDom u.val u.property).choose,
+                (heDom u.val u.property).choose_spec.1⟩,
+              ⟨(heDom u.val u.property).choose_spec.2.choose,
+                (heDom u.val u.property).choose_spec.2.choose_spec.1⟩) : δ.toZFSet × δ.toZFSet))
+            fun u₁ u₂ hEq ↦ Subtype.ext <| he.isZFBijection.2.1 u₁.val (htrξ u₁.property) u₂.val
+                (htrξ u₂.property)
+              _ (heDom u₁.val u₁.property).choose_spec.2.choose_spec.2
+              ((congrArg₂ ZFSet.pair (congrArg (fun t ↦ t.1.val) hEq)
+                (congrArg (fun t ↦ t.2.val) hEq)) ▸
+                    (heDom u₂.val u₂.property).choose_spec.2.choose_spec.2)
         exact (hle.trans_lt (Cardinal.mul_lt_aleph0 hδf hδf)).not_ge
           (by simpa using Ordinal.card_le_card hω : ℵ₀ ≤ κ.toZFSet.card)
       · obtain ⟨θ, hθδ, hθC, g, hgM, hg⟩ := hZF.exists_isInnerModelCardinal_bij_ord hδM
@@ -289,10 +296,10 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
         have hπθ : ZFSet.IsZFInjection (θ.toZFSet.prod θ.toZFSet) θ.toZFSet πθ :=
           (ZFSet.isZFBijection_funcInv heθ).isZFInjection
         let F := (κ.toZFSet.prod θ.toZFSet).sep fun p ↦ ∃ u x y a b w q1 q2 : M,
-          u.1 ∈ κ.toZFSet ∧ x.1 ∈ δ.toZFSet ∧ y.1 ∈ δ.toZFSet ∧ a.1 ∈ θ.toZFSet ∧
-          b.1 ∈ θ.toZFSet ∧ q1.1 = ZFSet.pair x.1 y.1 ∧ q2.1 = ZFSet.pair a.1 b.1 ∧
-          ZFSet.pair u.1 q1.1 ∈ e ∧ ZFSet.pair a.1 x.1 ∈ g ∧ ZFSet.pair b.1 y.1 ∈ g ∧
-          ZFSet.pair q2.1 w.1 ∈ πθ ∧ p = ZFSet.pair u.1 w.1
+          u.val ∈ κ.toZFSet ∧ x.val ∈ δ.toZFSet ∧ y.val ∈ δ.toZFSet ∧ a.val ∈ θ.toZFSet ∧
+          b.val ∈ θ.toZFSet ∧ q1.val = ZFSet.pair x.val y.val ∧ q2.val = ZFSet.pair a.val b.val ∧
+          ZFSet.pair u.val q1.val ∈ e ∧ ZFSet.pair a.val x.val ∈ g ∧ ZFSet.pair b.val y.val ∈ g ∧
+          ZFSet.pair q2.val w.val ∈ πθ ∧ p = ZFSet.pair u.val w.val
         have hFM : F ∈ M := (StDef.congr (fun xs ↦ by simp [Function.comp_apply]) <|
           StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex <|
             (StDef.of_mem_const 7 ⟨_, hκ.1⟩).and <| (StDef.of_mem_const 6 ⟨_, hδM⟩).and <|
@@ -322,8 +329,8 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
           obtain ⟨eu, ew⟩ := ZFSet.pair_injective hp
           obtain ⟨ex, ey⟩ := ZFSet.pair_injective
             (hq1.symm.trans ((he.2.1.2 u (htrξ hu)).unique (eu ▸ huq) huxy))
-          have ha'Eq : a'.1 = a := hg.2.1 a'.1 ha' a ha x (ex ▸ hax') hax
-          have hb'Eq : b'.1 = b := hg.2.1 b'.1 hb' b hb y (ey ▸ hby') hby
+          have ha'Eq : a'.val = a := hg.2.1 a'.val ha' a ha x (ex ▸ hax') hax
+          have hb'Eq : b'.val = b := hg.2.1 b'.val hb' b hb y (ey ▸ hby') hby
           rw [hq2, ha'Eq, hb'Eq] at hqw'
           exact ew.trans ((hπθ.1.2 _ (ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩)).unique hqw' habw)
         · obtain ⟨_, u₁, x₁, y₁, a₁, b₁, _, _, _, hu₁, _, _, ha₁, hb₁, hq1₁, hq2₁, he₁, hg1x, hg1y,
@@ -336,22 +343,22 @@ theorem IsZFModel.exists_godelPairing (hZF : M.IsZFModel) {κ : Ordinal.{u}}
             (hπθ.2 _ (hq2₁ ▸ ZFSet.pair_mem_prod.mpr ⟨ha₁, hb₁⟩) _
               (hq2₂ ▸ ZFSet.pair_mem_prod.mpr ⟨ha₂, hb₂⟩) _ hπ₁
               (ew₁.symm.trans ew₂ ▸ hπ₂)).trans hq2₂)
-          have hxEq : x₁.1 = x₂.1 := (hg.1.2 a₁.1 ha₁).unique hg1x (ea ▸ hg2x)
-          have hyEq : y₁.1 = y₂.1 := (hg.1.2 b₁.1 hb₁).unique hg1y (eb ▸ hg2y)
+          have hxEq : x₁.val = x₂.val := (hg.1.2 a₁.val ha₁).unique hg1x (ea ▸ hg2x)
+          have hyEq : y₁.val = y₂.val := (hg.1.2 b₁.val hb₁).unique hg1y (eb ▸ hg2y)
           rw [hq1₁, hxEq, hyEq, ← hq1₂] at he₁; rw [eu₁, eu₂]
-          exact he.isZFBijection.2.1 u₁.1 (htrξ hu₁) u₂.1 (htrξ hu₂) _ he₁ he₂
+          exact he.isZFBijection.2.1 u₁.val (htrξ hu₁) u₂.val (htrξ hu₂) _ he₁ he₂
     have hκle : κ ≤ ξ := by
       by_contra hlt
       have hξκ : ξ < κ := lt_of_not_ge hlt
       have h0κ : (∅ : ZFSet.{u}) ∈ κ.toZFSet :=
         Ordinal.toZFSet_zero ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.omega0_pos.trans_le hω)
       let emb := (κ.toZFSet.prod P).sep (fun p ↦ ∃ a : M,
-          a.1 ∈ κ.toZFSet ∧ p = ZFSet.pair a.1 (ZFSet.pair a.1 ∅))
+          a.val ∈ κ.toZFSet ∧ p = ZFSet.pair a.val (ZFSet.pair a.val ∅))
       have hembM : emb ∈ M :=
         (StDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]
-          exact ⟨fun ⟨a, ha, hp⟩ ↦ ⟨a, ⟨_, hrud.pair_mem a.2 hrud.empty_mem⟩, ha,
+          exact ⟨fun ⟨a, ha, hp⟩ ↦ ⟨a, ⟨_, hrud.pair_mem a.property hrud.empty_mem⟩, ha,
               ⟨⟨∅, hrud.empty_mem⟩, rfl, rfl⟩, hp⟩,
             fun ⟨a, q, ha, ⟨z, hz, hq⟩, hp⟩ ↦ ⟨a, ha, by rw [hp, hq, hz]⟩⟩) <|
           StDef.ex (StDef.ex ((StDef.of_mem_const 1 ⟨_, hκ.1⟩).and
@@ -471,13 +478,14 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
   let Ptot := M.powersetIn (lam.toZFSet.prod μ.toZFSet)
   have hPtotM : Ptot ∈ M := hZF.powersetIn_mem (hrud.prod_mem hlamCard.1 hμC.1)
   let Rinj := (γ.toZFSet.prod Ptot).sep fun p ↦ ∃ a c g : M,
-    a.1 ∈ γ.toZFSet ∧ ZFSet.pair a.1 c.1 ∈ f ∧ g.1 ∈ Ptot ∧ p = ZFSet.pair a.1 g.1 ∧
-    ZFSet.IsZFInjection (insert c.1 c.1) μ.toZFSet g.1
+    a.val ∈ γ.toZFSet ∧ ZFSet.pair a.val c.val ∈ f ∧ g.val ∈ Ptot ∧ p = ZFSet.pair a.val g.val ∧
+    ZFSet.IsZFInjection (insert c.val c.val) μ.toZFSet g.val
   have hRinjM : Rinj ∈ M :=
     (StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨a, c, g, h1, h2, h3, h4, h5⟩ ↦
-          ⟨a, c, g, ⟨insert c.1 c.1, hrud.insert_mem c.2 c.2⟩, h1, h2, h3, h4, rfl, h5⟩,
+          ⟨a, c, g, ⟨insert c.val c.val, hrud.insert_mem c.property c.property⟩, h1, h2, h3, h4,
+              rfl, h5⟩,
         fun ⟨a, c, g, _, h1, h2, h3, h4, hs, h5⟩ ↦ ⟨a, c, g, h1, h2, h3, h4, hs ▸ h5⟩⟩) <|
       StDef.ex (StDef.ex (StDef.ex (StDef.ex <|
         (StDef.of_mem_const 3 ⟨_, hγM⟩).and <| (stDef_pairMem_const htr ⟨f, hfM⟩ 3 2).and <|
@@ -502,26 +510,29 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
       ∃ c, ZFSet.pair a c ∈ f ∧ ZFSet.IsZFInjection (insert c c) μ.toZFSet g := fun a ha g hag ↦ by
     obtain ⟨_, a', c, g', _, ha'c, _, hpEq, hgInj⟩ := ZFSet.mem_sep.mp (hselR a g hag)
     obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective hpEq
-    exact ⟨c.1, ha'c, hgInj⟩
+    exact ⟨c.val, ha'c, hgInj⟩
   let Q := μ.toZFSet.prod μ.toZFSet
   have hQM : Q ∈ M := hrud.prod_mem hμC.1 hμC.1
   let Phi := (lam.toZFSet.prod Q).sep fun p ↦
-    ∃ b a c g u v : M, b.1 ∈ lam.toZFSet ∧ a.1 ∈ γ.toZFSet ∧ ZFSet.pair a.1 c.1 ∈ f ∧
-      (b.1 = c.1 ∨ b.1 ∈ c.1) ∧
-      (∀ a' c' : M, a'.1 ∈ a.1 → ZFSet.pair a'.1 c'.1 ∈ f → b.1 ≠ c'.1 ∧ b.1 ∉ c'.1) ∧
-      ZFSet.pair a.1 g.1 ∈ sel ∧ ZFSet.pair a.1 u.1 ∈ h ∧ ZFSet.pair b.1 v.1 ∈ g.1 ∧
-      p = ZFSet.pair b.1 (ZFSet.pair u.1 v.1)
+    ∃ b a c g u v : M, b.val ∈ lam.toZFSet ∧ a.val ∈ γ.toZFSet ∧ ZFSet.pair a.val c.val ∈ f ∧
+      (b.val = c.val ∨ b.val ∈ c.val) ∧
+      (∀ a' c' : M, a'.val ∈ a.val → ZFSet.pair a'.val c'.val ∈ f →
+          b.val ≠ c'.val ∧ b.val ∉ c'.val) ∧
+      ZFSet.pair a.val g.val ∈ sel ∧ ZFSet.pair a.val u.val ∈ h ∧ ZFSet.pair b.val v.val ∈ g.val ∧
+      p = ZFSet.pair b.val (ZFSet.pair u.val v.val)
   have hPhiM : Phi ∈ M := by
-    have hmin : M.StDef 2 (fun xs ↦ ∀ a' c' : M, a'.1 ∈ (xs 1).1 → ZFSet.pair a'.1 c'.1 ∈ f →
-        (xs 0).1 ≠ c'.1 ∧ (xs 0).1 ∉ c'.1) :=
+    have hmin : M.StDef 2 (fun xs ↦ ∀ a' c' : M, a'.val ∈ (xs 1).val →
+        ZFSet.pair a'.val c'.val ∈ f →
+        (xs 0).val ≠ c'.val ∧ (xs 0).val ∉ c'.val) :=
       StDef.congr (fun xs ↦ by simp [Subtype.ext_iff]) <|
       StDef.all (StDef.all ((StDef.of_mem 1 3).imp ((stDef_pairMem_const htr ⟨f, hfM⟩ 1 0).imp
         ((StDef.of_eq 2 0).not.and (StDef.of_mem 2 0).not))))
     have hp3 : M.StDef 4 (fun xs ↦
-        (xs 3).1 = ZFSet.pair (xs 0).1 (ZFSet.pair (xs 1).1 (xs 2).1)) :=
+        (xs 3).val = ZFSet.pair (xs 0).val (ZFSet.pair (xs 1).val (xs 2).val)) :=
       StDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun h ↦ ⟨⟨_, hrud.pair_mem (xs 1).2 (xs 2).2⟩, rfl, h⟩, fun ⟨_, q, h⟩ ↦ q ▸ h⟩) <|
+        exact ⟨fun h ↦ ⟨⟨_, hrud.pair_mem (xs 1).property
+            (xs 2).property⟩, rfl, h⟩, fun ⟨_, q, h⟩ ↦ q ▸ h⟩) <|
       StDef.ex (((isDef_isPair htr).relabel ![2, 3, 0]).and ((isDef_isPair htr).relabel ![1, 0, 4]))
     exact (StDef.congr (fun xs ↦ by simp [Function.comp_apply, Subtype.ext_iff]) <|
       StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex <|
@@ -549,14 +560,14 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
       have hbIns : b ∈ insert c c := ZFSet.mem_insert_iff.mpr hbc
       obtain ⟨v, hbv, _⟩ := hgInj.1.2 b hbIns
       have hvμ := (ZFSet.pair_mem_prod.mp (hgInj.1.1 hbv)).2
-      have hminξ : ∀ a' c' : M, a'.1 ∈ ξ.toZFSet → ZFSet.pair a'.1 c'.1 ∈ f →
-          b ≠ c'.1 ∧ b ∉ c'.1 := fun a' c' ha' ha'c' ↦
+      have hminξ : ∀ a' c' : M, a'.val ∈ ξ.toZFSet → ZFSet.pair a'.val c'.val ∈ f →
+          b ≠ c'.val ∧ b ∉ c'.val := fun a' c' ha' ha'c' ↦
         let ⟨η, hηξ, e⟩ := Ordinal.mem_toZFSet_iff.mp ha'
         let hc'l := (ZFSet.pair_mem_prod.mp (hff.1 ha'c')).2
         ⟨fun he ↦ WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
-          ⟨hηξ.trans hξγ, c'.1, hc'l, e ▸ ha'c', Or.inl he⟩ hηξ,
+          ⟨hηξ.trans hξγ, c'.val, hc'l, e ▸ ha'c', Or.inl he⟩ hηξ,
          fun hm ↦ WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
-          ⟨hηξ.trans hξγ, c'.1, hc'l, e ▸ ha'c', Or.inr hm⟩ hηξ⟩
+          ⟨hηξ.trans hξγ, c'.val, hc'l, e ▸ ha'c', Or.inr hm⟩ hηξ⟩
       refine ⟨ZFSet.pair u v, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr
           ⟨hb, ZFSet.pair_mem_prod.mpr ⟨huμ, hvμ⟩⟩,
         ⟨b, htr.mem_of_mem hlamCard.1 hb⟩, ⟨_, hZF.stToZFSet_mm_ofle hξγ.le hγM⟩,
@@ -566,7 +577,7 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
       obtain ⟨_, _, a', c'', g', _, _, _, ha', ha'c'', hbc'', hmin', hsel', ha'u', hb'v',
         hpEq⟩ := ZFSet.mem_sep.mp hq
       obtain ⟨hbEq, hqEq⟩ := ZFSet.pair_injective hpEq; rw [← hbEq] at hbc'' hmin' hb'v'
-      have haEq : a'.1 = ξ.toZFSet := by
+      have haEq : a'.val = ξ.toZFSet := by
         obtain ⟨η, _, ha'Eq⟩ := Ordinal.mem_toZFSet_iff.mp ha'
         rcases lt_trichotomy η ξ with hlt | rfl | hgt
         · have hm := hminξ a' c'' (ha'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt) ha'c''
@@ -577,7 +588,7 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
             (ha'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt) hξc
           exact (hbc.elim hm.1 hm.2).elim
       rw [haEq] at hsel' ha'u'
-      have hg'Eq : g'.1 = g := (hselF.2 _ hξm).unique hsel' hξg
+      have hg'Eq : g'.val = g := (hselF.2 _ hξm).unique hsel' hξg
       rw [hg'Eq] at hb'v'
       rw [hqEq, (hh.1.2 _ hξm).unique ha'u' hξu, (hgInj.1.2 b hbIns).unique hb'v' hbv]
     · obtain ⟨_, b₁', a₁, c₁, g₁, u₁, v₁, _, ha₁, ha₁c₁, hbc₁, _, hsel₁, ha₁u₁, hb₁v₁,
@@ -586,13 +597,14 @@ theorem IsZFCModel.stInnerModelRegCardinal_innerModelOrdSuccCard (hM : M.IsZFCMo
         hp2⟩ := ZFSet.mem_sep.mp h2
       obtain ⟨eb1, eq1⟩ := ZFSet.pair_injective hp1; obtain ⟨eb2, eq2⟩ := ZFSet.pair_injective hp2
       obtain ⟨eu, ev⟩ := ZFSet.pair_injective (eq1.symm.trans eq2)
-      have haEq := hh.2 a₁.1 ha₁ a₂.1 ha₂ u₁.1 ha₁u₁ (eu ▸ ha₂u₂)
-      obtain ⟨c₁', ha₁c₁', hg1Inj⟩ := hselSpec a₁.1 ha₁ g₁.1 hsel₁
-      have hgEq : g₂.1 = g₁.1 := (hselF.2 a₁.1 ha₁).unique (haEq ▸ hsel₂) hsel₁
+      have haEq := hh.2 a₁.val ha₁ a₂.val ha₂ u₁.val ha₁u₁ (eu ▸ ha₂u₂)
+      obtain ⟨c₁', ha₁c₁', hg1Inj⟩ := hselSpec a₁.val ha₁ g₁.val hsel₁
+      have hgEq : g₂.val = g₁.val := (hselF.2 a₁.val ha₁).unique (haEq ▸ hsel₂) hsel₁
       rw [eb1, eb2]
-      exact hg1Inj.2 b₁'.1 (ZFSet.mem_insert_iff.mpr ((hff.2 a₁.1 ha₁).unique ha₁c₁ ha₁c₁' ▸ hbc₁))
-        b₂'.1 (ZFSet.mem_insert_iff.mpr ((hff.2 a₁.1 ha₁).unique (haEq ▸ ha₂c₂) ha₁c₁' ▸ hbc₂))
-        v₁.1 hb₁v₁ (ev ▸ hgEq ▸ hb₂v₂)
+      exact hg1Inj.2 b₁'.val (ZFSet.mem_insert_iff.mpr
+          ((hff.2 a₁.val ha₁).unique ha₁c₁ ha₁c₁' ▸ hbc₁))
+        b₂'.val (ZFSet.mem_insert_iff.mpr ((hff.2 a₁.val ha₁).unique (haEq ▸ ha₂c₂) ha₁c₁' ▸ hbc₂))
+        v₁.val hb₁v₁ (ev ▸ hgEq ▸ hb₂v₂)
   exact hZF.stNot_exists_isZFInjection_of_isInnerModelCrdnal hlamCard hμlam
     ⟨ZFSet.funcComp lam.toZFSet μ.toZFSet Phi π,
       hZF.funcComp_mem hlamCard.1 hQM hμC.1 hPhiM hπM hPhiInj.1.1,
@@ -647,8 +659,8 @@ theorem IsZFCModel.isModelCountable_sUnion (hM : M.IsZFCModel) {ℱ : ZFSet.{u}}
   let Ptot := M.powersetIn (U.prod Ordinal.omega0.toZFSet)
   have hPtotM : Ptot ∈ M := hZF.powersetIn_mem (hrud.prod_mem hUM hωM)
   let Rinj := (ℱ.prod Ptot).sep fun p ↦ ∃ A g : M,
-    A.1 ∈ ℱ ∧ g.1 ∈ Ptot ∧ p = ZFSet.pair A.1 g.1 ∧
-    ZFSet.IsZFInjection A.1 Ordinal.omega0.toZFSet g.1
+    A.val ∈ ℱ ∧ g.val ∈ Ptot ∧ p = ZFSet.pair A.val g.val ∧
+    ZFSet.IsZFInjection A.val Ordinal.omega0.toZFSet g.val
   have hRinjM : Rinj ∈ M :=
     (StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -668,21 +680,22 @@ theorem IsZFCModel.isModelCountable_sUnion (hM : M.IsZFCModel) {ℱ : ZFSet.{u}}
   let Q := Ordinal.omega0.toZFSet.prod Ordinal.omega0.toZFSet
   have hQM : Q ∈ M := hrud.prod_mem hωM hωM
   let Phi := (U.prod Q).sep fun p ↦ ∃ x A g m n : M,
-    x.1 ∈ U ∧ A.1 ∈ ℱ ∧ x.1 ∈ A.1 ∧ ZFSet.pair A.1 m.1 ∈ h ∧
-    (∀ A' m' : M, A'.1 ∈ ℱ → x.1 ∈ A'.1 → ZFSet.pair A'.1 m'.1 ∈ h → m'.1 ∉ m.1) ∧
-    ZFSet.pair A.1 g.1 ∈ sel ∧ ZFSet.pair x.1 n.1 ∈ g.1 ∧
-    p = ZFSet.pair x.1 (ZFSet.pair m.1 n.1)
+    x.val ∈ U ∧ A.val ∈ ℱ ∧ x.val ∈ A.val ∧ ZFSet.pair A.val m.val ∈ h ∧
+    (∀ A' m' : M, A'.val ∈ ℱ → x.val ∈ A'.val → ZFSet.pair A'.val m'.val ∈ h → m'.val ∉ m.val) ∧
+    ZFSet.pair A.val g.val ∈ sel ∧ ZFSet.pair x.val n.val ∈ g.val ∧
+    p = ZFSet.pair x.val (ZFSet.pair m.val n.val)
   have hPhiM : Phi ∈ M := by
-    have hmin : M.StDef 2 (fun xs ↦ ∀ A' m' : M, A'.1 ∈ ℱ → (xs 0).1 ∈ A'.1 →
-        ZFSet.pair A'.1 m'.1 ∈ h → m'.1 ∉ (xs 1).1) :=
+    have hmin : M.StDef 2 (fun xs ↦ ∀ A' m' : M, A'.val ∈ ℱ → (xs 0).val ∈ A'.val →
+        ZFSet.pair A'.val m'.val ∈ h → m'.val ∉ (xs 1).val) :=
       StDef.all (StDef.all ((StDef.of_mem_const 1 ⟨ℱ, hℱM⟩).imp
         ((StDef.of_mem 2 1).imp ((stDef_pairMem_const htr ⟨h, hhM⟩ 1 0).imp
           (StDef.of_mem 0 3).not))))
     have hp3 : M.StDef 4 (fun xs ↦
-        (xs 3).1 = ZFSet.pair (xs 0).1 (ZFSet.pair (xs 1).1 (xs 2).1)) :=
+        (xs 3).val = ZFSet.pair (xs 0).val (ZFSet.pair (xs 1).val (xs 2).val)) :=
       StDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun e ↦ ⟨⟨_, hrud.pair_mem (xs 1).2 (xs 2).2⟩, rfl, e⟩, fun ⟨_, q, e⟩ ↦ q ▸ e⟩) <|
+        exact ⟨fun e ↦ ⟨⟨_, hrud.pair_mem (xs 1).property
+            (xs 2).property⟩, rfl, e⟩, fun ⟨_, q, e⟩ ↦ q ▸ e⟩) <|
       StDef.ex (((isDef_isPair htr).relabel ![2, 3, 0]).and ((isDef_isPair htr).relabel ![1, 0, 4]))
     exact (StDef.congr (fun xs ↦ by simp [Function.comp_apply]) <|
       StDef.ex (StDef.ex (StDef.ex (StDef.ex (StDef.ex <|
@@ -710,12 +723,12 @@ theorem IsZFCModel.isModelCountable_sUnion (hM : M.IsZFCModel) {ℱ : ZFSet.{u}}
       have hnω := (ZFSet.pair_mem_prod.mp (hgInj.1.1 hxn)).2
       have hkω : (k : Ordinal.{u}).toZFSet ∈ Ordinal.omega0.toZFSet :=
         Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 k)
-      have hmink : ∀ A' m' : M, A'.1 ∈ ℱ → x ∈ A'.1 → ZFSet.pair A'.1 m'.1 ∈ h →
-          m'.1 ∉ (k : Ordinal.{u}).toZFSet := fun A' m' hA' hxA' hA'm' hlt ↦ by
+      have hmink : ∀ A' m' : M, A'.val ∈ ℱ → x ∈ A'.val → ZFSet.pair A'.val m'.val ∈ h →
+          m'.val ∉ (k : Ordinal.{u}).toZFSet := fun A' m' hA' hxA' hA'm' hlt ↦ by
         obtain ⟨α, hα, hm'Eq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
         obtain ⟨j, rfl⟩ := Ordinal.lt_omega0.mp (hα.trans (Ordinal.natCast_lt_omega0 k))
         exact WellFounded.not_lt_min (wellFounded_lt (α := ℕ)) S
-          ⟨A'.1, hA', hxA', hm'Eq ▸ hA'm'⟩ (Nat.cast_lt.mp hα)
+          ⟨A'.val, hA', hxA', hm'Eq ▸ hA'm'⟩ (Nat.cast_lt.mp hα)
       refine ⟨ZFSet.pair (k : Ordinal.{u}).toZFSet n, ZFSet.mem_sep.mpr
           ⟨ZFSet.pair_mem_prod.mpr ⟨hx, ZFSet.pair_mem_prod.mpr ⟨hkω, hnω⟩⟩,
             ⟨x, htr.mem_of_mem hUM hx⟩, ⟨A, htr.mem_of_mem hℱM hAℱ⟩,
@@ -733,10 +746,10 @@ theorem IsZFCModel.isModelCountable_sUnion (hM : M.IsZFCModel) {ℱ : ZFSet.{u}}
           hAℱ hxA hAk (hm'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr hlt)))
         (not_lt.mp fun hlt ↦ hmink A' m' hA' hxA' hA'm'
           (hm'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr hlt)))
-      have hmEq : m'.1 = (k : Ordinal.{u}).toZFSet := hm'Eq.symm.trans (by rw [hjk])
-      have hAEq : A'.1 = A := hh.2 A'.1 hA' A hAℱ _ (hmEq ▸ hA'm') hAk
-      have hgEq : g'.1 = g := (hselF.2 A hAℱ).unique (hAEq ▸ hA'g') hAg
-      have hnEq : n'.1 = n := (hgInj.1.2 x hxA).unique (by rw [← hgEq]; exact hxn') hxn
+      have hmEq : m'.val = (k : Ordinal.{u}).toZFSet := hm'Eq.symm.trans (by rw [hjk])
+      have hAEq : A'.val = A := hh.2 A'.val hA' A hAℱ _ (hmEq ▸ hA'm') hAk
+      have hgEq : g'.val = g := (hselF.2 A hAℱ).unique (hAEq ▸ hA'g') hAg
+      have hnEq : n'.val = n := (hgInj.1.2 x hxA).unique (by rw [← hgEq]; exact hxn') hxn
       rw [hqEq, hmEq, hnEq]
     · obtain ⟨_, x₁', A₁, g₁, m₁, n₁, _, hA₁, hx₁A₁, hA₁m₁, _, hA₁g₁, hx₁n₁, hp1⟩ :=
         ZFSet.mem_sep.mp h1
@@ -744,13 +757,13 @@ theorem IsZFCModel.isModelCountable_sUnion (hM : M.IsZFCModel) {ℱ : ZFSet.{u}}
         ZFSet.mem_sep.mp h2
       obtain ⟨ex1, eq1⟩ := ZFSet.pair_injective hp1; obtain ⟨ex2, eq2⟩ := ZFSet.pair_injective hp2
       obtain ⟨em, en⟩ := ZFSet.pair_injective (eq1.symm.trans eq2)
-      have hAEq : A₁.1 = A₂.1 := hh.2 A₁.1 hA₁ A₂.1 hA₂ m₁.1 hA₁m₁ (em ▸ hA₂m₂)
-      have hgEq : g₁.1 = g₂.1 := (hselF.2 A₁.1 hA₁).unique hA₁g₁ (hAEq ▸ hA₂g₂)
-      have hgInj : ZFSet.IsZFInjection A₁.1 Ordinal.omega0.toZFSet g₁.1 := by
-        obtain ⟨_, A', g', _, _, hpEq, hI⟩ := ZFSet.mem_sep.mp (hselR A₁.1 g₁.1 hA₁g₁)
+      have hAEq : A₁.val = A₂.val := hh.2 A₁.val hA₁ A₂.val hA₂ m₁.val hA₁m₁ (em ▸ hA₂m₂)
+      have hgEq : g₁.val = g₂.val := (hselF.2 A₁.val hA₁).unique hA₁g₁ (hAEq ▸ hA₂g₂)
+      have hgInj : ZFSet.IsZFInjection A₁.val Ordinal.omega0.toZFSet g₁.val := by
+        obtain ⟨_, A', g', _, _, hpEq, hI⟩ := ZFSet.mem_sep.mp (hselR A₁.val g₁.val hA₁g₁)
         obtain ⟨eA, eg⟩ := ZFSet.pair_injective hpEq; rw [eA, eg]; exact hI
       rw [ex1, ex2]
-      exact hgInj.2 x₁'.1 hx₁A₁ x₂'.1 (hAEq ▸ hx₂A₂) n₁.1 hx₁n₁ (en ▸ hgEq ▸ hx₂n₂)
+      exact hgInj.2 x₁'.val hx₁A₁ x₂'.val (hAEq ▸ hx₂A₂) n₁.val hx₁n₁ (en ▸ hgEq ▸ hx₂n₂)
   exact ⟨hUM, ZFSet.funcComp U Ordinal.omega0.toZFSet Phi π,
     hZF.funcComp_mem hUM hQM hωM hPhiM hπM hPhiInj.1.1,
     ZFSet.isZFInjection_funcComp hPhiInj hπ⟩

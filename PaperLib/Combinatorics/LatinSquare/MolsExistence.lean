@@ -47,6 +47,11 @@ orthogonal Latin squares of order `n`.
   theorem under standard Lean axioms.
 - `LatinSquare.existsMols_two_ten_and_not_two`, `LatinSquare.existsMols_two_sixty_two`: concrete
   non-vacuity and separation witnesses on orders congruent to `2` modulo `4`.
+
+## References
+
+* Behrooz Bagheri Gh., Diane Donovan, E. S. Mahmoodian, *On the existence of 3-way k-homogeneous
+  Latin trades*, arXiv:1207.1969 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

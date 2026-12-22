@@ -116,28 +116,30 @@ theorem exists_tendstoLocallyUniformlyOn (hU : IsOpen U) (hN : IsNormalIterateOn
   have : CompactSpace (D → M) := Pi.compactSpace
   let F : ℕ → OnePoint ℂ → M := fun n ↦ riemannSphereEquiv ∘ f^[ψ n]
   obtain ⟨g₀, -, φ, hφ, hg₀⟩ :=
-    isCompact_univ.isSeqCompact (fun n ↦ mem_univ (fun d : D ↦ F n d.1))
-  have hcauchy : ∀ x : U, CauchySeq (fun k ↦ F (φ k) x.1) := fun x ↦ by
+    isCompact_univ.isSeqCompact (fun n ↦ mem_univ (fun d : D ↦ F n d.val))
+  have hcauchy : ∀ x : U, CauchySeq (fun k ↦ F (φ k) x.val) := fun x ↦ by
     rw [Metric.cauchySeq_iff]; intro ε hε
     have heq : ∀ᶠ y : U in 𝓝 x, ∀ n : ℕ,
-        dist (riemannSphereEquiv (f^[n] x.1)) (riemannSphereEquiv (f^[n] y.1)) < ε / 4 := by
-      have := hN.equicontinuousOn x.1 x.2 _ (Metric.dist_mem_uniformity (by positivity : 0 < ε / 4))
+        dist (riemannSphereEquiv (f^[n] x.val)) (riemannSphereEquiv (f^[n] y.val)) < ε / 4 := by
+      have :=
+        hN.equicontinuousOn x.val x.property _ (Metric.dist_mem_uniformity
+        (by positivity : 0 < ε / 4))
       simpa [← eventually_nhds_subtype_iff] using this
     obtain ⟨V, hV_sub, hVo, hxV⟩ := _root_.mem_nhds_iff.mp heq
     obtain ⟨d, hdV, hdD⟩ := hD_dense.inter_open_nonempty V hVo ⟨x, hxV⟩
     obtain ⟨N, hN_dist⟩ := Metric.tendsto_atTop.mp (tendsto_pi_nhds.mp hg₀ ⟨d, hdD⟩)
       (ε / 4) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
-    calc dist (F (φ m) x.1) (F (φ n) x.1)
-        ≤ dist (F (φ m) x.1) (F (φ m) d.1) +
-          dist (F (φ m) d.1) (F (φ n) d.1) + dist (F (φ n) d.1) (F (φ n) x.1) :=
+    calc dist (F (φ m) x.val) (F (φ n) x.val)
+        ≤ dist (F (φ m) x.val) (F (φ m) d.val) +
+          dist (F (φ m) d.val) (F (φ n) d.val) + dist (F (φ n) d.val) (F (φ n) x.val) :=
           dist_triangle4 _ _ _ _
       _ < ε / 4 + (ε / 4 + ε / 4) + ε / 4 := by
           gcongr
           · exact hV_sub hdV (ψ (φ m))
-          · calc dist (F (φ m) d.1) (F (φ n) d.1)
-                ≤ dist (F (φ m) d.1) (g₀ ⟨d, hdD⟩) + dist (F (φ n) d.1) (g₀ ⟨d, hdD⟩) := by
-                  rw [dist_comm (F (φ n) d.1)]; exact dist_triangle _ _ _
+          · calc dist (F (φ m) d.val) (F (φ n) d.val)
+                ≤ dist (F (φ m) d.val) (g₀ ⟨d, hdD⟩) + dist (F (φ n) d.val) (g₀ ⟨d, hdD⟩) := by
+                  rw [dist_comm (F (φ n) d.val)]; exact dist_triangle _ _ _
               _ < ε / 4 + ε / 4 := add_lt_add (hN_dist m hm) (hN_dist n hn)
           · rw [dist_comm]; exact hV_sub hdV (ψ (φ n))
       _ = ε := by ring
@@ -148,14 +150,14 @@ theorem exists_tendstoLocallyUniformlyOn (hU : IsOpen U) (hN : IsNormalIterateOn
     rw [tendstoLocallyUniformlyOn_iff_forall_isCompact hU]
     intro K hKU hK
     have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    have heqK : Equicontinuous (fun k (x : K) ↦ F (φ k) x.1) :=
+    have heqK : Equicontinuous (fun k (x : K) ↦ F (φ k) x.val) :=
       ((equicontinuous_restrict_iff (fun n ↦ riemannSphereEquiv ∘ f^[n])).mpr
         (hN.equicontinuousOn.mono hKU)).comp (fun k ↦ ψ (φ k))
-    have hpt : Tendsto (fun k (x : K) ↦ F (φ k) x.1) atTop
-        (𝓝 fun x : K ↦ riemannSphereEquiv (h x.1)) :=
-      tendsto_pi_nhds.mpr fun x ↦ by simpa [h, hKU x.2] using hg ⟨x.1, hKU x.2⟩
+    have hpt : Tendsto (fun k (x : K) ↦ F (φ k) x.val) atTop
+        (𝓝 fun x : K ↦ riemannSphereEquiv (h x.val)) :=
+      tendsto_pi_nhds.mpr fun x ↦ by simpa [h, hKU x.property] using hg ⟨x.val, hKU x.property⟩
     have hunif := (heqK.tendsto_uniformFun_iff_pi atTop
-      (fun x : K ↦ riemannSphereEquiv (h x.1))).mpr hpt
+      (fun x : K ↦ riemannSphereEquiv (h x.val))).mpr hpt
     rw [UniformFun.tendsto_iff_tendstoUniformly] at hunif
     exact tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.mpr
       (by simpa [Function.comp_def] using hunif)
@@ -191,7 +193,7 @@ theorem isNormalIterateOn_of_subseq_tendstoLocallyUniformlyOn {E : Set (OnePoint
   push Not at hnot; obtain ⟨ε, hε, hfail⟩ := hnot
   obtain ⟨B, hB⟩ := (𝓝 (⟨x₀, hx₀⟩ : U)).exists_antitone_basis
   have hpick : ∀ k : ℕ, ∃ y : U, y ∈ B k ∧ ∃ n : ℕ,
-      ε ≤ dist (riemannSphereEquiv (f^[n] x₀)) (riemannSphereEquiv (f^[n] y.1)) := fun k ↦ by
+      ε ≤ dist (riemannSphereEquiv (f^[n] x₀)) (riemannSphereEquiv (f^[n] y.val)) := fun k ↦ by
     obtain ⟨y, hy_not, hyB⟩ :=
       ((Filter.not_eventually.mp hfail).and_eventually (hB.mem k)).exists
     push Not at hy_not
@@ -210,15 +212,15 @@ theorem isNormalIterateOn_of_subseq_tendstoLocallyUniformlyOn {E : Set (OnePoint
     obtain ⟨m, -, hm_inf⟩ := hinf
     have hval_tend : Tendsto (Subtype.val : U → OnePoint ℂ) (𝓝 ⟨x₀, hx₀⟩) (𝓝[U] x₀) :=
       tendsto_nhdsWithin_iff.mpr
-        ⟨continuous_subtype_val.continuousAt, Eventually.of_forall Subtype.coe_prop⟩
-    have hm_tend : Tendsto (fun x : U ↦ riemannSphereEquiv (f^[m] x.1))
+        ⟨continuous_subtypeVal.continuousAt, Eventually.of_forall Subtype.coe_prop⟩
+    have hm_tend : Tendsto (fun x : U ↦ riemannSphereEquiv (f^[m] x.val))
         (𝓝 ⟨x₀, hx₀⟩) (𝓝 (riemannSphereEquiv (f^[m] x₀))) :=
       (riemannSphereEquiv.continuous.continuousAt.tendsto.comp (hcont m x₀ hx₀)).comp hval_tend
     obtain ⟨K, hK⟩ := Metric.tendsto_atTop.mp (by
       simpa using ((tendsto_const_nhds (x := riemannSphereEquiv (f^[m] x₀))).dist
         (hm_tend.comp hy_lim)) :
       Tendsto (fun k ↦ dist (riemannSphereEquiv (f^[m] x₀))
-        (riemannSphereEquiv (f^[m] (y k).1))) atTop (𝓝 0)) ε hε
+        (riemannSphereEquiv (f^[m] (y k).val))) atTop (𝓝 0)) ε hε
     obtain ⟨k, hkn, hkK⟩ := hm_inf.exists_gt K
     exact (hkn ▸ hn_dist k).not_gt
       (by simpa [Real.dist_eq, abs_of_nonneg dist_nonneg] using hK k hkK.le)
@@ -242,24 +244,24 @@ theorem isNormalIterateOn_of_subseq_tendstoLocallyUniformlyOn {E : Set (OnePoint
       have h := Metric.tendsto_nhds.mp (riemannSphereEquiv.continuous.continuousAt.tendsto.comp
         (hg_cont x₀ hx₀)) (ε / 3) (by positivity)
       exact h.mono fun z hz ↦ by simpa [dist_comm] using hz
-    have hy_tend : Tendsto (fun k ↦ (y (ψ (φ k))).1) atTop (𝓝[U] x₀) :=
+    have hy_tend : Tendsto (fun k ↦ (y (ψ (φ k))).val) atTop (𝓝[U] x₀) :=
       tendsto_nhdsWithin_iff.mpr
-        ⟨(continuous_subtype_val.continuousAt.tendsto.comp hy_lim).comp
-          (hψ.comp hφ).tendsto_atTop, Eventually.of_forall fun k ↦ (y (ψ (φ k))).2⟩
+        ⟨(continuous_subtypeVal.continuousAt.tendsto.comp hy_lim).comp
+          (hψ.comp hφ).tendsto_atTop, Eventually.of_forall fun k ↦ (y (ψ (φ k))).property⟩
     obtain ⟨k, hykW, hgk, hku⟩ :=
       ((hy_tend.eventually hW_nhds).and ((hy_tend.eventually hg_ball).and hW_unif)).exists
     have hlt : dist (riemannSphereEquiv (f^[n (ψ (φ k))] x₀))
-        (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).1)) < ε :=
+        (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).val)) < ε :=
       calc dist (riemannSphereEquiv (f^[n (ψ (φ k))] x₀))
-            (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).1))
+            (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).val))
           ≤ dist (riemannSphereEquiv (f^[n (ψ (φ k))] x₀)) (riemannSphereEquiv (g x₀)) +
-            dist (riemannSphereEquiv (g x₀)) (riemannSphereEquiv (g (y (ψ (φ k))).1)) +
-            dist (riemannSphereEquiv (g (y (ψ (φ k))).1))
-              (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).1)) := dist_triangle4 _ _ _ _
+            dist (riemannSphereEquiv (g x₀)) (riemannSphereEquiv (g (y (ψ (φ k))).val)) +
+            dist (riemannSphereEquiv (g (y (ψ (φ k))).val))
+              (riemannSphereEquiv (f^[n (ψ (φ k))] (y (ψ (φ k))).val)) := dist_triangle4 _ _ _ _
         _ < ε / 3 + ε / 3 + ε / 3 := by
             rw [dist_comm (riemannSphereEquiv (f^[n (ψ (φ k))] x₀))]
             exact add_lt_add (add_lt_add (hku x₀ (mem_of_mem_nhdsWithin hx₀ hW_nhds)) hgk)
-              (hku (y (ψ (φ k))).1 hykW)
+              (hku (y (ψ (φ k))).val hykW)
         _ = ε := by ring
     exact (hn_dist (ψ (φ k))).not_gt hlt
 

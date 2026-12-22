@@ -31,6 +31,11 @@ equipped with an alternating two-form $\omega$:
 - `Affine.affineWronskian_comp`, `Affine.equiaffineSpeed_comp`, `Affine.equiaffineArcLength_comp`,
   `Affine.affineWronskian_affineMap_comp`, `Affine.equiaffineSpeed_affineMap_comp`,
   `Affine.isEquiaffineArcLengthOn_affineEquiv_comp_iff`.
+
+## References
+
+* Muhittin Evren Aydın, Nursemin Çavdar, Mahmut Ergüt, *Constant curvature curves in dual affine
+  and dual Lorentz-Minkowski planes*, arXiv:2512.01593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,8 @@ noncomputable def alternatingTwoFormToCLM [FiniteDimensional ℝ V] (ω : V [⋀
 @[simp, grind =] lemma alternatingTwoFormToCLM_apply [FiniteDimensional ℝ V]
     (ω : V [⋀^Fin 2]→ₗ[ℝ] ℝ) (x y : V) :
     alternatingTwoFormToCLM ω x y = ω ![x, y] := by
-  simp only [alternatingTwoFormToCLM, LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_coe,
+  simp only [alternatingTwoFormToCLM, LinearMap.coe_toContinuousLinearMap',
+    LinearEquiv.coe_toLinearMap,
     LinearMap.comp_apply, MultilinearMap.toBilinMap_apply, AlternatingMap.coe_multilinearMap]
 
 private lemma contDiffAt_affineMap_comp [FiniteDimensional ℝ V] (A : V →ᵃ[ℝ] V)

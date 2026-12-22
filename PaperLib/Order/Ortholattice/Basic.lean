@@ -27,6 +27,11 @@ suprema and infima (Day's regular completion property).
   `DedekindCut.instOrtholattice`, `DedekindCut.principal_compl`,
   `DedekindCut.principalOrtholatticeHom`, `DedekindCut.isRegularCompletion_principal`:
   MacLaren–Day regular completion of orthoposets and ortholattices.
+
+## References
+
+* Chun-Yu Lin, Joseph McDonald, *Functional monadic ortholattices and locally finite $σ$-free
+  polyadic ortholattices*, arXiv:2506.08271 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,7 +225,7 @@ instance instOrderIsoClass : OrderIsoClass (A ≃ₒ B) A B where
 
 /-- View an ortholattice isomorphism as an `OrtholatticeHom`. -/
 def toOrtholatticeHom (e : A ≃ₒ B) : A →ₒ B where
-  toBoundedLatticeHom := (e.toRelIso : BoundedLatticeHom A B)
+  toBoundedLatticeHom := OrderIso.toBoundedLatticeHom e.toRelIso
   map_compl' := e.map_compl
 
 /-- Pointwise evaluation of `OrtholatticeEquiv.toOrtholatticeHom`. -/
@@ -336,7 +341,7 @@ instance instOrtholattice (S : Subortholattice A) : Ortholattice S where
   top := ⟨⊤, S.top_mem⟩
   le_top x := le_top (a := (x : A))
   bot_le x := bot_le (a := (x : A))
-  compl x := ⟨(x : A)ᶜ, S.compl_mem x.2⟩
+  compl x := ⟨(x : A)ᶜ, S.compl_mem x.property⟩
   compl_compl x := Subtype.ext (Ortholattice.compl_compl (x : A))
   compl_anti h := Ortholattice.compl_anti h
   inf_compl_eq_bot x := Subtype.ext (Ortholattice.inf_compl_eq_bot (x : A))

@@ -243,11 +243,11 @@ theorem natCard_quotient_sameCycle (σ : Perm α) :
     { toFun := Quotient.lift
         (fun x ↦ ⟨σ.cycleOrbit x, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩)
         (fun _ _ h ↦ Subtype.ext (cycleOrbit_eq_iff_sameCycle.mpr h))
-      invFun := fun s ↦ Quotient.mk (SameCycle.setoid σ) (Finset.mem_image.mp s.2).choose
+      invFun := fun s ↦ Quotient.mk (SameCycle.setoid σ) (Finset.mem_image.mp s.property).choose
       left_inv := Quotient.ind fun x ↦ Quotient.sound (cycleOrbit_eq_iff_sameCycle.mp
         (Finset.mem_image.mp
           (Finset.mem_image_of_mem σ.cycleOrbit (Finset.mem_univ x))).choose_spec.2)
-      right_inv := fun s ↦ Subtype.ext (Finset.mem_image.mp s.2).choose_spec.2 }
+      right_inv := fun s ↦ Subtype.ext (Finset.mem_image.mp s.property).choose_spec.2 }
   rw [totalCycleCount_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 variable (α) in
@@ -287,26 +287,26 @@ points. -/
 theorem totalCycleCount_eq_card_cycleType_add_fixedPointCount (σ : Perm α) :
     σ.totalCycleCount = σ.cycleType.card + σ.fixedPointCount := by
   rw [totalCycleCount_def, cycleType_def, Multiset.card_map, ← Finset.card_def, fixedPointCount_def]
-  have huniv : (Finset.univ : Finset α) = σ.support ∪ σ.fixedPointFinset := by
+  have huniv : (Finset.univ : Finset α) = σ.supportFinset ∪ σ.fixedPointFinset := by
     rw [fixedPointFinset_eq_compl_support, Finset.union_compl]
-  have hdisj : _root_.Disjoint (σ.support.image σ.cycleOrbit)
+  have hdisj : _root_.Disjoint (σ.supportFinset.image σ.cycleOrbit)
       (σ.fixedPointFinset.image σ.cycleOrbit) := by
     rw [Finset.disjoint_left]
     intro s hs1 hs2
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hs1
     obtain ⟨y, hy, heq⟩ := Finset.mem_image.mp hs2
-    exact (mem_support.mp hx) ((cycleOrbit_eq_iff_sameCycle.mp heq).apply_eq_self_iff.mp
+    exact (mem_supportFinset_iff.mp hx) ((cycleOrbit_eq_iff_sameCycle.mp heq).apply_eq_self_iff.mp
       (mem_fixedPointFinset_iff.mp hy))
-  have hsupp : #(σ.support.image σ.cycleOrbit) = #(σ.cycleFactorsFinset) := by
+  have hsupp : #(σ.supportFinset.image σ.cycleOrbit) = #(σ.cycleFactorsFinset) := by
     refine Finset.card_bij (fun s hs ↦ σ.cycleOf (Finset.mem_image.mp hs).choose)
       (fun s hs ↦ cycleOf_mem_cycleFactorsFinset_iff.mpr (Finset.mem_image.mp hs).choose_spec.1)
       (fun s₁ hs₁ s₂ hs₂ h ↦ ?_) (fun c hc ↦ ?_)
     · have hx₁ := (Finset.mem_image.mp hs₁).choose_spec
       have hx₂ := (Finset.mem_image.mp hs₂).choose_spec
       rw [← hx₁.2, ← hx₂.2, cycleOrbit_eq_iff_sameCycle.mpr
-        ((sameCycle_iff_cycleOf_eq_of_mem_support hx₁.1 hx₂.1).mpr h)]
-    · obtain ⟨a, ha⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support
-      have ha_supp : a ∈ σ.support := mem_cycleFactorsFinset_support_le hc ha
+        ((sameCycle_iff_cycleOf_eq_of_mem_supportFinset hx₁.1 hx₂.1).mpr h)]
+    · obtain ⟨a, ha⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset
+      have ha_supp : a ∈ σ.supportFinset := mem_cycleFactorsFinset_supportFinset_le hc ha
       refine ⟨σ.cycleOrbit a, Finset.mem_image_of_mem _ ha_supp, ?_⟩
       have hspec := (Finset.mem_image.mp (Finset.mem_image_of_mem σ.cycleOrbit ha_supp)).choose_spec
       rw [(cycleOrbit_eq_iff_sameCycle.mp hspec.2).cycleOf_eq, ← cycle_is_cycleOf ha hc]
@@ -405,10 +405,8 @@ theorem uniformMeasure_real_setOf {α : Type*} [Fintype α] [DecidableEq α]
 theorem integrable_uniformMeasure {α E : Type*} [Finite α] [MeasurableSpace (Perm α)]
     [MeasurableSingletonClass (Perm α)] [SeminormedAddGroup E] (f : Perm α → E) :
     Integrable f (uniformMeasure α) := by
-  classical
-  let _ : Fintype (Perm α) := Fintype.ofFinite (Perm α)
-  rw [uniformMeasure_def, ← Finset.coe_univ]
-  exact Finset.integrable_uniformOn_finset Finset.univ f
+  rw [uniformMeasure_def]
+  exact _root_.Set.integrable_uniformOn _ f
 
 /-- Bochner integration against `Equiv.Perm.uniformMeasure α` is the average over `Perm α`. -/
 theorem integral_uniformMeasure {α E : Type*} [Fintype α] [DecidableEq α]
@@ -477,36 +475,36 @@ private noncomputable def eqOnFinsetEquiv {α : Type*} [DecidableEq α] (s : Fin
     (f : α → α) (hf : _root_.Set.InjOn f s) :
     {σ : Perm α // ∀ x ∈ s, σ x = f x} ≃ ({x : α // x ∉ s} ≃ {y : α // y ∉ s.image f}) where
   toFun σ :=
-    { toFun := fun x ↦ ⟨σ.1 x.1, fun hy ↦ by
+    { toFun := fun x ↦ ⟨σ.val x.val, fun hy ↦ by
         obtain ⟨z, hz, hfz⟩ := Finset.mem_image.mp hy
-        exact x.2 (σ.1.injective (hfz.symm.trans (σ.2 z hz).symm) ▸ hz)⟩
-      invFun := fun y ↦ ⟨σ.1.symm y.1, fun hx ↦
-        y.2 (Finset.mem_image.mpr ⟨σ.1.symm y.1, hx, by simp [← σ.2 _ hx]⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (σ.1.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (σ.1.apply_symm_apply y.1) }
+        exact x.property (σ.val.injective (hfz.symm.trans (σ.property z hz).symm) ▸ hz)⟩
+      invFun := fun y ↦ ⟨σ.val.symm y.val, fun hx ↦
+        y.property (Finset.mem_image.mpr ⟨σ.val.symm y.val, hx, by simp [← σ.property _ hx]⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (σ.val.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (σ.val.apply_symm_apply y.val) }
   invFun e :=
-    ⟨{ toFun := fun x ↦ if hx : x ∈ s then f x else (e ⟨x, hx⟩).1
+    ⟨{ toFun := fun x ↦ if hx : x ∈ s then f x else (e ⟨x, hx⟩).val
        invFun := fun y ↦
-         if hy : y ∈ s.image f then (Finset.mem_image.mp hy).choose else (e.symm ⟨y, hy⟩).1
+         if hy : y ∈ s.image f then (Finset.mem_image.mp hy).choose else (e.symm ⟨y, hy⟩).val
        left_inv := fun x ↦ by
          by_cases hx : x ∈ s
          · have hfx : f x ∈ s.image f := Finset.mem_image_of_mem f hx
            simp only [hx, ↓reduceDIte, hfx]
            have hspec := (Finset.mem_image.mp hfx).choose_spec
            exact hf (Finset.mem_coe.mpr hspec.1) (Finset.mem_coe.mpr hx) hspec.2
-         · simp [hx, (e ⟨x, hx⟩).2]
+         · simp [hx, (e ⟨x, hx⟩).property]
        right_inv := fun y ↦ by
          by_cases hy : y ∈ s.image f
          · have hspec := (Finset.mem_image.mp hy).choose_spec
            simp [hy, hspec.1, hspec.2]
-         · simp [hy, (e.symm ⟨y, hy⟩).2] },
+         · simp [hy, (e.symm ⟨y, hy⟩).property] },
       fun x hx ↦ dite_eq_left hx⟩
   left_inv σ := by
     ext x
-    by_cases hx : x ∈ s <;> simp [hx, σ.2 x]
+    by_cases hx : x ∈ s <;> simp [hx, σ.property x]
   right_inv e := by
     ext x
-    simp [x.2]
+    simp [x.property]
 
 /-- For $s \subseteq \alpha$ and $f : \alpha \to \alpha$ injective on $s$, exactly
 $(|\alpha| - |s|)!$ permutations agree with $f$ on $s$. -/

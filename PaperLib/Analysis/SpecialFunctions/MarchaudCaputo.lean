@@ -64,6 +64,12 @@ singularities $t^\beta$ ($0 < \beta < 1$).
   `MeasureTheory.marchaudCaputoZeroDeriv_mittagLefflerOne`,
   `MeasureTheory.marchaudCaputoZeroDeriv_mittagLefflerOne_nonpos`: Mittag-Leffler eigenfunction
   identities and negative-axis decay witness.
+
+## References
+
+* Natalia Kopteva, Martin Stynes, *A posteriori error analysis for variable-coefficient
+  multiterm time-fractional subdiffusion equations*, arXiv:2202.13357 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

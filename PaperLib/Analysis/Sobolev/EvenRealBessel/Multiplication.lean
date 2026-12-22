@@ -52,6 +52,11 @@ This module restricts the one-dimensional Selberg–Tesfahun bilinear Sobolev mu
   operator and bound for `1 ≤ s`.
 * `BesselPotentialSpace.evenRealMul_kdvSechSq_ne_zero`: active non-vacuity witness across the full
   Selberg–Tesfahun regularity cone.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,16 +131,16 @@ theorem selbergTesfahunMul_mem_evenRealSubmodule {a b r : ℝ}
           evenRealSubmodule r} :=
       (isClosed_evenRealSubmodule r).preimage
         ((selbergTesfahunMul hra hrb hab habr
-          (evenRealSchwartzToSpace a φ : H^{a}(ℝ))).continuous.comp continuous_subtype_val)
+          (evenRealSchwartzToSpace a φ : H^{a}(ℝ))).continuous.comp continuous_subtypeVal)
     exact (denseRange_evenRealSchwartzToSpace b).induction_on w hclosed fun ψ ↦ by
       rw [coe_evenRealSchwartzToSpace, coe_evenRealSchwartzToSpace, selbergTesfahunMul_schwartz]
       have hmem := mem_evenRealSchwartzSubmodule_iff.mp
-        (smulLeftCLM_mem_evenRealSchwartzSubmodule φ.2 ψ.2)
+        (smulLeftCLM_mem_evenRealSchwartzSubmodule φ.property ψ.property)
       exact toBesselPotentialSpaceCLM_mem_evenRealSubmodule r hmem.1 hmem.2
   have hclosed_u : IsClosed {w : EvenRealBesselSpace a |
       selbergTesfahunMul hra hrb hab habr (w : H^{a}(ℝ)) v ∈ evenRealSubmodule r} :=
     (isClosed_evenRealSubmodule r).preimage
-      (((selbergTesfahunMul hra hrb hab habr).flip v).continuous.comp continuous_subtype_val)
+      (((selbergTesfahunMul hra hrb hab habr).flip v).continuous.comp continuous_subtypeVal)
   exact (denseRange_evenRealSchwartzToSpace a).induction_on
     (p := fun w : EvenRealBesselSpace a ↦
       selbergTesfahunMul hra hrb hab habr (w : H^{a}(ℝ)) v ∈ evenRealSubmodule r)
@@ -153,7 +158,7 @@ def evenRealMul {a b r : ℝ}
           (((selbergTesfahunMul hra hrb hab habr (u : H^{a}(ℝ))).restrictScalars ℝ).comp
             (evenRealSubmodule b).subtypeL)
           (evenRealSubmodule r)
-          fun v ↦ selbergTesfahunMul_mem_evenRealSubmodule hra hrb hab habr u.2 v.2
+          fun v ↦ selbergTesfahunMul_mem_evenRealSubmodule hra hrb hab habr u.property v.property
       map_add' u₁ u₂ := by
         ext1 v
         apply Subtype.ext
@@ -212,7 +217,7 @@ theorem evenRealMul_schwartz {a b r : ℝ}
     evenRealMul hra hrb hab habr (evenRealSchwartzToSpace a φ) (evenRealSchwartzToSpace b ψ) =
       evenRealSchwartzToSpace r
         ⟨SchwartzMap.smulLeftCLM ℂ ((φ : 𝓢(ℝ, ℂ)) : ℝ → ℂ) (ψ : 𝓢(ℝ, ℂ)),
-          smulLeftCLM_mem_evenRealSchwartzSubmodule φ.2 ψ.2⟩ := by
+          smulLeftCLM_mem_evenRealSchwartzSubmodule φ.property ψ.property⟩ := by
   apply Subtype.ext
   rw [coe_evenRealMul, coe_evenRealSchwartzToSpace, coe_evenRealSchwartzToSpace,
     coe_evenRealSchwartzToSpace, selbergTesfahunMul_schwartz]
@@ -348,8 +353,8 @@ theorem evenRealToC0_evenRealMul {a b r : ℝ} (hr : (1 / 2 : ℝ) < r)
       rw [evenRealMul_schwartz, evenRealToC0_schwartz, evenRealToC0_schwartz, evenRealToC0_schwartz]
       change (SchwartzMap.smulLeftCLM ℂ ((φ : 𝓢(ℝ, ℂ)) : ℝ → ℂ) (ψ : 𝓢(ℝ, ℂ)) x).re = _
       rw [SchwartzMap.smulLeftCLM_apply_apply (φ : 𝓢(ℝ, ℂ)).hasTemperateGrowth, smul_eq_mul,
-        Complex.mul_re, (mem_evenRealSchwartzSubmodule_iff.mp φ.2).1 x,
-        (mem_evenRealSchwartzSubmodule_iff.mp ψ.2).1 x, mul_zero, sub_zero])
+        Complex.mul_re, (mem_evenRealSchwartzSubmodule_iff.mp φ.property).1 x,
+        (mem_evenRealSchwartzSubmodule_iff.mp ψ.property).1 x, mul_zero, sub_zero])
 
 /-- Compatibility of `evenRealMul` with `evenRealSchwartzMul` when the first factor is an even real
 Schwartz function. -/
@@ -372,7 +377,7 @@ theorem evenRealMul_evenRealSchwartzToSpace_eq_evenRealSchwartzMul {a b r : ℝ}
   have hmul : evenRealSchwartzMul b hre heven (evenRealSchwartzToSpace b φ) =
       evenRealSchwartzToSpace b
         ⟨SchwartzMap.smulLeftCLM ℂ (ψ : ℝ → ℂ) (φ : 𝓢(ℝ, ℂ)),
-          smulLeftCLM_mem_evenRealSchwartzSubmodule ψe.2 φ.2⟩ :=
+          smulLeftCLM_mem_evenRealSchwartzSubmodule ψe.property φ.property⟩ :=
     Subtype.ext (BesselPotentialSpace.ext (by
       rw [toDistr_evenRealSchwartzMul, coe_evenRealSchwartzToSpace, coe_evenRealSchwartzToSpace,
         SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
@@ -461,7 +466,7 @@ theorem evenRealAlgMul_schwartz {s : ℝ} (hs : (1 / 2 : ℝ) < s)
     evenRealAlgMul hs (evenRealSchwartzToSpace s φ) (evenRealSchwartzToSpace s ψ) =
       evenRealSchwartzToSpace s
         ⟨SchwartzMap.smulLeftCLM ℂ ((φ : 𝓢(ℝ, ℂ)) : ℝ → ℂ) (ψ : 𝓢(ℝ, ℂ)),
-          smulLeftCLM_mem_evenRealSchwartzSubmodule φ.2 ψ.2⟩ :=
+          smulLeftCLM_mem_evenRealSchwartzSubmodule φ.property ψ.property⟩ :=
   evenRealMul_schwartz le_rfl le_rfl (by linarith) (by linarith) φ ψ
 
 /-- Commutativity of `evenRealAlgMul` on `H_e^s(ℝ)` for `s > 1 / 2`. -/

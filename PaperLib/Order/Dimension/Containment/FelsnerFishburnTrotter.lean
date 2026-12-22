@@ -52,6 +52,8 @@ Combining this theorem with the positive results in `PaperLib.Order.Dimension.Co
   doi:10.1016/s0012-365x(98)00314-8.
 * G. Brightwell and P. M. Winkler, *Sphere orders*, Order **6** (1989), 235–240,
   doi:10.1007/bf00563524.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,11 +134,11 @@ private lemma not_sphereRep_lex {k M Nj : ℕ} (hk : 1 ≤ k) (hM34 : 33000004 �
   have ha_mono : StrictMono a := fun t₁ t₂ ht ↦ hlex.k_lt 0 0 0 0 t₁ t₂ ht
   let kLast : Fin M := ⟨M - 1, by omega⟩
   by_cases hex : ∃ k₀ : Fin (M - 1),
-      (1500000 : ℝ) * (a ⟨k₀.1 + 1, by omega⟩ - a ⟨k₀.1, by omega⟩) ≤
-        a kLast - a ⟨k₀.1, by omega⟩
+      (1500000 : ℝ) * (a ⟨k₀.val + 1, by omega⟩ - a ⟨k₀.val, by omega⟩) ≤
+        a kLast - a ⟨k₀.val, by omega⟩
   · obtain ⟨k₀, hgap⟩ := hex
-    let k₀M : Fin M := ⟨k₀.1, by omega⟩
-    let D : ℝ := a ⟨k₀.1 + 1, by omega⟩ - a k₀M
+    let k₀M : Fin M := ⟨k₀.val, by omega⟩
+    let D : ℝ := a ⟨k₀.val + 1, by omega⟩ - a k₀M
     have hD_pos : 0 < D := sub_pos.mpr (ha_mono (Fin.lt_def.mpr (by dsimp [k₀M]; omega)))
     let c₀ : ℝ := a k₀M - D / 2
     have hk0_last : k₀M < kLast := Fin.lt_def.mpr (by dsimp [k₀M, kLast]; omega)
@@ -163,8 +165,8 @@ private lemma not_sphereRep_lex {k M Nj : ℕ} (hk : 1 ≤ k) (hM34 : 33000004 �
          · exact sub_lt_sub_right (hlex.j_lt i₁ i₂ j₁ j₂ kLast hj) c₀⟩
     refine not_sphereRep_of_lex_separated hk (by omega) hMN hRj hc₀_lt hrep2 hlex2 ?_
     intro i₁ j₁ i₂ j₂
-    have hup : r (i₁, j₁, k₀M) < a ⟨k₀.1 + 1, by omega⟩ :=
-      hlex.k_lt i₁ j₁ 0 0 k₀M ⟨k₀.1 + 1, by omega⟩ (Fin.lt_def.mpr (by dsimp [k₀M]; omega))
+    have hup : r (i₁, j₁, k₀M) < a ⟨k₀.val + 1, by omega⟩ :=
+      hlex.k_lt i₁ j₁ 0 0 k₀M ⟨k₀.val + 1, by omega⟩ (Fin.lt_def.mpr (by dsimp [k₀M]; omega))
     have hlo : a kLast ≤ r (i₂, j₂, kLast) := lex_zero_le_layer hlex i₂ j₂ kLast
     have h1 : r (e2 (i₁, j₁, 0)) - c₀ ≤ (3 / 2 : ℝ) * D := by
       change r (i₁, j₁, k₀M) - c₀ ≤ (3 / 2 : ℝ) * D
@@ -185,10 +187,10 @@ private lemma not_sphereRep_lex {k M Nj : ℕ} (hk : 1 ≤ k) (hM34 : 33000004 �
         have ih' := ih hm
         have hlt := hex ⟨M - 2 - (m + 1), by omega⟩
         have hidx1 :
-            (⟨(⟨M - 2 - (m + 1), by omega⟩ : Fin (M - 1)).1, by dsimp; omega⟩ : Fin M) =
+            (⟨(⟨M - 2 - (m + 1), by omega⟩ : Fin (M - 1)).val, by dsimp; omega⟩ : Fin M) =
               ⟨M - 2 - (m + 1), by omega⟩ := rfl
         have hidx2 :
-            (⟨(⟨M - 2 - (m + 1), by omega⟩ : Fin (M - 1)).1 + 1, by dsimp; omega⟩ : Fin M) =
+            (⟨(⟨M - 2 - (m + 1), by omega⟩ : Fin (M - 1)).val + 1, by dsimp; omega⟩ : Fin M) =
               ⟨M - 2 - m, by omega⟩ := by
           ext; dsimp; omega
         rw [hidx1, hidx2] at hlt

@@ -140,7 +140,7 @@ private lemma selectHyp_step_zero_eq {m k q : ℕ}
   have hf0 : ∀ i : Fin 0, AnalyticOnNhd ℝ (f0 i) (X ×ˢ Y) := fun i ↦ Fin.elim0 i
   choose Ux Uy aX₁ bX₁ aY₁ bY₁ M A Rnz τnz hUx hUy hxU hyU hX₁sub hY₁sub hUxsub hUysub
     hAzero hτnz_term hτnz_cov using fun pt : X ×ˢ Y ↦
-      exists_local_noetherian_select ih hF_an hf0 hg pt.2.1 pt.2.2
+      exists_local_noetherian_select ih hF_an hf0 hg pt.property.1 pt.property.2
   have hcomp : IsCompact (X ×ˢ Y) :=
     (isCompact_compactBox aX bX).prod (isCompact_compactBox aY bY)
   obtain ⟨Sfin, hSfin⟩ := hcomp.elim_finite_subcover
@@ -358,7 +358,7 @@ private theorem selectHyp_all : ∀ m : ℕ, SelectHyp m
     have hf0 : ∀ i : Fin 0, AnalyticOnNhd ℝ (f0 i) (X ×ˢ Y) := fun i ↦ Fin.elim0 i
     choose Ux Uy aX₁ bX₁ aY₁ bY₁ M A Rnz τnz hUx hUy hxU hyU hX₁sub hY₁sub hUxsub hUysub
       hAzero hτnz_term hτnz_cov using fun pt : X ×ˢ Y ↦
-        exists_local_noetherian_select ih hF_an hf0 hg pt.2.1 pt.2.2
+        exists_local_noetherian_select ih hF_an hf0 hg pt.property.1 pt.property.2
     have hcomp : IsCompact (X ×ˢ Y) :=
       (isCompact_compactBox aX bX).prod (isCompact_compactBox aY bY)
     obtain ⟨Sfin, hSfin⟩ := hcomp.elim_finite_subcover

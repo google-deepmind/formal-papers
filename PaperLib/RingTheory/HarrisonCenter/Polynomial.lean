@@ -32,7 +32,7 @@ Hessian center `MvPolynomial.harrisonCenter` (`Z(f) ⊆ Matrix σ σ R`):
 3. **Hessian Harrison center (`MvPolynomial.harrisonCenter`)**:
    For `3 ≤ d`, equivalence between the matrix commutation condition
    `TauCeti.hessian pderiv f * A.map C = A.transpose.map C * TauCeti.hessian pderiv f` and
-   `Matrix.toLin' A ∈ (polarForm d hu f).harrisonCenter`
+   `Matrix.mulVecLin A ∈ (polarForm d hu f).harrisonCenter`
    (`MvPolynomial.mem_harrisonCenter_polarForm_iff`), the `R`-subalgebra
    `MvPolynomial.harrisonCenter`, the canonical `R`-algebra isomorphism
    `MvPolynomial.harrisonCenterAlgEquiv`, `GL(σ, R)` conjugation transport
@@ -76,6 +76,11 @@ Hessian center `MvPolynomial.harrisonCenter` (`Z(f) ⊆ Matrix σ σ R`):
   `MvPolynomial.sum_linearSubst_of_completeOrthogonalIdempotents`,
   `MvPolynomial.linearSubst_eq_iff_of_isIdempotentElem`,
   `MvPolynomial.linearSubst_eq_zero_iff_of_isIdempotentElem`.
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,7 +297,7 @@ theorem polarForm_liftBaseChange_X [DecidableEq σ] {d : ℕ} (hu : IsUnit (d.fa
       fischerBilin_monomial_left, mul_one, C_mul_monomial, mul_assoc]
   simp_rw [hterm]
   have hcount (α : σ →₀ ℕ) :
-      (∑ idx : Fin d → σ, if hist idx = α then (1 : ℕ) else 0) =
+      (∑ idx : Fin d → σ, if α = hist idx then (1 : ℕ) else 0) =
         if α.sum (fun _ m ↦ m) = d then α.multinomial else 0 := by
     have hpow : (∑ i : σ, X i : MvPolynomial σ ℕ) ^ d =
         ∑ idx : Fin d → σ, monomial (hist idx) (1 : ℕ) := by
@@ -304,22 +309,22 @@ theorem polarForm_liftBaseChange_X [DecidableEq σ] {d : ℕ} (hu : IsUnit (d.fa
             Finset.sum_congr rfl fun idx _ ↦ prod_X_eq_monomial_sum_nat Finset.univ idx
     have hcoeff := congrArg (fun p : MvPolynomial σ ℕ ↦ p.coeff α) hpow
     rw [coeff_sum_X_pow_of_fintype, coeff_sum] at hcoeff
-    simpa [coeff_monomial, eq_comm] using hcoeff.symm
+    simpa [coeff_monomial] using hcoeff.symm
   ext α
   rw [coeff_sum]
   simp_rw [coeff_monomial]
   have hsum_ite :
       (∑ idx : Fin d → σ,
-        if hist idx = α then
+        if α = hist idx then
           ((hu.unit⁻¹ : Rˣ) : R) * (multiFactorial (hist idx) : R) * f.coeff (hist idx)
         else 0) =
-        ((∑ idx : Fin d → σ, if hist idx = α then (1 : ℕ) else 0 : ℕ) : R) *
+        ((∑ idx : Fin d → σ, if α = hist idx then (1 : ℕ) else 0 : ℕ) : R) *
           (((hu.unit⁻¹ : Rˣ) : R) * (multiFactorial α : R) * f.coeff α) := by
     push_cast
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
     split_ifs with h
-    · rw [h, one_mul]
+    · rw [← h, one_mul]
     · rw [zero_mul]
   rw [hsum_ite, hcount α]
   by_cases hdeg : α.sum (fun _ m ↦ m) = d
@@ -397,18 +402,15 @@ private lemma diffOp_prod_linearForm_linearSubst {ι : Type*} (S : Finset ι) (A
     rw [Finset.prod_insert hs, Finset.prod_insert hs, diffOp_mul, diffOp_mul, mul_apply_eq_comp,
       mul_apply_eq_comp, ih, diffOp_linearForm_linearSubst]
 
-private lemma constantCoeff_linearSubst (A : Matrix σ σ R) (h : MvPolynomial σ R) :
-    constantCoeff (linearSubst A h) = constantCoeff h := by
-  simp only [← eval_zero, eval_linearSubst, Matrix.mulVec_zero]
-
 /-- **Pullback of the polar form under linear substitutions**:
-`polarForm d hu (linearSubst A f) = (polarForm d hu f).compLinearMap (fun _ ↦ Matrix.toLin' A)`. -/
-theorem polarForm_linearSubst [DecidableEq σ] {d : ℕ} (hu : IsUnit (d.factorial : R))
+`polarForm d hu (linearSubst A f)` equals `(polarForm d hu f).compLinearMap (fun _ ↦ A.mulVecLin)`.
+-/
+theorem polarForm_linearSubst {d : ℕ} (hu : IsUnit (d.factorial : R))
     (A : Matrix σ σ R) (f : MvPolynomial σ R) :
     polarForm d hu (linearSubst A f) =
-      (polarForm d hu f).compLinearMap (fun _ ↦ Matrix.toLin' A) := by
+      (polarForm d hu f).compLinearMap (fun _ ↦ Matrix.mulVecLin A) := by
   ext v
-  simp only [polarForm_apply_diffOp, MultilinearMap.compLinearMap_apply, Matrix.toLin'_apply]
+  simp only [polarForm_apply_diffOp, MultilinearMap.compLinearMap_apply, Matrix.mulVecLin_apply]
   rw [diffOp_prod_linearForm_linearSubst, constantCoeff_linearSubst]
 
 end PolarForm
@@ -545,13 +547,13 @@ private lemma multilinear_eq_of_basis [Finite σ] {d : ℕ}
   rw [hsum M₁ v, hsum M₂ v]
   exact Finset.sum_congr rfl fun idx _ ↦ by rw [h idx]
 
-private lemma diffOp_linearForm_toLin_mul_X (A : Matrix σ σ R) (i j : σ)
+private lemma diffOp_linearForm_mulVecLin_mul_X (A : Matrix σ σ R) (i j : σ)
     (f : MvPolynomial σ R) :
-    diffOp (linearForm (Matrix.toLin' A (Pi.single i (1 : R))) * X j) f =
+    diffOp (linearForm (Matrix.mulVecLin A (Pi.single i (1 : R))) * X j) f =
       (A.transpose.map (C : R →+* MvPolynomial σ R) * TauCeti.hessian pderiv f) i j := by
-  have hcol : Matrix.toLin' A (Pi.single i (1 : R)) = fun k ↦ A k i := by
+  have hcol : Matrix.mulVecLin A (Pi.single i (1 : R)) = fun k ↦ A k i := by
     ext k
-    simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply]
+    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
   rw [hcol, linearForm_def, Finset.sum_mul, map_sum, LinearMap.sum_apply, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [mul_assoc, diffOp_mul, mul_apply_eq_comp, diffOp_C, LinearMap.smul_apply,
@@ -559,13 +561,13 @@ private lemma diffOp_linearForm_toLin_mul_X (A : Matrix σ σ R) (i j : σ)
     Derivation.coeFn_coe, Derivation.coeFn_coe, smul_eq_C_mul, Matrix.map_apply,
     Matrix.transpose_apply, TauCeti.hessian_apply]
 
-private lemma diffOp_X_mul_linearForm_toLin (A : Matrix σ σ R) (i j : σ)
+private lemma diffOp_X_mul_linearForm_mulVecLin (A : Matrix σ σ R) (i j : σ)
     (f : MvPolynomial σ R) :
-    diffOp (X i * linearForm (Matrix.toLin' A (Pi.single j (1 : R)))) f =
+    diffOp (X i * linearForm (Matrix.mulVecLin A (Pi.single j (1 : R)))) f =
       (TauCeti.hessian pderiv f * A.map (C : R →+* MvPolynomial σ R)) i j := by
-  have hcol : Matrix.toLin' A (Pi.single j (1 : R)) = fun k ↦ A k j := by
+  have hcol : Matrix.mulVecLin A (Pi.single j (1 : R)) = fun k ↦ A k j := by
     ext k
-    simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply]
+    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
   rw [hcol, linearForm_def, Finset.mul_sum, map_sum, LinearMap.sum_apply, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← mul_assoc, mul_comm (X i) (C (A k j)), mul_assoc, diffOp_mul, mul_apply_eq_comp,
@@ -573,30 +575,32 @@ private lemma diffOp_X_mul_linearForm_toLin (A : Matrix σ σ R) (i j : σ)
     diffOp_X, diffOp_X, Derivation.coeFn_coe, Derivation.coeFn_coe, smul_eq_C_mul,
     Matrix.map_apply, TauCeti.hessian_apply, mul_comm]
 
+omit [DecidableEq σ] in
 /-- **Matrix-vs-multilinear characterization**: for a homogeneous degree-`d` polynomial `f`
 (`3 ≤ d`, `d!` a unit in `R`), a matrix `A` satisfies `H(f) * A.map C = Aᵀ.map C * H(f)` if and
-only if `Matrix.toLin' A` lies in the multilinear Harrison center of `polarForm d hu f`. -/
+only if `Matrix.mulVecLin A` lies in the multilinear Harrison center of `polarForm d hu f`. -/
 theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (d.factorial : R))
     {f : MvPolynomial σ R} (hf : f.IsHomogeneous d) (A : Matrix σ σ R) :
     TauCeti.hessian pderiv f * A.map C = A.transpose.map C * TauCeti.hessian pderiv f ↔
-      Matrix.toLin' A ∈ (polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f) := by
+      Matrix.mulVecLin A ∈ (polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f) := by
+  classical
   let s₀ : Fin d := ⟨0, by omega⟩
   let s₁ : Fin d := ⟨1, by omega⟩
   have hs₀₁ : s₀ ≠ s₁ := by simp [s₀, s₁]
   let Θ := polarForm d hu f
   let M₀ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ (σ → R)) R :=
-    Θ.compLinearMap (fun s ↦ if s = s₀ then Matrix.toLin' A else LinearMap.id)
+    Θ.compLinearMap (fun s ↦ if s = s₀ then Matrix.mulVecLin A else LinearMap.id)
   let M₁ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ (σ → R)) R :=
-    Θ.compLinearMap (fun s ↦ if s = s₁ then Matrix.toLin' A else LinearMap.id)
+    Θ.compLinearMap (fun s ↦ if s = s₁ then Matrix.mulVecLin A else LinearMap.id)
   have hM₀ (v : Fin d → (σ → R)) :
-      M₀ v = Θ (Function.update v s₀ (Matrix.toLin' A (v s₀))) := by
+      M₀ v = Θ (Function.update v s₀ (Matrix.mulVecLin A (v s₀))) := by
     refine congrArg Θ (funext fun s ↦ ?_)
     by_cases hs : s = s₀ <;> simp [hs]
   have hM₁ (v : Fin d → (σ → R)) :
-      M₁ v = Θ (Function.update v s₁ (Matrix.toLin' A (v s₁))) := by
+      M₁ v = Θ (Function.update v s₁ (Matrix.mulVecLin A (v s₁))) := by
     refine congrArg Θ (funext fun s ↦ ?_)
     by_cases hs : s = s₁ <;> simp [hs]
-  have hmem_iff : Matrix.toLin' A ∈ Θ.harrisonCenter hd (isSymmetric_polarForm d hu f) ↔
+  have hmem_iff : Matrix.mulVecLin A ∈ Θ.harrisonCenter hd (isSymmetric_polarForm d hu f) ↔
       M₀ = M₁ := by
     rw [MultilinearMap.mem_harrisonCenter_iff, MultilinearMap.ext_iff]
     refine forall_congr' fun v ↦ ?_
@@ -623,15 +627,15 @@ theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
           ((A.transpose.map (C : R →+* MvPolynomial σ R) * TauCeti.hessian pderiv f)
             (idx s₀) (idx s₁)) := by
     have hprod :
-        (∏ s : Fin d, linearForm ((if s = s₀ then Matrix.toLin' A else LinearMap.id)
+        (∏ s : Fin d, linearForm ((if s = s₀ then Matrix.mulVecLin A else LinearMap.id)
             (Pi.single (idx s) (1 : R)))) =
           (∏ s ∈ rest, X (idx s)) *
-            (linearForm (Matrix.toLin' A (Pi.single (idx s₀) (1 : R))) * X (idx s₁)) := by
+            (linearForm (Matrix.mulVecLin A (Pi.single (idx s₀) (1 : R))) * X (idx s₁)) := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ s₀),
         ← Finset.mul_prod_erase (Finset.univ.erase s₀) _ hs₁_erase]
       simp only [↓reduceIte, hs₀₁.symm, LinearMap.id_apply, linearForm_single]
       have hrest :
-          (∏ s ∈ rest, linearForm ((if s = s₀ then Matrix.toLin' A else LinearMap.id)
+          (∏ s ∈ rest, linearForm ((if s = s₀ then Matrix.mulVecLin A else LinearMap.id)
               (Pi.single (idx s) (1 : R)))) = ∏ s ∈ rest, X (idx s) := by
         refine Finset.prod_congr rfl fun s hs ↦ ?_
         have hne0 : s ≠ s₀ := fun h ↦ hs₀_rest (h ▸ hs)
@@ -639,7 +643,7 @@ theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
       rw [hrest]
       ring
     simp only [M₀, MultilinearMap.compLinearMap_apply, Θ, polarForm_apply_diffOp]
-    rw [hprod, diffOp_mul, mul_apply_eq_comp, diffOp_linearForm_toLin_mul_X,
+    rw [hprod, diffOp_mul, mul_apply_eq_comp, diffOp_linearForm_mulVecLin_mul_X,
       constantCoeff_diffOp_eq_fischerBilin]
   have heval_M₁ (idx : Fin d → σ) :
       M₁ (fun s ↦ Pi.single (idx s) (1 : R)) =
@@ -647,15 +651,15 @@ theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
           ((TauCeti.hessian pderiv f * A.map (C : R →+* MvPolynomial σ R))
             (idx s₀) (idx s₁)) := by
     have hprod :
-        (∏ s : Fin d, linearForm ((if s = s₁ then Matrix.toLin' A else LinearMap.id)
+        (∏ s : Fin d, linearForm ((if s = s₁ then Matrix.mulVecLin A else LinearMap.id)
             (Pi.single (idx s) (1 : R)))) =
           (∏ s ∈ rest, X (idx s)) *
-            (X (idx s₀) * linearForm (Matrix.toLin' A (Pi.single (idx s₁) (1 : R)))) := by
+            (X (idx s₀) * linearForm (Matrix.mulVecLin A (Pi.single (idx s₁) (1 : R)))) := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ s₀),
         ← Finset.mul_prod_erase (Finset.univ.erase s₀) _ hs₁_erase]
       simp only [hs₀₁, ↓reduceIte, LinearMap.id_apply, linearForm_single]
       have hrest :
-          (∏ s ∈ rest, linearForm ((if s = s₁ then Matrix.toLin' A else LinearMap.id)
+          (∏ s ∈ rest, linearForm ((if s = s₁ then Matrix.mulVecLin A else LinearMap.id)
               (Pi.single (idx s) (1 : R)))) = ∏ s ∈ rest, X (idx s) := by
         refine Finset.prod_congr rfl fun s hs ↦ ?_
         have hne1 : s ≠ s₁ := fun h ↦ hs₁_rest (h ▸ hs)
@@ -663,7 +667,7 @@ theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
       rw [hrest]
       ring
     simp only [M₁, MultilinearMap.compLinearMap_apply, Θ, polarForm_apply_diffOp]
-    rw [hprod, diffOp_mul, mul_apply_eq_comp, diffOp_X_mul_linearForm_toLin,
+    rw [hprod, diffOp_mul, mul_apply_eq_comp, diffOp_X_mul_linearForm_mulVecLin,
       constantCoeff_diffOp_eq_fischerBilin]
   simp_rw [heval_M₀, heval_M₁, Units.mul_right_inj (hu.unit⁻¹)]
   refine ⟨fun h idx ↦ by rw [h], fun h ↦ Matrix.ext fun i j ↦ ?_⟩
@@ -697,10 +701,10 @@ theorem mem_harrisonCenter_polarForm_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
     simp_rw [linearForm_single]
     symm
     rw [← Finset.prod_coe_sort rest]
-    refine Fintype.prod_equiv e (fun s : rest ↦ (X (idx s.1) : MvPolynomial σ R))
+    refine Fintype.prod_equiv e (fun s : rest ↦ (X (idx s.val) : MvPolynomial σ R))
       (fun r ↦ X (idx' r)) fun s ↦ ?_
-    have hs0 : s.1 ≠ s₀ := fun h ↦ hs₀_rest (h ▸ s.2)
-    have hs1 : s.1 ≠ s₁ := fun h ↦ hs₁_rest (h ▸ s.2)
+    have hs0 : s.val ≠ s₀ := fun h ↦ hs₀_rest (h ▸ s.property)
+    have hs1 : s.val ≠ s₁ := fun h ↦ hs₁_rest (h ▸ s.property)
     simp [idx, hs0, hs1]
   have heq := (h idx).symm
   rw [hidx_s0, hidx_s1, ← hprod_idx] at heq
@@ -715,26 +719,25 @@ noncomputable def harrisonCenter {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (d.factor
     TauCeti.hessian pderiv f * A.map C = A.transpose.map C * TauCeti.hessian pderiv f}
   mul_mem' {A B} hA hB := by
     rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf] at hA hB ⊢
-    rw [Matrix.toLin'_mul, ← Module.End.mul_eq_comp]
+    rw [Matrix.mulVecLin_mul, ← Module.End.mul_eq_comp]
     exact ((polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)).mul_mem hA hB
   one_mem' := by
-    rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf, Matrix.toLin'_one,
+    rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf, Matrix.mulVecLin_one,
       ← Module.End.one_eq_id]
     exact ((polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)).one_mem
   add_mem' {A B} hA hB := by
     rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf] at hA hB ⊢
-    rw [map_add]
+    rw [Matrix.mulVecLin_add]
     exact ((polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)).add_mem hA hB
   zero_mem' := by
-    rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf, map_zero]
+    rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf, Matrix.mulVecLin_zero]
     exact ((polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)).zero_mem
   algebraMap_mem' r := by
     rw [Set.mem_ofPred_eq, mem_harrisonCenter_polarForm_iff hd hu hf]
-    have hmap : Matrix.toLin' (algebraMap R (Matrix σ σ R) r) =
+    have hmap : Matrix.mulVecLin (algebraMap R (Matrix σ σ R) r) =
         algebraMap R (Module.End R (σ → R)) r := by
-      change Matrix.toLinAlgEquiv' (algebraMap R (Matrix σ σ R) r) =
-        algebraMap R (Module.End R (σ → R)) r
-      exact Matrix.toLinAlgEquiv'.commutes r
+      ext v i
+      simp [Algebra.algebraMap_eq_smul_one]
     rw [hmap]
     exact ((polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)).algebraMap_mem r
 
@@ -753,19 +756,20 @@ theorem mem_harrisonCenter_iff {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (d.factoria
       TauCeti.hessian pderiv f * A.map C = A.transpose.map C * TauCeti.hessian pderiv f := Iff.rfl
 
 /-- Canonical `R`-algebra isomorphism `Z(f) ≃ₐ[R] Z(σ → R, Θ_f)` sending `A` to
-`Matrix.toLin' A`. -/
+`Matrix.mulVecLin A`. -/
 noncomputable def harrisonCenterAlgEquiv {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (d.factorial : R))
     {f : MvPolynomial σ R} (hf : f.IsHomogeneous d) :
     harrisonCenter hd hu hf ≃ₐ[R]
       (polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f) where
-  toFun A := ⟨Matrix.toLin' A.1, (mem_harrisonCenter_polarForm_iff hd hu hf A.1).mp A.2⟩
-  invFun φ := ⟨LinearMap.toMatrix' φ.1,
-    (mem_harrisonCenter_polarForm_iff hd hu hf (LinearMap.toMatrix' φ.1)).mpr (by simp)⟩
-  left_inv A := Subtype.ext (LinearMap.toMatrix'_toLin' A.1)
-  right_inv φ := Subtype.ext (Matrix.toLin'_toMatrix' φ.1)
-  map_mul' A B := Subtype.ext (Matrix.toLin'_mul A.1 B.1)
-  map_add' A B := Subtype.ext (map_add Matrix.toLin' A.1 B.1)
-  commutes' r := Subtype.ext (Matrix.toLinAlgEquiv'.commutes r)
+  toFun A :=
+    ⟨Matrix.mulVecLin A.val, (mem_harrisonCenter_polarForm_iff hd hu hf A.val).mp A.property⟩
+  invFun φ := ⟨LinearMap.toMatrix' φ.val,
+    (mem_harrisonCenter_polarForm_iff hd hu hf (LinearMap.toMatrix' φ.val)).mpr (by simp)⟩
+  left_inv A := Subtype.ext (Matrix.toMatrix'_mulVecLin A.val)
+  right_inv φ := Subtype.ext (LinearMap.mulVecLin_toMatrix' φ.val)
+  map_mul' A B := Subtype.ext (Matrix.mulVecLin_mul A.val B.val)
+  map_add' A B := Subtype.ext (Matrix.mulVecLin_add A.val B.val)
+  map_smul' r A := Subtype.ext (by ext v i; simp)
 
 /-- Underlying linear endomorphism of `MvPolynomial.harrisonCenterAlgEquiv`. -/
 @[simp, grind =]
@@ -773,7 +777,7 @@ theorem coe_harrisonCenterAlgEquiv_apply {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (
     {f : MvPolynomial σ R} (hf : f.IsHomogeneous d) (A : harrisonCenter hd hu hf) :
     ((harrisonCenterAlgEquiv hd hu hf A :
       (polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)) :
-        Module.End R (σ → R)) = Matrix.toLin' A.1 := rfl
+        Module.End R (σ → R)) = Matrix.mulVecLin A.val := rfl
 
 /-- Underlying matrix of the inverse of `MvPolynomial.harrisonCenterAlgEquiv`. -/
 @[simp, grind =]
@@ -781,20 +785,20 @@ theorem coe_harrisonCenterAlgEquiv_symm_apply {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) {f : MvPolynomial σ R} (hf : f.IsHomogeneous d)
     (φ : (polarForm d hu f).harrisonCenter hd (isSymmetric_polarForm d hu f)) :
     (((harrisonCenterAlgEquiv hd hu hf).symm φ : harrisonCenter hd hu hf) : Matrix σ σ R) =
-      LinearMap.toMatrix' φ.1 := rfl
+      LinearMap.toMatrix' φ.val := rfl
 
 /-- Conjugating a matrix `A` by `P : Matrix.GeneralLinearGroup σ R` preserves and reflects the
 Hessian commutation relation under `linearSubst P.1`. -/
 theorem hessian_pderiv_linearSubst_mul_eq_iff (P : Matrix.GeneralLinearGroup σ R)
     (f : MvPolynomial σ R) (A : Matrix σ σ R) :
-    TauCeti.hessian pderiv (linearSubst P.1 f) * ((P⁻¹).1 * A * P.1).map C =
-        ((P⁻¹).1 * A * P.1).transpose.map C * TauCeti.hessian pderiv (linearSubst P.1 f) ↔
+    TauCeti.hessian pderiv (linearSubst P.val f) * ((P⁻¹).val * A * P.val).map C =
+        ((P⁻¹).val * A * P.val).transpose.map C * TauCeti.hessian pderiv (linearSubst P.val f) ↔
       TauCeti.hessian pderiv f * A.map C = A.transpose.map C * TauCeti.hessian pderiv f := by
   let H := TauCeti.hessian pderiv f
-  let PC : Matrix σ σ (MvPolynomial σ R) := P.1.map C
-  let PinvC : Matrix σ σ (MvPolynomial σ R) := (P⁻¹).1.map C
-  let PTC : Matrix σ σ (MvPolynomial σ R) := P.1.transpose.map C
-  let PinvTC : Matrix σ σ (MvPolynomial σ R) := (P⁻¹).1.transpose.map C
+  let PC : Matrix σ σ (MvPolynomial σ R) := P.val.map C
+  let PinvC : Matrix σ σ (MvPolynomial σ R) := (P⁻¹).val.map C
+  let PTC : Matrix σ σ (MvPolynomial σ R) := P.val.transpose.map C
+  let PinvTC : Matrix σ σ (MvPolynomial σ R) := (P⁻¹).val.transpose.map C
   have hPC_mul : PC * PinvC = 1 := by
     rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one C (map_zero C) (map_one C)]
   have hPinvC_mul : PinvC * PC = 1 := by
@@ -805,42 +809,42 @@ theorem hessian_pderiv_linearSubst_mul_eq_iff (P : Matrix.GeneralLinearGroup σ 
   have hPinvTC_mul : PinvTC * PTC = 1 := by
     rw [← Matrix.map_mul, ← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one,
       Matrix.map_one C (map_zero C) (map_one C)]
-  have hsub_C (M : Matrix σ σ R) : (M.map C).map (linearSubst P.1) = M.map C := by
+  have hsub_C (M : Matrix σ σ R) : (M.map C).map (linearSubst P.val) = M.map C := by
     ext i j
     simp
-  have hmul_lhs : H.map (linearSubst P.1) * A.map C = (H * A.map C).map (linearSubst P.1) := by
+  have hmul_lhs : H.map (linearSubst P.val) * A.map C = (H * A.map C).map (linearSubst P.val) := by
     rw [Matrix.map_mul, hsub_C A]
   have hmul_rhs :
-      A.transpose.map C * H.map (linearSubst P.1) =
-        (A.transpose.map C * H).map (linearSubst P.1) := by
+      A.transpose.map C * H.map (linearSubst P.val) =
+        (A.transpose.map C * H).map (linearSubst P.val) := by
     rw [Matrix.map_mul, hsub_C A.transpose]
   have hlhs :
-      TauCeti.hessian pderiv (linearSubst P.1 f) * ((P⁻¹).1 * A * P.1).map C =
-        PTC * (((H * A.map C).map (linearSubst P.1)) * PC) := by
+      TauCeti.hessian pderiv (linearSubst P.val f) * ((P⁻¹).val * A * P.val).map C =
+        PTC * (((H * A.map C).map (linearSubst P.val)) * PC) := by
     rw [hessian_pderiv_linearSubst, Matrix.map_mul, Matrix.map_mul]
-    change (PTC * H.map (linearSubst P.1) * PC) * (PinvC * A.map C * PC) = _
-    rw [Matrix.mul_assoc (PTC * H.map (linearSubst P.1)) PC,
+    change (PTC * H.map (linearSubst P.val) * PC) * (PinvC * A.map C * PC) = _
+    rw [Matrix.mul_assoc (PTC * H.map (linearSubst P.val)) PC,
       Matrix.mul_assoc PinvC (A.map C) PC,
       ← Matrix.mul_assoc PC PinvC, hPC_mul, Matrix.one_mul,
-      Matrix.mul_assoc PTC (H.map (linearSubst P.1)) (A.map C * PC),
-      ← Matrix.mul_assoc (H.map (linearSubst P.1)), hmul_lhs]
+      Matrix.mul_assoc PTC (H.map (linearSubst P.val)) (A.map C * PC),
+      ← Matrix.mul_assoc (H.map (linearSubst P.val)), hmul_lhs]
   have hrhs :
-      ((P⁻¹).1 * A * P.1).transpose.map C * TauCeti.hessian pderiv (linearSubst P.1 f) =
-        PTC * (((A.transpose.map C * H).map (linearSubst P.1)) * PC) := by
+      ((P⁻¹).val * A * P.val).transpose.map C * TauCeti.hessian pderiv (linearSubst P.val f) =
+        PTC * (((A.transpose.map C * H).map (linearSubst P.val)) * PC) := by
     rw [hessian_pderiv_linearSubst, Matrix.transpose_mul, Matrix.transpose_mul,
       Matrix.map_mul, Matrix.map_mul]
-    change (PTC * (A.transpose.map C * PinvTC)) * (PTC * H.map (linearSubst P.1) * PC) = _
+    change (PTC * (A.transpose.map C * PinvTC)) * (PTC * H.map (linearSubst P.val) * PC) = _
     rw [Matrix.mul_assoc PTC (A.transpose.map C * PinvTC),
       Matrix.mul_assoc (A.transpose.map C) PinvTC,
-      Matrix.mul_assoc PTC (H.map (linearSubst P.1)) PC,
+      Matrix.mul_assoc PTC (H.map (linearSubst P.val)) PC,
       ← Matrix.mul_assoc PinvTC PTC, hPinvTC_mul, Matrix.one_mul,
-      ← Matrix.mul_assoc (A.transpose.map C) (H.map (linearSubst P.1)) PC, hmul_rhs]
+      ← Matrix.mul_assoc (A.transpose.map C) (H.map (linearSubst P.val)) PC, hmul_rhs]
   rw [hlhs, hrhs]
   constructor
   · intro heq
     have h1 := congrArg (fun M ↦ PinvTC * M * PinvC) heq
-    let M₁ := (H * A.map C).map (linearSubst P.1)
-    let M₂ := (A.transpose.map C * H).map (linearSubst P.1)
+    let M₁ := (H * A.map C).map (linearSubst P.val)
+    let M₂ := (A.transpose.map C * H).map (linearSubst P.val)
     have h2 : M₁ = M₂ := by
       calc M₁ = (PinvTC * PTC) * (M₁ * (PC * PinvC)) := by
                 rw [hPinvTC_mul, hPC_mul, Matrix.one_mul, Matrix.mul_one]
@@ -860,44 +864,43 @@ theorem hessian_pderiv_linearSubst_mul_eq_iff (P : Matrix.GeneralLinearGroup σ 
 noncomputable def harrisonCenterLinearSubstGLEquiv {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) (P : Matrix.GeneralLinearGroup σ R) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) :
-    harrisonCenter hd hu hf ≃ₐ[R] harrisonCenter hd hu (hf.linearSubst P.1) where
-  toFun A := ⟨(P⁻¹).1 * A.1 * P.1, by
+    harrisonCenter hd hu hf ≃ₐ[R] harrisonCenter hd hu (hf.linearSubst P.val) where
+  toFun A := ⟨(P⁻¹).val * A.val * P.val, by
     rw [mem_harrisonCenter_iff, hessian_pderiv_linearSubst_mul_eq_iff]
-    exact A.2⟩
-  invFun B := ⟨P.1 * B.1 * (P⁻¹).1, by
+    exact A.property⟩
+  invFun B := ⟨P.val * B.val * (P⁻¹).val, by
     rw [mem_harrisonCenter_iff]
-    have hB := B.2
+    have hB := B.property
     rw [mem_harrisonCenter_iff] at hB
-    have hback := (hessian_pderiv_linearSubst_mul_eq_iff P f (P.1 * B.1 * (P⁻¹).1)).mp
-    have hconj : (P⁻¹).1 * (P.1 * B.1 * (P⁻¹).1) * P.1 = B.1 := by
-      calc (P⁻¹).1 * (P.1 * B.1 * (P⁻¹).1) * P.1
-          = ((P⁻¹).1 * P.1) * B.1 * ((P⁻¹).1 * P.1) := by simp only [Matrix.mul_assoc]
-        _ = B.1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul,
+    have hback := (hessian_pderiv_linearSubst_mul_eq_iff P f (P.val * B.val * (P⁻¹).val)).mp
+    have hconj : (P⁻¹).val * (P.val * B.val * (P⁻¹).val) * P.val = B.val := by
+      calc (P⁻¹).val * (P.val * B.val * (P⁻¹).val) * P.val
+          = ((P⁻¹).val * P.val) * B.val * ((P⁻¹).val * P.val) := by simp only [Matrix.mul_assoc]
+        _ = B.val := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul,
             Matrix.mul_one]
     rw [hconj] at hback
     exact hback hB⟩
   left_inv A := Subtype.ext <| by
-    calc P.1 * ((P⁻¹).1 * A.1 * P.1) * (P⁻¹).1
-        = (P.1 * (P⁻¹).1) * A.1 * (P.1 * (P⁻¹).1) := by simp only [Matrix.mul_assoc]
-      _ = A.1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul,
+    calc P.val * ((P⁻¹).val * A.val * P.val) * (P⁻¹).val
+        = (P.val * (P⁻¹).val) * A.val * (P.val * (P⁻¹).val) := by simp only [Matrix.mul_assoc]
+      _ = A.val := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul,
           Matrix.mul_one]
   right_inv B := Subtype.ext <| by
-    calc (P⁻¹).1 * (P.1 * B.1 * (P⁻¹).1) * P.1
-        = ((P⁻¹).1 * P.1) * B.1 * ((P⁻¹).1 * P.1) := by simp only [Matrix.mul_assoc]
-      _ = B.1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul,
+    calc (P⁻¹).val * (P.val * B.val * (P⁻¹).val) * P.val
+        = ((P⁻¹).val * P.val) * B.val * ((P⁻¹).val * P.val) := by simp only [Matrix.mul_assoc]
+      _ = B.val := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul,
           Matrix.mul_one]
   map_mul' A B := Subtype.ext <| by
-    calc (P⁻¹).1 * (A.1 * B.1) * P.1
-        = (P⁻¹).1 * (A.1 * (1 * B.1)) * P.1 := by rw [Matrix.one_mul]
-      _ = (P⁻¹).1 * (A.1 * ((P.1 * (P⁻¹).1) * B.1)) * P.1 := by
+    calc (P⁻¹).val * (A.val * B.val) * P.val
+        = (P⁻¹).val * (A.val * (1 * B.val)) * P.val := by rw [Matrix.one_mul]
+      _ = (P⁻¹).val * (A.val * ((P.val * (P⁻¹).val) * B.val)) * P.val := by
             rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-      _ = ((P⁻¹).1 * A.1 * P.1) * ((P⁻¹).1 * B.1 * P.1) := by simp only [Matrix.mul_assoc]
+      _ = ((P⁻¹).val * A.val * P.val) * ((P⁻¹).val * B.val * P.val) := by
+          simp only [Matrix.mul_assoc]
   map_add' A B := Subtype.ext <| by
     simp only [Subalgebra.coe_add, Matrix.mul_add, Matrix.add_mul]
-  commutes' r := Subtype.ext <| by
-    change (P⁻¹).1 * algebraMap R (Matrix σ σ R) r * P.1 = algebraMap R (Matrix σ σ R) r
-    rw [← Algebra.commutes, Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel,
-      Units.val_one, Matrix.mul_one]
+  map_smul' r A := Subtype.ext <| by
+    simp only [Subalgebra.coe_smul, Matrix.mul_smul, Matrix.smul_mul]
 
 /-- Underlying matrix of `MvPolynomial.harrisonCenterLinearSubstGLEquiv`. -/
 @[simp, grind =]
@@ -905,15 +908,16 @@ theorem coe_harrisonCenterLinearSubstGLEquiv_apply {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) (P : Matrix.GeneralLinearGroup σ R) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) (A : harrisonCenter hd hu hf) :
     ((harrisonCenterLinearSubstGLEquiv hd hu P hf A :
-      harrisonCenter hd hu (hf.linearSubst P.1)) : Matrix σ σ R) = (P⁻¹).1 * A.1 * P.1 := rfl
+      harrisonCenter hd hu (hf.linearSubst P.val)) : Matrix σ σ R) =
+          (P⁻¹).val * A.val * P.val := rfl
 
 /-- Underlying matrix of the inverse of `MvPolynomial.harrisonCenterLinearSubstGLEquiv`. -/
 @[simp, grind =]
 theorem coe_harrisonCenterLinearSubstGLEquiv_symm_apply {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) (P : Matrix.GeneralLinearGroup σ R) {f : MvPolynomial σ R}
-    (hf : f.IsHomogeneous d) (B : harrisonCenter hd hu (hf.linearSubst P.1)) :
+    (hf : f.IsHomogeneous d) (B : harrisonCenter hd hu (hf.linearSubst P.val)) :
     (((harrisonCenterLinearSubstGLEquiv hd hu P hf).symm B :
-      harrisonCenter hd hu hf) : Matrix σ σ R) = P.1 * B.1 * (P⁻¹).1 := rfl
+      harrisonCenter hd hu hf) : Matrix σ σ R) = P.val * B.val * (P⁻¹).val := rfl
 
 omit [DecidableEq σ] in
 private lemma hessian_pderiv_rename_equiv_mul_eq_iff {τ : Type*} [Fintype τ]
@@ -949,24 +953,24 @@ noncomputable def harrisonCenterRenameEquiv {τ : Type*} [Fintype τ] [Decidable
     (hd : 3 ≤ d) (hu : IsUnit (d.factorial : R)) (e : σ ≃ τ) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) :
     harrisonCenter hd hu hf ≃ₐ[R] harrisonCenter hd hu (hf.rename_isHomogeneous (f := e)) where
-  toFun A := ⟨Matrix.reindexAlgEquiv R R e A.1, by
+  toFun A := ⟨Matrix.reindexAlgEquiv R R e A.val, by
     rw [mem_harrisonCenter_iff, Matrix.coe_reindexAlgEquiv,
       hessian_pderiv_rename_equiv_mul_eq_iff]
-    exact A.2⟩
-  invFun B := ⟨(Matrix.reindexAlgEquiv R R e).symm B.1, by
+    exact A.property⟩
+  invFun B := ⟨(Matrix.reindexAlgEquiv R R e).symm B.val, by
     rw [mem_harrisonCenter_iff, Matrix.symm_reindexAlgEquiv, Matrix.coe_reindexAlgEquiv]
-    have hB := B.2
+    have hB := B.property
     rw [mem_harrisonCenter_iff] at hB
     have hback := (hessian_pderiv_rename_equiv_mul_eq_iff e f
-      (Matrix.reindex e.symm e.symm B.1)).mp
+      (Matrix.reindex e.symm e.symm B.val)).mp
     rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.submatrix_submatrix,
       Equiv.symm_comp_self, Matrix.submatrix_id_id] at hback
     exact hback hB⟩
-  left_inv A := Subtype.ext ((Matrix.reindexAlgEquiv R R e).left_inv A.1)
-  right_inv B := Subtype.ext ((Matrix.reindexAlgEquiv R R e).right_inv B.1)
-  map_mul' A B := Subtype.ext (map_mul (Matrix.reindexAlgEquiv R R e) A.1 B.1)
-  map_add' A B := Subtype.ext (map_add (Matrix.reindexAlgEquiv R R e) A.1 B.1)
-  commutes' r := Subtype.ext ((Matrix.reindexAlgEquiv R R e).commutes r)
+  left_inv A := Subtype.ext ((Matrix.reindexAlgEquiv R R e).left_inv A.val)
+  right_inv B := Subtype.ext ((Matrix.reindexAlgEquiv R R e).right_inv B.val)
+  map_mul' A B := Subtype.ext (map_mul (Matrix.reindexAlgEquiv R R e) A.val B.val)
+  map_add' A B := Subtype.ext (map_add (Matrix.reindexAlgEquiv R R e) A.val B.val)
+  map_smul' r A := Subtype.ext (map_smul (Matrix.reindexAlgEquiv R R e) r A.val)
 
 /-- Underlying matrix of `MvPolynomial.harrisonCenterRenameEquiv`. -/
 @[simp, grind =]
@@ -975,7 +979,7 @@ theorem coe_harrisonCenterRenameEquiv_apply {τ : Type*} [Fintype τ] [Decidable
     (hf : f.IsHomogeneous d) (A : harrisonCenter hd hu hf) :
     ((harrisonCenterRenameEquiv hd hu e hf A :
       harrisonCenter hd hu (hf.rename_isHomogeneous (f := e))) : Matrix τ τ R) =
-      Matrix.reindex e e A.1 := rfl
+      Matrix.reindex e e A.val := rfl
 
 /-- Underlying matrix of the inverse of `MvPolynomial.harrisonCenterRenameEquiv`. -/
 @[simp, grind =]
@@ -983,7 +987,7 @@ theorem coe_harrisonCenterRenameEquiv_symm_apply {τ : Type*} [Fintype τ] [Deci
     {d : ℕ} (hd : 3 ≤ d) (hu : IsUnit (d.factorial : R)) (e : σ ≃ τ) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) (B : harrisonCenter hd hu (hf.rename_isHomogeneous (f := e))) :
     (((harrisonCenterRenameEquiv hd hu e hf).symm B :
-      harrisonCenter hd hu hf) : Matrix σ σ R) = Matrix.reindex e.symm e.symm B.1 := rfl
+      harrisonCenter hd hu hf) : Matrix σ σ R) = Matrix.reindex e.symm e.symm B.val := rfl
 
 /-- Over any commutative ring `R`, `MvPolynomial.harrisonCenter` is commutative whenever
 `polarForm d hu f` is slotwise nondegenerate. -/
@@ -1069,8 +1073,8 @@ theorem eq_zero_of_ne_of_mem_harrisonCenter_sum_C_mul_X_pow {d : ℕ} (hd : 3 �
   simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.map_apply,
     Matrix.transpose_apply] at hij_eq
   have hcoeff := congrArg (fun p : MvPolynomial σ R ↦ p.coeff (Finsupp.single i (d - 2))) hij_eq
-  have hsingle_ne : Finsupp.single j (d - 2) ≠ Finsupp.single i (d - 2) := fun heq ↦
-    hij.symm ((Finsupp.single_left_inj (by omega : d - 2 ≠ 0)).mp heq)
+  have hsingle_ne : Finsupp.single i (d - 2) ≠ Finsupp.single j (d - 2) := fun heq ↦
+    hij ((Finsupp.single_left_inj (by omega : d - 2 ≠ 0)).mp heq)
   have hlhs :
       (C (c i * ((d * (d - 1) : ℕ) : R)) * X i ^ (d - 2) * C (A i j)).coeff
           (Finsupp.single i (d - 2)) =
@@ -1108,22 +1112,21 @@ Hessian Harrison center of `∑ i, C (c i) * X i ^ d` is canonically `R`-algebra
 noncomputable def harrisonCenterDiagonalAlgEquivOfIsUnit {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) {c : σ → R} (hc : ∀ i, IsUnit (c i)) :
     harrisonCenter hd hu (isHomogeneous_sum_C_mul_X_pow d c) ≃ₐ[R] (σ → R) where
-  toFun A := Matrix.diag A.1
+  toFun A := Matrix.diag A.val
   invFun v := ⟨Matrix.diagonal v, diagonal_mem_harrisonCenter_sum_C_mul_X_pow hd hu c v⟩
   left_inv A := Subtype.ext <| Matrix.ext fun i j ↦ by
     by_cases hij : i = j
     · subst hij
       simp
     · simp [Matrix.diagonal_apply_ne _ hij,
-        eq_zero_of_ne_of_mem_harrisonCenter_sum_C_mul_X_pow hd hu hc A.2 hij]
+        eq_zero_of_ne_of_mem_harrisonCenter_sum_C_mul_X_pow hd hu hc A.property hij]
   right_inv v := Matrix.diag_diagonal v
   map_mul' A B := funext fun i ↦ by
     simp only [Matrix.diag_apply, Subalgebra.coe_mul, Matrix.mul_apply, Pi.mul_apply]
     refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun hi ↦ False.elim (hi (Finset.mem_univ i)))
-    rw [eq_zero_of_ne_of_mem_harrisonCenter_sum_C_mul_X_pow hd hu hc A.2 hki.symm, zero_mul]
+    rw [eq_zero_of_ne_of_mem_harrisonCenter_sum_C_mul_X_pow hd hu hc A.property hki.symm, zero_mul]
   map_add' _ _ := rfl
-  commutes' r := funext fun i ↦ by
-    simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' _ _ := rfl
 
 /-- Over a field `k` (`3 ≤ d`, `ringChar k = 0 ∨ d < ringChar k`), the Hessian Harrison center of
 a diagonal form `∑ i, C (c i) * X i ^ d` with `∀ i, c i ≠ 0` is canonically `k`-algebra
@@ -1141,7 +1144,7 @@ theorem harrisonCenterDiagonalAlgEquiv_apply {k : Type*} [Field k] {d : ℕ} (hd
     (hchar : ringChar k = 0 ∨ d < ringChar k) {c : σ → k} (hc : ∀ i, c i ≠ 0)
     (A : harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar)
       (isHomogeneous_sum_C_mul_X_pow d c)) :
-    harrisonCenterDiagonalAlgEquiv hd hchar hc A = Matrix.diag A.1 := rfl
+    harrisonCenterDiagonalAlgEquiv hd hchar hc A = Matrix.diag A.val := rfl
 
 /-- Underlying matrix of the inverse of `MvPolynomial.harrisonCenterDiagonalAlgEquiv`. -/
 @[simp, grind =]
@@ -1163,23 +1166,19 @@ variable {σ R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 omit [DecidableEq σ] in
 private lemma linearSubst_zero_of_isHomogeneous {d : ℕ} (hd : 1 ≤ d) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) : linearSubst (0 : Matrix σ σ R) f = 0 := by
-  have h0 : ∀ g : MvPolynomial σ R, linearSubst (0 : Matrix σ σ R) g = C (constantCoeff g) := by
-    intro g
-    induction g using MvPolynomial.induction_on with
-    | C r => simp
-    | add p q hp hq => simp [hp, hq]
-    | mul_X p i hp => simp [hp]
-  rw [h0 f, hf.constantCoeff_eq_zero (by omega), map_zero]
+  rw [linearSubst_zero]
+  change C (constantCoeff f) = 0
+  rw [hf.constantCoeff_eq_zero (by omega), map_zero]
 
 /-- **Idempotent diagonal collapse for polar forms**: for any idempotent `E` in
 `harrisonCenter hd hu hf`, `polarForm d hu (linearSubst E.1 f)` evaluates on `v : Fin d → (σ → R)`
-as `polarForm d hu f (Function.update v 0 (Matrix.toLin' E.1 (v 0)))`. -/
+as `polarForm d hu f (Function.update v 0 (Matrix.mulVecLin E.1 (v 0)))`. -/
 theorem polarForm_linearSubst_idempotent_eq_update {d : ℕ} (hd : 3 ≤ d)
     (hu : IsUnit (d.factorial : R)) {f : MvPolynomial σ R} (hf : f.IsHomogeneous d)
     {E : harrisonCenter hd hu hf} (hE : IsIdempotentElem E) (v : Fin d → (σ → R)) :
-    polarForm d hu (linearSubst E.1 f) v =
+    polarForm d hu (linearSubst E.val f) v =
       polarForm d hu f
-        (Function.update v ⟨0, by omega⟩ (Matrix.toLin' E.1 (v ⟨0, by omega⟩))) := by
+        (Function.update v ⟨0, by omega⟩ (Matrix.mulVecLin E.val (v ⟨0, by omega⟩))) := by
   rw [polarForm_linearSubst, MultilinearMap.compLinearMap_apply]
   exact MultilinearMap.apply_comp_idempotent_eq_update
     (e := harrisonCenterAlgEquiv hd hu hf E)
@@ -1191,24 +1190,24 @@ theorem sum_linearSubst_of_completeOrthogonalIdempotents {α : Type*} [Fintype �
     (hd : 3 ≤ d) (hu : IsUnit (d.factorial : R)) {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous d) {e : α → harrisonCenter hd hu hf}
     (he : CompleteOrthogonalIdempotents e) :
-    ∑ a : α, linearSubst (e a).1 f = f := by
-  have hhom : (∑ a : α, linearSubst (e a).1 f).IsHomogeneous d :=
-    IsHomogeneous.sum _ _ _ fun a _ ↦ hf.linearSubst (e a).1
+    ∑ a : α, linearSubst (e a).val f = f := by
+  have hhom : (∑ a : α, linearSubst (e a).val f).IsHomogeneous d :=
+    IsHomogeneous.sum _ _ _ fun a _ ↦ hf.linearSubst (e a).val
   refine eq_of_polarForm_eq hu hhom hf ?_
   ext v
   rw [polarForm_sum, sum_apply]
   have hterm : ∀ a : α,
-      polarForm d hu (linearSubst (e a).1 f) v =
+      polarForm d hu (linearSubst (e a).val f) v =
         polarForm d hu f (Function.update v ⟨0, by omega⟩
-          (Matrix.toLin' (e a).1 (v ⟨0, by omega⟩))) :=
+          (Matrix.mulVecLin (e a).val (v ⟨0, by omega⟩))) :=
     fun a ↦ polarForm_linearSubst_idempotent_eq_update hd hu hf (he.idem a) v
   simp_rw [hterm, ← MultilinearMap.map_update_sum]
-  have hsum_id : ∑ a : α, Matrix.toLin' (e a).1 (v ⟨0, by omega⟩) = v ⟨0, by omega⟩ := by
-    have hcomp : ∑ a : α, (e a).1 = 1 :=
+  have hsum_id : ∑ a : α, Matrix.mulVecLin (e a).val (v ⟨0, by omega⟩) = v ⟨0, by omega⟩ := by
+    have hcomp : ∑ a : α, (e a).val = 1 :=
       (he.map (harrisonCenter hd hu hf).val.toRingHom).complete
-    have hlin : (∑ a : α, Matrix.toLin' (e a).1) = LinearMap.id := by
-      change (∑ a : α, Matrix.toLinAlgEquiv' (e a).1) = LinearMap.id
-      rw [← map_sum Matrix.toLinAlgEquiv', hcomp, Matrix.toLinAlgEquiv'_one]
+    have hlin : (∑ a : α, Matrix.mulVecLin (e a).val) = LinearMap.id := by
+      rw [← map_sum (Matrix.mulVecBilin R R), hcomp]
+      exact Matrix.mulVecLin_one
     have hpt := LinearMap.congr_fun hlin (v ⟨0, by omega⟩)
     simpa only [LinearMap.sum_apply, LinearMap.id_apply] using hpt
   rw [hsum_id, Function.update_eq_self]
@@ -1219,12 +1218,16 @@ theorem linearSubst_eq_iff_of_isIdempotentElem_of_isNondegenerate {d : ℕ} (hd 
     (hu : IsUnit (d.factorial : R)) {f : MvPolynomial σ R} (hf : f.IsHomogeneous d)
     (hnd : (polarForm d hu f).IsNondegenerate) {E₁ E₂ : harrisonCenter hd hu hf}
     (hE₁ : IsIdempotentElem E₁) (hE₂ : IsIdempotentElem E₂) :
-    linearSubst E₁.1 f = linearSubst E₂.1 f ↔ E₁ = E₂ := by
+    linearSubst E₁.val f = linearSubst E₂.val f ↔ E₁ = E₂ := by
   refine ⟨fun h ↦ ?_, by rintro rfl; rfl⟩
   apply Subtype.ext
-  apply Matrix.toLinAlgEquiv'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun x ↦ ?_
-  have hrad : Matrix.toLin' (E₁.1 - E₂.1) x ∈ (polarForm d hu f).slotRadical ⟨0, by omega⟩ := by
+  have hsub : Matrix.mulVecLin (E₁.val - E₂.val) =
+      Matrix.mulVecLin E₁.val - Matrix.mulVecLin E₂.val :=
+    map_sub (Matrix.mulVecBilin R R) E₁.val E₂.val
+  have hrad :
+      Matrix.mulVecLin (E₁.val - E₂.val) x ∈ (polarForm d hu f).slotRadical ⟨0, by omega⟩ := by
     rw [MultilinearMap.mem_slotRadical_iff_update]
     intro w
     let v := Function.update w ⟨0, by omega⟩ x
@@ -1234,10 +1237,10 @@ theorem linearSubst_eq_iff_of_isIdempotentElem_of_isNondegenerate {d : ℕ} (hd 
     have hpol := congrArg (fun g ↦ polarForm d hu g v) h
     rw [polarForm_linearSubst_idempotent_eq_update hd hu hf hE₁ v,
       polarForm_linearSubst_idempotent_eq_update hd hu hf hE₂ v, hv0] at hpol
-    rw [map_sub, LinearMap.sub_apply, MultilinearMap.map_update_sub, hupd, hupd, hpol, sub_self]
+    rw [hsub, LinearMap.sub_apply, MultilinearMap.map_update_sub, hupd, hupd, hpol, sub_self]
   have hzero := hnd.eq_zero_of_mem_slotRadical hrad
-  change Matrix.toLin' E₁.1 x = Matrix.toLin' E₂.1 x
-  simpa only [map_sub, LinearMap.sub_apply, sub_eq_zero] using hzero
+  change Matrix.mulVecLin E₁.val x = Matrix.mulVecLin E₂.val x
+  simpa only [hsub, LinearMap.sub_apply, sub_eq_zero] using hzero
 
 /-- Over a field `k` (`3 ≤ d`, `ringChar k = 0 ∨ d < ringChar k`) with `f.IsNondegenerateForm`,
 two idempotents `E₁, E₂` in `harrisonCenter` satisfy `linearSubst E₁.1 f = linearSubst E₂.1 f`
@@ -1247,7 +1250,7 @@ theorem linearSubst_eq_iff_of_isIdempotentElem {k : Type*} [Field k] {d : ℕ} (
     (hnd : f.IsNondegenerateForm)
     {E₁ E₂ : harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar) hf}
     (hE₁ : IsIdempotentElem E₁) (hE₂ : IsIdempotentElem E₂) :
-    linearSubst E₁.1 f = linearSubst E₂.1 f ↔ E₁ = E₂ :=
+    linearSubst E₁.val f = linearSubst E₂.val f ↔ E₁ = E₂ :=
   linearSubst_eq_iff_of_isIdempotentElem_of_isNondegenerate hd
     (isUnit_factorial_iff_ringChar.mpr hchar) hf
     ((isNondegenerateForm_iff_polarForm_isNondegenerate (by omega) hchar hf).mp hnd) hE₁ hE₂
@@ -1260,9 +1263,9 @@ theorem linearSubst_eq_zero_iff_of_isIdempotentElem {k : Type*} [Field k] {d : �
     (hnd : f.IsNondegenerateForm)
     {E : harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar) hf}
     (hE : IsIdempotentElem E) :
-    linearSubst E.1 f = 0 ↔ E = 0 := by
+    linearSubst E.val f = 0 ↔ E = 0 := by
   have h0 : linearSubst (0 : harrisonCenter hd
-      (isUnit_factorial_iff_ringChar.mpr hchar) hf).1 f = 0 :=
+      (isUnit_factorial_iff_ringChar.mpr hchar) hf).val f = 0 :=
     linearSubst_zero_of_isHomogeneous (by omega : 1 ≤ d) hf
   simpa only [h0] using linearSubst_eq_iff_of_isIdempotentElem hd hchar hf hnd hE
     IsIdempotentElem.zero
@@ -1286,8 +1289,8 @@ theorem exists_diagonal_harrisonCenter_witness_fin_two :
         (Fin 2 → ℚ)) ∧
       ∃ e : Fin 2 → harrisonCenter (by decide) (isUnit_factorial_iff_ringChar.mpr hchar) hf,
         CompleteOrthogonalIdempotents e ∧
-          linearSubst (e 0).1 f = X 0 ^ 3 ∧ linearSubst (e 1).1 f = X 1 ^ 3 ∧
-          ∑ i : Fin 2, linearSubst (e i).1 f = f := by
+          linearSubst (e 0).val f = X 0 ^ 3 ∧ linearSubst (e 1).val f = X 1 ^ 3 ∧
+          ∑ i : Fin 2, linearSubst (e i).val f = f := by
   intro f hchar hf
   have hc : ∀ i : Fin 2, (1 : ℚ) ≠ 0 := fun _ ↦ one_ne_zero
   have hnd : f.IsNondegenerateForm :=
@@ -1300,14 +1303,14 @@ theorem exists_diagonal_harrisonCenter_witness_fin_two :
         CompleteOrthogonalIdempotents (fun i : Fin 2 ↦ (Pi.single i (1 : ℚ) : Fin 2 → ℚ)) :=
       CompleteOrthogonalIdempotents.single (fun _ : Fin 2 ↦ ℚ)
     exact hbase.map eqv.symm.toRingHom
-  have hsub0 : linearSubst (e 0).1 f = X 0 ^ 3 := by
-    have he0 : (e 0).1 = Matrix.diagonal ![1, 0] := by
+  have hsub0 : linearSubst (e 0).val f = X 0 ^ 3 := by
+    have he0 : (e 0).val = Matrix.diagonal ![1, 0] := by
       simp only [e, eqv, coe_harrisonCenterDiagonalAlgEquiv_symm_apply]
       congr 1; ext i; fin_cases i <;> simp
     rw [he0, linearSubst_diagonal]
     simp [f, Fin.sum_univ_two]
-  have hsub1 : linearSubst (e 1).1 f = X 1 ^ 3 := by
-    have he1 : (e 1).1 = Matrix.diagonal ![0, 1] := by
+  have hsub1 : linearSubst (e 1).val f = X 1 ^ 3 := by
+    have he1 : (e 1).val = Matrix.diagonal ![0, 1] := by
       simp only [e, eqv, coe_harrisonCenterDiagonalAlgEquiv_symm_apply]
       congr 1; ext i; fin_cases i <;> simp
     rw [he1, linearSubst_diagonal]
@@ -1356,7 +1359,7 @@ theorem exists_mul_ne_comm_harrisonCenter_X_zero_pow_fin_two :
     simp only [Matrix.mul_apply, hHess, Matrix.map_apply, Matrix.transpose_apply, B]
     fin_cases i <;> fin_cases j <;> simp
   refine ⟨hnd, ⟨A, hA⟩, ⟨B, hB⟩, fun hEq ↦ ?_⟩
-  have h10 := congrArg (fun M : harrisonCenter (by decide) hu hf ↦ M.1 1 0) hEq
+  have h10 := congrArg (fun M : harrisonCenter (by decide) hu hf ↦ M.val 1 0) hEq
   simp only [Subalgebra.coe_mul, Matrix.mul_apply, A, B, Matrix.of_apply, Fin.sum_univ_two] at h10
   norm_num at h10
 

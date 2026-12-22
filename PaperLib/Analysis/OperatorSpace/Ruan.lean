@@ -29,6 +29,11 @@ continuous `ℂ`-linear map `i : E →L[ℂ] (H →L[ℂ] H)` (as well as a bund
   `E →ₗᵢ[ℂ] (H →L[ℂ] H)` whose underlying continuous linear map is completely isometric.
 - `OperatorSpace.exists_columnHilbert_fin_two_completeLinearIsometry_clm`: application to the
   column Hilbert operator space `PaperLib.ColumnHilbert (EuclideanSpace ℂ (Fin 2))`.
+
+## References
+
+* Samya Kumar Ray, *Unique operator space structures on a family of two dimensional Banach
+  spaces*, arXiv:2610.04608 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -548,17 +553,17 @@ private lemma preGNS_norm_sq {n : ℕ} {φ : PositiveMatrixFunctional n} (x : Pr
 
 private lemma sum_fin_ite_lt {p m : ℕ} (hp : p ≤ m) {M : Type*} [AddCommMonoid M]
     (f : Fin p → M) :
-    (∑ k : Fin m, if hk : k.1 < p then f ⟨k.1, hk⟩ else 0) = ∑ i : Fin p, f i := by
+    (∑ k : Fin m, if hk : k.val < p then f ⟨k.val, hk⟩ else 0) = ∑ i : Fin p, f i := by
   have heq : p + (m - p) = m := Nat.add_sub_of_le hp
   rw [← Fintype.sum_equiv (finCongr heq)
-    (fun x ↦ if hk : ((finCongr heq) x).1 < p then f ⟨((finCongr heq) x).1, hk⟩ else 0)
-    (fun k ↦ if hk : k.1 < p then f ⟨k.1, hk⟩ else 0) fun _ ↦ rfl]
+    (fun x ↦ if hk : ((finCongr heq) x).val < p then f ⟨((finCongr heq) x).val, hk⟩ else 0)
+    (fun k ↦ if hk : k.val < p then f ⟨k.val, hk⟩ else 0) fun _ ↦ rfl]
   rw [Fin.sum_univ_add]
-  have h1 : (∑ i : Fin p, if hk : ((finCongr heq) (Fin.castAdd (m - p) i)).1 < p then
-      f ⟨((finCongr heq) (Fin.castAdd (m - p) i)).1, hk⟩ else 0) = ∑ i : Fin p, f i :=
+  have h1 : (∑ i : Fin p, if hk : ((finCongr heq) (Fin.castAdd (m - p) i)).val < p then
+      f ⟨((finCongr heq) (Fin.castAdd (m - p) i)).val, hk⟩ else 0) = ∑ i : Fin p, f i :=
     Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
-  have h2 : (∑ j : Fin (m - p), if hk : ((finCongr heq) (Fin.natAdd p j)).1 < p then
-      f ⟨((finCongr heq) (Fin.natAdd p j)).1, hk⟩ else 0) = 0 :=
+  have h2 : (∑ j : Fin (m - p), if hk : ((finCongr heq) (Fin.natAdd p j)).val < p then
+      f ⟨((finCongr heq) (Fin.natAdd p j)).val, hk⟩ else 0) = 0 :=
     Finset.sum_eq_zero fun j _ ↦ by
       split_ifs with hk
       · exact absurd hk (by simp)
@@ -866,9 +871,9 @@ private lemma norm_blockCLM_localT_le {E : Type u} [NormedAddCommGroup E] [Norme
     let z := padMatrix (le_max_left p q) (le_max_right p q) y
     have hz : matrixNorm ℂ m m z ≤ 1 := by simpa [z] using hy
     let α : Matrix (Fin D.n) (Fin m) ℂ :=
-      Matrix.of fun a k ↦ if hk : k.1 < p then star ((ξ₁ ⟨k.1, hk⟩).vec a) else 0
+      Matrix.of fun a k ↦ if hk : k.val < p then star ((ξ₁ ⟨k.val, hk⟩).vec a) else 0
     let β : Matrix (Fin m) (Fin D.n) ℂ :=
-      Matrix.of fun l b ↦ if hl : l.1 < q then (ξ₂ ⟨l.1, hl⟩).vec b else 0
+      Matrix.of fun l b ↦ if hl : l.val < q then (ξ₂ ⟨l.val, hl⟩).vec b else 0
     have hbimod : Matrix.opBimodule α z β = ∑ i : Fin p, ∑ j : Fin q,
         Matrix.opBimodule (colMat (star ∘ (ξ₁ i).vec)) (Matrix.of fun _ _ ↦ y i j)
           (rowMat (ξ₂ j).vec) := by
@@ -877,22 +882,23 @@ private lemma norm_blockCLM_localT_le {E : Type u} [NormedAddCommGroup E] [Norme
         Fin.sum_univ_one, Function.comp_apply]
       have hl (k : Fin m) :
           (∑ l : Fin m, (α a k * β l b) • z k l) =
-            if hk : k.1 < p then
-              ∑ j : Fin q, (star ((ξ₁ ⟨k.1, hk⟩).vec a) * (ξ₂ j).vec b) • y ⟨k.1, hk⟩ j
+            if hk : k.val < p then
+              ∑ j : Fin q, (star ((ξ₁ ⟨k.val, hk⟩).vec a) * (ξ₂ j).vec b) • y ⟨k.val, hk⟩ j
             else 0 := by
-        by_cases hk : k.1 < p
+        by_cases hk : k.val < p
         · simp only [hk, ↓reduceDIte]
           have hterm (l : Fin m) :
               (α a k * β l b) • z k l =
-                if hl' : l.1 < q then
-                  (star ((ξ₁ ⟨k.1, hk⟩).vec a) * (ξ₂ ⟨l.1, hl'⟩).vec b) • y ⟨k.1, hk⟩ ⟨l.1, hl'⟩
+                if hl' : l.val < q then
+                  (star ((ξ₁ ⟨k.val, hk⟩).vec a) *
+                      (ξ₂ ⟨l.val, hl'⟩).vec b) • y ⟨k.val, hk⟩ ⟨l.val, hl'⟩
                 else 0 := by
-            by_cases hl' : l.1 < q
+            by_cases hl' : l.val < q
             · simp [α, β, z, hk, hl', padMatrix_apply]
             · simp [β, hl']
           rw [Finset.sum_congr rfl fun l _ ↦ hterm l]
           exact sum_fin_ite_lt (le_max_right p q)
-            (fun j ↦ (star ((ξ₁ ⟨k.1, hk⟩).vec a) * (ξ₂ j).vec b) • y ⟨k.1, hk⟩ j)
+            (fun j ↦ (star ((ξ₁ ⟨k.val, hk⟩).vec a) * (ξ₂ j).vec b) • y ⟨k.val, hk⟩ j)
         · simp [α, hk]
       rw [Finset.sum_congr rfl fun k _ ↦ hl k]
       exact sum_fin_ite_lt (le_max_left p q)
@@ -903,8 +909,8 @@ private lemma norm_blockCLM_localT_le {E : Type u} [NormedAddCommGroup E] [Norme
         Matrix.of_apply]
       rw [Finset.sum_congr rfl fun k _ ↦
         show α a k * star (α b k) =
-            if hk : k.1 < p then star ((ξ₁ ⟨k.1, hk⟩).vec a) * (ξ₁ ⟨k.1, hk⟩).vec b else 0 by
-          by_cases hk : k.1 < p <;> simp [α, hk]]
+            if hk : k.val < p then star ((ξ₁ ⟨k.val, hk⟩).vec a) * (ξ₁ ⟨k.val, hk⟩).vec b else 0 by
+          by_cases hk : k.val < p <;> simp [α, hk]]
       exact sum_fin_ite_lt (le_max_left p q)
         (fun i ↦ star ((ξ₁ i).vec a) * (ξ₁ i).vec b)
     have hβ_sum : βᴴ * β = ∑ j : Fin q, rankOneMat (ξ₂ j).vec (ξ₂ j).vec := by
@@ -913,8 +919,8 @@ private lemma norm_blockCLM_localT_le {E : Type u} [NormedAddCommGroup E] [Norme
         Matrix.of_apply]
       rw [Finset.sum_congr rfl fun l _ ↦
         show star (β l a) * β l b =
-            if hl : l.1 < q then star ((ξ₂ ⟨l.1, hl⟩).vec a) * (ξ₂ ⟨l.1, hl⟩).vec b else 0 by
-          by_cases hl : l.1 < q <;> simp [β, hl]]
+            if hl : l.val < q then star ((ξ₂ ⟨l.val, hl⟩).vec a) * (ξ₂ ⟨l.val, hl⟩).vec b else 0 by
+          by_cases hl : l.val < q <;> simp [β, hl]]
       exact sum_fin_ite_lt (le_max_right p q)
         (fun j ↦ star ((ξ₂ j).vec a) * (ξ₂ j).vec b)
     have hinner_eq : ⟪WithLp.toLp 2 (fun i ↦ (ξ₁ i : LocalH₁ D)),

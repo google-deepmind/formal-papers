@@ -50,6 +50,11 @@ $[a, b]$), **without** requiring differentiability of the leading weight $P$.
   `ODE.not_isHalfLinearDirichletEigenpair_witness`:
   Zhang's integral means $\int_a^b \min(1, q(t))\,dt$ and $\int_a^b \max(1, q(t))\,dt$, Zhang's
   two-sided eigenvalue bounds for $P \equiv 1$, and positive and negative witnesses.
+
+## References
+
+* Anderson L. A. de Araujo, *Asymptotic behavior for the radial eigenvalues of p-Laplacian in
+  certain annular domains*, arXiv:1705.05182 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -4,7 +4,12 @@ public import PaperLib.RepresentationTheory.Symmetric.JucysMurphy
 public import PaperLib.RepresentationTheory.Weingarten.MonotoneWalk
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Jucys--Murphy Complete Homogeneous Expansion, Cycle-Type Invariance, and Walk Convergence
@@ -45,6 +50,11 @@ cycle-type invariance as well as analytic convergence of the monotone-walk gener
 - `Equiv.Perm.monotoneWalkCount_three_swap_01`, `Equiv.Perm.monotoneWalkCount_three_swap_12`,
   `Equiv.Perm.monotoneWalkCount_three_swap_02`, `Equiv.Perm.sum_monotoneWalkCount_three_fin_three`,
   `Equiv.Perm.jucysMurphy_one_pow_three_notMem_center`: concrete $S_3$ evaluations.
+
+## References
+
+* Maciej Dołęga, Jonathan Novak, *Procesi's Conjecture on the Formanek-Weingarten Function is
+  False*, arXiv:2203.08714 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,24 +75,24 @@ theorem swap_mul_jucysMurphy_cast (R : Type*) [Ring R] {n : ℕ} (k : ℕ) (hk :
 
 private def monotoneTupleEquivSym (d r : ℕ) :
     {j : Fin r → Fin d // Monotone j} ≃ Sym (Fin d) r where
-  toFun j := ⟨↑(List.ofFn j.1), by simp⟩
+  toFun j := ⟨↑(List.ofFn j.val), by simp⟩
   invFun s :=
     let L := (s : Multiset (Fin d)).sort (· ≤ ·)
-    have hlen : L.length = r := (Multiset.length_sort _).trans s.2
+    have hlen : L.length = r := (Multiset.length_sort _).trans s.property
     ⟨fun u ↦ L[u.val]'(u.isLt.trans_eq hlen.symm), fun a b hab ↦ by
       rcases eq_or_lt_of_le hab with rfl | hlt
       · exact le_rfl
       · exact List.pairwise_iff_getElem.mp (Multiset.pairwise_sort _ _) a.val b.val _ _ hlt⟩
   left_inv j := by
     apply Subtype.ext; funext u
-    have hsort : (↑(List.ofFn j.1) : Multiset (Fin d)).sort (· ≤ ·) = List.ofFn j.1 :=
+    have hsort : (↑(List.ofFn j.val) : Multiset (Fin d)).sort (· ≤ ·) = List.ofFn j.val :=
       (Multiset.coe_eq_coe.mp (Multiset.sort_eq _ (· ≤ ·))).eq_of_pairwise'
-        (Multiset.pairwise_sort _ _) (List.pairwise_ofFn.mpr fun {a b} hab ↦ j.2 hab.le)
+        (Multiset.pairwise_sort _ _) (List.pairwise_ofFn.mpr fun {a b} hab ↦ j.property hab.le)
     simp [hsort]
   right_inv s := by
     apply Sym.ext
     have hlen : ((s : Multiset (Fin d)).sort (· ≤ ·)).length = r :=
-      (Multiset.length_sort _).trans s.2
+      (Multiset.length_sort _).trans s.property
     have hofFn : (List.ofFn fun u : Fin r ↦
         ((s : Multiset (Fin d)).sort (· ≤ ·))[u.val]'(u.isLt.trans_eq hlen.symm)) =
         (s : Multiset (Fin d)).sort (· ≤ ·) :=
@@ -122,18 +132,19 @@ private lemma listProd_monoidAlgebra_single (R : Type*) [Semiring R] {G : Type*}
 private def monotonePairsEquivSwaps (d r : ℕ) :
     {p : (Fin r → Fin d) × (Fin r → Fin d) // Monotone p.1 ∧ ∀ u, p.2 u < p.1 u} ≃
       {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).1)} where
+        Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).val)} where
   toFun p :=
-    ⟨fun u ↦ ⟨Equiv.swap (p.1.2 u) (p.1.1 u), swap_mem_transpositionSet (p.2.2 u).ne⟩,
+    ⟨fun u ↦ ⟨Equiv.swap (p.val.2 u) (p.val.1 u), swap_mem_transpositionSet (p.property.2 u).ne⟩,
       fun a b hab ↦ by
         dsimp only
-        rw [stanleyBianeLabel_swap_of_lt (p.2.2 a), stanleyBianeLabel_swap_of_lt (p.2.2 b)]
-        exact Fin.le_iff_val_le_val.mp (p.2.1 hab)⟩
+        rw [stanleyBianeLabel_swap_of_lt (p.property.2 a), stanleyBianeLabel_swap_of_lt
+            (p.property.2 b)]
+        exact Fin.le_iff_val_le_val.mp (p.property.1 hab)⟩
   invFun f :=
-    let p : Fin r → transpositionPairs d := fun u ↦ (transpositionPairsEquiv d).symm (f.1 u)
-    ⟨(fun u ↦ (p u).1.2, fun u ↦ (p u).1.1),
-      fun a b hab ↦ Fin.le_iff_val_le_val.mpr (by simpa [p] using f.2 hab),
-      fun u ↦ mem_transpositionPairs_iff.mp (p u).2⟩
+    let p : Fin r → transpositionPairs d := fun u ↦ (transpositionPairsEquiv d).symm (f.val u)
+    ⟨(fun u ↦ (p u).val.2, fun u ↦ (p u).val.1),
+      fun a b hab ↦ Fin.le_iff_val_le_val.mpr (by simpa [p] using f.property hab),
+      fun u ↦ mem_transpositionPairs_iff.mp (p u).property⟩
   left_inv p := by
     rcases p with ⟨⟨j, i⟩, hj, hi⟩
     have hsymm : ∀ u : Fin r,
@@ -145,12 +156,12 @@ private def monotonePairsEquivSwaps (d r : ℕ) :
         Subtype.ext (coe_transpositionPairsEquiv_apply _)
       rw [← happ, Equiv.symm_apply_apply]
     apply Subtype.ext; apply Prod.ext <;> funext u
-    · exact congrArg (fun q : transpositionPairs d ↦ q.1.2) (hsymm u)
-    · exact congrArg (fun q : transpositionPairs d ↦ q.1.1) (hsymm u)
+    · exact congrArg (fun q : transpositionPairs d ↦ q.val.2) (hsymm u)
+    · exact congrArg (fun q : transpositionPairs d ↦ q.val.1) (hsymm u)
   right_inv f := by
     apply Subtype.ext; funext u; apply Subtype.ext
     exact (coe_transpositionPairsEquiv_apply _).symm.trans <|
-      congrArg Subtype.val ((transpositionPairsEquiv d).apply_symm_apply (f.1 u))
+      congrArg Subtype.val ((transpositionPairsEquiv d).apply_symm_apply (f.val u))
 
 /-- Ordered upper/lower index-tuple characterization of `monotoneWalkCount r 1 σ`. -/
 theorem monotoneWalkCount_one_eq_card_orderedPairs {d : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin d)) :
@@ -161,24 +172,25 @@ theorem monotoneWalkCount_one_eq_card_orderedPairs {d : ℕ} (r : ℕ) (σ : Equ
   rw [monotoneWalkCount_eq_card_tuple]; symm
   refine Fintype.card_congr
     { toFun := fun p ↦
-        let q := monotonePairsEquivSwaps d r ⟨p.1, p.2.1, p.2.2.1⟩
-        ⟨q.1, q.2, by simpa [q, monotonePairsEquivSwaps] using p.2.2.2⟩
+        let q := monotonePairsEquivSwaps d r ⟨p.val, p.property.1, p.property.2.1⟩
+        ⟨q.val, q.property, by simpa [q, monotonePairsEquivSwaps] using p.property.2.2⟩
       invFun := fun f ↦
-        let q := (monotonePairsEquivSwaps d r).symm ⟨f.1, f.2.1⟩
-        ⟨q.1, q.2.1, q.2.2, by
-          have hq := (monotonePairsEquivSwaps d r).apply_symm_apply ⟨f.1, f.2.1⟩
-          have hfn : (fun u : Fin r ↦ Equiv.swap (q.1.2 u) (q.1.1 u)) =
-              fun u : Fin r ↦ (f.1 u).1 := funext fun u ↦
+        let q := (monotonePairsEquivSwaps d r).symm ⟨f.val, f.property.1⟩
+        ⟨q.val, q.property.1, q.property.2, by
+          have hq := (monotonePairsEquivSwaps d r).apply_symm_apply ⟨f.val, f.property.1⟩
+          have hfn : (fun u : Fin r ↦ Equiv.swap (q.val.2 u) (q.val.1 u)) =
+              fun u : Fin r ↦ (f.val u).val := funext fun u ↦
             congrArg (fun g : {g : Fin r → {τ : Equiv.Perm (Fin d) //
-              τ ∈ transpositionSet d} // _} ↦ (g.1 u).1) hq
-          simpa [hfn] using f.2.2⟩
+              τ ∈ transpositionSet d} // _} ↦ (g.val u).val) hq
+          simpa [hfn] using f.property.2⟩
       left_inv := fun p ↦ by
         apply Subtype.ext; dsimp only
         exact congrArg Subtype.val
-          ((monotonePairsEquivSwaps d r).symm_apply_apply ⟨p.1, p.2.1, p.2.2.1⟩)
+          ((monotonePairsEquivSwaps d r).symm_apply_apply ⟨p.val, p.property.1, p.property.2.1⟩)
       right_inv := fun f ↦ by
         apply Subtype.ext; dsimp only
-        exact congrArg Subtype.val ((monotonePairsEquivSwaps d r).apply_symm_apply ⟨f.1, f.2.1⟩) }
+        exact congrArg Subtype.val
+            ((monotonePairsEquivSwaps d r).apply_symm_apply ⟨f.val, f.property.1⟩) }
 
 /-- **Jucys--Murphy evaluation of the complete homogeneous symmetric polynomial:** for any
 commutative semiring $R$ and $d, r \in \mathbb{N}$,
@@ -190,65 +202,67 @@ theorem jucysMurphyEval_hsymm (R : Type*) [CommSemiring R] (d r : ℕ) :
   have hterm : ∀ j : {j : Fin r → Fin d // Monotone j},
       φ ((((monotoneTupleEquivSym d r j : Sym (Fin d) r) : Multiset (Fin d)).map
           MvPolynomial.X).prod) =
-        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.1 u)).prod := fun j ↦ by
-    change φ (((↑(List.ofFn j.1) : Multiset (Fin d)).map MvPolynomial.X).prod) = _
+        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.val u)).prod := fun j ↦ by
+    change φ (((↑(List.ofFn j.val) : Multiset (Fin d)).map MvPolynomial.X).prod) = _
     rw [Multiset.map_coe, Multiset.prod_coe, map_list_prod, List.map_map, List.map_ofFn]
     simp [φ, Function.comp_def]
   have h1 : φ (MvPolynomial.hsymm (Fin d) R r) =
       ∑ j : {j : Fin r → Fin d // Monotone j},
-        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.1 u)).prod := by
+        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.val u)).prod := by
     refine (congrArg φ (rfl : MvPolynomial.hsymm (Fin d) R r = _)).trans ?_
     exact (map_sum φ _ _).trans <| ((monotoneTupleEquivSym d r).sum_comp _).symm.trans <|
       Finset.sum_congr rfl fun j _ ↦ hterm j
   rw [h1]
   have hj : ∀ k : Fin d, jucysMurphy R k =
-      ∑ i : ↥(Finset.univ.filter (· < k)), MonoidAlgebra.single (Equiv.swap i.1 k) (1 : R) :=
+      ∑ i : ↥(Finset.univ.filter (· < k)), MonoidAlgebra.single (Equiv.swap i.val k) (1 : R) :=
     fun k ↦ (jucysMurphy_def R k).trans (Finset.sum_coe_sort _ _).symm
   let sigEquiv : (Σ j : {j : Fin r → Fin d // Monotone j},
-      ∀ u : Fin r, ↥(Finset.univ.filter (· < j.1 u))) ≃
+      ∀ u : Fin r, ↥(Finset.univ.filter (· < j.val u))) ≃
       {p : (Fin r → Fin d) × (Fin r → Fin d) // Monotone p.1 ∧ ∀ u, p.2 u < p.1 u} :=
-    { toFun := fun p ↦ ⟨(p.1.1, fun u ↦ (p.2 u).1), p.1.2,
-        fun u ↦ (Finset.mem_filter.mp (p.2 u).2).2⟩
-      invFun := fun p ↦ ⟨⟨p.1.1, p.2.1⟩,
-        fun u ↦ ⟨p.1.2 u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2.2 u⟩⟩⟩
+    { toFun := fun p ↦ ⟨(p.1.val, fun u ↦ (p.2 u).val), p.1.property,
+        fun u ↦ (Finset.mem_filter.mp (p.2 u).property).2⟩
+      invFun := fun p ↦ ⟨⟨p.val.1, p.property.1⟩,
+        fun u ↦ ⟨p.val.2 u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property.2 u⟩⟩⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _, _⟩ ↦ rfl }
   have hexp : ∑ j : {j : Fin r → Fin d // Monotone j},
-        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.1 u)).prod =
+        (List.ofFn fun u : Fin r ↦ jucysMurphy R (j.val u)).prod =
       ∑ f : {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).1)},
-        MonoidAlgebra.single (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod (1 : R) := by
+        Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).val)},
+        MonoidAlgebra.single (List.ofFn fun u : Fin r ↦ (f.val u).val).prod (1 : R) := by
     simp_rw [hj, listProd_ofFn_sum]
     rw [← Fintype.sum_sigma (f := fun p :
-        Σ j : {j : Fin r → Fin d // Monotone j}, ∀ u : Fin r, ↥(Finset.univ.filter (· < j.1 u)) ↦
+        Σ j : {j : Fin r → Fin d // Monotone j}, ∀ u : Fin r, ↥(Finset.univ.filter (· < j.val u)) ↦
           (List.ofFn fun u : Fin r ↦
-            MonoidAlgebra.single (Equiv.swap (p.2 u).1 (p.1.1 u)) (1 : R)).prod),
+            MonoidAlgebra.single (Equiv.swap (p.2 u).val (p.1.val u)) (1 : R)).prod),
       ← (sigEquiv.trans (monotonePairsEquivSwaps d r)).sum_comp]
     refine Finset.sum_congr rfl fun ⟨j, i⟩ _ ↦ ?_
     have hL : (List.ofFn fun u : Fin r ↦
-          MonoidAlgebra.single (Equiv.swap (i u).1 (j.1 u)) (1 : R)) =
-        (List.ofFn fun u : Fin r ↦ Equiv.swap (i u).1 (j.1 u)).map
+          MonoidAlgebra.single (Equiv.swap (i u).val (j.val u)) (1 : R)) =
+        (List.ofFn fun u : Fin r ↦ Equiv.swap (i u).val (j.val u)).map
           (fun g ↦ MonoidAlgebra.single g (1 : R)) := by rw [List.map_ofFn]; rfl
     rw [hL, listProd_monoidAlgebra_single]; rfl
   let M := {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-    Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).1)}
+    Monotone (fun u : Fin r ↦ stanleyBianeLabel (f u).val)}
   rw [hexp, ← Finset.sum_fiberwise_of_maps_to
-    (g := fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod) (fun _ _ ↦ Finset.mem_univ _)]
+    (g := fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.val u).val).prod) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   have hconst : ∑ f ∈ Finset.univ.filter
-      (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod = σ),
-        MonoidAlgebra.single (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod (1 : R) =
-      ∑ _f ∈ Finset.univ.filter (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod = σ),
+      (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.val u).val).prod = σ),
+        MonoidAlgebra.single (List.ofFn fun u : Fin r ↦ (f.val u).val).prod (1 : R) =
+      ∑ _f ∈ Finset.univ.filter (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.val u).val).prod = σ),
         MonoidAlgebra.single σ (1 : R) :=
     Finset.sum_congr rfl fun _ hf ↦ by rw [(Finset.mem_filter.mp hf).2]
   have hcard : (Finset.univ.filter
-      (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.1 u).1).prod = σ)).card =
+      (fun f : M ↦ (List.ofFn fun u : Fin r ↦ (f.val u).val).prod = σ)).card =
       monotoneWalkCount r 1 σ := by
     rw [monotoneWalkCount_eq_card_tuple, ← Fintype.card_coe]
     exact Fintype.card_congr
-      { toFun := fun f ↦ ⟨f.1.1, f.1.2, by simpa using (Finset.mem_filter.mp f.2).2⟩
+      { toFun := fun f ↦ ⟨f.val.val, f.val.property, by simpa using
+          (Finset.mem_filter.mp f.property).2⟩
         invFun := fun f ↦
-          ⟨⟨f.1, f.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using f.2.2⟩⟩
+          ⟨⟨f.val, f.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using
+              f.property.2⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [hconst, Finset.sum_const, MonoidAlgebra.smul_single, nsmul_one, hcard]
 
@@ -270,7 +284,7 @@ theorem monotoneWalkCount_one_conj {d : ℕ} (r : ℕ) (π σ : Equiv.Perm (Fin 
   have hcoeff := congrArg (fun x : MonoidAlgebra ℤ (Equiv.Perm (Fin d)) ↦ x.coeff (π * σ)) hcomm
   have hz : ∀ g : Equiv.Perm (Fin d), z.coeff g = (monotoneWalkCount r 1 g : ℤ) := fun g ↦ by
     rw [show z = _ from jucysMurphyEval_hsymm ℤ d r, MonoidAlgebra.coeff_sum,
-      Finsupp.finsetSum_apply, Finset.sum_eq_single g]
+      sum_apply, Finset.sum_eq_single g]
     · simp
     · intro c _ hcg; simp [MonoidAlgebra.coeff_single, hcg]
     · intro hg; exact absurd (Finset.mem_univ g) hg

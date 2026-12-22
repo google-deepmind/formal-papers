@@ -51,6 +51,11 @@ quotient `TauCeti.irreducibleQuotient (TauCeti.slTwoPositiveBase ℚ) (TauCeti.s
 * `LieModule.exists_rootSpace_injective_of_not_finiteDimensional_of_isAlgClosed`
 * `LieModule.slTwoStd_one_forall_rootSpace_locallyNilpotent`
 * `LieModule.slTwo_neg_one_not_finiteDimensional_and_exists_rootSpace_injective`
+
+## References
+
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,7 +393,7 @@ theorem exists_isHighestWeightVector_and_isDominantIntegral_of_forall_rootSpace_
     intro x hx
     rw [mem_positiveNilradical, rootSpaceSpan_eq_iSup] at hx
     exact LieSubmodule.iSup_induction _ (motive := fun x ↦ ⁅x, v₀⁆ = 0) hx
-      (fun α _ hy ↦ hv₀pos α α.2 _ hy) (by simp)
+      (fun α _ hy ↦ hv₀pos α α.property _ hy) (by simp)
       (fun y z hy hz ↦ by rw [add_lie, hy, hz, add_zero])
   -- Define `V₀ = {v ∈ M | ∀ x ∈ n⁺, ⁅x, v⁆ = 0}` and show it is `H`-invariant.
   let V₀ : Submodule K M :=
@@ -402,7 +407,7 @@ theorem exists_isHighestWeightVector_and_isDominantIntegral_of_forall_rootSpace_
     have hxh : ⁅x, (h : L)⁆ ∈ positiveNilradical H b := by
       rw [← lie_skew]
       exact neg_mem (lie_mem_positiveNilradical_of_mem_borelSubalgebra H b
-        (le_borelSubalgebra H b h.2) hx)
+        (le_borelSubalgebra H b h.property) hx)
     exact hu ⁅x, (h : L)⁆ hxh
   -- Step 2: for every simple root `i ∈ b.support`, any `u ∈ V₀` is annihilated by
   -- `shiftedProd (toEnd (coroot i)) m` for some `m : ℕ`.
@@ -454,8 +459,8 @@ theorem exists_isHighestWeightVector_and_isDominantIntegral_of_forall_rootSpace_
           refine ⟨hV₀_H ((IsKilling.rootSystem H).coroot i) w hw.1, fun j hj ↦ ?_⟩
           have hcomm : ⁅((IsKilling.rootSystem H).coroot j : L),
               ((IsKilling.rootSystem H).coroot i : L)⁆ = 0 :=
-            LieSubalgebra.lie_eq_zero_of_mem ((IsKilling.rootSystem H).coroot j).2
-              ((IsKilling.rootSystem H).coroot i).2
+            LieSubalgebra.lie_eq_zero_of_mem ((IsKilling.rootSystem H).coroot j).property
+              ((IsKilling.rootSystem H).coroot i).property
           rw [leibniz_lie, hcomm, zero_lie, zero_add, hw.2 j hj, lie_smul]
         let A : Module.End K W :=
           LinearMap.restrict (toEnd K L M ((IsKilling.rootSystem H).coroot i : L)) hW_inv
@@ -476,14 +481,15 @@ theorem exists_isHighestWeightVector_and_isDominantIntegral_of_forall_rootSpace_
         have huW0 : uW ≠ 0 := fun h ↦ hu0 (congrArg Subtype.val h)
         have hprodW : shiftedProd A m uW = 0 := Subtype.ext (by rw [hprod_coe, hm]; rfl)
         obtain ⟨r, w, hw0, hAw⟩ := exists_nat_eigenvector_of_shiftedProd_eq_zero A m huW0 hprodW
-        refine ⟨Function.update n i r, (w : M), w.2.1, fun h ↦ hw0 (Subtype.ext h), fun j hj ↦ ?_⟩
+        refine ⟨Function.update n i r, (w : M), w.property.1, fun h ↦ hw0 (Subtype.ext h),
+          fun j hj ↦ ?_⟩
         rcases Finset.mem_insert.mp hj with rfl | hjT
         · rw [Function.update_self]
           have := congrArg Subtype.val hAw
           simpa only [hA_apply, SetLike.val_smul] using this
         · have hji : j ≠ i := fun heq ↦ hiT (heq ▸ hjT)
           rw [Function.update_of_ne hji]
-          exact w.2.2 j hjT
+          exact w.property.2 j hjT
   obtain ⟨n, v, hvV₀, hv0, hvCoroot⟩ := hsimult b.support (Finset.Subset.refl _)
   -- Step 4: define `lam : Dual K H` via the simple coroot basis `b.toCoweightBasis`.
   let cBasis : Module.Basis b.support K H := b.toCoweightBasis
@@ -497,8 +503,8 @@ theorem exists_isHighestWeightVector_and_isDominantIntegral_of_forall_rootSpace_
     have hmem : v ∈ weightSpace M (lam : H → K) := by
       rw [cBasis.mem_weightSpace_iff_forall_basis lam v]
       intro i
-      rw [b.toCoweightBasis_apply i, hlam_coroot i.1 i.2]
-      exact hvCoroot i.1 i.2
+      rw [b.toCoweightBasis_apply i, hlam_coroot i.val i.property]
+      exact hvCoroot i.val i.property
     exact (mem_weightSpace (lam : H → K) v).mp hmem x
   refine ⟨lam, v, ?_, ?_⟩
   · exact isHighestWeightVector_iff.mpr ⟨hv0, hcartan, hvV₀⟩

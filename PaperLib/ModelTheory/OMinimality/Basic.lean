@@ -193,7 +193,7 @@ theorem _root_.OrderIso.hasIntervalComplexityLe_image_iff (e : M ≃o N) {S : Se
 private lemma eq_empty_of_isOpenIntervalOrRay_of_finite [DenselyOrdered M] [Nontrivial M]
     {I : Set M} (hI : I.IsOpenIntervalOrRay) (hfin : I.Finite) : I = ∅ := by
   by_contra hne
-  obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hne
   have hIU : I.IsFiniteUnionOfPointsAndIntervals := .of_isOpenIntervalOrRay hI
   refine hIU.infinite_iff_exists_Ioo_subset.mpr ?_ hfin
   rcases isOpenIntervalOrRay_iff.mp hI with rfl | rfl | ⟨b, rfl⟩ | ⟨a, rfl⟩ | ⟨a, b, rfl⟩
@@ -457,7 +457,7 @@ theorem isOMinimal_withConstants_iff (A : Set M) : (L[[A]]).IsOMinimal M ↔ L.I
   obtain ⟨ψ, hψ⟩ := Set.definable_iff_exists_formula_sum.mp
     (Set.definable_iff_empty_definable_with_params.mpr (Set.empty_definable_iff.mpr ⟨φ, rfl⟩))
   let f : ↥A ⊕ (↥(Set.univ : Set M) ⊕ Fin 1) → ↥(Set.univ : Set M) ⊕ Fin 1 :=
-    Sum.elim (fun a ↦ Sum.inl ⟨a.1, trivial⟩) id
+    Sum.elim (fun a ↦ Sum.inl ⟨a.val, trivial⟩) id
   refine Set.definable_iff_exists_formula_sum.mpr ⟨ψ.relabel f, hφ.trans (Set.ext fun v ↦ ?_)⟩
   have hv := congr_arg (Sum.elim (Subtype.val : ↥(Set.univ : Set M) → M) v ∈ ·) hψ
   simp only [mem_ofPred_eq, Formula.realize_relabel] at hv ⊢
@@ -470,7 +470,7 @@ private lemma definable₁_image_of_equiv {L : Language} {M N : Type*} [L.Struct
     (Set.univ : Set N).Definable₁ L (e '' S) := by
   obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.mp hS
   let f : ↥(Set.univ : Set M) ⊕ Fin 1 → ↥(Set.univ : Set N) ⊕ Fin 1 :=
-    Sum.map (fun a ↦ ⟨e a.1, trivial⟩) id
+    Sum.map (fun a ↦ ⟨e a.val, trivial⟩) id
   refine Set.definable_iff_exists_formula_sum.mpr ⟨φ.relabel f, Set.ext fun v ↦ ?_⟩
   simp only [mem_ofPred_eq, Formula.realize_relabel, mem_image]
   have h1 : φ.Realize (Sum.elim (Subtype.val : ↥(Set.univ : Set N) → N) v ∘ f) ↔
@@ -669,9 +669,9 @@ linearly ordered `L`-structure that `{y | φ(a, y)}` has interval complexity at 
 noncomputable def intervalComplexityLeFormula {β : Type*} (φ : L.Formula (β ⊕ Fin 1)) (k : ℕ) :
     L.Formula β :=
   Formula.iSup fun cfg : Fin (k + 1) × (Fin k → Fin 5) ↦
-    Formula.iExs (Fin cfg.1.1 ⊕ (Fin k ⊕ Fin k)) <| Formula.iAlls (Fin 1) <|
+    Formula.iExs (Fin cfg.1.val ⊕ (Fin k ⊕ Fin k)) <| Formula.iAlls (Fin 1) <|
       (φ.relabel (Sum.map Sum.inl id)).iff <|
-        (Formula.iSup fun i : Fin cfg.1.1 ↦
+        (Formula.iSup fun i : Fin cfg.1.val ↦
           (Term.var (Sum.inr 0)).equal (Term.var (Sum.inl (Sum.inr (Sum.inl i))))) ⊔
         (Formula.iSup fun j : Fin k ↦ intervalCodeMemFormula (Term.var (Sum.inr 0))
           (Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inl j)))))
@@ -680,9 +680,9 @@ noncomputable def intervalComplexityLeFormula {β : Type*} (φ : L.Formula (β �
 /-- Definitional equality for `FirstOrder.Language.intervalComplexityLeFormula`. -/
 lemma intervalComplexityLeFormula_def {β : Type*} (φ : L.Formula (β ⊕ Fin 1)) (k : ℕ) :
     intervalComplexityLeFormula φ k = Formula.iSup fun cfg : Fin (k + 1) × (Fin k → Fin 5) ↦
-      Formula.iExs (Fin cfg.1.1 ⊕ (Fin k ⊕ Fin k)) <| Formula.iAlls (Fin 1) <|
+      Formula.iExs (Fin cfg.1.val ⊕ (Fin k ⊕ Fin k)) <| Formula.iAlls (Fin 1) <|
         (φ.relabel (Sum.map Sum.inl id)).iff <|
-          (Formula.iSup fun i : Fin cfg.1.1 ↦
+          (Formula.iSup fun i : Fin cfg.1.val ↦
             (Term.var (Sum.inr 0)).equal (Term.var (Sum.inl (Sum.inr (Sum.inl i))))) ⊔
           (Formula.iSup fun j : Fin k ↦ intervalCodeMemFormula (Term.var (Sum.inr 0))
             (Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inl j)))))
@@ -706,11 +706,11 @@ nonempty linearly ordered `L`-structure `M` interpreting `≤` as its order. -/
     Formula.realize_relabel, Term.realize_var, Sum.elim_inr, Sum.elim_inl, Prod.exists]
   constructor
   · rintro ⟨r, τ, w, hw⟩
-    let p : Fin r.1 → M := w ∘ Sum.inl
+    let p : Fin r.val → M := w ∘ Sum.inl
     let c : Fin k → M := w ∘ Sum.inr ∘ Sum.inl
     let d : Fin k → M := w ∘ Sum.inr ∘ Sum.inr
     refine ⟨range p, range fun j : Fin k ↦ intervalCodeSet (c j) (d j) (τ j),
-      encard_range_fin_le (Nat.lt_succ_iff.mp r.2) p, encard_range_fin_le le_rfl _,
+      encard_range_fin_le (Nat.lt_succ_iff.mp r.isLt) p, encard_range_fin_le le_rfl _,
       fun _ ⟨j, hj⟩ ↦ hj ▸ isOpenIntervalOrRay_intervalCodeSet (c j) (d j) (τ j), ?_⟩
     ext y
     have hy := hw ![y]
@@ -720,7 +720,7 @@ nonempty linearly ordered `L`-structure `M` interpreting `≤` as its order. -/
       · rw [Subsingleton.elim z 0]; rfl
     rw [hrel] at hy
     have hy' : φ.Realize (Sum.elim a ![y]) ↔
-        (∃ i : Fin r.1, y = p i) ∨ ∃ j : Fin k, y ∈ intervalCodeSet (c j) (d j) (τ j) :=
+        (∃ i : Fin r.val, y = p i) ∨ ∃ j : Fin k, y ∈ intervalCodeSet (c j) (d j) (τ j) :=
       hy.trans (or_congr (by simp [p]) (exists_congr fun j ↦ by
         simpa [c, d] using realize_intervalCodeMemFormula (Term.var (Sum.inr 0))
           (Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inl j)))))
@@ -740,12 +740,12 @@ nonempty linearly ordered `L`-structure `M` interpreting `≤` as its order. -/
     let eP : Fin sP.card ≃ ↥sP := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
     let eℐ : Fin sℐ.card ≃ ↥sℐ := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
     choose codeI cI dI hcodeI using fun s : ↥sℐ ↦
-      exists_intervalCodeSet_eq (hI s.1 (hℐfin.mem_toFinset.mp s.2))
+      exists_intervalCodeSet_eq (hI s.val (hℐfin.mem_toFinset.mp s.property))
     let m₀ : M := Classical.arbitrary M
-    let τ : Fin k → Fin 5 := fun j ↦ if hj : j.1 < sℐ.card then codeI (eℐ ⟨j.1, hj⟩) else 0
-    let c : Fin k → M := fun j ↦ if hj : j.1 < sℐ.card then cI (eℐ ⟨j.1, hj⟩) else m₀
-    let d : Fin k → M := fun j ↦ if hj : j.1 < sℐ.card then dI (eℐ ⟨j.1, hj⟩) else m₀
-    let p : Fin sP.card → M := fun i ↦ (eP i).1
+    let τ : Fin k → Fin 5 := fun j ↦ if hj : j.val < sℐ.card then codeI (eℐ ⟨j.val, hj⟩) else 0
+    let c : Fin k → M := fun j ↦ if hj : j.val < sℐ.card then cI (eℐ ⟨j.val, hj⟩) else m₀
+    let d : Fin k → M := fun j ↦ if hj : j.val < sℐ.card then dI (eℐ ⟨j.val, hj⟩) else m₀
+    let p : Fin sP.card → M := fun i ↦ (eP i).val
     refine ⟨⟨sP.card, Nat.lt_succ_of_le hPcard⟩, τ, Sum.elim p (Sum.elim c d), fun u ↦ ?_⟩
     have hrel : (Sum.elim (Sum.elim a (Sum.elim p (Sum.elim c d))) u ∘ Sum.map Sum.inl id) =
         Sum.elim a ![u 0] := by
@@ -771,24 +771,25 @@ nonempty linearly ordered `L`-structure `M` interpreting `≤` as its order. -/
       · obtain ⟨i, hi⟩ := eP.surjective ⟨u 0, hPfin.mem_toFinset.mpr huP⟩
         exact Or.inl ⟨i, (congr_arg Subtype.val hi).symm⟩
       · obtain ⟨j₀, hj₀⟩ := eℐ.surjective ⟨I, hℐfin.mem_toFinset.mpr hImem⟩
-        have hjlt : j₀.1 < k := j₀.2.trans_le hℐcard
-        refine Or.inr ⟨⟨j₀.1, hjlt⟩, ?_⟩
-        let j' : Fin k := ⟨j₀.1, hjlt⟩
-        have hjc : j'.1 < sℐ.card := j₀.2
-        have hfeq : (⟨j'.1, hjc⟩ : Fin sℐ.card) = j₀ := Fin.ext rfl
+        have hjlt : j₀.val < k := j₀.isLt.trans_le hℐcard
+        refine Or.inr ⟨⟨j₀.val, hjlt⟩, ?_⟩
+        let j' : Fin k := ⟨j₀.val, hjlt⟩
+        have hjc : j'.val < sℐ.card := j₀.isLt
+        have hfeq : (⟨j'.val, hjc⟩ : Fin sℐ.card) = j₀ := Fin.ext rfl
         have hc_eq : c j' = cI (eℐ j₀) := (dite_eq_left hjc).trans (congr_arg _ (congr_arg _ hfeq))
         have hd_eq : d j' = dI (eℐ j₀) := (dite_eq_left hjc).trans (congr_arg _ (congr_arg _ hfeq))
         have hτ_eq : τ j' = codeI (eℐ j₀) :=
           (dite_eq_left hjc).trans (congr_arg _ (congr_arg _ hfeq))
         rwa [hc_eq, hd_eq, hτ_eq, ← hcodeI (eℐ j₀), hj₀]
     · rintro (⟨i, hi⟩ | ⟨j, hj⟩)
-      · exact Or.inl (hi ▸ hPfin.mem_toFinset.mp (eP i).2)
-      · by_cases hj_lt : j.1 < sℐ.card
-        · have hc_eq : c j = cI (eℐ ⟨j.1, hj_lt⟩) := dite_eq_left hj_lt
-          have hd_eq : d j = dI (eℐ ⟨j.1, hj_lt⟩) := dite_eq_left hj_lt
-          have hτ_eq : τ j = codeI (eℐ ⟨j.1, hj_lt⟩) := dite_eq_left hj_lt
-          rw [hc_eq, hd_eq, hτ_eq, ← hcodeI (eℐ ⟨j.1, hj_lt⟩)] at hj
-          exact Or.inr ⟨(eℐ ⟨j.1, hj_lt⟩).1, hℐfin.mem_toFinset.mp (eℐ ⟨j.1, hj_lt⟩).2, hj⟩
+      · exact Or.inl (hi ▸ hPfin.mem_toFinset.mp (eP i).property)
+      · by_cases hj_lt : j.val < sℐ.card
+        · have hc_eq : c j = cI (eℐ ⟨j.val, hj_lt⟩) := dite_eq_left hj_lt
+          have hd_eq : d j = dI (eℐ ⟨j.val, hj_lt⟩) := dite_eq_left hj_lt
+          have hτ_eq : τ j = codeI (eℐ ⟨j.val, hj_lt⟩) := dite_eq_left hj_lt
+          rw [hc_eq, hd_eq, hτ_eq, ← hcodeI (eℐ ⟨j.val, hj_lt⟩)] at hj
+          exact Or.inr ⟨(eℐ ⟨j.val, hj_lt⟩).val, hℐfin.mem_toFinset.mp
+              (eℐ ⟨j.val, hj_lt⟩).property, hj⟩
         · rw [show τ j = 0 from dite_eq_right hj_lt] at hj; cases hj
 
 private lemma realize_iAlls_intervalComplexityLeFormula {K : Type*} [LinearOrder K] [Nonempty K]
@@ -813,7 +814,7 @@ private lemma isOMinimal_of_forall_hasUniformIntervalComplexityIn {M : Type w} [
   have hM : M ⊨ Formula.iAlls (Fin A₀.card) ((intervalComplexityLeFormula ψ k).relabel Sum.inr) :=
     (realize_iAlls_intervalComplexityLeFormula ψ).mpr hk
   have hK := (realize_iAlls_intervalComplexityLeFormula ψ).mp ((hee.realize_sentence _).mp hM)
-  let a : Fin A₀.card → K := fun i ↦ (e.symm i).1
+  let a : Fin A₀.card → K := fun i ↦ (e.symm i).val
   have h_eq : s = {y : K | ψ.Realize (Sum.elim a ![y])} := by
     ext y
     have hy := congr_arg (![y] ∈ ·) hφ₀
@@ -958,7 +959,7 @@ theorem IsStronglyOMinimal.withConstants {M : Type w} [LinearOrder M] [L.Structu
           finSumFinEquiv) (_root_.Equiv.refl _))
     obtain ⟨k, hk⟩ := hM (A₀.card + n) (ψ₀.relabel ⇑eVar)
     refine ⟨k, fun u ↦ ?_⟩
-    let u' : Fin (A₀.card + n) → M := Sum.elim (fun i ↦ (eA.symm i).1) u ∘ ⇑finSumFinEquiv.symm
+    let u' : Fin (A₀.card + n) → M := Sum.elim (fun i ↦ (eA.symm i).val) u ∘ ⇑finSumFinEquiv.symm
     have h_eq : {y : M | φ.Realize (Sum.elim u ![y])} =
         {y : M | (ψ₀.relabel ⇑eVar).Realize (Sum.elim u' ![y])} := by
       ext y

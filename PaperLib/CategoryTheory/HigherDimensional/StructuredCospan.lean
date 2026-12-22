@@ -73,6 +73,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (2020), no. 48, 1771–1822, DOI: 10.48550/arxiv.1911.04630.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738, DOI: 10.70930/tac/2m83wy59.
+* Adittya Chaudhuri, Ralf Köhl, Olaf Wolkenhauer, *A mathematical framework to study organising
+  principles in graphical representations of biochemical processes*, arXiv:2410.18024 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

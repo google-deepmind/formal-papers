@@ -3,8 +3,11 @@ module
 public import PaperLib.Analysis.Fourier.PaleyWienerConvex
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -35,6 +38,11 @@ distributional Hankel predicate `IsPaleyWienerHankel`.
   `MeasureTheory.Lp.isPaleyWienerHankel_iff_two_smul`,
   `MeasureTheory.Lp.inner_paleyWienerHankel_pwOfTestFunc`,
   `MeasureTheory.Lp.isPaleyWienerHankel_paleyWienerHankel`
+
+## References
+
+* Konstantinos Bampouras, *Nehari's Theorem and Hardy's inequality for Paley--Wiener spaces*,
+  arXiv:2504.05986 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +267,7 @@ theorem inner_paleyWienerHankel (Ω : Set E) (ψ : Lp ℂ ∞ (volume : Measure 
     ((paleyWienerHankel Ω ψ f : paleyWienerSubmodule Ω) : Lp ℂ 2 (volume : Measure E))⟫_ℂ = _
   rw [coe_paleyWienerHankel_apply, paleyWienerProj_def, ← Lp.multiplicationOperator_apply,
     ← Submodule.inner_starProjection_left_eq_right (K := paleyWienerSubmodule Ω),
-    Submodule.starProjection_eq_self_iff.mpr g.2, L2.inner_def]
+    Submodule.starProjection_eq_self_iff.mpr g.property, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [Lp.multiplicationOperator_ae ψ (reflectLp (f : Lp ℂ 2 volume)),
     coeFn_reflectLp (f : Lp ℂ 2 volume)] with t hmul href
@@ -291,7 +299,7 @@ private lemma measurePreserving_sub_left (z : E) :
 
 private lemma memLp_fourierChar_inner (z : E) :
     MemLp (fun t : E ↦ (𝐞 ⟪t, z⟫ : ℂ)) ∞ (volume : Measure E) :=
-  memLp_top_of_bound (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  memLp_top_of_bound (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
     (Continuous.inner (E := E) continuous_id continuous_const))).aestronglyMeasurable
     1 (.of_forall fun _ ↦ le_of_eq (Circle.norm_coe _))
 
@@ -320,13 +328,14 @@ private lemma fourier_fourierChar_mul_reflect (z : E) (f : Lp ℂ 2 (volume : Me
         (φ.integrable (μ := volume))).bdd_mul (memLp_fourierChar_inner z).aestronglyMeasurable
           (.of_forall fun _ ↦ le_of_eq (Circle.norm_coe _))
     have hh_mem : MemLp h 2 volume := (memLp_fourierChar_inner z).mul
-      ((φ.memLp 2 (μ := volume)).comp_measurePreserving (Measure.measurePreserving_neg volume))
+      ((φ.memLp 2 two_ne_zero (μ := volume)).comp_measurePreserving
+        (Measure.measurePreserving_neg volume))
     have hmul_eq : Lp.multiplicationOperator Φz (reflectLp (φ.toLp 2 volume)) = hh_mem.toLp h := by
       refine Lp.ext ?_
       filter_upwards [Lp.multiplicationOperator_ae Φz (reflectLp (φ.toLp 2 volume)),
         (memLp_fourierChar_inner z).coeFn_toLp, coeFn_reflectLp (φ.toLp 2 volume),
         (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-          (φ.coeFn_toLp 2 volume), hh_mem.coeFn_toLp] with t h1 h2 h3 h4 h5
+          (φ.coeFn_toLp (p := 2) two_ne_zero volume), hh_mem.coeFn_toLp] with t h1 h2 h3 h4 h5
       dsimp only [Function.comp_apply] at h4; rw [h1, smul_eq_mul, h2, h3, h4, h5]
     have hFh (x : E) : 𝓕 h x = 𝓕 (φ : E → ℂ) (z - x) := by
       rw [Real.fourier_eq, Real.fourier_eq, ← integral_neg_eq_self (μ := (volume : Measure E))
@@ -342,7 +351,8 @@ private lemma fourier_fourierChar_mul_reflect (z : E) (f : Lp ℂ 2 (volume : Me
     rw [SchwartzMap.toLp_fourier_eq φ]
     filter_upwards [hh_int.coeFn_fourier_toLp hh_mem,
       Lp.coeFn_compMeasurePreserving ((𝓕 φ).toLp 2 volume) hmp,
-      hmp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)] with x h1 h2 h3
+      hmp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)]
+      with x h1 h2 h3
     rw [h1, hFh x, h2]; exact (h3.trans (congrFun (SchwartzMap.fourier_coe φ) (z - x))).symm
   have hTS : T = S := DFunLike.coe_injective
     ((SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top).equalizer
@@ -391,7 +401,7 @@ theorem inner_paleyWienerHankel_eq_fourier {Ω : Set E} (hΩ : NullMeasurableSet
       ((𝐞 ⟪p.1, p.2⟫ : ℂ) * 𝓕 ψ₀ p.2)) (volume.prod volume) :=
     (hfg_mem.norm.mul_prod hFψ₀.norm).mono'
       (hfg_mem.aestronglyMeasurable.comp_fst.mul
-        ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           (Continuous.inner (E := E) continuous_fst continuous_snd))).aestronglyMeasurable.mul
             hFψ₀.aestronglyMeasurable.comp_snd))
       (.of_forall fun p ↦ by simp only [norm_mul, Circle.norm_coe, one_mul, le_rfl])
@@ -461,10 +471,10 @@ theorem inner_paleyWienerHankel_eq_fourier {Ω : Set E} (hΩ : NullMeasurableSet
   have h4 : (∫ x : E, ∫ y : E, star (G x) * 𝓕 ψ₀ (x + y) * F y) =
       ∫ x in Ω, ∫ y in Ω, star (G x) * 𝓕 ψ₀ (x + y) * F y := by
     rw [← integral_indicator₀ hΩ]; refine integral_congr_ae ?_
-    filter_upwards [isPaleyWienerOn_iff.mp (mem_paleyWienerSubmodule.mp g.2)] with x hxg
+    filter_upwards [isPaleyWienerOn_iff.mp (mem_paleyWienerSubmodule.mp g.property)] with x hxg
     by_cases hx : x ∈ Ω
     · rw [indicator_of_mem hx, ← integral_indicator₀ hΩ]; refine integral_congr_ae ?_
-      filter_upwards [isPaleyWienerOn_iff.mp (mem_paleyWienerSubmodule.mp f.2)] with y hyf
+      filter_upwards [isPaleyWienerOn_iff.mp (mem_paleyWienerSubmodule.mp f.property)] with y hyf
       by_cases hy : y ∈ Ω
       · rw [indicator_of_mem hy]
       · rw [indicator_of_notMem hy, hyf hy, mul_zero]
@@ -492,7 +502,8 @@ theorem inner_paleyWienerHankel_schwartz {Ω : Set E} (hΩ : NullMeasurableSet �
         star ((𝓕 (g : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) x) *
           𝓕 (φ : E → ℂ) (x + y) *
           (𝓕 (f : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) y :=
-  inner_paleyWienerHankel_eq_fourier hΩ (φ.toLp ∞ volume) (φ.coeFn_toLp ∞ volume)
+  inner_paleyWienerHankel_eq_fourier hΩ (φ.toLp ∞ volume)
+    (φ.coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume)
     (φ.integrable (μ := volume)) ((𝓕 φ).integrable (μ := volume) |>.congr
       (.of_forall fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ)) f g
 
@@ -552,44 +563,6 @@ private lemma interior_add_interior_eq_two_smul {Ω : Set E} (hΩ : Convex ℝ �
     simpa [smul_add] using hΩ.interior hx hy (by norm_num) (by norm_num) (by norm_num)
   · rintro ⟨w, hw, rfl⟩; exact ⟨w, hw, w, hw, (two_smul ℝ w).symm⟩
 
-private def testToSchwartzCLM (U : Opens E)
-    (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] : 𝓓(U, F) →L[ℝ] 𝓢(E, F) :=
-  let toS (K : Compacts E) : 𝓓_{K}(E, F) →L[ℝ] 𝓢(E, F) :=
-    let L : 𝓓_{K}(E, F) →ₗ[ℝ] 𝓢(E, F) :=
-      { toFun := fun f ↦ f.hasCompactSupport.toSchwartzMap f.contDiff
-        map_add' := fun _ _ ↦ by ext; simp
-        map_smul' := fun _ _ ↦ by ext; simp }
-    { toLinearMap := L
-      cont := by
-        refine WithSeminorms.continuous_of_isBounded
-          (ContDiffMapSupportedIn.withSeminorms ℝ E F ⊤ K) (schwartz_withSeminorms ℝ E F) L
-          fun ⟨k, n⟩ ↦ ?_
-        obtain ⟨R₀, hR₀⟩ := K.isCompact.isBounded.subset_closedBall (0 : E)
-        refine ⟨{n}, ⟨(max R₀ 0) ^ k, by positivity⟩, fun f ↦ ?_⟩
-        simp only [Finset.sup_singleton]
-        refine SchwartzMap.seminorm_le_bound ℝ k n _ (by positivity) fun x ↦ ?_
-        change ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (f : E → F) x‖ ≤
-          (max R₀ 0) ^ k * ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K n f
-        by_cases hx : x ∈ (K : Set E)
-        · exact mul_le_mul (pow_le_pow_left₀ (norm_nonneg _)
-            ((mem_closedBall_zero_iff.mp (hR₀ hx)).trans (le_max_left _ _)) k)
-            (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ (x := x))
-            (norm_nonneg _) (by positivity)
-        · have hzero : (f : E → F) =ᶠ[𝓝 x] 0 :=
-            Filter.eventually_of_mem (K.isCompact.isClosed.isOpen_compl.mem_nhds hx) fun _ hy ↦
-              f.zero_on_compl hy
-          simpa [show iteratedFDeriv ℝ n (f : E → F) x = 0 by simpa using
-            (hzero.iteratedFDeriv ℝ n).eq_of_nhds] using mul_nonneg
-              (pow_nonneg (le_max_right R₀ 0) k)
-              (apply_nonneg (ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K n) f) }
-  TestFunction.limitCLM ℝ (fun φ ↦ φ.hasCompactSupport.toSchwartzMap φ.contDiff)
-    (fun K _ ↦ toS K) (fun _ _ _ ↦ rfl)
-
-@[simp] private theorem coe_testToSchwartzCLM (U : Opens E)
-    (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : 𝓓(U, F)) :
-    (testToSchwartzCLM U F φ : E → F) = φ :=
-  funext fun x ↦ HasCompactSupport.toSchwartzMap_toFun φ.hasCompactSupport φ.contDiff x
-
 end DistributionalBasic
 
 section Distributional
@@ -599,9 +572,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 theorem mem_paleyWienerSubmodule_fourierInv_ambientToLp {Ω : Set E} {U : Opens E}
     (hU : (U : Set E) ⊆ Ω) (u : 𝓓(U, ℂ)) :
-    𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u) ∈ paleyWienerSubmodule Ω := by
+    𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u) ∈ paleyWienerSubmodule Ω := by
   rw [mem_paleyWienerSubmodule, isPaleyWienerOn_iff, FourierTransform.fourier_fourierInv_eq]
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) u]
+  filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) u]
     with ξ hξ hnot
   rw [hξ]; exact image_eq_zero_of_notMem_tsupport fun hm ↦ hnot (hU (u.tsupport_subset hm))
 
@@ -609,43 +582,44 @@ theorem mem_paleyWienerSubmodule_fourierInv_ambientToLp {Ω : Set E} {U : Opens 
 @[expose] def pwOfTestFunc {Ω : Set E} {U : Opens E} (hU : (U : Set E) ⊆ Ω) :
     𝓓(U, ℂ) →L[ℝ] paleyWienerSubmodule Ω where
   toLinearMap :=
-    { toFun := fun u ↦ ⟨𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u),
+    { toFun := fun u ↦ ⟨𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u),
         mem_paleyWienerSubmodule_fourierInv_ambientToLp hU u⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [FourierTransform.fourierInv_add])
       map_smul' := fun c u ↦ Subtype.ext (by
-        change 𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) (c • u)) =
-          (c : ℂ) • 𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u)
-        rw [(TestFunction.ambientToLp 2 (volume : Measure E)).map_smul c u]
+        change 𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) (c • u)) =
+          (c : ℂ) • 𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u)
+        rw [(TestFunction.ambientToLp ℝ 2 (volume : Measure E)).map_smul c u]
         exact (Lp.fourierTransformₗᵢ E ℂ).symm.map_smul (c : ℂ) _) }
   cont := Continuous.subtype_mk ((Lp.fourierTransformₗᵢ E ℂ).symm.continuous.comp
-    (TestFunction.ambientToLp 2 (volume : Measure E)).continuous) _
+    (TestFunction.ambientToLp ℝ 2 (volume : Measure E)).continuous) _
 
 @[simp] theorem coe_pwOfTestFunc {Ω : Set E} {U : Opens E} (hU : (U : Set E) ⊆ Ω) (u : 𝓓(U, ℂ)) :
     (pwOfTestFunc hU u : Lp ℂ 2 (volume : Measure E)) =
-      𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u) := rfl
+      𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u) := rfl
 
 theorem fourier_pwOfTestFunc {Ω : Set E} {U : Opens E} (hU : (U : Set E) ⊆ Ω) (u : 𝓓(U, ℂ)) :
     ⇑(𝓕 (pwOfTestFunc hU u : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E))
       =ᵐ[volume] u := by
   rw [coe_pwOfTestFunc, FourierTransform.fourier_fourierInv_eq]
-  exact TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) u
+  exact TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) u
 
 theorem pwOfTestFunc_smul {Ω : Set E} {U : Opens E} (hU : (U : Set E) ⊆ Ω)
     (c : ℂ) (u : 𝓓(U, ℂ)) : pwOfTestFunc hU (c • u) = c • pwOfTestFunc hU u := by
   refine Subtype.ext ((Lp.fourierTransformₗᵢ E ℂ).injective ?_)
   rw [coe_pwOfTestFunc, SetLike.val_smul, coe_pwOfTestFunc]
-  change 𝓕 (𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) (c • u))) =
-    𝓕 (c • 𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u))
+  change 𝓕 (𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) (c • u))) =
+    𝓕 (c • 𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u))
   rw [FourierTransform.fourier_smul, FourierTransform.fourier_fourierInv_eq,
     FourierTransform.fourier_fourierInv_eq]
   refine Lp.ext ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) (c • u),
-    Lp.coeFn_smul c (TestFunction.ambientToLp 2 (volume : Measure E) u),
-    TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) u] with x h1 h2 h3
+  filter_upwards [
+    TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) (c • u),
+    Lp.coeFn_smul c (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u),
+    TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) u] with x h1 h2 h3
   rw [h1, h2, Pi.smul_apply, h3]; rfl
 
 theorem norm_pwOfTestFunc {Ω : Set E} {U : Opens E} (hU : (U : Set E) ⊆ Ω) (u : 𝓓(U, ℂ)) :
-    ‖pwOfTestFunc hU u‖ = ‖TestFunction.ambientToLp 2 (volume : Measure E) u‖ := by
+    ‖pwOfTestFunc hU u‖ = ‖TestFunction.ambientToLp ℝ 2 (volume : Measure E) u‖ := by
   rw [← Submodule.norm_coe, coe_pwOfTestFunc]; exact (Lp.fourierTransformₗᵢ E ℂ).symm.norm_map _
 
 /-- On any convex set `Ω`, the image of `pwOfTestFunc` on `intOpen Ω` is dense in `PW(Ω)`. -/
@@ -663,19 +637,19 @@ theorem denseRange_pwOfTestFunc {Ω : Set E} (hΩ : Convex ℝ Ω) :
   have : IsFiniteMeasureOnCompacts μU := ⟨fun K hK ↦ by
     change (Measure.comap Subtype.val (volume : Measure E)) K < ⊤
     rw [hm.comap_apply]
-    exact (hK.image continuous_subtype_val).measure_lt_top⟩
+    exact (hK.image continuous_subtypeVal).measure_lt_top⟩
   refine Metric.denseRange_iff.mpr fun f r hr ↦ ?_
   let F : Lp ℂ 2 (volume : Measure E) := 𝓕 (f : Lp ℂ 2 (volume : Measure E))
   have hF_int : ∀ᵐ ξ ∂volume, ξ ∉ (U : Set E) → F ξ = 0 :=
     isPaleyWienerOn_iff.mp ((isPaleyWienerOn_interior_iff_of_convex hΩ).mpr
-      (mem_paleyWienerSubmodule.mp f.2))
-  let fU_fn : U → ℂ := fun x ↦ F x.1
+      (mem_paleyWienerSubmodule.mp f.property))
+  let fU_fn : U → ℂ := fun x ↦ F x.val
   have hfU_mem : MemLp fU_fn 2 μU := by
     have heq : eLpNorm fU_fn 2 μU = eLpNorm ((U : Set E).indicator ⇑F) 2 volume := by
       change eLpNorm (⇑F ∘ Subtype.val) 2 μU = _
       rw [← hm.eLpNorm_map_measure,
         hmap_eq, ← eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet]
-    rw [memLp_iff, heq]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, heq]
     exact ((Lp.memLp F).indicator U.isOpen.measurableSet.nullMeasurableSet).eLpNorm_lt_top
   let fU : Lp ℂ 2 μU := hfU_mem.toLp fU_fn
   let ε : ℝ≥0∞ := ENNReal.ofReal (r / 2)
@@ -691,16 +665,18 @@ theorem denseRange_pwOfTestFunc {Ω : Set E} (hΩ : Convex ℝ Ω) :
   have hsub :
       ‖(pwOfTestFunc (U := intOpen Ω) interior_subset u : Lp ℂ 2 (volume : Measure E)) -
           (f : Lp ℂ 2 (volume : Measure E))‖ =
-        ‖𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u) -
+        ‖𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u) -
           (f : Lp ℂ 2 (volume : Measure E))‖ :=
     congrArg (‖· - (f : Lp ℂ 2 (volume : Measure E))‖) (coe_pwOfTestFunc interior_subset u)
   rw [hdist f _, hsub, ← (Lp.fourierTransformₗᵢ E ℂ).norm_map, map_sub]
-  change ‖𝓕 (𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) u)) - F‖ < r
+  change ‖𝓕 (𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) u)) - F‖ < r
   rw [FourierTransform.fourier_fourierInv_eq]
-  have heLp : eLpNorm (⇑(TestFunction.ambientToLp 2 (volume : Measure E) u) - ⇑F) 2 volume ≤ ε := by
-    have hae : (⇑(TestFunction.ambientToLp 2 (volume : Measure E) u) - ⇑F) =ᵐ[volume]
+  have heLp : eLpNorm (⇑(TestFunction.ambientToLp ℝ 2 (volume : Measure E) u) - ⇑F) 2 volume ≤
+      ε := by
+    have hae : (⇑(TestFunction.ambientToLp ℝ 2 (volume : Measure E) u) - ⇑F) =ᵐ[volume]
         (U : Set E).indicator (Function.extend Subtype.val (fun x : U ↦ u x - fU_fn x) 0) := by
-      filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) u,
+      filter_upwards [
+        TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) u,
         hF_int] with ξ h1 h2
       rw [Pi.sub_apply, h1]
       by_cases hξ : ξ ∈ (U : Set E)
@@ -721,7 +697,7 @@ theorem denseRange_pwOfTestFunc {Ω : Set E} (hΩ : Convex ℝ Ω) :
         funext fun _ ↦ neg_sub _ _]; exact hu)
       (by rw [← eLpNorm_neg, neg_sub]; exact hfg)
   rw [Lp.norm_def]
-  have hlt : eLpNorm (⇑(TestFunction.ambientToLp 2 (volume : Measure E) u - F)) 2 volume <
+  have hlt : eLpNorm (⇑(TestFunction.ambientToLp ℝ 2 (volume : Measure E) u - F)) 2 volume <
       ENNReal.ofReal r :=
     (eLpNorm_congr_ae (Lp.coeFn_sub _ _)).trans_le heLp |>.trans_lt
       ((ENNReal.ofReal_lt_ofReal_iff hr).mpr (half_lt_self hr))
@@ -823,12 +799,12 @@ private lemma pwOfTestFunc_eq_fourierInv_toLp {Ω : Set E} {U : Opens E} (hU : (
       (𝓕⁻ (w.hasCompactSupport.toSchwartzMap w.contDiff)).toLp 2 volume := by
   refine (Lp.fourierTransformₗᵢ E ℂ).injective ?_
   rw [coe_pwOfTestFunc]; set wS := w.hasCompactSupport.toSchwartzMap w.contDiff
-  change 𝓕 (𝓕⁻ (TestFunction.ambientToLp 2 (volume : Measure E) w)) = 𝓕 ((𝓕⁻ wS).toLp 2 volume)
+  change 𝓕 (𝓕⁻ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) w)) = 𝓕 ((𝓕⁻ wS).toLp 2 volume)
   rw [FourierTransform.fourier_fourierInv_eq, SchwartzMap.toLp_fourier_eq,
     FourierTransform.fourier_fourierInv_eq]
   refine Lp.ext ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) w,
-    wS.coeFn_toLp 2 volume] with ξ h1 h2
+  filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) w,
+    wS.coeFn_toLp (p := 2) two_ne_zero volume] with ξ h1 h2
   rw [h1, h2, HasCompactSupport.toSchwartzMap_toFun]
 
 private lemma complexPairing_fourier_lp_infty {U : Opens E}
@@ -838,28 +814,32 @@ private lemma complexPairing_fourier_lp_infty {U : Opens E}
         (FourierTransform.fourierCLM ℂ 𝓢(E, ℂ))
     let Λ : 𝓓'(U, ℂ) := ContinuousLinearMap.toUniformConvergenceCLM _ ℂ _
       ((Φℂ.restrictScalars ℝ).comp
-        ((testToSchwartzCLM U ℂ).comp (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM)))
+        ((TestFunction.toSchwartzMapCLM ℝ (Ω := U) (F := ℂ)).comp
+          (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM)))
     Λ.complexPairing w = ∫ t : E, 𝓕 (w : E → ℂ) t * ψ t := by
   intro Φℂ Λ
   let w_re := TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM w
   let w_im := TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM w
-  have hsplit : testToSchwartzCLM U ℂ w =
-      testToSchwartzCLM U ℂ (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_re) +
+  have hsplit : TestFunction.toSchwartzMapCLM ℝ w =
+      TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_re) +
         Complex.I •
-          testToSchwartzCLM U ℂ (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_im) := by
-    ext x; simp [w_re, w_im, mul_comm Complex.I, Complex.re_add_im]
-  have hlin : Λ w_re + Complex.I * Λ w_im = Φℂ (testToSchwartzCLM U ℂ w) := by
-    change Φℂ (testToSchwartzCLM U ℂ
+          TestFunction.toSchwartzMapCLM ℝ
+            (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_im) := by
+    ext x
+    simp [TestFunction.toSchwartzMapCLM_apply, w_re, w_im, mul_comm Complex.I, Complex.re_add_im]
+  have hlin : Λ w_re + Complex.I * Λ w_im = Φℂ (TestFunction.toSchwartzMapCLM ℝ w) := by
+    change Φℂ (TestFunction.toSchwartzMapCLM ℝ
         (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_re)) +
-      Complex.I * Φℂ (testToSchwartzCLM U ℂ
+      Complex.I * Φℂ (TestFunction.toSchwartzMapCLM ℝ
         (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM w_im)) = _
     rw [hsplit, map_add, map_smul, smul_eq_mul]
   rw [Distribution.complexPairing_apply, hlin]
-  change (Lp.toTemperedDistributionCLM ℂ (volume : Measure E) ∞ ψ) (𝓕 (testToSchwartzCLM U ℂ w)) = _
+  change (Lp.toTemperedDistributionCLM ℂ (volume : Measure E) ∞ ψ)
+    (𝓕 (TestFunction.toSchwartzMapCLM ℝ w)) = _
   rw [Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_apply]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  change 𝓕 (testToSchwartzCLM U ℂ w) t • (ψ : E → ℂ) t = _
-  rw [SchwartzMap.fourier_coe, coe_testToSchwartzCLM, smul_eq_mul]
+  change 𝓕 (TestFunction.toSchwartzMapCLM ℝ w) t • (ψ : E → ℂ) t = _
+  rw [SchwartzMap.fourier_coe, TestFunction.coe_toSchwartzMapCLM, smul_eq_mul]
 
 /-- Test-function pairing formula for `paleyWienerHankel`:
 `⟪pwOfTestFunc v, H_ψ (pwOfTestFunc u)⟫ = ∫ t, 𝓕 (starTest v ⋆ u) t * ψ t`. -/
@@ -893,10 +873,11 @@ theorem inner_paleyWienerHankel_pwOfTestFunc {Ω : Set E} (ψ : Lp ℂ ∞ (volu
         simp [Circle.smul_def, smul_eq_mul, HasCompactSupport.toSchwartzMap_toFun, uS,
           inner_neg_right])
   refine integral_congr_ae ?_
-  filter_upwards [pwOfTestFunc_eq_fourierInv_toLp interior_subset v ▸ (𝓕⁻ vS).coeFn_toLp 2 volume,
+  filter_upwards [pwOfTestFunc_eq_fourierInv_toLp interior_subset v ▸
+      (𝓕⁻ vS).coeFn_toLp (p := 2) two_ne_zero volume,
     (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
       (pwOfTestFunc_eq_fourierInv_toLp interior_subset u ▸
-        (𝓕⁻ uS).coeFn_toLp 2 volume)] with t htv htu
+        (𝓕⁻ uS).coeFn_toLp (p := 2) two_ne_zero volume)] with t htv htu
   dsimp only [Function.comp_apply] at htu; rw [htv, htu, hFw t]
 
 /-- Every bounded-symbol Hankel operator `paleyWienerHankel Ω ψ` satisfies `IsPaleyWienerHankel`. -/
@@ -908,7 +889,8 @@ theorem isPaleyWienerHankel_paleyWienerHankel (Ω : Set E) (ψ : Lp ℂ ∞ (vol
       (FourierTransform.fourierCLM ℂ 𝓢(E, ℂ))
   let Λ : 𝓓'(U, ℂ) := ContinuousLinearMap.toUniformConvergenceCLM _ ℂ _
     ((Φℂ.restrictScalars ℝ).comp
-      ((testToSchwartzCLM U ℂ).comp (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM)))
+      ((TestFunction.toSchwartzMapCLM ℝ (Ω := U) (F := ℂ)).comp
+        (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM)))
   refine ⟨Λ, fun u v ↦ ?_⟩
   rw [inner_paleyWienerHankel_pwOfTestFunc]
   let w : 𝓓(U, ℂ) := ⟨(testConv (starTest v) u : E → ℂ), (testConv (starTest v) u).contDiff,

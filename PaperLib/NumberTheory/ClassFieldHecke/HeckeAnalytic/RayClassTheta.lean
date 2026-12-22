@@ -118,7 +118,7 @@ theorem rayClassScaleConst_pos (χ : PrimitiveRayClassCharacter K)
     Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr χ.conductor.finitePart_ne_bot)
   have ha : 0 < Ideal.absNorm (𝔞 : Ideal (𝓞 K)) :=
     Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
-      (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1)
+      (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1)
   rw [rayClassScaleConst_def]; positivity
 
 /-- Dual archimedean multiplier `w ↦ (mult w * w(z₀))²` attached to `z₀ ∈ Kˣ`. -/
@@ -162,27 +162,27 @@ private def idealCosetEquiv {𝔞 𝔣 : Ideal (𝓞 K)} (h𝔞 : 𝔞 ≠ ⊥) 
   have hmul_inf : 𝔞 * 𝔣 = 𝔞 ⊓ 𝔣 :=
     Ideal.mul_eq_inf_of_isCoprime (Ideal.isCoprime_iff_sup_eq.mpr hcop)
   have hmem_lat : ∀ v : idealLattice K (idealProductUnit (𝔞 * 𝔣) (mul_ne_zero h𝔞 h𝔣)),
-      ∃ a : 𝔞 * 𝔣, mixedEmbedding K (algebraMap (𝓞 K) K (a : 𝓞 K)) = v.1 :=
-    fun v ↦ (mem_idealLattice_mk0_iff (mul_ne_zero h𝔞 h𝔣) v.1).mp v.2
+      ∃ a : 𝔞 * 𝔣, mixedEmbedding K (algebraMap (𝓞 K) K (a : 𝓞 K)) = v.val :=
+    fun v ↦ (mem_idealLattice_mk0_iff (mul_ne_zero h𝔞 h𝔣) v.val).mp v.property
   let latPre (v : idealLattice K (idealProductUnit (𝔞 * 𝔣) (mul_ne_zero h𝔞 h𝔣))) : 𝔞 * 𝔣 :=
     (hmem_lat v).choose
-  have hlatPre (v) : mixedEmbedding K (algebraMap (𝓞 K) K (latPre v : 𝓞 K)) = v.1 :=
+  have hlatPre (v) : mixedEmbedding K (algebraMap (𝓞 K) K (latPre v : 𝓞 K)) = v.val :=
     (hmem_lat v).choose_spec
   have hα_mk : Ideal.Quotient.mk 𝔣 α = 1 := by
     rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk 𝔣), ← map_sub]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hα_sub
   refine Equiv.ofBijective
     (fun p ↦ ⟨α * p.1.out + (latPre p.2 : 𝓞 K),
-      𝔞.add_mem (𝔞.mul_mem_right _ hα_mem) (Ideal.mul_le_left (latPre p.2).2)⟩) ⟨?_, ?_⟩
+      𝔞.add_mem (𝔞.mul_mem_right _ hα_mem) (Ideal.mul_le_left (latPre p.2).property)⟩) ⟨?_, ?_⟩
   · rintro ⟨q₁, v₁⟩ ⟨q₂, v₂⟩ heq
     have hval : α * q₁.out + (latPre v₁ : 𝓞 K) = α * q₂.out + (latPre v₂ : 𝓞 K) :=
       congrArg Subtype.val heq
     have hq : q₁ = q₂ := by
       have hmk := congrArg (Ideal.Quotient.mk 𝔣) hval
       have hv₁ : Ideal.Quotient.mk 𝔣 (latPre v₁ : 𝓞 K) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right (latPre v₁).2)
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right (latPre v₁).property)
       have hv₂ : Ideal.Quotient.mk 𝔣 (latPre v₂ : 𝓞 K) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right (latPre v₂).2)
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right (latPre v₂).property)
       simp only [map_add, map_mul, hα_mk, one_mul, hv₁, hv₂, add_zero] at hmk
       simpa only [Ideal.Quotient.mk_out] using hmk
     subst hq
@@ -191,7 +191,7 @@ private def idealCosetEquiv {𝔞 𝔣 : Ideal (𝓞 K)} (h𝔞 : 𝔞 ≠ ⊥) 
     rw [← hlatPre v₁, ← hlatPre v₂, hv_eq]
   · intro a
     let q : 𝓞 K ⧸ 𝔣 := Ideal.Quotient.mk 𝔣 (a : 𝓞 K)
-    have hdiff_a : (a : 𝓞 K) - α * q.out ∈ 𝔞 := 𝔞.sub_mem a.2 (𝔞.mul_mem_right _ hα_mem)
+    have hdiff_a : (a : 𝓞 K) - α * q.out ∈ 𝔞 := 𝔞.sub_mem a.property (𝔞.mul_mem_right _ hα_mem)
     have hdiff_f : (a : 𝓞 K) - α * q.out ∈ 𝔣 := Ideal.Quotient.eq_zero_iff_mem.mp <| by
       rw [map_sub, map_mul, hα_mk, one_mul, Ideal.Quotient.mk_out]; exact sub_self _
     have hdiff_af : (a : 𝓞 K) - α * q.out ∈ 𝔞 * 𝔣 := hmul_inf ▸ ⟨hdiff_a, hdiff_f⟩
@@ -208,7 +208,7 @@ private theorem rayClassIdealTheta_eq_sum_shifted (χ : PrimitiveRayClassCharact
     (𝔞 : integralIdealsPrimeTo χ.conductor) {α : 𝓞 K} (hα_mem : α ∈ (𝔞 : Ideal (𝓞 K)))
     (hα_sub : α - 1 ∈ χ.conductor.finitePart) {y : realSpace K} (hy : ∀ w, 0 < y w) :
     let h𝔞f := mul_ne_zero (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1 χ.conductor.finitePart_ne_bot
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1 χ.conductor.finitePart_ne_bot
     let _ : Fintype (𝓞 K ⧸ χ.conductor.finitePart) :=
       quotFintype χ.conductor.finitePart χ.conductor.finitePart_ne_bot
     rayClassIdealTheta χ 𝔞 y =
@@ -220,7 +220,8 @@ private theorem rayClassIdealTheta_eq_sum_shifted (χ : PrimitiveRayClassCharact
               (mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out))) 0 y) := by
   intro h𝔞f _
   let 𝔪 := χ.conductor; let 𝔣 := 𝔪.finitePart; let S := 𝔪.infinitePart
-  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)
+  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)
   let L := idealLattice K (idealProductUnit ((𝔞 : Ideal (𝓞 K)) * 𝔣) h𝔞f)
   let e := idealCosetEquiv h𝔞_cop.1 𝔪.finitePart_ne_bot h𝔞_cop.2 hα_mem hα_sub
   have hα_mk : Ideal.Quotient.mk 𝔣 α = 1 := by
@@ -228,26 +229,27 @@ private theorem rayClassIdealTheta_eq_sum_shifted (χ : PrimitiveRayClassCharact
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hα_sub
   have he_mk (q : 𝓞 K ⧸ 𝔣) (v : L) : Ideal.Quotient.mk 𝔣 (e (q, v) : 𝓞 K) = q := by
     have hval : (e (q, v) : 𝓞 K) = α * q.out +
-        ((mem_idealLattice_mk0_iff h𝔞f v.1).mp v.2).choose.1 := rfl
+        ((mem_idealLattice_mk0_iff h𝔞f v.val).mp v.property).choose.val := rfl
     rw [hval, map_add, map_mul, hα_mk, one_mul, Ideal.Quotient.mk_out,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right
-        ((mem_idealLattice_mk0_iff h𝔞f v.1).mp v.2).choose.2), add_zero]
+        ((mem_idealLattice_mk0_iff h𝔞f v.val).mp v.property).choose.property), add_zero]
   have he_emb (q : 𝓞 K ⧸ 𝔣) (v : L) :
       mixedEmbedding K (algebraMap (𝓞 K) K (e (q, v) : 𝓞 K)) =
-        v.1 + mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out)) := by
+        v.val + mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out)) := by
     have hval : (e (q, v) : 𝓞 K) = α * q.out +
-        ((mem_idealLattice_mk0_iff h𝔞f v.1).mp v.2).choose.1 := rfl
-    rw [hval, map_add, map_add, ((mem_idealLattice_mk0_iff h𝔞f v.1).mp v.2).choose_spec, add_comm]
+        ((mem_idealLattice_mk0_iff h𝔞f v.val).mp v.property).choose.val := rfl
+    rw [hval, map_add, map_add,
+        ((mem_idealLattice_mk0_iff h𝔞f v.val).mp v.property).choose_spec, add_comm]
   have hs_v (q : 𝓞 K ⧸ 𝔣) :
       Summable (fun v : L ↦ finiteMulChar χ.character q *
-        archGaussianOdd S y (v.1 + mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out)))) := by
+        archGaussianOdd S y (v.val + mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out)))) := by
     refine ((summable_shiftedLatticeTheta S L
       (mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out))) 0 y hy).mul_left
       (finiteMulChar χ.character q)).congr fun v ↦ ?_
     simp [← mixedInnerBilin_apply]
   have hs_prod :
       Summable fun p : (𝓞 K ⧸ 𝔣) × L ↦ finiteMulChar χ.character p.1 *
-        archGaussianOdd S y (p.2.1 + mixedEmbedding K (algebraMap (𝓞 K) K (α * p.1.out))) := by
+        archGaussianOdd S y (p.2.val + mixedEmbedding K (algebraMap (𝓞 K) K (α * p.1.out))) := by
     refine Summable.of_norm ((summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).mpr
       ⟨fun q ↦ (hs_v q).norm, Summable.of_finite⟩)
   rw [rayClassIdealTheta, ← e.tsum_eq]
@@ -261,7 +263,7 @@ private theorem rayClassIdealTheta_eq_sum_shifted (χ : PrimitiveRayClassCharact
         finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (e p : 𝓞 K)) *
           archGaussianOdd S y (mixedEmbedding K (algebraMap (𝓞 K) K (e p : 𝓞 K)))) =
         fun p ↦ finiteMulChar χ.character p.1 *
-          archGaussianOdd S y (p.2.1 + mixedEmbedding K (algebraMap (𝓞 K) K (α * p.1.out))) :=
+          archGaussianOdd S y (p.2.val + mixedEmbedding K (algebraMap (𝓞 K) K (α * p.1.out))) :=
       funext fun ⟨q, v⟩ ↦ by rw [he_mk, he_emb]
     rw [hcongr, hs_prod.tsum_prod' hs_v, tsum_fintype]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
@@ -275,7 +277,7 @@ private theorem rayClassIdealThetaConst_eq_sum (χ : PrimitiveRayClassCharacter 
     (𝔞 : integralIdealsPrimeTo χ.conductor) {α : 𝓞 K} (hα_mem : α ∈ (𝔞 : Ideal (𝓞 K)))
     (hα_sub : α - 1 ∈ χ.conductor.finitePart) :
     let h𝔞f := mul_ne_zero (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1 χ.conductor.finitePart_ne_bot
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1 χ.conductor.finitePart_ne_bot
     let _ : Fintype (𝓞 K ⧸ χ.conductor.finitePart) :=
       quotFintype χ.conductor.finitePart χ.conductor.finitePart_ne_bot
     rayClassIdealThetaConst χ =
@@ -286,7 +288,8 @@ private theorem rayClassIdealThetaConst_eq_sum (χ : PrimitiveRayClassCharacter 
             (mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out))) 0 := by
   intro h𝔞f _
   let 𝔪 := χ.conductor; let 𝔣 := 𝔪.finitePart; let S := 𝔪.infinitePart
-  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)
+  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)
   have hmul_inf : (𝔞 : Ideal (𝓞 K)) * 𝔣 = (𝔞 : Ideal (𝓞 K)) ⊓ 𝔣 :=
     Ideal.mul_eq_inf_of_isCoprime (Ideal.isCoprime_iff_sup_eq.mpr h𝔞_cop.2)
   have hα_mk : Ideal.Quotient.mk 𝔣 α = 1 := by
@@ -334,7 +337,7 @@ private theorem rayClassIdealThetaConst_eq_sum (χ : PrimitiveRayClassCharacter 
         have hne : ¬ (χ.conductor.infinitePart = ∅ ∧ χ.conductor.finitePart = ⊤) :=
           fun h ↦ htop h.2
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne), MulChar.map_nonunit _ hnu]
-    · have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+    · have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
       have hne' : ¬ (χ.conductor.infinitePart = ∅ ∧ χ.conductor.finitePart = ⊤) :=
         fun h ↦ hS h.1
       rw [shiftedLatticeThetaConst_of_nonempty hne, mul_zero, rayClassIdealThetaConst,
@@ -351,16 +354,16 @@ theorem summable_norm_rayClassIdealTheta_term (χ : PrimitiveRayClassCharacter K
         archGaussianOdd χ.conductor.infinitePart y
           (mixedEmbedding K (algebraMap (𝓞 K) K (a : 𝓞 K)))‖ := by
   have h𝔞_ne : (𝔞 : Ideal (𝓞 K)) ≠ ⊥ :=
-    (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1
+    (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1
   let L := idealLattice K (idealProductUnit (𝔞 : Ideal (𝓞 K)) h𝔞_ne)
   let e : (𝔞 : Ideal (𝓞 K)) ≃ L :=
     Equiv.ofBijective (fun a ↦ ⟨mixedEmbedding K (algebraMap (𝓞 K) K (a : 𝓞 K)),
         (mem_idealLattice_mk0_iff h𝔞_ne _).mpr ⟨a, rfl⟩⟩)
       ⟨fun _ _ h ↦ Subtype.ext (IsFractionRing.injective (𝓞 K) K
           (mixedEmbedding_injective K (congrArg Subtype.val h))),
-       fun v ↦ by obtain ⟨a, ha⟩ := (mem_idealLattice_mk0_iff h𝔞_ne v.1).mp v.2
+       fun v ↦ by obtain ⟨a, ha⟩ := (mem_idealLattice_mk0_iff h𝔞_ne v.val).mp v.property
                   exact ⟨a, Subtype.ext ha⟩⟩
-  have hsumL : Summable fun v : L ↦ ‖archGaussianOdd χ.conductor.infinitePart y v.1‖ := by
+  have hsumL : Summable fun v : L ↦ ‖archGaussianOdd χ.conductor.infinitePart y v.val‖ := by
     simpa only [add_zero] using summable_norm_archGaussianOdd χ.conductor.infinitePart L 0 y hy
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ ?_) (e.summable_iff.mpr hsumL)
   rw [norm_mul]
@@ -380,19 +383,19 @@ theorem rayClassIdealTheta_sub_const_eq_tsum_ne_zero (χ : PrimitiveRayClassChar
     rayClassIdealTheta χ 𝔞 y - rayClassIdealThetaConst χ =
       (realParityWeight χ.conductor.infinitePart y : ℂ) *
         ∑' a : {a : (𝔞 : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0},
-          finiteMulChar χ.character (Ideal.Quotient.mk χ.conductor.finitePart (a.1 : 𝓞 K)) *
+          finiteMulChar χ.character (Ideal.Quotient.mk χ.conductor.finitePart (a.val : 𝓞 K)) *
             archGaussianOdd χ.conductor.infinitePart y
-              (mixedEmbedding K (algebraMap (𝓞 K) K (a.1 : 𝓞 K))) := by
+              (mixedEmbedding K (algebraMap (𝓞 K) K (a.val : 𝓞 K))) := by
   let S := χ.conductor.infinitePart; let 𝔣 := χ.conductor.finitePart
   let f : ↥(𝔞 : Ideal (𝓞 K)) → ℂ := fun a ↦
     finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (a : 𝓞 K)) *
       archGaussianOdd S y (mixedEmbedding K (algebraMap (𝓞 K) K (a : 𝓞 K)))
   have hf : Summable f := (summable_norm_rayClassIdealTheta_term χ 𝔞 hy).of_norm
   have hsplit : ∑' a : (𝔞 : Ideal (𝓞 K)), f a =
-      f 0 + ∑' a : {a : (𝔞 : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0}, f a.1 := by
+      f 0 + ∑' a : {a : (𝔞 : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0}, f a.val := by
     have h1 := hf.tsum_eq_add_tsum_ite (0 : (𝔞 : Ideal (𝓞 K)))
     rw [h1]; congr 1; symm
-    change ∑' a : ({a : (𝔞 : Ideal (𝓞 K)) | (a : 𝓞 K) ≠ 0} : Set _), f a.1 = _
+    change ∑' a : ({a : (𝔞 : Ideal (𝓞 K)) | (a : 𝓞 K) ≠ 0} : Set _), f a.val = _
     rw [tsum_subtype]
     refine tsum_congr fun a ↦ ?_
     have hiff : a = (0 : (𝔞 : Ideal (𝓞 K))) ↔ (a : 𝓞 K) = 0 := Subtype.ext_iff
@@ -421,7 +424,7 @@ theorem rayClassIdealTheta_sub_const_eq_tsum_ne_zero (χ : PrimitiveRayClassChar
         have hne : ¬ (χ.conductor.infinitePart = ∅ ∧ χ.conductor.finitePart = ⊤) :=
           fun h ↦ htop h.2
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne), MulChar.map_nonunit _ hnu]
-    · obtain ⟨w, hw⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp hS
       have hpoly0 : realParityPoly S (0 : mixedSpace K) = 0 := by
         rw [realParityPoly_def]; exact Finset.prod_eq_zero hw (by simp)
       have hne : ¬ (χ.conductor.infinitePart = ∅ ∧ χ.conductor.finitePart = ⊤) :=
@@ -434,7 +437,8 @@ theorem rayClassIdealTheta_sub_const_eq_tsum_ne_zero (χ : PrimitiveRayClassChar
 theorem continuousAt_rayClassIdealTheta (χ : PrimitiveRayClassCharacter K)
     (𝔞 : integralIdealsPrimeTo χ.conductor) {y : realSpace K} (hy : ∀ w, 0 < y w) :
     ContinuousAt (rayClassIdealTheta χ 𝔞) y := by
-  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)
+  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)
   obtain ⟨α, _, hα_mem, hα_sub⟩ := exists_ne_zero_mem_and_sub_one_mem h𝔞_cop.1 h𝔞_cop.2
   let _ : Fintype (𝓞 K ⧸ χ.conductor.finitePart) :=
     quotFintype χ.conductor.finitePart χ.conductor.finitePart_ne_bot
@@ -480,23 +484,23 @@ private theorem realParityWeight_unitScale_mul_archGaussianOdd
         ((realParityWeight S y : ℂ) * archGaussianOdd S y (u • x)) := by
   have huK : algebraMap (𝓞 K) K (u : 𝓞 K) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr u.ne_zero
-  have hu_ne : (∏ w ∈ S, (embedding_of_isReal w.2 (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ)) ≠ 0 :=
+  have hu_ne : (∏ w ∈ S, (embedding_of_isReal w.property (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun w _ ↦ ofReal_ne_zero.mpr
-      ((map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr huK)
-  have hsign : (∏ w ∈ S, (w.1 (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ)) *
-      (∏ w ∈ S, (embedding_of_isReal w.2 (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ))⁻¹ =
+      ((map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr huK)
+  have hsign : (∏ w ∈ S, (w.val (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ)) *
+      (∏ w ∈ S, (embedding_of_isReal w.property (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ))⁻¹ =
         realSignProd S (algebraMap (𝓞 K) K (u : 𝓞 K)) := by
     rw [realSignProd_def, ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    have hr : embedding_of_isReal w.2 (algebraMap (𝓞 K) K (u : 𝓞 K)) ≠ 0 :=
-      (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr huK
-    rw [← norm_embedding_of_isReal w.2, Real.norm_eq_abs, ← ofReal_inv, ← ofReal_mul]
+    have hr : embedding_of_isReal w.property (algebraMap (𝓞 K) K (u : 𝓞 K)) ≠ 0 :=
+      (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr huK
+    rw [← norm_embedding_of_isReal w.property, Real.norm_eq_abs, ← ofReal_inv, ← ofReal_mul]
     congr 1
     rcases lt_or_gt_of_ne hr with hlt | hgt
     · rw [abs_of_neg hlt, Real.sign_of_neg hlt]; field_simp
     · rw [abs_of_pos hgt, Real.sign_of_pos hgt]; field_simp
   have hgauss : archGaussianOdd S (unitScale u y) x =
-      (∏ w ∈ S, (embedding_of_isReal w.2 (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ))⁻¹ *
+      (∏ w ∈ S, (embedding_of_isReal w.property (algebraMap (𝓞 K) K (u : 𝓞 K)) : ℂ))⁻¹ *
         archGaussianOdd S y (u • x) := by
     rw [archGaussianOdd_unit_smul, inv_mul_cancel_left₀ hu_ne]
   rw [realParityWeight_unitScale, ofReal_mul, ofReal_prod, hgauss]
@@ -571,13 +575,13 @@ theorem rayClassIdealTheta_unitScale (χ : PrimitiveRayClassCharacter K)
     (𝔞 : integralIdealsPrimeTo χ.conductor) (u : (𝓞 K)ˣ) (y : realSpace K) :
     rayClassIdealTheta χ 𝔞 (unitScale u y) = rayClassIdealTheta χ 𝔞 y := by
   let e : (𝔞 : Ideal (𝓞 K)) ≃ (𝔞 : Ideal (𝓞 K)) :=
-    { toFun a := ⟨(u : 𝓞 K) * a.1, (𝔞 : Ideal (𝓞 K)).mul_mem_left _ a.2⟩
-      invFun a := ⟨((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) * a.1, (𝔞 : Ideal (𝓞 K)).mul_mem_left _ a.2⟩
+    { toFun a := ⟨(u : 𝓞 K) * a.val, (𝔞 : Ideal (𝓞 K)).mul_mem_left _ a.property⟩
+      invFun a := ⟨((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) * a.val, (𝔞 : Ideal (𝓞 K)).mul_mem_left _ a.property⟩
       left_inv a := Subtype.ext (by simp [← mul_assoc])
       right_inv a := Subtype.ext (by simp [← mul_assoc]) }
   rw [rayClassIdealTheta, rayClassIdealTheta, ← tsum_mul_left, ← tsum_mul_left]
   conv_rhs => rw [← e.tsum_eq]
-  exact tsum_congr fun a ↦ rayClassIdealTheta_term_unitScale χ u a.1 y
+  exact tsum_congr fun a ↦ rayClassIdealTheta_term_unitScale χ u a.val y
 
 /-- Complex conjugation sends `rayClassIdealTheta χ 𝔞 y` to `rayClassIdealTheta χ⁻¹ 𝔞 y`. -/
 @[simp]
@@ -629,7 +633,8 @@ theorem exists_norm_rayClassIdealTheta_surfaceScale_sub_le
       ‖rayClassIdealTheta χ 𝔞 (surfaceScale x u) - rayClassIdealThetaConst χ‖ ≤
         C * Real.exp (-c * u ^ (Module.finrank ℚ K : ℝ)⁻¹) := by
   let 𝔪 := χ.conductor; let 𝔣 := 𝔪.finitePart; let S := 𝔪.infinitePart
-  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)
+  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)
   obtain ⟨α, _, hα_mem, hα_sub⟩ := exists_ne_zero_mem_and_sub_one_mem h𝔞_cop.1 h𝔞_cop.2
   have h𝔞f := mul_ne_zero h𝔞_cop.1 𝔪.finitePart_ne_bot
   let L := idealLattice K (idealProductUnit ((𝔞 : Ideal (𝓞 K)) * 𝔣) h𝔞f)
@@ -640,7 +645,7 @@ theorem exists_norm_rayClassIdealTheta_surfaceScale_sub_le
     rw [realParityWeight_def, abs_of_nonneg (Finset.prod_nonneg fun w _ ↦ Real.sqrt_nonneg _),
       ← Finset.prod_const]
     gcongr with w _
-    exact ((le_abs_self (x w.1)).trans (norm_le_pi_norm x w.1)).trans
+    exact ((le_abs_self (x w.val)).trans (norm_le_pi_norm x w.val)).trans
       ((mem_closedBall_zero_iff.mp (hR hx)).trans (le_max_left R 0))
   have hq_decay : ∀ q : 𝓞 K ⧸ 𝔣, ∃ c > 0, ∃ C ≥ 0, ∀ u : ℝ, s₀ ≤ u → ∀ x ∈ D,
       ‖shiftedLatticeTheta S L (mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out))) 0
@@ -700,18 +705,18 @@ theorem exists_norm_rayClassIdealTheta_surfaceScale_sub_le
       shiftedLatticeThetaConst S L (mixedEmbedding K (algebraMap (𝓞 K) K (α * q.out))) 0 := by
     by_cases hS : S = ∅
     · simp [hS, realParityWeight_def]
-    · rw [shiftedLatticeThetaConst_of_nonempty (Finset.nonempty_iff_ne_empty.mpr hS), mul_zero]
+    · rw [shiftedLatticeThetaConst_of_nonempty (Finset.ne_empty_iff_nonempty.mp hS), mul_zero]
   rw [rayClassIdealTheta_eq_sum_shifted χ 𝔞 hα_mem hα_sub hy_pos,
     rayClassIdealThetaConst_eq_sum χ 𝔞 hα_mem hα_sub, ← Finset.sum_sub_distrib]
   have hwt_scale : ‖(realParityWeight S (surfaceScale x u) : ℂ)‖ ≤
       B * u ^ ((S.card : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) := by
     rw [Complex.norm_real, Real.norm_eq_abs, realParityWeight_def]
-    have hprod : ∏ w ∈ S, Real.sqrt (surfaceScale x u w.1) =
+    have hprod : ∏ w ∈ S, Real.sqrt (surfaceScale x u w.val) =
         realParityWeight S x * u ^ ((S.card : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) := by
       have h1 : ∀ w : {w : InfinitePlace K // w.IsReal},
-          Real.sqrt (surfaceScale x u w.1) =
-            Real.sqrt (x w.1) * u ^ (1 / (2 * (Module.finrank ℚ K : ℝ))) := fun w ↦ by
-        rw [surfaceScale_apply, Real.sqrt_mul ((mem_normOneSurface.mp (hD_sub hx)).1 w.1).le,
+          Real.sqrt (surfaceScale x u w.val) =
+            Real.sqrt (x w.val) * u ^ (1 / (2 * (Module.finrank ℚ K : ℝ))) := fun w ↦ by
+        rw [surfaceScale_apply, Real.sqrt_mul ((mem_normOneSurface.mp (hD_sub hx)).1 w.val).le,
           Real.sqrt_eq_rpow (u ^ _), ← Real.rpow_mul hu_pos.le]; congr 2; ring
       simp_rw [h1, Finset.prod_mul_distrib, Finset.prod_const, ← Real.rpow_natCast,
         ← Real.rpow_mul hu_pos.le, realParityWeight_def]; congr 2; ring
@@ -761,7 +766,7 @@ theorem exists_norm_rayClassIdealTheta_surfaceScale_sub_le
 private theorem rayClassScaleConst_eq_absNorm_div_covolume_sq (χ : PrimitiveRayClassCharacter K)
     (𝔞 : integralIdealsPrimeTo χ.conductor) :
     let h𝔞f := mul_ne_zero (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1 χ.conductor.finitePart_ne_bot
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1 χ.conductor.finitePart_ne_bot
     rayClassScaleConst χ 𝔞 = (Ideal.absNorm χ.conductor.finitePart : ℝ) /
       ZLattice.covolume (idealLattice K
         (idealProductUnit ((𝔞 : Ideal (𝓞 K)) * χ.conductor.finitePart) h𝔞f)) ^ 2 := by
@@ -775,7 +780,7 @@ private theorem rayClassScaleConst_eq_absNorm_div_covolume_sq (χ : PrimitiveRay
     Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr χ.conductor.finitePart_ne_bot)
   have ha_ne : (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
-      (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1)
+      (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1)
   have hsqrt : Real.sqrt |(NumberField.discr K : ℝ)| ^ 2 = ((NumberField.discr K).natAbs : ℝ) := by
     rw [Real.sq_sqrt (abs_nonneg _), ← Int.cast_abs, ← Int.cast_natCast, Int.abs_eq_natAbs]
   have hpow : ((2 : ℝ)⁻¹ ^ nrComplexPlaces K) ^ 2 = ((4 : ℝ) ^ nrComplexPlaces K)⁻¹ := by
@@ -832,8 +837,10 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
           (surfaceScale (surfacePart (dualPlaceMultiplier z₀) * x⁻¹)
             (rayClassScaleConst χ⁻¹ 𝔞' * u)) := by
   let 𝔪 := χ.conductor; let 𝔣 := 𝔪.finitePart; let S := 𝔪.infinitePart
-  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)
-  have h𝔞'_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.2)
+  have h𝔞_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+      (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)
+  have h𝔞'_cop :=
+      Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.property)
   obtain ⟨α, hα_ne, hα_mem, hα_sub⟩ := exists_ne_zero_mem_and_sub_one_mem h𝔞_cop.1 h𝔞_cop.2
   have h𝔞f := mul_ne_zero h𝔞_cop.1 𝔪.finitePart_ne_bot
   let I_𝔞f := idealProductUnit ((𝔞 : Ideal (𝓞 K)) * 𝔣) h𝔞f
@@ -892,7 +899,7 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
       ((𝔞' : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K)
     rw [mul_comm (algebraMap (𝓞 K) K (b : 𝓞 K))]
     exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_spanSingleton_self _ _)
-      ((FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mpr ⟨b.1, b.2, rfl⟩)
+      ((FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mpr ⟨b.val, b.property, rfl⟩)
   have hmem_dual (b : (𝔞' : Ideal (𝓞 K))) :
       traceToEuclidean K (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K) * (z₀ : K))) ∈
         mixedDual K L := by
@@ -984,7 +991,7 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
             archGaussianOdd S (dualPlaceMultiplier z₀ * y⁻¹)
               (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K)))) := by
     have hpoly : realParityPoly S (eDual b : mixedSpace K) =
-        (∏ w ∈ S, (embedding_of_isReal w.2 (z₀ : K) : ℂ)) *
+        (∏ w ∈ S, (embedding_of_isReal w.property (z₀ : K) : ℂ)) *
           realParityPoly S (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K))) := by
       change realParityPoly S (traceToEuclidean K
         (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K) * (z₀ : K)))) = _
@@ -992,12 +999,12 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
       congr 1; rw [realParityPoly_def]
       exact Finset.prod_congr rfl fun w _ ↦ rfl
     have hwt : realParityWeight S (dualPlaceMultiplier z₀ * y⁻¹) =
-        (∏ w ∈ S, w.1 (z₀ : K)) * realParityWeight S y⁻¹ := by
+        (∏ w ∈ S, w.val (z₀ : K)) * realParityWeight S y⁻¹ := by
       rw [realParityWeight_def, realParityWeight_def, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      rw [Pi.mul_apply, Real.sqrt_mul (dualPlaceMultiplier_pos z₀ w.1).le,
-        dualPlaceMultiplier_apply, mult, ite_eq_left_iff.mpr (fun h ↦ absurd w.2 h),
-        Nat.cast_one, one_mul, Real.sqrt_sq (apply_nonneg w.1 _)]
+      rw [Pi.mul_apply, Real.sqrt_mul (dualPlaceMultiplier_pos z₀ w.val).le,
+        dualPlaceMultiplier_apply, mult, ite_eq_left_iff.mpr (fun h ↦ absurd w.property h),
+        Nat.cast_one, one_mul, Real.sqrt_sq (apply_nonneg w.val _)]
     have harch : archGaussian y⁻¹ (eDual b : mixedSpace K) =
         archGaussian (dualPlaceMultiplier z₀ * y⁻¹)
           (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K))) := by
@@ -1012,13 +1019,13 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
           (mixedEmbedding K (algebraMap (𝓞 K) K (b : 𝓞 K) * (z₀ : K)))) ^ 2 = _
       rw [normAtPlace_traceToEuclidean, hnm, hnm, map_mul w, Pi.mul_apply,
         dualPlaceMultiplier_apply]; ring
-    have hsign_z₀ : (∏ w ∈ S, (embedding_of_isReal w.2 (z₀ : K) : ℂ)) =
-        realSignProd S (z₀ : K) * (∏ w ∈ S, (w.1 (z₀ : K) : ℂ)) := by
+    have hsign_z₀ : (∏ w ∈ S, (embedding_of_isReal w.property (z₀ : K) : ℂ)) =
+        realSignProd S (z₀ : K) * (∏ w ∈ S, (w.val (z₀ : K) : ℂ)) := by
       rw [realSignProd_def, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      rw [← norm_embedding_of_isReal w.2, Real.norm_eq_abs, ← ofReal_mul]; congr 1
-      have hr : embedding_of_isReal w.2 (z₀ : K) ≠ 0 :=
-        (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr z₀.ne_zero
+      rw [← norm_embedding_of_isReal w.property, Real.norm_eq_abs, ← ofReal_mul]; congr 1
+      have hr : embedding_of_isReal w.property (z₀ : K) ≠ 0 :=
+        (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr z₀.ne_zero
       rcases lt_or_gt_of_ne hr with hlt | hgt
       · rw [Real.sign_of_neg hlt, abs_of_neg hlt]; ring
       · rw [Real.sign_of_pos hgt, abs_of_pos hgt]; ring
@@ -1166,7 +1173,7 @@ theorem rayClassIdealTheta_inv (χ : PrimitiveRayClassCharacter K)
   refine tsum_congr fun b ↦ ?_
   obtain ⟨habz, hgs_b⟩ := hinner_gs b
   rw [hgs_b, hgauss_dual b]
-  have hid := dual_rayClassGaussSum_identity χ 𝔞 𝔞' z₀ hz₀ hα_ne hα_mem hα_sub b.2 habz
+  have hid := dual_rayClassGaussSum_identity χ 𝔞 𝔞' z₀ hz₀ hα_ne hα_mem hα_sub b.property habz
   have hcov : ((χ.character.onIdeals 𝔞 : ℂˣ) : ℂ)⁻¹ *
       ((ZLattice.covolume L : ℂ)⁻¹ * (-Complex.I) ^ S.card * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ))) *
       rayClassGaussSum χ (algebraMap (𝓞 K) K α * (algebraMap (𝓞 K) K (b : 𝓞 K) * (z₀ : K))) habz *

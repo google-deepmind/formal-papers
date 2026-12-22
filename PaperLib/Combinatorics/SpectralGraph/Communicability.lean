@@ -20,6 +20,13 @@ graph `G` at inverse temperature `β : ℝ`: entrywise walk power-series expansi
 `β` and in the subgraph order, the `β`-parameterized Estrada index, total and mean
 communicability, spectral quadratic decompositions, Perron-type monotonicity of the largest
 adjacency eigenvalue, upper bounds on mean communicability, and the giant component size.
+
+## References
+
+* Marcílio Ferreira dos Santos, Cleiton de Lima Ricardo, Andreza dos Santos Rodrigues de Melo,
+  *Correlation-Weighted Communicability Curvature as a Structural Driver of Dengue Spread: A
+  Bayesian Spatial Analysis of Recife (2015-2024)*, arXiv:2512.00315 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

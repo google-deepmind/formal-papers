@@ -77,6 +77,12 @@ carriers, proved under standard Lean axioms:
   `SimpleGraph.metricDim_completeBipartiteGraph`,
   `SimpleGraph.metricDim_completeBipartiteGraph_one_one`,
   `SimpleGraph.metricDim_completeBipartiteGraph_two_three`.
+
+## References
+
+* Vidya S, Prasanna Poojary, Bilal Ahmad Rather, Vadiraja Bhatta G R, *Metric Bases of
+  Barycentric and Matching Subdivisions of Zero-Divisor Graphs*, arXiv:2609.09896 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,8 +102,8 @@ def subdivideEdges (G : SimpleGraph V) (M : Set (Sym2 V)) : SimpleGraph (V ⊕ M
   Adj x y :=
     match x, y with
     | .inl u, .inl v => G.Adj u v ∧ s(u, v) ∉ M
-    | .inl u, .inr e => e.1 ∈ G.edgeSet ∧ u ∈ e.1
-    | .inr e, .inl u => e.1 ∈ G.edgeSet ∧ u ∈ e.1
+    | .inl u, .inr e => e.val ∈ G.edgeSet ∧ u ∈ e.val
+    | .inr e, .inl u => e.val ∈ G.edgeSet ∧ u ∈ e.val
     | .inr _, .inr _ => False
   symm := ⟨fun x y h ↦ by
     cases x with
@@ -120,8 +126,8 @@ theorem subdivideEdges_def (G : SimpleGraph V) (M : Set (Sym2 V)) :
       { Adj := fun x y ↦
           match x, y with
           | .inl u, .inl v => G.Adj u v ∧ s(u, v) ∉ M
-          | .inl u, .inr e => e.1 ∈ G.edgeSet ∧ u ∈ e.1
-          | .inr e, .inl u => e.1 ∈ G.edgeSet ∧ u ∈ e.1
+          | .inl u, .inr e => e.val ∈ G.edgeSet ∧ u ∈ e.val
+          | .inr e, .inl u => e.val ∈ G.edgeSet ∧ u ∈ e.val
           | .inr _, .inr _ => False
         symm := ⟨fun x y h ↦ by
           cases x with
@@ -147,13 +153,13 @@ theorem subdivideEdges_def (G : SimpleGraph V) (M : Set (Sym2 V)) :
 /-- Adjacency between an original vertex and a subdivision vertex in `G.subdivideEdges M`. -/
 @[simp, grind =] theorem subdivideEdges_adj_inl_inr (G : SimpleGraph V) (M : Set (Sym2 V))
     (u : V) (e : M) :
-    (G.subdivideEdges M).Adj (.inl u) (.inr e) ↔ e.1 ∈ G.edgeSet ∧ u ∈ e.1 :=
+    (G.subdivideEdges M).Adj (.inl u) (.inr e) ↔ e.val ∈ G.edgeSet ∧ u ∈ e.val :=
   Iff.rfl
 
 /-- Adjacency between a subdivision vertex and an original vertex in `G.subdivideEdges M`. -/
 @[simp, grind =] theorem subdivideEdges_adj_inr_inl (G : SimpleGraph V) (M : Set (Sym2 V))
     (e : M) (u : V) :
-    (G.subdivideEdges M).Adj (.inr e) (.inl u) ↔ e.1 ∈ G.edgeSet ∧ u ∈ e.1 :=
+    (G.subdivideEdges M).Adj (.inr e) (.inl u) ↔ e.val ∈ G.edgeSet ∧ u ∈ e.val :=
   Iff.rfl
 
 /-- No two subdivision vertices are adjacent in `G.subdivideEdges M`. -/
@@ -164,22 +170,22 @@ theorem subdivideEdges_def (G : SimpleGraph V) (M : Set (Sym2 V)) :
 /-- Simplified `.inl`–`.inr` adjacency in `G.subdivideEdges M` when `M ⊆ G.edgeSet`. -/
 theorem subdivideEdges_adj_inl_inr_of_subset {G : SimpleGraph V} {M : Set (Sym2 V)}
     (hM : M ⊆ G.edgeSet) (u : V) (e : M) :
-    (G.subdivideEdges M).Adj (.inl u) (.inr e) ↔ u ∈ e.1 :=
-  and_iff_right (hM e.2)
+    (G.subdivideEdges M).Adj (.inl u) (.inr e) ↔ u ∈ e.val :=
+  and_iff_right (hM e.property)
 
 /-- Simplified `.inr`–`.inl` adjacency in `G.subdivideEdges M` when `M ⊆ G.edgeSet`. -/
 theorem subdivideEdges_adj_inr_inl_of_subset {G : SimpleGraph V} {M : Set (Sym2 V)}
     (hM : M ⊆ G.edgeSet) (e : M) (u : V) :
-    (G.subdivideEdges M).Adj (.inr e) (.inl u) ↔ u ∈ e.1 :=
-  and_iff_right (hM e.2)
+    (G.subdivideEdges M).Adj (.inr e) (.inl u) ↔ u ∈ e.val :=
+  and_iff_right (hM e.property)
 
 /-- Decidable adjacency for `SimpleGraph.subdivideEdges`. -/
 instance instDecidableRelSubdivideEdgesAdj (G : SimpleGraph V) (M : Set (Sym2 V))
     [DecidableEq V] [DecidableRel G.Adj] [DecidablePred (· ∈ M)] :
     DecidableRel (G.subdivideEdges M).Adj
   | .inl u, .inl v => inferInstanceAs (Decidable (G.Adj u v ∧ s(u, v) ∉ M))
-  | .inl u, .inr e => inferInstanceAs (Decidable (e.1 ∈ G.edgeSet ∧ u ∈ e.1))
-  | .inr e, .inl u => inferInstanceAs (Decidable (e.1 ∈ G.edgeSet ∧ u ∈ e.1))
+  | .inl u, .inr e => inferInstanceAs (Decidable (e.val ∈ G.edgeSet ∧ u ∈ e.val))
+  | .inr e, .inl u => inferInstanceAs (Decidable (e.val ∈ G.edgeSet ∧ u ∈ e.val))
   | .inr _, .inr _ => isFalse id
 
 /-- The *barycentric subdivision* (or full edge subdivision) `G.barycentricSubdivision` on
@@ -199,12 +205,12 @@ theorem barycentricSubdivision_def (G : SimpleGraph V) :
 
 /-- In `G.barycentricSubdivision`, `.inl u` is adjacent to `.inr e` iff `u ∈ e.1`. -/
 @[simp, grind =] theorem barycentricSubdivision_adj_inl_inr (G : SimpleGraph V) (u : V)
-    (e : G.edgeSet) : G.barycentricSubdivision.Adj (.inl u) (.inr e) ↔ u ∈ e.1 :=
+    (e : G.edgeSet) : G.barycentricSubdivision.Adj (.inl u) (.inr e) ↔ u ∈ e.val :=
   subdivideEdges_adj_inl_inr_of_subset Set.Subset.rfl u e
 
 /-- In `G.barycentricSubdivision`, `.inr e` is adjacent to `.inl u` iff `u ∈ e.1`. -/
 @[simp, grind =] theorem barycentricSubdivision_adj_inr_inl (G : SimpleGraph V) (e : G.edgeSet)
-    (u : V) : G.barycentricSubdivision.Adj (.inr e) (.inl u) ↔ u ∈ e.1 :=
+    (u : V) : G.barycentricSubdivision.Adj (.inr e) (.inl u) ↔ u ∈ e.val :=
   subdivideEdges_adj_inr_inl_of_subset Set.Subset.rfl e u
 
 /-- No two edge-subdivision vertices are adjacent in `G.barycentricSubdivision`. -/
@@ -237,11 +243,11 @@ def Iso.subdivideEdges {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (M : Set (Sym2 V)) : G.subdivideEdges M ≃g H.subdivideEdges (Sym2.map e '' M) where
   toFun
     | .inl v => .inl (e v)
-    | .inr x => .inr ⟨Sym2.map e x.1, Set.mem_image_of_mem _ x.2⟩
+    | .inr x => .inr ⟨Sym2.map e x.val, Set.mem_image_of_mem _ x.property⟩
   invFun
     | .inl w => .inl (e.symm w)
-    | .inr y => .inr ⟨Sym2.map e.symm y.1, by
-        obtain ⟨m, hm, hmy⟩ := y.2
+    | .inr y => .inr ⟨Sym2.map e.symm y.val, by
+        obtain ⟨m, hm, hmy⟩ := y.property
         rw [← hmy]
         induction m using Sym2.ind with | _ a b => simpa using hm⟩
   left_inv
@@ -274,7 +280,7 @@ def Iso.subdivideEdges {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
 
 @[simp, grind =] theorem Iso.subdivideEdges_apply_inr {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (M : Set (Sym2 V)) (x : M) :
-    e.subdivideEdges M (.inr x) = .inr ⟨Sym2.map e x.1, Set.mem_image_of_mem _ x.2⟩ := rfl
+    e.subdivideEdges M (.inr x) = .inr ⟨Sym2.map e x.val, Set.mem_image_of_mem _ x.property⟩ := rfl
 
 @[simp, grind =] theorem Iso.subdivideEdges_symm_apply_inl {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (M : Set (Sym2 V)) (w : W) :
@@ -284,8 +290,8 @@ def Iso.subdivideEdges {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     {H : SimpleGraph W} (e : G ≃g H) (M : Set (Sym2 V))
     (y : (Sym2.map e '' M : Set (Sym2 W))) :
     (e.subdivideEdges M).symm (.inr y) =
-      .inr ⟨Sym2.map e.symm y.1, by
-        obtain ⟨m, hm, hmy⟩ := y.2
+      .inr ⟨Sym2.map e.symm y.val, by
+        obtain ⟨m, hm, hmy⟩ := y.property
         rw [← hmy]
         induction m using Sym2.ind with | _ a b => simpa using hm⟩ := rfl
 
@@ -384,13 +390,13 @@ private lemma exists_walk_of_barycentric_inl_inl {G : SimpleGraph V} :
   | _, _, .nil => ⟨.nil, by simp⟩
   | _, _, .cons (v := .inl _) h _ => False.elim ((barycentricSubdivision_adj_inl_inl G _ _).mp h)
   | u, _, .cons (v := .inr e) h₁ (.cons (v := .inl u') h₂ w₂) => by
-    have hmem₁ : u ∈ e.1 := (barycentricSubdivision_adj_inl_inr G u e).mp h₁
-    have hmem₂ : u' ∈ e.1 := (barycentricSubdivision_adj_inr_inl G e u').mp h₂
+    have hmem₁ : u ∈ e.val := (barycentricSubdivision_adj_inl_inr G u e).mp h₁
+    have hmem₂ : u' ∈ e.val := (barycentricSubdivision_adj_inr_inl G e u').mp h₂
     obtain ⟨p, hp⟩ := exists_walk_of_barycentric_inl_inl w₂
     by_cases hu : u = u'
     · subst hu
       exact ⟨p, by simp only [Walk.length_cons]; omega⟩
-    · have hadj : G.Adj u u' := G.adj_iff_exists_edge.mpr ⟨hu, e.1, e.2, hmem₁, hmem₂⟩
+    · have hadj : G.Adj u u' := G.adj_iff_exists_edge.mpr ⟨hu, e.val, e.property, hmem₁, hmem₂⟩
       exact ⟨.cons hadj p, by simp only [Walk.length_cons]; omega⟩
   | _, _, .cons (v := .inr _) _ (.cons (v := .inr _) h₂ _) => False.elim h₂
 termination_by _ _ w => w.length
@@ -437,7 +443,7 @@ private lemma edgeEDist_le_edist_of_mem {G : SimpleGraph V} {u v : V} {e : Sym2 
     · exact min_le_right _ _
 
 private lemma reachable_both_of_mem_edgeSet {G : SimpleGraph V} {u v : V} {e : G.edgeSet}
-    (h : ∃ w ∈ e.1, G.Reachable u w) (hv : v ∈ e.1) : G.Reachable u v := by
+    (h : ∃ w ∈ e.val, G.Reachable u w) (hv : v ∈ e.val) : G.Reachable u v := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ a b =>
@@ -450,7 +456,7 @@ private lemma reachable_both_of_mem_edgeSet {G : SimpleGraph V} {u v : V} {e : G
     · exact huw
 
 private lemma coe_edgeDist_eq_edgeEDist_of_reachable {G : SimpleGraph V} {u : V} {e : G.edgeSet}
-    (h : ∃ w ∈ e.1, G.Reachable u w) : (G.edgeDist u e.1 : ℕ∞) = G.edgeEDist u e.1 := by
+    (h : ∃ w ∈ e.val, G.Reachable u w) : (G.edgeDist u e.val : ℕ∞) = G.edgeEDist u e.val := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ a b =>
@@ -465,7 +471,7 @@ private lemma coe_edgeDist_eq_edgeEDist_of_reachable {G : SimpleGraph V} {u : V}
 `G.barycentricSubdivision` equals `1 + 2 * G.edgeEDist u e.1`. -/
 @[simp, grind =] theorem barycentricSubdivision_edist_inl_inr (G : SimpleGraph V) (u : V)
     (e : G.edgeSet) :
-    G.barycentricSubdivision.edist (.inl u) (.inr e) = 1 + 2 * G.edgeEDist u e.1 := by
+    G.barycentricSubdivision.edist (.inl u) (.inr e) = 1 + 2 * G.edgeEDist u e.val := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ a b =>
@@ -499,13 +505,13 @@ private lemma coe_edgeDist_eq_edgeEDist_of_reachable {G : SimpleGraph V} {u : V}
         cases z with
         | inr _ => exact False.elim hadj
         | inl v =>
-          have hv : v ∈ e.1 := (barycentricSubdivision_adj_inr_inl G e v).mp hadj
+          have hv : v ∈ e.val := (barycentricSubdivision_adj_inr_inl G e v).mp hadj
           have hlen : w.length = w'.length + 1 := by
             rw [← Walk.length_reverse w, hrev, Walk.length_cons]
           have hle_v : 2 * G.edist u v ≤ (w'.length : ℕ∞) := by
             rw [← barycentricSubdivision_edist_inl_inl, ← w'.length_reverse]
             exact edist_le w'.reverse
-          calc 1 + 2 * G.edgeEDist u e.1
+          calc 1 + 2 * G.edgeEDist u e.val
               ≤ 1 + 2 * G.edist u v := by gcongr; exact edgeEDist_le_edist_of_mem hv
             _ ≤ 1 + (w'.length : ℕ∞) := by gcongr
             _ = (w.length : ℕ∞) := by rw [hlen, Nat.cast_add, Nat.cast_one, add_comm]
@@ -514,33 +520,33 @@ private lemma coe_edgeDist_eq_edgeEDist_of_reachable {G : SimpleGraph V} {u : V}
 `G.barycentricSubdivision` equals `1 + 2 * G.edgeEDist u e.1`. -/
 @[simp, grind =] theorem barycentricSubdivision_edist_inr_inl (G : SimpleGraph V) (e : G.edgeSet)
     (u : V) :
-    G.barycentricSubdivision.edist (.inr e) (.inl u) = 1 + 2 * G.edgeEDist u e.1 := by
+    G.barycentricSubdivision.edist (.inr e) (.inl u) = 1 + 2 * G.edgeEDist u e.val := by
   rw [edist_comm, barycentricSubdivision_edist_inl_inr]
 
 /-- Natural-number distance between `.inl u` and `.inr e` in `G.barycentricSubdivision` when `u`
 reaches an endpoint of `e`. -/
 theorem barycentricSubdivision_dist_inl_inr {G : SimpleGraph V} {u : V} {e : G.edgeSet}
-    (h : ∃ w ∈ e.1, G.Reachable u w) :
-    G.barycentricSubdivision.dist (.inl u) (.inr e) = 1 + 2 * G.edgeDist u e.1 := by
+    (h : ∃ w ∈ e.val, G.Reachable u w) :
+    G.barycentricSubdivision.dist (.inl u) (.inr e) = 1 + 2 * G.edgeDist u e.val := by
   apply Nat.cast_injective (R := ℕ∞)
   rw [dist, ENat.natCast_toNat, barycentricSubdivision_edist_inl_inr,
     ← coe_edgeDist_eq_edgeEDist_of_reachable h]
   · simp
   · rw [barycentricSubdivision_edist_inl_inr, ← coe_edgeDist_eq_edgeEDist_of_reachable h]
-    exact_mod_cast ENat.natCast_ne_top (1 + 2 * G.edgeDist u e.1)
+    exact_mod_cast ENat.natCast_ne_top (1 + 2 * G.edgeDist u e.val)
 
 /-- Natural-number distance between `.inr e` and `.inl u` in `G.barycentricSubdivision` when `u`
 reaches an endpoint of `e`. -/
 theorem barycentricSubdivision_dist_inr_inl {G : SimpleGraph V} {e : G.edgeSet} {u : V}
-    (h : ∃ w ∈ e.1, G.Reachable u w) :
-    G.barycentricSubdivision.dist (.inr e) (.inl u) = 1 + 2 * G.edgeDist u e.1 := by
+    (h : ∃ w ∈ e.val, G.Reachable u w) :
+    G.barycentricSubdivision.dist (.inr e) (.inl u) = 1 + 2 * G.edgeDist u e.val := by
   rw [dist_comm, barycentricSubdivision_dist_inl_inr h]
 
 /-- On a connected graph,
 `G.barycentricSubdivision.dist (.inl u) (.inr e) = 1 + 2 * G.edgeDist u e.1`. -/
 theorem Connected.barycentricSubdivision_dist_inl_inr {G : SimpleGraph V} (hG : G.Connected)
     (u : V) (e : G.edgeSet) :
-    G.barycentricSubdivision.dist (.inl u) (.inr e) = 1 + 2 * G.edgeDist u e.1 := by
+    G.barycentricSubdivision.dist (.inl u) (.inr e) = 1 + 2 * G.edgeDist u e.val := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ a b => exact SimpleGraph.barycentricSubdivision_dist_inl_inr ⟨a, Sym2.mem_mk_left a b, hG u a⟩
@@ -549,7 +555,7 @@ theorem Connected.barycentricSubdivision_dist_inl_inr {G : SimpleGraph V} (hG : 
 `G.barycentricSubdivision.dist (.inr e) (.inl u) = 1 + 2 * G.edgeDist u e.1`. -/
 theorem Connected.barycentricSubdivision_dist_inr_inl {G : SimpleGraph V} (hG : G.Connected)
     (e : G.edgeSet) (u : V) :
-    G.barycentricSubdivision.dist (.inr e) (.inl u) = 1 + 2 * G.edgeDist u e.1 := by
+    G.barycentricSubdivision.dist (.inr e) (.inl u) = 1 + 2 * G.edgeDist u e.val := by
   rw [dist_comm, hG.barycentricSubdivision_dist_inl_inr]
 
 private lemma exists_mem_sym2_eq_lift_min (s : Sym2 V) (f : V → ℕ∞) :
@@ -570,11 +576,12 @@ private lemma exists_mem_sym2_eq_lift_min (s : Sym2 V) (f : V → ℕ∞) :
 theorem barycentricSubdivision_edist_inr_inr_of_ne (G : SimpleGraph V) {e₁ e₂ : G.edgeSet}
     (he : e₁ ≠ e₂) :
     G.barycentricSubdivision.edist (.inr e₁) (.inr e₂) =
-      2 + 2 * e₁.1.lift
-        ⟨fun a b ↦ min (G.edgeEDist a e₂.1) (G.edgeEDist b e₂.1), fun _ _ ↦ min_comm _ _⟩ := by
-  let m : ℕ∞ := e₁.1.lift
-    ⟨fun a b ↦ min (G.edgeEDist a e₂.1) (G.edgeEDist b e₂.1), fun _ _ ↦ min_comm _ _⟩
-  obtain ⟨hm_le, u₀, hu₀, hu₀_eq⟩ := exists_mem_sym2_eq_lift_min e₁.1 (fun u ↦ G.edgeEDist u e₂.1)
+      2 + 2 * e₁.val.lift
+        ⟨fun a b ↦ min (G.edgeEDist a e₂.val) (G.edgeEDist b e₂.val), fun _ _ ↦ min_comm _ _⟩ := by
+  let m : ℕ∞ := e₁.val.lift
+    ⟨fun a b ↦ min (G.edgeEDist a e₂.val) (G.edgeEDist b e₂.val), fun _ _ ↦ min_comm _ _⟩
+  obtain ⟨hm_le, u₀, hu₀, hu₀_eq⟩ :=
+      exists_mem_sym2_eq_lift_min e₁.val (fun u ↦ G.edgeEDist u e₂.val)
   refine le_antisymm ?_ ?_
   · have hadj : G.barycentricSubdivision.Adj (.inr e₁) (.inl u₀) :=
       (barycentricSubdivision_adj_inr_inl G e₁ u₀).mpr hu₀
@@ -582,7 +589,7 @@ theorem barycentricSubdivision_edist_inr_inr_of_ne (G : SimpleGraph V) {e₁ e�
         ≤ G.barycentricSubdivision.edist (.inr e₁) (.inl u₀) +
             G.barycentricSubdivision.edist (.inl u₀) (.inr e₂) :=
           G.barycentricSubdivision.edist_triangle
-      _ = 1 + (1 + 2 * G.edgeEDist u₀ e₂.1) := by
+      _ = 1 + (1 + 2 * G.edgeEDist u₀ e₂.val) := by
           rw [edist_eq_one_iff_adj.mpr hadj, barycentricSubdivision_edist_inl_inr]
       _ = 2 + 2 * m := by
           rw [hu₀_eq, ← add_assoc, one_add_one_eq_two]
@@ -593,13 +600,13 @@ theorem barycentricSubdivision_edist_inr_inr_of_ne (G : SimpleGraph V) {e₁ e�
       cases z with
       | inr _ => exact False.elim hadj
       | inl u =>
-        have hu : u ∈ e₁.1 := (barycentricSubdivision_adj_inr_inl G e₁ u).mp hadj
-        have hle_w' : 1 + 2 * G.edgeEDist u e₂.1 ≤ (w'.length : ℕ∞) := by
+        have hu : u ∈ e₁.val := (barycentricSubdivision_adj_inr_inl G e₁ u).mp hadj
+        have hle_w' : 1 + 2 * G.edgeEDist u e₂.val ≤ (w'.length : ℕ∞) := by
           rw [← barycentricSubdivision_edist_inl_inr]
           exact edist_le w'
         calc 2 + 2 * m
-            ≤ 2 + 2 * G.edgeEDist u e₂.1 := by gcongr; exact hm_le u hu
-          _ = 1 + (1 + 2 * G.edgeEDist u e₂.1) := by rw [← add_assoc, one_add_one_eq_two]
+            ≤ 2 + 2 * G.edgeEDist u e₂.val := by gcongr; exact hm_le u hu
+          _ = 1 + (1 + 2 * G.edgeEDist u e₂.val) := by rw [← add_assoc, one_add_one_eq_two]
           _ ≤ 1 + (w'.length : ℕ∞) := by gcongr
           _ = (w'.length + 1 : ℕ) := by rw [Nat.cast_add, Nat.cast_one, add_comm]
 
@@ -618,7 +625,7 @@ theorem barycentricSubdivision_edist_inr_inr_mk_of_ne (G : SimpleGraph V) {a b c
 `G.barycentricSubdivision` if and only if `e₁ ≠ e₂` and they share an endpoint in `G`. -/
 theorem barycentricSubdivision_edist_inr_inr_eq_two_iff (G : SimpleGraph V) (e₁ e₂ : G.edgeSet) :
     G.barycentricSubdivision.edist (.inr e₁) (.inr e₂) = 2 ↔
-      e₁ ≠ e₂ ∧ ∃ u : V, u ∈ e₁.1 ∧ u ∈ e₂.1 := by
+      e₁ ≠ e₂ ∧ ∃ u : V, u ∈ e₁.val ∧ u ∈ e₂.val := by
   constructor
   · intro h
     have hne : e₁ ≠ e₂ := by
@@ -626,58 +633,59 @@ theorem barycentricSubdivision_edist_inr_inr_eq_two_iff (G : SimpleGraph V) (e�
       simp at h
     refine ⟨hne, ?_⟩
     rw [barycentricSubdivision_edist_inr_inr_of_ne G hne] at h
-    obtain ⟨_, u, hu₁, hu_eq⟩ := exists_mem_sym2_eq_lift_min e₁.1 (fun u ↦ G.edgeEDist u e₂.1)
+    obtain ⟨_, u, hu₁, hu_eq⟩ := exists_mem_sym2_eq_lift_min e₁.val (fun u ↦ G.edgeEDist u e₂.val)
     rw [← hu_eq] at h
-    have h0 : G.edgeEDist u e₂.1 = 0 := by
-      rcases eq_or_ne (G.edgeEDist u e₂.1) 0 with hz | hnz
+    have h0 : G.edgeEDist u e₂.val = 0 := by
+      rcases eq_or_ne (G.edgeEDist u e₂.val) 0 with hz | hnz
       · exact hz
-      · have hpos : 1 ≤ G.edgeEDist u e₂.1 := Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr hnz)
-        have h4 : (4 : ℕ∞) ≤ 2 + 2 * G.edgeEDist u e₂.1 := by
+      · have hpos : 1 ≤ G.edgeEDist u e₂.val := Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr hnz)
+        have h4 : (4 : ℕ∞) ≤ 2 + 2 * G.edgeEDist u e₂.val := by
           calc (4 : ℕ∞) = 2 + 2 * 1 := by decide
-            _ ≤ 2 + 2 * G.edgeEDist u e₂.1 := by gcongr
+            _ ≤ 2 + 2 * G.edgeEDist u e₂.val := by gcongr
         rw [h] at h4
         exact absurd h4 (by decide)
     exact ⟨u, hu₁, (G.edgeEDist_eq_zero_iff).mp h0⟩
   · rintro ⟨hne, u, hu₁, hu₂⟩
     rw [barycentricSubdivision_edist_inr_inr_of_ne G hne]
-    obtain ⟨hm_le, _, _, _⟩ := exists_mem_sym2_eq_lift_min e₁.1 (fun v ↦ G.edgeEDist v e₂.1)
+    obtain ⟨hm_le, _, _, _⟩ := exists_mem_sym2_eq_lift_min e₁.val (fun v ↦ G.edgeEDist v e₂.val)
     have hle0 := hm_le u hu₁
-    rw [(G.edgeEDist_eq_zero_iff).mpr hu₂, le_zero_iff] at hle0
+    rw [(G.edgeEDist_eq_zero_iff).mpr hu₂, nonpos_iff_eq_zero] at hle0
     rw [hle0]
     simp
 
 /-- Disjoint distinct edges lie at extended distance at least `4` in `G.barycentricSubdivision`. -/
 theorem four_le_barycentricSubdivision_edist_inr_inr_of_disjoint (G : SimpleGraph V)
-    {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂) (hdisj : ∀ u : V, u ∈ e₁.1 → u ∉ e₂.1) :
+    {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂) (hdisj : ∀ u : V, u ∈ e₁.val → u ∉ e₂.val) :
     4 ≤ G.barycentricSubdivision.edist (.inr e₁) (.inr e₂) := by
   rw [barycentricSubdivision_edist_inr_inr_of_ne G he]
-  obtain ⟨_, u, hu₁, hu_eq⟩ := exists_mem_sym2_eq_lift_min e₁.1 (fun u ↦ G.edgeEDist u e₂.1)
+  obtain ⟨_, u, hu₁, hu_eq⟩ := exists_mem_sym2_eq_lift_min e₁.val (fun u ↦ G.edgeEDist u e₂.val)
   rw [← hu_eq]
-  have hnz : G.edgeEDist u e₂.1 ≠ 0 := fun h0 ↦
+  have hnz : G.edgeEDist u e₂.val ≠ 0 := fun h0 ↦
     hdisj u hu₁ ((G.edgeEDist_eq_zero_iff).mp h0)
-  have h1 : 1 ≤ G.edgeEDist u e₂.1 := Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr hnz)
+  have h1 : 1 ≤ G.edgeEDist u e₂.val := Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr hnz)
   calc (4 : ℕ∞) = 2 + 2 * 1 := by decide
-    _ ≤ 2 + 2 * G.edgeEDist u e₂.1 := by gcongr
+    _ ≤ 2 + 2 * G.edgeEDist u e₂.val := by gcongr
 
 /-- On a connected graph, the natural-number distance between distinct subdivision vertices
 `.inr e₁` and `.inr e₂` in `G.barycentricSubdivision`. -/
 theorem Connected.barycentricSubdivision_dist_inr_inr_of_ne {G : SimpleGraph V} (hG : G.Connected)
     {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂) :
     G.barycentricSubdivision.dist (.inr e₁) (.inr e₂) =
-      2 + 2 * e₁.1.lift
-        ⟨fun a b ↦ min (G.edgeDist a e₂.1) (G.edgeDist b e₂.1), fun _ _ ↦ min_comm _ _⟩ := by
+      2 + 2 * e₁.val.lift
+        ⟨fun a b ↦ min (G.edgeDist a e₂.val) (G.edgeDist b e₂.val), fun _ _ ↦ min_comm _ _⟩ := by
   have hcast :
-      ((e₁.1.lift
-          ⟨fun a b ↦ min (G.edgeDist a e₂.1) (G.edgeDist b e₂.1), fun _ _ ↦ min_comm _ _⟩ : ℕ) :
+      ((e₁.val.lift
+          ⟨fun a b ↦ min (G.edgeDist a e₂.val) (G.edgeDist b e₂.val), fun _ _ ↦ min_comm _ _⟩ : ℕ) :
           ℕ∞) =
-        e₁.1.lift
-          ⟨fun a b ↦ min (G.edgeEDist a e₂.1) (G.edgeEDist b e₂.1), fun _ _ ↦ min_comm _ _⟩ := by
+        e₁.val.lift
+          ⟨fun a b ↦ min (G.edgeEDist a e₂.val)
+              (G.edgeEDist b e₂.val), fun _ _ ↦ min_comm _ _⟩ := by
     rcases e₁ with ⟨s₁, hs₁⟩
     induction s₁ using Sym2.ind with
     | _ a b =>
-      simp only [Sym2.lift_mk, ← hG.coe_edgeDist_eq_edgeEDist a e₂.1,
-        ← hG.coe_edgeDist_eq_edgeEDist b e₂.1]
-      rcases le_total (G.edgeDist a e₂.1) (G.edgeDist b e₂.1) with hle | hle
+      simp only [Sym2.lift_mk, ← hG.coe_edgeDist_eq_edgeEDist a e₂.val,
+        ← hG.coe_edgeDist_eq_edgeEDist b e₂.val]
+      rcases le_total (G.edgeDist a e₂.val) (G.edgeDist b e₂.val) with hle | hle
       · rw [min_eq_left hle, min_eq_left (Nat.cast_le.mpr hle)]
       · rw [min_eq_right hle, min_eq_right (Nat.cast_le.mpr hle)]
   apply Nat.cast_injective (R := ℕ∞)
@@ -702,7 +710,7 @@ theorem Connected.barycentricSubdivision_dist_inr_inr_mk_of_ne {G : SimpleGraph 
 theorem Connected.barycentricSubdivision_dist_inr_inr_eq_two_iff {G : SimpleGraph V}
     (hG : G.Connected) (e₁ e₂ : G.edgeSet) :
     G.barycentricSubdivision.dist (.inr e₁) (.inr e₂) = 2 ↔
-      e₁ ≠ e₂ ∧ ∃ u : V, u ∈ e₁.1 ∧ u ∈ e₂.1 := by
+      e₁ ≠ e₂ ∧ ∃ u : V, u ∈ e₁.val ∧ u ∈ e₂.val := by
   rw [← Nat.cast_inj (R := ℕ∞), Nat.cast_ofNat,
     (hG.barycentricSubdivision (.inr e₁) (.inr e₂)).coe_dist_eq_edist,
     barycentricSubdivision_edist_inr_inr_eq_two_iff]
@@ -711,7 +719,7 @@ theorem Connected.barycentricSubdivision_dist_inr_inr_eq_two_iff {G : SimpleGrap
 `G.barycentricSubdivision`. -/
 theorem Connected.four_le_barycentricSubdivision_dist_inr_inr_of_disjoint {G : SimpleGraph V}
     (hG : G.Connected) {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂)
-    (hdisj : ∀ u : V, u ∈ e₁.1 → u ∉ e₂.1) :
+    (hdisj : ∀ u : V, u ∈ e₁.val → u ∉ e₂.val) :
     4 ≤ G.barycentricSubdivision.dist (.inr e₁) (.inr e₂) := by
   rw [← Nat.cast_le (α := ℕ∞), Nat.cast_ofNat,
     (hG.barycentricSubdivision (.inr e₁) (.inr e₂)).coe_dist_eq_edist]
@@ -791,35 +799,35 @@ theorem isMetricGenerator_completeBipartiteGraph_pair_compl {a b : ℕ} (ha : 1 
 theorem isMetricGenerator_completeBipartiteGraph_range_union {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     (hab : 3 ≤ a + b) :
     (completeBipartiteGraph (Fin a) (Fin b)).IsMetricGenerator
-      (Set.range (fun i : Fin (a - 1) ↦ Sum.inl (⟨i.1, by omega⟩ : Fin a)) ∪
-        Set.range (fun j : Fin (b - 1) ↦ Sum.inr (⟨j.1, by omega⟩ : Fin b))) := by
+      (Set.range (fun i : Fin (a - 1) ↦ Sum.inl (⟨i.val, by omega⟩ : Fin a)) ∪
+        Set.range (fun j : Fin (b - 1) ↦ Sum.inr (⟨j.val, by omega⟩ : Fin b))) := by
   have hset :
-      (Set.range (fun i : Fin (a - 1) ↦ Sum.inl (⟨i.1, by omega⟩ : Fin a)) ∪
-          Set.range (fun j : Fin (b - 1) ↦ Sum.inr (⟨j.1, by omega⟩ : Fin b))) =
+      (Set.range (fun i : Fin (a - 1) ↦ Sum.inl (⟨i.val, by omega⟩ : Fin a)) ∪
+          Set.range (fun j : Fin (b - 1) ↦ Sum.inr (⟨j.val, by omega⟩ : Fin b))) =
         ({Sum.inl ⟨a - 1, by omega⟩, Sum.inr ⟨b - 1, by omega⟩}ᶜ : Set (Fin a ⊕ Fin b)) := by
     ext (i | j)
     · refine ⟨?_, fun hi ↦ ?_⟩
       · rintro (⟨k, hk⟩ | ⟨k, hk⟩)
-        · have hkval : k.1 = i.1 := congrArg Fin.val (Sum.inl.inj hk)
+        · have hkval : k.val = i.val := congrArg Fin.val (Sum.inl.inj hk)
           intro hmem
           rcases hmem with h1 | h2
-          · have hival : i.1 = a - 1 := congrArg Fin.val (Sum.inl.inj h1)
+          · have hival : i.val = a - 1 := congrArg Fin.val (Sum.inl.inj h1)
             omega
           · exact Sum.inl_ne_inr h2
         · exact False.elim (Sum.inr_ne_inl hk)
-      · have hine : i.1 ≠ a - 1 := fun h ↦ hi (Or.inl (congrArg Sum.inl (Fin.ext h)))
-        exact Or.inl ⟨⟨i.1, by omega⟩, rfl⟩
+      · have hine : i.val ≠ a - 1 := fun h ↦ hi (Or.inl (congrArg Sum.inl (Fin.ext h)))
+        exact Or.inl ⟨⟨i.val, by omega⟩, rfl⟩
     · refine ⟨?_, fun hj ↦ ?_⟩
       · rintro (⟨k, hk⟩ | ⟨k, hk⟩)
         · exact False.elim (Sum.inl_ne_inr hk)
-        · have hkval : k.1 = j.1 := congrArg Fin.val (Sum.inr.inj hk)
+        · have hkval : k.val = j.val := congrArg Fin.val (Sum.inr.inj hk)
           intro hmem
           rcases hmem with h1 | h2
           · exact Sum.inr_ne_inl h1
-          · have hjval : j.1 = b - 1 := congrArg Fin.val (Sum.inr.inj h2)
+          · have hjval : j.val = b - 1 := congrArg Fin.val (Sum.inr.inj h2)
             omega
-      · have hjne : j.1 ≠ b - 1 := fun h ↦ hj (Or.inr (congrArg Sum.inr (Fin.ext h)))
-        exact Or.inr ⟨⟨j.1, by omega⟩, rfl⟩
+      · have hjne : j.val ≠ b - 1 := fun h ↦ hj (Or.inr (congrArg Sum.inr (Fin.ext h)))
+        exact Or.inr ⟨⟨j.val, by omega⟩, rfl⟩
   rw [hset]
   exact isMetricGenerator_completeBipartiteGraph_pair_compl ha hb hab
 

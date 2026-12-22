@@ -43,6 +43,11 @@ solvability via the $C^\infty$ implicit function theorem, and separation witness
   `PaperLib.ButcherTableau.diagIdentityTwoTableau_isDiagonallyImplicit`,
   `PaperLib.ButcherTableau.not_diagIdentityTwoTableau_isMonoimplicit`: positive and negative
   separation witnesses for `PaperLib.ButcherTableau.IsMonoimplicit`.
+
+## References
+
+* Robert I McLachlan, *Runge--Kutta methods determined from extended phase space methods for
+  Hamiltonian systems*, arXiv:2308.06516 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ open _root_.Matrix
 theorem pow_eq_zero_of_strictLower {s : ℕ} {R : Type*} [Semiring R]
     {L : _root_.Matrix (Fin s) (Fin s) R} (hL : ∀ i j : Fin s, i ≤ j → L i j = 0) :
     L ^ s = 0 := by
-  suffices hband : ∀ k : ℕ, ∀ i j : Fin s, i.1 < j.1 + k → (L ^ k) i j = 0 by
+  suffices hband : ∀ k : ℕ, ∀ i j : Fin s, i.val < j.val + k → (L ^ k) i j = 0 by
     ext i j
     exact hband s i j (by omega)
   intro k
@@ -110,7 +115,7 @@ theorem pow_eq_zero_of_strictLower {s : ℕ} {R : Type*} [Semiring R]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
     by_cases hmj : m ≤ j
     · rw [hL m j hmj, mul_zero]
-    · have hlt : j.1 < m.1 := Nat.lt_of_not_ge (mt Fin.le_def.mpr hmj)
+    · have hlt : j.val < m.val := Nat.lt_of_not_ge (mt Fin.le_def.mpr hmj)
       rw [ih i m (by omega), zero_mul]
 
 /-- Every strictly lower-triangular real `s × s` matrix `L` (`L i j = 0` for `i ≤ j`) has complex
@@ -127,8 +132,8 @@ theorem spectralRadius_complex_eq_zero_of_strictLower {s : ℕ}
       calc
         (spectralRadius ℂ (L.map Complex.ofReal)) ^ s
             ≤ spectralRadius ℂ ((L.map Complex.ofReal) ^ s) :=
-              spectrum.spectralRadius_pow_le (L.map Complex.ofReal) s hs
-        _ = 0 := by rw [hpow0, spectrum.spectralRadius_zero]
+              spectralRadius_pow_le (L.map Complex.ofReal) s hs
+        _ = 0 := by rw [hpow0, spectralRadius_zero]
     exact eq_zero_of_pow_eq_zero (nonpos_iff_eq_zero.mp hle)
 
 /-- Every real outer-product matrix `Matrix.vecMulVec u v` on `Fin m × Fin n` has rank at most
@@ -188,15 +193,15 @@ def monoStageProfile (L : _root_.Matrix (Fin s) (Fin s) ℝ) (u : Fin s → ℝ)
     (y₀ μ : E) : Fin s → E
   | i =>
     y₀ + u i • μ + h • ∑ j : Fin s,
-      if _ : j.1 < i.1 then L i j • f (monoStageProfile L u f h y₀ μ j) else 0
-termination_by i => i.1
+      if _ : j.val < i.val then L i j • f (monoStageProfile L u f h y₀ μ j) else 0
+termination_by i => i.val
 
 /-- Definitional unfolding of `PaperLib.ButcherTableau.monoStageProfile`. -/
 lemma monoStageProfile_def (L : _root_.Matrix (Fin s) (Fin s) ℝ) (u : Fin s → ℝ) (f : E → E)
     (h : ℝ) (y₀ μ : E) :
     monoStageProfile L u f h y₀ μ = fun i ↦
       y₀ + u i • μ + h • ∑ j : Fin s,
-        if j.1 < i.1 then L i j • f (monoStageProfile L u f h y₀ μ j) else 0 := by
+        if j.val < i.val then L i j • f (monoStageProfile L u f h y₀ μ j) else 0 := by
   ext i
   conv_lhs => rw [monoStageProfile]
   rfl
@@ -206,7 +211,7 @@ lemma monoStageProfile_def (L : _root_.Matrix (Fin s) (Fin s) ℝ) (u : Fin s �
     (f : E → E) (h : ℝ) (y₀ μ : E) (i : Fin s) :
     monoStageProfile L u f h y₀ μ i =
       y₀ + u i • μ + h • ∑ j : Fin s,
-        if j.1 < i.1 then L i j • f (monoStageProfile L u f h y₀ μ j) else 0 :=
+        if j.val < i.val then L i j • f (monoStageProfile L u f h y₀ μ j) else 0 :=
   congrFun (monoStageProfile_def L u f h y₀ μ) i
 
 /-- Stage `0` of `PaperLib.ButcherTableau.monoStageProfile` equals `y₀ + u 0 • μ`. -/
@@ -236,18 +241,18 @@ private lemma stageMap_strictLower_add_smul_vecMulVec {T : _root_.ButcherTableau
     (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E) (i : Fin s) :
     T.stageMap f h y₀ Y i =
       y₀ + u i • ((α * h) • ∑ j : Fin s, v j • f (Y j)) +
-        h • ∑ j : Fin s, if j.1 < i.1 then L i j • f (Y j) else 0 := by
+        h • ∑ j : Fin s, if j.val < i.val then L i j • f (Y j) else 0 := by
   rw [stageMap_apply, hA]
   have hsum_split :
       (∑ j : Fin s, (L + α • _root_.Matrix.vecMulVec u v) i j • f (Y j)) =
-        (∑ j : Fin s, if j.1 < i.1 then L i j • f (Y j) else 0) +
+        (∑ j : Fin s, if j.val < i.val then L i j • f (Y j) else 0) +
           ∑ j : Fin s, (α * (u i * v j)) • f (Y j) := by
     simp only [_root_.Matrix.add_apply, _root_.Matrix.smul_apply, _root_.Matrix.vecMulVec_apply,
       smul_eq_mul, add_smul]
     rw [Finset.sum_add_distrib]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < i.1
+    by_cases hj : j.val < i.val
     · simp [hj]
     · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, hL i j hij]
@@ -280,8 +285,8 @@ theorem isStageSolution_strictLower_add_smul_vecMulVec_iff {T : _root_.ButcherTa
   · let μ : E := (α * h) • ∑ j : Fin s, v j • f (Y j)
     have hYZ : Y = monoStageProfile L u f h y₀ μ := by
       ext i
-      suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → Y m = monoStageProfile L u f h y₀ μ m from
-        hrec i.1 i rfl
+      suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → Y m = monoStageProfile L u f h y₀ μ m from
+        hrec i.val i rfl
       intro k
       induction k using Nat.strong_induction_on with
       | ind k ih =>
@@ -292,8 +297,8 @@ theorem isStageSolution_strictLower_add_smul_vecMulVec_iff {T : _root_.ButcherTa
         congr 1
         congr 1
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 < m.1
-        · have ihj := ih j.1 (hm ▸ hj) j rfl
+        by_cases hj : j.val < m.val
+        · have ihj := ih j.val (hm ▸ hj) j rfl
           simp [hj, ihj]
         · simp [hj]
     exact ⟨μ, hYZ, by dsimp only [μ]; rw [← hYZ]⟩
@@ -594,7 +599,8 @@ theorem not_diagIdentityTwoTableau_isMonoimplicit : ¬ IsMonoimplicit diagIdenti
     have hker_zero : Module.finrank ℝ (LinearMap.ker R.mulVecLin) = 0 := by
       simp [hker_bot]
     have hdom_two : Module.finrank ℝ (Fin 2 → ℝ) = 2 := by simp
-    have hrank_eq : R.rank = Module.finrank ℝ (LinearMap.range R.mulVecLin) := rfl
+    have hrank_eq : R.rank = Module.finrank ℝ (LinearMap.range R.mulVecLin) := by
+      rw [_root_.Matrix.range_mulVecLin, _root_.Matrix.finrank_span_range_col]
     omega
   obtain ⟨x, hxR, hx_ne⟩ := hker_exists
   have hLx : L *ᵥ x = x := by

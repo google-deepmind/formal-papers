@@ -39,6 +39,11 @@ characterization of uniform approximation by `ℤ[X]` together with concrete exa
 * `Polynomial.algebraicKernel_Icc_zero_one`, `Polynomial.exists_intPoly_near_Icc_zero_one_iff`,
   `Polynomial.algebraicKernel_Icc_zero_half`, `Polynomial.exists_intPoly_near_Icc_zero_half_iff`,
   `Polynomial.algebraicKernel_Icc_quarter_three_quarters`: concrete interval witnesses.
+
+## References
+
+* John M. Campbell, *Pinch's conjecture on $a$-convexity*, arXiv:2609.30771 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,12 +361,12 @@ theorem exists_monic_mem_smallIntPolys_of_transfiniteDiameter_lt_one {K : Set �
     rw [one_div, inv_mul_eq_div, div_lt_div_iff₀ hq_r (by norm_num : (0 : ℝ) < 4)]
     linarith
   have hR_step : ∀ m : Fin (q ^ k₁ + 1), ∃ R : ℝ[X],
-      R.Monic ∧ R.natDegree = k₁ + 1 + m.1 ∧
+      R.Monic ∧ R.natDegree = k₁ + 1 + m.val ∧
       (∀ k : ℕ, k₁ ≤ k → ∃ z : ℤ, R.coeff k = z) ∧
       weightedSupNorm (fun _ ↦ 1) K R < 1 / 4 := by
     intro m
-    let N : ℕ := k₁ + 1 + m.1
-    have hTN_int : ∀ k : ℕ, k₁ + (m.1 + 1) ≤ k → ∃ z : ℤ, (T N).coeff k = z := by
+    let N : ℕ := k₁ + 1 + m.val
+    have hTN_int : ∀ k : ℕ, k₁ + (m.val + 1) ≤ k → ∃ z : ℤ, (T N).coeff k = z := by
       intro k hk
       have hNk : N ≤ k := by omega
       rcases eq_or_lt_of_le hNk with rfl | hgt
@@ -369,7 +374,7 @@ theorem exists_monic_mem_smallIntPolys_of_transfiniteDiameter_lt_one {K : Set �
         exact ⟨1, by simp [hTNN]⟩
       · exact ⟨0, by rw [coeff_eq_zero_of_natDegree_lt (by rw [hT_deg N]; omega)]; simp⟩
     obtain ⟨R, δ, hδ, hR_int, hR_high, hR_sub⟩ :=
-      round_descent T (fun k _ ↦ hT_mon k) (fun k _ ↦ hT_deg k) (m.1 + 1) (T N) hTN_int
+      round_descent T (fun k _ ↦ hT_mon k) (fun k _ ↦ hT_deg k) (m.val + 1) (T N) hTN_int
     have hR_deg : R.natDegree = N := by
       refine le_antisymm ?_ ?_
       · rw [natDegree_le_iff_coeff_eq_zero]
@@ -383,27 +388,27 @@ theorem exists_monic_mem_smallIntPolys_of_transfiniteDiameter_lt_one {K : Set �
       have hTNN : (T N).coeff N = 1 := by simpa [hT_deg N] using (hT_mon N).coeff_natDegree
       rw [Monic, leadingCoeff, hR_deg, hR_high N (by omega), hTNN]
     have hR_norm : weightedSupNorm (fun _ ↦ 1) K R < 1 / 4 := by
-      have hterm : ∀ k ∈ Finset.Ico k₁ (k₁ + (m.1 + 1)),
+      have hterm : ∀ k ∈ Finset.Ico k₁ (k₁ + (m.val + 1)),
           weightedSupNorm (fun _ ↦ 1) K (C (δ k) * T k) ≤ (1 / 2) * r ^ k := fun k hk ↦ by
         have hk_ge : k₁ ≤ k := (Finset.mem_Ico.mp hk).1
         rw [← smul_eq_C_mul, weightedSupNorm_smul]
         exact mul_le_mul (hδ k) (hT_norm k hk_ge).le (weightedSupNorm_nonneg _ _ _) (by norm_num)
       have hsub_le : weightedSupNorm (fun _ ↦ 1) K R ≤
           weightedSupNorm (fun _ ↦ 1) K (T N) +
-            ∑ k ∈ Finset.Ico k₁ (k₁ + (m.1 + 1)), (1 / 2) * r ^ k := by
+            ∑ k ∈ Finset.Ico k₁ (k₁ + (m.val + 1)), (1 / 2) * r ^ k := by
         rw [hR_sub]
         refine (weightedSupNorm_one_sub_le hK _ _).trans ?_
         exact add_le_add le_rfl ((weightedSupNorm_one_finset_sum_le hK _ _).trans
           (Finset.sum_le_sum hterm))
       have hTN_le : weightedSupNorm (fun _ ↦ 1) K (T N) < r ^ k₁ :=
         (hT_norm N (by omega)).trans_le (pow_le_pow_of_le_one hr_pos.le hr_lt.le (by omega))
-      have hsum_le : ∑ k ∈ Finset.Ico k₁ (k₁ + (m.1 + 1)), (1 / 2) * r ^ k ≤
+      have hsum_le : ∑ k ∈ Finset.Ico k₁ (k₁ + (m.val + 1)), (1 / 2) * r ^ k ≤
           (1 / 2) * (r ^ k₁ / (1 - r)) := by
         rw [← Finset.mul_sum]
         exact mul_le_mul_of_nonneg_left (geom_Ico_sum_le hr_pos.le hr_lt (by omega)) (by norm_num)
       calc weightedSupNorm (fun _ ↦ 1) K R
           ≤ weightedSupNorm (fun _ ↦ 1) K (T N) +
-              ∑ k ∈ Finset.Ico k₁ (k₁ + (m.1 + 1)), (1 / 2) * r ^ k := hsub_le
+              ∑ k ∈ Finset.Ico k₁ (k₁ + (m.val + 1)), (1 / 2) * r ^ k := hsub_le
         _ < r ^ k₁ + (1 / 2) * (r ^ k₁ / (1 - r)) := add_lt_add_of_lt_of_le hTN_le hsum_le
         _ = r ^ k₁ * (1 + 1 / (2 * (1 - r))) := by
             have h1r : 1 - r ≠ 0 := sub_ne_zero.mpr hr_lt.ne'
@@ -421,7 +426,7 @@ theorem exists_monic_mem_smallIntPolys_of_transfiniteDiameter_lt_one {K : Set �
     rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
     intro j _
     refine (degree_mul_le _ _).trans_lt ?_
-    refine (add_le_add (degree_C_le (a := δ j)) (degree_X_pow_le j.1)).trans_lt ?_
+    refine (add_le_add (degree_C_le (a := δ j)) (degree_X_pow_le j.val)).trans_lt ?_
     have hjk : (j : ℕ) < (R m₂).natDegree := by
       rw [hR_deg m₂]
       omega
@@ -458,7 +463,7 @@ theorem exists_monic_mem_smallIntPolys_of_transfiniteDiameter_lt_one {K : Set �
     have h1 := le_weightedSupNorm_of_continuousOn (w := fun _ ↦ 1) hK continuousOn_const X hx
     have hxM : |x| ≤ max 1 M := by
       simpa [M] using h1.trans (le_max_right 1 M)
-    simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hxM j.1
+    simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hxM j.val
   have hsum_norm : weightedSupNorm (fun _ ↦ 1) K (∑ j : Fin k₁, C (δ j) * X ^ (j : ℕ)) ≤
       (1 / (q : ℝ)) * S_M := by
     refine (weightedSupNorm_one_finset_sum_le hK _ _).trans ?_
@@ -487,7 +492,7 @@ private lemma exists_poly_approx_alpha_real {K : Set ℝ} (hK : IsCompact K) (hn
       refine ⟨δ, hδ, fun y hy ↦ ?_⟩
       have hy_not : (y : ℝ) ∉ K := hball (by simpa [Subtype.dist_eq, hx] using hy)
       have hy_eq : (y : ℝ) = r₀ := by
-        rcases y.2 with hyK | hyr
+        rcases y.property with hyK | hyr
         · exact False.elim (hy_not hyK)
         · exact mem_singleton_iff.mp hyr
       simpa [φ, hx, hy_eq] using hε
@@ -703,9 +708,9 @@ theorem ferguson_algebraicKernel_eq_conjugateClosedIntegers {K : Set ℝ} (hK : 
   have hB_gt : (1 / (q : ℝ)) * S_α < B := by linarith
   have hF_step : ∀ m : Fin (q ^ k₁ + 1), ∃ F : ℝ[X],
       weightedSupNorm (fun _ ↦ 1) K F < 1 / 8 ∧
-      Polynomial.aeval α F = (((m.1 : ℝ) + 1) * B : ℂ) := by
+      Polynomial.aeval α F = (((m.val : ℝ) + 1) * B : ℂ) := by
     intro m
-    let c : ℝ := ((m.1 : ℝ) + 1) * B
+    let c : ℝ := ((m.val : ℝ) + 1) * B
     have hc : 0 < c := by positivity
     by_cases him : α.im = 0
     · have hr₀_not : α.re ∉ K := fun hy ↦ hnot ⟨α.re, hy, Complex.ext rfl him.symm⟩
@@ -725,14 +730,14 @@ theorem ferguson_algebraicKernel_eq_conjugateClosedIntegers {K : Set ℝ} (hK : 
   choose F hF_norm hF_eval using hF_step
   have hR_step : ∀ m : Fin (q ^ k₁ + 1), ∃ R : ℝ[X],
       (∀ k : ℕ, k₁ ≤ k → ∃ z : ℤ, R.coeff k = z) ∧
-      Polynomial.aeval α R = (((m.1 : ℝ) + 1) * B : ℂ) ∧
+      Polynomial.aeval α R = (((m.val : ℝ) + 1) * B : ℂ) ∧
       weightedSupNorm (fun _ ↦ 1) K R < 1 / 4 := by
     intro m
     let d_m : ℕ := (F m).natDegree + 1
     have hFm_int : ∀ k : ℕ, k₁ + d_m ≤ k → ∃ z : ℤ, (F m).coeff k = z := fun k hk ↦
       ⟨0, by rw [coeff_eq_zero_of_natDegree_lt (by omega)]; simp⟩
     obtain ⟨R, δ, hδ, hR_int, _, hR_sub⟩ := round_descent V hV_mon hV_deg d_m (F m) hFm_int
-    have hR_alpha : Polynomial.aeval α R = (((m.1 : ℝ) + 1) * B : ℂ) := by
+    have hR_alpha : Polynomial.aeval α R = (((m.val : ℝ) + 1) * B : ℂ) := by
       rw [hR_sub, map_sub, map_sum]
       have hsum0 : ∑ k ∈ Finset.Ico k₁ (k₁ + d_m),
           Polynomial.aeval α (C (δ k) * V k) = 0 := by
@@ -777,7 +782,7 @@ theorem ferguson_algebraicKernel_eq_conjugateClosedIntegers {K : Set ℝ} (hK : 
     refine weightedSupNorm_le (pow_nonneg (by positivity) _) fun x hx ↦ ?_
     have h1 := le_weightedSupNorm_of_continuousOn (w := fun _ ↦ 1) hK continuousOn_const X hx
     have hxM : |x| ≤ max 1 M := by simpa [M] using h1.trans (le_max_right 1 M)
-    simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hxM j.1
+    simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hxM j.val
   have hsum_norm : weightedSupNorm (fun _ ↦ 1) K (∑ j : Fin k₁, C (δ j) * X ^ (j : ℕ)) ≤
       (1 / (q : ℝ)) * S_M := by
     refine (weightedSupNorm_one_finset_sum_le hK _ _).trans ?_
@@ -795,21 +800,21 @@ theorem ferguson_algebraicKernel_eq_conjugateClosedIntegers {K : Set ℝ} (hK : 
       rw [aeval_def, aeval_def, eval₂_map]
       congr 1
     have haev_eq : Polynomial.aeval α P =
-        (((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ))) -
+        (((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ))) -
           ∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ) := by
       rw [← hreal_cast, hP_map, map_sub, map_sub, hR_alpha m₂, hR_alpha m₁, map_sum]
       congr 1
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp [aeval_C]
     have hdiff_norm :
-        ‖((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ))‖ =
-          ((m₂.1 : ℝ) - (m₁.1 : ℝ)) * B := by
-      have heq : ((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ)) =
-          ((((m₂.1 : ℝ) - (m₁.1 : ℝ)) * B : ℝ) : ℂ) := by
+        ‖((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ))‖ =
+          ((m₂.val : ℝ) - (m₁.val : ℝ)) * B := by
+      have heq : ((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ)) =
+          ((((m₂.val : ℝ) - (m₁.val : ℝ)) * B : ℝ) : ℂ) := by
         push_cast
         ring
       rw [heq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
-      have hm_le : (m₁.1 : ℝ) < (m₂.1 : ℝ) := Nat.cast_lt.mpr hm₁₂
+      have hm_le : (m₁.val : ℝ) < (m₂.val : ℝ) := Nat.cast_lt.mpr hm₁₂
       nlinarith [hB_pos]
     have hsum_norm_c : ‖∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ)‖ ≤ (1 / (q : ℝ)) * S_α := by
       refine (norm_sum_le _ _).trans ?_
@@ -817,19 +822,19 @@ theorem ferguson_algebraicKernel_eq_conjugateClosedIntegers {K : Set ℝ} (hK : 
       refine Finset.sum_le_sum fun j _ ↦ ?_
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_pow]
       exact mul_le_mul_of_nonneg_right (hδ j).le (pow_nonneg (norm_nonneg _) _)
-    have hm_diff_ge : (1 : ℝ) ≤ (m₂.1 : ℝ) - (m₁.1 : ℝ) := by
-      have hm_nat : m₁.1 + 1 ≤ m₂.1 := hm₁₂
-      have : (m₁.1 : ℝ) + 1 ≤ (m₂.1 : ℝ) := by exact_mod_cast hm_nat
+    have hm_diff_ge : (1 : ℝ) ≤ (m₂.val : ℝ) - (m₁.val : ℝ) := by
+      have hm_nat : m₁.val + 1 ≤ m₂.val := hm₁₂
+      have : (m₁.val : ℝ) + 1 ≤ (m₂.val : ℝ) := by exact_mod_cast hm_nat
       linarith
     have hnorm_pos : 0 < ‖Polynomial.aeval α P‖ := by
       rw [haev_eq]
       have htri' :
-          ‖((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ))‖ -
+          ‖((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ))‖ -
             ‖∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ)‖ ≤
-          ‖((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ)) -
+          ‖((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ)) -
             ∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ)‖ := by
         have := norm_sub_le
-          (((((m₂.1 : ℝ) + 1) * B : ℂ) - (((m₁.1 : ℝ) + 1) * B : ℂ)) -
+          (((((m₂.val : ℝ) + 1) * B : ℂ) - (((m₁.val : ℝ) + 1) * B : ℂ)) -
             ∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ))
           (-(∑ j : Fin k₁, (δ j : ℂ) * α ^ (j : ℕ)))
         simpa [sub_neg_eq_add] using this
@@ -1028,7 +1033,7 @@ theorem mem_closure_intPolys_of_eqOn_algebraicKernel {K : Set ℝ} (hK : IsCompa
   let extf : ℝ → ℝ := fun x ↦ if h : x ∈ K then f ⟨x, h⟩ else 0
   have hextf : ContinuousOn extf K :=
     continuousOn_iff_continuous_domRestrict.mpr
-      (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.2])
+      (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.property])
   have hext_eq : Set.EqOn extf (fun x ↦ Polynomial.aeval x P₀) (algebraicKernel K) := by
     intro x hx
     have hxK : x ∈ K := algebraicKernel_subset K hx
@@ -1054,7 +1059,7 @@ theorem mem_closure_intPolys_iff_exists_eqOn_conjugateClosedIntegers {K : Set �
     let extf : ℝ → ℝ := fun x ↦ if h : x ∈ K then f ⟨x, h⟩ else 0
     have hextf : ContinuousOn extf K :=
       continuousOn_iff_continuous_domRestrict.mpr
-        (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.2])
+        (f.continuous.congr fun x ↦ by simp [Set.domRestrict_apply, extf, x.property])
     have hext_approx :
         ∀ ε : ℝ, 0 < ε → ∃ P : ℤ[X], ∀ x ∈ K, |Polynomial.aeval x P - extf x| < ε := by
       intro ε hε
@@ -1064,7 +1069,7 @@ theorem mem_closure_intPolys_iff_exists_eqOn_conjugateClosedIntegers {K : Set �
     obtain ⟨P, hP⟩ :=
       (exists_intPoly_near_iff_exists_eqOn_conjugateClosedIntegers hK hd hextf).mp hext_approx
     refine ⟨P, fun x hx ↦ ?_⟩
-    simpa [extf, x.2] using hP hx
+    simpa [extf, x.property] using hP hx
   · rintro ⟨P₀, heq⟩
     exact mem_closure_intPolys_of_eqOn_algebraicKernel hK f fun x hx ↦
       heq x ((ferguson_algebraicKernel_eq_conjugateClosedIntegers hK hd) ▸ hx)

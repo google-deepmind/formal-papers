@@ -59,6 +59,11 @@ four-quadrant arctangent `Real.arctan2`:
   `EuclideanGeometry.measureReal_annularSector_zero`, `EuclideanGeometry.annularSector_two_pi`,
   `EuclideanGeometry.measureReal_annularSector_two_pi`,
   `EuclideanGeometry.measureReal_annularSector_witness`.
+
+## References
+
+* Vanshika Datta, C. Nahak, *Robust sensor coverage in the presence of spatial obstacles and
+  exclusion zones*, arXiv:2607.11449 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

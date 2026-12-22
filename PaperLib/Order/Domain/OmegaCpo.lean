@@ -50,6 +50,11 @@ $\aleph_0$-long $\omega$-cpo into a metrizable space.
   `Order.exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo`,
   `Order.exists_not_eventually_const_of_not_metrizableSpace`: nontrivial positive and sharpness
   witnesses.
+
+## References
+
+* Rafael Dahmen, Gábor Lukács, *Long colimits of topological groups IV: Spaces with socks*,
+  arXiv:2109.02092 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,8 +303,8 @@ theorem isKappaLong_Iio_of_lt_cof {δ : Ordinal.{u}} {κ : Cardinal.{w}}
       simpa [Ordinal.lift_cof, Cardinal.lift_lift, Cardinal.lift_umax] using hκ'
     exact Cardinal.lift_lt.mp (h1.trans_lt h2)
   have hSup_lt : sSup S < δ :=
-    Ordinal.sSup_lt_of_lt_cof hS_lt fun _ ⟨c, _, hc⟩ ↦ hc ▸ c.2
-  have hS_bdd : BddAbove S := ⟨δ, fun _ ⟨c, _, hc⟩ ↦ hc ▸ c.2.le⟩
+    Ordinal.sSup_lt_of_lt_cof hS_lt fun _ ⟨c, _, hc⟩ ↦ hc ▸ c.property
+  have hS_bdd : BddAbove S := ⟨δ, fun _ ⟨c, _, hc⟩ ↦ hc ▸ c.property.le⟩
   exact ⟨⟨sSup S, hSup_lt⟩, fun c hc ↦
     le_csSup hS_bdd (Set.mem_image_of_mem Subtype.val hc)⟩
 
@@ -343,14 +348,14 @@ theorem isKappaLong_Iio_iff {δ : Ordinal.{u}} {κ : Cardinal.{w}} :
         have hle' := Cardinal.lift_le.{u + 1}.mpr hle
         simpa [Cardinal.lift_lift, Cardinal.lift_umax] using hle'
       obtain ⟨u, hu⟩ := h S hS_le
-      have hu_succ : u.1 + 1 < δ := hlim.add_one_lt u.2
-      obtain ⟨s, hsS, hus⟩ := hScof ⟨u.1 + 1, hu_succ⟩
-      exact (Order.lt_succ u.1).not_ge (hus.trans (hu hsS))
+      have hu_succ : u.val + 1 < δ := hlim.add_one_lt u.property
+      obtain ⟨s, hsS, hus⟩ := hScof ⟨u.val + 1, hu_succ⟩
+      exact (Order.lt_succ u.val).not_ge (hus.trans (hu hsS))
   · rintro ⟨_, hcof1 | hlt⟩
     · obtain ⟨γ, rfl⟩ := Ordinal.cof_eq_one_iff.mp hcof1
       intro C _
       exact ⟨⟨γ, Order.lt_succ γ⟩, fun c _ ↦ by
-        have hc : c.1 < Order.succ γ := c.2
+        have hc : c.val < Order.succ γ := c.property
         exact Order.lt_succ_iff (α := Ordinal.{u}).mp hc⟩
     · exact isKappaLong_Iio_of_lt_cof hlt
 
@@ -382,26 +387,26 @@ theorem isOmegaCpo_Iio_iff {δ : Ordinal.{u}} :
       rw [he] at hsS
       obtain ⟨n, rfl⟩ := hsS
       exact hxs.trans ((hle_α n).trans (hγ.1 (Set.mem_range_self n)))
-    exact (Order.lt_succ γ.1).not_ge (hγ_top ⟨γ.1 + 1, hlim.add_one_lt γ.2⟩)
+    exact (Order.lt_succ γ.val).not_ge (hγ_top ⟨γ.val + 1, hlim.add_one_lt γ.property⟩)
   · intro hcof α _
     by_cases h0 : δ = 0
     · subst h0
-      exact False.elim ((α 0).2.not_ge (zero_le : 0 ≤ (α 0).1))
+      exact False.elim ((α 0).property.not_ge (zero_le : 0 ≤ (α 0).val))
     · by_cases hcof1 : Ordinal.cof δ = 1
       · obtain ⟨γ, rfl⟩ := Ordinal.cof_eq_one_iff.mp hcof1
-        let S : Set Ordinal.{u} := Set.range (fun n ↦ (α n).1)
+        let S : Set Ordinal.{u} := Set.range (fun n ↦ (α n).val)
         have hS_bdd : BddAbove S := ⟨γ, by
           rintro _ ⟨n, rfl⟩
-          have hn : (α n).1 < Order.succ γ := (α n).2
+          have hn : (α n).val < Order.succ γ := (α n).property
           exact Order.lt_succ_iff.mp hn⟩
         have hSup_lt : sSup S < Order.succ γ :=
-          Order.lt_succ_iff.mpr (csSup_le (Set.range_nonempty fun n ↦ (α n).1) fun _ ⟨n, hn⟩ ↦
-            hn ▸ Order.lt_succ_iff.mp (show (α n).1 < Order.succ γ from (α n).2))
+          Order.lt_succ_iff.mpr (csSup_le (Set.range_nonempty fun n ↦ (α n).val) fun _ ⟨n, hn⟩ ↦
+            hn ▸ Order.lt_succ_iff.mp (show (α n).val < Order.succ γ from (α n).property))
         refine ⟨⟨sSup S, hSup_lt⟩, ?_, ?_⟩
         · rintro _ ⟨n, rfl⟩
           exact le_csSup hS_bdd ⟨n, rfl⟩
         · intro b hb
-          exact csSup_le (Set.range_nonempty fun n ↦ (α n).1) fun _ ⟨n, hn⟩ ↦
+          exact csSup_le (Set.range_nonempty fun n ↦ (α n).val) fun _ ⟨n, hn⟩ ↦
             hn ▸ hb (Set.mem_range_self n)
       · have h1lt : 1 < Ordinal.cof δ := by
           rcases lt_trichotomy (Ordinal.cof δ) 1 with hlt | heq | hgt
@@ -410,24 +415,24 @@ theorem isOmegaCpo_Iio_iff {δ : Ordinal.{u}} :
           · exact hgt
         have hlt : ℵ₀ < Ordinal.cof δ :=
           lt_of_le_of_ne (Ordinal.aleph0_le_cof_iff.mpr h1lt) hcof.symm
-        let S : Set Ordinal.{u} := Set.range (fun n ↦ (α n).1)
+        let S : Set Ordinal.{u} := Set.range (fun n ↦ (α n).val)
         have hS_lt : #S < (Ordinal.lift.{u + 1} δ).cof := by
           have h1 : #S ≤ (ℵ₀ : Cardinal.{u + 1}) := by
             simpa only [Cardinal.lift_id', Cardinal.mk_nat, Cardinal.lift_aleph0] using
-              Cardinal.mk_range_le_lift (f := fun n ↦ (α n).1)
+              Cardinal.mk_range_le_lift (f := fun n ↦ (α n).val)
           have h2 : (ℵ₀ : Cardinal.{u + 1}) < (Ordinal.lift.{u + 1} δ).cof := by
             rw [← Ordinal.lift_cof]
             have hlt' := Cardinal.lift_lt.{u, u + 1}.mpr hlt
             simpa only [Cardinal.lift_aleph0] using hlt'
           exact h1.trans_lt h2
         have hSup_lt : sSup S < δ :=
-          Ordinal.sSup_lt_of_lt_cof hS_lt (by rintro _ ⟨n, rfl⟩; exact (α n).2)
-        have hS_bdd : BddAbove S := ⟨δ, by rintro _ ⟨n, rfl⟩; exact (α n).2.le⟩
+          Ordinal.sSup_lt_of_lt_cof hS_lt (by rintro _ ⟨n, rfl⟩; exact (α n).property)
+        have hS_bdd : BddAbove S := ⟨δ, by rintro _ ⟨n, rfl⟩; exact (α n).property.le⟩
         refine ⟨⟨sSup S, hSup_lt⟩, ?_, ?_⟩
         · rintro _ ⟨n, rfl⟩
           exact le_csSup hS_bdd ⟨n, rfl⟩
         · intro b hb
-          exact csSup_le (Set.range_nonempty fun n ↦ (α n).1) fun _ ⟨n, hn⟩ ↦
+          exact csSup_le (Set.range_nonempty fun n ↦ (α n).val) fun _ ⟨n, hn⟩ ↦
             hn ▸ hb (Set.mem_range_self n)
 
 /-- Every ordinal initial segment `Set.Iio δ` with $\aleph_0 < \mathrm{cof}(\delta)$ is an
@@ -588,16 +593,16 @@ section Witnesses
 cardinal $\kappa$. -/
 theorem isKappaLong_Icc_real {a b : ℝ} (hab : a ≤ b) (κ : Cardinal.{w}) :
     IsKappaLong κ (Set.Icc a b) :=
-  fun _ _ ↦ ⟨⟨b, hab, le_rfl⟩, fun x _ ↦ x.2.2⟩
+  fun _ _ ↦ ⟨⟨b, hab, le_rfl⟩, fun x _ ↦ x.property.2⟩
 
 /-- Any closed real interval `Set.Icc a b` is an $\omega$-cpo. -/
 theorem isOmegaCpo_Icc_real {a b : ℝ} : IsOmegaCpo (Set.Icc a b) := by
   intro α _
-  let S : Set ℝ := Set.range (fun n ↦ (α n).1)
+  let S : Set ℝ := Set.range (fun n ↦ (α n).val)
   have hS_ne : S.Nonempty := Set.range_nonempty _
-  have hS_bdd : BddAbove S := ⟨b, by rintro _ ⟨n, rfl⟩; exact (α n).2.2⟩
-  have ha_le : a ≤ sSup S := (α 0).2.1.trans (le_csSup hS_bdd ⟨0, rfl⟩)
-  have hSup_le : sSup S ≤ b := csSup_le hS_ne fun _ ⟨n, hn⟩ ↦ hn ▸ (α n).2.2
+  have hS_bdd : BddAbove S := ⟨b, by rintro _ ⟨n, rfl⟩; exact (α n).property.2⟩
+  have ha_le : a ≤ sSup S := (α 0).property.1.trans (le_csSup hS_bdd ⟨0, rfl⟩)
+  have hSup_le : sSup S ≤ b := csSup_le hS_ne fun _ ⟨n, hn⟩ ↦ hn ▸ (α n).property.2
   refine ⟨⟨sSup S, ha_le, hSup_le⟩, ?_, ?_⟩
   · rintro _ ⟨n, rfl⟩
     exact le_csSup hS_bdd ⟨n, rfl⟩
@@ -643,8 +648,8 @@ private theorem not_bddAbove_seq_Iio_one_real :
     have h2 : (n : ℝ) + 2 ≤ (n : ℝ) + 1 + 2 := by linarith
     linarith [one_div_le_one_div_of_le h1 h2]
   · rintro ⟨u, hu⟩
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr u.2)
-    have hle : 1 - 1 / ((n : ℝ) + 2) ≤ u.1 := hu (Set.mem_range_self n)
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr u.property)
+    have hle : 1 - 1 / ((n : ℝ) + 2) ≤ u.val := hu (Set.mem_range_self n)
     have h1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
     have h2 : (n : ℝ) + 1 ≤ (n : ℝ) + 2 := by linarith
     have hdiv := one_div_le_one_div_of_le h1 h2
@@ -718,11 +723,11 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
       (isKappaLong_aleph0_Iio_ord_aleph_one.{0, 0})
     let C₁ : Set (Set.Iio (Cardinal.aleph.{0} 1).ord) := (fun p : I ↦ (ofLex p).1) '' C
     obtain ⟨u, hu⟩ := hcd.bddAbove (hC.image _)
-    have hu_succ : u.1 + 1 < (Cardinal.aleph.{0} 1).ord :=
-      (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).add_one_lt u.2
-    refine ⟨toLex (⟨u.1 + 1, hu_succ⟩, ⟨0, zero_ne_one⟩), fun p hp ↦ ?_⟩
+    have hu_succ : u.val + 1 < (Cardinal.aleph.{0} 1).ord :=
+      (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).add_one_lt u.property
+    refine ⟨toLex (⟨u.val + 1, hu_succ⟩, ⟨0, zero_ne_one⟩), fun p hp ↦ ?_⟩
     exact Prod.Lex.le_iff.mpr
-      (Or.inl ((hu (Set.mem_image_of_mem _ hp)).trans_lt (Order.lt_succ u.1)))
+      (Or.inl ((hu (Set.mem_image_of_mem _ hp)).trans_lt (Order.lt_succ u.val)))
   · intro hcpo
     have hzero_lt : (0 : Ordinal.{0}) < (Cardinal.aleph.{0} 1).ord :=
       Cardinal.isRegular_aleph_one.ord_pos
@@ -751,16 +756,16 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
         · exact hlt.asymm hlt'
         · exact hlt.ne heq'.symm
       · exact heq.symm
-    rcases lt_or_gt_of_ne (ofLex γ).2.2 with hlt | hgt
+    rcases lt_or_gt_of_ne (ofLex γ).2.property with hlt | hgt
     · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hlt)
       rcases Prod.Lex.le_iff.mp (hγ.1 (Set.mem_range_self n)) with hlt' | ⟨_, hr⟩
       · exact hlt'.ne hγ_first.symm
       · have h1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
         have h2 : (n : ℝ) + 1 ≤ (n : ℝ) + 2 := by linarith
         have hdiv := one_div_le_one_div_of_le h1 h2
-        have hr' : 1 - 1 / ((n : ℝ) + 2) ≤ (ofLex γ).2.1 := hr
+        have hr' : 1 - 1 / ((n : ℝ) + 2) ≤ (ofLex γ).2.val := hr
         linarith
-    · let mid : ℝ := (1 + (ofLex γ).2.1) / 2
+    · let mid : ℝ := (1 + (ofLex γ).2.val) / 2
       have hmid_ne : mid ≠ 1 := by dsimp [mid]; linarith
       have hub : toLex (⟨0, hzero_lt⟩, ⟨mid, hmid_ne⟩) ∈ upperBounds (Set.range α) := by
         rintro _ ⟨n, rfl⟩
@@ -770,14 +775,14 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
         dsimp [mid]; linarith
       rcases Prod.Lex.le_iff.mp (hγ.2 hub) with hlt' | ⟨_, hr⟩
       · exact hlt'.ne hγ_first
-      · have hr' : (ofLex γ).2.1 ≤ mid := hr
+      · have hr' : (ofLex γ).2.val ≤ mid := hr
         dsimp [mid] at hr'
         linarith
-  · refine ⟨fun p ↦ if (ofLex p).2.1 < 1 then (0 : ℝ) else 1, ?_, ?_⟩
+  · refine ⟨fun p ↦ if (ofLex p).2.val < 1 then (0 : ℝ) else 1, ?_, ?_⟩
     · intro α hα γ hγ
       have hex_eq : ∃ K : ℕ, (ofLex (α K)).1 = (ofLex γ).1 := by
         by_contra! hall
-        let r : ℝ := min ((ofLex γ).2.1 - 1) 0
+        let r : ℝ := min ((ofLex γ).2.val - 1) 0
         have hr_ne : r ≠ 1 := by
           have hle0 : r ≤ 0 := min_le_right _ _
           linarith
@@ -789,12 +794,12 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
           · exact False.elim (hall m hm_eq)
         rcases Prod.Lex.le_iff.mp (hγ.2 hw_ub) with hlt' | ⟨_, hr'⟩
         · exact lt_irrefl _ hlt'
-        · have hr_lt : r ≤ (ofLex γ).2.1 - 1 := min_le_left _ _
-          change (ofLex γ).2.1 ≤ r at hr'
+        · have hr_lt : r ≤ (ofLex γ).2.val - 1 := min_le_left _ _
+          change (ofLex γ).2.val ≤ r at hr'
           linarith
       obtain ⟨K₀, hK₀⟩ := hex_eq
-      by_cases hγ_lt : (ofLex γ).2.1 < 1
-      · have hconst : ∀ k ≥ K₀, (ofLex (α k)).2.1 < 1 := by
+      by_cases hγ_lt : (ofLex γ).2.val < 1
+      · have hconst : ∀ k ≥ K₀, (ofLex (α k)).2.val < 1 := by
           intro k hk
           rcases Prod.Lex.le_iff.mp (hα hk) with h1 | ⟨h1, _⟩
           · rcases Prod.Lex.le_iff.mp (hγ.1 (Set.mem_range_self k)) with h3 | ⟨h4, _⟩
@@ -808,11 +813,11 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
         dsimp [Function.comp_def]
         simp only [hconst k hk, hγ_lt, ↓reduceIte] at hU ⊢
         exact hU
-      · have hγ_gt : 1 < (ofLex γ).2.1 :=
-          lt_of_le_of_ne (not_lt.mp hγ_lt) (ofLex γ).2.2.symm
-        have hex : ∃ K : ℕ, (ofLex (α K)).1 = (ofLex γ).1 ∧ 1 < (ofLex (α K)).2.1 := by
+      · have hγ_gt : 1 < (ofLex γ).2.val :=
+          lt_of_le_of_ne (not_lt.mp hγ_lt) (ofLex γ).2.property.symm
+        have hex : ∃ K : ℕ, (ofLex (α K)).1 = (ofLex γ).1 ∧ 1 < (ofLex (α K)).2.val := by
           by_contra! hall
-          let mid : ℝ := (1 + (ofLex γ).2.1) / 2
+          let mid : ℝ := (1 + (ofLex γ).2.val) / 2
           have hmid_ne : mid ≠ 1 := by dsimp [mid]; linarith
           let w : I := toLex ((ofLex γ).1, ⟨mid, hmid_ne⟩)
           have hw_ub : w ∈ upperBounds (Set.range α) := by
@@ -820,22 +825,22 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
             rcases Prod.Lex.le_iff.mp (hγ.1 (Set.mem_range_self m)) with hm_lt | ⟨hm_eq, _⟩
             · exact Prod.Lex.le_iff.mpr (Or.inl hm_lt)
             · refine Prod.Lex.le_iff.mpr (Or.inr ⟨hm_eq, ?_⟩)
-              have hle1 : (ofLex (α m)).2.1 ≤ 1 := hall m hm_eq
-              change (ofLex (α m)).2.1 ≤ mid
+              have hle1 : (ofLex (α m)).2.val ≤ 1 := hall m hm_eq
+              change (ofLex (α m)).2.val ≤ mid
               dsimp [mid]; linarith
           rcases Prod.Lex.le_iff.mp (hγ.2 hw_ub) with hlt' | ⟨_, hr'⟩
           · exact lt_irrefl _ hlt'
-          · change (ofLex γ).2.1 ≤ mid at hr'
+          · change (ofLex γ).2.val ≤ mid at hr'
             dsimp [mid] at hr'
             linarith
         obtain ⟨K, hK1, hK2⟩ := hex
-        have hconst : ∀ k ≥ K, ¬ (ofLex (α k)).2.1 < 1 := by
+        have hconst : ∀ k ≥ K, ¬ (ofLex (α k)).2.val < 1 := by
           intro k hk
           rcases Prod.Lex.le_iff.mp (hα hk) with h1 | ⟨_, h2⟩
           · rcases Prod.Lex.le_iff.mp (hγ.1 (Set.mem_range_self k)) with h3 | ⟨h4, _⟩
             · exact absurd (h1.trans h3) (by rw [hK1]; exact lt_irrefl _)
             · exact absurd h1 (by rw [hK1, h4]; exact lt_irrefl _)
-          · change (ofLex (α K)).2.1 ≤ (ofLex (α k)).2.1 at h2
+          · change (ofLex (α K)).2.val ≤ (ofLex (α k)).2.val at h2
             linarith
         rw [tendsto_atTop_nhds]
         refine fun U hU _ ↦ ⟨K, fun k hk ↦ ?_⟩
@@ -843,14 +848,14 @@ theorem exists_not_eventually_const_of_isKappaLong_not_isOmegaCpo :
         simp only [hconst k hk, hγ_lt, ↓reduceIte] at hU ⊢
         exact hU
     · intro α₀
-      have hsucc : (ofLex α₀).1.1 + 1 < (Cardinal.aleph.{0} 1).ord :=
-        (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).add_one_lt (ofLex α₀).1.2
-      by_cases h0 : (ofLex α₀).2.1 < 1
-      · refine ⟨toLex (⟨(ofLex α₀).1.1 + 1, hsucc⟩, ⟨2, by norm_num⟩),
-          Prod.Lex.le_iff.mpr (Or.inl (Order.lt_succ (ofLex α₀).1.1)), ?_⟩
+      have hsucc : (ofLex α₀).1.val + 1 < (Cardinal.aleph.{0} 1).ord :=
+        (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).add_one_lt (ofLex α₀).1.property
+      by_cases h0 : (ofLex α₀).2.val < 1
+      · refine ⟨toLex (⟨(ofLex α₀).1.val + 1, hsucc⟩, ⟨2, by norm_num⟩),
+          Prod.Lex.le_iff.mpr (Or.inl (Order.lt_succ (ofLex α₀).1.val)), ?_⟩
         simp [h0]
-      · refine ⟨toLex (⟨(ofLex α₀).1.1 + 1, hsucc⟩, ⟨0, zero_ne_one⟩),
-          Prod.Lex.le_iff.mpr (Or.inl (Order.lt_succ (ofLex α₀).1.1)), ?_⟩
+      · refine ⟨toLex (⟨(ofLex α₀).1.val + 1, hsucc⟩, ⟨0, zero_ne_one⟩),
+          Prod.Lex.le_iff.mpr (Or.inl (Order.lt_succ (ofLex α₀).1.val)), ?_⟩
         simp [h0]
 
 /-- Sharpness witness for metrizability in `Order.exists_forall_eq_of_tendsto_isLUB`: on the
@@ -882,29 +887,29 @@ theorem exists_not_eventually_const_of_not_metrizableSpace :
     subst hU_univ hV_univ
     exact hdisj.notMem_of_mem_left (a := true) trivial trivial
   · classical
-    let f : I → Bool := fun α ↦ decide (Order.IsSuccPrelimit α.1)
+    let f : I → Bool := fun α ↦ decide (Order.IsSuccPrelimit α.val)
     refine ⟨f, fun α _ γ _ ↦ ?_, fun α₀ ↦ ?_⟩
     · rw [nhds_top]
       exact tendsto_top
     · have hlim : Order.IsSuccLimit (Cardinal.aleph.{0} 1).ord :=
         Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)
-      by_cases hpre : Order.IsSuccPrelimit α₀.1
-      · refine ⟨⟨α₀.1 + 1, hlim.add_one_lt α₀.2⟩, (Order.lt_succ α₀.1).le, ?_⟩
-        have hnot : ¬ Order.IsSuccPrelimit (α₀.1 + 1) := by
+      by_cases hpre : Order.IsSuccPrelimit α₀.val
+      · refine ⟨⟨α₀.val + 1, hlim.add_one_lt α₀.property⟩, (Order.lt_succ α₀.val).le, ?_⟩
+        have hnot : ¬ Order.IsSuccPrelimit (α₀.val + 1) := by
           rw [← Order.succ_eq_add_one]
-          exact Order.not_isSuccPrelimit_succ α₀.1
+          exact Order.not_isSuccPrelimit_succ α₀.val
         simp [f, hpre, hnot]
-      · have hω : α₀.1 + Ordinal.omega0 < (Cardinal.aleph.{0} 1).ord := by
+      · have hω : α₀.val + Ordinal.omega0 < (Cardinal.aleph.{0} 1).ord := by
           rw [Cardinal.lt_ord, Ordinal.card_add, Ordinal.card_omega0]
-          have hcard : α₀.1.card ≤ ℵ₀ := by
+          have hcard : α₀.val.card ≤ ℵ₀ := by
             rw [← Cardinal.lt_aleph_one_iff, ← Cardinal.lt_ord]
-            exact α₀.2
-          calc α₀.1.card + ℵ₀ ≤ ℵ₀ + ℵ₀ := add_le_add_left hcard ℵ₀
+            exact α₀.property
+          calc α₀.val.card + ℵ₀ ≤ ℵ₀ + ℵ₀ := add_le_add_left hcard ℵ₀
             _ = ℵ₀ := Cardinal.add_eq_self le_rfl
             _ < Cardinal.aleph.{0} 1 := Cardinal.aleph0_lt_aleph_one
-        refine ⟨⟨α₀.1 + Ordinal.omega0, hω⟩, (le_self_add : α₀.1 ≤ α₀.1 + Ordinal.omega0), ?_⟩
-        have hlim' : Order.IsSuccPrelimit (α₀.1 + Ordinal.omega0) :=
-          (Ordinal.isSuccLimit_add α₀.1 Ordinal.isSuccLimit_omega0).isSuccPrelimit
+        refine ⟨⟨α₀.val + Ordinal.omega0, hω⟩, (le_self_add : α₀.val ≤ α₀.val + Ordinal.omega0), ?_⟩
+        have hlim' : Order.IsSuccPrelimit (α₀.val + Ordinal.omega0) :=
+          (Ordinal.isSuccLimit_add α₀.val Ordinal.isSuccLimit_omega0).isSuccPrelimit
         simp [f, hpre, hlim']
 
 end Witnesses

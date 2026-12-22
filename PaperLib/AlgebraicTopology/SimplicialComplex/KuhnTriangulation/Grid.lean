@@ -84,7 +84,7 @@ theorem cumulativeGridFinset_def (d N : ℕ) : cumulativeGridFinset d N =
 /-- Finite type structure on `CumulativeGridPoint d N`. -/
 instance instFintypeCumulativeGridPoint (d N : ℕ) : Fintype (CumulativeGridPoint d N) where
   elems := (cumulativeGridFinset d N).subtype (IsCumulativeGridPoint d N)
-  complete z := Finset.mem_subtype.mpr (mem_cumulativeGridFinset_iff.mpr z.2)
+  complete z := Finset.mem_subtype.mpr (mem_cumulativeGridFinset_iff.mpr z.property)
 
 /-- Pointedness of `CumulativeGridPoint d N` via the all-zero tuple. -/
 instance instInhabitedCumulativeGridPoint (d N : ℕ) : Inhabited (CumulativeGridPoint d N) :=
@@ -248,29 +248,29 @@ theorem isCumulativeGridPoint_iff_forall_kuhnBarycentricWeight_nonneg {d N : ℕ
 
 /-- Every cumulative grid point $z \in V_{d, N}$ has nonnegative integer barycentric weights. -/
 theorem kuhnBarycentricWeight_nonneg {d N : ℕ} (z : CumulativeGridPoint d N) (i : Fin (d + 1)) :
-    0 ≤ kuhnBarycentricWeight d N z.1 i :=
-  isCumulativeGridPoint_iff_forall_kuhnBarycentricWeight_nonneg.mp z.2 i
+    0 ≤ kuhnBarycentricWeight d N z.val i :=
+  isCumulativeGridPoint_iff_forall_kuhnBarycentricWeight_nonneg.mp z.property i
 
 /-- Every integer barycentric weight of $z \in V_{d, N}$ is at most $N$. -/
 theorem kuhnBarycentricWeight_le_natCast {d N : ℕ} (z : CumulativeGridPoint d N)
     (i : Fin (d + 1)) :
-    kuhnBarycentricWeight d N z.1 i ≤ (N : ℤ) := by
-  rw [← sum_kuhnBarycentricWeight d N z.1]
+    kuhnBarycentricWeight d N z.val i ≤ (N : ℤ) := by
+  rw [← sum_kuhnBarycentricWeight d N z.val]
   exact Finset.single_le_sum (fun j _ ↦ kuhnBarycentricWeight_nonneg z j) (Finset.mem_univ i)
 
 /-- Scaled geometric simplex embedding $\iota_{d, N}(z) = \frac{1}{N} w_N(z) \in \mathbb{R}^{d + 1}$
 of a cumulative grid point $z \in V_{d, N}$. -/
 noncomputable def kuhnToSimplex {d N : ℕ} (z : CumulativeGridPoint d N) (i : Fin (d + 1)) : ℝ :=
-  (kuhnBarycentricWeight d N z.1 i : ℝ) / (N : ℝ)
+  (kuhnBarycentricWeight d N z.val i : ℝ) / (N : ℝ)
 
 /-- Definitional equation for `kuhnToSimplex`. -/
 theorem kuhnToSimplex_def {d N : ℕ} (z : CumulativeGridPoint d N) :
-    kuhnToSimplex z = fun i ↦ (kuhnBarycentricWeight d N z.1 i : ℝ) / (N : ℝ) := by rfl
+    kuhnToSimplex z = fun i ↦ (kuhnBarycentricWeight d N z.val i : ℝ) / (N : ℝ) := by rfl
 
 /-- Coordinate evaluation formula for `kuhnToSimplex z i`. -/
 @[simp, grind =]
 theorem kuhnToSimplex_apply {d N : ℕ} (z : CumulativeGridPoint d N) (i : Fin (d + 1)) :
-    kuhnToSimplex z i = (kuhnBarycentricWeight d N z.1 i : ℝ) / (N : ℝ) := by rfl
+    kuhnToSimplex z i = (kuhnBarycentricWeight d N z.val i : ℝ) / (N : ℝ) := by rfl
 
 /-- Every coordinate of `kuhnToSimplex z` is nonnegative. -/
 theorem kuhnToSimplex_nonneg {d N : ℕ} (z : CumulativeGridPoint d N) (i : Fin (d + 1)) :
@@ -280,8 +280,8 @@ theorem kuhnToSimplex_nonneg {d N : ℕ} (z : CumulativeGridPoint d N) (i : Fin 
 /-- For $1 \le N$, the coordinates of `kuhnToSimplex z` sum to $1$. -/
 theorem sum_kuhnToSimplex {d N : ℕ} (hN : 1 ≤ N) (z : CumulativeGridPoint d N) :
     ∑ i : Fin (d + 1), kuhnToSimplex z i = 1 := by
-  have hsum : (∑ i : Fin (d + 1), (kuhnBarycentricWeight d N z.1 i : ℝ)) = (N : ℝ) := by
-    exact_mod_cast sum_kuhnBarycentricWeight d N z.1
+  have hsum : (∑ i : Fin (d + 1), (kuhnBarycentricWeight d N z.val i : ℝ)) = (N : ℝ) := by
+    exact_mod_cast sum_kuhnBarycentricWeight d N z.val
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   simp only [kuhnToSimplex_apply, div_eq_mul_inv, ← Finset.sum_mul]
   rw [hsum, mul_inv_cancel₀ hN0]
@@ -363,8 +363,8 @@ theorem sum_kuhnVertex {d : ℕ} (b : Fin d → ℤ) (π : Equiv.Perm (Fin d)) (
   rw [← Equiv.sum_comp π]
   simp only [Equiv.symm_apply_apply, Finset.sum_boole]
   let e : {j : Fin d // (j : ℕ) < (k : ℕ)} ≃ Fin (k : ℕ) :=
-    { toFun := fun j ↦ ⟨j.1.1, j.2⟩
-      invFun := fun i ↦ ⟨⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_of_lt_succ k.isLt)⟩, i.2⟩
+    { toFun := fun j ↦ ⟨j.val.val, j.property⟩
+      invFun := fun i ↦ ⟨⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt_succ k.isLt)⟩, i.isLt⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hc := Fintype.card_congr e
@@ -503,7 +503,7 @@ def gridKuhnVertex {d N : ℕ} {b : Fin d → ℤ} {π : Equiv.Perm (Fin d)}
 /-- Underlying integer tuple of `gridKuhnVertex h k`. -/
 @[simp, grind =] theorem coe_gridKuhnVertex {d N : ℕ} {b : Fin d → ℤ} {π : Equiv.Perm (Fin d)}
     (h : IsGridKuhnSimplex d N b π) (k : Fin (d + 1)) :
-    (gridKuhnVertex h k).1 = kuhnVertex b π k := rfl
+    (gridKuhnVertex h k).val = kuhnVertex b π k := rfl
 
 /-- Injectivity of `gridKuhnVertex h` on `Fin (d + 1)`. -/
 theorem gridKuhnVertex_injective {d N : ℕ} {b : Fin d → ℤ} {π : Equiv.Perm (Fin d)}

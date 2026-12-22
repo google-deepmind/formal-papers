@@ -795,10 +795,7 @@ theorem couette3D_linearizedMomentum_and_pressurePoisson
     Δ couettePressure3D x = -2 ∧
     crossGradSum couetteShear3D couettePerturbation3D x = 1 := by
   have hlap_v : ∀ y : EuclideanSpace ℝ (Fin 3), Δ couettePerturbation3D y = 0 := fun y ↦ by
-    rw [couettePerturbation3D_eq_clm, TauCeti.laplacian_eq_traceL]
-    have hf1 : fderiv ℝ (⇑couettePerturbation3DCLM) = fun _ ↦ couettePerturbation3DCLM :=
-      funext fun _ ↦ couettePerturbation3DCLM.fderiv
-    rw [hf1, fderiv_fun_const, Pi.zero_apply, map_zero]
+    rw [couettePerturbation3D_eq_clm, couettePerturbation3DCLM.laplacian, Pi.zero_apply]
   have hp_cd : ContDiff ℝ ∞ couettePressure3D :=
     contDiff_const.mul (((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).contDiff.pow 2).add
       ((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)).contDiff.pow 2))

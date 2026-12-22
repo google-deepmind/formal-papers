@@ -38,6 +38,11 @@ constructs the mean-based (`L²` variance) regular risk quadrangle with a non-de
   `ProbabilityTheory.isRegularRiskQuadrangle_l2MeanQuadrangle`,
   `ProbabilityTheory.exists_nontrivial_regularRiskQuadrangle_bool`: mean-based (`L²` variance)
   regular risk quadrangle and non-degenerate coin-flip witness.
+
+## References
+
+* Anton Malandii, Stan Uryasev, *Support Vector Regression: Risk Quadrangle Framework*,
+  arXiv:2212.09178 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

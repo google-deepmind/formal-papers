@@ -61,7 +61,7 @@ structure IsHubCollar (Γ Γ' H : Drawing S) (r : Set S) (n : ℕ) (v : ℕ → 
   ε_zero : ∀ i, ε i 0 = v i
   ε_one : ∀ i, ε i 1 = v (i + 1)
   ε_range : ∀ i, range (ε i) = closure (a i)
-  bottom : ∀ i, i < n → ∀ u : I, h (Circle.exp (2 * Real.pi * ((i + u.1) / n)), 0) = ε i u
+  bottom : ∀ i, i < n → ∀ u : I, h (Circle.exp (2 * Real.pi * ((i + u.val) / n)), 0) = ε i u
   injOn : InjOn h {p | 0 < p.2}
   mem_r : ∀ p : Circle × I, 0 < p.2 → h p ∈ r
   range_bottom : range (fun z : Circle => h (z, 0)) = frontier r
@@ -74,27 +74,27 @@ omit [ConnectedSpace S] in
 theorem half_unique (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS : IsClosedSurface S)
     {γ : Set S → I → S} (hγ : EdgePar (radialUnion hrad) γ) {r : Set S}
     (hr : r ∈ Γ.R) {c : S} (hc : c ∈ r) (hcV : c ∈ Γ'.V) {k k' : halfEdges (radialUnion hrad) γ c}
-    (h : k.1.1 = k'.1.1) : k = k' := by
-  have hs : k.1.1 ∈ Γ'.E := hub_half_spoke hrad hr hc k hγ
-  have hcs : c ∈ closure k.1.1 := by
-    have := end_mem_closure hγ k.2.1 k.1.2
-    rwa [k.2.2] at this
+    (h : k.val.1 = k'.val.1) : k = k' := by
+  have hs : k.val.1 ∈ Γ'.E := hub_half_spoke hrad hr hc k hγ
+  have hcs : c ∈ closure k.val.1 := by
+    have := end_mem_closure hγ k.property.1 k.val.2
+    rwa [k.property.2] at this
   obtain ⟨a, ha, hcap⟩ := spoke_end hrad hS hr hc hcV hs hcs
   have hac : a ≠ c := fun h => region_subset hr hc (Γ.V_subset_U (h ▸ ha))
-  have ham : a ∈ closure k.1.1 ∩ Γ'.V := by rw [hcap]; simp
+  have ham : a ∈ closure k.val.1 ∩ Γ'.V := by rw [hcap]; simp
   have haH : a ∈ (radialUnion hrad).V := by
     rw [radialUnion_V]
     exact ham.2
-  obtain ⟨b, hb⟩ := exists_end_eq hγ k.2.1 haH ham.1
+  obtain ⟨b, hb⟩ := exists_end_eq hγ k.property.1 haH ham.1
   apply Subtype.ext
   refine Prod.ext h ?_
   by_contra hbb
-  have h₁ : γ k.1.1 (endOf k.1.2) = c := k.2.2
-  have h₂ : γ k.1.1 (endOf k'.1.2) = c := by
+  have h₁ : γ k.val.1 (endOf k.val.2) = c := k.property.2
+  have h₂ : γ k.val.1 (endOf k'.val.2) = c := by
     rw [h]
-    exact k'.2.2
-  have : b = k.1.2 ∨ b = k'.1.2 := by
-    cases b <;> cases hk : k.1.2 <;> cases hk' : k'.1.2 <;> simp_all
+    exact k'.property.2
+  have : b = k.val.2 ∨ b = k'.val.2 := by
+    cases b <;> cases hk : k.val.2 <;> cases hk' : k'.val.2 <;> simp_all
   rcases this with rfl | rfl
   · exact hac (hb.symm.trans h₁)
   · exact hac (hb.symm.trans h₂)
@@ -126,44 +126,44 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
     exact hsub
   have hdata := corner_data hrad hS hmax hE hloop hγ hr hc hcV hsec hρr
   choose E' hE' A B hAB hA hB hcap hep hcapa hcapb hfr using hdata
-  have hsp : ∀ k : halfEdges (radialUnion hrad) γ c, k.1.1 ∈ Γ'.E := fun k =>
+  have hsp : ∀ k : halfEdges (radialUnion hrad) γ c, k.val.1 ∈ Γ'.E := fun k =>
       hub_half_spoke hrad hr hc k hγ
   have hBnext : ∀ k, B k = A (next k) := by
     intro k
-    have h₁ : B k ∈ closure (next k).1.1 ∩ Γ'.V := by rw [hcapb]; simp
+    have h₁ : B k ∈ closure (next k).val.1 ∩ Γ'.V := by rw [hcapb]; simp
     rw [hcapa] at h₁
     rcases h₁ with h | h
     · exact h
     · exact (region_subset hr hc (Γ.V_subset_U (h ▸ hB k))).elim
   have hAc : ∀ k, A k ≠ c := fun k h => region_subset hr hc (Γ.V_subset_U (h ▸ hA k))
   have hBc : ∀ k, B k ≠ c := fun k h => region_subset hr hc (Γ.V_subset_U (h ▸ hB k))
-  have hL : ∀ k : halfEdges (radialUnion hrad) γ c, IsLineWithEnds (closure k.1.1) (A k) c :=
+  have hL : ∀ k : halfEdges (radialUnion hrad) γ c, IsLineWithEnds (closure k.val.1) (A k) c :=
       fun k =>
     isLine_closure (hsp k) (hAc k) (hcapa k)
   have hLe : ∀ k, IsLineWithEnds (closure (E' k)) (A k) (B k) := fun k =>
     isLine_closure (hE' k) (hAB k) (hcap k)
   choose f hf0 hf1 using hL
   choose g hg0 hg1 using hLe
-  let sp : halfEdges (radialUnion hrad) γ c → I → S := fun k t => (f k t).1
-  let ε₀ : halfEdges (radialUnion hrad) γ c → I → S := fun k t => (g k t).1
-  have hspC : ∀ k, Continuous (sp k) := fun k => continuous_subtype_val.comp (f k).continuous
-  have hεc : ∀ k, Continuous (ε₀ k) := fun k => continuous_subtype_val.comp (g k).continuous
+  let sp : halfEdges (radialUnion hrad) γ c → I → S := fun k t => (f k t).val
+  let ε₀ : halfEdges (radialUnion hrad) γ c → I → S := fun k t => (g k t).val
+  have hspC : ∀ k, Continuous (sp k) := fun k => continuous_subtypeVal.comp (f k).continuous
+  have hεc : ∀ k, Continuous (ε₀ k) := fun k => continuous_subtypeVal.comp (g k).continuous
   have hspI : ∀ k, Function.Injective (sp k) := fun k x y h =>
     (f k).injective (Subtype.ext h)
   have hεi : ∀ k, Function.Injective (ε₀ k) := fun k x y h =>
     (g k).injective (Subtype.ext h)
-  have hspR : ∀ k, range (sp k) = closure k.1.1 := fun k => by
+  have hspR : ∀ k, range (sp k) = closure k.val.1 := fun k => by
     ext x
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f k t).2
+      exact (f k t).property
     · intro hx
       exact ⟨(f k).symm ⟨x, hx⟩, by simp [sp]⟩
   have hεr : ∀ k, range (ε₀ k) = closure (E' k) := fun k => by
     ext x
     constructor
     · rintro ⟨t, rfl⟩
-      exact (g k t).2
+      exact (g k t).property
     · intro hx
       exact ⟨(g k).symm ⟨x, hx⟩, by simp [ε₀]⟩
   have hspZ : ∀ k, sp k 0 = A k := hf0
@@ -172,7 +172,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
   have hε1 : ∀ k, ε₀ k 1 = B k := hg1
   have hUU : Γ.U ∩ Γ'.U = Γ.V := radial_inter hrad
   have hse : ∀ (k k' : halfEdges (radialUnion hrad) γ c) {x}, x ∈ closure (E' k) → x ∈
-      closure k'.1.1 →
+      closure k'.val.1 →
       x ∈ Γ.V := fun k k' x h₁ h₂ =>
     hUU ▸ (⟨Γ.closure_subset_U (hE' k) h₁, Γ'.closure_subset_U (hsp k') h₂⟩ : x ∈ Γ.U ∩ Γ'.U)
   have hdisc := isClosedDisc_closure_corner hrad hS hmax hsph hE hloop hγ hr hc hcV hsec hρr
@@ -183,7 +183,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       (∀ p : I × I, 0 < p.1 → p.1 < 1 → 0 < p.2 → p.2 < 1 → G p ∉ discBd (closure (ρ k))) := by
     intro k
     obtain ⟨hD, -, hbd⟩ := hdisc k
-    have hkne : k.1.1 ≠ (next k).1.1 := by
+    have hkne : k.val.1 ≠ (next k).val.1 := by
       intro h
       exact IsSectors.next_ne hsec k (half_unique hrad hS hγ hr hc hcV h.symm)
     refine exists_square_chart hD hS.2.2 (hεc k) (hspC k) (hspC (next k)) (hεi k) (hspI k)
@@ -193,20 +193,20 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
     · rw [hε1, hspZ, hBnext]
     · rw [hspO, hspO]
     · intro s t h
-      have h₁ : ε₀ k s ∈ closure (E' k) := (g k s).2
-      have h₂ : ε₀ k s ∈ closure k.1.1 := h ▸ (f k t).2
+      have h₁ : ε₀ k s ∈ closure (E' k) := (g k s).property
+      have h₂ : ε₀ k s ∈ closure k.val.1 := h ▸ (f k t).property
       have hV := hse k k h₁ h₂
-      have h₃ : ε₀ k s ∈ closure k.1.1 ∩ Γ'.V := ⟨h₂, radial_V hrad hV⟩
+      have h₃ : ε₀ k s ∈ closure k.val.1 ∩ Γ'.V := ⟨h₂, radial_V hrad hV⟩
       rw [hcapa] at h₃
       have h₄ : ε₀ k s = A k := h₃.resolve_right fun h' => hAc k (by
         have h₅ : ε₀ k s ∈ Γ.V := hV
         exact (region_subset hr hc (Γ.V_subset_U (h' ▸ h₅))).elim)
       exact ⟨hεi k (h₄.trans (hε0 k).symm), hspI k ((h.symm.trans h₄).trans (hspZ k).symm)⟩
     · intro s t h
-      have h₁ : ε₀ k s ∈ closure (E' k) := (g k s).2
-      have h₂ : ε₀ k s ∈ closure (next k).1.1 := h ▸ (f (next k) t).2
+      have h₁ : ε₀ k s ∈ closure (E' k) := (g k s).property
+      have h₂ : ε₀ k s ∈ closure (next k).val.1 := h ▸ (f (next k) t).property
       have hV := hse k (next k) h₁ h₂
-      have h₃ : ε₀ k s ∈ closure (next k).1.1 ∩ Γ'.V := ⟨h₂, radial_V hrad hV⟩
+      have h₃ : ε₀ k s ∈ closure (next k).val.1 ∩ Γ'.V := ⟨h₂, radial_V hrad hV⟩
       rw [hcapb] at h₃
       have h₄ : ε₀ k s = B k := h₃.resolve_right fun h' => hAc k (by
         have h₅ : ε₀ k s ∈ Γ.V := hV
@@ -214,11 +214,11 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       refine ⟨hεi k (h₄.trans (hε1 k).symm), hspI (next k) ((h.symm.trans h₄).trans ?_)⟩
       rw [hBnext, hspZ]
     · intro s t h
-      have h₁ : sp k s ∈ closure k.1.1 := (f k s).2
-      have h₂ : sp k s ∈ closure (next k).1.1 := h ▸ (f (next k) t).2
+      have h₁ : sp k s ∈ closure k.val.1 := (f k s).property
+      have h₂ : sp k s ∈ closure (next k).val.1 := h ▸ (f (next k) t).property
       have hV := closure_inter_subset_V (hsp k) (hsp (next k)) hkne ⟨h₁, h₂⟩
-      have m₁ : sp k s ∈ closure k.1.1 ∩ Γ'.V := ⟨h₁, hV⟩
-      have m₂ : sp k s ∈ closure (next k).1.1 ∩ Γ'.V := ⟨h₂, hV⟩
+      have m₁ : sp k s ∈ closure k.val.1 ∩ Γ'.V := ⟨h₁, hV⟩
+      have m₂ : sp k s ∈ closure (next k).val.1 ∩ Γ'.V := ⟨h₂, hV⟩
       rw [hcapa] at m₁
       rw [hcapb] at m₂
       have hxc : sp k s = c := by
@@ -234,27 +234,27 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       simp only [mem_union]
       tauto
   choose G hGc hGb hGl hGr hGt hGi hGr' hGint using hsquare
-  have hsubr : ∀ k : halfEdges (radialUnion hrad) γ c, k.1.1 ⊆ r := by
+  have hsubr : ∀ k : halfEdges (radialUnion hrad) γ c, k.val.1 ⊆ r := by
     intro k y hy
     obtain ⟨v', hv', r', hr', w, hwr, hwV, -, hsub⟩ := spoke_ends hrad hS (hsp k)
-    have hkcl : k.1.1 ⊆ closure (ρ k) := by
+    have hkcl : k.val.1 ⊆ closure (ρ k) := by
       obtain ⟨l, hl⟩ := hsurj k
       have := IsCorners.right hcor l
       rwa [hl] at this
     obtain ⟨z, hz, hzp⟩ := mem_closure_iff.mp (hkcl hy) r' (region_isOpen hr') (hsub hy)
     obtain rfl := region_eq_of_mem hr' hr hz (hρr k hzp)
     exact hsub hy
-  have hspIn : ∀ k (t : I), 0 < t → t < 1 → sp k t ∈ k.1.1 := by
+  have hspIn : ∀ k (t : I), 0 < t → t < 1 → sp k t ∈ k.val.1 := by
     intro k t h₀ h₁
-    have hm : sp k t ∈ closure k.1.1 := (f k t).2
+    have hm : sp k t ∈ closure k.val.1 := (f k t).property
     have hnV : sp k t ∉ Γ'.V := by
       intro hV
-      have : sp k t ∈ closure k.1.1 ∩ Γ'.V := ⟨hm, hV⟩
+      have : sp k t ∈ closure k.val.1 ∩ Γ'.V := ⟨hm, hV⟩
       rw [hcapa] at this
       rcases this with h | h
       · exact h₀.ne ((hspI k (h.trans (hspZ k).symm)).symm)
       · exact h₁.ne (hspI k (h.trans (hspO k).symm))
-    exact Γ'.closure_diff_V (hsp k) ▸ (⟨hm, hnV⟩ : sp k t ∈ closure k.1.1 \ Γ'.V)
+    exact Γ'.closure_diff_V (hsp k) ▸ (⟨hm, hnV⟩ : sp k t ∈ closure k.val.1 \ Γ'.V)
   have hGin : ∀ k (p : I × I), 0 < p.1 → p.1 < 1 → 0 < p.2 → p.2 < 1 → G k p ∈ ρ k := by
     intro k p a₁ a₂ a₃ a₄
     have hmem : G k p ∈ closure (ρ k) := hGr' k ▸ mem_range_self p
@@ -310,8 +310,9 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       rw [this])
   -- Points of the cylinder at positive height.
   have hclass : ∀ (z : Circle) (t : I), 0 < t → t < 1 → ∃ i, i < n ∧ ∃ u : I, u < 1 ∧
-      z = Circle.exp (2 * Real.pi * ((i + u.1) / n)) ∧ H₀ (z, t) = G (κ i) (u, t) ∧
-      ((0 < u ∧ H₀ (z, t) ∈ ρ (κ i)) ∨ (u = 0 ∧ H₀ (z, t) = sp (κ i) t ∧ H₀ (z, t) ∈ (κ i).1.1)) :=
+      z = Circle.exp (2 * Real.pi * ((i + u.val) / n)) ∧ H₀ (z, t) = G (κ i) (u, t) ∧
+      ((0 < u ∧ H₀ (z, t) ∈ ρ (κ i)) ∨ (u = 0 ∧ H₀ (z, t) = sp (κ i) t ∧
+          H₀ (z, t) ∈ (κ i).val.1)) :=
           by
     intro z t h₀ h₁
     obtain ⟨i, hi, u, hu, rfl⟩ := exists_circle_param hn z
@@ -338,7 +339,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
     simp only at h₀ h₁ h₀' h₁'
     obtain ⟨i, hi, u, hu, rfl, hG₁, c₁⟩ := hclass z t h₀ h₁
     obtain ⟨i', hi', u', hu', rfl, hG₂, c₂⟩ := hclass z' t' h₀' h₁'
-    have hspokeU : ∀ {i x}, x ∈ (κ i).1.1 → x ∈ (radialUnion hrad).U := fun {i x} hx =>
+    have hspokeU : ∀ {i x}, x ∈ (κ i).val.1 → x ∈ (radialUnion hrad).U := fun {i x} hx =>
       Or.inr ((hsp (κ i)).2.1 hx).1
     have hii : i = i' ∧ (u = u' ∨ False) ∧ t = t' := by
       rcases c₁ with ⟨hu0, c₁⟩ | ⟨hu0, c₁, c₃⟩ <;> rcases c₂ with ⟨hu0', c₂⟩ | ⟨hu0', c₂, c₄⟩
@@ -350,7 +351,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
         exact ⟨rfl, Or.inl (congrArg Prod.fst this), congrArg Prod.snd this⟩
       · exact (region_subset (hR _) c₁ (hspokeU (heq ▸ c₄))).elim
       · exact (region_subset (hR _) c₂ (hspokeU (heq ▸ c₃))).elim
-      · have hee : (κ i).1.1 = (κ i').1.1 :=
+      · have hee : (κ i).val.1 = (κ i').val.1 :=
           Γ'.edge_eq_of_mem (hsp _) (hsp _) c₃ (heq ▸ c₄)
         have e₂ := hκinj i i' hi hi' (half_unique hrad hS hγ hr hc hcV hee)
         subst e₂
@@ -369,7 +370,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
         ∃ p : Circle × I, 0 < p.2 ∧ H₀ p = z := by
       intro k q hq hG
       obtain ⟨i, hi, rfl⟩ := hκall k
-      exact ⟨(Circle.exp (2 * Real.pi * ((i + q.1.1) / n)), q.2), hq,
+      exact ⟨(Circle.exp (2 * Real.pi * ((i + q.1.val) / n)), q.2), hq,
           by rw [hH₀ i hi q.1 q.2]; exact hG⟩
     have hzΓ : z ∉ Γ.U := region_subset hr hz
     by_cases hzH : z ∈ (radialUnion hrad).U
@@ -454,19 +455,19 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       · have : t = 0 := le_antisymm (not_lt.mp ht) (unitInterval.nonneg t)
         subst this
         exact ⟨z, rfl⟩
-  have isCompact_closed_set : IsCompact {p : Circle × I | (1 / 2 : ℝ) ≤ p.2.1} :=
-    (isClosed_le continuous_const (continuous_subtype_val.comp continuous_snd)).isCompact
+  have isCompact_closed_set : IsCompact {p : Circle × I | (1 / 2 : ℝ) ≤ p.2.val} :=
+    (isClosed_le continuous_const (continuous_subtypeVal.comp continuous_snd)).isCompact
   let hh : C(Circle × I, S) := ⟨fun p => H₀ (p.1, halfT p.2), by
     refine H₀.continuous.comp (continuous_fst.prodMk ?_)
     refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtype_val.comp continuous_snd).div_const 2⟩
+    exact (continuous_subtypeVal.comp continuous_snd).div_const 2⟩
   have hhalf0 : ∀ t : I, 0 < t → 0 < halfT t := fun t ht => by
-    change (0 : ℝ) < t.1 / 2
-    have : (0 : ℝ) < t.1 := ht
+    change (0 : ℝ) < t.val / 2
+    have : (0 : ℝ) < t.val := ht
     positivity
   have hhalf1 : ∀ t : I, halfT t < 1 := fun t => by
-    change t.1 / 2 < 1
-    have := t.2.2
+    change t.val / 2 < 1
+    have := t.property.2
     linarith
   have hhz : ∀ z, hh (z, 0) = H₀ (z, 0) := fun z => by
     change H₀ (z, halfT 0) = _
@@ -479,7 +480,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
     subst this
     exact hbotU z hm
   have hzero' : ∀ {p : Circle × I}, H₀ p ∈ r → 0 < p.2 := fun {p} h => hbase (t := p.2) h rfl
-  have hcompl : (rᶜ ∪ hh '' {p | p.2 < 1})ᶜ = H₀ '' {p | (1 / 2 : ℝ) ≤ p.2.1} := by
+  have hcompl : (rᶜ ∪ hh '' {p | p.2 < 1})ᶜ = H₀ '' {p | (1 / 2 : ℝ) ≤ p.2.val} := by
     ext x
     constructor
     · intro hx
@@ -489,9 +490,10 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       obtain ⟨p, hp, rfl⟩ := hcover x hxr
       refine ⟨p, ?_, rfl⟩
       by_contra hlt
-      have hlt' : p.2.1 < 1 / 2 := not_le.mp hlt
-      refine hx (Or.inr ⟨(p.1, ⟨2 * p.2.1, by have := p.2.2.1; positivity, by linarith⟩), ?_, ?_⟩)
-      · change 2 * p.2.1 < 1
+      have hlt' : p.2.val < 1 / 2 := not_le.mp hlt
+      have h2p : 2 * p.2.val ∈ I := ⟨by linarith [p.2.property.1], by linarith⟩
+      refine hx (Or.inr ⟨(p.1, ⟨2 * p.2.val, h2p⟩), ?_, ?_⟩)
+      · change 2 * p.2.val < 1
         linarith
       · change H₀ (p.1, halfT _) = H₀ p
         congr 1
@@ -499,28 +501,28 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
         simp [halfT]
     · rintro ⟨p, hp, rfl⟩ (hcase | ⟨q, hq, hqe⟩)
       · have hp0 : 0 < p.2 := by
-          change (0 : ℝ) < p.2.1
-          have : (1 / 2 : ℝ) ≤ p.2.1 := hp
+          change (0 : ℝ) < p.2.val
+          have : (1 / 2 : ℝ) ≤ p.2.val := hp
           linarith
         exact hcase (hpos' hp0)
       · have hp0 : 0 < p.2 := by
-          change (0 : ℝ) < p.2.1
-          have : (1 / 2 : ℝ) ≤ p.2.1 := hp
+          change (0 : ℝ) < p.2.val
+          have : (1 / 2 : ℝ) ≤ p.2.val := hp
           linarith
         have hm : H₀ (q.1, halfT q.2) ∈ r := by
           have : H₀ (q.1, halfT q.2) = H₀ p := hqe
           rw [this]
           exact hpos' hp0
         have hq0 : 0 < halfT q.2 := hzero' (p := (q.1, halfT q.2)) hm
-        have hlt : (halfT q.2).1 < 1 / 2 := by
-          have : q.2.1 < 1 := hq
-          change q.2.1 / 2 < 1 / 2
+        have hlt : (halfT q.2).val < 1 / 2 := by
+          have : q.2.val < 1 := hq
+          change q.2.val / 2 < 1 / 2
           linarith
         by_cases hp1 : p.2 < 1
         · have heq := hinjH (x₁ := (q.1, halfT q.2)) (x₂ := p) ⟨hq0, hhalf1 _⟩ ⟨hp0, hp1⟩ hqe
-          have : (1 / 2 : ℝ) ≤ p.2.1 := hp
+          have : (1 / 2 : ℝ) ≤ p.2.val := hp
           rw [← heq] at this
-          have h₂ : (1 / 2 : ℝ) ≤ (halfT q.2).1 := this
+          have h₂ : (1 / 2 : ℝ) ≤ (halfT q.2).val := this
           linarith
         · have hp1' : p.2 = 1 := le_antisymm (unitInterval.le_one _) (not_lt.mp hp1)
           obtain ⟨z, t⟩ := p
@@ -529,9 +531,9 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
           have hqc : H₀ (q.1, halfT q.2) = c := hqe.trans (hHc z)
           obtain ⟨i, -, u, -, -, -, h | h⟩ := hclass q.1 (halfT q.2) hq0 (hhalf1 _)
           · exact region_subset (hR _) (hqc ▸ h.2) (Or.inr (Γ'.V_subset_U hcV))
-          · have hcin : c ∈ (κ i).1.1 := hqc ▸ h.2.2
+          · have hcin : c ∈ (κ i).val.1 := hqc ▸ h.2.2
             exact ((Γ'.closure_diff_V (hsp (κ i))).superset hcin).2 hcV
-  refine ⟨n, fun i => A (κ i), fun i => E' (κ i), fun i => (κ i).1.1, fun i => ρ (κ i),
+  refine ⟨n, fun i => A (κ i), fun i => E' (κ i), fun i => (κ i).val.1, fun i => ρ (κ i),
     fun i => ε₀ (κ i), hh, ?_⟩
   refine ⟨htwo, fun i => by simp only [hκn], fun i => by simp only [hκn], fun i =>
       by simp only [hκn],
@@ -566,7 +568,7 @@ theorem exists_hub_collar (hrad : PreRad (PaintingOrDrawing.drawing Γ) Γ') (hS
       ⟨hhalf0 _ ht', hhalf1 _⟩ heq
     have h₁ : z = z' := congrArg Prod.fst hpt
     have h₂ : halfT t = halfT t' := congrArg Prod.snd hpt
-    have h₃ : t.1 / 2 = t'.1 / 2 := congrArg Subtype.val h₂
+    have h₃ : t.val / 2 = t'.val / 2 := congrArg Subtype.val h₂
     subst h₁
     exact Prod.ext rfl (Subtype.ext (by linarith))
   · intro p hp

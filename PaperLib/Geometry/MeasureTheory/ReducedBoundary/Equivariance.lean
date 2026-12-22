@@ -1,9 +1,14 @@
 module
 
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.BoundedVariation.Isometry
+import TauCeti.Analysis.BoundedVariation.Translation
+import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -48,29 +53,29 @@ section EquivarianceAndZeroDim
 
 private def lieOpens {E E' : Type*} [NormedAddCommGroup E] [NormedAddCommGroup E']
     [NormedSpace ℝ E] [NormedSpace ℝ E'] (e : E ≃ₗᵢ[ℝ] E') (Ω : Opens E') :
-    Opens.comap (e : C(E, E')) Ω ≃ₜ Ω where
-  toFun x := ⟨e x, Opens.mem_comap.mp x.2⟩
+    Opens.comap (ContinuousMap.ofClass e) Ω ≃ₜ Ω where
+  toFun x := ⟨e x, Opens.mem_comap.mp x.property⟩
   invFun y := ⟨e.symm y, Opens.mem_comap.mpr (by simp)⟩
   left_inv x := Subtype.ext (e.symm_apply_apply x)
   right_inv y := Subtype.ext (e.apply_symm_apply y)
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private def addRightOpens {E : Type*} [NormedAddCommGroup E] (h : E) (Ω : Opens E) :
     Opens.comap (ContinuousMap.addRight h) Ω ≃ₜ Ω where
-  toFun x := ⟨(x : E) + h, Opens.mem_comap.mp x.2⟩
+  toFun x := ⟨(x : E) + h, Opens.mem_comap.mp x.property⟩
   invFun y := ⟨(y : E) - h, Opens.mem_comap.mpr (by simp)⟩
   left_inv x := Subtype.ext (add_sub_cancel_right (x : E) h)
   right_inv y := Subtype.ext (sub_add_cancel (y : E) h)
-  continuous_toFun := (continuous_subtype_val.add continuous_const).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.sub continuous_const).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.add continuous_const).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.sub continuous_const).subtype_mk _
 
 private lemma locallyIntegrableOn_comp_lie {E E' : Type*} [NormedAddCommGroup E]
     [NormedAddCommGroup E'] [InnerProductSpace ℝ E] [InnerProductSpace ℝ E']
     [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
     (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'} (he : MeasurePreserving e μ ν)
     {Ω : Opens E'} {u : E' → ℝ} (hu : LocallyIntegrableOn u Ω ν) :
-    LocallyIntegrableOn (u ∘ e) (Opens.comap (e : C(E, E')) Ω) μ := by
+    LocallyIntegrableOn (u ∘ e) (Opens.comap (ContinuousMap.ofClass e) Ω) μ := by
   intro x hx
   obtain ⟨t, ht, hut⟩ := hu (e x) (Opens.mem_comap.mp hx)
   refine ⟨e ⁻¹' t, e.continuous.continuousWithinAt.tendsto_nhdsWithin
@@ -82,11 +87,13 @@ private lemma locallyIntegrableOn_comp_lie_iff {E E' : Type*} [NormedAddCommGrou
     [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
     (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'} (he : MeasurePreserving e μ ν)
     (Ω : Opens E') (u : E' → ℝ) :
-    LocallyIntegrableOn (u ∘ e) (Opens.comap (e : C(E, E')) Ω) μ ↔ LocallyIntegrableOn u Ω ν := by
+    LocallyIntegrableOn (u ∘ e) (Opens.comap (ContinuousMap.ofClass e) Ω) μ ↔
+      LocallyIntegrableOn u Ω ν := by
   refine ⟨fun h ↦ ?_, locallyIntegrableOn_comp_lie e he⟩
   have h1 := locallyIntegrableOn_comp_lie e.symm
     (by simpa using MeasurePreserving.symm e.toMeasurableEquiv he) h
-  have hdom : (Opens.comap (e.symm : C(E', E)) (Opens.comap (e : C(E, E')) Ω) : Set E') = Ω := by
+  have hdom : (Opens.comap (ContinuousMap.ofClass e.symm)
+      (Opens.comap (ContinuousMap.ofClass e) Ω) : Set E') = Ω := by
     ext y; simp
   have hfun : (u ∘ e) ∘ e.symm = u := by ext y; simp
   rwa [hdom, hfun] at h1
@@ -99,17 +106,6 @@ private lemma locallyIntegrableOn_comp_addRight_iff {E : Type*} [NormedAddCommGr
   refine ⟨fun hu ↦ ?_, fun hu ↦ hu.comp_add_right_of_mapsTo fun _ hx ↦ Opens.mem_comap.mp hx⟩
   simpa [sub_eq_add_neg] using hu.comp_add_right_of_mapsTo (V := (Ω : Set E)) (h := -h)
     (fun y hy ↦ Opens.mem_comap.mpr (by simpa [sub_eq_add_neg] using hy))
-
-private lemma totalVariationOn_smul_measure {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    (c : ℝ≥0) (μ : Measure E) (Ω : Opens E) (u : E → ℝ) :
-    totalVariationOn (c • μ) Ω u = (c : ℝ≥0∞) * totalVariationOn μ Ω u := by
-  rw [totalVariationOn_def, totalVariationOn_def, ENNReal.mul_iSup]
-  refine iSup_congr fun φ ↦ ?_
-  rw [ENNReal.mul_iSup]
-  refine iSup_congr fun _ ↦ ?_
-  rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul,
-    ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
 
 variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -197,15 +193,15 @@ theorem reducedBoundary_eq_volume {μ : Measure E} [μ.IsAddHaarMeasure]
           (((↑) : Ω → E) ⁻¹' closedBall x r))⁻¹ := by field_simp [hc_pos.ne']
     rw [hmul]
     exact congrArg _ <| setIntegral_congr_ae
-      (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+      (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
       ((polarDensity_smul_measure_ae hc0 volume Ω (s.indicator 1)).mono fun _ h _ ↦ h)
   simp_rw [havg]
 
 private lemma variationMeasure_comp_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'}
     (he : MeasurePreserving e μ ν) (Ω : Opens E') (u : E' → ℝ) :
-    variationMeasure μ (Opens.comap (e : C(E, E')) Ω) (u ∘ e) =
+    variationMeasure μ (Opens.comap (ContinuousMap.ofClass e) Ω) (u ∘ e) =
       Measure.map (lieOpens e Ω).symm (variationMeasure ν Ω u) := by
-  let V := Opens.comap (e : C(E, E')) Ω
+  let V := Opens.comap (ContinuousMap.ofClass e) Ω
   let hhomeo := lieOpens e Ω
   have hemb := hhomeo.measurableEmbedding
   have hmeq : Measure.comap hhomeo (variationMeasure ν Ω u) =
@@ -223,17 +219,18 @@ private lemma variationMeasure_comp_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure 
     · intro h K hK hKΩ
       obtain ⟨U, hKU, hU⟩ := h (e.symm '' K) (hK.image e.symm.continuous)
         (image_subset_iff.mpr fun y hy ↦ Opens.mem_comap.mpr (by simpa using hKΩ hy))
-      refine ⟨Opens.comap (e.symm : C(E', E)) U,
+      refine ⟨Opens.comap (ContinuousMap.ofClass e.symm) U,
         fun y hy ↦ Opens.mem_comap.mpr (hKU (mem_image_of_mem _ hy)), ?_⟩
       have htv := e.symm.totalVariationOn_comap
-        (by simpa using MeasurePreserving.symm e.toMeasurableEquiv he) (Ω := U) (u := u ∘ e)
+        (by simpa using MeasurePreserving.symm e.toMeasurableEquiv he) e.continuous.measurable
+        (Ω := U) (u := u ∘ e)
       rw [show (u ∘ e) ∘ e.symm = u by ext; simp] at htv; rwa [htv]
     · intro h K hK hKV
       obtain ⟨U, hKU, hU⟩ := h (e '' K) (hK.image e.continuous)
         (image_subset_iff.mpr fun x hx ↦ Opens.mem_comap.mp (hKV hx))
-      exact ⟨Opens.comap (e : C(E, E')) U,
+      exact ⟨Opens.comap (ContinuousMap.ofClass e) U,
         fun x hx ↦ Opens.mem_comap.mpr (hKU (mem_image_of_mem _ hx)),
-        by rwa [e.totalVariationOn_comap he]⟩
+        by rwa [e.totalVariationOn_comap he e.symm.continuous.measurable]⟩
   have hiff := and_congr (locallyIntegrableOn_comp_lie_iff e he Ω u) hfin_iff
   by_cases h : LocallyIntegrableOn u Ω ν ∧
       ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E', K ⊆ (U : Set E') ∧ totalVariationOn ν U u ≠ ∞
@@ -242,7 +239,7 @@ private lemma variationMeasure_comp_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure 
     have := V.isOpen.locallyCompactSpace
     have := Measure.OuterRegular.comap' (variationMeasure ν Ω u) hhomeo.continuous hemb
     refine (eq_variationMeasure h'.1 h'.2 fun U hU ↦ ?_).symm
-    let U' : Opens E' := Opens.comap (e.symm : C(E', E)) U
+    let U' : Opens E' := Opens.comap (ContinuousMap.ofClass e.symm) U
     have hU'Ω : U' ≤ Ω := fun y hy ↦ by simpa using Opens.mem_comap.mp (hU (Opens.mem_comap.mp hy))
     have himg : hhomeo '' (((↑) : V → E) ⁻¹' (U : Set E)) = ((↑) : Ω → E') ⁻¹' (U' : Set E') := by
       ext y; constructor
@@ -250,17 +247,17 @@ private lemma variationMeasure_comp_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure 
       · intro hy; exact ⟨⟨e.symm y, Opens.mem_comap.mpr (by simp)⟩,
           Opens.mem_comap.mp hy, by ext; simp [hhomeo, lieOpens]⟩
     rw [hemb.comap_apply, himg, variationMeasure_preimage_coe h.1 h.2 hU'Ω,
-      ← e.totalVariationOn_comap he (Ω := U') (u := u),
-      show Opens.comap (e : C(E, E')) U' = U by ext; simp [U']]
+      ← e.totalVariationOn_comap he e.symm.continuous.measurable (Ω := U') (u := u),
+      show Opens.comap (ContinuousMap.ofClass e) U' = U by ext; simp [U']]
   · rw [variationMeasure_eq_zero_of_not (mt hiff.mp h), variationMeasure_eq_zero_of_not h,
       Measure.comap_zero]
 
 private lemma polarDensity_comp_lie_ae (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'}
     (he : MeasurePreserving e μ ν) (Ω : Opens E') (u : E' → ℝ) :
-    polarDensity μ (Opens.comap (e : C(E, E')) Ω) (u ∘ e) =ᵐ[
-      variationMeasure μ (Opens.comap (e : C(E, E')) Ω) (u ∘ e)]
+    polarDensity μ (Opens.comap (ContinuousMap.ofClass e) Ω) (u ∘ e) =ᵐ[
+      variationMeasure μ (Opens.comap (ContinuousMap.ofClass e) Ω) (u ∘ e)]
       fun x ↦ e.symm (polarDensity ν Ω u (lieOpens e Ω x)) := by
-  let V := Opens.comap (e : C(E, E')) Ω
+  let V := Opens.comap (ContinuousMap.ofClass e) Ω
   let hhomeo := lieOpens e Ω
   have hlam := variationMeasure_comp_lie e he Ω u
   by_cases h : LocallyIntegrableOn u Ω ν ∧
@@ -271,9 +268,9 @@ private lemma polarDensity_comp_lie_ae (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E
       refine ⟨(locallyIntegrableOn_comp_lie_iff e he Ω u).mpr h.1, fun K hK hKV ↦ ?_⟩
       obtain ⟨U, hKU, hU⟩ := h.2 (e '' K) (hK.image e.continuous)
         (image_subset_iff.mpr fun x hx ↦ Opens.mem_comap.mp (hKV hx))
-      exact ⟨Opens.comap (e : C(E, E')) U,
+      exact ⟨Opens.comap (ContinuousMap.ofClass e) U,
         fun x hx ↦ Opens.mem_comap.mpr (hKU (mem_image_of_mem _ hx)),
-        by rwa [e.totalVariationOn_comap he]⟩
+        by rwa [e.totalVariationOn_comap he e.symm.continuous.measurable]⟩
     have := Ω.isOpen.locallyCompactSpace
     have := V.isOpen.locallyCompactSpace
     have hσ_loc : LocallyIntegrable (fun x : V ↦ e.symm (polarDensity ν Ω u (hhomeo x)))
@@ -296,7 +293,7 @@ private lemma polarDensity_comp_lie_ae (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E
     refine (ae_eq_polarDensity h'.1 h'.2 hσ_loc fun φ ↦ ?_).symm
     let e' : E ≃L[ℝ] E' := e.toContinuousLinearEquiv
     have hVO : MapsTo e' V Ω := fun _ hx ↦ Opens.mem_comap.mp hx
-    let ψ : 𝓓(Ω, E') := postcompCLM (e' : E →L[ℝ] E') (e'.transportTestFunction hVO φ)
+    let ψ : 𝓓(Ω, E') := postcompCLM (e' : E →L[ℝ] E') (e'.transportTestFunction ℝ hVO φ)
     have hpair : (∫ x, divergenceCLM φ x * (u ∘ e) x ∂μ) = ∫ y, divergenceCLM ψ y * u y ∂ν := by
       rw [← he.integral_comp e.toMeasurableEquiv.measurableEmbedding]
       simp [ψ, ContinuousLinearEquiv.divergenceCLM_postcompCLM_transportTestFunction, e']
@@ -315,25 +312,25 @@ private lemma polarDensity_comp_lie_ae (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E
 `closedBall (e x) r`. -/
 theorem variationMeasure_preimage_closedBall_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E}
     {ν : Measure E'} (he : MeasurePreserving e μ ν) (Ω : Opens E') (s : Set E') (x : E) (r : ℝ) :
-    variationMeasure μ (Opens.comap (e : C(E, E')) Ω) ((e ⁻¹' s).indicator 1)
-        (((↑) : Opens.comap (e : C(E, E')) Ω → E) ⁻¹' closedBall x r) =
+    variationMeasure μ (Opens.comap (ContinuousMap.ofClass e) Ω) ((e ⁻¹' s).indicator 1)
+        (((↑) : Opens.comap (ContinuousMap.ofClass e) Ω → E) ⁻¹' closedBall x r) =
       variationMeasure ν Ω (s.indicator 1) (((↑) : Ω → E') ⁻¹' closedBall (e x) r) := by
   let hhomeo := lieOpens e Ω
   have hind : (e ⁻¹' s).indicator (1 : E → ℝ) = s.indicator 1 ∘ e :=
     funext fun _ ↦ Set.indicator_comp_right (s := s) (g := fun _ ↦ (1 : ℝ)) e
   rw [hind, variationMeasure_comp_lie e he Ω (s.indicator 1),
     Measure.map_apply hhomeo.symm.continuous.measurable
-      (isClosed_closedBall.preimage continuous_subtype_val).measurableSet]
+      (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet]
   congr 1; ext z; simp [hhomeo, lieOpens, dist_eq_norm, ← e.symm.norm_map, map_sub]
 
 private lemma setAverage_polarDensity_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E}
     {ν : Measure E'} (he : MeasurePreserving e μ ν) (Ω : Opens E') (s : Set E') (x : E) (r : ℝ) :
-    (⨍ y in ((↑) : Opens.comap (e : C(E, E')) Ω → E) ⁻¹' closedBall x r,
-      polarDensity μ (Opens.comap (e : C(E, E')) Ω) ((e ⁻¹' s).indicator 1) y
-        ∂variationMeasure μ (Opens.comap (e : C(E, E')) Ω) ((e ⁻¹' s).indicator 1)) =
+    (⨍ y in ((↑) : Opens.comap (ContinuousMap.ofClass e) Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ (Opens.comap (ContinuousMap.ofClass e) Ω) ((e ⁻¹' s).indicator 1) y
+        ∂variationMeasure μ (Opens.comap (ContinuousMap.ofClass e) Ω) ((e ⁻¹' s).indicator 1)) =
     e.symm (⨍ z in ((↑) : Ω → E') ⁻¹' closedBall (e x) r,
       polarDensity ν Ω (s.indicator 1) z ∂variationMeasure ν Ω (s.indicator 1)) := by
-  let V := Opens.comap (e : C(E, E')) Ω
+  let V := Opens.comap (ContinuousMap.ofClass e) Ω
   let hhomeo := lieOpens e Ω
   have hind : (e ⁻¹' s).indicator (1 : E → ℝ) = s.indicator 1 ∘ e :=
     funext fun _ ↦ Set.indicator_comp_right (s := s) (g := fun _ ↦ (1 : ℝ)) e
@@ -344,7 +341,7 @@ private lemma setAverage_polarDensity_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ
     ext z; simp [hhomeo, lieOpens, dist_eq_norm, ← e.symm.norm_map, map_sub]
   have hemb := hhomeo.symm.measurableEmbedding
   have hmeasV : MeasurableSet (((↑) : V → E) ⁻¹' closedBall x r) :=
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
   rw [hind, average_congr (ae_restrict_of_ae hσ), hlam, setAverage_eq, setAverage_eq,
     map_smul, measureReal_def, Measure.map_apply hhomeo.symm.continuous.measurable hmeasV,
     hpre, ← measureReal_def]
@@ -354,13 +351,13 @@ private lemma setAverage_polarDensity_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ
     (μ := (variationMeasure ν Ω (s.indicator 1)).restrict (((↑) : Ω → E') ⁻¹' closedBall (e x) r))
     (polarDensity ν Ω (s.indicator 1))
   refine (setIntegral_congr_fun
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet fun z _ ↦ ?_).trans hcomm
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet fun z _ ↦ ?_).trans hcomm
   exact congrArg (fun w ↦ e.symm (polarDensity ν Ω (s.indicator 1) w)) (hhomeo.apply_symm_apply z)
 
 /-- Linear-isometric pullback equivariance of membership in `TauCeti.reducedBoundary`. -/
 theorem mem_reducedBoundary_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'}
     (he : MeasurePreserving e μ ν) {Ω : Opens E'} {s : Set E'} {x : E} :
-    x ∈ reducedBoundary μ (Opens.comap (e : C(E, E')) Ω) (e ⁻¹' s) ↔
+    x ∈ reducedBoundary μ (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) ↔
       e x ∈ reducedBoundary ν Ω s := by
   simp only [mem_reducedBoundary, Opens.mem_comap,
     setAverage_polarDensity_preimage_lie e he Ω s x]
@@ -375,7 +372,7 @@ theorem mem_reducedBoundary_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure
 theorem outerNormal_preimage_lie (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E} {ν : Measure E'}
     (he : MeasurePreserving e μ ν) {Ω : Opens E'} {s : Set E'} {x : E}
     (hx : e x ∈ reducedBoundary ν Ω s) :
-    outerNormal μ (Opens.comap (e : C(E, E')) Ω) (e ⁻¹' s) x =
+    outerNormal μ (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) x =
       e.symm (outerNormal ν Ω s (e x)) := by
   have ht := (e.symm.continuous.tendsto (-outerNormal ν Ω s (e x))).comp
     (tendsto_setAverage_polarDensity hx)
@@ -512,14 +509,14 @@ private lemma setAverage_polarDensity_preimage_addRight {μ : Measure E} [μ.IsA
     rw [show (z : E) - h - x = (z : E) - (x + h) by abel]
   have hemb := hhomeo.symm.measurableEmbedding
   have hmeasV : MeasurableSet (((↑) : V → E) ⁻¹' closedBall x r) :=
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
   rw [hind, average_congr (ae_restrict_of_ae hσ), hlam, setAverage_eq, setAverage_eq,
     measureReal_def, Measure.map_apply hhomeo.symm.continuous.measurable hmeasV,
     hpre, ← measureReal_def]
   congr 1
   rw [Measure.restrict_map hhomeo.symm.continuous.measurable hmeasV, hemb.integral_map, hpre]
   refine setIntegral_congr_fun
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet fun z _ ↦ ?_
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet fun z _ ↦ ?_
   have happly : hhomeo (hhomeo.symm z) = z := hhomeo.apply_symm_apply z
   exact congrArg (polarDensity μ Ω (s.indicator 1)) happly
 

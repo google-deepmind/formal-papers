@@ -58,6 +58,8 @@ continuum-cardinality rings, and `ℝ`.
   Reading, MA, 1969, ISBN 978-0-201-00361-1.
 * H. Matsumura, *Commutative Ring Theory*, Cambridge University Press, 1987,
   doi:10.1017/cbo9781139171762, ISBN 9781139171762.
+* Reza Nikandish, *Ideal Structures in Idealizations and Cardinalities of Annihilating Ideals*,
+  arXiv:2609.25157 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

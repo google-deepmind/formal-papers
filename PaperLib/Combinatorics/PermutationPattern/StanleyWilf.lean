@@ -50,6 +50,11 @@ patterns (with `4 ≤ L(τ)` for `|τ| ≥ 3`), proved under standard Lean axiom
   `PatternPerm.stanleyWilfLimit_eq_four_of_size_eq_three`,
   `PatternPerm.four_le_stanleyWilfLimit_of_three_le_size`: Catalan enumeration and `L(τ) = 4`.
 * `PatternPerm.stanleyWilf_witnesses`: concrete witnesses across lengths `1`, `2`, and `3`.
+
+## References
+
+* Neal Madras, Lerna Pehlivan, *Large Deviations for Permutations Avoiding Monotone Patterns*,
+  arXiv:1606.07906 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ theorem card_avoidsPattern_le_stanleyWilfLimit_pow (τ : PatternPerm) {n : ℕ} 
     have hlog : Real.log (Fintype.card {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern τ}) ≤
         (n : ℝ) * (-(subadditive_negLogAvoids hτ).lim) := by
       dsimp [negLogAvoids] at hdiv; linarith
-    simp only [stanleyWilfLimit, hτ, ↓reduceDIte, ← Real.exp_nat_mul]
+    simp only [stanleyWilfLimit, hτ, ↓reduceDIte, ← Real.exp_natCast_mul]
     rw [← Real.exp_log hc]; exact Real.exp_le_exp.mpr hlog
   · have h1 : τ.size = 1 := by have := τ.size_pos; omega
     rw [card_avoidsPattern_eq_zero_of_size_eq_one h1 hn, Nat.cast_zero]
@@ -251,7 +256,7 @@ theorem stanleyWilfLimit_mono {σ τ : PatternPerm} (h : σ ≤ τ) :
     (tendsto_card_avoidsPattern_rpow τ) (Filter.eventually_atTop.mpr ⟨1, fun n _ ↦ ?_⟩)
   have hcard : Fintype.card {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern σ} ≤
       Fintype.card {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern τ} :=
-    Fintype.card_le_of_injective (fun ω ↦ ⟨ω.1, ω.2.mono_right h⟩)
+    Fintype.card_le_of_injective (fun ω ↦ ⟨ω.val, ω.property.mono_right h⟩)
       (fun _ _ heq ↦ Subtype.ext (by simpa using congrArg Subtype.val heq))
   exact Real.rpow_le_rpow (Nat.cast_nonneg _) (Nat.cast_le.mpr hcard) (by positivity)
 
@@ -369,8 +374,8 @@ private lemma avoidsPattern_perm12_iff {n : ℕ} (ω : Equiv.Perm (Fin n)) :
     (one_le_stanleyWilfLimit_of_two_le_size (by decide))
   have hsub : Subsingleton {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern perm12} :=
     ⟨fun ω₁ ω₂ ↦ Subtype.ext (IsOrderIsomorphic.eq_of_isOrderIsomorphic_perm fun i j ↦
-      ((avoidsPattern_perm12_iff ω₁.1).mp ω₁.2).lt_iff_gt.trans
-        ((avoidsPattern_perm12_iff ω₂.1).mp ω₂.2).lt_iff_gt.symm)⟩
+      ((avoidsPattern_perm12_iff ω₁.val).mp ω₁.property).lt_iff_gt.trans
+        ((avoidsPattern_perm12_iff ω₂.val).mp ω₂.property).lt_iff_gt.symm)⟩
   simpa using (Nat.cast_le (α := ℝ)).mpr (Fintype.card_le_one_iff_subsingleton.mpr hsub)
 
 /-- The decreasing length-`2` pattern `21` has Stanley–Wilf limit `1`. -/
@@ -450,35 +455,35 @@ private lemma mem_activeDualCod {n : ℕ} (ω : Perm (Fin n)) (b : (Fin n)ᵒᵈ
     fun hx ↦ ⟨OrderDual.ofDual b, ⟨ω.symm (OrderDual.ofDual b), hx, ω.apply_symm_apply _⟩, rfl⟩⟩
 
 private def activeDualEquiv {n : ℕ} (ω : Perm (Fin n)) : activeDualDom ω ≃ activeDualCod ω where
-  toFun x := ⟨OrderDual.toDual (ω (OrderDual.ofDual x.1)), (mem_activeDualCod ω _).mpr
-    (by simpa using (mem_activeDualDom ω x.1).mp x.2)⟩
-  invFun y := ⟨OrderDual.toDual (ω.symm (OrderDual.ofDual y.1)), (mem_activeDualDom ω _).mpr
-    ((mem_activeDualCod ω y.1).mp y.2)⟩
+  toFun x := ⟨OrderDual.toDual (ω (OrderDual.ofDual x.val)), (mem_activeDualCod ω _).mpr
+    (by simpa using (mem_activeDualDom ω x.val).mp x.property)⟩
+  invFun y := ⟨OrderDual.toDual (ω.symm (OrderDual.ofDual y.val)), (mem_activeDualDom ω _).mpr
+    ((mem_activeDualCod ω y.val).mp y.property)⟩
   left_inv x := Subtype.ext (by simp)
   right_inv y := Subtype.ext (by simp)
 
 private lemma isBoardTransversal_activeDualEquiv {n : ℕ} (ω : Perm (Fin n)) :
     IsBoardTransversal (dualBoard ω) (activeDualEquiv ω) := fun x ↦
   not_not.mp ((mem_leftToRightMinima_iff_not_hasLowerLeftPoint ω _).not.mp
-    ((mem_activeDualDom ω x.1).mp x.2))
+    ((mem_activeDualDom ω x.val).mp x.property))
 
 private def replaceNonMinima {n : ℕ} (ω : Perm (Fin n))
     (f : activeDualDom ω ≃ activeDualCod ω) : Perm (Fin n) where
   toFun x := if hx : x ∈ PaperLib.Equiv.Perm.leftToRightMinima ω then ω x
-    else OrderDual.ofDual (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).1
+    else OrderDual.ofDual (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).val
   invFun y := if hy : ω.symm y ∈ PaperLib.Equiv.Perm.leftToRightMinima ω then ω.symm y
-    else OrderDual.ofDual (f.symm ⟨OrderDual.toDual y, (mem_activeDualCod ω _).mpr hy⟩).1
+    else OrderDual.ofDual (f.symm ⟨OrderDual.toDual y, (mem_activeDualCod ω _).mpr hy⟩).val
   left_inv x := by
     by_cases hx : x ∈ PaperLib.Equiv.Perm.leftToRightMinima ω
     · simp [hx]
     · have hfy := (mem_activeDualCod ω _).mp
-        (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).2
+        (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).property
       simp [hx, hfy]
   right_inv y := by
     by_cases hy : ω.symm y ∈ PaperLib.Equiv.Perm.leftToRightMinima ω
     · simp [hy]
     · have hfx := (mem_activeDualDom ω _).mp
-        (f.symm ⟨OrderDual.toDual y, (mem_activeDualCod ω _).mpr hy⟩).2
+        (f.symm ⟨OrderDual.toDual y, (mem_activeDualCod ω _).mpr hy⟩).property
       simp [hy, hfx]
 
 private lemma replaceNonMinima_apply_mem {n : ℕ} (ω : Perm (Fin n))
@@ -492,7 +497,7 @@ private lemma replaceNonMinima_apply_notMem {n : ℕ} (ω : Perm (Fin n))
     (f : activeDualDom ω ≃ activeDualCod ω) {x : Fin n}
     (hx : x ∉ PaperLib.Equiv.Perm.leftToRightMinima ω) :
     replaceNonMinima ω f x =
-      OrderDual.ofDual (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).1 := by
+      OrderDual.ofDual (f ⟨OrderDual.toDual x, (mem_activeDualDom ω _).mpr hx⟩).val := by
   change (if h : x ∈ PaperLib.Equiv.Perm.leftToRightMinima ω then ω x else _) = _
   simp [hx]
 
@@ -534,18 +539,19 @@ private lemma avoidsPattern_perm123_replaceNonMinima_iff {n : ℕ} {ω : Perm (F
     leftToRightMinima_replaceNonMinima hf
   rw [avoidsPattern_perm123_iff, avoids12Transversal_def]; constructor
   · intro hav x y hxy
-    let j : Fin n := OrderDual.ofDual x.1; let i : Fin n := OrderDual.ofDual y.1
+    let j : Fin n := OrderDual.ofDual x.val; let i : Fin n := OrderDual.ofDual y.val
     have hij : i < j := hxy
     have hi_not : i ∉ PaperLib.Equiv.Perm.leftToRightMinima ω' := by
-      rw [hmin_eq]; exact (mem_activeDualDom ω y.1).mp y.2
+      rw [hmin_eq]; exact (mem_activeDualDom ω y.val).mp y.property
     obtain ⟨t, hti, hωti⟩ :=
       not_not.mp ((mem_leftToRightMinima_iff_not_hasLowerLeftPoint ω' i).not.mp hi_not)
     have hnlt : ¬ ω' i < ω' j := fun hij_val ↦ hav t i j hti hij ⟨hωti, hij_val⟩
     have hgt : ω' j < ω' i :=
       lt_of_le_of_ne (not_lt.mp hnlt) fun heq ↦ hij.ne (ω'.injective heq.symm)
-    change OrderDual.ofDual (f x).1 < OrderDual.ofDual (f y).1
-    simpa [ω', i, j, replaceNonMinima_apply_notMem ω f ((mem_activeDualDom ω y.1).mp y.2),
-      replaceNonMinima_apply_notMem ω f ((mem_activeDualDom ω x.1).mp x.2)] using hgt
+    change OrderDual.ofDual (f x).val < OrderDual.ofDual (f y).val
+    simpa [ω', i, j,
+      replaceNonMinima_apply_notMem ω f ((mem_activeDualDom ω y.val).mp y.property),
+      replaceNonMinima_apply_notMem ω f ((mem_activeDualDom ω x.val).mp x.property)] using hgt
   · rintro hf12 a b c hab hbc ⟨hωab, hωbc⟩
     have hb : b ∉ PaperLib.Equiv.Perm.leftToRightMinima ω := by
       rw [← hmin_eq, mem_leftToRightMinima_iff_not_hasLowerLeftPoint, not_not]
@@ -558,7 +564,7 @@ private lemma avoidsPattern_perm123_replaceNonMinima_iff {n : ℕ} {ω : Perm (F
     have hgt : ω' c < ω' b := by
       simpa [ω', replaceNonMinima_apply_notMem ω f hb, replaceNonMinima_apply_notMem ω f hc]
         using (Subtype.coe_lt_coe.mpr hlt :
-          (f ⟨OrderDual.toDual b, _⟩).1 < (f ⟨OrderDual.toDual c, _⟩).1)
+          (f ⟨OrderDual.toDual b, _⟩).val < (f ⟨OrderDual.toDual c, _⟩).val)
     exact hgt.asymm hωbc
 
 private lemma avoidsPattern_perm132_replaceNonMinima_iff {n : ℕ} {ω : Perm (Fin n)}
@@ -573,13 +579,15 @@ private lemma avoidsPattern_perm132_replaceNonMinima_iff {n : ℕ} {ω : Perm (F
     hasLowerLeftPoint_replaceNonMinima hf
   rw [avoidsPattern_perm132_iff, avoids21InBoard_def]; constructor
   · rintro hav x y hxy hfy ⟨t, htb, hωt⟩
-    let c : Fin n := OrderDual.ofDual x.1; let b : Fin n := OrderDual.ofDual y.1
+    let c : Fin n := OrderDual.ofDual x.val; let b : Fin n := OrderDual.ofDual y.val
     have hbc : b < c := hxy
-    have hb : b ∉ PaperLib.Equiv.Perm.leftToRightMinima ω := (mem_activeDualDom ω y.1).mp y.2
-    have hc : c ∉ PaperLib.Equiv.Perm.leftToRightMinima ω := (mem_activeDualDom ω x.1).mp x.2
+    have hb : b ∉ PaperLib.Equiv.Perm.leftToRightMinima ω :=
+      (mem_activeDualDom ω y.val).mp y.property
+    have hc : c ∉ PaperLib.Equiv.Perm.leftToRightMinima ω :=
+      (mem_activeDualDom ω x.val).mp x.property
     have hcb_val : ω' c < ω' b := by
       simpa [ω', b, c, replaceNonMinima_apply_notMem ω f hb, replaceNonMinima_apply_notMem ω f hc]
-        using (Subtype.coe_lt_coe.mpr hfy : (f y).1 < (f x).1)
+        using (Subtype.coe_lt_coe.mpr hfy : (f y).val < (f x).val)
     have hll' : ω'.hasLowerLeftPoint b (ω' c) := by
       rw [hll_eq]; simpa [ω', b, c, replaceNonMinima_apply_notMem ω f hc] using ⟨t, htb, hωt⟩
     obtain ⟨a, hab, hωac⟩ := hll'
@@ -597,7 +605,7 @@ private lemma avoidsPattern_perm132_replaceNonMinima_iff {n : ℕ} {ω : Perm (F
       simpa [ω', x, y, replaceNonMinima_apply_notMem ω f hb, replaceNonMinima_apply_notMem ω f hc]
         using hωcb)
     refine hf21 x y hbc hfy ?_
-    change ω.hasLowerLeftPoint b (OrderDual.ofDual (f x).1)
+    change ω.hasLowerLeftPoint b (OrderDual.ofDual (f x).val)
     rw [← hll_eq, ← replaceNonMinima_apply_notMem ω f hc]; exact ⟨a, hab, hωac⟩
 
 private lemma replaceNonMinima_activeDualEquiv {n : ℕ} (ω : Perm (Fin n)) :
@@ -625,8 +633,10 @@ private lemma activeDualCod_replaceNonMinima {n : ℕ} {ω : Perm (Fin n)}
 private def castDualEquiv {n : ℕ} {ω₁ ω₂ : Perm (Fin n)}
     (hdom : activeDualDom ω₁ = activeDualDom ω₂) (hcod : activeDualCod ω₁ = activeDualCod ω₂)
     (f : activeDualDom ω₁ ≃ activeDualCod ω₁) : activeDualDom ω₂ ≃ activeDualCod ω₂ where
-  toFun x := ⟨(f ⟨x.1, by rw [hdom]; exact x.2⟩).1, by rw [← hcod]; exact (f _).2⟩
-  invFun y := ⟨(f.symm ⟨y.1, by rw [hcod]; exact y.2⟩).1, by rw [← hdom]; exact (f.symm _).2⟩
+  toFun x := ⟨(f ⟨x.val, by rw [hdom]; exact x.property⟩).val,
+    by rw [← hcod]; exact (f _).property⟩
+  invFun y := ⟨(f.symm ⟨y.val, by rw [hcod]; exact y.property⟩).val,
+    by rw [← hdom]; exact (f.symm _).property⟩
   left_inv x := Subtype.ext (by simp)
   right_inv y := Subtype.ext (by simp)
 
@@ -649,22 +659,22 @@ private lemma isBoardTransversal_castDualEquiv {n : ℕ} {ω₁ ω₂ : Perm (Fi
     (hboard : dualBoard ω₁ = dualBoard ω₂) {f : activeDualDom ω₁ ≃ activeDualCod ω₁}
     (hf : IsBoardTransversal (dualBoard ω₁) f) :
     IsBoardTransversal (dualBoard ω₂) (castDualEquiv hdom hcod f) := fun x ↦ by
-  change dualBoard ω₂ x.1 (f ⟨x.1, _⟩).1; rw [← hboard]
-  exact hf ⟨x.1, by rw [hdom]; exact x.2⟩
+  change dualBoard ω₂ x.val (f ⟨x.val, _⟩).val; rw [← hboard]
+  exact hf ⟨x.val, by rw [hdom]; exact x.property⟩
 
 private lemma avoids12Transversal_castDualEquiv {n : ℕ} {ω₁ ω₂ : Perm (Fin n)}
     (hdom : activeDualDom ω₁ = activeDualDom ω₂) (hcod : activeDualCod ω₁ = activeDualCod ω₂)
     {f : activeDualDom ω₁ ≃ activeDualCod ω₁} (hf : Avoids12Transversal f) :
     Avoids12Transversal (castDualEquiv hdom hcod f) := fun x y hxy ↦
-  hf ⟨x.1, by rw [hdom]; exact x.2⟩ ⟨y.1, by rw [hdom]; exact y.2⟩ hxy
+  hf ⟨x.val, by rw [hdom]; exact x.property⟩ ⟨y.val, by rw [hdom]; exact y.property⟩ hxy
 
 private lemma avoids21InBoard_castDualEquiv {n : ℕ} {ω₁ ω₂ : Perm (Fin n)}
     (hdom : activeDualDom ω₁ = activeDualDom ω₂) (hcod : activeDualCod ω₁ = activeDualCod ω₂)
     (hboard : dualBoard ω₁ = dualBoard ω₂) {f : activeDualDom ω₁ ≃ activeDualCod ω₁}
     (hf : Avoids21InBoard (dualBoard ω₁) f) :
     Avoids21InBoard (dualBoard ω₂) (castDualEquiv hdom hcod f) := fun x y hxy hfy ↦ by
-  change ¬ dualBoard ω₂ y.1 (f ⟨x.1, _⟩).1; rw [← hboard]
-  exact hf ⟨x.1, by rw [hdom]; exact x.2⟩ ⟨y.1, by rw [hdom]; exact y.2⟩ hxy hfy
+  change ¬ dualBoard ω₂ y.val (f ⟨x.val, _⟩).val; rw [← hboard]
+  exact hf ⟨x.val, by rw [hdom]; exact x.property⟩ ⟨y.val, by rw [hdom]; exact y.property⟩ hxy hfy
 
 private noncomputable def mapTo132 {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
   replaceNonMinima ω (uniqueAvoids21InBoard (isFerrersBoard_dualBoard ω)
@@ -679,28 +689,28 @@ permutations of `Fin n` fixing all left-to-right minima in both position and val
 noncomputable def avoids123Equiv132 (n : ℕ) :
     {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123} ≃
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm132} where
-  toFun ω := ⟨mapTo132 ω.1, (avoidsPattern_perm132_replaceNonMinima_iff
-    (isBoardTransversal_uniqueAvoids21InBoard (isFerrersBoard_dualBoard ω.1)
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩)).mpr
-    (avoids21InBoard_uniqueAvoids21InBoard (isFerrersBoard_dualBoard ω.1)
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩)⟩
-  invFun ω := ⟨mapTo123 ω.1, (avoidsPattern_perm123_replaceNonMinima_iff
-    (isBoardTransversal_uniqueAvoids12Transversal (isFerrersBoard_dualBoard ω.1)
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩)).mpr
-    (avoids12Transversal_uniqueAvoids12Transversal (isFerrersBoard_dualBoard ω.1)
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩)⟩
+  toFun ω := ⟨mapTo132 ω.val, (avoidsPattern_perm132_replaceNonMinima_iff
+    (isBoardTransversal_uniqueAvoids21InBoard (isFerrersBoard_dualBoard ω.val)
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩)).mpr
+    (avoids21InBoard_uniqueAvoids21InBoard (isFerrersBoard_dualBoard ω.val)
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩)⟩
+  invFun ω := ⟨mapTo123 ω.val, (avoidsPattern_perm123_replaceNonMinima_iff
+    (isBoardTransversal_uniqueAvoids12Transversal (isFerrersBoard_dualBoard ω.val)
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩)).mpr
+    (avoids12Transversal_uniqueAvoids12Transversal (isFerrersBoard_dualBoard ω.val)
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩)⟩
   left_inv ω := Subtype.ext (by
-    let hF := isFerrersBoard_dualBoard ω.1
-    let hg : ∃ g, IsBoardTransversal (dualBoard ω.1) g :=
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩
+    let hF := isFerrersBoard_dualBoard ω.val
+    let hg : ∃ g, IsBoardTransversal (dualBoard ω.val) g :=
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩
     have hf21_tr := isBoardTransversal_uniqueAvoids21InBoard hF hg
-    let ω' := mapTo132 ω.1
+    let ω' := mapTo132 ω.val
     have hmin :
-        PaperLib.Equiv.Perm.leftToRightMinima ω' = PaperLib.Equiv.Perm.leftToRightMinima ω.1 :=
+        PaperLib.Equiv.Perm.leftToRightMinima ω' = PaperLib.Equiv.Perm.leftToRightMinima ω.val :=
       leftToRightMinima_replaceNonMinima hf21_tr
-    have hdom : activeDualDom ω' = activeDualDom ω.1 := by simp [activeDualDom, hmin]
-    have hcod : activeDualCod ω' = activeDualCod ω.1 := activeDualCod_replaceNonMinima hf21_tr
-    have hboard : dualBoard ω' = dualBoard ω.1 := by
+    have hdom : activeDualDom ω' = activeDualDom ω.val := by simp [activeDualDom, hmin]
+    have hcod : activeDualCod ω' = activeDualCod ω.val := activeDualCod_replaceNonMinima hf21_tr
+    have hboard : dualBoard ω' = dualBoard ω.val := by
       funext a b; exact congrFun (congrFun (hasLowerLeftPoint_replaceNonMinima hf21_tr) _) _
     let hF' := isFerrersBoard_dualBoard ω'
     let hg' : ∃ g, IsBoardTransversal (dualBoard ω') g :=
@@ -711,27 +721,27 @@ noncomputable def avoids123Equiv132 (n : ℕ) :
       (isBoardTransversal_uniqueAvoids12Transversal hF' hg')
     have hc_av := avoids12Transversal_castDualEquiv hdom hcod
       (avoids12Transversal_uniqueAvoids12Transversal hF' hg')
-    have hw_av : Avoids12Transversal (activeDualEquiv ω.1) :=
-      (avoidsPattern_perm123_replaceNonMinima_iff (isBoardTransversal_activeDualEquiv ω.1)).mp
-        (by rw [replaceNonMinima_activeDualEquiv]; exact ω.2)
-    have heq_f : cEq = activeDualEquiv ω.1 :=
+    have hw_av : Avoids12Transversal (activeDualEquiv ω.val) :=
+      (avoidsPattern_perm123_replaceNonMinima_iff (isBoardTransversal_activeDualEquiv ω.val)).mp
+        (by rw [replaceNonMinima_activeDualEquiv]; exact ω.property)
+    have heq_f : cEq = activeDualEquiv ω.val :=
       (eq_uniqueAvoids12Transversal hF hg hc_tr hc_av).trans
-        (eq_uniqueAvoids12Transversal hF hg (isBoardTransversal_activeDualEquiv ω.1) hw_av).symm
+        (eq_uniqueAvoids12Transversal hF hg (isBoardTransversal_activeDualEquiv ω.val) hw_av).symm
     exact (replaceNonMinima_castDualEquiv hmin
-      (fun x hx ↦ replaceNonMinima_apply_mem ω.1 _ (by rwa [← hmin])) hcod f12').trans
-        ((congrArg (replaceNonMinima ω.1) heq_f).trans (replaceNonMinima_activeDualEquiv ω.1)))
+      (fun x hx ↦ replaceNonMinima_apply_mem ω.val _ (by rwa [← hmin])) hcod f12').trans
+        ((congrArg (replaceNonMinima ω.val) heq_f).trans (replaceNonMinima_activeDualEquiv ω.val)))
   right_inv ω := Subtype.ext (by
-    let hF := isFerrersBoard_dualBoard ω.1
-    let hg : ∃ g, IsBoardTransversal (dualBoard ω.1) g :=
-      ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩
+    let hF := isFerrersBoard_dualBoard ω.val
+    let hg : ∃ g, IsBoardTransversal (dualBoard ω.val) g :=
+      ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩
     have hf12_tr := isBoardTransversal_uniqueAvoids12Transversal hF hg
-    let ω' := mapTo123 ω.1
+    let ω' := mapTo123 ω.val
     have hmin :
-        PaperLib.Equiv.Perm.leftToRightMinima ω' = PaperLib.Equiv.Perm.leftToRightMinima ω.1 :=
+        PaperLib.Equiv.Perm.leftToRightMinima ω' = PaperLib.Equiv.Perm.leftToRightMinima ω.val :=
       leftToRightMinima_replaceNonMinima hf12_tr
-    have hdom : activeDualDom ω' = activeDualDom ω.1 := by simp [activeDualDom, hmin]
-    have hcod : activeDualCod ω' = activeDualCod ω.1 := activeDualCod_replaceNonMinima hf12_tr
-    have hboard : dualBoard ω' = dualBoard ω.1 := by
+    have hdom : activeDualDom ω' = activeDualDom ω.val := by simp [activeDualDom, hmin]
+    have hcod : activeDualCod ω' = activeDualCod ω.val := activeDualCod_replaceNonMinima hf12_tr
+    have hboard : dualBoard ω' = dualBoard ω.val := by
       funext a b; exact congrFun (congrFun (hasLowerLeftPoint_replaceNonMinima hf12_tr) _) _
     let hF' := isFerrersBoard_dualBoard ω'
     let hg' : ∃ g, IsBoardTransversal (dualBoard ω') g :=
@@ -742,30 +752,30 @@ noncomputable def avoids123Equiv132 (n : ℕ) :
       (isBoardTransversal_uniqueAvoids21InBoard hF' hg')
     have hc_av := avoids21InBoard_castDualEquiv hdom hcod hboard
       (avoids21InBoard_uniqueAvoids21InBoard hF' hg')
-    have hw_av : Avoids21InBoard (dualBoard ω.1) (activeDualEquiv ω.1) :=
-      (avoidsPattern_perm132_replaceNonMinima_iff (isBoardTransversal_activeDualEquiv ω.1)).mp
-        (by rw [replaceNonMinima_activeDualEquiv]; exact ω.2)
-    have heq_f : cEq = activeDualEquiv ω.1 :=
+    have hw_av : Avoids21InBoard (dualBoard ω.val) (activeDualEquiv ω.val) :=
+      (avoidsPattern_perm132_replaceNonMinima_iff (isBoardTransversal_activeDualEquiv ω.val)).mp
+        (by rw [replaceNonMinima_activeDualEquiv]; exact ω.property)
+    have heq_f : cEq = activeDualEquiv ω.val :=
       (eq_uniqueAvoids21InBoard hF hg hc_tr hc_av).trans
-        (eq_uniqueAvoids21InBoard hF hg (isBoardTransversal_activeDualEquiv ω.1) hw_av).symm
+        (eq_uniqueAvoids21InBoard hF hg (isBoardTransversal_activeDualEquiv ω.val) hw_av).symm
     exact (replaceNonMinima_castDualEquiv hmin
-      (fun x hx ↦ replaceNonMinima_apply_mem ω.1 _ (by rwa [← hmin])) hcod f21').trans
-        ((congrArg (replaceNonMinima ω.1) heq_f).trans (replaceNonMinima_activeDualEquiv ω.1)))
+      (fun x hx ↦ replaceNonMinima_apply_mem ω.val _ (by rwa [← hmin])) hcod f21').trans
+        ((congrArg (replaceNonMinima ω.val) heq_f).trans (replaceNonMinima_activeDualEquiv ω.val)))
 
 /-- `avoids123Equiv132` preserves the finset of left-to-right minima. -/
 @[simp] theorem leftToRightMinima_avoids123Equiv132 {n : ℕ}
     (ω : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123}) :
-    PaperLib.Equiv.Perm.leftToRightMinima (avoids123Equiv132 n ω).1 =
-      PaperLib.Equiv.Perm.leftToRightMinima ω.1 :=
+    PaperLib.Equiv.Perm.leftToRightMinima (avoids123Equiv132 n ω).val =
+      PaperLib.Equiv.Perm.leftToRightMinima ω.val :=
   leftToRightMinima_replaceNonMinima (isBoardTransversal_uniqueAvoids21InBoard
-    (isFerrersBoard_dualBoard ω.1)
-    ⟨activeDualEquiv ω.1, isBoardTransversal_activeDualEquiv ω.1⟩)
+    (isFerrersBoard_dualBoard ω.val)
+    ⟨activeDualEquiv ω.val, isBoardTransversal_activeDualEquiv ω.val⟩)
 
 /-- `avoids123Equiv132` fixes the value of `ω` at every left-to-right minimum. -/
 theorem avoids123Equiv132_apply_of_mem_leftToRightMinima {n : ℕ}
     (ω : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123})
-    {i : Fin n} (hi : i ∈ PaperLib.Equiv.Perm.leftToRightMinima ω.1) :
-    (avoids123Equiv132 n ω).1 i = ω.1 i := replaceNonMinima_apply_mem ω.1 _ hi
+    {i : Fin n} (hi : i ∈ PaperLib.Equiv.Perm.leftToRightMinima ω.val) :
+    (avoids123Equiv132 n ω).val i = ω.val i := replaceNonMinima_apply_mem ω.val _ hi
 
 end SimionSchmidt
 end Equiv.Perm
@@ -868,7 +878,7 @@ theorem stanleyWilf_witnesses :
     perm213.stanleyWilfLimit = 4 ∧
     Fintype.card {ω : Equiv.Perm (Fin 3) // ω.AvoidsPattern perm132} = 5 ∧
     PaperLib.Equiv.Perm.leftToRightMinima
-        (Equiv.Perm.avoids123Equiv132 3 ⟨Fin.revPerm, by decide⟩).1 =
+        (Equiv.Perm.avoids123Equiv132 3 ⟨Fin.revPerm, by decide⟩).val =
       PaperLib.Equiv.Perm.leftToRightMinima (Fin.revPerm : Equiv.Perm (Fin 3)) := by
   refine ⟨stanleyWilfLimit_perm1, stanleyWilfLimit_perm12, stanleyWilfLimit_perm21,
     stanleyWilfLimit_eq_four_of_size_eq_three rfl,

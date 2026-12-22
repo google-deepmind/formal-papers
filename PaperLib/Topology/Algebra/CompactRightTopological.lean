@@ -52,6 +52,11 @@ affine right topological semigroups:
   Kennedy's lemma.
 - `Semigroup.exists_nontrivial_compactRightTopological_witnesses`: `[Nontrivial]` positive and
   negative witnesses.
+
+## References
+
+* Thomas Sinclair, *A short proof of the existence of the injective envelope of an operator
+  space*, arXiv:2507.10931 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,14 +106,14 @@ idempotents of a semigroup `S`. -/
 @[instance_reducible]
 def idempotentPartialOrder (S : Type*) [Semigroup S] :
     PartialOrder {e : S // IsIdempotentElem e} where
-  le e f := IdempotentLE e.1 f.1
-  le_refl e := IdempotentLE.refl e.2
+  le e f := IdempotentLE e.val f.val
+  le_refl e := IdempotentLE.refl e.property
   le_trans _ _ _ := IdempotentLE.trans
   le_antisymm _ _ hef hfe := Subtype.ext (IdempotentLE.antisymm hef hfe)
 
 @[simp, grind =]
 theorem idempotentPartialOrder_le_iff [Semigroup S] (e f : {e : S // IsIdempotentElem e}) :
-    @LE.le _ (idempotentPartialOrder S).toLE e f ↔ IdempotentLE e.1 f.1 := Iff.rfl
+    @LE.le _ (idempotentPartialOrder S).toLE e f ↔ IdempotentLE e.val f.val := Iff.rfl
 
 /-- An element `e : S` is a *minimal idempotent* if `e` is idempotent and every idempotent `f`
 with `IdempotentLE f e` equals `e`. -/
@@ -310,8 +315,8 @@ theorem exists_isMinimalClosedLeftIdeal_subset {I : Set S} (hI : IsLeftIdeal S I
       · exact ⟨⟨s₂, hs₂⟩, h21, Subset.rfl⟩
     have hne_inter : (⋂ s : c, (s : Set S)).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ (s : Set S)) hdir (fun s ↦ (hcF s.2).2.1.nonempty)
-        (fun s ↦ (hcF s.2).2.2.isCompact) (fun s ↦ (hcF s.2).2.2)
+        (fun s : c ↦ (s : Set S)) hdir (fun s ↦ (hcF s.property).2.1.nonempty)
+        (fun s ↦ (hcF s.property).2.2.isCompact) (fun s ↦ (hcF s.property).2.2)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(biInter_subset_of_mem hs₀).trans (hcF hs₀).1,
       ⟨by rwa [biInter_eq_iInter], fun r p hp ↦ ?_⟩,
@@ -497,8 +502,8 @@ ideal `J ⊆ S` satisfies `x * y = x` for all `x, y ∈ J`. -/
 theorem mul_eq_left_of_isMinimalLeftIdeal_affine {S : Set V} (hSne : S.Nonempty)
     (hScomp : IsCompact S) (hSconv : Convex ℝ S) [Semigroup S] [IsRightTopologicalSemigroup S]
     (hSaff : ∀ (x₁ x₂ y : S) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      ((⟨a • x₁.1 + b • x₂.1, hSconv x₁.2 x₂.2 ha hb hab⟩ : S) * y).1 =
-        a • (x₁ * y).1 + b • (x₂ * y).1)
+      ((⟨a • x₁.val + b • x₂.val, hSconv x₁.property x₂.property ha hb hab⟩ : S) * y).val =
+        a • (x₁ * y).val + b • (x₂ * y).val)
     {J : Set S} (hJ : IsMinimalLeftIdeal S J) : ∀ x ∈ J, ∀ y ∈ J, x * y = x := by
   classical
   have : Nonempty S := hSne.to_subtype
@@ -506,42 +511,42 @@ theorem mul_eq_left_of_isMinimalLeftIdeal_affine {S : Set V} (hSne : S.Nonempty)
   intro x hx y hy
   have hprin : principalLeftIdeal y = J := principalLeftIdeal_eq_of_isMinimalLeftIdeal hJ hy
   let K : Set V := Subtype.val '' J
-  have hKS : K ⊆ S := by rintro _ ⟨u, _, rfl⟩; exact u.2
+  have hKS : K ⊆ S := by rintro _ ⟨u, _, rfl⟩; exact u.property
   have hKne : K.Nonempty := hJ.nonempty.image _
-  have hKcomp : IsCompact K := (isCompact_of_isMinimalLeftIdeal hJ).image continuous_subtype_val
+  have hKcomp : IsCompact K := (isCompact_of_isMinimalLeftIdeal hJ).image continuous_subtypeVal
   have hKconv : Convex ℝ K := by
     rintro _ ⟨u₁, hu₁, rfl⟩ _ ⟨u₂, hu₂, rfl⟩ a b ha hb hab
     rcases hprin.symm ▸ hu₁ with ⟨z₁, rfl⟩
     rcases hprin.symm ▸ hu₂ with ⟨z₂, rfl⟩
-    refine ⟨⟨a • z₁.1 + b • z₂.1, hSconv z₁.2 z₂.2 ha hb hab⟩ * y,
+    refine ⟨⟨a • z₁.val + b • z₂.val, hSconv z₁.property z₂.property ha hb hab⟩ * y,
       hprin ▸ ⟨_, rfl⟩, ?_⟩
     exact hSaff z₁ z₂ y a b ha hb hab
-  let f : V → V := fun v ↦ if hv : v ∈ S then (⟨v, hv⟩ * y).1 else 0
-  have hf_val : ∀ (v : V) (hv : v ∈ S), f v = (⟨v, hv⟩ * y).1 := fun v hv ↦ by
+  let f : V → V := fun v ↦ if hv : v ∈ S then (⟨v, hv⟩ * y).val else 0
+  have hf_val : ∀ (v : V) (hv : v ∈ S), f v = (⟨v, hv⟩ * y).val := fun v hv ↦ by
     simp only [f]
     split_ifs
     rfl
   have hfK : MapsTo f K K := by
     rintro _ ⟨u, hu, rfl⟩
-    exact ⟨u * y, hJ.mul_mem u hy, (hf_val u.1 u.2).symm⟩
+    exact ⟨u * y, hJ.mul_mem u hy, (hf_val u.val u.property).symm⟩
   have hfcont : ContinuousOn f K := by
     rw [continuousOn_iff_continuous_domRestrict]
-    let φ : K → S := fun k ↦ ⟨k.1, hKS k.2⟩
+    let φ : K → S := fun k ↦ ⟨k.val, hKS k.property⟩
     have hφ : Continuous φ :=
-      Topology.IsInducing.subtypeVal.continuous_iff.2 continuous_subtype_val
-    have hmul : Continuous (fun s : S ↦ (s * y).1) :=
-      continuous_subtype_val.comp (IsRightTopologicalSemigroup.continuous_mul_right y)
-    exact (hmul.comp hφ).congr fun k ↦ (hf_val k.1 (hKS k.2)).symm
+      Topology.IsInducing.subtypeVal.continuous_iff.2 continuous_subtypeVal
+    have hmul : Continuous (fun s : S ↦ (s * y).val) :=
+      continuous_subtypeVal.comp (IsRightTopologicalSemigroup.continuous_mul_right y)
+    exact (hmul.comp hφ).congr fun k ↦ (hf_val k.val (hKS k.property)).symm
   have hfaff : ∀ u₁ ∈ K, ∀ u₂ ∈ K, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a + b = 1 →
       f (a • u₁ + b • u₂) = a • f u₁ + b • f u₂ := by
     rintro _ ⟨u₁, _, rfl⟩ _ ⟨u₂, _, rfl⟩ a b ha hb hab
-    have hmem : a • u₁.1 + b • u₂.1 ∈ S := hSconv u₁.2 u₂.2 ha hb hab
-    rw [hf_val _ hmem, hf_val u₁.1 u₁.2, hf_val u₂.1 u₂.2]
+    have hmem : a • u₁.val + b • u₂.val ∈ S := hSconv u₁.property u₂.property ha hb hab
+    rw [hf_val _ hmem, hf_val u₁.val u₁.property, hf_val u₂.val u₂.property]
     exact hSaff u₁ u₂ y a b ha hb hab
   obtain ⟨v₀, ⟨x₀, hx₀J, rfl⟩, hv₀⟩ :=
     exists_fixedPoint_of_continuousOn_affine hKne hKcomp hKconv hfK hfcont hfaff
   have hx₀_fix : x₀ * y = x₀ := Subtype.ext <|
-    (hf_val x₀.1 x₀.2).symm.trans hv₀
+    (hf_val x₀.val x₀.property).symm.trans hv₀
   let F : Set S := {z ∈ J | z * y = z}
   have hFJ : F = J := hJ.eq_of_subset (fun _ hz ↦ hz.1)
     ⟨⟨x₀, hx₀J, hx₀_fix⟩, fun s _ hz ↦ ⟨hJ.mul_mem s hz.1, by rw [mul_assoc, hz.2]⟩⟩
@@ -552,8 +557,8 @@ idempotent. -/
 theorem isIdempotentElem_of_mem_isMinimalLeftIdeal_affine {S : Set V} (hSne : S.Nonempty)
     (hScomp : IsCompact S) (hSconv : Convex ℝ S) [Semigroup S] [IsRightTopologicalSemigroup S]
     (hSaff : ∀ (x₁ x₂ y : S) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      ((⟨a • x₁.1 + b • x₂.1, hSconv x₁.2 x₂.2 ha hb hab⟩ : S) * y).1 =
-        a • (x₁ * y).1 + b • (x₂ * y).1)
+      ((⟨a • x₁.val + b • x₂.val, hSconv x₁.property x₂.property ha hb hab⟩ : S) * y).val =
+        a • (x₁ * y).val + b • (x₂ * y).val)
     {J : Set S} (hJ : IsMinimalLeftIdeal S J) {x : S} (hx : x ∈ J) : IsIdempotentElem x :=
   mul_eq_left_of_isMinimalLeftIdeal_affine hSne hScomp hSconv hSaff hJ x hx x hx
 
@@ -562,19 +567,20 @@ semigroup. -/
 theorem isLeftZeroSemigroup_of_isMinimalLeftIdeal_affine {S : Set V} (hSne : S.Nonempty)
     (hScomp : IsCompact S) (hSconv : Convex ℝ S) [Semigroup S] [IsRightTopologicalSemigroup S]
     (hSaff : ∀ (x₁ x₂ y : S) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      ((⟨a • x₁.1 + b • x₂.1, hSconv x₁.2 x₂.2 ha hb hab⟩ : S) * y).1 =
-        a • (x₁ * y).1 + b • (x₂ * y).1)
+      ((⟨a • x₁.val + b • x₂.val, hSconv x₁.property x₂.property ha hb hab⟩ : S) * y).val =
+        a • (x₁ * y).val + b • (x₂ * y).val)
     {J : Set S} (hJ : IsMinimalLeftIdeal S J) : IsLeftZeroSemigroup hJ.isLeftIdeal.toSubsemigroup :=
   fun x y ↦ Subtype.ext <|
-    mul_eq_left_of_isMinimalLeftIdeal_affine hSne hScomp hSconv hSaff hJ x.1 x.2 y.1 y.2
+    mul_eq_left_of_isMinimalLeftIdeal_affine hSne hScomp hSconv hSaff hJ x.val x.property y.val
+        y.property
 
 /-- **Marrakchi's theorem** (convex subset form): in a compact affine right topological semigroup
 `S ⊆ V`, every minimal idempotent `e : S` satisfies `e * x * e = e` for all `x : S`. -/
 theorem mul_mul_eq_self_of_isMinimalIdempotentElem_affine {S : Set V} (hSne : S.Nonempty)
     (hScomp : IsCompact S) (hSconv : Convex ℝ S) [Semigroup S] [IsRightTopologicalSemigroup S]
     (hSaff : ∀ (x₁ x₂ y : S) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      ((⟨a • x₁.1 + b • x₂.1, hSconv x₁.2 x₂.2 ha hb hab⟩ : S) * y).1 =
-        a • (x₁ * y).1 + b • (x₂ * y).1)
+      ((⟨a • x₁.val + b • x₂.val, hSconv x₁.property x₂.property ha hb hab⟩ : S) * y).val =
+        a • (x₁ * y).val + b • (x₂ * y).val)
     {e : S} (he : IsMinimalIdempotentElem e) (x : S) : e * x * e = e := by
   have : CompactSpace S := isCompact_iff_compactSpace.mp hScomp
   exact (forall_isMinimalLeftIdeal_leftZero_iff_forall_isMinimalIdempotentElem_mul_mul_eq.mp
@@ -586,9 +592,9 @@ private theorem subsemigroup_right_affine {V : Type*} [AddCommGroup V] [Module �
     [RightDistribClass V] [IsScalarTower ℝ V V] {S : Subsemigroup V}
     (hSconv : Convex ℝ (S : Set V)) (x₁ x₂ y : S) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) :
-    ((⟨a • x₁.1 + b • x₂.1, hSconv x₁.2 x₂.2 ha hb hab⟩ : S) * y).1 =
-      a • (x₁ * y).1 + b • (x₂ * y).1 := by
-  change (a • x₁.1 + b • x₂.1) * y.1 = a • (x₁.1 * y.1) + b • (x₂.1 * y.1)
+    ((⟨a • x₁.val + b • x₂.val, hSconv x₁.property x₂.property ha hb hab⟩ : S) * y).val =
+      a • (x₁ * y).val + b • (x₂ * y).val := by
+  change (a • x₁.val + b • x₂.val) * y.val = a • (x₁.val * y.val) + b • (x₂.val * y.val)
   rw [add_mul, smul_mul_assoc, smul_mul_assoc]
 
 section SubsemigroupAffine

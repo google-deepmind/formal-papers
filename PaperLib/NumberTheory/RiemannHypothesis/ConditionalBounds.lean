@@ -12,7 +12,8 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Conditional Analytic Bounds under the Riemann Hypothesis
@@ -58,6 +59,12 @@ All results are proved unconditionally under standard Lean axioms following Math
   `RiemannHypothesis.lindelofHypothesis`,
   `RiemannHypothesis.lindelofHypothesisOn_of_half_le`,
   `RiemannHypothesis.exists_norm_riemannZeta_le_of_le_half`.
+
+## References
+
+* Christopher Hughes, Solomon Lugmayer, Andrew Pearce-Crump, *The second moment of the Riemann
+  zeta function at its local extrema*, arXiv:2411.05573 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -242,11 +249,13 @@ theorem RiemannHypothesis.exists_differentiableOn_logZeta (hRH : RiemannHypothes
       div_self (Complex.exp_ne_zero _), mul_one]
     exact hL₀exp hs
   have hVU : {s : ℂ | 1 < s.re ∧ 0 < s.im} ⊆ U := fun s hs ↦ ⟨by linarith [hs.1], hs.2⟩
+  have hFd : DifferentiableOn ℂ F {s : ℂ | 1 < s.re ∧ 0 < s.im} :=
+    χ.differentiableOn_LSeries_eulerLogCoeff.mono fun _ hs ↦ hs.1
   have hLF : EqOn L F {s : ℂ | 1 < s.re ∧ 0 < s.im} :=
-    TauCeti.eqOn_of_eqOn_exp_comp (isOpen_re_gt_inter_im_gt 1)
+    ContinuousOn.eqOn_of_eqOn_exp_comp (hLd.mono hVU).continuousOn hFd.continuousOn
       ((convex_halfSpace_re_gt 1).inter (convex_halfSpace_im_gt 0)).isPreconnected
-      (hLd.mono hVU) (χ.differentiableOn_LSeries_eulerLogCoeff.mono fun s hs ↦ hs.1)
-      (hLexp.mono hVU) (fun s hs ↦ hFexp s hs.1) ⟨hp_gt1, by simp [p]⟩ (by simp [L])
+      ((hLexp.mono hVU).trans fun s hs ↦ (hFexp s hs.1).symm)
+      ⟨hp_gt1, by simp [p]⟩ (by simp [L])
   exact ⟨L, hLd, hLexp, hLF⟩
 
 /-- The canonical holomorphic branch of `log ζ` on `{s : ℂ | 1 / 2 < s.re ∧ 0 < s.im}` under
@@ -306,10 +315,9 @@ theorem RiemannHypothesis.logZeta_eq_of_eqOn_exp_comp (hRH : RiemannHypothesis) 
     (hLexp : EqOn (Complex.exp ∘ L) riemannZeta {s : ℂ | 1 / 2 < s.re ∧ 0 < s.im})
     {z₀ : ℂ} (hz₀ : z₀ ∈ {s : ℂ | 1 / 2 < s.re ∧ 0 < s.im}) (heq : L z₀ = hRH.logZeta z₀) :
     EqOn L hRH.logZeta {s : ℂ | 1 / 2 < s.re ∧ 0 < s.im} :=
-  TauCeti.eqOn_of_eqOn_exp_comp (isOpen_re_gt_inter_im_gt (1 / 2))
+  ContinuousOn.eqOn_of_eqOn_exp_comp hLd.continuousOn hRH.differentiableOn_logZeta.continuousOn
     ((convex_halfSpace_re_gt (1 / 2)).inter (convex_halfSpace_im_gt 0)).isPreconnected
-    hLd hRH.differentiableOn_logZeta hLexp
-    hRH.exists_differentiableOn_logZeta.choose_spec.2.1 hz₀ heq
+    (hLexp.trans hRH.exists_differentiableOn_logZeta.choose_spec.2.1.symm) hz₀ heq
 
 /-! ### 3. Borel–Carathéodory, Three-Circles, and Cauchy Derivative Bounds under RH -/
 

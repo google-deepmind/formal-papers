@@ -43,6 +43,12 @@ affine-subtracted DeVore–Lorentz bound on `C(unitInterval × unitInterval, ℝ
   `ContinuousMap.bivariatePeetreK2Functional_le_butzerBerens`,
   `ContinuousMap.exists_affine_bivariatePeetreK2Functional_le`,
   `ContinuousMap.exists_nontrivial_bivariateModulus_witness`.
+
+## References
+
+* Jaspreet Kaur, Meenu Goyal, Khursheed J. Ansari, *Fractional $\alpha$-Bernstein-Kantorovich
+  operators of order $\beta$: A new construction and approximation results*, arXiv:2409.17594
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -598,7 +604,8 @@ private lemma abs_steklov2D_hestenesXY_sub_le (f : C(unitInterval × unitInterva
       2774 * f.bivariateSecondModulus h := by
   let F := bivariateHestenesExtension f
   have hF : Continuous F := continuous_bivariateHestenesExtension f
-  have hmem := bivariateHestenesExtension_of_mem f (p := ((p.1 : ℝ), (p.2 : ℝ))) ⟨p.1.2, p.2.2⟩
+  have hmem := bivariateHestenesExtension_of_mem f (p :=
+      ((p.1 : ℝ), (p.2 : ℝ))) ⟨p.1.property, p.2.property⟩
   rw [← hmem]
   change |steklov2D F h (p.1, p.2) - F (p.1, p.2)| ≤ 2774 * f.bivariateSecondModulus h
   rw [steklov2D_eq F]
@@ -731,8 +738,8 @@ private lemma abs_steklov2D_hestenesXY_sub_le (f : C(unitInterval × unitInterva
       abs_le.mpr ⟨by linarith [hv1.1, hv2.1], by linarith [hv1.2, hv2.2]⟩
     have hb := abs_bivariateHestenesExtension_secondDiff_le f hh hh8
       (x := (p.1 : ℝ)) (y := (p.2 : ℝ)) (u := u1 + u2) (v := v1 + v2)
-      (by linarith [p.1.2.1]) (by linarith [p.1.2.2])
-      (by linarith [p.2.2.1]) (by linarith [p.2.2.2]) hu_abs hv_abs
+      (by linarith [p.1.property.1]) (by linarith [p.1.property.2])
+      (by linarith [p.2.property.1]) (by linarith [p.2.property.2]) hu_abs hv_abs
     dsimp [D, Gpos, Gneg, F]
     simpa only [show (p.1 : ℝ) + u1 + u2 = (p.1 : ℝ) + (u1 + u2) by ring,
       show (p.2 : ℝ) + v1 + v2 = (p.2 : ℝ) + (v1 + v2) by ring,
@@ -1118,8 +1125,8 @@ private lemma norm_sub_chord_1D_le {ψ : C(unitInterval, ℝ)} {M : ℝ}
   have hmax_le : |g x₀| ≤ M := by
     rcases le_or_gt (x₀ : ℝ) (1 / 2) with hle | hgt
     · have m0 : (0 : ℝ) ∈ unitInterval := Set.left_mem_Icc.mpr zero_le_one
-      have m1 : (0 : ℝ) + (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.2.1], by linarith⟩
-      have m2 : (0 : ℝ) + 2 * (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.2.1], by linarith⟩
+      have m1 : (0 : ℝ) + (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.property.1], by linarith⟩
+      have m2 : (0 : ℝ) + 2 * (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.property.1], by linarith⟩
       have hb := hψ 0 (x₀ : ℝ) m0 m1 m2
       have h2x : |g ⟨0 + 2 * (x₀ : ℝ), m2⟩| ≤ |g x₀| := hx₀_max (Set.mem_univ _)
       have hid : g ⟨0 + 2 * (x₀ : ℝ), m2⟩ - 2 * g x₀ + g ⟨0, m0⟩ =
@@ -1133,11 +1140,14 @@ private lemma norm_sub_chord_1D_le {ψ : C(unitInterval, ℝ)} {M : ℝ}
       linarith
     · let u : ℝ := 1 - (x₀ : ℝ)
       have m0 : 1 - 2 * u ∈ unitInterval :=
-        ⟨by dsimp [u]; linarith [x₀.2.1, x₀.2.2], by dsimp [u]; linarith [x₀.2.1, x₀.2.2]⟩
+        ⟨by dsimp [u]; linarith [x₀.property.1, x₀.property.2], by dsimp [u]; linarith
+            [x₀.property.1, x₀.property.2]⟩
       have m1 : (1 - 2 * u) + u ∈ unitInterval :=
-        ⟨by dsimp [u]; linarith [x₀.2.1, x₀.2.2], by dsimp [u]; linarith [x₀.2.1, x₀.2.2]⟩
+        ⟨by dsimp [u]; linarith [x₀.property.1, x₀.property.2], by dsimp [u]; linarith
+            [x₀.property.1, x₀.property.2]⟩
       have m2 : (1 - 2 * u) + 2 * u ∈ unitInterval :=
-        ⟨by dsimp [u]; linarith [x₀.2.1, x₀.2.2], by dsimp [u]; linarith [x₀.2.1, x₀.2.2]⟩
+        ⟨by dsimp [u]; linarith [x₀.property.1, x₀.property.2], by dsimp [u]; linarith
+            [x₀.property.1, x₀.property.2]⟩
       have hb := hψ (1 - 2 * u) u m0 m1 m2
       have h2u : |g ⟨1 - 2 * u, m0⟩| ≤ |g x₀| := hx₀_max (Set.mem_univ _)
       have hid : g ⟨(1 - 2 * u) + 2 * u, m2⟩ - 2 * g x₀ + g ⟨1 - 2 * u, m0⟩ =
@@ -1220,10 +1230,10 @@ private lemma norm_sub_bivariateAffine_le (f : C(unitInterval × unitInterval, �
       abs_le.mpr ⟨by linarith [ht0.2, ht1.1], by linarith [ht0.1, ht1.2]⟩
     have hstep : Real.sqrt (u ^ 2 + (0 : ℝ) ^ 2) ≤ 1 := by
       simpa [Real.sqrt_sq_eq_abs] using hu
-    have hy1 : (y : ℝ) + 0 ∈ unitInterval := by simp [y.2]
-    have hy2 : (y : ℝ) + 2 * 0 ∈ unitInterval := by simp [y.2]
+    have hy1 : (y : ℝ) + 0 ∈ unitInterval := by simp [y.property]
+    have hy2 : (y : ℝ) + 2 * 0 ∈ unitInterval := by simp [y.property]
     have hb := f₀.abs_bivariateSecondDiff_le (x := t) (y := y) (u := u) (v := 0)
-      ⟨ht0, y.2⟩ ⟨ht1, hy1⟩ ⟨ht2, hy2⟩ hstep
+      ⟨ht0, y.property⟩ ⟨ht1, hy1⟩ ⟨ht2, hy2⟩ hstep
     rw [hmod] at hb
     refine (le_trans (le_of_eq ?_) hb)
     congr 1
@@ -1252,9 +1262,9 @@ private lemma norm_sub_bivariateAffine_le (f : C(unitInterval × unitInterval, �
         (⟨1, Set.right_mem_Icc.mpr zero_le_one⟩ : unitInterval)) = (1, 1) := rfl
     rw [ex, e0, e1, h01, mul_zero, zero_add] at hb
     have htri := abs_sub_abs_le_abs_sub (f₀ (x, 1)) ((x : ℝ) * f₀ (1, 1))
-    rw [abs_mul, abs_of_nonneg x.2.1] at htri
+    rw [abs_mul, abs_of_nonneg x.property.1] at htri
     have hxm : (x : ℝ) * |f₀ (1, 1)| ≤ 1 * (2 * M) :=
-      mul_le_mul x.2.2 h11 (abs_nonneg _) zero_le_one
+      mul_le_mul x.property.2 h11 (abs_nonneg _) zero_le_one
     linarith
   rw [ContinuousMap.norm_le _ (by positivity)]
   rintro ⟨x, y⟩
@@ -1268,11 +1278,12 @@ private lemma norm_sub_bivariateAffine_le (f : C(unitInterval × unitInterval, �
     have hchord : |(1 - (y : ℝ)) * f₀ (x, 0) + (y : ℝ) * f₀ (x, 1)| ≤
         (1 - (y : ℝ)) * M + (y : ℝ) * (3 * M) := by
       refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr y.2.2)]
-        exact mul_le_mul_of_nonneg_left (hbot x) (sub_nonneg.mpr y.2.2)
-      · rw [abs_mul, abs_of_nonneg y.2.1]
-        exact mul_le_mul_of_nonneg_left (htop x) y.2.1
-    have hcomb : (1 - (y : ℝ)) * M + (y : ℝ) * (3 * M) ≤ 3 * M := by nlinarith [y.2.1, y.2.2]
+      · rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr y.property.2)]
+        exact mul_le_mul_of_nonneg_left (hbot x) (sub_nonneg.mpr y.property.2)
+      · rw [abs_mul, abs_of_nonneg y.property.1]
+        exact mul_le_mul_of_nonneg_left (htop x) y.property.1
+    have hcomb : (1 - (y : ℝ)) * M + (y : ℝ) * (3 * M) ≤ 3 * M := by
+        nlinarith [y.property.1, y.property.2]
     calc |f₀ (x, y)|
         = |(f₀ (x, y) - ((1 - (y : ℝ)) * f₀ (x, 0) + (y : ℝ) * f₀ (x, 1))) +
             ((1 - (y : ℝ)) * f₀ (x, 0) + (y : ℝ) * f₀ (x, 1))| := by ring_nf
@@ -1285,10 +1296,10 @@ private lemma norm_sub_bivariateAffine_le (f : C(unitInterval × unitInterval, �
       abs_le.mpr ⟨by linarith [hs0.2, hs1.1], by linarith [hs0.1, hs1.2]⟩
     have hstep : Real.sqrt ((0 : ℝ) ^ 2 + v ^ 2) ≤ 1 := by
       simpa [Real.sqrt_sq_eq_abs] using hv
-    have hx1 : (x : ℝ) + 0 ∈ unitInterval := by simp [x.2]
-    have hx2 : (x : ℝ) + 2 * 0 ∈ unitInterval := by simp [x.2]
+    have hx1 : (x : ℝ) + 0 ∈ unitInterval := by simp [x.property]
+    have hx2 : (x : ℝ) + 2 * 0 ∈ unitInterval := by simp [x.property]
     have hb := f₀.abs_bivariateSecondDiff_le (x := x) (y := s) (u := 0) (v := v)
-      ⟨x.2, hs0⟩ ⟨hx1, hs1⟩ ⟨hx2, hs2⟩ hstep
+      ⟨x.property, hs0⟩ ⟨hx1, hs1⟩ ⟨hx2, hs2⟩ hstep
     rw [hmod] at hb
     refine (le_trans (le_of_eq ?_) hb)
     congr 1
@@ -1344,47 +1355,47 @@ theorem exists_affine_bivariatePeetreK2Functional_le
       have hf_mod_nn : 0 ≤ f.bivariateSecondModulus h := f.bivariateSecondModulus_nonneg h
       have n0 : ‖restrictUnitSquare S hSC2.contDiffOn.continuousOn‖ ≤ 169 * ‖f₀‖ := by
         rw [ContinuousMap.norm_le _ (by positivity)]
-        intro q; simpa [S, Real.norm_eq_abs] using hB₀ (q.1, q.2) ⟨q.1.2, q.2.2⟩
+        intro q; simpa [S, Real.norm_eq_abs] using hB₀ (q.1, q.2) ⟨q.1.property, q.2.property⟩
       have nx : ‖restrictUnitSquare (bivariatePartialX S)
           (continuousOn_bivariatePartialX hSC2.contDiffOn)‖ ≤
           4 * (169 * ‖f₀‖) + 11096 * f.bivariateSecondModulus h / h ^ 2 := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro q
         rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-          (partial_eq_of_contDiff_two hSC2 ⟨q.1.2, q.2.2⟩).1, ← hmod₀ h]
-        exact (hB₁ (q.1, q.2) ⟨q.1.2, q.2.2⟩).1
+          (partial_eq_of_contDiff_two hSC2 ⟨q.1.property, q.2.property⟩).1, ← hmod₀ h]
+        exact (hB₁ (q.1, q.2) ⟨q.1.property, q.2.property⟩).1
       have ny : ‖restrictUnitSquare (bivariatePartialY S)
           (continuousOn_bivariatePartialY hSC2.contDiffOn)‖ ≤
           4 * (169 * ‖f₀‖) + 11096 * f.bivariateSecondModulus h / h ^ 2 := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro q
         rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-          (partial_eq_of_contDiff_two hSC2 ⟨q.1.2, q.2.2⟩).2.1, ← hmod₀ h]
-        exact (hB₁ (q.1, q.2) ⟨q.1.2, q.2.2⟩).2
+          (partial_eq_of_contDiff_two hSC2 ⟨q.1.property, q.2.property⟩).2.1, ← hmod₀ h]
+        exact (hB₁ (q.1, q.2) ⟨q.1.property, q.2.property⟩).2
       have nxx : ‖restrictUnitSquare (bivariatePartialXX S)
           (continuousOn_bivariatePartialXX hSC2.contDiffOn)‖ ≤
           11096 * f.bivariateSecondModulus h / h ^ 2 := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro q
         rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-          (partial_eq_of_contDiff_two hSC2 ⟨q.1.2, q.2.2⟩).2.2.1, ← hmod₀ h]
-        exact (hB₂ (q.1, q.2) ⟨q.1.2, q.2.2⟩).1
+          (partial_eq_of_contDiff_two hSC2 ⟨q.1.property, q.2.property⟩).2.2.1, ← hmod₀ h]
+        exact (hB₂ (q.1, q.2) ⟨q.1.property, q.2.property⟩).1
       have nxy : ‖restrictUnitSquare (bivariatePartialXY S)
           (continuousOn_bivariatePartialXY hSC2.contDiffOn)‖ ≤
           11096 * f.bivariateSecondModulus h / h ^ 2 := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro q
         rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-          (partial_eq_of_contDiff_two hSC2 ⟨q.1.2, q.2.2⟩).2.2.2.1, ← hmod₀ h]
-        exact (hB₂ (q.1, q.2) ⟨q.1.2, q.2.2⟩).2.1
+          (partial_eq_of_contDiff_two hSC2 ⟨q.1.property, q.2.property⟩).2.2.2.1, ← hmod₀ h]
+        exact (hB₂ (q.1, q.2) ⟨q.1.property, q.2.property⟩).2.1
       have nyy : ‖restrictUnitSquare (bivariatePartialYY S)
           (continuousOn_bivariatePartialYY hSC2.contDiffOn)‖ ≤
           11096 * f.bivariateSecondModulus h / h ^ 2 := by
         rw [ContinuousMap.norm_le _ (by positivity)]
         intro q
         rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-          (partial_eq_of_contDiff_two hSC2 ⟨q.1.2, q.2.2⟩).2.2.2.2, ← hmod₀ h]
-        exact (hB₂ (q.1, q.2) ⟨q.1.2, q.2.2⟩).2.2
+          (partial_eq_of_contDiff_two hSC2 ⟨q.1.property, q.2.property⟩).2.2.2.2, ← hmod₀ h]
+        exact (hB₂ (q.1, q.2) ⟨q.1.property, q.2.property⟩).2.2
       calc bivariateC2Norm S hSC2.contDiffOn
           = ‖restrictUnitSquare S hSC2.contDiffOn.continuousOn‖ +
               ‖restrictUnitSquare (bivariatePartialX S)
@@ -1415,9 +1426,7 @@ theorem exists_affine_bivariatePeetreK2Functional_le
         _ = (h + 1) ^ 2 * f.bivariateSecondModulus h := h1
         _ ≤ 2 * f.bivariateSecondModulus h :=
             mul_le_mul_of_nonneg_right h2 (f.bivariateSecondModulus_nonneg h)
-    have hterm :
-        δ * bivariateC2Norm S hSC2.contDiffOn ≤
-          67648 * f.bivariateSecondModulus h := by
+    have hterm : δ * bivariateC2Norm S hSC2.contDiffOn ≤ 67648 * f.bivariateSecondModulus h := by
       rw [← hh_sq]
       calc h ^ 2 * bivariateC2Norm S hSC2.contDiffOn
           ≤ h ^ 2 * (1521 * ‖f₀‖ + 55480 * f.bivariateSecondModulus h / h ^ 2) :=
@@ -1425,11 +1434,9 @@ theorem exists_affine_bivariatePeetreK2Functional_le
         _ = 1521 * (h ^ 2 * ‖f₀‖) + 55480 * f.bivariateSecondModulus h := by
             field_simp [hh.ne']
         _ ≤ 1521 * (4 * (h ^ 2 * f.bivariateSecondModulus 1)) +
-            55480 * f.bivariateSecondModulus h := by
-            nlinarith [sq_nonneg h, hf₀_norm]
+            55480 * f.bivariateSecondModulus h := by nlinarith [sq_nonneg h, hf₀_norm]
         _ ≤ 1521 * (4 * (2 * f.bivariateSecondModulus h)) +
-            55480 * f.bivariateSecondModulus h := by
-            nlinarith
+            55480 * f.bivariateSecondModulus h := by nlinarith
         _ = 67648 * f.bivariateSecondModulus h := by ring
     linarith
   · have hgt : 1 / 8 < h := not_le.mp hh8
@@ -1468,9 +1475,7 @@ theorem exists_nontrivial_bivariateModulus_witness :
     have hb := (⟨fun p : unitInterval × unitInterval ↦ (p.1 : ℝ) ^ 2,
       by fun_prop⟩ : C(unitInterval × unitInterval, ℝ)).abs_bivariateSecondDiff_le
       (x := 0) (y := 0) (u := 1 / 4) (v := 0) ⟨h0, h0⟩ ⟨h1, hy1⟩ ⟨h2, hy2⟩ hstep
-    simp only [ContinuousMap.coe_mk] at hb
-    norm_num at hb
-    linarith
+    simp only [ContinuousMap.coe_mk] at hb; norm_num at hb; linarith
   · have hb :=
       (0 : C(unitInterval × unitInterval, ℝ)).bivariatePeetreK2Functional_le_butzerBerens hδ
     have h0mod : (0 : C(unitInterval × unitInterval, ℝ)).bivariateSecondModulus (Real.sqrt δ) =

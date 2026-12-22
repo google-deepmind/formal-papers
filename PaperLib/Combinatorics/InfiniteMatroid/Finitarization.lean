@@ -59,6 +59,11 @@ finitary, and nearly cofinitary matroids:
   `Matroid.exists_finitary_not_nearlyCofinitary`,
   `Matroid.exists_cofinitary_not_nearlyFinitary`: standard Lean axioms separation witnesses on `ℕ`
   and `ℕ × ℕ`.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

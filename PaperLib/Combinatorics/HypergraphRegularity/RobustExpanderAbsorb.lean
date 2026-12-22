@@ -109,7 +109,7 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
    η₀ * (Fintype.card V : ℝ) ≤ (D.inDegree v : ℝ))
   (W : Finset V) (hW : (#W : ℝ) ≤ (ν / 8) * (Fintype.card V : ℝ)) :
   let V' : Finset V := univ \ W
-  let D' : Digraph ↥V' := ⟨fun u v ↦ D.Adj u.1 v.1⟩
+  let D' : Digraph ↥V' := ⟨fun u v ↦ D.Adj u.val v.val⟩
   (1 / 2) * (Fintype.card V : ℝ) ≤ (Fintype.card ↥V' : ℝ) ∧
   (Fintype.card ↥V' : ℝ) ≤ (Fintype.card V : ℝ) ∧
   D'.IsLoopless ∧
@@ -136,7 +136,7 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
   have h1 : (ν / 8) * (n : ℝ) ≤ (1 / 2) * (n : ℝ) :=
    mul_le_mul_of_nonneg_right hj (Nat.cast_nonneg _)
   linarith
- refine ⟨h6, h3, fun v hv ↦ hp v.1 hv, ?_, ?_⟩
+ refine ⟨h6, h3, fun v hv ↦ hp v.val hv, ?_, ?_⟩
  ·intro S' hlow' hhigh'
   let S : Finset V := S'.image Subtype.val
   have h4 : #S = #S' := card_image_of_injective S' Subtype.val_injective
@@ -191,9 +191,9 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
   linarith [show ν * (n : ℝ) - (ν / 8) * (n : ℝ) = (7 * ν / 8) * (n : ℝ) by ring]
  ·intro v
   have h7 : ∀ (P : V → Prop) [DecidablePred P],
-    #(univ.filter P) ≤ #(univ.filter fun w : ↥V' ↦ P w.1) + #W := by
+    #(univ.filter P) ≤ #(univ.filter fun w : ↥V' ↦ P w.val) + #W := by
    intro P _
-   have hh : univ.filter P ⊆ (univ.filter fun w : ↥V' ↦ P w.1).image Subtype.val ∪ W := by
+   have hh : univ.filter P ⊆ (univ.filter fun w : ↥V' ↦ P w.val).image Subtype.val ∪ W := by
     intro w hw
     by_cases h8 : w ∈ W
     ·exact mem_union_right _ h8
@@ -201,17 +201,17 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
       mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hw).2⟩, rfl⟩)
    exact (card_le_card hh).trans
     ((card_union_le _ _).trans (Nat.add_le_add_right card_image_le _))
-  have hn : (D.outDegree v.1 : ℝ) ≤ (D'.outDegree v : ℝ) + (#W : ℝ) := by
+  have hn : (D.outDegree v.val : ℝ) ≤ (D'.outDegree v : ℝ) + (#W : ℝ) := by
    rw [D.outDegree_eq_card_filter, D'.outDegree_eq_card_filter]
-   exact_mod_cast h7 (D.Adj v.1)
-  have hm : (D.inDegree v.1 : ℝ) ≤ (D'.inDegree v : ℝ) + (#W : ℝ) := by
+   exact_mod_cast h7 (D.Adj v.val)
+  have hm : (D.inDegree v.val : ℝ) ≤ (D'.inDegree v : ℝ) + (#W : ℝ) := by
    rw [D.inDegree_eq_card_filter, D'.inDegree_eq_card_filter]
-   exact_mod_cast h7 (D.Adj · v.1)
+   exact_mod_cast h7 (D.Adj · v.val)
   have hq : ((7 / 8) * η₀) * (Fintype.card ↥V' : ℝ) ≤ η₀ * (n : ℝ) - (ν / 8) * (n : ℝ) := by
    have := mul_le_mul_of_nonneg_left h3 (show 0 ≤ (7 / 8) * η₀ by linarith)
    have := mul_le_mul_of_nonneg_right (show ν / 8 ≤ η₀ / 8 by linarith) (Nat.cast_nonneg n)
    linarith
-  exact ⟨by linarith [(he v.1).1], by linarith [(he v.1).2]⟩
+  exact ⟨by linarith [(he v.val).1], by linarith [(he v.val).2]⟩
 
 private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
   (D : Digraph V) {β : ℝ} {L_res : ℕ} (hL : 1 ≤ L_res)
@@ -532,7 +532,7 @@ theorem exists_hamilton_cycle_of_robust_out_expander.{u} {η : ℝ} (hη : 0 < �
    exact_mod_cast card_union_le v1.toFinset R
   linarith
  let V' : Finset V := univ \ W
- let D' : Digraph ↥V' := ⟨fun u v ↦ D.Adj u.1 v.1⟩
+ let D' : Digraph ↥V' := ⟨fun u v ↦ D.Adj u.val v.val⟩
  obtain ⟨hB, hC, hc, hb, ha⟩ := l2 D hν0 hντ h7 h6 hloop h5 h4 W hD
  have he : v3 ≤ Fintype.card ↥V' := by
   have h1 : (v3 : ℝ) ≤ (1 / 2) * (n : ℝ) := by
@@ -553,7 +553,7 @@ theorem exists_hamilton_cycle_of_robust_out_expander.{u} {η : ℝ} (hη : 0 < �
    simp only [List.getElem_map]
    exact h3 i hi
   ·obtain ⟨u, _, rfl⟩ := List.mem_map.mp hv
-   have h9 : u.1 ∉ W := (mem_sdiff.mp u.2).2
+   have h9 : u.val ∉ W := (mem_sdiff.mp u.property).2
    exact ⟨fun h ↦ h9 (mem_union_left _ h), fun h ↦ h9 (mem_union_right _ h)⟩
  have hw : Ps.Pairwise fun p q ↦ ∀ v, v ∈ p → v ∉ q := by
   rw [List.pairwise_map]

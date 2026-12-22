@@ -21,6 +21,8 @@ order-preserving Kakutani linear isometry equivalence
 - J. Lindenstrauss, *Extension of compact operators*, Mem. Amer. Math. Soc. **48** (1964).
 - H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer, 1974.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,12 +100,12 @@ instance : LocallyCompactSpace A.StoneSpace :=
 
 /-- The canonical clopen subset of `A.StoneSpace` associated to a component `p : A.Comp`. -/
 @[expose] def DualAMSpace.clopen (p : A.Comp) : Set A.StoneSpace :=
-  { φ | φ.1 p = true }
+  { φ | φ.val p = true }
 
 lemma DualAMSpace.isClopen_clopen (p : A.Comp) : IsClopen (A.clopen p) := by
-  have hcont : Continuous (fun φ : A.StoneSpace ↦ φ.1 p) :=
-    (continuous_apply p).comp continuous_subtype_val
-  have heq : A.clopen p = (fun φ : A.StoneSpace ↦ φ.1 p) ⁻¹' {true} := rfl
+  have hcont : Continuous (fun φ : A.StoneSpace ↦ φ.val p) :=
+    (continuous_apply p).comp continuous_subtypeVal
+  have heq : A.clopen p = (fun φ : A.StoneSpace ↦ φ.val p) ⁻¹' {true} := rfl
   rw [heq]
   exact (isClopen_discrete {true}).preimage hcont
 
@@ -116,46 +118,46 @@ lemma DualAMSpace.isClosed_clopen (p : A.Comp) : IsClosed (A.clopen p) :=
 @[simp]
 lemma DualAMSpace.clopen_zero : A.clopen A.compZero = ∅ := by
   ext φ
-  simp [DualAMSpace.clopen, φ.2.1]
+  simp [DualAMSpace.clopen, φ.property.1]
 
 @[simp]
 lemma DualAMSpace.clopen_unit : A.clopen A.compUnit = univ := by
   ext φ
-  simp [DualAMSpace.clopen, φ.2.2.1]
+  simp [DualAMSpace.clopen, φ.property.2.1]
 
 lemma DualAMSpace.clopen_inf (p q : A.Comp) :
     A.clopen (A.compInf p q) = A.clopen p ∩ A.clopen q := by
   ext φ
-  simp [DualAMSpace.clopen, φ.2.2.2.1]
+  simp [DualAMSpace.clopen, φ.property.2.2.1]
 
 lemma DualAMSpace.clopen_compl (p : A.Comp) : A.clopen (A.compCompl p) = (A.clopen p)ᶜ := by
   ext φ
-  simp [DualAMSpace.clopen, φ.2.2.2.2]
+  simp [DualAMSpace.clopen, φ.property.2.2.2]
 
 lemma DualAMSpace.clopen_sup (p q : A.Comp) :
     A.clopen (A.compSup p q) = A.clopen p ∪ A.clopen q := by
   have hdeMorgan : A.compSup p q = A.compCompl (A.compInf (A.compCompl p) (A.compCompl q)) := by
     apply Subtype.ext
-    change A.sup p.1 q.1 = A.unit - A.inf (A.unit - p.1) (A.unit - q.1)
+    change A.sup p.val q.val = A.unit - A.inf (A.unit - p.val) (A.unit - q.val)
     rw [sub_eq_add_neg, A.neg_inf, ← A.add_sup]
-    have h1 : A.unit + -(A.unit - p.1) = p.1 := by module
-    have h2 : A.unit + -(A.unit - q.1) = q.1 := by module
+    have h1 : A.unit + -(A.unit - p.val) = p.val := by module
+    have h2 : A.unit + -(A.unit - q.val) = q.val := by module
     rw [h1, h2]
   rw [hdeMorgan, A.clopen_compl, A.clopen_inf, A.clopen_compl, A.clopen_compl, compl_inter,
     compl_compl, compl_compl]
 
 lemma DualAMSpace.stoneSpace_apply_sup (φ : A.StoneSpace) (p q : A.Comp) :
-    φ.1 (A.compSup p q) = (φ.1 p || φ.1 q) := by
+    φ.val (A.compSup p q) = (φ.val p || φ.val q) := by
   have h := Set.ext_iff.mp (A.clopen_sup p q) φ
   simp only [DualAMSpace.clopen, mem_ofPred_eq, mem_union] at h
-  cases hp : φ.1 p <;> cases hq : φ.1 q <;> simp_all
+  cases hp : φ.val p <;> cases hq : φ.val q <;> simp_all
 
-lemma DualAMSpace.stoneSpace_mono (φ : A.StoneSpace) {p q : A.Comp} (hpq : A.le p.1 q.1)
-    (hp : φ.1 p = true) : φ.1 q = true := by
+lemma DualAMSpace.stoneSpace_mono (φ : A.StoneSpace) {p q : A.Comp} (hpq : A.le p.val q.val)
+    (hp : φ.val p = true) : φ.val q = true := by
   have hinf : A.compInf p q = p := Subtype.ext (A.inf_eq_left hpq)
-  have h := φ.2.2.2.1 p q
+  have h := φ.property.2.2.1 p q
   rw [hinf, hp] at h
-  cases hq : φ.1 q
+  cases hq : φ.val q
   · rw [hq] at h; cases h
   · rfl
 
@@ -166,9 +168,9 @@ lemma DualAMSpace.exists_clopen_subset_of_isOpen {U : Set A.StoneSpace} (hU : Is
     ∃ p : A.Comp, φ ∈ A.clopen p ∧ A.clopen p ⊆ U := by
   obtain ⟨V, hVopen, rfl⟩ := isOpen_induced_iff.mp hU
   rw [isOpen_pi_iff] at hVopen
-  obtain ⟨I, u, hu_open, hIu⟩ := hVopen φ.1 hφ
+  obtain ⟨I, u, hu_open, hIu⟩ := hVopen φ.val hφ
   classical
-  let q (p : A.Comp) : A.Comp := if φ.1 p = true then p else A.compCompl p
+  let q (p : A.Comp) : A.Comp := if φ.val p = true then p else A.compCompl p
   have hex_r : ∀ (s : Finset A.Comp),
       ∃ r : A.Comp, ∀ ψ : A.StoneSpace, ψ ∈ A.clopen r ↔ ∀ p ∈ s, ψ ∈ A.clopen (q p) := by
     intro s
@@ -184,34 +186,34 @@ lemma DualAMSpace.exists_clopen_subset_of_isOpen {U : Set A.StoneSpace} (hU : Is
   · dsimp only [q]
     split_ifs with h
     · exact h
-    · simp only [DualAMSpace.clopen, mem_ofPred_eq, φ.2.2.2.2]
-      cases hval : φ.1 p
+    · simp only [DualAMSpace.clopen, mem_ofPred_eq, φ.property.2.2.2]
+      cases hval : φ.val p
       · rfl
       · exact (h hval).elim
   · refine hIu ?_
     intro p hpI
     have hψp := (hr_mem ψ).mp hψ p hpI
-    have heq : ψ.1 p = φ.1 p := by
+    have heq : ψ.val p = φ.val p := by
       dsimp only [q] at hψp
       split_ifs at hψp with h
       · exact hψp.trans h.symm
-      · simp only [DualAMSpace.clopen, mem_ofPred_eq, ψ.2.2.2.2] at hψp
-        cases hφv : φ.1 p
-        · cases hψv : ψ.1 p <;> simp_all
+      · simp only [DualAMSpace.clopen, mem_ofPred_eq, ψ.property.2.2.2] at hψp
+        cases hφv : φ.val p
+        · cases hψv : ψ.val p <;> simp_all
         · exact (h hφv).elim
     rw [heq]
     exact (hu_open p hpI).2
 
 /-- **Stone ultrafilter nonemptiness**: every nonzero component `p : A.Comp` has a nonempty clopen
 set `A.clopen p` in `A.StoneSpace`. -/
-lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).Nonempty := by
+lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.val ≠ 0) : (A.clopen p).Nonempty := by
   let IsProperFilter (F : Set A.Comp) : Prop :=
     A.compZero ∉ F ∧ p ∈ F ∧
-    (∀ q r : A.Comp, q ∈ F → A.le q.1 r.1 → r ∈ F) ∧
+    (∀ q r : A.Comp, q ∈ F → A.le q.val r.val → r ∈ F) ∧
     (∀ q r : A.Comp, q ∈ F → r ∈ F → A.compInf q r ∈ F)
-  let F₀ : Set A.Comp := { q | A.le p.1 q.1 }
+  let F₀ : Set A.Comp := { q | A.le p.val q.val }
   have hF₀ : IsProperFilter F₀ := by
-    refine ⟨fun h ↦ hp (A.le_antisymm h p.2.1), A.le_refl p.1,
+    refine ⟨fun h ↦ hp (A.le_antisymm h p.property.1), A.le_refl p.val,
       fun q r hq hqr ↦ A.le_trans hq hqr, fun q r hq hr ↦ A.le_inf hq hr⟩
   have hchain : ∀ c ⊆ { F | IsProperFilter F }, IsChain (· ⊆ ·) c → c.Nonempty →
       ∃ ub ∈ { F | IsProperFilter F }, ∀ F ∈ c, F ⊆ ub := by
@@ -228,7 +230,7 @@ lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).N
       · exact mem_sUnion.mpr ⟨Fq, hFqc, (hc hFqc).2.2.2 q r hqF (hrq hrF)⟩
   obtain ⟨U, hF₀U, hUmax⟩ := zorn_subset_nonempty { F | IsProperFilter F } hchain F₀ hF₀
   have hU : IsProperFilter U := hUmax.prop
-  have hU_unit : A.compUnit ∈ U := hU.2.2.1 p A.compUnit hU.2.1 p.2.2.1
+  have hU_unit : A.compUnit ∈ U := hU.2.2.1 p A.compUnit hU.2.1 p.property.2.1
   have hU_total : ∀ q : A.Comp, q ∈ U ∨ A.compCompl q ∈ U := by
     intro q
     by_contra hneither
@@ -237,20 +239,20 @@ lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).N
       intro r hrU
       by_contra hno
       push Not at hno
-      let U' : Set A.Comp := { t | ∃ s ∈ U, A.le (A.compInf r s).1 t.1 }
-      have hU_sub : U ⊆ U' := fun s hs ↦ ⟨s, hs, A.inf_le_right r.1 s.1⟩
-      have hr_mem : r ∈ U' := ⟨A.compUnit, hU_unit, A.inf_le_left r.1 A.unit⟩
+      let U' : Set A.Comp := { t | ∃ s ∈ U, A.le (A.compInf r s).val t.val }
+      have hU_sub : U ⊆ U' := fun s hs ↦ ⟨s, hs, A.inf_le_right r.val s.val⟩
+      have hr_mem : r ∈ U' := ⟨A.compUnit, hU_unit, A.inf_le_left r.val A.unit⟩
       have hU'_prop : IsProperFilter U' := by
         refine ⟨?_, hU_sub hU.2.1, ?_, ?_⟩
         · rintro ⟨s, hsU, hle0⟩
-          exact hno s hsU (Subtype.ext (A.le_antisymm hle0 (A.compInf r s).2.1))
+          exact hno s hsU (Subtype.ext (A.le_antisymm hle0 (A.compInf r s).property.1))
         · rintro a b ⟨s, hsU, hsa⟩ hab
           exact ⟨s, hsU, A.le_trans hsa hab⟩
         · rintro a b ⟨s₁, hs₁, h1⟩ ⟨s₂, hs₂, h2⟩
           refine ⟨A.compInf s₁ s₂, hU.2.2.2 s₁ s₂ hs₁ hs₂, ?_⟩
           refine A.le_inf ?_ ?_
-          · exact A.le_trans (A.inf_mono (A.le_refl r.1) (A.inf_le_left s₁.1 s₂.1)) h1
-          · exact A.le_trans (A.inf_mono (A.le_refl r.1) (A.inf_le_right s₁.1 s₂.1)) h2
+          · exact A.le_trans (A.inf_mono (A.le_refl r.val) (A.inf_le_left s₁.val s₂.val)) h1
+          · exact A.le_trans (A.inf_mono (A.le_refl r.val) (A.inf_le_right s₁.val s₂.val)) h2
       have heq : U = U' := hUmax.eq_of_subset hU'_prop hU_sub
       exact hrU (heq ▸ hr_mem)
     obtain ⟨s₁, hs₁U, hqs₁⟩ := hkill q hneither.1
@@ -259,26 +261,26 @@ lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).N
     have hsU : s ∈ U := hU.2.2.2 s₁ s₂ hs₁U hs₂U
     have hs0 : s = A.compZero := by
       apply Subtype.ext
-      change s.1 = 0
-      have h1 : A.inf s.1 q.1 = 0 := by
-        refine A.le_antisymm ?_ (A.le_inf s.2.1 q.2.1)
-        have hle := A.inf_mono (A.inf_le_left s₁.1 s₂.1) (A.le_refl q.1)
-        rw [A.inf_comm s₁.1 q.1] at hle
-        have hqs₁' : A.inf q.1 s₁.1 = 0 := congrArg Subtype.val hqs₁
+      change s.val = 0
+      have h1 : A.inf s.val q.val = 0 := by
+        refine A.le_antisymm ?_ (A.le_inf s.property.1 q.property.1)
+        have hle := A.inf_mono (A.inf_le_left s₁.val s₂.val) (A.le_refl q.val)
+        rw [A.inf_comm s₁.val q.val] at hle
+        have hqs₁' : A.inf q.val s₁.val = 0 := congrArg Subtype.val hqs₁
         exact A.le_trans hle (by rw [hqs₁']; exact A.le_refl 0)
-      have h2 : A.inf s.1 (A.unit - q.1) = 0 := by
-        refine A.le_antisymm ?_ (A.le_inf s.2.1 (A.compCompl q).2.1)
-        have hle := A.inf_mono (A.inf_le_right s₁.1 s₂.1) (A.le_refl (A.unit - q.1))
-        rw [A.inf_comm s₂.1 (A.unit - q.1)] at hle
-        have hqs₂' : A.inf (A.unit - q.1) s₂.1 = 0 := congrArg Subtype.val hqs₂
+      have h2 : A.inf s.val (A.unit - q.val) = 0 := by
+        refine A.le_antisymm ?_ (A.le_inf s.property.1 (A.compCompl q).property.1)
+        have hle := A.inf_mono (A.inf_le_right s₁.val s₂.val) (A.le_refl (A.unit - q.val))
+        rw [A.inf_comm s₂.val (A.unit - q.val)] at hle
+        have hqs₂' : A.inf (A.unit - q.val) s₂.val = 0 := congrArg Subtype.val hqs₂
         exact A.le_trans hle (by rw [hqs₂']; exact A.le_refl 0)
-      have hsup_q : A.sup q.1 (A.unit - q.1) = A.unit := by
-        have h := A.sup_add_inf q.1 (A.unit - q.1)
-        rw [q.2.2.2, add_zero, add_sub_cancel] at h
+      have hsup_q : A.sup q.val (A.unit - q.val) = A.unit := by
+        have h := A.sup_add_inf q.val (A.unit - q.val)
+        rw [q.property.2.2, add_zero, add_sub_cancel] at h
         exact h
-      calc s.1 = A.inf s.1 A.unit := (A.inf_eq_left s.2.2.1).symm
-        _ = A.inf s.1 (A.sup q.1 (A.unit - q.1)) := by rw [hsup_q]
-        _ = A.sup (A.inf s.1 q.1) (A.inf s.1 (A.unit - q.1)) := A.inf_sup_distrib _ _ _
+      calc s.val = A.inf s.val A.unit := (A.inf_eq_left s.property.2.1).symm
+        _ = A.inf s.val (A.sup q.val (A.unit - q.val)) := by rw [hsup_q]
+        _ = A.sup (A.inf s.val q.val) (A.inf s.val (A.unit - q.val)) := A.inf_sup_distrib _ _ _
         _ = A.sup 0 0 := by rw [h1, h2]
         _ = 0 := A.sup_self 0
     exact hU.1 (hs0 ▸ hsU)
@@ -292,11 +294,11 @@ lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).N
     by_cases hq : q ∈ U <;> by_cases hr : r ∈ U
     · simp [hq, hr, hU.2.2.2 q r hq hr]
     · simp only [hq, hr, decide_true, decide_false, Bool.and_false, decide_eq_false_iff_not]
-      intro hqr; exact hr (hU.2.2.1 _ _ hqr (A.inf_le_right q.1 r.1))
+      intro hqr; exact hr (hU.2.2.1 _ _ hqr (A.inf_le_right q.val r.val))
     · simp only [hq, hr, decide_false, decide_true, Bool.false_and, decide_eq_false_iff_not]
-      intro hqr; exact hq (hU.2.2.1 _ _ hqr (A.inf_le_left q.1 r.1))
+      intro hqr; exact hq (hU.2.2.1 _ _ hqr (A.inf_le_left q.val r.val))
     · simp only [hq, hr, decide_false, Bool.false_and, decide_eq_false_iff_not]
-      intro hqr; exact hq (hU.2.2.1 _ _ hqr (A.inf_le_left q.1 r.1))
+      intro hqr; exact hq (hU.2.2.1 _ _ hqr (A.inf_le_left q.val r.val))
   have hφcompl : ∀ q : A.Comp, φ (A.compCompl q) = !(φ q) := by
     intro q
     simp only [φ]
@@ -304,7 +306,7 @@ lemma DualAMSpace.clopen_nonempty {p : A.Comp} (hp : p.1 ≠ 0) : (A.clopen p).N
     · simp only [hq, decide_true, Bool.not_true, decide_eq_false_iff_not]
       intro hqc
       have h0 : A.compInf q (A.compCompl q) ∈ U := hU.2.2.2 q (A.compCompl q) hq hqc
-      have heq : A.compInf q (A.compCompl q) = A.compZero := Subtype.ext q.2.2.2
+      have heq : A.compInf q (A.compCompl q) = A.compZero := Subtype.ext q.property.2.2
       exact hU.1 (heq ▸ h0)
     · have hqc : A.compCompl q ∈ U := (hU_total q).resolve_left hq
       simp [hq, hqc]
@@ -316,46 +318,46 @@ section KakutaniRepresentation
 
 variable (A : DualAMSpace E)
 
-private lemma smul_comp_le_iff {p : A.Comp} (hp : p.1 ≠ 0) {s t : ℝ} :
-    A.le (s • p.1) (t • p.1) ↔ s ≤ t := by
+private lemma smul_comp_le_iff {p : A.Comp} (hp : p.val ≠ 0) {s t : ℝ} :
+    A.le (s • p.val) (t • p.val) ↔ s ≤ t := by
   constructor
   · intro h
     by_contra hgt
     push Not at hgt
     have hpos : 0 < s - t := sub_pos.mpr hgt
-    have h1 : A.le 0 ((t - s) • p.1) := by
+    have h1 : A.le 0 ((t - s) • p.val) := by
       have := A.le_iff_sub_nonneg.mp h
       rwa [← sub_smul] at this
-    have h2 : A.le ((s - t) • p.1) 0 := by
+    have h2 : A.le ((s - t) • p.val) 0 := by
       have := A.le_neg h1
       simpa only [neg_zero, ← neg_smul, neg_sub] using this
-    have h3 : A.le 0 ((s - t) • p.1) := by
-      simpa only [smul_zero] using A.le_smul hpos.le p.2.1
-    have h0 : (s - t) • p.1 = 0 := A.le_antisymm h2 h3
+    have h3 : A.le 0 ((s - t) • p.val) := by
+      simpa only [smul_zero] using A.le_smul hpos.le p.property.1
+    have h0 : (s - t) • p.val = 0 := A.le_antisymm h2 h3
     exact hp ((smul_eq_zero.mp h0).resolve_left hpos.ne')
   · intro h
     rw [A.le_iff_sub_nonneg, ← sub_smul]
-    simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr h) p.2.1
+    simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr h) p.property.1
 
 private noncomputable def stoneVal (φ : A.StoneSpace) (u : StrongDual ℝ E) : ℝ :=
-  sSup { t : ℝ | ∃ p : A.Comp, φ.1 p = true ∧ A.le (t • p.1) (A.mProj p u) }
+  sSup { t : ℝ | ∃ p : A.Comp, φ.val p = true ∧ A.le (t • p.val) (A.mProj p u) }
 
 private lemma stoneVal_nonempty (φ : A.StoneSpace) (u : StrongDual ℝ E) :
-    { t : ℝ | ∃ p : A.Comp, φ.1 p = true ∧ A.le (t • p.1) (A.mProj p u) }.Nonempty := by
-  refine ⟨-‖u‖, A.compUnit, φ.2.2.1, ?_⟩
+    { t : ℝ | ∃ p : A.Comp, φ.val p = true ∧ A.le (t • p.val) (A.mProj p u) }.Nonempty := by
+  refine ⟨-‖u‖, A.compUnit, φ.property.2.1, ?_⟩
   rw [A.mProj_unit_comp]
   exact ((A.norm_le_iff u (norm_nonneg u)).mp le_rfl).1
 
 private lemma stoneVal_bddAbove (φ : A.StoneSpace) (u : StrongDual ℝ E) :
-    BddAbove { t : ℝ | ∃ p : A.Comp, φ.1 p = true ∧ A.le (t • p.1) (A.mProj p u) } := by
+    BddAbove { t : ℝ | ∃ p : A.Comp, φ.val p = true ∧ A.le (t • p.val) (A.mProj p u) } := by
   refine ⟨‖u‖, ?_⟩
   rintro t ⟨p, hφp, hle⟩
-  have hp_ne : p.1 ≠ 0 := by
+  have hp_ne : p.val ≠ 0 := by
     intro h0
     have hp0 : p = A.compZero := Subtype.ext h0
-    rw [hp0, φ.2.1] at hφp
+    rw [hp0, φ.property.1] at hφp
     cases hφp
-  have hub : A.le (A.mProj p u) (‖u‖ • p.1) := by
+  have hub : A.le (A.mProj p u) (‖u‖ • p.val) := by
     have h1 := A.mProj_mono p ((A.norm_le_iff u (norm_nonneg u)).mp le_rfl).2
     rwa [map_smul, A.mProj_unit] at h1
   exact (smul_comp_le_iff A hp_ne).mp (A.le_trans hle hub)
@@ -371,17 +373,17 @@ private lemma stoneVal_lipschitz (φ : A.StoneSpace) (u v : StrongDual ℝ E) :
         refine le_csSup (stoneVal_bddAbove A φ v) ⟨p, hφp, ?_⟩
         have huv : A.le (u - v) (‖u - v‖ • A.unit) :=
           ((A.norm_le_iff (u - v) (norm_nonneg _)).mp le_rfl).2
-        have hmuv : A.le (A.mProj p u - A.mProj p v) (‖u - v‖ • p.1) := by
+        have hmuv : A.le (A.mProj p u - A.mProj p v) (‖u - v‖ • p.val) := by
           have := A.mProj_mono p huv
           rwa [map_sub, map_smul, A.mProj_unit] at this
-        have h1 := A.le_add_right hmuv (A.mProj p v - ‖u - v‖ • p.1)
-        have heq1 : (A.mProj p u - A.mProj p v) + (A.mProj p v - ‖u - v‖ • p.1) =
-            A.mProj p u - ‖u - v‖ • p.1 := by module
-        have heq2 : ‖u - v‖ • p.1 + (A.mProj p v - ‖u - v‖ • p.1) = A.mProj p v := by module
+        have h1 := A.le_add_right hmuv (A.mProj p v - ‖u - v‖ • p.val)
+        have heq1 : (A.mProj p u - A.mProj p v) + (A.mProj p v - ‖u - v‖ • p.val) =
+            A.mProj p u - ‖u - v‖ • p.val := by module
+        have heq2 : ‖u - v‖ • p.val + (A.mProj p v - ‖u - v‖ • p.val) = A.mProj p v := by module
         rw [heq1, heq2] at h1
-        have h2 : A.le ((t - ‖u - v‖) • p.1) (A.mProj p u - ‖u - v‖ • p.1) := by
+        have h2 : A.le ((t - ‖u - v‖) • p.val) (A.mProj p u - ‖u - v‖ • p.val) := by
           rw [sub_smul]
-          exact A.le_add_right htp (-(‖u - v‖ • p.1))
+          exact A.le_add_right htp (-(‖u - v‖ • p.val))
         exact A.le_trans h2 h1
       linarith
     linarith
@@ -393,176 +395,179 @@ private lemma stoneVal_zero (φ : A.StoneSpace) : stoneVal A φ 0 = 0 := by
   · refine csSup_le (stoneVal_nonempty A φ 0) ?_
     rintro t ⟨p, hφp, hle⟩
     rw [map_zero] at hle
-    have hp_ne : p.1 ≠ 0 := by
-      intro h0; have : p = A.compZero := Subtype.ext h0; rw [this, φ.2.1] at hφp; cases hφp
-    have h0 : A.le (t • p.1) ((0 : ℝ) • p.1) := by simpa only [zero_smul] using hle
+    have hp_ne : p.val ≠ 0 := by
+      intro h0; have : p = A.compZero := Subtype.ext h0; rw [this, φ.property.1] at hφp; cases hφp
+    have h0 : A.le (t • p.val) ((0 : ℝ) • p.val) := by simpa only [zero_smul] using hle
     exact (smul_comp_le_iff A hp_ne).mp h0
-  · refine le_csSup (stoneVal_bddAbove A φ 0) ⟨A.compUnit, φ.2.2.1, ?_⟩
+  · refine le_csSup (stoneVal_bddAbove A φ 0) ⟨A.compUnit, φ.property.2.1, ?_⟩
     rw [zero_smul, map_zero]; exact A.le_refl 0
 
 private lemma stoneVal_mProj (φ : A.StoneSpace) (q : A.Comp) (u : StrongDual ℝ E) :
-    stoneVal A φ (A.mProj q u) = if φ.1 q = true then stoneVal A φ u else 0 := by
+    stoneVal A φ (A.mProj q u) = if φ.val q = true then stoneVal A φ u else 0 := by
   split_ifs with hφq
   · refine le_antisymm ?_ ?_
     · refine csSup_le (stoneVal_nonempty A φ (A.mProj q u)) ?_
       rintro t ⟨p, hφp, hle⟩
       refine le_csSup (stoneVal_bddAbove A φ u) ⟨A.compInf p q, ?_, ?_⟩
-      · rw [φ.2.2.2.1, hφp, hφq]; rfl
+      · rw [φ.property.2.2.1, hφp, hφq]; rfl
       · have h1 := A.mProj_mono q hle
         rw [map_smul, A.mProj_apply_comp, A.mProj_comp, A.mProj_comp] at h1
-        have hinf1 : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.1 p.1)
+        have hinf1 : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.val p.val)
         have hinf2 : A.compInf (A.compInf q p) q = A.compInf p q := by
           apply Subtype.ext
-          change A.inf (A.inf q.1 p.1) q.1 = A.inf p.1 q.1
-          rw [A.inf_comm q.1 p.1, A.inf_assoc, A.inf_self]
+          change A.inf (A.inf q.val p.val) q.val = A.inf p.val q.val
+          rw [A.inf_comm q.val p.val, A.inf_assoc, A.inf_self]
         rw [hinf2] at h1
-        rwa [A.inf_comm q.1 p.1] at h1
+        rwa [A.inf_comm q.val p.val] at h1
     · refine csSup_le (stoneVal_nonempty A φ u) ?_
       rintro t ⟨p, hφp, hle⟩
       refine le_csSup (stoneVal_bddAbove A φ (A.mProj q u)) ⟨A.compInf p q, ?_, ?_⟩
-      · rw [φ.2.2.2.1, hφp, hφq]; rfl
+      · rw [φ.property.2.2.1, hφp, hφq]; rfl
       · have h1 := A.mProj_mono q hle
         rw [map_smul, A.mProj_apply_comp, A.mProj_comp] at h1
-        have hinf1 : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.1 p.1)
+        have hinf1 : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.val p.val)
         have hinf2 : A.compInf (A.compInf p q) q = A.compInf p q := by
           apply Subtype.ext
-          change A.inf (A.inf p.1 q.1) q.1 = A.inf p.1 q.1
+          change A.inf (A.inf p.val q.val) q.val = A.inf p.val q.val
           rw [A.inf_assoc, A.inf_self]
         rw [A.mProj_comp, hinf2, ← hinf1]
         exact h1
-  · have hφqc : φ.1 (A.compCompl q) = true := by
-      rw [φ.2.2.2.2]
-      cases hval : φ.1 q
+  · have hφqc : φ.val (A.compCompl q) = true := by
+      rw [φ.property.2.2.2]
+      cases hval : φ.val q
       · rfl
       · exact (hφq hval).elim
     refine le_antisymm ?_ ?_
     · refine csSup_le (stoneVal_nonempty A φ (A.mProj q u)) ?_
       rintro t ⟨p, hφp, hle⟩
       let r := A.compInf p (A.compCompl q)
-      have hφr : φ.1 r = true := by rw [φ.2.2.2.1, hφp, hφqc]; rfl
-      have hr_ne : r.1 ≠ 0 := by
-        intro h0; have : r = A.compZero := Subtype.ext h0; rw [this, φ.2.1] at hφr; cases hφr
+      have hφr : φ.val r = true := by rw [φ.property.2.2.1, hφp, hφqc]; rfl
+      have hr_ne : r.val ≠ 0 := by
+        intro h0; have : r = A.compZero := Subtype.ext h0; rw [this, φ.property.1] at hφr; cases hφr
       have h1 := A.mProj_mono (A.compCompl q) hle
       rw [map_smul, A.mProj_apply_comp, A.mProj_comp, A.mProj_comp] at h1
       have hzero : A.compInf (A.compInf (A.compCompl q) p) q = A.compZero := by
         apply Subtype.ext
-        change A.inf (A.inf (A.unit - q.1) p.1) q.1 = 0
-        rw [A.inf_comm (A.unit - q.1) p.1, A.inf_assoc, A.inf_comm (A.unit - q.1) q.1, q.2.2.2]
-        exact A.inf_eq_right p.2.1
+        change A.inf (A.inf (A.unit - q.val) p.val) q.val = 0
+        rw [A.inf_comm (A.unit - q.val) p.val, A.inf_assoc,
+          A.inf_comm (A.unit - q.val) q.val, q.property.2.2]
+        exact A.inf_eq_right p.property.1
       rw [hzero, A.mProj_zero] at h1
-      have h1' : A.le (t • r.1) ((0 : ℝ) • r.1) := by
+      have h1' : A.le (t • r.val) ((0 : ℝ) • r.val) := by
         rw [zero_smul]
-        change A.le (t • A.inf p.1 (A.unit - q.1)) 0
+        change A.le (t • A.inf p.val (A.unit - q.val)) 0
         rwa [A.inf_comm]
       exact (smul_comp_le_iff A hr_ne).mp h1'
     · refine le_csSup (stoneVal_bddAbove A φ (A.mProj q u)) ⟨A.compCompl q, hφqc, ?_⟩
-      rw [zero_smul, A.mProj_of_disjoint (by rw [A.inf_comm]; exact q.2.2.2)]
+      rw [zero_smul, A.mProj_of_disjoint (by rw [A.inf_comm]; exact q.property.2.2)]
       exact A.le_refl 0
 
 private lemma stoneVal_smul_comp (φ : A.StoneSpace) (c : ℝ) (p : A.Comp) :
-    stoneVal A φ (c • p.1) = if φ.1 p = true then c else 0 := by
-  have hm : A.mProj p (c • p.1) = c • p.1 := by
+    stoneVal A φ (c • p.val) = if φ.val p = true then c else 0 := by
+  have hm : A.mProj p (c • p.val) = c • p.val := by
     rw [map_smul, A.mProj_apply_comp, A.inf_self]
-  by_cases hφp : φ.1 p = true
+  by_cases hφp : φ.val p = true
   · simp only [hφp, ↓reduceIte]
     refine le_antisymm ?_ ?_
-    · refine csSup_le (stoneVal_nonempty A φ (c • p.1)) ?_
+    · refine csSup_le (stoneVal_nonempty A φ (c • p.val)) ?_
       rintro t ⟨q, hφq, hle⟩
       let r := A.compInf q p
-      have hφr : φ.1 r = true := by rw [φ.2.2.2.1, hφq, hφp]; rfl
-      have hr_ne : r.1 ≠ 0 := by
-        intro h0; have : r = A.compZero := Subtype.ext h0; rw [this, φ.2.1] at hφr; cases hφr
+      have hφr : φ.val r = true := by rw [φ.property.2.2.1, hφq, hφp]; rfl
+      have hr_ne : r.val ≠ 0 := by
+        intro h0; have : r = A.compZero := Subtype.ext h0; rw [this, φ.property.1] at hφr; cases hφr
       have h1 := A.mProj_mono p hle
       rw [map_smul, A.mProj_apply_comp, map_smul, map_smul, A.mProj_comp, A.mProj_apply_comp] at h1
-      have hinf1 : A.inf p.1 q.1 = r.1 := A.inf_comm p.1 q.1
-      have hinf2 : A.inf (A.compInf p q).1 p.1 = r.1 := by
-        change A.inf (A.inf p.1 q.1) p.1 = A.inf q.1 p.1
-        rw [A.inf_comm p.1 q.1, A.inf_assoc, A.inf_self]
+      have hinf1 : A.inf p.val q.val = r.val := A.inf_comm p.val q.val
+      have hinf2 : A.inf (A.compInf p q).val p.val = r.val := by
+        change A.inf (A.inf p.val q.val) p.val = A.inf q.val p.val
+        rw [A.inf_comm p.val q.val, A.inf_assoc, A.inf_self]
       rw [hinf1, hinf2] at h1
       exact (smul_comp_le_iff A hr_ne).mp h1
-    · refine le_csSup (stoneVal_bddAbove A φ (c • p.1)) ⟨p, hφp, ?_⟩
+    · refine le_csSup (stoneVal_bddAbove A φ (c • p.val)) ⟨p, hφp, ?_⟩
       rw [hm]; exact A.le_refl _
   · rw [ite_eq_right (fun h ↦ (hφp h).elim), ← hm, stoneVal_mProj,
       ite_eq_right (fun h ↦ (hφp h).elim)]
 
 private lemma exists_unique_of_disjoint_sum {n : ℕ} (d : Fin n → A.Comp)
-    (hdisj : ∀ i j, i ≠ j → A.inf (d i).1 (d j).1 = 0)
-    (hsum : ∑ i, (d i).1 = A.unit) (φ : A.StoneSpace) :
-    ∃! i : Fin n, φ.1 (d i) = true := by
-  have hsum_nonneg : ∀ (u : Finset (Fin n)), A.le 0 (∑ i ∈ u, (d i).1) := by
+    (hdisj : ∀ i j, i ≠ j → A.inf (d i).val (d j).val = 0)
+    (hsum : ∑ i, (d i).val = A.unit) (φ : A.StoneSpace) :
+    ∃! i : Fin n, φ.val (d i) = true := by
+  have hsum_nonneg : ∀ (u : Finset (Fin n)), A.le 0 (∑ i ∈ u, (d i).val) := by
     intro u
     classical
     induction u using Finset.induction_on with
     | empty => simp
     | @insert c w hcw ihw =>
       rw [Finset.sum_insert hcw]
-      simpa only [add_zero] using A.le_add (d c).2.1 ihw
+      simpa only [add_zero] using A.le_add (d c).property.1 ihw
   have hfold : ∀ (s : Finset (Fin n)),
-      ∃ q : A.Comp, q.1 = ∑ i ∈ s, (d i).1 ∧ (φ.1 q = true ↔ ∃ i ∈ s, φ.1 (d i) = true) := by
+      ∃ q : A.Comp, q.val = ∑ i ∈ s, (d i).val ∧
+        (φ.val q = true ↔ ∃ i ∈ s, φ.val (d i) = true) := by
     intro s
     classical
     induction s using Finset.induction_on with
     | empty =>
-      refine ⟨A.compZero, by simp [DualAMSpace.compZero_val], by simp [φ.2.1]⟩
+      refine ⟨A.compZero, by simp [DualAMSpace.compZero_val], by simp [φ.property.1]⟩
     | @insert a t hat ih =>
       obtain ⟨q, hq_val, hq_iff⟩ := ih
-      have hdisj_aq : A.inf (d a).1 q.1 = 0 := by
+      have hdisj_aq : A.inf (d a).val q.val = 0 := by
         rw [hq_val]
-        have haux : ∀ (u : Finset (Fin n)), a ∉ u → A.inf (d a).1 (∑ i ∈ u, (d i).1) = 0 := by
+        have haux : ∀ (u : Finset (Fin n)), a ∉ u → A.inf (d a).val (∑ i ∈ u, (d i).val) = 0 := by
           intro u hau
           induction u using Finset.induction_on with
-          | empty => simp [A.inf_eq_right (d a).2.1]
+          | empty => simp [A.inf_eq_right (d a).property.1]
           | @insert b v hbv ihv =>
             rw [Finset.sum_insert hbv]
             have hne : a ≠ b := fun h ↦ hau (h ▸ Finset.mem_insert_self b v)
             have hav : a ∉ v := fun h ↦ hau (Finset.mem_insert_of_mem h)
-            have hv0 : A.le 0 (∑ i ∈ v, (d i).1) := hsum_nonneg v
+            have hv0 : A.le 0 (∑ i ∈ v, (d i).val) := hsum_nonneg v
             refine A.le_antisymm ?_
-              (A.le_inf (d a).2.1 (by simpa only [add_zero] using A.le_add (d b).2.1 hv0))
+              (A.le_inf (d a).property.1
+                (by simpa only [add_zero] using A.le_add (d b).property.1 hv0))
             rw [A.inf_comm]
-            have hle := A.inf_add_le (d b).2.1 hv0 (d a).2.1
-            rw [A.inf_comm (d b).1 (d a).1, hdisj a b hne,
-              A.inf_comm (∑ i ∈ v, (d i).1) (d a).1, ihv hav, add_zero] at hle
+            have hle := A.inf_add_le (d b).property.1 hv0 (d a).property.1
+            rw [A.inf_comm (d b).val (d a).val, hdisj a b hne,
+              A.inf_comm (∑ i ∈ v, (d i).val) (d a).val, ihv hav, add_zero] at hle
             exact hle
         exact haux t hat
       refine ⟨A.compSup (d a) q, ?_, ?_⟩
-      · change A.sup (d a).1 q.1 = ∑ i ∈ insert a t, (d i).1
+      · change A.sup (d a).val q.val = ∑ i ∈ insert a t, (d i).val
         rw [Finset.sum_insert hat, ← hq_val]
-        have h := A.sup_add_inf (d a).1 q.1
+        have h := A.sup_add_inf (d a).val q.val
         rwa [hdisj_aq, add_zero] at h
       · rw [A.stoneSpace_apply_sup, Bool.or_eq_true, hq_iff]
         simp [Finset.mem_insert]
   obtain ⟨q, hq_val, hq_iff⟩ := hfold Finset.univ
   have hq_unit : q = A.compUnit := Subtype.ext (hq_val.trans hsum)
-  have hex : ∃ i ∈ (Finset.univ : Finset (Fin n)), φ.1 (d i) = true :=
-    hq_iff.mp (by rw [hq_unit]; exact φ.2.2.1)
+  have hex : ∃ i ∈ (Finset.univ : Finset (Fin n)), φ.val (d i) = true :=
+    hq_iff.mp (by rw [hq_unit]; exact φ.property.2.1)
   obtain ⟨i, -, hi⟩ := hex
   refine ⟨i, hi, fun j hj ↦ ?_⟩
   by_contra hji
   have h0 : A.compInf (d j) (d i) = A.compZero := Subtype.ext (hdisj j i hji)
-  have htrue : φ.1 (A.compInf (d j) (d i)) = true := by rw [φ.2.2.2.1, hj, hi]; rfl
-  rw [h0, φ.2.1] at htrue
+  have htrue : φ.val (A.compInf (d j) (d i)) = true := by rw [φ.property.2.2.1, hj, hi]; rfl
+  rw [h0, φ.property.1] at htrue
   cases htrue
 
 private lemma stoneVal_disjoint_sum {n : ℕ} (c : Fin n → ℝ) (d : Fin n → A.Comp)
-    (hdisj : ∀ i j, i ≠ j → A.inf (d i).1 (d j).1 = 0)
-    (hsum : ∑ i, (d i).1 = A.unit) (φ : A.StoneSpace) :
-    stoneVal A φ (∑ i, c i • (d i).1) = ∑ i, if φ.1 (d i) = true then c i else 0 := by
+    (hdisj : ∀ i j, i ≠ j → A.inf (d i).val (d j).val = 0)
+    (hsum : ∑ i, (d i).val = A.unit) (φ : A.StoneSpace) :
+    stoneVal A φ (∑ i, c i • (d i).val) = ∑ i, if φ.val (d i) = true then c i else 0 := by
   obtain ⟨i₀, hi₀, huniq⟩ := exists_unique_of_disjoint_sum A d hdisj hsum φ
-  have hm : A.mProj (d i₀) (∑ i, c i • (d i).1) = c i₀ • (d i₀).1 := by
+  have hm : A.mProj (d i₀) (∑ i, c i • (d i).val) = c i₀ • (d i₀).val := by
     rw [map_sum]
     rw [Finset.sum_eq_single i₀]
     · rw [map_smul, A.mProj_apply_comp, A.inf_self]
     · intro j _ hji
       rw [map_smul, A.mProj_apply_comp, hdisj i₀ j hji.symm, smul_zero]
     · intro h; exact (h (Finset.mem_univ i₀)).elim
-  have h1 := stoneVal_mProj A φ (d i₀) (∑ i, c i • (d i).1)
+  have h1 := stoneVal_mProj A φ (d i₀) (∑ i, c i • (d i).val)
   simp only [hi₀, ↓reduceIte, hm, stoneVal_smul_comp] at h1
   rw [← h1]
   rw [Finset.sum_eq_single i₀]
   · simp only [hi₀, ↓reduceIte]
   · intro j _ hji
-    have hjf : φ.1 (d j) ≠ true := fun h ↦ hji (huniq j h)
+    have hjf : φ.val (d j) ≠ true := fun h ↦ hji (huniq j h)
     exact ite_eq_right fun h ↦ (hjf h).elim
   · intro h; exact (h (Finset.mem_univ i₀)).elim
 
@@ -573,10 +578,10 @@ private lemma stoneVal_add (φ : A.StoneSpace) (u v : StrongDual ℝ E) :
   obtain ⟨n₂, c₂, d₂, hd₂, hs₂, hε₂⟩ := A.freudenthal v (by linarith : 0 < ε / 4)
   let eFin : Fin (n₁ * n₂) ≃ Fin n₁ × Fin n₂ := finProdFinEquiv.symm
   let d (k : Fin (n₁ * n₂)) : A.Comp := A.compInf (d₁ (eFin k).1) (d₂ (eFin k).2)
-  have hd_disj : ∀ k₁ k₂, k₁ ≠ k₂ → A.inf (d k₁).1 (d k₂).1 = 0 := by
+  have hd_disj : ∀ k₁ k₂, k₁ ≠ k₂ → A.inf (d k₁).val (d k₂).val = 0 := by
     intro k₁ k₂ hne
     have hpne : eFin k₁ ≠ eFin k₂ := fun h ↦ hne (eFin.injective h)
-    refine A.le_antisymm ?_ (A.le_inf (d k₁).2.1 (d k₂).2.1)
+    refine A.le_antisymm ?_ (A.le_inf (d k₁).property.1 (d k₂).property.1)
     by_cases h1 : (eFin k₁).1 ≠ (eFin k₂).1
     · exact A.le_trans (A.inf_mono (A.inf_le_left _ _) (A.inf_le_left _ _))
         (by rw [hd₁ _ _ h1]; exact A.le_refl 0)
@@ -584,47 +589,47 @@ private lemma stoneVal_add (φ : A.StoneSpace) (u v : StrongDual ℝ E) :
       have h2 : (eFin k₁).2 ≠ (eFin k₂).2 := fun h ↦ hpne (Prod.ext h1 h)
       exact A.le_trans (A.inf_mono (A.inf_le_right _ _) (A.inf_le_right _ _))
         (by rw [hd₂ _ _ h2]; exact A.le_refl 0)
-  have hsum_d : ∑ k : Fin (n₁ * n₂), (d k).1 = A.unit := by
-    have h1 : ∀ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).1 (d₂ j).1 = (d₁ i).1 := by
+  have hsum_d : ∑ k : Fin (n₁ * n₂), (d k).val = A.unit := by
+    have h1 : ∀ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).val (d₂ j).val = (d₁ i).val := by
       intro i
       have := congrArg (A.mProj (d₁ i)) hs₂
       rw [map_sum, A.mProj_unit] at this
       simpa only [A.mProj_apply_comp] using this
-    calc ∑ k : Fin (n₁ * n₂), (d k).1
-      _ = ∑ p : Fin n₁ × Fin n₂, A.inf (d₁ p.1).1 (d₂ p.2).1 :=
+    calc ∑ k : Fin (n₁ * n₂), (d k).val
+      _ = ∑ p : Fin n₁ × Fin n₂, A.inf (d₁ p.1).val (d₂ p.2).val :=
         Fintype.sum_equiv eFin _ _ (fun _ ↦ rfl)
-      _ = ∑ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).1 (d₂ j).1 := Fintype.sum_prod_type _
-      _ = ∑ i : Fin n₁, (d₁ i).1 := Finset.sum_congr rfl fun i _ ↦ h1 i
+      _ = ∑ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).val (d₂ j).val := Fintype.sum_prod_type _
+      _ = ∑ i : Fin n₁, (d₁ i).val := Finset.sum_congr rfl fun i _ ↦ h1 i
       _ = A.unit := hs₁
-  let u' := ∑ k, c₁ (eFin k).1 • (d k).1
-  let v' := ∑ k, c₂ (eFin k).2 • (d k).1
-  have hu'_eq : u' = ∑ i, c₁ i • (d₁ i).1 := by
-    have h1 : ∀ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).1 (d₂ j).1 = (d₁ i).1 := by
+  let u' := ∑ k, c₁ (eFin k).1 • (d k).val
+  let v' := ∑ k, c₂ (eFin k).2 • (d k).val
+  have hu'_eq : u' = ∑ i, c₁ i • (d₁ i).val := by
+    have h1 : ∀ i : Fin n₁, ∑ j : Fin n₂, A.inf (d₁ i).val (d₂ j).val = (d₁ i).val := by
       intro i
       have := congrArg (A.mProj (d₁ i)) hs₂
       rw [map_sum, A.mProj_unit] at this
       simpa only [A.mProj_apply_comp] using this
-    calc u' = ∑ p : Fin n₁ × Fin n₂, c₁ p.1 • A.inf (d₁ p.1).1 (d₂ p.2).1 :=
+    calc u' = ∑ p : Fin n₁ × Fin n₂, c₁ p.1 • A.inf (d₁ p.1).val (d₂ p.2).val :=
           Fintype.sum_equiv eFin _ _ (fun _ ↦ rfl)
-      _ = ∑ i : Fin n₁, ∑ j : Fin n₂, c₁ i • A.inf (d₁ i).1 (d₂ j).1 := Fintype.sum_prod_type _
-      _ = ∑ i : Fin n₁, c₁ i • ∑ j : Fin n₂, A.inf (d₁ i).1 (d₂ j).1 :=
+      _ = ∑ i : Fin n₁, ∑ j : Fin n₂, c₁ i • A.inf (d₁ i).val (d₂ j).val := Fintype.sum_prod_type _
+      _ = ∑ i : Fin n₁, c₁ i • ∑ j : Fin n₂, A.inf (d₁ i).val (d₂ j).val :=
           Finset.sum_congr rfl fun i _ ↦ (Finset.smul_sum).symm
-      _ = ∑ i : Fin n₁, c₁ i • (d₁ i).1 := Finset.sum_congr rfl fun i _ ↦ by rw [h1 i]
-  have hv'_eq : v' = ∑ j, c₂ j • (d₂ j).1 := by
-    have h2 : ∀ j : Fin n₂, ∑ i : Fin n₁, A.inf (d₁ i).1 (d₂ j).1 = (d₂ j).1 := by
+      _ = ∑ i : Fin n₁, c₁ i • (d₁ i).val := Finset.sum_congr rfl fun i _ ↦ by rw [h1 i]
+  have hv'_eq : v' = ∑ j, c₂ j • (d₂ j).val := by
+    have h2 : ∀ j : Fin n₂, ∑ i : Fin n₁, A.inf (d₁ i).val (d₂ j).val = (d₂ j).val := by
       intro j
       have := congrArg (A.mProj (d₂ j)) hs₁
       rw [map_sum, A.mProj_unit] at this
       simpa only [A.mProj_apply_comp, A.inf_comm] using this
-    calc v' = ∑ p : Fin n₁ × Fin n₂, c₂ p.2 • A.inf (d₁ p.1).1 (d₂ p.2).1 :=
+    calc v' = ∑ p : Fin n₁ × Fin n₂, c₂ p.2 • A.inf (d₁ p.1).val (d₂ p.2).val :=
           Fintype.sum_equiv eFin _ _ (fun _ ↦ rfl)
-      _ = ∑ j : Fin n₂, ∑ i : Fin n₁, c₂ j • A.inf (d₁ i).1 (d₂ j).1 :=
+      _ = ∑ j : Fin n₂, ∑ i : Fin n₁, c₂ j • A.inf (d₁ i).val (d₂ j).val :=
           Fintype.sum_prod_type_right _
-      _ = ∑ j : Fin n₂, c₂ j • ∑ i : Fin n₁, A.inf (d₁ i).1 (d₂ j).1 :=
+      _ = ∑ j : Fin n₂, c₂ j • ∑ i : Fin n₁, A.inf (d₁ i).val (d₂ j).val :=
           Finset.sum_congr rfl fun j _ ↦ (Finset.smul_sum).symm
-      _ = ∑ j : Fin n₂, c₂ j • (d₂ j).1 := Finset.sum_congr rfl fun j _ ↦ by rw [h2 j]
+      _ = ∑ j : Fin n₂, c₂ j • (d₂ j).val := Finset.sum_congr rfl fun j _ ↦ by rw [h2 j]
   have huv'_add : stoneVal A φ (u' + v') = stoneVal A φ u' + stoneVal A φ v' := by
-    have hsum_uv : u' + v' = ∑ k, (c₁ (eFin k).1 + c₂ (eFin k).2) • (d k).1 := by
+    have hsum_uv : u' + v' = ∑ k, (c₁ (eFin k).1 + c₂ (eFin k).2) • (d k).val := by
       dsimp only [u', v']; rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun k _ ↦ (add_smul _ _ _).symm
     rw [hsum_uv, stoneVal_disjoint_sum A _ d hd_disj hsum_d,
@@ -659,9 +664,9 @@ private lemma stoneVal_smul (φ : A.StoneSpace) (r : ℝ) (u : StrongDual ℝ E)
   let δ : ℝ := ε / (2 * (|r| + 1))
   have hδpos : 0 < δ := div_pos hε (by positivity)
   obtain ⟨n, c, d, hd, hsum, hu'⟩ := A.freudenthal u hδpos
-  let u' := ∑ i, c i • (d i).1
+  let u' := ∑ i, c i • (d i).val
   have hru' : stoneVal A φ (r • u') = r * stoneVal A φ u' := by
-    have hsm : r • u' = ∑ i, (r * c i) • (d i).1 := by
+    have hsm : r • u' = ∑ i, (r * c i) • (d i).val := by
       dsimp only [u']; rw [Finset.smul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ (mul_smul _ _ _).symm
     rw [hsm, stoneVal_disjoint_sum A _ d hd hsum, stoneVal_disjoint_sum A _ d hd hsum,
@@ -696,16 +701,16 @@ private lemma stoneVal_continuous (u : StrongDual ℝ E) :
   rw [Metric.continuousAt_iff']
   intro ε hε
   obtain ⟨n, c, d, hd, hsum, hu'⟩ := A.freudenthal u (by linarith : 0 < ε / 3)
-  let u' := ∑ i, c i • (d i).1
+  let u' := ∑ i, c i • (d i).val
   obtain ⟨i₀, hi₀, _⟩ := exists_unique_of_disjoint_sum A d hd hsum φ
   refine Filter.mem_of_superset ((A.isOpen_clopen (d i₀)).mem_nhds hi₀) fun ψ hψ ↦ ?_
-  have hval : ∀ χ : A.StoneSpace, χ.1 (d i₀) = true → stoneVal A χ u' = c i₀ := by
+  have hval : ∀ χ : A.StoneSpace, χ.val (d i₀) = true → stoneVal A χ u' = c i₀ := by
     intro χ hχ
     have huniq := exists_unique_of_disjoint_sum A d hd hsum χ
     rw [stoneVal_disjoint_sum A c d hd hsum χ, Finset.sum_eq_single i₀]
     · exact ite_eq_left hχ
     · intro j _ hji
-      have hjf : χ.1 (d j) ≠ true := fun h ↦ hji (huniq.unique h hχ)
+      have hjf : χ.val (d j) ≠ true := fun h ↦ hji (huniq.unique h hχ)
       exact ite_eq_right fun h ↦ (hjf h).elim
     · intro h; exact (h (Finset.mem_univ i₀)).elim
   have heq : stoneVal A ψ u' = stoneVal A φ u' := (hval ψ hψ).trans (hval φ hi₀).symm
@@ -733,21 +738,21 @@ private lemma kakutaniMap_norm (u : StrongDual ℝ E) : ‖kakutaniMap A u‖ = 
     exact h
   · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨n, c, d, hd, hsum, hu'⟩ := A.freudenthal u (by linarith : 0 < ε / 2)
-    let u' := ∑ i, c i • (d i).1
+    let u' := ∑ i, c i • (d i).val
     have hu'_norm : ‖u'‖ ≤ ‖kakutaniMap A u'‖ := by
-      have hbound : ∀ i : Fin n, A.le ((-‖kakutaniMap A u'‖) • (d i).1) (c i • (d i).1) ∧
-          A.le (c i • (d i).1) (‖kakutaniMap A u'‖ • (d i).1) := by
+      have hbound : ∀ i : Fin n, A.le ((-‖kakutaniMap A u'‖) • (d i).val) (c i • (d i).val) ∧
+          A.le (c i • (d i).val) (‖kakutaniMap A u'‖ • (d i).val) := by
         intro i
-        by_cases hdi : (d i).1 = 0
+        by_cases hdi : (d i).val = 0
         · simp [hdi]
         · obtain ⟨φ, hφ⟩ := A.clopen_nonempty hdi
-          have hφ' : φ.1 (d i) = true := hφ
+          have hφ' : φ.val (d i) = true := hφ
           have hval : stoneVal A φ u' = c i := by
             have huniq := exists_unique_of_disjoint_sum A d hd hsum φ
             rw [stoneVal_disjoint_sum A c d hd hsum φ, Finset.sum_eq_single i]
             · exact ite_eq_left hφ'
             · intro j _ hji
-              have hjf : φ.1 (d j) ≠ true := fun h ↦ hji (huniq.unique h hφ')
+              have hjf : φ.val (d j) ≠ true := fun h ↦ hji (huniq.unique h hφ')
               exact ite_eq_right fun h ↦ (hjf h).elim
             · intro h; exact (h (Finset.mem_univ i)).elim
           have hle : |c i| ≤ ‖kakutaniMap A u'‖ := by
@@ -767,11 +772,11 @@ private lemma kakutaniMap_norm (u : StrongDual ℝ E) : ‖kakutaniMap A u‖ = 
             (ih fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi))
       rw [A.norm_le_iff u' (norm_nonneg _)]
       refine ⟨?_, ?_⟩
-      · have h1 := hsum_le Finset.univ (fun i ↦ (-‖kakutaniMap A u'‖) • (d i).1)
-          (fun i ↦ c i • (d i).1) (fun i _ ↦ (hbound i).1)
+      · have h1 := hsum_le Finset.univ (fun i ↦ (-‖kakutaniMap A u'‖) • (d i).val)
+          (fun i ↦ c i • (d i).val) (fun i _ ↦ (hbound i).1)
         rwa [← Finset.smul_sum, hsum] at h1
-      · have h2 := hsum_le Finset.univ (fun i ↦ c i • (d i).1)
-          (fun i ↦ ‖kakutaniMap A u'‖ • (d i).1) (fun i _ ↦ (hbound i).2)
+      · have h2 := hsum_le Finset.univ (fun i ↦ c i • (d i).val)
+          (fun i ↦ ‖kakutaniMap A u'‖ • (d i).val) (fun i _ ↦ (hbound i).2)
         rwa [← Finset.smul_sum, hsum] at h2
     have hdiff : ‖kakutaniMap A u' - kakutaniMap A u‖ ≤ ε / 2 := by
       rw [ContinuousMap.norm_le _ (by positivity)]
@@ -813,12 +818,12 @@ private lemma kakutaniLi_surjective : Function.Surjective (kakutaniLi A) := by
       (fun φ ↦ A.isOpen_clopen (pcomp φ)) (fun φ _ ↦ mem_iUnion.mpr ⟨φ, hφp φ⟩)
     let N := s.card
     let eFin : Fin N ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-    let φk (k : Fin N) : A.StoneSpace := (eFin k).1
+    let φk (k : Fin N) : A.StoneSpace := (eFin k).val
     let pk (k : Fin N) : A.Comp := pcomp (φk k)
     let prevSup (k : ℕ) : A.Comp :=
       Nat.rec A.compZero (fun j acc ↦ if h : j < N then A.compSup acc (pk ⟨j, h⟩) else acc) k
     have hprev_clopen : ∀ k : ℕ, k ≤ N →
-        A.clopen (prevSup k) = ⋃ (j : Fin N) (_ : j.1 < k), A.clopen (pk j) := by
+        A.clopen (prevSup k) = ⋃ (j : Fin N) (_ : j.val < k), A.clopen (pk j) := by
       intro k hk
       induction k with
       | zero => simp [prevSup, A.clopen_zero]
@@ -839,14 +844,14 @@ private lemma kakutaniLi_surjective : Function.Surjective (kakutaniLi A) := by
           · right
             have hjeq : j = ⟨k, hklt⟩ := Fin.ext heq
             rwa [← hjeq]
-    let qk (k : Fin N) : A.Comp := A.compInf (pk k) (A.compCompl (prevSup k.1))
+    let qk (k : Fin N) : A.Comp := A.compInf (pk k) (A.compCompl (prevSup k.val))
     have hqk_clopen : ∀ k : Fin N,
-        A.clopen (qk k) = A.clopen (pk k) \ ⋃ (j : Fin N) (_ : j.1 < k.1), A.clopen (pk j) := by
+        A.clopen (qk k) = A.clopen (pk k) \ ⋃ (j : Fin N) (_ : j.val < k.val), A.clopen (pk j) := by
       intro k
       dsimp only [qk]
-      rw [A.clopen_inf, A.clopen_compl, hprev_clopen k.1 k.2.le, sdiff_eq]
-    have hqk_disj : ∀ i j : Fin N, i ≠ j → A.inf (qk i).1 (qk j).1 = 0 := by
-      have haux : ∀ i j : Fin N, i.1 < j.1 → A.inf (qk i).1 (qk j).1 = 0 := by
+      rw [A.clopen_inf, A.clopen_compl, hprev_clopen k.val k.isLt.le, sdiff_eq]
+    have hqk_disj : ∀ i j : Fin N, i ≠ j → A.inf (qk i).val (qk j).val = 0 := by
+      have haux : ∀ i j : Fin N, i.val < j.val → A.inf (qk i).val (qk j).val = 0 := by
         intro i j hij
         by_contra hne
         obtain ⟨ψ, hψ⟩ := A.clopen_nonempty (p := A.compInf (qk i) (qk j)) hne
@@ -865,7 +870,7 @@ private lemma kakutaniLi_surjective : Function.Surjective (kakutaniLi A) := by
         refine ⟨eFin.symm ⟨χ, hχs⟩, ?_⟩
         simpa [pk, φk] using hψχ
       have hexN : ∃ k : ℕ, ∃ hk : k < N, ψ ∈ A.clopen (pk ⟨k, hk⟩) :=
-        let ⟨k, hk⟩ := hex; ⟨k.1, k.2, hk⟩
+        let ⟨k, hk⟩ := hex; ⟨k.val, k.isLt, hk⟩
       classical
       let m := Nat.find hexN
       obtain ⟨hm_lt, hψm⟩ := Nat.find_spec hexN
@@ -874,17 +879,17 @@ private lemma kakutaniLi_surjective : Function.Surjective (kakutaniLi A) := by
       refine ⟨hψm, ?_⟩
       simp only [mem_iUnion, not_exists]
       intro j hjm hψj
-      exact Nat.find_min hexN hjm ⟨j.2, hψj⟩
-    have hqk_sum : ∑ k : Fin N, (qk k).1 = A.unit := by
+      exact Nat.find_min hexN hjm ⟨j.isLt, hψj⟩
+    have hqk_sum : ∑ k : Fin N, (qk k).val = A.unit := by
       have hfold : ∀ (t : Finset (Fin N)),
-          ∃ r : A.Comp, r.1 = ∑ k ∈ t, (qk k).1 ∧ A.clopen r = ⋃ k ∈ t, A.clopen (qk k) := by
+          ∃ r : A.Comp, r.val = ∑ k ∈ t, (qk k).val ∧ A.clopen r = ⋃ k ∈ t, A.clopen (qk k) := by
         intro t
         classical
         induction t using Finset.induction_on with
         | empty => exact ⟨A.compZero, by simp [DualAMSpace.compZero_val], by simp⟩
         | @insert a v hav ih =>
           obtain ⟨r, hr_val, hr_cl⟩ := ih
-          have hdisj_ar : A.inf (qk a).1 r.1 = 0 := by
+          have hdisj_ar : A.inf (qk a).val r.val = 0 := by
             by_contra hne
             obtain ⟨ψ, hψ⟩ := A.clopen_nonempty (p := A.compInf (qk a) r) hne
             rw [A.clopen_inf, hr_cl, mem_inter_iff, mem_iUnion₂] at hψ
@@ -898,35 +903,35 @@ private lemma kakutaniLi_surjective : Function.Surjective (kakutaniLi A) := by
             rw [h0] at hmem
             exact hmem
           refine ⟨A.compSup (qk a) r, ?_, ?_⟩
-          · change A.sup (qk a).1 r.1 = ∑ k ∈ insert a v, (qk k).1
+          · change A.sup (qk a).val r.val = ∑ k ∈ insert a v, (qk k).val
             rw [Finset.sum_insert hav, ← hr_val]
-            have h := A.sup_add_inf (qk a).1 r.1
+            have h := A.sup_add_inf (qk a).val r.val
             rwa [hdisj_ar, add_zero] at h
           · rw [A.clopen_sup, hr_cl]
             ext ψ; simp [Finset.mem_insert]
       obtain ⟨r, hr_val, hr_cl⟩ := hfold Finset.univ
       rw [← hr_val]
       by_contra hne
-      have hdiff_ne : (A.compCompl r).1 ≠ 0 := by
+      have hdiff_ne : (A.compCompl r).val ≠ 0 := by
         intro h0
         exact hne (sub_eq_zero.mp h0).symm
       obtain ⟨ψ, hψ⟩ := A.clopen_nonempty hdiff_ne
       rw [A.clopen_compl, hr_cl] at hψ
       obtain ⟨k, hψk⟩ := hqk_cover ψ
       exact hψ (mem_iUnion₂.mpr ⟨k, Finset.mem_univ k, hψk⟩)
-    let u : StrongDual ℝ E := ∑ k : Fin N, g (φk k) • (qk k).1
+    let u : StrongDual ℝ E := ∑ k : Fin N, g (φk k) • (qk k).val
     refine ⟨kakutaniLi A u, ?_, ⟨u, rfl⟩⟩
     rw [mem_ball, dist_eq_norm, ContinuousMap.norm_lt_iff _ hε]
     intro ψ
     obtain ⟨k, hψk⟩ := hqk_cover ψ
     have hval : kakutaniLi A u ψ = g (φk k) := by
-      change stoneVal A ψ (∑ j : Fin N, g (φk j) • (qk j).1) = g (φk k)
-      have hψk' : ψ.1 (qk k) = true := hψk
+      change stoneVal A ψ (∑ j : Fin N, g (φk j) • (qk j).val) = g (φk k)
+      have hψk' : ψ.val (qk k) = true := hψk
       have huniq := exists_unique_of_disjoint_sum A qk hqk_disj hqk_sum ψ
       rw [stoneVal_disjoint_sum A _ qk hqk_disj hqk_sum ψ, Finset.sum_eq_single k]
       · exact ite_eq_left hψk'
       · intro j _ hjk
-        have hjf : ψ.1 (qk j) ≠ true := fun h ↦ hjk (huniq.unique h hψk')
+        have hjf : ψ.val (qk j) ≠ true := fun h ↦ hjk (huniq.unique h hψk')
         exact ite_eq_right fun h ↦ (hjf h).elim
       · intro h; exact (h (Finset.mem_univ k)).elim
     change |kakutaniLi A u ψ - g ψ| < ε
@@ -946,18 +951,18 @@ noncomputable def DualAMSpace.kakutaniEquiv : StrongDual ℝ E ≃ₗᵢ[ℝ] C(
   LinearIsometryEquiv.ofSurjective (kakutaniLi A) (kakutaniLi_surjective A)
 
 lemma DualAMSpace.kakutaniEquiv_apply_comp (p : A.Comp) (φ : A.StoneSpace) :
-    A.kakutaniEquiv p.1 φ = if φ.1 p = true then 1 else 0 := by
-  change stoneVal A φ p.1 = if φ.1 p = true then 1 else 0
+    A.kakutaniEquiv p.val φ = if φ.val p = true then 1 else 0 := by
+  change stoneVal A φ p.val = if φ.val p = true then 1 else 0
   simpa only [one_smul] using stoneVal_smul_comp A φ 1 p
 
 lemma DualAMSpace.kakutaniEquiv_unit (φ : A.StoneSpace) :
     A.kakutaniEquiv A.unit φ = 1 := by
   have h := A.kakutaniEquiv_apply_comp A.compUnit φ
-  simp only [φ.2.2.1, ↓reduceIte] at h
+  simp only [φ.property.2.1, ↓reduceIte] at h
   exact h
 
 lemma DualAMSpace.kakutaniEquiv_mProj (p : A.Comp) (u : StrongDual ℝ E) (φ : A.StoneSpace) :
-    A.kakutaniEquiv (A.mProj p u) φ = if φ.1 p = true then A.kakutaniEquiv u φ else 0 :=
+    A.kakutaniEquiv (A.mProj p u) φ = if φ.val p = true then A.kakutaniEquiv u φ else 0 :=
   stoneVal_mProj A φ p u
 
 lemma DualAMSpace.kakutaniEquiv_nonneg_iff (u : StrongDual ℝ E) :
@@ -965,7 +970,7 @@ lemma DualAMSpace.kakutaniEquiv_nonneg_iff (u : StrongDual ℝ E) :
   constructor
   · intro hu φ
     change 0 ≤ stoneVal A φ u
-    refine le_csSup (stoneVal_bddAbove A φ u) ⟨A.compUnit, φ.2.2.1, ?_⟩
+    refine le_csSup (stoneVal_bddAbove A φ u) ⟨A.compUnit, φ.property.2.1, ?_⟩
     rwa [zero_smul, A.mProj_unit_comp]
   · intro hnonneg
     have hneg_zero : A.negPart u = 0 := by
@@ -973,20 +978,20 @@ lemma DualAMSpace.kakutaniEquiv_nonneg_iff (u : StrongDual ℝ E) :
       refine le_of_forall_pos_le_add fun ε hε ↦ ?_
       rw [zero_add]
       obtain ⟨n, c, d, hd, hsum, hu'⟩ := A.freudenthal u (by linarith : 0 < ε / 2)
-      let u' := ∑ i, c i • (d i).1
+      let u' := ∑ i, c i • (d i).val
       have hlo : A.le ((-ε / 2) • A.unit) u' := by
-        have hbound : ∀ i : Fin n, A.le ((-ε / 2) • (d i).1) (c i • (d i).1) := by
+        have hbound : ∀ i : Fin n, A.le ((-ε / 2) • (d i).val) (c i • (d i).val) := by
           intro i
-          by_cases hdi : (d i).1 = 0
+          by_cases hdi : (d i).val = 0
           · simp [hdi]
           · obtain ⟨φ, hφ⟩ := A.clopen_nonempty hdi
-            have hφ' : φ.1 (d i) = true := hφ
+            have hφ' : φ.val (d i) = true := hφ
             have hval : stoneVal A φ u' = c i := by
               have huniq := exists_unique_of_disjoint_sum A d hd hsum φ
               rw [stoneVal_disjoint_sum A c d hd hsum φ, Finset.sum_eq_single i]
               · exact ite_eq_left hφ'
               · intro j _ hji
-                have hjf : φ.1 (d j) ≠ true := fun h ↦ hji (huniq.unique h hφ')
+                have hjf : φ.val (d j) ≠ true := fun h ↦ hji (huniq.unique h hφ')
                 exact ite_eq_right fun h ↦ (hjf h).elim
               · intro h; exact (h (Finset.mem_univ i)).elim
             have hdiff := (stoneVal_lipschitz A φ u u').trans hu'
@@ -1003,7 +1008,7 @@ lemma DualAMSpace.kakutaniEquiv_nonneg_iff (u : StrongDual ℝ E) :
             rw [Finset.sum_insert hat, Finset.sum_insert hat]
             exact A.le_add (hfg a (Finset.mem_insert_self a t))
               (ih fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi))
-        have h1 := hsum_le Finset.univ (fun i ↦ (-ε / 2) • (d i).1) (fun i ↦ c i • (d i).1)
+        have h1 := hsum_le Finset.univ (fun i ↦ (-ε / 2) • (d i).val) (fun i ↦ c i • (d i).val)
           (fun i _ ↦ hbound i)
         rwa [← Finset.smul_sum, hsum] at h1
       have hdiff_lo : A.le ((-ε / 2) • A.unit) (u - u') := by
@@ -1027,7 +1032,7 @@ lemma DualAMSpace.kakutaniEquiv_nonneg_iff (u : StrongDual ℝ E) :
 lemma DualAMSpace.kakutaniEquiv_le_iff (u v : StrongDual ℝ E) :
     A.le u v ↔ ∀ φ : A.StoneSpace, A.kakutaniEquiv u φ ≤ A.kakutaniEquiv v φ := by
   rw [A.le_iff_sub_nonneg, A.kakutaniEquiv_nonneg_iff]
-  simp only [map_sub, ContinuousMap.coe_sub, Pi.sub_apply, sub_nonneg]
+  simp only [map_sub, FunLike.coe_sub, Pi.sub_apply, sub_nonneg]
 
 end KakutaniRepresentation
 

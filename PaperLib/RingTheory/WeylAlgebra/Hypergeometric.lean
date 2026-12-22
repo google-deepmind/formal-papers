@@ -838,7 +838,7 @@ def liftEquiv {M : Type*} [AddCommGroup M] [Module (WeylAlgebra R (Fin s)) M]
     {m : M // (∀ l ∈ relationLattice B, gkzBoxOp R l • m = 0) ∧
         (∀ j : Fin t, gkzEulerOp B β j • m = 0)} ≃
       (GKZModule R B β →ₗ[WeylAlgebra R (Fin s)] M) where
-  toFun m := lift B β m.1 m.2.1 m.2.2
+  toFun m := lift B β m.val m.property.1 m.property.2
   invFun f :=
     ⟨f ((gkzIdeal R B β).mkQ 1),
       ⟨fun l hl ↦ by
@@ -847,7 +847,7 @@ def liftEquiv {M : Type*} [AddCommGroup M] [Module (WeylAlgebra R (Fin s)) M]
       fun j ↦ by
         rw [← map_smul, ← map_smul, smul_eq_mul, mul_one, Submodule.mkQ_apply,
           (Submodule.Quotient.mk_eq_zero _).mpr (gkzEulerOp_mem_gkzIdeal B β j), map_zero]⟩⟩
-  left_inv m := Subtype.ext (lift_mkQ_one B β m.1 m.2.1 m.2.2)
+  left_inv m := Subtype.ext (lift_mkQ_one B β m.val m.property.1 m.property.2)
   right_inv f := hom_ext (lift_mkQ_one B β _ _ _)
 
 @[simp, grind =]
@@ -855,7 +855,7 @@ theorem liftEquiv_apply {M : Type*} [AddCommGroup M] [Module (WeylAlgebra R (Fin
     (B : Matrix (Fin t) (Fin s) ℤ) (β : Fin t → R)
     (m : {m : M // (∀ l ∈ relationLattice B, gkzBoxOp R l • m = 0) ∧
       (∀ j : Fin t, gkzEulerOp B β j • m = 0)}) :
-    liftEquiv B β m = lift B β m.1 m.2.1 m.2.2 := by rfl
+    liftEquiv B β m = lift B β m.val m.property.1 m.property.2 := by rfl
 
 @[simp, grind =]
 theorem liftEquiv_symm_apply {M : Type*} [AddCommGroup M] [Module (WeylAlgebra R (Fin s)) M]
@@ -911,16 +911,16 @@ def extRelationEquiv {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) :
   toFun l :=
     ⟨Fin.cons (-∑ i : Fin m, (l : Fin m → ℤ) i) (l : Fin m → ℤ), fun j ↦
       Fin.cases (by simp [Fin.sum_univ_succ])
-        (fun j' ↦ by simpa [Fin.sum_univ_succ] using l.2 j') j⟩
+        (fun j' ↦ by simpa [Fin.sum_univ_succ] using l.property j') j⟩
   invFun l :=
     ⟨Fin.tail (l : Fin (m + 1) → ℤ), fun j' ↦ by
-      simpa [Fin.sum_univ_succ, Fin.tail] using l.2 j'.succ⟩
+      simpa [Fin.sum_univ_succ, Fin.tail] using l.property j'.succ⟩
   left_inv l := by ext i; simp [Fin.tail]
   right_inv l := by
     ext i
     refine Fin.cases ?_ (fun i' ↦ by simp [Fin.tail]) i
     have h0 : (l : Fin (m + 1) → ℤ) 0 + ∑ k : Fin m, (l : Fin (m + 1) → ℤ) k.succ = 0 := by
-      simpa [Fin.sum_univ_succ] using sum_eq_zero_of_mem_relationLattice_extMatrix l.2
+      simpa [Fin.sum_univ_succ] using sum_eq_zero_of_mem_relationLattice_extMatrix l.property
     simp only [Fin.cons_zero, Fin.tail]; omega
   map_add' l₁ l₂ := by
     ext i
@@ -997,7 +997,7 @@ theorem coeff_eulerOp_smul_mvPolynomial (i : σ) (p : MvPolynomial σ k) (α : �
     rw [eulerOp_smul_mvPolynomial, MvPolynomial.pderiv_monomial]
     by_cases hβ : β i = 0
     · rw [hβ, Nat.cast_zero, mul_zero, map_zero, mul_zero, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply, MvPolynomial.coeff_monomial]
+        zero_apply, MvPolynomial.coeff_monomial]
       split_ifs with h
       · subst h; simp [hβ]
       · simp
@@ -1006,15 +1006,15 @@ theorem coeff_eulerOp_smul_mvPolynomial (i : σ) (p : MvPolynomial σ k) (α : �
       have hadd : Finsupp.single i 1 + (β - Finsupp.single i 1) = β := by
         ext j; by_cases hj : j = i
         · subst hj; have hpos : 1 ≤ β j := Nat.pos_of_ne_zero hβ
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]; omega
-        · rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hj,
+          simp only [add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]; omega
+        · rw [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hj,
             zero_add, tsub_zero]
       rw [hadd]; split_ifs with h
       · subst h; ring
       · simp
   | add p q hp hq =>
-    rw [smul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, hp, hq, mul_add]
+    rw [smul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, hp, hq, mul_add]
 
 end PolynomialModule
 
@@ -1060,12 +1060,12 @@ theorem eq_zero_of_gkzModule_unit_one_hom
   have heul : gkzEulerOp unitOneMatrix (fun _ : Fin 1 ↦ (1 : ℚ)) 0 •
       f ((gkzIdeal ℚ unitOneMatrix (fun _ ↦ 1)).mkQ 1) = 0 := by
     simpa [GKZModule.liftEquiv_symm_apply] using
-      ((GKZModule.liftEquiv unitOneMatrix (fun _ ↦ 1)).symm f).2.2 0
+      ((GKZModule.liftEquiv unitOneMatrix (fun _ ↦ 1)).symm f).property.2 0
   ext α
   have hcoeff := congrArg (fun p : MvPolynomial (Fin 1) ℚ ↦ p.coeff α) heul
   simp only [gkzEulerOp_def, Fin.sum_univ_one, unitOneMatrix_apply, Int.cast_one, one_smul,
     add_smul, algebraMap_smul_mvPolynomial, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero,
-    Finsupp.add_apply, Finsupp.zero_apply, coeff_eulerOp_smul_mvPolynomial] at hcoeff
+    add_apply, zero_apply, coeff_eulerOp_smul_mvPolynomial] at hcoeff
   have hfac : ((α 0 : ℚ) + 1) *
       (f ((gkzIdeal ℚ unitOneMatrix (fun _ ↦ 1)).mkQ 1)).coeff α = 0 := by linarith
   have hne : (α 0 : ℚ) + 1 ≠ 0 := by positivity

@@ -70,6 +70,8 @@ dimension conjectures to connected posets.
   University Press, Baltimore, MD, 1992, ISBN 0-8018-4425-8.
 * G. M. Bergman, *Some frustrating questions on dimensions of products of posets*,
   Discrete Mathematics 349 (2026), no. 6, 115002.
+* George M. Bergman, *Further thoughts on dimensions of posets*, arXiv:2607.13385 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -597,7 +599,7 @@ theorem posetDim_fin_two_prod_withTop_sum_punit :
     rw [Pi.le_def, Fin.forall_fin_two]
     rcases q₁ with _ | ⟨⟨⟩ | ⟨⟩⟩ <;> rcases q₂ with _ | ⟨⟨⟩ | ⟨⟩⟩ <;>
       fin_cases i₁ <;> fin_cases i₂ <;>
-      simp [φ, WithTop.none_eq_top, WithTop.some_eq_coe]
+      simp [φ, WithTop.none_eq_top, WithTop.optionSome_eq_some]
   · exact posetDim_withTop_sum_punit.symm.trans_le
       (posetDim_right_le_prod (Fin 2) (WithTop (PUnit.{u + 1} ⊕ PUnit.{v + 1})))
 

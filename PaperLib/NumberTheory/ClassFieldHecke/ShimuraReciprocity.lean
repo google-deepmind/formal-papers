@@ -107,50 +107,6 @@ private lemma finiteDimensional_of_ringEquiv {K₀ H₀ K H : Type*} [Field K₀
   have hx : eH.symm y ∈ Submodule.span K₀ (s : Set H₀) := hs.symm ▸ Submodule.mem_top
   simpa using hmem (eH.symm y) hx
 
-private def autEquivOfRingEquiv {K₀ H₀ K H : Type*} [CommSemiring K₀] [Semiring H₀]
-    [CommSemiring K] [Semiring H] [Algebra K₀ H₀] [Algebra K H]
-    (eK : K₀ ≃+* K) (eH : H₀ ≃+* H)
-    (hcomm : (algebraMap K H).comp (eK : K₀ →+* K) =
-      (eH : H₀ →+* H).comp (algebraMap K₀ H₀)) :
-    (H₀ ≃ₐ[K₀] H₀) ≃* (H ≃ₐ[K] H) where
-  toFun σ :=
-    { toRingEquiv := (eH.symm.trans σ.toRingEquiv).trans eH
-      commutes' := fun k ↦ by
-        have hk : algebraMap K H k = eH (algebraMap K₀ H₀ (eK.symm k)) := by
-          have h := RingHom.congr_fun hcomm (eK.symm k)
-          simpa using h
-        change eH (σ (eH.symm (algebraMap K H k))) = algebraMap K H k
-        rw [hk, RingEquiv.symm_apply_apply, σ.commutes] }
-  invFun τ :=
-    { toRingEquiv := (eH.trans τ.toRingEquiv).trans eH.symm
-      commutes' := fun r ↦ by
-        have hr : eH (algebraMap K₀ H₀ r) = algebraMap K H (eK r) :=
-          (RingHom.congr_fun hcomm r).symm
-        change eH.symm (τ (eH (algebraMap K₀ H₀ r))) = algebraMap K₀ H₀ r
-        rw [hr, τ.commutes, ← hr, RingEquiv.symm_apply_apply] }
-  left_inv σ := by
-    ext x
-    change eH.symm (eH (σ (eH.symm (eH x)))) = σ x
-    simp
-  right_inv τ := by
-    ext y
-    change eH (eH.symm (τ (eH (eH.symm y)))) = τ y
-    simp
-  map_mul' σ₁ σ₂ := by
-    ext y
-    change eH (σ₁ (σ₂ (eH.symm y))) = eH (σ₁ (eH.symm (eH (σ₂ (eH.symm y)))))
-    simp
-
-private lemma autEquivOfRingEquiv_trans_apply_eq {G K₀ H₀ K H : Type*} [Mul G]
-    [CommSemiring K₀] [Semiring H₀] [CommSemiring K] [Semiring H] [Algebra K₀ H₀] [Algebra K H]
-    (eK : K₀ ≃+* K) (eH : H₀ ≃+* H)
-    (hcomm : (algebraMap K H).comp (eK : K₀ →+* K) =
-      (eH : H₀ →+* H).comp (algebraMap K₀ H₀))
-    (f : G ≃* (H₀ ≃ₐ[K₀] H₀)) (g : G) (x : H₀) :
-    eH (f g x) = (f.trans (autEquivOfRingEquiv eK eH hcomm)) g (eH x) := by
-  change eH (f g x) = eH (f g (eH.symm (eH x)))
-  rw [RingEquiv.symm_apply_apply]
-
 private lemma mapRingEquiv_commutes_algebraMap {K₀ H₀ K H : Type*} [Field K₀] [Field H₀]
     [Field K] [Field H] [Algebra K₀ H₀] [Algebra K H]
     (eK : K₀ ≃+* K) (eH : H₀ ≃+* H)
@@ -161,42 +117,6 @@ private lemma mapRingEquiv_commutes_algebraMap {K₀ H₀ K H : Type*} [Field K�
   apply Subtype.ext
   change eH (algebraMap K₀ H₀ (r : K₀)) = algebraMap K H (eK (r : K₀))
   exact (RingHom.congr_fun hcomm (r : K₀)).symm
-
-private lemma isArithFrobAt_pullback_of_ringEquiv {K₀ H₀ K H : Type*} [Field K₀] [Field H₀]
-    [Field K] [Field H] [Algebra K₀ H₀] [Algebra K H]
-    (eK : K₀ ≃+* K) (eH : H₀ ≃+* H)
-    (hcomm : (algebraMap K H).comp (eK : K₀ →+* K) =
-      (eH : H₀ →+* H).comp (algebraMap K₀ H₀))
-    {Q_H : Ideal (𝓞 H)} {τ : H ≃ₐ[K] H} {τ₀ : H₀ ≃ₐ[K₀] H₀}
-    (hτ₀ : ∀ x : H₀, eH (τ₀ x) = τ (eH x))
-    (hτ : IsArithFrobAt (𝓞 K) τ Q_H) :
-    IsArithFrobAt (𝓞 K₀) τ₀
-      (Q_H.comap (NumberField.RingOfIntegers.mapRingEquiv eH : 𝓞 H₀ →+* 𝓞 H)) := by
-  let eOK := NumberField.RingOfIntegers.mapRingEquiv eK
-  let eOH := NumberField.RingOfIntegers.mapRingEquiv eH
-  let Q₀ : Ideal (𝓞 H₀) := Q_H.comap (eOH : 𝓞 H₀ →+* 𝓞 H)
-  have hunder :
-      Q₀.under (𝓞 K₀) = (Q_H.under (𝓞 K)).comap (eOK : 𝓞 K₀ →+* 𝓞 K) := by
-    ext r
-    simp only [Q₀, Ideal.mem_comap, RingEquiv.coe_toRingHom]
-    rw [mapRingEquiv_commutes_algebraMap eK eH hcomm r]
-  have hmap : Q_H.under (𝓞 K) = (Q₀.under (𝓞 K₀)).map (eOK : 𝓞 K₀ →+* 𝓞 K) := by
-    rw [hunder]
-    exact (Ideal.map_comap_of_surjective (eOK : 𝓞 K₀ →+* 𝓞 K) eOK.surjective _).symm
-  have hcard :
-      Nat.card (𝓞 K₀ ⧸ Q₀.under (𝓞 K₀)) = Nat.card (𝓞 K ⧸ Q_H.under (𝓞 K)) :=
-    Nat.card_congr
-      (Ideal.quotientEquiv (Q₀.under (𝓞 K₀)) (Q_H.under (𝓞 K)) eOK hmap).toEquiv
-  intro x
-  rw [MulSemiringAction.toAlgHom_apply, hcard]
-  change eOH (τ₀ • x - x ^ Nat.card (𝓞 K ⧸ Q_H.under (𝓞 K))) ∈ Q_H
-  have hsmul : eOH (τ₀ • x) = τ • (eOH x) := by
-    apply Subtype.ext
-    change eH (algebraMap (𝓞 H₀) H₀ (τ₀ • x)) = algebraMap (𝓞 H) H (τ • eOH x)
-    rw [NumberField.algebraMap_smul_eq_apply, NumberField.algebraMap_smul_eq_apply]
-    exact hτ₀ (x : H₀)
-  rw [map_sub, map_pow, hsmul]
-  exact hτ (eOH x)
 
 /-- Pulling back a degree-one Frobenius element on the embedded ring class field `H ⊆ ℂ`
 along `(eK, eH)` identifies its Picard class with that of the pulled-back prime ideal `𝔭₀`. -/
@@ -221,7 +141,7 @@ private theorem frobenius_pullback_ringClassField (n : ℕ) [NeZero n]
     (hτ : IsArithFrobAt (𝓞 K)
       (((TauCeti.ClassFieldTheory.ringClassArtinEquiv
         (TauCeti.QuadraticOrder.numberFieldOrder (-n) hn)).trans
-        (autEquivOfRingEquiv eK eH hcomm)) g) Q_H) :
+        (RingEquiv.algAutCongr eK eH fun c ↦ (RingHom.congr_fun hcomm c).symm)) g) Q_H) :
     let O := TauCeti.QuadraticOrder.numberFieldOrder (-n) hn
     ∃ (𝔭₀ : IsDedekindDomain.HeightOneSpectrum (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)))
       (hcop : 𝔭₀.asIdeal ⊔ O.conductor = ⊤),
@@ -235,7 +155,7 @@ private theorem frobenius_pullback_ringClassField (n : ℕ) [NeZero n]
   let eOH := NumberField.RingOfIntegers.mapRingEquiv eH
   let P₀ : Ideal (𝓞 K₀) := 𝔭_K.asIdeal.comap (eOK : 𝓞 K₀ →+* 𝓞 K)
   have hP₀_prime : P₀.IsPrime :=
-    Ideal.comap_isPrime (eOK : 𝓞 K₀ →+* 𝓞 K) 𝔭_K.asIdeal
+    Ideal.comap_isPrime 𝔭_K.asIdeal (eOK : 𝓞 K₀ →+* 𝓞 K)
   have hP₀_ne_bot : P₀ ≠ ⊥ := by
     intro hbot
     apply 𝔭_K.ne_bot
@@ -266,11 +186,11 @@ private theorem frobenius_pullback_ringClassField (n : ℕ) [NeZero n]
       Submodule.cardQuot_apply]
     exact Nat.card_congr (Ideal.quotientEquiv 𝔭₀.asIdeal 𝔭_K.asIdeal eOK hmap).toEquiv
   let Q₀ : Ideal (𝓞 H₀) := Q_H.comap (eOH : 𝓞 H₀ →+* 𝓞 H)
-  have hQ₀_prime : Q₀.IsPrime := Ideal.comap_isPrime (eOH : 𝓞 H₀ →+* 𝓞 H) Q_H
+  have hQ₀_prime : Q₀.IsPrime := Ideal.comap_isPrime Q_H (eOH : 𝓞 H₀ →+* 𝓞 H)
   have hQ₀_lo : Q₀.LiesOver 𝔭₀.asIdeal := by
     rw [Ideal.liesOver_iff]
     ext r
-    simp only [Q₀, 𝔭₀, P₀, Ideal.mem_comap, RingEquiv.coe_toRingHom]
+    simp only [Q₀, 𝔭₀, P₀, Ideal.mem_comap, RingHom.coe_coe, eOH]
     rw [mapRingEquiv_commutes_algebraMap eK eH hcomm r]
     exact (Ideal.mem_of_liesOver Q_H 𝔭_K.asIdeal (eOK r))
   have hndvd : ¬ 𝔭₀.asIdeal ∣ O.conductor := by
@@ -286,10 +206,21 @@ private theorem frobenius_pullback_ringClassField (n : ℕ) [NeZero n]
       (TauCeti.ClassFieldTheory.ringClassArtinEquiv O (O.picClass J₀)) Q₀ :=
     TauCeti.ClassFieldTheory.isArithFrobAt_ringClassArtinEquiv_picClass O J₀ Q₀
   have hQ₀_frob₂ : IsArithFrobAt (𝓞 K₀)
-      (TauCeti.ClassFieldTheory.ringClassArtinEquiv O g) Q₀ :=
-    isArithFrobAt_pullback_of_ringEquiv eK eH hcomm
-      (autEquivOfRingEquiv_trans_apply_eq eK eH hcomm
-        (TauCeti.ClassFieldTheory.ringClassArtinEquiv O) g) hτ
+      (TauCeti.ClassFieldTheory.ringClassArtinEquiv O g) Q₀ := by
+    have he : ∀ c : K₀, eH (algebraMap K₀ H₀ c) = algebraMap K H (eK c) :=
+      fun c ↦ (RingHom.congr_fun hcomm c).symm
+    have he_symm : ∀ c : K, eH.symm (algebraMap K H c) = algebraMap K₀ H₀ (eK.symm c) :=
+      fun c ↦ eH.symm_apply_eq.2 (by rw [he, eK.apply_symm_apply])
+    have hf := RingEquiv.isArithFrobAt_algAutCongr eK.symm eH.symm he_symm hτ
+    rw [← RingEquiv.algAutCongr_symm eK eH he] at hf
+    change IsArithFrobAt (𝓞 K₀)
+      ((RingEquiv.algAutCongr eK eH he).symm
+        ((RingEquiv.algAutCongr eK eH he)
+          (TauCeti.ClassFieldTheory.ringClassArtinEquiv O g))) _ at hf
+    rw [MulEquiv.symm_apply_apply] at hf
+    have hsymm : (NumberField.RingOfIntegers.mapRingEquiv eH.symm).symm = eOH :=
+      RingEquiv.ext fun _ ↦ NumberField.RingOfIntegers.ext rfl
+    rwa [hsymm] at hf
   have heq₀ : TauCeti.ClassFieldTheory.ringClassArtinEquiv O (O.picClass J₀) =
       TauCeti.ClassFieldTheory.ringClassArtinEquiv O g :=
     NumberField.isArithFrobAt_eq_of_isUnramifiedAt hQ₀_frob₁ hQ₀_frob₂
@@ -507,7 +438,8 @@ private lemma singularModuliField_le_embeddedRingClassField (n : ℕ) [NeZero n]
     L ≤ H := by
   let O := TauCeti.QuadraticOrder.numberFieldOrder (-n) hn
   let ψ : TauCeti.GlobalNumberFields.Pic O ≃* (H ≃ₐ[K] H) :=
-    (TauCeti.ClassFieldTheory.ringClassArtinEquiv O).trans (autEquivOfRingEquiv eK eH hcomm)
+    (TauCeti.ClassFieldTheory.ringClassArtinEquiv O).trans
+      (RingEquiv.algAutCongr eK eH fun c ↦ (RingHom.congr_fun hcomm c).symm)
   let M : IntermediateField K ℂ := L ⊔ H
   have hfd_M : FiniteDimensional K M := inferInstance
   have hnorm_M : Normal K M := inferInstance
@@ -536,8 +468,8 @@ private lemma singularModuliField_le_embeddedRingClassField (n : ℕ) [NeZero n]
       fun h ↦ h𝔭_notS (hS_M_sub h)
     let ιHM : H →ₐ[K] M := IntermediateField.inclusion (le_sup_right : H ≤ M)
     let ιHM_O : 𝓞 H →+* 𝓞 M := NumberField.RingOfIntegers.mapRingHom ιHM.toRingHom
-    let Q_H : Ideal (𝓞 H) := Q_M.1.comap ιHM_O
-    have hQ_H_prime : Q_H.IsPrime := Ideal.comap_isPrime ιHM_O Q_M.1
+    let Q_H : Ideal (𝓞 H) := Q_M.val.comap ιHM_O
+    have hQ_H_prime : Q_H.IsPrime := Q_M.property.1.comap ιHM_O
     have hQ_H_lo : Q_H.LiesOver 𝔭_K.asIdeal := by
       rw [Ideal.liesOver_iff]
       ext r
@@ -545,22 +477,22 @@ private lemma singularModuliField_le_embeddedRingClassField (n : ℕ) [NeZero n]
         apply Subtype.ext
         change ιHM (algebraMap K H (r : K)) = algebraMap K M (r : K)
         exact ιHM.commutes (r : K)
-      have hloM : Q_M.1.LiesOver 𝔭_K.asIdeal := Q_M.2.2
+      have hloM : Q_M.val.LiesOver 𝔭_K.asIdeal := Q_M.property.2
       simp only [Q_H, Ideal.mem_comap, hcomp]
-      exact Ideal.mem_of_liesOver Q_M.1 𝔭_K.asIdeal r
+      exact Ideal.mem_of_liesOver Q_M.val 𝔭_K.asIdeal r
     have hQ_H_frob : IsArithFrobAt (𝓞 K) (1 : H ≃ₐ[K] H) Q_H := by
-      have hunder : Q_H.under (𝓞 K) = Q_M.1.under (𝓞 K) := by
-        have hloM : Q_M.1.LiesOver 𝔭_K.asIdeal := Q_M.2.2
+      have hunder : Q_H.under (𝓞 K) = Q_M.val.under (𝓞 K) := by
+        have hloM : Q_M.val.LiesOver 𝔭_K.asIdeal := Q_M.property.2
         rw [← hQ_H_lo.over, ← hloM.over]
       intro x
       rw [MulSemiringAction.toAlgHom_apply, one_smul, hunder]
-      change ιHM_O (x - x ^ Nat.card (𝓞 K ⧸ Q_M.1.under (𝓞 K))) ∈ Q_M.1
+      change ιHM_O (x - x ^ Nat.card (𝓞 K ⧸ Q_M.val.under (𝓞 K))) ∈ Q_M.val
       rw [map_sub, map_pow]
       have hfix_x : σ • (ιHM_O x) = ιHM_O x := by
         apply Subtype.ext
         change algebraMap (𝓞 M) M (σ • ιHM_O x) = ιHM (x : H)
         rw [NumberField.algebraMap_smul_eq_apply]
-        have hx_in : ιHM (x : H) ∈ H_M := (x : H).2
+        have hx_in : ιHM (x : H) ∈ H_M := (x : H).property
         exact hσ_mem ⟨ιHM (x : H), hx_in⟩
       have h := hQ_frob (ιHM_O x)
       rw [MulSemiringAction.toAlgHom_apply, hfix_x] at h
@@ -574,19 +506,19 @@ private lemma singularModuliField_le_embeddedRingClassField (n : ℕ) [NeZero n]
     rw [hpic1, one_mul, ← posDefProperClassEquivPic_apply n hn q, Equiv.symm_apply_apply,
       hnorm_eq] at hΦ0
     have hΦ0_M := evalBivar_modularPoly_zero_ringOfIntegers n hn M hmemM hΦ0
-    have hQ_M_prime : Q_M.1.IsPrime := Q_M.2.1
-    have hQ_M_lo : Q_M.1.LiesOver 𝔭_K.asIdeal := Q_M.2.2
+    have hQ_M_prime : Q_M.val.IsPrime := Q_M.property.1
+    have hQ_M_lo : Q_M.val.LiesOver 𝔭_K.asIdeal := Q_M.property.2
     have hkron := ModularForm.evalBivar_modularPoly_prime_mem_prime_ideal hp_prime hp_mem_M hΦ0_M
     have hsub_pow : singularModulusInt n hn M hmemM q -
-        (singularModulusInt n hn M hmemM q) ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_M.1 := by
+        (singularModulusInt n hn M hmemM q) ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_M.val := by
       rcases hkron with h | h
       · simpa using neg_mem h
       · exact h
     have hfrob_q : σ • singularModulusInt n hn M hmemM q -
-        singularModulusInt n hn M hmemM q ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_M.1 :=
+        singularModulusInt n hn M hmemM q ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_M.val :=
       isArithFrobAt_sub_pow_mem hQ_frob (singularModulusInt n hn M hmemM q)
     have hdiff_mem : σ • singularModulusInt n hn M hmemM q -
-        singularModulusInt n hn M hmemM q ∈ Q_M.1 := by
+        singularModulusInt n hn M hmemM q ∈ Q_M.val := by
       have heq : σ • singularModulusInt n hn M hmemM q - singularModulusInt n hn M hmemM q =
           (σ • singularModulusInt n hn M hmemM q -
             singularModulusInt n hn M hmemM q ^ Ideal.absNorm 𝔭_K.asIdeal) -
@@ -597,7 +529,7 @@ private lemma singularModuliField_le_embeddedRingClassField (n : ℕ) [NeZero n]
     obtain ⟨q', hq'⟩ := exists_singularModulus_eq_of_aut hP hmemM σ q
     have hsmul_q := smul_singularModulusInt_eq n hn hmemM hq'
     rw [hsmul_q] at hdiff_mem
-    have hq_eq : q' = q := hS_M_sep 𝔭_K h𝔭_notS Q_M.1 q' q hdiff_mem
+    have hq_eq : q' = q := hS_M_sep 𝔭_K h𝔭_notS Q_M.val q' q hdiff_mem
     apply Subtype.ext
     change (σ ⟨singularModulus n q, hmemM q⟩ : ℂ) = singularModulus n q
     rw [hq', hq_eq]
@@ -632,7 +564,8 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
               (eH_pic σ * posDefProperClassToPic n hn q)) := by
   let O := TauCeti.QuadraticOrder.numberFieldOrder (-n) hn
   let ψ : TauCeti.GlobalNumberFields.Pic O ≃* (H ≃ₐ[K] H) :=
-    (TauCeti.ClassFieldTheory.ringClassArtinEquiv O).trans (autEquivOfRingEquiv eK eH hcomm)
+    (TauCeti.ClassFieldTheory.ringClassArtinEquiv O).trans
+      (RingEquiv.algAutCongr eK eH fun c ↦ (RingHom.congr_fun hcomm c).symm)
   let ePic : PosDefProperClass n ≃ TauCeti.GlobalNumberFields.Pic O :=
     posDefProperClassEquivPic n hn
   have hact_ex : ∀ (g y : TauCeti.GlobalNumberFields.Pic O),
@@ -672,10 +605,10 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
     have h𝔭_notCond : 𝔭_K ∉ TauCeti.primesDividing K (Ideal.absNorm O.conductor : ℤ)
         (absNorm_conductor_intCast_ne_zero O) :=
       fun h ↦ h𝔭_notS (hS_H_sub h)
-    have hQ_H_prime : Q_H.1.IsPrime := Q_H.2.1
-    have hQ_H_lo : Q_H.1.LiesOver 𝔭_K.asIdeal := Q_H.2.2
+    have hQ_H_prime : Q_H.val.IsPrime := Q_H.property.1
+    have hQ_H_lo : Q_H.val.LiesOver 𝔭_K.asIdeal := Q_H.property.2
     obtain ⟨𝔭₀, hcop, hnorm_eq, hpic_eq⟩ :=
-      frobenius_pullback_ringClassField n hn eK eH hcomm 𝔭_K h𝔭_notCond Q_H.1 g hQ_frob
+      frobenius_pullback_ringClassField n hn eK eH hcomm 𝔭_K h𝔭_notCond Q_H.val g hQ_frob
     have hp₀_prime : (Ideal.absNorm 𝔭₀.asIdeal).Prime := hnorm_eq.symm ▸ hp_prime
     intro y
     let q := ePic.symm y
@@ -693,10 +626,10 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
     have hΦ0_H := evalBivar_modularPoly_zero_ringOfIntegers n hn H hmemH hΦ0'
     have hkron := ModularForm.evalBivar_modularPoly_prime_mem_prime_ideal hp_prime hp_mem_H hΦ0_H
     have hfrob_q : (ψ g) • singularModulusInt n hn H hmemH q -
-        singularModulusInt n hn H hmemH q ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_H.1 :=
+        singularModulusInt n hn H hmemH q ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_H.val :=
       isArithFrobAt_sub_pow_mem hQ_frob (singularModulusInt n hn H hmemH q)
     have hfrob_q' : (ψ g) • singularModulusInt n hn H hmemH q' -
-        singularModulusInt n hn H hmemH q' ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_H.1 :=
+        singularModulusInt n hn H hmemH q' ^ Ideal.absNorm 𝔭_K.asIdeal ∈ Q_H.val :=
       isArithFrobAt_sub_pow_mem hQ_frob (singularModulusInt n hn H hmemH q')
     have hsmul_q : (ψ g) • singularModulusInt n hn H hmemH q =
         singularModulusInt n hn H hmemH (ePic.symm (act g y)) :=
@@ -707,7 +640,7 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
     rcases hkron with h | h
     · right
       have hdiff : singularModulusInt n hn H hmemH (ePic.symm (act g (g * y))) -
-          singularModulusInt n hn H hmemH q ∈ Q_H.1 := by
+          singularModulusInt n hn H hmemH q ∈ Q_H.val := by
         rw [← hsmul_q']
         have heq : (ψ g) • singularModulusInt n hn H hmemH q' -
             singularModulusInt n hn H hmemH q =
@@ -717,10 +650,10 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
               singularModulusInt n hn H hmemH q) := by ring
         rw [heq]
         exact add_mem hfrob_q' h
-      exact ePic.symm.injective (hS_H_sep 𝔭_K h𝔭_notS Q_H.1 _ _ hdiff)
+      exact ePic.symm.injective (hS_H_sep 𝔭_K h𝔭_notS Q_H.val _ _ hdiff)
     · left
       have hdiff : singularModulusInt n hn H hmemH (ePic.symm (act g y)) -
-          singularModulusInt n hn H hmemH q' ∈ Q_H.1 := by
+          singularModulusInt n hn H hmemH q' ∈ Q_H.val := by
         rw [← hsmul_q]
         have heq : (ψ g) • singularModulusInt n hn H hmemH q -
             singularModulusInt n hn H hmemH q' =
@@ -730,7 +663,7 @@ private lemma exists_shimuraReciprocity_embeddedRingClassField (n : ℕ) [NeZero
               singularModulusInt n hn H hmemH q ^ Ideal.absNorm 𝔭_K.asIdeal) := by ring
         rw [heq]
         exact sub_mem hfrob_q h
-      exact ePic.symm.injective (hS_H_sep 𝔭_K h𝔭_notS Q_H.1 _ _ hdiff)
+      exact ePic.symm.injective (hS_H_sep 𝔭_K h𝔭_notS Q_H.val _ _ hdiff)
   have hact_pm : ∀ g y, act g y = g * y ∨ act g y = g⁻¹ * y :=
     fun g ↦ act_eq_mul_or_inv_mul_of_or act hact_one hact_mul (hact_or g)
   have hact_rigid := sign_rigidity_abelian act hact_mul hact_pm

@@ -4,6 +4,7 @@ public import PaperLib.Algebra.NonAssoc.LeftSymmetric
 public import PaperLib.Topology.ContinuousMap.Ideals.Basic
 public import Mathlib.Algebra.FreeNonUnitalNonAssocAlgebra
 public import Mathlib.LinearAlgebra.Contraction
+public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.Topology.NoetherianSpace
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 import Mathlib.LinearAlgebra.Dimension.Constructions

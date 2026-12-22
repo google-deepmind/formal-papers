@@ -45,6 +45,11 @@ This module develops the broken causal order and causal continuity hierarchy for
 * `Lorentzian.isMorseCausallyContinuous_real_id`,
   `Lorentzian.not_isMorseOuterContinuous_slitPlane`
 * `Lorentzian.BordeSorkinConjecture`
+
+## References
+
+* Lucas Dahinden, Liang Jin, *On the causal discontinuity of Morse spacetimes*, arXiv:2402.16571
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,8 +212,8 @@ private theorem isMorseFutureTimelikeVector_curveVelocityWithin_congr
   have hl : curveVelocityLiftWithin I δ s t = curveVelocityLiftWithin I γ s t :=
     hev.curveVelocityLiftWithin_eq ht
   have hp : ∀ {p q : TangentBundle I M}, p = q →
-      IsMorseFutureTimelikeVector I f ζ p.1 p.2 →
-        IsMorseFutureTimelikeVector I f ζ q.1 q.2 := by rintro p _ rfl h'; exact h'
+      IsMorseFutureTimelikeVector I f ζ p.proj p.snd →
+        IsMorseFutureTimelikeVector I f ζ q.proj q.snd := by rintro p _ rfl h'; exact h'
   have h' : IsMorseFutureTimelikeVector I f ζ (curveVelocityLiftWithin I γ s t).proj
       (curveVelocityLiftWithin I γ s t).snd := by
     rw [curveVelocityLiftWithin_proj, curveVelocityLiftWithin_snd]; exact h
@@ -709,7 +714,7 @@ theorem exists_mem_nhds_mem_morseFuture {f : M → ℝ} (hf : ContMDiff I 𝓘(�
   have hγ_smooth : ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Ioo (-δ) δ) := by
     rw [contMDiffOn_infty]; intro k
     let _ : IsManifold I (k + 1 : ℕ) M := IsManifold.of_le (n := ∞) (by simp)
-    exact (contMDiffOn_succ_of_isMIntegralCurveOn k isOpen_Ioo.uniqueDiffOn hγ_int_on
+    exact (contMDiffOn_succ_of_isMIntegralCurveOn k hγ_int_on
       (fun t ht ↦ (hδball (by simpa [Real.ball_eq_Ioo] using ht)).2.2)
       (fun _ _ ↦ (hgrad.of_le (by simp)).contMDiffAt)).of_le (by exact_mod_cast Nat.le_succ k)
   set b : ℝ := δ / 2; have hb_eq : b = δ / 2 := rfl; have hbpos : 0 < b := half_pos hδpos
@@ -798,28 +803,28 @@ private theorem exists_mem_morsePast_nhds_morseFuture_of_isMorseFutureArcOn
       (z₀, u₀) :=
     (contMDiff_mgradient (I := I) (n := ∞) hf).continuous.continuousAt.comp hsymm_fst
   have hΦ₁_cont : ContinuousAt (fun p : E × E ↦
-      ‖mgradient I f (ψ.symm p.1)‖ ^ 2 * inner ℝ (V p).2 (V p).2 -
-        ζ * (inner ℝ (mgradient I f (ψ.symm p.1)) (V p).2) ^ 2) (z₀, u₀) :=
+      ‖mgradient I f (ψ.symm p.1)‖ ^ 2 * inner ℝ (V p).snd (V p).snd -
+        ζ * (inner ℝ (mgradient I f (ψ.symm p.1)) (V p).snd) ^ 2) (z₀, u₀) :=
     (((continuous_norm_sq_mgradient (I := I) (hf.of_le (by simp))).continuousAt.comp
       hsymm_fst).mul (ContinuousAt.inner_bundle (E := fun y : M ↦ TangentSpace I y)
         (b := fun p : E × E ↦ ψ.symm p.1) hV_cont hV_cont)).sub
       (continuousAt_const.mul ((ContinuousAt.inner_bundle (E := fun y : M ↦ TangentSpace I y)
         (b := fun p : E × E ↦ ψ.symm p.1) hgradV_cont hV_cont).pow 2))
   have hΦ₂_cont : ContinuousAt
-      (fun p : E × E ↦ inner ℝ (mgradient I f (ψ.symm p.1)) (V p).2) (z₀, u₀) :=
+      (fun p : E × E ↦ inner ℝ (mgradient I f (ψ.symm p.1)) (V p).snd) (z₀, u₀) :=
     ContinuousAt.inner_bundle (E := fun y : M ↦ TangentSpace I y)
       (b := fun p : E × E ↦ ψ.symm p.1) hgradV_cont hV_cont
   have hgrad_heq : HEq (mgradient I f (ψ.symm z₀)) (mgradient I f r₀) := by rw [hsz]
   have hw₀' := (isMorseFutureTimelikeVector_iff f ζ r₀ w₀).1 hw₀
-  have hΦ₁_val : ‖mgradient I f (ψ.symm z₀)‖ ^ 2 * inner ℝ (V (z₀, u₀)).2 (V (z₀, u₀)).2 -
-      ζ * (inner ℝ (mgradient I f (ψ.symm z₀)) (V (z₀, u₀)).2) ^ 2 < 0 := by
+  have hΦ₁_val : ‖mgradient I f (ψ.symm z₀)‖ ^ 2 * inner ℝ (V (z₀, u₀)).snd (V (z₀, u₀)).snd -
+      ζ * (inner ℝ (mgradient I f (ψ.symm z₀)) (V (z₀, u₀)).snd) ^ 2 < 0 := by
     change ‖mgradient I f (ψ.symm z₀)‖ ^ 2 *
         inner ℝ (mfderiv 𝓘(ℝ, E) I ψ.symm z₀ u₀) (mfderiv 𝓘(ℝ, E) I ψ.symm z₀ u₀) -
       ζ * (inner ℝ (mgradient I f (ψ.symm z₀)) (mfderiv 𝓘(ℝ, E) I ψ.symm z₀ u₀)) ^ 2 < 0
     rw [inner_tangent_heq hsz hu₀_eq hu₀_eq, inner_tangent_heq hsz hgrad_heq hu₀_eq, hsz]
     simpa only [morseLorentzianBilin_apply_eq_inner, real_inner_self_eq_norm_sq, sq, mul_assoc]
       using hw₀'.1
-  have hΦ₂_val : 0 < inner ℝ (mgradient I f (ψ.symm z₀)) (V (z₀, u₀)).2 := by
+  have hΦ₂_val : 0 < inner ℝ (mgradient I f (ψ.symm z₀)) (V (z₀, u₀)).snd := by
     change 0 < inner ℝ (mgradient I f (ψ.symm z₀)) (mfderiv 𝓘(ℝ, E) I ψ.symm z₀ u₀)
     rw [inner_tangent_heq hsz hgrad_heq hu₀_eq, inner_mgradient]; exact hw₀'.2
   have hopen := Filter.inter_mem
@@ -832,7 +837,8 @@ private theorem exists_mem_morsePast_nhds_morseFuture_of_isMorseFutureArcOn
   obtain ⟨η₂, hη₂, hball₂⟩ := Metric.mem_nhds_iff.1 hS₂
   have hslope : Tendsto (fun t : ℝ ↦ (t - t₀)⁻¹ • (ψ (δ t) - z₀)) (𝓝[>] t₀) (𝓝 u₀) := by
     have hd_ψδ : HasDerivAt (ψ ∘ δ) u₀ t₀ := by
-      simpa only [mvfderiv_apply_eq_mfderiv_apply, u₀] using
+      simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply, u₀] using
         hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (mem_chart_source H r₀))
           (hasMFDerivAt_curveVelocity hδ_md)
     have htend : Tendsto (fun t : ℝ ↦ t - t₀) (𝓝[>] t₀) (𝓝[>] 0) := by
@@ -879,7 +885,7 @@ private theorem exists_mem_morsePast_nhds_morseFuture_of_isMorseFutureArcOn
     let z_s : E := z₀ + s • (ψ y - z₀)
     have hvel_eq : mfderiv 𝓘(ℝ, E) I ψ.symm z_s
         ((NormedSpace.fromTangentSpace z_s).symm (ψ y - z₀)) =
-        (t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).2 := by
+        (t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).snd := by
       let v₀ : TangentSpace 𝓘(ℝ, E) z_s :=
         (NormedSpace.fromTangentSpace z_s).symm ((t₁ - t₀)⁻¹ • (ψ y - z₀))
       have hsm_arg : (NormedSpace.fromTangentSpace z_s).symm (ψ y - z₀) = (t₁ - t₀) • v₀ := by
@@ -888,14 +894,14 @@ private theorem exists_mem_morsePast_nhds_morseFuture_of_isMorseFutureArcOn
           ContinuousLinearEquiv.apply_symm_apply, smul_smul, mul_inv_cancel₀ hdt.ne', one_smul]
       rw [hsm_arg, map_smul]; rfl
     have hhas_vel : HasMFDerivWithinAt 𝓘(ℝ, ℝ) I α (Icc 0 1) s
-        ((1 : ℝ →L[ℝ] ℝ).smulRight ((t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).2)) := by
+        ((1 : ℝ →L[ℝ] ℝ).smulRight ((t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).snd)) := by
       have hcomp := (((hψs_at _ (hseg_int s hs)).mdifferentiableAt one_ne_zero).hasMFDerivAt.comp s
         hline_d.hasFDerivAt.hasMFDerivAt).hasMFDerivWithinAt (s := Icc 0 1)
       refine hcomp.congr_mfderiv (ContinuousLinearMap.ext fun c ↦ ?_)
       let c' : ℝ := (1 : ℝ →L[ℝ] ℝ) c
       change mfderiv 𝓘(ℝ, E) I ψ.symm z_s
           ((NormedSpace.fromTangentSpace z_s).symm (c' • (ψ y - z₀))) =
-        c' • ((t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).2)
+        c' • ((t₁ - t₀) • (V (z_s, (t₁ - t₀)⁻¹ • (ψ y - z₀))).snd)
       rw [map_smul, map_smul, hvel_eq]
     rw [curveVelocityWithin_eq_of_hasMFDerivWithinAt hhas_vel (uniqueDiffOn_Icc zero_lt_one s hs)]
     refine IsMorseFutureTimelikeVector.smul hdt ?_
@@ -1213,15 +1219,16 @@ private noncomputable def slitTangent (z : slitPlane) (v : TangentSpace (𝓡 2)
   NormedSpace.fromTangentSpace (z : E2) (tangentSpaceOpenEquiv (I := 𝓡 2) z v)
 
 private theorem contMDiff_slitHeight : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ slitHeight :=
-  ((EuclideanSpace.proj 1 : E2 →L[ℝ] ℝ).contDiff.contMDiff).comp contMDiff_subtype_val
+  ((EuclideanSpace.proj 1 : E2 →L[ℝ] ℝ).contDiff.contMDiff).comp contMDiff_subtypeVal
 
 private theorem mvfderiv_slitHeight (z : slitPlane) (v : TangentSpace (𝓡 2) z) :
     mvfderiv (𝓡 2) slitHeight z v = (slitTangent z v) 1 := by
   have hfun : slitHeight = (EuclideanSpace.proj 1 : E2 →L[ℝ] ℝ) ∘ (Subtype.val : slitPlane → E2) :=
     rfl
-  rw [mvfderiv_apply_eq_mfderiv_apply, hfun, mfderiv_comp z
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hfun,
+    mfderiv_comp z
     (EuclideanSpace.proj 1 : E2 →L[ℝ] ℝ).differentiableAt.mdifferentiableAt
-    (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
+    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
     ContinuousLinearMap.comp_apply, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
     mfderiv_eq_fderiv]
   have hf1 : fderiv ℝ (EuclideanSpace.proj 1 : E2 → ℝ) (z : E2) = EuclideanSpace.proj 1 :=
@@ -1286,12 +1293,12 @@ private theorem slitPlane_arc_cone {γ : ℝ → slitPlane} {a b : ℝ}
     intro t ht
     have hγ_md := (h.contMDiffOn.contMDiffAt (isOpen_Ioo.mem_nhds ht)).mdifferentiableAt (by simp)
     set w := slitTangent (γ t) (curveVelocity (𝓡 2) γ t)
-    have hval_md := (contMDiff_subtype_val.mdifferentiableAt one_ne_zero).comp t hγ_md
+    have hval_md := (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).comp t hγ_md
     have hvel_val : HasDerivAt (fun s ↦ (γ s : E2)) w t := by
       have hw : curveVelocity (𝓡 2) (Subtype.val ∘ γ) t =
           (NormedSpace.fromTangentSpace (γ t : E2)).symm w := by
         rw [curveVelocity_apply, mfderiv_comp t
-          (contMDiff_subtype_val.mdifferentiableAt one_ne_zero) hγ_md]
+          (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hγ_md]
         change (mfderiv (𝓡 2) (𝓡 2) Subtype.val (γ t)) (mfderiv 𝓘(ℝ, ℝ) (𝓡 2) γ t 1) = _
         rw [mfderiv_subtype_val]; dsimp only [w, slitTangent]
         rw [ContinuousLinearEquiv.symm_apply_apply, curveVelocity_apply]; rfl
@@ -1309,10 +1316,10 @@ private theorem slitPlane_arc_cone {γ : ℝ → slitPlane} {a b : ℝ}
     exact ⟨by linarith [(abs_lt.1 hcone).2], by linarith [(abs_lt.1 hcone).1]⟩
   have hc0 : ContinuousOn x₀ (Icc a b) :=
     (EuclideanSpace.proj 0 : E2 →L[ℝ] ℝ).continuous.comp_continuousOn
-      (continuous_subtype_val.comp_continuousOn h.continuousOn)
+      (continuous_subtypeVal.comp_continuousOn h.continuousOn)
   have hc1 : ContinuousOn x₁ (Icc a b) :=
     (EuclideanSpace.proj 1 : E2 →L[ℝ] ℝ).continuous.comp_continuousOn
-      (continuous_subtype_val.comp_continuousOn h.continuousOn)
+      (continuous_subtypeVal.comp_continuousOn h.continuousOn)
   have h1 := (strictMonoOn_of_deriv_pos (convex_Icc a b) (hc1.sub hc0) fun t ht ↦
     (hderiv_pos t (by rwa [← interior_Icc])).1)
       (left_mem_Icc.mpr h.lt.le) (right_mem_Icc.mpr h.lt.le) h.lt
@@ -1353,7 +1360,7 @@ private theorem slitPlane_morseFuture_of_segment {u w : slitPlane}
         ((hasDerivAt_id t).smul_const ((w : E2) - u)).const_add (u : E2)
     have hval_deriv : HasDerivWithinAt (Subtype.val ∘ γ) ((w : E2) - u) (Icc 0 1) t :=
       hd_line.hasDerivWithinAt.congr hval (hval ht)
-    have hhas := (contMDiff_subtype_val.mdifferentiableAt one_ne_zero).hasMFDerivAt
+    have hhas := (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt
       |>.comp_hasMFDerivWithinAt t (hasMFDerivWithinAt_curveVelocityWithin
         ((hsm t ht).mdifferentiableWithinAt (by simp)))
     have h1 : HasDerivWithinAt (Subtype.val ∘ γ)
@@ -1420,7 +1427,7 @@ theorem not_isMorseOuterContinuous_slitPlane : ¬ IsMorseOuterContinuous (𝓡 2
       obtain ⟨γ, a, b, hpiece, ha, hb⟩ := exists_isMorseFutureTimelikePieceOn_of_mem_morseFuture hw
       have hcont : ContinuousOn (fun t ↦ (γ t : E2) 1) (Icc a b) :=
         (EuclideanSpace.proj 1).continuous.comp_continuousOn
-          (continuous_subtype_val.comp_continuousOn hpiece.continuousOn)
+          (continuous_subtypeVal.comp_continuousOn hpiece.continuousOn)
       obtain ⟨t₀, ht₀, ht₀_eq⟩ := intermediate_value_Icc hpiece.lt.le hcont
         (show (0 : ℝ) ∈ Icc ((fun t ↦ (γ t : E2) 1) a) ((fun t ↦ (γ t : E2) 1) b) from
           ⟨by dsimp only; rw [ha]; exact hwle',
@@ -1433,9 +1440,9 @@ theorem not_isMorseOuterContinuous_slitPlane : ¬ IsMorseOuterContinuous (𝓡 2
       have hcone := slitPlane_morseFuture_cone hp_fut
       change |-1 - (γ t₀ : E2) 0| < 1 - (γ t₀ : E2) 1 at hcone
       rw [show (γ t₀ : E2) 1 = 0 from ht₀_eq] at hcone
-      exact (γ t₀).2 ⟨ht₀_eq, (by linarith [(abs_lt.1 hcone).1] : (γ t₀ : E2) 0 ≤ 0)⟩
+      exact (γ t₀).property ⟨ht₀_eq, (by linarith [(abs_lt.1 hcone).1] : (γ t₀ : E2) 0 ≤ 0)⟩
     have hcl := closure_minimal (hsub.trans fun _ hw ↦ hw.le)
-      (isClosed_Ici.preimage ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val))
+      (isClosed_Ici.preimage ((EuclideanSpace.proj 1).continuous.comp continuous_subtypeVal))
     intro hmem; have hr1 : 0 ≤ (r : E2) 1 := hcl hmem; change (0 : ℝ) ≤ -2 at hr1; norm_num at hr1
   exact not_isMorseOuterContinuous_of_witness hpq hrq hrp fun _ hU ↦
     exists_mem_nhds_mem_morseFuture contMDiff_slitHeight one_lt_two

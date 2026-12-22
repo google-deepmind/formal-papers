@@ -36,6 +36,8 @@ intersecting `L₂`- and `L₃`-upper sets. The unique elements of `U₁ ∩ U�
 - J. W. Moon, *Topics on Tournaments*, Holt, Rinehart and Winston (1968).
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley (2008),
   https://doi.org/10.1002/9780470277331.
+* Eion Mulrenin, Cosmin Pohoata, Dmitrii Zakharov, *Color avoidance for monotone paths*,
+  arXiv:2411.19823 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Digraph Finset
@@ -66,14 +68,14 @@ private lemma ordIsoFin_lt_iff {V : Type*} [Fintype V] (L : LinearOrder V)
 
 private noncomputable def topFinset {V : Type*} [Fintype V] (L : LinearOrder V) (t : ℕ) :
     Finset V :=
-  Finset.univ.filter fun v ↦ Fintype.card V - t ≤ ((ordIsoFin L).symm v).1
+  Finset.univ.filter fun v ↦ Fintype.card V - t ≤ ((ordIsoFin L).symm v).val
 
 private lemma topFinset_zero {V : Type*} [Fintype V] (L : LinearOrder V) :
     topFinset L 0 = ∅ := by
   ext v
   simp only [topFinset, Finset.mem_filter, Finset.mem_univ, true_and, Nat.sub_zero,
     Finset.notMem_empty, iff_false, not_le]
-  exact ((ordIsoFin L).symm v).2
+  exact ((ordIsoFin L).symm v).isLt
 
 private lemma topFinset_card_univ {V : Type*} [Fintype V] (L : LinearOrder V) :
     topFinset L (Fintype.card V) = Finset.univ := by
@@ -90,17 +92,17 @@ private lemma card_topFinset {V : Type*} [Fintype V] (L : LinearOrder V)
     {t : ℕ} (ht : t ≤ Fintype.card V) : (topFinset L t).card = t := by
   let e := ordIsoFin L
   have hbij : (topFinset L t).card = (Finset.Ico (Fintype.card V - t) (Fintype.card V)).card := by
-    refine Finset.card_bij (fun v _ ↦ (e.symm v).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun v _ ↦ (e.symm v).val) ?_ ?_ ?_
     · intro v hv
       simp only [topFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hv
-      exact Finset.mem_Ico.mpr ⟨hv, (e.symm v).2⟩
+      exact Finset.mem_Ico.mpr ⟨hv, (e.symm v).isLt⟩
     · intro v₁ _ v₂ _ hEq
       exact e.symm.injective (Fin.ext hEq)
     · intro i hi
       rw [Finset.mem_Ico] at hi
       refine ⟨e ⟨i, hi.2⟩, ?_, ?_⟩
       · simp only [topFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-        have heq : ((ordIsoFin L).symm (e ⟨i, hi.2⟩)).1 = i := by
+        have heq : ((ordIsoFin L).symm (e ⟨i, hi.2⟩)).val = i := by
           simp [e]
         omega
       · simp [e]
@@ -112,18 +114,18 @@ private lemma topFinset_succ_eq_insert {V : Type*} [Fintype V] [DecidableEq V]
     ∃ w : V, w ∉ topFinset L t ∧ topFinset L (t + 1) = insert w (topFinset L t) := by
   let e := ordIsoFin L
   let w : V := e ⟨Fintype.card V - (t + 1), by omega⟩
-  have hw_symm : (e.symm w).1 = Fintype.card V - (t + 1) := by
+  have hw_symm : (e.symm w).val = Fintype.card V - (t + 1) := by
     simp [w, e]
   refine ⟨w, ?_, ?_⟩
   · simp only [topFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-    change ¬ (Fintype.card V - t ≤ (e.symm w).1)
+    change ¬ (Fintype.card V - t ≤ (e.symm w).val)
     omega
   · ext v
     simp only [topFinset, Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and]
-    change Fintype.card V - (t + 1) ≤ (e.symm v).1 ↔ v = w ∨ Fintype.card V - t ≤ (e.symm v).1
+    change Fintype.card V - (t + 1) ≤ (e.symm v).val ↔ v = w ∨ Fintype.card V - t ≤ (e.symm v).val
     constructor
     · intro hv
-      by_cases hEq : (e.symm v).1 = Fintype.card V - (t + 1)
+      by_cases hEq : (e.symm v).val = Fintype.card V - (t + 1)
       · exact Or.inl (e.symm.injective (Fin.ext (hEq.trans hw_symm.symm)))
       · exact Or.inr (by omega)
     · rintro (rfl | hv)
@@ -159,7 +161,7 @@ private lemma minInter_props {V : Type*} [Fintype V] [DecidableEq V]
     simp [P, topFinset_zero] at ht₂_spec
   have hpred_empty : U₁ ∩ topFinset L₂ (t₂ - 1) = ∅ := by
     by_contra hne
-    have hmem : P (t₂ - 1) := Finset.nonempty_iff_ne_empty.mpr hne
+    have hmem : P (t₂ - 1) := Finset.ne_empty_iff_nonempty.mp hne
     exact Nat.find_min hEx (by omega : t₂ - 1 < t₂) hmem
   obtain ⟨w, _, hsucc⟩ := topFinset_succ_eq_insert L₂ (t := t₂ - 1) (by omega)
   have hstep_eq : t₂ - 1 + 1 = t₂ := by omega

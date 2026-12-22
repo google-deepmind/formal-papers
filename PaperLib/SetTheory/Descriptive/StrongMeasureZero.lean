@@ -143,14 +143,14 @@ theorem isStrongMeasureZeroSet_iff_isStrongMeasureZeroMetric_subtype {s : Set X}
       simp only [mem_iUnion, mem_preimage, mem_univ, iff_true]
       exact mem_iUnion.mp (hUs hx), fun n ↦ ?_⟩
     refine (?_ : ediam (Subtype.val ⁻¹' (U n) : Set s) ≤ ediam (U n)).trans_lt (hU n)
-    rw [← Isometry.ediam_image isometry_subtype_coe]
+    rw [← Isometry.ediam_image isometry_subtypeVal]
     exact ediam_mono (image_preimage_subset _ _)
   · obtain ⟨V, hV_cov, hV⟩ := hs ε hε
     refine ⟨fun n ↦ Subtype.val '' (V n), fun x hx ↦ ?_, fun n ↦ ?_⟩
     · have hx' : (⟨x, hx⟩ : s) ∈ ⋃ n, V n := by rw [hV_cov]; trivial
       obtain ⟨n, hxn⟩ := mem_iUnion.mp hx'
       exact mem_iUnion.mpr ⟨n, ⟨x, hx⟩, hxn, rfl⟩
-    · rw [Isometry.ediam_image isometry_subtype_coe]
+    · rw [Isometry.ediam_image isometry_subtypeVal]
       exact hV n
 
 /-- The empty subset of a pseudometric space has strong measure zero. -/

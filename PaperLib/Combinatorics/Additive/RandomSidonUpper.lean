@@ -33,6 +33,11 @@ each container.
 * `Nat.tendsto_random_addSidon_upper_supercritical`: in the supercritical regime `m ~ n ^ a` with
   `2 / 3 ≤ a ≤ 1`, the fraction of `m`-element subsets `B ⊆ Finset.Icc 1 n` with
   `(B.maxAddSidonCard : ℝ) > (#B : ℝ) ^ (1 / 2 + ε)` tends to `0`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ private lemma card_powersetCard_filter_maxAddSidonCard_le_of_container
         have h1 : (k : ℝ) ^ k / (k ! : ℝ) ≤ Real.exp (k : ℝ) :=
           Real.pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) k
         have h2 : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by
-          rw [← Real.exp_nat_mul, mul_one]
+          rw [← Real.exp_natCast_mul, mul_one]
         rw [h2] at h1
         exact (div_le_iff₀ hfac_pos).mp h1
       have hsum_le : (#ℐ : ℝ) ≤ ∑ C ∈ 𝒞, ((#C).choose k : ℝ) := by
@@ -294,7 +299,7 @@ theorem tendsto_random_addSidon_upper_subcritical
         Real.exp (-(n : ℝ) ^ ((1 : ℝ) / 3 + ε')) := by
       calc (Real.exp 1 * S n * (m n : ℝ) / ((n : ℝ) * (k n : ℝ))) ^ (k n)
           ≤ (Real.exp (-1)) ^ (k n) := pow_le_pow_left₀ (by positivity) hbase_le (k n)
-        _ = Real.exp (-(k n : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-(k n : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
         _ ≤ Real.exp (-(n : ℝ) ^ ((1 : ℝ) / 3 + ε')) := Real.exp_le_exp.mpr (by linarith)
     calc (((Finset.Icc 1 n).powersetCard (m n) |>.filter fun B ↦
             (n : ℝ) ^ ((1 : ℝ) / 3 + ε) < (B.maxAddSidonCard : ℝ)).card : ℝ) /
@@ -474,7 +479,7 @@ theorem tendsto_random_addSidon_upper_supercritical
         Real.exp (-((1 / 2 : ℝ) * (n : ℝ) ^ (a / 2 + a * ε'))) := by
       calc (Real.exp 1 * S n * (m n : ℝ) / ((n : ℝ) * (k n : ℝ))) ^ (k n)
           ≤ (Real.exp (-1)) ^ (k n) := pow_le_pow_left₀ (by positivity) hbase_le (k n)
-        _ = Real.exp (-(k n : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-(k n : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
         _ ≤ Real.exp (-((1 / 2 : ℝ) * (n : ℝ) ^ (a / 2 + a * ε'))) :=
             Real.exp_le_exp.mpr (by linarith)
     calc (((Finset.Icc 1 n).powersetCard (m n) |>.filter fun B ↦

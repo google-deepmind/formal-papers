@@ -22,6 +22,11 @@ positivity obstruction of a Laurent submodule `M ⊆ (ℝ[x₁^{±1}, …, x_k^{
    nonzero real bad direction iff there exist `A, B ∈ GL_{k+1}(ℤ)` with `A * B = 1` and
    `B * A = 1` such that for every shift `s : Fin n → ℝ`, the `x₀ ↦ 1` reduction of
    `In_{e₀, s}(A · M)` contains no positive Laurent tuple.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,13 +116,13 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
       fun b ↦ Finset.univ.biUnion fun i : Fin n ↦
         (b i).coeff.support.image fun m ↦ (i, m)
     -- A face selection chooses a subset of `suppPairs b` for each `b ∈ B`.
-    let FaceType := ∀ b : B, Finset (suppPairs b.1)
-    let restrictTuple : ∀ (b : B), Finset (suppPairs b.1) →
+    let FaceType := ∀ b : B, Finset (suppPairs b.val)
+    let restrictTuple : ∀ (b : B), Finset (suppPairs b.val) →
         (Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :=
       fun b F i ↦
-        ∑ m ∈ (b.1 i).coeff.support.filter
-            (fun m ↦ ∃ hmem : (i, m) ∈ suppPairs b.1, ⟨(i, m), hmem⟩ ∈ F),
-          AddMonoidAlgebra.single m ((b.1 i).coeff m)
+        ∑ m ∈ (b.val i).coeff.support.filter
+            (fun m ↦ ∃ hmem : (i, m) ∈ suppPairs b.val, ⟨(i, m), hmem⟩ ∈ F),
+          AddMonoidAlgebra.single m ((b.val i).coeff m)
     let faceSubmodule : FaceType → Submodule (AddMonoidAlgebra ℝ (Fin k →₀ ℤ))
         (Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :=
       fun F ↦ Submodule.span (AddMonoidAlgebra ℝ (Fin k →₀ ℤ))
@@ -125,9 +130,9 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
     -- Realizability of `F` at `(v, s)`: each `F b` is nonempty and equals the maximizing set.
     let faceRealized : FaceType → (Fin k → ℝ) → (Fin n → ℝ) → Prop :=
       fun F v s ↦ ∀ b : B, (F b).Nonempty ∧
-        ∀ p : suppPairs b.1,
-          (p ∈ F b → laurentWeight v p.1.2 + s p.1.1 = tupleShiftedDeg v s b.1) ∧
-          (p ∉ F b → laurentWeight v p.1.2 + s p.1.1 < tupleShiftedDeg v s b.1)
+        ∀ p : suppPairs b.val,
+          (p ∈ F b → laurentWeight v p.val.2 + s p.val.1 = tupleShiftedDeg v s b.val) ∧
+          (p ∉ F b → laurentWeight v p.val.2 + s p.val.1 < tupleShiftedDeg v s b.val)
     have hface_eq_sub : ∀ (F : FaceType) (v : Fin k → ℝ) (s : Fin n → ℝ),
         faceRealized F v s → faceSubmodule F = shiftedInitialSubmodule v s M := by
       intro F v s hreal
@@ -138,14 +143,14 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
         simp only [Set.mem_range, Set.mem_image, Finset.mem_coe]
         constructor
         · rintro ⟨b, rfl⟩
-          refine ⟨b.1, b.2, ?_⟩
+          refine ⟨b.val, b.property, ?_⟩
           funext i
           ext m
           rw [coeff_tupleShiftedInitialForm]
           simp only [restrictTuple, coeff_finset_sum_apply, AddMonoidAlgebra.coeff_single,
             Finsupp.single_apply]
-          by_cases hm : m ∈ (b.1 i).coeff.support
-          · have hmem : (i, m) ∈ suppPairs b.1 :=
+          by_cases hm : m ∈ (b.val i).coeff.support
+          · have hmem : (i, m) ∈ suppPairs b.val :=
               Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hm⟩
             have hspec := (hreal b).2 ⟨(i, m), hmem⟩
             by_cases hF : ⟨(i, m), hmem⟩ ∈ F b
@@ -153,22 +158,22 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
               simp only [heq, ↓reduceIte]
               rw [Finset.sum_eq_single m]
               · simp
-              · intro m' _ hne; simp [hne]
+              · intro m' _ hne; simp [hne.symm]
               · intro hnot; exact (hnot (Finset.mem_filter.mpr ⟨hm, hmem, hF⟩)).elim
             · have hlt := hspec.2 hF
-              have hne_deg : laurentWeight v m + s i ≠ tupleShiftedDeg v s b.1 := hlt.ne
+              have hne_deg : laurentWeight v m + s i ≠ tupleShiftedDeg v s b.val := hlt.ne
               simp only [hne_deg, ↓reduceIte]
               symm
               refine Finset.sum_eq_zero fun m' hm' ↦ ?_
               have hne : m' ≠ m := by
                 rintro rfl
                 exact hF (Finset.mem_filter.mp hm').2.choose_spec
-              simp [hne]
+              simp [hne.symm]
           · rw [Finsupp.notMem_support_iff.mp hm, ite_self]
             symm
             refine Finset.sum_eq_zero fun m' hm' ↦ ?_
             have hne : m' ≠ m := fun hEq ↦ hm (hEq ▸ (Finset.mem_filter.mp hm').1)
-            simp [hne]
+            simp [hne.symm]
         · rintro ⟨b, hb, rfl⟩
           refine ⟨⟨b, hb⟩, ?_⟩
           funext i
@@ -185,7 +190,7 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
               simp only [heq, ↓reduceIte]
               rw [Finset.sum_eq_single m]
               · simp
-              · intro m' _ hne; simp [hne]
+              · intro m' _ hne; simp [hne.symm]
               · intro hnot; exact (hnot (Finset.mem_filter.mpr ⟨hm, hmem, hF⟩)).elim
             · have hlt := hspec.2 hF
               have hne_deg : laurentWeight v m + s i ≠ tupleShiftedDeg v s b := hlt.ne
@@ -194,24 +199,24 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
               have hne : m' ≠ m := by
                 rintro rfl
                 exact hF (Finset.mem_filter.mp hm').2.choose_spec
-              simp [hne]
+              simp [hne.symm]
           · rw [Finsupp.notMem_support_iff.mp hm, ite_self]
             refine Finset.sum_eq_zero fun m' hm' ↦ ?_
             have hne : m' ≠ m := fun hEq ↦ hm (hEq ▸ (Finset.mem_filter.mp hm').1)
-            simp [hne]
+            simp [hne.symm]
       dsimp only [faceSubmodule]; rw [hrange]
     -- Every valid nonempty-everywhere face `F` corresponds to a `RatConeSpec k n`!
     let GoodFace := { F : FaceType // (∀ b : B, (F b).Nonempty) ∧
       ∃ g ∈ faceSubmodule F, AddMonoidAlgebra.IsPosLaurentTuple g }
     let specOf : GoodFace → RatConeSpec k n := fun ⟨F, hFne, _⟩ ↦
-      let base : ∀ b : B, suppPairs b.1 := fun b ↦ (hFne b).choose
+      let base : ∀ b : B, suppPairs b.val := fun b ↦ (hFne b).choose
       let eqList : List ((Fin n × (Fin k →₀ ℤ)) × (Fin n × (Fin k →₀ ℤ))) :=
         B.attach.toList.flatMap fun b ↦
-          (F b).toList.map fun p ↦ (p.1, (base b).1)
+          (F b).toList.map fun p ↦ (p.val, (base b).val)
       let gtList : List ((Fin n × (Fin k →₀ ℤ)) × (Fin n × (Fin k →₀ ℤ))) :=
         B.attach.toList.flatMap fun b ↦
-          ((Finset.univ.filter fun p : suppPairs b.1 ↦ p ∉ F b).toList).map
-            fun p ↦ (p.1, (base b).1)
+          ((Finset.univ.filter fun p : suppPairs b.val ↦ p ∉ F b).toList).map
+            fun p ↦ (p.val, (base b).val)
       { mEq := eqList.length
         mGt := gtList.length
         A := Matrix.of fun r j ↦
@@ -227,16 +232,16 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
           let pair := gtList.get r
           ((pair.2.2 j - pair.1.2 j : ℤ) : ℚ) }
     have hspec_iff : ∀ (gf : GoodFace) (v : Fin k → ℝ),
-        memRatCone (specOf gf) v ↔ ∃ s : Fin n → ℝ, faceRealized gf.1 v s := by
+        memRatCone (specOf gf) v ↔ ∃ s : Fin n → ℝ, faceRealized gf.val v s := by
       intro ⟨F, hFne, _⟩ v
-      let base : ∀ b : B, suppPairs b.1 := fun b ↦ (hFne b).choose
+      let base : ∀ b : B, suppPairs b.val := fun b ↦ (hFne b).choose
       have hbase_mem : ∀ b : B, base b ∈ F b := fun b ↦ (hFne b).choose_spec
       let eqList : List ((Fin n × (Fin k →₀ ℤ)) × (Fin n × (Fin k →₀ ℤ))) :=
-        B.attach.toList.flatMap fun b ↦ (F b).toList.map fun p ↦ (p.1, (base b).1)
+        B.attach.toList.flatMap fun b ↦ (F b).toList.map fun p ↦ (p.val, (base b).val)
       let gtList : List ((Fin n × (Fin k →₀ ℤ)) × (Fin n × (Fin k →₀ ℤ))) :=
         B.attach.toList.flatMap fun b ↦
-          ((Finset.univ.filter fun p : suppPairs b.1 ↦ p ∉ F b).toList).map
-            fun p ↦ (p.1, (base b).1)
+          ((Finset.univ.filter fun p : suppPairs b.val ↦ p ∉ F b).toList).map
+            fun p ↦ (p.val, (base b).val)
       have hrowEq : ∀ (s : Fin n → ℝ) (r : Fin eqList.length),
           ((specOf ⟨F, hFne, ‹_›⟩).A.map (algebraMap ℚ ℝ) *ᵥ s) r =
             ((specOf ⟨F, hFne, ‹_›⟩).B.map (algebraMap ℚ ℝ) *ᵥ v) r ↔
@@ -300,40 +305,40 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
       · rintro ⟨s, hEq, hGt⟩
         refine ⟨s, fun b ↦ ⟨hFne b, fun p ↦ ?_⟩⟩
         have hall_eq : ∀ q ∈ F b,
-            laurentWeight v q.1.2 + s q.1.1 =
-              laurentWeight v (base b).1.2 + s (base b).1.1 := by
+            laurentWeight v q.val.2 + s q.val.1 =
+              laurentWeight v (base b).val.2 + s (base b).val.1 := by
           intro q hq
-          have hmem : (q.1, (base b).1) ∈ eqList := by
+          have hmem : (q.val, (base b).val) ∈ eqList := by
             simp only [eqList, List.mem_flatMap, List.mem_map, Finset.mem_toList]
             exact ⟨b, Finset.mem_attach _ b, q, hq, rfl⟩
           obtain ⟨r, hr⟩ := List.mem_iff_get.mp hmem
           have := (hrowEq s r).mp (congr_fun hEq r)
           rwa [hr] at this
-        have hall_gt : ∀ q : suppPairs b.1, q ∉ F b →
-            laurentWeight v q.1.2 + s q.1.1 <
-              laurentWeight v (base b).1.2 + s (base b).1.1 := by
+        have hall_gt : ∀ q : suppPairs b.val, q ∉ F b →
+            laurentWeight v q.val.2 + s q.val.1 <
+              laurentWeight v (base b).val.2 + s (base b).val.1 := by
           intro q hq
-          have hmem : (q.1, (base b).1) ∈ gtList := by
+          have hmem : (q.val, (base b).val) ∈ gtList := by
             simp only [gtList, List.mem_flatMap, List.mem_map, Finset.mem_toList, Finset.mem_filter,
               Finset.mem_univ, true_and]
             exact ⟨b, Finset.mem_attach _ b, q, hq, rfl⟩
           obtain ⟨r, hr⟩ := List.mem_iff_get.mp hmem
           have := (hrowGt s r).mp (hGt r)
           rwa [hr] at this
-        have hdeg_b : tupleShiftedDeg v s b.1 =
-            laurentWeight v (base b).1.2 + s (base b).1.1 := by
+        have hdeg_b : tupleShiftedDeg v s b.val =
+            laurentWeight v (base b).val.2 + s (base b).val.1 := by
           refine tupleShiftedDeg_eq_of_le_of_exists v s ?_ ?_
           · intro i m hm
-            have hmem : (i, m) ∈ suppPairs b.1 :=
+            have hmem : (i, m) ∈ suppPairs b.val :=
               Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hm⟩
             by_cases hq : ⟨(i, m), hmem⟩ ∈ F b
             · exact (hall_eq _ hq).le
             · exact (hall_gt _ hq).le
-          · have hbase_supp := (base b).2
+          · have hbase_supp := (base b).property
             simp only [suppPairs, Finset.mem_biUnion, Finset.mem_univ, true_and,
               Finset.mem_image] at hbase_supp
             obtain ⟨i, m, hm, heq⟩ := hbase_supp
-            refine ⟨(base b).1.1, (base b).1.2, ?_, rfl⟩
+            refine ⟨(base b).val.1, (base b).val.2, ?_, rfl⟩
             rw [← heq]; exact hm
         rw [hdeg_b]
         exact ⟨hall_eq p, hall_gt p⟩
@@ -355,8 +360,8 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
     have havoid : ∀ gf : GoodFace, ¬ memRatCone (specOf gf) v₀ := by
       intro gf hmem
       obtain ⟨s, hreal⟩ := (hspec_iff gf v₀).mp hmem
-      have hsub := hface_eq_sub gf.1 v₀ s hreal
-      obtain ⟨g, hg, hgpos⟩ := gf.2.2
+      have hsub := hface_eq_sub gf.val v₀ s hreal
+      obtain ⟨g, hg, hgpos⟩ := gf.property.2
       exact hno_shift s ⟨g, hsub ▸ hg, hgpos⟩
     obtain ⟨w, hw_ne, hw_avoid⟩ := exists_int_avoid_rational_cones specOf v₀ hv₀ havoid
     refine ⟨w, hw_ne, ?_⟩
@@ -394,26 +399,26 @@ theorem exists_int_dir_bad_of_exists_real_dir_bad
         rw [heq]; exact hfpos i
       -- Build the realized face `F` of `(wR, s)` on `B`.
       let F : FaceType := fun b ↦
-        Finset.univ.filter fun p : suppPairs b.1 ↦
-          laurentWeight wR p.1.2 + s p.1.1 = tupleShiftedDeg wR s b.1
+        Finset.univ.filter fun p : suppPairs b.val ↦
+          laurentWeight wR p.val.2 + s p.val.1 = tupleShiftedDeg wR s b.val
       have hF_real : faceRealized F wR s := by
         intro b
-        have hb_ne : b.1 ≠ 0 := (Finset.mem_filter.mp b.2).2
+        have hb_ne : b.val ≠ 0 := (Finset.mem_filter.mp b.property).2
         obtain ⟨i₀, m₀, hm₀, heq₀⟩ := exists_mem_support_tupleShiftedDeg_eq wR s hb_ne
-        have hmem₀ : (i₀, m₀) ∈ suppPairs b.1 :=
+        have hmem₀ : (i₀, m₀) ∈ suppPairs b.val :=
           Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ i₀, Finset.mem_image_of_mem _ hm₀⟩
         refine ⟨⟨⟨(i₀, m₀), hmem₀⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq₀⟩⟩, fun p ↦ ?_⟩
         constructor
         · intro hp; exact (Finset.mem_filter.mp hp).2
         · intro hp
-          have hne : laurentWeight wR p.1.2 + s p.1.1 ≠ tupleShiftedDeg wR s b.1 :=
+          have hne : laurentWeight wR p.val.2 + s p.val.1 ≠ tupleShiftedDeg wR s b.val :=
             fun hEq ↦ hp (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hEq⟩)
-          have hp_supp := p.2
+          have hp_supp := p.property
           simp only [suppPairs, Finset.mem_biUnion, Finset.mem_univ, true_and,
             Finset.mem_image] at hp_supp
           obtain ⟨i, m, hm, heq⟩ := hp_supp
-          have hle : laurentWeight wR p.1.2 + s p.1.1 ≤ tupleShiftedDeg wR s b.1 := by
+          have hle : laurentWeight wR p.val.2 + s p.val.1 ≤ tupleShiftedDeg wR s b.val := by
             rw [← heq]; exact le_tupleShiftedDeg wR s hm
           exact lt_of_le_of_ne hle hne
       have hF_sub := hface_eq_sub F wR s hF_real
@@ -534,10 +539,10 @@ theorem laurentMatrixRingHom_comp (A B : Matrix (Fin k) (Fin k) ℤ)
     by_cases hm : m ∈ q.coeff.support
     · rw [Finset.sum_eq_single m]
       · simp
-      · intro b _ hne; simp [hne]
+      · intro b _ hne; simp [hne.symm]
       · intro hnot; exact (hnot hm).elim
     · rw [Finset.sum_eq_zero, Finsupp.notMem_support_iff.mp hm]
-      intro b hb; simp [show b ≠ m from fun h ↦ hm (h ▸ hb)]
+      intro b hb; simp [show m ≠ b from fun h ↦ hm (h.symm ▸ hb)]
   conv_lhs => rw [hsum p]
   conv_rhs => rw [hsum p]
   rw [map_sum, map_sum, map_sum]
@@ -555,10 +560,10 @@ theorem laurentMatrixRingHom_one (p : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :
     by_cases hm : m ∈ p.coeff.support
     · rw [Finset.sum_eq_single m]
       · simp
-      · intro b _ hne; simp [hne]
+      · intro b _ hne; simp [hne.symm]
       · intro hnot; exact (hnot hm).elim
     · rw [Finset.sum_eq_zero, Finsupp.notMem_support_iff.mp hm]
-      intro b hb; simp [show b ≠ m from fun h ↦ hm (h ▸ hb)]
+      intro b hb; simp [show m ≠ b from fun h ↦ hm (h.symm ▸ hb)]
   conv_lhs => rw [hsum]
   conv_rhs => rw [hsum]
   rw [map_sum]

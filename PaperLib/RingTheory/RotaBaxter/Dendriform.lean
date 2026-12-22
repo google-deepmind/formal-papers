@@ -64,6 +64,8 @@ realizations on product rings, and negative counterexamples on $\mathbb{Z}$.
   Physics 61 (2002), 139–147, DOI: 10.1023/a:1020712215075.
 - L. Guo, *An Introduction to Rota–Baxter Algebra*, Surveys of Modern Mathematics, Vol. 4,
   International Press, 2012, ISBN: 978-1-57146-253-4.
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 -/
 
 public section

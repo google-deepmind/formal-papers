@@ -371,7 +371,7 @@ private lemma exists_orthonormal_pair_of_finrank_two [FiniteDimensional ℝ E]
   have h_inner : ⟪e₁, (v : E)⟫ = 0 :=
     (Submodule.mem_orthogonal K v).mp hvK ⟨e₁, he₁W⟩ (Submodule.mem_span_singleton_self _)
   let e₂ : E := ‖(v : E)‖⁻¹ • (v : E)
-  refine ⟨e₁, e₂, rfl, he₁W, W.smul_mem _ v.2, he₁_norm, ?_, ?_⟩
+  refine ⟨e₁, e₂, rfl, he₁W, W.smul_mem _ v.property, he₁_norm, ?_, ?_⟩
   · rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw0)]
   · rw [inner_smul_right, h_inner, mul_zero]
 

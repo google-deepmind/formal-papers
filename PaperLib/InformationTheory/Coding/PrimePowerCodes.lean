@@ -74,6 +74,11 @@ witnesses over $\mathbb{Z}/4\mathbb{Z}$.
   `InformationTheory.Coding.witness_zmodFourNonFreeCode`,
   `InformationTheory.Coding.witness_zmodFourRepetitionCode`,
   `InformationTheory.Coding.witness_zmodFourNonMDRCode`.
+
+## References
+
+* Tim L. Alderson, *Bounds on MLDR Codes Over ${\mathbb Z}_{p^t}$*, arXiv:2408.11107 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,11 +278,11 @@ theorem socle_toAddSubgroup_eq_torsionBy (C : LinearCode (ZMod (p ^ t)) ι) :
 /-- Canonical additive equivalence `C.socle ≃+ AddSubgroup.torsionBy C (p : ℤ)`. -/
 def socleAddEquivTorsionBy (C : LinearCode (ZMod (p ^ t)) ι) :
     C.socle ≃+ AddSubgroup.torsionBy C (p : ℤ) where
-  toFun x := ⟨⟨x.1, (mem_socle_iff.mp x.2).1⟩, AddSubgroup.torsionBy.nsmul_iff.mpr <|
-    Subtype.ext <| by simpa [Nat.cast_smul_eq_nsmul] using (mem_socle_iff.mp x.2).2⟩
-  invFun y := ⟨y.1.1, mem_socle_iff.mpr ⟨y.1.2, by
-    have h1 : p • (y.1 : ι → ZMod (p ^ t)) = 0 :=
-      congrArg (fun z : AddSubgroup.torsionBy C (p : ℤ) ↦ (z.1 : ι → ZMod (p ^ t)))
+  toFun x := ⟨⟨x.val, (mem_socle_iff.mp x.property).1⟩, AddSubgroup.torsionBy.nsmul_iff.mpr <|
+    Subtype.ext <| by simpa [Nat.cast_smul_eq_nsmul] using (mem_socle_iff.mp x.property).2⟩
+  invFun y := ⟨y.val.val, mem_socle_iff.mpr ⟨y.val.property, by
+    have h1 : p • (y.val : ι → ZMod (p ^ t)) = 0 :=
+      congrArg (fun z : AddSubgroup.torsionBy C (p : ℤ) ↦ (z.val : ι → ZMod (p ^ t)))
         (AddSubgroup.torsionBy.nsmul y)
     rwa [Nat.cast_smul_eq_nsmul]⟩⟩
   left_inv _ := rfl
@@ -321,11 +326,11 @@ theorem socleCode_top (ht : 1 ≤ t) (ι : Type*) :
 
 private def socleCodeHom (ht : 1 ≤ t) (C : LinearCode (ZMod (p ^ t)) ι) :
     C.socleCode ht →+ C.socle where
-  toFun u := ⟨primePowWordEmbed p t ht ι u.1, mem_socle_iff.mpr ⟨u.2, by
+  toFun u := ⟨primePowWordEmbed p t ht ι u.val, mem_socle_iff.mpr ⟨u.property, by
     funext i
     rw [Pi.smul_apply, smul_eq_mul, Pi.zero_apply, primePowWordEmbed_apply_hom,
       ZMod.primePowMulHom_def]
-    obtain ⟨z, hz⟩ := ZMod.intCast_surjective (u.1 i)
+    obtain ⟨z, hz⟩ := ZMod.intCast_surjective (u.val i)
     have hmul : p * p ^ (t - 1) = p ^ t := by rw [← pow_succ', Nat.sub_add_cancel ht]
     rw [← hz, ZMod.mulCastHom_intCast]
     calc (p : ZMod (p ^ t)) * ((z : ZMod (p ^ t)) * (p ^ (t - 1) : ℕ))
@@ -339,9 +344,9 @@ private lemma socleCodeHom_bijective (ht : 1 ≤ t) (hp : p ≠ 0)
     Function.Bijective (socleCodeHom ht C) := by
   refine ⟨fun u v h ↦
     Subtype.ext (primePowWordEmbed_injective ht hp ι (congrArg Subtype.val h)), fun x ↦ ?_⟩
-  have hx : x.1 ∈ C.toAddSubgroup ⊓ (primePowWordEmbed p t ht ι).range := by
+  have hx : x.val ∈ C.toAddSubgroup ⊓ (primePowWordEmbed p t ht ι).range := by
     rw [← socle_eq_inf_range_primePowWordEmbed ht hp]
-    exact x.2
+    exact x.property
   obtain ⟨u, hu⟩ := hx.2
   exact ⟨⟨u, mem_socleCode_iff.mpr (hu ▸ hx.1)⟩, Subtype.ext hu⟩
 
@@ -356,14 +361,14 @@ noncomputable def socleCodeAddEquiv (ht : 1 ≤ t) (hp : p ≠ 0)
 @[simp]
 theorem socleCodeAddEquiv_apply_coe (ht : 1 ≤ t) (hp : p ≠ 0)
     (C : LinearCode (ZMod (p ^ t)) ι) (u : C.socleCode ht) :
-    (C.socleCodeAddEquiv ht hp u : ι → ZMod (p ^ t)) = primePowWordEmbed p t ht ι u.1 :=
+    (C.socleCodeAddEquiv ht hp u : ι → ZMod (p ^ t)) = primePowWordEmbed p t ht ι u.val :=
   (rfl)
 
 /-- Applying `primePowWordEmbed` to `(C.socleCodeAddEquiv ht hp).symm x` recovers `x`. -/
 @[simp]
 theorem primePowWordEmbed_socleCodeAddEquiv_symm (ht : 1 ≤ t) (hp : p ≠ 0)
     (C : LinearCode (ZMod (p ^ t)) ι) (x : C.socle) :
-    primePowWordEmbed p t ht ι ((C.socleCodeAddEquiv ht hp).symm x).1 = x.1 :=
+    primePowWordEmbed p t ht ι ((C.socleCodeAddEquiv ht hp).symm x).val = x.val :=
   congrArg Subtype.val ((C.socleCodeAddEquiv ht hp).apply_symm_apply x)
 
 end Socle
@@ -410,7 +415,7 @@ private lemma ulmSubgroup_eq_bot_of_ge {p t : ℕ} {ι : Type*} (C : LinearCode 
   rcases AddCommGroup.mem_ulmSubgroup_iff.mp hx with ⟨⟨y, rfl⟩, -⟩
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [pow_add, mul_comm, mul_nsmul']
-  have hy : p ^ t • y = 0 := Subtype.ext (pow_nsmul_eq_zero_ambient y.1)
+  have hy : p ^ t • y = 0 := Subtype.ext (pow_nsmul_eq_zero_ambient y.val)
   rw [hy, nsmul_zero]
 
 private lemma ulmInvariant_eq_zero_of_ge {p t : ℕ} {ι : Type*} (C : LinearCode (ZMod (p ^ t)) ι)
@@ -421,7 +426,7 @@ private lemma ulmInvariant_eq_zero_of_ge {p t : ℕ} {ι : Type*} (C : LinearCod
     have : Subsingleton (AddCommGroup.UlmQuotient C p j) :=
       Function.Surjective.subsingleton (AddCommGroup.ulmQuotientMk_surjective C p j)
     exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩
-  rw [AddCommGroup.ulmInvariant_def, hcard, Nat.factorization_one, Finsupp.zero_apply]
+  rw [AddCommGroup.ulmInvariant_def, hcard, Nat.factorization_one, zero_apply]
 
 private lemma card_ulmSubgroup_eq_card_ulmQuotient_mul {G : Type*} [AddCommGroup G] (p k : ℕ) :
     Nat.card (AddCommGroup.ulmSubgroup G p k) =
@@ -429,9 +434,9 @@ private lemma card_ulmSubgroup_eq_card_ulmQuotient_mul {G : Type*} [AddCommGroup
         Nat.card (AddCommGroup.ulmSubgroup G p (k + 1)) := by
   let f := AddCommGroup.ulmQuotientMk G p k
   have heq : f.ker ≃+ AddCommGroup.ulmSubgroup G p (k + 1) :=
-    { toFun := fun x ↦ ⟨x.1.1, (AddCommGroup.ulmQuotientMk_eq_zero_iff x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, AddCommGroup.ulmSubgroup_succ_le p k y.2⟩,
-        (AddCommGroup.ulmQuotientMk_eq_zero_iff _).mpr y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, (AddCommGroup.ulmQuotientMk_eq_zero_iff x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, AddCommGroup.ulmSubgroup_succ_le p k y.property⟩,
+        (AddCommGroup.ulmQuotientMk_eq_zero_iff _).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
@@ -471,7 +476,7 @@ theorem pRank_eq_zero_iff (C : LinearCode (ZMod (p ^ t)) ι) :
     have hsub : AddSubgroup.torsionBy (⊥ : LinearCode (ZMod (p ^ t)) ι) (p : ℤ) = ⊥ :=
       Subsingleton.elim _ _
     rw [AddCommGroup.pRank_def, hsub, AddSubgroup.card_bot, Nat.factorization_one,
-      Finsupp.zero_apply]
+      zero_apply]
   · intro hr
     by_contra hne
     obtain ⟨x, hxC, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -573,7 +578,7 @@ theorem natCard_nsmul_primePow_sub_one (C : LinearCode (ZMod (p ^ t)) ι) :
     rw [Nat.zero_sub, Nat.card_unique, ulmInvariant_eq_zero_of_ge C (le_refl 0), pow_zero]
   | succ m =>
     have hm : ∀ x : C, p • (p ^ m • x) = 0 := fun x ↦
-      Subtype.ext (by rw [← mul_nsmul', ← pow_succ']; exact pow_nsmul_eq_zero_ambient x.1)
+      Subtype.ext (by rw [← mul_nsmul', ← pow_succ']; exact pow_nsmul_eq_zero_ambient x.val)
     have hnsmul_eq : AddCommGroup.nsmulSubgroup C (p ^ m) =
         AddCommGroup.ulmSubgroup C p m := by
       rw [AddCommGroup.ulmSubgroup_def]
@@ -675,10 +680,10 @@ theorem hammingMinDist_socleCode {p t : ℕ} (ht : 1 ≤ t) (hp : p ≠ 0) {ι :
     simp only [Set.mem_image, SetLike.mem_coe, mem_socleCode_iff]
     constructor
     · rintro ⟨u, hu, rfl⟩
-      exact (C.socleCodeAddEquiv ht hp ⟨u, hu⟩).2
+      exact (C.socleCodeAddEquiv ht hp ⟨u, hu⟩).property
     · intro hx
-      exact ⟨((C.socleCodeAddEquiv ht hp).symm ⟨x, hx⟩).1,
-        ((C.socleCodeAddEquiv ht hp).symm ⟨x, hx⟩).2,
+      exact ⟨((C.socleCodeAddEquiv ht hp).symm ⟨x, hx⟩).val,
+        ((C.socleCodeAddEquiv ht hp).symm ⟨x, hx⟩).property,
         primePowWordEmbed_socleCodeAddEquiv_symm ht hp C ⟨x, hx⟩⟩
   rw [← him]
   exact (Set.hammingMinDist_image (primePowWordEmbed p t ht ι)
@@ -890,14 +895,14 @@ theorem exists_injective_linearMap_of_freeRank {p t : ℕ} [Fact p.Prime] (ht : 
   let k₁ := AddCommGroup.ulmInvariant C p (t - 1)
   let N := AddCommGroup.nsmulSubgroup C (p ^ (t - 1))
   have hN_kill : ∀ w : N, p • w = 0 := fun w ↦ by
-    rcases AddCommGroup.mem_nsmulSubgroup_iff.mp w.2 with ⟨y, hy⟩
+    rcases AddCommGroup.mem_nsmulSubgroup_iff.mp w.property with ⟨y, hy⟩
     apply Subtype.ext
     apply Subtype.ext
-    change p • (w.1 : ι → ZMod (p ^ t)) = 0
-    have hy' : p ^ (t - 1) • (y : ι → ZMod (p ^ t)) = w.1 :=
+    change p • (w.val : ι → ZMod (p ^ t)) = 0
+    have hy' : p ^ (t - 1) • (y : ι → ZMod (p ^ t)) = w.val :=
       congrArg (fun z : C ↦ (z : ι → ZMod (p ^ t))) hy
     rw [← hy', ← mul_nsmul', ← pow_succ', Nat.sub_add_cancel ht]
-    exact pow_nsmul_eq_zero_ambient y.1
+    exact pow_nsmul_eq_zero_ambient y.val
   let _ : Module (ZMod p) N := AddCommGroup.zmodModule hN_kill
   classical
   let _ : Fintype N := Fintype.ofFinite N
@@ -914,8 +919,8 @@ theorem exists_injective_linearMap_of_freeRank {p t : ℕ} [Fact p.Prime] (ht : 
     rw [← @Nat.card_eq_fintype_card _ instF, ← Module.finrank_eq_nat_card_basis b₀, hfin]
   let b := b₀.reindex (@Fintype.equivFinOfCardEq _ instF k₁ hcard_b)
   let bVec : Fin k₁ → N := fun j ↦ b.repr.toEquiv.symm (Finsupp.single j 1)
-  have hpre : ∀ j : Fin k₁, ∃ v : C, p ^ (t - 1) • v = (bVec j).1 :=
-    fun j ↦ AddCommGroup.mem_nsmulSubgroup_iff.mp (bVec j).2
+  have hpre : ∀ j : Fin k₁, ∃ v : C, p ^ (t - 1) • v = (bVec j).val :=
+    fun j ↦ AddCommGroup.mem_nsmulSubgroup_iff.mp (bVec j).property
   choose v hv using hpre
   let φ : (Fin k₁ → ZMod (p ^ t)) →ₗ[ZMod (p ^ t)] C :=
     Fintype.linearCombination (ZMod (p ^ t)) v
@@ -930,8 +935,8 @@ theorem exists_injective_linearMap_of_freeRank {p t : ℕ} [Fact p.Prime] (ht : 
   choose a ha using ha_ex
   have h1 : p ^ r • φ c = 0 := by rw [hc, nsmul_zero]
   rw [← map_nsmul] at h1
-  have hsum0 : ∑ j : Fin k₁, ((a j).cast : ZMod (p ^ t)) • (bVec j).1 = 0 := by
-    have hphi : φ (p ^ r • c) = ∑ j : Fin k₁, ((a j).cast : ZMod (p ^ t)) • (bVec j).1 := by
+  have hsum0 : ∑ j : Fin k₁, ((a j).cast : ZMod (p ^ t)) • (bVec j).val = 0 := by
+    have hphi : φ (p ^ r • c) = ∑ j : Fin k₁, ((a j).cast : ZMod (p ^ t)) • (bVec j).val := by
       simp only [φ, Fintype.linearCombination_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← ha j, ZMod.primePowMulHom_apply, mul_smul, ← hv j, ← Nat.cast_pow,
@@ -941,12 +946,12 @@ theorem exists_injective_linearMap_of_freeRank {p t : ℕ} [Fact p.Prime] (ht : 
     apply Subtype.ext
     change N.subtype (∑ j : Fin k₁, a j • bVec j) = 0
     rw [map_sum]
-    have hterm : ∀ j : Fin k₁, (a j • bVec j).1 = ((a j).cast : ZMod (p ^ t)) • (bVec j).1 :=
+    have hterm : ∀ j : Fin k₁, (a j • bVec j).val = ((a j).cast : ZMod (p ^ t)) • (bVec j).val :=
       fun j ↦ by
         rw [zmod_smul_eq_val_smul hp.ne_zero (a j) (bVec j),
-          smul_cast_eq_val_smul hp.ne_zero (a j) (bVec j).1]
+          smul_cast_eq_val_smul hp.ne_zero (a j) (bVec j).val]
         rfl
-    simp_rw [show ∀ j, N.subtype (a j • bVec j) = (a j • bVec j).1 from fun _ ↦ rfl, hterm]
+    simp_rw [show ∀ j, N.subtype (a j • bVec j) = (a j • bVec j).val from fun _ ↦ rfl, hterm]
     exact hsum0
   have ha0 : ∀ j : Fin k₁, a j = 0 := by
     let rAdd := b.repr.toAddEquiv
@@ -963,7 +968,7 @@ theorem exists_injective_linearMap_of_freeRank {p t : ℕ} [Fact p.Prime] (ht : 
       induction s using Finset.induction_on with
       | empty => simp
       | insert j s hjs ih =>
-        rw [Finset.sum_insert hjs, Finsupp.add_apply, Finsupp.smul_apply, ih]
+        rw [Finset.sum_insert hjs, add_apply, smul_apply, ih]
         by_cases hj : j₀ = j
         · subst hj
           simp [Finsupp.single_eq_same, ite_eq_right_iff.mpr (fun h ↦ absurd h hjs)]
@@ -1054,7 +1059,7 @@ private def zmodFourNonFreeCodeEquiv :
     Submodule.add_mem _
       (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
       (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))⟩
-  invFun x := (x.1 1, ((x.1 0 - x.1 1).val / 2 : ℕ))
+  invFun x := (x.val 1, ((x.val 0 - x.val 1).val / 2 : ℕ))
   left_inv p := by
     rcases p with ⟨a, b⟩
     have hdiff : (a • (![1, 1] : Fin 2 → ZMod (2 ^ 2)) +
@@ -1073,12 +1078,12 @@ private def zmodFourNonFreeCodeEquiv :
       revert b; decide
   right_inv x := by
     apply Subtype.ext
-    have hx := (mem_zmodFourNonFreeCode_iff x.1).mp x.2
+    have hx := (mem_zmodFourNonFreeCode_iff x.val).mp x.property
     rcases (zmod4_two_mul_eq_zero_iff _).mp hx with h0 | h2
     · rw [funext_iff, Fin.forall_fin_two]
       exact ⟨by simp [sub_eq_zero.mp h0], by simp⟩
     · rw [funext_iff, Fin.forall_fin_two]
-      have hx0 : x.1 0 = x.1 1 + 2 := by rw [← h2]; ring
+      have hx0 : x.val 0 = x.val 1 + 2 := by rw [← h2]; ring
       have hval2 : ((ZMod.val (2 : ZMod (2 ^ 2)) / 2 : ℕ) : ZMod 2).cast *
           (2 : ZMod (2 ^ 2)) = 2 := by decide
       exact ⟨by simp [hx0, hval2], by simp [h2]⟩
@@ -1153,10 +1158,10 @@ theorem witness_zmodFourNonFreeCode :
 private def zmodFourRepetitionCodeEquiv :
     ZMod (2 ^ 2) ≃+ repetitionCode (ZMod (2 ^ 2)) (Fin 2) where
   toFun a := ⟨Function.const (Fin 2) a, (mem_repetitionCode _ _).mpr ⟨a, rfl⟩⟩
-  invFun x := x.1 0
+  invFun x := x.val 0
   left_inv _ := rfl
   right_inv x := by
-    obtain ⟨a, ha⟩ := (mem_repetitionCode _ _).mp x.2
+    obtain ⟨a, ha⟩ := (mem_repetitionCode _ _).mp x.property
     apply Subtype.ext
     dsimp only
     rw [← ha]
@@ -1247,13 +1252,13 @@ theorem witness_zmodFourNonMDRCode :
     omega
   have e : ZMod (2 ^ 2) ≃+ zmodFourNonMDRCode :=
     { toFun := fun a ↦ ⟨a • ![1, 0], Submodule.smul_mem _ _ (Submodule.subset_span (by simp))⟩
-      invFun := fun x ↦ x.1 0
+      invFun := fun x ↦ x.val 0
       left_inv := fun a ↦ by simp
       right_inv := fun x ↦ by
-        obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.2
-        have h0 : x.1 0 = a := by simpa using (congrFun ha 0).symm
+        obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
+        have h0 : x.val 0 = a := by simpa using (congrFun ha 0).symm
         apply Subtype.ext
-        change x.1 0 • (![1, 0] : Fin 2 → ZMod (2 ^ 2)) = x.1
+        change x.val 0 • (![1, 0] : Fin 2 → ZMod (2 ^ 2)) = x.val
         rw [h0, ha]
       map_add' := fun a b ↦ Subtype.ext (by simp [add_smul]) }
   have hrk : AddCommGroup.pRank zmodFourNonMDRCode 2 = 1 := by

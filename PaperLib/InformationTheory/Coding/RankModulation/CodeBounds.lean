@@ -292,8 +292,8 @@ private lemma card_pair_lt_fin (n : ℕ) :
         s ∈ (Finset.univ : Finset (Fin n)).powersetCard 2} := by
     let f : {p : Fin n × Fin n // p.1 < p.2} →
         {s : Finset (Fin n) // s ∈ (Finset.univ : Finset (Fin n)).powersetCard 2} :=
-      fun p ↦ ⟨{p.1.1, p.1.2},
-        Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair p.2.ne⟩⟩
+      fun p ↦ ⟨{p.val.1, p.val.2},
+        Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair p.property.ne⟩⟩
     refine Fintype.card_of_bijective (f := f) ⟨?_, ?_⟩
     · rintro ⟨⟨a₁, b₁⟩, h₁⟩ ⟨⟨a₂, b₂⟩, h₂⟩ heq'
       have hs : ({a₁, b₁} : Finset (Fin n)) = {a₂, b₂} := congrArg Subtype.val heq'
@@ -327,7 +327,7 @@ theorem kendallDist_le_choose_sub_choose_of_prefixRankPerm_eq {n k : ℕ} (hk : 
   rw [← hammingDist_chadwickReedVec, hammingDist]
   set U : Finset {p : Fin n × Fin n // p.1 < p.2} := Finset.univ
   set P : Finset {p : Fin n × Fin n // p.1 < p.2} :=
-    Finset.univ.filter fun p ↦ p.1.2.val < k
+    Finset.univ.filter fun p ↦ p.val.2.val < k
   have hdisj : _root_.Disjoint
       (Finset.univ.filter fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
         chadwickReedVec σ₁ p ≠ chadwickReedVec σ₂ p) P := by
@@ -354,8 +354,9 @@ theorem kendallDist_le_choose_sub_choose_of_prefixRankPerm_eq {n k : ℕ} (hk : 
   have hPcard : P.card = k.choose 2 := by
     have hbij : P.card = (Finset.univ : Finset {q : Fin k × Fin k // q.1 < q.2}).card := by
       refine Finset.card_bij
-        (fun p hp ↦ ⟨(⟨p.1.1.val, lt_trans (Fin.lt_def.mp p.2) (Finset.mem_filter.mp hp).2⟩,
-          ⟨p.1.2.val, (Finset.mem_filter.mp hp).2⟩), Fin.lt_def.mpr (Fin.lt_def.mp p.2)⟩)
+        (fun p hp ↦ ⟨(⟨p.val.1.val, lt_trans (Fin.lt_def.mp p.property)
+            (Finset.mem_filter.mp hp).2⟩,
+          ⟨p.val.2.val, (Finset.mem_filter.mp hp).2⟩), Fin.lt_def.mpr (Fin.lt_def.mp p.property)⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ by
           have h1 := (Prod.ext_iff.mp (Subtype.ext_iff.mp h)).1
@@ -364,9 +365,9 @@ theorem kendallDist_le_choose_sub_choose_of_prefixRankPerm_eq {n k : ℕ} (hk : 
           exact Subtype.ext (Prod.ext
             (Fin.ext (congrArg (Fin.val : Fin k → ℕ) h1))
             (Fin.ext (congrArg (Fin.val : Fin k → ℕ) h2))))
-        (fun q _ ↦ ⟨⟨(Fin.castLE hk q.1.1, Fin.castLE hk q.1.2),
-          Fin.lt_def.mpr (Fin.lt_def.mp q.2)⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.1.2.isLt⟩,
+        (fun q _ ↦ ⟨⟨(Fin.castLE hk q.val.1, Fin.castLE hk q.val.2),
+          Fin.lt_def.mpr (Fin.lt_def.mp q.property)⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.val.2.isLt⟩,
           Subtype.ext (Prod.ext (Fin.ext rfl) (Fin.ext rfl))⟩)
     rw [hbij, Finset.card_univ, card_pair_lt_fin]
   dsimp only [U] at hle hUcard ⊢

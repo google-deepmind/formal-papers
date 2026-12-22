@@ -4,7 +4,10 @@ public import TauCeti.Analysis.Complex.Fuchsian.Covolume
 
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.Analysis.Complex.UpperHalfPlane.Displacement
 
 /-!
@@ -56,6 +59,11 @@ properties:
 Classical construction of Sanov (1947), *A property of a representation of a free group*,
 Doklady Akademii Nauk SSSR 57, 657–659; see also Alan Beardon, *The Geometry of Discrete Groups*,
 Springer, 1983, and Svetlana Katok, *Fuchsian Groups*, University of Chicago Press, 1992.
+
+## References
+
+* George Peterzil, Guy Sapire, *Irrationality of the Length Spectrum*, arXiv:2503.03461 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

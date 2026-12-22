@@ -62,7 +62,7 @@ private lemma log_le_self_of_pos {x : ℝ} (hx : 0 < x) : Real.log x ≤ x :=
 private lemma sq_div_four_le_exp {u : ℝ} (hu : 0 ≤ u) : u ^ 2 / 4 ≤ Real.exp u := by
   have h1 : u / 2 ≤ Real.exp (u / 2) := (Real.add_one_le_exp (u / 2)).trans' (by linarith)
   have h2 : (u / 2) ^ 2 ≤ (Real.exp (u / 2)) ^ 2 := pow_le_pow_left₀ (by linarith) h1 2
-  rw [← Real.exp_nat_mul] at h2
+  rw [← Real.exp_natCast_mul] at h2
   have h3 : (2 : ℕ) * (u / 2) = u := by push_cast; ring
   rw [h3] at h2; linarith
 
@@ -70,7 +70,7 @@ private lemma two_le_exp_one : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp
 
 private lemma two_pow_le_exp_nat (n : ℕ) : (2 : ℝ) ^ n ≤ Real.exp (n : ℝ) := by
   have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) two_le_exp_one n
-  rwa [← Real.exp_nat_mul, mul_one] at h
+  rwa [← Real.exp_natCast_mul, mul_one] at h
 
 private lemma log_two_le_one : Real.log 2 ≤ 1 := by
   calc Real.log 2 ≤ Real.log (Real.exp 1) := Real.log_le_log (by norm_num) two_le_exp_one
@@ -304,7 +304,7 @@ private lemma taylor_window_rat_approx
         _ ≤ Real.exp (η_s * logN) := by linarith only [Real.add_one_le_exp (η_s * logN)]
     have hYm_le : (Y : ℝ) ^ m ≤ Real.exp (b_Y * ((m : ℝ) * logN)) := by
       calc (Y : ℝ) ^ m ≤ (Real.exp (b_Y * logN)) ^ m := pow_le_pow_left₀ hY_pos.le hY_le m
-        _ = Real.exp (b_Y * ((m : ℝ) * logN)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (b_Y * ((m : ℝ) * logN)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
     have hlogN_le : logN ≤ (m : ℝ) * logN :=
       (one_mul logN).symm.trans_le
         (mul_le_mul_of_nonneg_right (Nat.one_le_cast.mpr hm1) hlogN_pos.le)
@@ -385,7 +385,7 @@ private lemma taylor_window_good_coord
       rw [← Real.exp_log (div_pos hn_pos hD_pos_r), Real.log_div hn_pos.ne' hD_pos_r.ne']
       exact Real.exp_le_exp.mpr (by linarith only [hlog_n_ge, hD_hi])
     have hpow_ge : Real.exp ((1 - δ₁) * ((m : ℝ) * logN)) ≤ ((n : ℝ) / (D : ℝ)) ^ m := by
-      calc _ = (Real.exp ((1 - δ₁) * logN)) ^ m := by rw [← Real.exp_nat_mul]; congr 1; ring
+      calc _ = (Real.exp ((1 - δ₁) * logN)) ^ m := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ ((n : ℝ) / (D : ℝ)) ^ m := pow_le_pow_left₀ (Real.exp_pos _).le hratio_ge m
     rw [hR_eq]
     calc Real.exp ((1 - δ₁) * ((m : ℝ) * logN) - logt)
@@ -425,7 +425,7 @@ private lemma taylor_window_good_coord
       calc _ ≤ (Real.exp ((1 + ε_n - δ₀) * logN)) ^ m :=
             pow_le_pow_left₀ (by positivity) hratio_le m
         _ = Real.exp ((1 + ε_n - δ₀) * ((m : ℝ) * logN)) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hR_eq, ht_eq]
     calc (2 * π * (m : ℝ)) / Real.exp logt * ((n : ℝ) / (D : ℝ)) ^ m
         ≤ Real.exp (η_pi * logN) / Real.exp logt *
@@ -832,7 +832,7 @@ theorem taylor_shift_and_remainder_le
     have hpow_le : (((D * X * Y : ℕ) : ℝ) / (N : ℝ)) ^ (K + 1) ≤
         Real.exp (-(k_lo * ρ) * logt) := by
       calc _ ≤ (Real.exp (-ρ * logN)) ^ (K + 1) := pow_le_pow_left₀ (by positivity) hratio_le _
-        _ = Real.exp (((K + 1 : ℕ) : ℝ) * (-ρ * logN)) := (Real.exp_nat_mul _ _).symm
+        _ = Real.exp (((K + 1 : ℕ) : ℝ) * (-ρ * logN)) := (Real.exp_natCast_mul _ _).symm
         _ ≤ Real.exp (-(k_lo * ρ) * logt) :=
             Real.exp_le_exp.mpr (by linarith only [mul_le_mul_of_nonneg_left hK_logN hρ_pos.le])
     have hE_le_t : E_save ≤ (c₀ * β ^ 3) * logt := by
@@ -917,7 +917,7 @@ private lemma primePow_rat_approx
     calc _ ≤ (Real.exp (-(149 / 200 : ℝ) * logZ)) ^ m :=
           pow_le_pow_left₀ (by positivity) hbase_le m
       _ ≤ Real.exp (-(149 / 100 : ℝ) * (n₀ : ℝ) * logq) := by
-          rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by nlinarith only [hm_logZ])
+          rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by nlinarith only [hm_logZ])
   have hn₀_50 : (50 : ℝ) ≤ (n₀ : ℝ) := Nat.cast_le.mpr hn₀
   rw [show |t| * (((p ^ κ : ℕ) : ℝ) / (N : ℝ)) ^ m * (12 * (qj : ℝ) * (s : ℝ) * (X : ℝ) ^ m) =
     |t| * (qj : ℝ) * (12 * (s : ℝ)) * (((p ^ κ : ℕ) : ℝ) * (X : ℝ) / (N : ℝ)) ^ m by
@@ -1305,7 +1305,7 @@ theorem exists_norm_sum_mul_cpow_neg_I_le_postnikov_primePow {p : ℕ} (hp : p.P
       calc _ ≤ (Real.exp (-(99 / 200 : ℝ) * logZ)) ^ (K + 1) :=
             pow_le_pow_left₀ (by positivity) hratio_le _
         _ ≤ Real.exp (-(99 / 200 : ℝ) * (5 * (n₀ : ℝ) * L) * logZ) := by
-            rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+            rw [← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
             have hK1 : 5 * (n₀ : ℝ) * L ≤ ((K + 1 : ℕ) : ℝ) := by push_cast; linarith only [hK_ge_L]
             linarith only [mul_le_mul_of_nonneg_right hK1
               (by positivity : (0 : ℝ) ≤ (99 / 200 : ℝ) * logZ)]

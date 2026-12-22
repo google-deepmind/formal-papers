@@ -8,7 +8,6 @@ public import PaperLib.Analysis.PseudodifferentialHyperbolic.SobolevOperators
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.TimeDependentSymbols
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.UniformSharp
 
-import all PaperLib.Analysis.PseudodifferentialHyperbolic.FriedrichsMollifier
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.LaplacianResolvent
@@ -19,10 +18,12 @@ import TauCeti.Analysis.Pseudodifferential.Frequency.Multiplier
 
 This module realizes the Friedrichs mollifier `J_ε` (`ε ∈ ℝ`) with Fourier symbol
 `(ε² ‖ζ‖² + 1)⁻¹` as a spatially constant uniform order-`0` Kohn–Nirenberg symbol
-`mollifierSymbol n ε`, establishes uniform `S⁰` seminorm bounds over `ε ∈ [0, 1]`, proves
-commutation of the isometric Bessel shift `besselShiftCLM` with `mollifierCLM`,
-`mollifierLift1CLM`, and `mollifierLiftCLM`, and develops the Friedrichs commutator
-`[J_ε, Op(a)]` for first-order scalar uniform symbols `a ∈ S¹_{\mathrm{unif}}(ℝⁿ; 𝓛(ℂ, ℂ))`.
+`mollifierSymbol n ε`, provides the transparent `L²` / `H^s` realizations `symbolMollifierL2`,
+`symbolMollifierCLM`, `symbolMollifierLiftCLM`, and `symbolMollifierLift1CLM` together with
+uniform `S⁰` seminorm bounds over `ε ∈ [0, 1]`, proves commutation of the isometric Bessel shift
+`besselShiftCLM` with `mollifierCLM`, `mollifierLift1CLM`, and `mollifierLiftCLM`, and develops
+the Friedrichs commutator `[J_ε, Op(a)]` for first-order scalar uniform symbols
+`a ∈ S¹_{\mathrm{unif}}(ℝⁿ; 𝓛(ℂ, ℂ))`.
 
 All results are proved under standard Lean axioms.
 
@@ -32,6 +33,10 @@ All results are proved under standard Lean axioms.
   `PaperLib.PseudodifferentialHyperbolic.coefficient_mollifierSymbol`,
   `PaperLib.PseudodifferentialHyperbolic.isSpatialConst_mollifierSymbol`,
   `PaperLib.PseudodifferentialHyperbolic.isUniform_mollifierSymbol`,
+  `PaperLib.PseudodifferentialHyperbolic.symbolMollifierL2`,
+  `PaperLib.PseudodifferentialHyperbolic.symbolMollifierCLM`,
+  `PaperLib.PseudodifferentialHyperbolic.symbolMollifierLiftCLM`,
+  `PaperLib.PseudodifferentialHyperbolic.symbolMollifierLift1CLM`,
   `PaperLib.PseudodifferentialHyperbolic.toDistr_sobolevMap_mollifierSymbol`,
   `PaperLib.PseudodifferentialHyperbolic.sobolevMap_mollifierSymbol`,
   `PaperLib.PseudodifferentialHyperbolic.exists_uniformSeminorm_mollifierSymbol_le`
@@ -281,16 +286,347 @@ theorem exists_uniformSeminorm_mollifierSymbol_le (n : ℕ) (α β : List (Fin n
   · refine ⟨0, le_rfl, fun ε _ ↦ ?_⟩
     rw [(isSpatialConst_mollifierSymbol n ε).uniformSeminorm_eq_zero_of_ne hα β]
 
+private def symbolMollSym (ε : ℝ) (ξ : CoordinateSpace n) : ℂ :=
+  (((ε ^ 2 * ‖ξ‖ ^ 2 + 1)⁻¹ : ℝ) : ℂ)
+
+private lemma continuous_symbolMollSym (ε : ℝ) : Continuous (symbolMollSym (n := n) ε) :=
+  Complex.continuous_ofReal.comp <|
+    Continuous.inv₀ (by fun_prop) fun _ ↦ by positivity
+
+private lemma norm_symbolMollSym_le_one (ε : ℝ) (ξ : CoordinateSpace n) :
+    ‖symbolMollSym ε ξ‖ ≤ 1 := by
+  rw [symbolMollSym, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg ε, sq_nonneg ‖ξ‖])
+
+/-- Friedrichs mollifier `J_ε` on `L²(ℝⁿ, ℂ)` with Fourier symbol `(ε² ‖ξ‖² + 1)⁻¹`. -/
+def symbolMollifierL2 (ε : ℝ) :
+    Lp ℂ 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
+      Lp ℂ 2 (volume : Measure (CoordinateSpace n)) :=
+  (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).symm.toLinearIsometry.toContinuousLinearMap ∘L
+    TauCeti.scalarMulL2 (symbolMollSym ε) (continuous_symbolMollSym ε)
+      ⟨1, norm_symbolMollSym_le_one ε⟩ ∘L
+    (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).toLinearIsometry.toContinuousLinearMap
+
+/-- Friedrichs mollifier `J_ε` on `H^s(ℝⁿ, ℂ)` realizing the quantization of
+`mollifierSymbol n ε`. -/
+def symbolMollifierCLM (s ε : ℝ) :
+    H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s}(CoordinateSpace n, ℂ) :=
+  (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s
+      2).symm.toLinearIsometry.toContinuousLinearMap ∘L
+    symbolMollifierL2 ε ∘L
+    (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s 2).toLinearIsometry.toContinuousLinearMap
+
+private def symbolMollLiftSym (ε : ℝ) (ξ : CoordinateSpace n) : ℂ :=
+  ((((1 + ‖ξ‖ ^ 2) * (ε ^ 2 * ‖ξ‖ ^ 2 + 1)⁻¹ : ℝ) : ℂ))
+
+private lemma continuous_symbolMollLiftSym (ε : ℝ) :
+    Continuous (symbolMollLiftSym (n := n) ε) :=
+  Complex.continuous_ofReal.comp <|
+    (by fun_prop : Continuous fun ξ : CoordinateSpace n ↦ 1 + ‖ξ‖ ^ 2).mul
+      (Continuous.inv₀ (by fun_prop) fun _ ↦ by positivity)
+
+private lemma norm_symbolMollLiftSym_le {ε : ℝ} (hε : 0 < ε) (ξ : CoordinateSpace n) :
+    ‖symbolMollLiftSym ε ξ‖ ≤ max 1 (ε ^ 2)⁻¹ := by
+  rw [symbolMollLiftSym, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  rw [← div_eq_mul_inv, div_le_iff₀ (by positivity : 0 < ε ^ 2 * ‖ξ‖ ^ 2 + 1)]
+  have h1 : (1 : ℝ) ≤ max 1 (ε ^ 2)⁻¹ := le_max_left _ _
+  have h2 : (ε ^ 2)⁻¹ ≤ max 1 (ε ^ 2)⁻¹ := le_max_right _ _
+  have h3 : ‖ξ‖ ^ 2 ≤ max 1 (ε ^ 2)⁻¹ * (ε ^ 2 * ‖ξ‖ ^ 2) := by
+    calc ‖ξ‖ ^ 2 = (ε ^ 2)⁻¹ * (ε ^ 2 * ‖ξ‖ ^ 2) := by
+          rw [← mul_assoc, inv_mul_cancel₀ (pow_ne_zero 2 hε.ne'), one_mul]
+      _ ≤ max 1 (ε ^ 2)⁻¹ * (ε ^ 2 * ‖ξ‖ ^ 2) :=
+          mul_le_mul_of_nonneg_right h2 (by positivity)
+  linarith
+
+/-- Order-`2` smoothing lift `J_ε : H^s(ℝⁿ, ℂ) →L[ℂ] H^{s + 2}(ℝⁿ, ℂ)` for `ε > 0`. -/
+def symbolMollifierLiftCLM (s : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s + 2}(CoordinateSpace n, ℂ) :=
+  (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ (s + 2)
+      2).symm.toLinearIsometry.toContinuousLinearMap ∘L
+    (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).symm.toLinearIsometry.toContinuousLinearMap ∘L
+    TauCeti.scalarMulL2 (symbolMollLiftSym ε) (continuous_symbolMollLiftSym ε)
+      ⟨max 1 (ε ^ 2)⁻¹, norm_symbolMollLiftSym_le hε⟩ ∘L
+    (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).toLinearIsometry.toContinuousLinearMap ∘L
+    (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s 2).toLinearIsometry.toContinuousLinearMap
+
+/-- Order-`1` smoothing lift `J_ε : H^s(ℝⁿ, ℂ) →L[ℂ] H^{s + 1}(ℝⁿ, ℂ)` for `ε > 0`. -/
+def symbolMollifierLift1CLM (s : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s + 1}(CoordinateSpace n, ℂ) :=
+  BesselPotentialSpace.inclusion (show s + 1 ≤ s + 2 by linarith) ∘L symbolMollifierLiftCLM s hε
+
+private lemma scalarMulL2_congr_apply {a b : CoordinateSpace n → ℂ}
+    (ha : Continuous a) (hb : Continuous b)
+    (hba : ∃ C, ∀ x, ‖a x‖ ≤ C) (hbb : ∃ C, ∀ x, ‖b x‖ ≤ C) (hab : ∀ x, a x = b x)
+    (f : Lp ℂ 2 (volume : Measure (CoordinateSpace n))) :
+    TauCeti.scalarMulL2 a ha hba f = TauCeti.scalarMulL2 b hb hbb f := by
+  rw [TauCeti.scalarMulL2_eq_iff]
+  filter_upwards [TauCeti.coeFn_scalarMulL2 b hb hbb f] with x hx
+  rw [hx, hab x]
+
+@[simp]
+theorem toLp_symbolMollifierCLM (s ε : ℝ) (u : H^{s}(CoordinateSpace n, ℂ)) :
+    (symbolMollifierCLM s ε u).toLp = symbolMollifierL2 ε u.toLp := by
+  simp [symbolMollifierCLM]
+
+theorem norm_symbolMollifierL2_le_one (ε : ℝ) : ‖symbolMollifierL2 (n := n) ε‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ ?_
+  simp only [symbolMollifierL2, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    LinearIsometryEquiv.norm_map, one_mul]
+  have h := (TauCeti.scalarMulL2 (symbolMollSym ε) (continuous_symbolMollSym ε)
+    ⟨1, norm_symbolMollSym_le_one ε⟩).le_of_opNorm_le
+    (TauCeti.norm_scalarMulL2_le _ _ zero_le_one (norm_symbolMollSym_le_one ε))
+    ((Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ) u)
+  simpa [LinearIsometryEquiv.norm_map] using h
+
+theorem norm_symbolMollifierCLM_le_one (s ε : ℝ) : ‖symbolMollifierCLM (n := n) s ε‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ ?_
+  rw [← BesselPotentialSpace.norm_toLp_eq, toLp_symbolMollifierCLM, one_mul,
+    ← BesselPotentialSpace.norm_toLp_eq]
+  simpa using (symbolMollifierL2 ε).le_of_opNorm_le (norm_symbolMollifierL2_le_one ε) u.toLp
+
+theorem inclusion_symbolMollifierCLM {s₁ s₂ : ℝ} (h : s₁ ≤ s₂) (ε : ℝ)
+    (u : H^{s₂}(CoordinateSpace n, ℂ)) :
+    BesselPotentialSpace.inclusion h (symbolMollifierCLM s₂ ε u) =
+      symbolMollifierCLM s₁ ε (BesselPotentialSpace.inclusion h u) := by
+  apply BesselPotentialSpace.injective_toLp _ _ _ _
+  apply (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).injective
+  rw [TauCeti.fourier_inclusion_toLp_eq h, toLp_symbolMollifierCLM, toLp_symbolMollifierCLM]
+  simp only [symbolMollifierL2, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    LinearIsometryEquiv.apply_symm_apply]
+  rw [TauCeti.fourier_inclusion_toLp_eq h, ← ContinuousLinearMap.comp_apply,
+    ← ContinuousLinearMap.comp_apply, TauCeti.scalarMulL2_comp, TauCeti.scalarMulL2_comp]
+  exact scalarMulL2_congr_apply _ _ _ _ (fun _ ↦ mul_comm _ _) _
+
+theorem inclusion_symbolMollifierLiftCLM (s : ℝ) {ε : ℝ} (hε : 0 < ε)
+    (u : H^{s}(CoordinateSpace n, ℂ)) :
+    BesselPotentialSpace.inclusion (show s ≤ s + 2 by linarith) (symbolMollifierLiftCLM s hε u) =
+      symbolMollifierCLM s ε u := by
+  apply BesselPotentialSpace.injective_toLp _ _ _ _
+  apply (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).injective
+  rw [TauCeti.fourier_inclusion_toLp_eq, toLp_symbolMollifierCLM,
+    ← BesselPotentialSpace.toLpₗᵢ_apply]
+  simp only [symbolMollifierLiftCLM, symbolMollifierL2, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    LinearIsometryEquiv.apply_symm_apply]
+  rw [← ContinuousLinearMap.comp_apply, TauCeti.scalarMulL2_comp,
+    BesselPotentialSpace.toLpₗᵢ_apply]
+  refine scalarMulL2_congr_apply _ _ _ _ (fun ξ ↦ ?_) _
+  have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
+  simp only [symbolMollLiftSym, symbolMollSym, show (s - (s + 2)) / 2 = -1 by ring,
+    Real.rpow_neg_one, ← Complex.ofReal_mul]
+  congr 1
+  rw [← mul_assoc, inv_mul_cancel₀ hpos.ne', one_mul]
+
+theorem inclusion_symbolMollifierLift1CLM (s : ℝ) {ε : ℝ} (hε : 0 < ε)
+    (u : H^{s}(CoordinateSpace n, ℂ)) :
+    BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) (symbolMollifierLift1CLM s hε u) =
+      symbolMollifierCLM s ε u := by
+  have h1 : BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith)
+      (symbolMollifierLift1CLM s hε u) =
+      BesselPotentialSpace.inclusion (show s ≤ s + 2 by linarith)
+        (symbolMollifierLiftCLM s hε u) :=
+    BesselPotentialSpace.ext (by simp [symbolMollifierLift1CLM])
+  rw [h1, inclusion_symbolMollifierLiftCLM]
+
+theorem norm_sub_symbolMollifierCLM_le_of_inclusion (s ε : ℝ)
+    (v : H^{s + 1}(CoordinateSpace n, ℂ)) :
+    ‖BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v -
+        symbolMollifierCLM s ε (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v)‖ ≤
+      (|ε| / 2) * ‖v‖ := by
+  let F := Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ
+  rw [← BesselPotentialSpace.norm_toLp_eq, ← BesselPotentialSpace.norm_toLp_eq (f := v),
+    ← F.norm_map, ← F.norm_map v.toLp, ← BesselPotentialSpace.toLpₗᵢ_apply, map_sub, map_sub,
+    BesselPotentialSpace.toLpₗᵢ_apply, BesselPotentialSpace.toLpₗᵢ_apply, toLp_symbolMollifierCLM]
+  simp only [symbolMollifierL2, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    LinearIsometryEquiv.apply_symm_apply, F]
+  rw [TauCeti.fourier_inclusion_toLp_eq]
+  let w₁ : CoordinateSpace n → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - (s + 1)) / 2) : ℝ) : ℂ)
+  let w_diff : CoordinateSpace n → ℂ := fun ξ ↦ (1 - symbolMollSym ε ξ) * w₁ ξ
+  have hw_cont : Continuous w_diff :=
+    (continuous_const.sub (continuous_symbolMollSym ε)).mul
+      (Complex.continuous_ofReal.comp <|
+        Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity))
+  have hw_pt : ∀ ξ : CoordinateSpace n, ‖w_diff ξ‖ ≤ |ε| / 2 := fun ξ ↦ by
+    have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
+    have hden : (0 : ℝ) < ε ^ 2 * ‖ξ‖ ^ 2 + 1 := by positivity
+    have h1 : 1 - symbolMollSym ε ξ =
+        (((ε ^ 2 * ‖ξ‖ ^ 2 * (ε ^ 2 * ‖ξ‖ ^ 2 + 1)⁻¹ : ℝ) : ℂ)) := by
+      simp only [symbolMollSym, ← Complex.ofReal_one, ← Complex.ofReal_sub]
+      congr 1
+      field_simp [hden.ne']
+      ring
+    have h2 : w₁ ξ = (((√(1 + ‖ξ‖ ^ 2))⁻¹ : ℝ) : ℂ) := by
+      simp only [w₁, show (s - (s + 1)) / 2 = -(1 / 2) by ring, Real.rpow_neg hpos.le,
+        ← Real.sqrt_eq_rpow]
+    rw [show w_diff ξ = (1 - symbolMollSym ε ξ) * w₁ ξ from rfl, h1, h2, ← Complex.ofReal_mul,
+      Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    have hamgm : 2 * (|ε| * ‖ξ‖) ≤ ε ^ 2 * ‖ξ‖ ^ 2 + 1 := by
+      have hsq : 0 ≤ (|ε| * ‖ξ‖ - 1) ^ 2 := sq_nonneg _
+      have habs : (|ε| * ‖ξ‖) ^ 2 = ε ^ 2 * ‖ξ‖ ^ 2 := by rw [mul_pow, sq_abs]
+      nlinarith
+    have hsqrt_le : ‖ξ‖ ≤ √(1 + ‖ξ‖ ^ 2) :=
+      calc ‖ξ‖ = √(‖ξ‖ ^ 2) := (Real.sqrt_sq (norm_nonneg ξ)).symm
+        _ ≤ √(1 + ‖ξ‖ ^ 2) := Real.sqrt_le_sqrt (by linarith)
+    have hstep1 : ε ^ 2 * ‖ξ‖ ^ 2 * (ε ^ 2 * ‖ξ‖ ^ 2 + 1)⁻¹ ≤ |ε| * ‖ξ‖ / 2 := by
+      rw [← div_eq_mul_inv, div_le_div_iff₀ hden zero_lt_two]
+      have hsq : ε ^ 2 * ‖ξ‖ ^ 2 = (|ε| * ‖ξ‖) * (|ε| * ‖ξ‖) := by rw [← sq, mul_pow, sq_abs]
+      rw [hsq]
+      nlinarith [mul_nonneg (abs_nonneg ε) (norm_nonneg ξ)]
+    have hstep2 : ‖ξ‖ * (√(1 + ‖ξ‖ ^ 2))⁻¹ ≤ 1 := by
+      rw [← div_eq_mul_inv, div_le_one (Real.sqrt_pos.mpr hpos)]
+      exact hsqrt_le
+    calc ε ^ 2 * ‖ξ‖ ^ 2 * (ε ^ 2 * ‖ξ‖ ^ 2 + 1)⁻¹ * (√(1 + ‖ξ‖ ^ 2))⁻¹
+        ≤ (|ε| * ‖ξ‖ / 2) * (√(1 + ‖ξ‖ ^ 2))⁻¹ :=
+          mul_le_mul_of_nonneg_right hstep1 (by positivity)
+      _ = (|ε| / 2) * (‖ξ‖ * (√(1 + ‖ξ‖ ^ 2))⁻¹) := by ring
+      _ ≤ (|ε| / 2) * 1 := mul_le_mul_of_nonneg_left hstep2 (by positivity)
+      _ = |ε| / 2 := mul_one _
+  have hw₁_cont : Continuous w₁ :=
+    Complex.continuous_ofReal.comp <|
+      Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity)
+  have hw₁_bd : ∃ C, ∀ ξ, ‖w₁ ξ‖ ≤ C := ⟨1, fun ξ ↦ by
+    have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
+    simp only [w₁, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _)]
+    exact Real.rpow_le_one_of_one_le_of_nonpos (by linarith [sq_nonneg ‖ξ‖]) (by linarith)⟩
+  have hsub : TauCeti.scalarMulL2 w₁ hw₁_cont hw₁_bd (F v.toLp) -
+      TauCeti.scalarMulL2 (symbolMollSym ε) (continuous_symbolMollSym ε)
+        ⟨1, norm_symbolMollSym_le_one ε⟩
+        (TauCeti.scalarMulL2 w₁ hw₁_cont hw₁_bd (F v.toLp)) =
+      TauCeti.scalarMulL2 w_diff hw_cont ⟨|ε| / 2, hw_pt⟩ (F v.toLp) := by
+    have hcomp := TauCeti.scalarMulL2_comp (continuous_symbolMollSym ε) hw₁_cont
+      ⟨1, norm_symbolMollSym_le_one ε⟩ hw₁_bd
+    rw [← ContinuousLinearMap.comp_apply, hcomp, ← sub_apply, ← TauCeti.scalarMulL2_sub]
+    exact scalarMulL2_congr_apply _ _ _ _ (fun ξ ↦ by dsimp only [w_diff]; ring) _
+  change ‖TauCeti.scalarMulL2 w₁ hw₁_cont hw₁_bd (F v.toLp) -
+      TauCeti.scalarMulL2 (symbolMollSym ε) (continuous_symbolMollSym ε)
+        ⟨1, norm_symbolMollSym_le_one ε⟩
+        (TauCeti.scalarMulL2 w₁ hw₁_cont hw₁_bd (F v.toLp))‖ ≤ _
+  rw [hsub]
+  exact (TauCeti.scalarMulL2 w_diff hw_cont ⟨|ε| / 2, hw_pt⟩).le_of_opNorm_le
+    (TauCeti.norm_scalarMulL2_le hw_cont _ (by positivity) hw_pt) _
+
+theorem tendsto_symbolMollifierCLM_zero (s : ℝ) (u : H^{s}(CoordinateSpace n, ℂ)) :
+    Tendsto (fun ε : ℝ ↦ symbolMollifierCLM s ε u) (𝓝 0) (𝓝 u) := by
+  rw [Metric.tendsto_nhds]
+  intro η hη
+  have hdense := SchwartzMap.denseRange_toBesselPotentialSpaceCLM
+    (E := CoordinateSpace n) (F := ℂ) (p := 2) s ENNReal.ofNat_ne_top
+  rw [Metric.denseRange_iff] at hdense
+  obtain ⟨φ, hφ⟩ := hdense u (η / 3) (by linarith)
+  let v : H^{s + 1}(CoordinateSpace n, ℂ) := SchwartzMap.toBesselPotentialSpaceCLM (s + 1) 2 φ
+  have hv_inc : BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2 φ :=
+    BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM _ φ
+  let δ : ℝ := (η / 3) / (‖v‖ + 1)
+  have hδ : 0 < δ := div_pos (by linarith) (by positivity)
+  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with ε hε
+  rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hε
+  rw [dist_eq_norm]
+  have h1 : ‖symbolMollifierCLM s ε u -
+      symbolMollifierCLM s ε (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v)‖ ≤
+      η / 3 := by
+    rw [← map_sub, hv_inc]
+    have hnorm := (symbolMollifierCLM s ε).le_of_opNorm_le (norm_symbolMollifierCLM_le_one s ε)
+      (u - SchwartzMap.toBesselPotentialSpaceCLM s 2 φ)
+    rw [one_mul, ← dist_eq_norm] at hnorm
+    exact hnorm.trans hφ.le
+  have h2 : ‖symbolMollifierCLM s ε
+      (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v) -
+      BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v‖ < η / 3 := by
+    rw [norm_sub_rev]
+    refine (norm_sub_symbolMollifierCLM_le_of_inclusion s ε v).trans_lt ?_
+    have hmul : |ε| * (‖v‖ + 1) < η / 3 := (lt_div_iff₀ (by positivity : 0 < ‖v‖ + 1)).mp hε
+    nlinarith [abs_nonneg ε, norm_nonneg v]
+  have h3 : ‖BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v - u‖ < η / 3 := by
+    rw [hv_inc, ← dist_eq_norm, dist_comm]; exact hφ
+  have htri : ‖symbolMollifierCLM s ε u - u‖ ≤
+      ‖symbolMollifierCLM s ε u -
+          symbolMollifierCLM s ε
+            (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v)‖ +
+        ‖symbolMollifierCLM s ε (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v) -
+          BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v‖ +
+        ‖BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v - u‖ := by
+    have heq : symbolMollifierCLM s ε u - u =
+        (symbolMollifierCLM s ε u -
+          symbolMollifierCLM s ε
+            (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v)) +
+          (symbolMollifierCLM s ε
+            (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v) -
+            BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v) +
+          (BesselPotentialSpace.inclusion (show s ≤ s + 1 by linarith) v - u) := by abel
+    rw [heq]
+    exact (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+  linarith
+
+theorem uniform_tendsto_symbolMollifierCLM_on_Icc {T s : ℝ} {f : ℝ → H^{s}(CoordinateSpace n, ℂ)}
+    (hf : ContinuousOn f (Icc 0 T)) {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ ε : ℝ, |ε| < δ → ∀ t ∈ Icc 0 T, ‖symbolMollifierCLM s ε (f t) - f t‖ < η := by
+  classical
+  have hcomp : IsCompact (f '' Icc 0 T) := isCompact_Icc.image_of_continuousOn hf
+  have hcov : f '' Icc 0 T ⊆ ⋃ y ∈ f '' Icc 0 T, Metric.ball y (η / 3) :=
+    fun y hy ↦ Set.mem_biUnion hy (Metric.mem_ball_self (by linarith))
+  obtain ⟨S, -, hS_fin, hS_cov⟩ :=
+    hcomp.elim_finite_subcover_image (fun y _ ↦ Metric.isOpen_ball) hcov
+  have hδ_each :
+      ∀ y : S, ∃ δ > 0, ∀ ε : ℝ, |ε| < δ → ‖symbolMollifierCLM s ε y.val - y.val‖ < η / 3 :=
+    fun y ↦ by
+      have ht := Metric.tendsto_nhds.mp (tendsto_symbolMollifierCLM_zero s y.val) (η / 3)
+        (by linarith)
+      obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp ht
+      exact ⟨δ, hδ, fun ε hε ↦ by
+        simpa [dist_eq_norm] using hball (by simpa [dist_zero_right] using hε)⟩
+  choose δy hδy_pos hδy using hδ_each
+  have hfin_aux : ∀ F : Finset (H^{s}(CoordinateSpace n, ℂ)), (∀ y ∈ F, y ∈ S) →
+      ∃ δ > 0, ∀ y ∈ F, ∀ ε : ℝ, |ε| < δ → ‖symbolMollifierCLM s ε y - y‖ < η / 3 := fun F ↦ by
+    induction F using Finset.induction_on with
+    | empty => exact fun _ ↦ ⟨1, one_pos, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
+    | insert a t ha ih =>
+      intro hsub
+      obtain ⟨δ₁, hδ₁, h₁⟩ := ih fun y hy ↦ hsub y (Finset.mem_insert_of_mem hy)
+      have ha_mem : a ∈ S := hsub a (Finset.mem_insert_self a t)
+      have hδa := hδy_pos ⟨a, ha_mem⟩
+      refine ⟨min δ₁ (δy ⟨a, ha_mem⟩), lt_min hδ₁ hδa, fun y hy ε hε ↦ ?_⟩
+      rcases Finset.mem_insert.mp hy with rfl | hyt
+      · exact hδy ⟨y, ha_mem⟩ ε (lt_of_lt_of_le hε (min_le_right _ _))
+      · exact h₁ y hyt ε (lt_of_lt_of_le hε (min_le_left _ _))
+  have hfin := hfin_aux hS_fin.toFinset fun y hy ↦ hS_fin.mem_toFinset.mp hy
+  obtain ⟨δ, hδ, hδ_all⟩ := hfin
+  refine ⟨δ, hδ, fun ε hε t ht ↦ ?_⟩
+  have hmem : f t ∈ ⋃ y ∈ S, Metric.ball y (η / 3) := hS_cov (Set.mem_image_of_mem f ht)
+  obtain ⟨y, hyS, hyt⟩ := Set.mem_iUnion₂.mp hmem
+  rw [Metric.mem_ball, dist_eq_norm] at hyt
+  have h1 : ‖symbolMollifierCLM s ε (f t) - symbolMollifierCLM s ε y‖ < η / 3 := by
+    rw [← map_sub]
+    have hnorm := (symbolMollifierCLM s ε).le_of_opNorm_le (norm_symbolMollifierCLM_le_one s ε)
+      (f t - y)
+    rw [one_mul] at hnorm
+    exact hnorm.trans_lt hyt
+  have h2 : ‖symbolMollifierCLM s ε y - y‖ < η / 3 :=
+    hδ_all y (hS_fin.mem_toFinset.mpr hyS) ε hε
+  have htri : ‖symbolMollifierCLM s ε (f t) - f t‖ ≤
+      ‖symbolMollifierCLM s ε (f t) - symbolMollifierCLM s ε y‖ +
+        ‖symbolMollifierCLM s ε y - y‖ + ‖y - f t‖ := by
+    have heq : symbolMollifierCLM s ε (f t) - f t =
+        (symbolMollifierCLM s ε (f t) - symbolMollifierCLM s ε y) +
+          (symbolMollifierCLM s ε y - y) + (y - f t) := by abel
+    rw [heq]
+    exact (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+  rw [norm_sub_rev] at hyt
+  linarith
+
 /-- On `H^s(ℝⁿ, ℂ)`, the Kohn–Nirenberg quantization `sobolevMap s (mollifierSymbol n ε)` agrees
-with `TauCeti.mollifierCLM s ε` up to the canonical order copy `s - 0 = s`. -/
+with `symbolMollifierCLM s ε` up to the canonical order copy `s - 0 = s`. -/
 theorem sobolevMap_mollifierSymbol (s ε : ℝ) (u : H^{s}(CoordinateSpace n, ℂ)) :
     (sobolevMap s (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) u).copy s (by ring) =
-      TauCeti.mollifierCLM s ε u := by
+      symbolMollifierCLM s ε u := by
   let L₁ : H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s}(CoordinateSpace n, ℂ) :=
     BesselPotentialSpace.inclusion (by linarith : s ≤ s - 0) ∘L
       sobolevMap s (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε)
   let L₂ : H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s}(CoordinateSpace n, ℂ) :=
-    TauCeti.mollifierCLM s ε
+    symbolMollifierCLM s ε
   have hcopy : (sobolevMap s (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) u).copy s
       (by ring) = L₁ u := by
     apply BesselPotentialSpace.ext
@@ -307,7 +643,7 @@ theorem sobolevMap_mollifierSymbol (s ε : ℝ) (u : H^{s}(CoordinateSpace n, �
     simp only [L₁, L₂, ContinuousLinearMap.comp_apply, sobolevMap_toBesselPotentialSpaceCLM,
       BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM,
       (isSpatialConst_mollifierSymbol n ε).quantizeUniformCLM_eq,
-      TauCeti.toLp_mollifierCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM]
+      toLp_symbolMollifierCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM]
     set ψ₁_pre : 𝓢(CoordinateSpace n, ℂ) :=
       SchwartzMap.fourierMultiplierCLM ℂ
         (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
@@ -316,22 +652,20 @@ theorem sobolevMap_mollifierSymbol (s ε : ℝ) (u : H^{s}(CoordinateSpace n, �
       SchwartzMap.fourierMultiplierCLM ℂ
         (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) φ
     have hmoll_eq : (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ)
-        (TauCeti.mollifierL2 ε (ψ₂_pre.toLp 2 volume)) =
-        TauCeti.scalarMulL2 (fun ζ : CoordinateSpace n ↦ (((ε ^ 2 * ‖ζ‖ ^ 2 + 1)⁻¹ : ℝ) : ℂ))
-          (Complex.continuous_ofReal.comp <| Continuous.inv₀ (by fun_prop) fun _ ↦ by positivity)
-          ⟨1, fun ζ ↦ by
-            rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-            exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg ε, sq_nonneg ‖ζ‖])⟩
+        (symbolMollifierL2 ε (ψ₂_pre.toLp 2 volume)) =
+        TauCeti.scalarMulL2 (symbolMollSym ε) (continuous_symbolMollSym ε)
+          ⟨1, norm_symbolMollSym_le_one ε⟩
           ((Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ) (ψ₂_pre.toLp 2 volume)) :=
       (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ).apply_symm_apply _
     change (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ) (ψ₁_pre.toLp 2 volume) =
-      (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ) (TauCeti.mollifierL2 ε (ψ₂_pre.toLp 2 volume))
+      (Lp.fourierTransformₗᵢ (CoordinateSpace n) ℂ) (symbolMollifierL2 ε (ψ₂_pre.toLp 2 volume))
     rw [hmoll_eq, hF_lp, hF_lp]
     symm
     rw [TauCeti.scalarMulL2_eq_iff]
-    filter_upwards [(𝓕 ψ₁_pre).coeFn_toLp 2 volume, (𝓕 ψ₂_pre).coeFn_toLp 2 volume] with ζ h1 h2
+    filter_upwards [(𝓕 ψ₁_pre).coeFn_toLp (p := 2) (by norm_num) volume,
+      (𝓕 ψ₂_pre).coeFn_toLp (p := 2) (by norm_num) volume] with ζ h1 h2
     rw [h1, h2]
-    dsimp only [ψ₁_pre, ψ₂_pre]
+    dsimp only [ψ₁_pre, ψ₂_pre, symbolMollSym]
     have htg_s : (fun η : CoordinateSpace n ↦
         (((1 + ‖η‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
       Complex.ofRealCLM.hasTemperateGrowth.comp
@@ -350,10 +684,10 @@ theorem sobolevMap_mollifierSymbol (s ε : ℝ) (u : H^{s}(CoordinateSpace n, �
   exact congrArg (fun T ↦ T u) hL
 
 /-- Tempered-distribution identity between `sobolevMap s (mollifierSymbol n ε)` and
-`TauCeti.mollifierCLM s ε`. -/
+`symbolMollifierCLM s ε`. -/
 theorem toDistr_sobolevMap_mollifierSymbol (s ε : ℝ) (u : H^{s}(CoordinateSpace n, ℂ)) :
     (sobolevMap s (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) u).toDistr =
-      (TauCeti.mollifierCLM s ε u).toDistr := by
+      (symbolMollifierCLM s ε u).toDistr := by
   rw [← sobolevMap_mollifierSymbol s ε u, BesselPotentialSpace.toDistr_copy _ (by ring)]
 
 end MollifierSymbol
@@ -470,15 +804,15 @@ private lemma sobolevMap_congr_symbol {s m : ℝ} {a b : Symbol n ℂ ℂ m}
 private lemma toDistr_sobolevMap_uniformSharp_mollifier (ε : ℝ) {a : Symbol n ℂ ℂ 1}
     (ha : a.IsUniform) (u : H^{0}(CoordinateSpace n, ℂ)) :
     (sobolevMap 0
-        (Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha)
-        (Symbol.isUniform_uniformSharp _ _ _ _) u).toDistr =
+        (Symbol.uniformSharp (mollifierSymbol n ε) a ha)
+        ((isUniform_mollifierSymbol n ε).uniformSharp ha) u).toDistr =
       (sobolevMap (-1) (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε)
         ((sobolevMap 0 a ha u).copy (-1) (by ring))).toDistr := by
   let L₁ : H^{0}(CoordinateSpace n, ℂ) →L[ℂ] H^{-1}(CoordinateSpace n, ℂ) :=
     BesselPotentialSpace.inclusion (by linarith : (-1 : ℝ) ≤ 0 - (0 + 1)) ∘L
       sobolevMap 0
-        (Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha)
-        (Symbol.isUniform_uniformSharp _ _ _ _)
+        (Symbol.uniformSharp (mollifierSymbol n ε) a ha)
+        ((isUniform_mollifierSymbol n ε).uniformSharp ha)
   let L₂ : H^{0}(CoordinateSpace n, ℂ) →L[ℂ] H^{-1}(CoordinateSpace n, ℂ) :=
     BesselPotentialSpace.inclusion (by linarith : (-1 : ℝ) ≤ -1 - 0) ∘L
       sobolevMap (-1) (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) ∘L
@@ -506,11 +840,11 @@ private lemma toDistr_sobolevMap_uniformSharp_mollifier (ε : ℝ) {a : Symbol n
 theorem toDistr_mollifierCommCLM {ε : ℝ} (hε : 0 < ε) {a : Symbol n ℂ ℂ 1} (ha : a.IsUniform)
     (u : H^{0}(CoordinateSpace n, ℂ)) :
     (mollifierCommCLM ε ha u).toDistr =
-      (TauCeti.mollifierLift1CLM (-1) hε ((sobolevMap 0 a ha u).copy (-1) (by ring))).toDistr -
-        (sobolevMap 1 a ha ((TauCeti.mollifierLift1CLM 0 hε u).copy 1 (by ring))).toDistr := by
+      (symbolMollifierLift1CLM (-1) hε ((sobolevMap 0 a ha u).copy (-1) (by ring))).toDistr -
+        (sobolevMap 1 a ha ((symbolMollifierLift1CLM 0 hε u).copy 1 (by ring))).toDistr := by
   have hsym : Symbol.inclusion (by norm_num : (0 : ℝ) + 1 - (1 : ℕ) ≤ 0 + 1)
       (Symbol.uniformSharpRemainder (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha 1) =
-      Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha -
+      Symbol.uniformSharp (mollifierSymbol n ε) a ha -
         (mollifierSymbol n ε).comp a := by
     ext1
     funext p
@@ -524,18 +858,17 @@ theorem toDistr_mollifierCommCLM {ε : ℝ} (hε : 0 < ε) {a : Symbol n ℂ ℂ
       clm_complex_comp_comm]
   have hremU := Symbol.isUniform_uniformSharpRemainder (mollifierSymbol n ε)
     (isUniform_mollifierSymbol n ε) a ha 1
-  have hsharpU : (Symbol.uniformSharp (mollifierSymbol n ε)
-      (isUniform_mollifierSymbol n ε) a ha).IsUniform :=
-    Symbol.isUniform_uniformSharp _ _ _ _
+  have hsharpU : (Symbol.uniformSharp (mollifierSymbol n ε) a ha).IsUniform :=
+    (isUniform_mollifierSymbol n ε).uniformSharp ha
   have hcompU : ((mollifierSymbol n ε).comp a).IsUniform :=
     (isUniform_mollifierSymbol n ε).comp ha
-  have hsubU : (Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha -
+  have hsubU : (Symbol.uniformSharp (mollifierSymbol n ε) a ha -
       (mollifierSymbol n ε).comp a).IsUniform := by
     rw [← hsym]
     exact hremU.inclusion _
   have hstep1 : (mollifierCommCLM ε ha u).toDistr =
       (sobolevMap 0
-        (Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha)
+        (Symbol.uniformSharp (mollifierSymbol n ε) a ha)
         hsharpU u).toDistr -
       (sobolevMap 0 ((mollifierSymbol n ε).comp a) hcompU u).toDistr := by
     rw [mollifierCommCLM_def, ContinuousLinearMap.comp_apply,
@@ -548,13 +881,13 @@ theorem toDistr_mollifierCommCLM {ε : ℝ} (hε : 0 < ε) {a : Symbol n ℂ ℂ
     rw [hcongr, sobolevMap_sub 0 hsharpU hcompU hsubU, sub_apply,
       BesselPotentialSpace.toDistr_sub]
   have hterm1 : (sobolevMap 0
-      (Symbol.uniformSharp (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) a ha)
+      (Symbol.uniformSharp (mollifierSymbol n ε) a ha)
       hsharpU u).toDistr =
-      (TauCeti.mollifierLift1CLM (-1) hε ((sobolevMap 0 a ha u).copy (-1) (by ring))).toDistr := by
+      (symbolMollifierLift1CLM (-1) hε ((sobolevMap 0 a ha u).copy (-1) (by ring))).toDistr := by
     rw [toDistr_sobolevMap_uniformSharp_mollifier ε ha u, toDistr_sobolevMap_mollifierSymbol,
-      ← TauCeti.inclusion_mollifierLift1CLM (-1) hε, BesselPotentialSpace.toDistr_inclusion]
+      ← inclusion_symbolMollifierLift1CLM (-1) hε, BesselPotentialSpace.toDistr_inclusion]
   have hterm2 : (sobolevMap 0 ((mollifierSymbol n ε).comp a) hcompU u).toDistr =
-      (sobolevMap 1 a ha ((TauCeti.mollifierLift1CLM 0 hε u).copy 1 (by ring))).toDistr := by
+      (sobolevMap 1 a ha ((symbolMollifierLift1CLM 0 hε u).copy 1 (by ring))).toDistr := by
     have hswap : (sobolevMap 0 ((mollifierSymbol n ε).comp a) hcompU u).toDistr =
         (sobolevMap 0 (a.comp (mollifierSymbol n ε))
           (ha.comp (isUniform_mollifierSymbol n ε)) u).toDistr := by
@@ -567,12 +900,12 @@ theorem toDistr_mollifierCommCLM {ε : ℝ} (hε : 0 < ε) {a : Symbol n ℂ ℂ
       (isSpatialConst_mollifierSymbol n ε) u]
     have hjm : sobolevMap 0 (mollifierSymbol n ε) (isUniform_mollifierSymbol n ε) u =
         BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) - 0 ≤ 1)
-          ((TauCeti.mollifierLift1CLM 0 hε u).copy 1 (by ring)) := by
+          ((symbolMollifierLift1CLM 0 hε u).copy 1 (by ring)) := by
       apply BesselPotentialSpace.ext
       rw [toDistr_sobolevMap_mollifierSymbol, BesselPotentialSpace.toDistr_inclusion,
         BesselPotentialSpace.toDistr_copy _ (by ring),
         ← BesselPotentialSpace.toDistr_inclusion (show (0 : ℝ) ≤ 0 + 1 by linarith),
-        TauCeti.inclusion_mollifierLift1CLM]
+        inclusion_symbolMollifierLift1CLM]
     rw [hjm, ← ContinuousLinearMap.comp_apply,
       ← inclusion_comp_sobolevMap (by linarith : (0 : ℝ) - 0 ≤ 1) a ha,
       ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion]
@@ -669,11 +1002,11 @@ theorem exists_norm_mollifierCommCLM_le (n : ℕ) :
 private lemma mollifierCommCLM_inclusion_eq {ε : ℝ} (hε : 0 < ε) {a : Symbol n ℂ ℂ 1}
     (ha : a.IsUniform) (v : H^{1}(CoordinateSpace n, ℂ)) :
     mollifierCommCLM ε ha (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1) v) =
-      (TauCeti.mollifierCLM 0 ε
+      (symbolMollifierCLM 0 ε
           (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1 - 1) (sobolevMap 1 a ha v)) -
         BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1 - 1) (sobolevMap 1 a ha v)) +
       BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1 - 1)
-        (sobolevMap 1 a ha (v - TauCeti.mollifierCLM 1 ε v)) := by
+        (sobolevMap 1 a ha (v - symbolMollifierCLM 1 ε v)) := by
   apply BesselPotentialSpace.ext
   rw [toDistr_mollifierCommCLM hε ha]
   have h1 : (sobolevMap 0 a ha (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1) v)).copy
@@ -685,22 +1018,22 @@ private lemma mollifierCommCLM_inclusion_eq {ε : ℝ} (hε : 0 < ε) {a : Symbo
       BesselPotentialSpace.toDistr_inclusion, ← ContinuousLinearMap.comp_apply,
       ← inclusion_comp_sobolevMap (by linarith : (0 : ℝ) ≤ 1) a ha,
       ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion]
-  have h2 : (TauCeti.mollifierLift1CLM 0 hε
+  have h2 : (symbolMollifierLift1CLM 0 hε
       (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1) v)).copy 1 (by ring) =
-      TauCeti.mollifierCLM 1 ε v := by
+      symbolMollifierCLM 1 ε v := by
     apply BesselPotentialSpace.ext
     rw [BesselPotentialSpace.toDistr_copy _ (by ring),
       ← BesselPotentialSpace.toDistr_inclusion (show (0 : ℝ) ≤ 0 + 1 by linarith),
-      TauCeti.inclusion_mollifierLift1CLM, ← TauCeti.inclusion_mollifierCLM,
+      inclusion_symbolMollifierLift1CLM, ← inclusion_symbolMollifierCLM,
       BesselPotentialSpace.toDistr_inclusion]
-  have hterm1 : (TauCeti.mollifierLift1CLM (-1) hε
+  have hterm1 : (symbolMollifierLift1CLM (-1) hε
       ((sobolevMap 0 a ha (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1) v)).copy
         (-1) (by ring))).toDistr =
-      (TauCeti.mollifierCLM 0 ε
+      (symbolMollifierCLM 0 ε
         (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1 - 1)
           (sobolevMap 1 a ha v))).toDistr := by
     rw [h1, ← BesselPotentialSpace.toDistr_inclusion (show (-1 : ℝ) ≤ -1 + 1 by linarith),
-      TauCeti.inclusion_mollifierLift1CLM, ← TauCeti.inclusion_mollifierCLM,
+      inclusion_symbolMollifierLift1CLM, ← inclusion_symbolMollifierCLM,
       BesselPotentialSpace.toDistr_inclusion]
   rw [hterm1, h2, BesselPotentialSpace.toDistr_add, BesselPotentialSpace.toDistr_sub,
     BesselPotentialSpace.toDistr_inclusion, BesselPotentialSpace.toDistr_inclusion, map_sub,
@@ -734,28 +1067,28 @@ theorem uniform_tendsto_mollifierCommCLM_zero_on_Icc
   let M_op : ℝ := max M_op' 0
   have hM_op0 : 0 ≤ M_op := le_max_right _ _
   obtain ⟨δr, hδr_pos, hδr⟩ :=
-    TauCeti.uniform_tendsto_mollifierCLM_on_Icc hu (show 0 < η / (3 * (M_comm + 1)) by positivity)
+    uniform_tendsto_symbolMollifierCLM_on_Icc hu (show 0 < η / (3 * (M_comm + 1)) by positivity)
   let r : ℝ := δr / 2
   have hr : 0 < r := half_pos hδr_pos
   have hr_abs : |r| < δr := by rw [abs_of_pos hr]; exact half_lt_self hδr_pos
   let v : ℝ → H^{1}(CoordinateSpace n, ℂ) := fun t ↦
     BesselPotentialSpace.inclusion (by linarith : (1 : ℝ) ≤ 0 + 1)
-      (TauCeti.mollifierLift1CLM 0 hr (u t))
+      (symbolMollifierLift1CLM 0 hr (u t))
   have hv_cont : ContinuousOn v (Set.Icc 0 T) :=
     ((BesselPotentialSpace.inclusion (by linarith : (1 : ℝ) ≤ 0 + 1) ∘L
-      TauCeti.mollifierLift1CLM 0 hr).continuous).comp_continuousOn hu
-  have hv_inc : ∀ t, ι01 (v t) = TauCeti.mollifierCLM 0 r (u t) := fun t ↦ by
+      symbolMollifierLift1CLM 0 hr).continuous).comp_continuousOn hu
+  have hv_inc : ∀ t, ι01 (v t) = symbolMollifierCLM 0 r (u t) := fun t ↦ by
     apply BesselPotentialSpace.ext
     simp only [ι01, v, BesselPotentialSpace.toDistr_inclusion]
     rw [← BesselPotentialSpace.toDistr_inclusion (show (0 : ℝ) ≤ 0 + 1 by linarith),
-      TauCeti.inclusion_mollifierLift1CLM]
+      inclusion_symbolMollifierLift1CLM]
   let w : ℝ → H^{0}(CoordinateSpace n, ℂ) := fun t ↦ ι00 (sobolevMap 1 (a t) (haU t) (v t))
   have hw_cont : ContinuousOn w (Set.Icc 0 T) :=
     ι00.continuous.comp_continuousOn (hOp_cont.clm_apply hv_cont)
   obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ :=
-    TauCeti.uniform_tendsto_mollifierCLM_on_Icc hw_cont (show 0 < η / 3 by linarith)
+    uniform_tendsto_symbolMollifierCLM_on_Icc hw_cont (show 0 < η / 3 by linarith)
   obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ :=
-    TauCeti.uniform_tendsto_mollifierCLM_on_Icc hv_cont
+    uniform_tendsto_symbolMollifierCLM_on_Icc hv_cont
       (show 0 < η / (3 * (M_op + 1)) by positivity)
   refine ⟨min 1 (min δ₁ δ₂), lt_min zero_lt_one (lt_min hδ₁_pos hδ₂_pos),
     fun ε hε_pos hε_lt t ht ↦ ?_⟩
@@ -775,32 +1108,32 @@ theorem uniform_tendsto_mollifierCommCLM_zero_on_Icc
       _ ≤ M_comm * (η / (3 * (M_comm + 1))) := mul_le_mul_of_nonneg_left hdiff.le hM_comm0
       _ < (M_comm + 1) * (η / (3 * (M_comm + 1))) := by gcongr; linarith
       _ = η / 3 := by field_simp [show M_comm + 1 ≠ 0 by linarith]
-  have hB1 : ‖TauCeti.mollifierCLM 0 ε (w t) - w t‖ < η / 3 := hδ₁ ε hε_δ₁ t ht
-  have hB2 : ‖ι00 (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t)))‖ <
+  have hB1 : ‖symbolMollifierCLM 0 ε (w t) - w t‖ < η / 3 := hδ₁ ε hε_δ₁ t ht
+  have hB2 : ‖ι00 (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t)))‖ <
       η / 3 := by
     have hinc := ι00.le_of_opNorm_le (BesselPotentialSpace.norm_inclusion_le _)
-      (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t)))
+      (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t)))
     rw [one_mul] at hinc
     have hop := (sobolevMap 1 (a t) (haU t)).le_of_opNorm_le
-      ((hM_op' t ht).trans (le_max_left M_op' 0)) (v t - TauCeti.mollifierCLM 1 ε (v t))
-    have hdiff : ‖v t - TauCeti.mollifierCLM 1 ε (v t)‖ < η / (3 * (M_op + 1)) := by
+      ((hM_op' t ht).trans (le_max_left M_op' 0)) (v t - symbolMollifierCLM 1 ε (v t))
+    have hdiff : ‖v t - symbolMollifierCLM 1 ε (v t)‖ < η / (3 * (M_op + 1)) := by
       rw [norm_sub_rev]; exact hδ₂ ε hε_δ₂ t ht
-    calc ‖ι00 (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t)))‖
-        ≤ M_op * ‖v t - TauCeti.mollifierCLM 1 ε (v t)‖ := hinc.trans hop
+    calc ‖ι00 (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t)))‖
+        ≤ M_op * ‖v t - symbolMollifierCLM 1 ε (v t)‖ := hinc.trans hop
       _ ≤ M_op * (η / (3 * (M_op + 1))) := mul_le_mul_of_nonneg_left hdiff.le hM_op0
       _ < (M_op + 1) * (η / (3 * (M_op + 1))) := by gcongr; linarith
       _ = η / 3 := by field_simp [show M_op + 1 ≠ 0 by linarith]
   have hsplit : mollifierCommCLM ε (haU t) (u t) =
       mollifierCommCLM ε (haU t) (u t - ι01 (v t)) +
-        ((TauCeti.mollifierCLM 0 ε (w t) - w t) +
-          ι00 (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t)))) := by
+        ((symbolMollifierCLM 0 ε (w t) - w t) +
+          ι00 (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t)))) := by
     rw [← mollifierCommCLM_inclusion_eq hε_pos (haU t) (v t), ← map_add, sub_add_cancel]
   rw [hsplit]
   have h1 := norm_add_le (mollifierCommCLM ε (haU t) (u t - ι01 (v t)))
-    ((TauCeti.mollifierCLM 0 ε (w t) - w t) +
-      ι00 (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t))))
-  have h2 := norm_add_le (TauCeti.mollifierCLM 0 ε (w t) - w t)
-    (ι00 (sobolevMap 1 (a t) (haU t) (v t - TauCeti.mollifierCLM 1 ε (v t))))
+    ((symbolMollifierCLM 0 ε (w t) - w t) +
+      ι00 (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t))))
+  have h2 := norm_add_le (symbolMollifierCLM 0 ε (w t) - w t)
+    (ι00 (sobolevMap 1 (a t) (haU t) (v t - symbolMollifierCLM 1 ε (v t))))
   linarith
 
 end FriedrichsCommutator

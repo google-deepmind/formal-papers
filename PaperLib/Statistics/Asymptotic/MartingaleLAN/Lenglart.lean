@@ -34,6 +34,11 @@ square-integrable martingale difference arrays under `ProbabilityTheory.IsCondLi
 * `ProbabilityTheory.tendsto_measureReal_sum_nonneg_ge_zero_of_condExp`
 * `ProbabilityTheory.tendsto_measureReal_fold_max_abs_ge_zero_of_condLindeberg`
 * `ProbabilityTheory.tendsto_measureReal_sum_sq_sub_rowPredictableQuadVar_zero`
+
+## References
+
+* Ramon van den Akker, Bas J. M. Werker, Bo Zhou, *Local Asymptotic Normality for Multi-Armed
+  Bandits*, arXiv:2512.12192 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,8 +143,8 @@ theorem tendsto_measureReal_sum_nonneg_ge_zero_of_condExp
   have hV_w_ae (n : ℕ) :
       (fun ω ↦ ∑ j ∈ Finset.range (k n), ((P n)[Y n j | ℱ n j]) ω) =ᵐ[P n]
         fun ω ↦ ∑ j ∈ Finset.range (k n), w n j ω := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, ((P n)[Y n j.1 | ℱ n j.1]) ω = w n j.1 ω :=
-      fun j ↦ (hw_ae n j.2).symm
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, ((P n)[Y n j.val | ℱ n j.val]) ω = w n j.val ω :=
+      fun j ↦ (hw_ae n j.isLt).symm
     filter_upwards [eventually_all.mpr hall] with ω hω
     exact Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
   filter_upwards [(hV δ hδ).eventually (gt_mem_nhds (by positivity : 0 < ζ / 4))] with n hnV
@@ -151,8 +156,8 @@ theorem tendsto_measureReal_sum_nonneg_ge_zero_of_condExp
       ((hH_sm n j).mono ((ℱ n).le j)).aestronglyMeasurable (.of_forall (hH_abs n j))
   have hStr_int : Integrable S_tr (P n) := integrable_finsetSum _ hHY_int
   have hStr_nn : 0 ≤ᵐ[P n] S_tr := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ H n j.1 ω * Y n j.1 ω := fun j ↦
-      (hY_nn n j.1 j.2).mono fun ω hω ↦ mul_nonneg (hH_nn n j.1 ω) hω
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ H n j.val ω * Y n j.val ω := fun j ↦
+      (hY_nn n j.val j.isLt).mono fun ω hω ↦ mul_nonneg (hH_nn n j.val ω) hω
     filter_upwards [eventually_all.mpr hall] with ω hω
     exact Finset.sum_nonneg fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
   have hStr_le : ∫ ω, S_tr ω ∂P n ≤ δ := by
@@ -376,49 +381,49 @@ theorem tendsto_measureReal_sum_sq_sub_rowPredictableQuadVar_zero
     rw [hHV_mda.integral_sum_sq_eq n]
     simp only [rowPredictableQuadVar_def]
     have hstep (j : Fin (k n)) :
-        (P n)[fun ω' ↦ (H n j.1 ω' * V_tr n j.1 ω') ^ 2 | ℱ n j.1] ≤ᵐ[P n]
-          fun ω' ↦ δ ^ 2 * (H n j.1 ω' * w n j.1 ω') := by
-      have hsq_tr_le : (fun ω' ↦ ξ_tr n j.1 ω' ^ 4) ≤ fun ω' ↦ δ ^ 2 * ξ_tr n j.1 ω' ^ 2 := by
+        (P n)[fun ω' ↦ (H n j.val ω' * V_tr n j.val ω') ^ 2 | ℱ n j.val] ≤ᵐ[P n]
+          fun ω' ↦ δ ^ 2 * (H n j.val ω' * w n j.val ω') := by
+      have hsq_tr_le : (fun ω' ↦ ξ_tr n j.val ω' ^ 4) ≤ fun ω' ↦ δ ^ 2 * ξ_tr n j.val ω' ^ 2 := by
         intro ω'
-        have hab : ξ_tr n j.1 ω' ^ 2 ≤ δ ^ 2 := by
-          rw [← sq_abs (ξ_tr n j.1 ω')]
-          exact pow_le_pow_left₀ (abs_nonneg _) (hξ_tr_abs n j.1 ω') 2
-        calc ξ_tr n j.1 ω' ^ 4 = ξ_tr n j.1 ω' ^ 2 * ξ_tr n j.1 ω' ^ 2 := by ring
-          _ ≤ δ ^ 2 * ξ_tr n j.1 ω' ^ 2 := mul_le_mul_of_nonneg_right hab (sq_nonneg _)
-      have hsq_mem := hξ_tr_sq_mem n j.2
-      have hsq_sub := condExp_sub_condExp_sq_ae_le ((ℱ n).le j.1) hsq_mem
-      have hce_tr_le_ξ : (P n)[fun ω' ↦ ξ_tr n j.1 ω' ^ 2 | ℱ n j.1] ≤ᵐ[P n]
-          (P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1] :=
-        condExp_mono (hsq_mem.integrable one_le_two) (hξ.integrable_sq n j.2)
+        have hab : ξ_tr n j.val ω' ^ 2 ≤ δ ^ 2 := by
+          rw [← sq_abs (ξ_tr n j.val ω')]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hξ_tr_abs n j.val ω') 2
+        calc ξ_tr n j.val ω' ^ 4 = ξ_tr n j.val ω' ^ 2 * ξ_tr n j.val ω' ^ 2 := by ring
+          _ ≤ δ ^ 2 * ξ_tr n j.val ω' ^ 2 := mul_le_mul_of_nonneg_right hab (sq_nonneg _)
+      have hsq_mem := hξ_tr_sq_mem n j.isLt
+      have hsq_sub := condExp_sub_condExp_sq_ae_le ((ℱ n).le j.val) hsq_mem
+      have hce_tr_le_ξ : (P n)[fun ω' ↦ ξ_tr n j.val ω' ^ 2 | ℱ n j.val] ≤ᵐ[P n]
+          (P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val] :=
+        condExp_mono (hsq_mem.integrable one_le_two) (hξ.integrable_sq n j.isLt)
           (.of_forall fun ω' ↦ by dsimp [ξ_tr]; split_ifs <;> simp [sq_nonneg])
-      have hV2_le : (P n)[fun ω' ↦ V_tr n j.1 ω' ^ 2 | ℱ n j.1] ≤ᵐ[P n]
-          fun ω' ↦ δ ^ 2 * w n j.1 ω' := by
-        have h4_le : (P n)[fun ω' ↦ (ξ_tr n j.1 ω' ^ 2) ^ 2 | ℱ n j.1] ≤ᵐ[P n]
-            fun ω' ↦ δ ^ 2 * ((P n)[fun ω' ↦ ξ_tr n j.1 ω' ^ 2 | ℱ n j.1]) ω' := by
-          have hint4 : Integrable (fun ω' ↦ (ξ_tr n j.1 ω' ^ 2) ^ 2) (P n) :=
+      have hV2_le : (P n)[fun ω' ↦ V_tr n j.val ω' ^ 2 | ℱ n j.val] ≤ᵐ[P n]
+          fun ω' ↦ δ ^ 2 * w n j.val ω' := by
+        have h4_le : (P n)[fun ω' ↦ (ξ_tr n j.val ω' ^ 2) ^ 2 | ℱ n j.val] ≤ᵐ[P n]
+            fun ω' ↦ δ ^ 2 * ((P n)[fun ω' ↦ ξ_tr n j.val ω' ^ 2 | ℱ n j.val]) ω' := by
+          have hint4 : Integrable (fun ω' ↦ (ξ_tr n j.val ω' ^ 2) ^ 2) (P n) :=
             hsq_mem.integrable_sq
-          have hint_d : Integrable (fun ω' ↦ δ ^ 2 * ξ_tr n j.1 ω' ^ 2) (P n) :=
+          have hint_d : Integrable (fun ω' ↦ δ ^ 2 * ξ_tr n j.val ω' ^ 2) (P n) :=
             (hsq_mem.integrable one_le_two).const_mul _
           filter_upwards [condExp_mono hint4 hint_d (.of_forall fun ω' ↦ by
-            simpa only [show (ξ_tr n j.1 ω' ^ 2) ^ 2 = ξ_tr n j.1 ω' ^ 4 by ring] using
+            simpa only [show (ξ_tr n j.val ω' ^ 2) ^ 2 = ξ_tr n j.val ω' ^ 4 by ring] using
               hsq_tr_le ω'),
-            condExp_smul (μ := P n) (δ ^ 2) (fun ω' ↦ ξ_tr n j.1 ω' ^ 2) (ℱ n j.1)]
+            condExp_smul (μ := P n) (δ ^ 2) (fun ω' ↦ ξ_tr n j.val ω' ^ 2) (ℱ n j.val)]
             with ω' h1 h2
           exact h1.trans_eq h2
-        filter_upwards [hsq_sub, h4_le, hce_tr_le_ξ, hw_ae n j.1] with ω' h1 h2 h3 h4
-        calc ((P n)[fun ω'' ↦ V_tr n j.1 ω'' ^ 2 | ℱ n j.1]) ω'
-            ≤ ((P n)[fun ω'' ↦ (ξ_tr n j.1 ω'' ^ 2) ^ 2 | ℱ n j.1]) ω' := h1
-          _ ≤ δ ^ 2 * ((P n)[fun ω'' ↦ ξ_tr n j.1 ω'' ^ 2 | ℱ n j.1]) ω' := h2
-          _ ≤ δ ^ 2 * ((P n)[fun ω'' ↦ ξ n j.1 ω'' ^ 2 | ℱ n j.1]) ω' :=
+        filter_upwards [hsq_sub, h4_le, hce_tr_le_ξ, hw_ae n j.val] with ω' h1 h2 h3 h4
+        calc ((P n)[fun ω'' ↦ V_tr n j.val ω'' ^ 2 | ℱ n j.val]) ω'
+            ≤ ((P n)[fun ω'' ↦ (ξ_tr n j.val ω'' ^ 2) ^ 2 | ℱ n j.val]) ω' := h1
+          _ ≤ δ ^ 2 * ((P n)[fun ω'' ↦ ξ_tr n j.val ω'' ^ 2 | ℱ n j.val]) ω' := h2
+          _ ≤ δ ^ 2 * ((P n)[fun ω'' ↦ ξ n j.val ω'' ^ 2 | ℱ n j.val]) ω' :=
               mul_le_mul_of_nonneg_left h3 (sq_nonneg _)
-          _ = δ ^ 2 * w n j.1 ω' := by rw [h4]
-      filter_upwards [hV_tr_mda.condExp_bdd_mul_sq_ae_eq j.2 (hH_sm n j.1) (hH_abs n j.1),
+          _ = δ ^ 2 * w n j.val ω' := by rw [h4]
+      filter_upwards [hV_tr_mda.condExp_bdd_mul_sq_ae_eq j.isLt (hH_sm n j.val) (hH_abs n j.val),
         hV2_le] with ω' hpull hbd
       rw [hpull, hH_sq]
-      have hH_nn : 0 ≤ H n j.1 ω' := by dsimp [H]; split_ifs <;> norm_num
-      calc H n j.1 ω' * ((P n)[fun ω'' ↦ V_tr n j.1 ω'' ^ 2 | ℱ n j.1]) ω'
-          ≤ H n j.1 ω' * (δ ^ 2 * w n j.1 ω') := mul_le_mul_of_nonneg_left hbd hH_nn
-        _ = δ ^ 2 * (H n j.1 ω' * w n j.1 ω') := by ring
+      have hH_nn : 0 ≤ H n j.val ω' := by dsimp [H]; split_ifs <;> norm_num
+      calc H n j.val ω' * ((P n)[fun ω'' ↦ V_tr n j.val ω'' ^ 2 | ℱ n j.val]) ω'
+          ≤ H n j.val ω' * (δ ^ 2 * w n j.val ω') := mul_le_mul_of_nonneg_left hbd hH_nn
+        _ = δ ^ 2 * (H n j.val ω' * w n j.val ω') := by ring
     have hsum_ae : (fun ω ↦ ∑ j ∈ Finset.range (k n),
           ((P n)[fun ω' ↦ (H n j ω' * V_tr n j ω') ^ 2 | ℱ n j]) ω) ≤ᵐ[P n]
         fun ω ↦ δ ^ 2 * ∑ j ∈ Finset.range (k n), H n j ω * w n j ω := by
@@ -451,28 +456,29 @@ theorem tendsto_measureReal_sum_sq_sub_rowPredictableQuadVar_zero
     have hpos : (0 : ℝ) < (η / 3) ^ 2 := by positivity
     nlinarith [(le_div_iff₀ hpos).mpr hle,
       show (ζ / 16 * (η / 3) ^ 2) / (η / 3) ^ 2 = ζ / 16 by field_simp]
-  have hcond_split (j : Fin (k n)) : (P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1] =ᵐ[P n]
-      fun ω' ↦ ((P n)[fun ω'' ↦ ξ_tr n j.1 ω'' ^ 2 | ℱ n j.1]) ω' +
-        ((P n)[Y_tail n j.1 | ℱ n j.1]) ω' := by
-    have hsq_eq : (fun ω' ↦ ξ n j.1 ω' ^ 2) =
-        (fun ω' ↦ ξ_tr n j.1 ω' ^ 2) + Y_tail n j.1 := by
+  have hcond_split (j : Fin (k n)) : (P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val] =ᵐ[P n]
+      fun ω' ↦ ((P n)[fun ω'' ↦ ξ_tr n j.val ω'' ^ 2 | ℱ n j.val]) ω' +
+        ((P n)[Y_tail n j.val | ℱ n j.val]) ω' := by
+    have hsq_eq : (fun ω' ↦ ξ n j.val ω' ^ 2) =
+        (fun ω' ↦ ξ_tr n j.val ω' ^ 2) + Y_tail n j.val := by
       ext ω'; dsimp [ξ_tr, Y_tail, Pi.add_apply]; rw [Set.indicator_apply]
-      by_cases h : |ξ n j.1 ω'| ≤ δ
+      by_cases h : |ξ n j.val ω'| ≤ δ
       · simp [h, not_lt.mpr h]
       · simp [h, lt_of_not_ge h]
     rw [hsq_eq]
-    exact condExp_add ((hξ_tr_sq_mem n j.2).integrable one_le_two) (hY_tail_int n j.2) (ℱ n j.1)
-  have hce_nn_ae (j : Fin (k n)) : 0 ≤ᵐ[P n] (P n)[Y_tail n j.1 | ℱ n j.1] :=
+    exact condExp_add ((hξ_tr_sq_mem n j.isLt).integrable one_le_two) (hY_tail_int n j.isLt)
+        (ℱ n j.val)
+  have hce_nn_ae (j : Fin (k n)) : 0 ≤ᵐ[P n] (P n)[Y_tail n j.val | ℱ n j.val] :=
     condExp_nonneg (.of_forall fun _ ↦ mul_nonneg (sq_nonneg _)
       (Set.indicator_nonneg (fun _ _ ↦ by norm_num) _))
   have hgood_ae : ∀ᵐ ω ∂P n, ∀ j : Fin (k n),
-      w n j.1 ω = ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω ∧
-      ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω =
-        ((P n)[fun ω'' ↦ ξ_tr n j.1 ω'' ^ 2 | ℱ n j.1]) ω +
-        ((P n)[Y_tail n j.1 | ℱ n j.1]) ω ∧
-      0 ≤ ((P n)[Y_tail n j.1 | ℱ n j.1]) ω := by
+      w n j.val ω = ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω ∧
+      ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω =
+        ((P n)[fun ω'' ↦ ξ_tr n j.val ω'' ^ 2 | ℱ n j.val]) ω +
+        ((P n)[Y_tail n j.val | ℱ n j.val]) ω ∧
+      0 ≤ ((P n)[Y_tail n j.val | ℱ n j.val]) ω := by
     refine eventually_all.mpr fun j ↦ ?_
-    filter_upwards [hw_ae n j.1, hcond_split j, hce_nn_ae j] with ω h1 h2 h3
+    filter_upwards [hw_ae n j.val, hcond_split j, hce_nn_ae j] with ω h1 h2 h3
     exact ⟨h1, h2, h3⟩
   let Bad : Set (Ω n) := {ω | M ≤ rowPredictableQuadVar ξ ℱ k P n ω} ∪
     E_tr ∪ {ω | η / 3 ≤ ∑ j ∈ Finset.range (k n), Y_tail n j ω} ∪

@@ -35,6 +35,11 @@ $G = (\mathbb{Z}/2\mathbb{Z})^{\mathbb{N}}$:
   `MeasureTheory.DyadicMartingale.exists_burkholder_khintchine_conjTransform`,
   `MeasureTheory.DyadicMartingale.exists_conjTransform_fejerMean_equiv`,
   `MeasureTheory.DyadicMartingale.exists_integral_conjTransform_fejerMean_equiv`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section

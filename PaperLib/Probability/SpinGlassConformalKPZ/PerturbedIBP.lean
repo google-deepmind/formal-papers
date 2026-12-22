@@ -6,7 +6,9 @@ module
 
 public import PaperLib.Probability.SpinGlassConformalKPZ.PerturbedOverlap
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -129,12 +131,12 @@ lemma prod_pertGibbsWeight_le_one {N P : ℕ} {Ω₀ S : Type*} [Fintype S] [Non
     (fun i _ ↦ ⟨pertGibbsWeight_nonneg _ _ _ _ _ _ _, hle1 (τ i)⟩)).2
 
 private lemma pertHamiltonian_update_eq {N P : ℕ} (s : ℝ) (u : Fin P → ℝ)
-    (z : PertSpinIdx N P → ℝ) (p : Fin P) (α : Fin (p.1 + 1) → Fin N) (x : ℝ)
+    (z : PertSpinIdx N P → ℝ) (p : Fin P) (α : Fin (p.val + 1) → Fin N) (x : ℝ)
     (σ : Fin N → Bool) :
     pertHamiltonian s u (Function.update z ⟨p, α⟩ x) σ =
       pertHamiltonian s u (Function.update z ⟨p, α⟩ 0) σ +
-        (s * pertWeight p.1 * u p * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-          ∏ j : Fin (p.1 + 1), isingSpin (σ (α j))) * x := by
+        (s * pertWeight p.val * u p * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+          ∏ j : Fin (p.val + 1), isingSpin (σ (α j))) * x := by
   let z0 : PertSpinIdx N P → ℝ := Function.update z ⟨p, α⟩ 0
   have hterm_ne (q : Fin P) (hq : q ≠ p) :
       pertTermField q (Function.update z ⟨p, α⟩ x) σ = pertTermField q z0 σ := by
@@ -147,26 +149,26 @@ private lemma pertHamiltonian_update_eq {N P : ℕ} (s : ℝ) (u : Fin P → ℝ
   have hterm_p :
       pertTermField p (Function.update z ⟨p, α⟩ x) σ =
         pertTermField p z0 σ +
-          (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            (x * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j))) := by
+          (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            (x * ∏ j : Fin (p.val + 1), isingSpin (σ (α j))) := by
     simp only [pertTermField_def]
-    have hsub (β : Fin (p.1 + 1) → Fin N) :
+    have hsub (β : Fin (p.val + 1) → Fin N) :
         Function.update z ⟨p, α⟩ x ⟨p, β⟩ *
-            (∏ j : Fin (p.1 + 1), isingSpin (σ (β j))) -
-          z0 ⟨p, β⟩ * (∏ j : Fin (p.1 + 1), isingSpin (σ (β j))) =
-          if β = α then x * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)) else 0 := by
+            (∏ j : Fin (p.val + 1), isingSpin (σ (β j))) -
+          z0 ⟨p, β⟩ * (∏ j : Fin (p.val + 1), isingSpin (σ (β j))) =
+          if β = α then x * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)) else 0 := by
       by_cases hba : β = α
       · subst hba; simp [z0]
       · have hne : (⟨p, β⟩ : PertSpinIdx N P) ≠ ⟨p, α⟩ := by
           intro h; apply hba; cases h; rfl
         simp [z0, hba]
     have hdiff :
-        (∑ β : Fin (p.1 + 1) → Fin N,
+        (∑ β : Fin (p.val + 1) → Fin N,
           Function.update z ⟨p, α⟩ x ⟨p, β⟩ *
-            ∏ j : Fin (p.1 + 1), isingSpin (σ (β j))) -
-        (∑ β : Fin (p.1 + 1) → Fin N,
-          z0 ⟨p, β⟩ * ∏ j : Fin (p.1 + 1), isingSpin (σ (β j))) =
-        x * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)) := by
+            ∏ j : Fin (p.val + 1), isingSpin (σ (β j))) -
+        (∑ β : Fin (p.val + 1) → Fin N,
+          z0 ⟨p, β⟩ * ∏ j : Fin (p.val + 1), isingSpin (σ (β j))) =
+        x * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)) := by
       rw [← Finset.sum_sub_distrib]
       simp_rw [hsub]
       simp
@@ -174,32 +176,32 @@ private lemma pertHamiltonian_update_eq {N P : ℕ} (s : ℝ) (u : Fin P → ℝ
     ring
   rw [pertHamiltonian_def, pertHamiltonian_def]
   have hsum_diff :
-      (∑ q : Fin P, pertWeight q.1 * u q * pertTermField q (Function.update z ⟨p, α⟩ x) σ) -
-      (∑ q : Fin P, pertWeight q.1 * u q * pertTermField q z0 σ) =
-        pertWeight p.1 * u p *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            (x * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)))) := by
+      (∑ q : Fin P, pertWeight q.val * u q * pertTermField q (Function.update z ⟨p, α⟩ x) σ) -
+      (∑ q : Fin P, pertWeight q.val * u q * pertTermField q z0 σ) =
+        pertWeight p.val * u p *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            (x * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)))) := by
     rw [← Finset.sum_sub_distrib]
     rw [Finset.sum_eq_single p (fun q _ hqp ↦ by rw [hterm_ne q hqp, sub_self])
       (fun hm ↦ absurd (Finset.mem_univ p) hm)]
     rw [hterm_p]
     ring
   have heq :
-      (∑ q : Fin P, pertWeight q.1 * u q * pertTermField q (Function.update z ⟨p, α⟩ x) σ) =
-        (∑ q : Fin P, pertWeight q.1 * u q * pertTermField q z0 σ) +
-          pertWeight p.1 * u p *
-            ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-              (x * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)))) := by linarith
+      (∑ q : Fin P, pertWeight q.val * u q * pertTermField q (Function.update z ⟨p, α⟩ x) σ) =
+        (∑ q : Fin P, pertWeight q.val * u q * pertTermField q z0 σ) +
+          pertWeight p.val * u p *
+            ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+              (x * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)))) := by linarith
   rw [heq]
   ring
 
 private lemma hasDerivAt_pertGibbsWeight_update {N P : ℕ} {Ω₀ S : Type*} [Fintype S] [Nonempty S]
     (H₀ : Ω₀ → S → ℝ) (restr : S → (Fin N → Bool)) (s : ℝ) (u : Fin P → ℝ)
-    (q₀ : Ω₀) (z : PertSpinIdx N P → ℝ) (p : Fin P) (α : Fin (p.1 + 1) → Fin N)
+    (q₀ : Ω₀) (z : PertSpinIdx N P → ℝ) (p : Fin P) (α : Fin (p.val + 1) → Fin N)
     (σ : S) (x : ℝ) :
     let a : S → ℝ := fun τ ↦
-      s * pertWeight p.1 * u p * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-        ∏ j : Fin (p.1 + 1), isingSpin (restr τ (α j))
+      s * pertWeight p.val * u p * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+        ∏ j : Fin (p.val + 1), isingSpin (restr τ (α j))
     let w : ℝ → S → ℝ := fun t τ ↦
       pertGibbsWeight H₀ restr s u q₀ (Function.update z ⟨p, α⟩ t) τ
     HasDerivAt (fun t ↦ w t σ) (w x σ * (a σ - ∑ τ : S, w x τ * a τ)) x := by
@@ -305,10 +307,10 @@ lemma pertGibbsIBP_z_coord {N P : ℕ} {Ω₀ S : Type*} [MeasurableSpace Ω₀]
     (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀] [Fintype S] [Nonempty S]
     (H₀ : Ω₀ → S → ℝ) (hH₀ : ∀ σ, Measurable fun q₀ ↦ H₀ q₀ σ)
     (restr : S → (Fin N → Bool)) (s : ℝ) (u : Fin P → ℝ) (n : ℕ)
-    (p : Fin P) (α : Fin (p.1 + 1) → Fin N) (ψ : (Fin n → S) → ℝ) :
+    (p : Fin P) (α : Fin (p.val + 1) → Fin N) (ψ : (Fin n → S) → ℝ) :
     let a : S → ℝ := fun τ ↦
-      s * pertWeight p.1 * u p * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-        ∏ j : Fin (p.1 + 1), isingSpin (restr τ (α j))
+      s * pertWeight p.val * u p * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+        ∏ j : Fin (p.val + 1), isingSpin (restr τ (α j))
     (∫ q : Ω₀ × (PertSpinIdx N P → ℝ),
       q.2 ⟨p, α⟩ * ∑ τ : Fin n → S,
         (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) * ψ τ
@@ -321,7 +323,7 @@ lemma pertGibbsIBP_z_coord {N P : ℕ} {Ω₀ S : Type*} [MeasurableSpace Ω₀]
       ∂(P₀.prod (pertCouplingMeasure N P)) := by
   intro a
   let M : ℝ := ∑ τ : Fin n → S, |ψ τ|
-  let A : ℝ := |s * pertWeight p.1 * u p * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹|
+  let A : ℝ := |s * pertWeight p.val * u p * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹|
   have ha_le (σ : S) : |a σ| ≤ A := by
     dsimp only [a, A]
     rw [abs_mul, Finset.abs_prod]
@@ -523,43 +525,43 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
         (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
           ψ τ * pertTermField p q.2 (restr (τ k))
       ∂(P₀.prod (pertCouplingMeasure N P))) =
-    s * pertWeight p.1 * u p *
+    s * pertWeight p.val * u p *
       ∫ q : Ω₀ × (PertSpinIdx N P → ℝ),
         ∑ τ : Fin n → S,
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
             ψ τ *
             ((∑ i : Fin n,
                 (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                  (isingSpin ∘ restr (τ i))) ^ (p.1 + 1)) -
+                  (isingSpin ∘ restr (τ i))) ^ (p.val + 1)) -
               (n : ℝ) * ∑ σ' : S,
                 pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                    (isingSpin ∘ restr σ')) ^ (p.1 + 1))
+                    (isingSpin ∘ restr σ')) ^ (p.val + 1))
         ∂(P₀.prod (pertCouplingMeasure N P)) := by
-  let c₀ : ℝ := (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹
-  let ψ_α (α : Fin (p.1 + 1) → Fin N) (τ : Fin n → S) : ℝ :=
-    ψ τ * ∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))
-  let L_α (α : Fin (p.1 + 1) → Fin N) (q : Ω₀ × (PertSpinIdx N P → ℝ)) : ℝ :=
+  let c₀ : ℝ := (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹
+  let ψ_α (α : Fin (p.val + 1) → Fin N) (τ : Fin n → S) : ℝ :=
+    ψ τ * ∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))
+  let L_α (α : Fin (p.val + 1) → Fin N) (q : Ω₀ × (PertSpinIdx N P → ℝ)) : ℝ :=
     c₀ * (q.2 ⟨p, α⟩ * ∑ τ : Fin n → S,
       (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) * ψ_α α τ)
-  let R_α (α : Fin (p.1 + 1) → Fin N) (q : Ω₀ × (PertSpinIdx N P → ℝ)) : ℝ :=
+  let R_α (α : Fin (p.val + 1) → Fin N) (q : Ω₀ × (PertSpinIdx N P → ℝ)) : ℝ :=
     c₀ * ∑ τ : Fin n → S,
       (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
         ψ_α α τ *
-        (∑ i : Fin n, (s * pertWeight p.1 * u p * c₀ *
-            ∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j))) -
+        (∑ i : Fin n, (s * pertWeight p.val * u p * c₀ *
+            ∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j))) -
           (n : ℝ) * ∑ σ' : S,
             pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-              (s * pertWeight p.1 * u p * c₀ *
-                ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j))))
-  have hcoord (α : Fin (p.1 + 1) → Fin N) :
+              (s * pertWeight p.val * u p * c₀ *
+                ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j))))
+  have hcoord (α : Fin (p.val + 1) → Fin N) :
       (∫ q, L_α α q ∂(P₀.prod (pertCouplingMeasure N P))) =
         ∫ q, R_α α q ∂(P₀.prod (pertCouplingMeasure N P)) := by
     dsimp only [L_α, R_α]
     rw [integral_const_mul, integral_const_mul]
     congr 1
     exact pertGibbsIBP_z_coord P₀ H₀ hH₀ restr s u n p α (ψ_α α)
-  have hL_int (α : Fin (p.1 + 1) → Fin N) :
+  have hL_int (α : Fin (p.val + 1) → Fin N) :
       Integrable (L_α α) (P₀.prod (pertCouplingMeasure N P)) := by
     let M : ℝ := ∑ τ : Fin n → S, |ψ τ|
     have hψ_bdd (τ : Fin n → S) : |ψ_α α τ| ≤ M := by
@@ -607,7 +609,7 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hF_le q) (abs_nonneg _))
             (abs_nonneg _)
       _ = |c₀| * M * |q.2 ⟨p, α⟩| := by ring
-  have hR_int (α : Fin (p.1 + 1) → Fin N) :
+  have hR_int (α : Fin (p.val + 1) → Fin N) :
       Integrable (R_α α) (P₀.prod (pertCouplingMeasure N P)) := by
     have hmeas : Measurable (R_α α) :=
       measurable_const.mul (Finset.measurable_sum Finset.univ fun τ _ ↦
@@ -617,63 +619,63 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
             (Finset.measurable_sum Finset.univ fun σ' _ ↦
               (measurable_pertGibbsWeight H₀ hH₀ restr s u σ').mul measurable_const))))
     let B : ℝ := |c₀| * (∑ τ : Fin n → S, |ψ τ|) *
-      (2 * (n : ℝ) * |s * pertWeight p.1 * u p * c₀|)
+      (2 * (n : ℝ) * |s * pertWeight p.val * u p * c₀|)
     refine Integrable.of_bound hmeas.aestronglyMeasurable B (.of_forall fun q ↦ ?_)
     rw [Real.norm_eq_abs]
     dsimp only [R_α]
     rw [abs_mul]
     have hdiff_le (τ : Fin n → S) :
-        |∑ i : Fin n, (s * pertWeight p.1 * u p * c₀ *
-            ∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j))) -
+        |∑ i : Fin n, (s * pertWeight p.val * u p * c₀ *
+            ∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j))) -
           (n : ℝ) * ∑ σ' : S, pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-            (s * pertWeight p.1 * u p * c₀ *
-              ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))| ≤
-          2 * (n : ℝ) * |s * pertWeight p.1 * u p * c₀| := by
+            (s * pertWeight p.val * u p * c₀ *
+              ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))| ≤
+          2 * (n : ℝ) * |s * pertWeight p.val * u p * c₀| := by
       have ha1 (σ : S) :
-          |s * pertWeight p.1 * u p * c₀ *
-            ∏ j : Fin (p.1 + 1), isingSpin (restr σ (α j))| =
-            |s * pertWeight p.1 * u p * c₀| := by
+          |s * pertWeight p.val * u p * c₀ *
+            ∏ j : Fin (p.val + 1), isingSpin (restr σ (α j))| =
+            |s * pertWeight p.val * u p * c₀| := by
         rw [abs_mul, Finset.abs_prod]
         simp [abs_isingSpin]
-      have h1 : |∑ i : Fin n, (s * pertWeight p.1 * u p * c₀ *
-          ∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j)))| ≤
-          (n : ℝ) * |s * pertWeight p.1 * u p * c₀| :=
+      have h1 : |∑ i : Fin n, (s * pertWeight p.val * u p * c₀ *
+          ∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j)))| ≤
+          (n : ℝ) * |s * pertWeight p.val * u p * c₀| :=
         (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ ↦
           (ha1 (τ i)).le).trans_eq (by simp [Finset.sum_const, nsmul_eq_mul]))
       have h2 : |∑ σ' : S, pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-          (s * pertWeight p.1 * u p * c₀ *
-            ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))| ≤
-          |s * pertWeight p.1 * u p * c₀| := by
+          (s * pertWeight p.val * u p * c₀ *
+            ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))| ≤
+          |s * pertWeight p.val * u p * c₀| := by
         calc |∑ σ' : S, _|
             ≤ ∑ σ' : S, pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                |s * pertWeight p.1 * u p * c₀| := by
+                |s * pertWeight p.val * u p * c₀| := by
               refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
               exact Finset.sum_congr rfl fun σ' _ ↦ by
                 rw [abs_mul, abs_of_nonneg (pertGibbsWeight_nonneg _ _ _ _ _ _ _), ha1 σ']
-          _ = |s * pertWeight p.1 * u p * c₀| := by
+          _ = |s * pertWeight p.val * u p * c₀| := by
               rw [← Finset.sum_mul, sum_pertGibbsWeight, one_mul]
       calc |∑ i : Fin n, _ - (n : ℝ) * ∑ σ' : S, _|
           ≤ |∑ i : Fin n, _| + |(n : ℝ) * ∑ σ' : S, _| := abs_sub _ _
-        _ ≤ (n : ℝ) * |s * pertWeight p.1 * u p * c₀| +
-              (n : ℝ) * |s * pertWeight p.1 * u p * c₀| := by
+        _ ≤ (n : ℝ) * |s * pertWeight p.val * u p * c₀| +
+              (n : ℝ) * |s * pertWeight p.val * u p * c₀| := by
             have h2n : |(n : ℝ) * ∑ σ' : S,
                 pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                  (s * pertWeight p.1 * u p * c₀ *
-                    ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))| =
+                  (s * pertWeight p.val * u p * c₀ *
+                    ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))| =
                 (n : ℝ) * |∑ σ' : S,
                   pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                    (s * pertWeight p.1 * u p * c₀ *
-                      ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))| := by
+                    (s * pertWeight p.val * u p * c₀ *
+                      ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))| := by
               rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg n)]
             rw [h2n]
             exact add_le_add h1 (mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg n))
-        _ = 2 * (n : ℝ) * |s * pertWeight p.1 * u p * c₀| := by ring
+        _ = 2 * (n : ℝ) * |s * pertWeight p.val * u p * c₀| := by ring
     have hψ_bdd (τ : Fin n → S) : |ψ_α α τ| ≤ |ψ τ| := by
       dsimp only [ψ_α]; rw [abs_mul, Finset.abs_prod]; simp [abs_isingSpin]
     calc |c₀| * |∑ τ : Fin n → S, _|
         ≤ |c₀| * ∑ τ : Fin n → S,
             (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-              (|ψ τ| * (2 * (n : ℝ) * |s * pertWeight p.1 * u p * c₀|)) := by
+              (|ψ τ| * (2 * (n : ℝ) * |s * pertWeight p.val * u p * c₀|)) := by
           refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
             (Finset.sum_le_sum fun τ _ ↦ ?_)) (abs_nonneg _)
           rw [mul_assoc, abs_mul, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦
@@ -683,33 +685,33 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
           rw [abs_mul]
           exact mul_le_mul (hψ_bdd τ) (hdiff_le τ) (abs_nonneg _) (abs_nonneg _)
       _ ≤ |c₀| * ∑ τ : Fin n → S,
-            1 * (|ψ τ| * (2 * (n : ℝ) * |s * pertWeight p.1 * u p * c₀|)) :=
+            1 * (|ψ τ| * (2 * (n : ℝ) * |s * pertWeight p.val * u p * c₀|)) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun τ _ ↦
             mul_le_mul_of_nonneg_right (prod_pertGibbsWeight_le_one _ _ _ _ _ _ _) (by positivity))
             (abs_nonneg _)
       _ = B := by simp only [one_mul, ← Finset.sum_mul, B]; ring
   have hsum_eq :
-      (∫ q, ∑ α : Fin (p.1 + 1) → Fin N, L_α α q ∂(P₀.prod (pertCouplingMeasure N P))) =
-        ∫ q, ∑ α : Fin (p.1 + 1) → Fin N, R_α α q ∂(P₀.prod (pertCouplingMeasure N P)) := by
+      (∫ q, ∑ α : Fin (p.val + 1) → Fin N, L_α α q ∂(P₀.prod (pertCouplingMeasure N P))) =
+        ∫ q, ∑ α : Fin (p.val + 1) → Fin N, R_α α q ∂(P₀.prod (pertCouplingMeasure N P)) := by
     rw [integral_finsetSum Finset.univ fun α _ ↦ hL_int α,
       integral_finsetSum Finset.univ fun α _ ↦ hR_int α]
     exact Finset.sum_congr rfl fun α _ ↦ hcoord α
   have hL_pt (q : Ω₀ × (PertSpinIdx N P → ℝ)) :
-      (∑ α : Fin (p.1 + 1) → Fin N, L_α α q) =
+      (∑ α : Fin (p.val + 1) → Fin N, L_α α q) =
         ∑ τ : Fin n → S,
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
             ψ τ * pertTermField p q.2 (restr (τ k)) := by
     dsimp only [L_α, ψ_α]
     rw [← Finset.mul_sum]
-    have hswap : (∑ α : Fin (p.1 + 1) → Fin N, q.2 ⟨p, α⟩ *
+    have hswap : (∑ α : Fin (p.val + 1) → Fin N, q.2 ⟨p, α⟩ *
         ∑ τ : Fin n → S,
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-            (ψ τ * ∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j)))) =
+            (ψ τ * ∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j)))) =
         ∑ τ : Fin n → S,
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-            ψ τ * ∑ α : Fin (p.1 + 1) → Fin N,
+            ψ τ * ∑ α : Fin (p.val + 1) → Fin N,
               q.2 ⟨p, α⟩ *
-                ∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j)) := by
+                ∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j)) := by
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun τ _ ↦ Finset.sum_congr rfl fun α _ ↦ by ring
@@ -719,63 +721,63 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
     dsimp only [c₀]
     ring
   have hR_pt (q : Ω₀ × (PertSpinIdx N P → ℝ)) :
-      (∑ α : Fin (p.1 + 1) → Fin N, R_α α q) =
-        s * pertWeight p.1 * u p *
+      (∑ α : Fin (p.val + 1) → Fin N, R_α α q) =
+        s * pertWeight p.val * u p *
           ∑ τ : Fin n → S,
             (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
               ψ τ *
               ((∑ i : Fin n,
                   (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                    (isingSpin ∘ restr (τ i))) ^ (p.1 + 1)) -
+                    (isingSpin ∘ restr (τ i))) ^ (p.val + 1)) -
                 (n : ℝ) * ∑ σ' : S,
                   pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
                     (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                      (isingSpin ∘ restr σ')) ^ (p.1 + 1)) := by
-    have hc₀ : c₀ * c₀ = ((N : ℝ) ^ (p.1 + 1))⁻¹ := by
+                      (isingSpin ∘ restr σ')) ^ (p.val + 1)) := by
+    have hc₀ : c₀ * c₀ = ((N : ℝ) ^ (p.val + 1))⁻¹ := by
       dsimp only [c₀]
       rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
     dsimp only [R_α, ψ_α]
     rw [← Finset.mul_sum]
-    have hswap : (∑ α : Fin (p.1 + 1) → Fin N, ∑ τ : Fin n → S,
+    have hswap : (∑ α : Fin (p.val + 1) → Fin N, ∑ τ : Fin n → S,
         (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-          (ψ τ * ∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-          (∑ i : Fin n, (s * pertWeight p.1 * u p * c₀ *
-              ∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j))) -
+          (ψ τ * ∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+          (∑ i : Fin n, (s * pertWeight p.val * u p * c₀ *
+              ∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j))) -
             (n : ℝ) * ∑ σ' : S,
               pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                (s * pertWeight p.1 * u p * c₀ *
-                  ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j))))) =
+                (s * pertWeight p.val * u p * c₀ *
+                  ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j))))) =
         ∑ τ : Fin n → S,
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-            ψ τ * (s * pertWeight p.1 * u p * c₀) *
-            ((∑ i : Fin n, ∑ α : Fin (p.1 + 1) → Fin N,
-                (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                  (∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j)))) -
+            ψ τ * (s * pertWeight p.val * u p * c₀) *
+            ((∑ i : Fin n, ∑ α : Fin (p.val + 1) → Fin N,
+                (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                  (∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j)))) -
               (n : ℝ) * ∑ σ' : S,
                 pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                  ∑ α : Fin (p.1 + 1) → Fin N,
-                    (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                      (∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))) := by
+                  ∑ α : Fin (p.val + 1) → Fin N,
+                    (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                      (∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))) := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun τ _ ↦ ?_
-      have hterm_α (α : Fin (p.1 + 1) → Fin N) :
+      have hterm_α (α : Fin (p.val + 1) → Fin N) :
           (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-            (ψ τ * ∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-            (∑ i : Fin n, (s * pertWeight p.1 * u p * c₀ *
-                ∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j))) -
+            (ψ τ * ∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+            (∑ i : Fin n, (s * pertWeight p.val * u p * c₀ *
+                ∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j))) -
               (n : ℝ) * ∑ σ' : S,
                 pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                  (s * pertWeight p.1 * u p * c₀ *
-                    ∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))) =
+                  (s * pertWeight p.val * u p * c₀ *
+                    ∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))) =
             (∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-              ψ τ * (s * pertWeight p.1 * u p * c₀) *
+              ψ τ * (s * pertWeight p.val * u p * c₀) *
               ((∑ i : Fin n,
-                  (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                    (∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j)))) -
+                  (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                    (∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j)))) -
                 (n : ℝ) * ∑ σ' : S,
                   pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                    ((∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                      (∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j))))) := by
+                    ((∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                      (∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j))))) := by
         simp only [Finset.mul_sum, mul_sub]
         ring_nf
       simp_rw [hterm_α, ← Finset.mul_sum, Finset.sum_sub_distrib]
@@ -788,46 +790,46 @@ lemma pertGibbsIBP_z {N : ℕ} (hN : 1 ≤ N) {P : ℕ} {Ω₀ S : Type*} [Measu
     rw [hswap, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
     let Sτ : ℝ :=
-      (∑ i : Fin n, ∑ α : Fin (p.1 + 1) → Fin N,
-          (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-            (∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j)))) -
+      (∑ i : Fin n, ∑ α : Fin (p.val + 1) → Fin N,
+          (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+            (∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j)))) -
         (n : ℝ) * ∑ σ' : S,
           pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-            ∑ α : Fin (p.1 + 1) → Fin N,
-              (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                (∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))
+            ∑ α : Fin (p.val + 1) → Fin N,
+              (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                (∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))
     have hscale : c₀ * ((∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-        ψ τ * (s * pertWeight p.1 * u p * c₀) * Sτ) =
-        s * pertWeight p.1 * u p *
+        ψ τ * (s * pertWeight p.val * u p * c₀) * Sτ) =
+        s * pertWeight p.val * u p *
           ((∏ i : Fin n, pertGibbsWeight H₀ restr s u q.1 q.2 (τ i)) *
-            ψ τ) * (((N : ℝ) ^ (p.1 + 1))⁻¹ * Sτ) := by
-      calc c₀ * ((∏ i, _) * ψ τ * (s * pertWeight p.1 * u p * c₀) * Sτ)
-          = s * pertWeight p.1 * u p * ((∏ i, _) * ψ τ) * ((c₀ * c₀) * Sτ) := by ring
+            ψ τ) * (((N : ℝ) ^ (p.val + 1))⁻¹ * Sτ) := by
+      calc c₀ * ((∏ i, _) * ψ τ * (s * pertWeight p.val * u p * c₀) * Sτ)
+          = s * pertWeight p.val * u p * ((∏ i, _) * ψ τ) * ((c₀ * c₀) * Sτ) := by ring
         _ = _ := by rw [hc₀]
-    calc c₀ * ((∏ i, _) * ψ τ * (s * pertWeight p.1 * u p * c₀) * Sτ)
-        = s * pertWeight p.1 * u p * ((∏ i, _) * ψ τ) *
-            (((N : ℝ) ^ (p.1 + 1))⁻¹ * Sτ) := hscale
+    calc c₀ * ((∏ i, _) * ψ τ * (s * pertWeight p.val * u p * c₀) * Sτ)
+        = s * pertWeight p.val * u p * ((∏ i, _) * ψ τ) *
+            (((N : ℝ) ^ (p.val + 1))⁻¹ * Sτ) := hscale
       _ = _ := by
           dsimp only [Sτ]
-          rw [mul_sub, Finset.mul_sum, mul_left_comm ((N : ℝ) ^ (p.1 + 1))⁻¹ (n : ℝ),
+          rw [mul_sub, Finset.mul_sum, mul_left_comm ((N : ℝ) ^ (p.val + 1))⁻¹ (n : ℝ),
             Finset.mul_sum]
           have h1 (i : Fin n) :
-              ((N : ℝ) ^ (p.1 + 1))⁻¹ * ∑ α : Fin (p.1 + 1) → Fin N,
-                (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                  (∏ j : Fin (p.1 + 1), isingSpin (restr (τ i) (α j))) =
+              ((N : ℝ) ^ (p.val + 1))⁻¹ * ∑ α : Fin (p.val + 1) → Fin N,
+                (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                  (∏ j : Fin (p.val + 1), isingSpin (restr (τ i) (α j))) =
                 (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                  (isingSpin ∘ restr (τ i))) ^ (p.1 + 1) :=
-            inv_pow_mul_sum_prod_isingSpin_eq hN (p.1 + 1) (restr (τ k)) (restr (τ i))
+                  (isingSpin ∘ restr (τ i))) ^ (p.val + 1) :=
+            inv_pow_mul_sum_prod_isingSpin_eq hN (p.val + 1) (restr (τ k)) (restr (τ i))
           have h2 (σ' : S) :
-              ((N : ℝ) ^ (p.1 + 1))⁻¹ *
+              ((N : ℝ) ^ (p.val + 1))⁻¹ *
                 (pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
-                  ∑ α : Fin (p.1 + 1) → Fin N,
-                    (∏ j : Fin (p.1 + 1), isingSpin (restr (τ k) (α j))) *
-                      (∏ j : Fin (p.1 + 1), isingSpin (restr σ' (α j)))) =
+                  ∑ α : Fin (p.val + 1) → Fin N,
+                    (∏ j : Fin (p.val + 1), isingSpin (restr (τ k) (α j))) *
+                      (∏ j : Fin (p.val + 1), isingSpin (restr σ' (α j)))) =
                 pertGibbsWeight H₀ restr s u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ restr (τ k))
-                    (isingSpin ∘ restr σ')) ^ (p.1 + 1) := by
-            rw [mul_left_comm, inv_pow_mul_sum_prod_isingSpin_eq hN (p.1 + 1)
+                    (isingSpin ∘ restr σ')) ^ (p.val + 1) := by
+            rw [mul_left_comm, inv_pow_mul_sum_prod_isingSpin_eq hN (p.val + 1)
               (restr (τ k)) (restr σ')]
           simp_rw [h1, h2]
           ring
@@ -869,11 +871,11 @@ lemma prod_pertExtWeight_le_one {N m : ℕ} (β_eff h s : ℝ) (u : Fin N → �
 /-- Coordinatewise Gaussian integration-by-parts identity in the perturbation field `z` for
 the `(N + m)`-spin extended perturbed SK Gibbs weights at arbitrary scale `s : ℝ`. -/
 lemma pertExtIBP_z_coord {N m : ℕ} (β_eff h s : ℝ) (u : Fin N → ℝ) (n : ℕ)
-    (p : Fin N) (α : Fin (p.1 + 1) → Fin N)
+    (p : Fin N) (α : Fin (p.val + 1) → Fin N)
     (ψ : (Fin n → (Fin (N + m) → Bool)) → ℝ) :
     let a : (Fin (N + m) → Bool) → ℝ := fun τ ↦
-      s * pertWeight p.1 * u p * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-        ∏ j : Fin (p.1 + 1), isingSpin (pertExtSpinRestr τ (α j))
+      s * pertWeight p.val * u p * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+        ∏ j : Fin (p.val + 1), isingSpin (pertExtSpinRestr τ (α j))
     (∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
       q.2 ⟨p, α⟩ * ∑ τ : Fin n → (Fin (N + m) → Bool),
         (∏ i : Fin n, pertExtWeight β_eff h s u q.1 q.2 (τ i)) * ψ τ
@@ -900,18 +902,18 @@ lemma pertExtIBP_z {N : ℕ} (hN : 1 ≤ N) (m n : ℕ) (k : Fin n) (β_eff h s 
         (∏ i : Fin n, pertExtWeight β_eff h s u q.1 q.2 (τ i)) *
           ψ τ * pertTermField p q.2 (pertExtSpinRestr (τ k))
       ∂pertExtGZMeasure N m) =
-    s * pertWeight p.1 * u p *
+    s * pertWeight p.val * u p *
       ∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
         ∑ τ : Fin n → (Fin (N + m) → Bool),
           (∏ i : Fin n, pertExtWeight β_eff h s u q.1 q.2 (τ i)) *
             ψ τ *
             ((∑ i : Fin n,
                 (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ k))
-                  (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.1 + 1)) -
+                  (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.val + 1)) -
               (n : ℝ) * ∑ σ' : Fin (N + m) → Bool,
                 pertExtWeight β_eff h s u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ k))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))
         ∂pertExtGZMeasure N m := by
   rw [pertExtGZMeasure_def]
   simp_rw [pertExtWeight_eq_pertGibbsWeight]
@@ -957,7 +959,7 @@ lemma continuous_pertExtTermMean (N m : ℕ) (β_eff h : ℝ) (u : Fin N → ℝ
 lemma integrable_pertExtTermMean (N m : ℕ) (β_eff h : ℝ) (u : Fin N → ℝ) (p : Fin N) :
     Integrable (pertExtTermMean N m β_eff h u p) (pertExtGZMeasure N m) := by
   let B (q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ)) : ℝ :=
-    (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ * ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|
+    (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ * ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|
   have hB_int : Integrable B (pertExtGZMeasure N m) := by
     exact (integrable_finsetSum Finset.univ fun α _ ↦
       ((integrable_abs_eval_pertCoupling N N ⟨p, α⟩).comp_snd

@@ -16,6 +16,11 @@ inverted quarter-period identities.
 * `GeneralizedTrig.sinPQ_conjExponent_div_two_rpow_rpow`,
   `GeneralizedTrig.cosPQ_conjExponent_div_two_rpow_rpow`:
   inverted quarter-period identities on `[0, \pi_{2,q}/2)`.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

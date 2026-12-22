@@ -53,6 +53,12 @@ Riemannian metric on $\mathrm{Dens}_+(M)$ and $\mathrm{Prob}(M)$:
   `Manifold.eq_zero_of_forall_fisherRaoMetric_eq_zero`, `Manifold.fisherRaoMetric_sq_le`,
   `Manifold.fisherRaoMetric_mpushforward`, `Manifold.fisherRaoMetric_self_apply`,
   `Manifold.fisherRaoMetric_prob_self`, `Manifold.fisherRaoMetric_probTangent_right`.
+
+## References
+
+* Martin Bauer, Alice Le Brigant, Cy Maor, *A Riemannian viewpoint on the Amari-Cencov
+  $α$-connections and Proudman-Johnson equations*, arXiv:2508.00371 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -86,8 +92,8 @@ theorem mpushforward_def (φ : Diff I M ∞) (a : SmoothForm I M ℝ k) :
 @[simp, grind =]
 theorem mpushforward_apply (φ : Diff I M ∞) (a : SmoothForm I M ℝ k)
     (x : M) (v : Fin k → TangentSpace I x) :
-    (mpushforward φ a).1 x v =
-      a.1 (φ.symm x) (fun i ↦ mfderiv I I φ.symm x (v i)) :=
+    (mpushforward φ a).val x v =
+      a.val (φ.symm x) (fun i ↦ mfderiv I I φ.symm x (v i)) :=
   SmoothForm.mpullback_apply φ.symm φ.symm.contMDiff a x v
 
 @[simp, grind =]
@@ -148,7 +154,7 @@ theorem mpushforward_funSMulₗ (φ : Diff I M ∞) (f : C^∞⟮I, M; ℝ⟯) (
       SmoothForm.funSMulₗ (f.comp φ.symm.toContMDiffMap) (mpushforward φ a) := by
   ext x v
   rw [mpushforward_apply, SmoothForm.coe_funSMulₗ, SmoothForm.coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, mpushforward_apply]
+    smul_apply, smul_apply, mpushforward_apply]
   rfl
 
 /-- Real-linear automorphism of `SmoothForm I M ℝ k` induced by diffeomorphism pushforward,
@@ -188,8 +194,8 @@ theorem IsPositiveTopForm.mpushforward {o : TauCeti.Manifold.Orientation I M (Fi
   intro x b hb
   obtain ⟨e, he, hor⟩ := (TauCeti.Manifold.Orientation.isOrientationPreservingAt_iff
     o o φ.symm x).mp (hφ.symm (by simp) x)
-  have hval : (Manifold.mpushforward φ μ).1 x b =
-      μ.1 (φ.symm x) (b.map e.toLinearEquiv) := by
+  have hval : (Manifold.mpushforward φ μ).val x b =
+      μ.val (φ.symm x) (b.map e.toLinearEquiv) := by
     rw [mpushforward_apply]; congr 1; ext i; rw [Module.Basis.map_apply, ← he]; rfl
   rw [hval]
   exact hμ (φ.symm x) (b.map e.toLinearEquiv)
@@ -233,10 +239,10 @@ preserves top-form integrals: `∫_M φ_* a = ∫_M a`. -/
 theorem integralTopForm_mpushforward
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (φ : Diff I M ∞)
     (hφ : Diffeomorph.IsOrientationPreserving o o φ) (a : SmoothForm I M ℝ k) :
-    integralTopForm o (mpushforward φ a).1 = integralTopForm o a.1 := by
+    integralTopForm o (mpushforward φ a).val = integralTopForm o a.val := by
   rw [mpushforward_def, SmoothForm.coe_mpullback]
   have hsurj : Function.Surjective (φ.symm : M → M) := φ.symm.surjective
-  have hrange : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) a.1 ⊆ range (φ.symm : M → M) := by
+  have hrange : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) a.val ⊆ range (φ.symm : M → M) := by
     rw [hsurj.range_eq]; exact subset_univ _
   exact φ.symm.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
     (fun x ↦ hφ.symm (by simp) x) hrange
@@ -247,8 +253,8 @@ theorem integralTopForm_funSMulₗ_mpushforward
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (φ : Diff I M ∞)
     (hφ : Diffeomorph.IsOrientationPreserving o o φ) (f : C^∞⟮I, M; ℝ⟯)
     (a : SmoothForm I M ℝ k) :
-    integralTopForm o (SmoothForm.funSMulₗ f (mpushforward φ a)).1 =
-      integralTopForm o (SmoothForm.funSMulₗ (f.comp φ.toContMDiffMap) a).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ f (mpushforward φ a)).val =
+      integralTopForm o (SmoothForm.funSMulₗ (f.comp φ.toContMDiffMap) a).val := by
   have hcomp : (f.comp φ.toContMDiffMap).comp φ.symm.toContMDiffMap = f := by
     ext x; simp [ContMDiffMap.comp_apply]
   rw [← integralTopForm_mpushforward o φ hφ (SmoothForm.funSMulₗ (f.comp φ.toContMDiffMap) a),
@@ -437,8 +443,10 @@ theorem exists_radial_chart_diffeomorph [BoundarylessManifold I M] [T2Space M] [
       rw [dist_eq_norm, ← smul_sub, norm_smul, ← dist_eq_norm, NNReal.coe_mul, coe_nnNorm,
         mul_assoc]
       exact mul_le_mul_of_nonneg_left (hL.dist_le_mul y₁ y₂) (norm_nonneg _)
-  choose τ hτ using fun t : ℝ ↦ ContDiff.exists_diffeomorph_apply_eq_add_of_lipschitzWith
-    (u := fun y ↦ κ t • u y) (n := ∞) (contDiff_const.smul hu_smooth) (by simp) (hlip t) (hlt t)
+  let τ := fun t : ℝ ↦
+    (hlip t).idAddDiffeomorph (hlt t) (contDiff_const.smul hu_smooth) (by simp)
+  have hτ (t : ℝ) (y : E) : τ t y = y + κ t • u y :=
+    congrFun ((hlip t).coe_idAddDiffeomorph (hlt t) (contDiff_const.smul hu_smooth) (by simp)) y
   have hτK (t : ℝ) (p : E) (hp : p ∉ K) : τ t p = p := by
     have hp_dist : ρ.rOut ≤ dist p y₀ := not_lt.mp fun hlt' ↦ hp (mem_closedBall.mpr hlt'.le)
     rw [hτ]; dsimp only [u]; rw [ρ.zero_of_le_dist hp_dist, zero_smul, smul_zero, add_zero]
@@ -475,10 +483,10 @@ theorem exists_radial_chart_diffeomorph [BoundarylessManifold I M] [T2Space M] [
       simpa using ((hasMFDerivAt_id z).congr_of_eventuallyEq hev).mfderiv
     have heval (p : M) (hp : p = z) (D : TangentSpace I z →L[ℝ] TangentSpace I p)
         (hD : D = (tangentSpaceCast I z p).toContinuousLinearMap) (v : Fin k → TangentSpace I z) :
-        lam.toSmoothForm.1 p (fun i ↦ D (v i)) = lam.toSmoothForm.1 z v := by
+        lam.toSmoothForm.val p (fun i ↦ D (v i)) = lam.toSmoothForm.val z v := by
       cases hp; rw [hD]; rfl
-    have hpush : (mpushforward φ lam.toSmoothForm).1 z = (1 : ℝ) • lam.toSmoothForm.1 z := by
-      ext v; rw [mpushforward_apply, ContinuousAlternatingMap.smul_apply, one_smul]
+    have hpush : (mpushforward φ lam.toSmoothForm).val z = (1 : ℝ) • lam.toSmoothForm.val z := by
+      ext v; rw [mpushforward_apply, smul_apply, one_smul]
       exact heval (φ.symm z) (hφ_symm_id z hz) (mfderiv I I φ.symm z) hmfd v
     exact smul_left_injective ℝ (lam.isPositive.ne_zero z)
       ((smoothTopFormRatio_smul_apply o _ lam z).trans hpush)
@@ -544,7 +552,7 @@ theorem exists_radial_chart_diffeomorph [BoundarylessManifold I M] [T2Space M] [
       (hD : ∀ z : TangentSpace I x₀,
         (mfderiv I 𝓘(ℝ, E) (e ∘ φ) p (D z) : E) = (mfderiv I 𝓘(ℝ, E) e x₀ z : E))
       (w : Fin k → TangentSpace I x₀) :
-      lam.toSmoothForm.1 p (fun i ↦ D (w i)) = ((1 + c)⁻¹ ^ k) * lam.toSmoothForm.1 x₀ w := by
+      lam.toSmoothForm.val p (fun i ↦ D (w i)) = ((1 + c)⁻¹ ^ k) * lam.toSmoothForm.val x₀ w := by
     cases hp
     have hD_u (z : TangentSpace I x₀) : D z = (1 + c)⁻¹ • z := by
       have hz := hD z
@@ -554,7 +562,7 @@ theorem exists_radial_chart_diffeomorph [BoundarylessManifold I M] [T2Space M] [
         congrArg ((1 + c)⁻¹ • ·) hz'
       rwa [smul_smul, inv_mul_cancel₀ (by positivity), one_smul] at hmul
     have hsmul : (fun i ↦ D (w i)) = fun i ↦ (1 + c)⁻¹ • w i := funext fun i ↦ hD_u (w i)
-    rw [hsmul, (lam.toSmoothForm.1 x₀).map_smul_univ (fun _ ↦ (1 + c)⁻¹) w]
+    rw [hsmul, (lam.toSmoothForm.val x₀).map_smul_univ (fun _ ↦ (1 + c)⁻¹) w]
     simp [Finset.prod_const, smul_eq_mul]
   have hJ_x₀ : smoothTopFormRatio o (mpushforward φ lam.toSmoothForm) lam (φ x₀) =
       (1 + c)⁻¹ ^ k := by
@@ -569,9 +577,9 @@ theorem exists_radial_chart_diffeomorph [BoundarylessManifold I M] [T2Space M] [
       have h2 := DFunLike.congr_fun
         (mfderiv_comp x₀ hmd (φ.symm.mdifferentiable (by simp) x₀)) z
       exact h2.symm.trans h1
-    have hpush : (mpushforward φ lam.toSmoothForm).1 x₀ =
-        ((1 + c)⁻¹ ^ k) • lam.toSmoothForm.1 x₀ := by
-      ext w; rw [mpushforward_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    have hpush : (mpushforward φ lam.toSmoothForm).val x₀ =
+        ((1 + c)⁻¹ ^ k) • lam.toSmoothForm.val x₀ := by
+      ext w; rw [mpushforward_apply, smul_apply, smul_eq_mul]
       exact h_eval_x₀ (φ.symm x₀) hφ_symm_x₀ (mfderiv I I φ.symm x₀) hD w
     exact smul_left_injective ℝ (lam.isPositive.ne_zero x₀)
       ((smoothTopFormRatio_smul_apply o _ lam x₀).trans hpush)
@@ -601,14 +609,14 @@ def fisherRaoMetric [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : PositiveDensity o) (a b : SmoothForm I M ℝ k) : ℝ :=
   integralTopForm o
     (SmoothForm.funSMulₗ (smoothTopFormRatio o a μ * smoothTopFormRatio o b μ)
-      μ.toSmoothForm).1
+      μ.toSmoothForm).val
 
 /-- Definitional formula for `fisherRaoMetric`. -/
 theorem fisherRaoMetric_def [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : PositiveDensity o) (a b : SmoothForm I M ℝ k) :
     fisherRaoMetric o μ a b = integralTopForm o
       (SmoothForm.funSMulₗ (smoothTopFormRatio o a μ * smoothTopFormRatio o b μ)
-        μ.toSmoothForm).1 := (rfl)
+        μ.toSmoothForm).val := (rfl)
 
 /-- Background-density integral representation of `fisherRaoMetric`: for any reference positive
 density `lam`,
@@ -619,14 +627,14 @@ theorem fisherRaoMetric_eq_integral_lam [NeZero k] (o : TauCeti.Manifold.Orienta
       (SmoothForm.funSMulₗ
         (smoothRpow (smoothTopFormRatio o μ.toSmoothForm lam) (smoothTopFormRatio_pos o μ lam)
           (-1) * smoothTopFormRatio o a lam * smoothTopFormRatio o b lam)
-        lam.toSmoothForm).1 := by
+        lam.toSmoothForm).val := by
   rw [fisherRaoMetric_def]
   congr 1; apply congrArg Subtype.val; ext x v
   have hμpos : 0 < smoothTopFormRatio o μ.toSmoothForm lam x := smoothTopFormRatio_pos o μ lam x
   have hμlam := DFunLike.congr_fun (smoothTopFormRatio_smul_apply o μ.toSmoothForm lam x) v
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hμlam
-  rw [SmoothForm.coe_funSMulₗ, SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, smul_eq_mul]
+  simp only [smul_apply, smul_eq_mul] at hμlam
+  rw [SmoothForm.coe_funSMulₗ, SmoothForm.coe_funSMulₗ, smul_apply,
+    smul_apply, smul_eq_mul, smul_eq_mul]
   simp only [ContMDiffMap.coe_mul, Pi.mul_apply, smoothRpow_apply, Real.rpow_neg_one]
   rw [smoothTopFormRatio_eq_div o a μ lam x, smoothTopFormRatio_eq_div o b μ lam x, ← hμlam]
   field_simp [hμpos.ne']
@@ -802,7 +810,7 @@ theorem fisherRaoMetric_mpushforward [NeZero k]
 integral: $G_\mu(\mu, a) = \int_M a$. -/
 theorem fisherRaoMetric_self_apply [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : PositiveDensity o) (a : SmoothForm I M ℝ k) :
-    fisherRaoMetric o μ μ.toSmoothForm a = integralTopForm o a.1 := by
+    fisherRaoMetric o μ μ.toSmoothForm a = integralTopForm o a.val := by
   rw [fisherRaoMetric_def, smoothTopFormRatio_self, one_mul, funSMulₗ_smoothTopFormRatio]
 
 /-- Every probability density has unit squared radial Fisher–Rao norm: $G_\mu(\mu, \mu) = 1$. -/

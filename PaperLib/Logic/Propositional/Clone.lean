@@ -50,6 +50,11 @@ Post's functional completeness theorem, and the binary/Sheffer completeness coro
   `BooleanFunction.cloneGen_iff_xor_of_isAffineBoolFun`,
   `BooleanFunction.cloneGen_iff_xor_iff_isAffineBoolFun`: binary and Sheffer functional completeness
   corollaries and exact characterization of the `{boolIffOp, boolXorOp}` clone.
+
+## References
+
+* Pelle Brooke Borgeke, *PBNF-transform as a formulation of Propositional Calculus, II*,
+  arXiv:2602.11848 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -537,7 +542,7 @@ theorem isAffineBoolFun_iff_anfCoeff {n : ℕ} (f : (Fin n → ZMod 2) → ZMod 
         intro hc1
         rcases Finset.card_eq_one.mp hc1 with ⟨i, rfl⟩
         exact hSnot (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
-      have hc0 : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hne0)
+      have hc0 : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hne0)
       rw [hhigh S (by omega), map_zero, zero_mul, map_zero]
     rw [hsub, Finset.sum_insert (by simp), Finset.sum_image fun i _ j _ hij ↦
       Finset.singleton_injective hij]
@@ -781,7 +786,7 @@ private lemma exists_update_step_of_not_monotone {k : ℕ} (f : (Fin k → ZMod 
       ext i; by_contra hne
       have hmem : i ∈ Finset.univ.filter (fun j : Fin k ↦ x j ≠ y j) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩
-      exact absurd (Finset.card_eq_zero.mp hd) (Finset.nonempty_iff_ne_empty.mp ⟨i, hmem⟩)
+      exact absurd (Finset.card_eq_zero.mp hd) (Finset.ne_empty_iff_nonempty.mpr ⟨i, hmem⟩)
     subst hxy_eq; rw [hfx] at hfy; exact absurd hfy (by decide)
   | succ m ih =>
     obtain ⟨j₀, hj₀⟩ := Finset.card_pos.mp

@@ -45,6 +45,11 @@ prove sharpness of both hypotheses via complex conjugation `starRingEnd ℂ` (ad
   `Complex.not_additive_circleHomogeneousNonAdditive`,
   `Complex.not_isLinearMap_circleHomogeneousNonAdditive`:
   sharpness counterexamples separating additivity and circle-homogeneity.
+
+## References
+
+* Sajjad Khan, Choonkil Park, *Hyers-Ulam stability of homomorphisms and *-homomorphisms on
+  Hilbert C*-modules*, arXiv:2503.18209 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

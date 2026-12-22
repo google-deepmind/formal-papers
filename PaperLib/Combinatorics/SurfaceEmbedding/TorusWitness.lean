@@ -35,15 +35,15 @@ open TauCeti TauCeti.PolygonalComplex TauCeti.SurfaceModel
 
 /-- The complete bipartite graph $K_{3,3}$ on `Fin 6`, with parts `{0, 2, 4}` and `{1, 3, 5}`. -/
 def k33Graph : SimpleGraph (Fin 6) where
-  Adj u v := u.1 % 2 ≠ v.1 % 2
+  Adj u v := u.val % 2 ≠ v.val % 2
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h rfl⟩
 
 instance : DecidableRel k33Graph.Adj := fun u v ↦
-  inferInstanceAs (Decidable (u.1 % 2 ≠ v.1 % 2))
+  inferInstanceAs (Decidable (u.val % 2 ≠ v.val % 2))
 
 @[simp, grind =]
-theorem k33Graph_adj_iff (u v : Fin 6) : k33Graph.Adj u v ↔ u.1 % 2 ≠ v.1 % 2 := Iff.rfl
+theorem k33Graph_adj_iff (u v : Fin 6) : k33Graph.Adj u v ↔ u.val % 2 ≠ v.val % 2 := Iff.rfl
 
 private def k33MkD (a b : Fin 6) (h : k33Graph.Adj a b) : k33Graph.Dart := ⟨(a, b), h⟩
 
@@ -122,8 +122,8 @@ def k33TorusEmbedding : k33Graph.SurfaceEmbedding.{0, 0} :=
     refine ⟨inferInstance, ?_, .inl fun e _ ↦ by
       rw [k33Complex.linkDegree_eq_sideCount_rev_add_sideCount, hsc, hsc]⟩
     have step {x : Fin 6} {a b : (k33Complex.vertexLink x).V} (f : Fin 3) (k : Fin 6)
-        (hc : (k33Complex.side f k).fst = x) (ha : a.1 = k33Complex.side f k)
-        (hb : b.1 = (k33Complex.side f ((finRotate 6).symm k)).symm) :
+        (hc : (k33Complex.side f k).fst = x) (ha : a.val = k33Complex.side f k)
+        (hb : b.val = (k33Complex.side f ((finRotate 6).symm k)).symm) :
         Nonempty ((k33Complex.vertexLink x).Path a b) :=
       k33Complex.nonempty_vertexLink_path
         ⟨⟨f, k⟩, (k33Complex.src_outgoing ⟨f, k⟩).symm.trans

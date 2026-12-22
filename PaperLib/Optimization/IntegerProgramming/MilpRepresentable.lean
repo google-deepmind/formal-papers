@@ -40,6 +40,11 @@ bridge to finite unions of real polyhedra, and concrete non-vacuity and sharpnes
   `Optimization.not_isMilpRepresentable_pi_Ioo_zero_one_fin_two`,
   `Optimization.not_isFiniteUnionPolyhedra_intPoints_fin_one`,
   `Optimization.exists_nontrivial_isMilpRepresentable_separation_fin_two`.
+
+## References
+
+* Anirudh Subramanyam, *A Lagrangian Dual Method for Two-Stage Robust Optimization with Binary
+  Uncertainties*, arXiv:2112.13138 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,10 +376,10 @@ theorem isMilpRepresentable_mixedIntFeasibleSet {m n : Type*} [Finite m] [Fintyp
     match row, col with
     | Sum.inl i, Sum.inl j => A i j
     | Sum.inl _, Sum.inr _ => 0
-    | Sum.inr (Sum.inl k), Sum.inl j => if j = k.1 then 1 else 0
+    | Sum.inr (Sum.inl k), Sum.inl j => if j = k.val then 1 else 0
     | Sum.inr (Sum.inl _), Sum.inr (Sum.inl _) => 0
     | Sum.inr (Sum.inl k), Sum.inr (Sum.inr l) => if k = l then -1 else 0
-    | Sum.inr (Sum.inr k), Sum.inl j => if j = k.1 then -1 else 0
+    | Sum.inr (Sum.inr k), Sum.inl j => if j = k.val then -1 else 0
     | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _) => 0
     | Sum.inr (Sum.inr k), Sum.inr (Sum.inr l) => if k = l then 1 else 0
   have hA' : IsRational A' := PaperLib.Matrix.isRational_iff_forall_exists_rat.mpr fun row col ↦ by
@@ -382,10 +387,10 @@ theorem isMilpRepresentable_mixedIntFeasibleSet {m n : Type*} [Finite m] [Fintyp
     · exact PaperLib.Matrix.isRational_iff_forall_exists_rat.mp hA i j
     · exact Empty.elim e
     · exact ⟨0, by simp [A']⟩
-    · by_cases h : j = k.1 <;> [exact ⟨1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
+    · by_cases h : j = k.val <;> [exact ⟨1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
     · exact Empty.elim e
     · by_cases h : k = l <;> [exact ⟨-1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
-    · by_cases h : j = k.1 <;> [exact ⟨-1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
+    · by_cases h : j = k.val <;> [exact ⟨-1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
     · exact Empty.elim e
     · by_cases h : k = l <;> [exact ⟨1, by simp [A', h]⟩; exact ⟨0, by simp [A', h]⟩]
   let bFull : (m ⊕ I ⊕ I) → ℝ := Sum.elim b (fun _ ↦ 0)
@@ -396,8 +401,8 @@ theorem isMilpRepresentable_mixedIntFeasibleSet {m n : Type*} [Finite m] [Fintyp
     simp only [Set.mem_image, mem_mixedIntFeasibleSet_iff]
     constructor
     · rintro ⟨hx_Ax, hx_int⟩
-      let w : (n ⊕ Empty ⊕ I) → ℝ := Sum.elim x (Sum.elim Empty.elim fun k ↦ x k.1)
-      refine ⟨w, ⟨fun row ↦ ?_, fun _ ⟨k, hk⟩ ↦ hk ▸ hx_int k.1 k.2⟩, rfl⟩
+      let w : (n ⊕ Empty ⊕ I) → ℝ := Sum.elim x (Sum.elim Empty.elim fun k ↦ x k.val)
+      refine ⟨w, ⟨fun row ↦ ?_, fun _ ⟨k, hk⟩ ↦ hk ▸ hx_int k.val k.property⟩, rfl⟩
       rcases row with i | k | k
       · simpa [A', bFull, w, Matrix.mulVec, dotProduct] using hx_Ax i
       · simp [A', bFull, w, Matrix.mulVec, dotProduct]
@@ -891,7 +896,7 @@ theorem IsMilpRepresentable.isFiniteUnionPolyhedra_of_isBounded {n : Type*} [Fin
       | Sum.inl i => b i
       | Sum.inr (Sum.inl j) => (z₀ j : ℝ)
       | Sum.inr (Sum.inr j) => -(z₀ j : ℝ)
-    have hproj_eq : πL '' F = πL '' (⋃ z₀ : I_box, Az.halfspacePolyhedron (bz z₀.1)) := by
+    have hproj_eq : πL '' F = πL '' (⋃ z₀ : I_box, Az.halfspacePolyhedron (bz z₀.val)) := by
       ext x
       simp only [Set.mem_image, Set.mem_iUnion, Subtype.exists]
       constructor
@@ -911,7 +916,7 @@ theorem IsMilpRepresentable.isFiniteUnionPolyhedra_of_isBounded {n : Type*} [Fin
     change IsFiniteUnionPolyhedra (πL '' F)
     rw [hproj_eq]
     exact (isFiniteUnionPolyhedra_of_finite_iUnion (fun _ : I_box ↦ Az)
-      (fun z₀ : I_box ↦ bz z₀.1)).image_linearMap πL
+      (fun z₀ : I_box ↦ bz z₀.val)).image_linearMap πL
 
 end ParametricMilpLscAndBridge
 

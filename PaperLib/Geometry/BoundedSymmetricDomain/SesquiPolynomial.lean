@@ -1,12 +1,17 @@
 module
 
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Meromorphic.Conj
 
@@ -146,7 +151,7 @@ private lemma sym_multilinear_norm_le {E : Type*} [NormedAddCommGroup E] [Normed
         Fintype.card_fin]
       rw [div_div_eq_mul_div, div_eq_mul_inv, inv_div, ← div_pow]; ring
     have hexp : (m : ℝ) ^ m / m.factorial ≤ Real.exp 1 ^ m := by
-      simpa [Real.exp_nat_mul, mul_one] using
+      simpa [Real.exp_natCast_mul, mul_one] using
         (Finset.single_le_sum (f := fun k : ℕ ↦ (m : ℝ) ^ k / k.factorial) (fun _ _ ↦ by positivity)
           (Finset.mem_range.mpr (Nat.lt_succ_self m))).trans
           (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg m) (m + 1))
@@ -281,15 +286,15 @@ private lemma analyticAt_of_differentiableOn_complex {E : Type*} [NormedAddCommG
     have hop := (symMap n).mkContinuous_norm_le (by positivity) (hm_bound n)
     have h1 : (Real.exp 1 / r₀) * (r₀ / Real.exp 1) = 1 := by
       field_simp [hr₀.ne', (Real.exp_pos 1).ne']
-    exact (mul_le_mul_of_nonneg_right hop (pow_nonneg ρ.2 n)).trans_eq
+    exact (mul_le_mul_of_nonneg_right hop (pow_nonneg ρ.val_nonneg n)).trans_eq
       (by rw [mul_assoc, ← mul_pow, h1, one_pow, mul_one])
   refine HasFPowerSeriesOnBall.analyticAt (p := p) (r := ρ)
-    ⟨hrad, ENNReal.coe_pos.mpr (Subtype.mk_lt_mk.mpr (by positivity)), fun {w} hw ↦ ?_⟩
+    ⟨hrad, ENNReal.coe_pos.mpr (NNReal.coe_pos.mp (div_pos hr₀ (Real.exp_pos 1))), fun {w} hw ↦ ?_⟩
   have hw_lt : ‖w‖ < r₀ := (by simpa [Metric.mem_eball, edist_zero_right, eNorm_lt_coe] using hw :
     ‖w‖ < (ρ : ℝ)).trans (div_lt_self hr₀ (Real.one_lt_exp_iff.mpr zero_lt_one))
   have h1_mem : (1 : ℂ) ∈ Metric.eball (0 : ℂ) (3 / 2 : ℝ≥0) := by
     rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm, nnNorm_one, ENNReal.coe_lt_coe]
-    exact Subtype.mk_lt_mk.mpr (by norm_num)
+    norm_num
   have hsum1 := ((hgw_d (R := (3 / 2 : ℝ≥0)) (by change (3 / 2 : ℝ) * ‖w‖ < _; linarith)
     ).hasFPowerSeriesOnBall (by norm_num)).hasSum_iteratedFDeriv h1_mem
   simp only [zero_add, one_smul, smul_eq_mul] at hsum1
@@ -480,7 +485,7 @@ private lemma contDiffAt_sum_mul_neg_log {E ι : Type*} [Fintype ι] [NormedAddC
     have hPG : ContDiffOn ℝ ⊤ (fun w ↦ P β (G j w)) U := (contDiffOn_of_differentiableOn_complex hU
       ((hP β).comp_differentiableOn (hG j))).restrict_scalars ℝ
     exact (contDiffOn_const.mul hPG).mul (Complex.conjCLE.contDiff.comp_contDiffOn hPG)
-  exact (((hcd.contDiffAt (hU.mem_nhds hz)).of_le le_top).log (hpos j z hz).ne').neg
+  exact (((hcd.contDiffAt (hU.mem_nhds hz)).log (hpos j z hz).ne').neg).of_le le_top
 
 private lemma IsSesquiPolynomial.analyticOnNhd_bivariate_disk {E' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℂ E'] {H : E' → E' → ℂ} (hH : IsSesquiPolynomial H)

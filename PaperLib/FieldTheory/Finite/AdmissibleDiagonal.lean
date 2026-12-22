@@ -67,6 +67,11 @@ open diagonal power-sum permutation conjecture:
 - `FiniteField.DiagonalPowerSumPermConjectureAt`, `FiniteField.DiagonalPowerSumPermConjecture`,
   `FiniteField.DiagonalPowerSumPermConjecture.isPermutation_iff`: canonical open-conjecture `Prop`
   predicates, unfolding/iff lemmas, and universe-polymorphic ring-isomorphism transfer.
+
+## References
+
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,7 +751,7 @@ theorem stickelberger_sum_eq_of_gaussSum_pow_const {F : Type*} [Field F] [Fintyp
     rw [show (2 : ℂ) * Real.pi * Complex.I *
           ((((b : ZMod p) * Algebra.trace (ZMod p) F x).val : ℤ) : ℂ) / (p : ℂ) =
         (((b : ZMod p) * Algebra.trace (ZMod p) F x).val : ℂ) *
-          (2 * Real.pi * Complex.I / (p : ℂ)) by push_cast; ring, Complex.exp_nat_mul]
+          (2 * Real.pi * Complex.I / (p : ℂ)) by push_cast; ring, Complex.exp_natCast_mul]
     exact pow_eq_pow_of_modEq hmod hexp_p.pow_eq_one
   have hgauss_C : ∀ t ∈ Finset.Ico 1 d, ι (gaussSum (ω⁻¹ ^ ((Q - 1) / d * t)) ψL ^ d) = C := by
     intro t ht; obtain ⟨ht1, htd⟩ := Finset.mem_Ico.mp ht
@@ -788,7 +793,7 @@ theorem stickelberger_sum_eq_of_gaussSum_pow_const {F : Type*} [Field F] [Fintyp
     have hp_lt1 : w.intValuation (p : 𝓞 L) < 1 :=
       (w.intValuation_lt_one_iff_mem (p : 𝓞 L)).mpr
         (by simpa using (Ideal.mem_of_liesOver 𝔓 Pℤ (p : ℤ)).1 (Ideal.mem_span_singleton_self _))
-    exact (pow_right_strictAnti₀ (zero_lt_iff.mpr hp_ne0) hp_lt1).injective hval_eq
+    exact (pow_right_strictAnti₀ (pos_iff_ne_zero.mpr hp_ne0) hp_lt1).injective hval_eq
   have hcop_pd : Nat.Coprime p d :=
     (Nat.Prime.coprime_iff_not_dvd hp_prime.out).2 (fun hp_d ↦ hp_not_dvd (hp_d.trans hdQ))
   intro t ht
@@ -1217,11 +1222,12 @@ theorem diagonalPointCount_fin_four_three_zero_of_isPAdmissible {F : Type*} [Fie
       refine Nat.card_congr
         { toFun := fun ⟨x, hx⟩ ↦
             have hxS := (Finset.mem_filter.mp hx).1; have hxA := (Finset.mem_filter.mp hx).2
-            ⟨fun j ↦ x (e j).1, fun j ↦
-              (Finset.mem_filter.mp (show (e j).1 ∈ Finset.univ.filter (fun i ↦ x i ≠ 0) by
-                rw [hxA]; exact (e j).2)).2, by
+            ⟨fun j ↦ x (e j).val, fun j ↦
+              (Finset.mem_filter.mp (show (e j).val ∈ Finset.univ.filter (fun i ↦ x i ≠ 0) by
+                rw [hxA]; exact (e j).property)).2, by
               have hsum0 : ∑ i : Fin 4, x i ^ 3 = 0 := by simpa using (Finset.mem_filter.mp hxS).2
-              rw [Equiv.sum_comp e (fun a : A ↦ x a.1 ^ 3), Finset.sum_coe_sort A (fun i ↦ x i ^ 3),
+              rw [Equiv.sum_comp e (fun a : A ↦ x a.val ^ 3), Finset.sum_coe_sort A
+                  (fun i ↦ x i ^ 3),
                 ← hsum0]
               refine Finset.sum_subset (Finset.subset_univ A) fun i _ hiA ↦ ?_
               have hi0 : x i = 0 := by
@@ -1238,7 +1244,7 @@ theorem diagonalPointCount_fin_four_three_zero_of_isPAdmissible {F : Type*} [Fie
                       rw [dite_eq_right hiA, zero_pow (by decide)]),
                     ← Finset.sum_coe_sort A
                       (fun i ↦ (if hi : i ∈ A then y (A.equivFin ⟨i, hi⟩) else 0) ^ 3)]
-                  exact Finset.sum_congr rfl fun x _ ↦ by rw [dite_eq_left x.2]
+                  exact Finset.sum_congr rfl fun x _ ↦ by rw [dite_eq_left x.property]
                 rw [h1, Equiv.sum_comp A.equivFin (fun j ↦ y j ^ 3)]; exact hsum⟩,
                 by ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
                    split_ifs with hi <;> simp [hi, hy]⟩⟩
@@ -1249,7 +1255,7 @@ theorem diagonalPointCount_fin_four_three_zero_of_isPAdmissible {F : Type*} [Fie
             · symm; by_contra hne
               exact hi (by rw [← hxA]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
           right_inv := fun ⟨y, _⟩ ↦ by
-            ext j; dsimp only; have hjA : (e j).1 ∈ A := (e j).2; simp [e, hjA] }
+            ext j; dsimp only; have hjA : (e j).val ∈ A := (e j).property; simp [e, hjA] }
     rw [Finset.sum_congr rfl (fun A _ ↦ hfib_card A),
       ← Finset.sum_fiberwise_of_maps_to (g := fun A : Finset (Fin 4) ↦ A.card)
         (fun A _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (by simpa using A.card_le_univ)))]

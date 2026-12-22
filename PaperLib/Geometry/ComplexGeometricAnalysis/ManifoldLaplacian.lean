@@ -8,11 +8,14 @@ module
 public import PaperLib.Geometry.ComplexGeometricAnalysis.ManifoldHolder
 public import PaperLib.Geometry.ComplexGeometricAnalysis.ManifoldPoisson
 
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Holder.Bilinear
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.PDE.Ellipticity.PosDef
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Coordinate Laplacian and Continuous Linear Operators on Manifold Hölder Spaces
@@ -58,74 +61,79 @@ omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 lemma mvfderiv_chartLocalFrame_eq_fderiv_comp_chartInv {p : M} {u : M → ℝ}
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))}
-    (hy : (finBasisToEuclidean E).symm y ∈ (extChartAt I p).target)
-    (hu : MDifferentiableAt I 𝓘(ℝ) u (chartInv (I := I) p y))
+    (hy : (Module.finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
+    (_hu : MDifferentiableAt I 𝓘(ℝ) u (chartInvMap (I := I) p y))
     (k : Fin (Module.finrank ℝ E)) :
-    mvfderiv I u (chartInv (I := I) p y)
-        (chartLocalFrame (I := I) p k (chartInv (I := I) p y)) =
-      fderiv ℝ (u ∘ chartInv (I := I) p) y (EuclideanSpace.single k (1 : ℝ)) := by
-  have hcomp : u ∘ chartInv (I := I) p =
-      (u ∘ (extChartAt I p).symm) ∘ (finBasisToEuclidean E).symm :=
-    funext fun w ↦ congrArg u (chartInv_apply (I := I) p w)
-  rw [hcomp, (finBasisToEuclidean E).symm.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, finBasisToEuclidean_symm_single]
-  have hsrc : chartInv (I := I) p y ∈ (chartAt H p).source := chartInv_mem_source hy
-  rw [mvfderiv_chartLocalFrame (I := I) p hsrc hu k, extChartAt_chartInv hy]
+    mvfderiv I u (chartInvMap (I := I) p y)
+        (chartLocalFrame (I := I) p k (chartInvMap (I := I) p y)) =
+      fderiv ℝ (u ∘ chartInvMap (I := I) p) y (EuclideanSpace.single k (1 : ℝ)) := by
+  have hcomp : u ∘ chartInvMap (I := I) p =
+      (u ∘ (extChartAt I p).symm) ∘ (Module.finBasis ℝ E).euclideanEquivL.symm :=
+    funext fun w ↦ congrArg u (chartInvMap_apply (I := I) p w)
+  rw [hcomp, (Module.finBasis ℝ E).euclideanEquivL.symm.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    Module.Basis.euclideanEquivL_symm_single]
+  have hsrc : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
+    rw [← extChartAt_source (I := I), chartInvMap_apply]
+    exact (extChartAt I p).map_target hy
+  rw [chartLocalFrame_def,
+    (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin p hsrc u k,
+    I.range_eq_univ, fderivWithin_univ, extChartAt_chartInvMap hy]
 
 /-- The first-order drift vector field of the Laplace–Beltrami operator in the Euclidean chart
-coordinates `chartInv p`. -/
+coordinates `chartInvMap p`. -/
 def chartLaplaceDrift (p : M) (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :
     EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
   ∑ l : Fin (Module.finrank ℝ E),
-    ((chartVolumeDensity (I := I) p (chartInv (I := I) p y))⁻¹ *
+    ((chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))⁻¹ *
       ∑ k : Fin (Module.finrank ℝ E),
-        fderiv ℝ (fun w ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p w) *
-            chartInvGramMatrix (I := I) p (chartInv (I := I) p w) k l) y
+        fderiv ℝ (fun w ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p w) *
+            chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) k l) y
           (EuclideanSpace.single k (1 : ℝ))) •
       EuclideanSpace.single l (1 : ℝ)
 
 omit [I.Boundaryless] [T2Space M] in
 lemma contDiffOn_chartInvGramMatrix_entry (p : M)
     {Ω : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))}
-    (hΩ : MapsTo (finBasisToEuclidean E).symm Ω (extChartAt I p).target)
+    (hΩ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     (k l : Fin (Module.finrank ℝ E)) :
     ContDiffOn ℝ ∞
-      (fun y ↦ chartInvGramMatrix (I := I) p (chartInv (I := I) p y) k l) Ω := by
+      (fun y ↦ chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y) k l) Ω := by
   let _ : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := by
     have h : (∞ : WithTop ℕ∞) + 1 = ∞ := by norm_cast
     simpa only [h] using (inferInstance : IsManifold I ∞ M)
-  have hmaps_base : MapsTo (chartInv (I := I) p) Ω
-      (trivializationAt E (TangentSpace I) p).baseSet := fun y hy ↦ by
-    simpa only [TangentBundle.trivializationAt_baseSet] using chartInv_mem_source (hΩ hy)
+  have hmaps_base : MapsTo (chartInvMap (I := I) p) Ω
+      (trivializationAt E (TangentSpace I) p).baseSet :=
+    mapsTo_chartInvMap_baseSet p hΩ
   exact ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p k l).comp
-    (contMDiffOn_chartInv hΩ) hmaps_base).contDiffOn
+    (contMDiffOn_chartInvMap p hΩ) hmaps_base).contDiffOn
 
 omit [I.Boundaryless] [T2Space M] in
 lemma contDiffOn_chartLaplaceDrift (p : M)
     {Ω : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))} (hΩ_open : IsOpen Ω)
-    (hΩ : MapsTo (finBasisToEuclidean E).symm Ω (extChartAt I p).target) :
+    (hΩ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) :
     ContDiffOn ℝ ∞ (chartLaplaceDrift (I := I) p) Ω := by
   let _ : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := by
     have h : (∞ : WithTop ℕ∞) + 1 = ∞ := by norm_cast
     simpa only [h] using (inferInstance : IsManifold I ∞ M)
-  have hmaps_base : MapsTo (chartInv (I := I) p) Ω
-      (trivializationAt E (TangentSpace I) p).baseSet := fun y hy ↦ by
-    simpa only [TangentBundle.trivializationAt_baseSet] using chartInv_mem_source (hΩ hy)
+  have hmaps_base : MapsTo (chartInvMap (I := I) p) Ω
+      (trivializationAt E (TangentSpace I) p).baseSet :=
+    mapsTo_chartInvMap_baseSet p hΩ
   have hρ : ContDiffOn ℝ ∞
-      (fun y ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p y)) Ω :=
+      (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) Ω :=
     ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
-      (contMDiffOn_chartInv hΩ) hmaps_base).contDiffOn
+      (contMDiffOn_chartInvMap p hΩ) hmaps_base).contDiffOn
   have hρ_inv : ContDiffOn ℝ ∞
-      (fun y ↦ (chartVolumeDensity (I := I) p (chartInv (I := I) p y))⁻¹) Ω :=
+      (fun y ↦ (chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))⁻¹) Ω :=
     hρ.inv fun y hy ↦ (chartVolumeDensity_pos p (hmaps_base hy)).ne'
   refine ContDiffOn.sum fun l _ ↦ ?_
   refine (hρ_inv.mul (ContDiffOn.sum fun k _ ↦ ?_)).smul contDiffOn_const
-  have hcd : ContDiffOn ℝ ∞ (fun w ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p w) *
-      chartInvGramMatrix (I := I) p (chartInv (I := I) p w) k l) Ω :=
+  have hcd : ContDiffOn ℝ ∞ (fun w ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p w) *
+      chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) k l) Ω :=
     hρ.mul (contDiffOn_chartInvGramMatrix_entry p hΩ k l)
   have hdf : ContDiffOn ℝ ∞ (fderiv ℝ (fun w ↦
-      chartVolumeDensity (I := I) p (chartInv (I := I) p w) *
-        chartInvGramMatrix (I := I) p (chartInv (I := I) p w) k l)) Ω :=
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p w) *
+        chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) k l)) Ω :=
     (hcd.fderivWithin hΩ_open.uniqueDiffOn (m := ∞) (by simp)).congr fun y hy ↦
       (fderivWithin_of_isOpen hΩ_open hy).symm
   exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).contDiff.comp_contDiffOn
@@ -136,30 +144,31 @@ omit [T2Space M] in
 Laplace–Beltrami operator of a `C²` function `u` is `∑_{k,l} g^{kl} ∂_k ∂_l u_c + b_c · ∇u_c`. -/
 theorem laplaceBeltrami_comp_chartInv (p : M)
     {Ω : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))} (hΩ_open : IsOpen Ω)
-    (hΩ : MapsTo (finBasisToEuclidean E).symm Ω (extChartAt I p).target)
+    (hΩ : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) 2 u)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ Ω) :
-    laplaceBeltrami I u (chartInv (I := I) p y) =
-      ∑ k, ∑ l, chartInvGramMatrix (I := I) p (chartInv (I := I) p y) k l *
-          fderiv ℝ (fderiv ℝ (u ∘ chartInv (I := I) p)) y
+    laplaceBeltrami I u (chartInvMap (I := I) p y) =
+      ∑ k, ∑ l, chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y) k l *
+          fderiv ℝ (fderiv ℝ (u ∘ chartInvMap (I := I) p)) y
             (EuclideanSpace.single k (1 : ℝ)) (EuclideanSpace.single l (1 : ℝ)) +
-        fderiv ℝ (u ∘ chartInv (I := I) p) y (chartLaplaceDrift (I := I) p y) := by
+        fderiv ℝ (u ∘ chartInvMap (I := I) p) y (chartLaplaceDrift (I := I) p y) := by
   let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (natCast_le_infty_lap 2)
   let _ : IsManifold I ((1 : WithTop ℕ∞) + 1) M :=
     IsManifold.of_le (n := ∞) (by norm_cast)
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (natCast_le_infty_lap 1)
-  have hbase : ∀ w ∈ Ω,
-      chartInv (I := I) p w ∈ (trivializationAt E (TangentSpace I) p).baseSet := fun w hw ↦ by
-    simpa only [TangentBundle.trivializationAt_baseSet] using chartInv_mem_source (hΩ hw)
-  have hρ_pos : 0 < chartVolumeDensity (I := I) p (chartInv (I := I) p y) :=
-    chartVolumeDensity_pos p (hbase y hy)
-  have hdiv := chartVolumeDensity_mul_divergence (I := I) p (hbase y hy)
-    (mdifferentiable_mgradient (I := I) hu (chartInv (I := I) p y))
+  have hbase : MapsTo (chartInvMap (I := I) p) Ω
+      (trivializationAt E (TangentSpace I) p).baseSet :=
+    mapsTo_chartInvMap_baseSet p hΩ
+  have hρ_pos : 0 < chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) :=
+    chartVolumeDensity_pos p (hbase hy)
+  have hdiv := chartVolumeDensity_mul_divergence (I := I) p (hbase hy)
+    (mdifferentiable_mgradient (I := I) hu (chartInvMap (I := I) p y))
   rw [← laplaceBeltrami_def] at hdiv
-  let uc := u ∘ chartInv (I := I) p
+  let uc := u ∘ chartInvMap (I := I) p
   have huc : ContDiffOn ℝ 2 uc Ω :=
-    (hu.comp_contMDiffOn ((contMDiffOn_chartInv hΩ).of_le (natCast_le_infty_lap 2))).contDiffOn
+    (hu.comp_contMDiffOn ((contMDiffOn_chartInvMap p hΩ).of_le
+      (natCast_le_infty_lap 2))).contDiffOn
   have huc_d1 : DifferentiableAt ℝ uc y :=
     (huc.contDiffAt (hΩ_open.mem_nhds hy)).differentiableAt (by norm_num)
   have huc_d2 : DifferentiableAt ℝ (fderiv ℝ uc) y :=
@@ -167,55 +176,58 @@ theorem laplaceBeltrami_comp_chartInv (p : M)
       one_ne_zero
   let coeff (k l : Fin (Module.finrank ℝ E))
       (w : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : ℝ :=
-    chartVolumeDensity (I := I) p (chartInv (I := I) p w) *
-      chartInvGramMatrix (I := I) p (chartInv (I := I) p w) k l
+    chartVolumeDensity (I := I) p (chartInvMap (I := I) p w) *
+      chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) k l
   have hcoeff_cd : ∀ k l, ContDiffOn ℝ ∞ (coeff k l) Ω := fun k l ↦ by
     let _ : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := by
       have h : (∞ : WithTop ℕ∞) + 1 = ∞ := by norm_cast
       simpa only [h] using (inferInstance : IsManifold I ∞ M)
     have hρ_cd : ContDiffOn ℝ ∞
-        (fun w ↦ chartVolumeDensity (I := I) p (chartInv (I := I) p w)) Ω :=
+        (fun w ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p w)) Ω :=
       ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
-        (contMDiffOn_chartInv hΩ) hbase).contDiffOn
+        (contMDiffOn_chartInvMap p hΩ) hbase).contDiffOn
     exact hρ_cd.mul (contDiffOn_chartInvGramMatrix_entry p hΩ k l)
   let F : Fin (Module.finrank ℝ E) → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ :=
     fun k w ↦ ∑ l, coeff k l w * fderiv ℝ uc w (EuclideanSpace.single l (1 : ℝ))
   have hF_eq : ∀ k, ∀ w ∈ Ω,
-      chartVolumeDensity (I := I) p (chartInv (I := I) p w) *
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p w) *
         (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k
-          (chartInv (I := I) p w) (mgradient I u (chartInv (I := I) p w)) = F k w := by
+          (chartInvMap (I := I) p w) (mgradient I u (chartInvMap (I := I) p w)) = F k w := by
     intro k w hw
-    have hsrc := chartInv_mem_source (hΩ hw)
+    have hsrc : chartInvMap (I := I) p w ∈ (chartAt H p).source := by
+      rw [← extChartAt_source (I := I), chartInvMap_apply]
+      exact (extChartAt I p).map_target (hΩ hw)
     rw [mgradient_def, rieszDual_eq_sum_chartLocalFrame (I := I) p hsrc, map_sum]
     have hsum :
         (∑ i : Fin (Module.finrank ℝ E),
           (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k
-            (chartInv (I := I) p w)
-            (((chartInvGramMatrix (I := I) p (chartInv (I := I) p w) *ᵥ
-              fun l ↦ mvfderiv I u (chartInv (I := I) p w)
-                (chartLocalFrame (I := I) p l (chartInv (I := I) p w))) i) •
-              chartLocalFrame (I := I) p i (chartInv (I := I) p w))) =
-        (chartInvGramMatrix (I := I) p (chartInv (I := I) p w) *ᵥ
-          fun l ↦ mvfderiv I u (chartInv (I := I) p w)
-            (chartLocalFrame (I := I) p l (chartInv (I := I) p w))) k := by
+            (chartInvMap (I := I) p w)
+            (((chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) *ᵥ
+              fun l ↦ mvfderiv I u (chartInvMap (I := I) p w)
+                (chartLocalFrame (I := I) p l (chartInvMap (I := I) p w))) i) •
+              chartLocalFrame (I := I) p i (chartInvMap (I := I) p w))) =
+        (chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) *ᵥ
+          fun l ↦ mvfderiv I u (chartInvMap (I := I) p w)
+            (chartLocalFrame (I := I) p l (chartInvMap (I := I) p w))) k := by
       have hterm_i : ∀ i : Fin (Module.finrank ℝ E),
           (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k
-            (chartInv (I := I) p w)
-            (((chartInvGramMatrix (I := I) p (chartInv (I := I) p w) *ᵥ
-              fun l ↦ mvfderiv I u (chartInv (I := I) p w)
-                (chartLocalFrame (I := I) p l (chartInv (I := I) p w))) i) •
-              chartLocalFrame (I := I) p i (chartInv (I := I) p w)) =
+            (chartInvMap (I := I) p w)
+            (((chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) *ᵥ
+              fun l ↦ mvfderiv I u (chartInvMap (I := I) p w)
+                (chartLocalFrame (I := I) p l (chartInvMap (I := I) p w))) i) •
+              chartLocalFrame (I := I) p i (chartInvMap (I := I) p w)) =
           if k = i then
-            (chartInvGramMatrix (I := I) p (chartInv (I := I) p w) *ᵥ
-              fun l ↦ mvfderiv I u (chartInv (I := I) p w)
-                (chartLocalFrame (I := I) p l (chartInv (I := I) p w))) i
+            (chartInvGramMatrix (I := I) p (chartInvMap (I := I) p w) *ᵥ
+              fun l ↦ mvfderiv I u (chartInvMap (I := I) p w)
+                (chartLocalFrame (I := I) p l (chartInvMap (I := I) p w))) i
           else 0 := fun i ↦ by
         rw [map_smul, smul_eq_mul]
         have hlc : (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E)
-            k (chartInv (I := I) p w) (chartLocalFrame (I := I) p i (chartInv (I := I) p w)) =
+            k (chartInvMap (I := I) p w)
+            (chartLocalFrame (I := I) p i (chartInvMap (I := I) p w)) =
             if k = i then 1 else 0 := by
           rw [chartLocalFrame_def (I := I) p]
-          exact localFrameCoeff_localFrame (Module.finBasis ℝ E) (hbase w hw) k i
+          exact localFrameCoeff_localFrame (Module.finBasis ℝ E) (hbase hw) k i
         rw [hlc]
         split_ifs <;> simp
       simp_rw [hterm_i]
@@ -228,7 +240,7 @@ theorem laplaceBeltrami_comp_chartInv (p : M)
       mvfderiv I (fun z ↦ chartVolumeDensity (I := I) p z *
           (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k z
             (mgradient I u z))
-        (chartInv (I := I) p y) (chartLocalFrame (I := I) p k (chartInv (I := I) p y)) =
+        (chartInvMap (I := I) p y) (chartLocalFrame (I := I) p k (chartInvMap (I := I) p y)) =
       ∑ l, (fderiv ℝ (coeff k l) y (EuclideanSpace.single k (1 : ℝ)) *
           fderiv ℝ uc y (EuclideanSpace.single l (1 : ℝ)) +
         coeff k l y *
@@ -236,24 +248,24 @@ theorem laplaceBeltrami_comp_chartInv (p : M)
             (EuclideanSpace.single l (1 : ℝ))) := by
     intro k
     have hρ_md : MDifferentiableAt I 𝓘(ℝ) (chartVolumeDensity (I := I) p)
-        (chartInv (I := I) p y) :=
+        (chartInvMap (I := I) p y) :=
       ((contMDiffOn_chartVolumeDensity (I := I) (n := 1) p).contMDiffAt
         ((trivializationAt E (TangentSpace I) p).open_baseSet.mem_nhds
-          (hbase y hy))).mdifferentiableAt one_ne_zero
+          (hbase hy))).mdifferentiableAt one_ne_zero
     have hcoeff_md : MDifferentiableAt I 𝓘(ℝ)
         (fun z ↦ (trivializationAt E (TangentSpace I) p).localFrameCoeff I
-          (Module.finBasis ℝ E) k z (mgradient I u z)) (chartInv (I := I) p y) :=
-      mdifferentiableAt_localFrameCoeff (Module.finBasis ℝ E) (hbase y hy)
-        (mdifferentiable_mgradient (I := I) hu (chartInv (I := I) p y)) k
+          (Module.finBasis ℝ E) k z (mgradient I u z)) (chartInvMap (I := I) p y) :=
+      mdifferentiableAt_localFrameCoeff (Module.finBasis ℝ E) (hbase hy)
+        (mdifferentiable_mgradient (I := I) hu (chartInvMap (I := I) p y)) k
     have hprod_md : MDifferentiableAt I 𝓘(ℝ)
         (fun z ↦ chartVolumeDensity (I := I) p z *
           (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k z
-            (mgradient I u z)) (chartInv (I := I) p y) :=
+            (mgradient I u z)) (chartInvMap (I := I) p y) :=
       hρ_md.mul hcoeff_md
     rw [mvfderiv_chartLocalFrame_eq_fderiv_comp_chartInv (hΩ hy) hprod_md k]
     have hev : (fun z ↦ chartVolumeDensity (I := I) p z *
         (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k z
-          (mgradient I u z)) ∘ chartInv (I := I) p =ᶠ[𝓝 y] F k :=
+          (mgradient I u z)) ∘ chartInvMap (I := I) p =ᶠ[𝓝 y] F k :=
       Filter.eventuallyEq_iff_exists_mem.2 ⟨Ω, hΩ_open.mem_nhds hy, fun w hw ↦ hF_eq k w hw⟩
     rw [hev.fderiv_eq]
     have hfd_F : HasFDerivAt (F k)
@@ -277,8 +289,8 @@ theorem laplaceBeltrami_comp_chartInv (p : M)
     simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
       Pi.smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, smul_eq_mul]
     ring
-  have hmul_eq : chartVolumeDensity (I := I) p (chartInv (I := I) p y) *
-      laplaceBeltrami I u (chartInv (I := I) p y) =
+  have hmul_eq : chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+      laplaceBeltrami I u (chartInvMap (I := I) p y) =
       ∑ k, ∑ l, (fderiv ℝ (coeff k l) y (EuclideanSpace.single k (1 : ℝ)) *
           fderiv ℝ uc y (EuclideanSpace.single l (1 : ℝ)) +
         coeff k l y *
@@ -286,8 +298,8 @@ theorem laplaceBeltrami_comp_chartInv (p : M)
             (EuclideanSpace.single l (1 : ℝ))) := by
     rw [hdiv]
     exact Finset.sum_congr rfl fun k _ ↦ hterm k
-  have hlap : laplaceBeltrami I u (chartInv (I := I) p y) =
-      (chartVolumeDensity (I := I) p (chartInv (I := I) p y))⁻¹ *
+  have hlap : laplaceBeltrami I u (chartInvMap (I := I) p y) =
+      (chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))⁻¹ *
         ∑ k, ∑ l, (fderiv ℝ (coeff k l) y (EuclideanSpace.single k (1 : ℝ)) *
           fderiv ℝ uc y (EuclideanSpace.single l (1 : ℝ)) +
         coeff k l y *
@@ -313,27 +325,29 @@ lemma laplaceBeltrami_eq_zero_of_eventuallyEq_zero {u : M → ℝ}
     (hu : ContMDiff I 𝓘(ℝ) 2 u) {x : M} (h0 : u =ᶠ[𝓝 x] 0) :
     laplaceBeltrami I u x = 0 := by
   let Ω : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
-    (finBasisToEuclidean E).symm ⁻¹' (extChartAt I x).target
+    (Module.finBasis ℝ E).euclideanEquivL.symm ⁻¹' (extChartAt I x).target
   have hΩ_open : IsOpen Ω :=
-    (isOpen_extChartAt_target x).preimage (finBasisToEuclidean E).symm.continuous
-  have hΩ_maps : MapsTo (finBasisToEuclidean E).symm Ω (extChartAt I x).target := fun _ hy ↦ hy
-  let y₀ := finBasisToEuclidean E (extChartAt I x x)
+    (isOpen_extChartAt_target x).preimage (Module.finBasis ℝ E).euclideanEquivL.symm.continuous
+  have hΩ_maps : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I x).target :=
+    fun _ hy ↦ hy
+  let y₀ := (Module.finBasis ℝ E).euclideanEquivL (extChartAt I x x)
   have hy₀ : y₀ ∈ Ω := by
-    change (finBasisToEuclidean E).symm (finBasisToEuclidean E (extChartAt I x x)) ∈
+    change (Module.finBasis ℝ E).euclideanEquivL.symm
+        ((Module.finBasis ℝ E).euclideanEquivL (extChartAt I x x)) ∈
       (extChartAt I x).target
     rw [ContinuousLinearEquiv.symm_apply_apply]
     exact mem_extChartAt_target x
-  have hinv_y₀ : chartInv (I := I) x y₀ = x := by
-    rw [chartInv_apply]
+  have hinv_y₀ : chartInvMap (I := I) x y₀ = x := by
+    rw [chartInvMap_apply]
     simp [y₀]
-  have hcont : ContinuousAt (chartInv (I := I) x) y₀ :=
-    (continuousOn_chartInv hΩ_maps).continuousAt (hΩ_open.mem_nhds hy₀)
-  have h0_c : u ∘ chartInv (I := I) x =ᶠ[𝓝 y₀] 0 :=
+  have hcont : ContinuousAt (chartInvMap (I := I) x) y₀ :=
+    (continuousOn_chartInvMap x hΩ_maps).continuousAt (hΩ_open.mem_nhds hy₀)
+  have h0_c : u ∘ chartInvMap (I := I) x =ᶠ[𝓝 y₀] 0 :=
     (hcont.tendsto.eventually (hinv_y₀ ▸ h0)).mono fun _ hw ↦ hw
-  have hfd1 : fderiv ℝ (u ∘ chartInv (I := I) x) =ᶠ[𝓝 y₀] 0 := by
+  have hfd1 : fderiv ℝ (u ∘ chartInvMap (I := I) x) =ᶠ[𝓝 y₀] 0 := by
     filter_upwards [h0_c.eventuallyEq_nhds] with w hw
     exact hw.fderiv_eq.trans (fderiv_const_apply (0 : ℝ))
-  have hfd2 : fderiv ℝ (fderiv ℝ (u ∘ chartInv (I := I) x)) y₀ = 0 :=
+  have hfd2 : fderiv ℝ (fderiv ℝ (u ∘ chartInvMap (I := I) x)) y₀ = 0 :=
     hfd1.fderiv_eq.trans (fderiv_const_apply (0 : _))
   rw [← hinv_y₀, laplaceBeltrami_comp_chartInv x hΩ_open hΩ_maps hu hy₀, hfd1.eq_of_nhds, hfd2]
   simp
@@ -386,7 +400,7 @@ def chartCoeffA (A : ManifoldAtlas I M) (i : Fin A.count)
     Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ :=
   1 + (A.chartBall3 i).indicator (fun w ↦
     chartCoeffBump A i w •
-      (chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) w) - 1)) y
+      (chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) w) - 1)) y
 
 /-- Smooth compactly supported extension of the drift `chartLaplaceDrift` on chart `i`, agreeing
 with `chartLaplaceDrift` on `A.chartClosedBall i` and vanishing outside `A.chartClosedBall2 i`. -/
@@ -423,7 +437,7 @@ omit [I.Boundaryless] [T2Space M]
 lemma chartCoeffA_eq_of_mem_chartClosedBall (A : ManifoldAtlas I M) (i : Fin A.count)
     {y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hy : y ∈ A.chartClosedBall i) :
     chartCoeffA A i y =
-      chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) y) := by
+      chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) y) := by
   have hy3 : y ∈ A.chartBall3 i :=
     (A.chartBall2_subset_chartBall3 i) ((A.chartClosedBall_subset_chartBall2 i) hy)
   rw [chartCoeffA, indicator_of_mem hy3, chartCoeffBump_eq_one_of_mem_chartClosedBall A i hy,
@@ -469,11 +483,12 @@ lemma contDiff_chartCoeffA_entry (A : ManifoldAtlas I M) (i : Fin A.count)
   by_cases hy : y ∈ A.chartBall3 i
   · have hη : ContDiff ℝ ∞ (chartCoeffBump A i) := (chartCoeffBump A i).contDiff
     have hg : ContDiffOn ℝ ∞
-        (fun w ↦ chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) w) k l)
+        (fun w ↦ chartInvGramMatrix (I := I) (A.center i)
+          (chartInvMap (I := I) (A.center i) w) k l)
         (A.chartBall3 i) :=
       contDiffOn_chartInvGramMatrix_entry (A.center i) (A.mapsTo_chartBall3 i) k l
     have hcd : ContDiffOn ℝ ∞ (fun w ↦ (1 : Matrix _ _ ℝ) k l + chartCoeffBump A i w *
-        (chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) w) k l -
+        (chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) w) k l -
           (1 : Matrix _ _ ℝ) k l)) (A.chartBall3 i) :=
       contDiffOn_const.add (hη.contDiffOn.mul (hg.sub contDiffOn_const))
     refine (hcd.contDiffAt ((A.isOpen_chartBall3 i).mem_nhds hy)).congr_of_eventuallyEq ?_
@@ -525,21 +540,20 @@ lemma posDef_chartCoeffA (A : ManifoldAtlas I M) (i : Fin A.count)
   rw [chartCoeffA]
   by_cases hy : y ∈ A.chartBall3 i
   · rw [indicator_of_mem hy]
-    have hbase : chartInv (I := I) (A.center i) y ∈
-        (trivializationAt E (TangentSpace I) (A.center i)).baseSet := by
-      simpa only [TangentBundle.trivializationAt_baseSet] using
-        chartInv_mem_source (A.mapsTo_chartBall3 i hy)
+    have hbase : chartInvMap (I := I) (A.center i) y ∈
+        (trivializationAt E (TangentSpace I) (A.center i)).baseSet :=
+      mapsTo_chartInvMap_baseSet (A.center i) (A.mapsTo_chartBall3 i) hy
     have hGinv : (chartInvGramMatrix (I := I) (A.center i)
-        (chartInv (I := I) (A.center i) y)).PosDef := by
+        (chartInvMap (I := I) (A.center i) y)).PosDef := by
       rw [chartInvGramMatrix_def]
       exact (posDef_chartGramMatrix (A.center i) hbase).inv
     have h1 : (1 : Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ).PosDef :=
       Matrix.PosDef.one
     have hrew : (1 : Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ) +
         chartCoeffBump A i y •
-          (chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) y) - 1) =
+          (chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) y) - 1) =
         chartCoeffBump A i y •
-          chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) y) +
+          chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) y) +
         (1 - chartCoeffBump A i y) • 1 := by
       ext k l
       simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
@@ -562,7 +576,7 @@ lemma exists_uniformlyEllipticOn_chartCoeffA (A : ManifoldAtlas I M) (i : Fin A.
     ∃ lam Lam : ℝ, TauCeti.PDE.UniformlyEllipticOn univ (chartCoeffA A i) lam Lam := by
   have hcont : Continuous (chartCoeffA A i) :=
     continuous_pi fun k ↦ continuous_pi fun l ↦ (contDiff_chartCoeffA_entry A i k l).continuous
-  obtain ⟨lam₀, Lam₀, hEll₀⟩ := exists_uniformlyEllipticOn_of_continuousOn_posDef
+  obtain ⟨lam₀, Lam₀, hEll₀⟩ := TauCeti.PDE.exists_uniformlyEllipticOn_of_isCompact_of_posDef
     (A.isCompact_chartClosedBall2 i) hcont.continuousOn fun y _ ↦ posDef_chartCoeffA A i y
   obtain ⟨hlam₀, hle₀, hpt₀⟩ := TauCeti.PDE.uniformlyEllipticOn_iff.1 hEll₀
   refine ⟨min lam₀ 1, max Lam₀ 1, TauCeti.PDE.uniformlyEllipticOn_iff.2 ⟨lt_min hlam₀ zero_lt_one,
@@ -905,7 +919,7 @@ theorem laplaceBeltramiCLM_apply (A : ManifoldAtlas I M) {α : ℝ≥0} (hα1 : 
   · rw [A.pushforward_of_mem j _ hx, hpiece]
     let y := A.chartCoord j x
     have hy3 : y ∈ A.chartBall3 j := A.chartCoord_mem_chartBall3 j hx
-    have hinv : chartInv (I := I) (A.center j) y = x := A.chartInv_chartCoord j hx
+    have hinv : chartInvMap (I := I) (A.center j) y = x := A.chartInv_chartCoord j hx
     by_cases hys : y ∈ A.chartSupport j
     · have hcl : y ∈ A.chartClosedBall j :=
         A.chartBall_subset_chartClosedBall j (A.chartSupport_subset_chartBall j hys)
@@ -913,18 +927,17 @@ theorem laplaceBeltramiCLM_apply (A : ManifoldAtlas I M) {α : ℝ≥0} (hα1 : 
         chartCoeffB_eq_of_mem_chartClosedBall A j hcl, ← hinv,
         laplaceBeltrami_comp_chartInv (A.center j) (A.isOpen_chartBall3 j)
           (A.mapsTo_chartBall3 j) (hpush_md j) hy3]
-      have hev : A.pushforward j (u.chart j) ∘ chartInv (I := I) (A.center j) =ᶠ[𝓝 y]
+      have hev : A.pushforward j (u.chart j) ∘ chartInvMap (I := I) (A.center j) =ᶠ[𝓝 y]
           (u.chart j : _ → ℝ) := by
         filter_upwards [(A.isOpen_chartBall3 j).mem_nhds hy3] with w hw
         have hwcl3 : w ∈ A.chartClosedBall3 j := A.chartBall3_subset_chartClosedBall3 j hw
-        have hwopen3 : chartInv (I := I) (A.center j) w ∈ A.chartOpen3 j := by
+        have hwopen3 : chartInvMap (I := I) (A.center j) w ∈ A.chartOpen3 j := by
           rw [A.chartOpen3_eq_inter j]
-          refine ⟨by simpa only [extChartAt_source] using
-            chartInv_mem_source (A.mapsTo_chartClosedBall3 j hwcl3), ?_⟩
+          refine ⟨A.chartInv_mem_source_of_mem j hwcl3, ?_⟩
           simpa only [mem_preimage, A.chartCoord_chartInv j hwcl3] using hw
         dsimp only [Function.comp_apply]
         rw [A.pushforward_of_mem j _ hwopen3, A.chartCoord_chartInv j hwcl3]
-      have hfd1 : fderiv ℝ (A.pushforward j (u.chart j) ∘ chartInv (I := I) (A.center j)) =ᶠ[𝓝 y]
+      have hfd1 : fderiv ℝ (A.pushforward j (u.chart j) ∘ chartInvMap (I := I) (A.center j)) =ᶠ[𝓝 y]
           fderiv ℝ (u.chart j : _ → ℝ) := by
         filter_upwards [hev.eventuallyEq_nhds] with w hw
         exact hw.fderiv_eq
@@ -932,15 +945,15 @@ theorem laplaceBeltramiCLM_apply (A : ManifoldAtlas I M) {α : ℝ≥0} (hα1 : 
         A.chartCoord_chartInv j (A.chartBall3_subset_chartClosedBall3 j hy3)]
     · have hL0 : chartLaplaceOpCLM A hα1 j (u.chart j) y = 0 := by
         simpa only [chartLaplaceSupportedCLM_apply] using
-          mem_supportedHolderSubmodule_iff.1 (chartLaplaceSupportedCLM A hα1 j u).2 y hys
+          mem_supportedHolderSubmodule_iff.1 (chartLaplaceSupportedCLM A hα1 j u).property y hys
       rw [hL0]
       symm
       apply laplaceBeltrami_eq_zero_of_eventuallyEq_zero (hpush_md j)
-      have hT_closed : IsClosed (chartInv (I := I) (A.center j) '' A.chartSupport j) :=
+      have hT_closed : IsClosed (chartInvMap (I := I) (A.center j) '' A.chartSupport j) :=
         ((A.isCompact_chartSupport j).image_of_continuousOn
-          (continuousOn_chartInv ((A.mapsTo_chartBall j).mono_left
+          (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall j).mono_left
             (A.chartSupport_subset_chartBall j)))).isClosed
-      have hnotT : x ∉ chartInv (I := I) (A.center j) '' A.chartSupport j := by
+      have hnotT : x ∉ chartInvMap (I := I) (A.center j) '' A.chartSupport j := by
         rintro ⟨w, hw, hweq⟩
         have hwcl3 : w ∈ A.chartClosedBall3 j :=
           A.chartBall3_subset_chartClosedBall3 j
@@ -959,20 +972,19 @@ theorem laplaceBeltramiCLM_apply (A : ManifoldAtlas I M) {α : ℝ≥0} (hα1 : 
   · rw [A.pushforward_of_notMem j _ hx]
     symm
     apply laplaceBeltrami_eq_zero_of_eventuallyEq_zero (hpush_md j)
-    have hT_closed : IsClosed (chartInv (I := I) (A.center j) '' A.chartSupport j) :=
+    have hT_closed : IsClosed (chartInvMap (I := I) (A.center j) '' A.chartSupport j) :=
       ((A.isCompact_chartSupport j).image_of_continuousOn
-        (continuousOn_chartInv ((A.mapsTo_chartBall j).mono_left
+        (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall j).mono_left
           (A.chartSupport_subset_chartBall j)))).isClosed
-    have hnotT : x ∉ chartInv (I := I) (A.center j) '' A.chartSupport j := by
+    have hnotT : x ∉ chartInvMap (I := I) (A.center j) '' A.chartSupport j := by
       rintro ⟨w, hw, hweq⟩
       have hw3 : w ∈ A.chartBall3 j :=
         (A.chartBall2_subset_chartBall3 j)
           ((A.chartBall_subset_chartBall2 j) (A.chartSupport_subset_chartBall j hw))
       have hwcl3 : w ∈ A.chartClosedBall3 j := A.chartBall3_subset_chartClosedBall3 j hw3
-      have hopen3 : chartInv (I := I) (A.center j) w ∈ A.chartOpen3 j := by
+      have hopen3 : chartInvMap (I := I) (A.center j) w ∈ A.chartOpen3 j := by
         rw [A.chartOpen3_eq_inter j]
-        refine ⟨by simpa only [extChartAt_source] using
-          chartInv_mem_source (A.mapsTo_chartClosedBall3 j hwcl3), ?_⟩
+        refine ⟨A.chartInv_mem_source_of_mem j hwcl3, ?_⟩
         simpa only [mem_preimage, A.chartCoord_chartInv j hwcl3] using hw3
       exact hx (hweq ▸ hopen3)
     filter_upwards [hT_closed.isOpen_compl.mem_nhds hnotT] with z hz

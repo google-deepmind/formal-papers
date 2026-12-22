@@ -48,6 +48,12 @@ concrete one-dimensional and sharpness witnesses:
   `NonlocalPDE.not_constOne_mem_nonlocalEnergySubmodule`,
   `NonlocalPDE.exists_nonzero_zero_energy_fin_zero`,
   `NonlocalPDE.not_exists_poincare_univ_real`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

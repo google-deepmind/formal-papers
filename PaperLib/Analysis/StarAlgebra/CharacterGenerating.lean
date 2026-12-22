@@ -5,12 +5,14 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.StarAlgebra.LieTrotter
+public import PaperLib.Analysis.StarAlgebra.PositiveSquareRoot
 public import Mathlib.LinearAlgebra.Complex.Module
 
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import PaperLib.Analysis.StarAlgebra.LieTrotter
 import TauCeti.Analysis.Normed.Algebra.BCH.FirstOrder
+import TauCeti.Analysis.Normed.Algebra.Exponential.IdentityComponent
 
 /-!
 # Touré–Schulz–Brits Character-Generating Theorem for Unital Hermitian Banach `⋆`-Algebras
@@ -30,6 +32,11 @@ This module formalizes the Touré–Schulz–Brits character-generating theorem
   `StarAlgebra.characterGeneratingAlgHom_eq_of_mem_connectedComponent`: agreement of
   `characterGeneratingAlgHom` with `φ` on all self-adjoint elements and on the identity component
   `connectedComponent (1 : Aˣ)`.
+
+## References
+
+* Rudi Brits, Muhammad Hassen, Cheick Toure, *The Multiplicative Kowalski-Slodkowski Theorem for
+  Hermitian Algebras*, arXiv:2509.03663 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -640,14 +647,15 @@ private lemma mul_unit_mem_goodUnit {φ : A → ℂ} (hcont : Continuous φ)
 private lemma phi_mul_exp_of_goodUnit {φ : A → ℂ} (hcont : Continuous φ)
     (hφ : IsSpectrallyMultiplicative φ) (hone : φ 1 = 1) {u : Aˣ} (hu : u ∈ GoodUnit φ) (a : A) :
     φ ((u : A) * NormedSpace.exp a) = φ (u : A) * Complex.exp (characterGenerating φ a) := by
+  let +nondep : NormedAlgebra ℚ A := RestrictScalars.normedAlgebra ℚ ℂ A
   set R : A := (realPart a : A)
   set J : A := (imaginaryPart a : A)
-  have hR : IsSelfAdjoint R := (realPart a).2
-  have hJ : IsSelfAdjoint J := (imaginaryPart a).2
+  have hR : IsSelfAdjoint R := (realPart a).property
+  have hJ : IsSelfAdjoint J := (imaginaryPart a).property
   have ha : R + Complex.I • J = a := realPart_add_I_smul_imaginaryPart a
   have hstep : ∀ (n : ℕ) (_hn : 1 ≤ n) (k : ℕ),
-      let w : Aˣ := unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R) *
-        unitExp ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J)
+      let w : Aˣ := TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R) *
+        TauCeti.expUnit ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J)
       u * w ^ k ∈ GoodUnit φ ∧
         φ (((u * w ^ k : Aˣ) : A)) =
           φ (u : A) * Complex.exp ((k : ℂ) * (((n : ℝ)⁻¹ : ℝ) : ℂ) * characterGenerating φ a) := by
@@ -657,11 +665,12 @@ private lemma phi_mul_exp_of_goodUnit {φ : A → ℂ} (hcont : Continuous φ)
     | zero => simpa using hu
     | succ k ih =>
       obtain ⟨ih_good, ih_val⟩ := ih
-      set w₁ : Aˣ := unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R)
-      set w₂ : Aˣ := unitExp ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J)
-      have hw₁_coe : (w₁ : A) = NormedSpace.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R) := coe_unitExp _
+      set w₁ : Aˣ := TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R)
+      set w₂ : Aˣ := TauCeti.expUnit ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J)
+      have hw₁_coe : (w₁ : A) = NormedSpace.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • R) :=
+        TauCeti.expUnit_coe _
       have hw₂_coe : (w₂ : A) =
-          NormedSpace.exp ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J) := coe_unitExp _
+          NormedSpace.exp ((Complex.I * (((n : ℝ)⁻¹ : ℝ) : ℂ)) • J) := TauCeti.expUnit_coe _
       have hw₁_val : φ (w₁ : A) = Complex.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) * φ R) := by
         have h := (unit_shift_exp_of_goodUnit hcont hφ (one_mem_goodUnit hone) hR (n : ℝ)⁻¹).1
         simp only [Units.val_one, hone, one_mul] at h; rwa [← hw₁_coe] at h
@@ -713,44 +722,23 @@ private lemma phi_mul_exp_of_goodUnit {φ : A → ℂ} (hcont : Continuous φ)
       rw [← Complex.ofReal_natCast, ← Complex.ofReal_mul,
         mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (by omega)), Complex.ofReal_one, one_mul]
     rw [hsimp] at hs
-    simpa [coe_unitExp] using hs
+    simpa [TauCeti.expUnit_coe] using hs
   exact tendsto_nhds_unique (htend1.congr' hev) htend2
 
-private lemma goodUnit_exp_and_mem {φ : A → ℂ} (hcont : Continuous φ)
+private lemma goodUnit_exp_and_mem [NormedAlgebra ℚ A] {φ : A → ℂ} (hcont : Continuous φ)
     (hφ : IsSpectrallyMultiplicative φ) (hone : φ 1 = 1) {u : Aˣ} (hu : u ∈ GoodUnit φ) (a : A) :
-    u * unitExp a ∈ GoodUnit φ ∧
+    u * TauCeti.expUnit a ∈ GoodUnit φ ∧
       φ ((u : A) * NormedSpace.exp a) = φ (u : A) * Complex.exp (characterGenerating φ a) := by
   have hval_eq := phi_mul_exp_of_goodUnit hcont hφ hone hu a
   have h1 := phi_mul_exp_of_goodUnit hcont hφ hone (one_mem_goodUnit hone) a
   simp only [Units.val_one, hone, one_mul] at h1
-  have hval_unit : φ ((u : A) * (unitExp a : A)) = φ (u : A) * φ (unitExp a : A) := by
-    rw [coe_unitExp, hval_eq, h1]
+  have hval_unit : φ ((u : A) * (TauCeti.expUnit a : A)) = φ (u : A) * φ (TauCeti.expUnit a : A) :=
+    by rw [TauCeti.expUnit_coe, hval_eq, h1]
   exact ⟨mul_unit_mem_goodUnit hcont hφ hone hu hval_unit, hval_eq⟩
 
-omit [StarRing A] [StarModule ℂ A] [IsHermitianStarAlgebra A] in
-private lemma mem_submonoid_closure_unitExp_of_mem_subgroup {v : Aˣ}
-    (hv : v ∈ Subgroup.closure (Set.range (unitExp (A := A)))) :
-    v ∈ Submonoid.closure (Set.range (unitExp (A := A))) := by
-  let M : Submonoid Aˣ := Submonoid.closure (Set.range (unitExp (A := A)))
-  let H : Subgroup Aˣ :=
-    { toSubmonoid := M
-      inv_mem' := fun {x} hx ↦ by
-        induction hx using Submonoid.closure_induction with
-        | mem y hy =>
-          obtain ⟨a, rfl⟩ := hy
-          rw [coe_inv_unitExp]
-          exact Submonoid.subset_closure ⟨-a, rfl⟩
-        | one =>
-          rw [inv_one]
-          exact M.one_mem
-        | mul x y _ _ ihx ihy =>
-          rw [mul_inv_rev]
-          exact M.mul_mem ihy ihx }
-  exact (Subgroup.closure_le (K := H)).mpr (fun x hx ↦ Submonoid.subset_closure hx) hv
-
-private lemma goodUnit_closure_exp {φ : A → ℂ} (hcont : Continuous φ)
+private lemma goodUnit_closure_exp [NormedAlgebra ℚ A] {φ : A → ℂ} (hcont : Continuous φ)
     (hφ : IsSpectrallyMultiplicative φ) (hone : φ 1 = 1) :
-    ∀ {u v : Aˣ}, u ∈ GoodUnit φ → v ∈ Submonoid.closure (Set.range (unitExp (A := A))) →
+    ∀ {u v : Aˣ}, u ∈ GoodUnit φ → v ∈ Submonoid.closure (Set.range (TauCeti.expUnit (R := A))) →
       u * v ∈ GoodUnit φ ∧ φ ((u : A) * (v : A)) = φ (u : A) * φ (v : A) := by
   intro u v hu hv
   induction hv using Submonoid.closure_induction generalizing u with
@@ -760,7 +748,7 @@ private lemma goodUnit_closure_exp {φ : A → ℂ} (hcont : Continuous φ)
     have h1 := (goodUnit_exp_and_mem hcont hφ hone (one_mem_goodUnit hone) a).2
     simp only [Units.val_one, hone, one_mul] at h1
     rw [← h1] at hval
-    simpa only [coe_unitExp] using And.intro hgood hval
+    simpa only [TauCeti.expUnit_coe] using And.intro hgood hval
   | one =>
     simpa [hone] using hu
   | mul x y _ _ ihx ihy =>
@@ -777,6 +765,7 @@ private lemma goodUnit_closure_exp {φ : A → ℂ} (hcont : Continuous φ)
 private lemma phi_add_of_isSelfAdjoint {φ : A → ℂ} (hcont : Continuous φ)
     (hφ : IsSpectrallyMultiplicative φ) (hone : φ 1 = 1) {h k : A} (hh : IsSelfAdjoint h)
     (hk : IsSelfAdjoint k) : φ (h + k) = φ h + φ k := by
+  let +nondep : NormedAlgebra ℚ A := RestrictScalars.normedAlgebra ℚ ℂ A
   have him_lhs := im_eq_zero_of_isSpectrallyMultiplicative hφ hone (hh.add hk)
   have him_rhs : (φ h + φ k).im = 0 := by
     rw [Complex.add_im, im_eq_zero_of_isSpectrallyMultiplicative hφ hone hh,
@@ -794,39 +783,39 @@ private lemma phi_add_of_isSelfAdjoint {φ : A → ℂ} (hcont : Continuous φ)
           NormedSpace.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ n) = (Real.exp r₂ : ℂ) := by
       intro n hn
       have hk_step : ∀ m : ℕ,
-          φ (((unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) *
-            unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ m : Aˣ)) =
+          φ (((TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) *
+            TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ m : Aˣ)) =
             Complex.exp ((m : ℂ) * (((n : ℝ)⁻¹ : ℝ) : ℂ) * (φ h + φ k)) := by
         intro m
         induction m with
         | zero => simp [hone]
         | succ m ihm =>
-          set u_m : Aˣ := (unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) *
-            unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ m
-          have hu_m_mem : u_m ∈ Submonoid.closure (Set.range (unitExp (A := A))) :=
-            let M : Submonoid Aˣ := Submonoid.closure (Set.range (unitExp (A := A)))
+          set u_m : Aˣ := (TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) *
+            TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ m
+          have hu_m_mem : u_m ∈ Submonoid.closure (Set.range (TauCeti.expUnit (R := A))) :=
+            let M : Submonoid Aˣ := Submonoid.closure (Set.range (TauCeti.expUnit (R := A)))
             M.pow_mem (M.mul_mem
               (Submonoid.subset_closure ⟨_, rfl⟩) (Submonoid.subset_closure ⟨_, rfl⟩)) m
           have hu_m_good :=
             (goodUnit_closure_exp hcont hφ hone (one_mem_goodUnit hone) hu_m_mem).1
           rw [one_mul] at hu_m_good
-          have h1 : φ ((u_m : A) * (unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A)) =
+          have h1 : φ ((u_m : A) * (TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A)) =
               φ (u_m : A) * Complex.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) * φ h) := by
-            simpa only [coe_unitExp] using
+            simpa only [TauCeti.expUnit_coe] using
               (unit_shift_exp_of_goodUnit hcont hφ hu_m_good hh (n : ℝ)⁻¹).1
-          have h1_unit : φ ((u_m : A) * (unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A)) =
-              φ (u_m : A) * φ (unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A) := by
+          have h1_unit : φ ((u_m : A) * (TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A)) =
+              φ (u_m : A) * φ (TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : A) := by
             have h1b := (unit_shift_exp_of_goodUnit hcont hφ
               (one_mem_goodUnit hone) hh (n : ℝ)⁻¹).1
-            simp only [Units.val_one, hone, one_mul, ← coe_unitExp] at h1b
+            simp only [Units.val_one, hone, one_mul, ← TauCeti.expUnit_coe] at h1b
             rwa [← h1b] at h1
-          have hu_mh_good : u_m * unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) ∈ GoodUnit φ :=
+          have hu_mh_good : u_m * TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) ∈ GoodUnit φ :=
             mul_unit_mem_goodUnit hcont hφ hone hu_m_good h1_unit
-          have h2 : φ (((u_m * unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : Aˣ) : A) *
-              (unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k) : A)) =
-              φ ((u_m * unitExp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : Aˣ) : A) *
+          have h2 : φ (((u_m * TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : Aˣ) : A) *
+              (TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k) : A)) =
+              φ ((u_m * TauCeti.expUnit ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) : Aˣ) : A) *
                 Complex.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) * φ k) := by
-            simpa only [coe_unitExp] using
+            simpa only [TauCeti.expUnit_coe] using
               (unit_shift_exp_of_goodUnit hcont hφ hu_mh_good hk (n : ℝ)⁻¹).1
           rw [pow_succ, ← mul_assoc, Units.val_mul, h2, Units.val_mul, h1, ihm,
             mul_assoc (Complex.exp _), ← Complex.exp_add, ← Complex.exp_add]
@@ -839,7 +828,7 @@ private lemma phi_add_of_isSelfAdjoint {φ : A → ℂ} (hcont : Continuous φ)
           Complex.ofReal_one, one_mul]
       have hm := hk_step n
       rw [hsimp, hr₂, ← Complex.ofReal_exp] at hm
-      simpa [coe_unitExp] using hm
+      simpa [TauCeti.expUnit_coe] using hm
     have htend_in : Tendsto
         (fun n : ℕ ↦ (NormedSpace.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • h) *
           NormedSpace.exp ((((n : ℝ)⁻¹ : ℝ) : ℂ) • k)) ^ n)
@@ -1023,12 +1012,12 @@ private lemma characterGenerating_commutator_eq_zero {φ : A → ℂ} (hcont : C
         (NormedSpace.log (NormedSpace.exp ((t : ℂ) • x) * NormedSpace.exp ((t : ℂ) • y)))).2
       simp only [Units.val_one, hone, one_mul, ← hψ_def] at h1
       rw [← h1, ht]
-      have hux : unitExp ((t : ℂ) • x) ∈ GoodUnit φ := by
+      have hux : TauCeti.expUnit ((t : ℂ) • x) ∈ GoodUnit φ := by
         simpa only [one_mul] using
           (goodUnit_exp_and_mem hcont hφ hone (one_mem_goodUnit hone) ((t : ℂ) • x)).1
       have huy := (goodUnit_exp_and_mem hcont hφ hone hux ((t : ℂ) • y)).2
       have hx := (goodUnit_exp_and_mem hcont hφ hone (one_mem_goodUnit hone) ((t : ℂ) • x)).2
-      simp only [Units.val_one, hone, one_mul, coe_unitExp, ← hψ_def] at huy hx
+      simp only [Units.val_one, hone, one_mul, TauCeti.expUnit_coe, ← hψ_def] at huy hx
       rw [huy, hx, ← Complex.exp_add]
       congr 1
       rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_add]
@@ -1269,8 +1258,8 @@ theorem characterGenerating_add {φ : A → ℂ} (hcont : Continuous φ)
     characterGenerating φ (x + y) = characterGenerating φ x + characterGenerating φ y := by
   dsimp only [characterGenerating]
   rw [map_add, AddSubgroup.coe_add, map_add, AddSubgroup.coe_add,
-    phi_add_of_isSelfAdjoint hcont hφ hone (realPart x).2 (realPart y).2,
-    phi_add_of_isSelfAdjoint hcont hφ hone (imaginaryPart x).2 (imaginaryPart y).2]
+    phi_add_of_isSelfAdjoint hcont hφ hone (realPart x).property (realPart y).property,
+    phi_add_of_isSelfAdjoint hcont hφ hone (imaginaryPart x).property (imaginaryPart y).property]
   ring
 
 private lemma characterGenerating_real_smul {φ : A → ℂ} (hcont : Continuous φ)
@@ -1278,8 +1267,8 @@ private lemma characterGenerating_real_smul {φ : A → ℂ} (hcont : Continuous
     characterGenerating φ (r • x) = r * characterGenerating φ x := by
   dsimp only [characterGenerating]
   rw [map_smul, selfAdjoint.val_smul, map_smul, selfAdjoint.val_smul,
-    phi_real_smul_of_isSelfAdjoint hcont hφ hone r (realPart x).2,
-    phi_real_smul_of_isSelfAdjoint hcont hφ hone r (imaginaryPart x).2]
+    phi_real_smul_of_isSelfAdjoint hcont hφ hone r (realPart x).property,
+    phi_real_smul_of_isSelfAdjoint hcont hφ hone r (imaginaryPart x).property]
   ring
 
 private lemma characterGenerating_I_smul {φ : A → ℂ} (hcont : Continuous φ)
@@ -1288,7 +1277,7 @@ private lemma characterGenerating_I_smul {φ : A → ℂ} (hcont : Continuous φ
   dsimp only [characterGenerating]
   rw [realPart_I_smul, imaginaryPart_I_smul, AddSubgroup.coe_neg,
     show -(imaginaryPart x : A) = (-1 : ℝ) • (imaginaryPart x : A) by simp,
-    phi_real_smul_of_isSelfAdjoint hcont hφ hone (-1) (imaginaryPart x).2]
+    phi_real_smul_of_isSelfAdjoint hcont hφ hone (-1) (imaginaryPart x).property]
   push_cast
   linear_combination -(φ (imaginaryPart x : A)) * Complex.I_sq
 
@@ -1351,10 +1340,10 @@ theorem characterGenerating_mul {φ : A → ℂ} (hcont : Continuous φ)
       smul_smul]
     abel
   rw [hid, map_add, map_add, map_add, map_smul, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
-    smul_eq_mul, hψ_sa_mul (realPart x).2 (realPart y).2,
-    hψ_sa_mul (realPart x).2 (imaginaryPart y).2,
-    hψ_sa_mul (imaginaryPart x).2 (realPart y).2,
-    hψ_sa_mul (imaginaryPart x).2 (imaginaryPart y).2]
+    smul_eq_mul, hψ_sa_mul (realPart x).property (realPart y).property,
+    hψ_sa_mul (realPart x).property (imaginaryPart y).property,
+    hψ_sa_mul (imaginaryPart x).property (realPart y).property,
+    hψ_sa_mul (imaginaryPart x).property (imaginaryPart y).property]
   conv_rhs =>
     rw [← realPart_add_I_smul_imaginaryPart x, ← realPart_add_I_smul_imaginaryPart y]
   simp only [map_add, map_smul, smul_eq_mul]
@@ -1410,19 +1399,24 @@ theorem characterGeneratingAlgHom_eq_of_mem_connectedComponent (φ : A → ℂ) 
     (hφ : IsSpectrallyMultiplicative φ) (hone : φ 1 = 1) {u : Aˣ}
     (hu : u ∈ connectedComponent (1 : Aˣ)) :
     characterGeneratingAlgHom φ hcont hφ hone (u : A) = φ (u : A) := by
-  let +nondep : NormedAlgebra ℚ A := RestrictScalars.normedAlgebra ℚ ℂ A
-  have hu' : u ∈ Submonoid.closure (Set.range (unitExp (A := A))) :=
-    mem_submonoid_closure_unitExp_of_mem_subgroup
-      ((mem_connectedComponent_one_iff_mem_closure_range_unitExp u).mp hu)
+  let : NormedAlgebra ℝ A := RestrictScalars.normedAlgebra ℝ ℂ A
+  let : NormedAlgebra ℚ A := TauCeti.normedAlgebraRatOfReal
+  obtain ⟨l, rfl⟩ := TauCeti.mem_connectedComponentOfOne_iff_exists_prod_expUnit.mp
+    (Subgroup.mem_connectedComponentOfOne_iff.mpr hu)
+  have hu' : (l.map (TauCeti.expUnit (R := A))).prod ∈
+      Submonoid.closure (Set.range (TauCeti.expUnit (R := A))) :=
+    Submonoid.list_prod_mem _ fun x hx ↦ by
+      obtain ⟨a, _, rfl⟩ := List.mem_map.mp hx
+      exact Submonoid.subset_closure ⟨a, rfl⟩
   set ψ := characterGeneratingAlgHom φ hcont hφ hone
   have hψ_cont : Continuous ψ := continuous_characterGeneratingAlgHom φ hcont hφ hone
-  have hclosure : ∀ v ∈ Submonoid.closure (Set.range (unitExp (A := A))),
+  have hclosure : ∀ v ∈ Submonoid.closure (Set.range (TauCeti.expUnit (R := A))),
       ψ (v : A) = φ (v : A) := by
     intro v hv
     induction hv using Submonoid.closure_induction with
     | mem x hx =>
       obtain ⟨a, rfl⟩ := hx
-      rw [coe_unitExp]
+      rw [TauCeti.expUnit_coe]
       have h1 : ψ (NormedSpace.exp a) = Complex.exp (ψ a) := by
         rw [Complex.exp_eq_exp_ℂ]
         exact NormedSpace.map_exp ψ hψ_cont a
@@ -1438,7 +1432,7 @@ theorem characterGeneratingAlgHom_eq_of_mem_connectedComponent (φ : A → ℂ) 
         rwa [one_mul] at h
       have hmul_φ := (goodUnit_closure_exp hcont hφ hone hx_good hy).2
       rw [Units.val_mul, map_mul, ihx, ihy, hmul_φ]
-  exact hclosure u hu'
+  exact hclosure _ hu'
 
 end CharacterGeneratingTheorem
 

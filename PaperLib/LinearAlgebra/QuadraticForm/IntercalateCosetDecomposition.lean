@@ -20,6 +20,11 @@ deduces the unconditional dyadic embedding theorem
 * `Matrix.exists_dyadicIntercalateMatrix_ten_sixteen`: every `10 × 10` intercalate matrix with
   `colorCount ≤ 16` embeds up to injective color relabeling as `Matrix.dyadicIntercalateMatrix` over
   `Fin 16`.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -578,7 +578,7 @@ theorem existsUnique_isMinOn_norm_sub {C : Set H} (hCne : C.Nonempty) (hCcl : Is
   obtain ⟨p, hp, hinf⟩ := exists_norm_eq_iInf_of_complete_convex hCne hCcl.isComplete hC x
   have hmin : IsMinOn (fun y ↦ ‖x - y‖) C p := fun y hy ↦ by
     change ‖x - p‖ ≤ ‖x - y‖; rw [hinf]
-    exact ciInf_le (f := fun w : C ↦ ‖x - w.1‖) ⟨(0 : ℝ), fun _ ⟨w, hw⟩ ↦ hw ▸ norm_nonneg _⟩
+    exact ciInf_le (f := fun w : C ↦ ‖x - w.val‖) ⟨(0 : ℝ), fun _ ⟨w, hw⟩ ↦ hw ▸ norm_nonneg _⟩
       ⟨y, hy⟩
   exact ⟨p, ⟨hp, hmin⟩, fun q ⟨hq, hqmin⟩ ↦
     isStronglyQuasiconvex_norm.unique_isMinOn_sub hC hq hp hqmin hmin⟩
@@ -594,9 +594,9 @@ theorem eq_generalizedProj_norm_iff_inner_le_zero {C : Set H} (hCne : C.Nonempty
   refine and_congr_right fun hp ↦ ?_
   rw [← norm_eq_iInf_iff_real_inner_le_zero hC hp]
   have : Nonempty C := hCne.to_subtype
-  have hbdd : BddBelow (Set.range fun w : C ↦ ‖x - w.1‖) :=
+  have hbdd : BddBelow (Set.range fun w : C ↦ ‖x - w.val‖) :=
     ⟨(0 : ℝ), fun _ ⟨w, hw⟩ ↦ hw ▸ norm_nonneg _⟩
-  refine ⟨fun hmin ↦ le_antisymm (le_ciInf fun w ↦ hmin w.2) (ciInf_le hbdd ⟨p, hp⟩),
+  refine ⟨fun hmin ↦ le_antisymm (le_ciInf fun w ↦ hmin w.property) (ciInf_le hbdd ⟨p, hp⟩),
     fun heq y hy ↦ by change ‖x - p‖ ≤ ‖x - y‖; rw [heq]; exact ciInf_le hbdd ⟨y, hy⟩⟩
 
 /-- On a proper cone `K` in a complete real inner product space, the norm generalized projection

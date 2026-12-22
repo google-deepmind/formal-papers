@@ -53,6 +53,12 @@ Local $C^3$ and $C^4$ error analysis and sharpness witnesses building on
   `Quadrature.abs_twoCirclePointApprox_quartic_witness`,
   `Quadrature.trapezoidal_quad_two_ne_integral_snd_sq`,
   `Quadrature.trapezoidal_quad_four_ne_weighted_sq`.
+
+## References
+
+* Amelie Porfetye, Zhuyan Tang, Shaoshuai Chu, Christiane Helzel, Maria Lukacova-Medvidova, *New
+  Fully Discrete Active Flux Methods with Truly Multi-Dimensional Evolution Operators and WENO
+  Reconstruction*, arXiv:2512.16359 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,12 @@ backtracking along descent directions:
   `Optimization.armijoBacktrackExp`, `Optimization.armijoBacktrackExp_spec`,
   `Optimization.armijoBacktrackExp_minimal`, `Optimization.armijoBacktrackStep_mem`,
   `Optimization.armijoBacktrack_lt_of_neg`.
+
+## References
+
+* Stephan Dempe, Joydeep Dutta, Tanushree Pandit, K. S. Mallikarjuna Rao, *A simple algorithm
+  for the simple bilevel programming (SBP) problem*, arXiv:2504.12168 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

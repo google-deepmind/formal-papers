@@ -60,6 +60,11 @@ boundary-shrinking sharpness witnesses.
   `Asymptotics.hasPoincareExpansion_inv_mul_exp_neg_sq`,
   `Asymptotics.not_isBigO_deriv_inv_mul_exp_neg_sq`,
   `Asymptotics.not_hasPoincareExpansion_deriv_inv_mul_exp_neg_sq`.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ private lemma ofReal_mul_mem_closedSector {ω t : ℝ} (ht : 0 ≤ t) {z : ℂ}
   · left; simp
   · rcases hz with rfl | harg
     · left; simp
-    · right; rwa [arg_real_mul z ht_pos]
+    · right; rwa [arg_ofReal_mul ht_pos z]
 
 /-- The truncated rotated open sector
 $\Sigma(\theta_0, \delta; R) = \{z \in \Sigma(\theta_0, \delta) : \|z\| > R\}$. -/
@@ -1235,7 +1240,7 @@ private lemma sectorRay_sq_re (θ t : ℝ) :
     (Complex.sectorRay θ t ^ 2).re = t ^ 2 * Real.cos (2 * θ) := by
   have hsq : Complex.sectorRay θ t ^ 2 =
       ((t ^ 2 : ℝ) : ℂ) * Complex.exp (((2 * θ : ℝ) : ℂ) * Complex.I) := by
-    rw [Complex.sectorRay_def, mul_pow, ← Complex.exp_nat_mul, Complex.ofReal_pow]
+    rw [Complex.sectorRay_def, mul_pow, ← Complex.exp_natCast_mul, Complex.ofReal_pow]
     congr 1; congr 1; push_cast; ring
   rw [hsq, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
 

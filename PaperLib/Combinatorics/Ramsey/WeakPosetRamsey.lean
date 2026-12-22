@@ -33,6 +33,11 @@ numbers under standard Lean axioms:
   `Order.weakInducedCubeRamseyGapConjecture_iff_isBigO`.
 * `Order.weakPosetRamsey2_coFanPoset_one`: exact evaluation
   $\mathrm{R}^{\mathrm{w}}(V_1, V_1) = 2$.
+
+## References
+
+* Maria Axenovich, Christian Winter, *Diagonal poset Ramsey numbers*, arXiv:2402.13423 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,7 +49,7 @@ namespace Order
 section WeakPosetRamsey
 
 private def finTwoEquivBool : Fin 2 ≃ Bool where
-  toFun i := i.1 == 1
+  toFun i := i.val == 1
   invFun b := cond b 1 0
   left_inv i := by fin_cases i <;> rfl
   right_inv b := by cases b <;> rfl
@@ -63,7 +68,7 @@ lemma hasMonoWeakPosetCopy_def (P : Type*) [Preorder P] {H κ : Type*} [Preorder
       ∃ ψ : P → H, Function.Injective ψ ∧ Monotone ψ ∧ ∀ x, χ (ψ x) = c := by
   rw [hasMonoWeakPosetCopy_def, isWeakSubposet_iff]
   exact ⟨fun ⟨f, hfinj, hfmono⟩ ↦
-      ⟨fun x ↦ (f x).1, fun a b h ↦ hfinj (Subtype.ext h), hfmono, fun x ↦ (f x).2⟩,
+      ⟨fun x ↦ (f x).val, fun a b h ↦ hfinj (Subtype.ext h), hfmono, fun x ↦ (f x).property⟩,
     fun ⟨ψ, hψinj, hψmono, hχ⟩ ↦
       ⟨fun x ↦ ⟨ψ x, hχ x⟩, fun a b h ↦ hψinj (congrArg Subtype.val h), hψmono⟩⟩
 

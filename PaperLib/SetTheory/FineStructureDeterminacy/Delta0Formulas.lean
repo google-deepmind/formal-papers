@@ -77,7 +77,7 @@ lemma exists_mem_pair_mem_right (x y : ZFSet.{u}) : ∃ u ∈ pair x y, y ∈ u 
 
 /-- Build a `ZFSet` function from a Lean map `g : ZFSet → ZFSet` on a domain `d`. -/
 noncomputable def mkFn (d : ZFSet.{u}) (g : ZFSet.{u} → ZFSet.{u}) : ZFSet.{u} :=
-  ZFSet.range fun x : d ↦ pair x.1 (g x.1)
+  ZFSet.range fun x : d ↦ pair x.val (g x.val)
 
 lemma mem_mkFn_iff {d : ZFSet.{u}} {g : ZFSet.{u} → ZFSet.{u}} {p : ZFSet.{u}} :
     p ∈ mkFn d g ↔ ∃ x ∈ d, p = pair x (g x) := by
@@ -202,7 +202,7 @@ lemma realize_of_isDelta0 {n : ℕ} {φ : Language.set.BoundedFormula α n} (hφ
 @[simp] lemma realize_term_val {n : ℕ} {M : ZFClass.{u}} (t : Language.set.Term (α ⊕ Fin n))
     (v : α → M) (xs : Fin n → M) :
     t.realize (Sum.elim (Subtype.val ∘ v) (Subtype.val ∘ xs)) =
-      (t.realize (Sum.elim v xs)).1 := by
+      (t.realize (Sum.elim v xs)).val := by
   cases t with
   | var x => cases x <;> rfl
   | func f _ => exact isEmptyElim f

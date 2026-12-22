@@ -12,8 +12,13 @@ import TauCeti.Probability.Distributions.Gaussian.Hermite.MemLp
 This file proves the spectral-norm upper bound and asymptotic limit for the semidefinite
 programming relaxation value `operatorSdp (hermiteGameOp n c hcb)` of bounded-coefficient Hermite
 projection games `A = ∑' k, c k • Π_k` (`ProbabilityTheory.tendsto_operatorSdp_hermiteGame`,
-`\label{lem:sdp-value}`), using the Efron–Stein inequality (`TauCeti.Probability.efronStein`) on
+ ), using the Efron–Stein inequality (`TauCeti.Probability.efronStein`) on
 multilinear Gaussian chaos tensors.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +168,7 @@ private theorem integrable_pi_gaussianReal_prod_pow : ∀ (n : ℕ) (q : Fin n �
       measurePreserving_piFinSuccAbove
         (fun _ : Fin (n + 1) ↦ (gaussianReal 0 1 : Measure ℝ)) 0
     have h0 : Integrable (fun t : ℝ ↦ t ^ q 0) (gaussianReal 0 1) := by
-      have hm := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ q 0)
+      have hm := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ q 0) (p := 2) ENNReal.ofNat_ne_top
       simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm
       exact hm.integrable one_le_two
     have h1 : Integrable (fun y : Fin n → ℝ ↦ ∏ i : Fin n, y i ^ q i.succ)
@@ -253,9 +258,9 @@ private theorem integral_gaussianReal_pow_four :
     ring_nf
     rw [h2sq]
     ring
-  have hm4 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 4)
+  have hm4 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 4) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm4
-  have hm2 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2)
+  have hm2 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm2
   have hi4 : Integrable (fun t : ℝ ↦ t ^ 4) (gaussianReal 0 1) := hm4.integrable one_le_two
   have hi2 : Integrable (fun t : ℝ ↦ t ^ 2) (gaussianReal 0 1) := hm2.integrable one_le_two
@@ -280,7 +285,7 @@ private theorem evariance_sq_gaussianReal_le :
   rw [evariance]
   have hint : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 := integral_gaussianReal_sq
   simp_rw [hint]
-  have hm2 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2)
+  have hm2 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm2
   have hmem : MemLp (fun y : ℝ ↦ y ^ 2 - 1) 2 (gaussianReal 0 1) :=
     hm2.sub (memLp_const 1)
@@ -294,7 +299,7 @@ private theorem evariance_sq_gaussianReal_le :
     ext y
     rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   rw [hcongr, hofReal]
-  have hm4 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 4)
+  have hm4 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 4) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm4
   have hi4 : Integrable (fun t : ℝ ↦ t ^ 4) (gaussianReal 0 1) := hm4.integrable one_le_two
   have hi2 : Integrable (fun t : ℝ ↦ t ^ 2) (gaussianReal 0 1) := hm2.integrable one_le_two
@@ -313,7 +318,7 @@ private theorem evariance_sq_gaussianReal_le :
 
 private theorem variance_sq_gaussianReal_le :
     variance (fun y : ℝ ↦ y ^ 2) (gaussianReal 0 1) ≤ 2 := by
-  have hm2 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2)
+  have hm2 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm2
   have hof : ENNReal.ofReal (variance (fun y : ℝ ↦ y ^ 2) (gaussianReal 0 1)) =
       evariance (fun y : ℝ ↦ y ^ 2) (gaussianReal 0 1) :=
@@ -323,29 +328,29 @@ private theorem variance_sq_gaussianReal_le :
 private def insertEraseEquiv {n r : ℕ} (i : Fin n) :
     ↥((Finset.univ.erase i : Finset (Fin n)).powersetCard r) ≃
       ↥(((Finset.univ : Finset (Fin n)).powersetCard (r + 1)).filter (i ∈ ·)) where
-  toFun t := ⟨insert i t.1, by
-    have ht := Finset.mem_powersetCard.1 t.2
-    have hnot : i ∉ t.1 := fun hi ↦ (Finset.mem_erase.1 (ht.1 hi)).1 rfl
+  toFun t := ⟨insert i t.val, by
+    have ht := Finset.mem_powersetCard.1 t.property
+    have hnot : i ∉ t.val := fun hi ↦ (Finset.mem_erase.1 (ht.1 hi)).1 rfl
     refine Finset.mem_filter.2 ⟨Finset.mem_powersetCard.2
-      ⟨Finset.subset_univ _, ?_⟩, Finset.mem_insert_self i t.1⟩
+      ⟨Finset.subset_univ _, ?_⟩, Finset.mem_insert_self i t.val⟩
     rw [Finset.card_insert_of_notMem hnot, ht.2]⟩
-  invFun s := ⟨s.1.erase i, by
-    have hs := Finset.mem_filter.1 s.2
+  invFun s := ⟨s.val.erase i, by
+    have hs := Finset.mem_filter.1 s.property
     have hcard := (Finset.mem_powersetCard.1 hs.1).2
     refine Finset.mem_powersetCard.2 ⟨Finset.erase_subset_erase i (Finset.subset_univ _), ?_⟩
     rw [Finset.card_erase_of_mem hs.2, hcard, Nat.add_sub_cancel]⟩
   left_inv t := by
     ext j
-    have ht := (Finset.mem_powersetCard.1 t.2).1
+    have ht := (Finset.mem_powersetCard.1 t.property).1
     by_cases hji : j = i
     · subst hji
-      have hnot : j ∉ t.1 := fun hi ↦ (Finset.mem_erase.1 (ht hi)).1 rfl
+      have hnot : j ∉ t.val := fun hi ↦ (Finset.mem_erase.1 (ht hi)).1 rfl
       simp [hnot]
     · simp [hji]
   right_inv s := by
     ext j
-    change j ∈ insert i (s.1.erase i) ↔ j ∈ s.1
-    rw [Finset.insert_erase (Finset.mem_filter.1 s.2).2]
+    change j ∈ insert i (s.val.erase i) ↔ j ∈ s.val
+    rw [Finset.insert_erase (Finset.mem_filter.1 s.property).2]
 
 private theorem card_powersetCard_filter_mem {n r : ℕ} (i : Fin n) :
     (((Finset.univ : Finset (Fin n)).powersetCard (r + 1)).filter (i ∈ ·)).card =
@@ -438,7 +443,7 @@ private theorem evariance_chaosAvgSq_update_le (n k : ℕ) (hk1 : 1 ≤ k) (hkn 
         exact congrArg (· ^ 2) (Function.update_of_ne (fun hji : j = i ↦ hnot (hji ▸ hj)) y x)
     rw [h1, h2]
     ring
-  have hm2 := memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2)
+  have hm2 := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (p := 2) ENNReal.ofNat_ne_top
   simp only [Polynomial.eval_pow, Polynomial.eval_X] at hm2
   have hev_pt : ∀ x : Fin n → ℝ,
       evariance (fun y ↦ chaosAvgSq n k (Function.update x i y)) (gaussianReal 0 1) ≤
@@ -645,7 +650,7 @@ private theorem operatorSdp_hermiteGameOp_ge_of_pos (c : ℕ → ℝ)
   have hd_posR : (0 : ℝ) < d := Nat.cast_pos.2 hd_pos
   let e : Fin d ≃ subsets := (Fintype.equivFinOfCardEq (Fintype.card_coe subsets)).symm
   let U : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin d) := fun x ↦
-    WithLp.toLp 2 fun j : Fin d ↦ √((d : ℝ)⁻¹) * ∏ i ∈ (e j).1, x i
+    WithLp.toLp 2 fun j : Fin d ↦ √((d : ℝ)⁻¹) * ∏ i ∈ (e j).val, x i
   have hU_meas : Measurable U := by
     refine (PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).measurable.comp
       (Measurable.of_eval fun j ↦ Measurable.const_mul ?_ _)
@@ -694,11 +699,11 @@ private theorem operatorSdp_hermiteGameOp_ge_of_pos (c : ℕ → ℝ)
       coeFn_boundedMeasurableToLpTwo n (fun x ↦ F x j) (fMeas j) (fBdd j)] with x h1 h2 h3
     rw [h1, h2, Pi.smul_apply, smul_eq_mul, h3]
     rfl
-  let α : subsets → (Fin n → ℕ) := fun s i ↦ if i ∈ s.1 then 1 else 0
+  let α : subsets → (Fin n → ℕ) := fun s i ↦ if i ∈ s.val then 1 else 0
   have hα_mem : ∀ s : subsets, α s ∈ degreeMultiIndexFinset n k := fun s ↦ by
     rw [mem_degreeMultiIndexFinset_iff]
     simp only [α, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, smul_eq_mul, mul_one]
-    exact (Finset.mem_powersetCard.1 s.2).2
+    exact (Finset.mem_powersetCard.1 s.property).2
   let U_Lp : Fin d → Lp ℝ 2 γ := fun j ↦
     √((d : ℝ)⁻¹) • stdGaussianHermiteBasis n (α (e j))
   have hU_ae : ∀ j : Fin d, ⇑(U_Lp j) =ᵐ[γ] fun x ↦ U x j := fun j ↦ by
@@ -706,16 +711,16 @@ private theorem operatorSdp_hermiteGameOp_ge_of_pos (c : ℕ → ℝ)
       coeFn_stdGaussianHermiteBasis n (α (e j))] with x h1 h2
     rw [h1, Pi.smul_apply, smul_eq_mul, h2]
     have hprod : (∏ i : Fin n, aeval (x i) (hermite (α (e j) i)) /
-        Real.sqrt ((α (e j) i).factorial : ℝ)) = ∏ i ∈ (e j).1, x i := by
+        Real.sqrt ((α (e j) i).factorial : ℝ)) = ∏ i ∈ (e j).val, x i := by
       have hsub : (∏ i : Fin n, aeval (x i) (hermite (α (e j) i)) /
           Real.sqrt ((α (e j) i).factorial : ℝ)) =
-          ∏ i : Fin n, if i ∈ (e j).1 then x i else 1 :=
+          ∏ i : Fin n, if i ∈ (e j).val then x i else 1 :=
         Finset.prod_congr rfl fun i _ ↦ by
-          by_cases hi : i ∈ (e j).1 <;> simp [α, hi]
-      have hpf : (∏ i : Fin n, if i ∈ (e j).1 then x i else 1) =
-          ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i ∈ (e j).1), x i :=
-        (Finset.prod_filter (fun i : Fin n ↦ i ∈ (e j).1) (fun i ↦ x i)).symm
-      have hfil : Finset.univ.filter (fun i : Fin n ↦ i ∈ (e j).1) = (e j).1 := by
+          by_cases hi : i ∈ (e j).val <;> simp [α, hi]
+      have hpf : (∏ i : Fin n, if i ∈ (e j).val then x i else 1) =
+          ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i ∈ (e j).val), x i :=
+        (Finset.prod_filter (fun i : Fin n ↦ i ∈ (e j).val) (fun i ↦ x i)).symm
+      have hfil : Finset.univ.filter (fun i : Fin n ↦ i ∈ (e j).val) = (e j).val := by
         ext i; simp
       rw [hfil] at hpf
       rw [hsub, hpf]
@@ -773,14 +778,14 @@ private theorem operatorSdp_hermiteGameOp_ge_of_pos (c : ℕ → ℝ)
           ∑ s ∈ subsets, ∏ i ∈ s, x i ^ 2 := by
         rw [EuclideanSpace.real_norm_sq_eq, ← hd_eq]
         have h1 : ∑ j : Fin d, (U x j) ^ 2 =
-            ∑ j : Fin d, (d : ℝ)⁻¹ * ∏ i ∈ (e j).1, x i ^ 2 := by
+            ∑ j : Fin d, (d : ℝ)⁻¹ * ∏ i ∈ (e j).val, x i ^ 2 := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          change (√((d : ℝ)⁻¹) * ∏ i ∈ (e j).1, x i) ^ 2 =
-            (d : ℝ)⁻¹ * ∏ i ∈ (e j).1, x i ^ 2
+          change (√((d : ℝ)⁻¹) * ∏ i ∈ (e j).val, x i) ^ 2 =
+            (d : ℝ)⁻¹ * ∏ i ∈ (e j).val, x i ^ 2
           rw [mul_pow, Real.sq_sqrt (inv_nonneg.2 hd_posR.le), Finset.prod_pow]
         rw [h1, ← Finset.mul_sum, ← Finset.sum_coe_sort subsets]
         exact congrArg ((d : ℝ)⁻¹ * ·)
-          (Fintype.sum_equiv e _ (fun s : subsets ↦ ∏ i ∈ s.1, x i ^ 2) (fun _ ↦ rfl))
+          (Fintype.sum_equiv e _ (fun s : subsets ↦ ∏ i ∈ s.val, x i ^ 2) (fun _ ↦ rfl))
       rw [hsum_norm, ← hUnorm_sq]
       by_cases hx : ‖U x‖ ≤ 1
       · simp only [F, hx, ↓reduceIte, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
@@ -985,7 +990,7 @@ private theorem operatorSdp_hermiteGameOp_ge_of_pos (c : ℕ → ℝ)
     linarith
   exact herr_mono.trans hfinal_lb
 
-/-- **Proposition (`\label{lem:sdp-value}`)**: For any Hermite projection game
+/-- **Proposition**: For any Hermite projection game
 `A = ∑' k, c k • Π_k` with bounded coefficients `hcb`,
 `lim_{n → ∞} operatorSdp (hermiteGameOp n c hcb) = sSup (Set.range fun k ↦ |c k|)`. -/
 theorem tendsto_operatorSdp_hermiteGame (c : ℕ → ℝ)

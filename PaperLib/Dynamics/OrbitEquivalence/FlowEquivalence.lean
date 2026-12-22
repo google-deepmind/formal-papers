@@ -446,10 +446,10 @@ instance instCompactSpaceTowerSpace {X : Type*} [TopologicalSpace X] [CompactSpa
       ((τ.continuous.comp continuous_fst).prodMk
         (continuous_of_discreteTopology.comp continuous_snd))
   have hS_comp : CompactSpace S := isCompact_iff_compactSpace.mp hS_closed.isCompact
-  let g : S → TowerSpace τ := fun q ↦ ⟨(q.1.1, (q.1.2 : ℕ)), q.2⟩
+  let g : S → TowerSpace τ := fun q ↦ ⟨(q.val.1, (q.val.2 : ℕ)), q.property⟩
   have hg_cont : Continuous g := Continuous.subtype_mk
-    ((continuous_fst.comp continuous_subtype_val).prodMk
-      (continuous_of_discreteTopology.comp (continuous_snd.comp continuous_subtype_val))) _
+    ((continuous_fst.comp continuous_subtypeVal).prodMk
+      (continuous_of_discreteTopology.comp (continuous_snd.comp continuous_subtypeVal))) _
   have hg_surj : Function.Surjective g := fun ⟨⟨x, j⟩, hj⟩ ↦
     ⟨⟨(x, ⟨j, hj.trans_le (hM x)⟩), hj⟩, rfl⟩
   exact hg_surj.compactSpace hg_cont
@@ -463,14 +463,14 @@ private lemma continuousAt_tower_const_height {X : Type*} [TopologicalSpace X]
     ContinuousAt f ⟨(x, j), hj⟩ := by
   obtain ⟨U, hU_open, hxU, hU_eq⟩ := τ.isLocallyConstant.exists_open x
   refine ContinuousAt.congr (f := fun q : TowerSpace τ ↦
-      ⟨(q.1.1, min k (τ q.1.1 - 1)), by
-        change min k (τ q.1.1 - 1) < τ q.1.1; have := hτ q.1.1; omega⟩) ?_ ?_
+      ⟨(q.val.1, min k (τ q.val.1 - 1)), by
+        change min k (τ q.val.1 - 1) < τ q.val.1; have := hτ q.val.1; omega⟩) ?_ ?_
   · refine Continuous.continuousAt (Continuous.subtype_mk ?_ _)
-    exact (continuous_fst.comp continuous_subtype_val).prodMk
+    exact (continuous_fst.comp continuous_subtypeVal).prodMk
       ((continuous_of_discreteTopology (f := fun n : ℕ ↦ min k (n - 1))).comp
-        (τ.continuous.comp (continuous_fst.comp continuous_subtype_val)))
+        (τ.continuous.comp (continuous_fst.comp continuous_subtypeVal)))
   · filter_upwards [(hU_open.prod (isOpen_discrete ({j} : _root_.Set ℕ))).preimage
-      continuous_subtype_val |>.mem_nhds ⟨hxU, rfl⟩] with q ⟨hqU, hqj⟩
+      continuous_subtypeVal |>.mem_nhds ⟨hxU, rfl⟩] with q ⟨hqU, hqj⟩
     rcases q with ⟨⟨x', j'⟩, hj'⟩
     have hqj' : j' = j := hqj; subst hqj'
     exact (heq x' hj' (hU_eq x' hqU)).symm
@@ -482,17 +482,18 @@ def towerHomeomorph {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) :
     TowerSpace τ ≃ₜ TowerSpace τ where
   toFun p :=
-    if h : p.1.2 + 1 < τ p.1.1 then
-      ⟨(p.1.1, p.1.2 + 1), h⟩
+    if h : p.val.2 + 1 < τ p.val.1 then
+      ⟨(p.val.1, p.val.2 + 1), h⟩
     else
-      ⟨(T p.1.1, 0), by change 0 < τ (T p.1.1); have := hτ (T p.1.1); omega⟩
+      ⟨(T p.val.1, 0), by change 0 < τ (T p.val.1); have := hτ (T p.val.1); omega⟩
   invFun p :=
-    if p.1.2 = 0 then
-      ⟨(T.symm p.1.1, τ (T.symm p.1.1) - 1), by
-        change τ (T.symm p.1.1) - 1 < τ (T.symm p.1.1); have := hτ (T.symm p.1.1); omega⟩
+    if p.val.2 = 0 then
+      ⟨(T.symm p.val.1, τ (T.symm p.val.1) - 1), by
+        change τ (T.symm p.val.1) - 1 < τ (T.symm p.val.1); have := hτ (T.symm p.val.1); omega⟩
     else
-      ⟨(p.1.1, p.1.2 - 1), by
-        change p.1.2 - 1 < τ p.1.1; have := p.2; change p.1.2 < τ p.1.1 at this; omega⟩
+      ⟨(p.val.1, p.val.2 - 1), by
+        change p.val.2 - 1 < τ p.val.1; have :=
+          p.property; change p.val.2 < τ p.val.1 at this; omega⟩
   left_inv p := by
     rcases p with ⟨⟨x, j⟩, hj⟩; change j < τ x at hj
     by_cases h1 : j + 1 < τ x
@@ -516,12 +517,12 @@ def towerHomeomorph {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
       dsimp; omega
     · obtain ⟨U, hU_open, hxU, hU_eq⟩ := τ.isLocallyConstant.exists_open x
       refine ContinuousAt.congr (f := fun q : TowerSpace τ ↦
-          ⟨(T q.1.1, 0), by change 0 < τ (T q.1.1); have := hτ (T q.1.1); omega⟩) ?_ ?_
+          ⟨(T q.val.1, 0), by change 0 < τ (T q.val.1); have := hτ (T q.val.1); omega⟩) ?_ ?_
       · exact Continuous.continuousAt (Continuous.subtype_mk
-          ((T.continuous.comp (continuous_fst.comp continuous_subtype_val)).prodMk
+          ((T.continuous.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
             continuous_const) _)
       · filter_upwards [(hU_open.prod (isOpen_discrete ({j} : _root_.Set ℕ))).preimage
-          continuous_subtype_val |>.mem_nhds ⟨hxU, rfl⟩] with q ⟨hqU, hqj⟩
+          continuous_subtypeVal |>.mem_nhds ⟨hxU, rfl⟩] with q ⟨hqU, hqj⟩
         rcases q with ⟨⟨x', j'⟩, hj'⟩
         have hqj' : j' = j := hqj; subst hqj'
         have hτ' : τ x' = τ x := hU_eq x' hqU
@@ -530,15 +531,16 @@ def towerHomeomorph {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     rw [continuous_iff_continuousAt]; rintro ⟨⟨x, j⟩, hj⟩; change j < τ x at hj
     by_cases h0 : j = 0
     · refine ContinuousAt.congr (f := fun q : TowerSpace τ ↦
-          ⟨(T.symm q.1.1, τ (T.symm q.1.1) - 1), by
-            change τ (T.symm q.1.1) - 1 < τ (T.symm q.1.1); have := hτ (T.symm q.1.1); omega⟩) ?_ ?_
-      · have hc : Continuous (fun q : TowerSpace τ ↦ T.symm q.1.1) :=
-          T.symm.continuous.comp (continuous_fst.comp continuous_subtype_val)
+          ⟨(T.symm q.val.1, τ (T.symm q.val.1) - 1), by
+            change τ (T.symm q.val.1) - 1 < τ (T.symm q.val.1); have :=
+              hτ (T.symm q.val.1); omega⟩) ?_ ?_
+      · have hc : Continuous (fun q : TowerSpace τ ↦ T.symm q.val.1) :=
+          T.symm.continuous.comp (continuous_fst.comp continuous_subtypeVal)
         exact Continuous.continuousAt (Continuous.subtype_mk
           (hc.prodMk ((continuous_of_discreteTopology (f := fun n : ℕ ↦ n - 1)).comp
             (τ.continuous.comp hc))) _)
       · filter_upwards [(isOpen_univ.prod (isOpen_discrete ({j} : _root_.Set ℕ))).preimage
-          continuous_subtype_val |>.mem_nhds ⟨trivial, rfl⟩] with q ⟨_, hqj⟩
+          continuous_subtypeVal |>.mem_nhds ⟨trivial, rfl⟩] with q ⟨_, hqj⟩
         rcases q with ⟨⟨x', j'⟩, hj'⟩
         have hqj' : j' = j := hqj; subst hqj'; simp [h0]
     · refine continuousAt_tower_const_height τ hτ x j (j - 1) hj fun x' hj' hτ' ↦ ?_
@@ -549,18 +551,18 @@ def towerHomeomorph {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
 theorem towerHomeomorph_def {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) :
     T.towerHomeomorph τ hτ p =
-      if h : p.1.2 + 1 < τ p.1.1 then
-        ⟨(p.1.1, p.1.2 + 1), h⟩
+      if h : p.val.2 + 1 < τ p.val.1 then
+        ⟨(p.val.1, p.val.2 + 1), h⟩
       else
-        ⟨(T p.1.1, 0), by change 0 < τ (T p.1.1); have := hτ (T p.1.1); omega⟩ := by
+        ⟨(T p.val.1, 0), by change 0 < τ (T p.val.1); have := hτ (T p.val.1); omega⟩ := by
   rfl
 
 /-- Below the roof ($j + 1 < \tau(x)$), `Homeomorph.towerHomeomorph` steps upward in the fiber. -/
 @[simp, grind =]
 theorem towerHomeomorph_apply_lt {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) {p : TowerSpace τ}
-    (hlt : p.1.2 + 1 < τ p.1.1) :
-    T.towerHomeomorph τ hτ p = ⟨(p.1.1, p.1.2 + 1), hlt⟩ := by
+    (hlt : p.val.2 + 1 < τ p.val.1) :
+    T.towerHomeomorph τ hτ p = ⟨(p.val.1, p.val.2 + 1), hlt⟩ := by
   rw [towerHomeomorph_def]; simp [hlt]
 
 /-- At the roof ($j + 1 = \tau(x)$), `Homeomorph.towerHomeomorph` returns to level `0` above
@@ -568,21 +570,21 @@ theorem towerHomeomorph_apply_lt {X : Type*} [TopologicalSpace X] (T : X ≃ₜ 
 @[simp, grind =]
 theorem towerHomeomorph_apply_eq {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) {p : TowerSpace τ}
-    (heq : p.1.2 + 1 = τ p.1.1) :
+    (heq : p.val.2 + 1 = τ p.val.1) :
     T.towerHomeomorph τ hτ p =
-      ⟨(T p.1.1, 0), by change 0 < τ (T p.1.1); have := hτ (T p.1.1); omega⟩ := by
-  rw [towerHomeomorph_def]; simp [show ¬ (p.1.2 + 1 < τ p.1.1) by omega]
+      ⟨(T p.val.1, 0), by change 0 < τ (T p.val.1); have := hτ (T p.val.1); omega⟩ := by
+  rw [towerHomeomorph_def]; simp [show ¬ (p.val.2 + 1 < τ p.val.1) by omega]
 
 private noncomputable def towerSlope {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) (i : ℤ) : ℝ :=
-  ((τ (((T.towerHomeomorph τ hτ) ^ i) p).1.1 : ℝ))⁻¹
+  ((τ (((T.towerHomeomorph τ hτ) ^ i) p).val.1 : ℝ))⁻¹
 
 private lemma towerSlope_pos {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) (i : ℤ) :
     0 < towerSlope T τ hτ p i := by
   dsimp [towerSlope]
-  have hpos : 0 < τ (((T.towerHomeomorph τ hτ) ^ i) p).1.1 := by
-    have := hτ (((T.towerHomeomorph τ hτ) ^ i) p).1.1; omega
+  have hpos : 0 < τ (((T.towerHomeomorph τ hτ) ^ i) p).val.1 := by
+    have := hτ (((T.towerHomeomorph τ hτ) ^ i) p).val.1; omega
   exact inv_pos.mpr (Nat.cast_pos.mpr hpos)
 
 private lemma towerSlope_shift {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
@@ -663,7 +665,7 @@ private lemma continuous_towerOmega {X : Type*} [TopologicalSpace X] (T : X ≃�
   have hs₀_hi : s₀ < (m : ℝ) + 2 := by dsimp [m]; push_cast; linarith [Int.lt_floor_add_one s₀]
   have hloc_step : ∀ i : ℤ, IsLocallyConstant (fun p : TowerSpace τ ↦ towerSlope T τ hτ p i) :=
     fun i ↦ (τ.isLocallyConstant.comp_continuous
-      (continuous_fst.comp (continuous_subtype_val.comp
+      (continuous_fst.comp (continuous_subtypeVal.comp
         ((T.towerHomeomorph τ hτ) ^ i).continuous))).comp (fun r : ℕ ↦ ((r : ℝ))⁻¹)
   have hloc_finset : ∀ (f : ℕ → ℤ) (n : ℕ), IsLocallyConstant
       (fun p : TowerSpace τ ↦ ∑ k ∈ Finset.range n, towerSlope T τ hτ p (f k)) := fun f n ↦ by
@@ -737,10 +739,10 @@ private lemma surjective_towerOmega {X : Type*} [TopologicalSpace X] [CompactSpa
   have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (show 0 < M by omega)
   have hsl_ge : ∀ i : ℤ, (M : ℝ)⁻¹ ≤ towerSlope T τ hτ p i := fun i ↦ by
     dsimp [towerSlope]
-    have hx_pos : (0 : ℝ) < (τ (((T.towerHomeomorph τ hτ) ^ i) p).1.1 : ℝ) := by
+    have hx_pos : (0 : ℝ) < (τ (((T.towerHomeomorph τ hτ) ^ i) p).val.1 : ℝ) := by
       exact_mod_cast Nat.pos_of_ne_zero
-        (by have := hτ (((T.towerHomeomorph τ hτ) ^ i) p).1.1; omega)
-    exact inv_anti₀ hx_pos (by exact_mod_cast hM (((T.towerHomeomorph τ hτ) ^ i) p).1.1)
+        (by have := hτ (((T.towerHomeomorph τ hτ) ^ i) p).val.1; omega)
+    exact inv_anti₀ hx_pos (by exact_mod_cast hM (((T.towerHomeomorph τ hτ) ^ i) p).val.1)
   have hsum_pos : ∀ n : ℕ, (n : ℝ) * (M : ℝ)⁻¹ ≤ towerOmega T τ hτ p (n : ℝ) := fun n ↦ by
     dsimp [towerOmega, towerIntSum]
     rw [Int.floor_natCast, Int.fract_natCast, zero_mul, add_zero]
@@ -781,7 +783,7 @@ private lemma surjective_towerOmega {X : Type*} [TopologicalSpace X] [CompactSpa
 private noncomputable def towerSuspLift {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) (s : ℝ) :
     T.SuspensionSpace :=
-  T.suspensionMk p.1.1 ((p.1.2 : ℝ) / (τ p.1.1 : ℝ) + towerOmega T τ hτ p s)
+  T.suspensionMk p.val.1 ((p.val.2 : ℝ) / (τ p.val.1 : ℝ) + towerOmega T τ hτ p s)
 
 private lemma towerSuspLift_step {X : Type*} [TopologicalSpace X] (T : X ≃ₜ X)
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) (s : ℝ) :
@@ -789,27 +791,28 @@ private lemma towerSuspLift_step {X : Type*} [TopologicalSpace X] (T : X ≃ₜ 
       towerSuspLift T τ hτ ((T.towerHomeomorph τ hτ) p) s := by
   dsimp only [towerSuspLift]
   rw [towerOmega_shift]
-  have hτ_ne : (τ p.1.1 : ℝ) ≠ 0 := by
-    exact_mod_cast Nat.ne_of_gt (Nat.pos_of_ne_zero (by have := hτ p.1.1; omega))
-  by_cases hlt : p.1.2 + 1 < τ p.1.1
+  have hτ_ne : (τ p.val.1 : ℝ) ≠ 0 := by
+    exact_mod_cast Nat.ne_of_gt (Nat.pos_of_ne_zero (by have := hτ p.val.1; omega))
+  by_cases hlt : p.val.2 + 1 < τ p.val.1
   · rw [T.towerHomeomorph_apply_lt τ hτ hlt]
     dsimp only [towerSlope]; rw [zpow_zero, Homeomorph.one_apply]
     congr 1; push_cast; ring
-  · have heq : p.1.2 + 1 = τ p.1.1 := by have hp := p.2; change p.1.2 < τ p.1.1 at hp; omega
+  · have heq : p.val.2 + 1 = τ p.val.1 := by
+      have hp := p.property; change p.val.2 < τ p.val.1 at hp; omega
     dsimp only [towerSlope]; rw [zpow_zero, Homeomorph.one_apply]
     let q := (T.towerHomeomorph τ hτ) p
-    have hq_fst : q.1.1 = T p.1.1 := by dsimp [q]; rw [T.towerHomeomorph_apply_eq τ hτ heq]
-    have hq_snd : q.1.2 = 0 := by dsimp [q]; rw [T.towerHomeomorph_apply_eq τ hτ heq]
-    have hcast : ((p.1.2 : ℝ) + 1) / (τ p.1.1 : ℝ) = 1 := by
-      rw [show (p.1.2 : ℝ) + 1 = (τ p.1.1 : ℝ) by exact_mod_cast heq, div_self hτ_ne]
-    change T.suspensionMk p.1.1
-        ((p.1.2 : ℝ) / (τ p.1.1 : ℝ) + (((τ p.1.1 : ℝ))⁻¹ + towerOmega T τ hτ q s)) =
-      T.suspensionMk q.1.1 ((q.1.2 : ℝ) / (τ q.1.1 : ℝ) + towerOmega T τ hτ q s)
+    have hq_fst : q.val.1 = T p.val.1 := by dsimp [q]; rw [T.towerHomeomorph_apply_eq τ hτ heq]
+    have hq_snd : q.val.2 = 0 := by dsimp [q]; rw [T.towerHomeomorph_apply_eq τ hτ heq]
+    have hcast : ((p.val.2 : ℝ) + 1) / (τ p.val.1 : ℝ) = 1 := by
+      rw [show (p.val.2 : ℝ) + 1 = (τ p.val.1 : ℝ) by exact_mod_cast heq, div_self hτ_ne]
+    change T.suspensionMk p.val.1
+        ((p.val.2 : ℝ) / (τ p.val.1 : ℝ) + (((τ p.val.1 : ℝ))⁻¹ + towerOmega T τ hτ q s)) =
+      T.suspensionMk q.val.1 ((q.val.2 : ℝ) / (τ q.val.1 : ℝ) + towerOmega T τ hτ q s)
     rw [hq_fst, hq_snd, Nat.cast_zero, zero_div, zero_add]
-    have harg : (p.1.2 : ℝ) / (τ p.1.1 : ℝ) + (((τ p.1.1 : ℝ))⁻¹ + towerOmega T τ hτ q s) =
+    have harg : (p.val.2 : ℝ) / (τ p.val.1 : ℝ) + (((τ p.val.1 : ℝ))⁻¹ + towerOmega T τ hτ q s) =
         towerOmega T τ hτ q s + 1 := by
-      calc (p.1.2 : ℝ) / (τ p.1.1 : ℝ) + (((τ p.1.1 : ℝ))⁻¹ + towerOmega T τ hτ q s)
-        _ = ((p.1.2 : ℝ) + 1) / (τ p.1.1 : ℝ) + towerOmega T τ hτ q s := by ring
+      calc (p.val.2 : ℝ) / (τ p.val.1 : ℝ) + (((τ p.val.1 : ℝ))⁻¹ + towerOmega T τ hτ q s)
+        _ = ((p.val.2 : ℝ) + 1) / (τ p.val.1 : ℝ) + towerOmega T τ hτ q s := by ring
         _ = towerOmega T τ hτ q s + 1 := by rw [hcast]; ring
     rw [harg, T.suspensionMk_add_one]
 
@@ -847,18 +850,18 @@ private lemma continuous_towerSuspMap {X : Type*} [TopologicalSpace X] (T : X �
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) :
     Continuous (towerSuspMap T τ hτ) := by
   refine Continuous.quotient_lift (continuous_quotient_mk'.comp ?_) _
-  have hc_fst : Continuous (fun ps : TowerSpace τ × ℝ ↦ ps.1.1.1) :=
-    continuous_fst.comp (continuous_subtype_val.comp continuous_fst)
-  have hc_j : Continuous (fun ps : TowerSpace τ × ℝ ↦ (ps.1.1.2 : ℝ)) :=
+  have hc_fst : Continuous (fun ps : TowerSpace τ × ℝ ↦ ps.1.val.1) :=
+    continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)
+  have hc_j : Continuous (fun ps : TowerSpace τ × ℝ ↦ (ps.1.val.2 : ℝ)) :=
     (continuous_of_discreteTopology (f := fun n : ℕ ↦ (n : ℝ))).comp
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_fst))
-  have hc_τ : Continuous (fun ps : TowerSpace τ × ℝ ↦ ((τ ps.1.1.1 : ℝ))⁻¹) :=
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst))
+  have hc_τ : Continuous (fun ps : TowerSpace τ × ℝ ↦ ((τ ps.1.val.1 : ℝ))⁻¹) :=
     (continuous_of_discreteTopology (f := fun n : ℕ ↦ ((n : ℝ))⁻¹)).comp
       (τ.continuous.comp hc_fst)
   refine hc_fst.prodMk ?_
   rw [show (fun ps : TowerSpace τ × ℝ ↦
-      (ps.1.1.2 : ℝ) / (τ ps.1.1.1 : ℝ) + towerOmega T τ hτ ps.1 ps.2) =
-    fun ps ↦ (ps.1.1.2 : ℝ) * ((τ ps.1.1.1 : ℝ))⁻¹ + towerOmega T τ hτ ps.1 ps.2 by
+      (ps.1.val.2 : ℝ) / (τ ps.1.val.1 : ℝ) + towerOmega T τ hτ ps.1 ps.2) =
+    fun ps ↦ (ps.1.val.2 : ℝ) * ((τ ps.1.val.1 : ℝ))⁻¹ + towerOmega T τ hτ ps.1 ps.2 by
       ext ps; rw [div_eq_mul_inv]]
   exact (hc_j.mul hc_τ).add (continuous_towerOmega T τ hτ)
 
@@ -866,12 +869,12 @@ private lemma towerSuspMap_canonical {X : Type*} [TopologicalSpace X] (T : X ≃
     (τ : LocallyConstant X ℕ) (hτ : ∀ x, 1 ≤ τ x) (p : TowerSpace τ) {u : ℝ}
     (hu : u ∈ _root_.Set.Ico (0 : ℝ) 1) :
     towerSuspMap T τ hτ ((T.towerHomeomorph τ hτ).suspensionMk p u) =
-      T.suspensionMk p.1.1 (((p.1.2 : ℝ) + u) / (τ p.1.1 : ℝ)) := by
+      T.suspensionMk p.val.1 (((p.val.2 : ℝ) + u) / (τ p.val.1 : ℝ)) := by
   change towerSuspLift T τ hτ p u = _
   dsimp only [towerSuspLift]
   rw [towerOmega_affine_Icc T τ hτ p 0 ⟨by simpa using hu.1, by simpa using hu.2.le⟩]
   have h0 : towerIntSum T τ hτ p 0 = 0 := by simp [towerIntSum]
-  have hsl : towerSlope T τ hτ p 0 = ((τ p.1.1 : ℝ))⁻¹ := by
+  have hsl : towerSlope T τ hτ p 0 = ((τ p.val.1 : ℝ))⁻¹ := by
     dsimp [towerSlope]; rw [zpow_zero, Homeomorph.one_apply]
   rw [h0, hsl, Int.cast_zero, sub_zero, zero_add]
   congr 1
@@ -890,38 +893,38 @@ private lemma bijective_towerSuspMap {X : Type*} [TopologicalSpace X] (T : X ≃
       towerSuspMap T τ hτ ((T.towerHomeomorph τ hτ).suspensionMk p₂ u₂) at heq
     rw [towerSuspMap_canonical T τ hτ p₁ hu₁', towerSuspMap_canonical T τ hτ p₂ hu₂'] at heq
     have hv_mem : ∀ (p : TowerSpace τ) {u : ℝ}, u ∈ _root_.Set.Ico (0 : ℝ) 1 →
-        ((p.1.2 : ℝ) + u) / (τ p.1.1 : ℝ) ∈ _root_.Set.Ico (0 : ℝ) 1 := by
+        ((p.val.2 : ℝ) + u) / (τ p.val.1 : ℝ) ∈ _root_.Set.Ico (0 : ℝ) 1 := by
       intro p u ⟨hu0, hu1⟩
-      have hτ_pos : (0 : ℝ) < (τ p.1.1 : ℝ) := by
-        exact_mod_cast Nat.pos_of_ne_zero (by have := hτ p.1.1; omega)
-      have hp_lt : (p.1.2 : ℝ) + 1 ≤ (τ p.1.1 : ℝ) := by
-        have hp := p.2; change p.1.2 < τ p.1.1 at hp
-        exact_mod_cast (show p.1.2 + 1 ≤ τ p.1.1 by omega)
+      have hτ_pos : (0 : ℝ) < (τ p.val.1 : ℝ) := by
+        exact_mod_cast Nat.pos_of_ne_zero (by have := hτ p.val.1; omega)
+      have hp_lt : (p.val.2 : ℝ) + 1 ≤ (τ p.val.1 : ℝ) := by
+        have hp := p.property; change p.val.2 < τ p.val.1 at hp
+        exact_mod_cast (show p.val.2 + 1 ≤ τ p.val.1 by omega)
       refine ⟨div_nonneg (by positivity) hτ_pos.le, ?_⟩
       rw [div_lt_one hτ_pos]; linarith
-    let q₁ : X × ℝ := (p₁.1.1, ((p₁.1.2 : ℝ) + u₁) / (τ p₁.1.1 : ℝ))
-    let q₂ : X × ℝ := (p₂.1.1, ((p₂.1.2 : ℝ) + u₂) / (τ p₂.1.1 : ℝ))
+    let q₁ : X × ℝ := (p₁.val.1, ((p₁.val.2 : ℝ) + u₁) / (τ p₁.val.1 : ℝ))
+    let q₂ : X × ℝ := (p₂.val.1, ((p₂.val.2 : ℝ) + u₂) / (τ p₂.val.1 : ℝ))
     have hq1_mem : q₁.2 ∈ _root_.Set.Ico (0 : ℝ) 1 := hv_mem p₁ hu₁'
     have hq2_mem : q₂.2 ∈ _root_.Set.Ico (0 : ℝ) 1 := hv_mem p₂ hu₂'
     have hq_eq : T.suspensionMk q₂.1 q₂.2 = T.suspensionMk q₁.1 q₁.2 := heq.symm
     have huniq := (T.existsUnique_rep_Ico (T.suspensionMk q₁.1 q₁.2)).unique
       ⟨hq1_mem, rfl⟩ ⟨hq2_mem, hq_eq⟩
     injection huniq with hx hv
-    have hτ_pos : (0 : ℝ) < (τ p₁.1.1 : ℝ) := by
-      exact_mod_cast Nat.pos_of_ne_zero (by have := hτ p₁.1.1; omega)
-    have hju : (p₁.1.2 : ℝ) + u₁ = (p₂.1.2 : ℝ) + u₂ := by
-      have hv' : (((p₁.1.2 : ℝ) + u₁) / (τ p₁.1.1 : ℝ)) * (τ p₁.1.1 : ℝ) =
-          (((p₂.1.2 : ℝ) + u₂) / (τ p₂.1.1 : ℝ)) * (τ p₁.1.1 : ℝ) :=
-        congrArg (· * (τ p₁.1.1 : ℝ)) hv
+    have hτ_pos : (0 : ℝ) < (τ p₁.val.1 : ℝ) := by
+      exact_mod_cast Nat.pos_of_ne_zero (by have := hτ p₁.val.1; omega)
+    have hju : (p₁.val.2 : ℝ) + u₁ = (p₂.val.2 : ℝ) + u₂ := by
+      have hv' : (((p₁.val.2 : ℝ) + u₁) / (τ p₁.val.1 : ℝ)) * (τ p₁.val.1 : ℝ) =
+          (((p₂.val.2 : ℝ) + u₂) / (τ p₂.val.1 : ℝ)) * (τ p₁.val.1 : ℝ) :=
+        congrArg (· * (τ p₁.val.1 : ℝ)) hv
       rw [hx] at hv'
-      have hτ2_ne : (τ p₂.1.1 : ℝ) ≠ 0 := by rw [← hx]; exact hτ_pos.ne'
+      have hτ2_ne : (τ p₂.val.1 : ℝ) ≠ 0 := by rw [← hx]; exact hτ_pos.ne'
       rwa [div_mul_cancel₀ _ hτ2_ne, div_mul_cancel₀ _ hτ2_ne] at hv'
-    have hj_eq : p₁.1.2 = p₂.1.2 := by
-      have hfl1 : ⌊(p₁.1.2 : ℝ) + u₁⌋ = (p₁.1.2 : ℤ) :=
+    have hj_eq : p₁.val.2 = p₂.val.2 := by
+      have hfl1 : ⌊(p₁.val.2 : ℝ) + u₁⌋ = (p₁.val.2 : ℤ) :=
         Int.floor_eq_iff.mpr ⟨by push_cast; linarith [hu₁'.1], by push_cast; linarith [hu₁'.2]⟩
-      have hfl2 : ⌊(p₂.1.2 : ℝ) + u₂⌋ = (p₂.1.2 : ℤ) :=
+      have hfl2 : ⌊(p₂.val.2 : ℝ) + u₂⌋ = (p₂.val.2 : ℤ) :=
         Int.floor_eq_iff.mpr ⟨by push_cast; linarith [hu₂'.1], by push_cast; linarith [hu₂'.2]⟩
-      have : (p₁.1.2 : ℤ) = (p₂.1.2 : ℤ) := by rw [← hfl1, hju, hfl2]
+      have : (p₁.val.2 : ℤ) = (p₂.val.2 : ℤ) := by rw [← hfl1, hju, hfl2]
       exact_mod_cast this
     have hu_eq : u₁ = u₂ := by rw [hj_eq] at hju; linarith
     have hp_eq : p₁ = p₂ := Subtype.ext (Prod.ext hx hj_eq)

@@ -54,6 +54,12 @@ Hellinger geometry, and `χ²`-divergence.
   inequality and Le Cam two-point testing bounds.
 * `InformationTheory.klDiv_le_ofReal_log_one_add_toReal_chiSqDiv`: logarithmic `χ²` upper bound on
   relative entropy for probability measures.
+
+## References
+
+* J. van Waaij, B. J. K. Kleijn, *Uncertainty quantification and testing in a stochastic block
+  model with two unequal communities*, arXiv:2105.08478 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

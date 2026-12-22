@@ -31,6 +31,12 @@ under standard Lean axioms.
   `PositiveLinearMap.bernsteinPosLinearMap_shannonEntropyUnitInterval_sub_le`,
   `PositiveLinearMap.norm_bernsteinPosLinearMap_sub_le_two_mul_ditzianTotikModulus`,
   `PositiveLinearMap.norm_bernsteinPosLinearMap_sub_le_five_halves_mul_ditzianTotikModulus`.
+
+## References
+
+* José A. Adell, J. T. Alcalá, C. Sangüesa, *Random positive linear operators and their
+  applications to nonparametric statistics*, arXiv:2508.13931 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ theorem jacobiWeight_nonneg (x : unitInterval) : 0 ≤ jacobiWeight x :=
 @[simp, grind =]
 theorem sq_jacobiWeight (x : unitInterval) :
     jacobiWeight x ^ 2 = (x : ℝ) * (1 - x) :=
-  Real.sq_sqrt (mul_nonneg x.2.1 (sub_nonneg.mpr x.2.2))
+  Real.sq_sqrt (mul_nonneg x.property.1 (sub_nonneg.mpr x.property.2))
 
 /-- Uniform upper bound $\sigma(x) \le 1 / 2$ on `unitInterval`. -/
 theorem jacobiWeight_le_half (x : unitInterval) : jacobiWeight x ≤ 1 / 2 := by
@@ -81,7 +87,8 @@ theorem jacobiWeight_le_half (x : unitInterval) : jacobiWeight x ≤ 1 / 2 := by
 @[simp, grind =]
 theorem jacobiWeight_eq_zero_iff (x : unitInterval) :
     jacobiWeight x = 0 ↔ (x : ℝ) = 0 ∨ (x : ℝ) = 1 := by
-  rw [jacobiWeight_def, Real.sqrt_eq_zero (mul_nonneg x.2.1 (sub_nonneg.mpr x.2.2)), mul_eq_zero,
+  rw [jacobiWeight_def, Real.sqrt_eq_zero (mul_nonneg x.property.1
+      (sub_nonneg.mpr x.property.2)), mul_eq_zero,
     sub_eq_zero]
   exact or_congr_right eq_comm
 
@@ -91,7 +98,7 @@ theorem jacobiWeight_pos_iff (x : unitInterval) :
   rw [lt_iff_le_and_ne, ne_comm, Ne, jacobiWeight_eq_zero_iff]
   refine ⟨fun ⟨_, hne⟩ ↦ ?_, fun ⟨hx0, hx1⟩ ↦ ⟨jacobiWeight_nonneg x, ?_⟩⟩
   · push Not at hne
-    exact ⟨lt_of_le_of_ne x.2.1 hne.1.symm, lt_of_le_of_ne x.2.2 hne.2⟩
+    exact ⟨lt_of_le_of_ne x.property.1 hne.1.symm, lt_of_le_of_ne x.property.2 hne.2⟩
   · rintro (h0 | h1) <;> linarith
 
 /-- Strict positivity of $\sigma(x)$ on the open interval $(0, 1)$. -/
@@ -107,13 +114,15 @@ theorem continuous_jacobiWeight : Continuous jacobiWeight := by
 
 /-- Contraction $y \mapsto a y$ of `unitInterval` toward $0$ for $a \in [0, 1]$. -/
 def scaleLeft (a : ℝ) (ha0 : 0 ≤ a) (ha1 : a ≤ 1) : C(unitInterval, unitInterval) :=
-  ⟨fun y ↦ ⟨a * (y : ℝ), ⟨mul_nonneg ha0 y.2.1, (mul_le_of_le_one_right ha0 y.2.2).trans ha1⟩⟩,
+  ⟨fun y ↦ ⟨a * (y : ℝ), ⟨mul_nonneg ha0 y.property.1,
+      (mul_le_of_le_one_right ha0 y.property.2).trans ha1⟩⟩,
     by fun_prop⟩
 
 /-- Explicit unfolding of `unitInterval.scaleLeft`. -/
 lemma scaleLeft_def (a : ℝ) (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
     scaleLeft a ha0 ha1 =
-      ⟨fun y ↦ ⟨a * (y : ℝ), ⟨mul_nonneg ha0 y.2.1, (mul_le_of_le_one_right ha0 y.2.2).trans ha1⟩⟩,
+      ⟨fun y ↦ ⟨a * (y : ℝ), ⟨mul_nonneg ha0 y.property.1,
+          (mul_le_of_le_one_right ha0 y.property.2).trans ha1⟩⟩,
         by fun_prop⟩ := by rfl
 
 @[simp, grind =]
@@ -235,7 +244,7 @@ theorem ditzianTotikModulus_add_le (φ : unitInterval → ℝ) (f g : C(unitInte
         (f + g) ⟨(x : ℝ) - h * φ x, hx2⟩ =
         (f ⟨(x : ℝ) + h * φ x, hx1⟩ - 2 * f x + f ⟨(x : ℝ) - h * φ x, hx2⟩) +
           (g ⟨(x : ℝ) + h * φ x, hx1⟩ - 2 * g x + g ⟨(x : ℝ) - h * φ x, hx2⟩) := by
-      simp only [ContinuousMap.add_apply]; ring
+      simp only [add_apply]; ring
     rw [hsplit]
     exact (abs_add_le _ _).trans (add_le_add
       (abs_centeredSecondDiff_le_ditzianTotikModulus φ f hh.le hle x hx1 hx2)
@@ -252,7 +261,7 @@ theorem ditzianTotikModulus_smul (φ : unitInterval → ℝ) (c : ℝ) (f : C(un
     · have hsc : (a • g) ⟨(x : ℝ) + h * φ x, hx1⟩ - 2 * (a • g) x +
           (a • g) ⟨(x : ℝ) - h * φ x, hx2⟩ =
           a * (g ⟨(x : ℝ) + h * φ x, hx1⟩ - 2 * g x + g ⟨(x : ℝ) - h * φ x, hx2⟩) := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul]; ring
+        simp only [smul_apply, smul_eq_mul]; ring
       rw [hsc, abs_mul]
       exact mul_le_mul_of_nonneg_left
         (abs_centeredSecondDiff_le_ditzianTotikModulus φ g hh.le hle' x hx1 hx2) (abs_nonneg a)
@@ -284,7 +293,7 @@ theorem ditzianTotikModulus_add_affine (φ : unitInterval → ℝ) (f : C(unitIn
         (f + ell) ⟨(x : ℝ) - h * φ x, hx2⟩ =
         f ⟨(x : ℝ) + h * φ x, hx1⟩ - 2 * f x + f ⟨(x : ℝ) - h * φ x, hx2⟩ := by
     intro h x hx1 hx2
-    simp only [ell, ContinuousMap.add_apply, ContinuousMap.coe_mk]; ring
+    simp only [ell, add_apply, ContinuousMap.coe_mk]; ring
   simp only [ditzianTotikModulus_def]
   congr 2; ext r
   constructor <;> rintro ⟨h, x, hx1, hx2, hh, hle, rfl⟩
@@ -434,7 +443,7 @@ theorem ditzianTotikModulus_jacobiWeight_comp_scaleLeft_le (f : C(unitInterval, 
           simp only [y, unitInterval.coe_scaleLeft_apply]
           have h1mx : 1 - (x : ℝ) ≤ 1 - a * (x : ℝ) := by nlinarith [hx_int.1, ha1]
           have hfac : 0 ≤ a ^ 2 * h ^ 2 * (x : ℝ) :=
-            mul_nonneg (mul_nonneg (sq_nonneg a) (sq_nonneg h)) x.2.1
+            mul_nonneg (mul_nonneg (sq_nonneg a) (sq_nonneg h)) x.property.1
           nlinarith
         have hle1 : h' * unitInterval.jacobiWeight y ≤
             h * Real.sqrt a * unitInterval.jacobiWeight y :=
@@ -641,9 +650,9 @@ private lemma apply_eq_eval_zero_of_fix_one_id (L : C(unitInterval, ℝ) →ₚ[
       rw [mul_one, mul_one]
       by_cases ht : (t : ℝ) < δ
       · have hd : dist t (0 : unitInterval) < δ := by
-          simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.2.1] using ht
+          simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.property.1] using ht
         have hlt : |g t - g 0| < ε := by simpa [Real.dist_eq] using hδ hd
-        linarith [mul_nonneg hK0 t.2.1]
+        linarith [mul_nonneg hK0 t.property.1]
       · have ht_ge : δ ≤ (t : ℝ) := not_lt.mp ht
         have h1_le : 1 ≤ (t : ℝ) / δ := (one_le_div hδ_pos).mpr ht_ge
         have hg_le : |g t - g 0| ≤ 2 * ‖g‖ :=
@@ -741,8 +750,8 @@ private lemma chord_barrier_le {φ : unitInterval → ℝ}
   have hD_cont : Continuous D := by dsimp [D, ell]; fun_prop
   let S : Set unitInterval := {t : unitInterval | (t₁ : ℝ) ≤ t ∧ (t : ℝ) ≤ t₂}
   have hS_comp : IsCompact S :=
-    (isClosed_le continuous_const continuous_subtype_val).inter
-      (isClosed_le continuous_subtype_val continuous_const) |>.isCompact
+    (isClosed_le continuous_const continuous_subtypeVal).inter
+      (isClosed_le continuous_subtypeVal continuous_const) |>.isCompact
   obtain ⟨x_star, hx_star_mem, hx_star_max⟩ :=
     hS_comp.exists_isMaxOn ⟨x, ht₁.le, ht₂.le⟩ hD_cont.continuousOn
   have hDt₁ : D t₁ = -M := by
@@ -761,8 +770,8 @@ private lemma chord_barrier_le {φ : unitInterval → ℝ}
     have hx_lt_t₂ : (x_star : ℝ) < t₂ := lt_of_le_of_ne hx_star_mem.2 fun heq ↦ by
       have : x_star = t₂ := Subtype.ext heq
       linarith [hDt₂, this ▸ hpos]
-    have hx_pos : 0 < (x_star : ℝ) := lt_of_le_of_lt t₁.2.1 hx_gt_t₁
-    have hx_lt1 : (x_star : ℝ) < 1 := lt_of_lt_of_le hx_lt_t₂ t₂.2.2
+    have hx_pos : 0 < (x_star : ℝ) := lt_of_le_of_lt t₁.property.1 hx_gt_t₁
+    have hx_lt1 : (x_star : ℝ) < 1 := lt_of_lt_of_le hx_lt_t₂ t₂.property.2
     have hφx : 0 < φ x_star := hφ_pos x_star hx_pos hx_lt1
     let d_end : ℝ := min ((x_star : ℝ) - t₁) ((t₂ : ℝ) - x_star)
     have hd_end_pos : 0 < d_end := lt_min (sub_pos.mpr hx_gt_t₁) (sub_pos.mpr hx_lt_t₂)
@@ -772,9 +781,9 @@ private lemma chord_barrier_le {φ : unitInterval → ℝ}
     have hu_le_right : u ≤ (t₂ : ℝ) - x_star := (min_le_left _ _).trans (min_le_right _ _)
     have hu_le_hφ : u ≤ h * φ x_star := min_le_right _ _
     have hx_add_mem : (x_star : ℝ) + u ∈ unitInterval :=
-      ⟨by linarith [hx_pos, hu_pos], by linarith [t₂.2.2, hu_le_right]⟩
+      ⟨by linarith [hx_pos, hu_pos], by linarith [t₂.property.2, hu_le_right]⟩
     have hx_sub_mem : (x_star : ℝ) - u ∈ unitInterval :=
-      ⟨by linarith [t₁.2.1, hu_le_left], by linarith [hx_lt1, hu_pos]⟩
+      ⟨by linarith [t₁.property.1, hu_le_left], by linarith [hx_lt1, hu_pos]⟩
     let p_add : unitInterval := ⟨(x_star : ℝ) + u, hx_add_mem⟩
     let p_sub : unitInterval := ⟨(x_star : ℝ) - u, hx_sub_mem⟩
     have hp_add_S : p_add ∈ S := ⟨by dsimp [p_add]; linarith, by dsimp [p_add]; linarith⟩
@@ -844,7 +853,7 @@ theorem abs_apply_sub_le_ditzianTotikModulus_of_barrier (L : C(unitInterval, ℝ
     (f : C(unitInterval, ℝ)) {h : ℝ} (hh : 0 < h) :
     |L f - f x| ≤
       (1 + (L ψ - ψ x) / h ^ 2) * ContinuousMap.ditzianTotikModulus φ f h := by
-  rcases eq_or_lt_of_le x.2.1 with hx0 | hx0
+  rcases eq_or_lt_of_le x.property.1 with hx0 | hx0
   · have hx_eq : x = 0 := Subtype.ext hx0.symm
     subst hx_eq
     have hid0 : L (ContinuousMap.restrict unitInterval (.id ℝ)) = 0 := by simpa using hid
@@ -852,7 +861,7 @@ theorem abs_apply_sub_le_ditzianTotikModulus_of_barrier (L : C(unitInterval, ℝ
       apply_eq_eval_zero_of_fix_one_id L h1 hid0 ψ]
     simp only [sub_self, abs_zero, zero_div, add_zero, one_mul]
     exact ContinuousMap.ditzianTotikModulus_nonneg φ f h
-  · rcases eq_or_lt_of_le x.2.2 with hx1 | hx1
+  · rcases eq_or_lt_of_le x.property.2 with hx1 | hx1
     · have hx_eq : x = 1 := Subtype.ext hx1
       subst hx_eq
       have hid1 : L (ContinuousMap.restrict unitInterval (.id ℝ)) = 1 := by simpa using hid
@@ -865,7 +874,7 @@ theorem abs_apply_sub_le_ditzianTotikModulus_of_barrier (L : C(unitInterval, ℝ
             (1 + (L ψ - ψ x) / h ^ 2) * ContinuousMap.ditzianTotikModulus φ g h by
         have hpos := hone_side f
         have hneg := hone_side (-f)
-        rw [map_neg, ContinuousMap.neg_apply, ContinuousMap.ditzianTotikModulus_neg] at hneg
+        rw [map_neg, neg_apply, ContinuousMap.ditzianTotikModulus_neg] at hneg
         exact abs_le.mpr ⟨by linarith, hpos⟩
       intro g
       let W : ℝ := ContinuousMap.ditzianTotikModulus φ g h
@@ -930,7 +939,7 @@ theorem abs_apply_sub_le_secondModulusOfContinuity (L : C(unitInterval, ℝ) →
   have hb := abs_apply_sub_le_ditzianTotikModulus_of_barrier L h1 hid
     (φ := fun _ ↦ 1) (fun _ _ _ ↦ one_pos) (ψ := ψ)
     (fun y u hu1 hu2 _ _ _ ↦ by
-      simp only [ψ, τ, ContinuousMap.smul_apply, ContinuousMap.pow_apply,
+      simp only [ψ, τ, smul_apply, pow_apply,
         ContinuousMap.restrict_apply, ContinuousMap.id_apply, smul_eq_mul, one_pow, div_one]
       linarith [show (1 / 2 : ℝ) * ((y : ℝ) + u) ^ 2 - 2 * ((1 / 2 : ℝ) * (y : ℝ) ^ 2) +
         (1 / 2 : ℝ) * ((y : ℝ) - u) ^ 2 = u ^ 2 by ring]) f hh
@@ -996,7 +1005,7 @@ theorem bernsteinPosLinearMap_id {m : ℕ} (hm : m ≠ 0) :
   ext x
   have hc := bernsteinPosLinearMap_centralMoment_one hm x
   rw [PositiveLinearMap.centralMoment_one, bernsteinPosLinearMap_one,
-    ContinuousMap.one_apply, mul_one, sub_eq_zero] at hc
+    one_apply, mul_one, sub_eq_zero] at hc
   exact hc
 
 private noncomputable def evalBernsteinFunctional (m : ℕ) (x : unitInterval) :
@@ -1056,12 +1065,12 @@ theorem bernsteinPosLinearMap_shannonEntropyUnitInterval_sub_le {m : ℕ} (hm : 
       ContinuousMap.shannonEntropyUnitInterval x ≤ 1 / (m : ℝ) := by
   have hm0 : m ≠ 0 := by omega
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (by omega)
-  rcases eq_or_lt_of_le x.2.1 with hx0 | hx0
+  rcases eq_or_lt_of_le x.property.1 with hx0 | hx0
   · have hx_eq : x = 0 := Subtype.ext hx0.symm
     subst hx_eq
     rw [bernsteinPosLinearMap_apply_zero, sub_self]
     positivity
-  · rcases eq_or_lt_of_le x.2.2 with hx1 | hx1
+  · rcases eq_or_lt_of_le x.property.2 with hx1 | hx1
     · have hx_eq : x = 1 := Subtype.ext hx1
       subst hx_eq
       rw [bernsteinPosLinearMap_apply_one hm0, sub_self]
@@ -1074,7 +1083,7 @@ theorem bernsteinPosLinearMap_shannonEntropyUnitInterval_sub_le {m : ℕ} (hm : 
         refine ContinuousMap.le_def.mpr fun t ↦ ?_
         change Φ t - Φ x * 1 - c * ((t : ℝ) - x) ≤
           (1 / ((x : ℝ) * (1 - x))) * ((t : ℝ) - x) ^ 2
-        rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+        rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
         · have ht_eq : t = 0 := Subtype.ext ht0.symm
           subst ht_eq
           have hΦ0 : Φ 0 = 0 := ContinuousMap.shannonEntropyUnitInterval_zero
@@ -1090,7 +1099,7 @@ theorem bernsteinPosLinearMap_shannonEntropyUnitInterval_sub_le {m : ℕ} (hm : 
           have : (x : ℝ) ≠ 0 := hx0.ne'
           have : 1 - (x : ℝ) ≠ 0 := h1mx.ne'
           field_simp; ring
-        · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+        · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
           · have ht_eq : t = 1 := Subtype.ext ht1
             subst ht_eq
             have hΦ1 : Φ 1 = 0 := ContinuousMap.shannonEntropyUnitInterval_one
@@ -1134,8 +1143,8 @@ theorem bernsteinPosLinearMap_shannonEntropyUnitInterval_sub_le {m : ℕ} (hm : 
       have hd2 : bernsteinPosLinearMap m (d ^ 2) x = (x : ℝ) * (1 - x) / m := by
         simpa [d, PositiveLinearMap.centralMoment_def] using
           bernsteinPosLinearMap_centralMoment_two hm0 x
-      simp only [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        bernsteinPosLinearMap_one, ContinuousMap.one_apply, smul_eq_mul, mul_one, hd0,
+      simp only [map_sub, map_smul, sub_apply, smul_apply,
+        bernsteinPosLinearMap_one, one_apply, smul_eq_mul, mul_one, hd0,
         mul_zero, sub_zero, hd2] at hmon
       refine hmon.trans_eq ?_
       have : (x : ℝ) * (1 - x) ≠ 0 := (mul_pos hx0 h1mx).ne'
@@ -1153,7 +1162,7 @@ theorem norm_bernsteinPosLinearMap_sub_le_two_mul_ditzianTotikModulus {m : ℕ} 
   have hh_pos : 0 < h := one_div_pos.mpr (Real.sqrt_pos.mpr hm_pos)
   refine (ContinuousMap.norm_le _ (mul_nonneg zero_le_two
     (ContinuousMap.ditzianTotikModulus_nonneg _ f h))).mpr fun x ↦ ?_
-  rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+  rw [sub_apply, Real.norm_eq_abs]
   have hb := PositiveLinearMap.abs_apply_sub_le_ditzianTotikModulus_jacobiWeight
     (evalBernsteinFunctional m x) (x := x) (by simp)
     (by simp [bernsteinPosLinearMap_id hm0]) f hh_pos

@@ -301,8 +301,8 @@ theorem hardyBradleyConst_inv_weights {p q : ℝ} (hp : 1 < p) (h ω : ℝ → �
     hardyBradleyConst p q (fun t ↦ h t⁻¹ * ENNReal.ofReal (t⁻¹ ^ 2))
       (fun t ↦ ω t⁻¹ * ENNReal.ofReal (t ^ (2 * (p - 1)))) = conjHardyBradleyConst p q h ω := by
   have hp1 := sub_pos.mpr hp
-  let e : Ioi (0 : ℝ) ≃ Ioi (0 : ℝ) := ⟨fun t ↦ ⟨t.1⁻¹, inv_pos.mpr t.2⟩,
-    fun t ↦ ⟨t.1⁻¹, inv_pos.mpr t.2⟩, fun _ ↦ Subtype.ext (inv_inv _),
+  let e : Ioi (0 : ℝ) ≃ Ioi (0 : ℝ) := ⟨fun t ↦ ⟨t.val⁻¹, inv_pos.mpr t.property⟩,
+    fun t ↦ ⟨t.val⁻¹, inv_pos.mpr t.property⟩, fun _ ↦ Subtype.ext (inv_inv _),
     fun _ ↦ Subtype.ext (inv_inv _)⟩
   rw [hardyBradleyConst_def, conjHardyBradleyConst_def, ← e.iSup_comp]
   refine iSup_congr fun ⟨t, ht⟩ ↦ ?_; have ht' := inv_pos.mpr ht
@@ -585,7 +585,7 @@ private lemma ae_of_downward_closed {D : Set ℝ} (hDm : MeasurableSet D) (hDsub
     ∀ᵐ s ∂volume.restrict D, P s := by
   rw [ae_iff, Measure.restrict_apply' hDm]
   let M : Set ℝ := {s ∈ D | ∀ t ∈ D, t ≤ s}
-  refine measure_mono_null (t := M ∪ ⋃ r : {r : ℚ // (r : ℝ) ∈ D}, {s | ¬ P s} ∩ Ioo 0 (r.1 : ℝ))
+  refine measure_mono_null (t := M ∪ ⋃ r : {r : ℚ // (r : ℝ) ∈ D}, {s | ¬ P s} ∩ Ioo 0 (r.val : ℝ))
     (fun s ⟨hsP, hsD⟩ ↦ by
       by_cases hmax : ∀ t ∈ D, t ≤ s
       · exact Or.inl ⟨hsD, hmax⟩
@@ -596,7 +596,8 @@ private lemma ae_of_downward_closed {D : Set ℝ} (hDm : MeasurableSet D) (hDsub
     (measure_union_null ((Set.Subsingleton.countable fun _ (hx : _ ∈ M) _ (hy : _ ∈ M) ↦
       le_antisymm (hy.2 _ hx.1) (hx.2 _ hy.1)).measure_zero _)
       (measure_iUnion_null fun r ↦ by
-        have := hP r.1 r.2; rwa [ae_iff, Measure.restrict_apply' measurableSet_Ioo] at this))
+        have := hP r.val r.property; rwa [ae_iff,
+          Measure.restrict_apply' measurableSet_Ioo] at this))
 
 /-- When `hardyBradleyConst p q h ω < ⊤`, the outer weight `h` vanishes a.e. outside
 `{t > 0 | ∫⁻ s in (0, t), ω(s)^(-1/(p - 1)) < ⊤}`. -/

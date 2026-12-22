@@ -5,7 +5,12 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.LinearAlgebra.Matrix.Gram
+public import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+public import TauCeti.LinearAlgebra.Matrix.Gram.Completion
+public import TauCeti.LinearAlgebra.Matrix.Gram.ConstantOffDiagonal
+public import TauCeti.LinearAlgebra.Matrix.Gram.Powers
+public import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
+public import TauCeti.LinearAlgebra.Matrix.Gram.TightFrame
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -32,6 +37,11 @@ normal and the discrete Geometric Conservation Law (GCL) for closed oriented mov
   `EuclideanGeometry.sum_init_integratedPrismNormal_eq_zero`,
   `EuclideanGeometry.sum_integratedPrismNormal_three_add_vol_diff_eq_zero`,
   `EuclideanGeometry.moving_tetrahedron_gcl_closure`.
+
+## References
+
+* Lalla Btissam Drissi, El Hassan Saidi, Mosto Bousmina, Omar Fassi-Fehri, *Magnetic Skyrmions:
+  Theory and Applications*, arXiv:2207.02892 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

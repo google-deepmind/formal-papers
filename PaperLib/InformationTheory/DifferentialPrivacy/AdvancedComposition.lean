@@ -62,6 +62,12 @@ principles under standard Lean axioms:
   `InformationTheory.not_isApproxIndistinguishable_subsampled_lt`,
   `InformationTheory.kovCompositionEps_hundred_lt`,
   `InformationTheory.not_isApproxIndistinguishable_pi_randomizedResponseBool_zero_zero`.
+
+## References
+
+* Sayan Biswas, Mark Dras, Pedro Faustini, Natasha Fernandes, Annabelle McIver, et al.,
+  *Comparing privacy notions for protection against reconstruction attacks in machine learning*,
+  arXiv:2502.04045 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -972,7 +978,7 @@ private lemma pure_pi_hockey_and_tail {ι : Type*} [Fintype ι] [Nonempty ι]
           ≤ ∏ _i : ι, Real.exp (t ^ 2 * ε ^ 2 / 2) :=
         Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ hcoord_le i
       _ = (Real.exp (t ^ 2 * ε ^ 2 / 2)) ^ N := by simp [N]
-      _ = Real.exp (t ^ 2 * σ ^ 2 / 2) := by rw [← Real.exp_nat_mul, hσ_sq]; congr 1; ring
+      _ = Real.exp (t ^ 2 * σ ^ 2 / 2) := by rw [← exp_natCast_mul, hσ_sq]; congr 1; ring
   have htail : ∀ {s : ℝ}, 0 ≤ s →
       Pbar.real {y | μ₀ + s < L y} ≤ Real.exp (-s ^ 2 / (2 * σ ^ 2)) := by
     intro s hs

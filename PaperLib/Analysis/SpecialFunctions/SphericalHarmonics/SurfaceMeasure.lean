@@ -81,6 +81,8 @@ tesseral spherical harmonics.
   DOI: `10.1007/bfb0094775`.
 * T. Risbo, "Fourier transform summation of Legendre series and D-functions," *J. Geodesy*
   70(7):383–396, 1996. DOI: `10.1007/bf01090814`.
+* Chun Kit Hung, Shingyu Leung, *A Simple Embedding Method for Scalar Hyperbolic Conservation
+  Laws on Implicit Surfaces*, arXiv:2307.07151 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,8 +161,8 @@ private def polarConeJacobian (v : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :
 
 private lemma hasFDerivAt_polarConeFin2 (v : Fin 2 → ℝ) :
     HasFDerivAt polarConeFin2
-      (Matrix.toLin' (polarConeJacobian v)).toContinuousLinearMap v := by
-  set L := (Matrix.toLin' (polarConeJacobian v)).toContinuousLinearMap
+      (polarConeJacobian v).mulVecLin.toContinuousLinearMap v := by
+  set L := (polarConeJacobian v).mulVecLin.toContinuousLinearMap
   rw [show L = ContinuousLinearMap.pi fun i ↦ (ContinuousLinearMap.proj (R := ℝ) i).comp L from
     by ext w i; rfl, hasFDerivAt_pi]
   intro i
@@ -184,8 +186,8 @@ private lemma hasFDerivAt_polarConeFin2 (v : Fin 2 → ℝ) :
         ring)
 
 private lemma det_polarConeJacobian (v : Fin 2 → ℝ) :
-    ((Matrix.toLin' (polarConeJacobian v)).toContinuousLinearMap).det = v 0 := by
-  rw [LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin', Matrix.det_fin_two]
+    ((polarConeJacobian v).mulVecLin.toContinuousLinearMap).det = v 0 := by
+  rw [LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin, Matrix.det_fin_two]
   simp only [polarConeJacobian, Matrix.of_apply]
   linear_combination v 0 * Real.cos_sq_add_sin_sq (v 1)
 
@@ -249,7 +251,7 @@ private lemma range_circleParamSphere_open_compl_null :
     (volume : Measure E2).toSphere ((circleParamSphere '' Set.Ioo (-π) π)ᶜ) = 0 := by
   let slit : Set S1 := {x | (x : E2) 1 = 0}
   have hslit_meas : MeasurableSet slit := measurableSet_eq_fun
-    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 1).measurable.comp measurable_subtype_coe)
+    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 1).measurable.comp measurable_subtypeVal)
     measurable_const
   let K : Submodule ℝ E2 := LinearMap.ker (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).toLinearMap
   have hK0 : (volume : Measure E2) (K : Set E2) = 0 := Measure.addHaar_submodule _ _ fun htop ↦ by
@@ -272,7 +274,7 @@ theorem map_circleParamSphere_restrict_Ioc_eq_toSphere :
   have hψUm : MeasurableSet (circleParamSphere '' U) := by
     rw [circleParamSphere_image_open_eq]
     have hc (i : Fin 2) : Continuous (fun x : S1 ↦ (x : E2) i) :=
-      (PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) i).comp continuous_subtype_val
+      (PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) i).comp continuous_subtypeVal
     exact ((isOpen_lt continuous_const (hc 0)).union
       (isOpen_ne_fun (hc 1) continuous_const)).measurableSet
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
@@ -365,7 +367,7 @@ def circleArcClosed (a : ℝ) : Set S1 := {x | Real.cos a ≤ (x : E2) 0}
 /-- `circleArcClosed a` is a closed subset of $\mathbb{S}^1$. -/
 lemma isClosed_circleArcClosed (a : ℝ) : IsClosed (circleArcClosed a) :=
   isClosed_le continuous_const
-    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).comp continuous_subtype_val)
+    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).comp continuous_subtypeVal)
 
 /-- Open symmetric angular arc $\{x \in \mathbb{S}^1 : x_0 > \cos a\}$ ($|\theta| < a$). -/
 @[expose]
@@ -378,7 +380,7 @@ def circleArcOpen (a : ℝ) : Set S1 := {x | Real.cos a < (x : E2) 0}
 /-- `circleArcOpen a` is an open subset of $\mathbb{S}^1$. -/
 lemma isOpen_circleArcOpen (a : ℝ) : IsOpen (circleArcOpen a) :=
   isOpen_lt continuous_const
-    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).comp continuous_subtype_val)
+    ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).comp continuous_subtypeVal)
 
 /-- Angular characterization of `circleArcClosed a` for $0 \le a \le \pi$ and $|\theta| \le \pi$. -/
 theorem circleParamSphere_mem_circleArcClosed_iff {a θ : ℝ}
@@ -567,8 +569,8 @@ private def sphericalConeJacobian (v : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) �
 
 private lemma hasFDerivAt_sphericalConeFin3 (v : Fin 3 → ℝ) :
     HasFDerivAt sphericalConeFin3
-      (Matrix.toLin' (sphericalConeJacobian v)).toContinuousLinearMap v := by
-  set L := (Matrix.toLin' (sphericalConeJacobian v)).toContinuousLinearMap
+      (sphericalConeJacobian v).mulVecLin.toContinuousLinearMap v := by
+  set L := (sphericalConeJacobian v).mulVecLin.toContinuousLinearMap
   rw [show L = ContinuousLinearMap.pi fun i ↦ (ContinuousLinearMap.proj (R := ℝ) i).comp L from
     by ext w i; rfl, hasFDerivAt_pi]; intro i
   have hc (k : Fin 3) : HasFDerivAt (fun w : Fin 3 → ℝ ↦ w k)
@@ -597,9 +599,9 @@ private lemma hasFDerivAt_sphericalConeFin3 (v : Fin 3 → ℝ) :
         ring)
 
 private lemma det_sphericalConeJacobian (v : Fin 3 → ℝ) :
-    ((Matrix.toLin' (sphericalConeJacobian v)).toContinuousLinearMap).det =
+    ((sphericalConeJacobian v).mulVecLin.toContinuousLinearMap).det =
       v 0 ^ 2 * Real.cos (v 2) := by
-  rw [LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin', Matrix.det_fin_three]
+  rw [LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin, Matrix.det_fin_three]
   simp only [sphericalConeJacobian, Matrix.of_apply]
   linear_combination v 0 ^ 2 * Real.cos (v 2) * (Real.cos (v 2) ^ 2 + Real.sin (v 2) ^ 2) *
     Real.cos_sq_add_sin_sq (v 1) + v 0 ^ 2 * Real.cos (v 2) * Real.cos_sq_add_sin_sq (v 2)
@@ -676,7 +678,7 @@ private lemma range_sphereParamSphere_open_compl_null :
       (Set.Ioo (-π) π ×ˢ Set.Ioo (-π / 2) (π / 2)))ᶜ) = 0 := by
   let slit : Set S2 := {x | (x : E3) 1 = 0}
   have hslit_meas : MeasurableSet slit := measurableSet_eq_fun
-    ((PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) 1).measurable.comp measurable_subtype_coe)
+    ((PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) 1).measurable.comp measurable_subtypeVal)
     measurable_const
   let K : Submodule ℝ E3 := LinearMap.ker (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)).toLinearMap
   have hK0 : (volume : Measure E3) (K : Set E3) = 0 := Measure.addHaar_submodule _ _ fun htop ↦ by
@@ -701,7 +703,7 @@ theorem map_sphereParamSphere_eq_toSphere :
   have hψUm : MeasurableSet (ψ '' U) := by
     rw [sphereParamSphere_image_open_eq]
     have hc (i : Fin 3) : Continuous (fun x : S2 ↦ (x : E3) i) :=
-      (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).comp continuous_subtype_val
+      (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).comp continuous_subtypeVal
     exact ((isOpen_lt continuous_const (hc 0)).union
       (isOpen_ne_fun (hc 1) continuous_const)).measurableSet
   ext A hA
@@ -819,8 +821,8 @@ theorem integral_toSphere_fin_three_mul_eq_sphericalInnerReal {f g : E3 → ℝ}
       sphericalInnerReal (fun θ ψ ↦ f (sphereParam θ (π / 2 - ψ)))
         (fun θ ψ ↦ g (sphereParam θ (π / 2 - ψ))) := by
   rw [integral_toSphere_fin_three_real (f := fun y : E3 ↦ f y * g y)
-    (((hf.comp continuous_subtype_val).mul
-      (hg.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+    (((hf.comp continuous_subtypeVal).mul
+      (hg.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)), sphericalInnerReal_def]
   have hazim (φ : ℝ) : ∫ θ in (-π)..π, f (sphereParam θ φ) * g (sphereParam θ φ) =
       ∫ θ in (0 : ℝ)..(2 * π), f (sphereParam θ φ) * g (sphereParam θ φ) := by
@@ -850,7 +852,7 @@ def sphereBoxOpen (a b : ℝ) : Set S2 :=
 /-- `sphereBoxOpen a b` is an open subset of $\mathbb{S}^2$. -/
 lemma isOpen_sphereBoxOpen (a b : ℝ) : IsOpen (sphereBoxOpen a b) := by
   have hc (i : Fin 3) : Continuous (fun x : S2 ↦ (x : E3) i) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).comp continuous_subtype_val
+    (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).comp continuous_subtypeVal
   exact (isOpen_lt (hc 2).abs continuous_const).inter
     (isOpen_lt (continuous_const.mul (((hc 0).pow 2).add ((hc 1).pow 2)).sqrt) (hc 0))
 

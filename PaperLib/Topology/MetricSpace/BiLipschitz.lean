@@ -328,8 +328,8 @@ variable {K K₁ K₂ : ℝ≥0} {f : α → β} {s : Set α}
 `nndist x y ≤ K * nndist (f x) (f y)` for all `x, y ∈ s`. -/
 theorem antilipschitzOnWith_iff_le_mul_nndist :
     AntilipschitzOnWith K f s ↔
-      ∀ x ∈ s, ∀ y ∈ s, nndist x y ≤ K * nndist (f x) (f y) := by
-  simp only [AntilipschitzOnWith, edist_nndist]
+      ∀ x ∈ s, ∀ y ∈ s, nnDist x y ≤ K * nnDist (f x) (f y) := by
+  simp only [AntilipschitzOnWith, eDist_nnDist]
   norm_cast
 
 /-- On pseudometric spaces, `AntilipschitzOnWith K f s` is equivalent to the `dist` inequality
@@ -337,7 +337,7 @@ theorem antilipschitzOnWith_iff_le_mul_nndist :
 theorem antilipschitzOnWith_iff_le_mul_dist :
     AntilipschitzOnWith K f s ↔
       ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ K * dist (f x) (f y) := by
-  simp only [antilipschitzOnWith_iff_le_mul_nndist, dist_nndist]
+  simp only [antilipschitzOnWith_iff_le_mul_nndist, dist_nnDist]
   norm_cast
 
 /-- Pointwise `dist` lower bound extracted from `AntilipschitzOnWith`. -/

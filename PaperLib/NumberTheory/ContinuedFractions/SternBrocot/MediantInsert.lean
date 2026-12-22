@@ -61,6 +61,8 @@ sequences $\mathcal{F}(n)$ on $[0, 1]$ directly on `List ℚ` and `ℕ`:
   European J. Combin. (2010), DOI `10.1016/j.ejc.2010.04.002`.
 - S. Northshield, *Stern's Diatomic Sequence 0, 1, 1, 2, 1, 3, 2, 3, 1, 4, ...*,
   Amer. Math. Monthly (2010), DOI `10.4169/000298910x496714`.
+* Charles Alba, Nathan Hill, *The Farey Sequence, Stern-Brocot Tree and Euclid's Theorem*,
+  arXiv:2011.06318 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

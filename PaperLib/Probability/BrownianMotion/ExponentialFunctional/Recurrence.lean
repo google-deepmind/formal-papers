@@ -57,6 +57,12 @@ Rather than requiring continuous-semimartingale stochastic localization, the pro
   `ProbabilityTheory.IsBrownianReal.negMomentExpBrownianFunctional_add_one`,
   `ProbabilityTheory.IsBrownianReal.neg_moment_recurrence_expBrownianFunctional`,
   `ProbabilityTheory.IsBrownianReal.contDiffOn_negMomentExpBrownianFunctional`.
+
+## References
+
+* Jared C. Bronski, Lingyun Ding, Richard M. McLaughlin, *Correlation function of a random
+  scalar field evolving with a rapidly fluctuating Gaussian process*, arXiv:2202.11223 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

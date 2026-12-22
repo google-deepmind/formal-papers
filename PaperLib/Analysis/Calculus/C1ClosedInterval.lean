@@ -49,6 +49,11 @@ and concrete examples on `[0, 1]`.
 * `Calculus.unitConstOne`, `Calculus.unitIdentity`, `Calculus.weightedUnitIdentity`,
   `Calculus.not_exists_c1IccMap_abs_sub_half`: concrete examples on `[0, 1]`, including that
   `t ↦ |t - 1 / 2|` does not lift to `C1IccMap 0 1 zero_lt_one ℝ`.
+
+## References
+
+* Nicola Fabiano, Zouaoui Bekri, *A Restatement of Fixed Point Existence: From Banach to Singh
+  Contractions*, arXiv:2607.01261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +197,7 @@ theorem derivMap_ofContDiffOn_apply {f : ℝ → F}
 /-- At interior points `t.1 ∈ Set.Ioo a b`, the derivative map of `ofContDiffOn` agrees with
 the ordinary derivative `deriv f t`. -/
 theorem derivMap_ofContDiffOn_of_mem_Ioo {f : ℝ → F}
-    (hf : ContDiffOn ℝ 1 f (Set.Icc a b)) {t : Set.Icc a b} (ht : t.1 ∈ Set.Ioo a b) :
+    (hf : ContDiffOn ℝ 1 f (Set.Icc a b)) {t : Set.Icc a b} (ht : t.val ∈ Set.Ioo a b) :
     (ofContDiffOn hab hf).derivMap t = deriv f t := by
   rw [derivMap_ofContDiffOn_apply, derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
 
@@ -441,27 +446,27 @@ theorem extend_smul (c : ℝ) (f : C1IccMap a b hab F) (s : ℝ) :
 
 @[simp]
 theorem derivExtend_zero (s : ℝ) : (0 : C1IccMap a b hab F).derivExtend s = 0 := by
-  rw [derivExtend_def, derivMap_zero, ContinuousMap.zero_apply]
+  rw [derivExtend_def, derivMap_zero, _root_.zero_apply]
 
 @[simp]
 theorem derivExtend_add (f g : C1IccMap a b hab F) (s : ℝ) :
     (f + g).derivExtend s = f.derivExtend s + g.derivExtend s := by
-  rw [derivExtend_def, derivExtend_def, derivExtend_def, derivMap_add, ContinuousMap.add_apply]
+  rw [derivExtend_def, derivExtend_def, derivExtend_def, derivMap_add, _root_.add_apply]
 
 @[simp]
 theorem derivExtend_neg (f : C1IccMap a b hab F) (s : ℝ) :
     (-f).derivExtend s = -f.derivExtend s := by
-  rw [derivExtend_def, derivExtend_def, derivMap_neg, ContinuousMap.neg_apply]
+  rw [derivExtend_def, derivExtend_def, derivMap_neg, _root_.neg_apply]
 
 @[simp]
 theorem derivExtend_sub (f g : C1IccMap a b hab F) (s : ℝ) :
     (f - g).derivExtend s = f.derivExtend s - g.derivExtend s := by
-  rw [derivExtend_def, derivExtend_def, derivExtend_def, derivMap_sub, ContinuousMap.sub_apply]
+  rw [derivExtend_def, derivExtend_def, derivExtend_def, derivMap_sub, _root_.sub_apply]
 
 @[simp]
 theorem derivExtend_smul (c : ℝ) (f : C1IccMap a b hab F) (s : ℝ) :
     (c • f).derivExtend s = c • f.derivExtend s := by
-  rw [derivExtend_def, derivExtend_def, derivMap_smul, ContinuousMap.smul_apply]
+  rw [derivExtend_def, derivExtend_def, derivMap_smul, _root_.smul_apply]
 
 /-- Constant map `t ↦ c` on `Set.Icc a b` as a `C1IccMap`, with zero derivative. -/
 def const {a b : ℝ} {hab : a < b} (c : F) : C1IccMap a b hab F where
@@ -492,7 +497,7 @@ theorem extend_const (c : F) (s : ℝ) : (const (hab := hab) c).extend s = c := 
 
 @[simp]
 theorem derivExtend_const (c : F) (s : ℝ) : (const (hab := hab) c).derivExtend s = 0 := by
-  rw [derivExtend_def, derivMap_const, ContinuousMap.zero_apply]
+  rw [derivExtend_def, derivMap_const, _root_.zero_apply]
 
 end Algebra
 
@@ -1005,7 +1010,7 @@ def unitIdentity : C1IccMap 0 1 zero_lt_one ℝ :=
     fun _ _ ↦ hasDerivAt_id _
 
 @[simp]
-theorem unitIdentity_apply (t : Set.Icc (0 : ℝ) 1) : unitIdentity t = t.1 := by
+theorem unitIdentity_apply (t : Set.Icc (0 : ℝ) 1) : unitIdentity t = t.val := by
   rw [unitIdentity, C1IccMap.mkOfInterior_apply]
   rfl
 
@@ -1020,7 +1025,7 @@ private lemma norm_unitIdentity_toContinuousMap : ‖unitIdentity.toContinuousMa
   refine le_antisymm ?_ ?_
   · rw [ContinuousMap.norm_le_of_nonempty]
     intro t
-    change |t.1| ≤ 1
+    change |t.val| ≤ 1
     rw [abs_of_nonneg t.property.1]
     exact t.property.2
   · exact (ContinuousMap.norm_coe_le_norm unitIdentity.toContinuousMap
@@ -1054,7 +1059,7 @@ theorem norm_weightedUnitIdentity : ‖weightedUnitIdentity‖ = 3 := by
 /-- The continuous function `t ↦ |t - 1 / 2|` on `[0, 1]` is not differentiable at `1 / 2` and
 therefore cannot be lifted to `C1IccMap 0 1 zero_lt_one ℝ`. -/
 theorem not_exists_c1IccMap_abs_sub_half :
-    ¬ ∃ f : C1IccMap 0 1 zero_lt_one ℝ, ∀ t : Set.Icc (0 : ℝ) 1, f t = |t.1 - 1 / 2| := by
+    ¬ ∃ f : C1IccMap 0 1 zero_lt_one ℝ, ∀ t : Set.Icc (0 : ℝ) 1, f t = |t.val - 1 / 2| := by
   rintro ⟨f, hf⟩
   have hx : (1 / 2 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := by norm_num
   have hdiff_ext : DifferentiableAt ℝ f.extend (1 / 2) :=

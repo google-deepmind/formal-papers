@@ -2,13 +2,13 @@ module
 
 public import PaperLib.Analysis.Sobolev.LipschitzGaussGreen.Basic
 
-import PaperLib.Analysis.Sobolev.Hardy.Radial
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Measurability
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Euclidean.Volume.Polar
+import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 
 /-!
 # Gauss–Green Divergence Inequalities, Exact Ball Identities, and Global `C¹` Radial Fields
@@ -47,6 +47,11 @@ divergence bounds for radial vector fields on `ℝ^d`:
   `TauCeti.radialVectorField_of_ne_zero`, `TauCeti.norm_radialVectorField`,
   `TauCeti.contDiff_radialVectorField`, `TauCeti.trace_fderiv_radialVectorField`,
   `MeasureTheory.IsBoundedLipschitzDomain.integral_radial_divergence_le_euclideanSurfaceMeasure`.
+
+## References
+
+* Matthias Rambausek, Joachim Schöberl, *Curing spurious magneto-mechanical coupling in soft
+  non-magnetic materials*, arXiv:2209.15349 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,19 +185,6 @@ private lemma trace_fderiv_conj_linearIsometryEquiv_euc {F G : Type*}
   change ⟪e (b i), e ((fderiv ℝ f (e.symm w)) (e.symm (e (b i))))⟫_ℝ = _
   rw [e.symm_apply_apply, e.inner_map_map]
 
-private lemma measurePreserving_euclideanHausdorffMeasure_of_linearIsometryEquiv
-    {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [MeasurableSpace F] [BorelSpace F] (k : ℕ) (e : E ≃ₗᵢ[ℝ] F) :
-    MeasurePreserving e μHE[k] μHE[k] where
-  measurable := e.continuous.measurable
-  map_eq := by
-    ext s hs
-    have hpre : e ⁻¹' s = e.symm '' s := by ext x; simp [e.symm_apply_eq]
-    rw [Measure.map_apply e.continuous.measurable hs, hpre]
-    simpa using e.symm.isometry.euclideanHausdorffMeasure_image (d := k) (s := s)
-
 /-- **Euclidean Gauss–Green divergence inequality (absolute-value form).** For every bounded
 Lipschitz domain `Ω ⊆ ℝ^d` and every `C¹` vector field `φ : ℝ^d → ℝ^d`,
 `|∫ x in Ω, tr(Dφ x)| ≤ ∫ y in frontier Ω, ‖φ y‖ ∂μHE[d - 1]`. -/
@@ -224,7 +216,7 @@ theorem IsBoundedLipschitzDomain.abs_integral_trace_fderiv_le_frontier {d : ℕ}
       ∫ w in frontier (e '' Ω), ‖ψ w‖ ∂μHE[finrank ℝ Y - 1] := by
     have himg : frontier (e '' Ω) = me '' frontier Ω := (e.toHomeomorph.image_frontier Ω).symm
     have hmp : MeasurePreserving me μHE[d - 1] μHE[d - 1] :=
-      measurePreserving_euclideanHausdorffMeasure_of_linearIsometryEquiv (d - 1) e
+      e.toIsometryEquiv.measurePreserving_euclideanHausdorffMeasure (d - 1)
     rw [hdim, himg, hmp.setIntegral_image_emb me.measurableEmbedding]
     refine setIntegral_congr_fun isClosed_frontier.measurableSet fun x _ ↦ ?_
     change ‖φ x‖ = ‖ψ (e x)‖; simp [ψ, e.norm_map, e.symm_apply_apply]
@@ -264,392 +256,6 @@ namespace TauCeti
 
 section BallGaussGreen
 
-private lemma continuous_trace_fderiv_ball {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    {ψ : F → F} (hψ : ContDiff ℝ 1 ψ) :
-    Continuous (fun x ↦ LinearMap.trace ℝ F (fderiv ℝ ψ x : F →ₗ[ℝ] F)) := by
-  simp_rw [fun x ↦
-    LinearMap.trace_eq_sum_inner (fderiv ℝ ψ x : F →ₗ[ℝ] F) (stdOrthonormalBasis ℝ F)]
-  exact continuous_finsetSum _ fun i _ ↦
-    continuous_const.inner ((hψ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-
-private lemma trace_smulRight {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] (α : E →L[ℝ] ℝ) (v : E) :
-    LinearMap.trace ℝ E ((α.smulRight v : E →L[ℝ] E) : E →ₗ[ℝ] E) = α v := by
-  let b := stdOrthonormalBasis ℝ E
-  rw [LinearMap.trace_eq_sum_inner _ b]
-  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.smulRight_apply,
-    real_inner_smul_right]
-  have hsum : ∑ i, α (b i) * ⟪b i, v⟫_ℝ = α (∑ i, ⟪b i, v⟫_ℝ • b i) := by
-    rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
-  rw [hsum, b.sum_repr']
-
-private lemma hasFDerivAt_norm_of_ne_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {x : E} (hx : x ≠ 0) : HasFDerivAt norm (‖x‖⁻¹ • innerSL ℝ x) x := by
-  have hsq : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hx)
-  have h1 := ((hasDerivAt_id (‖x‖ ^ 2)).sqrt hsq).comp_hasFDerivAt x
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-  rw [show ((fun y ↦ √(id y)) ∘ fun t : E ↦ ‖t‖ ^ 2) = norm from
-    funext fun t ↦ Real.sqrt_sq (norm_nonneg t)] at h1
-  refine h1.congr_fderiv (ContinuousLinearMap.ext fun y ↦ ?_)
-  simp only [smul_apply, id_eq, Real.sqrt_sq (norm_nonneg x), smul_eq_mul, innerSL_apply_apply]
-  field_simp [norm_ne_zero_iff.2 hx]; ring
-
-private lemma continuous_sphere_radial_inner
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (h1 : 1 ≤ finrank ℝ E) {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
-    Continuous (fun ρ : ℝ ↦ ρ ^ (finrank ℝ E - 1) *
-      ∫ u in sphere (0 : E) 1, ⟪φ (ρ • u), u⟫_ℝ ∂μHE[finrank ℝ E - 1]) := by
-  have hNontriv : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
-  have hm₁_lt : μHE[finrank ℝ E - 1] (sphere (0 : E) 1) < ⊤ := by
-    rw [euclideanHausdorffMeasure_sphere (0 : E) one_pos]
-    exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) measure_ball_lt_top)
-      (by simp)
-  refine (continuous_pow (finrank ℝ E - 1)).mul (continuous_iff_continuousAt.2 fun t ↦ ?_)
-  rw [ContinuousAt, Metric.tendsto_nhds]; intro ε hε
-  let m₁ : ℝ := (μHE[finrank ℝ E - 1] : Measure E).real (sphere (0 : E) 1)
-  have hm₁ : 0 ≤ m₁ := ENNReal.toReal_nonneg
-  have huc : UniformContinuousOn φ (closedBall (0 : E) (|t| + 1)) :=
-    (isCompact_closedBall (0 : E) (|t| + 1)).uniformContinuousOn_of_continuous
-      hφ.continuous.continuousOn
-  obtain ⟨δ₁, hδ₁, hδ₁_uc⟩ := Metric.uniformContinuousOn_iff.1 huc (ε / (m₁ + 1))
-    (div_pos hε (by positivity))
-  refine Metric.eventually_nhds_iff.2 ⟨min δ₁ 1, lt_min hδ₁ one_pos, fun ρ hρ ↦ ?_⟩
-  have hρ_le : |ρ| ≤ |t| + 1 := by
-    have hsub : |ρ - t| < 1 := lt_of_lt_of_le (by simpa [Real.dist_eq] using hρ) (min_le_right _ _)
-    linarith [abs_sub_abs_le_abs_sub ρ t]
-  have hint_sph : ∀ s : ℝ, IntegrableOn (fun u : E ↦ ⟪φ (s • u), u⟫_ℝ) (sphere (0 : E) 1)
-      μHE[finrank ℝ E - 1] := fun s ↦ by
-    have hc : Continuous fun u : E ↦ ⟪φ (s • u), u⟫_ℝ :=
-      continuous_inner.comp ((hφ.continuous.comp (continuous_const.smul continuous_id)).prodMk
-        continuous_id)
-    obtain ⟨M, hM⟩ := (isCompact_sphere (0 : E) 1).exists_bound_of_continuousOn hc.norm.continuousOn
-    exact Measure.integrableOn_of_bounded hm₁_lt.ne hc.aestronglyMeasurable (M := M)
-      ((ae_restrict_mem isClosed_sphere.measurableSet).mono fun u hu ↦ by simpa using hM u hu)
-  rw [Real.dist_eq, ← integral_sub (hint_sph ρ) (hint_sph t), ← Real.norm_eq_abs]
-  have hpt_le : ∀ u ∈ sphere (0 : E) 1,
-      ‖⟪φ (ρ • u), u⟫_ℝ - ⟪φ (t • u), u⟫_ℝ‖ ≤ ε / (m₁ + 1) := fun u hu ↦ by
-    have hnu : ‖u‖ = 1 := by simpa using hu
-    have h1' : ρ • u ∈ closedBall (0 : E) (|t| + 1) := by
-      rw [mem_closedBall_zero_iff, norm_smul, hnu, mul_one, Real.norm_eq_abs]; exact hρ_le
-    have h2' : t • u ∈ closedBall (0 : E) (|t| + 1) := by
-      rw [mem_closedBall_zero_iff, norm_smul, hnu, mul_one, Real.norm_eq_abs]; linarith
-    have hd : dist (ρ • u) (t • u) < δ₁ := by
-      rw [dist_eq_norm, ← sub_smul, norm_smul, hnu, mul_one, Real.norm_eq_abs]
-      exact lt_of_lt_of_le (by simpa [Real.dist_eq] using hρ) (min_le_left _ _)
-    rw [Real.norm_eq_abs, ← inner_sub_left]
-    exact (abs_real_inner_le_norm _ _).trans
-      (by simpa [hnu, dist_eq_norm] using (hδ₁_uc (ρ • u) h1' (t • u) h2' hd).le)
-  calc ‖∫ u in sphere (0 : E) 1, (⟪φ (ρ • u), u⟫_ℝ - ⟪φ (t • u), u⟫_ℝ) ∂μHE[finrank ℝ E - 1]‖
-      ≤ ∫ u in sphere (0 : E) 1, ‖⟪φ (ρ • u), u⟫_ℝ - ⟪φ (t • u), u⟫_ℝ‖
-          ∂μHE[finrank ℝ E - 1] := norm_integral_le_integral_norm _
-    _ ≤ ∫ _ in sphere (0 : E) 1, (ε / (m₁ + 1)) ∂μHE[finrank ℝ E - 1] :=
-        setIntegral_mono_on ((hint_sph ρ).sub (hint_sph t)).norm
-          (integrableOn_const (hs := hm₁_lt.ne)) isClosed_sphere.measurableSet hpt_le
-    _ = (ε / (m₁ + 1)) * m₁ := by rw [setIntegral_const, smul_eq_mul, mul_comm]
-    _ < ε := by rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; nlinarith
-
-private lemma integrableOn_smoothTransition_radial
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [Nontrivial E] [DecidableEq E]
-    {r R : ℝ} (hRr : 0 < R - r) {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
-    let w : ℝ → ℝ := fun ρ ↦ (R - r)⁻¹ * deriv Real.smoothTransition ((R - ρ) / (R - r))
-    IntegrableOn (fun x : E ↦ if x = 0 then 0 else w ‖x‖ * ⟪φ x, ‖x‖⁻¹ • x⟫_ℝ) (ball 0 R) := by
-  intro w
-  let G : E → ℝ := fun x ↦ if x = 0 then 0 else w ‖x‖ * ⟪φ x, ‖x‖⁻¹ • x⟫_ℝ
-  have hmeas_diff : MeasurableSet (ball (0 : E) R \ {(0 : E)}) :=
-    measurableSet_ball.diff (measurableSet_singleton 0)
-  have hG_cont : ContinuousOn G (ball (0 : E) R \ {(0 : E)}) := by
-    refine ContinuousOn.congr (f := fun x ↦ w ‖x‖ * ⟪φ x, ‖x‖⁻¹ • x⟫_ℝ) ?_ fun x hx ↦ by
-      simp [G, show x ≠ 0 from by simpa using hx.2]
-    have hw_cont : Continuous w := continuous_const.mul
-      ((Real.smoothTransition.contDiff (n := (1 : ℕ∞))).continuous_deriv le_rfl |>.comp
-        ((continuous_const.sub continuous_id).div_const _))
-    exact (hw_cont.continuousOn.comp continuous_norm.continuousOn (fun _ _ ↦ mem_univ _)).mul
-      (continuous_inner.continuousOn.comp (hφ.continuous.continuousOn.prodMk
-        ((continuousOn_inv₀.comp continuous_norm.continuousOn
-          (fun x hx ↦ norm_ne_zero_iff.2 (by simpa using hx.2))).smul continuousOn_id))
-          (fun _ _ ↦ mem_univ _))
-  obtain ⟨M₁, hM₁⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  obtain ⟨M₂, hM₂⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
-    hφ.continuous.norm.continuousOn
-  have h_ind_int : IntegrableOn ((ball (0 : E) R \ {(0 : E)}).indicator G) (ball (0 : E) R) := by
-    refine Measure.integrableOn_of_bounded measure_ball_lt_top.ne
-      ((aestronglyMeasurable_indicator_iff hmeas_diff).2 (hG_cont.aestronglyMeasurable hmeas_diff))
-      (M := (R - r)⁻¹ * max M₁ 0 * max M₂ 0) ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-    by_cases hx0 : x ∈ ({(0 : E)} : Set E)
-    · rw [Set.indicator_of_notMem (by simp [hx0]), norm_zero]; positivity
-    · rw [Set.indicator_of_mem (by simp [hx, hx0])]
-      have hne : x ≠ 0 := by simpa using hx0
-      have hnx : 0 < ‖x‖ := norm_pos_iff.2 hne
-      have hd_le : |deriv Real.smoothTransition ((R - ‖x‖) / (R - r))| ≤ max M₁ 0 :=
-        (show |deriv Real.smoothTransition ((R - ‖x‖) / (R - r))| ≤ M₁ by
-          simpa [Real.norm_eq_abs] using hM₁ _).trans (le_max_left _ _)
-      have h1 : |w ‖x‖| ≤ (R - r)⁻¹ * max M₁ 0 := by
-        rw [abs_mul, abs_of_pos (inv_pos.2 hRr)]
-        exact mul_le_mul_of_nonneg_left hd_le (inv_nonneg.2 hRr.le)
-      have h2 : |⟪φ x, ‖x‖⁻¹ • x⟫_ℝ| ≤ max M₂ 0 := by
-        have hunit : ‖‖x‖⁻¹ • x‖ = 1 := by
-          rw [norm_smul, norm_inv, Real.norm_of_nonneg hnx.le, inv_mul_cancel₀ hnx.ne']
-        have hφ_le : ‖φ x‖ ≤ max M₂ 0 :=
-          (show ‖φ x‖ ≤ M₂ by simpa using hM₂ x (ball_subset_closedBall hx)).trans (le_max_left _ _)
-        exact (abs_real_inner_le_norm _ _).trans (by simpa [hunit] using hφ_le)
-      rw [show G x = w ‖x‖ * ⟪φ x, ‖x‖⁻¹ • x⟫_ℝ from by simp [G, hne], Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul h1 h2 (abs_nonneg _) (mul_nonneg (inv_nonneg.2 hRr.le) (le_max_right _ _))
-  refine h_ind_int.congr ?_
-  have hae_ne : ∀ᵐ x ∂(volume : Measure E), x ≠ 0 := by rw [ae_iff]; simp [measure_singleton]
-  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae hae_ne] with x hx hne
-  exact Set.indicator_of_mem (mem_sdiff_singleton.2 ⟨hx, hne⟩) G
-
-private lemma setIntegral_ball_smoothTransition_eq_Ioo
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (h1 : 1 ≤ finrank ℝ E)
-    {r R : ℝ} (hr : 0 < r) (hrR : r < R) {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
-    ∫ x in ball (0 : E) R, Real.smoothTransition ((R - ‖x‖) / (R - r)) *
-        LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) =
-      ∫ ρ in Ioo r R, ((R - r)⁻¹ * deriv Real.smoothTransition ((R - ρ) / (R - r))) *
-        (ρ ^ (finrank ℝ E - 1) *
-          ∫ u in sphere (0 : E) 1, ⟪φ (ρ • u), u⟫_ℝ ∂μHE[finrank ℝ E - 1]) := by
-  classical
-  have hNontriv : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
-  have hRr : 0 < R - r := sub_pos.2 hrR
-  let divφ : E → ℝ := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E)
-  let χ : E → ℝ := fun x ↦ Real.smoothTransition ((R - ‖x‖) / (R - r))
-  let Φ : E → E := fun x ↦ χ x • φ x
-  let w : ℝ → ℝ := fun ρ ↦ (R - r)⁻¹ * deriv Real.smoothTransition ((R - ρ) / (R - r))
-  let G : E → ℝ := fun x ↦ if x = 0 then 0 else w ‖x‖ * ⟪φ x, ‖x‖⁻¹ • x⟫_ℝ
-  have hχ_loc0 : χ =ᶠ[𝓝 (0 : E)] fun _ ↦ (1 : ℝ) := by
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_self hr)] with y hy
-    exact Real.smoothTransition.one_of_one_le (by
-      rw [le_div_iff₀ hRr, one_mul]; linarith [mem_ball_zero_iff.1 hy])
-  have hχ_cd : ContDiff ℝ 1 χ := contDiff_iff_contDiffAt.2 fun x ↦ by
-    by_cases hx0 : x = 0
-    · exact hx0 ▸ contDiffAt_const.congr_of_eventuallyEq hχ_loc0
-    · exact Real.smoothTransition.contDiff.contDiffAt.comp x
-        ((contDiffAt_const.sub (contDiffAt_norm ℝ hx0)).div_const (R - r))
-  have hχ_cpt : HasCompactSupport χ :=
-    HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall (0 : E) R) fun x hx ↦ by
-      by_contra hnx
-      exact hx (Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
-        (sub_nonpos.2 (le_of_not_ge (by simpa [mem_closedBall_zero_iff] using hnx))) hRr.le))
-  have hpt_ball : ∀ x ∈ ball (0 : E) R,
-      LinearMap.trace ℝ E (fderiv ℝ Φ x : E →ₗ[ℝ] E) = χ x * divφ x - G x := fun x _ ↦ by
-    have hfd_Φ : fderiv ℝ Φ x = χ x • fderiv ℝ φ x + (fderiv ℝ χ x).smulRight (φ x) :=
-      ((hχ_cd.differentiable one_ne_zero x).hasFDerivAt.smul
-        (hφ.differentiable one_ne_zero x).hasFDerivAt).fderiv
-    have htr : LinearMap.trace ℝ E (fderiv ℝ Φ x : E →ₗ[ℝ] E) =
-        fderiv ℝ χ x (φ x) + χ x * divφ x := by
-      rw [hfd_Φ, add_comm]
-      change LinearMap.trace ℝ E (((fderiv ℝ χ x).smulRight (φ x) : E →L[ℝ] E) +
-          χ x • fderiv ℝ φ x : E →ₗ[ℝ] E) = _
-      rw [map_add, LinearMap.map_smul, smul_eq_mul, trace_smulRight]
-    rw [htr]
-    by_cases hx0 : x = 0
-    · subst hx0; simp [G, hχ_loc0.fderiv_eq]
-    · have harg_d : HasFDerivAt (fun y ↦ (R - ‖y‖) / (R - r))
-          ((-(R - r)⁻¹ * ‖x‖⁻¹) • innerSL ℝ x) x :=
-        (((hasFDerivAt_const R x).sub (hasFDerivAt_norm_of_ne_zero hx0)).mul_const
-          (R - r)⁻¹).congr_fderiv (ContinuousLinearMap.ext fun y ↦ by simp; ring)
-      have hχ_d : HasFDerivAt χ _ x :=
-        (Real.smoothTransition.contDiff.differentiable one_ne_zero _).hasDerivAt.comp_hasFDerivAt
-          x harg_d
-      rw [hχ_d.fderiv]
-      simp only [G, hx0, ↓reduceIte, w, smul_apply, smul_eq_mul, innerSL_apply_apply,
-        real_inner_smul_right, real_inner_comm x (φ x)]
-      ring
-  have hzero_ball : ∫ x in ball (0 : E) R, (χ x * divφ x - G x) = 0 := by
-    have hzero := integral_trace_fderiv_eq_zero (mu := (volume : Measure E)) (W := Φ)
-      (hχ_cd.smul hφ) hχ_cpt.smul_right
-    have hcompl : ∀ x ∉ closedBall (0 : E) R,
-        LinearMap.trace ℝ E (fderiv ℝ Φ x : E →ₗ[ℝ] E) = 0 := fun x hx ↦ by
-      have hloc : Φ =ᶠ[𝓝 x] 0 := by
-        filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hx] with y hy
-        have hyR : R < ‖y‖ := not_le.mp (by simpa [mem_closedBall_zero_iff] using hy)
-        have hle : (R - ‖y‖) / (R - r) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hRr.le
-        simp [Φ, χ, Real.smoothTransition.zero_of_nonpos hle]
-      simp [hloc.fderiv_eq]
-    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hcompl,
-      ← integral_indicator isClosed_closedBall.measurableSet] at hzero
-    have hae_ball : (closedBall (0 : E) R).indicator
-          (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ Φ x : E →ₗ[ℝ] E)) =ᵐ[volume]
-        (ball (0 : E) R).indicator
-          (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ Φ x : E →ₗ[ℝ] E)) := by
-      have hae_sph : ∀ᵐ x ∂(volume : Measure E), x ∉ sphere (0 : E) R := by
-        rw [ae_iff]
-        have hset : {x : E | ¬ x ∉ sphere (0 : E) R} = sphere (0 : E) R := by ext x; simp
-        rw [hset]; exact Measure.addHaar_sphere (volume : Measure E) (0 : E) R
-      filter_upwards [hae_sph] with x hx
-      by_cases hxb : x ∈ ball (0 : E) R
-      · simp [hxb, ball_subset_closedBall hxb]
-      · have hxc : x ∉ closedBall (0 : E) R := fun hc ↦ hxb (mem_ball_zero_iff.2
-          (lt_of_le_of_ne (mem_closedBall_zero_iff.1 hc) (mem_sphere_zero_iff_norm.not.1 hx)))
-        simp [hxb, hxc]
-    rw [integral_congr_ae hae_ball, integral_indicator measurableSet_ball] at hzero
-    rw [← setIntegral_congr_fun measurableSet_ball hpt_ball, hzero]
-  have hχdiv_int : IntegrableOn (fun x ↦ χ x * divφ x) (ball (0 : E) R) := by
-    have hc : Continuous (fun x ↦ χ x * divφ x) :=
-      hχ_cd.continuous.mul (continuous_trace_fderiv_ball hφ)
-    obtain ⟨M, hM⟩ :=
-      (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn hc.norm.continuousOn
-    exact Measure.integrableOn_of_bounded measure_ball_lt_top.ne hc.aestronglyMeasurable (M := M)
-      ((ae_restrict_mem measurableSet_ball).mono fun x hx ↦ by
-        simpa using hM x (ball_subset_closedBall hx))
-  have hG_int : IntegrableOn G (ball (0 : E) R) := integrableOn_smoothTransition_radial hRr hφ
-  have hsplit : ∫ x in ball (0 : E) R, χ x * divφ x = ∫ x in ball (0 : E) R, G x :=
-    sub_eq_zero.1 ((integral_sub hχdiv_int hG_int).symm.trans hzero_ball)
-  rw [hsplit, setIntegral_ball_eq_integral_Ioo_setIntegral_sphere 0 R hG_int]
-  let h : ℝ → ℝ := fun ρ ↦
-    ρ ^ (finrank ℝ E - 1) * ∫ u in sphere (0 : E) 1, ⟪φ (ρ • u), u⟫_ℝ ∂μHE[finrank ℝ E - 1]
-  have h_eq_Ioo : ∀ ρ ∈ Ioo 0 R,
-      ∫ y in sphere (0 : E) ρ, G y ∂μHE[finrank ℝ E - 1] =
-        (Ioo r R).indicator (fun ρ ↦ w ρ * h ρ) ρ := fun ρ hρ ↦ by
-    have hcongr : EqOn G (fun y ↦ w ρ * ⟪φ y, ρ⁻¹ • y⟫_ℝ) (sphere (0 : E) ρ) := fun y hy ↦ by
-      have hny : ‖y‖ = ρ := by simpa using hy
-      simp [G, norm_pos_iff.1 (hny ▸ hρ.1), hny]
-    rw [setIntegral_congr_fun isClosed_sphere.measurableSet hcongr, integral_const_mul,
-      setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one (finrank ℝ E - 1) 0 hρ.1, smul_eq_mul]
-    have hsp_eq : ∫ u in sphere (0 : E) 1, ⟪φ (0 + ρ • u), ρ⁻¹ • (0 + ρ • u)⟫_ℝ
-          ∂μHE[finrank ℝ E - 1] =
-        ∫ u in sphere (0 : E) 1, ⟪φ (ρ • u), u⟫_ℝ ∂μHE[finrank ℝ E - 1] := by
-      simp [inv_smul_smul₀ hρ.1.ne']
-    rw [hsp_eq]
-    change w ρ * h ρ = (Ioo r R).indicator (fun ρ ↦ w ρ * h ρ) ρ
-    by_cases hρ_mem : ρ ∈ Ioo r R
-    · rw [indicator_of_mem hρ_mem]
-    · rw [indicator_of_notMem hρ_mem]
-      have hρ_le : ρ ≤ r := by
-        simp only [mem_Ioo, not_and, not_lt] at hρ_mem
-        exact le_of_not_gt fun hgt ↦ (hρ_mem hgt).not_gt hρ.2
-      by_cases hlt : ρ < r
-      · exact mul_eq_zero_of_left (mul_eq_zero_of_right _ (Real.smoothTransition.deriv_of_one_lt
-          (by rw [lt_div_iff₀ hRr, one_mul]; linarith))) _
-      · have hρr : ρ = r := le_antisymm hρ_le (le_of_not_gt hlt)
-        subst hρr
-        have hd1 : deriv Real.smoothTransition 1 = 0 := by
-          have heq : EqOn Real.smoothTransition (fun _ : ℝ ↦ (1 : ℝ)) (Ici 1) :=
-            fun _ ht ↦ Real.smoothTransition.one_of_one_le ht
-          have hd_w : derivWithin Real.smoothTransition (Ici 1) 1 = 0 := by
-            rw [derivWithin_congr heq (Real.smoothTransition.one_of_one_le le_rfl)]; simp
-          rw [← (Real.smoothTransition.contDiff.differentiable one_ne_zero
-            1).hasDerivAt.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici 1), hd_w]
-        dsimp only [w]; rw [div_self hRr.ne', hd1, mul_zero, zero_mul]
-  rw [setIntegral_congr_fun measurableSet_Ioo h_eq_Ioo, ← integral_indicator measurableSet_Ioo,
-    ← integral_indicator measurableSet_Ioo]
-  refine integral_congr_ae (Eventually.of_forall fun ρ ↦ ?_)
-  by_cases hρ_mem : ρ ∈ Ioo r R
-  · simp [hρ_mem, hr.trans hρ_mem.1, hρ_mem.2, w, h]
-  · simp [hρ_mem]
-
-private lemma tendsto_integral_Ioo_smoothTransition_mul
-    {R : ℝ} {r : ℕ → ℝ} (hr_lt : ∀ n, r n < R) (hr_lim : Tendsto r atTop (𝓝 R))
-    {h : ℝ → ℝ} (h_cont : Continuous h) :
-    Tendsto (fun n ↦ ∫ ρ in Ioo (r n) R,
-        ((R - r n)⁻¹ * deriv Real.smoothTransition ((R - ρ) / (R - r n))) * h ρ)
-      atTop (𝓝 (h R)) := by
-  rw [Metric.tendsto_nhds]; intro ε hε
-  obtain ⟨δ, hδ, hδ_h⟩ := Metric.eventually_nhds_iff.1
-    (Metric.tendsto_nhds.1 (h_cont.tendsto R) (ε / 2) (half_pos hε))
-  refine (hr_lim.eventually (Ioi_mem_nhds (sub_lt_self R hδ))).mono fun n hn ↦ ?_
-  have hRr : 0 < R - r n := sub_pos.2 (hr_lt n)
-  let w : ℝ → ℝ := fun ρ ↦ (R - r n)⁻¹ * deriv Real.smoothTransition ((R - ρ) / (R - r n))
-  have hw_nn : ∀ ρ, 0 ≤ w ρ := fun ρ ↦
-    mul_nonneg (inv_nonneg.2 hRr.le) Real.smoothTransition.monotone.deriv_nonneg
-  have hw_cont : Continuous w := continuous_const.mul
-    ((Real.smoothTransition.contDiff (n := (1 : ℕ∞))).continuous_deriv le_rfl |>.comp
-      ((continuous_const.sub continuous_id).div_const _))
-  have hw_int_one : ∫ ρ in Ioo (r n) R, w ρ = 1 := by
-    have hFTC : ∫ ρ in (r n)..R, w ρ = (-Real.smoothTransition ((R - R) / (R - r n))) -
-        (-Real.smoothTransition ((R - r n) / (R - r n))) := by
-      refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (f := fun t ↦ -Real.smoothTransition ((R - t) / (R - r n)))
-        (fun ρ _ ↦ ?_) (hw_cont.intervalIntegrable _ _)
-      have harg : HasDerivAt (fun t ↦ (R - t) / (R - r n)) (-(R - r n)⁻¹) ρ :=
-        (((hasDerivAt_const ρ R).sub (hasDerivAt_id ρ)).div_const (R - r n)).congr_deriv
-          (by simp [div_eq_mul_inv])
-      exact (((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-        _).hasDerivAt.comp ρ harg).neg.congr_deriv (by simp [w]; ring)
-    rw [intervalIntegral.integral_of_le (hr_lt n).le, integral_Ioc_eq_integral_Ioo] at hFTC
-    rw [hFTC]
-    simp [div_self hRr.ne', Real.smoothTransition.zero_of_nonpos,
-      Real.smoothTransition.one_of_one_le]
-  have hw_i : IntegrableOn w (Ioo (r n) R) :=
-    (hw_cont.continuousOn.integrableOn_Icc).mono_set Ioo_subset_Icc_self
-  have hwh_i : IntegrableOn (fun ρ ↦ w ρ * h ρ) (Ioo (r n) R) :=
-    ((hw_cont.mul h_cont).continuousOn.integrableOn_Icc).mono_set Ioo_subset_Icc_self
-  have h_diff : (∫ ρ in Ioo (r n) R, w ρ * h ρ) - h R = ∫ ρ in Ioo (r n) R, w ρ * (h ρ - h R) := by
-    have h1 : (∫ ρ in Ioo (r n) R, w ρ * h R) = h R := by
-      rw [integral_mul_const, hw_int_one, one_mul]
-    conv_lhs => rw [← h1]
-    rw [← integral_sub hwh_i (hw_i.mul_const (h R))]
-    exact setIntegral_congr_fun measurableSet_Ioo fun ρ _ ↦ by ring
-  have h_dist_bd : ∀ ρ ∈ Ioo (r n) R, |h ρ - h R| ≤ ε / 2 := fun ρ hρ ↦ by
-    have hlt : dist ρ R < δ := by rw [Real.dist_eq, abs_of_neg (sub_neg.2 hρ.2)]; linarith [hρ.1]
-    exact (show |h ρ - h R| < ε / 2 by simpa [Real.dist_eq] using hδ_h hlt).le
-  rw [Real.dist_eq, h_diff, ← Real.norm_eq_abs]
-  have hwh_diff_i : IntegrableOn (fun ρ ↦ w ρ * (h ρ - h R)) (Ioo (r n) R) :=
-    ((hw_cont.mul (h_cont.sub continuous_const)).continuousOn.integrableOn_Icc).mono_set
-      Ioo_subset_Icc_self
-  calc ‖∫ ρ in Ioo (r n) R, w ρ * (h ρ - h R)‖
-      ≤ ∫ ρ in Ioo (r n) R, ‖w ρ * (h ρ - h R)‖ := norm_integral_le_integral_norm _
-    _ ≤ ∫ ρ in Ioo (r n) R, w ρ * (ε / 2) :=
-        setIntegral_mono_on hwh_diff_i.norm (hw_i.mul_const (ε / 2)) measurableSet_Ioo fun ρ hρ ↦ by
-          rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hw_nn ρ)]
-          exact mul_le_mul_of_nonneg_left (h_dist_bd ρ hρ) (hw_nn ρ)
-    _ = (∫ ρ in Ioo (r n) R, w ρ) * (ε / 2) := integral_mul_const _ _
-    _ = ε / 2 := by rw [hw_int_one, one_mul]
-    _ < ε := half_lt_self hε
-
-private lemma setIntegral_ball_zero_trace_fderiv_eq_sphere
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (h1 : 1 ≤ finrank ℝ E) {R : ℝ} (hR : 0 < R)
-    {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
-    ∫ x in ball (0 : E) R, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) =
-      ∫ y in sphere (0 : E) R, ⟪φ y, R⁻¹ • y⟫_ℝ ∂μHE[finrank ℝ E - 1] := by
-  let divφ : E → ℝ := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E)
-  let h : ℝ → ℝ := fun ρ ↦ ρ ^ (finrank ℝ E - 1) *
-    ∫ u in sphere (0 : E) 1, ⟪φ (ρ • u), u⟫_ℝ ∂μHE[finrank ℝ E - 1]
-  have hdiv_cont : Continuous divφ := continuous_trace_fderiv_ball hφ
-  let r : ℕ → ℝ := fun n ↦ R * (1 - ((n : ℝ) + 2)⁻¹)
-  have hr_pos : ∀ n, 0 < r n := fun n ↦ mul_pos hR (sub_pos.2 (inv_lt_one_of_one_lt₀ (by linarith)))
-  have hr_lt : ∀ n, r n < R := fun n ↦ by nlinarith [show (0 : ℝ) < ((n : ℝ) + 2)⁻¹ by positivity]
-  have hr_lim : Tendsto r atTop (𝓝 R) := by
-    have hsub : Tendsto (fun n : ℕ ↦ (1 : ℝ) - ((n : ℝ) + 2)⁻¹) atTop (𝓝 (1 - 0)) :=
-      tendsto_const_nhds.sub (tendsto_inv_atTop_zero.comp
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
-    simpa [r] using (tendsto_const_nhds (x := R)).mul hsub
-  have hLHS_lim : Tendsto (fun n ↦
-      ∫ x in ball (0 : E) R, Real.smoothTransition ((R - ‖x‖) / (R - r n)) * divφ x)
-      atTop (𝓝 (∫ x in ball (0 : E) R, divφ x)) := by
-    obtain ⟨M, hM⟩ :=
-      (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn hdiv_cont.norm.continuousOn
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ max M 0)
-      (fun n ↦ (Real.smoothTransition.continuous.comp
-        ((continuous_const.sub continuous_norm).div_const _)).mul hdiv_cont |>.aestronglyMeasurable)
-      (integrableOn_const (hs := measure_ball_lt_top.ne))
-      (fun n ↦ (ae_restrict_mem measurableSet_ball).mono fun x hx ↦ ?_) ?_
-    · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.smoothTransition.nonneg _)]
-      have hdiv_le : |divφ x| ≤ max M 0 :=
-        (show |divφ x| ≤ M by simpa using hM x (ball_subset_closedBall hx)).trans (le_max_left _ _)
-      exact (mul_le_mul_of_nonneg_right (Real.smoothTransition.le_one _) (abs_nonneg _)).trans
-        (by rwa [one_mul])
-    · filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-      have hxb : ‖x‖ < R := mem_ball_zero_iff.1 hx
-      refine tendsto_const_nhds.congr'
-        ((hr_lim.eventually (Ioi_mem_nhds (by linarith))).mono fun n hn ↦ ?_)
-      have hge : 1 ≤ (R - ‖x‖) / (R - r n) := by
-        rw [le_div_iff₀ (sub_pos.2 (hr_lt n)), one_mul]; linarith
-      dsimp only; rw [Real.smoothTransition.one_of_one_le hge, one_mul]
-  have h_eq_all : ∫ x in ball (0 : E) R, divφ x = h R :=
-    tendsto_nhds_unique hLHS_lim ((tendsto_integral_Ioo_smoothTransition_mul hr_lt hr_lim
-      (continuous_sphere_radial_inner h1 hφ)).congr' (Eventually.of_forall fun n ↦
-        (setIntegral_ball_smoothTransition_eq_Ioo h1 (hr_pos n) (hr_lt n) hφ).symm))
-  rw [show (∫ x in ball (0 : E) R, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E)) =
-      ∫ x in ball (0 : E) R, divφ x from rfl, h_eq_all]
-  dsimp only [h]
-  rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one (finrank ℝ E - 1) 0 hR, smul_eq_mul]
-  congr 1; simp [inv_smul_smul₀ hR.ne']
-
 /-- **Exact Gauss–Green divergence theorem on open Euclidean balls.** In any finite-dimensional
 real inner product space `E` with `1 ≤ finrank ℝ E`, for every `c : E`, `0 < R`, and every `C¹`
 vector field `φ : E → E`,
@@ -657,36 +263,14 @@ vector field `φ : E → E`,
 theorem setIntegral_ball_trace_fderiv_eq_sphere
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
-    (h1 : 1 ≤ finrank ℝ E) (c : E) {R : ℝ} (hR : 0 < R) {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
+    (_h1 : 1 ≤ finrank ℝ E) (c : E) {R : ℝ} (hR : 0 < R) {φ : E → E} (hφ : ContDiff ℝ 1 φ) :
     ∫ x in ball c R, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) =
       ∫ y in sphere c R, ⟪φ y, R⁻¹ • (y - c)⟫_ℝ ∂μHE[finrank ℝ E - 1] := by
-  let ψ : E → E := fun x ↦ φ (c + x)
-  have hψ : ContDiff ℝ 1 ψ := hφ.comp (contDiff_const.add contDiff_id)
-  have hpre_ball : (c + ·) ⁻¹' ball c R = ball (0 : E) R := by rw [preimage_add_ball, sub_self]
-  have hLHS : ∫ x in ball c R, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) =
-      ∫ x in ball (0 : E) R, LinearMap.trace ℝ E (fderiv ℝ ψ x : E →ₗ[ℝ] E) := by
-    rw [← hpre_ball, ← (measurePreserving_add_left (volume : Measure E) c).setIntegral_preimage_emb
-      (measurableEmbedding_addLeft c), hpre_ball]
-    refine setIntegral_congr_fun measurableSet_ball fun x _ ↦ ?_
-    have hadd_fd : HasFDerivAt (fun y : E ↦ c + y) (ContinuousLinearMap.id ℝ E) x := by
-      have h := (hasFDerivAt_const (𝕜 := ℝ) c x).add (hasFDerivAt_id (𝕜 := ℝ) x)
-      rwa [zero_add] at h
-    have hd : HasFDerivAt ψ (fderiv ℝ φ (c + x)) x := by
-      have h := (hφ.differentiable one_ne_zero (c + x)).hasFDerivAt.comp x hadd_fd
-      rwa [ContinuousLinearMap.comp_id] at h
-    rw [hd.fderiv]
-  have hRHS : ∫ y in sphere c R, ⟪φ y, R⁻¹ • (y - c)⟫_ℝ ∂μHE[finrank ℝ E - 1] =
-      ∫ y in sphere (0 : E) R, ⟪ψ y, R⁻¹ • y⟫_ℝ ∂μHE[finrank ℝ E - 1] := by
-    have hmp_H : MeasurePreserving (c + ·) μHE[finrank ℝ E - 1] μHE[finrank ℝ E - 1] := by
-      refine ⟨(continuous_const_add c).measurable, ?_⟩
-      ext s hs
-      rw [Measure.map_apply (continuous_const_add c).measurable hs,
-        show (c + ·) ⁻¹' s = ((-c) + ·) '' s by ext x; simp]
-      exact (isometry_add_left (-c)).euclideanHausdorffMeasure_image (d := finrank ℝ E - 1) (s := s)
-    have hpre_sph : (c + ·) ⁻¹' sphere c R = sphere (0 : E) R := by ext x; simp
-    rw [← hpre_sph, ← hmp_H.setIntegral_preimage_emb (measurableEmbedding_addLeft c), hpre_sph]
-    exact setIntegral_congr_fun isClosed_sphere.measurableSet fun x _ ↦ by simp [ψ]
-  rw [hLHS, hRHS]; exact setIntegral_ball_zero_trace_fderiv_eq_sphere h1 hR hψ
+  rw [setIntegral_ball_trace_fderiv c hR.le (fun x _ ↦ hφ.contDiffAt),
+    setIntegral_sphere_eq_smul_integral_toSphere c hR, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
+  simp [inv_smul_smul₀ hR.ne']
 
 private lemma abs_radial_div_le {d : ℕ} (hd : 0 < d) {R M r : ℝ} (hr : r ∈ Ioo 0 R)
     {ψ : ℝ → ℝ} (hM : |derivWithin ψ (Icc 0 R) r| ≤ M) (hlip : |ψ r| ≤ M * r) :
@@ -939,7 +523,7 @@ private lemma hasFDerivAt_radialAux_of_ne_zero
       (Ici_mem_nhds hnx)).hasDerivAt
   have hdiv_at := hψ_at.div (hasDerivAt_id ‖x‖) hnx.ne'
   have hsmul_at : HasFDerivAt (fun y : E ↦ (ψ ‖y‖ / ‖y‖) • y) _ x :=
-    (hdiv_at.comp_hasFDerivAt x (hasFDerivAt_norm_of_ne_zero hx)).smul (hasFDerivAt_id x)
+    (hdiv_at.comp_hasFDerivAt x (hasFDerivAt_norm_of_ne hx)).smul (hasFDerivAt_id x)
   refine hsmul_at.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.id_apply, Function.comp_apply, Pi.div_apply, id_eq, innerSL_apply_apply,
@@ -1014,7 +598,8 @@ private lemma trace_fderiv_radialAux
     (deriv ψ ‖y‖ - ψ ‖y‖ / ‖y‖) • (innerSL ℝ u).smulRight u : E →L[ℝ] E) : E →ₗ[ℝ] E) = _
   rw [ContinuousLinearMap.toLinearMap_add, map_add, ContinuousLinearMap.toLinearMap_smul,
     LinearMap.map_smul, ContinuousLinearMap.coe_id, LinearMap.trace_id,
-    ContinuousLinearMap.toLinearMap_smul, LinearMap.map_smul, trace_smulRight,
+    ContinuousLinearMap.toLinearMap_smul, LinearMap.map_smul, ContinuousLinearMap.coe_smulRight,
+    LinearMap.trace_smulRight, ContinuousLinearMap.coe_coe,
     innerSL_apply_apply, hu_sq, smul_eq_mul, smul_eq_mul]
   field_simp [hny.ne']; ring
 

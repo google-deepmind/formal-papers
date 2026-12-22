@@ -51,6 +51,11 @@ derivative-Loewner matrices for barycentric rational approximation on top of
   `PaperLib.NumericalAnalysis.barycentricDerivLoewnerMatrix_mulVec_eq_zero_iff`,
   `PaperLib.NumericalAnalysis.barycentricDerivLoewnerMatrix_mulVec_apply_of_weight_zero`,
   `PaperLib.NumericalAnalysis.barycentricQuot_erase_eval_of_derivLoewner_zero`
+
+## References
+
+* William Mitchell, *Two intriguing variants of the AAA algorithm for rational approximation*,
+  arXiv:2508.11169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

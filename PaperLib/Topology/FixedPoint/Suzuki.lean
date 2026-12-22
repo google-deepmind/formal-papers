@@ -41,6 +41,11 @@ witnesses on $\mathbb{R}$.
   `Metric.not_isSuzukiContraction_id_real`, `Metric.not_isSuzukiContraction_add_one_real`:
   discontinuous $(1/2)$-Suzuki contraction separating Suzuki contractions from Banach contractions,
   and non-examples on $\mathbb{R}$.
+
+## References
+
+* Farshid Khojasteh, *On the $(s,r)$-contractive multi-valued operator and affirmative answer to
+  an open question*, arXiv:2209.03404 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,12 @@ concrete `Fin 2` witnesses.
   `Matrix.complSpectrum_fin_two_diag_one_two`, `Matrix.complSpectrum_fin_two_swap`,
   `Matrix.complSpectrum_fin_two_upper_nilpotent`, `Matrix.complSpectrum_fin_two_strictly_pos`,
   `Matrix.not_complSpectrum_transpose_eq_of_neg`, `Matrix.neg_mem_complSpectrum_fin_two_neg_id`.
+
+## References
+
+* Diego Bravo, Florencia Cubría, Marcelo Fiori, Vilmar Trevisan, *Characterization of digraphs
+  with three complementarity eigenvalues*, arXiv:2112.04097 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -399,13 +405,13 @@ theorem perronRoot_mem_complSpectrum_of_isIrreducible [Nonempty ι] {A : Matrix 
 
 private lemma mulVec_extendZero (A : Matrix ι ι ℝ) (J : Set ι) [Fintype J]
     [DecidablePred (· ∈ J)] (u : J → ℝ) (i : ι) :
-    (A *ᵥ fun j ↦ if hj : j ∈ J then u ⟨j, hj⟩ else 0) i = ∑ j : J, A i j.1 * u j := by
+    (A *ᵥ fun j ↦ if hj : j ∈ J then u ⟨j, hj⟩ else 0) i = ∑ j : J, A i j.val * u j := by
   rw [mulVec, dotProduct, ← (Equiv.Set.sumCompl J).sum_comp, Fintype.sum_sum_type]
   simp only [Equiv.Set.sumCompl_apply_inl, Equiv.Set.sumCompl_apply_inr]
   refine (congrArg₂ (· + ·) ?_ ?_).trans (add_zero _)
-  · exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+  · exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
   · exact Finset.sum_eq_zero fun j _ ↦ by
-      have hj : j.1 ∉ J := j.2
+      have hj : j.val ∉ J := j.property
       simp [hj]
 
 omit [Fintype ι] in
@@ -413,8 +419,8 @@ private lemma perronRoot_submatrixClass_singleton (A : Matrix ι ι ℝ) (i₀ :
     (hA : 0 ≤ A i₀ i₀) :
     perronRoot (submatrixClass A (({i₀} : Finset ι) : Set ι)) = A i₀ i₀ := by
   have _ : Unique (({i₀} : Finset ι) : Set ι) :=
-    ⟨⟨⟨i₀, by simp⟩⟩, fun a ↦ Subtype.ext (by simpa using a.2)⟩
-  have hdef : (default : (({i₀} : Finset ι) : Set ι)).1 = i₀ :=
+    ⟨⟨⟨i₀, by simp⟩⟩, fun a ↦ Subtype.ext (by simpa using a.property)⟩
+  have hdef : (default : (({i₀} : Finset ι) : Set ι)).val = i₀ :=
     congrArg Subtype.val (Unique.eq_default (⟨i₀, by simp⟩ : (({i₀} : Finset ι) : Set ι))).symm
   rw [perronRoot_singleton _ (by rw [submatrixClass_apply, hdef]; exact hA),
     submatrixClass_apply, hdef]
@@ -428,7 +434,7 @@ theorem complSpectrum_submatrixClass_subset {A : Matrix ι ι ℝ} (hA : ∀ i j
   rw [isComplementarityEigenpair_iff_forall] at hu
   rcases hu with ⟨hu0, hu_nn, hu_le, hu_comp⟩
   let x : ι → ℝ := fun i ↦ if hi : i ∈ J then u ⟨i, hi⟩ else 0
-  have hmulVec (i : ι) : (A *ᵥ x) i = ∑ j : J, A i j.1 * u j := mulVec_extendZero A J u i
+  have hmulVec (i : ι) : (A *ᵥ x) i = ∑ j : J, A i j.val * u j := mulVec_extendZero A J u i
   refine ⟨x, (isComplementarityEigenpair_iff_forall A r x).mpr ⟨?_, ?_, ?_, ?_⟩⟩
   · obtain ⟨⟨j, hj⟩, hju⟩ := Function.ne_iff.mp hu0
     exact fun h ↦ hju (by simpa [x, hj] using congrFun h j)
@@ -442,7 +448,7 @@ theorem complSpectrum_submatrixClass_subset {A : Matrix ι ι ℝ} (hA : ∀ i j
     · simp only [x, hi, ↓reduceDIte, hmulVec]
       simpa [mulVec, dotProduct, submatrixClass_apply] using hu_le ⟨i, hi⟩
     · simp only [x, hi, ↓reduceDIte, mul_zero, hmulVec]
-      exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hA i j.1) (hu_nn j)
+      exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hA i j.val) (hu_nn j)
   · intro i
     by_cases hi : i ∈ J
     · simp only [x, hi, ↓reduceDIte, hmulVec]
@@ -456,7 +462,7 @@ theorem perronRoot_submatrixClass_set_mem_complSpectrum_of_nonneg {A : Matrix ι
     perronRoot (submatrixClass A J) ∈ A.complSpectrum := by
   have _ : Nonempty J := ⟨⟨hJ.some, hJ.some_mem⟩⟩
   exact complSpectrum_submatrixClass_subset hA J
-    (perronRoot_mem_complSpectrum_of_nonneg fun a b ↦ hA a.1 b.1)
+    (perronRoot_mem_complSpectrum_of_nonneg fun a b ↦ hA a.val b.val)
 
 /-- The Perron root of any nonempty `Finset`-indexed principal submatrix of a nonnegative matrix
 lies in the complementarity spectrum. -/
@@ -514,29 +520,29 @@ private lemma exists_irreducible_finset_of_pos_mulVec {ι' : Type*} [Fintype ι'
     isIrreducible_submatrixClass hB hK_comm
   have _ : Nonempty (K : Set ι') :=
     ⟨⟨x, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ x, hxJ⟩)⟩⟩
-  have hKu : submatrixClass B (K : Set ι') *ᵥ (fun a : (K : Set ι') ↦ u a.1) =
-      r • (fun a : (K : Set ι') ↦ u a.1) := by
+  have hKu : submatrixClass B (K : Set ι') *ᵥ (fun a : (K : Set ι') ↦ u a.val) =
+      r • (fun a : (K : Set ι') ↦ u a.val) := by
     ext a
-    have haJ : a.1 ∈ J := by simpa [K] using a.2
-    have hEq : (B *ᵥ u) a.1 = r * u a.1 := congrFun hBu a.1
+    have haJ : a.val ∈ J := by simpa [K] using a.property
+    have hEq : (B *ᵥ u) a.val = r * u a.val := congrFun hBu a.val
     rw [Pi.smul_apply, smul_eq_mul, ← hEq, mulVec, dotProduct, mulVec, dotProduct]
-    have hmap : ∑ b : (K : Set ι'), submatrixClass B (K : Set ι') a b * u b.1 =
-        ∑ b ∈ K, B a.1 b * u b := by
+    have hmap : ∑ b : (K : Set ι'), submatrixClass B (K : Set ι') a b * u b.val =
+        ∑ b ∈ K, B a.val b * u b := by
       rw [← Finset.sum_coe_sort K]
       exact Finset.sum_congr rfl fun b _ ↦ by rw [submatrixClass_apply]
     rw [hmap]
     refine Finset.sum_subset (Finset.subset_univ K) fun b _ hbK ↦ ?_
     have hbJ : b ∉ J := fun hmem ↦ hbK (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hmem⟩)
-    by_cases hBab : B a.1 b = 0
+    by_cases hBab : B a.val b = 0
     · rw [hBab, zero_mul]
     · exfalso
-      have hpos : 0 < B a.1 b := lt_of_le_of_ne (hB a.1 b) (Ne.symm hBab)
-      obtain ⟨hxb, hbx⟩ := hstep a.1 (Or.inr haJ) b hpos
+      have hpos : 0 < B a.val b := lt_of_le_of_ne (hB a.val b) (Ne.symm hBab)
+      obtain ⟨hxb, hbx⟩ := hstep a.val (Or.inr haJ) b hpos
       rcases hbx with rfl | hbx'
       · exact hbJ hxJ
       · exact hbJ ⟨hxb, hbx'⟩
   exact ⟨K, hK_ne, hK_irr,
-    perronRoot_eq_of_isIrreducible_mulVec hK_irr hr.le (fun a ↦ hu a.1) hKu⟩
+    perronRoot_eq_of_isIrreducible_mulVec hK_irr hr.le (fun a ↦ hu a.val) hKu⟩
 
 /-- **Principal submatrix characterization of the complementarity spectrum**: for an entrywise
 nonnegative matrix `A`, a real scalar `r` lies in `A.complSpectrum` if and only if `r` is the
@@ -562,19 +568,19 @@ theorem mem_complSpectrum_iff_exists_finset_submatrix {A : Matrix ι ι ℝ} (hA
     let PSet : Set ι := (P : Set ι)
     have _ : Nonempty PSet := ⟨⟨hP_ne.choose, Finset.mem_coe.mpr hP_ne.choose_spec⟩⟩
     let B : Matrix PSet PSet ℝ := submatrixClass A PSet
-    have hB_nn : ∀ a b : PSet, 0 ≤ B a b := fun a b ↦ hA a.1 b.1
-    let u : PSet → ℝ := fun a ↦ x a.1
-    have hu_pos : ∀ a : PSet, 0 < u a := fun a ↦ (Finset.mem_filter.mp a.2).2
+    have hB_nn : ∀ a b : PSet, 0 ≤ B a b := fun a b ↦ hA a.val b.val
+    let u : PSet → ℝ := fun a ↦ x a.val
+    have hu_pos : ∀ a : PSet, 0 < u a := fun a ↦ (Finset.mem_filter.mp a.property).2
     have hx_eq : x = fun j ↦ if hj : j ∈ PSet then u ⟨j, hj⟩ else 0 := funext fun j ↦ by
       by_cases hj : j ∈ PSet
       · simp [u, hj]
       · have hj0 : ¬ 0 < x j := by simpa [PSet, P] using hj
         simp [hj, le_antisymm (not_lt.mp hj0) (hx_nn j)]
     have hBu : B *ᵥ u = r • u := funext fun a ↦ by
-      have hAx : (A *ᵥ x) a.1 = r * x a.1 := (hcomp a.1).resolve_left (hu_pos a).ne'
-      rw [Pi.smul_apply, smul_eq_mul, show u a = x a.1 from rfl, ← hAx]
+      have hAx : (A *ᵥ x) a.val = r * x a.val := (hcomp a.val).resolve_left (hu_pos a).ne'
+      rw [Pi.smul_apply, smul_eq_mul, show u a = x a.val from rfl, ← hAx]
       conv_rhs => rw [hx_eq]
-      rw [mulVec_extendZero A PSet u a.1]
+      rw [mulVec_extendZero A PSet u a.val]
       simp [B, mulVec, dotProduct, submatrixClass_apply]
     rcases eq_or_lt_of_le hr_nn with rfl | hr_pos
     · obtain ⟨i₀, hi₀⟩ := hP_ne
@@ -594,18 +600,18 @@ theorem mem_complSpectrum_iff_exists_finset_submatrix {A : Matrix ι ι ℝ} (hA
       have hS_ne : S.Nonempty := hK_ne.image Subtype.val
       have hmemP : ∀ {a : ι}, a ∈ S → a ∈ PSet := fun {a} haS ↦ by
         obtain ⟨b, _, hab⟩ := Finset.mem_image.mp haS
-        exact hab ▸ Finset.mem_coe.mpr b.2
+        exact hab ▸ Finset.mem_coe.mpr b.property
       let e : (S : Set ι) ≃ (K : Set PSet) :=
         { toFun := fun a ↦
-            ⟨⟨a.1, hmemP (Finset.mem_coe.mp a.2)⟩, by
-              obtain ⟨b, hbK, hab⟩ := Finset.mem_image.mp (Finset.mem_coe.mp a.2)
-              have hbeq : (⟨a.1, hmemP (Finset.mem_coe.mp a.2)⟩ : PSet) = b :=
+            ⟨⟨a.val, hmemP (Finset.mem_coe.mp a.property)⟩, by
+              obtain ⟨b, hbK, hab⟩ := Finset.mem_image.mp (Finset.mem_coe.mp a.property)
+              have hbeq : (⟨a.val, hmemP (Finset.mem_coe.mp a.property)⟩ : PSet) = b :=
                 Subtype.ext hab.symm
               rw [hbeq]
               exact Finset.mem_coe.mpr hbK⟩
           invFun := fun b ↦
-            ⟨b.1.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val
-              (Finset.mem_coe.mp b.2))⟩
+            ⟨b.val.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val
+              (Finset.mem_coe.mp b.property))⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
       have hsub_eq : submatrixClass A (S : Set ι) =
@@ -784,7 +790,7 @@ theorem perronRoot_submatrixClass_lt_of_isIrreducible [Nonempty ι] {A : Matrix 
       rw [Finset.coe_empty]
       exact Set.isEmpty_coe_sort.mpr rfl
     have h0 : perronRoot (submatrixClass A (({} : Finset ι) : Set ι)) = 0 := by
-      rw [perronRoot_def, spectrum.SpectralRadius.of_subsingleton]
+      rw [perronRoot_def, spectralRadius_of_subsingleton]
       simp
     rw [h0]
     exact perronRoot_pos_of_isIrreducible hA
@@ -793,7 +799,7 @@ theorem perronRoot_submatrixClass_lt_of_isIrreducible [Nonempty ι] {A : Matrix 
     have _ : Nonempty SSet := ⟨⟨hSne.choose, Finset.mem_coe.mpr hSne.choose_spec⟩⟩
     obtain ⟨r, hr_nn, hspec, u, hu_nn, hu0, hBu⟩ :=
       exists_mulVec_eq_smul_of_nonneg (A := submatrixClass A SSet)
-        fun a b ↦ hA.nonneg a.1 b.1
+        fun a b ↦ hA.nonneg a.val b.val
     have hr_eq : r = perronRoot A := by
       rw [← heq, perronRoot_def, hspec, ENNReal.toReal_ofReal hr_nn]
     subst hr_eq
@@ -806,7 +812,7 @@ theorem perronRoot_submatrixClass_lt_of_isIrreducible [Nonempty ι] {A : Matrix 
     have hy0 : y ≠ 0 := by
       obtain ⟨⟨j, hj⟩, hju⟩ := Function.ne_iff.mp hu0
       exact fun h ↦ hju (by simpa [y, hj] using congrFun h j)
-    have hmulVec (i : ι) : (A *ᵥ y) i = ∑ j : SSet, A i j.1 * u j :=
+    have hmulVec (i : ι) : (A *ᵥ y) i = ∑ j : SSet, A i j.val * u j :=
       mulVec_extendZero A SSet u i
     have hAy_ge : perronRoot A • y ≤ A *ᵥ y := fun i ↦ by
       by_cases hi : i ∈ SSet
@@ -815,7 +821,7 @@ theorem perronRoot_submatrixClass_lt_of_isIrreducible [Nonempty ι] {A : Matrix 
           congrFun hBu ⟨i, hi⟩
         simpa [mulVec, dotProduct, submatrixClass_apply] using hEq.ge
       · simp only [Pi.smul_apply, smul_eq_mul, y, hi, ↓reduceDIte, mul_zero, hmulVec]
-        exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hA.nonneg i j.1) (hu_nn j)
+        exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hA.nonneg i j.val) (hu_nn j)
     obtain ⟨s, hs, v, hv, hAv⟩ := hA.exists_mulVec_eq_smul
     have hs_eq : perronRoot A = s := perronRoot_eq_of_isIrreducible_mulVec hA hs.le hv hAv
     rw [← hs_eq] at hAv

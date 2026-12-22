@@ -2,30 +2,35 @@ module
 
 public import PaperLib.NumberTheory.Analytic.DedekindAxiomA.Defs
 
-import PaperLib.NumberTheory.Analytic.DedekindAxiomA.EulerProduct
-import TauCeti.Analysis.SpecialFunctions.LogIntegral
+import PaperLib.NumberTheory.Analytic.ArithmeticSemigroup.PrimeCounting
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
-import TauCeti.NumberTheory.LSeries.WienerIkehara.Variants
 
 /-!
 # Prime Ideal Counting and the Abstract Prime Number Theorem under Axiom A
 
 Under standard Lean axioms, this module derives the asymptotic prime-ideal counting theorem for any
 Dedekind domain `D` with finite quotients (`Ring.HasFiniteQuotients D`) satisfying Knopfmacher's
-Axiom A with exponent `ρ > 0`:
+Axiom A with exponent `ρ > 0`, by transferring from `idealArithmeticSemigroup D`:
 
-1. **Wiener--Ikehara asymptotic for `idealPsi D`**: applies `TauCeti.LSeries.wienerIkehara_rpow`
-   to the logarithmic derivative `-ζ_D'/ζ_D` to prove `idealPsi D x / x ^ ρ → 1 / ρ`,
+1. **Wiener--Ikehara asymptotic for `idealPsi D`**: transfers
+   `idealPsi D x / x ^ ρ → 1 / ρ` from
+   `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.tendsto_chebyshevPsi_div_rpow` and deduces
    `idealPsi D ~[atTop] fun x ↦ x ^ ρ / ρ`, `idealPsi D =O[atTop] fun x ↦ x ^ ρ`, and a uniform
    upper bound `idealPsi D t ≤ C * t ^ ρ` on `[1, ∞)`.
 2. **Passage from `ψ_D` to `ϑ_D`**: combines `PaperLib.IsDedekindDomain.idealPsi_sub_idealTheta_le`
    with `IsAxiomA.idealCount_isBigO_rpow` at `√x` to show `idealPsi D x - idealTheta D x = o(x ^ ρ)`
-   and transfer the asymptotic, `O(x ^ ρ)`, and uniform bound to `idealTheta D`.
+   and transfers the asymptotic, `O(x ^ ρ)`, and uniform bound to `idealTheta D`.
 3. **Abstract Prime Number Theorem under Axiom A**: proves the unconditional Abel summation
-   identity `PaperLib.IsDedekindDomain.primeCount_eq_idealTheta_div_log_add_integral`, estimates the
-   remainder integral `∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2)` as
-   `o(x ^ ρ / Real.log x)` by splitting at `√x`, and deduces `π_D(x) ~ x ^ ρ / (ρ * log x)`
-   together with `O(x ^ ρ / log x)` and `ρ = 1` specializations.
+   identity `PaperLib.IsDedekindDomain.primeCount_eq_idealTheta_div_log_add_integral`, transfers
+   `π_D(x) ~ x ^ ρ / (ρ * log x)` from
+   `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.primeCount_isEquivalent`, and deduces the
+   remainder integral estimate, `O(x ^ ρ / log x)` bound, and `ρ = 1` specialization.
 4. **Witnesses (under standard Lean axioms)**: specializes the abstract prime number theorem to `ℤ`
    and to the ring of integers `𝓞 K` of any number field `K`.
 
@@ -55,6 +60,8 @@ Axiom A with exponent `ρ > 0`:
 ## References
 
 - J. Knopfmacher, *Abstract Analytic Number Theory*, North-Holland, 1975, Chapters 4 and 6.
+* Jihui Chen, *Weighted density bounds for covering systems over Dedekind domains*,
+  arXiv:2610.35139 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,17 +78,13 @@ section IdealPsiAsymptotics
 
 variable {D : Type*} [CommRing D] [IsDedekindDomain D] [Ring.HasFiniteQuotients D]
 
-/-- Under Axiom A with exponent `ρ`, `idealPsi D x / x ^ ρ` tends to `1 / ρ` as `x → ∞`. -/
+/-- Under Axiom A with exponent `ρ`, `idealPsi D x / x ^ ρ` tends to `1 / ρ` as `x → ∞`,
+transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.tendsto_chebyshevPsi_div_rpow`. -/
 theorem IsAxiomA.tendsto_idealPsi_div_rpow {ρ : ℝ} (hA : IsAxiomA D ρ) :
     Tendsto (fun x : ℝ ↦ idealPsi D x / x ^ ρ) atTop (𝓝 (1 / ρ)) := by
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  obtain ⟨G, hG, hGF⟩ := hA.exists_continuousOn_eq_neg_deriv_idealZeta_div_sub
-  have hwi := TauCeti.LSeries.wienerIkehara_rpow (κ := (1 : ℝ)) hρ
-    (Eventually.of_forall (idealVonMangoldtNormCoeff_nonneg D))
-    (fun w hw ↦ hA.LSeriesHasSum_idealVonMangoldtNormCoeff hw) hG
-    (fun w hw ↦ by simpa using hGF w hw)
-  refine hwi.congr fun x ↦ ?_
-  rw [← idealPsi_eq_sum_Icc_idealVonMangoldtNormCoeff D x, inv_mul_eq_div]
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  simpa only [idealArithmeticSemigroup_chebyshevPsi] using hS.tendsto_chebyshevPsi_div_rpow
 
 /-- Under Axiom A with exponent `ρ`, `idealPsi D x` is asymptotically equivalent to
 `x ^ ρ / ρ`. -/
@@ -162,16 +165,21 @@ theorem IsAxiomA.idealPsi_sub_idealTheta_isLittleO {ρ : ℝ} (hA : IsAxiomA D �
   exact hgap.trans_isLittleO (hprod.congr' EventuallyEq.rfl hrpow)
 
 /-- Under Axiom A with exponent `ρ`, `idealTheta D x` is asymptotically equivalent to
-`x ^ ρ / ρ`. -/
+`x ^ ρ / ρ`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.tendsto_chebyshevTheta_div_rpow`. -/
 theorem IsAxiomA.idealTheta_isEquivalent {ρ : ℝ} (hA : IsAxiomA D ρ) :
     idealTheta D ~[atTop] fun x : ℝ ↦ x ^ ρ / ρ := by
   have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  have hO : (fun x : ℝ ↦ x ^ ρ) =O[atTop] fun x : ℝ ↦ x ^ ρ / ρ := by
-    refine ((isBigO_refl (fun x : ℝ ↦ x ^ ρ / ρ) atTop).const_mul_left ρ).congr_left fun x ↦ ?_
-    rw [mul_div_cancel₀ _ hρ.ne']
-  have hdiff := hA.idealPsi_sub_idealTheta_isLittleO.trans_isBigO hO
-  exact (hA.idealPsi_isEquivalent.sub_isLittleO hdiff).congr_left
-    (Eventually.of_forall fun x ↦ by simp only [Pi.sub_apply]; ring)
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  have htend : Tendsto (fun x : ℝ ↦ idealTheta D x / x ^ ρ) atTop (𝓝 (1 / ρ)) := by
+    simpa only [idealArithmeticSemigroup_chebyshevTheta] using hS.tendsto_chebyshevTheta_div_rpow
+  refine (isEquivalent_iff_tendsto_one ?_).mpr ?_
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    exact div_ne_zero (Real.rpow_pos_of_pos hx ρ).ne' hρ.ne'
+  · have hmul := htend.mul_const ρ
+    rw [one_div_mul_cancel hρ.ne'] at hmul
+    refine hmul.congr fun x ↦ ?_
+    simp only [Pi.div_apply, div_div_eq_mul_div, div_mul_eq_mul_div]
 
 /-- Under Axiom A with exponent `ρ`, `idealTheta D x = O(x ^ ρ)` as `x → ∞`. -/
 theorem IsAxiomA.idealTheta_isBigO_rpow {ρ : ℝ} (hA : IsAxiomA D ρ) :
@@ -237,155 +245,44 @@ theorem primeCount_eq_idealTheta_div_log_add_integral (D : Type*) [CommRing D]
 
 variable {D : Type*} [CommRing D] [IsDedekindDomain D] [Ring.HasFiniteQuotients D]
 
-private theorem integral_idealTheta_div_mul_log_sq_le {ρ C x : ℝ} (hρ : 0 < ρ) (hC0 : 0 ≤ C)
-    (hC : ∀ t ≥ 2, idealTheta D t ≤ C * t ^ ρ) (hx : 4 ≤ x) :
-    ∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2) ≤
-      (C / (ρ * Real.log 2 ^ 2)) * x ^ (ρ / 2) + (4 * C / ρ) * (x ^ ρ / Real.log x ^ 2) := by
-  have hx0 : 0 < x := by linarith
-  have hsq2 : 2 ≤ √x := by
-    have h4 : √(4 : ℝ) ≤ √x := Real.sqrt_le_sqrt hx
-    rwa [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)] at h4
-  have hsqx : √x ≤ x := Real.sqrt_le_self_iff.mpr (Or.inr (by linarith))
-  have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
-  have hlogsq : Real.log √x = Real.log x / 2 := Real.log_sqrt hx0.le
-  have hint₁ : IntervalIntegrable (fun t ↦ idealTheta D t / (t * Real.log t ^ 2)) volume 2 √x :=
-    TauCeti.Real.intervalIntegrable_div_mul_log_sq one_lt_two (by linarith)
-      (idealTheta_mono D).intervalIntegrable
-  have hint₂ : IntervalIntegrable (fun t ↦ idealTheta D t / (t * Real.log t ^ 2)) volume √x x :=
-    TauCeti.Real.intervalIntegrable_div_mul_log_sq (by linarith) (by linarith)
-      (idealTheta_mono D).intervalIntegrable
-  have hsplit : ∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2) =
-      (∫ t in (2 : ℝ)..√x, idealTheta D t / (t * Real.log t ^ 2)) +
-        ∫ t in √x..x, idealTheta D t / (t * Real.log t ^ 2) := by
-    rw [← intervalIntegral.integral_of_le (by linarith : (2 : ℝ) ≤ x)]
-    exact (intervalIntegral.integral_add_adjacent_intervals hint₁ hint₂).symm
-  have hb₁ : ∫ t in (2 : ℝ)..√x, idealTheta D t / (t * Real.log t ^ 2) ≤
-      (C / (ρ * Real.log 2 ^ 2)) * x ^ (ρ / 2) := by
-    calc ∫ t in (2 : ℝ)..√x, idealTheta D t / (t * Real.log t ^ 2)
-        ≤ ∫ t in (2 : ℝ)..√x, (C / Real.log 2 ^ 2) * t ^ (ρ - 1) := by
-          refine intervalIntegral.integral_mono_on hsq2 hint₁
-            ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul _) fun t ht ↦ ?_
-          have ht0 : 0 < t := by linarith [ht.1]
-          have hlogt : Real.log 2 ≤ Real.log t := Real.log_le_log (by linarith) ht.1
-          calc idealTheta D t / (t * Real.log t ^ 2)
-              ≤ (C * t ^ ρ) / (t * Real.log t ^ 2) := by gcongr; exact hC t ht.1
-            _ ≤ (C * t ^ ρ) / (t * Real.log 2 ^ 2) := by gcongr
-            _ = (C / Real.log 2 ^ 2) * t ^ (ρ - 1) := by
-                rw [Real.rpow_sub_one ht0.ne']
-                field_simp
-      _ = (C / Real.log 2 ^ 2) * (((√x) ^ ρ - 2 ^ ρ) / ρ) := by
-          rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl (by linarith)),
-            sub_add_cancel]
-      _ ≤ (C / Real.log 2 ^ 2) * ((√x) ^ ρ / ρ) := by
-          gcongr
-          linarith [Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) ρ]
-      _ = (C / (ρ * Real.log 2 ^ 2)) * x ^ (ρ / 2) := by
-          rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hx0.le, one_div_mul_eq_div]
-          ring
-  have hb₂ : ∫ t in √x..x, idealTheta D t / (t * Real.log t ^ 2) ≤
-      (4 * C / ρ) * (x ^ ρ / Real.log x ^ 2) := by
-    calc ∫ t in √x..x, idealTheta D t / (t * Real.log t ^ 2)
-        ≤ ∫ t in √x..x, (4 * C / Real.log x ^ 2) * t ^ (ρ - 1) := by
-          refine intervalIntegral.integral_mono_on hsqx hint₂
-            ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul _) fun t ht ↦ ?_
-          have h2t : 2 ≤ t := hsq2.trans ht.1
-          have ht0 : 0 < t := by linarith
-          have hlogt : Real.log x / 2 ≤ Real.log t :=
-            hlogsq ▸ Real.log_le_log (by linarith) ht.1
-          calc idealTheta D t / (t * Real.log t ^ 2)
-              ≤ (C * t ^ ρ) / (t * Real.log t ^ 2) := by gcongr; exact hC t h2t
-            _ ≤ (C * t ^ ρ) / (t * (Real.log x / 2) ^ 2) := by gcongr
-            _ = (4 * C / Real.log x ^ 2) * t ^ (ρ - 1) := by
-                rw [Real.rpow_sub_one ht0.ne']
-                field_simp
-                ring
-      _ = (4 * C / Real.log x ^ 2) * ((x ^ ρ - (√x) ^ ρ) / ρ) := by
-          rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl (by linarith)),
-            sub_add_cancel]
-      _ ≤ (4 * C / Real.log x ^ 2) * (x ^ ρ / ρ) := by
-          gcongr
-          linarith [Real.rpow_nonneg (Real.sqrt_nonneg x) ρ]
-      _ = (4 * C / ρ) * (x ^ ρ / Real.log x ^ 2) := by ring
-  rw [hsplit]
-  exact add_le_add hb₁ hb₂
-
-/-- Under Axiom A with exponent `ρ`, the Abel-summation remainder integral
-`∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2)` is `o(x ^ ρ / Real.log x)`. -/
-theorem isLittleO_integral_idealTheta_div_mul_log_sq {ρ : ℝ} (hA : IsAxiomA D ρ) :
-    (fun x ↦ ∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2)) =o[atTop]
-      fun x ↦ x ^ ρ / Real.log x := by
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  obtain ⟨C, hC0, hC⟩ := hA.exists_idealTheta_le_mul_rpow
-  refine isLittleO_iff_tendsto' ?_ |>.mpr ?_
-  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx hzero
-    exact absurd hzero (div_pos (Real.rpow_pos_of_pos (zero_lt_one.trans hx) ρ)
-      (Real.log_pos hx)).ne'
-  · refine squeeze_zero'
-      (g := fun x : ℝ ↦ (C / (ρ * Real.log 2 ^ 2)) * (Real.log x / x ^ (ρ / 2)) +
-        (4 * C / ρ) * (Real.log x)⁻¹) ?_ ?_ ?_
-    · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-      have hx0 : 0 < x := by linarith
-      have hden : 0 < x ^ ρ / Real.log x :=
-        div_pos (Real.rpow_pos_of_pos hx0 ρ) (Real.log_pos (by linarith))
-      have hint_nn : 0 ≤ ∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2) :=
-        setIntegral_nonneg measurableSet_Ioc fun t ht ↦
-          div_nonneg (idealTheta_nonneg D t)
-            (mul_nonneg (by linarith [ht.1]) (sq_nonneg _))
-      exact div_nonneg hint_nn hden.le
-    · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-      have hx0 : 0 < x := by linarith
-      have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
-      have hden : 0 < x ^ ρ / Real.log x := div_pos (Real.rpow_pos_of_pos hx0 ρ) hlogx
-      have hrpow_half : x ^ (ρ / 2) * x ^ (ρ / 2) = x ^ ρ := by
-        rw [← Real.rpow_add hx0, add_halves]
-      have hbound := integral_idealTheta_div_mul_log_sq_le hρ hC0 hC hx
-      rw [div_le_iff₀ hden]
-      have hexp : ((C / (ρ * Real.log 2 ^ 2)) * (Real.log x / x ^ (ρ / 2)) +
-            (4 * C / ρ) * (Real.log x)⁻¹) * (x ^ ρ / Real.log x) =
-          (C / (ρ * Real.log 2 ^ 2)) * x ^ (ρ / 2) + (4 * C / ρ) * (x ^ ρ / Real.log x ^ 2) := by
-        rw [← hrpow_half]
-        have hxr : x ^ (ρ / 2) ≠ 0 := (Real.rpow_pos_of_pos hx0 (ρ / 2)).ne'
-        field_simp
-      rw [hexp]
-      exact hbound
-    · have h1 : Tendsto (fun x : ℝ ↦ (C / (ρ * Real.log 2 ^ 2)) * (Real.log x / x ^ (ρ / 2)))
-          atTop (𝓝 0) := by
-        simpa using (isLittleO_log_rpow_atTop (half_pos hρ)).tendsto_div_nhds_zero.const_mul
-          (C / (ρ * Real.log 2 ^ 2))
-      have h2 : Tendsto (fun x : ℝ ↦ (4 * C / ρ) * (Real.log x)⁻¹) atTop (𝓝 0) := by
-        simpa using Real.tendsto_log_atTop.inv_tendsto_atTop.const_mul (4 * C / ρ)
-      simpa using h1.add h2
+/-- **Abstract Prime Number Theorem under Axiom A:** under Axiom A with exponent `ρ`,
+`π_D(x) ~ x ^ ρ / (ρ * log x)` as `x → ∞`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.primeCount_isEquivalent`. -/
+theorem IsAxiomA.primeCount_isEquivalent {ρ : ℝ} (hA : IsAxiomA D ρ) :
+    (fun x : ℝ ↦ (primeCount D x : ℝ)) ~[atTop] fun x ↦ x ^ ρ / (ρ * Real.log x) := by
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  simpa only [idealArithmeticSemigroup_primeCount] using hS.primeCount_isEquivalent
 
 /-- Under Axiom A with exponent `ρ`, `(primeCount D x : ℝ) - idealTheta D x / Real.log x` is
 `o(x ^ ρ / Real.log x)`. -/
 theorem IsAxiomA.primeCount_sub_idealTheta_div_log_isLittleO {ρ : ℝ} (hA : IsAxiomA D ρ) :
     (fun x ↦ (primeCount D x : ℝ) - idealTheta D x / Real.log x) =o[atTop]
       fun x ↦ x ^ ρ / Real.log x := by
-  simpa only [primeCount_eq_idealTheta_div_log_add_integral, add_sub_cancel_left] using
-    isLittleO_integral_idealTheta_div_mul_log_sq hA
-
-/-- **Abstract Prime Number Theorem under Axiom A:** under Axiom A with exponent `ρ`,
-`π_D(x) ~ x ^ ρ / (ρ * log x)` as `x → ∞`. -/
-theorem IsAxiomA.primeCount_isEquivalent {ρ : ℝ} (hA : IsAxiomA D ρ) :
-    (fun x : ℝ ↦ (primeCount D x : ℝ)) ~[atTop] fun x ↦ x ^ ρ / (ρ * Real.log x) := by
   have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  have h1 : (fun x : ℝ ↦ idealTheta D x / Real.log x - x ^ ρ / (ρ * Real.log x)) =o[atTop]
-      fun x ↦ x ^ ρ / (ρ * Real.log x) := by
+  have hO : (fun x : ℝ ↦ x ^ ρ / (ρ * Real.log x)) =O[atTop] fun x : ℝ ↦ x ^ ρ / Real.log x := by
+    refine ((isBigO_refl (fun x : ℝ ↦ x ^ ρ / Real.log x) atTop).const_mul_left ρ⁻¹).congr_left
+      fun x ↦ ?_
+    ring
+  have h1 : (fun x : ℝ ↦ (primeCount D x : ℝ) - x ^ ρ / (ρ * Real.log x)) =o[atTop]
+      fun x ↦ x ^ ρ / Real.log x :=
+    hA.primeCount_isEquivalent.isLittleO.trans_isBigO hO
+  have h2 : (fun x : ℝ ↦ idealTheta D x / Real.log x - x ^ ρ / (ρ * Real.log x)) =o[atTop]
+      fun x ↦ x ^ ρ / Real.log x := by
     have hdiv := hA.idealTheta_isEquivalent.isLittleO.mul_isBigO
       (isBigO_refl (fun x : ℝ ↦ (Real.log x)⁻¹) atTop)
-    refine hdiv.congr (fun x ↦ ?_) (fun x ↦ ?_)
-    · simp only [Pi.sub_apply]
-      ring
-    · ring
-  have h2 : (fun x : ℝ ↦ (primeCount D x : ℝ) - idealTheta D x / Real.log x) =o[atTop]
-      fun x ↦ x ^ ρ / (ρ * Real.log x) := by
-    refine hA.primeCount_sub_idealTheta_div_log_isLittleO.trans_isBigO ?_
-    refine ((isBigO_refl (fun x : ℝ ↦ x ^ ρ / (ρ * Real.log x)) atTop).const_mul_left
-      ρ).congr_left fun x ↦ ?_
-    field_simp [hρ.ne']
-  refine ((h2.add h1).congr_left fun x ↦ ?_).isEquivalent
-  simp only [Pi.sub_apply]
+    refine (hdiv.trans_isBigO (hO.congr_left fun x ↦ by ring)).congr (fun x ↦ ?_) fun _ ↦ rfl
+    simp only [Pi.sub_apply]
+    ring
+  refine (h1.sub h2).congr_left fun x ↦ ?_
   ring
+
+/-- Under Axiom A with exponent `ρ`, the Abel-summation remainder integral
+`∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2)` is `o(x ^ ρ / Real.log x)`. -/
+theorem isLittleO_integral_idealTheta_div_mul_log_sq {ρ : ℝ} (hA : IsAxiomA D ρ) :
+    (fun x ↦ ∫ t in Set.Ioc 2 x, idealTheta D t / (t * Real.log t ^ 2)) =o[atTop]
+      fun x ↦ x ^ ρ / Real.log x := by
+  refine hA.primeCount_sub_idealTheta_div_log_isLittleO.congr_left fun x ↦ ?_
+  rw [primeCount_eq_idealTheta_div_log_add_integral, add_sub_cancel_left]
 
 /-- Under Axiom A with exponent `ρ`, `(primeCount D x : ℝ) = O(x ^ ρ / Real.log x)`. -/
 theorem IsAxiomA.primeCount_isBigO_rpow_div_log {ρ : ℝ} (hA : IsAxiomA D ρ) :
@@ -413,8 +310,7 @@ theorem primeCount_int_isEquivalent :
   simpa only [Real.rpow_one, one_mul] using isAxiomA_int.primeCount_isEquivalent
 
 /-- Under standard Lean axioms Prime Number Theorem witness for the ring of integers `𝓞 K` of any
-  number
-field `K`: `(primeCount (𝓞 K) x : ℝ) ~[atTop] fun x ↦ x / Real.log x`. -/
+number field `K`: `(primeCount (𝓞 K) x : ℝ) ~[atTop] fun x ↦ x / Real.log x`. -/
 theorem primeCount_ringOfIntegers_isEquivalent (K : Type*) [Field K] [NumberField K] :
     (fun x : ℝ ↦ (primeCount (𝓞 K) x : ℝ)) ~[atTop] fun x ↦ x / Real.log x := by
   simpa only [Real.rpow_one, one_mul] using (isAxiomA_ringOfIntegers K).primeCount_isEquivalent

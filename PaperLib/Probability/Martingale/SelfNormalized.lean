@@ -32,6 +32,12 @@ sub-Gaussian scalar noise via the Laplace method of mixtures and Ville's inequal
   `MeasureTheory.abbasiYadkori_selfNormalized_bound_single_compl`.
 * `MeasureTheory.exists_nontrivial_selfNormalized_fin_two`,
   `MeasureTheory.not_selfNormalized_bound_without_subgaussian_fin_two`.
+
+## References
+
+* Sunmook Choi, Yahya Sattar, Yassir Jedra, Maryam Fazel, Sarah Dean, *Explore-then-Commit for
+  Nonstationary Linear Bandits with Latent Dynamics*, arXiv:2510.16208 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -764,7 +770,7 @@ theorem not_selfNormalized_bound_without_subgaussian_fin_two :
         linarith [Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
       calc (8 : ℝ) = 2 ^ 3 := by norm_num
         _ < (Real.exp 1) ^ 3 := pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
-        _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 3 := by rw [← exp_natCast_mul]; norm_num
     have hsqrt16 : Real.sqrt 16 = 4 := by
       rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
     have hlhs : (1 : ℝ) * Real.sqrt (2 * Real.log (Real.sqrt (selfNormalizedGram V X 15 ω).det /

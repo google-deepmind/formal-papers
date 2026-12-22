@@ -35,6 +35,11 @@ concavity and differential calculus of `log det` on positive-definite matrices):
   `ProbabilityTheory.DiscreteDesign.toMeasure`, `ProbabilityTheory.infoMatrix`.
 * `ProbabilityTheory.infoMatrix_posDef_iff_span_eq_top`,
   `ProbabilityTheory.exists_empirical_infoMatrix_posDef_of_compact`.
+
+## References
+
+* Douglas P. Wiens, *A Note on Minimax Robustness of Designs Against Correlated or
+  Heteroscedastic Responses*, arXiv:2310.00445 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,7 +213,7 @@ theorem dirac_def (x : X) : (dirac x).weights = Finsupp.single x 1 := rfl
 
 @[simp, grind =] theorem dirac_apply (x y : X) :
     dirac x y = @ite ℝ (x = y) (Classical.propDecidable _) 1 0 := by
-  classical rw [apply_eq, dirac_def, Finsupp.single_apply]
+  classical rw [apply_eq, dirac_def, Finsupp.single_apply]; exact if_congr eq_comm rfl rfl
 
 theorem dirac_apply_self (x : X) : dirac x x = 1 := by
   rw [apply_eq, dirac_def, Finsupp.single_eq_same]
@@ -238,7 +243,7 @@ theorem mix_def (ξ₁ ξ₂ : DiscreteDesign X) {t : ℝ} (ht0 : 0 ≤ t) (ht1 
 
 @[simp, grind =] theorem mix_apply (ξ₁ ξ₂ : DiscreteDesign X) {t : ℝ} (ht0 : 0 ≤ t)
     (ht1 : t ≤ 1) (x : X) : mix ξ₁ ξ₂ ht0 ht1 x = (1 - t) * ξ₁ x + t * ξ₂ x := by
-  rw [apply_eq, mix_def, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply]
+  rw [apply_eq, mix_def, add_apply, smul_apply, smul_apply]
   simp [smul_eq_mul, apply_eq]
 
 theorem mix_mass (ξ₁ ξ₂ : DiscreteDesign X) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (S : Set X) :
@@ -266,7 +271,7 @@ private lemma finsupp_finset_sum_apply {ι : Type*} (s : Finset ι) (g : ι → 
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a t hat ih => rw [Finset.sum_insert hat, Finsupp.add_apply, ih, Finset.sum_insert hat]
+  | insert a t hat ih => rw [Finset.sum_insert hat, add_apply, ih, Finset.sum_insert hat]
 
 private lemma finsupp_finset_sum_total {ι : Type*} (s : Finset ι) (g : ι → (X →₀ ℝ)) :
     (∑ i ∈ s, g i).sum (fun _ r ↦ r) = ∑ i ∈ s, (g i).sum (fun _ r ↦ r) := by
@@ -635,7 +640,7 @@ theorem exists_empirical_infoMatrix_posDef_of_compact {Θ : Type*} [TopologicalS
       have hcard : Fintype.card s = p := by
         simpa [Module.finrank_fin_fun] using (Module.finrank_eq_card_basis b).symm
       let e : Fin p ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-      choose z hz using fun i : Fin p ↦ hs_sub (e i).2
+      choose z hz using fun i : Fin p ↦ hs_sub (e i).property
       refine ⟨z, ?_⟩
       let M : Matrix (Fin p) (Fin p) ℝ := Matrix.of fun i j ↦ f θ (z i) j
       have hrow_li : LinearIndependent ℝ (fun i : Fin p ↦ f θ (z i)) := by
@@ -670,7 +675,7 @@ theorem exists_empirical_infoMatrix_posDef_of_compact {Θ : Type*} [TopologicalS
     let r : ℕ := t.card
     let e_t : Fin r ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
     let e_prod : Fin (r * p) ≃ Fin r × Fin p := finProdFinEquiv.symm
-    let x : Fin (r * p) → X := fun k ↦ z (e_t (e_prod k).1).1 (e_prod k).2
+    let x : Fin (r * p) → X := fun k ↦ z (e_t (e_prod k).1).val (e_prod k).2
     refine ⟨r * p, Nat.mul_pos (Finset.card_pos.mpr ht_ne) (NeZero.pos p), x, fun τ ↦ ?_⟩
     rw [infoMatrix_posDef_iff_span_eq_top, DiscreteDesign.empiricalFin_support]
     obtain ⟨θ, hθt, hτU⟩ := Set.mem_iUnion₂.mp (ht_cover (Set.mem_univ τ))

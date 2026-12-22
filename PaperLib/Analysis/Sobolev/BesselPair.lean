@@ -64,6 +64,12 @@ $m \in \mathbb{N}$.
 * `MeasureTheory.integral_Ioi_angularModeRemainder_eq`,
   `MeasureTheory.integral_Ioi_angularModeRemainder_nonneg`: exact remainder representation and
   nonnegativity criterion for one-dimensional non-radial angular modes on $(0, \infty)$.
+
+## References
+
+* Elvise Berchio, Debdip Ganguly, Prasun Roychowdhury, *Hardy-Rellich and second order
+  Poincar\'e identities on the hyperbolic space via Bessel pairs*, arXiv:2106.03166 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

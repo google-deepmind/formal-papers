@@ -9,9 +9,9 @@ public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 Once a nonlinear local map is conjugated to its diagonal linear part `yᵢ ↦ eig i * yᵢ`, polynomial
 relations along forward orbits reduce to linear iterates
 `linearIterate eig y k = fun i ↦ eig i ^ k * y i`.
-Over an integral domain `R`, evaluating a multivariate polynomial `P : MvPolynomial ι R` along
+Over an integral domain `R`, evaluating a multivariate polynomial `P: MvPolynomial ι R` along
 forward linear iterates produces a finite linear combination of geometric progressions
-`k ↦ (multiIndexMonomial eig m) ^ k`. When `eig : ι → Rˣ` is multiplicatively independent, these
+`k ↦ (multiIndexMonomial eig m) ^ k`. When `eig: ι → Rˣ` is multiplicatively independent, these
 monomial bases are pairwise distinct, and Vandermonde elimination forces Zariski density of every
 forward orbit starting outside the coordinate hyperplanes. Along a positive-dimensional fixed
 subvariety of dimension `r`, tangential unit eigenvalues `eig i = 1` (`i < r`) create automatic
@@ -57,14 +57,14 @@ tangential resonances while collapsing all eigenvalue monomials to their normal 
 
 ## Source correspondence
 
-- `\label{sec:dynamics_nonarchimedean}`, `\label{subsec:multiplicative_independence_orbits}`,
-  `\label{subsec:parametric_fixed_subvariety}`: multiplicative independence, Vandermonde
+-
+: multiplicative independence, Vandermonde
   elimination, Zariski-dense forward linear orbits, and parametric linearization along fixed
   subvarieties.
-- `\label{def:multiplicative_independence_and_orbits}`: `Dynamics.zpowProd`,
+- `Dynamics.zpowProd`,
   `Dynamics.zpowProdMonoidHom`, `Dynamics.IsMultiplicativelyIndependent`,
   `Dynamics.linearIterate`, `Dynamics.IsOutsideCoordHyperplanes`, `Dynamics.IsZariskiDenseSet`.
-- `\label{prop:multiplicative_independence_characterizations}`:
+-
   `Dynamics.isMultiplicativelyIndependent_comp_equiv_iff`,
   `Dynamics.isMultiplicativelyIndependent_iff_injective_zpowProdMonoidHom`,
   `Dynamics.isMultiplicativelyIndependent_iff_ker_zpowProdMonoidHom_eq_bot`,
@@ -81,15 +81,15 @@ tangential resonances while collapsing all eigenvalue monomials to their normal 
   `Dynamics.isZariskiDenseSet_iff_vanishingIdeal_eq_bot`,
   `Dynamics.IsZariskiDenseSet.zariskiClosure_eq_univ`,
   `Dynamics.isZariskiDenseSet_iff_zariskiClosure_eq_univ`.
-- `\label{thm:multiplicative_independence_zariski_dense}`:
+-
   `Dynamics.eq_zero_of_sum_mul_pow_eq_zero`,
   `Dynamics.IsMultiplicativelyIndependent.eq_zero_of_eval_linearIterate_eq_zero`,
   `Dynamics.IsMultiplicativelyIndependent.isZariskiDenseSet_range_linearIterate`,
   `Dynamics.IsMultiplicativelyIndependent.zariskiClosure_range_linearIterate_eq_univ`.
-- `\label{def:fixed_subvariety_transverse_nonresonance}`: `Dynamics.IsFixedSubvarietyEigenvalues`,
+- `Dynamics.IsFixedSubvarietyEigenvalues`,
   `Dynamics.transverseDegree`, `Dynamics.transverseMonomial`,
   `Dynamics.IsTransverselyNonResonant`.
-- `\label{prop:parametric_linearization_fixed_subvariety}`:
+-
   `Dynamics.IsFixedSubvarietyEigenvalues.hasResonance`,
   `Dynamics.IsFixedSubvarietyEigenvalues.multiIndexMonomial_eq_transverseMonomial`,
   `Dynamics.IsTransverselyNonResonant.resonanceDenom_ne_zero`,
@@ -102,6 +102,11 @@ tangential resonances while collapsing all eigenvalue monomials to their normal 
   `Dynamics.voisinAffineLine`, `Dynamics.voisinAffineLine_injective`,
   `Dynamics.linearIterate_voisinEigenvalues_eq_voisinAffineLine`,
   `Dynamics.eval_voisinAffineLine_eq_zero_of_eval_linearIterate_eq_zero`.
+
+## References
+
+* Mehdi Golafshan, Ivan Mitrofanov, *Factor Complexity of the Most Significant Digits
+  of~$a^{n^d}$*, arXiv:2402.16210 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -648,18 +653,18 @@ section ParametricLinearizationFixedSubvariety
 /-- An eigenvalue tuple $\lambda : \mathrm{Fin}\,n \to R$ is adapted to an $r$-dimensional fixed
 subvariety if $\lambda_i = 1$ for all $i < r$. -/
 def IsFixedSubvarietyEigenvalues {R : Type*} [One R] {n : ℕ} (r : ℕ) (eig : Fin n → R) : Prop :=
-  ∀ i : Fin n, i.1 < r → eig i = 1
+  ∀ i : Fin n, i.val < r → eig i = 1
 
 /-- Definitional expansion of `Dynamics.IsFixedSubvarietyEigenvalues`. -/
 lemma isFixedSubvarietyEigenvalues_def {R : Type*} [One R] {n : ℕ} (r : ℕ) (eig : Fin n → R) :
-    IsFixedSubvarietyEigenvalues r eig = ∀ i : Fin n, i.1 < r → eig i = 1 :=
+    IsFixedSubvarietyEigenvalues r eig = ∀ i : Fin n, i.val < r → eig i = 1 :=
   rfl
 
 /-- Characterization of `Dynamics.IsFixedSubvarietyEigenvalues`: $\lambda_i = 1$ for every
 $i < r$. -/
 @[simp, grind =]
 lemma isFixedSubvarietyEigenvalues_iff {R : Type*} [One R] {n r : ℕ} {eig : Fin n → R} :
-    IsFixedSubvarietyEigenvalues r eig ↔ ∀ i : Fin n, i.1 < r → eig i = 1 :=
+    IsFixedSubvarietyEigenvalues r eig ↔ ∀ i : Fin n, i.val < r → eig i = 1 :=
   Iff.rfl
 
 /-- The constant integer pair $(2, 2) \in \mathbb{Z}^2$ is not adapted to $r = 1$. -/
@@ -684,11 +689,11 @@ theorem IsFixedSubvarietyEigenvalues.hasResonance {R : Type*} [CommRing R] {n r 
 /-- The transverse degree $|m|_\perp = \sum_{r \le i < n} m_i$ of a multi-index
 $m : \mathrm{Fin}\,n \to \mathbb{N}$ relative to tangential dimension $r$. -/
 def transverseDegree {n : ℕ} (r : ℕ) (m : Fin n → ℕ) : ℕ :=
-  ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.1), m i
+  ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.val), m i
 
 /-- Definitional expansion of `Dynamics.transverseDegree`. -/
 lemma transverseDegree_def {n : ℕ} (r : ℕ) (m : Fin n → ℕ) :
-    transverseDegree r m = ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.1), m i :=
+    transverseDegree r m = ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.val), m i :=
   rfl
 
 /-- The zero multi-index has transverse degree $0$. -/
@@ -701,13 +706,13 @@ lemma transverseDegree_zero {n : ℕ} (r : ℕ) :
 $\lambda : \mathrm{Fin}\,n \to R$ in a commutative monoid $R$. -/
 def transverseMonomial {R : Type*} [CommMonoid R] {n : ℕ} (r : ℕ) (eig : Fin n → R)
     (m : Fin n → ℕ) : R :=
-  ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.1), eig i ^ m i
+  ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.val), eig i ^ m i
 
 /-- Definitional expansion of `Dynamics.transverseMonomial`. -/
 lemma transverseMonomial_def {R : Type*} [CommMonoid R] {n : ℕ} (r : ℕ) (eig : Fin n → R)
     (m : Fin n → ℕ) :
     transverseMonomial r eig m =
-      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.1), eig i ^ m i :=
+      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ r ≤ i.val), eig i ^ m i :=
   rfl
 
 /-- Evaluating a transverse eigenvalue monomial at the zero multi-index yields $1$. -/
@@ -722,8 +727,8 @@ theorem IsFixedSubvarietyEigenvalues.multiIndexMonomial_eq_transverseMonomial {R
     [CommMonoid R] {n r : ℕ} {eig : Fin n → R} (h : IsFixedSubvarietyEigenvalues r eig)
     (m : Fin n → ℕ) : multiIndexMonomial eig m = transverseMonomial r eig m := by
   rw [multiIndexMonomial_def, transverseMonomial_def,
-    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ r ≤ i.1)]
-  have h1 : (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬ r ≤ i.1), eig i ^ m i) = 1 :=
+    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ r ≤ i.val)]
+  have h1 : (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬ r ≤ i.val), eig i ^ m i) = 1 :=
     Finset.prod_eq_one fun i hi ↦ by
       rw [h i (not_le.mp (Finset.mem_filter.mp hi).2), one_pow]
   rw [h1, mul_one]
@@ -795,21 +800,21 @@ theorem transverseLinearizerStep_unique {R : Type*} [CommRing R] {n r : ℕ} {ei
 /-- Voisin's eigenvalue $4$-tuple $\lambda_{\mathrm{V}} = (1, 1, -2, -2) \in \mathbb{Z}^4$ along
 the $2$-dimensional fixed locus of the duplication rational self-map of a cubic fourfold. -/
 def voisinEigenvalues (i : Fin 4) : ℤ :=
-  if i.1 < 2 then 1 else -2
+  if i.val < 2 then 1 else -2
 
 /-- Definitional expansion of `Dynamics.voisinEigenvalues`. -/
 lemma voisinEigenvalues_def (i : Fin 4) :
-    voisinEigenvalues i = if i.1 < 2 then 1 else -2 :=
+    voisinEigenvalues i = if i.val < 2 then 1 else -2 :=
   rfl
 
 /-- Tangential coordinates ($i < 2$) of `Dynamics.voisinEigenvalues` equal $1$. -/
 @[simp]
-lemma voisinEigenvalues_of_lt_two {i : Fin 4} (hi : i.1 < 2) : voisinEigenvalues i = 1 := by
+lemma voisinEigenvalues_of_lt_two {i : Fin 4} (hi : i.val < 2) : voisinEigenvalues i = 1 := by
   simp [voisinEigenvalues, hi]
 
 /-- Normal coordinates ($i \ge 2$) of `Dynamics.voisinEigenvalues` equal $-2$. -/
 @[simp]
-lemma voisinEigenvalues_of_two_le {i : Fin 4} (hi : 2 ≤ i.1) : voisinEigenvalues i = -2 := by
+lemma voisinEigenvalues_of_two_le {i : Fin 4} (hi : 2 ≤ i.val) : voisinEigenvalues i = -2 := by
   simp [voisinEigenvalues, not_lt.mpr hi]
 
 /-- Voisin's eigenvalue tuple $(1, 1, -2, -2)$ is adapted to $r = 2$. -/
@@ -860,23 +865,23 @@ theorem isZariskiDenseSet_range_linearIterate_neg_two_rat {y : Fin 1 → ℚ}
 
 /-- The $1$-dimensional affine line $L_y(t) = (y_0, y_1, t y_2, t y_3)$ in $R^4$. -/
 def voisinAffineLine {R : Type*} [Mul R] (y : Fin 4 → R) (t : R) (i : Fin 4) : R :=
-  if i.1 < 2 then y i else t * y i
+  if i.val < 2 then y i else t * y i
 
 /-- Definitional expansion of `Dynamics.voisinAffineLine`. -/
 lemma voisinAffineLine_def {R : Type*} [Mul R] (y : Fin 4 → R) (t : R) (i : Fin 4) :
-    voisinAffineLine y t i = if i.1 < 2 then y i else t * y i :=
+    voisinAffineLine y t i = if i.val < 2 then y i else t * y i :=
   rfl
 
 /-- Tangential coordinates ($i < 2$) of `Dynamics.voisinAffineLine y t` equal $y_i$. -/
 @[simp]
 lemma voisinAffineLine_of_lt_two {R : Type*} [Mul R] (y : Fin 4 → R) (t : R) {i : Fin 4}
-    (hi : i.1 < 2) : voisinAffineLine y t i = y i := by
+    (hi : i.val < 2) : voisinAffineLine y t i = y i := by
   simp [voisinAffineLine, hi]
 
 /-- Normal coordinates ($i \ge 2$) of `Dynamics.voisinAffineLine y t` equal $t y_i$. -/
 @[simp]
 lemma voisinAffineLine_of_two_le {R : Type*} [Mul R] (y : Fin 4 → R) (t : R) {i : Fin 4}
-    (hi : 2 ≤ i.1) : voisinAffineLine y t i = t * y i := by
+    (hi : 2 ≤ i.val) : voisinAffineLine y t i = t * y i := by
   simp [voisinAffineLine, not_lt.mpr hi]
 
 /-- Over an integral domain $R$, if $y_2 \ne 0$ or $y_3 \ne 0$, then $t \mapsto L_y(t)$ is
@@ -884,11 +889,11 @@ injective. -/
 theorem voisinAffineLine_injective {R : Type*} [CommRing R] [IsDomain R] {y : Fin 4 → R}
     (hy : y 2 ≠ 0 ∨ y 3 ≠ 0) : Function.Injective (voisinAffineLine y) := fun t₁ t₂ ht ↦ by
   rcases hy with hy2 | hy3
-  · have h2 : ¬ (2 : Fin 4).1 < 2 := by decide
+  · have h2 : ¬ (2 : Fin 4).val < 2 := by decide
     have heq := congrFun ht 2
     simp only [voisinAffineLine, h2, ↓reduceIte] at heq
     exact mul_right_cancel₀ hy2 heq
-  · have h3 : ¬ (3 : Fin 4).1 < 2 := by decide
+  · have h3 : ¬ (3 : Fin 4).val < 2 := by decide
     have heq := congrFun ht 3
     simp only [voisinAffineLine, h3, ↓reduceIte] at heq
     exact mul_right_cancel₀ hy3 heq
@@ -899,7 +904,7 @@ theorem linearIterate_voisinEigenvalues_eq_voisinAffineLine {R : Type*} [CommRin
     linearIterate (fun i ↦ (voisinEigenvalues i : R)) y k = voisinAffineLine y ((-2 : R) ^ k) := by
   ext i
   rw [linearIterate_apply]
-  by_cases hi : i.1 < 2
+  by_cases hi : i.val < 2
   · simp [hi]
   · simp [not_lt.mp hi]
 
@@ -913,7 +918,7 @@ theorem eval_voisinAffineLine_eq_zero_of_eval_linearIterate_eq_zero
     (t : K) : MvPolynomial.eval (voisinAffineLine y t) P = 0 := by
   let Q : MvPolynomial (Fin 1) K := MvPolynomial.eval₂ MvPolynomial.C
     (fun i : Fin 4 ↦
-      if i.1 < 2 then MvPolynomial.C (y i) else MvPolynomial.X 0 * MvPolynomial.C (y i)) P
+      if i.val < 2 then MvPolynomial.C (y i) else MvPolynomial.X 0 * MvPolynomial.C (y i)) P
   have heval : ∀ s : K, MvPolynomial.eval (fun _ : Fin 1 ↦ s) Q =
       MvPolynomial.eval (voisinAffineLine y s) P := fun s ↦ by
     rw [MvPolynomial.eval_eval₂, MvPolynomial.eval]
@@ -922,7 +927,7 @@ theorem eval_voisinAffineLine_eq_zero_of_eval_linearIterate_eq_zero
       simp
     · ext i
       rw [voisinAffineLine_def]
-      by_cases hi : i.1 < 2 <;> simp [hi]
+      by_cases hi : i.val < 2 <;> simp [hi]
   have hzero : Q = 0 := by
     apply isMultiplicativelyIndependent_neg_two.eq_zero_of_eval_linearIterate_eq_zero
       (y := fun _ ↦ 1) (fun _ ↦ one_ne_zero)

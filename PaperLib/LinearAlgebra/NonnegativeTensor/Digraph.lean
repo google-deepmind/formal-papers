@@ -58,6 +58,12 @@ built on `PaperLib.LinearAlgebra.NonnegativeTensor.PerronFrobenius` and
   `Hypermatrix.isWeaklyIrreducible_cyclicFinThree`,
   `Hypermatrix.egirth_digraph_cyclicFinThree`,
   `Hypermatrix.not_isStronglyConnected_digraph_unitTensor_fin_two`.
+
+## References
+
+* Lizhu Sun, Baodong Zheng, Yimin Wei, Changjiang Bu, *Characterizations of the spectral radius
+  of nonnegative weakly irreducible tensors via digraph*, arXiv:1507.07460 (2015) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

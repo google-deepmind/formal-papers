@@ -46,7 +46,7 @@ def complexCoordEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [Fi
   ((Module.finBasis ℂ E).reindex (finCongr hn)).equivFun.toContinuousLinearEquiv
 
 /-- Fixed `ℝ`-linear equivalence `(Fin n → ℂ) ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E))`
-intertwining `complexCoordEquiv` and `finBasisToEuclidean E`. -/
+intertwining `complexCoordEquiv` and `(Module.finBasis ℝ E).euclideanEquivL`. -/
 def atlasHoloEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [FiniteDimensional ℝ E] {n : ℕ} (hn : Module.finrank ℂ E = n) :
     (Fin n → ℂ) ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
@@ -54,7 +54,7 @@ def atlasHoloEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [Finit
     { toLinearEquiv := ((complexCoordEquiv E hn).symm.toLinearEquiv).restrictScalars ℝ
       continuous_toFun := (complexCoordEquiv E hn).symm.continuous
       continuous_invFun := (complexCoordEquiv E hn).continuous }
-  e.trans (TauCeti.Manifold.finBasisToEuclidean E)
+  e.trans (Module.finBasis ℝ E).euclideanEquivL
 
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   [FiniteDimensional ℝ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -62,7 +62,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 @[simp]
 theorem finBasisToEuclidean_symm_atlasHoloEquiv {n : ℕ} (hn : Module.finrank ℂ E = n)
     (w : Fin n → ℂ) :
-    (TauCeti.Manifold.finBasisToEuclidean E).symm (atlasHoloEquiv E hn w) =
+    (Module.finBasis ℝ E).euclideanEquivL.symm (atlasHoloEquiv E hn w) =
       (complexCoordEquiv E hn).symm w := by
   simp [atlasHoloEquiv]
 
@@ -119,14 +119,14 @@ theorem mem_atlasHoloDom (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) {n 
 /-- Canonical holomorphic parameterization `atlasHoloDom A hn j → M` of the `j`-th atlas chart. -/
 def atlasHoloChart (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (j : Fin A.count) (w : atlasHoloDom A hn j) : M :=
-  TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) (atlasHoloEquiv E hn w.1)
+  TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) (atlasHoloEquiv E hn w.val)
 
 omit [IsManifold 𝓘(ℂ, E) ∞ M] in
 @[simp]
 theorem atlasHoloChart_apply (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (j : Fin A.count) (w : atlasHoloDom A hn j) :
     atlasHoloChart A hn j w =
-      TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) (atlasHoloEquiv E hn w.1) :=
+      TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) (atlasHoloEquiv E hn w.val) :=
   rfl
 
 /-- Every `atlasHoloChart A hn j` is a smooth holomorphic local diffeomorphism. -/
@@ -136,20 +136,20 @@ theorem atlasHoloChart_isLocalDiffeomorph (A : TauCeti.Manifold.ManifoldAtlas �
   classical
   let e₀ := chartAt E (A.center j)
   let T : (Fin n → ℂ) ≃L[ℂ] E := (complexCoordEquiv E hn).symm
-  have hmaps (w : atlasHoloDom A hn j) : T w.1 ∈ e₀.target := by
-    have h1 := A.mapsTo_chartBall2 j w.2
+  have hmaps (w : atlasHoloDom A hn j) : T w.val ∈ e₀.target := by
+    have h1 := A.mapsTo_chartBall2 j w.property
     simpa [e₀, T, extChartAt_target] using h1
-  have hchart_eq (w : atlasHoloDom A hn j) : atlasHoloChart A hn j w = e₀.symm (T w.1) := by
-    rw [atlasHoloChart_apply, TauCeti.Manifold.chartInv_apply,
+  have hchart_eq (w : atlasHoloDom A hn j) : atlasHoloChart A hn j w = e₀.symm (T w.val) := by
+    rw [atlasHoloChart_apply, TauCeti.Manifold.chartInvMap_apply,
       finBasisToEuclidean_symm_atlasHoloEquiv]
     rfl
   have hchart_smooth : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (atlasHoloChart A hn j) := fun z ↦ by
-    have hz : T z.1 ∈ e₀.target := hmaps z
-    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.1) :=
-      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := A.center j) (T z.1) hz).contMDiffAt
+    have hz : T z.val ∈ e₀.target := hmaps z
+    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.val) :=
+      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := A.center j) (T z.val) hz).contMDiffAt
         (e₀.open_target.mem_nhds hz)
-    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : atlasHoloDom A hn j ↦ T w.1) z :=
-      (T.contDiff.contMDiff z.1).comp z (contMDiff_subtype_val (U := atlasHoloDom A hn j) z)
+    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : atlasHoloDom A hn j ↦ T w.val) z :=
+      (T.contDiff.contMDiff z.val).comp z (contMDiff_subtypeVal (U := atlasHoloDom A hn j) z)
     exact (h1.comp z h2).congr_of_eventuallyEq (Eventually.of_forall hchart_eq)
   let S : Set M := e₀.source ∩ e₀ ⁻¹' (T '' (atlasHoloDom A hn j : Set (Fin n → ℂ)))
   have hS_open : IsOpen S :=
@@ -175,17 +175,17 @@ theorem atlasHoloChart_isLocalDiffeomorph (A : TauCeti.Manifold.ManifoldAtlas �
       map_source' := fun z _ ↦ by
         rw [hchart_eq z]
         refine ⟨e₀.map_target (hmaps z), ?_⟩
-        change e₀ (e₀.symm (T z.1)) ∈ T '' (atlasHoloDom A hn j : Set (Fin n → ℂ))
+        change e₀ (e₀.symm (T z.val)) ∈ T '' (atlasHoloDom A hn j : Set (Fin n → ℂ))
         rw [e₀.right_inv (hmaps z)]
-        exact ⟨z.1, z.2, rfl⟩
+        exact ⟨z.val, z.property, rfl⟩
       map_target' := fun _ _ ↦ mem_univ _
       left_inv' := fun z _ ↦ by
         have hmem : atlasHoloChart A hn j z ∈ S := by
           rw [hchart_eq z]
           refine ⟨e₀.map_target (hmaps z), ?_⟩
-          change e₀ (e₀.symm (T z.1)) ∈ T '' (atlasHoloDom A hn j : Set (Fin n → ℂ))
+          change e₀ (e₀.symm (T z.val)) ∈ T '' (atlasHoloDom A hn j : Set (Fin n → ℂ))
           rw [e₀.right_inv (hmaps z)]
-          exact ⟨z.1, z.2, rfl⟩
+          exact ⟨z.val, z.property, rfl⟩
         simp only [invF, hmem, ↓reduceDIte]
         apply Subtype.ext
         dsimp only
@@ -288,9 +288,10 @@ theorem contDiffOn_infty_of_mongeAmpere_local {n : ℕ} (hn_pos : 1 ≤ n) {α :
     {u : (Fin n → ℂ) → ℝ}
     (hu : TauCeti.PDE.LocallyContDiffHolderOn 2 α (u ∘ euclidToComplex n)
       (euclidToComplex n ⁻¹' (W : Set (Fin n → ℂ))))
-    (hpos : ∀ z : W, (hermMat σW z + wirtHess u z.1).PosDef)
+    (hpos : ∀ z : W, (hermMat σW z + wirtHess u z.val).PosDef)
     (hpde : ∀ z : W,
-      Real.log ((hermMat σW z + wirtHess u z.1).det.re) - Real.log ((hermMat σW z).det.re) = g z) :
+      Real.log ((hermMat σW z + wirtHess u z.val).det.re) - Real.log ((hermMat σW z).det.re) =
+          g z) :
     ContDiffOn ℝ ∞ u (W : Set (Fin n → ℂ)) := by
   let E2 := EuclideanSpace ℝ (Fin (2 * n))
   let Mat := Fin (2 * n) → Fin (2 * n) → ℝ
@@ -474,17 +475,17 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     (hpos : ∀ (j : Fin A.count) (z : atlasHoloDom A hn j),
       (hermMat (atlasPullbackForm A hn σ j) z +
         wirtHess (extZero (F := ℝ) (fun w : atlasHoloDom A hn j ↦
-          u (atlasHoloChart A hn j w))) z.1).PosDef)
+          u (atlasHoloChart A hn j w))) z.val).PosDef)
     (hpde : ∀ (j : Fin A.count) (z : atlasHoloDom A hn j),
       Real.log ((hermMat (atlasPullbackForm A hn σ j) z +
           wirtHess (extZero (F := ℝ) (fun w : atlasHoloDom A hn j ↦
-            u (atlasHoloChart A hn j w))) z.1).det.re) -
+            u (atlasHoloChart A hn j w))) z.val).det.re) -
         Real.log ((hermMat (atlasPullbackForm A hn σ j) z).det.re) =
       g (atlasHoloChart A hn j z)) :
     ∃ (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (u : M → ℝ)),
       let φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨u, hu⟩
       (σ.perturbedForm φ).IsKahlerForm E ∧
-      ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (g x) • (σ.wedgePow n).1 x := by
+      ∀ x : M, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (g x) • (σ.wedgePow n).val x := by
   have hu_smooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (u : M → ℝ) := by
     intro x
     obtain ⟨j, hx_open⟩ := exists_mem_chartOpen A x
@@ -502,7 +503,7 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     let u_j : (Fin n → ℂ) → ℝ :=
       extZero (F := ℝ) (fun w : atlasHoloDom A hn j ↦ u (atlasHoloChart A hn j w))
     have hu_loc_A : TauCeti.PDE.LocallyContDiffHolderOn 2 α
-        (u ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) (A.chartBall2 j) :=
+        (u ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) (A.chartBall2 j) :=
       u.locallyContDiffHolderOn_comp_chartInv hα1.le (A.center j) (A.isOpen_chartBall2 j)
         (A.mapsTo_chartBall2 j)
     have hu_loc_L : TauCeti.PDE.LocallyContDiffHolderOn 2 α (u_j ∘ euclidToComplex n)
@@ -528,9 +529,9 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
       ((atlasHoloEquiv E hn).symm.contDiff.contMDiff (A.chartCoord j x)).comp x
         (((A.contMDiffOn_chartCoord j).mono (A.chartOpen2_subset_chartOpen3 j) x
           hx_open2).contMDiffAt ((A.isOpen_chartOpen2 j).mem_nhds hx_open2))
-    have hu_at : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ u_j w₀.1 :=
+    have hu_at : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ u_j w₀.val :=
       contMDiffAt_iff_contDiffAt.mpr
-        (hu_cd.contDiffAt ((atlasHoloDom A hn j).isOpen.mem_nhds w₀.2))
+        (hu_cd.contDiffAt ((atlasHoloDom A hn j).isOpen.mem_nhds w₀.property))
     have hcomp_md : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞
         (fun y : M ↦ u_j ((atlasHoloEquiv E hn).symm (A.chartCoord j y))) x :=
       hu_at.comp x hcoord_md
@@ -550,7 +551,7 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
       hermMat (atlasPullbackForm A hn τ j) z =
         hermMat (atlasPullbackForm A hn σ j) z +
           wirtHess (extZero (F := ℝ) (fun w : atlasHoloDom A hn j ↦
-            u (atlasHoloChart A hn j w))) z.1 := by
+            u (atlasHoloChart A hn j w))) z.val := by
     have hψ := atlasHoloChart_isLocalDiffeomorph A hn j
     have hψR : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, E) ∞ (atlasHoloChart A hn j) := by
       simpa using hψ.contMDiff.restrictScalars ℝ
@@ -658,9 +659,9 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     rw [Real.exp_sub, Real.exp_log hdet_τ, Real.exp_log hdet_σ] at hexp
     exact (div_eq_iff hdet_σ.ne').mp hexp
   -- Two top-degree `(2n)`-forms at `x` agree iff their pullbacks along `ψ` agree on a basis.
-  have hpull_eq : ((atlasPullbackForm A hn τ j).wedgePow n).1 w₀ (interleaveStd n) =
+  have hpull_eq : ((atlasPullbackForm A hn τ j).wedgePow n).val w₀ (interleaveStd n) =
       Real.exp (g (atlasHoloChart A hn j w₀)) *
-        ((atlasPullbackForm A hn σ j).wedgePow n).1 w₀ (interleaveStd n) := by
+        ((atlasPullbackForm A hn σ j).wedgePow n).val w₀ (interleaveStd n) := by
     rw [wedgePow_interleaveStd_eq_factorial_mul_det_re hτj.invariant w₀,
       wedgePow_interleaveStd_eq_factorial_mul_det_re hσj.invariant w₀, hdet_eq]
     ring
@@ -682,13 +683,13 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     rw [congrFun hB₀ k, ← hDψ]
     rfl
   have hwp_val (α : SmoothTwoForm 𝓘(ℝ, E) M) :
-      ((atlasPullbackForm A hn α j).wedgePow n).1 w₀ (interleaveStd n) =
-        (α.wedgePow n).1 (atlasHoloChart A hn j w₀) Bx := by
+      ((atlasPullbackForm A hn α j).wedgePow n).val w₀ (interleaveStd n) =
+        (α.wedgePow n).val (atlasHoloChart A hn j w₀) Bx := by
     let ivTS : Fin (2 * n) → TangentSpace 𝓘(ℝ, Fin n → ℂ) w₀ := interleaveStd n
     have h1 := congrArg (fun (η : SmoothForm 𝓘(ℝ, Fin n → ℂ) (atlasHoloDom A hn j) ℝ (2 * n)) ↦
-        η.1 w₀ ivTS)
+        η.val w₀ ivTS)
       (mpullback_wedgePow (atlasHoloChart A hn j) hψR.contMDiff α n)
-    change ((atlasPullbackForm A hn α j).wedgePow n).1 w₀ ivTS = _
+    change ((atlasPullbackForm A hn α j).wedgePow n).val w₀ ivTS = _
     dsimp only [atlasPullbackForm]
     rw [← h1, SmoothForm.coe_mpullback, TauCeti.mpullback_apply]
     congr 1; funext k; exact (hBx_apply k).symm
@@ -698,14 +699,13 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     (fun (f : AlternatingMap ℝ (TangentSpace 𝓘(ℝ, E) (atlasHoloChart A hn j w₀)) ℝ (Fin (2 * n))) ↦
       f v)
     (AlternatingMap.eq_smul_basis_det Bx
-      ((τ.wedgePow n).1 (atlasHoloChart A hn j w₀)).toAlternatingMap)
+      ((τ.wedgePow n).val (atlasHoloChart A hn j w₀)).toAlternatingMap)
   have h2 := congrArg
     (fun (f : AlternatingMap ℝ (TangentSpace 𝓘(ℝ, E) (atlasHoloChart A hn j w₀)) ℝ (Fin (2 * n))) ↦
       f v)
     (AlternatingMap.eq_smul_basis_det Bx
-      ((σ.wedgePow n).1 (atlasHoloChart A hn j w₀)).toAlternatingMap)
-  simp only [smul_apply, smul_eq_mul,
-    ContinuousAlternatingMap.coe_toAlternatingMap, ContinuousAlternatingMap.smul_apply] at h1 h2 ⊢
+      ((σ.wedgePow n).val (atlasHoloChart A hn j w₀)).toAlternatingMap)
+  simp only [smul_apply, smul_eq_mul, ContinuousAlternatingMap.coe_toAlternatingMap] at h1 h2 ⊢
   rw [h1, h2, hpull_eq, mul_assoc]
 
 end HolomorphicAtlasAndBootstrap

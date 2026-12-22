@@ -8,7 +8,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.InformationTheory.Hamming
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Sharp Spectral, Orthogonal-Rank, and Frankl–Rödl Bounds for Boolean Orthogonality Graphs
@@ -38,6 +38,12 @@ independence number and forbidden symmetric-difference families across all posit
   `4 ∣ d`.
 * `SimpleGraph.orthogonalRank_orthogonalityGraph_four`,
   `SimpleGraph.indepNum_orthogonalityGraph_four`: concrete `d = 4` non-degenerate witness theorems.
+
+## References
+
+* Anushko Chattopadhyay, Ambuj, Rakesh Das, Smritikana Patra, Chitrak Roychowdhury, et al.,
+  *Conclusive Identification Via Noisy Classical Channel: Superactivation and Quantum
+  Advantage*, arXiv:2604.00089 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -564,7 +570,7 @@ theorem indepNum_orthogonalityGraph_le_div {d : ℕ} (hd : 0 < d) (h4 : 4 ∣ d)
       · have hna : ¬ (orthogonalityGraph d).Adj u v := by
           by_cases huv : u = v
           · subst huv; exact (orthogonalityGraph d).loopless.irrefl u
-          · exact hI.1 hu hv huv
+          · exact hI.isIndepSet hu hv huv
         simp only [hna, ↓reduceIte, mul_zero, zero_mul]
       · simp [f, hv]
     · simp [f, hu]
@@ -1287,7 +1293,7 @@ theorem indepNum_orthogonalityGraph_le_pow {d : ℕ} (hd : 0 < d) (h4 : 4 ∣ d)
   rw [hsd]
   by_cases huv : u = v
   · subst huv; simp; omega
-  · exact fun hdist ↦ hI.1 hu hv huv ⟨huv, by omega⟩
+  · exact fun hdist ↦ hI.isIndepSet hu hv huv ⟨huv, by omega⟩
 
 /-- **Explicit exponential chromatic-number lower bound for `Ω(d)`**: for every positive multiple
 `d` of `4`, `(200 / 199 : ℝ) ^ d ≤ ((orthogonalityGraph d).chromaticNumber.toNat : ℝ)`. -/

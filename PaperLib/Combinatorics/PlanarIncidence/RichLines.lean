@@ -1,31 +1,26 @@
 module
 
-public import PaperLib.Combinatorics.PlanarIncidence.SzemerediTrotter
-public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+public import PaperLib.Combinatorics.PlanarIncidence.SpannedLines
 
 /-!
 # Spanned Lines, Point Pencils, and Rich Lines in the Euclidean Plane
 
 Develops pair-spanned affine lines, point pencils, and $t$-rich lines for finite point sets in
-`EuclideanSpace ℝ (Fin 2)` under standard Lean axioms, deduces the Szemerédi–Trotter upper bound
-$O(|S|^2 / t^3 + |S| / t)$ on the number of $t$-rich lines for $t \ge 2$ from
-`AffineSubspace.pointLineIncidences_le_szemerediTrotter`, establishes equivalences between line
-incidences and collinear subset bounds together with a division-guarded slope bijection for
-non-vertical pencils, and provides concrete triangle non-vacuity and singleton $t \ge 2$ sharpness
-witnesses.
+`EuclideanSpace ℝ (Fin 2)` under standard Lean axioms as Euclidean specializations of
+`AffineSubspace.spannedLines` and `AffineSubspace.incidentSpannedLines`, deduces the
+Szemerédi–Trotter upper bound $O(|S|^2 / t^3 + |S| / t)$ on the number of $t$-rich lines for
+$t \ge 2$ from `AffineSubspace.card_le_szemerediTrotter_of_forall_le`, establishes equivalences
+between line incidences and collinear subset bounds together with a division-guarded slope
+bijection for non-vertical pencils, and provides a singleton $t \ge 2$ sharpness witness.
 
 ## Main declarations
 
 - **Spanned pair lines, point pencils, and $t$-rich lines**: `AffineSubspace.planarPairLines`,
-  `AffineSubspace.planarPencilLines`, `AffineSubspace.planarRichPairLines`, together with their
-  definitional, empty/singleton, membership, direction-dimension, monotonicity, and `Set.ncard`
-  theorems (`AffineSubspace.planarPairLines_def`, `AffineSubspace.mem_planarPairLines_iff`,
-  `AffineSubspace.two_le_pointLineIncidences_of_mem_planarPairLines`,
-  `AffineSubspace.planarPencilLines_def`, `AffineSubspace.mem_planarPencilLines_iff`,
-  `AffineSubspace.card_planarPencilLines_eq_ncard_image_of_notMem`,
-  `AffineSubspace.planarRichPairLines_def`, `AffineSubspace.mem_planarRichPairLines_iff`,
-  `AffineSubspace.mem_planarRichPairLines_iff_pointLineIncidences_of_two_le`,
-  `AffineSubspace.mem_planarRichPairLines_iff_ncard_of_two_le`).
+  `AffineSubspace.planarPairLines_eq_spannedLines`, `AffineSubspace.planarPencilLines`,
+  `AffineSubspace.planarPencilLines_eq_incidentSpannedLines`,
+  `AffineSubspace.planarPencilLines_eq_incidentSpannedLines_of_mem`,
+  `AffineSubspace.planarRichPairLines`, together with their definitional, empty/singleton,
+  membership, direction-dimension, monotonicity, and `Set.ncard` theorems.
 - **Szemerédi–Trotter $t$-rich lines bound**: `AffineSubspace.card_planarRichPairLines_le`.
 - **Collinearity and incidence equivalences**:
   `AffineSubspace.ncard_coe_inter_eq_pointLineIncidences_singleton`,
@@ -33,9 +28,12 @@ witnesses.
 - **Guarded non-vertical slopes**: `AffineSubspace.planarLine_eq_iff_slope_eq`,
   `AffineSubspace.card_slopes_eq_card_planarPencilLines_filter`,
   `AffineSubspace.card_planarPencilLines_le_card_slopes_add_one`.
-- **Non-vacuity and sharpness witnesses**:
-  `AffineSubspace.exists_planarRichPairLines_triangle_witness`,
-  `AffineSubspace.infinite_innerEqLines_through_singleton`.
+- **Sharpness witness**: `AffineSubspace.infinite_innerEqLines_through_singleton`.
+
+## References
+
+* Oliver Roche-Newton, *A lower bound for the number of pinned angles determined by a Cartesian
+  product set*, arXiv:2406.06206 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,68 +48,79 @@ private abbrev E2 := EuclideanSpace ℝ (Fin 2)
 
 section SpannedAndRichLines
 
-private lemma finrank_direction_line_of_ne {p q : E2} (hpq : p ≠ q) :
-    Module.finrank ℝ (line[ℝ, p, q]).direction = 1 := by
-  rw [direction_affineSpan, vectorSpan_pair]; exact finrank_span_singleton (vsub_ne_zero.mpr hpq)
-
 /-- Distinct affine lines spanned by pairs of distinct points of `S ⊆ EuclideanSpace ℝ (Fin 2)`. -/
 noncomputable def planarPairLines (S : Finset (EuclideanSpace ℝ (Fin 2))) :
-    Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) := by
-  classical exact S.offDiag.image fun pq ↦ line[ℝ, pq.1, pq.2]
+    Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) :=
+  spannedLines ℝ S
+
+/-- Bridge theorem identifying `AffineSubspace.planarPairLines` with
+`AffineSubspace.spannedLines ℝ`. -/
+theorem planarPairLines_eq_spannedLines (S : Finset (EuclideanSpace ℝ (Fin 2))) :
+    planarPairLines S = spannedLines ℝ S := by
+  unfold planarPairLines; rfl
 
 /-- Set-level definitional expansion of `AffineSubspace.planarPairLines`. -/
 theorem planarPairLines_def (S : Finset (EuclideanSpace ℝ (Fin 2))) :
     (planarPairLines S : Set (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))) =
       (fun pq ↦ line[ℝ, pq.1, pq.2]) ''
         (S.offDiag : Set (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2))) := by
-  classical unfold planarPairLines; exact Finset.coe_image
+  classical
+  rw [planarPairLines_eq_spannedLines, spannedLines_def, Finset.coe_image]
 
-@[simp, grind =]
+@[grind =]
 theorem mem_planarPairLines_iff {S : Finset (EuclideanSpace ℝ (Fin 2))}
     {ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))} :
     ℓ ∈ planarPairLines S ↔ ∃ p ∈ S, ∃ q ∈ S, p ≠ q ∧ line[ℝ, p, q] = ℓ := by
-  rw [← Finset.mem_coe, planarPairLines_def, Set.mem_image]
-  exact ⟨fun ⟨⟨p, q⟩, hpq, h⟩ ↦
-      let ⟨hp, hq, hne⟩ := Finset.mem_offDiag.mp hpq; ⟨p, hp, q, hq, hne, h⟩,
-    fun ⟨p, hp, q, hq, hne, h⟩ ↦ ⟨(p, q), Finset.mem_offDiag.mpr ⟨hp, hq, hne⟩, h⟩⟩
+  rw [planarPairLines_eq_spannedLines, mem_spannedLines_iff]
+  exact ⟨fun ⟨p, hp, q, hq, hpq, h⟩ ↦ ⟨p, hp, q, hq, hpq, h.symm⟩,
+    fun ⟨p, hp, q, hq, hpq, h⟩ ↦ ⟨p, hp, q, hq, hpq, h.symm⟩⟩
 
 @[simp, grind =]
 theorem planarPairLines_empty :
     planarPairLines (∅ : Finset (EuclideanSpace ℝ (Fin 2))) = ∅ := by
-  ext ℓ; simp
+  rw [planarPairLines_eq_spannedLines, spannedLines_empty]
 
 @[simp, grind =]
 theorem planarPairLines_singleton (p : EuclideanSpace ℝ (Fin 2)) :
     planarPairLines ({p} : Finset (EuclideanSpace ℝ (Fin 2))) = ∅ := by
-  ext ℓ; simp
+  rw [planarPairLines_eq_spannedLines, spannedLines_singleton]
 
 /-- Every affine subspace in `planarPairLines S` has one-dimensional direction. -/
 theorem finrank_direction_of_mem_planarPairLines {S : Finset (EuclideanSpace ℝ (Fin 2))}
     {ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))} (hℓ : ℓ ∈ planarPairLines S) :
-    Module.finrank ℝ ℓ.direction = 1 := by
-  obtain ⟨p, _, q, _, hpq, rfl⟩ := mem_planarPairLines_iff.mp hℓ
-  exact finrank_direction_line_of_ne hpq
+    Module.finrank ℝ ℓ.direction = 1 :=
+  (isAffineLine_of_mem_spannedLines
+    (planarPairLines_eq_spannedLines S ▸ hℓ)).finrank_direction_eq_one
 
 /-- Every line in `planarPairLines S` has at least two incidences with `S`. -/
 theorem two_le_pointLineIncidences_of_mem_planarPairLines
     {S : Finset (EuclideanSpace ℝ (Fin 2))}
     {ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))} (hℓ : ℓ ∈ planarPairLines S) :
-    2 ≤ pointLineIncidences S {ℓ} := by
-  classical
-  rw [pointLineIncidences_singleton_right]
-  obtain ⟨p, hp, q, hq, hpq, hℓ_eq⟩ := mem_planarPairLines_iff.mp hℓ
-  have hsub : ({p, q} : Finset E2) ⊆ S.filter (· ∈ ℓ) := fun x hx ↦ by
-    rcases Finset.mem_insert.mp hx with rfl | hxq
-    · exact Finset.mem_filter.mpr ⟨hp, hℓ_eq ▸ left_mem_affineSpan_pair ℝ x q⟩
-    · rw [Finset.mem_singleton.mp hxq]
-      exact Finset.mem_filter.mpr ⟨hq, hℓ_eq ▸ right_mem_affineSpan_pair ℝ p q⟩
-  exact (Finset.card_pair hpq).symm.le.trans (Finset.card_le_card hsub)
+    2 ≤ pointLineIncidences S {ℓ} :=
+  two_le_pointLineIncidences_of_mem_spannedLines (planarPairLines_eq_spannedLines S ▸ hℓ)
 
 /-- The pencil of affine lines through `p` spanned by points `q ∈ Q` distinct from `p`. -/
 noncomputable def planarPencilLines (p : EuclideanSpace ℝ (Fin 2))
     (Q : Finset (EuclideanSpace ℝ (Fin 2))) :
     Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) := by
-  classical exact (Q.erase p).image fun q ↦ line[ℝ, p, q]
+  classical exact incidentSpannedLines ℝ (insert p Q) p
+
+/-- Bridge theorem identifying `AffineSubspace.planarPencilLines p Q` with
+`AffineSubspace.incidentSpannedLines ℝ (insert p Q) p`. -/
+theorem planarPencilLines_eq_incidentSpannedLines (p : EuclideanSpace ℝ (Fin 2))
+    (Q : Finset (EuclideanSpace ℝ (Fin 2))) [DecidableEq (EuclideanSpace ℝ (Fin 2))] :
+    planarPencilLines p Q = incidentSpannedLines ℝ (insert p Q) p := by
+  classical
+  unfold planarPencilLines
+  congr 1
+  exact Finset.ext fun _ ↦ by simp only [Finset.mem_insert]
+
+/-- When `p ∈ S`, `planarPencilLines p S` coincides with `incidentSpannedLines ℝ S p`. -/
+theorem planarPencilLines_eq_incidentSpannedLines_of_mem {p : EuclideanSpace ℝ (Fin 2)}
+    {S : Finset (EuclideanSpace ℝ (Fin 2))} (hp : p ∈ S) :
+    planarPencilLines p S = incidentSpannedLines ℝ S p := by
+  classical
+  rw [planarPencilLines_eq_incidentSpannedLines, incidentSpannedLines_insert_self_eq_of_mem hp]
 
 /-- Set-level definitional expansion of `AffineSubspace.planarPencilLines`. -/
 theorem planarPencilLines_def (p : EuclideanSpace ℝ (Fin 2))
@@ -119,7 +128,8 @@ theorem planarPencilLines_def (p : EuclideanSpace ℝ (Fin 2))
     (planarPencilLines p Q : Set (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))) =
       (fun q ↦ line[ℝ, p, q]) ''
         ((Q.erase p : Finset (EuclideanSpace ℝ (Fin 2))) : Set (EuclideanSpace ℝ (Fin 2))) := by
-  classical unfold planarPencilLines; exact Finset.coe_image
+  classical
+  rw [planarPencilLines_eq_incidentSpannedLines, incidentSpannedLines_insert_self, Finset.coe_image]
 
 /-- When `p ∉ Q`, the underlying set of `planarPencilLines p Q` is the image of `Q` under
 `q ↦ line[ℝ, p, q]`. -/
@@ -129,33 +139,31 @@ theorem planarPencilLines_eq_image_of_notMem {p : EuclideanSpace ℝ (Fin 2)}
       (fun q ↦ line[ℝ, p, q]) '' (Q : Set (EuclideanSpace ℝ (Fin 2))) := by
   rw [planarPencilLines_def, Finset.erase_eq_of_notMem hp]
 
-@[simp, grind =]
+@[grind =]
 theorem mem_planarPencilLines_iff {p : EuclideanSpace ℝ (Fin 2)}
     {Q : Finset (EuclideanSpace ℝ (Fin 2))}
     {ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))} :
     ℓ ∈ planarPencilLines p Q ↔ ∃ q ∈ Q, q ≠ p ∧ line[ℝ, p, q] = ℓ := by
-  rw [← Finset.mem_coe, planarPencilLines_def, Set.mem_image]
-  exact ⟨fun ⟨q, hq, h⟩ ↦
-      ⟨q, Finset.mem_of_mem_erase hq, Finset.ne_of_mem_erase hq, h⟩,
-    fun ⟨q, hq, hne, h⟩ ↦ ⟨q, Finset.mem_erase.mpr ⟨hne, hq⟩, h⟩⟩
+  classical
+  rw [planarPencilLines_eq_incidentSpannedLines, mem_incidentSpannedLines_insert_self_iff]
 
 @[simp, grind =]
 theorem planarPencilLines_empty (p : EuclideanSpace ℝ (Fin 2)) :
     planarPencilLines p ∅ = ∅ := by
-  ext ℓ; simp
+  ext ℓ; simp [mem_planarPencilLines_iff]
 
 @[simp, grind =]
 theorem planarPencilLines_singleton_self (p : EuclideanSpace ℝ (Fin 2)) :
     planarPencilLines p {p} = ∅ := by
-  ext ℓ; simp
+  ext ℓ; simp [mem_planarPencilLines_iff]
 
 @[simp, grind =]
 theorem planarPencilLines_erase_self (p : EuclideanSpace ℝ (Fin 2))
     (Q : Finset (EuclideanSpace ℝ (Fin 2))) :
     planarPencilLines p (Q.erase p) = planarPencilLines p Q := by
-  ext ℓ; simp only [mem_planarPencilLines_iff, Finset.mem_erase]
-  exact ⟨fun ⟨q, ⟨_, hq⟩, hne, hℓ⟩ ↦ ⟨q, hq, hne, hℓ⟩,
-    fun ⟨q, hq, hne, hℓ⟩ ↦ ⟨q, ⟨hne, hq⟩, hne, hℓ⟩⟩
+  classical
+  rw [planarPencilLines_eq_incidentSpannedLines, planarPencilLines_eq_incidentSpannedLines,
+    incidentSpannedLines_insert_erase_self]
 
 /-- Membership in `planarPencilLines p Q` when `p ∉ Q`. -/
 theorem mem_planarPencilLines_iff_of_notMem {p : EuclideanSpace ℝ (Fin 2)}
@@ -171,21 +179,22 @@ theorem finrank_direction_of_mem_planarPencilLines {p : EuclideanSpace ℝ (Fin 
     {ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
     (hℓ : ℓ ∈ planarPencilLines p Q) : Module.finrank ℝ ℓ.direction = 1 := by
   obtain ⟨q, _, hqp, rfl⟩ := mem_planarPencilLines_iff.mp hℓ
-  exact finrank_direction_line_of_ne hqp.symm
+  exact (isAffineLine_affineSpan_pair hqp.symm).finrank_direction_eq_one
 
 /-- Monotonicity of `planarPencilLines p` in the target point set. -/
 theorem planarPencilLines_mono (p : EuclideanSpace ℝ (Fin 2))
     {Q₁ Q₂ : Finset (EuclideanSpace ℝ (Fin 2))} (hQ : Q₁ ⊆ Q₂) :
-    planarPencilLines p Q₁ ⊆ planarPencilLines p Q₂ := fun _ hℓ ↦ by
-  obtain ⟨q, hq, hne, rfl⟩ := mem_planarPencilLines_iff.mp hℓ
-  exact mem_planarPencilLines_iff.mpr ⟨q, hQ hq, hne, rfl⟩
+    planarPencilLines p Q₁ ⊆ planarPencilLines p Q₂ := by
+  classical
+  rw [planarPencilLines_eq_incidentSpannedLines, planarPencilLines_eq_incidentSpannedLines]
+  exact incidentSpannedLines_insert_self_mono p hQ
 
 /-- For `p ∈ S`, the pencil `planarPencilLines p S` is contained in `planarPairLines S`. -/
 theorem planarPencilLines_subset_planarPairLines_of_mem {p : EuclideanSpace ℝ (Fin 2)}
     {S : Finset (EuclideanSpace ℝ (Fin 2))} (hp : p ∈ S) :
-    planarPencilLines p S ⊆ planarPairLines S := fun _ hℓ ↦ by
-  obtain ⟨q, hq, hqp, rfl⟩ := mem_planarPencilLines_iff.mp hℓ
-  exact mem_planarPairLines_iff.mpr ⟨p, hp, q, hq, hqp.symm, rfl⟩
+    planarPencilLines p S ⊆ planarPairLines S := by
+  rw [planarPencilLines_eq_incidentSpannedLines_of_mem hp, planarPairLines_eq_spannedLines]
+  exact fun _ hℓ ↦ (mem_incidentSpannedLines_iff.mp hℓ).1
 
 /-- When `p ∉ Q`, `(planarPencilLines p Q).card` equals `Set.ncard` of `(line[ℝ, p, ·]) '' Q`. -/
 theorem card_planarPencilLines_eq_ncard_image_of_notMem {p : EuclideanSpace ℝ (Fin 2)}
@@ -203,7 +212,8 @@ noncomputable def planarRichPairLines (S : Finset (EuclideanSpace ℝ (Fin 2))) 
 /-- Definitional expansion of `AffineSubspace.planarRichPairLines`. -/
 theorem planarRichPairLines_def (S : Finset (EuclideanSpace ℝ (Fin 2))) (t : ℕ) :
     planarRichPairLines S t =
-      (planarPairLines S).filter fun ℓ ↦ t ≤ pointLineIncidences S {ℓ} := by rfl
+      (planarPairLines S).filter fun ℓ ↦ t ≤ pointLineIncidences S {ℓ} := by
+  unfold planarRichPairLines; rfl
 
 @[simp, grind =]
 theorem mem_planarRichPairLines_iff {S : Finset (EuclideanSpace ℝ (Fin 2))} {t : ℕ}
@@ -242,16 +252,11 @@ theorem mem_planarRichPairLines_iff_pointLineIncidences_of_two_le
     ℓ ∈ planarRichPairLines S t ↔
       Module.finrank ℝ ℓ.direction = 1 ∧ t ≤ pointLineIncidences S {ℓ} := by
   classical
-  rw [mem_planarRichPairLines_iff]
-  refine ⟨fun ⟨hsp, hinc⟩ ↦ ⟨finrank_direction_of_mem_planarPairLines hsp, hinc⟩,
-    fun ⟨hfin, hinc⟩ ↦ ⟨?_, hinc⟩⟩
-  rw [pointLineIncidences_singleton_right] at hinc
-  obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp (by omega : 1 < (S.filter (· ∈ ℓ)).card)
-  obtain ⟨hpS, hpℓ⟩ := Finset.mem_filter.mp hp
-  obtain ⟨hqS, hqℓ⟩ := Finset.mem_filter.mp hq
-  exact mem_planarPairLines_iff.mpr ⟨p, hpS, q, hqS, hpq, eq_of_mem_of_finrank_direction_eq_one
-    (finrank_direction_line_of_ne hpq) hfin hpq (left_mem_affineSpan_pair ℝ p q)
-    (right_mem_affineSpan_pair ℝ p q) hpℓ hqℓ⟩
+  rw [mem_planarRichPairLines_iff, planarPairLines_eq_spannedLines,
+    mem_spannedLines_iff_card_filter, isAffineLine_iff_finrank_direction_eq_one,
+    pointLineIncidences_singleton_right]
+  exact ⟨fun ⟨⟨hfin, _⟩, hinc⟩ ↦ ⟨hfin, hinc⟩,
+    fun ⟨hfin, hinc⟩ ↦ ⟨⟨hfin, ht.trans hinc⟩, hinc⟩⟩
 
 end SpannedAndRichLines
 
@@ -265,47 +270,10 @@ $$|\mathcal{L}_{\ge t}(S)| \le \frac{4096\, |S|^2}{t^3} + \frac{16\, |S|}{t}.$$ 
 theorem card_planarRichPairLines_le (S : Finset (EuclideanSpace ℝ (Fin 2))) {t : ℕ}
     (ht : 2 ≤ t) :
     ((planarRichPairLines S t).card : ℝ) ≤
-      4096 * (S.card : ℝ) ^ 2 / (t : ℝ) ^ 3 + 16 * (S.card : ℝ) / (t : ℝ) := by
-  classical
-  set L := planarRichPairLines S t
-  have ht_real : (2 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
-  have ht_pos : (0 : ℝ) < (t : ℝ) := by linarith
-  by_cases hL0 : L.card = 0
-  · rw [hL0, Nat.cast_zero]; positivity
-  · have hL_pos : (0 : ℝ) < (L.card : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hL0)
-    have hst := pointLineIncidences_le_szemerediTrotter S L
-      fun _ hℓ ↦ finrank_direction_of_mem_planarRichPairLines hℓ
-    have hlow_nat : L.card * t ≤ pointLineIncidences S L := by
-      rw [pointLineIncidences_eq_sum_lines, ← smul_eq_mul]
-      exact Finset.card_nsmul_le_sum L _ t fun ℓ hℓ ↦
-        pointLineIncidences_singleton_right S ℓ ▸ (mem_planarRichPairLines_iff.mp hℓ).2
-    have hlow : (t : ℝ) * (L.card : ℝ) ≤ (pointLineIncidences S L : ℝ) := by
-      rw [mul_comm]; exact_mod_cast hlow_nat
-    have hmain : (t : ℝ) * (L.card : ℝ) ≤
-        8 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) + 8 * (S.card : ℝ) := by
-      linarith [mul_le_mul_of_nonneg_right (by linarith : (t : ℝ) / 2 ≤ (t : ℝ) - 1) hL_pos.le]
-    by_cases hcase : (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) ≤ (S.card : ℝ)
-    · linarith [(le_div_iff₀ ht_pos).mpr (by linarith : (L.card : ℝ) * t ≤ 16 * S.card),
-        show 0 ≤ 4096 * (S.card : ℝ) ^ 2 / (t : ℝ) ^ 3 by positivity]
-    · push Not at hcase
-      have hcube : ((t : ℝ) * (L.card : ℝ)) ^ 3 ≤
-          (16 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ)) ^ 3 :=
-        pow_le_pow_left₀ (by positivity) (by linarith) 3
-      have hS_pow : ((S.card : ℝ) ^ (2 / 3 : ℝ)) ^ (3 : ℕ) = (S.card : ℝ) ^ 2 := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]; norm_num
-      have hL_pow : ((L.card : ℝ) ^ (2 / 3 : ℝ)) ^ (3 : ℕ) = (L.card : ℝ) ^ 2 := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]; norm_num
-      have hcube_simp : ((t : ℝ) ^ 3 * (L.card : ℝ)) * (L.card : ℝ) ^ 2 ≤
-          (4096 * (S.card : ℝ) ^ 2) * (L.card : ℝ) ^ 2 := by
-        linarith [hcube, show ((t : ℝ) * (L.card : ℝ)) ^ 3 =
-            ((t : ℝ) ^ 3 * (L.card : ℝ)) * (L.card : ℝ) ^ 2 by ring,
-          show (16 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ)) ^ 3 =
-            (4096 * (S.card : ℝ) ^ 2) * (L.card : ℝ) ^ 2 by
-            rw [mul_pow, mul_pow, hS_pow, hL_pow]; ring]
-      have hcancel := le_of_mul_le_mul_right hcube_simp (sq_pos_of_pos hL_pos)
-      linarith [(le_div_iff₀ (pow_pos ht_pos 3)).mpr
-        (by linarith : (L.card : ℝ) * (t : ℝ) ^ 3 ≤ 4096 * (S.card : ℝ) ^ 2),
-        show 0 ≤ 16 * (S.card : ℝ) / (t : ℝ) by positivity]
+      4096 * (S.card : ℝ) ^ 2 / (t : ℝ) ^ 3 + 16 * (S.card : ℝ) / (t : ℝ) :=
+  card_le_szemerediTrotter_of_forall_le S (planarRichPairLines S t)
+    (fun _ hℓ ↦ finrank_direction_of_mem_planarRichPairLines hℓ) ht
+    (fun _ hℓ ↦ (mem_planarRichPairLines_iff.mp hℓ).2)
 
 end RichLinesBound
 
@@ -338,7 +306,8 @@ private lemma exists_line_mem_of_point (p : E2) :
   let e₀ : E2 := EuclideanSpace.single 0 (1 : ℝ)
   have he₀ : e₀ ≠ 0 := fun h ↦ by simpa [e₀] using congrFun (congrArg WithLp.ofLp h) 0
   have hpq : p ≠ p + e₀ := fun h ↦ he₀ (by simpa using congrArg (fun x ↦ x - p) h.symm)
-  exact ⟨line[ℝ, p, p + e₀], finrank_direction_line_of_ne hpq, left_mem_affineSpan_pair ℝ p _⟩
+  exact ⟨line[ℝ, p, p + e₀], (isAffineLine_affineSpan_pair hpq).finrank_direction_eq_one,
+    left_mem_affineSpan_pair ℝ p _⟩
 
 /-- Bounding `pointLineIncidences S {ℓ}` across all affine lines `ℓ` (`finrank = 1`) in
 `EuclideanSpace ℝ (Fin 2)` is equivalent to bounding the cardinality of every collinear subset
@@ -365,7 +334,8 @@ theorem forall_pointLineIncidences_singleton_le_iff_forall_collinear_le
         rw [pointLineIncidences_singleton_right]
         exact Finset.card_le_card fun r hr ↦
           Finset.mem_filter.mpr ⟨hTS hr, hcol.mem_affineSpan_of_mem_of_ne hp hq hr hpq⟩
-      exact le_trans (by exact_mod_cast hle_nat) (hline _ (finrank_direction_line_of_ne hpq))
+      exact le_trans (by exact_mod_cast hle_nat)
+        (hline _ (isAffineLine_affineSpan_pair hpq).finrank_direction_eq_one)
   · let T := S.filter (· ∈ ℓ)
     have hvec_le : vectorSpan ℝ (T : Set E2) ≤ ℓ.direction := by
       rw [← direction_affineSpan]
@@ -420,8 +390,8 @@ theorem planarLine_eq_iff_slope_eq {p q₁ q₂ : EuclideanSpace ℝ (Fin 2)}
     have hq₂_mem : q₂ ∈ line[ℝ, p, q₁] := hvec ▸ AffineSubspace.smul_vsub_vadd_mem _ t
       (right_mem_affineSpan_pair ℝ p q₁) (left_mem_affineSpan_pair ℝ p q₁)
       (left_mem_affineSpan_pair ℝ p q₁)
-    exact eq_of_mem_of_finrank_direction_eq_one (finrank_direction_line_of_ne hpq₁)
-      (finrank_direction_line_of_ne hpq₂) hpq₂ (left_mem_affineSpan_pair ℝ p q₁) hq₂_mem
+    exact (isAffineLine_affineSpan_pair hpq₁).eq_of_mem (isAffineLine_affineSpan_pair hpq₂)
+      hpq₂ (left_mem_affineSpan_pair ℝ p q₁) hq₂_mem
       (left_mem_affineSpan_pair ℝ p q₂) (right_mem_affineSpan_pair ℝ p q₂)
 
 /-- Bijection between distinct guarded slopes from `p` to `Q` and `planarPencilLines p` on the
@@ -472,7 +442,8 @@ theorem card_planarPencilLines_le_card_slopes_add_one (p : EuclideanSpace ℝ (F
       (mem_planarPencilLines_iff.mpr ⟨q, Finset.mem_filter.mpr ⟨hq, hne0⟩, hqp, rfl⟩)
   · push Not at hne0
     have hq_ℓv : q ∈ ℓv := by simp [ℓv, e₀, EuclideanSpace.inner_single_left, hne0]
-    exact eq_of_mem_of_finrank_direction_eq_one (finrank_direction_line_of_ne hqp.symm) hℓv_dim
+    exact eq_of_mem_of_finrank_direction_eq_one
+      (isAffineLine_affineSpan_pair hqp.symm).finrank_direction_eq_one hℓv_dim
       hqp.symm (left_mem_affineSpan_pair ℝ p q) (right_mem_affineSpan_pair ℝ p q) hp_ℓv hq_ℓv ▸
       Finset.mem_insert_self _ _
 
@@ -486,7 +457,7 @@ section Witnesses
 `S = {(0, 0), (1, 0), (0, 1)}` spans exactly three affine lines, all three are `2`-rich, and none
 is `3`-rich (`(planarPairLines S).card = 3`, `(planarRichPairLines S 2).card = 3`, and
 `(planarRichPairLines S 3).card = 0`). -/
-theorem exists_planarRichPairLines_triangle_witness :
+private theorem exists_planarRichPairLines_triangle_witness :
     ∃ S : Finset (EuclideanSpace ℝ (Fin 2)),
       S = {0, EuclideanSpace.single 0 (1 : ℝ), EuclideanSpace.single 1 (1 : ℝ)} ∧
       S.card = 3 ∧
@@ -511,17 +482,20 @@ theorem exists_planarRichPairLines_triangle_witness :
   let ℓ₀₂ := innerEqLine p₁ 0
   let ℓ₁₂ := innerEqLine (p₁ + p₂) 1
   have hline₀₁ : line[ℝ, p₀, p₁] = ℓ₀₁ :=
-    eq_of_mem_of_finrank_direction_eq_one (finrank_direction_line_of_ne hp₀₁)
+    eq_of_mem_of_finrank_direction_eq_one
+      (isAffineLine_affineSpan_pair hp₀₁).finrank_direction_eq_one
       (finrank_direction_innerEqLine hp₀₂.symm 0) hp₀₁
       (left_mem_affineSpan_pair ℝ p₀ p₁) (right_mem_affineSpan_pair ℝ p₀ p₁)
       (by simp [ℓ₀₁, p₀, p₂]) (by simp [ℓ₀₁, p₁, p₂, EuclideanSpace.inner_single_left])
   have hline₀₂ : line[ℝ, p₀, p₂] = ℓ₀₂ :=
-    eq_of_mem_of_finrank_direction_eq_one (finrank_direction_line_of_ne hp₀₂)
+    eq_of_mem_of_finrank_direction_eq_one
+      (isAffineLine_affineSpan_pair hp₀₂).finrank_direction_eq_one
       (finrank_direction_innerEqLine hp₀₁.symm 0) hp₀₂
       (left_mem_affineSpan_pair ℝ p₀ p₂) (right_mem_affineSpan_pair ℝ p₀ p₂)
       (by simp [ℓ₀₂, p₀, p₁]) (by simp [ℓ₀₂, p₁, p₂, EuclideanSpace.inner_single_left])
   have hline₁₂ : line[ℝ, p₁, p₂] = ℓ₁₂ :=
-    eq_of_mem_of_finrank_direction_eq_one (finrank_direction_line_of_ne hp₁₂)
+    eq_of_mem_of_finrank_direction_eq_one
+      (isAffineLine_affineSpan_pair hp₁₂).finrank_direction_eq_one
       (finrank_direction_innerEqLine hp₁₂_ne0 1) hp₁₂
       (left_mem_affineSpan_pair ℝ p₁ p₂) (right_mem_affineSpan_pair ℝ p₁ p₂)
       (by simp [ℓ₁₂, p₁, p₂, inner_add_left, EuclideanSpace.inner_single_left])

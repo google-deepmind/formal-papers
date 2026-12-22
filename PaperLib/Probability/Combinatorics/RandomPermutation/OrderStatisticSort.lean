@@ -8,7 +8,11 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Product Uniform Measure, Coordinate Splitting, and Order-Statistic Permutations
@@ -25,6 +29,11 @@ finite types and their induced order-statistic permutations under standard Lean 
 3. **Order-statistic random permutations**: `Equiv.Perm.orderSortPerm` on any finite type `S` via
    `Fintype.equivFin S` and `Tuple.sort` (without `[LinearOrder S]`), order preservation on
    injective vectors, measurability, and pushforward equivalence to `Equiv.Perm.uniformMeasure S`.
+
+## References
+
+* Vijay V. Vazirani, *Towards a Practical, Budget-Oblivious Algorithm for the Adwords Problem
+  under Small Bids*, arXiv:2107.10777 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,8 +90,8 @@ theorem mergeCoord_of_ne [DecidableEq A] {j k : A} (h : k ≠ j) (x : ℝ)
 @[simp]
 theorem mergeCoord_subtype [DecidableEq A] (j : A) (x : ℝ) (wRest : {m : A // m ≠ j} → ℝ)
     (k : {m : A // m ≠ j}) :
-    mergeCoord j x wRest k.1 = wRest k := by
-  simp [mergeCoord_of_ne k.2]
+    mergeCoord j x wRest k.val = wRest k := by
+  simp [mergeCoord_of_ne k.property]
 
 /-- Measurability of `mergeCoord j` on `ℝ × ({k : A // k ≠ j} → ℝ)`. -/
 @[fun_prop]
@@ -100,7 +109,7 @@ theorem measurable_mergeCoord [DecidableEq A] (j : A) :
 /-- Measurable equivalence splitting `A → ℝ` at `j : A`. -/
 def splitCoordEquiv [DecidableEq A] (j : A) :
     (A → ℝ) ≃ᵐ ℝ × ({k : A // k ≠ j} → ℝ) where
-  toFun w := (w j, fun k ↦ w k.1)
+  toFun w := (w j, fun k ↦ w k.val)
   invFun p := mergeCoord j p.1 p.2
   left_inv w := by
     funext k
@@ -109,13 +118,13 @@ def splitCoordEquiv [DecidableEq A] (j : A) :
     · simp [h]
   right_inv p := Prod.ext (by simp) (funext fun k ↦ by simp)
   measurable_toFun :=
-    (measurable_pi_apply j).prodMk (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1)
+    (measurable_pi_apply j).prodMk (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val)
   measurable_invFun := measurable_mergeCoord j
 
 /-- Evaluation of `ProbabilityTheory.splitCoordEquiv`. -/
 @[simp]
 theorem splitCoordEquiv_apply [DecidableEq A] (j : A) (w : A → ℝ) :
-    splitCoordEquiv j w = (w j, fun k : {k : A // k ≠ j} ↦ w k.1) := by
+    splitCoordEquiv j w = (w j, fun k : {k : A // k ≠ j} ↦ w k.val) := by
   rfl
 
 /-- Inverse evaluation of `ProbabilityTheory.splitCoordEquiv`. -/
@@ -270,10 +279,10 @@ theorem ae_uniformMeasure_mul_one_sub_exp_ne {Q : Type*} [Finite Q] [Finite A]
     (j : A) (c : Q → A → ℝ) (hc : ∀ i k, 0 < c i k) (wRest : {k : A // k ≠ j} → ℝ) :
     ∀ᵐ x ∂TauCeti.Probability.uniformMeasure 0 1,
       ∀ i : Q, ∀ k : {k : A // k ≠ j},
-        c i j * (1 - Real.exp (x - 1)) ≠ c i k.1 * (1 - Real.exp (wRest k - 1)) := by
+        c i j * (1 - Real.exp (x - 1)) ≠ c i k.val * (1 - Real.exp (wRest k - 1)) := by
   rw [ae_all_iff]; intro i; rw [ae_all_iff]; intro k
   change TauCeti.Probability.uniformMeasure 0 1
-    {x : ℝ | ¬ c i j * (1 - Real.exp (x - 1)) ≠ c i k.1 * (1 - Real.exp (wRest k - 1))} = 0
+    {x : ℝ | ¬ c i j * (1 - Real.exp (x - 1)) ≠ c i k.val * (1 - Real.exp (wRest k - 1))} = 0
   simp_rw [not_ne_iff]; exact uniformMeasure_setOf_mul_one_sub_exp_eq_zero (hc i j) _
 
 /-- Under `uniformPiMeasure A`, `c i j * (1 - Real.exp (w j - 1))` are a.s. pairwise distinct. -/
@@ -288,7 +297,7 @@ theorem ae_uniformPi_pairwise_pos_mul_one_sub_exp_ne {Q : Type*} [Finite Q] [Fin
       c i j * (1 - Real.exp (w j - 1)) ≠ c i k * (1 - Real.exp (w k - 1))} =
       ⋃ (j : A) (k : {k : A // k ≠ j}),
         {w : A → ℝ | c i j * (1 - Real.exp (w j - 1)) =
-          c i k.1 * (1 - Real.exp (w k.1 - 1))} := by
+          c i k.val * (1 - Real.exp (w k.val - 1))} := by
     ext w
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists, Pairwise, ne_eq, not_forall,
       not_not]
@@ -299,12 +308,12 @@ theorem ae_uniformPi_pairwise_pos_mul_one_sub_exp_ne {Q : Type*} [Finite Q] [Fin
   have hmp := measurePreserving_mergeCoord j
   have hmeas_eq : MeasurableSet
       {w : A → ℝ | c i j * (1 - Real.exp (w j - 1)) =
-        c i k.1 * (1 - Real.exp (w k.1 - 1))} :=
+        c i k.val * (1 - Real.exp (w k.val - 1))} :=
     measurableSet_eq_fun
       (measurable_const.mul
         (measurable_const.sub ((measurable_pi_apply j).sub measurable_const).exp))
       (measurable_const.mul
-        (measurable_const.sub ((measurable_pi_apply k.1).sub measurable_const).exp))
+        (measurable_const.sub ((measurable_pi_apply k.val).sub measurable_const).exp))
   rw [← hmp.map_eq, Measure.map_apply hmp.measurable hmeas_eq,
     Measure.prod_apply_symm (hmeas_eq.preimage hmp.measurable)]
   refine (lintegral_eq_zero_iff'
@@ -314,9 +323,9 @@ theorem ae_uniformPi_pairwise_pos_mul_one_sub_exp_ne {Q : Type*} [Finite Q] [Fin
   have hpre : (fun x : ℝ ↦ (x, wRest)) ⁻¹'
       ((fun p : ℝ × ({m : A // m ≠ j} → ℝ) ↦ mergeCoord j p.1 p.2) ⁻¹'
         {w : A → ℝ | c i j * (1 - Real.exp (w j - 1)) =
-          c i k.1 * (1 - Real.exp (w k.1 - 1))}) =
-      {x : ℝ | c i j * (1 - Real.exp (x - 1)) = c i k.1 * (1 - Real.exp (wRest k - 1))} := by
-    ext x; simp [mergeCoord_self, mergeCoord_of_ne k.2]
+          c i k.val * (1 - Real.exp (w k.val - 1))}) =
+      {x : ℝ | c i j * (1 - Real.exp (x - 1)) = c i k.val * (1 - Real.exp (wRest k - 1))} := by
+    ext x; simp [mergeCoord_self, mergeCoord_of_ne k.property]
   rw [hpre]; exact uniformMeasure_setOf_mul_one_sub_exp_eq_zero (hc i j) _
 
 /-- Almost everywhere under `uniformPiMeasure A`, all coordinates `w j` are pairwise distinct. -/

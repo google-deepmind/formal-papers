@@ -30,6 +30,12 @@ and concrete witnesses on the $4$-vertex paw graph, proved under standard Lean a
   `SimpleGraph.maxIndepWeight_deleteVertex_pawSimplicialGraph`,
   `SimpleGraph.maxIndepWeight_pawSimplicialGraph`,
   `SimpleGraph.not_isMaxWeightIndepSet_pawSimplicialGraph_with_zero`.
+
+## References
+
+* Ernestine Großmann, Kenneth Langedal, Christian Schulz, *Accelerating Reductions Using Graph
+  Neural Networks and a New Concurrent Local Search for the Maximum Weight Independent Set
+  Problem*, arXiv:2412.14198 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,10 +120,10 @@ lemma structionNode_singleton_of_isSimplicial {G : SimpleGraph V} {ω : V → �
     (hv : G.IsSimplicial v) (hωv : 0 ≤ ω v)
     (c : {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
       ω v < vertexSetWeight ω c}) :
-    ∃ u : V, G.Adj v u ∧ c.1 = {u} := by
-  rcases isIndepSet_neighborSet_eq_empty_or_singleton_of_isSimplicial hv c.2.1 c.2.2.1 with
-      hemp | hex
-  · have hlt := c.2.2.2
+    ∃ u : V, G.Adj v u ∧ c.val = {u} := by
+  rcases isIndepSet_neighborSet_eq_empty_or_singleton_of_isSimplicial hv c.property.1
+      c.property.2.1 with hemp | hex
+  · have hlt := c.property.2.2
     rw [hemp, vertexSetWeight_empty] at hlt
     linarith
   · exact hex
@@ -132,40 +138,42 @@ noncomputable def extendedStructionGraphSimplicialIso {G : SimpleGraph V} {ω : 
       ω v < vertexSetWeight ω c}) : {u : V // u ≠ v} :=
     let h := structionNode_singleton_of_isSimplicial hv hωv c
     ⟨h.choose, (G.ne_of_adj h.choose_spec.1).symm⟩
-  have hpick_spec (c) : G.Adj v (pick c).1 ∧ c.1 = {(pick c).1} :=
+  have hpick_spec (c) : G.Adj v (pick c).val ∧ c.val = {(pick c).val} :=
     (structionNode_singleton_of_isSimplicial hv hωv c).choose_spec
-  let mkNode (y : {y : V // y ≠ v}) (hy : G.Adj v y.1) :
+  let mkNode (y : {y : V // y ≠ v}) (hy : G.Adj v y.val) :
       {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
         ω v < vertexSetWeight ω c} :=
-    ⟨{y.1}, fun u hu ↦ by
+    ⟨{y.val}, fun u hu ↦ by
         rw [Finset.coe_singleton, Set.mem_singleton_iff] at hu
         rw [hu]
         exact hy,
-      by simp [IsIndepSet], by simpa using hlt y.1 hy⟩
+      by simp [IsIndepSet], by simpa using hlt y.val hy⟩
   refine
     { toEquiv :=
         { toFun := fun
-            | .residual x => ⟨x.1, fun h ↦ x.2 ((G.mem_closedNeighborSet v x.1).mpr (Or.inl h))⟩
+            | .residual x =>
+              ⟨x.val, fun h ↦ x.property ((G.mem_closedNeighborSet v x.val).mpr (Or.inl h))⟩
             | .node c => pick c
           invFun := fun y ↦
-            if hy : G.Adj v y.1 then .node (mkNode y hy)
-            else .residual ⟨y.1, fun h ↦
-              ((G.mem_closedNeighborSet v y.1).mp h).elim y.2 hy⟩
+            if hy : G.Adj v y.val then .node (mkNode y hy)
+            else .residual ⟨y.val, fun h ↦
+              ((G.mem_closedNeighborSet v y.val).mp h).elim y.property hy⟩
           left_inv := fun a ↦ by
             cases a with
             | residual x =>
-              have hnot : ¬ G.Adj v x.1 := fun hadj ↦
-                x.2 ((G.mem_closedNeighborSet v x.1).mpr (Or.inr hadj))
+              have hnot : ¬ G.Adj v x.val := fun hadj ↦
+                x.property ((G.mem_closedNeighborSet v x.val).mpr (Or.inr hadj))
               simp [hnot]
             | node c =>
-              have hadj : G.Adj v (pick c).1 := (hpick_spec c).1
+              have hadj : G.Adj v (pick c).val := (hpick_spec c).1
               have hceq : mkNode (pick c) hadj = c := Subtype.ext (hpick_spec c).2.symm
               simp [hadj, hceq]
           right_inv := fun y ↦ by
-            by_cases hy : G.Adj v y.1
+            by_cases hy : G.Adj v y.val
             · simp only [hy, ↓reduceDIte]
               apply Subtype.ext
-              have hc : (mkNode y hy).1 = {(pick (mkNode y hy)).1} := (hpick_spec (mkNode y hy)).2
+              have hc : (mkNode y hy).val = {(pick (mkNode y hy)).val} :=
+                (hpick_spec (mkNode y hy)).2
               rw [Finset.singleton_inj] at hc
               exact hc.symm
             · simp [hy] }
@@ -184,7 +192,7 @@ noncomputable def extendedStructionGraphSimplicialIso {G : SimpleGraph V} {ω : 
             subst heq
             exact G.loopless.irrefl _ hadj
           · intro hne
-            have hu_ne : (pick c₁).1 ≠ (pick c₂).1 := fun heq ↦
+            have hu_ne : (pick c₁).val ≠ (pick c₂).val := fun heq ↦
               hne (Subtype.ext (by rw [hc₁, hc₂, heq]))
             exact (isSimplicial_iff.mp hv) hadj₁ hadj₂ hu_ne }
 
@@ -199,25 +207,25 @@ of `v` receive `max 0 (ω u - ω v)`, while non-neighbors retain `ω u`. -/
 noncomputable def simplicialTransferWeight (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x : {y : V // y ≠ v}) : ℝ := by
   classical
-  exact if G.Adj v x.1 then max 0 (ω x.1 - ω v) else ω x.1
+  exact if G.Adj v x.val then max 0 (ω x.val - ω v) else ω x.val
 
 lemma simplicialTransferWeight_def (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x : {y : V // y ≠ v}) :
     G.simplicialTransferWeight ω v x =
-      @ite ℝ (G.Adj v x.1) (Classical.propDecidable _) (max 0 (ω x.1 - ω v)) (ω x.1) :=
+      @ite ℝ (G.Adj v x.val) (Classical.propDecidable _) (max 0 (ω x.val - ω v)) (ω x.val) :=
   rfl
 
 @[simp]
 lemma simplicialTransferWeight_of_adj (G : SimpleGraph V) (ω : V → ℝ) (v : V)
-    {x : {y : V // y ≠ v}} (hx : G.Adj v x.1) :
-    G.simplicialTransferWeight ω v x = max 0 (ω x.1 - ω v) := by
+    {x : {y : V // y ≠ v}} (hx : G.Adj v x.val) :
+    G.simplicialTransferWeight ω v x = max 0 (ω x.val - ω v) := by
   classical
   simp [simplicialTransferWeight, hx]
 
 @[simp]
 lemma simplicialTransferWeight_of_not_adj (G : SimpleGraph V) (ω : V → ℝ) (v : V)
-    {x : {y : V // y ≠ v}} (hx : ¬ G.Adj v x.1) :
-    G.simplicialTransferWeight ω v x = ω x.1 := by
+    {x : {y : V // y ≠ v}} (hx : ¬ G.Adj v x.val) :
+    G.simplicialTransferWeight ω v x = ω x.val := by
   classical
   simp [simplicialTransferWeight, hx]
 
@@ -226,25 +234,25 @@ lemma simplicialTransferWeight_of_not_adj (G : SimpleGraph V) (ω : V → ℝ) (
 noncomputable def simplicialSubWeight (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x : {y : V // y ≠ v}) : ℝ := by
   classical
-  exact if G.Adj v x.1 then ω x.1 - ω v else ω x.1
+  exact if G.Adj v x.val then ω x.val - ω v else ω x.val
 
 lemma simplicialSubWeight_def (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (x : {y : V // y ≠ v}) :
     G.simplicialSubWeight ω v x =
-      @ite ℝ (G.Adj v x.1) (Classical.propDecidable _) (ω x.1 - ω v) (ω x.1) :=
+      @ite ℝ (G.Adj v x.val) (Classical.propDecidable _) (ω x.val - ω v) (ω x.val) :=
   rfl
 
 @[simp]
 lemma simplicialSubWeight_of_adj (G : SimpleGraph V) (ω : V → ℝ) (v : V)
-    {x : {y : V // y ≠ v}} (hx : G.Adj v x.1) :
-    G.simplicialSubWeight ω v x = ω x.1 - ω v := by
+    {x : {y : V // y ≠ v}} (hx : G.Adj v x.val) :
+    G.simplicialSubWeight ω v x = ω x.val - ω v := by
   classical
   simp [simplicialSubWeight, hx]
 
 @[simp]
 lemma simplicialSubWeight_of_not_adj (G : SimpleGraph V) (ω : V → ℝ) (v : V)
-    {x : {y : V // y ≠ v}} (hx : ¬ G.Adj v x.1) :
-    G.simplicialSubWeight ω v x = ω x.1 := by
+    {x : {y : V // y ≠ v}} (hx : ¬ G.Adj v x.val) :
+    G.simplicialSubWeight ω v x = ω x.val := by
   classical
   simp [simplicialSubWeight, hx]
 
@@ -252,8 +260,8 @@ lemma simplicialTransferWeight_eq_simplicialSubWeight {G : SimpleGraph V} {ω : 
     (hle : ∀ u, G.Adj v u → ω v ≤ ω u) :
     G.simplicialTransferWeight ω v = G.simplicialSubWeight ω v := by
   ext x
-  by_cases hx : G.Adj v x.1
-  · simp [hx, max_eq_right (sub_nonneg.mpr (hle x.1 hx))]
+  by_cases hx : G.Adj v x.val
+  · simp [hx, max_eq_right (sub_nonneg.mpr (hle x.val hx))]
   · simp [hx]
 
 /-- Pulling back `extendedStructionWeight ω v` along `extendedStructionGraphSimplicialIso` yields
@@ -266,14 +274,14 @@ theorem extendedStructionWeight_comp_symm_extendedStructionGraphSimplicialIso
   classical
   ext x
   dsimp only [Function.comp_apply]
-  by_cases hx : G.Adj v x.1
+  by_cases hx : G.Adj v x.val
   · let c : {c : Finset V // (c : Set V) ⊆ G.neighborSet v ∧ G.IsIndepSet (c : Set V) ∧
         ω v < vertexSetWeight ω c} :=
-      ⟨{x.1}, fun u hu ↦ by
+      ⟨{x.val}, fun u hu ↦ by
           rw [Finset.coe_singleton, Set.mem_singleton_iff] at hu
           rw [hu]
           exact hx,
-        by simp [IsIndepSet], by simpa using hlt x.1 hx⟩
+        by simp [IsIndepSet], by simpa using hlt x.val hx⟩
     have hsymm : (G.extendedStructionGraphSimplicialIso hv hωv hlt).symm x = .node c := by
       rw [RelIso.symm_apply_eq]
       dsimp only [extendedStructionGraphSimplicialIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk]
@@ -285,7 +293,7 @@ theorem extendedStructionWeight_comp_symm_extendedStructionGraphSimplicialIso
     rw [hsymm, extendedStructionWeight_node, vertexSetWeight_singleton,
       G.simplicialSubWeight_of_adj ω v hx]
   · let x₀ : {y : V // y ∉ G.closedNeighborSet v} :=
-      ⟨x.1, fun h ↦ ((G.mem_closedNeighborSet v x.1).mp h).elim x.2 hx⟩
+      ⟨x.val, fun h ↦ ((G.mem_closedNeighborSet v x.val).mp h).elim x.property hx⟩
     have hsymm : (G.extendedStructionGraphSimplicialIso hv hωv hlt).symm x = .residual x₀ := by
       rw [RelIso.symm_apply_eq]
       rfl
@@ -296,22 +304,23 @@ under general Simplicial Weight Transfer (`simplicialTransferWeight`). -/
 noncomputable def simplicialTransferReconstruct (G : SimpleGraph V) (ω : V → ℝ) (v : V)
     (I' : Finset {y : V // y ≠ v}) : Finset V := by
   classical
-  exact if ∃ x ∈ I', G.Adj v x.1 ∧ ω v < ω x.1 then
+  exact if ∃ x ∈ I', G.Adj v x.val ∧ ω v < ω x.val then
     I'.map ⟨Subtype.val, Subtype.val_injective⟩
   else
-    insert v ((I'.filter fun x ↦ ¬ G.Adj v x.1).map ⟨Subtype.val, Subtype.val_injective⟩)
+    insert v ((I'.filter fun x ↦ ¬ G.Adj v x.val).map ⟨Subtype.val, Subtype.val_injective⟩)
 
 lemma simplicialTransferReconstruct_of_exists (G : SimpleGraph V) (ω : V → ℝ)
-    (v : V) {I' : Finset {y : V // y ≠ v}} (h : ∃ x ∈ I', G.Adj v x.1 ∧ ω v < ω x.1) :
+    (v : V) {I' : Finset {y : V // y ≠ v}} (h : ∃ x ∈ I', G.Adj v x.val ∧ ω v < ω x.val) :
     G.simplicialTransferReconstruct ω v I' = I'.map ⟨Subtype.val, Subtype.val_injective⟩ := by
   classical
   ext u
   simp [simplicialTransferReconstruct, h]
 
 lemma mem_simplicialTransferReconstruct_of_not_exists (G : SimpleGraph V) (ω : V → ℝ)
-    (v : V) {I' : Finset {y : V // y ≠ v}} (h : ¬ ∃ x ∈ I', G.Adj v x.1 ∧ ω v < ω x.1) (u : V) :
+    (v : V) {I' : Finset {y : V // y ≠ v}} (h : ¬ ∃ x ∈ I', G.Adj v x.val ∧ ω v < ω x.val)
+    (u : V) :
     u ∈ G.simplicialTransferReconstruct ω v I' ↔
-      u = v ∨ ∃ x ∈ I', ¬ G.Adj v x.1 ∧ x.1 = u := by
+      u = v ∨ ∃ x ∈ I', ¬ G.Adj v x.val ∧ x.val = u := by
   classical
   simp [simplicialTransferReconstruct, h]
 
@@ -319,9 +328,9 @@ private lemma isIndepSet_deleteVertex_unique_neighbor {G : SimpleGraph V} {v : V
     (hv : G.IsSimplicial v) {I' : Finset {y : V // y ≠ v}}
     (hI' : (G.deleteVertex v).IsIndepSet (I' : Set {y : V // y ≠ v}))
     {x y : {y : V // y ≠ v}} (hx : x ∈ I') (hy : y ∈ I')
-    (hx_adj : G.Adj v x.1) (hy_adj : G.Adj v y.1) : x = y := by
+    (hx_adj : G.Adj v x.val) (hy_adj : G.Adj v y.val) : x = y := by
   by_contra hne
-  have hxy : x.1 ≠ y.1 := fun heq ↦ hne (Subtype.ext heq)
+  have hxy : x.val ≠ y.val := fun heq ↦ hne (Subtype.ext heq)
   exact hI' hx hy hne ((G.deleteVertex_adj v x y).mpr ((isSimplicial_iff.mp hv) hx_adj hy_adj hxy))
 
 private lemma isIndepSet_map_deleteVertex {G : SimpleGraph V} {v : V}
@@ -334,12 +343,12 @@ private lemma isIndepSet_map_deleteVertex {G : SimpleGraph V} {v : V}
 
 private lemma vertexWeight_deleteVertex_erase_eq {G : SimpleGraph V} {ω : V → ℝ} {v : V}
     [DecidableEq {y : V // y ≠ v}] (hv : G.IsSimplicial v) {ω' : {y : V // y ≠ v} → ℝ}
-    (hω' : ∀ y, ¬ G.Adj v y.1 → ω' y = ω y.1) {I' : Finset {y : V // y ≠ v}}
+    (hω' : ∀ y, ¬ G.Adj v y.val → ω' y = ω y.val) {I' : Finset {y : V // y ≠ v}}
     (hI' : (G.deleteVertex v).IsIndepSet (I' : Set {y : V // y ≠ v}))
-    {x : {y : V // y ≠ v}} (hx : x ∈ I') (hx_adj : G.Adj v x.1) :
+    {x : {y : V // y ≠ v}} (hx : x ∈ I') (hx_adj : G.Adj v x.val) :
     vertexSetWeight ω' (I'.erase x) = vertexSetWeight (ω ∘ Subtype.val) (I'.erase x) := by
   refine Finset.sum_congr rfl fun y hy ↦ ?_
-  have hynot : ¬ G.Adj v y.1 := fun hy_adj ↦
+  have hynot : ¬ G.Adj v y.val := fun hy_adj ↦
     Finset.ne_of_mem_erase hy
       (isIndepSet_deleteVertex_unique_neighbor hv hI' (Finset.mem_of_mem_erase hy) hx
         hy_adj hx_adj)
@@ -350,7 +359,7 @@ private lemma simplicialTransferReconstruct_isIndepSet {G : SimpleGraph V} {ω :
     (hI' : (G.deleteVertex v).IsIndepSet (I' : Set {y : V // y ≠ v})) :
     G.IsIndepSet (G.simplicialTransferReconstruct ω v I' : Set V) := by
   classical
-  by_cases h : ∃ x ∈ I', G.Adj v x.1 ∧ ω v < ω x.1
+  by_cases h : ∃ x ∈ I', G.Adj v x.val ∧ ω v < ω x.val
   · rw [simplicialTransferReconstruct_of_exists G ω v h]
     exact isIndepSet_map_deleteVertex hI'
   · intro a ha b hb hab hadj
@@ -368,7 +377,7 @@ private lemma vertexWeight_simplicialTransferReconstruct {G : SimpleGraph V} (ω
     vertexSetWeight ω (G.simplicialTransferReconstruct ω v I') =
       vertexSetWeight (G.simplicialTransferWeight ω v) I' + ω v := by
   classical
-  by_cases h : ∃ x ∈ I', G.Adj v x.1 ∧ ω v < ω x.1
+  by_cases h : ∃ x ∈ I', G.Adj v x.val ∧ ω v < ω x.val
   · obtain ⟨x, hxI, hx_adj, hx_lt⟩ := h
     rw [simplicialTransferReconstruct_of_exists G ω v ⟨x, hxI, hx_adj, hx_lt⟩, vertexSetWeight_map,
       show (ω ∘ ⇑(⟨Subtype.val, Subtype.val_injective⟩ : {y : V // y ≠ v} ↪ V)) =
@@ -377,16 +386,16 @@ private lemma vertexWeight_simplicialTransferReconstruct {G : SimpleGraph V} (ω
       ← add_vertexSetWeight_erase (G.simplicialTransferWeight ω v) hxI]
     have hrest := vertexWeight_deleteVertex_erase_eq hv
       (fun y hy ↦ G.simplicialTransferWeight_of_not_adj ω v hy) hI' hxI hx_adj
-    have hx_wt : G.simplicialTransferWeight ω v x = ω x.1 - ω v := by
+    have hx_wt : G.simplicialTransferWeight ω v x = ω x.val - ω v := by
       simp [hx_adj, max_eq_right (sub_pos.mpr hx_lt).le]
     dsimp [Function.comp]
     rw [hrest, hx_wt]
     ring
-  · have hnot : ∀ x ∈ I', G.Adj v x.1 → ω x.1 ≤ ω v := by
+  · have hnot : ∀ x ∈ I', G.Adj v x.val → ω x.val ≤ ω v := by
       intro x hx hx_adj
       by_contra! hlt
       exact h ⟨x, hx, hx_adj, hlt⟩
-    let I'₀ : Finset {y : V // y ≠ v} := I'.filter fun x ↦ ¬ G.Adj v x.1
+    let I'₀ : Finset {y : V // y ≠ v} := I'.filter fun x ↦ ¬ G.Adj v x.val
     have hrec : G.simplicialTransferReconstruct ω v I' =
         insert v (I'₀.map ⟨Subtype.val, Subtype.val_injective⟩) := by
       ext u
@@ -395,20 +404,20 @@ private lemma vertexWeight_simplicialTransferReconstruct {G : SimpleGraph V} (ω
     have hvnot : v ∉ I'₀.map ⟨Subtype.val, Subtype.val_injective⟩ := by
       simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro x _ hxval
-      exact x.2 hxval
+      exact x.property hxval
     rw [hrec, vertexSetWeight_insert _ hvnot, vertexSetWeight_map,
       show (ω ∘ ⇑(⟨Subtype.val, Subtype.val_injective⟩ : {y : V // y ≠ v} ↪ V)) =
         ω ∘ Subtype.val from rfl]
     have hsum0 : vertexSetWeight (G.simplicialTransferWeight ω v) I' =
         vertexSetWeight (ω ∘ Subtype.val) I'₀ := by
-      have hsplit := Finset.sum_filter_add_sum_filter_not I' (fun x ↦ ¬ G.Adj v x.1)
+      have hsplit := Finset.sum_filter_add_sum_filter_not I' (fun x ↦ ¬ G.Adj v x.val)
         (G.simplicialTransferWeight ω v)
       have hpart1 : ∑ x ∈ I'₀, G.simplicialTransferWeight ω v x =
           vertexSetWeight (ω ∘ Subtype.val) I'₀ := by
         refine Finset.sum_congr rfl fun x hx ↦ ?_
         simp [(Finset.mem_filter.mp hx).2]
-      have hpart2 : ∑ x ∈ I'.filter (fun x ↦ ¬ ¬ G.Adj v x.1), G.simplicialTransferWeight ω v x =
-          0 := by
+      have hpart2 :
+          ∑ x ∈ I'.filter (fun x ↦ ¬ ¬ G.Adj v x.val), G.simplicialTransferWeight ω v x = 0 := by
         refine Finset.sum_eq_zero fun x hx ↦ ?_
         rw [Finset.mem_filter, not_not] at hx
         simp [hx.2, max_eq_left (sub_nonpos.mpr (hnot x hx.1 hx.2))]
@@ -428,7 +437,7 @@ theorem maxIndepWeight_eq_deleteVertex_simplicialTransfer_add [Fintype V] [Decid
   · obtain ⟨I, hI, hImax⟩ := G.exists_isMaxWeightIndepSet ω
     rw [← hImax]
     by_cases hvI : v ∈ I
-    · let S : Finset {y : V // y ≠ v} := Finset.univ.filter fun y ↦ y.1 ∈ I
+    · let S : Finset {y : V // y ≠ v} := Finset.univ.filter fun y ↦ y.val ∈ I
       have hSind : (G.deleteVertex v).IsIndepSet (S : Set {y : V // y ≠ v}) := by
         intro a ha b hb hab hadj
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, S] at ha hb
@@ -438,19 +447,19 @@ theorem maxIndepWeight_eq_deleteVertex_simplicialTransfer_add [Fintype V] [Decid
         simp only [Finset.mem_erase, ne_eq, Finset.mem_map, Function.Embedding.coeFn_mk,
           Finset.mem_filter, Finset.mem_univ, true_and, S]
         exact ⟨fun ⟨huv, huI⟩ ↦ ⟨⟨u, huv⟩, huI, rfl⟩, fun ⟨y, hyI, hyu⟩ ↦
-          ⟨hyu ▸ y.2, hyu ▸ hyI⟩⟩
+          ⟨hyu ▸ y.property, hyu ▸ hyI⟩⟩
       have hSwt : vertexSetWeight (G.simplicialTransferWeight ω v) S =
         vertexSetWeight ω (I.erase v) := by
         rw [hmap, vertexSetWeight_map]
         refine Finset.sum_congr rfl fun y hy ↦ ?_
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, S] at hy
-        have hnot : ¬ G.Adj v y.1 := fun hadj ↦ hI.isIndepSet hvI hy (Ne.symm y.2) hadj
+        have hnot : ¬ G.Adj v y.val := fun hadj ↦ hI.isIndepSet hvI hy (Ne.symm y.property) hadj
         simp [hnot]
       have hle := vertexSetWeight_le_maxIndepWeight hSind (ω := G.simplicialTransferWeight ω v)
       have hsum : vertexSetWeight ω (I.erase v) + ω v = vertexSetWeight ω I := by
         rw [add_comm]; exact add_vertexSetWeight_erase ω hvI
       linarith
-    · let S : Finset {y : V // y ≠ v} := Finset.univ.filter fun y ↦ y.1 ∈ I
+    · let S : Finset {y : V // y ≠ v} := Finset.univ.filter fun y ↦ y.val ∈ I
       have hSind : (G.deleteVertex v).IsIndepSet (S : Set {y : V // y ≠ v}) := by
         intro a ha b hb hab hadj
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, S] at ha hb
@@ -466,15 +475,15 @@ theorem maxIndepWeight_eq_deleteVertex_simplicialTransfer_add [Fintype V] [Decid
         rw [hmap, vertexSetWeight_map,
           show (ω ∘ ⇑(⟨Subtype.val, Subtype.val_injective⟩ : {y : V // y ≠ v} ↪ V)) =
             ω ∘ Subtype.val from rfl]
-        by_cases hex : ∃ x ∈ S, G.Adj v x.1
+        by_cases hex : ∃ x ∈ S, G.Adj v x.val
         · obtain ⟨x, hxS, hx_adj⟩ := hex
           rw [← add_vertexSetWeight_erase (ω ∘ Subtype.val) hxS,
             ← add_vertexSetWeight_erase (G.simplicialTransferWeight ω v) hxS]
           have hrest := (vertexWeight_deleteVertex_erase_eq hv
             (fun y hy ↦ G.simplicialTransferWeight_of_not_adj ω v hy) hSind hxS hx_adj).symm
-          have hx_le : ω x.1 ≤ G.simplicialTransferWeight ω v x + ω v := by
+          have hx_le : ω x.val ≤ G.simplicialTransferWeight ω v x + ω v := by
             rw [G.simplicialTransferWeight_of_adj ω v hx_adj]
-            linarith [le_max_right (0 : ℝ) (ω x.1 - ω v)]
+            linarith [le_max_right (0 : ℝ) (ω x.val - ω v)]
           dsimp [Function.comp] at hrest ⊢
           linarith
         · push Not at hex
@@ -513,20 +522,20 @@ when `ω v ≤ ω u` for all neighbors `u` of `v`. -/
 noncomputable def simplicialSubReconstruct (G : SimpleGraph V) (v : V)
     (I' : Finset {y : V // y ≠ v}) : Finset V := by
   classical
-  exact if ∃ x ∈ I', G.Adj v x.1 then
+  exact if ∃ x ∈ I', G.Adj v x.val then
     I'.map ⟨Subtype.val, Subtype.val_injective⟩
   else
     insert v (I'.map ⟨Subtype.val, Subtype.val_injective⟩)
 
 lemma simplicialSubReconstruct_of_exists (G : SimpleGraph V) (v : V)
-    {I' : Finset {y : V // y ≠ v}} (h : ∃ x ∈ I', G.Adj v x.1) :
+    {I' : Finset {y : V // y ≠ v}} (h : ∃ x ∈ I', G.Adj v x.val) :
     G.simplicialSubReconstruct v I' = I'.map ⟨Subtype.val, Subtype.val_injective⟩ := by
   classical
   ext u
   simp [simplicialSubReconstruct, h]
 
 lemma simplicialSubReconstruct_of_not_exists [DecidableEq V] (G : SimpleGraph V) (v : V)
-    {I' : Finset {y : V // y ≠ v}} (h : ¬ ∃ x ∈ I', G.Adj v x.1) :
+    {I' : Finset {y : V // y ≠ v}} (h : ¬ ∃ x ∈ I', G.Adj v x.val) :
     G.simplicialSubReconstruct v I' =
       insert v (I'.map ⟨Subtype.val, Subtype.val_injective⟩) := by
   classical
@@ -538,7 +547,7 @@ private lemma simplicialSubReconstruct_isIndepSet {G : SimpleGraph V} {v : V}
     (hI' : (G.deleteVertex v).IsIndepSet (I' : Set {y : V // y ≠ v})) :
     G.IsIndepSet (G.simplicialSubReconstruct v I' : Set V) := by
   classical
-  by_cases h : ∃ x ∈ I', G.Adj v x.1
+  by_cases h : ∃ x ∈ I', G.Adj v x.val
   · rw [simplicialSubReconstruct_of_exists G v h]
     exact isIndepSet_map_deleteVertex hI'
   · rw [simplicialSubReconstruct_of_not_exists G v h, Finset.coe_insert, Finset.coe_map]
@@ -558,7 +567,7 @@ private lemma vertexWeight_simplicialSubReconstruct {G : SimpleGraph V} (ω : V 
     vertexSetWeight ω (G.simplicialSubReconstruct v I') =
       vertexSetWeight (G.simplicialSubWeight ω v) I' + ω v := by
   classical
-  by_cases h : ∃ x ∈ I', G.Adj v x.1
+  by_cases h : ∃ x ∈ I', G.Adj v x.val
   · obtain ⟨x, hxI, hx_adj⟩ := h
     rw [simplicialSubReconstruct_of_exists G v ⟨x, hxI, hx_adj⟩, vertexSetWeight_map,
       show (ω ∘ ⇑(⟨Subtype.val, Subtype.val_injective⟩ : {y : V // y ≠ v} ↪ V)) =
@@ -567,7 +576,7 @@ private lemma vertexWeight_simplicialSubReconstruct {G : SimpleGraph V} (ω : V 
       ← add_vertexSetWeight_erase (G.simplicialSubWeight ω v) hxI]
     have hrest := vertexWeight_deleteVertex_erase_eq hv
       (fun y hy ↦ G.simplicialSubWeight_of_not_adj ω v hy) hI' hxI hx_adj
-    have hx_wt : G.simplicialSubWeight ω v x = ω x.1 - ω v :=
+    have hx_wt : G.simplicialSubWeight ω v x = ω x.val - ω v :=
       G.simplicialSubWeight_of_adj ω v hx_adj
     dsimp [Function.comp]
     rw [hrest, hx_wt]
@@ -575,7 +584,7 @@ private lemma vertexWeight_simplicialSubReconstruct {G : SimpleGraph V} (ω : V 
   · have hvnot : v ∉ I'.map ⟨Subtype.val, Subtype.val_injective⟩ := by
       simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro x _ hxval
-      exact x.2 hxval
+      exact x.property hxval
     rw [simplicialSubReconstruct_of_not_exists G v h, vertexSetWeight_insert _ hvnot,
       vertexSetWeight_map,
       show (ω ∘ ⇑(⟨Subtype.val, Subtype.val_injective⟩ : {y : V // y ≠ v} ↪ V)) =
@@ -583,7 +592,7 @@ private lemma vertexWeight_simplicialSubReconstruct {G : SimpleGraph V} (ω : V 
     have heq : vertexSetWeight (ω ∘ Subtype.val) I' =
         vertexSetWeight (G.simplicialSubWeight ω v) I' := by
       refine Finset.sum_congr rfl fun y hy ↦ ?_
-      have hynot : ¬ G.Adj v y.1 := fun hy_adj ↦ h ⟨y, hy, hy_adj⟩
+      have hynot : ¬ G.Adj v y.val := fun hy_adj ↦ h ⟨y, hy, hy_adj⟩
       simp [hynot]
     rw [heq, add_comm]
 

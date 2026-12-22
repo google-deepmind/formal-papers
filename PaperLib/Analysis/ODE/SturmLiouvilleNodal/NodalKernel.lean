@@ -68,6 +68,12 @@ eigenvalues and interior nodal points on `Lp ℝ p (volume.restrict (Icc a b))` 
   `ODE.continuousAt_pairedIntegralDual_one`, `ODE.tendstoUniformlyOn_sq_of_tendstoUniformlyOn`,
   `ODE.tendsto_setIntegral_of_tendstoUniformlyOn`,
   `ODE.memLp_top_slEigenfun_sq_uncond`, `ODE.memLp_top_slNodeGradKernel_uncond`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

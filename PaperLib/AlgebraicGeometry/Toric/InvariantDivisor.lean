@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Geometry.Toric.WeilDivisor
-public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine
+public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine.Basic
 
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Geometry.Toric.Algebraic.Cone.Sublattice
@@ -47,6 +47,11 @@ in `ℝ²`, and the singular cone `σ₂ = cone{(2, -1), (0, 1)}`.
   `TauCeti.Toric.divisorSingularFan`, `TauCeti.Toric.divisorSingularClassGroupEquivZMod2`: concrete
   witnesses on `ℙ¹`, non-spanning rays in `ℝ²`, and the singular cone `σ₂` with
   `Cl(Φ_{σ₂}) ≃+ ZMod 2`.
+
+## References
+
+* Bilal Balo, *Toric reduction of singularities for Newton nondegenerate $p$-forms*,
+  arXiv:2507.05430 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,16 +66,17 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 
 /-- If `ρ.toCone ≤ σ`, then `i (Φ.rayGenerator ρ)` belongs to `σ`. -/
 theorem rayGenerator_mem_of_le (Φ : Fan i) {ρ : Φ.Ray} {σ : Φ.cones} (h : ρ.toCone ≤ σ) :
-    i (Φ.rayGenerator ρ) ∈ σ.1 := h (Φ.rayGenerator_mem ρ)
+    i (Φ.rayGenerator ρ) ∈ σ.val := h (Φ.rayGenerator_mem ρ)
 
 /-- The image of every primitive ray generator lies in the support `Φ.support`. -/
 theorem rayGenerator_mem_support (Φ : Fan i) (ρ : Φ.Ray) : i (Φ.rayGenerator ρ) ∈ Φ.support :=
-  Φ.subset_support ρ.toCone.2 (Φ.rayGenerator_mem ρ)
+  Φ.subset_support ρ.toCone.property (Φ.rayGenerator_mem ρ)
 
 /-- Compatibility of `Fan.rayGenerator` with `Fan.Ray.ofToricRay`. -/
 @[simp, grind =]
-theorem rayGenerator_ofToricRay (Φ : Fan i) (σ : Φ.cones) (r : ToricRay σ.1) :
-    Φ.rayGenerator (Ray.ofToricRay Φ σ r) = primitiveGenerator Φ.lattice (Φ.isToricCone σ.2) r := by
+theorem rayGenerator_ofToricRay (Φ : Fan i) (σ : Φ.cones) (r : ToricRay σ.val) :
+    Φ.rayGenerator (Ray.ofToricRay Φ σ r) =
+        primitiveGenerator Φ.lattice (Φ.isToricCone σ.property) r := by
   rw [← Φ.primitiveGenerator_toToricRay σ (Ray.ofToricRay Φ σ r)
     (Ray.toCone_ofToricRay_le Φ σ r)]
   congr 1; apply ToricRay.toPointedCone_injective
@@ -79,8 +85,8 @@ theorem rayGenerator_ofToricRay (Φ : Fan i) (σ : Φ.cones) (r : ToricRay σ.1)
 /-- A character belongs to `dualSemigroup Φ.lattice σ` iff it is nonnegative on the primitive
 generators of all fan rays contained in `σ`. -/
 theorem mem_dualSemigroup_iff_rayGenerator (Φ : Fan i) (σ : Φ.cones) (m : N →+ ℤ) :
-    m ∈ dualSemigroup Φ.lattice σ.1 ↔ ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → 0 ≤ m (Φ.rayGenerator ρ) := by
-  rw [mem_dualSemigroup_iff_primitiveGenerator Φ.lattice (Φ.isToricCone σ.2)]
+    m ∈ dualSemigroup Φ.lattice σ.val ↔ ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → 0 ≤ m (Φ.rayGenerator ρ) := by
+  rw [mem_dualSemigroup_iff_primitiveGenerator Φ.lattice (Φ.isToricCone σ.property)]
   exact ⟨fun hm ρ hρ ↦ Φ.primitiveGenerator_toToricRay σ ρ hρ ▸ hm _,
     fun hm r ↦ by
       simpa only [Φ.rayGenerator_ofToricRay σ r] using
@@ -307,7 +313,7 @@ theorem principalDivisorHom_eq_zero_iff_forall_realCharacter_eq_zero (Φ : Fan i
       intro ρ
       simpa [principalDivisorHom_apply] using congrArg (Int.cast (R := ℝ)) (hm ρ)
     exact hker (Submodule.subset_span (Φ.subset_support hσ hx))
-  · have h0 := hm ρ.toCone.1 ρ.toCone.2 (i (Φ.rayGenerator ρ)) (Φ.rayGenerator_mem ρ)
+  · have h0 := hm ρ.toCone.val ρ.toCone.property (i (Φ.rayGenerator ρ)) (Φ.rayGenerator_mem ρ)
     rw [Φ.lattice.realCharacter_apply, Int.cast_eq_zero] at h0
     simpa using h0
 
@@ -470,7 +476,7 @@ theorem injective_and_hasUniqueDiv_toricClassGroup_iff (Φ : Fan i) :
           ∑ t : Fin r, bL.repr ⟨Φ.rayGenerator ρ, hρL⟩ t • (bL t : N) := by
         simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower] using
           congrArg Subtype.val (bL.sum_repr ⟨Φ.rayGenerator ρ, hρL⟩).symm
-      simp only [principalDivisorHom_apply, Finsupp.coe_zero, Pi.zero_apply]
+      simp only [principalDivisorHom_apply, FunLike.coe_zero, Pi.zero_apply]
       rw [hrepr, map_sum]
       refine Finset.sum_eq_zero fun t _ ↦ ?_
       have hfs : f t ≠ j₀ := fun heq ↦ hj₀ ⟨t, heq⟩
@@ -509,7 +515,7 @@ theorem injective_and_hasUniqueDiv_toricClassGroup_iff (Φ : Fan i) :
     have hD : a s • D = Φ.principalDivisorHom m := by
       ext ρ
       have hDa : D ρ = m (Φ.rayGenerator ρ) / a s := by simp [D]
-      rw [Finsupp.coe_smul, Pi.smul_apply, zsmul_eq_mul, hDa, principalDivisorHom_apply]
+      rw [FunLike.coe_smul, Pi.smul_apply, zsmul_eq_mul, hDa, principalDivisorHom_apply]
       exact Int.mul_ediv_cancel' (hdvdL _ (Φ.rayGenerator_mem_raySublattice ρ))
     have htor : a s • Φ.toToricClassGroup D = 0 := by
       rw [← map_zsmul, hD, toToricClassGroup_principalDivisorHom]
@@ -529,7 +535,7 @@ theorem injective_and_hasUniqueDiv_toricClassGroup_iff (Φ : Fan i) :
     intro j
     obtain ⟨s, rfl⟩ := hf_surj j
     obtain ⟨u, hu⟩ := ha_unit s
-    have hmem : ((u⁻¹ : ℤˣ) : ℤ) • (bL s : N) ∈ L := L.smul_mem _ (bL s).2
+    have hmem : ((u⁻¹ : ℤˣ) : ℤ) • (bL s : N) ∈ L := L.smul_mem _ (bL s).property
     rwa [snf s, smul_smul, ← hu, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul] at hmem
   ext n
   exact ⟨fun _ ↦ AddSubgroup.mem_top n, fun _ ↦ hLtop.ge Submodule.mem_top⟩
@@ -576,7 +582,7 @@ noncomputable def projectiveLineNegRay : projectiveLineFan.Ray :=
 /-- The positive and negative rays of `projectiveLineFan` are distinct. -/
 theorem projectiveLinePosRay_ne_negRay : projectiveLinePosRay ≠ projectiveLineNegRay := fun h ↦ by
   have hcone : affineRayCone = negativeRayCone :=
-    congrArg (fun ρ : projectiveLineFan.Ray ↦ ρ.toCone.1) h
+    congrArg (fun ρ : projectiveLineFan.Ray ↦ ρ.toCone.val) h
   have hmem : (1 : Fin 1 → ℝ) ∈ negativeRayCone := by
     rw [← hcone, mem_affineRayCone_iff]; norm_num
   rw [mem_negativeRayCone_iff] at hmem; norm_num at hmem
@@ -584,7 +590,7 @@ theorem projectiveLinePosRay_ne_negRay : projectiveLinePosRay ≠ projectiveLine
 /-- Every ray of `projectiveLineFan` is either `projectiveLinePosRay` or `projectiveLineNegRay`. -/
 theorem eq_projectiveLinePosRay_or_negRay (ρ : projectiveLineFan.Ray) :
     ρ = projectiveLinePosRay ∨ ρ = projectiveLineNegRay := by
-  rcases (mem_projectiveLineFan_cones ρ.toCone.1).1 ρ.toCone.2 with hbot | hpos | hneg
+  rcases (mem_projectiveLineFan_cones ρ.toCone.val).1 ρ.toCone.property with hbot | hpos | hneg
   · exact (Fan.Ray.toCone_ne_bot projectiveLineFan ρ hbot).elim
   · exact Or.inl (Subtype.ext (Subtype.ext hpos))
   · exact Or.inr (Subtype.ext (Subtype.ext hneg))
@@ -776,7 +782,7 @@ noncomputable abbrev divisorSingularTopCone : divisorSingularFan.cones :=
       (PointedCone.IsFaceOf.refl divisorSingularCone)⟩
 
 private noncomputable def divisorSingularToricRayEquiv :
-    ToricRay divisorSingularTopCone.1 ≃ Fin 2 :=
+    ToricRay divisorSingularTopCone.val ≃ Fin 2 :=
   toricRayEquivOfLinearIndependent (((Int.castAddHom ℝ).compLeft (Fin 2)) ∘ divisorSingularVec)
     linearIndependent_divisorSingularVec divisorSingularCone_def
 
@@ -807,7 +813,7 @@ theorem divisorSingularFstRay_ne_sndRay : divisorSingularFstRay ≠ divisorSingu
   intro h
   have hc : (divisorSingularToricRayEquiv.symm 0).toPointedCone =
       (divisorSingularToricRayEquiv.symm 1).toPointedCone := by
-    have hcone := congrArg (fun ρ : divisorSingularFan.Ray ↦ ρ.toCone.1) h
+    have hcone := congrArg (fun ρ : divisorSingularFan.Ray ↦ ρ.toCone.val) h
     simpa only [divisorSingularFstRay, divisorSingularSndRay, Fan.Ray.toCone_ofToricRay] using hcone
   exact Fin.zero_ne_one
     (divisorSingularToricRayEquiv.symm.injective (ToricRay.toPointedCone_injective hc))
@@ -816,7 +822,7 @@ theorem divisorSingularFstRay_ne_sndRay : divisorSingularFstRay ≠ divisorSingu
 theorem eq_divisorSingularFstRay_or_sndRay (ρ : divisorSingularFan.Ray) :
     ρ = divisorSingularFstRay ∨ ρ = divisorSingularSndRay := by
   have hle : ρ.toCone ≤ divisorSingularTopCone :=
-    ((Fan.mem_ofCone_cones _ _).1 ρ.toCone.2).le
+    ((Fan.mem_ofCone_cones _ _).1 ρ.toCone.property).le
   let r := ρ.toToricRay divisorSingularFan divisorSingularTopCone hle
   have hρ : ρ = Fan.Ray.ofToricRay divisorSingularFan divisorSingularTopCone r := by
     have h1 := congrArg Subtype.val
@@ -869,7 +875,7 @@ noncomputable def divisorSingularClassGroupEquivZMod2 :
   let parityHom : (divisorSingularFan.Ray →₀ ℤ) →+ ZMod 2 :=
     { toFun := fun D ↦ ((D divisorSingularFstRay + D divisorSingularSndRay : ℤ) : ZMod 2)
       map_zero' := by simp
-      map_add' := fun D₁ D₂ ↦ by simp only [Finsupp.coe_add, Pi.add_apply]; push_cast; ring }
+      map_add' := fun D₁ D₂ ↦ by simp only [FunLike.coe_add, Pi.add_apply]; push_cast; ring }
   have hprin : ∀ m : (Fin 2 → ℤ) →+ ℤ,
       parityHom (divisorSingularFan.principalDivisorHom m) = 0 := fun m ↦ by
     let e₀ : Fin 2 → ℤ := fun j ↦ if j = 0 then 1 else 0
@@ -916,7 +922,7 @@ theorem divisorSingularFan_hasSpanningRays_and_raySublattice_ne_top :
     divisorSingularFan.HasSpanningRays ∧ divisorSingularFan.raySublattice ≠ ⊤ ∧
       ¬ HasUniqueDiv divisorSingularFan.ToricClassGroup := by
   have hspan : divisorSingularFan.HasSpanningRays := by
-    apply Fan.hasSpanningRays_of_exists_span_cone_eq_top divisorSingularTopCone.2
+    apply Fan.hasSpanningRays_of_exists_span_cone_eq_top divisorSingularTopCone.property
     rw [eq_top_iff]; intro v _
     let i₂ := (Int.castAddHom ℝ).compLeft (Fin 2)
     have hv : v = (v 0 / 2) • i₂ (divisorSingularVec 0) +

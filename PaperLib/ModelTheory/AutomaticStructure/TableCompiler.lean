@@ -43,6 +43,11 @@ This module develops an explicit primitive-recursive table-tuple representation
 * `FinDFA.emptyLangTable`, `FinDFA.prodTbl`, `FinDFA.prodInterTbl`, `FinDFA.prodUnionTbl`,
   `FinDFA.sdiffTbl`, `FinDFA.validDomainTable`, `FinDFA.pullbackTable`: primitive-recursive closure
   operations on synchronous DFA tables.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma tupleOptVal_lt (a : ℕ) : ∀ {n : ℕ} (x : Fin n → Option (Fi
     rw [tupleOptVal, pow_succ]
     have hmul : (tupleOptVal a fun i : Fin n ↦ x i.castSucc) * (a + 1) + (a + 1) ≤
         (a + 1) ^ n * (a + 1) := Nat.succ_mul _ (a + 1) ▸ Nat.mul_le_mul_right (a + 1) ih
-    omega
+    exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left hd _) hmul
 
 private lemma tupleOptVal_div (a : ℕ) {n : ℕ} (x : Fin (n + 1) → Option (Fin a)) :
     tupleOptVal a x / (a + 1) = tupleOptVal a (fun j ↦ x j.castSucc) := by
@@ -736,7 +741,7 @@ private lemma tupleStateVal_lt (d : ℕ) :
     rw [tupleStateVal, pow_succ]
     have hmul : tupleStateVal d (fun i : Fin n ↦ f i.castSucc) * (2 * d) + 2 * d ≤
         (2 * d) ^ n * (2 * d) := Nat.succ_mul _ (2 * d) ▸ Nat.mul_le_mul_right (2 * d) ih
-    omega
+    exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left hd _) hmul
 
 private lemma tupleStateVal_digit {d : ℕ} :
     ∀ {n : ℕ} (f : Fin n → Fin d × Bool) (i : Fin n),

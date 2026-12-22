@@ -155,9 +155,9 @@ private lemma free_top_fin3_iff_cliqueFree {V : Type*} (G : SimpleGraph V) :
   · intro hfree s hs
     have hcard : Fintype.card s = 3 := by rw [Fintype.card_coe, hs.card_eq]
     let e : Fin 3 ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-    refine hfree ⟨⟨⟨fun i ↦ (e i).1, ?_⟩, Subtype.val_injective.comp e.injective⟩⟩
+    refine hfree ⟨⟨⟨fun i ↦ (e i).val, ?_⟩, Subtype.val_injective.comp e.injective⟩⟩
     intro a b hab
-    exact hs.1 (e a).2 (e b).2 fun hEq ↦ hab (e.injective (Subtype.ext hEq))
+    exact hs.isClique (e a).property (e b).property fun hEq ↦ hab (e.injective (Subtype.ext hEq))
   · intro hcf ⟨f⟩
     refine hcf (univ.image f) ⟨?_, ?_⟩
     · intro x hx y hy hxy
@@ -172,7 +172,7 @@ private lemma labelledCopyCount_top_fin3_eq {V : Type*} [Fintype V] [DecidableEq
     G.labelledCopyCount (⊤ : SimpleGraph (Fin 3)) = 6 * #(G.cliqueFinset 3) := by
   classical
   let eEquiv : {f : (⊤ : SimpleGraph (Fin 3)) →g G // Function.Injective f} ≃
-      Σ t : G.cliqueFinset 3, (Fin 3 ≃ t.1) :=
+      Σ t : G.cliqueFinset 3, (Fin 3 ≃ t.val) :=
     { toFun := fun ⟨f, hf⟩ ↦
         have hcl : univ.image f ∈ G.cliqueFinset 3 := by
           rw [SimpleGraph.mem_cliqueFinset_iff]
@@ -186,27 +186,27 @@ private lemma labelledCopyCount_top_fin3_eq {V : Type*} [Fintype V] [DecidableEq
             ⟨fun _ _ h ↦ hf (congrArg Subtype.val h),
              fun ⟨v, hv⟩ ↦ by rcases mem_image.mp hv with ⟨i, _, rfl⟩; exact ⟨i, rfl⟩⟩⟩
       invFun := fun ⟨⟨t, ht⟩, e⟩ ↦
-        ⟨⟨fun i ↦ (e i).1, fun {a b} hab ↦
-            (SimpleGraph.mem_cliqueFinset_iff.mp ht).1 (e a).2 (e b).2
+        ⟨⟨fun i ↦ (e i).val, fun {a b} hab ↦
+            (SimpleGraph.mem_cliqueFinset_iff.mp ht).isClique (e a).property (e b).property
               fun h ↦ hab (e.injective (Subtype.ext h))⟩,
           Subtype.val_injective.comp e.injective⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by ext i; rfl)
       right_inv := fun ⟨⟨t, ht⟩, e⟩ ↦ by
-        have himg : univ.image (fun i : Fin 3 ↦ (e i).1) = t := by
+        have himg : univ.image (fun i : Fin 3 ↦ (e i).val) = t := by
           ext v
           simp only [mem_image, mem_univ, true_and]
-          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
         have hsig : ∀ (s : Finset V) (hs : s ∈ G.cliqueFinset 3) (_ : s = t) (e' : Fin 3 ≃ s),
             (∀ i, (e' i : V) = (e i : V)) →
-              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset 3, Fin 3 ≃ u.1) = ⟨⟨t, ht⟩, e⟩ := by
+              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset 3, Fin 3 ≃ u.val) = ⟨⟨t, ht⟩, e⟩ := by
           rintro _ _ rfl e' h
           congr 1; ext i; exact h i
         exact hsig _ _ himg _ fun _ ↦ rfl }
   rw [← SimpleGraph.card_injective_hom_eq_labelledCopyCount, Nat.card_congr eEquiv,
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfiber : ∀ t : G.cliqueFinset 3, Fintype.card (Fin 3 ≃ t.1) = 6 := fun t ↦ by
-    have ht : Fintype.card t.1 = 3 := by
-      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.2).card_eq]
+  have hfiber : ∀ t : G.cliqueFinset 3, Fintype.card (Fin 3 ≃ t.val) = 6 := fun t ↦ by
+    have ht : Fintype.card t.val = 3 := by
+      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.property).card_eq]
     rw [Fintype.card_equiv (Fintype.equivFinOfCardEq ht).symm, Fintype.card_fin]
     decide
   simp_rw [hfiber]
@@ -270,9 +270,9 @@ private lemma one_uniform_injHomCount_ge {U V : Type*} [Fintype U] [Fintype V] [
       · simp only [h₁, h₂, ↓reduceDIte] at hEq
         exact congrArg Subtype.val (g.injective (Subtype.ext hEq))
       · simp only [h₁, h₂, ↓reduceDIte] at hEq
-        exact (hnotR g ⟨u₁, h₁⟩ (hEq ▸ (h ⟨u₂, h₂⟩).2)).elim
+        exact (hnotR g ⟨u₁, h₁⟩ (hEq ▸ (h ⟨u₂, h₂⟩).property)).elim
       · simp only [h₁, h₂, ↓reduceDIte] at hEq
-        exact (hnotR g ⟨u₂, h₂⟩ (hEq.symm ▸ (h ⟨u₁, h₁⟩).2)).elim
+        exact (hnotR g ⟨u₂, h₂⟩ (hEq.symm ▸ (h ⟨u₁, h₁⟩).property)).elim
       · simp only [h₁, h₂, ↓reduceDIte] at hEq
         exact congrArg Subtype.val (h.injective (Subtype.ext hEq))⟩
   have hΦ_inj : Function.Injective Φ := by
@@ -293,7 +293,7 @@ private lemma one_uniform_injHomCount_ge {U V : Type*} [Fintype U] [Fintype V] [
     have hval : Φ ⟨g, h⟩ u = (g ⟨u, hu⟩ : V) := by
       simp only [Φ, Function.Embedding.coeFn_mk, hu, ↓reduceDIte]
     rw [image_singleton, hval]
-    exact (mem_filter.mp (g ⟨u, hu⟩).2).2
+    exact (mem_filter.mp (g ⟨u, hu⟩).property).2
   have hcard_sigma :
       Fintype.card (Σ g : SF ↪ SH, ({u : U // u ∉ SF} ↪ R g)) =
         (#H.edges).descFactorial (#F.edges) *
@@ -755,12 +755,12 @@ private def behrendTripleEmb (N : ℕ) (A : Finset ℕ) (hA : A ⊆ range N) :
     Fin N × {a : ℕ // a ∈ A} ↪ Fin N × Fin (2 * N) × Fin (3 * N) where
   toFun xa :=
     (xa.1,
-     ⟨xa.1.1 + xa.2.1, by have := mem_range.mp (hA xa.2.2); omega⟩,
-     ⟨xa.1.1 + 2 * xa.2.1, by have := mem_range.mp (hA xa.2.2); omega⟩)
+     ⟨xa.1.val + xa.2.val, by have := mem_range.mp (hA xa.2.property); omega⟩,
+     ⟨xa.1.val + 2 * xa.2.val, by have := mem_range.mp (hA xa.2.property); omega⟩)
   inj' := by
     rintro ⟨x₁, ⟨a₁, ha₁⟩⟩ ⟨x₂, ⟨a₂, ha₂⟩⟩ h
     have h1 : x₁ = x₂ := congrArg Prod.fst h
-    have h2 : x₁.1 + a₁ = x₂.1 + a₂ := congrArg (fun p ↦ p.2.1.1) h
+    have h2 : x₁.val + a₁ = x₂.val + a₂ := congrArg (fun p ↦ p.2.1.val) h
     subst h1
     exact Prod.ext rfl (Subtype.ext (Nat.add_left_cancel h2))
 
@@ -772,7 +772,7 @@ private lemma mem_behrendTriples_iff {N : ℕ} {A : Finset ℕ} {hA : A ⊆ rang
     {p : Fin N × Fin (2 * N) × Fin (3 * N)} :
     p ∈ behrendTriples N A hA ↔
       ∃ (x : Fin N) (a : ℕ), a ∈ A ∧
-        p.1 = x ∧ p.2.1.1 = x.1 + a ∧ p.2.2.1 = x.1 + 2 * a := by
+        p.1 = x ∧ p.2.1.val = x.val + a ∧ p.2.2.val = x.val + 2 * a := by
   simp only [behrendTriples, behrendTripleEmb, mem_map, mem_product, mem_univ, mem_attach, true_and,
     Prod.exists, Subtype.exists]
   constructor
@@ -798,13 +798,13 @@ private lemma explicitDisjoint_behrendTriples {N : ℕ} {A : Finset ℕ} {hA : A
     rcases mem_behrendTriples_iff.mp h₁ with ⟨x₁, d₁, _, hx₁, hb₁, hc₁⟩
     rcases mem_behrendTriples_iff.mp h₂ with ⟨x₂, d₂, _, hx₂, hb₂, hc₂⟩
     dsimp only at hx₁ hb₁ hc₁ hx₂ hb₂ hc₂
-    have hx : x₁.1 = x₂.1 := by rw [← hx₁, hx₂]
+    have hx : x₁.val = x₂.val := by rw [← hx₁, hx₂]
     exact Fin.ext (by omega)
   inj₂ a b c c' h₁ h₂ := by
     rcases mem_behrendTriples_iff.mp h₁ with ⟨x₁, d₁, _, hx₁, hb₁, hc₁⟩
     rcases mem_behrendTriples_iff.mp h₂ with ⟨x₂, d₂, _, hx₂, hb₂, hc₂⟩
     dsimp only at hx₁ hb₁ hc₁ hx₂ hb₂ hc₂
-    have hx : x₁.1 = x₂.1 := by rw [← hx₁, hx₂]
+    have hx : x₁.val = x₂.val := by rw [← hx₁, hx₂]
     exact Fin.ext (by omega)
 
 private lemma noAccidental_behrendTriples {N : ℕ} {A : Finset ℕ} {hA : A ⊆ range N}
@@ -815,7 +815,7 @@ private lemma noAccidental_behrendTriples {N : ℕ} {A : Finset ℕ} {hA : A ⊆
     rcases mem_behrendTriples_iff.mp h₂ with ⟨x₂, d₂, hd₂, hx₂, hb₂, hc₂⟩
     rcases mem_behrendTriples_iff.mp h₃ with ⟨x₃, d₃, hd₃, hx₃, hb₃, hc₃⟩
     dsimp only at hx₁ hb₁ hc₁ hx₂ hb₂ hc₂ hx₃ hb₃ hc₃
-    have hx23 : x₂.1 = x₃.1 := by rw [← hx₂, hx₃]
+    have hx23 : x₂.val = x₃.val := by rw [← hx₂, hx₃]
     have hsum : d₃ + d₁ = d₂ + d₂ := by omega
     have hd32 : d₃ = d₂ := hAP hd₃ hd₂ hd₁ hsum
     exact Or.inr (Or.inl (Fin.ext (by omega)))
@@ -894,7 +894,7 @@ theorem behrend_no_poly_removal {c : ℝ} (hc : 0 < c) (d : ℕ) :
       have h1 : (Real.exp (-4 * u) / 72) ^ d ≤ ε ^ d :=
         pow_le_pow_left₀ (by positivity) hexp_le_ε d
       have harg : (d : ℝ) * (-4 * u) = -4 * (d : ℝ) * u := by ring
-      rwa [div_pow, ← Real.exp_nat_mul, harg] at h1
+      rwa [div_pow, ← Real.exp_natCast_mul, harg] at h1
     have hcount_eq : ((complete 2 (Fin 3)).injHomCount H : ℝ) =
         6 * (N : ℝ) * (rothNumberNat N : ℝ) := by
       rw [injHomCount_complete_two_fin3 G, htri_count]; push_cast; ring
@@ -985,12 +985,12 @@ theorem hypergraph_removal_zero_eps_false.{w} {r : ℕ} (hr : 1 ≤ r)
       rcases mem_map.mp hfu₀ with ⟨u', _, hu'eq⟩
       exact mem_image.mpr ⟨u', mem_univ u', hu'eq⟩
     let E : {f : U → Fin n // f u₀ ∈ S} ≃ S × ({u : U // u ≠ u₀} → Fin n) :=
-      { toFun := fun ⟨f, hf⟩ ↦ (⟨f u₀, hf⟩, fun x ↦ f x.1)
+      { toFun := fun ⟨f, hf⟩ ↦ (⟨f u₀, hf⟩, fun x ↦ f x.val)
         invFun := fun ⟨v, g⟩ ↦
-          ⟨fun u ↦ if h : u = u₀ then v.1 else g ⟨u, h⟩, by simp [v.2]⟩
+          ⟨fun u ↦ if h : u = u₀ then v.val else g ⟨u, h⟩, by simp [v.property]⟩
         left_inv := fun ⟨f, _⟩ ↦ by ext u; by_cases h : u = u₀ <;> simp [h]
         right_inv := fun ⟨v, g⟩ ↦
-          Prod.ext (Subtype.ext (by simp)) (funext fun x ↦ by simp [x.2]) }
+          Prod.ext (Subtype.ext (by simp)) (funext fun x ↦ by simp [x.property]) }
     have hhom_le : F.homCount H ≤ k * n ^ (k - 1) := by
       rw [homCount_def]
       calc #{f : U → Fin n | F.IsHom H f}

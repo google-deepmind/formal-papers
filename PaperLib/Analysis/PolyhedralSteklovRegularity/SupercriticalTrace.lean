@@ -644,7 +644,8 @@ theorem memLp_frontierTrace_of_subcritical
       (ENNReal.ofReal q)
       (frontierSurfaceMeasure (Ω : Set (WithLp 2 (ℝ × E)))) := by
   obtain ⟨C, _, hC⟩ := exists_supercritical_frontierTrace_bound hΩ hb hq hq_sub
-  exact (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
+  exact (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 (by linarith))).mpr
+    ((hC u).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
 
 end SupercriticalTrace
 

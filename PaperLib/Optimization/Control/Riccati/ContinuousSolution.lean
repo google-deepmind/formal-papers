@@ -175,7 +175,8 @@ theorem existsUnique_isStabilizingCARE_of_posDef {A Q : Matrix n n ℝ} {B : Mat
     ∃! P : Matrix n n ℝ, IsStabilizingCARE A B R Q P := by
   obtain ⟨C, hfac, hobs⟩ := exists_factor_isObservable A hQ
   obtain ⟨P, ⟨_, hP_stab⟩, _⟩ :=
-    existsUnique_isStabilizingCARE_of_isContinuousStabilizable hR hstab hobs.isContinuousDetectable
+    existsUnique_isStabilizingCARE_of_isContinuousStabilizable hR hstab
+      (_root_.Matrix.IsObservable.isContinuousDetectable hobs)
   rw [hfac] at hP_stab
   exact ⟨P, hP_stab, fun P' hP' ↦ eq_of_isStabilizingCARE hR.isHermitian.isSymm hP' hP_stab⟩
 

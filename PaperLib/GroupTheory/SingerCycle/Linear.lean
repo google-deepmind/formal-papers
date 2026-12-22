@@ -496,7 +496,7 @@ noncomputable def linearSingerNormalizerMulEquiv :
     · obtain ⟨hl, hr⟩ := linearSingerNormalizer_repr_unique (ZMod.val_lt _) (ZMod.val_lt _)
         fun v ↦ by simpa [φ] using DFunLike.congr_fun (congrArg Subtype.val h) v
       exact SemidirectProduct.ext hl (Multiplicative.toAdd.injective (ZMod.val_injective _ hr))
-    · obtain ⟨a, j, hj, hv⟩ := mem_linearSingerNormalizer_iff.mp g.2
+    · obtain ⟨a, j, hj, hv⟩ := mem_linearSingerNormalizer_iff.mp g.property
       refine ⟨⟨a, Multiplicative.ofAdd (j : ZMod (Module.finrank F L))⟩, Subtype.ext ?_⟩
       ext v; simpa [φ, ZMod.val_natCast, Nat.mod_eq_of_lt hj] using (hv v).symm).symm
 
@@ -724,7 +724,7 @@ theorem finrank_fixedSubmodule_eq_zero_or_div {g : L ≃ₗ[F] L}
   have hker :
       LinearMap.ker (g.toLinearMap - LinearMap.id) =
         PaperLib.SemilinearGroup.fixedSubmodule F a σ := by
-    ext v; simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearEquiv.coe_coe,
+    ext v; simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.id_apply, sub_eq_zero, PaperLib.SemilinearGroup.mem_fixedSubmodule_iff, hv v,
       hσ_pow v]
   have hord_semi : orderOf (PaperLib.SemilinearGroup.semilinearAddAut a σ.toRingEquiv) = r := by
@@ -770,18 +770,18 @@ theorem natCard_conj_inter_linearSingerNormalizer_le {y : L ≃ₗ[F] L} (hy : y
   have hcard_C : Nat.card (Multiplicative (ZMod (Module.finrank F L))) = Module.finrank F L := by
     rw [Nat.card_congr Multiplicative.toAdd, Nat.card_eq_fintype_card, ZMod.card]
   have hmem_singer : ∀ z : {z : L ≃ₗ[F] L // IsConj (mulLeftLinearEquiv F a) z ∧
-      z ∈ linearSingerNormalizer F L}, z.1 ∈ linearSinger F L := fun z ↦ by
-    have hord_z : orderOf (⟨z.1, z.2.2⟩ : linearSingerNormalizer F L) = r := by
-      rw [Subgroup.orderOf_mk]; obtain ⟨c, hc⟩ := isConj_iff.mp z.2.1; rw [← hc]
+      z ∈ linearSingerNormalizer F L}, z.val ∈ linearSinger F L := fun z ↦ by
+    have hord_z : orderOf (⟨z.val, z.property.2⟩ : linearSingerNormalizer F L) = r := by
+      rw [Subgroup.orderOf_mk]; obtain ⟨c, hc⟩ := isConj_iff.mp z.property.1; rw [← hc]
       simpa [MulAut.conj_apply] using ((MulAut.conj c).orderOf_eq (mulLeftLinearEquiv F a)).trans
         hord
-    have hker : (linearSingerNormalizerMulEquiv F L ⟨z.1, z.2.2⟩).right = 1 :=
+    have hker : (linearSingerNormalizerMulEquiv F L ⟨z.val, z.property.2⟩).right = 1 :=
       PaperLib.SemilinearGroup.mem_ker_of_coprime_orderOf π
         (by rw [hord_z, hcard_C]; exact hr.coprime_iff_not_dvd.mpr hrn)
-    refine ⟨(linearSingerNormalizerMulEquiv F L ⟨z.1, z.2.2⟩).left, ?_⟩
+    refine ⟨(linearSingerNormalizerMulEquiv F L ⟨z.val, z.property.2⟩).left, ?_⟩
     ext v
     have hv := DFunLike.congr_fun (congrArg Subtype.val
-      ((linearSingerNormalizerMulEquiv F L).symm_apply_apply ⟨z.1, z.2.2⟩)) v
+      ((linearSingerNormalizerMulEquiv F L).symm_apply_apply ⟨z.val, z.property.2⟩)) v
     rw [coe_linearSingerNormalizerMulEquiv_symm_apply, hker] at hv; simpa using hv
   let p : Polynomial L := (minpoly F (a : L)).map (algebraMap F L)
   have hp_ne : p ≠ 0 :=
@@ -791,7 +791,8 @@ theorem natCard_conj_inter_linearSingerNormalizer_le {y : L ≃ₗ[F] L} (hy : y
     ⟨((hmem_singer z).choose : L), by
       rw [Multiset.mem_toFinset, Polynomial.mem_roots hp_ne, Polynomial.IsRoot.def,
         Polynomial.eval_map_algebraMap]
-      exact minpoly_aeval_eq_zero_of_isConj (by rw [(hmem_singer z).choose_spec]; exact z.2.1)⟩
+      exact minpoly_aeval_eq_zero_of_isConj
+          (by rw [(hmem_singer z).choose_spec]; exact z.property.1)⟩
   have hf_inj : Function.Injective f := fun z₁ z₂ h ↦ Subtype.ext <| by
     rw [← (hmem_singer z₁).choose_spec, ← (hmem_singer z₂).choose_spec,
       Units.ext (congrArg Subtype.val h)]

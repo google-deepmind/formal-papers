@@ -33,6 +33,11 @@ in `PaperLib.QuantumGroups.Yangian.Gl2Eval`.
 * `Yangian.d1Inv`, `Yangian.gaussE`, `Yangian.gaussF`, `Yangian.gaussD2`, `Yangian.gaussH`,
   `Yangian.embedSl2ToGl2`: Gauss decomposition and embedding $Y(\mathfrak{sl}_2) \to
   Y(\mathfrak{gl}_2)$.
+
+## References
+
+* Mikhail Gradov, Aleksei Ilin, *Finite-dimensional irreducible representations of Yangians*,
+  arXiv:2610.39589 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,11 +210,11 @@ section BivariateSeries
 
 private noncomputable def invSeriesCoeff {B : Type*} [Ring B] (f : ℕ → B) : ℕ → B
   | 0 => 1
-  | m + 1 => -∑ r : Fin (m + 1), invSeriesCoeff f r.1 * f (m + 1 - r.1)
+  | m + 1 => -∑ r : Fin (m + 1), invSeriesCoeff f r.val * f (m + 1 - r.val)
 
 private noncomputable def invSeriesRightCoeff {B : Type*} [Ring B] (f : ℕ → B) : ℕ → B
   | 0 => 1
-  | m + 1 => -∑ r : Fin (m + 1), f (m + 1 - r.1) * invSeriesRightCoeff f r.1
+  | m + 1 => -∑ r : Fin (m + 1), f (m + 1 - r.val) * invSeriesRightCoeff f r.val
 
 private noncomputable def invConstOne {B : Type*} [Ring B] (F : PowerSeries B) : PowerSeries B :=
   PowerSeries.mk (invSeriesCoeff fun n ↦ F.coeff n)

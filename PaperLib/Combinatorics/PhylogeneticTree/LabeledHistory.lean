@@ -64,6 +64,11 @@ simultaneous bifurcating trees. All proved results hold under standard Lean axio
     single-elimination sports tournaments and evolutionary trees*, Math. Mag. 96, 484--497.
   - E. H. Dickey and N. A. Rosenberg (2025), *Labelled histories with multifurcation and
     simultaneity*, Philos. Trans. R. Soc. B 380, 20230307.
+
+## References
+
+* Emily H. Dickey, Noah A. Rosenberg, *Labeled histories and maximally probable labeled
+  topologies with multifurcation*, arXiv:2511.16799 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -432,13 +437,13 @@ noncomputable def childEquivOfToCanonTreeEq {k₁ k₂ : ℕ}
     fun u ↦ Fintype.equivOfCardEq (by simp only [Fintype.card_coe]; exact hcount u)
   let eL : Fin (k₁ + 2) ≃ Σ u : CanonTree, f₁ u :=
     { toFun := fun i ↦ ⟨toCanonTree (c₁ i), ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨u, ⟨i, hi⟩⟩ ↦ by
         have hiu : toCanonTree (c₁ i) = u := (Finset.mem_filter.mp hi).2
         subst hiu; rfl }
   let eR : (Σ u : CanonTree, f₂ u) ≃ Fin (k₁ + 2) :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun j ↦ ⟨toCanonTree (c₂ j), ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩⟩
       left_inv := fun ⟨u, ⟨j, hj⟩⟩ ↦ by
         have hju : toCanonTree (c₂ j) = u := (Finset.mem_filter.mp hj).2
@@ -446,7 +451,7 @@ noncomputable def childEquivOfToCanonTreeEq {k₁ k₂ : ℕ}
       right_inv := fun _ ↦ rfl }
   refine ⟨rfl, eL.trans ((Equiv.sigmaCongrRight e_fiber).trans eR), fun i ↦ ?_⟩
   exact (Finset.mem_filter.mp (e_fiber (toCanonTree (c₁ i))
-    ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).2).2
+    ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).property).2
 
 /-- Unlabeled shape invariance of `numInternal`. -/
 theorem numInternal_eq_of_toCanonTree_eq :
@@ -661,7 +666,7 @@ noncomputable def internalNodeOrderIsoOfToCanonTreeEq :
         ∀ u v, IsAncestor (e u) (e v) ↔ IsAncestor u v} :=
       fun i ↦ internalNodeOrderIsoOfToCanonTreeEq (hσ i).symm
     let e : InternalNode (.node k₁ c₁) ≃ InternalNode (.node k₁ c₂) :=
-      Equiv.sumCongr (Equiv.refl Unit) (Equiv.sigmaCongr σ fun i ↦ (ih i).1)
+      Equiv.sumCongr (Equiv.refl Unit) (Equiv.sigmaCongr σ fun i ↦ (ih i).val)
     refine ⟨e, fun u v ↦ ?_⟩
     cases u with
     | inl _ =>
@@ -674,16 +679,16 @@ noncomputable def internalNodeOrderIsoOfToCanonTreeEq :
       | inr q =>
         rcases p with ⟨i, u⟩
         rcases q with ⟨j, v⟩
-        change (∃ h : σ i = σ j, IsAncestor (h ▸ (ih i).1 u) ((ih j).1 v)) ↔
+        change (∃ h : σ i = σ j, IsAncestor (h ▸ (ih i).val u) ((ih j).val v)) ↔
           ∃ h : i = j, IsAncestor (h ▸ u) v
         constructor
         · rintro ⟨hσij, hanc⟩
           have hij : i = j := σ.injective hσij
           subst hij
-          exact ⟨rfl, ((ih i).2 u v).mp hanc⟩
+          exact ⟨rfl, ((ih i).property u v).mp hanc⟩
         · rintro ⟨hij, hanc⟩
           subst hij
-          exact ⟨rfl, ((ih i).2 u v).mpr hanc⟩
+          exact ⟨rfl, ((ih i).property u v).mpr hanc⟩
 termination_by t₁ => t₁.numLeaves
 decreasing_by exact ReducedPlanarTree.numLeaves_child_lt _ _ i
 

@@ -23,6 +23,11 @@ This module defines the superficial degree polynomial `Graph.heppOmegaPoly` and 
 proves non-vanishing, isomorphism invariance (`Graph.Iso.heppBound_eq`), unit value on finite
 forests (`Graph.heppBound_eq_one_of_isForest`), and bridge-deletion invariance
 (`Graph.IsBridge.heppBound_deleteEdges`).
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,36 +256,36 @@ theorem Iso.heppOmega_eq (f : Iso G H) : G.heppOmega = H.heppOmega := by
 /-- Restricting a multigraph isomorphism `f : Iso G H` by deleting an edge `e` and its image
 `(f.edgeEquiv e).1` yields an isomorphism between the edge-deleted multigraphs. -/
 def Iso.deleteEdgesSingleton (f : Iso G H) (e : E(G)) :
-    Iso (G.deleteEdges {e.1}) (H.deleteEdges {(f.edgeEquiv e).1}) where
+    Iso (G.deleteEdges {e.val}) (H.deleteEdges {(f.edgeEquiv e).val}) where
   vertexEquiv :=
     { toFun := fun x ↦
-        ⟨(f.vertexEquiv ⟨x.1,
-          Eq.mp (congrArg (x.1 ∈ ·) (vertexSet_deleteEdges G {e.1})) x.2⟩).1,
-          by rw [vertexSet_deleteEdges]; exact (f.vertexEquiv _).2⟩
+        ⟨(f.vertexEquiv ⟨x.val,
+          Eq.mp (congrArg (x.val ∈ ·) (vertexSet_deleteEdges G {e.val})) x.property⟩).val,
+          by rw [vertexSet_deleteEdges]; exact (f.vertexEquiv _).property⟩
       invFun := fun y ↦
-        ⟨(f.vertexEquiv.symm ⟨y.1,
-          Eq.mp (congrArg (y.1 ∈ ·)
-            (vertexSet_deleteEdges H {(f.edgeEquiv e).1})) y.2⟩).1,
-          by rw [vertexSet_deleteEdges]; exact (f.vertexEquiv.symm _).2⟩
+        ⟨(f.vertexEquiv.symm ⟨y.val,
+          Eq.mp (congrArg (y.val ∈ ·)
+            (vertexSet_deleteEdges H {(f.edgeEquiv e).val})) y.property⟩).val,
+          by rw [vertexSet_deleteEdges]; exact (f.vertexEquiv.symm _).property⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp)
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp) }
   edgeEquiv :=
     { toFun := fun ⟨x, hx⟩ ↦
-        have hx' : x ∈ E(G) ∧ x ≠ e.1 := by simpa [edgeSet_deleteEdges] using hx
-        ⟨(f.edgeEquiv ⟨x, hx'.1⟩).1, by
+        have hx' : x ∈ E(G) ∧ x ≠ e.val := by simpa [edgeSet_deleteEdges] using hx
+        ⟨(f.edgeEquiv ⟨x, hx'.1⟩).val, by
           simp only [edgeSet_deleteEdges, Set.mem_sdiff, Set.mem_singleton_iff]
-          exact ⟨(f.edgeEquiv _).2, fun h ↦ hx'.2
+          exact ⟨(f.edgeEquiv _).property, fun h ↦ hx'.2
             (congrArg Subtype.val (f.edgeEquiv.injective (Subtype.ext h)))⟩⟩
       invFun := fun ⟨y, hy⟩ ↦
-        have hy' : y ∈ E(H) ∧ y ≠ (f.edgeEquiv e).1 := by simpa [edgeSet_deleteEdges] using hy
-        ⟨(f.edgeEquiv.symm ⟨y, hy'.1⟩).1, by
+        have hy' : y ∈ E(H) ∧ y ≠ (f.edgeEquiv e).val := by simpa [edgeSet_deleteEdges] using hy
+        ⟨(f.edgeEquiv.symm ⟨y, hy'.1⟩).val, by
           simp only [edgeSet_deleteEdges, Set.mem_sdiff, Set.mem_singleton_iff]
-          exact ⟨(f.edgeEquiv.symm _).2, fun h ↦ hy'.2
+          exact ⟨(f.edgeEquiv.symm _).property, fun h ↦ hy'.2
             (congrArg Subtype.val ((Equiv.symm_apply_eq f.edgeEquiv).mp (Subtype.ext h)))⟩⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp)
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp) }
   map_isLink_iff := fun ⟨x', hx'⟩ ⟨a', ha'⟩ ⟨b', hb'⟩ ↦ by
-    have hxG : x' ∈ E(G) ∧ x' ≠ e.1 := by simpa [edgeSet_deleteEdges] using hx'
+    have hxG : x' ∈ E(G) ∧ x' ≠ e.val := by simpa [edgeSet_deleteEdges] using hx'
     have haG : a' ∈ V(G) := by rwa [vertexSet_deleteEdges] at ha'
     have hbG : b' ∈ V(G) := by rwa [vertexSet_deleteEdges] at hb'
     have hlink := f.map_isLink_iff ⟨x', hxG.1⟩ ⟨a', haG⟩ ⟨b', hbG⟩
@@ -290,18 +295,18 @@ def Iso.deleteEdgesSingleton (f : Iso G H) (e : E(G)) :
 
 /-- Vertex action of `Graph.Iso.deleteEdgesSingleton`. -/
 @[simp] theorem Iso.deleteEdgesSingleton_vertexEquiv_apply (f : Iso G H) (e : E(G))
-    (x : V(G.deleteEdges {e.1})) :
+    (x : V(G.deleteEdges {e.val})) :
     ((f.deleteEdgesSingleton e).vertexEquiv x : α') =
-      (f.vertexEquiv ⟨x.1,
-        Eq.mp (congrArg (x.1 ∈ ·) (vertexSet_deleteEdges G {e.1})) x.2⟩).1 := by
+      (f.vertexEquiv ⟨x.val,
+        Eq.mp (congrArg (x.val ∈ ·) (vertexSet_deleteEdges G {e.val})) x.property⟩).val := by
   unfold Iso.deleteEdgesSingleton; rfl
 
 /-- Edge action of `Graph.Iso.deleteEdgesSingleton`. -/
 @[simp] theorem Iso.deleteEdgesSingleton_edgeEquiv_apply (f : Iso G H) (e : E(G))
-    (x : E(G.deleteEdges {e.1})) :
+    (x : E(G.deleteEdges {e.val})) :
     ((f.deleteEdgesSingleton e).edgeEquiv x : β') =
-      (f.edgeEquiv ⟨x.1,
-        (Eq.mp (congrArg (x.1 ∈ ·) (edgeSet_deleteEdges G {e.1})) x.2).1⟩).1 := by
+      (f.edgeEquiv ⟨x.val,
+        (Eq.mp (congrArg (x.val ∈ ·) (edgeSet_deleteEdges G {e.val})) x.property).1⟩).val := by
   unfold Iso.deleteEdgesSingleton; rfl
 
 private theorem heppBound_iso_aux :
@@ -323,11 +328,11 @@ private theorem heppBound_iso_aux :
       heppBound_rec ((Set.ncard_pos hfinH).mp (by rw [← f.ncard_edgeSet_eq, hn]; omega)),
       f.heppOmega_eq]
     congr 1
-    refine Finset.sum_bij (fun e he ↦ (f.edgeEquiv ⟨e, (Set.Finite.mem_toFinset hfinG).mp he⟩).1)
-      (fun e he ↦ (Set.Finite.mem_toFinset hfinH).mpr (f.edgeEquiv _).2)
+    refine Finset.sum_bij (fun e he ↦ (f.edgeEquiv ⟨e, (Set.Finite.mem_toFinset hfinG).mp he⟩).val)
+      (fun e he ↦ (Set.Finite.mem_toFinset hfinH).mpr (f.edgeEquiv _).property)
       (fun _ _ _ _ heq ↦ congrArg Subtype.val (f.edgeEquiv.injective (Subtype.ext heq)))
-      (fun e' he' ↦ ⟨(f.edgeEquiv.symm ⟨e', (Set.Finite.mem_toFinset hfinH).mp he'⟩).1,
-        (Set.Finite.mem_toFinset hfinG).mpr (f.edgeEquiv.symm _).2, by simp⟩) fun e he ↦ ?_
+      (fun e' he' ↦ ⟨(f.edgeEquiv.symm ⟨e', (Set.Finite.mem_toFinset hfinH).mp he'⟩).val,
+        (Set.Finite.mem_toFinset hfinG).mpr (f.edgeEquiv.symm _).property, by simp⟩) fun e he ↦ ?_
     have heG := (Set.Finite.mem_toFinset hfinG).mp he
     have := Set.ncard_sdiff_singleton_add_one heG hfinG
     exact heppBound_iso_aux n (f.deleteEdgesSingleton ⟨e, heG⟩)

@@ -60,6 +60,8 @@ standard Lean axioms.
   Quarterly **3** (1965), no. 3, 161--176, DOI:10.1080/00150517.1965.12431416.
 * T. Koshy, *Fibonacci and Lucas Numbers with Applications*, Wiley, 2001,
   DOI:10.1002/9781118033067.
+* Kunle Adegoke, Robert Frontczak, Taras Goy, *Some notes on a Fibonacci-Lucas identity*,
+  arXiv:2212.06761 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

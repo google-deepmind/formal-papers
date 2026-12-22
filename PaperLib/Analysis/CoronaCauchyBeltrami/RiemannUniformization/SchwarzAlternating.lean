@@ -528,19 +528,19 @@ theorem exists_schwarz_solution [T2Space S] [ConnectedSpace S]
   obtain ⟨x₁, hx₁, x₂, -, hb_mm⟩ := exists_min_max_circle d (by norm_num) (by norm_num) hb
   let B : (k : ℕ) → {q : ℝ × ℝ // ∀ x ∈ d.circle 1, q.1 ≤ iter k x ∧ iter k x ≤ q.2} :=
     Nat.rec ⟨(b x₁, b x₂), hb_mm⟩ fun k q ↦
-      let h := schwarzOp_osc_le hMP d (hiter_cont k) q.2
+      let h := schwarzOp_osc_le hMP d (hiter_cont k) q.property
       ⟨h.choose, by simpa only [iter, iterate_succ_apply'] using h.choose_spec.2.2.2⟩
-  let m : ℕ → ℝ := fun k ↦ (B k).1.1
-  let M : ℕ → ℝ := fun k ↦ (B k).1.2
+  let m : ℕ → ℝ := fun k ↦ (B k).val.1
+  let M : ℕ → ℝ := fun k ↦ (B k).val.2
   have hstep : ∀ k, m k ≤ m (k + 1) ∧ M (k + 1) ≤ M k ∧
       M (k + 1) - m (k + 1) ≤ (2 / 3 : ℝ) * (M k - m k) := fun k ↦
-    let h := (schwarzOp_osc_le hMP d (hiter_cont k) (B k).2).choose_spec
+    let h := (schwarzOp_osc_le hMP d (hiter_cont k) (B k).property).choose_spec
     ⟨h.1, h.2.1, h.2.2.1⟩
   have hosc : ∀ k, M k - m k ≤ (2 / 3 : ℝ) ^ k * (M 0 - m 0) :=
     Nat.rec (by simp) fun k ih ↦ by have := (hstep k).2.2; rw [pow_succ]; nlinarith
   have hmk_le : ∀ j k, m j ≤ M k := fun j k ↦
     (monotone_nat_of_le_succ (fun i ↦ (hstep i).1) (le_max_left j k)).trans
-      ((((B _).2 x₁ hx₁).1.trans ((B _).2 x₁ hx₁).2).trans
+      ((((B _).property x₁ hx₁).1.trans ((B _).property x₁ hx₁).2).trans
         (antitone_nat_of_succ_le (fun i ↦ (hstep i).2.1) (le_max_right j k)))
   let c : ℝ := sSup (range m)
   have hmc : ∀ k, m k ≤ c ∧ c ≤ M k := fun k ↦
@@ -551,7 +551,7 @@ theorem exists_schwarz_solution [T2Space S] [ConnectedSpace S]
     (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_right _
   have hbound : ∀ k, ∀ x ∈ d.circle 1, ‖iter k x - c‖ ≤ u k := fun k x hx ↦ by
     rw [Real.norm_eq_abs, abs_le]
-    have h1 := (B k).2 x hx; have h2 := hmc k; have h3 := hosc k
+    have h1 := (B k).property x hx; have h2 := hmc k; have h3 := hosc k
     constructor <;> linarith
   let h : S → ℝ := fun x ↦ ∑' k, (iter k x - c)
   have hh_cont : ContinuousOn h (d.circle 1) :=

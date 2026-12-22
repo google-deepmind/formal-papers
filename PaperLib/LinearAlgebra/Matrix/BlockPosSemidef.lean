@@ -9,7 +9,8 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Douglas Range-Inclusion Factorization and Šmul'jan's Block PSD Extension Theorem
@@ -25,16 +26,14 @@ positive-semidefinite extension criterion, generalized Schur-complement rank add
    solution-independence of the Hermitian pullback `Wᴴ * A * W` (and its identification with
    `Bᴴ * G * B` for any inner `{1}`-inverse `G` of `A`, in particular `Bᴴ * A.pinv * B`).
 2. **Šmul'jan's block positive-semidefinite extension theorem**:
-   `Matrix.PosSemidef.fromBlocks_of_mul_eq`, `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq`, and
+   `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq` and
    `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq'` (plus the Moore–Penrose form
-   `Matrix.PosSemidef.fromBlocks_iff_pinv`, and `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq₂₂`
+   `Matrix.PosSemidef.fromBlocks_iff_pinv`, and `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq₂₂`)
    characterize `(fromBlocks A B B' C).PosSemidef` over any star-ordered field by `B' = Bᴴ`,
    `A.PosSemidef`, solvability of `A * W = B`, and positive semidefiniteness of the residual Schur
-   complement `C - Wᴴ * A * W`.
-3. **Rank additivity and flat-extension characterization**:
-   for Hermitian `A` over a star-field satisfying `A * W = B`,
-   `Matrix.IsHermitian.rank_fromBlocks_eq_add_of_mul_eq` yields
-   `(fromBlocks A B Bᴴ C).rank = A.rank + (C - Wᴴ * A * W).rank`,
+   complement `C - Wᴴ * A * W`, building on `Matrix.posSemidef_fromBlocks_iff_of_mul_eq`.
+3. **Flat-extension rank characterization**:
+   combining `Matrix.rank_fromBlocks_eq_add_rank_sub_of_mul_eq` with range-inclusion factorization,
    `Matrix.IsHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq` characterizes rank-preserving
    Hermitian extensions `(fromBlocks A B Bᴴ C).rank = A.rank` by
    `∃ W, A * W = B ∧ C = Wᴴ * A * W`, and
@@ -53,16 +52,20 @@ positive-semidefinite extension criterion, generalized Schur-complement rank add
 * `Matrix.IsHermitian.conjTranspose_mul_mul_eq_of_mul_eq`,
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_of_isInnerInverse`,
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_conjTranspose_mul_pinv_mul`.
-* `Matrix.PosSemidef.fromBlocks_of_mul_eq`, `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq`,
+* `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq`,
   `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq'`, `Matrix.PosSemidef.fromBlocks_iff_pinv`,
   `Matrix.PosSemidef.fromBlocks_iff_exists_mul_eq₂₂`.
-* `Matrix.IsHermitian.rank_fromBlocks_eq_add_of_mul_eq`,
-  `Matrix.IsHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq`,
+* `Matrix.IsHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq`,
   `Matrix.PosSemidef.fromBlocks_of_rank_eq_exists_mul_eq`,
   `Matrix.PosSemidef.fromBlocks_and_rank_eq_iff_exists_mul_eq`.
 * `Matrix.smuljan_rank_one_flat_extension_witness`,
   `Matrix.smuljan_not_posSemidef_witnesses`,
   `Matrix.smuljan_nonHermitian_rank_sharpness_witness`.
+
+## References
+
+* Abdelaziz El Boukili, Amar Rhazi, Bouazza El Wahbi, *Further results on the real cubic
+  truncated moment problem*, arXiv:2307.04058 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,11 +143,6 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_of_isInnerInverse {R m p : Type*} [
     _ = (A * W)ᴴ * G * (A * W) := by rw [conjTranspose_mul]
     _ = Bᴴ * G * B := by rw [hAW]
 
-private theorem isHermitian_pinv {𝕜 m : Type*} [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
-    [StarOrderedRing 𝕜] [Fintype m] {A : Matrix m m 𝕜} (hA : A.IsHermitian) :
-    A.pinv.IsHermitian := by
-  rw [IsHermitian, ← pinv_conjTranspose, hA.eq]
-
 /-- **Moore–Penrose pullback identity**: if `A` is Hermitian over a star-ordered field and
 `A * W = B`, then `Wᴴ * A * W = Bᴴ * A.pinv * B`. -/
 theorem IsHermitian.conjTranspose_mul_mul_eq_conjTranspose_mul_pinv_mul {𝕜 m p : Type*} [Field 𝕜]
@@ -159,39 +157,6 @@ end HermitianPullback
 
 namespace PosSemidef
 
-private theorem fromBlocks_zero_psd {𝕜 n p : Type*} [Ring 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
-    [AddLeftMono 𝕜] [Finite n] [Finite p] {A : Matrix n n 𝕜} {D : Matrix p p 𝕜}
-    (hA : A.PosSemidef) (hD : D.PosSemidef) :
-    (fromBlocks A (0 : Matrix n p 𝕜) (0 : Matrix p n 𝕜) D).PosSemidef := by
-  let _ := Fintype.ofFinite n
-  let _ := Fintype.ofFinite p
-  refine PosSemidef.of_dotProduct_mulVec_nonneg
-    (isHermitian_fromBlocks_iff.mpr ⟨hA.isHermitian, conjTranspose_zero, conjTranspose_zero,
-      hD.isHermitian⟩) fun x ↦ ?_
-  rw [← Sum.elim_comp_inl_inr x, Function.star_sumElim, fromBlocks_mulVec, dotProduct_block]
-  simp only [zero_mulVec, add_zero, zero_add]
-  exact add_nonneg (hA.dotProduct_mulVec_nonneg _) (hD.dotProduct_mulVec_nonneg _)
-
-/-- **Šmul'jan's block PSD extension theorem (sufficiency)**: if `A` is positive semidefinite,
-`A * W = B`, and the residual Schur complement `C - Wᴴ * A * W` is positive semidefinite, then
-`fromBlocks A B Bᴴ C` is positive semidefinite. -/
-theorem fromBlocks_of_mul_eq {𝕜 n p : Type*} [Ring 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
-    [AddLeftMono 𝕜] [Fintype n] [Finite p] {A : Matrix n n 𝕜} {B : Matrix n p 𝕜}
-    {C : Matrix p p 𝕜} {W : Matrix n p 𝕜} (hA : A.PosSemidef) (hAW : A * W = B)
-    (hS : (C - Wᴴ * A * W).PosSemidef) :
-    (fromBlocks A B Bᴴ C).PosSemidef := by
-  classical
-  let _ := Fintype.ofFinite p
-  have hB' : Wᴴ * A = Bᴴ := by
-    simpa only [conjTranspose_mul, hA.isHermitian.eq] using congrArg Matrix.conjTranspose hAW
-  let L : Matrix (n ⊕ p) (n ⊕ p) 𝕜 := fromBlocks 1 0 Wᴴ 1
-  have hfact : L * fromBlocks A 0 0 (C - Wᴴ * A * W) * Lᴴ = fromBlocks A B Bᴴ C := by
-    simp only [L, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
-      conjTranspose_conjTranspose, fromBlocks_multiply, Matrix.one_mul, Matrix.mul_one,
-      Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, hAW, hB', add_sub_cancel]
-  rw [← hfact]
-  exact (fromBlocks_zero_psd hA hS).mul_mul_conjTranspose_same L
-
 /-- **Šmul'jan's block PSD extension theorem (1959)**: over a star-ordered field, a block matrix
 `fromBlocks A B Bᴴ C` is positive semidefinite if and only if `A` is positive semidefinite and
 there exists `W : Matrix n p 𝕜` such that `A * W = B` and `(C - Wᴴ * A * W).PosSemidef`. -/
@@ -200,14 +165,16 @@ theorem fromBlocks_iff_exists_mul_eq {𝕜 n p : Type*} [Field 𝕜] [PartialOrd
     {C : Matrix p p 𝕜} :
     (fromBlocks A B Bᴴ C).PosSemidef ↔
       A.PosSemidef ∧ ∃ W : Matrix n p 𝕜, A * W = B ∧ (C - Wᴴ * A * W).PosSemidef := by
-  let _ := Fintype.ofFinite p
-  refine ⟨fun h ↦ ?_, fun ⟨hA, W, hAW, hS⟩ ↦ hA.fromBlocks_of_mul_eq hAW hS⟩
+  refine ⟨fun h ↦ ?_, fun ⟨hA, W, hAW, hS⟩ ↦
+    (posSemidef_fromBlocks_iff_of_mul_eq hAW).mpr ⟨hA, by
+      have hB' : Bᴴ * W = Wᴴ * A * W := by
+        rw [← hAW, conjTranspose_mul, hA.isHermitian.eq, Matrix.mul_assoc]
+      rwa [hB']⟩⟩
   have hA : A.PosSemidef := by simpa only [toBlocks_fromBlocks₁₁] using h.toBlocks₁₁
-  have hAW : A * (A.pinv * B) = B := by
-    rw [← Matrix.mul_assoc]
-    exact h.mul_eq_of_mul_eq (isHermitian_pinv hA.isHermitian) (mul_pinv_mul_self A)
+  have hAB : A * A.pinv * B = B := h.mul_mul_eq_of_fromBlocks (mul_pinv_mul_self A)
+  have hAW : A * (A.pinv * B) = B := by simpa only [Matrix.mul_assoc] using hAB
   have hS : (C - Bᴴ * A.pinv * B).PosSemidef :=
-    h.schur_complement₁₁ (isHermitian_pinv hA.isHermitian) (pinv_mul_self_mul_pinv A)
+    ((posSemidef_fromBlocks_iff (mul_pinv_mul_self A)).mp h).2.2
   rw [← hA.isHermitian.conjTranspose_mul_mul_eq_conjTranspose_mul_pinv_mul hAW] at hS
   exact ⟨hA, A.pinv * B, hAW, hS⟩
 
@@ -228,25 +195,11 @@ theorem fromBlocks_iff_exists_mul_eq' {𝕜 n p : Type*} [Field 𝕜] [PartialOr
 `(fromBlocks A B Bᴴ C).PosSemidef` holds if and only if `A.PosSemidef`, `A * A.pinv * B = B`, and
 `(C - Bᴴ * A.pinv * B).PosSemidef`. -/
 theorem fromBlocks_iff_pinv {𝕜 n p : Type*} [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
-    [StarOrderedRing 𝕜] [Fintype n] [Finite p] {A : Matrix n n 𝕜} {B : Matrix n p 𝕜}
+    [StarOrderedRing 𝕜] [Fintype n] {A : Matrix n n 𝕜} {B : Matrix n p 𝕜}
     {C : Matrix p p 𝕜} :
     (fromBlocks A B Bᴴ C).PosSemidef ↔
-      A.PosSemidef ∧ A * A.pinv * B = B ∧ (C - Bᴴ * A.pinv * B).PosSemidef := by
-  let _ := Fintype.ofFinite p
-  rw [fromBlocks_iff_exists_mul_eq]
-  refine and_congr_right fun hA ↦ ⟨?_, fun ⟨hAB, hS⟩ ↦ ⟨A.pinv * B, by
-    simpa only [Matrix.mul_assoc] using hAB, by
-    rwa [hA.isHermitian.conjTranspose_mul_mul_eq_conjTranspose_mul_pinv_mul
-      (by simpa only [Matrix.mul_assoc] using hAB)]⟩⟩
-  rintro ⟨W, hAW, hS⟩
-  have hAB : A * A.pinv * B = B := by
-    calc
-      A * A.pinv * B = A * A.pinv * (A * W) := by rw [hAW]
-      _ = (A * A.pinv * A) * W := by simp only [Matrix.mul_assoc]
-      _ = A * W := by rw [mul_pinv_mul_self]
-      _ = B := hAW
-  rw [hA.isHermitian.conjTranspose_mul_mul_eq_conjTranspose_mul_pinv_mul hAW] at hS
-  exact ⟨hAB, hS⟩
+      A.PosSemidef ∧ A * A.pinv * B = B ∧ (C - Bᴴ * A.pinv * B).PosSemidef :=
+  posSemidef_fromBlocks_iff (mul_pinv_mul_self A)
 
 /-- Dual `(2,2)` pivot form of Šmul'jan's block PSD extension theorem: over a star-ordered field,
 `(fromBlocks A B Bᴴ C).PosSemidef` holds if and only if `C.PosSemidef` and there exists
@@ -268,55 +221,15 @@ end PosSemidef
 
 section RankAndFlatExtension
 
-private theorem rank_eq_zero_iff_of_field' {𝕜 m n : Type*} [Field 𝕜] [Fintype n]
-    {A : Matrix m n 𝕜} : A.rank = 0 ↔ A = 0 := by
-  rw [← Nat.le_zero, A.rank_le_iff_exists_eq_mul 0]
-  refine ⟨?_, fun h ↦ ⟨0, 0, by simp [h]⟩⟩
-  rintro ⟨L, R, rfl⟩
-  ext i j
-  simp [Matrix.mul_apply]
-
-/-- **Hermitian Schur-complement rank additivity** via a range-inclusion solution: over any
-star-field, if `A` is Hermitian and `A * W = B`, then
-`(fromBlocks A B Bᴴ C).rank = A.rank + (C - Wᴴ * A * W).rank`. -/
-theorem IsHermitian.rank_fromBlocks_eq_add_of_mul_eq {𝕜 n p : Type*} [Field 𝕜] [StarRing 𝕜]
-    [Fintype n] [Fintype p] {A : Matrix n n 𝕜} (hA : A.IsHermitian) {B : Matrix n p 𝕜}
-    (C : Matrix p p 𝕜) {W : Matrix n p 𝕜} (hAW : A * W = B) :
-    (Matrix.fromBlocks A B Bᴴ C).rank = A.rank + (C - Wᴴ * A * W).rank := by
-  classical
-  have hB' : Wᴴ * A = Bᴴ := by
-    simpa only [conjTranspose_mul, hA.eq] using congrArg Matrix.conjTranspose hAW
-  have hdiag :
-      blockLowerShear (-Wᴴ) * Matrix.fromBlocks A B Bᴴ C * blockUpperShear (-W) =
-        Matrix.fromBlocks A 0 0 (C - Wᴴ * A * W) := by
-    rw [blockLowerShear_def, blockUpperShear_def, fromBlocks_multiply, fromBlocks_multiply]
-    simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul,
-      add_zero, Matrix.neg_mul, Matrix.mul_neg]
-    congr 1
-    · rw [hAW, neg_add_cancel]
-    · rw [hB', neg_add_cancel]
-    · rw [hB', neg_add_cancel, Matrix.zero_mul, _root_.neg_zero, zero_add]
-      rw [← hAW, ← Matrix.mul_assoc, sub_eq_add_neg, add_comm C, conjTranspose_mul, hA.eq,
-        Matrix.mul_assoc]
-  have hL : IsUnit (blockLowerShear (-Wᴴ)).det := by
-    rw [det_blockLowerShear]
-    exact isUnit_one
-  have hU : IsUnit (blockUpperShear (-W)).det := by
-    rw [det_blockUpperShear]
-    exact isUnit_one
-  have hr := congrArg Matrix.rank hdiag
-  rwa [rank_mul_eq_left_of_isUnit_det _ _ hU, rank_mul_eq_right_of_isUnit_det _ _ hL,
-    rank_fromBlocks_zero] at hr
-
-private theorem rank_fromCols_ge_left {𝕜 m n p : Type*} [Field 𝕜] [Fintype n] [Fintype p]
+private theorem rank_fromCols_ge_left {𝕜 m n p : Type*} [Field 𝕜] [Finite n] [Finite p]
     (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) :
     A.rank ≤ (fromCols A B).rank := by
-  refine Submodule.finrank_mono ?_
-  rintro _ ⟨v, rfl⟩
-  exact ⟨Sum.elim v 0, by simp⟩
+  have hsub : A = (fromCols A B).submatrix id Sum.inl := by ext i j; rfl
+  rw [hsub]
+  exact rank_submatrix_le _ _ _
 
-private theorem rank_fromCols_le_fromBlocks {𝕜 m n p q : Type*} [Field 𝕜] [Fintype n]
-    [Fintype p] (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) (C : Matrix q n 𝕜) (D : Matrix q p 𝕜) :
+private theorem rank_fromCols_le_fromBlocks {𝕜 m n p q : Type*} [Field 𝕜] [Finite n]
+    [Finite p] (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) (C : Matrix q n 𝕜) (D : Matrix q p 𝕜) :
     (fromCols A B).rank ≤ (Matrix.fromBlocks A B C D).rank := by
   have hsub : fromCols A B = (Matrix.fromBlocks A B C D).submatrix Sum.inl id := by
     ext i (j | j) <;> rfl
@@ -327,10 +240,19 @@ private theorem rank_fromCols_le_fromBlocks {𝕜 m n p q : Type*} [Field 𝕜] 
 `A` is Hermitian, then `(fromBlocks A B Bᴴ C).rank = A.rank` if and only if there exists
 `W : Matrix n p 𝕜` such that `A * W = B` and `C = Wᴴ * A * W`. -/
 theorem IsHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq {𝕜 n p : Type*} [Field 𝕜]
-    [StarRing 𝕜] [Fintype n] [Fintype p] {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    [StarRing 𝕜] [Fintype n] [Finite p] {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     {B : Matrix n p 𝕜} {C : Matrix p p 𝕜} :
     (Matrix.fromBlocks A B Bᴴ C).rank = A.rank ↔
       ∃ W : Matrix n p 𝕜, A * W = B ∧ C = Wᴴ * A * W := by
+  let _ := Fintype.ofFinite p
+  have hadd : ∀ {W : Matrix n p 𝕜}, A * W = B →
+      (Matrix.fromBlocks A B Bᴴ C).rank = A.rank + (C - Wᴴ * A * W).rank := by
+    intro W hAW
+    have hL : Wᴴ * A = Bᴴ := by
+      simpa only [conjTranspose_mul, hA.eq] using congrArg Matrix.conjTranspose hAW
+    have hBW : Bᴴ * W = Wᴴ * A * W := by rw [← hL]
+    rw [← hBW]
+    exact rank_fromBlocks_eq_add_rank_sub_of_mul_eq A hAW hL
   refine ⟨fun hrank ↦ ?_, fun ⟨W, hAW, hC⟩ ↦ ?_⟩
   · have hle_col : (fromCols A B).rank ≤ A.rank :=
       (rank_fromCols_le_fromBlocks A B Bᴴ C).trans_eq hrank
@@ -339,27 +261,33 @@ theorem IsHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq {𝕜 n p : Type*}
       rintro _ ⟨v, rfl⟩
       exact ⟨Sum.elim v 0, by simp⟩
     have hrange_eq : LinearMap.range A.mulVecLin = LinearMap.range (fromCols A B).mulVecLin :=
-      Submodule.eq_of_le_of_finrank_eq hrange_le (le_antisymm hge_col hle_col)
+      Submodule.eq_of_le_of_finrank_eq hrange_le
+        (by rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin]
+            exact le_antisymm hge_col hle_col)
     have hB_le : LinearMap.range B.mulVecLin ≤ LinearMap.range A.mulVecLin := by
       rw [hrange_eq]
       rintro _ ⟨w, rfl⟩
       exact ⟨Sum.elim 0 w, by simp⟩
     obtain ⟨W, hAW⟩ := (exists_mul_eq_iff_range_le A B).mpr hB_le
-    have hadd := hA.rank_fromBlocks_eq_add_of_mul_eq C hAW
-    rw [hrank] at hadd
+    have haddW := hadd hAW
+    rw [hrank] at haddW
     have hS0 : (C - Wᴴ * A * W).rank = 0 := by omega
-    exact ⟨W, hAW, sub_eq_zero.mp (rank_eq_zero_iff_of_field'.mp hS0)⟩
-  · rw [hA.rank_fromBlocks_eq_add_of_mul_eq C hAW, hC, sub_self, rank_zero, add_zero]
+    exact ⟨W, hAW, sub_eq_zero.mp (rank_eq_zero_iff.mp hS0)⟩
+  · rw [hadd hAW, hC, sub_self, rank_zero, add_zero]
 
 /-- **Šmul'jan's flat positive-semidefinite extension theorem (sufficiency)**: if `A` is positive
 semidefinite, `A * W = B`, and `C = Wᴴ * A * W`, then `fromBlocks A B Bᴴ C` is positive
 semidefinite and has the same rank as `A`. -/
 theorem PosSemidef.fromBlocks_of_rank_eq_exists_mul_eq {𝕜 n p : Type*} [Field 𝕜] [PartialOrder 𝕜]
-    [StarRing 𝕜] [AddLeftMono 𝕜] [Fintype n] [Fintype p] {A : Matrix n n 𝕜} {B : Matrix n p 𝕜}
+    [StarRing 𝕜] [AddLeftMono 𝕜] [Fintype n] [Finite p] {A : Matrix n n 𝕜} {B : Matrix n p 𝕜}
     {C : Matrix p p 𝕜} {W : Matrix n p 𝕜} (hA : A.PosSemidef) (hAW : A * W = B)
     (hC : C = Wᴴ * A * W) :
     (Matrix.fromBlocks A B Bᴴ C).PosSemidef ∧ (Matrix.fromBlocks A B Bᴴ C).rank = A.rank :=
-  ⟨hA.fromBlocks_of_mul_eq hAW (by rw [hC, sub_self]; exact PosSemidef.zero),
+  ⟨(posSemidef_fromBlocks_iff_of_mul_eq hAW).mpr ⟨hA, by
+    have hB' : Bᴴ * W = Wᴴ * A * W := by
+      rw [← hAW, conjTranspose_mul, hA.isHermitian.eq, Matrix.mul_assoc]
+    rw [hB', ← hC, sub_self]
+    exact PosSemidef.zero⟩,
     (hA.isHermitian.rank_fromBlocks_eq_rank_iff_exists_mul_eq).mpr ⟨W, hAW, hC⟩⟩
 
 /-- **Šmul'jan's flat positive-semidefinite extension characterization**: if `A` is positive
@@ -367,7 +295,7 @@ semidefinite, then `fromBlocks A B Bᴴ C` is a flat positive-semidefinite exten
 (positive semidefinite with `(fromBlocks A B Bᴴ C).rank = A.rank`) if and only if there exists
 `W : Matrix n p 𝕜` such that `A * W = B` and `C = Wᴴ * A * W`. -/
 theorem PosSemidef.fromBlocks_and_rank_eq_iff_exists_mul_eq {𝕜 n p : Type*} [Field 𝕜]
-    [PartialOrder 𝕜] [StarRing 𝕜] [AddLeftMono 𝕜] [Fintype n] [Fintype p] {A : Matrix n n 𝕜}
+    [PartialOrder 𝕜] [StarRing 𝕜] [AddLeftMono 𝕜] [Fintype n] [Finite p] {A : Matrix n n 𝕜}
     {B : Matrix n p 𝕜} {C : Matrix p p 𝕜} (hA : A.PosSemidef) :
     ((Matrix.fromBlocks A B Bᴴ C).PosSemidef ∧ (Matrix.fromBlocks A B Bᴴ C).rank = A.rank) ↔
       ∃ W : Matrix n p 𝕜, A * W = B ∧ C = Wᴴ * A * W :=

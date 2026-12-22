@@ -48,6 +48,11 @@ block-concatenation digraphs on `Fin n → ZMod 2` and `DeBruijnVertex (ZMod 2) 
   `Coding.isLocallyBalanced_concatWords_of_adj`:
   induced locally balanced de Bruijn digraphs, block-concatenation digraphs $G_m$, self-loop
   nonemptiness, and walk concatenation soundness.
+
+## References
+
+* Chen Wang, Ziyang Lu, Zhaojun Lan, Gennian Ge, Yiwei Zhang, *Coding schemes for locally
+  balanced constraints*, arXiv:2201.12238 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,17 +91,17 @@ theorem hammingNorm_eq_sum_ite {n : ℕ} (x : Fin n → ZMod 2) :
 
 /-- Contiguous subword `x[i; ℓ]` of length `ℓ` starting at `0`-based index `i` in `x`. -/
 def wordSlice {n : ℕ} (x : Fin n → ZMod 2) (i ℓ : ℕ) (h : i + ℓ ≤ n) : Fin ℓ → ZMod 2 :=
-  fun j ↦ x ⟨i + j.1, by omega⟩
+  fun j ↦ x ⟨i + j.val, by omega⟩
 
 /-- Definitional unfolding of `wordSlice`. -/
 lemma wordSlice_def {n : ℕ} (x : Fin n → ZMod 2) (i ℓ : ℕ) (h : i + ℓ ≤ n) :
-    wordSlice x i ℓ h = fun j ↦ x ⟨i + j.1, by omega⟩ :=
+    wordSlice x i ℓ h = fun j ↦ x ⟨i + j.val, by omega⟩ :=
   rfl
 
 /-- Coordinate evaluation of a contiguous subword `wordSlice x i ℓ h`. -/
 @[simp, grind =]
 lemma wordSlice_apply {n : ℕ} (x : Fin n → ZMod 2) (i ℓ : ℕ) (h : i + ℓ ≤ n) (j : Fin ℓ) :
-    wordSlice x i ℓ h j = x ⟨i + j.1, by omega⟩ :=
+    wordSlice x i ℓ h j = x ⟨i + j.val, by omega⟩ :=
   rfl
 
 /-- Slicing the full length `n` starting at index `0` recovers `x`. -/
@@ -118,8 +123,8 @@ lemma wordSlice_append_left {m n : ℕ} (u : Fin m → ZMod 2) (v : Fin n → ZM
     (i ℓ : ℕ) (h : i + ℓ ≤ m) :
     wordSlice (Fin.append u v) i ℓ (by omega) = wordSlice u i ℓ h := by
   ext j
-  have hj : i + j.1 < m := by omega
-  have hidx : (⟨i + j.1, by omega⟩ : Fin (m + n)) = Fin.castAdd n ⟨i + j.1, hj⟩ := rfl
+  have hj : i + j.val < m := by omega
+  have hidx : (⟨i + j.val, by omega⟩ : Fin (m + n)) = Fin.castAdd n ⟨i + j.val, hj⟩ := rfl
   rw [wordSlice_apply, hidx, Fin.append_left]
   rfl
 
@@ -128,8 +133,8 @@ lemma wordSlice_append_right {m n : ℕ} (u : Fin m → ZMod 2) (v : Fin n → Z
     (i ℓ : ℕ) (hm : m ≤ i) (h : i + ℓ ≤ m + n) :
     wordSlice (Fin.append u v) i ℓ h = wordSlice v (i - m) ℓ (by omega) := by
   ext j
-  have h2 : i + j.1 < m + n := by omega
-  have hidx : (⟨i + j.1, h2⟩ : Fin (m + n)) = Fin.natAdd m ⟨i - m + j.1, by omega⟩ := by
+  have h2 : i + j.val < m + n := by omega
+  have hidx : (⟨i + j.val, h2⟩ : Fin (m + n)) = Fin.natAdd m ⟨i - m + j.val, by omega⟩ := by
     ext
     simp
     omega
@@ -142,16 +147,16 @@ def concatWords {m : ℕ} : ∀ k : ℕ, (Fin k → (Fin m → ZMod 2)) → (Fin
   | 0, _ => fun i ↦ Fin.elim0 (i.cast (Nat.zero_mul m))
   | k + 1, w =>
       fun i ↦
-        if h : i.1 < k * m then
-          concatWords k (fun j ↦ w j.castSucc) ⟨i.1, h⟩
+        if h : i.val < k * m then
+          concatWords k (fun j ↦ w j.castSucc) ⟨i.val, h⟩
         else
-          w (Fin.last k) ⟨i.1 - k * m,
-            Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt h) (Nat.succ_mul k m ▸ i.2)⟩
+          w (Fin.last k) ⟨i.val - k * m,
+            Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt h) (Nat.succ_mul k m ▸ i.isLt)⟩
 
 /-- Coordinate evaluation of `concatWords (k + 1) w` in the prefix of `k` blocks. -/
 lemma concatWords_succ_lt {m k : ℕ} (w : Fin (k + 1) → (Fin m → ZMod 2))
-    (i : Fin ((k + 1) * m)) (hi : i.1 < k * m) :
-    concatWords (k + 1) w i = concatWords k (fun j ↦ w j.castSucc) ⟨i.1, hi⟩ := by
+    (i : Fin ((k + 1) * m)) (hi : i.val < k * m) :
+    concatWords (k + 1) w i = concatWords k (fun j ↦ w j.castSucc) ⟨i.val, hi⟩ := by
   rw [concatWords]
   dsimp only
   split_ifs
@@ -159,10 +164,10 @@ lemma concatWords_succ_lt {m k : ℕ} (w : Fin (k + 1) → (Fin m → ZMod 2))
 
 /-- Coordinate evaluation of `concatWords (k + 1) w` in the final block. -/
 lemma concatWords_succ_ge {m k : ℕ} (w : Fin (k + 1) → (Fin m → ZMod 2))
-    (i : Fin ((k + 1) * m)) (hi : ¬ i.1 < k * m) :
+    (i : Fin ((k + 1) * m)) (hi : ¬ i.val < k * m) :
     concatWords (k + 1) w i =
-      w (Fin.last k) ⟨i.1 - k * m,
-        Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt hi) (Nat.succ_mul k m ▸ i.2)⟩ := by
+      w (Fin.last k) ⟨i.val - k * m,
+        Nat.sub_lt_left_of_lt_add (Nat.le_of_not_lt hi) (Nat.succ_mul k m ▸ i.isLt)⟩ := by
   rw [concatWords]
   dsimp only
   split_ifs
@@ -180,21 +185,21 @@ theorem concatWords_inj {m k : ℕ} : Function.Injective (concatWords (m := m) k
       have hinit : concatWords k (fun j ↦ w₁ j.castSucc) =
           concatWords k (fun j ↦ w₂ j.castSucc) := by
         ext i
-        have hi : i.1 < (k + 1) * m := by
-          have := i.2
+        have hi : i.val < (k + 1) * m := by
+          have := i.isLt
           rw [Nat.succ_mul]
           omega
-        have hcongr := congr_fun h ⟨i.1, hi⟩
-        rw [concatWords_succ_lt w₁ _ i.2, concatWords_succ_lt w₂ _ i.2] at hcongr
+        have hcongr := congr_fun h ⟨i.val, hi⟩
+        rw [concatWords_succ_lt w₁ _ i.isLt, concatWords_succ_lt w₂ _ i.isLt] at hcongr
         exact hcongr
       have hlast : w₁ (Fin.last k) = w₂ (Fin.last k) := by
         ext i
-        have hi : k * m + i.1 < (k + 1) * m := by
-          have := i.2
+        have hi : k * m + i.val < (k + 1) * m := by
+          have := i.isLt
           rw [Nat.succ_mul]
           omega
-        have hge : ¬ (k * m + i.1 < k * m) := by omega
-        have hcongr := congr_fun h ⟨k * m + i.1, hi⟩
+        have hge : ¬ (k * m + i.val < k * m) := by omega
+        have hcongr := congr_fun h ⟨k * m + i.val, hi⟩
         rw [concatWords_succ_ge w₁ _ hge, concatWords_succ_ge w₂ _ hge] at hcongr
         simpa [Nat.add_sub_cancel_left] using hcongr
       have hinit' := ih hinit
@@ -205,17 +210,17 @@ theorem concatWords_inj {m k : ℕ} : Function.Injective (concatWords (m := m) k
 
 /-- Extracting the `t`-th block of length `m` from `concatWords k w` recovers `w t`. -/
 lemma wordSlice_concatWords_block {m k : ℕ} (w : Fin k → (Fin m → ZMod 2)) (t : Fin k) :
-    wordSlice (concatWords k w) (t.1 * m) m
+    wordSlice (concatWords k w) (t.val * m) m
       (by
-        calc t.1 * m + m = (t.1 + 1) * m := (Nat.succ_mul t.1 m).symm
-          _ ≤ k * m := Nat.mul_le_mul_right m t.2) = w t := by
+        calc t.val * m + m = (t.val + 1) * m := (Nat.succ_mul t.val m).symm
+          _ ≤ k * m := Nat.mul_le_mul_right m t.isLt) = w t := by
   induction k with
   | zero => exact Fin.elim0 t
   | succ k ih =>
       refine Fin.lastCases ?_ (fun t' ↦ ?_) t
       · ext j
         rw [wordSlice_apply]
-        have hge : ¬ ((Fin.last k).1 * m + j.1 < k * m) := by
+        have hge : ¬ ((Fin.last k).val * m + j.val < k * m) := by
           simp
         rw [concatWords_succ_ge w _ hge]
         congr 1
@@ -223,12 +228,12 @@ lemma wordSlice_concatWords_block {m k : ℕ} (w : Fin k → (Fin m → ZMod 2))
         simp
       · ext j
         rw [wordSlice_apply]
-        have hlt : t'.castSucc.1 * m + j.1 < k * m := by
-          have hj := j.2
-          have ht := t'.2
-          calc t'.castSucc.1 * m + j.1 = t'.1 * m + j.1 := rfl
-            _ < t'.1 * m + m := by omega
-            _ = (t'.1 + 1) * m := (Nat.succ_mul t'.1 m).symm
+        have hlt : t'.castSucc.val * m + j.val < k * m := by
+          have hj := j.isLt
+          have ht := t'.isLt
+          calc t'.castSucc.val * m + j.val = t'.val * m + j.val := rfl
+            _ < t'.val * m + m := by omega
+            _ = (t'.val + 1) * m := (Nat.succ_mul t'.val m).symm
             _ ≤ k * m := Nat.mul_le_mul_right m ht
         rw [concatWords_succ_lt w _ hlt]
         have hrec := congr_fun (ih (fun r ↦ w r.castSucc) t') j
@@ -257,26 +262,26 @@ lemma exists_wordSlice_concatWords_eq_append {m k ℓ : ℕ} (hm : ℓ ≤ m + 1
       intro t ht j hj hij
       ext r
       simp only [wordSlice_apply]
-      by_cases hr : j + r.1 < m
-      · have hidx1 : (⟨j + r.1, by omega⟩ : Fin (m + m)) =
-            Fin.castAdd m ⟨j + r.1, hr⟩ := rfl
+      by_cases hr : j + r.val < m
+      · have hidx1 : (⟨j + r.val, by omega⟩ : Fin (m + m)) =
+            Fin.castAdd m ⟨j + r.val, hr⟩ := rfl
         rw [hidx1, Fin.append_left]
-        have hblk := congr_fun (wordSlice_concatWords_block w ⟨t, by omega⟩) ⟨j + r.1, hr⟩
+        have hblk := congr_fun (wordSlice_concatWords_block w ⟨t, by omega⟩) ⟨j + r.val, hr⟩
         simp only [wordSlice_apply] at hblk
         rw [← hblk]
         congr 1
         ext
         simp [hij, Nat.add_assoc]
-      · have hr_ge : m ≤ j + r.1 := by omega
-        have hr_sub : j + r.1 - m < m := by omega
-        have hidx2 : (⟨j + r.1, by omega⟩ : Fin (m + m)) =
-            Fin.natAdd m ⟨j + r.1 - m, hr_sub⟩ := by
+      · have hr_ge : m ≤ j + r.val := by omega
+        have hr_sub : j + r.val - m < m := by omega
+        have hidx2 : (⟨j + r.val, by omega⟩ : Fin (m + m)) =
+            Fin.natAdd m ⟨j + r.val - m, hr_sub⟩ := by
           ext
           simp
           omega
         rw [hidx2, Fin.append_right]
         have hblk := congr_fun (wordSlice_concatWords_block w ⟨t + 1, ht⟩)
-          ⟨j + r.1 - m, hr_sub⟩
+          ⟨j + r.val - m, hr_sub⟩
         simp only [wordSlice_apply] at hblk
         rw [← hblk]
         congr 1
@@ -380,13 +385,13 @@ lemma isLocallyBalanced_iff_fin {n : ℕ} (ℓ δ : ℕ) (x : Fin n → ZMod 2) 
     IsLocallyBalanced ℓ δ x ↔
       ∀ i : Fin (n + 1 - ℓ),
         (ℓ : ℤ) - 2 * (δ : ℤ) ≤
-          2 * (hammingNorm (wordSlice x i.1 ℓ (by omega)) : ℤ) ∧
-        2 * (hammingNorm (wordSlice x i.1 ℓ (by omega)) : ℤ) ≤
+          2 * (hammingNorm (wordSlice x i.val ℓ (by omega)) : ℤ) ∧
+        2 * (hammingNorm (wordSlice x i.val ℓ (by omega)) : ℤ) ≤
           (ℓ : ℤ) + 2 * (δ : ℤ) := by
   rw [isLocallyBalanced_iff_two_mul_int]
   constructor
   · intro h i
-    exact h i.1 (by omega)
+    exact h i.val (by omega)
   · intro h i hi
     exact h ⟨i, by omega⟩
 
@@ -551,11 +556,11 @@ section RunningDigitalSum
 
 /-- Running digital sum prefix `s_i = ∑_{j < i} (-1)^(1 - x_j)` of a binary word `x`. -/
 def rdsPrefixSum {n : ℕ} (x : Fin n → ZMod 2) (i : ℕ) : ℤ :=
-  ∑ j : Fin n, if j.1 < i then (if x j = 1 then (1 : ℤ) else -1) else 0
+  ∑ j : Fin n, if j.val < i then (if x j = 1 then (1 : ℤ) else -1) else 0
 
 /-- Definitional unfolding of `rdsPrefixSum`. -/
 lemma rdsPrefixSum_def {n : ℕ} (x : Fin n → ZMod 2) (i : ℕ) :
-    rdsPrefixSum x i = ∑ j : Fin n, if j.1 < i then (if x j = 1 then (1 : ℤ) else -1) else 0 :=
+    rdsPrefixSum x i = ∑ j : Fin n, if j.val < i then (if x j = 1 then (1 : ℤ) else -1) else 0 :=
   rfl
 
 /-- At `i = 0`, the running digital sum is `0`. -/
@@ -568,8 +573,8 @@ lemma rdsPrefixSum_succ {n : ℕ} (x : Fin n → ZMod 2) (i : ℕ) (hi : i < n) 
     rdsPrefixSum x (i + 1) = rdsPrefixSum x i + (if x ⟨i, hi⟩ = 1 then (1 : ℤ) else -1) := by
   simp only [rdsPrefixSum]
   have hsplit : ∀ j : Fin n,
-      (if j.1 < i + 1 then (if x j = 1 then (1 : ℤ) else -1) else 0) =
-        (if j.1 < i then (if x j = 1 then (1 : ℤ) else -1) else 0) +
+      (if j.val < i + 1 then (if x j = 1 then (1 : ℤ) else -1) else 0) =
+        (if j.val < i then (if x j = 1 then (1 : ℤ) else -1) else 0) +
           (if j = ⟨i, hi⟩ then (if x j = 1 then (1 : ℤ) else -1) else 0) := by
     rintro ⟨j, hj_lt⟩
     by_cases hj1 : j < i
@@ -664,12 +669,12 @@ theorem rdsPrefixSum_append_left {m n : ℕ} (u : Fin m → ZMod 2) (v : Fin n �
 
 /-- Running digital sum sequence `RDS(x) = (s_0, s_1, ..., s_n) ∈ ℤ^(n+1)` of `x`. -/
 def rdsSeq {n : ℕ} (x : Fin n → ZMod 2) : Fin (n + 1) → ℤ :=
-  fun i ↦ rdsPrefixSum x i.1
+  fun i ↦ rdsPrefixSum x i.val
 
 /-- Evaluation of `rdsSeq x i`. -/
 @[simp, grind =]
 lemma rdsSeq_apply {n : ℕ} (x : Fin n → ZMod 2) (i : Fin (n + 1)) :
-    rdsSeq x i = rdsPrefixSum x i.1 :=
+    rdsSeq x i = rdsPrefixSum x i.val :=
   rfl
 
 /-- Maximum entry of `RDS(x)`. -/
@@ -780,12 +785,12 @@ section NonVacuityAndCapacityBounds
 
 /-- The alternating binary word `(0, 1, 0, 1, ...)` of length `n`. -/
 def alternatingWord (n : ℕ) : Fin n → ZMod 2 :=
-  fun i ↦ if Even i.1 then 0 else 1
+  fun i ↦ if Even i.val then 0 else 1
 
 /-- Coordinate evaluation of `alternatingWord`. -/
 @[simp, grind =]
 lemma alternatingWord_apply (n : ℕ) (i : Fin n) :
-    alternatingWord n i = if Even i.1 then 0 else 1 :=
+    alternatingWord n i = if Even i.val then 0 else 1 :=
   rfl
 
 /-- The running digital sum of `alternatingWord n` at prefix `i ≤ n` is `0` if `i` is even
@@ -811,7 +816,7 @@ theorem rdsPrefixSum_alternatingWord (n i : ℕ) (hi : i ≤ n) :
 theorem rdsDiscrepancy_alternatingWord_le_one (n : ℕ) :
     rdsDiscrepancy (alternatingWord n) ≤ 1 := by
   have h := rdsDiscrepancy_le_of_mem_Icc (alternatingWord n) (a := -1) (b := 0) fun i ↦ by
-    rw [rdsSeq_apply, rdsPrefixSum_alternatingWord n i.1 (by omega)]
+    rw [rdsSeq_apply, rdsPrefixSum_alternatingWord n i.val (by omega)]
     split_ifs <;> omega
   omega
 
@@ -940,14 +945,14 @@ section DigraphConstructions
 def locallyBalancedDeBruijnDigraph (ℓ δ : ℕ) :
     Digraph { u : DeBruijnVertex (ZMod 2) ℓ //
       IsLocallyBalanced ℓ δ (DeBruijnVertex.equivTuple (ZMod 2) ℓ u) } where
-  Adj u v := DeBruijnAdj u.1 v.1
+  Adj u v := DeBruijnAdj u.val v.val
 
 /-- Adjacency in `locallyBalancedDeBruijnDigraph ℓ δ`. -/
 @[simp, grind =]
 lemma locallyBalancedDeBruijnDigraph_adj (ℓ δ : ℕ)
     (u v : { u : DeBruijnVertex (ZMod 2) ℓ //
       IsLocallyBalanced ℓ δ (DeBruijnVertex.equivTuple (ZMod 2) ℓ u) }) :
-    (locallyBalancedDeBruijnDigraph ℓ δ).Adj u v ↔ DeBruijnAdj u.1 v.1 :=
+    (locallyBalancedDeBruijnDigraph ℓ δ).Adj u v ↔ DeBruijnAdj u.val v.val :=
   Iff.rfl
 
 /-- Concatenation digraph `G_m` with vertex set `Fin m → ZMod 2` and a directed edge `u → v`
@@ -975,16 +980,16 @@ theorem alternatingWord_adj_concatLocallyBalancedDigraph {ℓ δ : ℕ} (hℓ : 
   have hdis : rdsDiscrepancy (Fin.append (alternatingWord m) (alternatingWord m)) ≤ 2 := by
     refine rdsDiscrepancy_le_of_mem_Icc _ (a := -2) (b := 0) fun i ↦ ?_
     rw [rdsSeq_apply]
-    by_cases him : i.1 ≤ m
-    · rw [rdsPrefixSum_append_left (alternatingWord m) (alternatingWord m) i.1 him,
-        rdsPrefixSum_alternatingWord m i.1 him]
+    by_cases him : i.val ≤ m
+    · rw [rdsPrefixSum_append_left (alternatingWord m) (alternatingWord m) i.val him,
+        rdsPrefixSum_alternatingWord m i.val him]
       split_ifs <;> omega
-    · have him_ge : m ≤ i.1 := by omega
-      have hir : i.1 - m ≤ m := by omega
-      have hieq : i.1 = m + (i.1 - m) := by omega
-      rw [hieq, rdsPrefixSum_append_right (alternatingWord m) (alternatingWord m) (i.1 - m) hir,
+    · have him_ge : m ≤ i.val := by omega
+      have hir : i.val - m ≤ m := by omega
+      have hieq : i.val = m + (i.val - m) := by omega
+      rw [hieq, rdsPrefixSum_append_right (alternatingWord m) (alternatingWord m) (i.val - m) hir,
         rdsPrefixSum_alternatingWord m m (le_refl m),
-        rdsPrefixSum_alternatingWord m (i.1 - m) hir]
+        rdsPrefixSum_alternatingWord m (i.val - m) hir]
       split_ifs <;> omega
   omega
 
@@ -1009,7 +1014,7 @@ theorem isLocallyBalanced_concatWords_of_adj {ℓ δ m k : ℕ} (hm : ℓ ≤ m 
       have hblk := wordSlice_concatWords_block w 0
       simp only [Fin.val_zero] at hblk
       ext j
-      have hj := congr_fun hblk ⟨i + j.1, by omega⟩
+      have hj := congr_fun hblk ⟨i + j.val, by omega⟩
       simpa [wordSlice_apply] using hj
     rw [hslice]
     exact hw0 i him

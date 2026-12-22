@@ -453,7 +453,7 @@ private lemma isPartition_of_multiset_filter {Ims : Multiset (Finset α)} {Z : F
     · obtain ⟨S, hS⟩ := Multiset.card_pos_iff_exists_mem.mp (by rw [hmult e]; simp [heZ])
       exact ⟨S, (Multiset.mem_filter.mp hS).1, (Multiset.mem_filter.mp hS).2⟩⟩
   change Disjoint S₁ S₂; rw [Finset.disjoint_iff_inter_eq_empty]; by_contra hne_int
-  obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hne_int
+  obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hne_int
   have h2 : 2 ≤ (Ims.filter (fun T ↦ e ∈ T)).card := by
     change 2 ≤ ((⟨Ims, hnodup⟩ : Finset (Finset α)).filter (fun T ↦ e ∈ T)).card
     refine (Finset.card_pair hne').symm.trans_le (Finset.card_le_card fun T hT ↦ ?_)
@@ -542,7 +542,7 @@ theorem IsIntersectingSubmodularOn.isSubmodularOn_partitionTrunc {f : Finset α 
             (hSmax T (Finset.mem_filter.mpr ⟨hTG, hST hS'.2⟩))⟩, hS'.2⟩⟩
     change Disjoint S₁ S₂; rw [Finset.disjoint_iff_inter_eq_empty]; by_contra hne_int
     have h₁ := Finset.mem_filter.mp hS₁; have h₂ := Finset.mem_filter.mp hS₂
-    exact (hG_lam S₁ h₁.1 S₂ h₂.1 hne (Finset.nonempty_iff_ne_empty.mpr hne_int)).elim
+    exact (hG_lam S₁ h₁.1 S₂ h₂.1 hne (Finset.ne_empty_iff_nonempty.mp hne_int)).elim
       (fun h ↦ hne (h₁.2 S₂ h₂.1 h)) (fun h ↦ hne (h₂.2 S₁ h₁.1 h).symm)
   have hU_le : U.val ≤ G := Multiset.le_iff_count.mpr fun S ↦ by
     by_cases hSU : S ∈ U
@@ -1130,7 +1130,7 @@ theorem exists_ofIntersectingSubmodular_add_ne_matroidUnion (α : Type*) [Decida
     rcases eq_or_ne X ∅ with rfl | hX; · simp [f₂]
     rcases eq_or_ne Y ∅ with rfl | hY; · simp [f₂]
     have hU : X ∪ Y ≠ ∅ :=
-      ((Finset.nonempty_iff_ne_empty.mpr hX).mono Finset.subset_union_left).ne_empty
+      ((Finset.ne_empty_iff_nonempty.mp hX).mono Finset.subset_union_left).ne_empty
     by_cases hI : X ∩ Y = ∅ <;> simp [f₂, hX, hY, hU, hI]
   have hn₂ : ∀ ⦃X⦄, X ⊆ E → X.Nonempty → 0 ≤ f₂ X := fun _ _ hX ↦ by simp [f₂, hX.ne_empty]
   refine ⟨E, f₁, f₂, hm₁, hs₁, hn₁, hm₂, hs₂, hn₂, rfl, fun heq ↦ ?_⟩

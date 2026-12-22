@@ -61,6 +61,11 @@ assumptions), this module develops:
   `ContinuousLinearMap.three_le_rank_lp_two_complex`,
   `ContinuousLinearMap.aleph0_le_rank_lp_two_complex`: rank-two sharpness and
   infinite-dimensional positive witness.
+
+## References
+
+* Beatrice Maier, Tim Netzer, *A Note on the Carathéodory Number of the Joint Numerical Range*,
+  arXiv:2409.04444 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -639,8 +644,8 @@ theorem three_le_rank_lp_two_complex :
     rw [Fintype.linearIndependent_iff]
     intro g hg j
     have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f (j : ℕ)) hg
-    rw [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_zero, Pi.zero_apply] at hcoord
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hcoord
+    rw [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_zero, Pi.zero_apply] at hcoord
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
     fin_cases j <;> simpa [v, Fin.sum_univ_three, lp.single_apply, Pi.single_apply] using hcoord
   simpa using hli.cardinal_le_rank
 
@@ -653,8 +658,8 @@ theorem aleph0_le_rank_lp_two_complex :
     rw [linearIndependent_iff']
     intro s g hg n hn
     have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f n) hg
-    rw [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_zero, Pi.zero_apply] at hcoord
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, e, lp.single_apply,
+    rw [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_zero, Pi.zero_apply] at hcoord
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, e, lp.single_apply,
       Pi.single_apply] at hcoord
     simpa [hn] using hcoord
   exact hli.aleph0_le_rank

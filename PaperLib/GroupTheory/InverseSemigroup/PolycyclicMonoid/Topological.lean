@@ -497,7 +497,7 @@ noncomputable def homeomorphOnePoint (α : Type u) :
     else ((⟨DiscretePolycyclicMonoid.ofPolycyclic (toPolycyclic x),
       toDiscrete_ne_zero hx⟩ : X) : OnePoint X)
   let invFun : OnePoint X → CompactPolycyclicMonoid α := fun p ↦
-    p.elim 0 fun y ↦ ofPolycyclic (DiscretePolycyclicMonoid.toPolycyclic y.1)
+    p.elim 0 fun y ↦ ofPolycyclic (DiscretePolycyclicMonoid.toPolycyclic y.val)
   let e : CompactPolycyclicMonoid α ≃ OnePoint X :=
     { toFun := toFun
       invFun := invFun
@@ -509,7 +509,7 @@ noncomputable def homeomorphOnePoint (α : Type u) :
         induction p using OnePoint.rec with
         | infty => simp [toFun, invFun]
         | coe y =>
-          have hy := ofDiscrete_ne_zero y.2
+          have hy := ofDiscrete_ne_zero y.property
           simp [toFun, invFun, hy] }
   refine e.toHomeomorph fun U ↦ ?_
   by_cases hU : OnePoint.infty ∈ U
@@ -569,8 +569,9 @@ noncomputable def homeomorphOnePoint (α : Type u) :
 @[simp, grind =] theorem homeomorphOnePoint_symm_some
     (y : {x : DiscretePolycyclicMonoid α // x ≠ 0}) :
     (homeomorphOnePoint α).symm (y : OnePoint _) =
-      ofPolycyclic (DiscretePolycyclicMonoid.toPolycyclic y.1) := by
-  rw [(homeomorphOnePoint α).symm_apply_eq, homeomorphOnePoint_of_ne_zero (ofDiscrete_ne_zero y.2)]
+      ofPolycyclic (DiscretePolycyclicMonoid.toPolycyclic y.val) := by
+  rw [(homeomorphOnePoint α).symm_apply_eq, homeomorphOnePoint_of_ne_zero
+      (ofDiscrete_ne_zero y.property)]
   congr 1
 
 /-- `CompactPolycyclicMonoid α` is compact. -/
@@ -787,7 +788,7 @@ theorem isOpen_iff_compact_t1_isolated {S : Type v} [Zero S] [TopologicalSpace S
     · obtain ⟨i₀, hi₀⟩ := Set.mem_iUnion.mp (hUcov (Set.mem_univ (0 : S)))
       have hfin : ((U i₀)ᶜ).Finite := (hOpen (U i₀)).mp (hUo i₀) hi₀
       classical
-      choose idx hidx using fun x : ↥((U i₀)ᶜ) ↦ Set.mem_iUnion.mp (hUcov (Set.mem_univ x.1))
+      choose idx hidx using fun x : ↥((U i₀)ᶜ) ↦ Set.mem_iUnion.mp (hUcov (Set.mem_univ x.val))
       let _ : Fintype ↥((U i₀)ᶜ) := hfin.fintype
       let t : Finset ι := insert i₀ (Finset.univ.image idx)
       refine ⟨t, fun y _ ↦ ?_⟩
@@ -828,16 +829,15 @@ theorem continuousMulEquiv_iff_compact_t1_isolated {S : Type v} [InverseMonoidWi
   rw [← isOpen_iff_compact_t1_isolated]
   refine ⟨fun ⟨φ⟩ U ↦ ?_, fun hOpen ↦ ⟨continuousMulEquivOfMulEquiv e hOpen⟩⟩
   have h0 : φ 0 = 0 := map_zero φ.toMulEquiv
-  rw [← (φ : S ≃ₜ CompactPolycyclicMonoid α).isOpen_image, isOpen_iff]
-  have hmem : (0 : CompactPolycyclicMonoid α) ∈ (φ : S ≃ₜ CompactPolycyclicMonoid α) '' U ↔
+  rw [← φ.toHomeomorph.isOpen_image, isOpen_iff]
+  have hmem : (0 : CompactPolycyclicMonoid α) ∈ φ.toHomeomorph '' U ↔
       (0 : S) ∈ U := by
     change (0 : CompactPolycyclicMonoid α) ∈ φ '' U ↔ (0 : S) ∈ U
     rw [← h0, Set.mem_image]
     exact ⟨fun ⟨x, hxU, hx0⟩ ↦ φ.injective hx0 ▸ hxU, fun h0U ↦ ⟨0, h0U, rfl⟩⟩
-  have himg_compl : ((φ : S ≃ₜ CompactPolycyclicMonoid α) '' U)ᶜ =
-      (φ : S ≃ₜ CompactPolycyclicMonoid α) '' Uᶜ :=
+  have himg_compl : (φ.toHomeomorph '' U)ᶜ = φ.toHomeomorph '' Uᶜ :=
     φ.toEquiv.image_compl U |>.symm
-  rw [hmem, himg_compl, Set.finite_image_iff (φ : S ≃ₜ CompactPolycyclicMonoid α).injective.injOn]
+  rw [hmem, himg_compl, Set.finite_image_iff φ.toHomeomorph.injective.injOn]
 
 /-- Any bijection `e : α ≃ β` induces a topological multiplicative isomorphism
 `CompactPolycyclicMonoid α ≃ₜ* CompactPolycyclicMonoid β`. -/

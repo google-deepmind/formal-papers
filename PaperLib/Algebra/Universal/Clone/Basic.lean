@@ -42,6 +42,11 @@ bounds (`PaperLib.Clone.card_le_continuum`), first-order term and polynomial clo
   `PaperLib.FirstOrder.Language.isMalcev_polyClone_addMagmaLang`, `PaperLib.Clone.bot_lt_top_bool`,
   `PaperLib.Clone.not_isConstantive_bot_bool`, `PaperLib.Clone.not_isMalcev_bot_bool`,
   `PaperLib.FirstOrder.Language.isMalcev_polyClone_addMagmaLang_zmod_two`.
+
+## References
+
+* Erhard Aichinger, Bernardo Rossi, *On the number of universal algebraic geometries*,
+  arXiv:2107.11063 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -289,7 +289,7 @@ lemma trivialExtension_of_notMem (H : Subgroup Γ) (ψ : H → ℂ) {γ : Γ} (h
 /-- Evaluating `Subgroup.trivialExtension` at a coerced subgroup element `x : H` recovers `ψ x`. -/
 lemma trivialExtension_coe (H : Subgroup Γ) (ψ : H → ℂ) (x : H) :
     trivialExtension H ψ (x : Γ) = ψ x :=
-  trivialExtension_of_mem H ψ x.2
+  trivialExtension_of_mem H ψ x.property
 
 @[simp high]
 lemma trivialExtension_one (H : Subgroup Γ) (ψ : H → ℂ) :
@@ -559,10 +559,11 @@ theorem posSemidef_posTypeMatrix {ι : Type*} (hφ : IsPositiveType φ) (g : ι 
     simp only [Finsupp.sum, posTypeMatrix_apply]
     rw [← Finset.sum_coe_sort x.support]
     have h_inner (u : x.support) :
-        (∑ j ∈ x.support, star (x u.1) * φ ((g u.1)⁻¹ * g j) * x j) =
-          ∑ b : Fin x.support.card, star (x u.1) * φ ((g u.1)⁻¹ * g (e b)) * x (e b) := by
+        (∑ j ∈ x.support, star (x u.val) * φ ((g u.val)⁻¹ * g j) * x j) =
+          ∑ b : Fin x.support.card, star (x u.val) * φ ((g u.val)⁻¹ * g (e b)) * x (e b) := by
       rw [← Finset.sum_coe_sort x.support]
-      exact (Equiv.sum_comp e fun v : x.support ↦ star (x u.1) * φ ((g u.1)⁻¹ * g v.1) * x v.1).symm
+      exact (Equiv.sum_comp e fun v : x.support ↦
+        star (x u.val) * φ ((g u.val)⁻¹ * g v.val) * x v.val).symm
     simp_rw [h_inner]
     rw [← Equiv.sum_comp e, Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_

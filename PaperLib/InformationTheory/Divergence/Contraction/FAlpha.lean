@@ -52,6 +52,12 @@ finite-alphabet summation formula for $\alpha > 1$.
   `PaperLib.InformationTheory.fAlphaDiv_eq_exp_sub_one_of_one_lt`: $f_\alpha$-divergence,
   finite-alphabet summation formula, and exact bridges to `klDiv`, `hellingerIntegral`, and
   `renyiDiv`.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias J. Oechtering, Mikael Skoglund, *Bounds on the privacy
+  amplification of arbitrary channels via the contraction of $f_α$-divergence*, arXiv:2501.11473
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,8 +227,8 @@ private lemma fDivShifted_fAlphaGen_of_one_lt {α : ℝ} (hα : 1 < α) {t : ℝ
     simp only [Real.zero_rpow hα₀.ne', mul_zero, sub_zero, zero_add]
     apply le_antisymm
     · refine iSup_le fun s ↦ ENNReal.ofReal_le_ofReal ?_
-      have hs0 : 0 < (s : ℝ) := s.2.1
-      have hs1 : (s : ℝ) < 1 := s.2.2
+      have hs0 : 0 < (s : ℝ) := s.property.1
+      have hs1 : (s : ℝ) < 1 := s.property.2
       have hrpow : (s : ℝ) ^ α ≤ (s : ℝ) := by
         simpa using Real.rpow_le_rpow_of_exponent_ge hs0 hs1.le hα.le
       have hmul : (s : ℝ) ≤ α * (s : ℝ) := le_mul_of_one_le_left hs0.le hα.le
@@ -240,7 +246,7 @@ private lemma fDivShifted_fAlphaGen_of_one_lt {α : ℝ} (hα : 1 < α) {t : ℝ
       refine le_of_tendsto htend ?_
       filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with s hs
       exact le_iSup (fun u : Set.Ioo (0 : ℝ) 1 ↦
-        ENNReal.ofReal (u.1 ^ α - 1 - α * (u.1 - 1))) ⟨s, hs⟩
+        ENNReal.ofReal (u.val ^ α - 1 - α * (u.val - 1))) ⟨s, hs⟩
   · rw [fDivShifted_of_pos _ α ht_pos]
     congr 1
     ring
@@ -254,8 +260,8 @@ private lemma fDivShifted_fAlphaGen_of_lt_one {α : ℝ} (hα₀ : 0 < α) (hα�
     simp only [Real.zero_rpow hα₀.ne', mul_zero, add_zero, sub_zero]
     apply le_antisymm
     · refine iSup_le fun s ↦ ENNReal.ofReal_le_ofReal ?_
-      have hs0 : 0 < (s : ℝ) := s.2.1
-      have hs1 : (s : ℝ) < 1 := s.2.2
+      have hs0 : 0 < (s : ℝ) := s.property.1
+      have hs1 : (s : ℝ) < 1 := s.property.2
       have hrpow : (s : ℝ) ≤ (s : ℝ) ^ α := by
         simpa using Real.rpow_le_rpow_of_exponent_ge hs0 hs1.le hα₁.le
       have hmul : α * (s : ℝ) ≤ (s : ℝ) := mul_le_of_le_one_left hs0.le hα₁.le
@@ -273,7 +279,7 @@ private lemma fDivShifted_fAlphaGen_of_lt_one {α : ℝ} (hα₀ : 0 < α) (hα�
       refine le_of_tendsto htend ?_
       filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with s hs
       exact le_iSup (fun u : Set.Ioo (0 : ℝ) 1 ↦
-        ENNReal.ofReal (1 - u.1 ^ α - (-α) * (u.1 - 1))) ⟨s, hs⟩
+        ENNReal.ofReal (1 - u.val ^ α - (-α) * (u.val - 1))) ⟨s, hs⟩
   · rw [fDivShifted_of_pos _ (-α) ht_pos]
     congr 1
     ring

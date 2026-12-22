@@ -86,6 +86,8 @@ proved using only standard Lean axioms.
   Mathematics, 2015, doi:10.1137/1.9781611973884.
 * S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   doi:10.1017/CBO9780511804441.
+* Alexey Peregudin, *Sharp Quadratic Majorants of Weighted Power Means of Quadratic Forms*,
+  arXiv:2609.39921 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

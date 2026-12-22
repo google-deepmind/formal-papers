@@ -7,7 +7,8 @@ module
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaZeroCount
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaZeroBounds
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Zero-Counting Functions and Multiplicity Symmetries for the Riemann Zeta Function

@@ -167,7 +167,7 @@ lemma rbMaxScale_def [Finite ι] (α : ι → ℝ) :
 /-- Each vertical scaling factor $|\alpha_i|$ is bounded above by `Dynamics.rbMaxScale α`. -/
 lemma abs_le_rbMaxScale [Finite ι] (α : ι → ℝ) (i : ι) : |α i| ≤ (rbMaxScale α : ℝ) := by
   let : Fintype ι := Fintype.ofFinite ι
-  exact Subtype.mk_le_mk.mp
+  exact NNReal.coe_le_coe.mpr
     (Finset.le_sup (f := fun j : ι ↦ (⟨|α j|, abs_nonneg (α j)⟩ : ℝ≥0)) (Finset.mem_univ i))
 
 /-- Over a finite index type $\iota$, `Dynamics.IsRBVerticallyContractive α` implies
@@ -176,7 +176,7 @@ lemma rbMaxScale_lt_one [Finite ι] {α : ι → ℝ} (hα : IsRBVerticallyContr
     rbMaxScale α < 1 := by
   let : Fintype ι := Fintype.ofFinite ι
   exact (Finset.sup_lt_iff (bot_lt_iff_ne_bot.mpr one_ne_zero)).mpr fun i _ ↦
-    Subtype.mk_lt_mk.mpr (hα i)
+    NNReal.coe_lt_coe.mp (hα i)
 
 end OperatorsAndVerticalContractivity
 
@@ -371,25 +371,25 @@ variable {X E : Type*} [TopologicalSpace X] [PseudoMetricSpace E]
 D,\, p \in R \implies f(p) = z_0(p)\}$ of bounded continuous functions on $D$ matching $z_0$ on
 $R$. -/
 def rbInterpSpace (D R : Set X) (z₀ : X → E) : Set (D →ᵇ E) :=
-  {f : D →ᵇ E | ∀ p : D, p.1 ∈ R → f p = z₀ p.1}
+  {f : D →ᵇ E | ∀ p : D, p.val ∈ R → f p = z₀ p.val}
 
 lemma rbInterpSpace_def (D R : Set X) (z₀ : X → E) :
-    rbInterpSpace D R z₀ = {f : D →ᵇ E | ∀ p : D, p.1 ∈ R → f p = z₀ p.1} := rfl
+    rbInterpSpace D R z₀ = {f : D →ᵇ E | ∀ p : D, p.val ∈ R → f p = z₀ p.val} := rfl
 
 @[simp, grind =] lemma mem_rbInterpSpace_iff {D R : Set X} {z₀ : X → E} {f : D →ᵇ E} :
-    f ∈ rbInterpSpace D R z₀ ↔ ∀ p : D, p.1 ∈ R → f p = z₀ p.1 := Iff.rfl
+    f ∈ rbInterpSpace D R z₀ ↔ ∀ p : D, p.val ∈ R → f p = z₀ p.val := Iff.rfl
 
 /-- Extend $f \in \mathbb{F}_{D, R, z_0}$ from $D$ to $X$ by $z_0$ outside $D$. -/
 noncomputable def rbExtendInterp (D : Set X) {R : Set X} (z₀ : X → E)
     (f : rbInterpSpace D R z₀) (x : X) : E := by
-  classical exact if hx : x ∈ D then f.1 ⟨x, hx⟩ else z₀ x
+  classical exact if hx : x ∈ D then f.val ⟨x, hx⟩ else z₀ x
 
 lemma rbExtendInterp_def (D : Set X) {R : Set X} (z₀ : X → E) (f : rbInterpSpace D R z₀) (x : X) :
     rbExtendInterp D z₀ f x =
-      @dite E (x ∈ D) (Classical.propDecidable _) (fun hx ↦ f.1 ⟨x, hx⟩) (fun _ ↦ z₀ x) := rfl
+      @dite E (x ∈ D) (Classical.propDecidable _) (fun hx ↦ f.val ⟨x, hx⟩) (fun _ ↦ z₀ x) := rfl
 
 @[simp] lemma rbExtendInterp_of_mem {D R : Set X} {z₀ : X → E} (f : rbInterpSpace D R z₀) {x : X}
-    (hx : x ∈ D) : rbExtendInterp D z₀ f x = f.1 ⟨x, hx⟩ := by classical simp [rbExtendInterp, hx]
+    (hx : x ∈ D) : rbExtendInterp D z₀ f x = f.val ⟨x, hx⟩ := by classical simp [rbExtendInterp, hx]
 
 @[simp] lemma rbExtendInterp_of_notMem {D R : Set X} {z₀ : X → E} (f : rbInterpSpace D R z₀)
     {x : X} (hx : x ∉ D) : rbExtendInterp D z₀ f x = z₀ x := by classical simp [rbExtendInterp, hx]
@@ -399,9 +399,9 @@ $D$. -/
 lemma continuousOn_rbExtendInterp {D R : Set X} {z₀ : X → E} (f : rbInterpSpace D R z₀) :
     ContinuousOn (rbExtendInterp D z₀ f) D := by
   rw [continuousOn_iff_continuous_domRestrict]
-  have h_eq : D.domRestrict (rbExtendInterp D z₀ f) = fun x : D ↦ f.1 x :=
-    funext fun x ↦ rbExtendInterp_of_mem f x.2
-  exact h_eq ▸ f.1.continuous
+  have h_eq : D.domRestrict (rbExtendInterp D z₀ f) = fun x : D ↦ f.val x :=
+    funext fun x ↦ rbExtendInterp_of_mem f x.property
+  exact h_eq ▸ f.val.continuous
 
 end InterpSpacePseudoMetric
 
@@ -413,7 +413,7 @@ variable {X E : Type*} [TopologicalSpace X] [MetricSpace E]
 
 /-- When $E$ is a metric space, `Dynamics.rbInterpSpace D R z₀` is closed in `D →ᵇ E`. -/
 theorem isClosed_rbInterpSpace (D R : Set X) (z₀ : X → E) : IsClosed (rbInterpSpace D R z₀) := by
-  have h_eq : rbInterpSpace D R z₀ = ⋂ p ∈ {q : D | q.1 ∈ R}, {f : D →ᵇ E | f p = z₀ p.1} := by
+  have h_eq : rbInterpSpace D R z₀ = ⋂ p ∈ {q : D | q.val ∈ R}, {f : D →ᵇ E | f p = z₀ p.val} := by
     ext f; simp [rbInterpSpace]
   rw [h_eq]
   exact isClosed_biInter fun p _ ↦
@@ -443,13 +443,13 @@ lemma nonempty_rbInterpSpace (h : IsRBCompatible D L Linv R z₀ α Q) :
     Nonempty (rbInterpSpace D R z₀) := by
   let : CompactSpace D := h.compactSpace_domain
   exact ⟨⟨BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : D ↦ h.interpFun x.1, h.continuousOn_interpFun.domRestrict⟩,
+    ⟨fun x : D ↦ h.interpFun x.val, h.continuousOn_interpFun.domRestrict⟩,
     fun _ hp ↦ h.interpFun_eq_interpVal hp⟩⟩
 
 lemma rbExtendInterp_interp (h : IsRBCompatible D L Linv R z₀ α Q) (f : rbInterpSpace D R z₀)
     {p : X} (hp : p ∈ R) : rbExtendInterp D z₀ f p = z₀ p := by
   have hp_dom : p ∈ D := h.interpSet_subset hp
-  exact (rbExtendInterp_of_mem f hp_dom).trans (f.2 ⟨p, hp_dom⟩ hp)
+  exact (rbExtendInterp_of_mem f hp_dom).trans (f.property ⟨p, hp_dom⟩ hp)
 
 end InterpNonempty
 
@@ -464,7 +464,7 @@ noncomputable def restrictedOp (h : IsRBCompatible D L Linv R z₀ α Q)
     (f : rbInterpSpace D R z₀) : rbInterpSpace D R z₀ :=
   let : CompactSpace D := h.compactSpace_domain
   ⟨BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : D ↦ rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.1,
+    ⟨fun x : D ↦ rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.val,
       (h.continuousOn_rbOperator (continuousOn_rbExtendInterp f)
         (fun _ hp ↦ h.rbExtendInterp_interp f hp)).domRestrict⟩,
     fun _ hp ↦ h.rbOperator_interp (fun _ hq ↦ h.rbExtendInterp_interp f hq) hp⟩
@@ -473,14 +473,14 @@ lemma restrictedOp_def (h : IsRBCompatible D L Linv R z₀ α Q) (f : rbInterpSp
     h.restrictedOp f =
       let : CompactSpace D := h.compactSpace_domain
       ⟨BoundedContinuousFunction.mkOfCompact
-        ⟨fun x : D ↦ rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.1,
+        ⟨fun x : D ↦ rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.val,
           (h.continuousOn_rbOperator (continuousOn_rbExtendInterp f)
             (fun _ hp ↦ h.rbExtendInterp_interp f hp)).domRestrict⟩,
         fun _ hp ↦ h.rbOperator_interp (fun _ hq ↦ h.rbExtendInterp_interp f hq) hp⟩ := rfl
 
 @[simp, grind =] lemma restrictedOp_apply (h : IsRBCompatible D L Linv R z₀ α Q)
     (f : rbInterpSpace D R z₀) (x : D) :
-    (h.restrictedOp f).1 x = rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.1 := rfl
+    (h.restrictedOp f).val x = rbOperator D L Linv α Q (rbExtendInterp D z₀ f) x.val := rfl
 
 /-- Uniform Lipschitz distance bound for `h.restrictedOp` on `Dynamics.rbInterpSpace D R z₀` with
 constant `Dynamics.rbMaxScale α`. -/
@@ -490,9 +490,9 @@ theorem dist_restrictedOp_le (h : IsRBCompatible D L Linv R z₀ α Q)
   rw [Subtype.dist_eq, Subtype.dist_eq]
   refine (BoundedContinuousFunction.dist_le
     (mul_nonneg (rbMaxScale α).coe_nonneg dist_nonneg)).mpr fun x ↦ ?_
-  have hx_u : x.1 ∈ ⋃ i : ι, L i '' D := h.iUnion_subdomain_eq.symm ▸ x.2
+  have hx_u : x.val ∈ ⋃ i : ι, L i '' D := h.iUnion_subdomain_eq.symm ▸ x.property
   obtain ⟨i, hi⟩ := mem_iUnion.mp hx_u
-  have hinv_mem : Linv i x.1 ∈ D := h.domainInvMap_mem_domain i hi
+  have hinv_mem : Linv i x.val ∈ D := h.domainInvMap_mem_domain i hi
   rw [h.restrictedOp_apply, h.restrictedOp_apply,
     h.rbOperator_eq_rbBranch (fun _ hp ↦ h.rbExtendInterp_interp f₁ hp) hi,
     h.rbOperator_eq_rbBranch (fun _ hp ↦ h.rbExtendInterp_interp f₂ hp) hi]
@@ -557,12 +557,12 @@ lemma fif_def (h : IsRBCompatible D L Linv R z₀ α Q) (hα : IsRBVerticallyCon
     h.fif hα = rbExtendInterp D z₀ (h.fixedPoint hα) := rfl
 
 @[simp, grind =] lemma fif_coe (h : IsRBCompatible D L Linv R z₀ α Q)
-    (hα : IsRBVerticallyContractive α) (x : D) : h.fif hα x.1 = (h.fixedPoint hα).1 x :=
-  rbExtendInterp_of_mem (h.fixedPoint hα) x.2
+    (hα : IsRBVerticallyContractive α) (x : D) : h.fif hα x.val = (h.fixedPoint hα).val x :=
+  rbExtendInterp_of_mem (h.fixedPoint hα) x.property
 
 lemma fif_eq_fixedPoint (h : IsRBCompatible D L Linv R z₀ α Q)
     (hα : IsRBVerticallyContractive α) {x : X} (hx : x ∈ D) :
-    h.fif hα x = (h.fixedPoint hα).1 ⟨x, hx⟩ :=
+    h.fif hα x = (h.fixedPoint hα).val ⟨x, hx⟩ :=
   rbExtendInterp_of_mem (h.fixedPoint hα) hx
 
 @[simp] lemma fif_of_notMem (h : IsRBCompatible D L Linv R z₀ α Q)
@@ -583,7 +583,8 @@ theorem fif_interp (h : IsRBCompatible D L Linv R z₀ α Q) (hα : IsRBVertical
 theorem rbOperator_fif_eq (h : IsRBCompatible D L Linv R z₀ α Q)
     (hα : IsRBVerticallyContractive α) {x : X} (hx : x ∈ D) :
     rbOperator D L Linv α Q (h.fif hα) x = h.fif hα x := by
-  have hval := congr_arg (fun g : rbInterpSpace D R z₀ ↦ g.1 ⟨x, hx⟩) (h.restrictedOp_fixedPoint hα)
+  have hval := congr_arg (fun g : rbInterpSpace D R z₀ ↦ g.val ⟨x,
+    hx⟩) (h.restrictedOp_fixedPoint hα)
   simpa only [h.restrictedOp_apply, fif_def, rbExtendInterp_of_mem _ hx] using hval
 
 /-- Domain functional equation $f(L_i(u)) = \alpha_i \cdot f(u) + Q_i(u)$ on $D$. -/
@@ -612,14 +613,14 @@ theorem eqOn_fif_of_functional_eq (h : IsRBCompatible D L Linv R z₀ α Q)
   have : CompactSpace D := h.compactSpace_domain
   have : Nonempty (rbInterpSpace D R z₀) := h.nonempty_rbInterpSpace
   let φ_int : rbInterpSpace D R z₀ :=
-    ⟨BoundedContinuousFunction.mkOfCompact ⟨fun x : D ↦ φ x.1, hφ.domRestrict⟩,
-      fun p hp ↦ hφ_interp p.1 hp⟩
-  have hφ_int_apply (y : D) : φ_int.1 y = φ y.1 := rfl
+    ⟨BoundedContinuousFunction.mkOfCompact ⟨fun x : D ↦ φ x.val, hφ.domRestrict⟩,
+      fun p hp ↦ hφ_interp p.val hp⟩
+  have hφ_int_apply (y : D) : φ_int.val y = φ y.val := rfl
   have hfix : h.restrictedOp φ_int = φ_int := by
     ext x
-    have hx_u : x.1 ∈ ⋃ i : ι, L i '' D := h.iUnion_subdomain_eq.symm ▸ x.2
+    have hx_u : x.val ∈ ⋃ i : ι, L i '' D := h.iUnion_subdomain_eq.symm ▸ x.property
     obtain ⟨i, u, hu, hux⟩ := mem_iUnion.mp hx_u
-    have hinv_eq : Linv i x.1 = u := by rw [← hux, h.domainInvMap_domainMap i hu]
+    have hinv_eq : Linv i x.val = u := by rw [← hux, h.domainInvMap_domainMap i hu]
     rw [h.restrictedOp_apply,
       h.rbOperator_eq_rbBranch (fun _ hp ↦ h.rbExtendInterp_interp φ_int hp) ⟨u, hu, hux⟩]
     simp only [rbBranch_apply, rbVerticalMap_apply, hinv_eq, rbExtendInterp_of_mem φ_int hu,
@@ -629,7 +630,7 @@ theorem eqOn_fif_of_functional_eq (h : IsRBCompatible D L Linv R z₀ α Q)
     ContractingWith.fixedPoint_unique (h.contractingWith_restrictedOp hα) hfix
   intro x hx
   simpa only [hφ_int_apply, h.fif_eq_fixedPoint hα hx] using
-    congr_arg (fun g : rbInterpSpace D R z₀ ↦ g.1 ⟨x, hx⟩) heq
+    congr_arg (fun g : rbInterpSpace D R z₀ ↦ g.val ⟨x, hx⟩) heq
 
 /-- Characterization of `h.fif hα` on $D$: a map $\phi : X \to E$ continuous on $D$ agrees with
 `h.fif hα` on $D$ if and only if it matches $z_0$ on $R$ and satisfies
@@ -961,7 +962,7 @@ theorem isHyperbolicIFSWith_weightedSkewMap {ι X E : Type*} [MetricSpace X] [No
       skewContractionFactor_nonneg (c i) (α i) θ (K i)⟩
   rw [isHyperbolicIFSWith_iff]
   refine ⟨(Finset.sup_lt_iff (bot_lt_iff_ne_bot.mpr one_ne_zero)).mpr fun i _ ↦
-      Subtype.mk_lt_mk.mpr (skewContractionFactor_lt_one (hc i) (hα i)), fun i ↦
+      NNReal.coe_lt_coe.mp (skewContractionFactor_lt_one (hc i) (hα i)), fun i ↦
     (WeightedSkewProd.lipschitzWith_skewMap (hL i) (hQ i)).weaken
       (Finset.le_sup (f := factor) (Finset.mem_univ i))⟩
 

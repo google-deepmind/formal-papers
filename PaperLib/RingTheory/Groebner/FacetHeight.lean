@@ -60,6 +60,8 @@ theorem:
   Mathematical Society, Providence, RI, 1996, doi:10.1090/ulect/008, Corollary 8.9.
 - S. Sullivant, *Compressed polytopes and statistical disclosure limitation*, Tohoku Math. J.
   **58** (2006), 433–445, doi:10.2748/tmj/1163775139, Corollary 2.5.
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -364,7 +366,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
       rw [← hdot_f z₀, hu0, dotProduct_zero]
     exact hfz₀ hfz₀_zero
   have hF_ne : F.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hF_emp
     rw [hF_emp, Finset.coe_empty, Set.image_empty, Submodule.span_empty] at hspan_F
     let r₀ : Fin d := ⟨0, NeZero.pos d⟩
@@ -442,7 +444,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
       have hdeg_eq : (w_seq k).degree = (u_seq k).degree :=
         degree_eq_of_linearCombination_eq hw (hw_lin k)
       have huq_pos : 1 ≤ u_seq k q := by
-        simp only [u_seq, Finsupp.add_apply, Finsupp.single_eq_same]
+        simp only [u_seq, add_apply, Finsupp.single_eq_same]
         exact Nat.le_add_left 1 _
       have hwq_pos : 1 ≤ w_seq k q :=
         le_trans huq_pos (le_apply_of_comapEquiv_degRevLex_le_max e hq_max hdeg_eq (hw_le k))
@@ -472,7 +474,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
               ((k + 1 : ℕ) : ℝ) * (C : ℝ) * z j + aR q j := by
           have hu₀_j : ∑ i : I, (u₀ i : ℝ) * aR i j = (C : ℝ) * z j := by
             have hu₀_app (i : I) : u₀ i = if i ∈ F then c i else 0 := by
-              simp [u₀, Finset.sum_apply', Finsupp.single_apply]
+              simp [u₀, sum_apply, Finsupp.single_apply]
             simp_rw [hu₀_app]
             have h2 : ∑ i ∈ F, ((if i ∈ F then c i else 0 : ℕ) : ℝ) * aR i j =
                 ∑ i ∈ F, (c i : ℝ) * aR i j :=
@@ -503,7 +505,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
           · rw [Finset.sum_eq_single q]
             · simp
             · intro i _ hiq
-              rw [Finsupp.single_apply, ite_eq_right hiq.symm, Nat.cast_zero, zero_mul]
+              rw [Finsupp.single_eq_of_ne hiq, Nat.cast_zero, zero_mul]
             · intro hnot
               exact absurd (Finset.mem_univ q) hnot
         have hcomb :
@@ -543,18 +545,18 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
       exact (hcoef1_tendsto.smul_const z).add (hinv_tendsto.smul_const (aR q))
     obtain ⟨σ, hσ_inf⟩ := Finite.exists_infinite_fiber fun k : ℕ ↦ (w_seq k).support
     let emb := Set.Infinite.natEmbedding _ (Set.infinite_coe_iff.mp hσ_inf)
-    have hσ_eq (n : ℕ) : (w_seq (emb n).1).support = σ := (emb n).2
+    have hσ_eq (n : ℕ) : (w_seq (emb n).val).support = σ := (emb n).property
     have hσ_sr : (σ : Set I) ∈
         stanleyReisnerComplex (m.initialIdeal (TauCeti.toricIdeal ℂ a)) :=
-      hσ_eq 0 ▸ hw_sr (emb 0).1
-    have hq_σ : q ∈ σ := hσ_eq 0 ▸ hq_mem_supp (emb 0).1
-    have hemb_inj : Function.Injective fun n : ℕ ↦ (emb n).1 :=
+      hσ_eq 0 ▸ hw_sr (emb 0).val
+    have hq_σ : q ∈ σ := hσ_eq 0 ▸ hq_mem_supp (emb 0).val
+    have hemb_inj : Function.Injective fun n : ℕ ↦ (emb n).val :=
       Subtype.val_injective.comp emb.injective
     have hz_conv_σ : z ∈ convexHull ℝ (aR '' (σ : Set I)) :=
       ((σ.finite_toSet.image aR).isClosed_convexHull ℝ).mem_of_tendsto
         (hx_tendsto.comp (tendsto_atTop_of_injective_nat hemb_inj))
         (Filter.Eventually.of_forall fun n ↦ by
-          have hm := hx_mem_conv (emb n).1
+          have hm := hx_mem_conv (emb n).val
           rwa [hσ_eq n] at hm)
     let τ : Finset I := σ ∩ F
     have hspan_τ : Submodule.span ℝ (v' '' (τ : Set I)) = ⊤ := by
@@ -602,11 +604,11 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
         exact Submodule.mem_top
       rw [Submodule.mem_span_image_finset_iff_exists_fun] at hu_mem
       obtain ⟨lam, hlam⟩ := hu_mem
-      have hy_i (i : τ) : v' i.1 ⬝ᵥ y = 1 := by
-        have hiF : i.1 ∈ F := (Finset.mem_inter.mp i.2).2
-        have h0 : ψ (aR i.1) = 0 := (Finset.mem_filter.mp hiF).2
+      have hy_i (i : τ) : v' i.val ⬝ᵥ y = 1 := by
+        have hiF : i.val ∈ F := (Finset.mem_inter.mp i.property).2
+        have h0 : ψ (aR i.val) = 0 := (Finset.mem_filter.mp hiF).2
         rw [hψ_apply] at h0
-        change 1 - v' i.1 ⬝ᵥ y = 0 at h0
+        change 1 - v' i.val ⬝ᵥ y = 0 at h0
         linarith
       have hy_p : v' p ⬝ᵥ y = 1 - m₁ := by
         have h0 := hψ_apply (aR p)
@@ -631,18 +633,18 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
         have h2 : ∑ i ∈ τ, coef i = ∑ i : τ, lam i := by
           rw [← Finset.sum_attach τ]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hiq : i.1 ≠ q := fun h ↦ hq_not_τ (h ▸ i.2)
-          simp [coef, hiq, i.2]
+          have hiq : i.val ≠ q := fun h ↦ hq_not_τ (h ▸ i.property)
+          simp [coef, hiq, i.property]
         rw [h1, h2, hlam_sum]
         ring
       have hv'_eq : ∑ i ∈ insert q τ, coef i • v' i = v' p := by
         rw [Finset.sum_insert hq_not_τ]
         have h1 : coef q • v' q = (m₁ / hq_val) • v' q := by simp [coef]
-        have h2 : ∑ i ∈ τ, coef i • v' i = ∑ i : τ, lam i • v' i.1 := by
+        have h2 : ∑ i ∈ τ, coef i • v' i = ∑ i : τ, lam i • v' i.val := by
           rw [← Finset.sum_attach τ]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hiq : i.1 ≠ q := fun h ↦ hq_not_τ (h ▸ i.2)
-          simp [coef, hiq, i.2]
+          have hiq : i.val ≠ q := fun h ↦ hq_not_τ (h ▸ i.property)
+          simp [coef, hiq, i.property]
         rw [h1, h2, hlam, add_sub_cancel]
       have haR_eq : aR p = ∑ i ∈ insert q τ, coef i • aR i := by
         have hp_eq : aR p = Ψ (v' p) := (hΨ p).symm
@@ -723,8 +725,8 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
             (D : ℚ) * ((a p j : ℕ) : ℚ) +
               ∑ i ∈ τ_neg, (D : ℚ) * ((-⌊μ i⌋ : ℤ) : ℚ) * ((a i j : ℕ) : ℚ) := by
         simp only [u_tilde, smul_add, Finset.smul_sum, smul_smul, map_add, map_sum,
-          map_nsmul, Finsupp.linearCombination_single, one_smul, Finsupp.coe_add,
-          Finsupp.coe_smul, Pi.add_apply, Finset.sum_apply',
+          map_nsmul, Finsupp.linearCombination_single, one_smul, FunLike.coe_add,
+          FunLike.coe_smul, Pi.add_apply, sum_apply,
           Pi.smul_apply, smul_eq_mul, Nat.cast_add, Nat.cast_sum, Nat.cast_mul]
         congr 1
         refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -740,8 +742,8 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
               ∑ i ∈ τ, (D : ℚ) * Int.fract (μ i) * ((a i j : ℕ) : ℚ) +
               ∑ i ∈ τ_pos, (D : ℚ) * (⌊μ i⌋ : ℚ) * ((a i j : ℕ) : ℚ) := by
         simp only [w_rhs, map_add, map_sum, map_nsmul, Finsupp.linearCombination_single,
-          one_smul, Finsupp.coe_add, Finsupp.coe_smul,
-          Pi.add_apply, Finset.sum_apply', Pi.smul_apply, smul_eq_mul,
+          one_smul, FunLike.coe_add, FunLike.coe_smul,
+          Pi.add_apply, sum_apply, Pi.smul_apply, smul_eq_mul,
           Nat.cast_add, Nat.cast_sum, Nat.cast_mul]
         congr 1
         · congr 1
@@ -801,8 +803,8 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
         rw [hμ_ins, mul_add, mul_assoc]
       linarith
     have hDu_q : (D • u_tilde) q = 0 := by
-      simp only [u_tilde, Finsupp.coe_smul, Finsupp.coe_add,
-        Pi.smul_apply, Pi.add_apply, Finset.sum_apply', smul_eq_mul,
+      simp only [u_tilde, FunLike.coe_smul, FunLike.coe_add,
+        Pi.smul_apply, Pi.add_apply, sum_apply, smul_eq_mul,
         Finsupp.single_eq_of_ne hpq.symm, zero_add]
       have h0 : ∑ i ∈ τ_neg, (-⌊μ i⌋).toNat * Finsupp.single i 1 q = 0 :=
         Finset.sum_eq_zero fun i hi ↦ by
@@ -813,7 +815,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
     have hw_q_pos : (D • u_tilde) q < w_rhs q := by
       rw [hDu_q]
       have hkq_pos : 1 ≤ k_q := natScale_rat_pos hμq_pos hD_pos hdvd_q
-      simp only [w_rhs, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+      simp only [w_rhs, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, Finsupp.single_eq_same, mul_one]
       omega
     have hw_lt_Du : w_rhs ≺[m] D • u_tilde :=
@@ -830,8 +832,8 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
       have hip : i ≠ p := fun h ↦ hnot (h ▸ Finset.mem_insert_self p τ_neg)
       have hi_not_neg : i ∉ τ_neg := fun h ↦ hnot (Finset.mem_insert_of_mem h)
       have hzero : (D • u_tilde) i = 0 := by
-        simp only [u_tilde, Finsupp.coe_smul, Finsupp.coe_add,
-          Pi.smul_apply, Pi.add_apply, Finset.sum_apply', smul_eq_mul,
+        simp only [u_tilde, FunLike.coe_smul, FunLike.coe_add,
+          Pi.smul_apply, Pi.add_apply, sum_apply, smul_eq_mul,
           Finsupp.single_eq_of_ne hip, zero_add]
         have hs0 : ∑ x ∈ τ_neg, (-⌊μ x⌋).toNat * Finsupp.single x 1 i = 0 :=
           Finset.sum_eq_zero fun x hx ↦ by
@@ -854,7 +856,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
     have hβ_bound (i : I) :
         (∑ x ∈ insert p τ_neg, Finsupp.single x (1 : ℕ)) i =
           if i ∈ insert p τ_neg then 1 else 0 := by
-      simp [Finset.sum_apply', Finsupp.single_apply]
+      simp [sum_apply, Finsupp.single_apply]
     have hβp_le1 : β p ≤ 1 := by
       have h := hβ_le p
       simpa [hβ_bound p] using h
@@ -888,7 +890,7 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
     · rw [hβp1, Nat.cast_one, one_mul] at hsum_α_ψ
       let S_pos : Finset I := Finset.univ.filter fun i : I ↦ i ∉ F ∧ α i ≠ 0
       have hS_pos_ne : S_pos.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have h0 : ∑ i : I, (α i : ℝ) * ψ (aR i) = 0 :=
           Finset.sum_eq_zero fun i _ ↦ by
@@ -974,14 +976,14 @@ theorem facet_functional_two_values {I S : Type*} [Fintype I] [Fintype S]
           exact lt_of_add_lt_add_left h
         have hβ₀_p : β₀ p = 0 := by
           have h := congrArg (fun f : I →₀ ℕ ↦ f p) hβ₀
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same] at h
+          simp only [add_apply, Finsupp.single_eq_same] at h
           omega
         have hβ₀_sub_σ : (β₀.support : Set I) ⊆ (σ : Set I) := by
           intro i hi
           have hbi : β₀ i ≠ 0 := Finsupp.mem_support_iff.mp hi
           have hip : i ≠ p := fun h ↦ hbi (h ▸ hβ₀_p)
           have hβi_ne : β i ≠ 0 := by
-            rw [hβ₀, Finsupp.add_apply, Finsupp.single_eq_of_ne hip, zero_add]
+            rw [hβ₀, add_apply, Finsupp.single_eq_of_ne hip, zero_add]
             exact hbi
           have hins : i ∈ insert p τ_neg := by
             by_contra hnot
@@ -1093,8 +1095,8 @@ theorem isTwoLevel_of_forall_revlex_squarefree
         intro u _
         have hu_dir : u ∈ (affineSpan ℝ (Φ_aff '' V)).direction := by
           rw [direction_affineSpan]
-          have hy := hΦ_mem (e₀.symm u).1 (e₀.symm u).2
-          rwa [hΦ_E₀ _ (e₀.symm u).2, e₀.apply_symm_apply] at hy
+          have hy := hΦ_mem (e₀.symm u).val (e₀.symm u).property
+          rwa [hΦ_E₀ _ (e₀.symm u).property, e₀.apply_symm_apply] at hy
         simpa only [vadd_eq_add, add_zero] using
           AffineSubspace.vadd_mem_of_mem_direction hu_dir h0_aff
       have h0_int : (0 : Fin d → ℝ) ∈ interior (convexHull ℝ (V' : Set (Fin d → ℝ))) := by
@@ -1125,10 +1127,10 @@ theorem isTwoLevel_of_forall_revlex_squarefree
         exact h0_eq ▸ (convex_convexHull ℝ _).combo_interior_self_mem_interior hz₀ hy_mem
           (by positivity) (by positivity) hsum1
       obtain ⟨ε, hε_pos, hε_ball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp h0_int)
-      let A_mat : Matrix V' (Fin d) ℝ := Matrix.of fun v' k ↦ v'.1 k
+      let A_mat : Matrix V' (Fin d) ℝ := Matrix.of fun v' k ↦ v'.val k
       let b_vec : V' → ℝ := fun _ ↦ 1
       let Q : Set (Fin d → ℝ) := A_mat.halfspacePolyhedron b_vec
-      have hQ_mem (y : Fin d → ℝ) : y ∈ Q ↔ ∀ v' : V', v'.1 ⬝ᵥ y ≤ 1 := by
+      have hQ_mem (y : Fin d → ℝ) : y ∈ Q ↔ ∀ v' : V', v'.val ⬝ᵥ y ≤ 1 := by
         simp [Q, Matrix.mem_halfspacePolyhedron_iff, Pi.le_def, Matrix.mulVec, A_mat, b_vec]
       have hQ_compact : IsCompact Q := by
         refine (isCompact_closedBall (0 : Fin d → ℝ) (ε / 2)⁻¹).of_isClosed_subset
@@ -1151,14 +1153,15 @@ theorem isTwoLevel_of_forall_revlex_squarefree
         simpa only [Real.norm_eq_abs, ← one_div] using (le_div_iff₀' (half_pos hε_pos)).mpr hmul
       let E_Q : Set (Fin d → ℝ) := Q.extremePoints ℝ
       let act : E_Q → Finset V' := fun y ↦
-        Finset.univ.filter fun v' ↦ (A_mat *ᵥ y.1) v' = b_vec v'
+        Finset.univ.filter fun v' ↦ (A_mat *ᵥ y.val) v' = b_vec v'
       have hact_inj : Function.Injective act := fun y₁ y₂ hact ↦ by
-        have hzero (v' : V') (hv' : (A_mat *ᵥ y₁.1) v' = b_vec v') :
-            (A_mat *ᵥ (y₁.1 - y₂.1)) v' = 0 := by
+        have hzero (v' : V') (hv' : (A_mat *ᵥ y₁.val) v' = b_vec v') :
+            (A_mat *ᵥ (y₁.val - y₂.val)) v' = 0 := by
           have hv2 : v' ∈ act y₂ := hact ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ v', hv'⟩
           rw [Matrix.mulVec_sub, Pi.sub_apply, hv', (Finset.mem_filter.mp hv2).2, sub_self]
         exact Subtype.ext (sub_eq_zero.mp
-          ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp y₁.2).2 (y₁.1 - y₂.1) hzero))
+          ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp y₁.property).2
+            (y₁.val - y₂.val) hzero))
       have hEQ_fin : E_Q.Finite := Set.finite_coe_iff.mp (Finite.of_injective act hact_inj)
       let _ : Fintype E_Q := hEQ_fin.fintype
       have hEQ_eq : convexHull ℝ E_Q = Q := by
@@ -1184,7 +1187,7 @@ theorem isTwoLevel_of_forall_revlex_squarefree
           refine Finset.sum_congr rfl fun k _ ↦ by ring
         have hyQ : y ∈ Q := (hQ_mem y).mpr fun v' ↦ by
           rw [hy_dot]
-          exact (inv_mul_le_one₀ hs_pos).mpr (hLs v'.1 (subset_convexHull ℝ _ v'.2)).le
+          exact (inv_mul_le_one₀ hs_pos).mpr (hLs v'.val (subset_convexHull ℝ _ v'.property)).le
         have hconv_u : convexHull ℝ E_Q ⊆ {z : Fin d → ℝ | u ⬝ᵥ z ≤ 1} := convexHull_min
           (fun z hz ↦ hu z hz) (by simpa only [dotProduct_comm] using convex_dotProduct_le u 1)
         have hy_le : u ⬝ᵥ y ≤ 1 := hconv_u (hEQ_eq ▸ hyQ)
@@ -1192,20 +1195,20 @@ theorem isTwoLevel_of_forall_revlex_squarefree
         have h1 : 1 < s⁻¹ * L u := (one_lt_inv_mul₀ hs_pos).mpr hLu
         linarith
       let Ψ : (Fin d → ℝ) →ᵃ[ℝ] (S → ℝ) :=
-        { toFun := fun u ↦ v_avg + (e₀.symm u).1
+        { toFun := fun u ↦ v_avg + (e₀.symm u).val
           linear := E₀.subtype.comp e₀.symm.toLinearMap
           map_vadd' := fun v p ↦ by
             simp only [vadd_eq_add, map_add, Submodule.coe_add, LinearMap.comp_apply,
-              LinearEquiv.coe_coe, Submodule.coe_subtype]
+              LinearEquiv.coe_toLinearMap, Submodule.coe_subtype]
             ring }
       have hΨ_inv (x : S → ℝ) (hx : x - v_avg ∈ E₀) : Ψ (Φ_aff x) = x := by
-        change v_avg + (e₀.symm (Φ (x - v_avg))).1 = x
+        change v_avg + (e₀.symm (Φ (x - v_avg))).val = x
         rw [hΦ_E₀ _ hx, e₀.symm_apply_apply]
         ring
       let ψ (y : E_Q) : (S → ℝ) →ᵃ[ℝ] ℝ :=
-        { toFun := fun x ↦ 1 - Φ_aff x ⬝ᵥ y.1
+        { toFun := fun x ↦ 1 - Φ_aff x ⬝ᵥ y.val
           linear :=
-            { toFun := fun v ↦ -(Φ v ⬝ᵥ y.1)
+            { toFun := fun v ↦ -(Φ v ⬝ᵥ y.val)
               map_add' := fun u v ↦ by
                 simp only [map_add, add_dotProduct]
                 ring
@@ -1221,22 +1224,23 @@ theorem isTwoLevel_of_forall_revlex_squarefree
       have hg_nonneg (y : E_Q) : ∀ v ∈ V, 0 ≤ eval v (g_y y) := fun v hv ↦ by
         rw [hg_eval]
         have hv' : Φ_aff v ∈ V' := Finset.mem_coe.mp (hV'_img.symm ▸ ⟨v, hv, rfl⟩)
-        have hle := (hQ_mem y.1).mp (extremePoints_subset y.2) ⟨Φ_aff v, hv'⟩
-        change 0 ≤ 1 - Φ_aff v ⬝ᵥ y.1
+        have hle := (hQ_mem y.val).mp (extremePoints_subset y.property) ⟨Φ_aff v, hv'⟩
+        change 0 ≤ 1 - Φ_aff v ⬝ᵥ y.val
         exact sub_nonneg.mpr hle
       have hg_two (y : E_Q) : ∃ α : ℝ, ∀ v ∈ V, eval v (g_y y) = 0 ∨ eval v (g_y y) = α := by
-        have hy_le : ∀ i : I, Φ_aff (aR i) ⬝ᵥ y.1 ≤ 1 := fun i ↦ by
+        have hy_le : ∀ i : I, Φ_aff (aR i) ⬝ᵥ y.val ≤ 1 := fun i ↦ by
           have hv' : Φ_aff (aR i) ∈ V' :=
             Finset.mem_coe.mp (hV'_img.symm ▸ ⟨aR i, ⟨i, rfl⟩, rfl⟩)
-          exact (hQ_mem y.1).mp (extremePoints_subset y.2) ⟨Φ_aff (aR i), hv'⟩
+          exact (hQ_mem y.val).mp (extremePoints_subset y.property) ⟨Φ_aff (aR i), hv'⟩
         have hy_ext : ∀ u : Fin d → ℝ,
-            (∀ i : I, Φ_aff (aR i) ⬝ᵥ y.1 = 1 → Φ_aff (aR i) ⬝ᵥ u = 0) → u = 0 := by
+            (∀ i : I, Φ_aff (aR i) ⬝ᵥ y.val = 1 → Φ_aff (aR i) ⬝ᵥ u = 0) → u = 0 := by
           intro u hu
-          refine (Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp y.2).2 u fun v' hv' ↦ ?_
-          have hv'_mem : (v' : Fin d → ℝ) ∈ Φ_aff '' V := hV'_img ▸ v'.2
+          refine (Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp y.property).2 u
+            fun v' hv' ↦ ?_
+          have hv'_mem : (v' : Fin d → ℝ) ∈ Φ_aff '' V := hV'_img ▸ v'.property
           obtain ⟨_, ⟨i, rfl⟩, hv'_eq⟩ := hv'_mem
-          have h1 : Φ_aff (aR i) ⬝ᵥ y.1 = 1 := by
-            have hm : (A_mat *ᵥ y.1) v' = b_vec v' := hv'
+          have h1 : Φ_aff (aR i) ⬝ᵥ y.val = 1 := by
+            have hm : (A_mat *ᵥ y.val) v' = b_vec v' := hv'
             simpa [A_mat, b_vec, Matrix.mulVec, ← hv'_eq] using hm
           have h0 := hu i h1
           simpa [A_mat, Matrix.mulVec, ← hv'_eq] using h0

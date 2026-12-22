@@ -10,12 +10,14 @@ public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.TemperedDistribution.LaplacianResolvent
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.Regularity.Hessian.Sobolev
+import TauCeti.Analysis.Sobolev.BesselPotential.Laplacian.Power
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
@@ -69,6 +71,11 @@ and the non-vacuity Gaussian witness `TauCeti.LaplacianH2Space.gaussianH2`.
   `TauCeti.LaplacianH2Space.negLaplacianAddConstCLE`: `-Δ + c : LaplacianH2Space E ≃L[ℝ] L²(E)`
   for `c > 0`.
 * `TauCeti.LaplacianH2Space.gaussianH2`: Gaussian non-vacuity witness `x ↦ exp (-‖x‖²)`.
+
+## References
+
+* Vitali Vougalter, *Persistence of pulses for certain reaction-diffusion equations in
+  dimensions two and three*, arXiv:2412.16831 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ theorem Wkp.integral_schwartz_laplacian_mul_value_eq (u : Wkp (volume : Measure 
       funext ψ
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [(Δ ψ).coeFn_toLp 2 volume] with x hx
+      filter_upwards [(Δ ψ).coeFn_toLp (p := 2) two_ne_zero volume] with x hx
       rw [SchwartzMap.toLpCLM_apply, hx, SchwartzMap.laplacian_apply, RCLike.inner_apply,
         conj_trivial, mul_comm, coeFn_castLpₗᵢ]
     have hΔ : Continuous (fun ψ : 𝓢(E, ℝ) => Δ ψ) := by
@@ -168,7 +175,7 @@ theorem Wkp.integral_schwartz_laplacian_mul_value_eq (u : Wkp (volume : Measure 
       funext ψ
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [ψ.coeFn_toLp 2 volume] with x hx
+      filter_upwards [ψ.coeFn_toLp (p := 2) two_ne_zero volume] with x hx
       rw [SchwartzMap.toLpCLM_apply, hx, RCLike.inner_apply, conj_trivial, mul_comm,
         coeFn_castLpₗᵢ]
     exact heq ▸ continuous_inner.comp
@@ -567,7 +574,7 @@ private theorem laplacian_toTemperedDistribution_toL2CLM (u : LaplacianH2Space E
       Lp.toTemperedDistribution (Complex.ofRealCLM.compLp
         (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume) (laplacianCLM u))) := by
   refine TemperedDistribution.ext_real fun φ _ => ?_
-  rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+  rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
     Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM,
     Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM]
   congr 1
@@ -722,7 +729,7 @@ theorem exists_of_contDiff_memLp {f : E → ℝ} (hf : ContDiff ℝ 2 f) (hfL2 :
   let UΔ : 𝓢'(E, ℂ) := Lp.toTemperedDistribution (Complex.ofRealCLM.compLp ΔfLp)
   have hΔ : Δ Uf = UΔ := by
     refine TemperedDistribution.ext_real fun φ hφc => ?_
-    rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+    rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM]
     congr 1
@@ -810,11 +817,11 @@ private theorem real_of_neg_laplacian_add_smul_eq_ofReal {c : ℝ} (hc : 0 < c)
         (-Δ (Z : 𝓢'(E, ℂ)) + c • (Z : 𝓢'(E, ℂ))) (φ.postcompCLM Complex.ofRealCLM) =
           (Z : 𝓢'(E, ℂ)) (ψ.postcompCLM Complex.ofRealCLM) := by
       simp only [ψ, map_add, map_neg, map_smul, add_apply, neg_apply, smul_apply,
-        TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+        TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
         RCLike.real_smul_eq_coe_smul (K := ℂ)]
     have hInt : Integrable (fun x => (ψ x : ℂ) * V x) volume := by
       have hψL2 : MemLp (fun x => (ψ x : ℂ)) 2 (volume : Measure E) :=
-        (ψ.memLp 2 volume).ofReal
+        (ψ.memLp 2 two_ne_zero volume).ofReal
       exact hψL2.integrable_mul (Lp.memLp V)
     have hImV : ((Complex.im ((V : 𝓢'(E, ℂ)) (ψ.postcompCLM Complex.ofRealCLM)) : ℝ) : ℂ) =
         0 := by
@@ -935,8 +942,8 @@ private theorem exists_gaussianH2 :
       ← Complex.ofReal_neg, Complex.exp_ofReal_re]
   have hΔg : ((Δ g : 𝓢(E, ℝ)) : E → ℝ) = Δ (fun x : E => Real.exp (-‖x‖ ^ 2)) := by
     ext x; rw [SchwartzMap.laplacian_apply, hg_coe]
-  exact exists_of_contDiff_memLp (hg_coe ▸ g.smooth 2) (hg_coe ▸ g.memLp 2 volume)
-    (hΔg ▸ (Δ g).memLp 2 volume)
+  exact exists_of_contDiff_memLp (hg_coe ▸ g.smooth 2) (hg_coe ▸ g.memLp 2 two_ne_zero volume)
+    (hΔg ▸ (Δ g).memLp 2 two_ne_zero volume)
 
 /-- The standard Gaussian `x ↦ exp (-‖x‖²)` as an element of `TauCeti.LaplacianH2Space E`. -/
 def gaussianH2 : LaplacianH2Space E :=

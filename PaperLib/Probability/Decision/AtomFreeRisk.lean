@@ -47,6 +47,12 @@ variables and Rockafellar–Uryasev / Expected Shortfall ($\mathrm{CVaR}$) funct
   `ProbabilityTheory.rvExpectedShortfall_id_unitInterval`,
   `ProbabilityTheory.not_isAtomFreeRV_const`,
   `ProbabilityTheory.rvExpectedShortfall_ne_tail_integral_uniformOn_fin2`.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

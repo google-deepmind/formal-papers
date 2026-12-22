@@ -28,6 +28,11 @@ band-projection sums `idealRpowApprox e x q n`.
   `VectorLattice.idealRpow_add_rpow`, `VectorLattice.idealRpow_rpow`,
   `VectorLattice.idealRpow_mul`, `VectorLattice.idealPosMul_le_young`,
   `VectorLattice.one_add_mul_le_idealRpow`, `VectorLattice.mul_sub_le_idealRpow`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

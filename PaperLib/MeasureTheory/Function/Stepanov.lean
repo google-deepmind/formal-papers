@@ -29,6 +29,11 @@ convergence and unit-interval $L^p([t, t+1])$ convergence, and the continuous em
   of functions with finite Stepanov norm $\|f\|_{S^p} = \sup_{t \in T} \|f\|_{L^p([t, t+1])}$.
 * `ContinuousMap.toLocLp`: continuous injective embedding of `C(T, E)` (with the compact-open
   topology) into `LocLp E p T`.
+
+## References
+
+* David Cheban, *The Integration of Stepanov Remotely Almost Periodic Functions*,
+  arXiv:2603.07503 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,53 +138,53 @@ variable {E : Type*} [NormedAddCommGroup E] {p : ℝ} [Fact (1 ≤ p)] {T : Type
 
 omit [Fact (1 ≤ p)] in
 lemma aestronglyMeasurable_comp_add (f : LocLp E p T) (h : T) :
-    AEStronglyMeasurable (fun t : T ↦ (f.1 : T → E) (t + h)) (TimeAxis.measure T) :=
-  f.1.aestronglyMeasurable.comp_quasiMeasurePreserving
+    AEStronglyMeasurable (fun t : T ↦ (f.val : T → E) (t + h)) (TimeAxis.measure T) :=
+  f.val.aestronglyMeasurable.comp_quasiMeasurePreserving
     (TimeAxis.quasiMeasurePreserving_add_right h)
 
 omit [Fact (1 ≤ p)] in
 private lemma aestronglyMeasurable_map_restrict_add (f : LocLp E p T) (s : Set T) (h : T) :
-    AEStronglyMeasurable (f.1 : T → E)
+    AEStronglyMeasurable (f.val : T → E)
       (((TimeAxis.measure T).restrict s).map (· + h)) :=
-  f.1.aestronglyMeasurable.mono_ac
+  f.val.aestronglyMeasurable.mono_ac
     ((Measure.map_mono Measure.restrict_le_self
       (continuous_id.add continuous_const).measurable).absolutelyContinuous.trans
       (TimeAxis.quasiMeasurePreserving_add_right h).absolutelyContinuous)
 
 /-- Right translation $f^h(t) = f(t + h)$ on `LocLp E p T`. -/
 noncomputable def translate (h : T) (f : LocLp E p T) : LocLp E p T :=
-  ⟨AEEqFun.mk (fun t : T ↦ (f.1 : T → E) (t + h)) (aestronglyMeasurable_comp_add f h), by
-    change AEEqFun.mk (fun t : T ↦ (f.1 : T → E) (t + h))
+  ⟨AEEqFun.mk (fun t : T ↦ (f.val : T → E) (t + h)) (aestronglyMeasurable_comp_add f h), by
+    change AEEqFun.mk (fun t : T ↦ (f.val : T → E) (t + h))
       (aestronglyMeasurable_comp_add f h) ∈ (LocLp E p T).carrier
     rw [mem_ofPred_eq]
     intro ℓ hℓ
     have hmeas_add : Measurable (fun t : T ↦ t + h) :=
       (continuous_id.add continuous_const).measurable
-    have hae : (AEEqFun.mk (fun t : T ↦ (f.1 : T → E) (t + h))
+    have hae : (AEEqFun.mk (fun t : T ↦ (f.val : T → E) (t + h))
         (aestronglyMeasurable_comp_add f h) : T → E) =ᵐ[
           (TimeAxis.measure T).restrict (TimeAxis.box T ℓ)]
-        ((f.1 : T → E) ∘ (· + h)) :=
+        ((f.val : T → E) ∘ (· + h)) :=
       ae_restrict_of_ae (AEEqFun.coeFn_mk _ _)
     rw [eLpNorm_congr_ae hae,
       ← eLpNorm_map_measure (aestronglyMeasurable_map_restrict_add f (TimeAxis.box T ℓ) h)
         hmeas_add.aemeasurable]
     exact lt_of_le_of_lt (eLpNorm_mono_measure _ (TimeAxis.map_restrict_box_add_le ℓ h))
-      (f.2 (ℓ + |TimeAxis.toReal h|) (by positivity))⟩
+      (f.property (ℓ + |TimeAxis.toReal h|) (by positivity))⟩
 
 omit [Fact (1 ≤ p)] in
 lemma coeFn_translate (h : T) (f : LocLp E p T) :
-    ((translate h f).1 : T → E) =ᵐ[TimeAxis.measure T] fun t ↦ (f.1 : T → E) (t + h) :=
+    ((translate h f).val : T → E) =ᵐ[TimeAxis.measure T] fun t ↦ (f.val : T → E) (t + h) :=
   AEEqFun.coeFn_mk _ _
 
 private lemma seminorm_eq_eLpNorm_toReal (ℓ : ℝ) (hℓ : 0 < ℓ) (f : LocLp E p T) :
     seminorm ℓ hℓ f =
-      (eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+      (eLpNorm (f.val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T ℓ))).toReal := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨one_le_ofReal_p⟩
   calc seminorm ℓ hℓ f = ‖restrictBox ℓ hℓ f‖ := rfl
     _ = (eLpNorm (restrictBox ℓ hℓ f : T → E) (ENNReal.ofReal p)
           ((TimeAxis.measure T).restrict (TimeAxis.box T ℓ))).toReal := Lp.norm_def _
-    _ = (eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+    _ = (eLpNorm (f.val : T → E) (ENNReal.ofReal p)
           ((TimeAxis.measure T).restrict (TimeAxis.box T ℓ))).toReal := by
         rw [eLpNorm_congr_ae (coeFn_restrictBox ℓ hℓ f)]
 
@@ -189,14 +194,14 @@ theorem seminorm_translate_le (ℓ : ℝ) (hℓ : 0 < ℓ) (h : T) (f : LocLp E 
       seminorm (ℓ + |TimeAxis.toReal h|) (by positivity) f := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨one_le_ofReal_p⟩
   have hℓ' : 0 < ℓ + |TimeAxis.toReal h| := by positivity
-  have hf₂ : eLpNorm f.1 (ENNReal.ofReal p)
+  have hf₂ : eLpNorm f.val (ENNReal.ofReal p)
       ((TimeAxis.measure T).restrict (TimeAxis.box T (ℓ + |TimeAxis.toReal h|))) < ∞ :=
-    f.2 (ℓ + |TimeAxis.toReal h|) hℓ'
+    f.property (ℓ + |TimeAxis.toReal h|) hℓ'
   have hmeas_add : Measurable (fun t : T ↦ t + h) :=
     (continuous_id.add continuous_const).measurable
   rw [seminorm_eq_eLpNorm_toReal, seminorm_eq_eLpNorm_toReal]
-  have hae : ((translate h f).1 : T → E) =ᵐ[(TimeAxis.measure T).restrict (TimeAxis.box T ℓ)]
-      ((f.1 : T → E) ∘ (· + h)) :=
+  have hae : ((translate h f).val : T → E) =ᵐ[(TimeAxis.measure T).restrict (TimeAxis.box T ℓ)]
+      ((f.val : T → E) ∘ (· + h)) :=
     ae_restrict_of_ae (coeFn_translate h f)
   rw [eLpNorm_congr_ae hae,
     ← eLpNorm_map_measure (aestronglyMeasurable_map_restrict_add f (TimeAxis.box T ℓ) h)
@@ -218,7 +223,7 @@ lemma translate_add (h₁ h₂ : T) (f : LocLp E p T) :
   ext1
   refine AEEqFun.ext ?_
   have hcomp : ∀ᵐ t ∂(TimeAxis.measure T),
-      ((translate h₂ f).1 : T → E) (t + h₁) = (f.1 : T → E) ((t + h₁) + h₂) :=
+      ((translate h₂ f).val : T → E) (t + h₁) = (f.val : T → E) ((t + h₁) + h₂) :=
     (TimeAxis.quasiMeasurePreserving_add_right h₁).ae (coeFn_translate h₂ f)
   filter_upwards [coeFn_translate (h₁ + h₂) f, hcomp,
     coeFn_translate h₁ (translate h₂ f)] with t ht1 ht2 ht3
@@ -234,7 +239,7 @@ omit [Fact (1 ≤ p)] in
 lemma translate_map_zero (h : T) : translate h (0 : LocLp E p T) = 0 := by
   ext1
   refine AEEqFun.ext ?_
-  have h0 : ∀ᵐ t ∂(TimeAxis.measure T), ((0 : LocLp E p T).1 : T → E) (t + h) = 0 :=
+  have h0 : ∀ᵐ t ∂(TimeAxis.measure T), ((0 : LocLp E p T).val : T → E) (t + h) = 0 :=
     (TimeAxis.quasiMeasurePreserving_add_right h).ae AEEqFun.coeFn_zero
   exact Filter.EventuallyEq.trans (coeFn_translate h 0)
     (Filter.EventuallyEq.trans h0 (AEEqFun.coeFn_zero (β := E)).symm)
@@ -245,13 +250,13 @@ lemma translate_map_add (h : T) (f g : LocLp E p T) :
   ext1
   refine AEEqFun.ext ?_
   have hadd : ∀ᵐ t ∂(TimeAxis.measure T),
-      ((f + g).1 : T → E) (t + h) = (f.1 : T → E) (t + h) + (g.1 : T → E) (t + h) :=
-    (TimeAxis.quasiMeasurePreserving_add_right h).ae (AEEqFun.coeFn_add f.1 g.1)
+      ((f + g).val : T → E) (t + h) = (f.val : T → E) (t + h) + (g.val : T → E) (t + h) :=
+    (TimeAxis.quasiMeasurePreserving_add_right h).ae (AEEqFun.coeFn_add f.val g.val)
   filter_upwards [coeFn_translate h (f + g), hadd, coeFn_translate h f, coeFn_translate h g,
-    AEEqFun.coeFn_add (translate h f).1 (translate h g).1] with t ht1 ht2 ht3 ht4 ht5
+    AEEqFun.coeFn_add (translate h f).val (translate h g).val] with t ht1 ht2 ht3 ht4 ht5
   rw [ht1, ht2]
-  change (f.1 : T → E) (t + h) + (g.1 : T → E) (t + h) =
-    ((translate h f).1 + (translate h g).1 : T →ₘ[TimeAxis.measure T] E) t
+  change (f.val : T → E) (t + h) + (g.val : T → E) (t + h) =
+    ((translate h f).val + (translate h g).val : T →ₘ[TimeAxis.measure T] E) t
   rw [ht5, Pi.add_apply, ht3, ht4]
 
 omit [Fact (1 ≤ p)] in
@@ -260,13 +265,13 @@ lemma translate_map_neg (h : T) (f : LocLp E p T) :
   ext1
   refine AEEqFun.ext ?_
   have hneg : ∀ᵐ t ∂(TimeAxis.measure T),
-      ((-f).1 : T → E) (t + h) = -(f.1 : T → E) (t + h) :=
-    (TimeAxis.quasiMeasurePreserving_add_right h).ae (AEEqFun.coeFn_neg f.1)
+      ((-f).val : T → E) (t + h) = -(f.val : T → E) (t + h) :=
+    (TimeAxis.quasiMeasurePreserving_add_right h).ae (AEEqFun.coeFn_neg f.val)
   filter_upwards [coeFn_translate h (-f), hneg, coeFn_translate h f,
-    AEEqFun.coeFn_neg (translate h f).1] with t ht1 ht2 ht3 ht4
+    AEEqFun.coeFn_neg (translate h f).val] with t ht1 ht2 ht3 ht4
   rw [ht1, ht2]
-  change -(f.1 : T → E) (t + h) =
-    (-(translate h f).1 : T →ₘ[TimeAxis.measure T] E) t
+  change -(f.val : T → E) (t + h) =
+    (-(translate h f).val : T →ₘ[TimeAxis.measure T] E) t
   rw [ht4, Pi.neg_apply, ht3]
 
 omit [Fact (1 ≤ p)] in
@@ -283,8 +288,8 @@ theorem intervalIntegral_translate [NormedSpace ℝ E] (h : T) (f : LocLp E p T)
     intro u v huv
     have huvh : u + h ≤ v + h := add_le_add_left huv h
     rw [intervalIntegral_of_le (translate h f) huv, intervalIntegral_of_le f huvh]
-    have hae : ((translate h f).1 : T → E) =ᵐ[(TimeAxis.measure T).restrict (Icc u v)]
-        fun t : T ↦ (f.1 : T → E) (t + h) :=
+    have hae : ((translate h f).val : T → E) =ᵐ[(TimeAxis.measure T).restrict (Icc u v)]
+        fun t : T ↦ (f.val : T → E) (t + h) :=
       ae_restrict_of_ae (coeFn_translate h f)
     rw [integral_congr_ae hae, ← TimeAxis.map_restrict_Icc_add huv h,
       integral_map (measurable_add_const h).aemeasurable]
@@ -310,19 +315,18 @@ private lemma eLpNorm_le_of_ae_norm_le {α : Type*} [MeasurableSpace α]
   · rw [eLpNorm_const' c hq0 hqtop, ENNReal.toReal_ofReal hq.le,
       Real.eNorm_eq_ofReal_abs, abs_of_nonneg hc]
 
-omit [Fact (1 ≤ p)] in
 private theorem exists_continuous_approx_on_box [NormedSpace ℝ E]
     (f₀ : LocLp E p T) {L : ℝ} (hL : 0 < L) {η : ℝ} (hη : 0 < η) :
     ∃ ψ : ℝ → E, Continuous ψ ∧ HasCompactSupport ψ ∧
-      eLpNorm ((f₀.1 : T → E) - ψ ∘ TimeAxis.toReal) (ENNReal.ofReal p)
+      eLpNorm ((f₀.val : T → E) - ψ ∘ TimeAxis.toReal) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T L)) ≤ ENNReal.ofReal η := by
   classical
-  have hgT_asm : AEStronglyMeasurable ((TimeAxis.box T L).indicator (f₀.1 : T → E))
+  have hgT_asm : AEStronglyMeasurable ((TimeAxis.box T L).indicator (f₀.val : T → E))
       (TimeAxis.measure T) :=
-    f₀.1.aestronglyMeasurable.indicator (TimeAxis.measurableSet_box L)
+    f₀.val.aestronglyMeasurable.indicator (TimeAxis.measurableSet_box L)
   let gT₀ : T → E := (TimeAxis.box T L).indicator
-    (hgT_asm.mk ((TimeAxis.box T L).indicator (f₀.1 : T → E)))
-  have hgT_ae : ((TimeAxis.box T L).indicator (f₀.1 : T → E)) =ᵐ[TimeAxis.measure T] gT₀ := by
+    (hgT_asm.mk ((TimeAxis.box T L).indicator (f₀.val : T → E)))
+  have hgT_ae : ((TimeAxis.box T L).indicator (f₀.val : T → E)) =ᵐ[TimeAxis.measure T] gT₀ := by
     filter_upwards [hgT_asm.ae_eq_mk] with t ht
     by_cases h : t ∈ TimeAxis.box T L
     · simp only [gT₀, indicator_of_mem h] at ht ⊢
@@ -359,27 +363,28 @@ private theorem exists_continuous_approx_on_box [NormedSpace ℝ E]
       ← TimeAxis.map_toReal_restrict (TimeAxis.measurableSet_box L),
       eLpNorm_map_measure (hg_meas.mono_measure hmap_le)
         TimeAxis.measurableEmbedding_toReal.measurable.aemeasurable, hg_comp]
-    have hae_gT : gT₀ =ᵐ[(TimeAxis.measure T).restrict (TimeAxis.box T L)] (f₀.1 : T → E) := by
+    have hae_gT : gT₀ =ᵐ[(TimeAxis.measure T).restrict (TimeAxis.box T L)] (f₀.val : T → E) := by
       have h1 : gT₀ =ᵐ[(TimeAxis.measure T).restrict (TimeAxis.box T L)]
-          ((TimeAxis.box T L).indicator (f₀.1 : T → E)) :=
+          ((TimeAxis.box T L).indicator (f₀.val : T → E)) :=
         ae_restrict_of_ae hgT_ae.symm
       refine h1.trans ?_
       rw [Filter.EventuallyEq, ae_restrict_iff' (TimeAxis.measurableSet_box L)]
       exact Eventually.of_forall fun t ht ↦ indicator_of_mem ht _
     rw [eLpNorm_congr_ae hae_gT]
-    exact f₀.2 L hL
-  have hg_mem : MemLp gℝ (ENNReal.ofReal p) volume := memLp_iff.mpr hg_lt
+    exact f₀.property L hL
+  have hg_mem : MemLp gℝ (ENNReal.ofReal p) volume :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (p_pos (p := p)))).mpr hg_lt
   obtain ⟨ψ, hψ_supp, hψ_le, hψ_cont, _⟩ :=
     hg_mem.exists_hasCompactSupport_eLpNorm_sub_le ENNReal.ofReal_ne_top
       (ENNReal.ofReal_pos.mpr hη).ne'
   refine ⟨ψ, hψ_cont, hψ_supp, ?_⟩
-  have hae_sub : ((f₀.1 : T → E) - ψ ∘ TimeAxis.toReal) =ᵐ[
+  have hae_sub : ((f₀.val : T → E) - ψ ∘ TimeAxis.toReal) =ᵐ[
       (TimeAxis.measure T).restrict (TimeAxis.box T L)]
       ((gℝ - ψ) ∘ TimeAxis.toReal) := by
     rw [Filter.EventuallyEq, ae_restrict_iff' (TimeAxis.measurableSet_box L)]
     filter_upwards [hgT_ae] with t ht_ae ht
     simp only [Pi.sub_apply, Function.comp_apply]
-    have hgt : gℝ (TimeAxis.toReal t) = (f₀.1 : T → E) t := by
+    have hgt : gℝ (TimeAxis.toReal t) = (f₀.val : T → E) t := by
       rw [← Function.comp_apply (f := gℝ), hg_comp, ← ht_ae]
       exact indicator_of_mem ht _
     rw [hgt]
@@ -434,35 +439,35 @@ private theorem continuous_translate_const [NormedSpace ℝ E] (f₀ : LocLp E p
   have hbox_h₀ : ℓ + |TimeAxis.toReal h₀| ≤ L := by linarith
   let φ : T → E := ψ ∘ TimeAxis.toReal
   have hφ_cont : Continuous φ := hψ_cont.comp TimeAxis.isClosedEmbedding_toReal.continuous
-  have hterm1 : eLpNorm (fun t : T ↦ (f₀.1 : T → E) (t + h) - φ (t + h))
+  have hterm1 : eLpNorm (fun t : T ↦ (f₀.val : T → E) (t + h) - φ (t + h))
       (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η := by
     have hmeas_add : Measurable (fun t : T ↦ t + h) :=
       (continuous_id.add continuous_const).measurable
-    have hasm : AEStronglyMeasurable ((f₀.1 : T → E) - φ)
+    have hasm : AEStronglyMeasurable ((f₀.val : T → E) - φ)
         (((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)).map (· + h)) :=
-      (f₀.1.aestronglyMeasurable.sub hφ_cont.aestronglyMeasurable).mono_ac
+      (f₀.val.aestronglyMeasurable.sub hφ_cont.aestronglyMeasurable).mono_ac
         ((Measure.map_mono Measure.restrict_le_self hmeas_add).absolutelyContinuous.trans
           (TimeAxis.quasiMeasurePreserving_add_right h).absolutelyContinuous)
-    change eLpNorm (((f₀.1 : T → E) - φ) ∘ (· + h)) (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η
+    change eLpNorm (((f₀.val : T → E) - φ) ∘ (· + h)) (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η
     rw [← eLpNorm_map_measure hasm hmeas_add.aemeasurable]
     exact (eLpNorm_mono_measure _ ((TimeAxis.map_restrict_box_add_le ℓ h).trans
       (Measure.restrict_mono (TimeAxis.box_mono hbox_h) le_rfl))).trans hψ_approx
-  have hterm3 : eLpNorm (fun t : T ↦ φ (t + h₀) - (f₀.1 : T → E) (t + h₀))
+  have hterm3 : eLpNorm (fun t : T ↦ φ (t + h₀) - (f₀.val : T → E) (t + h₀))
       (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η := by
     have hmeas_add : Measurable (fun t : T ↦ t + h₀) :=
       (continuous_id.add continuous_const).measurable
-    have hasm : AEStronglyMeasurable (φ - (f₀.1 : T → E))
+    have hasm : AEStronglyMeasurable (φ - (f₀.val : T → E))
         (((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)).map (· + h₀)) :=
-      (hφ_cont.aestronglyMeasurable.sub f₀.1.aestronglyMeasurable).mono_ac
+      (hφ_cont.aestronglyMeasurable.sub f₀.val.aestronglyMeasurable).mono_ac
         ((Measure.map_mono Measure.restrict_le_self hmeas_add).absolutelyContinuous.trans
           (TimeAxis.quasiMeasurePreserving_add_right h₀).absolutelyContinuous)
-    change eLpNorm ((φ - (f₀.1 : T → E)) ∘ (· + h₀)) (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η
+    change eLpNorm ((φ - (f₀.val : T → E)) ∘ (· + h₀)) (ENNReal.ofReal p) μℓ ≤ ENNReal.ofReal η
     rw [← eLpNorm_map_measure hasm hmeas_add.aemeasurable]
-    have hneg_eq : eLpNorm (φ - (f₀.1 : T → E)) (ENNReal.ofReal p)
+    have hneg_eq : eLpNorm (φ - (f₀.val : T → E)) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T L)) =
-        eLpNorm ((f₀.1 : T → E) - φ) (ENNReal.ofReal p)
+        eLpNorm ((f₀.val : T → E) - φ) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T L)) := by
-      rw [← neg_sub (f₀.1 : T → E) φ, eLpNorm_neg]
+      rw [← neg_sub (f₀.val : T → E) φ, eLpNorm_neg]
     exact (eLpNorm_mono_measure _ ((TimeAxis.map_restrict_box_add_le ℓ h₀).trans
       (Measure.restrict_mono (TimeAxis.box_mono hbox_h₀) le_rfl))).trans
       (hneg_eq.trans_le hψ_approx)
@@ -484,18 +489,19 @@ private theorem continuous_translate_const [NormedSpace ℝ E] (f₀ : LocLp E p
       ((hφ_cont.comp (continuous_id.add continuous_const)).sub
         (hφ_cont.comp (continuous_id.add continuous_const))).aestronglyMeasurable
     exact eLpNorm_le_of_ae_norm_le hasm2' hη.le hp_pos (Eventually.of_forall hpt)
-  have hae_diff : ((translate h f₀ - translate h₀ f₀).1 : T → E) =ᵐ[μℓ]
-      fun t : T ↦ ((f₀.1 : T → E) (t + h) - φ (t + h)) +
-        ((φ (t + h) - φ (t + h₀)) + (φ (t + h₀) - (f₀.1 : T → E) (t + h₀))) := by
-    filter_upwards [ae_restrict_of_ae (AEEqFun.coeFn_sub (translate h f₀).1 (translate h₀ f₀).1),
+  have hae_diff : ((translate h f₀ - translate h₀ f₀).val : T → E) =ᵐ[μℓ]
+      fun t : T ↦ ((f₀.val : T → E) (t + h) - φ (t + h)) +
+        ((φ (t + h) - φ (t + h₀)) + (φ (t + h₀) - (f₀.val : T → E) (t + h₀))) := by
+    filter_upwards
+      [ae_restrict_of_ae (AEEqFun.coeFn_sub (translate h f₀).val (translate h₀ f₀).val),
       ae_restrict_of_ae (coeFn_translate h f₀),
       ae_restrict_of_ae (coeFn_translate h₀ f₀)] with t ht1 ht2 ht3
-    have ht2' : ((translate h f₀).1 : T → E) t = (f₀.1 : T → E) (t + h) := ht2
-    have ht3' : ((translate h₀ f₀).1 : T → E) t = (f₀.1 : T → E) (t + h₀) := ht3
-    change ((translate h f₀).1 - (translate h₀ f₀).1 : T →ₘ[TimeAxis.measure T] E) t = _
+    have ht2' : ((translate h f₀).val : T → E) t = (f₀.val : T → E) (t + h) := ht2
+    have ht3' : ((translate h₀ f₀).val : T → E) t = (f₀.val : T → E) (t + h₀) := ht3
+    change ((translate h f₀).val - (translate h₀ f₀).val : T →ₘ[TimeAxis.measure T] E) t = _
     rw [ht1, Pi.sub_apply, ht2', ht3']
     abel
-  have h123 : eLpNorm ((translate h f₀ - translate h₀ f₀).1 : T → E) (ENNReal.ofReal p) μℓ ≤
+  have h123 : eLpNorm ((translate h f₀ - translate h₀ f₀).val : T → E) (ENNReal.ofReal p) μℓ ≤
       ENNReal.ofReal η + (ENNReal.ofReal η * (μℓ univ) ^ (1 / p) + ENNReal.ofReal η) := by
     rw [eLpNorm_congr_ae hae_diff]
     exact (eLpNorm_add_le one_le_ofReal_p).trans
@@ -617,20 +623,20 @@ variable {E : Type*} [NormedAddCommGroup E] {p : ℝ} [Fact (1 ≤ p)] {T : Type
 $\left(\int_t^{t+1} \|f(s)\|^p\,ds\right)^{1/p}$ for $f \in L^p_{\mathrm{loc}}(T, E)$
 and $t \in T$. -/
 noncomputable def seminormUnit (f : LocLp E p T) (t : T) : ℝ :=
-  (eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+  (eLpNorm (f.val : T → E) (ENNReal.ofReal p)
     ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T)))).toReal
 
 omit [Fact (1 ≤ p)] in
 /-- Definitional equality for `LocLp.seminormUnit`. -/
 lemma seminormUnit_def (f : LocLp E p T) (t : T) :
     seminormUnit f t =
-      (eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+      (eLpNorm (f.val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T)))).toReal := rfl
 
 /-- Pointwise bound on `[t, t + 1]` implies the corresponding bound on `LocLp.seminormUnit`. -/
 theorem seminormUnit_le_of_forall_norm_le (f : LocLp E p T) (t : T) {g : T → E}
     (hg : AEStronglyMeasurable g ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))))
-    (hae : (f.1 : T → E) =ᵐ[(TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))] g)
+    (hae : (f.val : T → E) =ᵐ[(TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))] g)
     {C : ℝ} (hC : 0 ≤ C) (hpt : ∀ s ∈ Icc t (t + TimeAxis.one T), ‖g s‖ ≤ C) :
     seminormUnit f t ≤ C := by
   have hp_pos : 0 < p := zero_lt_one.trans_le Fact.out
@@ -667,7 +673,7 @@ lemma seminormUnit_zero (t : T) :
 omit [Fact (1 ≤ p)] in
 lemma seminormUnit_neg (f : LocLp E p T) (t : T) :
     seminormUnit (-f) t = seminormUnit f t := by
-  simp [seminormUnit, eLpNorm_congr_ae (ae_restrict_of_ae (AEEqFun.coeFn_neg f.1))]
+  simp [seminormUnit, eLpNorm_congr_ae (ae_restrict_of_ae (AEEqFun.coeFn_neg f.val))]
 
 lemma seminormUnit_le_seminorm (f : LocLp E p T) (t : T) :
     seminormUnit f t ≤ seminorm (|TimeAxis.toReal t| + 1) (by positivity) f := by
@@ -686,15 +692,15 @@ lemma seminormUnit_le_seminorm (f : LocLp E p T) (t : T) :
       have := le_abs_self (TimeAxis.toReal t)
       linarith
     exact ⟨hlow, hhigh⟩
-  have hfℓ : eLpNorm f.1 (ENNReal.ofReal p)
+  have hfℓ : eLpNorm f.val (ENNReal.ofReal p)
       ((TimeAxis.measure T).restrict (TimeAxis.box T (|TimeAxis.toReal t| + 1))) < ∞ :=
-    f.2 _ hℓ
+    f.property _ hℓ
   dsimp only [seminormUnit]
   rw [seminorm_eq_eLpNorm_toReal]
   exact ENNReal.toReal_mono hfℓ.ne (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl))
 
 lemma seminormUnit_eLpNorm_ne_top (f : LocLp E p T) (t : T) :
-    eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+    eLpNorm (f.val : T → E) (ENNReal.ofReal p)
       ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))) ≠ ∞ := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨one_le_ofReal_p⟩
   have hℓ : 0 < |TimeAxis.toReal t| + 1 := by positivity
@@ -708,19 +714,19 @@ lemma seminormUnit_eLpNorm_ne_top (f : LocLp E p T) (t : T) :
     have := le_abs_self (TimeAxis.toReal t)
     constructor <;> linarith
   exact (lt_of_le_of_lt (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl))
-    (f.2 _ hℓ)).ne
+    (f.property _ hℓ)).ne
 
 lemma seminormUnit_add_le (f g : LocLp E p T) (t : T) :
     seminormUnit (f + g) t ≤ seminormUnit f t + seminormUnit g t := by
-  have hcoe : ((f + g).1 : T → E) =ᵐ[TimeAxis.measure T] (f.1 : T → E) + (g.1 : T → E) :=
-    AEEqFun.coeFn_add f.1 g.1
+  have hcoe : ((f + g).val : T → E) =ᵐ[TimeAxis.measure T] (f.val : T → E) + (g.val : T → E) :=
+    AEEqFun.coeFn_add f.val g.val
   dsimp only [seminormUnit]
   rw [eLpNorm_congr_ae (ae_restrict_of_ae hcoe)]
-  have htri : eLpNorm ((f.1 : T → E) + (g.1 : T → E)) (ENNReal.ofReal p)
+  have htri : eLpNorm ((f.val : T → E) + (g.val : T → E)) (ENNReal.ofReal p)
       ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))) ≤
-      eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+      eLpNorm (f.val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))) +
-      eLpNorm (g.1 : T → E) (ENNReal.ofReal p)
+      eLpNorm (g.val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))) :=
     eLpNorm_add_le one_le_ofReal_p
   exact (ENNReal.toReal_mono
@@ -744,9 +750,9 @@ theorem seminormUnit_translate (f : LocLp E p T) (h t : T) :
   dsimp only [seminormUnit]
   congr 1
   rw [eLpNorm_congr_ae (ae_restrict_of_ae (coeFn_translate h f))]
-  have hmap : eLpNorm (fun s : T ↦ (f.1 : T → E) (s + h)) (ENNReal.ofReal p)
+  have hmap : eLpNorm (fun s : T ↦ (f.val : T → E) (s + h)) (ENNReal.ofReal p)
       ((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))) =
-      eLpNorm (f.1 : T → E) (ENNReal.ofReal p)
+      eLpNorm (f.val : T → E) (ENNReal.ofReal p)
         (((TimeAxis.measure T).restrict (Icc t (t + TimeAxis.one T))).map (· + h)) := by
     symm
     exact eLpNorm_map_measure
@@ -761,7 +767,7 @@ private lemma exists_fin_Icc_cover_box (ℓ : ℝ) :
   set N : ℕ := ⌈ℓ⌉₊ + 1
   have hℓN : ℓ ≤ (N : ℝ) := (Nat.le_ceil ℓ).trans (by exact_mod_cast Nat.le_succ _)
   rcases TimeAxis.twoSided_or_nonneg (T := T) with h2 | hpos
-  · refine ⟨2 * N + 1, fun i ↦ Classical.choose (h2 ((i.1 : ℝ) - (N : ℝ))), fun t ht ↦ ?_⟩
+  · refine ⟨2 * N + 1, fun i ↦ Classical.choose (h2 ((i.val : ℝ) - (N : ℝ))), fun t ht ↦ ?_⟩
     rw [TimeAxis.mem_box, abs_le] at ht
     set k : ℤ := ⌊TimeAxis.toReal t⌋
     have hk_le : (k : ℝ) ≤ TimeAxis.toReal t := Int.floor_le _
@@ -782,7 +788,7 @@ private lemma exists_fin_Icc_cover_box (ℓ : ℝ) :
       have : (m : ℝ) = (k : ℝ) + (N : ℝ) := by exact_mod_cast hm_cast
       linarith
     have htk : TimeAxis.toReal
-        (Classical.choose (h2 (((⟨m, hm_lt⟩ : Fin (2 * N + 1)).1 : ℝ) - (N : ℝ)))) = (k : ℝ) := by
+        (Classical.choose (h2 (((⟨m, hm_lt⟩ : Fin (2 * N + 1)).val : ℝ) - (N : ℝ)))) = (k : ℝ) := by
       rw [Classical.choose_spec (h2 _)]
       exact hm_real
     refine ⟨TimeAxis.toReal_le_toReal.mp (by rw [htk]; exact hk_le),
@@ -790,7 +796,7 @@ private lemma exists_fin_Icc_cover_box (ℓ : ℝ) :
     rw [TimeAxis.toReal_add, htk, TimeAxis.toReal_one]
     exact hlt_k1.le
   · refine ⟨N + 1,
-      fun i ↦ Classical.choose (TimeAxis.surj_nonneg (T := T) (i.1 : ℝ) (Nat.cast_nonneg i.1)),
+      fun i ↦ Classical.choose (TimeAxis.surj_nonneg (T := T) (i.val : ℝ) (Nat.cast_nonneg i.val)),
       fun t ht ↦ ?_⟩
     rw [TimeAxis.mem_box, abs_le] at ht
     set k : ℕ := ⌊TimeAxis.toReal t⌋₊
@@ -801,7 +807,7 @@ private lemma exists_fin_Icc_cover_box (ℓ : ℝ) :
       exact_mod_cast this
     refine mem_iUnion.mpr ⟨⟨k, hk_lt⟩, ?_⟩
     have htk : TimeAxis.toReal
-        (Classical.choose (TimeAxis.surj_nonneg (T := T) (((⟨k, hk_lt⟩ : Fin (N + 1)).1 : ℝ))
+        (Classical.choose (TimeAxis.surj_nonneg (T := T) (((⟨k, hk_lt⟩ : Fin (N + 1)).val : ℝ))
           (Nat.cast_nonneg _))) = (k : ℝ) :=
       Classical.choose_spec (TimeAxis.surj_nonneg (T := T) (k : ℝ) (Nat.cast_nonneg k))
     refine ⟨TimeAxis.toReal_le_toReal.mp (by rw [htk]; exact hk_le),
@@ -871,13 +877,13 @@ theorem tendsto_seminorm_iff_forall_tendsto_seminormUnit {ι : Type*} {l : Filte
     refine squeeze_zero (fun i ↦ seminorm_nonneg ℓ hℓ (u i)) (fun i ↦ ?_) hsum_lim
     dsimp only [seminormUnit]
     rw [seminorm_eq_eLpNorm_toReal]
-    have hle_enn : eLpNorm ((u i).1 : T → E) (ENNReal.ofReal p)
+    have hle_enn : eLpNorm ((u i).val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)) ≤
-        ∑ k : Fin n, eLpNorm ((u i).1 : T → E) (ENNReal.ofReal p)
+        ∑ k : Fin n, eLpNorm ((u i).val : T → E) (ENNReal.ofReal p)
           ((TimeAxis.measure T).restrict (Icc (pts k) (pts k + TimeAxis.one T))) :=
       (eLpNorm_mono_measure _ (Measure.restrict_mono hcov le_rfl)).trans
         (eLpNorm_restrict_iUnion_fin_le n _ _)
-    have hfin : ∀ k ∈ (Finset.univ : Finset (Fin n)), eLpNorm ((u i).1 : T → E) (ENNReal.ofReal p)
+    have hfin : ∀ k ∈ (Finset.univ : Finset (Fin n)), eLpNorm ((u i).val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (Icc (pts k) (pts k + TimeAxis.one T))) ≠ ∞ :=
       fun k _ ↦ seminormUnit_eLpNorm_ne_top (u i) (pts k)
     exact (ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr hfin) hle_enn).trans_eq
@@ -889,19 +895,19 @@ def IsStepanovBounded (f : LocLp E p T) : Prop :=
   BddAbove (range (seminormUnit f))
 
 noncomputable instance instSMulReal [NormedSpace ℝ E] : SMul ℝ (LocLp E p T) where
-  smul c f := ⟨c • f.1, by
-    change c • f.1 ∈ (LocLp E p T).carrier
+  smul c f := ⟨c • f.val, by
+    change c • f.val ∈ (LocLp E p T).carrier
     rw [mem_ofPred_eq]
     intro ℓ hℓ
-    rw [eLpNorm_congr_ae (ae_restrict_of_ae (AEEqFun.coeFn_smul c f.1))]
-    have hsmul : ((c • (f.1 : T → E))) = fun t ↦ c • (f.1 : T → E) t := rfl
+    rw [eLpNorm_congr_ae (ae_restrict_of_ae (AEEqFun.coeFn_smul c f.val))]
+    have hsmul : ((c • (f.val : T → E))) = fun t ↦ c • (f.val : T → E) t := rfl
     rw [eLpNorm_const_smul]
-    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (f.2 ℓ hℓ)⟩
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (f.property ℓ hℓ)⟩
 
 omit [Fact (1 ≤ p)] in
 lemma coeFn_smul [NormedSpace ℝ E] (c : ℝ) (f : LocLp E p T) :
-    ((c • f).1 : T → E) =ᵐ[TimeAxis.measure T] fun t ↦ c • (f.1 : T → E) t :=
-  AEEqFun.coeFn_smul c f.1
+    ((c • f).val : T → E) =ᵐ[TimeAxis.measure T] fun t ↦ c • (f.val : T → E) t :=
+  AEEqFun.coeFn_smul c f.val
 
 end StepanovSeminorm
 
@@ -942,44 +948,45 @@ variable {E : Type*} [NormedAddCommGroup E] {p : ℝ} [Fact (1 ≤ p)] {T : Type
 
 /-- The Stepanov $S^p$ norm $\|f\|_{S^p} = \sup_{t \in T} \|f\|_{L^p([t, t+1])}$. -/
 noncomputable def stepanovNorm (f : StepanovBounded E p T) : ℝ :=
-  sSup (range (LocLp.seminormUnit f.1))
+  sSup (range (LocLp.seminormUnit f.val))
 
 lemma seminormUnit_le_stepanovNorm (f : StepanovBounded E p T) (t : T) :
-    LocLp.seminormUnit f.1 t ≤ stepanovNorm f :=
-  le_csSup f.2 (mem_range_self t)
+    LocLp.seminormUnit f.val t ≤ stepanovNorm f :=
+  le_csSup f.property (mem_range_self t)
 
 lemma stepanovNorm_nonneg (f : StepanovBounded E p T) :
     0 ≤ stepanovNorm f :=
-  (LocLp.seminormUnit_nonneg f.1 0).trans (seminormUnit_le_stepanovNorm f 0)
+  (LocLp.seminormUnit_nonneg f.val 0).trans (seminormUnit_le_stepanovNorm f 0)
 
 lemma stepanovNorm_eq_zero_iff (f : StepanovBounded E p T) :
     stepanovNorm f = 0 ↔ f = 0 := by
   have hT : Nonempty T := ⟨0⟩
   refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
-  · have hunit0 : ∀ t : T, LocLp.seminormUnit f.1 t = 0 := fun t ↦
+  · have hunit0 : ∀ t : T, LocLp.seminormUnit f.val t = 0 := fun t ↦
       le_antisymm ((seminormUnit_le_stepanovNorm f t).trans_eq h0)
-        (LocLp.seminormUnit_nonneg f.1 t)
-    have hsem0 : ∀ (ℓ : ℝ) (hℓ : 0 < ℓ), LocLp.seminorm ℓ hℓ f.1 = 0 := by
+        (LocLp.seminormUnit_nonneg f.val t)
+    have hsem0 : ∀ (ℓ : ℝ) (hℓ : 0 < ℓ), LocLp.seminorm ℓ hℓ f.val = 0 := by
       intro ℓ hℓ
       obtain ⟨n, pts, hcov⟩ := LocLp.exists_fin_Icc_cover_box (T := T) ℓ
-      have hle : LocLp.seminorm ℓ hℓ f.1 ≤ ∑ k : Fin n, LocLp.seminormUnit f.1 (pts k) := by
+      have hle : LocLp.seminorm ℓ hℓ f.val ≤ ∑ k : Fin n, LocLp.seminormUnit f.val (pts k) := by
         have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨LocLp.one_le_ofReal_p⟩
         dsimp only [LocLp.seminormUnit]
         rw [LocLp.seminorm_eq_eLpNorm_toReal]
-        have hle_enn := (eLpNorm_mono_measure (f.1.1 : T → E)
+        have hle_enn := (eLpNorm_mono_measure (f.val.val : T → E)
           (Measure.restrict_mono hcov le_rfl)).trans
           (LocLp.eLpNorm_restrict_iUnion_fin_le (p := p) n _ _)
-        have hfin : ∀ k ∈ (Finset.univ : Finset (Fin n)), eLpNorm (f.1.1 : T → E) (ENNReal.ofReal p)
-            ((TimeAxis.measure T).restrict (Icc (pts k) (pts k + TimeAxis.one T))) ≠ ∞ :=
-          fun k _ ↦ LocLp.seminormUnit_eLpNorm_ne_top f.1 (pts k)
+        have hfin : ∀ k ∈ (Finset.univ : Finset (Fin n)),
+            eLpNorm (f.val.val : T → E) (ENNReal.ofReal p)
+              ((TimeAxis.measure T).restrict (Icc (pts k) (pts k + TimeAxis.one T))) ≠ ∞ :=
+          fun k _ ↦ LocLp.seminormUnit_eLpNorm_ne_top f.val (pts k)
         exact (ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr hfin) hle_enn).trans_eq
           (ENNReal.toReal_sum hfin)
-      refine le_antisymm ?_ (LocLp.seminorm_nonneg ℓ hℓ f.1)
+      refine le_antisymm ?_ (LocLp.seminorm_nonneg ℓ hℓ f.val)
       simpa [hunit0] using hle
     ext1
     exact LocLp.eq_of_frechetDist_eq_zero (le_antisymm
       (ciSup_le fun n ↦ by simp [hsem0 (n + 1 : ℝ) (by positivity)])
-      (LocLp.frechetDist_nonneg f.1 0))
+      (LocLp.frechetDist_nonneg f.val 0))
   · subst h0
     have hfn : LocLp.seminormUnit (0 : LocLp E p T) = fun _ : T ↦ 0 :=
       funext LocLp.seminormUnit_zero
@@ -989,13 +996,13 @@ lemma stepanovNorm_add_le (f g : StepanovBounded E p T) :
     stepanovNorm (f + g) ≤ stepanovNorm f + stepanovNorm g := by
   refine csSup_le (range_nonempty _) ?_
   rintro _ ⟨t, rfl⟩
-  exact (LocLp.seminormUnit_add_le f.1 g.1 t).trans
+  exact (LocLp.seminormUnit_add_le f.val g.val t).trans
     (add_le_add (seminormUnit_le_stepanovNorm f t) (seminormUnit_le_stepanovNorm g t))
 
 lemma stepanovNorm_neg (f : StepanovBounded E p T) :
     stepanovNorm (-f) = stepanovNorm f := by
-  have hfn : LocLp.seminormUnit (-f.1) = LocLp.seminormUnit f.1 :=
-    funext (LocLp.seminormUnit_neg f.1)
+  have hfn : LocLp.seminormUnit (-f.val) = LocLp.seminormUnit f.val :=
+    funext (LocLp.seminormUnit_neg f.val)
   simp only [stepanovNorm, AddSubgroup.coe_neg, hfn]
 
 noncomputable instance instNormedAddCommGroup :
@@ -1064,7 +1071,7 @@ noncomputable def toLocLp (p : ℝ) [Fact (1 ≤ p)] (φ : C(T, E)) : LocLp E p 
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) (TimeAxis.measure_box_lt_top ℓ).ne⟩
 
 lemma coeFn_toLocLp (p : ℝ) [Fact (1 ≤ p)] (φ : C(T, E)) :
-    ((toLocLp p φ).1 : T → E) =ᵐ[TimeAxis.measure T] φ :=
+    ((toLocLp p φ).val : T → E) =ᵐ[TimeAxis.measure T] φ :=
   AEEqFun.coeFn_mk φ (aestronglyMeasurable_continuousMap φ)
 
 lemma toLocLp_injective (p : ℝ) [Fact (1 ≤ p)] :
@@ -1121,10 +1128,10 @@ lemma toLocLp_add (p : ℝ) [Fact (1 ≤ p)] (φ ψ : C(T, E)) :
     toLocLp p (φ + ψ) = toLocLp p φ + toLocLp p ψ := by
   ext1
   refine AEEqFun.ext ?_
-  filter_upwards [coeFn_toLocLp p (φ + ψ), AEEqFun.coeFn_add (toLocLp p φ).1 (toLocLp p ψ).1,
+  filter_upwards [coeFn_toLocLp p (φ + ψ), AEEqFun.coeFn_add (toLocLp p φ).val (toLocLp p ψ).val,
     coeFn_toLocLp p φ, coeFn_toLocLp p ψ] with t h1 h2 h3 h4
   rw [h1]
-  change (φ + ψ) t = ((toLocLp p φ).1 + (toLocLp p ψ).1 : T →ₘ[TimeAxis.measure T] E) t
+  change (φ + ψ) t = ((toLocLp p φ).val + (toLocLp p ψ).val : T →ₘ[TimeAxis.measure T] E) t
   rw [h2, Pi.add_apply, h3, h4]
   rfl
 
@@ -1132,10 +1139,10 @@ lemma toLocLp_neg (p : ℝ) [Fact (1 ≤ p)] (φ : C(T, E)) :
     toLocLp p (-φ) = -toLocLp p φ := by
   ext1
   refine AEEqFun.ext ?_
-  filter_upwards [coeFn_toLocLp p (-φ), AEEqFun.coeFn_neg (toLocLp p φ).1,
+  filter_upwards [coeFn_toLocLp p (-φ), AEEqFun.coeFn_neg (toLocLp p φ).val,
     coeFn_toLocLp p φ] with t h1 h2 h3
   rw [h1]
-  change (-φ) t = (-(toLocLp p φ).1 : T →ₘ[TimeAxis.measure T] E) t
+  change (-φ) t = (-(toLocLp p φ).val : T →ₘ[TimeAxis.measure T] E) t
   rw [h2, Pi.neg_apply, h3]
   rfl
 
@@ -1158,7 +1165,7 @@ lemma translate_toLocLp (p : ℝ) [Fact (1 ≤ p)] (h : T) (φ : C(T, E)) :
   ext1
   refine AEEqFun.ext ?_
   have hqmp := TimeAxis.quasiMeasurePreserving_add_right (T := T) h
-  have hcomp : ∀ᵐ t ∂(TimeAxis.measure T), ((toLocLp p φ).1 : T → E) (t + h) = φ (t + h) :=
+  have hcomp : ∀ᵐ t ∂(TimeAxis.measure T), ((toLocLp p φ).val : T → E) (t + h) = φ (t + h) :=
     hqmp.ae (coeFn_toLocLp p φ)
   filter_upwards [LocLp.coeFn_translate h (toLocLp p φ), hcomp,
     coeFn_toLocLp p (φ.comp ⟨(· + h), continuous_id.add continuous_const⟩)] with t h1 h2 h3
@@ -1213,12 +1220,12 @@ theorem continuous_toLocLp (p : ℝ) [Fact (1 ≤ p)] :
     rw [← dist_eq_norm]
     exact (dist_triangle_right (ψ x) (φ x) (φ t)).trans (by linarith)
   have hae : ∀ᵐ x ∂((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)),
-      ‖((toLocLp p ψ - toLocLp p φ).1 : T → E) x‖ ≤ 2 * δ := by
+      ‖((toLocLp p ψ - toLocLp p φ).val : T → E) x‖ ≤ 2 * δ := by
     rw [ae_restrict_iff' (TimeAxis.measurableSet_box ℓ)]
     filter_upwards [coeFn_toLocLp p ψ, coeFn_toLocLp p φ,
-      AEEqFun.coeFn_sub (toLocLp p ψ).1 (toLocLp p φ).1] with x h1 h2 h3
+      AEEqFun.coeFn_sub (toLocLp p ψ).val (toLocLp p φ).val] with x h1 h2 h3
     intro hx
-    change ‖((toLocLp p ψ).1 - (toLocLp p φ).1 : T →ₘ[TimeAxis.measure T] E) x‖ ≤ 2 * δ
+    change ‖((toLocLp p ψ).val - (toLocLp p φ).val : T →ₘ[TimeAxis.measure T] E) x‖ ≤ 2 * δ
     rw [h3, Pi.sub_apply, h1, h2]
     exact hpt x hx
   have hsem_le : LocLp.seminorm ℓ hℓ (toLocLp p ψ - toLocLp p φ) ≤
@@ -1227,15 +1234,15 @@ theorem continuous_toLocLp (p : ℝ) [Fact (1 ≤ p)] :
     have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp_pos).ne'
     have hptop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
     have h1 := eLpNorm_mono_ae
-      (f := ((toLocLp p ψ - toLocLp p φ).1 : T → E))
+      (f := ((toLocLp p ψ - toLocLp p φ).val : T → E))
       (g := fun _ : T ↦ 2 * δ)
       (μ := (TimeAxis.measure T).restrict (TimeAxis.box T ℓ))
       (p := ENNReal.ofReal p)
-      (toLocLp p ψ - toLocLp p φ).1.aestronglyMeasurable.restrict
+      (toLocLp p ψ - toLocLp p φ).val.aestronglyMeasurable.restrict
       (hae.mono fun x hx ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
         exact hx)
-    have h1' : eLpNorm ((toLocLp p ψ - toLocLp p φ).1 : T → E) (ENNReal.ofReal p)
+    have h1' : eLpNorm ((toLocLp p ψ - toLocLp p φ).val : T → E) (ENNReal.ofReal p)
         ((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)) ≤
         ENNReal.ofReal (2 * δ) *
           (((TimeAxis.measure T).restrict (TimeAxis.box T ℓ)) univ) ^ (1 / p) := by

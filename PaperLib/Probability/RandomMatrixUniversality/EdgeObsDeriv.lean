@@ -354,13 +354,13 @@ theorem contDiff_edgeSmoothObs_line {N k : ℕ} (x : UpperTri N → ℝ) (p : Up
   have hfun : (fun t : ℝ ↦ edgeSmoothObs a b η (Function.update x p t)) =
       fun t ↦ ∏ r : Fin k, chiCutoff r.val
         (edgeCountSmooth (symmMatrixOfUpper N (Function.update x p 0) +
-          t • Matrix.symmElementary p.1.1 p.1.2) (a r) b η) :=
+          t • Matrix.symmElementary p.val.1 p.val.2) (a r) b η) :=
     funext fun t ↦ by rw [edgeSmoothObs_def, edgeObs_def, symmMatrixOfUpper_update_eq]
   rw [hfun]
   refine contDiff_finset_prod_real Finset.univ _ fun r _ ↦ (contDiff_chiCutoff r.val).comp ?_
   exact contDiff_edgeCountSmooth_perturbed
     (isHermitian_symmMatrixOfUpper N (Function.update x p 0))
-    (Matrix.isHermitian_symmElementary p.1.1 p.1.2) hη
+    (Matrix.isHermitian_symmElementary p.val.1 p.val.2) hη
 
 /-- Coordinate line of `edgeObsPartial k r` along `Function.update x p t` is `C^∞`. -/
 theorem contDiff_edgeObsPartial_line {N k : ℕ} (x : UpperTri N → ℝ) (p : UpperTri N) (r : Fin k)
@@ -371,10 +371,10 @@ theorem contDiff_edgeObsPartial_line {N k : ℕ} (x : UpperTri N → ℝ) (p : U
         (fun q ↦ edgeCountSmooth (symmMatrixOfUpper N (Function.update x p t)) (a q) b η)) =
       fun t ↦ deriv (chiCutoff r.val)
           (edgeCountSmooth (symmMatrixOfUpper N (Function.update x p 0) +
-            t • Matrix.symmElementary p.1.1 p.1.2) (a r) b η) *
+            t • Matrix.symmElementary p.val.1 p.val.2) (a r) b η) *
         ∏ q ∈ Finset.univ.erase r, chiCutoff q.val
           (edgeCountSmooth (symmMatrixOfUpper N (Function.update x p 0) +
-            t • Matrix.symmElementary p.1.1 p.1.2) (a q) b η) := by
+            t • Matrix.symmElementary p.val.1 p.val.2) (a q) b η) := by
     funext t
     rw [edgeObsPartial_def]
     congr 1
@@ -383,10 +383,10 @@ theorem contDiff_edgeObsPartial_line {N k : ℕ} (x : UpperTri N → ℝ) (p : U
   rw [hfun]
   have hcd_h : ∀ q : Fin k, ContDiff ℝ ∞ (fun t : ℝ ↦ edgeCountSmooth
       (symmMatrixOfUpper N (Function.update x p 0) +
-        t • Matrix.symmElementary p.1.1 p.1.2) (a q) b η) := fun q ↦
+        t • Matrix.symmElementary p.val.1 p.val.2) (a q) b η) := fun q ↦
     contDiff_edgeCountSmooth_perturbed
       (isHermitian_symmMatrixOfUpper N (Function.update x p 0))
-      (Matrix.isHermitian_symmElementary p.1.1 p.1.2) hη
+      (Matrix.isHermitian_symmElementary p.val.1 p.val.2) hη
   have hcd_d : ContDiff ℝ ∞ (deriv (chiCutoff r.val)) :=
     (contDiff_infty_iff_deriv.mp (contDiff_chiCutoff r.val)).2
   exact (hcd_d.comp (hcd_h r)).mul
@@ -432,12 +432,12 @@ theorem hasDerivAt_edgeSmoothObs_trig {N k : ℕ} (x y : UpperTri N → ℝ)
         have heq : (fun s : ℝ ↦ edgeCountSmooth
             (symmMatrixOfUpper N (Function.update (Z θ) p s)) (a r) b η) =
           fun s ↦ edgeCountSmooth (symmMatrixOfUpper N (Function.update (Z θ) p 0) +
-            s • Matrix.symmElementary p.1.1 p.1.2) (a r) b η :=
+            s • Matrix.symmElementary p.val.1 p.val.2) (a r) b η :=
           funext fun s ↦ by rw [symmMatrixOfUpper_update_eq]
         rw [heq]
         exact contDiff_edgeCountSmooth_perturbed
           (isHermitian_symmMatrixOfUpper N (Function.update (Z θ) p 0))
-          (Matrix.isHermitian_symmElementary p.1.1 p.1.2) hη
+          (Matrix.isHermitian_symmElementary p.val.1 p.val.2) hη
       exact (hcd.differentiable (by simp) (Z θ p)).hasDerivAt
     have hd := (hasDerivAt_edgeObs_comp hdh).deriv
     simpa only [Function.update_eq_self] using hd

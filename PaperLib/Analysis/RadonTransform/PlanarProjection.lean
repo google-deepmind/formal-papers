@@ -33,6 +33,11 @@ operators, their linearity, antipodal symmetry, radial invariance, and parity pr
   `MeasureTheory.fourier_projection_slice_tensor`,
   `MeasureTheory.fourier_projection_slice_full_tensor`: antipodal symmetry, radial Abel reduction,
   and 1D/2D cosine Fourier projection-slice duality
+
+## References
+
+* Rahul Bhardwaj, *Tensor tomography for a set of generalized V-line transforms in
+  $\mathbb{R}^2$*, arXiv:2502.05128 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

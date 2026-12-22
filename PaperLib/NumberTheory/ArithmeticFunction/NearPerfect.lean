@@ -933,7 +933,7 @@ theorem two_pow_mul_odd_prime_pow_inj_iff (hp : p.Prime) (hp2 : p ≠ 2) {a₁ b
   have hfac (q a b : ℕ) : (2 ^ a * p ^ b).factorization q =
       (Finsupp.single 2 a) q + (Finsupp.single p b) q := by
     rw [Nat.factorization_mul (pow_ne_zero a (by decide)) (pow_ne_zero b hp.ne_zero),
-      Finsupp.add_apply, prime_two.factorization_pow, hp.factorization_pow]
+      add_apply, prime_two.factorization_pow, hp.factorization_pow]
   have h2 := congr_arg (fun x ↦ x.factorization 2) h
   have hp' := congr_arg (fun x ↦ x.factorization p) h
   simp only [hfac, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hp2.symm,

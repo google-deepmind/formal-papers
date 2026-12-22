@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -8,7 +10,11 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Sherman–Morrison–Woodbury Matrix Inversion and Positive-Definite Capacitance Theory
@@ -356,16 +362,6 @@ section HuaCommRing
 
 variable {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
-/-- Difference of inverses identity `B⁻¹ - A⁻¹ = B⁻¹ * (A - B) * A⁻¹` over a commutative ring. -/
-theorem inv_sub_inv_eq_inv_mul_sub_mul_inv {A B : Matrix n n R} (hA : IsUnit A) (hB : IsUnit B) :
-    B⁻¹ - A⁻¹ = B⁻¹ * (A - B) * A⁻¹ := by
-  have hAdet := (isUnit_iff_isUnit_det A).mp hA
-  have hBdet := (isUnit_iff_isUnit_det B).mp hB
-  calc B⁻¹ - A⁻¹
-      = B⁻¹ * (A * A⁻¹) - (B⁻¹ * B) * A⁻¹ := by
-        rw [mul_nonsing_inv A hAdet, nonsing_inv_mul B hBdet, Matrix.mul_one, Matrix.one_mul]
-    _ = B⁻¹ * (A - B) * A⁻¹ := by simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-
 /-- Difference of inverses identity `B⁻¹ - A⁻¹ = A⁻¹ * (A - B) * B⁻¹` over a commutative ring. -/
 theorem inv_sub_inv_eq_inv_mul_sub_mul_inv' {A B : Matrix n n R} (hA : IsUnit A)
     (hB : IsUnit B) :
@@ -381,7 +377,7 @@ theorem inv_sub_inv_eq_inv_mul_sub_mul_inv' {A B : Matrix n n R} (hA : IsUnit A)
 if and only if `A - B` is invertible. -/
 theorem isUnit_inv_sub_inv_iff {A B : Matrix n n R} (hA : IsUnit A) (hB : IsUnit B) :
     IsUnit (B⁻¹ - A⁻¹) ↔ IsUnit (A - B) := by
-  rw [inv_sub_inv_eq_inv_mul_sub_mul_inv hA hB]
+  rw [Matrix.inv_sub_inv (iff_of_true hB hA)]
   have hBinv : IsUnit B⁻¹ := isUnit_nonsing_inv_iff.mpr hB
   have hAinv : IsUnit A⁻¹ := isUnit_nonsing_inv_iff.mpr hA
   refine ⟨fun h ↦ ?_, fun h ↦ (hBinv.mul h).mul hAinv⟩
@@ -582,15 +578,14 @@ end FieldScaled
 
 section ShermanMorrison
 
-/-- **Rank-one Matrix Determinant Lemma** over a commutative ring `R`:
-`(A + vecMulVec u v).det = A.det * (1 + v ⬝ᵥ (A⁻¹ *ᵥ u))`. -/
-theorem det_add_vecMulVec {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+/-- **Factored rank-one Matrix Determinant Lemma** over a commutative ring `R`:
+for invertible `A`, `(A + vecMulVec u v).det = A.det * (1 + v ⬝ᵥ (A⁻¹ *ᵥ u))`. -/
+theorem det_add_vecMulVec_eq_mul {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     {A : Matrix n n R} (hA : IsUnit A) (u v : n → R) :
     (A + vecMulVec u v).det = A.det * (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) := by
-  rw [vecMulVec_eq Unit, det_add_replicateCol_mul_replicateRow ((isUnit_iff_isUnit_det A).mp hA)]
-  congr 1
-  rw [Matrix.mul_assoc, ← replicateCol_mulVec, replicateRow_mul_replicateCol, det_unique]
-  simp
+  have hdet := (isUnit_iff_isUnit_det A).mp hA
+  rw [det_add_vecMulVec, nonsing_inv_apply A hdet, smul_mulVec, dotProduct_smul, smul_eq_mul,
+    mul_add, mul_one, ← mul_assoc, hdet.mul_val_inv, one_mul]
 
 /-- **Sherman–Morrison formula** over a commutative ring `R`, given `IsUnit (A + vecMulVec u v)`
 (complementing `Matrix.inv_add_vecMulVec`). -/

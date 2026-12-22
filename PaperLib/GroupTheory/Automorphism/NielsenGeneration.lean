@@ -677,9 +677,9 @@ theorem geometricWhiteheadSubgroup_eq_top {g : ℕ} (hg : 2 ≤ g) :
         have heq_pow := φ.symm.injective
           ((hzpow j₁).symm.trans ((congrArg of heq).trans (hzpow j₂)))
         by_contra hne
-        have hexp := congrArg (expSum j₁) heq_pow
-        simp only [expSum_zpow, expSum_of_self, expSum_of_ne (Ne.symm hne), mul_one, mul_zero]
-          at hexp
+        have hexp := congrArg (fun y ↦ (expSum y).toAdd j₁) heq_pow
+        simp only [_root_.map_zpow, toAdd_zpow, Pi.smul_apply, smul_eq_mul, expSum_of, toAdd_ofAdd,
+          Pi.single_eq_same, Pi.single_eq_of_ne hne, mul_one, mul_zero] at hexp
         cases h : (sf j₁).2 <;> simp [h] at hexp
       let τf : Equiv.Perm (Fin g) :=
         Equiv.ofBijective (fun j ↦ (sf j).1) ⟨hsf_inj, Finite.surjective_of_injective hsf_inj⟩
@@ -734,19 +734,25 @@ theorem not_exists_isGeometricWhiteheadCut_fin_one :
     ¬ ∃ (A : Finset (Fin 1 × Bool)) (a : Fin 1 × Bool), IsGeometricWhiteheadCut A a :=
   fun ⟨A, a, ha⟩ ↦ not_isGeometricWhiteheadCut_of_le_one le_rfl A a ha
 
-private lemma eq_of_zero_zpow_expSum_fin_one (x : FreeGroup (Fin 1)) : x = of 0 ^ expSum 0 x := by
+private lemma eq_of_zero_zpow_expSum_fin_one (x : FreeGroup (Fin 1)) :
+    x = of 0 ^ (expSum x).toAdd 0 := by
   induction x using FreeGroup.induction_on with
-  | one => simp | of i | inv_of i _ => rw [Subsingleton.elim i 0]; simp
-  | mul u v ihu ihv => rw [expSum_mul, zpow_add]; exact congrArg₂ (· * ·) ihu ihv
+  | one => simp
+  | of i => rw [Subsingleton.elim i 0]; simp [expSum_of]
+  | inv_of i _ => rw [Subsingleton.elim i 0]; simp [expSum_of]
+  | mul u v ihu ihv =>
+    rw [_root_.map_mul, toAdd_mul, Pi.add_apply, zpow_add]
+    exact congrArg₂ (· * ·) ihu ihv
 
 /-- Every automorphism of `FreeGroup (Fin 1)` is a signed-permutation automorphism
 `signedPermAut (Equiv.refl (Fin 1)) (fun _ ↦ b)` for some `b : Bool`. -/
 theorem exists_signedPermAut_fin_one (Φ : MulAut (FreeGroup (Fin 1))) :
     ∃ b : Bool, Φ = signedPermAut (Equiv.refl (Fin 1)) (fun _ ↦ b) := by
-  have h1 : expSum 0 (Φ.toMonoidHom (Φ.symm (of 0))) = 1 := by
-    change expSum 0 (Φ (Φ.symm (of 0))) = 1; rw [MulEquiv.apply_symm_apply, expSum_of_self]
+  have h1 : (expSum (Φ.toMonoidHom (Φ.symm (of 0)))).toAdd 0 = 1 := by
+    change (expSum (Φ (Φ.symm (of 0)))).toAdd 0 = 1
+    rw [MulEquiv.apply_symm_apply, expSum_of, toAdd_ofAdd, Pi.single_eq_same]
   rw [expSum_map_end, Fin.sum_univ_one] at h1
-  change expSum 0 (Φ (of 0)) * expSum 0 (Φ.symm (of 0)) = 1 at h1
+  change (expSum (Φ (of 0))).toAdd 0 * (expSum (Φ.symm (of 0))).toAdd 0 = 1 at h1
   rcases Int.eq_one_or_neg_one_of_mul_eq_one h1 with hm | hm
   · exact ⟨true, mulAut_ext_of fun i ↦ by
       rw [Subsingleton.elim i 0, eq_of_zero_zpow_expSum_fin_one (Φ (of 0)), hm, zpow_one,
@@ -775,8 +781,9 @@ theorem closure_isGeometricWhiteheadCut_fin_one_eq_bot :
 `MulAut (FreeGroup (Fin 1))` is nontrivial whereas geometric Whitehead cuts alone generate `⊥`. -/
 theorem generatorInversion_fin_one_ne_one :
     (TauCeti.FreeGroup.generatorInversion : MulAut (FreeGroup (Fin 1))) ≠ 1 := fun h ↦ by
-  have hexp := congrArg (expSum (0 : Fin 1)) (DFunLike.congr_fun h (of (0 : Fin 1)))
-  simp at hexp
+  have hexp := congrArg (fun y ↦ (expSum y).toAdd (0 : Fin 1))
+    (DFunLike.congr_fun h (of (0 : Fin 1)))
+  simp [TauCeti.FreeGroup.generatorInversion_of, expSum_of] at hexp
 
 /-- In rank $g = 2$, signed-permutation automorphisms alone do not generate
 `MulAut (FreeGroup (Fin 2))`: `TauCeti.FreeGroup.nielsenMul 0 1 _ 1` lies outside their closure. -/

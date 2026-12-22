@@ -152,20 +152,20 @@ theorem nonempty_iInter_closedCompactCylinders {ι : Type*} {α : ι → Type*}
     rw [Finset.set_biInter_singleton, hD_eq n] at hz
     exact ⟨(I n).restrict z, hz⟩
   let U : Set ι := ⋃ n, (I n : Set ι)
-  let n_of (u : U) : ℕ := Nat.find (Set.mem_iUnion.mp u.2)
-  have hu_mem (u : U) : u.1 ∈ I (n_of u) := Nat.find_spec (Set.mem_iUnion.mp u.2)
-  have hn_of_le (u : U) {n : ℕ} (hn : u.1 ∈ I n) : n_of u ≤ n := Nat.find_min' _ hn
-  let idx (u : U) : I (n_of u) := ⟨u.1, hu_mem u⟩
-  let Ku (u : U) : Set (α u.1) := (fun y : ∀ i : I (n_of u), α i ↦ y (idx u)) '' K (n_of u)
+  let n_of (u : U) : ℕ := Nat.find (Set.mem_iUnion.mp u.property)
+  have hu_mem (u : U) : u.val ∈ I (n_of u) := Nat.find_spec (Set.mem_iUnion.mp u.property)
+  have hn_of_le (u : U) {n : ℕ} (hn : u.val ∈ I n) : n_of u ≤ n := Nat.find_min' _ hn
+  let idx (u : U) : I (n_of u) := ⟨u.val, hu_mem u⟩
+  let Ku (u : U) : Set (α u.val) := (fun y : ∀ i : I (n_of u), α i ↦ y (idx u)) '' K (n_of u)
   have hKu_comp (u : U) : IsCompact (Ku u) := (hK_comp (n_of u)).image (continuous_apply (idx u))
   have hKu_ne (u : U) : (Ku u).Nonempty := (hK_ne (n_of u)).image _
-  let Kprod : Set (∀ u : U, α u.1) := univ.pi Ku
+  let Kprod : Set (∀ u : U, α u.val) := univ.pi Ku
   have hKprod_comp : IsCompact Kprod := isCompact_univ_pi hKu_comp
-  let embedIdx (n : ℕ) (i : I n) : U := ⟨i.1, Set.mem_iUnion.mpr ⟨n, i.2⟩⟩
-  let proj (n : ℕ) (y : ∀ u : U, α u.1) : ∀ i : I n, α i := fun i ↦ y (embedIdx n i)
+  let embedIdx (n : ℕ) (i : I n) : U := ⟨i.val, Set.mem_iUnion.mpr ⟨n, i.property⟩⟩
+  let proj (n : ℕ) (y : ∀ u : U, α u.val) : ∀ i : I n, α i := fun i ↦ y (embedIdx n i)
   have hproj_cont (n : ℕ) : Continuous (proj n) :=
     continuous_pi fun i ↦ continuous_apply (embedIdx n i)
-  let E (n : ℕ) : Set (∀ u : U, α u.1) := proj n ⁻¹' K n
+  let E (n : ℕ) : Set (∀ u : U, α u.val) := proj n ⁻¹' K n
   have hE_closed (n : ℕ) : IsClosed (E n) := (hK_cl n).preimage (hproj_cont n)
   have hsub_fip (v : Finset ℕ) : (Kprod ∩ ⋂ n ∈ v, E n).Nonempty := by
     let N : ℕ := v.sup id
@@ -173,7 +173,7 @@ theorem nonempty_iInter_closedCompactCylinders {ι : Type*} {α : ι → Type*}
     have hz_mem {k : ℕ} (hk : k ≤ N) : (I k).restrict z ∈ K k := by
       have hzk : z ∈ D k := (Set.mem_iInter₂.mp hz) k (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))
       rwa [hD_eq k] at hzk
-    let y : ∀ u : U, α u.1 := fun u ↦ if n_of u ≤ N then z u.1 else (hKu_ne u).some
+    let y : ∀ u : U, α u.val := fun u ↦ if n_of u ≤ N then z u.val else (hKu_ne u).some
     refine ⟨y, fun u _ ↦ ?_, Set.mem_iInter₂.mpr fun n hnv ↦ ?_⟩
     · dsimp only [y]
       split_ifs with h
@@ -182,7 +182,7 @@ theorem nonempty_iInter_closedCompactCylinders {ι : Type*} {α : ι → Type*}
     · have hnN : n ≤ N := Finset.le_sup (f := id) hnv
       have hproj_eq : proj n y = (I n).restrict z := by
         ext i
-        have huN : n_of (embedIdx n i) ≤ N := (hn_of_le (embedIdx n i) i.2).trans hnN
+        have huN : n_of (embedIdx n i) ≤ N := (hn_of_le (embedIdx n i) i.property).trans hnN
         simp only [proj, y, ite_eq_left_iff.mpr fun h ↦ (h huN).elim, Finset.restrict_def,
           embedIdx]
       change proj n y ∈ K n
@@ -193,7 +193,7 @@ theorem nonempty_iInter_closedCompactCylinders {ι : Type*} {α : ι → Type*}
   rw [hD_eq n, mem_cylinder]
   have heq : (I n).restrict (fun i ↦ if hi : i ∈ U then y ⟨i, hi⟩ else x₀ i) = proj n y := by
     ext i
-    have hiU : i.1 ∈ U := Set.mem_iUnion.mpr ⟨n, i.2⟩
+    have hiU : i.val ∈ U := Set.mem_iUnion.mpr ⟨n, i.property⟩
     simp [proj, embedIdx, hiU]
   rw [heq]
   exact Set.mem_iInter.mp hyE n
@@ -223,7 +223,7 @@ theorem exists_closedCompactCylinder_sdiff_lt_of_innerRegularWRT {ι : Type*} {�
 private lemma innerRegularWRT_of_innerRegularCompactLTTop {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)]
     [∀ J, (P J).InnerRegularCompactLTTop] :
     ∀ J : Finset ι, (P J).InnerRegularWRT
       (fun K ↦ IsCompact K ∧ IsClosed K ∧ MeasurableSet K) MeasurableSet :=
@@ -238,7 +238,7 @@ measurable closed-compact cylinder. -/
 theorem exists_closedCompactCylinder_sdiff_lt_of_innerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     {P : ∀ J : Finset ι, Measure (∀ j : J, α j)} [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P)
     {s : Set (∀ i, α i)} (hs : s ∈ measurableCylinders α) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ K ∈ closedCompactCylinders α, K ∈ measurableCylinders α ∧ K ⊆ s ∧
@@ -324,7 +324,7 @@ theorem projectiveFamilyContent_tendsto_zero_of_innerRegular
     {ι : Type*} {α : ι → Type*} [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)]
     [∀ i, MeasurableSpace (α i)]
     {P : ∀ J : Finset ι, Measure (∀ j : J, α j)} [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P)
     {A : ℕ → Set (∀ i, α i)} (hA : ∀ n, A n ∈ measurableCylinders α)
     (hanti : Antitone A) (hinter : (⋂ n, A n) = ∅) :
@@ -343,7 +343,7 @@ theorem projectiveFamilyContent_iUnion_eq_tsum_of_innerRegular
     {ι : Type*} {α : ι → Type*} [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)]
     [∀ i, MeasurableSpace (α i)]
     {P : ∀ J : Finset ι, Measure (∀ j : J, α j)} [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P)
     {f : ℕ → Set (∀ i, α i)} (hf : ∀ n, f n ∈ measurableCylinders α)
     (hUf : (⋃ n, f n) ∈ measurableCylinders α) (hdisj : Pairwise (Disjoint on f)) :
@@ -357,7 +357,7 @@ theorem isSigmaSubadditive_projectiveFamilyContent_of_innerRegular
     {ι : Type*} {α : ι → Type*} [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)]
     [∀ i, MeasurableSpace (α i)]
     {P : ∀ J : Finset ι, Measure (∀ j : J, α j)} [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     (projectiveFamilyContent hP).IsSigmaSubadditive :=
   MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegularWRT hP
@@ -405,13 +405,13 @@ private theorem projectiveFamilyContent_tendsto_zero_of_isProbabilityMeasure
     let u : Set ι := ⋃ n, (I n : Set ι)
     have hu_count : Countable u := Set.countable_iUnion fun n ↦ (I n).countable_toSet
     let emb : u ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
-    let Q : ∀ J : Finset u, Measure (∀ j : J, α j.1.1) := comapProjectiveFamily emb P
+    let Q : ∀ J : Finset u, Measure (∀ j : J, α j.val.val) := comapProjectiveFamily emb P
     obtain ⟨ν, hν_prob, hν⟩ := TauCeti.Measure.exists_isProjectiveLimit_of_countable
-      (X := fun k : u ↦ α k.1) Q (isProjectiveMeasureFamily_comap emb hP)
+      (X := fun k : u ↦ α k.val) Q (isProjectiveMeasureFamily_comap emb hP)
     classical
-    let extFun : (∀ k : u, α k.1) → (∀ i, α i) :=
+    let extFun : (∀ k : u, α k.val) → (∀ i, α i) :=
       fun y i ↦ if hi : i ∈ u then y ⟨i, hi⟩ else x₀ i
-    let B : ℕ → Set (∀ k : u, α k.1) := fun n ↦ extFun ⁻¹' A n
+    let B : ℕ → Set (∀ k : u, α k.val) := fun n ↦ extFun ⁻¹' A n
     have hB_anti : Antitone B := fun m n hmn ↦ Set.preimage_mono (hanti hmn)
     have hB_inter : (⋂ n, B n) = ∅ := by
       simp_rw [B, ← Set.preimage_iInter, hinter, Set.preimage_empty]
@@ -426,15 +426,15 @@ private theorem projectiveFamilyContent_tendsto_zero_of_isProbabilityMeasure
       have hS'_meas : MeasurableSet S' := (Finset.measurable_restrict₂ hsub) (hS n)
       have hA_eq' : A n = cylinder (Jn.map emb) S' := by
         rw [hA_eq n]; ext x; simp [S', cylinder, Finset.restrict_def, Finset.restrict₂_def]
-      let T : Set (∀ j : Jn, α j.1.1) := embedPiEquiv α emb Jn ⁻¹' S'
+      let T : Set (∀ j : Jn, α j.val.val) := embedPiEquiv α emb Jn ⁻¹' S'
       have hT_meas : MeasurableSet T := hS'_meas.preimage (embedPiEquiv α emb Jn).measurable
       have hBn_cyl : B n = cylinder Jn T := by
         ext y; simp only [B, hA_eq', Set.mem_preimage, mem_cylinder, T]
         have h_eq : (Jn.map emb).restrict (extFun y) = embedPiEquiv α emb Jn (Jn.restrict y) := by
           funext i; obtain ⟨j, rfl⟩ := (Jn.equivMap emb).surjective i
           rw [embedPiEquiv_apply]
-          change (if hi : j.1.1 ∈ u then y ⟨j.1.1, hi⟩ else x₀ j.1.1) = y j.1
-          rw [dite_eq_left j.1.2]
+          change (if hi : j.val.val ∈ u then y ⟨j.val.val, hi⟩ else x₀ j.val.val) = y j.val
+          rw [dite_eq_left j.val.property]
         exact Iff.of_eq (congrArg (· ∈ S') h_eq)
       refine ⟨?_, hBn_cyl ▸ hT_meas.cylinder⟩
       rw [hBn_cyl, hν.measure_cylinder Jn hT_meas, hA_eq',

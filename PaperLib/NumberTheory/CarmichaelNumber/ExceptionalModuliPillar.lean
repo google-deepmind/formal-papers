@@ -22,10 +22,10 @@ This module formalizes:
      `Nat.exists_gluedQuadraticResidue_primes_of_hasExceptionalModulusPrimes`: logarithmic lower
      bounds and glued quadratic-residue prime counts conditional on
      `Nat.HasExceptionalModulusPrimes B`.
-2. **Canonical megatheorem pillar (`\label{thm:cn-agp-primes-mod}`)**:
+2. **Canonical megatheorem pillar**:
    - `Nat.alfordGranvillePomerance_primesMod`: for every $0 < B < 5 / 12$,
      `Nat.HasExceptionalModulusPrimes B` holds (Alford, Granville, and Pomerance 1994).
-3. **Unconditional `@[megatheorem_corollary]` consequences (`\label{cor:cn-agp-corollaries}`)**:
+3. **Unconditional `@[megatheorem_corollary]` consequences**:
    - `Nat.exists_agp_primesMod_gt_div_three_log`: explicit
      $\pi(z; n, b) > z / (3 \varphi(n) \log z)$ lower bound for $0 < B < 5 / 12$.
    - `Nat.exists_agp_gluedQuadraticResidue_primes`: prime-puncturing and glued quadratic-residue
@@ -44,6 +44,11 @@ This module formalizes:
   `Nat.exists_gluedQuadraticResidue_primes_of_hasExceptionalModulusPrimes`.
 - `Nat.alfordGranvillePomerance_primesMod`.
 - `Nat.exists_agp_primesMod_gt_div_three_log`, `Nat.exists_agp_gluedQuadraticResidue_primes`.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,10 +321,10 @@ private lemma two_pow_mul_card_glued_aux (M d : ℕ) (hM : 1 ≤ M) (hd : 1 ≤ 
     have hc₀_lt : c₀ < M * d := Nat.mod_lt _ hMd_pos
     have hc₀_M : c₀ ≡ a [MOD M] :=
       (Nat.mod_modEq _ (M * d)).of_dvd (dvd_mul_right M d) |>.trans
-        (Nat.chineseRemainder hdM.symm a 1).2.1
+        (Nat.chineseRemainder hdM.symm a 1).property.1
     have hc₀_d : c₀ ≡ 1 [MOD d] :=
       (Nat.mod_modEq _ (M * d)).of_dvd (dvd_mul_left d M) |>.trans
-        (Nat.chineseRemainder hdM.symm a 1).2.2
+        (Nat.chineseRemainder hdM.symm a 1).property.2
     have hc₀_cop : c₀.Coprime (M * d) := Nat.Coprime.mul_right
       ((coprime_iff_of_modEq hc₀_M).mpr ha)
       ((coprime_iff_of_modEq hc₀_d).mpr (Nat.coprime_one_left d))
@@ -411,12 +416,12 @@ private lemma two_pow_mul_card_glued_aux (M d : ℕ) (hM : 1 ≤ M) (hd : 1 ≤ 
         have hx_W₁ : x % W₁ = p.1 := by
           have hm : x ≡ p.1 [MOD W₁] :=
             (Nat.mod_modEq _ (W₁ * q)).of_dvd (dvd_mul_right W₁ q) |>.trans
-              (Nat.chineseRemainder hW₁_cop_q p.1 p.2).2.1
+              (Nat.chineseRemainder hW₁_cop_q p.1 p.2).property.1
           rw [Nat.ModEq, Nat.mod_eq_of_lt hlt₁] at hm; exact hm
         have hx_q : x % q = p.2 := by
           have hm : x ≡ p.2 [MOD q] :=
             (Nat.mod_modEq _ (W₁ * q)).of_dvd (dvd_mul_left q W₁) |>.trans
-              (Nat.chineseRemainder hW₁_cop_q p.1 p.2).2.2
+              (Nat.chineseRemainder hW₁_cop_q p.1 p.2).property.2
           rw [Nat.ModEq, Nat.mod_eq_of_lt (by omega : p.2 < q)] at hm; exact hm
         have hx_mod_W₁ : x ≡ p.1 [MOD W₁] := by
           have h1 : x ≡ x % W₁ [MOD W₁] := (Nat.mod_modEq x W₁).symm
@@ -750,7 +755,7 @@ theorem exists_gluedQuadraticResidue_primes_of_hasExceptionalModulusPrimes {B : 
         pow_ne_zero L'.primeFactors.card (two_ne_zero' ℝ)]
     exact (halg.symm.trans_lt hlt_sum).trans_le hsum_le_card
 
-/-! ### 2. Canonical Megatheorem Pillar (`\label{thm:cn-agp-primes-mod}`) -/
+/-! ### 2. Canonical Megatheorem Pillar -/
 
 /-- **Alford--Granville--Pomerance Exceptional-Modulus Prime Theorem**
 (W. R. Alford, A. Granville, and C. Pomerance, *There are infinitely many Carmichael numbers*,
@@ -759,7 +764,7 @@ exponent $0 < B < 5 / 12$, `Nat.HasExceptionalModulusPrimes B` holds. -/
 megatheorem alfordGranvillePomerance_primesMod {B : ℝ} (hB_pos : 0 < B)
     (hB_lt : B < 5 / 12) : HasExceptionalModulusPrimes B
 
-/-! ### 3. `@[megatheorem_corollary]` Consequences (`\label{cor:cn-agp-corollaries}`) -/
+/-! ### 3. `@[megatheorem_corollary]` Consequences -/
 
 /-- Unconditional Alford--Granville--Pomerance logarithmic prime lower bound for $0 < B < 5 / 12$:
 outside at most $D$ exceptional divisors exceeding $\log x$, every coprime progression modulo

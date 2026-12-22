@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   MR1902334.
 - George Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011, ISBN `978-3-0348-0018-1`,
   `doi:10.1007/978-3-0348-0018-1`, MR2768581.
+* Robert Ghrist, Julian Gould, Miguel Lopez, *Lattice-Valued Bottleneck Duality*,
+  arXiv:2410.00315 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -81,21 +83,21 @@ private lemma attach_insert_inf' {β : Type*} [SemilatticeInf β] {i₀ : ι} {s
     (hs' : s.Nonempty) (u : {x // x ∈ insert i₀ s} → β) :
     ((insert i₀ s).attach.inf' (insert_nonempty i₀ s).attach u) =
       u ⟨i₀, mem_insert_self i₀ s⟩ ⊓
-        s.attach.inf' hs'.attach fun j ↦ u ⟨j.1, mem_insert_of_mem j.2⟩ := by
+        s.attach.inf' hs'.attach fun j ↦ u ⟨j.val, mem_insert_of_mem j.property⟩ := by
   refine le_antisymm ?_ ?_
   · exact le_inf (inf'_le _ (mem_attach _ ⟨i₀, mem_insert_self i₀ s⟩))
       (le_inf' hs'.attach _ fun j _ ↦
-        inf'_le _ (mem_attach _ ⟨j.1, mem_insert_of_mem j.2⟩))
+        inf'_le _ (mem_attach _ ⟨j.val, mem_insert_of_mem j.property⟩))
   · refine le_inf' (insert_nonempty i₀ s).attach _ fun x _ ↦ ?_
-    rcases mem_insert.mp x.2 with hxi | hxs
+    rcases mem_insert.mp x.property with hxi | hxs
     · have hx : x = ⟨i₀, mem_insert_self i₀ s⟩ := Subtype.ext hxi
       rw [hx]
       exact inf_le_left
-    · have hx : x = ⟨x.1, mem_insert_of_mem hxs⟩ := Subtype.ext rfl
+    · have hx : x = ⟨x.val, mem_insert_of_mem hxs⟩ := Subtype.ext rfl
       rw [hx]
       exact inf_le_of_right_le
-        (inf'_le (f := fun j : {x // x ∈ s} ↦ u ⟨j.1, mem_insert_of_mem j.2⟩)
-          (mem_attach s ⟨x.1, hxs⟩))
+        (inf'_le (f := fun j : {x // x ∈ s} ↦ u ⟨j.val, mem_insert_of_mem j.property⟩)
+          (mem_attach s ⟨x.val, hxs⟩))
 
 /-- Non-empty finite distributivity of `Finset.inf'` over `Finset.sup'` in a (not necessarily
 bounded) distributive lattice: for a non-empty index finset `s : Finset ι` and non-empty fiber
@@ -103,9 +105,9 @@ finsets `t i` (`i ∈ s`), the meet over `i ∈ s` of the joins over `j ∈ t i`
 choice functions `g ∈ s.pi t` of the meets `⨅ i ∈ s, f i (g i hi)`. -/
 theorem inf'_sup' {κ : ι → Type*} {s : Finset ι} (hs : s.Nonempty) {t : ∀ i, Finset (κ i)}
     (ht : ∀ i ∈ s, (t i).Nonempty) (f : ∀ i, κ i → α) :
-    (s.attach.inf' hs.attach fun i ↦ (t i.1).sup' (ht i.1 i.2) (f i.1)) =
+    (s.attach.inf' hs.attach fun i ↦ (t i.val).sup' (ht i.val i.property) (f i.val)) =
       (s.pi t).sup' (Finset.pi_nonempty.mpr ht) fun g ↦
-        s.attach.inf' hs.attach fun i ↦ f i.1 (g i.1 i.2) := by
+        s.attach.inf' hs.attach fun i ↦ f i.val (g i.val i.property) := by
   induction s using Finset.induction with
   | empty => exact (Finset.not_nonempty_empty hs).elim
   | insert i₀ s hi₀ ih =>
@@ -147,10 +149,10 @@ theorem inf'_sup' {κ : ι → Type*} {s : Finset ι} (hs : s.Nonempty) {t : ∀
       rw [attach_insert_inf' hs'] at hstep
       have hhead : f i₀ (g' i₀ (mem_insert_self i₀ s)) = f i₀ a := by simp [g']
       have htail :
-          (s.attach.inf' hs'.attach fun j ↦ f j.1 (g' j.1 (mem_insert_of_mem j.2))) =
-            s.attach.inf' hs'.attach fun j ↦ f j.1 (g j.1 j.2) := by
+          (s.attach.inf' hs'.attach fun j ↦ f j.val (g' j.val (mem_insert_of_mem j.property))) =
+            s.attach.inf' hs'.attach fun j ↦ f j.val (g j.val j.property) := by
         refine inf'_congr _ rfl fun j _ ↦ ?_
-        simp [g', ne_of_mem_of_not_mem j.2 hi₀]
+        simp [g', ne_of_mem_of_not_mem j.property hi₀]
       rwa [hhead, htail] at hstep
 
 /-- Non-dependent specialization of `Finset.inf'_sup'` for a constant fiber finset `t : Finset κ`
@@ -159,14 +161,14 @@ theorem inf'_sup'_const {s : Finset ι} (hs : s.Nonempty) {t : Finset κ} (ht : 
     (f : ι → κ → α) :
     (s.inf' hs fun i ↦ t.sup' ht (f i)) =
       (s.pi fun _ ↦ t).sup' (Finset.pi_nonempty.mpr fun _ _ ↦ ht) fun g ↦
-        s.attach.inf' hs.attach fun i ↦ f i.1 (g i.1 i.2) := by
+        s.attach.inf' hs.attach fun i ↦ f i.val (g i.val i.property) := by
   have hattach :
       (s.inf' hs fun i ↦ t.sup' ht (f i)) =
-        s.attach.inf' hs.attach fun i ↦ t.sup' ht (f i.1) :=
+        s.attach.inf' hs.attach fun i ↦ t.sup' ht (f i.val) :=
     le_antisymm
-      (le_inf' hs.attach _ fun i _ ↦ inf'_le _ i.2)
+      (le_inf' hs.attach _ fun i _ ↦ inf'_le _ i.property)
       (le_inf' hs _ fun i hi ↦
-        inf'_le (s := s.attach) (f := fun j ↦ t.sup' ht (f j.1)) (mem_attach s ⟨i, hi⟩))
+        inf'_le (s := s.attach) (f := fun j ↦ t.sup' ht (f j.val)) (mem_attach s ⟨i, hi⟩))
   rw [hattach]
   exact inf'_sup' hs (fun _ _ ↦ ht) f
 
@@ -174,9 +176,9 @@ theorem inf'_sup'_const {s : Finset ι} (hs : s.Nonempty) {t : Finset κ} (ht : 
 bounded) distributive lattice, dual to `Finset.inf'_sup'`. -/
 theorem sup'_inf' {κ : ι → Type*} {s : Finset ι} (hs : s.Nonempty) {t : ∀ i, Finset (κ i)}
     (ht : ∀ i ∈ s, (t i).Nonempty) (f : ∀ i, κ i → α) :
-    (s.attach.sup' hs.attach fun i ↦ (t i.1).inf' (ht i.1 i.2) (f i.1)) =
+    (s.attach.sup' hs.attach fun i ↦ (t i.val).inf' (ht i.val i.property) (f i.val)) =
       (s.pi t).inf' (Finset.pi_nonempty.mpr ht) fun g ↦
-        s.attach.sup' hs.attach fun i ↦ f i.1 (g i.1 i.2) :=
+        s.attach.sup' hs.attach fun i ↦ f i.val (g i.val i.property) :=
   @inf'_sup' αᵒᵈ ι _ _ κ s hs t ht f
 
 /-- Non-dependent specialization of `Finset.sup'_inf'` for a constant fiber finset `t : Finset κ`
@@ -185,7 +187,7 @@ theorem sup'_inf'_const {s : Finset ι} (hs : s.Nonempty) {t : Finset κ} (ht : 
     (f : ι → κ → α) :
     (s.sup' hs fun i ↦ t.inf' ht (f i)) =
       (s.pi fun _ ↦ t).inf' (Finset.pi_nonempty.mpr fun _ _ ↦ ht) fun g ↦
-        s.attach.sup' hs.attach fun i ↦ f i.1 (g i.1 i.2) :=
+        s.attach.sup' hs.attach fun i ↦ f i.val (g i.val i.property) :=
   @inf'_sup'_const αᵒᵈ ι κ _ _ s hs t ht f
 
 end NonemptyDistrib
@@ -205,22 +207,22 @@ variable (L : Type u) [DistribLattice L]
 /-- The Stone–Birkhoff lattice homomorphism from a distributive lattice `L` into the power-set
 lattice `Set {P : Order.PFilter L // P.IsPrime}`, sending `a : L` to `{P | a ∈ P.1}`. -/
 def toRingOfSetsHom : LatticeHom L (Set {P : Order.PFilter L // P.IsPrime}) where
-  toFun a := {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.1}
+  toFun a := {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.val}
   map_sup' a b := by
     ext P
-    exact @Order.PFilter.sup_mem_iff L _ P.1 P.2 a b
+    exact @Order.PFilter.sup_mem_iff L _ P.val P.property a b
   map_inf' a b := by
     ext P
-    exact P.1.inf_mem_iff
+    exact P.val.inf_mem_iff
 
 /-- Functional characterization of `DistribLattice.toRingOfSetsHom`. -/
 theorem toRingOfSetsHom_def :
-    ⇑(toRingOfSetsHom L) = fun a : L ↦ {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.1} := by
+    ⇑(toRingOfSetsHom L) = fun a : L ↦ {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.val} := by
   rfl
 
 /-- Pointwise evaluation formula for `DistribLattice.toRingOfSetsHom`. -/
 theorem toRingOfSetsHom_apply (a : L) :
-    toRingOfSetsHom L a = {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.1} := by
+    toRingOfSetsHom L a = {P : {P : Order.PFilter L // P.IsPrime} | a ∈ P.val} := by
   rfl
 
 variable {L}
@@ -228,7 +230,7 @@ variable {L}
 /-- Membership characterization for the Stone–Birkhoff set image `toRingOfSetsHom L a`. -/
 @[simp, grind =]
 theorem mem_toRingOfSetsHom_iff {a : L} {P : {P : Order.PFilter L // P.IsPrime}} :
-    P ∈ toRingOfSetsHom L a ↔ a ∈ P.1 := by
+    P ∈ toRingOfSetsHom L a ↔ a ∈ P.val := by
   rfl
 
 /-- The prime-filter set map reflects and preserves order: `toRingOfSetsHom L a ≤
@@ -242,7 +244,7 @@ theorem toRingOfSetsHom_le_iff {a b : L} :
     have ha' : (⟨P, hP⟩ : {P : Order.PFilter L // P.IsPrime}) ∈ toRingOfSetsHom L a :=
       mem_toRingOfSetsHom_iff.mpr ha
     exact hb (mem_toRingOfSetsHom_iff.mp (h ha'))
-  · exact mem_toRingOfSetsHom_iff.mpr (P.1.mem_of_le hab (mem_toRingOfSetsHom_iff.mp ha))
+  · exact mem_toRingOfSetsHom_iff.mpr (P.val.mem_of_le hab (mem_toRingOfSetsHom_iff.mp ha))
 
 variable (L)
 
@@ -257,7 +259,7 @@ theorem toRingOfSetsHom_bot {M : Type u} [DistribLattice M] [OrderBot M] :
     toRingOfSetsHom M ⊥ = ∅ := by
   ext P
   simp only [mem_toRingOfSetsHom_iff, Set.mem_empty_iff_false, iff_false]
-  exact @Order.PFilter.bot_notMem M _ _ P.1 P.2
+  exact @Order.PFilter.bot_notMem M _ _ P.val P.property
 
 /-- In a distributive lattice `M` with a greatest element `⊤`, `toRingOfSetsHom M ⊤ = Set.univ`. -/
 @[simp]
@@ -265,7 +267,7 @@ theorem toRingOfSetsHom_top {M : Type u} [DistribLattice M] [OrderTop M] :
     toRingOfSetsHom M ⊤ = Set.univ := by
   ext P
   simp only [mem_toRingOfSetsHom_iff, Set.mem_univ, iff_true]
-  exact P.1.top_mem
+  exact P.val.top_mem
 
 /-- The canonical ring of sets (sublattice of `Set {P : Order.PFilter L // P.IsPrime}`)
 representing a distributive lattice `L`, defined as the range of `toRingOfSetsHom L`. -/

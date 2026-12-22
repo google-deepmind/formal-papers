@@ -36,6 +36,11 @@ pure braid group `TauCeti.BraidGroup.pureSubgroup n`:
   `TauCeti.BraidGroup.isUnlinked_one`, `TauCeti.BraidGroup.IsUnlinked.mul`,
   `TauCeti.BraidGroup.IsUnlinked.inv`, `TauCeti.BraidGroup.IsUnlinked.forgetStrandsHom`:
   pairwise linking numbers and unlinked pure braids.
+
+## References
+
+* Maxim Arnold, Christian Kondor, *Topological invariants of sorting networks*, arXiv:2104.12715
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,8 @@ theorem deleteLastHom_def (n : ℕ) :
 /-- Characterization of `deleteLastHom n p = q`: `p.1` factors as
 `pureLastHom n u * castSuccHom n q.1` for some `u : FreeGroup (Fin n)`. -/
 theorem deleteLastHom_eq_iff {n : ℕ} (p : pureSubgroup (n + 1)) (q : pureSubgroup n) :
-    deleteLastHom n p = q ↔ ∃ u : FreeGroup (Fin n), p.1 = pureLastHom n u * castSuccHom n q.1 := by
+    deleteLastHom n p = q ↔
+        ∃ u : FreeGroup (Fin n), p.val = pureLastHom n u * castSuccHom n q.val := by
   constructor
   · intro hq
     refine ⟨((pureBraidCombingEquiv n).symm p).left, ?_⟩
@@ -85,23 +91,24 @@ theorem deleteLastHom_pureLastHom (n : ℕ) (u : FreeGroup (Fin n)) :
 /-- `deleteLastHom n` is a left inverse to `castSuccHom n` on `pureSubgroup n`. -/
 @[simp, grind =]
 theorem deleteLastHom_castSuccHom (n : ℕ) (q : pureSubgroup n) :
-    deleteLastHom n ⟨castSuccHom n q.1, (mem_pureSubgroup_castSuccHom_iff q.1).mpr q.2⟩ = q := by
+    deleteLastHom n ⟨castSuccHom n q.val,
+        (mem_pureSubgroup_castSuccHom_iff q.val).mpr q.property⟩ = q := by
   rw [deleteLastHom_eq_iff]
   exact ⟨1, by simp⟩
 
 /-- Inner conjugation automorphism of `pureSubgroup n` induced by an ambient braid
 `g : BraidGroup n`. -/
 def pureConjAut {n : ℕ} (g : BraidGroup n) : pureSubgroup n ≃* pureSubgroup n where
-  toFun p := ⟨g * p.1 * g⁻¹, (inferInstance : (pureSubgroup n).Normal).conj_mem _ p.2 g⟩
-  invFun p := ⟨g⁻¹ * p.1 * g, by
-    simpa using (inferInstance : (pureSubgroup n).Normal).conj_mem _ p.2 g⁻¹⟩
+  toFun p := ⟨g * p.val * g⁻¹, (inferInstance : (pureSubgroup n).Normal).conj_mem _ p.property g⟩
+  invFun p := ⟨g⁻¹ * p.val * g, by
+    simpa using (inferInstance : (pureSubgroup n).Normal).conj_mem _ p.property g⁻¹⟩
   left_inv p := Subtype.ext (by group)
   right_inv p := Subtype.ext (by group)
   map_mul' p q := Subtype.ext (by simp only [Subgroup.coe_mul]; group)
 
 @[simp, grind =]
 theorem coe_pureConjAut_apply {n : ℕ} (g : BraidGroup n) (p : pureSubgroup n) :
-    (pureConjAut g p : BraidGroup n) = g * p.1 * g⁻¹ :=
+    (pureConjAut g p : BraidGroup n) = g * p.val * g⁻¹ :=
   (rfl)
 
 private def downSweep (n k : ℕ) : ℕ → BraidGroup n
@@ -131,15 +138,15 @@ private lemma downSweep_succ_left (n k l : ℕ) (h : k + l < n - 1) :
     congr 1
     congr 1
     exact congrArg sigma
-      (Fin.ext (show (⟨k + (t + 1), h⟩ : Fin (n - 1)).1 =
-        (⟨(k + 1) + t, by omega⟩ : Fin (n - 1)).1 by dsimp only; omega))
+      (Fin.ext (show (⟨k + (t + 1), h⟩ : Fin (n - 1)).val =
+        (⟨(k + 1) + t, by omega⟩ : Fin (n - 1)).val by dsimp only; omega))
 
 /-- Single-strand deletion homomorphism `pureSubgroup (n + 1) →* pureSubgroup n` removing strand
 `k : Fin (n + 1)` by sweeping strand `k` to the top position `Fin.last n` and applying
 `deleteLastHom n`. -/
 noncomputable def deleteStrandHom {n : ℕ} (k : Fin (n + 1)) :
     pureSubgroup (n + 1) →* pureSubgroup n :=
-  (deleteLastHom n).comp (pureConjAut (downSweep (n + 1) k.1 (n - k.1))).toMonoidHom
+  (deleteLastHom n).comp (pureConjAut (downSweep (n + 1) k.val (n - k.val))).toMonoidHom
 
 /-- Deleting the top strand `Fin.last n` coincides with `deleteLastHom n`. -/
 @[simp, grind =]
@@ -153,22 +160,25 @@ private lemma ascSweep_succ_left' {n : ℕ} (i l : ℕ) (h : i + l < n - 1) :
     ascSweep_add n i 1 l
 
 private lemma sigma_comm_ascSweep_of_lt' {n : ℕ} (r : Fin (n - 1)) (i l : ℕ)
-    (hr : r.1 + 2 ≤ i) :
+    (hr : r.val + 2 ≤ i) :
     sigma r * ascSweep n i l = ascSweep n i l * sigma r := by
   induction l with
   | zero => simp
   | succ t ih =>
-    rw [ascSweep_succ, ← sigmaNat_eq_sigma r.2, ← mul_assoc, sigmaNat_eq_sigma r.2, ih, mul_assoc,
-      ← sigmaNat_eq_sigma r.2, sigmaNat_mul_sigmaNat_comm (Or.inl (by omega)), mul_assoc]
+    rw [ascSweep_succ, ← sigmaNat_eq_sigma r.isLt, ← mul_assoc, sigmaNat_eq_sigma r.isLt, ih,
+        mul_assoc,
+      ← sigmaNat_eq_sigma r.isLt, sigmaNat_mul_sigmaNat_comm (Or.inl (by omega)), mul_assoc]
 
 private lemma sigma_comm_ascSweep_of_gt' {n : ℕ} (r : Fin (n - 1)) (i l : ℕ)
-    (hr : i + l + 1 ≤ r.1) :
+    (hr : i + l + 1 ≤ r.val) :
     sigma r * ascSweep n i l = ascSweep n i l * sigma r := by
   induction l with
   | zero => simp
   | succ t ih =>
-    rw [ascSweep_succ, ← sigmaNat_eq_sigma r.2, ← mul_assoc, sigmaNat_eq_sigma r.2, ih (by omega),
-      mul_assoc, ← sigmaNat_eq_sigma r.2, sigmaNat_mul_sigmaNat_comm (Or.inr (by omega)), mul_assoc]
+    rw [ascSweep_succ, ← sigmaNat_eq_sigma r.isLt, ← mul_assoc, sigmaNat_eq_sigma r.isLt, ih
+        (by omega),
+      mul_assoc, ← sigmaNat_eq_sigma r.isLt, sigmaNat_mul_sigmaNat_comm (Or.inr
+          (by omega)), mul_assoc]
 
 private lemma mul_inv_comm_of_mul_comm {G : Type*} [Group G] {a b : G} (h : a * b = b * a) :
     a * b⁻¹ = b⁻¹ * a := by
@@ -179,71 +189,72 @@ private lemma mul_inv_comm_of_mul_comm {G : Type*} [Group G] {a b : G} (h : a * 
     _ = b⁻¹ * a * b := by group
 
 private lemma sigma_comm_pureBraidGen_of_lt {n : ℕ} (r : Fin (n - 1)) {a b : Fin n}
-    (hab : a < b) (hr : r.1 + 1 < a.1) :
+    (hab : a < b) (hr : r.val + 1 < a.val) :
     sigma r * pureBraidGen a b hab * (sigma r)⁻¹ = pureBraidGen a b hab := by
   rw [pureBraidGen_def]
-  have h1 : sigma r * ascSweep n a.1 (b.1 - 1 - a.1) =
-      ascSweep n a.1 (b.1 - 1 - a.1) * sigma r :=
-    sigma_comm_ascSweep_of_lt' r a.1 _ (by omega)
-  have h2 : sigma r * sigma ⟨b.1 - 1, by omega⟩ =
-      sigma ⟨b.1 - 1, by omega⟩ * sigma r :=
-    sigma_mul_sigma_comm (Or.inl (show r.1 + 2 ≤ b.1 - 1 by omega))
-  have h3 : sigma r * (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ =
-      (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ * sigma r :=
+  have h1 : sigma r * ascSweep n a.val (b.val - 1 - a.val) =
+      ascSweep n a.val (b.val - 1 - a.val) * sigma r :=
+    sigma_comm_ascSweep_of_lt' r a.val _ (by omega)
+  have h2 : sigma r * sigma ⟨b.val - 1, by omega⟩ =
+      sigma ⟨b.val - 1, by omega⟩ * sigma r :=
+    sigma_mul_sigma_comm (Or.inl (show r.val + 2 ≤ b.val - 1 by omega))
+  have h3 : sigma r * (ascSweep n a.val (b.val - 1 - a.val))⁻¹ =
+      (ascSweep n a.val (b.val - 1 - a.val))⁻¹ * sigma r :=
     mul_inv_comm_of_mul_comm h1
-  calc sigma r * (ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-        (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹) * (sigma r)⁻¹
-      = ascSweep n a.1 (b.1 - 1 - a.1) * (sigma r * sigma ⟨b.1 - 1, by omega⟩ ^ 2) *
-          (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ * (sigma r)⁻¹ := by
+  calc sigma r * (ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+        (ascSweep n a.val (b.val - 1 - a.val))⁻¹) * (sigma r)⁻¹
+      = ascSweep n a.val (b.val - 1 - a.val) * (sigma r * sigma ⟨b.val - 1, by omega⟩ ^ 2) *
+          (ascSweep n a.val (b.val - 1 - a.val))⁻¹ * (sigma r)⁻¹ := by
         rw [← mul_assoc, ← mul_assoc, h1]; group
-    _ = ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-          (sigma r * (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹) * (sigma r)⁻¹ := by
+    _ = ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+          (sigma r * (ascSweep n a.val (b.val - 1 - a.val))⁻¹) * (sigma r)⁻¹ := by
         rw [sq, ← mul_assoc (sigma r), h2, mul_assoc _ (sigma r), h2]; group
-    _ = ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-          (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ := by
+    _ = ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+          (ascSweep n a.val (b.val - 1 - a.val))⁻¹ := by
         rw [h3]; group
 
 private lemma sigma_comm_pureBraidGen_of_gt {n : ℕ} (r : Fin (n - 1)) {a b : Fin n}
-    (hab : a < b) (hr : b.1 < r.1) :
+    (hab : a < b) (hr : b.val < r.val) :
     sigma r * pureBraidGen a b hab * (sigma r)⁻¹ = pureBraidGen a b hab := by
   rw [pureBraidGen_def]
-  have h1 : sigma r * ascSweep n a.1 (b.1 - 1 - a.1) =
-      ascSweep n a.1 (b.1 - 1 - a.1) * sigma r :=
-    sigma_comm_ascSweep_of_gt' r a.1 _ (by omega)
-  have h2 : sigma r * sigma ⟨b.1 - 1, by omega⟩ =
-      sigma ⟨b.1 - 1, by omega⟩ * sigma r :=
-    sigma_mul_sigma_comm (Or.inr (show (b.1 - 1) + 2 ≤ r.1 by omega))
-  have h3 : sigma r * (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ =
-      (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ * sigma r :=
+  have h1 : sigma r * ascSweep n a.val (b.val - 1 - a.val) =
+      ascSweep n a.val (b.val - 1 - a.val) * sigma r :=
+    sigma_comm_ascSweep_of_gt' r a.val _ (by omega)
+  have h2 : sigma r * sigma ⟨b.val - 1, by omega⟩ =
+      sigma ⟨b.val - 1, by omega⟩ * sigma r :=
+    sigma_mul_sigma_comm (Or.inr (show (b.val - 1) + 2 ≤ r.val by omega))
+  have h3 : sigma r * (ascSweep n a.val (b.val - 1 - a.val))⁻¹ =
+      (ascSweep n a.val (b.val - 1 - a.val))⁻¹ * sigma r :=
     mul_inv_comm_of_mul_comm h1
-  calc sigma r * (ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-        (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹) * (sigma r)⁻¹
-      = ascSweep n a.1 (b.1 - 1 - a.1) * (sigma r * sigma ⟨b.1 - 1, by omega⟩ ^ 2) *
-          (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ * (sigma r)⁻¹ := by
+  calc sigma r * (ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+        (ascSweep n a.val (b.val - 1 - a.val))⁻¹) * (sigma r)⁻¹
+      = ascSweep n a.val (b.val - 1 - a.val) * (sigma r * sigma ⟨b.val - 1, by omega⟩ ^ 2) *
+          (ascSweep n a.val (b.val - 1 - a.val))⁻¹ * (sigma r)⁻¹ := by
         rw [← mul_assoc, ← mul_assoc, h1]; group
-    _ = ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-          (sigma r * (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹) * (sigma r)⁻¹ := by
+    _ = ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+          (sigma r * (ascSweep n a.val (b.val - 1 - a.val))⁻¹) * (sigma r)⁻¹ := by
         rw [sq, ← mul_assoc (sigma r), h2, mul_assoc _ (sigma r), h2]; group
-    _ = ascSweep n a.1 (b.1 - 1 - a.1) * sigma ⟨b.1 - 1, by omega⟩ ^ 2 *
-          (ascSweep n a.1 (b.1 - 1 - a.1))⁻¹ := by
+    _ = ascSweep n a.val (b.val - 1 - a.val) * sigma ⟨b.val - 1, by omega⟩ ^ 2 *
+          (ascSweep n a.val (b.val - 1 - a.val))⁻¹ := by
         rw [h3]; group
 
 private lemma sigma_conj_pureBraidGen_right {n : ℕ} (r : Fin (n - 1)) {a b : Fin n}
-    (hab : a < b) (har : a.1 < r.1) (hbr : r.1 + 1 = b.1) :
+    (hab : a < b) (har : a.val < r.val) (hbr : r.val + 1 = b.val) :
     sigma r * pureBraidGen a b hab * (sigma r)⁻¹ =
-      pureBraidGen a ⟨r.1, by have := r.2; omega⟩ (Fin.mk_lt_mk.mpr har) := by
-  have hl : b.1 - 1 - a.1 = (r.1 - 1 - a.1) + 1 := by omega
-  have hb_idx : (⟨b.1 - 1, by omega⟩ : Fin (n - 1)) = r := Fin.ext (show b.1 - 1 = r.1 by omega)
-  have hr1_lt : r.1 - 1 < n - 1 := by have := r.2; omega
-  have hr_sub : a.1 + (r.1 - 1 - a.1) = r.1 - 1 := by omega
+      pureBraidGen a ⟨r.val, by have := r.isLt; omega⟩ (Fin.mk_lt_mk.mpr har) := by
+  have hl : b.val - 1 - a.val = (r.val - 1 - a.val) + 1 := by omega
+  have hb_idx : (⟨b.val - 1, by omega⟩ : Fin (n - 1)) = r :=
+      Fin.ext (show b.val - 1 = r.val by omega)
+  have hr1_lt : r.val - 1 < n - 1 := by have := r.isLt; omega
+  have hr_sub : a.val + (r.val - 1 - a.val) = r.val - 1 := by omega
   rw [pureBraidGen_def, hl, ascSweep_succ, hr_sub, sigmaNat_eq_sigma hr1_lt, hb_idx]
-  have hbraid_raw : sigma r * sigma ⟨r.1 - 1, hr1_lt⟩ * sigma r =
-      sigma ⟨r.1 - 1, hr1_lt⟩ * sigma r * sigma ⟨r.1 - 1, hr1_lt⟩ :=
-    sigma_braid (Or.inr (show (r.1 - 1) + 1 = r.1 by omega))
-  set p := ascSweep n a.1 (r.1 - 1 - a.1)
-  set s0 := sigma ⟨r.1 - 1, hr1_lt⟩
+  have hbraid_raw : sigma r * sigma ⟨r.val - 1, hr1_lt⟩ * sigma r =
+      sigma ⟨r.val - 1, hr1_lt⟩ * sigma r * sigma ⟨r.val - 1, hr1_lt⟩ :=
+    sigma_braid (Or.inr (show (r.val - 1) + 1 = r.val by omega))
+  set p := ascSweep n a.val (r.val - 1 - a.val)
+  set s0 := sigma ⟨r.val - 1, hr1_lt⟩
   set s1 := sigma r
-  have hp_comm : s1 * p = p * s1 := sigma_comm_ascSweep_of_gt' r a.1 _ (by omega)
+  have hp_comm : s1 * p = p * s1 := sigma_comm_ascSweep_of_gt' r a.val _ (by omega)
   have hcore : s1 * (s0 * s1 ^ 2 * s0⁻¹) * s1⁻¹ = s0 ^ 2 := by
     calc s1 * (s0 * s1 ^ 2 * s0⁻¹) * s1⁻¹
         = (s1 * s0 * s1) * s1 * s0⁻¹ * s1⁻¹ := by rw [sq]; group
@@ -260,37 +271,37 @@ private lemma sigma_conj_pureBraidGen_right {n : ℕ} (r : Fin (n - 1)) {a b : F
     _ = p * s0 ^ 2 * p⁻¹ := by rw [hcore]
 
 private lemma sigma_comm_pureBraidGen_between {n : ℕ} (r : Fin (n - 1)) {a b : Fin n}
-    (hab : a < b) (har : a.1 < r.1) (hbr : r.1 + 1 < b.1) :
+    (hab : a < b) (har : a.val < r.val) (hbr : r.val + 1 < b.val) :
     sigma r * pureBraidGen a b hab * (sigma r)⁻¹ = pureBraidGen a b hab := by
-  have hb_lt_n : b.1 < n := b.2
-  obtain ⟨d, hd⟩ : ∃ d, b.1 - (r.1 + 2) = d := ⟨_, rfl⟩
+  have hb_lt_n : b.val < n := b.isLt
+  obtain ⟨d, hd⟩ : ∃ d, b.val - (r.val + 2) = d := ⟨_, rfl⟩
   induction d generalizing b with
   | zero =>
-    have hb_eq : b.1 = r.1 + 2 := by omega
-    have hr1_lt : r.1 - 1 < n - 1 := by omega
-    have hr1_lt' : r.1 + 1 < n - 1 := by omega
-    have hl : b.1 - 1 - a.1 = ((r.1 - 1 - a.1) + 1) + 1 := by omega
-    have hidx1_lt : a.1 + (r.1 - 1 - a.1) < n - 1 := by omega
-    have hidx2_lt : a.1 + ((r.1 - 1 - a.1) + 1) < n - 1 := by omega
-    have hb1_idx : (⟨b.1 - 1, by omega⟩ : Fin (n - 1)) = ⟨r.1 + 1, hr1_lt'⟩ :=
-      Fin.ext (show b.1 - 1 = r.1 + 1 by omega)
-    have hidx1 : (⟨a.1 + (r.1 - 1 - a.1), hidx1_lt⟩ : Fin (n - 1)) = ⟨r.1 - 1, hr1_lt⟩ :=
-      Fin.ext (show a.1 + (r.1 - 1 - a.1) = r.1 - 1 by omega)
-    have hidx2 : (⟨a.1 + ((r.1 - 1 - a.1) + 1), hidx2_lt⟩ : Fin (n - 1)) = r :=
-      Fin.ext (show a.1 + ((r.1 - 1 - a.1) + 1) = r.1 by omega)
+    have hb_eq : b.val = r.val + 2 := by omega
+    have hr1_lt : r.val - 1 < n - 1 := by omega
+    have hr1_lt' : r.val + 1 < n - 1 := by omega
+    have hl : b.val - 1 - a.val = ((r.val - 1 - a.val) + 1) + 1 := by omega
+    have hidx1_lt : a.val + (r.val - 1 - a.val) < n - 1 := by omega
+    have hidx2_lt : a.val + ((r.val - 1 - a.val) + 1) < n - 1 := by omega
+    have hb1_idx : (⟨b.val - 1, by omega⟩ : Fin (n - 1)) = ⟨r.val + 1, hr1_lt'⟩ :=
+      Fin.ext (show b.val - 1 = r.val + 1 by omega)
+    have hidx1 : (⟨a.val + (r.val - 1 - a.val), hidx1_lt⟩ : Fin (n - 1)) = ⟨r.val - 1, hr1_lt⟩ :=
+      Fin.ext (show a.val + (r.val - 1 - a.val) = r.val - 1 by omega)
+    have hidx2 : (⟨a.val + ((r.val - 1 - a.val) + 1), hidx2_lt⟩ : Fin (n - 1)) = r :=
+      Fin.ext (show a.val + ((r.val - 1 - a.val) + 1) = r.val by omega)
     rw [pureBraidGen_def, hl, ascSweep_succ, ascSweep_succ,
       sigmaNat_eq_sigma hidx1_lt, sigmaNat_eq_sigma hidx2_lt, hidx1, hidx2, hb1_idx]
-    have h01 : sigma r * sigma ⟨r.1 - 1, hr1_lt⟩ * sigma r =
-        sigma ⟨r.1 - 1, hr1_lt⟩ * sigma r * sigma ⟨r.1 - 1, hr1_lt⟩ :=
-      sigma_braid (Or.inr (show (r.1 - 1) + 1 = r.1 by omega))
-    have h02 : sigma ⟨r.1 - 1, hr1_lt⟩ * sigma ⟨r.1 + 1, hr1_lt'⟩ =
-        sigma ⟨r.1 + 1, hr1_lt'⟩ * sigma ⟨r.1 - 1, hr1_lt⟩ :=
-      sigma_mul_sigma_comm (Or.inl (show (r.1 - 1) + 2 ≤ r.1 + 1 by omega))
-    set p := ascSweep n a.1 (r.1 - 1 - a.1)
-    set s0 := sigma ⟨r.1 - 1, hr1_lt⟩
+    have h01 : sigma r * sigma ⟨r.val - 1, hr1_lt⟩ * sigma r =
+        sigma ⟨r.val - 1, hr1_lt⟩ * sigma r * sigma ⟨r.val - 1, hr1_lt⟩ :=
+      sigma_braid (Or.inr (show (r.val - 1) + 1 = r.val by omega))
+    have h02 : sigma ⟨r.val - 1, hr1_lt⟩ * sigma ⟨r.val + 1, hr1_lt'⟩ =
+        sigma ⟨r.val + 1, hr1_lt'⟩ * sigma ⟨r.val - 1, hr1_lt⟩ :=
+      sigma_mul_sigma_comm (Or.inl (show (r.val - 1) + 2 ≤ r.val + 1 by omega))
+    set p := ascSweep n a.val (r.val - 1 - a.val)
+    set s0 := sigma ⟨r.val - 1, hr1_lt⟩
     set s1 := sigma r
-    set s2 := sigma ⟨r.1 + 1, hr1_lt'⟩
-    have hp_comm : s1 * p = p * s1 := sigma_comm_ascSweep_of_gt' r a.1 _ (by omega)
+    set s2 := sigma ⟨r.val + 1, hr1_lt'⟩
+    have hp_comm : s1 * p = p * s1 := sigma_comm_ascSweep_of_gt' r a.val _ (by omega)
     have hconj : s1 * s0 * s1 * s2 * s1⁻¹ * s0⁻¹ * s1⁻¹ = s0 * s1 * s2 * s1⁻¹ * s0⁻¹ := by
       have h1 : s1 * s0 * s1 * s2 * s1⁻¹ * s0⁻¹ * s1⁻¹ =
           (s1 * s0 * s1) * s2 * (s1 * s0 * s1)⁻¹ := by group
@@ -312,49 +323,49 @@ private lemma sigma_comm_pureBraidGen_between {n : ℕ} (r : Fin (n - 1)) {a b :
       _ = p * (s1 * (s0 * s1 * s2 ^ 2 * s1⁻¹ * s0⁻¹) * s1⁻¹) * p⁻¹ := by group
       _ = p * s0 * s1 * s2 ^ 2 * (p * s0 * s1)⁻¹ := by rw [hmid]; group
   | succ d ih =>
-    have hb_ge : r.1 + 3 ≤ b.1 := by omega
-    have hb1_lt : b.1 - 1 < n := by omega
-    have hb1_lt' : b.1 - 1 < n - 1 := by omega
-    have hab1 : a.1 < b.1 - 1 := by omega
-    have hstep_b : (b.1 - 1) + 1 = b.1 := by omega
-    have hcomm_ineq : r.1 + 2 ≤ b.1 - 1 := by omega
-    have hbr_prev : r.1 + 1 < b.1 - 1 := by omega
-    have hd_prev : (b.1 - 1) - (r.1 + 2) = d := by omega
+    have hb_ge : r.val + 3 ≤ b.val := by omega
+    have hb1_lt : b.val - 1 < n := by omega
+    have hb1_lt' : b.val - 1 < n - 1 := by omega
+    have hab1 : a.val < b.val - 1 := by omega
+    have hstep_b : (b.val - 1) + 1 = b.val := by omega
+    have hcomm_ineq : r.val + 2 ≤ b.val - 1 := by omega
+    have hbr_prev : r.val + 1 < b.val - 1 := by omega
+    have hd_prev : (b.val - 1) - (r.val + 2) = d := by omega
     have hstep : pureBraidGen a b hab =
-        (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.1 - 1, hb1_lt⟩
-          (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.1 - 1, hb1_lt'⟩ := by
-      have hconj := sigma_conj_pureBraidGen_right ⟨b.1 - 1, hb1_lt'⟩ hab hab1 hstep_b
-      have hconj' : sigma ⟨b.1 - 1, hb1_lt'⟩ * pureBraidGen a b hab *
-          (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ =
-          pureBraidGen a ⟨b.1 - 1, hb1_lt⟩ (Fin.mk_lt_mk.mpr hab1) := by
+        (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.val - 1, hb1_lt⟩
+          (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.val - 1, hb1_lt'⟩ := by
+      have hconj := sigma_conj_pureBraidGen_right ⟨b.val - 1, hb1_lt'⟩ hab hab1 hstep_b
+      have hconj' : sigma ⟨b.val - 1, hb1_lt'⟩ * pureBraidGen a b hab *
+          (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ =
+          pureBraidGen a ⟨b.val - 1, hb1_lt⟩ (Fin.mk_lt_mk.mpr hab1) := by
         convert hconj using 2
       rw [← hconj']
       group
-    have hcomm_b1 : sigma r * sigma ⟨b.1 - 1, hb1_lt'⟩ =
-        sigma ⟨b.1 - 1, hb1_lt'⟩ * sigma r :=
+    have hcomm_b1 : sigma r * sigma ⟨b.val - 1, hb1_lt'⟩ =
+        sigma ⟨b.val - 1, hb1_lt'⟩ * sigma r :=
       sigma_mul_sigma_comm (Or.inl hcomm_ineq)
-    have hcomm_b1_inv : sigma r * (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ =
-        (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ * sigma r :=
+    have hcomm_b1_inv : sigma r * (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ =
+        (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ * sigma r :=
       mul_inv_comm_of_mul_comm hcomm_b1
     rw [hstep]
-    calc sigma r * ((sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.1 - 1, hb1_lt⟩
-          (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.1 - 1, hb1_lt'⟩) * (sigma r)⁻¹
-        = (sigma r * (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹) * pureBraidGen a ⟨b.1 - 1, hb1_lt⟩
-            (Fin.mk_lt_mk.mpr hab1) * (sigma ⟨b.1 - 1, hb1_lt'⟩ * (sigma r)⁻¹) := by group
-      _ = (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ *
-            (sigma r * pureBraidGen a ⟨b.1 - 1, hb1_lt⟩ (Fin.mk_lt_mk.mpr hab1) * (sigma r)⁻¹) *
-            sigma ⟨b.1 - 1, hb1_lt'⟩ := by
+    calc sigma r * ((sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.val - 1, hb1_lt⟩
+          (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.val - 1, hb1_lt'⟩) * (sigma r)⁻¹
+        = (sigma r * (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹) * pureBraidGen a ⟨b.val - 1, hb1_lt⟩
+            (Fin.mk_lt_mk.mpr hab1) * (sigma ⟨b.val - 1, hb1_lt'⟩ * (sigma r)⁻¹) := by group
+      _ = (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ *
+            (sigma r * pureBraidGen a ⟨b.val - 1, hb1_lt⟩ (Fin.mk_lt_mk.mpr hab1) * (sigma r)⁻¹) *
+            sigma ⟨b.val - 1, hb1_lt'⟩ := by
           rw [hcomm_b1_inv]
-          have hinv2 : sigma ⟨b.1 - 1, hb1_lt'⟩ * (sigma r)⁻¹ =
-              (sigma r)⁻¹ * sigma ⟨b.1 - 1, hb1_lt'⟩ := by
-            calc sigma ⟨b.1 - 1, hb1_lt'⟩ * (sigma r)⁻¹
-                = (sigma r)⁻¹ * (sigma r * sigma ⟨b.1 - 1, hb1_lt'⟩) * (sigma r)⁻¹ := by group
-              _ = (sigma r)⁻¹ * (sigma ⟨b.1 - 1, hb1_lt'⟩ * sigma r) * (sigma r)⁻¹ := by
+          have hinv2 : sigma ⟨b.val - 1, hb1_lt'⟩ * (sigma r)⁻¹ =
+              (sigma r)⁻¹ * sigma ⟨b.val - 1, hb1_lt'⟩ := by
+            calc sigma ⟨b.val - 1, hb1_lt'⟩ * (sigma r)⁻¹
+                = (sigma r)⁻¹ * (sigma r * sigma ⟨b.val - 1, hb1_lt'⟩) * (sigma r)⁻¹ := by group
+              _ = (sigma r)⁻¹ * (sigma ⟨b.val - 1, hb1_lt'⟩ * sigma r) * (sigma r)⁻¹ := by
                   rw [hcomm_b1]
-              _ = (sigma r)⁻¹ * sigma ⟨b.1 - 1, hb1_lt'⟩ := by group
+              _ = (sigma r)⁻¹ * sigma ⟨b.val - 1, hb1_lt'⟩ := by group
           rw [hinv2]; group
-      _ = (sigma ⟨b.1 - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.1 - 1, hb1_lt⟩
-            (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.1 - 1, hb1_lt'⟩ := by
+      _ = (sigma ⟨b.val - 1, hb1_lt'⟩)⁻¹ * pureBraidGen a ⟨b.val - 1, hb1_lt⟩
+            (Fin.mk_lt_mk.mpr hab1) * sigma ⟨b.val - 1, hb1_lt'⟩ := by
           rw [ih (Fin.mk_lt_mk.mpr hab1) hbr_prev hb1_lt hd_prev]
 
 private lemma isConj_map {G H : Type*} [Group G] [Group H] (f : G →* H) {x y : G}
@@ -363,7 +374,7 @@ private lemma isConj_map {G H : Type*} [Group G] [Group H] (f : G →* H) {x y :
   exact isConj_iff.mpr ⟨f c, by simp⟩
 
 private def adjSwap {n : ℕ} (r : Fin n) : Equiv.Perm (Fin (n + 1)) :=
-  Equiv.swap ⟨r.1, by have := r.2; omega⟩ ⟨r.1 + 1, by have := r.2; omega⟩
+  Equiv.swap ⟨r.val, by have := r.isLt; omega⟩ ⟨r.val + 1, by have := r.isLt; omega⟩
 
 private def sweepPerm (n k : ℕ) : ℕ → Equiv.Perm (Fin (n + 1))
   | 0 => 1
@@ -388,8 +399,8 @@ private lemma sweepPerm_apply_self {n : ℕ} :
     rw [hswap]
     have hfin : (⟨k + 1 + l, by omega⟩ : Fin (n + 1)) =
         ⟨k + (l + 1), by omega⟩ :=
-      Fin.ext (show (⟨k + 1 + l, by omega⟩ : Fin (n + 1)).1 =
-        (⟨k + (l + 1), by omega⟩ : Fin (n + 1)).1 by dsimp only; omega)
+      Fin.ext (show (⟨k + 1 + l, by omega⟩ : Fin (n + 1)).val =
+        (⟨k + (l + 1), by omega⟩ : Fin (n + 1)).val by dsimp only; omega)
     exact (sweepPerm_apply_self l (k + 1) (by omega)).trans hfin
 
 private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n + 1)} (hab : a < b) :
@@ -397,55 +408,56 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
     let a' := min (τ a) (τ b)
     let b' := max (τ a) (τ b)
     have ha'b' : a' < b' := min_lt_max.mpr (τ.injective.ne hab.ne)
-    IsConj (pureConjAut (sigma (⟨r.1, by have := r.2; omega⟩ : Fin (n + 1 - 1)))
+    IsConj (pureConjAut (sigma (⟨r.val, by have := r.isLt; omega⟩ : Fin (n + 1 - 1)))
         ⟨pureBraidGen a b hab, pureBraidGen_mem_pureSubgroup a b hab⟩)
       ⟨pureBraidGen a' b' ha'b', pureBraidGen_mem_pureSubgroup a' b' ha'b'⟩ := by
   intro τ a' b' ha'b'
-  have hr_lt : r.1 < n := r.2
-  have ha_lt : a.1 < n + 1 := a.2
-  have hb_lt : b.1 < n + 1 := b.2
-  have hab_lt : a.1 < b.1 := hab
-  let r' : Fin (n + 1 - 1) := ⟨r.1, by omega⟩
-  by_cases hr1 : r.1 + 1 = a.1
-  · have ha_eq : a = ⟨r.1 + 1, by omega⟩ := Fin.ext hr1.symm
-    have hta : τ a = ⟨r.1, by omega⟩ := by
+  have hr_lt : r.val < n := r.isLt
+  have ha_lt : a.val < n + 1 := a.isLt
+  have hb_lt : b.val < n + 1 := b.isLt
+  have hab_lt : a.val < b.val := hab
+  let r' : Fin (n + 1 - 1) := ⟨r.val, by omega⟩
+  by_cases hr1 : r.val + 1 = a.val
+  · have ha_eq : a = ⟨r.val + 1, by omega⟩ := Fin.ext hr1.symm
+    have hta : τ a = ⟨r.val, by omega⟩ := by
       simp only [ha_eq, τ, adjSwap, Equiv.swap_apply_right]
     have htb : τ b = b := Equiv.swap_apply_of_ne_of_ne
       (Fin.ne_of_val_ne (by dsimp only; omega))
       (Fin.ne_of_val_ne (by dsimp only; omega))
-    have hlt' : (⟨r.1, by omega⟩ : Fin (n + 1)) < b :=
-      Fin.mk_lt_mk.mpr (show (⟨r.1, by omega⟩ : Fin (n + 1)).1 < b.1 by dsimp only; omega)
-    have ha'_eq : a' = ⟨r.1, by omega⟩ := by simp only [a', hta, htb, min_eq_left hlt'.le]
+    have hlt' : (⟨r.val, by omega⟩ : Fin (n + 1)) < b :=
+      Fin.mk_lt_mk.mpr (show (⟨r.val, by omega⟩ : Fin (n + 1)).val < b.val by dsimp only; omega)
+    have ha'_eq : a' = ⟨r.val, by omega⟩ := by simp only [a', hta, htb, min_eq_left hlt'.le]
     have hb'_eq : b' = b := by simp only [b', hta, htb, max_eq_right hlt'.le]
     have heq : pureConjAut (sigma r')
         ⟨pureBraidGen a b hab, pureBraidGen_mem_pureSubgroup a b hab⟩ =
         ⟨pureBraidGen a' b' ha'b', pureBraidGen_mem_pureSubgroup a' b' ha'b'⟩ := by
       ext
       simp only [coe_pureConjAut_apply]
-      have hstep := pureBraidGen_step_left (n := n + 1) (i := ⟨r.1, by omega⟩) (j := b)
-        (show (⟨r.1, by omega⟩ : Fin (n + 1)).1 + 1 < b.1 by dsimp only; omega)
-      have ha_fin : (⟨(⟨r.1, by omega⟩ : Fin (n + 1)).1 + 1, by omega⟩ : Fin (n + 1)) = a :=
+      have hstep := pureBraidGen_step_left (n := n + 1) (i := ⟨r.val, by omega⟩) (j := b)
+        (show (⟨r.val, by omega⟩ : Fin (n + 1)).val + 1 < b.val by dsimp only; omega)
+      have ha_fin : (⟨(⟨r.val, by omega⟩ : Fin (n + 1)).val + 1, by omega⟩ : Fin (n + 1)) = a :=
         Fin.ext (by dsimp only; exact hr1)
-      have hr_fin : (⟨(⟨r.1, by omega⟩ : Fin (n + 1)).1, by omega⟩ : Fin (n + 1 - 1)) = r' := rfl
+      have hr_fin : (⟨(⟨r.val, by omega⟩ : Fin (n + 1)).val, by omega⟩ : Fin (n + 1 - 1)) =
+          r' := rfl
       have hstep' : sigma r' * pureBraidGen a b hab * (sigma r')⁻¹ =
-          pureBraidGen ⟨r.1, by omega⟩ b hlt' := by
+          pureBraidGen ⟨r.val, by omega⟩ b hlt' := by
         simpa only [ha_fin, hr_fin] using hstep.symm
       rw [hstep']
       congr 1
       · exact ha'_eq.symm
       · exact hb'_eq.symm
     rw [heq]
-  · by_cases hr2 : a.1 < r.1 ∧ r.1 + 1 = b.1
+  · by_cases hr2 : a.val < r.val ∧ r.val + 1 = b.val
     · have hta : τ a = a := Equiv.swap_apply_of_ne_of_ne
         (Fin.ne_of_val_ne (by dsimp only; omega))
         (Fin.ne_of_val_ne (by dsimp only; omega))
-      have hb_eq : b = ⟨r.1 + 1, by omega⟩ := Fin.ext hr2.2.symm
-      have htb : τ b = ⟨r.1, by omega⟩ := by
+      have hb_eq : b = ⟨r.val + 1, by omega⟩ := Fin.ext hr2.2.symm
+      have htb : τ b = ⟨r.val, by omega⟩ := by
         simp only [hb_eq, τ, adjSwap, Equiv.swap_apply_right]
-      have hlt' : a < ⟨r.1, by omega⟩ :=
-        Fin.mk_lt_mk.mpr (show a.1 < (⟨r.1, by omega⟩ : Fin (n + 1)).1 by dsimp only; omega)
+      have hlt' : a < ⟨r.val, by omega⟩ :=
+        Fin.mk_lt_mk.mpr (show a.val < (⟨r.val, by omega⟩ : Fin (n + 1)).val by dsimp only; omega)
       have ha'_eq : a' = a := by simp only [a', hta, htb, min_eq_left hlt'.le]
-      have hb'_eq : b' = ⟨r.1, by omega⟩ := by simp only [b', hta, htb, max_eq_right hlt'.le]
+      have hb'_eq : b' = ⟨r.val, by omega⟩ := by simp only [b', hta, htb, max_eq_right hlt'.le]
       have heq : pureConjAut (sigma r')
           ⟨pureBraidGen a b hab, pureBraidGen_mem_pureSubgroup a b hab⟩ =
           ⟨pureBraidGen a' b' ha'b', pureBraidGen_mem_pureSubgroup a' b' ha'b'⟩ := by
@@ -456,7 +468,7 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
         · exact ha'_eq.symm
         · exact hb'_eq.symm
       rw [heq]
-    · by_cases hr3 : r.1 + 1 < a.1
+    · by_cases hr3 : r.val + 1 < a.val
       · have hta : τ a = a := Equiv.swap_apply_of_ne_of_ne
           (Fin.ne_of_val_ne (by dsimp only; omega))
           (Fin.ne_of_val_ne (by dsimp only; omega))
@@ -475,7 +487,7 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
           · exact ha'_eq.symm
           · exact hb'_eq.symm
         rw [heq]
-      · by_cases hr4 : b.1 < r.1
+      · by_cases hr4 : b.val < r.val
         · have hta : τ a = a := Equiv.swap_apply_of_ne_of_ne
             (Fin.ne_of_val_ne (by dsimp only; omega))
             (Fin.ne_of_val_ne (by dsimp only; omega))
@@ -494,26 +506,26 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
             · exact ha'_eq.symm
             · exact hb'_eq.symm
           rw [heq]
-        · by_cases hr5 : a.1 < r.1
-          · have hle_b : r.1 ≤ b.1 := Nat.not_lt.mp hr4
-            have hne_b : r.1 + 1 ≠ b.1 := fun h ↦ hr2 ⟨hr5, h⟩
+        · by_cases hr5 : a.val < r.val
+          · have hle_b : r.val ≤ b.val := Nat.not_lt.mp hr4
+            have hne_b : r.val + 1 ≠ b.val := fun h ↦ hr2 ⟨hr5, h⟩
             have hta : τ a = a := Equiv.swap_apply_of_ne_of_ne
               (Fin.ne_of_val_ne (by dsimp only; omega))
               (Fin.ne_of_val_ne (by dsimp only; omega))
-            by_cases hbr_eq : b.1 = r.1
-            · have hb_eq : b = ⟨r.1, by omega⟩ := Fin.ext hbr_eq
-              have htb : τ b = ⟨r.1 + 1, by omega⟩ := by
+            by_cases hbr_eq : b.val = r.val
+            · have hb_eq : b = ⟨r.val, by omega⟩ := Fin.ext hbr_eq
+              have htb : τ b = ⟨r.val + 1, by omega⟩ := by
                 simp only [hb_eq, τ, adjSwap, Equiv.swap_apply_left]
-              have hlt' : a < ⟨r.1 + 1, by omega⟩ :=
-                Fin.mk_lt_mk.mpr (show a.1 < (⟨r.1 + 1, by omega⟩ : Fin (n + 1)).1 by
+              have hlt' : a < ⟨r.val + 1, by omega⟩ :=
+                Fin.mk_lt_mk.mpr (show a.val < (⟨r.val + 1, by omega⟩ : Fin (n + 1)).val by
                   dsimp only; omega)
               have ha'_eq : a' = a := by simp only [a', hta, htb, min_eq_left hlt'.le]
-              have hb'_eq : b' = ⟨r.1 + 1, by omega⟩ := by
+              have hb'_eq : b' = ⟨r.val + 1, by omega⟩ := by
                 simp only [b', hta, htb, max_eq_right hlt'.le]
-              have hlt_r : (⟨r.1, by omega⟩ : Fin (n + 1)) < ⟨r.1 + 1, by omega⟩ :=
-                Fin.mk_lt_mk.mpr (Nat.lt_succ_self r.1)
+              have hlt_r : (⟨r.val, by omega⟩ : Fin (n + 1)) < ⟨r.val + 1, by omega⟩ :=
+                Fin.mk_lt_mk.mpr (Nat.lt_succ_self r.val)
               let c : pureSubgroup (n + 1) :=
-                ⟨pureBraidGen ⟨r.1, by omega⟩ ⟨r.1 + 1, by omega⟩ hlt_r,
+                ⟨pureBraidGen ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩ hlt_r,
                   pureBraidGen_mem_pureSubgroup _ _ _⟩
               have hc_eq : (c : BraidGroup (n + 1)) = sigma r' ^ 2 :=
                 pureBraidGen_of_succ hlt_r rfl
@@ -521,7 +533,7 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
                   (sigma r' ^ 2)⁻¹ := by
                 rw [Subgroup.coe_inv, hc_eq]
               have hstep := sigma_conj_pureBraidGen_right r' hlt' hr5 rfl
-              have hgen_r : pureBraidGen a ⟨r.1, by have := r'.2; omega⟩ (Fin.mk_lt_mk.mpr hr5) =
+              have hgen_r : pureBraidGen a ⟨r.val, by omega⟩ (Fin.mk_lt_mk.mpr hr5) =
                   pureBraidGen a b hab := by
                 congr 1
                 exact hb_eq.symm
@@ -532,14 +544,14 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
               simp only [Subgroup.coe_mul, coe_pureConjAut_apply, inv_inv, hc_eq, hc_inv_eq]
               change (sigma r' ^ 2)⁻¹ * (sigma r' * pureBraidGen a b hab * (sigma r')⁻¹) *
                 (sigma r' ^ 2) = pureBraidGen a' b' ha'b'
-              have htarget : pureBraidGen a ⟨r.1 + 1, by omega⟩ hlt' =
+              have htarget : pureBraidGen a ⟨r.val + 1, by omega⟩ hlt' =
                   pureBraidGen a' b' ha'b' := by
                 congr 1
                 · exact ha'_eq.symm
                 · exact hb'_eq.symm
               rw [← htarget, ← hstep, sq]
               group
-            · have hbr : r.1 + 1 < b.1 := by omega
+            · have hbr : r.val + 1 < b.val := by omega
               have htb : τ b = b := Equiv.swap_apply_of_ne_of_ne
                 (Fin.ne_of_val_ne (by dsimp only; omega))
                 (Fin.ne_of_val_ne (by dsimp only; omega))
@@ -555,24 +567,24 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
                 · exact ha'_eq.symm
                 · exact hb'_eq.symm
               rw [heq]
-          · have hle_a : a.1 ≤ r.1 + 1 := Nat.not_lt.mp hr3
-            have hle_r : r.1 ≤ a.1 := Nat.not_lt.mp hr5
-            have har_eq : r.1 = a.1 := by omega
-            have ha_eq : a = ⟨r.1, by omega⟩ := Fin.ext har_eq.symm
-            have hta : τ a = ⟨r.1 + 1, by omega⟩ := by
+          · have hle_a : a.val ≤ r.val + 1 := Nat.not_lt.mp hr3
+            have hle_r : r.val ≤ a.val := Nat.not_lt.mp hr5
+            have har_eq : r.val = a.val := by omega
+            have ha_eq : a = ⟨r.val, by omega⟩ := Fin.ext har_eq.symm
+            have hta : τ a = ⟨r.val + 1, by omega⟩ := by
               simp only [ha_eq, τ, adjSwap, Equiv.swap_apply_left]
-            by_cases hr6 : r.1 + 1 = b.1
-            · have hb_eq : b = ⟨r.1 + 1, by omega⟩ := Fin.ext hr6.symm
-              have htb : τ b = ⟨r.1, by omega⟩ := by
+            by_cases hr6 : r.val + 1 = b.val
+            · have hb_eq : b = ⟨r.val + 1, by omega⟩ := Fin.ext hr6.symm
+              have htb : τ b = ⟨r.val, by omega⟩ := by
                 simp only [hb_eq, τ, adjSwap, Equiv.swap_apply_right]
-              have hle_r1 : (⟨r.1, by omega⟩ : Fin (n + 1)) ≤ ⟨r.1 + 1, by omega⟩ :=
-                Fin.mk_le_mk.mpr (Nat.le_succ r.1)
+              have hle_r1 : (⟨r.val, by omega⟩ : Fin (n + 1)) ≤ ⟨r.val + 1, by omega⟩ :=
+                Fin.mk_le_mk.mpr (Nat.le_succ r.val)
               have ha'_eq : a' = a := by
-                have hmin : min (τ a) (τ b) = ⟨r.1, by omega⟩ := by
+                have hmin : min (τ a) (τ b) = ⟨r.val, by omega⟩ := by
                   simp only [hta, htb, min_eq_right hle_r1]
                 exact hmin.trans ha_eq.symm
               have hb'_eq : b' = b := by
-                have hmax : max (τ a) (τ b) = ⟨r.1 + 1, by omega⟩ := by
+                have hmax : max (τ a) (τ b) = ⟨r.val + 1, by omega⟩ := by
                   simp only [hta, htb, max_eq_left hle_r1]
                 exact hmax.trans hb_eq.symm
               have heq : pureConjAut (sigma r')
@@ -581,7 +593,7 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
                 ext
                 simp only [coe_pureConjAut_apply]
                 rw [pureBraidGen_of_succ hab (by omega)]
-                have hr_fin : (⟨a.1, by omega⟩ : Fin (n + 1 - 1)) = r' := Fin.ext har_eq.symm
+                have hr_fin : (⟨a.val, by omega⟩ : Fin (n + 1 - 1)) = r' := Fin.ext har_eq.symm
                 rw [hr_fin]
                 calc sigma r' * (sigma r' ^ 2) * (sigma r')⁻¹
                     = sigma r' ^ 2 := by rw [sq]; group
@@ -592,23 +604,23 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
                       · exact ha'_eq.symm
                       · exact hb'_eq.symm
               rw [heq]
-            · have hle_b : r.1 ≤ b.1 := Nat.not_lt.mp hr4
-              have hbr : r.1 + 1 < b.1 := by omega
+            · have hle_b : r.val ≤ b.val := Nat.not_lt.mp hr4
+              have hbr : r.val + 1 < b.val := by omega
               have htb : τ b = b := Equiv.swap_apply_of_ne_of_ne
                 (Fin.ne_of_val_ne (by dsimp only; omega))
                 (Fin.ne_of_val_ne (by dsimp only; omega))
-              have hlt' : (⟨r.1 + 1, by omega⟩ : Fin (n + 1)) < b :=
-                Fin.mk_lt_mk.mpr (show (⟨r.1 + 1, by omega⟩ : Fin (n + 1)).1 < b.1 by
+              have hlt' : (⟨r.val + 1, by omega⟩ : Fin (n + 1)) < b :=
+                Fin.mk_lt_mk.mpr (show (⟨r.val + 1, by omega⟩ : Fin (n + 1)).val < b.val by
                   dsimp only; omega)
-              have ha'_eq : a' = ⟨r.1 + 1, by omega⟩ := by
+              have ha'_eq : a' = ⟨r.val + 1, by omega⟩ := by
                 simp only [a', hta, htb, min_eq_left hlt'.le]
               have hb'_eq : b' = b := by
                 simp only [b', hta, htb, max_eq_right hlt'.le]
-              have hlt_r : (⟨r.1, by omega⟩ : Fin (n + 1)) < ⟨r.1 + 1, by omega⟩ :=
-                Fin.mk_lt_mk.mpr (show (⟨r.1, by omega⟩ : Fin (n + 1)).1 <
-                  (⟨r.1 + 1, by omega⟩ : Fin (n + 1)).1 by dsimp only; omega)
+              have hlt_r : (⟨r.val, by omega⟩ : Fin (n + 1)) < ⟨r.val + 1, by omega⟩ :=
+                Fin.mk_lt_mk.mpr (show (⟨r.val, by omega⟩ : Fin (n + 1)).val <
+                  (⟨r.val + 1, by omega⟩ : Fin (n + 1)).val by dsimp only; omega)
               let c : pureSubgroup (n + 1) :=
-                ⟨pureBraidGen ⟨r.1, by omega⟩ ⟨r.1 + 1, by omega⟩ hlt_r,
+                ⟨pureBraidGen ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩ hlt_r,
                   pureBraidGen_mem_pureSubgroup _ _ _⟩
               rw [isConj_iff]
               refine ⟨c⁻¹, ?_⟩
@@ -619,12 +631,12 @@ private lemma sigma_conj_pureBraidGen_isConj {n : ℕ} (r : Fin n) {a b : Fin (n
               have hc_inv_eq : ((c⁻¹ : pureSubgroup (n + 1)) : BraidGroup (n + 1)) =
                   (sigma r' ^ 2)⁻¹ := by
                 rw [Subgroup.coe_inv, hc_eq]
-              have hstep := pureBraidGen_step_left (n := n + 1) (i := ⟨r.1, by omega⟩) (j := b)
-                (show (⟨r.1, by omega⟩ : Fin (n + 1)).1 + 1 < b.1 by dsimp only; omega)
+              have hstep := pureBraidGen_step_left (n := n + 1) (i := ⟨r.val, by omega⟩) (j := b)
+                (show (⟨r.val, by omega⟩ : Fin (n + 1)).val + 1 < b.val by dsimp only; omega)
               have hr_fin :
-                  (⟨(⟨r.1, by omega⟩ : Fin (n + 1)).1, by omega⟩ : Fin (n + 1 - 1)) = r' := rfl
+                  (⟨(⟨r.val, by omega⟩ : Fin (n + 1)).val, by omega⟩ : Fin (n + 1 - 1)) = r' := rfl
               have ha1_fin :
-                  (⟨(⟨r.1, by omega⟩ : Fin (n + 1)).1 + 1, by omega⟩ : Fin (n + 1)) = a' :=
+                  (⟨(⟨r.val, by omega⟩ : Fin (n + 1)).val + 1, by omega⟩ : Fin (n + 1)) = a' :=
                 ha'_eq.symm
               have hb_fin : b = b' := hb'_eq.symm
               have hstep' : pureBraidGen a b hab =
@@ -710,9 +722,9 @@ private lemma downSweep_conj_pureBraidGen_isConj {n : ℕ} :
             rw [Finset.image_insert, Finset.image_singleton]
         _ = {σ a, σ b} := by simp only [hperm_eq]
         _ = {a', b'} := h56.symm
-    have hlt_ab : a'.1 < b'.1 := ha'b'
-    have hle_mm : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 ≤
-        (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 := min_le_max
+    have hlt_ab : a'.val < b'.val := ha'b'
+    have hle_mm : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val ≤
+        (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val := min_le_max
     have hmin_eq : min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) = a' := by
       have hmin_mem : min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) ∈
           ({a', b'} : Finset (Fin (n + 1))) := by
@@ -724,14 +736,14 @@ private lemma downSweep_conj_pureBraidGen_isConj {n : ℕ} :
       rcases hmin_mem with h1 | h1 <;> rcases hmax_mem with h2 | h2
       · exact h1
       · exact h1
-      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = b'.1 :=
+      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = b'.val :=
           congrArg Fin.val h1
-        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = a'.1 :=
+        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = a'.val :=
           congrArg Fin.val h2
         omega
-      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = b'.1 :=
+      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = b'.val :=
           congrArg Fin.val h1
-        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = b'.1 :=
+        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = b'.val :=
           congrArg Fin.val h2
         have hne : min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) ≠
             max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) :=
@@ -743,9 +755,9 @@ private lemma downSweep_conj_pureBraidGen_isConj {n : ℕ} :
         rw [← hset_eq]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
       simp only [Finset.mem_insert, Finset.mem_singleton] at hmax_mem
       rcases hmax_mem with h2 | h2
-      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = a'.1 :=
+      · have h1v : (min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = a'.val :=
           congrArg Fin.val hmin_eq
-        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).1 = a'.1 :=
+        have h2v : (max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1)).val = a'.val :=
           congrArg Fin.val h2
         have hne : min (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) ≠
             max (sweepPerm n (k + 1) l a1) (sweepPerm n (k + 1) l b1) :=
@@ -765,7 +777,7 @@ private lemma downSweep_conj_pureBraidGen_isConj {n : ℕ} :
     exact (hstep1_map.trans hstep2).trans (hgen_eq ▸ IsConj.refl _)
 
 private lemma downSweep_comm_pureBraidGen_of_gt {n : ℕ} :
-    ∀ (l k : ℕ) (_hkl : k + l ≤ n - 1) {a b : Fin n} (hab : a < b) (_hb : b.1 < k),
+    ∀ (l k : ℕ) (_hkl : k + l ≤ n - 1) {a b : Fin n} (hab : a < b) (_hb : b.val < k),
       downSweep n k l * pureBraidGen a b hab * (downSweep n k l)⁻¹ = pureBraidGen a b hab
   | 0, _, _, _, _, _, _ => by simp
   | l + 1, k, hkl, a, b, hab, hb => by
@@ -781,25 +793,25 @@ private lemma downSweep_comm_pureBraidGen_of_gt {n : ℕ} :
 
 private lemma downSweep_conj_pureBraidGen_right {n : ℕ} :
     ∀ (l k : ℕ) (_hkl : k + l ≤ n) {a b : Fin n} (hab : a < b)
-      (_ha : a.1 < k) (_hb : k ≤ b.1) (_hbl : b.1 < k + l),
+      (_ha : a.val < k) (_hb : k ≤ b.val) (_hbl : b.val < k + l),
       downSweep (n + 1) k l * pureBraidGen a.castSucc b.succ
           (Fin.castSucc_lt_succ_iff.mpr hab.le) * (downSweep (n + 1) k l)⁻¹ =
         pureBraidGen a.castSucc b.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hab)
   | 0, _, _, _, _, _, ha, hb, hbl => by omega
   | l + 1, k, hkl, a, b, hab, ha, hb, hbl => by
-    have hab_lt : a.1 < b.1 := hab
-    have ha_lt : a.1 < n := a.2
-    have hb_lt : b.1 < n := b.2
-    have ha_succ : a.1 < k + 1 := Nat.lt_succ_of_lt ha
-    have hbl_succ : b.1 < (k + 1) + l := by have := hb; omega
+    have hab_lt : a.val < b.val := hab
+    have ha_lt : a.val < n := a.isLt
+    have hb_lt : b.val < n := b.isLt
+    have ha_succ : a.val < k + 1 := Nat.lt_succ_of_lt ha
+    have hbl_succ : b.val < (k + 1) + l := by have := hb; omega
     rw [downSweep_succ_left (n + 1) k l (by omega)]
-    by_cases hkb : k < b.1
+    by_cases hkb : k < b.val
     · have ih := downSweep_conj_pureBraidGen_right l (k + 1) (by omega) hab
         ha_succ hkb hbl_succ
       have hcomm := sigma_comm_pureBraidGen_between ⟨k, by omega⟩
         (Fin.castSucc_lt_succ_iff.mpr hab.le)
-        (show a.castSucc.1 < k by simp only [Fin.val_castSucc]; exact ha)
-        (show k + 1 < b.succ.1 by simp only [Fin.val_succ]; omega)
+        (show a.castSucc.val < k by simp only [Fin.val_castSucc]; exact ha)
+        (show k + 1 < b.succ.val by simp only [Fin.val_succ]; omega)
       calc (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩) *
             pureBraidGen a.castSucc b.succ (Fin.castSucc_lt_succ_iff.mpr hab.le) *
             (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩)⁻¹
@@ -812,16 +824,16 @@ private lemma downSweep_conj_pureBraidGen_right {n : ℕ} :
               pureBraidGen a.castSucc b.succ (Fin.castSucc_lt_succ_iff.mpr hab.le) *
               (downSweep (n + 1) (k + 1) l)⁻¹ := by rw [hcomm]
         _ = pureBraidGen a.castSucc b.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hab) := ih
-    · have hkb_eq : k = b.1 := by omega
+    · have hkb_eq : k = b.val := by omega
       have hstep := sigma_conj_pureBraidGen_right ⟨k, by omega⟩
         (Fin.castSucc_lt_succ_iff.mpr hab.le)
-        (show a.castSucc.1 < k by simp only [Fin.val_castSucc]; exact ha)
-        (show k + 1 = b.succ.1 by simp only [Fin.val_succ]; omega)
+        (show a.castSucc.val < k by simp only [Fin.val_castSucc]; exact ha)
+        (show k + 1 = b.succ.val by simp only [Fin.val_succ]; omega)
       have hb_fin : (⟨k, by omega⟩ : Fin (n + 1)) = b.castSucc :=
         Fin.ext (by simp only [Fin.val_castSucc]; exact hkb_eq)
       have hcomm := downSweep_comm_pureBraidGen_of_gt l (k + 1) (by omega)
         (Fin.castSucc_lt_castSucc_iff.mpr hab)
-        (show b.castSucc.1 < k + 1 by simp only [Fin.val_castSucc]; omega)
+        (show b.castSucc.val < k + 1 by simp only [Fin.val_castSucc]; omega)
       calc (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩) *
             pureBraidGen a.castSucc b.succ (Fin.castSucc_lt_succ_iff.mpr hab.le) *
             (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩)⁻¹
@@ -837,24 +849,24 @@ private lemma downSweep_conj_pureBraidGen_right {n : ℕ} :
 
 private lemma downSweep_conj_pureBraidGen_both {n : ℕ} :
     ∀ (l k : ℕ) (_hkl : k + l ≤ n) {a b : Fin n} (hab : a < b)
-      (_ha : k ≤ a.1) (_hbl : b.1 < k + l),
+      (_ha : k ≤ a.val) (_hbl : b.val < k + l),
       downSweep (n + 1) k l * pureBraidGen a.succ b.succ
           (Fin.succ_lt_succ_iff.mpr hab) * (downSweep (n + 1) k l)⁻¹ =
         pureBraidGen a.castSucc b.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hab)
   | 0, _, _, a, b, hab, _ha, hbl => by
-    have : a.1 < b.1 := hab
+    have : a.val < b.val := hab
     omega
   | l + 1, k, hkl, a, b, hab, ha, hbl => by
-    have hab_lt : a.1 < b.1 := hab
-    have ha_lt : a.1 < n := a.2
-    have hb_lt : b.1 < n := b.2
+    have hab_lt : a.val < b.val := hab
+    have ha_lt : a.val < n := a.isLt
+    have hb_lt : b.val < n := b.isLt
     rw [downSweep_succ_left (n + 1) k l (by omega)]
-    by_cases hka : k < a.1
+    by_cases hka : k < a.val
     · have ih := downSweep_conj_pureBraidGen_both l (k + 1) (by omega) hab
         hka (by omega)
       have hcomm := sigma_comm_pureBraidGen_of_lt ⟨k, by omega⟩
         (Fin.succ_lt_succ_iff.mpr hab)
-        (show k + 1 < a.succ.1 by simp only [Fin.val_succ]; omega)
+        (show k + 1 < a.succ.val by simp only [Fin.val_succ]; omega)
       calc (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩) *
             pureBraidGen a.succ b.succ (Fin.succ_lt_succ_iff.mpr hab) *
             (downSweep (n + 1) (k + 1) l * sigma ⟨k, by omega⟩)⁻¹
@@ -867,15 +879,15 @@ private lemma downSweep_conj_pureBraidGen_both {n : ℕ} :
               pureBraidGen a.succ b.succ (Fin.succ_lt_succ_iff.mpr hab) *
               (downSweep (n + 1) (k + 1) l)⁻¹ := by rw [hcomm]
         _ = pureBraidGen a.castSucc b.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hab) := ih
-    · have hka_eq : k = a.1 := by omega
+    · have hka_eq : k = a.val := by omega
       have hraw := pureBraidGen_step_left (n := n + 1) (i := a.castSucc) (j := b.succ)
-        (show a.castSucc.1 + 1 < b.succ.1 by simp only [Fin.val_castSucc, Fin.val_succ]; omega)
+        (show a.castSucc.val + 1 < b.succ.val by simp only [Fin.val_castSucc, Fin.val_succ]; omega)
       have hk_lt1 : k < n + 1 - 1 := by omega
-      have ha_lt1 : a.castSucc.1 < n + 1 - 1 := by simp only [Fin.val_castSucc]; omega
-      have hasucc_fin : (⟨a.1 + 1, by omega⟩ : Fin (n + 1)) = a.succ :=
+      have ha_lt1 : a.castSucc.val < n + 1 - 1 := by simp only [Fin.val_castSucc]; omega
+      have hasucc_fin : (⟨a.val + 1, by omega⟩ : Fin (n + 1)) = a.succ :=
         Fin.ext (by simp only [Fin.val_succ])
-      have hk_fin : (⟨k, hk_lt1⟩ : Fin (n + 1 - 1)) = ⟨a.castSucc.1, ha_lt1⟩ :=
-        Fin.ext (show (⟨k, hk_lt1⟩ : Fin (n + 1 - 1)).1 = a.castSucc.1 by
+      have hk_fin : (⟨k, hk_lt1⟩ : Fin (n + 1 - 1)) = ⟨a.castSucc.val, ha_lt1⟩ :=
+        Fin.ext (show (⟨k, hk_lt1⟩ : Fin (n + 1 - 1)).val = a.castSucc.val by
           simp only [Fin.val_castSucc]; exact hka_eq)
       have hstep : sigma ⟨k, by omega⟩ *
           pureBraidGen a.succ b.succ (Fin.succ_lt_succ_iff.mpr hab) *
@@ -901,19 +913,19 @@ private lemma downSweep_conj_pureBraidGen_both {n : ℕ} :
 theorem deleteStrandHom_pureBraidGen_of_eq {n : ℕ} (k : Fin (n + 1)) {i j : Fin (n + 1)}
     (hij : i < j) (hk : i = k ∨ j = k) :
     deleteStrandHom k ⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ = 1 := by
-  have hk_lt : k.1 < n + 1 := k.2
-  have hnk : k.1 + (n - k.1) ≤ n := by omega
-  have hconj := downSweep_conj_pureBraidGen_isConj (n - k.1) k.1 hnk hij
+  have hk_lt : k.val < n + 1 := k.isLt
+  have hnk : k.val + (n - k.val) ≤ n := by omega
+  have hconj := downSweep_conj_pureBraidGen_isConj (n - k.val) k.val hnk hij
   dsimp only at hconj
-  set σ := sweepPerm n k.1 (n - k.1)
+  set σ := sweepPerm n k.val (n - k.val)
   set a' := min (σ i) (σ j)
   set b' := max (σ i) (σ j)
   have ha'b' : a' < b' := min_lt_max.mpr (σ.injective.ne hij.ne)
   have hσk : σ k = Fin.last n := by
-    have h1 := sweepPerm_apply_self (n - k.1) k.1 hnk
-    have h2 : (⟨k.1 + (n - k.1), by omega⟩ : Fin (n + 1)) = Fin.last n :=
-      Fin.ext (show (⟨k.1 + (n - k.1), by omega⟩ : Fin (n + 1)).1 =
-        (Fin.last n).1 by simp only [Fin.val_last]; omega)
+    have h1 := sweepPerm_apply_self (n - k.val) k.val hnk
+    have h2 : (⟨k.val + (n - k.val), by omega⟩ : Fin (n + 1)) = Fin.last n :=
+      Fin.ext (show (⟨k.val + (n - k.val), by omega⟩ : Fin (n + 1)).val =
+        (Fin.last n).val by simp only [Fin.val_last]; omega)
     exact h1.trans h2
   have hb'_last : b' = Fin.last n := by
     apply le_antisymm (Fin.le_last _)
@@ -922,21 +934,21 @@ theorem deleteStrandHom_pureBraidGen_of_eq {n : ℕ} (k : Fin (n + 1)) {i j : Fi
       exact le_max_left _ _
     · rw [← hσk]
       exact le_max_right _ _
-  have ha'_lt : a'.1 < n := by
-    have hlt : a'.1 < b'.1 := ha'b'
+  have ha'_lt : a'.val < n := by
+    have hlt : a'.val < b'.val := ha'b'
     rw [hb'_last, Fin.val_last] at hlt
     exact hlt
   have hdel_target :
       deleteLastHom n
         ⟨pureBraidGen a' b' ha'b', pureBraidGen_mem_pureSubgroup a' b' ha'b'⟩ = 1 := by
     have hval : pureBraidGen a' b' ha'b' =
-        pureLastHom n (FreeGroup.of ⟨a'.1, ha'_lt⟩)⁻¹ := by
+        pureLastHom n (FreeGroup.of ⟨a'.val, ha'_lt⟩)⁻¹ := by
       rw [map_inv, pureLastHom_of, pureLastGen_def, inv_inv]
       congr 1
     have hgen_eq :
         (⟨pureBraidGen a' b' ha'b', pureBraidGen_mem_pureSubgroup a' b' ha'b'⟩ :
           pureSubgroup (n + 1)) =
-        ⟨pureLastHom n (FreeGroup.of ⟨a'.1, ha'_lt⟩)⁻¹, pureLastHom_mem_pureSubgroup _⟩ :=
+        ⟨pureLastHom n (FreeGroup.of ⟨a'.val, ha'_lt⟩)⁻¹, pureLastHom_mem_pureSubgroup _⟩ :=
       Subtype.ext hval
     rw [hgen_eq, deleteLastHom_pureLastHom]
   have hmap_conj := isConj_map (deleteLastHom n) hconj
@@ -952,57 +964,57 @@ theorem deleteStrandHom_pureBraidGen_succAbove {n : ℕ} (k : Fin (n + 1)) {a b 
         (Fin.succAbove_lt_succAbove_iff.mpr hab),
        pureBraidGen_mem_pureSubgroup _ _ _⟩ =
       ⟨pureBraidGen a b hab, pureBraidGen_mem_pureSubgroup a b hab⟩ := by
-  have hab_lt : a.1 < b.1 := hab
-  have ha_lt : a.1 < n := a.2
-  have hb_lt : b.1 < n := b.2
-  have hk_lt : k.1 < n + 1 := k.2
+  have hab_lt : a.val < b.val := hab
+  have ha_lt : a.val < n := a.isLt
+  have hb_lt : b.val < n := b.isLt
+  have hk_lt : k.val < n + 1 := k.isLt
   rw [deleteStrandHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, deleteLastHom_eq_iff,
     coe_pureConjAut_apply]
   refine ⟨1, ?_⟩
   rw [map_one, one_mul, castSuccHom_pureBraidGen]
   by_cases hbk : b.castSucc < k
-  · have hbk' : b.1 < k.1 := hbk
+  · have hbk' : b.val < k.val := hbk
     have hak : a.castSucc < k := lt_trans (Fin.castSucc_lt_castSucc_iff.mpr hab) hbk
     simp only [Fin.succAbove_of_castSucc_lt k a hak, Fin.succAbove_of_castSucc_lt k b hbk]
-    exact downSweep_comm_pureBraidGen_of_gt (n - k.1) k.1 (by omega) _
-      (show b.castSucc.1 < k.1 by simp only [Fin.val_castSucc]; omega)
+    exact downSweep_comm_pureBraidGen_of_gt (n - k.val) k.val (by omega) _
+      (show b.castSucc.val < k.val by simp only [Fin.val_castSucc]; omega)
   · rw [not_lt] at hbk
-    have hbk' : k.1 ≤ b.1 := hbk
+    have hbk' : k.val ≤ b.val := hbk
     by_cases hak : a.castSucc < k
-    · have hak' : a.1 < k.1 := hak
+    · have hak' : a.val < k.val := hak
       simp only [Fin.succAbove_of_castSucc_lt k a hak, Fin.succAbove_of_le_castSucc k b hbk]
-      exact downSweep_conj_pureBraidGen_right (n - k.1) k.1 (by omega) hab
+      exact downSweep_conj_pureBraidGen_right (n - k.val) k.val (by omega) hab
         hak' hbk' (by omega)
     · rw [not_lt] at hak
-      have hak' : k.1 ≤ a.1 := hak
+      have hak' : k.val ≤ a.val := hak
       simp only [Fin.succAbove_of_le_castSucc k a hak, Fin.succAbove_of_le_castSucc k b hbk]
-      exact downSweep_conj_pureBraidGen_both (n - k.1) k.1 (by omega) hab
+      exact downSweep_conj_pureBraidGen_both (n - k.val) k.val (by omega) hab
         hak' (by omega)
 
 private def unsuccAbove {n : ℕ} (k y : Fin (n + 2)) : Fin (n + 1) :=
   if h : y < k then
-    ⟨y.1, by have := k.2; omega⟩
+    ⟨y.val, by have := k.isLt; omega⟩
   else
-    ⟨y.1 - 1, by have := y.2; omega⟩
+    ⟨y.val - 1, by have := y.isLt; omega⟩
 
 private lemma succAbove_unsuccAbove {n : ℕ} (k y : Fin (n + 2)) (hy : y ≠ k) :
     k.succAbove (unsuccAbove k y) = y := by
-  have hy_lt : y.1 < n + 2 := y.2
-  have hk_lt : k.1 < n + 2 := k.2
+  have hy_lt : y.val < n + 2 := y.isLt
+  have hk_lt : k.val < n + 2 := k.isLt
   by_cases h : y < k
-  · have h' : y.1 < k.1 := h
-    have hcast : (⟨y.1, by omega⟩ : Fin (n + 1)).castSucc < k := by
+  · have h' : y.val < k.val := h
+    have hcast : (⟨y.val, by omega⟩ : Fin (n + 1)).castSucc < k := by
       rw [Fin.lt_def, Fin.val_castSucc]; exact h'
     simp only [unsuccAbove, dite_eq_left h, Fin.succAbove_of_castSucc_lt k _ hcast]
     exact Fin.ext rfl
-  · have h' : k.1 < y.1 := by
-      have hle : k.1 ≤ y.1 := Nat.not_lt.mp h
-      have hne : y.1 ≠ k.1 := fun heq ↦ hy (Fin.ext heq)
+  · have h' : k.val < y.val := by
+      have hle : k.val ≤ y.val := Nat.not_lt.mp h
+      have hne : y.val ≠ k.val := fun heq ↦ hy (Fin.ext heq)
       omega
-    have hy1_lt : y.1 - 1 < n + 1 := by omega
-    have hy1_succ : (y.1 - 1) + 1 = y.1 := by omega
-    have hle_nat : k.1 ≤ y.1 - 1 := by omega
-    have hcast : k ≤ (⟨y.1 - 1, hy1_lt⟩ : Fin (n + 1)).castSucc := by
+    have hy1_lt : y.val - 1 < n + 1 := by omega
+    have hy1_succ : (y.val - 1) + 1 = y.val := by omega
+    have hle_nat : k.val ≤ y.val - 1 := by omega
+    have hcast : k ≤ (⟨y.val - 1, hy1_lt⟩ : Fin (n + 1)).castSucc := by
       rw [Fin.le_def, Fin.val_castSucc]; exact hle_nat
     simp only [unsuccAbove, dite_eq_right h, Fin.succAbove_of_le_castSucc k _ hcast]
     exact Fin.ext (by simp only [Fin.val_succ]; exact hy1_succ)
@@ -1024,7 +1036,7 @@ private noncomputable def omittedFin {n : ℕ} {m : ℕ} (f : Fin m ↪o Fin (n 
     {k : Fin (n + 1) // k ∉ Set.range f} := by
   classical
   have hne : (Finset.univ \ Finset.univ.image f).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hsub : (Finset.univ : Finset (Fin (n + 1))) ⊆ Finset.univ.image f :=
       Finset.sdiff_eq_empty_iff_subset.mp hemp
@@ -1044,21 +1056,21 @@ private lemma orderEmbedding_fin_self_eq_refl {m : ℕ} (f : Fin m ↪o Fin m) :
     f = RelEmbedding.refl (· ≤ ·) := by
   have hbij : Function.Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, rfl⟩
-  have hle : ∀ (k : ℕ) (hk : k < m), k ≤ (f ⟨k, hk⟩).1 := by
+  have hle : ∀ (k : ℕ) (hk : k < m), k ≤ (f ⟨k, hk⟩).val := by
     intro k
     induction k with
     | zero => intro _; exact Nat.zero_le _
     | succ k ih =>
       intro hk
       have hk' : k < m := Nat.lt_of_succ_lt hk
-      have hlt : (f ⟨k, hk'⟩).1 < (f ⟨k + 1, hk⟩).1 :=
+      have hlt : (f ⟨k, hk'⟩).val < (f ⟨k + 1, hk⟩).val :=
         f.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
       have hih := ih hk'
       omega
-  have hsum : ∑ x : Fin m, (f x).1 = ∑ x : Fin m, x.1 :=
+  have hsum : ∑ x : Fin m, (f x).val = ∑ x : Fin m, x.val :=
     Fintype.sum_bijective f hbij _ _ (fun _ ↦ rfl)
   have heq := (Finset.sum_eq_sum_iff_of_le (s := Finset.univ)
-    (fun x _ ↦ hle x.1 x.2)).mp hsum.symm
+    (fun x _ ↦ hle x.val x.isLt)).mp hsum.symm
   ext x
   exact (heq x (Finset.mem_univ x)).symm
 
@@ -1089,7 +1101,7 @@ noncomputable def forgetStrandsHom :
         simp only [Fintype.card_fin] at hcard
         omega
       let k := omittedFin f hm
-      (forgetStrandsHom (predAboveOrderEmb k.1 f k.2)).comp (deleteStrandHom k.1)
+      (forgetStrandsHom (predAboveOrderEmb k.val f k.property)).comp (deleteStrandHom k.val)
 
 /-- `forgetStrandsHom` maps a Markov–Artin generator `pureBraidGen i j hij` (`i < j`) to
 `pureBraidGen a b hab` when `f a = i` and `f b = j`, and to `1` when `i` or `j` lies outside
@@ -1123,22 +1135,22 @@ theorem forgetStrandsHom_pureBraidGen :
         simp only [Fintype.card_fin] at hcard
         omega
       set k := omittedFin f hm
-      set f' := predAboveOrderEmb k.1 f k.2
+      set f' := predAboveOrderEmb k.val f k.property
       have ih := @forgetStrandsHom_pureBraidGen m (n + 1) f'
       refine ⟨fun a b hab ha hb ↦ ?_, fun hor ↦ ?_⟩
-      · have hi_eq : Fin.succAbove k.1 (f' a) = i :=
-          (succAbove_predAboveOrderEmb k.1 f k.2 a).trans ha
-        have hj_eq : Fin.succAbove k.1 (f' b) = j :=
-          (succAbove_predAboveOrderEmb k.1 f k.2 b).trans hb
+      · have hi_eq : Fin.succAbove k.val (f' a) = i :=
+          (succAbove_predAboveOrderEmb k.val f k.property a).trans ha
+        have hj_eq : Fin.succAbove k.val (f' b) = j :=
+          (succAbove_predAboveOrderEmb k.val f k.property b).trans hb
         have hdel :
-            deleteStrandHom k.1 ⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ =
+            deleteStrandHom k.val ⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ =
               ⟨pureBraidGen (f' a) (f' b) (f'.strictMono hab),
                 pureBraidGen_mem_pureSubgroup _ _ _⟩ := by
-          have hsub := deleteStrandHom_pureBraidGen_succAbove k.1 (f'.strictMono hab)
+          have hsub := deleteStrandHom_pureBraidGen_succAbove k.val (f'.strictMono hab)
           have heq :
               (⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ :
                 pureSubgroup (n + 2)) =
-                ⟨pureBraidGen (Fin.succAbove k.1 (f' a)) (Fin.succAbove k.1 (f' b))
+                ⟨pureBraidGen (Fin.succAbove k.val (f' a)) (Fin.succAbove k.val (f' b))
                   (Fin.succAbove_lt_succAbove_iff.mpr (f'.strictMono hab)),
                   pureBraidGen_mem_pureSubgroup _ _ _⟩ := by
             ext
@@ -1147,23 +1159,23 @@ theorem forgetStrandsHom_pureBraidGen :
           exact hsub
         rw [MonoidHom.comp_apply, hdel]
         exact (ih (f'.strictMono hab)).1 a b hab rfl rfl
-      · by_cases hik : i = k.1 ∨ j = k.1
-        · rw [MonoidHom.comp_apply, deleteStrandHom_pureBraidGen_of_eq k.1 hij hik, map_one]
+      · by_cases hik : i = k.val ∨ j = k.val
+        · rw [MonoidHom.comp_apply, deleteStrandHom_pureBraidGen_of_eq k.val hij hik, map_one]
         · push Not at hik
-          obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin (n + 1), Fin.succAbove k.1 a₀ = i :=
-            ⟨unsuccAbove k.1 i, succAbove_unsuccAbove k.1 i hik.1⟩
-          obtain ⟨b₀, hb₀⟩ : ∃ b₀ : Fin (n + 1), Fin.succAbove k.1 b₀ = j :=
-            ⟨unsuccAbove k.1 j, succAbove_unsuccAbove k.1 j hik.2⟩
+          obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin (n + 1), Fin.succAbove k.val a₀ = i :=
+            ⟨unsuccAbove k.val i, succAbove_unsuccAbove k.val i hik.1⟩
+          obtain ⟨b₀, hb₀⟩ : ∃ b₀ : Fin (n + 1), Fin.succAbove k.val b₀ = j :=
+            ⟨unsuccAbove k.val j, succAbove_unsuccAbove k.val j hik.2⟩
           have hab₀ : a₀ < b₀ :=
             Fin.succAbove_lt_succAbove_iff.mp (by rw [ha₀, hb₀]; exact hij)
           have hdel :
-              deleteStrandHom k.1 ⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ =
+              deleteStrandHom k.val ⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ =
                 ⟨pureBraidGen a₀ b₀ hab₀, pureBraidGen_mem_pureSubgroup a₀ b₀ hab₀⟩ := by
-            have hsub := deleteStrandHom_pureBraidGen_succAbove k.1 hab₀
+            have hsub := deleteStrandHom_pureBraidGen_succAbove k.val hab₀
             have heq :
                 (⟨pureBraidGen i j hij, pureBraidGen_mem_pureSubgroup i j hij⟩ :
                   pureSubgroup (n + 2)) =
-                  ⟨pureBraidGen (Fin.succAbove k.1 a₀) (Fin.succAbove k.1 b₀)
+                  ⟨pureBraidGen (Fin.succAbove k.val a₀) (Fin.succAbove k.val b₀)
                     (Fin.succAbove_lt_succAbove_iff.mpr hab₀),
                     pureBraidGen_mem_pureSubgroup _ _ _⟩ := by
               ext
@@ -1274,7 +1286,7 @@ theorem pairOrderEmb_one {n : ℕ} (i j : Fin n) (hij : i < j) : pairOrderEmb i 
   (rfl)
 
 private lemma even_exponentSum_pureSubgroup_two (q : pureSubgroup 2) :
-    Even (ArtinGroup.exponentSum (CoxeterMatrix.A 1) q.1).toAdd := by
+    Even (ArtinGroup.exponentSum (CoxeterMatrix.A 1) q.val).toAdd := by
   obtain ⟨b, hb⟩ := q
   rw [pureSubgroup_eq_closure] at hb
   induction hb using Subgroup.closure_induction with
@@ -1297,14 +1309,14 @@ private lemma even_exponentSum_pureSubgroup_two (q : pureSubgroup 2) :
 half the Artin exponent sum of the 2-strand subbraid `forgetStrandsHom (pairOrderEmb i j hij) p`. -/
 noncomputable def linkingNumber {n : ℕ} (p : pureSubgroup n) (i j : Fin n) (hij : i < j) : ℤ :=
   (ArtinGroup.exponentSum (CoxeterMatrix.A 1)
-    (forgetStrandsHom (pairOrderEmb i j hij) p).1).toAdd / 2
+    (forgetStrandsHom (pairOrderEmb i j hij) p).val).toAdd / 2
 
 /-- Twice the linking number equals the Artin exponent sum of the 2-strand subbraid. -/
 theorem two_mul_linkingNumber_eq_exponentSum {n : ℕ} (p : pureSubgroup n) (i j : Fin n)
     (hij : i < j) :
     2 * linkingNumber p i j hij =
       (ArtinGroup.exponentSum (CoxeterMatrix.A 1)
-        (forgetStrandsHom (pairOrderEmb i j hij) p).1).toAdd := by
+        (forgetStrandsHom (pairOrderEmb i j hij) p).val).toAdd := by
   rw [linkingNumber]
   exact Int.mul_ediv_cancel' (even_iff_two_dvd.mp (even_exponentSum_pureSubgroup_two _))
 
@@ -1367,8 +1379,8 @@ theorem linkingNumber_sigma_sq {n : ℕ} (r : Fin (n - 1)) {i j : Fin n} (hij : 
       if i = strand r ∧ j = strandSucc r then 1 else 0 := by
   have hstrand : strand r < strandSucc r := by
     rw [Fin.lt_def, val_strand, val_strandSucc]
-    exact Nat.lt_succ_self r.1
-  have hidx : (⟨(strand r).1, by have := (strand r).2; omega⟩ : Fin (n - 1)) = r :=
+    exact Nat.lt_succ_self r.val
+  have hidx : (⟨(strand r).val, by have := (strand r).isLt; omega⟩ : Fin (n - 1)) = r :=
     Fin.ext (val_strand r)
   have hp : (⟨sigma r ^ 2, sigma_sq_mem_pureSubgroup r⟩ : pureSubgroup n) =
       ⟨pureBraidGen (strand r) (strandSucc r) hstrand,

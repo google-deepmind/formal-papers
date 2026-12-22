@@ -46,6 +46,11 @@ partition corollaries, plus direct elementary base-case and sharpness theorems.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +250,7 @@ private lemma exp_17_sqrt_lt_36 {δ α : ℝ} (hδ : 0 < δ) (hα : 34 * δ < α
       nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) hsq
   have hexp3 : Real.exp 3 < 36 := by
-    rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     have h1 : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
     have h1pos : 0 ≤ Real.exp 1 := (Real.exp_pos 1).le
     have hpow : (Real.exp 1) ^ 3 < (2.7182818286 : ℝ) ^ 3 :=
@@ -379,11 +384,11 @@ theorem kadisonSinger_partition_psd {𝕜 : Type*} {d : Type u} {ι : Type v}
   have hAB : A * B = 1 := Matrix.nonsing_inv_mul B hB_det
   have hAMA : A * M * A = 1 := by
     rw [← hBB, ← Matrix.mul_assoc A B B, hAB, Matrix.one_mul, hBA]
-  let w : S → EuclideanSpace 𝕜 d := fun i ↦ A.toEuclideanLin (v i.1)
+  let w : S → EuclideanSpace 𝕜 d := fun i ↦ A.toEuclideanLin (v i.val)
   have hw_sum : ∑ i : S, vecMulVec (w i) (star (w i)) = (1 : Matrix d d 𝕜) := by
     have hterm : ∀ i : S, vecMulVec (w i) (star (w i)) =
-        A * vecMulVec (v i.1) (star (v i.1)) * Aᴴ := fun i ↦
-      (mul_vecMulVec_mul_conjTranspose A (v i.1)).symm
+        A * vecMulVec (v i.val) (star (v i.val)) * Aᴴ := fun i ↦
+      (mul_vecMulVec_mul_conjTranspose A (v i.val)).symm
     simp_rw [hterm, ← Finset.sum_mul, ← Finset.mul_sum, Finset.univ_eq_attach, Finset.sum_attach S
       (fun i ↦ vecMulVec (v i) (star (v i))), hA_herm.eq]
     change A * M * A = 1
@@ -396,23 +401,23 @@ theorem kadisonSinger_partition_psd {𝕜 : Type*} {d : Type u} {ι : Type v}
     rwa [smul_smul, inv_mul_cancel₀ hα.ne', one_smul] at hinv
   have hw_norm : ∀ i : S, ‖w i‖ ^ 2 ≤ δ / α := fun i ↦ by
     have hpsd : (α⁻¹ • (1 : Matrix d d 𝕜) - A * A).PosSemidef := Matrix.le_iff.mp hAA_le
-    have hquad : 0 ≤ RCLike.re (star (v i.1).ofLp ⬝ᵥ (α⁻¹ • (1 : Matrix d d 𝕜) - A * A) *ᵥ
-        (v i.1).ofLp) := hpsd.re_dotProduct_nonneg (v i.1).ofLp
-    have hdiff : RCLike.re (star (v i.1).ofLp ⬝ᵥ (α⁻¹ • (1 : Matrix d d 𝕜) - A * A) *ᵥ
-        (v i.1).ofLp) = α⁻¹ * ‖v i.1‖ ^ 2 - ‖w i‖ ^ 2 := by
+    have hquad : 0 ≤ RCLike.re (star (v i.val).ofLp ⬝ᵥ (α⁻¹ • (1 : Matrix d d 𝕜) - A * A) *ᵥ
+        (v i.val).ofLp) := hpsd.re_dotProduct_nonneg (v i.val).ofLp
+    have hdiff : RCLike.re (star (v i.val).ofLp ⬝ᵥ (α⁻¹ • (1 : Matrix d d 𝕜) - A * A) *ᵥ
+        (v i.val).ofLp) = α⁻¹ * ‖v i.val‖ ^ 2 - ‖w i‖ ^ 2 := by
       have hAA_herm : A * A = Aᴴ * A := by rw [hA_herm.eq]
       rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
         dotProduct_smul, map_sub, RCLike.smul_re, hAA_herm]
-      have hdot1 : RCLike.re (star (v i.1).ofLp ⬝ᵥ (v i.1).ofLp) = ‖v i.1‖ ^ 2 := by
+      have hdot1 : RCLike.re (star (v i.val).ofLp ⬝ᵥ (v i.val).ofLp) = ‖v i.val‖ ^ 2 := by
         simpa [Matrix.one_mulVec, Matrix.mul_one] using
-          (norm_sq_toEuclideanLin_eq_re_dot (1 : Matrix d d 𝕜) (v i.1)).symm
-      have hdot2 : RCLike.re (star (v i.1).ofLp ⬝ᵥ (Aᴴ * A) *ᵥ (v i.1).ofLp) = ‖w i‖ ^ 2 := by
-        rw [← norm_sq_toEuclideanLin_eq_re_dot A (v i.1)]
+          (norm_sq_toEuclideanLin_eq_re_dot (1 : Matrix d d 𝕜) (v i.val)).symm
+      have hdot2 : RCLike.re (star (v i.val).ofLp ⬝ᵥ (Aᴴ * A) *ᵥ (v i.val).ofLp) = ‖w i‖ ^ 2 := by
+        rw [← norm_sq_toEuclideanLin_eq_re_dot A (v i.val)]
       rw [hdot1, hdot2]
-    have hle : ‖w i‖ ^ 2 ≤ α⁻¹ * ‖v i.1‖ ^ 2 := by linarith
+    have hle : ‖w i‖ ^ 2 ≤ α⁻¹ * ‖v i.val‖ ^ 2 := by linarith
     exact hle.trans (by
       rw [div_eq_inv_mul]
-      exact mul_le_mul_of_nonneg_left (hv i.1 i.2) (inv_nonneg.mpr hα.le))
+      exact mul_le_mul_of_nonneg_left (hv i.val i.property) (inv_nonneg.mpr hα.le))
   obtain ⟨T₁, T₂, hpart, hT₁, hT₂⟩ :=
     kadisonSinger_partition_two w (δ / α) (div_nonneg hδ hα.le) hw_sum hw_norm
   let S₁ : Finset ι := T₁.image Subtype.val
@@ -440,9 +445,9 @@ theorem kadisonSinger_partition_psd {𝕜 : Type*} {d : Type u} {ι : Type v}
     rw [Finset.sum_image (f := fun i ↦ vecMulVec (v i) (star (v i)))
       (fun a _ b _ h ↦ Subtype.ext h)]
     have hconj_term : ∀ i : S,
-        B * vecMulVec (w i) (star (w i)) * Bᴴ = vecMulVec (v i.1) (star (v i.1)) := fun i ↦ by
+        B * vecMulVec (w i) (star (w i)) * Bᴴ = vecMulVec (v i.val) (star (v i.val)) := fun i ↦ by
       rw [mul_vecMulVec_mul_conjTranspose B (w i)]
-      have hBw : B.toEuclideanLin (w i) = v i.1 := by
+      have hBw : B.toEuclideanLin (w i) = v i.val := by
         simp only [w, toEuclideanLin, toLpLin_apply, mulVec_mulVec, hBA, one_mulVec]
       rw [hBw]
     simp_rw [Finset.mul_sum, Finset.sum_mul, hconj_term]

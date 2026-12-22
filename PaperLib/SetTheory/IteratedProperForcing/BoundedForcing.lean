@@ -40,8 +40,8 @@ section NameSlices
 noncomputable def nameSlice (M : ZFClass.{u}) (pSet : ZFSet.{u}) : Ordinal.{u} → ZFSet.{u} :=
   WellFoundedLT.fix fun α ih ↦
     ZFSet.iUnion fun b : α.toZFSet ↦
-      M.powersetM ((ih b.1.rank (by
-        obtain ⟨β, hβ, hb⟩ := Ordinal.mem_toZFSet_iff.mp b.2
+      M.powersetM ((ih b.val.rank (by
+        obtain ⟨β, hβ, hb⟩ := Ordinal.mem_toZFSet_iff.mp b.property
         rw [← hb, Ordinal.rank_toZFSet]; exact hβ)).prod pSet)
 
 @[simp]
@@ -132,11 +132,11 @@ theorem IsZFModel.exists_nameSlice_func {M : ZFClass.{u}} (hM : M.IsZFModel)
   let htr := hM.isTransitiveClass; let hrud := hM.isRudimentaryClosed
   let E := ZFSet.epsRel α.toZFSet
   have hEM : E ∈ M := hM.epsRel_mem hα
-  have hwfV : WellFounded (fun u v : α.toZFSet ↦ ZFSet.pair u.1 v.1 ∈ E) :=
+  have hwfV : WellFounded (fun u v : α.toZFSet ↦ ZFSet.pair u.val v.val ∈ E) :=
     ZFSet.wellFounded_epsRel α.toZFSet
   let G : M → M → M → Prop := fun _ h y ↦
-    ∀ z : M, z.1 ∈ y.1 ↔
-      ∃ b w wp : M, ZFSet.pair b.1 w.1 ∈ h.1 ∧ wp.1 = w.1.prod pSet ∧ z.1 ⊆ wp.1
+    ∀ z : M, z.val ∈ y.val ↔
+      ∃ b w wp : M, ZFSet.pair b.val w.val ∈ h.val ∧ wp.val = w.val.prod pSet ∧ z.val ⊆ wp.val
   have hdefG : ModelDef M 3 (fun xs ↦ G (xs 0) (xs 1) (xs 2)) :=
     ModelDef.congr (fun xs ↦ by
       simp only [G, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -147,13 +147,13 @@ theorem IsZFModel.exists_nameSlice_func {M : ZFClass.{u}} (hM : M.IsZFModel)
           ((((uDef_isProd.toModelDef htr).relabel ![1, 0, 2]).fix ⟨pSet, hpM⟩).relabel
             ![1, 0]).and
           ((uDef_sub.toModelDef htr).relabel ![3, 0])
-  have htot : ∀ a : M, a.1 ∈ α.toZFSet → ∀ h : M, ZFSet.IsZFPartialFunc h.1 →
-      ZFSet.pfaDm h.1 = ZFSet.predRel α.toZFSet E a.1 → ∃! y : M, G a h y := by
+  have htot : ∀ a : M, a.val ∈ α.toZFSet → ∀ h : M, ZFSet.IsZFPartialFunc h.val →
+      ZFSet.pfaDm h.val = ZFSet.predRel α.toZFSet E a.val → ∃! y : M, G a h y := by
     intro _ _ h _ _
-    let U := ((ZFSet.pfaRn h.1).sUnion).prod pSet
-    have hUM : U ∈ M := hrud.prod_mem (hrud.sUnion_mem (hM.zfRan_mem h.2)) hpM
+    let U := ((ZFSet.pfaRn h.val).sUnion).prod pSet
+    have hUM : U ∈ M := hrud.prod_mem (hrud.sUnion_mem (hM.zfRan_mem h.property)) hpM
     let y := (M.powersetM U).sep fun z ↦
-      ∃ b w wp : M, ZFSet.pair b.1 w.1 ∈ h.1 ∧ wp.1 = w.1.prod pSet ∧ z ⊆ wp.1
+      ∃ b w wp : M, ZFSet.pair b.val w.val ∈ h.val ∧ wp.val = w.val.prod pSet ∧ z ⊆ wp.val
     have hyM : y ∈ M :=
       (ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -165,21 +165,21 @@ theorem IsZFModel.exists_nameSlice_func {M : ZFClass.{u}} (hM : M.IsZFModel)
           ((uDef_sub.toModelDef htr).relabel ![3, 0])).sep_mem
         htr hM.satisfiesComprehension (hM.powersetM_mem hUM)
     have hsubU : ∀ {z : ZFSet.{u}} {b w wp : M},
-        ZFSet.pair b.1 w.1 ∈ h.1 → wp.1 = w.1.prod pSet → z ⊆ wp.1 → z ⊆ U := by
+        ZFSet.pair b.val w.val ∈ h.val → wp.val = w.val.prod pSet → z ⊆ wp.val → z ⊆ U := by
       intro z b w wp hbw hwp hzw t ht
       obtain ⟨u, hu, p, hp, rfl⟩ := ZFSet.mem_prod.mp (hwp ▸ hzw ht)
       exact ZFSet.pair_mem_prod.mpr
-        ⟨ZFSet.mem_sUnion.mpr ⟨w.1, ZFSet.pfa_mem_ran_i.mpr ⟨b.1, hbw⟩, hu⟩, hp⟩
+        ⟨ZFSet.mem_sUnion.mpr ⟨w.val, ZFSet.pfa_mem_ran_i.mpr ⟨b.val, hbw⟩, hu⟩, hp⟩
     refine ⟨⟨y, hyM⟩, fun z ↦ ?_, fun y' hy' ↦ Subtype.ext (ZFSet.ext fun z ↦ ?_)⟩
     · simp only [y, ZFSet.mem_sep, mem_powersetM_iff]
       exact ⟨fun ⟨_, ex⟩ ↦ ex,
-        fun ⟨b, w, wp, hbw, hwp, hzw⟩ ↦ ⟨⟨hsubU hbw hwp hzw, z.2⟩, b, w, wp, hbw, hwp, hzw⟩⟩
+        fun ⟨b, w, wp, hbw, hwp, hzw⟩ ↦ ⟨⟨hsubU hbw hwp hzw, z.property⟩, b, w, wp, hbw, hwp, hzw⟩⟩
     · constructor
       · intro hz
-        obtain ⟨b, w, wp, hbw, hwp, hzw⟩ := (hy' ⟨z, htr.mem_of_mem y'.2 hz⟩).mp hz
+        obtain ⟨b, w, wp, hbw, hwp, hzw⟩ := (hy' ⟨z, htr.mem_of_mem y'.property hz⟩).mp hz
         change z ∈ y
         exact ZFSet.mem_sep.mpr
-          ⟨mem_powersetM_iff.mpr ⟨hsubU hbw hwp hzw, htr.mem_of_mem y'.2 hz⟩,
+          ⟨mem_powersetM_iff.mpr ⟨hsubU hbw hwp hzw, htr.mem_of_mem y'.property hz⟩,
             b, w, wp, hbw, hwp, hzw⟩
       · intro hz
         change z ∈ y at hz
@@ -187,40 +187,40 @@ theorem IsZFModel.exists_nameSlice_func {M : ZFClass.{u}} (hM : M.IsZFModel)
         exact (hy' ⟨z, htr.mem_of_mem hyM hz⟩).mpr ⟨b, w, wp, hbw, hwp, hzw⟩
   obtain ⟨F, hFM, hFpf, hFdom, hFG⟩ :=
     hM.exists_wfRec hα hEM (isModelWellFounded_of_wellFounded M hwfV) hdefG htot
-  have hval : ∀ a : α.toZFSet, ZFSet.zfApp F a.1 = nameSlice M pSet a.1.rank := by
+  have hval : ∀ a : α.toZFSet, ZFSet.zfApp F a.val = nameSlice M pSet a.val.rank := by
     intro a
     induction a using hwfV.induction with
     | h a ih =>
-      have haOrd : a.1.IsOrdinal := (ZFSet.isOrdinal_toZFSet α).mem a.2
-      have haM : a.1 ∈ M := htr.mem_of_mem hα a.2
+      have haOrd : a.val.IsOrdinal := (ZFSet.isOrdinal_toZFSet α).mem a.property
+      have haM : a.val ∈ M := htr.mem_of_mem hα a.property
       ext z
       rw [mem_nameSlice_iff]
       constructor
       · intro hz
         have hzM : z ∈ M := htr.mem_of_mem (hM.zfApp_mem hFM) hz
-        obtain ⟨b, w, wp, hbw, hwp, hzw⟩ := (hFG ⟨a.1, haM⟩ a.2 ⟨z, hzM⟩).mp hz
+        obtain ⟨b, w, wp, hbw, hwp, hzw⟩ := (hFG ⟨a.val, haM⟩ a.property ⟨z, hzM⟩).mp hz
         obtain ⟨hbwF, hbPred⟩ := ZFSet.pair_mem_zfRestrict_iff.mp hbw
         obtain ⟨hbA, hbaE⟩ := ZFSet.mem_predRel_iff.mp hbPred
-        have hba : b.1 ∈ a.1 := (ZFSet.pair_mem_epsRel_iff.mp hbaE).2.2
-        have hwEq : w.1 = nameSlice M pSet b.1.rank :=
-          (ZFSet.zfApp_eq_of_pair_mem hFpf hbwF).symm.trans (ih ⟨b.1, hbA⟩ hbaE)
-        exact ⟨hzM, b.1.rank, ZFSet.rank_lt_of_mem hba, hwEq ▸ hwp ▸ hzw⟩
+        have hba : b.val ∈ a.val := (ZFSet.pair_mem_epsRel_iff.mp hbaE).2.2
+        have hwEq : w.val = nameSlice M pSet b.val.rank :=
+          (ZFSet.zfApp_eq_of_pair_mem hFpf hbwF).symm.trans (ih ⟨b.val, hbA⟩ hbaE)
+        exact ⟨hzM, b.val.rank, ZFSet.rank_lt_of_mem hba, hwEq ▸ hwp ▸ hzw⟩
       · rintro ⟨hzM, β, hβa, hsub⟩
-        have hbMem : β.toZFSet ∈ a.1 :=
+        have hbMem : β.toZFSet ∈ a.val :=
           haOrd.toZFSet_rank_eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hβa
         have hbA : β.toZFSet ∈ α.toZFSet :=
-          (ZFSet.isOrdinal_toZFSet α).isTransitive a.1 a.2 hbMem
-        have hbaE : ZFSet.pair β.toZFSet a.1 ∈ E :=
-          ZFSet.pair_mem_epsRel_iff.mpr ⟨hbA, a.2, hbMem⟩
+          (ZFSet.isOrdinal_toZFSet α).isTransitive a.val a.property hbMem
+        have hbaE : ZFSet.pair β.toZFSet a.val ∈ E :=
+          ZFSet.pair_mem_epsRel_iff.mpr ⟨hbA, a.property, hbMem⟩
         have hwEq : ZFSet.zfApp F β.toZFSet = nameSlice M pSet β := by
           simpa [Ordinal.rank_toZFSet] using ih ⟨β.toZFSet, hbA⟩ hbaE
         have hwM : nameSlice M pSet β ∈ M := hwEq ▸ hM.zfApp_mem hFM
         have hbw : ZFSet.pair β.toZFSet (nameSlice M pSet β) ∈
-            ZFSet.zfRestrict F (ZFSet.predRel α.toZFSet E a.1) :=
+            ZFSet.zfRestrict F (ZFSet.predRel α.toZFSet E a.val) :=
           ZFSet.pair_mem_zfRestrict_iff.mpr
             ⟨hwEq ▸ ZFSet.pair_zfApp_mem (hFdom.symm ▸ hbA),
               ZFSet.mem_predRel_iff.mpr ⟨hbA, hbaE⟩⟩
-        exact (hFG ⟨a.1, haM⟩ a.2 ⟨z, hzM⟩).mpr
+        exact (hFG ⟨a.val, haM⟩ a.property ⟨z, hzM⟩).mpr
           ⟨⟨β.toZFSet, htr.mem_of_mem hα hbA⟩, ⟨nameSlice M pSet β, hwM⟩,
             ⟨(nameSlice M pSet β).prod pSet, hrud.prod_mem hwM hpM⟩, hbw, rfl, hsub⟩
   exact ⟨F, hFM, hFpf, hFdom, fun β hβ ↦ by
@@ -275,17 +275,17 @@ theorem nameVal_nameSlice_prod_singleton {M : ZFClass.{u}} (hM : M.IsZFModel)
       have hβM : β.toZFSet ∈ M := hM.ord_mem_of_lt hβα hαM
       have hnsβM : nameSlice M pSet β ∈ M := hM.nameSlice_mem hpM hβM
       let τ := ((nameSlice M pSet β).prod pSet).sep fun w ↦
-        ∃ π p : M, w = ZFSet.pair π.1 p.1 ∧ ForcesMem pSet leSet p.1 π.1 σ
+        ∃ π p : M, w = ZFSet.pair π.val p.val ∧ ForcesMem pSet leSet p.val π.val σ
       have hτM : τ ∈ M := by
         have hU : UniformDef IsZFModel.{u} 4 fun C xs ↦
-            ∃ π p : C, (xs 0).1 = ZFSet.pair π.1 p.1 ∧
-              ForcesMem (xs 1).1 (xs 2).1 p.1 π.1 (xs 3).1 :=
+            ∃ π p : C, (xs 0).val = ZFSet.pair π.val p.val ∧
+              ForcesMem (xs 1).val (xs 2).val p.val π.val (xs 3).val :=
           UniformDef.ex <| UniformDef.ex <|
             ((uDef_isPair.mono fun _ h ↦ h.isTransitiveClass).relabel ![1, 0, 2]).and
               (uDef_forcesMem.relabel ![3, 4, 0, 1, 5])
         have hDef : ModelDef M 1 fun xs ↦
-            ∃ π p : M, (xs 0).1 = ZFSet.pair π.1 p.1 ∧
-              ForcesMem pSet leSet p.1 π.1 σ :=
+            ∃ π p : M, (xs 0).val = ZFSet.pair π.val p.val ∧
+              ForcesMem pSet leSet p.val π.val σ :=
           ModelDef.congr (fun xs ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val]) <|
@@ -301,7 +301,7 @@ theorem nameVal_nameSlice_prod_singleton {M : ZFClass.{u}} (hM : M.IsZFModel)
         · rintro ⟨π, p, hpG, hπp, rfl⟩
           obtain ⟨_, π', p', hEq, hfor⟩ := ZFSet.mem_sep.mp hπp
           obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective hEq
-          exact (pfaMem_truth_iff hM hP hpM hleM hG π'.2 hσM).mpr ⟨p'.1, hpG, hfor⟩
+          exact (pfaMem_truth_iff hM hP hpM hleM hG π'.property hσM).mpr ⟨p'.val, hpG, hfor⟩
         · intro hu
           have huR : u ∈ rankSlice (M.genericExtension G) β :=
             mem_rankSlice_iff.mpr ⟨ZFSet.mem_vonNeumann.mpr (ZFSet.rank_lt_of_mem hu),
@@ -347,56 +347,57 @@ theorem not_hasNameSlice_empty {pSet x y : ZFSet.{u}} :
 /-- `HasNameSlice` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_hasNameSlice :
     UniformDef IsTransitiveClass.{u} 3
-      (fun C xs ↦ HasNameSlice C (xs 0).1 (xs 1).1 (xs 2).1) := by
+      (fun C xs ↦ HasNameSlice C (xs 0).val (xs 1).val (xs 2).val) := by
   have hSubProd : UniformDef IsTransitiveClass.{u} 3
-      (fun _ xs ↦ ∀ t ∈ (xs 0).1, ∃ u₁ ∈ (xs 1).1, ∃ p ∈ (xs 2).1, t = ZFSet.pair u₁ p) :=
+      (fun _ xs ↦ ∀ t ∈ (xs 0).val, ∃ u₁ ∈ (xs 1).val, ∃ p ∈ (xs 2).val, t = ZFSet.pair u₁ p) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h t ht
-        obtain ⟨u₁, hu₁, p, hp, hteq⟩ := h t.1 ht
-        exact ⟨⟨u₁, htr.mem_of_mem (xs 1).2 hu₁⟩, hu₁,
-          ⟨p, htr.mem_of_mem (xs 2).2 hp⟩, hp, hteq⟩
+        obtain ⟨u₁, hu₁, p, hp, hteq⟩ := h t.val ht
+        exact ⟨⟨u₁, htr.mem_of_mem (xs 1).property hu₁⟩, hu₁,
+          ⟨p, htr.mem_of_mem (xs 2).property hp⟩, hp, hteq⟩
       · intro h t ht
-        obtain ⟨u₁, hu₁, p, hp, hteq⟩ := h ⟨t, htr.mem_of_mem (xs 0).2 ht⟩ ht
-        exact ⟨u₁.1, hu₁, p.1, hp, hteq⟩) <|
+        obtain ⟨u₁, hu₁, p, hp, hteq⟩ := h ⟨t, htr.mem_of_mem (xs 0).property ht⟩ ht
+        exact ⟨u₁.val, hu₁, p.val, hp, hteq⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
         UniformDef.ex <| (UniformDef.of_mem 0 3).and <|
         UniformDef.ex <| (UniformDef.of_mem 0 5).and (uDef_isPair.relabel ![1, 0, 2])
   have hStep : UniformDef IsTransitiveClass.{u} 3
-      (fun C xs ↦ ∀ a ∈ (xs 1).1, ∀ w, ZFSet.pair a w ∈ (xs 2).1 →
+      (fun C xs ↦ ∀ a ∈ (xs 1).val, ∀ w, ZFSet.pair a w ∈ (xs 2).val →
         ∀ z ∈ C, z ∈ w ↔
-          ∃ b ∈ a, ∃ u, ZFSet.pair b u ∈ (xs 2).1 ∧
-            ∀ t ∈ z, ∃ u₁ ∈ u, ∃ p ∈ (xs 0).1, t = ZFSet.pair u₁ p) :=
+          ∃ b ∈ a, ∃ u, ZFSet.pair b u ∈ (xs 2).val ∧
+            ∀ t ∈ z, ∃ u₁ ∈ u, ∃ p ∈ (xs 0).val, t = ZFSet.pair u₁ p) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h a ha w haw z
-        rw [h a.1 ha w.1 haw z.1 z.2]
+        rw [h a.val ha w.val haw z.val z.property]
         exact ⟨fun ⟨b, hb, u, hbu, hsub⟩ ↦
-            ⟨⟨b, htr.mem_of_mem a.2 hb⟩, hb,
-              ⟨u, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).2 hbu)⟩, hbu, hsub⟩,
-          fun ⟨b, hb, u, hbu, hsub⟩ ↦ ⟨b.1, hb, u.1, hbu, hsub⟩⟩
+            ⟨⟨b, htr.mem_of_mem a.property hb⟩, hb,
+              ⟨u, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).property hbu)⟩, hbu, hsub⟩,
+          fun ⟨b, hb, u, hbu, hsub⟩ ↦ ⟨b.val, hb, u.val, hbu, hsub⟩⟩
       · intro h a ha w haw z hzC
-        rw [h ⟨a, htr.mem_of_mem (xs 1).2 ha⟩ ha
-          ⟨w, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).2 haw)⟩ haw ⟨z, hzC⟩]
-        exact ⟨fun ⟨b, hb, u, hbu, hsub⟩ ↦ ⟨b.1, hb, u.1, hbu, hsub⟩,
+        rw [h ⟨a, htr.mem_of_mem (xs 1).property ha⟩ ha
+          ⟨w, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).property haw)⟩ haw ⟨z, hzC⟩]
+        exact ⟨fun ⟨b, hb, u, hbu, hsub⟩ ↦ ⟨b.val, hb, u.val, hbu, hsub⟩,
           fun ⟨b, hb, u, hbu, hsub⟩ ↦
-            ⟨⟨b, htr.mem_of_mem (htr.mem_of_mem (xs 1).2 ha) hb⟩, hb,
-              ⟨u, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).2 hbu)⟩, hbu, hsub⟩⟩) <|
+            ⟨⟨b, htr.mem_of_mem (htr.mem_of_mem (xs 1).property ha) hb⟩, hb,
+              ⟨u, pfa_pairR_mem htr (htr.mem_of_mem (xs 2).property hbu)⟩, hbu, hsub⟩⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 2).imp <|
       UniformDef.all <| (uDef_pairMem.relabel ![1, 0, 4]).imp <|
       UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
         UniformDef.ex <| (UniformDef.of_mem 0 3).and <|
         UniformDef.ex <| (uDef_pairMem.relabel ![1, 0, 7]).and (hSubProd.relabel ![2, 0, 5])
   exact UniformDef.congr (fun _ _ xs ↦ by
-    simp only [hasNameSlice_iff, (xs 0).2, (xs 1).2, (xs 2).2, true_and, Function.comp_apply,
+    simp only [hasNameSlice_iff, (xs 0).property, (xs 1).property,
+        (xs 2).property, true_and, Function.comp_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine and_congr_right fun _ ↦
       ⟨fun ⟨x', hx'C, hx', F, hFC, hFpf, hFdom, hrest⟩ ↦
           ⟨⟨x', hx'C⟩, hx', ⟨F, hFC⟩, hFpf, hFdom.symm, hrest⟩,
        fun ⟨x', hx', F, hFpf, hFdom, hrest⟩ ↦
-          ⟨x'.1, x'.2, hx', F.1, F.2, hFpf, hFdom.symm, hrest⟩⟩) <|
+          ⟨x'.val, x'.property, hx', F.val, F.property, hFpf, hFdom.symm, hrest⟩⟩) <|
     (uDef_isOrd.relabel ![1]).and <|
     UniformDef.ex <| (uDef_isInsert.relabel ![2, 2, 0]).and <|
     UniformDef.ex <|
@@ -640,14 +641,14 @@ theorem classForces_all {C : ZFClass.{u}} {K pSet leSet p : ZFSet.{u}} {α : Typ
       p ∈ pSet ∧ ∀ τ ∈ K, ClassForces C K pSet leSet p φ v (Fin.snoc xs τ) := Iff.rfl
 
 private def cfTermIdx {k m : ℕ} : Language.set.Term (Fin k ⊕ Fin m) → Fin (4 + k + m)
-  | .var (Sum.inl i) => ⟨4 + i.1, by omega⟩
-  | .var (Sum.inr j) => ⟨4 + k + j.1, by omega⟩
+  | .var (Sum.inl i) => ⟨4 + i.val, by omega⟩
+  | .var (Sum.inr j) => ⟨4 + k + j.val, by omega⟩
   | .func f _ => Empty.elim f
 
 private lemma evalSetTerm_cfTermIdx {C : ZFClass.{u}} {k m : ℕ}
     (args : Fin (4 + k + m) → C) (t : Language.set.Term (Fin k ⊕ Fin m)) :
-    evalSetTerm t (fun i ↦ (args ⟨4 + i.1, by omega⟩).1)
-      (fun j ↦ (args ⟨4 + k + j.1, by omega⟩).1) = (args (cfTermIdx t)).1 := by
+    evalSetTerm t (fun i ↦ (args ⟨4 + i.val, by omega⟩).val)
+      (fun j ↦ (args ⟨4 + k + j.val, by omega⟩).val) = (args (cfTermIdx t)).val := by
   cases t with
   | var x => cases x <;> rfl
   | func f _ => exact Empty.elim f
@@ -660,47 +661,49 @@ private lemma vecCons_cf_pos {β : Type*} {n : ℕ} (x : β) (xs : Fin n → β)
 
 private lemma vecCons_cf5 {β : Type*} {k m : ℕ} (q : β) (args : Fin (4 + k + m) → β)
     (i : Fin k) :
-    Matrix.vecCons q args ⟨5 + i.1, by omega⟩ = args ⟨4 + i.1, by omega⟩ := by
+    Matrix.vecCons q args ⟨5 + i.val, by omega⟩ = args ⟨4 + i.val, by omega⟩ := by
   rw [vecCons_cf_pos q args _ (by omega)]; congr 1; exact Fin.ext (by dsimp only; omega)
 
 private lemma vecCons_cf5k {β : Type*} {k m : ℕ} (q : β) (args : Fin (4 + k + m) → β)
     (j : Fin m) :
-    Matrix.vecCons q args ⟨5 + k + j.1, by omega⟩ = args ⟨4 + k + j.1, by omega⟩ := by
+    Matrix.vecCons q args ⟨5 + k + j.val, by omega⟩ = args ⟨4 + k + j.val, by omega⟩ := by
   rw [vecCons_cf_pos q args _ (by omega)]; congr 1; exact Fin.ext (by dsimp only; omega)
 
 private lemma uDef_classForces_relabelQ {k m : ℕ} {φ : Language.set.BoundedFormula (Fin k) m}
     (ih : UniformDef IsTransitiveClass.{u} (4 + k + m) fun C args ↦
-      ClassForces C (args ⟨0, by omega⟩).1 (args ⟨1, by omega⟩).1 (args ⟨2, by omega⟩).1
-        (args ⟨3, by omega⟩).1 φ
-        (fun i ↦ (args ⟨4 + i.1, by omega⟩).1) (fun j ↦ (args ⟨4 + k + j.1, by omega⟩).1)) :
+      ClassForces C (args ⟨0, by omega⟩).val (args ⟨1, by omega⟩).val (args ⟨2, by omega⟩).val
+        (args ⟨3, by omega⟩).val φ
+        (fun i ↦ (args ⟨4 + i.val, by omega⟩).val) (fun j ↦ (args ⟨4 + k + j.val, by omega⟩).val)) :
     UniformDef IsTransitiveClass.{u} (4 + k + m + 1) fun C ys ↦
-      ClassForces C (ys ⟨1, by omega⟩).1 (ys ⟨2, by omega⟩).1 (ys ⟨3, by omega⟩).1 (ys 0).1 φ
-        (fun i ↦ (ys ⟨5 + i.1, by omega⟩).1) (fun j ↦ (ys ⟨5 + k + j.1, by omega⟩).1) := by
-  let rQ : Fin (4 + k + m) → Fin (4 + k + m + 1) := fun i ↦ if i.1 = 3 then 0 else i.succ
+      ClassForces C (ys ⟨1, by omega⟩).val (ys ⟨2, by omega⟩).val (ys ⟨3, by omega⟩).val
+          (ys 0).val φ
+        (fun i ↦ (ys ⟨5 + i.val, by omega⟩).val) (fun j ↦ (ys ⟨5 + k + j.val, by omega⟩).val) := by
+  let rQ : Fin (4 + k + m) → Fin (4 + k + m + 1) := fun i ↦ if i.val = 3 then 0 else i.succ
   refine UniformDef.congr (fun _ _ ys ↦ ?_) (ih.relabel rQ)
   simp only [Function.comp_apply, rQ]
-  have hv : (fun i : Fin k ↦ (ys (if 4 + i.1 = 3 then 0 else
-      (⟨4 + i.1, by omega⟩ : Fin _).succ)).1) = fun i ↦ (ys ⟨5 + i.1, by omega⟩).1 :=
+  have hv : (fun i : Fin k ↦ (ys (if 4 + i.val = 3 then 0 else
+      (⟨4 + i.val, by omega⟩ : Fin _).succ)).val) = fun i ↦ (ys ⟨5 + i.val, by omega⟩).val :=
     funext fun i ↦ by
-      have hi : 4 + i.1 ≠ 3 := by omega
+      have hi : 4 + i.val ≠ 3 := by omega
       simp only [hi, ↓reduceIte]
-      exact congrArg (fun idx ↦ (ys idx).1) (Fin.ext (by simp; omega))
-  have hxs : (fun j : Fin m ↦ (ys (if 4 + k + j.1 = 3 then 0 else
-      (⟨4 + k + j.1, by omega⟩ : Fin _).succ)).1) = fun j ↦ (ys ⟨5 + k + j.1, by omega⟩).1 :=
+      exact congrArg (fun idx ↦ (ys idx).val) (Fin.ext (by simp; omega))
+  have hxs : (fun j : Fin m ↦ (ys (if 4 + k + j.val = 3 then 0 else
+      (⟨4 + k + j.val, by omega⟩ : Fin _).succ)).val) =
+          fun j ↦ (ys ⟨5 + k + j.val, by omega⟩).val :=
     funext fun j ↦ by
-      have hj : 4 + k + j.1 ≠ 3 := by omega
+      have hj : 4 + k + j.val ≠ 3 := by omega
       simp only [hj, ↓reduceIte]
-      exact congrArg (fun idx ↦ (ys idx).1) (Fin.ext (by simp; omega))
+      exact congrArg (fun idx ↦ (ys idx).val) (Fin.ext (by simp; omega))
   rw [hv, hxs]; rfl
 
 /-- `ClassForces` is uniformly parameter-free definable across all transitive classes for every
 fixed `Language.set` bounded formula `φ`. -/
 theorem uDef_classForces {k m : ℕ} (φ : Language.set.BoundedFormula (Fin k) m) :
     UniformDef IsTransitiveClass.{u} (4 + k + m) fun C args ↦
-      ClassForces C (args ⟨0, by omega⟩).1 (args ⟨1, by omega⟩).1 (args ⟨2, by omega⟩).1
-        (args ⟨3, by omega⟩).1 φ
-        (fun i ↦ (args ⟨4 + i.1, by omega⟩).1)
-        (fun j ↦ (args ⟨4 + k + j.1, by omega⟩).1) := by
+      ClassForces C (args ⟨0, by omega⟩).val (args ⟨1, by omega⟩).val (args ⟨2, by omega⟩).val
+        (args ⟨3, by omega⟩).val φ
+        (fun i ↦ (args ⟨4 + i.val, by omega⟩).val)
+        (fun j ↦ (args ⟨4 + k + j.val, by omega⟩).val) := by
   induction φ with
   | falsum => exact UniformDef.of_false
   | equal t₁ t₂ =>
@@ -718,12 +721,14 @@ theorem uDef_classForces {k m : ℕ} (φ : Language.set.BoundedFormula (Fin k) m
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   | @imp m φ ψ ihφ ihψ =>
     have hbody : UniformDef IsTransitiveClass.{u} (4 + k + m + 1) fun C ys ↦
-        (ys 0).1 ∈ (ys ⟨2, by omega⟩).1 →
-        ZFSet.pair (ys 0).1 (ys ⟨4, by omega⟩).1 ∈ (ys ⟨3, by omega⟩).1 →
-        ClassForces C (ys ⟨1, by omega⟩).1 (ys ⟨2, by omega⟩).1 (ys ⟨3, by omega⟩).1 (ys 0).1 φ
-          (fun i ↦ (ys ⟨5 + i.1, by omega⟩).1) (fun j ↦ (ys ⟨5 + k + j.1, by omega⟩).1) →
-        ClassForces C (ys ⟨1, by omega⟩).1 (ys ⟨2, by omega⟩).1 (ys ⟨3, by omega⟩).1 (ys 0).1 ψ
-          (fun i ↦ (ys ⟨5 + i.1, by omega⟩).1) (fun j ↦ (ys ⟨5 + k + j.1, by omega⟩).1) :=
+        (ys 0).val ∈ (ys ⟨2, by omega⟩).val →
+        ZFSet.pair (ys 0).val (ys ⟨4, by omega⟩).val ∈ (ys ⟨3, by omega⟩).val →
+        ClassForces C (ys ⟨1, by omega⟩).val (ys ⟨2, by omega⟩).val (ys ⟨3, by omega⟩).val
+            (ys 0).val φ
+          (fun i ↦ (ys ⟨5 + i.val, by omega⟩).val) (fun j ↦ (ys ⟨5 + k + j.val, by omega⟩).val) →
+        ClassForces C (ys ⟨1, by omega⟩).val (ys ⟨2, by omega⟩).val (ys ⟨3, by omega⟩).val
+            (ys 0).val ψ
+          (fun i ↦ (ys ⟨5 + i.val, by omega⟩).val) (fun j ↦ (ys ⟨5 + k + j.val, by omega⟩).val) :=
       (UniformDef.of_mem 0 ⟨2, by omega⟩).imp <|
       (uDef_pairMem.relabel ![0, ⟨4, by omega⟩, ⟨3, by omega⟩]).imp <|
       (uDef_classForces_relabelQ ihφ).imp (uDef_classForces_relabelQ ihψ)
@@ -731,17 +736,17 @@ theorem uDef_classForces {k m : ℕ} (φ : Language.set.BoundedFormula (Fin k) m
       ((UniformDef.of_mem ⟨3, by omega⟩ ⟨1, by omega⟩).and (UniformDef.all hbody))
     simp only [classForces_imp, Matrix.cons_val_zero, vecCons_cf5, vecCons_cf5k]
     exact and_congr_right fun _ ↦
-      ⟨fun h q hq hqp hφ ↦ h q.1 hq hqp hφ,
-       fun h q hq hqp hφ ↦ h ⟨q, htr.mem_of_mem (args ⟨1, by omega⟩).2 hq⟩ hq hqp hφ⟩
+      ⟨fun h q hq hqp hφ ↦ h q.val hq hqp hφ,
+       fun h q hq hqp hφ ↦ h ⟨q, htr.mem_of_mem (args ⟨1, by omega⟩).property hq⟩ hq hqp hφ⟩
   | @all m φ ih =>
     let rAll : Fin (4 + k + (m + 1)) → Fin (4 + k + m + 1) :=
-      fun i ↦ if h : i.1 < 4 + k + m then ⟨i.1 + 1, by omega⟩ else 0
+      fun i ↦ if h : i.val < 4 + k + m then ⟨i.val + 1, by omega⟩ else 0
     have hbody : UniformDef IsTransitiveClass.{u} (4 + k + m + 1) fun C ys ↦
-        (ys 0).1 ∈ (ys ⟨1, by omega⟩).1 →
-        ClassForces C (ys ⟨1, by omega⟩).1 (ys ⟨2, by omega⟩).1 (ys ⟨3, by omega⟩).1
-          (ys ⟨4, by omega⟩).1 φ
-          (fun i ↦ (ys ⟨5 + i.1, by omega⟩).1)
-          (Fin.snoc (fun j : Fin m ↦ (ys ⟨5 + k + j.1, by omega⟩).1) (ys 0).1) := by
+        (ys 0).val ∈ (ys ⟨1, by omega⟩).val →
+        ClassForces C (ys ⟨1, by omega⟩).val (ys ⟨2, by omega⟩).val (ys ⟨3, by omega⟩).val
+          (ys ⟨4, by omega⟩).val φ
+          (fun i ↦ (ys ⟨5 + i.val, by omega⟩).val)
+          (Fin.snoc (fun j : Fin m ↦ (ys ⟨5 + k + j.val, by omega⟩).val) (ys 0).val) := by
       refine (UniformDef.of_mem 0 ⟨1, by omega⟩).imp ?_
       refine UniformDef.congr (fun _ _ ys ↦ ?_) (ih.relabel rAll)
       simp only [Function.comp_apply, rAll]
@@ -750,26 +755,26 @@ theorem uDef_classForces {k m : ℕ} (φ : Language.set.BoundedFormula (Fin k) m
       have h2 : 2 < 4 + k + m := by omega
       have h3 : 3 < 4 + k + m := by omega
       simp only [h0, h1, h2, h3, ↓reduceDIte]
-      have hv : (fun i : Fin k ↦ (ys (if h : 4 + i.1 < 4 + k + m then
-          ⟨4 + i.1 + 1, by omega⟩ else 0)).1) = fun i ↦ (ys ⟨5 + i.1, by omega⟩).1 :=
+      have hv : (fun i : Fin k ↦ (ys (if h : 4 + i.val < 4 + k + m then
+          ⟨4 + i.val + 1, by omega⟩ else 0)).val) = fun i ↦ (ys ⟨5 + i.val, by omega⟩).val :=
         funext fun i ↦ by
-          have hi : 4 + i.1 < 4 + k + m := by omega
+          have hi : 4 + i.val < 4 + k + m := by omega
           simp only [hi, ↓reduceDIte]
-          exact congrArg (fun idx ↦ (ys idx).1) (Fin.ext (by simp; omega))
-      have hxs : (fun j : Fin (m + 1) ↦ (ys (if h : 4 + k + j.1 < 4 + k + m then
-          ⟨4 + k + j.1 + 1, by omega⟩ else 0)).1) =
-          Fin.snoc (fun j : Fin m ↦ (ys ⟨5 + k + j.1, by omega⟩).1) (ys 0).1 :=
+          exact congrArg (fun idx ↦ (ys idx).val) (Fin.ext (by simp; omega))
+      have hxs : (fun j : Fin (m + 1) ↦ (ys (if h : 4 + k + j.val < 4 + k + m then
+          ⟨4 + k + j.val + 1, by omega⟩ else 0)).val) =
+          Fin.snoc (fun j : Fin m ↦ (ys ⟨5 + k + j.val, by omega⟩).val) (ys 0).val :=
         funext fun j ↦ Fin.lastCases (by simp) (fun i ↦ by
-          have hi : 4 + k + i.1 < 4 + k + m := by omega
+          have hi : 4 + k + i.val < 4 + k + m := by omega
           simp only [Fin.val_castSucc, hi, ↓reduceDIte, Fin.snoc_castSucc]
-          exact congrArg (fun idx ↦ (ys idx).1) (Fin.ext (by simp; omega))) j
+          exact congrArg (fun idx ↦ (ys idx).val) (Fin.ext (by simp; omega))) j
       rw [hv, hxs]
     refine UniformDef.congr (fun C htr args ↦ ?_)
       ((UniformDef.of_mem ⟨3, by omega⟩ ⟨1, by omega⟩).and (UniformDef.all hbody))
     simp only [classForces_all, Matrix.cons_val_zero, vecCons_cf5, vecCons_cf5k]
     exact and_congr_right fun _ ↦
-      ⟨fun h τ hτ ↦ h τ.1 hτ,
-       fun h τ hτ ↦ h ⟨τ, htr.mem_of_mem (args ⟨0, by omega⟩).2 hτ⟩ hτ⟩
+      ⟨fun h τ hτ ↦ h τ.val hτ,
+       fun h τ hτ ↦ h ⟨τ, htr.mem_of_mem (args ⟨0, by omega⟩).property hτ⟩ hτ⟩
 
 /-- Exact agreement of `ClassForces` with `PfaForces (setClass K)` whenever `HasForcesEq C` and
 `HasForcesMem C` agree with `ForcesEq` and `ForcesMem` on a set `S` containing `K` and all

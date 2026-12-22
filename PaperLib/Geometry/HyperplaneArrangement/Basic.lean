@@ -57,7 +57,7 @@ section CenterRank
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 private lemma subsingleton_quotient_top : Subsingleton (V ⧸ (⊤ : Submodule K V)) :=
-  ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
+  ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
 
 private lemma mem_map_mkQ_iff_of_le {S T : Submodule K V} (h : S ≤ T) {v : V} :
     S.mkQ v ∈ T.map S.mkQ ↔ v ∈ T := by
@@ -356,7 +356,7 @@ noncomputable def restrictPoint {H H' : ℙ K (Dual K V)} (hne : H' ≠ H) :
 /-- Restriction `A^H` of a central arrangement `A` to the hyperplane `(hyperplane H)`. -/
 noncomputable def restrictCentral (A : Finset (ℙ K (Dual K V))) (H : ℙ K (Dual K V)) :
     Finset (ℙ K (Dual K ↥(hyperplane H))) := by
-  classical exact (A.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.2)
+  classical exact (A.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.property)
 
 @[simp, grind =] theorem mem_restrictCentral_iff {A : Finset (ℙ K (Dual K V))}
     {H : ℙ K (Dual K V)} {K' : ℙ K (Dual K ↥(hyperplane H))} :
@@ -374,7 +374,7 @@ section
 variable (A : Finset (ℙ K (Dual K V))) (H : ℙ K (Dual K V))
 lemma restrictCentral_def [DecidableEq (ℙ K (Dual K V))]
     [DecidableEq (ℙ K (Dual K ↥(hyperplane H)))] : restrictCentral A H =
-    (A.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.2) := by
+    (A.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.property) := by
   classical ext K'; simp [restrictCentral]
 
 @[simp] theorem restrictCentral_empty :
@@ -399,22 +399,22 @@ end
 /-- Linear equivalence `↥(hyperplane H) ≃ₗ[K] ↥(hyperplane (mapDual e H))` induced by `e`. -/
 def mapHyperplaneEquiv (e : V ≃ₗ[K] W) (H : ℙ K (Dual K V)) :
     ↥(hyperplane H) ≃ₗ[K] ↥(hyperplane (mapDual e H)) where
-  toFun v := ⟨e v.1, (hyperplane_mapDual e H).symm ▸ Submodule.mem_map_of_mem v.2⟩
-  invFun w := ⟨e.symm w.1,
-    (Submodule.mem_map_equiv (hyperplane H)).mp ((hyperplane_mapDual e H) ▸ w.2)⟩
+  toFun v := ⟨e v.val, (hyperplane_mapDual e H).symm ▸ Submodule.mem_map_of_mem v.property⟩
+  invFun w := ⟨e.symm w.val,
+    (Submodule.mem_map_equiv (hyperplane H)).mp ((hyperplane_mapDual e H) ▸ w.property)⟩
   map_add' _ _ := Subtype.ext (map_add e _ _)
   map_smul' c _ := Subtype.ext (map_smul e c _)
-  left_inv v := Subtype.ext (e.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
+  left_inv v := Subtype.ext (e.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
 
 @[simp, grind =] theorem mapHyperplaneEquiv_apply (e : V ≃ₗ[K] W) (H : ℙ K (Dual K V))
     (v : ↥(hyperplane H)) :
-    ((mapHyperplaneEquiv e H v : ↥(hyperplane (mapDual e H))) : W) = e v.1 := by
+    ((mapHyperplaneEquiv e H v : ↥(hyperplane (mapDual e H))) : W) = e v.val := by
   rfl
 
 @[simp, grind =] theorem mapHyperplaneEquiv_symm_apply (e : V ≃ₗ[K] W) (H : ℙ K (Dual K V))
     (w : ↥(hyperplane (mapDual e H))) :
-    (((mapHyperplaneEquiv e H).symm w : ↥(hyperplane H)) : V) = e.symm w.1 := by rfl
+    (((mapHyperplaneEquiv e H).symm w : ↥(hyperplane H)) : V) = e.symm w.val := by rfl
 
 private lemma mapDual_restrictPoint (e : V ≃ₗ[K] W) {H J : ℙ K (Dual K V)} (hne : J ≠ H) :
     mapDual (mapHyperplaneEquiv e H) (restrictPoint hne) =
@@ -470,16 +470,16 @@ theorem essentializePoint_injective {H₁ H₂ : ℙ K (Dual K V)} (h₁ : H₁ 
 
 /-- Essentialization `ess(A)` of a central arrangement `A` in `V ⧸ center A`. -/
 noncomputable def essentialize : Finset (ℙ K (Dual K (V ⧸ center A))) := by
-  classical exact A.attach.image fun x ↦ essentializePoint A x.2
+  classical exact A.attach.image fun x ↦ essentializePoint A x.property
 
 lemma essentialize_def [DecidableEq (ℙ K (Dual K (V ⧸ center A)))] :
-    essentialize A = A.attach.image fun x ↦ essentializePoint A x.2 := by
+    essentialize A = A.attach.image fun x ↦ essentializePoint A x.property := by
   classical ext H'; simp [essentialize]
 
 @[simp] theorem card_essentialize : (essentialize A).card = A.card := by
   classical
-  have hinj : Function.Injective (fun x : {x // x ∈ A} ↦ essentializePoint A x.2) :=
-    fun x y h ↦ Subtype.ext (essentializePoint_injective A x.2 y.2 h)
+  have hinj : Function.Injective (fun x : {x // x ∈ A} ↦ essentializePoint A x.property) :=
+    fun x y h ↦ Subtype.ext (essentializePoint_injective A x.property y.property h)
   rw [essentialize, Finset.card_image_of_injective _ hinj, Finset.card_attach]
 end Essentialize
 @[simp, grind =] theorem mem_essentialize_iff {A : Finset (ℙ K (Dual K V))}
@@ -606,9 +606,9 @@ theorem exists_linearEquiv_prod_essentialize {V : Type*} [AddCommGroup V] [Modul
       (Submodule.prodEquivOfIsCompl q (center A) hq.symm)).symm
   have hmkQ : ∀ p : (V ⧸ center A) × ↥(center A), (center A).mkQ (e.symm p) = p.1 := by
     rintro ⟨x, c⟩
-    change (center A).mkQ ((Submodule.quotientEquivOfIsCompl (center A) q hq x : V) + c.1) = x
+    change (center A).mkQ ((Submodule.quotientEquivOfIsCompl (center A) q hq x : V) + c.val) = x
     rw [map_add, Submodule.mkQ_apply, Submodule.mkQ_apply,
-      (Submodule.Quotient.mk_eq_zero (center A)).mpr c.2, add_zero]
+      (Submodule.Quotient.mk_eq_zero (center A)).mpr c.property, add_zero]
     exact Submodule.mk_quotientEquivOfIsCompl_apply hq x
   have hpt : ∀ {H : ℙ K (Dual K V)} (hH : H ∈ A),
       mapDual e H = inlDual (essentializePoint A hH) := fun {H} hH ↦ by
@@ -682,9 +682,9 @@ theorem center_localize_mem_flatFinset (X : Submodule K V) :
 end
 variable {A : Finset (ℙ K (Dual K V))} {H : ℙ K (Dual K V)}
 /-- The underlying linear subspace of a flat `X : Flat A`. -/
-@[expose] def Flat.subspace (X : Flat A) : Submodule K V := OrderDual.ofDual X.1
+@[expose] def Flat.subspace (X : Flat A) : Submodule K V := OrderDual.ofDual X.val
 
-lemma Flat.subspace_def (X : Flat A) : X.subspace = OrderDual.ofDual X.1 := rfl
+lemma Flat.subspace_def (X : Flat A) : X.subspace = OrderDual.ofDual X.val := rfl
 
 @[ext] theorem Flat.ext {X Y : Flat A} (h : X.subspace = Y.subspace) : X = Y :=
   Subtype.ext (OrderDual.ofDual_inj.mp h)
@@ -692,19 +692,20 @@ lemma Flat.subspace_def (X : Flat A) : X.subspace = OrderDual.ofDual X.1 := rfl
 theorem Flat.subspace_injective (A : Finset (ℙ K (Dual K V))) :
     Function.Injective (Flat.subspace (A := A)) := fun _ _ h ↦ Flat.ext h
 
-theorem Flat.subspace_mem_flatFinset (X : Flat A) : X.subspace ∈ flatFinset A := X.2
+theorem Flat.subspace_mem_flatFinset (X : Flat A) : X.subspace ∈ flatFinset A := X.property
 
 /-- Every flat is the center of its localization. -/
 theorem center_localize_flat (X : Flat A) : center (localize A X.subspace) = X.subspace :=
-  mem_flatFinset_iff_center_localize.mp X.2
+  mem_flatFinset_iff_center_localize.mp X.property
 
 theorem Flat.center_le_subspace (X : Flat A) : center A ≤ X.subspace :=
-  center_le_of_mem_flatFinset X.2
+  center_le_of_mem_flatFinset X.property
 
 /-- Every finite central hyperplane arrangement has finitely many flats. -/
 noncomputable instance instFintypeFlat (A : Finset (ℙ K (Dual K V))) : Fintype (Flat A) :=
   Fintype.ofEquiv {X : Submodule K V // X ∈ flatFinset A}
-    { toFun := fun X ↦ ⟨OrderDual.toDual X.1, X.2⟩, invFun := fun X ↦ ⟨X.subspace, X.2⟩,
+    { toFun := fun X ↦ ⟨OrderDual.toDual X.val, X.property⟩, invFun :=
+      fun X ↦ ⟨X.subspace, X.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Reverse-inclusion partial order on `Flat A`. -/
@@ -732,7 +733,8 @@ instance instBoundedOrderFlat : BoundedOrder (Flat A) where
 `center (localize A (X.subspace ⊔ Y.subspace))`. -/
 noncomputable instance instLatticeFlat : Lattice (Flat A) :=
   { instPartialOrderFlat A with
-    sup := fun X Y ↦ ⟨OrderDual.toDual (X.subspace ⊓ Y.subspace), inf_mem_flatFinset X.2 Y.2⟩
+    sup := fun X Y ↦ ⟨OrderDual.toDual (X.subspace ⊓ Y.subspace),
+      inf_mem_flatFinset X.property Y.property⟩
     le_sup_left := fun _ _ ↦ Flat.le_iff.mpr inf_le_left
     le_sup_right := fun _ _ ↦ Flat.le_iff.mpr inf_le_right
     sup_le := fun _ _ _ hX hY ↦ Flat.le_iff.mpr (le_inf (Flat.le_iff.mp hX) (Flat.le_iff.mp hY))
@@ -842,7 +844,7 @@ private lemma map_mem_flatFinset (e : V ≃ₗ[K] W) {X : Submodule K V} (hX : X
 /-- Order isomorphism between the intersection lattices of `A` and `mapCentral e A`. -/
 def flatOrderIsoMapCentral (e : V ≃ₗ[K] W) (A : Finset (ℙ K (Dual K V))) :
     Flat A ≃o Flat (mapCentral e A) where
-  toFun X := ⟨OrderDual.toDual (X.subspace.map e.toLinearMap), map_mem_flatFinset e X.2⟩
+  toFun X := ⟨OrderDual.toDual (X.subspace.map e.toLinearMap), map_mem_flatFinset e X.property⟩
   invFun Y := ⟨OrderDual.toDual (Y.subspace.map e.symm.toLinearMap), by
     simpa [mapCentral_symm_mapCentral] using map_mem_flatFinset e.symm Y.subspace_mem_flatFinset⟩
   left_inv X := Flat.ext (by
@@ -864,9 +866,10 @@ private lemma map_mkQ_mem_flatFinset_essentialize {A : Finset (ℙ K (Dual K V))
     X.map (center A).mkQ ∈ flatFinset (essentialize A) := by
   classical
   obtain ⟨S, hSA, rfl⟩ := mem_flatFinset_iff.mp hX
-  let S' := S.attach.image fun x ↦ essentializePoint A (hSA x.2)
+  let S' := S.attach.image fun x ↦ essentializePoint A (hSA x.property)
   refine mem_flatFinset_iff.mpr ⟨S', fun H' hH' ↦
-    let ⟨x, _, hx⟩ := Finset.mem_image.mp hH'; mem_essentialize_iff.mpr ⟨x.1, hSA x.2, hx⟩, ?_⟩
+    let ⟨x, _, hx⟩ :=
+      Finset.mem_image.mp hH'; mem_essentialize_iff.mpr ⟨x.val, hSA x.property, hx⟩, ?_⟩
   ext q; induction q using Submodule.Quotient.induction_on with | H v =>
   change (center A).mkQ v ∈ center S' ↔ (center A).mkQ v ∈ (center S).map (center A).mkQ
   rw [mem_center_iff, mem_map_mkQ_iff_of_le (center_mono hSA), mem_center_iff]
@@ -883,9 +886,10 @@ private lemma comap_mkQ_mem_flatFinset {A : Finset (ℙ K (Dual K V))}
     Y.comap (center A).mkQ ∈ flatFinset A := by
   classical
   obtain ⟨T, hT, rfl⟩ := mem_flatFinset_iff.mp hY
-  let S := (A.attach.filter fun x ↦ essentializePoint A x.2 ∈ T).image Subtype.val
-  refine mem_flatFinset_iff.mpr ⟨S, fun H hH ↦ let ⟨x, _, hx⟩ := Finset.mem_image.mp hH; hx ▸ x.2,
-    ?_⟩
+  let S := (A.attach.filter fun x ↦ essentializePoint A x.property ∈ T).image Subtype.val
+  refine mem_flatFinset_iff.mpr ⟨S, fun H hH ↦
+    let ⟨x, _, hx⟩ := Finset.mem_image.mp hH
+    hx ▸ x.property, ?_⟩
   ext v; rw [mem_center_iff, Submodule.mem_comap, mem_center_iff]
   refine ⟨fun h H' hH' ↦ ?_, fun h H hHS ↦ ?_⟩
   · obtain ⟨H, hHA, rfl⟩ := mem_essentialize_iff.mp (hT hH')
@@ -900,8 +904,9 @@ private lemma comap_mkQ_mem_flatFinset {A : Finset (ℙ K (Dual K V))}
 noncomputable def flatOrderIsoEssentialize (A : Finset (ℙ K (Dual K V))) :
     Flat A ≃o Flat (essentialize A) where
   toFun X := ⟨OrderDual.toDual (X.subspace.map (center A).mkQ),
-    map_mkQ_mem_flatFinset_essentialize X.2⟩
-  invFun Y := ⟨OrderDual.toDual (Y.subspace.comap (center A).mkQ), comap_mkQ_mem_flatFinset Y.2⟩
+    map_mkQ_mem_flatFinset_essentialize X.property⟩
+  invFun Y := ⟨OrderDual.toDual (Y.subspace.comap (center A).mkQ),
+    comap_mkQ_mem_flatFinset Y.property⟩
   left_inv X := Flat.ext (Submodule.ext fun _ ↦
     mem_map_mkQ_iff_of_le (S := center A) (T := X.subspace) X.center_le_subspace)
   right_inv Y := Flat.ext (Submodule.map_comap_eq_self
@@ -968,7 +973,7 @@ variable [Fintype ι]
 /-- The cone `cA` of an indexed affine hyperplane arrangement `A` in `V × K`. -/
 noncomputable def cone (A : ι → (V →ₗ[K] K) × K) : Finset (ℙ K (Dual K (V × K))) := by
   classical exact insert (infHyperplane K V) (Finset.univ.image fun i : {i : ι // (A i).1 ≠ 0} ↦
-    Projectivization.mk K (coneForm (A i.1)) (coneForm_ne_zero i.2))
+    Projectivization.mk K (coneForm (A i.val)) (coneForm_ne_zero i.property))
 
 @[simp, grind =] theorem mem_cone_iff {A : ι → (V →ₗ[K] K) × K} {H : ℙ K (Dual K (V × K))} :
     H ∈ cone A ↔ H = infHyperplane K V ∨ ∃ i : ι, ∃ (hi : (A i).1 ≠ 0),
@@ -977,7 +982,7 @@ noncomputable def cone (A : ι → (V →ₗ[K] K) × K) : Finset (ℙ K (Dual K
 variable (A : ι → (V →ₗ[K] K) × K)
 lemma cone_def [DecidableEq (ℙ K (Dual K (V × K)))] [DecidablePred fun i : ι ↦ (A i).1 ≠ 0] :
     cone A = insert (infHyperplane K V) (Finset.univ.image fun i : {i : ι // (A i).1 ≠ 0} ↦
-      Projectivization.mk K (coneForm (A i.1)) (coneForm_ne_zero i.2)) := by
+      Projectivization.mk K (coneForm (A i.val)) (coneForm_ne_zero i.property)) := by
   classical ext H; simp [cone]
 
 theorem infHyperplane_mem_cone : infHyperplane K V ∈ cone A := mem_cone_iff.mpr (Or.inl rfl)
@@ -1047,12 +1052,12 @@ theorem braidForm_ne_zero [Nontrivial K] {ℓ : ℕ} {i j : Fin ℓ} (hij : i �
 
 /-- Indexed affine braid arrangement in `Fin ℓ → K`, matching `braidArrangement` over `ℝ`. -/
 def braidAffine (ℓ : ℕ) : {p : Fin ℓ × Fin ℓ // p.1 < p.2} → ((Fin ℓ → K) →ₗ[K] K) × K :=
-  fun p ↦ (braidForm K p.1.1 p.1.2, 0)
+  fun p ↦ (braidForm K p.val.1 p.val.2, 0)
 
-lemma braidAffine_def (ℓ : ℕ) : braidAffine K ℓ = fun p ↦ (braidForm K p.1.1 p.1.2, 0) := by rfl
+lemma braidAffine_def (ℓ : ℕ) : braidAffine K ℓ = fun p ↦ (braidForm K p.val.1 p.val.2, 0) := by rfl
 
 theorem isNonzeroAffine_braidAffine [Nontrivial K] (ℓ : ℕ) : IsNonzeroAffine (braidAffine K ℓ) :=
-  fun p ↦ braidForm_ne_zero K p.2.ne
+  fun p ↦ braidForm_ne_zero K p.property.ne
 end BraidRing
 
 section BraidField
@@ -1060,11 +1065,11 @@ variable (K : Type*) [Field K]
 /-- The central braid arrangement `Cox(ℓ)` in `Fin ℓ → K` (`x_i - x_j = 0`, `i < j`). -/
 noncomputable def braidCentral (ℓ : ℕ) : Finset (ℙ K (Dual K (Fin ℓ → K))) := by
   classical exact Finset.univ.image fun p : {p : Fin ℓ × Fin ℓ // p.1 < p.2} ↦
-    Projectivization.mk K (braidForm K p.1.1 p.1.2) (braidForm_ne_zero K p.2.ne)
+    Projectivization.mk K (braidForm K p.val.1 p.val.2) (braidForm_ne_zero K p.property.ne)
 
 lemma braidCentral_def (ℓ : ℕ) [DecidableEq (ℙ K (Dual K (Fin ℓ → K)))] :
     braidCentral K ℓ = Finset.univ.image fun p : {p : Fin ℓ × Fin ℓ // p.1 < p.2} ↦
-      Projectivization.mk K (braidForm K p.1.1 p.1.2) (braidForm_ne_zero K p.2.ne) := by
+      Projectivization.mk K (braidForm K p.val.1 p.val.2) (braidForm_ne_zero K p.property.ne) := by
   classical ext H; simp [braidCentral]
 
 @[simp, grind =] theorem mem_braidCentral_iff {ℓ : ℕ} {H : ℙ K (Dual K (Fin ℓ → K))} :
@@ -1077,7 +1082,7 @@ lemma braidCentral_def (ℓ : ℕ) [DecidableEq (ℙ K (Dual K (Fin ℓ → K)))
 @[simp] theorem card_braidCentral (ℓ : ℕ) : (braidCentral K ℓ).card = ℓ.choose 2 := by
   classical
   have hinj : Function.Injective (fun p : {p : Fin ℓ × Fin ℓ // p.1 < p.2} ↦
-      Projectivization.mk K (braidForm K p.1.1 p.1.2) (braidForm_ne_zero K p.2.ne)) := by
+      Projectivization.mk K (braidForm K p.val.1 p.val.2) (braidForm_ne_zero K p.property.ne)) := by
     rintro ⟨⟨i, j⟩, hij⟩ ⟨⟨i', j'⟩, hij'⟩ heq
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp heq
     have hmem : ∀ k : Fin ℓ, braidForm K i j (Pi.single k 1) ≠ 0 → k = i' ∨ k = j' := by

@@ -61,6 +61,11 @@ on compact intervals `[a, b]`:
   `ODE.quasimonotone_comparison_le_of_lt_barrier`, `ODE.metzler_comparison_le_of_le`,
   `ODE.metzler_comparison_le_of_lt_barrier`, `ODE.metzler_box_invariant_of_le`,
   `ODE.exists_metzler_comparison_witness`, `ODE.exists_nonMetzler_comparison_counterexample`.
+
+## References
+
+* Luis Pabon, Johannes Köhler, Revant Kasichainula, Marco Pavone, *Full-Order Safety for
+  Nonlinear Reduced-Order MPC*, arXiv:2610.19250 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Matrix Set

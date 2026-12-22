@@ -5,8 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import PaperLib.Geometry.Lorentzian.MorseSpacetime.Causality
-public import PaperLib.Geometry.PseudoRiemannian.Geodesic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
@@ -45,6 +47,11 @@ normalized gradient flow on a Morse spacetime:
 * `Lorentzian.leviCivitaConnection_morseUnitGradField_self`
 * `Lorentzian.isPseudoGeodesicCurveOn_of_morseUnitGradField`,
   `Lorentzian.isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_morseUnitGradField`
+
+## References
+
+* Lucas Dahinden, Liang Jin, *On the causal discontinuity of Morse spacetimes*, arXiv:2402.16571
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +106,7 @@ theorem morseArcLength_congr {f : M → ℝ} {ζ : ℝ} {γ δ : ℝ → M} {a b
       Filter.EventuallyEq.curveVelocityLiftWithin_eq (I := I) (s := univ)
         (by simpa only [nhdsWithin_univ] using hev) (hEq ht)
   have hp := congrArg (fun p : TangentBundle I M ↦
-    Real.sqrt (-morseLorentzianBilin I f ζ p.1 p.2 p.2)) hl
+    Real.sqrt (-morseLorentzianBilin I f ζ p.proj p.snd p.snd)) hl
   have hp' : Real.sqrt (-morseLorentzianBilin I f ζ (curveVelocityLift I δ t).proj
         (curveVelocity I δ t) (curveVelocity I δ t)) =
       Real.sqrt (-morseLorentzianBilin I f ζ (curveVelocityLift I γ t).proj
@@ -447,16 +454,15 @@ private theorem mvfderiv_morseRegPot_apply {f : M → ℝ} {hf : ContMDiff I �
     mvfderiv I (f ∘ Subtype.val) x v =
       mvfderiv I f (x : M) (tangentSpaceOpenEquiv (I := I) x v) := by
   have hd_sub : MDifferentiableAt I I (Subtype.val : MorseRegularLocus I f hf → M) x :=
-    contMDiff_subtype_val.mdifferentiableAt one_ne_zero
+    contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
   have hd_f : MDifferentiableAt I 𝓘(ℝ) f (x : M) := (hf (x : M)).mdifferentiableAt (by simp)
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp x hd_f hd_sub, ContinuousLinearMap.comp_apply,
-    mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe, ← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_comp_apply x hd_f hd_sub, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe]
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 private theorem mvfderiv_morseRegPot_ne_zero {f : M → ℝ} {hf : ContMDiff I 𝓘(ℝ) ∞ f}
     (x : MorseRegularLocus I f hf) : mvfderiv I (f ∘ Subtype.val) x ≠ 0 := by
-  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.2).2
+  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.property).2
   intro h0
   apply hx
   ext w
@@ -492,7 +498,7 @@ theorem contMDiff_morseUnitGradField_regularLocus {f : M → ℝ} (hf : ContMDif
       (T% (morseUnitGradField (M := MorseRegularLocus I f hf) I (f ∘ Subtype.val))) := by
   intro x
   let _ := instIsContMDiffRiemannianBundleOpen (I := I) (n := ∞) (MorseRegularLocus I f hf)
-  exact contMDiffAt_morseUnitGradField (hf.comp contMDiff_subtype_val)
+  exact contMDiffAt_morseUnitGradField (hf.comp contMDiff_subtypeVal)
     (mvfderiv_morseRegPot_ne_zero x)
 
 theorem morseRegLorentzMetric_morseUnitGradField_left {f : M → ℝ} {hf : ContMDiff I 𝓘(ℝ) ∞ f}
@@ -500,7 +506,7 @@ theorem morseRegLorentzMetric_morseUnitGradField_left {f : M → ℝ} {hf : Cont
     morseRegLorentzMetric I f (hf := hf) ζ hζ y
         (morseUnitGradField I (f ∘ Subtype.val) y) v =
       (1 - ζ) * mvfderiv I (f ∘ Subtype.val) y v := by
-  have hy : mvfderiv I f (y : M) ≠ 0 := (mem_morseRegularLocus_iff.1 y.2).2
+  have hy : mvfderiv I f (y : M) ≠ 0 := (mem_morseRegularLocus_iff.1 y.property).2
   have hgnz : ‖mgradient I f (y : M)‖ ≠ 0 := norm_ne_zero_iff.mpr (mt mgradient_eq_zero_iff.1 hy)
   rw [morseRegLorentzMetric_apply, tangentSpaceOpenEquiv_morseUnitGradField,
     morseUnitGradField_apply, map_smul, smul_apply, smul_eq_mul,
@@ -534,7 +540,7 @@ theorem leviCivitaConnection_morseUnitGradField_self {f : M → ℝ} {hf : ContM
   rw [map_zero, zero_apply]
   apply mul_left_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0)
   rw [mul_zero, g.two_apply_leviCivitaConnection_eq_koszul hX hX hZ, g.koszul_apply]
-  have hf₀_sm : ContMDiff I 𝓘(ℝ) ∞ f₀ := hf.comp contMDiff_subtype_val
+  have hf₀_sm : ContMDiff I 𝓘(ℝ) ∞ f₀ := hf.comp contMDiff_subtypeVal
   have hconst_XX : (fun y ↦ g y (X y) (X y)) = fun _ ↦ 1 - ζ :=
     funext (morseRegLorentzMetric_morseUnitGradField_self hζ)
   have hderiv_XX : mvfderiv I (fun y ↦ g y (X y) (X y)) x (Z x) = 0 := by
@@ -556,12 +562,17 @@ theorem leviCivitaConnection_morseUnitGradField_self {f : M → ℝ} {hf : ContM
     rw [hdd] at hcartan
     have h0 : (0 : RoughForm I (MorseRegularLocus I f hf) ℝ 2) x ![X x, Z x] = 0 := rfl
     have hev1 : (fun y ↦ df₀ y ![Z y]) = fun y ↦ mvfderiv I f₀ y (Z y) := by
-      funext y; simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_mfderiv_apply]; rfl
+      funext y
+      simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply]; rfl
     have hev2 : (fun y ↦ df₀ y ![X y]) = fun y ↦ mvfderiv I f₀ y (X y) := by
-      funext y; simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_mfderiv_apply]; rfl
+      funext y
+      simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply]; rfl
     have h3 : df₀ x ![VectorField.mlieBracket I X Z x] =
         mvfderiv I f₀ x (VectorField.mlieBracket I X Z x) := by
-      simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_mfderiv_apply]; rfl
+      simp only [df₀, mextDeriv_ofFunction_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply]; rfl
     rw [h0, hev1, hev2, h3, hderiv_fX, sub_zero] at hcartan
     linarith
   have h1 : (fun y ↦ g y (X y) (Z y)) = fun y ↦ (1 - ζ) * mvfderiv I f₀ y (Z y) :=
@@ -588,7 +599,7 @@ theorem isPseudoGeodesicCurveOn_of_morseUnitGradField {f : M → ℝ} {hf : Cont
     (hs : UniqueDiffOn ℝ s) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s)
     (hvel : ∀ t ∈ s, curveVelocityWithin I γ s t =
       morseUnitGradField (M := MorseRegularLocus I f hf) I (f ∘ Subtype.val) (γ t)) :
-    (morseRegLorentzMetric I f (hf := hf) ζ hζ).IsPseudoGeodesicCurveOn γ s ∧
+    (morseRegLorentzMetric I f (hf := hf) ζ hζ).leviCivitaConnection.IsGeodesicOn γ s ∧
       ∀ t ∈ s, morseRegLorentzMetric I f (hf := hf) ζ hζ (γ t)
         (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t) = 1 - ζ := by
   let g := morseRegLorentzMetric I f (hf := hf) ζ hζ
@@ -616,7 +627,7 @@ theorem isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_morseUnitGradField
     {γ : ℝ → MorseRegularLocus I f hf} {s : Set ℝ} (hs : IsOpen s)
     (hint : IsMIntegralCurveOn γ
       (morseUnitGradField (M := MorseRegularLocus I f hf) I (f ∘ Subtype.val)) s) :
-    (morseRegLorentzMetric I f (hf := hf) ζ hζ).IsPseudoGeodesicCurveOn γ s ∧
+    (morseRegLorentzMetric I f (hf := hf) ζ hζ).leviCivitaConnection.IsGeodesicOn γ s ∧
       ∀ t ∈ s, morseRegLorentzMetric I f (hf := hf) ζ hζ (γ t)
         (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t) = 1 - ζ := by
   let X := morseUnitGradField (M := MorseRegularLocus I f hf) I (f ∘ Subtype.val)
@@ -624,9 +635,9 @@ theorem isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_morseUnitGradField
   have hγ2 : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s := by
     let _ : IsManifold I ((2 : ℕ) + 1 : ℕ) (MorseRegularLocus I f hf) :=
       IsManifold.of_le (n := ∞) (by simp)
-    exact (contMDiffOn_succ_of_isMIntegralCurveOn 2 hs.uniqueDiffOn hint
+    exact (contMDiffOn_succ_of_isMIntegralCurveOn 2 hint
       (fun t _ ↦ I.isInteriorPoint_iff_isInteriorPoint_val.2
-        (mem_morseRegularLocus_iff.1 (γ t).2).1)
+        (mem_morseRegularLocus_iff.1 (γ t).property).1)
       (fun _ _ ↦ (hX_sm.of_le (by simp)).contMDiffAt)).of_le (by norm_cast)
   refine isPseudoGeodesicCurveOn_of_morseUnitGradField hζ hs.uniqueDiffOn hγ2 fun t ht ↦ ?_
   exact curveVelocityWithin_eq_of_hasMFDerivWithinAt

@@ -31,6 +31,11 @@ normalized reproducing kernels `normalizedReproducingKernel w` near `iℝ` and `
   `Complex.HalfPlaneH2Space.normalizedReproducingKernel_def`,
   `Complex.HalfPlaneH2Space.norm_normalizedReproducingKernel`,
   `Complex.HalfPlaneH2Space.exists_norm_inner_normalizedReproducingKernel_lt`.
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -9,6 +9,7 @@ import Mathlib.Analysis.Meromorphic.Order
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Analytic.ZeroCount
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
@@ -35,6 +36,11 @@ All results are proved under standard Lean axioms (`[propext, Classical.choice, 
 
 - `MetricGraph.poissonKernel_summable_of_connected`
 - `MetricGraph.logSecular_re_eq_poissonSum`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,21 +60,22 @@ theorem poissonKernel_summable_of_connected [Fintype BEdge] [DecidableEq BEdge]
     [Nonempty BEdge] {G : MetricGraph V BEdge Empty} (hG : G.IsConnected)
     (k₀ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     Summable (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-      (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) *
-        (ε / ((k₀ - r.1) ^ 2 + ε ^ 2) + ε / ((k₀ + r.1) ^ 2 + ε ^ 2))) := by
+      (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) *
+        (ε / ((k₀ - r.val) ^ 2 + ε ^ 2) + ε / ((k₀ + r.val) ^ 2 + ε ^ 2))) := by
   let C : ℝ := 2 * (2 * ε + (1 + 2 * k₀ ^ 2) / ε)
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun r ↦ ?_)
     ((summable_analyticOrderNatAt_secularDet_inv_sq hG).mul_left C)
-  have hbd : ∀ a : ℝ, (a = k₀ - r.1 ∨ a = k₀ + r.1) →
-      ε / (a ^ 2 + ε ^ 2) ≤ (2 * ε + (1 + 2 * k₀ ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹ := by
+  have hbd : ∀ a : ℝ, (a = k₀ - r.val ∨ a = k₀ + r.val) →
+      ε / (a ^ 2 + ε ^ 2) ≤ (2 * ε + (1 + 2 * k₀ ^ 2) / ε) * (1 + r.val ^ 2)⁻¹ := by
     intro a ha
-    have ha_sq : r.1 ^ 2 ≤ 2 * a ^ 2 + 2 * k₀ ^ 2 := by
-      rcases ha with rfl | rfl <;> nlinarith [sq_nonneg (r.1 - 2 * k₀), sq_nonneg (r.1 + 2 * k₀)]
+    have ha_sq : r.val ^ 2 ≤ 2 * a ^ 2 + 2 * k₀ ^ 2 := by
+      rcases ha with rfl | rfl <;> nlinarith [sq_nonneg (r.val - 2 * k₀), sq_nonneg (r.val +
+          2 * k₀)]
     rw [inv_eq_one_div, mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
     have hε_ne : ε ≠ 0 := hε.ne'
-    have hineq : ε * (1 + r.1 ^ 2) ≤
+    have hineq : ε * (1 + r.val ^ 2) ≤
         (2 * ε + (1 + 2 * k₀ ^ 2) / ε) * (a ^ 2 + ε ^ 2) := by
-      have h1 : ε * (1 + r.1 ^ 2) ≤ ε * (1 + 2 * k₀ ^ 2 + 2 * a ^ 2) :=
+      have h1 : ε * (1 + r.val ^ 2) ≤ ε * (1 + 2 * k₀ ^ 2 + 2 * a ^ 2) :=
         mul_le_mul_of_nonneg_left (by linarith) hε.le
       have h2 : ε * (1 + 2 * k₀ ^ 2 + 2 * a ^ 2) =
           (1 + 2 * k₀ ^ 2) * ε + 2 * ε * a ^ 2 := by ring
@@ -78,17 +85,17 @@ theorem poissonKernel_summable_of_connected [Fintype BEdge] [DecidableEq BEdge]
       have h4 : 0 ≤ 2 * ε ^ 3 + (1 + 2 * k₀ ^ 2) / ε * a ^ 2 := by positivity
       linarith
     linarith
-  have h1 := hbd (k₀ - r.1) (Or.inl rfl)
-  have h2 := hbd (k₀ + r.1) (Or.inr rfl)
-  have hsum : ε / ((k₀ - r.1) ^ 2 + ε ^ 2) + ε / ((k₀ + r.1) ^ 2 + ε ^ 2) ≤
-      C * (1 + r.1 ^ 2)⁻¹ := by
+  have h1 := hbd (k₀ - r.val) (Or.inl rfl)
+  have h2 := hbd (k₀ + r.val) (Or.inr rfl)
+  have hsum : ε / ((k₀ - r.val) ^ 2 + ε ^ 2) + ε / ((k₀ + r.val) ^ 2 + ε ^ 2) ≤
+      C * (1 + r.val ^ 2)⁻¹ := by
     dsimp [C]
     linarith
-  calc (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) *
-        (ε / ((k₀ - r.1) ^ 2 + ε ^ 2) + ε / ((k₀ + r.1) ^ 2 + ε ^ 2))
-      ≤ (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (C * (1 + r.1 ^ 2)⁻¹) :=
+  calc (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) *
+        (ε / ((k₀ - r.val) ^ 2 + ε ^ 2) + ε / ((k₀ + r.val) ^ 2 + ε ^ 2))
+      ≤ (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (C * (1 + r.val ^ 2)⁻¹) :=
         mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg _)
-    _ = C * ((analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (1 + r.1 ^ 2)⁻¹) := by ring
+    _ = C * ((analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (1 + r.val ^ 2)⁻¹) := by ring
 
 private lemma integrable_inv_sub_sq_add_sq {a : ℝ} (ha : 0 < a) (c : ℝ) :
     Integrable (fun x : ℝ ↦ ((x - c) ^ 2 + a ^ 2)⁻¹) := by
@@ -291,8 +298,8 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
     (G.logSecular ((k₀ : ℂ) + (ε : ℂ) * Complex.I)).re =
       (analyticOrderNatAt G.secularDet 0 : ℝ) * (ε / (k₀ ^ 2 + ε ^ 2)) +
         ∑' r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 },
-          (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) *
-            (ε / ((k₀ - r.1) ^ 2 + ε ^ 2) + ε / ((k₀ + r.1) ^ 2 + ε ^ 2)) := by
+          (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) *
+            (ε / ((k₀ - r.val) ^ 2 + ε ^ 2) + ε / ((k₀ + r.val) ^ 2 + ε ^ 2)) := by
   classical
   let z₀ : ℂ := (k₀ : ℂ) + (ε : ℂ) * Complex.I
   let K : ℂ → ℂ := fun z ↦ (z - z₀)⁻¹ - (z - starRingEnd ℂ z₀)⁻¹
@@ -359,14 +366,14 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
   have hC_bd_nn : 0 ≤ C_bd := le_max_of_le_left hC_strip
   let N_start : ℕ := ⌈2 * |k₀| + 4 * ε + 2⌉₊
   let g : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } → ℝ := fun r ↦
-    (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) *
-      (ε / ((k₀ - r.1) ^ 2 + ε ^ 2) + ε / ((k₀ + r.1) ^ 2 + ε ^ 2))
+    (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) *
+      (ε / ((k₀ - r.val) ^ 2 + ε ^ 2) + ε / ((k₀ + r.val) ^ 2 + ε ^ 2))
   have hg_sum : Summable g := poissonKernel_summable_of_connected hG k₀ hε
   let lhs : ℝ := (G.logSecular z₀).re
   let a₀ : ℝ := (analyticOrderNatAt G.secularDet 0 : ℝ) * (ε / (k₀ ^ 2 + ε ^ 2))
   have happrox : ∀ n : ℕ, N_start ≤ n →
       ∃ P : Finset { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 },
-        (∀ r, r.1 < (n : ℝ) → r ∈ P) ∧
+        (∀ r, r.val < (n : ℝ) → r ∈ P) ∧
           |lhs - (a₀ + ∑ r ∈ P, g r)| ≤ (4 * C_bd * ε) / (n : ℝ) := by
     intro n hn
     obtain ⟨R_n, hRn_mem, hRn_ne, hRn_bd⟩ := hstrip (n : ℝ)
@@ -480,9 +487,6 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
           ((differentiableAt_id.sub (differentiableAt_const (starRingEnd ℂ z₀))).inv
             (sub_ne_zero.mpr hzcz₀))
       exact (hlog.differentiableAt.mul hK).differentiableWithinAt
-    have hF_mero : ∀ s ∈ S_n, s ∈ U_n → MeromorphicAt F s := fun s _ _ ↦
-      (G.meromorphicAt_logSecular s).mul ((meromorphicAt_sub_inv_univ z₀ s).sub
-        (meromorphicAt_sub_inv_univ (starRingEnd ℂ z₀) s))
     have hγU : ∀ t ∈ Set.uIcc (0 : ℝ) 4, z_n.rectBoundary w_n t ∈ U_n := fun t _ ↦
       hrect_sub (Complex.rectBoundary_mem_rectangle t)
     have hoff : ∀ t ∈ Set.uIcc (0 : ℝ) 4, z_n.rectBoundary w_n t ∉ (S_n : Set ℂ) := by
@@ -495,7 +499,7 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
       · exact hz2 h
       · exact hdet ((hZ_n _).mp htZ).2
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous isOpen_ball
-      hF_diff hF_mero (Complex.isPiecewiseC1On_rectBoundary z_n w_n) hγU
+      hF_diff (Complex.isPiecewiseC1On_rectBoundary z_n w_n).absolutelyContinuousOnInterval hγU
       ((Complex.rectBoundary_zero z_n w_n).trans (Complex.rectBoundary_four z_n w_n).symm)
       hoff (TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub)
     have hz₀_ioo : z₀ ∈ Set.Ioo z_n.re w_n.re ×ℂ Set.Ioo z_n.im w_n.im := by
@@ -643,22 +647,23 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
         have hs_eq : s = (s.re : ℂ) := Complex.ext rfl (by simp [him])
         rwa [← hs_eq]⟩
     let P : Finset { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } := Z_pos.attach.image
-      fun x ↦ mkPos x.1 x.2
-    have hP_cov : ∀ r, r.1 < (n : ℝ) → r ∈ P := by
+      fun x ↦ mkPos x.val x.property
+    have hP_cov : ∀ r, r.val < (n : ℝ) → r ∈ P := by
       intro r hr
-      have hrU : (r.1 : ℂ) ∈ U_n := by
+      have hrU : (r.val : ℂ) ∈ U_n := by
         dsimp only [U_n]
         rw [Metric.mem_ball, dist_zero_right, Complex.norm_real,
-          Real.norm_of_nonneg r.2.1.le]
+          Real.norm_of_nonneg r.property.1.le]
         dsimp [rad]; linarith
-      have hr_rect : (r.1 : ℂ) ∈ z_n.Rectangle w_n := by
+      have hr_rect : (r.val : ℂ) ∈ z_n.Rectangle w_n := by
         rw [Complex.Rectangle, Complex.mem_reProdIm, Set.uIcc_of_le hre_le,
           Set.uIcc_of_le him_le, hzn_re, hwn_re, hzn_im, hwn_im]
         simp only [ofReal_re, ofReal_im, Set.mem_Icc]
-        exact ⟨⟨by linarith [r.2.1], by linarith⟩, ⟨by linarith, by linarith⟩⟩
-      have hr_Zpos : (r.1 : ℂ) ∈ Z_pos :=
-        Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(hZ_n _).mpr ⟨hrU, r.2.2⟩, hr_rect⟩, r.2.1⟩
-      refine Finset.mem_image.mpr ⟨⟨(r.1 : ℂ), hr_Zpos⟩, Finset.mem_attach _ _, ?_⟩
+        exact ⟨⟨by linarith [r.property.1], by linarith⟩, ⟨by linarith, by linarith⟩⟩
+      have hr_Zpos : (r.val : ℂ) ∈ Z_pos :=
+        Finset.mem_filter.mpr
+          ⟨Finset.mem_filter.mpr ⟨(hZ_n _).mpr ⟨hrU, r.property.2⟩, hr_rect⟩, r.property.1⟩
+      refine Finset.mem_image.mpr ⟨⟨(r.val : ℂ), hr_Zpos⟩, Finset.mem_attach _ _, ?_⟩
       ext
       simp [mkPos]
     have hP_sum :
@@ -684,16 +689,16 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
         push_cast
         ring
       have h1 : ∑ s ∈ Z_pos, (TauCeti.Contour.residue F s + TauCeti.Contour.residue F (-s)) =
-          ∑ x ∈ Z_pos.attach, ((-2 * g (mkPos x.1 x.2) : ℝ) : ℂ) := by
+          ∑ x ∈ Z_pos.attach, ((-2 * g (mkPos x.val x.property) : ℝ) : ℂ) := by
         rw [← Finset.sum_attach Z_pos fun s ↦
           TauCeti.Contour.residue F s + TauCeti.Contour.residue F (-s)]
-        exact Finset.sum_congr rfl fun x _ ↦ hterm x.1 x.2
+        exact Finset.sum_congr rfl fun x _ ↦ hterm x.val x.property
       have hinj : ∀ a ∈ Z_pos.attach, ∀ b ∈ Z_pos.attach,
-          mkPos a.1 a.2 = mkPos b.1 b.2 → a = b := by
+          mkPos a.val a.property = mkPos b.val b.property → a = b := by
         intro a _ b _ hab
-        have hre : a.1.re = b.1.re := congrArg (fun r ↦ r.1) hab
-        have hima := (hZ_rect_real a.1 (Finset.mem_filter.mp a.2).1).1
-        have himb := (hZ_rect_real b.1 (Finset.mem_filter.mp b.2).1).1
+        have hre : a.val.re = b.val.re := congrArg (fun r ↦ r.val) hab
+        have hima := (hZ_rect_real a.val (Finset.mem_filter.mp a.property).1).1
+        have himb := (hZ_rect_real b.val (Finset.mem_filter.mp b.property).1).1
         exact Subtype.ext (Complex.ext hre (hima.trans himb.symm))
       rw [h1, ← Finset.sum_image (f := fun r ↦ ((-2 * g r : ℝ) : ℂ)) hinj]
       change ∑ r ∈ P, ((-2 * g r : ℝ) : ℂ) = ((-2 * ∑ r ∈ P, g r : ℝ) : ℂ)
@@ -706,7 +711,9 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
     have hcontour_eq :
         ∫ t in (0 : ℝ)..4, deriv (z_n.rectBoundary w_n) t • F (z_n.rectBoundary w_n t) =
           2 * (Real.pi : ℂ) * Complex.I * (((2 * lhs - 2 * (a₀ + ∑ r ∈ P, g r) : ℝ) : ℂ)) := by
-      rw [hres_thm, hsum_split, hZ_part, hP_sum, hconj_re]
+      rw [hres_thm]
+      simp only [smul_eq_mul]
+      rw [hsum_split, hZ_part, hP_sum, hconj_re]
       push_cast
       ring
     have hF_cont : ContinuousOn F (frontier (z_n.Rectangle w_n)) := by
@@ -916,15 +923,15 @@ theorem logSecular_re_eq_poissonSum [Fintype BEdge] [DecidableEq BEdge] [Nonempt
   rw [Real.dist_eq]
   have hη2 : 0 < η / 2 := half_pos hη
   obtain ⟨F₀, hF₀⟩ := (Metric.tendsto_atTop.mp hg_sum.hasSum (η / 2) hη2)
-  let N : ℕ := max N_start (max (⌈8 * C_bd * ε / η⌉₊ + 1) (F₀.sup (fun r ↦ ⌈r.1⌉₊) + 1))
+  let N : ℕ := max N_start (max (⌈8 * C_bd * ε / η⌉₊ + 1) (F₀.sup (fun r ↦ ⌈r.val⌉₊) + 1))
   obtain ⟨P, hP_cov, hP_err⟩ := happrox N (le_max_left _ _)
   have hF₀_sub : F₀ ⊆ P := by
     intro r hr
     refine hP_cov r ?_
-    have hr_le : r.1 ≤ (⌈r.1⌉₊ : ℝ) := Nat.le_ceil r.1
-    have hsup : ⌈r.1⌉₊ ≤ F₀.sup (fun r ↦ ⌈r.1⌉₊) := Finset.le_sup (f := fun r ↦ ⌈r.1⌉₊) hr
-    have hlt : F₀.sup (fun r ↦ ⌈r.1⌉₊) + 1 ≤ N := (le_max_right _ _).trans (le_max_right _ _)
-    have hlt_r : (⌈r.1⌉₊ : ℝ) < (N : ℝ) := by exact_mod_cast (hsup.trans_lt hlt)
+    have hr_le : r.val ≤ (⌈r.val⌉₊ : ℝ) := Nat.le_ceil r.val
+    have hsup : ⌈r.val⌉₊ ≤ F₀.sup (fun r ↦ ⌈r.val⌉₊) := Finset.le_sup (f := fun r ↦ ⌈r.val⌉₊) hr
+    have hlt : F₀.sup (fun r ↦ ⌈r.val⌉₊) + 1 ≤ N := (le_max_right _ _).trans (le_max_right _ _)
+    have hlt_r : (⌈r.val⌉₊ : ℝ) < (N : ℝ) := by exact_mod_cast (hsup.trans_lt hlt)
     linarith
   have hP_tail : |∑ r ∈ P, g r - ∑' r, g r| < η / 2 := by
     simpa only [Real.dist_eq] using hF₀ P hF₀_sub

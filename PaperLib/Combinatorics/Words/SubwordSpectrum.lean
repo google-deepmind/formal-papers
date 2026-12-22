@@ -27,6 +27,11 @@ to `Subword α`, and the Dress--Erdős word reconstruction theorem.
   `Subword.eq_of_kSpectrum_eq_of_length_eq`: Dress--Erdős reconstruction showing that equal-length
   words $w, w'$ of length $n$ with $m \le n \le 2m - 1$ (in particular $k + 1 \le n \le 2k$) are
   uniquely determined by their $m$-spectrum.
+
+## References
+
+* Joel D. Day, Pamela Fleischmann, Florin Manea, Dirk Nowotka, *k-Spectra of weakly-c-Balanced
+  Words*, arXiv:1904.09125 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,7 +230,7 @@ lemma card_kSpectrum_le_pow [Fintype α] (w : List α) (k : ℕ) :
     (w.kSpectrum k).card ≤ (Fintype.card α) ^ k := by
   classical
   let encode : {u : List α // u ∈ w.kSpectrum k} → (Fin k → α) :=
-    fun u i ↦ u.1[i.1]'(by rw [length_of_mem_kSpectrum u.2]; exact i.2)
+    fun u i ↦ u.val[i.val]'(by rw [length_of_mem_kSpectrum u.property]; exact i.isLt)
   have hinj : Function.Injective encode := by
     intro ⟨u₁, h₁⟩ ⟨u₂, h₂⟩ heq
     have hlen₁ := length_of_mem_kSpectrum h₁
@@ -252,14 +257,14 @@ lemma card_kSpectrum_eq_pow_iff [Fintype α] (w : List α) (k : ℕ) :
     intro u hu
     rw [Finset.mem_image]
     have hlen : u.length = k := length_of_mem_kSpectrum hu
-    refine ⟨fun i : Fin k ↦ u[i.1]'(by omega), Finset.mem_univ _, ?_⟩
+    refine ⟨fun i : Fin k ↦ u[i.val]'(by omega), Finset.mem_univ _, ?_⟩
     exact List.ext_get (by simp [hlen]) fun i hi₁ hi₂ ↦ by simp
   constructor
   · intro hcard u hu
     have heq : w.kSpectrum k = univK :=
       Finset.eq_of_subset_of_card_le hsub (by rw [hcard, hunivK_card])
     rw [heq, Finset.mem_image]
-    refine ⟨fun i : Fin k ↦ u[i.1]'(by omega), Finset.mem_univ _, ?_⟩
+    refine ⟨fun i : Fin k ↦ u[i.val]'(by omega), Finset.mem_univ _, ?_⟩
     exact List.ext_get (by simp [hu]) fun i hi₁ hi₂ ↦ by simp
   · intro hall
     have heq : w.kSpectrum k = univK := by

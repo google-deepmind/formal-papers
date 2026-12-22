@@ -62,6 +62,11 @@ non-loops, and exhibit concrete positive, negative, 3-cycle, and self-loop witne
   `Graph.Orientation.bouquetLoopOrientation_neg_cycleSignedSet_neg`,
   `Graph.Orientation.bouquetLoopOrientation_anchoredFundCircuit_neg`:
   concrete positive, negative, 3-cycle, and self-loop witnesses.
+
+## References
+
+* Kristóf Bérczi, Benedek Nádor, *A note on embracing exchange sequences in oriented matroids*,
+  arXiv:2511.14526 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,19 +91,19 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 for `he : e ∈ E(G)`, and `0` otherwise. -/
 noncomputable def incidenceVec (o : G.Orientation) (e : β) : α →₀ ℚ :=
   @dite _ (e ∈ E(G)) (Classical.propDecidable _)
-    (fun he ↦ Finsupp.single (o.head ⟨e, he⟩).1 1 - Finsupp.single (o.tail ⟨e, he⟩).1 1)
+    (fun he ↦ Finsupp.single (o.head ⟨e, he⟩).val 1 - Finsupp.single (o.tail ⟨e, he⟩).val 1)
     (fun _ ↦ 0)
 
 /-- Unfolded definition of `Graph.Orientation.incidenceVec`. -/
 theorem incidenceVec_def (o : G.Orientation) (e : β) :
     o.incidenceVec e = @dite _ (e ∈ E(G)) (Classical.propDecidable _)
-      (fun he ↦ Finsupp.single (o.head ⟨e, he⟩).1 1 - Finsupp.single (o.tail ⟨e, he⟩).1 1)
+      (fun he ↦ Finsupp.single (o.head ⟨e, he⟩).val 1 - Finsupp.single (o.tail ⟨e, he⟩).val 1)
       (fun _ ↦ 0) := rfl
 
 /-- Explicit expansion of `o.incidenceVec e` when `e ∈ E(G)`. -/
 theorem incidenceVec_of_mem (o : G.Orientation) {e : β} (he : e ∈ E(G)) :
     o.incidenceVec e =
-      Finsupp.single (o.head ⟨e, he⟩).1 1 - Finsupp.single (o.tail ⟨e, he⟩).1 1 :=
+      Finsupp.single (o.head ⟨e, he⟩).val 1 - Finsupp.single (o.tail ⟨e, he⟩).val 1 :=
   dite_eq_left he
 
 /-- Outside the edge set `E(G)`, `o.incidenceVec e` vanishes. -/
@@ -127,7 +132,7 @@ theorem incidenceVec_of_isLoopAt (o : G.Orientation) {e : β} {x : α} (hl : G.I
     o.incidenceVec e = 0 := by
   have he : e ∈ E(G) := hl.edge_mem
   have hl' : G.IsLink e x x := isLink_self_iff.mpr hl
-  have hx : x = (o.tail ⟨e, he⟩).1 := by
+  have hx : x = (o.tail ⟨e, he⟩).val := by
     rcases hl'.eq_and_eq_or_eq_and_eq (o.isLink ⟨e, he⟩) with ⟨h, _⟩ | ⟨_, h⟩ <;> exact h
   exact o.incidenceVec_eq_zero_of_tail_eq_head he
     ((o.tail_eq_head_iff_isLoopAt ⟨e, he⟩).mpr (hx ▸ hl))
@@ -136,18 +141,18 @@ theorem incidenceVec_of_isLoopAt (o : G.Orientation) {e : β} {x : α} (hl : G.I
 theorem incidenceVec_apply_of_mem [DecidableEq α] (o : G.Orientation) {e : β} (he : e ∈ E(G))
     (v : α) :
     o.incidenceVec e v =
-      (if (o.head ⟨e, he⟩).1 = v then (1 : ℚ) else 0) -
-        (if (o.tail ⟨e, he⟩).1 = v then (1 : ℚ) else 0) := by
-  rw [o.incidenceVec_of_mem he, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+      (if (o.head ⟨e, he⟩).val = v then (1 : ℚ) else 0) -
+        (if (o.tail ⟨e, he⟩).val = v then (1 : ℚ) else 0) := by
+  simp only [o.incidenceVec_of_mem he, sub_apply, Finsupp.single_apply, eq_comm (a := v)]
 
 /-- For a nonloop edge (`o.tail ⟨e, he⟩ ≠ o.head ⟨e, he⟩`), the coordinate of `o.incidenceVec e`
 at its tail is `-1`. -/
 @[simp, grind =]
 theorem incidenceVec_apply_tail_of_ne (o : G.Orientation) {e : β} (he : e ∈ E(G))
     (hne : o.tail ⟨e, he⟩ ≠ o.head ⟨e, he⟩) :
-    o.incidenceVec e (o.tail ⟨e, he⟩).1 = -1 := by
+    o.incidenceVec e (o.tail ⟨e, he⟩).val = -1 := by
   classical
-  have hne' : (o.head ⟨e, he⟩).1 ≠ (o.tail ⟨e, he⟩).1 :=
+  have hne' : (o.head ⟨e, he⟩).val ≠ (o.tail ⟨e, he⟩).val :=
     fun h ↦ hne (Subtype.ext h.symm)
   rw [o.incidenceVec_apply_of_mem he, ite_eq_right hne', ite_eq_left rfl, zero_sub]
 
@@ -156,16 +161,16 @@ at its head is `1`. -/
 @[simp, grind =]
 theorem incidenceVec_apply_head_of_ne (o : G.Orientation) {e : β} (he : e ∈ E(G))
     (hne : o.tail ⟨e, he⟩ ≠ o.head ⟨e, he⟩) :
-    o.incidenceVec e (o.head ⟨e, he⟩).1 = 1 := by
+    o.incidenceVec e (o.head ⟨e, he⟩).val = 1 := by
   classical
-  have hne' : (o.tail ⟨e, he⟩).1 ≠ (o.head ⟨e, he⟩).1 :=
+  have hne' : (o.tail ⟨e, he⟩).val ≠ (o.head ⟨e, he⟩).val :=
     fun h ↦ hne (Subtype.ext h)
   rw [o.incidenceVec_apply_of_mem he, ite_eq_left rfl, ite_eq_right hne', sub_zero]
 
 /-- Outside the endpoints of an edge `e ∈ E(G)`, `o.incidenceVec e` vanishes. -/
 @[simp, grind =]
 theorem incidenceVec_apply_of_ne (o : G.Orientation) {e : β} (he : e ∈ E(G)) {v : α}
-    (ht : (o.tail ⟨e, he⟩).1 ≠ v) (hh : (o.head ⟨e, he⟩).1 ≠ v) :
+    (ht : (o.tail ⟨e, he⟩).val ≠ v) (hh : (o.head ⟨e, he⟩).val ≠ v) :
     o.incidenceVec e v = 0 := by
   classical
   rw [o.incidenceVec_apply_of_mem he, ite_eq_right hh, ite_eq_right ht, sub_zero]
@@ -185,7 +190,7 @@ theorem incidenceVec_apply_of_not_inc (o : G.Orientation) {e : β} {v : α} (h :
 @[simp]
 theorem sum_incidenceVec_of_mem (o : G.Orientation) {e : β} (he : e ∈ E(G)) (f : α → ℚ) :
     (o.incidenceVec e).sum (fun v c ↦ c * f v) =
-      f (o.head ⟨e, he⟩).1 - f (o.tail ⟨e, he⟩).1 := by
+      f (o.head ⟨e, he⟩).val - f (o.tail ⟨e, he⟩).val := by
   rw [o.incidenceVec_of_mem he, Finsupp.sum_sub_index (fun _ _ _ ↦ by ring)]
   simp only [Finsupp.sum_single_index, zero_mul, one_mul]
 
@@ -203,13 +208,13 @@ theorem sum_incidenceVec_eq_zero (o : G.Orientation) (e : β) :
 theorem linearCombination_incidenceVec_of_mem (o : G.Orientation) {e : β} (he : e ∈ E(G))
     (f : α → ℚ) :
     Finsupp.linearCombination ℚ f (o.incidenceVec e) =
-      f (o.head ⟨e, he⟩).1 - f (o.tail ⟨e, he⟩).1 := by
+      f (o.head ⟨e, he⟩).val - f (o.tail ⟨e, he⟩).val := by
   rw [Finsupp.linearCombination_apply]
   simpa only [Finsupp.sum, smul_eq_mul] using o.sum_incidenceVec_of_mem he f
 
 /-- `finsum` pairing of `o.incidenceVec e` against any vertex function `f : α → ℚ`. -/
 theorem finsum_incidenceVec_mul_of_mem (o : G.Orientation) {e : β} (he : e ∈ E(G)) (f : α → ℚ) :
-    ∑ᶠ v, o.incidenceVec e v * f v = f (o.head ⟨e, he⟩).1 - f (o.tail ⟨e, he⟩).1 := by
+    ∑ᶠ v, o.incidenceVec e v * f v = f (o.head ⟨e, he⟩).val - f (o.tail ⟨e, he⟩).val := by
   have hsupp : Function.support (fun v ↦ o.incidenceVec e v * f v) ⊆
       ((o.incidenceVec e).support : Set α) := by
     intro v hv
@@ -237,7 +242,7 @@ noncomputable def forwardEdges {x y : α} (p : G.Walk x y) (o : G.Orientation) :
   match p with
   | .nil => []
   | .cons' x y _ e h q =>
-    @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+    @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
       (Classical.propDecidable _) (e :: q.forwardEdges o) (q.forwardEdges o)
 
 /-- List of edges traversed strictly opposite to the orientation along a walk `p : G.Walk x y`.
@@ -246,7 +251,7 @@ noncomputable def backwardEdges {x y : α} (p : G.Walk x y) (o : G.Orientation) 
   match p with
   | .nil => []
   | .cons' x y _ e h q =>
-    @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+    @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
       (Classical.propDecidable _) (q.backwardEdges o) (e :: q.backwardEdges o)
 
 /-- Unfolded definition of `Graph.Walk.forwardEdges`. -/
@@ -255,7 +260,7 @@ theorem forwardEdges_def (p : G.Walk x y) (o : G.Orientation) :
       match p with
       | .nil => []
       | .cons' x y _ e h q =>
-        @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+        @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
           (Classical.propDecidable _) (e :: q.forwardEdges o) (q.forwardEdges o) := by
   cases p <;> rfl
 
@@ -265,7 +270,7 @@ theorem backwardEdges_def (p : G.Walk x y) (o : G.Orientation) :
       match p with
       | .nil => []
       | .cons' x y _ e h q =>
-        @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+        @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
           (Classical.propDecidable _) (q.backwardEdges o) (e :: q.backwardEdges o) := by
   cases p <;> rfl
 
@@ -280,36 +285,36 @@ theorem backwardEdges_nil (x : α) (o : G.Orientation) :
 /-- Cons step expansion of `Graph.Walk.forwardEdges`. -/
 theorem forwardEdges_cons {e : β} (h : G.IsLink e x y) (q : G.Walk y z) (o : G.Orientation) :
     (cons e h q).forwardEdges o =
-      @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+      @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
         (Classical.propDecidable _) (e :: q.forwardEdges o) (q.forwardEdges o) := rfl
 
 /-- Cons step expansion of `Graph.Walk.backwardEdges`. -/
 theorem backwardEdges_cons {e : β} (h : G.IsLink e x y) (q : G.Walk y z) (o : G.Orientation) :
     (cons e h q).backwardEdges o =
-      @ite _ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)
+      @ite _ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)
         (Classical.propDecidable _) (q.backwardEdges o) (e :: q.backwardEdges o) := rfl
 
 @[simp]
 theorem forwardEdges_cons_of_eq {e : β} (h : G.IsLink e x y) (q : G.Walk y z)
-    (hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y) :
+    (hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y) :
     (cons e h q).forwardEdges o = e :: q.forwardEdges o :=
   ite_eq_left hfwd
 
 @[simp]
 theorem forwardEdges_cons_of_ne {e : β} (h : G.IsLink e x y) (q : G.Walk y z)
-    (hbwd : ¬ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)) :
+    (hbwd : ¬ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)) :
     (cons e h q).forwardEdges o = q.forwardEdges o :=
   ite_eq_right hbwd
 
 @[simp]
 theorem backwardEdges_cons_of_eq {e : β} (h : G.IsLink e x y) (q : G.Walk y z)
-    (hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y) :
+    (hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y) :
     (cons e h q).backwardEdges o = q.backwardEdges o :=
   ite_eq_left hfwd
 
 @[simp]
 theorem backwardEdges_cons_of_ne {e : β} (h : G.IsLink e x y) (q : G.Walk y z)
-    (hbwd : ¬ ((o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = y)) :
+    (hbwd : ¬ ((o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = y)) :
     (cons e h q).backwardEdges o = e :: q.backwardEdges o :=
   ite_eq_right hbwd
 
@@ -319,7 +324,7 @@ theorem forwardEdges_append (p : G.Walk x y) (q : G.Walk y z) (o : G.Orientation
   induction p with
   | nil => simp
   | @cons x w y e h p ih =>
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp [cons_append, hfwd, ih]
     · simp [cons_append, hfwd, ih]
 
@@ -329,7 +334,7 @@ theorem backwardEdges_append (p : G.Walk x y) (q : G.Walk y z) (o : G.Orientatio
   induction p with
   | nil => simp
   | @cons x w y e h p ih =>
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp [cons_append, hfwd, ih]
     · simp [cons_append, hfwd, ih]
 
@@ -339,7 +344,7 @@ theorem forwardEdges_sublist_edges (p : G.Walk x y) (o : G.Orientation) :
   induction p with
   | nil => simp
   | @cons x w y e h p ih =>
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp only [forwardEdges_cons_of_eq h p hfwd, edges_cons]
       exact ih.cons_cons e
     · simp only [forwardEdges_cons_of_ne h p hfwd, edges_cons]
@@ -351,7 +356,7 @@ theorem backwardEdges_sublist_edges (p : G.Walk x y) (o : G.Orientation) :
   induction p with
   | nil => simp
   | @cons x w y e h p ih =>
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp only [backwardEdges_cons_of_eq h p hfwd, edges_cons]
       exact ih.cons e
     · simp only [backwardEdges_cons_of_ne h p hfwd, edges_cons]
@@ -374,7 +379,7 @@ theorem mem_edges_iff_mem_forwardEdges_or_backwardEdges (p : G.Walk x y) (o : G.
   | nil => simp
   | @cons x w y f hf p ih =>
     simp only [edges_cons, List.mem_cons]
-    by_cases hfwd : (o.tail ⟨f, hf.edge_mem⟩).1 = x ∧ (o.head ⟨f, hf.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨f, hf.edge_mem⟩).val = x ∧ (o.head ⟨f, hf.edge_mem⟩).val = w
     · simp only [forwardEdges_cons_of_eq hf p hfwd, backwardEdges_cons_of_eq hf p hfwd,
         List.mem_cons, ih]
       tauto
@@ -394,7 +399,7 @@ theorem IsTrail.disjoint_forwardEdges_backwardEdges {p : G.Walk x y} (hp : p.IsT
     rw [Set.disjoint_left] at hdisj ⊢
     intro e he_fwd he_bwd
     simp only [Set.mem_ofPred_eq] at he_fwd he_bwd
-    by_cases hfwd : (o.tail ⟨f, hf.edge_mem⟩).1 = x ∧ (o.head ⟨f, hf.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨f, hf.edge_mem⟩).val = x ∧ (o.head ⟨f, hf.edge_mem⟩).val = w
     · rw [forwardEdges_cons_of_eq hf p hfwd, List.mem_cons] at he_fwd
       rw [backwardEdges_cons_of_eq hf p hfwd] at he_bwd
       rcases he_fwd with rfl | hef
@@ -413,7 +418,7 @@ theorem followsOrientation_iff_backwardEdges_eq_nil (p : G.Walk x y) (o : G.Orie
   | nil => simp
   | @cons x w y e h p ih =>
     rw [followsOrientation_cons, ih]
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp [hfwd]
     · rw [backwardEdges_cons_of_ne h p hfwd]
       exact ⟨fun ⟨ht, hh, _⟩ ↦ (hfwd ⟨ht, hh⟩).elim, fun hnil ↦ by simp at hnil⟩
@@ -425,7 +430,7 @@ theorem followsOrientation_iff_forwardEdges_eq_edges (p : G.Walk x y) (o : G.Ori
   | nil => simp
   | @cons x w y e h p ih =>
     rw [followsOrientation_cons, ih, edges_cons]
-    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).1 = x ∧ (o.head ⟨e, h.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, h.edge_mem⟩).val = x ∧ (o.head ⟨e, h.edge_mem⟩).val = w
     · simp [hfwd]
     · rw [forwardEdges_cons_of_ne h p hfwd]
       have hlen : (p.forwardEdges o).length ≤ p.edges.length :=
@@ -442,10 +447,10 @@ theorem reverse_followsOrientation_of_forwardEdges_eq_nil {p : G.Walk x y}
   induction p with
   | nil => simp
   | @cons x w y e he p ih =>
-    by_cases hfwd : (o.tail ⟨e, he.edge_mem⟩).1 = x ∧ (o.head ⟨e, he.edge_mem⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, he.edge_mem⟩).val = x ∧ (o.head ⟨e, he.edge_mem⟩).val = w
     · simp [hfwd] at h
     · rw [forwardEdges_cons_of_ne he p hfwd] at h
-      have hswap : (o.tail ⟨e, he.edge_mem⟩).1 = w ∧ (o.head ⟨e, he.edge_mem⟩).1 = x := by
+      have hswap : (o.tail ⟨e, he.edge_mem⟩).val = w ∧ (o.head ⟨e, he.edge_mem⟩).val = x := by
         rcases (o.isLink ⟨e, he.edge_mem⟩).eq_and_eq_or_eq_and_eq he with h1 | h2
         · exact (hfwd h1).elim
         · exact h2
@@ -473,14 +478,14 @@ theorem sum_incidenceVec_forwardEdges_sub_backwardEdges (p : G.Walk x y) (o : G.
   | nil => simp
   | @cons x w y e h p ih =>
     have heE : e ∈ E(G) := h.edge_mem
-    by_cases hfwd : (o.tail ⟨e, heE⟩).1 = x ∧ (o.head ⟨e, heE⟩).1 = w
+    by_cases hfwd : (o.tail ⟨e, heE⟩).val = x ∧ (o.head ⟨e, heE⟩).val = w
     · have hvec : o.incidenceVec e = Finsupp.single w 1 - Finsupp.single x 1 := by
         rw [o.incidenceVec_of_mem heE, hfwd.1, hfwd.2]
       simp only [forwardEdges_cons_of_eq h p hfwd, backwardEdges_cons_of_eq h p hfwd,
         List.map_cons, List.sum_cons]
       rw [add_sub_assoc, ih, hvec]
       abel
-    · have hswap : (o.tail ⟨e, heE⟩).1 = w ∧ (o.head ⟨e, heE⟩).1 = x := by
+    · have hswap : (o.tail ⟨e, heE⟩).val = w ∧ (o.head ⟨e, heE⟩).val = x := by
         rcases (o.isLink ⟨e, heE⟩).eq_and_eq_or_eq_and_eq h with h1 | h2
         · exact (hfwd h1).elim
         · exact h2
@@ -610,8 +615,8 @@ theorem linearIndepOn_incidenceVec_iff (o : G.Orientation) {I : Set β} (hIE : I
     intro t g htI hsum e₀ he₀t
     have he₀I : e₀ ∈ I := htI he₀t
     have he₀E : e₀ ∈ E(G) := hIE he₀I
-    let u : α := (o.tail ⟨e₀, he₀E⟩).1
-    let v : α := (o.head ⟨e₀, he₀E⟩).1
+    let u : α := (o.tail ⟨e₀, he₀E⟩).val
+    let v : α := (o.head ⟨e₀, he₀E⟩).val
     let H : Graph α β := (G.restrict I).deleteEdges {e₀}
     let f : α → ℚ := fun z ↦ if H.Reachable v z then 1 else 0
     have hl : (G.restrict I).IsLink e₀ u v := ⟨he₀I, o.isLink ⟨e₀, he₀E⟩⟩
@@ -627,13 +632,13 @@ theorem linearIndepOn_incidenceVec_iff (o : G.Orientation) {I : Set β} (hIE : I
       intro e het hee₀
       have heI : e ∈ I := htI het
       have heE : e ∈ E(G) := hIE heI
-      have hlinkH : H.IsLink e (o.tail ⟨e, heE⟩).1 (o.head ⟨e, heE⟩).1 := by
+      have hlinkH : H.IsLink e (o.tail ⟨e, heE⟩).val (o.head ⟨e, heE⟩).val := by
         rw [deleteEdges_isLink, restrict_isLink]
         exact ⟨⟨heI, o.isLink ⟨e, heE⟩⟩, hee₀⟩
-      have hreach_iff : H.Reachable v (o.head ⟨e, heE⟩).1 ↔
-          H.Reachable v (o.tail ⟨e, heE⟩).1 :=
+      have hreach_iff : H.Reachable v (o.head ⟨e, heE⟩).val ↔
+          H.Reachable v (o.tail ⟨e, heE⟩).val :=
         ⟨fun h ↦ h.trans hlinkH.reachable.symm, fun h ↦ h.trans hlinkH.reachable⟩
-      have hf_eq : f (o.head ⟨e, heE⟩).1 = f (o.tail ⟨e, heE⟩).1 := by
+      have hf_eq : f (o.head ⟨e, heE⟩).val = f (o.tail ⟨e, heE⟩).val := by
         simp only [f, hreach_iff]
       rw [map_smul, o.linearCombination_incidenceVec_of_mem heE f, hf_eq, sub_self, smul_zero]
     have hsum_single : ∑ e ∈ t, Finsupp.linearCombination ℚ f (g e • o.incidenceVec e) =
@@ -771,7 +776,7 @@ theorem cycleSignedSet_toWalk_isLoopAt (o : G.Orientation) {e : β} {u : α}
         (isLink_self_iff.mpr hl).isCycle_toWalk).neg = ∅ := by
   let hl' : G.IsLink e u u := isLink_self_iff.mpr hl
   have he : e ∈ E(G) := hl.edge_mem
-  have hxy : (o.tail ⟨e, he⟩).1 = u ∧ (o.head ⟨e, he⟩).1 = u := by
+  have hxy : (o.tail ⟨e, he⟩).val = u ∧ (o.head ⟨e, he⟩).val = u := by
     rcases (o.isLink ⟨e, he⟩).eq_and_eq_or_eq_and_eq hl' with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨h1, h2⟩
     · exact ⟨h1, h2⟩
@@ -883,11 +888,11 @@ private lemma directed_path_of_neg_eq_singleton_nonloop (o : G.Orientation) (hE 
     {e : β} {B : Set β} (hB_mat : (o.graphicSignedMatroid hE).toMatroid.IsBase B)
     (he : e ∈ E(G) \ B)
     (hC_neg : ((o.graphicSignedMatroid hE).anchoredFundCircuit e B).neg = {e})
-    (huv : (o.tail ⟨e, he.1⟩).1 ≠ (o.head ⟨e, he.1⟩).1) :
-    ∃ p : G.Walk (o.tail ⟨e, he.1⟩).1 (o.head ⟨e, he.1⟩).1,
+    (huv : (o.tail ⟨e, he.1⟩).val ≠ (o.head ⟨e, he.1⟩).val) :
+    ∃ p : G.Walk (o.tail ⟨e, he.1⟩).val (o.head ⟨e, he.1⟩).val,
       p.IsPath ∧ (∀ g ∈ p.edges, g ∈ B) ∧ p.FollowsOrientation o := by
-  let u : α := (o.tail ⟨e, he.1⟩).1
-  let v : α := (o.head ⟨e, he.1⟩).1
+  let u : α := (o.tail ⟨e, he.1⟩).val
+  let v : α := (o.head ⟨e, he.1⟩).val
   let C := (o.graphicSignedMatroid hE).anchoredFundCircuit e B
   have hC_circ : (o.graphicSignedMatroid hE).IsCircuit C :=
     (o.graphicSignedMatroid hE).anchoredFundCircuit_isCircuit hB_mat he
@@ -917,7 +922,7 @@ private lemma directed_path_of_neg_eq_singleton_nonloop (o : G.Orientation) (hE 
       · rw [hneg_eq, OrientedMatroid.SignedSet.support_neg, cycleSignedSet_support]; exact hg_q
     exact (Set.mem_insert_iff.mp (hC_sub hg_supp)).resolve_left hg_ne
   rcases hxy.eq_and_eq_or_eq_and_eq (o.isLink ⟨e, he.1⟩) with ⟨hxu, hyv⟩ | ⟨hxv, hyu⟩
-  · have hfwd_step : (o.tail ⟨e, he.1⟩).1 = x ∧ (o.head ⟨e, he.1⟩).1 = y :=
+  · have hfwd_step : (o.tail ⟨e, he.1⟩).val = x ∧ (o.head ⟨e, he.1⟩).val = y :=
       ⟨hxu.symm, hyv.symm⟩
     have he_fwd : e ∈ (q₁.append (.cons e hxy q₂)).forwardEdges o := by
       rw [Walk.forwardEdges_append, Walk.forwardEdges_cons_of_eq hxy q₂ hfwd_step]
@@ -954,7 +959,7 @@ private lemma directed_path_of_neg_eq_singleton_nonloop (o : G.Orientation) (hE 
           (Walk.reverse_followsOrientation_of_forwardEdges_eq_nil hr_fwd_nil)⟩
       rw [Walk.edges_copy, Walk.edges_reverse, List.mem_reverse] at hg
       exact hr_sub_B g hg
-  · have hnot_fwd : ¬ ((o.tail ⟨e, he.1⟩).1 = x ∧ (o.head ⟨e, he.1⟩).1 = y) :=
+  · have hnot_fwd : ¬ ((o.tail ⟨e, he.1⟩).val = x ∧ (o.head ⟨e, he.1⟩).val = y) :=
       fun ⟨ht, _⟩ ↦ huv (ht.trans hxv)
     have he_bwd : e ∈ (q₁.append (.cons e hxy q₂)).backwardEdges o := by
       rw [Walk.backwardEdges_append, Walk.backwardEdges_cons_of_ne hxy q₂ hnot_fwd]; simp
@@ -1001,7 +1006,7 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff
     ((o.graphicSignedMatroid hE).anchoredFundCircuit e B).neg = {e} ↔
       G.cycleMatroid.IsBase B ∧
         ∃ (he : e ∈ E(G) \ B),
-          ∃ p : G.Walk (o.tail ⟨e, he.1⟩).1 (o.head ⟨e, he.1⟩).1,
+          ∃ p : G.Walk (o.tail ⟨e, he.1⟩).val (o.head ⟨e, he.1⟩).val,
             p.IsPath ∧ (∀ g ∈ p.edges, g ∈ B) ∧ p.FollowsOrientation o := by
   constructor
   · intro hneg
@@ -1010,7 +1015,7 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff
       simpa only [graphicSignedMatroid_toMatroid_eq] using hdom.1
     have he : e ∈ E(G) \ B := hdom.2.1
     refine ⟨hB, he, ?_⟩
-    by_cases huv : (o.tail ⟨e, he.1⟩).1 = (o.head ⟨e, he.1⟩).1
+    by_cases huv : (o.tail ⟨e, he.1⟩).val = (o.head ⟨e, he.1⟩).val
     · exact ⟨Walk.nil.copy rfl huv, by simp, fun _ hg ↦ by simp at hg,
         Walk.followsOrientation_copy_nil huv⟩
     · exact directed_path_of_neg_eq_singleton_nonloop o hE hdom.1 he hneg huv
@@ -1018,12 +1023,12 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff
     have hB_mat : (o.graphicSignedMatroid hE).toMatroid.IsBase B := by
       simpa only [graphicSignedMatroid_toMatroid_eq] using hB
     have he_ground : e ∈ (o.graphicSignedMatroid hE).E \ B := he
-    have hl : G.IsLink e (o.tail ⟨e, he.1⟩).1 (o.head ⟨e, he.1⟩).1 := o.isLink ⟨e, he.1⟩
-    let q : G.Walk (o.head ⟨e, he.1⟩).1 (o.head ⟨e, he.1⟩).1 := Walk.cons e hl.symm p
+    have hl : G.IsLink e (o.tail ⟨e, he.1⟩).val (o.head ⟨e, he.1⟩).val := o.isLink ⟨e, he.1⟩
+    let q : G.Walk (o.head ⟨e, he.1⟩).val (o.head ⟨e, he.1⟩).val := Walk.cons e hl.symm p
     have he_not_p : e ∉ p.edges := fun hep ↦ he.2 (hp_edges e hep)
     have hq : q.IsCycle := (Walk.cons_isCycle_iff e hl.symm p).mpr ⟨hp_path, he_not_p⟩
-    have hq_hu : (o.head ⟨e, he.1⟩).1 ∈ V(G) := hl.right_mem
-    by_cases huv : (o.tail ⟨e, he.1⟩).1 = (o.head ⟨e, he.1⟩).1
+    have hq_hu : (o.head ⟨e, he.1⟩).val ∈ V(G) := hl.right_mem
+    by_cases huv : (o.tail ⟨e, he.1⟩).val = (o.head ⟨e, he.1⟩).val
     · have hp_len : p.length = 0 := by
         rw [← Walk.length_copy p rfl huv.symm, Walk.length_eq_zero_iff]
         exact Walk.isPath_iff_nil.mp ((Walk.isPath_copy p rfl huv.symm).mpr hp_path)
@@ -1031,8 +1036,8 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff
       have hC_loop : (o.graphicSignedMatroid hE).IsCircuit (-o.cycleSignedSet q hq) :=
         (OrientedMatroid.SignedMatroid.isCircuit_neg_iff).mpr
           (o.cycleSignedSet_isCircuit hE hq_hu q hq)
-      have hstep : (o.tail ⟨e, he.1⟩).1 = (o.head ⟨e, he.1⟩).1 ∧
-          (o.head ⟨e, he.1⟩).1 = (o.tail ⟨e, he.1⟩).1 := ⟨huv, huv.symm⟩
+      have hstep : (o.tail ⟨e, he.1⟩).val = (o.head ⟨e, he.1⟩).val ∧
+          (o.head ⟨e, he.1⟩).val = (o.tail ⟨e, he.1⟩).val := ⟨huv, huv.symm⟩
       have hq_pos : (o.cycleSignedSet q hq).pos = {e} := by
         rw [cycleSignedSet_pos]
         change {g | g ∈ (Walk.cons e hl.symm p).forwardEdges o} = {e}
@@ -1056,8 +1061,8 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff
       have hanc := (o.graphicSignedMatroid hE).anchoredFundCircuit_eq hB_mat he_ground
         hC_loop hC_supp hC_neg_mem
       rw [hanc, OrientedMatroid.SignedSet.neg_neg_eq_pos, hq_pos]
-    · have hnot_fwd : ¬ ((o.tail ⟨e, he.1⟩).1 = (o.head ⟨e, he.1⟩).1 ∧
-          (o.head ⟨e, he.1⟩).1 = (o.tail ⟨e, he.1⟩).1) := fun h ↦ huv h.1
+    · have hnot_fwd : ¬ ((o.tail ⟨e, he.1⟩).val = (o.head ⟨e, he.1⟩).val ∧
+          (o.head ⟨e, he.1⟩).val = (o.tail ⟨e, he.1⟩).val) := fun h ↦ huv h.1
       have hq_neg : (o.cycleSignedSet q hq).neg = {e} := by
         rw [cycleSignedSet_neg]
         change {g | g ∈ (Walk.cons e hl.symm p).backwardEdges o} = {e}
@@ -1086,15 +1091,15 @@ theorem graphicSignedMatroid_anchoredFundCircuit_neg_of_isLoopAt
     have hF : (G.restrict B).IsForest := (G.cycleMatroid_indep_iff.mp hB.indep).2
     exact hF.loopless.not_isLoopAt e u ⟨heB, hl⟩
   have he : e ∈ E(G) \ B := ⟨hl.edge_mem, heB⟩
-  have htu : (o.tail ⟨e, he.1⟩).1 = u := by
+  have htu : (o.tail ⟨e, he.1⟩).val = u := by
     rcases (o.isLink ⟨e, he.1⟩).eq_and_eq_or_eq_and_eq (isLink_self_iff.mpr hl) with
       ⟨h1, _⟩ | ⟨h1, _⟩
     · exact h1
     · exact h1
-  have hhu : (o.head ⟨e, he.1⟩).1 = u := by
+  have hhu : (o.head ⟨e, he.1⟩).val = u := by
     have heq := (o.tail_eq_head_iff_isLoopAt ⟨e, he.1⟩).mpr (htu ▸ hl)
     exact (congrArg Subtype.val heq).symm.trans htu
-  have huv : (o.tail ⟨e, he.1⟩).1 = (o.head ⟨e, he.1⟩).1 := htu.trans hhu.symm
+  have huv : (o.tail ⟨e, he.1⟩).val = (o.head ⟨e, he.1⟩).val := htu.trans hhu.symm
   exact (o.graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff hE).mpr
     ⟨hB, he, Walk.nil.copy rfl huv, by simp, fun _ hg ↦ by simp at hg,
       Walk.followsOrientation_copy_nil huv⟩
@@ -1172,11 +1177,11 @@ def triangleWitnessOrientation : triangleWitnessGraph.Orientation where
 
 @[simp]
 theorem triangleWitnessOrientation_tail (e : Fin 4) (he : e ∈ E(triangleWitnessGraph)) :
-    (triangleWitnessOrientation.tail ⟨e, he⟩).1 = triangleWitnessTail e := rfl
+    (triangleWitnessOrientation.tail ⟨e, he⟩).val = triangleWitnessTail e := rfl
 
 @[simp]
 theorem triangleWitnessOrientation_head (e : Fin 4) (he : e ∈ E(triangleWitnessGraph)) :
-    (triangleWitnessOrientation.head ⟨e, he⟩).1 = triangleWitnessHead e := rfl
+    (triangleWitnessOrientation.head ⟨e, he⟩).val = triangleWitnessHead e := rfl
 
 /-- Directed witness spanning-tree basis `B₁ = {0, 1}` (`0 → 1 → 2`) in `triangleWitnessGraph`. -/
 def triangleWitnessDirectedBasis : Set (Fin 4) := {0, 1}
@@ -1313,8 +1318,8 @@ theorem triangleWitnessOpposedBasis_anchoredFundCircuit_neg_ne :
         triangleWitnessOpposedBasis).neg ≠ {3} := by
   rw [Ne, graphicSignedMatroid_anchoredFundCircuit_neg_eq_singleton_iff]
   rintro ⟨_, he, p, _, hp_edges, hp_fol⟩
-  have h0 : (triangleWitnessOrientation.tail ⟨3, he.1⟩).1 = 0 := rfl
-  have h2 : (triangleWitnessOrientation.head ⟨3, he.1⟩).1 = 2 := rfl
+  have h0 : (triangleWitnessOrientation.tail ⟨3, he.1⟩).val = 0 := rfl
+  have h2 : (triangleWitnessOrientation.head ⟨3, he.1⟩).val = 2 := rfl
   exact no_directed_walk_in_opposedBasis (by decide) rfl (p.copy h0 h2)
     (fun g hg ↦ hp_edges g (Walk.edges_copy p h0 h2 ▸ hg))
     ((Walk.followsOrientation_copy h0 h2).mpr hp_fol)
@@ -1342,12 +1347,12 @@ theorem triangleWitnessCycle_cycleSignedSet :
   have hc : c.IsCycle := by
     rw [Walk.cons_isCycle_iff]
     exact ⟨by simp [Walk.isPath_def], by simp⟩
-  have hf0 : (triangleWitnessOrientation.tail ⟨0, trivial⟩).1 = 0 ∧
-      (triangleWitnessOrientation.head ⟨0, trivial⟩).1 = 1 := ⟨rfl, rfl⟩
-  have hf1 : (triangleWitnessOrientation.tail ⟨1, trivial⟩).1 = 1 ∧
-      (triangleWitnessOrientation.head ⟨1, trivial⟩).1 = 2 := ⟨rfl, rfl⟩
-  have hb3 : ¬ ((triangleWitnessOrientation.tail ⟨3, trivial⟩).1 = 2 ∧
-      (triangleWitnessOrientation.head ⟨3, trivial⟩).1 = 0) := by
+  have hf0 : (triangleWitnessOrientation.tail ⟨0, trivial⟩).val = 0 ∧
+      (triangleWitnessOrientation.head ⟨0, trivial⟩).val = 1 := ⟨rfl, rfl⟩
+  have hf1 : (triangleWitnessOrientation.tail ⟨1, trivial⟩).val = 1 ∧
+      (triangleWitnessOrientation.head ⟨1, trivial⟩).val = 2 := ⟨rfl, rfl⟩
+  have hb3 : ¬ ((triangleWitnessOrientation.tail ⟨3, trivial⟩).val = 2 ∧
+      (triangleWitnessOrientation.head ⟨3, trivial⟩).val = 0) := by
     intro h; exact absurd h.1 (by decide)
   refine ⟨hc, ?_, ?_, triangleWitnessOrientation.cycleSignedSet_isCircuit
     triangleWitnessGraph_finite_edgeSet trivial c hc⟩

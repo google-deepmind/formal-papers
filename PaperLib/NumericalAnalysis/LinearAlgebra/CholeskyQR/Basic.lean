@@ -61,6 +61,8 @@ For real matrices, this module develops:
 - Nathan Halko, Per-Gunnar Martinsson, and Joel A. Tropp, *Finding Structure with Randomness:
   Probabilistic Algorithms for Constructing Approximate Matrix Decompositions*, SIAM Rev. (2011)
   (`doi:10.1137/090771806`, `arXiv:0909.4061`).
+* Kwangjun Ahn, Byron Xu, Natalie Abreu, Ying Fan, Gagik Magakyan, et al., *Dion: Distributed
+  Orthonormalized Updates*, arXiv:2504.05295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,8 +291,8 @@ private lemma posDef_gram_of_mulVec_injective {m k r : ℕ} (S : Matrix (Fin k) 
     (Bᵀ * B).PosDef := by
   intro R₁ B
   have hGrank : (S * P).rank = r := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card,
-      Fintype.card_fin]
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+      Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
   have hR₁_det : IsUnit R₁.det :=
     (isUnit_iff_isUnit_det R₁).mp (thinQR_R_isUnit hrk (S * P) hGrank)
   have hP_inj : Function.Injective P.mulVec := fun x y hxy ↦
@@ -330,8 +332,8 @@ theorem randomizedCholeskyQR_eq_thinQR_Q {m k r : ℕ} (S : Matrix (Fin k) (Fin 
   have hPbar_orth : (randomizedCholeskyQR S P hrk).IsUnitaryCols :=
     isUnitaryCols_randomizedCholeskyQR S P hrk hinj
   have hGrank : (S * P).rank = r := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card,
-      Fintype.card_fin]
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+      Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
   let R₁ := (thinQR hrk (S * P)).2
   have hR₁_tri : R₁.IsUpperTriangular := thinQR_R_isUpperTriangular hrk (S * P)
   have hR₁_pos : ∀ j : Fin r, 0 < R₁ j j := thinQR_R_diag_pos hrk (S * P) hGrank

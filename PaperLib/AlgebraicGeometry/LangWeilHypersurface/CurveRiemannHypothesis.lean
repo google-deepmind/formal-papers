@@ -6,6 +6,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.ConstantField
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The Riemann Hypothesis for Function Fields over Finite Fields (Bombieri–Weil)
@@ -200,11 +201,11 @@ private lemma galois_twist_fibre_props
         algebraMap_mem' := hK'_fix }
     have hK_le : K'_N ≤ S_fix :=
       (constantCompositum_le_iff K' L E'_N).mpr fun a ↦ hliftE_L τ a
-    exact hK_le z.2
+    exact hK_le z.property
   let liftE_KN : (E' ≃ₐ[K'] E') →* (E'_N ≃ₐ[K'_N] E'_N) :=
-    { toFun := fun τ ↦ AlgEquiv.ofRingEquiv (f := liftE τ) (fun z ↦ hliftE_KN τ z)
-      map_one' := by ext y; simp [AlgEquiv.ofRingEquiv]
-      map_mul' := fun τ₁ τ₂ ↦ by ext y; simp [AlgEquiv.ofRingEquiv] }
+    { toFun := fun τ ↦ AlgEquiv.ofCommutes (liftE τ).toRingEquiv (fun z ↦ hliftE_KN τ z)
+      map_one' := by ext y; simp
+      map_mul' := fun τ₁ τ₂ ↦ by ext y; simp }
   have hliftE_KN_inj : Function.Injective liftE_KN := by
     intro τ₁ τ₂ h
     ext x
@@ -734,9 +735,9 @@ private lemma galois_twist_combine
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun x ↦ g.commutes x⟩⟩
     have hbij : Function.Bijective eH := by
       constructor
-      · intro g₁ g₂ h; ext y; exact congrArg (fun u : H ↦ u.1 y) h
+      · intro g₁ g₂ h; ext y; exact congrArg (fun u : H ↦ u.val y) h
       · intro ⟨τ, hτ⟩
-        refine ⟨AlgEquiv.ofRingEquiv (f := τ) (Finset.mem_filter.mp hτ).2,
+        refine ⟨AlgEquiv.ofCommutes τ.toRingEquiv (Finset.mem_filter.mp hτ).2,
           Subtype.ext (AlgEquiv.ext fun _ ↦ rfl)⟩
     have hcard_H := Nat.card_congr (Equiv.ofBijective eH hbij)
     rw [IsGalois.card_aut_eq_finrank F' E'] at hcard_H
@@ -879,16 +880,16 @@ private lemma rationalPlaceCount_adjoin_simple
   let e : RatFunc k ≃ₐ[k] k⟮x⟯ := RatFunc.algEquivOfTranscendental x hx
   let τ := Place.equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv (fun c ↦ e.commutes c)
   let e1 : {P : Place k (RatFunc k) // P.degree = 1} ≃ {P : Place k k⟮x⟯ | P.degree = 1} :=
-    { toFun := fun P ↦ ⟨τ P.1, by
+    { toFun := fun P ↦ ⟨τ P.val, by
         exact (Place.degree_equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv
-          (fun c ↦ e.commutes c) P.1).trans P.2⟩
-      invFun := fun Q ↦ ⟨τ.symm Q.1, by
+          (fun c ↦ e.commutes c) P.val).trans P.property⟩
+      invFun := fun Q ↦ ⟨τ.symm Q.val, by
         have := Place.degree_equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv
-          (fun c ↦ e.commutes c) (τ.symm Q.1)
+          (fun c ↦ e.commutes c) (τ.symm Q.val)
         rw [Equiv.apply_symm_apply] at this
-        exact this.symm.trans Q.2⟩
-      left_inv := fun P ↦ Subtype.ext (τ.symm_apply_apply P.1)
-      right_inv := fun Q ↦ Subtype.ext (τ.apply_symm_apply Q.1) }
+        exact this.symm.trans Q.property⟩
+      left_inv := fun P ↦ Subtype.ext (τ.symm_apply_apply P.val)
+      right_inv := fun Q ↦ Subtype.ext (τ.apply_symm_apply Q.val) }
   rw [rationalPlaceCount_def, ← Nat.card_congr e1,
     ← Nat.card_congr (Place.ratFuncDegreeOneEquiv k)]
   simp
@@ -1131,12 +1132,12 @@ private lemma placeDegreeDivSum_bounds_of_constantExtension
           have hc : algebraMap k' E' c = ((algebraMap k' F' c : F') : E') :=
             IsScalarTower.algebraMap_apply k' F' E' c
           rw [hc]
-          exact (algebraMap k' F' c).2 }
+          exact (algebraMap k' F' c).property }
     have hle : K' ≤ S_F' := by
       refine IntermediateField.adjoin_le_iff.mpr ?_
       intro y hy; rw [Set.mem_singleton_iff] at hy; rw [hy]
       exact F'.algebraMap_mem x
-    exact fun z ↦ hle z.2
+    exact fun z ↦ hle z.property
   let _ : Algebra K' F' := ((algebraMap K' E').codRestrict F' hK'_le_F').toAlgebra
   have _ : IsScalarTower k' K' F' := IsScalarTower.of_algebraMap_eq fun c ↦ Subtype.ext (by
     change algebraMap k' E' c = (algebraMap K' E') (algebraMap k' K' c)
@@ -1344,7 +1345,7 @@ theorem norm_eq_inv_sqrt_of_aeval_zetaPolynomial_eq_zero
     have hE_k₀ : IsFunctionField k₀ E := hE_k.algebraicClosure
     have hexE_k₀ : IsIntegrallyClosedIn k₀ E := isIntegrallyClosedIn_algebraicClosure
     exact norm_le_sqrt_of_galois_cover (k := k) (k₀ := k₀) (K := k⟮x⟯) (F := F) (E := E) hx
-      (fun z ↦ z.2) hfd_E hF hex hE_k₀ hexE_k₀ htrace
+      (fun z ↦ z.property) hfd_E hF hex hE_k₀ hexE_k₀ htrace
   have hroot_ge : ∀ z : ℂ, Polynomial.aeval z (TauCeti.zetaPolynomial k F) = 0 →
       (Real.sqrt q)⁻¹ ≤ ‖z‖ := by
     intro z hz

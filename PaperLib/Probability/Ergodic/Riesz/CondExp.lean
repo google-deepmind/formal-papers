@@ -65,6 +65,11 @@ property `T (u * g) = u * T g` on the positive cone of `principalOrderIdeal e`:
   `VectorLattice.ConditionalRieszTriple.averaging_posMul_map`
 - `VectorLattice.conditionalRieszTriple_real`, `VectorLattice.avgFin2`,
   `VectorLattice.conditionalRieszTriple_fin2`, `VectorLattice.not_conditionalRieszTriple_zero_real`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -427,9 +432,9 @@ theorem ConditionalRieszTriple.isRegularSublattice_range (hT : ConditionalRieszT
   have hAne : (Subtype.val '' S).Nonempty := hne.image Subtype.val
   have hAsub : (Subtype.val '' S) ⊆ (LinearMap.range T : Set E) := by
     rintro _ ⟨s, _, rfl⟩
-    exact s.2
+    exact s.property
   have hAbdd : BddAbove (Subtype.val '' S) :=
-    ⟨a.1, by rintro _ ⟨s, hs, rfl⟩; exact hS.1 hs⟩
+    ⟨a.val, by rintro _ ⟨s, hs, rfl⟩; exact hS.1 hs⟩
   set v := latticeSup (Subtype.val '' S)
   have hv_lub : IsLUB (Subtype.val '' S) v :=
     isLUB_latticeSup (IsDedekindComplete.exists_isLUB hAne hAbdd)
@@ -590,7 +595,7 @@ theorem ConditionalRieszTriple.averaging_posMul (hT : ConditionalRieszTriple E e
   set δ : ℝ := (2 : ℝ)⁻¹ ^ n
   have hδ0 : 0 ≤ δ := by positivity
   set unR : LinearMap.range T := freudenthalStep eR uR n
-  set un : E := unR.1
+  set un : E := unR.val
   have hun0 : 0 ≤ un := freudenthalStep_nonneg heR.nonneg uR n
   have hun_le : un ≤ u := freudenthalStep_le heR.nonneg hu0 n
   have hunI : un ∈ principalOrderIdeal e :=
@@ -602,7 +607,7 @@ theorem ConditionalRieszTriple.averaging_posMul (hT : ConditionalRieszTriple E e
   have hu_up : u ≤ un + δ • e := sub_le_iff_le_add'.mp hun_err
   obtain ⟨m, c, pR, hc, hpR, hdisjR, hsumR, hunR_step⟩ :=
     freudenthalStep_isStep heR.nonneg uR n
-  let p : Fin m → E := fun i ↦ (pR i).1
+  let p : Fin m → E := fun i ↦ (pR i).val
   have hp : ∀ i, IsFragment (p i) e := fun i ↦ by
     have hfi : |(pR i)| ⊓ |eR - pR i| = 0 := hpR i
     exact congrArg Subtype.val hfi
@@ -617,7 +622,7 @@ theorem ConditionalRieszTriple.averaging_posMul (hT : ConditionalRieszTriple E e
     rw [hun_step, idealPosMul_step_fn hT.nonneg_unit c hc p hp hdisj hsum hg0,
       idealPosMul_step_fn hT.nonneg_unit c hc p hp hdisj hsum hTg0, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, hT.map_principalBandProj_of_mem_range (hp i) (pR i).2 g]
+    rw [map_smul, hT.map_principalBandProj_of_mem_range (hp i) (pR i).property g]
   have h_upper_side : ∀ {y : E}, 0 ≤ y → y ∈ principalOrderIdeal e → y ≤ N • e →
       idealPosMul e un y ≤ idealPosMul e u y ∧
       idealPosMul e u y ≤ idealPosMul e un y + (δ * N) • e := fun {y} hy0 hyI hyN ↦ by
@@ -698,14 +703,14 @@ private lemma isDedekindComplete_range_of_properties
     have hAne : (Subtype.val '' S).Nonempty := hne.image Subtype.val
     obtain ⟨b, hb⟩ := hbdd
     have hAbdd : BddAbove (Subtype.val '' S) :=
-      ⟨b.1, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
+      ⟨b.val, by rintro _ ⟨s, hs, rfl⟩; exact hb hs⟩
     set v := latticeSup (Subtype.val '' S)
     have hv : IsLUB (Subtype.val '' S) v :=
       isLUB_latticeSup (IsDedekindComplete.exists_isLUB hAne hAbdd)
     have hub : T v ∈ upperBounds (Subtype.val '' S) := by
       rintro _ ⟨s, hs, rfl⟩
-      obtain ⟨x, hx⟩ := s.2
-      have hTs : T s.1 = s.1 := by rw [← hx, hidem x]
+      obtain ⟨x, hx⟩ := s.property
+      have hTs : T s.val = s.val := by rw [← hx, hidem x]
       exact hTs ▸ LinearMap.IsStrictlyPositive.monotone hpos (hv.1 ⟨s, hs, rfl⟩)
     have hvle : v ≤ T v := hv.2 hub
     have hdiff : T v - v = 0 :=

@@ -38,6 +38,12 @@ function $E_\alpha = E_{\alpha, 1}$ on the negative real axis $(-\infty, 0]$:
   `Real.exists_two_sided_mittagLefflerOne_neg_bound`: uniform two-sided Liu--Yamamoto decay bounds.
 * `Real.mittagLefflerOne_half_neg_branchCut_witness`: concrete evaluation witness of the branch-cut
   integral at $\alpha = 1 / 2$ and $\chi = 1$.
+
+## References
+
+* Kishor D. Kucche, Sagar T. Sutar, *Analysis of Nonlinear Fractional Differential Equations
+  Involving Atangana-Baleanu-Caputo Derivative*, arXiv:2007.09132 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,11 @@ This module extends `PaperLib.Analysis.Asymptotics.RegularVariation` and
   `Asymptotics.IsSlowlyVaryingAtZero.isEquivalent_of_integral_zero_isEquivalent_of_monotone`,
   `Asymptotics.IsSlowlyVaryingAtZero.isEquivalent_of_integral_tail_isEquivalent_of_antitone`:
   Landau--Karamata monotone density theorems.
+
+## References
+
+* Azam Imomov, *On conditioned limit structure of the Markov branching process without finite
+  second moment*, arXiv:2201.01941 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

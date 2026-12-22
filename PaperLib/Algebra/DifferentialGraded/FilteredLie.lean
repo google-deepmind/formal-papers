@@ -33,6 +33,11 @@ differential graded Lie algebras (`TauCeti.IsDGLieAlgebra ℒ s bracket d`).
   `TauCeti.FilteredDGLieHom.exists_isShiftedMaurerCartan_lift`,
   `TauCeti.witness_filteredDGLie_abelian_unobstructed`,
   `TauCeti.witness_filteredDGLie_nilpotent_mc`, `TauCeti.witness_filteredDGLie_obstructed`.
+
+## References
+
+* Yin Li, *Aspherical Lagrangian submanifolds, Audin's conjecture and cyclic dilations*,
+  arXiv:2308.05086 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,8 +100,8 @@ theorem shiftedTwistDiff_gradedCommutator {A : Type*} [Ring A] [Algebra R A]
   | zero => simp
   | add _ _ hu hv => rw [map_add, map_add, hu, hv]
   | @homogeneous p x =>
-    rw [shiftedTwistDiff_apply, gradedCommutator_of_mem ha x.2, one_mul,
-      connectionChange_apply_of_mem 𝒜 x.2 d a, add_sub_assoc]
+    rw [shiftedTwistDiff_apply, gradedCommutator_of_mem ha x.property, one_mul,
+      connectionChange_apply_of_mem 𝒜 x.property d a, add_sub_assoc]
 
 /-- For `x, y ∈ ℒ (1 - s)`, the bracket is symmetric: `bracket y x = bracket x y`. -/
 theorem IsGradedLieAlgebra.bracket_comm_of_mem (hL : IsGradedLieAlgebra ℒ s bracket) {x y : L}
@@ -128,7 +133,7 @@ theorem IsDGLieAlgebra.shiftedTwistDiff_leibniz [DirectSum.Decomposition ℒ]
   induction z using DirectSum.Decomposition.inductionOn ℒ with
   | zero => simp
   | add _ _ hu hv => simp only [map_add, smul_add, hu, hv]; abel
-  | @homogeneous q z => exact hL.shiftedTwistDiff_leibniz_of_mem hx hy z.2
+  | @homogeneous q z => exact hL.shiftedTwistDiff_leibniz_of_mem hx hy z.property
 
 /-- In any graded Lie algebra, `3 • [x, [x, x]] = 0` for `x ∈ ℒ (1 - s)`. -/
 theorem IsGradedLieAlgebra.three_nsmul_bracket_self_self (hL : IsGradedLieAlgebra ℒ s bracket)
@@ -426,7 +431,7 @@ variable {h₁ : IsDGLieAlgebra ℒ₁ s bracket₁ d₁}
 def cyclesMap (f : DGLieHom h₁ h₂) : h₁.cycles →ₗ[R] h₂.cycles :=
   (f.toLinearMap.comp h₁.cycles.subtype).codRestrict h₂.cycles fun z ↦ by
     rw [h₂.mem_cycles, _root_.LinearMap.comp_apply, coe_toLinearMap, Submodule.coe_subtype,
-      ← f.map_d, h₁.mem_cycles.mp z.2, map_zero]
+      ← f.map_d, h₁.mem_cycles.mp z.property, map_zero]
 @[simp] theorem coe_cyclesMap (f : DGLieHom h₁ h₂) (z : h₁.cycles) :
     (f.cyclesMap z : L₂) = f (z : L₁) := rfl
 /-- The `R`-linear map on cohomology induced by a DG Lie morphism. -/
@@ -469,14 +474,15 @@ theorem isQuasiIso_iff_rel (f : DGLieHom h₁ h₂) :
       rw [map_zero, cohomologyMap_mk, h₂.cohomologyMk_eq_zero_iff]; exact hfz))
   · obtain ⟨c, hc⟩ := hf.2 (h₂.cohomologyMk ⟨w, hw⟩)
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    exact ⟨z.1, z.2, h₂.mem_boundaries.mp ((Submodule.Quotient.eq _).mp hc)⟩
+    exact ⟨z.val, z.property, h₂.mem_boundaries.mp ((Submodule.Quotient.eq _).mp hc)⟩
   · obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     rw [← sub_eq_zero, ← map_sub, ← Submodule.Quotient.mk_sub] at hxy
-    exact sub_eq_zero.mp ((Submodule.Quotient.mk_eq_zero _).mpr (hinj (a.1 - b.1)
-      (sub_mem a.2 b.2) ((h₂.cohomologyMk_eq_zero_iff (z := f.cyclesMap (a - b))).mp hxy)))
+    exact sub_eq_zero.mp ((Submodule.Quotient.mk_eq_zero _).mpr (hinj (a.val - b.val)
+      (sub_mem a.property b.property) ((h₂.cohomologyMk_eq_zero_iff (z :=
+          f.cyclesMap (a - b))).mp hxy)))
   · obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    obtain ⟨z, hz, hzw⟩ := hsurj w.1 w.2
+    obtain ⟨z, hz, hzw⟩ := hsurj w.val w.property
     exact ⟨h₁.cohomologyMk ⟨z, hz⟩,
       (Submodule.Quotient.eq _).mpr (h₂.mem_boundaries.mpr hzw)⟩
 
@@ -691,7 +697,7 @@ noncomputable def gradedPieceDiff (hF : IsFilteredDGLieAlgebra ℒ s bracket d F
     fun _ hx ↦ hF.map_mem_filtration hx
 @[simp] theorem gradedPieceDiff_mk (hF : IsFilteredDGLieAlgebra ℒ s bracket d F) (k : ℕ)
     (x : F k) : gradedPieceDiff hF k (filteredGradedPiece.mk F k x) =
-      filteredGradedPiece.mk F k ⟨d x, hF.map_mem_filtration x.2⟩ := rfl
+      filteredGradedPiece.mk F k ⟨d x, hF.map_mem_filtration x.property⟩ := rfl
 @[simp] theorem gradedPieceDiff_sq_zero (hF : IsFilteredDGLieAlgebra ℒ s bracket d F) (k : ℕ)
     (z : filteredGradedPiece F k) : gradedPieceDiff hF k (gradedPieceDiff hF k z) = 0 := by
   obtain ⟨x, rfl⟩ := filteredGradedPiece.mk_surjective F k z
@@ -705,7 +711,7 @@ theorem gradedPieceDiff_shiftedTwistDiff [Invertible (2 : R)]
   rw [gradedPieceDiff_mk, gradedPieceDiff_mk, ← sub_eq_zero, ← map_sub,
     filteredGradedPiece.mk_eq_zero_iff]
   change (d z + bracket x z) - d z ∈ F (k + 1)
-  rw [add_sub_cancel_left, add_comm k 1]; exact hF.bracket_mem_filtration hx1 z.2
+  rw [add_sub_cancel_left, add_comm k 1]; exact hF.bracket_mem_filtration hx1 z.property
 /-- Cycles of `gradedPieceDiff hF k`. -/
 noncomputable def gradedPieceCycles (hF : IsFilteredDGLieAlgebra ℒ s bracket d F) (k : ℕ) :
     Submodule R (filteredGradedPiece F k) := _root_.LinearMap.ker (gradedPieceDiff hF k)
@@ -811,7 +817,7 @@ noncomputable def gradedPieceMap (f : FilteredDGLieHom hF₁ hF₂) (k : ℕ) :
     fun _ hx ↦ f.map_filtration hx
 @[simp] theorem gradedPieceMap_mk (f : FilteredDGLieHom hF₁ hF₂) (k : ℕ) (x : F₁ k) :
     f.gradedPieceMap k (filteredGradedPiece.mk F₁ k x) =
-      filteredGradedPiece.mk F₂ k ⟨f x, f.map_filtration x.2⟩ := rfl
+      filteredGradedPiece.mk F₂ k ⟨f x, f.map_filtration x.property⟩ := rfl
 @[simp] theorem gradedPieceMap_id
     (hF₁ : IsFilteredDGLieAlgebra ℒ₁ s bracket₁ d₁ F₁) (k : ℕ) :
     (FilteredDGLieHom.id hF₁).gradedPieceMap k = _root_.LinearMap.id :=
@@ -836,7 +842,7 @@ noncomputable def gradedPieceCyclesMap (f : FilteredDGLieHom hF₁ hF₂) (k : �
   ((f.gradedPieceMap k).comp (gradedPieceCycles hF₁ k).subtype).codRestrict
     (gradedPieceCycles hF₂ k) fun z ↦ by
       rw [mem_gradedPieceCycles, _root_.LinearMap.comp_apply, Submodule.coe_subtype,
-        f.gradedPieceMap_comm_diff, (mem_gradedPieceCycles hF₁ k _).mp z.2, map_zero]
+        f.gradedPieceMap_comm_diff, (mem_gradedPieceCycles hF₁ k _).mp z.property, map_zero]
 @[simp] theorem coe_gradedPieceCyclesMap (f : FilteredDGLieHom hF₁ hF₂) (k : ℕ)
     (z : gradedPieceCycles hF₁ k) :
     (f.gradedPieceCyclesMap k z : filteredGradedPiece F₂ k) = f.gradedPieceMap k z := rfl
@@ -894,7 +900,7 @@ omit [Invertible (2 : R)] in
 private theorem gradedPiece_diff_sub_mem (hF : IsFilteredDGLieAlgebra ℒ s bracket d F) {k : ℕ}
     {u : L} (hu : u ∈ F k)
     (hr : filteredGradedPiece.mk F k ⟨u, hu⟩ ∈ _root_.LinearMap.range (gradedPieceDiff hF k)) :
-    ∃ y : F k, d y.1 - u ∈ F (k + 1) := by
+    ∃ y : F k, d y.val - u ∈ F (k + 1) := by
   obtain ⟨ybar, hybar⟩ := hr; obtain ⟨y, rfl⟩ := filteredGradedPiece.mk_surjective F k ybar
   rw [gradedPieceDiff_mk, ← sub_eq_zero, ← map_sub] at hybar
   exact ⟨y, (filteredGradedPiece.mk_eq_zero_iff F k _).mp hybar⟩
@@ -946,18 +952,19 @@ private theorem exists_filtration_limit_of_step (hF : IsFilteredDGLieAlgebra ℒ
       l ∈ F 1 ∧ IsShiftedMaurerCartan ℒ s bracket d l ∧ l - x₀ ∈ F k₀ := by
   classical
   let seq : (n : ℕ) → {x : L // P n x} := Nat.rec ⟨x₀, hx₀⟩ fun n p ↦
-    ⟨Classical.choose (hstep n p.1 p.2), (Classical.choose_spec (hstep n p.1 p.2)).1⟩
-  have hdiff : ∀ n : ℕ, (seq (n + 1)).1 - (seq n).1 ∈ F (k₀ + n) :=
-    fun n ↦ (Classical.choose_spec (hstep n (seq n).1 (seq n).2)).2
-  obtain ⟨l, hl⟩ := hcomp (fun n ↦ (seq n).1) (isCauchyFiltrationSeq_of_succ fun k ↦ ⟨k,
+    ⟨Classical.choose (hstep n p.val p.property), (Classical.choose_spec
+        (hstep n p.val p.property)).1⟩
+  have hdiff : ∀ n : ℕ, (seq (n + 1)).val - (seq n).val ∈ F (k₀ + n) :=
+    fun n ↦ (Classical.choose_spec (hstep n (seq n).val (seq n).property)).2
+  obtain ⟨l, hl⟩ := hcomp (fun n ↦ (seq n).val) (isCauchyFiltrationSeq_of_succ fun k ↦ ⟨k,
     fun n hn ↦ hF.filtration_le_of_le (le_trans hn (Nat.le_add_left n k₀)) (hdiff n)⟩)
   obtain ⟨N, hN⟩ := hl k₀
-  refine ⟨fun n ↦ (seq n).1, l, fun n ↦ (seq n).2, hl,
-    hl.mem_filtration (N₀ := 0) fun n _ ↦ hF1 n _ (seq n).2,
-    hl.isShiftedMaurerCartan hF hsep (fun n ↦ hdeg n _ (seq n).2) fun k ↦ ⟨k, fun n hn ↦
-      hF.filtration_le_of_le (le_trans hn (Nat.le_add_left n k₀)) (hcurv n _ (seq n).2)⟩, ?_⟩
-  rw [show l - x₀ = (l - (seq N).1) + ((seq N).1 - x₀) by abel]
-  exact add_mem (hN N le_rfl) (sub_mem_of_succ_step F (x := fun m ↦ (seq m).1)
+  refine ⟨fun n ↦ (seq n).val, l, fun n ↦ (seq n).property, hl,
+    hl.mem_filtration (N₀ := 0) fun n _ ↦ hF1 n _ (seq n).property,
+    hl.isShiftedMaurerCartan hF hsep (fun n ↦ hdeg n _ (seq n).property) fun k ↦ ⟨k, fun n hn ↦
+      hF.filtration_le_of_le (le_trans hn (Nat.le_add_left n k₀)) (hcurv n _ (seq n).property)⟩, ?_⟩
+  rw [show l - x₀ = (l - (seq N).val) + ((seq N).val - x₀) by abel]
+  exact add_mem (hN N le_rfl) (sub_mem_of_succ_step F (x := fun m ↦ (seq m).val)
     (fun m _ ↦ hF.filtration_le_of_le (Nat.le_add_right k₀ m) (hdiff m)) le_rfl (Nat.zero_le N))
 
 namespace IsFilteredDGLieAlgebra
@@ -998,8 +1005,8 @@ theorem exists_lift_shiftedMCCurvature_succ [Invertible (3 : R)]
       x + δ ∈ F 1 ∧ shiftedMCCurvature bracket d (x + δ) ∈ F (k + 1) := by
   obtain ⟨y, hy⟩ := gradedPiece_diff_sub_mem hF hcurv
     ((gradedPieceCohomology.mk_eq_zero_iff hF k _).mp hobs)
-  have hδF : -(DirectSum.decompose ℒ y.1 (1 - s) : L) ∈ F k :=
-    neg_mem (hF.filtration_homogeneous k (1 - s) y.2)
+  have hδF : -(DirectSum.decompose ℒ y.val (1 - s) : L) ∈ F k :=
+    neg_mem (hF.filtration_homogeneous k (1 - s) y.property)
   refine ⟨_, hδF, neg_mem (SetLike.coe_mem _), add_mem hx1 (hF.filtration_le_of_le hk hδF),
     curv_add_mem_filtration_succ hF hx1 hxdeg hδF (neg_mem (SetLike.coe_mem _)) hk
       (proj_diff_sub_mem_filtration hF ((by omega : (1 - s) + 1 = 2 - s) ▸
@@ -1057,9 +1064,9 @@ theorem IsFilteredDGLieQuasiIso.twisted {f : FilteredDGLieHom hF₁ hF₂}
     obtain ⟨zb, rfl⟩ := Submodule.Quotient.mk_surjective _ b
     have hinj := (hf k).1 (show f.gradedPieceCohomologyMap k
         (gradedPieceCohomology.mk hF₁ k
-          ⟨za.1, by rw [mem_gradedPieceCycles, ← h1]; exact za.2⟩) =
+          ⟨za.val, by rw [mem_gradedPieceCycles, ← h1]; exact za.property⟩) =
         f.gradedPieceCohomologyMap k (gradedPieceCohomology.mk hF₁ k
-          ⟨zb.1, by rw [mem_gradedPieceCycles, ← h1]; exact zb.2⟩) by
+          ⟨zb.val, by rw [mem_gradedPieceCycles, ← h1]; exact zb.property⟩) by
       rw [← sub_eq_zero, ← map_sub] at hab ⊢
       exact (gradedPieceCohomology.mk_eq_zero_iff hF₂ k _).mpr
         (h2 ▸ (gradedPieceCohomology.mk_eq_zero_iff _ k _).mp hab))
@@ -1068,10 +1075,10 @@ theorem IsFilteredDGLieQuasiIso.twisted {f : FilteredDGLieHom hF₁ hF₂}
         ((Submodule.Quotient.eq (gradedPieceBoundaries hF₁ k)).mp hinj)))
   · obtain ⟨zq, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     obtain ⟨p, hp⟩ := (hf k).2 (gradedPieceCohomology.mk hF₂ k
-      ⟨zq.1, by rw [mem_gradedPieceCycles, ← h2]; exact zq.2⟩)
+      ⟨zq.val, by rw [mem_gradedPieceCycles, ← h2]; exact zq.property⟩)
     obtain ⟨zp, rfl⟩ := Submodule.Quotient.mk_surjective _ p
     refine ⟨gradedPieceCohomology.mk (hF₁.twisted hx) k
-        ⟨zp.1, by rw [mem_gradedPieceCycles, h1]; exact zp.2⟩,
+        ⟨zp.val, by rw [mem_gradedPieceCycles, h1]; exact zp.property⟩,
       (Submodule.Quotient.eq _).mpr ((mem_gradedPieceBoundaries _ k _).mpr ?_)⟩
     simpa only [h2, mem_gradedPieceBoundaries, AddSubgroupClass.coe_sub,
       coe_gradedPieceCyclesMap, twistShiftedMaurerCartan_gradedPieceMap]
@@ -1102,8 +1109,8 @@ theorem exists_rel_lift_mod {f : FilteredDGLieHom hF₁ hF₂} (hfqi : f.IsFilte
   obtain ⟨w0raw, hw0bar⟩ := gradedPiece_diff_sub_mem hF₁ huF
     ((gradedPieceCohomology.mk_eq_zero_iff hF₁ k uCyc).mp
       ((hfqi k).1 (hfu0.trans (map_zero _).symm)))
-  let w0 : L₁ := -(DirectSum.decompose ℒ₁ w0raw.1 (1 - s) : L₁)
-  have hw0F : w0 ∈ F₁ k := neg_mem (hF₁.filtration_homogeneous k (1 - s) w0raw.2)
+  let w0 : L₁ := -(DirectSum.decompose ℒ₁ w0raw.val (1 - s) : L₁)
+  have hw0F : w0 ∈ F₁ k := neg_mem (hF₁.filtration_homogeneous k (1 - s) w0raw.property)
   have hdw0u : d₁ w0 + u ∈ F₁ (k + 1) :=
     proj_diff_sub_mem_filtration hF₁ ((by omega : (1 - s) + 1 = 2 - s) ▸ huDeg) hw0bar
   let c2 : gradedPieceCycles hF₂ k :=
@@ -1115,9 +1122,9 @@ theorem exists_rel_lift_mod {f : FilteredDGLieHom hF₁ hF₂} (hfqi : f.IsFilte
       exact sub_mem hdvu (f.map_filtration hdw0u)⟩
   obtain ⟨c1cls, hc1cls⟩ := (hfqi k).2 (gradedPieceCohomology.mk hF₂ k c2)
   obtain ⟨c1, rfl⟩ := Submodule.Quotient.mk_surjective _ c1cls
-  obtain ⟨z0raw, hz0raw⟩ := filteredGradedPiece.mk_surjective F₁ k c1.1
-  have hz0d : d₁ z0raw.1 ∈ F₁ (k + 1) := by
-    have hc1 := c1.2
+  obtain ⟨z0raw, hz0raw⟩ := filteredGradedPiece.mk_surjective F₁ k c1.val
+  have hz0d : d₁ z0raw.val ∈ F₁ (k + 1) := by
+    have hc1 := c1.property
     rwa [mem_gradedPieceCycles, ← hz0raw, gradedPieceDiff_mk,
       filteredGradedPiece.mk_eq_zero_iff] at hc1
   obtain ⟨bbar, hbbar⟩ := (gradedPieceCohomology.mk_eq_zero_iff hF₂ k _).mp
@@ -1127,32 +1134,32 @@ theorem exists_rel_lift_mod {f : FilteredDGLieHom hF₁ hF₂} (hfqi : f.IsFilte
   rw [Submodule.coe_sub, coe_gradedPieceCyclesMap, ← hz0raw, gradedPieceMap_mk,
     gradedPieceDiff_mk, ← sub_eq_zero, ← map_sub, ← map_sub,
     filteredGradedPiece.mk_eq_zero_iff] at hbbar
-  let z : L₁ := (DirectSum.decompose ℒ₁ z0raw.1 (1 - s) : L₁)
+  let z : L₁ := (DirectSum.decompose ℒ₁ z0raw.val (1 - s) : L₁)
   have hdz : d₁ z ∈ F₁ (k + 1) := by
     have hc := hF₁.filtration_homogeneous (k + 1) (2 - s) hz0d
     rwa [show (2 - s : ℤ) = (1 - s) + 1 by omega,
       ← hF₁.toIsDGLieAlgebra.isHomogeneous_d.map_decompose] at hc
-  let b : L₂ := (DirectSum.decompose ℒ₂ braw.1 (-s) : L₂)
+  let b : L₂ := (DirectSum.decompose ℒ₂ braw.val (-s) : L₂)
   have hdb : f z - (v - f w0) - d₂ b ∈ F₂ (k + 1) := by
     have hc := hF₂.filtration_homogeneous (k + 1) (1 - s) hbbar
-    change (DirectSum.decompose ℒ₂ (d₂ braw.1 - (f z0raw.1 - (v - f w0))) (1 - s) : L₂) ∈
+    change (DirectSum.decompose ℒ₂ (d₂ braw.val - (f z0raw.val - (v - f w0))) (1 - s) : L₂) ∈
       F₂ (k + 1) at hc
     rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
       DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
-      show (DirectSum.decompose ℒ₂ (d₂ braw.1) (1 - s) : L₂) = d₂ b by
+      show (DirectSum.decompose ℒ₂ (d₂ braw.val) (1 - s) : L₂) = d₂ b by
         rw [show (1 - s : ℤ) = (-s) + 1 by omega,
           ← hF₂.toIsDGLieAlgebra.isHomogeneous_d.map_decompose],
-      f.decompose_map (1 - s) z0raw.1, DirectSum.decompose_of_mem_same ℒ₂
+      f.decompose_map (1 - s) z0raw.val, DirectSum.decompose_of_mem_same ℒ₂
         (sub_mem hvDeg (f.map_mem (neg_mem (SetLike.coe_mem _))))] at hc
     simpa only [neg_sub, sub_sub] using neg_mem hc
   obtain ⟨btildebar, hbtildebar⟩ :=
-    hfsurj (filteredGradedPiece.mk F₂ k ⟨b, hF₂.filtration_homogeneous k (-s) braw.2⟩)
+    hfsurj (filteredGradedPiece.mk F₂ k ⟨b, hF₂.filtration_homogeneous k (-s) braw.property⟩)
   obtain ⟨btilderaw, rfl⟩ := filteredGradedPiece.mk_surjective F₁ k btildebar
   rw [gradedPieceMap_mk, ← sub_eq_zero, ← map_sub, filteredGradedPiece.mk_eq_zero_iff] at hbtildebar
-  let btilde : L₁ := (DirectSum.decompose ℒ₁ btilderaw.1 (-s) : L₁)
+  let btilde : L₁ := (DirectSum.decompose ℒ₁ btilderaw.val (-s) : L₁)
   refine ⟨w0 + z - d₁ btilde,
-    sub_mem (add_mem hw0F (hF₁.filtration_homogeneous k (1 - s) z0raw.2))
-      (hF₁.map_mem_filtration (hF₁.filtration_homogeneous k (-s) btilderaw.2)),
+    sub_mem (add_mem hw0F (hF₁.filtration_homogeneous k (1 - s) z0raw.property))
+      (hF₁.map_mem_filtration (hF₁.filtration_homogeneous k (-s) btilderaw.property)),
     sub_mem (add_mem (neg_mem (SetLike.coe_mem _)) (SetLike.coe_mem _))
       ((by omega : (-s) + 1 = 1 - s) ▸
         hF₁.toIsDGLieAlgebra.map_mem (SetLike.coe_mem _)), ?_, ?_⟩
@@ -1257,14 +1264,14 @@ private noncomputable def twoDegDecomp (s : ℤ) : DirectSum.Decomposition (twoD
     (DirectSum.linearMap_ext R fun k ↦ _root_.LinearMap.ext fun x ↦ by
       simp only [_root_.LinearMap.comp_apply, DirectSum.coeLinearMap_lof, _root_.LinearMap.id_apply]
       rcases eq_or_ne k (1 - s) with rfl | hk1
-      · have h := (twoDeg_one R).mp x.2
-        simp [dec, show p1 x.1 = x from Subtype.ext (Prod.ext rfl h.symm),
-          show p2 x.1 = 0 from Subtype.ext (Prod.ext rfl h)]
+      · have h := (twoDeg_one R).mp x.property
+        simp [dec, show p1 x.val = x from Subtype.ext (Prod.ext rfl h.symm),
+          show p2 x.val = 0 from Subtype.ext (Prod.ext rfl h)]
       · rcases eq_or_ne k (2 - s) with rfl | hk2
-        · have h := (twoDeg_two R).mp x.2
-          simp [dec, show p1 x.1 = 0 from Subtype.ext (Prod.ext h rfl),
-            show p2 x.1 = x from Subtype.ext (Prod.ext h.symm rfl)]
-        · have h := x.2
+        · have h := (twoDeg_two R).mp x.property
+          simp [dec, show p1 x.val = 0 from Subtype.ext (Prod.ext h rfl),
+            show p2 x.val = x from Subtype.ext (Prod.ext h.symm rfl)]
+        · have h := x.property
           simp only [twoDegGrading, hk1, hk2, ↓reduceIte, Submodule.mem_bot] at h
           have hx' : x = 0 := Subtype.ext (by simp [h])
           subst hx'; simp)

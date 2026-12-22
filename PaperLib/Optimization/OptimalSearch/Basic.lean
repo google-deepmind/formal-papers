@@ -53,9 +53,17 @@ reduction, and `Measure.count` countable/`Finset` bridges.
   `Optimization.OptimalSearch.subjectiveDetectionProb_count`,
   `Optimization.OptimalSearch.effortCost_count_finset`,
   `Optimization.OptimalSearch.subjectiveDetectionProb_count_finset`.
+- `Optimization.OptimalSearch.IsExhaustiveDetectionOn`,
+  `Optimization.OptimalSearch.posteriorDenom`, `Optimization.OptimalSearch.posteriorDensity`,
+  `Optimization.OptimalSearch.additionalEffort`.
+
+## References
+
+* Liang Hong, *The true detection probability versus the subjective detection probability of a
+  uniformly optimal search plan*, arXiv:2601.00350 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
@@ -70,20 +78,21 @@ variable {X : Type*} [MeasurableSpace X]
 
 /-- Target probability density on possibility region `s` under ambient measure `μ`: nonnegative on
 `s`, zero outside `s`, `μ`-integrable on `s`, and normalized to `∫ x in s, π x ∂μ = 1`. -/
-def IsTargetDensityOn (μ : Measure X) (s : Set X) (π : X → ℝ) : Prop :=
+@[expose] def IsTargetDensityOn (μ : Measure X) (s : Set X) (π : X → ℝ) : Prop :=
   (∀ x ∈ s, 0 ≤ π x) ∧ (∀ x ∉ s, π x = 0) ∧ IntegrableOn π s μ ∧ ∫ x in s, π x ∂μ = 1
 
 /-- Definitional unfolding of `IsTargetDensityOn`. -/
 theorem isTargetDensityOn_def (μ : Measure X) (s : Set X) (π : X → ℝ) :
     IsTargetDensityOn μ s π =
-      ((∀ x ∈ s, 0 ≤ π x) ∧ (∀ x ∉ s, π x = 0) ∧ IntegrableOn π s μ ∧ ∫ x in s, π x ∂μ = 1) := rfl
+      ((∀ x ∈ s, 0 ≤ π x) ∧ (∀ x ∉ s, π x = 0) ∧ IntegrableOn π s μ ∧ ∫ x in s, π x ∂μ = 1) := by
+  rfl
 
 variable {μ : Measure X} {s : Set X} {π π₁ π₂ : X → ℝ}
 
 @[simp, grind =] lemma isTargetDensityOn_iff :
     IsTargetDensityOn μ s π ↔
-      (∀ x ∈ s, 0 ≤ π x) ∧ (∀ x ∉ s, π x = 0) ∧ IntegrableOn π s μ ∧ ∫ x in s, π x ∂μ = 1 :=
-  Iff.rfl
+      (∀ x ∈ s, 0 ≤ π x) ∧ (∀ x ∉ s, π x = 0) ∧ IntegrableOn π s μ ∧ ∫ x in s, π x ∂μ = 1 := by
+  exact Iff.rfl
 
 /-- Global nonnegativity `0 ≤ π x` of a target density across `X`. -/
 theorem IsTargetDensityOn.nonneg (hπ : IsTargetDensityOn μ s π) (x : X) : 0 ≤ π x := by
@@ -106,6 +115,30 @@ theorem IsTargetDensityOn.exists_pos (hπ : IsTargetDensityOn μ s π) : ∃ x �
     ext x; by_cases hx : x ∈ s; exacts [le_antisymm (H x hx) (hπ.1 x hx), hπ.2.1 x hx]
   have h1 := hπ.2.2.2
   simp [hzero] at h1
+
+/-- Almost-everywhere nonnegativity of a target density on `μ.restrict s`. -/
+theorem IsTargetDensityOn.ae_nonneg (hπ : IsTargetDensityOn μ s π) :
+    ∀ᵐ x ∂(μ.restrict s), 0 ≤ π x :=
+  Eventually.of_forall hπ.nonneg
+
+/-- The positivity locus `{x | 0 < π x}` of a target density has positive
+`μ.restrict s`-measure. -/
+theorem IsTargetDensityOn.measure_restrict_pos_of_pos (hπ : IsTargetDensityOn μ s π) :
+    0 < (μ.restrict s) {x | 0 < π x} := by
+  by_contra hnot
+  have hzero : (μ.restrict s) {x | 0 < π x} = 0 := nonpos_iff_eq_zero.mp (not_lt.mp hnot)
+  have hset : {a : X | ¬ π a ≤ 0} = {x : X | 0 < π x} := by ext x; exact not_le
+  have hae : ∀ᵐ x ∂(μ.restrict s), π x ≤ 0 := ae_iff.mpr (hset ▸ hzero)
+  have hint : ∫ x in s, π x ∂μ ≤ 0 := integral_nonpos_of_ae hae
+  linarith [hπ.2.2.2]
+
+/-- The positivity locus `{x ∈ s | 0 < π x}` of a target density has positive `μ`-measure. -/
+theorem IsTargetDensityOn.measure_pos_of_pos (hπ : IsTargetDensityOn μ s π) :
+    0 < μ {x ∈ s | 0 < π x} := by
+  have hsub : {x : X | 0 < π x} ⊆ {x ∈ s | 0 < π x} := fun x hx ↦
+    ⟨by by_contra hxs; exact hx.ne' (hπ.2.1 x hxs), hx⟩
+  exact (hπ.measure_restrict_pos_of_pos.trans_le (measure_mono hsub)).trans_le
+    (Measure.restrict_le_self _)
 
 /-- Convex combinations of target densities on `(μ, s)` remain target densities on `(μ, s)`. -/
 theorem IsTargetDensityOn.convex_combo (hπ₁ : IsTargetDensityOn μ s π₁)
@@ -131,19 +164,21 @@ variable {X : Type*} [MeasurableSpace X]
 
 /-- Search allocation on `(μ, s)`: nonnegative on `s`, zero outside `s`, and `μ`-integrable on
 `s`. -/
-def IsAllocationOn (μ : Measure X) (s : Set X) (f : X → ℝ) : Prop :=
+@[expose] def IsAllocationOn (μ : Measure X) (s : Set X) (f : X → ℝ) : Prop :=
   (∀ x ∈ s, 0 ≤ f x) ∧ (∀ x ∉ s, f x = 0) ∧ IntegrableOn f s μ
 
 /-- Definitional unfolding of `IsAllocationOn`. -/
 theorem isAllocationOn_def (μ : Measure X) (s : Set X) (f : X → ℝ) :
-    IsAllocationOn μ s f = ((∀ x ∈ s, 0 ≤ f x) ∧ (∀ x ∉ s, f x = 0) ∧ IntegrableOn f s μ) := rfl
+    IsAllocationOn μ s f = ((∀ x ∈ s, 0 ≤ f x) ∧ (∀ x ∉ s, f x = 0) ∧ IntegrableOn f s μ) := by
+  rfl
 
 /-- Total search effort `∫ x in s, f x ∂μ` expended by allocation `f` over `s`. -/
-noncomputable def effortCost (μ : Measure X) (s : Set X) (f : X → ℝ) : ℝ := ∫ x in s, f x ∂μ
+@[expose] noncomputable def effortCost (μ : Measure X) (s : Set X) (f : X → ℝ) : ℝ :=
+  ∫ x in s, f x ∂μ
 
 /-- Definitional unfolding of `effortCost`. -/
 theorem effortCost_def (μ : Measure X) (s : Set X) (f : X → ℝ) :
-    effortCost μ s f = ∫ x in s, f x ∂μ := rfl
+    effortCost μ s f = ∫ x in s, f x ∂μ := by rfl
 
 @[simp, grind =] lemma effortCost_zero (μ : Measure X) (s : Set X) : effortCost μ s 0 = 0 := by
   simp [effortCost]
@@ -155,7 +190,8 @@ theorem IsAllocationOn.zero (μ : Measure X) (s : Set X) : IsAllocationOn μ s 0
 variable {μ : Measure X} {s : Set X} {f f₁ f₂ : X → ℝ}
 
 @[simp, grind =] lemma isAllocationOn_iff :
-    IsAllocationOn μ s f ↔ (∀ x ∈ s, 0 ≤ f x) ∧ (∀ x ∉ s, f x = 0) ∧ IntegrableOn f s μ := Iff.rfl
+    IsAllocationOn μ s f ↔
+      (∀ x ∈ s, 0 ≤ f x) ∧ (∀ x ∉ s, f x = 0) ∧ IntegrableOn f s μ := by exact Iff.rfl
 
 /-- Global nonnegativity `0 ≤ f x` of a search allocation across `X`. -/
 theorem IsAllocationOn.nonneg (hf : IsAllocationOn μ s f) (x : X) : 0 ≤ f x := by
@@ -203,6 +239,25 @@ theorem effortCost_convex_combo (hf₁ : IsAllocationOn μ s f₁) (hf₂ : IsAl
     integral_const_mul, integral_const_mul]
   rfl
 
+/-- Additivity of `effortCost` on search allocations. -/
+theorem effortCost_add (hf₁ : IsAllocationOn μ s f₁) (hf₂ : IsAllocationOn μ s f₂) :
+    effortCost μ s (f₁ + f₂) = effortCost μ s f₁ + effortCost μ s f₂ :=
+  integral_add hf₁.2.2 hf₂.2.2
+
+/-- Homogeneity of `effortCost` under scalar multiplication. -/
+theorem effortCost_smul (c : ℝ) (f : X → ℝ) :
+    effortCost μ s (c • f) = c * effortCost μ s f := by
+  simp only [effortCost_def, Pi.smul_apply, smul_eq_mul]
+  exact integral_const_mul c f
+
+/-- Monotonicity of `effortCost` with respect to pointwise effort on `s`. -/
+theorem effortCost_mono (hf₁ : IsAllocationOn μ s f₁) (hf₂ : IsAllocationOn μ s f₂)
+    (hle : ∀ x ∈ s, f₁ x ≤ f₂ x) : effortCost μ s f₁ ≤ effortCost μ s f₂ :=
+  integral_mono hf₁.2.2 hf₂.2.2 fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact hle x hx
+    · simp [hf₁.2.1 x hx, hf₂.2.1 x hx]
+
 end Allocations
 
 /-! ### Detection functions, regularity, concavity, and exponential benchmark -/
@@ -212,25 +267,25 @@ section DetectionFunctions
 variable {X : Type*}
 
 /-- Detection function on `s`: `d x y ∈ [0, 1]` for `x ∈ s`, `y ≥ 0`, with `d x 0 = 0` on `s`. -/
-def IsDetectionFunctionOn (s : Set X) (d : X → ℝ → ℝ) : Prop :=
+@[expose] def IsDetectionFunctionOn (s : Set X) (d : X → ℝ → ℝ) : Prop :=
   (∀ x ∈ s, ∀ y ≥ 0, d x y ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, d x 0 = 0
 
 /-- Definitional unfolding of `IsDetectionFunctionOn`. -/
 theorem isDetectionFunctionOn_def (s : Set X) (d : X → ℝ → ℝ) :
     IsDetectionFunctionOn s d =
-      ((∀ x ∈ s, ∀ y ≥ 0, d x y ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, d x 0 = 0) := rfl
+      ((∀ x ∈ s, ∀ y ≥ 0, d x y ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, d x 0 = 0) := by rfl
 
 @[simp, grind =] lemma isDetectionFunctionOn_iff {s : Set X} {d : X → ℝ → ℝ} :
     IsDetectionFunctionOn s d ↔
-      (∀ x ∈ s, ∀ y ≥ 0, d x y ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, d x 0 = 0 := Iff.rfl
+      (∀ x ∈ s, ∀ y ≥ 0, d x y ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, d x 0 = 0 := by exact Iff.rfl
 
 /-- Marginal detection effectiveness `derivWithin (d x) (Set.Ici 0) y` on `[0, ∞)`. -/
-noncomputable def detectionDeriv (d : X → ℝ → ℝ) (x : X) (y : ℝ) : ℝ :=
+@[expose] noncomputable def detectionDeriv (d : X → ℝ → ℝ) (x : X) (y : ℝ) : ℝ :=
   derivWithin (d x) (Ici 0) y
 
 /-- Definitional unfolding of `detectionDeriv`. -/
 theorem detectionDeriv_def (d : X → ℝ → ℝ) (x : X) (y : ℝ) :
-    detectionDeriv d x y = derivWithin (d x) (Ici 0) y := rfl
+    detectionDeriv d x y = derivWithin (d x) (Ici 0) y := by rfl
 
 /-- At strictly positive effort `y > 0`, `detectionDeriv d x y` agrees with `deriv (d x) y`. -/
 theorem detectionDeriv_eq_deriv_of_pos (d : X → ℝ → ℝ) (x : X) {y : ℝ} (hy : 0 < y) :
@@ -239,7 +294,7 @@ theorem detectionDeriv_eq_deriv_of_pos (d : X → ℝ → ℝ) (x : X) {y : ℝ}
 
 /-- Koopman–de Guenin regular detection function on `s`: differentiable on `[0, ∞)` with
 continuous, strictly positive, strictly decreasing marginal detection derivative on `[0, ∞)`. -/
-def IsRegularDetectionOn (s : Set X) (d : X → ℝ → ℝ) : Prop :=
+@[expose] def IsRegularDetectionOn (s : Set X) (d : X → ℝ → ℝ) : Prop :=
   IsDetectionFunctionOn s d ∧
     (∀ x ∈ s, DifferentiableOn ℝ (d x) (Ici 0)) ∧
     (∀ x ∈ s, ContinuousOn (detectionDeriv d x) (Ici 0)) ∧
@@ -252,25 +307,25 @@ theorem isRegularDetectionOn_def (s : Set X) (d : X → ℝ → ℝ) :
       (IsDetectionFunctionOn s d ∧ (∀ x ∈ s, DifferentiableOn ℝ (d x) (Ici 0)) ∧
         (∀ x ∈ s, ContinuousOn (detectionDeriv d x) (Ici 0)) ∧
         (∀ x ∈ s, ∀ y ≥ 0, 0 < detectionDeriv d x y) ∧
-        (∀ x ∈ s, StrictAntiOn (detectionDeriv d x) (Ici 0))) := rfl
+        (∀ x ∈ s, StrictAntiOn (detectionDeriv d x) (Ici 0))) := by rfl
 
 @[simp, grind =] lemma isRegularDetectionOn_iff {s : Set X} {d : X → ℝ → ℝ} :
     IsRegularDetectionOn s d ↔
       IsDetectionFunctionOn s d ∧ (∀ x ∈ s, DifferentiableOn ℝ (d x) (Ici 0)) ∧
         (∀ x ∈ s, ContinuousOn (detectionDeriv d x) (Ici 0)) ∧
         (∀ x ∈ s, ∀ y ≥ 0, 0 < detectionDeriv d x y) ∧
-        (∀ x ∈ s, StrictAntiOn (detectionDeriv d x) (Ici 0)) := Iff.rfl
+        (∀ x ∈ s, StrictAntiOn (detectionDeriv d x) (Ici 0)) := by exact Iff.rfl
 
 /-- Spatial homogeneity of a detection function `d` on `s` with common profile `d₀ : ℝ → ℝ`. -/
-def IsHomogeneousDetectionOn (s : Set X) (d : X → ℝ → ℝ) (d₀ : ℝ → ℝ) : Prop :=
+@[expose] def IsHomogeneousDetectionOn (s : Set X) (d : X → ℝ → ℝ) (d₀ : ℝ → ℝ) : Prop :=
   ∀ x ∈ s, ∀ y ≥ 0, d x y = d₀ y
 
 /-- Definitional unfolding of `IsHomogeneousDetectionOn`. -/
 theorem isHomogeneousDetectionOn_def (s : Set X) (d : X → ℝ → ℝ) (d₀ : ℝ → ℝ) :
-    IsHomogeneousDetectionOn s d d₀ = (∀ x ∈ s, ∀ y ≥ 0, d x y = d₀ y) := rfl
+    IsHomogeneousDetectionOn s d d₀ = (∀ x ∈ s, ∀ y ≥ 0, d x y = d₀ y) := by rfl
 
 @[simp, grind =] lemma isHomogeneousDetectionOn_iff {s : Set X} {d : X → ℝ → ℝ} {d₀ : ℝ → ℝ} :
-    IsHomogeneousDetectionOn s d d₀ ↔ ∀ x ∈ s, ∀ y ≥ 0, d x y = d₀ y := Iff.rfl
+    IsHomogeneousDetectionOn s d d₀ ↔ ∀ x ∈ s, ∀ y ≥ 0, d x y = d₀ y := by exact Iff.rfl
 
 section RegularProps
 
@@ -296,6 +351,11 @@ theorem IsRegularDetectionOn.strictMonoOn (hd : IsRegularDetectionOn s d) (hx : 
   refine strictMonoOn_of_deriv_pos (convex_Ici 0) (hd.continuousOn hx) fun y hy ↦ ?_
   rw [interior_Ici] at hy
   exact detectionDeriv_eq_deriv_of_pos d x hy ▸ hd.2.2.2.1 x hx y hy.le
+
+/-- Monotonicity of `d x` on `[0, ∞)` for a regular detection function and `x ∈ s`. -/
+theorem IsRegularDetectionOn.monotoneOn (hd : IsRegularDetectionOn s d) (hx : x ∈ s) :
+    MonotoneOn (d x) (Ici 0) :=
+  (hd.strictMonoOn hx).monotoneOn
 
 /-- Strict concavity of `d x` on `[0, ∞)` for a regular detection function and `x ∈ s`. -/
 theorem IsRegularDetectionOn.strictConcaveOn (hd : IsRegularDetectionOn s d) (hx : x ∈ s) :
@@ -333,6 +393,26 @@ theorem IsRegularDetectionOn.sub_le_detectionDeriv_mul (hd : IsRegularDetectionO
   rcases eq_or_ne y y₀ with rfl | hne
   · simp
   · exact (hd.sub_lt_detectionDeriv_mul hx hy hy₀ hne).le
+
+/-- Effort-derivative bound `y * detectionDeriv d x y ≤ d x y` for `x ∈ s` and `y ≥ 0`. -/
+theorem IsRegularDetectionOn.mul_detectionDeriv_le (hd : IsRegularDetectionOn s d) (hx : x ∈ s)
+    {y : ℝ} (hy : 0 ≤ y) : y * detectionDeriv d x y ≤ d x y := by
+  have hbound := hd.sub_le_detectionDeriv_mul hx le_rfl hy
+  rw [hd.1.2 x hx, zero_sub, zero_sub] at hbound
+  linarith
+
+/-- Effort-derivative bound `y * detectionDeriv d x y ≤ 1` for `x ∈ s` and `y ≥ 0`. -/
+theorem IsRegularDetectionOn.mul_detectionDeriv_le_one (hd : IsRegularDetectionOn s d)
+    (hx : x ∈ s) {y : ℝ} (hy : 0 ≤ y) : y * detectionDeriv d x y ≤ 1 :=
+  (hd.mul_detectionDeriv_le hx hy).trans (hd.1.1 x hx y hy).2
+
+/-- Strict upper bound `d x y < 1` for a regular detection function on `s` at `y ≥ 0`. -/
+theorem IsRegularDetectionOn.lt_one (hd : IsRegularDetectionOn s d) (hx : x ∈ s)
+    {y : ℝ} (hy : 0 ≤ y) : d x y < 1 := by
+  have hlt := hd.sub_lt_detectionDeriv_mul hx hy (by linarith : 0 ≤ y + 1) (by linarith)
+  have hpos := hd.2.2.2.1 x hx (y + 1) (by linarith)
+  have hle := (hd.1.1 x hx (y + 1) (by linarith)).2
+  linarith
 
 /-- Strict marginal detection derivative decay bound: for `x ∈ s` and `y > 0`,
 `detectionDeriv d x y < 1 / y`. -/
@@ -386,6 +466,22 @@ theorem IsRegularDetectionOn.measurable_indicator_detectionDeriv [MeasurableSpac
 
 end RegularProps
 
+/-- Exhaustiveness of a detection function `d` on `s`: `lim_{y → ∞} d x y = 1` for `x ∈ s`. -/
+@[expose] def IsExhaustiveDetectionOn (s : Set X) (d : X → ℝ → ℝ) : Prop :=
+  ∀ x ∈ s, Tendsto (d x) atTop (𝓝 1)
+
+/-- Definitional unfolding of `IsExhaustiveDetectionOn`. -/
+theorem isExhaustiveDetectionOn_def (s : Set X) (d : X → ℝ → ℝ) :
+    IsExhaustiveDetectionOn s d = (∀ x ∈ s, Tendsto (d x) atTop (𝓝 1)) := by rfl
+
+@[simp, grind =] lemma isExhaustiveDetectionOn_iff {s : Set X} {d : X → ℝ → ℝ} :
+    IsExhaustiveDetectionOn s d ↔ ∀ x ∈ s, Tendsto (d x) atTop (𝓝 1) := by exact Iff.rfl
+
+/-- Asymptotic certainty of detection as effort tends to infinity at `x ∈ s`. -/
+theorem IsExhaustiveDetectionOn.tendsto {s : Set X} {d : X → ℝ → ℝ}
+    (hd : IsExhaustiveDetectionOn s d) {x : X} (hx : x ∈ s) :
+    Tendsto (d x) atTop (𝓝 1) := hd x hx
+
 private lemma hasDerivAt_one_sub_exp (c y : ℝ) :
     HasDerivAt (fun z : ℝ ↦ 1 - Real.exp (-c * z)) (c * Real.exp (-c * y)) y := by
   have hexp : HasDerivAt (fun z : ℝ ↦ Real.exp (-c * z)) (Real.exp (-c * y) * (-c * 1)) y := by
@@ -401,7 +497,8 @@ theorem detectionDeriv_one_sub_exp_mul (w : X → ℝ) (x : X) {y : ℝ} (hy : 0
 
 /-- The spatially varying Koopman exponential detection family `(x, y) ↦ 1 - exp (-w x * y)` with
 positive sweep rate `w x > 0` for `x ∈ s` satisfies `IsRegularDetectionOn s`. -/
-theorem isRegularDetectionOn_one_sub_exp_mul (s : Set X) {w : X → ℝ} (hw : ∀ x ∈ s, 0 < w x) :
+theorem isRegularDetectionOn_one_sub_exp_mul (s : Set X) {w : X → ℝ}
+    (hw : ∀ x ∈ s, 0 < w x) :
     IsRegularDetectionOn s (fun x y ↦ 1 - Real.exp (-w x * y)) := by
   refine ⟨⟨fun x hx y hy ↦ ⟨by
         linarith [Real.exp_le_one_iff.mpr (by nlinarith [hw x hx] : -w x * y ≤ 0)],
@@ -424,9 +521,17 @@ theorem tendsto_one_sub_exp_atTop {c : ℝ} (hc : 0 < c) :
 
 /-- Asymptotic exhaustiveness `lim_{y → ∞} (1 - exp (-w x * y)) = 1` at `x ∈ s` when
 `∀ z ∈ s, 0 < w z`. -/
-theorem tendsto_one_sub_exp_mul_atTop {s : Set X} {w : X → ℝ} (hw : ∀ x ∈ s, 0 < w x) {x : X}
-    (hx : x ∈ s) : Tendsto (fun y : ℝ ↦ 1 - Real.exp (-w x * y)) atTop (𝓝 1) :=
+theorem tendsto_one_sub_exp_mul_atTop {s : Set X} {w : X → ℝ}
+    (hw : ∀ x ∈ s, 0 < w x) {x : X} (hx : x ∈ s) :
+    Tendsto (fun y : ℝ ↦ 1 - Real.exp (-w x * y)) atTop (𝓝 1) :=
   tendsto_one_sub_exp_atTop (hw x hx)
+
+/-- Exhaustiveness of the spatially varying Koopman exponential detection family
+`(x, y) ↦ 1 - exp (-w x * y)` when `w x > 0` on `s`. -/
+theorem isExhaustiveDetectionOn_one_sub_exp_mul (s : Set X) {w : X → ℝ}
+    (hw : ∀ x ∈ s, 0 < w x) :
+    IsExhaustiveDetectionOn s (fun x y ↦ 1 - Real.exp (-w x * y)) :=
+  fun _ hx ↦ tendsto_one_sub_exp_mul_atTop hw hx
 
 /-- Derivative of the Koopman exponential detection function `y ↦ 1 - exp (-c * y)` on `[0, ∞)`. -/
 theorem detectionDeriv_one_sub_exp (c : ℝ) (x : X) {y : ℝ} (hy : 0 ≤ y) :
@@ -439,6 +544,12 @@ theorem isRegularDetectionOn_one_sub_exp (s : Set X) {c : ℝ} (hc : 0 < c) :
     IsRegularDetectionOn s (fun (_ : X) y ↦ 1 - Real.exp (-c * y)) :=
   isRegularDetectionOn_one_sub_exp_mul s fun _ _ ↦ hc
 
+/-- Exhaustiveness of the homogeneous Koopman exponential detection family
+`(x, y) ↦ 1 - exp (-c * y)` for rate `c > 0`. -/
+theorem isExhaustiveDetectionOn_one_sub_exp (s : Set X) {c : ℝ} (hc : 0 < c) :
+    IsExhaustiveDetectionOn s (fun (_ : X) y ↦ 1 - Real.exp (-c * y)) :=
+  isExhaustiveDetectionOn_one_sub_exp_mul s fun _ _ ↦ hc
+
 end DetectionFunctions
 
 /-! ### Subjective detection probability, search plans, and uniform optimality -/
@@ -448,13 +559,13 @@ section SearchPlans
 variable {X : Type*} [MeasurableSpace X]
 
 /-- Subjective overall detection probability `∫ x in s, d x (f x) * π x ∂μ`. -/
-noncomputable def subjectiveDetectionProb (μ : Measure X) (s : Set X) (π : X → ℝ)
+@[expose] noncomputable def subjectiveDetectionProb (μ : Measure X) (s : Set X) (π : X → ℝ)
     (d : X → ℝ → ℝ) (f : X → ℝ) : ℝ := ∫ x in s, d x (f x) * π x ∂μ
 
 /-- Definitional unfolding of `subjectiveDetectionProb`. -/
 theorem subjectiveDetectionProb_def (μ : Measure X) (s : Set X) (π : X → ℝ)
     (d : X → ℝ → ℝ) (f : X → ℝ) :
-    subjectiveDetectionProb μ s π d f = ∫ x in s, d x (f x) * π x ∂μ := rfl
+    subjectiveDetectionProb μ s π d f = ∫ x in s, d x (f x) * π x ∂μ := by rfl
 
 section ProbBounds
 
@@ -499,6 +610,30 @@ theorem subjectiveDetectionProb_mem_Icc (hπ : IsTargetDensityOn μ s π)
     (hd : IsDetectionFunctionOn s d) (hf : ∀ x ∈ s, 0 ≤ f x) :
     subjectiveDetectionProb μ s π d f ∈ Icc (0 : ℝ) 1 :=
   ⟨subjectiveDetectionProb_nonneg hπ hd hf, subjectiveDetectionProb_le_one hπ hd hf⟩
+
+/-- Monotonicity of `subjectiveDetectionProb` with respect to pointwise effort on `s`. -/
+theorem subjectiveDetectionProb_mono {f₁ f₂ : X → ℝ} (hπ : IsTargetDensityOn μ s π)
+    (hd_mono : ∀ x ∈ s, MonotoneOn (d x) (Ici 0))
+    (hf₁ : ∀ x ∈ s, 0 ≤ f₁ x) (hf₂ : ∀ x ∈ s, 0 ≤ f₂ x)
+    (hint₁ : IntegrableOn (fun x ↦ d x (f₁ x) * π x) s μ)
+    (hint₂ : IntegrableOn (fun x ↦ d x (f₂ x) * π x) s μ)
+    (hle : ∀ x ∈ s, f₁ x ≤ f₂ x) :
+    subjectiveDetectionProb μ s π d f₁ ≤ subjectiveDetectionProb μ s π d f₂ := by
+  refine integral_mono hint₁ hint₂ fun x ↦ ?_
+  by_cases hx : x ∈ s
+  · exact mul_le_mul_of_nonneg_right
+      (hd_mono x hx (hf₁ x hx) (hf₂ x hx) (hle x hx)) (hπ.1 x hx)
+  · simp [hπ.2.1 x hx]
+
+/-- Complement identity
+`1 - subjectiveDetectionProb μ s π d f = ∫ x in s, (1 - d x (f x)) * π x ∂μ`. -/
+theorem one_sub_subjectiveDetectionProb_eq (hπ : IsTargetDensityOn μ s π)
+    (hint : IntegrableOn (fun x ↦ d x (f x) * π x) s μ) :
+    1 - subjectiveDetectionProb μ s π d f = ∫ x in s, (1 - d x (f x)) * π x ∂μ := by
+  conv_lhs =>
+    rw [subjectiveDetectionProb_def, ← hπ.2.2.2, ← integral_sub hπ.integrable_restrict hint]
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  ring
 
 /-- Product measurability of `x ↦ d x y * π x` on `μ.restrict s` from `AEStronglyMeasurable` of
 `x ↦ d x y` and target density `π`. -/
@@ -641,29 +776,33 @@ end ProbBounds
 
 /-- Cumulative effort schedule `E`: nonnegative and monotone on `[0, ∞)` and strictly positive on
 `(0, ∞)`. -/
-def IsEffortSchedule (E : ℝ → ℝ) : Prop :=
+@[expose] def IsEffortSchedule (E : ℝ → ℝ) : Prop :=
   (∀ t ≥ 0, 0 ≤ E t) ∧ MonotoneOn E (Ici 0) ∧ ∀ t > 0, 0 < E t
 
 /-- Definitional unfolding of `IsEffortSchedule`. -/
 theorem isEffortSchedule_def (E : ℝ → ℝ) :
-    IsEffortSchedule E = ((∀ t ≥ 0, 0 ≤ E t) ∧ MonotoneOn E (Ici 0) ∧ ∀ t > 0, 0 < E t) := rfl
+    IsEffortSchedule E = ((∀ t ≥ 0, 0 ≤ E t) ∧ MonotoneOn E (Ici 0) ∧ ∀ t > 0, 0 < E t) := by
+  rfl
 
 @[simp, grind =] lemma isEffortSchedule_iff {E : ℝ → ℝ} :
-    IsEffortSchedule E ↔ (∀ t ≥ 0, 0 ≤ E t) ∧ MonotoneOn E (Ici 0) ∧ ∀ t > 0, 0 < E t := Iff.rfl
+    IsEffortSchedule E ↔ (∀ t ≥ 0, 0 ≤ E t) ∧ MonotoneOn E (Ici 0) ∧ ∀ t > 0, 0 < E t := by
+  exact Iff.rfl
 
 /-- Cumulative search plan `φ` on `(μ, s)`: valid allocation at each `t ≥ 0` and nondecreasing in
 `t` at every `x ∈ s`. -/
-def IsSearchPlanOn (μ : Measure X) (s : Set X) (φ : X → ℝ → ℝ) : Prop :=
+@[expose] def IsSearchPlanOn (μ : Measure X) (s : Set X) (φ : X → ℝ → ℝ) : Prop :=
   (∀ t ≥ 0, IsAllocationOn μ s (fun x ↦ φ x t)) ∧ ∀ x ∈ s, MonotoneOn (φ x) (Ici 0)
 
 /-- Definitional unfolding of `IsSearchPlanOn`. -/
 theorem isSearchPlanOn_def (μ : Measure X) (s : Set X) (φ : X → ℝ → ℝ) :
     IsSearchPlanOn μ s φ =
-      ((∀ t ≥ 0, IsAllocationOn μ s (fun x ↦ φ x t)) ∧ ∀ x ∈ s, MonotoneOn (φ x) (Ici 0)) := rfl
+      ((∀ t ≥ 0, IsAllocationOn μ s (fun x ↦ φ x t)) ∧ ∀ x ∈ s, MonotoneOn (φ x) (Ici 0)) := by
+  rfl
 
 @[simp, grind =] lemma isSearchPlanOn_iff {μ : Measure X} {s : Set X} {φ : X → ℝ → ℝ} :
     IsSearchPlanOn μ s φ ↔
-      (∀ t ≥ 0, IsAllocationOn μ s (fun x ↦ φ x t)) ∧ ∀ x ∈ s, MonotoneOn (φ x) (Ici 0) := Iff.rfl
+      (∀ t ≥ 0, IsAllocationOn μ s (fun x ↦ φ x t)) ∧ ∀ x ∈ s, MonotoneOn (φ x) (Ici 0) := by
+  exact Iff.rfl
 
 /-- Convex-combination closure for cumulative search plans on `(μ, s)`. -/
 theorem IsSearchPlanOn.convex_combo {μ : Measure X} {s : Set X} {φ₁ φ₂ : X → ℝ → ℝ}
@@ -674,17 +813,17 @@ theorem IsSearchPlanOn.convex_combo {μ : Measure X} {s : Set X} {φ₁ φ₂ : 
       (mul_le_mul_of_nonneg_left (hφ₂.2 x hx ht₁ ht₂ hle) (sub_nonneg.mpr hw.2))⟩
 
 /-- Membership in the cumulative plan class `Φ(E)` matching effort budget `E t` at every `t ≥ 0`. -/
-def InPlanClass (μ : Measure X) (s : Set X) (E : ℝ → ℝ) (φ : X → ℝ → ℝ) : Prop :=
+@[expose] def InPlanClass (μ : Measure X) (s : Set X) (E : ℝ → ℝ) (φ : X → ℝ → ℝ) : Prop :=
   IsSearchPlanOn μ s φ ∧ ∀ t ≥ 0, effortCost μ s (fun x ↦ φ x t) = E t
 
 /-- Definitional unfolding of `InPlanClass`. -/
 theorem inPlanClass_def (μ : Measure X) (s : Set X) (E : ℝ → ℝ) (φ : X → ℝ → ℝ) :
     InPlanClass μ s E φ =
-      (IsSearchPlanOn μ s φ ∧ ∀ t ≥ 0, effortCost μ s (fun x ↦ φ x t) = E t) := rfl
+      (IsSearchPlanOn μ s φ ∧ ∀ t ≥ 0, effortCost μ s (fun x ↦ φ x t) = E t) := by rfl
 
 @[simp, grind =] lemma inPlanClass_iff {μ : Measure X} {s : Set X} {E : ℝ → ℝ} {φ : X → ℝ → ℝ} :
     InPlanClass μ s E φ ↔
-      IsSearchPlanOn μ s φ ∧ ∀ t ≥ 0, effortCost μ s (fun x ↦ φ x t) = E t := Iff.rfl
+      IsSearchPlanOn μ s φ ∧ ∀ t ≥ 0, effortCost μ s (fun x ↦ φ x t) = E t := by exact Iff.rfl
 
 /-- Convex-combination closure for `InPlanClass μ s E`. -/
 theorem InPlanClass.convex_combo {μ : Measure X} {s : Set X} {E : ℝ → ℝ} {φ₁ φ₂ : X → ℝ → ℝ}
@@ -714,7 +853,7 @@ theorem nonempty_inPlanClass {μ : Measure X} {s : Set X} {π : X → ℝ} {E : 
 
 /-- Uniformly optimal search plan in `InPlanClass μ s E`: maximizes `subjectiveDetectionProb` at
 every horizon `t ≥ 0` simultaneously over `InPlanClass μ s E`. -/
-def IsUniformlyOptimalPlan (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+@[expose] def IsUniformlyOptimalPlan (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
     (E : ℝ → ℝ) (φStar : X → ℝ → ℝ) : Prop :=
   InPlanClass μ s E φStar ∧
     ∀ φ, InPlanClass μ s E φ →
@@ -727,14 +866,14 @@ theorem isUniformlyOptimalPlan_def (μ : Measure X) (s : Set X) (π : X → ℝ)
     IsUniformlyOptimalPlan μ s π d E φStar =
       (InPlanClass μ s E φStar ∧ ∀ φ, InPlanClass μ s E φ →
         ∀ t ≥ 0, subjectiveDetectionProb μ s π d (fun x ↦ φ x t) ≤
-          subjectiveDetectionProb μ s π d (fun x ↦ φStar x t)) := rfl
+          subjectiveDetectionProb μ s π d (fun x ↦ φStar x t)) := by rfl
 
 @[simp, grind =] lemma isUniformlyOptimalPlan_iff {μ : Measure X} {s : Set X} {π : X → ℝ}
     {d : X → ℝ → ℝ} {E : ℝ → ℝ} {φStar : X → ℝ → ℝ} :
     IsUniformlyOptimalPlan μ s π d E φStar ↔
       InPlanClass μ s E φStar ∧ ∀ φ, InPlanClass μ s E φ →
         ∀ t ≥ 0, subjectiveDetectionProb μ s π d (fun x ↦ φ x t) ≤
-          subjectiveDetectionProb μ s π d (fun x ↦ φStar x t) := Iff.rfl
+          subjectiveDetectionProb μ s π d (fun x ↦ φStar x t) := by exact Iff.rfl
 
 /-- Static-to-dynamic reduction: when `d` is a nondecreasing, right-continuous detection function
 with `AEStronglyMeasurable` slices against `π` and `E` is nonnegative and monotone on `[0, ∞)`, a
@@ -827,6 +966,130 @@ theorem isUniformlyOptimalPlan_iff_forall_allocation_eq {μ : Measure X} {s : Se
   exact hP_le.trans (h t ht fTilde hfT hfT_cost)
 
 end SearchPlans
+
+/-! ### Bayesian posterior densities and additional effort -/
+
+section Posterior
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- Non-detection probability denominator `Z_T := ∫ x in s, (1 - d x (φ x T)) * π x ∂μ` at
+horizon `T`. -/
+@[expose] noncomputable def posteriorDenom (μ : Measure X) (s : Set X) (π : X → ℝ)
+    (d : X → ℝ → ℝ) (φ : X → ℝ → ℝ) (T : ℝ) : ℝ :=
+  ∫ x in s, (1 - d x (φ x T)) * π x ∂μ
+
+/-- Definitional unfolding of `posteriorDenom`. -/
+theorem posteriorDenom_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (φ : X → ℝ → ℝ) (T : ℝ) :
+    posteriorDenom μ s π d φ T = ∫ x in s, (1 - d x (φ x T)) * π x ∂μ := by rfl
+
+/-- Relation `posteriorDenom μ s π d φ T = 1 - subjectiveDetectionProb μ s π d (fun x ↦ φ x T)`.
+-/
+theorem posteriorDenom_eq_one_sub {μ : Measure X} {s : Set X} {π : X → ℝ}
+    {d : X → ℝ → ℝ} {φ : X → ℝ → ℝ} {T : ℝ} (hπ : IsTargetDensityOn μ s π)
+    (hint : IntegrableOn (fun x ↦ d x (φ x T) * π x) s μ) :
+    posteriorDenom μ s π d φ T = 1 - subjectiveDetectionProb μ s π d (fun x ↦ φ x T) := by
+  rw [posteriorDenom_def, one_sub_subjectiveDetectionProb_eq hπ hint]
+
+/-- Nonnegativity of `posteriorDenom μ s π d φ T`. -/
+theorem posteriorDenom_nonneg {μ : Measure X} {s : Set X} {π : X → ℝ} {d : X → ℝ → ℝ}
+    {φ : X → ℝ → ℝ} {T : ℝ} (hπ : IsTargetDensityOn μ s π)
+    (hd : IsDetectionFunctionOn s d) (hφ : ∀ x ∈ s, 0 ≤ φ x T)
+    (hint : IntegrableOn (fun x ↦ d x (φ x T) * π x) s μ) :
+    0 ≤ posteriorDenom μ s π d φ T := by
+  rw [posteriorDenom_eq_one_sub hπ hint]
+  exact sub_nonneg.mpr (subjectiveDetectionProb_le_one hπ hd hφ)
+
+/-- Upper bound `posteriorDenom μ s π d φ T ≤ 1`. -/
+theorem posteriorDenom_le_one {μ : Measure X} {s : Set X} {π : X → ℝ} {d : X → ℝ → ℝ}
+    {φ : X → ℝ → ℝ} {T : ℝ} (hπ : IsTargetDensityOn μ s π)
+    (hd : IsDetectionFunctionOn s d) (hφ : ∀ x ∈ s, 0 ≤ φ x T)
+    (hint : IntegrableOn (fun x ↦ d x (φ x T) * π x) s μ) :
+    posteriorDenom μ s π d φ T ≤ 1 := by
+  rw [posteriorDenom_eq_one_sub hπ hint]
+  exact sub_le_self 1 (subjectiveDetectionProb_nonneg hπ hd hφ)
+
+/-- Bayesian posterior target density given non-detection by horizon `T`:
+`((1 - d x (φ x T)) * π x) / posteriorDenom μ s π d φ T`. -/
+@[expose] noncomputable def posteriorDensity (μ : Measure X) (s : Set X) (π : X → ℝ)
+    (d : X → ℝ → ℝ) (φ : X → ℝ → ℝ) (T : ℝ) (x : X) : ℝ :=
+  ((1 - d x (φ x T)) * π x) / posteriorDenom μ s π d φ T
+
+/-- Definitional unfolding of `posteriorDensity`. -/
+theorem posteriorDensity_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (φ : X → ℝ → ℝ) (T : ℝ) (x : X) :
+    posteriorDensity μ s π d φ T x =
+      ((1 - d x (φ x T)) * π x) / posteriorDenom μ s π d φ T := by rfl
+
+/-- Evaluation of `posteriorDensity`. -/
+@[simp, grind =]
+theorem posteriorDensity_apply (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (φ : X → ℝ → ℝ) (T : ℝ) (x : X) :
+    posteriorDensity μ s π d φ T x =
+      ((1 - d x (φ x T)) * π x) / posteriorDenom μ s π d φ T := by rfl
+
+/-- Nonnegativity of `posteriorDensity μ s π d φ T x`. -/
+theorem posteriorDensity_nonneg {μ : Measure X} {s : Set X} {π : X → ℝ}
+    {d : X → ℝ → ℝ} {φ : X → ℝ → ℝ} {T : ℝ} (hπ : IsTargetDensityOn μ s π)
+    (hd : IsDetectionFunctionOn s d) (hφ : ∀ x ∈ s, 0 ≤ φ x T)
+    (hint : IntegrableOn (fun x ↦ d x (φ x T) * π x) s μ) (x : X) :
+    0 ≤ posteriorDensity μ s π d φ T x := by
+  rw [posteriorDensity_apply]
+  refine div_nonneg ?_ (posteriorDenom_nonneg hπ hd hφ hint)
+  by_cases hx : x ∈ s
+  · exact mul_nonneg (sub_nonneg.mpr (hd.1 x hx (φ x T) (hφ x hx)).2) (hπ.1 x hx)
+  · simp [hπ.2.1 x hx]
+
+omit [MeasurableSpace X] in
+/-- Additional effort density `φ x (T + t) - φ x T` accumulated on `[T, T + t]`. -/
+@[expose] def additionalEffort (φ : X → ℝ → ℝ) (T t : ℝ) (x : X) : ℝ :=
+  φ x (T + t) - φ x T
+
+omit [MeasurableSpace X] in
+/-- Definitional unfolding of `additionalEffort`. -/
+theorem additionalEffort_def (φ : X → ℝ → ℝ) (T t : ℝ) (x : X) :
+    additionalEffort φ T t x = φ x (T + t) - φ x T := by rfl
+
+omit [MeasurableSpace X] in
+/-- Evaluation of `additionalEffort`. -/
+@[simp, grind =]
+theorem additionalEffort_apply (φ : X → ℝ → ℝ) (T t : ℝ) (x : X) :
+    additionalEffort φ T t x = φ x (T + t) - φ x T := by rfl
+
+omit [MeasurableSpace X] in
+/-- Additional effort over a zero time increment vanishes. -/
+theorem additionalEffort_zero (φ : X → ℝ → ℝ) (T : ℝ) (x : X) :
+    additionalEffort φ T 0 x = 0 := by
+  simp [additionalEffort_apply]
+
+/-- Nonnegativity of additional effort for a search plan on `s` when `0 ≤ T` and `0 ≤ t`. -/
+theorem additionalEffort_nonneg {μ : Measure X} {s : Set X} {φ : X → ℝ → ℝ}
+    (hφ : IsSearchPlanOn μ s φ) {x : X} (hx : x ∈ s) {T t : ℝ} (hT : 0 ≤ T)
+    (ht : 0 ≤ t) :
+    0 ≤ additionalEffort φ T t x :=
+  sub_nonneg.mpr (hφ.2 x hx hT (add_nonneg hT ht) (le_add_of_nonneg_right ht))
+
+/-- Additional effort over `[T, T + t]` (`0 ≤ T`, `0 ≤ t`) of a search plan is a valid search
+allocation on `(μ, s)`. -/
+theorem isAllocationOn_additionalEffort {μ : Measure X} {s : Set X} {φ : X → ℝ → ℝ}
+    (hφ : IsSearchPlanOn μ s φ) {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t) :
+    IsAllocationOn μ s (additionalEffort φ T t) := by
+  have h1 := hφ.1 (T + t) (add_nonneg hT ht)
+  have h0 := hφ.1 T hT
+  refine ⟨fun x hx ↦ additionalEffort_nonneg hφ hx hT ht,
+    fun x hx ↦ by simp [additionalEffort_apply, h1.2.1 x hx, h0.2.1 x hx],
+    h1.2.2.sub h0.2.2⟩
+
+/-- Total effort cost of additional effort over `[T, T + t]` equals the difference of total
+effort costs. -/
+theorem effortCost_additionalEffort {μ : Measure X} {s : Set X} {φ : X → ℝ → ℝ}
+    (hφ : IsSearchPlanOn μ s φ) {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t) :
+    effortCost μ s (additionalEffort φ T t) =
+      effortCost μ s (fun x ↦ φ x (T + t)) - effortCost μ s (fun x ↦ φ x T) :=
+  integral_sub (hφ.1 (T + t) (add_nonneg hT ht)).2.2 (hφ.1 T hT).2.2
+
+end Posterior
 
 /-! ### Discrete (`Measure.count`) and finite-set bridges -/
 

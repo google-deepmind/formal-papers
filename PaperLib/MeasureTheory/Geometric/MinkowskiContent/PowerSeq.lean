@@ -67,6 +67,8 @@ evaluations.
   no. 608. DOI: `10.1090/memo/0608`.
 * Kenneth Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 3rd ed.,
   Wiley, 2014. ISBN: `978-1-119-94239-9`.
+* Siniša Miličić, *Box counting dimensions of generalised fractal nests*, arXiv:1802.00870
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

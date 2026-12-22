@@ -167,9 +167,9 @@ theorem binaryDihedralUnitarySubgroup_eq_closure :
 noncomputable def binaryDihedralUnitaryEquiv :
     QuaternionGroup n ≃* binaryDihedralUnitarySubgroup n :=
   (TauCeti.SU2.binaryDihedralEquiv n).trans
-    { toFun := fun g ↦ ⟨unitaryEquivSpecialUnitaryGroup.symm g.1, by
-        rw [mem_binaryDihedralUnitarySubgroup_iff, MulEquiv.apply_symm_apply]; exact g.2⟩
-      invFun := fun q ↦ ⟨unitaryEquivSpecialUnitaryGroup q.1, q.2⟩
+    { toFun := fun g ↦ ⟨unitaryEquivSpecialUnitaryGroup.symm g.val, by
+        rw [mem_binaryDihedralUnitarySubgroup_iff, MulEquiv.apply_symm_apply]; exact g.property⟩
+      invFun := fun q ↦ ⟨unitaryEquivSpecialUnitaryGroup q.val, q.property⟩
       left_inv := fun _ ↦ Subtype.ext (MulEquiv.apply_symm_apply _ _)
       right_inv := fun _ ↦ Subtype.ext (MulEquiv.symm_apply_apply _ _)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _) }
@@ -254,7 +254,7 @@ theorem binaryDihedralIndexTwoHom_surjective :
 theorem sum_binaryDihedralUnitarySubgroup_indexTwo_re {M : Type*} [AddCommMonoid M]
     (f : Multiplicative (ZMod 2) → ℝ → M) :
     ∑ g : binaryDihedralUnitarySubgroup n,
-        f (binaryDihedralIndexTwoHom n g) ((g.1 : ℍ[ℝ]).re) =
+        f (binaryDihedralIndexTwoHom n g) ((g.val : ℍ[ℝ]).re) =
       (2 * n) • f (Multiplicative.ofAdd 1) 0 +
         ∑ k ∈ Finset.range (2 * n),
           f (Multiplicative.ofAdd 0) (Real.cos (Real.pi * (k : ℝ) / (n : ℝ))) := by
@@ -314,14 +314,14 @@ theorem sum_binaryDihedralUnitarySubgroup_indexTwo_re {M : Type*} [AddCommMonoid
 
 /-- **Real-part summation over `binaryDihedralUnitarySubgroup n`**. -/
 theorem sum_binaryDihedralUnitarySubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryDihedralUnitarySubgroup n, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryDihedralUnitarySubgroup n, f ((g.val : ℍ[ℝ]).re) =
       (2 * n) • f 0 + ∑ k ∈ Finset.range (2 * n), f (Real.cos (Real.pi * (k : ℝ) / (n : ℝ))) :=
   sum_binaryDihedralUnitarySubgroup_indexTwo_re n (fun _ r ↦ f r)
 
 /-- **Split real-part summation over `binaryDihedralUnitarySubgroup n`**, separating `±1`, the `2n`
 pure elements, and the paired rotations `1 ≤ k ≤ n - 1`. -/
 theorem sum_binaryDihedralUnitarySubgroup_re_split {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryDihedralUnitarySubgroup n, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryDihedralUnitarySubgroup n, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + (2 * n) • f 0 +
         2 • ∑ k ∈ Finset.Ioo 0 n, f (Real.cos (Real.pi * (k : ℝ) / (n : ℝ))) := by
   have hn_pos : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
@@ -460,7 +460,7 @@ noncomputable instance instFintypeBinaryTetrahedralSubgroup : Fintype binaryTetr
 private noncomputable def fin24EquivBinaryTetrahedral : Fin 24 ≃ binaryTetrahedralSubgroup :=
   Equiv.ofBijective (fun i ↦ ⟨hurwitzUnitOfFin i, mem_hurwitzUnitsFinset_iff.mpr ⟨i, rfl⟩⟩)
     ⟨fun _ _ h ↦ hurwitzUnitOfFin_injective (congrArg Subtype.val h), fun q ↦ by
-      obtain ⟨i, hi⟩ := mem_hurwitzUnitsFinset_iff.mp q.2; exact ⟨i, Subtype.ext hi⟩⟩
+      obtain ⟨i, hi⟩ := mem_hurwitzUnitsFinset_iff.mp q.property; exact ⟨i, Subtype.ext hi⟩⟩
 
 /-- `Fintype.card` of `binaryTetrahedralSubgroup` equals `24`. -/
 @[simp] theorem fintypeCard_binaryTetrahedralSubgroup :
@@ -518,10 +518,10 @@ noncomputable def binaryTetrahedralCubicHom :
     rw [show fin24EquivBinaryTetrahedral.symm (p * q) = k from
       fin24EquivBinaryTetrahedral.injective (by
         rw [Equiv.apply_symm_apply]; apply Subtype.ext
-        change (p.1 : unitary ℍ[ℝ]) * q.1 = hurwitzUnitOfFin k
-        have hp : p.1 = hurwitzUnitOfFin i :=
+        change (p.val : unitary ℍ[ℝ]) * q.val = hurwitzUnitOfFin k
+        have hp : p.val = hurwitzUnitOfFin i :=
           congrArg Subtype.val (fin24EquivBinaryTetrahedral.apply_symm_apply p).symm
-        have hq : q.1 = hurwitzUnitOfFin j :=
+        have hq : q.val = hurwitzUnitOfFin j :=
           congrArg Subtype.val (fin24EquivBinaryTetrahedral.apply_symm_apply q).symm
         rw [hp, hq, hurwitzUnitOfFin_mul_idx i j k hk]),
       fin24CubicVal_mul i j k hk, ofAdd_add]
@@ -565,12 +565,12 @@ theorem ker_binaryTetrahedralCubicHom : binaryTetrahedralCubicHom.ker =
       binaryDihedralUnitarySubgroup_two_le_binaryTetrahedralSubgroup).toEquiv,
     natCard_binaryDihedralUnitarySubgroup 2]
   let e1 : binaryTetrahedralCubicHom.ker ≃ {i : Fin 24 // fin24CubicVal i = 0} :=
-    { toFun := fun q ↦ ⟨fin24EquivBinaryTetrahedral.symm q.1,
-        Multiplicative.ofAdd.injective (by simpa [binaryTetrahedralCubicHom] using q.2)⟩
-      invFun := fun i ↦ ⟨fin24EquivBinaryTetrahedral i.1, by
-        rw [MonoidHom.mem_ker, binaryTetrahedralCubicHom_equiv, i.2]; rfl⟩
-      left_inv := fun q ↦ Subtype.ext (fin24EquivBinaryTetrahedral.apply_symm_apply q.1)
-      right_inv := fun i ↦ Subtype.ext (fin24EquivBinaryTetrahedral.symm_apply_apply i.1) }
+    { toFun := fun q ↦ ⟨fin24EquivBinaryTetrahedral.symm q.val,
+        Multiplicative.ofAdd.injective (by simpa [binaryTetrahedralCubicHom] using q.property)⟩
+      invFun := fun i ↦ ⟨fin24EquivBinaryTetrahedral i.val, by
+        rw [MonoidHom.mem_ker, binaryTetrahedralCubicHom_equiv, i.property]; rfl⟩
+      left_inv := fun q ↦ Subtype.ext (fin24EquivBinaryTetrahedral.apply_symm_apply q.val)
+      right_inv := fun i ↦ Subtype.ext (fin24EquivBinaryTetrahedral.symm_apply_apply i.val) }
   rw [Nat.card_congr e1, Nat.card_eq_fintype_card, Fintype.card_subtype]; decide
 
 /-- Pushing `binaryTetrahedralCubicHom.ker` forward into `unitary ℍ[ℝ]` recovers `D*_8`. -/
@@ -583,7 +583,7 @@ theorem map_ker_binaryTetrahedralCubicHom :
 /-- **Fiber-resolved summation over `binaryTetrahedralSubgroup`**. -/
 theorem sum_binaryTetrahedralSubgroup_cubic_re {M : Type*} [AddCommMonoid M]
     (f : Multiplicative (ZMod 3) → ℝ → M) :
-    ∑ g : binaryTetrahedralSubgroup, f (binaryTetrahedralCubicHom g) ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryTetrahedralSubgroup, f (binaryTetrahedralCubicHom g) ((g.val : ℍ[ℝ]).re) =
       f (Multiplicative.ofAdd 0) 1 + f (Multiplicative.ofAdd 0) (-1) +
         6 • f (Multiplicative.ofAdd 0) 0 +
         4 • f (Multiplicative.ofAdd 1) (1 / 2) + 4 • f (Multiplicative.ofAdd 1) (-1 / 2) +
@@ -602,7 +602,7 @@ theorem sum_binaryTetrahedralSubgroup_cubic_re {M : Type*} [AddCommMonoid M]
 
 /-- **Real-part summation over `binaryTetrahedralSubgroup`**. -/
 theorem sum_binaryTetrahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryTetrahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryTetrahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 6 • f 0 + 8 • f (1 / 2) + 8 • f (-1 / 2) := by
   rw [sum_binaryTetrahedralSubgroup_cubic_re (fun _ r ↦ f r)]
   calc f 1 + f (-1) + 6 • f 0 + 4 • f (1 / 2) + 4 • f (-1 / 2) + 4 • f (1 / 2) + 4 • f (-1 / 2)
@@ -620,7 +620,7 @@ theorem sum_hurwitzUnitsFinset_re {M : Type*} [AddCommMonoid M] (f : ℝ → M) 
 
 /-- Trigonometric form of the real-part summation over `binaryTetrahedralSubgroup`. -/
 theorem sum_binaryTetrahedralSubgroup_re_cos {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryTetrahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryTetrahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 6 • f (Real.cos (Real.pi / 2)) +
         8 • f (Real.cos (Real.pi / 3)) + 8 • f (Real.cos (2 * Real.pi / 3)) := by
   rw [Real.cos_pi_div_two, Real.cos_pi_div_three, show Real.cos (2 * Real.pi / 3) = -1 / 2 by
@@ -721,27 +721,27 @@ theorem binaryTetrahedralSubgroup_le_binaryOctahedralSubgroup :
 noncomputable def binaryOctahedralEquiv :
     binaryTetrahedralSubgroup × ZMod 2 ≃ binaryOctahedralSubgroup :=
   Equiv.ofBijective
-    (fun (t, z) ↦ if z.val = 0 then ⟨t.1, Or.inl t.2⟩
-      else ⟨t.1 * octahedralGen, Or.inr (by simp [t.2])⟩)
+    (fun (t, z) ↦ if z.val = 0 then ⟨t.val, Or.inl t.property⟩
+      else ⟨t.val * octahedralGen, Or.inr (by simp [t.property])⟩)
     ⟨fun ⟨t₁, z₁⟩ ⟨t₂, z₂⟩ h ↦ by
       have hval := congrArg Subtype.val h; fin_cases z₁ <;> fin_cases z₂
-      · change t₁.1 = t₂.1 at hval; exact Prod.ext (Subtype.ext hval) rfl
-      · change t₁.1 = t₂.1 * octahedralGen at hval
-        exact absurd ((show octahedralGen = t₂.1⁻¹ * t₁.1 by rw [hval]; group) ▸
-          mul_mem (inv_mem t₂.2) t₁.2) octahedralGen_notMem_binaryTetrahedralSubgroup
-      · change t₁.1 * octahedralGen = t₂.1 at hval
-        exact absurd ((show octahedralGen = t₁.1⁻¹ * t₂.1 by rw [← hval]; group) ▸
-          mul_mem (inv_mem t₁.2) t₂.2) octahedralGen_notMem_binaryTetrahedralSubgroup
-      · change t₁.1 * octahedralGen = t₂.1 * octahedralGen at hval
+      · change t₁.val = t₂.val at hval; exact Prod.ext (Subtype.ext hval) rfl
+      · change t₁.val = t₂.val * octahedralGen at hval
+        exact absurd ((show octahedralGen = t₂.val⁻¹ * t₁.val by rw [hval]; group) ▸
+          mul_mem (inv_mem t₂.property) t₁.property) octahedralGen_notMem_binaryTetrahedralSubgroup
+      · change t₁.val * octahedralGen = t₂.val at hval
+        exact absurd ((show octahedralGen = t₁.val⁻¹ * t₂.val by rw [← hval]; group) ▸
+          mul_mem (inv_mem t₁.property) t₂.property) octahedralGen_notMem_binaryTetrahedralSubgroup
+      · change t₁.val * octahedralGen = t₂.val * octahedralGen at hval
         exact Prod.ext (Subtype.ext (mul_right_cancel hval)) rfl,
      fun ⟨q, hq⟩ ↦ hq.elim (fun h ↦ ⟨(⟨q, h⟩, 0), rfl⟩) fun h ↦
       ⟨(⟨q * octahedralGen⁻¹, h⟩, 1), Subtype.ext (by change q * octahedralGen⁻¹ * _ = q; group)⟩⟩
 
 @[simp] theorem coe_binaryOctahedralEquiv_zero (t : binaryTetrahedralSubgroup) :
-    (binaryOctahedralEquiv (t, 0) : unitary ℍ[ℝ]) = t.1 := (rfl)
+    (binaryOctahedralEquiv (t, 0) : unitary ℍ[ℝ]) = t.val := (rfl)
 
 @[simp] theorem coe_binaryOctahedralEquiv_one (t : binaryTetrahedralSubgroup) :
-    (binaryOctahedralEquiv (t, 1) : unitary ℍ[ℝ]) = t.1 * octahedralGen := (rfl)
+    (binaryOctahedralEquiv (t, 1) : unitary ℍ[ℝ]) = t.val * octahedralGen := (rfl)
 
 /-- Canonical `Fintype` instance on `binaryOctahedralSubgroup`. -/
 noncomputable instance instFintypeBinaryOctahedralSubgroup : Fintype binaryOctahedralSubgroup :=
@@ -762,7 +762,8 @@ noncomputable def binaryOctahedralSignHom :
     binaryOctahedralSubgroup →* Multiplicative (ZMod 2) where
   toFun q := by
     classical
-    exact if q.1 ∈ binaryTetrahedralSubgroup then Multiplicative.ofAdd 0 else Multiplicative.ofAdd 1
+    exact if q.val ∈ binaryTetrahedralSubgroup then Multiplicative.ofAdd 0 else
+      Multiplicative.ofAdd 1
   map_one' := by classical simp [one_mem]
   map_mul' p q := by
     classical
@@ -770,22 +771,23 @@ noncomputable def binaryOctahedralSignHom :
         r ∈ binaryTetrahedralSubgroup → r * octahedralGen⁻¹ ∉ binaryTetrahedralSubgroup :=
       fun r hr1 hr2 ↦ octahedralGen_notMem_binaryTetrahedralSubgroup
         ((show octahedralGen = (r * octahedralGen⁻¹)⁻¹ * r by group) ▸ mul_mem (inv_mem hr2) hr1)
-    by_cases hp : p.1 ∈ binaryTetrahedralSubgroup <;> by_cases hq : q.1 ∈ binaryTetrahedralSubgroup
+    by_cases hp : p.val ∈ binaryTetrahedralSubgroup <;> by_cases hq : q.val ∈
+      binaryTetrahedralSubgroup
     · simp [hp, hq, mul_mem hp hq]
-    · simp [hp, hq, show p.1 * q.1 ∉ binaryTetrahedralSubgroup from fun hmem ↦
-        hdisj _ hmem (by rw [mul_assoc]; exact mul_mem hp (q.2.resolve_left hq))]
-    · simp [hp, hq, show p.1 * q.1 ∉ binaryTetrahedralSubgroup from fun hmem ↦
-        hdisj _ hmem (octahedral_coset_mul_tet (p.2.resolve_left hp) hq)]
-    · simp only [Subgroup.coe_mul, octahedral_coset_mul_coset (p.2.resolve_left hp)
-        (q.2.resolve_left hq), ↓reduceIte, hp, hq, ← ofAdd_add]; congr 1
+    · simp [hp, hq, show p.val * q.val ∉ binaryTetrahedralSubgroup from fun hmem ↦
+        hdisj _ hmem (by rw [mul_assoc]; exact mul_mem hp (q.property.resolve_left hq))]
+    · simp [hp, hq, show p.val * q.val ∉ binaryTetrahedralSubgroup from fun hmem ↦
+        hdisj _ hmem (octahedral_coset_mul_tet (p.property.resolve_left hp) hq)]
+    · simp only [Subgroup.coe_mul, octahedral_coset_mul_coset (p.property.resolve_left hp)
+        (q.property.resolve_left hq), ↓reduceIte, hp, hq, ← ofAdd_add]; congr 1
 
 @[simp] theorem binaryOctahedralSignHom_apply_of_mem {q : binaryOctahedralSubgroup}
-    (hq : q.1 ∈ binaryTetrahedralSubgroup) :
+    (hq : q.val ∈ binaryTetrahedralSubgroup) :
     binaryOctahedralSignHom q = Multiplicative.ofAdd 0 := by
   classical simp only [binaryOctahedralSignHom, MonoidHom.coe_mk, OneHom.coe_mk, hq, ↓reduceIte]
 
 @[simp] theorem binaryOctahedralSignHom_apply_of_notMem {q : binaryOctahedralSubgroup}
-    (hq : q.1 ∉ binaryTetrahedralSubgroup) :
+    (hq : q.val ∉ binaryTetrahedralSubgroup) :
     binaryOctahedralSignHom q = Multiplicative.ofAdd 1 := by
   classical simp only [binaryOctahedralSignHom, MonoidHom.coe_mk, OneHom.coe_mk, hq, ↓reduceIte]
 
@@ -800,7 +802,7 @@ theorem binaryOctahedralSignHom_surjective : Function.Surjective binaryOctahedra
 theorem ker_binaryOctahedralSignHom : binaryOctahedralSignHom.ker =
     binaryTetrahedralSubgroup.subgroupOf binaryOctahedralSubgroup := by
   ext q; rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
-  by_cases hq : q.1 ∈ binaryTetrahedralSubgroup
+  by_cases hq : q.val ∈ binaryTetrahedralSubgroup
   · simp [hq]
   · simp only [binaryOctahedralSignHom_apply_of_notMem hq, hq, iff_false]
     exact fun h ↦ (show (1 : ZMod 2) ≠ 0 by decide) (Multiplicative.ofAdd.injective h)
@@ -815,7 +817,7 @@ theorem map_ker_binaryOctahedralSignHom :
 /-- **Fiber-resolved summation over `binaryOctahedralSubgroup`**. -/
 theorem sum_binaryOctahedralSubgroup_sign_re {M : Type*} [AddCommMonoid M]
     (f : Multiplicative (ZMod 2) → ℝ → M) :
-    ∑ g : binaryOctahedralSubgroup, f (binaryOctahedralSignHom g) ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryOctahedralSubgroup, f (binaryOctahedralSignHom g) ((g.val : ℍ[ℝ]).re) =
       f (Multiplicative.ofAdd 0) 1 + f (Multiplicative.ofAdd 0) (-1) +
         6 • f (Multiplicative.ofAdd 0) 0 +
         8 • f (Multiplicative.ofAdd 0) (1 / 2) + 8 • f (Multiplicative.ofAdd 0) (-1 / 2) +
@@ -833,8 +835,9 @@ theorem sum_binaryOctahedralSubgroup_sign_re {M : Type*} [AddCommMonoid M]
       simp_rw [show ∀ t : binaryTetrahedralSubgroup,
           f (binaryOctahedralSignHom (binaryOctahedralEquiv (t, 0)))
             ((binaryOctahedralEquiv (t, 0) : unitary ℍ[ℝ]) : ℍ[ℝ]).re =
-            f (Multiplicative.ofAdd 0) ((t.1 : ℍ[ℝ]).re) from fun t ↦ by
-        have ht : (binaryOctahedralEquiv (t, 0) : unitary ℍ[ℝ]) ∈ binaryTetrahedralSubgroup := t.2
+            f (Multiplicative.ofAdd 0) ((t.val : ℍ[ℝ]).re) from fun t ↦ by
+        have ht : (binaryOctahedralEquiv (t, 0) : unitary ℍ[ℝ]) ∈ binaryTetrahedralSubgroup :=
+          t.property
         rw [binaryOctahedralSignHom_apply_of_mem ht, coe_binaryOctahedralEquiv_zero]]
       exact sum_binaryTetrahedralSubgroup_re (f (Multiplicative.ofAdd 0)),
     ← Equiv.sum_comp fin24EquivBinaryTetrahedral]
@@ -847,7 +850,7 @@ theorem sum_binaryOctahedralSubgroup_sign_re {M : Type*} [AddCommMonoid M]
         unitary ℍ[ℝ]) ∉ binaryTetrahedralSubgroup := fun hmem ↦
       octahedralGen_notMem_binaryTetrahedralSubgroup (by
         rw [coe_binaryOctahedralEquiv_one] at hmem
-        simpa using mul_mem (inv_mem (fin24EquivBinaryTetrahedral i).2) hmem)
+        simpa using mul_mem (inv_mem (fin24EquivBinaryTetrahedral i).property) hmem)
     rw [binaryOctahedralSignHom_apply_of_notMem hnm, coe_binaryOctahedralEquiv_one]
     congr 1; change (codeToQuat (hurwitzCodes i) * (octahedralGen : ℍ[ℝ])).re = _
     simp only [codeToQuat, coe_octahedralGen, Quaternion.re_mul]; push_cast; ring]
@@ -861,7 +864,7 @@ theorem sum_binaryOctahedralSubgroup_sign_re {M : Type*} [AddCommMonoid M]
 
 /-- **Real-part summation over `binaryOctahedralSubgroup`**. -/
 theorem sum_binaryOctahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryOctahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryOctahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 18 • f 0 + 8 • f (1 / 2) + 8 • f (-1 / 2) +
         6 • f (Real.sqrt 2 / 2) + 6 • f (-Real.sqrt 2 / 2) := by
   rw [sum_binaryOctahedralSubgroup_sign_re (fun _ r ↦ f r),
@@ -869,7 +872,7 @@ theorem sum_binaryOctahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ �
 
 /-- Trigonometric form of the real-part summation over `binaryOctahedralSubgroup`. -/
 theorem sum_binaryOctahedralSubgroup_re_cos {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryOctahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryOctahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 18 • f (Real.cos (Real.pi / 2)) +
         8 • f (Real.cos (Real.pi / 3)) + 8 • f (Real.cos (2 * Real.pi / 3)) +
         6 • f (Real.cos (Real.pi / 4)) + 6 • f (Real.cos (3 * Real.pi / 4)) := by
@@ -1053,7 +1056,7 @@ noncomputable def binaryIcosahedralSubgroup : Subgroup (unitary ℍ[ℝ]) where
     rcases hq with ⟨t, ht, k, rfl⟩
     obtain ⟨t', ht', r, hr⟩ := icosahedralGen_pow_mul_tetrahedral (5 - (k : ℕ)) (inv_mem ht)
     exact ⟨t', ht', r, by rw [mul_inv_rev, inv_eq_of_mul_eq_one_right
-      (by rw [← pow_add, Nat.add_sub_cancel' (le_of_lt k.2), icosahedralGen_pow_five]), hr]⟩
+      (by rw [← pow_add, Nat.add_sub_cancel' (le_of_lt k.isLt), icosahedralGen_pow_five]), hr]⟩
 
 theorem mem_binaryIcosahedralSubgroup_iff {q : unitary ℍ[ℝ]} :
     q ∈ binaryIcosahedralSubgroup ↔
@@ -1074,23 +1077,24 @@ theorem binaryTetrahedralSubgroup_le_binaryIcosahedralSubgroup :
 /-- Coset bijection `T* × Fin 5 ≃ I*` sending `(t, k) ↦ t · icosahedralGen ^ k`. -/
 noncomputable def binaryIcosahedralEquiv :
     binaryTetrahedralSubgroup × Fin 5 ≃ binaryIcosahedralSubgroup :=
-  Equiv.ofBijective (fun p ↦ ⟨p.1.1 * icosahedralGen ^ (p.2 : ℕ), ⟨p.1.1, p.1.2, p.2, rfl⟩⟩)
+  Equiv.ofBijective (fun p ↦ ⟨p.1.val * icosahedralGen ^ (p.2 : ℕ), ⟨p.1.val, p.1.property, p.2,
+    rfl⟩⟩)
     ⟨fun ⟨t₁, k₁⟩ ⟨t₂, k₂⟩ h ↦ by
-      have heq : t₁.1 * icosahedralGen ^ (k₁ : ℕ) = t₂.1 * icosahedralGen ^ (k₂ : ℕ) :=
+      have heq : t₁.val * icosahedralGen ^ (k₁ : ℕ) = t₂.val * icosahedralGen ^ (k₂ : ℕ) :=
         congrArg Subtype.val h
       have hk : k₁ = k₂ := by
         by_contra hne
         have hinv : icosahedralGen ^ (5 - (k₂ : ℕ)) = (icosahedralGen ^ (k₂ : ℕ))⁻¹ :=
-          (inv_eq_of_mul_eq_one_right (by rw [← pow_add, Nat.add_sub_cancel' (le_of_lt k₂.2),
+          (inv_eq_of_mul_eq_one_right (by rw [← pow_add, Nat.add_sub_cancel' (le_of_lt k₂.isLt),
             icosahedralGen_pow_five])).symm
         have hpow : icosahedralGen ^ (((k₁ : ℕ) + (5 - (k₂ : ℕ))) % 5) ∈
             binaryTetrahedralSubgroup := by
           rw [← icosahedralGen_pow_mod_five, pow_add, hinv,
-            show icosahedralGen ^ (k₁ : ℕ) * (icosahedralGen ^ (k₂ : ℕ))⁻¹ = t₁.1⁻¹ * t₂.1 by
-              calc _ = t₁.1⁻¹ * (t₁.1 * icosahedralGen ^ (k₁ : ℕ)) *
+            show icosahedralGen ^ (k₁ : ℕ) * (icosahedralGen ^ (k₂ : ℕ))⁻¹ = t₁.val⁻¹ * t₂.val by
+              calc _ = t₁.val⁻¹ * (t₁.val * icosahedralGen ^ (k₁ : ℕ)) *
                         (icosahedralGen ^ (k₂ : ℕ))⁻¹ := by group
-                _ = t₁.1⁻¹ * t₂.1 := by rw [heq]; group]
-          exact mul_mem (inv_mem t₁.2) t₂.2
+                _ = t₁.val⁻¹ * t₂.val := by rw [heq]; group]
+          exact mul_mem (inv_mem t₁.property) t₂.property
         exact icosahedralGen_pow_notMem_binaryTetrahedral
           (k := ⟨((k₁ : ℕ) + (5 - (k₂ : ℕ))) % 5, Nat.mod_lt _ (by decide)⟩)
           (fun hz ↦ hne (Fin.ext (by
@@ -1099,7 +1103,7 @@ noncomputable def binaryIcosahedralEquiv :
      fun ⟨_, t, ht, k, rfl⟩ ↦ ⟨(⟨t, ht⟩, k), rfl⟩⟩
 
 @[simp] theorem coe_binaryIcosahedralEquiv (t : binaryTetrahedralSubgroup) (k : Fin 5) :
-    (binaryIcosahedralEquiv (t, k) : unitary ℍ[ℝ]) = t.1 * icosahedralGen ^ (k : ℕ) := (rfl)
+    (binaryIcosahedralEquiv (t, k) : unitary ℍ[ℝ]) = t.val * icosahedralGen ^ (k : ℕ) := (rfl)
 
 /-- Canonical `Fintype` instance on `binaryIcosahedralSubgroup`. -/
 noncomputable instance instFintypeBinaryIcosahedralSubgroup : Fintype binaryIcosahedralSubgroup :=
@@ -1121,7 +1125,7 @@ private def icosahedralCosetReCode (k : Fin 5) (i : Fin 24) : ℤ × ℤ :=
 /-- **Real-part summation over `binaryIcosahedralSubgroup`**: exact multiplicities
 `1, 1, 30, 20, 20, 12, 12, 12, 12`. -/
 theorem sum_binaryIcosahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryIcosahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryIcosahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 30 • f 0 + 20 • f (1 / 2) + 20 • f (-1 / 2) +
         12 • f ((1 + Real.sqrt 5) / 4) + 12 • f (-((1 + Real.sqrt 5) / 4)) +
         12 • f ((Real.sqrt 5 - 1) / 4) + 12 • f (-((Real.sqrt 5 - 1) / 4)) := by
@@ -1229,7 +1233,7 @@ theorem sum_binaryIcosahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ 
       f ((binaryIcosahedralEquiv (t, 0) : unitary ℍ[ℝ]) : ℍ[ℝ]).re =
       f 1 + f (-1) + 6 • f 0 + 8 • f (1 / 2) + 8 • f (-1 / 2) := by
     have h0 : ∀ t : binaryTetrahedralSubgroup,
-        ((binaryIcosahedralEquiv (t, 0) : unitary ℍ[ℝ]) : ℍ[ℝ]).re = (t.1 : ℍ[ℝ]).re := fun t ↦ by
+        ((binaryIcosahedralEquiv (t, 0) : unitary ℍ[ℝ]) : ℍ[ℝ]).re = (t.val : ℍ[ℝ]).re := fun t ↦ by
       simp [coe_binaryIcosahedralEquiv]
     simp_rw [h0]
     exact sum_binaryTetrahedralSubgroup_re f
@@ -1241,7 +1245,7 @@ theorem sum_binaryIcosahedralSubgroup_re {M : Type*} [AddCommMonoid M] (f : ℝ 
 
 /-- Trigonometric form of the real-part summation over `binaryIcosahedralSubgroup`. -/
 theorem sum_binaryIcosahedralSubgroup_re_cos {M : Type*} [AddCommMonoid M] (f : ℝ → M) :
-    ∑ g : binaryIcosahedralSubgroup, f ((g.1 : ℍ[ℝ]).re) =
+    ∑ g : binaryIcosahedralSubgroup, f ((g.val : ℍ[ℝ]).re) =
       f 1 + f (-1) + 30 • f (Real.cos (Real.pi / 2)) +
         20 • f (Real.cos (Real.pi / 3)) + 20 • f (Real.cos (2 * Real.pi / 3)) +
         12 • f (Real.cos (Real.pi / 5)) + 12 • f (Real.cos (4 * Real.pi / 5)) +

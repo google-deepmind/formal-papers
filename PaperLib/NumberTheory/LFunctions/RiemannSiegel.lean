@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.LSeries.SelfDual
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
@@ -54,6 +55,11 @@ modulus and archimedean parity from generalized Gram points:
   `DirichletCharacter.parity_eq_of_shared_isGramPoint`.
 - `RiemannSiegel.theta`, `RiemannSiegel.exp_I_theta_mul_riemannZeta`,
   `RiemannSiegel.IsGramPoint`, `RiemannSiegel.exists_riemannZeta_zero_Ioo_of_isGramPoint`.
+
+## References
+
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -88,7 +94,7 @@ private lemma logGamma_conj {z : ℂ} (hz : z ∈ slitPlane) :
       Complex.exp (conj (TauCeti.logGamma (conj w))) = Complex.Gamma w := fun w hw ↦ by
     rw [Complex.exp_conj, TauCeti.exp_logGamma (conj_mem_slitPlane hw),
       Complex.Gamma_conj, Complex.conj_conj]
-  simpa using congrArg conj (TauCeti.eqOn_logGamma hdiff hexp (by simp [map_ofNat]) hz)
+  simpa using congrArg conj (TauCeti.eqOn_logGamma hdiff.continuousOn hexp (by simp [map_ofNat]) hz)
 
 private lemma exp_I_im_logGamma {z : ℂ} (hz : z ∈ slitPlane) :
     Complex.exp (I * (TauCeti.logGamma z).im) = Complex.Gamma z / (‖Complex.Gamma z‖ : ℂ) := by
@@ -165,7 +171,7 @@ private lemma exists_zero_Ioo_of_gram_sign {Z : ℝ → ℝ} (hZ : Continuous Z)
 private lemma exp_I_mul_int_mul_pi (m : ℤ) :
     Complex.exp (I * ((m * Real.pi : ℝ) : ℂ)) = (-1 : ℂ) ^ m := by
   rw [show I * ((m * Real.pi : ℝ) : ℂ) = (m : ℂ) * ((Real.pi : ℂ) * I) by push_cast; ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma neg_one_zpow_neg {α : Type*} [DivisionRing α] (m : ℤ) :
     (-1 : α) ^ (-m) = (-1 : α) ^ m := by rw [zpow_neg, ← inv_zpow, inv_neg, inv_one]
@@ -401,7 +407,7 @@ theorem exp_I_riemannSiegelTheta_mul_LFunction (hχ : χ.IsPrimitive) (t : ℝ) 
   have hqpos : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
   have hp : (TauCeti.LFunctions.dirichletData χ hχ).polarOrder s = 0 := by
     rw [TauCeti.LFunctions.dirichletData_polarOrder]; split_ifs
-    · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (by norm_num [s, Complex.ext_iff]),
+    · rw [add_apply, Finsupp.single_eq_of_ne (by norm_num [s, Complex.ext_iff]),
         Finsupp.single_eq_of_ne (by norm_num [s, Complex.ext_iff]), add_zero]
     · rfl
   have hε_norm : ‖χ.rootNumber‖ = 1 := DirichletCharacter.norm_rootNumber hχ
@@ -534,11 +540,14 @@ theorem abs_riemannSiegelTheta_sub_asymp_le {t : ℝ} (ht : 0 < t) :
   have hz_re : z.re = σ := by simp [z]
   have hz_im : z.im = t / 2 := by simp [z]
   have hz_ne : z ≠ 0 := fun h ↦ by rw [h, zero_re] at hz_re; linarith
-  have hst := TauCeti.norm_logGamma_sub_stirling_le (s := z) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by have := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (by linarith [hz_re])); linarith)
-    hz_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hst : ‖TauCeti.logGamma z -
+      ((z - 1 / 2) * Complex.log z - z + ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ))‖ ≤ 2 / ‖z‖ := by
+    rw [← TauCeti.stirlingRemainder_def]
+    calc ‖TauCeti.stirlingRemainder z‖
+        ≤ 1 / (6 * ‖z‖) :=
+          (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith [hz_re]) hz_ne).le
+      _ ≤ 12 / (6 * ‖z‖) := by gcongr; norm_num
+      _ = 2 / ‖z‖ := by ring
   have hst_im : |(TauCeti.logGamma z).im -
       ((σ - 1 / 2) * z.arg + (t / 2) * Real.log ‖z‖ - t / 2)| ≤ 4 / t := by
     have hre_im : (TauCeti.logGamma z -
@@ -719,12 +728,15 @@ theorem exists_strictMono_isGramPoint :
   let seq : ∀ n : ℕ, {r : ℝ // 0 < r ∧ χ.riemannSiegelTheta r = ((M₀ + n : ℕ) : ℝ) * Real.pi} :=
     fun n ↦ Nat.recOn n ⟨Classical.choose g0_ex, by
       have hs := Classical.choose_spec g0_ex; exact ⟨hs.1, by simpa using hs.2⟩⟩
-      fun k ih ↦ let s := next k ih.1 ih.2.2; ⟨s.1, ih.2.1.trans s.2.1, s.2.2⟩
-  let g : ℕ → ℝ := fun n ↦ (seq n).1
+      fun k ih ↦
+        let s := next k ih.val ih.property.2
+        ⟨s.val, ih.property.1.trans s.property.1, s.property.2⟩
+  let g : ℕ → ℝ := fun n ↦ (seq n).val
   have hg_gram : ∀ n : ℕ, χ.IsGramPoint ((M₀ : ℤ) + n) (g n) := fun n ↦ by
-    rw [isGramPoint_iff]; push_cast; simpa [g] using (seq n).2.2
-  exact ⟨M₀, g, strictMono_nat_of_lt_succ fun n ↦ (next n (seq n).1 (seq n).2.2).2.1,
-    fun n ↦ (seq n).2.1, χ.tendsto_atTop_of_isGramPoint
+    rw [isGramPoint_iff]; push_cast; simpa [g] using (seq n).property.2
+  exact ⟨M₀, g,
+    strictMono_nat_of_lt_succ fun n ↦ (next n (seq n).val (seq n).property.2).property.1,
+    fun n ↦ (seq n).property.1, χ.tendsto_atTop_of_isGramPoint
       (tendsto_atTop_add_const_left atTop (M₀ : ℤ) (tendsto_natCast_atTop_atTop (R := ℤ)))
       (.of_forall hg_gram), hg_gram⟩
 

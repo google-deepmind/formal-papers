@@ -68,6 +68,11 @@ derangements of small finite degrees $n \in \{2, 3, 4\}$:
   `Equiv.Perm.exists_conj_finRotate_or_fin4DoubleSwap_of_mem_derangements`: cardinality,
   disjoint-dichotomy, cycle-type, sign, and conjugacy classifications of derangements of
   $\mathrm{Fin}\ 4$.
+
+## References
+
+* Mario Midence-Ordóñez, *A bijection between vertices of rank 1 in increasing trees and
+  derangements*, arXiv:2210.05016 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ its cycle type sum to $|\alpha|$. -/
 theorem mem_derangements_iff_sum_cycleType_eq_card {σ : Perm α} :
     σ ∈ derangements α ↔ σ.cycleType.sum = Fintype.card α := by
   rw [sum_cycleType, Finset.card_eq_iff_eq_univ, Finset.eq_univ_iff_forall]
-  exact forall_congr' fun _ ↦ mem_support.symm
+  exact forall_congr' fun _ ↦ mem_supportFinset_iff.symm
 
 /-- Every derangement of a finite nonempty type $\alpha$ has at least one cycle in its cycle
 decomposition (`0 < σ.cycleType.card`). -/

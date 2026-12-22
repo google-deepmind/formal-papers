@@ -173,15 +173,15 @@ variable [FiniteDimensional ℝ E]
 /-- On a manifold modelled on a finite-dimensional real normed space $E$, a fixed point $x$ at which
 $f$ is differentiable is nondegenerate if and only if $\delta(f, x) \neq 0$. -/
 theorem isNondegenerateFixedPt_iff_localLefschetzDet_ne_zero
-    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.1) :
-    IsNondegenerateFixedPt I f x.1 ↔ localLefschetzDet I f x ≠ 0 :=
+    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.val) :
+    IsNondegenerateFixedPt I f x.val ↔ localLefschetzDet I f x ≠ 0 :=
   isNondegenerateFixedPt_iff_det_id_sub_ne_zero x hf
 
 /-- On a manifold modelled on a finite-dimensional real normed space $E$, a differentiable fixed
 point $x$ is nondegenerate if and only if $\varepsilon(f, x) \in \{1, -1\}$. -/
 theorem isNondegenerateFixedPt_iff_localLefschetzSign_eq_one_or_neg_one
-    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.1) :
-    IsNondegenerateFixedPt I f x.1 ↔
+    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.val) :
+    IsNondegenerateFixedPt I f x.val ↔
       localLefschetzSign I f x = 1 ∨ localLefschetzSign I f x = -1 :=
   (isNondegenerateFixedPt_iff_localLefschetzDet_ne_zero x hf).trans
     localLefschetzDet_ne_zero_iff_sign_eq_one_or_neg_one
@@ -189,8 +189,8 @@ theorem isNondegenerateFixedPt_iff_localLefschetzSign_eq_one_or_neg_one
 /-- On a manifold modelled on a finite-dimensional real normed space $E$, a differentiable fixed
 point $x$ is nondegenerate if and only if $\varepsilon(f, x)^2 = 1$. -/
 theorem isNondegenerateFixedPt_iff_localLefschetzSign_sq_eq_one
-    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.1) :
-    IsNondegenerateFixedPt I f x.1 ↔ localLefschetzSign I f x ^ 2 = 1 :=
+    (x : {x // f x = x}) (hf : MDifferentiableAt I I f x.val) :
+    IsNondegenerateFixedPt I f x.val ↔ localLefschetzSign I f x ^ 2 = 1 :=
   (isNondegenerateFixedPt_iff_localLefschetzDet_ne_zero x hf).trans
     localLefschetzDet_ne_zero_iff_sign_sq_eq_one
 
@@ -255,13 +255,13 @@ private lemma localLefschetzDet_circle_inv_of_isFixedPt
     localLefschetzDet (𝓡 1) (Inv.inv : Circle → Circle) g = 2 := by
   have hfpd : fixedPointDerivative (𝓡 1) (Inv.inv : Circle → Circle) g = -LinearMap.id := by
     ext v
-    rw [fixedPointDerivative_apply, mfderiv_circle_inv_of_isFixedPt g.2, LinearMap.neg_apply,
+    rw [fixedPointDerivative_apply, mfderiv_circle_inv_of_isFixedPt g.property, LinearMap.neg_apply,
       LinearMap.id_apply]
   have h2 : (LinearMap.id - (-LinearMap.id) :
-      TangentSpace (𝓡 1) g.1 →ₗ[ℝ] TangentSpace (𝓡 1) g.1) = (2 : ℝ) • LinearMap.id := by
+      TangentSpace (𝓡 1) g.val →ₗ[ℝ] TangentSpace (𝓡 1) g.val) = (2 : ℝ) • LinearMap.id := by
     ext v
     simp [two_smul]
-  have hdim : Module.finrank ℝ (TangentSpace (𝓡 1) g.1) = 1 :=
+  have hdim : Module.finrank ℝ (TangentSpace (𝓡 1) g.val) = 1 :=
     finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 1)
   rw [localLefschetzDet_def, hfpd, h2, LinearMap.det_smul, LinearMap.det_id, hdim, pow_one,
     mul_one]
@@ -486,7 +486,7 @@ def cartanInvariantDiff {d ι : A →ₗ[R] A} (hd : d.comp d = 0) (hι : ι.com
 @[simp, grind =]
 theorem coe_cartanInvariantDiff_apply {d ι : A →ₗ[R] A}
     (hd : d.comp d = 0) (hι : ι.comp ι = 0) (x : LinearMap.ker (cartanLieOperator d ι)) :
-    (cartanInvariantDiff hd hι x : A) = d x.1 - ι x.1 :=
+    (cartanInvariantDiff hd hι x : A) = d x.val - ι x.val :=
   rfl
 
 /-- On the $\mathcal{L}$-invariant submodule $\ker \mathcal{L}$, the restricted Cartan equivariant
@@ -537,14 +537,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 $\mu : M \to \mathfrak{g}^*$ of an infinitesimal action $a$ with respect to $\sigma$,
 $d\mu^Z - \iota_{Z_M}\sigma = 0$ for every $Z \in \mathfrak{g}$. -/
 theorem IsMomentMap.mextDeriv_sub_interior_eq_zero (hμ : σ.IsMomentMap a μ) (Z : 𝔤) :
-    mextDeriv (RoughForm.ofFunction I (fun x ↦ μ x Z)) - RoughForm.interior (a Z) σ.1 = 0 :=
+    mextDeriv (RoughForm.ofFunction I (fun x ↦ μ x Z)) - RoughForm.interior (a Z) σ.val = 0 :=
   sub_eq_zero.mpr (isHamiltonianVectorField_iff_interior_eq.mp (hμ.isHamiltonianVectorField Z)).symm
 
 /-- **Lie-derivative invariance of a closed two-form admitting a moment map**: if $\sigma$ is closed
 and $\mu$ is a moment map of $a$ for $\sigma$, then $\mathcal{L}_{Z_M}\sigma = 0$ for every
 $Z \in \mathfrak{g}$. -/
 theorem IsMomentMap.mlieDerivForm_eq_zero (hσ : σ.IsClosed) (hμ : σ.IsMomentMap a μ) (Z : 𝔤) :
-    mlieDerivForm (a Z) σ.1 = 0 := by
+    mlieDerivForm (a Z) σ.val = 0 := by
   have hV : MDifferentiable I I.tangent (fun y ↦ (a Z y : TangentBundle I M)) :=
     (a.contMDiff Z).mdifferentiable (by simp)
   rw [SmoothForm.mlieDerivForm_eq_mextDeriv_interior hV hσ,
@@ -556,9 +556,9 @@ $\mu$ of an infinitesimal Lie-algebra action $a$, the equivariant pair $(\sigma,
 $d\sigma = 0$, $d\mu^Z - \iota_{Z_M}\sigma = 0$, and $\mathcal{L}_{Z_M}\sigma = 0$ for every
 $Z \in \mathfrak{g}$. -/
 theorem IsMomentMap.cartan_closure (hσ : σ.IsClosed) (hμ : σ.IsMomentMap a μ) (Z : 𝔤) :
-    mextDeriv σ.1 = 0 ∧
-      mextDeriv (RoughForm.ofFunction I (fun x ↦ μ x Z)) - RoughForm.interior (a Z) σ.1 = 0 ∧
-      mlieDerivForm (a Z) σ.1 = 0 :=
+    mextDeriv σ.val = 0 ∧
+      mextDeriv (RoughForm.ofFunction I (fun x ↦ μ x Z)) - RoughForm.interior (a Z) σ.val = 0 ∧
+      mlieDerivForm (a Z) σ.val = 0 :=
   ⟨(SmoothForm.isClosed_def σ).mp hσ, hμ.mextDeriv_sub_interior_eq_zero Z,
     hμ.mlieDerivForm_eq_zero hσ Z⟩
 

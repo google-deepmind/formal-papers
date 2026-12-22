@@ -326,11 +326,11 @@ private theorem exists_radius_margin {U : Set ℂ} {R : ℝ} (hU : IsOpen U) (hR
     Metric.isOpen_iff.1 hU z (hsub hz)
   choose ε hε hεsub using hrad
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover
-    (fun z : closedBall (0 : ℂ) R ↦ Metric.ball z.1 (ε z.1 z.2 / 2))
+    (fun z : closedBall (0 : ℂ) R ↦ Metric.ball z.val (ε z.val z.property / 2))
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, mem_ball_self (half_pos (hε z hz))⟩)
   by_cases hte : t.Nonempty
-  · let δ : ℝ := t.inf' hte (fun z ↦ ε z.1 z.2 / 2)
-    have hδ : 0 < δ := (Finset.lt_inf'_iff hte).2 fun z _ ↦ half_pos (hε z.1 z.2)
+  · let δ : ℝ := t.inf' hte (fun z ↦ ε z.val z.property / 2)
+    have hδ : 0 < δ := (Finset.lt_inf'_iff hte).2 fun z _ ↦ half_pos (hε z.val z.property)
     refine ⟨δ, hδ, fun r hr θ ↦ ?_⟩
     let w : ℂ := (r : ℂ) * unitCircle θ
     have hr_lt : ‖w‖ < R + δ := by
@@ -346,8 +346,8 @@ private theorem exists_radius_margin {U : Set ℂ} {R : ℝ} (hU : IsOpen U) (hR
         rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs,
           abs_of_nonneg (div_nonneg hR hw_pos.le), div_mul_cancel₀ _ hw_pos.ne']
       obtain ⟨p, hpt, hzp⟩ := mem_iUnion₂.1 (ht hz₀)
-      have hδp : δ ≤ ε p.1 p.2 / 2 :=
-        Finset.inf'_le (fun z : closedBall (0 : ℂ) R ↦ ε z.1 z.2 / 2) hpt
+      have hδp : δ ≤ ε p.val p.property / 2 :=
+        Finset.inf'_le (fun z : closedBall (0 : ℂ) R ↦ ε z.val z.property / 2) hpt
       have hdist : dist w z₀ < δ := by
         rw [dist_eq_norm]
         have hsub_eq : w - z₀ = (1 - R / ‖w‖) • w := by
@@ -357,10 +357,10 @@ private theorem exists_radius_margin {U : Set ℂ} {R : ℝ} (hU : IsOpen U) (hR
         have hmul : (1 - R / ‖w‖) * ‖w‖ = ‖w‖ - R := by
           rw [sub_mul, one_mul, div_mul_cancel₀ _ hw_pos.ne']
         rw [hmul]; linarith
-      have hwp : w ∈ Metric.ball p.1 (ε p.1 p.2) := by
+      have hwp : w ∈ Metric.ball p.val (ε p.val p.property) := by
         rw [mem_ball] at hzp ⊢
-        linarith [dist_triangle w z₀ p.1]
-      exact hεsub p.1 p.2 hwp
+        linarith [dist_triangle w z₀ p.val]
+      exact hεsub p.val p.property hwp
   · refine ⟨1, one_pos, fun r _ θ ↦ ?_⟩
     exfalso
     have h0 : (0 : ℂ) ∈ closedBall (0 : ℂ) R := mem_closedBall_self hR

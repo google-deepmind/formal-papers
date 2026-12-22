@@ -32,6 +32,11 @@ de Branges--Wilson integral using the regularized complex gamma pair
   domain `Ω = {a | (∀ i, (a i).im < 0) ∧ -2 < ∑ i, (a i).im}`.
 * `Complex.deBrangesWilson_neg_u`, `Complex.deBrangesWilson_shift_step`:
   index-negation symmetry `u ↦ -u` and the discrete parameter shift reduction.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

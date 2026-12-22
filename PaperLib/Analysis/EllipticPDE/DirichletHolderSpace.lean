@@ -93,10 +93,10 @@ def holderSpaceOfHolderOnWith {E F : Type*} [MetricSpace E]
     {S : Set E} (g : E → F) {M : ℝ} {K : ℝ≥0}
     (hbdd : ∀ x ∈ S, ‖g x‖ ≤ M) (hH : HolderOnWith K α g S) :
     HolderSpace α S F :=
-  have hHW : HolderWith K α (fun x : S ↦ g x.1) := fun x y ↦ hH x.1 x.2 y.1 y.2
+  have hHW : HolderWith K α (fun x : S ↦ g x.val) := fun x y ↦ hH x.val x.property y.val y.property
   HolderSpace.ofBoundedContinuousFunction
-    (BoundedContinuousFunction.ofNormedAddCommGroup (fun x : S ↦ g x.1)
-      (hHW.continuous hα) M fun x ↦ hbdd x.1 x.2)
+    (BoundedContinuousFunction.ofNormedAddCommGroup (fun x : S ↦ g x.val)
+      (hHW.continuous hα) M fun x ↦ hbdd x.val x.property)
     hHW.memHolder
 
 @[simp]
@@ -104,7 +104,7 @@ theorem holderSpaceOfHolderOnWith_apply {E F : Type*} [MetricSpace E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} (hα : 0 < α)
     {S : Set E} (g : E → F) {M : ℝ} {K : ℝ≥0}
     (hbdd : ∀ x ∈ S, ‖g x‖ ≤ M) (hH : HolderOnWith K α g S) (x : S) :
-    holderSpaceOfHolderOnWith hα g hbdd hH x = g x.1 :=
+    holderSpaceOfHolderOnWith hα g hbdd hH x = g x.val :=
   HolderSpace.ofBoundedContinuousFunction_apply _ _ x
 
 theorem norm_holderSpaceOfHolderOnWith_le {E F : Type*} [MetricSpace E]
@@ -114,9 +114,9 @@ theorem norm_holderSpaceOfHolderOnWith_le {E F : Type*} [MetricSpace E]
     ‖holderSpaceOfHolderOnWith hα g hbdd hH‖ ≤ M + K := by
   refine HolderSpace.norm_le_of_norm_le_of_holderWith hM (fun x ↦ ?_) (fun x y ↦ ?_)
   · rw [holderSpaceOfHolderOnWith_apply]
-    exact hbdd x.1 x.2
+    exact hbdd x.val x.property
   · rw [holderSpaceOfHolderOnWith_apply, holderSpaceOfHolderOnWith_apply]
-    exact hH x.1 x.2 y.1 y.2
+    exact hH x.val x.property y.val y.property
 
 private lemma tendstoUniformlyOn_extendZero {E Y : Type*} [NormedAddCommGroup E]
     [NormedAddCommGroup Y] {U : Set E} {J : ℕ → (U →ᵇ Y)} {j : U →ᵇ Y}
@@ -138,7 +138,7 @@ private lemma isClosed_hasFDerivAt_open {E Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {S U : Set E} (hU : IsOpen U) (hUS : U ⊆ S) :
     IsClosed {J : (S →ᵇ Y) × (U →ᵇ (E →L[ℝ] Y)) |
-      ∀ x : U, HasFDerivAt (extendZero S J.1) (J.2 x) x.1} := by
+      ∀ x : U, HasFDerivAt (extendZero S J.1) (J.2 x) x.val} := by
   rw [← isSeqClosed_iff_isClosed]
   intro J j hJ hlim x
   have hlim1 : Tendsto (fun k ↦ (J k).1) atTop (𝓝 j.1) := (continuous_fst.tendsto j).comp hlim
@@ -157,8 +157,8 @@ private lemma isClosed_hasFDerivAt_open {E Y : Type*}
       have hpt' : Tendsto (fun k ↦ extendZero S (J k).1 y) atTop (𝓝 (extendZero S j.1 y)) := by
         simpa only [extendZero_of_mem _ (hUS hy)] using hpt
       exact hpt')
-    x.2
-  simpa only [extendZero_of_mem _ x.2] using hderiv
+    x.property
+  simpa only [extendZero_of_mem _ x.property] using hderiv
 
 end Helpers
 
@@ -180,27 +180,27 @@ derivatives and globally `α`-Hölder Hessian on `U`. -/
       ((closure U →ᵇ ℝ) × (U →ᵇ (E →L[ℝ] ℝ)) × HolderSpace α U (E →L[ℝ] E →L[ℝ] ℝ)) :=
     { carrier := {J |
         (∀ z (hz : z ∈ frontier U), J.1 ⟨z, frontier_subset_closure hz⟩ = 0) ∧
-        (∀ x : U, HasFDerivAt (extendZero (closure U) J.1) (J.2.1 x) x.1) ∧
-        (∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.1)}
+        (∀ x : U, HasFDerivAt (extendZero (closure U) J.1) (J.2.1 x) x.val) ∧
+        (∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.val)}
       zero_mem' := ⟨fun _ _ ↦ rfl,
         fun x ↦ by
           have h0 : extendZero (closure U) (0 : closure U →ᵇ ℝ) = fun _ ↦ 0 :=
             extendZero_zero (closure U)
-          change HasFDerivAt (extendZero (closure U) (0 : closure U →ᵇ ℝ)) 0 x.1
+          change HasFDerivAt (extendZero (closure U) (0 : closure U →ᵇ ℝ)) 0 x.val
           rw [h0]
-          exact hasFDerivAt_const 0 x.1,
+          exact hasFDerivAt_const 0 x.val,
         fun x ↦ by
           have h0 : extendZero U (0 : U →ᵇ (E →L[ℝ] ℝ)) = fun _ ↦ 0 := extendZero_zero U
-          change HasFDerivAt (extendZero U (0 : U →ᵇ (E →L[ℝ] ℝ))) 0 x.1
+          change HasFDerivAt (extendZero U (0 : U →ᵇ (E →L[ℝ] ℝ))) 0 x.val
           rw [h0]
-          exact hasFDerivAt_const 0 x.1⟩
+          exact hasFDerivAt_const 0 x.val⟩
       add_mem' := fun {f g} hf hg ↦
         ⟨fun z hz ↦ by
           change f.1 ⟨z, frontier_subset_closure hz⟩ + g.1 ⟨z, frontier_subset_closure hz⟩ = 0
           rw [hf.1 z hz, hg.1 z hz, add_zero],
         fun x ↦ by
           change HasFDerivAt (extendZero (closure U) (f.1 + g.1 : closure U →ᵇ ℝ))
-            (f.2.1 x + g.2.1 x) x.1
+            (f.2.1 x + g.2.1 x) x.val
           have hadd : extendZero (closure U) (f.1 + g.1 : closure U →ᵇ ℝ) =
               extendZero (closure U) f.1 + extendZero (closure U) g.1 :=
             extendZero_add (closure U) f.1 g.1
@@ -208,7 +208,7 @@ derivatives and globally `α`-Hölder Hessian on `U`. -/
           exact (hf.2.1 x).add (hg.2.1 x),
         fun x ↦ by
           change HasFDerivAt (extendZero U (f.2.1 + g.2.1 : U →ᵇ (E →L[ℝ] ℝ)))
-            (f.2.2 x + g.2.2 x) x.1
+            (f.2.2 x + g.2.2 x) x.val
           have hadd : extendZero U (f.2.1 + g.2.1 : U →ᵇ (E →L[ℝ] ℝ)) =
               extendZero U f.2.1 + extendZero U g.2.1 :=
             extendZero_add U f.2.1 g.2.1
@@ -220,7 +220,7 @@ derivatives and globally `α`-Hölder Hessian on `U`. -/
           rw [hf.1 z hz, mul_zero],
         fun x ↦ by
           change HasFDerivAt (extendZero (closure U) (c • f.1 : closure U →ᵇ ℝ))
-            (c • f.2.1 x) x.1
+            (c • f.2.1 x) x.val
           have hsm : extendZero (closure U) (c • f.1 : closure U →ᵇ ℝ) =
               c • extendZero (closure U) f.1 :=
             extendZero_smul (closure U) c f.1
@@ -228,7 +228,7 @@ derivatives and globally `α`-Hölder Hessian on `U`. -/
           exact (hf.2.1 x).const_smul c,
         fun x ↦ by
           change HasFDerivAt (extendZero U (c • f.2.1 : U →ᵇ (E →L[ℝ] ℝ)))
-            (c • f.2.2 x) x.1
+            (c • f.2.2 x) x.val
           have hsm : extendZero U (c • f.2.1 : U →ᵇ (E →L[ℝ] ℝ)) =
               c • extendZero U f.2.1 :=
             extendZero_smul U c f.2.1
@@ -249,13 +249,13 @@ instance instNormedSpace : NormedSpace ℝ (DirichletC2AlphaSpace α hU) := by
   infer_instance
 
 /-- Underlying bounded continuous function on `closure U`. -/
-def value (u : DirichletC2AlphaSpace α hU) : closure U →ᵇ ℝ := u.1.1
+def value (u : DirichletC2AlphaSpace α hU) : closure U →ᵇ ℝ := u.val.1
 
 /-- Underlying bounded continuous first derivative field on `U`. -/
-def grad (u : DirichletC2AlphaSpace α hU) : U →ᵇ (E →L[ℝ] ℝ) := u.1.2.1
+def grad (u : DirichletC2AlphaSpace α hU) : U →ᵇ (E →L[ℝ] ℝ) := u.val.2.1
 
 /-- Underlying `α`-Hölder second derivative field on `U`. -/
-def hess (u : DirichletC2AlphaSpace α hU) : HolderSpace α U (E →L[ℝ] E →L[ℝ] ℝ) := u.1.2.2
+def hess (u : DirichletC2AlphaSpace α hU) : HolderSpace α U (E →L[ℝ] E →L[ℝ] ℝ) := u.val.2.2
 
 /-- Coerce a `DirichletC2AlphaSpace` element to a function `E → ℝ` (zero outside `closure U`). -/
 instance instFunLike : FunLike (DirichletC2AlphaSpace α hU) E ℝ where
@@ -264,22 +264,22 @@ instance instFunLike : FunLike (DirichletC2AlphaSpace α hU) E ℝ where
     dsimp only at h
     have hval : u.value = v.value := by
       ext x
-      have hx := congrFun h x.1
-      rwa [extendZero_of_mem u.value x.2, extendZero_of_mem v.value x.2] at hx
+      have hx := congrFun h x.val
+      rwa [extendZero_of_mem u.value x.property, extendZero_of_mem v.value x.property] at hx
     have hgrad : u.grad = v.grad := by
       ext x w
-      have hu := (u.2.2.1 x).fderiv
-      have hv := (v.2.2.1 x).fderiv
-      change fderiv ℝ (extendZero (closure U) u.value) x.1 = u.grad x at hu
-      change fderiv ℝ (extendZero (closure U) v.value) x.1 = v.grad x at hv
+      have hu := (u.property.2.1 x).fderiv
+      have hv := (v.property.2.1 x).fderiv
+      change fderiv ℝ (extendZero (closure U) u.value) x.val = u.grad x at hu
+      change fderiv ℝ (extendZero (closure U) v.value) x.val = v.grad x at hv
       rw [h] at hu
       exact congrArg (fun L : E →L[ℝ] ℝ ↦ L w) (hu.symm.trans hv)
     have hhess : u.hess = v.hess := by
       ext x w₁ w₂
-      have hu := (u.2.2.2 x).fderiv
-      have hv := (v.2.2.2 x).fderiv
-      change fderiv ℝ (extendZero U u.grad) x.1 = u.hess x at hu
-      change fderiv ℝ (extendZero U v.grad) x.1 = v.hess x at hv
+      have hu := (u.property.2.2 x).fderiv
+      have hv := (v.property.2.2 x).fderiv
+      change fderiv ℝ (extendZero U u.grad) x.val = u.hess x at hu
+      change fderiv ℝ (extendZero U v.grad) x.val = v.hess x at hv
       rw [hgrad] at hu
       exact congrArg (fun L : E →L[ℝ] E →L[ℝ] ℝ ↦ L w₁ w₂) (hu.symm.trans hv)
     exact Subtype.ext (Prod.ext hval (Prod.ext hgrad hhess))
@@ -293,12 +293,12 @@ theorem apply_of_mem_closure (u : DirichletC2AlphaSpace α hU) {x : E} (hx : x �
   extendZero_of_mem u.value hx
 
 theorem value_apply (u : DirichletC2AlphaSpace α hU) (x : closure U) :
-    u.value x = u x.1 :=
-  (u.apply_of_mem_closure x.2).symm
+    u.value x = u x.val :=
+  (u.apply_of_mem_closure x.property).symm
 
 theorem norm_eq_max (u : DirichletC2AlphaSpace α hU) :
     ‖u‖ = max ‖u.value‖ (max ‖u.grad‖ ‖u.hess‖) := by
-  change ‖(u.1 : DirichletJet α U)‖ = max ‖u.1.1‖ (max ‖u.1.2.1‖ ‖u.1.2.2‖)
+  change ‖(u.val : DirichletJet α U)‖ = max ‖u.val.1‖ (max ‖u.val.2.1‖ ‖u.val.2.2‖)
   rw [Prod.norm_def, Prod.norm_def]
 
 theorem norm_value_le (u : DirichletC2AlphaSpace α hU) : ‖u.value‖ ≤ ‖u‖ := by
@@ -378,11 +378,11 @@ theorem norm_hess_le (u : DirichletC2AlphaSpace α hU) : ‖u.hess‖ ≤ ‖u�
 theorem eq_zero_of_mem_frontier (u : DirichletC2AlphaSpace α hU) {z : E} (hz : z ∈ frontier U) :
     u z = 0 := by
   rw [u.apply_of_mem_closure (frontier_subset_closure hz)]
-  exact u.2.1 z hz
+  exact u.property.1 z hz
 
 theorem hasFDerivAt_of_mem (u : DirichletC2AlphaSpace α hU) {x : E} (hx : x ∈ U) :
     HasFDerivAt (u : E → ℝ) (u.grad ⟨x, hx⟩) x :=
-  u.2.2.1 ⟨x, hx⟩
+  u.property.2.1 ⟨x, hx⟩
 
 theorem fderiv_eq (u : DirichletC2AlphaSpace α hU) {x : E} (hx : x ∈ U) :
     fderiv ℝ (u : E → ℝ) x = u.grad ⟨x, hx⟩ :=
@@ -393,7 +393,7 @@ theorem hasFDerivAt_fderiv_of_mem (u : DirichletC2AlphaSpace α hU) {x : E} (hx 
   have hev : fderiv ℝ (u : E → ℝ) =ᶠ[𝓝 x] extendZero U u.grad :=
     Filter.eventually_of_mem (hU.mem_nhds hx) fun y hy ↦ by
       rw [u.fderiv_eq hy, extendZero_of_mem _ hy]
-  exact (u.2.2.2 ⟨x, hx⟩).congr_of_eventuallyEq hev
+  exact (u.property.2.2 ⟨x, hx⟩).congr_of_eventuallyEq hev
 
 theorem fderiv_fderiv_eq (u : DirichletC2AlphaSpace α hU) {x : E} (hx : x ∈ U) :
     fderiv ℝ (fderiv ℝ (u : E → ℝ)) x = u.hess ⟨x, hx⟩ :=
@@ -405,19 +405,19 @@ theorem ext {u v : DirichletC2AlphaSpace α hU} (h : ∀ x ∈ closure U, u x = 
   have hval : u.value = v.value := by
     ext x
     rw [u.value_apply, v.value_apply]
-    exact h x.1 x.2
+    exact h x.val x.property
   have hcoe : (u : E → ℝ) = (v : E → ℝ) := by
     rw [u.coe_eq_extendZero, v.coe_eq_extendZero, hval]
   have hgrad : u.grad = v.grad := by
     ext x w
-    have h1 := u.fderiv_eq x.2
-    have h2 := v.fderiv_eq x.2
+    have h1 := u.fderiv_eq x.property
+    have h2 := v.fderiv_eq x.property
     rw [hcoe] at h1
     exact congrArg (fun L : E →L[ℝ] ℝ ↦ L w) (h1.symm.trans h2)
   have hhess : u.hess = v.hess := by
     ext x w₁ w₂
-    have h1 := u.fderiv_fderiv_eq x.2
-    have h2 := v.fderiv_fderiv_eq x.2
+    have h1 := u.fderiv_fderiv_eq x.property
+    have h2 := v.fderiv_fderiv_eq x.property
     rw [hcoe] at h1
     exact congrArg (fun L : E →L[ℝ] E →L[ℝ] ℝ ↦ L w₁ w₂) (h1.symm.trans h2)
   exact Subtype.ext (Prod.ext hval (Prod.ext hgrad hhess))
@@ -428,7 +428,7 @@ theorem continuousOn_closure (u : DirichletC2AlphaSpace α hU) :
   rw [continuousOn_iff_continuous_domRestrict]
   convert hcomp using 1
   funext x
-  exact u.apply_of_mem_closure x.2
+  exact u.apply_of_mem_closure x.property
 
 theorem contDiffOn_two (u : DirichletC2AlphaSpace α hU) :
     ContDiffOn ℝ 2 (u : E → ℝ) U := by
@@ -442,7 +442,7 @@ theorem contDiffOn_two (u : DirichletC2AlphaSpace α hU) :
   have hc : Continuous (fun x : U ↦ u.hess x) := u.hess.continuous
   convert hc using 1
   funext x
-  exact u.fderiv_fderiv_eq x.2
+  exact u.fderiv_fderiv_eq x.property
 
 theorem abs_le_norm (u : DirichletC2AlphaSpace α hU) {x : E} (hx : x ∈ closure U) :
     |u x| ≤ ‖u‖ := by
@@ -487,14 +487,14 @@ instance instCompleteSpace : CompleteSpace (DirichletC2AlphaSpace α hU) := by
         (⟨z, frontier_subset_closure hz⟩ : closure U)).continuous.comp continuous_fst)
         continuous_const
   have h2 : IsClosed {J : DirichletJet α U |
-      ∀ x : U, HasFDerivAt (extendZero (closure U) J.1) (J.2.1 x) x.1} := by
+      ∀ x : U, HasFDerivAt (extendZero (closure U) J.1) (J.2.1 x) x.val} := by
     let proj : DirichletJet α U → (closure U →ᵇ ℝ) × (U →ᵇ (E →L[ℝ] ℝ)) :=
       fun J ↦ (J.1, J.2.1)
     have hcont : Continuous proj :=
       continuous_fst.prodMk (continuous_fst.comp continuous_snd)
     exact (isClosed_hasFDerivAt_open hU subset_closure).preimage hcont
   have h3 : IsClosed {J : DirichletJet α U |
-      ∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.1} := by
+      ∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.val} := by
     let proj : DirichletJet α U → (U →ᵇ (E →L[ℝ] ℝ)) × (U →ᵇ (E →L[ℝ] E →L[ℝ] ℝ)) :=
       fun J ↦ (J.2.1, HolderSpace.toBoundedContinuousFunctionCLM J.2.2)
     have hcont : Continuous proj :=
@@ -502,9 +502,9 @@ instance instCompleteSpace : CompleteSpace (DirichletC2AlphaSpace α hU) := by
         (HolderSpace.toBoundedContinuousFunctionCLM.continuous.comp
           (continuous_snd.comp continuous_snd))
     have heq : {J : DirichletJet α U |
-        ∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.1} =
+        ∀ x : U, HasFDerivAt (extendZero U J.2.1) (J.2.2 x) x.val} =
         proj ⁻¹' {K : (U →ᵇ (E →L[ℝ] ℝ)) × (U →ᵇ (E →L[ℝ] E →L[ℝ] ℝ)) |
-          ∀ x : U, HasFDerivAt (extendZero U K.1) (K.2 x) x.1} := by
+          ∀ x : U, HasFDerivAt (extendZero U K.1) (K.2 x) x.val} := by
       ext J
       simp only [mem_preimage, mem_ofPred_eq, proj,
         HolderSpace.toBoundedContinuousFunctionCLM_apply,
@@ -525,14 +525,14 @@ def mkOfContDiffOn (hα : 0 < α) {u : E → ℝ}
     (hH2 : HolderOnWith K α (iteratedFDeriv ℝ 2 u) U) :
     DirichletC2AlphaSpace α hU := by
   let val : closure U →ᵇ ℝ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure U ↦ u x.1)
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun x : closure U ↦ u x.val)
       (continuousOn_iff_continuous_domRestrict.mp hu_cont) M₀
-      (fun x ↦ by rw [Real.norm_eq_abs]; exact hb0 x.1 x.2)
+      (fun x ↦ by rw [Real.norm_eq_abs]; exact hb0 x.val x.property)
   let gr : U →ᵇ (E →L[ℝ] ℝ) :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun x : U ↦ fderiv ℝ u x.1)
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun x : U ↦ fderiv ℝ u x.val)
       (continuousOn_iff_continuous_domRestrict.mp
         (hu_cd.fderiv_of_isOpen hU (m := 1) le_rfl).continuousOn) M₁
-      (fun x ↦ hb1 x.1 x.2)
+      (fun x ↦ hb1 x.val x.property)
   have hb2' : ∀ x ∈ U, ‖fderiv ℝ (fderiv ℝ u) x‖ ≤ M₂ := fun x hx ↦ by
     rw [← continuousMultilinearCurryFin2_iteratedFDeriv_two, LinearIsometryEquiv.norm_map]
     exact hb2 x hx
@@ -544,17 +544,18 @@ def mkOfContDiffOn (hα : 0 < α) {u : E → ℝ}
   · intro z hz
     exact hu_bdry z hz
   · intro x
-    have hev : extendZero (closure U) val =ᶠ[𝓝 x.1] u :=
-      Filter.eventually_of_mem (hU.mem_nhds x.2) fun y hy ↦
+    have hev : extendZero (closure U) val =ᶠ[𝓝 x.val] u :=
+      Filter.eventually_of_mem (hU.mem_nhds x.property) fun y hy ↦
         extendZero_of_mem val (subset_closure hy)
-    exact ((hu_cd.contDiffAt (hU.mem_nhds x.2)).differentiableAt
+    exact ((hu_cd.contDiffAt (hU.mem_nhds x.property)).differentiableAt
       two_ne_zero).hasFDerivAt.congr_of_eventuallyEq hev
   · intro x
-    have hev : extendZero U gr =ᶠ[𝓝 x.1] fderiv ℝ u :=
-      Filter.eventually_of_mem (hU.mem_nhds x.2) fun y hy ↦ extendZero_of_mem gr hy
-    rw [show hs x = fderiv ℝ (fderiv ℝ u) x.1 from holderSpaceOfHolderOnWith_apply hα _ hb2' hH2' x]
+    have hev : extendZero U gr =ᶠ[𝓝 x.val] fderiv ℝ u :=
+      Filter.eventually_of_mem (hU.mem_nhds x.property) fun y hy ↦ extendZero_of_mem gr hy
+    rw [show hs x =
+      fderiv ℝ (fderiv ℝ u) x.val from holderSpaceOfHolderOnWith_apply hα _ hb2' hH2' x]
     exact (((hu_cd.fderiv_of_isOpen hU (m := 1) le_rfl).contDiffAt
-      (hU.mem_nhds x.2)).differentiableAt one_ne_zero).hasFDerivAt.congr_of_eventuallyEq hev
+      (hU.mem_nhds x.property)).differentiableAt one_ne_zero).hasFDerivAt.congr_of_eventuallyEq hev
 
 @[simp]
 theorem mkOfContDiffOn_apply (hα : 0 < α) {u : E → ℝ}
@@ -588,8 +589,8 @@ theorem norm_mkOfContDiffOn_le (hα : 0 < α) {u : E → ℝ}
     (holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two u).mpr hH2
   refine max_le_max ?_ (max_le_max ?_ ?_)
   · exact (BoundedContinuousFunction.norm_le hM₀).mpr fun x ↦ by
-      change |u x.1| ≤ M₀; exact hb0 x.1 x.2
-  · exact (BoundedContinuousFunction.norm_le hM₁).mpr fun x ↦ hb1 x.1 x.2
+      change |u x.val| ≤ M₀; exact hb0 x.val x.property
+  · exact (BoundedContinuousFunction.norm_le hM₁).mpr fun x ↦ hb1 x.val x.property
   · exact norm_holderSpaceOfHolderOnWith_le hα (fderiv ℝ (fderiv ℝ u)) hM₂ hb2' hH2'
 
 /-- The second partial derivative `x ↦ D²u(x)(eᵢ, eⱼ)` as a continuous linear map
@@ -614,12 +615,12 @@ def secondPartialHolderL {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} {hU : 
 theorem secondPartialHolderL_apply {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} {hU : IsOpen U}
     (i j : Fin n) (u : DirichletC2AlphaSpace α hU) (x : U) :
     secondPartialHolderL i j u x =
-      fderiv ℝ (fderiv ℝ (u : EuclideanSpace ℝ (Fin n) → ℝ)) x.1
+      fderiv ℝ (fderiv ℝ (u : EuclideanSpace ℝ (Fin n) → ℝ)) x.val
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
   dsimp only [secondPartialHolderL, ContinuousLinearMap.comp_apply]
   rw [HolderSpace.compLeftL_apply]
   change u.hess x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = _
-  rw [u.fderiv_fderiv_eq x.2]
+  rw [u.fderiv_fderiv_eq x.property]
 
 end DirichletC2AlphaSpace
 

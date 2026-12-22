@@ -60,6 +60,11 @@ under standard Lean axioms:
   `FractionalHeat.exists_smooth_spacetime_cutoff`.
 * `FractionalHeat.memSlowlyIncreasing_of_memWeightedLs`,
   `FractionalHeat.masterOperator_timeIndependent_eq_fracLaplacianPointwise`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

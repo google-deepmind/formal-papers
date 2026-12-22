@@ -58,6 +58,11 @@ Di Nezza–Palatucci–Valdinoci, *Bull. Sci. Math.* **136** (2012), §§6–7:
 * `MeasureTheory.exists_pos_memWspZero_ball_one`,
   `MeasureTheory.not_exists_poincare_const_memWsp_ball_one`,
   `MeasureTheory.exists_memWsp_univ_seq_no_lp_convergent_subseq`
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

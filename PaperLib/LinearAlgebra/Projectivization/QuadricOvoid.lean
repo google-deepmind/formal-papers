@@ -42,6 +42,11 @@ building on `PaperLib.LinearAlgebra.Projectivization.Quadric`:
   `Projectivization.ncard_projectiveQuadric_ellipticFourForm`.
 - `Projectivization.exists_isPartialOvoid_and_not_isPartialOvoid_rat`,
   `Projectivization.exists_isMaximalPartialOvoid_and_not_isMaximalPartialOvoid_rat`.
+
+## References
+
+* Marta Messia, Ferdinando Zullo, *Non-additive symmetric rank-metric codes*, arXiv:2610.18061
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ theorem IsPartialOvoid.image_mapEquiv_of_isSimilitudeWith {W : Type*} [AddCommGr
 theorem IsPartialOvoid.image_goProjMap {Q : QuadraticForm K V} {O : Set (ℙ K V)}
     (hO : IsPartialOvoid Q O) (g : QuadraticMap.generalOrthogonalGroup Q) :
     IsPartialOvoid Q (goProjMap g '' O) :=
-  hO.image_mapEquiv_of_isSimilitudeWith g.2
+  hO.image_mapEquiv_of_isSimilitudeWith g.property
 
 /-- If `Q.restrict S` is similar via `e : S ≃ₗ[K] W` with unit multiplier `u : Kˣ` to a quadratic
 form `Q'` whose entire projective quadric is a partial ovoid, then the section
@@ -161,7 +166,7 @@ theorem isPartialOvoid_projectivization_inter_of_isSimilitudeWith {W : Type*} [A
     rw [h, mem_projectiveQuadric_iff_rep.mp hr.2, mul_zero]
   have hpol' : QuadraticMap.polar Q' (e ps) (e rs) = 0 := by
     have h := he.polar_apply ps rs
-    simp only [LinearEquiv.coe_coe, smul_eq_mul] at h
+    simp only [LinearEquiv.coe_toLinearMap, smul_eq_mul] at h
     have hres : QuadraticMap.polar (Q.restrict S) ps rs = QuadraticMap.polar Q p.rep r.rep := rfl
     rw [h, hres, arePolarOrthogonal_iff_rep.mp hpol, mul_zero]
   have heq : mk K (e ps) hps0 = mk K (e rs) hrs0 := by
@@ -199,7 +204,7 @@ theorem ncard_projectivization_inter_of_isSimilitudeWith {W : Type*} [AddCommGro
         have h := he.apply_equiv (e.symm w)
         simp only [LinearEquiv.apply_symm_apply, QuadraticMap.restrict_apply, smul_eq_mul] at h
         exact (mul_eq_zero.mp (h.symm.trans hwQ)).resolve_left u.ne_zero
-      refine ⟨(Submodule.mk_mem_projectivization_iff S _).mpr (e.symm w).2,
+      refine ⟨(Submodule.mk_mem_projectivization_iff S _).mpr (e.symm w).property,
         (mk_mem_projectiveQuadric_iff _).mpr hQval⟩
     · rintro ⟨hpS, hpQ⟩
       have hrepS : p.rep ∈ S := (Submodule.mk_mem_projectivization_iff S p.rep_ne_zero).mp (by

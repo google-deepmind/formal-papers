@@ -4,7 +4,9 @@ public import PaperLib.NumericalAnalysis.Approximation.PadeExp
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.PolynomialExp
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
@@ -43,6 +45,12 @@ Runge–Kutta corollaries and sharpness witnesses.
 * `Polynomial.isExpRationalOrder_padeExp`, `Polynomial.isExpRationalOrder_padeExp_diag`,
   `Polynomial.isExpRationalOrder_linear_pade`, `Polynomial.isExpRationalOrder_repeated_real_pole`,
   `Polynomial.not_isExpRationalOrder_one_one_one`: sharpness and separation witnesses.
+
+## References
+
+* Abhijit Biswas, David Ketcheson, Benjamin Seibold, David Shirokoff, *Algebraic Structure of
+  the Weak Stage Order Conditions for Runge-Kutta Methods*, arXiv:2204.03603 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -496,7 +504,7 @@ theorem Splits.add_derivative {P : ℝ[X]} (hP : P.Splits) : (P + P.derivative).
   let S : Finset ℝ := P.roots.toFinset
   have hS_card_roots : P.roots.card = P.natDegree := hP.natDegree_eq_card_roots.symm
   have hS_nonempty : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp
     have : P.roots = 0 := Multiset.toFinset_eq_empty.mp hemp
     rw [this, Multiset.card_zero] at hS_card_roots; omega
   set r := S.card
@@ -518,58 +526,60 @@ theorem Splits.add_derivative {P : ℝ[X]} (hP : P.Splits) : (P + P.derivative).
     Subtype.coe_le_coe.mpr
       ((x.monotone (Nat.zero_le (x.symm ⟨z, hz⟩))).trans_eq (x.apply_symm_apply ⟨z, hz⟩))
   obtain ⟨y₀, hy₀_lt, hy₀_root⟩ := exists_isRoot_add_derivative_lt hP0
-    ((mem_roots hP0).mp (Multiset.mem_toFinset.mp (x zeroFin).2)) hx_min_le
+    ((mem_roots hP0).mp (Multiset.mem_toFinset.mp (x zeroFin).property)) hx_min_le
   have hex_mid : ∀ i : Fin (r - 1),
-      ∃ y ∈ Set.Ioo (x ⟨i.1, by omega⟩ : ℝ) (x ⟨i.1 + 1, by omega⟩ : ℝ), Q.IsRoot y := fun i ↦ by
-    set a := (x ⟨i.1, by omega⟩ : ℝ)
-    set b := (x ⟨i.1 + 1, by omega⟩ : ℝ)
-    have hlt_idx : (⟨i.1, by omega⟩ : Fin r) < ⟨i.1 + 1, by omega⟩ := Nat.lt_succ_self i.1
-    have hab : a < b := Subtype.coe_lt_coe.mpr (x.strictMono hlt_idx)
-    have ha : P.eval a = 0 := (mem_roots hP0).mp (Multiset.mem_toFinset.mp (x ⟨i.1, by omega⟩).2)
-    have hb : P.eval b = 0 :=
-      (mem_roots hP0).mp (Multiset.mem_toFinset.mp (x ⟨i.1 + 1, by omega⟩).2)
-    obtain ⟨y, hyIoo, hyderiv⟩ :=
-      exists_deriv_eq_zero hab hf_cont.continuousOn (by simp [f, ha, hb])
-    rw [(hf_deriv y).deriv] at hyderiv
-    exact ⟨y, hyIoo, (mul_eq_zero.mp hyderiv).resolve_left (Real.exp_ne_zero y)⟩
+      ∃ y ∈ Set.Ioo (x ⟨i.val, by omega⟩ : ℝ) (x ⟨i.val + 1, by omega⟩ : ℝ), Q.IsRoot y :=
+    fun i ↦ by
+      set a := (x ⟨i.val, by omega⟩ : ℝ)
+      set b := (x ⟨i.val + 1, by omega⟩ : ℝ)
+      have hlt_idx : (⟨i.val, by omega⟩ : Fin r) < ⟨i.val + 1, by omega⟩ := Nat.lt_succ_self i.val
+      have hab : a < b := Subtype.coe_lt_coe.mpr (x.strictMono hlt_idx)
+      have ha : P.eval a = 0 :=
+        (mem_roots hP0).mp (Multiset.mem_toFinset.mp (x ⟨i.val, by omega⟩).property)
+      have hb : P.eval b = 0 :=
+        (mem_roots hP0).mp (Multiset.mem_toFinset.mp (x ⟨i.val + 1, by omega⟩).property)
+      obtain ⟨y, hyIoo, hyderiv⟩ :=
+        exists_deriv_eq_zero hab hf_cont.continuousOn (by simp [f, ha, hb])
+      rw [(hf_deriv y).deriv] at hyderiv
+      exact ⟨y, hyIoo, (mul_eq_zero.mp hyderiv).resolve_left (Real.exp_ne_zero y)⟩
   choose y_mid hy_mid_Ioo hy_mid_root using hex_mid
-  let y : Fin r → ℝ := fun j ↦ if hj : j.1 = 0 then y₀ else y_mid ⟨j.1 - 1, by omega⟩
+  let y : Fin r → ℝ := fun j ↦ if hj : j.val = 0 then y₀ else y_mid ⟨j.val - 1, by omega⟩
   have hy_root : ∀ j : Fin r, y j ∈ Q.roots.toFinset := fun j ↦ by
     rw [Multiset.mem_toFinset, mem_roots hQ0]; dsimp only [y]
     split_ifs with hj
     · exact hy₀_root
-    · exact hy_mid_root ⟨j.1 - 1, by omega⟩
+    · exact hy_mid_root ⟨j.val - 1, by omega⟩
   have hy_notMem_S : ∀ j : Fin r, y j ∉ S := fun j hjS ↦ by
     dsimp only [y] at hjS; split_ifs at hjS with hj
     · linarith [hx_min_le y₀ hjS]
-    · set k : Fin (r - 1) := ⟨j.1 - 1, by omega⟩
+    · set k : Fin (r - 1) := ⟨j.val - 1, by omega⟩
       have hIoo := hy_mid_Ioo k
       let idx := x.symm ⟨y_mid k, hjS⟩
-      have h1 : k.1 < idx.1 := by
+      have h1 : k.val < idx.val := by
         by_contra! hle
-        have hval : y_mid k ≤ (x ⟨k.1, by omega⟩ : ℝ) := Subtype.coe_le_coe.mpr
+        have hval : y_mid k ≤ (x ⟨k.val, by omega⟩ : ℝ) := Subtype.coe_le_coe.mpr
           ((x.apply_symm_apply ⟨y_mid k, hjS⟩).symm.trans_le (x.monotone hle))
         linarith [hIoo.1]
-      have h2 : idx.1 < k.1 + 1 := by
+      have h2 : idx.val < k.val + 1 := by
         by_contra! hge
-        have hval : (x ⟨k.1 + 1, by omega⟩ : ℝ) ≤ y_mid k := Subtype.coe_le_coe.mpr
-          ((x.monotone (show (⟨k.1 + 1, by omega⟩ : Fin r) ≤ idx from hge)).trans_eq
+        have hval : (x ⟨k.val + 1, by omega⟩ : ℝ) ≤ y_mid k := Subtype.coe_le_coe.mpr
+          ((x.monotone (show (⟨k.val + 1, by omega⟩ : Fin r) ≤ idx from hge)).trans_eq
             (x.apply_symm_apply ⟨y_mid k, hjS⟩))
         linarith [hIoo.2]
       omega
   have hy_strictMono : StrictMono y := fun i j hij ↦ by
     dsimp only [y]; split_ifs with hi hj hj
     · omega
-    · have hle : x_min ≤ (x ⟨j.1 - 1, by omega⟩ : ℝ) :=
-        Subtype.coe_le_coe.mpr (x.monotone (Nat.zero_le (j.1 - 1)))
-      linarith [(hy_mid_Ioo ⟨j.1 - 1, by omega⟩).1]
+    · have hle : x_min ≤ (x ⟨j.val - 1, by omega⟩ : ℝ) :=
+        Subtype.coe_le_coe.mpr (x.monotone (Nat.zero_le (j.val - 1)))
+      linarith [(hy_mid_Ioo ⟨j.val - 1, by omega⟩).1]
     · omega
-    · have h1 := (hy_mid_Ioo ⟨i.1 - 1, by omega⟩).2
-      have hidx : (⟨(i.1 - 1) + 1, by omega⟩ : Fin r) ≤ ⟨j.1 - 1, by omega⟩ := by
-        change (i.1 - 1) + 1 ≤ j.1 - 1; have : i.1 < j.1 := hij; omega
-      have h2 : (x ⟨(i.1 - 1) + 1, by omega⟩ : ℝ) ≤ (x ⟨j.1 - 1, by omega⟩ : ℝ) :=
+    · have h1 := (hy_mid_Ioo ⟨i.val - 1, by omega⟩).2
+      have hidx : (⟨(i.val - 1) + 1, by omega⟩ : Fin r) ≤ ⟨j.val - 1, by omega⟩ := by
+        change (i.val - 1) + 1 ≤ j.val - 1; have : i.val < j.val := hij; omega
+      have h2 : (x ⟨(i.val - 1) + 1, by omega⟩ : ℝ) ≤ (x ⟨j.val - 1, by omega⟩ : ℝ) :=
         Subtype.coe_le_coe.mpr (x.monotone hidx)
-      linarith [(hy_mid_Ioo ⟨j.1 - 1, by omega⟩).1]
+      linarith [(hy_mid_Ioo ⟨j.val - 1, by omega⟩).1]
   let Y : Finset ℝ := Finset.univ.image y
   have hY_card : Y.card = r := by
     rw [Finset.card_image_of_injective _ hy_strictMono.injective, Finset.card_fin]

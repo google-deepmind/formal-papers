@@ -80,6 +80,8 @@ encoded family of sentences.
   Ch. 2, doi:10.1007/978-3-662-05355-3.
 * K. Tent and M. Ziegler, *A Course in Model Theory* (2012), Lecture Notes in Logic, Ch. 3,
   doi:10.1017/cbo9781139015417.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

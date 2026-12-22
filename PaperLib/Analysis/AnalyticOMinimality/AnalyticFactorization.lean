@@ -4,12 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.AnalyticOMinimality.DmmGermRing
+public import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.RingTheory.Filtration
+import Mathlib.RingTheory.Ideal.BigOperators
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.Noetherian.Basic
+import PaperLib.Analysis.Analytic.GermRing
+import TauCeti.Analysis.Analytic.Complexification.Basic
+import TauCeti.Analysis.Analytic.Hadamard
 import TauCeti.Analysis.Analytic.IntervalIntegral
+import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Noetherian
 
 /-!
 # Denef–van den Dries Factorization of Real Analytic Functions
@@ -28,6 +37,264 @@ noncomputable section
 open Filter Topology Set
 
 namespace Real
+
+section GermRingHelpers
+
+private lemma ofAnalyticAt_pow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a : E} {f : E → ℝ} (hf : AnalyticAt ℝ f a) (n : ℕ) :
+    (TauCeti.analyticGerms.ofAnalyticAt f hf) ^ n =
+      TauCeti.analyticGerms.ofAnalyticAt (fun x ↦ f x ^ n) (hf.pow n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, ← TauCeti.analyticGerms.ofAnalyticAt_one]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr (Eventually.of_forall fun _ ↦ (pow_zero _).symm)
+  | succ n ih =>
+    rw [pow_succ, ih, ← TauCeti.analyticGerms.ofAnalyticAt_mul]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      (Eventually.of_forall fun _ ↦ by simp [pow_succ])
+
+private lemma ofAnalyticAt_finset_sum {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a : E} (s : Finset ι) (f : ι → E → ℝ) (hf : ∀ i, AnalyticAt ℝ (f i) a) :
+    ∑ i ∈ s, TauCeti.analyticGerms.ofAnalyticAt (f i) (hf i) =
+      TauCeti.analyticGerms.ofAnalyticAt (fun x ↦ ∑ i ∈ s, f i x)
+        (Finset.analyticAt_fun_sum s fun i _ ↦ hf i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, ← TauCeti.analyticGerms.ofAnalyticAt_zero]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      (Eventually.of_forall fun _ ↦ (Finset.sum_empty).symm)
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, ih, ← TauCeti.analyticGerms.ofAnalyticAt_add]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      (Eventually.of_forall fun _ ↦ by simp [Finset.sum_insert hi])
+
+private lemma ofAnalyticAt_finset_prod {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a : E} (s : Finset ι) (f : ι → E → ℝ) (hf : ∀ i, AnalyticAt ℝ (f i) a) :
+    ∏ i ∈ s, TauCeti.analyticGerms.ofAnalyticAt (f i) (hf i) =
+      TauCeti.analyticGerms.ofAnalyticAt (fun x ↦ ∏ i ∈ s, f i x)
+        (Finset.analyticAt_fun_prod s fun i _ ↦ hf i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.prod_empty, ← TauCeti.analyticGerms.ofAnalyticAt_one]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      (Eventually.of_forall fun _ ↦ (Finset.prod_empty).symm)
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, ih, ← TauCeti.analyticGerms.ofAnalyticAt_mul]
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      (Eventually.of_forall fun _ ↦ by simp [Finset.prod_insert hi])
+
+private lemma isNoetherianRing_analyticGerms_complex_pi (ι : Type) [Fintype ι] :
+    IsNoetherianRing (TauCeti.analyticGerms ℂ (0 : ι → ℂ)) := by
+  let V := ι → ℂ
+  have : IsNoetherianRing
+      ↑((TauCeti.holomorphicStructureSheaf (modelWithCornersSelf ℂ V) V).presheaf.stalk (0 : V)) :=
+    TauCeti.holomorphicStructureSheaf.stalkIsNoetherianRing (0 : V)
+  let toGerm :=
+    TauCeti.holomorphicStructureSheaf.toFilterGerm (modelWithCornersSelf ℂ V) V (0 : V) (𝓝 0) le_rfl
+  have hmem : ∀ s, toGerm s ∈ TauCeti.analyticGerms ℂ (0 : V) := fun s ↦ by
+    obtain ⟨φ, hφ, hφ_eq⟩ :=
+      TauCeti.holomorphicStructureSheaf.exists_analyticAt_toFilterGerm_eq (0 : V) s
+    rw [hφ_eq (𝓝 0) le_rfl]
+    exact TauCeti.mem_analyticGerms_iff.2 ⟨φ, hφ, rfl⟩
+  let toAnalytic :
+      ↑((TauCeti.holomorphicStructureSheaf (modelWithCornersSelf ℂ V) V).presheaf.stalk (0 : V)) →+*
+        TauCeti.analyticGerms ℂ (0 : V) :=
+    toGerm.codRestrict (TauCeti.analyticGerms ℂ (0 : V)) hmem
+  have hsurj : Function.Surjective toAnalytic := fun g ↦ by
+    obtain ⟨φ, hφ, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt g
+    obtain ⟨s, hs⟩ := TauCeti.holomorphicStructureSheaf.exists_toFilterGerm_eq_of_analyticAt hφ
+    refine ⟨s, Subtype.ext ?_⟩
+    simpa [toAnalytic, toGerm, TauCeti.analyticGerms.coe_ofAnalyticAt] using hs (𝓝 0) le_rfl
+  exact isNoetherianRing_of_surjective _ _ toAnalytic hsurj
+
+private lemma isNoetherianRing_analyticGerms_real_pi (ι : Type) [Fintype ι] :
+    IsNoetherianRing (TauCeti.analyticGerms ℝ (0 : ι → ℝ)) := by
+  have : IsNoetherianRing (TauCeti.analyticGerms ℂ (0 : ι → ℂ)) :=
+    isNoetherianRing_analyticGerms_complex_pi ι
+  let A := TauCeti.analyticGerms ℝ (0 : ι → ℝ)
+  let B := TauCeti.analyticGerms ℂ (0 : ι → ℂ)
+  have hzero_eq : (fun i : ι ↦ (((0 : ι → ℝ) i : ℝ) : ℂ)) = (0 : ι → ℂ) := by ext i; simp
+  let ofRealPi : (ι → ℝ) →L[ℝ] (ι → ℂ) :=
+    ContinuousLinearMap.pi fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)
+  have hofRealPi_zero : ofRealPi 0 = 0 := map_zero ofRealPi
+  have hex_cplx (φ : A) :
+      ∃ (F : (ι → ℂ) → ℂ) (hF : AnalyticAt ℂ F 0),
+        ∀ (f : (ι → ℝ) → ℝ) (hf : AnalyticAt ℝ f 0),
+          TauCeti.analyticGerms.ofAnalyticAt f hf = φ →
+          ∀ᶠ x : ι → ℝ in 𝓝 0, F (fun i ↦ (x i : ℂ)) = (f x : ℂ) := by
+    obtain ⟨f₀, hf₀, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ
+    obtain ⟨r, hr, F, hFon, hFeq, -⟩ := hf₀.exists_complexification
+    have h0 : (0 : ι → ℂ) ∈ Metric.ball (fun i : ι ↦ (((0 : ι → ℝ) i : ℝ) : ℂ)) r := by
+      rw [hzero_eq]
+      exact Metric.mem_ball_self hr
+    have hF : AnalyticAt ℂ F 0 := hFon 0 h0
+    refine ⟨F, hF, fun f hf heq ↦ ?_⟩
+    have hff₀ : f =ᶠ[𝓝 (0 : ι → ℝ)] f₀ :=
+      TauCeti.analyticGerms.ofAnalyticAt_eq_ofAnalyticAt_iff.1 heq
+    filter_upwards [Metric.ball_mem_nhds (0 : ι → ℝ) hr, hff₀] with x hx hfx
+    rw [hFeq x hx, hfx]
+  let cFun : A → B := fun φ ↦
+    TauCeti.analyticGerms.ofAnalyticAt (hex_cplx φ).choose (hex_cplx φ).choose_spec.choose
+  have hcFun_eq {f : (ι → ℝ) → ℝ} (hf : AnalyticAt ℝ f 0) {F : (ι → ℂ) → ℂ} (hF : AnalyticAt ℂ F 0)
+      (hreal : ∀ᶠ x : ι → ℝ in 𝓝 0, F (fun i ↦ (x i : ℂ)) = (f x : ℂ)) :
+      cFun (TauCeti.analyticGerms.ofAnalyticAt f hf) = TauCeti.analyticGerms.ofAnalyticAt F hF := by
+    apply TauCeti.analyticGerms.ofAnalyticAt_congr
+    have hspec := (hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f hf)).choose_spec.choose_spec
+      f hf rfl
+    have hF0 : AnalyticAt ℂ (hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f hf)).choose
+        (fun i : ι ↦ (((0 : ι → ℝ) i : ℝ) : ℂ)) := by
+      rw [hzero_eq]
+      exact (hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f hf)).choose_spec.choose
+    have hF' : AnalyticAt ℂ F (fun i : ι ↦ (((0 : ι → ℝ) i : ℝ) : ℂ)) := by
+      rw [hzero_eq]
+      exact hF
+    have hev := AnalyticAt.eventuallyEq_of_eventually_real hF0 hF' (by
+      filter_upwards [hspec, hreal] with x hx1 hx2
+      rw [hx1, hx2])
+    rwa [hzero_eq] at hev
+  let c : A →+* B :=
+    { toFun := cFun
+      map_one' := by
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_one]
+        exact (hcFun_eq analyticAt_const analyticAt_const
+          (Eventually.of_forall fun _ ↦ Complex.ofReal_one.symm)).trans
+          TauCeti.analyticGerms.ofAnalyticAt_one
+      map_zero' := by
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_zero]
+        exact (hcFun_eq analyticAt_const analyticAt_const
+          (Eventually.of_forall fun _ ↦ Complex.ofReal_zero.symm)).trans
+          TauCeti.analyticGerms.ofAnalyticAt_zero
+      map_add' := fun φ₁ φ₂ ↦ by
+        obtain ⟨f₁, hf₁, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ₁
+        obtain ⟨f₂, hf₂, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ₂
+        obtain ⟨F₁, hF₁, h1⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f₁ hf₁)
+        obtain ⟨F₂, hF₂, h2⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f₂ hf₂)
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_add, hcFun_eq hf₁ hF₁ (h1 f₁ hf₁ rfl),
+          hcFun_eq hf₂ hF₂ (h2 f₂ hf₂ rfl), ← TauCeti.analyticGerms.ofAnalyticAt_add]
+        refine hcFun_eq (hf₁.add hf₂) (hF₁.add hF₂) ?_
+        filter_upwards [h1 f₁ hf₁ rfl, h2 f₂ hf₂ rfl] with x hx1 hx2
+        simp [hx1, hx2]
+      map_mul' := fun φ₁ φ₂ ↦ by
+        obtain ⟨f₁, hf₁, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ₁
+        obtain ⟨f₂, hf₂, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ₂
+        obtain ⟨F₁, hF₁, h1⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f₁ hf₁)
+        obtain ⟨F₂, hF₂, h2⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f₂ hf₂)
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_mul, hcFun_eq hf₁ hF₁ (h1 f₁ hf₁ rfl),
+          hcFun_eq hf₂ hF₂ (h2 f₂ hf₂ rfl), ← TauCeti.analyticGerms.ofAnalyticAt_mul]
+        refine hcFun_eq (hf₁.mul hf₂) (hF₁.mul hF₂) ?_
+        filter_upwards [h1 f₁ hf₁ rfl, h2 f₂ hf₂ rfl] with x hx1 hx2
+        simp [hx1, hx2] }
+  have hr_an {F : (ι → ℂ) → ℂ} (hF : AnalyticAt ℂ F 0) :
+      AnalyticAt ℝ (fun x : ι → ℝ ↦ (F (fun i ↦ (x i : ℂ))).re) 0 :=
+    (Complex.reCLM.analyticAt (F 0)).comp_of_eq
+      ((hF.restrictScalars (𝕜 := ℝ)).comp_of_eq (ofRealPi.analyticAt 0) hofRealPi_zero) rfl
+  let rePartFun : B → A := fun ψ ↦
+    let h := TauCeti.analyticGerms.exists_ofAnalyticAt ψ
+    TauCeti.analyticGerms.ofAnalyticAt (fun x : ι → ℝ ↦ (h.choose (fun i ↦ (x i : ℂ))).re)
+      (hr_an h.choose_spec.choose)
+  have hrePart_ofAnalyticAt {F : (ι → ℂ) → ℂ} (hF : AnalyticAt ℂ F 0) :
+      rePartFun (TauCeti.analyticGerms.ofAnalyticAt F hF) =
+        TauCeti.analyticGerms.ofAnalyticAt (fun x : ι → ℝ ↦ (F (fun i ↦ (x i : ℂ))).re)
+          (hr_an hF) := by
+    apply TauCeti.analyticGerms.ofAnalyticAt_congr
+    have heq := TauCeti.analyticGerms.ofAnalyticAt_eq_ofAnalyticAt_iff.1
+      (TauCeti.analyticGerms.exists_ofAnalyticAt
+        (TauCeti.analyticGerms.ofAnalyticAt F hF)).choose_spec.choose_spec
+    have hT : Tendsto ofRealPi (𝓝 (0 : ι → ℝ)) (𝓝 (0 : ι → ℂ)) := by
+      simpa [hofRealPi_zero] using ofRealPi.continuous.tendsto (0 : ι → ℝ)
+    filter_upwards [hT.eventually heq] with x hx
+    exact congrArg Complex.re hx
+  let rePart : B →+ A :=
+    { toFun := rePartFun
+      map_zero' := by
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_zero, hrePart_ofAnalyticAt]
+        exact (TauCeti.analyticGerms.ofAnalyticAt_congr
+          (Eventually.of_forall fun _ ↦ by simp)).trans
+          TauCeti.analyticGerms.ofAnalyticAt_zero
+      map_add' := fun ψ₁ ψ₂ ↦ by
+        obtain ⟨F₁, hF₁, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt ψ₁
+        obtain ⟨F₂, hF₂, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt ψ₂
+        rw [← TauCeti.analyticGerms.ofAnalyticAt_add, hrePart_ofAnalyticAt, hrePart_ofAnalyticAt,
+          hrePart_ofAnalyticAt, ← TauCeti.analyticGerms.ofAnalyticAt_add]
+        exact TauCeti.analyticGerms.ofAnalyticAt_congr (Eventually.of_forall fun _ ↦ by simp) }
+  have hrePart_c (a : A) : rePart (c a) = a := by
+    obtain ⟨f, hf, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt a
+    obtain ⟨F, hF, hreal⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f hf)
+    change rePartFun (cFun (TauCeti.analyticGerms.ofAnalyticAt f hf)) = _
+    rw [hcFun_eq hf hF (hreal f hf rfl), hrePart_ofAnalyticAt]
+    apply TauCeti.analyticGerms.ofAnalyticAt_congr
+    filter_upwards [hreal f hf rfl] with x hx
+    simp [hx]
+  have hrePart_mul_c (b : B) (a : A) : rePart (b * c a) = a * rePart b := by
+    obtain ⟨f, hf, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt a
+    obtain ⟨G, hG, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt b
+    obtain ⟨F, hF, hreal⟩ := hex_cplx (TauCeti.analyticGerms.ofAnalyticAt f hf)
+    change rePartFun (TauCeti.analyticGerms.ofAnalyticAt G hG *
+        cFun (TauCeti.analyticGerms.ofAnalyticAt f hf)) =
+      TauCeti.analyticGerms.ofAnalyticAt f hf * rePartFun (TauCeti.analyticGerms.ofAnalyticAt G hG)
+    rw [hcFun_eq hf hF (hreal f hf rfl), ← TauCeti.analyticGerms.ofAnalyticAt_mul,
+      hrePart_ofAnalyticAt, hrePart_ofAnalyticAt, ← TauCeti.analyticGerms.ofAnalyticAt_mul]
+    apply TauCeti.analyticGerms.ofAnalyticAt_congr
+    filter_upwards [hreal f hf rfl] with x hx
+    simp only [Pi.mul_apply]
+    rw [hx, mul_comm, Complex.re_ofReal_mul]
+  have hcomap_map (I : Ideal A) : (I.map c).comap c = I := by
+    apply le_antisymm _ Ideal.le_comap_map
+    intro a ha
+    have hmem : c a ∈ Submodule.span B (c '' (I : Set A)) := ha
+    obtain ⟨l, hl_supp, hl_eq⟩ := (Finsupp.mem_span_image_iff_linearCombination B).1 hmem
+    have hsum : a = ∑ x ∈ l.support, x * rePart (l x) := by
+      have h1 := congrArg rePart hl_eq
+      rw [hrePart_c] at h1
+      rw [← h1, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [smul_eq_mul, hrePart_mul_c]
+    rw [hsum]
+    refine Ideal.sum_mem I fun x hx ↦ ?_
+    have hxI : x ∈ I := (Finsupp.mem_supported B l).1 hl_supp hx
+    rw [mul_comm]
+    exact I.mul_mem_left (rePart (l x)) hxI
+  let emb : Ideal A ↪o Ideal B :=
+    OrderEmbedding.ofMapLEIff (Ideal.map c) fun I J ↦ by
+      constructor
+      · intro h
+        rw [← hcomap_map I, ← hcomap_map J]
+        exact Ideal.comap_mono h
+      · exact Ideal.map_mono
+  exact isNoetherianRing_iff.2 (isNoetherian_iff.2 emb.wellFoundedGT)
+
+private lemma isNoetherianRing_analyticGerms_prodFin (m k : ℕ) :
+    IsNoetherianRing (TauCeti.analyticGerms ℝ ((0 : Fin m → ℝ), (0 : Fin k → ℝ))) := by
+  have : IsNoetherianRing (TauCeti.analyticGerms ℝ (0 : Fin m ⊕ Fin k → ℝ)) :=
+    isNoetherianRing_analyticGerms_real_pi (Fin m ⊕ Fin k)
+  let e : (Fin m ⊕ Fin k → ℝ) ≃L[ℝ] ((Fin m → ℝ) × (Fin k → ℝ)) :=
+    { toFun := fun f ↦ (fun i ↦ f (Sum.inl i), fun j ↦ f (Sum.inr j))
+      invFun := fun p ↦ Sum.elim p.1 p.2
+      left_inv := fun f ↦ by ext x; cases x <;> rfl
+      right_inv := fun p ↦ Prod.ext rfl rfl
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      continuous_toFun := by fun_prop
+      continuous_invFun := by
+        refine continuous_pi fun x ↦ ?_
+        cases x with
+        | inl i => exact (continuous_apply i).comp continuous_fst
+        | inr j => exact (continuous_apply j).comp continuous_snd }
+  have he0 : e 0 = (0, 0) := map_zero e
+  let req :
+      TauCeti.analyticGerms ℝ ((0 : Fin m → ℝ), (0 : Fin k → ℝ)) ≃+*
+        TauCeti.analyticGerms ℝ (0 : Fin m ⊕ Fin k → ℝ) :=
+    TauCeti.analyticGerms.equivOfInverse e e.symm (e.analyticAt 0) (e.symm.analyticAt (0, 0)) he0
+      (Eventually.of_forall fun f ↦ e.symm_apply_apply f)
+      (Eventually.of_forall fun p ↦ e.apply_symm_apply p)
+  exact isNoetherianRing_of_ringEquiv _ req.symm
+
+end GermRingHelpers
+
+attribute [local instance] isNoetherianRing_analyticGerms_real_pi
+  isNoetherianRing_analyticGerms_prodFin
 
 /-! ### Section 4: Parametric Hadamard Factorization and Multivariable Fiber Taylor Expansion -/
 
@@ -234,8 +501,8 @@ private lemma fiberIdeal_le_maximalIdeal (m k : ℕ) :
         (TauCeti.analyticGerms ℝ ((0 : Fin m → ℝ), (0 : Fin k → ℝ))) := by
   rw [fiberIdeal, Ideal.span_le]
   rintro _ ⟨j, rfl⟩
-  rw [SetLike.mem_coe, dmmMem_maxIdeal_iff, fiberCoordGerm,
-    dmmGermEval_ofAnalyticAt]
+  rw [SetLike.mem_coe, TauCeti.analyticGerms.mem_maximalIdeal_iff, fiberCoordGerm,
+    TauCeti.analyticGerms.eval_ofAnalyticAt]
   rfl
 
 /-- Continuous linear equivalence splitting `(Fin m → ℝ) × (Fin (k + 1) → ℝ)` into
@@ -488,12 +755,12 @@ private lemma mem_maximalIdeal_pow_ray_divisible {k N : ℕ} (v : Fin k → ℝ)
     rw [Ideal.map_le_iff_le_comap]
     intro ψ hψ
     rw [Ideal.mem_comap]
-    have hval : dmmGermEval (0 : ℝ) (pb ψ) = 0 := by
-      rw [analyticGermEval_pullback]
-      exact dmmMem_maxIdeal_iff.1 hψ
+    have hval : TauCeti.analyticGerms.eval (0 : ℝ) (pb ψ) = 0 := by
+      rw [TauCeti.analyticGerms.eval_pullback]
+      exact TauCeti.analyticGerms.mem_maximalIdeal_iff.1 hψ
     obtain ⟨f, hf, hpb⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt (pb ψ)
     rw [← hpb] at hval ⊢
-    simp only [dmmGermEval_ofAnalyticAt] at hval
+    simp only [TauCeti.analyticGerms.eval_ofAnalyticAt] at hval
     obtain ⟨G, hG, -, hsub⟩ := hf.exists_analyticAt_eventually_sub_eq
     have hg : AnalyticAt ℝ (fun t : ℝ ↦ G t 1) 0 :=
       ((ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).analyticAt (G 0)).comp hG
@@ -669,9 +936,7 @@ private lemma poly_coeffs_zero_of_mem_maximalIdeal_pow {k N : ℕ} (c : (Fin k �
     rw [Finset.sum_eq_single α]
     · simp [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
     · intro β _ hβα
-      have hne : Finsupp.equivFunOnFinite.symm β ≠ Finsupp.equivFunOnFinite.symm α :=
-        fun h ↦ hβα (Finsupp.equivFunOnFinite.symm.injective h)
-      simp [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial, hne]
+      simp [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial, hβα.symm]
     · intro h; exact (h hαS).elim
   rwa [hpick] at hcoeff
 
@@ -751,7 +1016,7 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
         (t : TauCeti.analyticGerms ℝ (0 : Fin m → ℝ)) ∈ Ideal.span (Set.range a) := by
       change (t : TauCeti.analyticGerms ℝ (0 : Fin m → ℝ)) ∈ J
       rw [← hTJ]
-      exact Ideal.subset_span t.2
+      exact Ideal.subset_span t.property
     obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 htJ
     refine ⟨c.support, ?_⟩
     rw [← hc, Finsupp.sum]
@@ -771,12 +1036,12 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
   -- Enumerate `B` injectively by `β : Fin s → (Fin k → ℕ)`.
   let s : ℕ := B.card
   let eB : Fin s ≃ B := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
-  let β : Fin s → (Fin k → ℕ) := fun l ↦ (eB l).1
+  let β : Fin s → (Fin k → ℕ) := fun l ↦ (eB l).val
   have hβ_inj : Function.Injective β := fun l₁ l₂ h ↦ eB.injective (Subtype.ext h)
   have hβ_range : Set.range β = (B : Set (Fin k → ℕ)) := by
     ext α
     constructor
-    · rintro ⟨l, rfl⟩; exact (eB l).2
+    · rintro ⟨l, rfl⟩; exact (eB l).property
     · intro hα; exact ⟨eB.symm ⟨α, hα⟩, by simp [β]⟩
   have hJspan : J = Ideal.span (Set.range fun l : Fin s ↦ a (β l)) := by
     rw [hJB, ← hβ_range, ← Set.range_comp']
@@ -895,7 +1160,7 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
         ∑ α ∈ B, basePullback m k (a α) * fiberMonomial m k α =
           ∑ l : Fin s, basePullback m k (a (β l)) * fiberMonomial m k (β l) := by
       symm
-      refine Finset.sum_bij (fun l _ ↦ β l) (fun l _ ↦ (eB l).2)
+      refine Finset.sum_bij (fun l _ ↦ β l) (fun l _ ↦ (eB l).property)
         (fun l₁ _ l₂ _ h ↦ hβ_inj h)
         (fun α hα ↦ ⟨eB.symm ⟨α, hα⟩, Finset.mem_univ _, by simp [β]⟩)
         (fun _ _ ↦ rfl)
@@ -952,19 +1217,21 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
       TauCeti.analyticGerms.pullback sliceMap hslice_an rfl
     have hpbSlice_const (ψ : TauCeti.analyticGerms ℝ (0 : Fin m → ℝ)) :
         pbSlice (basePullback m k ψ) =
-          TauCeti.analyticGerms.ofAnalyticAt (fun _ : Fin k → ℝ ↦ dmmGermEval 0 ψ)
+          TauCeti.analyticGerms.ofAnalyticAt
+            (fun _ : Fin k → ℝ ↦ TauCeti.analyticGerms.eval 0 ψ)
             analyticAt_const := by
       obtain ⟨g, hg, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt ψ
       simp only [pbSlice, basePullback, TauCeti.analyticGerms.pullback_ofAnalyticAt,
-        dmmGermEval_ofAnalyticAt]
+        TauCeti.analyticGerms.eval_ofAnalyticAt]
       exact TauCeti.analyticGerms.ofAnalyticAt_congr (Eventually.of_forall fun _ ↦ rfl)
     have hpbSlice_ideal :
         Ideal.map pbSlice (fiberIdeal m k) ≤
           IsLocalRing.maximalIdeal (TauCeti.analyticGerms ℝ (0 : Fin k → ℝ)) := by
       rw [fiberIdeal, Ideal.map_span, Ideal.span_le]
       rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      rw [SetLike.mem_coe, dmmMem_maxIdeal_iff, analyticGermEval_pullback,
-        fiberCoordGerm, dmmGermEval_ofAnalyticAt]
+      rw [SetLike.mem_coe, TauCeti.analyticGerms.mem_maximalIdeal_iff,
+        TauCeti.analyticGerms.eval_pullback, fiberCoordGerm,
+        TauCeti.analyticGerms.eval_ofAnalyticAt]
       rfl
     have hpbSlice_pow {ψ} (hψ : ψ ∈ (fiberIdeal m k) ^ (D₀ + 1)) :
         pbSlice ψ ∈ (IsLocalRing.maximalIdeal (TauCeti.analyticGerms ℝ (0 : Fin k → ℝ))) ^
@@ -976,7 +1243,7 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
     -- Define the real polynomial coefficients of degree ≤ D₀ in `∑ l, z l * u_germ l (0, y)`.
     let coeff : (Fin k → ℕ) → ℝ := fun α ↦
       if h : α ∈ B then z (eB.symm ⟨α, h⟩)
-      else if α ∈ S_rest then ∑ l : Fin s, z l * dmmGermEval 0 (c α l)
+      else if α ∈ S_rest then ∑ l : Fin s, z l * TauCeti.analyticGerms.eval 0 (c α l)
       else 0
     have hproj (j : Fin k) : AnalyticAt ℝ (fun y : Fin k → ℝ ↦ y j) 0 :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ ℝ) j).analyticAt 0
@@ -1036,11 +1303,11 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
             ∑ α ∈ B,
               TauCeti.analyticGerms.ofAnalyticAt (fun _ ↦ coeff α) analyticAt_const *
                 pbSlice (fiberMonomial m k α) := by
-        refine Finset.sum_bij (fun l _ ↦ β l) (fun l _ ↦ (eB l).2)
+        refine Finset.sum_bij (fun l _ ↦ β l) (fun l _ ↦ (eB l).property)
           (fun l₁ _ l₂ _ h ↦ hβ_inj h)
           (fun α hα ↦ ⟨eB.symm ⟨α, hα⟩, Finset.mem_univ _, by simp [β]⟩)
           fun l _ ↦ ?_
-        have hmemB : β l ∈ B := (eB l).2
+        have hmemB : β l ∈ B := (eB l).property
         have hcoeff_eq : coeff (β l) = z l := by
           simp only [coeff, hmemB, ↓reduceDIte]
           have hsub : (⟨β l, hmemB⟩ : B) = eB l := Subtype.ext rfl
@@ -1057,13 +1324,15 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
         rw [← Finset.sum_mul]
         congr 1
         have hnotB : α ∉ B := (Finset.mem_sdiff.1 hα).2
-        have hcoeff_eq : coeff α = ∑ l : Fin s, z l * dmmGermEval 0 (c α l) := by
+        have hcoeff_eq :
+            coeff α = ∑ l : Fin s, z l * TauCeti.analyticGerms.eval 0 (c α l) := by
           simp [coeff, hnotB, hα]
         rw [hcoeff_eq]
         have hmul_eq (l : Fin s) :
             zGerm l * pbSlice (basePullback m k (c α l)) =
               TauCeti.analyticGerms.ofAnalyticAt
-                (fun _ : Fin k → ℝ ↦ z l * dmmGermEval 0 (c α l)) analyticAt_const := by
+                (fun _ : Fin k → ℝ ↦ z l * TauCeti.analyticGerms.eval 0 (c α l))
+                analyticAt_const := by
           rw [hpbSlice_const, ← TauCeti.analyticGerms.ofAnalyticAt_mul]
           exact TauCeti.analyticGerms.ofAnalyticAt_congr (Eventually.of_forall fun _ ↦ rfl)
         simp_rw [hmul_eq]
@@ -1092,9 +1361,9 @@ private lemma exists_dvd_factorization_zero {m k : ℕ}
       refine Submodule.neg_mem _ (Ideal.sum_mem _ fun l _ ↦ ?_)
       exact Ideal.mul_mem_left _ (zGerm l) (hpbSlice_pow (hr_mem l))
     have hzero_coeff := poly_coeffs_zero_of_mem_maximalIdeal_pow coeff hP_mem
-      (β l₀) (hB_sub (eB l₀).2)
+      (β l₀) (hB_sub (eB l₀).property)
     have hcoeff_l0 : coeff (β l₀) = z l₀ := by
-      have hmemB : β l₀ ∈ B := (eB l₀).2
+      have hmemB : β l₀ ∈ B := (eB l₀).property
       simp only [coeff, hmemB, ↓reduceDIte]
       have hsub : (⟨β l₀, hmemB⟩ : B) = eB l₀ := Subtype.ext rfl
       rw [hsub, Equiv.symm_apply_apply]

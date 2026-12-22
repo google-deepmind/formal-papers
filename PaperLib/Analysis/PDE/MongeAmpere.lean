@@ -254,10 +254,16 @@ theorem isMongeAmpereViscositySolution_add_clm_const_iff {Ω : Set E} {u f : E �
     (ℓ : E →L[ℝ] ℝ) (c : ℝ) :
     IsMongeAmpereViscositySolution Ω (fun x ↦ u x + ℓ x + c) f ↔
       IsMongeAmpereViscositySolution Ω u f :=
-  ⟨fun h ↦ ⟨(isMongeAmpereViscositySubsolution_add_clm_const_iff ℓ c).1 h.1,
-    (isMongeAmpereViscositySupersolution_add_clm_const_iff ℓ c).1 h.2⟩,
-   fun h ↦ ⟨(isMongeAmpereViscositySubsolution_add_clm_const_iff ℓ c).2 h.1,
-    (isMongeAmpereViscositySupersolution_add_clm_const_iff ℓ c).2 h.2⟩⟩
+  ⟨fun h ↦
+    ⟨(isMongeAmpereViscositySubsolution_add_clm_const_iff ℓ c).1
+    h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_add_clm_const_iff ℓ c).1
+      h.toIsMongeAmpereViscositySupersolution⟩,
+   fun h ↦
+     ⟨(isMongeAmpereViscositySubsolution_add_clm_const_iff ℓ c).2
+     h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_add_clm_const_iff ℓ c).2
+      h.toIsMongeAmpereViscositySupersolution⟩⟩
 
 private lemma fderiv_gradient_comp_add (a : E) (φ : E → ℝ) (y₀ : E) :
     fderiv ℝ (∇ fun x ↦ φ (x + a)) (y₀ - a) = fderiv ℝ (∇ φ) y₀ := by
@@ -314,10 +320,12 @@ theorem isMongeAmpereViscositySupersolution_comp_add_iff {Ω : Set E} {u f : E �
 theorem isMongeAmpereViscositySolution_comp_add_iff {Ω : Set E} {u f : E → ℝ} (a : E) :
     IsMongeAmpereViscositySolution {x | x + a ∈ Ω} (fun x ↦ u (x + a))
       (fun x ↦ f (x + a)) ↔ IsMongeAmpereViscositySolution Ω u f :=
-  ⟨fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_add_iff a).1 h.1,
-    (isMongeAmpereViscositySupersolution_comp_add_iff a).1 h.2⟩,
-   fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_add_iff a).2 h.1,
-    (isMongeAmpereViscositySupersolution_comp_add_iff a).2 h.2⟩⟩
+  ⟨fun h ↦
+    ⟨(isMongeAmpereViscositySubsolution_comp_add_iff a).1 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_add_iff a).1 h.toIsMongeAmpereViscositySupersolution⟩,
+   fun h ↦
+     ⟨(isMongeAmpereViscositySubsolution_comp_add_iff a).2 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_add_iff a).2 h.toIsMongeAmpereViscositySupersolution⟩⟩
 
 private lemma det_fderiv_gradient_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (φ : E → ℝ) (y₀ : E) :
     (fderiv ℝ (∇ fun x ↦ φ (U x)) (U.symm y₀)).det = (fderiv ℝ (∇ φ) y₀).det := by
@@ -382,10 +390,16 @@ theorem isMongeAmpereViscositySolution_comp_linearIsometryEquiv_iff
     {Ω : Set E} {u f : E → ℝ} (U : E ≃ₗᵢ[ℝ] E) :
     IsMongeAmpereViscositySolution (U ⁻¹' Ω) (u ∘ U) (f ∘ U) ↔
       IsMongeAmpereViscositySolution Ω u f :=
-  ⟨fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_linearIsometryEquiv_iff U).1 h.1,
-    (isMongeAmpereViscositySupersolution_comp_linearIsometryEquiv_iff U).1 h.2⟩,
-   fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_linearIsometryEquiv_iff U).2 h.1,
-    (isMongeAmpereViscositySupersolution_comp_linearIsometryEquiv_iff U).2 h.2⟩⟩
+  ⟨fun h ↦
+    ⟨(isMongeAmpereViscositySubsolution_comp_linearIsometryEquiv_iff U).1
+    h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_linearIsometryEquiv_iff U).1
+      h.toIsMongeAmpereViscositySupersolution⟩,
+   fun h ↦
+     ⟨(isMongeAmpereViscositySubsolution_comp_linearIsometryEquiv_iff U).2
+     h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_linearIsometryEquiv_iff U).2
+      h.toIsMongeAmpereViscositySupersolution⟩⟩
 
 end HilbertSymmetries
 
@@ -462,10 +476,14 @@ theorem isMongeAmpereViscositySolution_const_mul_iff {Ω : Set E} {u f : E → �
     (hα : 0 < α) :
     IsMongeAmpereViscositySolution Ω (fun x ↦ α * u x)
       (fun x ↦ α ^ finrank ℝ E * f x) ↔ IsMongeAmpereViscositySolution Ω u f :=
-  ⟨fun h ↦ ⟨(isMongeAmpereViscositySubsolution_const_mul_iff hα).1 h.1,
-    (isMongeAmpereViscositySupersolution_const_mul_iff hα).1 h.2⟩,
-   fun h ↦ ⟨(isMongeAmpereViscositySubsolution_const_mul_iff hα).2 h.1,
-    (isMongeAmpereViscositySupersolution_const_mul_iff hα).2 h.2⟩⟩
+  ⟨fun h ↦
+    ⟨(isMongeAmpereViscositySubsolution_const_mul_iff hα).1 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_const_mul_iff hα).1
+      h.toIsMongeAmpereViscositySupersolution⟩,
+   fun h ↦
+     ⟨(isMongeAmpereViscositySubsolution_const_mul_iff hα).2 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_const_mul_iff hα).2
+      h.toIsMongeAmpereViscositySupersolution⟩⟩
 
 private lemma det_fderiv_gradient_comp_smul {r : ℝ} (hr : r ≠ 0) (φ : E → ℝ) (y₀ : E) :
     (fderiv ℝ (∇ fun x ↦ φ (r • x)) (r⁻¹ • y₀)).det =
@@ -550,10 +568,14 @@ theorem isMongeAmpereViscositySolution_comp_smul_iff {Ω : Set E} {u f : E → �
     IsMongeAmpereViscositySolution {x | r • x ∈ Ω} (fun x ↦ u (r • x))
       (fun x ↦ r ^ (2 * finrank ℝ E) * f (r • x)) ↔
       IsMongeAmpereViscositySolution Ω u f :=
-  ⟨fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_smul_iff hr).1 h.1,
-    (isMongeAmpereViscositySupersolution_comp_smul_iff hr).1 h.2⟩,
-   fun h ↦ ⟨(isMongeAmpereViscositySubsolution_comp_smul_iff hr).2 h.1,
-    (isMongeAmpereViscositySupersolution_comp_smul_iff hr).2 h.2⟩⟩
+  ⟨fun h ↦
+    ⟨(isMongeAmpereViscositySubsolution_comp_smul_iff hr).1 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_smul_iff hr).1
+      h.toIsMongeAmpereViscositySupersolution⟩,
+   fun h ↦
+     ⟨(isMongeAmpereViscositySubsolution_comp_smul_iff hr).2 h.toIsMongeAmpereViscositySubsolution,
+    (isMongeAmpereViscositySupersolution_comp_smul_iff hr).2
+      h.toIsMongeAmpereViscositySupersolution⟩⟩
 
 end FiniteDimensionalSymmetries
 

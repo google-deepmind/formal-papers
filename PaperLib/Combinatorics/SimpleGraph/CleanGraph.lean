@@ -58,6 +58,11 @@ unital ring $R$ (Habibi--Yetkin Çelikel--Abdioğlu, 2021):
 * `SimpleGraph.connected_cleanGraphTwo_zmod_two`, `SimpleGraph.diam_cleanGraphTwo_zmod_two`,
   `SimpleGraph.not_connected_cleanGraphTwo_zmod_three`,
   `SimpleGraph.connected_cleanGraphTwo_zmod_six`, `SimpleGraph.diam_cleanGraphTwo_zmod_six`.
+
+## References
+
+* Randhir Singh, S. C. Patekar, *On the Clean Graph of a Ring*, arXiv:2412.10491 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,7 @@ where `e : R` is idempotent (`IsIdempotentElem e`) and `u : Rˣ` is a unit, and 
 vertices `(e, u) ≠ (f, v)` are adjacent iff `e * f = 0 ∧ f * e = 0` or `u * v = 1`. -/
 @[expose] def cleanGraph (R : Type*) [Ring R] :
     SimpleGraph ({e : R // IsIdempotentElem e} × Rˣ) where
-  Adj x y := x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1)
+  Adj x y := x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦
     ⟨hne.symm, h.imp (fun ⟨h1, h2⟩ ↦ ⟨h2, h1⟩) (fun hu ↦ mul_eq_one_comm.mp hu)⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -81,21 +86,22 @@ vertices `(e, u) ≠ (f, v)` are adjacent iff `e * f = 0 ∧ f * e = 0` or `u * 
 /-- Definitional expansion of `SimpleGraph.cleanGraph`. -/
 theorem cleanGraph_def (R : Type*) [Ring R] (x y : {e : R // IsIdempotentElem e} × Rˣ) :
     (cleanGraph R).Adj x y =
-      (x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1)) :=
+      (x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1)) :=
   rfl
 
 /-- Logical characterization of adjacency in `SimpleGraph.cleanGraph R`. -/
 @[simp, grind =]
 theorem cleanGraph_adj {R : Type*} [Ring R] {x y : {e : R // IsIdempotentElem e} × Rˣ} :
     (cleanGraph R).Adj x y ↔
-      x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1) :=
+      x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1) :=
   Iff.rfl
 
 /-- Two-sided unit characterization of adjacency in `SimpleGraph.cleanGraph R`. -/
 theorem cleanGraph_adj_iff_mul_units {R : Type*} [Ring R]
     {x y : {e : R // IsIdempotentElem e} × Rˣ} :
     (cleanGraph R).Adj x y ↔
-      x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ (x.2 * y.2 = 1 ∧ y.2 * x.2 = 1)) := by
+      x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ (x.2 * y.2 = 1 ∧
+        y.2 * x.2 = 1)) := by
   rw [cleanGraph_adj]
   exact and_congr_right fun _ ↦ or_congr_right
     ⟨fun h ↦ ⟨h, mul_eq_one_comm.mp h⟩, fun h ↦ h.1⟩
@@ -103,15 +109,16 @@ theorem cleanGraph_adj_iff_mul_units {R : Type*} [Ring R]
 /-- Simplified adjacency characterization in `SimpleGraph.cleanGraph R` for commutative rings. -/
 theorem cleanGraph_adj_iff_comm {R : Type*} [CommRing R]
     {x y : {e : R // IsIdempotentElem e} × Rˣ} :
-    (cleanGraph R).Adj x y ↔ x ≠ y ∧ (x.1.1 * y.1.1 = 0 ∨ x.2 * y.2 = 1) := by
+    (cleanGraph R).Adj x y ↔ x ≠ y ∧ (x.1.val * y.1.val = 0 ∨ x.2 * y.2 = 1) := by
   rw [cleanGraph_adj]
-  exact and_congr_right fun _ ↦ or_congr_left ⟨fun h ↦ h.1, fun h ↦ ⟨h, mul_comm y.1.1 x.1.1 ▸ h⟩⟩
+  exact and_congr_right fun _ ↦ or_congr_left ⟨fun h ↦ h.1, fun h ↦ ⟨h,
+    mul_comm y.1.val x.1.val ▸ h⟩⟩
 
 /-- Adjacency in `SimpleGraph.cleanGraph R` is decidable when equality on `R` is decidable. -/
 instance instDecidableRelCleanGraphAdj (R : Type*) [Ring R] [DecidableEq R] :
     DecidableRel (cleanGraph R).Adj :=
   fun x y ↦ decidable_of_iff
-    (x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1))
+    (x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1))
     cleanGraph_adj.symm
 
 /-- For any subsingleton ring `R`, `SimpleGraph.cleanGraph R` is edgeless (`⊥`). -/
@@ -123,13 +130,13 @@ theorem cleanGraph_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] : clean
 /-- A ring isomorphism `e : R ≃+* S` induces a graph isomorphism `cleanGraph R ≃g cleanGraph S`. -/
 @[expose] def cleanGraphIsoOfRingEquiv {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
     cleanGraph R ≃g cleanGraph S where
-  toFun x := (⟨e x.1.1, x.1.2.map e⟩, Units.map e.toMonoidHom x.2)
-  invFun y := (⟨e.symm y.1.1, y.1.2.map e.symm⟩, Units.map e.symm.toMonoidHom y.2)
+  toFun x := (⟨e x.1.val, x.1.property.map e⟩, Units.map e.toMonoidHom x.2)
+  invFun y := (⟨e.symm y.1.val, y.1.property.map e.symm⟩, Units.map e.symm.toMonoidHom y.2)
   left_inv x := by ext <;> simp
   right_inv y := by ext <;> simp
   map_rel_iff' {x y} := by
     let φ : {a : R // IsIdempotentElem a} × Rˣ → {b : S // IsIdempotentElem b} × Sˣ :=
-      fun p ↦ (⟨e p.1.1, p.1.2.map e⟩, Units.map e.toMonoidHom p.2)
+      fun p ↦ (⟨e p.1.val, p.1.property.map e⟩, Units.map e.toMonoidHom p.2)
     change (cleanGraph S).Adj (φ x) (φ y) ↔ (cleanGraph R).Adj x y
     rw [cleanGraph_adj, cleanGraph_adj]
     refine and_congr ?_ (or_congr ?_ ?_)
@@ -137,7 +144,7 @@ theorem cleanGraph_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] : clean
       · exact fun hne hxy ↦ hne (congrArg φ hxy)
       · intro hne hxy
         apply hne
-        refine Prod.ext (Subtype.ext (e.injective (congrArg (fun p ↦ p.1.1) hxy))) ?_
+        refine Prod.ext (Subtype.ext (e.injective (congrArg (fun p ↦ p.1.val) hxy))) ?_
         exact Units.ext (e.injective (congrArg (fun p ↦ (p.2 : S)) hxy))
     · simp [φ, ← map_mul]
     · constructor
@@ -152,7 +159,7 @@ theorem cleanGraph_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] : clean
 @[simp]
 theorem cleanGraphIsoOfRingEquiv_apply {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
     (x : {e : R // IsIdempotentElem e} × Rˣ) :
-    cleanGraphIsoOfRingEquiv e x = (⟨e x.1.1, x.1.2.map e⟩, Units.map e.toMonoidHom x.2) :=
+    cleanGraphIsoOfRingEquiv e x = (⟨e x.1.val, x.1.property.map e⟩, Units.map e.toMonoidHom x.2) :=
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.cleanGraphIsoOfRingEquiv`. -/
@@ -160,14 +167,14 @@ theorem cleanGraphIsoOfRingEquiv_apply {R S : Type*} [Ring R] [Ring S] (e : R �
 theorem cleanGraphIsoOfRingEquiv_symm_apply {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
     (y : {e : S // IsIdempotentElem e} × Sˣ) :
     (cleanGraphIsoOfRingEquiv e).symm y =
-      (⟨e.symm y.1.1, y.1.2.map e.symm⟩, Units.map e.symm.toMonoidHom y.2) :=
+      (⟨e.symm y.1.val, y.1.property.map e.symm⟩, Units.map e.symm.toMonoidHom y.2) :=
   rfl
 
 /-- The **nonzero-idempotent clean graph** $Cl_2(R)$ of an associative unital ring $R$: the induced
 subgraph of `cleanGraph R` on vertices `(e, u)` with `e ≠ 0`. -/
 @[expose] def cleanGraphTwo (R : Type*) [Ring R] :
     SimpleGraph ({e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ) where
-  Adj x y := x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1)
+  Adj x y := x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦
     ⟨hne.symm, h.imp (fun ⟨h1, h2⟩ ↦ ⟨h2, h1⟩) (fun hu ↦ mul_eq_one_comm.mp hu)⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -176,7 +183,7 @@ subgraph of `cleanGraph R` on vertices `(e, u)` with `e ≠ 0`. -/
 theorem cleanGraphTwo_def (R : Type*) [Ring R]
     (x y : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ) :
     (cleanGraphTwo R).Adj x y =
-      (x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1)) :=
+      (x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1)) :=
   rfl
 
 /-- Logical characterization of adjacency in `SimpleGraph.cleanGraphTwo R`. -/
@@ -184,14 +191,15 @@ theorem cleanGraphTwo_def (R : Type*) [Ring R]
 theorem cleanGraphTwo_adj {R : Type*} [Ring R]
     {x y : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ} :
     (cleanGraphTwo R).Adj x y ↔
-      x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1) :=
+      x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1) :=
   Iff.rfl
 
 /-- Two-sided unit characterization of adjacency in `SimpleGraph.cleanGraphTwo R`. -/
 theorem cleanGraphTwo_adj_iff_mul_units {R : Type*} [Ring R]
     {x y : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ} :
     (cleanGraphTwo R).Adj x y ↔
-      x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ (x.2 * y.2 = 1 ∧ y.2 * x.2 = 1)) := by
+      x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ (x.2 * y.2 = 1 ∧
+        y.2 * x.2 = 1)) := by
   rw [cleanGraphTwo_adj]
   exact and_congr_right fun _ ↦ or_congr_right
     ⟨fun h ↦ ⟨h, mul_eq_one_comm.mp h⟩, fun h ↦ h.1⟩
@@ -199,29 +207,30 @@ theorem cleanGraphTwo_adj_iff_mul_units {R : Type*} [Ring R]
 /-- Simplified adjacency characterization in `SimpleGraph.cleanGraphTwo R` for commutative rings. -/
 theorem cleanGraphTwo_adj_iff_comm {R : Type*} [CommRing R]
     {x y : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ} :
-    (cleanGraphTwo R).Adj x y ↔ x ≠ y ∧ (x.1.1 * y.1.1 = 0 ∨ x.2 * y.2 = 1) := by
+    (cleanGraphTwo R).Adj x y ↔ x ≠ y ∧ (x.1.val * y.1.val = 0 ∨ x.2 * y.2 = 1) := by
   rw [cleanGraphTwo_adj]
-  exact and_congr_right fun _ ↦ or_congr_left ⟨fun h ↦ h.1, fun h ↦ ⟨h, mul_comm y.1.1 x.1.1 ▸ h⟩⟩
+  exact and_congr_right fun _ ↦ or_congr_left ⟨fun h ↦ h.1, fun h ↦ ⟨h,
+    mul_comm y.1.val x.1.val ▸ h⟩⟩
 
 /-- Adjacency in `SimpleGraph.cleanGraphTwo R` is decidable when equality on `R` is decidable. -/
 instance instDecidableRelCleanGraphTwoAdj (R : Type*) [Ring R] [DecidableEq R] :
     DecidableRel (cleanGraphTwo R).Adj :=
   fun x y ↦ decidable_of_iff
-    (x ≠ y ∧ ((x.1.1 * y.1.1 = 0 ∧ y.1.1 * x.1.1 = 0) ∨ x.2 * y.2 = 1))
+    (x ≠ y ∧ ((x.1.val * y.1.val = 0 ∧ y.1.val * x.1.val = 0) ∨ x.2 * y.2 = 1))
     cleanGraphTwo_adj.symm
 
 /-- Canonical induced subgraph embedding `cleanGraphTwo R ↪g cleanGraph R` realizing $Cl_2(R)$ as
 the subgraph of $Cl(R)$ induced by nonzero idempotents. -/
 @[expose] def cleanGraphTwoEmbedding (R : Type*) [Ring R] : cleanGraphTwo R ↪g cleanGraph R where
-  toFun x := (⟨x.1.1, x.1.2.1⟩, x.2)
+  toFun x := (⟨x.1.val, x.1.property.1⟩, x.2)
   inj' x y h := by
     let φ : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ → {e : R // IsIdempotentElem e} × Rˣ :=
-      fun p ↦ (⟨p.1.1, p.1.2.1⟩, p.2)
+      fun p ↦ (⟨p.1.val, p.1.property.1⟩, p.2)
     change φ x = φ y at h
-    exact Prod.ext (Subtype.ext (congrArg (fun p ↦ p.1.1) h)) (congrArg (fun p ↦ p.2) h)
+    exact Prod.ext (Subtype.ext (congrArg (fun p ↦ p.1.val) h)) (congrArg (fun p ↦ p.2) h)
   map_rel_iff' {x y} := by
     let φ : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ → {e : R // IsIdempotentElem e} × Rˣ :=
-      fun p ↦ (⟨p.1.1, p.1.2.1⟩, p.2)
+      fun p ↦ (⟨p.1.val, p.1.property.1⟩, p.2)
     change (cleanGraph R).Adj (φ x) (φ y) ↔ (cleanGraphTwo R).Adj x y
     rw [cleanGraph_adj, cleanGraphTwo_adj]
     refine and_congr ?_ Iff.rfl
@@ -229,13 +238,13 @@ the subgraph of $Cl(R)$ induced by nonzero idempotents. -/
     · exact fun hne hxy ↦ hne (congrArg φ hxy)
     · intro hne hxy
       apply hne
-      exact Prod.ext (Subtype.ext (congrArg (fun p ↦ p.1.1) hxy)) (congrArg (fun p ↦ p.2) hxy)
+      exact Prod.ext (Subtype.ext (congrArg (fun p ↦ p.1.val) hxy)) (congrArg (fun p ↦ p.2) hxy)
 
 /-- Evaluation of `SimpleGraph.cleanGraphTwoEmbedding`. -/
 @[simp]
 theorem cleanGraphTwoEmbedding_apply (R : Type*) [Ring R]
     (x : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ) :
-    cleanGraphTwoEmbedding R x = (⟨x.1.1, x.1.2.1⟩, x.2) :=
+    cleanGraphTwoEmbedding R x = (⟨x.1.val, x.1.property.1⟩, x.2) :=
   rfl
 
 /-- For any subsingleton ring `R`, `SimpleGraph.cleanGraphTwo R` is edgeless (`⊥`). -/
@@ -248,16 +257,18 @@ theorem cleanGraphTwo_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] :
 /-- A ring isomorphism `e : R ≃+* S` induces `cleanGraphTwo R ≃g cleanGraphTwo S`. -/
 @[expose] def cleanGraphTwoIsoOfRingEquiv {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
     cleanGraphTwo R ≃g cleanGraphTwo S where
-  toFun x := (⟨e x.1.1, x.1.2.1.map e, fun h ↦ x.1.2.2 (e.injective (by simpa using h))⟩,
+  toFun x := (⟨e x.1.val, x.1.property.1.map e,
+    fun h ↦ x.1.property.2 (e.injective (by simpa using h))⟩,
     Units.map e.toMonoidHom x.2)
-  invFun y := (⟨e.symm y.1.1, y.1.2.1.map e.symm,
-    fun h ↦ y.1.2.2 (e.symm.injective (by simpa using h))⟩, Units.map e.symm.toMonoidHom y.2)
+  invFun y := (⟨e.symm y.1.val, y.1.property.1.map e.symm,
+    fun h ↦ y.1.property.2 (e.symm.injective (by simpa using h))⟩, Units.map e.symm.toMonoidHom y.2)
   left_inv x := by ext <;> simp
   right_inv y := by ext <;> simp
   map_rel_iff' {x y} := by
     let φ : {a : R // IsIdempotentElem a ∧ a ≠ 0} × Rˣ →
         {b : S // IsIdempotentElem b ∧ b ≠ 0} × Sˣ :=
-      fun p ↦ (⟨e p.1.1, p.1.2.1.map e, fun h ↦ p.1.2.2 (e.injective (by simpa using h))⟩,
+      fun p ↦ (⟨e p.1.val, p.1.property.1.map e,
+        fun h ↦ p.1.property.2 (e.injective (by simpa using h))⟩,
         Units.map e.toMonoidHom p.2)
     change (cleanGraphTwo S).Adj (φ x) (φ y) ↔ (cleanGraphTwo R).Adj x y
     rw [cleanGraphTwo_adj, cleanGraphTwo_adj]
@@ -266,7 +277,7 @@ theorem cleanGraphTwo_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] :
       · exact fun hne hxy ↦ hne (congrArg φ hxy)
       · intro hne hxy
         apply hne
-        refine Prod.ext (Subtype.ext (e.injective (congrArg (fun p ↦ p.1.1) hxy))) ?_
+        refine Prod.ext (Subtype.ext (e.injective (congrArg (fun p ↦ p.1.val) hxy))) ?_
         exact Units.ext (e.injective (congrArg (fun p ↦ (p.2 : S)) hxy))
     · simp [φ, ← map_mul]
     · constructor
@@ -282,7 +293,7 @@ theorem cleanGraphTwo_of_subsingleton (R : Type*) [Ring R] [Subsingleton R] :
 theorem cleanGraphTwoIsoOfRingEquiv_apply {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
     (x : {e : R // IsIdempotentElem e ∧ e ≠ 0} × Rˣ) :
     cleanGraphTwoIsoOfRingEquiv e x =
-      (⟨e x.1.1, x.1.2.1.map e, fun h ↦ x.1.2.2 (e.injective (by simpa using h))⟩,
+      (⟨e x.1.val, x.1.property.1.map e, fun h ↦ x.1.property.2 (e.injective (by simpa using h))⟩,
         Units.map e.toMonoidHom x.2) :=
   rfl
 
@@ -291,7 +302,8 @@ theorem cleanGraphTwoIsoOfRingEquiv_apply {R S : Type*} [Ring R] [Ring S] (e : R
 theorem cleanGraphTwoIsoOfRingEquiv_symm_apply {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
     (y : {e : S // IsIdempotentElem e ∧ e ≠ 0} × Sˣ) :
     (cleanGraphTwoIsoOfRingEquiv e).symm y =
-      (⟨e.symm y.1.1, y.1.2.1.map e.symm, fun h ↦ y.1.2.2 (e.symm.injective (by simpa using h))⟩,
+      (⟨e.symm y.1.val, y.1.property.1.map e.symm,
+        fun h ↦ y.1.property.2 (e.symm.injective (by simpa using h))⟩,
         Units.map e.symm.toMonoidHom y.2) :=
   rfl
 
@@ -348,24 +360,24 @@ private lemma edist_cleanGraphTwo_le_three_of_nontrivial_idem {R : Type*} [Ring 
       (⟨1 - g, hg.one_sub, idempotent_one_sub_ne_zero hg1⟩, v⁻¹)
     have hadj1 : (cleanGraphTwo R).Adj (⟨e, he, he0⟩, u) z₁ := by
       refine ⟨fun h ↦ hg1 ?_, Or.inr (mul_inv_cancel u)⟩
-      exact he1 ▸ (congrArg (fun p ↦ p.1.1) h).symm
+      exact he1 ▸ (congrArg (fun p ↦ p.1.val) h).symm
     have hadj2 : (cleanGraphTwo R).Adj z₁ z₂ := by
       refine ⟨fun h ↦ idempotent_ne_one_sub hg hg1 ?_, Or.inl ?_⟩
-      · exact congrArg (fun p ↦ p.1.1) h
+      · exact congrArg (fun p ↦ p.1.val) h
       · exact ⟨idempotent_mul_one_sub hg, hg.one_sub_mul_self⟩
     have hadj3 : (cleanGraphTwo R).Adj z₂ (⟨f, hf, hf0⟩, v) := by
       refine ⟨fun h ↦ idempotent_one_sub_ne_one hg0 ?_, Or.inr (inv_mul_cancel v)⟩
-      exact (congrArg (fun p ↦ p.1.1) h).trans hf1
+      exact (congrArg (fun p ↦ p.1.val) h).trans hf1
     exact (edist_le (Walk.cons hadj1 (Walk.cons hadj2 (Walk.cons hadj3 .nil)))).trans
       (by simp)
   · let z : {a : R // IsIdempotentElem a ∧ a ≠ 0} × Rˣ :=
       (⟨1 - f, hf.one_sub, idempotent_one_sub_ne_zero hf1⟩, u⁻¹)
     have hadj1 : (cleanGraphTwo R).Adj (⟨e, he, he0⟩, u) z := by
       refine ⟨fun h ↦ idempotent_one_sub_ne_one hf0 ?_, Or.inr (mul_inv_cancel u)⟩
-      exact (congrArg (fun p ↦ p.1.1) h).symm.trans he1
+      exact (congrArg (fun p ↦ p.1.val) h).symm.trans he1
     have hadj2 : (cleanGraphTwo R).Adj z (⟨f, hf, hf0⟩, v) := by
       refine ⟨fun h ↦ idempotent_ne_one_sub hf hf1 ?_, Or.inl ?_⟩
-      · exact (congrArg (fun p ↦ p.1.1) h).symm
+      · exact (congrArg (fun p ↦ p.1.val) h).symm
       · exact ⟨hf.one_sub_mul_self, idempotent_mul_one_sub hf⟩
     exact (edist_le (Walk.cons hadj1 (Walk.cons hadj2 .nil))).trans <| by
       simp only [Walk.length_cons, Walk.length_nil]
@@ -374,11 +386,11 @@ private lemma edist_cleanGraphTwo_le_three_of_nontrivial_idem {R : Type*} [Ring 
       (⟨1 - e, he.one_sub, idempotent_one_sub_ne_zero he1⟩, v⁻¹)
     have hadj1 : (cleanGraphTwo R).Adj (⟨e, he, he0⟩, u) z := by
       refine ⟨fun h ↦ idempotent_ne_one_sub he he1 ?_, Or.inl ?_⟩
-      · exact congrArg (fun p ↦ p.1.1) h
+      · exact congrArg (fun p ↦ p.1.val) h
       · exact ⟨idempotent_mul_one_sub he, he.one_sub_mul_self⟩
     have hadj2 : (cleanGraphTwo R).Adj z (⟨f, hf, hf0⟩, v) := by
       refine ⟨fun h ↦ idempotent_one_sub_ne_one he0 ?_, Or.inr (inv_mul_cancel v)⟩
-      exact (congrArg (fun p ↦ p.1.1) h).trans hf1
+      exact (congrArg (fun p ↦ p.1.val) h).trans hf1
     exact (edist_le (Walk.cons hadj1 (Walk.cons hadj2 .nil))).trans <| by
       simp only [Walk.length_cons, Walk.length_nil]
       decide
@@ -386,11 +398,11 @@ private lemma edist_cleanGraphTwo_le_three_of_nontrivial_idem {R : Type*} [Ring 
       (⟨1 - e, he.one_sub, idempotent_one_sub_ne_zero he1⟩, v⁻¹)
     have hadj1 : (cleanGraphTwo R).Adj (⟨e, he, he0⟩, u) z := by
       refine ⟨fun h ↦ idempotent_ne_one_sub he he1 ?_, Or.inl ?_⟩
-      · exact congrArg (fun p ↦ p.1.1) h
+      · exact congrArg (fun p ↦ p.1.val) h
       · exact ⟨idempotent_mul_one_sub he, he.one_sub_mul_self⟩
     have hadj2 : (cleanGraphTwo R).Adj z (⟨f, hf, hf0⟩, v) := by
       refine ⟨fun h ↦ hadj ?_, Or.inr (inv_mul_cancel v)⟩
-      have h1e : 1 - e = f := congrArg (fun p ↦ p.1.1) h
+      have h1e : 1 - e = f := congrArg (fun p ↦ p.1.val) h
       refine ⟨hxy, Or.inl ⟨?_, ?_⟩⟩
       · exact (congrArg (e * ·) h1e.symm).trans (idempotent_mul_one_sub he)
       · exact (congrArg (· * e) h1e.symm).trans he.one_sub_mul_self
@@ -438,13 +450,13 @@ theorem not_connected_cleanGraphTwo_of_forall_idempotent_eq_zero_or_one {R : Typ
   have hvne : v₀ ≠ v₁ := fun h ↦ hu1 (congrArg Prod.snd h).symm
   obtain ⟨b, hadj⟩ := exists_adj_of_reachable_ne hvne (hconn v₀ v₁)
   rcases hadj with ⟨hne, ⟨h0, _⟩ | hunit⟩
-  · have hb1 : b.1.1 = 1 := (hno b.1.1 b.1.2.1).resolve_left b.1.2.2
-    rw [show v₀.1.1 = 1 from rfl, hb1, mul_one] at h0
+  · have hb1 : b.1.val = 1 := (hno b.1.val b.1.property.1).resolve_left b.1.property.2
+    rw [show v₀.1.val = 1 from rfl, hb1, mul_one] at h0
     exact one_ne_zero h0
   · rw [show v₀.2 = 1 from rfl, one_mul] at hunit
     apply hne
     ext1
-    · exact Subtype.ext ((hno b.1.1 b.1.2.1).resolve_left b.1.2.2).symm
+    · exact Subtype.ext ((hno b.1.val b.1.property.1).resolve_left b.1.property.2).symm
     · exact hunit.symm
 
 /-- **Exact connectivity characterization for `cleanGraphTwo R`**: for any nontrivial associative
@@ -571,12 +583,12 @@ theorem diam_cleanGraphTwo_zmod_six : (cleanGraphTwo (ZMod 6)).diam = 3 := by
     · ext z
       simp only [mem_commonNeighbors, cleanGraphTwo_adj, Set.mem_empty_iff_false, iff_false]
       rintro ⟨⟨_, ⟨h01, _⟩ | hw1⟩, ⟨_, ⟨h02, _⟩ | hw2⟩⟩
-      · rw [show u₁.1.1 = 1 from rfl, one_mul] at h01
-        exact z.1.2.2 h01
-      · rw [show u₁.1.1 = 1 from rfl, one_mul] at h01
-        exact z.1.2.2 h01
-      · rw [show u₂.1.1 = 1 from rfl, one_mul] at h02
-        exact z.1.2.2 h02
+      · rw [show u₁.1.val = 1 from rfl, one_mul] at h01
+        exact z.1.property.2 h01
+      · rw [show u₁.1.val = 1 from rfl, one_mul] at h01
+        exact z.1.property.2 h01
+      · rw [show u₂.1.val = 1 from rfl, one_mul] at h02
+        exact z.1.property.2 h02
       · have h1w : (1 : (ZMod 6)ˣ) * z.2 = (-1 : (ZMod 6)ˣ) * z.2 := hw1.trans hw2.symm
         have h1 : (1 : ZMod 6) = -1 := congrArg Units.val (mul_right_cancel h1w)
         exact absurd h1 (by decide)

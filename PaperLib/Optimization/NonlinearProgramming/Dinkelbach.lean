@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.MetricSpace.Lipschitz
 
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.MonotoneConvergence
 
@@ -22,7 +23,7 @@ $f, g$ on $K$, and strictly positive denominator $g > 0$ on $K$):
      pointwise sign/ratio equivalences under $g(x) > 0$.
    - `Optimization.dinkelbachVal`: the parametric master value function
      $F(r) = \inf_{x \in K} (f(x) - r g(x))$, together with `BddBelow`, `IsMinOn`, and general
-     concavity APIs.
+     concavity, antitonicity, difference-bound, Lipschitz, and continuity APIs.
 2. **Compactness, attainment, concavity, difference bounds, and Lipschitz continuity**:
    - `Optimization.exists_isMinOn_dinkelbachObj`, `Optimization.exists_isLeast_dinkelbachObj`,
      `Optimization.isLeast_dinkelbachVal`, `Optimization.bddBelow_image_dinkelbachObj`,
@@ -55,8 +56,7 @@ $f, g$ on $K$, and strictly positive denominator $g > 0$ on $K$):
      `Optimization.exists_isLeast_and_tendsto_of_isDinkelbachSeq`.
 5. **Non-vacuity and hypothesis-sharpness witnesses**:
    - Concrete two-dimensional fractional program and active `IsDinkelbachSeq` trajectory on
-     `Fin 2 → ℝ` (`Optimization.exists_dinkelbach_fin2_witness` and
-     `Optimization.exists_not_isDinkelbachSeq_fin2`).
+     `Fin 2 → ℝ` (`Optimization.exists_not_isDinkelbachSeq_fin2` and a private witness).
    - Sharpness counterexamples showing failure when $K$ is non-compact
      (`Optimization.exists_noncompact_dinkelbach_counterexample`) or when $g$ is permitted to
      vanish at a point of $K$ (`Optimization.exists_zero_denom_dinkelbach_counterexample`).
@@ -66,6 +66,12 @@ $f, g$ on $K$, and strictly positive denominator $g > 0$ on $K$):
 - **Core definitions**: `Optimization.dinkelbachObj`, `Optimization.dinkelbachVal`,
   `Optimization.IsDinkelbachSeq`.
 - **Attainment and value-function regularity**:
+  `Optimization.dinkelbachVal_le_of_le`, `Optimization.antitone_dinkelbachVal_of_bddBelow`,
+  `Optimization.mul_le_dinkelbachVal_sub_of_bddBelow`,
+  `Optimization.dinkelbachVal_sub_le_mul_of_bddBelow`,
+  `Optimization.dinkelbachVal_sub_bounds_of_bddBelow`,
+  `Optimization.lipschitzWith_abs_dinkelbachVal_of_bddBelow`,
+  `Optimization.continuous_dinkelbachVal_of_bddBelow`, `Optimization.dinkelbachStep_sub_mul_le`,
   `Optimization.bddBelow_image_dinkelbachObj`, `Optimization.exists_isMinOn_dinkelbachObj`,
   `Optimization.exists_isLeast_dinkelbachObj`, `Optimization.isLeast_dinkelbachVal`,
   `Optimization.exists_isMinOn_div_of_isCompact`, `Optimization.exists_isLeast_div_of_isCompact`,
@@ -91,10 +97,15 @@ $f, g$ on $K$, and strictly positive denominator $g > 0$ on $K$):
   `Optimization.exists_div_le_of_sInf_le`, `Optimization.exists_div_le_of_ambient_sInf_eq`,
   `Optimization.exists_isLeast_and_tendsto_of_isDinkelbachSeq`,
   `Optimization.antitone_and_tendsto_of_isDinkelbachSeq`.
-- **Witnesses and sharpness counterexamples**: `Optimization.exists_dinkelbach_fin2_witness`,
-  `Optimization.exists_not_isDinkelbachSeq_fin2`,
+- **Witnesses and sharpness counterexamples**: `Optimization.exists_not_isDinkelbachSeq_fin2`,
   `Optimization.exists_noncompact_dinkelbach_counterexample`,
   `Optimization.exists_zero_denom_dinkelbach_counterexample`.
+
+## References
+
+* Sihong Shao, Chuan Yang, Xinyang Ye, *Conductance Estimation in Digraphs: Submodular
+  Transformation, Lovász Extension and Dinkelbach Iteration*, arXiv:2506.23131 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +124,7 @@ variable {X : Type*}
 /-- Dinkelbach's parametric auxiliary objective $F_r(x) = f(x) - r g(x)$ associated with a
 numerator $f : X \to \mathbb{R}$, denominator $g : X \to \mathbb{R}$, and trial ratio parameter
 $r \in \mathbb{R}$. -/
-def dinkelbachObj (f g : X → ℝ) (r : ℝ) (x : X) : ℝ := f x - r * g x
+@[expose] def dinkelbachObj (f g : X → ℝ) (r : ℝ) (x : X) : ℝ := f x - r * g x
 
 theorem dinkelbachObj_def (f g : X → ℝ) (r : ℝ) :
     dinkelbachObj f g r = fun x ↦ f x - r * g x := by rfl
@@ -185,7 +196,7 @@ theorem isMinOn_div_iff_isMinOn_dinkelbachObj {f g : X → ℝ} {K : Set X}
 
 /-- Dinkelbach's parametric master value function
 $F(r) = \inf_{x \in K} (f(x) - r g(x))$ over a feasible set $K \subseteq X$. -/
-noncomputable def dinkelbachVal (f g : X → ℝ) (K : Set X) (r : ℝ) : ℝ :=
+@[expose] noncomputable def dinkelbachVal (f g : X → ℝ) (K : Set X) (r : ℝ) : ℝ :=
   sInf (dinkelbachObj f g r '' K)
 
 theorem dinkelbachVal_def (f g : X → ℝ) (K : Set X) (r : ℝ) :
@@ -251,6 +262,112 @@ theorem concaveOn_dinkelbachVal_of_bddBelow {f g : X → ℝ} {K : Set X}
   rw [dinkelbachObj_affine_comb f g hab r₁ r₂ x]
   exact add_le_add (mul_le_mul_of_nonneg_left (dinkelbachVal_le_of_mem (hbdd r₁) hx) ha)
     (mul_le_mul_of_nonneg_left (dinkelbachVal_le_of_mem (hbdd r₂) hx) hb)
+
+/-- Pointwise antitonicity of `Optimization.dinkelbachVal` when $K$ is nonempty, $g \ge 0$ on $K$,
+and the parametric image at $r_2$ is bounded below. -/
+theorem dinkelbachVal_le_of_le {f g : X → ℝ} {K : Set X} {r₁ r₂ : ℝ}
+    (hKne : K.Nonempty) (hg : ∀ x ∈ K, 0 ≤ g x)
+    (hbdd₂ : BddBelow (dinkelbachObj f g r₂ '' K)) (hr : r₁ ≤ r₂) :
+    dinkelbachVal f g K r₂ ≤ dinkelbachVal f g K r₁ := by
+  rw [le_dinkelbachVal_iff hKne]
+  · intro x hx
+    exact (dinkelbachVal_le_of_mem hbdd₂ hx).trans
+      (sub_le_sub_left (mul_le_mul_of_nonneg_right hr (hg x hx)) _)
+  · obtain ⟨c, hc⟩ := hbdd₂
+    refine ⟨c, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact (hc ⟨x, hx, rfl⟩).trans (sub_le_sub_left (mul_le_mul_of_nonneg_right hr (hg x hx)) _)
+
+/-- Antitonicity of `Optimization.dinkelbachVal` on $\mathbb{R}$ when $K$ is nonempty, $g \ge 0$ on
+$K$, and every parametric image is bounded below. -/
+theorem antitone_dinkelbachVal_of_bddBelow {f g : X → ℝ} {K : Set X}
+    (hKne : K.Nonempty) (hg : ∀ x ∈ K, 0 ≤ g x)
+    (hbdd : ∀ r, BddBelow (dinkelbachObj f g r '' K)) :
+    Antitone (dinkelbachVal f g K) :=
+  fun _ r₂ hr ↦ dinkelbachVal_le_of_le hKne hg (hbdd r₂) hr
+
+/-- General lower difference bound $(r_2 - r_1) m \le F(r_1) - F(r_2)$ for $r_1 \le r_2$ when
+$m \le g(x)$ on nonempty $K$ and the parametric images are bounded below. -/
+theorem mul_le_dinkelbachVal_sub_of_bddBelow {f g : X → ℝ} {K : Set X} {m r₁ r₂ : ℝ}
+    (hKne : K.Nonempty) (hm : ∀ x ∈ K, m ≤ g x)
+    (hbdd₁ : BddBelow (dinkelbachObj f g r₁ '' K))
+    (hbdd₂ : BddBelow (dinkelbachObj f g r₂ '' K)) (hr : r₁ ≤ r₂) :
+    (r₂ - r₁) * m ≤ dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ := by
+  have hle : dinkelbachVal f g K r₂ + (r₂ - r₁) * m ≤ dinkelbachVal f g K r₁ := by
+    rw [le_dinkelbachVal_iff hKne hbdd₁]
+    intro x hx
+    have h1 := dinkelbachVal_le_of_mem hbdd₂ hx
+    have h2 : (r₂ - r₁) * m ≤ (r₂ - r₁) * g x :=
+      mul_le_mul_of_nonneg_left (hm x hx) (sub_nonneg.mpr hr)
+    linarith [dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x]
+  linarith
+
+/-- General upper difference bound $F(r_1) - F(r_2) \le (r_2 - r_1) M$ for $r_1 \le r_2$ when
+$g(x) \le M$ on nonempty $K$ and the parametric images are bounded below. -/
+theorem dinkelbachVal_sub_le_mul_of_bddBelow {f g : X → ℝ} {K : Set X} {M r₁ r₂ : ℝ}
+    (hKne : K.Nonempty) (hM : ∀ x ∈ K, g x ≤ M)
+    (hbdd₁ : BddBelow (dinkelbachObj f g r₁ '' K))
+    (hbdd₂ : BddBelow (dinkelbachObj f g r₂ '' K)) (hr : r₁ ≤ r₂) :
+    dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ ≤ (r₂ - r₁) * M := by
+  have hle : dinkelbachVal f g K r₁ - (r₂ - r₁) * M ≤ dinkelbachVal f g K r₂ := by
+    rw [le_dinkelbachVal_iff hKne hbdd₂]
+    intro x hx
+    have h1 := dinkelbachVal_le_of_mem hbdd₁ hx
+    have h2 : (r₂ - r₁) * g x ≤ (r₂ - r₁) * M :=
+      mul_le_mul_of_nonneg_left (hM x hx) (sub_nonneg.mpr hr)
+    linarith [dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x]
+  linarith
+
+/-- General two-sided difference bounds
+$(r_2 - r_1) m \le F(r_1) - F(r_2) \le (r_2 - r_1) M$ for $r_1 \le r_2$ when $m \le g(x) \le M$ on
+nonempty $K$ and the parametric images are bounded below. -/
+theorem dinkelbachVal_sub_bounds_of_bddBelow {f g : X → ℝ} {K : Set X} {m M r₁ r₂ : ℝ}
+    (hKne : K.Nonempty) (hm : ∀ x ∈ K, m ≤ g x) (hM : ∀ x ∈ K, g x ≤ M)
+    (hbdd₁ : BddBelow (dinkelbachObj f g r₁ '' K))
+    (hbdd₂ : BddBelow (dinkelbachObj f g r₂ '' K)) (hr : r₁ ≤ r₂) :
+    (r₂ - r₁) * m ≤ dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ ∧
+      dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ ≤ (r₂ - r₁) * M :=
+  ⟨mul_le_dinkelbachVal_sub_of_bddBelow hKne hm hbdd₁ hbdd₂ hr,
+    dinkelbachVal_sub_le_mul_of_bddBelow hKne hM hbdd₁ hbdd₂ hr⟩
+
+/-- General global Lipschitz continuity of `Optimization.dinkelbachVal` with constant $M$ when
+$|g(x)| \le M$ on nonempty $K$ and every parametric image is bounded below. -/
+theorem lipschitzWith_abs_dinkelbachVal_of_bddBelow {f g : X → ℝ} {K : Set X} {M : ℝ}
+    (hKne : K.Nonempty) (hM : ∀ x ∈ K, |g x| ≤ M)
+    (hbdd : ∀ r, BddBelow (dinkelbachObj f g r '' K)) :
+    LipschitzWith (Real.toNNReal M) (dinkelbachVal f g K) := by
+  refine LipschitzWith.of_le_add_mul' M fun r₁ r₂ ↦ ?_
+  have hle : dinkelbachVal f g K r₁ - M * dist r₁ r₂ ≤ dinkelbachVal f g K r₂ := by
+    rw [le_dinkelbachVal_iff hKne (hbdd r₂)]
+    intro x hx
+    have h1 := dinkelbachVal_le_of_mem (hbdd r₁) hx
+    have h2 : (r₂ - r₁) * g x ≤ M * dist r₁ r₂ := by
+      calc (r₂ - r₁) * g x ≤ |(r₂ - r₁) * g x| := le_abs_self _
+        _ = |g x| * |r₁ - r₂| := by rw [abs_mul, abs_sub_comm, mul_comm]
+        _ ≤ M * dist r₁ r₂ := by
+            rw [Real.dist_eq]
+            exact mul_le_mul_of_nonneg_right (hM x hx) (abs_nonneg _)
+    linarith [dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x]
+  linarith
+
+/-- Continuity of `Optimization.dinkelbachVal` on $\mathbb{R}$ whenever $K$ is nonempty and every
+parametric image is bounded below (via concavity on $\mathbb{R}$). -/
+theorem continuous_dinkelbachVal_of_bddBelow {f g : X → ℝ} {K : Set X}
+    (hKne : K.Nonempty) (hbdd : ∀ r, BddBelow (dinkelbachObj f g r '' K)) :
+    Continuous (dinkelbachVal f g K) :=
+  continuousOn_univ.mp ((concaveOn_dinkelbachVal_of_bddBelow hKne hbdd).continuousOn isOpen_univ)
+
+/-- One-step quotient error bound for any minimizer $x_1 \in K$ of `dinkelbachObj f g r` on $K$:
+$(f(x_1)/g(x_1) - f(x^\star)/g(x^\star)) g(x_1) \le
+(r - f(x^\star)/g(x^\star)) (g(x_1) - g(x^\star))$. -/
+theorem dinkelbachStep_sub_mul_le {f g : X → ℝ} {K : Set X} {r : ℝ} {xStar x₁ : X}
+    (hxStar : xStar ∈ K) (hg₁ : g x₁ ≠ 0) (hgStar : g xStar ≠ 0)
+    (hmin : IsMinOn (dinkelbachObj f g r) K x₁) :
+    (f x₁ / g x₁ - f xStar / g xStar) * g x₁ ≤
+      (r - f xStar / g xStar) * (g x₁ - g xStar) := by
+  have hle : dinkelbachObj f g r x₁ ≤ dinkelbachObj f g r xStar := hmin hxStar
+  rw [dinkelbachObj_eq_mul_div_sub f r hg₁, dinkelbachObj_eq_mul_div_sub f r hgStar] at hle
+  linarith
 
 /-- Primal minimizer recovery at a Dinkelbach root: if `dinkelbachVal f g K rStar = 0` and
 $x^\star \in K$ minimizes `dinkelbachObj f g rStar` on $K$ (with $g > 0$ on $K$), then
@@ -343,37 +460,22 @@ on a nonempty compact set $K$ with continuous $f, g$. -/
 theorem mul_sInf_le_dinkelbachVal_sub {f g : X → ℝ} {K : Set X}
     (hKne : K.Nonempty) (hKc : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K)
     {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) :
-    (r₂ - r₁) * sInf (g '' K) ≤ dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ := by
-  obtain ⟨x₁, hx₁, hmin₁⟩ := exists_isMinOn_dinkelbachObj hKne hKc hf hg r₁
-  have hval₁ : dinkelbachVal f g K r₁ = dinkelbachObj f g r₁ x₁ :=
-    IsMinOn.dinkelbachVal_eq hx₁ hmin₁
-  have hval₂ : dinkelbachVal f g K r₂ ≤ dinkelbachObj f g r₂ x₁ :=
-    dinkelbachVal_le_of_mem (bddBelow_image_dinkelbachObj hKc hf hg r₂) hx₁
-  have hg_bdd : BddBelow (g '' K) := (hKc.image_of_continuousOn hg).bddBelow
-  have hinf_le : sInf (g '' K) ≤ g x₁ := csInf_le hg_bdd ⟨x₁, hx₁, rfl⟩
-  calc (r₂ - r₁) * sInf (g '' K)
-      ≤ (r₂ - r₁) * g x₁ := mul_le_mul_of_nonneg_left hinf_le (sub_nonneg.mpr hr)
-    _ = dinkelbachObj f g r₁ x₁ - dinkelbachObj f g r₂ x₁ :=
-        (dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x₁).symm
-    _ ≤ dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ := by linarith
+    (r₂ - r₁) * sInf (g '' K) ≤ dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ :=
+  mul_le_dinkelbachVal_sub_of_bddBelow hKne
+    (fun _ hx ↦ csInf_le (hKc.image_of_continuousOn hg).bddBelow ⟨_, hx, rfl⟩)
+    (bddBelow_image_dinkelbachObj hKc hf hg r₁)
+    (bddBelow_image_dinkelbachObj hKc hf hg r₂) hr
 
 /-- Upper difference bound $F(r_1) - F(r_2) \le (r_2 - r_1) \sup_{x \in K} g(x)$ for $r_1 \le r_2$
 on a nonempty compact set $K$ with continuous $f, g$. -/
 theorem dinkelbachVal_sub_le_mul_sSup {f g : X → ℝ} {K : Set X}
     (hKne : K.Nonempty) (hKc : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K)
     {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) :
-    dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ ≤ (r₂ - r₁) * sSup (g '' K) := by
-  obtain ⟨x₂, hx₂, hmin₂⟩ := exists_isMinOn_dinkelbachObj hKne hKc hf hg r₂
-  have hval₂ : dinkelbachVal f g K r₂ = dinkelbachObj f g r₂ x₂ :=
-    IsMinOn.dinkelbachVal_eq hx₂ hmin₂
-  have hval₁ : dinkelbachVal f g K r₁ ≤ dinkelbachObj f g r₁ x₂ :=
-    dinkelbachVal_le_of_mem (bddBelow_image_dinkelbachObj hKc hf hg r₁) hx₂
-  have hg_bdd : BddAbove (g '' K) := (hKc.image_of_continuousOn hg).bddAbove
-  have hle_sup : g x₂ ≤ sSup (g '' K) := le_csSup hg_bdd ⟨x₂, hx₂, rfl⟩
-  calc dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂
-      ≤ dinkelbachObj f g r₁ x₂ - dinkelbachObj f g r₂ x₂ := by linarith
-    _ = (r₂ - r₁) * g x₂ := dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x₂
-    _ ≤ (r₂ - r₁) * sSup (g '' K) := mul_le_mul_of_nonneg_left hle_sup (sub_nonneg.mpr hr)
+    dinkelbachVal f g K r₁ - dinkelbachVal f g K r₂ ≤ (r₂ - r₁) * sSup (g '' K) :=
+  dinkelbachVal_sub_le_mul_of_bddBelow hKne
+    (fun _ hx ↦ le_csSup (hKc.image_of_continuousOn hg).bddAbove ⟨_, hx, rfl⟩)
+    (bddBelow_image_dinkelbachObj hKc hf hg r₁)
+    (bddBelow_image_dinkelbachObj hKc hf hg r₂) hr
 
 /-- Two-sided difference bounds
 $(r_2 - r_1) \inf_{x \in K} g(x) \le F(r_1) - F(r_2) \le (r_2 - r_1) \sup_{x \in K} g(x)$ for
@@ -416,26 +518,12 @@ $\sup_{x \in K} |g(x)|$ on a nonempty compact set $K$ with continuous $f, g$ (re
 condition on $g$). -/
 theorem lipschitzWith_abs_dinkelbachVal {f g : X → ℝ} {K : Set X}
     (hKne : K.Nonempty) (hKc : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K) :
-    LipschitzWith (Real.toNNReal (sSup ((fun x ↦ |g x|) '' K))) (dinkelbachVal f g K) := by
-  refine LipschitzWith.of_le_add_mul' (sSup ((fun x ↦ |g x|) '' K)) fun r₁ r₂ ↦ ?_
-  obtain ⟨x₂, hx₂, hmin₂⟩ := exists_isMinOn_dinkelbachObj hKne hKc hf hg r₂
-  have hval₂ : dinkelbachVal f g K r₂ = dinkelbachObj f g r₂ x₂ :=
-    IsMinOn.dinkelbachVal_eq hx₂ hmin₂
-  have hval₁ : dinkelbachVal f g K r₁ ≤ dinkelbachObj f g r₁ x₂ :=
-    dinkelbachVal_le_of_mem (bddBelow_image_dinkelbachObj hKc hf hg r₁) hx₂
-  have habs_bdd : BddAbove ((fun x ↦ |g x|) '' K) :=
-    (hKc.image_of_continuousOn (continuous_abs.comp_continuousOn hg)).bddAbove
-  have hg_le : |g x₂| ≤ sSup ((fun x ↦ |g x|) '' K) := le_csSup habs_bdd ⟨x₂, hx₂, rfl⟩
-  have hdiff : dinkelbachObj f g r₁ x₂ - dinkelbachObj f g r₂ x₂ ≤
-      sSup ((fun x ↦ |g x|) '' K) * dist r₁ r₂ := by
-    calc dinkelbachObj f g r₁ x₂ - dinkelbachObj f g r₂ x₂
-        = (r₂ - r₁) * g x₂ := dinkelbachObj_sub_dinkelbachObj f g r₁ r₂ x₂
-      _ ≤ |(r₂ - r₁) * g x₂| := le_abs_self _
-      _ = |g x₂| * |r₁ - r₂| := by rw [abs_mul, abs_sub_comm, mul_comm]
-      _ ≤ sSup ((fun x ↦ |g x|) '' K) * dist r₁ r₂ := by
-          rw [Real.dist_eq]
-          exact mul_le_mul_of_nonneg_right hg_le (abs_nonneg _)
-  linarith
+    LipschitzWith (Real.toNNReal (sSup ((fun x ↦ |g x|) '' K))) (dinkelbachVal f g K) :=
+  lipschitzWith_abs_dinkelbachVal_of_bddBelow hKne
+    (fun _ hx ↦
+      le_csSup (hKc.image_of_continuousOn (continuous_abs.comp_continuousOn hg)).bddAbove
+        ⟨_, hx, rfl⟩)
+    (bddBelow_image_dinkelbachObj hKc hf hg)
 
 /-- Global Lipschitz continuity of `Optimization.dinkelbachVal` with constant
 $\sup_{x \in K} g(x)$ when $K$ is nonempty and compact, $f, g$ are continuous on $K$, and
@@ -665,24 +753,17 @@ theorem iter_sub_le_mul_one_sub_div (hseq : IsDinkelbachSeq K f g x r)
     (hgpos : ∀ y ∈ K, 0 < g y) {xStar : X} (hxStar : xStar ∈ K) (k : ℕ) :
     r (k + 1) - f xStar / g xStar ≤
       (r k - f xStar / g xStar) * (1 - g xStar / g (x (k + 1))) := by
-  set rStar : ℝ := f xStar / g xStar
-  have hgk_pos : 0 < g (x (k + 1)) := hgpos (x (k + 1)) (hseq.mem_succ k)
-  have hgStar_ne : g xStar ≠ 0 := (hgpos xStar hxStar).ne'
-  have hstep : (r (k + 1) - r k) * g (x (k + 1)) ≤ g xStar * (rStar - r k) := by
-    calc (r (k + 1) - r k) * g (x (k + 1))
-        = g (x (k + 1)) * (r (k + 1) - r k) := mul_comm _ _
-      _ = dinkelbachVal f g K (r k) := (hseq.dinkelbachVal_eq_mul_sub hgpos k).symm
-      _ = dinkelbachObj f g (r k) (x (k + 1)) :=
-          IsMinOn.dinkelbachVal_eq (hseq.mem_succ k) (hseq.isMinOn_succ k)
-      _ ≤ dinkelbachObj f g (r k) xStar := hseq.isMinOn_succ k hxStar
-      _ = g xStar * (rStar - r k) := dinkelbachObj_eq_mul_div_sub f (r k) hgStar_ne
-  have hdiv : r (k + 1) - r k ≤ (rStar - r k) * (g xStar / g (x (k + 1))) := by
-    rw [← le_div_iff₀ hgk_pos] at hstep
-    calc r (k + 1) - r k ≤ g xStar * (rStar - r k) / g (x (k + 1)) := hstep
-      _ = (rStar - r k) * (g xStar / g (x (k + 1))) := by ring
-  calc r (k + 1) - rStar = (r (k + 1) - r k) + (r k - rStar) := by ring
-    _ ≤ (rStar - r k) * (g xStar / g (x (k + 1))) + (r k - rStar) := by linarith
-    _ = (r k - rStar) * (1 - g xStar / g (x (k + 1))) := by ring
+  have hgk_pos : 0 < g (x (k + 1)) := hgpos _ (hseq.mem_succ k)
+  have hstep := dinkelbachStep_sub_mul_le hxStar hgk_pos.ne' (hgpos xStar hxStar).ne'
+    (hseq.isMinOn_succ k)
+  rw [← hseq.ratio_succ k] at hstep
+  have hdiv : (r (k + 1) - f xStar / g xStar) ≤
+      (r k - f xStar / g xStar) * (g (x (k + 1)) - g xStar) / g (x (k + 1)) :=
+    (le_div_iff₀ hgk_pos).mpr hstep
+  calc r (k + 1) - f xStar / g xStar
+      ≤ (r k - f xStar / g xStar) * (g (x (k + 1)) - g xStar) / g (x (k + 1)) := hdiv
+    _ = (r k - f xStar / g xStar) * (1 - g xStar / g (x (k + 1))) := by
+        have hne := hgk_pos.ne'; field_simp
 
 /-- From $k \ge 1$ onward, $r_{k+1} \le r_k$ holds unconditionally without any assumption on
 $r_0$. -/
@@ -896,7 +977,7 @@ denominator $g(x) = x_0 + 1 \ge 1$, attains its exact global minimum $r^\star = 
 $x^\star = (1, 0)$ where `dinkelbachVal f g K (3 / 2) = 0`, and admits an explicit active
 `IsDinkelbachSeq` starting at $x_0 = (0, 1)$, $r_0 = 4$ that strictly decreases at step $1$ to
 $r_1 = 3/2$. -/
-theorem exists_dinkelbach_fin2_witness :
+private theorem exists_dinkelbach_fin2_witness :
     ∃ (K : Set (Fin 2 → ℝ)) (f g : (Fin 2 → ℝ) → ℝ) (x : ℕ → (Fin 2 → ℝ)) (r : ℕ → ℝ),
       K.Nonempty ∧ IsCompact K ∧ ContinuousOn f K ∧ ContinuousOn g K ∧
       (∀ y ∈ K, 0 < g y) ∧ IsDinkelbachSeq K f g x r ∧ r 1 < r 0 ∧

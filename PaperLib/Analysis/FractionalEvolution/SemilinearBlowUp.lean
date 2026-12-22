@@ -43,6 +43,12 @@ cone propagation for linear nonautonomous Duhamel equations.
 * `FractionalEvolution.cone_positivity_of_linear_duhamel`,
   `FractionalEvolution.nonneg_of_hasDerivAt_ge_neg_mul`: Ferreira–de Pablo closed convex cone
   propagation via Picard iteration and scalar differential-inequality nonnegativity.
+
+## References
+
+* Chien-Hong Cho, Hisashi Okamoto, *A discretization for the nonlinear parabolic evolution
+  equation of fractional order in space*, arXiv:2603.28155 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -272,82 +278,86 @@ theorem exists_semilinear_mild_solution_local (S : StronglyContinuousSemigroup X
   have hclamp_cont : Continuous clamp :=
     ((continuous_id.max continuous_const).min continuous_const).subtype_mk _
   let B : Set C(Icc (0 : ℝ) T, X) :=
-    {g | ∀ t : Icc (0 : ℝ) T, ‖g t - S.realOperator t.1 u₀‖ ≤ 1}
+    {g | ∀ t : Icc (0 : ℝ) T, ‖g t - S.realOperator t.val u₀‖ ≤ 1}
   have hB_closed : IsClosed B := by
     rw [show B = ⋂ t : Icc (0 : ℝ) T,
-      {g : C(Icc (0 : ℝ) T, X) | ‖g t - S.realOperator t.1 u₀‖ ≤ 1} by ext g; simp [B]]
+      {g : C(Icc (0 : ℝ) T, X) | ‖g t - S.realOperator t.val u₀‖ ≤ 1} by ext g; simp [B]]
     refine isClosed_iInter fun t ↦ isClosed_le ?_ continuous_const
     have hev : Continuous (fun g : C(Icc (0 : ℝ) T, X) ↦ g t) :=
       (LipschitzWith.of_dist_le_mul (K := 1) fun g₁ g₂ ↦ by
         simpa only [NNReal.coe_one, one_mul] using ContinuousMap.dist_apply_le_dist t).continuous
     exact (hev.sub continuous_const).norm
   let g₀ : C(Icc (0 : ℝ) T, X) :=
-    ⟨fun t ↦ S.realOperator t.1 u₀,
-      (S.continuous_realOperator_apply u₀).comp continuous_subtype_val⟩
+    ⟨fun t ↦ S.realOperator t.val u₀,
+      (S.continuous_realOperator_apply u₀).comp continuous_subtypeVal⟩
   have hg₀_mem : g₀ ∈ B := fun t ↦ by simp [g₀]
   have hnorm_le_r : ∀ g ∈ B, ∀ t : Icc (0 : ℝ) T, ‖g t‖ ≤ r := fun g hg t ↦ by
-    have h1 : ‖S.realOperator t.1 u₀‖ ≤ M₁ * ‖u₀‖ :=
-      ((S.realOperator t.1).le_opNorm u₀).trans
-        (mul_le_mul_of_nonneg_right (hS_unit t.1 t.2.1 (t.2.2.trans hT_le_one)) (norm_nonneg u₀))
-    have h2 : ‖g t‖ ≤ ‖S.realOperator t.1 u₀‖ + ‖g t - S.realOperator t.1 u₀‖ :=
-      norm_le_insert' (g t) (S.realOperator t.1 u₀)
+    have h1 : ‖S.realOperator t.val u₀‖ ≤ M₁ * ‖u₀‖ :=
+      ((S.realOperator t.val).le_opNorm u₀).trans
+        (mul_le_mul_of_nonneg_right (hS_unit t.val t.property.1 (t.property.2.trans hT_le_one))
+            (norm_nonneg u₀))
+    have h2 : ‖g t‖ ≤ ‖S.realOperator t.val u₀‖ + ‖g t - S.realOperator t.val u₀‖ :=
+      norm_le_insert' (g t) (S.realOperator t.val u₀)
     have h3 := hg t; dsimp only [r]; linarith
   have hF_comp_cont : ∀ g ∈ B, ContinuousOn (fun s : ℝ ↦ F (g (clamp s))) (Ici 0) := fun g hg ↦
     continuousOn_comp_lipschitz_ball hL hFlip (g.continuous.comp hclamp_cont).continuousOn
       fun s _ ↦ hnorm_le_r g hg (clamp s)
   let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
     if hg : g ∈ B then
-      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
+      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.val,
         ((S.continuousOn_duhamel (hF_comp_cont g hg) u₀).mono Icc_subset_Ici_self).comp_continuous
-          continuous_subtype_val fun t ↦ t.2⟩
+          continuous_subtypeVal fun t ↦ t.property⟩
     else g₀
   have hΦ_apply : ∀ g ∈ B, ∀ t : Icc (0 : ℝ) T,
-      Φ g t = S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1 := fun g hg t ↦ by
+      Φ g t = S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.val := fun g hg t ↦ by
     simp only [Φ, hg, ↓reduceDIte, ContinuousMap.coe_mk]
   have hΦ_maps : MapsTo Φ B B := fun g hg t ↦ by
     rw [hΦ_apply g hg t, S.duhamel_apply, add_sub_cancel_left]
-    have hpt : ∀ s ∈ Ioc 0 t.1, ‖S.realOperator (t.1 - s) (F (g (clamp s)))‖ ≤ M₁ * K :=
+    have hpt : ∀ s ∈ Ioc 0 t.val, ‖S.realOperator (t.val - s) (F (g (clamp s)))‖ ≤ M₁ * K :=
       fun s hs ↦ ((S.realOperator _).le_opNorm _).trans
-        (mul_le_mul (hS_unit _ (sub_nonneg.mpr hs.2) (by linarith [hs.1, t.2.2, hT_le_one]))
+        (mul_le_mul (hS_unit _ (sub_nonneg.mpr hs.2) (by linarith [hs.1, t.property.2, hT_le_one]))
           (hF_bound _ (hnorm_le_r g hg (clamp s))) (norm_nonneg _) hM₁.le)
     have hbd := norm_setIntegral_le_of_norm_le_const (measure_Ioc_lt_top (μ := volume)) hpt
-    rw [Real.volume_real_Ioc_of_le t.2.1, sub_zero] at hbd
-    exact hbd.trans ((mul_le_mul_of_nonneg_left t.2.2 (mul_nonneg hM₁.le hK)).trans hMKT)
+    rw [Real.volume_real_Ioc_of_le t.property.1, sub_zero] at hbd
+    exact hbd.trans ((mul_le_mul_of_nonneg_left t.property.2 (mul_nonneg hM₁.le hK)).trans hMKT)
   have hΦ_contr : ContractingWith (1 / 2 : ℝ≥0) (hΦ_maps.restrict Φ B B) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun g₁ g₂ ↦ ?_⟩
-    change dist (Φ g₁.1) (Φ g₂.1) ≤ (1 / 2 : ℝ) * dist g₁.1 g₂.1
+    change dist (Φ g₁.val) (Φ g₂.val) ≤ (1 / 2 : ℝ) * dist g₁.val g₂.val
     rw [ContinuousMap.dist_le (by positivity)]
     intro t
-    rw [dist_eq_norm, hΦ_apply g₁.1 g₁.2 t, hΦ_apply g₂.1 g₂.2 t,
+    rw [dist_eq_norm, hΦ_apply g₁.val g₁.property t, hΦ_apply g₂.val g₂.property t,
       S.duhamel_apply, S.duhamel_apply, add_sub_add_left_eq_sub,
-      ← integral_sub (integrableOn_Ioc_convolution ((hF_comp_cont g₁.1 g₁.2).mono
-        Icc_subset_Ici_self) t.2) (integrableOn_Ioc_convolution ((hF_comp_cont g₂.1 g₂.2).mono
-          Icc_subset_Ici_self) t.2),
+      ← integral_sub (integrableOn_Ioc_convolution ((hF_comp_cont g₁.val g₁.property).mono
+        Icc_subset_Ici_self) t.property) (integrableOn_Ioc_convolution
+            ((hF_comp_cont g₂.val g₂.property).mono
+          Icc_subset_Ici_self) t.property),
       setIntegral_congr_fun measurableSet_Ioc fun _ _ ↦ (map_sub _ _ _).symm]
-    have hpt : ∀ s ∈ Ioc 0 t.1,
-        ‖S.realOperator (t.1 - s) (F (g₁.1 (clamp s)) - F (g₂.1 (clamp s)))‖ ≤
-          M₁ * L * dist g₁.1 g₂.1 := fun s hs ↦ by
-      have hdist : ‖g₁.1 (clamp s) - g₂.1 (clamp s)‖ ≤ dist g₁.1 g₂.1 := by
+    have hpt : ∀ s ∈ Ioc 0 t.val,
+        ‖S.realOperator (t.val - s) (F (g₁.val (clamp s)) - F (g₂.val (clamp s)))‖ ≤
+          M₁ * L * dist g₁.val g₂.val := fun s hs ↦ by
+      have hdist : ‖g₁.val (clamp s) - g₂.val (clamp s)‖ ≤ dist g₁.val g₂.val := by
         rw [← dist_eq_norm]; exact ContinuousMap.dist_apply_le_dist (clamp s)
-      calc ‖S.realOperator (t.1 - s) (F (g₁.1 (clamp s)) - F (g₂.1 (clamp s)))‖
-          ≤ ‖S.realOperator (t.1 - s)‖ * ‖F (g₁.1 (clamp s)) - F (g₂.1 (clamp s))‖ :=
+      calc ‖S.realOperator (t.val - s) (F (g₁.val (clamp s)) - F (g₂.val (clamp s)))‖
+          ≤ ‖S.realOperator (t.val - s)‖ * ‖F (g₁.val (clamp s)) - F (g₂.val (clamp s))‖ :=
             (S.realOperator _).le_opNorm _
-        _ ≤ M₁ * (L * ‖g₁.1 (clamp s) - g₂.1 (clamp s)‖) :=
-            mul_le_mul (hS_unit _ (sub_nonneg.mpr hs.2) (by linarith [hs.1, t.2.2, hT_le_one]))
-              (hFlip _ _ (hnorm_le_r g₁.1 g₁.2 (clamp s)) (hnorm_le_r g₂.1 g₂.2 (clamp s)))
+        _ ≤ M₁ * (L * ‖g₁.val (clamp s) - g₂.val (clamp s)‖) :=
+            mul_le_mul (hS_unit _ (sub_nonneg.mpr hs.2)
+                (by linarith [hs.1, t.property.2, hT_le_one]))
+              (hFlip _ _ (hnorm_le_r g₁.val g₁.property (clamp s)) (hnorm_le_r g₂.val g₂.property
+                  (clamp s)))
               (norm_nonneg _) hM₁.le
-        _ ≤ M₁ * (L * dist g₁.1 g₂.1) :=
+        _ ≤ M₁ * (L * dist g₁.val g₂.val) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hdist hL) hM₁.le
-        _ = M₁ * L * dist g₁.1 g₂.1 := (mul_assoc _ _ _).symm
+        _ = M₁ * L * dist g₁.val g₂.val := (mul_assoc _ _ _).symm
     have hbd := norm_setIntegral_le_of_norm_le_const (measure_Ioc_lt_top (μ := volume)) hpt
-    rw [Real.volume_real_Ioc_of_le t.2.1, sub_zero] at hbd
-    calc ‖∫ s in Ioc 0 t.1,
-            S.realOperator (t.1 - s) (F (g₁.1 (clamp s)) - F (g₂.1 (clamp s)))‖
-        ≤ M₁ * L * t.1 * dist g₁.1 g₂.1 := hbd.trans_eq (by ring)
-      _ ≤ M₁ * L * T * dist g₁.1 g₂.1 :=
+    rw [Real.volume_real_Ioc_of_le t.property.1, sub_zero] at hbd
+    calc ‖∫ s in Ioc 0 t.val,
+            S.realOperator (t.val - s) (F (g₁.val (clamp s)) - F (g₂.val (clamp s)))‖
+        ≤ M₁ * L * t.val * dist g₁.val g₂.val := hbd.trans_eq (by ring)
+      _ ≤ M₁ * L * T * dist g₁.val g₂.val :=
           mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left t.2.2 (mul_nonneg hM₁.le hL)) dist_nonneg
-      _ ≤ (1 / 2) * dist g₁.1 g₂.1 := mul_le_mul_of_nonneg_right hMLT dist_nonneg
+            (mul_le_mul_of_nonneg_left t.property.2 (mul_nonneg hM₁.le hL)) dist_nonneg
+      _ ≤ (1 / 2) * dist g₁.val g₂.val := mul_le_mul_of_nonneg_right hMLT dist_nonneg
   obtain ⟨g_fix, hg_mem, hg_fix, _, _⟩ :=
     hΦ_contr.exists_fixedPoint' hB_closed.isComplete hΦ_maps hg₀_mem (edist_ne_top g₀ (Φ g₀))
   refine ⟨T, hT_pos, fun s ↦ g_fix (clamp s), (g_fix.continuous.comp hclamp_cont).continuousOn,

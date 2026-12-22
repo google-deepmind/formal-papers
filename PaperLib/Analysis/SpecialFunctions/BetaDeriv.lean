@@ -10,8 +10,8 @@ This module develops the real-variable differential calculus of Euler's beta fun
 `ProbabilityTheory.beta` and the real digamma function `Real.digamma`, together with the
 associated logarithmic beta integrals and integration-by-parts identity on `[0, 1]`:
 
-1. **Beta step recurrences and parameter derivatives**: right-parameter and diagonal step formulas
-   `ProbabilityTheory.beta_add_one_right_beta_deriv` and `ProbabilityTheory.beta_add_one_self`,
+1. **Beta step recurrences and parameter derivatives**: diagonal step formula
+   `ProbabilityTheory.beta_add_one_self`,
    together with exact derivatives of `t ↦ beta t y`, `t ↦ Real.log (beta t y)`, `t ↦ beta t t`,
    and `t ↦ Real.log (beta t t)` on `(0, ∞)`.
 2. **Real digamma duplication, derivative, and logarithmic increments**: the real duplication
@@ -26,8 +26,7 @@ associated logarithmic beta integrals and integration-by-parts identity on `[0, 
 
 ## Main declarations
 
-* `ProbabilityTheory.beta_add_one_right_beta_deriv`, `ProbabilityTheory.beta_add_one_self`: right
-  and diagonal unit-step recurrences for Euler's beta function.
+* `ProbabilityTheory.beta_add_one_self`: diagonal unit-step recurrence for Euler's beta function.
 * `ProbabilityTheory.hasDerivAt_beta_left`, `ProbabilityTheory.hasDerivAt_log_beta_left`,
   `ProbabilityTheory.hasDerivAt_beta_self_two_mul`, `ProbabilityTheory.hasDerivAt_beta_self`,
   `ProbabilityTheory.hasDerivAt_log_beta_self`: derivatives of `beta` and `Real.log ∘ beta`.
@@ -42,6 +41,11 @@ associated logarithmic beta integrals and integration-by-parts identity on `[0, 
 * `MeasureTheory.integral_rpow_mul_one_sub_rpow_mul_log`,
   `MeasureTheory.integral_rpow_mul_one_sub_rpow_mul_log_one_sub`,
   `MeasureTheory.integral_beta_log_ibp`: exact logarithmic beta integrals and integration by parts.
+
+## References
+
+* Jean-Marcel T. Dje, Eyram A. K. Schwinger, Benoit F. Sehba, *Some inequalities for the beta
+  function and its ratios*, arXiv:2508.02327 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,17 +144,11 @@ namespace ProbabilityTheory
 
 /-! ### Beta step recurrences and parameter derivatives -/
 
-/-- Unit step of Euler's beta function in its second parameter:
-`beta a (b + 1) = b / (a + b) * beta a b`. -/
-theorem beta_add_one_right_beta_deriv {a b : ℝ} (hb : b ≠ 0) (hab : a + b ≠ 0) :
-    beta a (b + 1) = b / (a + b) * beta a b := by
-  rw [beta_comm a (b + 1), beta_add_one_left hb (by rwa [add_comm]), beta_comm b a, add_comm b a]
-
 /-- Diagonal unit step of Euler's beta function:
 `beta a (a + 1) = (1 / 2) * beta a a` for `a ≠ 0`. -/
 theorem beta_add_one_self {a : ℝ} (ha : a ≠ 0) : beta a (a + 1) = (1 / 2) * beta a a := by
   have hab : a + a ≠ 0 := by rw [← two_mul]; exact mul_ne_zero two_ne_zero ha
-  rw [beta_add_one_right_beta_deriv ha hab]
+  rw [beta_add_one_right ha hab]
   have hhalf : a / (a + a) = 1 / 2 := by field_simp [ha]; ring
   rw [hhalf]
 
@@ -298,7 +296,6 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow_mul_log_general {p q : ℝ}
     have hbeta : IntervalIntegrable (fun t : ℝ ↦ t ^ ((1 : ℝ) - 1) * (1 - t) ^ ((q + 2) - 1))
         volume (1 / 2) 1 :=
       TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow zero_lt_one (by linarith : 0 < q + 2)
-        (by norm_num) (by norm_num)
     have hrpow : IntegrableOn (fun t : ℝ ↦ (1 - t) ^ (q + 1)) (Ioo (1 / 2 : ℝ) 1) volume := by
       refine ((intervalIntegrable_iff_integrableOn_Ioo_of_le
         (by norm_num : (1 / 2 : ℝ) ≤ 1)).mp hbeta).congr_fun (fun t _ ↦ ?_) measurableSet_Ioo
@@ -484,7 +481,6 @@ theorem integral_beta_log_ibp {α β : ℝ} (hα : 0 < α) (hβ : -1 < β) :
   have hf₁ : IntervalIntegrable f₁ volume 0 1 := by
     simpa [f₁, add_sub_cancel_right] using
       TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα (by linarith : 0 < β + 1)
-        ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   have hf₂ : IntervalIntegrable f₂ volume 0 1 := by
     simpa [f₂, add_sub_cancel_right] using
       intervalIntegrable_rpow_mul_one_sub_rpow_mul_log hα (by linarith : 0 < β + 1)

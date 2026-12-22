@@ -51,6 +51,12 @@ confinement, synodic time-reversal symmetry, classification of the five Lagrange
   `Dynamics.hillL2`, `Dynamics.hillCriticalJacobi`, `Dynamics.isHillEquilibrium_iff`,
   `Dynamics.natCard_hillEquilibrium`, `Dynamics.tendsto_rtbpPotential_rescaled_hillPotential`:
   planar Hill system, symmetries, equilibria, and $\mu \to 1^-$ scaling limit.
+
+## References
+
+* Tere M-Seara, Mercè Ollé, Óscar Rodríguez, Jaume Soler, *Generalised analytical results on
+  $n$-ejection-collision orbits in the RTBP. Analysis of bifurcations*, arXiv:2203.02950 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,11 @@ deviation inequality on the moderate-deviation window.
   `ProbabilityTheory.sakhanenko_cdf_eq_dev_le`,
   `ProbabilityTheory.sakhanenko_quantile_dev_le`: Sakhanenko's 1D moderate-deviation quantile
   coupling inequality with universal absolute constants independent of `n`, `μ`, `lam`, and `mu`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

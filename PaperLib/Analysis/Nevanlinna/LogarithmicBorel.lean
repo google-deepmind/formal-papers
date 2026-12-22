@@ -64,6 +64,11 @@ $[r_0, \infty) \subseteq \mathbb{R}$:
   `MeasureTheory.not_exists_hasFiniteLogMeasure_shift_exp`,
   `MeasureTheory.logHyperOrder_exp_exp_eq_top`,
   `MeasureTheory.not_exists_hasFiniteLogMeasure_shift_exp_exp`
+
+## References
+
+* Risto Korhonen, Chengliang Tan, *n-th Tropical Nevanlinna Theory*, arXiv:2602.03500 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

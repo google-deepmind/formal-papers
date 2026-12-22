@@ -57,6 +57,11 @@ in finite-dimensional product spaces.
   `Discrepancy.not_exists_psdMatrix_diag_dom_top`,
   `Discrepancy.exists_psdMatrix_diag_dom_nonvacuous_witness`: trace sharpness bound, `W = ⊤`
   impossibility, and concrete non-vacuity witness.
+
+## References
+
+* Dylan J. Altschuler, *Improved Algorithms for Beck--Fiala with Bounded Sets*, arXiv:2609.19714
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1021,7 +1026,7 @@ theorem exists_psdMatrix_diag_dom {ι γ : Type*} {κ : γ → Type*}
     simp only [Matrix.one_mul, Matrix.transpose_one, Matrix.mul_one, Matrix.one_mulVec] at htr
     rw [htr]
     refine Finset.sum_nonneg fun k _ ↦ ?_
-    have hbk_S : (bS k : EuclideanSpace ℝ ι) ∈ S := (bS k).2
+    have hbk_S : (bS k : EuclideanSpace ℝ ι) ∈ S := (bS k).property
     have hle : S ≤ K₀ᗮ := Submodule.orthogonal_le
       (le_trans le_sup_right le_sup_left)
     have hmem : WithLp.toLp 2 (bS k : EuclideanSpace ℝ ι).ofLp ∈ K₀ᗮ := by
@@ -1032,7 +1037,7 @@ theorem exists_psdMatrix_diag_dom {ι γ : Type*} {κ : γ → Type*}
     rw [trace_mul_diag_dom_of_sum_vecMulVec (E l) (X l) (α l)
       (fun k ↦ (bS k : EuclideanSpace ℝ ι).ofLp) U hU_sum]
     refine Finset.sum_nonneg fun k _ ↦ hK_bound l (bS k : EuclideanSpace ℝ ι).ofLp ?_
-    have hbk_S : (bS k : EuclideanSpace ℝ ι) ∈ S := (bS k).2
+    have hbk_S : (bS k : EuclideanSpace ℝ ι) ∈ S := (bS k).property
     have hle : S ≤ (K l)ᗮ := Submodule.orthogonal_le
       (le_trans (le_iSup K l) le_sup_right)
     simpa using hle hbk_S
@@ -1069,7 +1074,7 @@ theorem trace_le_card_sub_finrank_of_annihilates {ι : Type*} [Fintype ι] [Deci
         Matrix.vecMulVec (bW k : EuclideanSpace ℝ ι).ofLp (bW k : EuclideanSpace ℝ ι).ofLp
       from projMatrix_eq_sum_vecMulVec W, Matrix.mul_sum, Matrix.trace_sum]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rw [trace_mul_vecMulVec, hW (bW k : EuclideanSpace ℝ ι) (bW k).2, dotProduct_zero]
+    rw [trace_mul_vecMulVec, hW (bW k : EuclideanSpace ℝ ι) (bW k).property, dotProduct_zero]
   have htr_orth : (U * P_W_orth).trace ≤ (Module.finrank ℝ Wᗮ : ℝ) := by
     let bO := stdOrthonormalBasis ℝ Wᗮ
     rw [show P_W_orth = ∑ k : Fin (Module.finrank ℝ Wᗮ),

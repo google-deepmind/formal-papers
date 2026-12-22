@@ -39,6 +39,11 @@ simple graphs.
   sharpness witnesses on `cycleGraph 4` and `cycleGraph 5`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Stijn Cambie, Wouter Cames van Batenburg, Ewan Davies, Ross J. Kang, *Packing list‐colorings*,
+  arXiv:2110.05230 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,9 +226,9 @@ private lemma cliqueFree_induce {V : Type*} {G : SimpleGraph V} {n : ℕ}
       Finset.mem_coe] at ha hb
     obtain ⟨x, hx, rfl⟩ := ha
     obtain ⟨y, hy, rfl⟩ := hb
-    exact ht.1 hx hy (fun hxy ↦ hab (congrArg Subtype.val hxy))
+    exact ht.isClique hx hy (fun hxy ↦ hab (congrArg Subtype.val hxy))
   · rw [Finset.card_map]
-    exact ht.2
+    exact ht.card_eq
 
 private lemma degree_le_indepNum_of_cliqueFree {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (htf : G.CliqueFree 3) (v : V) :
@@ -286,7 +291,7 @@ private lemma indepNum_nonNeighbors_add_one_le {V : Type*} [Fintype V] [Decidabl
   have hvnot : v ∉ I.map (Function.Embedding.subtype _) := by
     simp only [Finset.mem_map, Function.Embedding.coe_subtype, not_exists, not_and]
     intro x _ hx
-    have hxS : x.1 ∈ S := x.2
+    have hxS : x.val ∈ S := x.property
     simp only [S, nonNeighbors, Finset.mem_filter, Finset.mem_univ, true_and] at hxS
     exact hxS.1 hx
   have hJind : G.IsIndepSet (J : Set V) := by
@@ -295,10 +300,10 @@ private lemma indepNum_nonNeighbors_add_one_le {V : Type*} [Fintype V] [Decidabl
       Set.mem_insert_iff, Set.mem_image, Finset.mem_coe] at ha hb
     rcases ha with rfl | ⟨x, hx, rfl⟩ <;> rcases hb with rfl | ⟨y, hy, rfl⟩
     · exact hab rfl
-    · have hyS : y.1 ∈ S := y.2
+    · have hyS : y.val ∈ S := y.property
       simp only [S, nonNeighbors, Finset.mem_filter, Finset.mem_univ, true_and] at hyS
       exact hyS.2 hadj
-    · have hxS : x.1 ∈ S := x.2
+    · have hxS : x.val ∈ S := x.property
       simp only [S, nonNeighbors, Finset.mem_filter, Finset.mem_univ, true_and] at hxS
       exact hxS.2 hadj.symm
     · exact hIind hx hy (fun h ↦ hab (congrArg Subtype.val h)) hadj
@@ -313,16 +318,16 @@ private lemma indepNum_nonNeighbors_add_one_le {V : Type*} [Fintype V] [Decidabl
 
 private lemma degree_induce_eq_card_inter {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (w : S) :
-    (G.induce (S : Set V)).degree w = (G.neighborFinset w.1 ∩ S).card := by
+    (G.induce (S : Set V)).degree w = (G.neighborFinset w.val ∩ S).card := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   have hmap : ((G.induce (S : Set V)).neighborFinset w).map (Function.Embedding.subtype _) =
-      G.neighborFinset w.1 ∩ S := by
+      G.neighborFinset w.val ∩ S := by
     ext y
     simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coe_subtype,
       Finset.mem_inter, SimpleGraph.induce_adj]
     constructor
     · rintro ⟨z, hz, rfl⟩
-      exact ⟨hz, z.2⟩
+      exact ⟨hz, z.property⟩
     · rintro ⟨hadj, hyS⟩
       exact ⟨⟨y, hyS⟩, hadj, rfl⟩
   rw [← hmap, Finset.card_map]
@@ -344,12 +349,13 @@ private lemma sum_degree_induce_nonNeighbors_add_two_mul {V : Type*} [Fintype V]
       _ = (∑ x ∈ S, G.degree x) + G.degree v + ∑ u ∈ N, G.degree u := by
         rw [Finset.sum_union hd1, Finset.sum_singleton]
   have hdegS : ∀ w : S,
-      G.degree w.1 = (G.induce (S : Set V)).degree w + (G.neighborFinset w.1 ∩ N).card := by
+      G.degree w.val = (G.induce (S : Set V)).degree w + (G.neighborFinset w.val ∩ N).card := by
     intro w
     rw [degree_induce_eq_card_inter, ← SimpleGraph.card_neighborFinset_eq_degree]
-    have hdisj : Disjoint (G.neighborFinset w.1 ∩ S) (G.neighborFinset w.1 ∩ N) :=
+    have hdisj : Disjoint (G.neighborFinset w.val ∩ S) (G.neighborFinset w.val ∩ N) :=
       hdSN.mono Finset.inter_subset_right Finset.inter_subset_right
-    have heq : G.neighborFinset w.1 = (G.neighborFinset w.1 ∩ S) ∪ (G.neighborFinset w.1 ∩ N) := by
+    have heq : G.neighborFinset w.val =
+        (G.neighborFinset w.val ∩ S) ∪ (G.neighborFinset w.val ∩ N) := by
       ext y
       simp only [Finset.mem_union, Finset.mem_inter, SimpleGraph.mem_neighborFinset]
       constructor
@@ -358,14 +364,15 @@ private lemma sum_degree_induce_nonNeighbors_add_two_mul {V : Type*} [Fintype V]
         simp only [Finset.mem_union, Finset.mem_singleton] at hy
         rcases hy with (hyS | rfl) | hyN
         · exact Or.inl ⟨hadj, hyS⟩
-        · have hwS : w.1 ∈ S := w.2
+        · have hwS : w.val ∈ S := w.property
           simp only [S, nonNeighbors, Finset.mem_filter, Finset.mem_univ, true_and] at hwS
           exact absurd hadj.symm hwS.2
         · exact Or.inr ⟨hadj, hyN⟩
       · rintro (⟨hadj, _⟩ | ⟨hadj, _⟩) <;> exact hadj
-    calc (G.neighborFinset w.1).card
-        = ((G.neighborFinset w.1 ∩ S) ∪ (G.neighborFinset w.1 ∩ N)).card := congrArg Finset.card heq
-      _ = (G.neighborFinset w.1 ∩ S).card + (G.neighborFinset w.1 ∩ N).card :=
+    calc (G.neighborFinset w.val).card
+        = ((G.neighborFinset w.val ∩ S) ∪ (G.neighborFinset w.val ∩ N)).card :=
+            congrArg Finset.card heq
+      _ = (G.neighborFinset w.val ∩ S).card + (G.neighborFinset w.val ∩ N).card :=
           Finset.card_union_of_disjoint hdisj
   have hsumS : ∑ x ∈ S, G.degree x =
       (∑ w : S, (G.induce (S : Set V)).degree w) + ∑ x ∈ S, (G.neighborFinset x ∩ N).card := by
@@ -1020,12 +1027,12 @@ private lemma cliqueFree_three_of_forall {V : Type*} {G : SimpleGraph V}
     (h : ∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c) : G.CliqueFree 3 := by
   classical
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, hs_eq⟩ := Finset.card_eq_three.mp hs.2
+  obtain ⟨a, b, c, hab, hac, hbc, hs_eq⟩ := Finset.card_eq_three.mp hs.card_eq
   rw [hs_eq] at hs
   have ha : a ∈ ({a, b, c} : Finset V) := by simp
   have hb : b ∈ ({a, b, c} : Finset V) := by simp
   have hc : c ∈ ({a, b, c} : Finset V) := by simp
-  exact h a b c (hs.1 ha hb hab) (hs.1 hb hc hbc) (hs.1 ha hc hac)
+  exact h a b c (hs.isClique ha hb hab) (hs.isClique hb hc hbc) (hs.isClique ha hc hac)
 
 /-- Non-vacuity witness on the 4-cycle: `cycleGraph 4` is triangle-free on `4 ≥ 2` vertices with
 minimum degree `2 ≥ 1`, and the neighborhood fractional coloring bound gives `χ_f(C_4) ≤ 2`. -/

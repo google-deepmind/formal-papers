@@ -3,6 +3,8 @@ module
 public import PaperLib.RepresentationTheory.PSHAlgebra.SchurElement
 public import Mathlib.Basic.FunLike.Basic
 public import Mathlib.Data.Set.Finite.Basic
+public import TauCeti.Combinatorics.Young.Addable
+public import TauCeti.Combinatorics.Young.Corner
 
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -52,6 +54,11 @@ vanishing criterion under standard Lean axioms:
   `RepresentationTheory.PSHAlgebra.adj_compGen_evalCarrier`,
   `RepresentationTheory.PSHAlgebra.adj_compGen_evalCarrier_eq_zero_iff`: top-row deletion and
   Zelevinsky's single-primitive and global adjoint row-length criteria.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +95,7 @@ private lemma rowLen_eq_zero_of_colLen_le {d : YoungDiagram} {N i : ℕ}
 
 private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiagram}
     [Decidable (d ≤ d')] (hcard : d'.card = d.card + 1) :
-    P.inner (P.ofBasis ρ.1 * schurElem s d) (schurElem s d') = if d ≤ d' then 1 else 0 := by
+    P.inner (P.ofBasis ρ.val * schurElem s d) (schurElem s d') = if d ≤ d' then 1 else 0 := by
   classical
   set s' := s.swap
   set d₁ := d.transpose
@@ -100,7 +107,7 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
   have hsd' : schurElem s d' = jacobiTrudi (compGen s') d₂ := by
     rw [← d'.transpose_transpose, ← schurElem_swap]; rfl
   rw [← elemGen_one s', hsd, hsd']
-  let μ : Fin N → ℕ := fun j ↦ d₂.rowLen j.1 + N - 1 - j.1
+  let μ : Fin N → ℕ := fun j ↦ d₂.rowLen j.val + N - 1 - j.val
   let dμ : Fin N →₀ ℕ := Finsupp.equivFunOnFinite.symm μ
   set r := d.colLen 0
   have hLHS :
@@ -114,76 +121,71 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
     conv_lhs => rw [Finset.mul_sum, inner_sum_left]
     have hmul_sum := Finset.mul_sum (s := (Finset.univ : Finset (Equiv.Perm (Fin r))))
       (f := fun σ ↦ Equiv.Perm.sign σ •
-        ∏ i : Fin r, if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-          elemSymPoly N ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+        ∏ i : Fin r, if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+          elemSymPoly N ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
         else 0) (a := elemSymPoly N 1)
     rw [hmul_sum, Finset.sum_mul, MvPolynomial.coeff_sum]
     simp only [Units.smul_def]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     rw [mul_smul_comm, mul_smul_comm, inner_zsmul_left, inner_sum_right,
-      smul_mul_assoc, MvPolynomial.coeff_smul, smul_eq_mul]
+      smul_mul_assoc, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
     congr 1
     rw [Finset.mul_sum, MvPolynomial.coeff_sum]
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
-    rw [inner_zsmul_right, mul_smul_comm, MvPolynomial.coeff_smul]
+    rw [inner_zsmul_right, mul_smul_comm, AddMonoidAlgebra.coeff_smul_apply]
     congr 1
     by_cases hα : ∀ i : Fin r,
-        (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)
+        (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)
     · let α₀ : Fin r → ℕ := fun i ↦
-        ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+        ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
       let α : Fin (r + 1) → ℕ := Fin.cases 1 α₀
       have hpe_P : elemGen s' 1 * (∏ i : Fin r,
-          if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-            elemGen s' ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+          if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+            elemGen s' ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
           else 0) = ∏ i : Fin (r + 1), elemGen s' (α i) := by
         rw [Fin.prod_univ_succ]; congr 1
         exact Finset.prod_congr rfl fun i _ ↦ ite_eq_left (hα i)
       have hpe_M : elemSymPoly N 1 * (∏ i : Fin r,
-          if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-            elemSymPoly N ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+          if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+            elemSymPoly N ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
           else 0) = ∏ i : Fin (r + 1), elemSymPoly N (α i) := by
         rw [Fin.prod_univ_succ]; congr 1
         exact Finset.prod_congr rfl fun i _ ↦ ite_eq_left (hα i)
-      let ν : Fin N → ℕ := fun j ↦ (⊥ : YoungDiagram).rowLen (τ j).1 + N - 1 - (τ j).1
-      have hν_eq : ∀ j : Fin N, ν j = N - 1 - (τ j).1 := fun j ↦ by
-        have hbot : (⊥ : YoungDiagram).rowLen (τ j).1 = 0 := by
-          by_contra hne
-          exact YoungDiagram.notMem_bot _
-            ((⊥ : YoungDiagram).mem_iff_lt_rowLen.mpr (Nat.pos_of_ne_zero hne))
-        simp [ν, hbot]
+      let ν : Fin N → ℕ := fun j ↦ (⊥ : YoungDiagram).rowLen (τ j).val + N - 1 - (τ j).val
+      have hν_eq : ∀ j : Fin N, ν j = N - 1 - (τ j).val := fun j ↦ by simp [ν]
       rw [hpe_P, hpe_M, prod_X_pow_eq_monomial_fin ν]
       by_cases hβ : ∀ j : Fin N,
-          (0 : ℤ) ≤ (d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ)
+          (0 : ℤ) ≤ (d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ)
       · let β : Fin N → ℕ := fun j ↦
-          ((d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ)).toNat
+          ((d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ)).toNat
         have hpy : (∏ j : Fin N,
-            if (0 : ℤ) ≤ (d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ) then
-              compGen s' ((d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ)).toNat
+            if (0 : ℤ) ≤ (d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ) then
+              compGen s' ((d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ)).toNat
             else 0) = ∏ j : Fin N, compGen s' (β j) :=
           Finset.prod_congr rfl fun j _ ↦ ite_eq_left (hβ j)
         rw [hpy, inner_prod_elemGen_compGen, ← coeff_prod_elemSymPoly α β]
         have hadd : Finsupp.equivFunOnFinite.symm β + Finsupp.equivFunOnFinite.symm ν = dμ := by
-          apply Finsupp.ext; intro j; simp only [dμ, Finsupp.add_apply]
+          apply Finsupp.ext; intro j; simp only [dμ, add_apply]
           change β j + ν j = μ j; simp only [β, μ, hν_eq]; have := hβ j; omega
         rw [← hadd, MvPolynomial.coeff_mul_monomial, mul_one]
       · push Not at hβ; obtain ⟨j₀, hj₀⟩ := hβ
         have hpy0 : (∏ j : Fin N,
-            if (0 : ℤ) ≤ (d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ) then
-              compGen s' ((d₂.rowLen j.1 : ℤ) - (j.1 : ℤ) + ((τ j).1 : ℤ)).toNat
+            if (0 : ℤ) ≤ (d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ) then
+              compGen s' ((d₂.rowLen j.val : ℤ) - (j.val : ℤ) + ((τ j).val : ℤ)).toNat
             else 0) = 0 :=
           Finset.prod_eq_zero (Finset.mem_univ j₀) (ite_eq_right (not_le.mpr hj₀))
         rw [hpy0, map_zero]; symm; rw [MvPolynomial.coeff_mul, Finset.sum_eq_zero]
         rintro ⟨a, b⟩ hab; rw [Finset.mem_antidiagonal] at hab; rw [MvPolynomial.coeff_monomial]
-        by_cases hbe : Finsupp.equivFunOnFinite.symm ν = b
+        by_cases hbe : b = Finsupp.equivFunOnFinite.symm ν
         · subst hbe; have hval := congrArg (fun f : Fin N →₀ ℕ ↦ f j₀) hab
-          simp only [Finsupp.add_apply] at hval; change a j₀ + ν j₀ = μ j₀ at hval
+          simp only [add_apply] at hval; change a j₀ + ν j₀ = μ j₀ at hval
           simp only [μ, hν_eq] at hval; omega
         · rw [ite_eq_right hbe, mul_zero]
     · push Not at hα; obtain ⟨i₀, hi₀⟩ := hα
       rw [Finset.prod_eq_zero (Finset.mem_univ i₀) (ite_eq_right (not_le.mpr hi₀)),
         Finset.prod_eq_zero (Finset.mem_univ i₀) (ite_eq_right (not_le.mpr hi₀)),
         mul_zero, mul_zero, zero_mul, map_zero, AddMonoidHom.zero_apply,
-        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        AddMonoidAlgebra.coeff_zero, zero_apply]
   rw [hLHS]
   have hdual_M : jacobiTrudi (elemSymPoly N) d = jacobiTrudi (compSymPoly N) d₁ := by
     have h := jacobiTrudi_dual (elemSymPoly_zero N) (compSymPoly_zero N) (fun k hk ↦ by
@@ -192,17 +194,17 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
     simpa [d₁] using h
   rw [hdual_M, mul_assoc, jacobiTrudi_mul_vandermondePoly hN1, elemSymPoly_one,
     altPoly_def, Matrix.det_apply, Finset.sum_mul, MvPolynomial.coeff_sum]
-  let lam : Fin N → ℕ := fun i ↦ d₁.rowLen i.1 + N - 1 - i.1
+  let lam : Fin N → ℕ := fun i ↦ d₁.rowLen i.val + N - 1 - i.val
   have hlam : StrictAnti lam := fun i₁ i₂ hlt ↦ by
-    have := d₁.rowLen_anti i₁.1 i₂.1 (Fin.lt_def.mp hlt).le; simp only [lam]; omega
+    have := d₁.rowLen_anti i₁.val i₂.val (Fin.lt_def.mp hlt).le; simp only [lam]; omega
   have hμ : StrictAnti μ := fun j₁ j₂ hlt ↦ by
-    have := d₂.rowLen_anti j₁.1 j₂.1 (Fin.lt_def.mp hlt).le; simp only [μ]; omega
+    have := d₂.rowLen_anti j₁.val j₂.val (Fin.lt_def.mp hlt).le; simp only [μ]; omega
   have hterm : ∀ k : Fin N,
       ((MvPolynomial.X k : MvPolynomial (Fin N) ℤ) *
         ∑ σ : Equiv.Perm (Fin N), Equiv.Perm.sign σ •
           ∏ j : Fin N, (Matrix.of fun i j : Fin N ↦
             (MvPolynomial.X j : MvPolynomial (Fin N) ℤ) ^
-              (d₁.rowLen i.1 + N - 1 - i.1)) (σ j) j).coeff dμ =
+              (d₁.rowLen i.val + N - 1 - i.val)) (σ j) j).coeff dμ =
       if (∀ j : Fin N, μ j = lam j + if j = k then 1 else 0) then 1 else 0 := by
     intro k
     simp only [Matrix.of_apply]
@@ -213,7 +215,7 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
             ∏ j : Fin N, (MvPolynomial.X j : MvPolynomial (Fin N) ℤ) ^ lam (σ j))).coeff dμ =
         if σ = 1 ∧ (∀ j : Fin N, μ j = lam j + if j = k then 1 else 0) then 1 else 0 := by
       intro σ
-      rw [mul_smul_comm, Units.smul_def, MvPolynomial.coeff_smul,
+      rw [mul_smul_comm, Units.smul_def, AddMonoidAlgebra.coeff_smul_apply,
         prod_X_pow_eq_monomial_fin (fun j ↦ lam (σ j)),
         show (MvPolynomial.X k : MvPolynomial (Fin N) ℤ) =
           MvPolynomial.monomial (Finsupp.single k 1) (1 : ℤ) from by
@@ -226,11 +228,10 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
         · intro heq
           have hpt : ∀ j : Fin N, lam (σ j) + (if j = k then 1 else 0) = μ j := fun j ↦ by
             have hj := congrArg (fun f : Fin N →₀ ℕ ↦ f j) heq
-            simp only [Finsupp.add_apply, Finsupp.single_apply, dμ] at hj
-            change (if k = j then 1 else 0) + lam (σ j) = μ j at hj
-            by_cases hjk : j = k
-            · subst hjk; simp only [↓reduceIte] at hj ⊢; omega
-            · rw [ite_eq_right (Ne.symm hjk)] at hj; rw [ite_eq_right hjk]; omega
+            simp only [add_apply, Finsupp.single_apply, dμ] at hj
+            change (if j = k then 1 else 0) + lam (σ j) = μ j at hj
+            rw [add_comm] at hj
+            exact hj
           have hσ1 : σ = 1 := by
             have hmono : StrictMono σ := fun j₁ j₂ hlt ↦ by
               have h1 := hpt j₁; have h2 := hpt j₂; have hgt := hμ hlt
@@ -239,14 +240,14 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
               · have hlam_lt : lam (σ j₁) < lam (σ j₂) := hlam hlt'
                 by_cases h1k : j₁ = k <;> by_cases h2k : j₂ = k <;> simp_all <;> omega
             have hle_of_mono :
-                ∀ (τ : Equiv.Perm (Fin N)), StrictMono τ → ∀ i : Fin N, i.1 ≤ (τ i).1 :=
+                ∀ (τ : Equiv.Perm (Fin N)), StrictMono τ → ∀ i : Fin N, i.val ≤ (τ i).val :=
               fun τ hτ i ↦ by
-                suffices ∀ n (hn : n < N), n ≤ (τ ⟨n, hn⟩).1 from this i.1 i.2
+                suffices ∀ n (hn : n < N), n ≤ (τ ⟨n, hn⟩).val from this i.val i.isLt
                 intro n; induction n with
                 | zero => intro _; exact Nat.zero_le _
                 | succ n ihn =>
                   intro hn; have := ihn (Nat.lt_of_succ_lt hn)
-                  have : (τ ⟨n, Nat.lt_of_succ_lt hn⟩).1 < (τ ⟨n + 1, hn⟩).1 :=
+                  have : (τ ⟨n, Nat.lt_of_succ_lt hn⟩).val < (τ ⟨n + 1, hn⟩).val :=
                     hτ (Fin.lt_def.mpr (Nat.lt_succ_self n)); omega
             have hσinv : StrictMono σ.symm := fun a b hab ↦ by
               by_contra hle'; rcases eq_or_lt_of_le (not_lt.mp hle') with heq' | hlt'
@@ -259,16 +260,14 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
           have hj := hpt j; rw [hσ1, Equiv.Perm.one_apply] at hj; exact hj.symm
         · rintro ⟨rfl, hall⟩
           apply Finsupp.ext; intro j
-          simp only [Finsupp.add_apply, Finsupp.single_apply, dμ, Equiv.Perm.one_apply]
-          change (if k = j then 1 else 0) + lam j = μ j
-          have hj := hall j
-          by_cases hjk : j = k
-          · subst hjk; simp only [↓reduceIte] at hj ⊢; omega
-          · rw [ite_eq_right hjk] at hj; rw [ite_eq_right (Ne.symm hjk)]; omega
+          simp only [add_apply, Finsupp.single_apply, dμ, Equiv.Perm.one_apply]
+          change (if j = k then 1 else 0) + lam j = μ j
+          rw [add_comm]
+          exact (hall j).symm
       by_cases hcond : σ = 1 ∧ (∀ j : Fin N, μ j = lam j + if j = k then 1 else 0)
-      · rw [ite_eq_left (hkey.mpr hcond), ite_eq_left hcond, hcond.1]
+      · rw [ite_eq_left (hkey.mpr hcond).symm, ite_eq_left hcond, hcond.1]
         simp only [map_one, Units.val_one, smul_eq_mul, mul_one]
-      · rw [ite_eq_right (mt hkey.mp hcond), ite_eq_right hcond, smul_zero]
+      · rw [ite_eq_right (fun h ↦ hcond (hkey.mp h.symm)), ite_eq_right hcond, smul_zero]
     rw [Finset.sum_congr rfl fun σ _ ↦ hinner σ]
     by_cases hcond : ∀ j : Fin N, μ j = lam j + if j = k then 1 else 0 <;> simp [hcond]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k]
@@ -292,8 +291,8 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
       have hk₀_N : k₀ < N := by
         have := d₂.mem_iff_lt_colLen.mp (d₂.up_left_mem le_rfl (Nat.zero_le j₀) hk₀_in2); omega
       refine ⟨⟨k₀, hk₀_N⟩, fun j ↦ ?_⟩
-      have hrow_eq : d₂.rowLen j.1 = d₁.rowLen j.1 + if j = ⟨k₀, hk₀_N⟩ then 1 else 0 := by
-        have hsub : d₁.rowLen j.1 ≤ d₂.rowLen j.1 := by
+      have hrow_eq : d₂.rowLen j.val = d₁.rowLen j.val + if j = ⟨k₀, hk₀_N⟩ then 1 else 0 := by
+        have hsub : d₁.rowLen j.val ≤ d₂.rowLen j.val := by
           by_contra hlt; push Not at hlt
           exact (lt_irrefl _) (d₂.mem_iff_lt_rowLen.mp (hle (d₁.mem_iff_lt_rowLen.mpr hlt)))
         by_cases hjk : j = ⟨k₀, hk₀_N⟩
@@ -319,10 +318,10 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
           have := (Prod.mk.inj hin).2; omega
         · rw [ite_eq_right hjk, add_zero]
           by_contra hne
-          have hlt : d₁.rowLen j.1 < d₂.rowLen j.1 := lt_of_le_of_ne hsub (Ne.symm hne)
-          have hnot1 : (j.1, d₁.rowLen j.1) ∉ d₁ :=
+          have hlt : d₁.rowLen j.val < d₂.rowLen j.val := lt_of_le_of_ne hsub (Ne.symm hne)
+          have hnot1 : (j.val, d₁.rowLen j.val) ∉ d₁ :=
             fun hm ↦ (lt_irrefl _) (d₁.mem_iff_lt_rowLen.mp hm)
-          have hin : (j.1, d₁.rowLen j.1) ∈ d₂.cells \ d₁.cells :=
+          have hin : (j.val, d₁.rowLen j.val) ∈ d₂.cells \ d₁.cells :=
             Finset.mem_sdiff.mpr ⟨d₂.mem_iff_lt_rowLen.mpr hlt, hnot1⟩
           rw [hkj, Finset.mem_singleton] at hin
           exact hjk (Fin.ext (Prod.mk.inj hin).1)
@@ -344,204 +343,92 @@ private lemma inner_ofBasis_mul_schurElem (s : P.PrimSplit ρ) {d d' : YoungDiag
   · rw [ite_eq_right hle]
     exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun hk ↦ hle (hle_iff.mpr ⟨k, hk⟩)
 
-/-- Insert the outer-corner cell `(i, d.rowLen i)` into $d$. -/
-def diagramOfRow (d : YoungDiagram) (i : ℕ)
-    (h : i = 0 ∨ d.rowLen i < d.rowLen (i - 1)) : YoungDiagram where
-  cells := insert (i, d.rowLen i) d.cells
-  isLowerSet := by
-    rintro ⟨a, b⟩ ⟨c, e⟩ hle hmem
-    simp only [Finset.mem_coe, Finset.mem_insert, YoungDiagram.mem_cells] at hmem ⊢
-    rcases hmem with hpair | hmem
-    · have ha_eq : a = i := (Prod.mk.inj hpair).1
-      have hb_eq : b = d.rowLen i := (Prod.mk.inj hpair).2
-      subst ha_eq; subst hb_eq
-      have hc : c ≤ a := hle.1; have he : e ≤ d.rowLen a := hle.2
-      rcases eq_or_lt_of_le hc with rfl | hlt
-      · rcases eq_or_lt_of_le he with rfl | hlt'
-        · exact Or.inl rfl
-        · exact Or.inr (d.mem_iff_lt_rowLen.mpr hlt')
-      · refine Or.inr (d.mem_iff_lt_rowLen.mpr ?_)
-        rcases h with rfl | hstrict
-        · omega
-        · exact lt_of_le_of_lt he (lt_of_lt_of_le hstrict (d.rowLen_anti c (a - 1) (by omega)))
-    · exact Or.inr (d.up_left_mem hle.1 hle.2 hmem)
-
-/-- Erase the inner-corner cell `(i, d.rowLen i - 1)` from $d$. -/
-def diagramEraseRow (d : YoungDiagram) (i : ℕ)
-    (h : d.rowLen (i + 1) < d.rowLen i) : YoungDiagram where
-  cells := d.cells.erase (i, d.rowLen i - 1)
-  isLowerSet := by
-    rintro ⟨a, b⟩ ⟨c, e⟩ hle hmem
-    simp only [Finset.mem_coe, Finset.mem_erase, YoungDiagram.mem_cells] at hmem ⊢
-    refine ⟨?_, d.up_left_mem hle.1 hle.2 hmem.2⟩
-    intro hpair
-    have hc_eq : c = i := (Prod.mk.inj hpair).1
-    have he_eq : e = d.rowLen i - 1 := (Prod.mk.inj hpair).2
-    subst hc_eq; subst he_eq
-    have ha : c ≤ a := hle.1; have hb : d.rowLen c - 1 ≤ b := hle.2
-    rcases eq_or_lt_of_le ha with rfl | hlt
-    · have hb' : b < d.rowLen c := d.mem_iff_lt_rowLen.mp hmem.2
-      exact hmem.1 (Prod.ext rfl (by omega))
-    · have hb' : b < d.rowLen a := d.mem_iff_lt_rowLen.mp hmem.2
-      have hanti := d.rowLen_anti (c + 1) a hlt
-      omega
-
 /-- The finite set of Young diagrams obtained from $d$ by adding one outer-corner cell. -/
 def outerCorners (d : YoungDiagram) : Finset YoungDiagram :=
-  ((Finset.range (d.colLen 0 + 1)).filter
-      (fun i ↦ i = 0 ∨ d.rowLen i < d.rowLen (i - 1))).attach.map
-    ⟨fun i ↦ diagramOfRow d i.1 (by have h := i.2; rw [Finset.mem_filter] at h; exact h.2),
-     fun i₁ i₂ heq ↦ Subtype.ext <| by
-       have hcells : insert (i₁.1, d.rowLen i₁.1) d.cells =
-           insert (i₂.1, d.rowLen i₂.1) d.cells := congrArg YoungDiagram.cells heq
-       have hnot1 : (i₁.1, d.rowLen i₁.1) ∉ d.cells :=
-         fun hm ↦ (lt_irrefl _) (d.mem_iff_lt_rowLen.mp hm)
-       have hmem : (i₁.1, d.rowLen i₁.1) ∈ insert (i₂.1, d.rowLen i₂.1) d.cells :=
-         hcells ▸ Finset.mem_insert_self _ _
-       rcases Finset.mem_insert.mp hmem with hpair | hm
-       · exact (Prod.mk.inj hpair).1
-       · exact absurd hm hnot1⟩
+  d.addables.attach.map
+    ⟨fun c ↦ d.addCell c.val, fun c₁ c₂ heq ↦ Subtype.ext <| by
+      dsimp only at heq
+      have hc₁ := YoungDiagram.mem_addables.mp c₁.property
+      have hc₂ := YoungDiagram.mem_addables.mp c₂.property
+      have hmem : c₁.val ∈ d.addCell c₂.val := by
+        rw [← heq]; exact YoungDiagram.mem_addCell_self d c₁.val
+      exact (hc₂.mem_addCell_iff.mp hmem).resolve_left hc₁.notMem⟩
 
 /-- The finite set of Young diagrams obtained from $d$ by removing one inner-corner cell. -/
 def innerCorners (d : YoungDiagram) : Finset YoungDiagram :=
-  ((Finset.range (d.colLen 0)).filter (fun i ↦ d.rowLen (i + 1) < d.rowLen i)).attach.map
-    ⟨fun i ↦ diagramEraseRow d i.1 (by have h := i.2; rw [Finset.mem_filter] at h; exact h.2),
-     fun i₁ i₂ heq ↦ Subtype.ext <| by
-       have hcells : d.cells.erase (i₁.1, d.rowLen i₁.1 - 1) =
-           d.cells.erase (i₂.1, d.rowLen i₂.1 - 1) := congrArg YoungDiagram.cells heq
-       have hi₁ := i₁.2; rw [Finset.mem_filter] at hi₁
-       have hmem1 : (i₁.1, d.rowLen i₁.1 - 1) ∈ d.cells :=
-         d.mem_iff_lt_rowLen.mpr (by have := hi₁.2; omega)
-       have hnot : (i₁.1, d.rowLen i₁.1 - 1) ∉ d.cells.erase (i₂.1, d.rowLen i₂.1 - 1) :=
-         hcells ▸ Finset.notMem_erase _ _
-       rw [Finset.mem_erase] at hnot; push Not at hnot
-       have hpair : (i₁.1, d.rowLen i₁.1 - 1) = (i₂.1, d.rowLen i₂.1 - 1) := by
-         by_contra hne; exact hnot hne hmem1
-       exact (Prod.mk.inj hpair).1⟩
+  d.corners.attach.map
+    ⟨fun c ↦ d.erase c.val, fun c₁ _ heq ↦ Subtype.ext <|
+      (YoungDiagram.erase_inj (YoungDiagram.mem_corners.mp c₁.property).mem).mp heq⟩
 
 @[simp, grind =]
 theorem mem_outerCorners_iff {d d' : YoungDiagram} :
     d' ∈ outerCorners d ↔ d ≤ d' ∧ d'.card = d.card + 1 := by
-  classical
   constructor
   · intro hm
     rw [outerCorners, Finset.mem_map] at hm
-    obtain ⟨⟨i, _⟩, _, rfl⟩ := hm
-    have hnot : (i, d.rowLen i) ∉ d.cells := fun hm ↦ (lt_irrefl _) (d.mem_iff_lt_rowLen.mp hm)
-    exact ⟨fun _ hc ↦ Finset.mem_insert_of_mem hc, Finset.card_insert_of_notMem hnot⟩
+    obtain ⟨⟨c, hc⟩, _, rfl⟩ := hm
+    have ha := YoungDiagram.mem_addables.mp hc
+    exact ⟨d.le_addCell c, ha.card_addCell⟩
   · rintro ⟨hle, hcard⟩
-    have hsdiff : (d'.cells \ d.cells).card = 1 := by
-      rw [Finset.card_sdiff_of_subset fun c hc ↦ hle hc]
-      change d'.card - d.card = 1; omega
-    obtain ⟨⟨i, j⟩, hsing⟩ := Finset.card_eq_one.mp hsdiff
-    have hij : (i, j) ∈ d'.cells \ d.cells := by rw [hsing]; exact Finset.mem_singleton_self _
-    have hin : (i, j) ∈ d' := (Finset.mem_sdiff.mp hij).1
-    have hnot : (i, j) ∉ d := (Finset.mem_sdiff.mp hij).2
-    have hj_eq : j = d.rowLen i := by
-      have hge : d.rowLen i ≤ j := by
-        by_contra hlt; push Not at hlt; exact hnot (d.mem_iff_lt_rowLen.mpr hlt)
-      by_contra hne
-      have hin' : (i, d.rowLen i) ∈ d'.cells \ d.cells := Finset.mem_sdiff.mpr
-        ⟨d'.up_left_mem le_rfl hge hin, fun hm ↦ (lt_irrefl _) (d.mem_iff_lt_rowLen.mp hm)⟩
-      rw [hsing, Finset.mem_singleton] at hin'
-      exact hne (Prod.mk.inj hin').2.symm
-    subst hj_eq
-    have hcond : i = 0 ∨ d.rowLen i < d.rowLen (i - 1) := by
-      by_cases hi0 : i = 0
-      · exact Or.inl hi0
-      · refine Or.inr (d.mem_iff_lt_rowLen.mp ?_)
-        have hin' : (i - 1, d.rowLen i) ∈ d' := d'.up_left_mem (Nat.sub_le i 1) le_rfl hin
-        by_contra hnot'
-        have hmem_s : (i - 1, d.rowLen i) ∈ d'.cells \ d.cells :=
-          Finset.mem_sdiff.mpr ⟨hin', hnot'⟩
-        rw [hsing, Finset.mem_singleton] at hmem_s
-        have := (Prod.mk.inj hmem_s).1; omega
-    have hi_le : i < d.colLen 0 + 1 := by
-      rcases hcond with rfl | hlt
-      · omega
-      · have := d.mem_iff_lt_colLen.mp (d.mem_iff_lt_rowLen.mpr (by omega : 0 < d.rowLen (i - 1)))
-        omega
+    obtain ⟨c, hc, herase⟩ := YoungDiagram.exists_isCorner_erase_eq_of_le hle hcard.symm
+    have ha : d.IsAddable c := herase ▸ hc.isAddable_erase
     rw [outerCorners, Finset.mem_map]
-    refine ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi_le, hcond⟩⟩,
-      Finset.mem_attach _ _, ?_⟩
-    ext c
-    change c ∈ insert (i, d.rowLen i) d.cells ↔ c ∈ d'.cells
-    rw [Finset.mem_insert]
-    refine ⟨fun h ↦ h.elim (fun heq ↦ heq ▸ hin) (fun hc ↦ hle hc), fun hc ↦ ?_⟩
-    by_cases hcd : c ∈ d.cells
-    · exact Or.inr hcd
-    · have hcs : c ∈ d'.cells \ d.cells := Finset.mem_sdiff.mpr ⟨hc, hcd⟩
-      rw [hsing, Finset.mem_singleton] at hcs; exact Or.inl hcs
+    exact ⟨⟨c, YoungDiagram.mem_addables.mpr ha⟩, Finset.mem_attach _ _,
+      herase ▸ hc.addCell_erase⟩
 
 @[simp, grind =]
 theorem mem_innerCorners_iff {d d' : YoungDiagram} :
     d' ∈ innerCorners d ↔ d' ≤ d ∧ d'.card + 1 = d.card := by
-  classical
   constructor
   · intro hm
     rw [innerCorners, Finset.mem_map] at hm
-    obtain ⟨⟨i, hi⟩, _, rfl⟩ := hm
-    rw [Finset.mem_filter] at hi; have := hi.2
-    have hmem : (i, d.rowLen i - 1) ∈ d.cells := d.mem_iff_lt_rowLen.mpr (by omega)
-    exact ⟨fun _ hc ↦ Finset.mem_of_mem_erase hc, Finset.card_erase_add_one hmem⟩
+    obtain ⟨⟨c, hc⟩, _, rfl⟩ := hm
+    have hcor := YoungDiagram.mem_corners.mp hc
+    exact ⟨d.erase_le c, hcor.card_erase⟩
   · rintro ⟨hle, hcard⟩
-    have hsdiff : (d.cells \ d'.cells).card = 1 := by
-      rw [Finset.card_sdiff_of_subset fun c hc ↦ hle hc]
-      change d.card - d'.card = 1; omega
-    obtain ⟨⟨i, j⟩, hsing⟩ := Finset.card_eq_one.mp hsdiff
-    have hij : (i, j) ∈ d.cells \ d'.cells := by rw [hsing]; exact Finset.mem_singleton_self _
-    have hin : (i, j) ∈ d := (Finset.mem_sdiff.mp hij).1
-    have hnot : (i, j) ∉ d' := (Finset.mem_sdiff.mp hij).2
-    have hrow_pos : 0 < d.rowLen i :=
-      Nat.lt_of_le_of_lt (Nat.zero_le j) (d.mem_iff_lt_rowLen.mp hin)
-    have hj_eq : j = d.rowLen i - 1 := by
-      have hle' : j ≤ d.rowLen i - 1 := by have := d.mem_iff_lt_rowLen.mp hin; omega
-      by_contra hne
-      have hin' : (i, d.rowLen i - 1) ∈ d := d.mem_iff_lt_rowLen.mpr (by omega)
-      have hnot' : (i, d.rowLen i - 1) ∉ d' := fun hm ↦ hnot (d'.up_left_mem le_rfl hle' hm)
-      have hms : (i, d.rowLen i - 1) ∈ d.cells \ d'.cells := Finset.mem_sdiff.mpr ⟨hin', hnot'⟩
-      rw [hsing, Finset.mem_singleton] at hms
-      exact hne (Prod.mk.inj hms).2.symm
-    subst hj_eq
-    have hcond : d.rowLen (i + 1) < d.rowLen i := by
-      by_contra hge; push Not at hge
-      have hin' : (i + 1, d.rowLen i - 1) ∈ d := d.mem_iff_lt_rowLen.mpr (by omega)
-      have hnot' : (i + 1, d.rowLen i - 1) ∉ d' := fun hm ↦
-        hnot (d'.up_left_mem (Nat.le_succ i) le_rfl hm)
-      have hms : (i + 1, d.rowLen i - 1) ∈ d.cells \ d'.cells :=
-        Finset.mem_sdiff.mpr ⟨hin', hnot'⟩
-      rw [hsing, Finset.mem_singleton] at hms
-      have := (Prod.mk.inj hms).1; omega
-    have hi_lt : i < d.colLen 0 := d.mem_iff_lt_colLen.mp (d.mem_iff_lt_rowLen.mpr hrow_pos)
+    obtain ⟨c, hc, herase⟩ := YoungDiagram.exists_isCorner_erase_eq_of_le hle hcard
     rw [innerCorners, Finset.mem_map]
-    refine ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi_lt, hcond⟩⟩,
-      Finset.mem_attach _ _, ?_⟩
-    ext c
-    change c ∈ d.cells.erase (i, d.rowLen i - 1) ↔ c ∈ d'.cells
-    rw [Finset.mem_erase]
-    refine ⟨fun ⟨hne, hc⟩ ↦ ?_, fun hc ↦ ⟨fun heq ↦ hnot (heq ▸ hc), hle hc⟩⟩
-    by_contra hnot'
-    have hms : c ∈ d.cells \ d'.cells := Finset.mem_sdiff.mpr ⟨hc, hnot'⟩
-    rw [hsing, Finset.mem_singleton] at hms; exact hne hms
+    exact ⟨⟨c, YoungDiagram.mem_corners.mpr hc⟩, Finset.mem_attach _ _, herase⟩
 
 private lemma card_outerCorners_eq_card_innerCorners_add_one (d : YoungDiagram) :
     (outerCorners d).card = (innerCorners d).card + 1 := by
-  let SO : Finset ℕ :=
-    (Finset.range (d.colLen 0 + 1)).filter (fun i ↦ i = 0 ∨ d.rowLen i < d.rowLen (i - 1))
-  let SI : Finset ℕ :=
-    (Finset.range (d.colLen 0)).filter (fun i ↦ d.rowLen (i + 1) < d.rowLen i)
   rw [outerCorners, Finset.card_map, Finset.card_attach,
     innerCorners, Finset.card_map, Finset.card_attach]
-  have hSO_eq : SO = insert 0 (SI.map ⟨(· + 1), fun _ _ h ↦ Nat.succ.inj h⟩) := by
-    ext (_ | i)
-    · simp [SO]
-    · simp only [SO, SI, Finset.mem_filter, Finset.mem_range, Finset.mem_insert,
-        Finset.mem_map, Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.add_sub_cancel, false_or]
-      refine ⟨fun ⟨hlt, hrow⟩ ↦ ⟨i, ⟨by omega, hrow⟩, rfl⟩, ?_⟩
-      rintro ⟨j, ⟨hlt, hrow⟩, heq⟩; have hj : j = i := Nat.succ.inj heq
-      subst hj; exact ⟨by omega, hrow⟩
-  change SO.card = SI.card + 1
-  rw [hSO_eq, Finset.card_insert_of_notMem (by simp), Finset.card_map]
+  let f : ↥d.corners ↪ ℕ × ℕ :=
+    ⟨fun c ↦ (c.val.1 + 1, d.rowLen (c.val.1 + 1)), fun c₁ c₂ heq ↦
+      Subtype.ext <| (YoungDiagram.mem_corners.mp c₁.property).eq_of_fst_eq
+        (YoungDiagram.mem_corners.mp c₂.property) (Nat.succ.inj (Prod.mk.inj heq).1)⟩
+  have hadd_eq : d.addables = insert (0, d.rowLen 0) (d.corners.attach.map f) := by
+    ext ⟨i, j⟩
+    simp only [YoungDiagram.mem_addables, YoungDiagram.isAddable_iff_rowLen, Finset.mem_insert,
+      Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists, YoungDiagram.mem_corners,
+      f, Prod.mk.injEq]
+    constructor
+    · rintro ⟨rfl, hprev⟩
+      rcases i with _ | i
+      · exact Or.inl ⟨rfl, rfl⟩
+      · refine Or.inr ⟨(i, d.rowLen i - 1), ?_, rfl⟩
+        have hlt : d.rowLen (i + 1) < d.rowLen i := hprev i rfl
+        rw [YoungDiagram.isCorner_def, YoungDiagram.mem_iff_lt_rowLen,
+          YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen]
+        dsimp only
+        omega
+    · rintro (⟨rfl, rfl⟩ | ⟨⟨a, b⟩, hcor, heq⟩)
+      · exact ⟨rfl, fun _ h ↦ by omega⟩
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
+        refine ⟨rfl, fun i' hi' ↦ ?_⟩
+        have ha : i' = a := Nat.succ.inj hi'.symm
+        subst ha
+        have hrow := hcor.rowLen_eq_snd_add_one
+        have hbelow := hcor.below_notMem
+        rw [YoungDiagram.mem_iff_lt_rowLen] at hbelow
+        dsimp only at hrow hbelow ⊢
+        omega
+  have hnot : (0, d.rowLen 0) ∉ d.corners.attach.map f := by
+    simp only [Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists, not_exists]
+    intro _ _ h
+    exact Nat.succ_ne_zero _ (Prod.mk.inj h).1
+  rw [hadd_eq, Finset.card_insert_of_notMem hnot, Finset.card_map, Finset.card_attach]
 
 private lemma inner_sum_schurElem_self (s : P.PrimSplit ρ) (S : Finset YoungDiagram) :
     P.inner (∑ d₁ ∈ S, schurElem s d₁) (∑ d₂ ∈ S, schurElem s d₂) = (S.card : ℤ) := by
@@ -557,30 +444,30 @@ private lemma inner_sum_schurElem_self (s : P.PrimSplit ρ) (S : Finset YoungDia
 
 private lemma pieri_and_surj_ind (s : P.PrimSplit ρ) (m : ℕ) :
     (∀ d : YoungDiagram, d.card = m →
-      P.adj (P.ofBasis ρ.1) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' ∧
-        P.ofBasis ρ.1 * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d') ∧
-    (∀ ω : Σ n, P.Ω n, P.IsPurePrim ρ ω → ω.1 = m * ρ.1.1 →
+      P.adj (P.ofBasis ρ.val) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' ∧
+        P.ofBasis ρ.val * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d') ∧
+    (∀ ω : Σ n, P.Ω n, P.IsPurePrim ρ ω → ω.1 = m * ρ.val.1 →
       ∃ d : YoungDiagram, d.card = m ∧ P.ofBasis ω = schurElem s d) := by
   classical
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     have hpieri : ∀ d : YoungDiagram, d.card = m →
-        P.adj (P.ofBasis ρ.1) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' ∧
-          P.ofBasis ρ.1 * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d' := by
+        P.adj (P.ofBasis ρ.val) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' ∧
+          P.ofBasis ρ.val * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d' := by
       intro d hd
-      have hadj : P.adj (P.ofBasis ρ.1) (schurElem s d) =
+      have hadj : P.adj (P.ofBasis ρ.val) (schurElem s d) =
           ∑ d' ∈ innerCorners d, schurElem s d' := by
         rcases m with _ | m'
         · have hd_bot : d = ⊥ := by
             ext c; simp only [YoungDiagram.mem_cells, YoungDiagram.notMem_bot, iff_false]
             intro hc; rw [← YoungDiagram.mem_cells, Finset.card_eq_zero.mp hd] at hc
             exact Finset.notMem_empty _ hc
-          subst hd_bot; rw [schurElem_bot, P.adj_ofBasis_unit ρ.2.1]
+          subst hd_bot; rw [schurElem_bot, P.adj_ofBasis_unit ρ.property.1]
           have hemp : innerCorners (⊥ : YoungDiagram) = ∅ := by
             ext d'; simp only [mem_innerCorners_iff, Finset.notMem_empty, iff_false, not_and]
             intro _ hcard; change d'.card + 1 = 0 at hcard; omega
           rw [hemp, Finset.sum_empty]
-        · set η : Σ n, P.Ω n := ⟨d.card * ρ.1.1, schurBasis s d⟩
+        · set η : Σ n, P.Ω n := ⟨d.card * ρ.val.1, schurBasis s d⟩
           have hη_eq : P.ofBasis η = schurElem s d := ofBasis_schurBasis s d
           have hη_pure : P.IsPurePrim ρ η := isPurePrim_schurBasis s d
           rw [← hη_eq]
@@ -593,12 +480,12 @@ private lemma pieri_and_surj_ind (s : P.PrimSplit ρ) (m : ℕ) :
               simp [ofBasis_def, Finsupp.smul_single]
             rw [hsingle, inner_zsmul_right, inner_zsmul_right]
             congr 1
-            by_cases hζ_mem : ζ ∈ (P.adj (P.ofBasis ρ.1) (P.ofBasis η)).support
+            by_cases hζ_mem : ζ ∈ (P.adj (P.ofBasis ρ.val) (P.ofBasis η)).support
             · have hζ_pure : P.IsPurePrim ρ ζ := (P.isPurePrim_def ρ _).mpr <|
                 P.isSupportedOn_of_mem_support_adj ((P.isPurePrim_def ρ _).mp hη_pure) hζ_mem
-              have hζ_deg : ζ.1 = m' * ρ.1.1 := by
+              have hζ_deg : ζ.1 = m' * ρ.val.1 := by
                 have hsum := add_deg_eq_of_mem_support_adj hζ_mem
-                dsimp only [η] at hsum; rw [hd] at hsum; nlinarith [ρ.2.1]
+                dsimp only [η] at hsum; rw [hd] at hsum; nlinarith [ρ.property.1]
               obtain ⟨d₀, hd₀_card, hd₀_eq⟩ := (ih m' (Nat.lt_succ_self m')).2 ζ hζ_pure hζ_deg
               rw [hd₀_eq, inner_adj, inner_comm, hη_eq,
                 inner_ofBasis_mul_schurElem s (by omega : d.card = d₀.card + 1), inner_sum_left]
@@ -613,30 +500,30 @@ private lemma pieri_and_surj_ind (s : P.PrimSplit ρ) (m : ℕ) :
               rw [inner_sum_left]
               refine Finset.sum_eq_zero fun d' hd' ↦ ?_
               obtain ⟨hle', hcard'⟩ := mem_innerCorners_iff.mp hd'
-              have h1 : P.inner (P.adj (P.ofBasis ρ.1) (P.ofBasis η)) (schurElem s d') = 1 := by
+              have h1 : P.inner (P.adj (P.ofBasis ρ.val) (P.ofBasis η)) (schurElem s d') = 1 := by
                 rw [inner_adj, inner_comm, hη_eq,
                   inner_ofBasis_mul_schurElem s (by omega : d.card = d'.card + 1),
                   ite_eq_left hle']
               rw [← ofBasis_schurBasis s d'] at h1 ⊢
               rw [inner_ofBasis_ofBasis]
-              by_cases heq : (⟨d'.card * ρ.1.1, schurBasis s d'⟩ : Σ n, P.Ω n) = ζ
+              by_cases heq : (⟨d'.card * ρ.val.1, schurBasis s d'⟩ : Σ n, P.Ω n) = ζ
               · subst heq
                 rw [inner_ofBasis_right] at h1
                 exact absurd (Finsupp.mem_support_iff.mpr (by omega)) hζ_mem
               · exact ite_eq_right heq
       refine ⟨hadj, ?_⟩
-      set x := P.ofBasis ρ.1 * schurElem s d
+      set x := P.ofBasis ρ.val * schurElem s d
       set y := ∑ d' ∈ outerCorners d, schurElem s d'
       have hxx : P.inner x x = (outerCorners d).card := by
         calc P.inner x x
-            = P.inner (P.adj (P.ofBasis ρ.1) x) (schurElem s d) := by rw [inner_adj]
+            = P.inner (P.adj (P.ofBasis ρ.val) x) (schurElem s d) := by rw [inner_adj]
           _ = P.inner (schurElem s d) (schurElem s d) +
-                P.inner (P.ofBasis ρ.1 * P.adj (P.ofBasis ρ.1) (schurElem s d))
+                P.inner (P.ofBasis ρ.val * P.adj (P.ofBasis ρ.val) (schurElem s d))
                   (schurElem s d) := by
-              rw [P.adj_ofBasis_mul_of_isPrimitive ρ.2, adj_ofBasis_self, one_mul, map_add,
+              rw [P.adj_ofBasis_mul_of_isPrimitive ρ.property, adj_ofBasis_self, one_mul, map_add,
                 AddMonoidHom.add_apply]
-          _ = 1 + P.inner (P.adj (P.ofBasis ρ.1) (schurElem s d))
-                (P.adj (P.ofBasis ρ.1) (schurElem s d)) := by
+          _ = 1 + P.inner (P.adj (P.ofBasis ρ.val) (schurElem s d))
+                (P.adj (P.ofBasis ρ.val) (schurElem s d)) := by
               rw [inner_schurElem, ite_eq_left rfl, inner_comm, ← inner_adj]
           _ = 1 + ((innerCorners d).card : ℤ) := by
               rw [hadj, inner_sum_schurElem_self]
@@ -664,22 +551,22 @@ private lemma pieri_and_surj_ind (s : P.PrimSplit ρ) (m : ℕ) :
       rcases ω with ⟨n, ω⟩; dsimp only at hω_deg; subst hω_deg
       rw [P.sigma_eq_unit_of_zero rfl ω, ofBasis_unit, schurElem_bot]
     · obtain ⟨ζ, hζ⟩ := Finsupp.support_nonempty_iff.mpr
-        (adj_ne_zero_of_isPurePrim hω_pure (by nlinarith [ρ.2.1]))
+        (adj_ne_zero_of_isPurePrim hω_pure (by nlinarith [ρ.property.1]))
       have hζ_pure : P.IsPurePrim ρ ζ := (P.isPurePrim_def ρ _).mpr <|
         P.isSupportedOn_of_mem_support_adj ((P.isPurePrim_def ρ _).mp hω_pure) hζ
-      have hζ_deg : ζ.1 = m' * ρ.1.1 := by
-        have hsum := add_deg_eq_of_mem_support_adj hζ; rw [hω_deg] at hsum; nlinarith [ρ.2.1]
+      have hζ_deg : ζ.1 = m' * ρ.val.1 := by
+        have hsum := add_deg_eq_of_mem_support_adj hζ; rw [hω_deg] at hsum; nlinarith [ρ.property.1]
       obtain ⟨d, hd_card, hd_eq⟩ := (ih m' (Nat.lt_succ_self m')).2 ζ hζ_pure hζ_deg
-      have hpos_in : 0 < P.inner (P.ofBasis ω) (P.ofBasis ρ.1 * schurElem s d) := by
+      have hpos_in : 0 < P.inner (P.ofBasis ω) (P.ofBasis ρ.val * schurElem s d) := by
         rw [← hd_eq, ← inner_adj, inner_ofBasis_right]
-        have := isPos_adj (P.isPos_ofBasis ρ.1) (P.isPos_ofBasis ω) ζ
+        have := isPos_adj (P.isPos_ofBasis ρ.val) (P.isPos_ofBasis ω) ζ
         have := Finsupp.mem_support_iff.mp hζ; omega
       rw [((ih m' (Nat.lt_succ_self m')).1 d hd_card).2, inner_sum_right] at hpos_in
       have hex_d' : ∃ d' ∈ outerCorners d, 0 < P.inner (P.ofBasis ω) (schurElem s d') := by
         by_contra hnone; push Not at hnone; linarith [Finset.sum_nonpos hnone]
       obtain ⟨d', hd'_mem, hd'_pos⟩ := hex_d'
       rw [← ofBasis_schurBasis s d', inner_ofBasis_ofBasis] at hd'_pos
-      have heq : ω = ⟨d'.card * ρ.1.1, schurBasis s d'⟩ := by
+      have heq : ω = ⟨d'.card * ρ.val.1, schurBasis s d'⟩ := by
         by_contra hne; rw [ite_eq_right hne] at hd'_pos; omega
       exact ⟨d', by have := (mem_outerCorners_iff.mp hd'_mem).2; omega,
         by rw [heq, ofBasis_schurBasis]⟩
@@ -687,13 +574,13 @@ private lemma pieri_and_surj_ind (s : P.PrimSplit ρ) (m : ℕ) :
 /-- Pieri's rule for adding one box to a Schur element:
 $e_\rho \cdot w_{\rho, d} = \sum_{d' \in \mathrm{outerCorners}(d)} w_{\rho, d'}$. -/
 theorem mul_ofBasis_schurElem (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    P.ofBasis ρ.1 * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d' :=
+    P.ofBasis ρ.val * schurElem s d = ∑ d' ∈ outerCorners d, schurElem s d' :=
   ((pieri_and_surj_ind s d.card).1 d rfl).2
 
 /-- Adjoint Pieri's rule for removing one box from a Schur element:
 $\mathrm{adj}(e_\rho)(w_{\rho, d}) = \sum_{d' ∈ \mathrm{innerCorners}(d)} w_{\rho, d'}$. -/
 theorem adj_ofBasis_schurElem (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    P.adj (P.ofBasis ρ.1) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' :=
+    P.adj (P.ofBasis ρ.val) (schurElem s d) = ∑ d' ∈ innerCorners d, schurElem s d' :=
   ((pieri_and_surj_ind s d.card).1 d rfl).1
 
 /-- Every pure-$\rho$ basis element of $P$ is realized by a Schur element $w_{\rho, d}$. -/
@@ -708,10 +595,10 @@ each Young diagram $d$ to $\langle |d| \deg(\rho), \omega_{\rho, d} \rangle$. -/
 noncomputable def schurBasisEquiv (s : P.PrimSplit ρ) :
     YoungDiagram ≃ {ω : Σ n, P.Ω n // P.IsPurePrim ρ ω} :=
   Equiv.ofBijective
-    (fun d ↦ ⟨⟨d.card * ρ.1.1, schurBasis s d⟩, isPurePrim_schurBasis s d⟩)
+    (fun d ↦ ⟨⟨d.card * ρ.val.1, schurBasis s d⟩, isPurePrim_schurBasis s d⟩)
     ⟨fun d₁ d₂ heq ↦ by
       classical
-      have h := congrArg (fun x : {ω : Σ n, P.Ω n // P.IsPurePrim ρ ω} ↦ P.ofBasis x.1) heq
+      have h := congrArg (fun x : {ω : Σ n, P.Ω n // P.IsPurePrim ρ ω} ↦ P.ofBasis x.val) heq
       simp only [ofBasis_schurBasis] at h
       have h1 : P.inner (schurElem s d₁) (schurElem s d₂) = 1 := by
         rw [← h, inner_schurElem, ite_eq_left rfl]
@@ -723,16 +610,16 @@ noncomputable def schurBasisEquiv (s : P.PrimSplit ρ) :
       rw [ofBasis_schurBasis, hd]⟩
 
 @[simp, grind =] theorem coe_schurBasisEquiv (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    (schurBasisEquiv s d : Σ n, P.Ω n) = ⟨d.card * ρ.1.1, schurBasis s d⟩ := rfl
+    (schurBasisEquiv s d : Σ n, P.Ω n) = ⟨d.card * ρ.val.1, schurBasis s d⟩ := rfl
 
 theorem ofBasis_schurBasisEquiv (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    P.ofBasis (schurBasisEquiv s d).1 = schurElem s d := ofBasis_schurBasis s d
+    P.ofBasis (schurBasisEquiv s d).val = schurElem s d := ofBasis_schurBasis s d
 
 @[simp, grind =] theorem deg_schurBasisEquiv (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    (schurBasisEquiv s d).1.1 = d.card * ρ.1.1 := rfl
+    (schurBasisEquiv s d).val.1 = d.card * ρ.val.1 := rfl
 
 theorem schurBasisEquiv_bot (s : P.PrimSplit ρ) :
-    (schurBasisEquiv s ⊥).1 = ⟨0, P.unit⟩ := sigma_schurBasis_bot s
+    (schurBasisEquiv s ⊥).val = ⟨0, P.unit⟩ := sigma_schurBasis_bot s
 
 end SinglePrimBijection
 
@@ -780,9 +667,9 @@ lemma mem_support_iff {lam : P.Param} {ρ : P.Primitive} : ρ ∈ lam.support �
 
 /-- Weighted degree $\sum_{\rho \in \mathrm{supp}(\lambda)} \deg(\rho)\, |\lambda(\rho)|$ of a
 PSH parameter. -/
-noncomputable def deg (lam : P.Param) : ℕ := ∑ ρ ∈ lam.support, ρ.1.1 * (lam ρ).card
+noncomputable def deg (lam : P.Param) : ℕ := ∑ ρ ∈ lam.support, ρ.val.1 * (lam ρ).card
 
-lemma deg_def (lam : P.Param) : lam.deg = ∑ ρ ∈ lam.support, ρ.1.1 * (lam ρ).card := rfl
+lemma deg_def (lam : P.Param) : lam.deg = ∑ ρ ∈ lam.support, ρ.val.1 * (lam ρ).card := rfl
 
 @[simp, grind =] lemma deg_bot (P : PSHAlgebra) : (⊥ : P.Param).deg = 0 := by simp [deg]
 
@@ -934,7 +821,7 @@ theorem exists_ofBasis_eq_evalCarrier {P : PSHAlgebra} (split : ∀ ρ, P.PrimSp
     ∃ ω : P.Ω lam.deg,
       P.IsSupportedOn (· ∈ lam.support) ⟨lam.deg, ω⟩ ∧
         P.ofBasis ⟨lam.deg, ω⟩ = lam.evalCarrier split := by
-  let f : P.Primitive → Σ n, P.Ω n := fun ρ ↦ ⟨(lam ρ).card * ρ.1.1, schurBasis (split ρ) (lam ρ)⟩
+  let f : P.Primitive → Σ n, P.Ω n := fun ρ ↦ ⟨(lam ρ).card * ρ.val.1, schurBasis (split ρ) (lam ρ)⟩
   have hf_eq : lam.evalCarrier split = ∏ ρ ∈ lam.support, P.ofBasis (f ρ) :=
     Finset.prod_congr rfl fun ρ _ ↦ (ofBasis_schurBasis (split ρ) (lam ρ)).symm
   have hf_pure : ∀ ρ ∈ lam.support, P.IsPurePrim ρ (f ρ) :=
@@ -960,9 +847,9 @@ lemma evalCarrier_injective {P : PSHAlgebra} (split : ∀ ρ, P.PrimSplit ρ)
     lam₁ = lam₂ := by
   set s := lam₁.support ∪ lam₂.support
   let f₁ : P.Primitive → Σ n, P.Ω n :=
-    fun ρ ↦ ⟨(lam₁ ρ).card * ρ.1.1, schurBasis (split ρ) (lam₁ ρ)⟩
+    fun ρ ↦ ⟨(lam₁ ρ).card * ρ.val.1, schurBasis (split ρ) (lam₁ ρ)⟩
   let f₂ : P.Primitive → Σ n, P.Ω n :=
-    fun ρ ↦ ⟨(lam₂ ρ).card * ρ.1.1, schurBasis (split ρ) (lam₂ ρ)⟩
+    fun ρ ↦ ⟨(lam₂ ρ).card * ρ.val.1, schurBasis (split ρ) (lam₂ ρ)⟩
   have hp₁ : ∏ ρ ∈ s, P.ofBasis (f₁ ρ) = lam₁.evalCarrier split := by
     rw [Param.evalCarrier_eq_prod_of_subset lam₁ Finset.subset_union_left split]
     exact Finset.prod_congr rfl fun ρ _ ↦ ofBasis_schurBasis (split ρ) (lam₁ ρ)
@@ -1020,11 +907,11 @@ private lemma exists_param_ofBasis_eq {P : PSHAlgebra} (split : ∀ ρ, P.PrimSp
           hγ_supp τ fun hm ↦ hτ (by
             rw [Param.support_erase] at hm; exact (Finset.mem_erase.mp hm).1)
         have hβ_fac : P.ofBasis β =
-            P.ofBasis ⟨(μ ρ).card * ρ.1.1, schurBasis (split ρ) (μ ρ)⟩ *
+            P.ofBasis ⟨(μ ρ).card * ρ.val.1, schurBasis (split ρ) (μ ρ)⟩ *
               P.ofBasis ⟨(μ.erase ρ).deg, γ⟩ := by
           rw [hμ_eq, Param.evalCarrier_eq_mul_erase μ split ρ, ofBasis_schurBasis, hγ_eq]
         have hdisj : ∀ τ : P.Primitive, ¬ ((τ = ρ) ∧ (τ ≠ ρ)) := fun _ ⟨h1, h2⟩ ↦ h2 h1
-        have hadj_ne : P.adj (P.ofBasis ⟨(μ ρ).card * ρ.1.1, schurBasis (split ρ) (μ ρ)⟩)
+        have hadj_ne : P.adj (P.ofBasis ⟨(μ ρ).card * ρ.val.1, schurBasis (split ρ) (μ ρ)⟩)
             (P.ofBasis β) ≠ 0 := by
           rw [hβ_fac, P.adj_ofBasis_mul_of_disjoint hdisj
             ((P.isPurePrim_def ρ _).mp (isPurePrim_schurBasis (split ρ) (μ ρ))) _ _
@@ -1033,10 +920,10 @@ private lemma exists_param_ofBasis_eq {P : PSHAlgebra} (split : ∀ ρ, P.PrimSp
           exact P.ofBasis_ne_zero _
         exact hadj_ne <| P.adj_ofBasis_eq_zero_of_disjoint hdisj
           ((P.isPurePrim_def ρ _).mp (isPurePrim_schurBasis (split ρ) (μ ρ))) hβ_not
-          (Nat.mul_pos hcard_pos ρ.2.1)
+          (Nat.mul_pos hcard_pos ρ.property.1)
       obtain ⟨d, hd_eq⟩ :=
         exists_schurElem_of_isPurePrim (split ρ) ((P.isPurePrim_def ρ _).mpr hα_pure)
-      have hd_deg : α.1 = d.card * ρ.1.1 := by
+      have hd_deg : α.1 = d.card * ρ.val.1 := by
         rw [← ofBasis_schurBasis (split ρ) d] at hd_eq
         exact congrArg Sigma.fst (P.ofBasis_injective hd_eq)
       have hbot_card : (⊥ : YoungDiagram).card = 0 := rfl
@@ -1051,7 +938,7 @@ private lemma exists_param_ofBasis_eq {P : PSHAlgebra} (split : ∀ ρ, P.PrimSp
       have hρ_not_μ : ρ ∉ μ.support := fun hm ↦ (Param.mem_support_iff.mp hm) hμ_ρ
       refine ⟨lam, ?_, ?_⟩
       · rw [Param.deg_def, hlam_supp, Finset.sum_insert hρ_not_μ, Param.update_self]
-        have hrest : ∑ σ ∈ μ.support, σ.1.1 * (lam σ).card = μ.deg :=
+        have hrest : ∑ σ ∈ μ.support, σ.val.1 * (lam σ).card = μ.deg :=
           Finset.sum_congr rfl fun σ hσ ↦ by
             rw [Param.update_of_ne _ _ (fun (heq : σ = ρ) ↦ hρ_not_μ (heq ▸ hσ))]
         rw [hrest, hμ_deg, hdeg_sum, hd_deg, Nat.mul_comm]
@@ -1064,13 +951,13 @@ private lemma exists_param_ofBasis_eq {P : PSHAlgebra} (split : ∀ ρ, P.PrimSp
 /-- The graded basis element in `P.Ω n` corresponding to `lam : {μ : P.Param // μ.deg = n}`. -/
 noncomputable def basisOfParam {P : PSHAlgebra} (split : ∀ ρ, P.PrimSplit ρ)
     (n : ℕ) (lam : {μ : P.Param // μ.deg = n}) : P.Ω n :=
-  P.castΩ lam.2 (exists_ofBasis_eq_evalCarrier split lam.1).choose
+  P.castΩ lam.property (exists_ofBasis_eq_evalCarrier split lam.val).choose
 
 lemma ofBasis_basisOfParam {P : PSHAlgebra} (split : ∀ ρ, P.PrimSplit ρ)
     (n : ℕ) (lam : {μ : P.Param // μ.deg = n}) :
-    P.ofBasis ⟨n, basisOfParam split n lam⟩ = lam.1.evalCarrier split := by
-  dsimp only [basisOfParam]; rw [P.sigma_castΩ_eq ⟨lam.1.deg, _⟩ lam.2.symm]
-  exact (exists_ofBasis_eq_evalCarrier split lam.1).choose_spec.2
+    P.ofBasis ⟨n, basisOfParam split n lam⟩ = lam.val.evalCarrier split := by
+  dsimp only [basisOfParam]; rw [P.sigma_castΩ_eq ⟨lam.val.deg, _⟩ lam.property.symm]
+  exact (exists_ofBasis_eq_evalCarrier split lam.val).choose_spec.2
 
 /-- Global tensor-product structure theorem: for every choice `split` of ordered primitive
 splittings and every degree $n \in \mathbb{N}$, `paramEquiv split n` is the canonical bijection
@@ -1090,7 +977,7 @@ noncomputable def paramEquiv {P : PSHAlgebra} (split : ∀ ρ, P.PrimSplit ρ) (
 the factorized Schur product `lam.1.evalCarrier split`. -/
 @[simp, grind =] theorem ofBasis_paramEquiv {P : PSHAlgebra} (split : ∀ ρ, P.PrimSplit ρ)
     (n : ℕ) (lam : {μ : P.Param // μ.deg = n}) :
-    P.ofBasis ⟨n, paramEquiv split n lam⟩ = lam.1.evalCarrier split :=
+    P.ofBasis ⟨n, paramEquiv split n lam⟩ = lam.val.evalCarrier split :=
   ofBasis_basisOfParam split n lam
 
 end GlobalStructure
@@ -1190,15 +1077,15 @@ private lemma coeff_psiPoly (s : P.PrimSplit ρ) (x : P.Carrier) (k : ℕ) :
     (psiPoly s x).coeff k = P.adj (compGen s k) x := by
   rw [psiPoly, finset_sum_coeff_poly]; simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
   by_cases hk : k < x.support.sup Sigma.fst + 1
-  · rw [Finset.sum_eq_single k (fun _ _ hne ↦ ite_eq_right hne)
+  · rw [Finset.sum_eq_single k (fun _ _ hne ↦ ite_eq_right (Ne.symm hne))
       (fun h ↦ absurd (Finset.mem_range.mpr hk) h), ite_eq_left rfl]
   · rw [Finset.sum_eq_zero fun i hi ↦
-      ite_eq_right fun (heq : i = k) ↦ hk (heq ▸ Finset.mem_range.mp hi)]
+      ite_eq_right fun (heq : k = i) ↦ hk (heq.symm ▸ Finset.mem_range.mp hi)]
     symm; rw [eq_sum_support x, map_sum]
     refine Finset.sum_eq_zero fun ω hω ↦ ?_
     have hle : ω.1 ≤ x.support.sup Sigma.fst := Finset.le_sup (f := Sigma.fst) hω
     rw [map_zsmul, compGen_def,
-      P.adj_ofBasis_eq_zero_of_lt (by dsimp; have := ρ.2.1; nlinarith), smul_zero]
+      P.adj_ofBasis_eq_zero_of_lt (by dsimp; have := ρ.property.1; nlinarith), smul_zero]
 
 private noncomputable def psiRingHom (s : P.PrimSplit ρ) :
     P.Carrier →+* Polynomial P.Carrier where
@@ -1211,7 +1098,7 @@ private noncomputable def psiRingHom (s : P.PrimSplit ρ) :
     rw [coeff_psiPoly, Polynomial.coeff_one]; rcases k with _ | k
     · simp
     · rw [ite_eq_right (Nat.succ_ne_zero k), compGen_def]
-      exact P.adj_ofBasis_unit (by dsimp; nlinarith [ρ.2.1])
+      exact P.adj_ofBasis_unit (by dsimp; nlinarith [ρ.property.1])
   map_mul' x y := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
     rw [coeff_psiPoly, adj_compGen_mul, Polynomial.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
@@ -1237,7 +1124,7 @@ private lemma psiRingHom_extElemGen (s : P.PrimSplit ρ) (m : ℤ) :
         ite_eq_right (by omega : (1 : ℕ) ≠ 0), zero_add,
         ite_eq_left ⟨rfl, by omega⟩, show m.toNat - 1 = (m - 1).toNat by omega]
     · by_cases hm0 : m = 0
-      · subst hm0; simp [extElemGen, P.adj_ofBasis_unit ρ.2.1]
+      · subst hm0; simp [extElemGen, P.adj_ofBasis_unit ρ.property.1]
       · rw [extElemGen, ite_eq_right (by omega : ¬ 0 ≤ m), map_zero, extElemGen,
           ite_eq_right (by omega : ¬ 0 ≤ m - 1), add_zero]
   · rw [ite_eq_right (by omega : k + 2 ≠ 0), ite_eq_right (by omega : k + 2 ≠ 1), add_zero]
@@ -1275,10 +1162,10 @@ private lemma psiRingHom_schurElem_coeff (s : P.PrimSplit ρ) (d : YoungDiagram)
       ∑ σ : Equiv.Perm (Fin (d.transpose.colLen 0)),
         Equiv.Perm.sign σ •
           (∏ i : Fin (d.transpose.colLen 0),
-            (Polynomial.C (extElemGen s ((d.transpose.rowLen (σ i).1 : ℤ) - (σ i).1 + i.1)) +
+            (Polynomial.C (extElemGen s ((d.transpose.rowLen (σ i).val : ℤ) - (σ i).val + i.val)) +
               Polynomial.X * Polynomial.C
                 (extElemGen s
-                  ((d.transpose.rowLen (σ i).1 : ℤ) - (σ i).1 + i.1 - 1)))).coeff k := by
+                  ((d.transpose.rowLen (σ i).val : ℤ) - (σ i).val + i.val - 1)))).coeff k := by
   rw [← coeff_psiPoly]
   change (psiRingHom s (schurElem s d)).coeff k = _
   rw [schurElem_eq_jacobiTrudi_elemGen_transpose, map_jacobiTrudi, jacobiTrudi_def,
@@ -1308,16 +1195,17 @@ theorem adj_compGen_rowLen_zero_schurElem (s : P.PrimSplit ρ) (d : YoungDiagram
   have hterm : ∀ σ : Equiv.Perm (Fin q),
       Equiv.Perm.sign σ •
         (∏ i : Fin q,
-          (Polynomial.C (extElemGen s ((d.transpose.rowLen (σ i).1 : ℤ) - (σ i).1 + i.1)) +
+          (Polynomial.C (extElemGen s ((d.transpose.rowLen (σ i).val : ℤ) - (σ i).val + i.val)) +
             Polynomial.X * Polynomial.C
-              (extElemGen s ((d.transpose.rowLen (σ i).1 : ℤ) - (σ i).1 + i.1 - 1)))).coeff q =
+              (extElemGen s ((d.transpose.rowLen (σ i).val : ℤ) -
+                (σ i).val + i.val - 1)))).coeff q =
       Equiv.Perm.sign σ • ∏ i : Fin q,
-        extElemGen s (((deleteTopRow d).transpose.rowLen (σ i).1 : ℤ) - (σ i).1 + i.1) := by
+        extElemGen s (((deleteTopRow d).transpose.rowLen (σ i).val : ℤ) - (σ i).val + i.val) := by
     intro σ; rw [coeff_prod_linear_top]; congr 1
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     congr 1
-    have hlt : (σ i).1 < d.rowLen 0 := by rw [hq]; exact (σ i).2
-    have hc_pos : 1 ≤ d.colLen (σ i).1 := Nat.pos_of_ne_zero (by
+    have hlt : (σ i).val < d.rowLen 0 := by rw [hq]; exact (σ i).isLt
+    have hc_pos : 1 ≤ d.colLen (σ i).val := Nat.pos_of_ne_zero (by
       have := d.mem_iff_lt_colLen.mp (d.mem_iff_lt_rowLen.mpr hlt); omega)
     rw [d.rowLen_transpose, (deleteTopRow d).rowLen_transpose, colLen_deleteTopRow_of_lt hlt]
     omega
@@ -1442,7 +1330,7 @@ theorem adj_compGen_evalCarrier_eq_zero_iff {P : PSHAlgebra} (split : ∀ ρ, P.
     hβ_supp τ fun hm ↦ hτ (by rw [Param.support_erase] at hm; exact (Finset.mem_erase.mp hm).1)
   have hx_pure : ∀ α ∈ x.support, P.IsPurePrim ρ α := fun α hα ↦ by
     have hα' : α ∈ (P.adj (compGen (split ρ) k)
-        (P.ofBasis ⟨(lam ρ).card * ρ.1.1, schurBasis (split ρ) (lam ρ)⟩)).support := by
+        (P.ofBasis ⟨(lam ρ).card * ρ.val.1, schurBasis (split ρ) (lam ρ)⟩)).support := by
       rw [ofBasis_schurBasis]; exact hα
     exact (P.isPurePrim_def ρ _).mpr <| P.isSupportedOn_of_mem_support_adj
       ((P.isPurePrim_def ρ _).mp (isPurePrim_schurBasis (split ρ) (lam ρ))) hα'

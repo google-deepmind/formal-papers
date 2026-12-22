@@ -132,7 +132,7 @@ noncomputable def toRingQuotAlgEquiv (m : ℕ) (a b : Fˣ) (ζ : F) :
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Evaluating `toRingQuotAlgEquiv` returns the underlying `RingQuot` element. -/
 @[simp, grind =]
@@ -323,19 +323,19 @@ variable {F : Type u} [Field F] {m : ℕ} {a b : Fˣ} {ζ : F}
 \mathrm{Fin}\,m$. -/
 noncomputable def cyclicMonomial (m : ℕ) (a b : Fˣ) (ζ : F) (ij : Fin m × Fin m) :
     CyclicSymbolAlgebra m a b ζ :=
-  genX m a b ζ ^ ij.1.1 * genY m a b ζ ^ ij.2.1
+  genX m a b ζ ^ ij.1.val * genY m a b ζ ^ ij.2.val
 
 /-- Definitional unfolding of `cyclicMonomial`. -/
 theorem cyclicMonomial_def (m : ℕ) (a b : Fˣ) (ζ : F) (ij : Fin m × Fin m) :
-    cyclicMonomial m a b ζ ij = genX m a b ζ ^ ij.1.1 * genY m a b ζ ^ ij.2.1 := (rfl)
+    cyclicMonomial m a b ζ ij = genX m a b ζ ^ ij.1.val * genY m a b ζ ^ ij.2.val := (rfl)
 
 private lemma genX_mul_cyclicMonomial (hm : 1 ≤ m) (ij : Fin m × Fin m) :
     genX m a b ζ * cyclicMonomial m a b ζ ij ∈
       Submodule.span F (Set.range (cyclicMonomial (F := F) m a b ζ)) := by
   rw [cyclicMonomial, ← mul_assoc, ← pow_succ']
-  by_cases hi : ij.1.1 + 1 < m
-  · exact Submodule.subset_span ⟨(⟨ij.1.1 + 1, hi⟩, ij.2), rfl⟩
-  · rw [show ij.1.1 + 1 = m by omega, genX_pow, ← Algebra.smul_def]
+  by_cases hi : ij.1.val + 1 < m
+  · exact Submodule.subset_span ⟨(⟨ij.1.val + 1, hi⟩, ij.2), rfl⟩
+  · rw [show ij.1.val + 1 = m by omega, genX_pow, ← Algebra.smul_def]
     exact Submodule.smul_mem _ (a : F)
       (Submodule.subset_span ⟨(⟨0, by omega⟩, ij.2), by simp [cyclicMonomial]⟩)
 
@@ -344,10 +344,10 @@ private lemma genY_mul_cyclicMonomial (hm : 1 ≤ m) (ij : Fin m × Fin m) :
       Submodule.span F (Set.range (cyclicMonomial (F := F) m a b ζ)) := by
   rw [cyclicMonomial, ← mul_assoc, genY_mul_genX_pow, ← Algebra.smul_def, smul_mul_assoc,
     mul_assoc, ← pow_succ']
-  refine Submodule.smul_mem _ (ζ ^ ij.1.1) ?_
-  by_cases hj : ij.2.1 + 1 < m
-  · exact Submodule.subset_span ⟨(ij.1, ⟨ij.2.1 + 1, hj⟩), rfl⟩
-  · rw [show ij.2.1 + 1 = m by omega, genY_pow, ← Algebra.commutes, ← Algebra.smul_def]
+  refine Submodule.smul_mem _ (ζ ^ ij.1.val) ?_
+  by_cases hj : ij.2.val + 1 < m
+  · exact Submodule.subset_span ⟨(ij.1, ⟨ij.2.val + 1, hj⟩), rfl⟩
+  · rw [show ij.2.val + 1 = m by omega, genY_pow, ← Algebra.commutes, ← Algebra.smul_def]
     exact Submodule.smul_mem _ (b : F)
       (Submodule.subset_span ⟨(ij.1, ⟨0, by omega⟩), by simp [cyclicMonomial]⟩)
 
@@ -384,25 +384,25 @@ theorem span_cyclicMonomials_eq_top (hm : 1 ≤ m) :
 
 /-- Diagonal clock endomorphism on $K^m$ sending $v \mapsto (r \mapsto \alpha \zeta^r v_r)$. -/
 def cyclicDiagEndo {K : Type*} [CommRing K] (m : ℕ) (α ζ : K) : Module.End K (Fin m → K) where
-  toFun v r := α * ζ ^ r.1 * v r
+  toFun v r := α * ζ ^ r.val * v r
   map_add' _ _ := funext fun _ ↦ mul_add _ _ _
   map_smul' _ _ := funext fun _ ↦ by simp [mul_left_comm]
 
 /-- Coordinate evaluation of the clock endomorphism `cyclicDiagEndo`. -/
 @[simp, grind =]
 theorem cyclicDiagEndo_apply {K : Type*} [CommRing K] (m : ℕ) (α ζ : K)
-    (v : Fin m → K) (r : Fin m) : cyclicDiagEndo m α ζ v r = α * ζ ^ r.1 * v r := (rfl)
+    (v : Fin m → K) (r : Fin m) : cyclicDiagEndo m α ζ v r = α * ζ ^ r.val * v r := (rfl)
 
 /-- Cyclic shift endomorphism on $K^m$ with wrap-around scalar $b$ at index $m - 1$. -/
 def cyclicShiftEndo {K : Type*} [CommRing K] (m : ℕ) (b : K) : Module.End K (Fin m → K) where
-  toFun v r := if h : r.1 + 1 < m then v ⟨r.1 + 1, h⟩
+  toFun v r := if h : r.val + 1 < m then v ⟨r.val + 1, h⟩
     else if hm : 0 < m then b * v ⟨0, hm⟩ else 0
   map_add' _ _ := funext fun r ↦ by
-    by_cases h : r.1 + 1 < m
+    by_cases h : r.val + 1 < m
     · simp [h]
     · by_cases hm : 0 < m <;> simp [h, hm, mul_add]
   map_smul' _ _ := funext fun r ↦ by
-    by_cases h : r.1 + 1 < m
+    by_cases h : r.val + 1 < m
     · simp [h]
     · by_cases hm : 0 < m <;> simp [h, hm, mul_left_comm]
 
@@ -411,12 +411,12 @@ def cyclicShiftEndo {K : Type*} [CommRing K] (m : ℕ) (b : K) : Module.End K (F
 theorem cyclicShiftEndo_apply {K : Type*} [CommRing K] (m : ℕ) (b : K)
     (v : Fin m → K) (r : Fin m) :
     cyclicShiftEndo m b v r =
-      if h : r.1 + 1 < m then v ⟨r.1 + 1, h⟩
+      if h : r.val + 1 < m then v ⟨r.val + 1, h⟩
       else if hm : 0 < m then b * v ⟨0, hm⟩ else 0 := (rfl)
 
 private lemma cyclicDiagEndo_pow_apply {K : Type*} [CommRing K] (m : ℕ) (α ζ : K) (k : ℕ)
     (v : Fin m → K) (r : Fin m) :
-    ((cyclicDiagEndo m α ζ ^ k) v) r = (α * ζ ^ r.1) ^ k * v r := by
+    ((cyclicDiagEndo m α ζ ^ k) v) r = (α * ζ ^ r.val) ^ k * v r := by
   induction k with
   | zero => simp
   | succ k ih => rw [pow_succ', mul_apply_eq_comp, cyclicDiagEndo_apply, ih, pow_succ']; ring
@@ -424,28 +424,28 @@ private lemma cyclicDiagEndo_pow_apply {K : Type*} [CommRing K] (m : ℕ) (α ζ
 private lemma cyclicShiftEndo_pow_apply {K : Type*} [CommRing K] {m : ℕ} (hm : 1 ≤ m) (b : K)
     (j : ℕ) (hj : j ≤ m) (v : Fin m → K) (r : Fin m) :
     ((cyclicShiftEndo m b ^ j) v) r =
-      if h : r.1 + j < m then v ⟨r.1 + j, h⟩ else b * v ⟨r.1 + j - m, by omega⟩ := by
+      if h : r.val + j < m then v ⟨r.val + j, h⟩ else b * v ⟨r.val + j - m, by omega⟩ := by
   induction j generalizing r with
   | zero => simp
   | succ j ih =>
     rw [pow_succ', mul_apply_eq_comp, cyclicShiftEndo_apply]
     have hm0 : 0 < m := by omega
-    by_cases hr1 : r.1 + 1 < m
-    · simp only [hr1, ↓reduceDIte, ih (by omega) ⟨r.1 + 1, hr1⟩]
-      by_cases hrj : r.1 + 1 + j < m
-      · simp only [hrj, show r.1 + (j + 1) < m by omega, ↓reduceDIte]
+    by_cases hr1 : r.val + 1 < m
+    · simp only [hr1, ↓reduceDIte, ih (by omega) ⟨r.val + 1, hr1⟩]
+      by_cases hrj : r.val + 1 + j < m
+      · simp only [hrj, show r.val + (j + 1) < m by omega, ↓reduceDIte]
         congr 1; exact Fin.ext (by dsimp; omega)
-      · simp only [hrj, show ¬ (r.1 + (j + 1) < m) by omega, ↓reduceDIte]
+      · simp only [hrj, show ¬ (r.val + (j + 1) < m) by omega, ↓reduceDIte]
         congr 2; exact Fin.ext (by dsimp; omega)
     · simp only [hr1, hm0, ↓reduceDIte, ih (by omega) ⟨0, hm0⟩, show 0 + j < m by omega,
-        show ¬ (r.1 + (j + 1) < m) by omega]
+        show ¬ (r.val + (j + 1) < m) by omega]
       congr 2; exact Fin.ext (by dsimp; omega)
 
 private lemma cyclicShiftEndo_pow_self {K : Type*} [CommRing K] {m : ℕ} (hm : 1 ≤ m) (b : K) :
     cyclicShiftEndo m b ^ m = algebraMap K (Module.End K (Fin m → K)) b := by
   apply LinearMap.ext; intro v; funext r
   rw [cyclicShiftEndo_pow_apply hm b m le_rfl v r]
-  simp [show ¬ (r.1 + m < m) by omega]
+  simp [show ¬ (r.val + m < m) by omega]
 
 private lemma cyclicShiftEndo_mul_diag {K : Type*} [CommRing K] {m : ℕ} (hm : 1 ≤ m) (α b ζ : K)
     (hζ : ζ ^ m = 1) :
@@ -454,53 +454,53 @@ private lemma cyclicShiftEndo_mul_diag {K : Type*} [CommRing K] {m : ℕ} (hm : 
         (cyclicDiagEndo m α ζ * cyclicShiftEndo m b) := by
   apply LinearMap.ext; intro v; funext r
   have hm0 : 0 < m := by omega
-  by_cases hr1 : r.1 + 1 < m
+  by_cases hr1 : r.val + 1 < m
   · simp [hr1, pow_succ]; ring
-  · have hrm : r.1 + 1 = m := by omega
+  · have hrm : r.val + 1 = m := by omega
     simp only [mul_apply_eq_comp, Module.algebraMap_end_apply, cyclicDiagEndo_apply,
       cyclicShiftEndo_apply, hr1, hm0, ↓reduceDIte, pow_zero, Pi.smul_apply, smul_eq_mul]
-    calc b * (α * 1 * v ⟨0, hm0⟩) = α * ζ ^ (r.1 + 1) * (b * v ⟨0, hm0⟩) := by rw [hrm, hζ]; ring
-      _ = ζ * (α * ζ ^ r.1 * (b * v ⟨0, hm0⟩)) := by rw [pow_succ]; ring
+    calc b * (α * 1 * v ⟨0, hm0⟩) = α * ζ ^ (r.val + 1) * (b * v ⟨0, hm0⟩) := by rw [hrm, hζ]; ring
+      _ = ζ * (α * ζ ^ r.val * (b * v ⟨0, hm0⟩)) := by rw [pow_succ]; ring
 
 private lemma primitiveRoot_char_sum {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m) {ζ : K}
     (hζ : IsPrimitiveRoot ζ m) (r r₀ : Fin m) :
-    ∑ k : Fin m, ((ζ ^ r₀.1)⁻¹ * ζ ^ r.1) ^ k.1 = if r = r₀ then (m : K) else 0 := by
+    ∑ k : Fin m, ((ζ ^ r₀.val)⁻¹ * ζ ^ r.val) ^ k.val = if r = r₀ then (m : K) else 0 := by
   classical
-  have hpow1 : ((ζ ^ r₀.1)⁻¹ * ζ ^ r.1) ^ m = 1 := by
-    rw [mul_pow, inv_pow, ← pow_mul, ← pow_mul, mul_comm r₀.1, mul_comm r.1, pow_mul, pow_mul,
+  have hpow1 : ((ζ ^ r₀.val)⁻¹ * ζ ^ r.val) ^ m = 1 := by
+    rw [mul_pow, inv_pow, ← pow_mul, ← pow_mul, mul_comm r₀.val, mul_comm r.val, pow_mul, pow_mul,
       hζ.pow_eq_one, one_pow, one_pow, inv_one, one_mul]
   split_ifs with hrr
   · subst hrr; simp [inv_mul_cancel₀ (pow_ne_zero _ (hζ.ne_zero (by omega)))]
-  · have hne : (ζ ^ r₀.1)⁻¹ * ζ ^ r.1 ≠ 1 := fun h1 ↦ hrr (Fin.ext (hζ.injOn_pow
-      (Finset.mem_coe.mpr (Finset.mem_range.mpr r.2))
-      (Finset.mem_coe.mpr (Finset.mem_range.mpr r₀.2))
+  · have hne : (ζ ^ r₀.val)⁻¹ * ζ ^ r.val ≠ 1 := fun h1 ↦ hrr (Fin.ext (hζ.injOn_pow
+      (Finset.mem_coe.mpr (Finset.mem_range.mpr r.isLt))
+      (Finset.mem_coe.mpr (Finset.mem_range.mpr r₀.isLt))
       ((inv_mul_eq_one₀ (pow_ne_zero _ (hζ.ne_zero (by omega)))).mp h1).symm))
-    rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((ζ ^ r₀.1)⁻¹ * ζ ^ r.1) ^ k)]
+    rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((ζ ^ r₀.val)⁻¹ * ζ ^ r.val) ^ k)]
     exact mul_right_cancel₀ (sub_ne_zero.mpr hne) (by rw [geom_sum_mul, hpow1, sub_self, zero_mul])
 
 private lemma single_comp_proj_mem_span_cyclicEndo {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     (hunit : IsUnit (m : K)) (α b : Kˣ) {ζ : K} (hζ : IsPrimitiveRoot ζ m) (r₀ s₀ : Fin m) :
     (LinearMap.single K (fun _ : Fin m ↦ K) r₀).comp (LinearMap.proj s₀) ∈
       Submodule.span K (Set.range fun ij : Fin m × Fin m ↦
-        cyclicDiagEndo m (α : K) ζ ^ ij.1.1 * cyclicShiftEndo m (b : K) ^ ij.2.1) := by
+        cyclicDiagEndo m (α : K) ζ ^ ij.1.val * cyclicShiftEndo m (b : K) ^ ij.2.val) := by
   classical
   set S := Submodule.span K (Set.range fun ij : Fin m × Fin m ↦
-    cyclicDiagEndo m (α : K) ζ ^ ij.1.1 * cyclicShiftEndo m (b : K) ^ ij.2.1)
-  set j : ℕ := if r₀.1 ≤ s₀.1 then s₀.1 - r₀.1 else m + s₀.1 - r₀.1
+    cyclicDiagEndo m (α : K) ζ ^ ij.1.val * cyclicShiftEndo m (b : K) ^ ij.2.val)
+  set j : ℕ := if r₀.val ≤ s₀.val then s₀.val - r₀.val else m + s₀.val - r₀.val
   have hj_lt : j < m := by dsimp [j]; split_ifs <;> omega
-  set c : K := if r₀.1 ≤ s₀.1 then 1 else ((b⁻¹ : Kˣ) : K)
-  have hsum_mem : (m : K)⁻¹ • c • ∑ i : Fin m, ((α : K) ^ i.1 * ζ ^ (r₀.1 * i.1))⁻¹ •
-      (cyclicDiagEndo m (α : K) ζ ^ i.1 * cyclicShiftEndo m (b : K) ^ j) ∈ S :=
+  set c : K := if r₀.val ≤ s₀.val then 1 else ((b⁻¹ : Kˣ) : K)
+  have hsum_mem : (m : K)⁻¹ • c • ∑ i : Fin m, ((α : K) ^ i.val * ζ ^ (r₀.val * i.val))⁻¹ •
+      (cyclicDiagEndo m (α : K) ζ ^ i.val * cyclicShiftEndo m (b : K) ^ j) ∈ S :=
     S.smul_mem _ (S.smul_mem _ (Submodule.sum_mem _ fun i _ ↦
       S.smul_mem _ (Submodule.subset_span ⟨(i, ⟨j, hj_lt⟩), rfl⟩)))
   convert hsum_mem using 1
   apply LinearMap.ext; intro v; funext r
   have hcancel (i : Fin m) (y : K) :
-      ((α : K) ^ i.1 * ζ ^ (r₀.1 * i.1))⁻¹ * (((α : K) * ζ ^ r.1) ^ i.1 * y) =
-        ((ζ ^ r₀.1)⁻¹ * ζ ^ r.1) ^ i.1 * y := by
-    have hαi : (α : K) ^ i.1 ≠ 0 := pow_ne_zero _ α.ne_zero
+      ((α : K) ^ i.val * ζ ^ (r₀.val * i.val))⁻¹ * (((α : K) * ζ ^ r.val) ^ i.val * y) =
+        ((ζ ^ r₀.val)⁻¹ * ζ ^ r.val) ^ i.val * y := by
+    have hαi : (α : K) ^ i.val ≠ 0 := pow_ne_zero _ α.ne_zero
     rw [mul_inv, mul_pow, pow_mul, ← inv_pow, mul_pow]
-    linear_combination (ζ ^ r₀.1)⁻¹ ^ i.1 * (ζ ^ r.1) ^ i.1 * y * inv_mul_cancel₀ hαi
+    linear_combination (ζ ^ r₀.val)⁻¹ ^ i.val * (ζ ^ r.val) ^ i.val * y * inv_mul_cancel₀ hαi
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.proj_apply, LinearMap.single_apply,
     LinearMap.smul_apply, LinearMap.sum_apply, Pi.smul_apply, Finset.sum_apply, mul_apply_eq_comp,
     cyclicDiagEndo_pow_apply, smul_eq_mul, hcancel, ← Finset.sum_mul,
@@ -510,11 +510,11 @@ private lemma single_comp_proj_mem_span_cyclicEndo {K : Type*} [Field K] {m : �
     simp only [↓reduceIte, Pi.single_eq_same, cyclicShiftEndo_pow_apply hm _ j hj_lt.le]
     dsimp [c, j]
     split_ifs with hrs hlt₁ hlt₂
-    · rw [show (⟨r.1 + (s₀.1 - r.1), hlt₁⟩ : Fin m) = s₀ from Fin.ext (by dsimp; omega),
+    · rw [show (⟨r.val + (s₀.val - r.val), hlt₁⟩ : Fin m) = s₀ from Fin.ext (by dsimp; omega),
         one_mul, inv_mul_cancel_left₀ hunit.ne_zero]
     · omega
     · omega
-    · rw [show (⟨r.1 + (m + s₀.1 - r.1) - m, by omega⟩ : Fin m) = s₀ from
+    · rw [show (⟨r.val + (m + s₀.val - r.val) - m, by omega⟩ : Fin m) = s₀ from
         Fin.ext (by dsimp; omega), ← mul_assoc, mul_comm (m : K)⁻¹, mul_assoc ((b⁻¹ : Kˣ) : K),
         inv_mul_cancel_left₀ hunit.ne_zero, Units.inv_mul_cancel_left]
   · simp [hrr]
@@ -522,7 +522,7 @@ private lemma single_comp_proj_mem_span_cyclicEndo {K : Type*} [Field K] {m : �
 private lemma span_cyclicEndo_eq_top {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     (hunit : IsUnit (m : K)) (α b : Kˣ) {ζ : K} (hζ : IsPrimitiveRoot ζ m) :
     Submodule.span K (Set.range fun ij : Fin m × Fin m ↦
-      cyclicDiagEndo m (α : K) ζ ^ ij.1.1 * cyclicShiftEndo m (b : K) ^ ij.2.1) = ⊤ := by
+      cyclicDiagEndo m (α : K) ζ ^ ij.1.val * cyclicShiftEndo m (b : K) ^ ij.2.val) = ⊤ := by
   classical
   rw [Submodule.eq_top_iff']; intro f
   have hf : f = ∑ r₀ : Fin m, ∑ s₀ : Fin m, f (Pi.single s₀ 1) r₀ •
@@ -549,7 +549,7 @@ noncomputable def cyclicEndoLift {K : Type*} [Field K] [Algebra F K] {m : ℕ} (
     (by
       apply LinearMap.ext; intro v; funext r
       have hζK := (hζ.map_of_injective (algebraMap F K).injective).pow_eq_one
-      rw [cyclicDiagEndo_pow_apply, mul_pow, ← pow_mul, mul_comm r.1, pow_mul, hζK, one_pow,
+      rw [cyclicDiagEndo_pow_apply, mul_pow, ← pow_mul, mul_comm r.val, pow_mul, hζK, one_pow,
         mul_one, hα, IsScalarTower.algebraMap_apply F K (Module.End K (Fin m → K))]; rfl)
     ((cyclicShiftEndo_pow_self hm (algebraMap F K (b : F))).trans
       (IsScalarTower.algebraMap_apply F K (Module.End K (Fin m → K)) (b : F)).symm)
@@ -593,8 +593,8 @@ theorem linearIndependent_cyclicMonomial {m : ℕ} (hm : 1 ≤ m) (hunit : IsUni
   let αK : (AdjoinRoot g)ˣ := Units.mk0 (AdjoinRoot.root g) hr0
   let ρ := cyclicEndoLift hm b hζ αK hroot_pow
   have himg : (ρ ∘ cyclicMonomial m a b ζ) = fun ij : Fin m × Fin m ↦
-      cyclicDiagEndo m (αK : AdjoinRoot g) (algebraMap F (AdjoinRoot g) ζ) ^ ij.1.1 *
-        cyclicShiftEndo m (algebraMap F (AdjoinRoot g) (b : F)) ^ ij.2.1 := funext fun ij ↦ by
+      cyclicDiagEndo m (αK : AdjoinRoot g) (algebraMap F (AdjoinRoot g) ζ) ^ ij.1.val *
+        cyclicShiftEndo m (algebraMap F (AdjoinRoot g) (b : F)) ^ ij.2.val := funext fun ij ↦ by
     simp only [Function.comp_apply, cyclicMonomial, map_mul, map_pow, ρ, cyclicEndoLift,
       cyclicLift_genX, cyclicLift_genY]
   have hliK : LinearIndependent (AdjoinRoot g) (ρ ∘ cyclicMonomial m a b ζ) := by
@@ -659,7 +659,7 @@ private lemma unitY_conj_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} 
     (ij : Fin m × Fin m) :
     ((unitY hm a b ζ ^ k : _) : CyclicSymbolAlgebra m a b ζ) * cyclicMonomial m a b ζ ij *
       (((unitY hm a b ζ)⁻¹ ^ k : _) : CyclicSymbolAlgebra m a b ζ) =
-      ((ζ ^ ij.1.1) ^ k) • cyclicMonomial m a b ζ ij := by
+      ((ζ ^ ij.1.val) ^ k) • cyclicMonomial m a b ζ ij := by
   let uY := unitY hm a b ζ
   have hinv : (uY : CyclicSymbolAlgebra m a b ζ) ^ k *
       (↑uY⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ k = 1 := by
@@ -669,11 +669,11 @@ private lemma unitY_conj_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} 
   rw [← mul_assoc (genY m a b ζ ^ k), genY_pow_mul_genX_pow, ← Algebra.smul_def,
     smul_mul_assoc, smul_mul_assoc, pow_mul]
   congr 1
-  rw [mul_assoc (genX m a b ζ ^ ij.1.1),
-    show genY m a b ζ ^ k * genY m a b ζ ^ ij.2.1 = genY m a b ζ ^ ij.2.1 * genY m a b ζ ^ k by
+  rw [mul_assoc (genX m a b ζ ^ ij.1.val),
+    show genY m a b ζ ^ k * genY m a b ζ ^ ij.2.val = genY m a b ζ ^ ij.2.val * genY m a b ζ ^ k by
       rw [← pow_add, add_comm, pow_add],
-    mul_assoc (genX m a b ζ ^ ij.1.1), mul_assoc (genY m a b ζ ^ ij.2.1)]
-  change genX m a b ζ ^ ij.1.1 * (genY m a b ζ ^ ij.2.1 *
+    mul_assoc (genX m a b ζ ^ ij.1.val), mul_assoc (genY m a b ζ ^ ij.2.val)]
+  change genX m a b ζ ^ ij.1.val * (genY m a b ζ ^ ij.2.val *
     ((uY : CyclicSymbolAlgebra m a b ζ) ^ k * (↑uY⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ k)) = _
   rw [hinv, mul_one]
 
@@ -681,7 +681,7 @@ private lemma unitX_conj_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} 
     (ij : Fin m × Fin m) :
     (((unitX hm a b ζ)⁻¹ ^ l : _) : CyclicSymbolAlgebra m a b ζ) * cyclicMonomial m a b ζ ij *
       ((unitX hm a b ζ ^ l : _) : CyclicSymbolAlgebra m a b ζ) =
-      ((ζ ^ ij.2.1) ^ l) • cyclicMonomial m a b ζ ij := by
+      ((ζ ^ ij.2.val) ^ l) • cyclicMonomial m a b ζ ij := by
   let uX := unitX hm a b ζ
   have hinv : (↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l *
       (uX : CyclicSymbolAlgebra m a b ζ) ^ l = 1 := by
@@ -689,16 +689,16 @@ private lemma unitX_conj_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} 
       inv_mul_cancel, Units.val_one]
   simp only [Units.val_pow_eq_pow_val, val_unitX, cyclicMonomial]
   rw [← mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l),
-    mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l * genX m a b ζ ^ ij.1.1),
+    mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l * genX m a b ζ ^ ij.1.val),
     genY_pow_mul_genX_pow, ← Algebra.smul_def, mul_smul_comm, mul_comm l, pow_mul]
   congr 1
-  rw [← mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l * genX m a b ζ ^ ij.1.1),
+  rw [← mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l * genX m a b ζ ^ ij.1.val),
     mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l),
-    show genX m a b ζ ^ ij.1.1 * genX m a b ζ ^ l = genX m a b ζ ^ l * genX m a b ζ ^ ij.1.1 by
+    show genX m a b ζ ^ ij.1.val * genX m a b ζ ^ l = genX m a b ζ ^ l * genX m a b ζ ^ ij.1.val by
       rw [← pow_add, add_comm, pow_add],
     ← mul_assoc ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l)]
   change ((↑uX⁻¹ : CyclicSymbolAlgebra m a b ζ) ^ l * (uX : CyclicSymbolAlgebra m a b ζ) ^ l) *
-    genX m a b ζ ^ ij.1.1 * genY m a b ζ ^ ij.2.1 = _
+    genX m a b ζ ^ ij.1.val * genY m a b ζ ^ ij.2.val = _
   rw [hinv, one_mul]
 
 private noncomputable def conjEndo {m : ℕ} (hm : 1 ≤ m) (a b : Fˣ) (ζ : F) (k l : ℕ) :
@@ -711,7 +711,7 @@ private noncomputable def conjEndo {m : ℕ} (hm : 1 ≤ m) (a b : Fˣ) (ζ : F)
 private lemma conjEndo_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} (k l : ℕ)
     (ij : Fin m × Fin m) :
     conjEndo hm a b ζ k l (cyclicMonomial m a b ζ ij) =
-      ((ζ ^ ij.1.1) ^ k * (ζ ^ ij.2.1) ^ l) • cyclicMonomial m a b ζ ij := by
+      ((ζ ^ ij.1.val) ^ k * (ζ ^ ij.2.val) ^ l) • cyclicMonomial m a b ζ ij := by
   simp only [conjEndo, LinearMap.coe_mk, AddHom.coe_mk, unitX_conj_monomial,
     Algebra.mul_smul_comm, Algebra.smul_mul_assoc, unitY_conj_monomial, smul_smul, mul_comm]
 
@@ -720,16 +720,16 @@ private lemma conjEndo_monomial {m : ℕ} (hm : 1 ≤ m) {a b : Fˣ} {ζ : F} (k
 noncomputable def fourierProj {m : ℕ} (hm : 1 ≤ m) (a b : Fˣ) (ζ : F) (ij₀ : Fin m × Fin m) :
     CyclicSymbolAlgebra m a b ζ →ₗ[F] CyclicSymbolAlgebra m a b ζ :=
   (m : F)⁻¹ ^ 2 • ∑ k : Fin m, ∑ l : Fin m,
-    (((ζ ^ ij₀.1.1)⁻¹ ^ k.1) * ((ζ ^ ij₀.2.1)⁻¹ ^ l.1)) • conjEndo hm a b ζ k.1 l.1
+    (((ζ ^ ij₀.1.val)⁻¹ ^ k.val) * ((ζ ^ ij₀.2.val)⁻¹ ^ l.val)) • conjEndo hm a b ζ k.val l.val
 
 /-- Elementwise unfolding of `fourierProj`. -/
 theorem fourierProj_def {m : ℕ} (hm : 1 ≤ m) (a b : Fˣ) (ζ : F) (ij₀ : Fin m × Fin m)
     (z : CyclicSymbolAlgebra m a b ζ) :
     fourierProj hm a b ζ ij₀ z =
       (m : F)⁻¹ ^ 2 • ∑ k : Fin m, ∑ l : Fin m,
-        (((ζ ^ ij₀.1.1)⁻¹ ^ k.1) * ((ζ ^ ij₀.2.1)⁻¹ ^ l.1)) •
-          ((unitY hm a b ζ ^ k.1 : _) * (((unitX hm a b ζ)⁻¹ ^ l.1 : _) * z *
-            (unitX hm a b ζ ^ l.1 : _)) * ((unitY hm a b ζ)⁻¹ ^ k.1 : _)) := by
+        (((ζ ^ ij₀.1.val)⁻¹ ^ k.val) * ((ζ ^ ij₀.2.val)⁻¹ ^ l.val)) •
+          ((unitY hm a b ζ ^ k.val : _) * (((unitX hm a b ζ)⁻¹ ^ l.val : _) * z *
+            (unitX hm a b ζ ^ l.val : _)) * ((unitY hm a b ζ)⁻¹ ^ k.val : _)) := by
   simp only [fourierProj, LinearMap.smul_apply, LinearMap.sum_apply, conjEndo, LinearMap.coe_mk,
     AddHom.coe_mk]
 
@@ -742,10 +742,10 @@ theorem fourierProj_monomial {m : ℕ} (hm : 1 ≤ m) (hunit : IsUnit (m : F)) {
   simp only [fourierProj, LinearMap.smul_apply, LinearMap.sum_apply, conjEndo_monomial, smul_smul,
     ← Finset.sum_smul]
   have hprod : (∑ k : Fin m, ∑ l : Fin m,
-      ((ζ ^ ij₀.1.1)⁻¹ ^ k.1 * (ζ ^ ij₀.2.1)⁻¹ ^ l.1) *
-        ((ζ ^ ij.1.1) ^ k.1 * (ζ ^ ij.2.1) ^ l.1)) =
-      (∑ k : Fin m, ((ζ ^ ij₀.1.1)⁻¹ * ζ ^ ij.1.1) ^ k.1) *
-        (∑ l : Fin m, ((ζ ^ ij₀.2.1)⁻¹ * ζ ^ ij.2.1) ^ l.1) := by
+      ((ζ ^ ij₀.1.val)⁻¹ ^ k.val * (ζ ^ ij₀.2.val)⁻¹ ^ l.val) *
+        ((ζ ^ ij.1.val) ^ k.val * (ζ ^ ij.2.val) ^ l.val)) =
+      (∑ k : Fin m, ((ζ ^ ij₀.1.val)⁻¹ * ζ ^ ij.1.val) ^ k.val) *
+        (∑ l : Fin m, ((ζ ^ ij₀.2.val)⁻¹ * ζ ^ ij.2.val) ^ l.val) := by
     rw [Finset.sum_mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
       rw [mul_pow, mul_pow]; ring
@@ -824,7 +824,7 @@ theorem isSimpleRing {m : ℕ} (hm : 1 ≤ m) (hunit : IsUnit (m : F)) (a b : F�
   have hmon_mem : cyclicMonomial m a b ζ ij ∈ I := by
     have hmul := hsmul (B.repr z ij)⁻¹ hfp_mem
     rwa [smul_smul, inv_mul_cancel₀ hij_ne, one_smul] at hmul
-  let u : (CyclicSymbolAlgebra m a b ζ)ˣ := unitX hm a b ζ ^ ij.1.1 * unitY hm a b ζ ^ ij.2.1
+  let u : (CyclicSymbolAlgebra m a b ζ)ˣ := unitX hm a b ζ ^ ij.1.val * unitY hm a b ζ ^ ij.2.val
   refine TwoSidedIdeal.eq_top I ?_
   rw [← Units.mul_inv u, show (u : CyclicSymbolAlgebra m a b ζ) = cyclicMonomial m a b ζ ij by
     simp [u, cyclicMonomial]]

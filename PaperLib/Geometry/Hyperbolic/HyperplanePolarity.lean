@@ -99,11 +99,11 @@ theorem kleinHyperplane_neg (u : ℝ × E) : kleinHyperplane (-u) = kleinHyperpl
 private lemma lorentzForm_hyperboloid_eq_time_mul_klein (p : hyperboloid E) (u : ℝ × E) :
     lorentzForm (p : ℝ × E) u =
       (p : ℝ × E).1 *
-        lorentzForm ((1 : ℝ), (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.1)
+        lorentzForm ((1 : ℝ), (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.val)
           u := by
   have ht : (p : ℝ × E).1 ≠ 0 := (time_pos p).ne'
   have hsmul : (p : ℝ × E) = (p : ℝ × E).1 •
-      ((1 : ℝ), (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.1) := by
+      ((1 : ℝ), (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.val) := by
     apply Prod.ext
     · simp
     · simp [val_hyperboloidToKlein, smul_smul, ht]
@@ -112,7 +112,7 @@ private lemma lorentzForm_hyperboloid_eq_time_mul_klein (p : hyperboloid E) (u :
 
 /-- Gnomonic projection carries `hyperboloidHalfSpace u` to `kleinHalfSpace u`. -/
 theorem mem_kleinHalfSpace_hyperboloidToKlein_iff (p : hyperboloid E) (u : ℝ × E) :
-    (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.1 ∈ kleinHalfSpace u ↔
+    (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.val ∈ kleinHalfSpace u ↔
       p ∈ hyperboloidHalfSpace u := by
   rw [mem_kleinHalfSpace, mem_hyperboloidHalfSpace,
     lorentzForm_hyperboloid_eq_time_mul_klein p u]
@@ -121,7 +121,7 @@ theorem mem_kleinHalfSpace_hyperboloidToKlein_iff (p : hyperboloid E) (u : ℝ �
 
 /-- Gnomonic projection carries `hyperboloidGeodesic u` to `kleinHyperplane u`. -/
 theorem mem_kleinHyperplane_hyperboloidToKlein_iff (p : hyperboloid E) (u : ℝ × E) :
-    (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.1 ∈ kleinHyperplane u ↔
+    (hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)).toBall.val ∈ kleinHyperplane u ↔
       p ∈ hyperboloidGeodesic u := by
   rw [mem_kleinHyperplane, mem_hyperboloidGeodesic,
     lorentzForm_hyperboloid_eq_time_mul_klein p u]
@@ -131,14 +131,14 @@ theorem mem_kleinHyperplane_hyperboloidToKlein_iff (p : hyperboloid E) (u : ℝ 
 /-- Inverse gnomonic lift carries `kleinHalfSpace u` to `hyperboloidHalfSpace u`. -/
 theorem mem_hyperboloidHalfSpace_hyperboloidToKlein_symm_iff (x : KleinBall E) (u : ℝ × E) :
     (hyperboloidToKlein.symm x).toHyperboloid ∈ hyperboloidHalfSpace u ↔
-      x.toBall.1 ∈ kleinHalfSpace u := by
+      x.toBall.val ∈ kleinHalfSpace u := by
   simpa using (mem_kleinHalfSpace_hyperboloidToKlein_iff
     (hyperboloidToKlein.symm x).toHyperboloid u).symm
 
 /-- Inverse gnomonic lift carries `kleinHyperplane u` to `hyperboloidGeodesic u`. -/
 theorem mem_hyperboloidGeodesic_hyperboloidToKlein_symm_iff (x : KleinBall E) (u : ℝ × E) :
     (hyperboloidToKlein.symm x).toHyperboloid ∈ hyperboloidGeodesic u ↔
-      x.toBall.1 ∈ kleinHyperplane u := by
+      x.toBall.val ∈ kleinHyperplane u := by
   simpa using (mem_kleinHyperplane_hyperboloidToKlein_iff
     (hyperboloidToKlein.symm x).toHyperboloid u).symm
 
@@ -312,9 +312,9 @@ theorem nonempty_inter_kleinHyperplane_ball_iff {u v : ℝ × E}
       (mem_hyperboloidGeodesic_hyperboloidToKlein_symm_iff kb v).mpr hxv⟩
   · rintro ⟨p, hpu, hpv⟩
     let kb := hyperboloidToKlein (HyperboloidSpace.ofHyperboloid p)
-    exact ⟨kb.toBall.1,
+    exact ⟨kb.toBall.val,
       ⟨(mem_kleinHyperplane_hyperboloidToKlein_iff p u).mpr hpu,
-       (mem_kleinHyperplane_hyperboloidToKlein_iff p v).mpr hpv⟩, kb.toBall.2⟩
+       (mem_kleinHyperplane_hyperboloidToKlein_iff p v).mpr hpv⟩, kb.toBall.property⟩
 
 /-- For intersecting polar normals `u, v`, the dihedral angle `arccos (-lorentzForm u v)` lies in
 `(0, π)` and satisfies `cos θ = -lorentzForm u v`. -/
@@ -755,12 +755,12 @@ theorem sinh_hyperboloidDist_geodesicProj_kleinBall {v : ℝ × E} (hv : IsSpace
     (x : KleinBall E) :
     Real.sinh (hyperboloidDist (hyperboloidToKlein.symm x).toHyperboloid
       (geodesicProj hv (hyperboloidToKlein.symm x).toHyperboloid)) =
-      |lorentzForm ((1 : ℝ), x.toBall.1) v| / Real.sqrt (1 - ‖x.toBall.1‖ ^ 2) := by
+      |lorentzForm ((1 : ℝ), x.toBall.val) v| / Real.sqrt (1 - ‖x.toBall.val‖ ^ 2) := by
   rw [sinh_hyperboloidDist_geodesicProj hv, val_hyperboloidToKlein_symm]
-  have hs_pos : 0 < Real.sqrt (1 - ‖x.toBall.1‖ ^ 2) := Real.sqrt_pos.mpr x.one_sub_norm_sq_pos
-  have hsmul : ((Real.sqrt (1 - ‖x.toBall.1‖ ^ 2))⁻¹,
-      (Real.sqrt (1 - ‖x.toBall.1‖ ^ 2))⁻¹ • x.toBall.1) =
-      (Real.sqrt (1 - ‖x.toBall.1‖ ^ 2))⁻¹ • ((1 : ℝ), x.toBall.1) := by
+  have hs_pos : 0 < Real.sqrt (1 - ‖x.toBall.val‖ ^ 2) := Real.sqrt_pos.mpr x.one_sub_norm_sq_pos
+  have hsmul : ((Real.sqrt (1 - ‖x.toBall.val‖ ^ 2))⁻¹,
+      (Real.sqrt (1 - ‖x.toBall.val‖ ^ 2))⁻¹ • x.toBall.val) =
+      (Real.sqrt (1 - ‖x.toBall.val‖ ^ 2))⁻¹ • ((1 : ℝ), x.toBall.val) := by
     apply Prod.ext <;> simp
   rw [hsmul, map_smul, smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hs_pos,
     inv_mul_eq_div]
@@ -768,10 +768,10 @@ theorem sinh_hyperboloidDist_geodesicProj_kleinBall {v : ℝ × E} (hv : IsSpace
 /-- On `KleinBall E`, if `x ∈ kleinHalfSpace v`, then
 `sinh d(x, Π_v) = -lorentzForm (1, x) v / √(1 - ‖x‖²)`. -/
 theorem sinh_hyperboloidDist_geodesicProj_kleinBall_of_nonpos {v : ℝ × E} (hv : IsSpacelikeUnit v)
-    {x : KleinBall E} (hxv : lorentzForm ((1 : ℝ), x.toBall.1) v ≤ 0) :
+    {x : KleinBall E} (hxv : lorentzForm ((1 : ℝ), x.toBall.val) v ≤ 0) :
     Real.sinh (hyperboloidDist (hyperboloidToKlein.symm x).toHyperboloid
       (geodesicProj hv (hyperboloidToKlein.symm x).toHyperboloid)) =
-      -lorentzForm ((1 : ℝ), x.toBall.1) v / Real.sqrt (1 - ‖x.toBall.1‖ ^ 2) := by
+      -lorentzForm ((1 : ℝ), x.toBall.val) v / Real.sqrt (1 - ‖x.toBall.val‖ ^ 2) := by
   rw [sinh_hyperboloidDist_geodesicProj_kleinBall hv x, abs_of_nonpos hxv]
 
 end PointToHyperplane
@@ -1083,10 +1083,10 @@ theorem exists_ultraparallel_union_univ_nonempty_inter :
 theorem exists_kleinBall_geodesicProj_factor_ne_one :
     ∃ (v : ℝ × EuclideanSpace ℝ (Fin 2)) (hv : IsSpacelikeUnit v)
       (x : KleinBall (EuclideanSpace ℝ (Fin 2))),
-      lorentzForm ((1 : ℝ), x.toBall.1) v < 0 ∧
+      lorentzForm ((1 : ℝ), x.toBall.val) v < 0 ∧
         Real.sinh (hyperboloidDist (hyperboloidToKlein.symm x).toHyperboloid
           (geodesicProj hv (hyperboloidToKlein.symm x).toHyperboloid)) ≠
-          -lorentzForm ((1 : ℝ), x.toBall.1) v := by
+          -lorentzForm ((1 : ℝ), x.toBall.val) v := by
   let v : ℝ × EuclideanSpace ℝ (Fin 2) := (0, WithLp.toLp 2 ![1, 0])
   have hv : IsSpacelikeUnit v := by rw [isSpacelikeUnit_iff, lorentzForm_fin2]; simp [v]
   let w : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![-1 / 2, 0]
@@ -1095,11 +1095,11 @@ theorem exists_kleinBall_geodesicProj_factor_ne_one :
     simp [w]
   let x : KleinBall (EuclideanSpace ℝ (Fin 2)) :=
     KleinBall.ofBall ⟨w, by rw [mem_ball_zero_iff, hw_norm]; norm_num⟩
-  have hpair : lorentzForm ((1 : ℝ), x.toBall.1) v = -1 / 2 := by
+  have hpair : lorentzForm ((1 : ℝ), x.toBall.val) v = -1 / 2 := by
     rw [lorentzForm_fin2]; simp [x, w, v]
   refine ⟨v, hv, x, by linarith, ?_⟩
   rw [sinh_hyperboloidDist_geodesicProj_kleinBall_of_nonpos hv (by linarith), hpair]
-  have hxn : ‖x.toBall.1‖ = 1 / 2 := hw_norm
+  have hxn : ‖x.toBall.val‖ = 1 / 2 := hw_norm
   rw [hxn]
   intro heq
   have hsq := congrArg (· ^ 2) heq

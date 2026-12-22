@@ -41,6 +41,11 @@ via Dunford–Riesz contour integration of `T.toLinearMap.toPMap ⊤` (`LinearPM
 * `ContinuousLinearMap.holoCalc_diagTwoOp`, `ContinuousLinearMap.spectrum_holoCalc_diagTwoOp`,
   `ContinuousLinearMap.holoCalc_jordanTwoOp`, `ContinuousLinearMap.holoCalc_jordanTwoOp_id_ne_zero`:
   concrete witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,13 +67,13 @@ private theorem isSpectralCycle_spectrum_of_isIn {T : E →L[ℂ] E} {U : Set �
     (hC : C.IsIn (U \ spectrum ℂ T)) (hw : ∀ z ∈ spectrum ℂ T, Cycle.windingNumber z C = 1) :
     (T.toLinearMap.toPMap ⊤).IsSpectralCycle (spectrum ℂ T) C where
   isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦ by
-    rw [T.mem_resolventSet_toPMap_top_iff, _root_.spectrum.mem_resolventSet_iff,
+    rw [T.mem_continuousResolventSet_toPMap_top_iff, _root_.spectrum.mem_resolventSet_iff,
       ← _root_.spectrum.notMem_iff]; exact (Cycle.isIn_iff.mp hC hz).2
   subset_spectrum := by rw [T.spectrum_toPMap_top]
-  isCompact := _root_.spectrum.isCompact T
-  isClosed_sdiff := by rw [T.spectrum_toPMap_top, sdiff_self]; exact isClosed_empty
+  isCompact := _root_.spectrum.isCompact ℂ T
+  isClosed_sdiff := by rw [T.spectrum_toPMap_top, Set.sdiff_self]; exact isClosed_empty
   windingNumber_eq_one := hw
-  windingNumber_eq_zero s hs := by rw [T.spectrum_toPMap_top, sdiff_self] at hs; exact hs.elim
+  windingNumber_eq_zero s hs := by rw [T.spectrum_toPMap_top, Set.sdiff_self] at hs; exact hs.elim
 
 /-- Every bounded linear operator `T` on a complex Banach space admits a spectral cycle around
 `spectrum ℂ T` inside any open neighborhood `U ⊇ spectrum ℂ T` that is null-homologous in `U`. -/
@@ -77,15 +82,14 @@ theorem exists_isSpectralCycle_spectrum {T : E →L[ℂ] E} {U : Set ℂ}
     ∃ C : Cycle, (T.toLinearMap.toPMap ⊤).IsSpectralCycle (spectrum ℂ T) C ∧
       C.IsIn U ∧ C.IsNullHomologous U := by
   obtain ⟨C, hCin, hnull, hw⟩ :=
-    (_root_.spectrum.isCompact T).exists_cycle_windingNumber_eq_one hU hTU
+    (_root_.spectrum.isCompact ℂ T).exists_cycle_windingNumber_eq_one hU hTU
   exact ⟨C, isSpectralCycle_spectrum_of_isIn hCin hw,
     Cycle.isIn_iff.mpr ((Cycle.isIn_iff.mp hCin).trans sdiff_subset), hnull⟩
 
 private theorem isSpectralCycle_circleCycle_spectrum {T : E →L[ℂ] E} {R : ℝ} (hR : ‖T‖ < R) :
     (T.toLinearMap.toPMap ⊤).IsSpectralCycle (spectrum ℂ T) (circleCycle 0 R) := by
-  have hnorm : ∀ z ∈ spectrum ℂ T, ‖z‖ ≤ ‖T‖ := fun z hz ↦
-    (_root_.spectrum.norm_le_norm_mul_of_mem hz).trans
-      (mul_le_of_le_one_right (norm_nonneg T) norm_id_le)
+  have hnorm : ∀ z ∈ spectrum ℂ T, ‖z‖ ≤ ‖T‖ := fun _ hz ↦
+    _root_.spectrum.norm_le_norm_of_mem hz
   refine isSpectralCycle_spectrum_of_isIn (U := univ) ?_ fun z hz ↦
     Cycle.windingNumber_circleCycle_eq_one_of_dist_lt
       (by simpa [dist_zero_right] using (hnorm z hz).trans_lt hR)
@@ -177,15 +181,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 private theorem integrand_continuousOn_trace {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[ℂ] E} {C : Cycle}
     (hφ : DifferentiableOn ℂ φ U) (hCU : C.IsIn U)
-    (hCR : C.IsIn (T.toLinearMap.toPMap ⊤).resolventSet) :
+    (hCR : C.IsIn (T.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ContinuousOn (fun s ↦ φ s • (T.toLinearMap.toPMap ⊤).resolvent s) C.trace :=
   (hφ.continuousOn.mono (Cycle.isIn_iff.mp hCU)).smul
     ((T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono (Cycle.isIn_iff.mp hCR))
 
 private theorem norm_resolvent_le_of_norm_gt {T : E →L[ℂ] E} {s : ℂ} (hT : ‖T‖ < ‖s‖) :
     ‖_root_.resolvent T s‖ ≤ (‖s‖ - ‖T‖)⁻¹ := by
-  have hsR : s ∈ _root_.resolventSet ℂ T := _root_.spectrum.mem_resolventSet_of_norm_lt_mul
-    ((mul_le_of_le_one_right (norm_nonneg T) norm_id_le).trans_lt hT)
+  have hsR : s ∈ _root_.resolventSet ℂ T := _root_.mem_resolventSet_of_norm_lt hT
   have h1 : ‖s‖ * ‖_root_.resolvent T s‖ ≤ 1 + ‖T‖ * ‖_root_.resolvent T s‖ := by
     rw [← norm_smul, smul_resolvent_eq hsR]
     exact (norm_add_le _ _).trans (add_le_add norm_id_le (norm_mul_le _ _))
@@ -203,12 +206,11 @@ theorem holoCalc_one {U : Set ℂ} {T : E →L[ℂ] E} (hU : IsOpen U) (hTU : sp
   have hR0 : 0 < R := (norm_nonneg T).trans_lt hTR
   have htr : ∀ s ∈ sphere (0 : ℂ) R, s ∈ _root_.resolventSet ℂ T ∧ s ≠ 0 := fun s hs ↦ by
     have hns : ‖s‖ = R := by simpa [mem_sphere, dist_zero_right] using hs
-    exact ⟨_root_.spectrum.mem_resolventSet_of_norm_lt_mul
-      ((mul_le_of_le_one_right (norm_nonneg T) norm_id_le).trans_lt (hns ▸ hTR)),
+    exact ⟨_root_.mem_resolventSet_of_norm_lt (hns ▸ hTR),
       norm_ne_zero_iff.mp (hns ▸ hR0.ne')⟩
   have hRcont : ContinuousOn (fun s ↦ _root_.resolvent T s) (sphere (0 : ℂ) R) :=
     ((T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono fun s hs ↦
-      (T.mem_resolventSet_toPMap_top_iff s).mpr (htr s hs).1).congr
+      (T.mem_continuousResolventSet_toPMap_top_iff s).mpr (htr s hs).1).congr
       fun s hs ↦ (T.resolvent_toPMap_top (htr s hs).1).symm
   rw [holoCalc_eq_rieszIntegral isOpen_univ (differentiableOn_const 1)
       (isSpectralCycle_circleCycle_spectrum hTR) (Cycle.isIn_iff.mpr (subset_univ _))
@@ -398,7 +400,8 @@ theorem holoCalc_conj {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [Co
     isSpectralCycle_spectrum_of_isIn (U := U) (by
       rw [Cycle.isIn_iff, hspec]
       exact fun z hz ↦ ⟨Cycle.isIn_iff.mp hCU hz, fun hmem ↦ _root_.spectrum.mem_iff.mp hmem
-        ((T.mem_resolventSet_toPMap_top_iff z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz))⟩)
+        ((T.mem_continuousResolventSet_toPMap_top_iff z).mp
+          (Cycle.isIn_iff.mp hC.isIn_resolventSet hz))⟩)
       fun z hz ↦ hC.windingNumber_eq_one z (hspec ▸ hz)
   change holoCalc U φ (e T) = e (holoCalc U φ T)
   rw [holoCalc_eq_rieszIntegral hU hφ hC' hCU hnull, holoCalc_eq_rieszIntegral hU hφ hC hCU hnull]
@@ -410,7 +413,8 @@ theorem holoCalc_conj {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [Co
   rw [LinearPMap.rieszIntegral_def, LinearPMap.rieszIntegral_def, map_smul, ← he_eq
       (Cycle.integral (fun s ↦ φ s • (T.toLinearMap.toPMap ⊤).resolvent s) C), ← hcomm]
   congr 1; refine Cycle.integral_congr fun s hs ↦ ?_
-  have hsR := (T.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
+  have hsR := (T.mem_continuousResolventSet_toPMap_top_iff s).mp
+    (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
   have hsR' : s ∈ _root_.resolventSet ℂ (e T) := _root_.spectrum.mem_resolventSet_iff.mpr
     ((_root_.spectrum.notMem_iff).mp (hspec ▸ (_root_.spectrum.notMem_iff).mpr hsR))
   rw [T.resolvent_toPMap_top hsR, (e T).resolvent_toPMap_top hsR', map_smul, he_eq]
@@ -437,7 +441,8 @@ theorem holoCalc_apply_eigenvector {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[
     change φ s • (T.toLinearMap.toPMap ⊤).resolvent s v = (φ s / (s - μ)) • v
     rw [hres, smul_smul, div_eq_mul_inv]
   have hμ_not_tr : μ ∉ C.trace := fun htr ↦ _root_.spectrum.mem_iff.mp hμ_spec
-    ((T.mem_resolventSet_toPMap_top_iff μ).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet htr))
+    ((T.mem_continuousResolventSet_toPMap_top_iff μ).mp
+      (Cycle.isIn_iff.mp hC.isIn_resolventSet htr))
   rw [hcongr, Cycle.integral_smul_const,
     Cycle.cauchyIntegralFormula_nullHomologous hU hφ hCU hnull hμ_not_tr,
     hC.windingNumber_eq_one μ hμ_spec, mul_one, smul_smul,
@@ -451,8 +456,8 @@ theorem holoCalc_restrict {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[ℂ] E} {
     (hφ : DifferentiableOn ℂ φ U) (x : M) :
     holoCalc U φ T (x : E) = (holoCalc U φ (T.restrict hM) x : E) := by
   have : CompleteSpace M := hM_closed.completeSpace_coe; let T_M := T.restrict hM
-  obtain ⟨C, hCin, hnull, hw⟩ := ((_root_.spectrum.isCompact T).union
-    (_root_.spectrum.isCompact T_M)).exists_cycle_windingNumber_eq_one hU (union_subset hTU hTMU)
+  obtain ⟨C, hCin, hnull, hw⟩ := ((_root_.spectrum.isCompact ℂ T).union
+    (_root_.spectrum.isCompact ℂ T_M)).exists_cycle_windingNumber_eq_one hU (union_subset hTU hTMU)
   have hCU : C.IsIn U := Cycle.isIn_iff.mpr ((Cycle.isIn_iff.mp hCin).trans sdiff_subset)
   have hC : (T.toLinearMap.toPMap ⊤).IsSpectralCycle (spectrum ℂ T) C :=
     isSpectralCycle_spectrum_of_isIn (Cycle.isIn_iff.mpr fun z hz ↦
@@ -501,15 +506,15 @@ section ContinuityAndPowerSeries
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
 private theorem resolvent_continuousOn_trace {T : E →L[ℂ] E} {C : Cycle}
-    (hC : C.IsIn (T.toLinearMap.toPMap ⊤).resolventSet) :
+    (hC : C.IsIn (T.toLinearMap.toPMap ⊤).continuousResolventSet) :
     ContinuousOn (fun s ↦ _root_.resolvent T s) C.trace :=
   ((T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono (Cycle.isIn_iff.mp hC)).congr
     fun s hs ↦ (T.resolvent_toPMap_top
-      ((T.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC hs))).symm
+      ((T.mem_continuousResolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC hs))).symm
 
 private theorem isOpen_windingNumber_one_fiber (C : Cycle) :
     IsOpen (Subtype.val '' {z : {z : ℂ // z ∉ C.trace} | Cycle.windingNumber z C = 1}) :=
-  (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtype_val _
+  (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtypeVal _
     ((Cycle.isLocallyConstant_windingNumber C).isOpen_fiber 1)
 
 /-- **Contour norm estimate** for `holoCalc U φ T` along an admissible spectral cycle `C`. -/
@@ -519,13 +524,14 @@ theorem norm_holoCalc_le_of_isSpectralCycle {U : Set ℂ} {φ : ℂ → ℂ} {T 
     (hCU : C.IsIn U) (hnull : C.IsNullHomologous U) {M : ℝ}
     (hM : ∀ s ∈ C.trace, ‖φ s‖ * ‖_root_.resolvent T s‖ ≤ M) :
     ‖holoCalc U φ T‖ ≤ (2 * Real.pi)⁻¹ *
-      (∑ γ ∈ FreeAbelianGroup.support C,
-        |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M := by
+      (∑ γ ∈ FreeAddCommGroup.support C,
+        |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M := by
   rw [holoCalc_eq_rieszIntegral hU hφ hC hCU hnull, LinearPMap.rieszIntegral_def,
     norm_inv_two_pi_I_smul, mul_assoc]
   refine mul_le_mul_of_nonneg_left (Cycle.norm_integral_le_of_norm_le_const fun s hs ↦ ?_)
     (inv_nonneg.mpr Real.two_pi_pos.le)
-  have hsR := (T.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
+  have hsR := (T.mem_continuousResolventSet_toPMap_top_iff s).mp
+    (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
   rw [T.resolvent_toPMap_top hsR, norm_smul]; exact hM s hs
 
 /-- **Uniform convergence on compact subsets:** if `Φ i → φ` uniformly on compact subsets of `U`,
@@ -539,8 +545,8 @@ theorem tendsto_holoCalc_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {U :
   obtain ⟨MR, hMR⟩ := (Cycle.isCompact_trace C).exists_bound_of_continuousOn
     (resolvent_continuousOn_trace hC.isIn_resolventSet)
   set MR' : ℝ := max MR 0
-  set L : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
+  set L : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
   have hL0 : 0 ≤ L := mul_nonneg (inv_nonneg.mpr Real.two_pi_pos.le) (Finset.sum_nonneg fun _ _ ↦
     mul_nonneg (abs_nonneg _) (setIntegral_nonneg measurableSet_uIoc fun _ _ ↦ norm_nonneg _))
   have hden_pos : 0 < L * MR' + 1 := by have : 0 ≤ MR' := le_max_right _ _; positivity
@@ -566,8 +572,9 @@ theorem continuousAt_holoCalc {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[ℂ] 
   obtain ⟨C, hC, hCU, hnull⟩ := exists_isSpectralCycle_spectrum hU hTU
   let W : Set ℂ := U ∩ Subtype.val '' {z : {z : ℂ // z ∉ C.trace} | Cycle.windingNumber z C = 1}
   have hTW : spectrum ℂ T ⊆ W := fun z hz ↦
-    ⟨hTU hz, ⟨⟨z, fun htr ↦ _root_.spectrum.mem_iff.mp hz ((T.mem_resolventSet_toPMap_top_iff z).mp
-      (Cycle.isIn_iff.mp hC.isIn_resolventSet htr))⟩, hC.windingNumber_eq_one z hz, rfl⟩⟩
+    ⟨hTU hz, ⟨⟨z, fun htr ↦ _root_.spectrum.mem_iff.mp hz
+      ((T.mem_continuousResolventSet_toPMap_top_iff z).mp
+        (Cycle.isIn_iff.mp hC.isIn_resolventSet htr))⟩, hC.windingNumber_eq_one z hz, rfl⟩⟩
   have hev_spec : ∀ᶠ S : E →L[ℂ] E in 𝓝 T, spectrum ℂ S ⊆ W :=
     (_root_.upperHemicontinuous_spectrum ℂ (E →L[ℂ] E) T W
       ((hU.inter (isOpen_windingNumber_one_fiber C)).mem_nhdsSet.mpr hTW)).mono
@@ -578,8 +585,8 @@ theorem continuousAt_holoCalc {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[ℂ] 
     (hφ.continuousOn.mono (Cycle.isIn_iff.mp hCU))
   set MR' : ℝ := max MR 1; set Mφ' : ℝ := max Mφ 0
   have hMR'_pos : 0 < MR' := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  set L : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
+  set L : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
   have hev_ball : ∀ᶠ S : E →L[ℂ] E in 𝓝 T, ‖S - T‖ < (2 * MR')⁻¹ :=
     (continuous_id.sub continuous_const).norm.continuousAt.tendsto.eventually_lt_const
       (by simpa using inv_pos.mpr (by positivity : 0 < 2 * MR'))
@@ -598,10 +605,10 @@ theorem continuousAt_holoCalc {U : Set ℂ} {φ : ℂ → ℂ} {T : E →L[ℂ] 
         (integrand_continuousOn_trace hφ hCU hC.isIn_resolventSet), norm_inv_two_pi_I_smul]
     have hpt : ∀ s ∈ C.trace, ‖φ s • (S.toLinearMap.toPMap ⊤).resolvent s -
         φ s • (T.toLinearMap.toPMap ⊤).resolvent s‖ ≤ 2 * Mφ' * MR' ^ 2 * ‖S - T‖ := fun s hs ↦ by
-      have hsRS :=
-        (S.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hCS.isIn_resolventSet hs)
-      have hsRT :=
-        (T.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
+      have hsRS := (S.mem_continuousResolventSet_toPMap_top_iff s).mp
+        (Cycle.isIn_iff.mp hCS.isIn_resolventSet hs)
+      have hsRT := (T.mem_continuousResolventSet_toPMap_top_iff s).mp
+        (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
       rw [S.resolvent_toPMap_top hsRS, T.resolvent_toPMap_top hsRT, ← smul_sub, norm_smul]
       have hdiff_id := _root_.spectrum.resolvent_sub_resolvent hsRS hsRT
       have hRT_le : ‖_root_.resolvent T s‖ ≤ MR' := (hMR s hs).trans (le_max_left _ _)
@@ -687,7 +694,7 @@ theorem holoCalc_hasSum_pow {U : Set ℂ} {R : ℝ} {φ : ℂ → ℂ} {c : ℕ 
   · have : Subsingleton (E →L[ℂ] E) := inferInstance
     rw [Subsingleton.elim (holoCalc U φ T) 0]; convert hasSum_zero
   have : Nontrivial E := not_subsingleton_iff_nontrivial.mp hE
-  obtain ⟨z₀, hz₀, hz₀_rad⟩ := _root_.spectrum.exists_nnNorm_eq_spectralRadius T
+  obtain ⟨z₀, hz₀, hz₀_rad⟩ := spectrum.exists_eNorm_eq_spectralRadius T
   have hz₀_lt : ‖z₀‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using hTR hz₀
   obtain ⟨r₁, hr₁⟩ : ∃ r₁ : ℝ, r₁ = (‖z₀‖ + R) / 2 := ⟨_, rfl⟩
   obtain ⟨r₂, hr₂⟩ : ∃ r₂ : ℝ, r₂ = (r₁ + R) / 2 := ⟨_, rfl⟩
@@ -699,8 +706,8 @@ theorem holoCalc_hasSum_pow {U : Set ℂ} {R : ℝ} {φ : ℂ → ℂ} {c : ℕ 
     obtain ⟨M, hM0, hM_bound⟩ :=
       coeff_norm_bound_of_hasSum hr₂_pos (by rw [hr₂, hr₁]; linarith) hsum
     have hlt_enn : spectralRadius ℂ T < ENNReal.ofReal r₁ := by
-      rw [← hz₀_rad, ← ENNReal.ofReal_coe_nnreal]
-      exact (ENNReal.ofReal_lt_ofReal_iff hr₁_pos).mpr (by simpa using hr₁_gt)
+      rw [← hz₀_rad, ← ofReal_norm]
+      exact (ENNReal.ofReal_lt_ofReal_iff hr₁_pos).mpr hr₁_gt
     obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
       ((_root_.spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius T).eventually_lt_const
         hlt_enn)
@@ -805,7 +812,7 @@ theorem holoCalc_comp {U V : Set ℂ} {φ ψ : ℂ → ℂ} {T : E →L[ℂ] E}
   have hTW : spectrum ℂ T ⊆ W := fun z hz ↦ by
     have hψz : ψ z ∈ spectrum ℂ S := by rw [spectrum_holoCalc hU hTU hψ]; exact ⟨z, hz, rfl⟩
     exact ⟨hTU hz, ⟨⟨ψ z, fun htr ↦ _root_.spectrum.mem_iff.mp hψz
-      ((S.mem_resolventSet_toPMap_top_iff (ψ z)).mp
+      ((S.mem_continuousResolventSet_toPMap_top_iff (ψ z)).mp
         (Cycle.isIn_iff.mp hΓ.isIn_resolventSet htr))⟩, hΓ.windingNumber_eq_one (ψ z) hψz, rfl⟩⟩
   obtain ⟨C, hC, hCW, hCnull⟩ := exists_isSpectralCycle_spectrum hW_open hTW
   have hCU : C.IsIn U := Cycle.isIn_iff.mpr ((Cycle.isIn_iff.mp hCW).trans inter_subset_left)
@@ -817,8 +824,8 @@ theorem holoCalc_comp {U V : Set ℂ} {φ ψ : ℂ → ℂ} {T : E →L[ℂ] E}
       (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
         Cycle.integral (fun z ↦ (w - ψ z)⁻¹ • (T.toLinearMap.toPMap ⊤).resolvent z) C :=
     fun w hw ↦ by
-      have hwS :=
-        (S.mem_resolventSet_toPMap_top_iff w).mp (Cycle.isIn_iff.mp hΓ.isIn_resolventSet hw)
+      have hwS := (S.mem_continuousResolventSet_toPMap_top_iff w).mp
+        (Cycle.isIn_iff.mp hΓ.isIn_resolventSet hw)
       have hsub_ne : ∀ z ∈ W, w - ψ z ≠ 0 := fun z hz h0 ↦ by
         obtain ⟨_, u, _, hu⟩ := hz; exact u.property ((hu.trans (sub_eq_zero.mp h0).symm) ▸ hw)
       have hψW : DifferentiableOn ℂ ψ W := hψ.mono inter_subset_left

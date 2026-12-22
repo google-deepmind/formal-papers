@@ -9,7 +9,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Continuous-Time Growth Rates, Evolution Families, and Nonautonomous $\mu$-Dichotomies
-
 This module develops continuous-time growth rates on $[0, \infty)$ and $\mathbb{R}$, their
 inverses and $C^1$ logarithmic/exponential time-change calculus (including Bochner interval-integral
 substitution and Lebesgue null-set / quasi-measure-preserving properties), nonautonomous linear
@@ -38,7 +37,9 @@ nonuniform and uniform Sacker–Sell dichotomy spectra.
   `Dynamics.uniformDichotomySpectrum`, `Dynamics.nonuniformDichotomySpectrum_Ici_eq_rescaled`,
   `Dynamics.uniformDichotomySpectrum_univ_eq_rescaled`: shifted evolution families and invariance
   of Sacker–Sell dichotomy spectra under time rescaling.
--/
+* References: Lucas Backes, Davor Dragičević, Mihály Pituk, *Shadowing, Hyers--Ulam stability
+  and hyperbolicity for nonautonomous linear delay differential equations*, arXiv:2401.10764
+  (2024) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -215,17 +216,17 @@ theorem strictMonoOn_halfLineGrowthInv {μ : ℝ → ℝ} (hμ : IsHalfLineGrowt
 
 private noncomputable def halfLineGrowthOrderIso {μ : ℝ → ℝ} (hμ : IsHalfLineGrowthRate μ) :
     Ici (0 : ℝ) ≃o Ici (1 : ℝ) where
-  toFun t := ⟨μ t.1, hμ.one_le t.2⟩
-  invFun y := ⟨halfLineGrowthInv μ y.1, nonneg_halfLineGrowthInv hμ y.2⟩
-  left_inv t := Subtype.ext (halfLineGrowthInv_inv_apply hμ t.2)
-  right_inv y := Subtype.ext (halfLineGrowthInv_apply_inv hμ y.2)
-  map_rel_iff' {t₁ t₂} := hμ.strictMonoOn.le_iff_le t₁.2 t₂.2
+  toFun t := ⟨μ t.val, hμ.one_le t.property⟩
+  invFun y := ⟨halfLineGrowthInv μ y.val, nonneg_halfLineGrowthInv hμ y.property⟩
+  left_inv t := Subtype.ext (halfLineGrowthInv_inv_apply hμ t.property)
+  right_inv y := Subtype.ext (halfLineGrowthInv_apply_inv hμ y.property)
+  map_rel_iff' {t₁ t₂} := hμ.strictMonoOn.le_iff_le t₁.property t₂.property
 
 /-- The half-line inverse is continuous on $[1, \infty)$. -/
 theorem continuousOn_halfLineGrowthInv {μ : ℝ → ℝ} (hμ : IsHalfLineGrowthRate μ) :
     ContinuousOn (halfLineGrowthInv μ) (Ici 1) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp (halfLineGrowthOrderIso hμ).symm.continuous
+  exact continuous_subtypeVal.comp (halfLineGrowthOrderIso hμ).symm.continuous
 
 /-- The half-line inverse diverges to $+\infty$ as $y \to +\infty$. -/
 theorem tendsto_halfLineGrowthInv_atTop {μ : ℝ → ℝ} (hμ : IsHalfLineGrowthRate μ) :
@@ -276,9 +277,9 @@ theorem strictMonoOn_wholeLineGrowthInv {μ : ℝ → ℝ} (hμ : IsWholeLineGro
 private noncomputable def wholeLineGrowthOrderIso {μ : ℝ → ℝ} (hμ : IsWholeLineGrowthRate μ) :
     ℝ ≃o Ioi (0 : ℝ) where
   toFun t := ⟨μ t, hμ.pos t⟩
-  invFun y := wholeLineGrowthInv μ y.1
+  invFun y := wholeLineGrowthInv μ y.val
   left_inv t := wholeLineGrowthInv_inv_apply hμ t
-  right_inv y := Subtype.ext (wholeLineGrowthInv_apply_inv hμ y.2)
+  right_inv y := Subtype.ext (wholeLineGrowthInv_apply_inv hμ y.property)
   map_rel_iff' := hμ.strictMono.le_iff_le
 
 /-- Continuity of `wholeLineGrowthInv μ` at every $y > 0$. -/
@@ -904,7 +905,7 @@ theorem contEvolBack_apply_mem_ker (T : ℝ → ℝ → X →L[ℝ] X) (P : ℝ 
   rw [contEvolBack_def]
   split
   · rename_i h
-    exact ((RestrictsToKerEquiv.equiv h.2).symm _).2
+    exact ((RestrictsToKerEquiv.equiv h.2).symm _).property
   · simp
 
 /-- `P t` annihilates `contEvolBack T P t s` on the left. -/
@@ -928,7 +929,7 @@ theorem apply_contEvolBack {T : ℝ → ℝ → X →L[ℝ] X} {P : ℝ → X �
   · rename_i h
     set w : LinearMap.ker (P s : X →ₗ[ℝ] X) := ⟨(ContinuousLinearMap.id ℝ X - P s) x,
       sub_idempotent_mem_ker h.1 x⟩
-    change T s t ((RestrictsToKerEquiv.equiv h.2).symm w : X) = w.1
+    change T s t ((RestrictsToKerEquiv.equiv h.2).symm w : X) = w.val
     rw [← RestrictsToKerEquiv.coe_equiv_apply h.2 ((RestrictsToKerEquiv.equiv h.2).symm w),
       (RestrictsToKerEquiv.equiv h.2).apply_symm_apply]
   · rename_i h; exact (h ⟨hPs, hker⟩).elim
@@ -956,7 +957,7 @@ theorem contEvolBack_apply_evol_of_mem_ker {T : ℝ → ℝ → X →L[ℝ] X} {
   refine eq_contEvolBack_of_mem_ker hPs hker hv ?_
   have hPsv : P s (T s t v) = 0 := by
     change T s t v ∈ LinearMap.ker (P s : X →ₗ[ℝ] X)
-    rw [← hker.coe_equiv_apply ⟨v, hv⟩]; exact (hker.equiv ⟨v, hv⟩).2
+    rw [← hker.coe_equiv_apply ⟨v, hv⟩]; exact (hker.equiv ⟨v, hv⟩).property
   simp [hPsv]
 
 /-- `contEvolBack T P t s` annihilates `P s` on the right. -/
@@ -1395,7 +1396,7 @@ theorem hasContMuDichotomyOnWith_expContractionEvol :
     fun _ _ _ _ _ ↦ by rw [ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp],
     fun t _ s _ _ ↦ ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ ?_⟩,
     fun t _ s _ _ ↦ ?_, fun t _ s _ _ ↦ ?_⟩
-  · have hv0 : (v : X) = 0 := by simpa using v.2
+  · have hv0 : (v : X) = 0 := by simpa using v.property
     change (v : X) = expContractionEvol t s (v : X)
     rw [expContractionEvol_apply, hv0, smul_zero]
   · rw [ContinuousLinearMap.comp_id, expContractionEvol_def, norm_smul, Real.norm_of_nonneg
@@ -1482,7 +1483,7 @@ theorem exists_hasContMuDichotomyOn_univ_pos_eps :
     1, fun _ ↦ ContinuousLinearMap.id ℝ X, by norm_num, by norm_num, le_rfl,
     fun _ _ ↦ ContinuousLinearMap.id_comp _, fun _ _ _ _ _ ↦ by simp,
     fun t _ s _ _ ↦ ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ by
-      have hv : (v : X) = 0 := by simpa using v.2
+      have hv : (v : X) = 0 := by simpa using v.property
       change (v : X) = T t s (v : X); simp [T, hv]⟩, fun t _ s _ _ ↦ ?_,
     fun _ _ _ _ _ ↦ by rw [sub_self, ContinuousLinearMap.comp_zero, norm_zero]; positivity⟩
   rw [ContinuousLinearMap.comp_id, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), one_mul,

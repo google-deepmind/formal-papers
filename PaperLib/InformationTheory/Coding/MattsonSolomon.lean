@@ -63,6 +63,11 @@ extension `K / F` equipped with a primitive `n`-th root of unity `α : K`:
   `InformationTheory.Coding.finrank_cyclicCodeOfExponentSet`,
   `InformationTheory.Coding.cyclicCodeOfExponentSet_le_iff`.
 * `InformationTheory.Coding.mattsonSolomon_witness_zmod_two_three`.
+
+## References
+
+* Bin Zhang, Qin Huang, *Derivative Descendants and Ascendants of Binary Cyclic Codes, and
+  Derivative Decoding*, arXiv:2209.09051 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ private lemma coeff_mattsonSolomonPoly_eq_ite {n : ℕ} (α : K) (a : Fin n → 
       simp [hne]
     · exact fun hm ↦ absurd (Finset.mem_univ _) hm
   · refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : (j : ℕ) ≠ k := fun hval ↦ h (hval ▸ j.2)
+    have hne : (j : ℕ) ≠ k := fun hval ↦ h (hval ▸ j.isLt)
     simp [hne]
 
 /-- For `j : Fin n`, the `j`-th coefficient of `mattsonSolomonPoly α a` equals `a(α⁻ʲ)`. -/
@@ -164,7 +169,7 @@ private lemma coeff_mattsonSolomonPoly_eq_ite {n : ℕ} (α : K) (a : Fin n → 
 theorem coeff_mattsonSolomonPoly {n : ℕ} (α : K) (a : Fin n → F) (j : Fin n) :
     (mattsonSolomonPoly (F := F) α a).coeff (j : ℕ) =
       Polynomial.aeval (α⁻¹ ^ (j : ℕ)) (TauCeti.codewordToPoly a) := by
-  rw [coeff_mattsonSolomonPoly_eq_ite]; simp [j.2]
+  rw [coeff_mattsonSolomonPoly_eq_ite]; simp [j.isLt]
 
 /-- Coefficients of `mattsonSolomonPoly α a` at index `k ≥ n` vanish. -/
 theorem coeff_mattsonSolomonPoly_of_ge {n : ℕ} (α : K) (a : Fin n → F) {k : ℕ} (hk : n ≤ k) :
@@ -236,7 +241,7 @@ theorem eval_pow_mattsonSolomonPoly {n : ℕ} [NeZero n] {α : K} (hα : IsPrimi
         one_pow, one_mul, ← pow_mul, mul_comm (i : ℕ) n, pow_mul, hα.pow_eq_one, one_pow]
     have hiff : α⁻¹ ^ (r : ℕ) * α ^ (i : ℕ) = 1 ↔ r = i := by
       rw [inv_pow, inv_mul_eq_one₀ (pow_ne_zero _ hα0)]
-      exact ⟨fun h ↦ Fin.ext (hα.pow_inj r.2 i.2 h), fun h ↦ h ▸ rfl⟩
+      exact ⟨fun h ↦ Fin.ext (hα.pow_inj r.isLt i.isLt h), fun h ↦ h ▸ rfl⟩
     rw [sum_fin_pow_eq_ite hwn]
     simp only [hiff]
     split_ifs with hri
@@ -298,6 +303,7 @@ private lemma coeff_comp_C_mul_X (p : K[X]) (c : K) (k : ℕ) :
       Polynomial.pow_comp, Polynomial.X_comp, mul_pow, ← Polynomial.C_pow, ← mul_assoc,
       ← map_mul, Polynomial.C_mul_X_pow_eq_monomial, Polynomial.lcoeff_apply,
       Polynomial.coeff_monomial_apply]
+    simp only [eq_comm (a := k) (b := i)]
     split_ifs with hik
     · subst hik; rfl
     · rfl
@@ -318,8 +324,8 @@ theorem mattsonSolomonPoly_symm_cyclicShift {n : ℕ} [NeZero n] {α : K} (hα :
   ext k
   by_cases hk : k < n
   · let j : Fin n := ⟨k, hk⟩
-    change (mattsonSolomonPoly (F := F) α ((TauCeti.cyclicShiftEquiv F n).symm a)).coeff j.1 =
-      ((mattsonSolomonPoly (F := F) α a).comp (C α * X)).coeff j.1
+    change (mattsonSolomonPoly (F := F) α ((TauCeti.cyclicShiftEquiv F n).symm a)).coeff j.val =
+      ((mattsonSolomonPoly (F := F) α a).comp (C α * X)).coeff j.val
     rw [coeff_comp_C_mul_X, coeff_mattsonSolomonPoly_eq_sum, coeff_mattsonSolomonPoly_eq_sum,
       Finset.sum_mul]
     simp_rw [TauCeti.cyclicShiftEquiv_symm_apply]
@@ -458,8 +464,8 @@ theorem mem_range_algebraMap_evalCodeword_of_conjugacy {n : ℕ} [NeZero n] {α 
   have heval_pow : (A.eval (α ^ (i : ℕ))) ^ q = A.eval (α ^ (i : ℕ)) := by
     rw [Polynomial.eval_eq_sum_range' hnatDeg, ← Fin.sum_univ_eq_sum_range]
     let e : ZMod n ≃ Fin n :=
-      ⟨fun z ↦ ⟨z.val, z.val_lt⟩, fun j ↦ (j.1 : ZMod n),
-       ZMod.natCast_zmod_val, fun j ↦ Fin.ext (ZMod.val_natCast_of_lt j.2)⟩
+      ⟨fun z ↦ ⟨z.val, z.val_lt⟩, fun j ↦ (j.val : ZMod n),
+       ZMod.natCast_zmod_val, fun j ↦ Fin.ext (ZMod.val_natCast_of_lt j.isLt)⟩
     have hsum_eq : ∑ j : Fin n, A.coeff (j : ℕ) * (α ^ (i : ℕ)) ^ (j : ℕ) =
         ∑ z : ZMod n, A.coeff z.val * (α ^ (i : ℕ)) ^ z.val :=
       (Fintype.sum_equiv e (fun z ↦ A.coeff z.val * (α ^ (i : ℕ)) ^ z.val)
@@ -526,7 +532,7 @@ theorem existsUnique_codeword_of_conjugacy {n : ℕ} [NeZero n] {α : K}
       rw [Multiset.mem_toFinset, Polynomial.mem_roots hD0]
       simp [D, hagree i]
     have hcard_img : (Finset.univ.image fun i : Fin n ↦ α ^ (i : ℕ)).card = n := by
-      rw [Finset.card_image_of_injective _ fun i j hij ↦ Fin.ext (hα.pow_inj i.2 j.2 hij),
+      rw [Finset.card_image_of_injective _ fun i j hij ↦ Fin.ext (hα.pow_inj i.isLt j.isLt hij),
         Finset.card_univ, Fintype.card_fin]
     have hle1 : n ≤ D.roots.toFinset.card := hcard_img ▸ Finset.card_le_card hsub
     have hle2 : D.roots.toFinset.card ≤ Multiset.card D.roots := Multiset.toFinset_card_le _

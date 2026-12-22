@@ -46,6 +46,12 @@ right-hand limits:
   `MeasureTheory.ImpulsiveCont.compContinuous₂`,
   `MeasureTheory.ImpulsiveCont.compOfLipschitz₂`,
   `MeasureTheory.ImpulsiveCont.addImpulses`.
+
+## References
+
+* Yun-hua Weng, Tao Chen, Nan-jing Huang, Donal O'Regan, *A new class of fractional impulsive
+  differential hemivariational inequalities with an application*, arXiv:2011.07789 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +103,7 @@ theorem strictMono_node : StrictMono g.node := fun _ _ h ↦
 /-- Every interior impulse node lies strictly inside $(0, T)$. -/
 theorem node_mem_Ioo (j : Fin m) : g.node j ∈ Ioo 0 g.T := by
   rw [← g.zero_eq, ← g.last_eq, node_def]
-  exact ⟨g.strictMono (Fin.castSucc_pos' (Fin.succ_pos j)),
+  exact ⟨g.strictMono (Fin.castSucc_pos (Fin.succ_pos j)),
     g.strictMono (Fin.castSucc_lt_last j.succ)⟩
 
 /-- Lower endpoint $\tau_j$ of the $j$-th subinterval is strictly below its upper endpoint
@@ -524,12 +530,12 @@ theorem norm_eval_le (z : ImpulsiveCont g E) (t : ℝ) : ‖z t‖ ≤ ‖z‖ :
 
 /-- Supremum norm characterization $\|z\| = \sup_{t \in [0, T]} \|z(t)\|$. -/
 theorem norm_eq_iSup_Icc (z : ImpulsiveCont g E) :
-    ‖z‖ = ⨆ t : Icc (0 : ℝ) g.T, ‖z t.1‖ := by
+    ‖z‖ = ⨆ t : Icc (0 : ℝ) g.T, ‖z t.val‖ := by
   let t0 : Icc (0 : ℝ) g.T := ⟨0, le_rfl, g.pos_T.le⟩
   let _ : Nonempty (Icc (0 : ℝ) g.T) := ⟨t0⟩
-  have hbdd : BddAbove (range fun t : Icc (0 : ℝ) g.T ↦ ‖z t.1‖) :=
-    ⟨‖z‖, by rintro _ ⟨t, rfl⟩; exact z.norm_eval_le t.1⟩
-  refine le_antisymm ?_ (ciSup_le fun t ↦ z.norm_eval_le t.1)
+  have hbdd : BddAbove (range fun t : Icc (0 : ℝ) g.T ↦ ‖z t.val‖) :=
+    ⟨‖z‖, by rintro _ ⟨t, rfl⟩; exact z.norm_eval_le t.val⟩
+  refine le_antisymm ?_ (ciSup_le fun t ↦ z.norm_eval_le t.val)
   rw [← norm_pieces, pi_norm_le_iff_of_nonneg (le_ciSup_of_le hbdd t0 (norm_nonneg _))]
   intro j
   rw [ContinuousMap.norm_le _ (le_ciSup_of_le hbdd t0 (norm_nonneg _))]
@@ -550,7 +556,7 @@ theorem norm_eq_iSup_Icc (z : ImpulsiveCont g E) :
         have hpos : 0 < (g.τ j.succ - g.τ j.castSucc) / ((n : ℝ) + 1) :=
           div_pos (sub_pos.mpr hlt) (by positivity)
         exact ⟨le_min hlt.le (by linarith), min_le_left _ _⟩⟩
-    have htend_val : Tendsto (fun n ↦ (seq n).1) atTop (𝓝 s) := by
+    have htend_val : Tendsto (fun n ↦ (seq n).val) atTop (𝓝 s) := by
       rw [hseq]
       have h0 : Tendsto (fun n : ℕ ↦ (g.τ j.succ - g.τ j.castSucc) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
         by simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
@@ -561,13 +567,13 @@ theorem norm_eq_iSup_Icc (z : ImpulsiveCont g E) :
     have hnorm_tend : Tendsto (fun n ↦ ‖z.pieces j (seq n)‖) atTop (𝓝 ‖z.pieces j ⟨s, hs⟩‖) :=
       ((z.pieces j).continuous.continuousAt.tendsto.comp (tendsto_subtype_rng.mpr htend_val)).norm
     refine le_of_tendsto hnorm_tend (Eventually.of_forall fun n ↦ ?_)
-    have hmem_n : (seq n).1 ∈ g.subinterval j := by
+    have hmem_n : (seq n).val ∈ g.subinterval j := by
       rw [g.subinterval_of_ne_zero hjne]
       have hpos : 0 < (g.τ j.succ - g.τ j.castSucc) / ((n : ℝ) + 1) :=
         div_pos (sub_pos.mpr hlt) (by positivity)
       exact ⟨lt_min hlt (by linarith), min_le_left _ _⟩
     rw [← z.eval_eq_piece_of_mem_subinterval hmem_n]
-    exact le_ciSup hbdd ⟨(seq n).1, g.subinterval_subset_Icc j hmem_n⟩
+    exact le_ciSup hbdd ⟨(seq n).val, g.subinterval_subset_Icc j hmem_n⟩
 
 /-- Pointwise extensionality on $[0, T]$: two elements of `ImpulsiveCont g E` agreeing everywhere on
 $[0, T]$ are equal. -/
@@ -575,7 +581,7 @@ theorem ext_Icc {x y : ImpulsiveCont g E} (h : ∀ t ∈ Icc 0 g.T, x t = y t) :
   rw [← sub_eq_zero, ← norm_eq_zero, (x - y).norm_eq_iSup_Icc]
   let t0 : Icc (0 : ℝ) g.T := ⟨0, le_rfl, g.pos_T.le⟩
   let _ : Nonempty (Icc (0 : ℝ) g.T) := ⟨t0⟩
-  have hzero : ∀ t : Icc (0 : ℝ) g.T, ‖(x - y) t.1‖ = 0 := fun t ↦ by simp [h t.1 t.2]
+  have hzero : ∀ t : Icc (0 : ℝ) g.T, ‖(x - y) t.val‖ = 0 := fun t ↦ by simp [h t.val t.property]
   simp_rw [hzero, ciSup_const]
 
 /-- Right-hand limit convergence $\lim_{t \to \tau_{j+1}^+} z(t) = z(\tau_{j+1}^+)$ at every
@@ -721,14 +727,14 @@ theorem isImpulsiveCont (z : ImpulsiveCont g E) : IsImpulsiveCont g z :=
 def ofRaw {f : ℝ → E} (hf : IsImpulsiveCont g f) : ImpulsiveCont g E where
   pieces j :=
     if hj : j.val = 0 then
-      ⟨fun x ↦ f x.1, by
+      ⟨fun x ↦ f x.val, by
         have hcont : ContinuousOn f (g.closedPiece j) := by
           rw [(Fin.ext hj : j = 0)]; simpa [ImpulseGrid.closedPiece_def] using hf.1 0
-        exact hcont.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        exact hcont.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
     else
       let i : Fin m := ⟨j.val - 1, by omega⟩
       let y : E := (hf.2 i).choose
-      ⟨fun x ↦ if x.1 = g.τ j.castSucc then y else f x.1, by
+      ⟨fun x ↦ if x.val = g.τ j.castSucc then y else f x.val, by
         have hjne : j ≠ 0 := fun h ↦ hj (by simp [h])
         have hi_eq : g.node i = g.τ j.castSucc := by
           rw [ImpulseGrid.node_def]; congr 1; ext; simp [i]; omega
@@ -752,13 +758,13 @@ def ofRaw {f : ℝ → E} (hf : IsImpulsiveCont g f) : ImpulsiveCont g E where
         · have hxgt : g.τ j.castSucc < x := lt_of_le_of_ne hx.1 (Ne.symm hxa)
           have hcw : ContinuousWithinAt f (Ioc (g.τ j.castSucc) (g.τ j.succ)) x :=
             hcont_sub x ⟨hxgt, hx.2⟩
-          have hopen : IsOpen {z : g.closedPiece j | g.τ j.castSucc < z.1} :=
-            isOpen_lt continuous_const continuous_subtype_val
-          have htend_sub : Tendsto (fun z : g.closedPiece j ↦ z.1) (𝓝 ⟨x, hx⟩)
+          have hopen : IsOpen {z : g.closedPiece j | g.τ j.castSucc < z.val} :=
+            isOpen_lt continuous_const continuous_subtypeVal
+          have htend_sub : Tendsto (fun z : g.closedPiece j ↦ z.val) (𝓝 ⟨x, hx⟩)
               (𝓝[Ioc (g.τ j.castSucc) (g.τ j.succ)] x) := by
             refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-              continuous_subtype_val.continuousAt.tendsto ?_
-            filter_upwards [hopen.mem_nhds hxgt] with z hz; exact ⟨hz, z.2.2⟩
+              continuous_subtypeVal.continuousAt.tendsto ?_
+            filter_upwards [hopen.mem_nhds hxgt] with z hz; exact ⟨hz, z.property.2⟩
           rw [ContinuousAt]; simp only [hxa, ↓reduceIte]
           refine (hcw.tendsto.comp htend_sub).congr' ?_
           filter_upwards [hopen.mem_nhds hxgt] with z hz; simp [ne_of_gt hz]⟩
@@ -776,8 +782,8 @@ theorem ofRaw_apply {f : ℝ → E} (hf : IsImpulsiveCont g f) {t : ℝ} (ht : t
 
 /-- Construct an `ImpulsiveCont g E` from any function continuous on $[0, T]$. -/
 def ofContinuousOn {f : ℝ → E} (hf : ContinuousOn f (Icc 0 g.T)) : ImpulsiveCont g E where
-  pieces j := ⟨fun x ↦ f x.1,
-    (hf.mono (g.closedPiece_subset_Icc j)).comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+  pieces j := ⟨fun x ↦ f x.val,
+    (hf.mono (g.closedPiece_subset_Icc j)).comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
 
 /-- `ofContinuousOn` agrees pointwise with $f$ on $[0, T]$. -/
 theorem ofContinuousOn_apply {f : ℝ → E} (hf : ContinuousOn f (Icc 0 g.T))
@@ -850,8 +856,8 @@ def prod {F : Type*} [NormedAddCommGroup F] (z : ImpulsiveCont g E) (y : Impulsi
 def compContinuous {F : Type*} [NormedAddCommGroup F] (Φ : ℝ → E → F)
     (hΦ : Continuous (Function.uncurry Φ)) (z : ImpulsiveCont g E) : ImpulsiveCont g F where
   pieces j :=
-    ⟨fun x ↦ Φ x.1 (z.pieces j x),
-      hΦ.comp (continuous_subtype_val.prodMk (z.pieces j).continuous)⟩
+    ⟨fun x ↦ Φ x.val (z.pieces j x),
+      hΦ.comp (continuous_subtypeVal.prodMk (z.pieces j).continuous)⟩
 
 /-- Evaluation formula for `compContinuous` on $[0, T]$. -/
 theorem compContinuous_apply {F : Type*} [NormedAddCommGroup F] (Φ : ℝ → E → F)
@@ -869,10 +875,10 @@ def compContinuous₂ {F G : Type*} [NormedAddCommGroup F] [NormedAddCommGroup G
     (hΨ : ContinuousOn (fun p : ℝ × E × F ↦ Ψ p.1 p.2.1 p.2.2) (Icc 0 g.T ×ˢ univ))
     (z : ImpulsiveCont g E) (y : ImpulsiveCont g F) : ImpulsiveCont g G where
   pieces j :=
-    ⟨fun x ↦ Ψ x.1 (z.pieces j x) (y.pieces j x),
+    ⟨fun x ↦ Ψ x.val (z.pieces j x) (y.pieces j x),
       hΨ.comp_continuous
-        (continuous_subtype_val.prodMk ((z.pieces j).continuous.prodMk (y.pieces j).continuous))
-        fun x ↦ ⟨g.closedPiece_subset_Icc j x.2, trivial⟩⟩
+        (continuous_subtypeVal.prodMk ((z.pieces j).continuous.prodMk (y.pieces j).continuous))
+        fun x ↦ ⟨g.closedPiece_subset_Icc j x.property, trivial⟩⟩
 
 /-- Evaluation formula for `compContinuous₂` on $[0, T]$. -/
 theorem compContinuous₂_apply {F G : Type*} [NormedAddCommGroup F] [NormedAddCommGroup G]
@@ -893,16 +899,16 @@ def compOfContinuousOnLipschitz {F : Type*} [NormedAddCommGroup F] (Φ : ℝ →
     (hΦ_lip : ∀ t ∈ Icc 0 g.T, ∀ x₁ x₂ : E, ‖Φ t x₁ - Φ t x₂‖ ≤ L * ‖x₁ - x₂‖)
     (z : ImpulsiveCont g E) : ImpulsiveCont g F where
   pieces j :=
-    ⟨fun x ↦ Φ x.1 (z.pieces j x), by
+    ⟨fun x ↦ Φ x.val (z.pieces j x), by
       let w := z.pieces j
       rw [continuous_iff_continuousAt]
       intro x₀
       rw [Metric.continuousAt_iff]
       intro ε hε
-      have hcont_t : Continuous fun x : g.closedPiece j ↦ Φ x.1 (w x₀) :=
+      have hcont_t : Continuous fun x : g.closedPiece j ↦ Φ x.val (w x₀) :=
         ((hΦ_t (w x₀)).mono (g.closedPiece_subset_Icc j)).comp_continuous
-          continuous_subtype_val fun x ↦ x.2
-      have h1 : ∀ᶠ x : g.closedPiece j in 𝓝 x₀, dist (Φ x.1 (w x₀)) (Φ x₀.1 (w x₀)) < ε / 2 :=
+          continuous_subtypeVal fun x ↦ x.property
+      have h1 : ∀ᶠ x : g.closedPiece j in 𝓝 x₀, dist (Φ x.val (w x₀)) (Φ x₀.val (w x₀)) < ε / 2 :=
         hcont_t.continuousAt.eventually (Metric.ball_mem_nhds _ (half_pos hε))
       have h2 : ∀ᶠ x : g.closedPiece j in 𝓝 x₀, L * dist (w x) (w x₀) < ε / 2 := by
         rcases hL.eq_or_lt with rfl | hLpos
@@ -913,12 +919,12 @@ def compOfContinuousOnLipschitz {F : Type*} [NormedAddCommGroup F] (Φ : ℝ →
       obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp (h1.and h2)
       refine ⟨δ, hδ_pos, fun x hx ↦ ?_⟩
       obtain ⟨hx1, hx2⟩ := hδ hx
-      have hlip : dist (Φ x.1 (w x)) (Φ x.1 (w x₀)) ≤ L * dist (w x) (w x₀) := by
-        simpa [dist_eq_norm] using hΦ_lip x.1 (g.closedPiece_subset_Icc j x.2) (w x) (w x₀)
-      calc dist (Φ x.1 (w x)) (Φ x₀.1 (w x₀))
-          ≤ dist (Φ x.1 (w x)) (Φ x.1 (w x₀)) + dist (Φ x.1 (w x₀)) (Φ x₀.1 (w x₀)) :=
+      have hlip : dist (Φ x.val (w x)) (Φ x.val (w x₀)) ≤ L * dist (w x) (w x₀) := by
+        simpa [dist_eq_norm] using hΦ_lip x.val (g.closedPiece_subset_Icc j x.property) (w x) (w x₀)
+      calc dist (Φ x.val (w x)) (Φ x₀.val (w x₀))
+          ≤ dist (Φ x.val (w x)) (Φ x.val (w x₀)) + dist (Φ x.val (w x₀)) (Φ x₀.val (w x₀)) :=
             dist_triangle _ _ _
-        _ ≤ L * dist (w x) (w x₀) + dist (Φ x.1 (w x₀)) (Φ x₀.1 (w x₀)) := by gcongr
+        _ ≤ L * dist (w x) (w x₀) + dist (Φ x.val (w x₀)) (Φ x₀.val (w x₀)) := by gcongr
         _ < ε / 2 + ε / 2 := add_lt_add hx2 hx1
         _ = ε := add_halves ε⟩
 
@@ -940,7 +946,7 @@ def compOfLipschitz {F : Type*} [NormedAddCommGroup F] (Φ : ℝ → E → F) {L
     (hΦ_t : ∀ x, Continuous fun t ↦ Φ t x)
     (hΦ_lip : ∀ t ∈ Icc 0 g.T, LipschitzWith L (Φ t))
     (z : ImpulsiveCont g E) : ImpulsiveCont g F :=
-  z.compOfContinuousOnLipschitz Φ L.2 (fun x ↦ (hΦ_t x).continuousOn)
+  z.compOfContinuousOnLipschitz Φ L.val_nonneg (fun x ↦ (hΦ_t x).continuousOn)
     (fun t ht x₁ x₂ ↦ by simpa [dist_eq_norm] using (hΦ_lip t ht).dist_le_mul x₁ x₂)
 
 /-- Evaluation formula for `compOfLipschitz` on $[0, T]$. -/
@@ -949,7 +955,7 @@ theorem compOfLipschitz_apply {F : Type*} [NormedAddCommGroup F] (Φ : ℝ → E
     (hΦ_lip : ∀ t ∈ Icc 0 g.T, LipschitzWith L (Φ t))
     (z : ImpulsiveCont g E) {t : ℝ} (ht : t ∈ Icc 0 g.T) :
     z.compOfLipschitz Φ hΦ_t hΦ_lip t = Φ t (z t) :=
-  z.compOfContinuousOnLipschitz_apply Φ L.2 _ _ ht
+  z.compOfContinuousOnLipschitz_apply Φ L.val_nonneg _ _ ht
 
 /-- Binary Nemytskii composition `(z, y) ↦ (t ↦ Ψ t (z t) (y t))` on `ImpulsiveCont` for a map
 $\Psi : \mathbb{R} \to E \to F \to G$ continuous in $t$ on $[0, T]$ for fixed $(x, y)$ and
@@ -985,9 +991,9 @@ $[0, T]$ produces an element of `ImpulsiveCont g E` with jump `c j` at each node
 def addImpulses {f : ℝ → E} (hf : ContinuousOn f (Icc 0 g.T)) (c : Fin m → E) :
     ImpulsiveCont g E where
   pieces j :=
-    ⟨fun x ↦ f x.1 + ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < j.val), c i,
-      ((hf.mono (g.closedPiece_subset_Icc j)).comp_continuous continuous_subtype_val
-        fun x ↦ x.2).add continuous_const⟩
+    ⟨fun x ↦ f x.val + ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < j.val), c i,
+      ((hf.mono (g.closedPiece_subset_Icc j)).comp_continuous continuous_subtypeVal
+        fun x ↦ x.property).add continuous_const⟩
 
 /-- Evaluation formula for `addImpulses` on $[0, T]$. -/
 theorem addImpulses_apply {f : ℝ → E} (hf : ContinuousOn f (Icc 0 g.T)) (c : Fin m → E)

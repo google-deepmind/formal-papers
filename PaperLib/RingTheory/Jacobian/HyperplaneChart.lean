@@ -105,24 +105,24 @@ restriction yields a canonical equivalence `{z : A | F (ϕ z) = 0} ≃ {x : H_�
 def affineChartZeroLocusEquiv {A Y : Type*} [Zero Y] (ℓ : V →ₗ[k] k) (F : V → Y)
     (ϕ : A ≃ ℓ.affineHyperplaneChart) :
     {z : A | F (ϕ z : V) = 0} ≃ {x : ℓ.affineHyperplaneChart | F (x : V) = 0} where
-  toFun z := ⟨ϕ z.1, z.2⟩
-  invFun x := ⟨ϕ.symm x.1, by
-    have hx : F (x.1 : V) = 0 := x.2
-    rwa [← ϕ.apply_symm_apply x.1] at hx⟩
-  left_inv z := Subtype.ext (ϕ.symm_apply_apply z.1)
-  right_inv x := Subtype.ext (ϕ.apply_symm_apply x.1)
+  toFun z := ⟨ϕ z.val, z.property⟩
+  invFun x := ⟨ϕ.symm x.val, by
+    have hx : F (x.val : V) = 0 := x.property
+    rwa [← ϕ.apply_symm_apply x.val] at hx⟩
+  left_inv z := Subtype.ext (ϕ.symm_apply_apply z.val)
+  right_inv x := Subtype.ext (ϕ.apply_symm_apply x.val)
 
 /-- Forward evaluation formula for `LinearMap.affineChartZeroLocusEquiv`. -/
 @[simp, grind =]
 theorem affineChartZeroLocusEquiv_apply {A Y : Type*} [Zero Y] (ℓ : V →ₗ[k] k) (F : V → Y)
     (ϕ : A ≃ ℓ.affineHyperplaneChart) (z : {z : A | F (ϕ z : V) = 0}) :
-    (ℓ.affineChartZeroLocusEquiv F ϕ z).1 = ϕ z.1 := rfl
+    (ℓ.affineChartZeroLocusEquiv F ϕ z).val = ϕ z.val := rfl
 
 /-- Inverse evaluation formula for `LinearMap.affineChartZeroLocusEquiv`. -/
 @[simp, grind =]
 theorem affineChartZeroLocusEquiv_symm_apply {A Y : Type*} [Zero Y] (ℓ : V →ₗ[k] k) (F : V → Y)
     (ϕ : A ≃ ℓ.affineHyperplaneChart) (x : {x : ℓ.affineHyperplaneChart | F (x : V) = 0}) :
-    ((ℓ.affineChartZeroLocusEquiv F ϕ).symm x).1 = ϕ.symm x.1 := rfl
+    ((ℓ.affineChartZeroLocusEquiv F ϕ).symm x).val = ϕ.symm x.val := rfl
 
 /-- Parameterizing `ℓ.affineHyperplaneChart` by `Equiv.refl` induces `Equiv.refl` on zero loci. -/
 @[simp]
@@ -161,10 +161,10 @@ theorem add_mem_affineHyperplaneChart_iff_mem_ker {ℓ : V →ₗ[k] k} {x₀ : 
 `ℓ.affineHyperplaneChart`. -/
 def kerTranslateAffineHyperplaneChart (ℓ : V →ₗ[k] k) {x₀ : V}
     (hx₀ : x₀ ∈ ℓ.affineHyperplaneChart) : LinearMap.ker ℓ ≃ ℓ.affineHyperplaneChart where
-  toFun v := ⟨(v : V) + x₀, (add_mem_affineHyperplaneChart_iff_mem_ker hx₀ v.1).mpr v.2⟩
-  invFun x := ⟨(x : V) - x₀, (mem_affineHyperplaneChart_iff_sub_mem_ker hx₀ x.1).mp x.2⟩
-  left_inv v := Subtype.ext (add_sub_cancel_right v.1 x₀)
-  right_inv x := Subtype.ext (sub_add_cancel x.1 x₀)
+  toFun v := ⟨(v : V) + x₀, (add_mem_affineHyperplaneChart_iff_mem_ker hx₀ v.val).mpr v.property⟩
+  invFun x := ⟨(x : V) - x₀, (mem_affineHyperplaneChart_iff_sub_mem_ker hx₀ x.val).mp x.property⟩
+  left_inv v := Subtype.ext (add_sub_cancel_right v.val x₀)
+  right_inv x := Subtype.ext (sub_add_cancel x.val x₀)
 
 /-- Forward evaluation formula for `LinearMap.kerTranslateAffineHyperplaneChart`. -/
 @[simp, grind =]

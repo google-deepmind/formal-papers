@@ -38,6 +38,12 @@ and H-matrices over seminormed rings, normed fields, and `RCLike` scalar fields:
 6. **Separation witnesses**: non-diagonally-dominant `2 × 2` real and complex H-matrices, an
    invertible `2 × 2` non-H-matrix, a `3 × 3` positive-definite non-H-matrix, and a
    `[Nontrivial]` non-H-matrix witness.
+
+## References
+
+* Andreas Frommer, Daniel B. Szyld, *On the Convergence of Randomized and Greedy Relaxation
+  Schemes for Solving Nonsingular Linear Systems of Equations*, arXiv:2209.03757 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1114,15 +1120,15 @@ variable {n K : Type*} [Fintype n] [DecidableEq n]
 private lemma offDiagRowSum_comparisonMatrix_submatrix_le [NormedField K]
     (A : Matrix n n K) (s : Finset n) (x : s) :
     (A.comparisonMatrix.submatrix Subtype.val Subtype.val).offDiagRowSum x ≤
-      A.offDiagRowSum x.1 := by
+      A.offDiagRowSum x.val := by
   rw [offDiagRowSum_def, offDiagRowSum_def]
   have hinj : Function.Injective (Subtype.val : s → n) := Subtype.val_injective
-  calc ∑ y ∈ Finset.univ.erase x, ‖A.comparisonMatrix x.1 y.1‖
-      = ∑ z ∈ (Finset.univ.erase x).map ⟨Subtype.val, hinj⟩, ‖A x.1 z‖ := by
+  calc ∑ y ∈ Finset.univ.erase x, ‖A.comparisonMatrix x.val y.val‖
+      = ∑ z ∈ (Finset.univ.erase x).map ⟨Subtype.val, hinj⟩, ‖A x.val z‖ := by
         rw [Finset.sum_map]; refine Finset.sum_congr rfl fun y hy ↦ ?_
-        have hne : x.1 ≠ y.1 := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
+        have hne : x.val ≠ y.val := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
         simp [comparisonMatrix_apply_ne A hne]
-    _ ≤ ∑ z ∈ Finset.univ.erase x.1, ‖A x.1 z‖ := by
+    _ ≤ ∑ z ∈ Finset.univ.erase x.val, ‖A x.val z‖ := by
         refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ ↦ norm_nonneg _)
         intro z hz; rcases Finset.mem_map.mp hz with ⟨y, hy, rfl⟩
         exact Finset.mem_erase.mpr
@@ -1158,37 +1164,37 @@ theorem isHMatrix_of_isRowDiagDominant_of_reachable [NormedField K] {A : Matrix 
   have h0 : 0 < (M 0).det := by simp [M]
   have hM1_eq : M 1 = B := by ext x y; simp [M]
   have hne : ∀ t ∈ Set.Icc (0 : ℝ) 1, (M t).det ≠ 0 := fun t ht ↦ by
-    have hdiag_eq : ∀ x : s, (M t) x x = (1 - t) + t * ‖A x.1 x.1‖ := fun x ↦ by
+    have hdiag_eq : ∀ x : s, (M t) x x = (1 - t) + t * ‖A x.val x.val‖ := fun x ↦ by
       dsimp only [M, B]
       rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply_eq,
         smul_eq_mul, smul_eq_mul, mul_one, Matrix.submatrix_apply, comparisonMatrix_apply_self]
     have hdiag_nn : ∀ x : s, 0 ≤ (M t) x x := fun x ↦ by
       rw [hdiag_eq x]
       exact add_nonneg (sub_nonneg.mpr ht.2) (mul_nonneg ht.1 (norm_nonneg _))
-    have hoff_norm : ∀ x y : s, x ≠ y → ‖(M t) x y‖ = t * ‖A x.1 y.1‖ := fun x y hxy ↦ by
-      have hxy1 : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+    have hoff_norm : ∀ x y : s, x ≠ y → ‖(M t) x y‖ = t * ‖A x.val y.val‖ := fun x y hxy ↦ by
+      have hxy1 : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
       dsimp only [M, B]
       rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply_ne hxy,
         smul_eq_mul, smul_eq_mul, mul_zero, zero_add, Matrix.submatrix_apply,
         comparisonMatrix_apply_ne A hxy1, Real.norm_eq_abs, abs_mul, abs_neg,
         abs_of_nonneg ht.1, abs_of_nonneg (norm_nonneg _)]
-    have hsum_le : ∀ x : s, (M t).offDiagRowSum x ≤ t * A.offDiagRowSum x.1 := fun x ↦ by
+    have hsum_le : ∀ x : s, (M t).offDiagRowSum x ≤ t * A.offDiagRowSum x.val := fun x ↦ by
       rw [offDiagRowSum_def]
       calc ∑ y ∈ Finset.univ.erase x, ‖(M t) x y‖
-          = t * ∑ y ∈ Finset.univ.erase x, ‖A x.1 y.1‖ := by
+          = t * ∑ y ∈ Finset.univ.erase x, ‖A x.val y.val‖ := by
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun y hy ↦ hoff_norm x y (Finset.mem_erase.mp hy).1.symm
         _ = t * B.offDiagRowSum x := by
             congr 1; rw [offDiagRowSum_def]
             exact Finset.sum_congr rfl fun y hy ↦ by
-              have hne_xy : x.1 ≠ y.1 := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
+              have hne_xy : x.val ≠ y.val := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
               simp [B, comparisonMatrix_apply_ne A hne_xy]
-        _ ≤ t * A.offDiagRowSum x.1 :=
+        _ ≤ t * A.offDiagRowSum x.val :=
             mul_le_mul_of_nonneg_left (offDiagRowSum_comparisonMatrix_submatrix_le A s x) ht.1
-    have hdiag_norm : ∀ x : s, ‖(M t) x x‖ = (1 - t) + t * ‖A x.1 x.1‖ := fun x ↦ by
+    have hdiag_norm : ∀ x : s, ‖(M t) x x‖ = (1 - t) + t * ‖A x.val x.val‖ := fun x ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (hdiag_nn x), hdiag_eq x]
     have hdom_t : (M t).IsRowDiagDominant := fun x ↦ by
-      rw [hdiag_norm x]; linarith [hsum_le x, ht.2, mul_le_mul_of_nonneg_left (hdom x.1) ht.1]
+      rw [hdiag_norm x]; linarith [hsum_le x, ht.2, mul_le_mul_of_nonneg_left (hdom x.val) ht.1]
     rcases eq_or_lt_of_le ht.2 with rfl | ht_lt
     · rw [hM1_eq]
       have hdomB : B.IsRowDiagDominant := by simpa [hM1_eq] using hdom_t
@@ -1220,11 +1226,11 @@ theorem isHMatrix_of_isRowDiagDominant_of_reachable [NormedField K] {A : Matrix 
                     ∑ z ∈ (Finset.univ.erase (⟨b, hb⟩ : s)).map ⟨Subtype.val, hinj⟩,
                       ‖A b z‖ := by
                   rw [Finset.sum_map]; refine Finset.sum_congr rfl fun y hy ↦ ?_
-                  have hne_by : b ≠ y.1 := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
+                  have hne_by : b ≠ y.val := fun h ↦ (Finset.mem_erase.mp hy).1.symm (Subtype.ext h)
                   simp [B, comparisonMatrix_apply_ne A hne_by]
                 rw [hmap_eq]
                 have hdisj : c ∉ (Finset.univ.erase (⟨b, hb⟩ : s)).map ⟨Subtype.val, hinj⟩ := by
-                  intro hmem; rcases Finset.mem_map.mp hmem with ⟨y, _, rfl⟩; exact hc y.2
+                  intro hmem; rcases Finset.mem_map.mp hmem with ⟨y, _, rfl⟩; exact hc y.property
                 have hsub : insert c ((Finset.univ.erase (⟨b, hb⟩ : s)).map ⟨Subtype.val, hinj⟩) ⊆
                     Finset.univ.erase b := by
                   intro z hz; rcases Finset.mem_insert.mp hz with rfl | hz'
@@ -1238,8 +1244,8 @@ theorem isHMatrix_of_isRowDiagDominant_of_reachable [NormedField K] {A : Matrix 
               rw [hdiag_b]; linarith [norm_pos_iff.mpr hbc.2, hdom b]
       have hreachB : ∀ x : s, ∃ k : s, Relation.ReflTransGen B.OffDiagAdj x k ∧
           B.offDiagRowSum k < ‖B k k‖ := fun x ↦ by
-        obtain ⟨k, hpk, hstrict⟩ := hreach x.1
-        rcases hexit_aux hpk x.2 with hdone | ⟨hk, hpath_k⟩
+        obtain ⟨k, hpk, hstrict⟩ := hreach x.val
+        rcases hexit_aux hpk x.property with hdone | ⟨hk, hpath_k⟩
         · exact hdone
         · refine ⟨⟨k, hk⟩, hpath_k, ?_⟩
           have hdiag_k : ‖B ⟨k, hk⟩ ⟨k, hk⟩‖ = ‖A k k‖ := by
@@ -1247,7 +1253,7 @@ theorem isHMatrix_of_isRowDiagDominant_of_reachable [NormedField K] {A : Matrix 
           linarith [offDiagRowSum_comparisonMatrix_submatrix_le A s ⟨k, hk⟩]
       exact det_ne_zero_of_isRowDiagDominant_of_reachable hdomB hreachB
     · have hstrict : (M t).IsStrictlyRowDiagDominant := fun x ↦ by
-        rw [hdiag_norm x]; linarith [hsum_le x, mul_le_mul_of_nonneg_left (hdom x.1) ht.1]
+        rw [hdiag_norm x]; linarith [hsum_le x, mul_le_mul_of_nonneg_left (hdom x.val) ht.1]
       exact hstrict.det_ne_zero
   by_contra hle; push Not at hle
   have h1 : (M 1).det ≤ 0 := by rwa [hM1_eq]

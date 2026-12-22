@@ -24,6 +24,11 @@ moment bound under `RiemannHypothesis`.
   for all `k ≥ 1` and `s > 0`.
 - `RiemannZeta.soundararajan_bounds_nonvacuous`: intended-domain non-vacuity check at
   `(k = 1, s = 1)`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

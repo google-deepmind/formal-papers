@@ -35,6 +35,11 @@ finite-dimensional real inner product spaces, built on
 - `EuclideanGeometry.IsTriangulation`, `EuclideanGeometry.IsFiniteTriangulation`
 - `EuclideanGeometry.IsTriangulation.sUnion_fullDim_eq`
 - `EuclideanGeometry.exists_facet_chain_of_isConnected_interior`
+
+## References
+
+* Bernd Gärtner, Manuel Wettstein, *A Note on the Faces of the Dual Koch Arrangement*,
+  arXiv:2302.14125 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,18 +135,18 @@ theorem IsTriangulation.sUnion_fullDim_eq {𝔗 : Set (Set E)} {T : Set E}
   · let S : Set E := ⋃ (Δ ∈ 𝔗) (_ : IsFullDimSimplex Δ), Δ
     have hS_closed : IsClosed S := by
       let ι := {Δ : Set E // Δ ∈ 𝔗 ∧ IsFullDimSimplex Δ}
-      let emb : ι → 𝔗 := fun d ↦ ⟨d.1, d.2.1⟩
+      let emb : ι → 𝔗 := fun d ↦ ⟨d.val, d.property.1⟩
       have hemb : Function.Injective emb := fun a b h ↦
         Subtype.ext (congrArg (Subtype.val : 𝔗 → Set E) h)
-      have hsub : LocallyFinite fun d : ι ↦ (d.1 : Set E) :=
+      have hsub : LocallyFinite fun d : ι ↦ (d.val : Set E) :=
         h𝔗.locallyFinite.comp_injective hemb
-      have heq : S = ⋃ d : ι, (d.1 : Set E) := by
+      have heq : S = ⋃ d : ι, (d.val : Set E) := by
         ext x
         simp only [S, mem_iUnion, exists_prop, Subtype.exists, ι]
         exact ⟨fun ⟨Δ, hΔ, hfull, hx⟩ ↦ ⟨Δ, ⟨hΔ, hfull⟩, hx⟩,
                fun ⟨Δ, ⟨hΔ, hfull⟩, hx⟩ ↦ ⟨Δ, hΔ, hfull, hx⟩⟩
       rw [heq]
-      exact hsub.isClosed_iUnion fun d ↦ (h𝔗.isClosedSimplex d.2.1).isClosed
+      exact hsub.isClosed_iUnion fun d ↦ (h𝔗.isClosedSimplex d.property.1).isClosed
     suffices h_int : interior T ⊆ S by
       rw [hT]
       exact closure_minimal h_int hS_closed
@@ -154,18 +159,19 @@ theorem IsTriangulation.sUnion_fullDim_eq {𝔗 : Set (Set E)} {T : Set E}
     let B : Set 𝔗 := {d : 𝔗 | ((d : Set E) ∩ U).Nonempty ∧ ¬ IsFullDimSimplex (d : Set E)}
     have hB_fin : B.Finite := hU_fin.subset fun d hd ↦ hd.1
     let _ : Fintype B := hB_fin.fintype
-    have hV_sub : V ⊆ ⋃ d : B, (d.1 : Set E) := by
+    have hV_sub : V ⊆ ⋃ d : B, (d.val : Set E) := by
       intro y ⟨⟨hyT, hyU⟩, hyS⟩
       have hyT' : y ∈ ⋃ Δ ∈ 𝔗, Δ := h𝔗.biUnion_eq.symm ▸ interior_subset hyT
       obtain ⟨Δ, hΔ, hyΔ⟩ := mem_iUnion₂.mp hyT'
       have hnot : ¬ IsFullDimSimplex Δ := fun hfull ↦
         hyS (mem_iUnion₂.mpr ⟨Δ, hΔ, mem_iUnion.mpr ⟨hfull, hyΔ⟩⟩)
       exact mem_iUnion.mpr ⟨⟨⟨Δ, hΔ⟩, ⟨⟨y, hyΔ, interior_subset hyU⟩, hnot⟩⟩, hyΔ⟩
-    have hnd : IsNowhereDense (⋃ d : B, (d.1 : Set E)) :=
+    have hnd : IsNowhereDense (⋃ d : B, (d.val : Set E)) :=
       IsNowhereDense.iUnion fun d ↦ by
-        rw [IsNowhereDense, (h𝔗.isClosedSimplex d.1.2).isClosed.closure_eq]
-        exact Set.not_nonempty_iff_eq_empty.mp fun hint ↦ d.2.2 ⟨h𝔗.isClosedSimplex d.1.2, hint⟩
-    have hV_int : V ⊆ interior (closure (⋃ d : B, (d.1 : Set E))) :=
+        rw [IsNowhereDense, (h𝔗.isClosedSimplex d.val.property).isClosed.closure_eq]
+        exact Set.not_nonempty_iff_eq_empty.mp fun hint ↦ d.property.2 ⟨h𝔗.isClosedSimplex
+            d.val.property, hint⟩
+    have hV_int : V ⊆ interior (closure (⋃ d : B, (d.val : Set E))) :=
       interior_maximal (hV_sub.trans subset_closure) hV_open
     exact Set.notMem_empty x (hnd ▸ hV_int hxV)
 
@@ -251,9 +257,10 @@ private lemma isNowhereDense_biUnion_affineSubspaces (𝒜 : Finset (AffineSubsp
     (hlt : ∀ A ∈ 𝒜, Module.finrank ℝ A.direction < Module.finrank ℝ E) :
     IsNowhereDense (⋃ A ∈ 𝒜, (A : Set E)) := by
   let _ : Fintype 𝒜 := 𝒜.fintypeCoeSort
-  have heq : (⋃ A ∈ 𝒜, (A : Set E)) = ⋃ A : 𝒜, (A.1 : Set E) := by ext x; simp
+  have heq : (⋃ A ∈ 𝒜, (A : Set E)) = ⋃ A : 𝒜, (A.val : Set E) := by ext x; simp
   rw [heq]
-  exact IsNowhereDense.iUnion fun A ↦ isNowhereDense_affineSubspace_of_finrank_lt A.1 (hlt A.1 A.2)
+  exact IsNowhereDense.iUnion fun A ↦ isNowhereDense_affineSubspace_of_finrank_lt A.val
+      (hlt A.val A.property)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private lemma nonempty_sdiff_of_isNowhereDense {W Z : Set E} (hW : IsOpen W) (hne : W.Nonempty)
@@ -277,19 +284,19 @@ private lemma isPathConnected_ball_sdiff_codim_two (x₀ : E) {r : ℝ} (hr : 0 
   obtain ⟨a, ha⟩ :=
     nonempty_sdiff_of_isNowhereDense Metric.isOpen_ball ⟨x₀, Metric.mem_ball_self hr⟩ hZ_nd
   refine ⟨a, ha, fun b hb ↦ ?_⟩
-  let H_a : 𝒜 → AffineSubspace ℝ E := fun A ↦ affineSpan ℝ (insert a (A.1 : Set E))
-  let H_b : 𝒜 → AffineSubspace ℝ E := fun A ↦ affineSpan ℝ (insert b (A.1 : Set E))
+  let H_a : 𝒜 → AffineSubspace ℝ E := fun A ↦ affineSpan ℝ (insert a (A.val : Set E))
+  let H_b : 𝒜 → AffineSubspace ℝ E := fun A ↦ affineSpan ℝ (insert b (A.val : Set E))
   have hHa_nd : ∀ A : 𝒜, IsNowhereDense (H_a A : Set E) := fun A ↦ by
     refine isNowhereDense_affineSubspace_of_finrank_lt (H_a A) ?_
     rw [direction_affineSpan]
-    have hle := finrank_vectorSpan_insert_le A.1 a
-    have hc := hcodim A.1 A.2
+    have hle := finrank_vectorSpan_insert_le A.val a
+    have hc := hcodim A.val A.property
     omega
   have hHb_nd : ∀ A : 𝒜, IsNowhereDense (H_b A : Set E) := fun A ↦ by
     refine isNowhereDense_affineSubspace_of_finrank_lt (H_b A) ?_
     rw [direction_affineSpan]
-    have hle := finrank_vectorSpan_insert_le A.1 b
-    have hc := hcodim A.1 A.2
+    have hle := finrank_vectorSpan_insert_le A.val b
+    have hc := hcodim A.val A.property
     omega
   let W : Set E := (⋃ A : 𝒜, (H_a A : Set E)) ∪ (⋃ A : 𝒜, (H_b A : Set E))
   have hW_nd : IsNowhereDense W :=
@@ -297,7 +304,7 @@ private lemma isPathConnected_ball_sdiff_codim_two (x₀ : E) {r : ℝ} (hr : 0 
   obtain ⟨z, hz_ball, hzW⟩ :=
     nonempty_sdiff_of_isNowhereDense Metric.isOpen_ball ⟨x₀, Metric.mem_ball_self hr⟩ hW_nd
   have hseg_avoid : ∀ {p : E} (hpZ : p ∉ Z) (hp_ball : p ∈ Metric.ball x₀ r)
-      (havoid : ∀ A : 𝒜, z ∉ (affineSpan ℝ (insert p (A.1 : Set E)) : Set E)),
+      (havoid : ∀ A : 𝒜, z ∉ (affineSpan ℝ (insert p (A.val : Set E)) : Set E)),
       JoinedIn (Metric.ball x₀ r \ Z) p z := by
     intro p hpZ hp_ball havoid
     refine JoinedIn.of_segment_subset fun w hw ↦
@@ -626,23 +633,23 @@ private lemma shared_facet_intrinsicInterior_subset_interior_union [DecidableEq 
   refine shared_facet_nhds_subset_union b₁ b₂ i₁ i₂ hindF ?_ ?_ ?_ ?_
     (by rw [h1, h2, hF, hinter])
   · intro j hj
-    have hj_mem : (j : E) ∈ insert v₁ (s₁ ∩ s₂) := by rw [hs₁_ins]; exact j.2
+    have hj_mem : (j : E) ∈ insert v₁ (s₁ ∩ s₂) := by rw [hs₁_ins]; exact j.property
     rcases Finset.mem_insert.mp hj_mem with h | hF'
     · exact False.elim (hj (Subtype.ext h))
-    · exact ⟨⟨j.1, hF'⟩, rfl⟩
+    · exact ⟨⟨j.val, hF'⟩, rfl⟩
   · intro j hj
-    have hj_mem : (j : E) ∈ insert v₂ (s₁ ∩ s₂) := by rw [hs₂_ins]; exact j.2
+    have hj_mem : (j : E) ∈ insert v₂ (s₁ ∩ s₂) := by rw [hs₂_ins]; exact j.property
     rcases Finset.mem_insert.mp hj_mem with h | hF'
     · exact False.elim (hj (Subtype.ext h))
-    · exact ⟨⟨j.1, hF'⟩, rfl⟩
+    · exact ⟨⟨j.val, hF'⟩, rfl⟩
   · intro u
-    refine ⟨⟨u.1, Finset.inter_subset_left u.2⟩, fun h ↦ ?_, rfl⟩
-    have huv : u.1 = v₁ := congrArg Subtype.val h
-    exact hv₁_not (huv ▸ u.2)
+    refine ⟨⟨u.val, Finset.inter_subset_left u.property⟩, fun h ↦ ?_, rfl⟩
+    have huv : u.val = v₁ := congrArg Subtype.val h
+    exact hv₁_not (huv ▸ u.property)
   · intro u
-    refine ⟨⟨u.1, Finset.inter_subset_right u.2⟩, fun h ↦ ?_, rfl⟩
-    have huv : u.1 = v₂ := congrArg Subtype.val h
-    exact hv₂_not (huv ▸ u.2)
+    refine ⟨⟨u.val, Finset.inter_subset_right u.property⟩, fun h ↦ ?_, rfl⟩
+    have huv : u.val = v₂ := congrArg Subtype.val h
+    exact hv₂_not (huv ▸ u.property)
 
 /-- Let `2 ≤ Module.finrank ℝ E` and let `𝔗` be a finite triangulation of `T` such that
 `interior T` is connected (`(interior T).Nonempty` and `IsPreconnected (interior T)`) and
@@ -693,14 +700,14 @@ theorem exists_facet_chain_of_isConnected_interior (hdim : 2 ≤ Module.finrank 
   have hℱ_fin : ({S : Set E | S ∈ 𝔗 ∧ IsFullDimSimplex S}).Finite :=
     h𝔗.1.subset fun _ h ↦ h.1
   let _ : Fintype ℱ := hℱ_fin.fintype
-  let piece : ℱ → Set U' := fun S ↦ Subtype.val ⁻¹' S.1
+  let piece : ℱ → Set U' := fun S ↦ Subtype.val ⁻¹' S.val
   have hpiece_closed : ∀ S : ℱ, IsClosed (piece S) :=
-    fun S ↦ (h𝔗.2.isClosedSimplex S.2.1).isClosed.preimage continuous_subtype_val
+    fun S ↦ (h𝔗.2.isClosedSimplex S.property.1).isClosed.preimage continuous_subtypeVal
   have hpiece_ne : ∀ S : ℱ, (piece S).Nonempty := fun S ↦ by
-    obtain ⟨q, hqS, hqZ⟩ := nonempty_sdiff_of_isNowhereDense isOpen_interior S.2.2.2 hZ_nd
+    obtain ⟨q, hqS, hqZ⟩ := nonempty_sdiff_of_isNowhereDense isOpen_interior S.property.2.2 hZ_nd
     have hqT : q ∈ interior T :=
-      interior_mono ((subset_biUnion_of_mem (u := id) S.2.1).trans h𝔗.2.biUnion_eq.le) hqS
-    exact ⟨⟨q, hqT, hqZ⟩, interior_subset (s := S.1) hqS⟩
+      interior_mono ((subset_biUnion_of_mem (u := id) S.property.1).trans h𝔗.2.biUnion_eq.le) hqS
+    exact ⟨⟨q, hqT, hqZ⟩, interior_subset (s := S.val) hqS⟩
   have hcov_U' : (⋃ S : ℱ, piece S) = Set.univ := by
     refine Set.eq_univ_of_forall fun ⟨x, hxO, _⟩ ↦ ?_
     have hxT : x ∈ ⋃ (S ∈ 𝔗) (_ : IsFullDimSimplex S), S :=
@@ -713,18 +720,18 @@ theorem exists_facet_chain_of_isConnected_interior (hdim : 2 ≤ Module.finrank 
     (hcov_U' ▸ isPreconnected_univ) hpiece_closed ⟨Δ, hΔ, hΔ_full⟩ ⟨Δ', hΔ', hΔ'_full⟩
     (hpiece_ne _) (hpiece_ne _)
   let Adj : ℱ → ℱ → Prop := fun S₁ S₂ ↦
-    (S₁.1 ∩ S₂.1) ∈ 𝔗 ∧
-    IsClosedSimplex (S₁.1 ∩ S₂.1) ∧
-    Module.finrank ℝ (vectorSpan ℝ (S₁.1 ∩ S₂.1)) = Module.finrank ℝ E - 1 ∧
-    (intrinsicInterior ℝ (S₁.1 ∩ S₂.1)).Nonempty ∧
-    intrinsicInterior ℝ (S₁.1 ∩ S₂.1) ⊆ interior T
+    (S₁.val ∩ S₂.val) ∈ 𝔗 ∧
+    IsClosedSimplex (S₁.val ∩ S₂.val) ∧
+    Module.finrank ℝ (vectorSpan ℝ (S₁.val ∩ S₂.val)) = Module.finrank ℝ E - 1 ∧
+    (intrinsicInterior ℝ (S₁.val ∩ S₂.val)).Nonempty ∧
+    intrinsicInterior ℝ (S₁.val ∩ S₂.val) ⊆ interior T
   have hadj_of_meet : ∀ S₁ S₂ : ℱ, S₁ ≠ S₂ → (piece S₁ ∩ piece S₂).Nonempty → Adj S₁ S₂ := by
     intro S₁ S₂ hne ⟨⟨x, _, hxZ⟩, hx₁, hx₂⟩
-    obtain ⟨s₁, hind₁, hcard₁, hs₁_eq⟩ := isFullDimSimplex_iff_card.mp S₁.2.2
-    obtain ⟨s₂, hind₂, hcard₂, hs₂_eq⟩ := isFullDimSimplex_iff_card.mp S₂.2.2
-    have hs₁K : s₁ ∈ K.faces := ⟨Finset.card_pos.mp (by omega), hind₁, hs₁_eq ▸ S₁.2.1⟩
-    have hs₂K : s₂ ∈ K.faces := ⟨Finset.card_pos.mp (by omega), hind₂, hs₂_eq ▸ S₂.2.1⟩
-    have hinter_eq : S₁.1 ∩ S₂.1 = convexHull ℝ ((s₁ ∩ s₂ : Finset E) : Set E) := by
+    obtain ⟨s₁, hind₁, hcard₁, hs₁_eq⟩ := isFullDimSimplex_iff_card.mp S₁.property.2
+    obtain ⟨s₂, hind₂, hcard₂, hs₂_eq⟩ := isFullDimSimplex_iff_card.mp S₂.property.2
+    have hs₁K : s₁ ∈ K.faces := ⟨Finset.card_pos.mp (by omega), hind₁, hs₁_eq ▸ S₁.property.1⟩
+    have hs₂K : s₂ ∈ K.faces := ⟨Finset.card_pos.mp (by omega), hind₂, hs₂_eq ▸ S₂.property.1⟩
+    have hinter_eq : S₁.val ∩ S₂.val = convexHull ℝ ((s₁ ∩ s₂ : Finset E) : Set E) := by
       rw [hs₁_eq, hs₂_eq, K.convexHull_inter_convexHull hs₁K hs₂K, Finset.coe_inter]
     let sF := s₁ ∩ s₂
     have hx_F : x ∈ convexHull ℝ (sF : Set E) := hinter_eq ▸ ⟨hx₁, hx₂⟩
@@ -750,9 +757,9 @@ theorem exists_facet_chain_of_isConnected_interior (hdim : 2 ≤ Module.finrank 
       exact hne (Subtype.ext (by rw [hs₁_eq, hs₂_eq, ← heq₁, ← heq₂]))
     have htsF_card : t.card ≤ sF.card := Finset.card_le_card htsF
     have hcardF : sF.card = Module.finrank ℝ E := by omega
-    have hF_mem : S₁.1 ∩ S₂.1 ∈ 𝔗 := hinter_eq ▸ hsF_K.2.2
-    have hF_simp : IsClosedSimplex (S₁.1 ∩ S₂.1) := ⟨sF, hsF_ne, hsF_K.2.1, hinter_eq⟩
-    have hF_dim : Module.finrank ℝ (vectorSpan ℝ (S₁.1 ∩ S₂.1)) = Module.finrank ℝ E - 1 := by
+    have hF_mem : S₁.val ∩ S₂.val ∈ 𝔗 := hinter_eq ▸ hsF_K.2.2
+    have hF_simp : IsClosedSimplex (S₁.val ∩ S₂.val) := ⟨sF, hsF_ne, hsF_K.2.1, hinter_eq⟩
+    have hF_dim : Module.finrank ℝ (vectorSpan ℝ (S₁.val ∩ S₂.val)) = Module.finrank ℝ E - 1 := by
       rw [hinter_eq, ← direction_affineSpan, affineSpan_convexHull, direction_affineSpan,
         ← Subtype.range_coe (s := (sF : Set E))]
       let _ : Fintype sF := sF.fintypeCoeSort
@@ -760,14 +767,14 @@ theorem exists_facet_chain_of_isConnected_interior (hdim : 2 ≤ Module.finrank 
       have hfr := hsF_K.2.1.finrank_vectorSpan_add_one
       rw [Fintype.card_coe, hcardF] at hfr
       omega
-    have hF_int_ne : (intrinsicInterior ℝ (S₁.1 ∩ S₂.1)).Nonempty :=
+    have hF_int_ne : (intrinsicInterior ℝ (S₁.val ∩ S₂.val)).Nonempty :=
       hF_simp.nonempty.intrinsicInterior hF_simp.convex
-    have hF_int_sub : intrinsicInterior ℝ (S₁.1 ∩ S₂.1) ⊆ interior T := by
+    have hF_int_sub : intrinsicInterior ℝ (S₁.val ∩ S₂.val) ⊆ interior T := by
       rw [hinter_eq]
-      have hsub_union : S₁.1 ∪ S₂.1 ⊆ T := by
+      have hsub_union : S₁.val ∪ S₂.val ⊆ T := by
         rw [← h𝔗.2.biUnion_eq]
-        exact union_subset (subset_biUnion_of_mem (u := id) S₁.2.1)
-          (subset_biUnion_of_mem (u := id) S₂.2.1)
+        exact union_subset (subset_biUnion_of_mem (u := id) S₁.property.1)
+          (subset_biUnion_of_mem (u := id) S₂.property.1)
       have h1 := shared_facet_intrinsicInterior_subset_interior_union hind₁ hind₂ hcard₁ hcard₂
         (hs₁_eq ▸ hs₂_eq ▸ hinter_eq) hcardF (by omega)
       exact h1.trans (interior_mono (hs₁_eq ▸ hs₂_eq ▸ hsub_union))
@@ -808,8 +815,8 @@ theorem exists_facet_chain_of_isConnected_interior (hdim : 2 ≤ Module.finrank 
               exact hγ_adj j
   rcases hchain_ex ⟨Δ, hΔ, hΔ_full⟩ ⟨Δ', hΔ', hΔ'_full⟩ htrans with heq | ⟨r, γ, h0, hlast, hadj⟩
   · exact False.elim (hne_init (congrArg Subtype.val heq))
-  · exact ⟨r, fun i ↦ (γ i).1, congrArg Subtype.val h0, congrArg Subtype.val hlast,
-      fun i ↦ (γ i).2, fun i ↦ hadj i⟩
+  · exact ⟨r, fun i ↦ (γ i).val, congrArg Subtype.val h0, congrArg Subtype.val hlast,
+      fun i ↦ (γ i).property, fun i ↦ hadj i⟩
 
 end FacetConnectivity
 

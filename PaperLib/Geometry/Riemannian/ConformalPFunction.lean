@@ -66,6 +66,9 @@ without boundary (`I : ModelWithCorners ℝ E H`, `N = Module.finrank ℝ E`):
   Arch. Ration. Mech. Anal. 43 (1971), 319–320.
 * A. L. Besse, *Einstein Manifolds*, Springer, 1987.
 * T. Aubin, *Some Nonlinear Problems in Riemannian Geometry*, Springer, 1998.
+* Xiaohan Cai, *Uniqueness results for positive harmonic functions on manifolds with nonnegative
+  Ricci curvature and strictly convex boundary*, arXiv:2511.09994 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -111,9 +114,9 @@ theorem hessianBilin_isSymm {v : M → ℝ} {x : M} (hv : ContMDiffAt I 𝓘(ℝ
     (hessianBilin I v x).IsSymm := ⟨fun X Y ↦ hessian_symm x hv X Y⟩
 
 @[simp, grind =] theorem bilinFormTrace_hessianBilin (v : M → ℝ) (x : M) :
-    TauCeti.bilinFormTrace (hessianBilin I v x) = laplaceBeltrami I v x := by
+    LinearMap.BilinMap.metricTrace (hessianBilin I v x) = laplaceBeltrami I v x := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [TauCeti.bilinFormTrace_eq_sum _ b, laplaceBeltrami_eq_sum_hessian I v x b]
+  rw [LinearMap.BilinMap.metricTrace_eq_sum _ b, laplaceBeltrami_eq_sum_hessian I v x b]
   simp only [hessianBilin_apply]
 
 @[simp, grind =] theorem hilbertSchmidtNormSq_hessianBilin (v : M → ℝ) (x : M) :
@@ -141,10 +144,10 @@ theorem tracelessHessian_isSymm {v : M → ℝ} {x : M} (hv : ContMDiffAt I 𝓘
   ⟨fun X Y ↦ by simp only [tracelessHessian_apply, hessian_symm x hv X Y, real_inner_comm X Y]⟩
 
 @[simp, grind =] theorem bilinFormTrace_tracelessHessian (v : M → ℝ) (x : M) :
-    TauCeti.bilinFormTrace (tracelessHessian I v x) = 0 := by
+    LinearMap.BilinMap.metricTrace (tracelessHessian I v x) = 0 := by
   have hfin : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ E := rfl
   rw [tracelessHessian_def, sub_eq_add_neg, map_add, map_neg, map_smul,
-    bilinFormTrace_hessianBilin, TauCeti.bilinFormTrace_inner, hfin, smul_eq_mul]
+    bilinFormTrace_hessianBilin, LinearMap.BilinMap.metricTrace_inner, hfin, smul_eq_mul]
   by_cases hN : Module.finrank ℝ E = 0
   · have hΔ : laplaceBeltrami I v x = 0 := by
       rw [laplaceBeltrami_eq_sum_hessian I v x (stdOrthonormalBasis ℝ (TangentSpace I x))]
@@ -320,7 +323,8 @@ theorem IsClosedConformalGradient.leviCivitaConnection_mgradient_eq {w : M → �
     (hw : IsClosedConformalGradient I w) (x : M) (X : TangentSpace I x) :
     leviCivitaConnection I M (mgradient I w) x X =
       (laplaceBeltrami I w x / (Module.finrank ℝ E : ℝ)) • X := by
-  apply ext_inner_right ℝ; intro Y; rw [← hessian_def, hw.2 x X Y, real_inner_smul_left]
+  apply ext_inner_right ℝ; intro Y
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hw.2 x X Y, real_inner_smul_left]
 
 end ClosedConformalGradient
 
@@ -433,7 +437,9 @@ theorem leviCivitaConnection_mgradient_self_eq_half_mgradient_norm_sq {v : M →
   rw [real_inner_smul_left, inner_mgradient,
     show (fun y ↦ ‖mgradient I v y‖ ^ 2) = fun y ↦ inner ℝ (mgradient I v y) (mgradient I v y) from
       funext fun y ↦ (real_inner_self_eq_norm_sq _).symm,
-    hderiv, hsym_in, ← hessian_def, ← hessian_def, hessian_symm x hv (mgradient I v x) X]; ring
+    hderiv, hsym_in, ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    hessian_symm x hv (mgradient I v x) X]; ring
 
 end GradientSelfC2
 
@@ -555,7 +561,8 @@ theorem divergence_leviCivita_mgradient_mgradient_of_isClosedConformalGradient
               (leviCivitaConnection I M (mgradient I w) x (b i)) := by rw [hsec]; abel
       rw [heq, inner_add_left,
         inner_secondCovariantDerivative_mgradient_comm hv x (b i) (mgradient I w x) (b i),
-        hw.leviCivitaConnection_mgradient_eq x (b i), map_smul, real_inner_smul_left, hessian_def]
+        hw.leviCivitaConnection_mgradient_eq x (b i), map_smul, real_inner_smul_left,
+        ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
     simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum,
       sum_inner_secondCovariantDerivative_mgradient_self hv x b,
       ← laplaceBeltrami_eq_sum_hessian I v x b,
@@ -792,12 +799,12 @@ theorem conformalPFunctionCompletedTensor_isSymm {v : M → ℝ} {x : M}
 
 @[simp, grind =] theorem bilinFormTrace_conformalPFunctionCompletedTensor (c : ℝ) (v : M → ℝ)
     (x : M) :
-    TauCeti.bilinFormTrace (conformalPFunctionCompletedTensor I c v x) = 0 := by
+    LinearMap.BilinMap.metricTrace (conformalPFunctionCompletedTensor I c v x) = 0 := by
   have hfin : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ E := rfl
   let Q := (mvfderiv I v x).toLinearMap.smulRight (mvfderiv I v x).toLinearMap
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have htrQ : TauCeti.bilinFormTrace Q = ‖mgradient I v x‖ ^ 2 := by
-    rw [TauCeti.bilinFormTrace_eq_sum _ b]
+  have htrQ : LinearMap.BilinMap.metricTrace Q = ‖mgradient I v x‖ ^ 2 := by
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ b]
     have hsum : (∑ i, Q (b i) (b i)) =
         ∑ i, inner ℝ (mgradient I v x) (b i) * inner ℝ (b i) (mgradient I v x) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -805,7 +812,8 @@ theorem conformalPFunctionCompletedTensor_isSymm {v : M → ℝ} {x : M}
         smul_eq_mul, ← inner_mgradient_right, real_inner_comm (b i)]
     rw [hsum, b.sum_inner_mul_inner, real_inner_self_eq_norm_sq]
   rw [conformalPFunctionCompletedTensor_def, map_add, bilinFormTrace_tracelessHessian, zero_add,
-    map_smul, sub_eq_add_neg, map_add, map_neg, map_smul, htrQ, TauCeti.bilinFormTrace_inner, hfin]
+    map_smul, sub_eq_add_neg, map_add, map_neg, map_smul, htrQ,
+    LinearMap.BilinMap.metricTrace_inner, hfin]
   simp only [smul_eq_mul]
   by_cases hN : Module.finrank ℝ E = 0
   · have hsub : Subsingleton (TangentSpace I x) := by
@@ -848,13 +856,13 @@ theorem hilbertSchmidtNormSq_conformalPFunctionCompletedTensor {v : M → ℝ}
       _ = (∑ i, inner ℝ (b i) (mgradient I v x) • k (b i)) (mgradient I v x) := by
           simp only [← smul_eq_mul, LinearMap.sum_apply, LinearMap.smul_apply]
       _ = k (mgradient I v x) (mgradient I v x) := by simp_rw [← map_smul, ← map_sum, b.sum_repr']
-  have htrB₀ : TauCeti.bilinFormTrace B₀ = 0 := by
+  have htrB₀ : LinearMap.BilinMap.metricTrace B₀ = 0 := by
     have hfin : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ E := rfl
-    have htrQ : TauCeti.bilinFormTrace Q = ‖mgradient I v x‖ ^ 2 := by
+    have htrQ : LinearMap.BilinMap.metricTrace Q = ‖mgradient I v x‖ ^ 2 := by
       rw [← BilinForm.hilbertSchmidtInner_innerₗ_left, hQ_inner, innerₗ_apply_apply,
         real_inner_self_eq_norm_sq]
     rw [show B₀ = Q - (‖mgradient I v x‖ ^ 2 / N) • innerₗ (TangentSpace I x) from rfl,
-      sub_eq_add_neg, map_add, map_neg, map_smul, htrQ, TauCeti.bilinFormTrace_inner, hfin,
+      sub_eq_add_neg, map_add, map_neg, map_smul, htrQ, LinearMap.BilinMap.metricTrace_inner, hfin,
       smul_eq_mul, div_mul_cancel₀ _ hN', add_neg_cancel]
   have hB₀_eq : B₀ = Q + (-1 : ℝ) • ((‖mgradient I v x‖ ^ 2 / N) • innerₗ (TangentSpace I x)) := by
     ext X Y; simp [B₀, sub_eq_add_neg]
@@ -864,7 +872,8 @@ theorem hilbertSchmidtNormSq_conformalPFunctionCompletedTensor {v : M → ℝ}
     rw [hB₀_eq, BilinForm.hilbertSchmidtInner_add_right, BilinForm.hilbertSchmidtInner_smul_right,
       BilinForm.hilbertSchmidtInner_smul_right, BilinForm.hilbertSchmidtInner_innerₗ_right,
       bilinFormTrace_tracelessHessian, mul_zero, mul_zero, add_zero, hQ_inner,
-      tracelessHessian_apply, hessian_def, real_inner_self_eq_norm_sq]
+      tracelessHessian_apply, I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      real_inner_self_eq_norm_sq]
   have hB₀_sq : BilinForm.hilbertSchmidtNormSq B₀ = ((N - 1) / N) * ‖mgradient I v x‖ ^ 4 := by
     rw [BilinForm.hilbertSchmidtNormSq_def]; conv_lhs => arg 1; rw [hB₀_eq]
     rw [BilinForm.hilbertSchmidtInner_add_left, BilinForm.hilbertSchmidtInner_smul_left,
@@ -1073,7 +1082,9 @@ private lemma divergence_rpow_conformal_aux {w v : M → ℝ}
         (laplaceBeltrami I v x / d) • mgradient I v x) (mgradient I w x) := by
     have hv2 : ContMDiffAt I 𝓘(ℝ) 2 v x := (hv.of_le (by simp)).contMDiffAt
     rw [inner_sub_left, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
-      ← hessian_def, ← hessian_def, hessian_symm x hv2 (mgradient I w x) (mgradient I v x),
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      hessian_symm x hv2 (mgradient I w x) (mgradient I v x),
       real_inner_comm (mgradient I w x), real_inner_comm _ (mgradient I w x)]
   have hp_inv : v x ^ p * (v x)⁻¹ = v x ^ (p - 1) := by
     rw [← Real.rpow_neg_one (v x), ← Real.rpow_add (hv_pos x)]; congr 1
@@ -1317,11 +1328,13 @@ theorem isClosedConformalGradient_half_norm_sq {E : Type*} [NormedAddCommGroup E
     fun _ ↦ 1, fun x u v ↦ ?_⟩
   have hgrad : mgradient 𝓘(ℝ, E) (fun y : E ↦ (1 / 2 : ℝ) * ‖y‖ ^ 2) =
       fun y ↦ (tangentSpaceCastModel 𝓘(ℝ, E) y).symm y := funext fun y ↦ by
+    apply (NormedSpace.fromTangentSpace y).injective
     rw [show (fun z : E ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2) =
         (1 / 2 : ℝ) • fun z : E ↦ ‖z‖ ^ 2 from rfl,
-      mgradient_smul, Pi.smul_apply, mgradient_norm_sq_model_space y]
-    change (1 / 2 : ℝ) • ((2 : ℕ) • y) = y
-    rw [two_smul, smul_add, ← add_smul]; norm_num
+      mgradient_smul, Pi.smul_apply, map_smul, fromTangentSpace_mgradient_norm_sq_model_space y,
+      show NormedSpace.fromTangentSpace y ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm y) = y from
+        ContinuousLinearEquiv.apply_symm_apply _ _,
+      smul_smul]; norm_num
   have hcov : leviCivitaConnection 𝓘(ℝ, E) E
       (fun y : E ↦ (tangentSpaceCastModel 𝓘(ℝ, E) y).symm y) x u = u := by
     apply (tangentSpaceCastModel 𝓘(ℝ, E) x).injective
@@ -1330,7 +1343,7 @@ theorem isClosedConformalGradient_half_norm_sq {E : Type*} [NormedAddCommGroup E
     conv_lhs => rw [((tangentSpaceCastModel 𝓘(ℝ, E) x).symm_apply_apply u).symm]
     rw [leviCivitaConnection_eq_fderiv_model_space hd.differentiableAt, hd.fderiv,
       ContinuousLinearMap.id_apply]
-  rw [hessian_def, hgrad, hcov, one_mul]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad, hcov, one_mul]
 
 /-- On any finite-dimensional real inner product space `E`, `w(x) = (1 / 2) ‖x‖²` satisfies
 `Δw = Module.finrank ℝ E`. -/
@@ -1408,12 +1421,12 @@ theorem not_isClosedConformalGradient_inner_sq {E : Type*} [NormedAddCommGroup E
     rw [leviCivitaConnection_eq_fderiv_model_space hd.differentiableAt, hd.fderiv,
       ContinuousLinearEquiv.apply_symm_apply]; simp [L]
   have h00 : hessian 𝓘(ℝ, E) (fun y : E ↦ inner ℝ e y ^ 2) 0 v₀ v₀ = 2 := by
-    rw [hessian_def, hgrad, hcov]
+    rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad, hcov]
     change inner ℝ ((2 * inner ℝ e (tangentSpaceCastModel 𝓘(ℝ, E) 0 v₀)) • e)
       (tangentSpaceCastModel 𝓘(ℝ, E) 0 v₀) = 2
     rw [real_inner_smul_left]; simp [v₀, he]
   have h11 : hessian 𝓘(ℝ, E) (fun y : E ↦ inner ℝ e y ^ 2) 0 v₁ v₁ = 0 := by
-    rw [hessian_def, hgrad, hcov]
+    rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad, hcov]
     change inner ℝ ((2 * inner ℝ e (tangentSpaceCastModel 𝓘(ℝ, E) 0 v₁)) • e)
       (tangentSpaceCastModel 𝓘(ℝ, E) 0 v₁) = 0
     rw [real_inner_smul_left]; simp [v₁, he_orth]

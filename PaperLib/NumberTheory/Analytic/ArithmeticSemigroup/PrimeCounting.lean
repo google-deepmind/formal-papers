@@ -11,28 +11,37 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.EulerProduct.ExpLog
-import TauCeti.Analysis.SpecialFunctions.LogIntegral
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 import TauCeti.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.LSeries.ThreeFourOne
 /-!
 # Prime Counting and Generalized Mertens' Estimate on Arithmetic Semigroups
-
 Establishes Knopfmacher's Prime Number Theorem ($\pi_G(x) \sim x^\delta / (\delta \log x)$) and
 generalized Mertens' estimate ($\sum_{|p| \le x} |p|^{-\delta} = \log \log x + B_G + O(1/\log x)$)
 for any arithmetic semigroup `G` satisfying Axiom A (J. Knopfmacher, *Abstract Analytic Number
 Theory*, Ch. VI, Theorem 2.4 & Lemma 2.5).
 
 ## Main declarations
-
 - `NumberTheory.ArithmeticSemigroup.exp_tsum_neg_log_one_sub_eq_semigroupZeta`,
   `semigroupZeta_ne_zero`: Euler product and half-plane nonvanishing for `ζ_G`
 - `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exp_tsum_neg_log_one_sub_eq_semigroupZeta`,
-  `semigroupZeta_ne_zero`, `exists_meromorphicExtension_semigroupZeta`: Euler product, `3-4-1`
-  boundary nonvanishing on $\mathrm{Re}(s) \ge \delta$ ($s \ne \delta$), and continuation
+  `semigroupZeta_ne_zero`, `norm_semigroupZeta_threeFourOne_ge_one`,
+  `exists_meromorphicExtension_semigroupZeta`: Euler product, `3-4-1` boundary nonvanishing on
+  $\mathrm{Re}(s) \ge \delta$ ($s \ne \delta$), and continuation
 - `tendsto_chebyshevPsi_div_rpow`, `tendsto_chebyshevTheta_div_rpow`,
   `primeCount_isEquivalent`, `exists_primeCount_le_mul_rpow_div_log`: Wiener–Ikehara asymptotics
-- `ArithmeticSemigroup.mertensConstant`, `exists_abs_primeSum_rpow_neg_sub_le`: Mertens estimate
--/
+- `ArithmeticSemigroup.mertensConstant`, `exists_abs_sum_vonMangoldt_div_rpow_sub_log_le`,
+  `exists_abs_primeSum_log_div_rpow_sub_log_le`, `exists_abs_primeSum_rpow_neg_sub_le`,
+  `tendsto_primeSum_rpow_neg_sub_log_log`: Mertens estimates
+
+## References
+* Giovanna De Lauri, Dan Fretwell, Jack Ye, *On smooth elements in arithmetic semigroups*,
+  arXiv:2609.29748 (2026) (source licensed under CC BY 4.0). -/
 public section
 namespace NumberTheory
 open Asymptotics Complex Filter MeasureTheory Set intervalIntegral
@@ -40,7 +49,6 @@ open scoped ENNReal Topology
 /-! ### Shared Calculus and Finset Filter Helpers -/
 section PrimeCountingHelpers
 variable {G : Type*} [CommMonoid G]
-
 private lemma integral_rpow_sub_one_eq {α a b : ℝ} (hα : α ≠ 0) (ha : 0 < a) (hab : a ≤ b) :
     (∫ t : ℝ in a..b, t ^ (α - 1)) = b ^ α / α - a ^ α / α := by
   have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (α - 1)) (Set.uIcc a b) :=
@@ -50,37 +58,30 @@ private lemma integral_rpow_sub_one_eq {α a b : ℝ} (hα : α ≠ 0) (ha : 0 <
     (fun t ht ↦ ((Real.hasDerivAt_rpow_const (p := α)
       (Or.inl (ha.trans_le (Set.uIcc_of_le hab ▸ ht).1).ne')).div_const α).congr_deriv
       (by field_simp [hα])) hcont.intervalIntegrable)
-
 private lemma continuousOn_inv_mul_log_sq {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) :
     ContinuousOn (fun t : ℝ ↦ (t * (Real.log t) ^ 2)⁻¹) (Set.uIcc a b) :=
   Set.uIcc_of_le hab ▸ ContinuousOn.inv₀ (continuousOn_id.mul ((Real.continuousOn_log.mono
     fun t ht ↦ (by linarith [ht.1] : t ≠ 0)).pow 2)) fun t ht ↦
     mul_ne_zero (by linarith [ht.1]) (pow_ne_zero 2 (Real.log_pos (by linarith [ht.1])).ne')
-
 private lemma intervalIntegrable_inv_mul_log_sq {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) :
     IntervalIntegrable (fun t : ℝ ↦ (t * (Real.log t) ^ 2)⁻¹) volume a b :=
   (continuousOn_inv_mul_log_sq ha hab).intervalIntegrable
-
 private lemma hasDerivAt_inv_log {t : ℝ} (ht : 2 ≤ t) :
     HasDerivAt (fun u : ℝ ↦ (Real.log u)⁻¹) (-(t * (Real.log t) ^ 2)⁻¹) t :=
   ((Real.hasDerivAt_log (by linarith)).inv (Real.log_pos (by linarith)).ne').congr_deriv
     (by field_simp [(by linarith : t ≠ 0), (Real.log_pos (by linarith)).ne'])
-
 private lemma filter_primeFinset_norm_le (A : ArithmeticSemigroup G) {x t : ℝ} (htx : t ≤ x) :
     (A.primeFinset x).filter (fun p ↦ A.norm p ≤ t) = A.primeFinset t :=
   Finset.ext fun p ↦ by simp only [Finset.mem_filter, A.mem_primeFinset]; exact ⟨fun h ↦
     ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.trans htx⟩, h.2⟩⟩
-
 private lemma filter_elemFinset_norm_le (A : ArithmeticSemigroup G) {x t : ℝ} (htx : t ≤ x) :
     (A.elemFinset x).filter (fun g ↦ A.norm g ≤ t) = A.elemFinset t :=
   Finset.ext fun g ↦ by simp only [Finset.mem_filter, A.mem_elemFinset]; exact ⟨fun h ↦ h.2,
     fun h ↦ ⟨h.trans htx, h⟩⟩
-
 private lemma primeFinset_filter_gt_two (A : ArithmeticSemigroup G) (x : ℝ) :
     (A.primeFinset x).filter (fun p ↦ 2 < A.norm p ∧ A.norm p ≤ x) =
       (A.primeFinset x).filter (fun p ↦ 2 < A.norm p) :=
   Finset.ext fun p ↦ by simp only [Finset.mem_filter, A.mem_primeFinset]; tauto
-
 private lemma abel_sum_inv_log_Ioc (A : ArithmeticSemigroup G) (w : G → ℝ) {x : ℝ} (hx : 2 ≤ x) :
     (∑ p ∈ A.primeFinset x with 2 < A.norm p ∧ A.norm p ≤ x, w p * (Real.log (A.norm p))⁻¹) =
       (Real.log x)⁻¹ * (∑ p ∈ A.primeFinset x with A.norm p ≤ x, w p) -
@@ -160,44 +161,36 @@ private lemma chebyshevTheta_mono (A : ArithmeticSemigroup G) {x y : ℝ} (hxy :
     (fun _ hp _ ↦ Real.log_nonneg (A.one_lt_norm_prime (A.mem_primeFinset.mp hp).1).le)
 
 end PrimeCountingHelpers
-
 /-! ### Euler Product and `3-4-1` Boundary Nonvanishing -/
-
 section EulerProductAndNonvanishing
-
 variable {G : Type*} [CommMonoid G]
-
 private lemma summable_prime_norm_cpow_neg {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
     (h : A.SatisfiesAxiomA A₀ δ η) {s : ℂ} (hs : δ < s.re) :
-    Summable fun p : A.primes ↦ (A.norm p.1 : ℂ) ^ (-s) :=
+    Summable fun p : A.primes ↦ (A.norm p.val : ℂ) ^ (-s) :=
   (h.summable_norm_cpow_neg hs).comp_injective Subtype.val_injective
-
 private lemma summable_neg_log_one_sub_prime {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
     (h : A.SatisfiesAxiomA A₀ δ η) {s : ℂ} (hs : δ < s.re) :
-    Summable fun p : A.primes ↦ -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-s)) :=
+    Summable fun p : A.primes ↦ -Complex.log (1 - (A.norm p.val : ℂ) ^ (-s)) :=
   (summable_prime_norm_cpow_neg h hs).clog_one_sub.neg
-
 private lemma prime_norm_cpow_norm_lt_one (A : ArithmeticSemigroup G) {s : ℂ} (hs : 0 < s.re)
-    (p : A.primes) : ‖(A.norm p.1 : ℂ) ^ (-s)‖ < 1 := by
-  rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.1), Complex.neg_re]
-  exact Real.rpow_lt_one_of_one_lt_of_neg (A.one_lt_norm_prime p.2) (by linarith)
-
+    (p : A.primes) : ‖(A.norm p.val : ℂ) ^ (-s)‖ < 1 := by
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.val), Complex.neg_re]
+  exact Real.rpow_lt_one_of_one_lt_of_neg (A.one_lt_norm_prime p.property) (by linarith)
 private noncomputable def finsetPrimeSubElem (A : ArithmeticSemigroup G) (F : Finset A.primes)
     (f : F → ℕ) : G :=
-  ∏ p ∈ F.attach, (p.1.1 : G) ^ (f p)
-
+  ∏ p ∈ F.attach, (p.val.val : G) ^ (f p)
 private lemma primeExponent_finsetPrimeSubElem (A : ArithmeticSemigroup G) (F : Finset A.primes)
-    (f : F → ℕ) (p : F) : A.primeExponent (finsetPrimeSubElem A F f) p.1 = f p := by
+    (f : F → ℕ) (p : F) : A.primeExponent (finsetPrimeSubElem A F f) p.val = f p := by
   classical
   dsimp only [finsetPrimeSubElem]
-  have hprod : ∀ (S : Finset F), A.primeExponent (∏ q ∈ S, (q.1.1 : G) ^ (f q)) p.1 =
+  have hprod : ∀ (S : Finset F), A.primeExponent (∏ q ∈ S, (q.val.val : G) ^ (f q)) p.val =
       ∑ q ∈ S, f q * (if q = p then 1 else 0) := by
     intro S; induction S using Finset.induction_on with
     | empty => simp
     | insert q S hq ih =>
       rw [Finset.prod_insert hq, Finset.sum_insert hq, A.primeExponent_mul,
-        A.primeExponent_pow, A.primeExponent_single q.1.2, ih]
-      have hiff : (q.1 = p.1) ↔ (q = p) := Subtype.ext_iff.symm
+        A.primeExponent_pow, A.primeExponent_single q.val.property, ih]
+      have hiff : (q.val = p.val) ↔ (q = p) := Subtype.ext_iff.symm
       simp only [hiff]
   rw [hprod, Finset.sum_eq_single p]
   · simp
@@ -211,25 +204,25 @@ private lemma finsetPrimeSubElem_injective (A : ArithmeticSemigroup G) (F : Fins
     heq]
 
 private lemma norm_prime_pow_cpow_neg (A : ArithmeticSemigroup G) (s : ℂ) (p : A.primes) (k : ℕ) :
-    (A.norm (p.1 ^ k) : ℂ) ^ (-s) = ((A.norm p.1 : ℂ) ^ (-s)) ^ k := by
-  have h1 : -Real.pi < ((A.norm p.1 : ℂ).log * (k : ℂ)).im := by
-    rw [← Complex.ofReal_log (A.norm_pos p.1).le]; simp [Real.pi_pos]
-  have h2 : ((A.norm p.1 : ℂ).log * (k : ℂ)).im ≤ Real.pi := by
-    rw [← Complex.ofReal_log (A.norm_pos p.1).le]; simp [Real.pi_pos.le]
+    (A.norm (p.val ^ k) : ℂ) ^ (-s) = ((A.norm p.val : ℂ) ^ (-s)) ^ k := by
+  have h1 : -Real.pi < ((A.norm p.val : ℂ).log * (k : ℂ)).im := by
+    rw [← Complex.ofReal_log (A.norm_pos p.val).le]; simp [Real.pi_pos]
+  have h2 : ((A.norm p.val : ℂ).log * (k : ℂ)).im ≤ Real.pi := by
+    rw [← Complex.ofReal_log (A.norm_pos p.val).le]; simp [Real.pi_pos.le]
   rw [A.norm_pow, Complex.ofReal_pow, ← Complex.cpow_natCast,
-    ← Complex.cpow_mul (x := (A.norm p.1 : ℂ)) (y := (k : ℂ)) (z := -s) h1 h2,
+    ← Complex.cpow_mul (x := (A.norm p.val : ℂ)) (y := (k : ℂ)) (z := -s) h1 h2,
     Complex.cpow_nat_mul]
 
 private lemma prod_one_sub_inv_hasSum (A : ArithmeticSemigroup G) {s : ℂ} (hs : 0 < s.re)
     (hsum_zeta : Summable fun g : G ↦ (A.norm g : ℂ) ^ (-s)) (F : Finset A.primes) :
     Summable (fun f : F → ℕ ↦ ‖(A.norm (finsetPrimeSubElem A F f) : ℂ) ^ (-s)‖) ∧
       HasSum (fun f : F → ℕ ↦ (A.norm (finsetPrimeSubElem A F f) : ℂ) ^ (-s))
-        (∏ p ∈ F, (1 - (A.norm p.1 : ℂ) ^ (-s))⁻¹) := by
+        (∏ p ∈ F, (1 - (A.norm p.val : ℂ) ^ (-s))⁻¹) := by
   classical
   have hnorm_mul : ∀ f g : G,
       (A.norm (f * g) : ℂ) ^ (-s) = (A.norm f : ℂ) ^ (-s) * (A.norm g : ℂ) ^ (-s) := fun f g ↦ by
     rw [A.norm_mul, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg (A.norm_pos f).le (A.norm_pos g).le (-s)]
+      Complex.ofReal_mul_cpow (A.norm_pos f).le _ (-s)]
   induction F using Finset.induction_on with
   | empty =>
     rw [Finset.prod_empty]; refine ⟨Summable.of_finite, ?_⟩
@@ -241,42 +234,42 @@ private lemma prod_one_sub_inv_hasSum (A : ArithmeticSemigroup G) {s : ℂ} (hs 
     rw [Finset.prod_insert hp]
     let e : (ℕ × (F → ℕ)) ≃ (↥(insert p F) → ℕ) :=
       { toFun := fun ⟨k, f⟩ q ↦
-          if hqp : q.1 = p then k else f ⟨q.1, (Finset.mem_insert.mp q.2).resolve_left hqp⟩
+          if hqp : q.val = p then k else f ⟨q.val, (Finset.mem_insert.mp q.prop).resolve_left hqp⟩
         invFun := fun g ↦ (g ⟨p, Finset.mem_insert_self p F⟩,
-          fun q ↦ g ⟨q.1, Finset.mem_insert_of_mem q.2⟩)
+          fun q ↦ g ⟨q.val, Finset.mem_insert_of_mem q.property⟩)
         left_inv := fun ⟨k, f⟩ ↦ by
           ext
           · simp
-          · rename_i q; have hne : q.1 ≠ p := fun h ↦ hp (h ▸ q.2); simp [hne]
+          · rename_i q; have hne : q.val ≠ p := fun h ↦ hp (h ▸ q.property); simp [hne]
         right_inv := fun g ↦ by
-          ext q; by_cases hqp : q.1 = p
+          ext q; by_cases hqp : q.val = p
           · have hq_eq : q = ⟨p, Finset.mem_insert_self p F⟩ := Subtype.ext hqp; subst hq_eq; simp
           · simp [hqp] }
     have hsplit : ∀ kf : ℕ × (F → ℕ), finsetPrimeSubElem A (insert p F) (e kf) =
-        (p.1 : G) ^ kf.1 * finsetPrimeSubElem A F kf.2 := by
+        (p.val : G) ^ kf.1 * finsetPrimeSubElem A F kf.2 := by
       rintro ⟨k, f⟩; dsimp only [finsetPrimeSubElem]
       have hatt : (insert p F).attach = insert ⟨p, Finset.mem_insert_self p F⟩
-          (F.attach.image fun q ↦ ⟨q.1, Finset.mem_insert_of_mem q.2⟩) := by
+          (F.attach.image fun q ↦ ⟨q.val, Finset.mem_insert_of_mem q.property⟩) := by
         ext ⟨q, hq⟩
         simp only [Finset.mem_attach, true_iff, Finset.mem_insert, Subtype.mk.injEq,
           Finset.mem_image]
         exact (Finset.mem_insert.mp hq).elim Or.inl fun hqF ↦ Or.inr ⟨⟨q, hqF⟩, trivial, rfl⟩
       have hnot_mem : (⟨p, Finset.mem_insert_self p F⟩ : ↥(insert p F)) ∉
-          F.attach.image fun q ↦ ⟨q.1, Finset.mem_insert_of_mem q.2⟩ := by simp [hp]
+          F.attach.image fun q ↦ ⟨q.val, Finset.mem_insert_of_mem q.property⟩ := by simp [hp]
       rw [hatt, Finset.prod_insert hnot_mem,
         Finset.prod_image (fun a _ b _ h ↦ Subtype.ext (Subtype.mk.inj h))]
       congr 1
       · simp [e]
       · refine Finset.prod_congr rfl fun q _ ↦ ?_
-        have hne : q.1 ≠ p := fun h ↦ hp (h ▸ q.2); simp [e, hne]
-    have hgeom : HasSum (fun k : ℕ ↦ (A.norm (p.1 ^ k) : ℂ) ^ (-s))
-        (1 - (A.norm p.1 : ℂ) ^ (-s))⁻¹ := by
+        have hne : q.val ≠ p := fun h ↦ hp (h ▸ q.property); simp [e, hne]
+    have hgeom : HasSum (fun k : ℕ ↦ (A.norm (p.val ^ k) : ℂ) ^ (-s))
+        (1 - (A.norm p.val : ℂ) ^ (-s))⁻¹ := by
       simp_rw [norm_prime_pow_cpow_neg]
       exact hasSum_geometric_of_norm_lt_one (prime_norm_cpow_norm_lt_one A hs p)
-    have hgeom_norm : Summable (fun k : ℕ ↦ ‖(A.norm (p.1 ^ k) : ℂ) ^ (-s)‖) := by
+    have hgeom_norm : Summable (fun k : ℕ ↦ ‖(A.norm (p.val ^ k) : ℂ) ^ (-s)‖) := by
       refine hsum_zeta.norm.comp_injective fun k₁ k₂ heq ↦ ?_
       have h1 := congrArg (fun g ↦ A.primeExponent g p) heq
-      simp only [A.primeExponent_pow, A.primeExponent_single p.2, ↓reduceIte, mul_one] at h1
+      simp only [A.primeExponent_pow, A.primeExponent_single p.property, ↓reduceIte, mul_one] at h1
       exact h1
     have hprod_has := hgeom.mul ih.2 (summable_mul_of_summable_norm hgeom_norm ih.1)
     rw [← e.hasSum_iff]; refine ⟨?_, ?_⟩
@@ -289,7 +282,7 @@ private lemma prod_one_sub_inv_hasSum (A : ArithmeticSemigroup G) {s : ℂ} (hs 
 
 private lemma prod_one_sub_inv_eq_tsum (A : ArithmeticSemigroup G) {s : ℂ} (hs : 0 < s.re)
     (hsum_zeta : Summable fun g : G ↦ (A.norm g : ℂ) ^ (-s)) (F : Finset A.primes) :
-    (∏ p ∈ F, (1 - (A.norm p.1 : ℂ) ^ (-s))⁻¹) =
+    (∏ p ∈ F, (1 - (A.norm p.val : ℂ) ^ (-s))⁻¹) =
       ∑' f : F → ℕ, (A.norm (finsetPrimeSubElem A F f) : ℂ) ^ (-s) :=
   (prod_one_sub_inv_hasSum A hs hsum_zeta F).2.tsum_eq.symm
 
@@ -298,27 +291,27 @@ half-plane of `ζ_G(s)`, `exp (∑' p : A.primes, -log (1 - |p|^{-s})) = ζ_G(s)
 theorem ArithmeticSemigroup.exp_tsum_neg_log_one_sub_eq_semigroupZeta
     (A : ArithmeticSemigroup G) {s : ℂ} (hs0 : 0 < s.re)
     (hsum_zeta : Summable fun g : G ↦ (A.norm g : ℂ) ^ (-s)) :
-    Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-s))) =
+    Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.val : ℂ) ^ (-s))) =
       semigroupZeta A s := by
   classical
-  have hsum_prime : Summable fun p : A.primes ↦ (A.norm p.1 : ℂ) ^ (-s) :=
+  have hsum_prime : Summable fun p : A.primes ↦ (A.norm p.val : ℂ) ^ (-s) :=
     hsum_zeta.comp_injective Subtype.val_injective
-  have hsum_log : Summable fun p : A.primes ↦ -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-s)) :=
+  have hsum_log : Summable fun p : A.primes ↦ -Complex.log (1 - (A.norm p.val : ℂ) ^ (-s)) :=
     hsum_prime.clog_one_sub.neg
   have htendsto_exp : Tendsto
-      (fun F : Finset A.primes ↦ ∏ p ∈ F, (1 - (A.norm p.1 : ℂ) ^ (-s))⁻¹)
-      atTop (𝓝 (Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-s))))) := by
+      (fun F : Finset A.primes ↦ ∏ p ∈ F, (1 - (A.norm p.val : ℂ) ^ (-s))⁻¹)
+      atTop (𝓝 (Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.val : ℂ) ^ (-s))))) := by
     have h1 := (Complex.continuous_exp.tendsto _).comp hsum_log.hasSum
     refine h1.congr fun F ↦ ?_
     dsimp only [Function.comp_def]; rw [Complex.exp_sum]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    have hne : 1 - (A.norm p.1 : ℂ) ^ (-s) ≠ 0 := by
+    have hne : 1 - (A.norm p.val : ℂ) ^ (-s) ≠ 0 := by
       intro h0
       have hnorm_lt := prime_norm_cpow_norm_lt_one A hs0 p
       rw [← sub_eq_zero.mp h0] at hnorm_lt; simp at hnorm_lt
     rw [Complex.exp_neg, Complex.exp_log hne]
   have htendsto_zeta : Tendsto
-      (fun F : Finset A.primes ↦ ∏ p ∈ F, (1 - (A.norm p.1 : ℂ) ^ (-s))⁻¹)
+      (fun F : Finset A.primes ↦ ∏ p ∈ F, (1 - (A.norm p.val : ℂ) ^ (-s))⁻¹)
       atTop (𝓝 (semigroupZeta A s)) := by
     rw [Metric.tendsto_atTop]; intro ε hε
     have hsum_norm : Summable fun g : G ↦ ‖(A.norm g : ℂ) ^ (-s)‖ := hsum_zeta.norm
@@ -333,12 +326,12 @@ theorem ArithmeticSemigroup.exp_tsum_neg_log_one_sub_eq_semigroupZeta
     rw [prod_one_sub_inv_eq_tsum A hs0 hsum_zeta F, semigroupZeta_def, dist_eq_norm]
     have hsub_range : (S : Set G) ⊆ Set.range (finsetPrimeSubElem A F) := by
       intro g hg
-      refine ⟨fun p ↦ A.primeExponent g p.1, ?_⟩
+      refine ⟨fun p ↦ A.primeExponent g p.val, ?_⟩
       dsimp only [finsetPrimeSubElem]
       have hsupp : (A.factorization g).support ⊆ F := fun q hq ↦
         hF (Finset.mem_biUnion.mpr ⟨g, Finset.mem_coe.mp hg, hq⟩)
       conv_rhs => rw [← A.prod_prime_pow_primeExponent g]
-      rw [Finset.prod_attach F (fun q : A.primes ↦ (q.1 : G) ^ A.primeExponent g q)]
+      rw [Finset.prod_attach F (fun q : A.primes ↦ (q.val : G) ^ A.primeExponent g q)]
       refine (Finset.prod_subset hsupp fun q _ hq_not ↦ ?_).symm
       rw [ArithmeticSemigroup.primeExponent_def, Finsupp.notMem_support_iff.mp hq_not, pow_zero]
     rw [show (∑' f : F → ℕ, (A.norm (finsetPrimeSubElem A F f) : ℂ) ^ (-s)) =
@@ -373,7 +366,7 @@ theorem ArithmeticSemigroup.exp_tsum_neg_log_one_sub_eq_semigroupZeta
           by_cases hgR : g ∈ Set.range (finsetPrimeSubElem A F) <;>
             simp [Set.indicator_of_mem, Set.indicator_of_notMem, hgR]
       · have hadd := hsum_norm.sum_add_tsum_compl (s := S)
-        have hcompl : (∑' x : ↥(S : Set G)ᶜ, ‖(A.norm x.1 : ℂ) ^ (-s)‖) =
+        have hcompl : (∑' x : ↥(S : Set G)ᶜ, ‖(A.norm x.val : ℂ) ^ (-s)‖) =
             ∑' g : G, if g ∈ S then 0 else ‖(A.norm g : ℂ) ^ (-s)‖ := by
           rw [tsum_subtype (S : Set G)ᶜ fun g ↦ ‖(A.norm g : ℂ) ^ (-s)‖]
           congr 1; ext g; simp [Set.indicator_apply]
@@ -392,7 +385,7 @@ theorem ArithmeticSemigroup.semigroupZeta_ne_zero (A : ArithmeticSemigroup G) {s
 theorem ArithmeticSemigroup.SatisfiesAxiomA.exp_tsum_neg_log_one_sub_eq_semigroupZeta
     {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
     (h : A.SatisfiesAxiomA A₀ δ η) {s : ℂ} (hs : δ < s.re) :
-    Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-s))) =
+    Complex.exp (∑' p : A.primes, -Complex.log (1 - (A.norm p.val : ℂ) ^ (-s))) =
       semigroupZeta A s :=
   A.exp_tsum_neg_log_one_sub_eq_semigroupZeta (h.2.1.trans hs) (h.summable_norm_cpow_neg hs)
 
@@ -401,6 +394,49 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.semigroupZeta_ne_zero
     {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
     (h : A.SatisfiesAxiomA A₀ δ η) {s : ℂ} (hs : δ < s.re) : semigroupZeta A s ≠ 0 :=
   A.semigroupZeta_ne_zero (h.2.1.trans hs) (h.summable_norm_cpow_neg hs)
+
+/-- **The `3-4-1` inequality for `ζ_G`**: under Axiom A with exponent `δ > 0`, for every real
+`σ > δ` and `t : ℝ`, `1 ≤ ‖ζ_G(σ)^3 * ζ_G(σ + it)^4 * ζ_G(σ + 2it)‖`. -/
+theorem ArithmeticSemigroup.SatisfiesAxiomA.norm_semigroupZeta_threeFourOne_ge_one
+    {A : ArithmeticSemigroup G} {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η)
+    {σ : ℝ} (hσ : δ < σ) (t : ℝ) :
+    1 ≤ ‖semigroupZeta A (σ : ℂ) ^ 3 * semigroupZeta A ((σ : ℂ) + Complex.I * t) ^ 4 *
+      semigroupZeta A ((σ : ℂ) + 2 * Complex.I * t)‖ := by
+  have hσ₀ : 0 < σ := h.2.1.trans hσ
+  have hs₀ : δ < (σ : ℂ).re := by simpa using hσ
+  have hs₁ : δ < ((σ : ℂ) + Complex.I * t).re := by simp [hσ]
+  have hs₂ : δ < ((σ : ℂ) + 2 * Complex.I * t).re := by simp [hσ]
+  rw [← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₀,
+    ← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₁,
+    ← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₂,
+    ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add,
+    Complex.norm_exp, Real.one_le_exp_iff]
+  have hL₀ := summable_neg_log_one_sub_prime h hs₀
+  have hL₁ := summable_neg_log_one_sub_prime h hs₁
+  have hL₂ := summable_neg_log_one_sub_prime h hs₂
+  have hL_comb := ((hL₀.mul_left ((3 : ℕ) : ℂ)).add (hL₁.mul_left ((4 : ℕ) : ℂ))).add hL₂
+  rw [← hL₀.tsum_mul_left ((3 : ℕ) : ℂ), ← hL₁.tsum_mul_left ((4 : ℕ) : ℂ),
+    ← (hL₀.mul_left ((3 : ℕ) : ℂ)).tsum_add (hL₁.mul_left ((4 : ℕ) : ℂ)),
+    ← ((hL₀.mul_left ((3 : ℕ) : ℂ)).add (hL₁.mul_left ((4 : ℕ) : ℂ))).tsum_add hL₂,
+    Complex.re_tsum hL_comb]
+  refine tsum_nonneg fun p ↦ ?_
+  rw [Complex.add_re, Complex.add_re, Nat.cast_ofNat, Nat.cast_ofNat]
+  simp only [Complex.mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+  set a : ℝ := (A.norm p.val) ^ (-σ)
+  set z : ℂ := (A.norm p.val : ℂ) ^ (-(Complex.I * t))
+  have ha₀ : 0 ≤ a := Real.rpow_nonneg (A.norm_pos p.val).le _
+  have ha₁ : a < 1 := Real.rpow_lt_one_of_one_lt_of_neg (A.one_lt_norm_prime p.prop) (by linarith)
+  have hz_norm : ‖z‖ ≤ 1 := by rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.val)]; simp
+  have hne : (A.norm p.val : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (A.norm_pos p.val).ne'
+  rw [show (A.norm p.val : ℂ) ^ (-(σ : ℂ)) = (a : ℂ) by
+      rw [Complex.ofReal_cpow (A.norm_pos p.val).le]; push_cast; ring_nf,
+    show (A.norm p.val : ℂ) ^ (-((σ : ℂ) + Complex.I * t)) = (a : ℂ) * z by
+      rw [Complex.ofReal_cpow
+          (A.norm_pos p.val).le, ← Complex.cpow_add _ _ hne]; push_cast; ring_nf,
+    show (A.norm p.val : ℂ) ^ (-((σ : ℂ) + 2 * Complex.I * t)) = (a : ℂ) * z ^ 2 by
+      rw [Complex.ofReal_cpow (A.norm_pos p.val).le, ← Complex.cpow_nat_mul,
+        ← Complex.cpow_add _ _ hne]; push_cast; ring_nf]
+  exact TauCeti.LSeries.threeFourOne_re_neg_log_one_sub_nonneg ha₀ ha₁ hz_norm
 
 /-- **Meromorphic continuation and `3-4-1` boundary nonvanishing**: under Axiom A, there exists a
 function `Z : ℂ → ℂ` holomorphic on `{s | η < s.re} \ {δ}`, agreeing with `ζ_G(s)` on
@@ -473,61 +509,16 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_meromorphicExtension_semigrou
         1 ≤ ‖f (σ : ℂ) ^ 3 * f ((σ : ℂ) + Complex.I * (t : ℂ)) ^ 4 *
           f ((σ : ℂ) + 2 * Complex.I * (t : ℂ))‖ := by
       filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
-      have hs₀_re : δ < ((δ : ℂ) * (σ : ℂ)).re := by
-        simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-        nlinarith
-      have hs₁_re : δ < ((δ : ℂ) * ((σ : ℂ) + Complex.I * (t : ℂ))).re := by
-        simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.add_re,
-          Complex.I_re, Complex.I_im, zero_mul, sub_zero, add_zero, mul_zero]; nlinarith
-      have hs₂_re : δ < ((δ : ℂ) * ((σ : ℂ) + 2 * Complex.I * (t : ℂ))).re := by
-        simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.add_re,
-          Complex.mul_im, Complex.I_re, Complex.I_im, re_ofNat, im_ofNat,
-          zero_mul, sub_zero, add_zero, mul_zero]; nlinarith
+      have hre : δ < δ * σ := by nlinarith
+      have h0 : (δ : ℂ) * (σ : ℂ) = ((δ * σ : ℝ) : ℂ) := by push_cast; ring
+      have h1 : (δ : ℂ) * ((σ : ℂ) + Complex.I * (t : ℂ)) =
+          ((δ * σ : ℝ) : ℂ) + Complex.I * (δ * t : ℝ) := by push_cast; ring
+      have h2 : (δ : ℂ) * ((σ : ℂ) + 2 * Complex.I * (t : ℂ)) =
+          ((δ * σ : ℝ) : ℂ) + 2 * Complex.I * (δ * t : ℝ) := by push_cast; ring
       dsimp only [f]
-      rw [hZ_eq _ hs₀_re, hZ_eq _ hs₁_re, hZ_eq _ hs₂_re,
-        ← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₀_re,
-        ← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₁_re,
-        ← h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hs₂_re,
-        ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add,
-        Complex.norm_exp, Real.one_le_exp_iff]
-      have hL₀ := summable_neg_log_one_sub_prime h hs₀_re
-      have hL₁ := summable_neg_log_one_sub_prime h hs₁_re
-      have hL₂ := summable_neg_log_one_sub_prime h hs₂_re
-      have hL_comb : Summable fun p : A.primes ↦
-          ((3 : ℕ) : ℂ) * (-Complex.log (1 - (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * (σ : ℂ))))) +
-            ((4 : ℕ) : ℂ) *
-              (-Complex.log
-                (1 - (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * ((σ : ℂ) + Complex.I * (t : ℂ)))))) +
-            (-Complex.log
-              (1 - (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * ((σ : ℂ) + 2 * Complex.I * (t : ℂ)))))) :=
-        ((hL₀.mul_left _).add (hL₁.mul_left _)).add hL₂
-      rw [← hL₀.tsum_mul_left ((3 : ℕ) : ℂ), ← hL₁.tsum_mul_left ((4 : ℕ) : ℂ),
-        ← (hL₀.mul_left ((3 : ℕ) : ℂ)).tsum_add (hL₁.mul_left ((4 : ℕ) : ℂ)),
-        ← ((hL₀.mul_left ((3 : ℕ) : ℂ)).add (hL₁.mul_left ((4 : ℕ) : ℂ))).tsum_add hL₂,
-        Complex.re_tsum hL_comb]
-      refine tsum_nonneg fun p ↦ ?_
-      rw [Complex.add_re, Complex.add_re, Nat.cast_ofNat, Nat.cast_ofNat]
-      simp only [Complex.mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
-      set a : ℝ := (A.norm p.1) ^ (-(δ * σ))
-      set z : ℂ := (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * (Complex.I * (t : ℂ))))
-      have ha₀ : 0 ≤ a := Real.rpow_nonneg (A.norm_pos p.1).le _
-      have ha₁ : a < 1 := Real.rpow_lt_one_of_one_lt_of_neg (A.one_lt_norm_prime p.2) (by nlinarith)
-      have hz_norm : ‖z‖ ≤ 1 := by
-        dsimp only [z]; rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.1)]; simp
-      have hterm₀ : (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * (σ : ℂ))) = (a : ℂ) := by
-        dsimp only [a]; rw [Complex.ofReal_cpow (A.norm_pos p.1).le]; push_cast; ring_nf
-      have hterm₁ :
-          (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * ((σ : ℂ) + Complex.I * (t : ℂ)))) = (a : ℂ) * z := by
-        dsimp only [a, z]; rw [Complex.ofReal_cpow (A.norm_pos p.1).le,
-          ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (A.norm_pos p.1).ne')]
-        push_cast; ring_nf
-      have hterm₂ : (A.norm p.1 : ℂ) ^ (-((δ : ℂ) * ((σ : ℂ) + 2 * Complex.I * (t : ℂ)))) =
-          (a : ℂ) * z ^ 2 := by
-        dsimp only [a, z]; rw [Complex.ofReal_cpow (A.norm_pos p.1).le, ← Complex.cpow_nat_mul,
-          ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (A.norm_pos p.1).ne')]
-        push_cast; ring_nf
-      rw [hterm₀, hterm₁, hterm₂]
-      exact TauCeti.LSeries.threeFourOne_re_neg_log_one_sub_nonneg ha₀ ha₁ hz_norm
+      rw [hZ_eq _ (by rw [h0]; simpa using hre), hZ_eq _ (by rw [h1]; simp [hre]),
+        hZ_eq _ (by rw [h2]; simp [hre]), h0, h1, h2]
+      exact h.norm_semigroupZeta_threeFourOne_ge_one hre (δ * t)
     rw [hs_form]; exact TauCeti.LSeries.ne_zero_of_threeFourOne hbound hf₀ hf₁ hf₂
 
 end EulerProductAndNonvanishing
@@ -546,7 +537,7 @@ private lemma complex_exp_neg_mul_log_norm' (A : ArithmeticSemigroup G) {s : ℂ
 
 private lemma hasDerivAt_tsum_neg_log_one_sub {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
     (h : A.SatisfiesAxiomA A₀ δ η) {s : ℂ} (hs : δ < s.re) : HasDerivAt
-      (fun z : ℂ ↦ ∑' p : A.primes, -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-z)))
+      (fun z : ℂ ↦ ∑' p : A.primes, -Complex.log (1 - (A.norm p.val : ℂ) ^ (-z)))
       (-(∑' g : G, (A.vonMangoldt g : ℂ) * (A.norm g : ℂ) ^ (-s))) s := by
   classical
   have hδ : 0 < δ := h.2.1
@@ -568,34 +559,36 @@ private lemma hasDerivAt_tsum_neg_log_one_sub {A : ArithmeticSemigroup G} {A₀ 
     · subst ha0; simp only [zero_add] at hab; subst hab; simpa using hy
     · have ha_pos : 0 < a := lt_of_le_of_ne ha (Ne.symm ha0)
       nlinarith [show a * σ₀ + b * σ₀ = σ₀ by linear_combination σ₀ * hab]
-  let g : A.primes → ℂ → ℂ := fun p z ↦ -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-z))
+  let g : A.primes → ℂ → ℂ := fun p z ↦ -Complex.log (1 - (A.norm p.val : ℂ) ^ (-z))
   let g' : A.primes → ℂ → ℂ := fun p z ↦
-    -((Real.log (A.norm p.1) : ℂ) * (A.norm p.1 : ℂ) ^ (-z) / (1 - (A.norm p.1 : ℂ) ^ (-z)))
-  let u : A.primes → ℝ := fun p ↦ (1 - q₀ ^ (-σ₀))⁻¹ * (A.vonMangoldt p.1 * (A.norm p.1) ^ (-σ₀))
+    -((Real.log (A.norm p.val) : ℂ) * (A.norm p.val : ℂ) ^ (-z) / (1 - (A.norm p.val : ℂ) ^ (-z)))
+  let u : A.primes → ℝ :=
+      fun p ↦ (1 - q₀ ^ (-σ₀))⁻¹ * (A.vonMangoldt p.val * (A.norm p.val) ^ (-σ₀))
   have hu_sum : Summable u := by
     refine (((h.summable_vonMangoldt_mul_norm_cpow_neg (s := (σ₀ : ℂ))
       (by simpa using hδσ₀)).norm.comp_injective Subtype.val_injective).mul_left
       (1 - q₀ ^ (-σ₀))⁻¹).congr fun p ↦ ?_
     dsimp only [Function.comp_def, u]
-    rw [Complex.norm_mul, Complex.norm_real, Real.norm_of_nonneg (A.vonMangoldt_nonneg p.1),
-      Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.1), Complex.neg_re, Complex.ofReal_re]
+    rw [Complex.norm_mul, Complex.norm_real, Real.norm_of_nonneg (A.vonMangoldt_nonneg p.val),
+      Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.val), Complex.neg_re, Complex.ofReal_re]
   have hg_deriv : ∀ (p : A.primes) (z : ℂ), z ∈ U → HasDerivAt (g p) (g' p z) z := by
     intro p z hz
-    have hlt1 : ‖(A.norm p.1 : ℂ) ^ (-z)‖ < 1 := prime_norm_cpow_norm_lt_one A (hσ₀_pos.trans hz) p
-    have hslit : 1 - (A.norm p.1 : ℂ) ^ (-z) ∈ Complex.slitPlane := by
+    have hlt1 : ‖(A.norm p.val : ℂ) ^ (-z)‖ < 1 :=
+        prime_norm_cpow_norm_lt_one A (hσ₀_pos.trans hz) p
+    have hslit : 1 - (A.norm p.val : ℂ) ^ (-z) ∈ Complex.slitPlane := by
       rw [Complex.mem_slitPlane_iff]; refine Or.inl ?_
-      have hre := (Complex.abs_re_le_norm ((A.norm p.1 : ℂ) ^ (-z))).trans_lt hlt1
+      have hre := (Complex.abs_re_le_norm ((A.norm p.val : ℂ) ^ (-z))).trans_lt hlt1
       simp only [Complex.sub_re, Complex.one_re]; linarith [(abs_lt.mp hre).2]
-    have hpow_deriv : HasDerivAt (fun w : ℂ ↦ (A.norm p.1 : ℂ) ^ (-w))
-        (-(Real.log (A.norm p.1) : ℂ) * (A.norm p.1 : ℂ) ^ (-z)) z := by
-      have h1 : HasDerivAt (fun w : ℂ ↦ -w * (Real.log (A.norm p.1) : ℂ))
-          (-(Real.log (A.norm p.1) : ℂ)) z := by
-        simpa using (hasDerivAt_id z).neg.mul_const (Real.log (A.norm p.1) : ℂ)
-      exact (((Complex.hasDerivAt_exp (-z * (Real.log (A.norm p.1) : ℂ))).comp z h1).congr_deriv
+    have hpow_deriv : HasDerivAt (fun w : ℂ ↦ (A.norm p.val : ℂ) ^ (-w))
+        (-(Real.log (A.norm p.val) : ℂ) * (A.norm p.val : ℂ) ^ (-z)) z := by
+      have h1 : HasDerivAt (fun w : ℂ ↦ -w * (Real.log (A.norm p.val) : ℂ))
+          (-(Real.log (A.norm p.val) : ℂ)) z := by
+        simpa using (hasDerivAt_id z).neg.mul_const (Real.log (A.norm p.val) : ℂ)
+      exact (((Complex.hasDerivAt_exp (-z * (Real.log (A.norm p.val) : ℂ))).comp z h1).congr_deriv
         (by rw [complex_exp_neg_mul_log_norm']; ring)).congr_of_eventuallyEq
-        (Eventually.of_forall fun w ↦ (complex_exp_neg_mul_log_norm' A p.1).symm)
-    have hsub_deriv : HasDerivAt (fun w : ℂ ↦ 1 - (A.norm p.1 : ℂ) ^ (-w))
-        ((Real.log (A.norm p.1) : ℂ) * (A.norm p.1 : ℂ) ^ (-z)) z :=
+        (Eventually.of_forall fun w ↦ (complex_exp_neg_mul_log_norm' A p.val).symm)
+    have hsub_deriv : HasDerivAt (fun w : ℂ ↦ 1 - (A.norm p.val : ℂ) ^ (-w))
+        ((Real.log (A.norm p.val) : ℂ) * (A.norm p.val : ℂ) ^ (-z)) z :=
       ((hpow_deriv.neg.add_const (1 : ℂ)).congr_of_eventuallyEq
         (Eventually.of_forall fun w ↦ sub_eq_neg_add (1 : ℂ) _)).congr_deriv (by ring)
     convert ((Complex.hasDerivAt_log hslit).comp z hsub_deriv).neg using 1
@@ -603,35 +596,36 @@ private lemma hasDerivAt_tsum_neg_log_one_sub {A : ArithmeticSemigroup G} {A₀ 
     · dsimp only [g']; ring
   have hg_bound : ∀ (p : A.primes) (z : ℂ), z ∈ U → ‖g' p z‖ ≤ u p := by
     intro p z hz; have hz_gt : σ₀ < z.re := hz
-    have hvm : A.vonMangoldt p.1 = Real.log (A.norm p.1) := by
-      simpa using A.vonMangoldt_prime_pow p.2 le_rfl
-    have hnorm_p : ‖(A.norm p.1 : ℂ) ^ (-z)‖ ≤ (A.norm p.1) ^ (-σ₀) := by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.1), Complex.neg_re]
-      exact Real.rpow_le_rpow_of_exponent_le (A.one_lt_norm_prime p.2).le (by linarith)
-    have hp_le_q₀ : (A.norm p.1) ^ (-σ₀) ≤ q₀ ^ (-σ₀) :=
-      Real.rpow_le_rpow_of_nonpos hq₀_pos (hq₀_low p.1 p.2).le (by linarith)
-    have hden_ge : 1 - q₀ ^ (-σ₀) ≤ ‖1 - (A.norm p.1 : ℂ) ^ (-z)‖ := by
-      have htri := norm_sub_norm_le (1 : ℂ) ((A.norm p.1 : ℂ) ^ (-z))
+    have hvm : A.vonMangoldt p.val = Real.log (A.norm p.val) := by
+      simpa using A.vonMangoldt_prime_pow p.property le_rfl
+    have hnorm_p : ‖(A.norm p.val : ℂ) ^ (-z)‖ ≤ (A.norm p.val) ^ (-σ₀) := by
+      rw [Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.val), Complex.neg_re]
+      exact Real.rpow_le_rpow_of_exponent_le (A.one_lt_norm_prime p.property).le (by linarith)
+    have hp_le_q₀ : (A.norm p.val) ^ (-σ₀) ≤ q₀ ^ (-σ₀) :=
+      Real.rpow_le_rpow_of_nonpos hq₀_pos (hq₀_low p.val p.property).le (by linarith)
+    have hden_ge : 1 - q₀ ^ (-σ₀) ≤ ‖1 - (A.norm p.val : ℂ) ^ (-z)‖ := by
+      have htri := norm_sub_norm_le (1 : ℂ) ((A.norm p.val : ℂ) ^ (-z))
       rw [norm_one] at htri; linarith
     dsimp [g', u]
     rw [norm_neg, norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg
-      (Real.log_nonneg (A.one_lt_norm_prime p.2).le), ← hvm, mul_comm (1 - q₀ ^ (-σ₀))⁻¹]
-    exact div_le_div₀ (mul_nonneg (A.vonMangoldt_nonneg p.1)
-      (Real.rpow_nonneg (A.norm_pos p.1).le _))
-      (mul_le_mul_of_nonneg_left hnorm_p (A.vonMangoldt_nonneg p.1)) hden_pos hden_ge
+      (Real.log_nonneg (A.one_lt_norm_prime p.property).le), ← hvm, mul_comm (1 - q₀ ^ (-σ₀))⁻¹]
+    exact div_le_div₀ (mul_nonneg (A.vonMangoldt_nonneg p.val)
+      (Real.rpow_nonneg (A.norm_pos p.val).le _))
+      (mul_le_mul_of_nonneg_left hnorm_p (A.vonMangoldt_nonneg p.val)) hden_pos hden_ge
   refine (hasDerivAt_tsum_of_isPreconnected hu_sum hU_open hU_conn hg_deriv hg_bound
     hσ₀s (summable_neg_log_one_sub_prime h hs) hσ₀s).congr_deriv ?_
   have hs0 : 0 < s.re := hδ.trans hs
   have hsum_vm := h.summable_vonMangoldt_mul_norm_cpow_neg hs
-  let embed : A.primes × ℕ → G := fun pk ↦ pk.1.1 ^ (pk.2 + 1)
+  let embed : A.primes × ℕ → G := fun pk ↦ pk.1.val ^ (pk.2 + 1)
   have hembed_inj : Function.Injective embed := by
     rintro ⟨p₁, k₁⟩ ⟨p₂, k₂⟩ heq
     have hp_eq : p₁ = p₂ := by
       by_contra hne; have h1 := congrArg (fun g ↦ A.primeExponent g p₁) heq
-      simp only [embed, A.primeExponent_pow, A.primeExponent_single p₁.2,
-        A.primeExponent_single p₂.2, ↓reduceIte, mul_one, mul_zero, Ne.symm hne] at h1; omega
+      simp only [embed, A.primeExponent_pow, A.primeExponent_single p₁.property,
+        A.primeExponent_single p₂.property, ↓reduceIte, mul_one, mul_zero, Ne.symm hne] at h1; omega
     subst hp_eq; have h1 := congrArg (fun g ↦ A.primeExponent g p₁) heq
-    simp only [embed, A.primeExponent_pow, A.primeExponent_single p₁.2, ↓reduceIte, mul_one] at h1
+    simp only [embed, A.primeExponent_pow, A.primeExponent_single p₁.property, ↓reduceIte,
+        mul_one] at h1
     exact Prod.ext rfl (by omega)
   rw [show (∑' g : G, (A.vonMangoldt g : ℂ) * (A.norm g : ℂ) ^ (-s)) =
       ∑' pk : A.primes × ℕ,
@@ -646,12 +640,13 @@ private lemma hasDerivAt_tsum_neg_log_one_sub {A : ArithmeticSemigroup G} {A₀ 
     exact ⟨((⟨p, hp⟩ : A.primes), k), rfl⟩),
     (hsum_vm.comp_injective hembed_inj).tsum_prod, ← tsum_neg]
   refine tsum_congr fun p ↦ ?_; dsimp [g', embed]
-  simp_rw [show ∀ k : ℕ, (A.vonMangoldt (p.1 ^ (k + 1)) : ℂ) * (A.norm (p.1 ^ (k + 1)) : ℂ) ^ (-s) =
-      ((Real.log (A.norm p.1) : ℂ) * (A.norm p.1 : ℂ) ^ (-s)) * ((A.norm p.1 : ℂ) ^ (-s)) ^ k
+  simp_rw [show ∀ k : ℕ, (A.vonMangoldt (p.val ^ (k + 1)) : ℂ) * (A.norm (p.val ^ (k +
+      1)) : ℂ) ^ (-s) =
+      ((Real.log (A.norm p.val) : ℂ) * (A.norm p.val : ℂ) ^ (-s)) * ((A.norm p.val : ℂ) ^ (-s)) ^ k
       from fun k ↦ by
-    rw [A.vonMangoldt_prime_pow p.2 (Nat.succ_pos k), norm_prime_pow_cpow_neg, pow_succ']; ring]
+    rw [A.vonMangoldt_prime_pow p.prop (Nat.succ_pos k), norm_prime_pow_cpow_neg, pow_succ']; ring]
   rw [((hasSum_geometric_of_norm_lt_one (prime_norm_cpow_norm_lt_one A hs0 p)).mul_left
-    ((Real.log (A.norm p.1) : ℂ) * (A.norm p.1 : ℂ) ^ (-s))).tsum_eq, div_eq_mul_inv]
+    ((Real.log (A.norm p.val) : ℂ) * (A.norm p.val : ℂ) ^ (-s))).tsum_eq, div_eq_mul_inv]
 
 /-- **Wiener--Ikehara asymptotic for `ψ_G`**: under Axiom A with exponent `δ > 0`,
 `ψ_G(x) / x ^ δ → 1 / δ` as `x → ∞`. -/
@@ -696,7 +691,7 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.tendsto_chebyshevPsi_div_rpow
         (-semigroupZeta A s * ∑' g : G, (A.vonMangoldt g : ℂ) * (A.norm g : ℂ) ^ (-s)) s := by
       have h1 := (Complex.hasDerivAt_exp _).comp s (hasDerivAt_tsum_neg_log_one_sub h hs)
       have heq_fun : (fun z : ℂ ↦ Complex.exp (∑' p : A.primes,
-          -Complex.log (1 - (A.norm p.1 : ℂ) ^ (-z)))) =ᶠ[𝓝 s] semigroupZeta A :=
+          -Complex.log (1 - (A.norm p.val : ℂ) ^ (-z)))) =ᶠ[𝓝 s] semigroupZeta A :=
         Filter.eventually_of_mem (hopen_δ.mem_nhds hs)
           fun _ hz ↦ h.exp_tsum_neg_log_one_sub_eq_semigroupZeta hz
       have h1' : HasDerivAt (semigroupZeta A) _ s := h1.congr_of_eventuallyEq heq_fun.symm
@@ -1035,8 +1030,10 @@ end PrimeNumberTheorem
 section GeneralizedMertens
 variable {G : Type*} [CommMonoid G]
 
-private lemma exists_abs_sum_vonMangoldt_div_rpow_sub_log_le {A : ArithmeticSemigroup G}
-    {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η) :
+/-- **Mertens' first theorem (von Mangoldt form)**: under Axiom A with exponent `δ > 0`,
+there exists `C₀ ≥ 0` such that `|∑_{|g| ≤ x} Λ_G(g) |g|^{-δ} - log x| ≤ C₀` for all `x ≥ 2`. -/
+theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_sum_vonMangoldt_div_rpow_sub_log_le
+    {A : ArithmeticSemigroup G} {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η) :
     ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ x : ℝ, 2 ≤ x →
       |(∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.norm g) ^ (-δ)) - Real.log x| ≤ C₀ := by
   have ⟨hA₀, hδ, hη0, hηδ, _⟩ := h; set α : ℝ := δ - η; have hα : 0 < α := by dsimp [α]; linarith
@@ -1052,21 +1049,21 @@ private lemma exists_abs_sum_vonMangoldt_div_rpow_sub_log_le {A : ArithmeticSemi
     (fun t ht ↦ Real.hasDerivAt_log (zero_lt_one.trans_le ht.1).ne')
     (ContinuousOn.intervalIntegrable (Set.uIcc_of_le hx1 ▸ continuousOn_id.inv₀
       fun t ht ↦ (zero_lt_one.trans_le ht.1).ne'))
-  rw [show (∑ g ∈ A.elemFinset x with 1 < A.norm g ∧ A.norm g ≤ x,
-      (1 : ℝ) * Real.log (A.norm g)) = ∑ g ∈ A.elemFinset x, Real.log (A.norm g) by
+  rw [show (∑ g ∈ A.elemFinset x with 1 < A.norm g ∧ A.norm g ≤ x, (1 : ℝ) * Real.log (A.norm g)) =
+      ∑ g ∈ A.elemFinset x, Real.log (A.norm g) by
       rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun g hg ↦ by
         rcases eq_or_lt_of_le (A.one_le_norm g) with h1 | hgt
         · simp [← h1]
         · simp [hgt, A.mem_elemFinset.mp hg],
     show (∑ g ∈ A.elemFinset x with A.norm g ≤ x, (1 : ℝ)) = (A.elemCount x : ℝ) by
-      rw [filter_elemFinset_norm_le A le_rfl, Finset.sum_const, ArithmeticSemigroup.elemCount_def,
-        nsmul_eq_mul, mul_one],
+      rw [filter_elemFinset_norm_le A le_rfl, Finset.sum_const, ArithmeticSemigroup.elemCount_def]
+      simp,
     show (∫ t : ℝ in (1 : ℝ)..x, t⁻¹ * ∑ g ∈ A.elemFinset x with A.norm g ≤ t, (1 : ℝ)) =
       ∫ t : ℝ in (1 : ℝ)..x, (A.elemCount t : ℝ) * t⁻¹ by
       rw [intervalIntegral.integral_of_le hx1, intervalIntegral.integral_of_le hx1]
       exact setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ by
-        rw [filter_elemFinset_norm_le A ht.2, Finset.sum_const, ArithmeticSemigroup.elemCount_def,
-          nsmul_eq_mul, mul_one, mul_comm],
+        rw [filter_elemFinset_norm_le A ht.2, Finset.sum_const, ArithmeticSemigroup.elemCount_def]
+        simp [mul_comm],
     Real.log_one, zero_mul, sub_zero] at habel_log
   have hint_log_nn : 0 ≤ ∫ t : ℝ in (1 : ℝ)..x, (A.elemCount t : ℝ) * t⁻¹ :=
     intervalIntegral.integral_nonneg hx1 fun t ht ↦
@@ -1187,50 +1184,48 @@ private lemma exists_abs_sum_vonMangoldt_div_rpow_sub_log_le {A : ArithmeticSemi
     have hC₀A₀ : C₀ * A₀ = (A₀ + C_A) / δ + C_A / α + C_A * C_ψ * (1 + η / α) := by
       dsimp [C₀]; field_simp [hA₀.ne']
     rw [hid, hC₀A₀]
-    have htri1 := abs_add_le
-      (((A₀ * x ^ δ * ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.norm g) ^ (-δ)) -
-          ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.elemCount (x / A.norm g) : ℝ)) +
-        ((∑ g ∈ A.elemFinset x, Real.log (A.norm g)) - (A.elemCount x : ℝ) * Real.log x))
-      (((A.elemCount x : ℝ) - A₀ * x ^ δ) * Real.log x)
-    have htri2 := abs_add_le
-      ((A₀ * x ^ δ * ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.norm g) ^ (-δ)) -
-        ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.elemCount (x / A.norm g) : ℝ))
-      ((∑ g ∈ A.elemFinset x, Real.log (A.norm g)) - (A.elemCount x : ℝ) * Real.log x)
-    have h1 := hrhs_err; rw [abs_sub_comm] at h1
+    have h1 : |A₀ * x ^ δ * ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.norm g) ^ (-δ) -
+        ∑ g ∈ A.elemFinset x, A.vonMangoldt g * (A.elemCount (x / A.norm g) : ℝ)| ≤
+        (C_A * C_ψ * (1 + η / α)) * x ^ δ := by
+      simpa only [abs_sub_comm] using hrhs_err
     have h2 : |∑ g ∈ A.elemFinset x, Real.log (A.norm g) - (A.elemCount x : ℝ) * Real.log x| ≤
         ((A₀ + C_A) / δ) * x ^ δ := by
       rw [show (∑ g ∈ A.elemFinset x, Real.log (A.norm g)) - (A.elemCount x : ℝ) * Real.log x =
         -(∫ t : ℝ in (1 : ℝ)..x, (A.elemCount t : ℝ) * t⁻¹) by rw [habel_log]; ring,
         abs_neg, abs_of_nonneg hint_log_nn]; exact hint_log_le
-    linarith [hcount_err]
+    exact ((abs_add_le _ _).trans (add_le_add (abs_add_le _ _) hcount_err)).trans
+      (by linarith [h1, h2])
   rw [abs_mul, abs_of_pos hpos, ← le_div_iff₀' hpos] at hmain_num
   exact hmain_num.trans_eq (by field_simp [hpos.ne'])
 
-private lemma exists_abs_mertens_first_sub_log_le {A : ArithmeticSemigroup G} {A₀ δ η : ℝ}
-    (h : A.SatisfiesAxiomA A₀ δ η) :
+/-- **Mertens' first theorem (prime form)**: under Axiom A with exponent `δ > 0`, there exists
+`C₁ ≥ 0` such that `|∑_{|p| ≤ x} (log |p|) / |p|^δ - log x| ≤ C₁` for all `x ≥ 2`. -/
+theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_primeSum_log_div_rpow_sub_log_le
+    {A : ArithmeticSemigroup G} {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η) :
     ∃ C₁ : ℝ, 0 ≤ C₁ ∧ ∀ x : ℝ, 2 ≤ x →
       |(∑ p ∈ A.primeFinset x, Real.log (A.norm p) / (A.norm p) ^ δ) - Real.log x| ≤ C₁ := by
   classical
   have ⟨_, hδ, _, _, _⟩ := h
-  obtain ⟨C₀, hC₀, hvm_log⟩ := exists_abs_sum_vonMangoldt_div_rpow_sub_log_le h
+  obtain ⟨C₀, hC₀, hvm_log⟩ := h.exists_abs_sum_vonMangoldt_div_rpow_sub_log_le
   obtain ⟨q₀, hq₀1, hq₀_low⟩ := ArithmeticSemigroup.SatisfiesAxiomA.exists_lower_prime_norm A h
   have hq₀_pos : 0 < q₀ := zero_lt_one.trans hq₀1
   have hq₀_lt1 : q₀ ^ (-δ) < 1 := Real.rpow_lt_one_of_one_lt_of_neg hq₀1 (by linarith)
   have hden_pos : 0 < 1 - q₀ ^ (-δ) := sub_pos.mpr hq₀_lt1
-  have hsum2δ : Summable fun p : A.primes ↦ Real.log (A.norm p.1) * (A.norm p.1) ^ (-(2 * δ)) := by
+  have hsum2δ : Summable fun p : A.primes ↦ Real.log (A.norm p.val) * (A.norm p.val) ^
+      (-(2 * δ)) := by
     refine ((h.summable_vonMangoldt_mul_norm_cpow_neg (s := ((2 * δ : ℝ) : ℂ))
       (by simpa using show δ < 2 * δ by linarith)).norm.comp_injective Subtype.val_injective).congr
       fun p ↦ ?_
-    have hvm : A.vonMangoldt p.1 = Real.log (A.norm p.1) := by
-      simpa using A.vonMangoldt_prime_pow p.2 le_rfl
+    have hvm : A.vonMangoldt p.val = Real.log (A.norm p.val) := by
+      simpa using A.vonMangoldt_prime_pow p.property le_rfl
     dsimp only [Function.comp_def]
-    rw [Complex.norm_mul, Complex.norm_real, Real.norm_of_nonneg (A.vonMangoldt_nonneg p.1), hvm,
-      Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.1), Complex.neg_re, Complex.ofReal_re]
+    rw [Complex.norm_mul, Complex.norm_real, Real.norm_of_nonneg (A.vonMangoldt_nonneg p.val), hvm,
+      Complex.norm_cpow_eq_rpow_re_of_pos (A.norm_pos p.val), Complex.neg_re, Complex.ofReal_re]
   let C_hi : ℝ := (1 - q₀ ^ (-δ))⁻¹ *
-    ∑' p : A.primes, Real.log (A.norm p.1) * (A.norm p.1) ^ (-(2 * δ))
+    ∑' p : A.primes, Real.log (A.norm p.val) * (A.norm p.val) ^ (-(2 * δ))
   have hC_hi_nn : 0 ≤ C_hi := mul_nonneg (inv_nonneg.mpr hden_pos.le)
-    (tsum_nonneg fun p ↦ mul_nonneg (Real.log_nonneg (A.one_lt_norm_prime p.2).le)
-      (Real.rpow_nonneg (A.norm_pos p.1).le _))
+    (tsum_nonneg fun p ↦ mul_nonneg (Real.log_nonneg (A.one_lt_norm_prime p.property).le)
+      (Real.rpow_nonneg (A.norm_pos p.val).le _))
   refine ⟨C₀ + C_hi, add_nonneg hC₀ hC_hi_nn, fun x hx ↦ ?_⟩
   have hsub : A.primeFinset x ⊆ A.elemFinset x :=
     fun p hp ↦ A.mem_elemFinset.mpr (A.mem_primeFinset.mp hp).2
@@ -1248,9 +1243,10 @@ private lemma exists_abs_mertens_first_sub_log_le {A : ArithmeticSemigroup G} {A
       (∑ p ∈ A.primeFinset x, Real.log (A.norm p) / (A.norm p) ^ δ) ≤ C_hi := by
     rw [hprime_eq, ← Finset.sum_sdiff hsub, add_sub_cancel_right]
     let F : Finset A.primes := (A.primeFinset x).attach.map
-      ⟨fun p ↦ ⟨p.1, (A.mem_primeFinset.mp p.2).1⟩, fun a b h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      ⟨fun p ↦ ⟨p.val, (A.mem_primeFinset.mp p.property).1⟩, fun a b h ↦ Subtype.ext
+          (Subtype.mk.inj h)⟩
     let K : ℕ := ⌊Real.log x / Real.log q₀⌋₊ + 2
-    let embed : A.primes × ℕ → G := fun pk ↦ pk.1.1 ^ pk.2
+    let embed : A.primes × ℕ → G := fun pk ↦ pk.1.val ^ pk.2
     have hsub_img :
         ((A.elemFinset x) \ (A.primeFinset x)).filter (fun g ↦ A.vonMangoldt g ≠ 0) ⊆
         (F ×ˢ Finset.Icc 2 K).image embed := by
@@ -1288,20 +1284,20 @@ private lemma exists_abs_mertens_first_sub_log_le {A : ArithmeticSemigroup G} {A
       _ ≤ ∑ pk ∈ F ×ˢ Finset.Icc 2 K, A.vonMangoldt (embed pk) * (A.norm (embed pk)) ^ (-δ) :=
           Finset.sum_image_le_of_nonneg fun pk _ ↦
             mul_nonneg (A.vonMangoldt_nonneg _) (Real.rpow_nonneg (A.norm_pos _).le _)
-      _ = ∑ p ∈ F, Real.log (A.norm p.1) * ∑ k ∈ Finset.Icc 2 K, ((A.norm p.1) ^ (-δ)) ^ k := by
+      _ = ∑ p ∈ F, Real.log (A.norm p.val) * ∑ k ∈ Finset.Icc 2 K, ((A.norm p.val) ^ (-δ)) ^ k := by
           rw [Finset.sum_product]; refine Finset.sum_congr rfl fun p _ ↦ ?_
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k hk ↦ ?_
           have hk1 : 1 ≤ k := (by omega : 1 ≤ 2).trans (Finset.mem_Icc.mp hk).1
-          dsimp [embed]; rw [A.vonMangoldt_prime_pow p.2 hk1, A.norm_pow,
-            ← Real.rpow_natCast (A.norm p.1), ← Real.rpow_mul (A.norm_pos p.1).le,
-            ← Real.rpow_natCast ((A.norm p.1) ^ (-δ)), ← Real.rpow_mul (A.norm_pos p.1).le]
+          dsimp [embed]; rw [A.vonMangoldt_prime_pow p.property hk1, A.norm_pow,
+            ← Real.rpow_natCast (A.norm p.val), ← Real.rpow_mul (A.norm_pos p.val).le,
+            ← Real.rpow_natCast ((A.norm p.val) ^ (-δ)), ← Real.rpow_mul (A.norm_pos p.val).le]
           congr 2; ring
-      _ ≤ ∑ p ∈ F, (1 - q₀ ^ (-δ))⁻¹ * (Real.log (A.norm p.1) * (A.norm p.1) ^ (-(2 * δ))) := by
+      _ ≤ ∑ p ∈ F, (1 - q₀ ^ (-δ))⁻¹ * (Real.log (A.norm p.val) * (A.norm p.val) ^ (-(2 * δ))) := by
           refine Finset.sum_le_sum fun p _ ↦ ?_
-          set r : ℝ := (A.norm p.1) ^ (-δ)
-          have hr0 : 0 ≤ r := Real.rpow_nonneg (A.norm_pos p.1).le _
+          set r : ℝ := (A.norm p.val) ^ (-δ)
+          have hr0 : 0 ≤ r := Real.rpow_nonneg (A.norm_pos p.val).le _
           have hr1 : r < 1 := (Real.rpow_le_rpow_of_nonpos hq₀_pos
-            (hq₀_low p.1 p.2).le (by linarith)).trans_lt hq₀_lt1
+            (hq₀_low p.val p.property).le (by linarith)).trans_lt hq₀_lt1
           have hgeom_le : (∑ k ∈ Finset.Icc 2 K, r ^ k) ≤ r ^ 2 * (1 - r)⁻¹ := by
             calc ∑ k ∈ Finset.Icc 2 K, r ^ k
                 ≤ ∑ k ∈ (Finset.range (K + 1)).image (· + 2), r ^ k :=
@@ -1314,22 +1310,26 @@ private lemma exists_abs_mertens_first_sub_log_le {A : ArithmeticSemigroup G} {A
               _ ≤ r ^ 2 * (1 - r)⁻¹ := by
                   gcongr; exact ((hasSum_geometric_of_lt_one hr0 hr1).summable.sum_le_tsum _
                     (fun _ _ ↦ pow_nonneg hr0 _)).trans_eq (tsum_geometric_of_lt_one hr0 hr1)
-          have hr2 : r ^ 2 = (A.norm p.1) ^ (-(2 * δ)) := by
-            dsimp [r]; rw [← Real.rpow_natCast, ← Real.rpow_mul (A.norm_pos p.1).le]; congr 1; ring
+          have hr2 : r ^ 2 = (A.norm p.val) ^ (-(2 * δ)) := by
+            dsimp [r]; rw [← Real.rpow_natCast, ← Real.rpow_mul
+                (A.norm_pos p.val).le]; congr 1; ring
           have hr_le : r ≤ q₀ ^ (-δ) :=
-            Real.rpow_le_rpow_of_nonpos hq₀_pos (hq₀_low p.1 p.2).le (by linarith)
+            Real.rpow_le_rpow_of_nonpos hq₀_pos (hq₀_low p.val p.property).le (by linarith)
           have hinv_le : (1 - r)⁻¹ ≤ (1 - q₀ ^ (-δ))⁻¹ := inv_anti₀ hden_pos (by linarith)
-          have hlogp : 0 ≤ Real.log (A.norm p.1) := Real.log_nonneg (A.one_lt_norm_prime p.2).le
-          calc Real.log (A.norm p.1) * ∑ k ∈ Finset.Icc 2 K, r ^ k
-              ≤ Real.log (A.norm p.1) * ((A.norm p.1) ^ (-(2 * δ)) * (1 - q₀ ^ (-δ))⁻¹) :=
+          have hlogp : 0 ≤ Real.log (A.norm p.val) :=
+            Real.log_nonneg (A.one_lt_norm_prime p.prop).le
+          calc Real.log (A.norm p.val) * ∑ k ∈ Finset.Icc 2 K, r ^ k
+              ≤ Real.log (A.norm p.val) * ((A.norm p.val) ^ (-(2 * δ)) * (1 - q₀ ^ (-δ))⁻¹) :=
                 mul_le_mul_of_nonneg_left (hgeom_le.trans (by
                   rw [hr2]; exact mul_le_mul_of_nonneg_left hinv_le
-                    (Real.rpow_nonneg (A.norm_pos p.1).le _))) hlogp
-            _ = (1 - q₀ ^ (-δ))⁻¹ * (Real.log (A.norm p.1) * (A.norm p.1) ^ (-(2 * δ))) := by ring
+                    (Real.rpow_nonneg (A.norm_pos p.val).le _))) hlogp
+            _ = (1 - q₀ ^ (-δ))⁻¹ * (Real.log (A.norm p.val) * (A.norm p.val) ^ (-(2 * δ))) := by
+                ring
       _ ≤ C_hi := by
           rw [← Finset.mul_sum]; dsimp [C_hi]; gcongr
           exact hsum2δ.sum_le_tsum F fun p _ ↦ mul_nonneg
-            (Real.log_nonneg (A.one_lt_norm_prime p.2).le) (Real.rpow_nonneg (A.norm_pos p.1).le _)
+            (Real.log_nonneg (A.one_lt_norm_prime p.property).le) (Real.rpow_nonneg
+                (A.norm_pos p.val).le _)
   have h0 := abs_le.mp (hvm_log x hx); rw [abs_le]; exact ⟨by linarith [h0.1], by linarith [h0.2]⟩
 
 /-- **Generalized Mertens constant `B_G`**: the constant term in
@@ -1350,7 +1350,7 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_primeSum_rpow_neg_sub_le
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, 2 ≤ x →
       |(∑ p ∈ A.primeFinset x, (A.norm p) ^ (-δ)) -
         (Real.log (Real.log x) + A.mertensConstant δ)| ≤ C / Real.log x := by
-  obtain ⟨C₁, hC₁, hR⟩ := exists_abs_mertens_first_sub_log_le h
+  obtain ⟨C₁, hC₁, hR⟩ := h.exists_abs_primeSum_log_div_rpow_sub_log_le
   let S₁ : ℝ → ℝ := fun t ↦ ∑ p ∈ A.primeFinset t, Real.log (A.norm p) / (A.norm p) ^ δ
   let R : ℝ → ℝ := fun t ↦ S₁ t - Real.log t
   let f_dom : ℝ → ℝ := fun t ↦ (t * (Real.log t) ^ 2)⁻¹
@@ -1465,11 +1465,10 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_primeSum_rpow_neg_sub_le
       ≤ |R x / Real.log x| + |∫ t : ℝ in Ioi x, R t / (t * (Real.log t) ^ 2)| := abs_sub _ _
     _ ≤ C₁ / Real.log x + C₁ / Real.log x := add_le_add
         (by rw [abs_div, abs_of_pos hlogx]; exact div_le_div_of_nonneg_right (hR x hx) hlogx.le)
-        (by rw [← Real.norm_eq_abs]
-            exact (MeasureTheory.norm_integral_le_of_norm_le
-              ((hf_dom_int.mono_set (Ioi_subset_Ioi hx)).const_mul C₁)
-              (eventually_of_mem (ae_restrict_mem measurableSet_Ioi) (hR_norm hx))).trans_eq
-              (by rw [MeasureTheory.integral_const_mul, hf_dom_tail x hx, div_eq_mul_inv]))
+        ((Real.norm_eq_abs _).symm ▸ (MeasureTheory.norm_integral_le_of_norm_le
+          ((hf_dom_int.mono_set (Ioi_subset_Ioi hx)).const_mul C₁)
+          (eventually_of_mem (ae_restrict_mem measurableSet_Ioi) (hR_norm hx))).trans_eq
+          (by rw [MeasureTheory.integral_const_mul, hf_dom_tail x hx, div_eq_mul_inv]))
     _ = (2 * C₁) / Real.log x := by ring
 
 /-- **Generalized Mertens' estimate (`O(1 / log x)`)**: under Axiom A with `δ > 0`,
@@ -1477,11 +1476,22 @@ theorem ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_primeSum_rpow_neg_sub_le
 theorem ArithmeticSemigroup.SatisfiesAxiomA.primeSum_rpow_neg_sub_log_log_isBigO
     {A : ArithmeticSemigroup G} {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η) :
     (fun x : ℝ ↦ (∑ p ∈ A.primeFinset x, (A.norm p) ^ (-δ)) -
-      (Real.log (Real.log x) + A.mertensConstant δ)) =O[atTop]
-      fun x : ℝ ↦ (1 : ℝ) / Real.log x :=
+      (Real.log (Real.log x) + A.mertensConstant δ)) =O[atTop] fun x ↦ (1 : ℝ) / Real.log x :=
   have ⟨C, _, hC⟩ := h.exists_abs_primeSum_rpow_neg_sub_le
   IsBigO.of_bound C (eventually_ge_atTop (2 : ℝ) |>.mono fun x hx ↦ by
     have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
     rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]; exact (hC x hx).trans_eq (by ring))
+
+/-- **Generalized Mertens' estimate (limit form)**: under Axiom A with `δ > 0`,
+`∑_{|p| ≤ x} |p|^{-δ} - log log x → A.mertensConstant δ` as `x → ∞`. -/
+theorem ArithmeticSemigroup.SatisfiesAxiomA.tendsto_primeSum_rpow_neg_sub_log_log
+    {A : ArithmeticSemigroup G} {A₀ δ η : ℝ} (h : A.SatisfiesAxiomA A₀ δ η) :
+    Tendsto (fun x : ℝ ↦ (∑ p ∈ A.primeFinset x, (A.norm p) ^ (-δ)) - Real.log (Real.log x))
+      atTop (𝓝 (A.mertensConstant δ)) := by
+  have h0 : Tendsto (fun x : ℝ ↦ (1 : ℝ) / Real.log x) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
+  simpa [sub_add_eq_sub_sub, sub_zero] using
+    (h.primeSum_rpow_neg_sub_log_log_isBigO.trans_tendsto h0).add_const (A.mertensConstant δ)
+
 end GeneralizedMertens
 end NumberTheory

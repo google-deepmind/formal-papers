@@ -99,6 +99,8 @@ for two infinite families of finite simple graphs, proved using only standard Le
   Berlin, 2017. DOI: `10.1007/978-3-662-53622-3`.
 * Gary Chartrand, Linda Lesniak, and Ping Zhang, *Graphs & Digraphs*, 6th ed., Chapman and
   Hall/CRC, Boca Raton, FL, 2015. DOI: `10.1201/b19731`.
+* Maurice Genevieva Almeida, *Quasi Neighborhood Balanced Coloring of Graphs*, arXiv:2512.24293
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

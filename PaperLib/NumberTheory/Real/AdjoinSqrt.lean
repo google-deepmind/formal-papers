@@ -379,7 +379,7 @@ theorem eq_zero_of_sum_powerset_sqrt_prod_eq_zero {S : Finset ℕ} (hS : ∀ p �
 /-- For any finite set `S` of prime numbers, the `2 ^ |S|` squarefree radical products
 `T ↦ √(∏ q ∈ T.1, q)` indexed by `T : S.powerset` are linearly independent over `ℚ`. -/
 theorem linearIndependent_sqrt_prod_powerset {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
-    LinearIndependent ℚ (fun T : S.powerset ↦ √(∏ q ∈ T.1, q : ℕ)) := by
+    LinearIndependent ℚ (fun T : S.powerset ↦ √(∏ q ∈ T.val, q : ℕ)) := by
   rw [Fintype.linearIndependent_iff]
   intro g hg ⟨T, hT⟩
   let c : Finset ℕ → ℚ := fun U ↦ if hU : U ∈ S.powerset then g ⟨U, hU⟩ else 0

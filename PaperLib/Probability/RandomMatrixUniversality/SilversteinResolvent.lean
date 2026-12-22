@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Resolvent.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
@@ -950,7 +951,8 @@ private lemma trace_mul_inv_add_smul_one {p : ℕ} {S : Matrix (Fin p) (Fin p) �
   rw [hS.inv_add_smul_one_eq_conj_diagonal hκ]
   conv_lhs => arg 1; arg 1; rw [hspec]
   rw [← map_mul, Matrix.diagonal_mul_diagonal, Unitary.conjStarAlgAut_apply,
-    Matrix.trace_mul_cycle, Unitary.star_mul_self_of_mem U.2, Matrix.one_mul, Matrix.trace_diagonal]
+    Matrix.trace_mul_cycle, Unitary.star_mul_self_of_mem U.property, Matrix.one_mul,
+      Matrix.trace_diagonal]
   simp_rw [Function.comp_apply, RCLike.ofReal_eq_complex_ofReal, ← div_eq_mul_inv]
   rw [← sum_eigenvalues₀_eq_sum_eigenvalues hS.isHermitian (fun x ↦ (x : ℂ) / ((x : ℂ) + κ))]
   push_cast; rfl

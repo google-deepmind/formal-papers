@@ -60,12 +60,12 @@ private def HasPairCheck (C : ZFClass.{u}) (a b c : ZFSet.{u}) : Prop :=
 
 private theorem uDef_hasPairCheck :
     UniformDef IsTransitiveClass.{u} 3
-      (fun C xs ↦ HasPairCheck C (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun C xs ↦ HasPairCheck C (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
     simp only [HasPairCheck, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     exact ⟨fun ⟨ab, habC, hab, hc⟩ ↦ ⟨⟨ab, habC⟩, hab, hc⟩,
-      fun ⟨ab, hab, hc⟩ ↦ ⟨ab.1, ab.2, hab, hc⟩⟩) <|
+      fun ⟨ab, hab, hc⟩ ↦ ⟨ab.val, ab.property, hab, hc⟩⟩) <|
     UniformDef.ex <| (uDef_isPair.relabel ![1, 2, 0]).and (uDef_hasCheckName.relabel ![0, 3])
 
 /-- Transitive-class version of `IsNamePoset`, uniformly definable across all transitive classes. -/
@@ -110,31 +110,34 @@ theorem not_isClassNamePoset_empty {C : ZFClass.{u}} {pSet leSet leDot : ZFSet.{
 /-- `IsClassNamePoset` is uniformly definable across all transitive classes. -/
 theorem uDef_isClassNamePoset :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsClassNamePoset C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ IsClassNamePoset C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [isClassNamePoset_iff, HasPairCheck, Function.comp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     constructor
     · rintro ⟨heQ, hsub, hrefl, htop, htrans⟩
-      refine ⟨⟨∅, htr.mem_of_mem (xs 2).2 heQ⟩, rfl, heQ,
+      refine ⟨⟨∅, htr.mem_of_mem (xs 2).property heQ⟩, rfl, heQ,
         fun z hz ↦ ?_,
-        fun a ha c hc ↦ hrefl a.1 ha c.1 c.2 hc,
-        fun a ha c hc ↦ htop a.1 ha c.1 c.2 hc,
+        fun a ha c hc ↦ hrefl a.val ha c.val c.property hc,
+        fun a ha c hc ↦ htop a.val ha c.val c.property hc,
         fun a b d p ha hb hd hp cab cbc cad h1 h2 h3 hf1 hf2 ↦
-          htrans a.1 ha b.1 hb d.1 hd p.1 hp cab.1 cab.2 h1 cbc.1 cbc.2 h2 cad.1 cad.2 h3 hf1 hf2⟩
-      obtain ⟨a, ha, b, hb, p, hp, c, hcC, hpc, hzeq⟩ := hsub z.1 hz
-      exact ⟨⟨a, htr.mem_of_mem (xs 2).2 ha⟩, ha, ⟨b, htr.mem_of_mem (xs 2).2 hb⟩, hb,
-        ⟨p, htr.mem_of_mem (xs 0).2 hp⟩, hp, ⟨c, hcC⟩, hpc, hzeq⟩
+          htrans a.val ha b.val hb d.val hd p.val hp cab.val cab.property h1 cbc.val cbc.property
+              h2 cad.val cad.property h3 hf1 hf2⟩
+      obtain ⟨a, ha, b, hb, p, hp, c, hcC, hpc, hzeq⟩ := hsub z.val hz
+      exact ⟨⟨a, htr.mem_of_mem (xs 2).property ha⟩, ha, ⟨b, htr.mem_of_mem (xs 2).property hb⟩, hb,
+        ⟨p, htr.mem_of_mem (xs 0).property hp⟩, hp, ⟨c, hcC⟩, hpc, hzeq⟩
     · rintro ⟨e, he0, heQ, hsub, hrefl, htop, htrans⟩
       refine ⟨he0 ▸ heQ, fun z hz ↦ ?_,
-        fun a ha c hcC hpc ↦ he0 ▸ hrefl ⟨a, htr.mem_of_mem (xs 2).2 ha⟩ ha ⟨c, hcC⟩ hpc,
-        fun a ha c hcC hpc ↦ he0 ▸ htop ⟨a, htr.mem_of_mem (xs 2).2 ha⟩ ha ⟨c, hcC⟩ (he0 ▸ hpc),
+        fun a ha c hcC hpc ↦ he0 ▸ hrefl ⟨a, htr.mem_of_mem (xs 2).property ha⟩ ha ⟨c, hcC⟩ hpc,
+        fun a ha c hcC hpc ↦ he0 ▸ htop ⟨a, htr.mem_of_mem (xs 2).property ha⟩ ha ⟨c, hcC⟩
+            (he0 ▸ hpc),
         fun a ha b hb d hd p hp cab hcabC h1 cbc hcbcC h2 cad hcadC h3 hf1 hf2 ↦
-          htrans ⟨a, htr.mem_of_mem (xs 2).2 ha⟩ ⟨b, htr.mem_of_mem (xs 2).2 hb⟩
-            ⟨d, htr.mem_of_mem (xs 2).2 hd⟩ ⟨p, htr.mem_of_mem (xs 0).2 hp⟩ ha hb hd hp
+          htrans ⟨a, htr.mem_of_mem (xs 2).property ha⟩ ⟨b, htr.mem_of_mem (xs 2).property hb⟩
+            ⟨d, htr.mem_of_mem (xs 2).property hd⟩ ⟨p, htr.mem_of_mem
+                (xs 0).property hp⟩ ha hb hd hp
             ⟨cab, hcabC⟩ ⟨cbc, hcbcC⟩ ⟨cad, hcadC⟩ h1 h2 h3 hf1 hf2⟩
-      obtain ⟨a, ha, b, hb, p, hp, c, hpc, hzeq⟩ := hsub ⟨z, htr.mem_of_mem (xs 3).2 hz⟩ hz
-      exact ⟨a.1, ha, b.1, hb, p.1, hp, c.1, c.2, hpc, hzeq⟩) <|
+      obtain ⟨a, ha, b, hb, p, hp, c, hpc, hzeq⟩ := hsub ⟨z, htr.mem_of_mem (xs 3).property hz⟩ hz
+      exact ⟨a.val, ha, b.val, hb, p.val, hp, c.val, c.property, hpc, hzeq⟩) <|
     UniformDef.ex <|
       (uDef_isEmpty.relabel ![0]).and <|
       (UniformDef.of_mem 0 3).and <|
@@ -420,7 +423,7 @@ theorem IsNamePoset.isZFForcingPoset_nameVal {M : ZFClass.{u}} (hM : M.IsZFModel
 /-- The indiscrete (trivial) canonical name poset order on `Q` with top `∅`: every pair `(a, b)`
 in `Q × Q` is forced by `∅`. Its generic evaluation is `Q × Q`, which is CCC and proper. -/
 noncomputable def trivNameLe (Q : ZFSet.{u}) : ZFSet.{u} :=
-  ZFSet.iUnion fun z : Q.prod Q ↦ {ZFSet.pair (ZFSet.checkName (∅ : ZFSet.{u}) z.1) ∅}
+  ZFSet.iUnion fun z : Q.prod Q ↦ {ZFSet.pair (ZFSet.checkName (∅ : ZFSet.{u}) z.val) ∅}
 
 @[simp]
 theorem mem_trivNameLe_iff {Q w : ZFSet.{u}} :
@@ -475,7 +478,7 @@ theorem isNamePoset_trivNameLe {pSet leSet Q : ZFSet.{u}}
 /-- Mix a raw order name `leRaw` below `p₀` with the indiscrete order `Q × Q` on conditions
 incompatible with `p₀`. -/
 noncomputable def mixNameLe (pSet leSet Q p₀ leRaw : ZFSet.{u}) : ZFSet.{u} :=
-  ((ZFSet.iUnion fun z : Q.prod Q ↦ {ZFSet.checkName (∅ : ZFSet.{u}) z.1}).prod pSet).sep fun w ↦
+  ((ZFSet.iUnion fun z : Q.prod Q ↦ {ZFSet.checkName (∅ : ZFSet.{u}) z.val}).prod pSet).sep fun w ↦
     ∃ a ∈ Q, ∃ b ∈ Q, ∃ p ∈ pSet,
       w = ZFSet.pair (ZFSet.checkName (∅ : ZFSet.{u}) (ZFSet.pair a b)) p ∧
       ((ZFSet.pair p p₀ ∈ leSet ∧
@@ -505,15 +508,15 @@ theorem IsZFModel.mixNameLe_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
     hM.exists_checkName_func hrud.empty_mem (hrud.prod_mem hQM hQM)
   have hBaseM : (ZFSet.pfaRn f).prod pSet ∈ M := hrud.prod_mem (hM.zfRan_mem hfM) hpM
   let P : ZFSet.{u} → Prop := fun w ↦
-    ∃ c p : M, w = ZFSet.pair c.1 p.1 ∧
-      ((ZFSet.pair p.1 p₀ ∈ leSet ∧ ForcesMem pSet leSet p.1 c.1 leRaw) ∨
-       ¬ IsModelCompat pSet leSet p.1 p₀)
-  have hDef : ModelDef M 1 fun xs ↦ P (xs 0).1 := by
+    ∃ c p : M, w = ZFSet.pair c.val p.val ∧
+      ((ZFSet.pair p.val p₀ ∈ leSet ∧ ForcesMem pSet leSet p.val c.val leRaw) ∨
+       ¬ IsModelCompat pSet leSet p.val p₀)
+  have hDef : ModelDef M 1 fun xs ↦ P (xs 0).val := by
     have hU : UniformDef IsZFModel.{u} 5 fun C xs ↦
-        ∃ c p : C, (xs 0).1 = ZFSet.pair c.1 p.1 ∧
-          ((ZFSet.pair p.1 (xs 3).1 ∈ (xs 2).1 ∧
-            ForcesMem (xs 1).1 (xs 2).1 p.1 c.1 (xs 4).1) ∨
-           ¬ IsModelCompat (xs 1).1 (xs 2).1 p.1 (xs 3).1) :=
+        ∃ c p : C, (xs 0).val = ZFSet.pair c.val p.val ∧
+          ((ZFSet.pair p.val (xs 3).val ∈ (xs 2).val ∧
+            ForcesMem (xs 1).val (xs 2).val p.val c.val (xs 4).val) ∨
+           ¬ IsModelCompat (xs 1).val (xs 2).val p.val (xs 3).val) :=
       UniformDef.ex <| UniformDef.ex <|
         ((uDef_isPair.mono fun _ h ↦ h.isTransitiveClass).relabel ![1, 0, 2]).and <|
         (((uDef_pairMem.mono fun _ h ↦ h.isTransitiveClass).relabel ![0, 5, 4]).and
@@ -538,10 +541,10 @@ theorem IsZFModel.mixNameLe_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
   · rintro ⟨hwB, c, p, rfl, hcond⟩
     obtain ⟨hcR, hpP⟩ := ZFSet.pair_mem_prod.mp hwB
     obtain ⟨z, hzc⟩ := ZFSet.pfa_mem_ran_i.mp hcR
-    have hz := hFdom ▸ ZFSet.pfa_mem_dom_i.mpr ⟨c.1, hzc⟩
+    have hz := hFdom ▸ ZFSet.pfa_mem_dom_i.mpr ⟨c.val, hzc⟩
     obtain ⟨a, ha, b, hb, rfl⟩ := ZFSet.mem_prod.mp hz
-    have hcEq : c.1 = ZFSet.checkName ∅ (ZFSet.pair a b) := hFpf.2 _ c.1 _ hzc (hFspec _ hz)
-    exact ⟨a, ha, b, hb, p.1, hpP, by rw [hcEq], hcEq ▸ hcond⟩
+    have hcEq : c.val = ZFSet.checkName ∅ (ZFSet.pair a b) := hFpf.2 _ c.val _ hzc (hFspec _ hz)
+    exact ⟨a, ha, b, hb, p.val, hpP, by rw [hcEq], hcEq ▸ hcond⟩
 
 /-- `mixNameLe` produces a globally valid `IsNamePoset` that agrees with `leRaw` below `p₀` and is
 indiscrete (`Q × Q`) on conditions incompatible with `p₀`. -/

@@ -63,6 +63,11 @@ This module develops the discrete interchange process on the symmetric group $\m
   `Equiv.Perm.entropy_exp_le_interchange_posPart`
 * `Equiv.Perm.interchange_logSobolev_zero`, `Equiv.Perm.interchange_logSobolev_one`,
   `Equiv.Perm.exists_interchange_logSobolev_witness_fin3`
+
+## References
+
+* Bartłomiej Polaczyk, *Concentration bounds for sampling without replacement and Hoeffding
+  statistics*, arXiv:2301.03096 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -677,7 +682,7 @@ private noncomputable def fiberDecomposeEquiv {m : ℕ} (r : Fin (m + 1)) :
 private noncomputable def fixedFiberEquiv {m : ℕ} (r k : Fin (m + 1)) :
     Perm (Fin m) ≃ {σ : Perm (Fin (m + 1)) // σ r = k} where
   toFun τ := ⟨fiberPerm r k τ, fiberPerm_apply_r r k τ⟩
-  invFun σ := (decomposeFin (swap 0 k * σ.1 * swap 0 r)).2
+  invFun σ := (decomposeFin (swap 0 k * σ.val * swap 0 r)).2
   left_inv τ := by
     dsimp only
     have hconj : swap 0 k * fiberPerm r k τ * swap 0 r = decomposeFin.symm (0, τ) := by
@@ -687,8 +692,8 @@ private noncomputable def fixedFiberEquiv {m : ℕ} (r k : Fin (m + 1)) :
   right_inv σ := by
     ext1
     dsimp only [fiberPerm]
-    let ρ : Perm (Fin (m + 1)) := swap 0 k * σ.1 * swap 0 r
-    have hρ0 : ρ 0 = 0 := by simp [ρ, mul_apply, σ.2]
+    let ρ : Perm (Fin (m + 1)) := swap 0 k * σ.val * swap 0 r
+    have hρ0 : ρ 0 = 0 := by simp [ρ, mul_apply, σ.property]
     have hdec : (decomposeFin ρ).1 = 0 := by
       have happ := congrArg (fun η : Perm (Fin (m + 1)) ↦ η 0) (decomposeFin.symm_apply_apply ρ)
       have h0 : decomposeFin.symm (decomposeFin ρ) 0 = (decomposeFin ρ).1 :=
@@ -703,20 +708,20 @@ private noncomputable def fixedFiberEquiv {m : ℕ} (r k : Fin (m + 1)) :
 
 private def swapFiberEquiv {m : ℕ} (r k l : Fin (m + 1)) :
     {σ : Perm (Fin (m + 1)) // σ r = k} ≃ {η : Perm (Fin (m + 1)) // η r = l} where
-  toFun σ := ⟨σ.1 * swap r (σ.1⁻¹ l), by simp [mul_apply]⟩
-  invFun η := ⟨η.1 * swap r (η.1⁻¹ k), by simp [mul_apply]⟩
+  toFun σ := ⟨σ.val * swap r (σ.val⁻¹ l), by simp [mul_apply]⟩
+  invFun η := ⟨η.val * swap r (η.val⁻¹ k), by simp [mul_apply]⟩
   left_inv σ := by
     ext1
     dsimp only
-    have hsr : σ.1⁻¹ k = r := σ.1.inv_eq_iff_eq.mpr σ.2.symm
-    have hinv : (σ.1 * swap r (σ.1⁻¹ l))⁻¹ k = σ.1⁻¹ l := by
+    have hsr : σ.val⁻¹ k = r := σ.val.inv_eq_iff_eq.mpr σ.property.symm
+    have hinv : (σ.val * swap r (σ.val⁻¹ l))⁻¹ k = σ.val⁻¹ l := by
       rw [mul_inv_rev, swap_inv_self, mul_apply, hsr, swap_apply_left]
     rw [hinv, mul_assoc, swap_mul_self, mul_one]
   right_inv η := by
     ext1
     dsimp only
-    have hsr : η.1⁻¹ l = r := η.1.inv_eq_iff_eq.mpr η.2.symm
-    have hinv : (η.1 * swap r (η.1⁻¹ k))⁻¹ l = η.1⁻¹ k := by
+    have hsr : η.val⁻¹ l = r := η.val.inv_eq_iff_eq.mpr η.property.symm
+    have hinv : (η.val * swap r (η.val⁻¹ k))⁻¹ l = η.val⁻¹ k := by
       rw [mul_inv_rev, swap_inv_self, mul_apply, hsr, swap_apply_left]
     rw [hinv, mul_assoc, swap_mul_self, mul_one]
 
@@ -818,14 +823,14 @@ private lemma discEnt_le_inductive : ∀ n : ℕ, 2 ≤ n → ∀ f : Perm (Fin 
       rw [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at hj1
       have hfm_sub : ∀ k : Fin (m + 1),
           fm r k = ∑ σ : {σ : Perm (Fin (m + 1)) // σ r = k},
-            (Nat.factorial m : ℝ)⁻¹ * f σ.1 := by
+            (Nat.factorial m : ℝ)⁻¹ * f σ.val := by
         intro k
         rw [← Equiv.sum_comp (fixedFiberEquiv r k)]
         simp only [fm, unifAvg, Fintype.card_perm, Fintype.card_fin, fixedFiberEquiv,
           Equiv.coe_fn_mk, Finset.mul_sum]
       have hfm_sub2 : ∀ k l : Fin (m + 1),
           fm r l = ∑ σ : {σ : Perm (Fin (m + 1)) // σ r = k},
-            (Nat.factorial m : ℝ)⁻¹ * f (σ.1 * swap r (σ.1⁻¹ l)) := by
+            (Nat.factorial m : ℝ)⁻¹ * f (σ.val * swap r (σ.val⁻¹ l)) := by
         intro k l
         rw [hfm_sub l, ← Equiv.sum_comp (swapFiberEquiv r k l)]
         rfl
@@ -837,15 +842,15 @@ private lemma discEnt_le_inductive : ∀ n : ℕ, 2 ≤ n → ∀ f : Perm (Fin 
       have hpair : ∀ k l : Fin (m + 1),
           symLogDiff (fm r k) (fm r l) ≤
             (Nat.factorial m : ℝ)⁻¹ * ∑ σ : {σ : Perm (Fin (m + 1)) // σ r = k},
-              symLogDiff (f (σ.1 * swap r (σ.1⁻¹ l))) (f σ.1) := by
+              symLogDiff (f (σ.val * swap r (σ.val⁻¹ l))) (f σ.val) := by
         intro k l
         rw [hfm_sub k, hfm_sub2 k l]
         have hc := symLogDiff_weighted_sum_le Finset.univ
           (fun _ : {σ : Perm (Fin (m + 1)) // σ r = k} ↦ (Nat.factorial m : ℝ)⁻¹)
-          (fun σ ↦ f σ.1)
-          (fun σ ↦ f (σ.1 * swap r (σ.1⁻¹ l)))
+          (fun σ ↦ f σ.val)
+          (fun σ ↦ f (σ.val * swap r (σ.val⁻¹ l)))
           (fun _ _ ↦ inv_nonneg.mpr hm_fac_pos.le) (hw_sum k)
-          (fun σ _ ↦ hf σ.1) (fun σ _ ↦ hf _)
+          (fun σ _ ↦ hf σ.val) (fun σ _ ↦ hf _)
         refine hc.trans_eq ?_
         rw [← Finset.mul_sum]
         congr 1
@@ -858,7 +863,7 @@ private lemma discEnt_le_inductive : ∀ n : ℕ, 2 ≤ n → ∀ f : Perm (Fin 
             ∑ k : Fin (m + 1), ∑ l : Fin (m + 1), symLogDiff (fm r k) (fm r l) ≤
               (Nat.factorial m : ℝ)⁻¹ * ∑ k : Fin (m + 1),
                 ∑ σ : {σ : Perm (Fin (m + 1)) // σ r = k}, ∑ l : Fin (m + 1),
-                  symLogDiff (f (σ.1 * swap r (σ.1⁻¹ l))) (f σ.1) := by
+                  symLogDiff (f (σ.val * swap r (σ.val⁻¹ l))) (f σ.val) := by
           rw [Finset.mul_sum]
           refine Finset.sum_le_sum fun k _ ↦ ?_
           rw [Finset.sum_comm, Finset.mul_sum]
@@ -866,20 +871,20 @@ private lemma discEnt_le_inductive : ∀ n : ℕ, 2 ≤ n → ∀ f : Perm (Fin 
         refine h1.trans_eq ?_
         congr 1
         have hreidx : ∀ k (σ : {σ : Perm (Fin (m + 1)) // σ r = k}),
-            ∑ l : Fin (m + 1), symLogDiff (f (σ.1 * swap r (σ.1⁻¹ l))) (f σ.1) =
-              ∑ i : Fin (m + 1), symLogDiff (f (σ.1 * swap r i)) (f σ.1) :=
-          fun _ σ ↦ Equiv.sum_comp (σ.1⁻¹ : Equiv (Fin (m + 1)) (Fin (m + 1)))
-            (fun i ↦ symLogDiff (f (σ.1 * swap r i)) (f σ.1))
+            ∑ l : Fin (m + 1), symLogDiff (f (σ.val * swap r (σ.val⁻¹ l))) (f σ.val) =
+              ∑ i : Fin (m + 1), symLogDiff (f (σ.val * swap r i)) (f σ.val) :=
+          fun _ σ ↦ Equiv.sum_comp (σ.val⁻¹ : Equiv (Fin (m + 1)) (Fin (m + 1)))
+            (fun i ↦ symLogDiff (f (σ.val * swap r i)) (f σ.val))
         simp_rw [hreidx]
         let ePart : (Σ k : Fin (m + 1), {σ : Perm (Fin (m + 1)) // σ r = k}) ≃
             Perm (Fin (m + 1)) :=
-          { toFun := fun p ↦ p.2.1
+          { toFun := fun p ↦ p.2.val
             invFun := fun σ ↦ ⟨σ r, ⟨σ, rfl⟩⟩
             left_inv := fun ⟨k, ⟨σ, hσ⟩⟩ ↦ by subst hσ; rfl
             right_inv := fun _ ↦ rfl }
         rw [← Fintype.sum_sigma
           (fun p : Σ k : Fin (m + 1), {σ : Perm (Fin (m + 1)) // σ r = k} ↦
-            ∑ i : Fin (m + 1), symLogDiff (f (p.2.1 * swap r i)) (f p.2.1))]
+            ∑ i : Fin (m + 1), symLogDiff (f (p.2.val * swap r i)) (f p.2.val))]
         exact Equiv.sum_comp ePart
           (fun σ ↦ ∑ i : Fin (m + 1), symLogDiff (f (σ * swap r i)) (f σ))
       have hfac_rel :
@@ -1204,10 +1209,8 @@ theorem entropy_exp_le_interchange_posPart {n : ℕ}
           ∂uniformMeasure (Fin n) := by
   rcases Nat.eq_or_lt_of_le hn with rfl | hn2
   · have : Subsingleton (Perm (Fin 1)) := inferInstance
-    have hconst : ∀ σ τ : Perm (Fin 1), σ = τ := fun _ _ ↦ Subsingleton.elim _ _
-    have hlhs : (uniformMeasure (Fin 1)).entropy (fun σ ↦ Real.exp (l * g σ)) = 0 := by
-      rw [Measure.entropy_congr_ae (ae_of_all _ fun σ ↦ congrArg (fun τ ↦ Real.exp (l * g τ))
-        (hconst σ 1)), Measure.entropy_const]
+    have hlhs : (uniformMeasure (Fin 1)).entropy (fun σ ↦ Real.exp (l * g σ)) = 0 :=
+      Measure.entropy_eq_zero_of_subsingleton _ _
     have hrhs :
         (l / ((1 : ℕ) : ℝ)) * ∫ σ : Perm (Fin 1),
           Real.exp (l * g σ) * ∑ i : Fin 1, ∑ j : Fin 1,
@@ -1413,9 +1416,10 @@ private lemma exists_interchange_logSobolev_witness_of_eq_three {n : ℕ}
   have hf_log : Integrable (fun σ ↦ f σ * Real.log (f σ)) (uniformMeasure (Fin 3)) :=
     integrable_uniformMeasure _
   have hent_pos : 0 < (uniformMeasure (Fin 3)).entropy f := by
-    have hnn := Measure.entropy_nonneg (ae_of_all _ fun σ ↦ (hf σ).le) hf_int hf_log
+    have hnn := Measure.entropy_nonneg (uniformMeasure (Fin 3)) (ae_of_all _ fun σ ↦ (hf σ).le)
+      hf_int hf_log
     refine lt_of_le_of_ne hnn fun h0 ↦ hnot ?_
-    exact (Measure.entropy_eq_zero_iff_ae_eq_integral (ae_of_all _ fun σ ↦ (hf σ).le)
+    exact (Measure.entropy_eq_zero_iff (uniformMeasure (Fin 3)) (ae_of_all _ fun σ ↦ (hf σ).le)
       hf_int hf_log).mp h0.symm
   have hmls := inv_sub_one_mul_entropy_le_interchangeDirichletForm (n := 3) (by omega) f hf
   have hdir_pos : 0 < interchangeDirichletForm f (fun σ ↦ Real.log (f σ)) :=

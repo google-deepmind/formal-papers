@@ -42,6 +42,11 @@ lemma and Dudley's dyadic chaining.
   `ProbabilityTheory.exists_anchoredBox_symmDiff_fail_without_trace_eq`,
   `ProbabilityTheory.exists_anchoredBox_symmDiff_coord_fail_without_lower`: concrete positive,
   sharpness, and hypothesis-necessity witnesses.
+
+## References
+
+* Josef Dick, *Optimal Polynomial Tractability Exponents for the Inverse Star Discrepancy*,
+  arXiv:2607.23571 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ theorem hasVCDimLe_anchoredBoxes (d : ℕ) : HasVCDimLe (anchoredBoxes d) d := b
   have hMcard : M.card ≤ d :=
     Finset.card_image_le.trans (by simp)
   have hdiff : (S \ M).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hSM : S ⊆ M := Finset.sdiff_eq_empty_iff_subset.mp hemp
     have hle := (Finset.card_le_card hSM).trans hMcard
@@ -386,7 +391,7 @@ end SymmDiffStability
 section DimensionOptimalDiscrepancy
 
 private noncomputable def anchoredBoxRatClass (d : ℕ) : Set ((Fin d → ℝ) → ℝ) :=
-  range fun q : RatUnitBoxPt d ↦ (anchoredBox (ratVecCast q.1)).indicator (1 : (Fin d → ℝ) → ℝ)
+  range fun q : RatUnitBoxPt d ↦ (anchoredBox (ratVecCast q.val)).indicator (1 : (Fin d → ℝ) → ℝ)
 
 private lemma countable_anchoredBoxRatClass (d : ℕ) : (anchoredBoxRatClass d).Countable :=
   countable_range _
@@ -394,12 +399,12 @@ private lemma countable_anchoredBoxRatClass (d : ℕ) : (anchoredBoxRatClass d).
 private lemma measurable_of_mem_anchoredBoxRatClass {d : ℕ} {f : (Fin d → ℝ) → ℝ}
     (hf : f ∈ anchoredBoxRatClass d) : Measurable f := by
   obtain ⟨q, rfl⟩ := hf
-  exact measurable_const.indicator (measurableSet_anchoredBox (ratVecCast q.1))
+  exact measurable_const.indicator (measurableSet_anchoredBox (ratVecCast q.val))
 
 private lemma abs_le_one_of_mem_anchoredBoxRatClass {d : ℕ} {f : (Fin d → ℝ) → ℝ}
     (hf : f ∈ anchoredBoxRatClass d) (z : Fin d → ℝ) : |f z| ≤ 1 := by
   obtain ⟨q, rfl⟩ := hf
-  by_cases hz : z ∈ anchoredBox (ratVecCast q.1) <;> simp [hz]
+  by_cases hz : z ∈ anchoredBox (ratVecCast q.val) <;> simp [hz]
 
 private lemma card_mul_empiricalSupDiscrepancy_anchoredBoxRatClass {d N : ℕ}
     (P : Fin N → Fin d → ℝ) :
@@ -409,13 +414,13 @@ private lemma card_mul_empiricalSupDiscrepancy_anchoredBoxRatClass {d N : ℕ}
   · simp [linfStarDiscrepancy_eq_iSup_rat, localDiscrepancy_def, pointCount_def]
   have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN_pos.ne'
   have hterm : ∀ q : RatUnitBoxPt d,
-      let f := (anchoredBox (ratVecCast q.1)).indicator (1 : (Fin d → ℝ) → ℝ)
+      let f := (anchoredBox (ratVecCast q.val)).indicator (1 : (Fin d → ℝ) → ℝ)
       (N : ℝ) * |empiricalExpectation P f - ∫ z, f z ∂uniformCubeMeasure d| =
-        |localDiscrepancy P (axisBox 0 (ratVecCast q.1))| := fun q ↦ by
+        |localDiscrepancy P (axisBox 0 (ratVecCast q.val))| := fun q ↦ by
     intro f
-    have hint : ∫ z, f z ∂uniformCubeMeasure d = volume.real (axisBox 0 (ratVecCast q.1)) := by
+    have hint : ∫ z, f z ∂uniformCubeMeasure d = volume.real (axisBox 0 (ratVecCast q.val)) := by
       dsimp only [f]
-      rw [anchoredBox_def, integral_indicator_one (measurableSet_axisBox 0 (ratVecCast q.1)),
+      rw [anchoredBox_def, integral_indicator_one (measurableSet_axisBox 0 (ratVecCast q.val)),
         uniformCubeMeasure_real_axisBox_zero (ratVecCast_mem_Icc q),
         volume_real_axisBox_zero fun i ↦ (ratVecCast_mem_Icc q).1 i]
     rw [← abs_of_nonneg (Nat.cast_nonneg (α := ℝ) N), ← abs_mul]
@@ -426,10 +431,10 @@ private lemma card_mul_empiricalSupDiscrepancy_anchoredBoxRatClass {d N : ℕ}
       anchoredBox_def]
   rw [empiricalSupDiscrepancy_def, sSup_image', linfStarDiscrepancy_eq_iSup_rat]
   have hb : BddAbove (range fun q : RatUnitBoxPt d ↦
-      |localDiscrepancy P (axisBox 0 (ratVecCast q.1))|) := ⟨linfStarDiscrepancy P, by
+      |localDiscrepancy P (axisBox 0 (ratVecCast q.val))|) := ⟨linfStarDiscrepancy P, by
     rintro _ ⟨q, rfl⟩; exact abs_localDiscrepancy_le_linfStarDiscrepancy P (ratVecCast_mem_Icc q)⟩
   have hb_emp : BddAbove (range fun f : anchoredBoxRatClass d ↦
-      |empiricalExpectation P f.1 - ∫ z, f.1 z ∂uniformCubeMeasure d|) := ⟨2, by
+      |empiricalExpectation P f.val - ∫ z, f.val z ∂uniformCubeMeasure d|) := ⟨2, by
     rintro _ ⟨⟨f, hf⟩, rfl⟩
     have hf_int : Integrable f (uniformCubeMeasure d) := Integrable.of_bound
       (measurable_of_mem_anchoredBoxRatClass hf).aestronglyMeasurable 1 (ae_of_all _ fun z ↦ by
@@ -472,8 +477,8 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
     (P : Fin N → Fin d → ℝ) (F : Finset (RatUnitBoxPt d)) {S : Set (EmpiricalL2 P)}
     (h0S : (0 : EmpiricalL2 P) ∈ S)
     (hS_sub : S ⊆ insert (0 : EmpiricalL2 P) ((fun q : RatUnitBoxPt d ↦
-      toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1)) '' (F : Set _)))
-    (hF_sub : ∀ q ∈ F, toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1) ∈ S)
+      toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1)) '' (F : Set _)))
+    (hF_sub : ∀ q ∈ F, toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1) ∈ S)
     (k : ℕ) :
     0 < ((Metric.coveringNumber (Real.toNNReal ((1 : ℝ) / 2 ^ k)) S).toNat : ℝ) ∧
       ((Metric.coveringNumber (Real.toNNReal ((1 : ℝ) / 2 ^ k)) S).toNat : ℝ) ≤
@@ -482,13 +487,13 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
   let s : ℝ := (N : ℝ) / (2 * (4 : ℝ) ^ k)
   have hs_pos : 0 < s := by positivity
   let N_set : F → Finset (Fin N) := fun q ↦
-    Finset.univ.filter fun j : Fin N ↦ P j ∈ anchoredBox (ratVecCast q.1.1)
+    Finset.univ.filter fun j : Fin N ↦ P j ∈ anchoredBox (ratVecCast q.val.val)
   have hN_sub : ∀ q : F, N_set q ⊆ (Finset.univ : Finset (Fin N)) := fun _ ↦ Finset.subset_univ _
   have h_trace_sub : Finset.univ.image N_set ⊆ tupleTrace (anchoredBoxes d) P := by
     intro A hA
     obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hA
-    refine mem_tupleTrace_iff.mpr ⟨anchoredBox (ratVecCast q.1.1),
-      ⟨ratVecCast q.1.1, mem_closedUnitCube_iff_le.mpr (ratVecCast_mem_Icc q.1), rfl⟩,
+    refine mem_tupleTrace_iff.mpr ⟨anchoredBox (ratVecCast q.val.val),
+      ⟨ratVecCast q.val.val, mem_closedUnitCube_iff_le.mpr (ratVecCast_mem_Icc q.val), rfl⟩,
       fun j ↦ by simp [N_set]⟩
   have hN_vc : (Finset.univ.image N_set).vcDim ≤ d :=
     (Finset.vcDim_mono h_trace_sub).trans (vcDim_tupleTrace_anchoredBoxes_le d P)
@@ -513,10 +518,10 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
     rw [h_scale] at hm_le
     exact hm_le.trans (max_le hM_ge_one le_rfl)
   have hdist_same_part : ∀ u v : F, part u = part v →
-      empiricalL2Dist P ((anchoredBox (ratVecCast u.1.1)).indicator 1)
-        ((anchoredBox (ratVecCast v.1.1)).indicator 1) ≤ (1 : ℝ) / 2 ^ k := fun u v huv ↦ by
-    let fu : (Fin d → ℝ) → ℝ := (anchoredBox (ratVecCast u.1.1)).indicator 1
-    let fv : (Fin d → ℝ) → ℝ := (anchoredBox (ratVecCast v.1.1)).indicator 1
+      empiricalL2Dist P ((anchoredBox (ratVecCast u.val.val)).indicator 1)
+        ((anchoredBox (ratVecCast v.val.val)).indicator 1) ≤ (1 : ℝ) / 2 ^ k := fun u v huv ↦ by
+    let fu : (Fin d → ℝ) → ℝ := (anchoredBox (ratVecCast u.val.val)).indicator 1
+    let fv : (Fin d → ℝ) → ℝ := (anchoredBox (ratVecCast v.val.val)).indicator 1
     let sd : Finset (Fin N) := symmDiff (N_set u) (N_set v)
     have hsum_le : ∑ j : Fin N, (fu (P j) - fv (P j)) ^ 2 ≤ (sd.card : ℝ) := by
       rw [← (by simp : ∑ j : Fin N, (if j ∈ sd then (1 : ℝ) else 0) = (sd.card : ℝ))]
@@ -527,15 +532,16 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
               B.indicator (1 : (Fin d → ℝ) → ℝ) (P j) ≤ 1 := fun B ↦ by
           by_cases hB : P j ∈ B <;> simp [hB]
         simp only [hjsd, ↓reduceIte]
-        nlinarith [h01 (anchoredBox (ratVecCast u.1.1)), h01 (anchoredBox (ratVecCast v.1.1))]
-      · have heq_mem : P j ∈ anchoredBox (ratVecCast u.1.1) ↔
-            P j ∈ anchoredBox (ratVecCast v.1.1) := by
+        nlinarith [h01 (anchoredBox (ratVecCast u.val.val)), h01 (anchoredBox
+            (ratVecCast v.val.val))]
+      · have heq_mem : P j ∈ anchoredBox (ratVecCast u.val.val) ↔
+            P j ∈ anchoredBox (ratVecCast v.val.val) := by
           have hjnot := hjsd
           simp only [sd, Finset.mem_symmDiff, N_set, Finset.mem_filter, Finset.mem_univ,
             true_and] at hjnot
           tauto
         simp only [hjsd, ↓reduceIte, fu, fv]
-        by_cases hju : P j ∈ anchoredBox (ratVecCast u.1.1)
+        by_cases hju : P j ∈ anchoredBox (ratVecCast u.val.val)
         · have hjv := heq_mem.mp hju; simp [hju, hjv]
         · have hjv := mt heq_mem.mpr hju; simp [hju, hjv]
     have hsd_le : (sd.card : ℝ) ≤ (N : ℝ) / (4 : ℝ) ^ k :=
@@ -550,7 +556,7 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
   let active : Finset (Fin m) := Finset.univ.image part
   let partRep : Fin m → (Fin d → ℝ) → ℝ := fun c ↦
     if h : ∃ q : F, part q = c then
-      (anchoredBox (ratVecCast (Classical.choose h).1.1)).indicator 1
+      (anchoredBox (ratVecCast (Classical.choose h).val.val)).indicator 1
     else 0
   let C : Finset (EmpiricalL2 P) :=
     insert 0 (active.image fun c ↦ toEmpiricalL2 P (partRep c))
@@ -563,7 +569,7 @@ private lemma empiricalL2_coveringNumber_anchoredBox_le {d N : ℕ} (hN : 1 ≤ 
       have hex : ∃ q' : F, part q' = part q := ⟨q, rfl⟩
       dsimp only [partRep]
       rw [dite_eq_left hex]
-      exact hF_sub (Classical.choose hex).1 (Classical.choose hex).2
+      exact hF_sub (Classical.choose hex).val (Classical.choose hex).property
   have hCcov : Metric.IsCover (Real.toNNReal ((1 : ℝ) / 2 ^ k)) S (C : Set (EmpiricalL2 P)) := by
     rw [Metric.isCover_iff_subset_iUnion_closedBall]
     intro u hu
@@ -600,8 +606,8 @@ private lemma empiricalL2_covering_anchoredBox_finset_le {d N : ℕ} (hd : 1 ≤
     (P : Fin N → Fin d → ℝ) (F : Finset (RatUnitBoxPt d)) {S : Set (EmpiricalL2 P)}
     (h0S : (0 : EmpiricalL2 P) ∈ S)
     (hS_sub : S ⊆ insert (0 : EmpiricalL2 P) ((fun q : RatUnitBoxPt d ↦
-      toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1)) '' (F : Set _)))
-    (hF_sub : ∀ q ∈ F, toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1) ∈ S)
+      toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1)) '' (F : Set _)))
+    (hF_sub : ∀ q ∈ F, toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1) ∈ S)
     (k : ℕ) (hk : 1 ≤ k) :
     √(Real.log (2 * ((Metric.coveringNumber (Real.toNNReal ((1 : ℝ) / 2 ^ k)) S).toNat : ℝ))) ≤
       √(2 * Real.log (4 * Real.exp 1) + 1) * √(d : ℝ) +
@@ -672,27 +678,27 @@ private lemma absEmpiricalRademacherComplexity_anchoredBoxRatClass_le {d N : ℕ
   let B₀ : ℝ := √(2 * Real.log (4 * Real.exp 1) + 1) + 2 * √(2 * Real.log 2)
   let B : ℝ := B₀ * √(d : ℝ)
   let indQ : RatUnitBoxPt d → Fin N → ℝ := fun q j ↦
-    (anchoredBox (ratVecCast q.1)).indicator (1 : (Fin d → ℝ) → ℝ) (P j)
+    (anchoredBox (ratVecCast q.val)).indicator (1 : (Fin d → ℝ) → ℝ) (P j)
   let pickQ : (Fin N → ℝ) → RatUnitBoxPt d := fun v ↦
     if h : ∃ q : RatUnitBoxPt d, indQ q = v then Classical.choose h else default
   let FP : Finset (RatUnitBoxPt d) := ((Fintype.piFinset fun _ : Fin N ↦
     ({0, 1} : Finset ℝ)).filter fun v ↦ ∃ q : RatUnitBoxPt d, indQ q = v).image pickQ
   let ℱP : Finset ((Fin d → ℝ) → ℝ) :=
-    insert 0 (FP.image fun q ↦ (anchoredBox (ratVecCast q.1)).indicator (1 : (Fin d → ℝ) → ℝ))
+    insert 0 (FP.image fun q ↦ (anchoredBox (ratVecCast q.val)).indicator (1 : (Fin d → ℝ) → ℝ))
   have h0 : (0 : (Fin d → ℝ) → ℝ) ∈ ℱP := Finset.mem_insert_self 0 _
   have hle_FP : absEmpiricalRademacherComplexity (anchoredBoxRatClass d) P ≤
       absEmpiricalRademacherComplexity (ℱP : Set ((Fin d → ℝ) → ℝ)) P := by
     rw [absEmpiricalRademacherComplexity_def, absEmpiricalRademacherComplexity_def]
     refine Finset.expect_le_expect fun ε _ ↦ ?_
     rw [← Finset.sup'_eq_csSup_image ℱP ⟨0, h0⟩]
-    refine csSup_le ⟨_, ⟨(anchoredBox (ratVecCast (default : RatUnitBoxPt d).1)).indicator 1,
+    refine csSup_le ⟨_, ⟨(anchoredBox (ratVecCast (default : RatUnitBoxPt d).val)).indicator 1,
       ⟨default, rfl⟩, rfl⟩⟩ ?_
     rintro _ ⟨_, ⟨q, rfl⟩, rfl⟩
     have hv_bin : indQ q ∈ Fintype.piFinset fun _ : Fin N ↦ ({0, 1} : Finset ℝ) :=
       Fintype.mem_piFinset.mpr fun j ↦ by
-        dsimp only [indQ]; by_cases hj : P j ∈ anchoredBox (ratVecCast q.1) <;> simp [hj]
+        dsimp only [indQ]; by_cases hj : P j ∈ anchoredBox (ratVecCast q.val) <;> simp [hj]
     have hex : ∃ q' : RatUnitBoxPt d, indQ q' = indQ q := ⟨q, rfl⟩
-    have hf'_ℱP : (anchoredBox (ratVecCast (pickQ (indQ q)).1)).indicator 1 ∈ ℱP :=
+    have hf'_ℱP : (anchoredBox (ratVecCast (pickQ (indQ q)).val)).indicator 1 ∈ ℱP :=
       Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨pickQ (indQ q),
         Finset.mem_image_of_mem pickQ (Finset.mem_filter.mpr ⟨hv_bin, hex⟩), rfl⟩)
     have hv_eq : ∀ j : Fin N, indQ (pickQ (indQ q)) j = indQ q j := fun j ↦ by
@@ -705,7 +711,7 @@ private lemma absEmpiricalRademacherComplexity_anchoredBoxRatClass_le {d N : ℕ
       rcases Finset.mem_insert.mp hh with rfl | hh'
       · exact ⟨le_rfl, zero_le_one⟩
       · obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hh'
-        by_cases hz : z ∈ anchoredBox (ratVecCast q.1) <;> simp [hz]
+        by_cases hz : z ∈ anchoredBox (ratVecCast q.val) <;> simp [hz]
     rw [← sq_le_sq₀ (empiricalL2Dist_nonneg _ _ _) zero_le_one, empiricalL2Dist_sq, one_pow]
     exact (empiricalExpectation_mono (g := fun _ ↦ (1 : ℝ)) fun j ↦
       by nlinarith [h01 f hf (P j), h01 g hg (P j)]).trans_eq (empiricalExpectation_const P 1)
@@ -715,14 +721,14 @@ private lemma absEmpiricalRademacherComplexity_anchoredBoxRatClass_le {d N : ℕ
   have h0S : (0 : EmpiricalL2 P) ∈ S := Finset.mem_map.mpr ⟨0, h0, rfl⟩
   have hS : S.Nonempty := ⟨0, h0S⟩
   have hS_sub : (S : Set (EmpiricalL2 P)) ⊆ insert (0 : EmpiricalL2 P) ((fun q : RatUnitBoxPt d ↦
-      toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1)) '' (FP : Set _)) := by
+      toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1)) '' (FP : Set _)) := by
     rintro _ hu
     obtain ⟨f, hf, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hu)
     rcases Finset.mem_insert.mp hf with rfl | hf'
     · exact mem_insert 0 _
     · obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hf'; exact mem_insert_of_mem _ ⟨q, hq, rfl⟩
   have hFP_sub : ∀ q ∈ FP,
-      toEmpiricalL2 P ((anchoredBox (ratVecCast q.1)).indicator 1) ∈ (S : Set (EmpiricalL2 P)) :=
+      toEmpiricalL2 P ((anchoredBox (ratVecCast q.val)).indicator 1) ∈ (S : Set (EmpiricalL2 P)) :=
     fun q hq ↦ Finset.mem_coe.mpr (Finset.mem_map.mpr
       ⟨_, Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨q, hq, rfl⟩), rfl⟩)
   have hstep : ∀ K : ℕ, ∫ ω, S.sup' hS (fun u ↦ |Z u ω - Z 0 ω|)
@@ -790,11 +796,11 @@ private lemma absEmpiricalRademacherComplexity_anchoredBoxRatClass_le {d N : ℕ
 private lemma linfStarDiscrepancy_dim_zero {N : ℕ} (P : Fin N → Fin 0 → ℝ) :
     linfStarDiscrepancy P = 0 := by
   rw [linfStarDiscrepancy_eq_iSup_rat]
-  have hzero : ∀ q : RatUnitBoxPt 0, |localDiscrepancy P (axisBox 0 (ratVecCast q.1))| = 0 := by
+  have hzero : ∀ q : RatUnitBoxPt 0, |localDiscrepancy P (axisBox 0 (ratVecCast q.val))| = 0 := by
     intro q
-    have huniv : axisBox (0 : Fin 0 → ℝ) (ratVecCast q.1) = Set.univ := by
+    have huniv : axisBox (0 : Fin 0 → ℝ) (ratVecCast q.val) = Set.univ := by
       ext z; simp [mem_axisBox]
-    have hvol : volume.real (axisBox (0 : Fin 0 → ℝ) (ratVecCast q.1)) = 1 := by
+    have hvol : volume.real (axisBox (0 : Fin 0 → ℝ) (ratVecCast q.val)) = 1 := by
       rw [volume_real_axisBox_zero fun i ↦ Fin.elim0 i, Fintype.prod_empty]
     rw [localDiscrepancy_def, hvol, huniv, pointCount_univ, mul_one, sub_self, abs_zero]
   simp_rw [hzero]

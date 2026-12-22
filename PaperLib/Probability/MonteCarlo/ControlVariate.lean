@@ -4,7 +4,11 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 public import PaperLib.Statistics.Nonparametric.HigherMoments
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Affine Estimator Mixing and Control Variate Variance Reduction
@@ -86,6 +90,12 @@ All declarations in this module hold under standard Lean axioms.
 - `ProbabilityTheory.exists_extrapolated_optimalSampleMixWeight_strict_reduction`,
   `ProbabilityTheory.exists_extrapolated_optimalMixWeight_strict_reduction`,
   `ProbabilityTheory.exists_nonunique_affineMix_minimizer_of_variance_sub_eq_zero`.
+
+## References
+
+* Nanshan Jia, Ramesh Johari, Nian Si, Zeyu Zheng, *Experimentation for Different Scheduling
+  Policies on Queues: Mixed Differences-in-Q Estimators Based on Little's Law*, arXiv:2605.29641
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -723,8 +733,8 @@ theorem variance_uniformOn_univ_eq_sampleVariance (x : κ → ℝ) :
   rcases isEmpty_or_nonempty κ with hκ | hκ
   · have hempty : (Set.univ : Set κ) = ∅ := Set.univ_eq_empty_iff.mpr hκ
     simp [hempty]
-  · have hae : AEMeasurable x (uniformOn (Set.univ : Set κ)) := by
-      simpa using Finset.aemeasurable_uniformOn_finset (Finset.univ : Finset κ) x
+  · have hae : AEMeasurable x (uniformOn (Set.univ : Set κ)) :=
+      Set.aemeasurable_uniformOn (Set.univ : Set κ) x
     rw [variance_eq_integral hae, integral_uniformOn_univ_eq_sampleMean x,
       TauCeti.Probability.integral_uniformOn_univ, smul_eq_mul, sampleVariance_def,
       sampleCentralMoment_def, div_eq_inv_mul]

@@ -36,7 +36,7 @@ private lemma two_le_card_nbrs_in_critical {G : SimpleGraph V} [DecidableRel G.A
   set N := G.neighborFinset v ∩ K.erase v
   by_contra hlt
   have hle1 : N.card ≤ 1 := by omega
-  let liftK : Finset V → Finset ↥(K : Set V) := fun T ↦ Finset.univ.filter fun r ↦ r.1 ∈ T
+  let liftK : Finset V → Finset ↥(K : Set V) := fun T ↦ Finset.univ.filter fun r ↦ r.val ∈ T
   have hv_in : (⟨v, hvK⟩ : ↥(K : Set V)) ∈ liftK {v} := by simp [liftK]
   have hL_ne : (liftK {v}).Nonempty := ⟨⟨v, hvK⟩, hv_in⟩
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with h0 | h1
@@ -53,14 +53,14 @@ private lemma two_le_card_nbrs_in_critical {G : SimpleGraph V} [DecidableRel G.A
       exact hrR.1 hrL
     · ext r; simp only [liftK, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_singleton, Finset.mem_erase, iff_true]
-      by_cases hrv : r.1 = v
+      by_cases hrv : r.val = v
       · exact Or.inl hrv
-      · exact Or.inr ⟨hrv, Finset.mem_coe.mp r.2⟩
+      · exact Or.inr ⟨hrv, Finset.mem_coe.mp r.property⟩
     · intro r hrL t htR hadj
       simp only [liftK, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] at hrL
       simp only [liftK, Finset.mem_filter, Finset.mem_univ, true_and] at htR
-      have hmem : t.1 ∈ N := Finset.mem_inter.mpr
-        ⟨(G.mem_neighborFinset v t.1).mpr (hrL ▸ hadj), htR⟩
+      have hmem : t.val ∈ N := Finset.mem_inter.mpr
+        ⟨(G.mem_neighborFinset v t.val).mpr (hrL ▸ hadj), htR⟩
       rw [hNemp] at hmem; exact Finset.notMem_empty _ hmem
   · obtain ⟨c, hc⟩ := Finset.card_eq_one.mp h1
     have hcN : c ∈ N := hc.symm ▸ Finset.mem_singleton_self c
@@ -84,16 +84,16 @@ private lemma two_le_card_nbrs_in_critical {G : SimpleGraph V} [DecidableRel G.A
       exact hrR.2.1 hrL
     · ext r; simp only [liftK, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_singleton, Finset.mem_erase, iff_true]
-      by_cases hrc : r.1 = c
+      by_cases hrc : r.val = c
       · exact Or.inr (Subtype.ext hrc)
-      · by_cases hrv : r.1 = v
+      · by_cases hrv : r.val = v
         · exact Or.inl (Or.inl hrv)
-        · exact Or.inl (Or.inr ⟨hrc, hrv, Finset.mem_coe.mp r.2⟩)
+        · exact Or.inl (Or.inr ⟨hrc, hrv, Finset.mem_coe.mp r.property⟩)
     · intro r hrL t htR hadj
       simp only [liftK, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] at hrL
       simp only [liftK, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase] at htR
-      have hmem : t.1 ∈ ({c} : Finset V) := hc ▸ Finset.mem_inter.mpr
-        ⟨(G.mem_neighborFinset v t.1).mpr (hrL ▸ hadj), Finset.mem_erase.mpr htR.2⟩
+      have hmem : t.val ∈ ({c} : Finset V) := hc ▸ Finset.mem_inter.mpr
+        ⟨(G.mem_neighborFinset v t.val).mpr (hrL ▸ hadj), Finset.mem_erase.mpr htR.2⟩
       exact htR.1 (Finset.mem_singleton.mp hmem)
 
 /-- Removing a vertex of internal degree $2$ from a critical set of size $\ge 3$ yields a
@@ -154,11 +154,11 @@ between `L` and `R`, then the endpoint lies in `L`. -/
 private lemma walk_mem_left_of_no_cross {G : SimpleGraph V} {S L R : Finset V}
     (hpart : ∀ u ∈ S, u ∈ L ∨ u ∈ R) (hdisj : Disjoint L R)
     (hno : ∀ a ∈ L, ∀ b ∈ R, ¬ G.Adj a b) :
-    ∀ {r t : ↥(S : Set V)}, (G.induce (S : Set V)).Walk r t → r.1 ∈ L → t.1 ∈ L
+    ∀ {r t : ↥(S : Set V)}, (G.induce (S : Set V)).Walk r t → r.val ∈ L → t.val ∈ L
   | _, _, .nil, hr => hr
   | r, _, @SimpleGraph.Walk.cons _ _ _ b _ hrb w, hr =>
-    have hbL : b.1 ∈ L := (hpart b.1 (Finset.mem_coe.mp b.2)).resolve_right fun hbR ↦
-      hno r.1 hr b.1 hbR hrb
+    have hbL : b.val ∈ L := (hpart b.val (Finset.mem_coe.mp b.property)).resolve_right fun hbR ↦
+      hno r.val hr b.val hbR hrb
     walk_mem_left_of_no_cross hpart hdisj hno w hbL
 
 /-- Helper: if two of three critical petals `(X₁, X₂, X₃)` around a degree-$3$ vertex `v`

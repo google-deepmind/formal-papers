@@ -54,6 +54,12 @@ polynomials and their first two derivatives:
   `NumericalAnalysis.simHornerDeriv1_eq_eval_derivative`,
   `NumericalAnalysis.simHornerDeriv2_eq_eval_derivative2`,
   `NumericalAnalysis.halleyPolyStep_eq_simHorner`.
+
+## References
+
+* José Eduardo Carvajal-Rubio, Juan Diego Sánchez-Torres, Michael Defoort, Mohamed Djemai,
+  Alexander G. Loukianov, *On the Efficient Implementation of an Implicit Discrete-Time
+  Differentiator*, arXiv:2105.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

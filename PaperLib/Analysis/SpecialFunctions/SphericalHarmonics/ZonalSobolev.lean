@@ -28,6 +28,11 @@ $\mathbb{S}^2$ with spectral weights $(\ell + 1)^{-(s + 2)}$ ($0 < s \le 1$).
   `SphericalHarmonic.zonal_rkhs_lower_bound`,
   `SphericalHarmonic.zonal_rkhs_single_point_series_pos`,
   `SphericalHarmonic.zonal_rkhs_lower_bound_single_point`.
+
+## References
+
+* Xiaohong Lan, Yimin Xiao, *Strong Local Nondeterminism of Spherical Fractional Brownian
+  Motion*, arXiv:1707.05021 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

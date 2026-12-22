@@ -9,7 +9,12 @@ public import TauCeti.AlgebraicGeometry.Curves.Category
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.AffineHypersurface
 import Mathlib.Algebra.Order.Ring.Cone
 import Mathlib.Algebra.Polynomial.Bivariate
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 
 /-!
 # Pseudo-Algebraically Closed (PAC) Fields
@@ -44,6 +49,11 @@ set of $L$-rational points $X(L)$ is nonempty and Zariski dense in $X$.
   `AlgebraicGeometry.not_isPACField_real`, `AlgebraicGeometry.not_isPACField_rat`: every
   algebraically closed field is $\mathrm{PAC}$, every $\mathrm{PAC}$ field is infinite, and no
   strictly linearly ordered field (in particular $\mathbb{R}$ or $\mathbb{Q}$) is $\mathrm{PAC}$.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +79,7 @@ theorem isPACField_def (L : Type u) [Field L] :
     IsPACField L ↔ ∀ (X : Scheme.{u}) [X.Over (Spec (.of L))]
       [X.IsGeometricallyIntegralVarietyOver L],
       Nonempty ((X ↘ Spec (.of L)).RationalPoint L) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.nonempty_rationalPoint, fun h ↦ ⟨h⟩⟩
 
 @[simp, grind =]
 theorem isPACField_iff {L : Type u} [Field L] :
@@ -131,7 +141,7 @@ theorem IsPACField.exists_rationalPoint_mem_opens {K L : Type u} [Field K] [Fiel
       (IsLocalRing.closedPoint L) = (u : X) :=
     (congrArg (fun f : Spec (.of L) ⟶ X ↦ f (IsLocalRing.closedPoint L))
       (Scheme.Hom.RationalPoint.map_hom _ q)).trans (U.ι_apply u)
-  exact h ▸ u.2
+  exact h ▸ u.property
 
 /-- Over a `PAC` extension field `L / K`, the topological images of `L`-rational points are
 Zariski dense in every geometrically integral variety `X` over `K`. -/
@@ -162,8 +172,8 @@ theorem IsPACField.exists_aeval_eq_zero_of_isAbsolutelyIrreducible {K L : Type u
   obtain ⟨p⟩ := IsPACField.nonempty_rationalPoint_of_algebra (K := K) (L := L)
     (affineHypersurface f')
   let y := affineHypersurface.rationalPointEquiv f' L p
-  refine ⟨y.1 ∘ eσ, ?_⟩
-  have hy := y.2
+  refine ⟨y.val ∘ eσ, ?_⟩
+  have hy := y.property
   simpa [f', MvPolynomial.aeval_rename] using hy
 
 /-- Over a `PAC` field `L`, every absolutely irreducible polynomial `f` in finitely many variables

@@ -36,6 +36,8 @@ and projective curvature tensors, and `3`-dimensional Minkowski witnesses.
 - L. Tamássy and T. Q. Binh, *Colloq. Math. Soc. János Bolyai* **50** (1989), 663–670.
 - Y. J. Suh, J.-H. Kwon, and Y. S. Pyo, *J. Korean Math. Soc.* **40** (2003), 129–167;
   C. A. Mantica and Y. J. Suh, *Int. J. Geom. Methods Mod. Phys.* **11** (2014), 1450056.
+* Absos Ali Shaikh, Faizuddin Ahmed, Biswa Ranjan Datta, *Geometrical Properties of a Point-like
+  Global Monopole Spacetime*, arXiv:2301.04897 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -954,7 +956,7 @@ theorem IsMetricCompatible.derivFourTensor_kulkarniNomizu_self_eq_zero
     cov.derivFourTensor (fun y ↦ kulkarniNomizu (g y).toBilinForm (g y).toBilinForm) x d = 0 := by
   have hg : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄,
       MDiffAt (T% σ) x → MDiffAt (T% τ) x → MDiffAt (fun y ↦ g y (σ y) (τ y)) x :=
-    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply h₁ h₂
+    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply (by simp) h₁ h₂
   rw [cov.derivFourTensor_kulkarniNomizu hg hg d, hcov.derivBilinForm_toBilinForm_eq_zero x d]; simp
 end MetricBilin
 
@@ -1066,7 +1068,7 @@ theorem IsMetricCompatible.derivFourTensor_weylTensor
     fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_schoutenTensor_apply cov h₁ h₂
   have hg : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄,
       MDiffAt (T% σ) x → MDiffAt (T% τ) x → MDiffAt (fun y ↦ g y (σ y) (τ y)) x :=
-    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply h₁ h₂
+    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply (by simp) h₁ h₂
   rw [show g.weylTensor cov =
       fun y ↦ g.riemannTensor cov y - kulkarniNomizu (g.schoutenTensor cov y) (g y).toBilinForm
       from funext (g.weylTensor_def cov),
@@ -1116,7 +1118,7 @@ theorem IsMetricCompatible.derivFourTensor_concircularTensor
   have hf : MDiffAt (fun y ↦ g.scalarCurvature cov y * c) x := hS.mul mdifferentiableAt_const
   have hg : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x :=
-    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply h₁ h₂
+    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply (by simp) h₁ h₂
   have hgK := CovariantDerivative.mdifferentiableAt_kulkarniNomizu_apply hg hg
   rw [show g.concircularTensor cov = fun y ↦ g.riemannTensor cov y -
       (g.scalarCurvature cov y * c) • kulkarniNomizu (g y).toBilinForm (g y).toBilinForm from
@@ -1171,7 +1173,7 @@ theorem IsMetricCompatible.derivFourTensor_conharmonicTensor
     fun _ _ h₁ h₂ ↦ cov.mdifferentiableAt_ricciTensor_apply h₁ h₂
   have hg : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x :=
-    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply h₁ h₂
+    fun _ _ h₁ h₂ ↦ g.mdifferentiableAt_apply (by simp) h₁ h₂
   have hKR := CovariantDerivative.mdifferentiableAt_kulkarniNomizu_apply hRic hg
   rw [show g.conharmonicTensor cov =
       fun y ↦ g.riemannTensor cov y - c • kulkarniNomizu (cov.ricciTensor y) (g y).toBilinForm
@@ -1229,7 +1231,8 @@ theorem IsMetricCompatible.derivFourTensor_projectiveTensor_apply
   have hmZ := hZ.mdifferentiableAt (by simp) (x := x)
   have hR₁ := cov.mdifferentiableAt_ricciTensor_apply hmV hmW
   have hR₂ := cov.mdifferentiableAt_ricciTensor_apply hmU hmW
-  have hg₁ := g.mdifferentiableAt_apply hmU hmZ; have hg₂ := g.mdifferentiableAt_apply hmV hmZ
+  have hg₁ := g.mdifferentiableAt_apply (by simp) hmU hmZ
+  have hg₂ := g.mdifferentiableAt_apply (by simp) hmV hmZ
   rw [cov.derivFourTensor_apply
       (fun _ _ _ _ h₁ h₂ h₃ h₄ ↦ g.mdifferentiableAt_projectiveTensor_apply cov h₁ h₂ h₃ h₄)
       hmU hmV hmW hmZ d,
@@ -1361,7 +1364,7 @@ private lemma derivFourTensor_smul_kulkarni_minkowskiMetric3
         TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) y⦄,
       MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ (minkowskiMetric3 y).toBilinForm (σ y) (τ y)) x :=
-    fun _ _ h₁ h₂ ↦ minkowskiMetric3.mdifferentiableAt_apply h₁ h₂
+    fun _ _ h₁ h₂ ↦ minkowskiMetric3.mdifferentiableAt_apply (by simp) h₁ h₂
   have hk := CovariantDerivative.mdifferentiableAt_kulkarniNomizu_apply hg hg
   have hzero := IsMetricCompatible.derivFourTensor_kulkarniNomizu_self_eq_zero
     minkowskiMetric3.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible x d

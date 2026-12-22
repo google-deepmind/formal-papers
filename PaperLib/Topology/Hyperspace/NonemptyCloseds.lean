@@ -33,9 +33,14 @@ subspace types `TopologicalSpace.NonemptyCloseds.VietorisSubspace Δ` and
   Vietoris and Chabauty--Fell topologies, with `basicOpen` families, topological basis theorems
   `VietorisSubspace.isTopologicalBasis_basicOpen` and `FellSubspace.isTopologicalBasis_basicOpen`,
   and the Hausdorff homeomorphism `VietorisSubspace.compactsHomeomorphNonemptyCompacts`.
+
+## References
+
+* Javier Casas-de la Rosa, *Variations of star selection principles on Hyperspaces*,
+  arXiv:2301.11534 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set Topology
 
@@ -110,6 +115,7 @@ theorem toCloseds_injective : Injective (toCloseds : NonemptyCloseds X → Close
   fun _ _ h ↦ NonemptyCloseds.ext (congr_arg (SetLike.coe : Closeds X → Set X) h)
 
 /-- Canonical inclusion `NonemptyCloseds X → ChabautyCloseds X`. -/
+@[expose]
 def toChabautyCloseds (A : NonemptyCloseds X) : ChabautyCloseds X := ⟨A.toCloseds⟩
 
 /-- Definitional unfolding of `NonemptyCloseds.toChabautyCloseds`. -/
@@ -148,6 +154,7 @@ theorem coe_top [Nonempty X] : ((⊤ : NonemptyCloseds X) : Set X) = Set.univ :=
 instance instInhabited [Nonempty X] : Inhabited (NonemptyCloseds X) := ⟨⊤⟩
 
 /-- Closed singleton `{x}` in `NonemptyCloseds X` over a $T_1$ space. -/
+@[expose]
 def singleton [T1Space X] (x : X) : NonemptyCloseds X :=
   ⟨{x}, singleton_nonempty x⟩
 
@@ -167,6 +174,7 @@ theorem singleton_injective [T1Space X] : Injective (singleton : X → NonemptyC
   fun _ _ h ↦ Set.singleton_injective (congr_arg SetLike.coe h)
 
 /-- Lift a nonempty finite subset `F ⊆ X` to `NonemptyCloseds X` over a $T_1$ space. -/
+@[expose]
 def ofFinite [T1Space X] {F : Set X} (hF : F.Finite) (hne : F.Nonempty) : NonemptyCloseds X :=
   ⟨⟨F, hF.isClosed⟩, hne⟩
 
@@ -180,6 +188,7 @@ theorem coe_ofFinite [T1Space X] {F : Set X} (hF : F.Finite) (hne : F.Nonempty) 
 
 /-- Lift a nonempty compact subset `K : NonemptyCompacts X` to `NonemptyCloseds X` over a
 Hausdorff space. -/
+@[expose]
 def ofNonemptyCompacts [T2Space X] (K : NonemptyCompacts X) : NonemptyCloseds X :=
   ⟨⟨(K : Set X), K.isCompact.isClosed⟩, K.nonempty⟩
 
@@ -205,6 +214,7 @@ section BasicFamilies
 variable {X : Type*} [TopologicalSpace X] {n : ℕ}
 
 /-- Upper Vietoris family $U^+ = \{A \in \mathrm{CL}(X) \mid A \subseteq U\}$. -/
+@[expose]
 def upper (U : Set X) : Set (NonemptyCloseds X) :=
   SetLike.coe ⁻¹' Set.vietorisUpper U
 
@@ -218,6 +228,7 @@ theorem mem_upper_iff {U : Set X} {A : NonemptyCloseds X} :
 
 /-- Lower (hit) Vietoris family $U^- = \{A \in \mathrm{CL}(X) \mid (A \cap U).\mathrm{Nonempty}\}$.
 -/
+@[expose]
 def lower (U : Set X) : Set (NonemptyCloseds X) :=
   SetLike.coe ⁻¹' Set.vietorisLower U
 
@@ -231,6 +242,7 @@ theorem mem_lower_iff {U : Set X} {A : NonemptyCloseds X} :
 
 /-- Basic Vietoris family $\langle V_1, \dots, V_n \rangle = (\bigcup_i V_i)^+ \cap \bigcap_i V_i^-$
 on `NonemptyCloseds X`. -/
+@[expose]
 def vietorisBasic (V : Fin n → Set X) : Set (NonemptyCloseds X) :=
   upper (⋃ i, V i) ∩ ⋂ i, lower (V i)
 
@@ -267,6 +279,7 @@ theorem mem_vietorisBasic_iff_compl {V : Fin n → Set X} {A : NonemptyCloseds X
 
 /-- Basic Fell family $\mathcal{F}(K; V_1, \dots, V_n) = (\bigcap_i V_i^-) \cap (K^c)^+$ on
 `NonemptyCloseds X`. -/
+@[expose]
 def fellBasic (K : Set X) (V : Fin n → Set X) : Set (NonemptyCloseds X) :=
   (⋂ i, lower (V i)) ∩ upper Kᶜ
 
@@ -312,12 +325,14 @@ section Defs
 variable (X : Type*) [TopologicalSpace X]
 
 /-- The compact subfamily $\mathbb{K}(X) = \{A \in \mathrm{CL}(X) \mid A \text{ is compact}\}$. -/
+@[expose]
 def compacts : Set (NonemptyCloseds X) := {A | IsCompact (A : Set X)}
 
 /-- Definitional unfolding of `NonemptyCloseds.compacts`. -/
 theorem compacts_def : compacts X = {A : NonemptyCloseds X | IsCompact (A : Set X)} := rfl
 
 /-- The finite subfamily $\mathbb{F}(X) = \{A \in \mathrm{CL}(X) \mid A \text{ is finite}\}$. -/
+@[expose]
 def finites : Set (NonemptyCloseds X) := {A | (A : Set X).Finite}
 
 /-- Definitional unfolding of `NonemptyCloseds.finites`. -/
@@ -325,6 +340,7 @@ theorem finites_def : finites X = {A : NonemptyCloseds X | (A : Set X).Finite} :
 
 /-- The convergent-sequence subfamily $\mathbb{CS}(X)$ of nonempty closed subsets of the form
 $\{a\} \cup \{x_n : n \in \mathbb{N}\}$ for a sequence $x_n \to a$ in $X$. -/
+@[expose]
 def convSeqs : Set (NonemptyCloseds X) :=
   {A | ∃ (x : ℕ → X) (a : X), Tendsto x atTop (𝓝 a) ∧ (A : Set X) = insert a (Set.range x)}
 
@@ -505,6 +521,7 @@ instance instTopologicalSpace : TopologicalSpace (VietorisSubspace Δ) :=
 
 /-- Basic Vietoris open set $\langle V_1, \dots, V_n \rangle \cap \Delta$ in `VietorisSubspace Δ`.
 -/
+@[expose]
 def basicOpen {n : ℕ} (V : Fin n → Set X) : Set (VietorisSubspace Δ) :=
   {A | A.val ∈ vietorisBasic V}
 
@@ -537,6 +554,7 @@ theorem isOpen_basicOpen {n : ℕ} {V : Fin n → Set X} (hV : ∀ i, IsOpen (V 
 
 variable (Δ) in
 /-- The `Fin`-indexed nonempty-tuple (`1 ≤ n`) Vietoris basis on `VietorisSubspace Δ`. -/
+@[expose]
 def basicOpenBasis : Set (Set (VietorisSubspace Δ)) :=
   {B | ∃ (n : ℕ) (V : Fin (n + 1) → Set X), (∀ i, IsOpen (V i)) ∧ B = basicOpen V}
 
@@ -576,6 +594,7 @@ theorem isTopologicalBasis_basicOpen : IsTopologicalBasis (basicOpenBasis Δ) :=
 
 /-- Canonical homeomorphism between $(\mathbb{K}(X), \mathbf{V})$ and Mathlib's
 `NonemptyCompacts X` over any Hausdorff space $X$. -/
+@[expose]
 def compactsHomeomorphNonemptyCompacts [T2Space X] :
     VietorisSubspace (compacts X) ≃ₜ NonemptyCompacts X where
   toFun A := ⟨⟨(A : Set X), A.property⟩, A.val.nonempty⟩
@@ -645,6 +664,7 @@ instance instTopologicalSpace : TopologicalSpace (FellSubspace Δ) :=
   TopologicalSpace.induced (fun A : FellSubspace Δ ↦ A.val.toChabautyCloseds) inferInstance
 
 /-- Basic Fell open set $\mathcal{F}(K; V_1, \dots, V_n) \cap \Delta$ in `FellSubspace Δ`. -/
+@[expose]
 def basicOpen (K : Set X) {n : ℕ} (V : Fin n → Set X) : Set (FellSubspace Δ) :=
   {A | A.val ∈ fellBasic K V}
 
@@ -676,6 +696,7 @@ theorem isOpen_basicOpen {K : Set X} (hK : IsCompact K) {n : ℕ} {V : Fin n →
 variable (Δ) in
 /-- The `Fin`-indexed nonempty-tuple (`1 ≤ n`, non-degenerate `V_i ∩ Kᶜ ≠ ∅`) Fell basis on
 `FellSubspace Δ`. -/
+@[expose]
 def basicOpenBasis : Set (Set (FellSubspace Δ)) :=
   {B | ∃ (K : Set X) (n : ℕ) (V : Fin (n + 1) → Set X),
     IsCompact K ∧ (∀ i, IsOpen (V i)) ∧ (∀ i, (V i ∩ Kᶜ).Nonempty) ∧ B = basicOpen K V}

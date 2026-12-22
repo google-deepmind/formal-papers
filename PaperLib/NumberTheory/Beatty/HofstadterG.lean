@@ -26,6 +26,11 @@ $G(n + 1) - G(n) \le 1$, and establishes the initial values for $n = 0, \dots, 8
 * `Beatty.hofstadterG_monotone`, `Beatty.hofstadterG_succ_sub_le_one`: monotonicity and
   consecutive-difference bound $G(n + 1) - G(n) \le 1$.
 * `Beatty.hofstadterG_values`: explicit evaluations for $n = 0, \dots, 8$.
+
+## References
+
+* Kahori Komaki, Ryohei Miyadera, Aoi Murakami, *A Variant of Wythoff's Game Defined by
+  Hofstadter's G-Sequence*, arXiv:2510.11767 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,17 +43,17 @@ private def hofstadterGAux : (n : ℕ) → { k : ℕ // k ≤ n }
   | 0 => ⟨0, le_rfl⟩
   | n + 1 =>
     let a := hofstadterGAux n
-    let b := hofstadterGAux a.1
-    ⟨n + 1 - b.1, Nat.sub_le _ _⟩
+    let b := hofstadterGAux a.val
+    ⟨n + 1 - b.val, Nat.sub_le _ _⟩
 termination_by n => n
 decreasing_by
   · exact Nat.lt_succ_self n
-  · exact Nat.lt_succ_of_le a.2
+  · exact Nat.lt_succ_of_le a.property
 
 /-- Hofstadter's G-sequence (OEIS A005206), defined recursively by $G(0) = 0$ and
 $G(n + 1) = n + 1 - G(G(n))$. -/
 def hofstadterG (n : ℕ) : ℕ :=
-  (hofstadterGAux n).1
+  (hofstadterGAux n).val
 
 /-- Base case $G(0) = 0$ of Hofstadter's G-sequence. -/
 @[simp, grind =]
@@ -64,7 +69,7 @@ theorem hofstadterG_succ (n : ℕ) :
 
 /-- Invariant upper bound $G(n) \le n$ for all $n \in \mathbb{N}$. -/
 theorem hofstadterG_le (n : ℕ) : hofstadterG n ≤ n :=
-  (hofstadterGAux n).2
+  (hofstadterGAux n).property
 
 end Definition
 

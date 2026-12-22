@@ -40,6 +40,12 @@ built on `SimpleGraph.EdgeLabeling`, `SimpleGraph.TopEdgeLabeling`, `SimpleGraph
 - `SimpleGraph.exists_nontrivial_isLocalEdgeColoring_one_fin_three`,
   `SimpleGraph.exists_nontrivial_rainbow_fin_three`,
   `SimpleGraph.TopEdgeLabeling.exists_sharp_localEdgeColoring_fin_two`
+
+## References
+
+* Maria Axenovich, Wouter Cames van Batenburg, Oliver Janzer, Lukas Michel, Mathieu Rundström,
+  *An improved upper bound for the multicolour Ramsey number of odd cycles*, arXiv:2510.17981
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +87,7 @@ lemma finite_incidentColorSet (C : G.EdgeLabeling K) [G.LocallyFinite] (v : V) :
   classical
   have hsub : C.incidentColorSet v ⊆
       ((G.neighborFinset v).attach.image fun u ↦
-        C.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) : Finset K) := by
+        C.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) : Finset K) := by
     rintro c ⟨u, hu, rfl⟩
     refine Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨⟨u, (G.mem_neighborFinset v u).mpr hu⟩, Finset.mem_attach _ _, rfl⟩)
@@ -114,7 +120,7 @@ lemma incidentColorSet_pullback_subset (C : G.EdgeLabeling K) (f : Copy G' G) (x
 
 /-- Restricting an edge labeling to an induced subgraph shrinks incident color sets. -/
 lemma incidentColorSet_pullback_induce_subset (C : G.EdgeLabeling K) (S : Set V) (x : S) :
-    (C.pullback (Embedding.induce S).toHom).incidentColorSet x ⊆ C.incidentColorSet x.1 :=
+    (C.pullback (Embedding.induce S).toHom).incidentColorSet x ⊆ C.incidentColorSet x.val :=
   C.incidentColorSet_pullback_hom_subset (Embedding.induce S).toHom x
 
 /-- Post-composing an edge labeling with `g : K → K'` maps incident color sets by `g`. -/
@@ -142,7 +148,7 @@ lemma colorDegree_le_degree (C : G.EdgeLabeling K) [G.LocallyFinite] (v : V) :
     C.colorDegree v ≤ G.degree v := by
   classical
   let s : Finset K := (G.neighborFinset v).attach.image fun u ↦
-    C.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)
+    C.get v u.val ((G.mem_neighborFinset v u.val).mp u.property)
   have hsub : C.incidentColorSet v ⊆ (s : Set K) := by
     rintro c ⟨u, hu, rfl⟩
     exact Finset.mem_coe.mpr (Finset.mem_image.mpr
@@ -186,21 +192,21 @@ lemma colorDegree_pullback_le (C : G.EdgeLabeling K) (f : Copy G' G) {x : V'}
 and `S` contains no neighbor of `v.1` in `C.labelGraph c`, then restricting `C` to `G.induce S`
 drops the color degree at `v` by at least `1`. -/
 theorem colorDegree_pullback_induce_add_one_le (C : G.EdgeLabeling K) {S : Set V} (v : S) {c : K}
-    (hfin : (C.incidentColorSet v.1).Finite) (hc : c ∈ C.incidentColorSet v.1)
-    (hno : ∀ u ∈ S, ¬ (C.labelGraph c).Adj v.1 u) :
-    (C.pullback (Embedding.induce S).toHom).colorDegree v + 1 ≤ C.colorDegree v.1 := by
+    (hfin : (C.incidentColorSet v.val).Finite) (hc : c ∈ C.incidentColorSet v.val)
+    (hno : ∀ u ∈ S, ¬ (C.labelGraph c).Adj v.val u) :
+    (C.pullback (Embedding.induce S).toHom).colorDegree v + 1 ≤ C.colorDegree v.val := by
   have hsub : (C.pullback (Embedding.induce S).toHom).incidentColorSet v ⊆
-      C.incidentColorSet v.1 \ {c} := by
+      C.incidentColorSet v.val \ {c} := by
     rintro d ⟨u, hu, rfl⟩
     refine ⟨C.incidentColorSet_pullback_induce_subset S v ⟨u, hu, rfl⟩, fun hd ↦ ?_⟩
     rw [Set.mem_singleton_iff] at hd
-    have hc_eq : C ⟨s(v.1, u.1), hu⟩ = c := hd
-    have hadj : (C.labelGraph c).Adj v.1 u.1 :=
-      (EdgeLabeling.labelGraph_adj v.1 u.1).mpr ⟨hu, hc_eq⟩
-    exact hno u.1 u.2 hadj
+    have hc_eq : C ⟨s(v.val, u.val), hu⟩ = c := hd
+    have hadj : (C.labelGraph c).Adj v.val u.val :=
+      (EdgeLabeling.labelGraph_adj v.val u.val).mpr ⟨hu, hc_eq⟩
+    exact hno u.val u.property hadj
   have hle := Set.ncard_le_ncard hsub hfin.sdiff
   rw [Set.ncard_sdiff_singleton_of_mem hc] at hle
-  have hpos : 0 < (C.incidentColorSet v.1).ncard := (Set.ncard_pos hfin).mpr ⟨c, hc⟩
+  have hpos : 0 < (C.incidentColorSet v.val).ncard := (Set.ncard_pos hfin).mpr ⟨c, hc⟩
   rw [colorDegree_def, colorDegree_def]
   omega
 
@@ -380,7 +386,7 @@ private lemma colorable_induce_metricBall_pullback {C : TopEdgeLabeling V K} {χ
   let ψ : (((C.pullback f).labelGraph c).induce
       (((C.pullback f).labelGraph c).metricBall u ℓ)) →g
       ((C.labelGraph c).induce ((C.labelGraph c).metricBall (f u) ℓ)) :=
-    { toFun := fun y ↦ ⟨f y.1, hmem y.1 y.2⟩
+    { toFun := fun y ↦ ⟨f y.val, hmem y.val y.property⟩
       map_rel' := fun {x y} hxy ↦ φ.map_adj hxy }
   exact (hcol (f u) c).of_hom ψ
 
@@ -487,10 +493,10 @@ private lemma setSum_metricBall_succ [Fintype V] (G : SimpleGraph V) (v : V) (r 
 
 private lemma setSum_subtype [Fintype V] {U A : Set V} [Fintype {x : V // x ∈ U}]
     (hAU : A ⊆ U) (w : V → ℝ) :
-    setSum {x : {x : V // x ∈ U} | x.1 ∈ A} (fun x ↦ w x.1) = setSum A w := by
+    setSum {x : {x : V // x ∈ U} | x.val ∈ A} (fun x ↦ w x.val) = setSum A w := by
   classical
   rw [setSum_eq_sum_ite, setSum_eq_sum_ite, ← Finset.sum_filter, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun x _ ↦ x.1)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
     (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, hAU (Finset.mem_filter.mp hx).2⟩,
@@ -647,19 +653,20 @@ private lemma mem_incidentColorSet_of_mem_metricBall
 
 private lemma colorDegree_pullback_subtype_add_one_le {C : TopEdgeLabeling V K}
     {U : Set V} [Finite V] (x : {z : V // z ∈ U}) {c : K}
-    (hc : c ∈ C.incidentColorSet x.1)
-    (hno : ∀ z ∈ U, ¬ (C.labelGraph c).Adj x.1 z) :
-    (C.pullback (Function.Embedding.subtype (· ∈ U))).colorDegree x + 1 ≤ C.colorDegree x.1 := by
-  have hfin : (C.incidentColorSet x.1).Finite := C.finite_incidentColorSet_of_finite x.1
+    (hc : c ∈ C.incidentColorSet x.val)
+    (hno : ∀ z ∈ U, ¬ (C.labelGraph c).Adj x.val z) :
+    (C.pullback (Function.Embedding.subtype (· ∈ U))).colorDegree x + 1 ≤ C.colorDegree x.val := by
+  have hfin : (C.incidentColorSet x.val).Finite := C.finite_incidentColorSet_of_finite x.val
   have hsub : (C.pullback (Function.Embedding.subtype (· ∈ U))).incidentColorSet x ⊆
-      C.incidentColorSet x.1 \ {c} := by
+      C.incidentColorSet x.val \ {c} := by
     rintro d ⟨u, hu, rfl⟩
-    refine ⟨⟨u.1, Subtype.coe_ne_coe.mpr hu, rfl⟩, fun hd ↦ ?_⟩
+    refine ⟨⟨u.val, Subtype.coe_ne_coe.mpr hu, rfl⟩, fun hd ↦ ?_⟩
     rw [Set.mem_singleton_iff] at hd
-    exact hno u.1 u.2 ((TopEdgeLabeling.labelGraph_adj x.1 u.1).mpr ⟨Subtype.coe_ne_coe.mpr hu, hd⟩)
+    exact hno u.val u.property ((TopEdgeLabeling.labelGraph_adj x.val u.val).mpr
+      ⟨Subtype.coe_ne_coe.mpr hu, hd⟩)
   have hle := Set.ncard_le_ncard hsub hfin.sdiff
   rw [Set.ncard_sdiff_singleton_of_mem hc] at hle
-  have hpos : 0 < (C.incidentColorSet x.1).ncard := (Set.ncard_pos hfin).mpr ⟨c, hc⟩
+  have hpos : 0 < (C.incidentColorSet x.val).ncard := (Set.ncard_pos hfin).mpr ⟨c, hc⟩
   rw [EdgeLabeling.colorDegree_def, EdgeLabeling.colorDegree_def]; omega
 
 private lemma sum_localWeight_le_one_aux (k ℓ χ : ℕ) (hk : 1 ≤ k) (hℓ : 1 ≤ ℓ) (hχ : 1 ≤ χ) :
@@ -702,7 +709,7 @@ private lemma sum_localWeight_le_one_aux (k ℓ χ : ℕ) (hk : 1 ≤ k) (hℓ :
     let S : Set V := Gc.metricBall v i
     have hS_sub : S ⊆ Gc.metricBall v ℓ := Gc.metricBall_mono hiℓ
     let ι : (Gc.induce S) →g (Gc.induce (Gc.metricBall v ℓ)) :=
-      ⟨fun x ↦ ⟨x.1, hS_sub x.2⟩, fun hxy ↦ hxy⟩
+      ⟨fun x ↦ ⟨x.val, hS_sub x.property⟩, fun hxy ↦ hxy⟩
     obtain ⟨S', hS'_sub, hS'_indep, hS'_wt⟩ :=
       exists_indep_subset_weight_ge hχ ((hcol v c).of_hom ι) w hw0
     let U : Set V := S' ∪ (Gc.metricBall v (i + 1))ᶜ
@@ -733,36 +740,36 @@ private lemma sum_localWeight_le_one_aux (k ℓ χ : ℕ) (hk : 1 ≤ k) (hℓ :
     have hdisj : Disjoint S' (Gc.metricBall v (i + 1))ᶜ := by
       rw [Set.disjoint_compl_right_iff_subset]
       exact hS'_sub.trans (Gc.metricBall_mono (Nat.le_succ i))
-    have hw_S' : ∀ x : V', x.1 ∈ S' → B * w x.1 ≤ C'.localWeight k ℓ χ x := by
+    have hw_S' : ∀ x : V', x.val ∈ S' → B * w x.val ≤ C'.localWeight k ℓ χ x := by
       intro x hxS'
-      have hxS : x.1 ∈ S := hS'_sub hxS'
-      have hno : ∀ z ∈ U, ¬ Gc.Adj x.1 z := by
+      have hxS : x.val ∈ S := hS'_sub hxS'
+      have hno : ∀ z ∈ U, ¬ Gc.Adj x.val z := by
         rintro z (hzS' | hzC) hxz
         · exact hS'_indep hxS' hzS' hxz.ne hxz
         · exact hzC (Gc.adj_mem_metricBall_succ hxS hxz)
-      have hdrop : C'.colorDegree x + 1 ≤ C.colorDegree x.1 :=
+      have hdrop : C'.colorDegree x + 1 ≤ C.colorDegree x.val :=
         colorDegree_pullback_subtype_add_one_le x
           (mem_incidentColorSet_of_mem_metricBall hc hxS) hno
-      have hdeg1 : 1 ≤ C.colorDegree x.1 := by omega
-      have hinv : (B ^ (C.colorDegree x.1 - 1))⁻¹ ≤ (B ^ C'.colorDegree x)⁻¹ :=
+      have hdeg1 : 1 ≤ C.colorDegree x.val := by omega
+      have hinv : (B ^ (C.colorDegree x.val - 1))⁻¹ ≤ (B ^ C'.colorDegree x)⁻¹ :=
         inv_anti₀ (pow_pos hB_pos _) (pow_right_mono₀ hB_ge (by omega))
-      have hmul : B * (B ^ C.colorDegree x.1)⁻¹ = (B ^ (C.colorDegree x.1 - 1))⁻¹ := by
-        have hpow_split : B ^ C.colorDegree x.1 = B * B ^ (C.colorDegree x.1 - 1) := by
+      have hmul : B * (B ^ C.colorDegree x.val)⁻¹ = (B ^ (C.colorDegree x.val - 1))⁻¹ := by
+        have hpow_split : B ^ C.colorDegree x.val = B * B ^ (C.colorDegree x.val - 1) := by
           conv_lhs => rw [← Nat.sub_add_cancel hdeg1, pow_succ']
         rw [hpow_split, mul_inv, ← mul_assoc, mul_inv_cancel₀ hB_pos.ne', one_mul]
       rw [EdgeLabeling.localWeight_def]
-      change B * (B ^ C.colorDegree x.1)⁻¹ ≤ (B ^ C'.colorDegree x)⁻¹
+      change B * (B ^ C.colorDegree x.val)⁻¹ ≤ (B ^ C'.colorDegree x)⁻¹
       rw [hmul]; exact hinv
-    have hw_other : ∀ x : V', x.1 ∈ (Gc.metricBall v (i + 1))ᶜ →
-        w x.1 ≤ C'.localWeight k ℓ χ x := fun x _ ↦
+    have hw_other : ∀ x : V', x.val ∈ (Gc.metricBall v (i + 1))ᶜ →
+        w x.val ≤ C'.localWeight k ℓ χ x := fun x _ ↦
       EdgeLabeling.localWeight_anti hk hχ (C.colorDegree_pullback_hom_le
         ⟨Function.Embedding.subtype (· ∈ U), fun h ↦ Subtype.coe_ne_coe.mpr h⟩
-        (C.finite_incidentColorSet_of_finite x.1))
-    let A₁ : Set V' := {x : V' | x.1 ∈ S'}
-    let A₂ : Set V' := {x : V' | x.1 ∈ (Gc.metricBall v (i + 1))ᶜ}
+        (C.finite_incidentColorSet_of_finite x.val))
+    let A₁ : Set V' := {x : V' | x.val ∈ S'}
+    let A₂ : Set V' := {x : V' | x.val ∈ (Gc.metricBall v (i + 1))ᶜ}
     have hdisj' : Disjoint A₁ A₂ := Set.disjoint_left.mpr fun _ h1 h2 ↦
       Set.disjoint_left.mp hdisj h1 h2
-    have huniv' : A₁ ∪ A₂ = Set.univ := by ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ x.2⟩
+    have huniv' : A₁ ∪ A₂ = Set.univ := by ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ x.property⟩
     have hV'_split : ∑ x : V', C'.localWeight k ℓ χ x =
         setSum A₁ (C'.localWeight k ℓ χ) + setSum A₂ (C'.localWeight k ℓ χ) := by
       rw [← setSum_union hdisj', huniv', setSum_univ]

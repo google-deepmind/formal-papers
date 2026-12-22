@@ -47,6 +47,12 @@ This module develops the standard bivariate normal distribution with correlation
 * `ProbabilityTheory.bivariateStdGaussianCDF_eq_integral_cdf`,
   `ProbabilityTheory.bivariateStdGaussianCDF_eq_double_integral`: iterated and double integral
   representations of `Φ₂(x, y; ρ)`.
+
+## References
+
+* Andrew Thompson, Miles McCrory, *Uncertainty propagation through trained multi-layer
+  perceptrons: Exact analytical results*, arXiv:2601.16830 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

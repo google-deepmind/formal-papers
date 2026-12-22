@@ -351,51 +351,14 @@ private theorem segSubWalk_sum_partition {I : Type*} [Fintype I] (A : Finset (I 
       (fun j ↦ hmono j.castSucc) (le_trans (hle_last (Fin.last r).castSucc) h1)
       (fun j ↦ hp j.castSucc)
 
-private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
-    {A : Finset (I → ℕ)} {d : I → ℤ} {C : Finset (I → ℚ)}
-    {ω : Chamber A d → Chamber A d → ℚ}
-    (hsym : ∀ σ₁ σ₂, ω σ₁ σ₂ = -ω σ₂ σ₁) (hvc : VertexCocycle A d C ω)
-    {q₀ q₁ q₂ : I → ℚ}
-    (hc₀ : ConeCond C d q₀) (h01 : SegGeneric A d q₀ q₁) (h12 : SegGeneric A d q₁ q₂)
-    {qτ : ℚ → I → ℚ} (hqτ_def : ∀ τ, qτ τ = (1 - τ) • q₁ + τ • q₂)
-    (hqτ_0 : qτ 0 = q₁) (hqτ_cone : ∀ τ, 0 ≤ τ → τ ≤ 1 → ConeCond C d (qτ τ))
-    {sInit sSlope : (I → ℕ) → ℚ} {s : (I → ℕ) → ℚ → ℚ}
-    (hs_aff : ∀ a ∈ A, ∀ τ, s a τ = sInit a + τ * sSlope a)
-    (hdot_seg : ∀ a ∈ A, ∀ t τ,
-      dotQ d a ((1 - t) • q₀ + t • qτ τ) = dotQ d a q₀ * (1 - t * s a τ))
-    (hcross_eq : ∀ a ∈ A, ∀ τ, crossTime d q₀ (qτ τ) a = (s a τ)⁻¹)
-    (hcross_iff : ∀ a ∈ A, ∀ τ,
-      (0 < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) ↔ 1 < s a τ)
-    (hgen_iff : ∀ τ, SegGeneric A d q₀ (qτ τ) ↔
-      (∀ a ∈ A, s a τ ≠ 1) ∧ (∀ a ∈ A, ∀ b ∈ A, a ≠ b → s a τ ≠ s b τ))
-    (hs1_iff : ∀ a ∈ A, ∀ τ, s a τ = 1 ↔ dotQ d a (qτ τ) = 0)
-    (crit : Finset ℚ) (τ₀ : ℚ) (hτ₀0 : 0 < τ₀) (hτ₀1 : τ₀ < 1)
-    (εmax : ℚ) (hεmax : 0 < εmax) :
-    ∃ δ : ℚ, 0 < δ ∧ δ < εmax ∧ 0 < τ₀ - δ ∧ τ₀ + δ < 1 ∧
-      τ₀ - δ ∉ crit ∧ τ₀ + δ ∉ crit ∧
-      ∀ (hgenM : SegGeneric A d q₀ (qτ (τ₀ - δ)))
-        (hgenP : SegGeneric A d q₀ (qτ (τ₀ + δ)))
-        (hcM : ConeCond C d (qτ (τ₀ - δ))) (hcP : ConeCond C d (qτ (τ₀ + δ))),
-        ((∀ a ∈ A, s a τ₀ ≠ 1) →
-          chamberOfPoint A d hgenM.2.1 = chamberOfPoint A d hgenP.2.1 ∧
-          pathSum ω (segPath A d C hgenP hc₀ hcP) = pathSum ω (segPath A d C hgenM hc₀ hcM)) ∧
-        ((∃ a ∈ A, s a τ₀ = 1) →
-          pathSum ω (segPath A d C hgenP hc₀ hcP) =
-            pathSum ω (segPath A d C hgenM hc₀ hcM) +
-            ω (chamberOfPoint A d hgenM.2.1) (chamberOfPoint A d hgenP.2.1)) := by
-  classical
-  let Scross : Finset ℚ := (A.filter (fun a ↦ 1 < s a τ₀)).image (fun a ↦ (s a τ₀)⁻¹)
-  let ts : List ℚ := Scross.sort (· ≤ ·)
-  have hts_pw : ts.Pairwise (· < ·) := by
-    have hle := Finset.pairwise_sort Scross (· ≤ ·)
-    have hnd : ts.Pairwise (· ≠ ·) := Finset.sort_nodup Scross (· ≤ ·)
-    rw [List.pairwise_iff_getElem] at hle hnd ⊢
-    exact fun i j hi hj hij ↦ lt_of_le_of_ne (hle i j hi hj hij) (hnd i j hi hj hij)
-  have hts_mem : ∀ t, t ∈ ts ↔ t ∈ Scross := fun _ ↦ Finset.mem_sort (· ≤ ·)
-  have hts_bounds : ∀ t ∈ ts, 0 < t ∧ t < 1 := fun t ht ↦ by
-    rcases Finset.mem_image.mp ((hts_mem t).mp ht) with ⟨a, ha, rfl⟩
-    have hgt : 1 < s a τ₀ := (Finset.mem_filter.mp ha).2
-    exact ⟨inv_pos.mpr (lt_trans zero_lt_one hgt), inv_lt_one_of_one_lt₀ hgt⟩
+private theorem exists_sep_partition (ts : List ℚ) (hts_pw : ts.Pairwise (· < ·))
+    (hts_bounds : ∀ t ∈ ts, 0 < t ∧ t < 1) :
+    ∃ u : Fin (ts.length + 1) → ℚ,
+      u 0 = 0 ∧
+      (∀ j : Fin ts.length, u j.castSucc < ts[j.val] ∧ ts[j.val] < u j.succ) ∧
+      (∀ j : Fin ts.length, u j.castSucc < u j.succ) ∧
+      (∀ {i j : Fin (ts.length + 1)}, i ≤ j → u i ≤ u j) ∧
+      (∀ j : Fin (ts.length + 1), 0 ≤ u j ∧ u j < 1) := by
   let r : ℕ := ts.length
   let u : Fin (r + 1) → ℚ := fun j ↦
     if h0 : j.val = 0 then 0
@@ -441,34 +404,30 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
           (hts_bounds ts[j.val] (List.getElem_mem hr)).2]
       · simp only [u, h0, hr, ↓reduceDIte]
         linarith [(hts_bounds ts[r - 1] (List.getElem_mem (by omega))).2]
-  have hu_not_cross : ∀ j : Fin (r + 1), ∀ a ∈ A, 1 - u j * s a τ₀ ≠ 0 := by
-    intro j a ha hzero
-    have huj := hu_bounds j
-    by_cases h0 : u j = 0
-    · rw [h0, zero_mul, sub_zero] at hzero; exact one_ne_zero hzero
-    · have hsa : 1 < s a τ₀ := by
-        have hmul : u j * s a τ₀ = 1 := by linarith
-        have hspos : 0 < s a τ₀ := by
-          by_contra hle; push Not at hle; linarith [mul_nonpos_of_nonneg_of_nonpos huj.1 hle]
-        linarith [mul_lt_mul_of_pos_right huj.2 hspos]
-      have hmem : (s a τ₀)⁻¹ ∈ ts :=
-        (hts_mem _).mpr (Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨ha, hsa⟩, rfl⟩)
-      obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem hmem
-      have hinv : u j = ts[m] := by
-        rw [htsm]; field_simp [(lt_trans zero_lt_one hsa).ne']; linarith
-      by_cases hjm : j.val ≤ m
-      · linarith [lt_of_le_of_lt (hu_le (show j ≤ ⟨m, by omega⟩ from hjm)) (hu_sep ⟨m, hm⟩).1]
-      · have hle : (⟨m, hm⟩ : Fin r).succ ≤ j := by simp [Fin.le_def]; omega
-        linarith [lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le hle)]
-  -- Collect linear perturbation bounds for `δ > 0`
+  exact ⟨u, hu_0, hu_sep, hu_mono, hu_le, hu_bounds⟩
+
+private theorem exists_sweep_delta {I : Type*} [Fintype I]
+    {A : Finset (I → ℕ)} {d : I → ℤ} {q₀ q₁ q₂ : I → ℚ}
+    {qτ : ℚ → I → ℚ} (hqτ_def : ∀ τ, qτ τ = (1 - τ) • q₁ + τ • q₂)
+    {r : ℕ} (u : Fin (r + 1) → ℚ) (crit : Finset ℚ)
+    (τ₀ : ℚ) (hτ₀0 : 0 < τ₀) (hτ₀1 : τ₀ < 1) (εmax : ℚ) (hεmax : 0 < εmax)
+    (hp_ne : ∀ j : Fin (r + 1), ∀ a ∈ A, dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) ≠ 0) :
+    ∃ δ : ℚ, 0 < δ ∧ δ < εmax ∧ 0 < τ₀ - δ ∧ τ₀ + δ < 1 ∧
+      (∀ τ, |τ - τ₀| = δ → τ ∉ crit) ∧
+      (∀ (τ : ℚ), |τ - τ₀| = δ → ∀ j : Fin (r + 1), ∀ a ∈ A,
+        (0 < dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) →
+          0 < dotQ d a ((1 - u j) • q₀ + u j • qτ τ)) ∧
+        (dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) < 0 →
+          dotQ d a ((1 - u j) • q₀ + u j • qτ τ) < 0)) ∧
+      (∀ (τ : ℚ), |τ - τ₀| = δ → ∀ a ∈ A, dotQ d a (qτ τ₀) ≠ 0 →
+        (0 < dotQ d a (qτ τ₀) → 0 < dotQ d a (qτ τ)) ∧
+        (dotQ d a (qτ τ₀) < 0 → dotQ d a (qτ τ) < 0)) := by
+  classical
   let pPt : Fin (r + 1) → ℚ → I → ℚ := fun j τ ↦ (1 - u j) • q₀ + u j • qτ τ
   have hp_val : ∀ j a τ,
       dotQ d a (pPt j τ) = dotQ d a (pPt j τ₀) +
         (τ - τ₀) * (u j * (dotQ d a q₂ - dotQ d a q₁)) := fun j a τ ↦ by
     simp only [pPt, hqτ_def, dotQ_seg_eq]; ring
-  have hp_ne : ∀ j : Fin (r + 1), ∀ a ∈ A, dotQ d a (pPt j τ₀) ≠ 0 := fun j a ha ↦ by
-    rw [show pPt j τ₀ = (1 - u j) • q₀ + u j • qτ τ₀ from rfl, hdot_seg a ha (u j) τ₀]
-    exact mul_ne_zero (h01.1 a ha) (hu_not_cross j a ha)
   obtain ⟨δ₁, hδ₁, hbd₁⟩ := exists_small_pos_for_bounds (Finset.univ ×ˢ A)
     (fun ja : Fin (r + 1) × (I → ℕ) ↦ |dotQ d ja.2 (pPt ja.1 τ₀)|)
     (fun ja ↦ u ja.1 * (dotQ d ja.2 q₂ - dotQ d ja.2 q₁))
@@ -500,14 +459,12 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
   have hδ_lt_δ₂ : δ < δ₂ := lt_of_lt_of_le hδ_lt_M
     (le_trans (min_le_left _ _) (le_trans (min_le_right _ _) (min_le_right _ _)))
   have hδ_lt_δ₃ : δ < δ₃ := lt_of_lt_of_le hδ_lt_M (min_le_right _ _)
-  have hnot_crit_pm : ∀ τ, |τ - τ₀| = δ → τ ∉ crit := fun τ hτ hmem ↦ by
+  refine ⟨δ, hδ_pos, hδ_lt_εmax, by linarith, by linarith, ?_, ?_, ?_⟩
+  · intro τ hτ hmem
     have hne : τ ≠ τ₀ := fun heq ↦ by rw [heq, sub_self, abs_zero] at hτ; linarith
     have hb := hbd₃ τ (Finset.mem_erase.mpr ⟨hne, hmem⟩)
     simp only [abs_one, mul_one] at hb; linarith
-  have hp_same : ∀ (τ : ℚ), |τ - τ₀| = δ → ∀ j : Fin (r + 1), ∀ a ∈ A,
-      (0 < dotQ d a (pPt j τ₀) → 0 < dotQ d a (pPt j τ)) ∧
-      (dotQ d a (pPt j τ₀) < 0 → dotQ d a (pPt j τ) < 0) := by
-    intro τ hτ j a ha
+  · intro τ hτ j a ha
     have hb := hbd₁ (j, a) (Finset.mem_product.mpr ⟨Finset.mem_univ j, ha⟩)
     have hlt : |(τ - τ₀) * (u j * (dotQ d a q₂ - dotQ d a q₁))| < |dotQ d a (pPt j τ₀)| := by
       rw [abs_mul, hτ]
@@ -515,10 +472,7 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
     have hlt := abs_lt.mp hlt; have hv := hp_val j a τ
     exact ⟨fun h ↦ by rw [abs_of_pos h] at hlt; linarith,
       fun h ↦ by rw [abs_of_neg h] at hlt; linarith⟩
-  have hq_same : ∀ (τ : ℚ), |τ - τ₀| = δ → ∀ a ∈ A, dotQ d a (qτ τ₀) ≠ 0 →
-      (0 < dotQ d a (qτ τ₀) → 0 < dotQ d a (qτ τ)) ∧
-      (dotQ d a (qτ τ₀) < 0 → dotQ d a (qτ τ) < 0) := by
-    intro τ hτ a ha hne
+  · intro τ hτ a ha hne
     have hb := hbd₂ a (Finset.mem_filter.mpr ⟨ha, hne⟩)
     have hval : dotQ d a (qτ τ) = dotQ d a (qτ τ₀) + (τ - τ₀) * (dotQ d a q₂ - dotQ d a q₁) := by
       simp only [hqτ_def, dotQ_seg_eq]; ring
@@ -528,7 +482,256 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
     have hlt := abs_lt.mp hlt
     exact ⟨fun h ↦ by rw [abs_of_pos h] at hlt; linarith,
       fun h ↦ by rw [abs_of_neg h] at hlt; linarith⟩
-  refine ⟨δ, hδ_pos, hδ_lt_εmax, by linarith, by linarith,
+
+private theorem sweep_subinterval_vanish {I : Type*} [Fintype I]
+    {A : Finset (I → ℕ)} {d : I → ℤ} {q₀ : I → ℚ}
+    (hq₀ : ∀ a ∈ A, dotQ d a q₀ ≠ 0) {qτ : ℚ → I → ℚ}
+    {s : (I → ℕ) → ℚ → ℚ}
+    (hdot_seg : ∀ a ∈ A, ∀ t τ,
+      dotQ d a ((1 - t) • q₀ + t • qτ τ) = dotQ d a q₀ * (1 - t * s a τ))
+    (hcross_eq : ∀ a ∈ A, ∀ τ, crossTime d q₀ (qτ τ) a = (s a τ)⁻¹)
+    (hcross_iff : ∀ a ∈ A, ∀ τ,
+      (0 < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) ↔ 1 < s a τ)
+    {τ₀ τ : ℚ} {ts : List ℚ}
+    (hts_mem : ∀ a ∈ A, 1 < s a τ₀ → (s a τ₀)⁻¹ ∈ ts)
+    {u : Fin (ts.length + 1) → ℚ}
+    (hu_sep : ∀ j : Fin ts.length, u j.castSucc < ts[j.val] ∧ ts[j.val] < u j.succ)
+    (hu_le : ∀ {i j : Fin (ts.length + 1)}, i ≤ j → u i ≤ u j)
+    (hu_bounds : ∀ j : Fin (ts.length + 1), 0 ≤ u j ∧ u j < 1)
+    (hp_ne : ∀ j : Fin (ts.length + 1), ∀ a ∈ A,
+      dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) ≠ 0)
+    (hp_same : ∀ j : Fin (ts.length + 1), ∀ a ∈ A,
+      (0 < dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) →
+        0 < dotQ d a ((1 - u j) • q₀ + u j • qτ τ)) ∧
+      (dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) < 0 →
+        dotQ d a ((1 - u j) • q₀ + u j • qτ τ) < 0))
+    (hg : SegGeneric A d q₀ (qτ τ)) (j : Fin ts.length) (a : I → ℕ)
+    (ha : a ∈ (segWalls A d q₀ (qτ τ)).filter (fun b ↦
+      decide (u j.castSucc < crossTime d q₀ (qτ τ) b ∧
+        crossTime d q₀ (qτ τ) b < u j.succ))) :
+    dotQ d a ((1 - ts[j.val]) • q₀ + ts[j.val] • qτ τ₀) = 0 := by
+  obtain ⟨hmem, hcond⟩ := List.mem_filter.mp ha
+  obtain ⟨haA, hcr⟩ := (mem_segWalls_iff hg a).mp hmem
+  simp only [decide_eq_true_eq] at hcond
+  have hsa_τ : 1 < s a τ := (hcross_iff a haA τ).mp hcr
+  rw [hcross_eq a haA τ] at hcond
+  have hspos_τ : 0 < s a τ := lt_trans zero_lt_one hsa_τ
+  have h1_pos : 0 < 1 - u j.castSucc * s a τ := by
+    have : u j.castSucc * s a τ < 1 := by
+      rw [← lt_div_iff₀ hspos_τ, one_div]; exact hcond.1
+    linarith
+  have h2_neg : 1 - u j.succ * s a τ < 0 := by
+    have : 1 < u j.succ * s a τ := by
+      rw [← div_lt_iff₀ hspos_τ, one_div]; exact hcond.2
+    linarith
+  have hsign0 : 0 < 1 - u j.castSucc * s a τ₀ ∧ 1 - u j.succ * s a τ₀ < 0 := by
+    have hs1 := hp_same j.castSucc a haA
+    have hs2 := hp_same j.succ a haA
+    have hne1 := hp_ne j.castSucc a haA; have hne2 := hp_ne j.succ a haA
+    simp only [hdot_seg a haA] at hs1 hs2 hne1 hne2
+    exact ⟨sign_transfer_pos (hq₀ a haA) h1_pos hs1 hne1,
+      sign_transfer_neg (hq₀ a haA) h2_neg hs2 hne2⟩
+  have huj_succ := hu_bounds j.succ
+  have hsa₀ : 1 < s a τ₀ := one_lt_of_one_sub_mul_neg huj_succ.1 huj_succ.2 hsign0.2
+  obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem (hts_mem a haA hsa₀)
+  have hlo : u j.castSucc < ts[m] := by
+    rw [htsm, ← one_div, lt_div_iff₀ (lt_trans zero_lt_one hsa₀)]; linarith
+  have hhi : ts[m] < u j.succ := by
+    rw [htsm, ← one_div, div_lt_iff₀ (lt_trans zero_lt_one hsa₀)]; linarith
+  have hmj : m = j.val := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hle : (⟨m, hm⟩ : Fin ts.length).succ ≤ j.castSucc := by simp [Fin.le_def]; omega
+      linarith [lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le hle)]
+    · have hle : j.succ ≤ (⟨m, hm⟩ : Fin ts.length).castSucc := by simp [Fin.le_def]; omega
+      linarith [lt_of_le_of_lt (hu_le hle) (hu_sep ⟨m, hm⟩).1]
+  have htsj : ts[j.val] = (s a τ₀)⁻¹ := by subst hmj; exact htsm
+  rw [hdot_seg a haA ts[j.val] τ₀, htsj, inv_mul_cancel₀ (lt_trans zero_lt_one hsa₀).ne',
+    sub_self, mul_zero]
+
+private theorem sweep_tail_no_cross {I : Type*} [Fintype I]
+    {A : Finset (I → ℕ)} {d : I → ℤ} {q₀ : I → ℚ}
+    (hq₀ : ∀ a ∈ A, dotQ d a q₀ ≠ 0) {qτ : ℚ → I → ℚ}
+    {s : (I → ℕ) → ℚ → ℚ}
+    (hdot_seg : ∀ a ∈ A, ∀ t τ,
+      dotQ d a ((1 - t) • q₀ + t • qτ τ) = dotQ d a q₀ * (1 - t * s a τ))
+    (hcross_eq : ∀ a ∈ A, ∀ τ, crossTime d q₀ (qτ τ) a = (s a τ)⁻¹)
+    (hcross_iff : ∀ a ∈ A, ∀ τ,
+      (0 < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) ↔ 1 < s a τ)
+    (hs1_iff : ∀ a ∈ A, ∀ τ, s a τ = 1 ↔ dotQ d a (qτ τ) = 0)
+    {τ₀ τ : ℚ} {ts : List ℚ}
+    (hts_mem : ∀ a ∈ A, 1 < s a τ₀ → (s a τ₀)⁻¹ ∈ ts)
+    {u : Fin (ts.length + 1) → ℚ}
+    (hu_sep : ∀ j : Fin ts.length, u j.castSucc < ts[j.val] ∧ ts[j.val] < u j.succ)
+    (hu_le : ∀ {i j : Fin (ts.length + 1)}, i ≤ j → u i ≤ u j)
+    (hu_bounds : ∀ j : Fin (ts.length + 1), 0 ≤ u j ∧ u j < 1)
+    (hp_ne : ∀ a ∈ A, dotQ d a ((1 - u (Fin.last ts.length)) • q₀ +
+      u (Fin.last ts.length) • qτ τ₀) ≠ 0)
+    (hp_same : ∀ a ∈ A,
+      (0 < dotQ d a ((1 - u (Fin.last ts.length)) • q₀ + u (Fin.last ts.length) • qτ τ₀) →
+        0 < dotQ d a ((1 - u (Fin.last ts.length)) • q₀ + u (Fin.last ts.length) • qτ τ)) ∧
+      (dotQ d a ((1 - u (Fin.last ts.length)) • q₀ + u (Fin.last ts.length) • qτ τ₀) < 0 →
+        dotQ d a ((1 - u (Fin.last ts.length)) • q₀ + u (Fin.last ts.length) • qτ τ) < 0))
+    (hq_same : ∀ a ∈ A, dotQ d a (qτ τ₀) ≠ 0 →
+      (0 < dotQ d a (qτ τ₀) → 0 < dotQ d a (qτ τ)) ∧
+      (dotQ d a (qτ τ₀) < 0 → dotQ d a (qτ τ) < 0))
+    {a : I → ℕ} (ha : a ∈ A) (hne1 : s a τ₀ ≠ 1) :
+    ¬(u (Fin.last ts.length) < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) := by
+  rintro ⟨hlo, hhi⟩
+  have hsa_τ : 1 < s a τ := (hcross_iff a ha τ).mp
+    ⟨lt_of_le_of_lt (hu_bounds (Fin.last ts.length)).1 hlo, hhi⟩
+  rw [hcross_eq a ha τ] at hlo
+  have h1_pos : 0 < 1 - u (Fin.last ts.length) * s a τ := by
+    have : u (Fin.last ts.length) * s a τ < 1 := by
+      rw [← lt_div_iff₀ (lt_trans zero_lt_one hsa_τ), one_div]; exact hlo
+    linarith
+  have h2_neg : 1 - s a τ < 0 := by linarith
+  have hq₀_ne : dotQ d a (qτ τ₀) ≠ 0 := fun hz ↦ hne1 ((hs1_iff a ha τ₀).mpr hz)
+  have ha0 := hq₀ a ha
+  have h1_same : 0 < 1 - u (Fin.last ts.length) * s a τ₀ := by
+    have hs1 := hp_same a ha; have hne1' := hp_ne a ha
+    simp only [hdot_seg a ha] at hs1 hne1'
+    exact sign_transfer_pos ha0 h1_pos hs1 hne1'
+  have h2_same : 1 - s a τ₀ < 0 := by
+    have h2τ : dotQ d a (qτ τ) = dotQ d a q₀ * (1 - s a τ) := by simpa using hdot_seg a ha 1 τ
+    have h2₀ : dotQ d a (qτ τ₀) = dotQ d a q₀ * (1 - s a τ₀) := by simpa using hdot_seg a ha 1 τ₀
+    have hs2 := hq_same a ha hq₀_ne
+    rw [h2₀, h2τ] at hs2
+    exact sign_transfer_neg ha0 h2_neg hs2 (h2₀ ▸ hq₀_ne)
+  have hsa₀ : 1 < s a τ₀ := by linarith
+  obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem (hts_mem a ha hsa₀)
+  have hlt_u : (s a τ₀)⁻¹ < u (Fin.last ts.length) :=
+    htsm ▸ lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le (Fin.le_last _))
+  have : 1 < u (Fin.last ts.length) * s a τ₀ := by
+    rw [← div_lt_iff₀ (lt_trans zero_lt_one hsa₀), one_div]; exact hlt_u
+  linarith
+
+private theorem sweep_tail_filter_cases {I : Type*} [Fintype I]
+    {A : Finset (I → ℕ)} {d : I → ℤ} {q₀ : I → ℚ}
+    (hq₀ : ∀ a ∈ A, dotQ d a q₀ ≠ 0) {qτ : ℚ → I → ℚ}
+    {s : (I → ℕ) → ℚ → ℚ}
+    (hdot_seg : ∀ a ∈ A, ∀ t τ,
+      dotQ d a ((1 - t) • q₀ + t • qτ τ) = dotQ d a q₀ * (1 - t * s a τ))
+    (hcross_eq : ∀ a ∈ A, ∀ τ, crossTime d q₀ (qτ τ) a = (s a τ)⁻¹)
+    (hcross_iff : ∀ a ∈ A, ∀ τ,
+      (0 < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) ↔ 1 < s a τ)
+    {τ₀ τ uLast : ℚ} (hu0 : 0 ≤ uLast) (hu1 : uLast < 1)
+    {aStar : I → ℕ} (haStar : aStar ∈ A) (hsStar : s aStar τ₀ = 1)
+    (huniq : ∀ a ∈ A, s a τ₀ = 1 → a = aStar)
+    (htail_no_cross : ∀ a ∈ A, s a τ₀ ≠ 1 →
+      ¬(uLast < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1))
+    (hp_same : (0 < dotQ d aStar ((1 - uLast) • q₀ + uLast • qτ τ₀) →
+        0 < dotQ d aStar ((1 - uLast) • q₀ + uLast • qτ τ)) ∧
+      (dotQ d aStar ((1 - uLast) • q₀ + uLast • qτ τ₀) < 0 →
+        dotQ d aStar ((1 - uLast) • q₀ + uLast • qτ τ) < 0))
+    (hg : SegGeneric A d q₀ (qτ τ)) :
+    let ws := (segWalls A d q₀ (qτ τ)).filter
+      (fun a ↦ decide (uLast < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1))
+    (s aStar τ < 1 → ws = []) ∧ (1 < s aStar τ → ws = [aStar]) := by
+  set ws := (segWalls A d q₀ (qτ τ)).filter
+    (fun a ↦ decide (uLast < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1))
+  constructor
+  · intro hlt1
+    rw [List.filter_eq_nil_iff]
+    intro a ha; simp only [decide_eq_true_eq]
+    have haA := ((mem_segWalls_iff hg a).mp ha).1
+    by_cases h1 : s a τ₀ = 1
+    · have heq := huniq a haA h1; subst heq
+      intro ⟨hlo, hhi⟩
+      linarith [(hcross_iff a haA τ).mp ⟨lt_of_le_of_lt hu0 hlo, hhi⟩]
+    · exact htail_no_cross a haA h1
+  · intro hgt1
+    refine list_eq_of_mem_iff_of_pairwise_asym
+      (R := fun a b ↦ crossTime d q₀ (qτ τ) a < crossTime d q₀ (qτ τ) b)
+      (fun _ ↦ lt_irrefl _) (fun _ _ h ↦ lt_asymm h)
+      ((pairwise_segWalls A d q₀ (qτ τ)).filter _)
+      (List.pairwise_singleton _ _) fun a ↦ ?_
+    rw [List.mem_singleton, List.mem_filter, mem_segWalls_iff hg, decide_eq_true_eq]
+    constructor
+    · rintro ⟨⟨haA, _⟩, hcr⟩
+      by_cases h1 : s a τ₀ = 1
+      · exact huniq a haA h1
+      · exact absurd hcr (htail_no_cross a haA h1)
+    · rintro ha_eq; rw [ha_eq]
+      have hcr := (hcross_iff aStar haStar τ).mpr hgt1
+      refine ⟨⟨haStar, hcr⟩, ?_, hcr.2⟩
+      rw [hcross_eq aStar haStar τ]
+      have h1_pos0 : 0 < 1 - uLast * s aStar τ₀ := by rw [hsStar, mul_one]; linarith
+      have h1_pos : 0 < 1 - uLast * s aStar τ := by
+        simp only [hdot_seg aStar haStar] at hp_same
+        exact sign_transfer_pos_fwd (hq₀ aStar haStar) h1_pos0 hp_same
+      rw [← one_div, lt_div_iff₀ (lt_trans zero_lt_one hgt1)]; linarith
+
+private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
+    {A : Finset (I → ℕ)} {d : I → ℤ} {C : Finset (I → ℚ)}
+    {ω : Chamber A d → Chamber A d → ℚ}
+    (hsym : ∀ σ₁ σ₂, ω σ₁ σ₂ = -ω σ₂ σ₁) (hvc : VertexCocycle A d C ω)
+    {q₀ q₁ q₂ : I → ℚ}
+    (hc₀ : ConeCond C d q₀) (h01 : SegGeneric A d q₀ q₁) (h12 : SegGeneric A d q₁ q₂)
+    {qτ : ℚ → I → ℚ} (hqτ_def : ∀ τ, qτ τ = (1 - τ) • q₁ + τ • q₂)
+    (hqτ_0 : qτ 0 = q₁) (hqτ_cone : ∀ τ, 0 ≤ τ → τ ≤ 1 → ConeCond C d (qτ τ))
+    {sInit sSlope : (I → ℕ) → ℚ} {s : (I → ℕ) → ℚ → ℚ}
+    (hs_aff : ∀ a ∈ A, ∀ τ, s a τ = sInit a + τ * sSlope a)
+    (hdot_seg : ∀ a ∈ A, ∀ t τ,
+      dotQ d a ((1 - t) • q₀ + t • qτ τ) = dotQ d a q₀ * (1 - t * s a τ))
+    (hcross_eq : ∀ a ∈ A, ∀ τ, crossTime d q₀ (qτ τ) a = (s a τ)⁻¹)
+    (hcross_iff : ∀ a ∈ A, ∀ τ,
+      (0 < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) ↔ 1 < s a τ)
+    (hgen_iff : ∀ τ, SegGeneric A d q₀ (qτ τ) ↔
+      (∀ a ∈ A, s a τ ≠ 1) ∧ (∀ a ∈ A, ∀ b ∈ A, a ≠ b → s a τ ≠ s b τ))
+    (hs1_iff : ∀ a ∈ A, ∀ τ, s a τ = 1 ↔ dotQ d a (qτ τ) = 0)
+    (crit : Finset ℚ) (τ₀ : ℚ) (hτ₀0 : 0 < τ₀) (hτ₀1 : τ₀ < 1)
+    (εmax : ℚ) (hεmax : 0 < εmax) :
+    ∃ δ : ℚ, 0 < δ ∧ δ < εmax ∧ 0 < τ₀ - δ ∧ τ₀ + δ < 1 ∧
+      τ₀ - δ ∉ crit ∧ τ₀ + δ ∉ crit ∧
+      ∀ (hgenM : SegGeneric A d q₀ (qτ (τ₀ - δ)))
+        (hgenP : SegGeneric A d q₀ (qτ (τ₀ + δ)))
+        (hcM : ConeCond C d (qτ (τ₀ - δ))) (hcP : ConeCond C d (qτ (τ₀ + δ))),
+        ((∀ a ∈ A, s a τ₀ ≠ 1) →
+          chamberOfPoint A d hgenM.2.1 = chamberOfPoint A d hgenP.2.1 ∧
+          pathSum ω (segPath A d C hgenP hc₀ hcP) = pathSum ω (segPath A d C hgenM hc₀ hcM)) ∧
+        ((∃ a ∈ A, s a τ₀ = 1) →
+          pathSum ω (segPath A d C hgenP hc₀ hcP) =
+            pathSum ω (segPath A d C hgenM hc₀ hcM) +
+            ω (chamberOfPoint A d hgenM.2.1) (chamberOfPoint A d hgenP.2.1)) := by
+  classical
+  let Scross : Finset ℚ := (A.filter (fun a ↦ 1 < s a τ₀)).image (fun a ↦ (s a τ₀)⁻¹)
+  let ts : List ℚ := Scross.sort (· ≤ ·)
+  have hts_pw : ts.Pairwise (· < ·) := by
+    have hle := Finset.pairwise_sort Scross (· ≤ ·)
+    have hnd : ts.Pairwise (· ≠ ·) := Finset.sort_nodup Scross (· ≤ ·)
+    rw [List.pairwise_iff_getElem] at hle hnd ⊢
+    exact fun i j hi hj hij ↦ lt_of_le_of_ne (hle i j hi hj hij) (hnd i j hi hj hij)
+  have hts_mem : ∀ a ∈ A, 1 < s a τ₀ → (s a τ₀)⁻¹ ∈ ts := fun a ha hsa ↦
+    (Finset.mem_sort (· ≤ ·)).mpr (Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨ha, hsa⟩, rfl⟩)
+  have hts_bounds : ∀ t ∈ ts, 0 < t ∧ t < 1 := fun t ht ↦ by
+    rcases Finset.mem_image.mp ((Finset.mem_sort (· ≤ ·)).mp ht) with ⟨a, ha, rfl⟩
+    have hgt : 1 < s a τ₀ := (Finset.mem_filter.mp ha).2
+    exact ⟨inv_pos.mpr (lt_trans zero_lt_one hgt), inv_lt_one_of_one_lt₀ hgt⟩
+  obtain ⟨u, hu_0, hu_sep, hu_mono, hu_le, hu_bounds⟩ := exists_sep_partition ts hts_pw hts_bounds
+  have hu_not_cross : ∀ j : Fin (ts.length + 1), ∀ a ∈ A, 1 - u j * s a τ₀ ≠ 0 := by
+    intro j a ha hzero
+    have huj := hu_bounds j
+    by_cases h0 : u j = 0
+    · rw [h0, zero_mul, sub_zero] at hzero; exact one_ne_zero hzero
+    · have hsa : 1 < s a τ₀ := by
+        have hmul : u j * s a τ₀ = 1 := by linarith
+        have hspos : 0 < s a τ₀ := by
+          by_contra hle; push Not at hle; linarith [mul_nonpos_of_nonneg_of_nonpos huj.1 hle]
+        linarith [mul_lt_mul_of_pos_right huj.2 hspos]
+      obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem (hts_mem a ha hsa)
+      have hinv : u j = ts[m] := by
+        rw [htsm]; field_simp [(lt_trans zero_lt_one hsa).ne']; linarith
+      by_cases hjm : j.val ≤ m
+      · linarith [lt_of_le_of_lt (hu_le (show j ≤ ⟨m, by omega⟩ from hjm)) (hu_sep ⟨m, hm⟩).1]
+      · have hle : (⟨m, hm⟩ : Fin ts.length).succ ≤ j := by simp [Fin.le_def]; omega
+        linarith [lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le hle)]
+  have hp_ne : ∀ j : Fin (ts.length + 1), ∀ a ∈ A,
+      dotQ d a ((1 - u j) • q₀ + u j • qτ τ₀) ≠ 0 := fun j a ha ↦ by
+    rw [hdot_seg a ha (u j) τ₀]; exact mul_ne_zero (h01.1 a ha) (hu_not_cross j a ha)
+  obtain ⟨δ, hδ_pos, hδ_lt_εmax, hM_pos, hP_lt1, hnot_crit_pm, hp_same, hq_same⟩ :=
+    exists_sweep_delta hqτ_def u crit τ₀ hτ₀0 hτ₀1 εmax hεmax hp_ne
+  refine ⟨δ, hδ_pos, hδ_lt_εmax, hM_pos, hP_lt1,
     hnot_crit_pm (τ₀ - δ) (by rw [show τ₀ - δ - τ₀ = -δ by ring, abs_neg, abs_of_pos hδ_pos]),
     hnot_crit_pm (τ₀ + δ) (by rw [show τ₀ + δ - τ₀ = δ by ring, abs_of_pos hδ_pos]), ?_⟩
   intro hgenM hgenP hcM hcP
@@ -536,24 +739,25 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
   set τP := τ₀ + δ
   have hτM_abs : |τM - τ₀| = δ := by rw [show τM - τ₀ = -δ by ring, abs_neg, abs_of_pos hδ_pos]
   have hτP_abs : |τP - τ₀| = δ := by rw [show τP - τ₀ = δ by ring, abs_of_pos hδ_pos]
-  have hpM : ∀ j : Fin (r + 1), ∀ a ∈ A, dotQ d a (pPt j τM) ≠ 0 := fun j a ha ↦
+  have hpM : ∀ j : Fin (ts.length + 1), ∀ a ∈ A,
+      dotQ d a ((1 - u j) • q₀ + u j • qτ τM) ≠ 0 := fun j a ha ↦
     (lt_or_gt_of_ne (hp_ne j a ha)).elim
       (fun h ↦ ((hp_same τM hτM_abs j a ha).2 h).ne)
       (fun h ↦ ((hp_same τM hτM_abs j a ha).1 h).ne')
-  have hpP : ∀ j : Fin (r + 1), ∀ a ∈ A, dotQ d a (pPt j τP) ≠ 0 := fun j a ha ↦
+  have hpP : ∀ j : Fin (ts.length + 1), ∀ a ∈ A,
+      dotQ d a ((1 - u j) • q₀ + u j • qτ τP) ≠ 0 := fun j a ha ↦
     (lt_or_gt_of_ne (hp_ne j a ha)).elim
       (fun h ↦ ((hp_same τP hτP_abs j a ha).2 h).ne)
       (fun h ↦ ((hp_same τP hτP_abs j a ha).1 h).ne')
-  have hch_eq : ∀ j : Fin (r + 1),
+  have hch_eq : ∀ j : Fin (ts.length + 1),
       chamberOfPoint A d (hpM j) = chamberOfPoint A d (hpP j) := by
     intro j; ext a ha
     rw [chamberOfPoint_sign (hpM j) ha, chamberOfPoint_sign (hpP j) ha]
     rcases lt_or_gt_of_ne (hp_ne j a ha) with hlt | hgt
-    · simp [not_lt.mpr ((hp_same τM hτM_abs j a ha).2 hlt).le,
-            not_lt.mpr ((hp_same τP hτP_abs j a ha).2 hlt).le]
-    · simp [(hp_same τM hτM_abs j a ha).1 hgt, (hp_same τP hτP_abs j a ha).1 hgt]
-  -- Show every sub-interval `[u j, u (j + 1)]` (`j < r`) has equal `pathSum` at `τM` and `τP`
-  have hsub_eq : ∀ j : Fin r,
+    · simp only [not_lt.mpr ((hp_same τM hτM_abs j a ha).2 hlt).le,
+        not_lt.mpr ((hp_same τP hτP_abs j a ha).2 hlt).le]
+    · simp only [(hp_same τM hτM_abs j a ha).1 hgt, (hp_same τP hτP_abs j a ha).1 hgt]
+  have hsub_eq : ∀ j : Fin ts.length,
       pathSum ω (segSubWalk A d C hgenM hc₀ hcM
         (hu_bounds j.castSucc).1 (hu_mono j).le (hu_bounds j.succ).2.le
         (hpM j.castSucc) (hpM j.succ)) =
@@ -561,56 +765,9 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
         (hu_bounds j.castSucc).1 (hu_mono j).le (hu_bounds j.succ).2.le
         (hpP j.castSucc) (hpP j.succ)) := by
     intro j
-    set v : I → ℚ := (1 - ts[j.val]) • q₀ + ts[j.val] • qτ τ₀
     have hts_j := hts_bounds ts[j.val] (List.getElem_mem j.isLt)
-    have hv_cone : ConeCond C d v :=
+    have hv_cone : ConeCond C d ((1 - ts[j.val]) • q₀ + ts[j.val] • qτ τ₀) :=
       coneCond_convex hc₀ (hqτ_cone τ₀ hτ₀0.le hτ₀1.le) hts_j.1.le hts_j.2.le
-    have hvanish : ∀ (τ : ℚ) (hτ : |τ - τ₀| = δ) (hg : SegGeneric A d q₀ (qτ τ)) (a : I → ℕ),
-        a ∈ (segWalls A d q₀ (qτ τ)).filter (fun b ↦
-          decide (u j.castSucc < crossTime d q₀ (qτ τ) b ∧
-            crossTime d q₀ (qτ τ) b < u j.succ)) →
-        dotQ d a v = 0 := by
-      intro τ hτ hg a ha
-      obtain ⟨hmem, hcond⟩ := List.mem_filter.mp ha
-      obtain ⟨haA, hcr⟩ := (mem_segWalls_iff hg a).mp hmem
-      simp only [decide_eq_true_eq] at hcond
-      have hsa_τ : 1 < s a τ := (hcross_iff a haA τ).mp hcr
-      rw [hcross_eq a haA τ] at hcond
-      have hspos_τ : 0 < s a τ := lt_trans zero_lt_one hsa_τ
-      have h1_pos : 0 < 1 - u j.castSucc * s a τ := by
-        have : u j.castSucc * s a τ < 1 := by
-          rw [← lt_div_iff₀ hspos_τ, one_div]; exact hcond.1
-        linarith
-      have h2_neg : 1 - u j.succ * s a τ < 0 := by
-        have : 1 < u j.succ * s a τ := by
-          rw [← div_lt_iff₀ hspos_τ, one_div]; exact hcond.2
-        linarith
-      have hsign0 : 0 < 1 - u j.castSucc * s a τ₀ ∧ 1 - u j.succ * s a τ₀ < 0 := by
-        have hs1 := hp_same τ hτ j.castSucc a haA
-        have hs2 := hp_same τ hτ j.succ a haA
-        have hne1 := hp_ne j.castSucc a haA; have hne2 := hp_ne j.succ a haA
-        simp only [pPt, hdot_seg a haA] at hs1 hs2 hne1 hne2
-        exact ⟨sign_transfer_pos (h01.1 a haA) h1_pos hs1 hne1,
-          sign_transfer_neg (h01.1 a haA) h2_neg hs2 hne2⟩
-      have huj_succ := hu_bounds j.succ
-      have hsa₀ : 1 < s a τ₀ := one_lt_of_one_sub_mul_neg huj_succ.1 huj_succ.2 hsign0.2
-      have hmem_ts : (s a τ₀)⁻¹ ∈ ts :=
-        (hts_mem _).mpr (Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨haA, hsa₀⟩, rfl⟩)
-      obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem hmem_ts
-      have hlo : u j.castSucc < ts[m] := by
-        rw [htsm, ← one_div, lt_div_iff₀ (lt_trans zero_lt_one hsa₀)]; linarith
-      have hhi : ts[m] < u j.succ := by
-        rw [htsm, ← one_div, div_lt_iff₀ (lt_trans zero_lt_one hsa₀)]; linarith
-      have hmj : m = j.val := by
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have hle : (⟨m, hm⟩ : Fin r).succ ≤ j.castSucc := by simp [Fin.le_def]; omega
-          linarith [lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le hle)]
-        · have hle : j.succ ≤ (⟨m, hm⟩ : Fin r).castSucc := by simp [Fin.le_def]; omega
-          linarith [lt_of_le_of_lt (hu_le hle) (hu_sep ⟨m, hm⟩).1]
-      have htsj : ts[j.val] = (s a τ₀)⁻¹ := by subst hmj; exact htsm
-      rw [show v = (1 - ts[j.val]) • q₀ + ts[j.val] • qτ τ₀ from rfl, hdot_seg a haA ts[j.val] τ₀,
-        htsj, inv_mul_cancel₀ (lt_trans zero_lt_one hsa₀).ne', sub_self, mul_zero]
     set pM := segSubWalk A d C hgenM hc₀ hcM
       (hu_bounds j.castSucc).1 (hu_mono j).le (hu_bounds j.succ).2.le
       (hpM j.castSucc) (hpM j.succ)
@@ -620,110 +777,89 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
     have heq := pathSum_eq_of_vertexCocycle hsym hvc hv_cone
       (hch_eq j.castSucc ▸ hch_eq j.succ ▸ pM) pP
       (fun a ha ↦ by
-        rw [pathWalls_eqRec_both, pathWalls_segSubWalk] at ha; exact hvanish τM hτM_abs hgenM a ha)
-      (fun a ha ↦ by rw [pathWalls_segSubWalk] at ha; exact hvanish τP hτP_abs hgenP a ha)
+        rw [pathWalls_eqRec_both, pathWalls_segSubWalk] at ha
+        exact sweep_subinterval_vanish h01.1 hdot_seg hcross_eq hcross_iff hts_mem
+          hu_sep hu_le hu_bounds hp_ne (hp_same τM hτM_abs) hgenM j a ha)
+      (fun a ha ↦ by
+        rw [pathWalls_segSubWalk] at ha
+        exact sweep_subinterval_vanish h01.1 hdot_seg hcross_eq hcross_iff hts_mem
+          hu_sep hu_le hu_bounds hp_ne (hp_same τP hτP_abs) hgenP j a ha)
     rwa [pathSum_eqRec_both] at heq
-  -- Decompose `[0, 1]` into `[0, u r]` and `[u r, 1]` at `τM` and `τP`
   have hp0M : ∀ a ∈ A, dotQ d a ((1 - (0 : ℚ)) • q₀ + (0 : ℚ) • qτ τM) ≠ 0 := by simpa using hgenM.1
   have hp1M : ∀ a ∈ A, dotQ d a ((1 - (1 : ℚ)) • q₀ + (1 : ℚ) • qτ τM) ≠ 0 := by
     simpa using hgenM.2.1
   have hp0P : ∀ a ∈ A, dotQ d a ((1 - (0 : ℚ)) • q₀ + (0 : ℚ) • qτ τP) ≠ 0 := by simpa using hgenP.1
   have hp1P : ∀ a ∈ A, dotQ d a ((1 - (1 : ℚ)) • q₀ + (1 : ℚ) • qτ τP) ≠ 0 := by
     simpa using hgenP.2.1
-  have hpuM : ∀ a ∈ A, dotQ d a ((1 - u (Fin.last r)) • q₀ + u (Fin.last r) • qτ τM) ≠ 0 :=
-    hpM (Fin.last r)
-  have hpuP : ∀ a ∈ A, dotQ d a ((1 - u (Fin.last r)) • q₀ + u (Fin.last r) • qτ τP) ≠ 0 :=
-    hpP (Fin.last r)
+  have hpuM := hpM (Fin.last ts.length)
+  have hpuP := hpP (Fin.last ts.length)
   have hprefix_eq :
-      pathSum ω (segSubWalk A d C hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le hp0M hpuM) =
-      pathSum ω (segSubWalk A d C hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le hp0P hpuP) := by
+      pathSum ω (segSubWalk A d C hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le hp0M hpuM) =
+      pathSum ω (segSubWalk A d C hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le hp0P hpuP) := by
     rw [pathSum_segSubWalk_eq_of_eq A d C ω hgenM hc₀ hcM hu_0.symm rfl
-        le_rfl (hu_bounds (Fin.last r)).1 (hu_bounds (Fin.last r)).2.le hp0M hpuM
-        (hu_bounds 0).1 (hu_le (Fin.zero_le _)) (hu_bounds (Fin.last r)).2.le (hpM 0) hpuM,
+        le_rfl (hu_bounds (Fin.last ts.length)).1 (hu_bounds (Fin.last ts.length)).2.le hp0M hpuM
+        (hu_bounds 0).1 (hu_le (Fin.zero_le _)) (hu_bounds (Fin.last ts.length)).2.le
+        (hpM 0) hpuM,
       pathSum_segSubWalk_eq_of_eq A d C ω hgenP hc₀ hcP hu_0.symm rfl
-        le_rfl (hu_bounds (Fin.last r)).1 (hu_bounds (Fin.last r)).2.le hp0P hpuP
-        (hu_bounds 0).1 (hu_le (Fin.zero_le _)) (hu_bounds (Fin.last r)).2.le (hpP 0) hpuP,
-      segSubWalk_sum_partition A d C ω hgenM hc₀ hcM r u (hu_bounds 0).1 (fun j ↦ (hu_mono j).le)
-        (hu_bounds (Fin.last r)).2.le hpM,
-      segSubWalk_sum_partition A d C ω hgenP hc₀ hcP r u (hu_bounds 0).1 (fun j ↦ (hu_mono j).le)
-        (hu_bounds (Fin.last r)).2.le hpP]
+        le_rfl (hu_bounds (Fin.last ts.length)).1 (hu_bounds (Fin.last ts.length)).2.le hp0P hpuP
+        (hu_bounds 0).1 (hu_le (Fin.zero_le _)) (hu_bounds (Fin.last ts.length)).2.le
+        (hpP 0) hpuP,
+      segSubWalk_sum_partition A d C ω hgenM hc₀ hcM ts.length u (hu_bounds 0).1
+        (fun j ↦ (hu_mono j).le) (hu_bounds (Fin.last ts.length)).2.le hpM,
+      segSubWalk_sum_partition A d C ω hgenP hc₀ hcP ts.length u (hu_bounds 0).1
+        (fun j ↦ (hu_mono j).le) (hu_bounds (Fin.last ts.length)).2.le hpP]
     exact Finset.sum_congr rfl fun j _ ↦ hsub_eq j
-  -- Analyze the tail sub-interval `[u r, 1]`: no wall with `s a τ₀ ≠ 1` can cross there
-  have htail_no_cross : ∀ (τ : ℚ), |τ - τ₀| = δ → ∀ a ∈ A, s a τ₀ ≠ 1 →
-      ¬(u (Fin.last r) < crossTime d q₀ (qτ τ) a ∧ crossTime d q₀ (qτ τ) a < 1) := by
-    intro τ hτ a ha hne1 ⟨hlo, hhi⟩
-    have hsa_τ : 1 < s a τ := (hcross_iff a ha τ).mp
-      ⟨lt_of_le_of_lt (hu_bounds (Fin.last r)).1 hlo, hhi⟩
-    rw [hcross_eq a ha τ] at hlo
-    have h1_pos : 0 < 1 - u (Fin.last r) * s a τ := by
-      have : u (Fin.last r) * s a τ < 1 := by
-        rw [← lt_div_iff₀ (lt_trans zero_lt_one hsa_τ), one_div]; exact hlo
-      linarith
-    have h2_neg : 1 - s a τ < 0 := by linarith
-    have hq₀_ne : dotQ d a (qτ τ₀) ≠ 0 := fun hz ↦ hne1 ((hs1_iff a ha τ₀).mpr hz)
-    have ha0 := h01.1 a ha
-    have h1_same : 0 < 1 - u (Fin.last r) * s a τ₀ := by
-      have hs1 := hp_same τ hτ (Fin.last r) a ha; have hne1 := hp_ne (Fin.last r) a ha
-      simp only [pPt, hdot_seg a ha] at hs1 hne1
-      exact sign_transfer_pos ha0 h1_pos hs1 hne1
-    have h2_same : 1 - s a τ₀ < 0 := by
-      have h2τ : dotQ d a (qτ τ) = dotQ d a q₀ * (1 - s a τ) := by simpa using hdot_seg a ha 1 τ
-      have h2₀ : dotQ d a (qτ τ₀) = dotQ d a q₀ * (1 - s a τ₀) := by simpa using hdot_seg a ha 1 τ₀
-      have hs2 := hq_same τ hτ a ha hq₀_ne
-      rw [h2₀, h2τ] at hs2
-      exact sign_transfer_neg ha0 h2_neg hs2 (h2₀ ▸ hq₀_ne)
-    have hsa₀ : 1 < s a τ₀ := by linarith
-    have hmem_ts : (s a τ₀)⁻¹ ∈ ts :=
-      (hts_mem _).mpr (Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨ha, hsa₀⟩, rfl⟩)
-    obtain ⟨m, hm, htsm⟩ := List.getElem_of_mem hmem_ts
-    have hlt_u : (s a τ₀)⁻¹ < u (Fin.last r) :=
-      htsm ▸ lt_of_lt_of_le (hu_sep ⟨m, hm⟩).2 (hu_le (Fin.le_last _))
-    have : 1 < u (Fin.last r) * s a τ₀ := by
-      rw [← div_lt_iff₀ (lt_trans zero_lt_one hsa₀), one_div]; exact hlt_u
-    linarith
+  have htail_ncM : ∀ a ∈ A, s a τ₀ ≠ 1 →
+      ¬(u (Fin.last ts.length) < crossTime d q₀ (qτ τM) a ∧ crossTime d q₀ (qτ τM) a < 1) :=
+    fun a ha hne1 ↦ sweep_tail_no_cross h01.1 hdot_seg hcross_eq hcross_iff hs1_iff hts_mem
+      hu_sep hu_le hu_bounds (hp_ne (Fin.last ts.length))
+      (hp_same τM hτM_abs (Fin.last ts.length)) (hq_same τM hτM_abs) ha hne1
+  have htail_ncP : ∀ a ∈ A, s a τ₀ ≠ 1 →
+      ¬(u (Fin.last ts.length) < crossTime d q₀ (qτ τP) a ∧ crossTime d q₀ (qτ τP) a < 1) :=
+    fun a ha hne1 ↦ sweep_tail_no_cross h01.1 hdot_seg hcross_eq hcross_iff hs1_iff hts_mem
+      hu_sep hu_le hu_bounds (hp_ne (Fin.last ts.length))
+      (hp_same τP hτP_abs (Fin.last ts.length)) (hq_same τP hτP_abs) ha hne1
   have hsplitM : pathSum ω (segPath A d C hgenM hc₀ hcM) =
-      pathSum ω (segSubWalk A d C hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le hp0M hpuM) +
-      pathSum ω (segSubWalk A d C hgenM hc₀ hcM (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le le_rfl hpuM hp1M) := by
+      pathSum ω (segSubWalk A d C hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le hp0M hpuM) +
+      pathSum ω (segSubWalk A d C hgenM hc₀ hcM (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le le_rfl hpuM hp1M) := by
     rw [← pathSum_segSubWalk_full A d C ω hgenM hc₀ hcM hp0M hp1M]
-    exact pathSum_segSubWalk_split A d C ω hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last r)).1
-      (hu_bounds (Fin.last r)).2.le le_rfl hp0M hpuM hp1M
+    exact pathSum_segSubWalk_split A d C ω hgenM hc₀ hcM le_rfl (hu_bounds (Fin.last ts.length)).1
+      (hu_bounds (Fin.last ts.length)).2.le le_rfl hp0M hpuM hp1M
   have hsplitP : pathSum ω (segPath A d C hgenP hc₀ hcP) =
-      pathSum ω (segSubWalk A d C hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le hp0P hpuP) +
-      pathSum ω (segSubWalk A d C hgenP hc₀ hcP (hu_bounds (Fin.last r)).1
-        (hu_bounds (Fin.last r)).2.le le_rfl hpuP hp1P) := by
+      pathSum ω (segSubWalk A d C hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le hp0P hpuP) +
+      pathSum ω (segSubWalk A d C hgenP hc₀ hcP (hu_bounds (Fin.last ts.length)).1
+        (hu_bounds (Fin.last ts.length)).2.le le_rfl hpuP hp1P) := by
     rw [← pathSum_segSubWalk_full A d C ω hgenP hc₀ hcP hp0P hp1P]
-    exact pathSum_segSubWalk_split A d C ω hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last r)).1
-      (hu_bounds (Fin.last r)).2.le le_rfl hp0P hpuP hp1P
+    exact pathSum_segSubWalk_split A d C ω hgenP hc₀ hcP le_rfl (hu_bounds (Fin.last ts.length)).1
+      (hu_bounds (Fin.last ts.length)).2.le le_rfl hp0P hpuP hp1P
   have hch1M : chamberOfPoint A d hp1M = chamberOfPoint A d hgenM.2.1 := by ext a ha; simp [ha]
   have hch1P : chamberOfPoint A d hp1P = chamberOfPoint A d hgenP.2.1 := by ext a ha; simp [ha]
-  set tailM := segSubWalk A d C hgenM hc₀ hcM (hu_bounds (Fin.last r)).1
-    (hu_bounds (Fin.last r)).2.le le_rfl hpuM hp1M
-  set tailP := segSubWalk A d C hgenP hc₀ hcP (hu_bounds (Fin.last r)).1
-    (hu_bounds (Fin.last r)).2.le le_rfl hpuP hp1P
+  set tailM := segSubWalk A d C hgenM hc₀ hcM (hu_bounds (Fin.last ts.length)).1
+    (hu_bounds (Fin.last ts.length)).2.le le_rfl hpuM hp1M
+  set tailP := segSubWalk A d C hgenP hc₀ hcP (hu_bounds (Fin.last ts.length)).1
+    (hu_bounds (Fin.last ts.length)).2.le le_rfl hpuP hp1P
   constructor
-  · -- Case 1: no wall has `s a τ₀ = 1`
-    intro hno1
+  · intro hno1
     have hnilM : pathWalls tailM = [] := by
       rw [pathWalls_segSubWalk, List.filter_eq_nil_iff]
       intro a ha; simp only [decide_eq_true_eq]
-      exact htail_no_cross τM hτM_abs a ((mem_segWalls_iff hgenM a).mp ha).1
+      exact htail_ncM a ((mem_segWalls_iff hgenM a).mp ha).1
         (hno1 a ((mem_segWalls_iff hgenM a).mp ha).1)
     have hnilP : pathWalls tailP = [] := by
       rw [pathWalls_segSubWalk, List.filter_eq_nil_iff]
       intro a ha; simp only [decide_eq_true_eq]
-      exact htail_no_cross τP hτP_abs a ((mem_segWalls_iff hgenP a).mp ha).1
+      exact htail_ncP a ((mem_segWalls_iff hgenP a).mp ha).1
         (hno1 a ((mem_segWalls_iff hgenP a).mp ha).1)
     obtain ⟨heqM, hsumM⟩ := eq_and_pathSum_zero_of_pathWalls_nil ω tailM hnilM
     obtain ⟨heqP, hsumP⟩ := eq_and_pathSum_zero_of_pathWalls_nil ω tailP hnilP
-    exact ⟨by rw [← hch1M, ← heqM, hch_eq (Fin.last r), heqP, hch1P],
+    exact ⟨by rw [← hch1M, ← heqM, hch_eq (Fin.last ts.length), heqP, hch1P],
       by rw [hsplitM, hsplitP, hprefix_eq, hsumM, hsumP]⟩
-  · -- Case 2: unique wall `a* ∈ A` has `s a* τ₀ = 1`
-    rintro ⟨aStar, haStar, hsStar⟩
+  · rintro ⟨aStar, haStar, hsStar⟩
     have huniq : ∀ a ∈ A, s a τ₀ = 1 → a = aStar := by
       intro a ha hsa
       have hza := (hs1_iff a ha τ₀).mp hsa; have hzs := (hs1_iff aStar haStar τ₀).mp hsStar
@@ -745,82 +881,39 @@ private theorem sweep_jump_at_crit {I : Type*} [Fintype I]
       exact ((hgen_iff 0).mp (by rw [hqτ_0]; exact h01)).1 aStar haStar (by linarith)
     have haStar_val : ∀ τ, s aStar τ = 1 + (τ - τ₀) * sSlope aStar := fun τ ↦ by
       linarith [hs_aff aStar haStar τ, hs_aff aStar haStar τ₀]
-    -- Helper to identify `pathWalls tail` as `[]` or `[aStar]`
-    have htail_list : ∀ (τ : ℚ) (hτ : |τ - τ₀| = δ) (hg : SegGeneric A d q₀ (qτ τ)),
-        let ws := (segWalls A d q₀ (qτ τ)).filter
-          (fun a ↦ decide (u (Fin.last r) < crossTime d q₀ (qτ τ) a ∧
-            crossTime d q₀ (qτ τ) a < 1))
-        (s aStar τ < 1 → ws = []) ∧ (1 < s aStar τ → ws = [aStar]) := by
-      intro τ hτ hg
-      set ws := (segWalls A d q₀ (qτ τ)).filter
-        (fun a ↦ decide (u (Fin.last r) < crossTime d q₀ (qτ τ) a ∧
-          crossTime d q₀ (qτ τ) a < 1))
-      constructor
-      · intro hlt1
-        rw [List.filter_eq_nil_iff]
-        intro a ha; simp only [decide_eq_true_eq]
-        have haA := ((mem_segWalls_iff hg a).mp ha).1
-        by_cases h1 : s a τ₀ = 1
-        · have heq := huniq a haA h1; subst heq
-          intro ⟨hlo, hhi⟩
-          linarith [(hcross_iff a haA τ).mp ⟨lt_of_le_of_lt (hu_bounds (Fin.last r)).1 hlo, hhi⟩]
-        · exact htail_no_cross τ hτ a haA h1
-      · intro hgt1
-        refine list_eq_of_mem_iff_of_pairwise_asym
-          (R := fun a b ↦ crossTime d q₀ (qτ τ) a < crossTime d q₀ (qτ τ) b)
-          (fun _ ↦ lt_irrefl _) (fun _ _ h ↦ lt_asymm h)
-          ((pairwise_segWalls A d q₀ (qτ τ)).filter _)
-          (List.pairwise_singleton _ _) fun a ↦ ?_
-        rw [List.mem_singleton, List.mem_filter, mem_segWalls_iff hg, decide_eq_true_eq]
-        constructor
-        · rintro ⟨⟨haA, _⟩, hcr⟩
-          by_cases h1 : s a τ₀ = 1
-          · exact huniq a haA h1
-          · exact absurd hcr (htail_no_cross τ hτ a haA h1)
-        · rintro ha_eq; rw [ha_eq]
-          have hcr := (hcross_iff aStar haStar τ).mpr hgt1
-          refine ⟨⟨haStar, hcr⟩, ?_, hcr.2⟩
-          rw [hcross_eq aStar haStar τ]
-          have h1_pos0 : 0 < 1 - u (Fin.last r) * s aStar τ₀ := by
-            rw [hsStar, mul_one]; linarith [(hu_bounds (Fin.last r)).2]
-          have h1_pos : 0 < 1 - u (Fin.last r) * s aStar τ := by
-            have hs1 := hp_same τ hτ (Fin.last r) aStar haStar
-            simp only [pPt, hdot_seg aStar haStar] at hs1
-            exact sign_transfer_pos_fwd (h01.1 aStar haStar) h1_pos0 hs1
-          rw [← one_div, lt_div_iff₀ (lt_trans zero_lt_one hgt1)]; linarith
+    have htlM := sweep_tail_filter_cases h01.1 hdot_seg hcross_eq hcross_iff
+      (hu_bounds (Fin.last ts.length)).1 (hu_bounds (Fin.last ts.length)).2
+      haStar hsStar huniq htail_ncM (hp_same τM hτM_abs (Fin.last ts.length) aStar haStar) hgenM
+    have htlP := sweep_tail_filter_cases h01.1 hdot_seg hcross_eq hcross_iff
+      (hu_bounds (Fin.last ts.length)).1 (hu_bounds (Fin.last ts.length)).2
+      haStar hsStar huniq htail_ncP (hp_same τP hτP_abs (Fin.last ts.length) aStar haStar) hgenP
     rcases lt_or_gt_of_ne hsl_ne with hsl_neg | hsl_pos
-    · -- `sSlope aStar < 0`: crosses at `τM`, empty at `τP`
-      have hsM : 1 < s aStar τM := by
+    · have hsM : 1 < s aStar τM := by
         rw [haStar_val τM, show τM - τ₀ = -δ by ring]
         linarith [mul_pos_of_neg_of_neg (neg_lt_zero.mpr hδ_pos) hsl_neg]
       have hsP : s aStar τP < 1 := by
         rw [haStar_val τP, show τP - τ₀ = δ by ring]
         linarith [mul_neg_of_pos_of_neg hδ_pos hsl_neg]
-      have hwsM : pathWalls tailM = [aStar] := by
-        rw [pathWalls_segSubWalk]; exact (htail_list τM hτM_abs hgenM).2 hsM
-      have hwsP : pathWalls tailP = [] := by
-        rw [pathWalls_segSubWalk]; exact (htail_list τP hτP_abs hgenP).1 hsP
+      have hwsM : pathWalls tailM = [aStar] := by rw [pathWalls_segSubWalk]; exact htlM.2 hsM
+      have hwsP : pathWalls tailP = [] := by rw [pathWalls_segSubWalk]; exact htlP.1 hsP
       have hsumM := pathSum_eq_of_pathWalls_singleton ω tailM hwsM
       obtain ⟨heqP, hsumP⟩ := eq_and_pathSum_zero_of_pathWalls_nil ω tailP hwsP
       have hu_eq : chamberOfPoint A d hpuM = chamberOfPoint A d hgenP.2.1 := by
-        rw [hch_eq (Fin.last r), heqP, hch1P]
+        rw [hch_eq (Fin.last ts.length), heqP, hch1P]
       rw [hsplitM, hsplitP, hprefix_eq, hsumM.trans (congrArg₂ ω hu_eq hch1M), hsumP,
         hsym (chamberOfPoint A d hgenM.2.1) (chamberOfPoint A d hgenP.2.1)]; ring
-    · -- `sSlope aStar > 0`: empty at `τM`, crosses at `τP`
-      have hsM : s aStar τM < 1 := by
+    · have hsM : s aStar τM < 1 := by
         rw [haStar_val τM, show τM - τ₀ = -δ by ring]
         linarith [mul_neg_of_neg_of_pos (neg_lt_zero.mpr hδ_pos) hsl_pos]
       have hsP : 1 < s aStar τP := by
         rw [haStar_val τP, show τP - τ₀ = δ by ring]
         linarith [mul_pos hδ_pos hsl_pos]
-      have hwsM : pathWalls tailM = [] := by
-        rw [pathWalls_segSubWalk]; exact (htail_list τM hτM_abs hgenM).1 hsM
-      have hwsP : pathWalls tailP = [aStar] := by
-        rw [pathWalls_segSubWalk]; exact (htail_list τP hτP_abs hgenP).2 hsP
+      have hwsM : pathWalls tailM = [] := by rw [pathWalls_segSubWalk]; exact htlM.1 hsM
+      have hwsP : pathWalls tailP = [aStar] := by rw [pathWalls_segSubWalk]; exact htlP.2 hsP
       obtain ⟨heqM, hsumM⟩ := eq_and_pathSum_zero_of_pathWalls_nil ω tailM hwsM
       have hsumP := pathSum_eq_of_pathWalls_singleton ω tailP hwsP
       have hu_eq : chamberOfPoint A d hpuP = chamberOfPoint A d hgenM.2.1 := by
-        rw [← hch_eq (Fin.last r), heqM, hch1M]
+        rw [← hch_eq (Fin.last ts.length), heqM, hch1M]
       rw [hsplitM, hsplitP, hprefix_eq, hsumM, hsumP.trans (congrArg₂ ω hu_eq hch1P)]; ring
 
 /-- Triangle additivity of `segPath` sums under the local `VertexCocycle` condition, proved by a

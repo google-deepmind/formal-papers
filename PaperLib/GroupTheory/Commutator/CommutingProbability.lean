@@ -5,7 +5,10 @@ public import Mathlib.GroupTheory.CommutingProbability
 
 import Mathlib.GroupTheory.ClassEquation
 import TauCeti.Algebra.Group.Conj
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
 
 /-!
@@ -64,6 +67,11 @@ via central index `4` and central-quotient isomorphism with the Klein four-group
   `DihedralGroup.card_commutator_four`, `DihedralGroup.commProb_four`,
   `Equiv.Perm.index_center_fin_three`, `Equiv.Perm.commProb_fin_three`,
   `DihedralGroup.index_center_five`, `DihedralGroup.commProb_five`.
+
+## References
+
+* Rashid Rezaei, Francesco G. Russo, *Bounds for the relative n-th nilpotency degree in compact
+  groups*, arXiv:0910.4716 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -438,12 +446,13 @@ variable {G : Type*} [Group G]
 
 private lemma card_smul_subgroup_eq {x : G} (H : Subgroup G) :
     Nat.card ↥(x • (H : Set G)) = Nat.card ↥H := by
-  refine Nat.card_congr ⟨fun y ↦ ⟨x⁻¹ * y.1, ?_⟩,
-    fun c ↦ ⟨x * c.1, ⟨c.1, c.2, rfl⟩⟩, fun y ↦ Subtype.ext (mul_inv_cancel_left x y.1),
-    fun c ↦ Subtype.ext (inv_mul_cancel_left x c.1)⟩
-  obtain ⟨c, hc, hyc⟩ := y.2
-  have hyc' : x * c = y.1 := hyc
-  have : x⁻¹ * y.1 = c := by rw [← hyc', inv_mul_cancel_left]
+  refine Nat.card_congr ⟨fun y ↦ ⟨x⁻¹ * y.val, ?_⟩,
+    fun c ↦ ⟨x * c.val, ⟨c.val, c.property, rfl⟩⟩,
+      fun y ↦ Subtype.ext (mul_inv_cancel_left x y.val),
+    fun c ↦ Subtype.ext (inv_mul_cancel_left x c.val)⟩
+  obtain ⟨c, hc, hyc⟩ := y.property
+  have hyc' : x * c = y.val := hyc
+  have : x⁻¹ * y.val = c := by rw [← hyc', inv_mul_cancel_left]
   exact this ▸ hc
 
 /-- In any group `G` (not necessarily finite) whose derived subgroup `_root_.commutator G` has
@@ -625,7 +634,7 @@ theorem Subgroup.index_center_eq_four_iff_nonempty_quotient_center_mulEquiv_klei
   let Q := G ⧸ Subgroup.center G
   let V := Multiplicative (ZMod 2) × Multiplicative (ZMod 2)
   have hV_klein : IsKleinFour V :=
-    MulEquiv.isKleinFour (MulEquiv.prodMultiplicative (ZMod 2) (ZMod 2))
+    (MulEquiv.isKleinFour_congr (MulEquiv.prodMultiplicative (ZMod 2) (ZMod 2))).mp inferInstance
   constructor
   · intro h4
     have hcard : Nat.card Q = 4 := h4

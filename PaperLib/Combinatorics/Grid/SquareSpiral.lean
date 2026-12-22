@@ -80,6 +80,9 @@ giving the unique $r \ge 1$ with $(2r - 1)^2 \le n < (2r + 1)^2$. Only `squareSp
   SIAM J. Appl. Math. **18** (1970), 302–317, `doi:10.1137/0118025`.
 - R. P. Stanley, *Enumerative Combinatorics*, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
+  Networks using RF and Optical Wireless Links*, arXiv:2104.13236 (2021) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

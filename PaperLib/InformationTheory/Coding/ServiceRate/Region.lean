@@ -38,6 +38,11 @@ binary simplex code witnesses.
   `TauCeti.binarySimplex_not_mem_serviceRateRegion_witness`,
   `TauCeti.binarySimplex_axisIntercept_eq_coordMaxDemand`: nontrivial `[3, 2]_2` binary simplex
   code witnesses.
+
+## References
+
+* Hoang Ly, Emina Soljanin, V. Lalitha, *On the Service Rate Region of Reed-Muller Codes*,
+  arXiv:2501.13105 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,7 +242,7 @@ noncomputable def recoveryHypergraph (G : Matrix κ ι F) :
   let _ := Classical.decPred (fun p : κ × Finset ι ↦ IsMinimalRecoverySet G p.1 p.2)
   { verts := Finset.univ
     edges := Finset.univ
-    inc := fun e ↦ e.1.2
+    inc := fun e ↦ e.val.2
     inc_subset_verts := fun _ _ _ _ ↦ Finset.mem_univ _
     inc_eq_empty_of_notMem := fun _ h ↦ False.elim (h (Finset.mem_univ _)) }
 
@@ -245,7 +250,7 @@ noncomputable def recoveryHypergraph (G : Matrix κ ι F) :
 lemma recoveryHypergraph_def (G : Matrix κ ι F) :
     (recoveryHypergraph G).verts = Finset.univ ∧
       (∀ e : RecoveryEdge G, e ∈ (recoveryHypergraph G).edges) ∧
-      ∀ e : RecoveryEdge G, (recoveryHypergraph G).inc e = e.1.2 :=
+      ∀ e : RecoveryEdge G, (recoveryHypergraph G).inc e = e.val.2 :=
   ⟨rfl, fun _ ↦ by classical exact Finset.mem_univ _, fun _ ↦ rfl⟩
 
 /-- The vertex set of `recoveryHypergraph G` is `Finset.univ`. -/
@@ -254,7 +259,7 @@ lemma recoveryHypergraph_def (G : Matrix κ ι F) :
 
 /-- The incidence set of an edge `e : RecoveryEdge G` in `recoveryHypergraph G` is `e.1.2`. -/
 @[simp, grind =] lemma recoveryHypergraph_inc (G : Matrix κ ι F) (e : RecoveryEdge G) :
-    (recoveryHypergraph G).inc e = e.1.2 := rfl
+    (recoveryHypergraph G).inc e = e.val.2 := rfl
 
 /-- Every `e : RecoveryEdge G` belongs to `(recoveryHypergraph G).edges`. -/
 @[simp] lemma mem_recoveryHypergraph_edges (G : Matrix κ ι F) (e : RecoveryEdge G) :
@@ -267,11 +272,11 @@ lemma recoveryHypergraph_edges (G : Matrix κ ι F) [Fintype (RecoveryEdge G)] :
 /-- Every hyperedge of `recoveryHypergraph G` is nonempty. -/
 theorem recoveryHypergraph_inc_nonempty (G : Matrix κ ι F) :
     ∀ e ∈ (recoveryHypergraph G).edges, ((recoveryHypergraph G).inc e).Nonempty :=
-  fun e _ ↦ e.2.nonempty
+  fun e _ ↦ e.property.nonempty
 
 private lemma incEdges_recoveryHypergraph (G : Matrix κ ι F) (l : ι) :
     (recoveryHypergraph G).incEdges l =
-      @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+      @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
         (recoveryHypergraph G).edges := by
   ext e
   rw [MultiHypergraph.mem_incEdges_iff, @Finset.mem_filter _ _ (Classical.decPred _)]
@@ -282,20 +287,20 @@ recovery edges targeting symbols `j ∈ I`. -/
 noncomputable def inducedRecoveryHypergraph (G : Matrix κ ι F) (I : Finset κ) :
     MultiHypergraph ι (RecoveryEdge G) :=
   (recoveryHypergraph G).induceEdges
-    (@Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 ∈ I) (Classical.decPred _)
+    (@Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 ∈ I) (Classical.decPred _)
       (recoveryHypergraph G).edges)
 
 /-- Definitional unfolding of `TauCeti.inducedRecoveryHypergraph`. -/
 lemma inducedRecoveryHypergraph_def (G : Matrix κ ι F) (I : Finset κ) :
     inducedRecoveryHypergraph G I =
       (recoveryHypergraph G).induceEdges
-        (@Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 ∈ I) (Classical.decPred _)
+        (@Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 ∈ I) (Classical.decPred _)
           (recoveryHypergraph G).edges) := rfl
 
 /-- Membership characterization of `(inducedRecoveryHypergraph G I).edges`. -/
 @[simp, grind =] lemma mem_inducedRecoveryHypergraph_edges_iff {G : Matrix κ ι F}
     {I : Finset κ} {e : RecoveryEdge G} :
-    e ∈ (inducedRecoveryHypergraph G I).edges ↔ e.1.1 ∈ I := by
+    e ∈ (inducedRecoveryHypergraph G I).edges ↔ e.val.1 ∈ I := by
   rw [inducedRecoveryHypergraph_def, MultiHypergraph.mem_induceEdges_edges_iff,
     @Finset.mem_filter _ _ (Classical.decPred _)]
   exact ⟨fun ⟨_, h⟩ ↦ h.2,
@@ -305,7 +310,7 @@ lemma inducedRecoveryHypergraph_def (G : Matrix κ ι F) (I : Finset κ) :
 lemma inducedRecoveryHypergraph_edges (G : Matrix κ ι F) [Fintype (RecoveryEdge G)]
     (I : Finset κ) :
     (inducedRecoveryHypergraph G I).edges =
-      @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 ∈ I) (Classical.decPred _) Finset.univ := by
+      @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 ∈ I) (Classical.decPred _) Finset.univ := by
   ext e; simp [@Finset.mem_filter _ _ (Classical.decPred _)]
 
 /-- Every hyperedge of `inducedRecoveryHypergraph G I` is nonempty. -/
@@ -314,7 +319,7 @@ theorem inducedRecoveryHypergraph_inc_nonempty (G : Matrix κ ι F) (I : Finset 
       ((inducedRecoveryHypergraph G I).inc e).Nonempty := by
   intro e he
   rw [inducedRecoveryHypergraph_def, MultiHypergraph.induceEdges_inc_of_mem he]
-  exact e.2.nonempty
+  exact e.property.nonempty
 
 /-- LP strong duality on `inducedRecoveryHypergraph G I`: `ν*(H_I) = τ*(H_I)`. -/
 theorem matchingNumber_inducedRecoveryHypergraph_eq_vertexCoverNumber (G : Matrix κ ι F)
@@ -334,26 +339,26 @@ theorem matchingNumber_inducedRecoveryHypergraph_le (G : Matrix κ ι F) (I : Fi
 edges serving symbol `j`. -/
 noncomputable def serviceRateVec (G : Matrix κ ι F) (w : RecoveryEdge G → ℝ) : κ → ℝ :=
   fun j ↦
-    ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+    ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
       (recoveryHypergraph G).edges, w e
 
 /-- Definitional unfolding of `TauCeti.serviceRateVec`. -/
 lemma serviceRateVec_def (G : Matrix κ ι F) (w : RecoveryEdge G → ℝ) :
     serviceRateVec G w = fun j ↦
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
         (recoveryHypergraph G).edges, w e := rfl
 
 /-- Coordinatewise evaluation of `TauCeti.serviceRateVec`. -/
 @[simp, grind =] lemma serviceRateVec_apply (G : Matrix κ ι F) (w : RecoveryEdge G → ℝ) (j : κ) :
     serviceRateVec G w j =
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
         (recoveryHypergraph G).edges, w e := rfl
 
 /-- Coordinatewise evaluation of `serviceRateVec` using `Finset.univ` when `Fintype` is given. -/
 lemma serviceRateVec_apply_univ (G : Matrix κ ι F) [Fintype (RecoveryEdge G)]
     (w : RecoveryEdge G → ℝ) (j : κ) :
     serviceRateVec G w j =
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
         Finset.univ, w e := by
   classical
   rw [serviceRateVec_apply, recoveryHypergraph_edges G]
@@ -383,7 +388,7 @@ lemma sum_serviceRateVec_eq (G : Matrix κ ι F) (w : RecoveryEdge G → ℝ) (I
     ∑ j ∈ I, serviceRateVec G w j = ∑ e ∈ (inducedRecoveryHypergraph G I).edges, w e := by
   classical
   have h1 : ∀ j : κ,
-      serviceRateVec G w j = ∑ e ∈ (recoveryHypergraph G).edges with e.1.1 = j, w e := fun j ↦ by
+      serviceRateVec G w j = ∑ e ∈ (recoveryHypergraph G).edges with e.val.1 = j, w e := fun j ↦ by
     rw [serviceRateVec_apply]
   simp_rw [h1]
   rw [← Finset.sum_biUnion]
@@ -400,7 +405,7 @@ def serviceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) : Set (κ → ℝ) 
   {d : κ → ℝ | ∃ w : RecoveryEdge G → ℝ,
     (∀ e, 0 ≤ w e) ∧ serviceRateVec G w = d ∧
     ∀ l : ι,
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
         (recoveryHypergraph G).edges, w e ≤ μ l}
 
 /-- Definitional unfolding of `TauCeti.serviceRateRegion`. -/
@@ -409,7 +414,7 @@ lemma serviceRateRegion_def (G : Matrix κ ι F) (μ : ι → ℝ) :
       {d : κ → ℝ | ∃ w : RecoveryEdge G → ℝ,
         (∀ e, 0 ≤ w e) ∧ serviceRateVec G w = d ∧
         ∀ l : ι,
-          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
             (recoveryHypergraph G).edges, w e ≤ μ l} := rfl
 
 /-- Membership characterization of `TauCeti.serviceRateRegion`. -/
@@ -418,7 +423,7 @@ lemma serviceRateRegion_def (G : Matrix κ ι F) (μ : ι → ℝ) :
       ∃ w : RecoveryEdge G → ℝ,
         (∀ e, 0 ≤ w e) ∧ serviceRateVec G w = d ∧
         ∀ l : ι,
-          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
             (recoveryHypergraph G).edges, w e ≤ μ l := Iff.rfl
 
 omit [Fintype κ] [Fintype ι] in
@@ -440,20 +445,20 @@ noncomputable def allRecoveryEdgeFinset (G : Matrix κ ι F) : Finset (AllRecove
 noncomputable def allRecoveryServiceRateVec (G : Matrix κ ι F) (w : AllRecoveryEdge G → ℝ) :
     κ → ℝ :=
   fun j ↦
-    ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.1.1 = j) (Classical.decPred _)
+    ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.val.1 = j) (Classical.decPred _)
       (allRecoveryEdgeFinset G), w p
 
 /-- Definitional unfolding of `TauCeti.allRecoveryServiceRateVec`. -/
 lemma allRecoveryServiceRateVec_def (G : Matrix κ ι F) (w : AllRecoveryEdge G → ℝ) :
     allRecoveryServiceRateVec G w = fun j ↦
-      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.1.1 = j) (Classical.decPred _)
+      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.val.1 = j) (Classical.decPred _)
         (allRecoveryEdgeFinset G), w p := rfl
 
 /-- Coordinatewise evaluation of `TauCeti.allRecoveryServiceRateVec`. -/
 @[simp, grind =] lemma allRecoveryServiceRateVec_apply (G : Matrix κ ι F)
     (w : AllRecoveryEdge G → ℝ) (j : κ) :
     allRecoveryServiceRateVec G w j =
-      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.1.1 = j) (Classical.decPred _)
+      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ p.val.1 = j) (Classical.decPred _)
         (allRecoveryEdgeFinset G), w p := rfl
 
 /-- The all-recovery-set service rate region allowing weights on non-minimal recovery sets. -/
@@ -461,7 +466,7 @@ def allRecoveryServiceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) : Set (�
   {d : κ → ℝ | ∃ w : AllRecoveryEdge G → ℝ,
     (∀ p, 0 ≤ w p) ∧ allRecoveryServiceRateVec G w = d ∧
     ∀ l : ι,
-      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.1.2) (Classical.decPred _)
+      ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.val.2) (Classical.decPred _)
         (allRecoveryEdgeFinset G), w p ≤ μ l}
 
 /-- Definitional unfolding of `TauCeti.allRecoveryServiceRateRegion`. -/
@@ -470,7 +475,7 @@ lemma allRecoveryServiceRateRegion_def (G : Matrix κ ι F) (μ : ι → ℝ) :
       {d : κ → ℝ | ∃ w : AllRecoveryEdge G → ℝ,
         (∀ p, 0 ≤ w p) ∧ allRecoveryServiceRateVec G w = d ∧
         ∀ l : ι,
-          ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.1.2) (Classical.decPred _)
+          ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.val.2) (Classical.decPred _)
             (allRecoveryEdgeFinset G), w p ≤ μ l} := rfl
 
 /-- Membership characterization of `TauCeti.allRecoveryServiceRateRegion`. -/
@@ -480,7 +485,7 @@ lemma allRecoveryServiceRateRegion_def (G : Matrix κ ι F) (μ : ι → ℝ) :
       ∃ w : AllRecoveryEdge G → ℝ,
         (∀ p, 0 ≤ w p) ∧ allRecoveryServiceRateVec G w = d ∧
         ∀ l : ι,
-          ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.1.2) (Classical.decPred _)
+          ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.val.2) (Classical.decPred _)
             (allRecoveryEdgeFinset G), w p ≤ μ l := Iff.rfl
 
 private lemma sum_fiber_collapse {G : Matrix κ ι F} (minEdge : AllRecoveryEdge G → RecoveryEdge G)
@@ -511,33 +516,33 @@ private lemma sum_fiber_collapse {G : Matrix κ ι F} (minEdge : AllRecoveryEdge
 
 private lemma sum_extend_minimal_eq (G : Matrix κ ι F) (w : RecoveryEdge G → ℝ)
     (P : κ × Finset ι → Prop) :
-    ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ P p.1) (Classical.decPred _)
+    ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ P p.val) (Classical.decPred _)
         (allRecoveryEdgeFinset G),
-        (@dite _ (IsMinimalRecoverySet G p.1.1 p.1.2) (Classical.dec _)
-          (fun hp ↦ w ⟨p.1, hp⟩) (fun _ ↦ 0)) =
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ P e.1) (Classical.decPred _)
+        (@dite _ (IsMinimalRecoverySet G p.val.1 p.val.2) (Classical.dec _)
+          (fun hp ↦ w ⟨p.val, hp⟩) (fun _ ↦ 0)) =
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ P e.val) (Classical.decPred _)
         (recoveryHypergraph G).edges, w e := by
   classical
   let ιMap : RecoveryEdge G ↪ AllRecoveryEdge G :=
-    ⟨fun e ↦ ⟨e.1, e.2.isRecoverySet⟩,
+    ⟨fun e ↦ ⟨e.val, e.property.isRecoverySet⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
-  let S_min := @Finset.filter (RecoveryEdge G) (fun e ↦ P e.1) (Classical.decPred _)
+  let S_min := @Finset.filter (RecoveryEdge G) (fun e ↦ P e.val) (Classical.decPred _)
     (recoveryHypergraph G).edges
-  let S_all := @Finset.filter (AllRecoveryEdge G) (fun p ↦ P p.1) (Classical.decPred _)
+  let S_all := @Finset.filter (AllRecoveryEdge G) (fun p ↦ P p.val) (Classical.decPred _)
     (allRecoveryEdgeFinset G)
   have hsub : S_min.map ιMap ⊆ S_all := fun p hp ↦ by
     rcases Finset.mem_map.mp hp with ⟨e, he, rfl⟩
     rw [@Finset.mem_filter _ _ (Classical.decPred _)] at he ⊢
     exact ⟨mem_allRecoveryEdgeFinset G _, he.2⟩
   have hsum_sub :
-      ∑ p ∈ S_min.map ιMap, (@dite _ (IsMinimalRecoverySet G p.1.1 p.1.2) (Classical.dec _)
-          (fun hp ↦ w ⟨p.1, hp⟩) (fun _ ↦ 0)) =
-        ∑ p ∈ S_all, (@dite _ (IsMinimalRecoverySet G p.1.1 p.1.2) (Classical.dec _)
-          (fun hp ↦ w ⟨p.1, hp⟩) (fun _ ↦ 0)) := by
+      ∑ p ∈ S_min.map ιMap, (@dite _ (IsMinimalRecoverySet G p.val.1 p.val.2) (Classical.dec _)
+          (fun hp ↦ w ⟨p.val, hp⟩) (fun _ ↦ 0)) =
+        ∑ p ∈ S_all, (@dite _ (IsMinimalRecoverySet G p.val.1 p.val.2) (Classical.dec _)
+          (fun hp ↦ w ⟨p.val, hp⟩) (fun _ ↦ 0)) := by
     refine Finset.sum_subset hsub fun p hp_all hp_not ↦ ?_
-    by_cases hp_min : IsMinimalRecoverySet G p.1.1 p.1.2
+    by_cases hp_min : IsMinimalRecoverySet G p.val.1 p.val.2
     · exfalso; apply hp_not
-      refine Finset.mem_map.mpr ⟨⟨p.1, hp_min⟩, ?_, Subtype.ext rfl⟩
+      refine Finset.mem_map.mpr ⟨⟨p.val, hp_min⟩, ?_, Subtype.ext rfl⟩
       rw [@Finset.mem_filter _ _ (Classical.decPred _)] at hp_all ⊢
       exact ⟨mem_recoveryHypergraph_edges G _, hp_all.2⟩
     · exact dite_eq_right_iff.mpr fun h ↦ False.elim (hp_min h)
@@ -545,7 +550,7 @@ private lemma sum_extend_minimal_eq (G : Matrix κ ι F) (w : RecoveryEdge G →
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   split_ifs with h
   · rfl
-  · exact False.elim (h e.2)
+  · exact False.elim (h e.property)
 
 /-- **Equivalence with all recovery sets.** Restricting rate allocations to minimal recovery sets
 does not shrink the service rate region: `allRecoveryServiceRateRegion G μ = serviceRateRegion G μ`.
@@ -556,22 +561,22 @@ theorem allRecoveryServiceRateRegion_eq_serviceRateRegion (G : Matrix κ ι F) (
   refine Set.Subset.antisymm ?_ ?_
   · rintro d ⟨wAll, hwAll_nonneg, rfl, hwAll_cap⟩
     let minEdge : AllRecoveryEdge G → RecoveryEdge G := fun p ↦
-      ⟨(p.1.1, (exists_subset_isMinimalRecoverySet p.2).choose),
-        (exists_subset_isMinimalRecoverySet p.2).choose_spec.2⟩
-    have hmin_sub : ∀ p : AllRecoveryEdge G, (minEdge p).1.2 ⊆ p.1.2 := fun p ↦
-      (exists_subset_isMinimalRecoverySet p.2).choose_spec.1
+      ⟨(p.val.1, (exists_subset_isMinimalRecoverySet p.property).choose),
+        (exists_subset_isMinimalRecoverySet p.property).choose_spec.2⟩
+    have hmin_sub : ∀ p : AllRecoveryEdge G, (minEdge p).val.2 ⊆ p.val.2 := fun p ↦
+      (exists_subset_isMinimalRecoverySet p.property).choose_spec.1
     let w : RecoveryEdge G → ℝ := fun e ↦
       ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ minEdge p = e) (Classical.decPred _)
         (allRecoveryEdgeFinset G), wAll p
     refine ⟨w, fun e ↦ Finset.sum_nonneg fun p _ ↦ hwAll_nonneg p, ?_, fun l ↦ ?_⟩
     · ext j
       rw [serviceRateVec_apply, allRecoveryServiceRateVec_apply,
-        sum_fiber_collapse minEdge wAll (fun e ↦ e.1.1 = j)]
-    · rw [sum_fiber_collapse minEdge wAll (fun e ↦ l ∈ e.1.2)]
+        sum_fiber_collapse minEdge wAll (fun e ↦ e.val.1 = j)]
+    · rw [sum_fiber_collapse minEdge wAll (fun e ↦ l ∈ e.val.2)]
       have hsub_filt :
-          @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ (minEdge p).1.2) (Classical.decPred _)
+          @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ (minEdge p).val.2) (Classical.decPred _)
               (allRecoveryEdgeFinset G) ⊆
-            @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.1.2) (Classical.decPred _)
+            @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.val.2) (Classical.decPred _)
               (allRecoveryEdgeFinset G) := fun p hp ↦ by
         rw [@Finset.mem_filter _ _ (Classical.decPred _)] at hp ⊢
         exact ⟨hp.1, hmin_sub p hp.2⟩
@@ -579,8 +584,8 @@ theorem allRecoveryServiceRateRegion_eq_serviceRateRegion (G : Matrix κ ι F) (
         (hwAll_cap l)
   · rintro d ⟨w, hw_nonneg, rfl, hw_cap⟩
     let wAll : AllRecoveryEdge G → ℝ := fun p ↦
-      @dite _ (IsMinimalRecoverySet G p.1.1 p.1.2) (Classical.dec _)
-        (fun hp ↦ w ⟨p.1, hp⟩) (fun _ ↦ 0)
+      @dite _ (IsMinimalRecoverySet G p.val.1 p.val.2) (Classical.dec _)
+        (fun hp ↦ w ⟨p.val, hp⟩) (fun _ ↦ 0)
     refine ⟨wAll, fun p ↦ by
         dsimp only [wAll]; split_ifs
         · exact hw_nonneg _
@@ -588,9 +593,9 @@ theorem allRecoveryServiceRateRegion_eq_serviceRateRegion (G : Matrix κ ι F) (
     · ext j
       rw [allRecoveryServiceRateVec_apply, serviceRateVec_apply]
       exact sum_extend_minimal_eq G w (fun p ↦ p.1 = j)
-    · calc ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.1.2) (Classical.decPred _)
+    · calc ∑ p ∈ @Finset.filter (AllRecoveryEdge G) (fun p ↦ l ∈ p.val.2) (Classical.decPred _)
               (allRecoveryEdgeFinset G), wAll p
-          = ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+          = ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
               (recoveryHypergraph G).edges, w e := sum_extend_minimal_eq G w (fun p ↦ l ∈ p.2)
         _ ≤ μ l := hw_cap l
 
@@ -625,11 +630,11 @@ theorem convex_serviceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) :
   refine ⟨a • w₁ + b • w₂, fun e ↦ add_nonneg (mul_nonneg ha (hw₁0 e)) (mul_nonneg hb (hw₂0 e)),
     by rw [serviceRateVec_add, serviceRateVec_smul, serviceRateVec_smul], fun l ↦ ?_⟩
   have hsum :
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
           (recoveryHypergraph G).edges, (a • w₁ + b • w₂) e =
-        a * (∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+        a * (∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
           (recoveryHypergraph G).edges, w₁ e) +
-        b * (∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+        b * (∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
           (recoveryHypergraph G).edges, w₂ e) := by
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, Finset.mul_sum]
   rw [hsum]
@@ -643,7 +648,7 @@ theorem isCompact_serviceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) :
     IsCompact (serviceRateRegion G μ) := by
   let W : Set (RecoveryEdge G → ℝ) :=
     {w | (∀ e, 0 ≤ w e) ∧ ∀ l : ι,
-      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+      ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
         (recoveryHypergraph G).edges, w e ≤ μ l}
   have hreg : serviceRateRegion G μ = serviceRateVec G '' W := by
     ext d
@@ -655,12 +660,12 @@ theorem isCompact_serviceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) :
         ext w; simp]
       exact isClosed_iInter fun e ↦ isClosed_le continuous_const (continuous_apply e)
     have h2 : IsClosed {w : RecoveryEdge G → ℝ | ∀ l : ι,
-        ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+        ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
           (recoveryHypergraph G).edges, w e ≤ μ l} := by
       rw [show {w : RecoveryEdge G → ℝ | ∀ l : ι,
-          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
             (recoveryHypergraph G).edges, w e ≤ μ l} =
-          ⋂ l : ι, {w | ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2)
+          ⋂ l : ι, {w | ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2)
             (Classical.decPred _) (recoveryHypergraph G).edges, w e ≤ μ l} by
         ext w; simp]
       exact isClosed_iInter fun l ↦
@@ -670,12 +675,12 @@ theorem isCompact_serviceRateRegion (G : Matrix κ ι F) (μ : ι → ℝ) :
   have hW_sub : W ⊆ Set.pi Set.univ (fun _ : RecoveryEdge G ↦ Set.Icc 0 M) := by
     intro w hw e _
     refine ⟨hw.1 e, ?_⟩
-    obtain ⟨l₀, hl₀⟩ := e.2.nonempty
-    have he_mem : e ∈ @Finset.filter (RecoveryEdge G) (fun e' ↦ l₀ ∈ e'.1.2) (Classical.decPred _)
+    obtain ⟨l₀, hl₀⟩ := e.property.nonempty
+    have he_mem : e ∈ @Finset.filter (RecoveryEdge G) (fun e' ↦ l₀ ∈ e'.val.2) (Classical.decPred _)
         (recoveryHypergraph G).edges :=
       (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mpr ⟨mem_recoveryHypergraph_edges G e, hl₀⟩
     have hle1 : w e ≤
-        ∑ e' ∈ @Finset.filter (RecoveryEdge G) (fun e' ↦ l₀ ∈ e'.1.2) (Classical.decPred _)
+        ∑ e' ∈ @Finset.filter (RecoveryEdge G) (fun e' ↦ l₀ ∈ e'.val.2) (Classical.decPred _)
           (recoveryHypergraph G).edges, w e' :=
       Finset.single_le_sum (fun e' _ ↦ hw.1 e') he_mem
     have hle2 : μ l₀ ≤ M :=
@@ -711,13 +716,13 @@ theorem downward_serviceRateRegion {G : Matrix κ ι F} {μ : ι → ℝ} {d d' 
     · exact zero_le_one
     · exact (div_le_one (lt_of_le_of_ne (Finset.sum_nonneg fun e _ ↦ hw0 e)
         (Ne.symm hj))).mpr (hd' j).2
-  let w' : RecoveryEdge G → ℝ := fun e ↦ t e.1.1 * w e
-  refine ⟨w', fun e ↦ mul_nonneg (ht0 e.1.1) (hw0 e), ?_, fun l ↦ ?_⟩
+  let w' : RecoveryEdge G → ℝ := fun e ↦ t e.val.1 * w e
+  refine ⟨w', fun e ↦ mul_nonneg (ht0 e.val.1) (hw0 e), ?_, fun l ↦ ?_⟩
   · ext j; rw [serviceRateVec_apply]
     have hcongr :
-        ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+        ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
             (recoveryHypergraph G).edges, w' e =
-          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.1.1 = j) (Classical.decPred _)
+          ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ e.val.1 = j) (Classical.decPred _)
             (recoveryHypergraph G).edges, t j * w e :=
       Finset.sum_congr rfl fun e he ↦ by
         simp [w', ((@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp he).2]
@@ -725,12 +730,12 @@ theorem downward_serviceRateRegion {G : Matrix κ ι F} {μ : ι → ℝ} {d d' 
     dsimp only [t]; split_ifs with hj
     · simpa using (le_antisymm ((hd' j).2.trans_eq hj) (hd' j).1).symm
     · exact div_mul_cancel₀ _ hj
-  · calc ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+  · calc ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
             (recoveryHypergraph G).edges, w' e
-        ≤ ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.1.2) (Classical.decPred _)
+        ≤ ∑ e ∈ @Finset.filter (RecoveryEdge G) (fun e ↦ l ∈ e.val.2) (Classical.decPred _)
             (recoveryHypergraph G).edges, w e :=
           Finset.sum_le_sum fun e _ ↦ by
-            simpa [w'] using mul_le_mul_of_nonneg_right (ht1 e.1.1) (hw0 e)
+            simpa [w'] using mul_le_mul_of_nonneg_right (ht1 e.val.1) (hw0 e)
       _ ≤ μ l := hwc l
 
 /-- Projection onto any coordinate axis preserves membership in `serviceRateRegion G μ`. -/
@@ -870,17 +875,18 @@ section CodeWitnesses
 
 /-- The `[3, 2]_2` binary simplex generator matrix `[[1, 0, 1], [0, 1, 1]]` over `ZMod 2`. -/
 def binarySimplexGenMatrix : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-  Matrix.of fun i j ↦ if i.1 = j.1 ∨ j.1 = 2 then 1 else 0
+  Matrix.of fun i j ↦ if i.val = j.val ∨ j.val = 2 then 1 else 0
 
 /-- Definitional unfolding of `TauCeti.binarySimplexGenMatrix`. -/
 lemma binarySimplexGenMatrix_def :
     binarySimplexGenMatrix =
-      Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0 :=
+      Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val ∨
+          j.val = 2 then (1 : ZMod 2) else 0 :=
   rfl
 
 /-- Entrywise evaluation of `TauCeti.binarySimplexGenMatrix`. -/
 @[simp, grind =] lemma binarySimplexGenMatrix_apply (i : Fin 2) (j : Fin 3) :
-    binarySimplexGenMatrix i j = if i.1 = j.1 ∨ j.1 = 2 then 1 else 0 := rfl
+    binarySimplexGenMatrix i j = if i.val = j.val ∨ j.val = 2 then 1 else 0 := rfl
 
 private lemma binarySimplex_minimal_singleton (j : Fin 2) (l : Fin 3)
     (hsum : ∑ i ∈ ({l} : Finset (Fin 3)), binarySimplexGenMatrix.col i = Pi.single j 1) :
@@ -891,7 +897,7 @@ private lemma binarySimplex_minimal_singleton (j : Fin 2) (l : Fin 3)
     ((Finset.mem_singleton.mp (hss.subset hx)) ▸ hx))
 
 private lemma binarySimplex_not_recovery_of_subset_singleton {j : Fin 2} {l : Fin 3}
-    (hjl : j.1 ≠ l.1) {R : Finset (Fin 3)} (hsub : R ⊆ {l}) :
+    (hjl : j.val ≠ l.val) {R : Finset (Fin 3)} (hsub : R ⊆ {l}) :
     ¬ IsRecoverySet binarySimplexGenMatrix j R := by
   intro hR
   obtain ⟨c, hc⟩ := isRecoverySet_iff_exists_sum_smul.mp (hR.mono hsub)
@@ -902,7 +908,7 @@ private lemma binarySimplex_not_recovery_of_subset_singleton {j : Fin 2} {l : Fi
     simp_all [Matrix.col_apply, binarySimplexGenMatrix_apply]
 
 private lemma binarySimplex_minimal_pair (j : Fin 2) (a b : Fin 3)
-    (hja : j.1 ≠ a.1) (hjb : j.1 ≠ b.1)
+    (hja : j.val ≠ a.val) (hjb : j.val ≠ b.val)
     (hsum : ∑ i ∈ ({a, b} : Finset (Fin 3)), binarySimplexGenMatrix.col i = Pi.single j 1) :
     IsMinimalRecoverySet binarySimplexGenMatrix j {a, b} := by
   refine ⟨isRecoverySet_of_sum_col_eq hsum, fun R' hss hR' ↦ ?_⟩
@@ -925,9 +931,9 @@ private lemma binarySimplex_vertexCoverNumber_le_two :
   let y : Fin 3 → ℝ := ![1, 1, 0]
   have hy : (recoveryHypergraph binarySimplexGenMatrix).IsFracVertexCover y := by
     refine ⟨fun v _ ↦ by fin_cases v <;> norm_num [y], fun e _ ↦ ?_⟩
-    have hjl : e.1.1.1 ≠ (2 : Fin 3).1 := Nat.ne_of_lt e.1.1.isLt
-    have hne_sub2 : ¬ e.1.2 ⊆ {2} := fun hsub ↦
-      binarySimplex_not_recovery_of_subset_singleton hjl hsub e.2.isRecoverySet
+    have hjl : e.val.1.val ≠ (2 : Fin 3).val := Nat.ne_of_lt e.val.1.isLt
+    have hne_sub2 : ¬ e.val.2 ⊆ {2} := fun hsub ↦
+      binarySimplex_not_recovery_of_subset_singleton hjl hsub e.property.isRecoverySet
     obtain ⟨v, hv_mem, hv_ne⟩ := Finset.not_subset.mp hne_sub2
     have hv_ne2 : v ≠ 2 := by simpa using hv_ne
     have hy_v : y v = 1 := by fin_cases v <;> simp_all [y]

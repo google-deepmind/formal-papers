@@ -41,6 +41,11 @@ Balog–Wooley `3 - 1 / 25` low-energy subset base case, the necessity of passin
   under standard Lean axioms.
 * `Finset.exists_finset_forall_half_card_min_energy_gt_of_lt_two`: lower-threshold sharpness
   showing that no exponent `β < 2` can hold on half-sized subsets under standard Lean axioms.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

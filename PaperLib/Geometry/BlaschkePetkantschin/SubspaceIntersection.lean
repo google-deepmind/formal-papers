@@ -60,6 +60,12 @@ Grassmannians (`Grassmannian n p` and `AffineGrassmannian n p`):
   `EuclideanSpace.AffineGrassmannian.rotAct_interLinear_of_sup_eq_top`,
   `EuclideanSpace.AffineGrassmannian.ae_transverse_prod_probMeasure`,
   `EuclideanSpace.AffineGrassmannian.ae_transverse_measure_prod`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +356,7 @@ theorem continuousOn_interGrassmannian {n p₁ p₂ γ : ℕ} (hγ : γ ≤ n) (
           rw [← heq] at hmem
           exact (Set.mem_graphOn.mp hmem).2
       rw [hpre]
-      exact hS_closed.preimage (continuous_subtype_val.prodMap continuous_id)
+      exact hS_closed.preimage (continuous_subtypeVal.prodMap continuous_id)
     exact continuous_of_isClosed_graph this
   exact continuousOn_iff_continuous_domRestrict.mpr hsub_cont
 
@@ -487,11 +493,11 @@ private lemma ae_disjoint_probMeasure_of_le_one {n r : ℕ} (hr : r < n)
     (ENNReal.ofReal_pos.mpr (bpSphereConst_pos n 1)).ne'
   have hinner_zero : ∫⁻ K : Grassmannian n 1,
       (∫⁻ y : Fin 1 → K.toSubmodule,
-        h (fun i ↦ (y i).1) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume)
+        h (fun i ↦ (y i).val) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume)
       ∂probMeasure n 1 hn1 = 0 := hbp.resolve_left hbp_pos
   have hmeas_int : Measurable fun K : Grassmannian n 1 ↦
       ∫⁻ y : Fin 1 → K.toSubmodule,
-        h (fun i ↦ (y i).1) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume := by
+        h (fun i ↦ (y i).val) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume := by
     have hm1 : Measurable fun x : Fin 1 → EuclideanSpace ℝ (Fin n) ↦
         h x * ENNReal.ofReal (tupleGramVol x ^ (n - 1)) :=
       hm_h.mul ((measurable_tupleGramVol.pow_const _).ennreal_ofReal)
@@ -499,7 +505,7 @@ private lemma ae_disjoint_probMeasure_of_le_one {n r : ℕ} (hr : r < n)
       measurable_lintegral_grassmannian_slice (n := n) (q := 1) (m := 1) hn1 hm1
   have hae_K : ∀ᵐ K : Grassmannian n 1 ∂probMeasure n 1 hn1,
       ∫⁻ y : Fin 1 → K.toSubmodule,
-        h (fun i ↦ (y i).1) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume = 0 :=
+        h (fun i ↦ (y i).val) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume = 0 :=
     (lintegral_eq_zero_iff hmeas_int).mp hinner_zero
   filter_upwards [hae_K] with K hK
   by_contra hnot
@@ -514,16 +520,17 @@ private lemma ae_disjoint_probMeasure_of_le_one {n r : ℕ} (hr : r < n)
     rw [hK_eq, Submodule.span_singleton_le_iff_mem]
     exact hv.1
   have hpos_int : 0 < ∫⁻ y : Fin 1 → K.toSubmodule,
-      h (fun i ↦ (y i).1) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume := by
+      h (fun i ↦ (y i).val) * ENNReal.ofReal (tupleGramVol y ^ (n - 1)) ∂volume := by
     have hcongr : (fun y : Fin 1 → K.toSubmodule ↦
-        h (fun i ↦ (y i).1) * ENNReal.ofReal (tupleGramVol y ^ (n - 1))) =
+        h (fun i ↦ (y i).val) * ENNReal.ofReal (tupleGramVol y ^ (n - 1))) =
         fun y : Fin 1 → K.toSubmodule ↦ ENNReal.ofReal (‖y 0‖ ^ (n - 1)) := by
       funext y
-      have hy0 : (y 0).1 ∈ A := hK_le (y 0).2
-      have h1 : h (fun i ↦ (y i).1) = 1 := by
+      have hy0 : (y 0).val ∈ A := hK_le (y 0).property
+      have h1 : h (fun i ↦ (y i).val) = 1 := by
         change ({x : Fin 1 → EuclideanSpace ℝ (Fin n) | x 0 ∈ A}).indicator 1
-          (fun i ↦ (y i).1) = 1
-        have hmem : (fun i : Fin 1 ↦ (y i).1) ∈ {x : Fin 1 → EuclideanSpace ℝ (Fin n) | x 0 ∈ A} :=
+          (fun i ↦ (y i).val) = 1
+        have hmem : (fun i : Fin 1 ↦ (y i).val) ∈ {x : Fin 1 →
+            EuclideanSpace ℝ (Fin n) | x 0 ∈ A} :=
           hy0
         rw [Set.indicator_of_mem hmem, Pi.one_apply]
       rw [h1, one_mul, tupleGramVol_one]
@@ -627,7 +634,7 @@ private lemma ae_disjoint_probMeasure_of_le_aux :
     have hae_H : ∀ᵐ H : Grassmannian n k ∂probMeasure n k hkn,
         Disjoint F.toSubmodule H.toSubmodule := ih n r hr hkn hrk' F
     have hzero_H : ∀ᵐ H : Grassmannian n k ∂probMeasure n k hkn,
-        ∫⁻ L : Containing H.toSubmodule (k + 1), S.indicator 1 L.1
+        ∫⁻ L : Containing H.toSubmodule (k + 1), S.indicator 1 L.val
           ∂containingProbMeasure H.toSubmodule (k + 1)
             (H.finrank_eq.trans_le (Nat.le_succ k)) hk_succ_le = 0 := by
       filter_upwards [hae_H] with H hdisj
@@ -687,10 +694,10 @@ private lemma ae_disjoint_probMeasure_of_le_aux :
       rw [hmp, lintegral_map]
       · refine lintegral_eq_zero_iff' ?_ |>.mpr ?_
         · exact ((measurable_const.indicator hS_meas).comp
-            (measurable_subtype_coe.comp (embedContaining e _).continuous.measurable)).aemeasurable
+            (measurable_subtypeVal.comp (embedContaining e _).continuous.measurable)).aemeasurable
         · have hae_W' := cast_grassmannian_ae_disjoint hsub_le (by omega) hk1 F' hae_W
           filter_upwards [hae_W'] with W hW_disj
-          have hnotS : (embedContaining e (H.finrank_eq.trans_le (Nat.le_succ k)) W).1 ∉ S := by
+          have hnotS : (embedContaining e (H.finrank_eq.trans_le (Nat.le_succ k)) W).val ∉ S := by
             simp only [S, Set.mem_ofPred_eq, not_not]
             rw [disjoint_iff, Submodule.eq_bot_iff]
             intro v ⟨hvF, hvL⟩
@@ -716,7 +723,7 @@ private lemma ae_disjoint_probMeasure_of_le_aux :
             rw [disjoint_iff.mp hdisj] at ha_inf
             rw [← hab, ha_inf]
           exact Set.indicator_of_notMem hnotS _
-      · exact (measurable_const.indicator hS_meas).comp measurable_subtype_coe
+      · exact (measurable_const.indicator hS_meas).comp measurable_subtypeVal
       · exact (embedContaining e _).continuous.measurable
     rw [lintegral_eq_zero_of_ae_eq_zero hzero_H] at hint_eq
     exact ae_iff.mpr hint_eq.symm
@@ -1160,24 +1167,24 @@ private lemma continuousOn_orthBasepoint_interAffine {n p₁ p₂ γ : ℕ} (hγ
       rw [hBx0] at hc0
       exact hc0
     exact hc.comp' hB_res.continuousAt
-  have hrhs_cont : Continuous fun x : U ↦ x.1.1.orthBasepoint + x.1.2.orthBasepoint :=
-    ((continuous_orthBasepoint n p₁).comp (continuous_fst.comp continuous_subtype_val)).add
-      ((continuous_orthBasepoint n p₂).comp (continuous_snd.comp continuous_subtype_val))
+  have hrhs_cont : Continuous fun x : U ↦ x.val.1.orthBasepoint + x.val.2.orthBasepoint :=
+    ((continuous_orthBasepoint n p₁).comp (continuous_fst.comp continuous_subtypeVal)).add
+      ((continuous_orthBasepoint n p₂).comp (continuous_snd.comp continuous_subtypeVal))
   have hprod_cont : Continuous fun x : U ↦
-      (Ring.inverse (U.domRestrict B x)) (x.1.1.orthBasepoint + x.1.2.orthBasepoint) :=
+      (Ring.inverse (U.domRestrict B x)) (x.val.1.orthBasepoint + x.val.2.orthBasepoint) :=
     hinv_cont.clm_apply hrhs_cont
   rw [continuousOn_iff_continuous_domRestrict]
   refine hprod_cont.congr fun x ↦ ?_
-  obtain ⟨u, hu⟩ := isUnit_transvOp hγ hsum hp1 hp2 x.2
-  have hBx : B x.1 = ↑u := hu.symm
-  have hBe : B x.1 (interAffine hγ x.1.1 x.1.2).orthBasepoint =
-      x.1.1.orthBasepoint + x.1.2.orthBasepoint :=
-    transvOp_apply_orthBasepoint hγ hsum hp1 hp2 x.2
+  obtain ⟨u, hu⟩ := isUnit_transvOp hγ hsum hp1 hp2 x.property
+  have hBx : B x.val = ↑u := hu.symm
+  have hBe : B x.val (interAffine hγ x.val.1 x.val.2).orthBasepoint =
+      x.val.1.orthBasepoint + x.val.2.orthBasepoint :=
+    transvOp_apply_orthBasepoint hγ hsum hp1 hp2 x.property
   rw [Set.domRestrict_apply, ← hBe, hBx, Ring.inverse_unit]
   have hmul : (↑u⁻¹ * ↑u : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) = 1 :=
     Units.inv_mul u
   exact congrArg (fun T : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) ↦
-    T (interAffine hγ x.1.1 x.1.2).orthBasepoint) hmul
+    T (interAffine hγ x.val.1 x.val.2).orthBasepoint) hmul
 
 /-- Continuity of `Function.uncurry (interAffine hγ)` on the open transverse locus
 `{ (E₁, E₂) | E₁.toAffineSubspace.direction ⊔ E₂.toAffineSubspace.direction = ⊤ }`. -/
@@ -1384,17 +1391,17 @@ theorem ae_transverse_measure_prod {n p₁ p₂ : ℕ} (hp₁ : p₁ ≤ n) (hp�
       from rfl]
     rw [lintegral_measure hp₂ hm_ind]
     have hdir_ae : ∀ᵐ L₂ : Grassmannian n p₂ ∂Grassmannian.probMeasure n p₂ hp₂,
-        ∫⁻ x : L₂.toSubmoduleᗮ, s.indicator (fun _ ↦ (1 : ℝ≥0∞)) (mkOfPoint L₂ x.1) ∂volume =
+        ∫⁻ x : L₂.toSubmoduleᗮ, s.indicator (fun _ ↦ (1 : ℝ≥0∞)) (mkOfPoint L₂ x.val) ∂volume =
           0 := by
       filter_upwards [Grassmannian.ae_transverse_probMeasure hp₁ hp₂ hp E₁.directionGrassmannian]
         with L₂ hL₂
       have hcongr : ∀ x : L₂.toSubmoduleᗮ, s.indicator (fun _ ↦ (1 : ℝ≥0∞))
-          (mkOfPoint L₂ x.1) = 0 := fun x ↦ by
+          (mkOfPoint L₂ x.val) = 0 := fun x ↦ by
         refine Set.indicator_of_notMem (fun hmem ↦ ?_) _
         have hnot : E₁.toAffineSubspace.direction ⊔
-            (mkOfPoint L₂ x.1).toAffineSubspace.direction = ⊤ := by
+            (mkOfPoint L₂ x.val).toAffineSubspace.direction = ⊤ := by
           rw [← toSubmodule_directionGrassmannian E₁,
-            ← toSubmodule_directionGrassmannian (mkOfPoint L₂ x.1),
+            ← toSubmodule_directionGrassmannian (mkOfPoint L₂ x.val),
             directionGrassmannian_mkOfPoint]
           exact hL₂
         exact hmem hnot

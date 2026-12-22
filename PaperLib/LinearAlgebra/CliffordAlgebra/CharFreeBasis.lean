@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.Tactic.NoncommRing
@@ -34,8 +35,7 @@ and constructs the characteristic-free subset basis `CliffordAlgebra.charFreeBas
   transport under `changeForm` and `changeFormEquiv`.
 * `CliffordAlgebra.ιInvOfBilin`: characteristic-free `R`-linear left inverse to
   `CliffordAlgebra.ι Q` vanishing on `algebraMap R (CliffordAlgebra Q)`.
-* `CliffordAlgebra.algebraMap_injective_of_bilin`, `CliffordAlgebra.algebraMap_injective_of_free`,
-  `CliffordAlgebra.ι_injective_of_bilin`, `CliffordAlgebra.ι_injective_of_free`,
+* `CliffordAlgebra.algebraMap_injective_of_bilin`, `CliffordAlgebra.ι_injective_of_bilin`,
   `CliffordAlgebra.ι_eq_algebraMap_iff_of_bilin`, `CliffordAlgebra.ι_eq_algebraMap_iff_of_free`:
   characteristic-free faithfulness of scalars and generators and disjointness of `R · 1` and `ι(M)`.
 * `CliffordAlgebra.filtration_eq_top_of_basis`: stabilization `filtration Q n = ⊤` for a finite free
@@ -152,25 +152,11 @@ theorem algebraMap_injective_of_bilin (hB : B.toQuadraticMap = 0 - Q) :
   have h := congrArg (changeForm hB) hrs
   rwa [changeForm_algebraMap, changeForm_algebraMap, ExteriorAlgebra.algebraMap_inj M] at h
 
-/-- On a free `R`-module `M`, the scalar map `R → CliffordAlgebra Q` is injective over every
-commutative ring `R`. -/
-theorem algebraMap_injective_of_free (Q : QuadraticForm R M) [Module.Free R M] :
-    Function.Injective (algebraMap R (CliffordAlgebra Q)) := by
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (-Q)
-  exact algebraMap_injective_of_bilin (hB.trans (zero_sub Q).symm)
-
 /-- Whenever `-Q` is realized by a bilinear form `B`, the generator map
 `ι Q : M → CliffordAlgebra Q` is injective in every characteristic. -/
 theorem ι_injective_of_bilin (hB : B.toQuadraticMap = 0 - Q) :
     Function.Injective (ι Q) :=
   Function.LeftInverse.injective (ιInvOfBilin_ι hB)
-
-/-- On a free `R`-module `M`, the generator map `ι Q : M → CliffordAlgebra Q` is injective over
-every commutative ring `R`. -/
-theorem ι_injective_of_free (Q : QuadraticForm R M) [Module.Free R M] :
-    Function.Injective (ι Q) := by
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (-Q)
-  exact ι_injective_of_bilin (hB.trans (zero_sub Q).symm)
 
 /-- Whenever `-Q` is realized by a bilinear form `B`, a vector `ι Q m` equals a scalar `r • 1` if
 and only if `m = 0` and `r = 0`. -/

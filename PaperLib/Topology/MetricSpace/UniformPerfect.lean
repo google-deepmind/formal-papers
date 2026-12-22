@@ -73,6 +73,11 @@ $\mathbb{R}$, $\mathbb{Z}$, and $[0, 1] \subseteq \mathbb{R}$.
   `Metric.isUniformlyPerfectAtLargeScales_int`,
   `Metric.not_isUniformlyPerfectAtLargeScales_Icc_zero_one`:
   nontrivial positive and negative witnesses on $\mathbb{R}$, $\mathbb{Z}$, and $[0, 1]$.
+
+## References
+
+* Claudio A. DiMarco, *Zygmund graphs are thin for doubling measures*, arXiv:2306.12852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -781,10 +786,10 @@ theorem not_isUniformlyPerfectAtLargeScales_Icc_zero_one
   rw [Metric.isBounded_iff_subset_closedBall x]
   refine ⟨1, fun y _ ↦ ?_⟩
   rw [mem_closedBall, Subtype.dist_eq, Real.dist_eq]
-  have hx0 : (0 : ℝ) ≤ x.1 := x.2.1
-  have hx1 : x.1 ≤ 1 := x.2.2
-  have hy0 : (0 : ℝ) ≤ y.1 := y.2.1
-  have hy1 : y.1 ≤ 1 := y.2.2
+  have hx0 : (0 : ℝ) ≤ x.val := x.property.1
+  have hx1 : x.val ≤ 1 := x.property.2
+  have hy0 : (0 : ℝ) ≤ y.val := y.property.1
+  have hy1 : y.val ≤ 1 := y.property.2
   rw [abs_le]
   constructor <;> linarith
 

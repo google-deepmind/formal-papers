@@ -54,6 +54,11 @@ local convexity, while neither connectedness nor closedness can be dropped from 
   connectedness cannot be dropped (`[0, 1] ∪ [2, 3] ⊆ ℝ`).
 - `Convex.not_convex_of_not_isClosed_isLocallyConvexSet`: sharpness witness showing that
   closedness cannot be dropped (`{0}ᶜ ⊆ ℝ²`).
+
+## References
+
+* J. Haddad, *Planar radial mean bodies are convex*, arXiv:2412.01475 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -116,17 +121,17 @@ private lemma exists_uniform_convex_ball_radius {K S : Set E}
     (hloc : IsLocallyConvexSet K) (hS_compact : IsCompact S) (hSK : S ⊆ K) :
     ∃ r > 0, ∀ z ∈ S, Convex ℝ (Metric.ball z r ∩ K) := by
   classical
-  have hε : ∀ x : S, ∃ ε > 0, Convex ℝ (Metric.ball x.1 ε ∩ K) :=
-    fun x ↦ hloc x.1 (hSK x.2)
+  have hε : ∀ x : S, ∃ ε > 0, Convex ℝ (Metric.ball x.val ε ∩ K) :=
+    fun x ↦ hloc x.val (hSK x.property)
   choose ε hε_pos hε_conv using hε
-  have hopen : ∀ x : S, IsOpen (Metric.ball x.1 (ε x)) := fun _ ↦ Metric.isOpen_ball
-  have hcover : S ⊆ ⋃ x : S, Metric.ball x.1 (ε x) := by
+  have hopen : ∀ x : S, IsOpen (Metric.ball x.val (ε x)) := fun _ ↦ Metric.isOpen_ball
+  have hcover : S ⊆ ⋃ x : S, Metric.ball x.val (ε x) := by
     intro z hz
     exact Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hε_pos ⟨z, hz⟩)⟩
   obtain ⟨r, hr_pos, hr⟩ := lebesgue_number_lemma_of_metric hS_compact hopen hcover
   refine ⟨r, hr_pos, fun z hz ↦ ?_⟩
   obtain ⟨x, hx⟩ := hr z hz
-  have hinter : Metric.ball z r ∩ K = Metric.ball z r ∩ (Metric.ball x.1 (ε x) ∩ K) := by
+  have hinter : Metric.ball z r ∩ K = Metric.ball z r ∩ (Metric.ball x.val (ε x) ∩ K) := by
     ext y
     constructor
     · intro ⟨hy1, hy2⟩

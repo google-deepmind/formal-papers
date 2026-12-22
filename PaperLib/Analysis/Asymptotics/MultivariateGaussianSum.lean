@@ -47,6 +47,11 @@ Laplace's method for lattice sums with uniform local quadratic approximation and
   `Asymptotics.witnessPosDefMat2`, `Asymptotics.posDef_witnessPosDefMat2`,
   `Asymptotics.det_witnessPosDefMat2`, `Asymptotics.integral_exp_neg_half_witnessPosDefMat2`,
   `Asymptotics.tendsto_intLatticeBox_witnessPosDefMat2`.
+
+## References
+
+* Michelle Delcourt, Reaz Huq, Pawel Pralat, *Almost all 9-regular graphs have a modulo-5
+  orientation*, arXiv:2210.12103 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,35 +106,35 @@ private lemma quadForm_mulVec_eigenvectorUnitary {d : ℕ} {A : Matrix (Fin d) (
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           ring
 
-private lemma measurePreserving_eigenvectorUnitary_toLin' {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ}
+private lemma measurePreserving_eigenvectorUnitary_mulVecLin {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ}
     (hA : A.IsHermitian) :
     let U : Matrix (Fin d) (Fin d) ℝ := hA.eigenvectorUnitary
-    MeasurePreserving (Matrix.toLin' U) volume volume := by
+    MeasurePreserving U.mulVecLin volume volume := by
   intro U
   have hdet_abs : |U.det| = 1 := abs_det_eigenvectorUnitary_eq_one hA
-  have hdet_ne : LinearMap.det (Matrix.toLin' U) ≠ 0 := by
-    rw [LinearMap.det_toLin']
+  have hdet_ne : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
     intro h0
     rw [h0, abs_zero] at hdet_abs
     norm_num at hdet_abs
-  refine ⟨(Matrix.toLin' U).continuous_of_finiteDimensional.measurable, ?_⟩
+  refine ⟨U.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
   rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet_ne,
-    LinearMap.det_toLin', abs_inv, hdet_abs, inv_one, ENNReal.ofReal_one, one_smul]
+    Matrix.det_mulVecLin, abs_inv, hdet_abs, inv_one, ENNReal.ofReal_one, one_smul]
 
 private lemma integrable_exp_neg_scaled_quadForm_of_posDef {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ}
     (hA : A.PosDef) {α : ℝ} (hα : 0 < α) :
     Integrable (fun x : Fin d → ℝ ↦ Real.exp (-α * dotProduct x (A.mulVec x))) volume := by
   let U : Matrix (Fin d) (Fin d) ℝ := hA.isHermitian.eigenvectorUnitary
   have hdet_abs : |U.det| = 1 := abs_det_eigenvectorUnitary_eq_one hA.isHermitian
-  have hdet_ne : LinearMap.det (Matrix.toLin' U) ≠ 0 := by
-    rw [LinearMap.det_toLin']
+  have hdet_ne : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
     intro h0
     rw [h0, abs_zero] at hdet_abs
     norm_num at hdet_abs
   let e : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ) :=
-    ((Matrix.toLin' U).equivOfDetNeZero hdet_ne).toContinuousLinearEquiv
+    (U.mulVecLin.equivOfDetNeZero hdet_ne).toContinuousLinearEquiv
   have hmp : MeasurePreserving e volume volume :=
-    measurePreserving_eigenvectorUnitary_toLin' hA.isHermitian
+    measurePreserving_eigenvectorUnitary_mulVecLin hA.isHermitian
   have hprod_int : Integrable
       (fun y : Fin d → ℝ ↦
         ∏ i : Fin d, Real.exp (-(α * hA.isHermitian.eigenvalues i) * (y i) ^ 2))
@@ -157,15 +162,15 @@ private lemma integral_exp_neg_scaled_quadForm_of_posDef {d : ℕ} {A : Matrix (
       (Real.pi / α) ^ ((d : ℝ) / 2) / Real.sqrt A.det := by
   let U : Matrix (Fin d) (Fin d) ℝ := hA.isHermitian.eigenvectorUnitary
   have hdet_abs : |U.det| = 1 := abs_det_eigenvectorUnitary_eq_one hA.isHermitian
-  have hdet_ne : LinearMap.det (Matrix.toLin' U) ≠ 0 := by
-    rw [LinearMap.det_toLin']
+  have hdet_ne : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
     intro h0
     rw [h0, abs_zero] at hdet_abs
     norm_num at hdet_abs
   let e : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ) :=
-    ((Matrix.toLin' U).equivOfDetNeZero hdet_ne).toContinuousLinearEquiv
+    (U.mulVecLin.equivOfDetNeZero hdet_ne).toContinuousLinearEquiv
   have hmp : MeasurePreserving e.toHomeomorph.toMeasurableEquiv volume volume :=
-    measurePreserving_eigenvectorUnitary_toLin' hA.isHermitian
+    measurePreserving_eigenvectorUnitary_mulVecLin hA.isHermitian
   have hchange :
       ∫ x : Fin d → ℝ, Real.exp (-α * dotProduct x (A.mulVec x)) =
         ∫ y : Fin d → ℝ, Real.exp (-α * dotProduct (e y) (A.mulVec (e y))) :=

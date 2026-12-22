@@ -7,6 +7,7 @@ module
 public import PaperLib.Analysis.Convex.ChoquetRepresentation
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Order.Zorn
@@ -70,6 +71,11 @@ concentrates full measure on the extreme points of `K`:
 * `Convex.choquetLe_dirac_half_unitInterval`, `Convex.isMax_midpoint_avg_unitInterval`,
   `Convex.dirac_half_unitInterval_extremePoints_measure_zero`,
   `Convex.choquetOrder_unitSquare_halfMass_fin2`.
+
+## References
+
+* Chiara Amorino, Arnaud Gloter, *Factorization by extremal privacy mechanisms: new insights
+  into efficiency*, arXiv:2507.21769 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,27 +94,27 @@ variable {E : Type*} [AddCommMonoid E] [SMul ℝ E]
 /-- Intrinsic convexity of a real-valued function `f : K → ℝ` defined on a subset `K : Set E`. -/
 def ConvexOnSubtype (K : Set E) (f : K → ℝ) : Prop :=
   ∀ (x y : K) (a b : ℝ), 0 ≤ a → 0 ≤ b → a + b = 1 →
-    (hxy : a • x.1 + b • y.1 ∈ K) → f ⟨a • x.1 + b • y.1, hxy⟩ ≤ a * f x + b * f y
+    (hxy : a • x.val + b • y.val ∈ K) → f ⟨a • x.val + b • y.val, hxy⟩ ≤ a * f x + b * f y
 
 /-- Characterization of `Convex.ConvexOnSubtype`. -/
 theorem convexOnSubtype_iff (K : Set E) (f : K → ℝ) :
     ConvexOnSubtype K f ↔
       ∀ (x y : K) (a b : ℝ), 0 ≤ a → 0 ≤ b → a + b = 1 →
-        (hxy : a • x.1 + b • y.1 ∈ K) → f ⟨a • x.1 + b • y.1, hxy⟩ ≤ a * f x + b * f y :=
+        (hxy : a • x.val + b • y.val ∈ K) → f ⟨a • x.val + b • y.val, hxy⟩ ≤ a * f x + b * f y :=
   Iff.rfl
 
 /-- Definitional unfolding of `Convex.ConvexOnSubtype`. -/
 theorem convexOnSubtype_def (K : Set E) (f : K → ℝ) :
     ConvexOnSubtype K f =
       (∀ (x y : K) (a b : ℝ), 0 ≤ a → 0 ≤ b → a + b = 1 →
-        (hxy : a • x.1 + b • y.1 ∈ K) → f ⟨a • x.1 + b • y.1, hxy⟩ ≤ a * f x + b * f y) :=
+        (hxy : a • x.val + b • y.val ∈ K) → f ⟨a • x.val + b • y.val, hxy⟩ ≤ a * f x + b * f y) :=
   propext (convexOnSubtype_iff K f)
 
 /-- Restricting an ambient function satisfying `ConvexOn ℝ K g` yields `ConvexOnSubtype K`. -/
 theorem ConvexOnSubtype.of_convexOn {K : Set E} {g : E → ℝ} (hg : ConvexOn ℝ K g) :
-    ConvexOnSubtype K (fun y : K ↦ g y.1) := by
+    ConvexOnSubtype K (fun y : K ↦ g y.val) := by
   intro x y a b ha hb hab _
-  simpa [smul_eq_mul] using hg.2 x.2 y.2 ha hb hab
+  simpa [smul_eq_mul] using hg.2 x.property y.property ha hb hab
 
 /-- Constant functions on `K` satisfy `ConvexOnSubtype K`. -/
 theorem convexOnSubtype_const (K : Set E) (c : ℝ) :
@@ -158,7 +164,7 @@ variable {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
 
 /-- Restriction of any continuous linear functional to `K` satisfies `ConvexOnSubtype K`. -/
 theorem convexOnSubtype_strongDual (K : Set E) (l : StrongDual ℝ E) :
-    ConvexOnSubtype K (fun y : K ↦ l y.1) := by
+    ConvexOnSubtype K (fun y : K ↦ l y.val) := by
   intro x y a b _ _ _ _
   simp only [map_add, map_smul, smul_eq_mul, le_refl]
 
@@ -170,13 +176,13 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 /-- Negated restriction of a continuous linear functional satisfies `ConvexOnSubtype K`. -/
 theorem convexOnSubtype_neg_strongDual (K : Set E) (l : StrongDual ℝ E) :
-    ConvexOnSubtype K (fun y : K ↦ -(l y.1)) := by
+    ConvexOnSubtype K (fun y : K ↦ -(l y.val)) := by
   simpa only [neg_apply] using convexOnSubtype_strongDual K (-l)
 
 /-- Scalar multiple of a continuous linear functional restricted to `K` satisfies
 `ConvexOnSubtype K` for any scalar `c : ℝ`. -/
 theorem convexOnSubtype_smul_strongDual (K : Set E) (c : ℝ) (l : StrongDual ℝ E) :
-    ConvexOnSubtype K (fun y : K ↦ c * l y.1) := by
+    ConvexOnSubtype K (fun y : K ↦ c * l y.val) := by
   simpa only [smul_apply, smul_eq_mul] using convexOnSubtype_strongDual K (c • l)
 
 end ConvexOnSubtypeContinuousGroup
@@ -212,7 +218,7 @@ theorem upperConcaveEnvelope_neg_eq_neg_of_closed_convex
     have hmul := add_le_add (mul_le_mul_of_nonneg_left ht₁ ha) (mul_le_mul_of_nonneg_left ht₂ hb)
     simpa [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] using hf_le.trans hmul
   have hepi_closed : IsClosed epi := by
-    let ι : K × ℝ → E × ℝ := fun p ↦ (p.1.1, p.2)
+    let ι : K × ℝ → E × ℝ := fun p ↦ (p.1.val, p.2)
     let epiK : Set (K × ℝ) := { p : K × ℝ | f p.1 ≤ p.2 }
     have hι_closed : IsClosedEmbedding ι :=
       (IsClosedEmbedding.subtypeVal hK_closed).prodMap IsClosedEmbedding.id
@@ -229,9 +235,9 @@ theorem upperConcaveEnvelope_neg_eq_neg_of_closed_convex
         exact ⟨(⟨x, hx⟩, t), hfx, rfl⟩
     rw [← himg]
     exact hι_closed.isClosed_iff_image_isClosed.mp hepiK_closed
-  have hnot_mem : (y.1, f y - ε) ∉ epi := by
+  have hnot_mem : (y.val, f y - ε) ∉ epi := by
     rintro ⟨hx, hle⟩
-    have hfy : f ⟨y.1, hx⟩ = f y := congrArg f (Subtype.ext rfl)
+    have hfy : f ⟨y.val, hx⟩ = f y := congrArg f (Subtype.ext rfl)
     linarith
   obtain ⟨L, u, hLu_lt, hLu_gt⟩ :=
     geometric_hahn_banach_point_closed hepi_conv hepi_closed hnot_mem
@@ -248,38 +254,38 @@ theorem upperConcaveEnvelope_neg_eq_neg_of_closed_convex
     by_contra hβ_le
     push Not at hβ_le
     rcases eq_or_lt_of_le hβ_le with hβ_zero | hβ_neg
-    · have h1 : L₁ y.1 < u := by
+    · have h1 : L₁ y.val < u := by
         simpa [hL_decomp, hβ_zero] using hLu_lt
-      have h2 : u < L₁ y.1 := by
-        simpa [hL_decomp, hβ_zero] using hLu_gt (y.1, f y) ⟨y.2, le_rfl⟩
+      have h2 : u < L₁ y.val := by
+        simpa [hL_decomp, hβ_zero] using hLu_gt (y.val, f y) ⟨y.property, le_rfl⟩
       linarith
-    · let t : ℝ := max (f y) ((u - L₁ y.1) / β)
-      have ht_mem : (y.1, t) ∈ epi := ⟨y.2, le_max_left _ _⟩
-      have hgt : u < L₁ y.1 + β * t := by
-        simpa [hL_decomp] using hLu_gt (y.1, t) ht_mem
-      have hmul : β * t ≤ β * ((u - L₁ y.1) / β) :=
+    · let t : ℝ := max (f y) ((u - L₁ y.val) / β)
+      have ht_mem : (y.val, t) ∈ epi := ⟨y.property, le_max_left _ _⟩
+      have hgt : u < L₁ y.val + β * t := by
+        simpa [hL_decomp] using hLu_gt (y.val, t) ht_mem
+      have hmul : β * t ≤ β * ((u - L₁ y.val) / β) :=
         mul_le_mul_of_nonpos_left (le_max_right _ _) hβ_neg.le
       rw [mul_div_cancel₀ _ hβ_neg.ne] at hmul
       linarith
   let l : StrongDual ℝ E := β⁻¹ • L₁
   let c : ℝ := -(β⁻¹ * u)
-  have hmaj : ∀ z : K, -f z ≤ l z.1 + c := fun z ↦ by
-    have hz_gt : u < L₁ z.1 + β * f z := by
-      simpa [hL_decomp] using hLu_gt (z.1, f z) ⟨z.2, le_rfl⟩
+  have hmaj : ∀ z : K, -f z ≤ l z.val + c := fun z ↦ by
+    have hz_gt : u < L₁ z.val + β * f z := by
+      simpa [hL_decomp] using hLu_gt (z.val, f z) ⟨z.property, le_rfl⟩
     have hz_div := mul_lt_mul_of_pos_left hz_gt (inv_pos.mpr hβ_pos)
-    have hsimp : β⁻¹ * (L₁ z.1 + β * f z) = β⁻¹ * L₁ z.1 + f z := by field_simp
+    have hsimp : β⁻¹ * (L₁ z.val + β * f z) = β⁻¹ * L₁ z.val + f z := by field_simp
     rw [hsimp] at hz_div
-    have hl_eq : l z.1 = β⁻¹ * L₁ z.1 := by simp [l, smul_eq_mul]
+    have hl_eq : l z.val = β⁻¹ * L₁ z.val := by simp [l, smul_eq_mul]
     linarith
-  have hy_lt : l y.1 + c < -f y + ε := by
-    have hy_lt' : L₁ y.1 + β * (f y - ε) < u := by
+  have hy_lt : l y.val + c < -f y + ε := by
+    have hy_lt' : L₁ y.val + β * (f y - ε) < u := by
       simpa [hL_decomp] using hLu_lt
     have hy_div := mul_lt_mul_of_pos_left hy_lt' (inv_pos.mpr hβ_pos)
-    have hsimp : β⁻¹ * (L₁ y.1 + β * (f y - ε)) = β⁻¹ * L₁ y.1 + f y - ε := by
+    have hsimp : β⁻¹ * (L₁ y.val + β * (f y - ε)) = β⁻¹ * L₁ y.val + f y - ε := by
       field_simp
       ring
     rw [hsimp] at hy_div
-    have hl_eq : l y.1 = β⁻¹ * L₁ y.1 := by simp [l, smul_eq_mul]
+    have hl_eq : l y.val = β⁻¹ * L₁ y.val := by simp [l, smul_eq_mul]
     linarith
   exact (upperConcaveEnvelope_le hmaj y).trans_lt hy_lt
 
@@ -364,14 +370,14 @@ variable {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E] [Meas
 `∫ y, f y ∂μ₁ ≤ ∫ y, f y ∂μ₂` for every continuous convex function `f : C(K, ℝ)`. -/
 def choquetLe (K : Set E) (μ₁ μ₂ : FiniteMeasure K) : Prop :=
   μ₁.mass = μ₂.mass ∧
-    (∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ₁ = ∫ y : K, l y.1 ∂μ₂) ∧
+    (∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ₁ = ∫ y : K, l y.val ∂μ₂) ∧
     (∀ f : C(K, ℝ), ConvexOnSubtype K f → ∫ y : K, f y ∂μ₁ ≤ ∫ y : K, f y ∂μ₂)
 
 /-- Characterization of `Convex.choquetLe`. -/
 theorem choquetLe_iff (K : Set E) (μ₁ μ₂ : FiniteMeasure K) :
     choquetLe K μ₁ μ₂ ↔
       μ₁.mass = μ₂.mass ∧
-        (∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ₁ = ∫ y : K, l y.1 ∂μ₂) ∧
+        (∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ₁ = ∫ y : K, l y.val ∂μ₂) ∧
         (∀ f : C(K, ℝ), ConvexOnSubtype K f → ∫ y : K, f y ∂μ₁ ≤ ∫ y : K, f y ∂μ₂) :=
   Iff.rfl
 
@@ -379,7 +385,7 @@ theorem choquetLe_iff (K : Set E) (μ₁ μ₂ : FiniteMeasure K) :
 theorem choquetLe_def (K : Set E) (μ₁ μ₂ : FiniteMeasure K) :
     choquetLe K μ₁ μ₂ =
       (μ₁.mass = μ₂.mass ∧
-        (∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ₁ = ∫ y : K, l y.1 ∂μ₂) ∧
+        (∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ₁ = ∫ y : K, l y.val ∂μ₂) ∧
         (∀ f : C(K, ℝ), ConvexOnSubtype K f → ∫ y : K, f y ∂μ₁ ≤ ∫ y : K, f y ∂μ₂)) :=
   propext (choquetLe_iff K μ₁ μ₂)
 
@@ -401,7 +407,7 @@ theorem choquetLe_mass_eq {K : Set E} {μ₁ μ₂ : FiniteMeasure K} (h : choqu
 /-- Continuous linear barycenter equality extracted from `choquetLe`. -/
 theorem choquetLe_integral_strongDual_eq {K : Set E} {μ₁ μ₂ : FiniteMeasure K}
     (h : choquetLe K μ₁ μ₂) (l : StrongDual ℝ E) :
-    ∫ y : K, l y.1 ∂μ₁ = ∫ y : K, l y.1 ∂μ₂ := h.2.1 l
+    ∫ y : K, l y.val ∂μ₁ = ∫ y : K, l y.val ∂μ₂ := h.2.1 l
 
 /-- Convex-function integral inequality extracted from `choquetLe`. -/
 theorem choquetLe_integral_le_of_convex {K : Set E} {μ₁ μ₂ : FiniteMeasure K}
@@ -428,15 +434,15 @@ theorem choquetLe_iff_forall_convex {E : Type*} [AddCommGroup E] [Module ℝ E]
     have hreal : (μ₁ : Measure K).real Set.univ = (μ₂ : Measure K).real Set.univ := by linarith
     exact NNReal.coe_injective (by rw [← real_univ_eq_mass, ← real_univ_eq_mass, hreal])
   refine ⟨hmass, fun l ↦ ?_, hconv⟩
-  let lf : C(K, ℝ) := ⟨fun y : K ↦ l y.1, l.continuous.comp continuous_subtype_val⟩
-  have h1 : ∫ y : K, l y.1 ∂μ₁ ≤ ∫ y : K, l y.1 ∂μ₂ :=
+  let lf : C(K, ℝ) := ⟨fun y : K ↦ l y.val, l.continuous.comp continuous_subtypeVal⟩
+  have h1 : ∫ y : K, l y.val ∂μ₁ ≤ ∫ y : K, l y.val ∂μ₂ :=
     hconv lf (convexOnSubtype_strongDual K l)
-  have h2 : ∫ y : K, (-l) y.1 ∂μ₁ ≤ ∫ y : K, (-l) y.1 ∂μ₂ :=
+  have h2 : ∫ y : K, (-l) y.val ∂μ₁ ≤ ∫ y : K, (-l) y.val ∂μ₂ :=
     hconv (-lf) (convexOnSubtype_neg_strongDual K l)
-  have hn1 : ∫ y : K, (-l) y.1 ∂μ₁ = - ∫ y : K, l y.1 ∂μ₁ := by
-    simpa using integral_neg (fun y : K ↦ l y.1) (μ := (μ₁ : Measure K))
-  have hn2 : ∫ y : K, (-l) y.1 ∂μ₂ = - ∫ y : K, l y.1 ∂μ₂ := by
-    simpa using integral_neg (fun y : K ↦ l y.1) (μ := (μ₂ : Measure K))
+  have hn1 : ∫ y : K, (-l) y.val ∂μ₁ = - ∫ y : K, l y.val ∂μ₁ := by
+    simpa using integral_neg (fun y : K ↦ l y.val) (μ := (μ₁ : Measure K))
+  have hn2 : ∫ y : K, (-l) y.val ∂μ₂ = - ∫ y : K, l y.val ∂μ₂ := by
+    simpa using integral_neg (fun y : K ↦ l y.val) (μ := (μ₂ : Measure K))
   linarith
 
 /-- On compact `K` with `[OpensMeasurableSpace E]`, `choquetLe K μ₁ μ₂` is equivalent to testing
@@ -446,7 +452,7 @@ theorem choquetLe_iff_nonneg {E : Type*} [AddCommGroup E] [Module ℝ E]
     {K : Set E} (hK_comp : IsCompact K) (μ₁ μ₂ : FiniteMeasure K) :
     choquetLe K μ₁ μ₂ ↔
       μ₁.mass = μ₂.mass ∧
-        (∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ₁ = ∫ y : K, l y.1 ∂μ₂) ∧
+        (∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ₁ = ∫ y : K, l y.val ∂μ₂) ∧
         (∀ f : C(K, ℝ), (∀ y : K, 0 ≤ f y) → ConvexOnSubtype K f →
           ∫ y : K, f y ∂μ₁ ≤ ∫ y : K, f y ∂μ₂) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
@@ -517,22 +523,22 @@ theorem choquetLe_antisymm {E : Type*} [AddCommGroup E] [Module ℝ E]
     · subst hxy
       refine ⟨ContinuousMap.const K (h x), ⟨ContinuousMap.const K (h x), 0,
         convexOnSubtype_const K (h x), convexOnSubtype_const K 0, (sub_zero _).symm⟩, rfl, rfl⟩
-    · have hne : x.1 ≠ y.1 := fun heq ↦ hxy (Subtype.ext heq)
+    · have hne : x.val ≠ y.val := fun heq ↦ hxy (Subtype.ext heq)
       obtain ⟨l, hlt⟩ := geometric_hahn_banach_point_point hne
-      have hden : l y.1 - l x.1 ≠ 0 := sub_ne_zero.mpr hlt.ne'
-      let a : ℝ := (h y - h x) / (l y.1 - l x.1)
-      let b : ℝ := h x - a * l x.1
+      have hden : l y.val - l x.val ≠ 0 := sub_ne_zero.mpr hlt.ne'
+      let a : ℝ := (h y - h x) / (l y.val - l x.val)
+      let b : ℝ := h x - a * l x.val
       let φ : C(K, ℝ) :=
-        ⟨fun z : K ↦ a * l z.1 + b,
-          (continuous_const.mul (l.continuous.comp continuous_subtype_val)).add continuous_const⟩
+        ⟨fun z : K ↦ a * l z.val + b,
+          (continuous_const.mul (l.continuous.comp continuous_subtypeVal)).add continuous_const⟩
       have hφ_conv : ConvexOnSubtype K φ :=
         (convexOnSubtype_smul_strongDual K a l).add (convexOnSubtype_const K b)
       refine ⟨φ, ⟨φ, 0, hφ_conv, convexOnSubtype_const K 0, (sub_zero _).symm⟩, ?_, ?_⟩
-      · change a * l x.1 + (h x - a * l x.1) = h x
+      · change a * l x.val + (h x - a * l x.val) = h x
         ring
-      · change a * l y.1 + (h x - a * l x.1) = h y
+      · change a * l y.val + (h x - a * l x.val) = h y
         calc
-          a * l y.1 + (h x - a * l x.1) = a * (l y.1 - l x.1) + h x := by ring
+          a * l y.val + (h x - a * l x.val) = a * (l y.val - l x.val) + h x := by ring
           _ = (h y - h x) + h x := by rw [div_mul_cancel₀ _ hden]
           _ = h y := by ring
   have hclosure : closure L = ⊤ :=
@@ -543,7 +549,7 @@ theorem choquetLe_antisymm {E : Type*} [AddCommGroup E] [Module ℝ E]
       le_antisymm (h₁₂.2.2 f hf) (h₂₁.2.2 f hf)
     have hg_eq : ∫ z : K, g z ∂μ₁ = ∫ z : K, g z ∂μ₂ :=
       le_antisymm (h₁₂.2.2 g hg) (h₂₁.2.2 g hg)
-    rw [ContinuousMap.coe_sub, Pi.sub_def]
+    rw [FunLike.coe_sub, Pi.sub_def]
     rw [integral_sub (integrable_continuousMap_finiteMeasure μ₁ f)
         (integrable_continuousMap_finiteMeasure μ₁ g),
       integral_sub (integrable_continuousMap_finiteMeasure μ₂ f)
@@ -588,26 +594,26 @@ theorem exists_isUpperBound_chain_choquetLe {K : Set E} (hK_comp : IsCompact K)
   obtain ⟨μ₀, hμ₀⟩ := hc_ne
   let S : Set (FiniteMeasure K) := { ν : FiniteMeasure K | ν.mass = μ₀.mass }
   have hS_comp : IsCompact S := isCompact_setOfPred_finiteMeasure_eq_of_compactSpace K μ₀.mass
-  let F : c → Set (FiniteMeasure K) := fun μ ↦ { ν : FiniteMeasure K | choquetLe K μ.1 ν }
+  let F : c → Set (FiniteMeasure K) := fun μ ↦ { ν : FiniteMeasure K | choquetLe K μ.val ν }
   have hF_closed : ∀ μ : c, IsClosed (F μ) := fun μ ↦ by
-    have hmass_cl : IsClosed { ν : FiniteMeasure K | μ.1.mass = ν.mass } :=
+    have hmass_cl : IsClosed { ν : FiniteMeasure K | μ.val.mass = ν.mass } :=
       isClosed_eq continuous_const (by fun_prop)
     have hlin_cl :
         IsClosed (⋂ l : StrongDual ℝ E,
-          { ν : FiniteMeasure K | ∫ y : K, l y.1 ∂μ.1 = ∫ y : K, l y.1 ∂ν }) := by
+          { ν : FiniteMeasure K | ∫ y : K, l y.val ∂μ.val = ∫ y : K, l y.val ∂ν }) := by
       refine isClosed_iInter fun l ↦ ?_
-      let lf : C(K, ℝ) := ⟨fun y : K ↦ l y.1, l.continuous.comp continuous_subtype_val⟩
-      exact isClosed_eq continuous_const (FiniteMeasure.continuous_integral_continuousMap lf)
+      let lf : C(K, ℝ) := ⟨fun y : K ↦ l y.val, l.continuous.comp continuous_subtypeVal⟩
+      exact isClosed_eq continuous_const (FiniteMeasure.continuous_integral_of_compactSpace lf)
     have hconv_cl :
         IsClosed (⋂ f : { f : C(K, ℝ) // ConvexOnSubtype K f },
-          { ν : FiniteMeasure K | ∫ y : K, f.1 y ∂μ.1 ≤ ∫ y : K, f.1 y ∂ν }) :=
+          { ν : FiniteMeasure K | ∫ y : K, f.val y ∂μ.val ≤ ∫ y : K, f.val y ∂ν }) :=
       isClosed_iInter fun f ↦
-        isClosed_le continuous_const (FiniteMeasure.continuous_integral_continuousMap f.1)
-    have hFeq : F μ = { ν : FiniteMeasure K | μ.1.mass = ν.mass } ∩
+        isClosed_le continuous_const (FiniteMeasure.continuous_integral_of_compactSpace f.val)
+    have hFeq : F μ = { ν : FiniteMeasure K | μ.val.mass = ν.mass } ∩
         (⋂ l : StrongDual ℝ E,
-          { ν : FiniteMeasure K | ∫ y : K, l y.1 ∂μ.1 = ∫ y : K, l y.1 ∂ν }) ∩
+          { ν : FiniteMeasure K | ∫ y : K, l y.val ∂μ.val = ∫ y : K, l y.val ∂ν }) ∩
         (⋂ f : { f : C(K, ℝ) // ConvexOnSubtype K f },
-          { ν : FiniteMeasure K | ∫ y : K, f.1 y ∂μ.1 ≤ ∫ y : K, f.1 y ∂ν }) := by
+          { ν : FiniteMeasure K | ∫ y : K, f.val y ∂μ.val ≤ ∫ y : K, f.val y ∂ν }) := by
       ext ν
       simp only [F, mem_ofPred_eq, mem_inter_iff, mem_iInter, Subtype.forall, choquetLe_iff]
       tauto
@@ -615,22 +621,22 @@ theorem exists_isUpperBound_chain_choquetLe {K : Set E} (hK_comp : IsCompact K)
     exact (hmass_cl.inter hlin_cl).inter hconv_cl
   have hF_dir : Directed (· ⊇ ·) F := by
     intro μ₁ μ₂
-    by_cases h12 : μ₁.1 = μ₂.1
+    by_cases h12 : μ₁.val = μ₂.val
     · refine ⟨μ₁, Subset.rfl, fun ν hν ↦ by simpa [F, h12] using hν⟩
-    · rcases hc_chain μ₁.2 μ₂.2 h12 with hle | hle
+    · rcases hc_chain μ₁.property μ₂.property h12 with hle | hle
       · exact ⟨μ₂, fun ν hν ↦ choquetLe_trans K hle hν, Subset.rfl⟩
       · exact ⟨μ₁, Subset.rfl, fun ν hν ↦ choquetLe_trans K hle hν⟩
   have hnonempty_c : Nonempty c := ⟨⟨μ₀, hμ₀⟩⟩
   have hnot_disj : ¬ Disjoint S (⋂ μ : c, F μ) := by
     intro hdisj
     obtain ⟨μ, hμ_disj⟩ := hS_comp.elim_directed_family_closed F hF_closed hdisj hF_dir
-    have hμ_mass : μ.1.mass = μ₀.mass := by
-      by_cases heq : μ.1 = μ₀
+    have hμ_mass : μ.val.mass = μ₀.mass := by
+      by_cases heq : μ.val = μ₀
       · rw [heq]
-      · rcases hc_chain μ.2 hμ₀ heq with h | h
+      · rcases hc_chain μ.property hμ₀ heq with h | h
         · exact h.1
         · exact h.1.symm
-    exact (Set.disjoint_left.mp hμ_disj hμ_mass) (choquetLe_refl K μ.1)
+    exact (Set.disjoint_left.mp hμ_disj hμ_mass) (choquetLe_refl K μ.val)
   rw [Set.not_disjoint_iff] at hnot_disj
   obtain ⟨ν, -, hν_mem⟩ := hnot_disj
   exact ⟨ν, fun μ hμ ↦ Set.mem_iInter.mp hν_mem ⟨μ, hμ⟩⟩
@@ -813,7 +819,7 @@ private lemma exists_choquetLe_with_upperEnvelope_eq
         ext z
         simpa [smul_eq_mul, hc0] using congrArg (fun g : C(K, ℝ) ↦ g z) hc
       simp [hg₀0, hp0]
-  have hf₀_le : ∀ g : f₀.domain, f₀ g ≤ p g.1 := by
+  have hf₀_le : ∀ g : f₀.domain, f₀ g ≤ p g.val := by
     rintro ⟨g, hg⟩
     obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hg
     have hgt : g = t • g₀ := ht.symm
@@ -874,23 +880,23 @@ private lemma exists_choquetLe_with_upperEnvelope_eq
     have hint1 : ∫ _ : K, (1 : ℝ) ∂μ = Λ 1 := hΛ_int 1
     rw [integral_const, smul_eq_mul, mul_one, hΛ_one] at hint1
     exact NNReal.coe_injective (by rw [← real_univ_eq_mass, ← real_univ_eq_mass, hint1])
-  have hlin : ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂ν = ∫ y : K, l y.1 ∂μ := by
+  have hlin : ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂ν = ∫ y : K, l y.val ∂μ := by
     intro l
-    let gl : C(K, ℝ) := ⟨fun y : K ↦ l y.1, l.continuous.comp continuous_subtype_val⟩
-    have hgl_env : upperConcaveEnvelope K (gl : K → ℝ) = fun y : K ↦ l y.1 := funext fun y ↦
+    let gl : C(K, ℝ) := ⟨fun y : K ↦ l y.val, l.continuous.comp continuous_subtypeVal⟩
+    have hgl_env : upperConcaveEnvelope K (gl : K → ℝ) = fun y : K ↦ l y.val := funext fun y ↦
       upperConcaveEnvelope_strongDual K l y
     have hneg_gl_env :
-        upperConcaveEnvelope K ((-gl : C(K, ℝ)) : K → ℝ) = fun y : K ↦ (-l) y.1 := by
+        upperConcaveEnvelope K ((-gl : C(K, ℝ)) : K → ℝ) = fun y : K ↦ (-l) y.val := by
       ext y
       have heq : ((-gl : C(K, ℝ)) : K → ℝ) = ((-l) ∘ Subtype.val : K → ℝ) := rfl
       rw [heq, upperConcaveEnvelope_strongDual]
-    have h1 : Λ gl ≤ ∫ y : K, l y.1 ∂ν := (hΛ_le gl).trans_eq (by simp only [p, hgl_env])
-    have h2 : Λ (-gl) ≤ ∫ y : K, (-l) y.1 ∂ν :=
+    have h1 : Λ gl ≤ ∫ y : K, l y.val ∂ν := (hΛ_le gl).trans_eq (by simp only [p, hgl_env])
+    have h2 : Λ (-gl) ≤ ∫ y : K, (-l) y.val ∂ν :=
       (hΛ_le (-gl)).trans_eq (by simp only [p, hneg_gl_env])
-    have hneg_int : ∫ y : K, (-l) y.1 ∂ν = - ∫ y : K, l y.1 ∂ν := by
-      simpa using integral_neg (fun y : K ↦ l y.1) (μ := (ν : Measure K))
+    have hneg_int : ∫ y : K, (-l) y.val ∂ν = - ∫ y : K, l y.val ∂ν := by
+      simpa using integral_neg (fun y : K ↦ l y.val) (μ := (ν : Measure K))
     rw [map_neg, hneg_int] at h2
-    have hΛ_gl : Λ gl = ∫ y : K, l y.1 ∂ν := by linarith
+    have hΛ_gl : Λ gl = ∫ y : K, l y.val ∂ν := by linarith
     exact hΛ_gl.symm.trans (hΛ_int gl).symm
   have hconv : ∀ f : C(K, ℝ), ConvexOnSubtype K f → ∫ y : K, f y ∂ν ≤ ∫ y : K, f y ∂μ := by
     intro f hf
@@ -922,10 +928,10 @@ theorem maximal_choquetLe_measure_extremePoints_compl_eq_zero
   obtain ⟨u, hu_bound, hu_sep⟩ := exists_separating_strongDual_seq hK_comp
   let Φ : E → ℝ := choquetOrderEnergy u
   let ΦK : C(K, ℝ) :=
-    ⟨fun y : K ↦ Φ y.1, continuousOn_iff_continuous_domRestrict.mp
+    ⟨fun y : K ↦ Φ y.val, continuousOn_iff_continuous_domRestrict.mp
       (continuousOn_choquetOrderEnergy hu_bound)⟩
   have hΦ_bdd : BddAbove (Set.range (ΦK : K → ℝ)) :=
-    ⟨1, by rintro _ ⟨y, rfl⟩; exact (choquetOrderEnergy_bounds hu_bound y.2).2⟩
+    ⟨1, by rintro _ ⟨y, rfl⟩; exact (choquetOrderEnergy_bounds hu_bound y.property).2⟩
   obtain ⟨μ, hνμ, hμ_eq⟩ := exists_choquetLe_with_upperEnvelope_eq hK_conv hK_comp ν ΦK
   have hμν : choquetLe K μ ν := hν_max μ hνμ
   have hstrict : StrictConvexOn ℝ K Φ := strictConvexOn_choquetOrderEnergy hK_conv hu_bound hu_sep
@@ -937,8 +943,10 @@ theorem maximal_choquetLe_measure_extremePoints_compl_eq_zero
     have hmeas : Measurable Φhat :=
       (upperSemicontinuous_upperConcaveEnvelope hΦ_bdd).measurable
     refine Integrable.of_mem_Icc 0 1 hmeas.aemeasurable (Eventually.of_forall fun z ↦ ⟨?_, ?_⟩)
-    · exact (choquetOrderEnergy_bounds hu_bound z.2).1.trans (le_upperConcaveEnvelope hΦ_bdd z)
-    · exact upperConcaveEnvelope_le_const (fun w ↦ (choquetOrderEnergy_bounds hu_bound w.2).2) z
+    · exact (choquetOrderEnergy_bounds hu_bound z.property).1.trans
+        (le_upperConcaveEnvelope hΦ_bdd z)
+    · exact upperConcaveEnvelope_le_const
+        (fun w ↦ (choquetOrderEnergy_bounds hu_bound w.property).2) z
   have hν_le_Φhat : ∫ z : K, ΦK z ∂ν ≤ ∫ z : K, Φhat z ∂ν :=
     integral_mono hΦK_int hΦhat_int fun z ↦ le_upperConcaveEnvelope hΦ_bdd z
   have hΦhat_le_ν : ∫ z : K, Φhat z ∂ν ≤ ∫ z : K, ΦK z ∂ν := hμ_eq.symm.trans_le hμ_le_ν
@@ -952,12 +960,13 @@ theorem maximal_choquetLe_measure_extremePoints_compl_eq_zero
       (integral_eq_zero_iff_of_nonneg hdiff_nonneg (hΦhat_int.sub hΦK_int)).mp hdiff_int
     filter_upwards [hzero] with z hz
     exact (sub_eq_zero.mp hz).symm
-  have hcoin_sub : ∀ z : K, ΦK z = Φhat z → z.1 ∈ K.extremePoints ℝ := by
+  have hcoin_sub : ∀ z : K, ΦK z = Φhat z → z.val ∈ K.extremePoints ℝ := by
     intro z hzeq
-    refine mem_extremePoints_iff_left.mpr ⟨z.2, fun x₁ hx₁ x₂ hx₂ ⟨a, b, ha, hb, hab, hmix⟩ ↦ ?_⟩
+    refine mem_extremePoints_iff_left.mpr
+      ⟨z.property, fun x₁ hx₁ x₂ hx₂ ⟨a, b, ha, hb, hab, hmix⟩ ↦ ?_⟩
     by_contra hx₁z
     have hx₁₂ : x₁ ≠ x₂ := fun h ↦ hx₁z (by rw [← hmix, h, ← add_smul, hab, one_smul])
-    have hslt : Φ z.1 < a * Φ x₁ + b * Φ x₂ := by
+    have hslt : Φ z.val < a * Φ x₁ + b * Φ x₂ := by
       simpa only [← hmix, smul_eq_mul] using hstrict.2 hx₁ hx₂ hx₁₂ ha hb hab
     have h1 : Φ x₁ ≤ Φhat ⟨x₁, hx₁⟩ := le_upperConcaveEnvelope hΦ_bdd ⟨x₁, hx₁⟩
     have h2 : Φ x₂ ≤ Φhat ⟨x₂, hx₂⟩ := le_upperConcaveEnvelope hΦ_bdd ⟨x₂, hx₂⟩
@@ -967,7 +976,7 @@ theorem maximal_choquetLe_measure_extremePoints_compl_eq_zero
     rw [hz_mk] at hconc
     have hΦ_lt : ΦK z < Φhat z := by
       calc
-        ΦK z = Φ z.1 := rfl
+        ΦK z = Φ z.val := rfl
         _ < a * Φ x₁ + b * Φ x₂ := hslt
         _ ≤ a * Φhat ⟨x₁, hx₁⟩ + b * Φhat ⟨x₂, hx₂⟩ :=
           add_le_add (mul_le_mul_of_nonneg_left h1 ha.le) (mul_le_mul_of_nonneg_left h2 hb.le)
@@ -1089,8 +1098,8 @@ theorem exists_maximal_choquetLe_extremePoints_ambient
   have hμK_eq : (μK : Measure K).map ι = (μ₀ : Measure E) :=
     congrArg FiniteMeasure.toMeasure hμK_map
   have htransfer : ∀ (f : E → ℝ) (hf_cont : ContinuousOn f K),
-      ∫ x : E, f x ∂μ₀ = ∫ y : K, f y.1 ∂μK ∧
-      ∫ x : E, f x ∂ν = ∫ y : K, f y.1 ∂νK := by
+      ∫ x : E, f x ∂μ₀ = ∫ y : K, f y.val ∂μK ∧
+      ∫ x : E, f x ∂ν = ∫ y : K, f y.val ∂νK := by
     intro f hf_cont
     have hf_aesm : ∀ (m : FiniteMeasure E), (m : Measure E) Kᶜ = 0 →
         AEStronglyMeasurable f (m : Measure E) := fun m hm ↦ by
@@ -1110,7 +1119,7 @@ theorem exists_maximal_choquetLe_extremePoints_ambient
     exact hle.2.1 l
   · obtain ⟨h1, h2⟩ := htransfer f hf_cont
     rw [h1, h2]
-    let fK : C(K, ℝ) := ⟨fun y : K ↦ f y.1, continuousOn_iff_continuous_domRestrict.mp hf_cont⟩
+    let fK : C(K, ℝ) := ⟨fun y : K ↦ f y.val, continuousOn_iff_continuous_domRestrict.mp hf_cont⟩
     exact hle.2.2 fK (ConvexOnSubtype.of_convexOn hf_conv)
 
 end MaximalityTheorem
@@ -1212,8 +1221,8 @@ theorem choquetLe_dirac_half_unitInterval :
     linarith
   · intro l
     rw [integral_unitIntervalDiracMid,
-      show (fun y : Set.Icc (0 : ℝ) 1 ↦ l y.1) = l ∘ Subtype.val from rfl,
-      integral_unitIntervalMidAvg (l.continuous.comp continuous_subtype_val).measurable]
+      show (fun y : Set.Icc (0 : ℝ) 1 ↦ l y.val) = l ∘ Subtype.val from rfl,
+      integral_unitIntervalMidAvg (l.continuous.comp continuous_subtypeVal).measurable]
     have h12 : (1 / 2 : ℝ) = (1 / 2 : ℝ) • (1 : ℝ) := by norm_num
     have hl0 : l 0 = 0 := map_zero l
     have hl_half : l (1 / 2 : ℝ) = (1 / 2 : ℝ) * l 1 := by
@@ -1231,10 +1240,10 @@ theorem choquetLe_dirac_half_unitInterval :
   · intro heq
     have hint := congrArg
       (fun ν : FiniteMeasure (Set.Icc (0 : ℝ) 1) ↦
-        ∫ y : Set.Icc (0 : ℝ) 1, y.1 ^ 2 ∂(ν : Measure (Set.Icc (0 : ℝ) 1))) heq
+        ∫ y : Set.Icc (0 : ℝ) 1, y.val ^ 2 ∂(ν : Measure (Set.Icc (0 : ℝ) 1))) heq
     rw [integral_unitIntervalDiracMid,
-      integral_unitIntervalMidAvg (f := fun y : Set.Icc (0 : ℝ) 1 ↦ y.1 ^ 2)
-        (continuous_subtype_val.pow 2).measurable] at hint
+      integral_unitIntervalMidAvg (f := fun y : Set.Icc (0 : ℝ) 1 ↦ y.val ^ 2)
+        (continuous_subtypeVal.pow 2).measurable] at hint
     norm_num at hint
 
 /-- Direct maximality witness on `[0, 1] ⊆ ℝ`: `(1 / 2) δ_0 + (1 / 2) δ_1` is `choquetLe`-maximal
@@ -1255,7 +1264,7 @@ theorem isMax_midpoint_avg_unitInterval :
       ((Subtype.val : _ → ℝ) ⁻¹' (Set.Icc (0 : ℝ) 1).extremePoints ℝ)ᶜ = 0
   refine ⟨fun ν hle ↦ ?_, ?_⟩
   · let q : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-      ⟨fun y ↦ y.1 ^ 2 - y.1, (continuous_subtype_val.pow 2).sub continuous_subtype_val⟩
+      ⟨fun y ↦ y.val ^ 2 - y.val, (continuous_subtypeVal.pow 2).sub continuous_subtypeVal⟩
     have hq_conv : ConvexOnSubtype (Set.Icc (0 : ℝ) 1) q := by
       have hconv_g : ConvexOn ℝ (Set.Icc (0 : ℝ) 1) (fun x : ℝ ↦ x ^ 2 - x) :=
         ((even_two.convexOn_pow).sub (concaveOn_id convex_univ)).subset
@@ -1267,9 +1276,9 @@ theorem isMax_midpoint_avg_unitInterval :
     have hq_nonneg : 0 ≤ ∫ y : Set.Icc (0 : ℝ) 1, q y ∂ν := by
       simpa [hq_avg] using hle.2.2 q hq_conv
     have hq_le_zero : ∀ y : Set.Icc (0 : ℝ) 1, q y ≤ 0 := fun y ↦ by
-      have hy0 : 0 ≤ y.1 := y.2.1
-      have hy1 : y.1 ≤ 1 := y.2.2
-      change y.1 ^ 2 - y.1 ≤ 0
+      have hy0 : 0 ≤ y.val := y.property.1
+      have hy1 : y.val ≤ 1 := y.property.2
+      change y.val ^ 2 - y.val ≤ 0
       nlinarith
     have hq_int_nonpos : ∫ y : Set.Icc (0 : ℝ) 1, q y ∂ν ≤ 0 := by
       simpa using integral_mono (integrable_continuousMap_finiteMeasure ν q)
@@ -1281,8 +1290,8 @@ theorem isMax_midpoint_avg_unitInterval :
       have hz := (integral_eq_zero_iff_of_nonneg (fun y ↦ neg_nonneg.mpr (hq_le_zero y))
         (integrable_continuousMap_finiteMeasure ν q).neg).mp hq_int_zero
       filter_upwards [hz] with y hy
-      have hy0 : y.1 ^ 2 - y.1 = 0 := by change -(y.1 ^ 2 - y.1) = 0 at hy; linarith
-      rcases mul_eq_zero.mp (by linarith : y.1 * (y.1 - 1) = 0) with hyz | hyo
+      have hy0 : y.val ^ 2 - y.val = 0 := by change -(y.val ^ 2 - y.val) = 0 at hy; linarith
+      rcases mul_eq_zero.mp (by linarith : y.val * (y.val - 1) = 0) with hyz | hyo
       · exact Or.inl (Subtype.ext hyz)
       · exact Or.inr (Subtype.ext (sub_eq_zero.mp hyo))
     have hsupp :
@@ -1308,17 +1317,17 @@ theorem isMax_midpoint_avg_unitInterval :
       rw [hsupp, add_zero, hν_mass, show ({p₀, p₁} : Set _) = {p₀} ∪ {p₁} from rfl,
         measure_union hdisj (measurableSet_singleton p₁)] at hadd
       exact hadd
-    have hid_eq : ∫ y : Set.Icc (0 : ℝ) 1, y.1 ∂ν = 1 / 2 := by
+    have hid_eq : ∫ y : Set.Icc (0 : ℝ) 1, y.val ∂ν = 1 / 2 := by
       have hid := (hle.2.1 (ContinuousLinearMap.id ℝ ℝ)).symm
-      rw [show (fun y : Set.Icc (0 : ℝ) 1 ↦ (ContinuousLinearMap.id ℝ ℝ) y.1) =
+      rw [show (fun y : Set.Icc (0 : ℝ) 1 ↦ (ContinuousLinearMap.id ℝ ℝ) y.val) =
           (ContinuousLinearMap.id ℝ ℝ) ∘ Subtype.val from rfl,
         integral_unitIntervalMidAvg
-          ((ContinuousLinearMap.id ℝ ℝ).continuous.comp continuous_subtype_val).measurable]
+          ((ContinuousLinearMap.id ℝ ℝ).continuous.comp continuous_subtypeVal).measurable]
         at hid
       simpa using hid.trans (by norm_num)
-    have hint_decomp : ∫ y : Set.Icc (0 : ℝ) 1, y.1 ∂ν =
+    have hint_decomp : ∫ y : Set.Icc (0 : ℝ) 1, y.val ∂ν =
         ((ν : Measure (Set.Icc (0 : ℝ) 1)) {p₁}).toReal := by
-      let f_id : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨fun y ↦ y.1, continuous_subtype_val⟩
+      let f_id : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨fun y ↦ y.val, continuous_subtypeVal⟩
       have hint_eq : ∫ y : Set.Icc (0 : ℝ) 1, f_id y ∂ν =
           ∫ y in ({p₀, p₁} : Set (Set.Icc (0 : ℝ) 1)), f_id y ∂ν := by
         rw [← integral_add_compl hp₀₁_meas (integrable_continuousMap_finiteMeasure ν f_id),
@@ -1370,7 +1379,7 @@ theorem isMax_midpoint_avg_unitInterval :
       (1 / 2 : ℝ≥0) • Measure.dirac (⟨1, by norm_num⟩ : Set.Icc (0 : ℝ) 1))
         ((Subtype.val : _ → ℝ) ⁻¹' ({0, 1} : Set ℝ))ᶜ = 0
     simp [Measure.dirac_apply' _ (((measurableSet_singleton (1 : ℝ)).insert 0).preimage
-      measurable_subtype_coe).compl]
+      measurable_subtypeVal).compl]
 
 /-- Sharpness counterexample for Choquet's maximality theorem: dropping maximality allows a
 probability measure on `[0, 1]` (namely `δ_{1/2}`) to assign zero measure to the extreme points
@@ -1394,7 +1403,7 @@ theorem dirac_half_unitInterval_extremePoints_measure_zero :
     change (Measure.dirac (⟨1 / 2, by norm_num⟩ : Set.Icc (0 : ℝ) 1))
       ((Subtype.val : _ → ℝ) ⁻¹' ({0, 1} : Set ℝ)) = 0
     rw [Measure.dirac_apply' _ (((measurableSet_singleton (1 : ℝ)).insert 0).preimage
-      measurable_subtype_coe), indicator_of_notMem hnot]
+      measurable_subtypeVal), indicator_of_notMem hnot]
 
 /-- Multi-dimensional sub-probability non-vacuity witness on `[0, 1]^2 ⊆ Fin 2 → ℝ`:
 for the half-mass measure `μ₀ = (1 / 2) δ_{![1/2, 1/3]}` supported on `K`, `μ₀` gives zero

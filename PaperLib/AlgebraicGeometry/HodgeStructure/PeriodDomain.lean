@@ -19,13 +19,13 @@ unconditional horizontal commutator rigidity for pure Hodge structures.
 1. **Arithmetic isometry action on period domains**: for a finitely generated free `ℤ`-module `V`
    with complexification `hℂ : IsBaseChange ℂ ιℂ`, integral bilinear form `Qint`, weight `n : ℤ`,
    and `htype : HodgeType`, `PeriodDomain.Point.instMulAction` defines the left group action of
-   `LinearMap.BilinForm.isometryGroup Qint` on `PeriodDomain.Point hℂ n Qint htype` transporting
+   `LinearMap.isometryGroup Qint` on `PeriodDomain.Point hℂ n Qint htype` transporting
    `D.hs` along `g_ℂ := integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap` via
    `(g • D).hs.F p = (D.hs.F p).map g_ℂ`.
 2. **Finiteness of polarized integral automorphism groups**: an arithmetic isometry `g` fixes `D`
    if and only if `g_ℂ` is a morphism of pure Hodge structures on `D.hs`; every stabilizer element
    acts unitarily for `(Polarization.mk Qint D.pol).hodgeForm`; and
-   `MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D` is finite via compactness of
+   `MulAction.stabilizer (LinearMap.isometryGroup Qint) D` is finite via compactness of
    the Euclidean unit sphere bounding lattice coordinates under `x ↦ (h_D(ιℂ x, ιℂ x)).re`.
 3. **Weight-zero Lie algebra sub-Hodge structure and horizontal tangent space**: without any
    finite-dimensionality assumption on `V` or `Vℂ`, for any `P : Polarization hℂ hs`,
@@ -59,6 +59,11 @@ unconditional horizontal commutator rigidity for pure Hodge structures.
   `TauCeti.Hodge.Polarization.lie_conj_eq_zero_iff_of_mem_horizontalSubspace`,
   `TauCeti.Hodge.Polarization.IsInfinitesimalVHS`,
   `TauCeti.Hodge.standardWeightOneHorizontalSubmodule`.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ theorem integralEquivToComplex_commutes_conj (hℂ : IsBaseChange ℂ ιℂ) (e 
     integralMapToComplex_commutes_conj hℂ hℂ e.toLinearMap x
 
 private theorem bilinForm_integralEquivToComplex_isometry (hℂ : IsBaseChange ℂ ιℂ)
-    {Qint : LinearMap.BilinForm ℤ V} (g : LinearMap.BilinForm.isometryGroup Qint) (x y : Vℂ) :
+    {Qint : LinearMap.BilinForm ℤ V} (g : LinearMap.isometryGroup Qint) (x y : Vℂ) :
     bilinForm hℂ Qint (integralEquivToComplex hℂ (g : V ≃ₗ[ℤ] V) x)
         (integralEquivToComplex hℂ (g : V ≃ₗ[ℤ] V) y) = bilinForm hℂ Qint x y := by
   let f := (integralEquivToComplex hℂ (g : V ≃ₗ[ℤ] V)).toLinearMap
@@ -134,7 +139,7 @@ private theorem bilinForm_integralEquivToComplex_isometry (hℂ : IsBaseChange �
     refine bilinForm_unique hℂ Qint ((bilinForm hℂ Qint).comp f f) fun u v ↦ ?_
     simp only [LinearMap.BilinForm.comp_apply, f, integralEquivToComplex_def,
       integralMapToComplex_apply_ι, bilinForm_apply]
-    exact congrArg (algebraMap ℤ ℂ) ((LinearMap.BilinForm.mem_isometryGroup_iff.mp g.2) u v)
+    exact congrArg (algebraMap ℤ ℂ) ((LinearMap.mem_isometryGroup_iff.mp g.property) u v)
   exact DFunLike.congr_fun (DFunLike.congr_fun heq x) y
 
 private lemma finite_setOf_quad_le {ι : Type*} [Finite ι]
@@ -240,7 +245,7 @@ variable {hℂ : IsBaseChange ℂ ιℂ} {n : ℤ} {Qint : LinearMap.BilinForm �
 /-- Scalar action of an arithmetic isometry `g ∈ Aut(V, Qint)` on a period-domain point `D`,
 transporting `D.hs.F` along `integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap`. -/
 noncomputable instance instSMul :
-    SMul (LinearMap.BilinForm.isometryGroup Qint) (PeriodDomain.Point hℂ n Qint htype) where
+    SMul (LinearMap.isometryGroup Qint) (PeriodDomain.Point hℂ n Qint htype) where
   smul g D :=
     { hs := D.hs.comap (integralEquivToComplex hℂ (g : V ≃ₗ[ℤ] V).symm)
         (integralEquivToComplex_commutes_conj hℂ (g : V ≃ₗ[ℤ] V).symm)
@@ -271,7 +276,7 @@ noncomputable instance instSMul :
           LinearEquiv.finrank_map_eq, ← HodgeStructureOn.hodgeNumber_def, D.hodge_numbers p] }
 
 /-- Explicit filtration description of the underlying Hodge structure of `g • D`. -/
-theorem smul_hs_def (g : LinearMap.BilinForm.isometryGroup Qint)
+theorem smul_hs_def (g : LinearMap.isometryGroup Qint)
     (D : PeriodDomain.Point hℂ n Qint htype) :
     (g • D).hs.F = fun p ↦
       (D.hs.F p).map (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap) := by
@@ -281,7 +286,7 @@ theorem smul_hs_def (g : LinearMap.BilinForm.isometryGroup Qint)
 
 /-- Action of an arithmetic isometry on the `p`-th step of the Hodge filtration of `D`. -/
 @[simp, grind =]
-theorem smul_hs_F (g : LinearMap.BilinForm.isometryGroup Qint)
+theorem smul_hs_F (g : LinearMap.isometryGroup Qint)
     (D : PeriodDomain.Point hℂ n Qint htype) (p : ℤ) :
     (g • D).hs.F p =
       (D.hs.F p).map (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap) :=
@@ -289,7 +294,7 @@ theorem smul_hs_F (g : LinearMap.BilinForm.isometryGroup Qint)
 
 /-- Action of an arithmetic isometry on the `p`-th step of the conjugate Hodge filtration of `D`. -/
 @[simp, grind =]
-theorem smul_hs_conjF (g : LinearMap.BilinForm.isometryGroup Qint)
+theorem smul_hs_conjF (g : LinearMap.isometryGroup Qint)
     (D : PeriodDomain.Point hℂ n Qint htype) (p : ℤ) :
     (g • D).hs.conjF p =
       (D.hs.conjF p).map (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap) := by
@@ -299,7 +304,7 @@ theorem smul_hs_conjF (g : LinearMap.BilinForm.isometryGroup Qint)
 
 /-- Action of an arithmetic isometry on the `p`-th Hodge component `H^{p, n-p}` of `D`. -/
 @[simp, grind =]
-theorem smul_hs_piece (g : LinearMap.BilinForm.isometryGroup Qint)
+theorem smul_hs_piece (g : LinearMap.isometryGroup Qint)
     (D : PeriodDomain.Point hℂ n Qint htype) (p : ℤ) :
     (g • D).hs.piece p =
       (D.hs.piece p).map (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap) := by
@@ -310,7 +315,7 @@ theorem smul_hs_piece (g : LinearMap.BilinForm.isometryGroup Qint)
 /-- Left group action of the arithmetic isometry group `Aut(V, Qint)` on the period domain
 `PeriodDomain.Point hℂ n Qint htype`. -/
 noncomputable instance instMulAction :
-    MulAction (LinearMap.BilinForm.isometryGroup Qint) (PeriodDomain.Point hℂ n Qint htype) where
+    MulAction (LinearMap.isometryGroup Qint) (PeriodDomain.Point hℂ n Qint htype) where
   one_smul D := by
     ext1; refine HodgeStructureOn.ext (funext fun p ↦ ?_)
     rw [smul_hs_F]; change (D.hs.F p).map (integralMapToComplex hℂ ιℂ LinearMap.id) = D.hs.F p
@@ -324,8 +329,8 @@ noncomputable instance instMulAction :
 its complexification `integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap` is a morphism of
 pure Hodge structures from `D.hs` to `D.hs`. -/
 theorem mem_stabilizer_iff_isMorphism (D : PeriodDomain.Point hℂ n Qint htype)
-    (g : LinearMap.BilinForm.isometryGroup Qint) :
-    g ∈ MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D ↔
+    (g : LinearMap.isometryGroup Qint) :
+    g ∈ MulAction.stabilizer (LinearMap.isometryGroup Qint) D ↔
       HodgeStructureOn.IsMorphism D.hs D.hs
         (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap) := by
   rw [MulAction.mem_stabilizer_iff, PeriodDomain.Point.ext_iff, HodgeStructureOn.ext_iff,
@@ -342,8 +347,8 @@ theorem mem_stabilizer_iff_isMorphism (D : PeriodDomain.Point hℂ n Qint htype)
 /-- Every arithmetic isometry in the stabilizer of `D` acts unitarily with respect to the
 positive-definite Hermitian Hodge form `(Polarization.mk Qint D.pol).hodgeForm`. -/
 theorem hodgeForm_apply_of_mem_stabilizer (D : PeriodDomain.Point hℂ n Qint htype)
-    {g : LinearMap.BilinForm.isometryGroup Qint}
-    (hg : g ∈ MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D) (u v : Vℂ) :
+    {g : LinearMap.isometryGroup Qint}
+    (hg : g ∈ MulAction.stabilizer (LinearMap.isometryGroup Qint) D) (u v : Vℂ) :
     (Polarization.mk Qint D.pol).hodgeForm
         (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap u)
         (integralMapToComplex hℂ ιℂ (g : V ≃ₗ[ℤ] V).toLinearMap v) =
@@ -365,16 +370,16 @@ theorem hodgeForm_apply_of_mem_stabilizer (D : PeriodDomain.Point hℂ n Qint ht
 
 /-- The stabilizer in `Aut(V, Qint)` of any period-domain point `D` is finite. -/
 theorem finite_stabilizer (D : PeriodDomain.Point hℂ n Qint htype) :
-    Finite (MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D) := by
+    Finite (MulAction.stabilizer (LinearMap.isometryGroup Qint) D) := by
   classical
   let P : Polarization hℂ D.hs := Polarization.mk Qint D.pol
   let b := Module.Free.chooseBasis ℤ V
   let S : Module.Free.ChooseBasisIndex ℤ V → Set V :=
     fun i ↦ {x : V | (P.hodgeForm (ιℂ x) (ιℂ x)).re ≤ (P.hodgeForm (ιℂ (b i)) (ιℂ (b i))).re}
   have hS_fin : ∀ i, Finite (S i) := fun i ↦ (finite_setOf_hodgeForm_re_le P _).to_subtype
-  let evalBasis : MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D → ∀ i, S i :=
-    fun g i ↦ ⟨(g.1 : V ≃ₗ[ℤ] V) (b i), by
-      have hunit := hodgeForm_apply_of_mem_stabilizer D g.2 (ιℂ (b i)) (ιℂ (b i))
+  let evalBasis : MulAction.stabilizer (LinearMap.isometryGroup Qint) D → ∀ i, S i :=
+    fun g i ↦ ⟨(g.val : V ≃ₗ[ℤ] V) (b i), by
+      have hunit := hodgeForm_apply_of_mem_stabilizer D g.property (ιℂ (b i)) (ιℂ (b i))
       rw [integralMapToComplex_apply_ι] at hunit; exact le_of_eq (congrArg Complex.re hunit)⟩
   refine Finite.of_injective evalBasis fun g₁ g₂ h12 ↦ ?_
   ext x; exact DFunLike.congr_fun (b.ext fun i ↦ congrArg Subtype.val (congrFun h12 i)) x
@@ -382,7 +387,7 @@ theorem finite_stabilizer (D : PeriodDomain.Point hℂ n Qint htype) :
 /-- Typeclass instance witnessing finiteness of the arithmetic isotropy group of a period-domain
 point. -/
 instance instFiniteStabilizer (D : PeriodDomain.Point hℂ n Qint htype) :
-    Finite (MulAction.stabilizer (LinearMap.BilinForm.isometryGroup Qint) D) :=
+    Finite (MulAction.stabilizer (LinearMap.isometryGroup Qint) D) :=
   finite_stabilizer D
 
 end Action
@@ -469,7 +474,7 @@ private theorem Q_orthogonal_piece (P : Polarization hℂ hs) {p p' : ℤ} (hpp 
 private theorem Q_proj_single (P : Polarization hℂ hs) {p q : ℤ} (w : Vℂ) {v : Vℂ}
     (hv : v ∈ hs.piece q) (hpq : p + q = n) :
     P.Q w v = P.Q (hs.proj p w) v := by
-  conv_lhs => rw [← hs.sum_hodgeSupport_proj w]
+  conv_lhs => rw [← hs.sum_proj_hodgeSupport w]
   rw [map_sum, LinearMap.sum_apply]
   by_cases hmem : p ∈ hs.hodgeSupport
   · refine Finset.sum_eq_single p (fun a _ hap ↦ ?_) (fun h ↦ absurd hmem h)
@@ -610,11 +615,11 @@ theorem flagStabilizer_le_transversalSubspace (P : Polarization hℂ hs) :
 
 private noncomputable def transversalToHorizontal (P : Polarization hℂ hs) :
     P.transversalSubspace →ₗ[ℂ] P.horizontalSubspace where
-  toFun X := ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.1,
-    ⟨P.isSubstructure_infinitesimalIsometries.proj_mem X.2.1 (-1),
-      (HodgeStructureOn.internalHom hs hs).proj_mem (-1) X.1⟩⟩
-  map_add' X Y := Subtype.ext (map_add _ X.1 Y.1)
-  map_smul' c X := Subtype.ext (map_smul _ c X.1)
+  toFun X := ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.val,
+    ⟨P.isSubstructure_infinitesimalIsometries.proj_mem X.property.1 (-1),
+      (HodgeStructureOn.internalHom hs hs).proj_mem (-1) X.val⟩⟩
+  map_add' X Y := Subtype.ext (map_add _ X.val Y.val)
+  map_smul' c X := Subtype.ext (map_smul _ c X.val)
 
 /-- Canonical `ℂ`-linear isomorphism `𝔤^{-1, 1} ≃ₗ[ℂ] (𝔤_ℂ ∩ F^{-1} ℰ) ⧸ 𝔣_F` identifying
 Griffiths's horizontal tangent space with the transversal tangent space modulo the parabolic
@@ -627,15 +632,15 @@ noncomputable def horizontalQuotientEquiv (P : Polarization hℂ hs) :
   invFun := (P.flagStabilizer.submoduleOf P.transversalSubspace).liftQ (transversalToHorizontal P)
     (fun X hX ↦ LinearMap.mem_ker.mpr <| Subtype.ext <|
       (HodgeStructureOn.internalHom hs hs).proj_eq_zero_of_mem_F_of_lt hX.2 (by omega))
-  left_inv X := Subtype.ext <| (HodgeStructureOn.internalHom hs hs).proj_apply_of_mem X.2.2
+  left_inv X := Subtype.ext <| (HodgeStructureOn.internalHom hs hs).proj_apply_of_mem X.property.2
   right_inv z := Submodule.Quotient.induction_on _ z fun X ↦ by
-    change Submodule.Quotient.mk ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.1, _⟩ =
+    change Submodule.Quotient.mk ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.val, _⟩ =
       Submodule.Quotient.mk X
     rw [Submodule.Quotient.eq]
-    change (HodgeStructureOn.internalHom hs hs).proj (-1) X.1 - X.1 ∈ P.flagStabilizer
+    change (HodgeStructureOn.internalHom hs hs).proj (-1) X.val - X.val ∈ P.flagStabilizer
     refine ⟨P.infinitesimalIsometries.sub_mem
-      (P.isSubstructure_infinitesimalIsometries.proj_mem X.2.1 (-1)) X.2.1, ?_⟩
-    have hsub := (HodgeStructureOn.internalHom hs hs).sub_proj_mem_F_succ X.2.2
+      (P.isSubstructure_infinitesimalIsometries.proj_mem X.property.1 (-1)) X.property.1, ?_⟩
+    have hsub := (HodgeStructureOn.internalHom hs hs).sub_proj_mem_F_succ X.property.2
     rw [show (-1 : ℤ) + 1 = 0 by ring] at hsub
     have hneg := ((HodgeStructureOn.internalHom hs hs).F 0).neg_mem hsub
     rwa [neg_sub] at hneg
@@ -651,23 +656,24 @@ element. -/
 @[simp, grind =]
 theorem horizontalQuotientEquiv_apply (P : Polarization hℂ hs) (X : P.horizontalSubspace) :
     P.horizontalQuotientEquiv X =
-      Submodule.Quotient.mk ⟨X.1, P.horizontalSubspace_le_transversalSubspace X.2⟩ := by rfl
+      Submodule.Quotient.mk ⟨X.val, P.horizontalSubspace_le_transversalSubspace X.property⟩ := by
+          rfl
 
 /-- Underlying endomorphism of `(P.horizontalQuotientEquiv).symm` on a quotient class
 `Submodule.Quotient.mk X` via `(HodgeStructureOn.internalHom hs hs).proj (-1)`. -/
 @[simp, grind =]
 theorem coe_horizontalQuotientEquiv_symm_mk (P : Polarization hℂ hs) (X : P.transversalSubspace) :
     (P.horizontalQuotientEquiv.symm (Submodule.Quotient.mk X) : Vℂ →ₗ[ℂ] Vℂ) =
-      (HodgeStructureOn.internalHom hs hs).proj (-1) X.1 := by rfl
+      (HodgeStructureOn.internalHom hs hs).proj (-1) X.val := by rfl
 
 /-- Subtype-valued inverse formula for `P.horizontalQuotientEquiv` on quotient classes. -/
 theorem horizontalQuotientEquiv_symm_mk (P : Polarization hℂ hs) (X : P.transversalSubspace) :
     P.horizontalQuotientEquiv.symm (Submodule.Quotient.mk X) =
-      ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.1,
+      ⟨(HodgeStructureOn.internalHom hs hs).proj (-1) X.val,
         P.mem_horizontalSubspace_iff.mpr
           ⟨P.isSubstructure_infinitesimalIsometries.proj_mem
-              ((P.mem_transversalSubspace_iff.mp X.2).1) (-1),
-            (HodgeStructureOn.internalHom hs hs).proj_mem (-1) X.1⟩⟩ :=
+              ((P.mem_transversalSubspace_iff.mp X.property).1) (-1),
+            (HodgeStructureOn.internalHom hs hs).proj_mem (-1) X.val⟩⟩ :=
   Subtype.ext (P.coe_horizontalQuotientEquiv_symm_mk X)
 
 /-! ### 3. Griffiths Curvature Identity, Horizontal Rigidity, and Infinitesimal Variations -/
@@ -845,11 +851,11 @@ end Polarization
 section StandardWeightOneWitnesses
 
 private lemma stdJ_apply_inl (u : StandardWeightOne.ComplexSpace (Fin 1)) :
-    toLin' (J (Fin 1) ℂ) u (.inl 0) = -u (.inr 0) := by
+    (J (Fin 1) ℂ).mulVecLin u (.inl 0) = -u (.inr 0) := by
   simp [J, fromBlocks_mulVec, zero_mulVec, neg_mulVec, one_mulVec]
 
 private lemma stdJ_apply_inr (u : StandardWeightOne.ComplexSpace (Fin 1)) :
-    toLin' (J (Fin 1) ℂ) u (.inr 0) = u (.inl 0) := by
+    (J (Fin 1) ℂ).mulVecLin u (.inr 0) = u (.inl 0) := by
   simp [J, fromBlocks_mulVec, zero_mulVec, neg_mulVec, one_mulVec]
 
 private lemma stdQ_apply (u v : StandardWeightOne.ComplexSpace (Fin 1)) :

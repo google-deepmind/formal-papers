@@ -68,6 +68,11 @@ countable Borel equivalence relations are essentially free:
   `Setoid.eZero_pair_classes_ncard_eq_two`, `Setoid.isEssentiallyFree_eZero_prod_fst`,
   `Setoid.not_isSmooth_eZero_prod_bot`, `Setoid.not_isSmooth_eZero_prod_fst`:
   index-2 non-smooth Cantor product witness API.
+
+## References
+
+* Jason Zesheng Chen, *Finite-index extensions of essentially free countable Borel equivalence
+  relations*, arXiv:2609.02997 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -328,16 +333,16 @@ variable {α β : Type*} [MeasurableSpace α] [StandardBorelSpace α]
 
 private lemma card_filter_eq_sum_fin {g : BorelFinset α} {k : ℕ} (hk : g.card = k)
     (P : α → Prop) [DecidablePred P] [Nonempty α] :
-    (g.toFinset.filter P).card = ∑ i : Fin k, if P (finsetBorelElem i.1 g) then 1 else 0 := by
+    (g.toFinset.filter P).card = ∑ i : Fin k, if P (finsetBorelElem i.val g) then 1 else 0 := by
   let _ : LinearOrder α := borelLinearOrder α
   have hcard : g.toFinset.card = k := hk
   let φ : Fin k → α := fun i ↦ g.toFinset.orderEmbOfFin hcard i
   have hφ_inj : Function.Injective φ := (g.toFinset.orderEmbOfFin hcard).injective
-  have hφ_eq : ∀ i : Fin k, finsetBorelElem i.1 g = φ i := fun i ↦ by
-    have hik : i.1 < g.card := hk.symm ▸ i.2
+  have hφ_eq : ∀ i : Fin k, finsetBorelElem i.val g = φ i := fun i ↦ by
+    have hik : i.val < g.card := hk.symm ▸ i.isLt
     rw [finsetBorelElem_eq_orderEmbOfFin hik]
     congr!
-  have hsum_eq : (∑ i : Fin k, if P (finsetBorelElem i.1 g) then 1 else 0) =
+  have hsum_eq : (∑ i : Fin k, if P (finsetBorelElem i.val g) then 1 else 0) =
       (Finset.univ.filter (fun i : Fin k ↦ P (φ i))).card := by
     rw [Finset.card_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -371,7 +376,7 @@ theorem measurable_borelFinset_filter {g : β → BorelFinset α} (hg : Measurab
     · refine measurable_nat_iff.mpr fun m ↦ ?_
       have hcov : {b : β | (⟨(g b).toFinset.filter (P b)⟩ : BorelFinset α).card = m} =
           ⋃ k : ℕ, {b : β | (g b).card = k} ∩
-            {b : β | (∑ i : Fin k, if P b (finsetBorelElem i.1 (g b)) then 1 else 0) = m} := by
+            {b : β | (∑ i : Fin k, if P b (finsetBorelElem i.val (g b)) then 1 else 0) = m} := by
         ext b
         simp only [Set.mem_ofPred_eq, BorelFinset.card_mk, Set.mem_iUnion, Set.mem_inter_iff]
         constructor
@@ -385,8 +390,8 @@ theorem measurable_borelFinset_filter {g : β → BorelFinset α} (hg : Measurab
       refine MeasurableSet.iUnion fun k ↦ MeasurableSet.inter
         ((measurable_borelFinsetCard.comp hg) (measurableSet_singleton k)) ?_
       refine (measurable_nat_finset_sum Finset.univ fun i _ ↦ ?_) (measurableSet_singleton m)
-      have hi_meas : MeasurableSet {b : β | P b (finsetBorelElem i.1 (g b))} :=
-        (measurable_id.prodMk ((measurable_finsetBorelElem i.1).comp hg)) hP
+      have hi_meas : MeasurableSet {b : β | P b (finsetBorelElem i.val (g b))} :=
+        (measurable_id.prodMk ((measurable_finsetBorelElem i.val).comp hg)) hP
       exact Measurable.ite hi_meas measurable_const measurable_const
     · have hemp : IsEmpty α := not_nonempty_iff.mp hne
       have hzero : (fun b : β ↦ (⟨(g b).toFinset.filter (P b)⟩ : BorelFinset α).card) =
@@ -419,15 +424,15 @@ theorem measurable_borelFinset_image {γ : Type*} [MeasurableSpace γ] [Standard
       have hcov : {s : BorelFinset α | (im s).card = m} =
           ⋃ k : ℕ, {s : BorelFinset α | s.card = k} ∩
           {s : BorelFinset α | (∑ i : Fin k, if ∀ j : Fin k, j < i →
-            f (finsetBorelElem j.1 s) ≠ f (finsetBorelElem i.1 s) then 1 else 0) = m} := by
+            f (finsetBorelElem j.val s) ≠ f (finsetBorelElem i.val s) then 1 else 0) = m} := by
         ext s
         simp only [im, BorelFinset.card_mk, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff]
         have hsum_card : ∀ {k : ℕ} (hk : s.card = k),
             (s.toFinset.image f).card = ∑ i : Fin k, if ∀ j : Fin k, j < i →
-              f (finsetBorelElem j.1 s) ≠ f (finsetBorelElem i.1 s) then 1 else 0 := by
+              f (finsetBorelElem j.val s) ≠ f (finsetBorelElem i.val s) then 1 else 0 := by
           intro k hk
           have him : s.toFinset.image f = Finset.univ.image (fun i : Fin k ↦
-              f (finsetBorelElem i.1 s)) := by
+              f (finsetBorelElem i.val s)) := by
             ext y
             simp only [Finset.mem_image, Finset.mem_univ, true_and]
             constructor
@@ -435,8 +440,8 @@ theorem measurable_borelFinset_image {γ : Type*} [MeasurableSpace γ] [Standard
               obtain ⟨i, hi, rfl⟩ := mem_iff_exists_finsetBorelElem.mp ha
               exact ⟨⟨i, hk ▸ hi⟩, rfl⟩
             · rintro ⟨i, rfl⟩
-              exact ⟨finsetBorelElem i.1 s,
-                mem_iff_exists_finsetBorelElem.mpr ⟨i.1, hk.symm ▸ i.2, rfl⟩, rfl⟩
+              exact ⟨finsetBorelElem i.val s,
+                mem_iff_exists_finsetBorelElem.mpr ⟨i.val, hk.symm ▸ i.isLt, rfl⟩, rfl⟩
           rw [him, card_image_univ_fin]
         constructor
         · intro hm
@@ -448,11 +453,11 @@ theorem measurable_borelFinset_image {γ : Type*} [MeasurableSpace γ] [Standard
         (measurable_borelFinsetCard (measurableSet_singleton k)) ?_
       refine (measurable_nat_finset_sum Finset.univ fun i _ ↦ ?_) (measurableSet_singleton m)
       have hpred : MeasurableSet {s : BorelFinset α | ∀ j : Fin k, j < i →
-          f (finsetBorelElem j.1 s) ≠ f (finsetBorelElem i.1 s)} := by
+          f (finsetBorelElem j.val s) ≠ f (finsetBorelElem i.val s)} := by
         rw [Set.ofPred_forall]
         refine MeasurableSet.iInter fun j ↦ MeasurableSet.imp (MeasurableSet.const _) ?_
-        exact ((hf.comp (measurable_finsetBorelElem j.1)).measurableSet_eq_of_standardBorel
-          (hf.comp (measurable_finsetBorelElem i.1))).compl
+        exact ((hf.comp (measurable_finsetBorelElem j.val)).measurableSet_eq_of_standardBorel
+          (hf.comp (measurable_finsetBorelElem i.val))).compl
       exact Measurable.ite hpred measurable_const measurable_const
     · have hemp : IsEmpty α := not_nonempty_iff.mp hne
       have hzero : (fun s : BorelFinset α ↦ (im s).card) = fun _ ↦ 0 := funext fun s ↦ by
@@ -566,14 +571,14 @@ theorem HasFiniteIndex.borelReducible_finRel {X : Type*} [MeasurableSpace X] [St
   classical
   by_cases hne : Nonempty X
   · obtain ⟨g, hg0, hg_meas, hg_iff⟩ := hF.exists_measurable_generators_id
-    let A : ℕ → Set X := fun N ↦ {x : X | ∀ m : ℕ, ∃ k : Fin (N + 1), E (g m x) (g k.1 x)}
+    let A : ℕ → Set X := fun N ↦ {x : X | ∀ m : ℕ, ∃ k : Fin (N + 1), E (g m x) (g k.val x)}
     have hA_meas : ∀ N : ℕ, MeasurableSet (A N) := fun N ↦ by
-      have heq : A N = ⋂ m : ℕ, ⋃ k : Fin (N + 1), {x : X | E (g m x) (g k.1 x)} := by
+      have heq : A N = ⋂ m : ℕ, ⋃ k : Fin (N + 1), {x : X | E (g m x) (g k.val x)} := by
         ext x
         simp [A]
       rw [heq]
       exact MeasurableSet.iInter fun m ↦ MeasurableSet.iUnion fun k ↦
-        ((hg_meas m).prodMk (hg_meas k.1)) hE_graph
+        ((hg_meas m).prodMk (hg_meas k.val)) hE_graph
     have hex : ∀ x : X, ∃ N : ℕ, x ∈ A N := fun x ↦ by
       let S : Finset (Quotient E) := (hEF.finite_classes x).toFinset
       have hhit : ∀ q ∈ S, ∃ k : ℕ, (⟦g k x⟧ : Quotient E) = q := fun q hq ↦ by
@@ -591,38 +596,38 @@ theorem HasFiniteIndex.borelReducible_finRel {X : Type*} [MeasurableSpace X] [St
         have hle := Finset.le_sup (f := fun q ↦ if hq : q ∈ S then (hhit q hq).choose else 0) hqm
         simpa [hqm] using hle
       exact ⟨⟨k, Nat.lt_succ_of_le hkN⟩, Quotient.exact hk_spec.symm⟩
-    let S : ℕ → Set X := fun N ↦ A N \ ⋃ j : Fin N, A j.1
+    let S : ℕ → Set X := fun N ↦ A N \ ⋃ j : Fin N, A j.val
     have hS_meas : ∀ N : ℕ, MeasurableSet (S N) := fun N ↦
-      (hA_meas N).diff (MeasurableSet.iUnion fun j : Fin N ↦ hA_meas j.1)
+      (hA_meas N).diff (MeasurableSet.iUnion fun j : Fin N ↦ hA_meas j.val)
     have hS_cov : (⋃ N : ℕ, S N) = Set.univ := by
       refine Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨Nat.find (hex x), ?_⟩
       refine ⟨Nat.find_spec (hex x), fun hmem ↦ ?_⟩
       obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hmem
-      exact Nat.find_min (hex x) j.2 hj
+      exact Nat.find_min (hex x) j.isLt hj
     let piece : ℕ → X → NonemptyBorelFinset X := fun N x ↦
-      ⟨⟨Finset.univ.image (fun k : Fin (N + 1) ↦ g k.1 x)⟩, Finset.univ_nonempty.image _⟩
+      ⟨⟨Finset.univ.image (fun k : Fin (N + 1) ↦ g k.val x)⟩, Finset.univ_nonempty.image _⟩
     have hpiece_meas : ∀ N : ℕ, Measurable (piece N) := fun N ↦ by
       rw [← NonemptyBorelFinset.measurableEmbedding_toBorelFinset.measurable_comp_iff]
       refine measurable_borelFinset_of_measurableSet_mem ?_ ?_
       · have heq : {p : X × X | p.2 ∈ (piece N p.1).toBorelFinset} =
-            ⋃ k : Fin (N + 1), {p : X × X | p.2 = g k.1 p.1} := by
+            ⋃ k : Fin (N + 1), {p : X × X | p.2 = g k.val p.1} := by
           ext ⟨x, y⟩
           simp [piece, BorelFinset.mem_def, eq_comm]
         dsimp only [Function.comp_apply]
         rw [heq]
         exact MeasurableSet.iUnion fun k ↦
-          measurable_snd.measurableSet_eq_of_standardBorel ((hg_meas k.1).comp measurable_fst)
+          measurable_snd.measurableSet_eq_of_standardBorel ((hg_meas k.val).comp measurable_fst)
       · refine measurable_nat_iff.mpr fun m ↦ ?_
         have hfun : ∀ x : X, (piece N x).toBorelFinset.card =
-            ∑ i : Fin (N + 1), if ∀ j : Fin (N + 1), j < i → g j.1 x ≠ g i.1 x then 1 else 0 :=
-          fun x ↦ card_image_univ_fin (fun k : Fin (N + 1) ↦ g k.1 x)
+            ∑ i : Fin (N + 1), if ∀ j : Fin (N + 1), j < i → g j.val x ≠ g i.val x then 1 else 0 :=
+          fun x ↦ card_image_univ_fin (fun k : Fin (N + 1) ↦ g k.val x)
         dsimp only [Function.comp_apply]
         simp_rw [hfun]
         refine (measurable_nat_finset_sum Finset.univ fun i _ ↦ ?_) (measurableSet_singleton m)
-        have hpred : MeasurableSet {x : X | ∀ j : Fin (N + 1), j < i → g j.1 x ≠ g i.1 x} := by
+        have hpred : MeasurableSet {x : X | ∀ j : Fin (N + 1), j < i → g j.val x ≠ g i.val x} := by
           rw [Set.ofPred_forall]
           refine MeasurableSet.iInter fun j ↦ MeasurableSet.imp (MeasurableSet.const _) ?_
-          exact ((hg_meas j.1).measurableSet_eq_of_standardBorel (hg_meas i.1)).compl
+          exact ((hg_meas j.val).measurableSet_eq_of_standardBorel (hg_meas i.val)).compl
         exact Measurable.ite hpred measurable_const measurable_const
     let Φ : X → NonemptyBorelFinset X := fun x ↦ piece (Nat.find (hex x)) x
     have hΦ_meas : Measurable Φ :=
@@ -640,11 +645,11 @@ theorem HasFiniteIndex.borelReducible_finRel {X : Type*} [MeasurableSpace X] [St
       simp only [Φ, piece, NonemptyBorelFinset.mem_def, BorelFinset.mem_mk, Finset.mem_image,
         Finset.mem_univ, true_and] at hz
       obtain ⟨k, rfl⟩ := hz
-      exact (hg_iff x (g k.1 x)).mpr ⟨k.1, rfl⟩
+      exact (hg_iff x (g k.val x)).mpr ⟨k.val, rfl⟩
     have hΦ_cov : ∀ x u : X, F x u → ∃ z ∈ Φ x, E u z := fun x u hxu ↦ by
       obtain ⟨m, rfl⟩ := (hg_iff x u).mp hxu
       obtain ⟨k, hk⟩ := Nat.find_spec (hex x) m
-      refine ⟨g k.1 x, ?_, hk⟩
+      refine ⟨g k.val x, ?_, hk⟩
       simp only [Φ, piece, NonemptyBorelFinset.mem_def, BorelFinset.mem_mk, Finset.mem_image,
         Finset.mem_univ, true_and]
       exact ⟨k, rfl⟩
@@ -714,16 +719,16 @@ instance instMulActionWreathDistinctClassTupleSet {Γ Y : Type*} [Group Γ] [Mul
     {n : ℕ} :
     MulAction (TauCeti.WreathProduct Γ (Fin n))
       (distinctClassTupleSet (MulAction.orbitRel Γ Y) n) where
-  smul w y := ⟨w • y.1, fun i j hij hrel ↦ by
+  smul w y := ⟨w • y.val, fun i j hij hrel ↦ by
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hrel
     obtain ⟨γ, hγ⟩ := hrel
     simp only [TauCeti.WreathProduct.product_smul] at hγ
-    apply y.2 (w.right⁻¹ i) (w.right⁻¹ j) (w.right⁻¹.injective.ne hij)
+    apply y.property (w.right⁻¹ i) (w.right⁻¹ j) (w.right⁻¹.injective.ne hij)
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
     refine ⟨(w.left i)⁻¹ * γ * w.left j, ?_⟩
     rw [mul_assoc, mul_smul, mul_smul, hγ, inv_smul_smul]⟩
-  one_smul y := Subtype.ext (one_smul (TauCeti.WreathProduct Γ (Fin n)) y.1)
-  mul_smul w₁ w₂ y := Subtype.ext (mul_smul w₁ w₂ y.1)
+  one_smul y := Subtype.ext (one_smul (TauCeti.WreathProduct Γ (Fin n)) y.val)
+  mul_smul w₁ w₂ y := Subtype.ext (mul_smul w₁ w₂ y.val)
 
 /-- Coordinatewise evaluation of the wreath-product action on
 `distinctClassTupleSet (MulAction.orbitRel Γ Y) n`. -/
@@ -731,7 +736,7 @@ instance instMulActionWreathDistinctClassTupleSet {Γ Y : Type*} [Group Γ] [Mul
 theorem wreath_smul_distinctClassTupleSet_apply {Γ Y : Type*} [Group Γ] [MulAction Γ Y]
     {n : ℕ} (w : TauCeti.WreathProduct Γ (Fin n))
     (y : distinctClassTupleSet (MulAction.orbitRel Γ Y) n) (i : Fin n) :
-    (w • y).1 i = w.left i • y.1 (w.right⁻¹ i) :=
+    (w • y).val i = w.left i • y.val (w.right⁻¹ i) :=
   rfl
 
 /-- Measurability of `w • -` on `distinctClassTupleSet (MulAction.orbitRel Γ Y) n`. -/
@@ -741,10 +746,10 @@ instance instMeasurableConstSMulWreathDistinctClassTupleSet {Γ Y : Type*}
       (distinctClassTupleSet (MulAction.orbitRel Γ Y) n) :=
   ⟨fun w ↦ by
     have hm : Measurable (fun y : distinctClassTupleSet (MulAction.orbitRel Γ Y) n ↦
-        fun i : Fin n ↦ w.left i • y.1 (w.right⁻¹ i)) :=
+        fun i : Fin n ↦ w.left i • y.val (w.right⁻¹ i)) :=
       measurable_pi_iff.mpr fun i ↦
         (measurable_const_smul (w.left i)).comp
-          ((measurable_pi_apply (w.right⁻¹ i)).comp measurable_subtype_coe)
+          ((measurable_pi_apply (w.right⁻¹ i)).comp measurable_subtypeVal)
     exact hm.subtype_mk⟩
 
 /-- Freeness (`IsCancelSMul`) of the wreath-product action on
@@ -755,23 +760,23 @@ instance instIsCancelSMulWreathDistinctClassTupleSet {Γ Y : Type*}
       (distinctClassTupleSet (MulAction.orbitRel Γ Y) n) := by
   refine ⟨fun {w₁ w₂ y} h ↦ ?_⟩
   have hpi : ∀ i : Fin n,
-      w₁.left i • y.1 (w₁.right⁻¹ i) = w₂.left i • y.1 (w₂.right⁻¹ i) := fun i ↦
+      w₁.left i • y.val (w₁.right⁻¹ i) = w₂.left i • y.val (w₂.right⁻¹ i) := fun i ↦
     congrFun (congrArg Subtype.val h) i
   have hinv_eq : w₁.right⁻¹ = w₂.right⁻¹ := by
     apply Equiv.ext
     intro i
     by_contra hne
-    apply y.2 (w₁.right⁻¹ i) (w₂.right⁻¹ i) hne
+    apply y.property (w₁.right⁻¹ i) (w₂.right⁻¹ i) hne
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
     refine ⟨(w₁.left i)⁻¹ * w₂.left i, ?_⟩
     rw [mul_smul, ← hpi i, inv_smul_smul]
   have hright : w₁.right = w₂.right := inv_injective hinv_eq
   have hleft : w₁.left = w₂.left := by
     funext i
-    apply IsCancelSMul.right_cancel' (w₁.left i) (w₂.left i) (y.1 (w₂.right⁻¹ i))
+    apply IsCancelSMul.right_cancel' (w₁.left i) (w₂.left i) (y.val (w₂.right⁻¹ i))
     calc
-      w₁.left i • y.1 (w₂.right⁻¹ i) = w₁.left i • y.1 (w₁.right⁻¹ i) := by rw [hinv_eq]
-      _ = w₂.left i • y.1 (w₂.right⁻¹ i) := hpi i
+      w₁.left i • y.val (w₂.right⁻¹ i) = w₁.left i • y.val (w₁.right⁻¹ i) := by rw [hinv_eq]
+      _ = w₂.left i • y.val (w₂.right⁻¹ i) := hpi i
   exact SemidirectProduct.ext hleft hright
 
 /-- Orbit equivalence relation `R_n` on `distinctClassTupleSet (MulAction.orbitRel Γ Y) n`
@@ -780,15 +785,16 @@ theorem orbitRel_distinctClassTupleSet_iff {Γ Y : Type*} [Group Γ] [MulAction 
     {n : ℕ} (y z : distinctClassTupleSet (MulAction.orbitRel Γ Y) n) :
     MulAction.orbitRel (TauCeti.WreathProduct Γ (Fin n))
         (distinctClassTupleSet (MulAction.orbitRel Γ Y) n) y z ↔
-      ∀ a : Y, (∃ i : Fin n, MulAction.orbitRel Γ Y (y.1 i) a) ↔
-        (∃ j : Fin n, MulAction.orbitRel Γ Y (z.1 j) a) := by
+      ∀ a : Y, (∃ i : Fin n, MulAction.orbitRel Γ Y (y.val i) a) ↔
+        (∃ j : Fin n, MulAction.orbitRel Γ Y (z.val j) a) := by
   classical
   let Q : Setoid Y := MulAction.orbitRel Γ Y
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
   constructor
   · rintro ⟨w, hw⟩ a
-    have hcoord : ∀ i : Fin n, Q (y.1 i) (z.1 (w.right⁻¹ i)) := fun i ↦ by
-      have hi : y.1 i = w.left i • z.1 (w.right⁻¹ i) := congrFun (congrArg Subtype.val hw) i |>.symm
+    have hcoord : ∀ i : Fin n, Q (y.val i) (z.val (w.right⁻¹ i)) := fun i ↦ by
+      have hi : y.val i = w.left i • z.val (w.right⁻¹ i) :=
+          congrFun (congrArg Subtype.val hw) i |>.symm
       exact (MulAction.mem_orbit_iff).mpr ⟨w.left i, hi.symm⟩
     constructor
     · rintro ⟨i, hi⟩
@@ -797,33 +803,33 @@ theorem orbitRel_distinctClassTupleSet_iff {Γ Y : Type*} [Group Γ] [MulAction 
       refine ⟨w.right j, Q.trans ?_ hj⟩
       simpa using hcoord (w.right j)
   · intro hsame
-    have hz_to_y : ∀ j : Fin n, ∃! i : Fin n, Q (y.1 i) (z.1 j) := fun j ↦ by
-      obtain ⟨i, hi⟩ := (hsame (z.1 j)).mpr ⟨j, Q.refl (z.1 j)⟩
+    have hz_to_y : ∀ j : Fin n, ∃! i : Fin n, Q (y.val i) (z.val j) := fun j ↦ by
+      obtain ⟨i, hi⟩ := (hsame (z.val j)).mpr ⟨j, Q.refl (z.val j)⟩
       refine ⟨i, hi, fun i' hi' ↦ ?_⟩
       by_contra hne
-      exact y.2 i' i hne (Q.trans hi' (Q.symm hi))
-    have hy_to_z : ∀ i : Fin n, ∃! j : Fin n, Q (z.1 j) (y.1 i) := fun i ↦ by
-      obtain ⟨j, hj⟩ := (hsame (y.1 i)).mp ⟨i, Q.refl (y.1 i)⟩
+      exact y.property i' i hne (Q.trans hi' (Q.symm hi))
+    have hy_to_z : ∀ i : Fin n, ∃! j : Fin n, Q (z.val j) (y.val i) := fun i ↦ by
+      obtain ⟨j, hj⟩ := (hsame (y.val i)).mp ⟨i, Q.refl (y.val i)⟩
       refine ⟨j, hj, fun j' hj' ↦ ?_⟩
       by_contra hne
-      exact z.2 j' j hne (Q.trans hj' (Q.symm hj))
+      exact z.property j' j hne (Q.trans hj' (Q.symm hj))
     let σfun : Fin n → Fin n := fun j ↦ (hz_to_y j).choose
     let σinv : Fin n → Fin n := fun i ↦ (hy_to_z i).choose
     let hσ : Equiv.Perm (Fin n) :=
       { toFun := σfun
         invFun := σinv
         left_inv := fun j ↦ by
-          have h1 : Q (y.1 (σfun j)) (z.1 j) := (hz_to_y j).choose_spec.1
-          have h2 : Q (z.1 (σinv (σfun j))) (y.1 (σfun j)) := (hy_to_z (σfun j)).choose_spec.1
+          have h1 : Q (y.val (σfun j)) (z.val j) := (hz_to_y j).choose_spec.1
+          have h2 : Q (z.val (σinv (σfun j))) (y.val (σfun j)) := (hy_to_z (σfun j)).choose_spec.1
           by_contra hne
-          exact z.2 _ _ hne (Q.trans h2 h1)
+          exact z.property _ _ hne (Q.trans h2 h1)
         right_inv := fun i ↦ by
-          have h1 : Q (z.1 (σinv i)) (y.1 i) := (hy_to_z i).choose_spec.1
-          have h2 : Q (y.1 (σfun (σinv i))) (z.1 (σinv i)) := (hz_to_y (σinv i)).choose_spec.1
+          have h1 : Q (z.val (σinv i)) (y.val i) := (hy_to_z i).choose_spec.1
+          have h2 : Q (y.val (σfun (σinv i))) (z.val (σinv i)) := (hz_to_y (σinv i)).choose_spec.1
           by_contra hne
-          exact y.2 _ _ hne (Q.trans h2 h1) }
-    have hinv_rel : ∀ i : Fin n, ∃ γ : Γ, γ • z.1 (hσ⁻¹ i) = y.1 i := fun i ↦ by
-      have hspec : Q (y.1 i) (z.1 (σinv i)) := Q.symm (hy_to_z i).choose_spec.1
+          exact y.property _ _ hne (Q.trans h2 h1) }
+    have hinv_rel : ∀ i : Fin n, ∃ γ : Γ, γ • z.val (hσ⁻¹ i) = y.val i := fun i ↦ by
+      have hspec : Q (y.val i) (z.val (σinv i)) := Q.symm (hy_to_z i).choose_spec.1
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hspec
       simpa [hσ] using hspec
     let w : TauCeti.WreathProduct Γ (Fin n) := ⟨fun i ↦ (hinv_rel i).choose, hσ⟩
@@ -920,9 +926,9 @@ theorem finRel_borelReducible_disjointSum_wreath {Γ Y : Type*} [Group Γ] [Coun
       (measurable_of_countable (fun n : ℕ ↦ n - 1)).comp
         (measurable_borelFinsetCard.comp hrep_meas)
     let Φ : NonemptyBorelFinset Y → Σ k : ℕ, distinctClassTupleSet Q (k + 1) := fun a ↦
-      ⟨(repFn a).card - 1, ⟨fun i ↦ finsetBorelElem i.1 (repFn a), fun i j hij ↦ by
+      ⟨(repFn a).card - 1, ⟨fun i ↦ finsetBorelElem i.val (repFn a), fun i j hij ↦ by
         have hpos := hrep_pos a
-        exact hrep_distinct a i.1 j.1 (by omega) (by omega) (Fin.val_ne_of_ne hij)⟩⟩
+        exact hrep_distinct a i.val j.val (by omega) (by omega) (Fin.val_ne_of_ne hij)⟩⟩
     have hΦ_meas : Measurable Φ := fun U hU ↦ by
       have hSigmaU : ∀ k : ℕ, ∃ V : Set (Fin (k + 1) → Y), MeasurableSet V ∧
           (@Sigma.mk ℕ (fun j ↦ distinctClassTupleSet Q (j + 1)) k) ⁻¹' U = Subtype.val ⁻¹' V :=
@@ -941,7 +947,7 @@ theorem finRel_borelReducible_disjointSum_wreath {Γ Y : Type*} [Group Γ] [Coun
       choose V hV_meas hV_eq using hSigmaU
       have hpre : Φ ⁻¹' U = ⋃ k : ℕ, {a : NonemptyBorelFinset Y | (repFn a).card - 1 = k} ∩
           {a : NonemptyBorelFinset Y |
-            (fun i : Fin (k + 1) ↦ finsetBorelElem i.1 (repFn a)) ∈ V k} := by
+            (fun i : Fin (k + 1) ↦ finsetBorelElem i.val (repFn a)) ∈ V k} := by
         ext a
         simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq]
         constructor
@@ -955,15 +961,15 @@ theorem finRel_borelReducible_disjointSum_wreath {Γ Y : Type*} [Group Γ] [Coun
           exact ha_mem
         · rintro ⟨k, hk, haV⟩
           have hpos := hrep_pos a
-          have hmemD : (fun i : Fin (k + 1) ↦ finsetBorelElem i.1 (repFn a)) ∈
+          have hmemD : (fun i : Fin (k + 1) ↦ finsetBorelElem i.val (repFn a)) ∈
               distinctClassTupleSet Q (k + 1) := fun i j hij ↦
-            hrep_distinct a i.1 j.1 (by omega) (by omega) (Fin.val_ne_of_ne hij)
-          have ha_sub : (⟨fun i : Fin (k + 1) ↦ finsetBorelElem i.1 (repFn a), hmemD⟩ :
+            hrep_distinct a i.val j.val (by omega) (by omega) (Fin.val_ne_of_ne hij)
+          have ha_sub : (⟨fun i : Fin (k + 1) ↦ finsetBorelElem i.val (repFn a), hmemD⟩ :
               distinctClassTupleSet Q (k + 1)) ∈
                 (@Sigma.mk ℕ (fun j ↦ distinctClassTupleSet Q (j + 1)) k) ⁻¹' U := by
             rw [hV_eq k]
             exact haV
-          have hΦeq : Φ a = ⟨k, ⟨fun i : Fin (k + 1) ↦ finsetBorelElem i.1 (repFn a),
+          have hΦeq : Φ a = ⟨k, ⟨fun i : Fin (k + 1) ↦ finsetBorelElem i.val (repFn a),
               hmemD⟩⟩ := by
             refine Sigma.ext hk ?_
             subst hk
@@ -973,25 +979,25 @@ theorem finRel_borelReducible_disjointSum_wreath {Γ Y : Type*} [Group Γ] [Coun
       refine MeasurableSet.iUnion fun k ↦ MeasurableSet.inter
         (hcard_meas (measurableSet_singleton k)) ?_
       have hg_meas : Measurable (fun a : NonemptyBorelFinset Y ↦
-          fun i : Fin (k + 1) ↦ finsetBorelElem i.1 (repFn a)) :=
-        measurable_pi_iff.mpr fun i ↦ (measurable_finsetBorelElem i.1).comp hrep_meas
+          fun i : Fin (k + 1) ↦ finsetBorelElem i.val (repFn a)) :=
+        measurable_pi_iff.mpr fun i ↦ (measurable_finsetBorelElem i.val).comp hrep_meas
       exact hg_meas (hV_meas k)
     have hΦ_classes : ∀ (a : NonemptyBorelFinset Y) (y : Y),
-        (∃ i : Fin ((repFn a).card - 1 + 1), Q ((Φ a).2.1 i) y) ↔ (∃ z ∈ a, Q z y) := fun a y ↦ by
+        (∃ i : Fin ((repFn a).card - 1 + 1), Q ((Φ a).2.val i) y) ↔ (∃ z ∈ a, Q z y) := fun a y ↦ by
       have hpos := hrep_pos a
       constructor
       · rintro ⟨i, hi⟩
-        have himem : finsetBorelElem i.1 (repFn a) ∈ repFn a :=
-          mem_iff_exists_finsetBorelElem.mpr ⟨i.1, by omega, rfl⟩
-        exact ⟨finsetBorelElem i.1 (repFn a), hrep_sub himem, hi⟩
+        have himem : finsetBorelElem i.val (repFn a) ∈ repFn a :=
+          mem_iff_exists_finsetBorelElem.mpr ⟨i.val, by omega, rfl⟩
+        exact ⟨finsetBorelElem i.val (repFn a), hrep_sub himem, hi⟩
       · rintro ⟨z, hz, hzy⟩
         obtain ⟨m, hm_rep, hzm⟩ := hrep_has_min a hz
         obtain ⟨i, hi, him⟩ := mem_iff_exists_finsetBorelElem.mp hm_rep
         refine ⟨⟨i, by omega⟩, Q.trans (Q.symm (him ▸ hzm)) hzy⟩
     have hrel_mk : ∀ {k₁ k₂ : ℕ} {d₁ : distinctClassTupleSet Q (k₁ + 1)}
         {d₂ : distinctClassTupleSet Q (k₂ + 1)} (hk : k₁ = k₂),
-        R k₂ (hk ▸ d₁) d₂ ↔ ∀ y : Y, (∃ i : Fin (k₁ + 1), Q (d₁.1 i) y) ↔
-          (∃ j : Fin (k₂ + 1), Q (d₂.1 j) y) := by
+        R k₂ (hk ▸ d₁) d₂ ↔ ∀ y : Y, (∃ i : Fin (k₁ + 1), Q (d₁.val i) y) ↔
+          (∃ j : Fin (k₂ + 1), Q (d₂.val j) y) := by
       rintro k _ d₁ d₂ rfl
       exact orbitRel_distinctClassTupleSet_iff d₁ d₂
     refine borelReducible_iff.mpr ⟨Φ, hΦ_meas, fun a b ↦ ?_⟩

@@ -45,6 +45,11 @@ formulation.
   `Polynomial.rootSeparation_X_sq_sub_one`, `Polynomial.mahler_lower_bound_X_sq_sub_one`.
 * `Polynomial.LehmerMahlerConjecture`, `Polynomial.lehmerMahlerConjecture_def`,
   `Polynomial.lehmerMahlerConjecture_iff`, `Polynomial.lehmerMahlerConjecture_iff_monic`.
+
+## References
+
+* Greg Knapp, Chi Hoi Yip, *Upper Bounds on Polynomial Root Separation*, arXiv:2410.01126 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,7 +583,7 @@ theorem Separable.mahler_lower_bound_rootSeparation {f : ℂ[X]} (hsep : f.Separ
   have hdiscr_vand :
       ‖f.discr‖ = ‖f.leadingCoeff‖ ^ (2 * n - 2) * ‖(Matrix.vandermonde r).det‖ ^ 2 := by
     have hf_fac : f = C f.leadingCoeff * ∏ m : Fin n, (X - C (r m)) := by
-      simpa using hr.map_eq_C_mul_prod_X_sub_C
+      simpa using hr.map_eq_C_mul_prod_X_sub_C (by simp [n])
     have hprod_deg : (∏ m : Fin n, (X - C (r m))).natDegree = n := by simp
     conv_lhs => rw [hf_fac]
     rw [TauCeti.discr_C_mul f.leadingCoeff (leadingCoeff_ne_zero.mpr hf), hprod_deg, norm_mul,

@@ -7,7 +7,12 @@ module
 
 public import PaperLib.Geometry.Riemannian.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import PaperLib.Geometry.Riemannian.SubmanifoldGeometry
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -376,8 +381,8 @@ theorem scalarMeanCurvature_smul (φ : M → N) (x : M) (c : ℝ) (ν : TangentS
 theorem scalarMeanCurvature_eq_bilinFormTrace [I_M.Boundaryless] [T2Space M]
     {φ : M → N} {x : M} (hφ : ContMDiffAt I_M I_N 2 φ x) (ν : TangentSpace I_N (φ x)) :
     scalarMeanCurvature I_M I_N φ x ν =
-      TauCeti.bilinFormTrace (scalarSecondFundamentalFormBilin I_M I_N hφ ν) := by
-  rw [TauCeti.bilinFormTrace_eq_sum _ (stdOrthonormalBasis ℝ (TangentSpace I_M x)),
+      LinearMap.BilinMap.metricTrace (scalarSecondFundamentalFormBilin I_M I_N hφ ν) := by
+  rw [LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ (TangentSpace I_M x)),
     scalarMeanCurvature_def]
   simp only [scalarSecondFundamentalFormBilin_apply]
 
@@ -388,7 +393,7 @@ theorem scalarMeanCurvature_eq_sum [I_M.Boundaryless] [T2Space M]
     (ν : TangentSpace I_N (φ x)) (c : OrthonormalBasis ι ℝ (TangentSpace I_M x)) :
     scalarMeanCurvature I_M I_N φ x ν =
       ∑ i, scalarSecondFundamentalForm I_M I_N φ x ν (c i) (c i) := by
-  rw [scalarMeanCurvature_eq_bilinFormTrace hφ ν, TauCeti.bilinFormTrace_eq_sum _ c]
+  rw [scalarMeanCurvature_eq_bilinFormTrace hφ ν, LinearMap.BilinMap.metricTrace_eq_sum _ c]
   simp only [scalarSecondFundamentalFormBilin_apply]
 
 theorem scalarSecondFundamentalFormNormSq_def (φ : M → N) (x : M) (ν : TangentSpace I_N (φ x)) :
@@ -1051,7 +1056,7 @@ theorem sphereOutwardNormal_def (d : ℕ)
     ‖sphereOutwardNormal d p‖ = 1 := by
   rw [sphereOutwardNormal_def, norm_eq_sqrt_real_inner, inner_tangentSpace_vectorSpace]
   simp only [ContinuousLinearEquiv.apply_symm_apply, ← norm_eq_sqrt_real_inner,
-    mem_sphere_zero_iff_norm.mp p.2]
+    mem_sphere_zero_iff_norm.mp p.property]
 
 /-- The outward normal vector of `S^d ↪ ℝ^{d+1}` lies in the normal space `(range (dι_p))ᗮ`. -/
 theorem sphereOutwardNormal_mem_orthogonal (d : ℕ)

@@ -50,6 +50,12 @@ space `(X, μ, ρ)` admitting a radial polar decomposition `P : RadialPolarDecom
   `MeasureTheory.exists_complex_radialConjHardy_bound_iff`,
   `MeasureTheory.isLeast_radialConjHardyEndpointConst`,
   `MeasureTheory.isLeast_radialConjHardyEndpointConst_complex`.
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -97,8 +103,8 @@ private lemma ae_lintegral_gt_le (C : PolarCore μ ρ) {q : ℝ} (hq : 0 < q)
     ∀ᵐ z ∂μ, v z < ⊤ →
       (∫⁻ y in {y : X | ρ z < ρ y}, u y ∂μ) ^ (1 / q) ≤
         radialHardyEndpointConst μ ρ q u v * v z := by
-  have hrat : ∀ r : {r : ℚ // 0 < r}, ∀ᵐ z ∂μ, ρ z ≤ (r.1 : ℝ) → v z < ⊤ →
-      (∫⁻ y in {y : X | (r.1 : ℝ) < ρ y}, u y ∂μ) ^ (1 / q) ≤
+  have hrat : ∀ r : {r : ℚ // 0 < r}, ∀ᵐ z ∂μ, ρ z ≤ (r.val : ℝ) → v z < ⊤ →
+      (∫⁻ y in {y : X | (r.val : ℝ) < ρ y}, u y ∂μ) ^ (1 / q) ≤
         radialHardyEndpointConst μ ρ q u v * v z := by
     intro ⟨r, hr⟩; set U := (∫⁻ y in {y : X | (r : ℝ) < ρ y}, u y ∂μ) ^ (1 / q)
     set S := essSup (fun y ↦ (v y)⁻¹) (μ.restrict {y : X | ρ y ≤ (r : ℝ)})
@@ -168,8 +174,8 @@ private lemma endpoint_fin (C : PolarCore μ ρ) {q : ℝ} (hq : 1 ≤ q) {u v f
       radialHardyEndpointConst μ ρ q u v * ∫⁻ x, f x * v x ∂μ := by
   rcases eq_or_ne (radialHardyEndpointConst μ ρ q u v) 0 with hA0 | hA0
   · refine (minkowski_polar C hq hu hf).trans ?_
-    have hrat : ∀ r : {r : ℚ // 0 < r}, ∀ᵐ z ∂μ, ρ z ≤ (r.1 : ℝ) →
-        f z * (∫⁻ y in {y : X | (r.1 : ℝ) < ρ y}, u y ∂μ) ^ (1 / q) = 0 := by
+    have hrat : ∀ r : {r : ℚ // 0 < r}, ∀ᵐ z ∂μ, ρ z ≤ (r.val : ℝ) →
+        f z * (∫⁻ y in {y : X | (r.val : ℝ) < ρ y}, u y ∂μ) ^ (1 / q) = 0 := by
       intro ⟨r, hr⟩; set U := (∫⁻ y in {y : X | (r : ℝ) < ρ y}, u y ∂μ) ^ (1 / q)
       rcases eq_or_ne U 0 with hU0 | hU0
       · exact ae_of_all _ fun _ _ ↦ by simp [U, hU0]

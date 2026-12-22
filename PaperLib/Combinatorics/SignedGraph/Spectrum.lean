@@ -67,6 +67,11 @@ classical framework of Harary (1954), Zaslavsky (1982), and Brouwer–Haemers (2
   `SimpleGraph.SignedGraph.charpoly_sum`, `SimpleGraph.SignedGraph.spectrumMultiset_sum`,
   `SimpleGraph.SignedGraph.hasSymmetricSpectrum_toAllPos_cycleGraph_four`,
   `SimpleGraph.SignedGraph.not_hasSymmetricSpectrum_toAllPos_top_fin_three`.
+
+## References
+
+* Farzaneh Ramezani, *Some non-sign-symmetric signed graphs with symmetric spectrum*,
+  arXiv:1909.06821 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,10 +309,10 @@ theorem IsSwitchingIso.hasSymmetricSpectrum_iff {S₁ : SignedGraph V} {S₂ : S
     (s : Set V) (t : Set W) (hst : ∀ v, v ∈ s ↔ φ v ∈ t) :
     SignedIso (S₁.induce s) (S₂.induce t) where
   toIso :=
-    { toFun := fun u ↦ ⟨φ u.1, (hst u.1).mp u.2⟩
-      invFun := fun w ↦ ⟨φ.symm w.1, (hst (φ.symm w.1)).mpr (by simp)⟩
-      left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.1)
+    { toFun := fun u ↦ ⟨φ u.val, (hst u.val).mp u.property⟩
+      invFun := fun w ↦ ⟨φ.symm w.val, (hst (φ.symm w.val)).mpr (by simp)⟩
+      left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.val)
       map_rel_iff' := φ.map_adj_iff }
   map_edgeSign' h := φ.map_edgeSign h
 
@@ -315,10 +320,10 @@ theorem SignedIso.induce_def {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ :
     (s : Set V) (t : Set W) (hst : ∀ v, v ∈ s ↔ φ v ∈ t) :
     φ.induce s t hst =
       { toIso :=
-          { toFun := fun u ↦ ⟨φ u.1, (hst u.1).mp u.2⟩
-            invFun := fun w ↦ ⟨φ.symm w.1, (hst (φ.symm w.1)).mpr (by simp)⟩
-            left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.1)
-            right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.1)
+          { toFun := fun u ↦ ⟨φ u.val, (hst u.val).mp u.property⟩
+            invFun := fun w ↦ ⟨φ.symm w.val, (hst (φ.symm w.val)).mpr (by simp)⟩
+            left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.val)
+            right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.val)
             map_rel_iff' := φ.map_adj_iff }
         map_edgeSign' := fun h ↦ φ.map_edgeSign h } :=
   rfl
@@ -326,7 +331,7 @@ theorem SignedIso.induce_def {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ :
 @[simp, grind =]
 theorem SignedIso.induce_apply {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂)
     (s : Set V) (t : Set W) (hst : ∀ v, v ∈ s ↔ φ v ∈ t) (u : s) :
-    φ.induce s t hst u = ⟨φ u.1, (hst u.1).mp u.2⟩ :=
+    φ.induce s t hst u = ⟨φ u.val, (hst u.val).mp u.property⟩ :=
   rfl
 
 /-- Any switching isomorphism between `S₁` and `S₂` yields an underlying ground-graph isomorphism

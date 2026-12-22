@@ -230,7 +230,7 @@ theorem exists_member_drawing (hS : IsClosedSurface S) {H : Drawing S} {B Cyl : 
     (hone : ClaimOne η S₀) :
     ∃ Γ : GraphDrawing S₀.G S, Γ.drawing.U ⊆ α_disc S₀ ∧
       Γ.drawing.U ∩ subBd (α_disc S₀) = α_pt '' S₀.Ω.bar ∧
-      (∀ v : V(S₀.G), v.1 ∈ S₀.Ω.bar → (Γ.iso.vertexEquiv v).1 = α_pt v.1) ∧
+      (∀ v : V(S₀.G), v.val ∈ S₀.Ω.bar → (Γ.iso.vertexEquiv v).val = α_pt v.val) ∧
       (∀ v ∈ H.V, v ∈ α_disc S₀ → graphDrawingVertexSet Γ (η.vMap v) = {v}) ∧
       ∀ e ∈ H.E, e ⊆ α_disc S₀ → graphDrawingEdgeSet Γ (η.eMap e) = e := by
   obtain ⟨hd, hbarpt⟩ := harr.isClosedDisc S₀ hS₀
@@ -293,7 +293,7 @@ theorem exists_reduced_drawing (hS : IsClosedSurface S) {H : Drawing S} {B Cyl :
     (hcompat : IsCompatibleWith G₁ H η S_seg α_disc α_pt)
     (hdiscs : ∀ S₀ ∈ S_seg, α_disc S₀ ⊆ Cyl) (hone : ∀ S₀ ∈ S_seg, ClaimOne η S₀) :
     ∃ (Γ : GraphDrawing G₁ S) (ν : α → S), Γ.drawing.U ⊆ ⋃ S₀ ∈ S_seg, α_disc S₀ ∧
-      (∀ v : V(G₁), (Γ.iso.vertexEquiv v).1 = ν v.1) ∧
+      (∀ v : V(G₁), (Γ.iso.vertexEquiv v).val = ν v.val) ∧
       (∀ v ∈ segregationVertices S_seg, ν v = α_pt v) ∧
       (∀ v ∈ H.V, ν (η.vMap v) = v) ∧
       (∀ e ∈ H.E, graphDrawingEdgeSet Γ (η.eMap e) = e) ∧
@@ -303,11 +303,11 @@ theorem exists_reduced_drawing (hS : IsClosedSurface S) {H : Drawing S} {B Cyl :
   choose Γs h₁ h₂ h₃ h₄ h₅ using fun S₀ (h : S₀ ∈ S_seg) =>
     exists_member_drawing hS hB hCyl hrig hseg harr hcompat hdiscs h (hone S₀ h)
   have hpick : ∀ v : α, ∃ p : S, ∀ S₀ (h : S₀ ∈ S_seg) (hv : v ∈ V(S₀.G)),
-      ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).1 = p := by
+      ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).val = p := by
     intro v
     by_cases hv : ∃ S₀ ∈ S_seg, v ∈ V(S₀.G)
     · obtain ⟨S₀, h, hv₀⟩ := hv
-      refine ⟨((Γs S₀ h).iso.vertexEquiv ⟨v, hv₀⟩).1, fun S₁ h' hv₁ => ?_⟩
+      refine ⟨((Γs S₀ h).iso.vertexEquiv ⟨v, hv₀⟩).val, fun S₁ h' hv₁ => ?_⟩
       by_cases he : S₁ = S₀
       · subst he
         rfl
@@ -327,7 +327,7 @@ theorem exists_reduced_drawing (hS : IsClosedSurface S) {H : Drawing S} {B Cyl :
   have hνU : ∀ S₀ (h : S₀ ∈ S_seg) (v : α), v ∈ V(S₀.G) → ν v ∈ (Γs S₀ h).drawing.U := by
     intro S₀ h v hv
     rw [← hν v S₀ h hv]
-    exact (Γs S₀ h).drawing.V_subset_U ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).2
+    exact (Γs S₀ h).drawing.V_subset_U ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).property
   have hinj₀ : ∀ S₀ (h : S₀ ∈ S_seg), InjOn ν V(S₀.G) := by
     intro S₀ h a ha b hb hab
     rw [← hν a S₀ h ha, ← hν b S₀ h hb] at hab
@@ -349,7 +349,7 @@ theorem exists_reduced_drawing (hS : IsClosedSurface S) {H : Drawing S} {B Cyl :
         (by rw [← hab, ← hc, hbarν S₂ h₂' c hc₂])
       rw [e₁, e₂]
   obtain ⟨Γ, hU, hv, he⟩ := exists_glued_drawing hs hinj Γs
-    (fun S₀ h v => hν v.1 S₀ h v.2)
+    (fun S₀ h v => hν v.val S₀ h v.property)
     (fun S₁ h₁' S₂ h₂' hne x hx => by
       have hp : x ∈ α_disc S₁ ∩ α_disc S₂ := ⟨h₁ S₁ h₁' hx.1, h₁ S₂ h₂' hx.2⟩
       obtain ⟨c, ⟨hc₁, hc₂⟩, rfl⟩ := harr.inter_discs S₁ h₁' S₂ h₂' hne hp

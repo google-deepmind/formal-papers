@@ -22,6 +22,11 @@ providing the core algebraic foundations of Newton–Okounkov theory.
 * `AlgebraValuation`, `toAddValuation`, `ofAddValuation`, `isDomain`, `semigroup`,
   `restrictSubalgebra`, `valuationSubring`, `leafLinearEquivResidueField`,
   `hasOneDimLeaves_iff_surjective_algebraMap_residueField`.
+
+## References
+
+* Alexey Yashunsky, Dmitrii Tabalin, *Value distributions for read-once polynomials on finite
+  fields*, arXiv:2608.00081 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +193,7 @@ theorem restrict_def (v : LinearValuation k E Γ) (W : Submodule k E) :
 
 /-- Evaluating `v.restrict W` at `x : W` gives `v x.1`. -/
 @[simp, grind =] theorem restrict_apply (v : LinearValuation k E Γ) (W : Submodule k E) (x : W) :
-    v.restrict W x = v x.1 := rfl
+    v.restrict W x = v x.val := rfl
 
 /-- The descending filtration submodule `E_{≥ γ} = {x : E | (γ : WithTop Γ) ≤ v x}`. -/
 def filtration (v : LinearValuation k E Γ) (γ : Γ) : Submodule k E where
@@ -267,24 +272,25 @@ theorem leafMk_surjective (v : LinearValuation k E Γ) (γ : Γ) :
 
 /-- `v.leafMk γ x = 0` if and only if `(γ : WithTop Γ) < v x.1`. -/
 @[simp, grind =] theorem leafMk_eq_zero_iff (v : LinearValuation k E Γ) {γ : Γ}
-    {x : v.filtration γ} : v.leafMk γ x = 0 ↔ (γ : WithTop Γ) < v x.1 :=
+    {x : v.filtration γ} : v.leafMk γ x = 0 ↔ (γ : WithTop Γ) < v x.val :=
   Submodule.Quotient.mk_eq_zero _
 
 /-- `v.leafMk γ x ≠ 0` if and only if `v x.1 = (γ : WithTop Γ)`. -/
 theorem leafMk_ne_zero_iff (v : LinearValuation k E Γ) {γ : Γ} {x : v.filtration γ} :
-    v.leafMk γ x ≠ 0 ↔ v x.1 = (γ : WithTop Γ) := by
-  rw [Ne, v.leafMk_eq_zero_iff, not_lt]; exact ⟨fun h ↦ le_antisymm h x.2, fun h ↦ h.le⟩
+    v.leafMk γ x ≠ 0 ↔ v x.val = (γ : WithTop Γ) := by
+  rw [Ne, v.leafMk_eq_zero_iff, not_lt]; exact ⟨fun h ↦ le_antisymm h x.property, fun h ↦ h.le⟩
 
 /-- Canonical `k`-linear map on graded leaves induced by an injective linear map `φ : F →ₗ[k] E`. -/
 def comapLeafMap (v : LinearValuation k E Γ) (φ : F →ₗ[k] E) (hφ : Function.Injective φ) (γ : Γ) :
     (v.comap φ hφ).leaf γ →ₗ[k] v.leaf γ := Submodule.mapQ _ _
-  { toFun := fun x ↦ ⟨φ x.1, x.2⟩, map_add' := fun x y ↦ Subtype.ext (φ.map_add x.1 y.1)
-    map_smul' := fun c x ↦ Subtype.ext (φ.map_smul c x.1) } fun _ hx ↦ hx
+  { toFun := fun x ↦ ⟨φ x.val, x.property⟩, map_add' :=
+    fun x y ↦ Subtype.ext (φ.map_add x.val y.val)
+    map_smul' := fun c x ↦ Subtype.ext (φ.map_smul c x.val) } fun _ hx ↦ hx
 
 /-- Action of `v.comapLeafMap φ hφ γ` on a quotient class `(v.comap φ hφ).leafMk γ x`. -/
 @[simp, grind =] theorem comapLeafMap_leafMk (v : LinearValuation k E Γ) (φ : F →ₗ[k] E)
     (hφ : Function.Injective φ) (γ : Γ) (x : (v.comap φ hφ).filtration γ) :
-    v.comapLeafMap φ hφ γ ((v.comap φ hφ).leafMk γ x) = v.leafMk γ ⟨φ x.1, x.2⟩ := rfl
+    v.comapLeafMap φ hφ γ ((v.comap φ hφ).leafMk γ x) = v.leafMk γ ⟨φ x.val, x.property⟩ := rfl
 
 /-- The induced map `(v.comap φ hφ).leaf γ →ₗ[k] v.leaf γ` on graded leaves is injective. -/
 theorem comapLeafMap_injective (v : LinearValuation k E Γ) (φ : F →ₗ[k] E)
@@ -305,7 +311,7 @@ theorem restrictLeafMap_def (v : LinearValuation k E Γ) (W : Submodule k E) (γ
 /-- Action of `v.restrictLeafMap W γ` on a quotient class `(v.restrict W).leafMk γ x`. -/
 @[simp, grind =] theorem restrictLeafMap_leafMk (v : LinearValuation k E Γ) (W : Submodule k E)
     (γ : Γ) (x : (v.restrict W).filtration γ) :
-    v.restrictLeafMap W γ ((v.restrict W).leafMk γ x) = v.leafMk γ ⟨x.1.1, x.2⟩ := rfl
+    v.restrictLeafMap W γ ((v.restrict W).leafMk γ x) = v.leafMk γ ⟨x.val.val, x.property⟩ := rfl
 
 /-- For any submodule `W ≤ E`, `(v.restrict W).leaf γ →ₗ[k] v.leaf γ` is injective. -/
 theorem restrictLeafMap_injective (v : LinearValuation k E Γ) (W : Submodule k E) (γ : Γ) :
@@ -316,7 +322,7 @@ noncomputable def restrictLeafEquivOfLe (v : LinearValuation k E Γ) {W : Submod
     (hW : v.filtration γ ≤ W) : (v.restrict W).leaf γ ≃ₗ[k] v.leaf γ :=
   LinearEquiv.ofBijective (v.restrictLeafMap W γ) ⟨v.restrictLeafMap_injective W γ, fun q ↦ by
     obtain ⟨x, rfl⟩ := v.leafMk_surjective γ q
-    exact ⟨(v.restrict W).leafMk γ ⟨⟨x.1, hW x.2⟩, x.2⟩, rfl⟩⟩
+    exact ⟨(v.restrict W).leafMk γ ⟨⟨x.val, hW x.property⟩, x.property⟩, rfl⟩⟩
 
 /-- `v.restrictLeafEquivOfLe hW` applies the underlying map `v.restrictLeafMap W γ`. -/
 @[simp, grind =] theorem restrictLeafEquivOfLe_apply (v : LinearValuation k E Γ)
@@ -347,7 +353,7 @@ theorem nontrivial_leaf_iff_mem_valueSet (v : LinearValuation k E Γ) {γ : Γ} 
     Nontrivial (v.leaf γ) ↔ γ ∈ v.valueSet := by
   rw [nontrivial_iff_exists_ne (0 : v.leaf γ), v.mem_valueSet_iff]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ⟨v.leafMk γ ⟨x, hx.ge⟩, v.leafMk_ne_zero_iff.mpr hx⟩⟩
-  obtain ⟨x, rfl⟩ := v.leafMk_surjective γ u; exact ⟨x.1, v.leafMk_ne_zero_iff.mp hu⟩
+  obtain ⟨x, rfl⟩ := v.leafMk_surjective γ u; exact ⟨x.val, v.leafMk_ne_zero_iff.mp hu⟩
 
 /-- The graded leaf `v.leaf γ` is a subsingleton if and only if `γ ∉ v.valueSet`. -/
 theorem subsingleton_leaf_iff_notMem_valueSet (v : LinearValuation k E Γ) {γ : Γ} :
@@ -425,7 +431,7 @@ noncomputable def IsAdaptedBasis.filtrationBasis {v : LinearValuation k E Γ} {�
 @[simp, grind =] theorem IsAdaptedBasis.coe_filtrationBasis_apply {v : LinearValuation k E Γ}
     {ι : Type*} {b : Module.Basis ι k E} (hb : v.IsAdaptedBasis b) (γ : Γ)
     (i : {i : ι // (γ : WithTop Γ) ≤ v (b i)}) :
-    ((hb.filtrationBasis γ i : v.filtration γ) : E) = b i.1 := by simp [filtrationBasis]
+    ((hb.filtrationBasis γ i : v.filtration γ) : E) = b i.val := by simp [filtrationBasis]
 
 /-- For an adapted basis `b`, `(b i)_{γ < v (b i)}` forms a `k`-basis of `v.strictFiltration γ`. -/
 noncomputable def IsAdaptedBasis.strictFiltrationBasis {v : LinearValuation k E Γ} {ι : Type*}
@@ -439,7 +445,7 @@ noncomputable def IsAdaptedBasis.strictFiltrationBasis {v : LinearValuation k E 
 @[simp, grind =] theorem IsAdaptedBasis.coe_strictFiltrationBasis_apply {v : LinearValuation k E Γ}
     {ι : Type*} {b : Module.Basis ι k E} (hb : v.IsAdaptedBasis b) (γ : Γ)
     (i : {i : ι // (γ : WithTop Γ) < v (b i)}) :
-    ((hb.strictFiltrationBasis γ i : v.strictFiltration γ) : E) = b i.1 := by
+    ((hb.strictFiltrationBasis γ i : v.strictFiltration γ) : E) = b i.val := by
   simp [strictFiltrationBasis]
 
 /-- `v` has leaves of dimension at most one over `k` if every nonzero leaf vector spans its leaf. -/
@@ -502,10 +508,11 @@ private lemma one_le_finrank_leaf_iff (v : LinearValuation k E Γ) [FiniteDimens
 theorem finite_valueSet (v : LinearValuation k E Γ) [FiniteDimensional k E] :
     v.valueSet.Finite := by
   refine Set.finite_coe_iff.mp (v.linearIndependent_of_injective
-    (e := fun γ : v.valueSet ↦ γ.2.choose)
-    (fun γ ↦ v.map_ne_top_iff.mp (by rw [γ.2.choose_spec]; exact WithTop.coe_ne_top))
+    (e := fun γ : v.valueSet ↦ γ.property.choose)
+    (fun γ ↦ v.map_ne_top_iff.mp (by rw [γ.property.choose_spec]; exact WithTop.coe_ne_top))
     fun γ₁ γ₂ h ↦ Subtype.ext <| by
-      dsimp only at h; rwa [γ₁.2.choose_spec, γ₂.2.choose_spec, WithTop.coe_eq_coe] at h).finite
+      dsimp only at h; rwa [γ₁.property.choose_spec, γ₂.property.choose_spec,
+        WithTop.coe_eq_coe] at h).finite
 
 private lemma finrank_eq_sum_of_forall_mem_finset (s : Finset Γ) :
     ∀ {G : Type*} [AddCommGroup G] [Module k G] [FiniteDimensional k G]
@@ -522,11 +529,12 @@ private lemma finrank_eq_sum_of_forall_mem_finset (s : Finset Γ) :
         · obtain ⟨γ, hγs, hvx⟩ := hs x hx
           exact (WithTop.coe_le_coe.mpr (s.min'_le γ hγs)).trans_eq hvx.symm
       have hsW : ∀ x : W, x ≠ 0 → ∃ γ ∈ s.erase m, (v.restrict W) x = (γ : WithTop Γ) :=
-        fun x hx ↦ let ⟨γ, hγs, hvx⟩ := hs x.1 (fun h ↦ hx (Subtype.ext h))
-          ⟨γ, Finset.mem_erase.mpr ⟨(WithTop.coe_lt_coe.mp (hvx ▸ x.2)).ne', hγs⟩, hvx⟩
+        fun x hx ↦ let ⟨γ, hγs, hvx⟩ := hs x.val (fun h ↦ hx (Subtype.ext h))
+          ⟨γ, Finset.mem_erase.mpr ⟨(WithTop.coe_lt_coe.mp (hvx ▸ x.property)).ne', hγs⟩, hvx⟩
       let e : (W.comap (v.filtration m).subtype) ≃ₗ[k] W :=
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-          invFun := fun y ↦ ⟨⟨y.1, v.strictFiltration_le_filtration m y.2⟩, y.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+          fun _ _ ↦ rfl
+          invFun := fun y ↦ ⟨⟨y.val, v.strictFiltration_le_filtration m y.property⟩, y.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       have hleaf_m : Module.finrank k (v.leaf m) + Module.finrank k W = Module.finrank k G := by
         have hq := Submodule.finrank_quotient_add_finrank (W.comap (v.filtration m).subtype)
@@ -579,7 +587,7 @@ theorem ncard_valueSet_eq_finrank_iff_hasOneDimLeaves (v : LinearValuation k E �
 /-- When `FiniteDimensional k E` and `v.HasOneDimLeaves`, any section of `v` forms a `k`-basis. -/
 noncomputable def adaptedBasisOfSection (v : LinearValuation k E Γ) [FiniteDimensional k E]
     (hv : v.HasOneDimLeaves) (b : v.valueSet → E)
-    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.1 : WithTop Γ)) : Module.Basis v.valueSet k E := by
+    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.val : WithTop Γ)) : Module.Basis v.valueSet k E := by
   have hli : LinearIndependent k b := v.linearIndependent_of_injective
     (fun γ ↦ v.map_ne_top_iff.mp (hb γ ▸ WithTop.coe_ne_top))
     fun γ₁ γ₂ h ↦ Subtype.ext <| by dsimp only at h; rwa [hb γ₁, hb γ₂, WithTop.coe_eq_coe] at h
@@ -593,13 +601,13 @@ noncomputable def adaptedBasisOfSection (v : LinearValuation k E Γ) [FiniteDime
 /-- Evaluating `v.adaptedBasisOfSection hv b hb` at `γ` returns `b γ`. -/
 @[simp, grind =] theorem adaptedBasisOfSection_apply (v : LinearValuation k E Γ)
     [FiniteDimensional k E] (hv : v.HasOneDimLeaves) (b : v.valueSet → E)
-    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.1 : WithTop Γ)) (γ : v.valueSet) :
+    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.val : WithTop Γ)) (γ : v.valueSet) :
     v.adaptedBasisOfSection hv b hb γ = b γ := by unfold adaptedBasisOfSection; simp
 
 /-- Every basis constructed via `adaptedBasisOfSection` is an adapted basis for `v`. -/
 theorem isAdaptedBasis_adaptedBasisOfSection (v : LinearValuation k E Γ) [FiniteDimensional k E]
     (hv : v.HasOneDimLeaves) (b : v.valueSet → E)
-    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.1 : WithTop Γ)) :
+    (hb : ∀ γ : v.valueSet, v (b γ) = (γ.val : WithTop Γ)) :
     v.IsAdaptedBasis (v.adaptedBasisOfSection hv b hb) := by classical
   set B := v.adaptedBasisOfSection hv b hb
   refine (v.isAdaptedBasis_iff_map_eq_inf B).mpr fun x ↦ ?_
@@ -795,7 +803,7 @@ theorem restrictSubalgebra_def (v : AlgebraValuation k A Γ) (S : Subalgebra k A
 
 /-- Evaluating `v.restrictSubalgebra S` at `x : S` gives `v x.1`. -/
 @[simp, grind =] theorem restrictSubalgebra_apply (v : AlgebraValuation k A Γ)
-    (S : Subalgebra k A) (x : S) : v.restrictSubalgebra S x = v x.1 := rfl
+    (S : Subalgebra k A) (x : S) : v.restrictSubalgebra S x = v x.val := rfl
 
 /-- The underlying linear valuation of `v.restrictSubalgebra S` is `v.restrict S.toSubmodule`. -/
 @[simp, grind =] theorem restrictSubalgebra_toLinearValuation (v : AlgebraValuation k A Γ)
@@ -837,7 +845,7 @@ theorem mem_valuationSubring_iff (v : AlgebraValuation k K Γ) {x : K} :
 
 /-- An element of `v.valuationSubring` lies in its maximal ideal if and only if `0 < v x.1`. -/
 theorem mem_maximalIdeal_valuationSubring_iff (v : AlgebraValuation k K Γ)
-    {x : v.valuationSubring} : x ∈ IsLocalRing.maximalIdeal v.valuationSubring ↔ 0 < v x.1 := by
+    {x : v.valuationSubring} : x ∈ IsLocalRing.maximalIdeal v.valuationSubring ↔ 0 < v x.val := by
   rw [Valuation.mem_maximalIdeal_iff]; rfl
 
 /-- If `x ≠ 0` and `v x = (γ : WithTop Γ)`, then `v x⁻¹ = ((-γ : Γ) : WithTop Γ)`. -/
@@ -852,9 +860,9 @@ theorem map_inv_of_eq (v : AlgebraValuation k K Γ) {x : K} {γ : Γ} (hx : x �
 /-- For `t ≠ 0` with `v t = γ` and `x ∈ v.filtration γ`, `t⁻¹ * x.1 ∈ v.valuationSubring`. -/
 theorem mul_inv_mem_valuationSubring (v : AlgebraValuation k K Γ) {γ : Γ} {t : K}
     (ht : t ≠ 0) (hvt : v t = (γ : WithTop Γ)) (x : v.filtration γ) :
-    t⁻¹ * x.1 ∈ v.valuationSubring := by
+    t⁻¹ * x.val ∈ v.valuationSubring := by
   rw [v.mem_valuationSubring_iff, v.map_mul, v.map_inv_of_eq ht hvt]
-  have hx : (γ : WithTop Γ) ≤ v x.1 := x.2; cases hvx : v x.1 with
+  have hx : (γ : WithTop Γ) ≤ v x.val := x.property; cases hvx : v x.val with
   | top => simp
   | coe α => rw [hvx, WithTop.coe_le_coe] at hx; rwa [← WithTop.coe_add, ← WithTop.coe_zero,
       WithTop.coe_le_coe, ← sub_eq_neg_add, sub_nonneg]
@@ -865,31 +873,32 @@ noncomputable def leafLinearEquivResidueField (v : AlgebraValuation k K Γ) {γ 
     v.leaf γ ≃ₗ[k] IsLocalRing.ResidueField v.valuationSubring := by
   let φ : v.filtration γ →ₗ[k] IsLocalRing.ResidueField v.valuationSubring :=
     { toFun := fun x ↦ IsLocalRing.residue v.valuationSubring
-        ⟨t⁻¹ * x.1, mul_inv_mem_valuationSubring v ht hvt x⟩
-      map_add' := fun x y ↦ by rw [← _root_.map_add]; congr 1; ext; exact mul_add t⁻¹ x.1 y.1
+        ⟨t⁻¹ * x.val, mul_inv_mem_valuationSubring v ht hvt x⟩
+      map_add' := fun x y ↦ by rw [← _root_.map_add]; congr 1; ext; exact mul_add t⁻¹ x.val y.val
       map_smul' := fun c x ↦ by
         rw [RingHom.id_apply]
-        have hcs : c • (⟨t⁻¹ * x.1, mul_inv_mem_valuationSubring v ht hvt x⟩ : v.valuationSubring) =
-            ⟨t⁻¹ * (c • x.1), mul_inv_mem_valuationSubring v ht hvt (c • x)⟩ := Subtype.ext (by
-          change c • (t⁻¹ * x.1) = t⁻¹ * (c • x.1); simp [Algebra.smul_def, mul_left_comm])
-        change IsLocalRing.residue v.valuationSubring ⟨t⁻¹ * (c • x.1), _⟩ = _
+        have hcs : c • (⟨t⁻¹ * x.val,
+          mul_inv_mem_valuationSubring v ht hvt x⟩ : v.valuationSubring) =
+            ⟨t⁻¹ * (c • x.val), mul_inv_mem_valuationSubring v ht hvt (c • x)⟩ := Subtype.ext (by
+          change c • (t⁻¹ * x.val) = t⁻¹ * (c • x.val); simp [Algebra.smul_def, mul_left_comm])
+        change IsLocalRing.residue v.valuationSubring ⟨t⁻¹ * (c • x.val), _⟩ = _
         rw [← hcs, Algebra.smul_def, _root_.map_mul, ← IsLocalRing.ResidueField.algebraMap_eq,
           ← IsScalarTower.algebraMap_apply, ← Algebra.smul_def] }
   have hsurj : Function.Surjective φ := fun r ↦ by
     obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective r
-    have hty : (γ : WithTop Γ) ≤ v (t * y.1) := by
-      rw [v.map_mul, hvt]; have hy : 0 ≤ v y.1 := v.mem_valuationSubring_iff.mp y.2
-      cases hvy : v y.1 with
+    have hty : (γ : WithTop Γ) ≤ v (t * y.val) := by
+      rw [v.map_mul, hvt]; have hy : 0 ≤ v y.val := v.mem_valuationSubring_iff.mp y.property
+      cases hvy : v y.val with
       | top => simp
       | coe β => rw [hvy, ← WithTop.coe_zero, WithTop.coe_le_coe] at hy
                  exact WithTop.coe_add γ β ▸ WithTop.coe_le_coe.mpr (le_add_of_nonneg_right hy)
-    exact ⟨⟨t * y.1, hty⟩, congrArg (IsLocalRing.residue v.valuationSubring)
-      (Subtype.ext (inv_mul_cancel_left₀ ht y.1))⟩
+    exact ⟨⟨t * y.val, hty⟩, congrArg (IsLocalRing.residue v.valuationSubring)
+      (Subtype.ext (inv_mul_cancel_left₀ ht y.val))⟩
   have hker : LinearMap.ker φ = (v.strictFiltration γ).comap (v.filtration γ).subtype := by
     ext x; rw [LinearMap.mem_ker]
-    change IsLocalRing.residue v.valuationSubring ⟨t⁻¹ * x.1, _⟩ = 0 ↔ (γ : WithTop Γ) < v x.1
+    change IsLocalRing.residue v.valuationSubring ⟨t⁻¹ * x.val, _⟩ = 0 ↔ (γ : WithTop Γ) < v x.val
     rw [IsLocalRing.residue_eq_zero_iff, v.mem_maximalIdeal_valuationSubring_iff,
-      v.map_mul, v.map_inv_of_eq ht hvt]; cases hvx : v x.1 with
+      v.map_mul, v.map_inv_of_eq ht hvt]; cases hvx : v x.val with
     | top => simp [WithTop.coe_lt_top]
     | coe α => rw [← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_lt_coe, WithTop.coe_lt_coe,
         ← sub_eq_neg_add]; exact sub_pos
@@ -899,7 +908,7 @@ noncomputable def leafLinearEquivResidueField (v : AlgebraValuation k K Γ) {γ 
 @[simp, grind =] theorem leafLinearEquivResidueField_leafMk (v : AlgebraValuation k K Γ)
     {γ : Γ} {t : K} (ht : t ≠ 0) (hvt : v t = (γ : WithTop Γ)) (x : v.filtration γ) :
     v.leafLinearEquivResidueField ht hvt (v.leafMk γ x) = IsLocalRing.residue v.valuationSubring
-      ⟨t⁻¹ * x.1, mul_inv_mem_valuationSubring v ht hvt x⟩ := rfl
+      ⟨t⁻¹ * x.val, mul_inv_mem_valuationSubring v ht hvt x⟩ := rfl
 
 /-- `v.HasOneDimLeaves` holds iff `algebraMap k (ResidueField v.valuationSubring)` is surjective. -/
 theorem hasOneDimLeaves_iff_surjective_algebraMap_residueField (v : AlgebraValuation k K Γ) :

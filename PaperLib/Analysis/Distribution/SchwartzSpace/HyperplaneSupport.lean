@@ -227,7 +227,10 @@ private def unitCutoffTest1D : 𝓓((⊤ : Opens ℝ), ℝ) :=
 `EuclideanSpace ℝ (Fin 1)`, given by `t ↦ (t 0)^k * (k!)⁻¹ * χ(t 0)` for a fixed smooth compactly
 supported bump `χ` equal to `1` near `0`. -/
 def taylorCutoff1D (k : ℕ) : 𝓢(EuclideanSpace ℝ (Fin 1), ℂ) :=
-  realToFin1CLE (TestFunction.toSchwartzCLM (TestFunction.taylorBasis (0 : ℝ) unitCutoffTest1D k))
+  realToFin1CLE
+    (TestFunction.toSchwartzMapCLM ℝ
+      (TestFunction.postcompCLM Complex.ofRealCLM
+        (TestFunction.taylorBasis (0 : ℝ) unitCutoffTest1D k)))
 
 private lemma iteratedDeriv_ofReal_apply {f : ℝ → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (m : ℕ)
     (t : ℝ) :
@@ -762,28 +765,28 @@ theorem exists_eq_sum_hyperplaneDiracDerivTensor_of_mem_flatAnnihilator {d : ℕ
     {T : 𝓢'(EuclideanSpace ℝ (Fin (d + 1)), ℂ)}
     (hT : T ∈ flatAnnihilator (SchwartzMap.coordHyperplane (d + 1) j)) :
     ∃ (N : ℕ) (T_coeff : Fin (N + 1) → 𝓢'(EuclideanSpace ℝ (Fin d), ℂ)),
-      T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.1 (T_coeff k) := by
+      T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.val (T_coeff k) := by
   obtain ⟨N, hN⟩ := exists_apply_eq_zero_of_hyperplaneJetSliceCLM_eq_zero hT
-  refine ⟨N, fun k ↦ tmulSliceCoeff j k.1 T, ?_⟩
+  refine ⟨N, fun k ↦ tmulSliceCoeff j k.val T, ?_⟩
   ext φ
   let term (k : Fin (N + 1)) : 𝓢(EuclideanSpace ℝ (Fin (d + 1)), ℂ) :=
     SchwartzMap.completedCoordTensorCLE j
-      (CompletedProjectiveTensor.tmul ℂ _ _ (SchwartzMap.taylorCutoff1D k.1)
-        (SchwartzMap.hyperplaneJetSliceCLM j k.1 φ))
+      (CompletedProjectiveTensor.tmul ℂ _ _ (SchwartzMap.taylorCutoff1D k.val)
+        (SchwartzMap.hyperplaneJetSliceCLM j k.val φ))
   have hR_zero : T (φ - ∑ k : Fin (N + 1), term k) = 0 := by
     refine hN _ fun m hm ↦ ?_
     simp only [term, map_sub, map_sum,
       SchwartzMap.hyperplaneJetSliceCLM_completedCoordTensorCLE_taylorCutoff1D]
     rw [Finset.sum_eq_single ⟨m, Nat.lt_succ_of_le hm⟩]
     · simp
-    · intro k _ hne; have hmk : m ≠ k.1 := fun h ↦ hne (Fin.ext h.symm); simp [hmk]
+    · intro k _ hne; have hmk : m ≠ k.val := fun h ↦ hne (Fin.ext h.symm); simp [hmk]
     · intro h; exact absurd (Finset.mem_univ _) h
   have hTφ : T φ = ∑ k : Fin (N + 1), T (term k) :=
     sub_eq_zero.mp (by simpa [map_sub, map_sum] using hR_zero)
   rw [sum_temperedDistribution_apply, hTφ]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hyperplaneDiracDerivTensor_apply, tmulSliceCoeff_apply, ← mul_assoc, ← mul_pow]
-  have hsq : ((-1 : ℂ) * (-1 : ℂ)) ^ k.1 = 1 := by norm_num
+  have hsq : ((-1 : ℂ) * (-1 : ℂ)) ^ k.val = 1 := by norm_num
   rw [hsq, one_mul]
 
 /-- **Laurent Schwartz's hyperplane-support structure theorem**: a tempered distribution
@@ -794,9 +797,9 @@ theorem mem_flatAnnihilator_coordHyperplane_iff {d : ℕ} {j : Fin (d + 1)}
     {T : 𝓢'(EuclideanSpace ℝ (Fin (d + 1)), ℂ)} :
     T ∈ flatAnnihilator (SchwartzMap.coordHyperplane (d + 1) j) ↔
       ∃ (N : ℕ) (T_coeff : Fin (N + 1) → 𝓢'(EuclideanSpace ℝ (Fin d), ℂ)),
-        T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.1 (T_coeff k) :=
+        T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.val (T_coeff k) :=
   ⟨exists_eq_sum_hyperplaneDiracDerivTensor_of_mem_flatAnnihilator, fun ⟨_, _, h⟩ ↦
-    h ▸ Submodule.sum_mem _ fun k _ ↦ hyperplaneDiracDerivTensor_mem_flatAnnihilator j k.1 _⟩
+    h ▸ Submodule.sum_mem _ fun k _ ↦ hyperplaneDiracDerivTensor_mem_flatAnnihilator j k.val _⟩
 
 /-- `Finset`-indexed form of Laurent Schwartz's hyperplane-support structure theorem. -/
 theorem mem_flatAnnihilator_coordHyperplane_iff_finset {d : ℕ} {j : Fin (d + 1)}
@@ -809,11 +812,11 @@ theorem mem_flatAnnihilator_coordHyperplane_iff_finset {d : ℕ} {j : Fin (d + 1
   · rintro ⟨N, T_coeff, rfl⟩
     refine ⟨Finset.range (N + 1), fun k ↦ if hk : k < N + 1 then T_coeff ⟨k, hk⟩ else 0, ?_⟩
     rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [k.isLt]
   · rintro ⟨s, T_coeff, rfl⟩
     by_cases hs : s.Nonempty
     · let N : ℕ := s.max' hs
-      refine ⟨N, fun k ↦ if k.1 ∈ s then T_coeff k.1 else 0, ?_⟩
+      refine ⟨N, fun k ↦ if k.val ∈ s then T_coeff k.val else 0, ?_⟩
       have hsub : (Finset.range (N + 1)).filter (· ∈ s) = s := by
         ext k; simp only [Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
         exact fun hk ↦ Nat.lt_succ_of_le (Finset.le_max' s k hk)
@@ -824,9 +827,9 @@ theorem mem_flatAnnihilator_coordHyperplane_iff_finset {d : ℕ} {j : Fin (d + 1
               if k ∈ s then hyperplaneDiracDerivTensor j k (T_coeff k) else 0 :=
             Finset.sum_filter _ _
         _ = ∑ k : Fin (N + 1),
-              hyperplaneDiracDerivTensor j k.1 (if k.1 ∈ s then T_coeff k.1 else 0) := by
+              hyperplaneDiracDerivTensor j k.val (if k.val ∈ s then T_coeff k.val else 0) := by
             rw [← Fin.sum_univ_eq_sum_range]
-            exact Finset.sum_congr rfl fun k _ ↦ by by_cases hk : k.1 ∈ s <;> simp [hk]
+            exact Finset.sum_congr rfl fun k _ ↦ by by_cases hk : k.val ∈ s <;> simp [hk]
     · rw [Finset.not_nonempty_iff_eq_empty.mp hs, Finset.sum_empty]
       exact ⟨0, fun _ ↦ 0, by simp⟩
 

@@ -4,6 +4,8 @@ public import PaperLib.GroupTheory.Perm.BruhatTableau.Basic
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Perm.Coxeter
 
+import Mathlib.Algebra.Module.BigOperators
+
 /-!
 # Type-A Strong Bruhat Order, Gale Dominance, Tableau Criterion, and Bruhat Möbius Inversion
 

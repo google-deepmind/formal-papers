@@ -1,8 +1,9 @@
 module
 
-public import PaperLib.AlgebraicTopology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Pair.Class
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
+public import TauCeti.Topology.Homotopy.Cube.Basic
+public import TauCeti.Topology.Homotopy.Cube.Concatenation
 
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -67,7 +68,7 @@ namespace TauCeti.RelHomotopyGroup
 `I × I^m` by splitting off the `0`-th coordinate via `(cubeSplitHomeomorph m).symm`. -/
 @[expose] def toProdCube {Y : Type*} [TopologicalSpace Y] {m : ℕ} (c : SingularCube Y (m + 1)) :
     C(I × (I^(Fin m)), Y) :=
-  c.comp ((cubeSplitHomeomorph m).symm : C(I × (I^(Fin m)), Fin (m + 1) → I))
+  c.comp (cubeSplitHomeomorph m).symm.toContinuousMap
 
 /-- Pointwise evaluation of `toProdCube` on `(s, t) : I × I^m`. -/
 @[simp]
@@ -129,29 +130,71 @@ theorem relCubeClass_of_isDegenerate {Y : TopCat.{u}} {B : Set Y} [SimplyConnect
   · rw [relCubeClass]
     exact dite_eq_right_of_eq_false (eq_false hc)
 
+private lemma projIcc_two_mul_of_ge_half {t : I} (h : 1 / 2 ≤ (t : ℝ)) :
+    Set.projIcc 0 1 zero_le_one (2 * (t : ℝ)) = 1 := by
+  ext
+  rw [Set.coe_projIcc, Set.Icc.coe_one, min_eq_left (by linarith), max_eq_right zero_le_one]
+
+private lemma projIcc_two_mul_sub_one_of_le_half {t : I} (h : (t : ℝ) ≤ 1 / 2) :
+    Set.projIcc 0 1 zero_le_one (2 * (t : ℝ) - 1) = 0 := by
+  ext
+  rw [Set.coe_projIcc, Set.Icc.coe_zero, min_eq_right (by linarith), max_eq_left (by linarith)]
+
+private lemma coe_projIcc_two_mul_sub_one_of_ge_half {t : I} (h : 1 / 2 ≤ (t : ℝ)) :
+    (Set.projIcc 0 1 zero_le_one (2 * (t : ℝ) - 1) : ℝ) = 2 * (t : ℝ) - 1 := by
+  rw [Set.coe_projIcc, min_eq_right (by linarith [t.property.2]), max_eq_right (by linarith)]
+
+@[simp] private lemma projIcc_two_mul_zero :
+    Set.projIcc 0 1 zero_le_one (2 * ((0 : I) : ℝ)) = 0 := by
+  ext; simp
+
+@[simp] private lemma projIcc_two_mul_one :
+    Set.projIcc 0 1 zero_le_one (2 * ((1 : I) : ℝ)) = 1 :=
+  projIcc_two_mul_of_ge_half (by norm_num)
+
+@[simp] private lemma projIcc_two_mul_sub_one_zero :
+    Set.projIcc 0 1 zero_le_one (2 * ((0 : I) : ℝ) - 1) = 0 :=
+  projIcc_two_mul_sub_one_of_le_half (by norm_num)
+
+@[simp] private lemma projIcc_two_mul_sub_one_one :
+    Set.projIcc 0 1 zero_le_one (2 * ((1 : I) : ℝ) - 1) = 1 := by
+  ext
+  rw [coe_projIcc_two_mul_sub_one_of_ge_half (by norm_num), Set.Icc.coe_one]
+  norm_num
+
+@[simp] private lemma projIcc_neg_one :
+    Set.projIcc 0 1 zero_le_one (-1 : ℝ) = 0 := by
+  ext; simp
+
+@[simp] private lemma projIcc_two_sub_one :
+    Set.projIcc 0 1 zero_le_one ((2 : ℝ) - 1) = 1 := by
+  ext; rw [Set.coe_projIcc]; norm_num
+
 private def halfAddI (t : I) : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / 2 + 1 / 2)
 
 @[fun_prop] private lemma continuous_halfAddI : Continuous halfAddI :=
-  continuous_projIcc.comp ((continuous_subtype_val.div_const 2).add continuous_const)
+  continuous_projIcc.comp ((continuous_subtypeVal.div_const 2).add continuous_const)
 
-private lemma firstHalf_halfAddI (t : I) : unitInterval.firstHalf (halfAddI t) = 1 :=
-  unitInterval.firstHalf_of_ge_half <| by
-    rw [halfAddI, Set.coe_projIcc, min_eq_right (by linarith [t.2.2]),
-      max_eq_right (by linarith [t.2.1])]
-    linarith [t.2.1]
+private lemma firstHalf_halfAddI (t : I) :
+    Set.projIcc 0 1 zero_le_one (2 * (halfAddI t : ℝ)) = 1 :=
+  projIcc_two_mul_of_ge_half <| by
+    rw [halfAddI, Set.coe_projIcc, min_eq_right (by linarith [t.property.2]),
+      max_eq_right (by linarith [t.property.1])]
+    linarith [t.property.1]
 
-private lemma secondHalf_halfAddI_zero : unitInterval.secondHalf (halfAddI 0) = 0 := by
+private lemma secondHalf_halfAddI_zero :
+    Set.projIcc 0 1 zero_le_one (2 * (halfAddI 0 : ℝ) - 1) = 0 := by
   have hcoe : ((halfAddI 0 : I) : ℝ) = 1 / 2 := by
     rw [halfAddI, Set.Icc.coe_zero, zero_div, zero_add]
     exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one ⟨by norm_num, by norm_num⟩)
-  exact unitInterval.secondHalf_of_le_half hcoe.le
+  exact projIcc_two_mul_sub_one_of_le_half hcoe.le
 
 private lemma halfAddI_secondHalf_of_lt {t : I} (h : 1 / 2 < (t : ℝ)) :
-    halfAddI (unitInterval.secondHalf t) = t := by
+    halfAddI (Set.projIcc 0 1 zero_le_one (2 * (t : ℝ) - 1)) = t := by
   ext
-  rw [halfAddI, Set.coe_projIcc, unitInterval.coe_secondHalf_of_ge_half h.le]
+  rw [halfAddI, Set.coe_projIcc, coe_projIcc_two_mul_sub_one_of_ge_half h.le]
   have hp : (2 * (t : ℝ) - 1) / 2 + 1 / 2 = (t : ℝ) := by ring
-  rw [hp, min_eq_right t.2.2, max_eq_right t.2.1]
+  rw [hp, min_eq_right t.property.2, max_eq_right t.property.1]
 
 /-- Predicate asserting that every codimension-`1` face (`t = 0` or `t = 1`) of a singular
 `(m + 1)`-cube `c` maps its boundary `∂I^m` into `B` (equivalently, all codimension-`2` subfaces
@@ -178,18 +221,23 @@ theorem FacesBoundaryIn.apply_mem {Y : Type*} [TopologicalSpace Y] {B : Set Y} {
 `z k.castSucc = z k.succ = 1` while concatenating it onto the `(k.castSucc, 0)`-face. -/
 def capMapI {m : ℕ} (k : Fin m) : C(Fin (m + 1) → I, Fin (m + 1) → I) where
   toFun z := Function.update
-    (Function.update z k.castSucc (max (z k.castSucc) (unitInterval.secondHalf (z k.succ)))) k.succ
-    (unitInterval.firstHalf (z k.succ))
+    (Function.update z k.castSucc
+      (max (z k.castSucc) (Set.projIcc 0 1 zero_le_one (2 * (z k.succ : ℝ) - 1)))) k.succ
+    (Set.projIcc 0 1 zero_le_one (2 * (z k.succ : ℝ)))
   continuous_toFun :=
     (continuous_id.update _ ((continuous_apply k.castSucc).max
-      (unitInterval.continuous_secondHalf.comp (continuous_apply k.succ)))).update _
-      (unitInterval.continuous_firstHalf.comp (continuous_apply k.succ))
+      (continuous_projIcc.comp
+        ((continuous_const.mul (continuous_subtypeVal.comp (continuous_apply k.succ))).sub
+          continuous_const)))).update _
+      (continuous_projIcc.comp
+        (continuous_const.mul (continuous_subtypeVal.comp (continuous_apply k.succ))))
 
 /-- Pointwise formula for `capMapI`. -/
 theorem capMapI_apply {m : ℕ} (k : Fin m) (z : Fin (m + 1) → I) :
     capMapI k z = Function.update
-      (Function.update z k.castSucc (max (z k.castSucc) (unitInterval.secondHalf (z k.succ))))
-      k.succ (unitInterval.firstHalf (z k.succ)) := by
+      (Function.update z k.castSucc
+        (max (z k.castSucc) (Set.projIcc 0 1 zero_le_one (2 * (z k.succ : ℝ) - 1))))
+      k.succ (Set.projIcc 0 1 zero_le_one (2 * (z k.succ : ℝ))) := by
   rw [capMapI]; rfl
 
 /-- `capMapI k` leaves every coordinate other than `k.castSucc` and `k.succ` unchanged. -/
@@ -226,7 +274,7 @@ theorem range_face_succ_one_comp_capMapI_subset {Y : Type*} [TopologicalSpace Y]
     range (SingularCube.face k.succ 1 (c.comp (capMapI k))) ⊆ B := by
   rintro _ ⟨y, rfl⟩
   simp only [SingularCube.face_apply, ContinuousMap.comp_apply, capMapI_apply,
-    Fin.insertNth_apply_same, unitInterval.firstHalf_one, unitInterval.secondHalf_one,
+    Fin.insertNth_apply_same, projIcc_two_mul_one, projIcc_two_mul_sub_one_one,
     max_eq_right unitInterval.le_one']
   have hk : k.castSucc ≠ k.succ := Fin.castSucc_lt_succ.ne
   exact hc.apply_mem hk (.inr (by rw [Function.update_of_ne hk, Function.update_self]))
@@ -262,9 +310,9 @@ theorem toProdCube_face_castSucc_zero_comp_capMapI {Y : Type*} [TopologicalSpace
         capMapI_apply]
       congr 1
       rw [hkcs, Fin.insertNth_succ_cons, Fin.insertNth_succ_cons, h1]
-      simp only [Fin.cons_succ, Fin.insertNth_castSucc_apply_succ, Fin.insertNth_apply_same,
-        unitInterval.secondHalf_of_le_half h, max_eq_left unitInterval.nonneg',
-        unitInterval.firstHalf_def, ← Fin.cons_update]
+      simp only [Fin.cons_succ, Fin.insertNth_apply_same, Fin.insertNth_castSucc_apply_succ,
+        projIcc_two_mul_sub_one_of_le_half h, max_eq_left unitInterval.nonneg',
+        ← Fin.cons_update]
       congr 1
       have hself : Function.update (k.castSucc.insertNth (α := fun _ ↦ I) 0 t) k.castSucc 0 =
           k.castSucc.insertNth (α := fun _ ↦ I) 0 t := by simp
@@ -274,9 +322,9 @@ theorem toProdCube_face_castSucc_zero_comp_capMapI {Y : Type*} [TopologicalSpace
         capMapI_apply]
       congr 1
       rw [hkcs, Fin.insertNth_succ_cons, Fin.insertNth_succ_cons, h2]
-      simp only [Fin.cons_succ, Fin.insertNth_castSucc_apply_succ, Fin.insertNth_apply_same,
-        max_eq_right unitInterval.nonneg', unitInterval.firstHalf_of_ge_half hlt.le,
-        ← Fin.cons_update, unitInterval.secondHalf_def]
+      simp only [Fin.cons_succ, Fin.insertNth_apply_same, Fin.insertNth_castSucc_apply_succ,
+        max_eq_right unitInterval.nonneg', projIcc_two_mul_of_ge_half hlt.le,
+        ← Fin.cons_update]
       congr 1
       have hupd : Function.update (k.castSucc.insertNth (α := fun _ ↦ I) 0 t) k.castSucc
           (Set.projIcc 0 1 zero_le_one (2 * (t k : ℝ) - 1)) =
@@ -319,8 +367,8 @@ theorem toProdCube_face_castSucc_one_comp_capMapI {Y : Type*} [TopologicalSpace 
         capMapI_apply]
       congr 1
       rw [hkcs, Fin.insertNth_succ_cons, Fin.insertNth_succ_cons, h1]
-      simp only [Fin.cons_succ, Fin.insertNth_castSucc_apply_succ, Fin.insertNth_apply_same,
-        max_eq_left unitInterval.le_one', unitInterval.firstHalf_def, ← Fin.cons_update]
+      simp only [Fin.cons_succ, Fin.insertNth_apply_same, Fin.insertNth_castSucc_apply_succ,
+        max_eq_left unitInterval.le_one', ← Fin.cons_update]
       congr 1
       have hself : Function.update (k.castSucc.insertNth (α := fun _ ↦ I) 1 t) k.castSucc 1 =
           k.castSucc.insertNth (α := fun _ ↦ I) 1 t := by simp
@@ -330,8 +378,8 @@ theorem toProdCube_face_castSucc_one_comp_capMapI {Y : Type*} [TopologicalSpace 
         capMapI_apply, g_right, ContinuousMap.coe_mk]
       congr 1
       rw [hkcs, Fin.insertNth_succ_cons]
-      simp only [Fin.cons_succ, Fin.insertNth_castSucc_apply_succ, Fin.insertNth_apply_same,
-        max_eq_left unitInterval.le_one', unitInterval.firstHalf_of_ge_half hlt.le,
+      simp only [Fin.cons_succ, Fin.insertNth_apply_same, Fin.insertNth_castSucc_apply_succ,
+        max_eq_left unitInterval.le_one', projIcc_two_mul_of_ge_half hlt.le,
         ← Fin.cons_update]
       congr 1
       have hself : Function.update (k.castSucc.insertNth (α := fun _ ↦ I) 1 t) k.castSucc 1 =
@@ -406,8 +454,8 @@ theorem toProdCube_face_of_ne_comp_capMapI {Y : Type*} [TopologicalSpace Y]
     · simp only [toProdCube_apply, SingularCube.face_apply, ContinuousMap.comp_apply]
       congr 1
       have hval := hb s t
-      rw [capMapI_apply, hval, unitInterval.secondHalf_of_le_half h,
-        max_eq_left unitInterval.nonneg', Function.update_eq_self, unitInterval.firstHalf_def]
+      rw [capMapI_apply, hval, projIcc_two_mul_sub_one_of_le_half h,
+        max_eq_left unitInterval.nonneg', Function.update_eq_self]
       ext i
       by_cases hik : i = k.succ.succ
       · subst hik
@@ -429,7 +477,7 @@ theorem toProdCube_face_of_ne_comp_capMapI {Y : Type*} [TopologicalSpace Y]
       simp only [toProdCube_apply, SingularCube.face_apply, ContinuousMap.comp_apply,
         g_right, ContinuousMap.coe_mk]
       congr 3
-      rw [Function.update_self, Function.update_idem, ← unitInterval.secondHalf_def (t l),
+      rw [Function.update_self, Function.update_idem,
         halfAddI_secondHalf_of_lt hlt, Function.update_eq_self]
   · rintro _ ⟨⟨s, t⟩, rfl⟩
     simp only [g_right, ContinuousMap.coe_mk, capMapI_apply]
@@ -519,9 +567,9 @@ private lemma capMapI_two_ends {m : ℕ} (k : Fin m) {w : Fin (m + 1) → I} {i 
       · refine ⟨k.castSucc, j, hij, ?_, hj_cap⟩
         left
         simp [capMapI_apply, Function.update_of_ne hk, hi0,
-          unitInterval.secondHalf_of_le_half hle]
+          projIcc_two_mul_sub_one_of_le_half hle]
       · exact ⟨k.succ, j, Ne.symm hjs,
-          .inr (by simp [capMapI_apply, unitInterval.firstHalf_of_ge_half hgt.le]), hj_cap⟩
+          .inr (by simp [capMapI_apply, projIcc_two_mul_of_ge_half hgt.le]), hj_cap⟩
     · exact ⟨k.castSucc, j, hij,
         .inr (by simp [capMapI_apply, Function.update_of_ne hk, hi1,
           max_eq_left unitInterval.le_one']), hj_cap⟩
@@ -534,9 +582,9 @@ private lemma capMapI_two_ends {m : ℕ} (k : Fin m) {w : Fin (m + 1) → I} {i 
       · refine ⟨i, k.castSucc, hij, hi_cap, ?_⟩
         left
         simp [capMapI_apply, Function.update_of_ne hk, hj0,
-          unitInterval.secondHalf_of_le_half hle]
+          projIcc_two_mul_sub_one_of_le_half hle]
       · exact ⟨i, k.succ, his, hi_cap,
-          .inr (by simp [capMapI_apply, unitInterval.firstHalf_of_ge_half hgt.le])⟩
+          .inr (by simp [capMapI_apply, projIcc_two_mul_of_ge_half hgt.le])⟩
     · exact ⟨i, k.castSucc, hij, hi_cap,
         .inr (by simp [capMapI_apply, Function.update_of_ne hk, hj1,
           max_eq_left unitInterval.le_one'])⟩

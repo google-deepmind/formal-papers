@@ -14,11 +14,11 @@ import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Covering.DensityTheorem
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
 import Mathlib.Topology.Algebra.InfiniteSum.Field
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
-import TauCeti.Analysis.Complex.RadialUniqueness
 import TauCeti.Analysis.Fourier.Hardy.Basic
 import TauCeti.Analysis.Fourier.Hardy.BoundaryUniqueness
 import TauCeti.Analysis.Fourier.Hardy.DiskFunction
@@ -98,7 +98,7 @@ $r \to 1^-$ for almost every $t \in \mathbb{T}$. -/
 theorem IsInnerElement.ae_tendsto_norm_radial_one {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hB : IsInnerElement B) :
     ∀ᵐ t : UnitAddCircle ∂volume,
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
         (𝓝[<] (1 : ℝ)) (𝓝 1) :=
   hB.2.mono fun _ ⟨_, hL, hnorm⟩ ↦ by simpa [hnorm] using hL.norm
 
@@ -130,29 +130,15 @@ private noncomputable def poissonIntegralUnit {E : Type*} [NormedAddCommGroup E]
   ∫ s : UnitAddCircle,
     poissonKernel 0 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) (AddCircle.toCircle s : ℂ) • g s
 
-private lemma integral_poissonKernel_unit {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    ∫ s : UnitAddCircle, poissonKernel 0 w (AddCircle.toCircle s : ℂ) = 1 := by
-  rw [volume_eq_haarAddCircle]
-  have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) (poissonKernel 0 w) 0 1
-  simp only [Complex.ofReal_one, one_mul, add_zero] at h
-  rw [h]; exact TauCeti.circleAverage_poissonKernel (by simpa using hw)
-
 private lemma poissonKernel_unit_nonneg {w : ℂ} (hw : ‖w‖ ≤ 1) (s : UnitAddCircle) :
     0 ≤ poissonKernel 0 w (AddCircle.toCircle s : ℂ) :=
   TauCeti.poissonKernel_nonneg (by simpa [Circle.norm_coe] using hw)
-
-private lemma continuous_poissonKernel_unit {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    Continuous (fun s : UnitAddCircle ↦ poissonKernel 0 w (AddCircle.toCircle s : ℂ)) :=
-  (TauCeti.continuousOn_poissonKernel (c := 0) (w := w) (s := sphere 0 1) fun h ↦
-    (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-    (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun _ ↦ by
-      rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
 
 private lemma integrable_poissonKernel_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : UnitAddCircle → E} (hg : Integrable g volume) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
     Integrable (fun s : UnitAddCircle ↦
       poissonKernel 0 w (AddCircle.toCircle s : ℂ) • g s) volume := by
-  have hK := continuous_poissonKernel_unit hw
+  have hK := TauCeti.continuous_poissonKernel_toCircle (T := 1) (mem_ball_zero_iff.mp hw)
   obtain ⟨MK, hMK⟩ := isCompact_univ.exists_bound_of_continuousOn hK.continuousOn
   exact (hg.norm.const_mul MK).mono' (hK.aestronglyMeasurable.smul hg.aestronglyMeasurable)
     (Eventually.of_forall fun s ↦ by
@@ -268,7 +254,8 @@ private lemma tendsto_poissonIntegralUnit_of_lebesgue {E : Type*} [NormedAddComm
   have hdist_le : dist (poissonIntegralUnit g r t) (g t) ≤ ∫ s, K s * φ s := by
     rw [dist_eq_norm, poissonIntegralUnit]
     have hgt_eq : g t = ∫ s, K s • g t := by
-      rw [integral_smul_const, integral_poissonKernel_unit hw_ball, one_smul]
+      rw [integral_smul_const, volume_eq_haarAddCircle,
+        TauCeti.integral_poissonKernel_toCircle (mem_ball_zero_iff.mp hw_ball), one_smul]
     conv_lhs => rw [hgt_eq, ← integral_sub (integrable_poissonKernel_smul hg hw_ball)
       (integrable_poissonKernel_smul (integrable_const (g t)) hw_ball)]
     refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (Eventually.of_forall ?_))
@@ -348,7 +335,7 @@ private theorem diskFunction_eq_integral_poissonKernel (x : TauCeti.HardySpace) 
       ((x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) s) := by
   let K : UnitAddCircle → ℝ := fun s ↦ poissonKernel 0 w (AddCircle.toCircle s : ℂ)
   obtain ⟨MK, hMK⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_poissonKernel_unit hw).continuousOn
+    (TauCeti.continuous_poissonKernel_toCircle (T := 1) (mem_ball_zero_iff.mp hw)).continuousOn
   have hlim_L : Tendsto (fun ρ : ℝ ↦ x.diskFunction ((ρ : ℂ) * w)) (𝓝[<] (1 : ℝ))
       (𝓝 (x.diskFunction w)) := by
     have hc : ContinuousAt (fun ρ : ℝ ↦ x.diskFunction ((ρ : ℂ) * w)) 1 :=
@@ -368,7 +355,7 @@ private theorem diskFunction_eq_integral_poissonKernel (x : TauCeti.HardySpace) 
     have hcont_ρ : Continuous (fun s : UnitAddCircle ↦
         x.diskFunction ((ρ : ℂ) * (AddCircle.toCircle s : ℂ))) :=
       x.analyticOnNhd_diskFunction.continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         fun s ↦ mul_toCircle_mem_ball hρ0.le hρ1 s
     have hρ_int := continuous_integrable hcont_ρ
     let d : UnitAddCircle → ℂ := fun s ↦ x.diskFunction ((ρ : ℂ) * (AddCircle.toCircle s : ℂ)) -
@@ -413,15 +400,15 @@ private theorem diskFunction_eq_integral_poissonKernel (x : TauCeti.HardySpace) 
 
 private theorem exists_hardySpace_diskFunction_eq (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ∃ x : TauCeti.HardySpace,
-      ∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.1 w := by
-  let F : ℂ → ℂ := bcfZeroExtend f.1
+      ∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.val w := by
+  let F : ℂ → ℂ := bcfZeroExtend f.val
   let p : FormalMultilinearSeries ℂ ℂ ℂ := cauchyPowerSeries F 0 (1 / 2 : ℝ≥0)
   have hfp_half : HasFPowerSeriesOnBall F p 0 (1 / 2 : ℝ≥0) :=
-    (f.2.mono (closedBall_subset_ball
+    (f.property.mono (closedBall_subset_ball
       (by norm_num : ((1 / 2 : ℝ≥0) : ℝ) < 1))).hasFPowerSeriesOnBall (by norm_num)
   have hfp_all : ∀ R : ℝ≥0, 0 < R → (R : ℝ) < 1 →
       HasFPowerSeriesOnBall F p 0 R := fun R hR0 hR1 ↦ by
-    have hR := (f.2.mono (closedBall_subset_ball hR1)).hasFPowerSeriesOnBall hR0
+    have hR := (f.property.mono (closedBall_subset_ball hR1)).hasFPowerSeriesOnBall hR0
     rwa [hR.hasFPowerSeriesAt.eq_formalMultilinearSeries hfp_half.hasFPowerSeriesAt] at hR
   let c : ℕ → ℂ := fun n ↦ p n (fun _ ↦ 1)
   have hp_apply : ∀ (n : ℕ) (w : ℂ), p n (fun _ ↦ w) = c n * w ^ n := fun n w ↦ by
@@ -449,34 +436,40 @@ private theorem exists_hardySpace_diskFunction_eq (f : HInftyBanachAlg (ball (0 
         ∑ n ∈ Finset.range N, ‖c n‖ ^ 2 * r ^ (2 * n)).tendsto 1).mono_left nhdsWithin_le_nhds) ?_
     filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
     let g_r : C(UnitAddCircle, ℂ) := ⟨fun t ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ)),
-      f.2.continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      f.property.continuousOn.comp_continuous
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         fun t ↦ mul_toCircle_mem_ball hr0.le hr1 t⟩
     let gL2 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ g_r
-    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ)) :=
+    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ)) :=
       Summable.of_norm_bounded (hsum_abs hr0 hr1) fun n ↦ by
-        rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le]
-    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ) := by
-      ext t; rw [← ContinuousMap.tsum_apply hsumm t]
+        rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+            hr0.le]
+    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ) := by
+      ext t; rw [tsum_apply hsumm t]
       refine ((hsum_F _ (mul_toCircle_mem_ball hr0.le hr1 t)).tsum_eq.symm).trans ?_
       congr 1; funext n
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+      simp only [smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
         AddCircle.toCircle_nsmul, Circle.coe_pow]; ring
-    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ) := by
+    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ) := by
       dsimp [gL2]; rw [hg_series, ContinuousLinearMap.map_tsum _ hsumm]
-      congr 1; funext k; simp [coe_fourierBasis]
-    have hsumm_L2 : Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ)) :=
+      congr 1; funext k; simp [AddCircle.coe_fourierBasis]
+    have hsumm_L2 : Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T :=
+        1) (k : ℤ)) :=
       Summable.of_norm_bounded (hsum_abs hr0 hr1) fun k ↦ by
-        rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
+        rw [norm_smul, (AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
           Complex.norm_of_nonneg hr0.le]
-    have hcoeff : ∀ n : ℕ, fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
-      rw [← fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ← innerSL_apply_apply ℂ,
+    have hcoeff : ∀ n : ℕ, AddCircle.fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
+      rw [← AddCircle.fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ←
+          innerSL_apply_apply ℂ,
         ContinuousLinearMap.map_tsum _ hsumm_L2, tsum_eq_single n fun m hm ↦ by
           rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-            (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
+            (orthonormal_iff_ite.mp (AddCircle.fourierBasis (T :=
+                1)).orthonormal (n : ℤ) (m : ℤ)).trans
               (ite_eq_right (by omega)), mul_zero], innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-        inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
+        inner_self_eq_one_of_norm_eq_one ((AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (n : ℤ)), mul_one]
     have hnorm_gL2 : ‖gL2‖ ^ 2 ≤ ‖f‖ ^ 2 := by
       rw [← Lp.integral_norm_sq_eq_norm_sq]
       calc ∫ t : UnitAddCircle, ‖gL2 t‖ ^ 2 ∂AddCircle.haarAddCircle
@@ -488,37 +481,34 @@ private theorem exists_hardySpace_diskFunction_eq (f : HInftyBanachAlg (ball (0 
               (HasCompactSupport.of_compactSpace _)) (integrable_const _) fun _ ↦
               pow_le_pow_left₀ (norm_nonneg _) (norm_bcfZeroExtend_le_norm f _) 2
         _ = ‖f‖ ^ 2 := by simp
-    have hsumZ : Summable (fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2) := by
-      simpa [ENNReal.toReal_ofNat, Real.rpow_two, fourierBasis_repr] using
-        (lp.memℓp ((fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
+    have hsumZ : Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2) := by
+      simpa [ENNReal.toReal_ofNat, Real.rpow_two, AddCircle.fourierBasis_repr] using
+        (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
     calc ∑ n ∈ Finset.range N, ‖c n‖ ^ 2 * r ^ (2 * n)
-        = ∑ n ∈ Finset.range N, ‖fourierCoeff gL2 (n : ℤ)‖ ^ 2 := Finset.sum_congr rfl fun n _ ↦ by
+        = ∑ n ∈ Finset.range N, ‖AddCircle.fourierCoeff gL2 (n : ℤ)‖ ^ 2 :=
+            Finset.sum_congr rfl fun n _ ↦ by
           rw [hcoeff n, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le, mul_pow, ← pow_mul,
             mul_comm n 2]
-      _ = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖fourierCoeff gL2 k‖ ^ 2 :=
-          (Finset.sum_image (f := fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2)
+      _ = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 :=
+          (Finset.sum_image (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2)
             fun _ _ _ _ h ↦ Int.ofNat.inj h).symm
-      _ ≤ ∑' k : ℤ, ‖fourierCoeff gL2 k‖ ^ 2 := hsumZ.sum_le_tsum _ fun _ _ ↦ sq_nonneg _
+      _ ≤ ∑' k : ℤ, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 := hsumZ.sum_le_tsum _ fun _ _ ↦ sq_nonneg _
       _ = ‖gL2‖ ^ 2 := by
-          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((fourierBasis (T := 1)).repr gL2)
+          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((AddCircle.fourierBasis (T :=
+              1)).repr gL2)
           simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
-            fourierBasis_repr] at h; exact h.symm
+            AddCircle.fourierBasis_repr] at h; exact h.symm
       _ ≤ ‖f‖ ^ 2 := hnorm_gL2
   have hc_lp : Memℓp c 2 := memℓp_gen (by
     simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
       summable_of_sum_range_le (fun _ ↦ sq_nonneg _) hfin_le)
   refine ⟨TauCeti.hardyBasis.repr.symm ⟨c, hc_lp⟩, fun w hw ↦ ?_⟩
-  rw [TauCeti.HardySpace.diskFunction_def]
-  simp_rw [show ∀ n : ℕ, fourierCoeff
-      ((TauCeti.hardyBasis.repr.symm ⟨c, hc_lp⟩ : TauCeti.HardySpace) :
-        Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n = c n from fun n ↦ by
-    rw [← TauCeti.hardyBasis_repr]
-    exact congrFun (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply ⟨c, hc_lp⟩)) n]
+  rw [TauCeti.HardySpace.diskFunction_hardyBasis_repr_symm]
   exact (hsum_F w hw).tsum_eq
 
 private lemma exists_hardySpace_ae_radial_eq (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ∃ x : TauCeti.HardySpace,
-      (∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.1 w) ∧
+      (∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.val w) ∧
       ∀ᵐ t : UnitAddCircle ∂volume,
         HasRadialBoundaryLimitAt f t ((x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t) := by
   obtain ⟨x, hx⟩ := exists_hardySpace_diskFunction_eq f
@@ -544,7 +534,7 @@ theorem integrable_radialBoundaryValue (f : HInftyBanachAlg (ball (0 : ℂ) 1)) 
 
 private lemma bcfZeroExtend_eq_integral_poissonKernel (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    bcfZeroExtend f.1 w =
+    bcfZeroExtend f.val w =
       ∫ s : UnitAddCircle,
         poissonKernel 0 w (AddCircle.toCircle s : ℂ) • radialBoundaryValue f s := by
   obtain ⟨x, hx, hrad⟩ := exists_hardySpace_ae_radial_eq f
@@ -557,18 +547,20 @@ theorem norm_hInfty_le_of_ae_norm_radialBoundaryValue_le
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} {M : ℝ} (hM : 0 ≤ M)
     (hae : ∀ᵐ t : UnitAddCircle ∂volume, ‖radialBoundaryValue f t‖ ≤ M) : ‖f‖ ≤ M := by
   refine (BoundedContinuousFunction.norm_le hM).mpr fun z ↦ ?_
-  change ‖f.1 z‖ ≤ M
-  rw [← bcfZeroExtend_of_mem f.1 z.2, bcfZeroExtend_eq_integral_poissonKernel f z.2]
-  have hK_nn : ∀ s, 0 ≤ poissonKernel 0 z.1 (AddCircle.toCircle s : ℂ) :=
-    poissonKernel_unit_nonneg (mem_ball_zero_iff.mp z.2).le
+  change ‖f.val z‖ ≤ M
+  rw [← bcfZeroExtend_of_mem f.val z.property, bcfZeroExtend_eq_integral_poissonKernel f z.property]
+  have hK_nn : ∀ s, 0 ≤ poissonKernel 0 z.val (AddCircle.toCircle s : ℂ) :=
+    poissonKernel_unit_nonneg (mem_ball_zero_iff.mp z.property).le
   refine (norm_integral_le_integral_norm _).trans <| (integral_mono_ae
-    (integrable_poissonKernel_smul (integrable_radialBoundaryValue f) z.2).norm
-    ((continuous_integrable (continuous_poissonKernel_unit z.2)).mul_const M)
+    (integrable_poissonKernel_smul (integrable_radialBoundaryValue f) z.property).norm
+    ((continuous_integrable (TauCeti.continuous_poissonKernel_toCircle
+      (mem_ball_zero_iff.mp z.property))).mul_const M)
     (hae.mono fun s hs ↦ by
-      change ‖poissonKernel 0 z.1 (AddCircle.toCircle s : ℂ) • radialBoundaryValue f s‖ ≤ _
+      change ‖poissonKernel 0 z.val (AddCircle.toCircle s : ℂ) • radialBoundaryValue f s‖ ≤ _
       rw [norm_smul, Real.norm_of_nonneg (hK_nn s)]
       exact mul_le_mul_of_nonneg_left hs (hK_nn s))).trans_eq (by
-        rw [integral_mul_const, integral_poissonKernel_unit z.2, one_mul])
+        rw [integral_mul_const, volume_eq_haarAddCircle,
+          TauCeti.integral_poissonKernel_toCircle (mem_ball_zero_iff.mp z.property), one_mul])
 
 end PoissonLebesgueAndFatou
 
@@ -658,38 +650,38 @@ theorem rieszBlaschkeInnerProperty : RieszBlaschkeInnerProperty := by
         rcases Multiset.mem_map.mp ha with ⟨k, _, rfl⟩; exact mem_ball_zero_iff.mp (hz.1 k)
       have hfac : B₀ = finiteBlaschkeHInfty u' hA * RN := by
         apply Subtype.ext; ext w
-        change blaschkeSeqMap u z w.1 =
-          blaschkeProduct u' A w.1 * blaschkeSeqMap 1 (fun k ↦ z (k + N)) w.1
+        change blaschkeSeqMap u z w.val =
+          blaschkeProduct u' A w.val * blaschkeSeqMap 1 (fun k ↦ z (k + N)) w.val
         rw [blaschkeSeqMap_def, blaschkeSeqMap_def, Circle.coe_one, one_mul, blaschkeProduct_def,
           Multiset.map_map, Function.comp_def]
-        have hhead : (u' : ℂ) * ((Finset.range N).val.map fun k ↦ blaschkeFactor (z k) w.1).prod =
-            (u : ℂ) * ∏ k ∈ Finset.range N, normalizedBlaschkeFactor (z k) w.1 := by
+        have hhead : (u' : ℂ) * ((Finset.range N).val.map fun k ↦ blaschkeFactor (z k) w.val).prod =
+            (u : ℂ) * ∏ k ∈ Finset.range N, normalizedBlaschkeFactor (z k) w.val := by
           rw [show (u' : ℂ) = (u : ℂ) * ∏ k ∈ Finset.range N, (uFac k : ℂ) by
             dsimp only [u']; rw [Circle.coe_mul, huFac_prod], mul_assoc]
           change (u : ℂ) * ((∏ k ∈ Finset.range N, (uFac k : ℂ)) *
-            (∏ k ∈ Finset.range N, blaschkeFactor (z k) w.1)) = _
+            (∏ k ∈ Finset.range N, blaschkeFactor (z k) w.val)) = _
           rw [← Finset.prod_mul_distrib]; congr 1; refine Finset.prod_congr rfl fun k _ ↦ ?_
           by_cases hk : z k = 0
           · simp [uFac, hk, normalizedBlaschkeFactor_def, blaschkeFactor_def]
           · simp only [uFac, hk, ↓reduceDIte, ↓reduceIte, normalizedBlaschkeFactor_def,
               blaschkeFactor_def]; ring
         rw [hhead, mul_assoc]; congr 1
-        exact ((multipliable_normalizedBlaschkeFactor hzN w.2).prod_mul_tprod_nat_mul').symm
+        exact ((multipliable_normalizedBlaschkeFactor hzN w.property).prod_mul_tprod_nat_mul').symm
       have hae_norm_eq : ∀ᵐ t : UnitAddCircle ∂volume,
           ‖radialBoundaryValue RN t‖ = ‖radialBoundaryValue B₀ t‖ := by
         filter_upwards [(isInnerElement_finiteBlaschkeHInfty u' hA).2,
           fatouRadialLimitProperty RN] with t ⟨_, hL1, hn1⟩ ⟨_, hL2⟩
         have hmul := hL1.mul hL2; rw [← hfac] at hmul
         rw [hmul.radialBoundaryValue_eq, hL2.radialBoundaryValue_eq, norm_mul, hn1, one_mul]
-      have hRN0_le : ‖RN.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤
+      have hRN0_le : ‖RN.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤
           ∫ t : UnitAddCircle, ‖radialBoundaryValue B₀ t‖ := by
         have h0_eq := bcfZeroExtend_eq_integral_poissonKernel RN (mem_ball_self zero_lt_one)
-        rw [bcfZeroExtend_of_mem RN.1 (mem_ball_self zero_lt_one)] at h0_eq
+        rw [bcfZeroExtend_of_mem RN.val (mem_ball_self zero_lt_one)] at h0_eq
         simp_rw [show ∀ s : UnitAddCircle, poissonKernel 0 (0 : ℂ) (AddCircle.toCircle s : ℂ) = 1
           from fun _ ↦ by simp [poissonKernel_def, Circle.norm_coe], one_smul] at h0_eq
         rw [h0_eq, ← integral_congr_ae hae_norm_eq]; exact norm_integral_le_integral_norm _
       have hm0 := multipliable_normalizedBlaschkeFactor hzN (mem_ball_self zero_lt_one)
-      have hRN0_val : ‖RN.1 ⟨0, mem_ball_self zero_lt_one⟩‖ = ∏' k : ℕ, ‖z (k + N)‖ := by
+      have hRN0_val : ‖RN.val ⟨0, mem_ball_self zero_lt_one⟩‖ = ∏' k : ℕ, ‖z (k + N)‖ := by
         rw [coe_blaschkeSeqHInfty_apply, blaschkeSeqMap_def, Circle.coe_one, one_mul,
           hm0.norm_tprod]
         exact congrArg tprod (funext fun k ↦ by
@@ -743,7 +735,7 @@ $\|B(r e^{2\pi i t})\| \to 1$ as $r \to 1^-$ for almost every $t \in \mathbb{T}$
 theorem IsCarlesonNewmanBlaschke.ae_tendsto_norm_radial_one
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} (hB : IsCarlesonNewmanBlaschke B) :
     ∀ᵐ t : UnitAddCircle ∂volume,
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
         (𝓝[<] (1 : ℝ)) (𝓝 1) :=
   hB.isInnerElement.ae_tendsto_norm_radial_one
 
@@ -767,8 +759,8 @@ private lemma integrable_herglotzIntegrand {u : UnitAddCircle → ℝ} (hu : Int
       volume := by
   have hcont : Continuous fun s : UnitAddCircle ↦
       ((AddCircle.toCircle s : ℂ) + w) / ((AddCircle.toCircle s : ℂ) - w) :=
-    ((continuous_subtype_val.comp AddCircle.continuous_toCircle).add continuous_const).div
-      ((continuous_subtype_val.comp AddCircle.continuous_toCircle).sub continuous_const)
+    ((continuous_subtypeVal.comp AddCircle.continuous_toCircle).add continuous_const).div
+      ((continuous_subtypeVal.comp AddCircle.continuous_toCircle).sub continuous_const)
       (toCircle_sub_ne_zero hw)
   obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hcont.continuousOn
   exact (hu.norm.const_mul M).mono'
@@ -816,8 +808,8 @@ private lemma differentiableOn_herglotzIntegralUnit {u : UnitAddCircle → ℝ}
   let F' : ℂ → UnitAddCircle → ℂ := fun w s ↦
     (2 * (AddCircle.toCircle s : ℂ) / ((AddCircle.toCircle s : ℂ) - w) ^ 2) * (u s : ℂ)
   have hF' : AEStronglyMeasurable (F' w₀) volume :=
-    (((continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)).div
-      (((continuous_subtype_val.comp AddCircle.continuous_toCircle).sub continuous_const).pow 2)
+    (((continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).div
+      (((continuous_subtypeVal.comp AddCircle.continuous_toCircle).sub continuous_const).pow 2)
       fun s ↦ pow_ne_zero 2 (toCircle_sub_ne_zero hw₀ s)).aestronglyMeasurable).mul
       (Complex.continuous_ofReal.comp_aestronglyMeasurable hu.aestronglyMeasurable)
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := F')
@@ -855,10 +847,12 @@ private lemma re_herglotzIntegralUnit_le {u : UnitAddCircle → ℝ} (hu : Integ
     (herglotzIntegralUnit u w).re ≤ M := by
   rw [re_herglotzIntegralUnit hu hw]
   refine (integral_mono_ae (integrable_poissonKernel_smul hu hw)
-    ((continuous_integrable (continuous_poissonKernel_unit hw)).mul_const M)
+    ((continuous_integrable (TauCeti.continuous_poissonKernel_toCircle
+      (mem_ball_zero_iff.mp hw))).mul_const M)
     (hM.mono fun s hs ↦ mul_le_mul_of_nonneg_left hs
       (poissonKernel_unit_nonneg (mem_ball_zero_iff.mp hw).le s))).trans_eq ?_
-  rw [integral_mul_const, integral_poissonKernel_unit hw, one_mul]
+  rw [integral_mul_const, volume_eq_haarAddCircle,
+    TauCeti.integral_poissonKernel_toCircle (mem_ball_zero_iff.mp hw), one_mul]
 
 private lemma le_re_herglotzIntegralUnit {u : UnitAddCircle → ℝ} (hu : Integrable u volume)
     {m : ℝ} (hm : ∀ᵐ s : UnitAddCircle ∂volume, m ≤ u s) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
@@ -869,7 +863,7 @@ private lemma le_re_herglotzIntegralUnit {u : UnitAddCircle → ℝ} (hu : Integ
 private lemma exists_expHerglotzHInfty {u : UnitAddCircle → ℝ} (hu : Integrable u volume)
     {M : ℝ} (hM : ∀ᵐ s : UnitAddCircle ∂volume, u s ≤ M) :
     ∃ v : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ z : ball (0 : ℂ) 1, v.1 z = Complex.exp (herglotzIntegralUnit u z.1)) ∧
+      (∀ z : ball (0 : ℂ) 1, v.val z = Complex.exp (herglotzIntegralUnit u z.val)) ∧
       ‖v‖ ≤ Real.exp M ∧
       (∀ᵐ t : UnitAddCircle ∂volume, ‖radialBoundaryValue v t‖ = Real.exp (u t)) ∧
       IsOuterElement v := by
@@ -880,23 +874,23 @@ private lemma exists_expHerglotzHInfty {u : UnitAddCircle → ℝ} (hu : Integra
       (fun w ↦ Complex.exp (herglotzIntegralUnit u w)) := isBoundedHolomorphicOn_iff.mpr
     ⟨(differentiableOn_herglotzIntegralUnit hu).cexp, Real.exp M, (Real.exp_pos M).le, hbound⟩
   let v : HInftyBanachAlg (ball (0 : ℂ) 1) := toHInftyBanachAlg hhol
-  have hv_eval : ∀ z : ball (0 : ℂ) 1, v.1 z = Complex.exp (herglotzIntegralUnit u z.1) :=
+  have hv_eval : ∀ z : ball (0 : ℂ) 1, v.val z = Complex.exp (herglotzIntegralUnit u z.val) :=
     fun z ↦ coe_toHInftyBanachAlg_apply hhol z
   have hv_bd : ∀ᵐ t : UnitAddCircle ∂volume, ‖radialBoundaryValue v t‖ = Real.exp (u t) := by
     filter_upwards [fatouRadialLimitProperty v, ae_tendsto_re_herglotzIntegralUnit hu]
       with t ⟨_, hL⟩ hH
     have hlim1 : Tendsto (fun r : ℝ ↦
-        ‖bcfZeroExtend v.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+        ‖bcfZeroExtend v.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
         (𝓝[<] (1 : ℝ)) (𝓝 ‖radialBoundaryValue v t‖) := by
       rw [hL.radialBoundaryValue_eq]; exact tendsto_norm.comp (hasRadialBoundaryLimitAt_iff.mp hL)
     refine tendsto_nhds_unique hlim1 ((Real.continuous_exp.continuousAt.tendsto.comp hH).congr' ?_)
     filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
     have hw := mul_toCircle_mem_ball hr0.le hr1 t
-    simp only [Function.comp_def, bcfZeroExtend_of_mem v.1 hw, hv_eval ⟨_, hw⟩, Complex.norm_exp]
+    simp only [Function.comp_def, bcfZeroExtend_of_mem v.val hw, hv_eval ⟨_, hw⟩, Complex.norm_exp]
   have hlog_ae : (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue v t‖) =ᵐ[volume] u :=
     hv_bd.mono fun t ht ↦ by dsimp only; rw [ht, Real.log_exp]
   refine ⟨v, hv_eval, (BoundedContinuousFunction.norm_le (Real.exp_pos M).le).mpr fun z ↦ by
-      change ‖v.1 z‖ ≤ Real.exp M; rw [hv_eval z]; exact hbound z.1 z.2, hv_bd,
+      change ‖v.val z‖ ≤ Real.exp M; rw [hv_eval z]; exact hbound z.val z.property, hv_bd,
     ⟨fun z ↦ by rw [hv_eval z]; exact Complex.exp_ne_zero _, fatouRadialLimitProperty v,
       hv_bd.mono fun t ht ↦ norm_pos_iff.mp (by rw [ht]; exact Real.exp_pos _),
       hu.congr hlog_ae.symm, ?_⟩⟩
@@ -927,15 +921,15 @@ private theorem exists_herglotz_power_factor {h : HInftyBanachAlg (ball (0 : ℂ
     (Eventually.of_forall fun t ↦ neg_le_neg (hu_low t))
   rw [Real.exp_zero] at hG_norm
   have hGk_inv : G ^ k * F_inv = 1 := by
-    have hpow_eval : ∀ (m : ℕ) (z : ball (0 : ℂ) 1), (G ^ m).1 z = (G.1 z) ^ m := fun m z ↦ by
-      induction m with | zero => simp | succ n ih => exact congrArg (· * G.1 z) ih
+    have hpow_eval : ∀ (m : ℕ) (z : ball (0 : ℂ) 1), (G ^ m).val z = (G.val z) ^ m := fun m z ↦ by
+      induction m with | zero => simp | succ n ih => exact congrArg (· * G.val z) ih
     apply Subtype.ext; ext z
-    have hdiv : herglotzIntegralUnit (fun t ↦ u t / (k : ℝ)) z.1 =
-        herglotzIntegralUnit u z.1 / (k : ℂ) := by
+    have hdiv : herglotzIntegralUnit (fun t ↦ u t / (k : ℝ)) z.val =
+        herglotzIntegralUnit u z.val / (k : ℂ) := by
       dsimp only [herglotzIntegralUnit]; rw [← integral_div]
       exact integral_congr_ae (Eventually.of_forall fun _ ↦ by push_cast; ring)
-    change (G ^ k).1 z * F_inv.1 z = 1
-    rw [hpow_eval k z, hG_eval z, hF_eval z, hdiv, herglotzIntegralUnit_neg, ← Complex.exp_nat_mul,
+    change (G ^ k).val z * F_inv.val z = 1
+    rw [hpow_eval k z, hG_eval z, hF_eval z, hdiv, herglotzIntegralUnit_neg, ← exp_natCast_mul,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hk.ne'), ← Complex.exp_add, add_neg_cancel,
       Complex.exp_zero]
   have hQ_norm : ‖h * F_inv‖ ≤ 1 := norm_hInfty_le_of_ae_norm_radialBoundaryValue_le zero_le_one <|
@@ -979,10 +973,10 @@ private lemma exists_mobius_separation
     ⟨(g_rot - algebraMap ℂ _ (a : ℂ)) * ((u_den⁻¹ : _) : _), by
       dsimp only [q_den]; rw [← hu_den, mul_assoc, u_den.inv_mul, mul_one]⟩
   have hq_norm : ‖q‖ ≤ 1 := by
-    refine (BoundedContinuousFunction.norm_le (f := q.1) zero_le_one).mpr fun z ↦ ?_
-    let w_z : ℂ := g_rot.1 z
+    refine (BoundedContinuousFunction.norm_le (f := q.val) zero_le_one).mpr fun z ↦ ?_
+    let w_z : ℂ := g_rot.val z
     have hw_z : ‖w_z‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm g_rot.1 z).trans hg_rot_norm
+      (BoundedContinuousFunction.norm_coe_le_norm g_rot.val z).trans hg_rot_norm
     have hden_pos : 0 < ‖1 - (a : ℂ) * w_z‖ := by
       have h1 : ‖(a : ℂ) * w_z‖ < 1 := by
         rw [norm_mul, Complex.norm_of_nonneg ha_pos.le]; nlinarith [norm_nonneg w_z]
@@ -993,11 +987,11 @@ private lemma exists_mobius_separation
       have : 0 ≤ (1 - ‖w_z‖ ^ 2) * (1 - a ^ 2) :=
         mul_nonneg (by nlinarith [norm_nonneg w_z]) (by nlinarith)
       nlinarith [norm_nonneg (w_z - (a : ℂ)), norm_nonneg (1 - (a : ℂ) * w_z)]
-    have hprod : ‖q.1 z‖ * ‖1 - (a : ℂ) * w_z‖ = ‖w_z - (a : ℂ)‖ := by
-      have hmul_z := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.1 z) hq_mul
-      rw [← show q_den.1 z = 1 - (a : ℂ) * w_z by
+    have hprod : ‖q.val z‖ * ‖1 - (a : ℂ) * w_z‖ = ‖w_z - (a : ℂ)‖ := by
+      have hmul_z := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.val z) hq_mul
+      rw [← show q_den.val z = 1 - (a : ℂ) * w_z by
             dsimp [q_den, w_z]; simp [Algebra.algebraMap_eq_smul_one],
-        ← show (g_rot - algebraMap ℂ _ (a : ℂ)).1 z = w_z - (a : ℂ) by
+        ← show (g_rot - algebraMap ℂ _ (a : ℂ)).val z = w_z - (a : ℂ) by
             dsimp [w_z]; simp [Algebra.algebraMap_eq_smul_one], ← norm_mul]
       exact congrArg Norm.norm (by simpa [Subalgebra.coe_mul] using hmul_z)
     nlinarith
@@ -1115,8 +1109,8 @@ private lemma ae_ne_zero_radialBoundaryValue {g : HInftyBanachAlg (ball (0 : ℂ
     ∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue g t ≠ 0 := by
   obtain ⟨x, hx, hrad⟩ := exists_hardySpace_ae_radial_eq g
   have hx_ne : x ≠ 0 := fun hx0 ↦ hg (Subtype.ext (by
-    ext z; change g.1 z = 0; rw [← bcfZeroExtend_of_mem g.1 z.2, ← hx z.1 z.2]
-    exact (TauCeti.HardySpace.eqOn_diskFunction_zero_iff x).2 hx0 z.2))
+    ext z; change g.val z = 0; rw [← bcfZeroExtend_of_mem g.val z.property, ← hx z.val z.property]
+    exact (TauCeti.HardySpace.eqOn_diskFunction_zero_iff x).2 hx0 z.property))
   have hne : ∀ᵐ t : UnitAddCircle ∂volume,
       ((x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t) ≠ 0 := by
     rw [volume_eq_haarAddCircle]; exact TauCeti.HardySpace.ae_ne_zero hx_ne
@@ -1126,7 +1120,8 @@ private lemma integrable_log_norm_radialBoundaryValue {g : HInftyBanachAlg (ball
     (hg : g ≠ 0) :
     Integrable (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue g t‖) volume := by
   set M : ℝ := max 1 ‖g‖; have hM1 : 1 ≤ M := le_max_left _ _
-  have hF_an : AnalyticOnNhd ℂ (bcfZeroExtend g.1) (ball (0 : ℂ) 1) := g.2.analyticOnNhd isOpen_ball
+  have hF_an : AnalyticOnNhd ℂ (bcfZeroExtend g.val) (ball (0 : ℂ) 1) :=
+      g.property.analyticOnNhd isOpen_ball
   obtain ⟨L, hL⟩ := hF_an.exists_forall_le_circleAverage_log_norm (by norm_num : (0 : ℝ) < 1 / 2)
   let r : ℕ → ℝ := fun n ↦ 1 - (1 / 2 : ℝ) / ((n : ℝ) + 1)
   have hr_mem : ∀ n : ℕ, r n ∈ Ico (1 / 2 : ℝ) 1 := fun n ↦
@@ -1139,26 +1134,26 @@ private lemma integrable_log_norm_radialBoundaryValue {g : HInftyBanachAlg (ball
       (Eventually.of_forall fun n ↦ (hr_mem n).2)
   let φ : UnitAddCircle → ℝ := fun t ↦ Real.log M - Real.log ‖radialBoundaryValue g t‖
   let φn : ℕ → UnitAddCircle → ℝ := fun n t ↦
-    Real.log M - Real.log ‖bcfZeroExtend g.1 ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖
+    Real.log M - Real.log ‖bcfZeroExtend g.val ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖
   have hφn_nn : ∀ n t, 0 ≤ φn n t := fun n t ↦ by
     dsimp only [φn]; set z : ℂ := (r n : ℂ) * (AddCircle.toCircle t : ℂ)
-    rcases eq_or_ne (bcfZeroExtend g.1 z) 0 with h0 | hne
+    rcases eq_or_ne (bcfZeroExtend g.val z) 0 with h0 | hne
     · rw [h0, norm_zero, Real.log_zero, sub_zero]; exact Real.log_nonneg hM1
     · exact sub_nonneg.mpr (Real.log_le_log (norm_pos_iff.mpr hne)
         ((norm_bcfZeroExtend_le_norm g z).trans (le_max_right 1 ‖g‖)))
   have hlog_n_int : ∀ n, Integrable (fun t : UnitAddCircle ↦
-      Real.log ‖bcfZeroExtend g.1 ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume := fun n ↦ by
+      Real.log ‖bcfZeroExtend g.val ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume := fun n ↦ by
     have hr0 : 0 < r n := by linarith [(hr_mem n).1]
-    have hci : CircleIntegrable (fun z ↦ Real.log ‖bcfZeroExtend g.1 z‖) 0 (r n) :=
+    have hci : CircleIntegrable (fun z ↦ Real.log ‖bcfZeroExtend g.val z‖) 0 (r n) :=
       (hF_an.mono (by rw [abs_of_pos hr0]; exact sphere_subset_ball (hr_mem n).2)).meromorphicOn
         |>.circleIntegrable_log_norm
     have hint1 : IntervalIntegrable (fun x : ℝ ↦
-        Real.log ‖bcfZeroExtend g.1 (circleMap 0 (r n) (2 * Real.pi * x))‖) volume 0 1 := by
+        Real.log ‖bcfZeroExtend g.val (circleMap 0 (r n) (2 * Real.pi * x))‖) volume 0 1 := by
       simpa [div_self Real.two_pi_pos.ne'] using hci.comp_mul_left (c := 2 * Real.pi)
     have hcont : Continuous fun t : UnitAddCircle ↦
-        bcfZeroExtend g.1 ((r n : ℂ) * (AddCircle.toCircle t : ℂ)) :=
-      g.2.continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        bcfZeroExtend g.val ((r n : ℂ) * (AddCircle.toCircle t : ℂ)) :=
+      g.property.continuousOn.comp_continuous
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         fun t ↦ mul_toCircle_mem_ball hr0.le (hr_mem n).2 t
     rw [← (AddCircle.measurePreserving_mk 1 0).map_eq]
     refine (integrable_map_measure
@@ -1177,7 +1172,7 @@ private lemma integrable_log_norm_radialBoundaryValue {g : HInftyBanachAlg (ball
     rw [integral_sub (integrable_const _) (hlog_n_int n), integral_const, probReal_univ, one_smul,
       volume_eq_haarAddCircle]
     have htr := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)
-      (fun z ↦ Real.log ‖bcfZeroExtend g.1 z‖) 0 (r n)
+      (fun z ↦ Real.log ‖bcfZeroExtend g.val z‖) 0 (r n)
     simp only [add_zero] at htr; rw [htr]; linarith [hL (r n) (hr_mem n)]
   have hφ_lint : ∫⁻ t : UnitAddCircle, ENNReal.ofReal (φ t) < ⊤ := by
     have hlim_ae : ∀ᵐ t : UnitAddCircle ∂volume,
@@ -1206,7 +1201,7 @@ private lemma integrable_log_norm_radialBoundaryValue {g : HInftyBanachAlg (ball
 
 private lemma norm_le_exp_re_herglotzIntegralUnit {g : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hg : g ≠ 0) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    ‖bcfZeroExtend g.1 w‖ ≤
+    ‖bcfZeroExtend g.val w‖ ≤
       Real.exp (herglotzIntegralUnit (fun t ↦ Real.log ‖radialBoundaryValue g t‖) w).re := by
   let u : UnitAddCircle → ℝ := fun t ↦ Real.log ‖radialBoundaryValue g t‖
   have hu : Integrable u volume := integrable_log_norm_radialBoundaryValue hg
@@ -1228,7 +1223,7 @@ private lemma norm_le_exp_re_herglotzIntegralUnit {g : HInftyBanachAlg (ball (0 
       (Real.log_le_log (hε0.trans_le (le_max_right _ _)) hhi).trans
         ((le_abs_self _).trans (le_max_right _ _))⟩
   have hstep : ∀ n,
-      ‖bcfZeroExtend g.1 w‖ ≤ Real.exp (herglotzIntegralUnit (un n) w).re := fun n ↦ by
+      ‖bcfZeroExtend g.val w‖ ≤ Real.exp (herglotzIntegralUnit (un n) w).re := fun n ↦ by
     have hε0 : 0 < ε n := inv_pos.mpr (by positivity)
     obtain ⟨Fn, hFn_eval, _, hFn_bd, _⟩ := exists_expHerglotzHInfty (hun_int n).neg
       (M := -Real.log (ε n)) (Eventually.of_forall fun _ ↦
@@ -1241,12 +1236,12 @@ private lemma norm_le_exp_re_herglotzIntegralUnit {g : HInftyBanachAlg (ball (0 
            Real.exp_log (hε0.trans_le (le_max_right _ _))]
          exact (mul_inv_le_iff₀ (hε0.trans_le (le_max_right _ _))).mpr
            (by rw [one_mul]; exact le_max_left _ _)
-    have hval := (BoundedContinuousFunction.norm_coe_le_norm (g * Fn).1 ⟨w, hw⟩).trans hprod_le1
-    change ‖g.1 ⟨w, hw⟩ * Fn.1 ⟨w, hw⟩‖ ≤ 1 at hval
+    have hval := (BoundedContinuousFunction.norm_coe_le_norm (g * Fn).val ⟨w, hw⟩).trans hprod_le1
+    change ‖g.val ⟨w, hw⟩ * Fn.val ⟨w, hw⟩‖ ≤ 1 at hval
     rw [norm_mul, hFn_eval ⟨w, hw⟩, herglotzIntegralUnit_neg, Complex.norm_exp, Complex.neg_re,
       Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _), one_mul] at hval
-    rwa [bcfZeroExtend_of_mem g.1 hw]
-  have hK_cont := continuous_poissonKernel_unit hw
+    rwa [bcfZeroExtend_of_mem g.val hw]
+  have hK_cont := TauCeti.continuous_poissonKernel_toCircle (T := 1) (mem_ball_zero_iff.mp hw)
   obtain ⟨MK, hMK⟩ := isCompact_univ.exists_bound_of_continuousOn hK_cont.continuousOn
   have hdct : Tendsto (fun n ↦ (herglotzIntegralUnit (un n) w).re) atTop
       (𝓝 (herglotzIntegralUnit u w).re) := by
@@ -1280,24 +1275,24 @@ private lemma isOuterElement_unit (u : (HInftyBanachAlg (ball (0 : ℂ) 1))ˣ) :
     IsOuterElement (u : HInftyBanachAlg (ball (0 : ℂ) 1)) := by
   let f : HInftyBanachAlg (ball (0 : ℂ) 1) := u; let g : HInftyBanachAlg (ball (0 : ℂ) 1) := ↑(u⁻¹)
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
-  have hfg : ∀ z : ball (0 : ℂ) 1, f.1 z * g.1 z = 1 := fun z ↦
-    congrArg (fun h : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ h.1 z) u.mul_inv
-  have hf_ne : ∀ z : ball (0 : ℂ) 1, f.1 z ≠ 0 := fun z h0 ↦
+  have hfg : ∀ z : ball (0 : ℂ) 1, f.val z * g.val z = 1 := fun z ↦
+    congrArg (fun h : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ h.val z) u.mul_inv
+  have hf_ne : ∀ z : ball (0 : ℂ) 1, f.val z ≠ 0 := fun z h0 ↦
     zero_ne_one (by have := hfg z; rwa [h0, zero_mul] at this)
   have hf0 : f ≠ 0 := fun h0 ↦ hf_ne z0 (by rw [h0]; rfl)
   have hg0 : g ≠ 0 := fun h0 ↦ by have := hfg z0; rw [h0] at this; simp at this
   refine ⟨hf_ne, fatouRadialLimitProperty f, ae_ne_zero_radialBoundaryValue hf0,
     integrable_log_norm_radialBoundaryValue hf0, ?_⟩
-  have h1 := norm_le_exp_re_herglotzIntegralUnit hf0 z0.2
-  have h2 := norm_le_exp_re_herglotzIntegralUnit hg0 z0.2
-  rw [bcfZeroExtend_of_mem f.1 z0.2, herglotzIntegralUnit_zero, Complex.ofReal_re] at h1
-  rw [bcfZeroExtend_of_mem g.1 z0.2, herglotzIntegralUnit_zero, Complex.ofReal_re] at h2
-  have hg_pos0 : 0 < ‖g.1 z0‖ := norm_pos_iff.mpr fun h0 ↦
+  have h1 := norm_le_exp_re_herglotzIntegralUnit hf0 z0.property
+  have h2 := norm_le_exp_re_herglotzIntegralUnit hg0 z0.property
+  rw [bcfZeroExtend_of_mem f.val z0.property, herglotzIntegralUnit_zero, Complex.ofReal_re] at h1
+  rw [bcfZeroExtend_of_mem g.val z0.property, herglotzIntegralUnit_zero, Complex.ofReal_re] at h2
+  have hg_pos0 : 0 < ‖g.val z0‖ := norm_pos_iff.mpr fun h0 ↦
     zero_ne_one (by have := hfg z0; rwa [h0, mul_zero] at this)
   have hle1 := (Real.log_le_log (norm_pos_iff.mpr (hf_ne z0)) h1).trans_eq (Real.log_exp _)
   have hle2 := (Real.log_le_log hg_pos0 h2).trans_eq (Real.log_exp _)
-  have h0_eq : Real.log ‖g.1 z0‖ = -Real.log ‖f.1 z0‖ := by
-    have := congrArg Real.log (show ‖f.1 z0‖ * ‖g.1 z0‖ = 1 by rw [← norm_mul, hfg, norm_one])
+  have h0_eq : Real.log ‖g.val z0‖ = -Real.log ‖f.val z0‖ := by
+    have := congrArg Real.log (show ‖f.val z0‖ * ‖g.val z0‖ = 1 by rw [← norm_mul, hfg, norm_one])
     rw [Real.log_mul (norm_pos_iff.mpr (hf_ne z0)).ne' hg_pos0.ne', Real.log_one] at this; linarith
   have hint_eq : ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue g t‖ =
       -∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue f t‖ := by
@@ -1322,18 +1317,20 @@ private lemma exists_inner_outer_mul_eq_aux {g : HInftyBanachAlg (ball (0 : ℂ)
   obtain ⟨v, hv_eval, _, hv_bd, hv_outer⟩ := exists_expHerglotzHInfty hu (M := Real.log (max 1 ‖g‖))
     ((ae_ne_zero_radialBoundaryValue hg).mono fun t ht ↦ Real.log_le_log (norm_pos_iff.mpr ht)
       ((norm_radialBoundaryValue_le_norm g t).trans (le_max_right _ _)))
-  let CMap : ℂ → ℂ := fun w ↦ bcfZeroExtend g.1 w / Complex.exp (herglotzIntegralUnit u w)
+  let CMap : ℂ → ℂ := fun w ↦ bcfZeroExtend g.val w / Complex.exp (herglotzIntegralUnit u w)
   have hC_le1 : ∀ w ∈ ball (0 : ℂ) 1, ‖CMap w‖ ≤ 1 := fun w hw ↦ by
     dsimp only [CMap]; rw [norm_div, Complex.norm_exp, div_le_one (Real.exp_pos _)]
     exact norm_le_exp_re_herglotzIntegralUnit hg hw
   have hC_hol : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) CMap := isBoundedHolomorphicOn_iff.mpr
-    ⟨g.2.div (differentiableOn_herglotzIntegralUnit hu).cexp fun _ _ ↦ Complex.exp_ne_zero _,
+    ⟨g.property.div (differentiableOn_herglotzIntegralUnit hu).cexp fun _ _ ↦ Complex.exp_ne_zero _,
       1, zero_le_one, hC_le1⟩
   let C : HInftyBanachAlg (ball (0 : ℂ) 1) := toHInftyBanachAlg hC_hol
   have hfac : g = C * v := Subtype.ext <| by
-    ext z; change g.1 z = C.1 z * v.1 z; rw [coe_toHInftyBanachAlg_apply hC_hol z, hv_eval z]
-    dsimp only [CMap]; rw [bcfZeroExtend_of_mem g.1 z.2, div_mul_cancel₀ _ (Complex.exp_ne_zero _)]
-  refine ⟨C, v, ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hC_le1 z.1 z.2, ?_⟩,
+    ext z; change g.val z = C.val z * v.val z; rw [coe_toHInftyBanachAlg_apply hC_hol z, hv_eval z]
+    dsimp only [CMap]; rw [bcfZeroExtend_of_mem g.val z.property, div_mul_cancel₀ _
+        (Complex.exp_ne_zero _)]
+  refine ⟨C, v, ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hC_le1 z.val
+      z.property, ?_⟩,
     hv_outer, hfac⟩
   filter_upwards [fatouRadialLimitProperty C, fatouRadialLimitProperty v,
     ae_ne_zero_radialBoundaryValue hg, hv_bd] with t ⟨LC, hLC⟩ ⟨Lv, hLv⟩ hgn hv_eq
@@ -1348,14 +1345,15 @@ private lemma isUnit_of_isOuterElement_of_ae_le_norm_aux
     (hlow : ∀ᵐ t : UnitAddCircle ∂volume, η ≤ ‖radialBoundaryValue v t‖) : IsUnit v := by
   have hv0 : v ≠ 0 := fun h0 ↦ hv.1 ⟨0, mem_ball_self zero_lt_one⟩ (by rw [h0]; rfl)
   let u : UnitAddCircle → ℝ := fun t ↦ Real.log ‖radialBoundaryValue v t‖
-  let CMap : ℂ → ℂ := fun w ↦ bcfZeroExtend v.1 w / Complex.exp (herglotzIntegralUnit u w)
+  let CMap : ℂ → ℂ := fun w ↦ bcfZeroExtend v.val w / Complex.exp (herglotzIntegralUnit u w)
   have hC0 : ‖CMap 0‖ = 1 := by
     dsimp only [CMap]
-    rw [norm_div, bcfZeroExtend_of_mem v.1 (mem_ball_self zero_lt_one), herglotzIntegralUnit_zero,
+    rw [norm_div, bcfZeroExtend_of_mem v.val (mem_ball_self zero_lt_one), herglotzIntegralUnit_zero,
       Complex.norm_exp, Complex.ofReal_re, ← hv.2.2.2.2,
       Real.exp_log (norm_pos_iff.mpr (hv.1 _)), div_self (norm_pos_iff.mpr (hv.1 _)).ne']
   have hC_diff : DifferentiableOn ℂ CMap (ball (0 : ℂ) 1) :=
-    v.2.div (differentiableOn_herglotzIntegralUnit hv.2.2.2.1).cexp fun _ _ ↦ Complex.exp_ne_zero _
+    v.property.div (differentiableOn_herglotzIntegralUnit hv.2.2.2.1).cexp fun _ _ ↦
+        Complex.exp_ne_zero _
   have hnorm_eq := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn
     (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball hC_diff (mem_ball_self zero_lt_one)
     fun w hw ↦ by
@@ -1363,13 +1361,13 @@ private lemma isUnit_of_isOuterElement_of_ae_le_norm_aux
       dsimp only [CMap]; rw [norm_div, Complex.norm_exp, div_le_one (Real.exp_pos _)]
       exact norm_le_exp_re_herglotzIntegralUnit hv0 hw
   refine (isUnit_hInftyBanachAlg_iff_exists_pos_lower_bound v).mpr ⟨η, hη, fun z ↦ ?_⟩
-  have hz1 : ‖CMap z.1‖ = 1 := (hnorm_eq z.2).trans hC0
+  have hz1 : ‖CMap z.val‖ = 1 := (hnorm_eq z.property).trans hC0
   dsimp only [CMap] at hz1
-  rw [norm_div, bcfZeroExtend_of_mem v.1 z.2, Complex.norm_exp,
+  rw [norm_div, bcfZeroExtend_of_mem v.val z.property, Complex.norm_exp,
     div_eq_one_iff_eq (Real.exp_pos _).ne'] at hz1
   rw [hz1, ← Real.exp_log hη]
   exact Real.exp_le_exp.mpr (le_re_herglotzIntegralUnit hv.2.2.2.1
-    (hlow.mono fun _ ht ↦ Real.log_le_log hη ht) z.2)
+    (hlow.mono fun _ ht ↦ Real.log_le_log hη ht) z.property)
 
 private lemma isUnit_of_isOuterElement_of_forall_trivialGleasonLocus_ne_zero_aux
     {v : HInftyBanachAlg (ball (0 : ℂ) 1)} (hv : IsOuterElement v)

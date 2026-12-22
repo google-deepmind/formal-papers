@@ -33,6 +33,11 @@ measure-preserving base-`p` evaluation bridge to `[0, 1)`.
   `MeasureTheory.vilenkinChar_eq_walsh_ae`, `MeasureTheory.vilenkinCharPoly`,
   `MeasureTheory.eLpNormEssSup_walsh_sum_eq_vilenkin`: base-`p` measure-preserving bridge to
   `[0, 1)` and essential supremum transfer for Walsh polynomials.
+
+## References
+
+* Anna Kazakova, *Sidon-type inequalities for $p$-adic analogues of Rademacher chaos*,
+  arXiv:2604.27181 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,7 @@ private lemma integral_prod_vilenkinHaar_rclike {p : ℕ} [NeZero p] {𝕜 : Typ
     ∫ g, (∏ k ∈ Finset.range M, φ k (g k)) ∂(vilenkinHaar p) =
       ∏ k ∈ Finset.range M, ((p : 𝕜)⁻¹ * ∑ a : ZMod p, φ k a) := by
   let s : Finset ℕ := Finset.range M
-  let F : (Π _ : s, ZMod p) → 𝕜 := fun y ↦ ∏ k : s, φ k.1 (y k)
+  let F : (Π _ : s, ZMod p) → 𝕜 := fun y ↦ ∏ k : s, φ k.val (y k)
   have hF_meas : AEStronglyMeasurable F (Measure.pi fun _ : s ↦ uniformZModMeasure p) :=
     (Measurable.of_discrete : Measurable F).aestronglyMeasurable
   have hcomp : (fun g : VilenkinGroup p ↦ ∏ k ∈ Finset.range M, φ k (g k)) =
@@ -186,7 +191,7 @@ private lemma integral_prod_vilenkinHaar_rclike {p : ℕ} [NeZero p] {𝕜 : Typ
     exact (Finset.prod_coe_sort s (fun k ↦ φ k (g k))).symm
   rw [hcomp, vilenkinHaar_def, MeasureTheory.integral_restrict_infinitePi _ hF_meas]
   dsimp only [F]
-  rw [MeasureTheory.integral_fintype_prod_eq_prod (fun (k : s) (a : ZMod p) ↦ φ k.1 a),
+  rw [MeasureTheory.integral_fintype_prod_eq_prod (fun (k : s) (a : ZMod p) ↦ φ k.val a),
     Finset.prod_coe_sort s (fun k ↦ ∫ x, φ k x ∂uniformZModMeasure p)]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [uniformZModMeasure, integral_smul_measure, integral_count, ENNReal.toReal_inv,
@@ -274,7 +279,7 @@ lemma vilenkinCoordChar_def (p k : ℕ) (g : VilenkinGroup p) :
 /-- Relation between `vilenkinCoordChar` and `QMC.walshRoot`. -/
 lemma vilenkinCoordChar_eq_walshRoot_pow (p k : ℕ) (g : VilenkinGroup p) :
     vilenkinCoordChar p k g = QMC.walshRoot p ^ (g k).val := by
-  rw [vilenkinCoordChar, QMC.walshRoot_def, ← Complex.exp_nat_mul]
+  rw [vilenkinCoordChar, QMC.walshRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   ring
 
@@ -608,7 +613,7 @@ theorem exists_vilenkinDualChar_eq {p : ℕ} [NeZero p] (hp : 1 < p)
   have hek : ((e k k).val : ℝ) = 1 := by exact_mod_cast hek_val k
   rw [hek, mul_one]
   push_cast
-  rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
   congr 1
   ring
 

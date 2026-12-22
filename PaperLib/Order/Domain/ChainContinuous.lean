@@ -243,12 +243,12 @@ theorem cof_eq_cof_of_isCofinal_chain {I : Type u} [PartialOrder I] {C : Set I}
   · rw [Order.le_cof_iff]
     intro A hA
     have hch : ∀ a : A, ∃ c : C, (a : I) ≤ c := fun a ↦ by
-      obtain ⟨c, hcC, hac⟩ := hC a.1
+      obtain ⟨c, hcC, hac⟩ := hC a.val
       exact ⟨⟨c, hcC⟩, hac⟩
     choose f hf using hch
     have hrange : IsCofinal (Set.range f) := by
       intro c
-      obtain ⟨a, haA, hca⟩ := hA c.1
+      obtain ⟨a, haA, hca⟩ := hA c.val
       exact ⟨f ⟨a, haA⟩, ⟨⟨a, haA⟩, rfl⟩, hca.trans (hf ⟨a, haA⟩)⟩
     exact (Order.cof_le hrange).trans Cardinal.mk_range_le
 
@@ -265,7 +265,7 @@ theorem cof_eq_one_or_isRegular_of_exists_cofinal_chain {I : Type u} [PartialOrd
   classical
   let : LinearOrder C :=
     { (inferInstance : PartialOrder C) with
-      le_total := fun x y ↦ hCchain.total x.2 y.2
+      le_total := fun x y ↦ hCchain.total x.property y.property
       toDecidableLE := Classical.decRel _ }
   have hcof_eq : Order.cof I = Order.cof C := cof_eq_cof_of_isCofinal_chain hCcof
   by_cases htop : ∃ m : C, IsTop m
@@ -284,29 +284,29 @@ theorem cof_eq_one_or_isRegular_of_exists_cofinal_chain {I : Type u} [PartialOrd
     have hstrict_ub : ∀ A : Set C, #A < lam → ∃ y : C, ∀ a ∈ A, a < y := fun A hA ↦
       not_isCofinal_iff.mp fun hAcof ↦ (Order.cof_le hAcof).not_gt hA
     have hstep_card : ∀ (α : lam.ord.ToType) (f : Set.Iio α → C),
-        #(insert (enum α).1 (Set.range f) : Set C) < lam := fun α f ↦
-      calc #(insert (enum α).1 (Set.range f) : Set C)
+        #(insert (enum α).val (Set.range f) : Set C) < lam := fun α f ↦
+      calc #(insert (enum α).val (Set.range f) : Set C)
           ≤ #(Set.range f) + 1 := Cardinal.mk_insert_le
         _ ≤ #(Set.Iio α) + 1 := add_le_add Cardinal.mk_range_le le_rfl
         _ < lam := Cardinal.add_lt_of_lt hlam_inf (Cardinal.card_Iio_ord_toType_lt α)
             (one_lt_aleph0.trans_le hlam_inf)
     let step : ∀ (α : lam.ord.ToType), (∀ β < α, C) → C := fun α f ↦
-      (hstrict_ub _ (hstep_card α fun β ↦ f β.1 β.2)).choose
+      (hstrict_ub _ (hstep_card α fun β ↦ f β.val β.property)).choose
     let g : lam.ord.ToType → C := WellFounded.fix wellFounded_lt step
     have hg_spec : ∀ α : lam.ord.ToType,
-        (enum α).1 < g α ∧ ∀ β < α, g β < g α := by
+        (enum α).val < g α ∧ ∀ β < α, g β < g α := by
       intro α
       have hfix : g α = step α (fun β _ ↦ g β) := WellFounded.fix_eq _ _ α
       rw [hfix]
-      have hsp := (hstrict_ub _ (hstep_card α fun β ↦ g β.1)).choose_spec
-      exact ⟨hsp (enum α).1 (Set.mem_insert _ _), fun β hβα ↦
+      have hsp := (hstrict_ub _ (hstep_card α fun β ↦ g β.val)).choose_spec
+      exact ⟨hsp (enum α).val (Set.mem_insert _ _), fun β hβα ↦
         hsp (g β) (Set.mem_insert_of_mem _ ⟨⟨β, hβα⟩, rfl⟩)⟩
     have hg_strict : StrictMono g := fun α β hαβ ↦ (hg_spec β).2 α hαβ
     have hg_cof : IsCofinal (Set.range g) := by
       intro x
       obtain ⟨s, hsS, hxs⟩ := hScof x
       let α := enum.symm ⟨s, hsS⟩
-      have hs_eq : (enum α).1 = s := by simp [α]
+      have hs_eq : (enum α).val = s := by simp [α]
       exact ⟨g α, ⟨α, rfl⟩, hxs.trans (hs_eq ▸ (hg_spec α).1.le)⟩
     have hlam_reg : lam.IsRegular := by
       refine ⟨hlam_inf, ?_⟩
@@ -316,27 +316,28 @@ theorem cof_eq_one_or_isRegular_of_exists_cofinal_chain {I : Type u} [PartialOrd
       exact hcongr.ge
     have hord_eq : (Order.cof I).ord = lam.ord := congrArg Cardinal.ord hcof_eq
     let toLam : (Order.cof I).ord.ToType → lam.ord.ToType := fun α ↦
-      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).1, hord_eq ▸ (Ordinal.ToType.mk.symm α).2⟩
+      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).val, hord_eq ▸
+          (Ordinal.ToType.mk.symm α).property⟩
     let ofLam : lam.ord.ToType → (Order.cof I).ord.ToType := fun α ↦
-      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).1,
-        hord_eq.symm ▸ (Ordinal.ToType.mk.symm α).2⟩
+      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).val,
+        hord_eq.symm ▸ (Ordinal.ToType.mk.symm α).property⟩
     have htoLam_strict : StrictMono toLam := fun α β hαβ ↦
       Ordinal.ToType.mk.strictMono (Subtype.mk_lt_mk.mpr (Ordinal.ToType.mk.symm.strictMono hαβ))
     have hto_of : ∀ α : lam.ord.ToType, toLam (ofLam α) = α := fun α ↦ by
       apply Ordinal.ToType.mk.symm.injective; ext; simp [toLam, ofLam]
-    let c : (Order.cof I).ord.ToType → I := fun α ↦ (g (toLam α)).1
+    let c : (Order.cof I).ord.ToType → I := fun α ↦ (g (toLam α)).val
     have hc_strict : StrictMono c := fun α β hαβ ↦ hg_strict (htoLam_strict hαβ)
     have hc_cof : IsCofinal (Set.range c) := by
       intro x
       obtain ⟨y, hyC, hxy⟩ := hCcof x
       obtain ⟨_, ⟨α, rfl⟩, hyα⟩ := hg_cof ⟨y, hyC⟩
       refine ⟨c (ofLam α), ⟨ofLam α, rfl⟩, hxy.trans (hyα.trans ?_)⟩
-      change (g α).1 ≤ (g (toLam (ofLam α))).1
+      change (g α).val ≤ (g (toLam (ofLam α))).val
       rw [hto_of]
     have hbdd : ∀ A : Set I, #A < Order.cof I → BddAbove A := by
       intro A hA
       have hch : ∀ a : A, ∃ α : (Order.cof I).ord.ToType, (a : I) ≤ c α := fun a ↦ by
-        obtain ⟨_, ⟨α, rfl⟩, haα⟩ := hc_cof a.1; exact ⟨α, haα⟩
+        obtain ⟨_, ⟨α, rfl⟩, haα⟩ := hc_cof a.val; exact ⟨α, haα⟩
       choose idx hidx using hch
       have hidx_card : #(Set.range idx) < Order.cof (Order.cof I).ord.ToType := by
         have hcof_I_reg : (Order.cof I).IsRegular := hcof_eq ▸ hlam_reg
@@ -360,35 +361,36 @@ theorem bddAbove_of_cof_ne_of_exists_cofinal_chain {I : Type u} [PartialOrder I]
   obtain ⟨_, hIprop⟩ := cof_eq_one_or_isRegular_of_exists_cofinal_chain hKchain hKcof
   obtain ⟨⟨d, _, hd_cof⟩, hIbdd⟩ := hIprop hI_gt
   have hCcof_self : IsCofinal (Set.univ : Set C) := IsCofinal.univ
-  have hCchain_sub : IsChain (· ≤ ·) (Set.univ : Set C) := fun x _ y _ _ ↦ hCchain.total x.2 y.2
+  have hCchain_sub : IsChain (· ≤ ·) (Set.univ : Set C) :=
+      fun x _ y _ _ ↦ hCchain.total x.property y.property
   obtain ⟨hCreg, hCprop⟩ := cof_eq_one_or_isRegular_of_exists_cofinal_chain hCchain_sub hCcof_self
   by_cases hC1 : Order.cof C = 1
   · obtain ⟨m, hm⟩ := Order.cof_eq_one_iff.mp hC1
-    exact ⟨m.1, fun x hx ↦ hm ⟨x, hx⟩⟩
+    exact ⟨m.val, fun x hx ↦ hm ⟨x, hx⟩⟩
   · have hCgt : 1 < Order.cof C := by
       rcases hCreg with h1 | hreg
       · exact absurd h1 hC1
       · exact one_lt_aleph0.trans_le hreg.aleph0_le
     obtain ⟨⟨c, _, hc_cof⟩, hCbdd⟩ := hCprop hCgt
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hcard : #(Set.range fun ξ ↦ (c ξ).1) < Order.cof I := by
-        calc #(Set.range fun ξ ↦ (c ξ).1) ≤ #(Order.cof C).ord.ToType := Cardinal.mk_range_le
+    · have hcard : #(Set.range fun ξ ↦ (c ξ).val) < Order.cof I := by
+        calc #(Set.range fun ξ ↦ (c ξ).val) ≤ #(Order.cof C).ord.ToType := Cardinal.mk_range_le
           _ = Order.cof C := by rw [Cardinal.mk_toType, Cardinal.card_ord]
           _ < Order.cof I := hlt
       obtain ⟨u, hu⟩ := hIbdd _ hcard
       refine ⟨u, fun x hxC ↦ ?_⟩
       obtain ⟨_, ⟨ξ, rfl⟩, hxξ⟩ := hc_cof ⟨x, hxC⟩
-      have hx_le : x ≤ (c ξ).1 := hxξ
+      have hx_le : x ≤ (c ξ).val := hxξ
       exact hx_le.trans (hu ⟨ξ, rfl⟩)
     · by_contra hunb
       have hch : ∀ η : (Order.cof I).ord.ToType, ∃ ξ : (Order.cof C).ord.ToType,
-          ¬ ((c ξ).1 ≤ d η) := by
+          ¬ ((c ξ).val ≤ d η) := by
         intro η
         by_contra hall
         push Not at hall
         refine hunb ⟨d η, fun x hxC ↦ ?_⟩
         obtain ⟨_, ⟨ξ, rfl⟩, hxξ⟩ := hc_cof ⟨x, hxC⟩
-        have h1 : x ≤ (c ξ).1 := hxξ
+        have h1 : x ≤ (c ξ).val := hxξ
         exact h1.trans (hall ξ)
       choose ξ hξ using hch
       have hcard : #(Set.range fun η ↦ c (ξ η)) < Order.cof C := by
@@ -396,8 +398,8 @@ theorem bddAbove_of_cof_ne_of_exists_cofinal_chain {I : Type u} [PartialOrder I]
           _ = Order.cof I := by rw [Cardinal.mk_toType, Cardinal.card_ord]
           _ < Order.cof C := hgt
       obtain ⟨u, hu⟩ := hCbdd _ hcard
-      obtain ⟨_, ⟨η₀, rfl⟩, huη₀⟩ := hd_cof u.1
-      have hcu : (c (ξ η₀)).1 ≤ u.1 := hu ⟨η₀, rfl⟩
+      obtain ⟨_, ⟨η₀, rfl⟩, huη₀⟩ := hd_cof u.val
+      have hcu : (c (ξ η₀)).val ≤ u.val := hu ⟨η₀, rfl⟩
       exact hξ η₀ (hcu.trans huη₀)
 
 end CofinalChain

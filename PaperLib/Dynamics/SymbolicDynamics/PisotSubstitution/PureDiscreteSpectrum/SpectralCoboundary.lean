@@ -97,7 +97,7 @@ theorem continuous_coboundary_of_bounded_sums {X : Type*} [TopologicalSpace X]
   obtain ⟨M, hMc, hMn, hMi, hMm⟩ := compact_minimal_invariant F hcompact
     (range_nonempty q).closure (hq.closure hF)
   let proj : M → X := fun p ↦ p.val.1
-  have hproj : Continuous proj := continuous_fst.comp continuous_subtype_val
+  have hproj : Continuous proj := continuous_fst.comp continuous_subtypeVal
   let : CompactSpace M := isCompact_iff_compactSpace.mp hMc
   have hsur : Function.Surjective proj := by
     obtain ⟨p, hp⟩ := hMn
@@ -116,7 +116,7 @@ theorem continuous_coboundary_of_bounded_sums {X : Type*} [TopologicalSpace X]
   let e : M ≃ₜ X := Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective proj ⟨hinj, hsur⟩) hproj
   let g : X → ℝ := fun x ↦ (e.symm x).val.2
-  have hg : Continuous g := continuous_snd.comp (continuous_subtype_val.comp e.symm.continuous)
+  have hg : Continuous g := continuous_snd.comp (continuous_subtypeVal.comp e.symm.continuous)
   have hgraph (x : X) : (x, g x) ∈ M := by
     have hfst : (e.symm x).val.1 = x := e.apply_symm_apply x
     have heq : (x, g x) = (e.symm x).val := Prod.ext hfst.symm rfl

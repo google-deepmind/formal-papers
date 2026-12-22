@@ -377,12 +377,12 @@ theorem eq_zero_iff_forall_arrayCoord_eq_zero [NeZero M] {x : ZMod M} :
 $\mathbb{Z}/M\mathbb{Z} \simeq+ \prod_{p \mid M} \mathbb{Z}/p^{v_p(M)}\mathbb{Z}$
 given by $x \mapsto (\pi_p(x) \bmod p^{v_p(M)})_{p \mid M}$. -/
 def arrayCoordEquiv (M : ℕ) [NeZero M] :
-    ZMod M ≃+ (∀ p : M.primeFactors, ZMod (p.1 ^ M.factorization p.1)) where
-  toFun x p := arrayCoordMod M p.1 x
-  invFun f := ∑ p ∈ M.primeFactors.attach, ((f p).val : ZMod M) * (primeCofactor M p.1 : ZMod M)
+    ZMod M ≃+ (∀ p : M.primeFactors, ZMod (p.val ^ M.factorization p.val)) where
+  toFun x p := arrayCoordMod M p.val x
+  invFun f := ∑ p ∈ M.primeFactors.attach, ((f p).val : ZMod M) * (primeCofactor M p.val : ZMod M)
   left_inv x := by
     change (∑ p ∈ M.primeFactors.attach,
-        (arrayCoord x p.1 : ZMod M) * (primeCofactor M p.1 : ZMod M)) = x
+        (arrayCoord x p.val : ZMod M) * (primeCofactor M p.val : ZMod M)) = x
     rw [Finset.sum_attach M.primeFactors
       (fun p ↦ (arrayCoord x p : ZMod M) * (primeCofactor M p : ZMod M))]
     exact sum_arrayCoord_mul_primeCofactor x
@@ -390,30 +390,30 @@ def arrayCoordEquiv (M : ℕ) [NeZero M] :
     funext p
     dsimp only
     rw [map_sum, Finset.sum_eq_single p]
-    · have : NeZero (p.1 ^ M.factorization p.1) := ⟨(Nat.ordProj_pos M p.1).ne'⟩
+    · have : NeZero (p.val ^ M.factorization p.val) := ⟨(Nat.ordProj_pos M p.val).ne'⟩
       rw [arrayCoordMod_natCast_mul_primeCofactor_self, ZMod.natCast_zmod_val]
     · intro q _ hqp
       exact arrayCoordMod_mul_primeCofactor_of_ne (fun h ↦ hqp (Subtype.ext h.symm))
-        (Nat.prime_of_mem_primeFactors p.2) _
+        (Nat.prime_of_mem_primeFactors p.property) _
     · exact fun hmem ↦ absurd (Finset.mem_attach _ p) hmem
   map_add' x y := by
     funext p
-    exact map_add (arrayCoordMod M p.1) x y
+    exact map_add (arrayCoordMod M p.val) x y
 
 theorem arrayCoordEquiv_def (M : ℕ) [NeZero M] (x : ZMod M) :
-    arrayCoordEquiv M x = fun p : M.primeFactors ↦ arrayCoordMod M p.1 x :=
+    arrayCoordEquiv M x = fun p : M.primeFactors ↦ arrayCoordMod M p.val x :=
   rfl
 
 @[simp, grind =]
 theorem arrayCoordEquiv_apply [NeZero M] (x : ZMod M) (p : M.primeFactors) :
-    arrayCoordEquiv M x p = arrayCoordMod M p.1 x :=
+    arrayCoordEquiv M x p = arrayCoordMod M p.val x :=
   rfl
 
 @[simp, grind =]
 theorem arrayCoordEquiv_symm_apply [NeZero M]
-    (f : ∀ p : M.primeFactors, ZMod (p.1 ^ M.factorization p.1)) :
+    (f : ∀ p : M.primeFactors, ZMod (p.val ^ M.factorization p.val)) :
     (arrayCoordEquiv M).symm f =
-      ∑ p ∈ M.primeFactors.attach, ((f p).val : ZMod M) * (primeCofactor M p.1 : ZMod M) :=
+      ∑ p ∈ M.primeFactors.attach, ((f p).val : ZMod M) * (primeCofactor M p.val : ZMod M) :=
   rfl
 
 private lemma pow_dvd_val_sub_iff_arrayCoord_modEq [NeZero M] {x x' : ZMod M} {p k : ℕ}
@@ -895,7 +895,7 @@ theorem cyclotomic_dvd_cyclotomic_prime_comp_X_pow_iff {p α N s : ℕ} (hp : p.
     · have hle_fac : s.factorization p ≤ α := by
         have hNp_ne : N * p ^ α ≠ 0 := mul_ne_zero hN.ne' (pow_ne_zero α hp.ne_zero)
         have hfac_Np : (N * p ^ α).factorization p = α := by
-          rw [Nat.factorization_mul hN.ne' (pow_ne_zero α hp.ne_zero), Finsupp.add_apply,
+          rw [Nat.factorization_mul hN.ne' (pow_ne_zero α hp.ne_zero), add_apply,
             Nat.factorization_eq_zero_of_not_dvd (hp.coprime_iff_not_dvd.mp hcop.symm),
             hp.factorization_pow, Finsupp.single_eq_same, zero_add]
         exact hfac_Np ▸ (Nat.factorization_le_iff_dvd hs_ne hNp_ne).mpr hdvd p
@@ -954,7 +954,7 @@ theorem cyclotomic_dvd_primeCofactor_fiber_iff {M p α s : ℕ} [NeZero M] (hp :
       rw [h0, zero_mul] at hsd
       lia
     have hnot_dvd : ¬ p ∣ d := fun hpd ↦ not_dvd_primeCofactor hp (hpd.trans hdMp)
-    rw [hsd, Nat.factorization_mul hd_ne (pow_ne_zero α hp.ne_zero), Finsupp.add_apply,
+    rw [hsd, Nat.factorization_mul hd_ne (pow_ne_zero α hp.ne_zero), add_apply,
       Nat.factorization_eq_zero_of_not_dvd hnot_dvd, hp.factorization_pow,
       Finsupp.single_eq_same, zero_add]
   · refine ⟨primeCofactor s p, Nat.ordCompl_dvd_ordCompl_of_dvd hsM p, ?_⟩
@@ -966,13 +966,13 @@ section ArrayCoordWitnesses
 
 private lemma factorization_eighteen_two : (18 : ℕ).factorization 2 = 1 := by
   change (2 * 3 ^ 2 : ℕ).factorization 2 = 1
-  rw [Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+  rw [Nat.factorization_mul (by decide) (by decide), add_apply,
     Nat.prime_two.factorization, Nat.prime_three.factorization_pow]
   simp
 
 private lemma factorization_eighteen_three : (18 : ℕ).factorization 3 = 2 := by
   change (2 * 3 ^ 2 : ℕ).factorization 3 = 2
-  rw [Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+  rw [Nat.factorization_mul (by decide) (by decide), add_apply,
     Nat.prime_two.factorization, Nat.prime_three.factorization_pow]
   simp
 

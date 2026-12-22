@@ -2,6 +2,7 @@ module
 
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.GroupTheory.DerivedCentralQuotient
 public import TauCeti.GroupTheory.Subgroup.Simple
@@ -486,12 +487,12 @@ theorem eq_factor_of_normal_prod_of_not_isMulCommutative_left
 private lemma range_inl_eq_top_prod_bot (G₁ G₂ : Type*) [Group G₁] [Group G₂] :
     (MonoidHom.inl G₁ G₂).range = (⊤ : Subgroup G₁).prod ⊥ := by
   ext ⟨x, y⟩
-  simp [MonoidHom.mem_range, mem_prod, eq_comm]
+  simp [mem_prod, eq_comm]
 
 private lemma range_inr_eq_bot_prod_top (G₁ G₂ : Type*) [Group G₁] [Group G₂] :
     (MonoidHom.inr G₁ G₂).range = (⊥ : Subgroup G₁).prod ⊤ := by
   ext ⟨x, y⟩
-  simp [MonoidHom.mem_range, mem_prod, eq_comm]
+  simp [mem_prod, eq_comm]
 
 /-- Range-of-inclusions form of the four-subgroup classification of normal subgroups of
 $G_1 \times G_2$ when $G_1, G_2$ are simple and $G_1$ is non-commutative. -/
@@ -591,7 +592,7 @@ theorem mem_diagonal {G : Type*} [Group G] {p : G × G} :
 theorem range_prod_id (G : Type*) [Group G] :
     ((MonoidHom.id G).prod (MonoidHom.id G)).range = diagonal G := by
   ext ⟨x, y⟩
-  simp [MonoidHom.mem_range, eq_comm]
+  simp [eq_comm]
 
 /-- The diagonal subgroup $\Delta_G \le G \times G$ is normal if and only if $G$ is commutative. -/
 theorem normal_diagonal_iff {G : Type*} [Group G] :

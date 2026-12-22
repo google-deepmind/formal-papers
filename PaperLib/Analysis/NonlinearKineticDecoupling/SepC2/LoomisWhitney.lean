@@ -598,10 +598,10 @@ private lemma volume_unitCylinder_le {d : ℕ} (a v : EuclideanSpace ℝ (Fin (d
     · simp [b_fun, hv]
     · simp only [b_fun, Fin.snoc_last, Fin.snoc_castSucc, (Fin.castSucc_ne_last j').symm,
         ↓reduceIte]
-      have hmem : (b_orth j' : EuclideanSpace ℝ (Fin (d + 2))) ∈ Sᗮ := (b_orth j').2
+      have hmem : (b_orth j' : EuclideanSpace ℝ (Fin (d + 2))) ∈ Sᗮ := (b_orth j').property
       exact (Submodule.mem_orthogonal _ _).mp hmem v (Submodule.mem_span_singleton_self v)
     · simp only [b_fun, Fin.snoc_last, Fin.snoc_castSucc, Fin.castSucc_ne_last i', ↓reduceIte]
-      have hmem : (b_orth i' : EuclideanSpace ℝ (Fin (d + 2))) ∈ Sᗮ := (b_orth i').2
+      have hmem : (b_orth i' : EuclideanSpace ℝ (Fin (d + 2))) ∈ Sᗮ := (b_orth i').property
       rw [real_inner_comm]
       exact (Submodule.mem_orthogonal _ _).mp hmem v (Submodule.mem_span_singleton_self v)
     · simp only [b_fun, Fin.snoc_castSucc, Fin.castSucc_inj]

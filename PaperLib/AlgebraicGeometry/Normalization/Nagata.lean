@@ -193,7 +193,7 @@ instance (priority := 100) IsNagataScheme.toIsLocallyNoetherian (X : Scheme.{u})
 dimension zero. -/
 instance IsNagataScheme.of_isEmpty (X : Scheme.{u}) [IsEmpty X] : IsNagataScheme X where
   isNagata_section_affineOpens U := by
-    have hbot : U.1 = ⊥ := eq_bot_iff.mpr fun z _ ↦ isEmptyElim z
+    have hbot : U.val = ⊥ := eq_bot_iff.mpr fun z _ ↦ isEmptyElim z
     have : Subsingleton Γ(X, U) := by
       rw [hbot]
       infer_instance
@@ -253,7 +253,7 @@ theorem IsNagataScheme.of_isOpenImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOp
     [IsNagataScheme Y] : IsNagataScheme X where
   isNagata_section_affineOpens U :=
     have : TauCeti.Ring.IsNagata Γ(Y, f ''ᵁ U) :=
-      IsNagataScheme.isNagata_section_affineOpens ⟨f ''ᵁ U, U.2.image_of_isOpenImmersion f⟩
+      IsNagataScheme.isNagata_section_affineOpens ⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩
     (f.appIso U).commRingCatIsoToRingEquiv.isNagata
 
 /-- Every open subscheme of a Nagata scheme is a Nagata scheme. -/
@@ -291,7 +291,7 @@ theorem IsNagataScheme.of_forall_exists_isOpenImmersion {X : Scheme.{u}}
   choose Y f hf hY hx using h
   let S_idx := Σ x : X, (Y x).affineOpens
   let fS : S_idx → X.affineOpens := fun ⟨x, V⟩ ↦
-    ⟨(f x) ''ᵁ V.1, V.2.image_of_isOpenImmersion (f x)⟩
+    ⟨(f x) ''ᵁ V.val, V.property.image_of_isOpenImmersion (f x)⟩
   refine isNagataScheme_of_affine_cover (S := fS) ?_ ?_
   · rw [eq_top_iff]
     intro x _
@@ -302,7 +302,7 @@ theorem IsNagataScheme.of_forall_exists_isOpenImmersion {X : Scheme.{u}}
   · rintro ⟨x, V⟩
     have : IsNagataScheme (Y x) := hY x
     have : TauCeti.Ring.IsNagata Γ(Y x, V) := inferInstance
-    exact ((f x).appIso V.1).symm.commRingCatIsoToRingEquiv.isNagata
+    exact ((f x).appIso V.val).symm.commRingCatIsoToRingEquiv.isNagata
 
 /-- A scheme `X` is a Nagata scheme if and only if every point `x : X` admits an affine open
 neighbourhood `U` whose section ring `Γ(X, U)` is Nagata. -/
@@ -315,8 +315,8 @@ theorem isNagataScheme_iff_forall_exists_affineOpens {X : Scheme.{u}} :
     exact ⟨⟨U, hU⟩, hxU, IsNagataScheme.isNagata_section_affineOpens ⟨U, hU⟩⟩
   · obtain ⟨U, hxU, hU⟩ := h x
     have : IsNagataScheme (Spec Γ(X, U)) := (isNagataScheme_Spec_commRingCat_iff _).mpr hU
-    exact ⟨Spec Γ(X, U), U.2.fromSpec, U.2.isOpenImmersion_fromSpec, this,
-      U.2.range_fromSpec.ge hxU⟩
+    exact ⟨Spec Γ(X, U), U.property.fromSpec, U.property.isOpenImmersion_fromSpec, this,
+      U.property.range_fromSpec.ge hxU⟩
 
 /-- Being a Nagata scheme is local on open covers: for any open cover `𝒰` of `X`, `X` is a Nagata
 scheme if and only if every cover piece `𝒰.X i` is a Nagata scheme. -/
@@ -340,7 +340,7 @@ section PermanenceAndNormalLocus
 Nagata scheme, then `X` is a Nagata scheme. -/
 theorem IsNagataScheme.of_isFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [IsNagataScheme Y] :
     IsNagataScheme X := by
-  let fS : Y.affineOpens → X.affineOpens := fun U ↦ ⟨f ⁻¹ᵁ U.1, U.2.preimage f⟩
+  let fS : Y.affineOpens → X.affineOpens := fun U ↦ ⟨f ⁻¹ᵁ U.val, U.property.preimage f⟩
   refine isNagataScheme_of_affine_cover (S := fS) ?_ ?_
   · rw [eq_top_iff]
     intro x _
@@ -348,10 +348,10 @@ theorem IsNagataScheme.of_isFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f]
       Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
     exact Opens.mem_iSup.mpr ⟨⟨U, hU⟩, hfxU⟩
   · intro U
-    let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U.1) := (f.app U.1).hom.toAlgebra
-    have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.1) :=
-      RingHom.finite_algebraMap.mp (f.finite_app U.1 U.2)
-    exact TauCeti.Ring.IsNagata.of_finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.1)
+    let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) := (f.app U.val).hom.toAlgebra
+    have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) :=
+      RingHom.finite_algebraMap.mp (f.finite_app U.val U.property)
+    exact TauCeti.Ring.IsNagata.of_finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val)
 
 /-- Every closed subscheme (source of a closed immersion) of a Nagata scheme is a Nagata scheme. -/
 theorem IsNagataScheme.of_isClosedImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [IsClosedImmersion f]
@@ -369,9 +369,9 @@ theorem IsNagataScheme.of_locallyOfFiniteType_spec {R : Type u} [CommRing R] [Is
       (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv
     have : IsNoetherianRing Γ(Spec (.of R), ⊤) := isNoetherianRing_of_ringEquiv R e
     have : TauCeti.Ring.IsUniversallyJapanese Γ(Spec (.of R), ⊤) := e.isUniversallyJapanese
-    let : Algebra Γ(Spec (.of R), ⊤) Γ(X, V) := (f.appLE ⊤ V.1 le_top).hom.toAlgebra
+    let : Algebra Γ(Spec (.of R), ⊤) Γ(X, V) := (f.appLE ⊤ V.val le_top).hom.toAlgebra
     have : Algebra.FiniteType Γ(Spec (.of R), ⊤) Γ(X, V) :=
-      RingHom.finiteType_algebraMap.mp (f.finiteType_appLE (isAffineOpen_top _) V.2 le_top)
+      RingHom.finiteType_algebraMap.mp (f.finiteType_appLE (isAffineOpen_top _) V.property le_top)
     exact TauCeti.Ring.IsUniversallyJapanese.isNagata_of_finiteType Γ(Spec (.of R), ⊤) Γ(X, V)
 
 /-- Every scheme locally of finite type over a field `k` is a Nagata scheme. -/
@@ -419,17 +419,17 @@ instance Scheme.Hom.isFinite_fromNormalization_of_locallyOfFiniteType {X Y : Sch
   obtain ⟨Us, hUs, hUf, hUc⟩ :=
     X.isBasis_affineOpens.exists_finite_of_isCompact (f.isCompact_preimage hU.isCompact)
   have : Finite Us := hUf.to_subtype
-  have hle (V : Us) : V.1 ≤ f ⁻¹ᵁ U := hUc.symm ▸ le_sSup V.2
-  let B (V : Us) : Type u := Γ(X, V.1)
-  let (V : Us) : Algebra A (B V) := (f.appLE U V.1 (hle V)).hom.toAlgebra
+  have hle (V : Us) : V.val ≤ f ⁻¹ᵁ U := hUc.symm ▸ le_sSup V.property
+  let B (V : Us) : Type u := Γ(X, V.val)
+  let (V : Us) : Algebra A (B V) := (f.appLE U V.val (hle V)).hom.toAlgebra
   have (V : Us) : Algebra.FiniteType A (B V) :=
-    RingHom.finiteType_algebraMap.mp (f.finiteType_appLE hU (hUs V.2) (hle V))
+    RingHom.finiteType_algebraMap.mp (f.finiteType_appLE hU (hUs V.property) (hle V))
   have (V : Us) : Module.Finite A (integralClosure A (B V)) :=
     TauCeti.Ring.IsNagata.finite_integralClosure (B V)
   let ρV (V : Us) : Γ(X, f ⁻¹ᵁ U) →ₐ[A] B V :=
     { (X.presheaf.map (homOfLE (hle V)).op).hom with
       commutes' a := by
-        change (f.app U ≫ X.presheaf.map (homOfLE (hle V)).op) a = (f.appLE U V.1 (hle V)) a
+        change (f.app U ≫ X.presheaf.map (homOfLE (hle V)).op) a = (f.appLE U V.val (hle V)) a
         rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map] }
   let ρ : Γ(X, f ⁻¹ᵁ U) →ₐ[A] ∀ V : Us, B V := AlgHom.pi ρV
   have hρ : Function.Injective ρ := by

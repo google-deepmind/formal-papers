@@ -5,30 +5,33 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.DistanceSpectrum.NormalizedLaplacian
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
 public import PaperLib.Combinatorics.SpectralGraph.ConvexLaplacian
 public import PaperLib.Combinatorics.WeightedSpectrum.MatrixEnergy
 public import Mathlib.Combinatorics.SimpleGraph.Diam
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import PaperLib.Combinatorics.SimpleGraph.BoxProductMetric
 import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Laplacian, Signless Laplacian, and Distance Laplacian Spectra at Diameter at Most Two
 
-This module develops Laplacian, signless Laplacian, and distance Laplacian spectrum multisets,
-eigenspaces, and integrality predicates for finite simple graphs, Nikiforov's
+This module develops distance Laplacian spectrum multisets, eigenspaces, and integrality predicates
+for finite simple graphs on top of `TauCeti`'s `SimpleGraph.adjSpectrum`,
+`SimpleGraph.lapSpectrum`, and `SimpleGraph.signlessLapSpectrum`, Nikiforov's
 $A_\alpha$-specializations, and the Aouchiche–Hansen distance Laplacian spectral theory for
 connected graphs of diameter at most two, with explicit witnesses on `pathGraph 3` and sharpness
 counterexamples on `pathGraph 4`.
 
 ## Main declarations
 
-- **Spectra, integrality & Nikiforov identities (`SimpleGraph`)**: `Iso.reindex_lapMatrix`,
-  `lapSpectrum`, `signlessLapSpectrum`, `distLapSpectrum`, `IsLaplacianIntegral`,
-  `IsDistLapIntegral`, `lapEigenspace`, `distLapEigenspace`,
-  `convexAdjSpectrum_zero_eq_spectrumMultiset`,
+- **Spectra, integrality & Nikiforov identities (`SimpleGraph`)**: `distLapSpectrum`,
+  `IsLaplacianIntegral`, `IsDistLapIntegral`, `lapEigenspace`, `distLapEigenspace`,
+  `convexAdjSpectrum_zero_eq_adjSpectrum`,
   `signlessLapSpectrum_eq_map_two_mul_convexAdjSpectrum_half`,
   `sub_convexAdjMatrix_div_eq_lapMatrix`.
 - **Aouchiche–Hansen diameter `≤ 2` theory (`SimpleGraph`)**: `eigenvalues₀_lapMatrix_le_card`,
@@ -46,6 +49,11 @@ counterexamples on `pathGraph 4`.
   `lapEigenspace_six_ne_distLapEigenspace_zero_pathGraph_three`,
   `trace_distLapMatrix_pathGraph_four`, `distLapMatrix_pathGraph_four_ne`,
   `distLapSpectrum_pathGraph_four_ne`.
+
+## References
+
+* Bilal Ahmad Rather, *Spectral Properties of Zero-Divisor Graphs of Truncated Polynomial
+  Rings*, arXiv:2604.03101 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,73 +64,8 @@ open scoped Matrix Polynomial
 
 namespace SimpleGraph
 
-private lemma iso_degree_eq_symm' {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V}
-    {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) (w : W) :
-    G.degree (e.symm w) = H.degree w := by
-  have h := (e.degree_eq (e.symm w)).symm; rwa [e.apply_symm_apply] at h
-
 section SpectraAndIntegrality
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- A graph isomorphism `e : G ≃g H` conjugates `G.lapMatrix R` to `H.lapMatrix R`. -/
-theorem Iso.reindex_lapMatrix {W : Type*} [Fintype W] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (e : G ≃g H) (R : Type*) [AddGroupWithOne R] :
-    (G.lapMatrix R).reindex e e = H.lapMatrix R := by
-  ext u v; rw [Matrix.reindex_apply, Matrix.submatrix_apply]
-  change G.lapMatrix R (e.symm u) (e.symm v) = H.lapMatrix R u v
-  by_cases huv : u = v
-  · subst huv; simp [lapMatrix, degMatrix, adjMatrix_apply, iso_degree_eq_symm' e u]
-  · simp [lapMatrix, degMatrix, huv, adjMatrix_apply, e.symm.map_adj_iff]
-
-/-- The real combinatorial Laplacian spectrum multiset of `G`. -/
-@[expose] noncomputable def lapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] : Multiset ℝ :=
-  ((G.lapMatrix ℝ).charpoly).roots
-
-theorem lapSpectrum_def (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.lapSpectrum = ((G.lapMatrix ℝ).charpoly).roots := rfl
-
-/-- `G.lapSpectrum` equals the multiset of sorted Hermitian eigenvalues of `G.lapMatrix ℝ`. -/
-theorem lapSpectrum_eq_map_univ_eigenvalues₀ (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.lapSpectrum = Multiset.map (G.isHermitian_lapMatrix ℝ).eigenvalues₀ Finset.univ.val :=
-  (G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
-
-@[simp] theorem card_lapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.lapSpectrum.card = Fintype.card V := by
-  rw [G.lapSpectrum_eq_map_univ_eigenvalues₀, Multiset.card_map, Finset.card_val, Finset.card_univ,
-    Fintype.card_fin]
-
-/-- Isomorphic finite simple graphs have equal real combinatorial Laplacian spectra. -/
-theorem Iso.lapSpectrum_eq {W : Type*} [Fintype W] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (e : G ≃g H) : G.lapSpectrum = H.lapSpectrum := by
-  rw [lapSpectrum_def, lapSpectrum_def, ← e.reindex_lapMatrix ℝ, Matrix.charpoly_reindex]
-
-/-- The real signless Laplacian spectrum multiset of `G`. -/
-@[expose] noncomputable def signlessLapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Multiset ℝ :=
-  ((G.signlessLapMatrix ℝ).charpoly).roots
-
-theorem signlessLapSpectrum_def (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.signlessLapSpectrum = ((G.signlessLapMatrix ℝ).charpoly).roots := rfl
-
-/-- `G.signlessLapSpectrum` equals the multiset of sorted eigenvalues of `G.signlessLapMatrix ℝ`. -/
-theorem signlessLapSpectrum_eq_map_univ_eigenvalues₀ (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.signlessLapSpectrum =
-      Multiset.map (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ Finset.univ.val :=
-  (G.isHermitian_signlessLapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
-
-@[simp] theorem card_signlessLapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.signlessLapSpectrum.card = Fintype.card V := by
-  rw [G.signlessLapSpectrum_eq_map_univ_eigenvalues₀, Multiset.card_map, Finset.card_val,
-    Finset.card_univ, Fintype.card_fin]
-
-/-- Isomorphic finite simple graphs have equal real signless Laplacian spectra. -/
-theorem Iso.signlessLapSpectrum_eq {W : Type*} [Fintype W] [DecidableEq W] {G : SimpleGraph V}
-    {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
-    G.signlessLapSpectrum = H.signlessLapSpectrum := by
-  rw [signlessLapSpectrum_def, signlessLapSpectrum_def, ← e.reindex_signlessLapMatrix ℝ,
-    Matrix.charpoly_reindex]
 
 /-- The real distance Laplacian spectrum multiset of `G`. -/
 @[expose] noncomputable def distLapSpectrum (G : SimpleGraph V) : Multiset ℝ :=
@@ -161,7 +104,7 @@ theorem isLaplacianIntegral_def (G : SimpleGraph V) [DecidableRel G.Adj] :
 /-- Characterizing `SimpleGraph.IsLaplacianIntegral` via membership in `G.lapSpectrum`. -/
 theorem isLaplacianIntegral_iff_forall_mem_lapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.IsLaplacianIntegral ↔ ∀ μ ∈ G.lapSpectrum, ∃ k : ℤ, μ = (k : ℝ) := by
-  rw [isLaplacianIntegral_iff, ← lapSpectrum_def]
+  rw [isLaplacianIntegral_iff, ← lapSpectrum_eq_roots_charpoly]
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.IsLaplacianIntegral`. -/
 theorem Iso.isLaplacianIntegral_iff {W : Type*} [Fintype W] [DecidableEq W] {G : SimpleGraph V}
@@ -224,15 +167,16 @@ theorem distLapEigenspace_def (G : SimpleGraph V) (μ : ℝ) :
     x ∈ G.distLapEigenspace μ ↔ G.distLapMatrix ℝ *ᵥ x = μ • x := by
   simp [distLapEigenspace_def, LinearMap.mem_ker, sub_eq_zero]
 
-/-- At `α = 0`, Nikiforov's $A_\alpha$-spectrum coincides with `G.spectrumMultiset`. -/
-theorem convexAdjSpectrum_zero_eq_spectrumMultiset (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.convexAdjSpectrum 0 = G.spectrumMultiset := by
-  rw [convexAdjSpectrum_def, convexAdjCharpoly_def, convexAdjMatrix_zero, spectrumMultiset_def]
+/-- At `α = 0`, Nikiforov's $A_\alpha$-spectrum coincides with `G.adjSpectrum`. -/
+theorem convexAdjSpectrum_zero_eq_adjSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.convexAdjSpectrum 0 = G.adjSpectrum := by
+  rw [convexAdjSpectrum_def, convexAdjCharpoly_def, convexAdjMatrix_zero,
+    adjSpectrum_eq_roots_charpoly]
 
 /-- Since `Q = 2 • A_{1/2}`, `G.signlessLapSpectrum = (G.convexAdjSpectrum (1 / 2)).map (2 * ·)`. -/
 theorem signlessLapSpectrum_eq_map_two_mul_convexAdjSpectrum_half (G : SimpleGraph V)
     [DecidableRel G.Adj] : G.signlessLapSpectrum = (G.convexAdjSpectrum (1 / 2)).map (2 * ·) := by
-  rw [signlessLapSpectrum_def, ← G.two_smul_convexAdjMatrix_half,
+  rw [signlessLapSpectrum_eq_roots_charpoly, ← G.two_smul_convexAdjMatrix_half,
     (G.isHermitian_convexAdjMatrix (1 / 2)).charpoly_smul_eq 2, convexAdjSpectrum_def,
     convexAdjCharpoly_def, (G.isHermitian_convexAdjMatrix (1 / 2)).roots_charpoly_eq_eigenvalues,
     Polynomial.roots_prod _ _
@@ -328,7 +272,7 @@ theorem eigenvalues₀_lapMatrix_le_card (G : SimpleGraph V) [DecidableRel G.Adj
 
 private lemma le_card_of_mem_lapSpectrum (G : SimpleGraph V) [DecidableRel G.Adj] {μ : ℝ}
     (hμ : μ ∈ G.lapSpectrum) : μ ≤ Fintype.card V := by
-  rw [G.lapSpectrum_eq_map_univ_eigenvalues₀] at hμ
+  rw [G.lapSpectrum_eq_map_lapEigenvalues, G.lapEigenvalues_def] at hμ
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hμ; exact G.eigenvalues₀_lapMatrix_le_card i
 
 /-- For a finite connected simple graph `G` with `G.diam ≤ 2`, `D^L(G) = 2n • I - L(G) - 2 • J`. -/
@@ -440,74 +384,37 @@ theorem Connected.lapEigenspace_eq_distLapEigenspace_of_mem_lapSpectrum_of_diam_
   exact hG.lapEigenspace_eq_distLapEigenspace_of_diam_le_two hdiam hμ
     (by linarith [G.le_card_of_mem_lapSpectrum hmem])
 
-private lemma Connected.rank_lapMatrix_eq_card_sub_one {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.Connected) : (G.lapMatrix ℝ).rank = Fintype.card V - 1 := by
-  have : Nonempty V := hG.nonempty
-  have h1_ne : (1 : V → ℝ) ≠ 0 := fun h0 ↦ one_ne_zero (congrFun h0 ‹Nonempty V›.some)
-  have hker : Module.finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) = 1 := by
-    rw [show LinearMap.ker (G.lapMatrix ℝ).mulVecLin = G.lapEigenspace 0 by
-      ext x; simp [lapEigenspace_def], hG.lapEigenspace_zero_eq_span_one,
-      finrank_span_singleton h1_ne]
-  have hrn := LinearMap.finrank_range_add_finrank_ker (G.lapMatrix ℝ).mulVecLin
-  rw [Module.finrank_pi, hker] at hrn
-  change (G.lapMatrix ℝ).rank + 1 = Fintype.card V at hrn; omega
-
-/-- On a connected finite simple graph `G`, the smallest sorted Laplacian eigenvalue equals `0`. -/
-theorem Connected.eigenvalues₀_lapMatrix_last {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.Connected) : (G.isHermitian_lapMatrix ℝ).eigenvalues₀
-      ⟨Fintype.card V - 1, Nat.sub_lt (Fintype.card_pos_iff.mpr hG.nonempty) Nat.zero_lt_one⟩ = 0 :=
-  (G.posSemidef_lapMatrix ℝ).eigenvalues₀_eq_zero_of_rank_le
-    hG.rank_lapMatrix_eq_card_sub_one.le _ le_rfl
-
-/-- On connected `G`, every sorted Laplacian eigenvalue of index `i.1 + 1 < |V|` is positive. -/
-theorem Connected.eigenvalues₀_lapMatrix_pos_of_lt {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.Connected) {i : Fin (Fintype.card V)} (hi : i.1 + 1 < Fintype.card V) :
+private lemma Connected.eigenvalues₀_lapMatrix_pos_of_lt' {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Connected) {i : Fin (Fintype.card V)} (hi : i.val + 1 < Fintype.card V) :
     0 < (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i := by
-  have hpsd := G.posSemidef_lapMatrix ℝ
-  refine (hpsd.eigenvalues₀_nonneg i).lt_of_ne' fun hzero ↦ ?_
-  have hrank : (G.lapMatrix ℝ).rank ≤ i.1 :=
-    (hpsd.rank_le_iff_eigenvalues₀_eq_zero i.1).mpr fun j hj ↦ le_antisymm
-      (((G.isHermitian_lapMatrix ℝ).eigenvalues₀_antitone (Fin.le_def.mpr hj)).trans_eq hzero)
-      (hpsd.eigenvalues₀_nonneg j)
-  have := hG.rank_lapMatrix_eq_card_sub_one; omega
+  have hcc : Fintype.card G.ConnectedComponent = 1 := by
+    rw [← Nat.card_eq_fintype_card]; exact card_connectedComponent_eq_one_iff.mpr hG
+  rw [← congrFun G.lapEigenvalues_def i, G.lapEigenvalues_pos_iff]; omega
 
 /-- Indexed Aouchiche–Hansen eigenspace correspondence for `i.1 + 1 < |V|`. -/
 theorem Connected.lapEigenspace_eigenvalues₀_eq_distLapEigenspace_of_diam_le_two
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (hdiam : G.diam ≤ 2)
-    {i : Fin (Fintype.card V)} (hi : i.1 + 1 < Fintype.card V) :
+    {i : Fin (Fintype.card V)} (hi : i.val + 1 < Fintype.card V) :
     G.lapEigenspace ((G.isHermitian_lapMatrix ℝ).eigenvalues₀ i) =
       G.distLapEigenspace
         (2 * (Fintype.card V : ℝ) - (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i) := by
   have : (0 : ℝ) < Fintype.card V := Nat.cast_pos.mpr (by omega)
   exact hG.lapEigenspace_eq_distLapEigenspace_of_diam_le_two hdiam
-    (hG.eigenvalues₀_lapMatrix_pos_of_lt hi).ne' (by linarith [G.eigenvalues₀_lapMatrix_le_card i])
-
-private lemma Connected.charpoly_lapMatrix_eq_X_mul_prod {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.Connected) : (G.lapMatrix ℝ).charpoly = Polynomial.X * ∏ i : Fin (Fintype.card V - 1),
-      (Polynomial.X - Polynomial.C ((G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.1, by omega⟩)) := by
-  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
-  have hcard : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel hpos
-  rw [(G.isHermitian_lapMatrix ℝ).charpoly_eq]; simp only [RCLike.ofReal_real_eq_id, id_eq]
-  rw [show (∏ v : V, (Polynomial.X - Polynomial.C ((G.isHermitian_lapMatrix ℝ).eigenvalues v))) =
-      ∏ i : Fin (Fintype.card V),
-        (Polynomial.X - Polynomial.C ((G.isHermitian_lapMatrix ℝ).eigenvalues₀ i)) from
-      (Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))) _ _ fun i ↦ by
-        rw [(G.isHermitian_lapMatrix ℝ).eigenvalues_apply_equivOfCardEq]).symm,
-    ← (finCongr hcard).prod_comp, Fin.prod_univ_castSucc,
-    show (finCongr hcard) (Fin.last (Fintype.card V - 1)) =
-      ⟨Fintype.card V - 1, Nat.sub_lt hpos Nat.zero_lt_one⟩ from Fin.ext rfl,
-    hG.eigenvalues₀_lapMatrix_last, map_zero, sub_zero, mul_comm]; rfl
+    (hG.eigenvalues₀_lapMatrix_pos_of_lt' hi).ne' (by linarith [G.eigenvalues₀_lapMatrix_le_card i])
 
 private lemma Connected.charpoly_distLapMatrix_eq_X_mul_prod {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) (hdiam : G.diam ≤ 2) :
     (G.distLapMatrix ℝ).charpoly = Polynomial.X * ∏ i : Fin (Fintype.card V - 1),
       (Polynomial.X - Polynomial.C (2 * (Fintype.card V : ℝ) -
-        (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.1, by omega⟩)) := by
+        (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.val, by omega⟩)) := by
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
   have hcard : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel hpos
   let hL := G.isHermitian_lapMatrix ℝ
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
   let i₀ : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt hpos Nat.zero_lt_one⟩
+  have hi₀ : hL.eigenvalues₀ i₀ = 0 := by
+    rw [← congrFun G.lapEigenvalues_def i₀]
+    exact G.lapEigenvalues_eq_zero_of_add_one_eq (by dsimp [i₀]; omega)
   let d : Fin (Fintype.card V) → ℝ := fun i ↦
     if i = i₀ then 0 else 2 * (Fintype.card V : ℝ) - hL.eigenvalues₀ i
   have heig : ∀ j : V, G.distLapMatrix ℝ *ᵥ ⇑(hL.eigenvectorBasis j) =
@@ -518,16 +425,17 @@ private lemma Connected.charpoly_distLapMatrix_eq_X_mul_prod {G : SimpleGraph V}
     · simp only [d, hj, ↓reduceIte, zero_smul]
       have h0 : ⇑(hL.eigenvectorBasis j) ∈ G.lapEigenspace 0 := by
         rw [mem_lapEigenspace_iff, zero_smul]
-        simpa [hj, i₀, hG.eigenvalues₀_lapMatrix_last] using hLj
+        simpa [hj, hi₀] using hLj
       rwa [hG.lapEigenspace_zero_eq_distLapEigenspace_zero hdiam, mem_distLapEigenspace_iff,
         zero_smul] at h0
     · simp only [d, hj, ↓reduceIte]
-      have hlt : (e.symm j).1 + 1 < Fintype.card V := by
-        have := (e.symm j).2; have : (e.symm j).1 ≠ Fintype.card V - 1 := fun h ↦ hj (Fin.ext h)
+      have hlt : (e.symm j).val + 1 < Fintype.card V := by
+        have := (e.symm j).isLt; have : (e.symm j).val ≠ Fintype.card V - 1 :=
+            fun h ↦ hj (Fin.ext h)
         omega
       exact (mem_distLapEigenspace_iff _ _ _).mp
         (hG.lapEigenspace_le_distLapEigenspace_of_diam_le_two hdiam
-          (hG.eigenvalues₀_lapMatrix_pos_of_lt hlt).ne' ((mem_lapEigenspace_iff _ _ _).mpr hLj))
+          (hG.eigenvalues₀_lapMatrix_pos_of_lt' hlt).ne' ((mem_lapEigenspace_iff _ _ _).mpr hLj))
   have hconj : Unitary.conjStarAlgAut ℝ _ (star hL.eigenvectorUnitary) (G.distLapMatrix ℝ) =
       Matrix.diagonal (d ∘ e.symm) := by
     ext i j
@@ -562,6 +470,8 @@ theorem Connected.distLapSpectrum_eq_of_diam_le_two {G : SimpleGraph V} [Decidab
     (hG : G.Connected) (hdiam : G.diam ≤ 2) :
     G.distLapSpectrum =
       {0} + (G.lapSpectrum.erase 0).map (fun μ ↦ 2 * (Fintype.card V : ℝ) - μ) := by
+  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
+  have hcard : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel hpos
   have hroots : ∀ f : Fin (Fintype.card V - 1) → ℝ,
       (Polynomial.X * ∏ i, (Polynomial.X - Polynomial.C (f i))).roots =
         {0} + Finset.univ.val.map f := fun f ↦ by
@@ -570,9 +480,19 @@ theorem Connected.distLapSpectrum_eq_of_diam_le_two {G : SimpleGraph V} [Decidab
     rw [Polynomial.roots_mul (mul_ne_zero Polynomial.X_ne_zero hne), Polynomial.roots_X,
       Polynomial.roots_prod _ _ hne]
     simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton]
+  have hcpL : (G.lapMatrix ℝ).charpoly = Polynomial.X * ∏ i : Fin (Fintype.card V - 1),
+      (Polynomial.X -
+        Polynomial.C ((G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.val, by omega⟩)) := by
+    rw [(G.isHermitian_lapMatrix ℝ).charpoly_eq_prod_eigenvalues₀]
+    simp only [RCLike.ofReal_real_eq_id, id_eq]
+    rw [← (finCongr hcard).prod_comp, Fin.prod_univ_castSucc,
+      show (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ((finCongr hcard) (Fin.last _)) = 0 by
+        rw [← congrFun G.lapEigenvalues_def]
+        exact G.lapEigenvalues_eq_zero_of_add_one_eq (by simp [finCongr]; omega),
+      map_zero, sub_zero, mul_comm]; rfl
   have her : G.lapSpectrum.erase 0 = Finset.univ.val.map (fun i : Fin (Fintype.card V - 1) ↦
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.1, by omega⟩) := by
-    rw [lapSpectrum_def, hG.charpoly_lapMatrix_eq_X_mul_prod, hroots, Multiset.singleton_add,
+      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨i.val, by omega⟩) := by
+    rw [lapSpectrum_eq_roots_charpoly, hcpL, hroots, Multiset.singleton_add,
       Multiset.erase_cons_head]
   rw [distLapSpectrum_def, hG.charpoly_distLapMatrix_eq_X_mul_prod hdiam, hroots, her,
     Multiset.map_map]; rfl
@@ -591,22 +511,22 @@ private lemma eq_of_antitone_of_multiset_map_eq {n : ℕ} {f g : Fin n → ℝ} 
 
 private lemma Connected.eigenvalues₀_distLapMatrix_eq_ite {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) (hdiam : G.diam ≤ 2) (k : Fin (Fintype.card V)) :
-    (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ k = if hk : k.1 + 1 < Fintype.card V then
+    (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ k = if hk : k.val + 1 < Fintype.card V then
       2 * (Fintype.card V : ℝ) -
-        (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - k.1, by omega⟩ else 0 := by
+        (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - k.val, by omega⟩ else 0 := by
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
-  let μ : Fin (Fintype.card V) → ℝ := fun i ↦ if hi : i.1 + 1 < Fintype.card V then
+  let μ : Fin (Fintype.card V) → ℝ := fun i ↦ if hi : i.val + 1 < Fintype.card V then
     2 * (Fintype.card V : ℝ) -
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - i.1, by omega⟩ else 0
+      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - i.val, by omega⟩ else 0
   have hμ_anti : Antitone μ := fun i j hij ↦ by
-    dsimp only [μ]; by_cases hj : j.1 + 1 < Fintype.card V
-    · simp only [show i.1 + 1 < Fintype.card V by omega, hj, ↓reduceDIte]
+    dsimp only [μ]; by_cases hj : j.val + 1 < Fintype.card V
+    · simp only [show i.val + 1 < Fintype.card V by omega, hj, ↓reduceDIte]
       exact sub_le_sub_left ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_antitone
         (Fin.le_def.mpr (by dsimp; omega))) _
-    · simp only [hj, ↓reduceDIte]; by_cases hi : i.1 + 1 < Fintype.card V
+    · simp only [hj, ↓reduceDIte]; by_cases hi : i.val + 1 < Fintype.card V
       · simp only [hi, ↓reduceDIte]
         have hn_pos : (0 : ℝ) < Fintype.card V := Nat.cast_pos.mpr hpos
-        linarith [G.eigenvalues₀_lapMatrix_le_card ⟨Fintype.card V - 2 - i.1, by omega⟩]
+        linarith [G.eigenvalues₀_lapMatrix_le_card ⟨Fintype.card V - 2 - i.val, by omega⟩]
       · simp [hi]
   have hcp_μ : (∏ i : Fin (Fintype.card V), (Polynomial.X - Polynomial.C (μ i))) =
       (G.distLapMatrix ℝ).charpoly := by
@@ -619,8 +539,8 @@ private lemma Connected.eigenvalues₀_distLapMatrix_eq_ite {G : SimpleGraph V} 
     congr 1; refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
     dsimp only [μ, Fin.revPerm_apply]
     simp only [finCongr_apply, Fin.val_cast, Fin.val_castSucc,
-      show i.1 + 1 < Fintype.card V by omega, ↓reduceDIte]
-    congr 4; exact Fin.ext (by have := i.2; simp only [Fin.revPerm_apply, Fin.val_rev]; omega)
+      show i.val + 1 < Fintype.card V by omega, ↓reduceDIte]
+    congr 4; exact Fin.ext (by have := i.isLt; simp only [Fin.revPerm_apply, Fin.val_rev]; omega)
   have hmult : Multiset.map (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ Finset.univ.val =
       Multiset.map μ Finset.univ.val := by
     rw [← G.distLapSpectrum_eq_map_univ_eigenvalues₀, distLapSpectrum_def, ← hcp_μ,
@@ -646,20 +566,20 @@ theorem Connected.eigenvalues₀_distLapMatrix_last_of_diam_le_two {G : SimpleGr
 `G.diam ≤ 2` and `i.1 + 1 < |V|`, `∂_i^L = 2 * |V| - λ_{|V| - 2 - i}^L`. -/
 theorem Connected.eigenvalues₀_distLapMatrix_of_diam_le_two {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) (hdiam : G.diam ≤ 2)
-    {i : Fin (Fintype.card V)} (hi : i.1 + 1 < Fintype.card V) :
+    {i : Fin (Fintype.card V)} (hi : i.val + 1 < Fintype.card V) :
     (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ i = 2 * (Fintype.card V : ℝ) -
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - i.1, by omega⟩ := by
+      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2 - i.val, by omega⟩ := by
   rw [hG.eigenvalues₀_distLapMatrix_eq_ite hdiam]; simp [hi]
 
 /-- On a connected finite simple graph `G` with `G.diam ≤ 2`, every sorted distance Laplacian
 eigenvalue of index `i.1 + 1 < |V|` is strictly positive. -/
 theorem Connected.eigenvalues₀_distLapMatrix_pos_of_diam_le_two {G : SimpleGraph V}
     (hG : G.Connected) (hdiam : G.diam ≤ 2) {i : Fin (Fintype.card V)}
-    (hi : i.1 + 1 < Fintype.card V) : 0 < (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ i := by
+    (hi : i.val + 1 < Fintype.card V) : 0 < (G.isHermitian_distLapMatrix ℝ).eigenvalues₀ i := by
   classical
   rw [hG.eigenvalues₀_distLapMatrix_of_diam_le_two hdiam hi]
   have : (0 : ℝ) < Fintype.card V := Nat.cast_pos.mpr (by omega)
-  linarith [G.eigenvalues₀_lapMatrix_le_card ⟨Fintype.card V - 2 - i.1, by omega⟩]
+  linarith [G.eigenvalues₀_lapMatrix_le_card ⟨Fintype.card V - 2 - i.val, by omega⟩]
 
 /-- **Aouchiche–Hansen spectral integrality equivalence**: a connected finite simple graph `G` of
 diameter at most `2` is distance Laplacian integral if and only if it is Laplacian integral. -/
@@ -717,7 +637,7 @@ theorem charpoly_lapMatrix_pathGraph_three :
 theorem lapSpectrum_pathGraph_three : (pathGraph 3).lapSpectrum = {3, 1, 0} := by
   have h12 : Polynomial.X * (Polynomial.X - Polynomial.C (1 : ℝ)) ≠ 0 :=
     mul_ne_zero Polynomial.X_ne_zero (Polynomial.X_sub_C_ne_zero 1)
-  rw [lapSpectrum_def, charpoly_lapMatrix_pathGraph_three,
+  rw [lapSpectrum_eq_roots_charpoly, charpoly_lapMatrix_pathGraph_three,
     Polynomial.roots_mul (mul_ne_zero h12 (Polynomial.X_sub_C_ne_zero 3)),
     Polynomial.roots_mul h12, Polynomial.roots_X, Polynomial.roots_X_sub_C,
     Polynomial.roots_X_sub_C]
@@ -819,12 +739,13 @@ theorem distLapSpectrum_pathGraph_four_ne :
       sum_roots_charpoly_isHermitian ((pathGraph 4).isHermitian_distLapMatrix ℝ),
       trace_distLapMatrix_pathGraph_four]
   have hL_sum : (pathGraph 4).lapSpectrum.sum = 6 := by
-    rw [lapSpectrum_def, sum_roots_charpoly_isHermitian ((pathGraph 4).isHermitian_lapMatrix ℝ),
+    rw [lapSpectrum_eq_roots_charpoly,
+      sum_roots_charpoly_isHermitian ((pathGraph 4).isHermitian_lapMatrix ℝ),
       trace_lapMatrix_pathGraph_four]
   have h0_mem : (0 : ℝ) ∈ (pathGraph 4).lapSpectrum := by
-    rw [(pathGraph 4).lapSpectrum_eq_map_univ_eigenvalues₀]
+    rw [(pathGraph 4).lapSpectrum_eq_map_lapEigenvalues]
     exact Multiset.mem_map.mpr ⟨⟨3, by decide⟩, Finset.mem_def.mp (Finset.mem_univ _),
-      (connected_pathGraph_add_one 3).eigenvalues₀_lapMatrix_last⟩
+      (pathGraph 4).lapEigenvalues_eq_zero_of_add_one_eq (by decide)⟩
   have her_card : ((pathGraph 4).lapSpectrum.erase 0).card = 3 := by
     rw [Multiset.card_erase_of_mem h0_mem, card_lapSpectrum, Fintype.card_fin]; rfl
   have her_sum : ((pathGraph 4).lapSpectrum.erase 0).sum = 6 := by

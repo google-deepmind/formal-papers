@@ -327,7 +327,7 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
       linarith only [hge, hsplit, hcs, hcomp, hG0]
     have hbuild : ∀ m ≤ k + 1, ∃ q : ℕ → Euc d, (∀ j < m, ∃ i ∈ G, x i = q j) ∧
         (∀ j, 0 < j → j < m → ∀ v ∈ Submodule.span ℝ
-          (Set.range fun i : Fin (j - 1) ↦ q (i.1 + 1) - q 0),
+          (Set.range fun i : Fin (j - 1) ↦ q (i.val + 1) - q 0),
           γ * s ≤ ‖(q j - q 0) - v‖) := by
       intro m hm; induction m with
       | zero => exact ⟨fun _ ↦ 0, fun _ h ↦ by omega, fun _ _ h ↦ by omega⟩
@@ -338,7 +338,7 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
             exists_orthonormal_frame (d := d) (m := d - (k - 1)) (Nat.sub_le _ _)
           obtain ⟨i₀, hi₀, _⟩ := hstep z u₀ hu₀
           exact ⟨fun _ ↦ x i₀, fun _ _ ↦ ⟨i₀, hi₀, rfl⟩, fun _ _ _ ↦ by omega⟩
-        · let vecs : Fin (m - 1) → Euc d := fun i ↦ q (i.1 + 1) - q 0
+        · let vecs : Fin (m - 1) → Euc d := fun i ↦ q (i.val + 1) - q 0
           let W : Submodule ℝ (Euc d) := Submodule.span ℝ (Set.range vecs)
           have hW_le : Module.finrank ℝ W ≤ k - 1 := by
             have h1 : Module.finrank ℝ W ≤ (Set.range vecs).toFinset.card :=
@@ -352,7 +352,7 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
           have hdim : Module.finrank ℝ W + Module.finrank ℝ Wᗮ = d := by
             simpa only [finrank_euclideanSpace_fin] using Submodule.finrank_add_finrank_orthogonal W
           let b := stdOrthonormalBasis ℝ Wᗮ
-          let u : Fin (d - (k - 1)) → Euc d := fun a ↦ (b ⟨a.1, by omega⟩ : Euc d)
+          let u : Fin (d - (k - 1)) → Euc d := fun a ↦ (b ⟨a.val, by omega⟩ : Euc d)
           have hu : Orthonormal ℝ u := ⟨fun _ ↦ b.orthonormal.1 _, fun _ _ hne ↦
             b.orthonormal.2 fun h ↦
               hne (Fin.ext (congrArg (Fin.val (n := Module.finrank ℝ Wᗮ)) h))⟩
@@ -364,11 +364,11 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
             · simp only [h, ↓reduceIte]; exact hqG j (by omega)
           · have h0ne : (0 : ℕ) ≠ m := hm_pos.ne
             have hspan : ∀ r ≤ m, (Set.range fun i : Fin (r - 1) ↦
-                (if i.1 + 1 = m then x i_new else q (i.1 + 1)) -
+                (if i.val + 1 = m then x i_new else q (i.val + 1)) -
                   if 0 = m then x i_new else q 0) =
-                Set.range (fun i : Fin (r - 1) ↦ q (i.1 + 1) - q 0) := fun r hr' ↦ by
+                Set.range (fun i : Fin (r - 1) ↦ q (i.val + 1) - q 0) := fun r hr' ↦ by
               ext w; simp only [Set.mem_range]; constructor <;>
-                (rintro ⟨i, rfl⟩; exact ⟨i, by simp [show i.1 + 1 ≠ m by omega, h0ne]⟩)
+                (rintro ⟨i, rfl⟩; exact ⟨i, by simp [show i.val + 1 ≠ m by omega, h0ne]⟩)
             rw [hspan j (by omega)] at hv; simp only [h0ne, ↓reduceIte]
             by_cases h : j = m
             · subst h; simp only [↓reduceIte]
@@ -376,7 +376,8 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
                 rw [normalProjCLM_apply]; refine Finset.sum_eq_zero fun a _ ↦ ?_
                 have h0 : ⟪u a, v⟫_ℝ = 0 := by
                   rw [real_inner_comm]
-                  exact (Submodule.mem_orthogonal W (u a)).mp (b ⟨a.1, by omega⟩).2 v hv
+                  exact (Submodule.mem_orthogonal W (u a)).mp
+                    (b ⟨a.val, by omega⟩).property v hv
                 rw [h0, zero_smul]
               have heq : normalProjCLM u ((x i_new - q 0) - v) =
                   normalProjCLM u (x i_new - q 0) := by
@@ -388,23 +389,23 @@ private lemma plane_tilt_of_not_degenerateBall {d k n : ℕ} (hk1 : 1 ≤ k) (hk
     obtain ⟨q, hqG, hqsep⟩ := hbuild (k + 1) le_rfl
     have hq_ball : ∀ j < k + 1, q j ∈ ball z s := fun j hj ↦ by
       obtain ⟨i, hi, hxi⟩ := hqG j hj; rw [← hxi]; exact (Finset.mem_filter.mp hi).2.1
-    obtain ⟨hang, haff⟩ := plane_tilt_of_separated_points (q := fun j : Fin (k + 1) ↦ q j.1)
+    obtain ⟨hang, haff⟩ := plane_tilt_of_separated_points (q := fun j : Fin (k + 1) ↦ q j.val)
       hkd hγ hs hη_pos.le
       (fun j ↦ by
         simp only [Fin.val_succ, Fin.val_zero]
-        have h1 : ‖q (j.1 + 1) - z‖ < s := by
-          simpa only [mem_ball, dist_eq_norm] using hq_ball (j.1 + 1) (by omega)
+        have h1 : ‖q (j.val + 1) - z‖ < s := by
+          simpa only [mem_ball, dist_eq_norm] using hq_ball (j.val + 1) (by omega)
         have h0 : ‖z - q 0‖ < s := by
           rw [norm_sub_rev]
           simpa only [mem_ball, dist_eq_norm] using hq_ball 0 (Nat.zero_lt_succ k)
-        linarith only [norm_sub_le_norm_sub_add_norm_sub (q (j.1 + 1)) z (q 0), h1, h0])
+        linarith only [norm_sub_le_norm_sub_add_norm_sub (q (j.val + 1)) z (q 0), h1, h0])
       (fun j v hv ↦ by
         simp only [Fin.val_succ, Fin.val_zero] at hv ⊢
-        exact hqsep (j.1 + 1) (Nat.succ_pos j.1) (by omega) v hv) hw₁ hw₂
+        exact hqsep (j.val + 1) (Nat.succ_pos j.val) (by omega) v hv) hw₁ hw₂
       (fun j ↦ by
-        obtain ⟨i, hi, hxi⟩ := hqG j.1 j.2; rw [← hxi]; exact (Finset.mem_filter.mp hi).2.2.1)
+        obtain ⟨i, hi, hxi⟩ := hqG j.val j.isLt; rw [← hxi]; exact (Finset.mem_filter.mp hi).2.2.1)
       (fun j ↦ by
-        obtain ⟨i, hi, hxi⟩ := hqG j.1 j.2; rw [← hxi]; exact (Finset.mem_filter.mp hi).2.2.2)
+        obtain ⟨i, hi, hxi⟩ := hqG j.val j.isLt; rw [← hxi]; exact (Finset.mem_filter.mp hi).2.2.2)
     refine ⟨hang, fun y ↦ (haff y).trans ?_⟩; simp only [Fin.val_zero]
     have hq0 : ‖z - q 0‖ < s := by
       rw [norm_sub_rev]; simpa only [mem_ball, dist_eq_norm] using hq_ball 0 (Nat.zero_lt_succ k)

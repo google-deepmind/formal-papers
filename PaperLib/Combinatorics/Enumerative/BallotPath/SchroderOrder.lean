@@ -60,6 +60,8 @@ standard Lean axioms.
   `ISBN 9780521560696`, `doi:10.1017/cbo9780511609589`.
 - Richard P. Stanley, *Catalan Numbers*, Cambridge University Press, 2015, `ISBN 9781107075092`,
   `doi:10.1017/cbo9781139871495`.
+* Jovan Mikić, *On a New Congruence in the Catalan Triangle*, arXiv:2503.05013 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

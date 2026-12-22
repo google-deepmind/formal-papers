@@ -21,14 +21,14 @@ $\mathbb{Z}$-indexed gradings, and the signed suspension linear equivalences on 
    and `iSupIndep` preservation (`TauCeti.Graded.iSup_extendByZero`,
    `TauCeti.Graded.iSupIndep_extendByZero_iff`), homogeneous component formulas on `extendByZero`,
    and exact linear and multilinear `IsHomogeneous` characterizations across nonnegative and
-   arbitrary signed degrees (`TauCeti.LinearMap.isHomogeneous_extendByZero_iff`,
-   `TauCeti.LinearMap.isHomogeneous_extendByZero_neg_one_iff`,
-   `TauCeti.MultilinearMap.isHomogeneous_extendByZero_natCast_iff`).
+   arbitrary signed degrees (`LinearMap.isHomogeneous_extendByZero_iff`,
+   `LinearMap.isHomogeneous_extendByZero_neg_one_iff`,
+   `MultilinearMap.isHomogeneous_extendByZero_natCast_iff`).
 3. **Koszul sign identities and signed suspension linear equivalences**: zero, involution,
    negation, and disjoint-union multiplicativity identities for `MultilinearMap.koszulSign`,
    degree-zero collapse of `MultilinearMap.signedOneSlot`, the involutive linear automorphism
    `MultilinearMap.suspendLinearEquiv`, the shifted-to-unshifted homogeneous submodule equivalence
-   `TauCeti.MultilinearMap.suspendHomogeneousSubmoduleEquiv`, and non-degenerate witnesses over
+   `MultilinearMap.suspendHomogeneousSubmoduleEquiv`, and non-degenerate witnesses over
    $\mathbb{Z}$ and $\mathbb{Z} \times \mathbb{Z}$.
 
 ## Main declarations
@@ -42,11 +42,11 @@ $\mathbb{Z}$-indexed gradings, and the signed suspension linear equivalences on 
     `TauCeti.Graded.isInternal_shift_iff`, `TauCeti.Graded.decompositionShift`,
   `TauCeti.Graded.coe_decompose_shift`, `TauCeti.Graded.isHomogeneous_submodule_shift_iff`:
   internal direct-sum decompositions and homogeneous subobjects under degree shifts.
-* `TauCeti.LinearMap.homogeneousSubmodule_shift_source`,
-  `TauCeti.LinearMap.homogeneousSubmodule_shift`,
-  `TauCeti.LinearMap.homogeneousSubmodule_shift_source_target`,
-  `TauCeti.MultilinearMap.homogeneousSubmodule_shift`,
-  `TauCeti.MultilinearMap.homogeneousSubmodule_shift_const`: degree translation of homogeneous
+* `LinearMap.homogeneousSubmodule_shift_source`,
+  `LinearMap.homogeneousSubmodule_shift`,
+  `LinearMap.homogeneousSubmodule_shift_source_target`,
+  `MultilinearMap.homogeneousSubmodule_shift`,
+  `MultilinearMap.homogeneousSubmodule_shift_const`: degree translation of homogeneous
   linear and multilinear map submodules.
 * `TauCeti.Graded.extendByZero_of_nonneg`, `TauCeti.Graded.extendByZero_bot`,
   `TauCeti.Graded.extendByZero_mono`, `TauCeti.Graded.iSup_extendByZero`,
@@ -55,25 +55,30 @@ $\mathbb{Z}$-indexed gradings, and the signed suspension linear equivalences on 
   `TauCeti.Graded.coe_decompose_extendByZero_of_neg`,
   `TauCeti.Graded.isHomogeneous_submodule_extendByZero_iff`: lattice and decomposition API for
   `TauCeti.Graded.extendByZero`.
-* `TauCeti.LinearMap.isHomogeneous_extendByZero_iff`,
-  `TauCeti.LinearMap.isHomogeneous_extendByZero_natCast_iff`,
-  `TauCeti.LinearMap.homogeneousSubmodule_extendByZero_natCast`,
-  `TauCeti.LinearMap.isHomogeneous_extendByZero_neg_one_iff`,
-  `TauCeti.MultilinearMap.isHomogeneous_extendByZero_natCast_iff`,
-  `TauCeti.MultilinearMap.homogeneousSubmodule_extendByZero_natCast`: signed and nonnegative
+* `LinearMap.isHomogeneous_extendByZero_iff`,
+  `LinearMap.isHomogeneous_extendByZero_natCast_iff`,
+  `LinearMap.homogeneousSubmodule_extendByZero_natCast`,
+  `LinearMap.isHomogeneous_extendByZero_neg_one_iff`,
+  `MultilinearMap.isHomogeneous_extendByZero_natCast_iff`,
+  `MultilinearMap.homogeneousSubmodule_extendByZero_natCast`: signed and nonnegative
   homogeneity bridges on `TauCeti.Graded.extendByZero`.
 * `MultilinearMap.koszulSign_zero_left`, `MultilinearMap.koszulSign_zero_right`,
   `MultilinearMap.koszulSign_mul_self`, `MultilinearMap.koszulSign_neg_left`,
   `MultilinearMap.koszulSign_sum_elim`, `MultilinearMap.signedOneSlot_zero_degree`: algebraic
   calculus of `MultilinearMap.koszulSign` and `MultilinearMap.signedOneSlot`.
 * `MultilinearMap.suspendLinearEquiv`,
-  `TauCeti.MultilinearMap.suspendHomogeneousSubmoduleEquiv`: bundled linear equivalences for signed
+  `MultilinearMap.suspendHomogeneousSubmoduleEquiv`: bundled linear equivalences for signed
   suspension of multilinear operations.
 * `MultilinearMap.exists_koszulSign_eq_neg_one_int`,
   `MultilinearMap.exists_koszulSign_eq_one_of_ne_zero_int`,
-  `TauCeti.LinearMap.exists_isHomogeneous_extendByZero_neg_one_prod_int`,
-  `TauCeti.LinearMap.exists_not_isHomogeneous_extendByZero_neg_one_prod_int`: non-degenerate
+  `LinearMap.exists_isHomogeneous_extendByZero_neg_one_prod_int`,
+  `LinearMap.exists_not_isHomogeneous_extendByZero_neg_one_prod_int`: non-degenerate
   witnesses over $\mathbb{Z}$ and $\mathbb{Z} \times \mathbb{Z}$.
+
+## References
+
+* R. García-Delgado, *Homogeneous quadratic Lie super algebras*, arXiv:2411.08830 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,6 +219,8 @@ theorem shift_piece_eq_graded_shift {R : Type uR} {M : Type uM} {ι : Type}
 
 end InternalGrading
 
+end TauCeti
+
 namespace LinearMap
 
 section ShiftHomogeneousSubmodule
@@ -226,7 +233,7 @@ variable {R : Type uR} {S : Type*} {ι : Type uι} {M : Type uM} {N : Type uN} {
 degree `q` to homogeneity of degree `q + d - c`. -/
 theorem isHomogeneous_shift_source_target_iff {f : M →ₗ[R] N} {𝒜 : ι → σM} {ℬ : ι → σN}
     {q c d : ι} :
-    IsHomogeneous f (Graded.shift 𝒜 c) (Graded.shift ℬ d) q ↔
+    IsHomogeneous f (TauCeti.Graded.shift 𝒜 c) (TauCeti.Graded.shift ℬ d) q ↔
       IsHomogeneous f 𝒜 ℬ (q + d - c) := by
   rw [isHomogeneous_shift_target_iff, isHomogeneous_shift_source_iff]
 
@@ -237,7 +244,7 @@ variable [Semiring S] [Module S N] [SMulCommClass R S N] [AddSubmonoidClass σN 
 degree `q - c`. -/
 @[simp]
 theorem homogeneousSubmodule_shift_source (𝒜 : ι → σM) (ℬ : ι → σN) (q c : ι) :
-    homogeneousSubmodule (R := R) (S := S) (Graded.shift 𝒜 c) ℬ q =
+    homogeneousSubmodule (R := R) (S := S) (TauCeti.Graded.shift 𝒜 c) ℬ q =
       homogeneousSubmodule 𝒜 ℬ (q - c) := by
   ext f
   simp only [mem_homogeneousSubmodule, isHomogeneous_shift_source_iff]
@@ -245,14 +252,16 @@ theorem homogeneousSubmodule_shift_source (𝒜 : ι → σM) (ℬ : ι → σN)
 /-- Shifting both source and target gradings by the same amount `c` preserves the submodule of
 degree-`q` homogeneous linear maps. -/
 theorem homogeneousSubmodule_shift (𝒜 : ι → σM) (ℬ : ι → σN) (q c : ι) :
-    homogeneousSubmodule (R := R) (S := S) (Graded.shift 𝒜 c) (Graded.shift ℬ c) q =
+    homogeneousSubmodule (R := R) (S := S)
+        (TauCeti.Graded.shift 𝒜 c) (TauCeti.Graded.shift ℬ c) q =
       homogeneousSubmodule 𝒜 ℬ q := by
   rw [homogeneousSubmodule_shift_target, homogeneousSubmodule_shift_source, add_sub_cancel_right]
 
 /-- Shifting the source grading by `c` and the target grading by `d` translates the degree-`q`
 homogeneous map submodule to degree `q + d - c`. -/
 theorem homogeneousSubmodule_shift_source_target (𝒜 : ι → σM) (ℬ : ι → σN) (q c d : ι) :
-    homogeneousSubmodule (R := R) (S := S) (Graded.shift 𝒜 c) (Graded.shift ℬ d) q =
+    homogeneousSubmodule (R := R) (S := S)
+        (TauCeti.Graded.shift 𝒜 c) (TauCeti.Graded.shift ℬ d) q =
       homogeneousSubmodule 𝒜 ℬ (q + d - c) := by
   rw [homogeneousSubmodule_shift_target, homogeneousSubmodule_shift_source]
 
@@ -276,8 +285,8 @@ variable {R : Type uR} {S : Type*} {ι : Type uι} {κ : Type uκ}
 homogeneous multilinear map submodule to degree `q + r - ∑ i, c i`. -/
 theorem homogeneousSubmodule_shift (𝒜 : (i : κ) → ι → σM i) (ℬ : ι → σN) (q r : ι)
     (c : κ → ι) :
-    homogeneousSubmodule (R := R) (S := S) (fun i ↦ Graded.shift (𝒜 i) (c i))
-        (Graded.shift ℬ r) q =
+    homogeneousSubmodule (R := R) (S := S) (fun i ↦ TauCeti.Graded.shift (𝒜 i) (c i))
+        (TauCeti.Graded.shift ℬ r) q =
       homogeneousSubmodule 𝒜 ℬ (q + r - ∑ i, c i) := by
   ext f
   simp only [mem_homogeneousSubmodule, isHomogeneous_shift_iff]
@@ -285,8 +294,8 @@ theorem homogeneousSubmodule_shift (𝒜 : (i : κ) → ι → σM i) (ℬ : ι 
 /-- Shifting every input grading and the target grading by `c` translates the degree-`q`
 homogeneous multilinear map submodule to degree `q + c - Fintype.card κ • c`. -/
 theorem homogeneousSubmodule_shift_const (𝒜 : (i : κ) → ι → σM i) (ℬ : ι → σN) (q c : ι) :
-    homogeneousSubmodule (R := R) (S := S) (fun i ↦ Graded.shift (𝒜 i) c)
-        (Graded.shift ℬ c) q =
+    homogeneousSubmodule (R := R) (S := S) (fun i ↦ TauCeti.Graded.shift (𝒜 i) c)
+        (TauCeti.Graded.shift ℬ c) q =
       homogeneousSubmodule 𝒜 ℬ (q + c - Fintype.card κ • c) := by
   rw [homogeneousSubmodule_shift]
   simp only [Finset.sum_const, Finset.card_univ]
@@ -295,7 +304,7 @@ end ShiftHomogeneousSubmodule
 
 end MultilinearMap
 
-namespace Graded
+namespace TauCeti.Graded
 
 section ExtendByZeroLattice
 
@@ -424,7 +433,7 @@ theorem isHomogeneous_submodule_extendByZero_iff {P : Type*} [SetLike P M] [Zero
 
 end ExtendByZeroDecomposition
 
-end Graded
+end TauCeti.Graded
 
 namespace LinearMap
 
@@ -439,25 +448,25 @@ gradings at an arbitrary signed integer degree `d : ℤ`: `f` annihilates every 
 -/
 theorem isHomogeneous_extendByZero_iff {f : M →ₗ[R] N} {𝒜 : ℕ → Submodule R M}
     {ℬ : ℕ → Submodule R N} {d : ℤ} :
-    IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero ℬ) d ↔
+    IsHomogeneous f (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero ℬ) d ↔
       (∀ n : ℕ, (n : ℤ) + d < 0 → ∀ x ∈ 𝒜 n, f x = 0) ∧
         (∀ n : ℕ, 0 ≤ (n : ℤ) + d → ∀ x ∈ 𝒜 n, f x ∈ ℬ ((n : ℤ) + d).toNat) := by
   rw [isHomogeneous_def]
   refine ⟨fun hf ↦ ⟨fun n hneg x hx ↦ ?_, fun n hnonneg x hx ↦ ?_⟩, fun ⟨hneg, hnonneg⟩ p x hx ↦ ?_⟩
-  · have hfx := hf (n : ℤ) x (by rwa [Graded.extendByZero_natCast])
-    rwa [Graded.extendByZero_of_neg ℬ hneg, Submodule.mem_bot] at hfx
-  · have hfx := hf (n : ℤ) x (by rwa [Graded.extendByZero_natCast])
-    rwa [Graded.extendByZero_of_nonneg ℬ hnonneg] at hfx
+  · have hfx := hf (n : ℤ) x (by rwa [TauCeti.Graded.extendByZero_natCast])
+    rwa [TauCeti.Graded.extendByZero_of_neg ℬ hneg, Submodule.mem_bot] at hfx
+  · have hfx := hf (n : ℤ) x (by rwa [TauCeti.Graded.extendByZero_natCast])
+    rwa [TauCeti.Graded.extendByZero_of_nonneg ℬ hnonneg] at hfx
   · rcases lt_or_ge p 0 with hp | hp
-    · rw [Graded.extendByZero_of_neg 𝒜 hp, Submodule.mem_bot] at hx
+    · rw [TauCeti.Graded.extendByZero_of_neg 𝒜 hp, Submodule.mem_bot] at hx
       rw [hx, map_zero]
       exact Submodule.zero_mem _
     · lift p to ℕ using hp
-      rw [Graded.extendByZero_natCast] at hx
+      rw [TauCeti.Graded.extendByZero_natCast] at hx
       rcases lt_or_ge ((p : ℤ) + d) 0 with hpd | hpd
       · rw [hneg p hpd x hx]
         exact Submodule.zero_mem _
-      · rw [Graded.extendByZero_of_nonneg ℬ hpd]
+      · rw [TauCeti.Graded.extendByZero_of_nonneg ℬ hpd]
         exact hnonneg p hpd x hx
 
 /-- For a nonnegative degree `q : ℕ`, homogeneity of degree `(q : ℤ)` between `extendByZero`
@@ -465,7 +474,7 @@ gradings is equivalent to homogeneity of degree `q` between the original `ℕ`-g
 @[simp]
 theorem isHomogeneous_extendByZero_natCast_iff {f : M →ₗ[R] N} {𝒜 : ℕ → Submodule R M}
     {ℬ : ℕ → Submodule R N} {q : ℕ} :
-    IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero ℬ) (q : ℤ) ↔
+    IsHomogeneous f (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero ℬ) (q : ℤ) ↔
       IsHomogeneous f 𝒜 ℬ q := by
   rw [isHomogeneous_extendByZero_iff, isHomogeneous_def]
   refine ⟨fun ⟨_, hnonneg⟩ n x hx ↦ ?_, fun hf ↦ ⟨fun n hlt ↦ absurd hlt (by omega), ?_⟩⟩
@@ -483,8 +492,8 @@ between `extendByZero` gradings equals the submodule of degree-`q` homogeneous l
 theorem homogeneousSubmodule_extendByZero_natCast {S : Type*} [Semiring S] [Module S N]
     [SMulCommClass R S N] [SMulMemClass (Submodule R N) S N]
     (𝒜 : ℕ → Submodule R M) (ℬ : ℕ → Submodule R N) (q : ℕ) :
-    homogeneousSubmodule (R := R) (S := S) (Graded.extendByZero 𝒜) (Graded.extendByZero ℬ)
-        (q : ℤ) =
+    homogeneousSubmodule (R := R) (S := S)
+        (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero ℬ) (q : ℤ) =
       homogeneousSubmodule 𝒜 ℬ q := by
   ext f
   simp only [mem_homogeneousSubmodule, isHomogeneous_extendByZero_natCast_iff]
@@ -494,7 +503,7 @@ differential on an `ℕ`-graded module) if and only if it vanishes on degree `0`
 into `ℬ n` for every `n : ℕ`. -/
 theorem isHomogeneous_extendByZero_neg_one_iff {f : M →ₗ[R] N} {𝒜 : ℕ → Submodule R M}
     {ℬ : ℕ → Submodule R N} :
-    IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero ℬ) (-1) ↔
+    IsHomogeneous f (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero ℬ) (-1) ↔
       (∀ x ∈ 𝒜 0, f x = 0) ∧ (∀ n : ℕ, ∀ x ∈ 𝒜 (n + 1), f x ∈ ℬ n) := by
   rw [isHomogeneous_extendByZero_iff]
   refine ⟨fun ⟨hneg, hnonneg⟩ ↦ ⟨hneg 0 (by omega), fun n x hx ↦ ?_⟩,
@@ -530,19 +539,20 @@ between `extendByZero` gradings is equivalent to homogeneity of degree `q` betwe
 @[simp]
 theorem isHomogeneous_extendByZero_natCast_iff {f : MultilinearMap (RingHom.id R) M N}
     {𝒜 : ∀ i : κ, ℕ → Submodule R (M i)} {ℬ : ℕ → Submodule R N} {q : ℕ} :
-    IsHomogeneous f (fun i ↦ Graded.extendByZero (𝒜 i)) (Graded.extendByZero ℬ) (q : ℤ) ↔
+    IsHomogeneous f (fun i ↦ TauCeti.Graded.extendByZero (𝒜 i))
+        (TauCeti.Graded.extendByZero ℬ) (q : ℤ) ↔
       IsHomogeneous f 𝒜 ℬ q := by
   rw [isHomogeneous_def, isHomogeneous_def]
   refine ⟨fun hf d x hx ↦ ?_, fun hf d x hx ↦ ?_⟩
   · have hfx := hf (fun i ↦ (d i : ℤ)) x fun i ↦ by
-      rw [Graded.extendByZero_natCast]
+      rw [TauCeti.Graded.extendByZero_natCast]
       exact hx i
-    rwa [← Nat.cast_sum, ← Nat.cast_add, Graded.extendByZero_natCast] at hfx
+    rwa [← Nat.cast_sum, ← Nat.cast_add, TauCeti.Graded.extendByZero_natCast] at hfx
   · classical
     by_cases hneg : ∃ i, d i < 0
     · obtain ⟨i, hi⟩ := hneg
       have hxi := hx i
-      rw [Graded.extendByZero_of_neg (𝒜 i) hi, Submodule.mem_bot] at hxi
+      rw [TauCeti.Graded.extendByZero_of_neg (𝒜 i) hi, Submodule.mem_bot] at hxi
       rw [f.map_coord_zero i hxi]
       exact Submodule.zero_mem _
     · have hnonneg : ∀ i, 0 ≤ d i := fun i ↦ not_lt.mp (not_exists.mp hneg i)
@@ -550,11 +560,11 @@ theorem isHomogeneous_extendByZero_natCast_iff {f : MultilinearMap (RingHom.id R
       have he : ∀ i, (e i : ℤ) = d i := fun i ↦ Int.toNat_of_nonneg (hnonneg i)
       have hxe : ∀ i, x i ∈ 𝒜 i (e i) := fun i ↦ by
         have hxi := hx i
-        rwa [Graded.extendByZero_of_nonneg (𝒜 i) (hnonneg i)] at hxi
+        rwa [TauCeti.Graded.extendByZero_of_nonneg (𝒜 i) (hnonneg i)] at hxi
       have hsum : (((∑ i, e i) + q : ℕ) : ℤ) = (∑ i, d i) + (q : ℤ) := by
         rw [Nat.cast_add, Nat.cast_sum]
         exact congrArg (· + (q : ℤ)) (Finset.sum_congr rfl fun i _ ↦ he i)
-      rw [← hsum, Graded.extendByZero_natCast]
+      rw [← hsum, TauCeti.Graded.extendByZero_natCast]
       exact hf e x hxe
 
 /-- For a nonnegative degree `q : ℕ`, the submodule of degree-`(q : ℤ)` homogeneous multilinear
@@ -564,19 +574,13 @@ maps. -/
 theorem homogeneousSubmodule_extendByZero_natCast {S : Type*} [Semiring S] [Module S N]
     [SMulCommClass R S N] [SMulMemClass (Submodule R N) S N]
     (𝒜 : ∀ i : κ, ℕ → Submodule R (M i)) (ℬ : ℕ → Submodule R N) (q : ℕ) :
-    homogeneousSubmodule (R := R) (S := S) (fun i ↦ Graded.extendByZero (𝒜 i))
-        (Graded.extendByZero ℬ) (q : ℤ) =
+    homogeneousSubmodule (R := R) (S := S) (fun i ↦ TauCeti.Graded.extendByZero (𝒜 i))
+        (TauCeti.Graded.extendByZero ℬ) (q : ℤ) =
       homogeneousSubmodule 𝒜 ℬ q := by
   ext f
   simp only [mem_homogeneousSubmodule, isHomogeneous_extendByZero_natCast_iff]
 
 end ExtendByZeroHomogeneous
-
-end MultilinearMap
-
-end TauCeti
-
-namespace MultilinearMap
 
 section KoszulSignCalculus
 
@@ -674,10 +678,6 @@ theorem suspendLinearEquiv_symm {k : ℕ} {M : Fin k → Type uM} {N : Type uN}
 
 end SuspendLinearEquiv
 
-end MultilinearMap
-
-namespace TauCeti.MultilinearMap
-
 section SuspendHomogeneousSubmoduleEquiv
 
 variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommMonoid M] [Module R M]
@@ -686,54 +686,54 @@ variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommMonoid M] [Module R M]
 /-- Signed suspension `MultilinearMap.suspend d` restricts to an `R`-linear equivalence between the
 submodule of arity-`k` operations homogeneous of degree `2 - (k : ℤ)` on `(M, 𝒜)` and the
 submodule of arity-`k` operations homogeneous of degree `1` on the suspended grading
-`(M, Graded.shift 𝒜 1)`. -/
+`(M, TauCeti.Graded.shift 𝒜 1)`. -/
 def suspendHomogeneousSubmoduleEquiv (k : ℕ) (𝒜 : ℤ → σ) (d : ℕ → ℤ) :
     homogeneousSubmodule (R := R) (S := R) (fun _ : Fin k ↦ 𝒜) 𝒜 (2 - (k : ℤ)) ≃ₗ[R]
       homogeneousSubmodule (R := R) (S := R)
-        (fun _ : Fin k ↦ Graded.shift 𝒜 1) (Graded.shift 𝒜 1) 1 where
-  toFun f := ⟨_root_.MultilinearMap.suspend d f.1,
-    mem_homogeneousSubmodule.mpr (mem_homogeneousSubmodule.mp f.2).suspend⟩
-  map_add' f g := Subtype.ext ((_root_.MultilinearMap.suspendLinearEquiv d).map_add f.1 g.1)
-  map_smul' r f := Subtype.ext ((_root_.MultilinearMap.suspendLinearEquiv d).map_smul r f.1)
-  invFun g := ⟨_root_.MultilinearMap.suspend d g.1,
+        (fun _ : Fin k ↦ TauCeti.Graded.shift 𝒜 1) (TauCeti.Graded.shift 𝒜 1) 1 where
+  toFun f := ⟨suspend d f.val,
+    mem_homogeneousSubmodule.mpr (mem_homogeneousSubmodule.mp f.property).suspend⟩
+  map_add' f g := Subtype.ext ((suspendLinearEquiv d).map_add f.val g.val)
+  map_smul' r f := Subtype.ext ((suspendLinearEquiv d).map_smul r f.val)
+  invFun g := ⟨suspend d g.val,
     mem_homogeneousSubmodule.mpr ((isHomogeneous_suspend_iff (d := d)).mp (by
-      simpa only [_root_.MultilinearMap.suspend_suspend] using mem_homogeneousSubmodule.mp g.2))⟩
-  left_inv f := Subtype.ext (_root_.MultilinearMap.suspend_suspend d f.1)
-  right_inv g := Subtype.ext (_root_.MultilinearMap.suspend_suspend d g.1)
+      simpa only [suspend_suspend] using mem_homogeneousSubmodule.mp g.property))⟩
+  left_inv f := Subtype.ext (suspend_suspend d f.val)
+  right_inv g := Subtype.ext (suspend_suspend d g.val)
 
-/-- Definitional formula for `TauCeti.MultilinearMap.suspendHomogeneousSubmoduleEquiv` on subtype
+/-- Definitional formula for `MultilinearMap.suspendHomogeneousSubmoduleEquiv` on subtype
 values. -/
 theorem suspendHomogeneousSubmoduleEquiv_def (k : ℕ) (𝒜 : ℤ → σ) (d : ℕ → ℤ)
     (f : homogeneousSubmodule (R := R) (S := R) (fun _ : Fin k ↦ 𝒜) 𝒜 (2 - (k : ℤ))) :
     suspendHomogeneousSubmoduleEquiv k 𝒜 d f =
-      ⟨_root_.MultilinearMap.suspend d f.1,
-        mem_homogeneousSubmodule.mpr (mem_homogeneousSubmodule.mp f.2).suspend⟩ :=
+      ⟨suspend d f.val,
+        mem_homogeneousSubmodule.mpr (mem_homogeneousSubmodule.mp f.property).suspend⟩ :=
   (rfl)
 
 /-- Evaluating `suspendHomogeneousSubmoduleEquiv k 𝒜 d` on `f` coerces to `MultilinearMap.suspend d`
-applied to `f.1`. -/
+applied to `f.val`. -/
 @[simp, grind =]
 theorem coe_suspendHomogeneousSubmoduleEquiv_apply (k : ℕ) (𝒜 : ℤ → σ) (d : ℕ → ℤ)
     (f : homogeneousSubmodule (R := R) (S := R) (fun _ : Fin k ↦ 𝒜) 𝒜 (2 - (k : ℤ))) :
     (suspendHomogeneousSubmoduleEquiv k 𝒜 d f : MultilinearMap (RingHom.id R)
       (fun _ : Fin k ↦ M) M) =
-      _root_.MultilinearMap.suspend d f.1 :=
+      suspend d f.val :=
   (rfl)
 
 /-- Evaluating `(suspendHomogeneousSubmoduleEquiv k 𝒜 d).symm` on `g` coerces to
-`MultilinearMap.suspend d` applied to `g.1`. -/
+`MultilinearMap.suspend d` applied to `g.val`. -/
 @[simp, grind =]
 theorem coe_suspendHomogeneousSubmoduleEquiv_symm_apply (k : ℕ) (𝒜 : ℤ → σ) (d : ℕ → ℤ)
     (g : homogeneousSubmodule (R := R) (S := R)
-      (fun _ : Fin k ↦ Graded.shift 𝒜 1) (Graded.shift 𝒜 1) 1) :
+      (fun _ : Fin k ↦ TauCeti.Graded.shift 𝒜 1) (TauCeti.Graded.shift 𝒜 1) 1) :
     ((suspendHomogeneousSubmoduleEquiv k 𝒜 d).symm g : MultilinearMap (RingHom.id R)
       (fun _ : Fin k ↦ M) M) =
-      _root_.MultilinearMap.suspend d g.1 :=
+      suspend d g.val :=
   (rfl)
 
 end SuspendHomogeneousSubmoduleEquiv
 
-end TauCeti.MultilinearMap
+end MultilinearMap
 
 section Witnesses
 
@@ -761,7 +761,7 @@ theorem exists_koszulSign_eq_one_of_ne_zero_int :
 
 end MultilinearMap
 
-namespace TauCeti.LinearMap
+namespace LinearMap
 
 private def twoStepNatGradingIntProd : ℕ → Submodule ℤ (ℤ × ℤ)
   | 0 => LinearMap.range (LinearMap.inl ℤ ℤ ℤ)
@@ -772,7 +772,8 @@ private def twoStepNatGradingIntProd : ℕ → Submodule ℤ (ℤ × ℤ)
 nonzero `ℤ`-linear map that is homogeneous of signed degree `-1` with respect to `extendByZero`. -/
 theorem exists_isHomogeneous_extendByZero_neg_one_prod_int :
     ∃ (𝒜 : ℕ → Submodule ℤ (ℤ × ℤ)) (f : (ℤ × ℤ) →ₗ[ℤ] (ℤ × ℤ)),
-      f ≠ 0 ∧ IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero 𝒜) (-1) := by
+      f ≠ 0 ∧
+        IsHomogeneous f (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero 𝒜) (-1) := by
   refine ⟨twoStepNatGradingIntProd,
     (LinearMap.inl ℤ ℤ ℤ).comp (LinearMap.snd ℤ ℤ ℤ), ?_, ?_⟩
   · intro hzero
@@ -796,9 +797,10 @@ theorem exists_isHomogeneous_extendByZero_neg_one_prod_int :
 under `extendByZero` but not homogeneous of signed degree `-1`. -/
 theorem exists_not_isHomogeneous_extendByZero_neg_one_prod_int :
     ∃ (𝒜 : ℕ → Submodule ℤ (ℤ × ℤ)) (f : (ℤ × ℤ) →ₗ[ℤ] (ℤ × ℤ)),
-      IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero 𝒜) (0 : ℕ) ∧
-        ¬ IsHomogeneous f (Graded.extendByZero 𝒜) (Graded.extendByZero 𝒜) (-1) := by
-  refine ⟨twoStepNatGradingIntProd, _root_.LinearMap.id, ?_, ?_⟩
+      IsHomogeneous f (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero 𝒜) (0 : ℕ) ∧
+        ¬ IsHomogeneous f
+            (TauCeti.Graded.extendByZero 𝒜) (TauCeti.Graded.extendByZero 𝒜) (-1) := by
+  refine ⟨twoStepNatGradingIntProd, LinearMap.id, ?_, ?_⟩
   · rw [isHomogeneous_extendByZero_natCast_iff]
     exact isHomogeneous_id twoStepNatGradingIntProd
   · rw [isHomogeneous_extendByZero_neg_one_iff]
@@ -806,6 +808,6 @@ theorem exists_not_isHomogeneous_extendByZero_neg_one_prod_int :
     have hmem : ((1 : ℤ), (0 : ℤ)) ∈ twoStepNatGradingIntProd 0 := ⟨1, rfl⟩
     exact one_ne_zero (congrArg Prod.fst (h0 (1, 0) hmem))
 
-end TauCeti.LinearMap
+end LinearMap
 
 end Witnesses

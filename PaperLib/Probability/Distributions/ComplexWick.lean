@@ -53,6 +53,11 @@ integrability/moment helpers and concrete non-circular vs. circular separation w
   - `ProbabilityTheory.exists_circular_complexGaussian_variance_normSq`: circular witness on
     `stdRealGaussianPi 2` with `∫ Z ^ 2 = 0` and `Var[‖Z‖^2] = 4`.
   - `ProbabilityTheory.exists_complexGaussian_integral_mul_four`: four-factor complex Wick witness.
+
+## References
+
+* Natesh S. Pillai, *Microergodicity implies orthogonality of Matérn fields on bounded domains
+  in $\mathbb{R}^4$*, arXiv:2603.23959 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ private def complexFourEquivEuclideanEight :
   continuous_invFun := by fun_prop
 
 private def coordPairToComplex (j : Fin 4) (x : EuclideanSpace ℝ (Fin 8)) : ℂ :=
-  (x ⟨2 * j.1, by omega⟩ : ℂ) + (x ⟨2 * j.1 + 1, by omega⟩ : ℂ) * Complex.I
+  (x ⟨2 * j.val, by omega⟩ : ℂ) + (x ⟨2 * j.val + 1, by omega⟩ : ℂ) * Complex.I
 
 @[fun_prop]
 private lemma continuous_coordPairToComplex (j : Fin 4) : Continuous (coordPairToComplex j) := by
@@ -304,7 +309,7 @@ theorem HasGaussianLaw.integral_mul_four_complex {Ω : Type*} {mΩ : MeasurableS
       Measure.map_map (by fun_prop) (by fun_prop)]
     congr 1; ext g; simp [T, M]
   let c : Fin 4 → Fin 8 → ℂ := fun j a ↦
-    (M ⟨2 * j.1, by omega⟩ a : ℂ) + Complex.I * (M ⟨2 * j.1 + 1, by omega⟩ a : ℂ)
+    (M ⟨2 * j.val, by omega⟩ a : ℂ) + Complex.I * (M ⟨2 * j.val + 1, by omega⟩ a : ℂ)
   have hcoord_T : ∀ (j : Fin 4) (g : Fin 8 → ℝ), coordPairToComplex j (T g) = linForm c j g := by
     intro j g
     have hT_apply : ∀ i : Fin 8, (T g) i = ∑ a : Fin 8, M i a * g a := fun i ↦ by

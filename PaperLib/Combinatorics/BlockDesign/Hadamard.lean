@@ -677,20 +677,20 @@ theorem exists_isNormalizedHadamard_of_isSymmetricBIBD {m : ℕ}
       H.IsNormalizedHadamard ∧ hadamardDesignFinset H = B := by
   have hm : 2 ≤ m := by have := hB.isBIBD.pos; omega
   let e : Fin (4 * m - 1) ≃ B := (B.equivFinOfCardEq hB.card_blocks).symm
-  let fam : Fin (4 * m - 1) → Finset (Fin (4 * m - 1)) := fun i ↦ (e i).1
+  let fam : Fin (4 * m - 1) → Finset (Fin (4 * m - 1)) := fun i ↦ (e i).val
   let H := hadamardMatrixOfBlockFamily fam
   have hdes : hadamardDesignFinset H = B := by
     ext β
     simp only [hadamardDesignFinset_def, H, hadamardCoreBlock_hadamardMatrixOfBlockFamily,
       Finset.mem_image, Finset.mem_univ, true_and, fam]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hβ ↦ ⟨e.symm ⟨β, hβ⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hβ ↦ ⟨e.symm ⟨β, hβ⟩, by simp⟩⟩
   refine ⟨H, ?_, hdes⟩
   have hrow_sum : ∀ i : Fin (4 * m - 1),
       ∑ j : Fin (4 * m - 1), H (coreSucc i) (coreSucc j) = -1 := fun i ↦ by
     simp_rw [show ∀ j, H (coreSucc i) (coreSucc j) =
         2 * (if j ∈ fam i then (1 : ℤ) else 0) - 1 from fun j ↦ by
       dsimp [H, coreSucc]; rw [hadamardMatrixOfBlockFamily_succ_succ]; split_ifs <;> ring]
-    have hcard_i : #(fam i) = 2 * m - 1 := hB.isBIBD.card_block (e i).2
+    have hcard_i : #(fam i) = 2 * m - 1 := hB.isBIBD.card_block (e i).property
     simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole,
       Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one, hcard_i]
@@ -707,7 +707,7 @@ theorem exists_isNormalizedHadamard_of_isSymmetricBIBD {m : ℕ}
       Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one]
     have hfam_ne : fam i₁ ≠ fam i₂ := fun h ↦ hne (e.injective (Subtype.ext h))
-    have hsd := hB.card_symmDiff_eq (by omega) (e i₁).2 (e i₂).2 hfam_ne
+    have hsd := hB.card_symmDiff_eq (by omega) (e i₁).property (e i₂).property hfam_ne
     rw [hsd]; omega
   refine ⟨IsHadamard.of_mul_conjTranspose
     (fun i j ↦

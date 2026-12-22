@@ -51,7 +51,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
     ∃ D' : ThetaDiagram P,
       D'.numInteriorFaces + 1 = D.numInteriorFaces ∧
       D'.boundaryWord = D.boundaryWord.take a ++
-        ((List.finRange (D.faceLen f - 1)).map fun j ↦ D.lbl ((D.M.φ ^ (j.1 + 1)) d₀)) ++
+        ((List.finRange (D.faceLen f - 1)).map fun j ↦ D.lbl ((D.M.φ ^ (j.val + 1)) d₀)) ++
         D.boundaryWord.drop (a + 1) := by
   classical
   have hcongr : ∀ {g : Quotient (orbitSetoid D.M.φ)} (hg : g ≠ D.fExt) {x y : D.M.Dart}
@@ -122,23 +122,23 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
       dsimp only at this; omega
   let dStart' : M'.Dart := ⟨⟨seq 0, (hseq_mem 0 (by omega)).1⟩, (hseq_mem 0 (by omega)).2⟩
   have hseq_step : ∀ (k : ℕ) (hk : k < N + Lf - 2),
-      (M'.φ ⟨⟨seq k, (hseq_mem k hk).1⟩, (hseq_mem k hk).2⟩).1.1 =
+      (M'.φ ⟨⟨seq k, (hseq_mem k hk).1⟩, (hseq_mem k hk).2⟩).val.val =
         if k + 1 < N + Lf - 2 then seq (k + 1) else seq 0 := by
     intro k hk
     let xk : M'.Dart := ⟨⟨seq k, (hseq_mem k hk).1⟩, (hseq_mem k hk).2⟩
-    have hstep_ne : ∀ (x : M'.Dart), D.M.φ x.1.1 ≠ d₀ → D.M.φ x.1.1 ≠ D.M.α d₀ →
-        (M'.φ x).1.1 = D.M.φ x.1.1 := deleteEdge_φ_eq_of_ne D.M d₀
-    have hstep_ad : ∀ (x : M'.Dart), D.M.φ x.1.1 = D.M.α d₀ → (M'.φ x).1.1 = D.M.φ d₀ :=
+    have hstep_ne : ∀ (x : M'.Dart), D.M.φ x.val.val ≠ d₀ → D.M.φ x.val.val ≠ D.M.α d₀ →
+        (M'.φ x).val.val = D.M.φ x.val.val := deleteEdge_φ_eq_of_ne D.M d₀
+    have hstep_ad : ∀ (x : M'.Dart), D.M.φ x.val.val = D.M.α d₀ → (M'.φ x).val.val = D.M.φ d₀ :=
       fun x hx ↦ deleteEdge_φ_of_eq_ad D.M d₀ x hx hφd₀_ne.1
-    have hstep_d : ∀ (x : M'.Dart), D.M.φ x.1.1 = d₀ →
-        (M'.φ x).1.1 = if D.M.φ (D.M.α d₀) = D.M.α d₀ then D.M.φ d₀ else D.M.φ (D.M.α d₀) :=
+    have hstep_d : ∀ (x : M'.Dart), D.M.φ x.val.val = d₀ →
+        (M'.φ x).val.val = if D.M.φ (D.M.α d₀) = D.M.α d₀ then D.M.φ d₀ else D.M.φ (D.M.α d₀) :=
       fun x hx ↦ by
         rw [deleteEdge_φ_val]; dsimp only
         simp only [hx, ↓reduceIte]
         by_cases hfix : D.M.φ (D.M.α d₀) = D.M.α d₀
         · simp only [hfix, ↓reduceIte, hφd₀_ne.1]
         · simp only [hfix, ↓reduceIte]
-    change (M'.φ xk).1.1 = _
+    change (M'.φ xk).val.val = _
     by_cases h1 : k < a
     · have hsk : seq k = (D.M.φ ^ k) D.dStart := by dsimp only [seq]; simp only [h1, ↓reduceIte]
       have hφk : D.M.φ (seq k) = (D.M.φ ^ (k + 1)) D.dStart := by
@@ -146,7 +146,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
       have hlt_tot : k + 1 < N + Lf - 2 := by omega
       simp only [hlt_tot, ↓reduceIte]
       by_cases hka : k + 1 = a
-      · rw [hstep_ad xk (by rw [show xk.1.1 = seq k from rfl, hφk, hka, hαd₀])]
+      · rw [hstep_ad xk (by rw [show xk.val.val = seq k from rfl, hφk, hka, hαd₀])]
         dsimp only [seq]
         simp only [show ¬ (k + 1 < a) by omega, show k + 1 < a + (Lf - 1) by omega, ↓reduceIte,
           show k + 1 - a + 1 = 1 by omega, pow_one]
@@ -157,7 +157,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
           have := congrArg Fin.val (@pow_injOn_fin_cycleLen _ _ D.M.φ D.dStart
             ⟨k + 1, by omega⟩ ⟨a, haN⟩ h)
           dsimp only at this; omega
-        rw [hstep_ne xk hne1 hne2, show xk.1.1 = seq k from rfl, hφk]
+        rw [hstep_ne xk hne1 hne2, show xk.val.val = seq k from rfl, hφk]
         dsimp only [seq]; simp only [show k + 1 < a by omega, ↓reduceIte]
     · by_cases h2 : k < a + (Lf - 1)
       · have hsk : seq k = (D.M.φ ^ (k - a + 1)) d₀ := by
@@ -171,7 +171,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
             cycleLen_minimal D.M.φ d₀ (j := k - a + 2) (by omega) (by omega) (hφk.symm.trans h)
           have hne2 : D.M.φ (seq k) ≠ D.M.α d₀ := fun h ↦
             hf (by rw [← hd₀, ← faceOf_pow_φ D.M (k - a + 2) d₀, ← hφk, h]; exact hfad)
-          rw [hstep_ne xk hne1 hne2, show xk.1.1 = seq k from rfl, hφk]
+          rw [hstep_ne xk hne1 hne2, show xk.val.val = seq k from rfl, hφk]
           dsimp only [seq]
           simp only [show ¬ (k + 1 < a) by omega, hlastF, ↓reduceIte,
             show k + 1 - a + 1 = k - a + 2 by omega]
@@ -222,7 +222,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
             have := congrArg Fin.val (@pow_injOn_fin_cycleLen _ _ D.M.φ D.dStart
               ⟨k - (Lf - 1) + 2, by omega⟩ ⟨a, haN⟩ h)
             dsimp only at this; omega
-          rw [hstep_ne xk hne1 hne2, show xk.1.1 = seq k from rfl, hφk]
+          rw [hstep_ne xk hne1 hne2, show xk.val.val = seq k from rfl, hφk]
           dsimp only [seq]
           simp only [show ¬ (k + 1 < a) by omega, show ¬ (k + 1 < a + (Lf - 1)) by omega,
             ↓reduceIte, show k + 1 - (Lf - 1) + 1 = k - (Lf - 1) + 2 by omega]
@@ -242,10 +242,10 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
               have := congrArg Fin.val (@pow_injOn_fin_cycleLen _ _ D.M.φ D.dStart
                 ⟨0, hN_pos⟩ ⟨a, haN⟩ (by simpa using h))
               dsimp only at this; omega
-            rw [hstep_ne xk hne1 hne2, show xk.1.1 = seq k from rfl, hφ_end]
+            rw [hstep_ne xk hne1 hne2, show xk.val.val = seq k from rfl, hφ_end]
             dsimp only [seq]; simp only [show 0 < a by omega, ↓reduceIte, pow_zero,
               Equiv.Perm.coe_one, id_eq]
-  have hpow_seq : ∀ k : ℕ, k < N + Lf - 2 → ((M'.φ ^ k) dStart').1.1 = seq k := by
+  have hpow_seq : ∀ k : ℕ, k < N + Lf - 2 → ((M'.φ ^ k) dStart').val.val = seq k := by
     intro k; induction k with
     | zero => intro _; rfl
     | succ k ih =>
@@ -310,21 +310,21 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
     omega
   let fExt' := faceOf M' dStart'
   have hnot_f_ext : ∀ x : M'.Dart, faceOf M' x ≠ fExt' →
-      faceOf D.M x.1.1 ≠ f ∧ faceOf D.M x.1.1 ≠ D.fExt := by
-    have hmem_ext' : ∀ x : M'.Dart, (faceOf D.M x.1.1 = f ∨ faceOf D.M x.1.1 = D.fExt) →
+      faceOf D.M x.val.val ≠ f ∧ faceOf D.M x.val.val ≠ D.fExt := by
+    have hmem_ext' : ∀ x : M'.Dart, (faceOf D.M x.val.val = f ∨ faceOf D.M x.val.val = D.fExt) →
         faceOf M' x = fExt' := fun x hx ↦ by
       rcases hx with hf_x | he_x
-      · rcases (sameCycle_iff_exists_nat_pow D.M.φ d₀ x.1.1).mp
-            ((faceOf_eq_iff D.M d₀ x.1.1).mp (hd₀.trans hf_x.symm)) with ⟨t, ht⟩
+      · rcases (sameCycle_iff_exists_nat_pow D.M.φ d₀ x.val.val).mp
+            ((faceOf_eq_iff D.M d₀ x.val.val).mp (hd₀.trans hf_x.symm)) with ⟨t, ht⟩
         set r := t % Lf
         have hr_lt : r < Lf := Nat.mod_lt t (cycleLen_pos D.M.φ d₀)
-        have hr_eq : (D.M.φ ^ r) d₀ = x.1.1 := by dsimp only [r]; rw [pow_mod_cycleLen, ht]
+        have hr_eq : (D.M.φ ^ r) d₀ = x.val.val := by dsimp only [r]; rw [pow_mod_cycleLen, ht]
         have hr_pos : 1 ≤ r := by
           by_contra h0
           have hr0 : r = 0 := by omega
           rw [hr0, pow_zero, Equiv.Perm.coe_one, id_eq] at hr_eq
-          exact x.1.2 hr_eq.symm
-        have hseq_hit : seq (a + (r - 1)) = x.1.1 := by
+          exact x.val.property hr_eq.symm
+        have hseq_hit : seq (a + (r - 1)) = x.val.val := by
           dsimp only [seq]
           simp only [show ¬ (a + (r - 1) < a) by omega,
             show a + (r - 1) < a + (Lf - 1) by omega, ↓reduceIte,
@@ -333,12 +333,13 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
           Subtype.ext (Subtype.ext ((hpow_seq (a + (r - 1)) (by omega)).trans hseq_hit))
         exact (faceOf_eq_iff M' x dStart').mpr
           ((sameCycle_iff_exists_nat_pow M'.φ dStart' x).mpr ⟨a + (r - 1), hpow_hit⟩).symm
-      · rcases (sameCycle_iff_exists_nat_pow D.M.φ D.dStart x.1.1).mp
-            ((faceOf_eq_iff D.M D.dStart x.1.1).mp (D.dStart_mem.trans he_x.symm)) with ⟨t, ht⟩
+      · rcases (sameCycle_iff_exists_nat_pow D.M.φ D.dStart x.val.val).mp
+            ((faceOf_eq_iff D.M D.dStart x.val.val).mp (D.dStart_mem.trans he_x.symm)) with ⟨t, ht⟩
         set r := t % N
         have hr_lt : r < N := Nat.mod_lt t hN_pos
-        have hr_eq : (D.M.φ ^ r) D.dStart = x.1.1 := by dsimp only [r]; rw [pow_mod_cycleLen, ht]
-        have hr_ne_a : r ≠ a := fun h ↦ x.2 (by rw [← hr_eq, h, hαd₀])
+        have hr_eq : (D.M.φ ^ r) D.dStart = x.val.val := by
+            dsimp only [r]; rw [pow_mod_cycleLen, ht]
+        have hr_ne_a : r ≠ a := fun h ↦ x.property (by rw [← hr_eq, h, hαd₀])
         by_cases hra : r < a
         · have hpow_hit : (M'.φ ^ r) dStart' = x :=
             Subtype.ext (Subtype.ext ((hpow_seq r (by omega)).trans (by
@@ -357,8 +358,8 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
     exact fun x hx ↦
       ⟨fun h ↦ hx (hmem_ext' x (Or.inl h)), fun h ↦ hx (hmem_ext' x (Or.inr h))⟩
   have hproj_wd : ∀ x y : M'.Dart, M'.φ.SameCycle x y →
-      (if faceOf M' x = fExt' then D.fExt else faceOf D.M x.1.1) =
-        (if faceOf M' y = fExt' then D.fExt else faceOf D.M y.1.1) := fun x y hsc ↦ by
+      (if faceOf M' x = fExt' then D.fExt else faceOf D.M x.val.val) =
+        (if faceOf M' y = fExt' then D.fExt else faceOf D.M y.val.val) := fun x y hsc ↦ by
     have hfeq : faceOf M' x = faceOf M' y := Quotient.sound hsc
     by_cases hx : faceOf M' x = fExt'
     · simp only [hx, hfeq ▸ hx, ↓reduceIte]
@@ -370,39 +371,40 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
         (hd₀.symm ▸ hne.1) (hfad.symm ▸ hne.2)).1 k
       rw [hpow, faceOf_pow_φ]
   let projF : Quotient (orbitSetoid M'.φ) → Quotient (orbitSetoid D.M.φ) :=
-    Quotient.lift (fun x : M'.Dart ↦ if faceOf M' x = fExt' then D.fExt else faceOf D.M x.1.1)
+    Quotient.lift (fun x : M'.Dart ↦ if faceOf M' x = fExt' then D.fExt else faceOf D.M x.val.val)
       hproj_wd
   have hproj_ne : ∀ g : Quotient (orbitSetoid M'.φ), g ≠ fExt' → projF g ≠ D.fExt :=
     fun g hg ↦ Quotient.inductionOn g (fun x hx ↦ by
       have hx' : faceOf M' x ≠ fExt' := hx
-      change (if faceOf M' x = fExt' then D.fExt else faceOf D.M x.1.1) ≠ D.fExt
+      change (if faceOf M' x = fExt' then D.fExt else faceOf D.M x.val.val) ≠ D.fExt
       simp only [hx', ↓reduceIte]; exact (hnot_f_ext x hx').2) hg
   have hproj_val : ∀ (g : Quotient (orbitSetoid M'.φ)) (hg : g ≠ fExt') (x : M'.Dart),
-      faceOf M' x = g → faceOf D.M x.1.1 = projF g := fun g hg x hx ↦ by
-    rw [← hx]; change faceOf D.M x.1.1 = if faceOf M' x = fExt' then D.fExt else faceOf D.M x.1.1
+      faceOf M' x = g → faceOf D.M x.val.val = projF g := fun g hg x hx ↦ by
+    rw [← hx]; change faceOf D.M x.val.val = if faceOf M' x =
+        fExt' then D.fExt else faceOf D.M x.val.val
     simp only [hx ▸ hg, ↓reduceIte]
   have hM'φ_eq : ∀ (g : Quotient (orbitSetoid M'.φ)) (hg : g ≠ fExt') (x : M'.Dart),
-      faceOf M' x = g → (M'.φ x).1.1 = D.M.φ x.1.1 := fun g hg x hx ↦ by
+      faceOf M' x = g → (M'.φ x).val.val = D.M.φ x.val.val := fun g hg x hx ↦ by
     have hne := hnot_f_ext x (hx ▸ hg)
     have h1 := (deleteEdge_untouched_face_pow D.M d₀ x (hd₀.symm ▸ hne.1)
       (hfad.symm ▸ hne.2)).1 1
     simpa using h1
   let D' : ThetaDiagram P := {
     M := M', hiso := hiso', hconn := hconn', hpl := hpl', fExt := fExt', dStart := dStart'
-    dStart_mem := rfl, lbl := fun x ↦ D.lbl x.1.1, lbl_α := fun x ↦ D.lbl_α x.1.1
+    dStart_mem := rfl, lbl := fun x ↦ D.lbl x.val.val, lbl_α := fun x ↦ D.lbl_α x.val.val
     rel := fun g hg ↦ D.rel (projF g) (hproj_ne g hg)
-    vMap := fun g hg x hx ↦ D.vMap (projF g) (hproj_ne g hg) x.1.1 (hproj_val g hg x hx)
+    vMap := fun g hg x hx ↦ D.vMap (projF g) (hproj_ne g hg) x.val.val (hproj_val g hg x hx)
     vMap_adj := fun g hg x hx ↦ by
       rw [hcongr (hproj_ne g hg) (hM'φ_eq g hg x hx) _
-        ((faceOf_φ D.M x.1.1).trans (hproj_val g hg x hx))]
-      exact D.vMap_adj (projF g) (hproj_ne g hg) x.1.1 (hproj_val g hg x hx)
+        ((faceOf_φ D.M x.val.val).trans (hproj_val g hg x hx))]
+      exact D.vMap_adj (projF g) (hproj_ne g hg) x.val.val (hproj_val g hg x hx)
     vMap_lbl := fun g hg x hx ↦ by
       rw [hcongr (hproj_ne g hg) (hM'φ_eq g hg x hx) _
-        ((faceOf_φ D.M x.1.1).trans (hproj_val g hg x hx))]
-      exact D.vMap_lbl (projF g) (hproj_ne g hg) x.1.1 (hproj_val g hg x hx) }
+        ((faceOf_φ D.M x.val.val).trans (hproj_val g hg x hx))]
+      exact D.vMap_lbl (projF g) (hproj_ne g hg) x.val.val (hproj_val g hg x hx) }
   refine ⟨D', ?_, ?_⟩
   · change M'.numFaces - 1 + 1 = D.M.numFaces - 1; omega
-  · set mid := (List.finRange (D.faceLen f - 1)).map fun j ↦ D.lbl ((D.M.φ ^ (j.1 + 1)) d₀)
+  · set mid := (List.finRange (D.faceLen f - 1)).map fun j ↦ D.lbl ((D.M.φ ^ (j.val + 1)) d₀)
     have htake_len : (D.boundaryWord.take a).length = a := by
       rw [List.length_take]; omega
     have hmid_len : mid.length = Lf - 1 := by simp [mid, hLf_eq]
@@ -414,7 +416,7 @@ theorem deleteExteriorFaceEdge (D : ThetaDiagram P) (hred : D.IsReduced) (hns : 
     · have hi : i < N + Lf - 2 := by
         rw [D'.boundaryWord_length] at h1; exact hcl_dStart' ▸ h1
       rw [D'.boundaryWord_getElem h1]
-      change D.lbl (((M'.φ ^ i) dStart').1.1) = _
+      change D.lbl (((M'.φ ^ i) dStart').val.val) = _
       rw [hpow_seq i hi]
       dsimp only [seq]
       have htm : (D.boundaryWord.take a ++ mid).length = a + (Lf - 1) := by
@@ -441,7 +443,7 @@ section RelatorConvexityAndInjectivity
 variable {S : Type}
 
 private lemma walkSub_apply {V : Type*} {L : ℕ} (p : Fin (L + 1) → V) (a m : ℕ) (h : a + m ≤ L)
-    (i : Fin (m + 1)) : walkSub p a m h i = p ⟨a + i.1, by omega⟩ := rfl
+    (i : Fin (m + 1)) : walkSub p a m h i = p ⟨a + i.val, by omega⟩ := rfl
 
 private lemma walkWord_walkSub {V S : Type*} (lbl : V → V → S × Bool) {L : ℕ}
     (p : Fin (L + 1) → V) (a m : ℕ) (h : a + m ≤ L) :
@@ -602,7 +604,7 @@ private lemma ext_subinterval_small_or_match {P : GraphicalPresentation S}
     have h1 : (walkWord (P.lbl (D.rel f hf)) q₁)[j]'hj =
         flipLetter (D.lbl ((D.M.φ ^ (A.len - 1 - (k₀ + j))) A.start)) := by
       have hq1_eq : walkWord (P.lbl (D.rel f hf)) q₁ =
-          invWord ((List.finRange ℓ).map fun i ↦ D.lbl ((D.M.φ ^ i.1) aSub)) := by
+          invWord ((List.finRange ℓ).map fun i ↦ D.lbl ((D.M.φ ^ i.val) aSub)) := by
         dsimp only [q₁]; rw [hrev, hfw]
       simp only [hq1_eq, invWord_def, List.getElem_reverse, List.getElem_map,
         List.getElem_finRange, List.length_map, List.length_finRange, Fin.cast_mk, aSub]
@@ -730,7 +732,7 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                 (isGraphWalk_walkSub hp₁ 0 (L₁ - 1) (by omega))
                 w₂' hw₂'_geo rfl D hF (by rwa [hev_eq])
               let edge : Fin 2 → P.V r :=
-                fun i ↦ if i.1 = 0 then p₁ ⟨L₁ - 1, by omega⟩ else p₁ (Fin.last L₁)
+                fun i ↦ if i.val = 0 then p₁ ⟨L₁ - 1, by omega⟩ else p₁ (Fin.last L₁)
               have hedge : IsGraphWalk (P.adj r) edge := fun i ↦ by
                 have hi0 : i = 0 := Subsingleton.elim i 0; subst hi0
                 have hstep := hp₁ ⟨L₁ - 1, by omega⟩
@@ -745,8 +747,8 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                 exact congrArg p₁ (Fin.ext (by simp))
               let qRaw := walkAppend q' edge
               have hlen_q : w₂'.length + 1 = w₂.length := by simp [w₂']; omega
-              let q : Fin (w₂.length + 1) → P.V r := fun i ↦ qRaw ⟨i.1, by omega⟩
-              refine ⟨q, fun i ↦ isGraphWalk_walkAppend hq'w hedge hm_end ⟨i.1, by omega⟩,
+              let q : Fin (w₂.length + 1) → P.V r := fun i ↦ qRaw ⟨i.val, by omega⟩
+              refine ⟨q, fun i ↦ isGraphWalk_walkAppend hq'w hedge hm_end ⟨i.val, by omega⟩,
                 ?_, ?_, ?_⟩
               · change qRaw 0 = p₁ 0
                 rw [show qRaw 0 = q' 0 from walkAppend_zero q' edge, hq'0,
@@ -803,7 +805,7 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                   (isGraphWalk_walkSub hp₁ 1 (L₁ - 1) (by omega))
                   w₂' hw₂'_geo rfl D hF hconj'
                 let edge : Fin 2 → P.V r :=
-                  fun i ↦ if i.1 = 0 then p₁ 0 else p₁ ⟨1, by omega⟩
+                  fun i ↦ if i.val = 0 then p₁ 0 else p₁ ⟨1, by omega⟩
                 have hedge : IsGraphWalk (P.adj r) edge := fun i ↦ by
                   have hi0 : i = 0 := Subsingleton.elim i 0; subst hi0
                   have hstep := hp₁ ⟨0, h1⟩
@@ -815,8 +817,8 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                   rfl
                 let qRaw := walkAppend edge q'
                 have hlen_q : 1 + w₂'.length = w₂.length := by simp [w₂']; omega
-                let q : Fin (w₂.length + 1) → P.V r := fun i ↦ qRaw ⟨i.1, by omega⟩
-                refine ⟨q, fun i ↦ isGraphWalk_walkAppend hedge hq'w hm_start ⟨i.1, by omega⟩,
+                let q : Fin (w₂.length + 1) → P.V r := fun i ↦ qRaw ⟨i.val, by omega⟩
+                refine ⟨q, fun i ↦ isGraphWalk_walkAppend hedge hq'w hm_start ⟨i.val, by omega⟩,
                   ?_, ?_, ?_⟩
                 · change qRaw 0 = p₁ 0
                   rw [show qRaw 0 = edge 0 from walkAppend_zero edge q']; rfl
@@ -1196,15 +1198,15 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                         have hs_t := hs_lt t ht
                         have hlen_le_N' : (arcs t).len ≤ N' := by
                           have hinjA : Function.Injective (fun j : Fin (arcs t).len ↦
-                              (D'.M.φ ^ ((s_fn t + j.1) % N')) D'.dStart) := fun i j heq ↦ by
+                              (D'.M.φ ^ ((s_fn t + j.val) % N')) D'.dStart) := fun i j heq ↦ by
                             dsimp only at heq
-                            rw [hs_dart t ht i.1 i.2, hs_dart t ht j.1 j.2] at heq
+                            rw [hs_dart t ht i.val i.isLt, hs_dart t ht j.val j.isLt] at heq
                             have ⟨_, hj⟩ :=
                               hinj t t _ _ (by omega) (by omega) (D'.M.α.injective heq)
                             exact Fin.ext (by omega)
                           have hcardA := Fintype.card_le_of_injective
                             (fun j : Fin (arcs t).len ↦
-                              (⟨(s_fn t + j.1) % N', Nat.mod_lt _ hN'_pos⟩ : Fin N'))
+                              (⟨(s_fn t + j.val) % N', Nat.mod_lt _ hN'_pos⟩ : Fin N'))
                             (fun i j heq ↦ hinjA (by
                               have hval := congrArg Fin.val heq
                               dsimp only at hval ⊢; rw [hval]))
@@ -1337,7 +1339,7 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                     rw [← hmatch] at hact_adj hact_lbl
                     exact P.folded _ _ _ _ hact_adj (hp₁ ⟨c, hc⟩) (hact_lbl.trans he_lbl.symm)
                   have hqRep_wd : walkWord (P.lbl r) qRep =
-                      (List.finRange (Lf - 1)).map fun j ↦ D'.lbl ((D'.M.φ ^ (j.1 + 1)) d₀) := by
+                      (List.finRange (Lf - 1)).map fun j ↦ D'.lbl ((D'.M.φ ^ (j.val + 1)) d₀) := by
                     cases hr
                     have hqeq : walkWord (P.lbl (D'.rel f hf)) qRep =
                         walkWord (P.lbl (D'.rel f hf)) qRaw := by
@@ -1349,7 +1351,7 @@ private lemma relator_geodesic_convex_aux (P : GraphicalPresentation S)
                         ((faceOf_φ D'.M d₀).trans hd₀) (Lf - 1) ⟨j, hj'⟩)
                     rw [hqeq, show walkWord (P.lbl (D'.rel f hf)) qRaw =
                         (List.finRange (Lf - 1)).map fun i ↦
-                          D'.lbl ((D'.M.φ ^ i.1) (D'.M.φ d₀)) from
+                          D'.lbl ((D'.M.φ ^ i.val) (D'.M.φ d₀)) from
                       D'.walkWord_faceWalk f hf (D'.M.φ d₀) ((faceOf_φ D'.M d₀).trans hd₀) (Lf - 1)]
                     refine List.map_congr_left fun j _ ↦ ?_
                     rw [← Equiv.Perm.mul_apply, ← pow_succ]

@@ -58,6 +58,9 @@ consistency factorization. All results are proved unconditionally under standard
   Applications (1999), DOI: `10.1016/s0024-3795(98)10209-4`.
 * S. Liu and G. Trenkler, *Hadamard, Khatri-Rao, Kronecker and Other Matrix Products*,
   International Journal of Information and Systems Sciences (2008).
+* Changxi Li, Jun-e Feng, Daizhan Cheng, Xiao Zhang, *A Remark on Evolution Equation of
+  Stochastic Logical Dynamic Systems*, arXiv:2203.01722 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

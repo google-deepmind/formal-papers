@@ -39,6 +39,11 @@ resolving sets on canonical `Mathlib` `SimpleGraph` carriers:
   `SimpleGraph.localMetricDim_le_localAdjMetricDim`,
   `SimpleGraph.localAdjMetricDim_le_adjMetricDim`.
 * `SimpleGraph.Iso.adjMetricDim_eq`, `SimpleGraph.Iso.localAdjMetricDim_eq`.
+
+## References
+
+* Ali Ghalavand, Sandi Klavžar, Xueliang Li, *Intertwining local (adjacency) metric dimension
+  with the clique number of a graph*, arXiv:2507.13777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

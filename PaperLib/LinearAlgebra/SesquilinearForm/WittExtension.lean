@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Albert Gevorgyan, "Towards the standard
-   Majorana representations of 3-transposition groups", arXiv:2203.10801,
-   https://arxiv.org/abs/2203.10801. Original paper copyright (c) 2022 the author(s), licensed
-   under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties
-   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
-   statements and proofs translated and formalized in Lean 4; no endorsement by the original
-   authors is implied.
--/
-
 public import PaperLib.LinearAlgebra.SesquilinearForm.Adjoint
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.LinearAlgebra.Transvection.Basic
@@ -76,6 +66,8 @@ lives in `PaperLib.LinearAlgebra.SesquilinearForm.IndefiniteHermitian`.
 * L. C. Grove, *Classical Groups and Geometric Algebra*, Graduate Studies in
   Mathematics **39**, American Mathematical Society, 2001, doi:10.1090/gsm/039.
 * N. Bourbaki, *Algèbre. Chapitre IX*, Springer, 2007, ISBN 978-3-540-35338-6.
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +230,7 @@ theorem sesqIsometryGroup_def (B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] P) :
 /-- Equivalence between `B.sesqIsometryGroup` and `B.SesqIsometryEquiv B`. -/
 @[expose] def sesqIsometryGroupEquivSesqIsometryEquiv (B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] P) :
     B.sesqIsometryGroup ≃ B.SesqIsometryEquiv B where
-  toFun e := ⟨e.1, mem_sesqIsometryGroup_iff.mp e.2⟩
+  toFun e := ⟨e.val, mem_sesqIsometryGroup_iff.mp e.property⟩
   invFun e := ⟨e.toLinearEquiv, mem_sesqIsometryGroup_iff.mpr e.isSesqIsometry⟩
   left_inv _ := rfl; right_inv _ := rfl
 
@@ -274,7 +266,7 @@ theorem specialSesqIsometryGroup_le_sesqIsometryGroup (B : M →ₛₗ[σ₁] M 
 
 @[simp] theorem det_coe_specialSesqIsometryGroup {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] P}
     (e : B.specialSesqIsometryGroup) : LinearEquiv.det (e : M ≃ₗ[R] M) = 1 :=
-  (mem_specialSesqIsometryGroup_iff.mp e.2).2
+  (mem_specialSesqIsometryGroup_iff.mp e.property).2
 end SpecialSesqIsometryGroup
 
 /-! ### Section 3: Hermitian Pseudo-Reflections and Unitary Transvections -/
@@ -551,16 +543,18 @@ private lemma exists_sesqIsometryGroup_extend_ortho_tuple
     let E := Submodule.prodEquivOfIsCompl (K ∙ v 0) W hc
     let Φ₁ : U ≃ₗ[K] U :=
       E.symm.trans ((LinearEquiv.prodCongr (LinearEquiv.refl K (K ∙ v 0)) ΦW).trans E)
-    have hE (p : (K ∙ v 0) × W) : E p = p.1.1 + p.2.1 := rfl
-    have hΦ₁_add (u : K ∙ v 0) (w₀ : W) : Φ₁ (u.1 + w₀.1) = u.1 + (ΦW w₀).1 := by
+    have hE (p : (K ∙ v 0) × W) : E p = p.1.val + p.2.val := rfl
+    have hΦ₁_add (u : K ∙ v 0) (w₀ : W) : Φ₁ (u.val + w₀.val) = u.val + (ΦW w₀).val := by
       rw [← hE (u, w₀)]; simp only [Φ₁, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
         LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply]; rfl
     have hΦ₁_mem : Φ₁ ∈ C.sesqIsometryGroup := by
       rw [mem_sesqIsometryGroup_iff, isSesqIsometry_iff]; intro a b
       obtain ⟨⟨u₁, w₁⟩, rfl⟩ := E.surjective a; obtain ⟨⟨u₂, w₂⟩, rfl⟩ := E.surjective b
       rw [hE, hE, hΦ₁_add, hΦ₁_add]
-      simp only [map_add, LinearMap.add_apply, w₂.2 u₁.1 u₁.2, (ΦW w₂).2 u₁.1 u₁.2,
-        hC.isRefl.eq_zero (w₁.2 u₂.1 u₂.2), hC.isRefl.eq_zero ((ΦW w₁).2 u₂.1 u₂.2),
+      simp only [map_add, LinearMap.add_apply, w₂.property u₁.val u₁.property,
+          (ΦW w₂).property u₁.val u₁.property,
+        hC.isRefl.eq_zero (w₁.property u₂.val u₂.property), hC.isRefl.eq_zero
+            ((ΦW w₁).property u₂.val u₂.property),
         add_zero, zero_add]
       congr 1; exact (isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp hΦW_mem)) w₁ w₂
     refine ⟨Ψ * Φ₁, mul_mem hΨ_mem hΦ₁_mem, Fin.cases ?_ (fun j ↦ ?_)⟩
@@ -582,7 +576,7 @@ private lemma exists_hyperbolic_partner_sesq [FiniteDimensional K V]
   have h2 := finrank_add_finrank_orthogonalBilin hσ hnd (U ⊔ (K ∙ u))
   have horth_lt : (U ⊔ (K ∙ u)).orthogonalBilin B < U.orthogonalBilin B :=
     lt_of_le_of_ne (Submodule.orthogonalBilin_le le_sup_left) fun h ↦ by rw [h] at h2; omega
-  obtain ⟨z, hzU, hzS⟩ := IsConcreteLE.not_le_iff_exists.1 horth_lt.not_ge
+  obtain ⟨z, hzU, hzS⟩ := not_le_iff_exists_mem_notMem.1 horth_lt.not_ge
   have huz : B u z ≠ 0 := fun huz0 ↦ hzS <| Submodule.mem_orthogonalBilin.mpr fun y hy ↦ by
     obtain ⟨w, hw, q, hq, rfl⟩ := Submodule.mem_sup.mp hy
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hq
@@ -663,7 +657,7 @@ private lemma finrank_radical_compl_line_sesq [FiniteDimensional K V] {B : V →
     rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hmem; exact congrArg Subtype.val hmem
   have hsup : (K ∙ u) ⊔ (U ⊓ U.orthogonalBilin B) = S ⊓ S.orthogonalBilin B := by
     apply le_antisymm
-    · refine sup_le ((Submodule.span_singleton_le_iff_mem u _).mpr ⟨u₀.2, hu_orth⟩) ?_
+    · refine sup_le ((Submodule.span_singleton_le_iff_mem u _).mpr ⟨u₀.property, hu_orth⟩) ?_
       rintro z ⟨hzU, hzO⟩
       refine ⟨(Submodule.map_subtype_le S U_S) hzU, Submodule.mem_orthogonalBilin.mpr fun y hy ↦ ?_⟩
       rw [hS_eq] at hy; obtain ⟨ku, hku, w, hw, rfl⟩ := Submodule.mem_sup.mp hy
@@ -731,7 +725,8 @@ private lemma exists_sesqIsometryGroup_extend_aux [FiniteDimensional K V]
     have hu'_not_U' : g u₀ ∉ U' := fun ⟨x, hx, hxu⟩ ↦ hu₀_not_US (hinj hxu ▸ hx)
     have hu'_orth_U' : g u₀ ∈ U'.orthogonalBilin B := by
       rw [Submodule.mem_orthogonalBilin]; rintro _ ⟨x, _, rfl⟩
-      change B (g x) (g u₀) = 0; rw [hiso]; exact Submodule.mem_orthogonalBilin.mp hu_orth_S x x.2
+      change B (g x) (g u₀) =
+          0; rw [hiso]; exact Submodule.mem_orthogonalBilin.mp hu_orth_S x x.property
     obtain ⟨v', hv'U', hu'v', hv'v', hv'_not_T⟩ :=
       exists_hyperbolic_partner_sesq hσ hσne hB hnd hu'_not_U' hu'_orth_U' ((hiso u₀ u₀).trans huu)
     rw [← hT_eq] at hv'_not_T
@@ -760,8 +755,8 @@ private lemma exists_sesqIsometryGroup_extend_aux [FiniteDimensional K V]
         at h₁ h₂ h₃ ⊢; rw [h₁, h₂, h₃]
     obtain ⟨Φ, hΦ_mem, hext⟩ := ih g' hfin_g'
       (LinearPMap.supSpanSingleton_injective hinj hv_not_S hv'_not_T) hg'_iso
-    exact ⟨Φ, hΦ_mem, fun x ↦ (hext ⟨x, Submodule.mem_sup_left x.2⟩).trans
-      (LinearPMap.supSpanSingleton_apply_mk_of_mem g v' hv_not_S x.2)⟩
+    exact ⟨Φ, hΦ_mem, fun x ↦ (hext ⟨x, Submodule.mem_sup_left x.property⟩).trans
+      (LinearPMap.supSpanSingleton_apply_mk_of_mem g v' hv_not_S x.property)⟩
 
 /-- **Characteristic-free Hermitian Witt extension theorem (isometry-group form)**: over any field
 $K$ (including char $2$) with involutive $\sigma \neq \mathrm{id}_K$, every injective
@@ -830,8 +825,8 @@ theorem IsSymm.exists_sesqIsometryGroup_apply_eq [FiniteDimensional K V]
       e.symm_apply_eq.mpr (by simp [e])
     simp [f, h1]
   have hiso : ∀ u v : K ∙ x, B (f u) (f v) = B u v := fun u v ↦ by
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp u.2
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.2
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp u.property
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.property
     have hfu : f u = a • y := by
       rw [show u = a • ⟨x, Submodule.mem_span_singleton_self x⟩ from Subtype.ext ha.symm,
         map_smul, hf_x]
@@ -855,23 +850,24 @@ theorem IsSymm.nonempty_sesqIsometryEquiv_orthogonalBilin [FiniteDimensional K V
   obtain ⟨Φ, hΦ_mem, hΦ⟩ := hB.exists_sesqIsometryGroup_extend_restrict hσ hσne hnd e
   have hmap : ∀ w ∈ S₁.orthogonalBilin B, Φ w ∈ S₂.orthogonalBilin B := fun w hw s₂ hs₂ ↦ by
     obtain ⟨s₁, hs₁⟩ := (e : S₁ ≃ₗ[K] S₂).surjective ⟨s₂, hs₂⟩
-    have hs₂_eq : s₂ = Φ s₁.1 := (congrArg Subtype.val hs₁).symm.trans (hΦ s₁).symm
-    rw [hs₂_eq, (isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp hΦ_mem)) s₁.1 w]
-    exact hw s₁.1 s₁.2
+    have hs₂_eq : s₂ = Φ s₁.val := (congrArg Subtype.val hs₁).symm.trans (hΦ s₁).symm
+    rw [hs₂_eq, (isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp hΦ_mem)) s₁.val w]
+    exact hw s₁.val s₁.property
   have hmap_symm : ∀ w ∈ S₂.orthogonalBilin B, Φ.symm w ∈ S₁.orthogonalBilin B :=
     fun w hw s₁ hs₁ ↦ by
       have hinv := isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp (inv_mem hΦ_mem)) (Φ s₁) w
       change B (Φ.symm (Φ s₁)) (Φ.symm w) = B (Φ s₁) w at hinv
       rw [Φ.symm_apply_apply] at hinv
-      rw [hinv]; refine hw (Φ s₁) ?_; rw [hΦ ⟨s₁, hs₁⟩]; exact (e ⟨s₁, hs₁⟩).2
+      rw [hinv]; refine hw (Φ s₁) ?_; rw [hΦ ⟨s₁, hs₁⟩]; exact (e ⟨s₁, hs₁⟩).property
   refine ⟨{
-    toFun := fun w ↦ ⟨Φ w.1, hmap w.1 w.2⟩, invFun := fun w ↦ ⟨Φ.symm w.1, hmap_symm w.1 w.2⟩
-    left_inv := fun w ↦ Subtype.ext (Φ.symm_apply_apply w.1)
-    right_inv := fun w ↦ Subtype.ext (Φ.apply_symm_apply w.1)
-    map_add' := fun a b ↦ Subtype.ext (map_add Φ a.1 b.1)
-    map_smul' := fun c a ↦ Subtype.ext (map_smul Φ c a.1)
+    toFun := fun w ↦ ⟨Φ w.val, hmap w.val w.property⟩, invFun :=
+        fun w ↦ ⟨Φ.symm w.val, hmap_symm w.val w.property⟩
+    left_inv := fun w ↦ Subtype.ext (Φ.symm_apply_apply w.val)
+    right_inv := fun w ↦ Subtype.ext (Φ.apply_symm_apply w.val)
+    map_add' := fun a b ↦ Subtype.ext (map_add Φ a.val b.val)
+    map_smul' := fun c a ↦ Subtype.ext (map_smul Φ c a.val)
     map_app' := fun x y ↦
-      (isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp hΦ_mem)) x.1 y.1 }⟩
+      (isSesqIsometry_iff.mp (mem_sesqIsometryGroup_iff.mp hΦ_mem)) x.val y.val }⟩
 
 /-- **Hermitian Witt cancellation (orthogonal-sum form)**: $B_0 \perp B_1 \simeq B_0 \perp B_2$
 implies $B_1 \simeq B_2$ when $B_0, B_2$ are nondegenerate. -/
@@ -960,7 +956,7 @@ private lemma f4Frob_mul_self_of_ne_zero {c : GaloisField 2 2} (hc : c ≠ 0) :
     simpa [show Fintype.card (GaloisField 2 2) = 4 from
       Nat.card_eq_fintype_card.symm.trans f4_card_eq_four] using
       FiniteField.pow_card_sub_one_eq_one c hc
-  rw [RingEquiv.coe_toRingHom, iterateFrobeniusEquiv_one_apply, ← pow_succ']; exact h3
+  rw [RingHom.coe_coe, iterateFrobeniusEquiv_one_apply, ← pow_succ']; exact h3
 
 private lemma commutator_eq_one_iff_mul_eq {G : Type*} [Group G] (a b : G) :
     ⁅a, b⁆ = 1 ↔ a * b = b * a := by

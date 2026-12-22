@@ -31,6 +31,11 @@ Polyak–Łojasiewicz inequality:
 4. **Sharpness counterexample**: `Optimization.exists_approx_restart_short_epoch_failure` gives a
    concrete `EuclideanSpace ℝ (Fin 2)` example showing that an epoch length
    `K < 2 M (√((maxBlockLip L / μ + 1) / ζ) - 1) + 1` need not contract by `ζ`.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -793,7 +798,7 @@ theorem restartedApproxIter_doubling_expectation_le [NeZero M]
       positivity
     have hdiv : (maxBlockLip L / μ + 1) / ζ = (Real.exp 1) ^ 2 * (maxBlockLip L / μ + 1) := by
       dsimp only [ζ]
-      rw [div_eq_mul_inv, Real.exp_neg, inv_inv, ← Real.exp_nat_mul]
+      rw [div_eq_mul_inv, Real.exp_neg, inv_inv, ← Real.exp_natCast_mul]
       norm_num; ring
     rw [hdiv, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Real.exp_pos 1).le]
   have hsched := restartedApproxIter_schedule_expectation_le hU hf hLip hL hpl hζ_mem
@@ -853,7 +858,7 @@ theorem restartedApproxIter_doubling_expectation_le [NeZero M]
   have hpow_eq : ζ ^ (2 ^ (p - i)) =
       Real.exp (-4 / (((p : ℝ) + 2) * (2 : ℝ) ^ i * (K₀ : ℝ))) ^ cumSteps K (2 ^ p) := by
     dsimp only [ζ]
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, hk_eq]
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, hk_eq]
     congr 1
     have hcast_k : (((p + 2) * 2 ^ p * K₀ / 2 : ℕ) : ℝ) =
         (((p : ℝ) + 2) * (2 : ℝ) ^ p * (K₀ : ℝ)) / 2 := by
@@ -937,7 +942,7 @@ theorem exists_approx_restart_short_epoch_failure :
         · right
           refine Fin.ext ?_
           have hlt := (ω 0).isLt
-          have hne : (ω 0).1 ≠ 0 := fun hz ↦ h0 (Fin.ext hz)
+          have hne : (ω 0).val ≠ 0 := fun hz ↦ h0 (Fin.ext hz)
           omega
       rcases hω0 with h0 | h1
       · have hval : approxY U L id y₀ y₀ ω 1 = WithLp.toLp 2 ![0, 1] := by

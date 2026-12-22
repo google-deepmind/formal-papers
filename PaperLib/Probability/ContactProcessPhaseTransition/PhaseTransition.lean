@@ -239,18 +239,18 @@ section BrickworkDomination
 
 private def gateFullConfig {V ι : Type*} {B : ι → Set V} (u₀ v₀ : ∀ i, B i)
     (η : Finset V) (i : ι) : Bool := by
-  classical exact decide ((u₀ i).1 ∈ η ∧ (v₀ i).1 ∈ η)
+  classical exact decide ((u₀ i).val ∈ η ∧ (v₀ i).val ∈ η)
 
 @[simp]
 private lemma gateFullConfig_eq_true_iff {V ι : Type*} {B : ι → Set V}
     {u₀ v₀ : ∀ i, B i} {η : Finset V} {i : ι} :
-    gateFullConfig u₀ v₀ η i = true ↔ (u₀ i).1 ∈ η ∧ (v₀ i).1 ∈ η := by
+    gateFullConfig u₀ v₀ η i = true ↔ (u₀ i).val ∈ η ∧ (v₀ i).val ∈ η := by
   classical simp [gateFullConfig]
 
 @[simp]
 private lemma gateFullConfig_eq_false_iff {V ι : Type*} {B : ι → Set V}
     {u₀ v₀ : ∀ i, B i} {η : Finset V} {i : ι} :
-    gateFullConfig u₀ v₀ η i = false ↔ ¬ ((u₀ i).1 ∈ η ∧ (v₀ i).1 ∈ η) := by
+    gateFullConfig u₀ v₀ η i = false ↔ ¬ ((u₀ i).val ∈ η ∧ (v₀ i).val ∈ η) := by
   classical simp [gateFullConfig]
 
 private def gateSuccessProb {V ι : Type*} (H : SimpleGraph V) (rate T : ℝ)
@@ -285,7 +285,7 @@ private theorem contactSemigroup_gate_bernoulli
       (∏ i : ι, factor ω i (restrictFinset (B i) η)) = if ω = g η then 1 else 0 := by
     by_cases hω : ω = g η
     · subst hω; simp only [↓reduceIte]; refine Finset.prod_eq_one fun i _ ↦ ?_
-      by_cases hi : (u₀ i).1 ∈ η ∧ (v₀ i).1 ∈ η
+      by_cases hi : (u₀ i).val ∈ η ∧ (v₀ i).val ∈ η
       · have hmem : u₀ i ∈ restrictFinset (B i) η ∧ v₀ i ∈ restrictFinset (B i) η := by simp [hi]
         simp [g, hi, factor, bothInfectedObs_eq_one_iff.mpr hmem]
       · have hnmem : ¬ (u₀ i ∈ restrictFinset (B i) η ∧ v₀ i ∈ restrictFinset (B i) η) := by
@@ -341,7 +341,7 @@ private theorem le_integral_bernoulliProdMeasure_of_active
   have hpq' : (fun _ : ι ↦ p) ≤ q' := fun i ↦ by
     by_cases hi : P i
     · simpa [q', hi] using hq i hi
-    · simp only [q', hi, ↓reduceIte]; exact Subtype.mk_le_mk.mpr p.2.2
+    · simp only [q', hi, ↓reduceIte]; exact Subtype.mk_le_mk.mpr p.property.2
   have hmono := integral_bernoulliProdMeasure_mono hpq' hΦ_mono
     Integrable.of_finite Integrable.of_finite
   rw [← bernoulliHomMeasure_def] at hmono
@@ -353,7 +353,7 @@ private theorem le_integral_bernoulliProdMeasure_of_active
 private def activeGatesOnWindow (M m : ℕ)
     (ξ : Finset ↥(brickworkWindow M : Set ℤ)) : Finset (ℕ × ℕ) :=
   (orientedLevelFinset m).filter fun z ↦
-    ∃ w ∈ ξ, w.1 ∈ brickworkGate z
+    ∃ w ∈ ξ, w.val ∈ brickworkGate z
 
 private def brickworkLayerObs (p : unitInterval) (M m : ℕ)
     (ξ : Finset ↥(brickworkWindow M : Set ℤ)) : ℝ :=
@@ -370,21 +370,21 @@ private lemma brickworkLayerObs_mono (p : unitInterval) (M m : ℕ) :
   · exact contactSurvObs_mono h₁₂
 
 private def brickworkMatchingGraph (M m : ℕ) : SimpleGraph ↥(brickworkWindow M : Set ℤ) where
-  Adj a b := a ≠ b ∧ ∃ z ∈ orientedLevelFinset m, a.1 ∈ brickworkGate z ∧ b.1 ∈ brickworkGate z
+  Adj a b := a ≠ b ∧ ∃ z ∈ orientedLevelFinset m, a.val ∈ brickworkGate z ∧ b.val ∈ brickworkGate z
   symm := ⟨fun _ _ ⟨hne, z, hz, ha, hb⟩ ↦ ⟨hne.symm, z, hz, hb, ha⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
 private lemma brickworkMatchingGraph_le_induce {M m : ℕ} :
     brickworkMatchingGraph M m ≤ intLineGraph.induce (brickworkWindow M : Set ℤ) := by
   intro a b ⟨hne, z, _, ha, hb⟩
-  have hval_ne : a.1 ≠ b.1 := fun heq ↦ hne (Subtype.ext heq)
-  change intLineGraph.Adj a.1 b.1
+  have hval_ne : a.val ≠ b.val := fun heq ↦ hne (Subtype.ext heq)
+  change intLineGraph.Adj a.val b.val
   rw [intLineGraph_adj]
   rcases mem_brickworkGate_iff.mp ha with ha' | ha' <;>
     rcases mem_brickworkGate_iff.mp hb with hb' | hb'
   · exact absurd (ha'.trans hb'.symm) hval_ne
-  · rw [show a.1 - b.1 = -1 by omega]; norm_num
-  · rw [show a.1 - b.1 = 1 by omega]; norm_num
+  · rw [show a.val - b.val = -1 by omega]; norm_num
+  · rw [show a.val - b.val = 1 by omega]; norm_num
   · exact absurd (ha'.trans hb'.symm) hval_ne
 
 private lemma brickworkLayerObs_step_le
@@ -403,39 +403,42 @@ private lemma brickworkLayerObs_step_le
   let p : unitInterval := ⟨Real.exp (-2 * T) - Real.exp (-(1 + rate) * T), hp⟩
   let ι := ↥(orientedLevelFinset m : Set (ℕ × ℕ))
   let : Fintype ι := (orientedLevelFinset m).fintypeCoeSort
-  let B (i : ι) : Set W := {w : W | w.1 ∈ brickworkGate i.1}
+  let B (i : ι) : Set W := {w : W | w.val ∈ brickworkGate i.val}
   let H := brickworkMatchingGraph M m
   have hdisj : Pairwise fun i j : ι ↦ Disjoint (B i) (B j) := fun i j hij ↦
     Set.disjoint_left.mpr fun w hwi hwj ↦ Finset.disjoint_left.mp
-      (pairwiseDisjoint_brickworkGate m i.2 j.2 (Subtype.coe_ne_coe.mpr hij)) hwi hwj
+      (pairwiseDisjoint_brickworkGate m i.property j.property (Subtype.coe_ne_coe.mpr hij)) hwi hwj
   have hedge : ∀ ⦃u v : W⦄, H.Adj u v → ∃ i : ι, u ∈ B i ∧ v ∈ B i :=
     fun _ _ ⟨_, z, hz, hu, hv⟩ ↦ ⟨⟨z, hz⟩, hu, hv⟩
-  have hu_mem (i : ι) : ((i.1.1 : ℤ) - i.1.2) ∈ brickworkWindow M :=
-    brickworkGate_subset_brickworkWindow ((mem_orientedLevelFinset_iff.mp i.2).le.trans hm.le)
+  have hu_mem (i : ι) : ((i.val.1 : ℤ) - i.val.2) ∈ brickworkWindow M :=
+    brickworkGate_subset_brickworkWindow
+        ((mem_orientedLevelFinset_iff.mp i.property).le.trans hm.le)
       (mem_brickworkGate_iff.mpr (Or.inl rfl))
-  have hv_mem (i : ι) : ((i.1.1 : ℤ) - i.1.2 + 1) ∈ brickworkWindow M :=
-    brickworkGate_subset_brickworkWindow ((mem_orientedLevelFinset_iff.mp i.2).le.trans hm.le)
+  have hv_mem (i : ι) : ((i.val.1 : ℤ) - i.val.2 + 1) ∈ brickworkWindow M :=
+    brickworkGate_subset_brickworkWindow
+        ((mem_orientedLevelFinset_iff.mp i.property).le.trans hm.le)
       (mem_brickworkGate_iff.mpr (Or.inr rfl))
-  let u₀ (i : ι) : B i := ⟨⟨(i.1.1 : ℤ) - i.1.2, hu_mem i⟩, mem_brickworkGate_iff.mpr (Or.inl rfl)⟩
+  let u₀ (i : ι) : B i :=
+      ⟨⟨(i.val.1 : ℤ) - i.val.2, hu_mem i⟩, mem_brickworkGate_iff.mpr (Or.inl rfl)⟩
   let v₀ (i : ι) : B i :=
-    ⟨⟨(i.1.1 : ℤ) - i.1.2 + 1, hv_mem i⟩, mem_brickworkGate_iff.mpr (Or.inr rfl)⟩
+    ⟨⟨(i.val.1 : ℤ) - i.val.2 + 1, hv_mem i⟩, mem_brickworkGate_iff.mpr (Or.inr rfl)⟩
   have hadj_B (i : ι) : (H.induce (B i)).Adj (u₀ i) (v₀ i) := by
-    change H.Adj (u₀ i).1 (v₀ i).1
-    refine ⟨fun h ↦ ?_, i.1, i.2, (u₀ i).2, (v₀ i).2⟩
-    have hv : ((u₀ i).1 : ℤ) = ((v₀ i).1 : ℤ) := congrArg Subtype.val h
+    change H.Adj (u₀ i).val (v₀ i).val
+    refine ⟨fun h ↦ ?_, i.val, i.property, (u₀ i).property, (v₀ i).property⟩
+    have hv : ((u₀ i).val : ℤ) = ((v₀ i).val : ℤ) := congrArg Subtype.val h
     dsimp only [u₀, v₀] at hv; omega
   let U := activeGatesOnWindow M m ξ
   have hU_sub : U ⊆ orientedLevelFinset m := Finset.filter_subset _ _
   let q := gateSuccessProb H rate T hT.le B u₀ v₀ ξ
-  have hq_active (i : ι) (hi : i.1 ∈ U) : p ≤ q i := by
+  have hq_active (i : ι) (hi : i.val ∈ U) : p ≤ q i := by
     obtain ⟨_, w, hwξ, hwg⟩ := Finset.mem_filter.mp hi
     have hmem : u₀ i ∈ restrictFinset (B i) ξ ∨ v₀ i ∈ restrictFinset (B i) ξ := by
       rcases mem_brickworkGate_iff.mp hwg with hw1 | hw2
       · refine Or.inl (mem_restrictFinset.mpr ?_)
-        have heq : (u₀ i).1 = w := Subtype.ext hw1.symm
+        have heq : (u₀ i).val = w := Subtype.ext hw1.symm
         exact heq ▸ hwξ
       · refine Or.inr (mem_restrictFinset.mpr ?_)
-        have heq : (v₀ i).1 = w := Subtype.ext hw2.symm
+        have heq : (v₀ i).val = w := Subtype.ext hw2.symm
         exact heq ▸ hwξ
     exact Subtype.mk_le_mk.mpr (le_contactSemigroup_bothInfectedObs (hadj_B i) hrate hT.le hmem)
   suffices hH : brickworkLayerObs p M m ξ ≤
@@ -447,12 +450,12 @@ private lemma brickworkLayerObs_step_le
   by_cases hm_lt : m < M - 1
   · let Φ (σ : ι → Bool) : ℝ := orientedSliceReachProb p (M - 1)
       ((orientedLevelFinset (m + 1)).filter fun z' ↦
-        ∃ u : ι, u.1 ∈ U ∧ σ u = true ∧ OrientedQuadStep u.1 z')
+        ∃ u : ι, u.val ∈ U ∧ σ u = true ∧ OrientedQuadStep u.val z')
     have hΦ_mono : Monotone Φ := fun σ₁ σ₂ h₁₂ ↦
       orientedSliceReachProb_mono p (M - 1) fun z' hz' ↦ by
         obtain ⟨hz'm, u, huU, hσ₁, hstep⟩ := Finset.mem_filter.mp hz'
         exact Finset.mem_filter.mpr ⟨hz'm, u, huU, Bool.le_iff_imp.mp (h₁₂ u) hσ₁, hstep⟩
-    have hΦ_inv (σ : ι → Bool) : Φ (fun i ↦ if i.1 ∈ U then σ i else true) = Φ σ := by
+    have hΦ_inv (σ : ι → Bool) : Φ (fun i ↦ if i.val ∈ U then σ i else true) = Φ σ := by
       dsimp only [Φ]; congr 1; ext z'
       simp only [Finset.mem_filter]
       exact and_congr_right fun _ ↦ exists_congr fun u ↦ and_congr_right fun huU ↦ by simp [huU]
@@ -466,15 +469,15 @@ private lemma brickworkLayerObs_step_le
       obtain ⟨hku, hkz'⟩ := Finset.mem_inter.mp hk_inter
       refine Finset.mem_filter.mpr ⟨hz'm, ?_⟩
       rcases mem_brickworkGate_iff.mp hku with rfl | rfl
-      · exact ⟨(u₀ u).1, huη, hkz'⟩
-      · exact ⟨(v₀ u).1, hvη, hkz'⟩
+      · exact ⟨(u₀ u).val, huη, hkz'⟩
+      · exact ⟨(v₀ u).val, hvη, hkz'⟩
     rw [hf_m, orientedSliceReachProb_succ p hm_lt hU_sub]
-    exact (le_integral_bernoulliProdMeasure_of_active p q (fun i : ι ↦ i.1 ∈ U) hq_active
+    exact (le_integral_bernoulliProdMeasure_of_active p q (fun i : ι ↦ i.val ∈ U) hq_active
       hΦ_mono hΦ_inv).trans ((contactSemigroup_gate_bernoulli H rate T hT.le B hdisj hedge u₀ v₀
         Φ ξ).symm.trans_le (contactSemigroup_mono_fun H rate hT.le hpt ξ))
   · have hm_eq : m = M - 1 := by omega
     subst hm_eq
-    let Φ (σ : ι → Bool) : ℝ := if ∃ u : ι, u.1 ∈ U ∧ σ u = true then 1 else 0
+    let Φ (σ : ι → Bool) : ℝ := if ∃ u : ι, u.val ∈ U ∧ σ u = true then 1 else 0
     have hΦ_mono : Monotone Φ := fun σ₁ σ₂ h₁₂ ↦ by
       dsimp only [Φ]
       split_ifs with hex₁ hex₂
@@ -483,10 +486,10 @@ private lemma brickworkLayerObs_step_le
         exact (hex₂ ⟨u, huU, Bool.le_iff_imp.mp (h₁₂ u) h₁⟩).elim
       · norm_num
       · exact le_rfl
-    have hΦ_inv (σ : ι → Bool) : Φ (fun i ↦ if i.1 ∈ U then σ i else true) = Φ σ := by
+    have hΦ_inv (σ : ι → Bool) : Φ (fun i ↦ if i.val ∈ U then σ i else true) = Φ σ := by
       dsimp only [Φ]
-      have heqv : (∃ u : ι, u.1 ∈ U ∧ (if u.1 ∈ U then σ u else true) = true) ↔
-          ∃ u : ι, u.1 ∈ U ∧ σ u = true :=
+      have heqv : (∃ u : ι, u.val ∈ U ∧ (if u.val ∈ U then σ u else true) = true) ↔
+          ∃ u : ι, u.val ∈ U ∧ σ u = true :=
         exists_congr fun u ↦ and_congr_right fun huU ↦ by simp [huU]
       split_ifs with h₁ h₂ h₃
       · rfl
@@ -499,10 +502,10 @@ private lemma brickworkLayerObs_step_le
       split_ifs with hex
       · obtain ⟨u, _, hgate⟩ := hex
         obtain ⟨huη, _⟩ := gateFullConfig_eq_true_iff.mp hgate
-        rw [contactSurvObs_of_nonempty ⟨(u₀ u).1, huη⟩]
+        rw [contactSurvObs_of_nonempty ⟨(u₀ u).val, huη⟩]
       · exact contactSurvObs_nonneg η
     rw [hf_m, orientedSliceReachProb_base p (M - 1) hU_sub]
-    exact (le_integral_bernoulliProdMeasure_of_active p q (fun i : ι ↦ i.1 ∈ U) hq_active
+    exact (le_integral_bernoulliProdMeasure_of_active p q (fun i : ι ↦ i.val ∈ U) hq_active
       hΦ_mono hΦ_inv).trans ((contactSemigroup_gate_bernoulli H rate T hT.le B hdisj hedge u₀ v₀
         Φ ξ).symm.trans_le (contactSemigroup_mono_fun H rate hT.le hpt ξ))
 
@@ -634,7 +637,7 @@ theorem brickwork_gate_prob_ge_of_le {rate : ℝ} (hrate : 45056 ≤ rate) :
   have he2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
   have hpow : ((2 : ℝ) ^ 11 : ℝ) ≤ Real.exp 11 := by
     calc (2 : ℝ) ^ 11 ≤ (Real.exp 1) ^ 11 := pow_le_pow_left₀ (by norm_num) he2 11
-      _ = Real.exp 11 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 11 := by rw [← Real.exp_natCast_mul]; norm_num
   have hexp11 : Real.exp 11 ≤ Real.exp ((1 + rate) * (1 / 4096 : ℝ)) :=
     Real.exp_le_exp.mpr (by linarith)
   have h2048 : (2048 : ℝ) ≤ Real.exp ((1 + rate) * (1 / 4096 : ℝ)) := by

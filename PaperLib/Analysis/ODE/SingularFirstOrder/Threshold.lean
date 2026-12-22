@@ -80,6 +80,12 @@ on compact intervals $[\sigma_1, \sigma_2]$:
   `ODE.rightNegSol_lowerRightNegThreshold_lt_rightZeroSol`.
 * `ODE.shootingThreshold_cubic_witness`, `ODE.lowerRightNegThreshold_cubic_bounds`,
   `ODE.shootingThreshold_sqrt_eq_top`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Diffusion-convection reaction equations with
+  sign-changing diffusivity and bistable reaction term*, arXiv:2107.10530 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

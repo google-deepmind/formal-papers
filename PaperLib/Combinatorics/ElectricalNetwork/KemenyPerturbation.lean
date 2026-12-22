@@ -9,9 +9,9 @@ public import PaperLib.Combinatorics.SimpleGraph.Lollipop
 public import PaperLib.Combinatorics.SpectralGraph.EdgeDerivative
 public import Mathlib.Analysis.Asymptotics.Defs
 
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Spectral Formula, Directional Edge Derivative, and Extremal Conjectures for Kemeny's Constant
@@ -85,10 +85,10 @@ private noncomputable def eigenspaceOrthonormalBasis {A : Matrix V V ℝ} (hA : 
   let E_μ := Module.End.eigenspace A.toEuclideanLin μ
   let b := hA.eigenvectorBasis
   let f : {j : V // hA.eigenvalues j = μ} → E_μ := fun j ↦
-    ⟨b j.1, Module.End.mem_eigenspace_iff.mpr
-      (by rw [toEuclideanLin_eigenvectorBasis_apply hA j.1, j.2])⟩
+    ⟨b j.val, Module.End.mem_eigenspace_iff.mpr
+      (by rw [toEuclideanLin_eigenvectorBasis_apply hA j.val, j.property])⟩
   have hf_orth : Orthonormal ℝ f := orthonormal_iff_ite.mpr fun i j ↦ by
-    simpa [f, Subtype.ext_iff] using orthonormal_iff_ite.mp b.orthonormal i.1 j.1
+    simpa [f, Subtype.ext_iff] using orthonormal_iff_ite.mp b.orthonormal i.val j.val
   have hf_span : ⊤ ≤ Submodule.span ℝ (Set.range f) := by
     rintro ⟨v, hv⟩ _
     rw [Module.End.mem_eigenspace_iff] at hv
@@ -102,7 +102,7 @@ private noncomputable def eigenspaceOrthonormalBasis {A : Matrix V V ℝ} (hA : 
       rcases mul_eq_zero.mp h0i with h0 | hi
       · exact absurd (sub_eq_zero.mp h0) hj
       · rw [b.repr_apply_apply, hi]
-    let u : E_μ := ∑ j : {j : V // hA.eigenvalues j = μ}, (b.repr v j.1) • f j
+    let u : E_μ := ∑ j : {j : V // hA.eigenvalues j = μ}, (b.repr v j.val) • f j
     have hu_mem : u ∈ Submodule.span ℝ (Set.range f) :=
       Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
     have hu_eq : u = ⟨v, Module.End.mem_eigenspace_iff.mpr hv⟩ := by
@@ -164,7 +164,7 @@ theorem finrank_eigenspace_normLapMatrix_zero_of_connected
     let d₀ : Module.End.eigenspace G.normLapMatrix.toEuclideanLin 0 := ⟨d, hd_mem⟩
     have hd₀_ne : d₀ ≠ 0 := fun h ↦
       (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg_pos v₀))).ne'
-        (congrFun (congrArg (fun x ↦ x.1.ofLp) h) v₀)
+        (congrFun (congrArg (fun x ↦ x.val.ofLp) h) v₀)
     have hspan : Submodule.span ℝ ({d₀} : Set _) = ⊤ := by
       rw [eq_top_iff]; rintro ⟨y, hy⟩ _
       rw [Module.End.mem_eigenspace_iff, zero_smul] at hy
@@ -375,7 +375,7 @@ private lemma sum_mul_normLapEdgeDeriv_eq_trace_cfc_mul
       ((G.normLapDeriv E_C).toEuclideanLin.comp E_μ.subtype)
     have htr : LinearMap.trace ℝ E_μ T =
         ∑ j : {j : V // hH.eigenvalues j = μ₀},
-          ⟪b j.1, (G.normLapDeriv E_C).toEuclideanLin (b j.1)⟫_ℝ := by
+          ⟪b j.val, (G.normLapDeriv E_C).toEuclideanLin (b j.val)⟫_ℝ := by
       rw [LinearMap.trace_eq_matrix_trace ℝ b_μ.toBasis, Matrix.trace]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Matrix.diag_apply, LinearMap.toMatrix_apply, b_μ.coe_toBasis,
@@ -494,7 +494,7 @@ private lemma connected_pathGraph_of_pos {n : ℕ} (hn : 1 ≤ n) : (pathGraph n
       have hm_lt : m < n := Nat.lt_of_succ_lt hm
       have hadj : (pathGraph n).Adj ⟨m, hm_lt⟩ ⟨m + 1, hm⟩ := by rw [pathGraph_adj]; dsimp; omega
       exact (ih hm_lt).trans hadj.reachable
-  exact ⟨fun u v ↦ (hreach0 u.1 u.2).symm.trans (hreach0 v.1 v.2)⟩
+  exact ⟨fun u v ↦ (hreach0 u.val u.isLt).symm.trans (hreach0 v.val v.isLt)⟩
 
 private lemma normLapEdgeDeriv_zero_of_connected {G : SimpleGraph V} [DecidableRel G.Adj]
     (hconn : G.Connected) (E_C : Finset (Sym2 V)) (hEC : ∀ e ∈ E_C, ¬ e.IsDiag) :
@@ -505,7 +505,7 @@ private lemma normLapEdgeDeriv_zero_of_connected {G : SimpleGraph V} [DecidableR
   let b : OrthonormalBasis (Fin 1) ℝ E_0 :=
     (stdOrthonormalBasis ℝ E_0).reindex (finCongr hdim)
   have hv : G.normLapMatrix.toEuclideanLin (b 0) = (0 : ℝ) • (b 0 : EuclideanSpace ℝ V) :=
-    Module.End.mem_eigenspace_iff.mp (b 0).2
+    Module.End.mem_eigenspace_iff.mp (b 0).property
   rw [G.normLapEdgeDeriv_eq_simple E_C hEC hv (b.orthonormal.1 0) hdim]
   by_cases hnt : Nontrivial V
   · have hadj_eq := (G.normLapMatrix_mulVec_eq_zero_iff (b 0 : EuclideanSpace ℝ V).ofLp).mp

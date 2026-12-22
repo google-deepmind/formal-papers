@@ -38,6 +38,11 @@ identifications `dowlingGeometry_rank_one_eq_freeOn` (`r = 1`) and
   `Matroid.dowlingGeometry_simple`, `Matroid.dowlingGeometry_indep_loops`,
   `Matroid.dowlingGeometry_isCircuit_triangle_iff`, `Matroid.dowlingGeometry_isCircuit_handcuff`,
   `Matroid.dowlingGeometry_rank_one_eq_freeOn`, `Matroid.dowlingGeometry_rank_two_eq_unifOn`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -409,7 +414,7 @@ theorem dowlingGeometry_rank (r : ℕ) (G : Type u) [Group G] [Finite G] :
     obtain ⟨u, huC⟩ := C.property.nonempty
     let u' : Fin r := u
     have hmem : ((DowlingEdge.loop u', true) : Γ.E) ∈
-        {e ∈ Γ.edgePreimageDarts Set.univ | Γ.src e ∈ V(C.1)} := by
+        {e ∈ Γ.edgePreimageDarts Set.univ | Γ.src e ∈ V(C.val)} := by
       refine ⟨mem_univ _, ?_⟩
       rw [dowlingSerreGraph_src_true, DowlingEdge.src_loop]
       exact huC

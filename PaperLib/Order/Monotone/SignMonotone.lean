@@ -89,6 +89,8 @@ constructions, proved under standard Lean axioms (`propext`, `Classical.choice`,
   Series A (1993), doi:10.1016/0097-3165(93)90049-e.
 * A. M. Odlyzko, J. B. Shearer, and R. C. Siders, *Monotonic subsequences in dimensions higher
   than one*, The Electronic Journal of Combinatorics (1996), doi:10.37236/1329.
+* Lisa Sauermann, Dmitrii Zakharov, *A Sharp Ramsey Theorem for Ordered Hypergraph Matchings*,
+  arXiv:2309.04813 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +265,7 @@ theorem isSignMonotone_rev_iff [LT α] (τ : Fin s → Bool) {m : ℕ} (z : Fin 
 normalized sign vector `τ` satisfies `SignLT τ x y`, and none satisfies `SignLT τ y x`. -/
 private lemma existsUnique_signLT_of_lt [LinearOrder α] (hs : 0 < s) {x y : Fin s → α}
     (hxy : ∀ i : Fin s, x i ≠ y i) (h0 : x ⟨0, hs⟩ < y ⟨0, hs⟩) :
-    ∃! τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, SignLT τ.1 x y ∨ SignLT τ.1 y x := by
+    ∃! τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, SignLT τ.val x y ∨ SignLT τ.val y x := by
   classical
   refine ⟨⟨fun i ↦ decide (x i < y i), by simp [h0]⟩, Or.inl ?_, ?_⟩
   · intro i
@@ -286,7 +288,7 @@ private lemma existsUnique_signLT_of_lt [LinearOrder α] (hs : 0 < s) {x y : Fin
 under `SignLT τ` for a unique normalized sign vector `τ` with `τ ⟨0, hs⟩ = true`. -/
 theorem existsUnique_signLT_or_gt [LinearOrder α] (hs : 0 < s) {x y : Fin s → α}
     (hxy : ∀ i : Fin s, x i ≠ y i) :
-    ∃! τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, SignLT τ.1 x y ∨ SignLT τ.1 y x := by
+    ∃! τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, SignLT τ.val x y ∨ SignLT τ.val y x := by
   rcases lt_or_gt_of_ne (hxy ⟨0, hs⟩) with h0 | h0
   · exact existsUnique_signLT_of_lt hs hxy h0
   · simpa only [or_comm] using existsUnique_signLT_of_lt hs (fun i ↦ (hxy i).symm) h0
@@ -300,7 +302,7 @@ theorem card_normalizedSigns {s : ℕ} (hs : 0 < s) :
   | zero => exact (Nat.lt_irrefl 0 hs).elim
   | succ k =>
     let e : {τ : Fin (k + 1) → Bool // τ ⟨0, hs⟩ = true} ≃ (Fin k → Bool) :=
-      { toFun := fun τ i ↦ τ.1 i.succ
+      { toFun := fun τ i ↦ τ.val i.succ
         invFun := fun f ↦ ⟨Fin.cons true f, rfl⟩
         left_inv := fun ⟨τ, hτ⟩ ↦ by
           ext j
@@ -453,7 +455,7 @@ theorem exists_antichain_mul_ge_of_forall_chain_le {β : Type*} (r : β → β �
   · refine ⟨∅, Finset.empty_subset Z, by simp, ?_⟩
     have hZempty : Z = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have h1 := hm 1 (fun _ ↦ x) (fun _ ↦ hx) (fun a b hab ↦ by omega)
       omega
     simp [hZempty]
@@ -495,12 +497,12 @@ theorem card_le_prod_of_forall_isSignMonotone_le {s : ℕ} (hs : 0 < s) {α : Ty
     (hZ : ∀ x ∈ Z, ∀ y ∈ Z, x ≠ y → ∀ i : Fin s, x i ≠ y i)
     (m : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true} → ℕ)
     (hm : ∀ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin s → α,
-      (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ) :
+      (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ) :
     Z.card ≤ ∏ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, m τ := by
   classical
   -- Step 1: Iteratively pass to `SignLT τ`-antichains across all normalized sign vectors `τ`.
   have hiter : ∀ (T : Finset {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}),
-      ∃ Z' ⊆ Z, (∀ τ ∈ T, ∀ x ∈ Z', ∀ y ∈ Z', ¬ SignLT τ.1 x y) ∧
+      ∃ Z' ⊆ Z, (∀ τ ∈ T, ∀ x ∈ Z', ∀ y ∈ Z', ¬ SignLT τ.val x y) ∧
         Z.card ≤ (∏ τ ∈ T, m τ) * Z'.card := by
     intro T
     induction T using Finset.induction_on with
@@ -509,11 +511,11 @@ theorem card_le_prod_of_forall_isSignMonotone_le {s : ℕ} (hs : 0 < s) {α : Ty
     | @insert τ T hτ ih =>
       obtain ⟨Z₁, hZ₁sub, hZ₁anti, hZ₁card⟩ := ih
       have hm₁ : ∀ k : ℕ, ∀ c : Fin k → Fin s → α, (∀ j, c j ∈ Z₁) →
-          (∀ ⦃a b : Fin k⦄, a < b → SignLT τ.1 (c a) (c b)) → k ≤ m τ :=
+          (∀ ⦃a b : Fin k⦄, a < b → SignLT τ.val (c a) (c b)) → k ≤ m τ :=
         fun k c hc hcr ↦ hm τ k c (fun j ↦ hZ₁sub (hc j)) hcr
       obtain ⟨Z₂, hZ₂sub, hZ₂anti, hZ₂card⟩ :=
-        exists_antichain_mul_ge_of_forall_chain_le (SignLT τ.1)
-          (fun _ _ _ h1 h2 ↦ signLT_trans τ.1 h1 h2) Z₁ hm₁
+        exists_antichain_mul_ge_of_forall_chain_le (SignLT τ.val)
+          (fun _ _ _ h1 h2 ↦ signLT_trans τ.val h1 h2) Z₁ hm₁
       refine ⟨Z₂, hZ₂sub.trans hZ₁sub, ?_, ?_⟩
       · intro σ hσ x hx y hy
         rcases Finset.mem_insert.mp hσ with rfl | hσT
@@ -545,7 +547,7 @@ theorem card_le_prod_of_hasDistinctCoords {s : ℕ} (hs : 0 < s) {α : Type*} [L
     (Z : Finset (Fin s → α)) (hZ : HasDistinctCoords Z)
     (m : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true} → ℕ)
     (hm : ∀ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin s → α,
-      (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ) :
+      (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ) :
     Z.card ≤ ∏ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, m τ :=
   card_le_prod_of_forall_isSignMonotone_le hs Z (fun _ hx _ hy hne ↦ hZ.ne_of_ne hx hy hne) m hm
 
@@ -678,7 +680,7 @@ private lemma mul_sum_pow_pos_of_top {n : ℕ} {N B : ℤ} (hB : 0 ≤ B) (hN : 
 /-- For any two distinct coordinates `j₁ ≠ j₂` in `Fin s` (`0 < s`), there exists a normalized
 sign vector `τ` (`τ ⟨0, hs⟩ = true`) taking different values at `j₁` and `j₂`. -/
 private lemma exists_normalizedSign_ne {s : ℕ} (hs : 0 < s) {j₁ j₂ : Fin s} (hne : j₁ ≠ j₂) :
-    ∃ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, τ.1 j₁ ≠ τ.1 j₂ := by
+    ∃ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, τ.val j₁ ≠ τ.val j₂ := by
   let i₀ : Fin s := ⟨0, hs⟩
   by_cases h1 : j₁ = i₀
   · subst h1
@@ -697,7 +699,7 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
       Z.card = ∏ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, m τ ∧
       HasDistinctCoords Z ∧
       ∀ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin s → ℤ,
-        (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ := by
+        (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ := by
   classical
   let T := {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}
   let n : ℕ := Fintype.card T
@@ -716,12 +718,12 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
     have h2 : m (e i) ≤ M := Finset.le_sup (f := fun i : Fin n ↦ m (e i)) (Finset.mem_univ i)
     dsimp only [val]; omega
   let pt (a : A) (j : Fin s) : ℤ :=
-    ∑ i : Fin n, N ^ (i : ℕ) * (signToInt ((e i).1 j) * val a i)
+    ∑ i : Fin n, N ^ (i : ℕ) * (signToInt ((e i).val j) * val a i)
   -- Step 2: Prove global coordinate distinctness `pt a j₁ = pt b j₂ → a = b ∧ j₁ = j₂`.
   have hpt_coord : ∀ a b : A, ∀ j₁ j₂ : Fin s, pt a j₁ = pt b j₂ → a = b ∧ j₁ = j₂ := by
     intro a b j₁ j₂ heq
     let d : Fin n → ℤ := fun i ↦
-      signToInt ((e i).1 j₁) * val a i - signToInt ((e i).1 j₂) * val b i
+      signToInt ((e i).val j₁) * val a i - signToInt ((e i).val j₂) * val b i
     have hd_bdd : ∀ i : Fin n, |d i| ≤ B := fun i ↦
       abs_signToInt_mul_sub_le (by linarith [hval_pos a i]) (hval_le a i)
         (by linarith [hval_pos b i]) (hval_le b i)
@@ -738,18 +740,18 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
       have hpos := mul_sum_pow_pos_of_top hB hN d hd_bdd k htop hkne
       rw [hsum_zero, mul_zero] at hpos
       exact lt_irrefl 0 hpos
-    have hcoeff : ∀ i : Fin n, (e i).1 j₁ = (e i).1 j₂ ∧ a i = b i := by
+    have hcoeff : ∀ i : Fin n, (e i).val j₁ = (e i).val j₂ ∧ a i = b i := by
       intro i
-      have heq_term : signToInt ((e i).1 j₁) * val a i = signToInt ((e i).1 j₂) * val b i :=
+      have heq_term : signToInt ((e i).val j₁) * val a i = signToInt ((e i).val j₂) * val b i :=
         sub_eq_zero.mp (hd_zero i)
       have hpos_a := hval_pos a i
       have hpos_b := hval_pos b i
-      have hsign : (e i).1 j₁ = (e i).1 j₂ := by
-        cases h1 : (e i).1 j₁ <;> cases h2 : (e i).1 j₂ <;>
+      have hsign : (e i).val j₁ = (e i).val j₂ := by
+        cases h1 : (e i).val j₁ <;> cases h2 : (e i).val j₂ <;>
           simp [signToInt, h1, h2] at heq_term ⊢ <;> omega
       rw [hsign] at heq_term
       have hval_eq : val a i = val b i := by
-        cases h2 : (e i).1 j₂ <;> simp [signToInt, h2] at heq_term <;> omega
+        cases h2 : (e i).val j₂ <;> simp [signToInt, h2] at heq_term <;> omega
       have ha_eq : a i = b i := by
         ext; dsimp only [val] at hval_eq; omega
       exact ⟨hsign, ha_eq⟩
@@ -788,12 +790,12 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
       have hab_ne : a ℓ₁ ≠ a ℓ₂ := fun heq ↦ by
         have hlt_pt := hmono hlt
         rw [← ha_eq ℓ₁, ← ha_eq ℓ₂, heq] at hlt_pt
-        exact signLT_irrefl hs τ.1 (pt (a ℓ₂)) hlt_pt
+        exact signLT_irrefl hs τ.val (pt (a ℓ₂)) hlt_pt
       obtain ⟨k', hk'_ne, hk'_top⟩ := exists_max_diff_idx hab_ne
       have hsign_prod : ∀ j : Fin s,
-          0 < signToInt (τ.1 j) * signToInt ((e k').1 j) * (val (a ℓ₂) k' - val (a ℓ₁) k') := by
+          0 < signToInt (τ.val j) * signToInt ((e k').val j) * (val (a ℓ₂) k' - val (a ℓ₁) k') := by
         intro j
-        let d : Fin n → ℤ := fun i ↦ signToInt ((e i).1 j) * (val (a ℓ₂) i - val (a ℓ₁) i)
+        let d : Fin n → ℤ := fun i ↦ signToInt ((e i).val j) * (val (a ℓ₂) i - val (a ℓ₁) i)
         have hd_bdd : ∀ i : Fin n, |d i| ≤ B := fun i ↦ by
           rw [abs_mul, abs_signToInt, one_mul]
           have := abs_signToInt_mul_sub_le (b₁ := true) (b₂ := true)
@@ -804,7 +806,7 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
           dsimp only [d, val]; rw [hk'_top i hi, sub_self, mul_zero]
         have hd_kne : d k' ≠ 0 := by
           dsimp only [d]
-          refine mul_ne_zero (by cases (e k').1 j <;> decide) fun hsub ↦ hk'_ne ?_
+          refine mul_ne_zero (by cases (e k').val j <;> decide) fun hsub ↦ hk'_ne ?_
           ext
           have := sub_eq_zero.mp hsub
           dsimp only [val] at this
@@ -815,11 +817,11 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
           rw [← Finset.sum_sub_distrib]
           exact Finset.sum_congr rfl fun i _ ↦ by ring
         rw [hsum_eq] at hdom
-        have hmono_j : 0 < signToInt (τ.1 j) * (pt (a ℓ₂) j - pt (a ℓ₁) j) := by
+        have hmono_j : 0 < signToInt (τ.val j) * (pt (a ℓ₂) j - pt (a ℓ₁) j) := by
           have hj := hmono hlt j
           rw [← ha_eq ℓ₁, ← ha_eq ℓ₂] at hj
-          cases hτj : τ.1 j <;> simp [signToInt, hτj] at hj ⊢ <;> linarith
-        have hmul : 0 < (signToInt (τ.1 j) * d k') * (pt (a ℓ₂) j - pt (a ℓ₁) j) ^ 2 := by
+          cases hτj : τ.val j <;> simp [signToInt, hτj] at hj ⊢ <;> linarith
+        have hmul : 0 < (signToInt (τ.val j) * d k') * (pt (a ℓ₂) j - pt (a ℓ₁) j) ^ 2 := by
           have := mul_pos hmono_j hdom
           linarith
         have hsq_pos : 0 < (pt (a ℓ₂) j - pt (a ℓ₁) j) ^ 2 := by
@@ -829,15 +831,15 @@ theorem exists_finset_int_card_eq_prod {s : ℕ} (hs : 0 < s)
         simpa only [d, mul_assoc] using pos_of_mul_pos_left hmul hsq_pos.le
       have hdiff_pos : 0 < val (a ℓ₂) k' - val (a ℓ₁) k' := by
         have h0 := hsign_prod ⟨0, hs⟩
-        rw [τ.2, (e k').2] at h0
+        rw [τ.property, (e k').property] at h0
         simpa [signToInt] using h0
       have hek'_eq : e k' = τ := by
         apply Subtype.ext
         funext j
-        have h1 : 0 < signToInt (τ.1 j) * signToInt ((e k').1 j) :=
+        have h1 : 0 < signToInt (τ.val j) * signToInt ((e k').val j) :=
           pos_of_mul_pos_left (hsign_prod j) hdiff_pos.le
-        have h2 : signToInt (τ.1 j) * signToInt ((e k').1 j) = 1 := by
-          cases hτj : τ.1 j <;> cases hej : (e k').1 j <;> simp [signToInt, hτj, hej] at h1 ⊢
+        have h2 : signToInt (τ.val j) * signToInt ((e k').val j) = 1 := by
+          cases hτj : τ.val j <;> cases hej : (e k').val j <;> simp [signToInt, hτj, hej] at h1 ⊢
         exact ((signToInt_mul_signToInt_eq_one_iff _ _).mp h2).symm
       have hk'_eq : k' = idx := e.injective (hek'_eq.trans he_idx.symm)
       exact hk'_ne (hk'_eq ▸ heq_idx)
@@ -855,7 +857,7 @@ theorem exists_finset_real_card_eq_prod {s : ℕ} (hs : 0 < s)
       Z.card = ∏ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, m τ ∧
       HasDistinctCoords Z ∧
       ∀ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin s → ℝ,
-        (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ := by
+        (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ := by
   classical
   obtain ⟨Z₀, hcard₀, hdist₀, hmono₀⟩ := exists_finset_int_card_eq_prod hs m
   let castPt : (Fin s → ℤ) → (Fin s → ℝ) := fun x i ↦ (x i : ℝ)
@@ -870,7 +872,7 @@ theorem exists_finset_real_card_eq_prod {s : ℕ} (hs : 0 < s)
     have hxeq : (fun ℓ i ↦ ((x ℓ i : ℤ) : ℝ)) = z :=
       funext fun ℓ ↦ (hpre ℓ).choose_spec.2
     refine hmono₀ τ k x hxZ ?_
-    rw [← isSignMonotone_comp_iff (f := ((↑) : ℤ → ℝ)) (fun _ _ ↦ Int.cast_lt) τ.1 x, hxeq]
+    rw [← isSignMonotone_comp_iff (f := ((↑) : ℤ → ℝ)) (fun _ _ ↦ Int.cast_lt) τ.val x, hxeq]
     exact hmono
 
 /-- **Multi-dimensional Erdős–Szekeres theorem (positive-coordinate sharpness in `ℝ`)**: the sharp
@@ -883,7 +885,7 @@ theorem exists_finset_real_pos_card_eq_prod {s : ℕ} (hs : 0 < s)
       HasDistinctCoords Z ∧
       (∀ z ∈ Z, ∀ i : Fin s, 0 < z i) ∧
       ∀ τ : {τ : Fin s → Bool // τ ⟨0, hs⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin s → ℝ,
-        (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ := by
+        (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ := by
   classical
   obtain ⟨Z₀, hcard₀, hdist₀, hmono₀⟩ := exists_finset_real_card_eq_prod hs m
   let C : ℝ := 1 + ∑ x ∈ Z₀, ∑ i : Fin s, |x i|
@@ -907,7 +909,7 @@ theorem exists_finset_real_pos_card_eq_prod {s : ℕ} (hs : 0 < s)
     have hxZ : ∀ ℓ, x ℓ ∈ Z₀ := fun ℓ ↦ (hpre ℓ).choose_spec.1
     have hxeq : (fun ℓ i ↦ x ℓ i + C) = z := funext fun ℓ ↦ (hpre ℓ).choose_spec.2
     refine hmono₀ τ k x hxZ ?_
-    rw [← isSignMonotone_add_const_iff τ.1 x C, hxeq]
+    rw [← isSignMonotone_add_const_iff τ.val x C, hxeq]
     exact hmono
 
 end LowerBound
@@ -922,11 +924,11 @@ example :
       Z.card = 6 ∧
       HasDistinctCoords Z ∧
       ∀ τ : {τ : Fin 2 → Bool // τ ⟨0, by decide⟩ = true}, ∀ k : ℕ, ∀ z : Fin k → Fin 2 → ℝ,
-        (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z →
-          k ≤ if τ.1 ⟨1, by decide⟩ then 2 else 3 := by
+        (∀ j, z j ∈ Z) → IsSignMonotone τ.val z →
+          k ≤ if τ.val ⟨1, by decide⟩ then 2 else 3 := by
   classical
   let m : {τ : Fin 2 → Bool // τ ⟨0, by decide⟩ = true} → ℕ :=
-    fun τ ↦ if τ.1 ⟨1, by decide⟩ then 2 else 3
+    fun τ ↦ if τ.val ⟨1, by decide⟩ then 2 else 3
   obtain ⟨Z, hcard, hdist, hmono⟩ := exists_finset_real_card_eq_prod (by decide : 0 < 2) m
   refine ⟨Z, ?_, hdist, hmono⟩
   rw [hcard]
@@ -944,27 +946,27 @@ theorem exists_signMonotone_of_card_seven (Z : Finset (Fin 2 → ℝ)) (hZ : Has
   by_contra h
   push Not at h
   let m : {τ : Fin 2 → Bool // τ ⟨0, by decide⟩ = true} → ℕ :=
-    fun τ ↦ if τ.1 ⟨1, by decide⟩ then 2 else 3
+    fun τ ↦ if τ.val ⟨1, by decide⟩ then 2 else 3
   have hm : ∀ τ : {τ : Fin 2 → Bool // τ ⟨0, by decide⟩ = true}, ∀ k : ℕ,
-      ∀ z : Fin k → Fin 2 → ℝ, (∀ j, z j ∈ Z) → IsSignMonotone τ.1 z → k ≤ m τ := by
+      ∀ z : Fin k → Fin 2 → ℝ, (∀ j, z j ∈ Z) → IsSignMonotone τ.val z → k ≤ m τ := by
     intro τ k z hz hmono
     by_contra hlt
     push Not at hlt
     dsimp only [m] at hlt
-    have hrestrict : ∀ (n : ℕ), n ≤ k → ∀ {σ : Fin 2 → Bool}, τ.1 = σ →
+    have hrestrict : ∀ (n : ℕ), n ≤ k → ∀ {σ : Fin 2 → Bool}, τ.val = σ →
         ∃ z' : Fin n → Fin 2 → ℝ, (∀ j, z' j ∈ Z) ∧ IsSignMonotone σ z' := fun n _hn σ hστ ↦
-      ⟨fun j ↦ z ⟨j.1, by omega⟩, fun j ↦ hz _, fun a b hab ↦ by
+      ⟨fun j ↦ z ⟨j.val, by omega⟩, fun j ↦ hz _, fun a b hab ↦ by
         rw [← hστ]
-        exact hmono (show (⟨a.1, by omega⟩ : Fin k) < ⟨b.1, by omega⟩ from hab)⟩
-    cases h1 : τ.1 ⟨1, by decide⟩
+        exact hmono (show (⟨a.val, by omega⟩ : Fin k) < ⟨b.val, by omega⟩ from hab)⟩
+    cases h1 : τ.val ⟨1, by decide⟩
     · simp only [h1, Bool.false_eq_true, ↓reduceIte] at hlt
-      have hτeq : τ.1 = fun i : Fin 2 ↦ decide (i = ⟨0, by decide⟩) := by
-        funext i; rcases i with ⟨_ | _ | n, hn⟩ <;> [exact τ.2; exact h1; omega]
+      have hτeq : τ.val = fun i : Fin 2 ↦ decide (i = ⟨0, by decide⟩) := by
+        funext i; rcases i with ⟨_ | _ | n, hn⟩ <;> [exact τ.property; exact h1; omega]
       exact h.2 (hrestrict 4 (by omega) hτeq).choose
         (hrestrict 4 (by omega) hτeq).choose_spec.1 (hrestrict 4 (by omega) hτeq).choose_spec.2
     · simp only [h1, ↓reduceIte] at hlt
-      have hτeq : τ.1 = fun _ ↦ true := by
-        funext i; rcases i with ⟨_ | _ | n, hn⟩ <;> [exact τ.2; exact h1; omega]
+      have hτeq : τ.val = fun _ ↦ true := by
+        funext i; rcases i with ⟨_ | _ | n, hn⟩ <;> [exact τ.property; exact h1; omega]
       exact h.1 (hrestrict 3 (by omega) hτeq).choose
         (hrestrict 3 (by omega) hτeq).choose_spec.1 (hrestrict 3 (by omega) hτeq).choose_spec.2
   have hle := card_le_prod_of_hasDistinctCoords (by decide : 0 < 2) Z hZ m hm

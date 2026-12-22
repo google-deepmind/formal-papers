@@ -392,7 +392,7 @@ private theorem card_re_zeta_zeros_le {T : ℝ} (hT : 10 ≤ T) :
     have hlog2400 : Real.log 2400 < 8 := by
       have he : (27 / 10 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       have hpow : (2400 : ℝ) < Real.exp 8 := by
-        have h8 : Real.exp 8 = Real.exp 1 ^ 8 := by rw [← Real.exp_nat_mul]; norm_num
+        have h8 : Real.exp 8 = Real.exp 1 ^ 8 := by rw [← Real.exp_natCast_mul]; norm_num
         have h1 : (2400 : ℝ) < (27 / 10 : ℝ) ^ 8 := by norm_num
         have h2 : (27 / 10 : ℝ) ^ 8 < Real.exp 1 ^ 8 :=
           pow_lt_pow_left₀ he (by norm_num) (by norm_num)

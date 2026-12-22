@@ -38,6 +38,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   ISBN `978-0-521-54823-6`, `doi:10.1017/cbo9781139020411`.
 - S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics **211**, Springer, 2002,
   ISBN `978-0-387-95385-4`, `doi:10.1007/978-1-4613-0041-0`.
+* Juemin Lin, Jianchun Wu, *Deciding whether a mapping torus is of full rank*, arXiv:2306.07602
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

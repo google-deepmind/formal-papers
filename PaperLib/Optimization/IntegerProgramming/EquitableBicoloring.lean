@@ -52,6 +52,11 @@ Schrijver, *Theory of Linear and Integer Programming*, 1986; Conforti, Cornuéjo
   signing and bipartition forms.
 - `Matrix.exists_nontrivial_equitableRowBicoloring_separation`: concrete `2 × 2` positive and
   negative separation witnesses.
+
+## References
+
+* Moritz Stargalla, Friedrich Wagner, *Optimized Qubit Routing for Commuting Gates via Integer
+  Programming*, arXiv:2507.12199 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,7 +336,7 @@ theorem submatrix_coe_hasEquitableRowBicoloringOn_univ_iff (A : Matrix m n ℤ) 
           ∑ i : ↥I, s i * (A.submatrix (Subtype.val : ↥I → m) id) i j := by
         rw [← Finset.sum_coe_sort I]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [i.2]
+        simp [i.property]
       rw [hsum]
       exact hs_col j
   · intro h
@@ -404,7 +409,7 @@ private lemma abs_det_submatrix_le_one_of_forall_hasEquitableRowBicoloringOn {m 
           exact ih (f ∘ Fin.succAbove i) (g ∘ Fin.succAbove 0)
         let S : Finset (Fin (k + 1)) := Finset.univ.filter fun i ↦ y i ≠ 0
         have hS_ne : S.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hS0
           have hy0 : y = 0 := by
             ext i
@@ -562,7 +567,7 @@ private lemma hasEquitableRowBicoloringOn_of_finite_cols {m n : Type*} [Finite n
     A.HasEquitableRowBicoloringOn I := by
   classical
   cases nonempty_fintype n
-  let B : Matrix n ↥I ℤ := of fun j i ↦ A i.1 j
+  let B : Matrix n ↥I ℤ := of fun j i ↦ A i.val j
   have hB : B.IsTotallyUnimodular := by
     have hBeq : B = (A.submatrix (Subtype.val : ↥I → m) id)ᵀ := by
       ext j i
@@ -630,10 +635,10 @@ private lemma hasEquitableRowBicoloringOn_of_finite_cols {m n : Type*} [Finite n
   · have hsum : (∑ i ∈ I, (if hi : i ∈ I then 2 * c ⟨i, hi⟩ - 1 else 0) * A i j) =
         2 * (B *ᵥ c) j - σ j := by
       rw [← Finset.sum_coe_sort I]
-      have hterm : (∑ i : ↥I, (if hi : i.1 ∈ I then 2 * c ⟨i.1, hi⟩ - 1 else 0) * A i.1 j) =
+      have hterm : (∑ i : ↥I, (if hi : i.val ∈ I then 2 * c ⟨i.val, hi⟩ - 1 else 0) * A i.val j) =
           ∑ i : ↥I, (2 * (B j i * c i) - B j i) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp only [i.2, ↓reduceDIte]
+        simp only [i.property, ↓reduceDIte]
         change (2 * c i - 1) * B j i = 2 * (B j i * c i) - B j i
         ring
       rw [hterm, Finset.sum_sub_distrib, ← Finset.mul_sum]
@@ -661,7 +666,7 @@ theorem IsTotallyUnimodular.hasEquitableRowBicoloringOn {m n : Type*} {A : Matri
   choose bad hbad using hex_bad
   obtain ⟨s, hs_on, _, hs_col⟩ :=
     hasEquitableRowBicoloringOn_of_finite_cols (hA.submatrix id bad) I
-  let φ₀ : ↥I → Bool := fun i ↦ decide (s i.1 = 1)
+  let φ₀ : ↥I → Bool := fun i ↦ decide (s i.val = 1)
   have hsum_eq : (∑ i ∈ I, signOf φ₀ i * A i (bad φ₀)) = ∑ i ∈ I, s i * A i (bad φ₀) := by
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have hs_i : signOf φ₀ i = s i := by

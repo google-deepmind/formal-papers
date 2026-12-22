@@ -29,6 +29,12 @@ bounded Lipschitz reaction-diffusion systems, and the parabolic `C^{2,1}` bootst
   `PDE.abs_neumannDuhamelPotential_le`
 * `PDE.mild_system_global`, `PDE.mild_global_of_clamped`
 * `PDE.mild_spatial_lipschitz`, `PDE.mild_c21_window`, `PDE.mild_component_c21_uniform`
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -410,26 +416,27 @@ private lemma mild_local_step {ι : Type*} [Fintype ι] {L M_init B_F K_F : ℝ}
       Continuous (Function.uncurry fun s y ↦ F i (ext w s y)) := fun i w ↦
     (hF_cont i).comp (hext_cont w)
   have hmkMild_cont :
-      ∀ w : Kdom →ᵇ (ι → ℝ), Continuous fun p : Kdom ↦ mkMild w p.1.2 p.1.1 := fun w ↦
+      ∀ w : Kdom →ᵇ (ι → ℝ), Continuous fun p : Kdom ↦ mkMild w p.val.2 p.val.1 := fun w ↦
     continuous_pi fun i ↦ by
       have hc := continuousOn_mildStep (d := d i) hδ_pos.le ((continuous_apply i).comp hW_c)
         (hW_bd i) (hext_comp i w) (fun _ _ _ ↦ hF_bd i _)
       rw [continuousOn_iff_continuous_domRestrict] at hc
-      exact hc.comp (Continuous.subtype_mk continuous_subtype_val fun p : Kdom ↦ ⟨trivial, p.2.2⟩)
+      exact hc.comp (Continuous.subtype_mk continuous_subtypeVal fun p : Kdom ↦ ⟨trivial,
+        p.property.2⟩)
   let hcpt : CompactSpace Kdom := isCompact_iff_compactSpace.mp (isCompact_Icc.prod isCompact_Icc)
   let Φ : (Kdom →ᵇ (ι → ℝ)) → (Kdom →ᵇ (ι → ℝ)) := fun w ↦
-    BoundedContinuousFunction.mkOfCompact ⟨fun p : Kdom ↦ mkMild w p.1.2 p.1.1, hmkMild_cont w⟩
+    BoundedContinuousFunction.mkOfCompact ⟨fun p : Kdom ↦ mkMild w p.val.2 p.val.1, hmkMild_cont w⟩
   have hΦ_lip : ContractingWith (1 / 2 : ℝ≥0) Φ := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
     rw [BoundedContinuousFunction.dist_le (by positivity)]; intro p
     rw [BoundedContinuousFunction.mkOfCompact_apply, BoundedContinuousFunction.mkOfCompact_apply,
       dist_pi_le_iff (by positivity)]
     intro i; rw [Real.dist_eq]
-    refine (mildStep_sub_le p.2.2.1 (hext_comp i w₁) (hext_comp i w₂) (fun _ _ _ ↦ hF_bd i _)
+    refine (mildStep_sub_le p.property.2.1 (hext_comp i w₁) (hext_comp i w₂) (fun _ _ _ ↦ hF_bd i _)
       (fun _ _ _ ↦ hF_bd i _) (fun s _ y ↦ (hF_lip i _ _).trans (mul_le_mul_of_nonneg_left
         (BoundedContinuousFunction.dist_coe_le_dist (f := w₁) (g := w₂)
-          ⟨(foldEvenPeriodic L y, clampT s), hmem_dom y s⟩) hK_F)) p.1.1).trans ?_
-    have hδK : p.1.2 * K_F ≤ 1 / 2 := (mul_le_mul_of_nonneg_right p.2.2.2 hK_F).trans
+          ⟨(foldEvenPeriodic L y, clampT s), hmem_dom y s⟩) hK_F)) p.val.1).trans ?_
+    have hδK : p.val.2 * K_F ≤ 1 / 2 := (mul_le_mul_of_nonneg_right p.property.2.2 hK_F).trans
       (by dsimp [δ]; rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) two_pos]
           linarith)
     simpa [mul_assoc] using mul_le_mul_of_nonneg_right hδK dist_nonneg
@@ -512,15 +519,15 @@ theorem mild_system_global {ι : Type*} [Fintype ι] {L M₀ B_F K_F : ℝ}
   let δ : ℝ := 1 / (2 * (K_F + 1)); have hδ : 0 < δ := by positivity
   have hW₀_bd' : ∀ i y, |W₀ y i| ≤ M₀ + (0 : ℕ) * δ * B_F := by simpa using hW₀_bd
   let ch : ∀ k : ℕ, MildPiece ι L M₀ B_F K_F d F k := Nat.rec
-    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip 0 hW₀_c hW₀_bd' hW₀_sym).1
+    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip 0 hW₀_c hW₀_bd' hW₀_sym).val
     (fun k prev ↦ (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip (k + 1)
       (prev.Ws_c.comp_continuous (continuous_id.prodMk (continuous_const (y := δ))) fun _ ↦
         ⟨trivial, hδ.le, le_rfl⟩)
-      (prev.bd δ ⟨hδ.le, le_rfl⟩) (prev.sym δ ⟨hδ.le, le_rfl⟩)).1)
+      (prev.bd δ ⟨hδ.le, le_rfl⟩) (prev.sym δ ⟨hδ.le, le_rfl⟩)).val)
   have hch0 : (ch 0).Wi = W₀ :=
-    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip 0 hW₀_c hW₀_bd' hW₀_sym).2
+    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip 0 hW₀_c hW₀_bd' hW₀_sym).property
   have hch_succ : ∀ k : ℕ, (ch (k + 1)).Wi = fun x ↦ (ch k).Ws x δ := fun k ↦
-    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip (k + 1) _ _ _).2
+    (mkMildPiece hL hB_F hK_F hF_cont hF_bd hF_lip (k + 1) _ _ _).property
   let W : ℝ → ℝ → ι → ℝ := fun x t ↦ if t ≤ 0 then W₀ x else
     (ch (Nat.floor (t / δ))).Ws x (t - (Nat.floor (t / δ) : ℝ) * δ)
   have hW0 : ∀ x, W x 0 = W₀ x := fun x ↦ by simp [W]

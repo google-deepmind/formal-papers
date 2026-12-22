@@ -49,6 +49,11 @@ and lower redundancy bounds $\log_2 n - \log_2 6 \le r^+(n, 1, 1) \le \log_2(n +
   `Set.optimalInsertionRedundancy_one_upper`, `Set.optimalInsertionRedundancy_one_lower`:
   single-insertion redundancy bounds for $N = 1$ and $N \ge 3$.
 * `Set.optimalInsertionRedundancy_bool_witness`: positive and sharpness `Bool` witnesses.
+
+## References
+
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ theorem readCoverage_le_iff {C : Set (Fin n → α)} {t M : ℕ} :
   · refine csSup_le hne fun _ hk ↦ ?_
     rcases hk with ⟨x, hx, y, hy, hxy, rfl⟩
     exact h x hx y hy hxy
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact Nat.zero_le M
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact Nat.zero_le M
 
 /-- Monotonicity of `Set.readCoverage` under code inclusion. -/
 theorem readCoverage_mono_set {C₁ C₂ : Set (Fin n → α)} (hsub : C₁ ⊆ C₂) (t : ℕ) :
@@ -126,8 +131,8 @@ theorem readCoverage_univ (t : ℕ) :
   rw [List.insertionBallInterMax_def]; refine Finset.sup_le fun p hp ↦ ?_
   obtain ⟨hmem, hne⟩ := Finset.mem_filter.mp hp; obtain ⟨hw₁, hw₂⟩ := Finset.mem_product.mp hmem
   rw [List.mem_wordsOfLength] at hw₁ hw₂
-  let x : Fin n → α := fun i ↦ p.1[i.1]'(by omega)
-  let y : Fin n → α := fun i ↦ p.2[i.1]'(by omega)
+  let x : Fin n → α := fun i ↦ p.1[i.val]'(by omega)
+  let y : Fin n → α := fun i ↦ p.2[i.val]'(by omega)
   have hx : List.ofFn x = p.1 := List.ext_getElem (by simp [hw₁]) fun i _ _ ↦ by simp [x]
   have hy : List.ofFn y = p.2 := List.ext_getElem (by simp [hw₂]) fun i _ _ ↦ by simp [y]
   rw [← hx, ← hy]; exact card_inter_insertionBall_le_readCoverage (Set.mem_univ x)
@@ -281,7 +286,7 @@ theorem maxInsertionReconstructionCard_le_pow (α : Type*) [Fintype α] [Decidab
   by_cases hne : ({k : ℕ | ∃ C : Finset (Fin n → α),
       IsInsertionReconstructionCode (C : Set (Fin n → α)) t N ∧ C.card = k}).Nonempty
   · exact csSup_le hne fun _ ⟨C, _, hcard⟩ ↦ hcard ▸ (Finset.card_le_univ C).trans_eq (by simp)
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact Nat.zero_le _
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact Nat.zero_le _
 
 /-- Monotonicity of `maxInsertionReconstructionCard` in the number of reads `N`. -/
 theorem maxInsertionReconstructionCard_mono (α : Type*) [Fintype α] [DecidableEq α] (n t : ℕ)
@@ -293,7 +298,7 @@ theorem maxInsertionReconstructionCard_mono (α : Type*) [Fintype α] [Decidable
       ext k; simp only [Set.mem_ofPred_eq, isInsertionReconstructionCode_iff_forall,
         Set.mem_empty_iff_false, iff_false]
       rintro ⟨_, ⟨h1, _⟩, _⟩; omega
-    rw [maxInsertionReconstructionCard_def, hemp, csSup_empty]; exact Nat.zero_le _
+    rw [maxInsertionReconstructionCard_def, hemp, sSup_empty]; exact Nat.zero_le _
   · obtain ⟨C, hC, hcard⟩ := exists_finset_card_eq_maxInsertionReconstructionCard α hN₁
     exact hcard ▸ card_le_maxInsertionReconstructionCard (hC.mono_reads hN)
 
@@ -306,7 +311,7 @@ private lemma maxInsertionReconstructionCard_le_of_equiv {γ δ : Type*} [Fintyp
       ext k; simp only [Set.mem_ofPred_eq, isInsertionReconstructionCode_iff_forall,
         Set.mem_empty_iff_false, iff_false]
       rintro ⟨_, ⟨h1, _⟩, _⟩; omega
-    rw [maxInsertionReconstructionCard_def, hemp, csSup_empty]; exact Nat.zero_le _
+    rw [maxInsertionReconstructionCard_def, hemp, sSup_empty]; exact Nat.zero_le _
   · obtain ⟨C, hC, hcard⟩ := exists_finset_card_eq_maxInsertionReconstructionCard γ hN
     let emb : (Fin n → γ) ↪ (Fin n → δ) :=
       ⟨fun x ↦ f ∘ x, fun _ _ h ↦ funext fun i ↦ f.injective (congrFun h i)⟩
@@ -490,7 +495,7 @@ private def diffRecSeq {m : ℕ} (b : Bool) (d : Fin m → Bool) : ℕ → Bool
 
 private def diffEquiv (m : ℕ) : (Fin (m + 1) → Bool) ≃ Bool × (Fin m → Bool) where
   toFun x := (x 0, fun i ↦ decide (x i.castSucc ≠ x i.succ))
-  invFun p := fun k ↦ diffRecSeq p.1 p.2 k.1
+  invFun p := fun k ↦ diffRecSeq p.1 p.2 k.val
   left_inv x := by
     ext ⟨kv, hkv⟩
     have hrec : ∀ k (hk : k < m + 1),
@@ -508,9 +513,9 @@ private def diffEquiv (m : ℕ) : (Fin (m + 1) → Bool) ≃ Bool × (Fin m → 
           cases hx1 : x ⟨k + 1, hk⟩ <;> simp_all
     exact hrec kv hkv
   right_inv := fun ⟨b, d⟩ ↦ Prod.ext rfl (funext fun i ↦ by
-    change decide (diffRecSeq b d i.1 ≠ diffRecSeq b d (i.1 + 1)) = d i
+    change decide (diffRecSeq b d i.val ≠ diffRecSeq b d (i.val + 1)) = d i
     simp only [diffRecSeq, i.isLt, ↓reduceDIte]
-    cases diffRecSeq b d i.1 <;> cases d i <;> rfl)
+    cases diffRecSeq b d i.val <;> cases d i <;> rfl)
 
 private lemma sum_sq_two_mul_weight_sub : ∀ m : ℕ, ∑ d : Fin m → Bool,
     (2 * ((Finset.univ.filter fun i : Fin m ↦ d i = true).card : ℝ) - (m : ℝ)) ^ 2 =

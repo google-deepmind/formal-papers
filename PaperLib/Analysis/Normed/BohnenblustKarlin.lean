@@ -47,6 +47,11 @@ radius forces an operator to be zero.
   `NormedSpace.not_isNumericalRadiusNorm_euclidean_fin_two_real`: positive instances on complex
   Banach spaces, subsingleton spaces, spaces of dimension at most one, finite `ℓ^∞` products, and
   `𝕜 × 𝕜`, contrasted with failure on the real Euclidean plane `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Arpita Mal, *Joint numerical radius of Tuples: Extreme points, subdifferential set and Gateaux
+  derivative*, arXiv:2507.04700 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ private lemma norm_exp_le_one_of_eventually_norm_one_add_smul_le {B : Type*} [No
     rw [hexp_pow]
     exact (norm_pow_le' _ (Nat.succ_pos N)).trans
       ((pow_le_pow_left₀ (norm_nonneg _) hN' m).trans_eq
-        ((Real.exp_nat_mul _ m).symm.trans (by congr 1; field_simp)))
+        ((Real.exp_natCast_mul m _).symm.trans (by congr 1; field_simp)))
   have hlim : Tendsto (fun n : ℕ ↦ Real.exp (2 * (1 / ((n : ℝ) + 1)))) atTop
       (𝓝 (Real.exp (2 * 0))) :=
     (Real.continuous_exp.tendsto _).comp (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2)

@@ -8,7 +8,14 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Bessel-$K$ and Adamchik–Marichev Primitive Reductions of the Meijer $G$-Function
@@ -16,6 +23,12 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
 Canonical Mellin–Barnes `Real.meijerG` reductions for $G^{2,0}_{0,2}(x \mid - ; a, b)$
 (Gradshteyn & Ryzhik 9.34.3) and $G^{2,1}_{1,3}(x \mid 1 ; a, b, 0)$ (Adamchik & Marichev 1990,
 Eq. (26)), all proved under standard Lean axioms.
+
+## References
+
+* Huan Zhang, Zhengtao Liao, Zheng Shi, Guanghua Yang, Qingping Dou, et al., *Outage Performance
+  Analysis of Type-I HARQ Aided V2V Communications*, arXiv:2209.14766 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +207,7 @@ private lemma hasMellin_g20 {a b : ℝ} {u : ℂ} (ha : 0 < a + u.re) (hb : 0 < 
       have hv_ne : (v : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hv.ne'
       dsimp only [H]
       rw [mul_div_cancel_left₀ v ht.ne', Complex.ofReal_mul,
-        Complex.mul_cpow_ofReal_nonneg ht.le hv.le, Complex.ofReal_mul, Complex.ofReal_mul,
+        Complex.ofReal_mul_cpow ht.le, Complex.ofReal_mul, Complex.ofReal_mul,
         Complex.ofReal_mul, Complex.ofReal_cpow ht.le, Complex.ofReal_cpow hv.le,
         Complex.ofReal_exp, Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_neg]
       have ht_pow : (t : ℂ) * ((t : ℂ) ^ (u - 1) * (t : ℂ) ^ ((a - 1 : ℝ) : ℂ)) =

@@ -55,6 +55,11 @@ on arbitrary measurable spaces:
 * `InformationTheory.exists_bool_sibsonMutualInfo_top_pos_lt_top`,
   `InformationTheory.exists_bool_sibsonMutualInfo_comp_lt`: non-vacuity and strict data-processing
   witnesses on `Bool`.
+
+## References
+
+* Tianrui Xiao, Ashish Khisti, *Maximal Information Leakage based Privacy Preserving Data
+  Disclosure Mechanisms*, arXiv:1904.01147 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,7 +423,7 @@ private lemma maximalLeakage_le_of_dom {X Y : Type*} [Finite X] [MeasurableSpace
     obtain ⟨i₀, hi₀S, hi₀max⟩ := Finset.exists_mem_eq_sup' hne (fun i ↦ p (e.symm i) y)
     have hP : ∃ k : ℕ, ∃ hk : k < n, μ {e.symm ⟨k, hk⟩} ≠ 0 ∧
         p (e.symm ⟨k, hk⟩) y = m y :=
-      ⟨i₀.1, i₀.2, (Finset.mem_filter.1 hi₀S).2, hm_eq ▸ hi₀max.symm⟩
+      ⟨i₀.val, i₀.isLt, (Finset.mem_filter.1 hi₀S).2, hm_eq ▸ hi₀max.symm⟩
     classical
     let i_min := Nat.find hP
     have hspec := Nat.find_spec hP
@@ -428,7 +433,7 @@ private lemma maximalLeakage_le_of_dom {X Y : Type*} [Finite X] [MeasurableSpace
     · exact Or.inl hμj
     · refine Or.inr (lt_of_le_of_ne (le_iSup_of_le (e.symm j) (by simp [hμj])) ?_)
       intro heq
-      have hj_le : i_min ≤ j.1 := Nat.find_min' hP ⟨j.2, hμj, heq⟩
+      have hj_le : i_min ≤ j.val := Nat.find_min' hP ⟨j.isLt, hμj, heq⟩
       exact absurd hj (not_lt.2 hj_le)
   have hpiece : ∀ i : Fin n, ∫⁻ y in B i, m y ∂ν ≤ M * Q (B i) := fun i ↦ by
     by_cases hμi : μ {e.symm i} = 0

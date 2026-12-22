@@ -35,6 +35,11 @@ homogeneity, `d`-regularity, and augmented variational inequalities (Moré 1974,
 - `Fin 2` witnesses: `witnesses_copositive_and_monotone_fin_two`,
   `witnesses_cubic_strict_not_strong_fin_two`, `witnesses_homog_and_dRegular_fin_two`,
   `witnesses_shear_dRegular_pMap_fin_two`, `exists_unique_isNCPSolution_cubic_shift_fin_two`.
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -106,12 +111,12 @@ theorem ncpSolutionSet_subset_nonnegOrthant (f : (ι → ℝ) → (ι → ℝ)) 
 /-- If `f` is continuous on `nonnegOrthant ι`, then `ncpSolutionSet f` is closed. -/
 theorem isClosed_ncpSolutionSet {f : (ι → ℝ) → (ι → ℝ)}
     (hf : ContinuousOn f (nonnegOrthant ι)) : IsClosed (ncpSolutionSet f) := by
-  let S : Set (nonnegOrthant ι) := (⋂ i : ι, {x : nonnegOrthant ι | 0 ≤ f x.1 i}) ∩
-    (⋂ i : ι, {x : nonnegOrthant ι | x.1 i * f x.1 i = 0})
+  let S : Set (nonnegOrthant ι) := (⋂ i : ι, {x : nonnegOrthant ι | 0 ≤ f x.val i}) ∩
+    (⋂ i : ι, {x : nonnegOrthant ι | x.val i * f x.val i = 0})
   have hfs := continuousOn_iff_continuous_domRestrict.mp hf
   have hSc : IsClosed S :=
     (isClosed_iInter fun i ↦ isClosed_le continuous_const ((continuous_apply i).comp hfs)).inter
-    (isClosed_iInter fun i ↦ isClosed_eq (((continuous_apply i).comp continuous_subtype_val).mul
+    (isClosed_iInter fun i ↦ isClosed_eq (((continuous_apply i).comp continuous_subtypeVal).mul
       ((continuous_apply i).comp hfs)) continuous_const)
   rw [show ncpSolutionSet f = Subtype.val '' S by
     ext x; simp only [S, Set.mem_image, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq,

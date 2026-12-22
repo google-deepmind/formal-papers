@@ -15,7 +15,8 @@ import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.Depth.Flat
 import TauCeti.RingTheory.Flat.Annihilator
 import TauCeti.RingTheory.KrullDimension.Module
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.Maximal
 
@@ -203,7 +204,8 @@ theorem ringKrullDim_le (I : Ideal R) :
 theorem ringKrullDim_eq_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) :
     ringKrullDim (AdicCompletion I R) = ringKrullDim R := by
   refine le_antisymm (ringKrullDim_le I) ((ringKrullDim_le_iff_height_le _).mpr fun p _ ↦ ?_)
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   obtain ⟨Q, _, hlo⟩ :=
     Ideal.exists_isPrime_liesOver_of_faithfullyFlat (B := AdicCompletion I R) p
   rw [hlo.over]
@@ -231,7 +233,8 @@ theorem annihilator_eq_map (I : Ideal R) :
 finitely generated `R`-module `M` is a subsingleton if and only if `M` is. -/
 theorem subsingleton_of_le_jacobson_iff (hI : I ≤ (⊥ : Ideal R).jacobson) :
     Subsingleton (AdicCompletion I M) ↔ Subsingleton M := by
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   rw [← (ofTensorProductEquivOfFiniteNoetherian I M).toEquiv.subsingleton_congr,
     Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right R (AdicCompletion I R)]
 
@@ -371,9 +374,9 @@ private theorem exists_liesOver_ringKrullDim_quotient_eq_zero [Module.Faithfully
   have hPprime : P.IsPrime := hP.isPrime
   have : Ring.KrullDimLE 0 (Localization.AtPrime P) := .of_isLocalization P hP _
   let qObj := (PrimeSpectrum.primesOverOrderIsoFiber R S p).symm ⟨P, hPprime⟩
-  set q := P.comap (includeRight : S →ₐ[R] p.Fiber S)
-  have hqPrime : q.IsPrime := qObj.2.1
-  have hlo : q.LiesOver p := qObj.2.2
+  set q := P.comap (RingHomClass.toRingHom (includeRight : S →ₐ[R] p.Fiber S))
+  have hqPrime : q.IsPrime := qObj.property.1
+  have hlo : q.LiesOver p := qObj.property.2
   let := Localization.AtPrime.algebraOfLiesOver p q
   have hI : p.map (algebraMap R (Localization.AtPrime q)) =
       (maximalIdeal (Localization.AtPrime p)).map
@@ -461,14 +464,14 @@ private theorem isRegularLocalRing_closedFibre (P : Ideal R) [P.IsPrime]
       (maximalIdeal (Localization.AtPrime P)).map
         (algebraMap (Localization.AtPrime P) (Localization.AtPrime q))) := by
   obtain ⟨Q, rfl⟩ : ∃ Q : PrimeSpectrum (P.Fiber S),
-      Q.asIdeal.comap Algebra.TensorProduct.includeRight = q :=
-    ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply ⟨q, ‹_›, ‹_›⟩).1)⟩
+      Q.asIdeal.comap (RingHomClass.toRingHom (includeRight : S →ₐ[R] P.Fiber S)) = q :=
+    ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply ⟨q, ‹_›, ‹_›⟩).val)⟩
   have := TauCeti.Excellence.GeometricallyRegular.isRegularRing P.ResidueField (B := P.Fiber S)
   let e : Localization.AtPrime Q.asIdeal ≃+*
-      Localization.AtPrime (Q.asIdeal.comap includeRight) ⧸
+      Localization.AtPrime (Q.asIdeal.comap (RingHomClass.toRingHom includeRight)) ⧸
         (maximalIdeal (Localization.AtPrime P)).map
           (algebraMap (Localization.AtPrime P)
-            (Localization.AtPrime (Q.asIdeal.comap includeRight))) :=
+            (Localization.AtPrime (Q.asIdeal.comap (RingHomClass.toRingHom includeRight)))) :=
     (Ideal.Fiber.localizationAlgEquivQuotient P Q.asIdeal).toRingEquiv.trans
       (Ideal.quotEquivOfEq (by
         rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P, Ideal.map_map,
@@ -572,7 +575,8 @@ theorem isCohenMacaulay_iff_of_le_jacobson {R : Type u} [CommRing R] [IsNoetheri
     TauCeti.Ring.IsCohenMacaulay (AdicCompletion I R) ↔ TauCeti.Ring.IsCohenMacaulay R := by
   refine ⟨fun h ↦ TauCeti.Ring.isCohenMacaulay_iff_forall_satisfiesSerreS.mpr fun n ↦ ?_,
     fun _ ↦ inferInstance⟩
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   exact satisfiesSerreS_of_faithfullyFlat
     (TauCeti.Ring.isCohenMacaulay_iff_forall_satisfiesSerreS.mp h n)
 
@@ -600,7 +604,8 @@ regular ring if and only if `R` is a regular ring. -/
 theorem isRegularRing_iff_of_le_jacobson {R : Type u} [CommRing R] [IsNoetherianRing R]
     {I : Ideal R} (hI : I ≤ (⊥ : Ideal R).jacobson) :
     IsRegularRing (AdicCompletion I R) ↔ IsRegularRing R :=
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   ⟨fun _ ↦ TauCeti.IsRegularRing.of_faithfullyFlat (S := AdicCompletion I R), fun _ ↦ inferInstance⟩
 
 /-- Over Noetherian local `R`, `AdicCompletion (maximalIdeal R) R` is a regular ring iff `R` is. -/
@@ -619,14 +624,16 @@ Serre's condition `(S_n)`, then `R` satisfies `(S_n)`. -/
 theorem satisfiesSerreS_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) {n : ℕ}
     (h : Module.SatisfiesSerreS n (AdicCompletion I R) (AdicCompletion I R)) :
     Module.SatisfiesSerreS n R R :=
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   satisfiesSerreS_of_faithfullyFlat h
 
 /-- Over a Noetherian ring `R`, if `I ≤ (⊥ : Ideal R).jacobson` and `AdicCompletion I R` satisfies
 Serre's condition `(R_n)`, then `R` satisfies `(R_n)`. -/
 theorem satisfiesSerreR_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) {n : ℕ}
     (h : Ring.SatisfiesSerreR n (AdicCompletion I R)) : Ring.SatisfiesSerreR n R :=
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   satisfiesSerreR_of_faithfullyFlat h
 
 /-- Over a Noetherian ring `R`, if `I ≤ (⊥ : Ideal R).jacobson` and `AdicCompletion I R` is

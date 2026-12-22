@@ -16,6 +16,7 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaLogDeriv
 import PaperLib.NumberTheory.ZetaDerivativeMoments.KirilaBlocks
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.PerronSquared
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.SelbergContour
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
@@ -48,6 +49,8 @@ rectangle contour shift on `[3 / 4, 3] × [-H, H]`, together with its `O(1)` spe
 
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, DOI: `10.1112/mtk.12008`, Section 4.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,7 +549,7 @@ private lemma three_exp_contour_identity (hRH : RiemannHypothesis)
         Set.mem_Icc, one_re, one_im] at hz
       rcases hz with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hF_diff
-    (fun z _ _ ↦ hF_mero z) (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -586,15 +589,15 @@ private lemma three_exp_contour_identity (hRH : RiemannHypothesis)
         (pow_ne_zero 2 (sub_ne_zero.mpr hs_ne1.symm))).continuousAt
     exact residue_neg_logDeriv_mul_one (hK_mero 1) hK_cont
   have hsum_res : ∑ z ∈ S_all,
-      TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 z *
+      TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 z •
         TauCeti.Contour.residue F z = threeExpK x₁ y (1 - s) := by
-    rw [Finset.sum_pair hs_ne1, hres_s, mul_zero, zero_add, hres_1]
+    rw [Finset.sum_pair hs_ne1, hres_s, smul_zero, zero_add, hres_1]
     have hw1 : TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 1 = 1 :=
       TauCeti.Contour.windingNumber_rectBoundary_eq_one (by
         rw [Complex.mem_reProdIm, hz_re, hw_re, hz_im, hw_im]
         simp only [one_re, one_im, Set.mem_Ioo]
         exact ⟨⟨by norm_num, by norm_num⟩, ⟨by linarith, by linarith⟩⟩)
-    rw [hw1, one_mul]
+    rw [hw1, one_smul]
   have hF_cont_front : ContinuousOn F (frontier (Complex.Rectangle z_bl w_tr)) :=
     hF_diff.continuousOn.mono fun z hz ↦
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hz), hfront_off z hz⟩

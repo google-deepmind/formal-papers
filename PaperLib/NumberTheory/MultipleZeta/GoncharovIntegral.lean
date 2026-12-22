@@ -47,6 +47,11 @@ their exact dictionary to `MultipleZeta.mvPolylog`.
 - `MultipleZeta.goncharovIntegral_singleton_one_half`,
   `MultipleZeta.mvPolylog_one_one_third_three_fourths`: concrete depth-$1$ and depth-$2$
   special-value evaluations
+
+## References
+
+* David Broadhurst, Stephan Ohlmeyer, *Dickman multiple polylogarithms and the Lindemann-Furry
+  letters*, arXiv:2305.00563 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -751,7 +756,7 @@ theorem neg_one_pow_mul_goncharovIntegral_eq_mvPolylog_of_abs_lt {as : List ℝ}
       exact Finset.inf'_le (fun j : Fin (a₁ :: rest).length ↦ |(a₁ :: rest)[j]|)
         (Finset.mem_univ ⟨i, hi⟩)
     have hy_lt_M : |y| < M :=
-      (Finset.lt_inf'_iff _).mpr fun i _ ↦ habs _ (List.getElem_mem i.2)
+      (Finset.lt_inf'_iff _).mpr fun i _ ↦ habs _ (List.getElem_mem i.isLt)
     have hM_pos : 0 < M := lt_of_le_of_lt (abs_nonneg y) hy_lt_M
     let I : Set ℝ := Set.Ioo (-M) M
     have h0I : (0 : ℝ) ∈ I := ⟨neg_lt_zero.mpr hM_pos, hM_pos⟩

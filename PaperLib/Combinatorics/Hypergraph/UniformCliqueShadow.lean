@@ -56,6 +56,11 @@ combinatorial design shadows on canonical `q`-uniform hypergraphs (`TauCeti.Unif
   `not_forall_card_cliqueFinset_designShadow_of_eq`,
   `card_cliqueFinset_complete_three_fin_four`,
   `exists_isTDesign_one_designShadow_witness_fin_six`.
+
+## References
+
+* Rachel Kirsch, JD Nir, *A Localized Approach to Generalized Turán Problems*, arXiv:2301.05678
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +259,7 @@ theorem cliqueFinset_eq_empty_of_lt {q : ℕ} {V : Type*} [Fintype V] [Decidable
   by_contra hne
   exact not_le_of_gt hxt
     (le_and_card_cliqueFinset_le_choose_of_nonempty H hq hqt hx hm
-      (nonempty_iff_ne_empty.mpr hne)).1
+      (ne_empty_iff_nonempty.mp hne)).1
 
 /-- **Lovász Kruskal–Katona Clique Bound (`Ring.choose` form)**: for integers `1 ≤ q ≤ t`, any
 `q`-uniform hypergraph `H` on a finite vertex type `V`, and any real number

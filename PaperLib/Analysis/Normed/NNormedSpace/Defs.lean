@@ -47,6 +47,8 @@ the family of auxiliary seminorms `PaperLib.NNorm.seminorm`, and the centered G�
 - A. Misiak, *$n$-Inner Product Spaces*, Math. Nachr. **140** (1989), 299–319.
 - H. Gunawan and M. Mashadi, *On $n$-normed spaces*, Int. J. Math. Math. Sci. **27** (2001),
   no. 10, 631–639.
+* Sibel Ersan, *A variation of continuity in $n$-normed spaces*, arXiv:2211.16026 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

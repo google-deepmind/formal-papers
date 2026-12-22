@@ -39,6 +39,12 @@ high-order zero-chain construction.
   `Optimization.abs_iteratedDeriv_succ_carmonZeroChainPhi_le`.
 - Non-vacuity and sharpness witnesses (`Optimization.carmonZeroChainPsi_witness`,
   `Optimization.carmonZeroChainPhi_witness`).
+
+## References
+
+* Abdurakhmon Sadiev, Peter Richtárik, Ilyas Fatkhullin, *Second-order Optimization under
+  Heavy-Tailed Noise: Hessian Clipping and Sample Complexity Limits*, arXiv:2510.10690 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +298,7 @@ theorem abs_deriv_carmonZeroChainPsi_le (t : ℝ) :
     have hpow3 : (2 * z / 3) ^ 3 ≤ Real.exp (2 * z - 3) := by
       calc (2 * z / 3) ^ 3 ≤ (Real.exp (2 * z / 3 - 1)) ^ 3 :=
             pow_le_pow_left₀ (by positivity) hexp_bound 3
-        _ = Real.exp (3 * (2 * z / 3 - 1)) := (Real.exp_nat_mul _ 3).symm
+        _ = Real.exp (3 * (2 * z / 3 - 1)) := (Real.exp_natCast_mul 3 _).symm
         _ = Real.exp (2 * z - 3) := by ring_nf
     have hsq_bound :
         (4 * Real.exp 1 * (2 * t - 1)⁻¹ ^ 3 * Real.exp (-z)) ^ 2 ≤
@@ -301,10 +307,10 @@ theorem abs_deriv_carmonZeroChainPsi_le (t : ℝ) :
       simp only [mul_pow, Real.sq_sqrt hzpos.le,
         Real.sq_sqrt (div_pos (by norm_num : (0 : ℝ) < 6) (Real.exp_pos 1)).le]
       have hexp2 : Real.exp (2 * z - 3) = Real.exp (2 * z) / Real.exp 1 ^ 3 := by
-        rw [sub_eq_add_neg, Real.exp_add, Real.exp_neg, ← Real.exp_nat_mul]; ring_nf
+        rw [sub_eq_add_neg, Real.exp_add, Real.exp_neg, ← Real.exp_natCast_mul]; ring_nf
       rw [hexp2] at hpow3
       have hexp_neg2 : Real.exp (-z) ^ 2 * Real.exp (2 * z) = 1 := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf; simp
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf; simp
       have he3_pos : 0 < Real.exp 1 ^ 3 := pow_pos (Real.exp_pos 1) 3
       have h1 : 8 * z ^ 3 * Real.exp 1 ^ 3 ≤ 27 * Real.exp (2 * z) := by
         have := mul_le_mul_of_nonneg_right hpow3 he3_pos.le
@@ -633,7 +639,7 @@ theorem deriv_carmonZeroChainPhi_le (t : ℝ) :
 private lemma sqrt_exp_one_mul_exp_neg_half :
     Real.sqrt (Real.exp 1) * Real.exp (-1 / 2) = 1 := by
   have hsqrt : Real.sqrt (Real.exp 1) = Real.exp (1 / 2) := by
-    rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_nat_mul]
+    rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_natCast_mul]
     norm_num
   rw [hsqrt, ← Real.exp_add]; norm_num
 

@@ -445,9 +445,9 @@ private lemma tendsto_setIntegral_log_norm_sub_mul {f : ℂ → ℝ} {p : ℝ} (
         congr 2; exact lintegral_congr fun w ↦ by rw [← ofReal_norm,
           ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq0.le]
       rw [h1, Lp.norm_def, ← eLpNorm_congr_ae hdiff_ae]
-      exact ENNReal.toReal_mono (Lp.mem_Lp_iff_eLpNorm_lt_top.mp
+      exact ENNReal.toReal_mono (Lp.memLp
         (Lp.compMeasurePreserving (tr c) (htr_mp c) k₀ -
-          Lp.compMeasurePreserving (tr c₀) (htr_mp c₀) k₀).2).ne
+          Lp.compMeasurePreserving (tr c₀) (htr_mp c₀) k₀)).eLpNorm_ne_top
         (eLpNorm_restrict_le _ _ _ _)
     rw [Real.dist_eq, ← integral_sub (integrableOn_log_norm_sub_mul hp hf c)
       (integrableOn_log_norm_sub_mul hp hf c₀),

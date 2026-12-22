@@ -44,6 +44,11 @@ Cholesky factorizations `G = G_k + L_k * L_kᴴ` on positive semidefinite Hermit
   `Matrix.diagWeightedPivot_expected_trace_le`,
   `Matrix.diagWeightedPivot_multistep_expected_trace_le`.
 - `Matrix.exists_pivotedPartialCholesky_fin_two_witness`.
+
+## References
+
+* Peter Oehme, *Randomized Methods for Kernelized DMD*, arXiv:2601.22867 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

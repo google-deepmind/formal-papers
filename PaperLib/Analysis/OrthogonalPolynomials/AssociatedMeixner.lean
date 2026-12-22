@@ -50,6 +50,12 @@ bridge relating `assocMeixnerPollaczek` to `assocMeixner` evaluated at `i * x - 
   bridge to `Polynomial.assocMeixner`.
 * `Polynomial.assocMeixner_witness`, `Polynomial.assocMeixnerPollaczek_witness`: concrete
   non-vacuity witnesses.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -681,14 +687,14 @@ theorem eval_assocMeixnerPollaczek_eq_assocMeixner (lam phi x γ : ℂ) (n : ℕ
     ring
   have hc_eq : c = e⁻¹ ^ 2 := by
     dsimp only [c, e]
-    rw [← Complex.exp_neg, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_neg, ← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
   have hexp_pow : ∀ m : ℕ, Complex.exp (-Complex.I * (m : ℂ) * phi) = e⁻¹ ^ m := by
     intro m
     dsimp only [e]
-    rw [← Complex.exp_neg, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_neg, ← Complex.exp_natCast_mul]
     congr 1
     ring
   have hcos : 2 * Complex.cos phi = e + e⁻¹ := by

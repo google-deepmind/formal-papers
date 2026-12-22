@@ -72,6 +72,8 @@ arbitrary finite field `F`, proved unconditionally under standard Lean axioms (`
   $\mathbb{F}_q[t]$*, Mathematika 65(3) (2019), 505–529.
 * G. W. Effinger and D. R. Hayes, *Additive Number Theory of Polynomials over a Finite Field*,
   Oxford Univ. Press, 1991.
+* Lior Bary-Soroker, Noam Goldgraber, *Full Galois groups of polynomials with slowly growing
+  coefficients*, arXiv:2404.13559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +91,7 @@ namespace PaperLib.LaurentSeries
 section DirichletApprox
 
 private theorem coeff_sum_monomial {F : Type*} [Semiring F] (N : ℕ) (v : Fin N → F) (k : ℕ) :
-    (∑ j : Fin N, Polynomial.monomial j.1 (v j)).coeff k =
+    (∑ j : Fin N, Polynomial.monomial j.val (v j)).coeff k =
       if h : k < N then v ⟨k, h⟩ else 0 := by
   classical
   rw [← Polynomial.lcoeff_apply, map_sum]
@@ -98,7 +100,8 @@ private theorem coeff_sum_monomial {F : Type*} [Semiring F] (N : ℕ) (v : Fin N
   · rw [dite_eq_left hk, Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro j _ hjk
-      rw [Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right (fun h ↦ hjk (Fin.ext h))]
+      rw [Polynomial.coeff_monomial, Finsupp.single_apply,
+        ite_eq_right (fun h ↦ hjk (Fin.ext h.symm))]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · rw [dite_eq_right hk]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
@@ -115,13 +118,13 @@ theorem exists_dirichlet_approx_poly {F : Type*} [Field F] (ξ : LaurentSeries F
         ξ - polyToLaurentInf F a * (polyToLaurentInf F r)⁻¹
       β = 0 ∨ infDeg β ≤ -((r.natDegree : ℤ) + Q + 1) := by
   let polyMap : (Fin (Q + 1) → F) →ₗ[F] F[X] :=
-    { toFun := fun v ↦ ∑ j : Fin (Q + 1), Polynomial.monomial j.1 (v j)
+    { toFun := fun v ↦ ∑ j : Fin (Q + 1), Polynomial.monomial j.val (v j)
       map_add' := fun v w ↦ by
         simp only [Pi.add_apply, map_add, Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by
         simp only [Pi.smul_apply, RingHom.id_apply, ← Polynomial.smul_monomial, ← Finset.smul_sum] }
   let L : (Fin (Q + 1) → F) →ₗ[F] (Fin Q → F) :=
-    { toFun := fun v i ↦ (ξ * polyToLaurentInf F (polyMap v)).coeff ((i.1 : ℤ) + 1)
+    { toFun := fun v i ↦ (ξ * polyToLaurentInf F (polyMap v)).coeff ((i.val : ℤ) + 1)
       map_add' := fun v w ↦ by
         ext i; simp only [Pi.add_apply, map_add, mul_add, HahnSeries.coeff_add]
       map_smul' := fun c v ↦ by
@@ -129,8 +132,8 @@ theorem exists_dirichlet_approx_poly {F : Type*} [Field F] (ξ : LaurentSeries F
         have hsm : polyToLaurentInf F (c • polyMap v) =
             HahnSeries.C c * polyToLaurentInf F (polyMap v) := by
           rw [Polynomial.smul_eq_C_mul, map_mul, polyToLaurentInf_C]
-        change (ξ * polyToLaurentInf F (polyMap (c • v))).coeff ((i.1 : ℤ) + 1) =
-          c * (ξ * polyToLaurentInf F (polyMap v)).coeff ((i.1 : ℤ) + 1)
+        change (ξ * polyToLaurentInf F (polyMap (c • v))).coeff ((i.val : ℤ) + 1) =
+          c * (ξ * polyToLaurentInf F (polyMap v)).coeff ((i.val : ℤ) + 1)
         rw [map_smul polyMap, hsm, ← mul_assoc, mul_comm ξ (HahnSeries.C c), mul_assoc,
           HahnSeries.C_apply, HahnSeries.single_zero_mul_eq_smul, HahnSeries.coeff_smul]
         rfl }
@@ -146,10 +149,10 @@ theorem exists_dirichlet_approx_poly {F : Type*} [Field F] (ξ : LaurentSeries F
     intro hr₀
     apply hvne
     ext j
-    have hcj := congrArg (fun p : F[X] ↦ p.coeff j.1) hr₀
+    have hcj := congrArg (fun p : F[X] ↦ p.coeff j.val) hr₀
     rw [Polynomial.coeff_zero] at hcj
-    have hcm := coeff_sum_monomial (Q + 1) v j.1
-    rw [dite_eq_left j.2] at hcm
+    have hcm := coeff_sum_monomial (Q + 1) v j.val
+    rw [dite_eq_left j.isLt] at hcm
     exact hcm.symm.trans hcj
   have hr₀_deg : r₀.natDegree ≤ Q := by
     refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ ?_
@@ -827,18 +830,19 @@ theorem sum_hayesCharactersFinset_units_mul_conj {ℓ : ℕ} {M : F[X]} (hM : M 
   classical
   obtain ⟨f, hf⟩ := hayesQuotMk_surjective ℓ M (u : MonicModHayes F ℓ M)
   obtain ⟨g, hg⟩ := hayesQuotMk_surjective ℓ M (v : MonicModHayes F ℓ M)
-  have hgc : IsCoprime g.1 M := (isUnit_hayesQuotMk_iff ℓ hM g).mp (hg.symm ▸ v.isUnit)
+  have hgc : IsCoprime g.val M := (isUnit_hayesQuotMk_iff ℓ hM g).mp (hg.symm ▸ v.isUnit)
   have hsum := HayesCharacter.sum_hayesCharactersFinset_evalPoly_mul_conj
-    (F := F) (ℓ := ℓ) hM f.2 g.2 hgc
+    (F := F) (ℓ := ℓ) hM f.property g.property hgc
   have hrel : hayesRel ℓ M f g ↔ u = v := by
     rw [← hayesQuotMk_eq_iff, hf, hg, Units.ext_iff]
   have hcongr :
       ∑ χ ∈ hayesCharactersFinset F ℓ M,
         χ (u : MonicModHayes F ℓ M) * starRingEnd ℂ (χ (v : MonicModHayes F ℓ M)) =
       ∑ χ ∈ hayesCharactersFinset F ℓ M,
-        χ.evalPoly f.1 * starRingEnd ℂ (χ.evalPoly g.1) := by
+        χ.evalPoly f.val * starRingEnd ℂ (χ.evalPoly g.val) := by
     refine Finset.sum_congr rfl fun χ _ ↦ ?_
-    rw [HayesCharacter.evalPoly_of_monic χ f.2, HayesCharacter.evalPoly_of_monic χ g.2, hf, hg]
+    rw [HayesCharacter.evalPoly_of_monic χ f.property, HayesCharacter.evalPoly_of_monic χ
+        g.property, hf, hg]
   rw [hcongr, hsum]
   split_ifs with h1 h2 h2
   · rfl
@@ -938,17 +942,17 @@ coefficients equal to `0`, `ℓ`-th next-to-leading coefficient `t`, and residue
 noncomputable def hayesTopShift {ℓ : ℕ} (_hℓ : 1 ≤ ℓ) {M : F[X]} (hM : M ≠ 0) (t : F) :
     (MonicModHayes F ℓ M)ˣ :=
   let c : MonicModHayes F ℓ M :=
-    (monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, 1)
+    (monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, 1)
   have hc_unit : IsUnit c := by
     obtain ⟨f, hf⟩ := hayesQuotMk_surjective ℓ M c
     rw [← hf, isUnit_hayesQuotMk_iff ℓ hM]
     have hprod : monicModHayesEquivProd ℓ hM (hayesQuotMk ℓ M f) =
-        (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, (1 : F[X] ⧸ Ideal.span {M})) := by
+        (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, (1 : F[X] ⧸ Ideal.span {M})) := by
       rw [hf]
       exact (monicModHayesEquivProd ℓ hM).apply_symm_apply _
     rw [monicModHayesEquivProd_apply_mk] at hprod
-    have hmod : Ideal.Quotient.mk (Ideal.span {M}) f.1 = 1 := congrArg Prod.snd hprod
-    have hdvd : M ∣ (f.1 - 1) := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hmod)
+    have hmod : Ideal.Quotient.mk (Ideal.span {M}) f.val = 1 := congrArg Prod.snd hprod
+    have hdvd : M ∣ (f.val - 1) := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hmod)
     obtain ⟨q, hq⟩ := hdvd
     exact ⟨1, -q, by linear_combination hq⟩
   hc_unit.unit
@@ -963,48 +967,48 @@ theorem monicModHayesEquivProd_hayesTopShift_mul {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
         (((hayesTopShift hℓ hM t * x : (MonicModHayes F ℓ M)ˣ) : MonicModHayes F ℓ M)) =
       (fun j : Fin ℓ ↦
         (monicModHayesEquivProd ℓ hM (x : MonicModHayes F ℓ M)).1 j +
-          if j.1 + 1 = ℓ then t else 0,
+          if j.val + 1 = ℓ then t else 0,
        (monicModHayesEquivProd ℓ hM (x : MonicModHayes F ℓ M)).2) := by
   set c : MonicModHayes F ℓ M := (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)
   have hc_prod : monicModHayesEquivProd ℓ hM c =
-      (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, 1) := by
+      (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, 1) := by
     change monicModHayesEquivProd ℓ hM
-      ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, 1)) = _
+      ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, 1)) = _
     exact (monicModHayesEquivProd ℓ hM).apply_symm_apply _
   obtain ⟨k, hk⟩ := hayesQuotMk_surjective ℓ M c
   obtain ⟨f, hf⟩ := hayesQuotMk_surjective ℓ M (x : MonicModHayes F ℓ M)
   have hk_prod : monicModHayesEquivProd ℓ hM (hayesQuotMk ℓ M k) =
-      (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, (1 : F[X] ⧸ Ideal.span {M})) := by
+      (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, (1 : F[X] ⧸ Ideal.span {M})) := by
     rw [hk]; exact hc_prod
   rw [monicModHayesEquivProd_apply_mk] at hk_prod
   have hk_ntlc : ∀ j : ℕ, 1 ≤ j → j ≤ ℓ →
-      nextToLeadingCoeff k.1 j = if j = ℓ then t else 0 := fun j hj1 hj2 ↦ by
+      nextToLeadingCoeff k.val j = if j = ℓ then t else 0 := fun j hj1 hj2 ↦ by
     have h1 := congrFun (congrArg Prod.fst hk_prod) ⟨j - 1, by omega⟩
     simpa [Nat.sub_add_cancel hj1] using h1
-  have hk_mod : Ideal.Quotient.mk (Ideal.span {M}) k.1 = 1 := congrArg Prod.snd hk_prod
+  have hk_mod : Ideal.Quotient.mk (Ideal.span {M}) k.val = 1 := congrArg Prod.snd hk_prod
   have hmul_mk : ((hayesTopShift hℓ hM t * x : (MonicModHayes F ℓ M)ˣ) : MonicModHayes F ℓ M) =
       hayesQuotMk ℓ M (k * f) := by
     rw [Units.val_mul, map_mul, hk, hf]
   rw [hmul_mk, monicModHayesEquivProd_apply_mk, ← hf, monicModHayesEquivProd_apply_mk]
   refine Prod.ext ?_ ?_
   · ext j
-    change nextToLeadingCoeff (k.1 * f.1) (j.1 + 1) =
-      nextToLeadingCoeff f.1 (j.1 + 1) + if j.1 + 1 = ℓ then t else 0
-    rw [nextToLeadingCoeff_mul_of_monic k.2 f.2]
-    have h0mem : (0, j.1 + 1) ∈
-        (Finset.HasAntidiagonal.antidiagonal (j.1 + 1) : Finset (ℕ × ℕ)) :=
+    change nextToLeadingCoeff (k.val * f.val) (j.val + 1) =
+      nextToLeadingCoeff f.val (j.val + 1) + if j.val + 1 = ℓ then t else 0
+    rw [nextToLeadingCoeff_mul_of_monic k.property f.property]
+    have h0mem : (0, j.val + 1) ∈
+        (Finset.HasAntidiagonal.antidiagonal (j.val + 1) : Finset (ℕ × ℕ)) :=
       Finset.HasAntidiagonal.mem_antidiagonal.mpr (zero_add _)
     rw [← Finset.add_sum_erase _ _ h0mem]
-    have h0 : nextToLeadingCoeff k.1 0 * nextToLeadingCoeff f.1 (j.1 + 1) =
-        nextToLeadingCoeff f.1 (j.1 + 1) := by
-      rw [nextToLeadingCoeff_zero_right k.2, one_mul]
+    have h0 : nextToLeadingCoeff k.val 0 * nextToLeadingCoeff f.val (j.val + 1) =
+        nextToLeadingCoeff f.val (j.val + 1) := by
+      rw [nextToLeadingCoeff_zero_right k.property, one_mul]
     rw [h0]
     congr 1
-    by_cases hj : j.1 + 1 = ℓ
+    by_cases hj : j.val + 1 = ℓ
     · rw [ite_eq_left hj]
-      rw [Finset.sum_eq_single (j.1 + 1, 0)]
-      · rw [hk_ntlc (j.1 + 1) (by omega) (by omega), ite_eq_left hj,
-          nextToLeadingCoeff_zero_right f.2, mul_one]
+      rw [Finset.sum_eq_single (j.val + 1, 0)]
+      · rw [hk_ntlc (j.val + 1) (by omega) (by omega), ite_eq_left hj,
+          nextToLeadingCoeff_zero_right f.property, mul_one]
       · intro p hp hne
         rw [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at hp
         have hp1_ne0 : p.1 ≠ 0 := fun h0' ↦ hp.1 (Prod.ext h0' (by omega))
@@ -1019,8 +1023,8 @@ theorem monicModHayesEquivProd_hayesTopShift_mul {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
       rw [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at hp
       have hp1_ne0 : p.1 ≠ 0 := fun h0' ↦ hp.1 (Prod.ext h0' (by omega))
       rw [hk_ntlc p.1 (by omega) (by omega), ite_eq_right (by omega), zero_mul]
-  · change Ideal.Quotient.mk (Ideal.span {M}) (k.1 * f.1) =
-      Ideal.Quotient.mk (Ideal.span {M}) f.1
+  · change Ideal.Quotient.mk (Ideal.span {M}) (k.val * f.val) =
+      Ideal.Quotient.mk (Ideal.span {M}) f.val
     rw [map_mul, hk_mod, one_mul]
 
 omit [Finite F] in
@@ -1033,7 +1037,8 @@ private theorem hayesTopShift_zero {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {M : F[X]} (hM
     refine Prod.ext ?_ (map_one _)
     ext j; simp [nextToLeadingCoeff_def]
   change monicModHayesEquivProd ℓ hM
-    ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then (0 : F) else 0, 1)) = _
+    ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.val + 1 =
+        ℓ then (0 : F) else 0, 1)) = _
   rw [(monicModHayesEquivProd ℓ hM).apply_symm_apply, Units.val_one, h1]
   refine Prod.ext ?_ rfl
   ext j; simp
@@ -1045,13 +1050,13 @@ private theorem hayesTopShift_add {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {M : F[X]} (hM 
   apply (monicModHayesEquivProd ℓ hM).injective
   rw [monicModHayesEquivProd_hayesTopShift_mul]
   change monicModHayesEquivProd ℓ hM
-    ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t₁ + t₂ else 0, 1)) =
+    ((monicModHayesEquivProd ℓ hM).symm (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t₁ + t₂ else 0, 1)) =
     (fun j : Fin ℓ ↦
       (monicModHayesEquivProd ℓ hM ((monicModHayesEquivProd ℓ hM).symm
-        (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t₂ else 0, 1))).1 j +
-        if j.1 + 1 = ℓ then t₁ else 0,
+        (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t₂ else 0, 1))).1 j +
+        if j.val + 1 = ℓ then t₁ else 0,
      (monicModHayesEquivProd ℓ hM ((monicModHayesEquivProd ℓ hM).symm
-        (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t₂ else 0, 1))).2)
+        (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t₂ else 0, 1))).2)
   rw [(monicModHayesEquivProd ℓ hM).apply_symm_apply,
     (monicModHayesEquivProd ℓ hM).apply_symm_apply]
   refine Prod.ext ?_ rfl
@@ -1073,13 +1078,13 @@ private theorem hayesTopShift_eq_one_iff {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {M : F[X
   have hval := congrFun (congrArg Prod.fst h1) ⟨ℓ - 1, by omega⟩
   rw [h0] at hval
   change (monicModHayesEquivProd ℓ hM ((monicModHayesEquivProd ℓ hM).symm
-    (fun j : Fin ℓ ↦ if j.1 + 1 = ℓ then t else 0, 1))).1 ⟨ℓ - 1, by omega⟩ = 0 at hval
+    (fun j : Fin ℓ ↦ if j.val + 1 = ℓ then t else 0, 1))).1 ⟨ℓ - 1, by omega⟩ = 0 at hval
   rw [(monicModHayesEquivProd ℓ hM).apply_symm_apply] at hval
   simpa [Nat.sub_add_cancel hℓ] using hval
 
 /-- **Top-coefficient shift Fourier saving on `(MonicModHayes F ℓ M)ˣ`**: if `1 ≤ ℓ`, `M ≠ 0`,
 `c ≠ 0`, and `Φ : (MonicModHayes F ℓ M)ˣ → ℂ` satisfies `‖Φ u‖ = 1` and the equivariance law
-`Φ (hayesTopShift hℓ hM t * u) = ffAddChar (single 1 (t * c)) * Φ u` for all `t : F`, then:
+`Φ (hayesTopShift hℓ hM t * u) = ffAddChar F (single 1 (t * c)) * Φ u` for all `t : F`, then:
 1. `hayesUnitFourier Φ 1 = 0`, and
 2. `∑ χ ∈ hayesCharactersFinset F ℓ M, ‖hayesUnitFourier Φ χ‖` is bounded above by
    `Real.sqrt (|F| ^ (ℓ - 1) * polyTotient M) * (|F| ^ ℓ * polyTotient M)`. -/
@@ -1088,7 +1093,7 @@ theorem norm_sum_hayesUnitFourier_le_of_topShift {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
     (Φ : (MonicModHayes F ℓ M)ˣ → ℂ) (hΦ_norm : ∀ u, ‖Φ u‖ = 1)
     (hΦ_shift : ∀ (t : F) (u : (MonicModHayes F ℓ M)ˣ),
       Φ (hayesTopShift hℓ hM t * u) =
-        LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) * Φ u) :
+        LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) * Φ u) :
     hayesUnitFourier Φ 1 = 0 ∧
       ∑ χ ∈ hayesCharactersFinset F ℓ M, ‖hayesUnitFourier Φ χ‖ ≤
         Real.sqrt ((Nat.card F : ℝ) ^ (ℓ - 1) * (polyTotient M : ℝ)) *
@@ -1097,10 +1102,10 @@ theorem norm_sum_hayesUnitFourier_le_of_topShift {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
   have _ : Fintype F := Fintype.ofFinite F
   have hchar_eq : ∀ χ : HayesCharacter F ℂ ℓ M, hayesUnitFourier Φ χ ≠ 0 →
       ∀ t : F, χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M) =
-        LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) := by
+        LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) := by
     intro χ hne t
     have hshift : hayesUnitFourier Φ χ =
-        LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) *
+        LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) *
           starRingEnd ℂ (χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)) *
             hayesUnitFourier Φ χ := by
       rw [hayesUnitFourier_def, Finset.mul_sum]
@@ -1111,39 +1116,39 @@ theorem norm_sum_hayesUnitFourier_le_of_topShift {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
                   MonicModHayes F ℓ M)) :=
             (Fintype.sum_equiv (Equiv.mulLeft (hayesTopShift hℓ hM t)) _ _ fun _ ↦ rfl).symm
         _ = ∑ u : (MonicModHayes F ℓ M)ˣ,
-              LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) *
+              LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) *
                 starRingEnd ℂ (χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)) *
                   (Φ u * starRingEnd ℂ (χ (u : MonicModHayes F ℓ M))) := by
             refine Finset.sum_congr rfl fun u _ ↦ ?_
             rw [hΦ_shift, Units.val_mul, map_mul χ, map_mul (starRingEnd ℂ)]; ring
-    have h1 : LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) *
+    have h1 : LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) *
         starRingEnd ℂ (χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)) = 1 :=
       mul_right_cancel₀ hne (hshift.symm.trans (one_mul _).symm)
     have hunit_norm : ‖χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)‖ = 1 := by
       obtain ⟨f, hf⟩ := hayesQuotMk_surjective ℓ M (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)
-      have hfc : IsCoprime f.1 M :=
+      have hfc : IsCoprime f.val M :=
         (isUnit_hayesQuotMk_iff ℓ hM f).mp (hf.symm ▸ (hayesTopShift hℓ hM t).isUnit)
-      rw [← hf, ← HayesCharacter.evalPoly_of_monic χ f.2]
-      exact HayesCharacter.norm_evalPoly_of_isCoprime χ hM f.2 hfc
+      rw [← hf, ← HayesCharacter.evalPoly_of_monic χ f.property]
+      exact HayesCharacter.norm_evalPoly_of_isCoprime χ hM f.property hfc
     have hmul_conj :
         starRingEnd ℂ (χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)) *
           χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M) = 1 := by
       rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hunit_norm, one_pow,
         Complex.ofReal_one]
     calc χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M)
-        = (LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) *
+        = (LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) *
             starRingEnd ℂ (χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M))) *
               χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M) := by rw [h1, one_mul]
-      _ = LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) := by
+      _ = LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) := by
           rw [mul_assoc, hmul_conj, mul_one]
   have htriv : hayesUnitFourier Φ 1 = 0 := by
     by_contra hne
     have hall := hchar_eq 1 hne
     have hsum0 := LaurentSeries.sum_ffAddChar_single_one c
     rw [ite_eq_right hc] at hsum0
-    have hsum1 : ∑ t : F, LaurentSeries.ffAddChar (HahnSeries.single 1 (c * t)) =
+    have hsum1 : ∑ t : F, LaurentSeries.ffAddChar F (HahnSeries.single 1 (c * t)) =
         (Nat.card F : ℂ) := by
-      have h1 : ∀ t : F, LaurentSeries.ffAddChar (HahnSeries.single 1 (c * t)) = 1 := fun t ↦ by
+      have h1 : ∀ t : F, LaurentSeries.ffAddChar F (HahnSeries.single 1 (c * t)) = 1 := fun t ↦ by
         rw [mul_comm, ← hall t, MulChar.one_apply_coe]
       simp_rw [h1, Finset.sum_const, Finset.card_univ, nsmul_one, Nat.card_eq_fintype_card]
     rw [hsum1] at hsum0
@@ -1153,7 +1158,7 @@ theorem norm_sum_hayesUnitFourier_le_of_topShift {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
   set S : Finset (HayesCharacter F ℂ ℓ M) :=
     (hayesCharactersFinset F ℓ M).filter fun χ ↦
       ∀ t : F, χ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M) =
-        LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c))
+        LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c))
   set Kperp : Finset (HayesCharacter F ℂ ℓ M) :=
     (hayesCharactersFinset F ℓ M).filter fun ψ ↦
       ∀ t : F, ψ (hayesTopShift hℓ hM t : MonicModHayes F ℓ M) = 1
@@ -1224,7 +1229,7 @@ theorem norm_sum_hayesUnitFourier_le_of_topShift {ℓ : ℕ} (hℓ : 1 ≤ ℓ) 
           exact eq_inv_of_mul_eq_one_right h1
         rw [MulChar.mul_apply, hinv,
           (Finset.mem_filter.mp (Finset.mem_coe.mp hχ)).2 t, (Finset.mem_filter.mp hχ₀).2 t]
-        have hne0 : LaurentSeries.ffAddChar (HahnSeries.single 1 (t * c)) ≠ 0 := fun h0 ↦ by
+        have hne0 : LaurentSeries.ffAddChar F (HahnSeries.single 1 (t * c)) ≠ 0 := fun h0 ↦ by
           have := LaurentSeries.norm_ffAddChar (HahnSeries.single 1 (t * c))
           rw [h0, norm_zero] at this
           exact zero_ne_one this

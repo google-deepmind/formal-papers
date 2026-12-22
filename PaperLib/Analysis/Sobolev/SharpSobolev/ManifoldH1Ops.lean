@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -17,15 +18,13 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
-import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
 import TauCeti.Geometry.Manifold.Riemannian.Poisson
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Chart
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Precomposition
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Localization and Compactness on `H¹` of a Closed Riemannian Manifold
@@ -39,9 +38,9 @@ for a compact smooth Riemannian manifold `(M, g)` without boundary:
    comparison, quantitative energy localization, and the localization limit along `H¹`-bounded
    sequences vanishing in `L²`.
 3. Constancy from vanishing Dirichlet energy on closed connected manifolds with a `C¹` metric.
-4. Rellich–Kondrachov compactness (`isCompactOperator_toLp`), weak sequential compactness, weak
-   lower semicontinuity of `dirichletForm`, and weak `H¹` / strong `L²` / a.e. subsequence
-   extraction (`exists_subseq_tendsto_weak_and_toLp_of_bounded`).
+4. Weak sequential compactness, weak lower semicontinuity of `dirichletForm`, and weak `H¹` /
+   strong `L²` / a.e. subsequence extraction (`exists_subseq_tendsto_weak_and_toLp_of_bounded`),
+   building on Rellich–Kondrachov compactness (`TauCeti.Manifold.SobolevH1.isCompactOperator_toLp`).
 
 Nonlinear Lipschitz composition, positive/negative parts, and Moser truncated power test functions
 are developed in the companion module
@@ -51,6 +50,8 @@ are developed in the companion module
 
 * `TauCeti.Manifold.SobolevH1.gradNorm`, `TauCeti.Manifold.SobolevH1.gradEnergyMeasure`
 * `TauCeti.Manifold.SobolevH1.mulSmooth`,
+  `TauCeti.Manifold.SobolevH1.abs_gradNorm_mulSmooth_sub_ae`,
+  `TauCeti.Manifold.SobolevH1.gradNorm_mulSmooth_le_ae`,
   `TauCeti.Manifold.SobolevH1.abs_dirichletForm_mulSmooth_sub_integral_le`,
   `TauCeti.Manifold.SobolevH1.tendsto_dirichletForm_mulSmooth_sub_integral`
 * `TauCeti.Manifold.SobolevH1.exists_eq_ofSmooth_const_of_dirichletForm_eq_zero`,
@@ -58,8 +59,12 @@ are developed in the companion module
 * `TauCeti.Manifold.SobolevH1.exists_subseq_tendsto_weak_of_bounded`,
   `TauCeti.Manifold.SobolevH1.dirichletForm_le_sqrt_mul_sqrt`,
   `TauCeti.Manifold.SobolevH1.dirichletForm_le_of_tendsto_weak`,
-  `TauCeti.Manifold.SobolevH1.isCompactOperator_toLp`,
   `TauCeti.Manifold.SobolevH1.exists_subseq_tendsto_weak_and_toLp_of_bounded`
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -705,213 +710,6 @@ theorem dirichletForm_le_of_tendsto_weak {u : ℕ → SobolevH1 I M} {w : Sobole
 section Rellich
 
 variable [I.Boundaryless]
-
-attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
-
-omit [I.Boundaryless] in
-private theorem map_restrict_piecewise_extChartAt_le (p : M)
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F]
-    (L : E ≃L[ℝ] F) {V : Opens F} {r₁ : ℝ}
-    (hWsub : L.symm '' (V : Set F) ⊆ ball (extChartAt I p p) r₁)
-    (hr₁t : ball (extChartAt I p p) r₁ ⊆ (extChartAt I p).target)
-    (hρ : ∀ y ∈ ball (extChartAt I p p) r₁,
-      chartVolumeDensity (I := I) p ((extChartAt I p).symm y) ≤
-        2 * chartVolumeDensity (I := I) p p) :
-    let W : Set E := L.symm '' (V : Set F)
-    let U : Set M := (extChartAt I p).source ∩ (extChartAt I p) ⁻¹' W
-    let ψ : M → F := by
-      classical exact U.piecewise (fun x ↦ L (extChartAt I p x)) (fun _ ↦ 0)
-    ∃ K : ℝ≥0∞, K ≠ ⊤ ∧ Measurable ψ ∧
-      ((riemannianVolume I M).restrict U).map ψ ≤
-        K • (volume : Measure F).restrict (V : Set F) := by
-  classical
-  dsimp only
-  set W : Set E := L.symm '' (V : Set F)
-  set U : Set M := (extChartAt I p).source ∩ (extChartAt I p) ⁻¹' W
-  set ψ : M → F := U.piecewise (fun x ↦ L (extChartAt I p x)) (fun _ ↦ 0)
-  have hWopen : IsOpen W := L.symm.toHomeomorph.isOpenMap _ V.isOpen
-  have hWt : W ⊆ (extChartAt I p).target := hWsub.trans hr₁t
-  have hUopen : IsOpen U := isOpen_extChartAt_preimage' p hWopen
-  have hψ_meas : Measurable ψ := ContinuousOn.measurable_piecewise
-    (L.continuous.comp_continuousOn ((continuousOn_extChartAt p).mono inter_subset_left))
-    continuousOn_const hUopen.measurableSet
-  have : ((Module.finBasis ℝ E).addHaar.map (L : E → F)).IsAddHaarMeasure :=
-    L.isAddHaarMeasure_map _
-  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, (Module.finBasis ℝ E).addHaar.map (L : E → F) =
-      c • (volume : Measure F) := ⟨_, Measure.isAddLeftInvariant_eq_smul _ _⟩
-  refine ⟨ENNReal.ofReal (2 * chartVolumeDensity (I := I) p p) * (c : ℝ≥0∞),
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top, hψ_meas,
-    Measure.le_iff.2 fun s hs ↦ ?_⟩
-  rw [Measure.map_apply hψ_meas hs, smul_apply, smul_eq_mul, ← lintegral_indicator_one hs,
-    ← lintegral_indicator_one (hψ_meas hs),
-    setLIntegral_riemannianVolume_inter_preimage p hWopen hWt _]
-  have h2 : ∫⁻ y in W,
-        ENNReal.ofReal (chartVolumeDensity (I := I) p ((extChartAt I p).symm y)) *
-        (ψ ⁻¹' s).indicator 1 ((extChartAt I p).symm y) ∂(Module.finBasis ℝ E).addHaar ≤
-      ENNReal.ofReal (2 * chartVolumeDensity (I := I) p p) *
-        ∫⁻ y in W, (ψ ⁻¹' s).indicator 1 ((extChartAt I p).symm y)
-          ∂(Module.finBasis ℝ E).addHaar := by
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact setLIntegral_mono' hWopen.measurableSet fun y hy ↦ by gcongr; exact hρ y (hWsub hy)
-  have h3 : ∫⁻ y in W, (ψ ⁻¹' s).indicator 1 ((extChartAt I p).symm y)
-        ∂(Module.finBasis ℝ E).addHaar =
-      ∫⁻ z in (V : Set F), s.indicator 1 z
-        ∂((Module.finBasis ℝ E).addHaar.map (L : E → F)) := by
-    have hWL : W = L ⁻¹' (V : Set F) := by ext y; simp [W, Set.mem_image, L.symm_apply_eq]
-    rw [Measure.restrict_map L.continuous.measurable V.isOpen.measurableSet, ← hWL,
-      lintegral_map (measurable_one.indicator hs) L.continuous.measurable]
-    refine setLIntegral_congr_fun hWopen.measurableSet fun y hy ↦ ?_
-    have hmemU : (extChartAt I p).symm y ∈ U := ⟨(extChartAt I p).map_target (hWt hy),
-      by rw [mem_preimage, (extChartAt I p).right_inv (hWt hy)]; exact hy⟩
-    have hψy : ψ ((extChartAt I p).symm y) = L y := by
-      dsimp only [ψ]; rw [piecewise_eq_of_mem _ _ _ hmemU, (extChartAt I p).right_inv (hWt hy)]
-    simp only [Set.indicator, Set.mem_preimage, hψy, Pi.one_apply]
-  refine h2.trans ?_
-  rw [h3, hc, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul,
-    ← mul_assoc]
-
-private theorem exists_open_nhds_isCompactOperator_restrict_toLp (p : M) :
-    ∃ U : Set M, IsOpen U ∧ p ∈ U ∧
-      IsCompactOperator
-        ((Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) (c := 1) (by simp)
-          (by simpa using Measure.restrict_le_self (μ := riemannianVolume I M) (s := U))).comp
-          (toLp (I := I) (M := M))) := by
-  classical
-  let F := EuclideanSpace ℝ (Fin (finrank ℝ E))
-  let L : E ≃L[ℝ] F := ((Module.finBasis ℝ E).equivFun.trans
-    (WithLp.linearEquiv 2 ℝ (Fin (finrank ℝ E) → ℝ)).symm).toContinuousLinearEquiv
-  obtain ⟨Ω, hpΩ, -, T, -, hTval⟩ := exists_continuousLinearMap_w1p_extChartAt (I := I) p L
-  obtain ⟨C₁, hC₁, r₁, hr₁, hr₁t, hball₁⟩ :=
-    exists_ball_norm_fderiv_le_and_chartVolumeDensity_mem_Ioo (I := I) (M := M) p
-  have hopen : IsOpen ((Ω : Set F) ∩ L.symm ⁻¹' ball (extChartAt I p p) r₁) :=
-    Ω.isOpen.inter (isOpen_ball.preimage L.symm.continuous)
-  have hmem : L (extChartAt I p p) ∈
-      (Ω : Set F) ∩ L.symm ⁻¹' ball (extChartAt I p p) r₁ :=
-    ⟨hpΩ, by rw [mem_preimage, L.symm_apply_apply]; exact mem_ball_self hr₁⟩
-  obtain ⟨δ, hδ, hδsub⟩ := Metric.isOpen_iff.1 hopen _ hmem
-  let V : Opens F := ⟨ball (L (extChartAt I p p)) (δ / 2), isOpen_ball⟩
-  have hVc : IsCompact (closure (V : Set F)) :=
-    (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure
-      (closure_minimal ball_subset_closedBall isClosed_closedBall)
-  have hVcl : closure (V : Set F) ⊆ (Ω : Set F) ∩ L.symm ⁻¹' ball (extChartAt I p p) r₁ :=
-    (closure_minimal ball_subset_closedBall isClosed_closedBall).trans
-      ((closedBall_subset_ball (half_lt_self hδ)).trans hδsub)
-  have hVΩ : closure (V : Set F) ⊆ (Ω : Set F) := hVcl.trans inter_subset_left
-  have hVle : V ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)
-  have hcompW : IsCompactOperator
-      (((W1p.valueL (mu := (volume : Measure F)) (Omega := V) (p := 2)).comp
-        (W1p.restrictL hVle)).comp T) :=
-    (W1p.isCompactOperator_valueL_restrictL (mu := (volume : Measure F)) hVc hVΩ).comp_clm T
-  have hWsub : L.symm '' (V : Set F) ⊆ ball (extChartAt I p p) r₁ := by
-    rintro _ ⟨y, hy, rfl⟩; exact (hVcl (subset_closure hy)).2
-  let W : Set E := L.symm '' (V : Set F)
-  let U : Set M := (extChartAt I p).source ∩ (extChartAt I p) ⁻¹' W
-  have hUopen : IsOpen U := isOpen_extChartAt_preimage' p (L.symm.toHomeomorph.isOpenMap _ V.isOpen)
-  have hpU : p ∈ U := ⟨mem_extChartAt_source p,
-    ⟨L (extChartAt I p p), mem_ball_self (half_pos hδ), L.symm_apply_apply _⟩⟩
-  obtain ⟨K, hK, hψ_meas, hmap⟩ :=
-    map_restrict_piecewise_extChartAt_le (I := I) p L hWsub hr₁t
-      fun y hy ↦ (hball₁ y hy).2.2.le
-  let Q := Lp.compOfMapLeSmul (p := 2) (E := ℝ) ℝ hψ_meas hK hmap
-  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) (c := 1) (by simp)
-    (by simpa using Measure.restrict_le_self (μ := riemannianVolume I M) (s := U))
-  have hfac : R.comp (toLp (I := I) (M := M)) =
-      Q.comp (((W1p.valueL (mu := (volume : Measure F)) (Omega := V) (p := 2)).comp
-        (W1p.restrictL hVle)).comp T) := by
-    ext1 w; apply Lp.ext
-    have hqmp := QuasiMeasurePreserving.of_map_le_smul hψ_meas hmap
-    have hVae : W1p.value (W1p.restrictL hVle (T w)) =ᵐ[(volume : Measure F).restrict (V : Set F)]
-        fun y ↦ toLp w ((extChartAt I p).symm (L.symm y)) :=
-      (W1p.value_restrictL_ae hVle (T w)).trans
-        ((hTval w).filter_mono (ae_mono (Measure.restrict_mono_set _ hVle)))
-    filter_upwards [Lp.coeFn_LpToLpOfMeasureLeSMul (c := 1) (by simp)
-        (by simpa using Measure.restrict_le_self (μ := riemannianVolume I M) (s := U)) (toLp w),
-      Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hψ_meas hK hmap
-        (W1p.value (W1p.restrictL hVle (T w))),
-      hqmp.ae_eq_comp hVae, ae_restrict_mem hUopen.measurableSet] with x hR hQ hV hxU
-    simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, Function.comp_apply] at hQ hV ⊢
-    rw [hR, hQ, hV, piecewise_eq_of_mem _ _ _ hxU, L.symm_apply_apply,
-      (extChartAt I p).left_inv hxU.1]
-  refine ⟨U, hUopen, hpU, ?_⟩
-  rw [hfac]
-  exact hcompW.clm_comp Q
-
-/-- **Rellich–Kondrachov compactness on a closed Riemannian manifold.** The value map
-`toLp : SobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M)` is a compact operator. -/
-theorem isCompactOperator_toLp : IsCompactOperator (toLp (I := I) (M := M)) := by
-  choose U hUopen hpU hUcomp using
-    exists_open_nhds_isCompactOperator_restrict_toLp (I := I) (M := M)
-  obtain ⟨t, -, ht⟩ :=
-    isCompact_univ.elim_nhds_subcover U fun p _ ↦ (hUopen p).mem_nhds (hpU p)
-  set μ := riemannianVolume I M
-  let R (p : M) : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 (μ.restrict (U p)) :=
-    Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) (c := 1) (by simp)
-      (by simpa using Measure.restrict_le_self (μ := μ) (s := U p))
-  change IsCompactOperator (toLp (I := I) (M := M)).toLinearMap
-  rw [isCompactOperator_iff_isCompact_closure_image_closedBall
-    (toLp (I := I) (M := M)).toLinearMap zero_lt_one]
-  refine isCompact_iff_isSeqCompact.2 fun x hx ↦ ?_
-  have happrox : ∀ n : ℕ, ∃ w : SobolevH1 I M,
-      ‖w‖ ≤ 1 ∧ ‖toLp w - x n‖ < 1 / (n + 1 : ℝ) := fun n ↦ by
-    obtain ⟨y, ⟨w, hw, rfl⟩, hy⟩ :=
-      Metric.mem_closure_iff.1 (hx n) (1 / (n + 1 : ℝ)) (by positivity)
-    exact ⟨w, mem_closedBall_zero_iff.1 hw, by rwa [dist_comm, dist_eq_norm] at hy⟩
-  choose w hw hwx using happrox
-  choose K hK hKsub using fun p : t ↦ (hUcomp p.1).image_closedBall_subset_compact 1
-  obtain ⟨a, -, φ, hφ, hlim⟩ := (isCompact_univ_pi hK).tendsto_subseq
-    (x := fun n (p : t) ↦ R p.1 (toLp (w n)))
-    (fun n p _ ↦ hKsub p ⟨w n, mem_closedBall_zero_iff.2 (hw n), rfl⟩)
-  have hnorm_sum (f : Lp ℝ 2 μ) : ‖f‖ ≤ ∑ p ∈ t, ‖R p f‖ := by
-    have he1 : eLpNorm f 2 μ ≤ ∑ p ∈ t, eLpNorm f 2 (μ.restrict (U p)) :=
-      (by rw [Measure.restrict_univ] : eLpNorm f 2 μ = eLpNorm f 2 (μ.restrict univ)) ▸
-        (eLpNorm_mono_measure _ (Measure.restrict_mono ht le_rfl)).trans
-          (eLpNorm_restrict_biUnion_finset_le f one_le_two t U)
-    have he2 : ∀ p ∈ t, eLpNorm f 2 (μ.restrict (U p)) = ENNReal.ofReal ‖R p f‖ :=
-      fun p _ ↦ by
-        rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-        exact eLpNorm_congr_ae (Lp.coeFn_LpToLpOfMeasureLeSMul (c := 1) (by simp)
-          (by simpa using Measure.restrict_le_self (μ := μ) (s := U p)) f).symm
-    rw [Finset.sum_congr rfl he2, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _] at he1
-    rw [Lp.norm_def]
-    exact ENNReal.toReal_le_of_le_ofReal (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) he1
-  have hcauchy : CauchySeq (fun k ↦ toLp (w (φ k))) := by
-    rw [Metric.cauchySeq_iff]; intro ε hε
-    rcases t.eq_empty_or_nonempty with ht0 | htne
-    · refine ⟨0, fun m _ n _ ↦ ?_⟩
-      have h0 : ‖toLp (w (φ m)) - toLp (w (φ n))‖ ≤ 0 := by
-        simpa [ht0] using hnorm_sum (toLp (w (φ m)) - toLp (w (φ n)))
-      rw [dist_eq_norm]; linarith
-    · have hcard : (0 : ℝ) < t.card := Nat.cast_pos.2 htne.card_pos
-      have hcoord (p : t) : ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N,
-          dist (R p.1 (toLp (w (φ m)))) (R p.1 (toLp (w (φ n)))) < ε / t.card :=
-        Metric.cauchySeq_iff.1 ((tendsto_pi_nhds.1 hlim p).cauchySeq) (ε / t.card)
-          (div_pos hε hcard)
-      choose N hN using hcoord
-      refine ⟨Finset.univ.sup N, fun m hm n hn ↦ ?_⟩
-      rw [dist_eq_norm]
-      calc ‖toLp (w (φ m)) - toLp (w (φ n))‖
-          ≤ ∑ p ∈ t, ‖R p (toLp (w (φ m)) - toLp (w (φ n)))‖ := hnorm_sum _
-        _ = ∑ p : t, dist (R p.1 (toLp (w (φ m)))) (R p.1 (toLp (w (φ n)))) := by
-            rw [← Finset.sum_coe_sort t]
-            exact Finset.sum_congr rfl fun p _ ↦ by rw [map_sub, dist_eq_norm]
-        _ < ∑ _p : t, (ε / t.card) :=
-            Finset.sum_lt_sum_of_nonempty (Finset.univ_nonempty_iff.2 htne.coe_sort)
-              fun p _ ↦ hN p m ((Finset.le_sup (Finset.mem_univ p)).trans hm)
-                n ((Finset.le_sup (Finset.mem_univ p)).trans hn)
-        _ = ε := by
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
-            exact mul_div_cancel₀ ε hcard.ne'
-  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hy_mem : y ∈ closure ((toLp (I := I) (M := M)).toLinearMap '' closedBall 0 1) :=
-    isClosed_closure.mem_of_tendsto hy (Filter.Eventually.of_forall fun k ↦
-      subset_closure ⟨w (φ k), mem_closedBall_zero_iff.2 (hw _), rfl⟩)
-  have hdiff0 : Tendsto (fun k ↦ toLp (w (φ k)) - x (φ k)) atTop (𝓝 0) :=
-    squeeze_zero_norm (fun k ↦ (hwx (φ k)).le)
-      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop)
-  have hsub := hy.sub hdiff0
-  refine ⟨y, hy_mem, φ, hφ, ?_⟩
-  simpa only [Function.comp_def, sub_sub_cancel, sub_zero] using hsub
 
 /-- **Rellich–Kondrachov sequential compactness on closed manifolds.** Every bounded sequence
 `(u n)` in `H¹(M)` admits a subsequence converging weakly in `H¹(M)`, strongly in `L²(M)`, and

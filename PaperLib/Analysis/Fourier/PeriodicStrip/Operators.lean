@@ -48,6 +48,11 @@ $\mathbb{T}_{2\pi} \times \mathbb{R}$, building on `Basic` and `Plancherel`.
   `MeasureTheory.inner_stripHelmholtzQ_stripHelmholtzP`, `MeasureTheory.stripHelmholtzQ_eq_div`,
   `MeasureTheory.stripHelmholtzP_eq_curl`, `MeasureTheory.stripScreenedInvNegLaplacian`:
   multipliers, zero-$x$-mean subspace, Helmholtz decomposition, and screened inverse Laplacian.
+
+## References
+
+* Xueke Pu, Wenli Zhou, Dongfen Bian, *Linear stability analysis of the Couette flow for the 2D
+  Euler-Poisson system*, arXiv:2401.17102 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ namespace MeasureTheory
 
 private theorem twoPiPosFact : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 private theorem norm_addCircle_fourier (k : ℤ) (x : AddCircle (2 * Real.pi)) :
-    ‖_root_.fourier k x‖ = 1 := by rw [_root_.fourier_apply]; exact Circle.norm_coe _
+    ‖AddCircle.fourier k x‖ = 1 := by rw [AddCircle.fourier_apply]; exact Circle.norm_coe _
 private theorem norm_cexp_neg_mul_I (y ξ : ℝ) :
     ‖Complex.exp (-(y * ξ : ℂ) * Complex.I)‖ = 1 := by
   rw [show -(y * ξ : ℂ) * Complex.I = ((-(y * ξ) : ℝ) : ℂ) * Complex.I by push_cast; ring]
@@ -147,7 +152,7 @@ theorem stripCircleCoeff_deriv {h : AddCircle (2 * Real.pi) → ℂ}
         (fun x ↦ deriv (fun s : ℝ ↦ h (x + (s : AddCircle (2 * Real.pi)))) 0) k =
       Complex.I * (k : ℂ) * stripCircleCoeff h k := by
   let g : ℝ → ℂ := fun x ↦ h (x : AddCircle (2 * Real.pi))
-  let u : ℝ → ℂ := fun x ↦ _root_.fourier (-k) (x : AddCircle (2 * Real.pi))
+  let u : ℝ → ℂ := fun x ↦ AddCircle.fourier (-k) (x : AddCircle (2 * Real.pi))
   have hg_deriv : ∀ x : ℝ,
       deriv (fun s : ℝ ↦ h ((x : AddCircle (2 * Real.pi)) + (s : AddCircle (2 * Real.pi)))) 0 =
         deriv g x := fun x ↦ by
@@ -155,23 +160,23 @@ theorem stripCircleCoeff_deriv {h : AddCircle (2 * Real.pi) → ℂ}
       fun s ↦ g (x + s) from funext fun s ↦ by simp [g, QuotientAddGroup.mk_add]]
     simpa using deriv_comp_const_add g x 0
   have hu_deriv : ∀ x : ℝ, HasDerivAt u (-Complex.I * (k : ℂ) * u x) x := fun x ↦ by
-    have hd := _root_.hasDerivAt_fourier_neg (2 * Real.pi) k x
+    have hd := AddCircle.hasDerivAt_fourier_neg (2 * Real.pi) k x
     have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
     have hcoeff : -2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) / ((2 * Real.pi : ℝ) : ℂ) *
-        _root_.fourier (-k) (x : AddCircle (2 * Real.pi)) = -Complex.I * (k : ℂ) * u x := by
+        AddCircle.fourier (-k) (x : AddCircle (2 * Real.pi)) = -Complex.I * (k : ℂ) * u x := by
       dsimp only [u]; push_cast; field_simp [hpi]
     rwa [hcoeff] at hd
   have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul
     (fun x _ ↦ hu_deriv x) (fun x _ ↦ (hh.differentiable one_ne_zero x).hasDerivAt)
-    ((Continuous.mul continuous_const ((_root_.fourier (-k)).continuous.comp
+    ((Continuous.mul continuous_const ((AddCircle.fourier (-k)).continuous.comp
       (AddCircle.continuous_mk' _))).intervalIntegrable 0 (2 * Real.pi))
     ((hh.continuous_deriv le_rfl).intervalIntegrable 0 (2 * Real.pi))
   have hbdry : u (2 * Real.pi) * g (2 * Real.pi) - u 0 * g 0 = 0 := by
     have hper : ((2 * Real.pi : ℝ) : AddCircle (2 * Real.pi)) = 0 := by simp [AddCircle.coe_period]
     have h0 : ((0 : ℝ) : AddCircle (2 * Real.pi)) = 0 := QuotientAddGroup.mk_zero _
-    simp only [u, g, hper, h0, _root_.fourier_eval_zero, one_mul, sub_self]
+    simp only [u, g, hper, h0, AddCircle.fourier_eval_zero, one_mul, sub_self]
   rw [stripCircleCoeff_eq_intervalIntegral, stripCircleCoeff_eq_intervalIntegral, show
-      (∫ x in (0 : ℝ)..(2 * Real.pi), _root_.fourier (-k) (x : AddCircle (2 * Real.pi)) *
+      (∫ x in (0 : ℝ)..(2 * Real.pi), AddCircle.fourier (-k) (x : AddCircle (2 * Real.pi)) *
         deriv (fun s : ℝ ↦ h ((x : AddCircle (2 * Real.pi)) + (s : AddCircle (2 * Real.pi)))) 0) =
       ∫ x in (0 : ℝ)..(2 * Real.pi), u x * deriv g x from
       intervalIntegral.integral_congr fun x _ ↦ by rw [hg_deriv x],
@@ -266,16 +271,16 @@ theorem stripFourier_stripDerivY {f : PeriodicStrip → ℂ} (hf : Integrable f 
         Integrable (fun y : ℝ ↦ stripDerivY f (x, y)) volume) (k : ℤ) (ξ : ℝ) :
     stripFourier (stripDerivY f) k ξ = Complex.I * (ξ : ℂ) * stripFourier f k ξ := by
   let ker : PeriodicStrip → ℂ := fun p ↦
-    _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I)
+    AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I)
   have hker_cont : Continuous ker :=
-    ((_root_.fourier (-k)).continuous.comp continuous_fst).mul (by fun_prop)
+    ((AddCircle.fourier (-k)).continuous.comp continuous_fst).mul (by fun_prop)
   have hker_bd : ∀ p : PeriodicStrip, ‖ker p‖ ≤ 1 := fun p ↦ by
     dsimp only [ker]; rw [norm_mul, norm_addCircle_fourier, norm_cexp_neg_mul_I, one_mul]
   rw [stripFourier_def, stripFourier_def]; simp only [smul_eq_mul]
-  rw [show (fun p : PeriodicStrip ↦ _root_.fourier (-k) p.1 *
+  rw [show (fun p : PeriodicStrip ↦ AddCircle.fourier (-k) p.1 *
       (Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) * stripDerivY f p)) =
       fun p ↦ ker p * stripDerivY f p from funext fun p ↦ by dsimp only [ker]; ring,
-    show (fun p : PeriodicStrip ↦ _root_.fourier (-k) p.1 *
+    show (fun p : PeriodicStrip ↦ AddCircle.fourier (-k) p.1 *
       (Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) * f p)) =
       fun p ↦ ker p * f p from funext fun p ↦ by dsimp only [ker]; ring,
     integral_stripVolume_prod (hfy.bdd_mul (c := 1) hker_cont.aestronglyMeasurable
@@ -285,12 +290,12 @@ theorem stripFourier_stripDerivY {f : PeriodicStrip → ℂ} (hf : Integrable f 
   have hinner : ∀ x : AddCircle (2 * Real.pi), (∫ y : ℝ, ker (x, y) * stripDerivY f (x, y)) =
       Complex.I * (ξ : ℂ) * ∫ y : ℝ, ker (x, y) * f (x, y) := fun x ↦ by
     have hx := hslice x
-    have hL : (∫ y : ℝ, ker (x, y) * stripDerivY f (x, y)) = _root_.fourier (-k) x *
+    have hL : (∫ y : ℝ, ker (x, y) * stripDerivY f (x, y)) = AddCircle.fourier (-k) x *
         ∫ y : ℝ, Complex.exp (-(y * ξ : ℂ) * Complex.I) * deriv (fun y' ↦ f (x, y')) y := by
       rw [← integral_const_mul]
       exact integral_congr_ae (.of_forall fun y ↦ by dsimp only [ker, stripDerivY_apply]; ring)
     have hR : (∫ y : ℝ, ker (x, y) * f (x, y)) =
-        _root_.fourier (-k) x * ∫ y : ℝ, Complex.exp (-(y * ξ : ℂ) * Complex.I) * f (x, y) := by
+        AddCircle.fourier (-k) x * ∫ y : ℝ, Complex.exp (-(y * ξ : ℂ) * Complex.I) * f (x, y) := by
       rw [← integral_const_mul]
       exact integral_congr_ae (.of_forall fun y ↦ by dsimp only [ker]; ring)
     rw [hL, hR, integral_cexp_neg_mul_I_mul_deriv hx.1 hx.2.1 hx.2.2 ξ]; ring
@@ -371,11 +376,11 @@ theorem integrable_stripShearPullback {E : Type*} [NormedAddCommGroup E] {f : Pe
     (stripShearEquiv t).measurableEmbedding |>.mpr hf
 
 private theorem fourier_add_arg (k : ℤ) (a b : AddCircle (2 * Real.pi)) :
-    _root_.fourier k (a + b) = _root_.fourier k a * _root_.fourier k b := by
+    AddCircle.fourier k (a + b) = AddCircle.fourier k a * AddCircle.fourier k b := by
   induction a using QuotientAddGroup.induction_on with | _ x =>
   induction b using QuotientAddGroup.induction_on with | _ y =>
-  rw [← QuotientAddGroup.mk_add, _root_.fourier_coe_apply, _root_.fourier_coe_apply,
-    _root_.fourier_coe_apply, ← Complex.exp_add]
+  rw [← QuotientAddGroup.mk_add, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply,
+    AddCircle.fourier_coe_apply, ← Complex.exp_add]
   congr 1; push_cast; ring
 
 /-- Frequency-shearing law for `stripShearPullback`. -/
@@ -383,21 +388,21 @@ theorem stripFourier_stripShearPullback {f : PeriodicStrip → ℂ}
     (_hf : Integrable f stripVolume) (t : ℝ) (k : ℤ) (ξ : ℝ) :
     stripFourier (stripShearPullback t f) k ξ = stripFourier f k (ξ - (k : ℝ) * t) := by
   let G : PeriodicStrip → ℂ := fun q ↦
-    _root_.fourier (-k) q.1 * Complex.exp (-(q.2 * (ξ - (k : ℝ) * t) : ℂ) * Complex.I) • f q
+    AddCircle.fourier (-k) q.1 * Complex.exp (-(q.2 * (ξ - (k : ℝ) * t) : ℂ) * Complex.I) • f q
   have hcomp : (fun p : PeriodicStrip ↦ G (stripShear t p)) = fun p : PeriodicStrip ↦
-      _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
+      AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
         stripShearPullback t f p := by
     ext p; dsimp only [G, stripShearPullback_apply]; simp only [stripShear_apply, smul_eq_mul]
-    rw [fourier_add_arg, show _root_.fourier (-k) ((t * p.2 : ℝ) : AddCircle (2 * Real.pi)) =
+    rw [fourier_add_arg, show AddCircle.fourier (-k) ((t * p.2 : ℝ) : AddCircle (2 * Real.pi)) =
         Complex.exp (-((k : ℂ) * (t : ℂ) * (p.2 : ℂ)) * Complex.I) from by
-      rw [_root_.fourier_coe_apply]; congr 1
+      rw [AddCircle.fourier_coe_apply]; congr 1
       have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       push_cast; field_simp [hpi]]
-    rw [show _root_.fourier (-k) p.1 *
+    rw [show AddCircle.fourier (-k) p.1 *
         Complex.exp (-((k : ℂ) * (t : ℂ) * (p.2 : ℂ)) * Complex.I) *
         (Complex.exp (-(p.2 * (ξ - (k : ℝ) * t) : ℂ) * Complex.I) *
           f (p.1 + ((t * p.2 : ℝ) : AddCircle (2 * Real.pi)), p.2)) =
-        _root_.fourier (-k) p.1 * ((Complex.exp (-((k : ℂ) * (t : ℂ) * (p.2 : ℂ)) * Complex.I) *
+        AddCircle.fourier (-k) p.1 * ((Complex.exp (-((k : ℂ) * (t : ℂ) * (p.2 : ℂ)) * Complex.I) *
           Complex.exp (-(p.2 * (ξ - (k : ℝ) * t) : ℂ) * Complex.I)) *
           f (p.1 + ((t * p.2 : ℝ) : AddCircle (2 * Real.pi)), p.2)) by ring, ← Complex.exp_add,
       show -((k : ℂ) * (t : ℂ) * (p.2 : ℂ)) * Complex.I +
@@ -1420,7 +1425,7 @@ theorem memStripAnisoSobolev_stripGaussianFirstHarmonic (r s : ℝ) :
         Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt Real.two_pi_pos.le,
         show Complex.exp (-(ξ ^ 2 : ℂ) / 2) = (Real.exp (-(ξ ^ 2) / 2) : ℂ) from by
           rw [Complex.ofReal_exp]; congr 1; push_cast; ring,
-        Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul,
+        Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _), ← exp_natCast_mul,
         show (2 : ℕ) * (-(ξ ^ 2) / 2) = -(ξ ^ 2) by push_cast; ring]
       simp only [Int.cast_one]
     · simp
@@ -1470,7 +1475,7 @@ theorem isStripZeroXMean_stripGaussianFirstHarmonic :
     memLp_stripGaussianFirstHarmonic fun y ↦ ?_
   rw [stripXAvg_apply]
   have hmul : (fun x : AddCircle (2 * Real.pi) ↦ stripGaussianFirstHarmonic (x, y)) =
-      fun x ↦ Complex.exp (-(y ^ 2) / 2) * _root_.fourier 1 x := by
+      fun x ↦ Complex.exp (-(y ^ 2) / 2) * AddCircle.fourier 1 x := by
     ext x; rw [stripGaussianFirstHarmonic_apply]; ring
   rw [hmul, stripCircleCoeff_const_mul, stripCircleCoeff_fourier]; simp
 

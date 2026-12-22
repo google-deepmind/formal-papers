@@ -35,6 +35,11 @@ closure–regular-branch equivalence for self-similar groups, building on
   `TreeAut.Fin2.isRegularBranchOver_finiteTypeSubgroup_zpowers`,
   `TreeAut.Fin2.nonSelfSimilarElem_notMem_finiteTypeSubgroup_zpowers`,
   `TreeAut.Fin2.finiteTypeSubgroup_zpowers_ne_iteratedWreathSubgroup`
+
+## References
+
+* Santiago Radi, *Branch iterated Galois groups with positive fixed-point proportion and
+  positive Hausdorff dimension*, arXiv:2602.13428 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,29 +208,29 @@ theorem geometricProductLift_restrict_eq {n : ℕ} {g : TreeAut X}
 $g \mapsto (v \mapsto g|_v)$. -/
 def geometricProductMulEquiv (K : Subgroup (TreeAut X)) (n : ℕ) :
     geometricProduct K n ≃* (List.Vector X n → K) where
-  toFun g v := ⟨g.1.restrict v.toList, g.2.2 v⟩
-  invFun f := ⟨geometricProductLift n (fun v ↦ (f v).1),
+  toFun g v := ⟨g.val.restrict v.toList, g.property.2 v⟩
+  invFun f := ⟨geometricProductLift n (fun v ↦ (f v).val),
     ⟨geometricProductLift_mem_levelStabilizer n _, fun v ↦ by
-      rw [restrict_geometricProductLift]; exact (f v).2⟩⟩
-  left_inv g := Subtype.ext (geometricProductLift_restrict_eq g.2.1)
+      rw [restrict_geometricProductLift]; exact (f v).property⟩⟩
+  left_inv g := Subtype.ext (geometricProductLift_restrict_eq g.property.1)
   right_inv f := funext fun v ↦ Subtype.ext (restrict_geometricProductLift n _ v)
   map_mul' g₁ g₂ := funext fun v ↦ Subtype.ext <| by
-    change (g₁.1 * g₂.1).restrict v.toList = g₁.1.restrict v.toList * g₂.1.restrict v.toList
-    rw [restrict_mul, fix_vector_of_mem_levelStabilizer g₂.2.1 v]
+    change (g₁.val * g₂.val).restrict v.toList = g₁.val.restrict v.toList * g₂.val.restrict v.toList
+    rw [restrict_mul, fix_vector_of_mem_levelStabilizer g₂.property.1 v]
 
 /-- Forward evaluation of `geometricProductMulEquiv K n` at `v : List.Vector X n`. -/
 @[simp, grind =]
 theorem geometricProductMulEquiv_apply_coe (K : Subgroup (TreeAut X)) (n : ℕ)
     (g : geometricProduct K n) (v : List.Vector X n) :
-    ((geometricProductMulEquiv K n g v : K) : TreeAut X) = g.1.restrict v.toList := rfl
+    ((geometricProductMulEquiv K n g v : K) : TreeAut X) = g.val.restrict v.toList := rfl
 
 /-- Inverse evaluation of `geometricProductMulEquiv K n` at `v : List.Vector X n` has section
 `f v`. -/
 @[simp, grind =]
 theorem restrict_geometricProductMulEquiv_symm (K : Subgroup (TreeAut X)) (n : ℕ)
     (f : List.Vector X n → K) (v : List.Vector X n) :
-    ((geometricProductMulEquiv K n).symm f : TreeAut X).restrict v.toList = (f v).1 :=
-  restrict_geometricProductLift n (fun u ↦ (f u).1) v
+    ((geometricProductMulEquiv K n).symm f : TreeAut X).restrict v.toList = (f v).val :=
+  restrict_geometricProductLift n (fun u ↦ (f u).val) v
 
 /-- If `branchingProduct K ≤ K`, then `geometricProduct K n ≤ K` for every `n : ℕ`. -/
 theorem geometricProduct_le_of_branchingProduct_le {K : Subgroup (TreeAut X)}
@@ -249,18 +254,19 @@ theorem relIndex_geometricProduct_ne_zero [Finite X] {G K : Subgroup (TreeAut X)
   have hKfin : (K.subgroupOf G).FiniteIndex := ⟨hidx⟩
   have hfinQ : Finite (G ⧸ K.subgroupOf G) := Subgroup.finite_quotient_of_finiteIndex
   let φ : L →* (List.Vector X n → G) :=
-    { toFun := fun g v ↦ ⟨g.1.restrict v.toList, hG g.1 g.2.1 v.toList⟩
+    { toFun := fun g v ↦ ⟨g.val.restrict v.toList, hG g.val g.property.1 v.toList⟩
       map_one' := funext fun v ↦ Subtype.ext (one_restrict v.toList)
       map_mul' := fun g₁ g₂ ↦ funext fun v ↦ Subtype.ext <| by
-        change (g₁.1 * g₂.1).restrict v.toList = g₁.1.restrict v.toList * g₂.1.restrict v.toList
+        change (g₁.val * g₂.val).restrict v.toList =
+            g₁.val.restrict v.toList * g₂.val.restrict v.toList
         rw [restrict_mul,
-          fix_vector_of_mem_levelStabilizer (levelStabilizer_mono le_top n g₂.2) v] }
+          fix_vector_of_mem_levelStabilizer (levelStabilizer_mono le_top n g₂.property) v] }
   let P : Subgroup (List.Vector X n → G) := Subgroup.pi Set.univ fun _ ↦ K.subgroupOf G
   have hcomap : P.comap φ = (geometricProduct K n).subgroupOf L := by
     ext g
     simp only [Subgroup.mem_comap, Subgroup.mem_pi, Set.mem_univ, forall_true_left,
       Subgroup.mem_subgroupOf, mem_geometricProduct_iff, φ, P]
-    exact ⟨fun h ↦ ⟨levelStabilizer_mono le_top n g.2, h⟩, fun h ↦ h.2⟩
+    exact ⟨fun h ↦ ⟨levelStabilizer_mono le_top n g.property, h⟩, fun h ↦ h.2⟩
   let q : L ⧸ (geometricProduct K n).subgroupOf L → (List.Vector X n → G ⧸ K.subgroupOf G) :=
     Quotient.lift (fun g v ↦ QuotientGroup.mk (φ g v)) fun g₁ g₂ hrel ↦ funext fun v ↦ by
       have hrel' : g₁⁻¹ * g₂ ∈ (geometricProduct K n).subgroupOf L :=

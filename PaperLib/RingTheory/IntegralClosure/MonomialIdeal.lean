@@ -53,6 +53,7 @@ Proposition 12.1.2), and illustrates the theorem with examples over `ℚ` and a 
   `doi:10.1007/978-0-85729-106-6`.
 * C. Huneke and I. Swanson, *Integral Closure of Ideals, Rings, and Modules*,
   Cambridge University Press, 2006, `ISBN 978-0-521-68797-3`.
+* Joey Forsman, *Root closure of ideals*, arXiv:2210.11979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,8 +81,8 @@ theorem IsMonomialIdeal.monomial_mem_integralClosureIdeal_iff [Nontrivial R]
   rw [Ideal.mem_integralClosureIdeal_iff_isIntegralOverIdeal, Ideal.isIntegralOverIdeal_iff] at hx
   obtain ⟨n, a, ha, heq⟩ := hx
   have hcoeff := congr_arg (fun p : MvPolynomial ι R ↦ p.coeff ((n + 1) • e)) heq
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply, coeff_sum] at hcoeff
+  rw [AddMonoidAlgebra.coeff_zero, zero_apply, AddMonoidAlgebra.coeff_add,
+    add_apply, coeff_sum] at hcoeff
   have hlead : ((monomial e (1 : R)) ^ (n + 1)).coeff ((n + 1) • e) = 1 := by
     classical
     rw [monomial_pow, one_pow, coeff_monomial, ite_eq_left rfl]
@@ -133,7 +134,7 @@ private lemma weightedHomogeneousComponent_single_one (d : Option ι →₀ ℕ)
   by_cases hcd : c = d
   · subst hcd
     simp
-  · simp [hcd, Ne.symm hcd]
+  · simp [hcd]
 
 private lemma reesAlgebra_comap_optionEquivLeft_isHomogeneous
     [DecidableEq (Option ι →₀ ℕ)] {I : Ideal (MvPolynomial ι k)} (hI : IsMonomialIdeal I) :
@@ -192,11 +193,11 @@ theorem IsMonomialIdeal.mem_integralClosureIdeal_iff_field {I : Ideal (MvPolynom
     have hf_int : IsIntegral (_root_.reesAlgebra I) (Polynomial.monomial 1 f) :=
       (Ideal.mem_integralClosureIdeal_iff I f).mp hf
     let φ : _root_.reesAlgebra I →+* A :=
-      { toFun := fun a ↦ ⟨eOpt.symm a.1, by simp [A]⟩
+      { toFun := fun a ↦ ⟨eOpt.symm a.val, by simp [A]⟩
         map_one' := Subtype.ext (map_one eOpt.symm)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul eOpt.symm x.1 y.1)
+        map_mul' := fun x y ↦ Subtype.ext (map_mul eOpt.symm x.val y.val)
         map_zero' := Subtype.ext (map_zero eOpt.symm)
-        map_add' := fun x y ↦ Subtype.ext (map_add eOpt.symm x.1 y.1) }
+        map_add' := fun x y ↦ Subtype.ext (map_add eOpt.symm x.val y.val) }
     have hφ_comp :
         eOpt.symm.toRingHom.comp
             (algebraMap (_root_.reesAlgebra I) (Polynomial (MvPolynomial ι k))) =
@@ -223,11 +224,11 @@ theorem IsMonomialIdeal.mem_integralClosureIdeal_iff_field {I : Ideal (MvPolynom
       rw [hcoeff]
     rw [hproj_eq] at hproj_int
     let ψ : A →+* _root_.reesAlgebra I :=
-      { toFun := fun a ↦ ⟨eOpt a.1, a.2⟩
+      { toFun := fun a ↦ ⟨eOpt a.val, a.property⟩
         map_one' := Subtype.ext (map_one eOpt)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul eOpt x.1 y.1)
+        map_mul' := fun x y ↦ Subtype.ext (map_mul eOpt x.val y.val)
         map_zero' := Subtype.ext (map_zero eOpt)
-        map_add' := fun x y ↦ Subtype.ext (map_add eOpt x.1 y.1) }
+        map_add' := fun x y ↦ Subtype.ext (map_add eOpt x.val y.val) }
     have hψ_comp :
         eOpt.toRingHom.comp (algebraMap A (MvPolynomial (Option ι) k)) =
           (algebraMap (_root_.reesAlgebra I) (Polynomial (MvPolynomial ι k))).comp ψ := by
@@ -367,8 +368,8 @@ theorem X_zero_add_X_one_notMem_integralClosureIdeal_span_sq :
       have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
         have := DFunLike.congr_fun h 0
         simp at this
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, coeff_X,
-        ite_eq_left rfl, ite_eq_right hne, add_zero]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X, coeff_X,
+        ite_eq_left rfl, ite_eq_right hne.symm, add_zero]
     exact mem_support_iff.mpr (by rw [hcoeff]; exact one_ne_zero)
   have hx0_mem :
       X (0 : Fin 2) ∈
@@ -456,13 +457,13 @@ theorem X_zero_notMem_integralClosureIdeal_span_sq_zmod_four :
     refine Finset.sum_eq_zero fun ab hab ↦ ?_
     rw [Finset.mem_antidiagonal] at hab
     have hab0 := congr_arg (fun f : Fin 1 →₀ ℕ ↦ f 0) hab
-    rw [Finsupp.add_apply, Finsupp.single_eq_same] at hab0
+    rw [add_apply, Finsupp.single_eq_same] at hab0
     have hne : Finsupp.single (0 : Fin 1) (2 * n) ≠ ab.1 := by
       intro heq
       have h0 := congr_arg (fun f : Fin 1 →₀ ℕ ↦ f 0) heq
       rw [Finsupp.single_eq_same] at h0
       omega
-    rw [coeff_monomial, ite_eq_right hne, zero_mul]
+    rw [coeff_monomial, ite_eq_right hne.symm, zero_mul]
   rw [hq, h2] at h1
   exact (by decide : (0 : ZMod 4) ≠ 1) h1
 

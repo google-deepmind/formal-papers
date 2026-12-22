@@ -28,6 +28,11 @@ canonical bridges to `TauCeti.Probability.poissonBinomialMeasure`
   `ProbabilityTheory.map_val_toMeasure_poissonBinomialPMF`,
   `ProbabilityTheory.probTvDist_poissonBinomialMeasure_eq_tvDistVec`,
   `ProbabilityTheory.probTvDist_poissonBinomialMeasure_le`.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,7 +286,7 @@ section PoissonBinomial
 `p : Fin m → ℝ` at count `r : Fin (m + 1)`. -/
 def poissonBinomialVec {m : ℕ} (p : Fin m → ℝ) (r : Fin (m + 1)) : ℝ :=
   ∑ u : Fin m → Bool,
-    if (Finset.univ.filter fun b ↦ u b = true).card = r.1 then
+    if (Finset.univ.filter fun b ↦ u b = true).card = r.val then
       ∏ b, (if u b then p b else 1 - p b)
     else 0
 
@@ -289,7 +294,7 @@ def poissonBinomialVec {m : ℕ} (p : Fin m → ℝ) (r : Fin (m + 1)) : ℝ :=
 lemma poissonBinomialVec_def {m : ℕ} (p : Fin m → ℝ) :
     poissonBinomialVec p = fun r : Fin (m + 1) ↦
       ∑ u : Fin m → Bool,
-        if (Finset.univ.filter fun b ↦ u b = true).card = r.1 then
+        if (Finset.univ.filter fun b ↦ u b = true).card = r.val then
           ∏ b, (if u b then p b else 1 - p b)
         else 0 := by
   rfl
@@ -298,7 +303,7 @@ lemma poissonBinomialVec_def {m : ℕ} (p : Fin m → ℝ) :
 lemma poissonBinomialVec_apply {m : ℕ} (p : Fin m → ℝ) (r : Fin (m + 1)) :
     poissonBinomialVec p r =
       ∑ u : Fin m → Bool,
-        if (Finset.univ.filter fun b ↦ u b = true).card = r.1 then
+        if (Finset.univ.filter fun b ↦ u b = true).card = r.val then
           ∏ b, (if u b then p b else 1 - p b)
         else 0 := by
   rfl
@@ -321,7 +326,7 @@ lemma sum_poissonBinomialVec_eq_one {m : ℕ} (p : Fin m → ℝ) :
   rw [Finset.sum_comm]
   have hinner : ∀ u : Fin m → Bool,
       (∑ r : Fin (m + 1),
-        if (Finset.univ.filter fun b ↦ u b = true).card = r.1 then
+        if (Finset.univ.filter fun b ↦ u b = true).card = r.val then
           ∏ b, (if u b then p b else 1 - p b)
         else 0) =
       ∏ b, (if u b then p b else 1 - p b) := by
@@ -332,7 +337,7 @@ lemma sum_poissonBinomialVec_eq_one {m : ℕ} (p : Fin m → ℝ) :
     rw [Finset.sum_eq_single r₀]
     · simp [r₀]
     · intro r _ hr
-      have hne : (Finset.univ.filter fun b ↦ u b = true).card ≠ r.1 :=
+      have hne : (Finset.univ.filter fun b ↦ u b = true).card ≠ r.val :=
         fun h ↦ hr (Fin.ext h.symm)
       simp [hne]
     · intro hmem
@@ -398,7 +403,7 @@ private def finCount {m : ℕ} (u : Fin m → Bool) : Fin (m + 1) :=
     Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin m))⟩
 
 private lemma finCount_eq_iff {m : ℕ} (u : Fin m → Bool) (r : Fin (m + 1)) :
-    (Finset.univ.filter fun b ↦ u b = true).card = r.1 ↔ finCount u = r := by
+    (Finset.univ.filter fun b ↦ u b = true).card = r.val ↔ finCount u = r := by
   rw [Fin.ext_iff]
   rfl
 
@@ -557,19 +562,19 @@ section MeasureBridge
 `poissonBinomialVec` at `r : Fin (m + 1)`. -/
 theorem poissonBinomialMeasure_real_singleton_eq_poissonBinomialVec {m : ℕ}
     (p : Fin m → unitInterval) (r : Fin (m + 1)) :
-    (TauCeti.Probability.poissonBinomialMeasure p).real {r.1} =
+    (TauCeti.Probability.poissonBinomialMeasure p).real {r.val} =
       poissonBinomialVec (fun b ↦ (p b : ℝ)) r := by
   rw [TauCeti.Probability.poissonBinomialMeasure_real_singleton, poissonBinomialVec_apply,
     ← Finset.sum_filter]
   refine Finset.sum_nbij (fun s : Finset (Fin m) ↦ fun b : Fin m ↦ decide (b ∈ s)) ?_ ?_ ?_ ?_
   · intro s hs
-    have hcard : s.card = r.1 := (Finset.mem_powersetCard.mp hs).2
+    have hcard : s.card = r.val := (Finset.mem_powersetCard.mp hs).2
     simp [hcard]
   · intro s₁ _ s₂ _ h
     ext b
     simpa using congrFun h b
   · intro u hu
-    have hu' : (Finset.univ.filter fun b : Fin m ↦ u b = true).card = r.1 :=
+    have hu' : (Finset.univ.filter fun b : Fin m ↦ u b = true).card = r.val :=
       (Finset.mem_filter.mp (Finset.mem_coe.mp hu)).2
     refine ⟨Finset.univ.filter (fun b : Fin m ↦ u b = true), ?_, ?_⟩
     · simp [Finset.mem_powersetCard, hu']
@@ -591,7 +596,7 @@ theorem poissonBinomialMeasure_real_singleton_eq_poissonBinomialVec {m : ℕ}
 /-- Pushing the induced measure of `poissonBinomialPMF` forward along `Fin.val : Fin (m + 1) → ℕ`
 recovers `TauCeti.Probability.poissonBinomialMeasure p`. -/
 theorem map_val_toMeasure_poissonBinomialPMF {m : ℕ} (p : Fin m → unitInterval) :
-    (poissonBinomialPMF (fun b ↦ (p b : ℝ)) (fun b ↦ (p b).2)).toMeasure.map
+    (poissonBinomialPMF (fun b ↦ (p b : ℝ)) (fun b ↦ (p b).property)).toMeasure.map
       (Fin.val : Fin (m + 1) → ℕ) =
       TauCeti.Probability.poissonBinomialMeasure p := by
   refine Measure.ext_of_singleton fun k ↦ ?_
@@ -648,7 +653,7 @@ theorem probTvDist_poissonBinomialMeasure_le {m : ℕ}
       (TauCeti.Probability.poissonBinomialMeasure q) ≤
       min 1 (∑ b : Fin m, |(p b : ℝ) - (q (e b) : ℝ)|) := by
   rw [probTvDist_poissonBinomialMeasure_eq_tvDistVec]
-  exact tvDistVec_poissonBinomialVec_le (fun b ↦ (p b).2) (fun b ↦ (q b).2) e
+  exact tvDistVec_poissonBinomialVec_le (fun b ↦ (p b).property) (fun b ↦ (q b).property) e
 
 end MeasureBridge
 

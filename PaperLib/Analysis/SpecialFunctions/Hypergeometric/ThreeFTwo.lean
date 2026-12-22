@@ -9,7 +9,8 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Generalized `${}_{m+1}F_m` Convergence, Prudnikov's `${}_3F_2(1)` Formula, and Dixon's Theorem
@@ -41,6 +42,11 @@ forms), and the complex Gamma half-argument duplication and logarithmic-zeta pow
   `Hypergeometric.threeFTwo_prudnikov_rhs_ne_at_one_half`,
   `Hypergeometric.threeFTwo_prudnikov_rhs_ne_at_zero_zero_one`,
   `Hypergeometric.not_summable_dixon_two_one_one`.
+
+## References
+
+* Zhonghua Li, Yutong Song, *Ohno-Zagier type relation for multiple $t$-values*,
+  arXiv:2204.07785 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -637,17 +643,17 @@ private lemma dixonRealDoubleTerm_diag {a b c : ℝ} (ha : 0 < a) (n k : ℕ)
     exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
   have hb_sp : (ascPochhammer ℝ n).eval b =
       (ascPochhammer ℝ k).eval b * (ascPochhammer ℝ (n - k)).eval (b + k) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hkn, Hypergeometric.ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
   have hc_sp : (ascPochhammer ℝ n).eval c =
       (ascPochhammer ℝ k).eval c * (ascPochhammer ℝ (n - k)).eval (c + k) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hkn, Hypergeometric.ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
   have ha_sp : (ascPochhammer ℝ n).eval (1 + a) * (ascPochhammer ℝ k).eval (1 + a + n) =
       (ascPochhammer ℝ (2 * k)).eval (1 + a) *
         (ascPochhammer ℝ (n - k)).eval (1 + a + 2 * (k : ℝ)) := by
     rw [show 1 + a + (n : ℝ) = (1 + a) + n by ring,
-      ← Hypergeometric.ascPochhammer_eval_add n k (1 + a),
+      ← TauCeti.ascPochhammer_add_eval (1 + a) n k,
       show n + k = 2 * k + (n - k) by omega,
-      Hypergeometric.ascPochhammer_eval_add (2 * k) (n - k) (1 + a),
+      TauCeti.ascPochhammer_add_eval (1 + a) (2 * k) (n - k),
       Nat.cast_mul, Nat.cast_ofNat, add_assoc]
   have hk_ne : (k ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hmk_ne : ((n - k)! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (n - k).factorial_ne_zero
@@ -829,11 +835,12 @@ private lemma abs_log_norm_Gamma_add_nat_sub_le (R : ℝ) (hR : 1 ≤ R) :
   have hst2 : |Real.log ‖Gamma (w + n)‖ -
       (((w + n).re - 1 / 2) * Real.log ‖w + n‖ - (w + n).im * (w + n).arg - (w + n).re +
         Real.log (2 * Real.pi) / 2)| ≤ 2 := by
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2) (by positivity)
-      (by linarith [Real.pi_pos])
+    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2) (by positivity)
       (by simpa [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring] using hs_arg) hs_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    exact hst.trans (div_le_self zero_le_two (by linarith))
+    refine hst.le.trans ?_
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt zero_le_two, div_le_iff₀ (by positivity)]
+    linarith
   have hupper : Real.log ‖w + n‖ - Real.log (n : ℝ) ≤ R / (n : ℝ) := by
     rw [← Real.log_div hs_norm_pos.ne' hn_pos.ne']
     refine (Real.log_le_sub_one_of_pos (div_pos hs_norm_pos hn_pos)).trans ?_
@@ -901,7 +908,7 @@ private lemma exists_norm_ascPochhammer_le_norm_Gamma {R : ℝ} (hR : 1 ≤ R) :
     have hre := congrArg Complex.re hk; rw [neg_re, natCast_re] at hre
     linarith [Nat.cast_nonneg (α := ℝ) k]
   have hsplit : (ascPochhammer ℂ n).eval w = ψ w * Gamma (w + n) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hmn, Hypergeometric.ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hmn, TauCeti.ascPochhammer_add_eval]
     rw [← Gamma_add_nat_div_Gamma_eq (w + m) hwm_np,
       show w + (m : ℂ) + ((n - m : ℕ) : ℂ) = w + (n : ℂ) by
         rw [add_assoc, ← Nat.cast_add, Nat.add_sub_of_le hmn]]
@@ -1444,7 +1451,7 @@ theorem not_summable_dixon_two_one_one :
     have h2 : (ascPochhammer ℂ n).eval (2 : ℂ) = ((n + 1)! : ℂ) := by
       have h1 : (ascPochhammer ℂ (n + 1)).eval (1 : ℂ) =
           (1 : ℂ) * (ascPochhammer ℂ n).eval (2 : ℂ) := by
-        simpa [one_add_one_eq_two] using ascPochhammer_eval_succ_left (R := ℂ) n (1 : ℂ)
+        simpa [one_add_one_eq_two] using TauCeti.ascPochhammer_succ_eval_left (R := ℂ) n (1 : ℂ)
       rw [ascPochhammer_eval_one, one_mul] at h1; exact h1.symm
     have hcoeff : generalizedCoeff ![(2 : ℂ), 1, 1] ![1 + 2 - 1, 1 + 2 - 1] 1 n =
         ((n : ℂ) + 1)⁻¹ := by

@@ -84,6 +84,11 @@ non-autonomous discrete-time dynamical systems on real normed vector spaces (Ela
   `Dynamics.isDiscreteNonhyperbolicPt_add_sq`, `Dynamics.not_isLyapunovStablePt_add_sq`,
   `Dynamics.not_isLocallyAttractivePt_add_sq`, `Dynamics.not_isLocallyExpStablePt_add_sq`,
   `Dynamics.isLyapunovStablePt_id_zero`, `Dynamics.not_isLocallyAttractivePt_id_zero`.
+
+## References
+
+* Sebastian Bock, Martin Georg Weiß, *Local Convergence of Adaptive Gradient Descent
+  Optimizers*, arXiv:2102.09804 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -664,7 +669,7 @@ theorem exists_steinEquiv_norm_conj_lt_one (L : E →L[ℝ] E)
     exact zero_lt_one
   · have : NeZero d := ⟨hd⟩
     let A : Matrix (Fin d) (Fin d) ℝ := LinearMap.toMatrix' (e₀.conj L.toLinearMap)
-    have htoLinA : Matrix.toLin' A = e₀.conj L.toLinearMap := Matrix.toLin'_toMatrix' _
+    have htoLinA : A.mulVecLin = e₀.conj L.toLinearMap := LinearMap.mulVecLin_toMatrix' _
     have hSchur : A.IsSchurStable := by
       rw [Matrix.isSchurStable_iff_forall_mem_spectrum_norm_lt_one]
       intro μ hμ
@@ -674,7 +679,7 @@ theorem exists_steinEquiv_norm_conj_lt_one (L : E →L[ℝ] E)
         rw [Polynomial.aeval_def]
         simpa [show algebraMap ℝ ℂ = Complex.ofRealHom from RingHom.ext fun _ ↦ rfl] using hμ
       have hchar : A.charpoly = L.toLinearMap.charpoly := by
-        rw [← Matrix.charpoly_toLin' A, htoLinA, LinearEquiv.charpoly_conj]
+        rw [← Matrix.charpoly_mulVecLin A, htoLinA, LinearEquiv.charpoly_conj]
       rw [hchar, ← mem_complexifiedSpectrum_iff_aeval_charpoly] at haeval
       exact hL μ haeval
     obtain ⟨P, Q, hP, hQ, hPQ⟩ :=
@@ -721,9 +726,9 @@ theorem exists_steinEquiv_norm_conj_lt_one (L : E →L[ℝ] E)
         _ = U * 1 * Uᵀ := by simp [fun i ↦ inv_mul_cancel₀ (hds_pos i).ne']
         _ = 1 := by rw [Matrix.mul_one, hU_mul_t]
     let eR : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-      LinearEquiv.ofLinearMap (Matrix.toLin' R) (Matrix.toLin' Rinv)
-        (by rw [← Matrix.toLin'_mul, hR_Rinv, Matrix.toLin'_one])
-        (by rw [← Matrix.toLin'_mul, hRinv_R, Matrix.toLin'_one])
+      LinearEquiv.ofLinearMap R.mulVecLin Rinv.mulVecLin
+        (by rw [← Matrix.mulVecLin_mul, hR_Rinv, Matrix.mulVecLin_one])
+        (by rw [← Matrix.mulVecLin_mul, hRinv_R, Matrix.mulVecLin_one])
     let TP : (Fin d → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
       eR.trans (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm
     let S : E ≃L[ℝ] EuclideanSpace ℝ (Fin d) := (e₀.trans TP).toContinuousLinearEquiv
@@ -744,7 +749,7 @@ theorem exists_steinEquiv_norm_conj_lt_one (L : E →L[ℝ] E)
         (S.symm : EuclideanSpace ℝ (Fin d) →L[ℝ] E)
     have hMconj_apply : ∀ u : EuclideanSpace ℝ (Fin d), Mconj u = TP (A *ᵥ TP.symm u) := fun u ↦ by
       have hconj : e₀ (L (e₀.symm (TP.symm u))) = A *ᵥ TP.symm u := by
-        simpa [LinearEquiv.conj_apply, Matrix.toLin'_apply] using
+        simpa [LinearEquiv.conj_apply, Matrix.mulVecLin_apply] using
           LinearMap.congr_fun htoLinA.symm (TP.symm u)
       simpa [Mconj, S, LinearEquiv.coe_toContinuousLinearEquiv',
         LinearEquiv.coe_toContinuousLinearEquiv_symm'] using congrArg TP hconj
@@ -942,9 +947,8 @@ private lemma hasFDerivAt_nonNormalPlanarMap_zero :
   have hdecomp : nonNormalPlanarMap = fun x ↦ nonNormalLin x + Q x := by
     ext x i
     fin_cases i <;>
-      simp [nonNormalPlanarMap, nonNormalLin, nonNormalMat, Q, e, Matrix.toLin'_apply,
-        Matrix.vecHead, Matrix.vecTail, LinearEquiv.coe_toContinuousLinearEquiv',
-        LinearEquiv.coe_toContinuousLinearEquiv_symm']
+      simp [nonNormalPlanarMap, nonNormalLin, nonNormalMat, Q, e, Matrix.vecHead, Matrix.vecTail,
+        LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_toContinuousLinearEquiv_symm']
   rw [hdecomp]
   have hsum := nonNormalLin.hasFDerivAt.add hQ
   rwa [add_zero] at hsum
@@ -992,8 +996,8 @@ theorem norm_fderiv_nonNormalPlanarMap_gt_one : 1 < ‖fderiv ℝ nonNormalPlana
   let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
   have he₁_norm : ‖e₁‖ = 1 := by simp [e₁]
   have hval : (nonNormalLin e₁) 0 = 10 := by
-    simp [nonNormalLin, nonNormalMat, e₁, Matrix.toLin'_apply,
-      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_toContinuousLinearEquiv_symm']
+    simp [nonNormalLin, nonNormalMat, e₁, LinearEquiv.coe_toContinuousLinearEquiv',
+      LinearEquiv.coe_toContinuousLinearEquiv_symm']
   have h10 : (10 : ℝ) ≤ ‖nonNormalLin e₁‖ := by
     have hle := PiLp.norm_apply_le (nonNormalLin e₁) (0 : Fin 2)
     rw [hval, Real.norm_of_nonneg (by norm_num)] at hle
@@ -1011,7 +1015,7 @@ theorem isDiscreteAttractingPt_nonNormalPlanarMap :
   refine ⟨hfp, hasFDerivAt_nonNormalPlanarMap_zero.differentiableAt, ?_⟩
   rw [hasFDerivAt_nonNormalPlanarMap_zero.fderiv]
   let e : EuclideanSpace ℝ (Fin 2) ≃ₗ[ℝ] (Fin 2 → ℝ) := WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)
-  have hconj : e.conj nonNormalLin.toLinearMap = Matrix.toLin' nonNormalMat := by
+  have hconj : e.conj nonNormalLin.toLinearMap = nonNormalMat.mulVecLin := by
     ext x i
     fin_cases i <;>
       simp [nonNormalLin, nonNormalMat, e, LinearEquiv.conj_apply]
@@ -1022,7 +1026,7 @@ theorem isDiscreteAttractingPt_nonNormalPlanarMap :
     simp [nonNormalMat]
   intro z hz
   rw [mem_complexifiedSpectrum_iff_aeval_charpoly, ← LinearEquiv.charpoly_conj e, hconj,
-    Matrix.charpoly_toLin', hchar, map_mul, mul_eq_zero, map_sub, Polynomial.aeval_X,
+    Matrix.charpoly_mulVecLin, hchar, map_mul, mul_eq_zero, map_sub, Polynomial.aeval_X,
     Polynomial.aeval_C, Complex.coe_algebraMap, sub_eq_zero, or_self] at hz
   rw [hz, Complex.norm_real, Real.norm_of_nonneg (by norm_num)]
   norm_num

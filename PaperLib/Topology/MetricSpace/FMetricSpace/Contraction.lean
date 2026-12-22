@@ -111,19 +111,19 @@ private lemma iterate_isCauchySeq_of_contraction {D : X → X → ℝ} (hD : IsF
         have hd_eq : d = 0 := by omega
         subst hd_eq
         exact heq rfl
-      let u : Fin (d + 1) → X := fun i ↦ x (m + i.1)
+      let u : Fin (d + 1) → X := fun i ↦ x (m + i.val)
       have hchain : f (D (x m) (x (m + d))) ≤
-          f (∑ i : Fin d, D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) + α :=
+          f (∑ i : Fin d, D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) + α :=
         hf.chain_le_fin (x := x m) (y := x (m + d)) (N := d + 1)
           (by omega) u rfl (by simp [u]) hpos
-      set S : ℝ := ∑ i : Fin d, D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)
+      set S : ℝ := ∑ i : Fin d, D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)
       have hS_pos : 0 < S := by
         by_contra hle
         push Not at hle
         have hS0 : S = 0 := le_antisymm hle
           (Finset.sum_nonneg fun i _ ↦ hf.nonneg _ _)
         have hzero_all : ∀ i : Fin d,
-            D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩) = 0 := fun i ↦
+            D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩) = 0 := fun i ↦
           (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ hf.nonneg _ _)).mp hS0 i
             (Finset.mem_univ i)
         have hstep_eq : ∀ j ≤ d, x (m + j) = x m := by
@@ -139,14 +139,14 @@ private lemma iterate_isCauchySeq_of_contraction {D : X → X → ℝ} (hD : IsF
         exact heq (hstep_eq d le_rfl).symm
       have hS_le : S ≤ k ^ N * (D (x 0) (x 1) / (1 - k)) := by
         have hterm : ∀ i : Fin d,
-            D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩) ≤
-              k ^ (m + i.1) * D (x 0) (x 1) := by
+            D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩) ≤
+              k ^ (m + i.val) * D (x 0) (x 1) := by
           intro i
-          change D (x (m + i.1)) (x (m + i.1 + 1)) ≤ k ^ (m + i.1) * D (x 0) (x 1)
-          exact hstep (m + i.1)
-        have hsum1 : S ≤ ∑ i : Fin d, k ^ (m + i.1) * D (x 0) (x 1) :=
+          change D (x (m + i.val)) (x (m + i.val + 1)) ≤ k ^ (m + i.val) * D (x 0) (x 1)
+          exact hstep (m + i.val)
+        have hsum1 : S ≤ ∑ i : Fin d, k ^ (m + i.val) * D (x 0) (x 1) :=
           Finset.sum_le_sum fun i _ ↦ hterm i
-        have hsum2 : (∑ i : Fin d, k ^ (m + i.1) * D (x 0) (x 1)) =
+        have hsum2 : (∑ i : Fin d, k ^ (m + i.val) * D (x 0) (x 1)) =
             k ^ m * (∑ i ∈ Finset.range d, k ^ i) * D (x 0) (x 1) := by
           rw [← Fin.sum_univ_eq_sum_range (fun i ↦ k ^ i), Finset.mul_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -285,53 +285,55 @@ private theorem exists_fixedPt_on_ball_aux
     (hlim : HasLimsupLowerBound D) (hc : BMetric.IsComplete D)
     (x₀ : X) {r : ℝ} (hr : 0 < r) (g : BMetric.bBall D x₀ r → X)
     {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1)
-    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.1 y.1)
+    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.val y.val)
     {ε : ℝ} (hε0 : 0 < ε) (hεr : ε < r)
     (hstep_imp : ∀ t : ℝ, 0 < t →
       f t ≤ f (k * ε + D x₀ (g ⟨x₀, BMetric.mem_bBall_iff.mpr (by rw [hD.self]; exact hr)⟩)) + α →
       t ≤ ε) :
-    ∃ x : BMetric.bBall D x₀ r, g x = x.1 := by
+    ∃ x : BMetric.bBall D x₀ r, g x = x.val := by
   let Y : Set X := closedBall D x₀ ε
   have hY_sub : Y ⊆ BMetric.bBall D x₀ r := closedBall_subset_bBall hεr
   have hY_ne : Nonempty Y := ⟨⟨x₀, mem_closedBall_self hD.isFMetric x₀ hε0.le⟩⟩
   have hY_closed : @IsClosed X (BMetric.inducedTopology D) Y :=
     hD.isFMetric.isClosed_closedBall hlim x₀ hε0
-  have hY_complete : BMetric.IsComplete (fun x y : Y ↦ D x.1 y.1) :=
+  have hY_complete : BMetric.IsComplete (fun x y : Y ↦ D x.val y.val) :=
     hD.isFMetric.isComplete_subtype_of_isClosed hc hY_closed
-  have hY_fmetric : IsFMetric (fun x y : Y ↦ D x.1 y.1) := hD.isFMetric.subtype Y
+  have hY_fmetric : IsFMetric (fun x y : Y ↦ D x.val y.val) := hD.isFMetric.subtype Y
   let x₀B : BMetric.bBall D x₀ r :=
     ⟨x₀, BMetric.mem_bBall_iff.mpr (by rw [hD.self]; exact hr)⟩
-  have hg_maps : ∀ x : Y, g ⟨x.1, hY_sub x.2⟩ ∈ Y := by
+  have hg_maps : ∀ x : Y, g ⟨x.val, hY_sub x.property⟩ ∈ Y := by
     intro x
     rw [mem_closedBall_iff]
-    rcases (hD.nonneg x₀ (g ⟨x.1, hY_sub x.2⟩)).eq_or_lt with hzero | hpos
+    rcases (hD.nonneg x₀ (g ⟨x.val, hY_sub x.property⟩)).eq_or_lt with hzero | hpos
     · exact hzero ▸ hε0.le
-    · have hsum_pos : 0 < D x₀ (g x₀B) + D (g x₀B) (g ⟨x.1, hY_sub x.2⟩) := by
+    · have hsum_pos : 0 < D x₀ (g x₀B) + D (g x₀B) (g ⟨x.val, hY_sub x.property⟩) := by
         by_contra hle
         push Not at hle
         have h1 : D x₀ (g x₀B) = 0 :=
-          le_antisymm (by linarith [hD.nonneg (g x₀B) (g ⟨x.1, hY_sub x.2⟩)]) (hD.nonneg _ _)
-        have h2 : D (g x₀B) (g ⟨x.1, hY_sub x.2⟩) = 0 :=
+          le_antisymm (by linarith [hD.nonneg (g x₀B) (g ⟨x.val, hY_sub x.property⟩)])
+              (hD.nonneg _ _)
+        have h2 : D (g x₀B) (g ⟨x.val, hY_sub x.property⟩) = 0 :=
           le_antisymm (by linarith [hD.nonneg x₀ (g x₀B)]) (hD.nonneg _ _)
-        have heq : x₀ = g ⟨x.1, hY_sub x.2⟩ :=
+        have heq : x₀ = g ⟨x.val, hY_sub x.property⟩ :=
           (hD.eq_zero_iff.mp h1).trans (hD.eq_zero_iff.mp h2)
         rw [← heq, hD.self x₀] at hpos
         exact lt_irrefl 0 hpos
-      have hcon : D (g x₀B) (g ⟨x.1, hY_sub x.2⟩) ≤ k * ε := by
+      have hcon : D (g x₀B) (g ⟨x.val, hY_sub x.property⟩) ≤ k * ε := by
         calc
-          D (g x₀B) (g ⟨x.1, hY_sub x.2⟩) ≤ k * D x₀ x.1 := hg x₀B ⟨x.1, hY_sub x.2⟩
-          _ ≤ k * ε := mul_le_mul_of_nonneg_left x.2 hk0.le
-      have hsum_le : D x₀ (g x₀B) + D (g x₀B) (g ⟨x.1, hY_sub x.2⟩) ≤
+          D (g x₀B) (g ⟨x.val, hY_sub x.property⟩) ≤ k * D x₀ x.val :=
+              hg x₀B ⟨x.val, hY_sub x.property⟩
+          _ ≤ k * ε := mul_le_mul_of_nonneg_left x.property hk0.le
+      have hsum_le : D x₀ (g x₀B) + D (g x₀B) (g ⟨x.val, hY_sub x.property⟩) ≤
           k * ε + D x₀ (g x₀B) := by linarith
-      have htri := hD.triangle x₀ (g ⟨x.1, hY_sub x.2⟩) (g x₀B) hpos
+      have htri := hD.triangle x₀ (g ⟨x.val, hY_sub x.property⟩) (g x₀B) hpos
       have hmono := hD.isControlFunction.le_of_le hsum_pos hsum_le
-      exact hstep_imp (D x₀ (g ⟨x.1, hY_sub x.2⟩)) hpos (by linarith)
-  let gY : Y → Y := fun x ↦ ⟨g ⟨x.1, hY_sub x.2⟩, hg_maps x⟩
-  have hgY : ∀ x y : Y, D (gY x).1 (gY y).1 ≤ k * D x.1 y.1 :=
-    fun x y ↦ hg ⟨x.1, hY_sub x.2⟩ ⟨y.1, hY_sub y.2⟩
+      exact hstep_imp (D x₀ (g ⟨x.val, hY_sub x.property⟩)) hpos (by linarith)
+  let gY : Y → Y := fun x ↦ ⟨g ⟨x.val, hY_sub x.property⟩, hg_maps x⟩
+  have hgY : ∀ x y : Y, D (gY x).val (gY y).val ≤ k * D x.val y.val :=
+    fun x y ↦ hg ⟨x.val, hY_sub x.property⟩ ⟨y.val, hY_sub y.property⟩
   obtain ⟨xStar, hxStar, _⟩ :=
     hY_fmetric.existsUnique_fixedPt_of_contraction hY_complete hk0 hk1 hgY
-  exact ⟨⟨xStar.1, hY_sub xStar.2⟩, congrArg Subtype.val hxStar⟩
+  exact ⟨⟨xStar.val, hY_sub xStar.property⟩, congrArg Subtype.val hxStar⟩
 
 /-- Local ball contraction principle under strict monotonicity of the control function $f$: if
 $f$ is strictly increasing on $(0, +\infty)$, $D$ satisfies the $\limsup$ lower-bound property,
@@ -344,11 +346,11 @@ theorem IsFMetricWith.exists_fixedPt_on_ball_of_strictMonoOn
     (hlim : HasLimsupLowerBound D) (hc : BMetric.IsComplete D)
     (x₀ : X) {r : ℝ} (hr : 0 < r) (g : BMetric.bBall D x₀ r → X)
     {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1)
-    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.1 y.1)
+    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.val y.val)
     {ε : ℝ} (hε0 : 0 < ε) (hεr : ε < r)
     (hstep : f (k * ε + D x₀ (g ⟨x₀, BMetric.mem_bBall_iff.mpr (by rw [hD.self]; exact hr)⟩)) ≤
       f ε - α) :
-    ∃ x : BMetric.bBall D x₀ r, g x = x.1 := by
+    ∃ x : BMetric.bBall D x₀ r, g x = x.val := by
   refine exists_fixedPt_on_ball_aux hD hlim hc x₀ hr g hk0 hk1 hg hε0 hεr fun t ht hft ↦ ?_
   by_contra hlt
   push Not at hlt
@@ -366,11 +368,11 @@ theorem IsFMetricWith.exists_fixedPt_on_ball_of_strict_ineq
     (hlim : HasLimsupLowerBound D) (hc : BMetric.IsComplete D)
     (x₀ : X) {r : ℝ} (hr : 0 < r) (g : BMetric.bBall D x₀ r → X)
     {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1)
-    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.1 y.1)
+    (hg : ∀ x y : BMetric.bBall D x₀ r, D (g x) (g y) ≤ k * D x.val y.val)
     {ε : ℝ} (hε0 : 0 < ε) (hεr : ε < r)
     (hstep : f (k * ε + D x₀ (g ⟨x₀, BMetric.mem_bBall_iff.mpr (by rw [hD.self]; exact hr)⟩)) <
       f ε - α) :
-    ∃ x : BMetric.bBall D x₀ r, g x = x.1 := by
+    ∃ x : BMetric.bBall D x₀ r, g x = x.val := by
   refine exists_fixedPt_on_ball_aux hD hlim hc x₀ hr g hk0 hk1 hg hε0 hεr fun t _ hft ↦ ?_
   have hlt_f : f t < f ε := by linarith
   exact (hD.isControlFunction.lt_of_lt_of_pos hε0 hlt_f).le
@@ -442,13 +444,13 @@ theorem exists_contraction_on_ball_no_fixedPt :
       BMetric.IsComplete (fun x y : ℝ ↦ |x - y|) ∧
       0 < r ∧ 0 < k ∧ k < 1 ∧
       (∀ x y : BMetric.bBall (fun x y : ℝ ↦ |x - y|) x₀ r,
-        |g x - g y| ≤ k * |x.1 - y.1|) ∧
+        |g x - g y| ≤ k * |x.val - y.val|) ∧
       0 < ε ∧ ε < r ∧
       (∀ hx₀ : x₀ ∈ BMetric.bBall (fun x y : ℝ ↦ |x - y|) x₀ r,
         f (k * ε + |x₀ - g ⟨x₀, hx₀⟩|) ≤ f ε - α) ∧
-      ¬ ∃ x : BMetric.bBall (fun x y : ℝ ↦ |x - y|) x₀ r, g x = x.1 := by
+      ¬ ∃ x : BMetric.bBall (fun x y : ℝ ↦ |x - y|) x₀ r, g x = x.val := by
   let D : ℝ → ℝ → ℝ := fun x y ↦ |x - y|
-  let g : BMetric.bBall D 0 2 → ℝ := fun x ↦ x.1 / 2 + 1
+  let g : BMetric.bBall D 0 2 → ℝ := fun x ↦ x.val / 2 + 1
   have hD : IsFMetricWith ballCounterControl 0 D := by
     refine ⟨isControlFunction_ballCounterControl, le_rfl, fun x y ↦ abs_nonneg _,
       fun x y ↦ abs_eq_zero.trans sub_eq_zero, fun x y ↦ abs_sub_comm _ _,
@@ -464,10 +466,10 @@ theorem exists_contraction_on_ball_no_fixedPt :
   refine ⟨ballCounterControl, 0, 0, 2, 1 / 2, 1, g, hD, hasLimsupLowerBound_real_abs,
     isComplete_real_abs, by norm_num, by norm_num, by norm_num, fun x y ↦ ?_,
     by norm_num, by norm_num, fun hx₀ ↦ ?_, ?_⟩
-  · have heq : |(x.1 / 2 + 1) - (y.1 / 2 + 1)| = (1 / 2 : ℝ) * |x.1 - y.1| := by
-      have hsub : (x.1 / 2 + 1) - (y.1 / 2 + 1) = (1 / 2 : ℝ) * (x.1 - y.1) := by ring
+  · have heq : |(x.val / 2 + 1) - (y.val / 2 + 1)| = (1 / 2 : ℝ) * |x.val - y.val| := by
+      have hsub : (x.val / 2 + 1) - (y.val / 2 + 1) = (1 / 2 : ℝ) * (x.val - y.val) := by ring
       rw [hsub, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-    change |(x.1 / 2 + 1) - (y.1 / 2 + 1)| ≤ (1 / 2 : ℝ) * |x.1 - y.1|
+    change |(x.val / 2 + 1) - (y.val / 2 + 1)| ≤ (1 / 2 : ℝ) * |x.val - y.val|
     exact heq.le
   · have hg0 : g ⟨0, hx₀⟩ = 1 := by
       change (0 : ℝ) / 2 + 1 = 1

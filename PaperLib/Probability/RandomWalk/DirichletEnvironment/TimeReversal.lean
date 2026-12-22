@@ -53,6 +53,12 @@ via a concrete three-vertex counterexample:
   `map_timeRevEnv_dirichletEnvMeasure_smul`, `quenchedLaw_timeRevEnv_reverse_closed`,
   `annealedLaw_dirichletEnvMeasure_reverse_closed`, `bidirCycleFin3_map_timeRevEnv_witness`,
   `unbalancedWitnessDigraph`, `exists_pos_weights_map_timeRevEnv_dirichletEnvMeasure_ne`.
+
+## References
+
+* Alejandro F. Ramírez, Santiago Saglietti, Lingyun Shao, *A non-oriented first passage
+  percolation model and statistical invariance by time reversal*, arXiv:2310.17123 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,33 +165,33 @@ section FiniteArcCount
 variable [Fintype V]
 
 private lemma sum_outEdge_ite_eq {G : Digraph V} [DecidableRel G.Adj] (e₀ : G.Edge) (x : V) :
-    (∑ eo : G.OutEdge x, if eo.1 = e₀ then (1 : ℤ) else 0) = if e₀.1.1 = x then 1 else 0 := by
-  by_cases hx : e₀.1.1 = x
+    (∑ eo : G.OutEdge x, if eo.val = e₀ then (1 : ℤ) else 0) = if e₀.val.1 = x then 1 else 0 := by
+  by_cases hx : e₀.val.1 = x
   · let eo₀ : G.OutEdge x := ⟨e₀, hx⟩
-    have hiff (eo : G.OutEdge x) : eo.1 = e₀ ↔ eo = eo₀ :=
+    have hiff (eo : G.OutEdge x) : eo.val = e₀ ↔ eo = eo₀ :=
       ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩
     simp only [hx, ↓reduceIte, hiff, Finset.sum_ite_eq', mem_univ]
   · simp only [hx, ↓reduceIte]
     refine Finset.sum_eq_zero fun eo _ ↦ ?_
-    have hne : eo.1 ≠ e₀ := fun h ↦ hx (h ▸ eo.2)
+    have hne : eo.val ≠ e₀ := fun h ↦ hx (h ▸ eo.property)
     simp [hne]
 
 private lemma sum_inEdge_ite_eq {G : Digraph V} [DecidableRel G.Adj] (e₀ : G.Edge) (x : V) :
-    (∑ ei : G.InEdge x, if ei.1 = e₀ then (1 : ℤ) else 0) = if e₀.1.2 = x then 1 else 0 := by
-  by_cases hx : e₀.1.2 = x
+    (∑ ei : G.InEdge x, if ei.val = e₀ then (1 : ℤ) else 0) = if e₀.val.2 = x then 1 else 0 := by
+  by_cases hx : e₀.val.2 = x
   · let ei₀ : G.InEdge x := ⟨e₀, hx⟩
-    have hiff (ei : G.InEdge x) : ei.1 = e₀ ↔ ei = ei₀ :=
+    have hiff (ei : G.InEdge x) : ei.val = e₀ ↔ ei = ei₀ :=
       ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩
     simp only [hx, ↓reduceIte, hiff, Finset.sum_ite_eq', mem_univ]
   · simp only [hx, ↓reduceIte]
     refine Finset.sum_eq_zero fun ei _ ↦ ?_
-    have hne : ei.1 ≠ e₀ := fun h ↦ hx (h ▸ ei.2)
+    have hne : ei.val ≠ e₀ := fun h ↦ hx (h ▸ ei.property)
     simp [hne]
 
 private lemma walkArcCount_net_flow {G : Digraph V} [DecidableRel G.Adj] {u v : V}
     (w : TauCeti.ArrowWalk G.AdjHom u v) (x : V) :
-    (∑ ei : G.InEdge x, (walkArcCount w ei.1 : ℤ)) -
-      (∑ eo : G.OutEdge x, (walkArcCount w eo.1 : ℤ)) =
+    (∑ ei : G.InEdge x, (walkArcCount w ei.val : ℤ)) -
+      (∑ eo : G.OutEdge x, (walkArcCount w eo.val : ℤ)) =
       (if v = x then 1 else 0) - (if u = x then 1 else 0) := by
   induction w with
   | nil => simp
@@ -199,7 +205,7 @@ private lemma walkArcCount_net_flow {G : Digraph V} [DecidableRel G.Adj] {u v : 
 many outgoing and incoming arcs. -/
 theorem sum_outEdge_walkArcCount_eq_sum_inEdge {G : Digraph V} [DecidableRel G.Adj] {x₀ : V}
     (w : TauCeti.ArrowWalk G.AdjHom x₀ x₀) (x : V) :
-    (∑ eo : G.OutEdge x, walkArcCount w eo.1) = ∑ ei : G.InEdge x, walkArcCount w ei.1 := by
+    (∑ eo : G.OutEdge x, walkArcCount w eo.val) = ∑ ei : G.InEdge x, walkArcCount w ei.val := by
   have h := walkArcCount_net_flow w x
   simp only [sub_self, sub_eq_zero] at h
   exact Nat.cast_injective (R := ℤ) (by simpa using h.symm)
@@ -208,16 +214,16 @@ theorem sum_outEdge_walkArcCount_eq_sum_inEdge {G : Digraph V} [DecidableRel G.A
 edges `e : G.Edge` of `(ω e.1.1 ⟨e, rfl⟩) ^ walkArcCount w e`. -/
 theorem walkProd_eq_prod_pow {G : Digraph V} [DecidableRel G.Adj] (ω : Env G) {u v : V}
     (w : TauCeti.ArrowWalk G.AdjHom u v) :
-    walkProd G ω w = ∏ e : G.Edge, (ω e.1.1 ⟨e, rfl⟩) ^ walkArcCount w e := by
+    walkProd G ω w = ∏ e : G.Edge, (ω e.val.1 ⟨e, rfl⟩) ^ walkArcCount w e := by
   induction w with
   | nil => simp
   | @cons b c p hbc ih =>
     rw [walkProd_cons, ih]
     let e₀ : G.Edge := ⟨(b, c), hbc.down⟩
-    have hstep : (∏ e : G.Edge, (ω e.1.1 ⟨e, rfl⟩) ^
+    have hstep : (∏ e : G.Edge, (ω e.val.1 ⟨e, rfl⟩) ^
           (walkArcCount p e + if e = e₀ then 1 else 0)) =
-        (∏ e : G.Edge, (ω e.1.1 ⟨e, rfl⟩) ^ walkArcCount p e) *
-          (∏ e : G.Edge, if e = e₀ then ω e.1.1 ⟨e, rfl⟩ else 1) := by
+        (∏ e : G.Edge, (ω e.val.1 ⟨e, rfl⟩) ^ walkArcCount p e) *
+          (∏ e : G.Edge, if e = e₀ then ω e.val.1 ⟨e, rfl⟩ else 1) := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun e _ ↦ ?_
       by_cases he : e = e₀ <;> simp [he, pow_add]
@@ -225,9 +231,9 @@ theorem walkProd_eq_prod_pow {G : Digraph V} [DecidableRel G.Adj] (ω : Env G) {
 
 private lemma prod_edge_pow_eq_prod_vertex_outEdge {G : Digraph V} [DecidableRel G.Adj]
     (ω : Env G) (m : G.Edge → ℕ) :
-    (∏ e : G.Edge, (ω e.1.1 ⟨e, rfl⟩) ^ m e) =
-      ∏ v : V, ∏ eo : G.OutEdge v, (ω v eo) ^ m eo.1 := by
-  rw [← Equiv.prod_comp G.sigmaOutEdgeEquiv (fun e : G.Edge ↦ (ω e.1.1 ⟨e, rfl⟩) ^ m e),
+    (∏ e : G.Edge, (ω e.val.1 ⟨e, rfl⟩) ^ m e) =
+      ∏ v : V, ∏ eo : G.OutEdge v, (ω v eo) ^ m eo.val := by
+  rw [← Equiv.prod_comp G.sigmaOutEdgeEquiv (fun e : G.Edge ↦ (ω e.val.1 ⟨e, rfl⟩) ^ m e),
     Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun v _ ↦ Finset.prod_congr rfl fun eo _ ↦ ?_
   rcases eo with ⟨e, rfl⟩; rfl
@@ -236,29 +242,29 @@ private lemma prod_edge_pow_eq_prod_vertex_outEdge {G : Digraph V} [DecidableRel
 ratios. -/
 theorem integral_prod_pow_dirichletEnvMeasure {D : Digraph V} [DecidableRel D.Adj]
     [∀ v, Nonempty (D.OutEdge v)] {b : D.Edge → ℝ} (hb : ∀ e, 0 < b e) (m : D.Edge → ℕ) :
-    (∫ q : Env D, (∏ e : D.Edge, (q e.1.1 ⟨e, rfl⟩) ^ m e) ∂dirichletEnvMeasure D b) =
+    (∫ q : Env D, (∏ e : D.Edge, (q e.val.1 ⟨e, rfl⟩) ^ m e) ∂dirichletEnvMeasure D b) =
       (∏ v : V, Real.Gamma (D.outWeightSum b v) /
-        Real.Gamma (D.outWeightSum b v + ∑ eo : D.OutEdge v, (m eo.1 : ℝ))) *
+        Real.Gamma (D.outWeightSum b v + ∑ eo : D.OutEdge v, (m eo.val : ℝ))) *
       (∏ e : D.Edge, Real.Gamma (b e + m e) / Real.Gamma (b e)) := by
   simp_rw [prod_edge_pow_eq_prod_vertex_outEdge, dirichletEnvMeasure_def]
   let μ : ∀ v : V, Measure (EuclideanSpace ℝ (D.OutEdge v)) :=
-    fun v ↦ TauCeti.Probability.dirichletMeasure (fun eo : D.OutEdge v ↦ b eo.1)
+    fun v ↦ TauCeti.Probability.dirichletMeasure (fun eo : D.OutEdge v ↦ b eo.val)
   let _ (v : V) : IsProbabilityMeasure (μ v) :=
-    TauCeti.Probability.isProbabilityMeasure_dirichletMeasure (fun eo ↦ hb eo.1)
+    TauCeti.Probability.isProbabilityMeasure_dirichletMeasure (fun eo ↦ hb eo.val)
   rw [MeasureTheory.integral_fintype_prod_eq_prod
-    (fun (v : V) (u : EuclideanSpace ℝ (D.OutEdge v)) ↦ ∏ eo : D.OutEdge v, (u eo) ^ m eo.1)]
+    (fun (v : V) (u : EuclideanSpace ℝ (D.OutEdge v)) ↦ ∏ eo : D.OutEdge v, (u eo) ^ m eo.val)]
   have hvert (v : V) :
-      (∫ u : EuclideanSpace ℝ (D.OutEdge v), (∏ eo : D.OutEdge v, (u eo) ^ m eo.1) ∂μ v) =
+      (∫ u : EuclideanSpace ℝ (D.OutEdge v), (∏ eo : D.OutEdge v, (u eo) ^ m eo.val) ∂μ v) =
         (Real.Gamma (D.outWeightSum b v) /
-          Real.Gamma (D.outWeightSum b v + ∑ eo : D.OutEdge v, (m eo.1 : ℝ))) *
-        ∏ eo : D.OutEdge v, Real.Gamma (b eo.1 + m eo.1) / Real.Gamma (b eo.1) := by
+          Real.Gamma (D.outWeightSum b v + ∑ eo : D.OutEdge v, (m eo.val : ℝ))) *
+        ∏ eo : D.OutEdge v, Real.Gamma (b eo.val + m eo.val) / Real.Gamma (b eo.val) := by
     rw [Digraph.outWeightSum_def]
     exact TauCeti.Probability.integral_prod_pow_dirichletMeasure
-      (a := fun eo : D.OutEdge v ↦ b eo.1) (fun eo ↦ hb eo.1) (fun eo ↦ m eo.1)
+      (a := fun eo : D.OutEdge v ↦ b eo.val) (fun eo ↦ hb eo.val) (fun eo ↦ m eo.val)
   rw [Finset.prod_congr rfl fun v _ ↦ hvert v, Finset.prod_mul_distrib]
   congr 1
   rw [← Fintype.prod_sigma (f := fun p : Σ v : V, D.OutEdge v ↦
-    Real.Gamma (b p.2.1 + m p.2.1) / Real.Gamma (b p.2.1))]
+    Real.Gamma (b p.2.val + m p.2.val) / Real.Gamma (b p.2.val))]
   exact Equiv.prod_comp D.sigmaOutEdgeEquiv
     (fun e : D.Edge ↦ Real.Gamma (b e + m e) / Real.Gamma (b e))
 
@@ -305,7 +311,7 @@ private lemma walkProd_le_one_of_mem_posSimplexEnv {D : Digraph V} [DecidableRel
     exact (mul_le_mul ih heo (hq.1 b _).le zero_le_one).trans_eq (one_mul 1)
 
 private lemma sum_eq_add_sum_subtype_ne (x₀ : V) (f : V → ℝ) :
-    ∑ z : V, f z = f x₀ + ∑ u : {y : V // y ≠ x₀}, f u.1 := by
+    ∑ z : V, f z = f x₀ + ∑ u : {y : V // y ≠ x₀}, f u.val := by
   rw [← Finset.add_sum_erase univ f (mem_univ x₀)]; congr 1
   exact Finset.sum_subtype (univ.erase x₀) (fun y ↦ by simp only [mem_erase, mem_univ, and_true]) f
 
@@ -332,12 +338,12 @@ private lemma measurable_cycleSubmatrix {D : Digraph V} [DecidableRel D.Adj] (x�
     Measurable (cycleSubmatrix (D := D) x₀) := by
   rw [Matrix.measurable_iff]; intro u v
   simp only [cycleSubmatrix, Matrix.submatrix_apply, Matrix.sub_apply, Matrix.one_apply]
-  exact measurable_const.sub ((Matrix.measurable_iff.mp measurable_cycleAuxMatrix) u.1 v.1)
+  exact measurable_const.sub ((Matrix.measurable_iff.mp measurable_cycleAuxMatrix) u.val v.val)
 
 private noncomputable def cycleRecGauge {D : Digraph V} [DecidableRel D.Adj] (x₀ : V)
     (c : (V ⊕ D.Edge) → ℝ) (y : V) : ℝ :=
   if hy : y = x₀ then 1
-  else ((cycleSubmatrix x₀ c)⁻¹ *ᵥ fun u : {z : V // z ≠ x₀} ↦ cycleAuxMatrix c u.1 x₀) ⟨y, hy⟩
+  else ((cycleSubmatrix x₀ c)⁻¹ *ᵥ fun u : {z : V // z ≠ x₀} ↦ cycleAuxMatrix c u.val x₀) ⟨y, hy⟩
 
 private lemma measurable_cycleRecGauge {D : Digraph V} [DecidableRel D.Adj] (x₀ : V) (y : V) :
     Measurable fun c : (V ⊕ D.Edge) → ℝ ↦ cycleRecGauge x₀ c y := by
@@ -347,25 +353,25 @@ private lemma measurable_cycleRecGauge {D : Digraph V} [DecidableRel D.Adj] (x�
     have hinv := Matrix.measurable_iff.mp
       (TauCeti.measurable_matrix_inv.comp (measurable_cycleSubmatrix (D := D) x₀))
     have hM := Matrix.measurable_iff.mp (measurable_cycleAuxMatrix (D := D))
-    exact Finset.measurable_sum univ fun u _ ↦ (hinv ⟨y, hy⟩ u).mul (hM u.1 x₀)
+    exact Finset.measurable_sum univ fun u _ ↦ (hinv ⟨y, hy⟩ u).mul (hM u.val x₀)
 
 private noncomputable def cycleLeftInv {D : Digraph V} [DecidableRel D.Adj] (x₀ : V)
     (c : (V ⊕ D.Edge) → ℝ) : Env D :=
   fun y ↦ WithLp.toLp 2 fun eo ↦
-    (cycleRecGauge x₀ c eo.1.1.2 / cycleRecGauge x₀ c y) * cycleAuxMatrix c y eo.1.1.2
+    (cycleRecGauge x₀ c eo.val.val.2 / cycleRecGauge x₀ c y) * cycleAuxMatrix c y eo.val.val.2
 
 private lemma measurable_cycleLeftInv {D : Digraph V} [DecidableRel D.Adj] (x₀ : V) :
     Measurable (cycleLeftInv (D := D) x₀) := by
   have hM := Matrix.measurable_iff.mp (measurable_cycleAuxMatrix (D := D))
   refine measurable_pi_iff.mpr fun y ↦ (WithLp.measurable_toLp 2 _).comp ?_
   refine measurable_pi_iff.mpr fun eo ↦ ?_
-  exact ((measurable_cycleRecGauge x₀ eo.1.1.2).div (measurable_cycleRecGauge x₀ y)).mul
-    (hM y eo.1.1.2)
+  exact ((measurable_cycleRecGauge x₀ eo.val.val.2).div (measurable_cycleRecGauge x₀ y)).mul
+    (hM y eo.val.val.2)
 
 private lemma harmonic_eq_zero_of_walks_to_root {D : Digraph V} [DecidableRel D.Adj] {q : Env D}
     (hq : q ∈ posSimplexEnv D) (x₀ : V)
     (η : ∀ y : V, TauCeti.ArrowWalk D.AdjHom y x₀) (w : V → ℝ) (hw0 : w x₀ = 0)
-    (hharm : ∀ u : {y : V // y ≠ x₀}, w u.1 = ∑ z : V, envMatrix D q u.1 z * w z) :
+    (hharm : ∀ u : {y : V // y ≠ x₀}, w u.val = ∑ z : V, envMatrix D q u.val z * w z) :
     ∀ y : V, w y = 0 := by
   have hst := isStochasticMatrix_envMatrix hq
   obtain ⟨ymax, _, hmax⟩ := Finset.exists_max_image univ (fun y ↦ |w y|) ⟨x₀, mem_univ x₀⟩
@@ -439,7 +445,7 @@ theorem exists_measurable_cycle_leftInverse_posSimplexEnv {D : Digraph V} [Decid
   let L : (V ⊕ D.Edge) → TauCeti.ArrowWalk D.AdjHom x₀ x₀ := fun l ↦
     match l with
     | Sum.inl y => (γ y).comp (η y)
-    | Sum.inr e => ((γ e.1.1).cons ⟨e.2⟩).comp (η e.1.2)
+    | Sum.inr e => ((γ e.val.1).cons ⟨e.property⟩).comp (η e.val.2)
   let Φ : Env D → ((V ⊕ D.Edge) → ℝ) := fun q l ↦ walkProd D q (L l)
   refine ⟨L, cycleLeftInv x₀, measurable_pi_iff.mpr fun l ↦ measurable_walkProd (L l),
     measurable_cycleLeftInv x₀, fun q hq l _ ↦ ⟨(walkProd_pos_of_mem_posSimplexEnv hq _).le,
@@ -456,23 +462,23 @@ theorem exists_measurable_cycle_leftInverse_posSimplexEnv {D : Digraph V} [Decid
       field_simp [hr, hdz]
     · simp [cycleAuxMatrix, h]
   let U := {y : V // y ≠ x₀}
-  have hlin : cycleSubmatrix x₀ (Φ q) *ᵥ (fun u : U ↦ d u.1) =
-      fun u : U ↦ cycleAuxMatrix (Φ q) u.1 x₀ := by
+  have hlin : cycleSubmatrix x₀ (Φ q) *ᵥ (fun u : U ↦ d u.val) =
+      fun u : U ↦ cycleAuxMatrix (Φ q) u.val x₀ := by
     have hst := isStochasticMatrix_envMatrix hq
     ext u
     simp only [cycleSubmatrix, Matrix.mulVec, dotProduct, Matrix.submatrix_apply,
       Matrix.sub_apply, Matrix.one_apply, sub_mul, Finset.sum_sub_distrib, Subtype.coe_inj]
-    have h1 : (∑ v : U, (if u = v then (1 : ℝ) else 0) * d v.1) = d u.1 := by
+    have h1 : (∑ v : U, (if u = v then (1 : ℝ) else 0) * d v.val) = d u.val := by
       simp
-    have h2 : (∑ v : U, cycleAuxMatrix (Φ q) u.1 v.1 * d v.1) =
-        d u.1 * ∑ v : U, envMatrix D q u.1 v.1 := by
+    have h2 : (∑ v : U, cycleAuxMatrix (Φ q) u.val v.val * d v.val) =
+        d u.val * ∑ v : U, envMatrix D q u.val v.val := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      rw [hM u.1 v.1]; have hdv : d v.1 ≠ 0 := (hd_pos v.1).ne'; field_simp [hdv]
-    have hrow : envMatrix D q u.1 x₀ + ∑ v : U, envMatrix D q u.1 v.1 = 1 := by
-      rw [← sum_eq_add_sum_subtype_ne x₀ (envMatrix D q u.1), hst.row_sum u.1]
-    rw [h1, h2, hM u.1 x₀, hd0, div_one,
-      show envMatrix D q u.1 x₀ = 1 - ∑ v : U, envMatrix D q u.1 v.1 by linarith]
+      rw [hM u.val v.val]; have hdv : d v.val ≠ 0 := (hd_pos v.val).ne'; field_simp [hdv]
+    have hrow : envMatrix D q u.val x₀ + ∑ v : U, envMatrix D q u.val v.val = 1 := by
+      rw [← sum_eq_add_sum_subtype_ne x₀ (envMatrix D q u.val), hst.row_sum u.val]
+    rw [h1, h2, hM u.val x₀, hd0, div_one,
+      show envMatrix D q u.val x₀ = 1 - ∑ v : U, envMatrix D q u.val v.val by linarith]
     ring
   have hinj : Function.Injective (cycleSubmatrix x₀ (Φ q)).mulVec := by
     intro v₁ v₂ hv
@@ -481,31 +487,31 @@ theorem exists_measurable_cycle_leftInverse_posSimplexEnv {D : Digraph V} [Decid
     let v : U → ℝ := v₁ - v₂
     let w : V → ℝ := fun y ↦ if hy : y = x₀ then 0 else v ⟨y, hy⟩ / d y
     have hw0 : w x₀ = 0 := by simp [w]
-    have hharm (u : U) : w u.1 = ∑ z : V, envMatrix D q u.1 z * w z := by
+    have hharm (u : U) : w u.val = ∑ z : V, envMatrix D q u.val z * w z := by
       have hu0 : (cycleSubmatrix x₀ (Φ q) *ᵥ v) u = 0 := congrFun hv0 u
       simp only [cycleSubmatrix, Matrix.mulVec, dotProduct, Matrix.submatrix_apply,
         Matrix.sub_apply, Matrix.one_apply, sub_mul, Finset.sum_sub_distrib, Subtype.coe_inj,
         ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, mem_univ, ↓reduceIte] at hu0
-      have hvu : v u = ∑ z : U, cycleAuxMatrix (Φ q) u.1 z.1 * v z := sub_eq_zero.mp hu0
-      rw [sum_eq_add_sum_subtype_ne x₀ fun z ↦ envMatrix D q u.1 z * w z, hw0, mul_zero, zero_add]
-      have hsum : (∑ z : U, envMatrix D q u.1 z.1 * w z.1) = v u / d u.1 := by
-        have hdu : d u.1 ≠ 0 := (hd_pos u.1).ne'
+      have hvu : v u = ∑ z : U, cycleAuxMatrix (Φ q) u.val z.val * v z := sub_eq_zero.mp hu0
+      rw [sum_eq_add_sum_subtype_ne x₀ fun z ↦ envMatrix D q u.val z * w z, hw0, mul_zero, zero_add]
+      have hsum : (∑ z : U, envMatrix D q u.val z.val * w z.val) = v u / d u.val := by
+        have hdu : d u.val ≠ 0 := (hd_pos u.val).ne'
         rw [eq_div_iff hdu, hvu, Finset.sum_mul]
         refine Finset.sum_congr rfl fun z _ ↦ ?_
-        have hdz : d z.1 ≠ 0 := (hd_pos z.1).ne'
-        simp only [w, z.2, ↓reduceDIte, hM u.1 z.1, Subtype.eta]
+        have hdz : d z.val ≠ 0 := (hd_pos z.val).ne'
+        simp only [w, z.property, ↓reduceDIte, hM u.val z.val, Subtype.eta]
         field_simp [hdu, hdz]
-      rw [hsum]; simp [w, u.2]
+      rw [hsum]; simp [w, u.property]
     have hw_all := harmonic_eq_zero_of_walks_to_root hq x₀ η w hw0 hharm
     ext u
-    have hwu : w u.1 = 0 := hw_all u.1
-    simp only [w, u.2, ↓reduceDIte, div_eq_zero_iff, (hd_pos u.1).ne', or_false] at hwu
+    have hwu : w u.val = 0 := hw_all u.val
+    simp only [w, u.property, ↓reduceDIte, div_eq_zero_iff, (hd_pos u.val).ne', or_false] at hwu
     exact sub_eq_zero.mp hwu
   have hunit : IsUnit (cycleSubmatrix x₀ (Φ q)).det :=
     (Matrix.isUnit_iff_isUnit_det _).mp
       ((Matrix.mulVec_injective_iff_isUnit (A := cycleSubmatrix x₀ (Φ q))).mp hinj)
-  have hsol : (cycleSubmatrix x₀ (Φ q))⁻¹ *ᵥ (fun u : U ↦ cycleAuxMatrix (Φ q) u.1 x₀) =
-      fun u : U ↦ d u.1 := by
+  have hsol : (cycleSubmatrix x₀ (Φ q))⁻¹ *ᵥ (fun u : U ↦ cycleAuxMatrix (Φ q) u.val x₀) =
+      fun u : U ↦ d u.val := by
     rw [← hlin, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
   have hdRec (y : V) : cycleRecGauge x₀ (Φ q) y = d y := by
     by_cases hy : y = x₀
@@ -513,14 +519,14 @@ theorem exists_measurable_cycle_leftInverse_posSimplexEnv {D : Digraph V} [Decid
     · simp only [cycleRecGauge, hy, ↓reduceDIte]
       exact congrFun hsol ⟨y, hy⟩
   ext y eo
-  have hadj : D.Adj y eo.1.1.2 := Digraph.OutEdge.adj_target eo
-  have heo : (⟨⟨(y, eo.1.1.2), hadj⟩, rfl⟩ : D.OutEdge y) = eo := by
+  have hadj : D.Adj y eo.val.val.2 := Digraph.OutEdge.adj_target eo
+  have heo : (⟨⟨(y, eo.val.val.2), hadj⟩, rfl⟩ : D.OutEdge y) = eo := by
     rcases eo with ⟨⟨⟨_, _⟩, _⟩, rfl⟩; rfl
-  change (cycleRecGauge x₀ (Φ q) eo.1.1.2 / cycleRecGauge x₀ (Φ q) y) *
-      cycleAuxMatrix (Φ q) y eo.1.1.2 = q y eo
-  rw [hdRec eo.1.1.2, hdRec y, hM y eo.1.1.2, envMatrix_apply_of_adj D q hadj, heo]
+  change (cycleRecGauge x₀ (Φ q) eo.val.val.2 / cycleRecGauge x₀ (Φ q) y) *
+      cycleAuxMatrix (Φ q) y eo.val.val.2 = q y eo
+  rw [hdRec eo.val.val.2, hdRec y, hM y eo.val.val.2, envMatrix_apply_of_adj D q hadj, heo]
   have hdy : d y ≠ 0 := (hd_pos y).ne'
-  have hdt : d eo.1.1.2 ≠ 0 := (hd_pos eo.1.1.2).ne'
+  have hdt : d eo.val.val.2 ≠ 0 := (hd_pos eo.val.val.2).ne'
   field_simp [hdy, hdt]
 
 end CycleGaugeReconstruction
@@ -534,7 +540,7 @@ omit [Nonempty V] in
 private lemma prod_pow_walkProd_eq_prod_edge {D : Digraph V} [DecidableRel D.Adj] {ι : Type*}
     [Fintype ι] {x₀ : V} (L : ι → TauCeti.ArrowWalk D.AdjHom x₀ x₀) (n : ι → ℕ) (q : Env D) :
     (∏ l : ι, (walkProd D q (L l)) ^ n l) =
-      ∏ e : D.Edge, (q e.1.1 ⟨e, rfl⟩) ^ (∑ l : ι, n l * walkArcCount (L l) e) := by
+      ∏ e : D.Edge, (q e.val.1 ⟨e, rfl⟩) ^ (∑ l : ι, n l * walkArcCount (L l) e) := by
   simp_rw [walkProd_eq_prod_pow q (L _), ← Finset.prod_pow]
   rw [Finset.prod_comm]
   refine Finset.prod_congr rfl fun e _ ↦ ?_
@@ -605,7 +611,7 @@ theorem map_timeRevEnv_dirichletEnvMeasure {G : Digraph V} [DecidableRel G.Adj]
     let kf : G.Edge → ℕ := fun e ↦ ∑ l : ι, n l * walkArcCount (Lf l) e
     let kr : G.reverse.Edge → ℕ := fun er ↦ ∑ l : ι, n l * walkArcCount (L l) er
     have hae_mon : (fun ω : Env G ↦ mon (Φ (timeRevEnv G ω))) =ᵐ[dirichletEnvMeasure G a]
-        fun ω : Env G ↦ ∏ e : G.Edge, (ω e.1.1 ⟨e, rfl⟩) ^ kf e := by
+        fun ω : Env G ↦ ∏ e : G.Edge, (ω e.val.1 ⟨e, rfl⟩) ^ kf e := by
       filter_upwards [ae_mem_posSimplexEnv_dirichletEnvMeasure G a] with ω hω
       have hwalk (l : ι) : Φ (timeRevEnv G ω) l = walkProd G ω (Lf l) := by
         have hrev := walkProd_timeRevEnv_reverseArrowWalk_eq hconn_rev
@@ -615,10 +621,10 @@ theorem map_timeRevEnv_dirichletEnvMeasure {G : Digraph V} [DecidableRel G.Adj]
       simpa [mon, hwalk, kf] using prod_pow_walkProd_eq_prod_edge Lf n ω
     rw [integral_congr_ae hae_mon]
     have hmon₂ : (fun q : Env G.reverse ↦ mon (Φ q)) =
-        fun q : Env G.reverse ↦ ∏ er : G.reverse.Edge, (q er.1.1 ⟨er, rfl⟩) ^ kr er :=
+        fun q : Env G.reverse ↦ ∏ er : G.reverse.Edge, (q er.val.1 ⟨er, rfl⟩) ^ kr er :=
       funext fun q ↦ prod_pow_walkProd_eq_prod_edge L n q
     rw [show (∫ q : Env G.reverse, mon (fun l ↦ walkProd G.reverse q (L l)) ∂μ₂) =
-      ∫ q : Env G.reverse, (∏ er : G.reverse.Edge, (q er.1.1 ⟨er, rfl⟩) ^ kr er) ∂μ₂
+      ∫ q : Env G.reverse, (∏ er : G.reverse.Edge, (q er.val.1 ⟨er, rfl⟩) ^ kr er) ∂μ₂
       from congrArg (fun f ↦ ∫ q, f q ∂μ₂) hmon₂]
     rw [integral_prod_pow_dirichletEnvMeasure ha kf,
       integral_prod_pow_dirichletEnvMeasure ha_rev kr]
@@ -627,19 +633,19 @@ theorem map_timeRevEnv_dirichletEnvMeasure {G : Digraph V} [DecidableRel G.Adj]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       exact congrArg (n l * ·) (walkArcCount_reverseArrowWalk (G := G.reverse) (L l) e).symm
     have hk_bal (v : V) :
-        (∑ er : G.reverse.OutEdge v, (kr er.1 : ℝ)) = ∑ eo : G.OutEdge v, (kf eo.1 : ℝ) := by
-      have h1 : (∑ er : G.reverse.OutEdge v, kr er.1) = ∑ ei : G.InEdge v, kf ei.1 :=
+        (∑ er : G.reverse.OutEdge v, (kr er.val : ℝ)) = ∑ eo : G.OutEdge v, (kf eo.val : ℝ) := by
+      have h1 : (∑ er : G.reverse.OutEdge v, kr er.val) = ∑ ei : G.InEdge v, kf ei.val :=
         (Equiv.sum_comp (G.inEdgeEquivOutEdgeReverse v)
-          (fun er : G.reverse.OutEdge v ↦ kr er.1)).symm.trans
-          (Finset.sum_congr rfl fun ei _ ↦ hk_rel ei.1)
-      have h2 : (∑ ei : G.InEdge v, kf ei.1) = ∑ eo : G.OutEdge v, kf eo.1 := by
-        calc ∑ ei : G.InEdge v, kf ei.1
-            = ∑ l : ι, ∑ ei : G.InEdge v, n l * walkArcCount (Lf l) ei.1 := Finset.sum_comm
-          _ = ∑ l : ι, ∑ eo : G.OutEdge v, n l * walkArcCount (Lf l) eo.1 := by
+          (fun er : G.reverse.OutEdge v ↦ kr er.val)).symm.trans
+          (Finset.sum_congr rfl fun ei _ ↦ hk_rel ei.val)
+      have h2 : (∑ ei : G.InEdge v, kf ei.val) = ∑ eo : G.OutEdge v, kf eo.val := by
+        calc ∑ ei : G.InEdge v, kf ei.val
+            = ∑ l : ι, ∑ ei : G.InEdge v, n l * walkArcCount (Lf l) ei.val := Finset.sum_comm
+          _ = ∑ l : ι, ∑ eo : G.OutEdge v, n l * walkArcCount (Lf l) eo.val := by
                 refine Finset.sum_congr rfl fun l _ ↦ ?_
                 rw [← Finset.mul_sum, ← Finset.mul_sum,
                   sum_outEdge_walkArcCount_eq_sum_inEdge (Lf l) v]
-          _ = ∑ eo : G.OutEdge v, kf eo.1 := Finset.sum_comm
+          _ = ∑ eo : G.OutEdge v, kf eo.val := Finset.sum_comm
       exact_mod_cast h1.trans h2
     have ha_bal (v : V) : G.reverse.outWeightSum (G.revWeight a) v = G.outWeightSum a v := by
       have h0 : G.inWeightSum a v = G.outWeightSum a v :=
@@ -700,20 +706,20 @@ private lemma prod_div_succ_fin {m : ℕ} (f : Fin (m + 1) → ℝ) (hf : ∀ k,
 
 omit [Fintype V] [Nonempty V] [DecidableEq V] in
 private lemma measurableSet_trajectory_eq {m : ℕ} (w : Fin (m + 1) → V) :
-    MeasurableSet {X : ℕ → V | ∀ k : Fin (m + 1), X k.1 = w k} := by
-  have heq : {X : ℕ → V | ∀ k : Fin (m + 1), X k.1 = w k} =
-      (fun (X : ℕ → V) (k : Fin (m + 1)) ↦ X k.1) ⁻¹' {w} := by
+    MeasurableSet {X : ℕ → V | ∀ k : Fin (m + 1), X k.val = w k} := by
+  have heq : {X : ℕ → V | ∀ k : Fin (m + 1), X k.val = w k} =
+      (fun (X : ℕ → V) (k : Fin (m + 1)) ↦ X k.val) ⁻¹' {w} := by
     ext X; simp [funext_iff]
   rw [heq]
-  exact (Measurable.of_eval fun k ↦ measurable_pi_apply k.1) (measurableSet_singleton w)
+  exact (Measurable.of_eval fun k ↦ measurable_pi_apply k.val) (measurableSet_singleton w)
 
 omit [Nonempty V] in
 private lemma quenchedLaw_trajectory_eq (D : Digraph V) [DecidableRel D.Adj] (z₀ : V) (ω : Env D)
     {m : ℕ} (w : Fin (m + 1) → V) :
-    quenchedLaw D z₀ ω {X : ℕ → V | ∀ k : Fin (m + 1), X k.1 = w k} =
+    quenchedLaw D z₀ ω {X : ℕ → V | ∀ k : Fin (m + 1), X k.val = w k} =
       Measure.dirac z₀ {w 0} * ∏ t : Fin m, envStepKernel D ω (w t.castSucc) {w t.succ} := by
   rw [← quenchedLaw_map_prefix_apply_singleton D z₀ ω m w,
-    Measure.map_apply (Measurable.of_eval fun k ↦ measurable_pi_apply k.1)
+    Measure.map_apply (Measurable.of_eval fun k ↦ measurable_pi_apply k.val)
       (measurableSet_singleton w)]
   congr 1; ext X; simp [funext_iff]
 
@@ -725,8 +731,8 @@ theorem quenchedLaw_timeRevEnv_reverse_closed {G : Digraph V} [DecidableRel G.Ad
     (hconn : ∀ x y : V, TransGen G.Adj x y) {ω : Env G} (hω : ω ∈ posSimplexEnv G)
     (m : ℕ) (z : Fin (m + 1) → V) (hclosed : z (Fin.last m) = z 0) :
     quenchedLaw G.reverse (z 0) (timeRevEnv G ω)
-        {X | ∀ k : Fin (m + 1), X k.1 = z (Fin.rev k)} =
-      quenchedLaw G (z 0) ω {X | ∀ k : Fin (m + 1), X k.1 = z k} := by
+        {X | ∀ k : Fin (m + 1), X k.val = z (Fin.rev k)} =
+      quenchedLaw G (z 0) ω {X | ∀ k : Fin (m + 1), X k.val = z k} := by
   have hrev_mem := timeRevEnv_mem_posSimplexEnv hconn hω
   have hst := isStochasticMatrix_envMatrix hω
   have hst_rev := isStochasticMatrix_envMatrix hrev_mem
@@ -758,17 +764,17 @@ theorem annealedLaw_dirichletEnvMeasure_reverse_closed {G : Digraph V} [Decidabl
     {a : G.Edge → ℝ} (ha : ∀ e, 0 < a e) (hdiv : ∀ x, G.divergence a x = 0)
     (m : ℕ) (z : Fin (m + 1) → V) (hclosed : z (Fin.last m) = z 0) :
     annealedLaw G.reverse (dirichletEnvMeasure G.reverse (G.revWeight a)) (z 0)
-        {X | ∀ k : Fin (m + 1), X k.1 = z (Fin.rev k)} =
+        {X | ∀ k : Fin (m + 1), X k.val = z (Fin.rev k)} =
       annealedLaw G (dirichletEnvMeasure G a) (z 0)
-        {X | ∀ k : Fin (m + 1), X k.1 = z k} := by
+        {X | ∀ k : Fin (m + 1), X k.val = z k} := by
   let _ : IsProbabilityMeasure (dirichletEnvMeasure G a) :=
     isProbabilityMeasure_dirichletEnvMeasure_of_transGen hconn ha
   have ha_rev (er : G.reverse.Edge) : 0 < G.revWeight a er := ha (G.edgeRev.symm er)
   let _ : IsProbabilityMeasure (dirichletEnvMeasure G.reverse (G.revWeight a)) :=
     isProbabilityMeasure_dirichletEnvMeasure_of_transGen (G.forall_transGen_reverse_iff.mpr hconn)
       ha_rev
-  let B_rev : Set (ℕ → V) := {X | ∀ k : Fin (m + 1), X k.1 = z (Fin.rev k)}
-  let B_fwd : Set (ℕ → V) := {X | ∀ k : Fin (m + 1), X k.1 = z k}
+  let B_rev : Set (ℕ → V) := {X | ∀ k : Fin (m + 1), X k.val = z (Fin.rev k)}
+  let B_fwd : Set (ℕ → V) := {X | ∀ k : Fin (m + 1), X k.val = z k}
   have hB_rev : MeasurableSet B_rev := measurableSet_trajectory_eq (fun k ↦ z (Fin.rev k))
   have hB_fwd : MeasurableSet B_fwd := measurableSet_trajectory_eq z
   rw [annealedLaw_eq_comp, annealedLaw_eq_comp,
@@ -810,7 +816,7 @@ theorem bidirCycleFin3_map_timeRevEnv_witness :
         a ⟨(i, j), h1⟩ ≠ bidirCycleFin3.revWeight a ⟨(i, j), h2⟩) ∧
       (dirichletEnvMeasure bidirCycleFin3 a).map (timeRevEnv bidirCycleFin3) =
         dirichletEnvMeasure bidirCycleFin3.reverse (bidirCycleFin3.revWeight a) := by
-  let a : bidirCycleFin3.Edge → ℝ := fun e ↦ if e.1.2 = e.1.1 + 1 then 2 else 1
+  let a : bidirCycleFin3.Edge → ℝ := fun e ↦ if e.val.2 = e.val.1 + 1 then 2 else 1
   have ha : ∀ e, 0 < a e := fun e ↦ by dsimp [a]; split_ifs <;> norm_num
   have hdiv : ∀ x : Fin 3, bidirCycleFin3.divergence a x = 0 := by
     rw [bidirCycleFin3.divergence_eq_zero_iff_isWeightBalanced]; intro x
@@ -870,7 +876,7 @@ theorem exists_pos_weights_map_timeRevEnv_dirichletEnvMeasure_ne :
         dirichletEnvMeasure unbalancedWitnessDigraph.reverse
           (unbalancedWitnessDigraph.revWeight a) := by
   let G := unbalancedWitnessDigraph
-  let a : G.Edge → ℝ := fun e ↦ if e.1 = (0, 1) then 2 else 1
+  let a : G.Edge → ℝ := fun e ↦ if e.val = (0, 1) then 2 else 1
   have ha : ∀ e, 0 < a e := fun e ↦ by dsimp [a]; split_ifs <;> norm_num
   refine ⟨transGen_unbalancedWitnessDigraph, a, ha, fun heq ↦ ?_⟩
   have hconn := transGen_unbalancedWitnessDigraph
@@ -957,8 +963,8 @@ theorem exists_pos_weights_map_timeRevEnv_dirichletEnvMeasure_ne :
       rw [integral_map (measurable_pi_apply 0).aemeasurable (((measurable_pi_apply e01).comp
         (WithLp.measurable_ofLp 2 (G.OutEdge 0 → ℝ))).aestronglyMeasurable)],
       eval_dirichletEnvMeasure G ha 0,
-      TauCeti.Probability.integral_eval_dirichletMeasure (fun eo : G.OutEdge 0 ↦ ha eo.1) e01]
-    have hsum0 : (∑ eo : G.OutEdge 0, a eo.1) = 3 := by
+      TauCeti.Probability.integral_eval_dirichletMeasure (fun eo : G.OutEdge 0 ↦ ha eo.val) e01]
+    have hsum0 : (∑ eo : G.OutEdge 0, a eo.val) = 3 := by
       rw [← G.outWeightSum_def, ← G.outWeight_weightMatrix, Matrix.outWeight_def,
         Fin.sum_univ_three, G.weightMatrix_apply_of_not_adj a h00,
         G.weightMatrix_apply_of_adj a h01, G.weightMatrix_apply_of_adj a h02]; simp [a]; norm_num
@@ -971,8 +977,8 @@ theorem exists_pos_weights_map_timeRevEnv_dirichletEnvMeasure_ne :
         (WithLp.measurable_ofLp 2 (G.reverse.OutEdge 2 → ℝ))).aestronglyMeasurable)],
       eval_dirichletEnvMeasure G.reverse ha_rev 2,
       TauCeti.Probability.integral_eval_dirichletMeasure
-        (fun er : G.reverse.OutEdge 2 ↦ ha_rev er.1) er21]
-    have hsum2 : (∑ er : G.reverse.OutEdge 2, G.revWeight a er.1) = 2 := by
+        (fun er : G.reverse.OutEdge 2 ↦ ha_rev er.val) er21]
+    have hsum2 : (∑ er : G.reverse.OutEdge 2, G.revWeight a er.val) = 2 := by
       rw [← G.reverse.outWeightSum_def, G.outWeightSum_reverse, ← G.inWeight_weightMatrix,
         Matrix.inWeight_def, Fin.sum_univ_three, G.weightMatrix_apply_of_adj a h02,
         G.weightMatrix_apply_of_adj a h12, G.weightMatrix_apply_of_not_adj a h22]

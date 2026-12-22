@@ -74,6 +74,8 @@ layer uses the identity activation). All results are proved under standard Lean 
   University Press, 2009, ISBN 978-0-521-11862-0.
 * C. F. Higham and D. J. Higham, *Deep Learning: An Introduction for Applied Mathematicians*,
   SIAM Review 61 (2019), no. 4, 860–891, doi:10.1137/18M1165748.
+* Mee Seong Im, Venkat R. Dasari, *Computational complexity reduction of deep neural networks*,
+  arXiv:2207.14620 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

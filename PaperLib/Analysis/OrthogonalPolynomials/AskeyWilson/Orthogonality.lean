@@ -41,6 +41,11 @@ with the open affine spectral Bernstein connection conjecture:
    `Polynomial.exists_askeyWilson_affineBernstein_orthogonal_eval_one`).
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -586,8 +591,8 @@ private lemma qPochhammer_q_ne_zero_of_Ioo {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
     TauCeti.qPochhammer (q : ℂ) (q : ℂ) k ≠ 0 := by
   have hpos : 0 < TauCeti.qPochhammer q q k :=
     TauCeti.qPochhammer_pos hq1 hq0.le hq1.le k
-  have hcast : ((TauCeti.qPochhammer q q k : ℝ) : ℂ) = TauCeti.qPochhammer (q : ℂ) (q : ℂ) k := by
-    simpa using TauCeti.map_qPochhammer Complex.ofRealHom q q k
+  have hcast : ((TauCeti.qPochhammer q q k : ℝ) : ℂ) = TauCeti.qPochhammer (q : ℂ) (q : ℂ) k :=
+    TauCeti.map_qPochhammer Complex.ofRealHom q q k
   rw [← hcast]
   exact Complex.ofReal_ne_zero.mpr hpos.ne'
 
@@ -1164,7 +1169,7 @@ theorem askeyWilsonNormSq_eq_mul_one {a b c d : ℂ} (ha0 : a ≠ 0) {q : ℝ}
             TauCeti.qPochhammer
               (a * b * c * d * (q : ℂ) ^ 2 * (q : ℂ) ^ ((m : ℤ) - 1)) (q : ℂ) m := by
       rw [show (((m + 1 : ℕ) : ℤ) - 1) = (m : ℤ) by push_cast; ring, zpow_natCast,
-        TauCeti.qPochhammer_succ_left]
+        TauCeti.qPochhammer_succ']
       congr 2
       rw [zpow_sub_one₀ hqn0, zpow_natCast]
       field_simp [hqn0]
@@ -1172,12 +1177,12 @@ theorem askeyWilsonNormSq_eq_mul_one {a b c d : ℂ} (ha0 : a ≠ 0) {q : ℝ}
         TauCeti.qPochhammer (a * b * c * d) (q : ℂ) (2 * (m + 1)) =
           (1 - a * b * c * d) * (1 - a * b * c * d * (q : ℂ)) *
             TauCeti.qPochhammer (a * b * c * d * (q : ℂ) ^ 2) (q : ℂ) (2 * m) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, TauCeti.qPochhammer_succ_left,
-        TauCeti.qPochhammer_succ_left, mul_assoc (a * b * c * d) (q : ℂ) (q : ℂ), ← sq,
+      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, TauCeti.qPochhammer_succ',
+        TauCeti.qPochhammer_succ', mul_assoc (a * b * c * d) (q : ℂ) (q : ℂ), ← sq,
         ← mul_assoc]
     have hp_s (w : ℂ) : TauCeti.qPochhammer w (q : ℂ) (m + 1) =
         (1 - w) * TauCeti.qPochhammer (w * (q : ℂ)) (q : ℂ) m :=
-      TauCeti.qPochhammer_succ_left w (q : ℂ) m
+      TauCeti.qPochhammer_succ' w (q : ℂ) m
     rw [hqq_s, habcd_u, habcd_d, hp_s (a * b), hp_s (a * c), hp_s (a * d),
       hp_s (b * c), hp_s (b * d), hp_s (c * d)]
     have hpoch_ne : ∀ {w : ℂ}, ‖w‖ < 1 → ∀ r : ℕ, TauCeti.qPochhammer w (q : ℂ) r ≠ 0 :=

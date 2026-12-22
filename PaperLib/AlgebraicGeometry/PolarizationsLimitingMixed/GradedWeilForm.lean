@@ -32,6 +32,11 @@ nondegeneracy on `M_•(N, w)` over fields.
   `LinearMap.BilinForm.separatingRight_gradedOppositePairing_monodromy`,
   `LinearMap.BilinForm.nondegenerate_gradedWeilForm_monodromy`: nondegeneracy on `Gr^W_{w + r}` and
   opposite graded pieces of `M_•(N, w)` over fields.
+
+## References
+
+* Mohammad Reza Rahmati, *On the mixed Hodge structure associated to hypersurface
+  singularities*, arXiv:1403.1553 (2014) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ theorem ofIsInternal_apply_of_mem_ne (hM : DirectSum.IsInternal M)
 theorem ofIsInternal_restrict (hM : DirectSum.IsInternal M)
     (B : ∀ i, LinearMap.BilinForm R (M i)) (i : ι) :
     (ofIsInternal hM B).restrict (M i) = B i :=
-  LinearMap.BilinForm.ext fun x y ↦ ofIsInternal_apply_of_mem_same hM B x.2 y.2
+  LinearMap.BilinForm.ext fun x y ↦ ofIsInternal_apply_of_mem_same hM B x.property y.property
 
 end InternalDirectSum
 
@@ -183,8 +188,8 @@ def gradedOppositePairing (Q : LinearMap.BilinForm R V) (W : ℤ → Submodule R
     (W k ⧸ (W (k - 1)).submoduleOf (W k)) →ₗ[R] (W l ⧸ (W (l - 1)).submoduleOf (W l)) →ₗ[R] R :=
   LinearMap.liftQ₂ ((W (k - 1)).submoduleOf (W k)) ((W (l - 1)).submoduleOf (W l))
     (Q.compl₁₂ (W k).subtype (W l).subtype)
-    (fun x hx ↦ LinearMap.ext fun y ↦ hOrth (k - 1) l (by omega) x.1 hx y.1 y.2)
-    (fun y hy ↦ LinearMap.ext fun x ↦ hOrth k (l - 1) (by omega) x.1 x.2 y.1 hy)
+    (fun x hx ↦ LinearMap.ext fun y ↦ hOrth (k - 1) l (by omega) x.val hx y.val y.property)
+    (fun y hy ↦ LinearMap.ext fun x ↦ hOrth k (l - 1) (by omega) x.val x.property y.val hy)
 
 /-- Evaluation of `gradedOppositePairing` on quotient classes `Submodule.Quotient.mk x` and
 `Submodule.Quotient.mk y`. -/
@@ -254,7 +259,8 @@ theorem gradedShiftPowMap_mk (N : Module.End R V) (W : ℤ → Submodule R V)
     (hN_W : ∀ m, (W m).map N ≤ W (m - 2)) {k l : ℤ} (r : ℕ) (hkl : l = k - 2 * (r : ℤ))
     (x : W k) :
     gradedShiftPowMap N W hN_W r hkl (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨(N ^ r) x, mem_filtration_pow_of_map_sub_two hN_W r hkl x.2⟩ := by rfl
+      Submodule.Quotient.mk
+        ⟨(N ^ r) x, mem_filtration_pow_of_map_sub_two hN_W r hkl x.property⟩ := by rfl
 
 section WeilForm
 
@@ -268,10 +274,10 @@ def gradedWeilForm (r : ℕ) :
     ((W (w + r - 1)).submoduleOf (W (w + r)))
     ((Q.compl₂ (N ^ r)).compl₁₂ (W (w + r)).subtype (W (w + r)).subtype)
     (fun x hx ↦ LinearMap.ext fun y ↦
-      hOrth (w + r - 1) (w - r) (by omega) x.1 hx ((N ^ r) y.1)
-        (mem_filtration_pow_of_map_sub_two hN_W r (by omega) y.2))
+      hOrth (w + r - 1) (w - r) (by omega) x.val hx ((N ^ r) y.val)
+        (mem_filtration_pow_of_map_sub_two hN_W r (by omega) y.property))
     (fun y hy ↦ LinearMap.ext fun x ↦
-      hOrth (w + r) (w - r - 1) (by omega) x.1 x.2 ((N ^ r) y.1)
+      hOrth (w + r) (w - r - 1) (by omega) x.val x.property ((N ^ r) y.val)
         (mem_filtration_pow_of_map_sub_two hN_W r (by omega) hy))
 
 /-- Evaluation of `gradedWeilForm` on quotient classes `Submodule.Quotient.mk x` and
@@ -307,7 +313,7 @@ theorem gradedWeilForm_symm_weight (hQ : ∀ x y, Q y x = (w.negOnePow : R) * Q 
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   simp only [gradedWeilForm_mk_mk]
-  rw [hQ ((N ^ r) x.1) y.1, hN.apply_pow_left r x.1 y.1, Int.negOnePow_add, Units.val_mul,
+  rw [hQ ((N ^ r) x.val) y.val, hN.apply_pow_left r x.val y.val, Int.negOnePow_add, Units.val_mul,
     Int.cast_mul, negOnePow_natCast_cast, mul_assoc]
 
 /-- **Power-shift identity for `gradedWeilForm`.** Pulling `Q_r` back along
@@ -322,7 +328,7 @@ theorem gradedWeilForm_pow_shift (hN : Q.IsInfinitesimalIsometry N) (r j : ℕ)
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   simp only [gradedShiftPowMap_mk, gradedWeilForm_mk_mk]
-  rw [end_pow_add_apply, hN.apply_pow_shift_right j (r + j) x.1 y.1]
+  rw [end_pow_add_apply, hN.apply_pow_shift_right j (r + j) x.val y.val]
   rw [show j + (r + j) = r + 2 * j by omega]
 
 include hN_W hOrth in
@@ -365,16 +371,16 @@ theorem gradedWeilForm_gradedShiftPowMap_eq_zero_of_ne (hN : Q.IsInfinitesimalIs
   rw [gradedShiftPowMap_mk, Submodule.Quotient.mk_eq_zero, Submodule.submoduleOf,
     Submodule.mem_comap, Submodule.coe_subtype] at hu hv
   simp only [gradedShiftPowMap_mk, gradedWeilForm_mk_mk]
-  have hx' : x.1 ∈ W (w + (r : ℤ) + 2 * (j : ℤ)) := by
+  have hx' : x.val ∈ W (w + (r : ℤ) + 2 * (j : ℤ)) := by
     have heq : w + ↑(r + 2 * j) = w + (r : ℤ) + 2 * (j : ℤ) := by push_cast; ring
-    exact heq ▸ x.2
-  have hu' : (N ^ (r + 2 * j + 1)) x.1 ∈ W (w - (r : ℤ) - 2 * (j : ℤ) - 3) := by
+    exact heq ▸ x.property
+  have hu' : (N ^ (r + 2 * j + 1)) x.val ∈ W (w - (r : ℤ) - 2 * (j : ℤ) - 3) := by
     have heq : w - (r : ℤ) - 2 * (j : ℤ) - 2 - 1 = w - (r : ℤ) - 2 * (j : ℤ) - 3 := by ring
     exact heq ▸ hu
-  have hy' : y.1 ∈ W (w + (r : ℤ) + 2 * (j' : ℤ)) := by
+  have hy' : y.val ∈ W (w + (r : ℤ) + 2 * (j' : ℤ)) := by
     have heq : w + ↑(r + 2 * j') = w + (r : ℤ) + 2 * (j' : ℤ) := by push_cast; ring
-    exact heq ▸ y.2
-  have hv' : (N ^ (r + 2 * j' + 1)) y.1 ∈ W (w - (r : ℤ) - 2 * (j' : ℤ) - 3) := by
+    exact heq ▸ y.property
+  have hv' : (N ^ (r + 2 * j' + 1)) y.val ∈ W (w - (r : ℤ) - 2 * (j' : ℤ) - 3) := by
     have heq : w - (r : ℤ) - 2 * (j' : ℤ) - 2 - 1 = w - (r : ℤ) - 2 * (j' : ℤ) - 3 := by ring
     exact heq ▸ hv
   exact Q.pow_pairing_eq_zero_of_ne N W hN_W hOrth hN hjj' hx' hu' hy' hv'
@@ -593,17 +599,17 @@ theorem nondegenerate_gradedWeilForm_symplecticProd :
         Submodule.coe_subtype, AddSubgroupClass.coe_sub]
       rw [show monodromyFiltrationProd (1 - (1 : ℕ) - 1) = ⊥ by simp [monodromyFiltrationProd],
         Submodule.mem_bot] at hu
-      change (nilpotentProd ^ 1) x₁.1 - (nilpotentProd ^ 1) x₂.1 = 0 at hu
+      change (nilpotentProd ^ 1) x₁.val - (nilpotentProd ^ 1) x₂.val = 0 at hu
       rw [pow_one, nilpotentProd_apply, nilpotentProd_apply] at hu
       rw [show monodromyFiltrationProd (1 + (1 : ℕ) - 1) =
         LinearMap.ker (LinearMap.fst ℚ ℚ ℚ) by simp [monodromyFiltrationProd], LinearMap.mem_ker]
       exact congrArg Prod.snd hu
     · obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-      have hy1 : y.1.1 = 0 := by simpa [monodromyFiltrationProd] using y.2
-      refine ⟨Submodule.Quotient.mk ⟨(y.1.2, 0), by simp [monodromyFiltrationProd]⟩, ?_⟩
+      have hy1 : y.val.1 = 0 := by simpa [monodromyFiltrationProd] using y.property
+      refine ⟨Submodule.Quotient.mk ⟨(y.val.2, 0), by simp [monodromyFiltrationProd]⟩, ?_⟩
       rw [gradedShiftPowMap_mk, Submodule.Quotient.eq, Submodule.submoduleOf,
         Submodule.mem_comap, Submodule.coe_subtype, AddSubgroupClass.coe_sub]
-      rw [show (nilpotentProd ^ 1) (y.1.2, 0) - y.1 = 0 by
+      rw [show (nilpotentProd ^ 1) (y.val.2, 0) - y.val = 0 by
         rw [pow_one, nilpotentProd_apply, sub_eq_zero]; exact Prod.ext hy1.symm rfl]
       exact zero_mem _
 

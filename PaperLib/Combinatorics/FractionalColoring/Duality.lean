@@ -220,7 +220,7 @@ private noncomputable def cliquePolytopeMatrix (G : SimpleGraph V) :
     Matrix (V ⊕ G.indepSets) V ℤ := by
   classical
   exact Matrix.of fun r u ↦
-    Sum.elim (fun v ↦ if u = v then -1 else 0) (fun S ↦ if u ∈ S.1 then 1 else 0) r
+    Sum.elim (fun v ↦ if u = v then -1 else 0) (fun S ↦ if u ∈ S.val then 1 else 0) r
 
 private def cliquePolytopeRhs (G : SimpleGraph V) : V ⊕ G.indepSets → ℤ :=
   Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)
@@ -233,7 +233,7 @@ private lemma cliquePolytopeMatrix_mulVec_inl (G : SimpleGraph V) (μ : V → �
 private lemma cliquePolytopeMatrix_mulVec_inr (G : SimpleGraph V) (μ : V → ℝ)
     (S : G.indepSets) :
     ((G.cliquePolytopeMatrix.map (Int.cast : ℤ → ℝ)) *ᵥ μ) (Sum.inr S) =
-      ∑ v ∈ S.1, μ v := by
+      ∑ v ∈ S.val, μ v := by
   classical
   simp [cliquePolytopeMatrix, Matrix.mulVec, dotProduct, Finset.sum_ite_mem]
 
@@ -255,7 +255,8 @@ private lemma exists_extreme_optimal_fractionalClique (G : SimpleGraph V) :
   let P : Set (V → ℝ) :=
     (G.cliquePolytopeMatrix.map (Int.cast : ℤ → ℝ)).halfspacePolyhedron
       (fun r ↦ (G.cliquePolytopeRhs r : ℝ))
-  have hP_rat : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt V) P :=
+  have hP_rat :
+      TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft V) P :=
     isRationalPolyhedron_int_halfspacePolyhedron G.cliquePolytopeMatrix G.cliquePolytopeRhs
   have hP_ne : P.Nonempty := ⟨0, (mem_cliquePolytope_iff G 0).mpr G.zero_isFractionalClique⟩
   have hP_bdd : Bornology.IsBounded P := by
@@ -278,7 +279,7 @@ private lemma exists_isFractionalColoring_totalWeight_le_of_max_clique (G : Simp
   classical
   let A : Matrix (V ⊕ Unit) G.indepSets ℝ :=
     Matrix.of fun r S ↦
-      Sum.elim (fun v ↦ if v ∈ S.1 then (-1 : ℝ) else 0) (fun _ ↦ 1) r
+      Sum.elim (fun v ↦ if v ∈ S.val then (-1 : ℝ) else 0) (fun _ ↦ 1) r
   let b : V ⊕ Unit → ℝ := Sum.elim (fun _ ↦ -1) (fun _ ↦ c)
   have hdual : ∀ y : V ⊕ Unit → ℝ, 0 ≤ y → 0 ≤ Aᵀ *ᵥ y → 0 ≤ b ⬝ᵥ y := by
     intro y hy0 hAy
@@ -319,7 +320,7 @@ private lemma exists_isFractionalColoring_totalWeight_le_of_max_clique (G : Simp
       exact hmul
   obtain ⟨x, hx0, hAx⟩ := (A.exists_nonneg_mulVec_le_iff b).mpr hdual
   let γ : Finset V → ℝ := fun S ↦ if hS : S ∈ G.indepSets then x ⟨S, hS⟩ else 0
-  have hγ_apply (S : G.indepSets) : γ S.1 = x S := dite_eq_left_of_eq_true (eq_true S.2)
+  have hγ_apply (S : G.indepSets) : γ S.val = x S := dite_eq_left_of_eq_true (eq_true S.property)
   have hγ_tot : G.totalWeight γ = ∑ S : G.indepSets, x S := by
     rw [totalWeight_def, ← Finset.sum_coe_sort G.indepSets]
     exact Finset.sum_congr rfl fun S _ ↦ hγ_apply S
@@ -328,8 +329,8 @@ private lemma exists_isFractionalColoring_totalWeight_le_of_max_clique (G : Simp
     simp only [A, b, Matrix.mulVec, dotProduct, Matrix.of_apply, Sum.elim_inl, ite_mul, neg_mul,
       one_mul, zero_mul] at hv
     rw [vertexWeight_eq_sum_indepSets_ite, ← Finset.sum_coe_sort G.indepSets]
-    have hsum : (∑ S : G.indepSets, if v ∈ S.1 then -x S else 0) =
-        -∑ S : G.indepSets, if v ∈ S.1 then γ S.1 else 0 := by
+    have hsum : (∑ S : G.indepSets, if v ∈ S.val then -x S else 0) =
+        -∑ S : G.indepSets, if v ∈ S.val then γ S.val else 0 := by
       rw [← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun S _ ↦ by split_ifs <;> simp [hγ_apply S]
     rw [hsum] at hv
@@ -448,14 +449,14 @@ theorem exists_indepSet_matrix_det_dvd_den [DecidableEq V] (G : SimpleGraph V) :
   let Iact : Set (V ⊕ G.indepSets) :=
     {r | ((G.cliquePolytopeMatrix.map (Int.cast : ℤ → ℝ)) *ᵥ μ) r =
       (G.cliquePolytopeRhs r : ℝ)}
-  let setOfRow : V ⊕ G.indepSets → Finset V := Sum.elim (fun v ↦ {v}) (fun S ↦ S.1)
+  let setOfRow : V ⊕ G.indepSets → Finset V := Sum.elim (fun v ↦ {v}) (fun S ↦ S.val)
   let rhsOfRow : V ⊕ G.indepSets → ℤ := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)
-  let rowVec : Iact → (V → ℝ) := fun r u ↦ if u ∈ setOfRow r.1 then 1 else 0
+  let rowVec : Iact → (V → ℝ) := fun r u ↦ if u ∈ setOfRow r.val then 1 else 0
   have hset_indep : ∀ r : V ⊕ G.indepSets, setOfRow r ∈ G.indepSets := fun r ↦ by
     cases r with
     | inl v => exact G.singleton_mem_indepSets v
-    | inr S => exact S.2
-  have hrow_eq : ∀ r : Iact, ∑ u ∈ setOfRow r.1, μ u = (rhsOfRow r.1 : ℝ) := by
+    | inr S => exact S.property
+  have hrow_eq : ∀ r : Iact, ∑ u ∈ setOfRow r.val, μ u = (rhsOfRow r.val : ℝ) := by
     rintro ⟨r, hr⟩
     dsimp only [Iact, Set.mem_ofPred_eq] at hr
     cases r with
@@ -484,11 +485,11 @@ theorem exists_indepSet_matrix_det_dvd_den [DecidableEq V] (G : SimpleGraph V) :
         simp [hv]
       | inr S =>
         rw [cliquePolytopeMatrix_mulVec_inr]
-        have hsum : rowVec ⟨Sum.inr S, hr⟩ ⬝ᵥ w = ∑ v ∈ S.1, w v := by
-          trans ∑ i : V, if i ∈ S.1 then w i else 0
+        have hsum : rowVec ⟨Sum.inr S, hr⟩ ⬝ᵥ w = ∑ v ∈ S.val, w v := by
+          trans ∑ i : V, if i ∈ S.val then w i else 0
           · refine Finset.sum_congr rfl fun i _ ↦ ?_
-            change (if i ∈ S.1 then (1 : ℝ) else 0) * w i = _
-            by_cases hi : i ∈ S.1 <;> simp [hi]
+            change (if i ∈ S.val then (1 : ℝ) else 0) * w i = _
+            by_cases hi : i ∈ S.val <;> simp [hi]
           · simp [Finset.sum_ite_mem]
         exact hsum.symm.trans hfr
     exact hf0 <| LinearMap.ext fun x ↦ by rw [← hdot x, hw0, dotProduct_zero]; rfl
@@ -503,14 +504,14 @@ theorem exists_indepSet_matrix_det_dvd_den [DecidableEq V] (G : SimpleGraph V) :
     have h2 : Module.finrank ℝ (V → ℝ) = Fintype.card V := Module.finrank_pi ℝ
     omega
   let e : V ≃ s := Fintype.equivOfCardEq hcard
-  choose idx hidx using fun j : V ↦ hs_sub (e j).2
-  let S : V → Finset V := fun j ↦ setOfRow (idx j).1
-  let c : V → ℤ := fun j ↦ rhsOfRow (idx j).1
+  choose idx hidx using fun j : V ↦ hs_sub (e j).property
+  let S : V → Finset V := fun j ↦ setOfRow (idx j).val
+  let c : V → ℤ := fun j ↦ rhsOfRow (idx j).val
   let B : Matrix V V ℤ := Matrix.of fun j i ↦ if i ∈ S j then 1 else 0
   let Bℝ : Matrix V V ℝ := B.map (Int.cast : ℤ → ℝ)
   have hBℝ_row : Bℝ.row = fun j ↦ (e j : V → ℝ) := by
     ext j i
-    have hji : Bℝ.row j i = if i ∈ setOfRow (idx j).1 then (1 : ℝ) else 0 := by
+    have hji : Bℝ.row j i = if i ∈ setOfRow (idx j).val then (1 : ℝ) else 0 := by
       simp [Bℝ, B, S, Matrix.row, apply_ite]
     rw [hji]
     simpa [rowVec] using congrFun (hidx j) i
@@ -554,7 +555,7 @@ theorem exists_indepSet_matrix_det_dvd_den [DecidableEq V] (G : SimpleGraph V) :
     simpa [Int.gcd] using q.reduced
   have hdvd_B : (G.fractionalChromaticNumberDen : ℤ) ∣ B.det :=
     hcop.dvd_of_dvd_mul_right ⟨k, by linarith⟩
-  refine ⟨S, fun j ↦ hset_indep (idx j).1, ?_⟩
+  refine ⟨S, fun j ↦ hset_indep (idx j).val, ?_⟩
   dsimp only
   have hAt : (Matrix.of fun i j ↦ if i ∈ S j then (1 : ℤ) else 0) = Bᵀ := rfl
   rw [hAt, Matrix.det_transpose]
@@ -628,11 +629,11 @@ private lemma isFractionalClique_extend_zero {G : SimpleGraph V} {s : Set V}
   classical
   let μ' : V → ℝ := fun v ↦ if hv : v ∈ s then μ ⟨v, hv⟩ else 0
   have hsum_set (S : Finset V) :
-      ∑ v ∈ S, μ' v = ∑ x ∈ Finset.univ.filter (fun x : s ↦ x.1 ∈ S), μ x := by
+      ∑ v ∈ S, μ' v = ∑ x ∈ Finset.univ.filter (fun x : s ↦ x.val ∈ S), μ x := by
     have hsub : ∑ v ∈ S, μ' v = ∑ v ∈ S.filter (· ∈ s), μ' v := by
       rw [Finset.sum_filter]
       exact Finset.sum_congr rfl fun v _ ↦ by dsimp [μ']; split_ifs <;> rfl
-    have hmap : (Finset.univ.filter fun x : s ↦ x.1 ∈ S).map
+    have hmap : (Finset.univ.filter fun x : s ↦ x.val ∈ S).map
         ⟨Subtype.val, Subtype.val_injective⟩ = S.filter (· ∈ s) := by
       ext v
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -640,13 +641,13 @@ private lemma isFractionalClique_extend_zero {G : SimpleGraph V} {s : Set V}
       exact ⟨fun ⟨w, hw, hwS, hwv⟩ ↦ hwv ▸ ⟨hwS, hw⟩,
         fun ⟨hvS, hvs⟩ ↦ ⟨v, hvs, hvS, rfl⟩⟩
     rw [hsub, ← hmap, Finset.sum_map]
-    exact Finset.sum_congr rfl fun x _ ↦ by simp [μ', x.2]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [μ', x.property]
   refine ⟨⟨fun v ↦ by
     dsimp [μ']; split_ifs with hv
     · exact hμ.nonneg ⟨v, hv⟩
     · exact le_rfl,
     fun S hS ↦ ?_⟩, by simpa using hsum_set Finset.univ⟩
-  let T : Finset s := Finset.univ.filter fun x : s ↦ x.1 ∈ S
+  let T : Finset s := Finset.univ.filter fun x : s ↦ x.val ∈ S
   have hT : T ∈ (G.induce s).indepSets := by
     rw [mem_indepSets_iff] at hS ⊢
     intro x hx y hy hxy hadj
@@ -734,15 +735,16 @@ theorem exists_isFractionallyVertexCritical_induce (G : SimpleGraph V) :
         (G.induce (s : Set V)).fractionalChromaticNumber :=
     fractionalChromaticNumber_induce_le _ _
   refine lt_of_le_of_ne hle fun heq ↦ ?_
-  let s' : Finset V := s.erase v.1
+  let s' : Finset V := s.erase v.val
   have hiso : (G.induce (s : Set V)).induce {u : (s : Set V) | u ≠ v} ≃g
       G.induce (s' : Set V) :=
     { toEquiv :=
-        { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr <|
-            Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr x.2, Finset.mem_coe.mp x.1.2⟩⟩
-          invFun := fun x ↦ ⟨⟨x.1, Finset.mem_coe.mpr (Finset.mem_of_mem_erase
-            (Finset.mem_coe.mp x.2))⟩, fun h ↦
-            (Finset.ne_of_mem_erase (Finset.mem_coe.mp x.2)) (congrArg Subtype.val h)⟩
+        { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr <|
+            Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr x.property, Finset.mem_coe.mp
+                x.val.property⟩⟩
+          invFun := fun x ↦ ⟨⟨x.val, Finset.mem_coe.mpr (Finset.mem_of_mem_erase
+            (Finset.mem_coe.mp x.property))⟩, fun h ↦
+            (Finset.ne_of_mem_erase (Finset.mem_coe.mp x.property)) (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
@@ -751,7 +753,7 @@ theorem exists_isFractionallyVertexCritical_induce (G : SimpleGraph V) :
     rw [← hiso.fractionalChromaticNumber_eq, heq, hs_eq]
   have hcard_le : s.card ≤ s'.card :=
     hs_min s' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs'_eq⟩)
-  have hcard_lt : s'.card < s.card := Finset.card_erase_lt_of_mem (Finset.mem_coe.mp v.2)
+  have hcard_lt : s'.card < s.card := Finset.card_erase_lt_of_mem (Finset.mem_coe.mp v.property)
   omega
 
 /-- If every optimal fractional clique of `G` is strictly positive on every vertex, then `G` is
@@ -783,16 +785,16 @@ theorem IsFractionallyVertexCritical.not_neighborFinset_subset {G : SimpleGraph 
   obtain ⟨μ, hμ, hμ_sum⟩ := G.exists_isFractionalClique_eq_fractionalChromaticNumber
   let s : Set V := {w : V | w ≠ u}
   let v' : s := ⟨v, huv.symm⟩
-  let μ' : s → ℝ := fun w ↦ if w = v' then μ v + μ u else μ w.1
+  let μ' : s → ℝ := fun w ↦ if w = v' then μ v + μ u else μ w.val
   have hμ'_fc : (G.induce s).IsFractionalClique μ' := by
     refine ⟨fun w ↦ by
       dsimp [μ']; split_ifs
       · exact add_nonneg (hμ.nonneg v) (hμ.nonneg u)
-      · exact hμ.nonneg w.1, fun T hT ↦ ?_⟩
+      · exact hμ.nonneg w.val, fun T hT ↦ ?_⟩
     let S : Finset V := T.map ⟨Subtype.val, Subtype.val_injective⟩
     have hu_notMem : u ∉ S := by
       simp only [S, Finset.mem_map, Function.Embedding.coeFn_mk]
-      rintro ⟨w, _, hwu⟩; exact w.2 hwu
+      rintro ⟨w, _, hwu⟩; exact w.property hwu
     have hS_indep : S ∈ G.indepSets := by
       rw [mem_indepSets_iff] at hT ⊢
       intro x hx y hy hxy hadj
@@ -821,7 +823,7 @@ theorem IsFractionallyVertexCritical.not_neighborFinset_subset {G : SimpleGraph 
       have hsum_T : ∑ w ∈ T, μ' w = ∑ x ∈ insert u S, μ x := by
         rw [Finset.sum_insert hu_notMem, Finset.sum_map, ← Finset.add_sum_erase _ _ hvT,
           ← Finset.add_sum_erase _ _ hvT]
-        have herase : ∑ w ∈ T.erase v', μ' w = ∑ w ∈ T.erase v', μ w.1 :=
+        have herase : ∑ w ∈ T.erase v', μ' w = ∑ w ∈ T.erase v', μ w.val :=
           Finset.sum_congr rfl fun w hw ↦ by simp [μ', (Finset.mem_erase.mp hw).1]
         rw [herase]
         simp only [μ', ↓reduceIte, Function.Embedding.coeFn_mk, v']
@@ -840,12 +842,12 @@ theorem IsFractionallyVertexCritical.not_neighborFinset_subset {G : SimpleGraph 
       simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk,
         Subtype.exists, Finset.mem_erase, and_true, s, Set.mem_ofPred_eq]
       exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ hw, fun hxu ↦ ⟨x, hxu, rfl⟩⟩
-    have htot_V : ∑ x : V, μ x = μ u + ∑ w : s, μ w.1 := by
+    have htot_V : ∑ x : V, μ x = μ u + ∑ w : s, μ w.val := by
       rw [← Finset.add_sum_erase Finset.univ μ (Finset.mem_univ u), ← hmap, Finset.sum_map]
       rfl
     rw [htot_V, ← Finset.add_sum_erase Finset.univ μ' (Finset.mem_univ v'),
-      ← Finset.add_sum_erase Finset.univ (fun w : s ↦ μ w.1) (Finset.mem_univ v')]
-    have herase : ∑ w ∈ Finset.univ.erase v', μ' w = ∑ w ∈ Finset.univ.erase v', μ w.1 :=
+      ← Finset.add_sum_erase Finset.univ (fun w : s ↦ μ w.val) (Finset.mem_univ v')]
+    have herase : ∑ w ∈ Finset.univ.erase v', μ' w = ∑ w ∈ Finset.univ.erase v', μ w.val :=
       Finset.sum_congr rfl fun w hw ↦ by simp [μ', (Finset.mem_erase.mp hw).1]
     rw [herase]
     simp only [μ', ↓reduceIte, v']
@@ -955,9 +957,9 @@ theorem isFractionallyVertexCritical_cycleGraph_five :
   have hproper : ∀ (v₀ u w : Fin 5), u ≠ v₀ → w ≠ v₀ → (cycleGraph 5).Adj u w →
       ((u - v₀).val % 2 = 0) ≠ ((w - v₀).val % 2 = 0) := by decide
   let c : ((cycleGraph 5).induce {u : Fin 5 | u ≠ v}).Coloring (Fin 2) :=
-    Coloring.mk (fun u ↦ if (u.1 - v).val % 2 = 0 then 0 else 1) fun {u w} hadj hEq ↦ by
-      have hne := hproper v u.1 w.1 u.2 w.2 hadj
-      by_cases hu : (u.1 - v).val % 2 = 0 <;> by_cases hw : (w.1 - v).val % 2 = 0 <;>
+    Coloring.mk (fun u ↦ if (u.val - v).val % 2 = 0 then 0 else 1) fun {u w} hadj hEq ↦ by
+      have hne := hproper v u.val w.val u.property w.property hadj
+      by_cases hu : (u.val - v).val % 2 = 0 <;> by_cases hw : (w.val - v).val % 2 = 0 <;>
         simp [hu, hw] at hEq hne
   have hle : ((cycleGraph 5).induce {u : Fin 5 | u ≠ v}).fractionalChromaticNumber ≤ 2 := by
     simpa using c.fractionalChromaticNumber_le

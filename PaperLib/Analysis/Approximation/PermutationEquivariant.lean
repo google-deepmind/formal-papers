@@ -62,6 +62,12 @@ permutation-equivariant sequence architectures on token spaces `ι → α` and r
   `Function.positionalScaleFinTwo_separates_const_one`, `Function.exists_isPermInvariant_fin2`,
   `Function.exists_not_isPermInvariant_fin2`, `Function.exists_isPairPermEquivariant_fin2`,
   `Function.exists_not_isPairPermEquivariant_fin2`.
+
+## References
+
+* Qian Zhang, Shanqing Liu, Jerome Darbon, George Karniadakis, *A Transformer-based Approach for
+  Real-time Multi-agent Path Planning with Varying Initial/Final Conditions*, arXiv:2610.30388
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -730,7 +736,7 @@ theorem contDiff_attentionWeight [Nonempty ι] (WQ WK : d → dk → ℝ) (scale
   simp_rw [attentionWeight_def, Finset.softmax_apply]
   refine (contDiff_attentionScore WQ WK scale i j).exp.div
     (ContDiff.sum fun j' _ ↦ (contDiff_attentionScore WQ WK scale i j').exp) fun _ ↦ ?_
-  exact (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+  exact (Finset.sum_exp_pos Finset.univ Finset.univ_nonempty _).ne'
 
 /-- On a nonempty finite token set `ι` and finite feature spaces `d, dk, dv`, scaled dot-product
 self-attention is globally `ContDiff ℝ ⊤`. -/

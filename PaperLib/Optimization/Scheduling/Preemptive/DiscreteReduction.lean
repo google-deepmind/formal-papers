@@ -39,6 +39,11 @@ intersect, under standard Lean axioms:
   `PreemptiveScheduling.noInternalIdle_iff`.
 - `PreemptiveScheduling.exists_unitList_no_areIntersecting_le`.
 - `PreemptiveScheduling.dvd_sub_of_no_areIntersecting_equal_proc`.
+
+## References
+
+* Artem Fomin, Boris Goldengorin, *An efficient model for the preemptive single machine
+  scheduling of equal-length jobs*, arXiv:2012.08152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ private lemma swapList_countP (u : List (Option J)) (a b : ℕ) (ha : a < u.leng
     · have htb : t.val = b := congrArg Fin.val h2
       simp only [htb]
       exact swapList_getElem_right u ha hb
-    · exact swapList_getElem_other u ha hb (by rw [← swapList_length u a b ha hb]; exact t.2)
+    · exact swapList_getElem_other u ha hb (by rw [← swapList_length u a b ha hb]; exact t.isLt)
         (fun h ↦ h1 (Fin.ext h)) (fun h ↦ h2 (Fin.ext h))
   refine Finset.card_bij (fun t _ ↦ e t) (fun t ht ↦ ?_) (fun t₁ _ t₂ _ h ↦ e.injective h)
     (fun t' ht' ↦ ?_)
@@ -866,8 +871,8 @@ theorem dvd_sub_of_no_areIntersecting_equal_proc [DecidableEq J] {T p : ℕ}
     have hfl : ⌊(t.val : ℝ) + 1 / 2⌋ = (t.val : ℤ) := by
       rw [Int.floor_eq_iff]; constructor <;> norm_num
     have htoNat : ⌊(t.val : ℝ) + 1 / 2⌋.toNat = t.val := by rw [hfl]; simp
-    have hlt' : t.val < (ofNoIdleMap f).length := by rw [ofNoIdleMap_length]; exact t.2
-    rw [htoNat, List.getElem?_eq_getElem hlt', ofNoIdleMap_getElem f t.2, Option.join_some]
+    have hlt' : t.val < (ofNoIdleMap f).length := by rw [ofNoIdleMap_length]; exact t.isLt
+    rw [htoNat, List.getElem?_eq_getElem hlt', ofNoIdleMap_getElem f t.isLt, Option.join_some]
   let I : Finset (Fin T) := Finset.Ioo t₁ t₂
   have hI_card : I.card = t₂.val - t₁.val - 1 := by
     have himg : I.image Fin.val = Finset.Ioo t₁.val t₂.val := by
@@ -875,7 +880,7 @@ theorem dvd_sub_of_no_areIntersecting_equal_proc [DecidableEq J] {T p : ℕ}
       constructor
       · rintro ⟨t, ⟨h1t, ht2⟩, rfl⟩; exact ⟨h1t, ht2⟩
       · rintro ⟨h1x, hx2⟩
-        exact ⟨⟨x, hx2.trans t₂.2⟩, ⟨h1x, hx2⟩, rfl⟩
+        exact ⟨⟨x, hx2.trans t₂.isLt⟩, ⟨h1x, hx2⟩, rfl⟩
     rw [← Finset.card_image_of_injective I Fin.val_injective, himg, Nat.card_Ioo]
   have hfiber : I.card = ∑ i ∈ I.image f, (I.filter fun t ↦ f t = i).card :=
     Finset.card_eq_sum_card_fiberwise fun _ _ ↦ Finset.mem_image_of_mem f ‹_›

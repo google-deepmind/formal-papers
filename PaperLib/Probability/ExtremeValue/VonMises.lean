@@ -723,76 +723,26 @@ theorem inMaxDomainOfAttraction_gumbelMeasure_of_vonMises {μ : Measure ℝ} [Is
 
 /-! ### 4. Gaussian Mills' Ratio and Gumbel Attraction of Gaussian, Exponential, and Weibull Laws -/
 
-private theorem tendsto_gaussianPDFReal_zero_one_atTop : Tendsto (gaussianPDFReal 0 1) atTop (𝓝 0)
-    := by
-  have h1 : Tendsto (fun t : ℝ ↦ t⁻¹ * (t * gaussianPDFReal 0 1 t)) atTop (𝓝 (0 * 0)) :=
-    tendsto_inv_atTop_zero.mul
-      (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atTop_le_cocompact)
-  rw [mul_zero] at h1
-  exact h1.congr' ((eventually_gt_atTop (0 : ℝ)).mono fun _ ht ↦ inv_mul_cancel_left₀ ht.ne' _)
-
-private theorem nonneg_of_antitone_tendsto_zero {g : ℝ → ℝ} {t : ℝ} (ht : 0 < t) {g' : ℝ → ℝ}
-    (hg_deriv : ∀ {u : ℝ}, 0 < u → HasDerivAt g (g' u) u) (hg_nonpos : ∀ {u : ℝ}, 0 < u → g' u ≤ 0)
-    (hg_lim : Tendsto g atTop (𝓝 0)) : 0 ≤ g t :=
-  le_of_tendsto hg_lim <| (eventually_ge_atTop t).mono fun _ hu ↦
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici t)
-      (fun _ hv ↦ (hg_deriv (ht.trans_le hv)).continuousAt.continuousWithinAt)
-      (fun _ hv ↦ (hg_deriv (ht.trans (by rwa [interior_Ici] at hv))).hasDerivWithinAt)
-      (fun _ hv ↦ hg_nonpos (ht.trans (by rwa [interior_Ici] at hv))) self_mem_Ici hu hu
-
 /-- Upper Gaussian Mills' ratio bound: for every `0 < t`, `1 - cdf (gaussianReal 0 1) t ≤ t⁻¹ *
 gaussianPDFReal 0 1 t`. -/
 theorem one_sub_cdf_gaussianReal_zero_one_le_inv_mul {t : ℝ} (ht : 0 < t) : 1 - cdf (gaussianReal 0
     1) t ≤ t⁻¹ * gaussianPDFReal 0 1 t := by
-  let g : ℝ → ℝ := fun u ↦ u⁻¹ * gaussianPDFReal 0 1 u - (1 - cdf (gaussianReal 0 1) u)
-  have hg_deriv {u : ℝ} (hu : 0 < u) : HasDerivAt g (-(u ^ 2)⁻¹ * gaussianPDFReal 0 1 u) u := by
-    have hd_pdf := hasDerivAt_gaussianPDFReal 0 1 u
-    simp only [sub_zero, NNReal.coe_one, div_one] at hd_pdf
-    have hd_cdf : HasDerivAt (fun s ↦ 1 - cdf (gaussianReal 0 1) s) (-gaussianPDFReal 0 1 u) u := by
-      simpa using (hasDerivAt_cdf_gaussianReal 0 one_ne_zero u).const_sub 1
-    refine (((hasDerivAt_inv hu.ne').mul hd_pdf).sub hd_cdf).congr_deriv ?_
-    field_simp [hu.ne']; ring
-  have hg_lim : Tendsto g atTop (𝓝 0) := by
-    have hsurv0 : Tendsto (fun u ↦ 1 - cdf (gaussianReal 0 1) u) atTop (𝓝 0) :=
-      (tendsto_survivalFun_atTop (gaussianReal 0 1)).congr fun u ↦
-        survivalFun_def (gaussianReal 0 1) u
-    simpa using (tendsto_inv_atTop_zero.mul tendsto_gaussianPDFReal_zero_one_atTop).sub hsurv0
-  have hge0 := nonneg_of_antitone_tendsto_zero ht hg_deriv
-    (fun {u} _ ↦ mul_nonpos_of_nonpos_of_nonneg
-      (neg_nonpos.mpr (inv_nonneg.mpr (sq_nonneg u))) (gaussianPDFReal_nonneg 0 1 u)) hg_lim
-  dsimp only [g] at hge0; linarith
+  simpa only [div_eq_inv_mul] using (one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div ht).le
 
 /-- Lower Gaussian Mills' ratio bound: for every `0 < t`, `(t⁻¹ - (t ^ 3)⁻¹) * gaussianPDFReal 0 1 t
 ≤ 1 - cdf (gaussianReal 0 1) t`. -/
 theorem sub_inv_cube_mul_gaussianPDFReal_le_one_sub_cdf {t : ℝ} (ht : 0 < t) : (t⁻¹ - (t ^ 3)⁻¹) *
     gaussianPDFReal 0 1 t ≤ 1 - cdf (gaussianReal 0 1) t := by
-  let g : ℝ → ℝ := fun u ↦
-    (1 - cdf (gaussianReal 0 1) u) - (u⁻¹ - (u ^ 3)⁻¹) * gaussianPDFReal 0 1 u
-  have hg_deriv {u : ℝ} (hu : 0 < u) : HasDerivAt g (-3 * (u ^ 4)⁻¹ * gaussianPDFReal 0 1 u) u := by
-    have hd_pow3 : HasDerivAt (fun s : ℝ ↦ s ^ 3) ((3 : ℝ) * u ^ (3 - 1)) u := hasDerivAt_pow 3 u
-    have hd_inv3 := hd_pow3.inv (pow_ne_zero 3 hu.ne')
-    have hd_pdf := hasDerivAt_gaussianPDFReal 0 1 u
-    simp only [sub_zero, NNReal.coe_one, div_one] at hd_pdf
-    have hd_cdf : HasDerivAt (fun s ↦ 1 - cdf (gaussianReal 0 1) s) (-gaussianPDFReal 0 1 u) u := by
-      simpa using (hasDerivAt_cdf_gaussianReal 0 one_ne_zero u).const_sub 1
-    refine (hd_cdf.sub (((hasDerivAt_inv hu.ne').sub hd_inv3).mul hd_pdf)).congr_deriv ?_
-    change -gaussianPDFReal 0 1 u -
-      ((-(u ^ 2)⁻¹ - -((3 : ℝ) * u ^ (3 - 1)) / (u ^ 3) ^ 2) * gaussianPDFReal 0 1 u +
-        (u⁻¹ - (u ^ 3)⁻¹) * (-u * gaussianPDFReal 0 1 u)) = _
-    field_simp [hu.ne']; ring
-  have hg_lim : Tendsto g atTop (𝓝 0) := by
-    have hsurv0 : Tendsto (fun u ↦ 1 - cdf (gaussianReal 0 1) u) atTop (𝓝 0) :=
-      (tendsto_survivalFun_atTop (gaussianReal 0 1)).congr fun u ↦
-        survivalFun_def (gaussianReal 0 1) u
-    have hinv3 : Tendsto (fun u : ℝ ↦ (u ^ 3)⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp (tendsto_pow_atTop (by norm_num : 3 ≠ 0))
-    simpa using hsurv0.sub ((tendsto_inv_atTop_zero.sub hinv3).mul
-      tendsto_gaussianPDFReal_zero_one_atTop)
-  have hge0 := nonneg_of_antitone_tendsto_zero ht hg_deriv
-    (fun {u} _ ↦ mul_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonpos_of_nonneg (by norm_num) (inv_nonneg.mpr (by positivity)))
-      (gaussianPDFReal_nonneg 0 1 u)) hg_lim
-  dsimp only [g] at hge0; linarith
+  have h1 : t⁻¹ - (t ^ 3)⁻¹ ≤ t / (1 + t ^ 2) := by
+    rw [le_div_iff₀ (by positivity)]
+    have hpow : 0 < (t ^ 3)⁻¹ := by positivity
+    nlinarith [show (t⁻¹ - (t ^ 3)⁻¹) * (1 + t ^ 2) = t - (t ^ 3)⁻¹ by field_simp [ht.ne']; ring]
+  calc (t⁻¹ - (t ^ 3)⁻¹) * gaussianPDFReal 0 1 t
+      ≤ (t / (1 + t ^ 2)) * gaussianPDFReal 0 1 t :=
+        mul_le_mul_of_nonneg_right h1 (gaussianPDFReal_nonneg 0 1 t)
+    _ = (t * gaussianPDFReal 0 1 t) / (1 + t ^ 2) := by ring
+    _ ≤ 1 - cdf (gaussianReal 0 1) t :=
+        (div_le_iff₀' (by positivity)).mpr (mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf t)
 
 /-- Asymptotic Gaussian Mills' ratio: `t * (1 - cdf (gaussianReal 0 1) t) / gaussianPDFReal 0 1 t →
 1` as `t → +∞`. -/

@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 
 /-!
@@ -322,7 +323,8 @@ theorem coe_tangentialHessian_apply (h : E → ℝ) (u : E) (v : (ℝ ∙ u)ᗮ)
 theorem inner_tangentialHessian_eq (h : E → ℝ) (u : E) (v w : (ℝ ∙ u)ᗮ) :
     ⟪tangentialHessian h u v, w⟫ = ⟪fderiv ℝ (gradient h) u (v : E), (w : E)⟫ := by
   change ⟪(ℝ ∙ u)ᗮ.starProjection (fderiv ℝ (gradient h) u v), (w : E)⟫ = _
-  rw [Submodule.inner_starProjection_left_eq_right, (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr w.2]
+  rw [Submodule.inner_starProjection_left_eq_right,
+    (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr w.property]
 
 /-- Euler's first identity: for a `C²` positively 1-homogeneous function `h` on `E \ {0}`,
 `⟪gradient h x, x⟫ = h x`. -/
@@ -422,8 +424,8 @@ theorem tangentialHessian_isSymmetric {h : E → ℝ} (hh_diff : ContDiffOn ℝ 
 theorem tangentialHessian_norm_eq_id {u : E} (hu : ‖u‖ = 1) :
     tangentialHessian (fun x : E ↦ ‖x‖) u = LinearMap.id := by
   ext v; rw [coe_tangentialHessian_apply, fderiv_gradient_norm_tangential hu
-    (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2),
-    (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr v.2]; rfl
+    (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property),
+    (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr v.property]; rfl
 
 private lemma fderiv_gradient_add_of_contDiffOn {h₁ h₂ : E → ℝ}
     (h₁_diff : ContDiffOn ℝ 2 h₁ ({0}ᶜ : Set E)) (h₂_diff : ContDiffOn ℝ 2 h₂ ({0}ᶜ : Set E))
@@ -611,7 +613,8 @@ theorem subadd_of_tangentialHessian_nonneg [FiniteDimensional ℝ E]
     rw [finrank_span_singleton hu_ne] at hsum; omega
   have : Nontrivial (ℝ ∙ (u : E))ᗮ := Module.nontrivial_of_finrank_pos hrank
   obtain ⟨w, hw⟩ := exists_ne (0 : (ℝ ∙ (u : E))ᗮ)
-  have huw : ⟪(u : E), (w : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2
+  have huw : ⟪(u : E), (w : E)⟫ = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property
   have hstep (ε : ℝ) (hε : 0 < ε) : h (ε • (w : E)) ≤ h (u : E) + h (-(u : E) + ε • (w : E)) := by
     have hseg : ∀ t ∈ Icc (0 : ℝ) 1, (1 - t) • (u : E) + t • (-(u : E) + ε • (w : E)) ≠ 0 := by
       intro t _ hzero
@@ -776,7 +779,7 @@ private lemma inner_fderiv_gradient_const_mul_norm {r : ℝ} {u : Metric.sphere 
     ⟪fderiv ℝ (gradient (fun x : E ↦ r * ‖x‖)) (u : E) (v : E), (v : E)⟫ = r * ‖(v : E)‖ ^ 2 := by
   rw [fderiv_gradient_const_mul_of_contDiffOn contDiffOn_norm_two r (sphere_val_ne_zero u),
     smul_apply, fderiv_gradient_norm_tangential (norm_eq_of_mem_sphere u)
-      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2),
+      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property),
     real_inner_smul_left, real_inner_self_eq_norm_sq]
 
 /-- Every closed ball of strictly positive radius in a finite-dimensional real inner product space
@@ -871,13 +874,13 @@ theorem exists_pos_isC2Plus_norm_add_smul [FiniteDimensional ℝ E] {F : E → �
     rw [fderiv_gradient_add_of_contDiffOn contDiffOn_norm_two htF_diff (sphere_val_ne_zero u),
       fderiv_gradient_const_mul_of_contDiffOn hF_diff t (sphere_val_ne_zero u), add_apply,
       smul_apply, fderiv_gradient_norm_tangential (norm_eq_of_mem_sphere u)
-        (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2),
+        (Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property),
       inner_add_left, real_inner_self_eq_norm_sq, real_inner_smul_left]
     have hF_op : |⟪fderiv ℝ (gradient F) (u : E) (v : E), (v : E)⟫| ≤ M₂ * ‖(v : E)‖ ^ 2 := by
       have h1 := (abs_real_inner_le_norm (fderiv ℝ (gradient F) (u : E) (v : E)) (v : E)).trans
         (mul_le_mul_of_nonneg_right ((fderiv ℝ (gradient F) (u : E)).le_opNorm _) (norm_nonneg _))
       have h2 : ‖fderiv ℝ (gradient F) (u : E)‖ * ‖(v : E)‖ ^ 2 ≤ M₂ * ‖(v : E)‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right ((hC₂ u.1 u.2).trans (le_max_left C₂ 0)) (sq_nonneg _)
+        mul_le_mul_of_nonneg_right ((hC₂ u.val u.property).trans (le_max_left C₂ 0)) (sq_nonneg _)
       nlinarith
     have hprod : |t * ⟪fderiv ℝ (gradient F) (u : E) (v : E), (v : E)⟫| ≤
         (|t| * M₂) * ‖(v : E)‖ ^ 2 := by rw [abs_mul]; nlinarith [abs_nonneg t]
@@ -889,8 +892,9 @@ theorem exists_pos_isC2Plus_norm_add_smul [FiniteDimensional ℝ E] {F : E → �
         exact mul_le_mul_of_nonneg_left ((Real.norm_eq_abs _ ▸ hC₁ w hw).trans (le_max_left C₁ 0))
           (abs_nonneg t)
       dsimp only [h]; rw [mem_sphere_zero_iff_norm.mp hw]; linarith [(abs_le.mp htF).1]
-    exact add_nonneg (hpos_dir u.1 u.2)
-      (hpos_dir (-u.1) (by rw [mem_sphere_zero_iff_norm, norm_neg]; exact norm_eq_of_mem_sphere u))
+    exact add_nonneg (hpos_dir u.val u.property)
+      (hpos_dir (-u.val)
+        (by rw [mem_sphere_zero_iff_norm, norm_neg]; exact norm_eq_of_mem_sphere u))
   have hh_sub := subadd_of_tangentialHessian_nonneg_of_width_nonneg hh_diff hh_hom
     (fun u v ↦ le_trans (mul_nonneg (by linarith) (sq_nonneg _)) (hhess_lb u v)) hwidth
   refine ⟨ofInnerSupportFun h hh_hom hh_sub, ?_, innerSupportFun_ofInnerSupportFun h hh_hom hh_sub⟩

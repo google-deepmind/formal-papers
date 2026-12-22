@@ -774,7 +774,7 @@ theorem IsASingularityProfile.of_le {d₁ d₂ : ℕ →₀ ℕ} (hle : d₁ ≤
 /-- A singleton `Finsupp.single k c` is an $A_k$-singularity profile iff $k \ne 0$ or $c = 0$. -/
 theorem isASingularityProfile_single_iff (k c : ℕ) :
     IsASingularityProfile (Finsupp.single k c) ↔ k ≠ 0 ∨ c = 0 := by
-  rw [isASingularityProfile_iff, Finsupp.single_apply]; by_cases hk : k = 0 <;> simp [hk]
+  rw [isASingularityProfile_iff, Finsupp.single_apply]; by_cases hk : k = 0 <;> simp [hk, eq_comm]
 
 /-- Every index in the support of an $A_k$-singularity profile satisfies $k \ge 1$. -/
 theorem IsASingularityProfile.pos_of_mem_support {d : ℕ →₀ ℕ} (hd : IsASingularityProfile d)

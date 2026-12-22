@@ -38,6 +38,11 @@ their polynomial nullspaces `aNullPolySpace A`.
   `PaperLib.OperatorBV.IsCEllipticSymbol.eq_zero_of_ae_eq_zero_isLipschitzHypersurface`.
 * `PaperLib.OperatorBV.hasAnalyticNullspace_fullGradSymbol`,
   `PaperLib.OperatorBV.hasAnalyticNullspace_symmGradSymbol`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

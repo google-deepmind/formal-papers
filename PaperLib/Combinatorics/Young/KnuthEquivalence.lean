@@ -1,14 +1,16 @@
 module
 
 public import Mathlib.Algebra.PresentedMonoid.Basic
-public import TauCeti.Combinatorics.Young.RobinsonSchensted
+public import PaperLib.Combinatorics.Plactic.Knuth
 
 /-!
 # Knuth Equivalence and Invariance of Schensted Row Insertion
 
 This module defines the elementary Knuth relations (`FreeMonoid.KnuthRel`) and the Knuth congruence
-(`FreeMonoid.knuthCon`) on `FreeMonoid α` over an arbitrary linearly ordered alphabet `α`, and
-proves Knuth invariance of Schensted row insertion (`TauCeti.rowInsert`).
+(`FreeMonoid.knuthCon`) on `FreeMonoid α` over an arbitrary linearly ordered alphabet `α`,
+identifies `FreeMonoid.knuthCon` with the canonical `Plactic.KnuthEquiv` from
+`PaperLib.Combinatorics.Plactic.Knuth`, and deduces Knuth invariance of Schensted row insertion
+(`TauCeti.rowInsert`).
 
 ## Main declarations
 
@@ -16,8 +18,9 @@ proves Knuth invariance of Schensted row insertion (`TauCeti.rowInsert`).
   `FreeMonoid.knuthCon_def`: the elementary Knuth relations `x * z * y ~ z * x * y` (`x ≤ y < z`)
   and `y * x * z ~ y * z * x` (`x < y ≤ z`) on `FreeMonoid α`, and the congruence
   `FreeMonoid.knuthCon α` they generate.
-* `FreeMonoid.KnuthRel.to_knuthCon`, `FreeMonoid.KnuthRel.toList_perm_of_knuthCon`: congruence
-  embedding and letter conservation for Knuth-equivalent words.
+* `FreeMonoid.KnuthRel.to_knuthCon`, `FreeMonoid.KnuthRel.knuthCon_iff_knuthEquiv`,
+  `FreeMonoid.KnuthRel.toList_perm_of_knuthCon`: congruence embedding, bridge to
+  `Plactic.KnuthEquiv`, and letter conservation for Knuth-equivalent words.
 * `FreeMonoid.KnuthRel.rowInsert_knuth_xzy`, `FreeMonoid.KnuthRel.rowInsert_knuth_yxz`:
   simultaneous three-letter Knuth invariance of `TauCeti.rowInsert` on arbitrary semistandard
   tableaux `List.IsTableauRows`.
@@ -32,6 +35,8 @@ proves Knuth invariance of Schensted row insertion (`TauCeti.rowInsert`).
 * M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia of Mathematics and its
   Applications 90, Cambridge University Press (2002), Chapter 5.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1.
+* Daniel Turaev, *Principal ideals in a plactic monoid always intersect*, arXiv:2410.11047
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,23 +97,53 @@ variable {α : Type u} [LinearOrder α]
 theorem to_knuthCon {u v : FreeMonoid α} (h : KnuthRel α u v) : knuthCon α u v :=
   ConGen.Rel.of _ _ h
 
+/-- The Knuth congruence `FreeMonoid.knuthCon α` coincides with `Plactic.KnuthEquiv` on the
+underlying lists of letters. -/
+theorem knuthCon_iff_knuthEquiv {u v : FreeMonoid α} :
+    knuthCon α u v ↔ Plactic.KnuthEquiv u.toList v.toList := by
+  constructor
+  · intro h
+    change ConGen.Rel (KnuthRel α) u v at h
+    induction h with
+    | of _ _ hrel =>
+      rcases hrel with ⟨hxy, hyz⟩ | ⟨hxy, hyz⟩
+      · simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using
+          Plactic.knuthEquiv_acb_cab ([] : List α) [] hxy hyz
+      · simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using
+          Plactic.knuthEquiv_bac_bca ([] : List α) [] hxy hyz
+    | refl _ => exact Plactic.knuthEquiv_refl _
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+    | mul _ _ ih₁ ih₂ =>
+      simp only [FreeMonoid.toList_mul]
+      exact ih₁.append ih₂
+  · intro h
+    suffices ∀ l₁ l₂ : List α, Plactic.KnuthEquiv l₁ l₂ →
+        knuthCon α (FreeMonoid.ofList l₁) (FreeMonoid.ofList l₂) by
+      simpa using this u.toList v.toList h
+    intro l₁ l₂ h'
+    rw [Plactic.knuthEquiv_def] at h'
+    induction h' with
+    | rel _ _ hstep =>
+      cases hstep with
+      | acb_cab p q hab hbc =>
+        have hrel := to_knuthCon (KnuthRel.xzy hab hbc)
+        simpa [FreeMonoid.ofList_append, mul_assoc] using
+          ((knuthCon α).mul ((knuthCon α).mul ((knuthCon α).refl (FreeMonoid.ofList p)) hrel)
+            ((knuthCon α).refl (FreeMonoid.ofList q)))
+      | bac_bca p q hab hbc =>
+        have hrel := to_knuthCon (KnuthRel.yxz hab hbc)
+        simpa [FreeMonoid.ofList_append, mul_assoc] using
+          ((knuthCon α).mul ((knuthCon α).mul ((knuthCon α).refl (FreeMonoid.ofList p)) hrel)
+            ((knuthCon α).refl (FreeMonoid.ofList q)))
+    | refl _ => exact (knuthCon α).refl _
+    | symm _ _ _ ih => exact (knuthCon α).symm ih
+    | trans _ _ _ _ _ ih₁ ih₂ => exact (knuthCon α).trans ih₁ ih₂
+
 /-- Any `knuthCon α`-related words have underlying lists that are permutations of each other. -/
 theorem toList_perm_of_knuthCon {u v : FreeMonoid α} (h : knuthCon α u v) :
-    u.toList.Perm v.toList := by
-  change ConGen.Rel (KnuthRel α) u v at h
-  induction h with
-  | of _ _ hrel =>
-    rcases hrel with ⟨hxy, hyz⟩ | ⟨hxy, hyz⟩
-    · simp only [FreeMonoid.toList_mul, FreeMonoid.toList_of, List.cons_append, List.nil_append]
-      exact Perm.swap _ _ _
-    · simp only [FreeMonoid.toList_mul, FreeMonoid.toList_of, List.cons_append, List.nil_append]
-      exact (Perm.swap _ _ _).cons _
-  | refl _ => exact Perm.refl _
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  | mul _ _ ih₁ ih₂ =>
-    simp only [FreeMonoid.toList_mul]
-    exact ih₁.append ih₂
+    u.toList.Perm v.toList :=
+  (knuthCon_iff_knuthEquiv.mp h).perm
 
 end KnuthRel
 
@@ -141,12 +176,8 @@ theorem rowInsertWord_append (T : List (List α)) (u v : List α) :
 /-- Iterated row insertion starting from the empty tableau equals the Schensted insertion
 tableau `(robinsonSchensted w).1`. -/
 theorem rowInsertWord_nil_eq_robinsonSchensted (w : List α) :
-    rowInsertWord [] w = (robinsonSchensted w).1 := by
-  induction w using List.reverseRecOn with
-  | nil => simp [robinsonSchensted_nil]
-  | append_singleton w x ih =>
-    rw [rowInsertWord_append, ih, robinsonSchensted_append_singleton]
-    rfl
+    rowInsertWord [] w = (robinsonSchensted w).1 :=
+  (Plactic.insertionTableau_eq_foldl w).symm
 
 /-- Iterated row insertion preserves the semistandard tableau row invariant `List.IsTableauRows`. -/
 theorem isTableauRows_rowInsertWord {T : List (List α)} (hT : T.IsTableauRows)
@@ -155,578 +186,42 @@ theorem isTableauRows_rowInsertWord {T : List (List α)} (hT : T.IsTableauRows)
   | nil => exact hT
   | cons x w ih => exact ih (hT.rowInsert x)
 
-private lemma rowInsert_cons_eq (a : α) (r : List α) (T : List (List α)) :
-    rowInsert a (r :: T) =
-      (rowBump a r).1 :: rowInsertWord T (rowBump a r).2.toList := by
-  cases h : (rowBump a r).2 with
-  | none => simp [rowInsert_cons_of_eq_none, h]
-  | some b => simp [rowInsert_cons_of_eq_some, h]
-
-private def bump3 (a b c : α) (r : List α) : List α × List α :=
-  let p₁ := rowBump a r
-  let p₂ := rowBump b p₁.1
-  let p₃ := rowBump c p₂.1
-  (p₃.1, p₁.2.toList ++ p₂.2.toList ++ p₃.2.toList)
-
-private lemma rowInsert_three_cons (a b c : α) (r : List α) (T : List (List α)) :
-    rowInsert c (rowInsert b (rowInsert a (r :: T))) =
-      (bump3 a b c r).1 :: rowInsertWord T (bump3 a b c r).2 := by
-  dsimp only [bump3]
-  rw [rowInsert_cons_eq a r T, rowInsert_cons_eq b, rowInsert_cons_eq c,
-    rowInsertWord_append, rowInsertWord_append]
-
-private lemma bump3_append (a b c : α) (r₀ r : List α)
-    (ha : ∀ t ∈ r₀, t ≤ a) (hb : ∀ t ∈ r₀, t ≤ b) (hc : ∀ t ∈ r₀, t ≤ c) :
-    bump3 a b c (r₀ ++ r) = (r₀ ++ (bump3 a b c r).1, (bump3 a b c r).2) := by
-  dsimp only [bump3]
-  rw [rowBump_append a r₀ r ha, rowBump_append b r₀ _ hb, rowBump_append c r₀ _ hc]
-
-private lemma sortedLE_split_le {r : List α} (hr : r.SortedLE) (x : α) :
-    ∃ r₀ r₁, r = r₀ ++ r₁ ∧ (∀ t ∈ r₀, t ≤ x) ∧ (∀ t ∈ r₁, x < t) := by
-  induction r with
-  | nil => exact ⟨[], [], rfl, by simp, by simp⟩
-  | cons a r ih =>
-    have hr' := (List.sortedLE_cons.mp hr).2
-    obtain ⟨r₀, r₁, hsplit, hle, hgt⟩ := ih hr'
-    by_cases hax : a ≤ x
-    · refine ⟨a :: r₀, r₁, by simp [hsplit], fun t ht => ?_, hgt⟩
-      rcases List.mem_cons.mp ht with rfl | ht
-      · exact hax
-      · exact hle t ht
-    · have hxa : x < a := lt_of_not_ge hax
-      have hall : ∀ t ∈ a :: r, x < t := fun t ht => by
-        rcases List.mem_cons.mp ht with rfl | ht
-        · exact hxa
-        · exact hxa.trans_le ((List.sortedLE_cons.mp hr).1 t ht)
-      exact ⟨[], a :: r, rfl, by simp, hall⟩
-
-private lemma sortedLE_split_three {r : List α} (hr : r.SortedLE) {x y z : α} :
-    ∃ r₀ r₁ r₂ r₃, r = r₀ ++ (r₁ ++ r₂ ++ r₃) ∧
-      (∀ t ∈ r₀, t ≤ x) ∧ (∀ t ∈ r₁, x < t ∧ t ≤ y) ∧
-      (∀ t ∈ r₂, y < t ∧ t ≤ z) ∧ (∀ t ∈ r₃, z < t) := by
-  obtain ⟨r₀, ra, rfl, h₀, ha⟩ := sortedLE_split_le hr x
-  have hra : ra.SortedLE := (List.sortedLE_append.mp hr).2.1
-  obtain ⟨r₁, rb, rfl, h₁, hb⟩ := sortedLE_split_le hra y
-  have hrb : rb.SortedLE := (List.sortedLE_append.mp hra).2.1
-  obtain ⟨r₂, r₃, rfl, h₂, h₃⟩ := sortedLE_split_le hrb z
-  refine ⟨r₀, r₁, r₂, r₃, by simp [List.append_assoc], h₀, ?_, ?_, h₃⟩
-  · exact fun t ht => ⟨ha t (by simp [ht]), h₁ t ht⟩
-  · exact fun t ht => ⟨hb t (by simp [ht]), h₂ t ht⟩
-
-private lemma rowBump_gt_head_eq {z : α} {r₃ : List α} (h₃ : ∀ t ∈ r₃, z < t)
-    (hr₃ : r₃.SortedLE) :
-    (r₃ = [] ∧ rowBump z r₃ = ([z], none)) ∨
-    (∃ w r₃', r₃ = w :: r₃' ∧ z < w ∧ (∀ t ∈ r₃', w ≤ t) ∧
-      rowBump z r₃ = (z :: r₃', some w)) := by
-  cases r₃ with
-  | nil => exact Or.inl ⟨rfl, by simp⟩
-  | cons w r₃' =>
-    have hzw : z < w := h₃ w (by simp)
-    refine Or.inr ⟨w, r₃', rfl, hzw, (List.sortedLE_cons.mp hr₃).1, ?_⟩
-    rw [rowBump_cons_of_lt r₃' hzw]
-
-private lemma bump3_xzy_r1_nil {r₂ r₃ : List α} (hr₂₃ : (r₂ ++ r₃).SortedLE)
-    {x y z : α} (hxy : x ≤ y) (hyz : y < z)
-    (h₂ : ∀ t ∈ r₂, y < t ∧ t ≤ z) (h₃ : ∀ t ∈ r₃, z < t) :
-    (bump3 x z y (r₂ ++ r₃)).1 = (bump3 z x y (r₂ ++ r₃)).1 ∧
-      ((bump3 x z y (r₂ ++ r₃)).2 = (bump3 z x y (r₂ ++ r₃)).2 ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 x z y (r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 z x y (r₂ ++ r₃)).2) ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 z x y (r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 x z y (r₂ ++ r₃)).2)) := by
-  have hxz : x < z := hxy.trans_lt hyz
-  have hr₂_z : ∀ t ∈ r₂, t ≤ z := fun t ht => (h₂ t ht).2
-  have hr₃_sorted : r₃.SortedLE := (List.sortedLE_append.mp hr₂₃).2.1
-  have hr₂_sorted : r₂.SortedLE := (List.sortedLE_append.mp hr₂₃).1
-  cases r₂ with
-  | nil =>
-    simp only [List.nil_append]
-    rcases rowBump_gt_head_eq h₃ hr₃_sorted with ⟨rfl, _⟩ | ⟨w, r₃', rfl, hzw, hwc, _⟩
-    · simp [bump3, hxy, hyz, hxz, hxz.le]
-    · have hwx : x < w := hxz.trans hzw
-      rcases rowBump_gt_head_eq (fun t ht => h₃ t (by simp [ht]))
-          (List.sortedLE_cons.mp hr₃_sorted).2 with
-        ⟨rfl, _⟩ | ⟨c, r₃'', rfl, hcz, _, _⟩
-      · simp [bump3, hwx, hzw, hxz, hxz.le, hxy, hyz]
-      · have hcy : y < c := hyz.trans hcz
-        have hwc' : w ≤ c := hwc c (by simp)
-        simp only [bump3, rowBump_cons_of_lt, rowBump_cons_of_le, hwx, hzw, hxz, hxz.le,
-          hcz, hxy, hyz, hcy, Option.toList_some, List.cons_append, List.nil_append]
-        refine ⟨trivial, Or.inr (Or.inr ?_)⟩
-        simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.yxz hzw hwc'
-  | cons v r₂' =>
-    have hvy : y < v := (h₂ v (by simp)).1
-    have hvx : x < v := hxy.trans_lt hvy
-    have hvz : v ≤ z := (h₂ v (by simp)).2
-    have hzr₂' : ∀ t ∈ r₂', t ≤ z := fun t ht => hr₂_z t (by simp [ht])
-    have hyr₂' : ∀ t ∈ r₂', y < t := fun t ht => (h₂ t (by simp [ht])).1
-    have hx1 : rowBump x (v :: (r₂' ++ r₃)) = (x :: (r₂' ++ r₃), some v) := by
-      simp [hvx]
-    have hz1 : rowBump z (v :: (r₂' ++ r₃)) =
-        (v :: (r₂' ++ (rowBump z r₃).1), (rowBump z r₃).2) := by
-      rw [← List.cons_append, rowBump_append z (v :: r₂') r₃ (fun t ht => by
-        rcases List.mem_cons.mp ht with rfl | ht
-        · exact hvz
-        · exact hzr₂' t ht)]
-      simp
-    have hx2 : rowBump z (x :: (r₂' ++ r₃)) =
-        (x :: (r₂' ++ (rowBump z r₃).1), (rowBump z r₃).2) := by
-      rw [← List.cons_append, rowBump_append z (x :: r₂') r₃ (fun t ht => by
-        rcases List.mem_cons.mp ht with rfl | ht
-        · exact hxz.le
-        · exact hzr₂' t ht)]
-      simp
-    have hz2 : rowBump x (v :: (r₂' ++ (rowBump z r₃).1)) =
-        (x :: (r₂' ++ (rowBump z r₃).1), some v) := by
-      simp [hvx]
-    cases r₂' with
-    | nil =>
-      simp only [List.nil_append] at hx1 hz1 hx2 hz2 ⊢
-      rcases rowBump_gt_head_eq h₃ hr₃_sorted with ⟨rfl, hr3⟩ | ⟨w, r₃', rfl, hzw, _, hw_eq⟩
-      · simp [bump3, hx1, hz1, hx2, hr3, hvx, hxy, hyz]
-      · simp only [bump3, hx1, hz1, hx2, hw_eq, rowBump_cons_of_le, rowBump_cons_of_lt,
-          hvx, hxy, hyz, Option.toList_some, List.cons_append, List.nil_append]
-        refine ⟨trivial, Or.inr (Or.inl ?_)⟩
-        simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.xzy hvz hzw
-    | cons c r₂'' =>
-      have hcy : y < c := hyr₂' c (by simp)
-      have hvc : v ≤ c := (List.sortedLE_cons.mp hr₂_sorted).1 c (by simp)
-      have hcz : c ≤ z := hzr₂' c (by simp)
-      simp only [List.cons_append]
-      have hx1' : rowBump x (v :: c :: (r₂'' ++ r₃)) = (x :: c :: (r₂'' ++ r₃), some v) := by
-        simp [hvx]
-      have hz1' : rowBump z (v :: c :: (r₂'' ++ r₃)) =
-          (v :: c :: (r₂'' ++ (rowBump z r₃).1), (rowBump z r₃).2) := by
-        rw [← List.cons_append, ← List.cons_append,
-          rowBump_append z (v :: c :: r₂'') r₃ (fun t ht => by
-            rcases List.mem_cons.mp ht with rfl | ht
-            · exact hvz
-            · exact hzr₂' t ht)]
-        simp
-      have hx2' : rowBump z (x :: c :: (r₂'' ++ r₃)) =
-          (x :: c :: (r₂'' ++ (rowBump z r₃).1), (rowBump z r₃).2) := by
-        rw [← List.cons_append, ← List.cons_append,
-          rowBump_append z (x :: c :: r₂'') r₃ (fun t ht => by
-            rcases List.mem_cons.mp ht with rfl | ht
-            · exact hxz.le
-            · exact hzr₂' t ht)]
-        simp
-      have hz2' : rowBump x (v :: c :: (r₂'' ++ (rowBump z r₃).1)) =
-          (x :: c :: (r₂'' ++ (rowBump z r₃).1), some v) := by
-        simp [hvx]
-      have hy' : rowBump y (x :: c :: (r₂'' ++ (rowBump z r₃).1)) =
-          (x :: y :: (r₂'' ++ (rowBump z r₃).1), some c) := by
-        simp [hxy, hcy]
-      simp only [bump3, hx1', hz1', hx2', hz2', hy']
-      cases hr3 : (rowBump z r₃).2 with
-      | none => simp
-      | some w =>
-        have hzw : z < w := lt_of_rowBump_snd_eq_some hr3
-        have hcw : c < w := hcz.trans_lt hzw
-        simp only [Option.toList_some, List.cons_append, List.nil_append]
-        refine ⟨trivial, Or.inr (Or.inl ?_)⟩
-        simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.xzy hvc hcw
-
-private lemma bump3_xzy_no_prefix {r₁ r₂ r₃ : List α}
-    (hr : (r₁ ++ r₂ ++ r₃).SortedLE) {x y z : α} (hxy : x ≤ y) (hyz : y < z)
-    (h₁ : ∀ t ∈ r₁, x < t ∧ t ≤ y) (h₂ : ∀ t ∈ r₂, y < t ∧ t ≤ z)
-    (h₃ : ∀ t ∈ r₃, z < t) :
-    (bump3 x z y (r₁ ++ r₂ ++ r₃)).1 = (bump3 z x y (r₁ ++ r₂ ++ r₃)).1 ∧
-      ((bump3 x z y (r₁ ++ r₂ ++ r₃)).2 = (bump3 z x y (r₁ ++ r₂ ++ r₃)).2 ∨
-        KnuthRel α
-          (FreeMonoid.ofList (bump3 x z y (r₁ ++ r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 z x y (r₁ ++ r₂ ++ r₃)).2) ∨
-        KnuthRel α
-          (FreeMonoid.ofList (bump3 z x y (r₁ ++ r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 x z y (r₁ ++ r₂ ++ r₃)).2)) := by
-  have hr₂_z : ∀ t ∈ r₂, t ≤ z := fun t ht => (h₂ t ht).2
-  have hr₃_sorted : r₃.SortedLE := (List.sortedLE_append.mp hr).2.1
-  cases r₁ with
-  | nil =>
-    simp only [List.nil_append] at hr ⊢
-    exact bump3_xzy_r1_nil hr hxy hyz h₂ h₃
-  | cons u r₁' =>
-    have hux : x < u := (h₁ u (by simp)).1
-    have huy : u ≤ y := (h₁ u (by simp)).2
-    have huz : u < z := huy.trans_lt hyz
-    have hr₁' : ∀ t ∈ r₁', t ≤ y := fun t ht => (h₁ t (by simp [ht])).2
-    have hr₁'_z : ∀ t ∈ r₁', t ≤ z := fun t ht => (hr₁' t ht).trans hyz.le
-    have hpre_y : ∀ t ∈ x :: r₁', t ≤ y := fun t ht => by
-      rcases List.mem_cons.mp ht with rfl | ht
-      · exact hxy
-      · exact hr₁' t ht
-    have hpre_z : ∀ t ∈ u :: r₁', t ≤ z := fun t ht => by
-      rcases List.mem_cons.mp ht with rfl | ht
-      · exact huz.le
-      · exact hr₁'_z t ht
-    have hpre_xz : ∀ t ∈ x :: r₁', t ≤ z := fun t ht => (hpre_y t ht).trans hyz.le
-    have hx1 : rowBump x ((u :: r₁') ++ r₂ ++ r₃) = (x :: r₁' ++ r₂ ++ r₃, some u) := by
-      simp [hux, List.append_assoc]
-    have hz1 : rowBump z ((u :: r₁') ++ r₂ ++ r₃) =
-        ((u :: r₁') ++ (rowBump z (r₂ ++ r₃)).1, (rowBump z (r₂ ++ r₃)).2) := by
-      rw [show (u :: r₁') ++ r₂ ++ r₃ = (u :: r₁') ++ (r₂ ++ r₃) by simp [List.append_assoc],
-        rowBump_append z (u :: r₁') (r₂ ++ r₃) hpre_z]
-    have hx2 : rowBump z (x :: r₁' ++ r₂ ++ r₃) =
-        ((x :: r₁') ++ (rowBump z (r₂ ++ r₃)).1, (rowBump z (r₂ ++ r₃)).2) := by
-      rw [show x :: r₁' ++ r₂ ++ r₃ = (x :: r₁') ++ (r₂ ++ r₃) by simp [List.append_assoc],
-        rowBump_append z (x :: r₁') (r₂ ++ r₃) hpre_xz]
-    have hz2 : rowBump x ((u :: r₁') ++ (rowBump z (r₂ ++ r₃)).1) =
-        (x :: r₁' ++ (rowBump z (r₂ ++ r₃)).1, some u) := by
-      rw [show (u :: r₁') ++ (rowBump z (r₂ ++ r₃)).1 =
-          u :: (r₁' ++ (rowBump z (r₂ ++ r₃)).1) by rfl,
-        rowBump_cons_of_lt _ hux]
-      simp [List.cons_append]
-    have hy_both : rowBump y ((x :: r₁') ++ (rowBump z (r₂ ++ r₃)).1) =
-        ((x :: r₁') ++ (rowBump y (rowBump z (r₂ ++ r₃)).1).1,
-          (rowBump y (rowBump z (r₂ ++ r₃)).1).2) :=
-      rowBump_append y (x :: r₁') _ hpre_y
-    simp only [bump3, hx1, hz1, hx2, hz2, hy_both]
-    refine ⟨trivial, ?_⟩
-    cases hz_res : (rowBump z (r₂ ++ r₃)).2 with
-    | none =>
-      simp only [Option.toList_none, List.append_nil, Option.toList_some,
-        List.cons_append, List.nil_append]
-      exact Or.inl trivial
-    | some w =>
-      have hzw : z < w := lt_of_rowBump_snd_eq_some hz_res
-      have hy_res : (rowBump y (rowBump z (r₂ ++ r₃)).1).2 = some z ∨
-          ∃ v, y < v ∧ v ≤ z ∧ (rowBump y (rowBump z (r₂ ++ r₃)).1).2 = some v := by
-        rw [rowBump_append z r₂ r₃ hr₂_z] at hz_res ⊢
-        have hw_r3 : (rowBump z r₃).2 = some w := by simpa using hz_res
-        rcases rowBump_gt_head_eq h₃ hr₃_sorted with ⟨rfl, _⟩ | ⟨w', r₃', rfl, _, _, hw'eq⟩
-        · simp at hw_r3
-        · rw [hw'eq] at hw_r3 ⊢
-          have h_eq : w' = w := by simpa using hw_r3
-          subst h_eq
-          cases r₂ with
-          | nil => left; simp [hyz]
-          | cons v r₂' =>
-            right
-            refine ⟨v, (h₂ v (by simp)).1, (h₂ v (by simp)).2, ?_⟩
-            simp [(h₂ v (by simp)).1]
-      rcases hy_res with hy_eq | ⟨v, hyv, hvz, hy_eq⟩
-      · rw [hy_eq]
-        simp only [Option.toList_some, List.cons_append, List.nil_append]
-        refine Or.inr (Or.inl ?_)
-        simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.xzy (huy.trans hyz.le) hzw
-      · rw [hy_eq]
-        simp only [Option.toList_some, List.cons_append, List.nil_append]
-        refine Or.inr (Or.inl ?_)
-        simpa [FreeMonoid.ofList, mul_assoc] using
-          KnuthRel.xzy (huy.trans hyv.le) (hvz.trans_lt hzw)
-
-private lemma rowBump_x_prefix_y {r₁ rest : List α} {x y : α}
-    (hxy : x < y) (h₁ : ∀ t ∈ r₁, x < t) :
-    rowBump x (r₁ ++ y :: rest) =
-      (x :: r₁.tail ++ (if r₁ = [] then rest else y :: rest),
-        some (r₁.headD y)) := by
-  cases r₁ with
-  | nil => simp [hxy]
-  | cons u r₁' =>
-    have hux : x < u := h₁ u (by simp)
-    simp [hux]
-
-private lemma bump3_yxz_no_prefix {r₁ r₂ r₃ : List α}
-    (hr : (r₁ ++ r₂ ++ r₃).SortedLE) {x y z : α} (hxy : x < y) (hyz : y ≤ z)
-    (h₁ : ∀ t ∈ r₁, x < t ∧ t ≤ y) (h₂ : ∀ t ∈ r₂, y < t ∧ t ≤ z)
-    (h₃ : ∀ t ∈ r₃, z < t) :
-    (bump3 y x z (r₁ ++ r₂ ++ r₃)).1 = (bump3 y z x (r₁ ++ r₂ ++ r₃)).1 ∧
-      ((bump3 y x z (r₁ ++ r₂ ++ r₃)).2 = (bump3 y z x (r₁ ++ r₂ ++ r₃)).2 ∨
-        KnuthRel α
-          (FreeMonoid.ofList (bump3 y x z (r₁ ++ r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 y z x (r₁ ++ r₂ ++ r₃)).2) ∨
-        KnuthRel α
-          (FreeMonoid.ofList (bump3 y z x (r₁ ++ r₂ ++ r₃)).2)
-          (FreeMonoid.ofList (bump3 y x z (r₁ ++ r₂ ++ r₃)).2)) := by
-  have hxz : x < z := hxy.trans_le hyz
-  have h₁_x : ∀ t ∈ r₁, x < t := fun t ht => (h₁ t ht).1
-  have hr₁_y : ∀ t ∈ r₁, t ≤ y := fun t ht => (h₁ t ht).2
-  have hr₁_z : ∀ t ∈ r₁, t ≤ z := fun t ht => (h₁ t ht).2.trans hyz
-  have hr₂_z : ∀ t ∈ r₂, t ≤ z := fun t ht => (h₂ t ht).2
-  have hr₃_sorted : r₃.SortedLE := (List.sortedLE_append.mp hr).2.1
-  have hhead_le_y : r₁.headD y ≤ y := by
-    cases r₁ with
-    | nil => exact le_rfl
-    | cons u _ => exact hr₁_y u (by simp)
-  have hpre_z : ∀ rest : List α, (∀ t ∈ rest, t ≤ z) →
-      ∀ t ∈ x :: r₁.tail ++ (if r₁ = [] then rest else y :: rest), t ≤ z := by
-    intro rest hrest t ht
-    rcases List.mem_cons.mp ht with rfl | ht
-    · exact hxz.le
-    · rcases List.mem_append.mp ht with ht | ht
-      · exact hr₁_z t (by cases r₁ <;> simp_all)
-      · split_ifs at ht with hr1
-        · exact hrest t ht
-        · rcases List.mem_cons.mp ht with rfl | ht
-          · exact hyz
-          · exact hrest t ht
-  cases r₂ with
-  | nil =>
-    simp only [List.append_nil] at hr ⊢
-    rcases rowBump_gt_head_eq h₃ hr₃_sorted with ⟨rfl, _⟩ | ⟨w, r₃', rfl, hzw, hwc, _⟩
-    · cases r₁ with
-      | nil =>
-        simp [bump3, hxy, hyz, hxz.le]
-      | cons u r₁' =>
-        have hux : x < u := h₁_x u (by simp)
-        have huy : u ≤ y := hr₁_y u (by simp)
-        have hr₁'_z : ∀ t ∈ r₁', t ≤ z := fun t ht => hr₁_z t (by simp [ht])
-        have h_xy : rowBump x (u :: (r₁' ++ [y])) = (x :: (r₁' ++ [y]), some u) := by
-          simp [hux]
-        have h_yz : rowBump z (u :: (r₁' ++ [y])) = (u :: (r₁' ++ [y, z]), none) := by
-          rw [← List.cons_append, rowBump_append z (u :: r₁') [y] (fun t ht => by
-            rcases List.mem_cons.mp ht with rfl | ht
-            · exact huy.trans hyz
-            · exact hr₁'_z t ht),
-            rowBump_cons_of_le [] hyz, rowBump_nil]
-          simp
-        have h_xz : rowBump z (x :: (r₁' ++ [y])) = (x :: (r₁' ++ [y, z]), none) := by
-          rw [← List.cons_append, rowBump_of_forall_le z _ (fun t ht => by
-            rcases List.mem_cons.mp ht with rfl | ht
-            · exact hxz.le
-            · rcases List.mem_append.mp ht with ht | ht
-              · exact hr₁'_z t ht
-              · simp_all)]
-          simp [List.append_assoc]
-        have h_xz2 : rowBump x (u :: (r₁' ++ [y, z])) = (x :: (r₁' ++ [y, z]), some u) := by
-          simp [hux]
-        have h_y : rowBump y (u :: r₁') = (u :: (r₁' ++ [y]), none) := by
-          simpa using rowBump_of_forall_le y (u :: r₁') hr₁_y
-        simp [bump3, h_y, h_xy, h_yz, h_xz, h_xz2]
-    · have hwy : y < w := hyz.trans_lt hzw
-      have hy1 : rowBump y (r₁ ++ w :: r₃') = (r₁ ++ y :: r₃', some w) := by
-        rw [rowBump_append y r₁ (w :: r₃') hr₁_y, rowBump_cons_of_lt r₃' hwy]
-      have hx1 := rowBump_x_prefix_y (rest := r₃') hxy h₁_x
-      have hz_both : rowBump z (r₁ ++ y :: r₃') =
-          (r₁ ++ y :: (rowBump z r₃').1, (rowBump z r₃').2) := by
-        rw [show r₁ ++ y :: r₃' = (r₁ ++ [y]) ++ r₃' by simp,
-          rowBump_append z (r₁ ++ [y]) r₃' (fun t ht => by
-            rcases List.mem_append.mp ht with ht | ht
-            · exact hr₁_z t ht
-            · simp only [List.mem_singleton] at ht
-              subst ht
-              exact hyz)]
-        simp [List.append_assoc]
-      have hz_x : rowBump z (x :: r₁.tail ++ (if r₁ = [] then r₃' else y :: r₃')) =
-          ((x :: r₁.tail ++ (if r₁ = [] then [] else [y])) ++ (rowBump z r₃').1,
-            (rowBump z r₃').2) := by
-        cases r₁ with
-        | nil =>
-          simp only [List.tail_nil, ↓reduceIte, List.append_nil]
-          exact rowBump_append z [x] r₃' (by simp [hxz.le])
-        | cons u r₁' =>
-          simp only [List.tail_cons, reduceCtorEq, ↓reduceIte]
-          rw [show x :: r₁' ++ y :: r₃' = (x :: r₁' ++ [y]) ++ r₃' by simp [List.append_assoc],
-            rowBump_append z (x :: r₁' ++ [y]) r₃' (by
-              simpa [List.append_assoc] using hpre_z [] (by simp))]
-      have hx2 := rowBump_x_prefix_y (rest := (rowBump z r₃').1) hxy h₁_x
-      simp only [bump3, hy1, hx1, hz_x, hz_both, hx2]
-      have h_fst : (x :: r₁.tail ++ (if r₁ = [] then [] else [y])) ++ (rowBump z r₃').1 =
-          x :: r₁.tail ++ (if r₁ = [] then (rowBump z r₃').1 else y :: (rowBump z r₃').1) := by
-        cases r₁ <;> simp [List.append_assoc]
-      refine ⟨h_fst, ?_⟩
-      cases hr3' : (rowBump z r₃').2 with
-      | none => simp
-      | some c =>
-        have hzc : z < c := lt_of_rowBump_snd_eq_some hr3'
-        have hwc' : w ≤ c := hwc c (mem_of_rowBump_snd_eq_some hr3')
-        have h_lt : r₁.headD y < w := hhead_le_y.trans_lt hwy
-        simp only [Option.toList_some, List.cons_append, List.nil_append]
-        refine Or.inr (Or.inl ?_)
-        simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.yxz h_lt hwc'
-  | cons v r₂' =>
-    have hvy : y < v := (h₂ v (by simp)).1
-    have hvz : v ≤ z := (h₂ v (by simp)).2
-    have hzr₂' : ∀ t ∈ r₂', t ≤ z := fun t ht => hr₂_z t (by simp [ht])
-    have hy1 : rowBump y (r₁ ++ (v :: r₂') ++ r₃) = (r₁ ++ y :: r₂' ++ r₃, some v) := by
-      rw [show r₁ ++ (v :: r₂') ++ r₃ = r₁ ++ (v :: (r₂' ++ r₃)) by simp [List.append_assoc],
-        rowBump_append y r₁ _ hr₁_y, rowBump_cons_of_lt _ hvy]
-      simp [List.append_assoc]
-    have hx1 := rowBump_x_prefix_y (rest := r₂' ++ r₃) hxy h₁_x
-    have hz_both : rowBump z (r₁ ++ y :: r₂' ++ r₃) =
-        ((r₁ ++ y :: r₂') ++ (rowBump z r₃).1, (rowBump z r₃).2) := by
-      rw [show r₁ ++ y :: r₂' ++ r₃ = (r₁ ++ y :: r₂') ++ r₃ by simp [List.append_assoc],
-        rowBump_append z _ r₃ (fun t ht => by
-          rcases List.mem_append.mp ht with ht | ht
-          · exact hr₁_z t ht
-          · rcases List.mem_cons.mp ht with rfl | ht
-            · exact hyz
-            · exact hzr₂' t ht)]
-    have hz_x : rowBump z (x :: r₁.tail ++ (if r₁ = [] then r₂' ++ r₃ else y :: (r₂' ++ r₃))) =
-        ((x :: r₁.tail ++ (if r₁ = [] then r₂' else y :: r₂')) ++ (rowBump z r₃).1,
-          (rowBump z r₃).2) := by
-      cases r₁ with
-      | nil =>
-        simp only [List.tail_nil, ↓reduceIte]
-        rw [show [x] ++ (r₂' ++ r₃) = (x :: r₂') ++ r₃ by simp,
-          rowBump_append z (x :: r₂') r₃ (fun t ht => by
-            rcases List.mem_cons.mp ht with rfl | ht
-            · exact hxz.le
-            · exact hzr₂' t ht)]
-        simp
-      | cons u r₁' =>
-        simp only [List.tail_cons, reduceCtorEq, ↓reduceIte]
-        rw [show x :: r₁' ++ y :: (r₂' ++ r₃) = (x :: r₁' ++ y :: r₂') ++ r₃ by
-            simp [List.append_assoc],
-          rowBump_append z (x :: r₁' ++ y :: r₂') r₃ (by
-            simpa [List.append_assoc] using hpre_z r₂' hzr₂')]
-    have hx2 := rowBump_x_prefix_y (rest := r₂' ++ (rowBump z r₃).1) hxy h₁_x
-    simp only [bump3, hy1,
-      show r₁ ++ y :: r₂' ++ r₃ = r₁ ++ y :: (r₂' ++ r₃) by simp [List.append_assoc],
-      hx1, hz_x]
-    rw [show r₁ ++ y :: (r₂' ++ r₃) = r₁ ++ y :: r₂' ++ r₃ by simp [List.append_assoc], hz_both,
-      show (r₁ ++ y :: r₂') ++ (rowBump z r₃).1 = r₁ ++ y :: (r₂' ++ (rowBump z r₃).1) by
-        simp [List.append_assoc],
-      hx2]
-    have h_fst : (x :: r₁.tail ++ (if r₁ = [] then r₂' else y :: r₂')) ++ (rowBump z r₃).1 =
-        x :: r₁.tail ++ (if r₁ = [] then r₂' ++ (rowBump z r₃).1
-          else y :: (r₂' ++ (rowBump z r₃).1)) := by
-      cases r₁ <;> simp [List.append_assoc]
-    refine ⟨h_fst, ?_⟩
-    cases hr3 : (rowBump z r₃).2 with
-    | none => simp
-    | some w =>
-      have hzw : z < w := lt_of_rowBump_snd_eq_some hr3
-      have hvw : v < w := hvz.trans_lt hzw
-      have h_lt : r₁.headD y < v := hhead_le_y.trans_lt hvy
-      simp only [Option.toList_some, List.cons_append, List.nil_append]
-      refine Or.inr (Or.inl ?_)
-      simpa [FreeMonoid.ofList, mul_assoc] using KnuthRel.yxz h_lt hvw.le
-
-private lemma bump3_xzy_row {r : List α} (hr : r.SortedLE) {x y z : α}
-    (hxy : x ≤ y) (hyz : y < z) :
-    (bump3 x z y r).1 = (bump3 z x y r).1 ∧
-      ((bump3 x z y r).2 = (bump3 z x y r).2 ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 x z y r).2)
-          (FreeMonoid.ofList (bump3 z x y r).2) ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 z x y r).2)
-          (FreeMonoid.ofList (bump3 x z y r).2)) := by
-  obtain ⟨r₀, r₁, r₂, r₃, rfl, h₀, h₁, h₂, h₃⟩ := sortedLE_split_three hr (x := x) (y := y) (z := z)
-  have hxz : x < z := hxy.trans_lt hyz
-  have hr₀_y : ∀ t ∈ r₀, t ≤ y := fun t ht => (h₀ t ht).trans hxy
-  have hr₀_z : ∀ t ∈ r₀, t ≤ z := fun t ht => (h₀ t ht).trans hxz.le
-  have hr' : (r₁ ++ r₂ ++ r₃).SortedLE := (List.sortedLE_append.mp hr).2.1
-  rw [bump3_append x z y r₀ _ h₀ hr₀_z hr₀_y, bump3_append z x y r₀ _ hr₀_z h₀ hr₀_y]
-  obtain ⟨hfst, hsnd⟩ := bump3_xzy_no_prefix hr' hxy hyz h₁ h₂ h₃
-  exact ⟨congrArg (r₀ ++ ·) hfst, hsnd⟩
-
-private lemma bump3_yxz_row {r : List α} (hr : r.SortedLE) {x y z : α}
-    (hxy : x < y) (hyz : y ≤ z) :
-    (bump3 y x z r).1 = (bump3 y z x r).1 ∧
-      ((bump3 y x z r).2 = (bump3 y z x r).2 ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 y x z r).2)
-          (FreeMonoid.ofList (bump3 y z x r).2) ∨
-        KnuthRel α (FreeMonoid.ofList (bump3 y z x r).2)
-          (FreeMonoid.ofList (bump3 y x z r).2)) := by
-  obtain ⟨r₀, r₁, r₂, r₃, rfl, h₀, h₁, h₂, h₃⟩ := sortedLE_split_three hr (x := x) (y := y) (z := z)
-  have hxz : x < z := hxy.trans_le hyz
-  have hr₀_y : ∀ t ∈ r₀, t ≤ y := fun t ht => (h₀ t ht).trans hxy.le
-  have hr₀_z : ∀ t ∈ r₀, t ≤ z := fun t ht => (h₀ t ht).trans hxz.le
-  have hr' : (r₁ ++ r₂ ++ r₃).SortedLE := (List.sortedLE_append.mp hr).2.1
-  rw [bump3_append y x z r₀ _ hr₀_y h₀ hr₀_z, bump3_append y z x r₀ _ hr₀_y hr₀_z h₀]
-  obtain ⟨hfst, hsnd⟩ := bump3_yxz_no_prefix hr' hxy hyz h₁ h₂ h₃
-  exact ⟨congrArg (r₀ ++ ·) hfst, hsnd⟩
-
-private lemma rowInsert_knuth_both (T : List (List α)) (hT : T.IsTableauRows) :
-    (∀ x y z : α, x ≤ y → y < z →
-      rowInsert y (rowInsert z (rowInsert x T)) =
-        rowInsert y (rowInsert x (rowInsert z T))) ∧
-    (∀ x y z : α, x < y → y ≤ z →
-      rowInsert z (rowInsert x (rowInsert y T)) =
-        rowInsert x (rowInsert z (rowInsert y T))) := by
-  induction T with
-  | nil =>
-    constructor
-    · intro x y z hxy hyz
-      have hxz : x < z := hxy.trans_lt hyz
-      simp [rowInsert_nil, rowInsert_cons_of_eq_none, rowInsert_cons_of_eq_some,
-        hxy, hyz, hxz, hxz.le]
-    · intro x y z hxy hyz
-      have hxz : x < z := hxy.trans_le hyz
-      simp [rowInsert_nil, rowInsert_cons_of_eq_none, rowInsert_cons_of_eq_some,
-        hxy, hyz, hxz.le]
-  | cons r T ih =>
-    obtain ⟨ih₁, ih₂⟩ := ih hT.tail
-    have hsorted : r.SortedLE := hT.sortedLE r List.mem_cons_self
-    have hrel_step : ∀ {l₁ l₂ : List α},
-        KnuthRel α (FreeMonoid.ofList l₁) (FreeMonoid.ofList l₂) →
-        rowInsertWord T l₁ = rowInsertWord T l₂ := by
-      intro l₁ l₂ hrel
-      rcases knuthRel_iff.mp hrel with
-        ⟨a, b, c, hab, hbc, h1, h2⟩ | ⟨a, b, c, hab, hbc, h1, h2⟩
-      · have hl1 : l₁ = [a, c, b] := by
-          simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using congrArg FreeMonoid.toList h1
-        have hl2 : l₂ = [c, a, b] := by
-          simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using congrArg FreeMonoid.toList h2
-        rw [hl1, hl2]
-        exact ih₁ a b c hab hbc
-      · have hl1 : l₁ = [b, a, c] := by
-          simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using congrArg FreeMonoid.toList h1
-        have hl2 : l₂ = [b, c, a] := by
-          simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using congrArg FreeMonoid.toList h2
-        rw [hl1, hl2]
-        exact ih₂ a b c hab hbc
-    have hstep : ∀ {l₁ l₂ : List α},
-        (l₁ = l₂ ∨ KnuthRel α (FreeMonoid.ofList l₁) (FreeMonoid.ofList l₂) ∨
-          KnuthRel α (FreeMonoid.ofList l₂) (FreeMonoid.ofList l₁)) →
-        rowInsertWord T l₁ = rowInsertWord T l₂ := by
-      rintro l₁ l₂ (rfl | hrel | hrel)
-      · rfl
-      · exact hrel_step hrel
-      · exact (hrel_step hrel).symm
-    constructor
-    · intro x y z hxy hyz
-      rw [rowInsert_three_cons, rowInsert_three_cons]
-      obtain ⟨hrow, htail⟩ := bump3_xzy_row hsorted hxy hyz
-      rw [hrow, hstep htail]
-    · intro x y z hxy hyz
-      rw [rowInsert_three_cons, rowInsert_three_cons]
-      obtain ⟨hrow, htail⟩ := bump3_yxz_row hsorted hxy hyz
-      rw [hrow, hstep htail]
+/-- Inserting Knuth-equivalent words into any tableau yields the same tableau. -/
+theorem rowInsertWord_eq_of_knuthCon {T : List (List α)} (hT : T.IsTableauRows)
+    {u v : FreeMonoid α} (h : knuthCon α u v) :
+    rowInsertWord T u.toList = rowInsertWord T v.toList := by
+  have h1 : rowInsertWord T u.toList =
+      Plactic.insertionTableau (Plactic.rowReadingWord T ++ u.toList) := by
+    rw [Plactic.insertionTableau_append, Plactic.insertionTableau_rowReadingWord hT]; rfl
+  have h2 : rowInsertWord T v.toList =
+      Plactic.insertionTableau (Plactic.rowReadingWord T ++ v.toList) := by
+    rw [Plactic.insertionTableau_append, Plactic.insertionTableau_rowReadingWord hT]; rfl
+  rw [h1, h2]
+  exact Plactic.knuthEquiv_imp_insertionTableau_eq
+    ((knuthCon_iff_knuthEquiv.mp h).append_left (Plactic.rowReadingWord T))
 
 /-- **First Knuth invariance theorem** for Schensted row insertion: if `x ≤ y < z`, inserting
 `x, z, y` into a tableau `T` gives the same tableau as inserting `z, x, y`. -/
 theorem rowInsert_knuth_xzy {T : List (List α)} (hT : T.IsTableauRows) {x y z : α}
     (hxy : x ≤ y) (hyz : y < z) :
     rowInsert y (rowInsert z (rowInsert x T)) =
-      rowInsert y (rowInsert x (rowInsert z T)) :=
-  (rowInsert_knuth_both T hT).1 x y z hxy hyz
+      rowInsert y (rowInsert x (rowInsert z T)) := by
+  simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using
+    rowInsertWord_eq_of_knuthCon hT (to_knuthCon (KnuthRel.xzy hxy hyz))
 
 /-- **Second Knuth invariance theorem** for Schensted row insertion: if `x < y ≤ z`, inserting
 `y, x, z` into a tableau `T` gives the same tableau as inserting `y, z, x`. -/
 theorem rowInsert_knuth_yxz {T : List (List α)} (hT : T.IsTableauRows) {x y z : α}
     (hxy : x < y) (hyz : y ≤ z) :
     rowInsert z (rowInsert x (rowInsert y T)) =
-      rowInsert x (rowInsert z (rowInsert y T)) :=
-  (rowInsert_knuth_both T hT).2 x y z hxy hyz
-
-private lemma rowInsertWord_knuthRel {T : List (List α)} (hT : T.IsTableauRows)
-    {r s : FreeMonoid α} (h : KnuthRel α r s) :
-    rowInsertWord T r.toList = rowInsertWord T s.toList := by
-  rcases h with @⟨x, y, z, hxy, hyz⟩ | @⟨x, y, z, hxy, hyz⟩
-  · simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using rowInsert_knuth_xzy hT hxy hyz
-  · simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using rowInsert_knuth_yxz hT hxy hyz
-
-/-- Inserting Knuth-equivalent words into any tableau yields the same tableau. -/
-theorem rowInsertWord_eq_of_knuthCon {T : List (List α)} (hT : T.IsTableauRows)
-    {u v : FreeMonoid α} (h : knuthCon α u v) :
-    rowInsertWord T u.toList = rowInsertWord T v.toList := by
-  change ConGen.Rel (KnuthRel α) u v at h
-  induction h generalizing T with
-  | of _ _ hrel => exact rowInsertWord_knuthRel hT hrel
-  | refl _ => rfl
-  | symm _ ih => exact (ih hT).symm
-  | trans _ _ ih₁ ih₂ => exact (ih₁ hT).trans (ih₂ hT)
-  | mul _ _ ih₁ ih₂ =>
-    simp only [FreeMonoid.toList_mul, rowInsertWord_append]
-    rw [ih₁ hT]
-    exact ih₂ (isTableauRows_rowInsertWord hT _)
+      rowInsert x (rowInsert z (rowInsert y T)) := by
+  simpa [FreeMonoid.toList_mul, FreeMonoid.toList_of] using
+    rowInsertWord_eq_of_knuthCon hT (to_knuthCon (KnuthRel.yxz hxy hyz))
 
 /-- Knuth-equivalent words have the same Schensted insertion tableau. -/
 theorem robinsonSchensted_fst_eq_of_knuthCon {u v : FreeMonoid α} (h : knuthCon α u v) :
-    (robinsonSchensted u.toList).1 = (robinsonSchensted v.toList).1 := by
-  rw [← rowInsertWord_nil_eq_robinsonSchensted, ← rowInsertWord_nil_eq_robinsonSchensted]
-  exact rowInsertWord_eq_of_knuthCon isTableauRows_nil h
+    (robinsonSchensted u.toList).1 = (robinsonSchensted v.toList).1 :=
+  Plactic.knuthEquiv_imp_insertionTableau_eq (knuthCon_iff_knuthEquiv.mp h)
 
 end InsertionInvariance
 

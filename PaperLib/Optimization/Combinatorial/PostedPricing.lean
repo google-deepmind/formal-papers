@@ -85,6 +85,11 @@ discrete exponential step factors:
   `Optimization.not_hasCoupledDiffAllocPayment_neg_witness`,
   `Optimization.expPostedPrice_strict_discrete_gap_witness`,
   `Optimization.nonnegFenchelConjugate_boxIndicator_neg_price_witness`.
+
+## References
+
+* Nathaniel Tucker, Mahnoosh Alizadeh, *An Online Scheduling Algorithm for a Community Energy
+  Storage System*, arXiv:2110.02396 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,23 +161,23 @@ theorem nonnegBoxIndicator_ne_bot (C y : ℝ) : nonnegBoxIndicator C y ≠ ⊥ :
 /-- One-dimensional Fenchel conjugate of `f : ℝ → EReal` restricted to nonnegative primal values
 `y ≥ 0`. -/
 def nonnegFenchelConjugate (f : ℝ → EReal) (p : ℝ) : EReal :=
-  ⨆ y : {y : ℝ // 0 ≤ y}, ((y.1 * p : ℝ) : EReal) - f y.1
+  ⨆ y : {y : ℝ // 0 ≤ y}, ((y.val * p : ℝ) : EReal) - f y.val
 
 /-- Definitional unfolding of `Optimization.nonnegFenchelConjugate`. -/
 theorem nonnegFenchelConjugate_def (f : ℝ → EReal) (p : ℝ) :
-    nonnegFenchelConjugate f p = ⨆ y : {y : ℝ // 0 ≤ y}, ((y.1 * p : ℝ) : EReal) - f y.1 :=
+    nonnegFenchelConjugate f p = ⨆ y : {y : ℝ // 0 ≤ y}, ((y.val * p : ℝ) : EReal) - f y.val :=
   rfl
 
 /-- Every nonnegative point `y ≥ 0` bounds `nonnegFenchelConjugate f p` from below. -/
 theorem le_nonnegFenchelConjugate (f : ℝ → EReal) {y : ℝ} (hy : 0 ≤ y) (p : ℝ) :
     ((y * p : ℝ) : EReal) - f y ≤ nonnegFenchelConjugate f p :=
-  le_iSup (fun z : {z : ℝ // 0 ≤ z} ↦ ((z.1 * p : ℝ) : EReal) - f z.1) ⟨y, hy⟩
+  le_iSup (fun z : {z : ℝ // 0 ≤ z} ↦ ((z.val * p : ℝ) : EReal) - f z.val) ⟨y, hy⟩
 
 /-- An upper bound for `nonnegFenchelConjugate f p` is equivalent to a pointwise bound over all
 `y ≥ 0`. -/
 theorem nonnegFenchelConjugate_le_iff {f : ℝ → EReal} {p : ℝ} {a : EReal} :
     nonnegFenchelConjugate f p ≤ a ↔ ∀ y : ℝ, 0 ≤ y → ((y * p : ℝ) : EReal) - f y ≤ a :=
-  iSup_le_iff.trans ⟨fun h y hy ↦ h ⟨y, hy⟩, fun h z ↦ h z.1 z.2⟩
+  iSup_le_iff.trans ⟨fun h y hy ↦ h ⟨y, hy⟩, fun h z ↦ h z.val z.property⟩
 
 /-- A bound valid for every `y ≥ 0` bounds `nonnegFenchelConjugate f p`. -/
 theorem nonnegFenchelConjugate_le {f : ℝ → EReal} {p : ℝ} {a : EReal}

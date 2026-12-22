@@ -40,6 +40,11 @@ linear independence in any thin family of functions defines a cofinitary matroid
   characterization.
 - `Matroid.exists_thinSumMatroid_cofinitary_not_finitary`: witness of a cofinitary thin-sum
   matroid on `ℕ` over `ℚ` that is not finitary.
+
+## References
+
+* Attila Joó, *A Note on Matching Variables to Equations*, arXiv:2401.00724 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ theorem IsThinOn.mono [Zero K] {f : α → X → K} {E E' : Set α}
 `e ↦ c e * f e.1 x` has finite support on `E`. -/
 theorem IsThinOn.finite_support_mul [MulZeroClass K] {f : α → X → K} {E : Set α}
     (hf : IsThinOn f E) (c : E → K) (x : X) :
-    (Function.support fun e : E ↦ c e * f e.1 x).Finite := by
+    (Function.support fun e : E ↦ c e * f e.val x).Finite := by
   refine ((hf x).preimage Subtype.coe_injective.injOn).subset ?_
   rintro ⟨e, heE⟩ he
   exact ⟨heE, right_ne_zero_of_mul he⟩
@@ -86,23 +91,23 @@ theorem IsThinOn.finite_support_mul [MulZeroClass K] {f : α → X → K} {E : S
 /-- A subset `I` is *thin-independent* in `f` on `E` if `I ⊆ E` and the only family `c : I → K`
 satisfying `∑ᶠ e : I, c e * f e.1 x = 0` for all `x : X` is the zero family `c = 0`. -/
 def ThinIndep [Semiring K] (f : α → X → K) (E I : Set α) : Prop :=
-  I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.1 x = 0) → ∀ e : I, c e = 0
+  I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.val x = 0) → ∀ e : I, c e = 0
 
 /-- Unfolded definition of `Matroid.ThinIndep`. -/
 theorem thinIndep_def [Semiring K] (f : α → X → K) (E I : Set α) :
     ThinIndep f E I =
-      (I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.1 x = 0) → ∀ e : I, c e = 0) := by
+      (I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.val x = 0) → ∀ e : I, c e = 0) := by
   rfl
 
 /-- Characterization of `Matroid.ThinIndep`. -/
 theorem thinIndep_iff [Semiring K] {f : α → X → K} {E I : Set α} :
     ThinIndep f E I ↔
-      I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.1 x = 0) → ∀ e : I, c e = 0 :=
+      I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e * f e.val x = 0) → ∀ e : I, c e = 0 :=
   Iff.rfl
 
 private theorem finsum_subtype_mul_eq_finsum_of_support_subset [Semiring K]
     {f : α → X → K} {I : Set α} {c : α → K} (hc : Function.support c ⊆ I) (x : X) :
-    (∑ᶠ e : I, c e.1 * f e.1 x) = ∑ᶠ e : α, c e * f e x := by
+    (∑ᶠ e : I, c e.val * f e.val x) = ∑ᶠ e : α, c e * f e x := by
   rw [finsum_set_coe_eq_finsum_mem (f := fun y ↦ c y * f y x) I, ← finsum_mem_inter_support]
   have hsub : Function.support (fun e : α ↦ c e * f e x) ⊆ I :=
     fun e he ↦ hc (left_ne_zero_of_mul he)
@@ -116,7 +121,7 @@ theorem thinIndep_iff_forall_fun [Semiring K] {f : α → X → K} {E I : Set α
         (∀ x : X, ∑ᶠ e : α, c e * f e x = 0) → ∀ e, c e = 0 := by
   classical
   refine ⟨fun ⟨hIE, hI⟩ ↦ ⟨hIE, fun c hc hsum e ↦ ?_⟩, fun ⟨hIE, hfun⟩ ↦ ⟨hIE, fun c hsum e ↦ ?_⟩⟩
-  · have hzero : ∀ y : I, c y.1 = 0 := hI (fun y : I ↦ c y.1) fun x ↦ by
+  · have hzero : ∀ y : I, c y.val = 0 := hI (fun y : I ↦ c y.val) fun x ↦ by
       rw [finsum_subtype_mul_eq_finsum_of_support_subset hc x, hsum x]
     by_cases he : e ∈ I
     · exact hzero ⟨e, he⟩
@@ -128,20 +133,20 @@ theorem thinIndep_iff_forall_fun [Semiring K] {f : α → X → K} {E I : Set α
       exact hy (dite_eq_right_iff.mpr fun h ↦ (hyI h).elim)
     have hzero : ∀ y : α, c' y = 0 := hfun c' hc' fun x ↦ by
       rw [← finsum_subtype_mul_eq_finsum_of_support_subset hc' x]
-      have hcongr : (fun y : I ↦ c' y.1 * f y.1 x) = fun y : I ↦ c y * f y.1 x :=
-        funext fun y ↦ by simp [c', y.2]
+      have hcongr : (fun y : I ↦ c' y.val * f y.val x) = fun y : I ↦ c y * f y.val x :=
+        funext fun y ↦ by simp [c', y.property]
       rw [hcongr, hsum x]
-    simpa [c', e.2] using hzero e.1
+    simpa [c', e.property] using hzero e.val
 
 /-- Scalar-multiplication reformulation of `Matroid.ThinIndep`. -/
 theorem thinIndep_iff_smul [Semiring K] {f : α → X → K} {E I : Set α} :
     ThinIndep f E I ↔
-      I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e • f e.1 x = 0) → ∀ e : I, c e = 0 := by
+      I ⊆ E ∧ ∀ c : I → K, (∀ x : X, ∑ᶠ e : I, c e • f e.val x = 0) → ∀ e : I, c e = 0 := by
   simp only [thinIndep_iff, smul_eq_mul]
 
 /-- The empty set is always thin-independent. -/
 theorem thinIndep_empty [Semiring K] (f : α → X → K) (E : Set α) : ThinIndep f E ∅ :=
-  ⟨empty_subset E, fun _ _ e ↦ (notMem_empty e.1 e.2).elim⟩
+  ⟨empty_subset E, fun _ _ e ↦ (notMem_empty e.val e.property).elim⟩
 
 /-- Subsets of thin-independent sets are thin-independent. -/
 theorem ThinIndep.subset [Semiring K] {f : α → X → K} {E I J : Set α}
@@ -165,13 +170,13 @@ variable {α X K : Type*} [Field K]
 private noncomputable def thinRowFinsupp (f : α → X → K) (E : Set α)
     (hf : IsThinOn f E) (x : X) : E →₀ K := by
   classical
-  have hfin : {e : E | f e.1 x ≠ 0}.Finite :=
-    ((hf x).preimage Subtype.coe_injective.injOn).subset fun e he ↦ ⟨e.2, he⟩
-  exact Finsupp.onFinset hfin.toFinset (fun e ↦ f e.1 x) fun e he ↦ hfin.mem_toFinset.mpr he
+  have hfin : {e : E | f e.val x ≠ 0}.Finite :=
+    ((hf x).preimage Subtype.coe_injective.injOn).subset fun e he ↦ ⟨e.property, he⟩
+  exact Finsupp.onFinset hfin.toFinset (fun e ↦ f e.val x) fun e he ↦ hfin.mem_toFinset.mpr he
 
 private theorem thinRowFinsupp_apply (f : α → X → K) (E : Set α)
     (hf : IsThinOn f E) (x : X) (e : E) :
-    thinRowFinsupp f E hf x e = f e.1 x := by
+    thinRowFinsupp f E hf x e = f e.val x := by
   classical
   simp [thinRowFinsupp]
 
@@ -240,11 +245,11 @@ theorem thinSumMatroid_dual_isRepresentableOver (f : α → X → K) (E : Set α
 private theorem ker_lcomapDomain_eq_span_sdiff {E I : Set α} (hIE : I ⊆ E) :
     LinearMap.ker (Finsupp.lcomapDomain (R := K) (M := K) (Set.inclusion hIE)
       (Set.inclusion_injective hIE)) =
-      Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.1 ∉ I}) := by
+      Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.val ∉ I}) := by
   let π : (E →₀ K) →ₗ[K] (I →₀ K) :=
     Finsupp.lcomapDomain (R := K) (M := K) (Set.inclusion hIE) (Set.inclusion_injective hIE)
   let U : Submodule K (E →₀ K) :=
-    Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.1 ∉ I})
+    Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.val ∉ I})
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · intro g hg
     have hsum : g = ∑ s ∈ g.support, g s • Finsupp.single s (1 : K) := by
@@ -256,8 +261,8 @@ private theorem ker_lcomapDomain_eq_span_sdiff {E I : Set α} (hIE : I ⊆ E) :
     refine Submodule.sum_mem U fun s hs ↦ Submodule.smul_mem U (g s) (Submodule.subset_span ?_)
     refine ⟨s, ?_, rfl⟩
     intro hsI
-    have hzero : π g ⟨s.1, hsI⟩ = 0 := by rw [LinearMap.mem_ker.mp hg, Finsupp.zero_apply]
-    have hgs : π g ⟨s.1, hsI⟩ = g s := by simp [π, Set.inclusion]
+    have hzero : π g ⟨s.val, hsI⟩ = 0 := by rw [LinearMap.mem_ker.mp hg, zero_apply]
+    have hgs : π g ⟨s.val, hsI⟩ = g s := by simp [π, Set.inclusion]
     exact (Finsupp.mem_support_iff.mp hs) (hgs.symm.trans hzero)
   · rintro _ ⟨s, hsI, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker]
@@ -284,13 +289,13 @@ private theorem thinDualVec_span_iff_sup_eq_top (f : α → X → K) (E : Set α
     (I : Set α) :
     (∀ e ∈ E, thinDualVec f E hf e ∈
       Submodule.span K (thinDualVec f E hf '' (E \ I))) ↔
-      Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.1 ∉ I}) ⊔
+      Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.val ∉ I}) ⊔
         thinRowSubmodule f E hf = ⊤ := by
   let W := thinRowSubmodule f E hf
   let U : Submodule K (E →₀ K) :=
-    Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.1 ∉ I})
+    Submodule.span K ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.val ∉ I})
   have himg : thinDualVec f E hf '' (E \ I) =
-      W.mkQ '' ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.1 ∉ I}) := by
+      W.mkQ '' ((fun s : E ↦ Finsupp.single s (1 : K)) '' {s : E | s.val ∉ I}) := by
     ext y
     refine ⟨?_, ?_⟩
     · rintro ⟨e, ⟨heE, heI⟩, rfl⟩
@@ -313,8 +318,8 @@ private theorem thinDualVec_span_iff_sup_eq_top (f : α → X → K) (E : Set α
     refine Submodule.sum_mem (U.map W.mkQ) fun s _ ↦ ?_
     rw [map_smul]
     refine Submodule.smul_mem (U.map W.mkQ) (g s) ?_
-    have hs := h s.1 s.2
-    simpa [thinDualVec, s.2, W] using hs
+    have hs := h s.val s.property
+    simpa [thinDualVec, s.property, W] using hs
   · rw [h]
     exact Submodule.mem_top
 
@@ -339,23 +344,23 @@ private theorem dual_eval_lcomapDomain_row (f : α → X → K) (E : Set α) (hf
     {I : Set α} (hIE : I ⊆ E) (Λ : (I →₀ K) →ₗ[K] K) (x : X) :
     Λ (Finsupp.lcomapDomain (R := K) (M := K) (Set.inclusion hIE)
       (Set.inclusion_injective hIE) (thinRowFinsupp f E hf x)) =
-      ∑ᶠ e : I, Λ (Finsupp.single e 1) * f e.1 x := by
+      ∑ᶠ e : I, Λ (Finsupp.single e 1) * f e.val x := by
   let g : I →₀ K :=
     Finsupp.lcomapDomain (R := K) (M := K) (Set.inclusion hIE)
       (Set.inclusion_injective hIE) (thinRowFinsupp f E hf x)
-  have hg_apply (e : I) : g e = f e.1 x := by
+  have hg_apply (e : I) : g e = f e.val x := by
     simp [g, thinRowFinsupp_apply, Set.inclusion]
   have hsum : g = ∑ e ∈ g.support, g e • Finsupp.single e (1 : K) := by
     conv_lhs => rw [← Finsupp.sum_single g]
     rw [Finsupp.sum]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-  have hΛ : Λ g = ∑ e ∈ g.support, Λ (Finsupp.single e 1) * f e.1 x := by
+  have hΛ : Λ g = ∑ e ∈ g.support, Λ (Finsupp.single e 1) * f e.val x := by
     conv_lhs => rw [hsum]
     rw [map_sum]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [map_smul, smul_eq_mul, hg_apply e, mul_comm]
-  have hsupp : Function.support (fun e : I ↦ Λ (Finsupp.single e 1) * f e.1 x) ⊆ g.support := by
+  have hsupp : Function.support (fun e : I ↦ Λ (Finsupp.single e 1) * f e.val x) ⊆ g.support := by
     intro e he
     rw [Finset.mem_coe, Finsupp.mem_support_iff, hg_apply e]
     exact right_ne_zero_of_mul he
@@ -414,14 +419,14 @@ theorem thinSumMatroid_indep_iff (f : α → X → K) (E : Set α) (hf : IsThinO
       have hΛ_zero : Λ = 0 := by
         refine LinearMap.ext fun z ↦ ?_
         obtain ⟨w, rfl⟩ := hres z
-        exact hΛ_res w.1 w.2
+        exact hΛ_res w.val w.property
       rw [← hcΛ e, hΛ_zero, LinearMap.zero_apply]
     · by_contra hnot_surj
       have hlt : LinearMap.range resI < ⊤ :=
         lt_top_iff_ne_top.mpr (mt LinearMap.range_eq_top.mp hnot_surj)
       obtain ⟨Λ, hΛ_ne, hΛ_le⟩ := (LinearMap.range resI).exists_le_ker_of_lt_top hlt
       let c : I → K := fun e ↦ Λ (Finsupp.single e 1)
-      have hsum : ∀ x : X, ∑ᶠ e : I, c e * f e.1 x = 0 := fun x ↦ by
+      have hsum : ∀ x : X, ∑ᶠ e : I, c e * f e.val x = 0 := fun x ↦ by
         rw [← dual_eval_lcomapDomain_row f E hf hIE Λ x]
         exact hΛ_le ⟨⟨thinRowFinsupp f E hf x, Submodule.subset_span ⟨x, rfl⟩⟩, rfl⟩
       have hczero : ∀ e : I, c e = 0 := hcI c hsum

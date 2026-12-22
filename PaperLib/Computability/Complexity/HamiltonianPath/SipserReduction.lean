@@ -28,6 +28,11 @@ $\mathrm{NP}$-completeness of `dirHamSTLanguage` under standard Lean axioms.
   `Computability.dirHamSTLanguage_isNPHard`, `Computability.dirHamSTLanguage_isNPComplete`,
   `Computability.inP_dirHamSTLanguage_iff_eq`, `Computability.threeSATToDirHamST_satWitness_mem`,
   `Computability.threeSATToDirHamST_unsatWitness_not_mem`.
+
+## References
+
+* Peter Dankelmann, *On the Wiener Index of Orientations of Graphs*, arXiv:2209.08946 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ lemma clauseHasLit_def (Φ : ThreeSATInstance) (j i : ℕ) (pol : Bool) :
 private lemma clause_satisfies_iff_exists_clauseHasLit {Φ : ThreeSATInstance} {j : ℕ}
     (hj : j < Φ.clauses.length) (τ : Fin Φ.numVars → Bool) :
     (Φ.clauses[j]'hj).Satisfies τ ↔
-      ∃ i : Fin Φ.numVars, ∃ pol : Bool, clauseHasLit Φ j i.1 pol = true ∧ τ i = pol := by
+      ∃ i : Fin Φ.numVars, ∃ pol : Bool, clauseHasLit Φ j i.val pol = true ∧ τ i = pol := by
   rw [ThreeSATClause.satisfies_iff]; constructor
   · rintro (h | h | h) <;> exact ⟨_, _, by simp [clauseHasLit, hj], h⟩
   · rintro ⟨i, pol, hlit, hτ⟩
@@ -200,14 +205,14 @@ private lemma sipserAdjBool_eq_true_iff (Φ : ThreeSATInstance) (u v : ℕ) :
 $(s, t)$-Hamiltonian Path (`DirHamSTInstance`). -/
 def threeSATToDirHamST (Φ : ThreeSATInstance) : DirHamSTInstance where
   n := sipserNumVerts Φ.numVars Φ.clauses.length
-  digraph := Digraph.mk' fun u v ↦ sipserAdjBool Φ u.1 v.1
+  digraph := Digraph.mk' fun u v ↦ sipserAdjBool Φ u.val v.val
   source := ⟨0, by dsimp only [sipserNumVerts]; omega⟩
   target := ⟨Φ.numVars, by dsimp only [sipserNumVerts]; omega⟩
 
 lemma threeSATToDirHamST_def (Φ : ThreeSATInstance) :
     threeSATToDirHamST Φ =
       { n := sipserNumVerts Φ.numVars Φ.clauses.length
-        digraph := Digraph.mk' fun u v ↦ sipserAdjBool Φ u.1 v.1
+        digraph := Digraph.mk' fun u v ↦ sipserAdjBool Φ u.val v.val
         source := ⟨0, by dsimp only [sipserNumVerts]; omega⟩
         target := ⟨Φ.numVars, by dsimp only [sipserNumVerts]; omega⟩ } := rfl
 
@@ -216,10 +221,10 @@ lemma threeSATToDirHamST_def (Φ : ThreeSATInstance) :
       (Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 1) + Φ.clauses.length := rfl
 
 @[simp, grind =] lemma threeSATToDirHamST_source (Φ : ThreeSATInstance) :
-    (threeSATToDirHamST Φ).source.1 = 0 := rfl
+    (threeSATToDirHamST Φ).source.val = 0 := rfl
 
 @[simp, grind =] lemma threeSATToDirHamST_target (Φ : ThreeSATInstance) :
-    (threeSATToDirHamST Φ).target.1 = Φ.numVars := rfl
+    (threeSATToDirHamST Φ).target.val = Φ.numVars := rfl
 
 private lemma sipserAdj_sep_row (Φ : ThreeSATInstance) {i : ℕ} (hi : i < Φ.numVars) :
     sipserAdjBool Φ (sipserSepIdx i) (sipserRowIdx Φ.numVars Φ.clauses.length i 0) = true ∧
@@ -646,15 +651,15 @@ private lemma threeSATToDirHamST_mem_of_sat (Φ : ThreeSATInstance)
   let nv := Φ.numVars; let m := Φ.clauses.length
   let row := sipserRowIdx nv m; let cl := sipserClauseIdx nv m
   let R : ℕ → ℕ → Prop := fun u v ↦ sipserAdjBool Φ u v = true
-  have hdet_ex : ∀ j < m, ∃ i : Fin nv, clauseHasLit Φ j i.1 (τ i) = true := fun j hj ↦ by
+  have hdet_ex : ∀ j < m, ∃ i : Fin nv, clauseHasLit Φ j i.val (τ i) = true := fun j hj ↦ by
     obtain ⟨i, pol, hlit, hval⟩ :=
       (clause_satisfies_iff_exists_clauseHasLit hj τ).mp (hτ _ (List.getElem_mem hj))
     exact ⟨i, hval ▸ hlit⟩
-  let detVar : ℕ → ℕ := fun j ↦ if hj : j < m then (Classical.choose (hdet_ex j hj)).1 else 0
+  let detVar : ℕ → ℕ := fun j ↦ if hj : j < m then (Classical.choose (hdet_ex j hj)).val else 0
   have hdet_spec : ∀ j (hj : j < m),
       ∃ hi : detVar j < nv, clauseHasLit Φ j (detVar j) (τ ⟨detVar j, hi⟩) = true := fun j hj ↦ by
       dsimp only [detVar]; split_ifs
-      exact ⟨(Classical.choose (hdet_ex j hj)).2, Classical.choose_spec (hdet_ex j hj)⟩
+      exact ⟨(Classical.choose (hdet_ex j hj)).isLt, Classical.choose_spec (hdet_ex j hj)⟩
   have hdet_lit : ∀ {j i} (hj : j < m) (hi : i < nv),
       (detVar j == i) = true → clauseHasLit Φ j i (τ ⟨i, hi⟩) = true := fun {j i} hj hi hdet ↦ by
       obtain ⟨hi', hlit⟩ := hdet_spec j hj
@@ -864,7 +869,7 @@ private lemma threeSATToDirHamST_mem_of_sat (Φ : ThreeSATInstance)
       (fun x hx ↦ (⟨x, hx⟩ : Fin (threeSATToDirHamST Φ).n)) hL_lt).trans ?_
     congr 1; ext; dsimp only [L]
     rw [List.getLast_append_right (List.cons_ne_nil _ _), List.getLast_singleton]; rfl
-  · exact List.mem_pmap.mpr ⟨v.1, hL_cov v.1 v.2, Fin.ext rfl⟩
+  · exact List.mem_pmap.mpr ⟨v.val, hL_cov v.val v.isLt, Fin.ext rfl⟩
 
 /-! ### Section 3: Soundness of Sipser's Reduction -/
 
@@ -959,17 +964,17 @@ private lemma sat_of_threeSATToDirHamST_mem (Φ : ThreeSATInstance)
   · refine ⟨fun _ ↦ true, fun c hc ↦ ?_⟩
     rw [List.eq_nil_of_length_eq_zero hm] at hc; cases hc
   have hm_pos : 0 < m := Nat.pos_of_ne_zero hm
-  have hnv_pos : 0 < nv := Nat.lt_of_le_of_lt (Nat.zero_le _) (Φ.clauses[0]'hm_pos).1.1.2
+  have hnv_pos : 0 < nv := Nat.lt_of_le_of_lt (Nat.zero_le _) (Φ.clauses[0]'hm_pos).1.1.isLt
   rw [mem_dirHamSTLanguage_iff, Digraph.hasDirectedHamiltonPathBetween_fin_iff_exists_equiv] at hmem
   dsimp only [threeSATToDirHamST] at hmem
   obtain ⟨f, hf0, hflast, hfadj⟩ := hmem
   let N := sipserNumVerts nv m
   have hN0 : 0 < N := by dsimp only [N, sipserNumVerts]; omega
   have hNnv : nv < N := by dsimp only [N, sipserNumVerts]; omega
-  let idx : ℕ → ℕ := fun u ↦ if hu : u < N then (f.symm ⟨u, hu⟩).1 else 0
-  have hidx_eq : ∀ {u} (hu : u < N), idx u = (f.symm ⟨u, hu⟩).1 := fun hu ↦ dite_eq_left hu
+  let idx : ℕ → ℕ := fun u ↦ if hu : u < N then (f.symm ⟨u, hu⟩).val else 0
+  have hidx_eq : ∀ {u} (hu : u < N), idx u = (f.symm ⟨u, hu⟩).val := fun hu ↦ dite_eq_left hu
   have hidx_lt : ∀ {u}, u < N → idx u < N := fun {u} hu ↦ by
-    rw [hidx_eq hu]; exact (f.symm ⟨u, hu⟩).2
+    rw [hidx_eq hu]; exact (f.symm ⟨u, hu⟩).isLt
   have hidx_inj : ∀ {u v}, u < N → v < N → idx u = idx v → u = v := fun {u v} hu hv heq ↦ by
     rw [hidx_eq hu, hidx_eq hv] at heq; exact congrArg Fin.val (f.symm.injective (Fin.ext heq))
   have hidx_zero : idx 0 = 0 := by
@@ -982,7 +987,7 @@ private lemma sat_of_threeSATToDirHamST_mem (Φ : ThreeSATInstance)
     have hk_ne : k ≠ N - 1 := fun heq ↦ hne (hidx_inj hu hNnv (heq.trans hidx_nv.symm))
     have h1 : k < N - 1 := by omega
     have h2 : k + 1 < N := by omega
-    let v := (f ⟨k + 1, h2⟩).1; have hv : v < N := (f ⟨k + 1, h2⟩).2
+    let v := (f ⟨k + 1, h2⟩).val; have hv : v < N := (f ⟨k + 1, h2⟩).isLt
     have hiv : idx v = k + 1 := by
       rw [hidx_eq hv, Fin.eta (f ⟨k + 1, h2⟩)]
       exact congrArg Fin.val (f.symm_apply_apply ⟨k + 1, h2⟩)
@@ -990,7 +995,7 @@ private lemma sat_of_threeSATToDirHamST_mem (Φ : ThreeSATInstance)
     have hfp : f ⟨k, by omega⟩ = ⟨u, hu⟩ := by
       rw [show (⟨k, by omega⟩ : Fin N) = f.symm ⟨u, hu⟩ from Fin.ext (hidx_eq hu),
         f.apply_symm_apply]
-    change sipserAdjBool Φ (f ⟨k, _⟩).1 (f ⟨k + 1, _⟩).1 = true at hadj
+    change sipserAdjBool Φ (f ⟨k, _⟩).val (f ⟨k + 1, _⟩).val = true at hadj
     rw [hfp] at hadj; exact ⟨v, hv, hiv, hadj⟩
   have hpred : ∀ {v}, v < N → v ≠ 0 →
       ∃ u < N, idx u + 1 = idx v ∧ sipserAdjBool Φ u v = true := fun {v} hv hne ↦ by
@@ -1000,16 +1005,16 @@ private lemma sat_of_threeSATToDirHamST_mem (Φ : ThreeSATInstance)
     have h1 : k - 1 < N - 1 := by omega
     have h2 : k - 1 < N := by omega
     have h3 : (k - 1) + 1 < N := by dsimp only [k] at hk_pos ⊢; omega
-    let u := (f ⟨k - 1, h2⟩).1; have hu : u < N := (f ⟨k - 1, h2⟩).2
+    let u := (f ⟨k - 1, h2⟩).val; have hu : u < N := (f ⟨k - 1, h2⟩).isLt
     have hiu : idx u + 1 = k := by
-      have hval : (f.symm ⟨u, hu⟩).1 = k - 1 := congrArg Fin.val (f.symm_apply_apply ⟨k - 1, h2⟩)
+      have hval : (f.symm ⟨u, hu⟩).val = k - 1 := congrArg Fin.val (f.symm_apply_apply ⟨k - 1, h2⟩)
       rw [hidx_eq hu, hval]; dsimp only [k] at hk_pos ⊢; omega
     have hadj := hfadj ⟨k - 1, h1⟩
     have hfp1 : f ⟨(k - 1) + 1, h3⟩ = ⟨v, hv⟩ := by
       have hk_eq : (k - 1) + 1 = idx v := by dsimp only [k]; omega
       rw [show (⟨(k - 1) + 1, h3⟩ : Fin N) = f.symm ⟨v, hv⟩ from Fin.ext (hk_eq.trans (hidx_eq hv)),
         f.apply_symm_apply]
-    change sipserAdjBool Φ (f ⟨k - 1, _⟩).1 (f ⟨(k - 1) + 1, _⟩).1 = true at hadj
+    change sipserAdjBool Φ (f ⟨k - 1, _⟩).val (f ⟨(k - 1) + 1, _⟩).val = true at hadj
     rw [hfp1] at hadj; exact ⟨u, hu, hiu, hadj⟩
   have hrow_lt : ∀ i k, i < nv → k < 3 * m + 1 → row i k < N := fun _ _ ↦ sipserRowIdx_lt
   have hcl_lt : ∀ j, j < m → cl j < N := fun _ ↦ sipserClauseIdx_lt
@@ -1182,7 +1187,7 @@ private lemma sat_of_threeSATToDirHamST_mem (Φ : ThreeSATInstance)
               exact hrow_ne_cl (3 * j) j hi (by omega) hj (by omega)
         · exact absurd (hrow_inj (3 * j + 1) (3 * j + 2) hi (by omega) (by omega) (by omega))
             (by omega)
-  let τ : Fin nv → Bool := fun i ↦ decide (idx (row i.1 0) = idx i.1 + 1)
+  let τ : Fin nv → Bool := fun i ↦ decide (idx (row i.val 0) = idx i.val + 1)
   refine ⟨τ, fun c hc ↦ ?_⟩
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hc
   rw [clause_satisfies_iff_exists_clauseHasLit hj τ]

@@ -45,6 +45,8 @@ Provides the elementary arithmetic and binary-masking lemmas used to prove
   no. 2, 281–306, DOI: `10.1007/s11425-020-1813-5`.
 - E. E. Kummer, *Über die Ergänzungssätze zu den allgemeinen Reciprocitätsgesetzen*,
   J. Reine Angew. Math. **44** (1852), 93–146.
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ theorem bitWeight_succ_add_factorization_two (n : ℕ) :
       rw [bitWeight_two_mul_add_one, bitWeight_two_mul, hodd, add_zero]
     · have h2 : 2 * k + 1 + 1 = 2 * (k + 1) := by ring
       rw [h2, bitWeight_two_mul, bitWeight_two_mul_add_one,
-        Nat.factorization_mul (by decide) (Nat.succ_ne_zero k), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (Nat.succ_ne_zero k), add_apply,
         Nat.Prime.factorization_self Nat.prime_two]
       have hih := ih k (by omega)
       simp only [Nat.succ_eq_add_one] at hih ⊢
@@ -147,7 +149,7 @@ theorem factorization_factorial_two_add_bitWeight (n : ℕ) :
   | zero => simp
   | succ k ih =>
     rw [Nat.factorial_succ,
-      Nat.factorization_mul (Nat.succ_ne_zero k) (Nat.factorial_ne_zero k), Finsupp.add_apply]
+      Nat.factorization_mul (Nat.succ_ne_zero k) (Nat.factorial_ne_zero k), add_apply]
     simp only [Nat.succ_eq_add_one]
     have hstep := bitWeight_succ_add_factorization_two k
     omega
@@ -163,7 +165,7 @@ theorem factorization_choose_two_add_bitWeight {m k : ℕ} (hk : k ≤ m) :
   rw [Nat.factorization_mul (mul_ne_zero hc_ne (Nat.factorial_ne_zero k))
       (Nat.factorial_ne_zero (m - k)),
     Nat.factorization_mul hc_ne (Nat.factorial_ne_zero k)] at hfac
-  simp only [Finsupp.add_apply] at hfac
+  simp only [add_apply] at hfac
   have hm := factorization_factorial_two_add_bitWeight m
   have hk' := factorization_factorial_two_add_bitWeight k
   have hmk := factorization_factorial_two_add_bitWeight (m - k)

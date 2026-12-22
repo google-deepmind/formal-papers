@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Order.Group.PosPart
 public import PaperLib.Probability.SublinearExpectation.Inequality
 public import PaperLib.Probability.SublinearExpectation.Maximal
 
@@ -15,8 +16,7 @@ the entire Knightian interval `[a, b]` whenever `a < b`.
 
 ## Main declarations
 
-* `ProbabilityTheory.max_add_zero_sq_le`, `ProbabilityTheory.bcfPosPart`,
-  `ProbabilityTheory.bcfDistIcc`,
+* `ProbabilityTheory.max_add_zero_sq_le`, `ProbabilityTheory.bcfDistIcc`,
   `ProbabilityTheory.IsSeqSublinearIndep.map_max_empiricalMean_sub_sq_le`,
   `ProbabilityTheory.IsSeqSublinearIndep.map_sublinearDistIcc_sq_empiricalMean_le`: quadratic hinge
   inequality and $O(1/n)$ empirical mean-square distance decay to `[a, b]`.
@@ -43,19 +43,6 @@ namespace ProbabilityTheory
 section QuantitativePengWLLN
 variable {Ω : Type*} [TopologicalSpace Ω]
 
-/-- Positive-hinge observable `ω ↦ max (Z ω) 0` in `Ω →ᵇ ℝ`. -/
-noncomputable def bcfPosPart (Z : Ω →ᵇ ℝ) : Ω →ᵇ ℝ :=
-  bcfCompContinuous (fun t : ℝ ↦ max t 0) (continuous_id.max continuous_const) Z
-
-/-- Definitional equation unfolding `bcfPosPart Z` via `bcfCompContinuous`. -/
-theorem bcfPosPart_def (Z : Ω →ᵇ ℝ) :
-    bcfPosPart Z =
-      bcfCompContinuous (fun t : ℝ ↦ max t 0) (continuous_id.max continuous_const) Z := by rfl
-
-/-- Pointwise evaluation of `bcfPosPart Z` at `ω : Ω` as `max (Z ω) 0`. -/
-@[simp, grind =] theorem bcfPosPart_apply (Z : Ω →ᵇ ℝ) (ω : Ω) :
-    bcfPosPart Z ω = max (Z ω) 0 := by rw [bcfPosPart_def, bcfCompContinuous_apply]
-
 /-- Point-to-interval distance observable `ω ↦ sublinearDistIcc a b (Z ω)` in `Ω →ᵇ ℝ`. -/
 noncomputable def bcfDistIcc (a b : ℝ) (Z : Ω →ᵇ ℝ) : Ω →ᵇ ℝ :=
   bcfCompContinuous (sublinearDistIcc a b) (continuous_sublinearDistIcc a b) Z
@@ -80,7 +67,7 @@ private lemma indep_sum_sub_bcf {ε : (Ω →ᵇ ℝ) → ℝ} {X : ℕ → Ω �
       continuous_finsetSum Finset.univ fun i _ ↦ (continuous_apply i).sub continuous_const⟩
   have hc := (isSeqSublinearIndep_iff.mp hind k hk1).comp_continuous sumSub
     ⟨fun y : ℝ ↦ y - c, continuous_id.sub continuous_const⟩
-  have hT : sumSub.comp (bcfTuple fun i : Fin k ↦ X i.1).toContinuousMap =
+  have hT : sumSub.comp (bcfTuple fun i : Fin k ↦ X i.val).toContinuousMap =
       (∑ i ∈ Finset.range k, (X i - c • (1 : Ω →ᵇ ℝ))).toContinuousMap := by
     ext ω
     simp only [sumSub, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
@@ -111,36 +98,38 @@ private lemma map_le_sqrt_map_sq_bcf {ε : (Ω →ᵇ ℝ) → ℝ}
   exact (le_abs_self (ε Z)).trans
     ((Real.le_sqrt (abs_nonneg _) hnn).mpr (by simpa [sq_abs] using hε.bcf_sq_apply_le_apply_sq Z))
 
-/-- Inductive partial-sum upper hinge bound `ε (bcfPosPart (∑_{i<n} (X_i - b • 1)) ^ 2) ≤ n * C_pos`
+/-- Inductive partial-sum upper hinge bound `ε (((∑_{i<n} (X_i - b • 1))⁺) ^ 2) ≤ n * C_pos`
 on `Ω →ᵇ ℝ`. -/
 theorem IsSeqSublinearIndep.map_max_sum_sub_sq_le {ε : (Ω →ᵇ ℝ) → ℝ}
     (hε : IsSublinearExpectation (1 : Ω →ᵇ ℝ) ε) {b C_pos : ℝ} {X : ℕ → Ω →ᵇ ℝ}
     (hind : IsSeqSublinearIndep ε X) (hmean_hi : ∀ i, ε (X i) ≤ b)
     (hvar_pos : ∀ i, ε ((X i - b • (1 : Ω →ᵇ ℝ)) ^ 2) ≤ C_pos) (n : ℕ) :
-    ε (bcfPosPart (∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ))) ^ 2) ≤ (n : ℝ) * C_pos := by
+    ε ((∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ)))⁺ ^ 2) ≤ (n : ℝ) * C_pos := by
   induction n with
   | zero =>
-    have h0 : bcfPosPart (0 : Ω →ᵇ ℝ) ^ 2 = 0 := by ext; simp
-    simp only [Finset.range_zero, Finset.sum_empty, h0, hε.map_zero, Nat.cast_zero, zero_mul,
-      le_rfl]
+    simp only [Finset.range_zero, Finset.sum_empty, posPart_zero, zero_pow (by norm_num : 2 ≠ 0),
+      hε.map_zero, Nat.cast_zero, zero_mul, le_rfl]
   | succ k ih =>
     rcases eq_or_ne k 0 with rfl | hk0
     · simp only [Nat.zero_add, Finset.range_one, Finset.sum_singleton, Nat.cast_one, one_mul]
       refine (hε.monotone fun ω ↦ ?_).trans (hvar_pos 0)
-      change (bcfPosPart (X 0 - b • (1 : Ω →ᵇ ℝ)) ^ 2) ω ≤ ((X 0 - b • (1 : Ω →ᵇ ℝ)) ^ 2) ω
-      simp only [pow_apply, bcfPosPart_apply]
+      change ((X 0 - b • (1 : Ω →ᵇ ℝ))⁺ ^ 2) ω ≤ ((X 0 - b • (1 : Ω →ᵇ ℝ)) ^ 2) ω
+      simp only [pow_apply, posPart_def, BoundedContinuousFunction.coe_sup, Pi.sup_apply,
+        FunLike.coe_zero, Pi.zero_apply]
       rcases le_or_gt ((X 0 - b • (1 : Ω →ᵇ ℝ)) ω) 0 with h | h
-      · rw [max_eq_right h]; norm_num; exact sq_nonneg _
-      · rw [max_eq_left h.le]
+      · rw [sup_eq_right.mpr h]; norm_num; exact sq_nonneg _
+      · rw [sup_eq_left.mpr h.le]
     · have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk0
       let T : Ω →ᵇ ℝ := ∑ i ∈ Finset.range k, (X i - b • (1 : Ω →ᵇ ℝ))
       let Y : Ω →ᵇ ℝ := X k - b • (1 : Ω →ᵇ ℝ)
-      let Tp : Ω →ᵇ ℝ := bcfPosPart T
-      have hstep_pw : bcfPosPart (∑ i ∈ Finset.range (k + 1), (X i - b • (1 : Ω →ᵇ ℝ))) ^ 2 ≤
+      let Tp : Ω →ᵇ ℝ := T⁺
+      have hstep_pw : (∑ i ∈ Finset.range (k + 1), (X i - b • (1 : Ω →ᵇ ℝ)))⁺ ^ 2 ≤
           Tp ^ 2 + ((2 : ℝ) • (Tp * Y) + Y ^ 2) := fun ω ↦ by
         rw [Finset.sum_range_succ]
-        change (bcfPosPart (T + Y) ^ 2) ω ≤ (Tp ^ 2 + ((2 : ℝ) • (Tp * Y) + Y ^ 2)) ω
-        simp only [pow_apply, bcfPosPart_apply, add_apply, smul_apply, mul_apply, smul_eq_mul, Tp]
+        change ((T + Y)⁺ ^ 2) ω ≤ (Tp ^ 2 + ((2 : ℝ) • (Tp * Y) + Y ^ 2)) ω
+        simp only [pow_apply, posPart_def, BoundedContinuousFunction.coe_sup, Pi.sup_apply,
+          FunLike.coe_zero, Pi.zero_apply, add_apply, smul_apply, mul_apply,
+          smul_eq_mul, Tp]
         linarith [max_add_zero_sq_le (T ω) (Y ω)]
       have h1 := (hε.monotone hstep_pw).trans
         ((hε.map_add_le _ _).trans (add_le_add le_rfl (hε.map_add_le _ _)))
@@ -149,10 +138,9 @@ theorem IsSeqSublinearIndep.map_max_sum_sub_sq_le {ε : (Ω →ᵇ ℝ) → ℝ}
           ⟨fun t : ℝ ↦ max t 0, continuous_id.max continuous_const⟩
         have heq : (ContinuousMap.mk (fun t : ℝ ↦ max t 0)
               (continuous_id.max continuous_const)).comp T.toContinuousMap = Tp.toContinuousMap :=
-          by ext ω; simp [Tp]
+          by ext ω; simp [Tp, posPart_def]
         rwa [heq] at hc
-      have hTp_nn : (0 : Ω →ᵇ ℝ) ≤ Tp := fun ω ↦ by
-        change 0 ≤ bcfPosPart T ω; rw [bcfPosPart_apply]; exact le_max_right _ _
+      have hTp_nn : (0 : Ω →ᵇ ℝ) ≤ Tp := posPart_nonneg T
       have hY_mean : ε Y ≤ 0 := by rw [hε.map_sub_smul]; linarith [hmean_hi k]
       have hcross : ε ((2 : ℝ) • (Tp * Y)) ≤ 0 := by
         rw [hε.map_smul_of_nonneg zero_le_two,
@@ -164,18 +152,19 @@ theorem IsSeqSublinearIndep.map_max_sum_sub_sq_le {ε : (Ω →ᵇ ℝ) → ℝ}
       linarith [hvar_pos k, show ((k + 1 : ℕ) : ℝ) * C_pos = (k : ℝ) * C_pos + C_pos by
         push_cast; ring]
 
-/-- Upper empirical excess bound `ε (bcfPosPart (S̄_n - b • 1) ^ 2) ≤ C_pos / n` (`n ≥ 1`). -/
+/-- Upper empirical excess bound `ε (((S̄_n - b • 1)⁺) ^ 2) ≤ C_pos / n` (`n ≥ 1`). -/
 theorem IsSeqSublinearIndep.map_max_empiricalMean_sub_sq_le {ε : (Ω →ᵇ ℝ) → ℝ}
     (hε : IsSublinearExpectation (1 : Ω →ᵇ ℝ) ε) {b C_pos : ℝ} {X : ℕ → Ω →ᵇ ℝ}
     (hind : IsSeqSublinearIndep ε X) (hmean_hi : ∀ i, ε (X i) ≤ b)
     (hvar_pos : ∀ i, ε ((X i - b • (1 : Ω →ᵇ ℝ)) ^ 2) ≤ C_pos) {n : ℕ} (hn : 1 ≤ n) :
-    ε (bcfPosPart (bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ)) ^ 2) ≤ C_pos / (n : ℝ) := by
+    ε ((bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ))⁺ ^ 2) ≤ C_pos / (n : ℝ) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega))
-  have hrew : bcfPosPart (bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ)) ^ 2 =
-      ((n : ℝ) ^ 2)⁻¹ • (bcfPosPart (∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ))) ^ 2) := by
+  have hrew : (bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ))⁺ ^ 2 =
+      ((n : ℝ) ^ 2)⁻¹ • ((∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ)))⁺ ^ 2) := by
     ext ω
-    simp only [pow_apply, bcfPosPart_apply, sub_apply, bcfEmpiricalMean_apply, smul_apply,
-      one_apply, smul_eq_mul, mul_one, FunLike.coe_sum, Finset.sum_apply]
+    simp only [pow_apply, posPart_def, BoundedContinuousFunction.coe_sup, Pi.sup_apply,
+      FunLike.coe_zero, Pi.zero_apply, sub_apply, bcfEmpiricalMean_apply,
+      smul_apply, one_apply, smul_eq_mul, mul_one, FunLike.coe_sum, Finset.sum_apply]
     have hdiff : (∑ i ∈ Finset.range n, X i ω) / (n : ℝ) - b =
         (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (X i ω - b) := by
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
@@ -183,18 +172,18 @@ theorem IsSeqSublinearIndep.map_max_empiricalMean_sub_sq_le {ε : (Ω →ᵇ ℝ
     rw [hdiff, ← mul_zero (n : ℝ)⁻¹, ← mul_max_of_nonneg _ _ (inv_nonneg.mpr hn_pos.le), mul_zero,
       mul_pow, inv_pow]
   rw [hrew, hε.map_smul_of_nonneg (inv_nonneg.mpr (sq_nonneg (n : ℝ)))]
-  calc ((n : ℝ) ^ 2)⁻¹ * ε (bcfPosPart (∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ))) ^ 2)
+  calc ((n : ℝ) ^ 2)⁻¹ * ε ((∑ i ∈ Finset.range n, (X i - b • (1 : Ω →ᵇ ℝ)))⁺ ^ 2)
       ≤ ((n : ℝ) ^ 2)⁻¹ * ((n : ℝ) * C_pos) :=
         mul_le_mul_of_nonneg_left (hind.map_max_sum_sub_sq_le hε hmean_hi hvar_pos n)
           (inv_nonneg.mpr (sq_nonneg _))
     _ = C_pos / (n : ℝ) := by field_simp [hn_pos.ne']
 
-/-- Lower empirical shortfall bound `ε (bcfPosPart (a • 1 - S̄_n) ^ 2) ≤ C_neg / n` (`n ≥ 1`). -/
+/-- Lower empirical shortfall bound `ε (((a • 1 - S̄_n)⁺) ^ 2) ≤ C_neg / n` (`n ≥ 1`). -/
 theorem IsSeqSublinearIndep.map_max_sub_empiricalMean_sq_le {ε : (Ω →ᵇ ℝ) → ℝ}
     (hε : IsSublinearExpectation (1 : Ω →ᵇ ℝ) ε) {a C_neg : ℝ} {X : ℕ → Ω →ᵇ ℝ}
     (hind : IsSeqSublinearIndep ε X) (hmean_lo : ∀ i, a ≤ lowerExpectation ε (X i))
     (hvar_neg : ∀ i, ε ((a • (1 : Ω →ᵇ ℝ) - X i) ^ 2) ≤ C_neg) {n : ℕ} (hn : 1 ≤ n) :
-    ε (bcfPosPart (a • (1 : Ω →ᵇ ℝ) - bcfEmpiricalMean X n) ^ 2) ≤ C_neg / (n : ℝ) := by
+    ε ((a • (1 : Ω →ᵇ ℝ) - bcfEmpiricalMean X n)⁺ ^ 2) ≤ C_neg / (n : ℝ) := by
   have hneg_mean : ∀ i, ε (-X i) ≤ -a := fun i ↦ by
     have h := hmean_lo i; rw [lowerExpectation_apply] at h; linarith
   have hneg_var : ∀ i, ε ((-X i - (-a) • (1 : Ω →ᵇ ℝ)) ^ 2) ≤ C_neg := fun i ↦ by
@@ -215,11 +204,12 @@ theorem IsSeqSublinearIndep.map_sublinearDistIcc_sq_empiricalMean_le {ε : (Ω �
     (hvar_neg : ∀ i, ε ((a • (1 : Ω →ᵇ ℝ) - X i) ^ 2) ≤ C_neg) {n : ℕ} (hn : 1 ≤ n) :
     ε (bcfDistIcc a b (bcfEmpiricalMean X n) ^ 2) ≤ (C_pos + C_neg) / (n : ℝ) := by
   have hdecomp : bcfDistIcc a b (bcfEmpiricalMean X n) ^ 2 =
-      bcfPosPart (bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ)) ^ 2 +
-      bcfPosPart (a • (1 : Ω →ᵇ ℝ) - bcfEmpiricalMean X n) ^ 2 := by
+      (bcfEmpiricalMean X n - b • (1 : Ω →ᵇ ℝ))⁺ ^ 2 +
+      (a • (1 : Ω →ᵇ ℝ) - bcfEmpiricalMean X n)⁺ ^ 2 := by
     ext ω
-    simp only [pow_apply, bcfDistIcc_apply, add_apply, bcfPosPart_apply, sub_apply, smul_apply,
-      one_apply, smul_eq_mul, mul_one]
+    simp only [pow_apply, bcfDistIcc_apply, add_apply, posPart_def,
+      BoundedContinuousFunction.coe_sup, Pi.sup_apply, FunLike.coe_zero,
+      Pi.zero_apply, sub_apply, smul_apply, one_apply, smul_eq_mul, mul_one]
     exact sublinearDistIcc_sq_eq_add_sq hab _
   rw [hdecomp, add_div]
   exact (hε.map_add_le _ _).trans
@@ -551,11 +541,11 @@ theorem exists_sharp_strict_gap_seqSublinearIndep_wlln {a b : ℝ} (hab : a < b)
     fun i ↦ ⟨(hmax i).lowerExpectation_eq hab.le, (hmax i).apply_eq hab.le,
       by linarith [(hmax i).lowerExpectation_eq hab.le, (hmax i).apply_eq hab.le]⟩,
     fun i ↦ hsq i _ fun ω ↦ by
-      rcases (ω i).2 with ⟨h1, h2⟩
+      rcases (ω i).property with ⟨h1, h2⟩
       simp only [X, coordIccBCF_apply, sub_apply, smul_apply, one_apply, smul_eq_mul, mul_one]
       nlinarith,
     fun i ↦ hsq i _ fun ω ↦ by
-      rcases (ω i).2 with ⟨h1, h2⟩
+      rcases (ω i).property with ⟨h1, h2⟩
       simp only [X, coordIccBCF_apply, sub_apply, smul_apply, one_apply, smul_eq_mul, mul_one]
       nlinarith,
     fun φ _ hn ↦

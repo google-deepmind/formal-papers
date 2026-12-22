@@ -280,16 +280,16 @@ private lemma card_filter_loneSet_eq_le {N p : ℕ} (hN : 1 ≤ N)
     let e : {a : Fin N // a ∈ s} ≃ Fin s.card := (Fintype.equivFin _).trans
       (finCongr (Fintype.card_coe s))
     let vals : Fin k → Fin N := fun j ↦
-      if h : j.1 < s.card then (e.symm ⟨j.1, h⟩).1 else ⟨0, hN⟩
+      if h : j.val < s.card then (e.symm ⟨j.val, h⟩).val else ⟨0, hN⟩
     let idx : Fin (2 * p) → Fin k := fun r ↦
-      ⟨(e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).1, by
-        have := (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).2
+      ⟨(e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).val, by
+        have := (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).isLt
         omega⟩
     refine Finset.mem_image.mpr ⟨(vals, idx), Finset.mem_univ _, ?_⟩
     ext r
     dsimp only [φ, vals, idx]
-    have hlt : (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).1 < s.card :=
-      (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).2
+    have hlt : (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).val < s.card :=
+      (e ⟨tup r, Finset.mem_image_of_mem tup (Finset.mem_univ r)⟩).isLt
     simp only [hlt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
   calc T.card
       ≤ (Finset.univ.image φ).card := Finset.card_le_card hsurj
@@ -539,7 +539,7 @@ private lemma integral_norm_piece_pow_le {N p : ℕ} (hp : 1 ≤ p)
             exact mul_le_mul_of_nonneg_right h12 (by positivity)
     exact (Real.sqrt_le_sqrt h4p_bound).trans_eq
       (Real.sqrt_sq (pow_nonneg (by rw [fluctMomentBadBound_def]; positivity) _))
-  · have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA_empty
+  · have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA_empty
     obtain ⟨S_L, hpg_SL, hL_eq, hgood_rep, hcoarse_rep⟩ :=
       exists_fluctProjSet_invDiag_rep (M := 2 * p) ν hν hz i A hi hAne hA_card
     have hfluct_eq : fluctProjSet ν A w_i = fluctProjSet ν (insert i A) S_L := by
@@ -696,7 +696,7 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
       Φ ^ (2 * p * (2 * p + 1)))
     (tup : Fin (2 * p) → Fin N) :
     ‖∫ x, ∏ r : Fin (2 * p),
-        (if r.1 < p then wignerQuadFluct (symMatrixOfUpper x) S z (tup r)
+        (if r.val < p then wignerQuadFluct (symMatrixOfUpper x) S z (tup r)
          else star (wignerQuadFluct (symMatrixOfUpper x) S z (tup r))) ∂(Measure.pi ν)‖ ≤
       (2 : ℝ) ^ (4 * p ^ 2 + 2 * p) *
         (16 * (8 * (p : ℝ) + 1) / c_m ^ 2) ^ (4 * p ^ 2 + 2 * p) *
@@ -730,25 +730,25 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
   let L_r (r : Fin (2 * p)) : Finset (Fin N) := L.erase (tup r)
   let piece (r : Fin (2 * p)) (A : {A // A ∈ (L_r r).powerset})
       (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) : ℂ :=
-    let g := condExpRows ν (L_r r \ A.1) (fluctProjSet ν A.1 (w (tup r))) x
-    if r.1 < p then g else star g
+    let g := condExpRows ν (L_r r \ A.val) (fluctProjSet ν A.val (w (tup r))) x
+    if r.val < p then g else star g
   have hpg_piece (r : Fin (2 * p)) (A : {A // A ∈ (L_r r).powerset}) :
       BggPolyGrowth (piece r A) := by
-    have h1 := ((hpg_w (tup r)).fluctProjSet ν hν A.1).condExpRows ν hν (L_r r \ A.1)
-    by_cases hr : r.1 < p
+    have h1 := ((hpg_w (tup r)).fluctProjSet ν hν A.val).condExpRows ν hν (L_r r \ A.val)
+    by_cases hr : r.val < p
     · simpa only [piece, hr, ↓reduceIte] using h1
     · simpa only [piece, hr, ↓reduceIte] using h1.star
   have hexpand_r (r : Fin (2 * p)) (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-      (if r.1 < p then w (tup r) x else star (w (tup r) x)) =
+      (if r.val < p then w (tup r) x else star (w (tup r) x)) =
         ∑ A : {A // A ∈ (L_r r).powerset}, piece r A x := by
     have hsum := sum_condExpRows_fluctProjSet ν hν (L_r r) (hpg_w (tup r)) x
     rw [← Finset.sum_coe_sort (L_r r).powerset] at hsum
-    by_cases hr : r.1 < p
+    by_cases hr : r.val < p
     · simpa only [piece, hr, ↓reduceIte] using hsum.symm
     · simp only [piece, hr, ↓reduceIte]
       rw [← hsum, star_sum]
   have hexpand (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-      (∏ r : Fin (2 * p), (if r.1 < p then w (tup r) x else star (w (tup r) x))) =
+      (∏ r : Fin (2 * p), (if r.val < p then w (tup r) x else star (w (tup r) x))) =
         ∑ A_tup : ∀ r : Fin (2 * p), {A // A ∈ (L_r r).powerset},
           ∏ r : Fin (2 * p), piece r (A_tup r) x := by
     simp_rw [hexpand_r]
@@ -758,29 +758,29 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
     (hasPolyGrowth_prod Finset.univ (fun r ↦ piece r (A_tup r))
       fun r _ ↦ hpg_piece r (A_tup r)).integrable_pi ν hν
   change ‖∫ x, ∏ r : Fin (2 * p),
-      (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ ≤ _
+      (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ ≤ _
   simp_rw [hexpand]
   rw [integral_finsetSum Finset.univ fun A_tup _ ↦ hint_prod A_tup]
   have hterm_bound (A_tup : ∀ r : Fin (2 * p), {A // A ∈ (L_r r).powerset}) :
       ‖∫ x, ∏ r : Fin (2 * p), piece r (A_tup r) x ∂(Measure.pi ν)‖ ≤
         (2 : ℝ) ^ (2 * p) * D_p ^ (4 * p ^ 2 + 2 * p) * Φ ^ (2 * p + L.card) := by
-    by_cases hcov : ∀ c ∈ L, ∃ r : Fin (2 * p), c ∈ (A_tup r).1
-    · have hL_sub_biUnion : L ⊆ Finset.univ.biUnion fun r : Fin (2 * p) ↦ (A_tup r).1 := by
+    by_cases hcov : ∀ c ∈ L, ∃ r : Fin (2 * p), c ∈ (A_tup r).val
+    · have hL_sub_biUnion : L ⊆ Finset.univ.biUnion fun r : Fin (2 * p) ↦ (A_tup r).val := by
         intro c hc
         obtain ⟨r, hr⟩ := hcov c hc
         exact Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ r, hr⟩
-      have hsum_card_ge : L.card ≤ ∑ r : Fin (2 * p), (A_tup r).1.card :=
+      have hsum_card_ge : L.card ≤ ∑ r : Fin (2 * p), (A_tup r).val.card :=
         (Finset.card_le_card hL_sub_biUnion).trans Finset.card_biUnion_le
-      have hcard_r_le (r : Fin (2 * p)) : (A_tup r).1.card ≤ 2 * p :=
-        (Finset.card_le_card (Finset.mem_powerset.mp (A_tup r).2)).trans
+      have hcard_r_le (r : Fin (2 * p)) : (A_tup r).val.card ≤ 2 * p :=
+        (Finset.card_le_card (Finset.mem_powerset.mp (A_tup r).property)).trans
           ((Finset.card_erase_le).trans hL_card_le)
-      have hsum_card_le : ∑ r : Fin (2 * p), (A_tup r).1.card ≤ 4 * p ^ 2 := by
-        calc ∑ r : Fin (2 * p), (A_tup r).1.card
+      have hsum_card_le : ∑ r : Fin (2 * p), (A_tup r).val.card ≤ 4 * p ^ 2 := by
+        calc ∑ r : Fin (2 * p), (A_tup r).val.card
             ≤ ∑ _r : Fin (2 * p), (2 * p) := Finset.sum_le_sum fun r _ ↦ hcard_r_le r
           _ = 4 * p ^ 2 := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]; ring
       let g : Fin (2 * p) → ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) → ℝ :=
         fun r x ↦ ‖piece r (A_tup r) x‖
-      let B_r : Fin (2 * p) → ℝ := fun r ↦ 2 * (D_p * Φ) ^ ((A_tup r).1.card + 1)
+      let B_r : Fin (2 * p) → ℝ := fun r ↦ 2 * (D_p * Φ) ^ ((A_tup r).val.card + 1)
       have hg_int (r : Fin (2 * p)) : Integrable (fun x ↦ g r x ^ (2 * p)) (Measure.pi ν) :=
         (hpg_piece r (A_tup r)).integrable_norm_pow_pi ν hν (2 * p)
       have hprod_int : Integrable (fun x ↦ ∏ r : Fin (2 * p), g r x) (Measure.pi ν) := by
@@ -791,16 +791,16 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
       have hbound_r (r : Fin (2 * p)) :
           ∫ x, g r x ^ (2 * p) ∂(Measure.pi ν) ≤ B_r r ^ (2 * p) := by
         have hgnorm (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-            g r x = ‖condExpRows ν (L_r r \ (A_tup r).1)
-              (fluctProjSet ν (A_tup r).1 (w (tup r))) x‖ := by
+            g r x = ‖condExpRows ν (L_r r \ (A_tup r).val)
+              (fluctProjSet ν (A_tup r).val (w (tup r))) x‖ := by
           dsimp only [g, piece]
           split_ifs <;> simp
         simp_rw [hgnorm]
-        have hnotmem : tup r ∉ (A_tup r).1 := fun hm ↦
-          Finset.notMem_erase (tup r) L (Finset.mem_powerset.mp (A_tup r).2 hm)
+        have hnotmem : tup r ∉ (A_tup r).val := fun hm ↦
+          Finset.notMem_erase (tup r) L (Finset.mem_powerset.mp (A_tup r).property hm)
         exact integral_norm_piece_pow_le hp ν hν hmean S hvar hz hΦ_pos hcm_pos hcm_le hsmall
-          hΩ_meas hgood_off hgood_diag hgood_fluct hbad (tup r) (A_tup r).1
-          (L_r r \ (A_tup r).1) hnotmem (hcard_r_le r)
+          hΩ_meas hgood_off hgood_diag hgood_fluct hbad (tup r) (A_tup r).val
+          (L_r r \ (A_tup r).val) hnotmem (hcard_r_le r)
       have hhold := integral_prod_le_prod_bound (m := 2 * p) (by omega) g B_r
         (fun r x ↦ norm_nonneg _) (fun r ↦ by positivity) hg_int hprod_int hbound_r
       have hnorm_le : ‖∫ x, ∏ r : Fin (2 * p), piece r (A_tup r) x ∂(Measure.pi ν)‖ ≤
@@ -809,12 +809,12 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
         exact integral_congr_ae (.of_forall fun x ↦ by simp [g, norm_prod])
       calc ‖∫ x, ∏ r : Fin (2 * p), piece r (A_tup r) x ∂(Measure.pi ν)‖
           ≤ ∏ r : Fin (2 * p), B_r r := hnorm_le.trans hhold
-        _ = (2 : ℝ) ^ (2 * p) * D_p ^ (2 * p + ∑ r : Fin (2 * p), (A_tup r).1.card) *
-              Φ ^ (2 * p + ∑ r : Fin (2 * p), (A_tup r).1.card) := by
+        _ = (2 : ℝ) ^ (2 * p) * D_p ^ (2 * p + ∑ r : Fin (2 * p), (A_tup r).val.card) *
+              Φ ^ (2 * p + ∑ r : Fin (2 * p), (A_tup r).val.card) := by
             simp only [B_r, mul_pow, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
               Fintype.card_fin, Finset.prod_pow_eq_pow_sum]
-            have hsum_add : ∑ r : Fin (2 * p), ((A_tup r).1.card + 1) =
-                2 * p + ∑ r : Fin (2 * p), (A_tup r).1.card := by
+            have hsum_add : ∑ r : Fin (2 * p), ((A_tup r).val.card + 1) =
+                2 * p + ∑ r : Fin (2 * p), (A_tup r).val.card := by
               rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
                 smul_eq_mul, mul_one, add_comm]
             rw [hsum_add, ← mul_assoc]
@@ -822,7 +822,7 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
             refine mul_le_mul
               (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hDp_ge1 (by omega)) (by positivity))
               (pow_le_pow_of_le_one hΦ_pos.le hΦ_le1 (by omega)) (by positivity) (by positivity)
-    · have hex : ∃ c ∈ L, ∀ r : Fin (2 * p), c ∉ (A_tup r).1 := by
+    · have hex : ∃ c ∈ L, ∀ r : Fin (2 * p), c ∉ (A_tup r).val := by
         by_contra hno
         refine hcov fun c hc ↦ ?_
         by_contra hno_r
@@ -843,43 +843,43 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
         refine Finset.prod_congr rfl fun r hr ↦ ?_
         have hne_r : r ≠ r₀ := (Finset.mem_erase.mp hr).1
         have htup_ne : tup r ≠ c := fun hEq ↦ hne_r (hr₀_uniq r hEq)
-        have hc_in_diff : c ∈ L_r r \ (A_tup r).1 :=
+        have hc_in_diff : c ∈ L_r r \ (A_tup r).val :=
           Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨htup_ne.symm, hcL⟩, hc_not r⟩
         have hsub :
-            ∀ e, e ∉ rowTouchSet (L_r r \ (A_tup r).1) → x₁ e = x₂ e := fun e he ↦
+            ∀ e, e ∉ rowTouchSet (L_r r \ (A_tup r).val) → x₁ e = x₂ e := fun e he ↦
           h e fun hc' ↦ he (by
             rw [mem_rowTouchSet] at hc' ⊢
             rcases hc' with h1 | h2
             · left; rwa [Finset.mem_singleton.mp h1]
             · right; rwa [Finset.mem_singleton.mp h2])
-        have hce_eq := condExpRows_indep ν (L_r r \ (A_tup r).1)
-          (fluctProjSet ν (A_tup r).1 (w (tup r))) hsub
+        have hce_eq := condExpRows_indep ν (L_r r \ (A_tup r).val)
+          (fluctProjSet ν (A_tup r).val (w (tup r))) hsub
         dsimp only [piece]
         split_ifs
         · exact hce_eq
         · exact congrArg star hce_eq
       have hce_r0_zero (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
           condExpRows ν {c} (piece r₀ (A_tup r₀)) x = 0 := by
-        let f₀ := condExpRows ν (L_r r₀ \ (A_tup r₀).1)
-          (fluctProjSet ν (A_tup r₀).1 (w c))
+        let f₀ := condExpRows ν (L_r r₀ \ (A_tup r₀).val)
+          (fluctProjSet ν (A_tup r₀).val (w c))
         have hf0_zero : condExpRows ν {c} f₀ x = 0 := by
           dsimp only [f₀]
-          have hfluct_u : fluctProjSet ν (A_tup r₀).1 (w c) =
-              fluctProjSet ν ((A_tup r₀).1 ∪ {c}) (invD c) := by
+          have hfluct_u : fluctProjSet ν (A_tup r₀).val (w c) =
+              fluctProjSet ν ((A_tup r₀).val ∪ {c}) (invD c) := by
             ext y
             rw [hw_eq c, ← fluctProjSet_union ν hν
               (Finset.disjoint_singleton_right.mpr (hc_not r₀)) (hpg_inv c) y]
-          have hcomm_ce : condExpRows ν (L_r r₀ \ (A_tup r₀).1)
-              (fluctProjSet ν ((A_tup r₀).1 ∪ {c}) (invD c)) =
-              fluctProjSet ν ((A_tup r₀).1 ∪ {c})
-                (condExpRows ν (L_r r₀ \ (A_tup r₀).1) (invD c)) :=
+          have hcomm_ce : condExpRows ν (L_r r₀ \ (A_tup r₀).val)
+              (fluctProjSet ν ((A_tup r₀).val ∪ {c}) (invD c)) =
+              fluctProjSet ν ((A_tup r₀).val ∪ {c})
+                (condExpRows ν (L_r r₀ \ (A_tup r₀).val) (invD c)) :=
             funext fun y ↦ condExpRows_fluctProjSet_comm ν hν _ _ (hpg_inv c) y
           rw [hfluct_u, hcomm_ce]
           exact condExpRows_fluctProjSet_eq_zero ν hν
             (Finset.mem_union_right _ (Finset.mem_singleton_self c))
             ((hpg_inv c).condExpRows ν hν _) x
         have hpiece_eq : piece r₀ (A_tup r₀) =
-            if r₀.1 < p then f₀ else fun y ↦ star (f₀ y) := by
+            if r₀.val < p then f₀ else fun y ↦ star (f₀ y) := by
           ext y
           dsimp only [piece, f₀]
           rw [hr₀_eq]
@@ -940,7 +940,7 @@ private lemma norm_integral_tuple_prod_le {N p : ℕ} (hp : 1 ≤ p)
 private lemma norm_sum_pow_two_mul_eq {N p : ℕ} (w : Fin N → ℂ) :
     ((‖∑ i : Fin N, w i‖ ^ (2 * p) : ℝ) : ℂ) =
       ∑ tup : Fin (2 * p) → Fin N, ∏ r : Fin (2 * p),
-        (if r.1 < p then w (tup r) else star (w (tup r))) := by
+        (if r.val < p then w (tup r) else star (w (tup r))) := by
   let S : ℂ := ∑ i : Fin N, w i
   have h1 : ((‖S‖ ^ (2 * p) : ℝ) : ℂ) = S ^ p * (star S) ^ p := by
     rw [pow_mul, Complex.ofReal_pow, ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj,
@@ -949,52 +949,52 @@ private lemma norm_sum_pow_two_mul_eq {N p : ℕ} (w : Fin N → ℂ) :
   have hstar : star S = ∑ i : Fin N, star (w i) := star_sum Finset.univ w
   rw [h1, hstar, Fintype.sum_pow, Fintype.sum_pow, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   let e : (Fin (2 * p) → Fin N) ≃ (Fin p → Fin N) × (Fin p → Fin N) :=
-    ⟨fun tup ↦ (fun r ↦ tup ⟨r.1, by omega⟩, fun r ↦ tup ⟨r.1 + p, by omega⟩),
-     fun q r ↦ if h : r.1 < p then q.1 ⟨r.1, h⟩ else q.2 ⟨r.1 - p, by omega⟩,
+    ⟨fun tup ↦ (fun r ↦ tup ⟨r.val, by omega⟩, fun r ↦ tup ⟨r.val + p, by omega⟩),
+     fun q r ↦ if h : r.val < p then q.1 ⟨r.val, h⟩ else q.2 ⟨r.val - p, by omega⟩,
      fun tup ↦ by
-       ext r; by_cases h : r.1 < p
+       ext r; by_cases h : r.val < p
        · simp only [h, ↓reduceDIte, Fin.eta]
        · simp only [h, ↓reduceDIte]
-         apply congrArg (fun u ↦ (tup u).1); apply Fin.ext; dsimp; omega,
+         apply congrArg (fun u ↦ (tup u).val); apply Fin.ext; dsimp; omega,
      fun ⟨a, b⟩ ↦ by
        apply Prod.ext
-       · ext r; simp [r.2]
+       · ext r; simp [r.isLt]
        · ext r
-         have hnot : ¬r.1 + p < p := by omega
+         have hnot : ¬r.val + p < p := by omega
          simp only [hnot, ↓reduceDIte]
-         apply congrArg (fun u ↦ (b u).1); apply Fin.ext; dsimp; omega⟩
+         apply congrArg (fun u ↦ (b u).val); apply Fin.ext; dsimp; omega⟩
   symm
   refine Fintype.sum_equiv e _
     (fun q ↦ (∏ r : Fin p, w (q.1 r)) * (∏ r : Fin p, star (w (q.2 r))))
     (fun tup ↦ ?_)
   let eFin : Fin (2 * p) ≃ Fin p ⊕ Fin p :=
-    ⟨fun r ↦ if h : r.1 < p then Sum.inl ⟨r.1, h⟩ else Sum.inr ⟨r.1 - p, by omega⟩,
+    ⟨fun r ↦ if h : r.val < p then Sum.inl ⟨r.val, h⟩ else Sum.inr ⟨r.val - p, by omega⟩,
      fun s ↦ match s with
-       | Sum.inl r => ⟨r.1, by omega⟩
-       | Sum.inr r => ⟨r.1 + p, by omega⟩,
+       | Sum.inl r => ⟨r.val, by omega⟩
+       | Sum.inr r => ⟨r.val + p, by omega⟩,
      fun r ↦ by
-       by_cases h : r.1 < p
+       by_cases h : r.val < p
        · simp only [h, ↓reduceDIte, Fin.eta]
        · simp only [h, ↓reduceDIte]; apply Fin.ext; dsimp; omega,
      fun s ↦ by
        cases s with
-       | inl r => simp [r.2]
+       | inl r => simp [r.isLt]
        | inr r =>
-           have hnot : ¬r.1 + p < p := by omega
+           have hnot : ¬r.val + p < p := by omega
            simp only [hnot, ↓reduceDIte]
            congr 1; apply Fin.ext; dsimp; omega⟩
   have hpeq :
-      (∏ r : Fin (2 * p), (if r.1 < p then w (tup r) else star (w (tup r)))) =
+      (∏ r : Fin (2 * p), (if r.val < p then w (tup r) else star (w (tup r)))) =
         ∏ s : Fin p ⊕ Fin p, match s with
-          | Sum.inl r => w (tup ⟨r.1, by omega⟩)
-          | Sum.inr r => star (w (tup ⟨r.1 + p, by omega⟩)) := by
+          | Sum.inl r => w (tup ⟨r.val, by omega⟩)
+          | Sum.inr r => star (w (tup ⟨r.val + p, by omega⟩)) := by
     refine Fintype.prod_equiv eFin
-      (fun r : Fin (2 * p) ↦ if r.1 < p then w (tup r) else star (w (tup r)))
+      (fun r : Fin (2 * p) ↦ if r.val < p then w (tup r) else star (w (tup r)))
       (fun s : Fin p ⊕ Fin p ↦ match s with
-        | Sum.inl r => w (tup ⟨r.1, by omega⟩)
-        | Sum.inr r => star (w (tup ⟨r.1 + p, by omega⟩)))
+        | Sum.inl r => w (tup ⟨r.val, by omega⟩)
+        | Sum.inr r => star (w (tup ⟨r.val + p, by omega⟩)))
       fun r ↦ ?_
-    by_cases h : r.1 < p
+    by_cases h : r.val < p
     · simp only [eFin, Equiv.coe_fn_mk, h, ↓reduceDIte, ↓reduceIte, Fin.eta]
     · simp only [eFin, Equiv.coe_fn_mk, h, ↓reduceDIte, ↓reduceIte]
       apply congrArg (fun u ↦ star (w (tup u))); apply Fin.ext; dsimp; omega
@@ -1042,9 +1042,9 @@ theorem integral_norm_avg_wignerQuadFluct_pow_le {N p : ℕ} (hN : 1 ≤ N) (hp 
     exact (hasPolyGrowth_inv_minorRes hz ∅ (Finset.notMem_empty a)).fluctProjSet ν hν {a}
   have hpg_tup (tup : Fin (2 * p) → Fin N) :
       BggPolyGrowth (fun x ↦ ∏ r : Fin (2 * p),
-        (if r.1 < p then w (tup r) x else star (w (tup r) x))) :=
+        (if r.val < p then w (tup r) x else star (w (tup r) x))) :=
     hasPolyGrowth_prod Finset.univ _ fun r _ ↦ by
-      by_cases hr : r.1 < p
+      by_cases hr : r.val < p
       · simpa only [hr, ↓reduceIte] using hpg_w (tup r)
       · simpa only [hr, ↓reduceIte] using (hpg_w (tup r)).star
   have hpull_N :
@@ -1060,7 +1060,7 @@ theorem integral_norm_avg_wignerQuadFluct_pow_le {N p : ℕ} (hN : 1 ≤ N) (hp 
       ∫ x, ‖∑ i : Fin N, w i x‖ ^ (2 * p) ∂(Measure.pi ν) ≤
         ∑ tup : Fin (2 * p) → Fin N,
           ‖∫ x, ∏ r : Fin (2 * p),
-              (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ := by
+              (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ := by
     have hnn : 0 ≤ ∫ x, ‖∑ i : Fin N, w i x‖ ^ (2 * p) ∂(Measure.pi ν) :=
       integral_nonneg fun _ ↦ by positivity
     have hnorm_c : ∫ x, ‖∑ i : Fin N, w i x‖ ^ (2 * p) ∂(Measure.pi ν) =
@@ -1074,19 +1074,19 @@ theorem integral_norm_avg_wignerQuadFluct_pow_le {N p : ℕ} (hN : 1 ≤ N) (hp 
   have hpart :
       ∑ tup : Fin (2 * p) → Fin N,
           ‖∫ x, ∏ r : Fin (2 * p),
-              (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ ≤
+              (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ ≤
         ∑ ℓ ∈ Finset.range (2 * p + 1),
           ((2 * p : ℝ) ^ (2 * p) * (N : ℝ) ^ (p + ℓ / 2)) *
             ((2 : ℝ) ^ (4 * p ^ 2 + 2 * p) * D_p ^ (4 * p ^ 2 + 2 * p) * Φ ^ (2 * p + ℓ)) := by
     have hfiber :
         (∑ tup : Fin (2 * p) → Fin N,
             ‖∫ x, ∏ r : Fin (2 * p),
-                (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖) =
+                (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖) =
           ∑ ℓ ∈ Finset.range (2 * p + 1),
             ∑ tup ∈ Finset.univ.filter
                 (fun tup : Fin (2 * p) → Fin N ↦ (loneSet tup).card = ℓ),
               ‖∫ x, ∏ r : Fin (2 * p),
-                  (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ := by
+                  (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖ := by
       refine (Finset.sum_fiberwise_of_maps_to (fun tup _ ↦ ?_) _).symm
       rw [Finset.mem_range]
       have hsub : loneSet tup ⊆ Finset.univ.image tup := by
@@ -1102,7 +1102,7 @@ theorem integral_norm_avg_wignerQuadFluct_pow_le {N p : ℕ} (hN : 1 ≤ N) (hp 
     calc ∑ tup ∈ Finset.univ.filter
             (fun tup : Fin (2 * p) → Fin N ↦ (loneSet tup).card = ℓ),
             ‖∫ x, ∏ r : Fin (2 * p),
-                (if r.1 < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖
+                (if r.val < p then w (tup r) x else star (w (tup r) x)) ∂(Measure.pi ν)‖
         ≤ ∑ _tup ∈ Finset.univ.filter
             (fun tup : Fin (2 * p) → Fin N ↦ (loneSet tup).card = ℓ),
             ((2 : ℝ) ^ (4 * p ^ 2 + 2 * p) * D_p ^ (4 * p ^ 2 + 2 * p) * Φ ^ (2 * p + ℓ)) := by

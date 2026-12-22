@@ -507,7 +507,7 @@ private theorem chartMetricHolder_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (p q : Fin n)
     (x : chartBall A a) :
     chartMetricHolder A (σ := σ) hα hα1 a p q x =
-      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) p q :=
+      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) p q :=
   holderSpaceOfHolderOnWith_apply _ _ _ x
 
 /-- Real part of the determinant of the background Kähler chart matrix in `HolderSpace`. -/
@@ -523,14 +523,14 @@ private theorem chartMetricDetHolder_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : 
     (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M}
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (x : chartBall A a) :
     chartMetricDetHolder A (σ := σ) hα hα1 a x =
-      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1)).det.re := by
+      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val)).det.re := by
   dsimp only [chartMetricDetHolder]
   rw [HolderSpace.compLeftL_apply]
   have hmap := (HolderSpace.evalA (α := α) (A := ℂ) x).toRingHom.map_det
     (Matrix.of fun p q ↦ chartMetricHolder A (σ := σ) hα hα1 a p q)
   have hmat : (HolderSpace.evalA (α := α) (A := ℂ) x).toRingHom.mapMatrix
       (Matrix.of fun p q ↦ chartMetricHolder A (σ := σ) hα hα1 a p q) =
-      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) := by
+      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) := by
     ext p q; simp
   rw [hmat] at hmap
   simpa using congrArg Complex.re hmap
@@ -541,7 +541,7 @@ private theorem chartMetricDetHolder_pos [FiniteDimensional ℂ E] [IsManifold �
     0 < chartMetricDetHolder A (σ := σ) hα hα1 a x := by
   rw [chartMetricDetHolder_apply]
   exact det_re_pos_of_posDef (posDef_chartHermitian A.b hσ (A.p a)
-    (mem_target_of_mem_chartBall A a x.2))
+    (mem_target_of_mem_chartBall A a x.property))
 
 /-- Perturbed chart Hermitian matrix entry `g_{a, p, q} + 2 * L_{u, p, q}` in `HolderSpace`. -/
 private def chartPerturbedEntry [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
@@ -565,9 +565,9 @@ private theorem chartDetRatio_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(�
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N)
     (u : AtlasHolder2 A α) (x : chartBall A a) :
     chartDetRatio A hσ hα hα1 a u x =
-      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1).det.re *
-      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1)).det.re⁻¹ := by
+      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val).det.re *
+      (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val)).det.re⁻¹ := by
   dsimp only [chartDetRatio]
   rw [HolderSpace.mul_apply, HolderSpace.compLeftL_apply, holderInv_apply,
     chartMetricDetHolder_apply]
@@ -576,8 +576,8 @@ private theorem chartDetRatio_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(�
     (Matrix.of fun p q ↦ chartPerturbedEntry A (σ := σ) hα hα1 a p q u)
   have hmat : (HolderSpace.evalA (α := α) (A := ℂ) x).toRingHom.mapMatrix
       (Matrix.of fun p q ↦ chartPerturbedEntry A (σ := σ) hα hα1 a p q u) =
-      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1 := by
+      chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val := by
     ext p q
     simp [chartPerturbedEntry, Complex.real_smul, leviEntryCLM_apply]
   rw [hmat] at hmap
@@ -588,8 +588,8 @@ private theorem chartDetRatio_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(�
 private def posKahlerDomain [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ} (A : AyHolAtlas E M n)
     (σ : SmoothTwoForm 𝓘(ℝ, E) M) (α : ℝ≥0) : Set (AtlasHolder2 A α) :=
   { u | ∀ (a : Fin A.N) (x : chartBall A a),
-    (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1).PosDef }
+    (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val).PosDef }
 
 private theorem isHermitian_dotProduct_mulVec_im {n : ℕ} {H : Matrix (Fin n) (Fin n) ℂ}
     (hH : H.IsHermitian) (v : Fin n → ℂ) : (star v ⬝ᵥ (H *ᵥ v)).im = 0 := by
@@ -663,8 +663,8 @@ private theorem exists_chart_posDef_lower_bound [FiniteDimensional ℂ E] [IsMan
     {u₀ : AtlasHolder2 A α} (hu₀ : u₀ ∈ posKahlerDomain A σ α) (a : Fin A.N) :
     ∃ μ : ℝ, 0 < μ ∧ ∀ (x : chartBall A a) (v : Fin n → ℂ),
       μ * (star v ⬝ᵥ v).re ≤
-        (star v ⬝ᵥ ((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.1) *ᵥ v)).re := by
+        (star v ⬝ᵥ ((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.val) *ᵥ v)).re := by
   have hcont (p q : Fin n) : ContinuousOn
       (fun x : EuclideanSpace ℝ (Fin (2 * n)) ↦
         (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x) +
@@ -691,7 +691,7 @@ private theorem exists_chart_posDef_lower_bound [FiniteDimensional ℂ E] [IsMan
       simp only [Pi.add_apply, Pi.mul_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   obtain ⟨μ₁, _, hμ₁, _, hqb⟩ := exists_posDef_quadForm_bounds_of_continuousOn
     (isCompact_closedBall _ _) hcont (fun x hx ↦ hu₀ a ⟨x, hx⟩)
-  exact ⟨μ₁, hμ₁, fun x v ↦ (hqb x.1 x.2 v).1⟩
+  exact ⟨μ₁, hμ₁, fun x v ↦ (hqb x.val x.property v).1⟩
 
 private theorem double_sum_mul {n : ℕ} (f : Fin n → Fin n → ℝ) (d : ℝ) :
     (∑ p : Fin n, ∑ q : Fin n, f p q * d) = (∑ p : Fin n, ∑ q : Fin n, f p q) * d := by
@@ -701,28 +701,28 @@ private theorem perturbation_entry_sum_le [FiniteDimensional ℂ E] [IsManifold 
     {n : ℕ} (A : AyHolAtlas E M n) (σ : SmoothTwoForm 𝓘(ℝ, E) M) {α : ℝ≥0}
     (a : Fin A.N) (u u₀ : AtlasHolder2 A α) (x : chartBall A a) :
     ∑ p : Fin n, ∑ q : Fin n,
-        ‖((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-            (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1) -
-          (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-            (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.1)) p q‖ ≤
+        ‖((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+            (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val) -
+          (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+            (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.val)) p q‖ ≤
       (∑ p : Fin n, ∑ q : Fin n, 2 * ‖leviEntryCLM A α a p q‖) * ‖u - u₀‖ := by
   have hpt (p q : Fin n) :
-      ‖((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-          (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1) -
-        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.1)) p q‖ ≤
+      ‖((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+          (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val) -
+        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.val)) p q‖ ≤
       2 * ‖leviEntryCLM A α a p q‖ * ‖u - u₀‖ := by
     let L := leviEntryCLM A α a p q
-    have hent : ((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-          (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1) -
-        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.1)) p q =
+    have hent : ((chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+          (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val) -
+        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+          (2 : ℂ) • realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.val)) p q =
         (2 : ℂ) * L (u - u₀) x := by
       rw [map_sub, HolderSpace.sub_apply, leviEntryCLM_apply, leviEntryCLM_apply]
-      change (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) p q +
-          (2 : ℂ) * realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1 p q) -
-        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) p q +
-          (2 : ℂ) * realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.1 p q) = _
+      change (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) p q +
+          (2 : ℂ) * realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val p q) -
+        (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) p q +
+          (2 : ℂ) * realifyLeviMatrix (evalM2 u₀ ∘ chartMap A a) x.val p q) = _
       ring
     rw [hent, norm_mul, Complex.norm_ofNat]
     have h1 : ‖L (u - u₀) x‖ ≤ ‖L‖ * ‖u - u₀‖ :=
@@ -759,13 +759,13 @@ private theorem isOpen_posKahlerDomain [FiniteDimensional ℂ E] [IsManifold �
       _ < (C_op a + 1) * (μ a / (C_op a + 1)) :=
             mul_lt_mul_of_pos_right (by linarith) (div_pos (hμ_pos a) hden)
       _ = μ a := mul_div_cancel₀ (μ a) hden.ne'
-  have hHerm₁ : (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1).IsHermitian := by
+  have hHerm₁ : (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val).IsHermitian := by
     have hgH := (posDef_chartHermitian A.b hσ (A.p a)
-      (mem_target_of_mem_chartBall A a x.2)).isHermitian
+      (mem_target_of_mem_chartBall A a x.property)).isHermitian
     have hLH := isHermitian_realifyLeviMatrix ((contDiffOn_bigBall_evalM2 u a).contDiffAt
-      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a x.2)))
-    have h2L : ((2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1).IsHermitian := by
+      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a x.property)))
+    have h2L : ((2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val).IsHermitian := by
       rw [Matrix.IsHermitian, Matrix.conjTranspose_smul, hLH.eq]; simp
     exact hgH.add h2L
   exact posDef_of_quadForm_perturbation hHerm₁ (hμ_bd a x)
@@ -777,7 +777,7 @@ private def mongeAmpereChart [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 
     (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N)
     (u : AtlasHolder2 A α) : HolderSpace α (chartBall A a) ℝ :=
-  holderLogTotal (chartDetRatio A hσ hα hα1 a u) - lam • (toAtlasHolder0 A α u).1 a
+  holderLogTotal (chartDetRatio A hσ hα hα1 a u) - lam • (toAtlasHolder0 A α u).val a
 
 private theorem mongeAmpereChart_mem_atlasHolder0 [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
@@ -791,19 +791,19 @@ private theorem mongeAmpereChart_mem_atlasHolder0 [FiniteDimensional ℂ E] [IsM
     rw [chartDetRatio_apply]
     exact mul_pos (det_re_pos_of_posDef (hu a x))
       (inv_pos.mpr (det_re_pos_of_posDef (posDef_chartHermitian A.b hσ (A.p a)
-        (mem_target_of_mem_chartBall A a x.2))))
+        (mem_target_of_mem_chartBall A a x.property))))
   rw [HolderSpace.sub_apply, HolderSpace.sub_apply, holderLogTotal_of_pos (hpos a₁),
     holderLogTotal_of_pos (hpos a₂), holderLog_apply, holderLog_apply,
     HolderSpace.smul_apply, HolderSpace.smul_apply, toAtlasHolder0_apply, toAtlasHolder0_apply,
-    ((mem_atlasHolder2Submodule_iff A α u.1).mp u.2).1 a₁ a₂ x₁ x₂ hov]
+    ((mem_atlasHolder2Submodule_iff A α u.val).mp u.property).1 a₁ a₂ x₁ x₂ hov]
   congr 2
   rw [chartDetRatio_apply, chartDetRatio_apply]
   obtain ⟨T, hT, hg_ov, hL_ov⟩ := chartHermitian_and_levi_overlap A a₁ a₂
-    (chartBall_subset_bigBall A a₁ x₁.2) (chartBall_subset_bigBall A a₂ x₂.2) hov
+    (chartBall_subset_bigBall A a₁ x₁.property) (chartBall_subset_bigBall A a₂ x₂.property) hov
   have hg_eq := hg_ov σ hσ.invariant
   have hL_eq := hL_ov (evalM2 u)
     ((contDiffOn_bigBall_evalM2 u a₂).contDiffAt
-      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a₂ x₂.2)))
+      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a₂ x₂.property)))
   have hdetT_pos : 0 < Complex.normSq T.det := by
     have hne : T.det ≠ 0 := isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det T).mp hT)
     exact Complex.normSq_pos.mpr hne
@@ -812,10 +812,10 @@ private theorem mongeAmpereChart_mem_atlasHolder0 [FiniteDimensional ℂ E] [IsM
     rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose, mul_right_comm,
       RCLike.star_def, ← Complex.normSq_eq_conj_mul_self]
     simp [Complex.mul_re]
-  have hpert_eq : chartHermitian A.b σ (A.p a₁) ((realifyComplex n).symm x₁.1) +
-      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a₁) x₁.1 =
-      Tᴴ * (chartHermitian A.b σ (A.p a₂) ((realifyComplex n).symm x₂.1) +
-        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a₂) x₂.1) * T := by
+  have hpert_eq : chartHermitian A.b σ (A.p a₁) ((realifyComplex n).symm x₁.val) +
+      (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a₁) x₁.val =
+      Tᴴ * (chartHermitian A.b σ (A.p a₂) ((realifyComplex n).symm x₂.val) +
+        (2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a₂) x₂.val) * T := by
     rw [hg_eq, hL_eq, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
   rw [hpert_eq, hg_eq, hconj_det, hconj_det, mul_inv]
   field_simp [hdetT_pos.ne']
@@ -835,10 +835,10 @@ private theorem ofSmooth2_perturbedMatrix_eq [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} (A : AyHolAtlas E M n) (σ : SmoothTwoForm 𝓘(ℝ, E) M)
     {α : ℝ≥0} (hα1 : α ≤ 1) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (a : Fin A.N) (x : chartBall A a) :
-    chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.1) +
-        (2 : ℂ) • realifyLeviMatrix (evalM2 (ofSmooth2 A hα1 φ) ∘ chartMap A a) x.1 =
-      chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.1) := by
-  rw [chartHermitian_perturbedForm A.b σ φ (A.p a) (mem_target_of_mem_chartBall A a x.2)]
+    chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x.val) +
+        (2 : ℂ) • realifyLeviMatrix (evalM2 (ofSmooth2 A hα1 φ) ∘ chartMap A a) x.val =
+      chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.val) := by
+  rw [chartHermitian_perturbedForm A.b σ φ (A.p a) (mem_target_of_mem_chartBall A a x.property)]
   congr 2
   rw [realifyLeviMatrix_def]
   have hfn : (evalM2 (ofSmooth2 A hα1 φ) ∘ chartMap A a) ∘ realifyComplex n =
@@ -857,7 +857,7 @@ private theorem ofSmooth2_mem_posKahlerDomain [FiniteDimensional ℂ E] [IsManif
     ofSmooth2 A hα1 φ ∈ posKahlerDomain A σ α := fun a x ↦ by
   rw [ofSmooth2_perturbedMatrix_eq A σ hα1 φ a x]
   exact posDef_chartHermitian A.b ((hσ.isKahler_perturbedForm_iff φ).mpr hφ) (A.p a)
-    (mem_target_of_mem_chartBall A a x.2)
+    (mem_target_of_mem_chartBall A a x.property)
 
 private theorem hasStrictFDerivAt_const_add_clm
     {U V : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
@@ -943,7 +943,7 @@ private theorem hasStrictFDerivAt_mongeAmpereChart [FiniteDimensional ℂ E]
       (atlasHolder0Submodule A α).subtypeL).comp (toAtlasHolder0 A α))
   have hmat₀ (x : chartBall A a) :
       (Matrix.of fun p q ↦ chartPerturbedEntry A (σ := σ) hα hα1 a p q u₀ x) =
-      chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.1) := by
+      chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.val) := by
     rw [← ofSmooth2_perturbedMatrix_eq A σ hα1 φ a x]
     ext p q
     simp only [Matrix.of_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
@@ -952,7 +952,7 @@ private theorem hasStrictFDerivAt_mongeAmpereChart [FiniteDimensional ℂ E]
     norm_cast
   have hmatL (h : AtlasHolder2 A α) (x : chartBall A a) :
       (Matrix.of fun p q ↦ M' p q h x) =
-      (2 : ℂ) • realifyLeviMatrix (evalM2 h ∘ chartMap A a) x.1 := by
+      (2 : ℂ) • realifyLeviMatrix (evalM2 h ∘ chartMap A a) x.val := by
     ext p q
     simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, M', smul_apply,
       HolderSpace.smul_apply, leviEntryCLM_apply, Complex.real_smul]
@@ -964,7 +964,7 @@ private theorem hasStrictFDerivAt_mongeAmpereChart [FiniteDimensional ℂ E]
   have hpos₀ (x : chartBall A a) :
       (Matrix.of fun p q ↦ chartPerturbedEntry A (σ := σ) hα hα1 a p q u₀ x).PosDef := by
     rw [hmat₀ x]
-    exact posDef_chartHermitian A.b hσ_φ (A.p a) (mem_target_of_mem_chartBall A a x.2)
+    exact posDef_chartHermitian A.b hσ_φ (A.p a) (mem_target_of_mem_chartBall A a x.property)
   have hF (u : AtlasHolder2 A α) :
       mongeAmpereChart A hσ hα hα1 lam a u =
         holderLogTotal (HolderSpace.compLeftL Complex.reCLM
@@ -990,7 +990,7 @@ private theorem hasStrictFDerivAt_of_submodule_pi {U : Type*} {N : ℕ} {Y : Fin
     [∀ a, NormedAddCommGroup (Y a)] [∀ a, NormedSpace ℝ (Y a)]
     {S : Submodule ℝ (∀ a, Y a)} {F : U → S} {D : U →L[ℝ] S}
     {f : ∀ a, U → Y a} {Df : ∀ a, U →L[ℝ] Y a} {u₀ : U} {W : Set U} (hW : W ∈ 𝓝 u₀)
-    (hF : ∀ u ∈ W, ∀ a, (F u).1 a = f a u) (hD : ∀ v a, (D v).1 a = Df a v)
+    (hF : ∀ u ∈ W, ∀ a, (F u).val a = f a u) (hD : ∀ v a, (D v).val a = Df a v)
     (hf : ∀ a, HasStrictFDerivAt (f a) (Df a) u₀) :
     HasStrictFDerivAt F D u₀ := by
   have hpi : HasStrictFDerivAt (fun u a ↦ f a u) (ContinuousLinearMap.pi Df) u₀ :=
@@ -1006,7 +1006,7 @@ private theorem hasStrictFDerivAt_of_submodule_pi {U : Type*} {N : ℕ} {Y : Fin
     rw [← Submodule.norm_coe]
     congr 1
     funext a
-    change ((F p.1).1 a - (F p.2).1 a) - (D (p.1 - p.2)).1 a =
+    change ((F p.1).val a - (F p.2).val a) - (D (p.1 - p.2)).val a =
       (f a p.1 - f a p.2) - Df a (p.1 - p.2)
     rw [hF p.1 hdom.1 a, hF p.2 hdom.2 a, hD (p.1 - p.2) a]
   rw [hnorm_eq]
@@ -1036,7 +1036,7 @@ private theorem hasStrictFDerivAt_mongeAmpereOp [FiniteDimensional ℂ E] [IsMan
             mongeAmpereChart_mem_atlasHolder0 A hσ hα hα1.le lam hu⟩ := dite_eq_left hu
       rw [hdef])
     (fun v a ↦ by
-      change (linearizedMAEquiv hn hn1 A hb hσ hφ hα hα1 hlam v).1 a = _
+      change (linearizedMAEquiv hn hn1 A hb hσ hφ hα hα1 hlam v).val a = _
       rw [linearizedMAEquiv_apply, linearizedMAOp_apply])
     (fun a ↦ hasStrictFDerivAt_mongeAmpereChart A hσ hφ hα hα1.le lam a)
 
@@ -1095,10 +1095,10 @@ private theorem continuitySet_open_near [FiniteDimensional ℂ E] [IsManifold �
     have hy' : y ∈ chartBall A a :=
       ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a]) hy)
     change evalM0 (mongeAmpereOp A hσ hα hα1.le lam u₀)
-        (chartMap A a (⟨y, hy'⟩ : chartBall A a).1) =
-      evalM0 (t₀ • ofSmooth0 A hα1.le F) (chartMap A a (⟨y, hy'⟩ : chartBall A a).1)
+        (chartMap A a (⟨y, hy'⟩ : chartBall A a).val) =
+      evalM0 (t₀ • ofSmooth0 A hα1.le F) (chartMap A a (⟨y, hy'⟩ : chartBall A a).val)
     rw [evalM0_chartMap, evalM0_chartMap]
-    have hdef : (mongeAmpereOp A hσ hα hα1.le lam u₀).1 a =
+    have hdef : (mongeAmpereOp A hσ hα hα1.le lam u₀).val a =
         mongeAmpereChart A hσ hα hα1.le lam a u₀ := by
       dsimp only [mongeAmpereOp]; rw [dite_eq_left hu₀_dom]
     rw [hdef]
@@ -1117,14 +1117,14 @@ private theorem continuitySet_open_near [FiniteDimensional ℂ E] [IsManifold �
       exact mul_pos
         (det_re_pos_of_posDef (posDef_chartHermitian A.b
           ((hσ.isKahler_perturbedForm_iff φ₀).mpr hφ₀) (A.p a)
-          (mem_target_of_mem_chartBall A a x.2)))
+          (mem_target_of_mem_chartBall A a x.property)))
         (inv_pos.mpr (det_re_pos_of_posDef (posDef_chartHermitian A.b hσ (A.p a)
-          (mem_target_of_mem_chartBall A a x.2))))
+          (mem_target_of_mem_chartBall A a x.property))))
     dsimp only [mongeAmpereChart]
     rw [HolderSpace.sub_apply, holderLogTotal_of_pos hratio_pos, holderLog_apply, hratio_eq,
       Real.log_exp, HolderSpace.smul_apply, toAtlasHolder0_apply, ofSmooth2_apply_fst]
     change lam * φ₀ (chartMap A a y) + t₀ * F (chartMap A a y) - lam * φ₀ (chartMap A a y) =
-      t₀ * (ofSmooth0 A hα1.le F).1 a ⟨y, hy'⟩
+      t₀ * (ofSmooth0 A hα1.le F).val a ⟨y, hy'⟩
     rw [ofSmooth0_apply]; ring
   let gInv := hstrict.localInverse (mongeAmpereOp A hσ hα hα1.le lam) L u₀
   have hright : ∀ᶠ y in 𝓝 (t₀ • ofSmooth0 A hα1.le F),
@@ -1155,8 +1155,8 @@ private theorem continuitySet_open_near [FiniteDimensional ℂ E] [IsManifold �
           (chartHermitian A.b σ (A.p a) ((realifyComplex n).symm x)).det.re := by
     intro a x hx
     have hx' : x ∈ chartBall A a := ball_subset_closedBall hx
-    have hcomp := congrArg (fun f : AtlasHolder0 A α ↦ f.1 a ⟨x, hx'⟩) hsol
-    have hdef : (mongeAmpereOp A hσ hα hα1.le lam u_t).1 a =
+    have hcomp := congrArg (fun f : AtlasHolder0 A α ↦ f.val a ⟨x, hx'⟩) hsol
+    have hdef : (mongeAmpereOp A hσ hα hα1.le lam u_t).val a =
         mongeAmpereChart A hσ hα hα1.le lam a u_t := by
       dsimp only [mongeAmpereOp]; rw [dite_eq_left hpos_t]
     rw [hdef] at hcomp
@@ -1164,12 +1164,12 @@ private theorem continuitySet_open_near [FiniteDimensional ℂ E] [IsManifold �
       rw [chartDetRatio_apply]
       exact mul_pos (det_re_pos_of_posDef (hpos_t a z))
         (inv_pos.mpr (det_re_pos_of_posDef (posDef_chartHermitian A.b hσ (A.p a)
-          (mem_target_of_mem_chartBall A a z.2))))
+          (mem_target_of_mem_chartBall A a z.property))))
     dsimp only [mongeAmpereChart] at hcomp
     rw [HolderSpace.sub_apply, holderLogTotal_of_pos hratio_pos, holderLog_apply,
       HolderSpace.smul_apply, toAtlasHolder0_apply, smul_eq_mul] at hcomp
-    have hrhs : (t • ofSmooth0 A hα1.le F).1 a ⟨x, hx'⟩ = (t • F) (chartMap A a x) := by
-      change t * (ofSmooth0 A hα1.le F).1 a ⟨x, hx'⟩ = t * F (chartMap A a x)
+    have hrhs : (t • ofSmooth0 A hα1.le F).val a ⟨x, hx'⟩ = (t • F) (chartMap A a x) := by
+      change t * (ofSmooth0 A hα1.le F).val a ⟨x, hx'⟩ = t * F (chartMap A a x)
       rw [ofSmooth0_apply]
     rw [hrhs, ← evalM2_chartMap u_t a ⟨x, hx'⟩] at hcomp
     have hlog : Real.log (chartDetRatio A hσ hα hα1.le a u_t ⟨x, hx'⟩) =

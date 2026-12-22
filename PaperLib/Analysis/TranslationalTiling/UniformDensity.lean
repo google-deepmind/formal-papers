@@ -36,6 +36,12 @@ the Kolountzakis–Lagarias density theorem relating tiling level to uniform den
   `MeasureTheory.TilesAtLevelAEReal`, `MeasureTheory.hasUniformDensity_of_tilesAtLevelAE`,
   `MeasureTheory.integrable_of_tilesAtLevelAE_of_hasUniformDensity`: translational tiling and
   Kolountzakis–Lagarias theorem.
+
+## References
+
+* Dirk Frettlöh, Alexey Garber, Neil Mañibo, *Catalan numbers as discrepancies for a family of
+  substitutions on infinite alphabets*, arXiv:2211.02548 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -374,7 +380,7 @@ theorem HasUniformDensityReal.countable {Λ : Set ℝ} {D : ℝ} (h : HasUniform
   have : Countable ↥(finOne '' Λ) :=
     ((hasUniformDensity_image_finOne_iff Λ D).mpr h).countable.to_subtype
   exact Set.countable_coe_iff.mp (Function.Injective.countable (α := Λ) (β := ↥(finOne '' Λ))
-    (f := fun x ↦ ⟨_, x.1, x.2, rfl⟩) fun _ _ hxy ↦
+    (f := fun x ↦ ⟨_, x.val, x.property, rfl⟩) fun _ _ hxy ↦
       Subtype.ext (finOne_injective (congrArg Subtype.val hxy)))
 
 /-- If `HasUniformDensityReal Λ D`, then `uniformDensityReal Λ = D`. -/
@@ -637,30 +643,31 @@ theorem not_isUniformlyDistributed_halfLattice (d : ℕ) [NeZero d] :
 /-- $H : \mathbb{R}^d \to \mathbb{R}$ **tiles $\mathbb{R}^d$ at level $w$** along $S$. -/
 def TilesAtLevel {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) (w : ℝ) : Prop :=
-  ∀ ξ : EuclideanSpace ℝ (Fin d), Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w
+  ∀ ξ : EuclideanSpace ℝ (Fin d), Summable (fun s : S ↦ H (ξ - s.val)) ∧
+      (∑' s : S, H (ξ - s.val)) = w
 
 lemma tilesAtLevel_def {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) (w : ℝ) : TilesAtLevel H S w =
       ∀ ξ : EuclideanSpace ℝ (Fin d),
-        Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := rfl
+        Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := rfl
 
 @[simp, grind =] lemma tilesAtLevel_iff {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
     {S : Set (EuclideanSpace ℝ (Fin d))} {w : ℝ} : TilesAtLevel H S w ↔
       ∀ ξ : EuclideanSpace ℝ (Fin d),
-        Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := Iff.rfl
+        Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := Iff.rfl
 
 /-- $H : \mathbb{R}^d \to \mathbb{R}$ **tiles $\mathbb{R}^d$ a.e. at level $w$** along $S$. -/
 def TilesAtLevelAE {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) (w : ℝ) : Prop :=
-  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w
+  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w
 
 lemma tilesAtLevelAE_def {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) (w : ℝ) : TilesAtLevelAE H S w =
-      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := rfl
+      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := rfl
 
 @[simp, grind =] lemma tilesAtLevelAE_iff {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
     {S : Set (EuclideanSpace ℝ (Fin d))} {w : ℝ} : TilesAtLevelAE H S w ↔
-      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := Iff.rfl
+      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := Iff.rfl
 
 /-- Pointwise tiling at level $w$ implies almost-everywhere tiling at level $w$. -/
 theorem TilesAtLevel.tilesAtLevelAE {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -669,41 +676,43 @@ theorem TilesAtLevel.tilesAtLevelAE {d : ℕ} {H : EuclideanSpace ℝ (Fin d) �
 
 /-- One-dimensional functional tiling at level $w$ on $\mathbb{R}$. -/
 def TilesAtLevelReal (H : ℝ → ℝ) (S : Set ℝ) (w : ℝ) : Prop :=
-  ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w
+  ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w
 
 lemma tilesAtLevelReal_def (H : ℝ → ℝ) (S : Set ℝ) (w : ℝ) : TilesAtLevelReal H S w =
-    ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := rfl
+    ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := rfl
 
 @[simp, grind =] lemma tilesAtLevelReal_iff {H : ℝ → ℝ} {S : Set ℝ} {w : ℝ} :
     TilesAtLevelReal H S w ↔
-      ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := Iff.rfl
+      ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := Iff.rfl
 
 /-- One-dimensional almost-everywhere functional tiling at level $w$ on $\mathbb{R}$. -/
 def TilesAtLevelAEReal (H : ℝ → ℝ) (S : Set ℝ) (w : ℝ) : Prop :=
-  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w
+  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w
 
 lemma tilesAtLevelAEReal_def (H : ℝ → ℝ) (S : Set ℝ) (w : ℝ) : TilesAtLevelAEReal H S w =
-    ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := rfl
+    ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := rfl
 
 @[simp, grind =] lemma tilesAtLevelAEReal_iff {H : ℝ → ℝ} {S : Set ℝ} {w : ℝ} :
     TilesAtLevelAEReal H S w ↔
-      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) = w := Iff.rfl
+      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) = w := Iff.rfl
 
 /-- Pointwise 1D tiling at level $w$ implies almost-everywhere 1D tiling at level $w$. -/
 theorem TilesAtLevelReal.tilesAtLevelAEReal {H : ℝ → ℝ} {S : Set ℝ} {w : ℝ}
     (h : TilesAtLevelReal H S w) : TilesAtLevelAEReal H S w := ae_of_all volume h
 
 private noncomputable def finOneSetEquiv (S : Set ℝ) : S ≃ (finOne '' S) where
-  toFun s := ⟨finOne s.1, ⟨s.1, s.2, rfl⟩⟩
-  invFun s := ⟨s.1 0, by obtain ⟨t, ht, hteq⟩ := s.2; exact (congrArg (fun y ↦ y 0) hteq) ▸ ht⟩
+  toFun s := ⟨finOne s.val, ⟨s.val, s.property, rfl⟩⟩
+  invFun s := ⟨s.val 0, by
+    obtain ⟨t, ht, hteq⟩ := s.property
+    exact (congrArg (fun y ↦ y 0) hteq) ▸ ht⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (finOne_ext rfl)
 
 private lemma tilesAtLevel_pointwise_finOne_iff (H : ℝ → ℝ) (S : Set ℝ) (w : ℝ)
     (ξ : EuclideanSpace ℝ (Fin 1)) :
-    (Summable (fun s : finOne '' S ↦ H ((ξ - s.1) 0)) ∧
-      (∑' s : finOne '' S, H ((ξ - s.1) 0)) = w) ↔
-    (Summable (fun s : S ↦ H (ξ 0 - s.1)) ∧ (∑' s : S, H (ξ 0 - s.1)) = w) := by
+    (Summable (fun s : finOne '' S ↦ H ((ξ - s.val) 0)) ∧
+      (∑' s : finOne '' S, H ((ξ - s.val) 0)) = w) ↔
+    (Summable (fun s : S ↦ H (ξ 0 - s.val)) ∧ (∑' s : S, H (ξ 0 - s.val)) = w) := by
   rw [← (finOneSetEquiv S).summable_iff, ← (finOneSetEquiv S).tsum_eq]
   simp only [Function.comp_def, finOneSetEquiv, Equiv.coe_fn_mk, PiLp.sub_apply]
 
@@ -797,30 +806,31 @@ private lemma volume_eq_tsum_tilingMeasure {d : ℕ} {H : EuclideanSpace ℝ (Fi
     {S : Set (EuclideanSpace ℝ (Fin d))} (hH_meas : AEStronglyMeasurable H volume)
     (hH_nonneg : 0 ≤ᵐ[volume] H) (hS : S.Countable) (htile : TilesAtLevelAE H S 1)
     {A : Set (EuclideanSpace ℝ (Fin d))} (hA : MeasurableSet A) :
-    volume A = ∑' s : S, tilingMeasure H hH_meas ((-s.1) +ᵥ A) := by
+    volume A = ∑' s : S, tilingMeasure H hH_meas ((-s.val) +ᵥ A) := by
   have : Countable S := hS.to_subtype
   have hF : AEMeasurable (fun x ↦ ENNReal.ofReal (H x)) volume :=
     ENNReal.continuous_ofReal.measurable.comp_aemeasurable hH_meas.aemeasurable
-  have hnn : ∀ᵐ ξ ∂volume, ∀ s : S, 0 ≤ H (ξ - s.1) := ae_all_iff.mpr fun s ↦
+  have hnn : ∀ᵐ ξ ∂volume, ∀ s : S, 0 ≤ H (ξ - s.val) := ae_all_iff.mpr fun s ↦
     (measurePreserving_sub_right (volume : Measure (EuclideanSpace ℝ (Fin d)))
-      s.1).quasiMeasurePreserving.ae hH_nonneg
-  have htsum_ae : ∀ᵐ ξ ∂volume, (∑' s : S, ENNReal.ofReal (H (ξ - s.1))) = 1 :=
+      s.val).quasiMeasurePreserving.ae hH_nonneg
+  have htsum_ae : ∀ᵐ ξ ∂volume, (∑' s : S, ENNReal.ofReal (H (ξ - s.val))) = 1 :=
     (htile.and hnn).mono fun ξ ⟨⟨hsumm, hsum⟩, hpos⟩ ↦ by
       rw [← ENNReal.ofReal_tsum_of_nonneg hpos hsumm, hsum, ENNReal.ofReal_one]
   rw [← setLIntegral_one A,
     lintegral_congr_ae (ae_restrict_of_ae (htsum_ae.mono fun _ h ↦ h.symm)),
-    lintegral_tsum fun s : S ↦ (show AEMeasurable (fun ξ ↦ ENNReal.ofReal (H (ξ - s.1))) volume from
+    lintegral_tsum fun s : S ↦ (show AEMeasurable (fun ξ ↦ ENNReal.ofReal (H (ξ -
+        s.val))) volume from
       hF.comp_quasiMeasurePreserving (measurePreserving_sub_right
-        (volume : Measure (EuclideanSpace ℝ (Fin d))) s.1).quasiMeasurePreserving).restrict]
+        (volume : Measure (EuclideanSpace ℝ (Fin d))) s.val).quasiMeasurePreserving).restrict]
   refine tsum_congr fun s ↦ ?_
   rw [← lintegral_indicator hA, ← lintegral_add_left_eq_self
-    (fun ξ ↦ A.indicator (fun ξ ↦ ENNReal.ofReal (H (ξ - s.1))) ξ) s.1]
-  have hind : (fun η ↦ A.indicator (fun ξ ↦ ENNReal.ofReal (H (ξ - s.1))) (s.1 + η)) =
-      ((-s.1) +ᵥ A).indicator (fun η ↦ ENNReal.ofReal (H η)) := by
-    ext η; by_cases h : s.1 + η ∈ A <;> simp [h, show (η ∈ (-s.1) +ᵥ A) ↔ s.1 + η ∈ A by
+    (fun ξ ↦ A.indicator (fun ξ ↦ ENNReal.ofReal (H (ξ - s.val))) ξ) s.val]
+  have hind : (fun η ↦ A.indicator (fun ξ ↦ ENNReal.ofReal (H (ξ - s.val))) (s.val + η)) =
+      ((-s.val) +ᵥ A).indicator (fun η ↦ ENNReal.ofReal (H η)) := by
+    ext η; by_cases h : s.val + η ∈ A <;> simp [h, show (η ∈ (-s.val) +ᵥ A) ↔ s.val + η ∈ A by
       simp [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add]]
-  rw [hind, lintegral_indicator (hA.const_vadd (-s.1)),
-    tilingMeasure_apply hH_meas (hA.const_vadd (-s.1))]
+  rw [hind, lintegral_indicator (hA.const_vadd (-s.val)),
+    tilingMeasure_apply hH_meas (hA.const_vadd (-s.val))]
 
 private lemma tilingMeasure_le_volume {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
     {S : Set (EuclideanSpace ℝ (Fin d))} (hH_meas : AEStronglyMeasurable H volume)
@@ -834,8 +844,8 @@ private lemma tilingMeasure_le_volume {d : ℕ} {H : EuclideanSpace ℝ (Fin d) 
     subst hempty; simp [volume_closedCube zero_le_one] at hv
   calc tilingMeasure H hH_meas B = tilingMeasure H hH_meas ((-s₀) +ᵥ (s₀ +ᵥ B)) := by
         rw [neg_vadd_vadd]
-    _ ≤ ∑' s : S, tilingMeasure H hH_meas ((-s.1) +ᵥ (s₀ +ᵥ B)) :=
-        le_tsum (fun s : S ↦ tilingMeasure H hH_meas ((-s.1) +ᵥ (s₀ +ᵥ B))) ⟨s₀, hs₀⟩
+    _ ≤ ∑' s : S, tilingMeasure H hH_meas ((-s.val) +ᵥ (s₀ +ᵥ B)) :=
+        le_tsum (fun s : S ↦ tilingMeasure H hH_meas ((-s.val) +ᵥ (s₀ +ᵥ B))) ⟨s₀, hs₀⟩
     _ = volume (s₀ +ᵥ B) :=
         (volume_eq_tsum_tilingMeasure hH_meas hH_nonneg hS htile (hB.const_vadd s₀)).symm
     _ = volume B := measure_vadd (volume : Measure (EuclideanSpace ℝ (Fin d))) s₀ B
@@ -847,13 +857,13 @@ theorem lintegral_ofReal_pos_of_tilesAtLevelAE {d : ℕ} {H : EuclideanSpace ℝ
     (hH_nonneg : 0 ≤ᵐ[volume] H) (hS : S.Countable) (htile : TilesAtLevelAE H S 1) :
     0 < ∫⁻ x, ENNReal.ofReal (H x) ∂volume := by
   by_contra hle
-  have hzero : ∫⁻ x, ENNReal.ofReal (H x) ∂volume = 0 := le_zero_iff.mp (not_lt.mp hle)
+  have hzero : ∫⁻ x, ENNReal.ofReal (H x) ∂volume = 0 := nonpos_iff_eq_zero.mp (not_lt.mp hle)
   have hvol := volume_eq_tsum_tilingMeasure hH_meas hH_nonneg hS htile
     (measurableSet_closedCube d 1)
-  have hterm : ∀ s : S, tilingMeasure H hH_meas ((-s.1) +ᵥ closedCube d 1) = 0 := fun s ↦ by
+  have hterm : ∀ s : S, tilingMeasure H hH_meas ((-s.val) +ᵥ closedCube d 1) = 0 := fun s ↦ by
     rw [tilingMeasure_apply hH_meas ((measurableSet_closedCube d 1).const_vadd _),
       ← nonpos_iff_eq_zero]
-    exact (setLIntegral_le_lintegral ((-s.1) +ᵥ closedCube d 1) _).trans hzero.le
+    exact (setLIntegral_le_lintegral ((-s.val) +ᵥ closedCube d 1) _).trans hzero.le
   rw [volume_closedCube zero_le_one] at hvol; simp [hterm] at hvol
 
 private lemma finset_card_mul_tilingMeasure_symBox_le {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -868,13 +878,13 @@ private lemma finset_card_mul_tilingMeasure_symBox_le {d : ℕ} {H : EuclideanSp
   let F' : Finset S := F.preimage Subtype.val (fun _ _ _ _ h ↦ Subtype.ext h)
   have hcard : F.card = F'.card := Finset.card_bij (fun y hy ↦ (⟨y, (hF hy).1⟩ : S))
     (fun _ hy ↦ Finset.mem_preimage.mpr hy) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    fun s hs ↦ ⟨s.1, Finset.mem_preimage.mp hs, Subtype.ext rfl⟩
+    fun s hs ↦ ⟨s.val, Finset.mem_preimage.mp hs, Subtype.ext rfl⟩
   calc (F.card : ℝ≥0∞) * tilingMeasure H hH_meas (symBox d M)
       = ∑ _ ∈ F', tilingMeasure H hH_meas (symBox d M) := by simp [hcard]
-    _ ≤ ∑ s ∈ F', tilingMeasure H hH_meas ((-s.1) +ᵥ A) := Finset.sum_le_sum fun s hs ↦
+    _ ≤ ∑ s ∈ F', tilingMeasure H hH_meas ((-s.val) +ᵥ A) := Finset.sum_le_sum fun s hs ↦
         measure_mono
-          (symBox_subset_neg_vadd_outerCube d x s.1 r M (hF (Finset.mem_preimage.mp hs)).2)
-    _ ≤ ∑' s : S, tilingMeasure H hH_meas ((-s.1) +ᵥ A) := sum_le_tsum F'
+          (symBox_subset_neg_vadd_outerCube d x s.val r M (hF (Finset.mem_preimage.mp hs)).2)
+    _ ≤ ∑' s : S, tilingMeasure H hH_meas ((-s.val) +ᵥ A) := sum_le_tsum F'
     _ = volume A := (volume_eq_tsum_tilingMeasure hH_meas hH_nonneg hS htile
         ((measurableSet_closedCube d _).const_vadd _)).symm
     _ = ENNReal.ofReal ((r + 2 * M) ^ d) := by rw [measure_vadd, volume_closedCube (by positivity)]
@@ -966,7 +976,8 @@ private lemma hasUniformDensity_of_tilesAtLevelAE_compl_sum_le
     (hμ_compl : tilingMeasure H hH_meas (symBox d M)ᶜ ≠ ⊤) :
     (∑' s : ↥(F_in : Set S)ᶜ,
       tilingMeasure H hH_meas
-        ((-s.1.1) +ᵥ ((x + WithLp.toLp 2 (fun _ : Fin d ↦ (M : ℝ))) +ᵥ closedCube d (r - 2 * M)))) ≤
+        ((-s.val.val) +ᵥ ((x +
+            WithLp.toLp 2 (fun _ : Fin d ↦ (M : ℝ))) +ᵥ closedCube d (r - 2 * M)))) ≤
       ENNReal.ofReal ((tilingMeasure H hH_meas (symBox d M₀)).toReal⁻¹ * (r + 2 * M₀) ^ d *
         (tilingMeasure H hH_meas (symBox d M)ᶜ).toReal) := by
   classical
@@ -976,29 +987,29 @@ private lemma hasUniformDensity_of_tilesAtLevelAE_compl_sum_le
   let A_in := (x + WithLp.toLp 2 (fun _ : Fin d ↦ (M : ℝ))) +ᵥ closedCube d (r - 2 * M)
   have hA_in : MeasurableSet A_in := (measurableSet_closedCube d _).const_vadd _
   let ind (s : ↥(F_in : Set S)ᶜ) : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
-    ((-s.1.1) +ᵥ A_in).indicator fun _ ↦ 1
+    ((-s.val.val) +ᵥ A_in).indicator fun _ ↦ 1
   have hsub_compl : ∀ s : ↥(F_in : Set S)ᶜ,
-      μ ((-s.1.1) +ᵥ A_in) = ∫⁻ η in (symBox d M)ᶜ, ind s η ∂μ := fun s ↦ by
-    have hnm : s.1.1 ∉ x +ᵥ closedCube d r := fun hsx ↦
-      s.2 (Finset.mem_coe.mpr (hF_in s.1 (Finset.mem_preimage.mpr (hfin.mem_toFinset.mpr
-        ⟨s.1.2, hsx⟩))))
+      μ ((-s.val.val) +ᵥ A_in) = ∫⁻ η in (symBox d M)ᶜ, ind s η ∂μ := fun s ↦ by
+    have hnm : s.val.val ∉ x +ᵥ closedCube d r := fun hsx ↦
+      s.property (Finset.mem_coe.mpr (hF_in s.val (Finset.mem_preimage.mpr (hfin.mem_toFinset.mpr
+        ⟨s.val.property, hsx⟩))))
     rw [lintegral_indicator (hA_in.const_vadd _), Measure.restrict_restrict
       (hA_in.const_vadd _), Set.inter_eq_self_of_subset_left
-        (neg_vadd_innerCube_subset_compl_symBox d x s.1.1 r M hnm),
+        (neg_vadd_innerCube_subset_compl_symBox d x s.val.val r M hnm),
       lintegral_one, Measure.restrict_apply_univ]
   have hpt : ∀ η : EuclideanSpace ℝ (Fin d),
       (∑' s : ↥(F_in : Set S)ᶜ, ind s η) ≤ ENNReal.ofReal (K₀ * (r + 2 * M₀) ^ d) := fun η ↦ by
     let z : EuclideanSpace ℝ (Fin d) := -η + x + WithLp.toLp 2 (fun _ : Fin d ↦ (M : ℝ))
     obtain ⟨hfin_z, hmul_z⟩ := ncard_inter_vadd_closedCube_mul_le hH_meas hH_nonneg hS htile
       (Nat.cast_nonneg M₀) hr_pos.le z
-    let g : ↥(F_in : Set S)ᶜ → EuclideanSpace ℝ (Fin d) := fun s ↦ s.1.1
+    let g : ↥(F_in : Set S)ᶜ → EuclideanSpace ℝ (Fin d) := fun s ↦ s.val.val
     have hg : Function.Injective g := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
     let Fz : Finset ↥(F_in : Set S)ᶜ := hfin_z.toFinset.preimage g (fun _ _ _ _ h ↦ hg h)
     have hzero : ∀ s ∉ Fz, ind s η = 0 := fun s hs ↦ by
       by_contra hne
-      have hmem : η ∈ (-s.1.1) +ᵥ A_in := by
+      have hmem : η ∈ (-s.val.val) +ᵥ A_in := by
         by_contra hn; simp [ind, Set.indicator_of_notMem hn] at hne
-      refine hs (Finset.mem_preimage.mpr (hfin_z.mem_toFinset.mpr ⟨s.1.2,
+      refine hs (Finset.mem_preimage.mpr (hfin_z.mem_toFinset.mpr ⟨s.val.property,
         Set.vadd_set_mono (closedCube_mono (by linarith : r - 2 * (M : ℝ) ≤ r)) ?_⟩))
       simp only [A_in, z, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_neg] at hmem ⊢
       convert hmem using 1; abel
@@ -1098,16 +1109,16 @@ theorem hasUniformDensity_of_tilesAtLevelAE {d : ℕ} {H : EuclideanSpace ℝ (F
     have hA_in : MeasurableSet A_in := (measurableSet_closedCube d _).const_vadd _
     let F_in : Finset S := hfin.toFinset.preimage Subtype.val (fun _ _ _ _ h ↦ Subtype.ext h)
     have hF_in_card : F_in.card = N :=
-      (Finset.card_bij (fun s _ ↦ s.1) (fun _ hs ↦ Finset.mem_preimage.mp hs)
+      (Finset.card_bij (fun s _ ↦ s.val) (fun _ hs ↦ Finset.mem_preimage.mp hs)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun y hy ↦
           ⟨⟨y, (hfin.mem_toFinset.mp hy).1⟩, Finset.mem_preimage.mpr hy, rfl⟩).trans
         (Set.ncard_eq_toFinset_card _ hfin).symm
-    have hsum1 : (∑ s ∈ F_in, μ ((-s.1) +ᵥ A_in)) ≤ ENNReal.ofReal ((N : ℝ) * I) := by
+    have hsum1 : (∑ s ∈ F_in, μ ((-s.val) +ᵥ A_in)) ≤ ENNReal.ofReal ((N : ℝ) * I) := by
       refine (Finset.sum_le_sum fun _ _ ↦ measure_mono (Set.subset_univ _)).trans ?_
       simp only [Finset.sum_const, nsmul_eq_mul]
       rw [hF_in_card, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_toReal htop,
         ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-    have hsum2 : (∑' s : ↥(F_in : Set S)ᶜ, μ ((-s.1.1) +ᵥ A_in)) ≤
+    have hsum2 : (∑' s : ↥(F_in : Set S)ᶜ, μ ((-s.val.val) +ᵥ A_in)) ≤
         ENNReal.ofReal (K₀ * (r + 2 * M₀) ^ d * (μ (symBox d M)ᶜ).toReal) :=
       hasUniformDensity_of_tilesAtLevelAE_compl_sum_le hH_meas hH_nonneg hS htile hM₀_pos hr_pos x
         hfin F_in (fun _ hs ↦ hs) (measure_ne_top μ _)
@@ -1119,7 +1130,7 @@ theorem hasUniformDensity_of_tilesAtLevelAE {d : ℕ} {H : EuclideanSpace ℝ (F
         ← measure_vadd (volume : Measure (EuclideanSpace ℝ (Fin d)))
           (x + WithLp.toLp 2 (fun _ : Fin d ↦ (M : ℝ))),
         volume_eq_tsum_tilingMeasure hH_meas hH_nonneg hS htile hA_in,
-        (sum_add_tsum_compl F_in fun s : S ↦ μ ((-s.1) +ᵥ A_in)).symm]
+        (sum_add_tsum_compl F_in fun s : S ↦ μ ((-s.val) +ᵥ A_in)).symm]
       exact add_le_add hsum1 hsum2
     have hlow_r : I⁻¹ - ε < (N : ℝ) / r ^ d := by
       have h12₀ : (1 + 2 * (M₀ : ℝ) / r) ^ d ≤ 2 ^ d :=

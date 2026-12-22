@@ -7,8 +7,9 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Data.EReal.Quantale
 
 /-!
 # The Class $\Gamma_0(H)$ and the Weighted Proximal Average
@@ -103,9 +104,9 @@ private lemma coe_add_sub_eq_sub_sub_coe (a : EReal) (r s : ℝ) :
   | bot => simp [sub_eq_add_neg] | top => simp
   | coe _ => simp only [← EReal.coe_sub, EReal.coe_eq_coe_iff]; ring
 
-private lemma iSup_coe_sub {ι : Type*} [Nonempty ι] (f : ι → ℝ) (a : EReal) :
-    (⨆ i, ((f i : EReal) - a)) = (⨆ i, (f i : EReal)) - a := by
-  induction a with | bot => simp | top => simp | coe r => exact EReal.iSup_sub_coe _ r
+private lemma iSup_sub {ι : Type*} (f : ι → EReal) (a : EReal) :
+    (⨆ i, (f i - a)) = (⨆ i, f i) - a := by
+  simp_rw [sub_eq_add_neg]; exact (AddQuantale.iSup_add_distrib (f := f) (x := -a)).symm
 
 private lemma coe_mul_sub_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) (a : EReal) :
     ((c * r : ℝ) : EReal) - (c : EReal) * a = (c : EReal) * ((r : EReal) - a) := by
@@ -578,7 +579,7 @@ private theorem proximalAverage_eq_fenchelConjugate_dual {s : Finset ι} {f : ι
     have : μ ^ 2 * ‖u‖ ^ 2 / (2 * μ) = μ * ((2 : ℝ)⁻¹ * ‖u‖ ^ 2) := by field_simp [hμ.ne']
     linarith
   ext x; rw [proximalAverage_apply, hψ_eq, TauCeti.fenchelConjugate_apply, halfNormSq_apply,
-    ← EReal.coe_mul, ← EReal.iSup_sub_coe]
+    ← EReal.coe_mul, ← iSup_sub]
   let e : H ≃ H := ⟨(μ • ·), (μ⁻¹ • ·), inv_smul_smul₀ hμ.ne', smul_inv_smul₀ hμ.ne'⟩
   have hlhs : (⨆ u, (((innerₗ H u x : ℝ) : EReal) - ψ u - ((μ⁻¹ * ((2 : ℝ)⁻¹ * ‖x‖ ^ 2) : ℝ) :
       EReal))) = ⨆ y, (φ y - ((‖x - y‖ ^ 2 / (2 * μ) : ℝ) : EReal)) := by
@@ -596,12 +597,12 @@ private theorem proximalAverage_eq_fenchelConjugate_dual {s : Finset ι} {f : ι
         iSup_congr fun y ↦ by rw [congrFun hφ_g.biconjugate_eq.symm y]
     _ = ⨆ y, ⨆ u, (((innerₗ H u y : ℝ) : EReal) - fenchelConjugate (innerₗ H) φ u -
           ((‖x - y‖ ^ 2 / (2 * μ) : ℝ) : EReal)) :=
-        iSup_congr fun y ↦ by rw [TauCeti.fenchelConjugate_apply, ← EReal.iSup_sub_coe]
+        iSup_congr fun y ↦ by rw [TauCeti.fenchelConjugate_apply, ← iSup_sub]
     _ = ⨆ u, ⨆ y, (((⟪y, u⟫_ℝ - ‖x - y‖ ^ 2 / (2 * μ) : ℝ) : EReal) -
           fenchelConjugate (innerₗ H) φ u) := by
         rw [iSup_comm]; exact iSup_congr fun u ↦ iSup_congr fun y ↦ by
           rw [innerₗ_apply_apply, real_inner_comm u y, coe_sub_sub_coe]
-    _ = _ := iSup_congr fun u ↦ iSup_coe_sub (fun y ↦ ⟪y, u⟫_ℝ - ‖x - y‖ ^ 2 / (2 * μ)) _
+    _ = _ := iSup_congr fun u ↦ iSup_sub _ _
   have hinner (u : H) : (⨆ y, (((⟪y, u⟫_ℝ - ‖x - y‖ ^ 2 / (2 * μ) : ℝ) : EReal))) =
       ((⟪x, u⟫_ℝ + μ * ((2 : ℝ)⁻¹ * ‖u‖ ^ 2) : ℝ) : EReal) := by
     refine le_antisymm (iSup_le fun y ↦ EReal.coe_le_coe_iff.2 ?_) (le_trans ?_

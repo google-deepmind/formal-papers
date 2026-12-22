@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Enumerative.Bisnomial.Basic
 public import PaperLib.Combinatorics.Enumerative.BellPolynomial
+public import PaperLib.Combinatorics.Enumerative.ExponentialBell
 
 import Mathlib.Algebra.Polynomial.BigOperators
 
@@ -24,7 +25,7 @@ Two algebraic counterparts to `PaperLib.Combinatorics.Enumerative.Bisnomial.Basi
 - `PaperLib.Combinatorics.expBellPoly`, `expBellPoly_def`, `expBellPoly_zero_zero`,
   `expBellPoly_succ_zero`, `expBellPoly_zero_succ`, `expBellPoly_eq_zero_of_lt`,
   `expBellPoly_self`, `expBellPoly_congr`, `expBellPoly_truncated_factorial`,
-  `expBellPoly_factorial`.
+  `expBellPoly_factorial`, `Combinatorics.sum_expBellPoly_eq_completeBellPoly`.
 - `PaperLib.Combinatorics.backwardDiff`, `backwardDiff_def`, `backwardDiff_apply`,
   `backwardDiff_comm`, `backwardDiff_zero_step`, `backwardDiff_const`, `backwardDiff_add`,
   `backwardDiff_sub`, `backwardDiff_zsmul`, `PaperLib.Combinatorics.finsetBackwardDiff`,
@@ -64,39 +65,41 @@ section ExpBellPoly
 /-- The exponential partial Bell polynomial
 $B_{\nu, n}(t_1, t_2, \dots) = \frac{\nu!}{n!}\,\widehat{B}_{\nu, n}(t_1 / 1!, t_2 / 2!, \dots)$
 over $\mathbb{Q}$. -/
-noncomputable def expBellPoly (ν n : ℕ) (t : ℕ → ℚ) : ℚ :=
-  (ν.factorial : ℚ) / (n.factorial : ℚ) * ordBellPoly ν n (fun l ↦ t l / (l.factorial : ℚ))
+@[expose] noncomputable def expBellPoly (ν n : ℕ) (t : ℕ → ℚ) : ℚ :=
+  _root_.Combinatorics.incompleteBellPoly ν n t
 
 /-- Definitional equation for `PaperLib.Combinatorics.expBellPoly`. -/
 theorem expBellPoly_def (ν n : ℕ) (t : ℕ → ℚ) :
     expBellPoly ν n t =
       (ν.factorial : ℚ) / (n.factorial : ℚ) *
-        ordBellPoly ν n (fun l ↦ t l / (l.factorial : ℚ)) := by rfl
+        ordBellPoly ν n (fun l ↦ t l / (l.factorial : ℚ)) := by
+  rw [expBellPoly, _root_.Combinatorics.incompleteBellPoly_def]
+  simp [div_eq_inv_mul]
 
 /-- Base value of the exponential partial Bell polynomial at `ν = 0, n = 0`: $B_{0, 0}(t) = 1$. -/
-theorem expBellPoly_zero_zero (t : ℕ → ℚ) : expBellPoly 0 0 t = 1 := by simp [expBellPoly]
+theorem expBellPoly_zero_zero (t : ℕ → ℚ) : expBellPoly 0 0 t = 1 :=
+  _root_.Combinatorics.incompleteBellPoly_zero_zero t
 
 @[simp, grind =]
-theorem expBellPoly_succ_zero (ν : ℕ) (t : ℕ → ℚ) : expBellPoly (ν + 1) 0 t = 0 := by
-  simp [expBellPoly]
+theorem expBellPoly_succ_zero (ν : ℕ) (t : ℕ → ℚ) : expBellPoly (ν + 1) 0 t = 0 :=
+  _root_.Combinatorics.incompleteBellPoly_succ_zero ν t
 
 @[simp, grind =]
-theorem expBellPoly_zero_succ (n : ℕ) (t : ℕ → ℚ) : expBellPoly 0 (n + 1) t = 0 := by
-  simp [expBellPoly]
+theorem expBellPoly_zero_succ (n : ℕ) (t : ℕ → ℚ) : expBellPoly 0 (n + 1) t = 0 :=
+  _root_.Combinatorics.incompleteBellPoly_zero_succ n t
 
 /-- Vanishing above the diagonal: $B_{\nu, n}(t) = 0$ whenever $\nu < n$. -/
-theorem expBellPoly_eq_zero_of_lt {ν n : ℕ} (h : ν < n) (t : ℕ → ℚ) : expBellPoly ν n t = 0 := by
-  rw [expBellPoly_def, ordBellPoly_eq_zero_of_lt h, mul_zero]
+theorem expBellPoly_eq_zero_of_lt {ν n : ℕ} (h : ν < n) (t : ℕ → ℚ) : expBellPoly ν n t = 0 :=
+  _root_.Combinatorics.incompleteBellPoly_eq_zero_of_lt h t
 
 @[simp, grind =]
-theorem expBellPoly_self (n : ℕ) (t : ℕ → ℚ) : expBellPoly n n t = t 1 ^ n := by
-  rw [expBellPoly_def, div_self (by positivity), one_mul, ordBellPoly_self]; simp
+theorem expBellPoly_self (n : ℕ) (t : ℕ → ℚ) : expBellPoly n n t = t 1 ^ n :=
+  _root_.Combinatorics.incompleteBellPoly_self n t
 
 /-- Support congruence: $B_{\nu, n}(t)$ depends only on $t_1, \dots, t_\nu$. -/
 theorem expBellPoly_congr {ν n : ℕ} {t₁ t₂ : ℕ → ℚ} (h : ∀ l, 1 ≤ l → l ≤ ν → t₁ l = t₂ l) :
-    expBellPoly ν n t₁ = expBellPoly ν n t₂ := by
-  rw [expBellPoly_def, expBellPoly_def]
-  congr 1; exact ordBellPoly_congr fun l hl1 hl2 ↦ by rw [h l hl1 hl2]
+    expBellPoly ν n t₁ = expBellPoly ν n t₂ :=
+  _root_.Combinatorics.incompleteBellPoly_congr h
 
 /-- Exponential partial Bell polynomial evaluated on truncated factorials
 $t_\ell = \ell!\,\mathbf{1}_{1 \le \ell \le s + 1}$: for `n ≤ ν`,
@@ -599,3 +602,14 @@ theorem exists_polynomialConvention_disagreement :
 end PolynomialConvention
 
 end PaperLib.Combinatorics
+
+namespace Combinatorics
+
+/-- Sum of exponential partial Bell polynomials over $\mathbb{Q}$ recovers the complete exponential
+Bell polynomial: $\sum_{k=0}^{n} B_{n, k}(b) = B_n(b)$. -/
+theorem sum_expBellPoly_eq_completeBellPoly (n : ℕ) (b : ℕ → ℚ) :
+    ∑ k ∈ Finset.range (n + 1), PaperLib.Combinatorics.expBellPoly n k b =
+      completeBellPoly n b := by
+  simp_rw [PaperLib.Combinatorics.expBellPoly, ← completeBellPoly_def]
+
+end Combinatorics

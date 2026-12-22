@@ -42,6 +42,8 @@ axioms for `SimpleGraph.HasCliqueWidth` and `SimpleGraph.cliqueWidth`:
 
 * B. Courcelle and S. Olariu, *Upper bounds to the clique width of graphs*, Discrete Appl. Math.
   101 (2000), no. 1–3, 77–114, doi:10.1016/S0166-218X(99)00184-5.
+* Ajinkya Gaikwad, Soumen Maity, *Defensive Alliances in Graphs*, arXiv:2111.05545 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,8 +59,8 @@ variable {V : Type*}
 private structure SplitPkg {k : ℕ} (e : CwExpr k) (p : e.Vertex → Bool) where
   expr : CwExpr (2 * k)
   eqv : expr.Vertex ≃ e.Vertex
-  lbl : ∀ x : expr.Vertex, (expr.label x).1 =
-    2 * (e.label (eqv x)).1 + if p (eqv x) then 1 else 0
+  lbl : ∀ x : expr.Vertex, (expr.label x).val =
+    2 * (e.label (eqv x)).val + if p (eqv x) then 1 else 0
   adj : ∀ x y : expr.Vertex, expr.graph.Adj x y ↔ e.graph.Adj (eqv x) (eqv y)
 
 private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex → Bool) →
@@ -66,7 +68,7 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
   | _, .empty, _ =>
       ⟨⟨.empty, Equiv.refl Empty, fun x ↦ Empty.elim x, fun x ↦ Empty.elim x⟩⟩
   | _, .vertex l, p =>
-      ⟨⟨.vertex ⟨2 * l.1 + if p () then 1 else 0, by have := l.2; split_ifs <;> omega⟩,
+      ⟨⟨.vertex ⟨2 * l.val + if p () then 1 else 0, by have := l.isLt; split_ifs <;> omega⟩,
         Equiv.refl Unit, fun _ ↦ rfl, fun _ _ ↦ Iff.rfl⟩⟩
   | _, .union e₁ e₂, p =>
       let ⟨⟨e₁', φ₁, hl₁, ha₁⟩⟩ := exists_splitPkg e₁ (fun x ↦ p (.inl x))
@@ -78,10 +80,10 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
           exacts [ha₁ x y, Iff.rfl, Iff.rfl, ha₂ x y]⟩⟩
   | _, .relabel s d hne e, p =>
       let ⟨⟨e', φ, hl, ha⟩⟩ := exists_splitPkg e p
-      let s0 : Fin (2 * _) := ⟨2 * s.1, by have := s.2; omega⟩
-      let d0 : Fin (2 * _) := ⟨2 * d.1, by have := d.2; omega⟩
-      let s1 : Fin (2 * _) := ⟨2 * s.1 + 1, by have := s.2; omega⟩
-      let d1 : Fin (2 * _) := ⟨2 * d.1 + 1, by have := d.2; omega⟩
+      let s0 : Fin (2 * _) := ⟨2 * s.val, by have := s.isLt; omega⟩
+      let d0 : Fin (2 * _) := ⟨2 * d.val, by have := d.isLt; omega⟩
+      let s1 : Fin (2 * _) := ⟨2 * s.val + 1, by have := s.isLt; omega⟩
+      let d1 : Fin (2 * _) := ⟨2 * d.val + 1, by have := d.isLt; omega⟩
       let h0ne : s0 ≠ d0 :=
         fun h ↦ hne (Fin.ext (by have hv := congrArg Fin.val h; dsimp [s0, d0] at hv; omega))
       let h1ne : s1 ≠ d1 :=
@@ -89,9 +91,9 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
       let r1 := CwExpr.relabel s0 d0 h0ne e'
       let r2 := CwExpr.relabel s1 d1 h1ne r1
       ⟨⟨r2, φ, fun x ↦ by
-        have ih : (e'.label x).1 = 2 * (e.label (φ x)).1 + if p (φ x) then 1 else 0 := hl x
-        change (r2.label x).1 =
-          2 * ((if e.label (φ x) = s then d else e.label (φ x))).1 + if p (φ x) then 1 else 0
+        have ih : (e'.label x).val = 2 * (e.label (φ x)).val + if p (φ x) then 1 else 0 := hl x
+        change (r2.label x).val =
+          2 * ((if e.label (φ x) = s then d else e.label (φ x))).val + if p (φ x) then 1 else 0
         have hr2 : r2.label x = if r1.label x = s1 then d1 else r1.label x := rfl
         have hr1 : r1.label x = if e'.label x = s0 then d0 else e'.label x := rfl
         rw [hr2, hr1]
@@ -101,7 +103,7 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
           have h1 : e'.label x = s1 :=
             Fin.ext (by dsimp [s1]; simpa [hpu, hlu] using ih)
           simp only [h1, h0, hpu, hlu, ↓reduceIte]; rfl
-        · have hneV : (e.label (φ x)).1 ≠ s.1 := fun h ↦ hlu (Fin.ext h)
+        · have hneV : (e.label (φ x)).val ≠ s.val := fun h ↦ hlu (Fin.ext h)
           have h0 : e'.label x ≠ s0 := fun h ↦ by
             have hv := congrArg Fin.val h; dsimp [s0] at hv; simp [hpu] at ih; omega
           have h1 : e'.label x ≠ s1 := fun h ↦ by
@@ -112,7 +114,7 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
           have h1 : d0 ≠ s1 := fun h ↦ by
             have hv := congrArg Fin.val h; dsimp [d0, s1] at hv; omega
           simp only [h0, h1, hpu, hlu, ↓reduceIte]; rfl
-        · have hneV : (e.label (φ x)).1 ≠ s.1 := fun h ↦ hlu (Fin.ext h)
+        · have hneV : (e.label (φ x)).val ≠ s.val := fun h ↦ hlu (Fin.ext h)
           have h0 : e'.label x ≠ s0 := fun h ↦ by
             have hv := congrArg Fin.val h; dsimp [s0] at hv; simp [hpu] at ih; omega
           have h1 : e'.label x ≠ s1 := fun h ↦ by
@@ -121,10 +123,10 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
        ha⟩⟩
   | _, .join s d hne e, p =>
       let ⟨⟨e', φ, hl, ha⟩⟩ := exists_splitPkg e p
-      let s0 : Fin (2 * _) := ⟨2 * s.1, by have := s.2; omega⟩
-      let s1 : Fin (2 * _) := ⟨2 * s.1 + 1, by have := s.2; omega⟩
-      let d0 : Fin (2 * _) := ⟨2 * d.1, by have := d.2; omega⟩
-      let d1 : Fin (2 * _) := ⟨2 * d.1 + 1, by have := d.2; omega⟩
+      let s0 : Fin (2 * _) := ⟨2 * s.val, by have := s.isLt; omega⟩
+      let s1 : Fin (2 * _) := ⟨2 * s.val + 1, by have := s.isLt; omega⟩
+      let d0 : Fin (2 * _) := ⟨2 * d.val, by have := d.isLt; omega⟩
+      let d1 : Fin (2 * _) := ⟨2 * d.val + 1, by have := d.isLt; omega⟩
       let j1 := CwExpr.join s0 d0
         (fun h ↦ hne (Fin.ext (by have hv := congrArg Fin.val h; dsimp [s0, d0] at hv; omega))) e'
       let j2 := CwExpr.join s0 d1
@@ -135,8 +137,8 @@ private lemma exists_splitPkg : {k : ℕ} → (e : CwExpr k) → (p : e.Vertex �
         (fun h ↦ hne (Fin.ext (by have hv := congrArg Fin.val h; dsimp [s1, d1] at hv; omega))) j3
       ⟨⟨j4, φ, hl, fun x y ↦ by
         have hpair (a : Fin _) (z : e'.Vertex) :
-            (e'.label z = ⟨2 * a.1, by have := a.2; omega⟩ ∨
-             e'.label z = ⟨2 * a.1 + 1, by have := a.2; omega⟩) ↔
+            (e'.label z = ⟨2 * a.val, by have := a.isLt; omega⟩ ∨
+             e'.label z = ⟨2 * a.val + 1, by have := a.isLt; omega⟩) ↔
             e.label (φ z) = a := by
           have hlbl := hl z
           constructor
@@ -222,13 +224,15 @@ private lemma hasCliqueWidth_two_of_induce_compl_singleton_one {G : SimpleGraph 
   obtain ⟨e, ⟨iso⟩⟩ := h
   have : Finite ↥({v}ᶜ : Set V) := Finite.of_equiv e.Vertex iso.toEquiv
   let _ : Fintype ↥({v}ᶜ : Set V) := Fintype.ofFinite _
-  have hbot : ∀ a b : ↥({v}ᶜ : Set V), ¬ G.Adj a.1 b.1 := fun a b hab ↦
+  have hbot : ∀ a b : ↥({v}ᶜ : Set V), ¬ G.Adj a.val b.val := fun a b hab ↦
     cwExpr_one_not_adj e (iso.symm a) (iso.symm b) (iso.symm.map_adj_iff.mpr hab)
   let Nset : Set V := {u : V | u ≠ v ∧ G.Adj v u}
   let Mset : Set V := {u : V | u ≠ v ∧ ¬ G.Adj v u}
-  have : Finite Nset := Finite.of_injective (fun x : Nset ↦ (⟨x.1, x.2.1⟩ : ↥({v}ᶜ : Set V)))
+  have : Finite Nset :=
+      Finite.of_injective (fun x : Nset ↦ (⟨x.val, x.property.1⟩ : ↥({v}ᶜ : Set V)))
     fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab)
-  have : Finite Mset := Finite.of_injective (fun x : Mset ↦ (⟨x.1, x.2.1⟩ : ↥({v}ᶜ : Set V)))
+  have : Finite Mset :=
+      Finite.of_injective (fun x : Mset ↦ (⟨x.val, x.property.1⟩ : ↥({v}ᶜ : Set V)))
     fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab)
   obtain ⟨⟨eN, φN, hlN, haN⟩⟩ := exists_edgelessPkg (1 : Fin 2) (Nat.card Nset)
   obtain ⟨⟨eM, φM, hlM, haM⟩⟩ := exists_edgelessPkg (0 : Fin 2) (Nat.card Mset)
@@ -238,8 +242,8 @@ private lemma hasCliqueWidth_two_of_induce_compl_singleton_one {G : SimpleGraph 
   let full : CwExpr 2 := .union star eM
   let toV : (Unit ⊕ eN.Vertex) ⊕ eM.Vertex → V
     | .inl (.inl _) => v
-    | .inl (.inr x) => (eqN x).1
-    | .inr y => (eqM y).1
+    | .inl (.inr x) => (eqN x).val
+    | .inr y => (eqM y).val
   let fromV (u : V) : (Unit ⊕ eN.Vertex) ⊕ eM.Vertex :=
     if huv : u = v then .inl (.inl ())
     else if hadj : G.Adj v u then .inl (.inr (eqN.symm ⟨u, huv, hadj⟩))
@@ -247,9 +251,9 @@ private lemma hasCliqueWidth_two_of_induce_compl_singleton_one {G : SimpleGraph 
   have hleft : Function.LeftInverse fromV toV := fun z ↦ by
     rcases z with ((_ | x) | y)
     · simp [toV, fromV]
-    · have h1 := (eqN x).2.1; have h2 := (eqN x).2.2
+    · have h1 := (eqN x).property.1; have h2 := (eqN x).property.2
       simp only [toV, fromV, h1, h2, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
-    · have h1 := (eqM y).2.1; have h2 := (eqM y).2.2
+    · have h1 := (eqM y).property.1; have h2 := (eqM y).property.2
       simp only [toV, fromV, h1, h2, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
   have hright : Function.RightInverse fromV toV := fun u ↦ by
     by_cases huv : u = v
@@ -259,31 +263,35 @@ private lemma hasCliqueWidth_two_of_induce_compl_singleton_one {G : SimpleGraph 
   dsimp
   rcases a with ((_ | x) | x) <;> rcases b with ((_ | y) | y)
   · simp [full, star, toV]
-  · change star.graph.Adj (.inl ()) (.inr y) ↔ G.Adj v (eqN y).1
+  · change star.graph.Adj (.inl ()) (.inr y) ↔ G.Adj v (eqN y).val
     have h1 : ((CwExpr.vertex 0).union eN).label (.inl ()) = 0 := rfl
     have h2 : ((CwExpr.vertex 0).union eN).label (.inr y) = 1 := hlN y
     have hs : star.graph.Adj (.inl ()) (.inr y) :=
       (CwExpr.graph_join_adj ..).mpr (.inr (.inl ⟨h1, h2⟩))
-    simp [hs, (eqN y).2.2]
-  · simp [full, toV, (eqM y).2.2]
-  · change star.graph.Adj (.inr x) (.inl ()) ↔ G.Adj (eqN x).1 v
+    simp [hs, (eqN y).property.2]
+  · simp [full, toV, (eqM y).property.2]
+  · change star.graph.Adj (.inr x) (.inl ()) ↔ G.Adj (eqN x).val v
     have h1 : ((CwExpr.vertex 0).union eN).label (.inr x) = 1 := hlN x
     have h2 : ((CwExpr.vertex 0).union eN).label (.inl ()) = 0 := rfl
     have hs : star.graph.Adj (.inr x) (.inl ()) :=
       (CwExpr.graph_join_adj ..).mpr (.inr (.inr ⟨h1, h2⟩))
-    simp [hs, (eqN x).2.2.symm]
-  · have hno : ¬ G.Adj (eqN x).1 (eqN y).1 := hbot ⟨_, (eqN x).2.1⟩ ⟨_, (eqN y).2.1⟩
-    change star.graph.Adj (.inr x) (.inr y) ↔ G.Adj (eqN x).1 (eqN y).1
+    simp [hs, (eqN x).property.2.symm]
+  · have hno : ¬ G.Adj (eqN x).val (eqN y).val :=
+      hbot ⟨_, (eqN x).property.1⟩ ⟨_, (eqN y).property.1⟩
+    change star.graph.Adj (.inr x) (.inr y) ↔ G.Adj (eqN x).val (eqN y).val
     have h1 : ((CwExpr.vertex 0).union eN).label (.inr x) = 1 := hlN x
     have h2 : ((CwExpr.vertex 0).union eN).label (.inr y) = 1 := hlN y
     simp [star, CwExpr.graph_join_adj, h1, h2, haN x y, hno]
-  · have hno : ¬ G.Adj (eqN x).1 (eqM y).1 := hbot ⟨_, (eqN x).2.1⟩ ⟨_, (eqM y).2.1⟩
+  · have hno : ¬ G.Adj (eqN x).val (eqM y).val :=
+      hbot ⟨_, (eqN x).property.1⟩ ⟨_, (eqM y).property.1⟩
     simp [full, toV, hno]
-  · have hno : ¬ G.Adj (eqM x).1 v := fun h' ↦ (eqM x).2.2 h'.symm
+  · have hno : ¬ G.Adj (eqM x).val v := fun h' ↦ (eqM x).property.2 h'.symm
     simp [full, toV, hno]
-  · have hno : ¬ G.Adj (eqM x).1 (eqN y).1 := hbot ⟨_, (eqM x).2.1⟩ ⟨_, (eqN y).2.1⟩
+  · have hno : ¬ G.Adj (eqM x).val (eqN y).val :=
+      hbot ⟨_, (eqM x).property.1⟩ ⟨_, (eqN y).property.1⟩
     simp [full, toV, hno]
-  · have hno : ¬ G.Adj (eqM x).1 (eqM y).1 := hbot ⟨_, (eqM x).2.1⟩ ⟨_, (eqM y).2.1⟩
+  · have hno : ¬ G.Adj (eqM x).val (eqM y).val :=
+      hbot ⟨_, (eqM x).property.1⟩ ⟨_, (eqM y).property.1⟩
     simp [full, toV, haM x y, hno]
 
 /-- Courcelle–Olariu single-vertex deletion bound: for `1 ≤ k`, if `G - {v}` has clique-width at
@@ -294,13 +302,13 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
   rcases eq_or_lt_of_le hk with rfl | hk2
   · exact hasCliqueWidth_two_of_induce_compl_singleton_one v h
   obtain ⟨e, ⟨iso⟩⟩ := h
-  let p : e.Vertex → Bool := fun x ↦ decide (G.Adj v (iso x).1)
+  let p : e.Vertex → Bool := fun x ↦ decide (G.Adj v (iso x).val)
   obtain ⟨⟨eSplit, sEq, hSplitLbl, hSplitAdj⟩⟩ := exists_splitPkg e p
   let f0 : Fin (2 * k) := ⟨0, by omega⟩
   let f1 : Fin (2 * k) := ⟨1, by omega⟩
   let f2 : Fin (2 * k) := ⟨2, by omega⟩
-  let evens : List (Fin (2 * k)) := (List.finRange (2 * k)).filter fun l ↦ l.1 % 2 == 0 && l ≠ f0
-  let odds : List (Fin (2 * k)) := (List.finRange (2 * k)).filter fun l ↦ l.1 % 2 == 1 && l ≠ f1
+  let evens : List (Fin (2 * k)) := (List.finRange (2 * k)).filter fun l ↦ l.val % 2 == 0 && l ≠ f0
+  let odds : List (Fin (2 * k)) := (List.finRange (2 * k)).filter fun l ↦ l.val % 2 == 1 && l ≠ f1
   have hevens : ∀ l ∈ evens, l ≠ f0 := fun l hl ↦ by
     simp only [evens, List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hl; exact hl.2.2
   have hodds : ∀ l ∈ odds, l ≠ f1 := fun l hl ↦ by
@@ -317,16 +325,16 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
     rw [hcLbl, hmLbl]
     have hlbl := hSplitLbl x
     cases hpx : p (sEq x)
-    · have hmod : (eSplit.label x).1 % 2 = 0 := by
-        have h' : (eSplit.label x).1 = 2 * (e.label (sEq x)).1 := by simpa [hpx] using hlbl
+    · have hmod : (eSplit.label x).val % 2 = 0 := by
+        have h' : (eSplit.label x).val = 2 * (e.label (sEq x)).val := by simpa [hpx] using hlbl
         omega
       have hnot_odd : f0 ∉ odds := by simp [odds, f0]
       by_cases hx0 : eSplit.label x = f0
       · simp [hx0, hnot_odd]
       · have hmem_ev : eSplit.label x ∈ evens := by simp [evens, List.mem_finRange, hmod, hx0]
         simp [hmem_ev, hnot_odd]
-    · have hmod : (eSplit.label x).1 % 2 = 1 := by
-        have h' : (eSplit.label x).1 = 2 * (e.label (sEq x)).1 + 1 := by simpa [hpx] using hlbl
+    · have hmod : (eSplit.label x).val % 2 = 1 := by
+        have h' : (eSplit.label x).val = 2 * (e.label (sEq x)).val + 1 := by simpa [hpx] using hlbl
         omega
       have hnot_ev : eSplit.label x ∉ evens := fun hm ↦ by
         simp only [evens, List.mem_filter, Bool.and_eq_true, beq_iff_eq] at hm; omega
@@ -340,7 +348,7 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
   let full : CwExpr (2 * k) := .join f2 f1 h21 (.union (.vertex f2) eCollapsed)
   let toV : Unit ⊕ eCollapsed.Vertex → V
     | .inl _ => v
-    | .inr x => (iso (sEq (colEq.symm x))).1
+    | .inr x => (iso (sEq (colEq.symm x))).val
   let fromV (u : V) : Unit ⊕ eCollapsed.Vertex :=
     if huv : u = v then .inl ()
     else .inr (colEq (sEq.symm (iso.symm ⟨u, huv⟩)))
@@ -348,10 +356,10 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
     rcases z with _ | x
     · simp [toV, fromV]
     · set y := iso (sEq (colEq.symm x))
-      have hne : y.1 ≠ v := y.2
-      have heta : (⟨y.1, hne⟩ : ↥({v}ᶜ : Set V)) = y := Subtype.ext rfl
-      change (if huv : y.1 = v then Sum.inl ()
-        else Sum.inr (colEq (sEq.symm (iso.symm ⟨y.1, huv⟩)))) = Sum.inr x
+      have hne : y.val ≠ v := y.property
+      have heta : (⟨y.val, hne⟩ : ↥({v}ᶜ : Set V)) = y := Subtype.ext rfl
+      change (if huv : y.val = v then Sum.inl ()
+        else Sum.inr (colEq (sEq.symm (iso.symm ⟨y.val, huv⟩)))) = Sum.inr x
       simp only [hne, ↓reduceDIte, heta, y]
       simp
   have hright : Function.RightInverse fromV toV := fun u ↦ by
@@ -364,7 +372,7 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
   · change G.Adj v v ↔ full.graph.Adj (.inl ()) (.inl ())
     simp [full]
   · obtain ⟨y', rfl⟩ := colEq.surjective y
-    change G.Adj v (iso (sEq (colEq.symm (colEq y')))).1 ↔
+    change G.Adj v (iso (sEq (colEq.symm (colEq y')))).val ↔
       full.graph.Adj (.inl ()) (.inr (colEq y'))
     rw [Equiv.symm_apply_apply]
     have hfull : full.graph.Adj (.inl ()) (.inr (colEq y')) ↔
@@ -378,7 +386,7 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
     · simp only [Bool.false_eq_true, ↓reduceIte, hne1_f0, iff_false]; simpa [p] using hpy
     · simp only [↓reduceIte, iff_true]; simpa [p] using hpy
   · obtain ⟨x', rfl⟩ := colEq.surjective x
-    change G.Adj (iso (sEq (colEq.symm (colEq x')))).1 v ↔
+    change G.Adj (iso (sEq (colEq.symm (colEq x')))).val v ↔
       full.graph.Adj (.inr (colEq x')) (.inl ())
     rw [Equiv.symm_apply_apply, G.adj_comm]
     have hfull : full.graph.Adj (.inr (colEq x')) (.inl ()) ↔
@@ -395,7 +403,7 @@ theorem HasCliqueWidth.of_induce_compl_singleton {G : SimpleGraph V} (v : V) {k 
     obtain ⟨y', rfl⟩ := colEq.surjective y
     have hnot2 (z : eSplit.Vertex) : eCollapsed.label (colEq z) ≠ f2 := by
       rw [hcol_label z]; split_ifs <;> assumption
-    change G.Adj (iso (sEq (colEq.symm (colEq x')))).1 (iso (sEq (colEq.symm (colEq y')))).1 ↔
+    change G.Adj (iso (sEq (colEq.symm (colEq x')))).val (iso (sEq (colEq.symm (colEq y')))).val ↔
       full.graph.Adj (.inr (colEq x')) (.inr (colEq y'))
     rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
     have hfull : full.graph.Adj (.inr (colEq x')) (.inr (colEq y')) ↔
@@ -440,7 +448,7 @@ theorem HasCliqueWidth.of_induce_compl {G : SimpleGraph V} {D : Set V} (hD : D.F
         rw [pow_succ, ← mul_assoc, show k * 2 ^ m * 2 = 2 * (k * 2 ^ m) by ring]
         refine HasCliqueWidth.of_induce_compl_singleton a
           (Nat.mul_pos hk (Nat.two_pow_pos _)) ?_
-        let s' : Set ↥({a}ᶜ : Set U) := {x | x.1 ∈ S}
+        let s' : Set ↥({a}ᶜ : Set U) := {x | x.val ∈ S}
         have hs'f : s'.Finite := hSf.preimage Subtype.val_injective.injOn
         have hs'c : s'.ncard = m := by
           have himg : Subtype.val '' s' = S \ {a} := by
@@ -457,8 +465,8 @@ theorem HasCliqueWidth.of_induce_compl {G : SimpleGraph V} {D : Set V} (hD : D.F
             exact Set.ncard_insert_of_notMem hnot (hSf.sdiff)
           omega
         let iso : H.induce Sᶜ ≃g (H.induce ({a}ᶜ : Set U)).induce s'ᶜ :=
-          { toFun := fun x ↦ ⟨⟨x.1, fun h' ↦ x.2 (h' ▸ has)⟩, x.2⟩
-            invFun := fun y ↦ ⟨y.1.1, y.2⟩
+          { toFun := fun x ↦ ⟨⟨x.val, fun h' ↦ x.property (h' ▸ has)⟩, x.property⟩
+            invFun := fun y ↦ ⟨y.val.val, y.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := Iff.rfl }
@@ -546,7 +554,7 @@ private lemma exists_pointed_cwExpr_three :
           obtain ⟨w, hwr⟩ : ∃ w : W, w ≠ r := by
             by_contra hall; push Not at hall
             exact hsub ⟨fun a b ↦ (hall a).trans (hall b).symm⟩
-          obtain ⟨p⟩ := hT.1.preconnected r w
+          obtain ⟨p⟩ := hT.connected.preconnected r w
           cases p with
           | nil => exact (hwr rfl).elim
           | @cons _ u _ hadj _ => exact ⟨u, hadj⟩
@@ -589,13 +597,13 @@ private lemma exists_pointed_cwExpr_three :
           have : Nat.card A < Nat.card W := by
             rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
             exact Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.coe_injective
-              (b := c) fun ⟨x, hx⟩ ↦ hcB (hx ▸ x.2)
+              (b := c) fun ⟨x, hx⟩ ↦ hcB (hx ▸ x.property)
           omega
         have hB_le : Nat.card B ≤ n := by
           have : Nat.card B < Nat.card W := by
             rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
             exact Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.coe_injective
-              (b := r) fun ⟨x, hx⟩ ↦ x.2 (hx ▸ hrA)
+              (b := r) fun ⟨x, hx⟩ ↦ x.property (hx ▸ hrA)
           omega
         have hA_closed : ∀ ⦃x y⦄, x ∈ A → T'.Adj x y → y ∈ A :=
           fun _ _ hx hxy ↦ hx.trans hxy.reachable
@@ -603,22 +611,22 @@ private lemma exists_pointed_cwExpr_three :
           fun _ _ hx hxy hy ↦ hx (hy.trans hxy.symm.reachable)
         have hB_reach_c : ∀ y ∈ B, T'.Reachable c y := by
           intro y hy
-          obtain ⟨p, hp⟩ := (hT.1.preconnected r y).exists_isPath
+          obtain ⟨p, hp⟩ := (hT.connected.preconnected r y).exists_isPath
           by_cases hmem : s(r, c) ∈ p.edges
           · exact walk_drop_edge_reach hnr p hp hmem Reachable.rfl
           · exact (hy (walk_deleteEdge_reach p hmem)).elim
         have hTA : (T.induce A).IsTree :=
           ⟨{ preconnected := fun x y ↦
-               let ⟨px⟩ := x.2; let ⟨py⟩ := y.2
-               (reach_induce_of_closed hT'_le hA_closed px hrA x.2).symm.trans
-                 (reach_induce_of_closed hT'_le hA_closed py hrA y.2)
+               let ⟨px⟩ := x.property; let ⟨py⟩ := y.property
+               (reach_induce_of_closed hT'_le hA_closed px hrA x.property).symm.trans
+                 (reach_induce_of_closed hT'_le hA_closed py hrA y.property)
              nonempty := ⟨⟨r, hrA⟩⟩ },
            isAcyclic_induce hT.isAcyclic A⟩
         have hTB : (T.induce B).IsTree :=
           ⟨{ preconnected := fun x y ↦
-               let ⟨px⟩ := hB_reach_c x.1 x.2; let ⟨py⟩ := hB_reach_c y.1 y.2
-               (reach_induce_of_closed hT'_le hB_closed px hcB x.2).symm.trans
-                 (reach_induce_of_closed hT'_le hB_closed py hcB y.2)
+               let ⟨px⟩ := hB_reach_c x.val x.property; let ⟨py⟩ := hB_reach_c y.val y.property
+               (reach_induce_of_closed hT'_le hB_closed px hcB x.property).symm.trans
+                 (reach_induce_of_closed hT'_le hB_closed py hcB y.property)
              nonempty := ⟨⟨c, hcB⟩⟩ },
            isAcyclic_induce hT.isAcyclic B⟩
         obtain ⟨eA, φA, hlA⟩ := exists_pointed_cwExpr_three n hA_le hTA ⟨r, hrA⟩
@@ -627,66 +635,66 @@ private lemma exists_pointed_cwExpr_three :
         let full : CwExpr 3 :=
           .relabel 2 1 (by decide) (.join 0 2 (by decide) (.union eA eB'))
         let toW : eA.Vertex ⊕ eB.Vertex → W
-          | .inl x => (φA x).1
-          | .inr y => (φB y).1
+          | .inl x => (φA x).val
+          | .inr y => (φB y).val
         let fromW (w : W) : eA.Vertex ⊕ eB.Vertex :=
           if hw : w ∈ A then .inl (φA.symm ⟨w, hw⟩) else .inr (φB.symm ⟨w, hw⟩)
         have hleft : Function.LeftInverse fromW toW := by
           intro z; rcases z with (x | y)
-          · simp [toW, fromW, (φA x).2]
-          · have hnot : (φB y).1 ∉ A := (φB y).2
+          · simp [toW, fromW, (φA x).property]
+          · have hnot : (φB y).val ∉ A := (φB y).property
             simp [toW, fromW, hnot]
         have hright : Function.RightInverse fromW toW := by
           intro w; by_cases hw : w ∈ A <;> simp [toW, fromW, hw]
-        have hlB' (y : eB.Vertex) : eB'.label y = if (φB y).1 = c then 2 else 1 := by
+        have hlB' (y : eB.Vertex) : eB'.label y = if (φB y).val = c then 2 else 1 := by
           simp only [eB', CwExpr.label_relabel]
-          by_cases hy : (φB y).1 = c
+          by_cases hy : (φB y).val = c
           · rw [(hlB y).1 (Subtype.ext hy)]; simp [hy]
           · rw [(hlB y).2 fun h ↦ hy (congrArg Subtype.val h)]; simp [hy]
-        have hlA' (x : eA.Vertex) : eA.label x = if (φA x).1 = r then 0 else 1 := by
-          by_cases hx : (φA x).1 = r
+        have hlA' (x : eA.Vertex) : eA.label x = if (φA x).val = r then 0 else 1 := by
+          by_cases hx : (φA x).val = r
           · rw [(hlA x).1 (Subtype.ext hx)]; simp [hx]
           · rw [(hlA x).2 fun h ↦ hx (congrArg Subtype.val h)]; simp [hx]
         refine ⟨full, ⟨⟨toW, fromW, hleft, hright⟩, fun {a b} ↦ Iff.symm ?_⟩, fun z ↦ ?_⟩
         · rcases a with x | x <;> rcases b with y | y
           · change (eA.graph.Adj x y ∨
                 (eA.label x = 0 ∧ eA.label y = 2) ∨ (eA.label x = 2 ∧ eA.label y = 0)) ↔
-              T.Adj (φA x).1 (φA y).1
+              T.Adj (φA x).val (φA y).val
             have hx2 : eA.label x ≠ 2 := by rw [hlA']; split_ifs <;> decide
             have hy2 : eA.label y ≠ 2 := by rw [hlA']; split_ifs <;> decide
             simp only [hx2, hy2, and_false, false_and, or_self, or_false]
             exact φA.map_adj_iff.symm
           · change (False ∨
                 (eA.label x = 0 ∧ eB'.label y = 2) ∨ (eA.label x = 2 ∧ eB'.label y = 0)) ↔
-              T.Adj (φA x).1 (φB y).1
-            rw [hcross (φA x).2 (φB y).2, hlA' x, hlB' y]
-            by_cases h1 : (φA x).1 = r <;> by_cases h2 : (φB y).1 = c <;> simp [h1, h2]
+              T.Adj (φA x).val (φB y).val
+            rw [hcross (φA x).property (φB y).property, hlA' x, hlB' y]
+            by_cases h1 : (φA x).val = r <;> by_cases h2 : (φB y).val = c <;> simp [h1, h2]
           · change (False ∨
                 (eB'.label x = 0 ∧ eA.label y = 2) ∨ (eB'.label x = 2 ∧ eA.label y = 0)) ↔
-              T.Adj (φB x).1 (φA y).1
-            rw [T.adj_comm, hcross (φA y).2 (φB x).2, hlA' y, hlB' x]
-            by_cases h1 : (φA y).1 = r <;> by_cases h2 : (φB x).1 = c <;> simp [h1, h2]
+              T.Adj (φB x).val (φA y).val
+            rw [T.adj_comm, hcross (φA y).property (φB x).property, hlA' y, hlB' x]
+            by_cases h1 : (φA y).val = r <;> by_cases h2 : (φB x).val = c <;> simp [h1, h2]
           · change (eB.graph.Adj x y ∨
                 (eB'.label x = 0 ∧ eB'.label y = 2) ∨ (eB'.label x = 2 ∧ eB'.label y = 0)) ↔
-              T.Adj (φB x).1 (φB y).1
+              T.Adj (φB x).val (φB y).val
             have hx0 : eB'.label x ≠ 0 := by rw [hlB']; split_ifs <;> decide
             have hy0 : eB'.label y ≠ 0 := by rw [hlB']; split_ifs <;> decide
             simp only [hx0, hy0, and_false, false_and, or_self, or_false]
             exact φB.map_adj_iff.symm
         · rcases z with x | y
-          · change ((φA x).1 = r → (if eA.label x = 2 then 1 else eA.label x) = 0) ∧
-              ((φA x).1 ≠ r → (if eA.label x = 2 then 1 else eA.label x) = 1)
-            rw [hlA' x]; by_cases hx : (φA x).1 = r <;> simp [hx]
-          · change ((φB y).1 = r → (if eB'.label y = 2 then 1 else eB'.label y) = 0) ∧
-              ((φB y).1 ≠ r → (if eB'.label y = 2 then 1 else eB'.label y) = 1)
-            have hne_r : (φB y).1 ≠ r := fun h ↦ (φB y).2 (h ▸ hrA)
+          · change ((φA x).val = r → (if eA.label x = 2 then 1 else eA.label x) = 0) ∧
+              ((φA x).val ≠ r → (if eA.label x = 2 then 1 else eA.label x) = 1)
+            rw [hlA' x]; by_cases hx : (φA x).val = r <;> simp [hx]
+          · change ((φB y).val = r → (if eB'.label y = 2 then 1 else eB'.label y) = 0) ∧
+              ((φB y).val ≠ r → (if eB'.label y = 2 then 1 else eB'.label y) = 1)
+            have hne_r : (φB y).val ≠ r := fun h ↦ (φB y).property (h ▸ hrA)
             refine ⟨fun h ↦ (hne_r h).elim, fun _ ↦ ?_⟩
-            rw [hlB' y]; by_cases hy : (φB y).1 = c <;> simp [hy]
+            rw [hlB' y]; by_cases hy : (φB y).val = c <;> simp [hy]
 
 /-- Courcelle–Olariu theorem: every finite tree has clique-width at most `3`. -/
 theorem IsTree.hasCliqueWidth_three [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
     G.HasCliqueWidth 3 := by
-  have hconn := hG.1
+  have hconn := hG.connected
   obtain ⟨r⟩ := hconn.nonempty
   obtain ⟨e, φ, _⟩ := exists_pointed_cwExpr_three (Nat.card V) le_rfl hG r
   exact ⟨e, ⟨φ⟩⟩
@@ -719,16 +727,16 @@ private lemma isAcyclic_hasCliqueWidth_three_aux :
           have hA_conn : (G.induce A).Connected := by
             refine { nonempty := ⟨⟨u, huA⟩⟩, preconnected := fun x y ↦ ?_ }
             have hreach (z : A) : (G.induce A).Reachable ⟨u, huA⟩ z := by
-              obtain ⟨p⟩ := z.2
+              obtain ⟨p⟩ := z.property
               exact reach_induce_of_closed (le_refl G)
-                (fun _ _ (ha : _ ∈ A) hac ↦ Reachable.trans ha hac.reachable) p huA z.2
+                (fun _ _ (ha : _ ∈ A) hac ↦ Reachable.trans ha hac.reachable) p huA z.property
             exact (hreach x).symm.trans (hreach y)
           have hTA : (G.induce A).IsTree := ⟨hA_conn, isAcyclic_induce hG A⟩
           have hB_le : Nat.card ↥Aᶜ ≤ n := by
             have : Nat.card ↥Aᶜ < Nat.card W := by
               rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
               exact Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.coe_injective
-                (b := u) fun ⟨x, hx⟩ ↦ x.2 (hx ▸ huA)
+                (b := u) fun ⟨x, hx⟩ ↦ x.property (hx ▸ huA)
             omega
           have hB : (G.induce Aᶜ).HasCliqueWidth 3 :=
             isAcyclic_hasCliqueWidth_three_aux n hB_le (isAcyclic_induce hG Aᶜ)
@@ -739,15 +747,16 @@ private lemma isAcyclic_hasCliqueWidth_three_aux :
                invFun := fun w ↦ if hw : w ∈ A then .inl ⟨w, hw⟩ else .inr ⟨w, hw⟩
                left_inv := fun s ↦ by
                  rcases s with x | y
-                 · simp [x.2]
-                 · have h' : y.1 ∉ A := y.2; simp [h']
+                 · simp [x.property]
+                 · have h' : y.val ∉ A := y.property; simp [h']
                right_inv := fun w ↦ by by_cases hw : w ∈ A <;> simp [hw] },
              fun {a b} ↦ by
                rcases a with x | x <;> rcases b with y | y
                · exact Iff.rfl
-               · exact ⟨fun h ↦ (y.2 (Reachable.trans x.2 (Adj.reachable h))).elim,
+               · exact ⟨fun h ↦ (y.property (Reachable.trans x.property (Adj.reachable h))).elim,
                    fun h ↦ by simp at h⟩
-               · exact ⟨fun h ↦ (x.2 (Reachable.trans y.2 (Adj.reachable h.symm))).elim,
+               · exact ⟨fun h ↦ (x.property (Reachable.trans y.property
+                   (Adj.reachable h.symm))).elim,
                    fun h ↦ by simp at h⟩
                · exact Iff.rfl⟩
           exact (iso.hasCliqueWidth_iff 3).mp hsum

@@ -59,6 +59,12 @@ domain under full support rank.
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +205,7 @@ private lemma summable_abs_coeff_mul_sum_pow_mul_prod {d : ℕ} (B : MvPowerSeri
       nonneg_of_mul_nonneg_left ((hx j).trans (hxR j)) (Real.exp_pos _)
     refine (Finset.prod_le_prod₀ (fun j _ ↦ pow_nonneg (hx j) _)
       (fun j _ ↦ pow_le_pow_left₀ (hx j) (hxR j) _)).trans_eq ?_
-    simp_rw [mul_pow, Finset.prod_mul_distrib, ← Real.exp_nat_mul, ← Real.exp_sum,
+    simp_rw [mul_pow, Finset.prod_mul_distrib, ← Real.exp_natCast_mul, ← Real.exp_sum,
       fun j ↦ abs_of_nonneg (hR_nn j)]
     congr 2; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by ring
   have h2 : (∑ j : Fin d, (n j : ℝ)) ^ k * Real.exp (-δ * ∑ j : Fin d, (n j : ℝ)) ≤
@@ -315,7 +321,7 @@ theorem contDiffOn_evalReal_expVec {d : ℕ} (B : MvPowerSeries (Fin d) ℝ) :
       intro i _
       refine ((summable_abs_coeff_mul_sum_pow_mul_prod B (fun j ↦ (Real.exp_pos _).le)
         hR_shift hconv (k - i)).mul_left ((k.choose i : ℝ) * Ck k)).congr fun n ↦ ?_
-      simp only [Real.exp_sum, Real.exp_nat_mul]; ring
+      simp only [Real.exp_sum, Real.exp_natCast_mul]; ring
     exact (summable_sum hterm).congr fun n ↦ by simp [v, Finset.sum_mul]
   have hf_le : ∀ (k : ℕ) (n : Fin d →₀ ℕ) (s : Fin d → ℝ),
       (k : ℕ∞) ≤ (⊤ : ℕ∞) → ‖iteratedFDeriv ℝ k (f n) s‖ ≤ v k n := by
@@ -379,7 +385,7 @@ theorem contDiffOn_evalReal_expVec {d : ℕ} (B : MvPowerSeries (Fin d) ℝ) :
     (Filter.eventuallyEq_of_mem (Metric.ball_mem_nhds t₀ (by linarith : 0 < r / 4)) fun s hs ↦ ?_)
   have hb1 : b s = 1 := b.one_of_mem_closedBall (Metric.ball_subset_closedBall hs)
   rw [evalReal_def]
-  exact tsum_congr fun n ↦ by simp [f, hb1, Real.exp_sum, Real.exp_nat_mul, Real.expVec_apply]
+  exact tsum_congr fun n ↦ by simp [f, hb1, Real.exp_sum, Real.exp_natCast_mul, Real.expVec_apply]
 
 /-- Smoothness of the cumulant generating function: for any nonzero series $B$ with non-negative
 coefficients, $\Lambda_B(t) = \log B(e^t)$ is $C^\infty$ on `B.logConvDomain`. -/
@@ -422,7 +428,7 @@ private lemma hasFDerivAt_evalReal_expVec {d : ℕ} {B : MvPowerSeries (Fin d) �
   have hu : Summable u := by
     refine (summable_abs_coeff_mul_sum_pow_mul_prod B (fun j ↦ (Real.exp_pos _).le)
       hR_shift hconv 1).congr fun n ↦ ?_
-    simp only [u, pow_one, Real.exp_sum, Real.exp_nat_mul]
+    simp only [u, pow_one, Real.exp_sum, Real.exp_natCast_mul]
   have hf : ∀ n s, s ∈ S → HasFDerivAt (f n) (f' n s) s := fun n s _ ↦ by
     let L : (Fin d → ℝ) →L[ℝ] ℝ :=
       ∑ j : Fin d, (n j : ℝ) • ContinuousLinearMap.proj (R := ℝ) (ι := Fin d) (φ := fun _ ↦ ℝ) j
@@ -594,7 +600,7 @@ private lemma hasDerivAt_tsum_boltzmann_exp_mul {d : ℕ} {B : MvPowerSeries (Fi
             ≤ Real.exp (∑ j : Fin d, (n j : ℝ) * (t j + δ₁)) :=
               Real.exp_le_exp.mpr (by linarith [hy_le, hdistrib])
           _ = ∏ j : Fin d, Real.exp (t j + δ₁) ^ (n j) := by
-              rw [Real.exp_sum]; exact Finset.prod_congr rfl fun j _ ↦ Real.exp_nat_mul _ _
+              rw [Real.exp_sum]; exact Finset.prod_congr rfl fun j _ ↦ Real.exp_natCast_mul _ _
       rw [Real.norm_eq_abs, boltzmannProb_def, boltzmannWeight_def, div_eq_mul_inv]
       simp only [abs_mul, abs_pow, abs_of_pos (Real.exp_pos _)]
       have hw_le : |w n| ^ (k + 1) ≤ (U * ∑ j : Fin d, (n j : ℝ)) ^ (k + 1) :=
@@ -643,7 +649,7 @@ private lemma summable_boltzmannProb_mul_centered_prod2 {d : ℕ} {B : MvPowerSe
       rw [Finset.prod_eq_single a (fun l _ hl ↦ by simp [hl]) (by simp)]; simp
   have h2 : Summable (fun n : Fin d →₀ ℕ ↦ B.boltzmannProb t n * (n j : ℝ) * (n k : ℝ)) :=
     (hp (Finsupp.single j 1 + Finsupp.single k 1)).congr fun n ↦ by
-      simp only [Finsupp.add_apply, pow_add, Finset.prod_mul_distrib]
+      simp only [add_apply, pow_add, Finset.prod_mul_distrib]
       have hfa : ∀ a : Fin d,
           (∏ l : Fin d, (n l : ℝ) ^ ((Finsupp.single a 1 : Fin d →₀ ℕ) l)) = (n a : ℝ) :=
         fun a ↦ by rw [Finset.prod_eq_single a (fun l _ hl ↦ by simp [hl]) (by simp)]; simp
@@ -1030,7 +1036,7 @@ theorem contDiff_evalComplex_torusPoint {d : ℕ} {A : MvPowerSeries (Fin d) ℝ
       fun θ : Fin d → ℝ ↦ ∑' n : Fin d →₀ ℕ, f n θ := by
     ext θ; rw [evalComplex_def]; refine tsum_congr fun n ↦ ?_
     simp only [f, Complex.torusPoint_apply, Complex.exp_sum, Finset.prod_mul_distrib, mul_pow,
-      ← Complex.exp_nat_mul, mul_assoc]
+      ← Complex.exp_natCast_mul, mul_assoc]
     congr 2; exact Finset.prod_congr rfl fun j _ ↦ congr_arg Complex.exp (by ring)
   rw [hfun]; exact htsum_cd
 
@@ -1102,7 +1108,7 @@ theorem hasDerivAt_evalComplex_exp_mul {d : ℕ} {A : MvPowerSeries (Fin d) ℝ}
       refine (le_of_eq ?_).trans (Finset.prod_le_prod₀
         (fun j _ ↦ pow_nonneg (mul_nonneg (hζ j) (Real.exp_pos _).le) _)
         (fun j _ ↦ pow_le_pow_left₀ (mul_nonneg (hζ j) (Real.exp_pos _).le) (hfac j) _))
-      simp only [mul_pow, Finset.prod_mul_distrib, ← Real.exp_nat_mul, ← Real.exp_sum]
+      simp only [mul_pow, Finset.prod_mul_distrib, ← Real.exp_natCast_mul, ← Real.exp_sum]
       congr 2; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
     have hc_norm : ‖((MvPowerSeries.coeff n A : ℝ) : ℂ) * ∏ j : Fin d, (ζ j : ℂ) ^ (n j)‖ =
         |MvPowerSeries.coeff n A| * ∏ j : Fin d, ζ j ^ (n j) := by
@@ -1131,7 +1137,7 @@ theorem hasDerivAt_evalComplex_exp_mul {d : ℕ} {A : MvPowerSeries (Fin d) ℝ}
       fun y : ℝ ↦ A.evalComplex
         (fun j : Fin d ↦ (ζ j : ℂ) * Complex.exp (Complex.I * t j * (y : ℂ))) := by
     ext y; rw [evalComplex_def]; refine tsum_congr fun n ↦ ?_
-    simp only [g, Complex.exp_sum, Finset.prod_mul_distrib, mul_pow, ← Complex.exp_nat_mul,
+    simp only [g, Complex.exp_sum, Finset.prod_mul_distrib, mul_pow, ← Complex.exp_natCast_mul,
       mul_assoc]
     congr 2; exact Finset.prod_congr rfl fun j _ ↦ congr_arg Complex.exp (by ring)
   rw [hfun_eq] at hderiv0; convert hderiv0 using 1

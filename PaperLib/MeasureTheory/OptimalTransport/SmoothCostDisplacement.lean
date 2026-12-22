@@ -56,6 +56,8 @@ for compactly supported probability measures:
 * S. Ohta, *Finsler interpolation inequalities*, Calc. Var. Partial Differential Equations **36**
   (2009), no. 2, 211–249, Theorem 1.1.
 * C. Villani, *Optimal Transport: Old and New*, Springer (2008), Theorems 10.28 and 17.15.
+* Edgar Dobriban, *Solving a Research Problem in Mathematical Statistics with AI Assistance*,
+  arXiv:2511.18828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +100,8 @@ private lemma hasGradientAt_sub_const_arg {E : Type*} [NormedAddCommGroup E]
 private lemma locallyLipschitz_iInf_sub {E : Type*} [NormedAddCommGroup E]
     {h : E → ℝ} (hh_loc : LocallyLipschitz h) {K : Set E} (hK_comp : IsCompact K)
     (hK_ne : K.Nonempty) {ψ₀ : E → ℝ}
-    (hbb : ∀ x : E, BddBelow (range fun y : K ↦ h (x - y.1) - ψ₀ y.1)) :
-    LocallyLipschitz fun x : E ↦ ⨅ y : K, (h (x - y.1) - ψ₀ y.1) := by
+    (hbb : ∀ x : E, BddBelow (range fun y : K ↦ h (x - y.val) - ψ₀ y.val)) :
+    LocallyLipschitz fun x : E ↦ ⨅ y : K, (h (x - y.val) - ψ₀ y.val) := by
   have : Nonempty K := hK_ne.to_subtype
   intro x₀
   have hloc : ∀ y : E, ∃ r : ℝ, 0 < r ∧
@@ -118,40 +120,40 @@ private lemma locallyLipschitz_iInf_sub {E : Type*} [NormedAddCommGroup E]
   let L₀ : ℝ≥0 := t.sup' htne L
   refine ⟨L₀, Metric.ball x₀ δ₀, Metric.ball_mem_nhds x₀ hδ₀,
     lipschitzOnWith_iff_dist_le_mul.2 fun x₁ hx₁ x₂ hx₂ ↦ ?_⟩
-  have hbd : ∀ y : K, |(h (x₁ - y.1) - ψ₀ y.1) - (h (x₂ - y.1) - ψ₀ y.1)| ≤
+  have hbd : ∀ y : K, |(h (x₁ - y.val) - ψ₀ y.val) - (h (x₂ - y.val) - ψ₀ y.val)| ≤
       (L₀ : ℝ) * dist x₁ x₂ := fun y ↦ by
-    obtain ⟨yᵢ, hyᵢt, hyᵢ⟩ := mem_iUnion₂.1 (htcov y.2)
+    obtain ⟨yᵢ, hyᵢt, hyᵢ⟩ := mem_iUnion₂.1 (htcov y.property)
     have hδ_le : δ₀ ≤ r yᵢ := Finset.inf'_le r hyᵢt
     have hL_le : L yᵢ ≤ L₀ := Finset.le_sup' L hyᵢt
-    have h1 : x₁ - y.1 ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
+    have h1 : x₁ - y.val ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
       rw [Metric.mem_ball] at hx₁ hyᵢ ⊢
-      calc dist (x₁ - y.1) (x₀ - yᵢ) = ‖(x₁ - x₀) + (yᵢ - y.1)‖ := by
+      calc dist (x₁ - y.val) (x₀ - yᵢ) = ‖(x₁ - x₀) + (yᵢ - y.val)‖ := by
             rw [dist_eq_norm]; congr 1; abel
-        _ ≤ dist x₁ x₀ + dist y.1 yᵢ := (norm_add_le _ _).trans_eq (by
-            rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.1])
+        _ ≤ dist x₁ x₀ + dist y.val yᵢ := (norm_add_le _ _).trans_eq (by
+            rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.val])
         _ < 2 * r yᵢ := by linarith
-    have h2 : x₂ - y.1 ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
+    have h2 : x₂ - y.val ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
       rw [Metric.mem_ball] at hx₂ hyᵢ ⊢
-      calc dist (x₂ - y.1) (x₀ - yᵢ) = ‖(x₂ - x₀) + (yᵢ - y.1)‖ := by
+      calc dist (x₂ - y.val) (x₀ - yᵢ) = ‖(x₂ - x₀) + (yᵢ - y.val)‖ := by
             rw [dist_eq_norm]; congr 1; abel
-        _ ≤ dist x₂ x₀ + dist y.1 yᵢ := (norm_add_le _ _).trans_eq (by
-            rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.1])
+        _ ≤ dist x₂ x₀ + dist y.val yᵢ := (norm_add_le _ _).trans_eq (by
+            rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.val])
         _ < 2 * r yᵢ := by linarith
     have hlip := (hL yᵢ).dist_le_mul _ h1 _ h2
-    calc |(h (x₁ - y.1) - ψ₀ y.1) - (h (x₂ - y.1) - ψ₀ y.1)|
-        = dist (h (x₁ - y.1)) (h (x₂ - y.1)) := by rw [Real.dist_eq]; congr 1; ring
-      _ ≤ (L yᵢ : ℝ) * dist (x₁ - y.1) (x₂ - y.1) := hlip
+    calc |(h (x₁ - y.val) - ψ₀ y.val) - (h (x₂ - y.val) - ψ₀ y.val)|
+        = dist (h (x₁ - y.val)) (h (x₂ - y.val)) := by rw [Real.dist_eq]; congr 1; ring
+      _ ≤ (L yᵢ : ℝ) * dist (x₁ - y.val) (x₂ - y.val) := hlip
       _ ≤ (L₀ : ℝ) * dist x₁ x₂ := by
         rw [dist_sub_right]
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast hL_le) dist_nonneg
   rw [Real.dist_eq, abs_le]
   refine ⟨?_, ?_⟩
-  · have : (⨅ y : K, (h (x₂ - y.1) - ψ₀ y.1)) - (L₀ : ℝ) * dist x₁ x₂ ≤
-        ⨅ y : K, (h (x₁ - y.1) - ψ₀ y.1) := le_ciInf fun y ↦ by
+  · have : (⨅ y : K, (h (x₂ - y.val) - ψ₀ y.val)) - (L₀ : ℝ) * dist x₁ x₂ ≤
+        ⨅ y : K, (h (x₁ - y.val) - ψ₀ y.val) := le_ciInf fun y ↦ by
       linarith [(abs_le.1 (hbd y)).1, ciInf_le (hbb x₂) y]
     linarith
-  · have : (⨅ y : K, (h (x₁ - y.1) - ψ₀ y.1)) - (L₀ : ℝ) * dist x₁ x₂ ≤
-        ⨅ y : K, (h (x₂ - y.1) - ψ₀ y.1) := le_ciInf fun y ↦ by
+  · have : (⨅ y : K, (h (x₁ - y.val) - ψ₀ y.val)) - (L₀ : ℝ) * dist x₁ x₂ ≤
+        ⨅ y : K, (h (x₂ - y.val) - ψ₀ y.val) := le_ciInf fun y ↦ by
       linarith [(abs_le.1 (hbd y)).2, ciInf_le (hbb x₁) y]
     linarith
 
@@ -211,10 +213,10 @@ theorem eq_of_isOptimalCoupling_compact_strictConvexOn {E : Type*} [NormedAddCom
   let φ : E → EReal := TauCeti.cTransformSymm c₀ ψ
   have hfeas : ∀ x y, φ x + ψ y ≤ (h (x - y) : EReal) :=
     fun x y ↦ TauCeti.cTransformSymm_add_le c₀ ψ x y
-  let φr : E → ℝ := fun x ↦ ⨅ y : K, (h (x - y.1) - ψ₀ y.1)
-  have hφr_bb : ∀ x, BddBelow (range fun y : K ↦ h (x - y.1) - ψ₀ y.1) := fun x ↦ by
+  let φr : E → ℝ := fun x ↦ ⨅ y : K, (h (x - y.val) - ψ₀ y.val)
+  have hφr_bb : ∀ x, BddBelow (range fun y : K ↦ h (x - y.val) - ψ₀ y.val) := fun x ↦ by
     obtain ⟨Cψ, hCψ⟩ := hψ₀_bdd
-    exact ⟨-Cψ, by rintro _ ⟨y, rfl⟩; linarith [hh₀ (x - y.1), hCψ ⟨y.1, rfl⟩]⟩
+    exact ⟨-Cψ, by rintro _ ⟨y, rfl⟩; linarith [hh₀ (x - y.val), hCψ ⟨y.val, rfl⟩]⟩
   have hφ_eq : ∀ x, φ x = (φr x : EReal) := fun x ↦ by
     dsimp only [φ]
     rw [TauCeti.cTransformSymm_apply]
@@ -223,8 +225,8 @@ theorem eq_of_isOptimalCoupling_compact_strictConvexOn {E : Type*} [NormedAddCom
       push Not at hlt
       obtain ⟨r, hr1, hr2⟩ := EReal.exists_between_coe_real hlt
       obtain ⟨y, hy⟩ := exists_lt_of_ciInf_lt (EReal.coe_lt_coe_iff.1 hr1)
-      have hle := iInf_le (fun y' : E ↦ ((c₀ (x, y') : EReal) - ψ y')) y.1
-      simp only [ψ, y.2, ↓reduceIte, c₀, ← EReal.coe_sub] at hle
+      have hle := iInf_le (fun y' : E ↦ ((c₀ (x, y') : EReal) - ψ y')) y.val
+      simp only [ψ, y.property, ↓reduceIte, c₀, ← EReal.coe_sub] at hle
       exact not_lt_of_ge (hle.trans (EReal.coe_le_coe_iff.2 hy.le)) hr2
     · by_cases hy : y ∈ K
       · simp only [ψ, hy, ↓reduceIte, ← EReal.coe_sub, EReal.coe_le_coe_iff]
@@ -279,7 +281,7 @@ theorem eq_of_isOptimalCoupling_compact_strictConvexOn {E : Type*} [NormedAddCom
     have hφ_le : φr z.1 ≤ φ₀ z.1 := by
       have := ciInf_le (hφr_bb z.1) ⟨z.2, hzK.2⟩; dsimp only [c₀] at hct_eq ⊢; linarith
     have hφ_ge : φ₀ z.1 ≤ φr z.1 := le_ciInf fun y ↦ by
-      have := (hfeas₀ z.1 y.1).trans (min_le_left _ _); dsimp only [c₀] at this; linarith
+      have := (hfeas₀ z.1 y.val).trans (min_le_left _ _); dsimp only [c₀] at this; linarith
     rw [TauCeti.mem_contactSet_iff, hφ_eq]
     simp only [ψ, hzK.2, ↓reduceIte, ← EReal.coe_add, EReal.coe_eq_coe_iff]
     linarith
@@ -527,60 +529,60 @@ private lemma convexOn_half_smul_norm_sq_sub_cTransform {h : E → ℝ} (hh_c2 :
   have : Nonempty K := hK_ne.to_subtype
   have hK_comp : IsCompact K := isCompact_closedBall 0 R
   have hw_conv : ∀ y : K, ConvexOn ℝ (Metric.ball (0 : E) (R + 1))
-      fun x ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.1) + ψ₀ y.1 := fun y ↦ by
+      fun x ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.val) + ψ₀ y.val := fun y ↦ by
     have hw_diff : ∀ x ∈ Metric.ball (0 : E) (R + 1),
-        DifferentiableAt ℝ (fun x' ↦ (Λ / 2) * ‖x'‖ ^ 2 - h (x' - y.1) + ψ₀ y.1) x := fun x _ ↦
+        DifferentiableAt ℝ (fun x' ↦ (Λ / 2) * ‖x'‖ ^ 2 - h (x' - y.val) + ψ₀ y.val) x := fun x _ ↦
       (((TauCeti.hasGradientAt_mul_norm_sq_add Λ (0 : ℝ) x).differentiableAt.congr_of_eventuallyEq
         (Eventually.of_forall fun _ ↦ by simp)).sub
-        ((hh_diff (x - y.1)).comp x ((differentiableAt_id).sub (differentiableAt_const _)))).add
+        ((hh_diff (x - y.val)).comp x ((differentiableAt_id).sub (differentiableAt_const _)))).add
         (differentiableAt_const _)
-    have hw_grad : (∇ fun x' ↦ (Λ / 2) * ‖x'‖ ^ 2 - h (x' - y.1) + ψ₀ y.1) =
-        fun x' ↦ Λ • x' - ∇ h (x' - y.1) := funext fun x' ↦ by
+    have hw_grad : (∇ fun x' ↦ (Λ / 2) * ‖x'‖ ^ 2 - h (x' - y.val) + ψ₀ y.val) =
+        fun x' ↦ Λ • x' - ∇ h (x' - y.val) := funext fun x' ↦ by
       have h1 : HasGradientAt (fun z ↦ (Λ / 2) * ‖z‖ ^ 2) (Λ • x') x' := by
         simpa using TauCeti.hasGradientAt_mul_norm_sq_add Λ (0 : ℝ) x'
-      have h2 : HasGradientAt (fun z ↦ h (z - y.1)) (∇ h (x' - y.1)) x' :=
-        hasGradientAt_sub_const_arg (hh_diff (x' - y.1))
-      exact (hasGradientAt_add_const' (ψ₀ y.1) (hasGradientAt_sub' h1 h2)).gradient
+      have h2 : HasGradientAt (fun z ↦ h (z - y.val)) (∇ h (x' - y.val)) x' :=
+        hasGradientAt_sub_const_arg (hh_diff (x' - y.val))
+      exact (hasGradientAt_add_const' (ψ₀ y.val) (hasGradientAt_sub' h1 h2)).gradient
     refine TauCeti.convexOn_of_hasFDerivAt_gradient (convex_ball 0 (R + 1)) Metric.isOpen_ball
-      hw_diff (H := fun x ↦ Λ • ContinuousLinearMap.id ℝ E - fderiv ℝ (∇ h) (x - y.1))
+      hw_diff (H := fun x ↦ Λ • ContinuousLinearMap.id ℝ E - fderiv ℝ (∇ h) (x - y.val))
       (fun x _ ↦ ?_) (fun x hx v ↦ ?_)
     · rw [hw_grad]
       have h1 : HasFDerivAt (fun x' : E ↦ Λ • x') (Λ • ContinuousLinearMap.id ℝ E) x :=
         (hasFDerivAt_id x).const_smul Λ
-      have h2 : HasFDerivAt (fun x' : E ↦ ∇ h (x' - y.1)) (fderiv ℝ (∇ h) (x - y.1)) x := by
-        have hf := (hgrad_diff (x - y.1)).hasFDerivAt.comp x
-          ((hasFDerivAt_id x).sub (hasFDerivAt_const y.1 x))
+      have h2 : HasFDerivAt (fun x' : E ↦ ∇ h (x' - y.val)) (fderiv ℝ (∇ h) (x - y.val)) x := by
+        have hf := (hgrad_diff (x - y.val)).hasFDerivAt.comp x
+          ((hasFDerivAt_id x).sub (hasFDerivAt_const y.val x))
         simpa [Function.comp_def] using hf
       exact h1.sub h2
-    · have hxy_mem : x - y.1 ∈ Metric.closedBall (0 : E) (2 * R + 2) := by
+    · have hxy_mem : x - y.val ∈ Metric.closedBall (0 : E) (2 * R + 2) := by
         rw [Metric.mem_closedBall, dist_zero_right]
         have hx' : ‖x‖ < R + 1 := by simpa [Metric.mem_ball, dist_zero_right] using hx
-        have hy' : ‖y.1‖ ≤ R := by
-          have hyK : y.1 ∈ Metric.closedBall (0 : E) R := y.2
+        have hy' : ‖y.val‖ ≤ R := by
+          have hyK : y.val ∈ Metric.closedBall (0 : E) R := y.property
           rwa [Metric.mem_closedBall, dist_zero_right] at hyK
-        calc ‖x - y.1‖ ≤ ‖x‖ + ‖y.1‖ := norm_sub_le _ _
+        calc ‖x - y.val‖ ≤ ‖x‖ + ‖y.val‖ := norm_sub_le _ _
           _ ≤ 2 * R + 2 := by linarith
-      have hnorm_le : ‖fderiv ℝ (∇ h) (x - y.1) v‖ ≤ Λ * ‖v‖ :=
+      have hnorm_le : ‖fderiv ℝ (∇ h) (x - y.val) v‖ ≤ Λ * ‖v‖ :=
         (ContinuousLinearMap.le_opNorm _ v).trans
           (mul_le_mul_of_nonneg_right (hΛ_bound _ hxy_mem) (norm_nonneg v))
-      have hcs : ⟪fderiv ℝ (∇ h) (x - y.1) v, v⟫_ℝ ≤ Λ * ‖v‖ ^ 2 := by
-        calc ⟪fderiv ℝ (∇ h) (x - y.1) v, v⟫_ℝ
-            ≤ ‖fderiv ℝ (∇ h) (x - y.1) v‖ * ‖v‖ := real_inner_le_norm _ _
+      have hcs : ⟪fderiv ℝ (∇ h) (x - y.val) v, v⟫_ℝ ≤ Λ * ‖v‖ ^ 2 := by
+        calc ⟪fderiv ℝ (∇ h) (x - y.val) v, v⟫_ℝ
+            ≤ ‖fderiv ℝ (∇ h) (x - y.val) v‖ * ‖v‖ := real_inner_le_norm _ _
           _ ≤ (Λ * ‖v‖) * ‖v‖ := mul_le_mul_of_nonneg_right hnorm_le (norm_nonneg v)
           _ = Λ * ‖v‖ ^ 2 := by ring
-      change 0 ≤ ⟪Λ • v - fderiv ℝ (∇ h) (x - y.1) v, v⟫_ℝ
+      change 0 ≤ ⟪Λ • v - fderiv ℝ (∇ h) (x - y.val) v, v⟫_ℝ
       rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
       linarith
   obtain ⟨Cψ, hCψ⟩ := hψ_bdd
   have hrew : (fun x : E ↦ (Λ / 2) * ‖x‖ ^ 2 - ⨅ y : K, (h (x - y) - ψ₀ y)) =
-      fun x ↦ ⨆ y : K, ((Λ / 2) * ‖x‖ ^ 2 - h (x - y.1) + ψ₀ y.1) := funext fun x ↦ by
-    have hb : BddBelow (range fun y : K ↦ h (x - y.1) - ψ₀ y.1) := by
-      have hcont : Continuous fun y : K ↦ h (x - y.1) :=
-        hh_diff.continuous.comp (continuous_const.sub continuous_subtype_val)
+      fun x ↦ ⨆ y : K, ((Λ / 2) * ‖x‖ ^ 2 - h (x - y.val) + ψ₀ y.val) := funext fun x ↦ by
+    have hb : BddBelow (range fun y : K ↦ h (x - y.val) - ψ₀ y.val) := by
+      have hcont : Continuous fun y : K ↦ h (x - y.val) :=
+        hh_diff.continuous.comp (continuous_const.sub continuous_subtypeVal)
       have : CompactSpace K := isCompact_iff_compactSpace.1 hK_comp
       obtain ⟨m, hm⟩ := (isCompact_univ.image hcont).bddBelow
-      exact ⟨m - Cψ, by rintro _ ⟨y, rfl⟩; linarith [hm ⟨y, mem_univ _, rfl⟩, hCψ ⟨y.1, rfl⟩]⟩
-    have hbu : BddAbove (range fun y : K ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.1) + ψ₀ y.1) := by
+      exact ⟨m - Cψ, by rintro _ ⟨y, rfl⟩; linarith [hm ⟨y, mem_univ _, rfl⟩, hCψ ⟨y.val, rfl⟩]⟩
+    have hbu : BddAbove (range fun y : K ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.val) + ψ₀ y.val) := by
       obtain ⟨m, hm⟩ := hb
       exact ⟨(Λ / 2) * ‖x‖ ^ 2 - m, by
         rintro _ ⟨y, rfl⟩; have := hm ⟨y, rfl⟩; dsimp only at this; linarith⟩
@@ -594,21 +596,21 @@ private lemma convexOn_half_smul_norm_sq_sub_cTransform {h : E → ℝ} (hh_c2 :
       linarith
   rw [hrew]
   refine ⟨convex_ball 0 (R + 1), fun x₁ hx₁ x₂ hx₂ a b ha hb hab ↦ ?_⟩
-  have hbu (x : E) : BddAbove (range fun y : K ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.1) + ψ₀ y.1) := by
-    have hcont : Continuous fun y : K ↦ h (x - y.1) :=
-      hh_diff.continuous.comp (continuous_const.sub continuous_subtype_val)
+  have hbu (x : E) : BddAbove (range fun y : K ↦ (Λ / 2) * ‖x‖ ^ 2 - h (x - y.val) + ψ₀ y.val) := by
+    have hcont : Continuous fun y : K ↦ h (x - y.val) :=
+      hh_diff.continuous.comp (continuous_const.sub continuous_subtypeVal)
     have : CompactSpace K := isCompact_iff_compactSpace.1 hK_comp
     obtain ⟨m, hm⟩ := (isCompact_univ.image hcont).bddBelow
     exact ⟨(Λ / 2) * ‖x‖ ^ 2 - m + Cψ, by
-      rintro _ ⟨y, rfl⟩; linarith [hm ⟨y, mem_univ _, rfl⟩, hCψ ⟨y.1, rfl⟩]⟩
+      rintro _ ⟨y, rfl⟩; linarith [hm ⟨y, mem_univ _, rfl⟩, hCψ ⟨y.val, rfl⟩]⟩
   refine ciSup_le fun y ↦ ?_
   have h1 := (hw_conv y).2 hx₁ hx₂ ha hb hab
   simp only [smul_eq_mul] at h1 ⊢
-  calc (Λ / 2) * ‖a • x₁ + b • x₂‖ ^ 2 - h (a • x₁ + b • x₂ - y.1) + ψ₀ y.1
-      ≤ a * ((Λ / 2) * ‖x₁‖ ^ 2 - h (x₁ - y.1) + ψ₀ y.1) +
-        b * ((Λ / 2) * ‖x₂‖ ^ 2 - h (x₂ - y.1) + ψ₀ y.1) := h1
-    _ ≤ a * (⨆ y' : K, ((Λ / 2) * ‖x₁‖ ^ 2 - h (x₁ - y'.1) + ψ₀ y'.1)) +
-        b * (⨆ y' : K, ((Λ / 2) * ‖x₂‖ ^ 2 - h (x₂ - y'.1) + ψ₀ y'.1)) :=
+  calc (Λ / 2) * ‖a • x₁ + b • x₂‖ ^ 2 - h (a • x₁ + b • x₂ - y.val) + ψ₀ y.val
+      ≤ a * ((Λ / 2) * ‖x₁‖ ^ 2 - h (x₁ - y.val) + ψ₀ y.val) +
+        b * ((Λ / 2) * ‖x₂‖ ^ 2 - h (x₂ - y.val) + ψ₀ y.val) := h1
+    _ ≤ a * (⨆ y' : K, ((Λ / 2) * ‖x₁‖ ^ 2 - h (x₁ - y'.val) + ψ₀ y'.val)) +
+        b * (⨆ y' : K, ((Λ / 2) * ‖x₂‖ ^ 2 - h (x₂ - y'.val) + ψ₀ y'.val)) :=
       add_le_add (mul_le_mul_of_nonneg_left (le_ciSup (hbu x₁) y) ha)
         (mul_le_mul_of_nonneg_left (le_ciSup (hbu x₂) y) hb)
 
@@ -659,10 +661,10 @@ private lemma inner_hessian_sub_nonneg_of_min {h φr : E → ℝ} (hh_c2 : ContD
   have hh_exp_z :
       (fun z' ↦ h z' - h (x - y) - ⟪∇ h (x - y), z' - (x - y)⟫_ℝ -
         ⟪P (z' - (x - y)), z' - (x - y)⟫_ℝ / 2) =o[𝓝 (x - y)] fun z' ↦ ‖z' - (x - y)‖ ^ 2 := by
-    have h1 := TauCeti.isLittleO_of_forall_mem_subdifferential_norm_sub_le
+    have h1 := TauCeti.isLittleO_of_isLittleO_subdifferentialNhds
       (f := fun w ↦ (h w : EReal)) (x := x - y) (y := ∇ h (x - y)) (A := P)
       (Eventually.of_forall fun z' ↦ by rw [hh_subdiff z']; exact singleton_nonempty _)
-      (fun ε hε ↦ by
+      (TauCeti.isLittleO_subdifferentialNhds_iff.2 fun ε hε ↦ by
         filter_upwards [(hgrad_diff (x - y)).hasFDerivAt.isLittleO.bound hε] with z' hz' y' hy'
         rw [hh_subdiff z', mem_singleton_iff] at hy'
         subst hy'
@@ -795,9 +797,9 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
   have hK_ne : K.Nonempty := ⟨0, Metric.mem_closedBall_self hR.le⟩
   have : Nonempty K := hK_ne.to_subtype
   let φr : E → ℝ := fun x ↦ ⨅ y : K, (h (x - y) - ψ₀ y)
-  have hφr_bddBelow : ∀ x : E, BddBelow (range fun y : K ↦ h (x - y.1) - ψ₀ y.1) := fun x ↦ by
+  have hφr_bddBelow : ∀ x : E, BddBelow (range fun y : K ↦ h (x - y.val) - ψ₀ y.val) := fun x ↦ by
     obtain ⟨Cψ, hCψ⟩ := hψ₀_bdd
-    exact ⟨-Cψ, by rintro _ ⟨y, rfl⟩; linarith [hh₀ (x - y.1), hCψ ⟨y.1, rfl⟩]⟩
+    exact ⟨-Cψ, by rintro _ ⟨y, rfl⟩; linarith [hh₀ (x - y.val), hCψ ⟨y.val, rfl⟩]⟩
   have hφr_feas : ∀ x : E, ∀ y ∈ K, φr x + ψ₀ y ≤ h (x - y) := fun x y hy ↦ by
     have := ciInf_le (hφr_bddBelow x) ⟨y, hy⟩
     dsimp only at this; linarith
@@ -842,7 +844,7 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
       have := ciInf_le (hφr_bddBelow z.1) ⟨z.2, hzK.2⟩
       dsimp only at this; linarith
     have hφ_ge : φ₀ z.1 ≤ φr z.1 := le_ciInf fun y ↦ by
-      have := (hfeas₀ z.1 y.1).trans (min_le_left _ _); dsimp only [c₀] at this; linarith
+      have := (hfeas₀ z.1 y.val).trans (min_le_left _ _); dsimp only [c₀] at this; linarith
     linarith
   -- Step 2: Semi-concavity of `φr` on `B = ball 0 (R + 1)` and Alexandrov theorem on `u`.
   obtain ⟨Λ₀, hΛ₀⟩ := ((isCompact_closedBall (0 : E) (2 * R + 2)).image
@@ -859,23 +861,23 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
   have hU_dom : interior {x | U x ≠ ⊤} = B := by
     have : {x | U x ≠ ⊤} = B := by ext x; simp [U]
     rw [this, Metric.isOpen_ball.interior_eq]
-  have halex := TauCeti.ae_existsUnique_isPositive_forall_mem_subdifferential_norm_sub_le
+  have halex := TauCeti.ae_existsUnique_isPositive_isLittleO_subdifferentialNhds
     (μ := (volume : Measure E)) hU_conv hU_bot
   choose A hA using fun x ↦ (show ∃ H : E →L[ℝ] E,
-    (∃! H' : E →L[ℝ] E, H'.IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ TauCeti.subdifferential (innerₗ E) U x',
-        ‖y' - (∇ fun z ↦ (U z).toReal) x - H' (x' - x)‖ ≤ ε * ‖x' - x‖) →
-      H.IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-        ∀ y' ∈ TauCeti.subdifferential (innerₗ E) U x',
-          ‖y' - (∇ fun z ↦ (U z).toReal) x - H (x' - x)‖ ≤ ε * ‖x' - x‖ from
-    if h' : ∃! H' : E →L[ℝ] E, H'.IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ TauCeti.subdifferential (innerₗ E) U x',
-        ‖y' - (∇ fun z ↦ (U z).toReal) x - H' (x' - x)‖ ≤ ε * ‖x' - x‖
+    (∃! H' : E →L[ℝ] E, H'.IsPositive ∧
+      (fun p : E × E ↦ p.2 - (∇ fun z ↦ (U z).toReal) x - H' (p.1 - x))
+        =o[TauCeti.subdifferentialNhds (innerₗ E) U x] fun p ↦ p.1 - x) →
+      H.IsPositive ∧
+      (fun p : E × E ↦ p.2 - (∇ fun z ↦ (U z).toReal) x - H (p.1 - x))
+        =o[TauCeti.subdifferentialNhds (innerₗ E) U x] fun p ↦ p.1 - x from
+    if h' : ∃! H' : E →L[ℝ] E, H'.IsPositive ∧
+      (fun p : E × E ↦ p.2 - (∇ fun z ↦ (U z).toReal) x - H' (p.1 - x))
+        =o[TauCeti.subdifferentialNhds (innerₗ E) U x] fun p ↦ p.1 - x
     then ⟨h'.choose, fun _ ↦ h'.choose_spec.1⟩
     else ⟨0, fun hx' ↦ absurd hx' h'⟩)
   have hA_ae : ∀ᵐ x ∂(volume : Measure E), x ∈ interior {x | U x ≠ ⊤} →
-      ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ TauCeti.subdifferential (innerₗ E) U x',
-        ‖y' - y - A x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+      ∃ y, (fun p : E × E ↦ p.2 - y - A x (p.1 - x))
+        =o[TauCeti.subdifferentialNhds (innerₗ E) U x] fun p ↦ p.1 - x := by
     filter_upwards [halex] with x hx hxD
     have hne_top : U x ≠ ⊤ := interior_subset hxD
     exact ⟨(∇ fun z ↦ (U z).toReal) x, (hA x (hx hne_top)).2⟩
@@ -900,7 +902,7 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
   have hφr_grad : ∀ x ∈ S_alex, HasGradientAt φr (gφ x) x := fun x hx ↦ by
     have hxB : x ∈ B := hU_dom ▸ hSalex_sub hx
     have hne := TauCeti.eventually_nonempty_subdifferential hU_conv hU_bot (hU_ne_top x hxB)
-    have hu_gr := (TauCeti.hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le
+    have hu_gr := (TauCeti.hasGradientAt_toReal_of_isLittleO_subdifferentialNhds
       hne (hSalex_prop x hx).2.2).congr_of_eventuallyEq (hU_toReal_eq x hxB).symm
     have hq_gr : HasGradientAt (fun x' ↦ (Λ / 2) * ‖x'‖ ^ 2) (Λ • x) x := by
       simpa using TauCeti.hasGradientAt_mul_norm_sq_add Λ (0 : ℝ) x
@@ -1017,7 +1019,7 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
   have hT_fderiv : ∀ x ∈ S₁, HasFDerivWithinAt T (DT x) S₁ x := fun x hx ↦ by
     have hxS : x ∈ S_alex := hx.1.1
     have hgU_fd : HasFDerivWithinAt gU (A x) S₁ x :=
-      TauCeti.hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le
+      TauCeti.hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
         (fun x' hx' ↦ by rw [(hSalex_prop x' hx'.1.1).1]; exact mem_singleton _)
         (hSalex_prop x hxS).2.2
     have hgφ_fd : HasFDerivWithinAt gφ (Λ • ContinuousLinearMap.id ℝ E - A x) S₁ x :=
@@ -1058,7 +1060,7 @@ theorem smooth_strongConvex_displacement_density_le {p : ℕ} (hp : 1 ≤ p)
       have h1 : x - T x = G (gφ x) := by dsimp only [T]; abel
       rw [h1, hG_right]
     have hne := TauCeti.eventually_nonempty_subdifferential hU_conv hU_bot (hU_ne_top x hxB)
-    have hu_exp_U := TauCeti.isLittleO_of_forall_mem_subdifferential_norm_sub_le hne
+    have hu_exp_U := TauCeti.isLittleO_of_isLittleO_subdifferentialNhds hne
       (hSalex_prop x hxS).2.2
     have hu_exp : (fun x' ↦ ((Λ / 2) * ‖x'‖ ^ 2 - φr x') - ((Λ / 2) * ‖x‖ ^ 2 - φr x) -
         ⟪gU x, x' - x⟫_ℝ - ⟪A x (x' - x), x' - x⟫_ℝ / 2) =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 := by

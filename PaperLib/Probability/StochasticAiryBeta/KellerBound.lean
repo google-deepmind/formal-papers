@@ -41,6 +41,11 @@ an explicit compactly supported piecewise-linear test function in a constant neg
   `(16 / 3) √κ E^{3/2} ≤ ∫_0^∞ max(-W(x), 0)^2 dx`.
 * `ProbabilityTheory.exists_keller_ground_state_witness`: explicit non-vacuity witness using a
   compactly supported tent function and a constant negative well on `(0, 1]`.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

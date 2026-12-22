@@ -51,6 +51,11 @@ quantitative rectifiability on Euclidean spaces:
   `MeasureTheory.IsADRMeasureWith.exists_thinBoundaryCylinderRadius`
 * `MeasureTheory.waveletSquareSumConst`, `MeasureTheory.abs_integral_wavelet_mul_le`,
   `MeasureTheory.tsum_abs_integral_wavelet_mul_le`, `MeasureTheory.sum_inner_wavelet_sq_le`
+
+## References
+
+* Xavier Tolsa, *Riesz transforms and the BAUPP and BWGL criteria for uniform rectifiability*,
+  arXiv:2509.26547 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,8 +236,8 @@ instance : Countable D.Cube :=
 /-- Integer generation index $k \in \mathbb{Z}$ of the dyadic cube $Q$. -/
 def level (Q : D.Cube) : ℤ := Q.1
 /-- Distinguished net center point $x_Q \in E$ of the dyadic cube $Q$. -/
-def center (Q : D.Cube) : EuclideanSpace ℝ (Fin m) := Q.2.1
-theorem center_mem (Q : D.Cube) : Q.center ∈ D.net Q.level := Q.2.2
+def center (Q : D.Cube) : EuclideanSpace ℝ (Fin m) := Q.2.val
+theorem center_mem (Q : D.Cube) : Q.center ∈ D.net Q.level := Q.2.property
 theorem center_mem_set (Q : D.Cube) : Q.center ∈ E := D.net_subset Q.level Q.center_mem
 /-- Dyadic side length $\ell(Q) = 2^{-k}$ of the cube $Q$ at generation $k$. -/
 noncomputable def sideLength (Q : D.Cube) : ℝ := twoScale Q.level
@@ -601,7 +606,7 @@ theorem measure_bounds {d : ℕ} {C : ℝ} {μ : Measure (EuclideanSpace ℝ (Fi
 theorem sum_measure_descendants_level {d : ℕ} {C : ℝ}
     {μ : Measure (EuclideanSpace ℝ (Fin m))} (hμ : IsADRegularMeasureOn d C μ E)
     (R : D.Cube) (j : ℕ) :
-    (∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.1.carrier) =
+    (∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.val.carrier) =
       μ R.carrier := by classical
   let S : Set (EuclideanSpace ℝ (Fin m)) :=
     {z ∈ D.net (R.level + j) | D.anc R.level j z = R.center}
@@ -612,17 +617,17 @@ theorem sum_measure_descendants_level {d : ℕ} {C : ℝ}
   have hF_mem {z : EuclideanSpace ℝ (Fin m)} :
       z ∈ F ↔ z ∈ D.net (R.level + j) ∧ D.anc R.level j z = R.center := hS_fin.mem_toFinset
   let e : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j} ≃ {z // z ∈ F} :=
-    { toFun := fun Q ↦ ⟨Q.1.center, hF_mem.mpr ⟨by
-        have hQm := Q.1.center_mem; rwa [Q.2.2] at hQm, by
-        obtain ⟨j', _, hanc⟩ := isDescendantOf_iff.mp Q.2.1; have hj : j' = j := by omega
+    { toFun := fun Q ↦ ⟨Q.val.center, hF_mem.mpr ⟨by
+        have hQm := Q.val.center_mem; rwa [Q.property.2] at hQm, by
+        obtain ⟨j', _, hanc⟩ := isDescendantOf_iff.mp Q.property.1; have hj : j' = j := by omega
         subst hj; exact hanc⟩⟩
-      invFun := fun z ↦ ⟨⟨R.level + j, ⟨z.1, (hF_mem.mp z.2).1⟩⟩,
-        isDescendantOf_iff.mpr ⟨j, rfl, (hF_mem.mp z.2).2⟩, rfl⟩
-      left_inv := fun Q ↦ Subtype.ext (ext Q.2.2.symm rfl)
+      invFun := fun z ↦ ⟨⟨R.level + j, ⟨z.val, (hF_mem.mp z.property).1⟩⟩,
+        isDescendantOf_iff.mpr ⟨j, rfl, (hF_mem.mp z.property).2⟩, rfl⟩
+      left_inv := fun Q ↦ Subtype.ext (ext Q.property.2.symm rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
-  calc ∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.1.carrier
-      = ∑' z : {z // z ∈ F}, μ (D.cube (R.level + j) z.1) :=
-          (e.symm.tsum_eq (fun Q ↦ μ Q.1.carrier)).symm
+  calc ∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.val.carrier
+      = ∑' z : {z // z ∈ F}, μ (D.cube (R.level + j) z.val) :=
+          (e.symm.tsum_eq (fun Q ↦ μ Q.val.carrier)).symm
     _ = ∑ z ∈ F, μ (D.cube (R.level + j) z) := by
           rw [tsum_fintype, Finset.sum_coe_sort F (fun z ↦ μ (D.cube (R.level + j) z))]
     _ = μ (⋃ z ∈ F, D.cube (R.level + j) z) := by
@@ -657,7 +662,7 @@ theorem measure_cube_bounds (D : DavidSemmesLattice m E) (hμ : IsADRegularMeasu
 
 theorem sum_measure_descendants_level (D : DavidSemmesLattice m E)
     (hμ : IsADRegularMeasureOn d C μ E) (R : D.Cube) (j : ℕ) :
-    (∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.1.carrier) =
+    (∑' Q : {Q : D.Cube // Q.IsDescendantOf R ∧ Q.level = R.level + j}, μ Q.val.carrier) =
       μ R.carrier := Cube.sum_measure_descendants_level hμ R j
 end CubeMeasureWrappers
 
@@ -796,7 +801,7 @@ theorem exists_thinBoundaryCylinderRadius {n : ℕ}
     have hu_cnt : u.Countable := by
       have hex : ∀ r : u, ∃ q : ℚ, (q : ℝ) ∈ Metric.ball (r : ℝ) (rad r) := fun r ↦
         Rat.denseRange_cast.exists_mem_open isOpen_ball
-          ⟨r.1, Metric.mem_ball_self (hrad_pos r.1 (hu_sub r.2))⟩
+          ⟨r.val, Metric.mem_ball_self (hrad_pos r.val (hu_sub r.property))⟩
       let q : u → ℚ := fun r ↦ Classical.choose (hex r)
       have hq : ∀ r : u, (q r : ℝ) ∈ Metric.ball (r : ℝ) (rad r) :=
         fun r ↦ Classical.choose_spec (hex r)
@@ -815,11 +820,11 @@ theorem exists_thinBoundaryCylinderRadius {n : ℕ}
         ENNReal.ofReal (ℓ / (10 * M_tot)) * ∑' r : u, ν (Metric.ball (r : ℝ) (rad r)) := by
       refine (measure_biUnion_le volume hu_cnt (fun r ↦ Metric.ball r (5 * rad r))).trans ?_
       rw [← ENNReal.tsum_mul_left]; refine tsum_le_tsum fun r ↦ ?_; rw [Real.volume_ball]
-      have hterm : ENNReal.ofReal (2 * (5 * rad r.1)) ≤
-          ENNReal.ofReal (ℓ / (10 * M_tot)) * ENNReal.ofReal ((100 * M_tot / ℓ) * rad r.1) := by
+      have hterm : ENNReal.ofReal (2 * (5 * rad r.val)) ≤
+          ENNReal.ofReal (ℓ / (10 * M_tot)) * ENNReal.ofReal ((100 * M_tot / ℓ) * rad r.val) := by
         rw [← ENNReal.ofReal_mul (by positivity)]
         refine ENNReal.ofReal_le_ofReal (le_of_eq ?_); field_simp [hM.ne', hℓ.ne']; ring
-      exact hterm.trans (mul_le_mul_right (hν_gt r.1 (hu_sub r.2)).le _)
+      exact hterm.trans (mul_le_mul_right (hν_gt r.val (hu_sub r.property)).le _)
     have hcontr : ENNReal.ofReal (ℓ / 4) ≤ ENNReal.ofReal (ℓ / 10) :=
       (hvol_I.trans hvol_sum).trans ((mul_le_mul_right hsum_ν _).trans_eq
         (by rw [← ENNReal.ofReal_mul (by positivity)]; congr 1; field_simp [hM.ne']))
@@ -1120,7 +1125,7 @@ private lemma mem_levelBallFinset {m : ℕ} {E : Set (EuclideanSpace ℝ (Fin m)
 private noncomputable def levelBallSum {m : ℕ} {E : Set (EuclideanSpace ℝ (Fin m))}
     (D : DavidSemmesLattice m E) (l : ℤ) (c : EuclideanSpace ℝ (Fin m)) (r : ℝ)
     (g : D.Cube → ℝ) : ℝ :=
-  ∑ x ∈ (levelBallFinset D l c r).attach, g ⟨l, ⟨x.1, (mem_levelBallFinset.mp x.2).1⟩⟩
+  ∑ x ∈ (levelBallFinset D l c r).attach, g ⟨l, ⟨x.val, (mem_levelBallFinset.mp x.property).1⟩⟩
 
 private lemma sum_cube_filter_le_sigma {m : ℕ} {E : Set (EuclideanSpace ℝ (Fin m))}
     (D : DavidSemmesLattice m E) (c : EuclideanSpace ℝ (Fin m)) (K : Finset D.Cube)
@@ -1170,7 +1175,7 @@ private lemma sum_cube_filter_le_sigma {m : ℕ} {E : Set (EuclideanSpace ℝ (F
     _ = ∑ k ∈ Finset.range M, levelBallSum D (lvl k) c (rad k) g := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [← Finset.sum_attach (levelBallFinset D (lvl k) c (rad k)) (fun x ↦ G ⟨k, x⟩)]
-        exact Finset.sum_congr rfl fun x _ ↦ dite_eq_left x.2
+        exact Finset.sum_congr rfl fun x _ ↦ dite_eq_left x.property
 
 private lemma rpow_wavelet_scale_hi {n : ℕ} {q l : ℝ} (hq : 0 < q) (hl : 0 < l) :
     q ^ (-(n : ℝ) / 2 - 1) * l ^ (1 - (n : ℝ) / 2) * (l / q) ^ ((n : ℝ) / 2) =
@@ -1267,11 +1272,12 @@ theorem sum_abs_integral_wavelet_mul_le {n : ℕ} {A C₂ C₃ : ℝ} (hC₂ : 1
         rw [show ℓ_k = twoScale (Q.level + k) from rfl, twoScale_add_nat,
           show q = twoScale Q.level from rfl, div_eq_mul_inv, ← inv_pow, ← one_div]
       have hℓk_le : ℓ_k ≤ q := twoScale_anti (by omega)
-      have hterm : ∀ x ∈ F_k.attach, g ⟨Q.level + k, ⟨x.1, (mem_levelBallFinset.mp x.2).1⟩⟩ ≤
+      have hterm : ∀ x ∈ F_k.attach, g ⟨Q.level +
+          k, ⟨x.val, (mem_levelBallFinset.mp x.property).1⟩⟩ ≤
           (2 * C₂ ^ 2 * C₃ ^ 2 * q ^ (-(n : ℝ) - 1) * ℓ_k) *
-            μ.real (Metric.ball x.1 (C₂ * ℓ_k)) := fun x _ ↦ by
-        let P : D.Cube := ⟨Q.level + k, ⟨x.1, (mem_levelBallFinset.mp x.2).1⟩⟩
-        have hP_side : P.sideLength = ℓ_k := rfl; have hP_ctr : P.center = x.1 := rfl
+            μ.real (Metric.ball x.val (C₂ * ℓ_k)) := fun x _ ↦ by
+        let P : D.Cube := ⟨Q.level + k, ⟨x.val, (mem_levelBallFinset.mp x.property).1⟩⟩
+        have hP_side : P.sideLength = ℓ_k := rfl; have hP_ctr : P.center = x.val := rfl
         have habs := abs_integral_wavelet_mul_measureReal_uncond hC₂ hC₃ hμ hsupp hcancel hlip
           (hP_side ▸ hℓk_le)
         change |∫ y, ψ Q y * ψ P y ∂μ| * (P.sideLength / q) ^ ((n : ℝ) / 2) ≤ _
@@ -1279,9 +1285,9 @@ theorem sum_abs_integral_wavelet_mul_le {n : ℕ} {A C₂ C₃ : ℝ} (hC₂ : 1
         rw [hP_side] at habs ⊢; rw [hP_ctr] at habs
         refine (mul_le_mul_of_nonneg_right habs (by positivity)).trans_eq ?_
         rw [show 2 * C₂ ^ 2 * C₃ ^ 2 * q ^ (-(n : ℝ) / 2 - 1) * ℓ_k ^ (1 - (n : ℝ) / 2) *
-              μ.real (Metric.ball x.1 (C₂ * ℓ_k)) * (ℓ_k / q) ^ ((n : ℝ) / 2) =
+              μ.real (Metric.ball x.val (C₂ * ℓ_k)) * (ℓ_k / q) ^ ((n : ℝ) / 2) =
             2 * C₂ ^ 2 * C₃ ^ 2 * (q ^ (-(n : ℝ) / 2 - 1) * ℓ_k ^ (1 - (n : ℝ) / 2) *
-              (ℓ_k / q) ^ ((n : ℝ) / 2)) * μ.real (Metric.ball x.1 (C₂ * ℓ_k)) by ring,
+              (ℓ_k / q) ^ ((n : ℝ) / 2)) * μ.real (Metric.ball x.val (C₂ * ℓ_k)) by ring,
           rpow_wavelet_scale_hi hQ hℓk_pos]; ring
       have hUfin : μ (Metric.ball Q.center (3 * C₂ * q)) ≠ ⊤ :=
         ((hμ.2 Q.center (3 * C₂ * q) (by positivity)).trans_lt ENNReal.ofReal_lt_top).ne
@@ -1336,9 +1342,9 @@ theorem sum_abs_integral_wavelet_mul_le {n : ℕ} {A C₂ C₃ : ℝ} (hC₂ : 1
       have hℓk_pos : 0 < ℓ_k := twoScale_pos _
       have hℓk_eq : ℓ_k = q * (2 : ℝ) ^ (k + 1) := by
         rw [show ℓ_k = twoScale l_k from rfl, twoScale_sub_nat, show q = twoScale Q.level from rfl]
-      have hterm : ∀ x ∈ F_k.attach, g ⟨l_k, ⟨x.1, (mem_levelBallFinset.mp x.2).1⟩⟩ ≤
+      have hterm : ∀ x ∈ F_k.attach, g ⟨l_k, ⟨x.val, (mem_levelBallFinset.mp x.property).1⟩⟩ ≤
           2 * A * C₂ ^ (n + 2) * C₃ ^ 2 * (1 / 2 : ℝ) ^ (k + 1) := fun x _ ↦ by
-        let P : D.Cube := ⟨l_k, ⟨x.1, (mem_levelBallFinset.mp x.2).1⟩⟩
+        let P : D.Cube := ⟨l_k, ⟨x.val, (mem_levelBallFinset.mp x.property).1⟩⟩
         have hP_side : P.sideLength = ℓ_k := rfl; have hP_lev : P.level = l_k := rfl
         have habs := abs_integral_wavelet_mul_uncond hC₂ hC₃ hμ hsupp hcancel hlip
           (twoScale_anti (by omega : P.level ≤ Q.level))

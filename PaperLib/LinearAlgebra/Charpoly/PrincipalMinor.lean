@@ -14,8 +14,8 @@ column recurrence, and the Faddeev–Le Verrier column action:
 1. **Principal minor sums and Gantmacher bridge**: `Matrix.principalMinorSum` and
    `Matrix.principalMinorSumWith`, values at `0`, `1`, `Fintype.card ι`, and `> Fintype.card ι`,
    transpose / ring-map / reindexing invariance, Gantmacher's coefficient identities for
-   `charpolyRev` and `charpoly`, and `GL`-conjugation invariance (`Matrix.charpolyRev_units_conj`,
-   `Matrix.principalMinorSum_units_conj`, `Matrix.faddeevMatrix_units_conj`).
+   `charpolyRev` and `charpoly`, and `GL`-conjugation invariance
+   (`Matrix.principalMinorSum_units_conj`, `Matrix.faddeevMatrix_units_conj`).
 2. **Scalar and module-valued column-substituted principal minor sums**:
    `Matrix.principalMinorSumCol`, `Matrix.principalMinorVecCol`, `Matrix.principalMinorModuleCol`,
    `Matrix.principalMinorSumModuleCol`, and `Matrix.principalMinorVecModuleCol`, including
@@ -37,8 +37,7 @@ column recurrence, and the Faddeev–Le Verrier column action:
   `Matrix.principalMinorSum_map`, `Matrix.principalMinorSum_reindex`
 * `Matrix.coeff_charpolyRev_eq_neg_one_pow_mul_principalMinorSum`,
   `Matrix.coeff_charpoly_sub_eq_neg_one_pow_mul_principalMinorSum`,
-  `Matrix.charpolyRev_units_conj`, `Matrix.principalMinorSum_units_conj`,
-  `Matrix.faddeevMatrix_units_conj`
+  `Matrix.principalMinorSum_units_conj`, `Matrix.faddeevMatrix_units_conj`
 * `Matrix.principalMinorSumCol`, `Matrix.principalMinorVecCol`, `Matrix.principalMinorModuleCol`,
   `Matrix.principalMinorSumModuleCol`, `Matrix.principalMinorVecModuleCol`,
   `Matrix.principalMinorSumModuleCol_eq_sum_principalMinorModuleCol`,
@@ -73,14 +72,6 @@ end MinorHelpers
 section PrincipalMinorSum
 
 variable {ι κ R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-
-/-- The full-index principal minor `A.principalMinor Finset.univ` equals `A.det`. -/
-@[simp, grind =]
-theorem principalMinor_univ (A : Matrix ι ι R) :
-    A.principalMinor Finset.univ = A.det := by
-  rw [principalMinor_def]
-  convert det_submatrix_equiv_self
-    ⟨Subtype.val, fun x ↦ ⟨x, Finset.mem_univ x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ A
 
 /-- The order-`k` **principal minor sum** `∑ |s| = k, A.principalMinor s` of a square matrix
 `A : Matrix ι ι R`. -/
@@ -215,18 +206,12 @@ theorem coeff_charpoly_sub_eq_neg_one_pow_mul_principalMinorSum (A : Matrix ι �
     rw [charpolyRev_eq_reflect, Polynomial.coeff_reflect, Polynomial.revAt_le hk]
   rw [hrev, coeff_charpolyRev_eq_neg_one_pow_mul_principalMinorSum]
 
-/-- Similarity invariance of `Matrix.charpolyRev` under conjugation by matrix units. -/
-theorem charpolyRev_units_conj (P : (Matrix ι ι R)ˣ) (A : Matrix ι ι R) :
-    ((P : Matrix ι ι R) * A * (P⁻¹ : (Matrix ι ι R)ˣ)).charpolyRev = A.charpolyRev := by
-  rw [charpolyRev_mul_comm, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel,
-    Units.val_one, Matrix.one_mul]
-
 /-- Similarity invariance of `Matrix.principalMinorSum` under conjugation by matrix units. -/
 theorem principalMinorSum_units_conj (P : (Matrix ι ι R)ˣ) (A : Matrix ι ι R) (k : ℕ) :
     ((P : Matrix ι ι R) * A * (P⁻¹ : (Matrix ι ι R)ˣ)).principalMinorSum k =
       A.principalMinorSum k := by
-  rw [principalMinorSum_eq_neg_one_pow_mul_coeff_charpolyRev, charpolyRev_units_conj,
-    ← principalMinorSum_eq_neg_one_pow_mul_coeff_charpolyRev]
+  rw [principalMinorSum_eq_neg_one_pow_mul_coeff_charpolyRev, Matrix.coe_units_inv,
+    charpolyRev_units_conj, ← principalMinorSum_eq_neg_one_pow_mul_coeff_charpolyRev]
 
 /-- Equivariance of `Matrix.faddeevMatrix` under conjugation by matrix units. -/
 theorem faddeevMatrix_units_conj (P : (Matrix ι ι R)ˣ) (A : Matrix ι ι R) (m : ℕ) :
@@ -241,7 +226,9 @@ theorem faddeevMatrix_units_conj (P : (Matrix ι ι R)ˣ) (A : Matrix ι ι R) (
       simp only [Matrix.mul_assoc]
       congr 2
       rw [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
-  rw [faddeevMatrix_def, faddeevMatrix_def, charpolyRev_units_conj, Finset.mul_sum, Finset.sum_mul]
+  rw [faddeevMatrix_def, faddeevMatrix_def]
+  simp_rw [Matrix.coe_units_inv] at hpow ⊢
+  rw [charpolyRev_units_conj, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hpow (m - k), Matrix.mul_smul, Matrix.smul_mul]
 
@@ -257,7 +244,7 @@ omit [CommRing R] in
 private lemma submatrix_updateCol_of_mem (A : Matrix ι ι R) {s : Finset ι} {i : ι}
     (hi : i ∈ s) (v : ι → R) :
     (A.updateCol i v).submatrix (Subtype.val : s → ι) Subtype.val =
-      (A.submatrix (Subtype.val : s → ι) Subtype.val).updateCol ⟨i, hi⟩ (fun x : s ↦ v x.1) := by
+      (A.submatrix (Subtype.val : s → ι) Subtype.val).updateCol ⟨i, hi⟩ (fun x : s ↦ v x.val) := by
   ext r c
   by_cases hc : c = ⟨i, hi⟩
   · subst hc; simp
@@ -267,7 +254,7 @@ private lemma principalMinor_updateCol_eq_det_updateCol (A : Matrix ι ι R) {s 
     {i : ι} (hi : i ∈ s) (v : ι → R) :
     (A.updateCol i v).principalMinor s =
       ((A.submatrix (Subtype.val : s → ι) Subtype.val).updateCol
-        ⟨i, hi⟩ (fun x : s ↦ v x.1)).det := by
+        ⟨i, hi⟩ (fun x : s ↦ v x.val)).det := by
   rw [principalMinor_def, submatrix_updateCol_of_mem A hi v]
 
 /-- Replacing column `i` by `0` makes every principal minor on `s ∋ i` vanish. -/
@@ -284,7 +271,7 @@ theorem principalMinor_updateCol_add (A : Matrix ι ι R) {s : Finset ι} {i : �
   rw [principalMinor_updateCol_eq_det_updateCol A hi (u + v),
     principalMinor_updateCol_eq_det_updateCol A hi u,
     principalMinor_updateCol_eq_det_updateCol A hi v]
-  exact det_updateCol_add _ ⟨i, hi⟩ (fun x : s ↦ u x.1) (fun x : s ↦ v x.1)
+  exact det_updateCol_add _ ⟨i, hi⟩ (fun x : s ↦ u x.val) (fun x : s ↦ v x.val)
 
 /-- Scalar homogeneity of `s`-principal minors in a replaced column `i ∈ s`. -/
 theorem principalMinor_updateCol_smul (A : Matrix ι ι R) {s : Finset ι} {i : ι} (hi : i ∈ s)
@@ -292,7 +279,7 @@ theorem principalMinor_updateCol_smul (A : Matrix ι ι R) {s : Finset ι} {i : 
     (A.updateCol i (c • v)).principalMinor s = c * (A.updateCol i v).principalMinor s := by
   rw [principalMinor_updateCol_eq_det_updateCol A hi (c • v),
     principalMinor_updateCol_eq_det_updateCol A hi v]
-  exact det_updateCol_smul _ ⟨i, hi⟩ c (fun x : s ↦ v x.1)
+  exact det_updateCol_smul _ ⟨i, hi⟩ c (fun x : s ↦ v x.val)
 
 private lemma principalMinor_updateCol_sum_mem (A : Matrix ι ι R) {s : Finset ι} {i : ι}
     (hi : i ∈ s) (t : Finset κ) (u : κ → ι → R) :
@@ -310,7 +297,7 @@ theorem principalMinor_updateCol_single_eq_zero_of_notMem (A : Matrix ι ι R) {
     (A.updateCol i (Pi.single j 1)).principalMinor s = 0 := by
   rw [principalMinor_updateCol_eq_det_updateCol A hi (Pi.single j 1)]
   refine det_eq_zero_of_column_eq_zero ⟨i, hi⟩ fun r ↦ ?_
-  simp [Pi.single_eq_of_ne (show (r : ι) ≠ j from fun h ↦ hj (h ▸ r.2))]
+  simp [Pi.single_eq_of_ne (show (r : ι) ≠ j from fun h ↦ hj (h ▸ r.property))]
 
 /-- Standard-basis expansion of `(A.updateCol i v).principalMinor s` over `j ∈ s` when `i ∈ s`. -/
 theorem principalMinor_updateCol_eq_sum_single_mem (A : Matrix ι ι R) {s : Finset ι} {i : ι}
@@ -321,7 +308,7 @@ theorem principalMinor_updateCol_eq_sum_single_mem (A : Matrix ι ι R) {s : Fin
       (A.updateCol i (∑ j ∈ s, v j • Pi.single j (1 : R))).principalMinor s := by
     rw [principalMinor_updateCol_eq_det_updateCol A hi,
       principalMinor_updateCol_eq_det_updateCol A hi]
-    congr 2; ext x; simp [Finset.sum_apply, Pi.single_apply, x.2]
+    congr 2; ext x; simp [Finset.sum_apply, Pi.single_apply, x.property]
   rw [heq, A.principalMinor_updateCol_sum_mem hi]
   exact Finset.sum_congr rfl fun j _ ↦ A.principalMinor_updateCol_smul hi (v j) (Pi.single j 1)
 
@@ -329,16 +316,16 @@ omit [CommRing R] in
 private def insertSumUnitEquiv (s : Finset ι) {a : ι} (ha : a ∉ s) :
     s ⊕ Unit ≃ ↥(insert a s) where
   toFun
-    | Sum.inl x => ⟨x.1, Finset.mem_insert_of_mem x.2⟩
+    | Sum.inl x => ⟨x.val, Finset.mem_insert_of_mem x.property⟩
     | Sum.inr () => ⟨a, Finset.mem_insert_self a s⟩
   invFun x :=
-    if hx : x.1 = a then Sum.inr ()
-    else Sum.inl ⟨x.1, Finset.mem_of_mem_insert_of_ne x.2 hx⟩
+    if hx : x.val = a then Sum.inr ()
+    else Sum.inl ⟨x.val, Finset.mem_of_mem_insert_of_ne x.property hx⟩
   left_inv
-    | Sum.inl x => by simp [show (x : ι) ≠ a from fun h ↦ ha (h ▸ x.2)]
+    | Sum.inl x => by simp [show (x : ι) ≠ a from fun h ↦ ha (h ▸ x.property)]
     | Sum.inr () => by simp
   right_inv x := by
-    by_cases hx : x.1 = a
+    by_cases hx : x.val = a
     · simp only [hx]; exact Subtype.ext hx.symm
     · simp [hx]
 
@@ -351,11 +338,11 @@ private lemma principalMinor_updateCol_single_insert_self (A : Matrix ι ι R) {
       ((A.updateCol i (Pi.single i 1)).submatrix
           (Subtype.val : ↥(insert i s) → ι) Subtype.val).submatrix e e =
         fromBlocks (A.submatrix (Subtype.val : ↥s → ι) Subtype.val) 0
-          (of fun (_ : Unit) (c : s) ↦ A i c.1) 1 := by
+          (of fun (_ : Unit) (c : s) ↦ A i c.val) 1 := by
     ext (r | ⟨⟩) (c | ⟨⟩)
-    · simp [e, insertSumUnitEquiv, show (c : ι) ≠ i from fun h ↦ hi (h ▸ c.2)]
-    · simp [e, insertSumUnitEquiv, show (r : ι) ≠ i from fun h ↦ hi (h ▸ r.2)]
-    · simp [e, insertSumUnitEquiv, show (c : ι) ≠ i from fun h ↦ hi (h ▸ c.2)]
+    · simp [e, insertSumUnitEquiv, show (c : ι) ≠ i from fun h ↦ hi (h ▸ c.property)]
+    · simp [e, insertSumUnitEquiv, show (r : ι) ≠ i from fun h ↦ hi (h ▸ r.property)]
+    · simp [e, insertSumUnitEquiv, show (c : ι) ≠ i from fun h ↦ hi (h ▸ c.property)]
     · simp [e, insertSumUnitEquiv]
   rw [hblocks, det_fromBlocks_zero₁₂, det_one, mul_one, ← principalMinor_def]
 
@@ -373,7 +360,7 @@ private lemma principalMinor_updateCol_single_insert_eq_neg (A : Matrix ι ι R)
   let B := A.updateCol i (fun r ↦ A r j)
   have hblocks : M.submatrix id σ =
       fromBlocks (B.submatrix (Subtype.val : ↥s → ι) Subtype.val) 0
-        (of fun (_ : Unit) (c : s) ↦ B j c.1) 1 := by
+        (of fun (_ : Unit) (c : s) ↦ B j c.val) 1 := by
     ext r c
     rcases c with c | ⟨⟩
     · by_cases hci : c = ⟨i, hi⟩
@@ -383,7 +370,7 @@ private lemma principalMinor_updateCol_single_insert_eq_neg (A : Matrix ι ι R)
           simp [M, B, e, σ, insertSumUnitEquiv, Equiv.swap_apply_of_ne_of_ne hci' Sum.inl_ne_inr,
             show (c : ι) ≠ i from fun h ↦ hci (Subtype.ext h)]
     · rcases r with r | ⟨⟩
-      · simp [M, e, σ, insertSumUnitEquiv, show (r : ι) ≠ j from fun h ↦ hj (h ▸ r.2)]
+      · simp [M, e, σ, insertSumUnitEquiv, show (r : ι) ≠ j from fun h ↦ hj (h ▸ r.property)]
       · simp [M, e, σ, insertSumUnitEquiv]
   have hdet := congrArg Matrix.det hblocks
   rw [hperm, det_fromBlocks_zero₁₂, det_one, mul_one, det_submatrix_equiv_self e,
@@ -595,7 +582,7 @@ theorem principalMinorModuleCol_eq_sum_perm (A : Matrix ι ι R) {s : Finset ι}
   · rw [hprod (σ ⟨i, hi⟩ : ι), Pi.single_eq_same, one_mul, Units.smul_def, smul_assoc]
   · intro j _ hne
     rw [hprod j, Pi.single_eq_of_ne hne.symm, zero_mul, smul_zero, zero_smul]
-  · intro hmem; exact (hmem (σ ⟨i, hi⟩).2).elim
+  · intro hmem; exact (hmem (σ ⟨i, hi⟩).property).elim
 
 end ModuleMinorCol
 

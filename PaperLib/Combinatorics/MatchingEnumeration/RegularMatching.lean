@@ -54,6 +54,11 @@ witnesses.
   Brégman–Minc upper bound for `r`-regular balanced bipartite graphs.
 * Exact base cases and witnesses (`r = 0`, `r = 1`, `r = n`, `2 K_{1,1}` vs `C_4`, and `C_8` vs
   `2 K_{2,2}`).
+
+## References
+
+* Mohammad Mahdian, Ebadollah S. Mahmoodian, *Sudoku Rectangle Completion*, arXiv:1704.08136
+  (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -67,22 +72,22 @@ namespace SimpleGraph
 section CirculantBipartite
 
 /-- The `r`-regular circulant bipartite graph on `Fin n ⊕ Fin n`, where `Sum.inl i` and
-`Sum.inr j` are adjacent if and only if `(j.1 + n - i.1) % n < r`. -/
+`Sum.inr j` are adjacent if and only if `(j.val + n - i.val) % n < r`. -/
 def circulantBipartiteGraph (n r : ℕ) : SimpleGraph (Fin n ⊕ Fin n) where
   Adj u v := match u, v with
-    | .inl i, .inr j => (j.1 + n - i.1) % n < r
-    | .inr j, .inl i => (j.1 + n - i.1) % n < r
+    | .inl i, .inr j => (j.val + n - i.val) % n < r
+    | .inr j, .inl i => (j.val + n - i.val) % n < r
     | _, _ => False
   symm.symm u v h := by cases u <;> cases v <;> exact h
   loopless.irrefl u h := by cases u <;> exact h
 
 @[simp, grind =]
 theorem circulantBipartiteGraph_adj_inl_inr (n r : ℕ) (i j : Fin n) :
-    (circulantBipartiteGraph n r).Adj (.inl i) (.inr j) ↔ (j.1 + n - i.1) % n < r := Iff.rfl
+    (circulantBipartiteGraph n r).Adj (.inl i) (.inr j) ↔ (j.val + n - i.val) % n < r := Iff.rfl
 
 @[simp, grind =]
 theorem circulantBipartiteGraph_adj_inr_inl (n r : ℕ) (j i : Fin n) :
-    (circulantBipartiteGraph n r).Adj (.inr j) (.inl i) ↔ (j.1 + n - i.1) % n < r := Iff.rfl
+    (circulantBipartiteGraph n r).Adj (.inr j) (.inl i) ↔ (j.val + n - i.val) % n < r := Iff.rfl
 
 @[simp]
 theorem circulantBipartiteGraph_adj_inl_inl (n r : ℕ) (i j : Fin n) :
@@ -173,29 +178,31 @@ theorem isRegularOfDegree_circulantBipartiteGraph {n r : ℕ} (hr : r ≤ n) :
   cases u with
   | inl i =>
     let e : Fin r ≃ (circulantBipartiteGraph n r).neighborSet (.inl i) :=
-      { toFun := fun k ↦ ⟨.inr ⟨(i.1 + k.1) % n, Nat.mod_lt _ (Fin.pos i)⟩, by
-          simp [mod_sub_add_mod_self i.2 (lt_of_lt_of_le k.2 hr), k.2]⟩
+      { toFun := fun k ↦ ⟨.inr ⟨(i.val + k.val) % n, Nat.mod_lt _ (Fin.pos i)⟩, by
+          simp [mod_sub_add_mod_self i.isLt (lt_of_lt_of_le k.isLt hr), k.isLt]⟩
         invFun := fun ⟨v, hv⟩ ↦ match v, hv with
           | .inl _, h => False.elim h
-          | .inr j, h => ⟨(j.1 + n - i.1) % n, by simpa using h⟩
+          | .inr j, h => ⟨(j.val + n - i.val) % n, by simpa using h⟩
         left_inv := fun k ↦ Fin.ext <| by
-          simpa using mod_sub_add_mod_self i.2 (lt_of_lt_of_le k.2 hr)
+          simpa using mod_sub_add_mod_self i.isLt (lt_of_lt_of_le k.isLt hr)
         right_inv := fun ⟨v, hv⟩ ↦ match v, hv with
           | .inl _, h => False.elim h
-          | .inr j, _ => Subtype.ext (congrArg Sum.inr (Fin.ext (add_mod_sub_eq i.2 j.2))) }
+          | .inr j, _ =>
+              Subtype.ext (congrArg Sum.inr (Fin.ext (add_mod_sub_eq i.isLt j.isLt))) }
     exact (Fintype.card_congr e).symm.trans (Fintype.card_fin r)
   | inr j =>
     let e : Fin r ≃ (circulantBipartiteGraph n r).neighborSet (.inr j) :=
-      { toFun := fun k ↦ ⟨.inl ⟨(j.1 + n - k.1) % n, Nat.mod_lt _ (Fin.pos j)⟩, by
-          simp [mod_sub_sub_eq j.2 (lt_of_lt_of_le k.2 hr), k.2]⟩
+      { toFun := fun k ↦ ⟨.inl ⟨(j.val + n - k.val) % n, Nat.mod_lt _ (Fin.pos j)⟩, by
+          simp [mod_sub_sub_eq j.isLt (lt_of_lt_of_le k.isLt hr), k.isLt]⟩
         invFun := fun ⟨v, hv⟩ ↦ match v, hv with
           | .inr _, h => False.elim h
-          | .inl i, h => ⟨(j.1 + n - i.1) % n, by simpa using h⟩
+          | .inl i, h => ⟨(j.val + n - i.val) % n, by simpa using h⟩
         left_inv := fun k ↦ Fin.ext <| by
-          simpa using mod_sub_sub_eq j.2 (lt_of_lt_of_le k.2 hr)
+          simpa using mod_sub_sub_eq j.isLt (lt_of_lt_of_le k.isLt hr)
         right_inv := fun ⟨v, hv⟩ ↦ match v, hv with
           | .inr _, h => False.elim h
-          | .inl i, _ => Subtype.ext (congrArg Sum.inl (Fin.ext (sub_mod_sub_eq i.2 j.2))) }
+          | .inl i, _ =>
+              Subtype.ext (congrArg Sum.inl (Fin.ext (sub_mod_sub_eq i.isLt j.isLt))) }
     exact (Fintype.card_congr e).symm.trans (Fintype.card_fin r)
 
 /-- For every `r ≤ n`, there exists an `r`-regular balanced bipartite simple graph on
@@ -329,35 +336,41 @@ theorem perfectMatchingCount_eq_card_isPerfectMatching {V : Type*} [Fintype V]
 `X ∪ Y = Set.univ` and adjacency-preserving bijections `X ≃ Y`. -/
 noncomputable def IsBipartiteWith.perfectMatchingEquiv {V : Type*} {G : SimpleGraph V}
     {X Y : Set V} (hbip : G.IsBipartiteWith X Y) (hcover : X ∪ Y = Set.univ) :
-    {M : Subgraph G // M.IsPerfectMatching} ≃ {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := by
+    {M : Subgraph G // M.IsPerfectMatching} ≃ {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := by
   classical
   let toFun : {M : Subgraph G // M.IsPerfectMatching} →
-      {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := fun ⟨M, hM⟩ ↦ by
+      {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := fun ⟨M, hM⟩ ↦ by
     have huniq := Subgraph.isPerfectMatching_iff.mp hM
     let fwd : X → Y := fun x ↦
-      ⟨(huniq x.1).choose, hbip.mem_of_mem_adj x.2 (M.adj_sub (huniq x.1).choose_spec.1)⟩
+      ⟨(huniq x.val).choose,
+        hbip.mem_of_mem_adj x.property (M.adj_sub (huniq x.val).choose_spec.1)⟩
     let bwd : Y → X := fun y ↦
-      ⟨(huniq y.1).choose, hbip.mem_of_mem_adj' y.2 (M.adj_sub (huniq y.1).choose_spec.1).symm⟩
+      ⟨(huniq y.val).choose,
+        hbip.mem_of_mem_adj' y.property (M.adj_sub (huniq y.val).choose_spec.1).symm⟩
     refine ⟨⟨fwd, bwd, fun x ↦ Subtype.ext ?_, fun y ↦ Subtype.ext ?_⟩,
-      fun x ↦ M.adj_sub (huniq x.1).choose_spec.1⟩
-    · exact (huniq (fwd x).1).unique (huniq (fwd x).1).choose_spec.1 (huniq x.1).choose_spec.1.symm
-    · exact (huniq (bwd y).1).unique (huniq (bwd y).1).choose_spec.1 (huniq y.1).choose_spec.1.symm
-  let invFun : {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} →
+      fun x ↦ M.adj_sub (huniq x.val).choose_spec.1⟩
+    · exact (huniq (fwd x).val).unique (huniq (fwd x).val).choose_spec.1
+        (huniq x.val).choose_spec.1.symm
+    · exact (huniq (bwd y).val).unique (huniq (bwd y).val).choose_spec.1
+        (huniq y.val).choose_spec.1.symm
+  let invFun : {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} →
       {M : Subgraph G // M.IsPerfectMatching} := fun ⟨f, hf⟩ ↦ by
     let M : Subgraph G :=
       { verts := Set.univ
-        Adj := fun u v ↦ (∃ hu : u ∈ X, (f ⟨u, hu⟩).1 = v) ∨ (∃ hv : v ∈ X, (f ⟨v, hv⟩).1 = u)
+        Adj := fun u v ↦
+          (∃ hu : u ∈ X, (f ⟨u, hu⟩).val = v) ∨ (∃ hv : v ∈ X, (f ⟨v, hv⟩).val = u)
         adj_sub := fun {u v} h ↦ h.elim (fun ⟨hu, heq⟩ ↦ heq ▸ hf ⟨u, hu⟩)
           (fun ⟨hv, heq⟩ ↦ heq ▸ (hf ⟨v, hv⟩).symm)
         edge_vert := fun _ ↦ Set.mem_univ _
         symm.symm := fun _ _ h ↦ h.symm }
     refine ⟨M, Subgraph.isPerfectMatching_iff.mpr fun v ↦ ?_⟩
     rcases Set.mem_union _ _ _ |>.mp (hcover.symm ▸ Set.mem_univ v) with hvX | hvY
-    · refine ⟨(f ⟨v, hvX⟩).1, Or.inl ⟨hvX, rfl⟩, fun w hw ↦ ?_⟩
+    · refine ⟨(f ⟨v, hvX⟩).val, Or.inl ⟨hvX, rfl⟩, fun w hw ↦ ?_⟩
       rcases hw with ⟨_, rfl⟩ | ⟨hwX, heq⟩
       · rfl
-      · exact False.elim (Set.disjoint_left.mp hbip.disjoint hvX (heq ▸ (f ⟨w, hwX⟩).2))
-    · refine ⟨(f.symm ⟨v, hvY⟩).1, Or.inr ⟨(f.symm ⟨v, hvY⟩).2, by simp⟩, fun w hw ↦ ?_⟩
+      · exact False.elim (Set.disjoint_left.mp hbip.disjoint hvX (heq ▸ (f ⟨w, hwX⟩).property))
+    · refine ⟨(f.symm ⟨v, hvY⟩).val, Or.inr ⟨(f.symm ⟨v, hvY⟩).property, by simp⟩,
+        fun w hw ↦ ?_⟩
       rcases hw with ⟨hvX, _⟩ | ⟨hwX, heq⟩
       · exact False.elim (Set.disjoint_left.mp hbip.disjoint hvX hvY)
       · have hsub : f ⟨w, hwX⟩ = ⟨v, hvY⟩ := Subtype.ext heq
@@ -372,52 +385,52 @@ noncomputable def IsBipartiteWith.perfectMatchingEquiv {V : Type*} {G : SimpleGr
     · rcases hbip.mem_of_adj (M.adj_sub huv) with ⟨huX, _⟩ | ⟨_, hvX⟩
       · exact Or.inl ⟨huX, (huniq u).unique (huniq u).choose_spec.1 huv⟩
       · exact Or.inr ⟨hvX, (huniq v).unique (huniq v).choose_spec.1 huv.symm⟩
-  · ext x; have huniq := Subgraph.isPerfectMatching_iff.mp (invFun ⟨f, hf⟩).2
-    exact (huniq x.1).unique (huniq x.1).choose_spec.1 (Or.inl ⟨x.2, rfl⟩)
+  · ext x; have huniq := Subgraph.isPerfectMatching_iff.mp (invFun ⟨f, hf⟩).property
+    exact (huniq x.val).unique (huniq x.val).choose_spec.1 (Or.inl ⟨x.property, rfl⟩)
 
 @[simp]
 theorem IsBipartiteWith.perfectMatchingEquiv_symm_adj {V : Type*} {G : SimpleGraph V}
     {X Y : Set V} (hbip : G.IsBipartiteWith X Y) (hcover : X ∪ Y = Set.univ)
-    (f : {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}) (x : X) (y : Y) :
-    (hbip.perfectMatchingEquiv hcover).symm f |>.1.Adj x.1 y.1 ↔ f.1 x = y := by
+    (f : {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}) (x : X) (y : Y) :
+    ((hbip.perfectMatchingEquiv hcover).symm f).val.Adj x.val y.val ↔ f.val x = y := by
   constructor
   · intro hadj
     rcases hadj with ⟨hx, hxy⟩ | ⟨hy, _⟩
     · exact Subtype.ext hxy
-    · exact False.elim (Set.disjoint_left.mp hbip.disjoint hy y.2)
+    · exact False.elim (Set.disjoint_left.mp hbip.disjoint hy y.property)
   · intro hxy
-    exact Or.inl ⟨x.2, congrArg Subtype.val hxy⟩
+    exact Or.inl ⟨x.property, congrArg Subtype.val hxy⟩
 
 /-- For a finite bipartite graph `G` with covering parts `(X : Set V) ∪ (Y : Set V) = Set.univ`,
-`G.perfectMatchingCount` equals `Nat.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}`. -/
+`G.perfectMatchingCount` equals `Nat.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}`. -/
 theorem IsBipartiteWith.perfectMatchingCount_eq_natCard_bipartiteEquiv {V : Type*} [Fintype V]
     {G : SimpleGraph V} {X Y : Set V} (hbip : G.IsBipartiteWith X Y) (hcover : X ∪ Y = Set.univ) :
-    G.perfectMatchingCount = Nat.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := by
+    G.perfectMatchingCount = Nat.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := by
   rw [perfectMatchingCount_eq_natCard_isPerfectMatching]
   exact Nat.card_congr (hbip.perfectMatchingEquiv hcover)
 
 /-- For a finite bipartite graph `G` with `X ∪ Y = Finset.univ`,
 `Fintype.card {M : Subgraph G // M.IsPerfectMatching}` equals
-`Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}`. -/
+`Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}`. -/
 theorem IsBipartiteWith.card_isPerfectMatching_eq_card_bipartiteEquiv {V : Type*} [Fintype V]
     [DecidableEq V] {G : SimpleGraph V} {X Y : Finset V}
     (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) (hcover : X ∪ Y = Finset.univ)
     [Fintype {M : Subgraph G // M.IsPerfectMatching}]
-    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}] :
+    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}] :
     Fintype.card {M : Subgraph G // M.IsPerfectMatching} =
-      Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := by
+      Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := by
   have hcov : (X : Set V) ∪ (Y : Set V) = Set.univ := by
     rw [← Finset.coe_union, hcover, Finset.coe_univ]
   rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (hbip.perfectMatchingEquiv hcov)
 
 /-- For a finite bipartite graph `G` with `X ∪ Y = Finset.univ`, `G.perfectMatchingCount` equals
-`Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}`. -/
+`Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}`. -/
 theorem IsBipartiteWith.perfectMatchingCount_eq_card_bipartiteEquiv {V : Type*} [Fintype V]
     [DecidableEq V] {G : SimpleGraph V} {X Y : Finset V}
     (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) (hcover : X ∪ Y = Finset.univ)
-    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}] :
-    G.perfectMatchingCount = Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := by
+    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}] :
+    G.perfectMatchingCount = Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := by
   have hcov : (X : Set V) ∪ (Y : Set V) = Set.univ := by
     rw [← Finset.coe_union, hcover, Finset.coe_univ]
   rw [hbip.perfectMatchingCount_eq_natCard_bipartiteEquiv hcov, Nat.card_eq_fintype_card]
@@ -428,51 +441,51 @@ theorem IsBipartiteWith.perfectMatchingCount_eq_card_bipartiteEquiv {V : Type*} 
 noncomputable def biadjacencyMatrix (R : Type*) [Zero R] [One R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y) :
     Matrix (Fin n) (Fin n) R := by
-  classical exact Matrix.of fun i j ↦ if G.Adj (eX i).1 (eY j).1 then 1 else 0
+  classical exact Matrix.of fun i j ↦ if G.Adj (eX i).val (eY j).val then 1 else 0
 
 theorem biadjacencyMatrix_def (R : Type*) [Zero R] [One R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y) :
     G.biadjacencyMatrix R eX eY =
       @Matrix.of (Fin n) (Fin n) R fun i j ↦
-        @ite R (G.Adj (eX i).1 (eY j).1) (Classical.propDecidable _) 1 0 := rfl
+        @ite R (G.Adj (eX i).val (eY j).val) (Classical.propDecidable _) 1 0 := rfl
 
 @[simp]
 theorem biadjacencyMatrix_apply_of_adj (R : Type*) [Zero R] [One R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y) {i j : Fin n}
-    (hadj : G.Adj (eX i).1 (eY j).1) :
+    (hadj : G.Adj (eX i).val (eY j).val) :
     G.biadjacencyMatrix R eX eY i j = 1 := by
   classical exact ite_eq_left_iff.mpr fun h ↦ False.elim (h hadj)
 
 @[simp]
 theorem biadjacencyMatrix_apply_of_not_adj (R : Type*) [Zero R] [One R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y) {i j : Fin n}
-    (hadj : ¬ G.Adj (eX i).1 (eY j).1) :
+    (hadj : ¬ G.Adj (eX i).val (eY j).val) :
     G.biadjacencyMatrix R eX eY i j = 0 := by
   classical exact ite_eq_right_iff.mpr fun h ↦ False.elim (hadj h)
 
 theorem biadjacencyMatrix_apply_eq_ite (R : Type*) [Zero R] [One R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) [DecidableRel G.Adj] {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y)
     (i j : Fin n) :
-    G.biadjacencyMatrix R eX eY i j = if G.Adj (eX i).1 (eY j).1 then 1 else 0 := by
-  by_cases h : G.Adj (eX i).1 (eY j).1 <;> simp [h]
+    G.biadjacencyMatrix R eX eY i j = if G.Adj (eX i).val (eY j).val then 1 else 0 := by
+  by_cases h : G.Adj (eX i).val (eY j).val <;> simp [h]
 
 theorem biadjacencyMatrix_nonneg {V : Type*} {n : ℕ} (G : SimpleGraph V) {X Y : Set V}
     (eX : Fin n ≃ X) (eY : Fin n ≃ Y) (i j : Fin n) :
     0 ≤ G.biadjacencyMatrix ℝ eX eY i j := by
-  classical by_cases h : G.Adj (eX i).1 (eY j).1 <;> simp [h]
+  classical by_cases h : G.Adj (eX i).val (eY j).val <;> simp [h]
 
 /-- The permanent of `G.biadjacencyMatrix R eX eY` equals the number of adjacency-preserving
 bijections `X ≃ Y` (cast to `R`). -/
 theorem permanent_biadjacencyMatrix (R : Type*) [CommSemiring R] {V : Type*} {n : ℕ}
     (G : SimpleGraph V) {X Y : Set V} (eX : Fin n ≃ X) (eY : Fin n ≃ Y)
-    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}] :
+    [Fintype {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}] :
     (G.biadjacencyMatrix R eX eY).permanent =
-      (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} : R) := by
+      (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} : R) := by
   classical
   rw [← Matrix.permanent_transpose, Matrix.permanent]
   simp only [Matrix.transpose_apply]
-  have heqv : {σ : Equiv.Perm (Fin n) // ∀ i : Fin n, G.Adj (eX i).1 (eY (σ i)).1} ≃
-      {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} :=
+  have heqv : {σ : Equiv.Perm (Fin n) // ∀ i : Fin n, G.Adj (eX i).val (eY (σ i)).val} ≃
+      {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} :=
     { toFun := fun ⟨σ, hσ⟩ ↦ ⟨(eX.symm.trans σ).trans eY, fun x ↦ by
         simpa using hσ (eX.symm x)⟩
       invFun := fun ⟨f, hf⟩ ↦ ⟨(eX.trans f).trans eY.symm, fun i ↦ by
@@ -481,10 +494,10 @@ theorem permanent_biadjacencyMatrix (R : Type*) [CommSemiring R] {V : Type*} {n 
       right_inv := fun ⟨f, _⟩ ↦ Subtype.ext (Equiv.ext fun x ↦ by simp) }
   have hsum : (∑ σ : Equiv.Perm (Fin n), ∏ i : Fin n, G.biadjacencyMatrix R eX eY i (σ i)) =
       ((Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦
-        ∀ i : Fin n, G.Adj (eX i).1 (eY (σ i)).1).card : R) := by
+        ∀ i : Fin n, G.Adj (eX i).val (eY (σ i)).val).card : R) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    by_cases hσ : ∀ i : Fin n, G.Adj (eX i).1 (eY (σ i)).1
+    by_cases hσ : ∀ i : Fin n, G.Adj (eX i).val (eY (σ i)).val
     · rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hσ), Nat.cast_one]
       exact Finset.prod_eq_one fun i _ ↦ biadjacencyMatrix_apply_of_adj R G eX eY (hσ i)
     · rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hσ h), Nat.cast_zero]
@@ -530,18 +543,18 @@ theorem IsBipartiteWith.sum_biadjacencyMatrix_row {V : Type*} [Fintype V] {G : S
     [DecidableRel G.Adj] {X Y : Finset V} {n : ℕ}
     (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V))
     (eX : Fin n ≃ (X : Set V)) (eY : Fin n ≃ (Y : Set V)) (i : Fin n) :
-    ∑ j : Fin n, G.biadjacencyMatrix ℝ eX eY i j = (G.degree (eX i).1 : ℝ) := by
-  rw [← G.card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset hbip (eX i).2]
+    ∑ j : Fin n, G.biadjacencyMatrix ℝ eX eY i j = (G.degree (eX i).val : ℝ) := by
+  rw [← G.card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset hbip (eX i).property]
   have hsum : ∑ j : Fin n, G.biadjacencyMatrix ℝ eX eY i j =
-      ((Finset.univ.filter fun j : Fin n ↦ G.Adj (eX i).1 (eY j).1).card : ℝ) := by
+      ((Finset.univ.filter fun j : Fin n ↦ G.Adj (eX i).val (eY j).val).card : ℝ) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [biadjacencyMatrix_apply_eq_ite]
     split_ifs <;> simp
   rw [hsum]
   congr 1
-  exact Finset.card_bij (fun j _ ↦ (eY j).1)
-    (fun j hj ↦ Finset.mem_filter.mpr ⟨(eY j).2, (Finset.mem_filter.mp hj).2⟩)
+  exact Finset.card_bij (fun j _ ↦ (eY j).val)
+    (fun j hj ↦ Finset.mem_filter.mpr ⟨(eY j).property, (Finset.mem_filter.mp hj).2⟩)
     (fun _ _ _ _ h ↦ eY.injective (Subtype.ext h))
     (fun y hy ↦ by
       obtain ⟨hyY, hadj⟩ := Finset.mem_filter.mp hy
@@ -553,18 +566,18 @@ theorem IsBipartiteWith.sum_biadjacencyMatrix_col {V : Type*} [Fintype V] {G : S
     [DecidableRel G.Adj] {X Y : Finset V} {n : ℕ}
     (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V))
     (eX : Fin n ≃ (X : Set V)) (eY : Fin n ≃ (Y : Set V)) (j : Fin n) :
-    ∑ i : Fin n, G.biadjacencyMatrix ℝ eX eY i j = (G.degree (eY j).1 : ℝ) := by
-  rw [← G.card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset' hbip (eY j).2]
+    ∑ i : Fin n, G.biadjacencyMatrix ℝ eX eY i j = (G.degree (eY j).val : ℝ) := by
+  rw [← G.card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset' hbip (eY j).property]
   have hsum : ∑ i : Fin n, G.biadjacencyMatrix ℝ eX eY i j =
-      ((Finset.univ.filter fun i : Fin n ↦ G.Adj (eX i).1 (eY j).1).card : ℝ) := by
+      ((Finset.univ.filter fun i : Fin n ↦ G.Adj (eX i).val (eY j).val).card : ℝ) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [biadjacencyMatrix_apply_eq_ite]
     split_ifs <;> simp
   rw [hsum]
   congr 1
-  exact Finset.card_bij (fun i _ ↦ (eX i).1)
-    (fun i hi ↦ Finset.mem_filter.mpr ⟨(eX i).2, (Finset.mem_filter.mp hi).2⟩)
+  exact Finset.card_bij (fun i _ ↦ (eX i).val)
+    (fun i hi ↦ Finset.mem_filter.mpr ⟨(eX i).property, (Finset.mem_filter.mp hi).2⟩)
     (fun _ _ _ _ h ↦ eX.injective (Subtype.ext h))
     (fun x hx ↦ by
       obtain ⟨hxX, hadj⟩ := Finset.mem_filter.mp hx
@@ -584,10 +597,10 @@ theorem IsBipartiteWith.inv_smul_biadjacencyMatrix_mem_doublyStochastic {V : Typ
   refine ⟨fun i j ↦ mul_nonneg (inv_nonneg.mpr hrpos.le) (biadjacencyMatrix_nonneg G eX eY i j),
     fun i ↦ ?_, fun j ↦ ?_⟩
   · simp only [Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-      hbip.sum_biadjacencyMatrix_row eX eY i, hreg (eX i).1]
+      hbip.sum_biadjacencyMatrix_row eX eY i, hreg (eX i).val]
     exact inv_mul_cancel₀ hrpos.ne'
   · simp only [Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-      hbip.sum_biadjacencyMatrix_col eX eY j, hreg (eY j).1]
+      hbip.sum_biadjacencyMatrix_col eX eY j, hreg (eY j).val]
     exact inv_mul_cancel₀ hrpos.ne'
 
 end Bridges
@@ -685,16 +698,16 @@ private lemma exists_iso_sum_of_isBipartiteWith {V : Type*} [Fintype V] [Decidab
   let eX : Fin n ≃ X := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hX])).symm
   let eY : Fin n ≃ Y := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hY])).symm
   let e : Fin n ⊕ Fin n ≃ V :=
-    { toFun := Sum.elim (fun i ↦ (eX i).1) (fun j ↦ (eY j).1)
+    { toFun := Sum.elim (fun i ↦ (eX i).val) (fun j ↦ (eY j).val)
       invFun := fun v ↦
         if hv : v ∈ X then Sum.inl (eX.symm ⟨v, hv⟩)
         else Sum.inr (eY.symm
           ⟨v, (Finset.mem_union.mp (hcover.symm ▸ Finset.mem_univ v)).resolve_left hv⟩)
       left_inv := fun u ↦ by
         cases u with
-        | inl i => simp [(eX i).2]
+        | inl i => simp [(eX i).property]
         | inr j =>
-          have hnot : (eY j).1 ∉ X := Finset.disjoint_right.mp hdisj (eY j).2
+          have hnot : (eY j).val ∉ X := Finset.disjoint_right.mp hdisj (eY j).property
           simp [hnot]
       right_inv := fun v ↦ by
         by_cases hv : v ∈ X <;> simp [hv] }
@@ -707,15 +720,17 @@ private lemma exists_iso_sum_of_isBipartiteWith {V : Type*} [Fintype V] [Decidab
       | inl i =>
         cases v with
         | inl j =>
-          exact False.elim (Finset.disjoint_left.mp hdisj (eX j).2
-            (hbip.mem_of_mem_adj (eX i).2 (show G.Adj (eX i).1 (eX j).1 from hadj)))
+          exact False.elim (Finset.disjoint_left.mp hdisj (eX j).property
+            (hbip.mem_of_mem_adj (eX i).property
+              (show G.Adj (eX i).val (eX j).val from hadj)))
         | inr j => exact Or.inl ⟨Set.mem_range_self _, Set.mem_range_self _⟩
       | inr i =>
         cases v with
         | inl j => exact Or.inr ⟨Set.mem_range_self _, Set.mem_range_self _⟩
         | inr j =>
-          exact False.elim (Finset.disjoint_right.mp hdisj (eY j).2
-            (hbip.mem_of_mem_adj' (eY i).2 (show G.Adj (eY j).1 (eY i).1 from hadj.symm)))
+          exact False.elim (Finset.disjoint_right.mp hdisj (eY j).property
+            (hbip.mem_of_mem_adj' (eY i).property
+              (show G.Adj (eY j).val (eY i).val from hadj.symm)))
   have hregH : H.IsRegularOfDegree r := fun u ↦ by
     rw [← H.card_neighborSet_eq_degree, ← hreg (e u), ← G.card_neighborSet_eq_degree]
     let neqv : H.neighborSet u ≃ G.neighborSet (e u) :=
@@ -879,7 +894,7 @@ theorem maxBipartitePerfectMatchings_le_bregmanWeight_pow (n r : ℕ) :
     exact (isBipartiteWith_sum_map hbip).perfectMatchingCount_le_bregmanWeight_pow
       (sum_map_inl_union_inr n) (by simp) hreg
   · rw [maxBipartitePerfectMatchings_def, Set.not_nonempty_iff_eq_empty.mp hne,
-      csSup_empty, Nat.bot_eq_zero, Nat.cast_zero]
+      sSup_empty, Nat.bot_eq_zero, Nat.cast_zero]
     exact pow_nonneg (Real.bregmanWeight_nonneg r) n
 
 /-- Brégman–Minc upper bound on `maxBipartitePerfectMatchings n r` for `0 < r ≤ n`. -/
@@ -958,22 +973,24 @@ theorem IsBipartiteWith.perfectMatchingCount_eq_one_of_isRegularOfDegree_one
     G.perfectMatchingCount = 1 := by
   classical
   rw [hbip.perfectMatchingCount_eq_card_bipartiteEquiv hcover, Fintype.card_eq_one_iff]
-  have hx_uniq : ∀ x : X, ∃! y : Y, G.Adj x.1 y.1 := fun x ↦ by
-    have hcard : #(G.neighborFinset x.1) = 1 := by rw [G.card_neighborFinset_eq_degree, hreg x.1]
+  have hx_uniq : ∀ x : X, ∃! y : Y, G.Adj x.val y.val := fun x ↦ by
+    have hcard : #(G.neighborFinset x.val) = 1 := by
+      rw [G.card_neighborFinset_eq_degree, hreg x.val]
     obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hcard
-    have hw_mem : w ∈ G.neighborFinset x.1 := hw ▸ Finset.mem_singleton_self w
-    have hadj : G.Adj x.1 w := (G.mem_neighborFinset x.1 w).mp hw_mem
-    have hwY : w ∈ Y := hbip.mem_of_mem_adj x.2 hadj
+    have hw_mem : w ∈ G.neighborFinset x.val := hw ▸ Finset.mem_singleton_self w
+    have hadj : G.Adj x.val w := (G.mem_neighborFinset x.val w).mp hw_mem
+    have hwY : w ∈ Y := hbip.mem_of_mem_adj x.property hadj
     refine ⟨⟨w, hwY⟩, hadj, fun y hy ↦ Subtype.ext ?_⟩
-    exact Finset.mem_singleton.mp (hw ▸ (G.mem_neighborFinset x.1 y.1).mpr hy)
-  have hy_uniq : ∀ y : Y, ∃! x : X, G.Adj x.1 y.1 := fun y ↦ by
-    have hcard : #(G.neighborFinset y.1) = 1 := by rw [G.card_neighborFinset_eq_degree, hreg y.1]
+    exact Finset.mem_singleton.mp (hw ▸ (G.mem_neighborFinset x.val y.val).mpr hy)
+  have hy_uniq : ∀ y : Y, ∃! x : X, G.Adj x.val y.val := fun y ↦ by
+    have hcard : #(G.neighborFinset y.val) = 1 := by
+      rw [G.card_neighborFinset_eq_degree, hreg y.val]
     obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hcard
-    have hw_mem : w ∈ G.neighborFinset y.1 := hw ▸ Finset.mem_singleton_self w
-    have hadj : G.Adj w y.1 := ((G.mem_neighborFinset y.1 w).mp hw_mem).symm
-    have hwX : w ∈ X := hbip.mem_of_mem_adj' y.2 hadj
+    have hw_mem : w ∈ G.neighborFinset y.val := hw ▸ Finset.mem_singleton_self w
+    have hadj : G.Adj w y.val := ((G.mem_neighborFinset y.val w).mp hw_mem).symm
+    have hwX : w ∈ X := hbip.mem_of_mem_adj' y.property hadj
     refine ⟨⟨w, hwX⟩, hadj, fun x hx ↦ Subtype.ext ?_⟩
-    exact Finset.mem_singleton.mp (hw ▸ (G.mem_neighborFinset y.1 x.1).mpr hx.symm)
+    exact Finset.mem_singleton.mp (hw ▸ (G.mem_neighborFinset y.val x.val).mpr hx.symm)
   let fwd : X → Y := fun x ↦ (hx_uniq x).choose
   let bwd : Y → X := fun y ↦ (hy_uniq y).choose
   let f₀ : X ≃ Y :=
@@ -1018,14 +1035,15 @@ theorem IsBipartiteWith.perfectMatchingCount_eq_factorial_of_isRegularOfDegree_s
     (hreg : G.IsRegularOfDegree n) :
     G.perfectMatchingCount = n.factorial := by
   classical
-  have hadj_all : ∀ (x : X) (y : Y), G.Adj x.1 y.1 := fun x y ↦ by
-    have hsub : G.neighborFinset x.1 ⊆ Y := isBipartiteWith_neighborFinset_subset hbip x.2
-    have hcard : #(G.neighborFinset x.1) = #Y := by
-      rw [G.card_neighborFinset_eq_degree, hreg x.1, hY]
-    have heq : G.neighborFinset x.1 = Y := Finset.eq_of_subset_of_card_le hsub hcard.symm.le
-    exact (G.mem_neighborFinset x.1 y.1).mp (heq ▸ y.2)
+  have hadj_all : ∀ (x : X) (y : Y), G.Adj x.val y.val := fun x y ↦ by
+    have hsub : G.neighborFinset x.val ⊆ Y :=
+      isBipartiteWith_neighborFinset_subset hbip x.property
+    have hcard : #(G.neighborFinset x.val) = #Y := by
+      rw [G.card_neighborFinset_eq_degree, hreg x.val, hY]
+    have heq : G.neighborFinset x.val = Y := Finset.eq_of_subset_of_card_le hsub hcard.symm.le
+    exact (G.mem_neighborFinset x.val y.val).mp (heq ▸ y.property)
   rw [hbip.perfectMatchingCount_eq_card_bipartiteEquiv hcover]
-  have heqv : {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} ≃ (X ≃ Y) :=
+  have heqv : {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} ≃ (X ≃ Y) :=
     ⟨Subtype.val, fun f ↦ ⟨f, fun x ↦ hadj_all x (f x)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let eX : X ≃ Fin n := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hX])
   let eY : Y ≃ Fin n := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hY])
@@ -1069,26 +1087,26 @@ theorem perfectMatchingCount_completeBipartiteGraph_eq_factorial_rpow
     Real.rpow_one]
 
 private def finShiftEquiv {n : ℕ} (hn : 0 < n) : Fin n ≃ Fin n where
-  toFun i := ⟨(i.1 + 1) % n, Nat.mod_lt _ hn⟩
-  invFun i := ⟨(i.1 + n - 1) % n, Nat.mod_lt _ hn⟩
+  toFun i := ⟨(i.val + 1) % n, Nat.mod_lt _ hn⟩
+  invFun i := ⟨(i.val + n - 1) % n, Nat.mod_lt _ hn⟩
   left_inv i := Fin.ext <| by
     dsimp only
-    have hi := i.2
-    by_cases h : i.1 + 1 < n
-    · rw [Nat.mod_eq_of_lt h, show i.1 + 1 + n - 1 = i.1 + n by omega,
+    have hi := i.isLt
+    by_cases h : i.val + 1 < n
+    · rw [Nat.mod_eq_of_lt h, show i.val + 1 + n - 1 = i.val + n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-    · have hin : i.1 = n - 1 := by omega
+    · have hin : i.val = n - 1 := by omega
       rw [hin, show n - 1 + 1 = n by omega, Nat.mod_self,
         show 0 + n - 1 = n - 1 by omega, Nat.mod_eq_of_lt (by omega)]
   right_inv i := Fin.ext <| by
     dsimp only
-    have hi := i.2
-    by_cases h : i.1 = 0
+    have hi := i.isLt
+    by_cases h : i.val = 0
     · rw [h, show 0 + n - 1 = n - 1 by omega, Nat.mod_eq_of_lt (show n - 1 < n by omega),
         show n - 1 + 1 = n by omega, Nat.mod_self]
-    · rw [show i.1 + n - 1 = (i.1 - 1) + n by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (show i.1 - 1 < n by omega),
-        show i.1 - 1 + 1 = i.1 by omega, Nat.mod_eq_of_lt hi]
+    · rw [show i.val + n - 1 = (i.val - 1) + n by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (show i.val - 1 < n by omega),
+        show i.val - 1 + 1 = i.val by omega, Nat.mod_eq_of_lt hi]
 
 private lemma circulantBipartiteGraph_two_perm_cases {n : ℕ} (hn : 2 ≤ n)
     (f : Fin n ≃ Fin n)
@@ -1100,26 +1118,26 @@ private lemma circulantBipartiteGraph_two_perm_cases {n : ℕ} (hn : 2 ≤ n)
     simp only [Fin.val_one', Fin.val_zero] at hv
     rw [Nat.mod_eq_of_lt hn] at hv; omega
   have hstep : ∀ i : Fin n, f i = i ∨ f i = i + 1 := fun i ↦ by
-    have hlt : ((f i).1 + n - i.1) % n < 2 := hf i
-    have h01 : ((f i).1 + n - i.1) % n = 0 ∨ ((f i).1 + n - i.1) % n = 1 := by omega
+    have hlt : ((f i).val + n - i.val) % n < 2 := hf i
+    have h01 : ((f i).val + n - i.val) % n = 0 ∨ ((f i).val + n - i.val) % n = 1 := by omega
     rcases h01 with h0 | h1
     · left; ext
-      by_cases hij : i.1 ≤ (f i).1
-      · rw [show (f i).1 + n - i.1 = ((f i).1 - i.1) + n by omega, Nat.add_mod_right,
+      by_cases hij : i.val ≤ (f i).val
+      · rw [show (f i).val + n - i.val = ((f i).val - i.val) + n by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)] at h0
         omega
       · rw [Nat.mod_eq_of_lt (by omega)] at h0; omega
     · right; ext
-      by_cases hij : i.1 ≤ (f i).1
-      · rw [show (f i).1 + n - i.1 = ((f i).1 - i.1) + n by omega, Nat.add_mod_right,
+      by_cases hij : i.val ≤ (f i).val
+      · rw [show (f i).val + n - i.val = ((f i).val - i.val) + n by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)] at h1
         rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt hn]
-        have heq : (f i).1 = i.1 + 1 := by omega
+        have heq : (f i).val = i.val + 1 := by omega
         rw [heq, Nat.mod_eq_of_lt (by omega)]
       · rw [Nat.mod_eq_of_lt (by omega)] at h1
         rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt hn]
-        have hi : i.1 = n - 1 := by omega
-        have hfi : (f i).1 = 0 := by omega
+        have hi : i.val = n - 1 := by omega
+        have hfi : (f i).val = 0 := by omega
         rw [hi, hfi, show n - 1 + 1 = n by omega, Nat.mod_self]
   have hnext0 : ∀ i : Fin n, f i = i → f (i + 1) = i + 1 := fun i hi ↦ by
     rcases hstep (i + 1) with h | h
@@ -1195,14 +1213,14 @@ theorem perfectMatchingCount_circulantBipartiteGraph_two {n : ℕ} (hn : 2 ≤ n
      fun ⟨v, hv⟩ ↦ match v, hv with
        | .inr _, _ => rfl
        | .inl _, h => False.elim (by simp [Y] at h)⟩
-  let eqv : {f : X ≃ Y // ∀ x : X, (circulantBipartiteGraph n 2).Adj x.1 (f x).1} ≃
+  let eqv : {f : X ≃ Y // ∀ x : X, (circulantBipartiteGraph n 2).Adj x.val (f x).val} ≃
       {g : Fin n ≃ Fin n //
         ∀ i : Fin n, (circulantBipartiteGraph n 2).Adj (.inl i) (.inr (g i))} :=
     { toFun := fun ⟨f, hf⟩ ↦ ⟨(eX.trans f).trans eY.symm, fun i ↦ by
         have hfi := hf (eX i)
-        have heY : (f (eX i)).1 = .inr (eY.symm (f (eX i))) :=
+        have heY : (f (eX i)).val = .inr (eY.symm (f (eX i))) :=
           (congrArg Subtype.val (eY.apply_symm_apply (f (eX i)))).symm
-        change (circulantBipartiteGraph n 2).Adj (eX i).1 (.inr (eY.symm (f (eX i))))
+        change (circulantBipartiteGraph n 2).Adj (eX i).val (.inr (eY.symm (f (eX i))))
         rwa [← heY]⟩
       invFun := fun ⟨g, hg⟩ ↦ ⟨(eX.symm.trans g).trans eY, fun ⟨u, hu⟩ ↦ by
         rcases Finset.mem_map.mp hu with ⟨i, _, rfl⟩
@@ -1217,17 +1235,17 @@ theorem perfectMatchingCount_circulantBipartiteGraph_two {n : ℕ} (hn : 2 ≤ n
       ∀ i : Fin n, (circulantBipartiteGraph n 2).Adj (.inl i) (.inr (g i))} :=
     ⟨finShiftEquiv (by omega : 0 < n), fun i ↦ by
       simp only [circulantBipartiteGraph_adj_inl_inr, finShiftEquiv, Equiv.coe_fn_mk]
-      have := i.2
-      by_cases h : i.1 + 1 < n
-      · rw [Nat.mod_eq_of_lt h, show i.1 + 1 + n - i.1 = 1 + n by omega,
+      have := i.isLt
+      by_cases h : i.val + 1 < n
+      · rw [Nat.mod_eq_of_lt h, show i.val + 1 + n - i.val = 1 + n by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt hn]; omega
-      · have hi : i.1 = n - 1 := by omega
+      · have hi : i.val = n - 1 := by omega
         rw [hi, show n - 1 + 1 = n by omega, Nat.mod_self,
           show 0 + n - (n - 1) = 1 by omega, Nat.mod_eq_of_lt hn]; omega⟩
   have hne : g₀ ≠ g₁ := fun h ↦ by
-    have hv := congrArg (fun x ↦ (x.1 0).1) h
+    have hv := congrArg (fun x ↦ (x.val 0).val) h
     simp only [g₀, g₁, Equiv.refl_apply, finShiftEquiv, Equiv.coe_fn_mk] at hv
-    have h0 : (0 : Fin n).1 = 0 := rfl
+    have h0 : (0 : Fin n).val = 0 := rfl
     rw [h0, zero_add, Nat.mod_eq_of_lt hn] at hv; omega
   have huniv : Finset.univ = ({g₀, g₁} : Finset _) :=
     (Finset.eq_univ_iff_forall.mpr fun ⟨g, hg⟩ ↦ by

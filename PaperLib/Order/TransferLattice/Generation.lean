@@ -36,6 +36,12 @@ generating number `Order.TransferOrder.minGenNumber`, and exact witness computat
   `Order.TransferOrder.minGenNumber_finThreeZeroOne`,
   `Order.TransferOrder.minGenNumber_top_finThree`: explicit minimal generating number
   computations on `Fin 3`.
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,12 @@ irreducibility of the censored generator $U_0$ on level $0$.
   `ProbabilityTheory.rgG_mulVec_one`,
   `ProbabilityTheory.isMarkovGenerator_rgU_zero`,
   `ProbabilityTheory.isBlockIrreducible_rgU_zero`.
+
+## References
+
+* Yan-Xia Chang, Quan-Lin Li, Qing Wang, Xing-Shuo Song, *Dynamic Practical Byzantine Fault
+  Tolerance and Its Blockchain System: A Large-Scale Markov Modeling*, arXiv:2210.14003 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -80,6 +80,11 @@ Supported under standard Lean axioms.
   `VariationalAnalysis.innerSecondOrderSubdiff_c11NegHalfAbsSq_zero`,
   `VariationalAnalysis.c11NegHalfAbsSq_secondOrderTaylor_witness`,
   `VariationalAnalysis.exists_nontrivial_c1_not_locallyLipschitz_gradient`.
+
+## References
+
+* Nguyen Van Tuyen, *On second-order Karush--Kuhn--Tucker optimality conditions for $C^{1,1}$
+  vector optimization problems*, arXiv:2503.00927 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ Intersection Conjecture.
   `Matroid.hasIntersectionProperty_of_finite`, `Matroid.MatroidIntersectionConjectureFor`,
   `Matroid.MatroidIntersectionConjecture`, `Matroid.FinitaryMatroidIntersectionConjectureFor`,
   `Matroid.FinitaryMatroidIntersectionConjecture`.
+
+## References
+
+* Attila Joó, *Intersection of a partitional and a general infinite matroid*, arXiv:2009.07205
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -499,9 +504,9 @@ theorem disjointSigma_isSeparator_single (M : ι → Matroid α)
 theorem disjointSigma_restrict_biUnion (M : ι → Matroid α)
     (hdisj : Pairwise (Disjoint on fun i ↦ (M i).E)) (S : Set ι) :
     (Matroid.disjointSigma M hdisj) ↾ (⋃ i ∈ S, (M i).E) =
-      Matroid.disjointSigma (fun i : S ↦ M i.1)
+      Matroid.disjointSigma (fun i : S ↦ M i.val)
         (hdisj.comp_of_injective Subtype.val_injective) := by
-  have hGE : (⋃ i : S, (M i.1).E) = ⋃ i ∈ S, (M i).E :=
+  have hGE : (⋃ i : S, (M i.val).E) = ⋃ i ∈ S, (M i).E :=
     (biUnion_eq_iUnion S fun i _ ↦ (M i).E).symm
   refine ext_indep (by simp [hGE]) fun I hIW ↦ ?_
   have hIW' : I ⊆ ⋃ i ∈ S, (M i).E := hIW
@@ -521,7 +526,7 @@ theorem disjointSigma_restrict_biUnion (M : ι → Matroid α)
 theorem disjointSigma_delete_biUnion (M : ι → Matroid α)
     (hdisj : Pairwise (Disjoint on fun i ↦ (M i).E)) (S : Set ι) :
     (Matroid.disjointSigma M hdisj) ＼ (⋃ i ∈ S, (M i).E) =
-      Matroid.disjointSigma (fun i : (Sᶜ : Set ι) ↦ M i.1)
+      Matroid.disjointSigma (fun i : (Sᶜ : Set ι) ↦ M i.val)
         (hdisj.comp_of_injective Subtype.val_injective) := by
   have hsdiff : (⋃ i, (M i).E) \ (⋃ i ∈ S, (M i).E) = ⋃ i ∈ (Sᶜ : Set ι), (M i).E := by
     ext x; simp only [mem_sdiff, mem_iUnion, mem_compl_iff]
@@ -536,7 +541,7 @@ theorem disjointSigma_delete_biUnion (M : ι → Matroid α)
 theorem disjointSigma_contract_biUnion (M : ι → Matroid α)
     (hdisj : Pairwise (Disjoint on fun i ↦ (M i).E)) (S : Set ι) :
     (Matroid.disjointSigma M hdisj) ／ (⋃ i ∈ S, (M i).E) =
-      Matroid.disjointSigma (fun i : (Sᶜ : Set ι) ↦ M i.1)
+      Matroid.disjointSigma (fun i : (Sᶜ : Set ι) ↦ M i.val)
         (hdisj.comp_of_injective Subtype.val_injective) := by
   rw [← (disjointSigma_isSeparator_biUnion M hdisj S).delete_eq_contract,
     disjointSigma_delete_biUnion]
@@ -581,8 +586,8 @@ theorem IsPartitional.of_disjointSigma {α : Type u} {ι : Type v} (U : ι → M
     (Matroid.disjointSigma U hdisj).IsPartitional := by
   classical
   let κ : Type u := {S : Set α // ∃ i : ι, S.Nonempty ∧ (U i).E = S}
-  let idx : κ → ι := fun s ↦ s.2.choose
-  have hidx_E (s : κ) : (U (idx s)).E = s.1 := s.2.choose_spec.2
+  let idx : κ → ι := fun s ↦ s.property.choose
+  have hidx_E (s : κ) : (U (idx s)).E = s.val := s.property.choose_spec.2
   have heq_idx {i j : ι} (hne : (U i).E.Nonempty) (hE : (U i).E = (U j).E) : i = j := by
     by_contra hij; obtain ⟨x, hx⟩ := hne
     exact disjoint_left.mp (hdisj hij) hx (show x ∈ (U j).E from hE ▸ hx)

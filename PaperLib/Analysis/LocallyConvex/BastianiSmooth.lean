@@ -64,6 +64,11 @@ open subsets of real locally convex Hausdorff spaces.
 - `LocallyConvex.contDiffBastianiSmoothOn_prodMul_add_sq_witness`,
   `LocallyConvex.abs_contDiffBastianiOn_zero_not_one`: positive $C^\infty$ and negative
   $C^0 \setminus C^1$ sharpness witnesses.
+
+## References
+
+* Yuanya Li, *Diffeomorphism Invariance of the Favre-Filtered Compressible Navier--Stokes System
+  under Spacetime Dilation*, arXiv:2609.11566 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,27 +316,27 @@ private lemma exists_strongDual_apply_eq_seminorm {G : Type*} [AddCommGroup G] [
   · refine ⟨0, by simp [hy], fun z ↦ by simp [apply_nonneg]⟩
   · let S : Submodule ℝ G := Submodule.span ℝ {y}
     let fS : S →ₗ[ℝ] ℝ :=
-      { toFun := fun z ↦ Classical.choose (Submodule.mem_span_singleton.mp z.2) * q y
+      { toFun := fun z ↦ Classical.choose (Submodule.mem_span_singleton.mp z.property) * q y
         map_add' := fun x z ↦ by
-          have hx := Classical.choose_spec (Submodule.mem_span_singleton.mp x.2)
-          have hz := Classical.choose_spec (Submodule.mem_span_singleton.mp z.2)
-          have hxz := Classical.choose_spec (Submodule.mem_span_singleton.mp (x + z).2)
-          have hsm : Classical.choose (Submodule.mem_span_singleton.mp (x + z).2) • y =
-              (Classical.choose (Submodule.mem_span_singleton.mp x.2) +
-                Classical.choose (Submodule.mem_span_singleton.mp z.2)) • y := by
+          have hx := Classical.choose_spec (Submodule.mem_span_singleton.mp x.property)
+          have hz := Classical.choose_spec (Submodule.mem_span_singleton.mp z.property)
+          have hxz := Classical.choose_spec (Submodule.mem_span_singleton.mp (x + z).property)
+          have hsm : Classical.choose (Submodule.mem_span_singleton.mp (x + z).property) • y =
+              (Classical.choose (Submodule.mem_span_singleton.mp x.property) +
+                Classical.choose (Submodule.mem_span_singleton.mp z.property)) • y := by
             rw [hxz, add_smul, hx, hz]; rfl
           rw [smul_left_injective ℝ hy hsm, add_mul]
         map_smul' := fun r x ↦ by
-          have hx := Classical.choose_spec (Submodule.mem_span_singleton.mp x.2)
-          have hrx := Classical.choose_spec (Submodule.mem_span_singleton.mp (r • x).2)
-          have hsm : Classical.choose (Submodule.mem_span_singleton.mp (r • x).2) • y =
-              (r * Classical.choose (Submodule.mem_span_singleton.mp x.2)) • y := by
+          have hx := Classical.choose_spec (Submodule.mem_span_singleton.mp x.property)
+          have hrx := Classical.choose_spec (Submodule.mem_span_singleton.mp (r • x).property)
+          have hsm : Classical.choose (Submodule.mem_span_singleton.mp (r • x).property) • y =
+              (r * Classical.choose (Submodule.mem_span_singleton.mp x.property)) • y := by
             rw [hrx, mul_smul, hx]; rfl
           simp only [RingHom.id_apply, smul_eq_mul]
           rw [smul_left_injective ℝ hy hsm, mul_assoc] }
     have hfS_le : ∀ z : S, fS z ≤ q z := fun z ↦ by
-      have hz := Classical.choose_spec (Submodule.mem_span_singleton.mp z.2)
-      set cz := Classical.choose (Submodule.mem_span_singleton.mp z.2)
+      have hz := Classical.choose_spec (Submodule.mem_span_singleton.mp z.property)
+      set cz := Classical.choose (Submodule.mem_span_singleton.mp z.property)
       change cz * q y ≤ q z
       rw [← hz, map_smul_eq_mul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_right (le_abs_self cz) (apply_nonneg q y)

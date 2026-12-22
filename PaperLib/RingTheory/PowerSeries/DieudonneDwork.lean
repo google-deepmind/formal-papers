@@ -6,7 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
@@ -59,6 +61,12 @@ This module develops:
 * `PowerSeries.dieudonne_dwork_tfae`, `PowerSeries.forall_coeff_subst_exp_mem_locSubring_iff`,
   `PowerSeries.expDivisorLog`, `PowerSeries.forall_coeff_exp_sum_mem_locSubring_iff`: the
   Dieudonné–Dwork lemma and Gauss-congruence characterization of $p$-integral exponentials.
+
+## References
+
+* Alin Bostan, *An arithmetic characterization of some algebraic functions and a new proof of an
+  algebraicity prediction by Golyshev*, arXiv:2408.13951 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -271,7 +279,7 @@ theorem locIdeal_def (p m : ℕ) :
 theorem mem_locIdeal_iff {p m : ℕ} {x : locSubring p} :
     x ∈ locIdeal p m ↔ MemLocMultiple p m (x : ℚ) := by
   rw [locIdeal_def, Ideal.mem_span_singleton, memLocMultiple_def]
-  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, z.2, by exact_mod_cast hz⟩, fun ⟨z, hz, hx⟩ ↦ ⟨⟨z, hz⟩, ?_⟩⟩
+  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, z.property, by exact_mod_cast hz⟩, fun ⟨z, hz, hx⟩ ↦ ⟨⟨z, hz⟩, ?_⟩⟩
   ext
   exact hx
 
@@ -498,34 +506,8 @@ namespace PowerSeries
 
 section ExpIdentities
 
-variable {A : Type*} [CommRing A] [Algebra ℚ A]
-
-/-- Addition law for formal exponential substitution on series without constant term:
-$\exp(g_1 + g_2) = \exp(g_1) \cdot \exp(g_2)$. -/
-theorem subst_exp_add {g₁ g₂ : A⟦X⟧} (hg₁ : constantCoeff g₁ = 0)
-    (hg₂ : constantCoeff g₂ = 0) :
-    (exp A).subst (g₁ + g₂) = (exp A).subst g₁ * (exp A).subst g₂ := by
-  have h12 : constantCoeff (g₁ + g₂) = 0 := by rw [map_add, hg₁, hg₂, add_zero]
-  have hc1 : constantCoeff ((exp A).subst g₁) = 1 := constantCoeff_subst_exp hg₁
-  have hc2 : constantCoeff ((exp A).subst g₂) = 1 := constantCoeff_subst_exp hg₂
-  have hc12 : constantCoeff ((exp A).subst g₁ * (exp A).subst g₂) = 1 := by
-    rw [map_mul, hc1, hc2, mul_one]
-  rw [← logOf_inj (constantCoeff_subst_exp h12) hc12, logOf_subst_exp h12,
-    logOf_mul hc1 hc2, logOf_subst_exp hg₁, logOf_subst_exp hg₂]
-
-/-- Natural-scalar power law for formal exponential substitution:
-$\exp(n \cdot g) = (\exp g)^n$ when $g(0) = 0$. -/
-theorem subst_exp_nsmul {g : A⟦X⟧} (hg : constantCoeff g = 0) (n : ℕ) :
-    (exp A).subst (n • g) = ((exp A).subst g) ^ n := by
-  induction n with
-  | zero =>
-    rw [zero_smul, pow_zero, subst_zero_eq_C_constantCoeff, constantCoeff_exp]
-    simp
-  | succ n ih =>
-    have hng : constantCoeff (n • g) = 0 := by simp [hg]
-    rw [succ_nsmul, subst_exp_add hng hg, ih, pow_succ]
-
-private lemma expand_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) {m : ℕ} (hm : m ≠ 0) :
+private lemma expand_subst_exp {A : Type*} [CommRing A] [Algebra ℚ A] {g : A⟦X⟧}
+    (hg : constantCoeff g = 0) {m : ℕ} (hm : m ≠ 0) :
     expand m hm ((exp A).subst g) = (exp A).subst (expand m hm g) := by
   rw [expand_apply, expand_apply, subst_comp_subst_apply (.of_constantCoeff_zero' hg) (.X_pow hm)]
 
@@ -570,113 +552,119 @@ private lemma coeff_pow_p_sub_expand_memLocMultiple {p : ℕ} (hp : p.Prime) {F 
     ext m
     simp [G]
   let red : Rat.locSubring p →+* ZMod p :=
-    { toFun x := (x.1.num : ZMod p) * ((x.1.den : ZMod p))⁻¹
+    { toFun x := (x.val.num : ZMod p) * ((x.val.den : ZMod p))⁻¹
       map_one' := by simp
       map_zero' := by simp
       map_add' x y := by
-        have hx_ne : (x.1.den : ZMod p) ≠ 0 := by
+        have hx_ne : (x.val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.2
-        have hy_ne : (y.1.den : ZMod p) ≠ 0 := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.property
+        have hy_ne : (y.val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp y.2
-        have hxy_ne : ((x + y).1.den : ZMod p) ≠ 0 := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp y.property
+        have hxy_ne : ((x + y).val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp (x + y).2
-        have hsum_q : ((x + y).1.num : ℚ) * (x.1.den : ℚ) * (y.1.den : ℚ) =
-            ((x.1.num * y.1.den + y.1.num * x.1.den) : ℚ) * ((x + y).1.den : ℚ) := by
-          have hx0 : (x.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.1.pos.ne'
-          have hy0 : (y.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.1.pos.ne'
-          have hxy0 : ((x + y).1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x + y).1.pos.ne'
-          have eq1 : (x + y).1 * ((x + y).1.den : ℚ) = ((x + y).1.num : ℚ) := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp (x + y).property
+        have hsum_q : ((x + y).val.num : ℚ) * (x.val.den : ℚ) * (y.val.den : ℚ) =
+            ((x.val.num * y.val.den + y.val.num * x.val.den) : ℚ) * ((x + y).val.den : ℚ) := by
+          have hx0 : (x.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.val.pos.ne'
+          have hy0 : (y.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.val.pos.ne'
+          have hxy0 : ((x + y).val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x + y).val.pos.ne'
+          have eq1 : (x + y).val * ((x + y).val.den : ℚ) = ((x + y).val.num : ℚ) := by
             calc
-              (x + y).1 * ((x + y).1.den : ℚ) =
-                  (((x + y).1.num : ℚ) / ((x + y).1.den : ℚ)) * ((x + y).1.den : ℚ) := by
-                rw [(x + y).1.num_div_den]
-              _ = ((x + y).1.num : ℚ) := div_mul_cancel₀ _ hxy0
-          have eq2 : x.1 * (x.1.den : ℚ) = (x.1.num : ℚ) := by
+              (x + y).val * ((x + y).val.den : ℚ) =
+                  (((x + y).val.num : ℚ) / ((x + y).val.den : ℚ)) * ((x + y).val.den : ℚ) := by
+                rw [(x + y).val.num_div_den]
+              _ = ((x + y).val.num : ℚ) := div_mul_cancel₀ _ hxy0
+          have eq2 : x.val * (x.val.den : ℚ) = (x.val.num : ℚ) := by
             calc
-              x.1 * (x.1.den : ℚ) = ((x.1.num : ℚ) / (x.1.den : ℚ)) * (x.1.den : ℚ) := by
-                rw [x.1.num_div_den]
-              _ = (x.1.num : ℚ) := div_mul_cancel₀ _ hx0
-          have eq3 : y.1 * (y.1.den : ℚ) = (y.1.num : ℚ) := by
+              x.val * (x.val.den : ℚ) = ((x.val.num : ℚ) / (x.val.den : ℚ)) * (x.val.den : ℚ) := by
+                rw [x.val.num_div_den]
+              _ = (x.val.num : ℚ) := div_mul_cancel₀ _ hx0
+          have eq3 : y.val * (y.val.den : ℚ) = (y.val.num : ℚ) := by
             calc
-              y.1 * (y.1.den : ℚ) = ((y.1.num : ℚ) / (y.1.den : ℚ)) * (y.1.den : ℚ) := by
-                rw [y.1.num_div_den]
-              _ = (y.1.num : ℚ) := div_mul_cancel₀ _ hy0
+              y.val * (y.val.den : ℚ) = ((y.val.num : ℚ) / (y.val.den : ℚ)) * (y.val.den : ℚ) := by
+                rw [y.val.num_div_den]
+              _ = (y.val.num : ℚ) := div_mul_cancel₀ _ hy0
           calc
-            ((x + y).1.num : ℚ) * (x.1.den : ℚ) * (y.1.den : ℚ)
-                = ((x.1 + y.1) * ((x + y).1.den : ℚ)) * (x.1.den : ℚ) * (y.1.den : ℚ) := by
+            ((x + y).val.num : ℚ) * (x.val.den : ℚ) * (y.val.den : ℚ)
+                = ((x.val + y.val) * ((x +
+                  y).val.den : ℚ)) * (x.val.den : ℚ) * (y.val.den : ℚ) := by
                   rw [← eq1]; rfl
-              _ = ((x.1 * (x.1.den : ℚ)) * (y.1.den : ℚ) +
-                    (y.1 * (y.1.den : ℚ)) * (x.1.den : ℚ)) * ((x + y).1.den : ℚ) := by ring
-              _ = ((x.1.num * y.1.den + y.1.num * x.1.den) : ℚ) * ((x + y).1.den : ℚ) := by
+              _ = ((x.val * (x.val.den : ℚ)) * (y.val.den : ℚ) +
+                    (y.val * (y.val.den : ℚ)) * (x.val.den : ℚ)) * ((x + y).val.den : ℚ) := by ring
+              _ = ((x.val.num * y.val.den + y.val.num * x.val.den) : ℚ) * ((x +
+                y).val.den : ℚ) := by
                   rw [eq2, eq3]
-        have hsum_z : (x + y).1.num * (x.1.den : ℤ) * (y.1.den : ℤ) =
-            (x.1.num * (y.1.den : ℤ) + y.1.num * (x.1.den : ℤ)) * ((x + y).1.den : ℤ) := by
+        have hsum_z : (x + y).val.num * (x.val.den : ℤ) * (y.val.den : ℤ) =
+            (x.val.num * (y.val.den : ℤ) + y.val.num * (x.val.den : ℤ)) * ((x +
+              y).val.den : ℤ) := by
           exact_mod_cast hsum_q
         have hsum_m := congrArg (Int.castRingHom (ZMod p)) hsum_z
         simp only [map_mul, map_add, eq_intCast, Int.cast_natCast] at hsum_m
         field_simp [hx_ne, hy_ne, hxy_ne]
         linear_combination hsum_m
       map_mul' x y := by
-        have hx_ne : (x.1.den : ZMod p) ≠ 0 := by
+        have hx_ne : (x.val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.2
-        have hy_ne : (y.1.den : ZMod p) ≠ 0 := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.property
+        have hy_ne : (y.val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp y.2
-        have hxy_ne : ((x * y).1.den : ZMod p) ≠ 0 := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp y.property
+        have hxy_ne : ((x * y).val.den : ZMod p) ≠ 0 := by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact (Rat.mem_locSubring_iff_not_dvd hp).mp (x * y).2
-        have hmul_q : ((x * y).1.num : ℚ) * (x.1.den : ℚ) * (y.1.den : ℚ) =
-            (x.1.num : ℚ) * (y.1.num : ℚ) * ((x * y).1.den : ℚ) := by
-          have hx0 : (x.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.1.pos.ne'
-          have hy0 : (y.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.1.pos.ne'
-          have hxy0 : ((x * y).1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x * y).1.pos.ne'
-          have eq1 : (x * y).1 * ((x * y).1.den : ℚ) = ((x * y).1.num : ℚ) := by
+          exact (Rat.mem_locSubring_iff_not_dvd hp).mp (x * y).property
+        have hmul_q : ((x * y).val.num : ℚ) * (x.val.den : ℚ) * (y.val.den : ℚ) =
+            (x.val.num : ℚ) * (y.val.num : ℚ) * ((x * y).val.den : ℚ) := by
+          have hx0 : (x.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.val.pos.ne'
+          have hy0 : (y.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.val.pos.ne'
+          have hxy0 : ((x * y).val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x * y).val.pos.ne'
+          have eq1 : (x * y).val * ((x * y).val.den : ℚ) = ((x * y).val.num : ℚ) := by
             calc
-              (x * y).1 * ((x * y).1.den : ℚ) =
-                  (((x * y).1.num : ℚ) / ((x * y).1.den : ℚ)) * ((x * y).1.den : ℚ) := by
-                rw [(x * y).1.num_div_den]
-              _ = ((x * y).1.num : ℚ) := div_mul_cancel₀ _ hxy0
-          have eq2 : x.1 * (x.1.den : ℚ) = (x.1.num : ℚ) := by
+              (x * y).val * ((x * y).val.den : ℚ) =
+                  (((x * y).val.num : ℚ) / ((x * y).val.den : ℚ)) * ((x * y).val.den : ℚ) := by
+                rw [(x * y).val.num_div_den]
+              _ = ((x * y).val.num : ℚ) := div_mul_cancel₀ _ hxy0
+          have eq2 : x.val * (x.val.den : ℚ) = (x.val.num : ℚ) := by
             calc
-              x.1 * (x.1.den : ℚ) = ((x.1.num : ℚ) / (x.1.den : ℚ)) * (x.1.den : ℚ) := by
-                rw [x.1.num_div_den]
-              _ = (x.1.num : ℚ) := div_mul_cancel₀ _ hx0
-          have eq3 : y.1 * (y.1.den : ℚ) = (y.1.num : ℚ) := by
+              x.val * (x.val.den : ℚ) = ((x.val.num : ℚ) / (x.val.den : ℚ)) * (x.val.den : ℚ) := by
+                rw [x.val.num_div_den]
+              _ = (x.val.num : ℚ) := div_mul_cancel₀ _ hx0
+          have eq3 : y.val * (y.val.den : ℚ) = (y.val.num : ℚ) := by
             calc
-              y.1 * (y.1.den : ℚ) = ((y.1.num : ℚ) / (y.1.den : ℚ)) * (y.1.den : ℚ) := by
-                rw [y.1.num_div_den]
-              _ = (y.1.num : ℚ) := div_mul_cancel₀ _ hy0
+              y.val * (y.val.den : ℚ) = ((y.val.num : ℚ) / (y.val.den : ℚ)) * (y.val.den : ℚ) := by
+                rw [y.val.num_div_den]
+              _ = (y.val.num : ℚ) := div_mul_cancel₀ _ hy0
           calc
-            ((x * y).1.num : ℚ) * (x.1.den : ℚ) * (y.1.den : ℚ)
-                = ((x.1 * y.1) * ((x * y).1.den : ℚ)) * (x.1.den : ℚ) * (y.1.den : ℚ) := by
+            ((x * y).val.num : ℚ) * (x.val.den : ℚ) * (y.val.den : ℚ)
+                = ((x.val * y.val) * ((x * y).val.den : ℚ)) * (x.val.den : ℚ) * (y.val.den : ℚ)
+                  := by
                   rw [← eq1]; rfl
-              _ = (x.1 * (x.1.den : ℚ)) * (y.1 * (y.1.den : ℚ)) * ((x * y).1.den : ℚ) := by ring
-              _ = (x.1.num : ℚ) * (y.1.num : ℚ) * ((x * y).1.den : ℚ) := by rw [eq2, eq3]
-        have hmul_z : (x * y).1.num * (x.1.den : ℤ) * (y.1.den : ℤ) =
-            x.1.num * y.1.num * ((x * y).1.den : ℤ) := by
+              _ = (x.val * (x.val.den : ℚ)) * (y.val * (y.val.den : ℚ)) * ((x * y).val.den : ℚ) :=
+                by
+                ring
+              _ = (x.val.num : ℚ) * (y.val.num : ℚ) * ((x * y).val.den : ℚ) := by rw [eq2, eq3]
+        have hmul_z : (x * y).val.num * (x.val.den : ℤ) * (y.val.den : ℤ) =
+            x.val.num * y.val.num * ((x * y).val.den : ℤ) := by
           exact_mod_cast hmul_q
         have hmul_m := congrArg (Int.castRingHom (ZMod p)) hmul_z
         simp only [map_mul, eq_intCast, Int.cast_natCast] at hmul_m
         field_simp [hx_ne, hy_ne, hxy_ne]
         linear_combination hmul_m }
-  have hred_ker : ∀ x : Rat.locSubring p, red x = 0 → Rat.MemLocMultiple p p x.1 := by
+  have hred_ker : ∀ x : Rat.locSubring p, red x = 0 → Rat.MemLocMultiple p p x.val := by
     intro x hx0
-    have hden_ne : (x.1.den : ZMod p) ≠ 0 := by
+    have hden_ne : (x.val.den : ZMod p) ≠ 0 := by
       rw [Ne, ZMod.natCast_eq_zero_iff]
-      exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.2
-    have hnum0 : (x.1.num : ZMod p) = 0 := by
-      have hm : (x.1.num : ZMod p) * (x.1.den : ZMod p)⁻¹ = 0 := hx0
+      exact (Rat.mem_locSubring_iff_not_dvd hp).mp x.property
+    have hnum0 : (x.val.num : ZMod p) = 0 := by
+      have hm : (x.val.num : ZMod p) * (x.val.den : ZMod p)⁻¹ = 0 := hx0
       exact (mul_eq_zero.mp hm).resolve_right (inv_ne_zero hden_ne)
-    obtain ⟨q, hq⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd x.1.num p).mp hnum0
-    refine ⟨(q : ℚ) / (x.1.den : ℚ),
-      Rat.div_natCast_mem_locSubring (intCast_mem (Rat.locSubring p) q) x.2, ?_⟩
+    obtain ⟨q, hq⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd x.val.num p).mp hnum0
+    refine ⟨(q : ℚ) / (x.val.den : ℚ),
+      Rat.div_natCast_mem_locSubring (intCast_mem (Rat.locSubring p) q) x.property, ?_⟩
     calc
-      x.1 = (x.1.num : ℚ) / (x.1.den : ℚ) := x.1.num_div_den.symm
-      _ = (p : ℚ) * ((q : ℚ) / (x.1.den : ℚ)) := by
+      x.val = (x.val.num : ℚ) / (x.val.den : ℚ) := x.val.num_div_den.symm
+      _ = (p : ℚ) * ((q : ℚ) / (x.val.den : ℚ)) := by
         rw [hq, Int.cast_mul, Int.cast_natCast, mul_div_assoc]
   have hmod : map red (G ^ p - expand p hp.ne_zero G) = 0 := by
     rw [map_sub, map_pow, map_expand]
@@ -687,7 +675,7 @@ private lemma coeff_pow_p_sub_expand_memLocMultiple {p : ℕ} (hp : p.Prime) {F 
     rw [hexp, sub_self]
   have hcoeff0 : red (coeff n (G ^ p - expand p hp.ne_zero G)) = 0 := by
     rw [← coeff_map, hmod, map_zero]
-  have hsub_eq : (coeff n (G ^ p - expand p hp.ne_zero G)).1 =
+  have hsub_eq : (coeff n (G ^ p - expand p hp.ne_zero G)).val =
       coeff n (F ^ p - expand p hp.ne_zero F) := by
     rw [← hG]
     change (Rat.locSubring p).subtype (coeff n (G ^ p - expand p hp.ne_zero G)) =
@@ -742,9 +730,10 @@ theorem dieudonne_dwork_log_of_quotient {p : ℕ} (hp : p.Prime) {g : ℚ⟦X⟧
       rw [constantCoeff_expand, hF0]
     apply ((isUnit_iff_constantCoeff.mpr (hFexp0 ▸ isUnit_one)).mul_right_cancel)
     rw [mul_assoc, (expand p hp.ne_zero F).inv_mul_cancel (by simp [hFexp0]), mul_one,
-      hexpF, ← subst_exp_add hlin0 hexp0, sub_add_cancel]
+      hexpF, ← subst_exp_add (.of_constantCoeff_zero' hlin0) (.of_constantCoeff_zero' hexp0),
+      sub_add_cancel]
     have hpsmul : ((p : ℚ) • g : ℚ⟦X⟧) = p • g := by ext k; simp [nsmul_eq_mul]
-    rw [hpsmul, subst_exp_nsmul hg0 p]
+    rw [hpsmul, TauCeti.subst_exp_nsmul (.of_constantCoeff_zero' hg0) p]
   set U := F ^ p * (expand p hp.ne_zero F)⁻¹ - 1
   have hU0 : constantCoeff U = 0 := by
     dsimp only [U]
@@ -896,9 +885,10 @@ theorem dieudonne_dwork_mem_locSubring_of_log {p : ℕ} (hp : p.Prime) {g : ℚ�
   have hF_eq : F ^ p = U * expand p hp.ne_zero F := by
     have hexpF : expand p hp.ne_zero F = (exp ℚ).subst (expand p hp.ne_zero g) :=
       expand_subst_exp hg0 hp.ne_zero
-    rw [hexpF, ← subst_exp_add hCh0 hexp0, ← hph_eq, sub_add_cancel]
+    rw [hexpF, ← subst_exp_add (.of_constantCoeff_zero' hCh0) (.of_constantCoeff_zero' hexp0),
+      ← hph_eq, sub_add_cancel]
     have hpsmul : ((p : ℚ) • g : ℚ⟦X⟧) = p • g := by ext k; simp [nsmul_eq_mul]
-    rw [hpsmul, subst_exp_nsmul hg0 p]
+    rw [hpsmul, TauCeti.subst_exp_nsmul (.of_constantCoeff_zero' hg0) p]
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>

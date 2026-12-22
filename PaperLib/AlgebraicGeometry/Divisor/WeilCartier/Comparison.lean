@@ -149,9 +149,8 @@ lemma sheafIsoToWeilDivisorOfIsNormalScheme_hom_ι (D : CartierDivisor X) :
 /-- **Effectivity comparison on normal schemes:** $D$ is effective iff $0 \le D_{\mathrm{Weil}}$. -/
 @[simp, grind =]
 theorem isEffective_iff_toWeilDivisor_of_isNormalScheme (D : CartierDivisor X) :
-    D.IsEffective ↔ 0 ≤ D.toWeilDivisor := by
-  rw [isEffective_iff_one_mem_sections, SchemeWeilDivisor.nonneg_iff_one_mem_sections,
-    sections_eq_toWeilDivisor_of_isNormalScheme]
+    D.IsEffective ↔ 0 ≤ D.toWeilDivisor :=
+  isEffective_iff_toWeilDivisor_nonneg D
 
 end NormalComparison
 
@@ -211,7 +210,7 @@ def locallyPrincipalEquivCartierDivisor :
   invFun D := ⟨D.toWeilDivisor,
     mem_locallyPrincipalSubgroup.mpr (Scheme.CartierDivisor.isLocallyPrincipal_toWeilDivisor D)⟩
   left_inv D := Subtype.ext <|
-    toWeilDivisor_cartierDivisorOfIsNormalScheme (mem_locallyPrincipalSubgroup.mp D.2)
+    toWeilDivisor_cartierDivisorOfIsNormalScheme (mem_locallyPrincipalSubgroup.mp D.property)
   right_inv := cartierDivisorOfIsNormalScheme_toWeilDivisor
   map_add' := map_add locallyPrincipalToCartierDivisorHom
 
@@ -223,7 +222,7 @@ theorem locallyPrincipalEquivCartierDivisor_def (D : locallyPrincipalSubgroup X)
 @[simp, grind =]
 lemma locallyPrincipalEquivCartierDivisor_apply (D : locallyPrincipalSubgroup X) :
     locallyPrincipalEquivCartierDivisor D =
-      (mem_locallyPrincipalSubgroup.mp D.2).cartierDivisorOfIsNormalScheme := rfl
+      (mem_locallyPrincipalSubgroup.mp D.property).cartierDivisorOfIsNormalScheme := rfl
 
 /-- The underlying Weil divisor of `(locallyPrincipalEquivCartierDivisor).symm D` is
 `D.toWeilDivisor`. -/
@@ -297,16 +296,6 @@ theorem range_toWeilDivisorHom :
   · rw [toWeilDivisorHom_apply]
     exact SchemeWeilDivisor.toWeilDivisor_cartierDivisorOfIsNormalScheme hD
 
-/-- On a normal scheme, $D_{\mathrm{Weil}}$ is principal iff $D$ is principal. -/
-theorem toWeilDivisor_mem_principalSubgroup_iff (D : CartierDivisor X) :
-    D.toWeilDivisor ∈ (WeilDivisor.OrderSystem.ofScheme X).principalSubgroup ↔
-      D ∈ principalSubgroup X := by
-  rw [WeilDivisor.OrderSystem.mem_principalSubgroup, mem_principalSubgroup]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨Additive.toMul g, toWeilDivisorHom_injective ?_⟩,
-    fun ⟨f, hf⟩ ↦ ⟨Additive.ofMul f, by
-      rw [← hf, ← toWeilDivisor_principalCartierDivisor (Additive.ofMul f)]; rfl⟩⟩
-  rw [toWeilDivisorHom_apply, toWeilDivisorHom_apply, toWeilDivisor_principalCartierDivisor, hg]
-
 /-- **Injectivity of $\mathrm{CaCl}(X) \hookrightarrow \mathrm{Cl}(X)$ on normal schemes.** -/
 theorem classGroupToWeilClassGroupHom_injective :
     Function.Injective (classGroupToWeilClassGroupHom (Y := X)) := by
@@ -315,7 +304,7 @@ theorem classGroupToWeilClassGroupHom_injective :
   obtain ⟨D, rfl⟩ := divisorClass_surjective c
   rw [classGroupToWeilClassGroupHom_divisorClass,
     WeilDivisor.OrderSystem.divisorClass_eq_zero_iff,
-    toWeilDivisor_mem_principalSubgroup_iff] at hc
+    ← mem_principalSubgroup_iff_toWeilDivisor_mem] at hc
   exact divisorClass_eq_zero_iff.mpr (mem_principalSubgroup.mp hc)
 
 /-- **Injectivity of $\mathrm{Pic}(X) \hookrightarrow \mathrm{Cl}(X)$ on normal schemes.** -/
@@ -335,8 +324,7 @@ theorem isNormalScheme_of_uniqueFactorizationMonoid_stalk {X : Scheme.{u}}
     [∀ x : X, IsDomain (X.presheaf.stalk x)]
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] :
     IsNormalScheme X :=
-  isNormalScheme_iff_forall_stalk.mpr fun _ ↦
-    ⟨inferInstance, UniqueFactorizationMonoid.instIsIntegrallyClosed⟩
+  IsNormalScheme.of_uniqueFactorizationMonoid_stalk
 
 namespace SchemeWeilDivisor
 
@@ -350,32 +338,33 @@ open _root_.AlgebraicGeometry.Scheme.IdealSheafData
 /-- On a locally factorial scheme, every prime Weil divisor `[η]` is locally principal. -/
 theorem isLocallyPrincipal_ofPoint_of_locallyFactorial (η : CodimensionOnePoint X) :
     IsLocallyPrincipal (WeilDivisor.ofPoint η) := by
-  have hEC := isEffectiveCartier_vanishingIdeal_closure_singleton (X := X) η.2
+  have hEC := isEffectiveCartier_vanishingIdeal_closure_singleton (X := X) η.property
   rw [isLocallyPrincipal_iff]
   intro x
   obtain ⟨U, hxU, a, haReg, hUa⟩ := (isEffectiveCartier_iff _).mp hEC x
-  have : Nonempty U.1 := ⟨⟨x, hxU⟩⟩
+  have : Nonempty U.val := ⟨⟨x, hxU⟩⟩
   have ha0 : a ≠ 0 := fun h0 ↦ one_ne_zero (α := Γ(X, U))
     (haReg (by change a • (1 : Γ(X, U)) = a • 0; rw [h0, zero_smul, zero_smul]))
-  have hfa : X.germToFunctionField U.1 a ≠ 0 :=
-    (map_ne_zero_iff _ (X.germToFunctionField_injective U.1)).mpr ha0
-  refine ⟨U.1, hxU, Additive.ofMul (Units.mk0 _ hfa), fun y hy ↦ ?_⟩
+  have hfa : X.germToFunctionField U.val a ≠ 0 :=
+    (map_ne_zero_iff _ (X.germToFunctionField_injective U.val)).mpr ha0
+  refine ⟨U.val, hxU, Additive.ofMul (Units.mk0 _ hfa), fun y hy ↦ ?_⟩
   rw [orderAt_apply, toMul_ofMul, Units.val_mk0, ← X.algebraMap_germ_eq_germToFunctionField hy a]
-  have hygerm0 : X.presheaf.germ U.1 y.1 hy a ≠ 0 :=
-    (map_ne_zero_iff _ (germ_injective_of_isIntegral X y.1 hy)).mpr ha0
-  have hmap := congrArg (_root_.Ideal.map (X.presheaf.germ U.1 y.1 hy).hom) hUa
+  have hygerm0 : X.presheaf.germ U.val y.val hy a ≠ 0 :=
+    (map_ne_zero_iff _ (germ_injective_of_isIntegral X y.val hy)).mpr ha0
+  have hmap := congrArg (_root_.Ideal.map (X.presheaf.germ U.val y.val hy).hom) hUa
   rw [_root_.Ideal.map_span, Set.image_singleton] at hmap
   by_cases hyη : y = η
   · subst hyη
     rw [WeilDivisor.coeff_ofPoint_self]
     rw [map_ideal_vanishingIdeal_closure_singleton_of_specializes hy specializes_rfl] at hmap
-    exact (Scheme.ord_algebraMap_stalk_eq_one y.2 specializes_rfl hmap).symm
+    exact (Scheme.ord_algebraMap_stalk_eq_one y.property specializes_rfl hmap).symm
   · rw [WeilDivisor.coeff_ofPoint_of_ne hyη]
     have hnot : ¬ (η : X) ⤳ (y : X) :=
       fun hsp ↦ hyη (CodimensionOnePoint.eq_of_specializes hsp).symm
     rw [map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hy hnot] at hmap
     symm
-    rw [Scheme.ord_algebraMap_stalk_eq_zero_iff y.2 specializes_rfl hygerm0, _root_.Ideal.mem_comap,
+    rw [Scheme.ord_algebraMap_stalk_eq_zero_iff y.property specializes_rfl hygerm0,
+        _root_.Ideal.mem_comap,
       TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, RingHom.id_apply,
       IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
     exact _root_.Ideal.span_singleton_eq_top.mp hmap.symm
@@ -528,24 +517,26 @@ section RegularCodimTwo
 variable {X : Scheme.{u}} [IsIntegral X] [AlgebraicGeometry.IsNoetherian X] [IsRegular X]
 
 /-- **Weil–Cartier isomorphism on regular schemes of codimension at most two.** -/
-def equivWeilDivisorOfIsRegular (hX : ∀ x : X, coheight x ≤ 2) :
+def equivWeilDivisorOfIsRegular (_hX : ∀ x : X, coheight x ≤ 2) :
     CartierDivisor X ≃+ SchemeWeilDivisor X :=
-  have := fun x ↦ IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
+  have : ∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x) := fun x ↦
+    have := IsRegular.isRegularLocalRing_stalk x
+    inferInstance
   equivWeilDivisorOfLocallyFactorial X
 
 /-- The forward map of `equivWeilDivisorOfIsRegular` sends a Cartier divisor to its associated Weil
 divisor. -/
 @[simp, grind =]
 lemma equivWeilDivisorOfIsRegular_apply (hX : ∀ x : X, coheight x ≤ 2) (D : CartierDivisor X) :
-    equivWeilDivisorOfIsRegular hX D = D.toWeilDivisor := by
-  let _ := fun x ↦ IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
-  exact equivWeilDivisorOfLocallyFactorial_apply D
+    equivWeilDivisorOfIsRegular hX D = D.toWeilDivisor := rfl
 
 /-- **Picard–class-group isomorphism $\mathrm{Cl}(X) \simeq \mathrm{Pic}(X)$ on regular schemes of
 codimension at most two.** -/
-def weilClassGroupEquivLineBundleClassOfIsRegular (hX : ∀ x : X, coheight x ≤ 2) :
+def weilClassGroupEquivLineBundleClassOfIsRegular (_hX : ∀ x : X, coheight x ≤ 2) :
     (WeilDivisor.OrderSystem.ofScheme X).ClassGroup ≃+ Additive (LineBundleClass X) :=
-  have := fun x ↦ IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
+  have : ∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x) := fun x ↦
+    have := IsRegular.isRegularLocalRing_stalk x
+    inferInstance
   weilClassGroupEquivLineBundleClass X
 
 /-- The inverse of `weilClassGroupEquivLineBundleClassOfIsRegular` is

@@ -32,6 +32,11 @@ another (Câmara–Partington) and deduces Crofoot's theorem for model spaces on
   `Hardy.mul_ker_toeplitz_eq_iff`,
   `Hardy.mul_ker_toeplitz_eq_iff_of_isOuterSmirnovRatio`,
   `Hardy.modelSpace_smul_circle`, `Hardy.crofoot_modelSpace`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,8 +66,8 @@ private lemma star_mul_eq_one_of_norm_eq_one {z : ℂ} (hz : ‖z‖ = 1) :
   exact mul_star_eq_one_of_norm_eq_one hz
 
 private lemma star_fourier_neg_one (t : UnitAddCircle) :
-    star (fourier (T := 1) (-1) t) = fourier (T := 1) 1 t := by
-  rw [RCLike.star_def, fourier_neg, Complex.conj_conj]
+    star (AddCircle.fourier (T := 1) (-1) t) = AddCircle.fourier (T := 1) 1 t := by
+  rw [RCLike.star_def, AddCircle.fourier_neg, Complex.conj_conj]
 
 private lemma ae_norm_le_norm_Linf (a : LinfT) : ∀ᵐ t ∂μT, ‖a t‖ ≤ ‖a‖ := by
   have ha : eLpNormEssSup (a : UnitAddCircle → ℂ) μT = eLpNorm (a : UnitAddCircle → ℂ) ∞ μT :=
@@ -78,8 +83,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      smul_eq_mul, mul_one]
 
 /-! ### Carleson multipliers and outer Smirnov ratios -/
 
@@ -234,10 +240,11 @@ theorem isOuterSmirnovRatio_const {c : ℂ} (hc : c ≠ 0) :
     IsOuterSmirnovRatio (fun _ : UnitAddCircle ↦ c) := by
   refine ⟨c • hardyBasis 0, hardyBasis 0, isOuterHardy_hardyBasis_zero.smul hc,
     isOuterHardy_hardyBasis_zero, ?_⟩
-  filter_upwards [Lp.coeFn_smul c (hardyBasis 0 : L2T), coeFn_fourierLp (T := 1) 2 0]
+  filter_upwards [Lp.coeFn_smul c (hardyBasis 0 : L2T), AddCircle.coeFn_fourierLp (T := 1) 2 0]
     with t hsm h0
-  rw [Submodule.coe_smul, hsm, Pi.smul_apply, smul_eq_mul, coe_hardyBasis, coe_fourierBasis,
-    Nat.cast_zero, h0, fourier_zero, mul_one, div_one]
+  rw [Submodule.coe_smul, hsm, Pi.smul_apply, smul_eq_mul, coe_hardyBasis,
+      AddCircle.coe_fourierBasis,
+    Nat.cast_zero, h0, AddCircle.fourier_zero, mul_one, div_one]
 
 /-- Every invertible element of `TauCeti.hardyMultiplierAlgebra` is an outer Smirnov ratio. -/
 theorem isOuterSmirnovRatio_of_isUnit_hardyMultiplierAlgebra
@@ -246,8 +253,10 @@ theorem isOuterSmirnovRatio_of_isUnit_hardyMultiplierAlgebra
     IsOuterSmirnovRatio (a : UnitAddCircle → ℂ) := by
   refine ⟨toeplitz a (hardyBasis 0), hardyBasis 0,
     isOuterHardy_of_isUnit_hardyMultiplierAlgebra ha hb hab, isOuterHardy_hardyBasis_zero, ?_⟩
-  filter_upwards [coe_toeplitz_hardyBasis_zero_ae ha, coeFn_fourierLp (T := 1) 2 0] with t hae h0
-  rw [hae, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, div_one]
+  filter_upwards [coe_toeplitz_hardyBasis_zero_ae ha, AddCircle.coeFn_fourierLp (T :=
+      1) 2 0] with t hae h0
+  rw [hae, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      div_one]
 
 end CarlesonAndSmirnov
 
@@ -263,54 +272,54 @@ private lemma isCarlesonMultiplierFor_of_mapsTo_closed
     IsCarlesonMultiplierFor k X := by
   have : CompleteSpace X := hX.completeSpace_coe
   have : CompleteSpace Y := hY.completeSpace_coe
-  choose φ hφ_mem hφ_ae using fun f : X ↦ hmap f.1 f.2
+  choose φ hφ_mem hφ_ae using fun f : X ↦ hmap f.val f.property
   let Φ : X →ₗ[ℂ] Y :=
     { toFun := fun f ↦ ⟨φ f, hφ_mem f⟩
       map_add' := fun f g ↦ Subtype.ext <| Subtype.ext <| Lp.ext <| by
         filter_upwards [hφ_ae (f + g), hφ_ae f, hφ_ae g,
-          Lp.coeFn_add (f.1 : L2T) (g.1 : L2T),
+          Lp.coeFn_add (f.val : L2T) (g.val : L2T),
           Lp.coeFn_add (φ f : L2T) (φ g : L2T)] with t h1 h2 h3 h4 h5
         change (φ (f + g) : L2T) t = ((φ f : L2T) + (φ g : L2T)) t
         rw [h1, h5, Pi.add_apply, h2, h3]
-        change k t * ((f.1 : L2T) + (g.1 : L2T)) t = _
+        change k t * ((f.val : L2T) + (g.val : L2T)) t = _
         rw [h4, Pi.add_apply, mul_add]
       map_smul' := fun c f ↦ Subtype.ext <| Subtype.ext <| Lp.ext <| by
         filter_upwards [hφ_ae (c • f), hφ_ae f,
-          Lp.coeFn_smul c (f.1 : L2T), Lp.coeFn_smul c (φ f : L2T)] with t h1 h2 h3 h4
+          Lp.coeFn_smul c (f.val : L2T), Lp.coeFn_smul c (φ f : L2T)] with t h1 h2 h3 h4
         change (φ (c • f) : L2T) t = (c • (φ f : L2T)) t
         rw [h1, h4, Pi.smul_apply, h2, smul_eq_mul]
-        change k t * (c • (f.1 : L2T)) t = _
+        change k t * (c • (f.val : L2T)) t = _
         rw [h3, Pi.smul_apply, smul_eq_mul]; ring }
   have hcont : Continuous Φ := by
     refine LinearMap.continuous_of_seq_closed_graph (𝕜 := ℂ) (E := X) (F := Y) Φ
       fun u x y hux huy ↦ ?_
-    have hux_lp : Tendsto (fun n ↦ ((u n).1 : L2T)) atTop (𝓝 (x.1 : L2T)) :=
-      (continuous_subtype_val.comp continuous_subtype_val).continuousAt.tendsto.comp hux
-    have hux2 : Tendsto (fun n ↦ eLpNorm (⇑((u n).1 : L2T) - ⇑(x.1 : L2T)) 2 μT) atTop (𝓝 0) :=
-      (Lp.tendsto_Lp_iff_tendsto_eLpNorm' (fun n ↦ ((u n).1 : L2T)) (x.1 : L2T)).mp hux_lp
+    have hux_lp : Tendsto (fun n ↦ ((u n).val : L2T)) atTop (𝓝 (x.val : L2T)) :=
+      (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt.tendsto.comp hux
+    have hux2 : Tendsto (fun n ↦ eLpNorm (⇑((u n).val : L2T) - ⇑(x.val : L2T)) 2 μT) atTop (𝓝 0) :=
+      (Lp.tendsto_Lp_iff_tendsto_eLpNorm' (fun n ↦ ((u n).val : L2T)) (x.val : L2T)).mp hux_lp
     obtain ⟨ns, hns_mono, hns_ae⟩ :=
       (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero hux2).exists_seq_tendsto_ae
-    have huy_lp : Tendsto (fun j ↦ (φ (u (ns j)) : L2T)) atTop (𝓝 (y.1 : L2T)) :=
-      (continuous_subtype_val.comp continuous_subtype_val).continuousAt.tendsto.comp
+    have huy_lp : Tendsto (fun j ↦ (φ (u (ns j)) : L2T)) atTop (𝓝 (y.val : L2T)) :=
+      (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt.tendsto.comp
         (huy.comp hns_mono.tendsto_atTop)
-    have huy2 : Tendsto (fun j ↦ eLpNorm (⇑(φ (u (ns j)) : L2T) - ⇑(y.1 : L2T)) 2 μT)
+    have huy2 : Tendsto (fun j ↦ eLpNorm (⇑(φ (u (ns j)) : L2T) - ⇑(y.val : L2T)) 2 μT)
         atTop (𝓝 0) :=
-      (Lp.tendsto_Lp_iff_tendsto_eLpNorm' (fun j ↦ (φ (u (ns j)) : L2T)) (y.1 : L2T)).mp huy_lp
+      (Lp.tendsto_Lp_iff_tendsto_eLpNorm' (fun j ↦ (φ (u (ns j)) : L2T)) (y.val : L2T)).mp huy_lp
     obtain ⟨ms, hms_mono, hms_ae⟩ :=
       (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero huy2).exists_seq_tendsto_ae
     have hall : ∀ᵐ t ∂μT, ∀ j : ℕ,
-        (φ (u (ns (ms j))) : L2T) t = k t * ((u (ns (ms j))).1 : L2T) t :=
+        (φ (u (ns (ms j))) : L2T) t = k t * ((u (ns (ms j))).val : L2T) t :=
       ae_all_iff.mpr fun j ↦ hφ_ae (u (ns (ms j)))
     apply Subtype.ext; apply Subtype.ext; apply Lp.ext
     filter_upwards [hns_ae, hms_ae, hall, hφ_ae x] with t htx hty hkt hx_ae
-    have hlim2 : Tendsto (fun j ↦ k t * ((u (ns (ms j))).1 : L2T) t)
-        atTop (𝓝 (k t * (x.1 : L2T) t)) :=
+    have hlim2 : Tendsto (fun j ↦ k t * ((u (ns (ms j))).val : L2T) t)
+        atTop (𝓝 (k t * (x.val : L2T) t)) :=
       (htx.comp hms_mono.tendsto_atTop).const_mul (k t)
-    have heq : (y.1 : L2T) t = k t * (x.1 : L2T) t :=
+    have heq : (y.val : L2T) t = k t * (x.val : L2T) t :=
       tendsto_nhds_unique hty (hlim2.congr fun j ↦ (hkt j).symm)
     exact heq.trans hx_ae.symm
   let Φ_amb : X →ₗ[ℂ] HardySpace := Y.subtype.comp Φ
-  have hcont_amb : Continuous Φ_amb := continuous_subtype_val.comp hcont
+  have hcont_amb : Continuous Φ_amb := continuous_subtypeVal.comp hcont
   obtain ⟨δ, hδ_pos, hδ_bd⟩ := Metric.continuous_iff.mp hcont_amb 0 1 one_pos
   have hCbd : ∀ f : X, ‖Φ_amb f‖ ≤ (2 / δ) * ‖f‖ := fun f ↦ by
     by_cases hf0 : ‖(f : HardySpace)‖ = 0
@@ -372,7 +381,8 @@ private lemma mul_ker_toeplitz_subset
   refine ⟨f', ?_, hf'_ae⟩
   obtain ⟨F, hF⟩ := (mem_hardySubmodule_orthogonal_iff_exists_hardySpace _).mp
     ((toeplitz_apply_eq_zero_iff g f).mp hf)
-  have hF_ae : ∀ᵐ t ∂μT, g t * (f : L2T) t = fourier (T := 1) (-1) t * star ((F : L2T) t) := by
+  have hF_ae : ∀ᵐ t ∂μT, g t * (f : L2T) t = AddCircle.fourier (T :=
+      1) (-1) t * star ((F : L2T) t) := by
     filter_upwards [Lp.coeFn_lpSMul (r := 2) g (f : L2T),
       coeFn_fourierLp_smul (-1) (star (F : L2T)), Lp.coeFn_star (F : L2T)] with t h1 h2 h3
     have hpt := congrFun (congrArg (fun x : L2T ↦ (x : UnitAddCircle → ℂ)) hF) t
@@ -384,7 +394,7 @@ private lemma mul_ker_toeplitz_subset
     filter_upwards [hF_ae, hf'_ae, ae_norm_le_norm_Linf g] with t hFt hf't hgt
     have hFnorm : ‖(F : L2T) t‖ = ‖g t‖ * ‖(f : L2T) t‖ := by
       have h := congrArg norm hFt
-      rw [norm_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, norm_star] at h
+      rw [norm_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, norm_star] at h
       exact h.symm
     rw [norm_mul, hFnorm, hf't, norm_mul, show ‖g t‖ * ‖(f : L2T) t‖ * ‖k t‖ =
         ‖g t‖ * (‖k t‖ * ‖(f : L2T) t‖) by ring]
@@ -407,24 +417,28 @@ private lemma mul_ker_toeplitz_subset
   rw [h1, h2, Pi.star_apply, h3, Pi.smul_apply', smul_eq_mul]
   have hp_star0 : star ((p : L2T) t) ≠ 0 := star_ne_zero.mpr hp0
   have hprod : h t * (f' : L2T) t * star ((p : L2T) t) =
-      fourier (T := 1) (-1) t * star ((u : L2T) t) * star ((q : L2T) t) := by
+      AddCircle.fourier (T := 1) (-1) t * star ((u : L2T) t) * star ((q : L2T) t) := by
     rw [hht, hf't, hut, star_mul]
     calc g t * (star (k t) / k t) * (star ((q : L2T) t) / star ((p : L2T) t)) *
           (k t * (f : L2T) t) * star ((p : L2T) t)
         = (g t * (f : L2T) t) * (star (k t) / k t * k t) *
             (star ((q : L2T) t) / star ((p : L2T) t) * star ((p : L2T) t)) := by ring
-      _ = (fourier (T := 1) (-1) t * star ((F : L2T) t)) * star (k t) * star ((q : L2T) t) := by
+      _ = (AddCircle.fourier (T :=
+          1) (-1) t * star ((F : L2T) t)) * star (k t) * star ((q : L2T) t) := by
           rw [hFt, div_mul_cancel₀ _ hk0, div_mul_cancel₀ _ hp_star0]
-      _ = fourier (T := 1) (-1) t * (star (k t) * star ((F : L2T) t)) * star ((q : L2T) t) := by
+      _ = AddCircle.fourier (T :=
+          1) (-1) t * (star (k t) * star ((F : L2T) t)) * star ((q : L2T) t) := by
           ring
   have hst := congrArg star hprod
   simp only [star_mul, star_star, star_fourier_neg_one] at hst
-  calc fourier (T := 1) (-1) t * star (h t * (f' : L2T) t) * (p : L2T) t
-      = fourier (T := 1) (-1) t * ((p : L2T) t * (star ((f' : L2T) t) * star (h t))) := by
+  calc AddCircle.fourier (T := 1) (-1) t * star (h t * (f' : L2T) t) * (p : L2T) t
+      = AddCircle.fourier (T := 1) (-1) t * ((p : L2T) t * (star ((f' : L2T) t) * star (h t))) := by
         rw [star_mul]; ring
-    _ = fourier (T := 1) (-1) t * ((q : L2T) t * ((u : L2T) t * fourier (T := 1) 1 t)) := by
+    _ = AddCircle.fourier (T :=
+        1) (-1) t * ((q : L2T) t * ((u : L2T) t * AddCircle.fourier (T := 1) 1 t)) := by
         rw [hst]
-    _ = (fourier (T := 1) (-1) t * fourier (T := 1) 1 t) * ((u : L2T) t * (q : L2T) t) := by ring
+    _ = (AddCircle.fourier (T := 1) (-1) t * AddCircle.fourier (T :=
+        1) 1 t) * ((u : L2T) t * (q : L2T) t) := by ring
     _ = (u : L2T) t * (q : L2T) t := by rw [fourier_neg_mul_fourier, one_mul]
 
 private lemma eq_zero_of_mul_ker_top_subset
@@ -437,10 +451,10 @@ private lemma eq_zero_of_mul_ker_top_subset
     intro h0
     obtain ⟨t, h1, h2, h3, h4⟩ :=
       (hw₀_ae.and (hk_ne.and ((Lp.coeFn_zero ℂ 2 μT).and
-        (coeFn_fourierLp (T := 1) 2 0)))).exists
+        (AddCircle.coeFn_fourierLp (T := 1) 2 0)))).exists
     dsimp only at h1
-    rw [h0, Submodule.coe_zero, h3, Pi.zero_apply, coe_hardyBasis, coe_fourierBasis,
-      Nat.cast_zero, h4, fourier_zero, mul_one] at h1
+    rw [h0, Submodule.coe_zero, h3, Pi.zero_apply, coe_hardyBasis, AddCircle.coe_fourierBasis,
+      Nat.cast_zero, h4, AddCircle.fourier_zero, mul_one] at h1
     exact h2 h1.symm
   have hshift_ker (n : ℕ) :
       (hardyShift ^ n) w₀ ∈ LinearMap.ker (toeplitz h : HardySpace →ₗ[ℂ] HardySpace) := by
@@ -448,31 +462,34 @@ private lemma eq_zero_of_mul_ker_top_subset
     have heq : (hardyShift ^ n) w₀ = f' := Subtype.ext <| Lp.ext <| by
       rw [hardyShift_pow, coe_toeplitz_fourierLp_natCast_apply]
       filter_upwards [coeFn_fourierLp_smul (n : ℤ) (w₀ : L2T), hw₀_ae, hf'_ae,
-        coeFn_fourierLp (T := 1) 2 0, coeFn_fourierLp (T := 1) 2 (n : ℤ)] with t h1 h2 h3 h0 hn
-      rw [h1, h2, h3, coe_hardyBasis, coe_fourierBasis, coe_hardyBasis, coe_fourierBasis,
-        Nat.cast_zero, h0, fourier_zero, mul_one, hn, mul_comm]
+        AddCircle.coeFn_fourierLp (T := 1) 2 0, AddCircle.coeFn_fourierLp (T :=
+            1) 2 (n : ℤ)] with t h1 h2 h3 h0 hn
+      rw [h1, h2, h3, coe_hardyBasis, AddCircle.coe_fourierBasis, coe_hardyBasis,
+          AddCircle.coe_fourierBasis,
+        Nat.cast_zero, h0, AddCircle.fourier_zero, mul_one, hn, mul_comm]
     rwa [heq]
-  have hfc (m : ℤ) : fourierCoeff (h • (w₀ : L2T) : L2T) m = 0 := by
+  have hfc (m : ℤ) : AddCircle.fourierCoeff (h • (w₀ : L2T) : L2T) m = 0 := by
     obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ max (-m) 0)
     have hmn : 0 ≤ m + (n : ℤ) := by omega
     obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le hmn
     have hker := (mem_hardySubmodule_orthogonal_iff _).mp
       ((toeplitz_apply_eq_zero_iff h ((hardyShift ^ n) w₀)).mp (hshift_ker n)) j
     have hae : (h • (((hardyShift ^ n) w₀ : HardySpace) : L2T) : L2T) =ᵐ[μT]
-        (fourierLp (T := 1) ∞ (n : ℤ) • (h • (w₀ : L2T)) : L2T) := by
+        (AddCircle.fourierLp (T := 1) ∞ (n : ℤ) • (h • (w₀ : L2T)) : L2T) := by
       rw [hardyShift_pow, coe_toeplitz_fourierLp_natCast_apply]
-      filter_upwards [Lp.coeFn_lpSMul (r := 2) h (fourierLp (T := 1) ∞ (n : ℤ) • (w₀ : L2T)),
+      filter_upwards [Lp.coeFn_lpSMul (r := 2) h (AddCircle.fourierLp (T :=
+          1) ∞ (n : ℤ) • (w₀ : L2T)),
         coeFn_fourierLp_smul (n : ℤ) (w₀ : L2T),
         coeFn_fourierLp_smul (n : ℤ) (h • (w₀ : L2T)),
         Lp.coeFn_lpSMul (r := 2) h (w₀ : L2T)] with t h1 h2 h3 h4
       rw [h1, Pi.smul_apply', h2, h3, h4, Pi.smul_apply', smul_eq_mul, smul_eq_mul]; ring
-    rw [fourierCoeff_congr_ae hae, fourierCoeff_fourierLp_smul] at hker
+    rw [AddCircle.fourierCoeff_congr_ae hae, fourierCoeff_fourierLp_smul] at hker
     rwa [show (j : ℤ) - (n : ℤ) = m by omega] at hker
   have hprod0 : (h • (w₀ : L2T) : L2T) = 0 := by
-    apply (fourierBasis (T := 1)).repr.injective
+    apply (AddCircle.fourierBasis (T := 1)).repr.injective
     rw [map_zero]
     ext m
-    rw [fourierBasis_repr, lp.coeFn_zero, Pi.zero_apply]
+    rw [AddCircle.fourierBasis_repr, FunLike.coe_zero, Pi.zero_apply]
     exact hfc m
   rw [Lp.eq_zero_iff_ae_eq_zero]
   filter_upwards [Lp.coeFn_lpSMul (r := 2) h (w₀ : L2T), Lp.coeFn_zero ℂ 2 μT,
@@ -499,7 +516,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
   have hF₀_ne : F₀ ≠ 0 := by
     intro h0
     rw [h0, Submodule.coe_zero, star_zero,
-      show (fourierLp (T := 1) ∞ (-1) • (0 : L2T) : L2T) = 0 from
+      show (AddCircle.fourierLp (T := 1) ∞ (-1) • (0 : L2T) : L2T) = 0 from
         (Lp.multiplicationOperator_apply _ _).symm.trans (map_zero _)] at hF₀
     refine hg (Lp.eq_zero_iff_ae_eq_zero.mpr ?_)
     filter_upwards [Lp.coeFn_lpSMul (r := 2) g (f₀ : L2T), Lp.coeFn_zero ℂ 2 μT,
@@ -509,7 +526,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
     exact (mul_eq_zero.mp hpt).resolve_right h3
   obtain ⟨IF, OF, hIF, hOF, hF₀_fac⟩ := exists_inner_outer_factorization hF₀_ne
   let f₁ : HardySpace := toeplitz IF f₀
-  have hf₁_eq : g • (f₁ : L2T) = fourierLp (T := 1) ∞ (-1) • star (OF : L2T) := by
+  have hf₁_eq : g • (f₁ : L2T) = AddCircle.fourierLp (T := 1) ∞ (-1) • star (OF : L2T) := by
     apply Lp.ext
     rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra hIF.mem_hardyMultiplierAlgebra]
     have hF₀_ae : (F₀ : L2T) =ᵐ[μT] fun t ↦ IF t * (OF : L2T) t := by
@@ -524,9 +541,11 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
     rw [h3, Pi.smul_apply', smul_eq_mul, h4, h5, Pi.star_apply, h8, star_mul] at hpt
     rw [h1, Pi.smul_apply', h2, smul_eq_mul, smul_eq_mul, h6, h7, Pi.star_apply]
     calc g t * (IF t * (f₀ : L2T) t) = IF t * (g t * (f₀ : L2T) t) := by ring
-      _ = IF t * (fourier (T := 1) (-1) t * (star ((OF : L2T) t) * star (IF t))) := by rw [hpt]
-      _ = (IF t * star (IF t)) * (fourier (T := 1) (-1) t * star ((OF : L2T) t)) := by ring
-      _ = fourier (T := 1) (-1) t * star ((OF : L2T) t) := by
+      _ = IF t * (AddCircle.fourier (T := 1) (-1) t * (star ((OF : L2T) t) * star (IF t))) := by
+          rw [hpt]
+      _ = (IF t * star (IF t)) * (AddCircle.fourier (T := 1) (-1) t * star ((OF : L2T) t)) := by
+          ring
+      _ = AddCircle.fourier (T := 1) (-1) t * star ((OF : L2T) t) := by
           rw [mul_star_eq_one_of_norm_eq_one h9, one_mul]
   have hf₁_ker : f₁ ∈ LinearMap.ker (toeplitz g : HardySpace →ₗ[ℂ] HardySpace) := by
     change toeplitz g f₁ = 0
@@ -547,7 +566,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
   have hG₁_ne : G₁ ≠ 0 := by
     intro h0
     rw [h0, Submodule.coe_zero, star_zero,
-      show (fourierLp (T := 1) ∞ (-1) • (0 : L2T) : L2T) = 0 from
+      show (AddCircle.fourierLp (T := 1) ∞ (-1) • (0 : L2T) : L2T) = 0 from
         (Lp.multiplicationOperator_apply _ _).symm.trans (map_zero _)] at hG₁
     refine hh (Lp.eq_zero_iff_ae_eq_zero.mpr ?_)
     filter_upwards [Lp.coeFn_lpSMul (r := 2) h (kf₁ : L2T), Lp.coeFn_zero ℂ 2 μT,
@@ -573,9 +592,11 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
     rw [h3, Pi.smul_apply', smul_eq_mul, h4, h5, Pi.star_apply, h8, star_mul] at hpt
     rw [h1, Pi.smul_apply', h2, smul_eq_mul, smul_eq_mul, h6, h7, Pi.star_apply]
     calc h t * (I₁ t * (kf₁ : L2T) t) = I₁ t * (h t * (kf₁ : L2T) t) := by ring
-      _ = I₁ t * (fourier (T := 1) (-1) t * (star ((O₁ : L2T) t) * star (I₁ t))) := by rw [hpt]
-      _ = (I₁ t * star (I₁ t)) * (fourier (T := 1) (-1) t * star ((O₁ : L2T) t)) := by ring
-      _ = fourier (T := 1) (-1) t * star ((O₁ : L2T) t) := by
+      _ = I₁ t * (AddCircle.fourier (T := 1) (-1) t * (star ((O₁ : L2T) t) * star (I₁ t))) := by
+          rw [hpt]
+      _ = (I₁ t * star (I₁ t)) * (AddCircle.fourier (T := 1) (-1) t * star ((O₁ : L2T) t)) := by
+          ring
+      _ = AddCircle.fourier (T := 1) (-1) t * star ((O₁ : L2T) t) := by
           rw [mul_star_eq_one_of_norm_eq_one h9, one_mul]
   obtain ⟨f₃, hf₃_ker, hf₃_ae⟩ := hsurj (toeplitz I₁ kf₁) hI₁kf₁_ker
   have hf₃_eq : toeplitz I₁ f₁ = f₃ := Subtype.ext <| Lp.ext <| by
@@ -590,7 +611,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
   have hstarI₁_mem : star I₁ • (OF : L2T) ∈ hardySubmodule := by
     have horth := (toeplitz_apply_eq_zero_iff g (toeplitz I₁ f₁)).mp (hf₃_eq ▸ hf₃_ker)
     rw [← fourierLp_neg_one_smul_star_mem_hardySubmodule_iff] at horth
-    have heq_lp : fourierLp (T := 1) ∞ (-1) • star (g • (toeplitz I₁ f₁ : L2T)) =
+    have heq_lp : AddCircle.fourierLp (T := 1) ∞ (-1) • star (g • (toeplitz I₁ f₁ : L2T)) =
         star I₁ • (OF : L2T) := by
       apply Lp.ext
       rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra hI₁.mem_hardyMultiplierAlgebra]
@@ -606,12 +627,14 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
       rw [h5, Pi.smul_apply', smul_eq_mul, h6, h7, Pi.star_apply] at hpt
       rw [h1, h2, Pi.star_apply, h3, Pi.smul_apply', h4, smul_eq_mul, smul_eq_mul, h8,
         Pi.smul_apply', h9, Pi.star_apply, smul_eq_mul]
-      calc fourier (T := 1) (-1) t * star (g t * (I₁ t * (f₁ : L2T) t))
-          = fourier (T := 1) (-1) t * (star (I₁ t) * star (g t * (f₁ : L2T) t)) := by
+      calc AddCircle.fourier (T := 1) (-1) t * star (g t * (I₁ t * (f₁ : L2T) t))
+          = AddCircle.fourier (T := 1) (-1) t * (star (I₁ t) * star (g t * (f₁ : L2T) t)) := by
             rw [star_mul, star_mul, star_mul]; ring
-        _ = fourier (T := 1) (-1) t *
-              (star (I₁ t) * star (fourier (T := 1) (-1) t * star ((OF : L2T) t))) := by rw [hpt]
-        _ = (fourier (T := 1) (-1) t * fourier (T := 1) 1 t) * (star (I₁ t) * (OF : L2T) t) := by
+        _ = AddCircle.fourier (T := 1) (-1) t *
+              (star (I₁ t) * star (AddCircle.fourier (T := 1) (-1) t * star ((OF : L2T) t))) :=
+                  by rw [hpt]
+        _ = (AddCircle.fourier (T := 1) (-1) t * AddCircle.fourier (T :=
+            1) 1 t) * (star (I₁ t) * (OF : L2T) t) := by
             rw [star_mul, star_star, star_fourier_neg_one]; ring
         _ = star (I₁ t) * (OF : L2T) t := by rw [fourier_neg_mul_fourier, one_mul]
     rwa [← heq_lp]
@@ -637,7 +660,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
     rw [h1, Pi.smul_apply', smul_eq_mul, h2, h3, Pi.star_apply] at hpt
     have hOFn : ‖(OF : L2T) t‖ = ‖g t‖ * ‖(f₁ : L2T) t‖ := by
       have hn := congrArg norm hpt
-      rw [norm_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, norm_star] at hn
+      rw [norm_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, norm_star] at hn
       exact hn.symm
     rw [norm_mul, hOFn, h4, norm_mul,
       show ‖k t‖ * (‖g t‖ * ‖(f₁ : L2T) t‖) = ‖g t‖ * (‖k t‖ * ‖(f₁ : L2T) t‖) by ring]
@@ -669,10 +692,11 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
     IsOuterSmirnovRatio.ae_ne_zero ⟨w, O₀, hw, hO₀, hk_ae⟩,
     HardySpace.ae_ne_zero hf₁_ne, HardySpace.ae_ne_zero hOF.ne_zero]
     with t hg1 hg2 hg3 hh1 hh2 hh3 hkf1 hp1 hk0 hf10 hOF0
-  have hgf : g t * (f₁ : L2T) t = fourier (T := 1) (-1) t * star ((OF : L2T) t) := by
+  have hgf : g t * (f₁ : L2T) t = AddCircle.fourier (T := 1) (-1) t * star ((OF : L2T) t) := by
     have hpt := congrFun (congrArg (fun x : L2T ↦ (x : UnitAddCircle → ℂ)) hf₁_eq) t
     rwa [hg1, Pi.smul_apply', smul_eq_mul, hg2, hg3, Pi.star_apply] at hpt
-  have hhkf : h t * (k t * (f₁ : L2T) t) = fourier (T := 1) (-1) t * star ((G₁ : L2T) t) := by
+  have hhkf : h t * (k t * (f₁ : L2T) t) = AddCircle.fourier (T :=
+      1) (-1) t * star ((G₁ : L2T) t) := by
     have hpt := congrFun (congrArg (fun x : L2T ↦ (x : UnitAddCircle → ℂ)) hG₁) t
     rwa [hh1, Pi.smul_apply', smul_eq_mul, hkf1, hh2, hh3, Pi.star_apply] at hpt
   have hp_star : star ((p : L2T) t) = star (k t) * star ((OF : L2T) t) := by
@@ -684,7 +708,7 @@ private lemma exists_outer_symbol_relation_of_mul_ker_eq
       g t * (f₁ : L2T) t * star ((G₁ : L2T) t) := by
     calc h t * (k t * (f₁ : L2T) t * star ((OF : L2T) t))
         = (h t * (k t * (f₁ : L2T) t)) * star ((OF : L2T) t) := by ring
-      _ = (fourier (T := 1) (-1) t * star ((OF : L2T) t)) * star ((G₁ : L2T) t) := by
+      _ = (AddCircle.fourier (T := 1) (-1) t * star ((OF : L2T) t)) * star ((G₁ : L2T) t) := by
           rw [hhkf]; ring
       _ = g t * (f₁ : L2T) t * star ((G₁ : L2T) t) := by rw [hgf]
   have hden : k t * (f₁ : L2T) t * star ((OF : L2T) t) ≠ 0 :=

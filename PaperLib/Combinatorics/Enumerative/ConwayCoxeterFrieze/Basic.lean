@@ -52,6 +52,8 @@ gluing bijections, and concrete small witnesses (`m = 0, 1, 2`).
   DOI `10.1112/blms/bdv070`.
 - R. P. Stanley, *Catalan Numbers*, Cambridge University Press, 2015,
   DOI `10.1017/cbo9781139871495`.
+* Takeru Kuwana, Katsuhiko Matsuzaki, *A Conway-Coxeter theorem for decorated frieze patterns*,
+  arXiv:2609.06029 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1365,34 +1367,35 @@ private lemma extendVec_skipIndex {m : ℕ} (F' : ClassicalFrieze m) (k : ℤ) :
 classical frieze patterns. -/
 def cutZeroEquiv (m : ℕ) :
     { F : ClassicalFrieze (m + 1) // F.quiddity 0 = 1 } ≃ ClassicalFrieze m where
-  toFun F := F.1.reduceAtZero F.2
+  toFun F := F.val.reduceAtZero F.property
   invFun F' := ⟨extendAtZero F', quiddity_extendAtZero_zero F'⟩
-  left_inv F := Subtype.ext (extendAtZero_reduceAtZero F.1 F.2)
+  left_inv F := Subtype.ext (extendAtZero_reduceAtZero F.val F.property)
   right_inv F' := reduceAtZero_extendAtZero F'
 
 lemma cutZeroEquiv_def (m : ℕ) :
     cutZeroEquiv m =
-      ⟨fun F ↦ F.1.reduceAtZero F.2,
+      ⟨fun F ↦ F.val.reduceAtZero F.property,
         fun F' ↦ ⟨extendAtZero F', quiddity_extendAtZero_zero F'⟩,
-        fun F ↦ Subtype.ext (extendAtZero_reduceAtZero F.1 F.2),
+        fun F ↦ Subtype.ext (extendAtZero_reduceAtZero F.val F.property),
         fun F' ↦ reduceAtZero_extendAtZero F'⟩ := by
   unfold cutZeroEquiv; rfl
 
 @[simp, grind =] lemma cutZeroEquiv_apply {m : ℕ}
     (F : { F : ClassicalFrieze (m + 1) // F.quiddity 0 = 1 }) :
-    cutZeroEquiv m F = F.1.reduceAtZero F.2 := by
+    cutZeroEquiv m F = F.val.reduceAtZero F.property := by
   rw [cutZeroEquiv_def]; rfl
 
 @[simp, grind =] lemma cutZeroEquiv_symm_apply {m : ℕ} (F' : ClassicalFrieze m) :
-    ((cutZeroEquiv m).symm F').1 = extendAtZero F' := by
+    ((cutZeroEquiv m).symm F').val = extendAtZero F' := by
   rw [cutZeroEquiv_def]; rfl
 
 /-- Bijection between width-`(m + 1)` classical frieze patterns with `a_i = 1` and width-`m`
 classical frieze patterns for any `i : ℤ`. -/
 def cutEquiv (m : ℕ) (i : ℤ) :
     { F : ClassicalFrieze (m + 1) // F.quiddity i = 1 } ≃ ClassicalFrieze m :=
-  ({ toFun := fun F ↦ ⟨F.1.shift i, by simpa only [shift_quiddity, zero_add] using F.2⟩
-     invFun := fun F ↦ ⟨F.1.shift (-i), by simpa only [shift_quiddity, add_neg_cancel] using F.2⟩
+  ({ toFun := fun F ↦ ⟨F.val.shift i, by simpa only [shift_quiddity, zero_add] using F.property⟩
+     invFun := fun F ↦ ⟨F.val.shift (-i), by simpa only [shift_quiddity,
+       add_neg_cancel] using F.property⟩
      left_inv := fun F ↦ Subtype.ext (by simp)
      right_inv := fun F ↦ Subtype.ext (by simp) } :
       { F : ClassicalFrieze (m + 1) // F.quiddity i = 1 } ≃
@@ -1400,11 +1403,11 @@ def cutEquiv (m : ℕ) (i : ℤ) :
 
 @[simp, grind =] lemma cutEquiv_apply {m : ℕ} (i : ℤ)
     (F : { F : ClassicalFrieze (m + 1) // F.quiddity i = 1 }) :
-    cutEquiv m i F = F.1.reduce i F.2 := by
+    cutEquiv m i F = F.val.reduce i F.property := by
   unfold cutEquiv reduce; simp [cutZeroEquiv_apply]
 
 @[simp, grind =] lemma cutEquiv_symm_apply {m : ℕ} (i : ℤ) (F' : ClassicalFrieze m) :
-    ((cutEquiv m i).symm F').1 = (extendAtZero F').shift (-i) := by
+    ((cutEquiv m i).symm F').val = (extendAtZero F').shift (-i) := by
   unfold cutEquiv; simp [cutZeroEquiv_symm_apply]
 
 /-! ### 6. Concrete Small Frieze Witnesses (`m = 0, 1, 2`) -/

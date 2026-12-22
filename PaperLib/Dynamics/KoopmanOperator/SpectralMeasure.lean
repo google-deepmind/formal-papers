@@ -70,6 +70,11 @@ unitary operators and invertible measure-preserving Koopman operators:
   `MeasureTheory.irrationalRotation_koopmanAngleFourierCoeff_fourierLp_one`,
   `MeasureTheory.exists_nonEven_filter_spectralDensityApprox_im_ne_zero`,
   `MeasureTheory.heavisideFilter_spectralDensityApprox_im_eq_one`.
+
+## References
+
+* Maria Bou-Sakr-El-Tayar, Jason J. Bramburger, Matthew J. Colbrook, *Weighted Birkhoff Averages
+  Accelerate Data-Driven Methods*, arXiv:2511.17772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,20 +91,20 @@ section UnitarySpectralPVM
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 private lemma sphere_coe_ne_zero (z : Metric.sphere (0 : ℂ) 1) : (z : ℂ) ≠ 0 := by
-  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
   exact norm_ne_zero_iff.mp (by rw [hnorm]; exact one_ne_zero)
 
 private lemma sphere_coe_inv_eq_star (z : Metric.sphere (0 : ℂ) 1) :
     (z : ℂ)⁻¹ = star (z : ℂ) := by
-  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
   rw [Complex.inv_def, Complex.normSq_eq_norm_sq, hnorm, one_pow, inv_one, Complex.ofReal_one,
     mul_one, Complex.star_def]
 
 private noncomputable def circleIdMap : C(Metric.sphere (0 : ℂ) 1, ℂ) :=
-  ⟨Subtype.val, continuous_subtype_val⟩
+  ⟨Subtype.val, continuous_subtypeVal⟩
 
 private noncomputable def circleZPowMap (k : ℤ) : C(Metric.sphere (0 : ℂ) 1, ℂ) :=
-  ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtype_val.zpow₀ k fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩
+  ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtypeVal.zpow₀ k fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩
 
 /-- The continuous functional calculus `⋆`-algebra representation of a unitary operator
 `U : H →L[ℂ] H` on `C(Metric.sphere (0 : ℂ) 1, ℂ)`, built directly from `cfcHomSuperset` and
@@ -119,14 +124,14 @@ lemma unitaryCircleRep_def (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] 
 /-- `MeasureTheory.unitaryCircleRep U hU` maps the inclusion `Subtype.val` to `U`. -/
 @[simp, grind =]
 theorem unitaryCircleRep_id (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
-    unitaryCircleRep U hU ⟨Subtype.val, continuous_subtype_val⟩ = U :=
+    unitaryCircleRep U hU ⟨Subtype.val, continuous_subtypeVal⟩ = U :=
   cfcHomSuperset_id (unitary_iff_isStarNormal_and_spectrum_subset_unitary.mp hU).1
     (spectrum.subset_circle_of_unitary hU)
 
 /-- `MeasureTheory.unitaryCircleRep U hU` maps `z ↦ (z : ℂ) ^ n` to `U ^ n`. -/
 theorem unitaryCircleRep_pow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (n : ℕ) :
-    unitaryCircleRep U hU ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtype_val.pow n⟩ = U ^ n := by
-  have hfun : (⟨fun z ↦ (z : ℂ) ^ n, continuous_subtype_val.pow n⟩ :
+    unitaryCircleRep U hU ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtypeVal.pow n⟩ = U ^ n := by
+  have hfun : (⟨fun z ↦ (z : ℂ) ^ n, continuous_subtypeVal.pow n⟩ :
       C(Metric.sphere (0 : ℂ) 1, ℂ)) = circleIdMap ^ n := by
     ext z
     simp [circleIdMap]
@@ -135,8 +140,8 @@ theorem unitaryCircleRep_pow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ
 /-- `MeasureTheory.unitaryCircleRep U hU` maps `z ↦ star (z : ℂ)` to `star U`. -/
 theorem unitaryCircleRep_star (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
     unitaryCircleRep U hU
-      ⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtype_val⟩ = star U := by
-  have hfun : (⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtype_val⟩ :
+      ⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtypeVal⟩ = star U := by
+  have hfun : (⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtypeVal⟩ :
       C(Metric.sphere (0 : ℂ) 1, ℂ)) = star circleIdMap := by
     ext z
     simp [circleIdMap]
@@ -146,13 +151,14 @@ theorem unitaryCircleRep_star (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[�
 unitary power `(((⟨U, hU⟩ : unitary (H →L[ℂ] H)) ^ k : unitary _) : H →L[ℂ] H)`. -/
 theorem unitaryCircleRep_zpow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (k : ℤ) :
     unitaryCircleRep U hU
-      ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtype_val.zpow₀ k fun z ↦
-        Or.inl (norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp z.2]; exact one_ne_zero))⟩ =
+      ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtypeVal.zpow₀ k fun z ↦
+        Or.inl (norm_ne_zero_iff.mp
+            (by rw [mem_sphere_zero_iff_norm.mp z.property]; exact one_ne_zero))⟩ =
       (((⟨U, hU⟩ : unitary (H →L[ℂ] H)) ^ k : unitary (H →L[ℂ] H)) : H →L[ℂ] H) := by
   induction k using Int.induction_on with
   | zero =>
     have h1 : (⟨fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ) ^ (0 : ℤ),
-        continuous_subtype_val.zpow₀ 0 fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩ :
+        continuous_subtypeVal.zpow₀ 0 fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩ :
         C(Metric.sphere (0 : ℂ) 1, ℂ)) = 1 := by
       ext z
       simp
@@ -164,12 +170,12 @@ theorem unitaryCircleRep_zpow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[�
     have hneg : (-(n : ℤ) - 1) = -((n + 1 : ℕ) : ℤ) := by omega
     rw [hneg]
     have hfun : (⟨fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ) ^ (-((n + 1 : ℕ) : ℤ)),
-        continuous_subtype_val.zpow₀ _ fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩ :
+        continuous_subtypeVal.zpow₀ _ fun z ↦ Or.inl (sphere_coe_ne_zero z)⟩ :
         C(Metric.sphere (0 : ℂ) 1, ℂ)) =
-        (⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtype_val⟩ :
+        (⟨fun z ↦ star (z : ℂ), continuous_star.comp continuous_subtypeVal⟩ :
           C(Metric.sphere (0 : ℂ) 1, ℂ)) ^ (n + 1) := by
       ext z
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_pow, Pi.pow_apply, zpow_neg,
+      simp only [ContinuousMap.coe_mk, FunLike.coe_pow, Pi.pow_apply, zpow_neg,
         zpow_natCast]
       rw [← inv_pow, sphere_coe_inv_eq_star]
     rw [hfun, map_pow, unitaryCircleRep_star, zpow_neg, zpow_natCast, ← Unitary.star_eq_inv,
@@ -211,14 +217,14 @@ theorem unitarySpectralPVM_integral_continuous (U : H →L[ℂ] H) (hU : U ∈ u
 recovers `U`. -/
 theorem unitarySpectralPVM_integral_id (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) :
     (unitarySpectralPVM U hU).integral
-      (BoundedBorelFunction.ofContinuousMap ⟨Subtype.val, continuous_subtype_val⟩) = U :=
+      (BoundedBorelFunction.ofContinuousMap ⟨Subtype.val, continuous_subtypeVal⟩) = U :=
   (unitarySpectralPVM_integral_continuous U hU _).trans (unitaryCircleRep_id U hU)
 
 /-- Integrating `z ↦ (z : ℂ) ^ n` against `MeasureTheory.unitarySpectralPVM U hU` recovers
 `U ^ n`. -/
 theorem unitarySpectralPVM_integral_pow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (n : ℕ) :
     (unitarySpectralPVM U hU).integral
-      (BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtype_val.pow n⟩) =
+      (BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtypeVal.pow n⟩) =
       U ^ n :=
   (unitarySpectralPVM_integral_continuous U hU _).trans (unitaryCircleRep_pow U hU n)
 
@@ -227,9 +233,9 @@ recovers `(((⟨U, hU⟩ : unitary (H →L[ℂ] H)) ^ k : unitary _) : H →L[�
 theorem unitarySpectralPVM_integral_zpow (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[ℂ] H)) (k : ℤ) :
     (unitarySpectralPVM U hU).integral
       (BoundedBorelFunction.ofContinuousMap
-        ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtype_val.zpow₀ k fun z ↦
+        ⟨fun z ↦ (z : ℂ) ^ k, continuous_subtypeVal.zpow₀ k fun z ↦
           Or.inl (norm_ne_zero_iff.mp
-            (by rw [mem_sphere_zero_iff_norm.mp z.2]; exact one_ne_zero))⟩) =
+            (by rw [mem_sphere_zero_iff_norm.mp z.property]; exact one_ne_zero))⟩) =
       (((⟨U, hU⟩ : unitary (H →L[ℂ] H)) ^ k : unitary (H →L[ℂ] H)) : H →L[ℂ] H) :=
   (unitarySpectralPVM_integral_continuous U hU _).trans (unitaryCircleRep_zpow U hU k)
 
@@ -238,7 +244,7 @@ theorem inner_unitary_pow_right (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[
     ⟪ξ, (U ^ n) ξ⟫_ℂ =
       ∫ z : Metric.sphere (0 : ℂ) 1, (z : ℂ) ^ n ∂((unitarySpectralPVM U hU).diag ξ) := by
   have h := (unitarySpectralPVM U hU).integral_diag_eq_inner_integral
-    (BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtype_val.pow n⟩) ξ
+    (BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (z : ℂ) ^ n, continuous_subtypeVal.pow n⟩) ξ
   rw [unitarySpectralPVM_integral_pow] at h
   simp only [BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk] at h
   exact h.symm
@@ -355,29 +361,29 @@ theorem inner_koopmanL2ZPow_right_eq_integral {f g : X → X} (hf : MeasurePrese
 /-- The principal-branch argument map `z ↦ Complex.arg z.1` from `Metric.sphere (0 : ℂ) 1` into
 `(-π, π] ⊆ ℝ`. -/
 noncomputable def circleArg (z : Metric.sphere (0 : ℂ) 1) : ℝ :=
-  Complex.arg z.1
+  Complex.arg z.val
 
 /-- Definitional unfolding of `MeasureTheory.circleArg`. -/
-lemma circleArg_def (z : Metric.sphere (0 : ℂ) 1) : circleArg z = Complex.arg z.1 :=
+lemma circleArg_def (z : Metric.sphere (0 : ℂ) 1) : circleArg z = Complex.arg z.val :=
   rfl
 
 /-- `MeasureTheory.circleArg` is Borel measurable. -/
 @[fun_prop]
 theorem measurable_circleArg : Measurable circleArg :=
-  Complex.measurable_arg.comp continuous_subtype_val.measurable
+  Complex.measurable_arg.comp continuous_subtypeVal.measurable
 
 /-- Every value of `MeasureTheory.circleArg` lies in `Set.Ioc (-Real.pi) Real.pi`. -/
 theorem circleArg_mem_Ioc (z : Metric.sphere (0 : ℂ) 1) :
     circleArg z ∈ Set.Ioc (-Real.pi) Real.pi :=
-  Complex.arg_mem_Ioc z.1
+  Complex.arg_mem_Ioc z.val
 
 /-- Exponential reconstruction on the unit circle: `Complex.exp (Complex.I * circleArg z) = z.1`.
 -/
 @[simp]
 theorem exp_I_mul_circleArg (z : Metric.sphere (0 : ℂ) 1) :
-    Complex.exp (Complex.I * (circleArg z : ℂ)) = z.1 := by
-  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
-  have h := Complex.norm_mul_exp_arg_mul_I z.1
+    Complex.exp (Complex.I * (circleArg z : ℂ)) = z.val := by
+  have hnorm : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
+  have h := Complex.norm_mul_exp_arg_mul_I z.val
   rw [hnorm, Complex.ofReal_one, one_mul, mul_comm] at h
   exact h
 
@@ -496,7 +502,7 @@ theorem koopmanAngleFourierCoeff_koopmanAngleMeasure {f g : X → X} (hf : Measu
   dsimp only
   rw [show (-Complex.I * (n : ℂ) * (circleArg z : ℂ)) =
       ((-n : ℤ) : ℂ) * (Complex.I * (circleArg z : ℂ)) by push_cast; ring,
-    Complex.exp_int_mul, exp_I_mul_circleArg, zpow_neg, ← inv_zpow, sphere_coe_inv_eq_star]
+    Complex.exp_intCast_mul, exp_I_mul_circleArg, zpow_neg, ← inv_zpow, sphere_coe_inv_eq_star]
 
 /-- For nonnegative `n : ℕ`, the `n`-th Fourier coefficient of
 `MeasureTheory.koopmanAngleMeasure hf hg hfg φ` equals the lag-`n` correlation integral
@@ -626,13 +632,13 @@ end FilteredSpectralDensity
 
 section Witnesses
 
-private lemma norm_fourier_one (z : AddCircle (1 : ℝ)) : ‖@fourier 1 1 z‖ = 1 := by
-  rw [fourier_one]
+private lemma norm_fourier_one (z : AddCircle (1 : ℝ)) : ‖@AddCircle.fourier 1 1 z‖ = 1 := by
+  rw [AddCircle.fourier_one]
   exact Circle.norm_coe _
 
 private lemma norm_fourierLp_one :
-    ‖fourierLp (T := (1 : ℝ)) 2 (1 : ℤ)‖ = 1 :=
-  (orthonormal_fourier (T := 1)).1 (1 : ℤ)
+    ‖AddCircle.fourierLp (T := (1 : ℝ)) 2 (1 : ℤ)‖ = 1 :=
+  (AddCircle.orthonormal_fourier (T := 1)).1 (1 : ℤ)
 
 /-- **Dirac collapse witness for irrational circle rotation**: for rotation by `√2` on
 `(AddCircle (1 : ℝ), AddCircle.haarAddCircle)` and the first Fourier mode `fourierLp 2 1`, the
@@ -645,41 +651,41 @@ theorem irrationalRotation_koopmanScalarMeasure_fourierLp_one
     (hfg : (((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) ∘
       (-((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) =ᵐ[@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩]
       id) :
-    koopmanScalarMeasure hf hg hfg (fourierLp (T := 1) 2 1) =
-      Measure.dirac ⟨@fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)),
-        mem_sphere_zero_iff_norm.mpr (by rw [fourier_one]; exact Circle.norm_coe _)⟩ := by
+    koopmanScalarMeasure hf hg hfg (AddCircle.fourierLp (T := 1) 2 1) =
+      Measure.dirac ⟨@AddCircle.fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)),
+        mem_sphere_zero_iff_norm.mpr (by rw [AddCircle.fourier_one]; exact Circle.norm_coe _)⟩ := by
   let a : AddCircle (1 : ℝ) := ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ))
   let z₁ : Metric.sphere (0 : ℂ) 1 :=
-    ⟨@fourier 1 1 a, mem_sphere_zero_iff_norm.mpr (norm_fourier_one a)⟩
-  let ν := koopmanScalarMeasure hf hg hfg (fourierLp (T := 1) 2 1)
+    ⟨@AddCircle.fourier 1 1 a, mem_sphere_zero_iff_norm.mpr (norm_fourier_one a)⟩
+  let ν := koopmanScalarMeasure hf hg hfg (AddCircle.fourierLp (T := 1) 2 1)
   have hprob : IsProbabilityMeasure ν :=
     isProbabilityMeasure_koopmanScalarMeasure hf hg hfg norm_fourierLp_one
   let U := koopmanL2CLM (a + ·) hf
   have hU := koopmanL2CLM_mem_unitary hf hg hfg
   let gmap : C(Metric.sphere (0 : ℂ) 1, ℂ) :=
-    ⟨fun z ↦ (z : ℂ) - z₁.1, continuous_subtype_val.sub continuous_const⟩
-  have hint0 : ∫ z : Metric.sphere (0 : ℂ) 1, ‖(z : ℂ) - z₁.1‖ ^ 2 ∂ν = 0 := by
+    ⟨fun z ↦ (z : ℂ) - z₁.val, continuous_subtypeVal.sub continuous_const⟩
+  have hint0 : ∫ z : Metric.sphere (0 : ℂ) 1, ‖(z : ℂ) - z₁.val‖ ^ 2 ∂ν = 0 := by
     have hsq := (unitarySpectralPVM U hU).norm_sq_integral_apply
-      (BoundedBorelFunction.ofContinuousMap gmap) (fourierLp (T := 1) 2 1)
+      (BoundedBorelFunction.ofContinuousMap gmap) (AddCircle.fourierLp (T := 1) 2 1)
     simp only [BoundedBorelFunction.ofContinuousMap_apply, gmap, ContinuousMap.coe_mk] at hsq
     have hint_op :
         (unitarySpectralPVM U hU).integral (BoundedBorelFunction.ofContinuousMap gmap) =
-          U - z₁.1 • ContinuousLinearMap.id ℂ
+          U - z₁.val • ContinuousLinearMap.id ℂ
             (Lp ℂ 2 (@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩)) := by
       rw [unitarySpectralPVM_integral_continuous]
-      have hgmap : gmap = circleIdMap - algebraMap ℂ C(Metric.sphere (0 : ℂ) 1, ℂ) z₁.1 := by
+      have hgmap : gmap = circleIdMap - algebraMap ℂ C(Metric.sphere (0 : ℂ) 1, ℂ) z₁.val := by
         ext z
         simp [gmap, circleIdMap]
       rw [hgmap, map_sub, AlgHomClass.commutes, Algebra.algebraMap_eq_smul_one, circleIdMap,
         unitaryCircleRep_id, ContinuousLinearMap.one_def]
     obtain ⟨_, heig, _, _⟩ := irrationalRotation_koopmanL2CLM_fourier_one
     have hzero_vec : (unitarySpectralPVM U hU).integral
-        (BoundedBorelFunction.ofContinuousMap gmap) (fourierLp (T := 1) 2 1) = 0 := by
+        (BoundedBorelFunction.ofContinuousMap gmap) (AddCircle.fourierLp (T := 1) 2 1) = 0 := by
       rw [hint_op, sub_apply, smul_apply, ContinuousLinearMap.id_apply]
       exact sub_eq_zero.mpr heig
     rw [hzero_vec, norm_zero, sq, mul_zero] at hsq
     exact hsq.symm
-  have hint_nonneg : Integrable (fun z : Metric.sphere (0 : ℂ) 1 ↦ ‖(z : ℂ) - z₁.1‖ ^ 2) ν := by
+  have hint_nonneg : Integrable (fun z : Metric.sphere (0 : ℂ) 1 ↦ ‖(z : ℂ) - z₁.val‖ ^ 2) ν := by
     refine Continuous.integrable_of_hasCompactSupport ?_ (HasCompactSupport.of_compactSpace _)
     fun_prop
   have hae : ∀ᵐ z ∂ν, z = z₁ := by
@@ -711,9 +717,10 @@ theorem irrationalRotation_koopmanAngleMeasure_fourierLp_one
     (hfg : (((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) ∘
       (-((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) =ᵐ[@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩]
       id) :
-    koopmanAngleMeasure hf hg hfg (fourierLp (T := 1) 2 1) =
-      Measure.dirac (circleArg ⟨@fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)),
-        mem_sphere_zero_iff_norm.mpr (by rw [fourier_one]; exact Circle.norm_coe _)⟩) := by
+    koopmanAngleMeasure hf hg hfg (AddCircle.fourierLp (T := 1) 2 1) =
+      Measure.dirac (circleArg ⟨@AddCircle.fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)),
+        mem_sphere_zero_iff_norm.mpr
+            (by rw [AddCircle.fourier_one]; exact Circle.norm_coe _)⟩) := by
   rw [koopmanAngleMeasure_def, irrationalRotation_koopmanScalarMeasure_fourierLp_one hf hg hfg,
     Measure.map_dirac' measurable_circleArg]
 
@@ -727,21 +734,22 @@ theorem irrationalRotation_koopmanAngleFourierCoeff_fourierLp_one
     (hfg : (((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) ∘
       (-((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) + ·) =ᵐ[@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩]
       id) (n : ℤ) :
-    koopmanAngleFourierCoeff (koopmanAngleMeasure hf hg hfg (fourierLp (T := 1) 2 1)) n =
+    koopmanAngleFourierCoeff (koopmanAngleMeasure hf hg hfg (AddCircle.fourierLp (T := 1) 2 1)) n =
       (2 * Real.pi : ℂ)⁻¹ * Complex.exp (-2 * Real.pi * Complex.I * (n : ℂ) * Real.sqrt 2) := by
   let a : AddCircle (1 : ℝ) := ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ))
   let z₁ : Metric.sphere (0 : ℂ) 1 :=
-    ⟨@fourier 1 1 a, mem_sphere_zero_iff_norm.mpr (norm_fourier_one a)⟩
+    ⟨@AddCircle.fourier 1 1 a, mem_sphere_zero_iff_norm.mpr (norm_fourier_one a)⟩
   rw [irrationalRotation_koopmanAngleMeasure_fourierLp_one hf hg hfg,
     koopmanAngleFourierCoeff_def, integral_dirac,
     show (-Complex.I * (n : ℂ) * (circleArg z₁ : ℂ)) =
       ((-n : ℤ) : ℂ) * (Complex.I * (circleArg z₁ : ℂ)) by push_cast; ring,
-    Complex.exp_int_mul, exp_I_mul_circleArg]
-  have hfour : (@fourier 1 1 a) = Complex.exp (2 * Real.pi * Complex.I * Real.sqrt 2) := by
+    Complex.exp_intCast_mul, exp_I_mul_circleArg]
+  have hfour : (@AddCircle.fourier 1 1 a) = Complex.exp (2 * Real.pi * Complex.I * Real.sqrt 2) :=
+    by
     dsimp [a]
-    simpa [div_one] using @fourier_coe_apply 1 1 (Real.sqrt 2)
-  change (2 * (Real.pi : ℂ))⁻¹ * (@fourier 1 1 a) ^ (-n) = _
-  rw [hfour, ← Complex.exp_int_mul]
+    simpa [div_one] using @AddCircle.fourier_coe_apply 1 1 (Real.sqrt 2)
+  change (2 * (Real.pi : ℂ))⁻¹ * (@AddCircle.fourier 1 1 a) ^ (-n) = _
+  rw [hfour, ← Complex.exp_intCast_mul]
   congr 2
   push_cast
   ring

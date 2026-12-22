@@ -61,6 +61,11 @@ types. A mixed graph `MixedGraph V` on a vertex type `V` consists of an undirect
   `MixedGraph.sum_inArcDegree_eq_arcCount`, `MixedGraph.sum_degree_eq_two_mul_edgeCount`,
   `MixedGraph.edgeDegreeSum`, `MixedGraph.sum_edgeDegreeSum_eq_sum_degree_sq`
 - `MixedGraph.directedTriangle`, `MixedGraph.mixedTriangle`
+
+## References
+
+* Omar Alomari, Mohammad Abudayah, Manal Ghanem, *The $\gamma$-Signless Laplacian Adjacency
+  Matrix of Mixed Graphs*, arXiv:2205.12359 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,12 +343,12 @@ instance instDecidableRelUnderlyingGraphAdj (X : MixedGraph V) [DecidableRel X.d
 
 /-- The mixed subgraph of `X` induced on a vertex subset `s : Set V`. -/
 def induce (X : MixedGraph V) (s : Set V) : MixedGraph s :=
-  ⟨X.digon.induce s, fun u v ↦ X.arc u.1 v.1, fun _ _ h ↦ X.arc_asymm h,
+  ⟨X.digon.induce s, fun u v ↦ X.arc u.val v.val, fun _ _ h ↦ X.arc_asymm h,
     fun _ _ hd ha ↦ X.disjoint_digon_arc hd ha⟩
 
 /-- Definitional unfolding of `MixedGraph.induce`. -/
 lemma induce_def (X : MixedGraph V) (s : Set V) : X.induce s =
-    ⟨X.digon.induce s, fun u v ↦ X.arc u.1 v.1, fun _ _ h ↦ X.arc_asymm h,
+    ⟨X.digon.induce s, fun u v ↦ X.arc u.val v.val, fun _ _ h ↦ X.arc_asymm h,
       fun _ _ hd ha ↦ X.disjoint_digon_arc hd ha⟩ := rfl
 
 /-- The digon graph of `X.induce s` is `X.digon.induce s`. -/
@@ -352,7 +357,7 @@ lemma induce_def (X : MixedGraph V) (s : Set V) : X.induce s =
 
 /-- Oriented arcs in `X.induce s` are the restrictions of arcs of `X` to `s`. -/
 @[simp, grind =] theorem induce_arc (X : MixedGraph V) (s : Set V) (u v : s) :
-    (X.induce s).arc u v ↔ X.arc u.1 v.1 := .rfl
+    (X.induce s).arc u v ↔ X.arc u.val v.val := .rfl
 
 /-- Inducing a mixed subgraph commutes with taking the underlying simple graph. -/
 @[simp] theorem underlyingGraph_induce (X : MixedGraph V) (s : Set V) :
@@ -364,7 +369,7 @@ lemma induce_def (X : MixedGraph V) (s : Set V) : X.induce s =
 
 /-- Decidability of the arc relation on `X.induce s` from decidability of `X.arc`. -/
 instance instDecidableRelInduceArc (X : MixedGraph V) (s : Set V) [DecidableRel X.arc] :
-    DecidableRel (X.induce s).arc := fun u v ↦ ‹DecidableRel X.arc› u.1 v.1
+    DecidableRel (X.induce s).arc := fun u v ↦ ‹DecidableRel X.arc› u.val v.val
 
 /-- The underlying neighborhood of `v` decomposes into digon, outgoing-arc, and incoming-arc
 neighbors. -/
@@ -618,9 +623,9 @@ theorem toDigraph_injective : Injective (toDigraph (V := V)) := by
 /-- Canonical bijection between mixed graphs on `V` and loopless digraphs on `V`. -/
 def equivLooplessDigraph (V : Type*) : MixedGraph V ≃ {D : Digraph V // D.IsLoopless} where
   toFun X := ⟨X.toDigraph, X.isLoopless_toDigraph⟩
-  invFun D := ofLooplessDigraph D.1 D.2
+  invFun D := ofLooplessDigraph D.val D.property
   left_inv := ofLooplessDigraph_toDigraph
-  right_inv D := Subtype.ext (toDigraph_ofLooplessDigraph D.1 D.2)
+  right_inv D := Subtype.ext (toDigraph_ofLooplessDigraph D.val D.property)
 
 /-- Forward evaluation of `equivLooplessDigraph V` on a mixed graph `X`. -/
 @[simp] theorem equivLooplessDigraph_apply (X : MixedGraph V) :
@@ -632,7 +637,7 @@ theorem coe_equivLooplessDigraph_apply (X : MixedGraph V) :
 
 /-- Inverse evaluation of `equivLooplessDigraph V` on a loopless digraph `D`. -/
 @[simp] theorem equivLooplessDigraph_symm_apply (D : {D : Digraph V // D.IsLoopless}) :
-    (equivLooplessDigraph V).symm D = ofLooplessDigraph D.1 D.2 := rfl
+    (equivLooplessDigraph V).symm D = ofLooplessDigraph D.val D.property := rfl
 
 /-- The associated digraph `X.toDigraph` is symmetric if and only if `X` has no oriented arcs. -/
 theorem isSymmetric_toDigraph_iff (X : MixedGraph V) :
@@ -657,10 +662,10 @@ noncomputable def edgeSumEquiv (X : MixedGraph V) :
     X.digon.edgeSet ⊕ {p : V × V // X.arc p.1 p.2} ≃ X.underlyingGraph.edgeSet :=
   Equiv.ofBijective
     (fun
-      | .inl e => ⟨e.1, SimpleGraph.edgeSet_mono X.digon_le_underlyingGraph e.2⟩
+      | .inl e => ⟨e.val, SimpleGraph.edgeSet_mono X.digon_le_underlyingGraph e.property⟩
       | .inr p =>
-        ⟨s(p.1.1, p.1.2),
-          (X.underlyingGraph.mem_edgeSet).mpr (X.adj_underlyingGraph_of_arc p.2)⟩)
+        ⟨s(p.val.1, p.val.2),
+          (X.underlyingGraph.mem_edgeSet).mpr (X.adj_underlyingGraph_of_arc p.property)⟩)
     (by
       refine ⟨?_, ?_⟩
       · rintro (⟨e₁, he₁⟩ | ⟨⟨u₁, v₁⟩, ha₁⟩) (⟨e₂, he₂⟩ | ⟨⟨u₂, v₂⟩, ha₂⟩) h
@@ -685,12 +690,12 @@ noncomputable def edgeSumEquiv (X : MixedGraph V) :
 
 /-- On the left summand `Sum.inl e`, `X.edgeSumEquiv` sends a digon edge `e` to `e.1`. -/
 @[simp] theorem coe_edgeSumEquiv_inl (X : MixedGraph V) (e : X.digon.edgeSet) :
-    (X.edgeSumEquiv (Sum.inl e) : Sym2 V) = e.1 := rfl
+    (X.edgeSumEquiv (Sum.inl e) : Sym2 V) = e.val := rfl
 
 /-- On the right summand `Sum.inr p`, `X.edgeSumEquiv` sends an oriented arc `p` to
 `s(p.1.1, p.1.2)`. -/
 @[simp] theorem coe_edgeSumEquiv_inr (X : MixedGraph V) (p : {p : V × V // X.arc p.1 p.2}) :
-    (X.edgeSumEquiv (Sum.inr p) : Sym2 V) = s(p.1.1, p.1.2) := rfl
+    (X.edgeSumEquiv (Sum.inr p) : Sym2 V) = s(p.val.1, p.val.2) := rfl
 
 end EdgeDecomposition
 

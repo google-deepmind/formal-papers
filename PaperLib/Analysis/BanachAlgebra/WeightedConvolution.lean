@@ -60,6 +60,8 @@ right cancellation `[IsRightCancelMul S]`, and an operator-norm characterization
 
 * H. G. Dales, *Banach Algebras and Automatic Continuity*, London Mathematical Society Monographs,
   Oxford University Press, 2000, p. 159.
+* H. V. Dedania, J. G. Patel, *The Operator Norm on Weighted Discrete Semigroup Algebras
+  $\ell^1(S, \omega)$*, arXiv:2103.14478 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -482,31 +484,31 @@ private theorem hasSum_weighted_norm_pair (a b : WeightedSemigroupAlgebra 𝕜 �
 
 private lemma mul_norm_fiber_le (a b : WeightedSemigroupAlgebra 𝕜 ω hω) {m : S}
     (p : {p : S × S // p.1 * p.2 = m}) :
-    ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ ≤
-      (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) := by
-  have hp : ω m = ω (p.1.1 * p.1.2) := congrArg ω p.2.symm
+    ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ ≤
+      (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) := by
+  have hp : ω m = ω (p.val.1 * p.val.2) := congrArg ω p.property.symm
   rw [norm_mul, hp]
-  calc ω (p.1.1 * p.1.2) * (‖a.ofConv p.1.1‖ * ‖b.ofConv p.1.2‖)
-      ≤ (ω p.1.1 * ω p.1.2) * (‖a.ofConv p.1.1‖ * ‖b.ofConv p.1.2‖) :=
-        mul_le_mul_of_nonneg_right (hω.mul_le p.1.1 p.1.2) (by positivity)
-    _ = (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) := by ring
+  calc ω (p.val.1 * p.val.2) * (‖a.ofConv p.val.1‖ * ‖b.ofConv p.val.2‖)
+      ≤ (ω p.val.1 * ω p.val.2) * (‖a.ofConv p.val.1‖ * ‖b.ofConv p.val.2‖) :=
+        mul_le_mul_of_nonneg_right (hω.mul_le p.val.1 p.val.2) (by positivity)
+    _ = (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) := by ring
 
 private theorem hasSum_tsum_weighted_norm_fiber (a b : WeightedSemigroupAlgebra 𝕜 ω hω) :
     HasSum
       (fun m : S ↦ ∑' p : {p : S × S // p.1 * p.2 = m},
-        (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖))
+        (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖))
       (‖a‖ * ‖b‖) :=
   (hasSum_weighted_norm_pair a b).tsum_fiberwise (fun p : S × S ↦ p.1 * p.2)
 
 /-- On every multiplication fiber `{p : S × S // p.1 * p.2 = m}`, the product norms
 `‖a.ofConv p.1.1 * b.ofConv p.1.2‖` are summable. -/
 theorem summable_norm_ofConv_mul_fiber (a b : WeightedSemigroupAlgebra 𝕜 ω hω) (m : S) :
-    Summable fun p : {p : S × S // p.1 * p.2 = m} ↦ ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ := by
+    Summable fun p : {p : S × S // p.1 * p.2 = m} ↦ ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ := by
   have hsub : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-      (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) :=
+      (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) :=
     (hasSum_weighted_norm_pair a b).summable.subtype (fun p : S × S ↦ p.1 * p.2 = m)
   have hmul : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-      ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+      ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
     Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (hω.pos m).le (norm_nonneg _))
       (fun p ↦ mul_norm_fiber_le a b p) hsub
   simpa only [inv_mul_cancel_left₀ (hω.pos m).ne'] using hmul.mul_left (ω m)⁻¹
@@ -514,25 +516,25 @@ theorem summable_norm_ofConv_mul_fiber (a b : WeightedSemigroupAlgebra 𝕜 ω h
 private theorem memℓp_conv (a b : WeightedSemigroupAlgebra 𝕜 ω hω) :
     Memℓp
       (fun m : S ↦
-        ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2‖) 1 := by
+        ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2‖) 1 := by
   refine memℓp_gen ?_
   simp only [ENNReal.toReal_one, Real.rpow_one, Real.norm_of_nonneg
     (mul_nonneg (hω.pos _).le (norm_nonneg _))]
   refine Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (hω.pos _).le (norm_nonneg _))
     (fun m ↦ ?_) (hasSum_tsum_weighted_norm_fiber a b).summable
-  calc ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2‖
-      ≤ ω m * ∑' p : {p : S × S // p.1 * p.2 = m}, ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+  calc ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2‖
+      ≤ ω m * ∑' p : {p : S × S // p.1 * p.2 = m}, ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         mul_le_mul_of_nonneg_left
           (norm_tsum_le_tsum_norm (summable_norm_ofConv_mul_fiber a b m)) (hω.pos m).le
-    _ = ∑' p : {p : S × S // p.1 * p.2 = m}, ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+    _ = ∑' p : {p : S × S // p.1 * p.2 = m}, ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         tsum_mul_left.symm
     _ ≤ ∑' p : {p : S × S // p.1 * p.2 = m},
-          (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) := by
+          (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) := by
         have hmul : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-            ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+            ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
           (summable_norm_ofConv_mul_fiber a b m).mul_left (ω m)
         have hsub : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-            (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) :=
+            (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) :=
           (hasSum_weighted_norm_pair a b).summable.subtype (fun p : S × S ↦ p.1 * p.2 = m)
         exact hmul.tsum_le_tsum (fun p ↦ mul_norm_fiber_le a b p) hsub
 
@@ -541,14 +543,14 @@ private theorem memℓp_conv (a b : WeightedSemigroupAlgebra 𝕜 ω hω) :
 instance instMul : Mul (WeightedSemigroupAlgebra 𝕜 ω hω) where
   mul a b :=
     toConv (SequenceSpace.WeightedLp.ofMemℓp
-      (fun m ↦ ∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2)
+      (fun m ↦ ∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2)
       (by exact memℓp_conv a b))
 
 /-- Coordinatewise semigroup convolution formula for `(a * b).ofConv m`. -/
 @[simp, grind =]
 theorem ofConv_mul_apply (a b : WeightedSemigroupAlgebra 𝕜 ω hω) (m : S) :
     (a * b).ofConv m =
-      ∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2 :=
+      ∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2 :=
   rfl
 
 /-- Submultiplicativity of the weighted $\ell^1$ norm under convolution:
@@ -557,19 +559,19 @@ theorem norm_mul_le (a b : WeightedSemigroupAlgebra 𝕜 ω hω) : ‖a * b‖ �
   refine hasSum_le (fun m ↦ ?_) (hasSum_norm (a * b)) (hasSum_tsum_weighted_norm_fiber a b)
   rw [ofConv_mul_apply]
   have hmul : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-      ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+      ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
     (summable_norm_ofConv_mul_fiber a b m).mul_left (ω m)
   have hsub : Summable fun p : {p : S × S // p.1 * p.2 = m} ↦
-      (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) :=
+      (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) :=
     (hasSum_weighted_norm_pair a b).summable.subtype (fun p : S × S ↦ p.1 * p.2 = m)
-  calc ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2‖
-      ≤ ω m * ∑' p : {p : S × S // p.1 * p.2 = m}, ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+  calc ω m * ‖∑' p : {p : S × S // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2‖
+      ≤ ω m * ∑' p : {p : S × S // p.1 * p.2 = m}, ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         mul_le_mul_of_nonneg_left
           (norm_tsum_le_tsum_norm (summable_norm_ofConv_mul_fiber a b m)) (hω.pos m).le
-    _ = ∑' p : {p : S × S // p.1 * p.2 = m}, ω m * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+    _ = ∑' p : {p : S × S // p.1 * p.2 = m}, ω m * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         tsum_mul_left.symm
     _ ≤ ∑' p : {p : S × S // p.1 * p.2 = m},
-          (ω p.1.1 * ‖a.ofConv p.1.1‖) * (ω p.1.2 * ‖b.ofConv p.1.2‖) :=
+          (ω p.val.1 * ‖a.ofConv p.val.1‖) * (ω p.val.2 * ‖b.ofConv p.val.2‖) :=
         hmul.tsum_le_tsum (fun p ↦ mul_norm_fiber_le a b p) hsub
 
 /-- Convolution product of two point masses on any semigroup `S`:
@@ -601,52 +603,52 @@ theorem single_mul_single (s₁ s₂ : S) (c₁ c₂ : 𝕜) :
 /-- Right multiplication by a point mass `single t c`: fiberwise coordinate formula. -/
 theorem mul_single_ofConv_apply (a : WeightedSemigroupAlgebra 𝕜 ω hω) (t : S) (c : 𝕜)
     (m : S) :
-    (a * single t c).ofConv m = ∑' s : {s : S // s * t = m}, a.ofConv s.1 * c := by
+    (a * single t c).ofConv m = ∑' s : {s : S // s * t = m}, a.ofConv s.val * c := by
   rw [ofConv_mul_apply]
   refine tsum_eq_tsum_of_ne_zero_bij
-    (fun s ↦ (⟨(s.1.1, t), s.1.2⟩ : {p : S × S // p.1 * p.2 = m})) ?_ ?_ ?_
+    (fun s ↦ (⟨(s.val.val, t), s.val.property⟩ : {p : S × S // p.1 * p.2 = m})) ?_ ?_ ?_
   · intro s₁ s₂ h
-    exact Subtype.ext (Subtype.ext (congrArg (fun r : {p : S × S // p.1 * p.2 = m} ↦ r.1.1) h))
+    exact Subtype.ext (Subtype.ext (congrArg (fun r : {p : S × S // p.1 * p.2 = m} ↦ r.val.1) h))
   · intro p hp
-    have hpt : p.1.2 = t := by
+    have hpt : p.val.2 = t := by
       by_contra hne
       apply hp
       dsimp only
       rw [ofConv_single_of_ne c hne, mul_zero]
-    have hmem : (⟨p.1.1, by simpa [hpt] using p.2⟩ : {s : S // s * t = m}) ∈
-        Function.support (fun s : {s : S // s * t = m} ↦ a.ofConv s.1 * c) := by
+    have hmem : (⟨p.val.1, by simpa [hpt] using p.property⟩ : {s : S // s * t = m}) ∈
+        Function.support (fun s : {s : S // s * t = m} ↦ a.ofConv s.val * c) := by
       rw [Function.mem_support]
       intro h0
       apply hp
-      change a.ofConv p.1.1 * (single t c).ofConv p.1.2 = 0
+      change a.ofConv p.val.1 * (single t c).ofConv p.val.2 = 0
       rw [hpt, ofConv_single_self, h0]
-    exact ⟨⟨⟨p.1.1, by simpa [hpt] using p.2⟩, hmem⟩, Subtype.ext (Prod.ext rfl hpt.symm)⟩
+    exact ⟨⟨⟨p.val.1, by simpa [hpt] using p.property⟩, hmem⟩, Subtype.ext (Prod.ext rfl hpt.symm)⟩
   · intro s
     simp
 
 /-- Left multiplication by a point mass `single t c`: fiberwise coordinate formula. -/
 theorem single_mul_ofConv_apply (t : S) (c : 𝕜) (a : WeightedSemigroupAlgebra 𝕜 ω hω)
     (m : S) :
-    (single t c * a).ofConv m = ∑' s : {s : S // t * s = m}, c * a.ofConv s.1 := by
+    (single t c * a).ofConv m = ∑' s : {s : S // t * s = m}, c * a.ofConv s.val := by
   rw [ofConv_mul_apply]
   refine tsum_eq_tsum_of_ne_zero_bij
-    (fun s ↦ (⟨(t, s.1.1), s.1.2⟩ : {p : S × S // p.1 * p.2 = m})) ?_ ?_ ?_
+    (fun s ↦ (⟨(t, s.val.val), s.val.property⟩ : {p : S × S // p.1 * p.2 = m})) ?_ ?_ ?_
   · intro s₁ s₂ h
-    exact Subtype.ext (Subtype.ext (congrArg (fun r : {p : S × S // p.1 * p.2 = m} ↦ r.1.2) h))
+    exact Subtype.ext (Subtype.ext (congrArg (fun r : {p : S × S // p.1 * p.2 = m} ↦ r.val.2) h))
   · intro p hp
-    have hpt : p.1.1 = t := by
+    have hpt : p.val.1 = t := by
       by_contra hne
       apply hp
       dsimp only
       rw [ofConv_single_of_ne c hne, zero_mul]
-    have hmem : (⟨p.1.2, by simpa [hpt] using p.2⟩ : {s : S // t * s = m}) ∈
-        Function.support (fun s : {s : S // t * s = m} ↦ c * a.ofConv s.1) := by
+    have hmem : (⟨p.val.2, by simpa [hpt] using p.property⟩ : {s : S // t * s = m}) ∈
+        Function.support (fun s : {s : S // t * s = m} ↦ c * a.ofConv s.val) := by
       rw [Function.mem_support]
       intro h0
       apply hp
-      change (single t c).ofConv p.1.1 * a.ofConv p.1.2 = 0
+      change (single t c).ofConv p.val.1 * a.ofConv p.val.2 = 0
       rw [hpt, ofConv_single_self, h0]
-    exact ⟨⟨⟨p.1.2, by simpa [hpt] using p.2⟩, hmem⟩, Subtype.ext (Prod.ext hpt.symm rfl)⟩
+    exact ⟨⟨⟨p.val.2, by simpa [hpt] using p.property⟩, hmem⟩, Subtype.ext (Prod.ext hpt.symm rfl)⟩
   · intro s
     simp
 
@@ -676,12 +678,12 @@ variable {𝕜 S : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [S
 /-- For `a, b : WeightedSemigroupAlgebra 𝕜 ω hω` and `m : S`, the products
 `a.ofConv p.1 * b.ofConv p.2` are summable over `{p : S × S // p.1 * p.2 = m}`. -/
 theorem summable_ofConv_mul_fiber (a b : WeightedSemigroupAlgebra 𝕜 ω hω) (m : S) :
-    Summable fun p : {p : S × S // p.1 * p.2 = m} ↦ a.ofConv p.1.1 * b.ofConv p.1.2 :=
+    Summable fun p : {p : S × S // p.1 * p.2 = m} ↦ a.ofConv p.val.1 * b.ofConv p.val.2 :=
   (summable_norm_ofConv_mul_fiber a b m).of_norm
 
 private theorem summable_triple_fiber (a b c : WeightedSemigroupAlgebra 𝕜 ω hω) (m : S) :
     Summable fun t : {t : S × S × S // t.1 * t.2.1 * t.2.2 = m} ↦
-      a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2 := by
+      a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2 := by
   have hab : Summable fun p : S × S ↦
       (ω p.1 * ‖a.ofConv p.1‖) * (ω p.2 * ‖b.ofConv p.2‖) :=
     (hasSum_weighted_norm_pair a b).summable
@@ -699,73 +701,79 @@ private theorem summable_triple_fiber (a b c : WeightedSemigroupAlgebra 𝕜 ω 
       (Equiv.prodAssoc S S S).symm.summable_iff.2 habc
   have hsub := htriple.subtype (fun t : S × S × S ↦ t.1 * t.2.1 * t.2.2 = m)
   have hmul : Summable fun t : {t : S × S × S // t.1 * t.2.1 * t.2.2 = m} ↦
-      ω m * ‖a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2‖ := by
+      ω m * ‖a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2‖ := by
     refine Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (hω.pos m).le (norm_nonneg _))
       (fun t ↦ ?_) hsub
-    have ht : ω m = ω (t.1.1 * t.1.2.1 * t.1.2.2) := congrArg ω t.2.symm
+    have ht : ω m = ω (t.val.1 * t.val.2.1 * t.val.2.2) := congrArg ω t.property.symm
     rw [norm_mul, norm_mul, ht]
-    have hω12 : ω (t.1.1 * t.1.2.1 * t.1.2.2) ≤ ω t.1.1 * ω t.1.2.1 * ω t.1.2.2 :=
-      (hω.mul_le (t.1.1 * t.1.2.1) t.1.2.2).trans
-        (mul_le_mul_of_nonneg_right (hω.mul_le t.1.1 t.1.2.1) (hω.pos _).le)
-    have hnn : 0 ≤ ‖a.ofConv t.1.1‖ * ‖b.ofConv t.1.2.1‖ * ‖c.ofConv t.1.2.2‖ :=
+    have hω12 : ω (t.val.1 * t.val.2.1 * t.val.2.2) ≤ ω t.val.1 * ω t.val.2.1 * ω t.val.2.2 :=
+      (hω.mul_le (t.val.1 * t.val.2.1) t.val.2.2).trans
+        (mul_le_mul_of_nonneg_right (hω.mul_le t.val.1 t.val.2.1) (hω.pos _).le)
+    have hnn : 0 ≤ ‖a.ofConv t.val.1‖ * ‖b.ofConv t.val.2.1‖ * ‖c.ofConv t.val.2.2‖ :=
       mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (norm_nonneg _)
-    calc ω (t.1.1 * t.1.2.1 * t.1.2.2) *
-          (‖a.ofConv t.1.1‖ * ‖b.ofConv t.1.2.1‖ * ‖c.ofConv t.1.2.2‖)
-        ≤ (ω t.1.1 * ω t.1.2.1 * ω t.1.2.2) *
-            (‖a.ofConv t.1.1‖ * ‖b.ofConv t.1.2.1‖ * ‖c.ofConv t.1.2.2‖) :=
+    calc ω (t.val.1 * t.val.2.1 * t.val.2.2) *
+          (‖a.ofConv t.val.1‖ * ‖b.ofConv t.val.2.1‖ * ‖c.ofConv t.val.2.2‖)
+        ≤ (ω t.val.1 * ω t.val.2.1 * ω t.val.2.2) *
+            (‖a.ofConv t.val.1‖ * ‖b.ofConv t.val.2.1‖ * ‖c.ofConv t.val.2.2‖) :=
           mul_le_mul_of_nonneg_right hω12 hnn
-      _ = (ω t.1.1 * ‖a.ofConv t.1.1‖) * (ω t.1.2.1 * ‖b.ofConv t.1.2.1‖) *
-            (ω t.1.2.2 * ‖c.ofConv t.1.2.2‖) := by ring
+      _ = (ω t.val.1 * ‖a.ofConv t.val.1‖) * (ω t.val.2.1 * ‖b.ofConv t.val.2.1‖) *
+            (ω t.val.2.2 * ‖c.ofConv t.val.2.2‖) := by ring
   have hnorm : Summable fun t : {t : S × S × S // t.1 * t.2.1 * t.2.2 = m} ↦
-      ‖a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2‖ := by
+      ‖a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2‖ := by
     simpa only [inv_mul_cancel_left₀ (hω.pos m).ne'] using hmul.mul_left (ω m)⁻¹
   exact hnorm.of_norm
 
 private def leftFiberEquiv (m : S) (q : {q : S × S // q.1 * q.2 = m}) :
-    {p : S × S // p.1 * p.2 = q.1.1} ≃
+    {p : S × S // p.1 * p.2 = q.val.1} ≃
       ((fun t : {t : S × S × S // t.1 * t.2.1 * t.2.2 = m} ↦
-          (⟨(t.1.1 * t.1.2.1, t.1.2.2), t.2⟩ : {q : S × S // q.1 * q.2 = m})) ⁻¹' {q}) where
-  toFun p := ⟨⟨(p.1.1, p.1.2, q.1.2), by rw [p.2, q.2]⟩, Subtype.ext (Prod.ext p.2 rfl)⟩
-  invFun t := ⟨(t.1.1.1, t.1.1.2.1), congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.1.1) t.2⟩
+          (⟨(t.val.1 * t.val.2.1, t.val.2.2), t.property⟩ : {q : S × S // q.1 * q.2 =
+            m})) ⁻¹' {q}) where
+  toFun p := ⟨⟨(p.val.1, p.val.2, q.val.2), by rw [p.property, q.property]⟩,
+    Subtype.ext (Prod.ext p.property rfl)⟩
+  invFun t := ⟨(t.val.val.1, t.val.val.2.1), congrArg (fun r : {q : S × S // q.1 * q.2 =
+    m} ↦ r.val.1) t.property⟩
   left_inv _ := rfl
   right_inv t := by
-    have h2 : t.1.1.2.2 = q.1.2 :=
-      congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.1.2) t.2
+    have h2 : t.val.val.2.2 = q.val.2 :=
+      congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.val.2) t.property
     exact Subtype.ext (Subtype.ext (Prod.ext rfl (Prod.ext rfl h2.symm)))
 
 private def rightFiberEquiv (m : S) (q : {q : S × S // q.1 * q.2 = m}) :
-    {p : S × S // p.1 * p.2 = q.1.2} ≃
+    {p : S × S // p.1 * p.2 = q.val.2} ≃
       ((fun t : {t : S × S × S // t.1 * t.2.1 * t.2.2 = m} ↦
-          (⟨(t.1.1, t.1.2.1 * t.1.2.2), by rw [← mul_assoc]; exact t.2⟩ :
+          (⟨(t.val.1, t.val.2.1 * t.val.2.2), by rw [← mul_assoc]; exact t.property⟩ :
             {q : S × S // q.1 * q.2 = m})) ⁻¹' {q}) where
   toFun p :=
-    ⟨⟨(q.1.1, p.1.1, p.1.2), by rw [mul_assoc, p.2, q.2]⟩, Subtype.ext (Prod.ext rfl p.2)⟩
-  invFun t := ⟨(t.1.1.2.1, t.1.1.2.2), congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.1.2) t.2⟩
+    ⟨⟨(q.val.1, p.val.1, p.val.2), by rw [mul_assoc, p.property, q.property]⟩,
+      Subtype.ext (Prod.ext rfl p.property)⟩
+  invFun t := ⟨(t.val.val.2.1, t.val.val.2.2), congrArg (fun r : {q : S × S // q.1 * q.2 =
+    m} ↦ r.val.2) t.property⟩
   left_inv _ := rfl
   right_inv t := by
-    have h1 : t.1.1.1 = q.1.1 :=
-      congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.1.1) t.2
+    have h1 : t.val.val.1 = q.val.1 :=
+      congrArg (fun r : {q : S × S // q.1 * q.2 = m} ↦ r.val.1) t.property
     exact Subtype.ext (Subtype.ext (Prod.ext h1.symm rfl))
 
 private theorem mul_assoc_aux (a b c : WeightedSemigroupAlgebra 𝕜 ω hω) :
     a * b * c = a * (b * c) := by
   ext m
   let T := {t : S × S × S // t.1 * t.2.1 * t.2.2 = m}
-  let F : T → 𝕜 := fun t ↦ a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2
+  let F : T → 𝕜 := fun t ↦ a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2
   have hF : Summable F := summable_triple_fiber a b c m
-  let gL : T → {q : S × S // q.1 * q.2 = m} := fun t ↦ ⟨(t.1.1 * t.1.2.1, t.1.2.2), t.2⟩
+  let gL : T → {q : S × S // q.1 * q.2 = m} :=
+    fun t ↦ ⟨(t.val.1 * t.val.2.1, t.val.2.2), t.property⟩
   let gR : T → {q : S × S // q.1 * q.2 = m} :=
-    fun t ↦ ⟨(t.1.1, t.1.2.1 * t.1.2.2), by rw [← mul_assoc]; exact t.2⟩
+    fun t ↦ ⟨(t.val.1, t.val.2.1 * t.val.2.2), by rw [← mul_assoc]; exact t.property⟩
   have hL : (∑' t : T, F t) = (a * b * c).ofConv m := by
     refine (hF.hasSum.tsum_fiberwise gL).tsum_eq.symm.trans (tsum_congr fun q ↦ ?_)
-    refine ((leftFiberEquiv m q).tsum_eq fun t ↦ F t.1).symm.trans ?_
-    exact (summable_ofConv_mul_fiber a b q.1.1).tsum_mul_right (c.ofConv q.1.2)
+    refine ((leftFiberEquiv m q).tsum_eq fun t ↦ F t.val).symm.trans ?_
+    exact (summable_ofConv_mul_fiber a b q.val.1).tsum_mul_right (c.ofConv q.val.2)
   have hR : (∑' t : T, F t) = (a * (b * c)).ofConv m := by
     refine (hF.hasSum.tsum_fiberwise gR).tsum_eq.symm.trans (tsum_congr fun q ↦ ?_)
-    refine ((rightFiberEquiv m q).tsum_eq fun t ↦ F t.1).symm.trans ?_
-    exact (tsum_congr fun (p : {p : S × S // p.1 * p.2 = q.1.2}) ↦
-        mul_assoc (a.ofConv q.1.1) (b.ofConv p.1.1) (c.ofConv p.1.2)).trans
-      ((summable_ofConv_mul_fiber b c q.1.2).tsum_mul_left (a.ofConv q.1.1))
+    refine ((rightFiberEquiv m q).tsum_eq fun t ↦ F t.val).symm.trans ?_
+    exact (tsum_congr fun (p : {p : S × S // p.1 * p.2 = q.val.2}) ↦
+        mul_assoc (a.ofConv q.val.1) (b.ofConv p.val.1) (c.ofConv p.val.2)).trans
+      ((summable_ofConv_mul_fiber b c q.val.2).tsum_mul_left (a.ofConv q.val.1))
   exact hL.symm.trans hR
 
 /-- Non-unital Banach ring structure on `WeightedSemigroupAlgebra 𝕜 ω hω` for any semigroup `S`.
@@ -841,8 +849,8 @@ instance instNonUnitalNormedCommRing :
     ext m
     simp only [ofConv_mul_apply]
     let e : {p : S × S // p.1 * p.2 = m} ≃ {p : S × S // p.1 * p.2 = m} :=
-      { toFun p := ⟨(p.1.2, p.1.1), (mul_comm p.1.2 p.1.1).trans p.2⟩
-        invFun p := ⟨(p.1.2, p.1.1), (mul_comm p.1.2 p.1.1).trans p.2⟩
+      { toFun p := ⟨(p.val.2, p.val.1), (mul_comm p.val.2 p.val.1).trans p.property⟩
+        invFun p := ⟨(p.val.2, p.val.1), (mul_comm p.val.2 p.val.1).trans p.property⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     exact (e.tsum_eq _).symm.trans (tsum_congr fun p ↦ mul_comm _ _)
@@ -876,7 +884,7 @@ def ofFinsupp : (S →₀ 𝕜) →ₗ[𝕜] WeightedSemigroupAlgebra 𝕜 ω h�
       Finset.sum_subset (Finsupp.support_add.trans Finset.Subset.rfl) fun s _ hs ↦ by
         simp [Finsupp.notMem_support_iff.mp hs]
     rw [hfg, hf, hg, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun s _ ↦ by simp [Finsupp.add_apply]
+    exact Finset.sum_congr rfl fun s _ ↦ by simp [add_apply]
   map_smul' c f := by
     classical
     let u := f.support
@@ -885,7 +893,7 @@ def ofFinsupp : (S →₀ 𝕜) →ₗ[𝕜] WeightedSemigroupAlgebra 𝕜 ω h�
       Finset.sum_subset Finsupp.support_smul fun s _ hs ↦ by
         simp [Finsupp.notMem_support_iff.mp hs]
     rw [hcf, RingHom.id_apply, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun s _ ↦ by simp [Finsupp.smul_apply]
+    exact Finset.sum_congr rfl fun s _ ↦ by simp [smul_apply]
 
 /-- Evaluation of `ofFinsupp` on a single point mass `Finsupp.single s c`. -/
 @[simp]

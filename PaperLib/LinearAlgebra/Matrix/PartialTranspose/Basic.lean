@@ -59,6 +59,8 @@ concrete `Fin 2 × Fin 2` separation witnesses (`PaperLib.Matrix.maxEntangledFin
   DOI: `10.1017/cbo9780511546631`.
 * E. Størmer, *Positive Linear Maps of Operator Algebras*, Springer, 2012.
   DOI: `10.1007/978-3-642-34369-8`.
+* Yongtao Li, Weijun Liu, Yang Huang, *A new matrix inequality involving partial traces*,
+  arXiv:2002.09649 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

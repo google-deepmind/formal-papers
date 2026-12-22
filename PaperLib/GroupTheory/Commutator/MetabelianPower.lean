@@ -48,6 +48,8 @@ where $[x, y] := x^{-1} y^{-1} x y$ and $[i a, j b] = [a, b, \underbrace{a, \dot
   `doi:10.1007/978-1-4419-8594-1`
 * M. Y. Xu, *A theorem on metabelian $p$-groups and some consequences*,
   Chinese Ann. Math. Ser. B **5** (1984), 1–6.
+* Lifang Wang, Lijian An, *Finite groups which have maximal covers*, arXiv:2103.10598 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -414,7 +416,7 @@ private def rightConjEnd {G : Type*} [Group G] (g : G) :
     AddMonoid.End (Additive (_root_.commutator G)) where
   toFun x := Additive.ofMul
     ⟨g⁻¹ * (x.toMul : G) * g,
-      (Subgroup.derivedSeries_normal G 1).conj_mem' _ x.toMul.2 g⟩
+      (Subgroup.derivedSeries_normal G 1).conj_mem' _ x.toMul.property g⟩
   map_zero' := by apply additive_commutator_ext; simp
   map_add' x y := by apply additive_commutator_ext; simp [mul_assoc]
 
@@ -553,7 +555,7 @@ private theorem cElem_mem_commutator {G : Type*} [Group G] (a b : G) (n : ℕ) :
     rw [hrec]
     exact (_root_.commutator G).mul_mem
       ((Subgroup.derivedSeries_normal G 1).conj_mem' _ ih a)
-      (dElem a b n).2
+      (dElem a b n).property
 
 private def cElem {G : Type*} [Group G] (a b : G) (n : ℕ) : _root_.commutator G :=
   ⟨a⁻¹ ^ n * (a * b⁻¹) ^ n * b ^ n, cElem_mem_commutator a b n⟩

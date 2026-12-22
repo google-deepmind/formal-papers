@@ -565,7 +565,8 @@ theorem map_eval_restrict_movingBoundaryPassageTime_gt
       simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_compl_iff, Set.mem_Iio, not_lt,
         Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
       intro hge
-      exact hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (Set.mem_Ici.mpr (sub_nonneg.mpr hge))
+      exact Function.hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t)
+        (Set.mem_Ici.mpr (sub_nonneg.mpr hge))
     rw [hempty, measure_empty]
   have hμ₂_compl : μ₂ (Set.Iio (F (t : ℝ)))ᶜ = 0 := by
     rw [withDensity_apply _ measurableSet_Iio.compl]

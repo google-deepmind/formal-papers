@@ -33,6 +33,11 @@ formalizes the Győri–Salia linear path Turán conjecture
   `TauCeti.UniformHypergraph.linearPathTuranConjecture_def`,
   `TauCeti.UniformHypergraph.linearPathTuranConjecture_iff`,
   `TauCeti.UniformHypergraph.LinearPathTuranConjecture.bound_of_fintype`
+
+## References
+
+* Chaoliang Tang, Hehui Wu, Junchi Zhang, *The linear Turán number of the 3-graph $P_5$*,
+  arXiv:2601.19068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,27 +52,28 @@ section StarsAndCycles
 
 private def looseStarVertex (r k : ℕ) (j : Fin k) : Fin r ↪ Fin (1 + (r - 1) * k) where
   toFun i :=
-    if hi0 : i.1 = 0 then
+    if hi0 : i.val = 0 then
       ⟨0, by omega⟩
     else
-      ⟨1 + (r - 1) * j.1 + (i.1 - 1), by
-        have hj : j.1 + 1 ≤ k := j.2
-        have hi : i.1 < r := i.2
-        have hmul : (r - 1) * j.1 + (r - 1) = (r - 1) * (j.1 + 1) := by ring
-        have hle : (r - 1) * (j.1 + 1) ≤ (r - 1) * k := Nat.mul_le_mul_left _ hj
+      ⟨1 + (r - 1) * j.val + (i.val - 1), by
+        have hj : j.val + 1 ≤ k := j.isLt
+        have hi : i.val < r := i.isLt
+        have hmul : (r - 1) * j.val + (r - 1) = (r - 1) * (j.val + 1) := by ring
+        have hle : (r - 1) * (j.val + 1) ≤ (r - 1) * k := Nat.mul_le_mul_left _ hj
         omega⟩
   inj' a b hab := by
     have hv := congrArg Fin.val hab
-    by_cases ha : a.1 = 0 <;> by_cases hb : b.1 = 0 <;> simp only [ha, hb, ↓reduceDIte] at hv
+    by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0 <;> simp only [ha, hb, ↓reduceDIte] at hv
     · exact Fin.ext (ha.trans hb.symm)
     · omega
     · omega
     · exact Fin.ext (by omega)
 
 private lemma looseStarVertex_val (r k : ℕ) (j : Fin k) (i : Fin r) :
-    (looseStarVertex r k j i).1 =
-      if i.1 = 0 then 0 else 1 + (r - 1) * j.1 + (i.1 - 1) := by
-  change (if hi0 : i.1 = 0 then (⟨0, _⟩ : Fin _) else ⟨1 + (r - 1) * j.1 + (i.1 - 1), _⟩).1 = _
+    (looseStarVertex r k j i).val =
+      if i.val = 0 then 0 else 1 + (r - 1) * j.val + (i.val - 1) := by
+  change (if hi0 : i.val =
+      0 then (⟨0, _⟩ : Fin _) else ⟨1 + (r - 1) * j.val + (i.val - 1), _⟩).val = _
   split_ifs <;> rfl
 
 /-- The `j`-th hyperedge `{0} ∪ {1 + (r - 1) * j, ..., (r - 1) * (j + 1)}` of the canonical
@@ -82,21 +88,21 @@ theorem card_looseStarEdge (r k : ℕ) (j : Fin k) : #(looseStarEdge r k j) = r 
 @[simp, grind =]
 theorem mem_looseStarEdge_iff {r k : ℕ} (hr : 1 ≤ r) {j : Fin k} {v : Fin (1 + (r - 1) * k)} :
     v ∈ looseStarEdge r k j ↔
-      v.1 = 0 ∨ (1 + (r - 1) * j.1 ≤ v.1 ∧ v.1 < 1 + (r - 1) * j.1 + (r - 1)) := by
+      v.val = 0 ∨ (1 + (r - 1) * j.val ≤ v.val ∧ v.val < 1 + (r - 1) * j.val + (r - 1)) := by
   rw [looseStarEdge, mem_map]
   constructor
   · rintro ⟨i, _, hi⟩
     have hv := (looseStarVertex_val r k j i).symm.trans (congrArg Fin.val hi)
-    have := i.2
+    have := i.isLt
     split_ifs at hv with hi0
     · exact Or.inl hv.symm
     · exact Or.inr ⟨by omega, by omega⟩
   · rintro (hv0 | ⟨h1, h2⟩)
     · refine ⟨⟨0, by omega⟩, mem_univ _, Fin.ext ?_⟩
       rw [looseStarVertex_val]; simp [hv0]
-    · refine ⟨⟨v.1 - (1 + (r - 1) * j.1) + 1, by omega⟩, mem_univ _, Fin.ext ?_⟩
+    · refine ⟨⟨v.val - (1 + (r - 1) * j.val) + 1, by omega⟩, mem_univ _, Fin.ext ?_⟩
       rw [looseStarVertex_val]
-      have hne : v.1 - (1 + (r - 1) * j.1) + 1 ≠ 0 := by omega
+      have hne : v.val - (1 + (r - 1) * j.val) + 1 ≠ 0 := by omega
       simp only [hne, ↓reduceIte]
       omega
 
@@ -107,22 +113,22 @@ theorem looseStarEdge_injective {r k : ℕ} (hr : 2 ≤ r) :
   intro j₁ j₂ heq
   by_contra hne
   have hj1 : 1 ≤ r := by omega
-  have hv_mem : (⟨1 + (r - 1) * j₁.1, by
-      have : (r - 1) * j₁.1 + (r - 1) = (r - 1) * (j₁.1 + 1) := by ring
-      have : (r - 1) * (j₁.1 + 1) ≤ (r - 1) * k := Nat.mul_le_mul_left _ j₁.2
+  have hv_mem : (⟨1 + (r - 1) * j₁.val, by
+      have : (r - 1) * j₁.val + (r - 1) = (r - 1) * (j₁.val + 1) := by ring
+      have : (r - 1) * (j₁.val + 1) ≤ (r - 1) * k := Nat.mul_le_mul_left _ j₁.isLt
       omega⟩ : Fin (1 + (r - 1) * k)) ∈ looseStarEdge r k j₁ :=
     (mem_looseStarEdge_iff hj1).mpr (Or.inr ⟨le_rfl, by dsimp; omega⟩)
   rw [heq, mem_looseStarEdge_iff hj1] at hv_mem
   rcases hv_mem with hv0 | ⟨h1, h2⟩
   · dsimp at hv0; omega
   · dsimp at h1 h2
-    have hne_val : j₁.1 ≠ j₂.1 := Fin.val_ne_of_ne hne
+    have hne_val : j₁.val ≠ j₂.val := Fin.val_ne_of_ne hne
     rcases Nat.lt_or_gt.mp hne_val with hlt | hgt
-    · have : (r - 1) * (j₁.1 + 1) ≤ (r - 1) * j₂.1 := Nat.mul_le_mul_left _ hlt
-      have : (r - 1) * j₁.1 + (r - 1) = (r - 1) * (j₁.1 + 1) := by ring
+    · have : (r - 1) * (j₁.val + 1) ≤ (r - 1) * j₂.val := Nat.mul_le_mul_left _ hlt
+      have : (r - 1) * j₁.val + (r - 1) = (r - 1) * (j₁.val + 1) := by ring
       omega
-    · have : (r - 1) * (j₂.1 + 1) ≤ (r - 1) * j₁.1 := Nat.mul_le_mul_left _ hgt
-      have : (r - 1) * j₂.1 + (r - 1) = (r - 1) * (j₂.1 + 1) := by ring
+    · have : (r - 1) * (j₂.val + 1) ≤ (r - 1) * j₁.val := Nat.mul_le_mul_left _ hgt
+      have : (r - 1) * j₂.val + (r - 1) = (r - 1) * (j₂.val + 1) := by ring
       omega
 
 /-- The canonical `k`-edge `r`-uniform **loose star** `S_k^{(r)}` on `Fin (1 + (r - 1) * k)`,
@@ -156,33 +162,33 @@ theorem isLinear_looseStarUniform {r : ℕ} (hr : 2 ≤ r) (k : ℕ) :
   intro e₁ he₁ e₂ he₂ hne
   rcases mem_edges_looseStarUniform_iff.mp he₁ with ⟨j₁, rfl⟩
   rcases mem_edges_looseStarUniform_iff.mp he₂ with ⟨j₂, rfl⟩
-  have hj_ne : j₁.1 ≠ j₂.1 := fun h ↦ hne (congrArg _ (Fin.ext h))
+  have hj_ne : j₁.val ≠ j₂.val := fun h ↦ hne (congrArg _ (Fin.ext h))
   refine Finset.card_le_one.mpr fun x hx y hy ↦ ?_
-  have hx0 : x.1 = 0 := by
+  have hx0 : x.val = 0 := by
     rcases (mem_looseStarEdge_iff hr1).mp (mem_inter.mp hx).1 with hx0 | ⟨hx1, hx2⟩
     · exact hx0
     · rcases (mem_looseStarEdge_iff hr1).mp (mem_inter.mp hx).2 with hx0 | ⟨hx1', hx2'⟩
       · exact hx0
       · exfalso
         rcases Nat.lt_or_gt.mp hj_ne with hlt | hgt
-        · have : (r - 1) * (j₁.1 + 1) ≤ (r - 1) * j₂.1 := Nat.mul_le_mul_left _ hlt
-          have : (r - 1) * j₁.1 + (r - 1) = (r - 1) * (j₁.1 + 1) := by ring
+        · have : (r - 1) * (j₁.val + 1) ≤ (r - 1) * j₂.val := Nat.mul_le_mul_left _ hlt
+          have : (r - 1) * j₁.val + (r - 1) = (r - 1) * (j₁.val + 1) := by ring
           omega
-        · have : (r - 1) * (j₂.1 + 1) ≤ (r - 1) * j₁.1 := Nat.mul_le_mul_left _ hgt
-          have : (r - 1) * j₂.1 + (r - 1) = (r - 1) * (j₂.1 + 1) := by ring
+        · have : (r - 1) * (j₂.val + 1) ≤ (r - 1) * j₁.val := Nat.mul_le_mul_left _ hgt
+          have : (r - 1) * j₂.val + (r - 1) = (r - 1) * (j₂.val + 1) := by ring
           omega
-  have hy0 : y.1 = 0 := by
+  have hy0 : y.val = 0 := by
     rcases (mem_looseStarEdge_iff hr1).mp (mem_inter.mp hy).1 with hy0 | ⟨hy1, hy2⟩
     · exact hy0
     · rcases (mem_looseStarEdge_iff hr1).mp (mem_inter.mp hy).2 with hy0 | ⟨hy1', hy2'⟩
       · exact hy0
       · exfalso
         rcases Nat.lt_or_gt.mp hj_ne with hlt | hgt
-        · have : (r - 1) * (j₁.1 + 1) ≤ (r - 1) * j₂.1 := Nat.mul_le_mul_left _ hlt
-          have : (r - 1) * j₁.1 + (r - 1) = (r - 1) * (j₁.1 + 1) := by ring
+        · have : (r - 1) * (j₁.val + 1) ≤ (r - 1) * j₂.val := Nat.mul_le_mul_left _ hlt
+          have : (r - 1) * j₁.val + (r - 1) = (r - 1) * (j₁.val + 1) := by ring
           omega
-        · have : (r - 1) * (j₂.1 + 1) ≤ (r - 1) * j₁.1 := Nat.mul_le_mul_left _ hgt
-          have : (r - 1) * j₂.1 + (r - 1) = (r - 1) * (j₂.1 + 1) := by ring
+        · have : (r - 1) * (j₂.val + 1) ≤ (r - 1) * j₁.val := Nat.mul_le_mul_left _ hgt
+          have : (r - 1) * j₂.val + (r - 1) = (r - 1) * (j₂.val + 1) := by ring
           omega
   exact Fin.ext (hx0.trans hy0.symm)
 
@@ -194,12 +200,12 @@ theorem isConnected_looseStarUniform {r : ℕ} (hr : 2 ≤ r) (k : ℕ) :
   have hv0_mem : v0 ∈ (looseStarUniform r k).toHypergraph.vertexSet := by simp
   have hreach0 : ∀ v : Fin (1 + (r - 1) * k),
       (looseStarUniform r k).toHypergraph.VertReachable v0 v := fun v ↦ by
-    by_cases hv : v.1 = 0
+    by_cases hv : v.val = 0
     · have hveq : v = v0 := Fin.ext hv
       rw [hveq]; exact Hypergraph.VertReachable.refl hv0_mem
-    · let vn : ℕ := v.1
+    · let vn : ℕ := v.val
       have hvn_ne : vn ≠ 0 := hv
-      have hvn_lt : vn < 1 + (r - 1) * k := v.2
+      have hvn_lt : vn < 1 + (r - 1) * k := v.isLt
       have hk_pos : 0 < k := by
         by_contra hk0
         have hk0' : k = 0 := by omega
@@ -243,8 +249,8 @@ theorem looseStarUniform_two_isIso_loosePath_two {r : ℕ} (hr : 2 ≤ r) :
     · by_cases hxm : x = cm
       · subst hxm; rw [Equiv.swap_apply_right]; dsimp [c0, cm]; omega
       · rw [Equiv.swap_apply_of_ne_of_ne hx0 hxm]
-        have hx0' : x.1 ≠ 0 := fun h ↦ hx0 (Fin.ext h)
-        have hxm' : x.1 ≠ r - 1 := fun h ↦ hxm (Fin.ext h)
+        have hx0' : x.val ≠ 0 := fun h ↦ hx0 (Fin.ext h)
+        have hxm' : x.val ≠ r - 1 := fun h ↦ hxm (Fin.ext h)
         omega
   have he1 : (looseStarEdge r 2 ⟨1, by decide⟩).map φ.toEmbedding =
       loosePathEdge r 2 ⟨1, by decide⟩ := by
@@ -256,9 +262,9 @@ theorem looseStarUniform_two_isIso_loosePath_two {r : ℕ} (hr : 2 ≤ r) :
     · by_cases hxm : x = cm
       · subst hxm; rw [Equiv.swap_apply_right]; dsimp [c0, cm]; omega
       · rw [Equiv.swap_apply_of_ne_of_ne hx0 hxm]
-        have hx0' : x.1 ≠ 0 := fun h ↦ hx0 (Fin.ext h)
-        have hxm' : x.1 ≠ r - 1 := fun h ↦ hxm (Fin.ext h)
-        have := x.2
+        have hx0' : x.val ≠ 0 := fun h ↦ hx0 (Fin.ext h)
+        have hxm' : x.val ≠ r - 1 := fun h ↦ hxm (Fin.ext h)
+        have := x.isLt
         omega
   refine isIso_iff.mpr ⟨⟨φ, fun e _ ↦ ?_⟩⟩
   constructor
@@ -315,8 +321,8 @@ theorem isConnected_looseCycle {k l : ℕ} (hk : 2 ≤ k) (hl : 2 ≤ l) :
       exact (ih (by omega)).trans (Hypergraph.VertReachable.of_mem_edgeSet he ha hb)
   have hreach0 : ∀ v : Fin (l * (k - 1)),
       (looseCycle k l).toHypergraph.VertReachable v0 v := fun v ↦ by
-    let vn : ℕ := v.1
-    have hvn_lt : vn < l * (k - 1) := v.2
+    let vn : ℕ := v.val
+    have hvn_lt : vn < l * (k - 1) := v.isLt
     let q := vn / (k - 1)
     have hq_lt : q < l := (Nat.div_lt_iff_lt_mul (by omega)).mpr hvn_lt
     have he : ((overlappingCycleEdge k 1 l q : Finset _) : Set _) ∈
@@ -332,7 +338,7 @@ theorem isConnected_looseCycle {k l : ℕ} (hk : 2 ≤ k) (hl : 2 ≤ l) :
       have hdiv := Nat.div_add_mod vn (k - 1)
       have hmod := Nat.mod_lt vn (by omega : 0 < k - 1)
       refine ⟨vn % (k - 1), by omega, ?_⟩
-      change ((k - 1) * (vn / (k - 1)) + vn % (k - 1)) % (l * (k - 1)) = v.1
+      change ((k - 1) * (vn / (k - 1)) + vn % (k - 1)) % (l * (k - 1)) = v.val
       rw [hdiv]
       exact Nat.mod_eq_of_lt hvn_lt
     exact (hbase q hq_lt).trans (Hypergraph.VertReachable.of_mem_edgeSet he ha hv_in)
@@ -381,7 +387,7 @@ theorem linearExtremalNumber_loosePath_three_one (n : ℕ) :
   have he3 : #e = 3 := G.edge_card e he
   let ψ : Fin (1 + (3 - 1) * 1) ≃ ↥e :=
     (Fintype.equivFinOfCardEq (by simp [he3])).symm
-  refine hfree (embeds_iff.mpr ⟨fun i ↦ (ψ i).1, isEmbed_iff.mpr
+  refine hfree (embeds_iff.mpr ⟨fun i ↦ (ψ i).val, isEmbed_iff.mpr
     ⟨fun _ _ h ↦ ψ.injective (Subtype.ext h), isHom_iff.mpr fun f hf ↦ ?_⟩⟩)
   rcases mem_edges_loosePath_iff.mp hf with ⟨j, rfl⟩
   have hj0 : j = ⟨0, by decide⟩ := Fin.ext (by omega)
@@ -389,12 +395,12 @@ theorem linearExtremalNumber_loosePath_three_one (n : ℕ) :
   have hfull : loosePathEdge 3 1 ⟨0, by decide⟩ = univ := by
     ext x; simp only [mem_univ, iff_true]
     rw [mem_loosePathEdge_iff]
-    exact ⟨Nat.zero_le _, by have := x.2; omega⟩
+    exact ⟨Nat.zero_le _, by have := x.isLt; omega⟩
   rw [hfull]
-  have himg : (univ : Finset (Fin 3)).image (fun i ↦ (ψ i).1) = e := by
+  have himg : (univ : Finset (Fin 3)).image (fun i ↦ (ψ i).val) = e := by
     ext v
     simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ψ i).2, fun hv ↦ ⟨ψ.symm ⟨v, hv⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ψ i).property, fun hv ↦ ⟨ψ.symm ⟨v, hv⟩, by simp⟩⟩
   rwa [himg]
 
 end Witnesses

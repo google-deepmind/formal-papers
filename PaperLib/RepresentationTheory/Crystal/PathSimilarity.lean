@@ -1,11 +1,12 @@
 module
 
 public import PaperLib.RepresentationTheory.Crystal.DemazureStringPolytope
+public import TauCeti.RepresentationTheory.LSPath.Crystal.Normal
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Topology.Order.OrderClosed
-import TauCeti.RepresentationTheory.LSPath.CappedReflection
 import TauCeti.RepresentationTheory.LSPath.LinearMap
+import TauCeti.RepresentationTheory.LSPath.Similarity
 
 /-!
 # Crystal Similarity Embeddings for Lakshmibai--Seshadri Paths and String Cones
@@ -21,17 +22,14 @@ inclusion of real string cones:
 1. **Linear-map covariance for iterated root operators (`PaperLib.PLPath.lowerIter_map`,
    `PaperLib.PLPath.raiseIter_map`)**: `PLPath.lowerIter` and `PLPath.raiseIter` commute with linear
    maps intertwining the coroot functional and root vector.
-2. **Iterated crystal operator realizations (`PaperLib.LSPath.map_toPLPath_crystal_fIter`,
-   `PaperLib.LSPath.map_toPLPath_crystal_eIter`)**: compatibility of `(crystal hlam).fIter` and
-   `(crystal hlam).eIter` with `PLPath.lowerIter` and `PLPath.raiseIter`.
-3. **LS-path crystal similarity embedding (`PaperLib.LSPath.similarityPath`,
+2. **LS-path crystal similarity embedding (`PaperLib.LSPath.similarityPath`,
    `toPLPath_similarityPath`, `similarityPath_straight`, `crystal_fIter_similarityPath`,
    `crystal_eIter_similarityPath`, `crystal_ε_similarityPath`, `crystal_φ_similarityPath`,
    `crystal_stringHead_similarityPath`, `crystal_stringHeadWord_similarityPath`,
    `crystal_stringCoord_similarityPath`)**: every LS path `π : LSPath P₁ b₁ η` maps canonically to
    a unique LS path of shape `θ η` whose piecewise-linear realization is the `θ ⊗ ℚ`-image of
    `π.toPLPath`, scaling `ε`, `φ`, iterated crystal operators, and string coordinates by `d`.
-4. **String-cone transport (`PaperLib.DemazureString.scaled_mem_stringCoordinateSet_of_similarity`,
+3. **String-cone transport (`PaperLib.DemazureString.scaled_mem_stringCoordinateSet_of_similarity`,
    `PaperLib.DemazureString.scaled_image_stringCone_subset_of_similarity`)** and a rank-one `A₁`
    non-vacuity witness (`PaperLib.DemazureString.similarityPath_witness_typeA1`).
 
@@ -46,8 +44,6 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 
 * `PaperLib.PLPath.lowerIter_map`, `PaperLib.PLPath.raiseIter_map`: linear-map covariance of
   iterated piecewise-linear root operators.
-* `PaperLib.LSPath.map_toPLPath_crystal_fIter`, `PaperLib.LSPath.map_toPLPath_crystal_eIter`:
-  realization of iterated crystal operators on LS paths.
 * `PaperLib.LSPath.toPLPath_similarityPath`, `PaperLib.LSPath.crystal_fIter_similarityPath`,
   `PaperLib.LSPath.crystal_eIter_similarityPath`, `PaperLib.LSPath.crystal_ε_similarityPath`,
   `PaperLib.LSPath.crystal_φ_similarityPath`, `PaperLib.LSPath.crystal_stringHead_similarityPath`,
@@ -116,45 +112,6 @@ end PaperLib.PLPath
 namespace PaperLib.LSPath
 
 open TauCeti TauCeti.LSPath
-
-section IterRealization
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
-
-/-- Realizing `(crystal hlam).fIter i n π` yields `PLPath.lowerIter` on `π.toPLPath`. -/
-theorem map_toPLPath_crystal_fIter (hlam : lam ∈ P.dominantChamber b) (i : b.support)
-    (n : ℕ) (π : LSPath P b lam) :
-    ((crystal hlam).fIter i n π).map (fun η ↦ η.toPLPath ℚ (ratWeightMap P)) =
-      PLPath.lowerIter (ratCorootForm P i) (ratWeightMap P (P.root i)) n
-        (π.toPLPath ℚ (ratWeightMap P)) := by
-  induction n generalizing π with
-  | zero => simp [NormalCrystal.fIter_zero, PLPath.lowerIter_zero]
-  | succ n ih =>
-    rw [NormalCrystal.fIter_succ, PLPath.lowerIter_succ]
-    cases hf : (crystal hlam).f i π with
-    | none => rw [(crystal_f_eq_none_iff hlam).mp hf]; rfl
-    | some η =>
-      rw [(crystal_f_eq_some_iff hlam).mp hf, Option.bind_some, Option.bind_some]
-      exact ih η
-
-/-- Realizing `(crystal hlam).eIter i n π` yields `PLPath.raiseIter` on `π.toPLPath`. -/
-theorem map_toPLPath_crystal_eIter (hlam : lam ∈ P.dominantChamber b) (i : b.support)
-    (n : ℕ) (π : LSPath P b lam) :
-    ((crystal hlam).eIter i n π).map (fun η ↦ η.toPLPath ℚ (ratWeightMap P)) =
-      PLPath.raiseIter (ratCorootForm P i) (ratWeightMap P (P.root i)) n
-        (π.toPLPath ℚ (ratWeightMap P)) := by
-  induction n generalizing π with
-  | zero => simp [NormalCrystal.eIter_zero, PLPath.raiseIter_zero]
-  | succ n ih =>
-    rw [NormalCrystal.eIter_succ, PLPath.raiseIter_succ]
-    cases he : (crystal hlam).e i π with
-    | none => rw [(crystal_e_eq_none_iff hlam).mp he]; rfl
-    | some η =>
-      rw [(crystal_e_eq_some_iff hlam).mp he, Option.bind_some, Option.bind_some]
-      exact ih η
-
-end IterRealization
 
 section SimilarityEmbedding
 
@@ -240,51 +197,6 @@ private theorem minHeight_map_baseChange
     PLPath.minHeight_map_smul (Nat.cast_nonneg _), PLPath.minHeight_map,
     ratCorootForm_comp_scaledBaseChange hd hcoroot i]
 
-private theorem lowerIter_mul_map_natCast_smul_aux {𝕜 V : Type*}
-    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    {f : Module.Dual 𝕜 V} {x : V} (hx : f x = 2) (k : ℕ) {n : ℕ} (hn : 0 < n)
-    (p : PLPath 𝕜 V) :
-    PLPath.lowerIter f x (k * n) (p.map ((n : 𝕜) • LinearMap.id)) =
-      (PLPath.lowerIter f x k p).map (fun q ↦ q.map ((n : 𝕜) • LinearMap.id)) := by
-  have hn_pos : (0 : 𝕜) < n := Nat.cast_pos.mpr hn
-  have hgap : f (p.map ((n : 𝕜) • LinearMap.id)).endpoint -
-      (p.map ((n : 𝕜) • LinearMap.id)).minHeight f =
-      (n : 𝕜) * (f p.endpoint - p.minHeight f) := by
-    rw [PLPath.endpoint_map, LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul,
-      PLPath.minHeight_map_smul hn_pos.le, mul_sub]
-  rcases le_or_gt (k : 𝕜) (f p.endpoint - p.minHeight f) with hk | hk
-  · have hkn : ((k * n : ℕ) : 𝕜) ≤
-        f (p.map ((n : 𝕜) • LinearMap.id)).endpoint -
-          (p.map ((n : 𝕜) • LinearMap.id)).minHeight f := by
-      rw [hgap, Nat.cast_mul, mul_comm (k : 𝕜)]
-      exact mul_le_mul_of_nonneg_left hk hn_pos.le
-    rw [PLPath.lowerIter_eq_some_cappedReflection hx _ hkn,
-      PLPath.lowerIter_eq_some_cappedReflection hx p hk, Option.map_some, Option.some.injEq]
-    have hcap : (p.map ((n : 𝕜) • LinearMap.id)).minHeight f + ((k * n : ℕ) : 𝕜) =
-        (n : 𝕜) * (p.minHeight f + k) := by
-      rw [PLPath.minHeight_map_smul hn_pos.le, Nat.cast_mul]
-      ring
-    rw [hcap, PLPath.cappedReflection_map_smul hn_pos]
-  · have hkn : f (p.map ((n : 𝕜) • LinearMap.id)).endpoint -
-        (p.map ((n : 𝕜) • LinearMap.id)).minHeight f < ((k * n : ℕ) : 𝕜) := by
-      rw [hgap, Nat.cast_mul, mul_comm (k : 𝕜)]
-      exact mul_lt_mul_of_pos_left hk hn_pos
-    rw [(PLPath.lowerIter_eq_none_iff hx).mpr hkn, (PLPath.lowerIter_eq_none_iff hx).mpr hk,
-      Option.map_none]
-
-private theorem raiseIter_mul_map_natCast_smul_aux {𝕜 V : Type*}
-    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    {f : Module.Dual 𝕜 V} {x : V} (hx : f x = 2) (k : ℕ) {n : ℕ} (hn : 0 < n)
-    (p : PLPath 𝕜 V) :
-    PLPath.raiseIter f x (k * n) (p.map ((n : 𝕜) • LinearMap.id)) =
-      (PLPath.raiseIter f x k p).map (fun q ↦ q.map ((n : 𝕜) • LinearMap.id)) := by
-  rw [PLPath.raiseIter_eq_map_lowerIter_reverse, ← PLPath.map_reverse,
-    lowerIter_mul_map_natCast_smul_aux hx k hn p.reverse,
-    PLPath.raiseIter_eq_map_lowerIter_reverse, Option.map_map, Option.map_map]
-  congr 1
-  funext q
-  exact (PLPath.map_reverse q ((n : 𝕜) • LinearMap.id)).symm
-
 private theorem lowerIter_mul_map_baseChange
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -296,8 +208,8 @@ private theorem lowerIter_mul_map_baseChange
       (PLPath.lowerIter (ratCorootForm P₁ i) (ratWeightMap P₁ (P₁.root i)) k p).map
         (fun q ↦ q.map (θ.baseChange ℚ)) := by
   have hcomp := smul_comp_scaledBaseChange (hd i) θ
-  rw [← hcomp, ← PLPath.map_map,
-    lowerIter_mul_map_natCast_smul_aux (ratCorootForm_apply_root P₂ (σ i)) k (hd i),
+  rw [← hcomp, ← PLPath.map_map, mul_comm k (d i),
+    PLPath.lowerIter_mul_map_natCast_smul (ratCorootForm_apply_root P₂ (σ i)) (hd i) k,
     ← scaledBaseChange_ratWeightMap_root hd hroot i,
     PaperLib.PLPath.lowerIter_map p (ratCorootForm_comp_scaledBaseChange hd hcoroot i),
     Option.map_map]
@@ -315,8 +227,8 @@ private theorem raiseIter_mul_map_baseChange
       (PLPath.raiseIter (ratCorootForm P₁ i) (ratWeightMap P₁ (P₁.root i)) k p).map
         (fun q ↦ q.map (θ.baseChange ℚ)) := by
   have hcomp := smul_comp_scaledBaseChange (hd i) θ
-  rw [← hcomp, ← PLPath.map_map,
-    raiseIter_mul_map_natCast_smul_aux (ratCorootForm_apply_root P₂ (σ i)) k (hd i),
+  rw [← hcomp, ← PLPath.map_map, mul_comm k (d i),
+    PLPath.raiseIter_mul_map_natCast_smul (ratCorootForm_apply_root P₂ (σ i)) (hd i) k,
     ← scaledBaseChange_ratWeightMap_root hd hroot i,
     PaperLib.PLPath.raiseIter_map p (ratCorootForm_comp_scaledBaseChange hd hcoroot i),
     Option.map_map]
@@ -342,9 +254,9 @@ theorem existsUnique_similarityPath
   have hex : ∃ π' : LSPath P₂ b₂ (θ η),
       π'.toPLPath ℚ (ratWeightMap P₂) =
         (π.toPLPath ℚ (ratWeightMap P₁)).map (θ.baseChange ℚ) := by
-    obtain ⟨w, hw⟩ := exists_crystal_fWord_straight_eq_some hη π
+    obtain ⟨w, hw⟩ := TauCeti.LSPath.exists_fWord_straight_eq_some hη π
     have hstep : ∀ (w : List b₁.support) (π₀ π₁ : LSPath P₁ b₁ η),
-        (crystal hη).fWord w π₀ = some π₁ →
+        (TauCeti.LSPath.crystal hη).fWord w π₀ = some π₁ →
         (∃ π₀' : LSPath P₂ b₂ (θ η),
           π₀'.toPLPath ℚ (ratWeightMap P₂) =
             (π₀.toPLPath ℚ (ratWeightMap P₁)).map (θ.baseChange ℚ)) →
@@ -363,12 +275,15 @@ theorem existsUnique_similarityPath
         rw [NormalCrystal.fWord_cons, Option.bind_eq_some_iff] at h
         obtain ⟨z, hf, hrest⟩ := h
         have hlow : PLPath.lower (ratCorootForm P₁ i) (ratWeightMap P₁ (P₁.root i))
-            (π₀.toPLPath ℚ (ratWeightMap P₁)) = some (z.toPLPath ℚ (ratWeightMap P₁)) :=
-          (crystal_f_eq_some_iff hη).mp hf
+            (π₀.toPLPath ℚ (ratWeightMap P₁)) = some (z.toPLPath ℚ (ratWeightMap P₁)) := by
+          rw [TauCeti.LSPath.lower_toPLPath hη (ratWeightMap P₁) i (ratCorootForm P₁ i)
+            (ratCorootForm_apply_ratWeightMap P₁ i) π₀, hf, Option.map_some]
         have hiter :
-            ((crystal hθη).fIter (σ i) (d i) π₀').map (fun r ↦ r.toPLPath ℚ (ratWeightMap P₂)) =
+            ((TauCeti.LSPath.crystal hθη).fIter (σ i) (d i) π₀').map
+              (fun r ↦ r.toPLPath ℚ (ratWeightMap P₂)) =
               some ((z.toPLPath ℚ (ratWeightMap P₁)).map (θ.baseChange ℚ)) := by
-          rw [map_toPLPath_crystal_fIter, hπ₀']
+          rw [← TauCeti.LSPath.lowerIter_toPLPath hθη (ratWeightMap P₂) (σ i)
+            (ratCorootForm P₂ (σ i)) (ratCorootForm_apply_ratWeightMap P₂ (σ i)), hπ₀']
           simpa only [one_mul, PLPath.lowerIter_one, hlow, Option.map_some] using
             lowerIter_mul_map_baseChange hd hroot hcoroot i 1 (π₀.toPLPath ℚ (ratWeightMap P₁))
         obtain ⟨z', -, hz'⟩ := Option.map_eq_some_iff.mp hiter
@@ -390,7 +305,7 @@ noncomputable def similarityPath
     (π : LSPath P₁ b₁ η) : LSPath P₂ b₂ (θ η) :=
   (existsUnique_similarityPath hd hroot hcoroot hη hθη π).choose
 
-/-- Definitional choice formula for `TauCeti.LSPath.similarityPath`. -/
+/-- Definitional choice formula for `PaperLib.LSPath.similarityPath`. -/
 theorem similarityPath_def
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -401,7 +316,7 @@ theorem similarityPath_def
     similarityPath hd hroot hcoroot hη hθη π =
       (existsUnique_similarityPath hd hroot hcoroot hη hθη π).choose := (rfl)
 
-/-- Rational piecewise-linear realization of `TauCeti.LSPath.similarityPath`. -/
+/-- Rational piecewise-linear realization of `PaperLib.LSPath.similarityPath`. -/
 theorem toPLPath_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -413,7 +328,7 @@ theorem toPLPath_similarityPath
       (π.toPLPath ℚ (ratWeightMap P₁)).map (θ.baseChange ℚ) :=
   (existsUnique_similarityPath hd hroot hcoroot hη hθη π).choose_spec.1
 
-/-- `TauCeti.LSPath.similarityPath` maps `straight η` to `straight (θ η)`. -/
+/-- `PaperLib.LSPath.similarityPath` maps `straight η` to `straight (θ η)`. -/
 @[simp]
 theorem similarityPath_straight
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
@@ -427,7 +342,7 @@ theorem similarityPath_straight
   rw [toPLPath_similarityPath, toPLPath_straight, toPLPath_straight, PLPath.map_straight,
     baseChange_ratWeightMap (P₁ := P₁) (P₂ := P₂)]
 
-/-- `TauCeti.LSPath.similarityPath` intertwines `k`-fold lowering at `i` with `(k * d i)`-fold
+/-- `PaperLib.LSPath.similarityPath` intertwines `k`-fold lowering at `i` with `(k * d i)`-fold
 lowering at `σ i`. -/
 theorem crystal_fIter_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
@@ -436,17 +351,21 @@ theorem crystal_fIter_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (i : b₁.support) (k : ℕ) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).fIter (σ i) (k * d i) (similarityPath hd hroot hcoroot hη hθη π) =
-      ((crystal hη).fIter i k π).map (similarityPath hd hroot hcoroot hη hθη) := by
+    (TauCeti.LSPath.crystal hθη).fIter (σ i) (k * d i)
+        (similarityPath hd hroot hcoroot hη hθη π) =
+      ((TauCeti.LSPath.crystal hη).fIter i k π).map (similarityPath hd hroot hcoroot hη hθη) := by
   apply Option.map_injective (toPLPath_ratWeightMap_injective hθη)
-  rw [map_toPLPath_crystal_fIter hθη, toPLPath_similarityPath,
-    lowerIter_mul_map_baseChange hd hroot hcoroot i k, ← map_toPLPath_crystal_fIter hη,
+  rw [← TauCeti.LSPath.lowerIter_toPLPath hθη (ratWeightMap P₂) (σ i) (ratCorootForm P₂ (σ i))
+      (ratCorootForm_apply_ratWeightMap P₂ (σ i)),
+    toPLPath_similarityPath, lowerIter_mul_map_baseChange hd hroot hcoroot i k,
+    TauCeti.LSPath.lowerIter_toPLPath hη (ratWeightMap P₁) i (ratCorootForm P₁ i)
+      (ratCorootForm_apply_ratWeightMap P₁ i),
     Option.map_map, Option.map_map]
   congr 1
   funext q
   simp only [Function.comp_apply, toPLPath_similarityPath]
 
-/-- `TauCeti.LSPath.similarityPath` intertwines `k`-fold raising at `i` with `(k * d i)`-fold
+/-- `PaperLib.LSPath.similarityPath` intertwines `k`-fold raising at `i` with `(k * d i)`-fold
 raising at `σ i`. -/
 theorem crystal_eIter_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
@@ -455,17 +374,21 @@ theorem crystal_eIter_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (i : b₁.support) (k : ℕ) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).eIter (σ i) (k * d i) (similarityPath hd hroot hcoroot hη hθη π) =
-      ((crystal hη).eIter i k π).map (similarityPath hd hroot hcoroot hη hθη) := by
+    (TauCeti.LSPath.crystal hθη).eIter (σ i) (k * d i)
+        (similarityPath hd hroot hcoroot hη hθη π) =
+      ((TauCeti.LSPath.crystal hη).eIter i k π).map (similarityPath hd hroot hcoroot hη hθη) := by
   apply Option.map_injective (toPLPath_ratWeightMap_injective hθη)
-  rw [map_toPLPath_crystal_eIter hθη, toPLPath_similarityPath,
-    raiseIter_mul_map_baseChange hd hroot hcoroot i k, ← map_toPLPath_crystal_eIter hη,
+  rw [← TauCeti.LSPath.raiseIter_toPLPath hθη (ratWeightMap P₂) (σ i) (ratCorootForm P₂ (σ i))
+      (ratCorootForm_apply_ratWeightMap P₂ (σ i)),
+    toPLPath_similarityPath, raiseIter_mul_map_baseChange hd hroot hcoroot i k,
+    TauCeti.LSPath.raiseIter_toPLPath hη (ratWeightMap P₁) i (ratCorootForm P₁ i)
+      (ratCorootForm_apply_ratWeightMap P₁ i),
     Option.map_map, Option.map_map]
   congr 1
   funext q
   simp only [Function.comp_apply, toPLPath_similarityPath]
 
-/-- `TauCeti.LSPath.similarityPath` multiplies raising string lengths `ε` by `d i`. -/
+/-- `PaperLib.LSPath.similarityPath` multiplies raising string lengths `ε` by `d i`. -/
 theorem crystal_ε_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -473,17 +396,23 @@ theorem crystal_ε_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (i : b₁.support) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).ε (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
-      d i * (crystal hη).ε i π := by
+    (TauCeti.LSPath.crystal hθη).ε (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
+      d i * (TauCeti.LSPath.crystal hη).ε i π := by
+  have h1 := TauCeti.LSPath.minHeight_toPLPath_eq_neg_crystal_ε hθη (ratWeightMap P₂) (σ i)
+    (ratCorootForm P₂ (σ i)) (ratCorootForm_apply_ratWeightMap P₂ (σ i))
+    (similarityPath hd hroot hcoroot hη hθη π)
+  have h2 := TauCeti.LSPath.minHeight_toPLPath_eq_neg_crystal_ε hη (ratWeightMap P₁) i
+    (ratCorootForm P₁ i) (ratCorootForm_apply_ratWeightMap P₁ i) π
+  rw [toPLPath_similarityPath, minHeight_map_baseChange hd hcoroot, h2] at h1
   have hq :
-      (((crystal hθη).ε (σ i) (similarityPath hd hroot hcoroot hη hθη π) : ℕ) : ℚ) =
-        ((d i * (crystal hη).ε i π : ℕ) : ℚ) := by
-    rw [crystal_ε_cast, toPLPath_similarityPath, minHeight_map_baseChange hd hcoroot,
-      Nat.cast_mul, crystal_ε_cast]
-    ring
+      (((TauCeti.LSPath.crystal hθη).ε (σ i)
+          (similarityPath hd hroot hcoroot hη hθη π) : ℕ) : ℚ) =
+        ((d i * (TauCeti.LSPath.crystal hη).ε i π : ℕ) : ℚ) := by
+    push_cast
+    linarith
   exact Nat.cast_injective hq
 
-/-- `TauCeti.LSPath.similarityPath` multiplies lowering string lengths `φ` by `d i`. -/
+/-- `PaperLib.LSPath.similarityPath` multiplies lowering string lengths `φ` by `d i`. -/
 theorem crystal_φ_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -491,21 +420,27 @@ theorem crystal_φ_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (i : b₁.support) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).φ (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
-      d i * (crystal hη).φ i π := by
+    (TauCeti.LSPath.crystal hθη).φ (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
+      d i * (TauCeti.LSPath.crystal hη).φ i π := by
+  have h1 := TauCeti.LSPath.apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hθη
+    (ratWeightMap P₂) (σ i) (ratCorootForm P₂ (σ i)) (ratCorootForm_apply_ratWeightMap P₂ (σ i))
+    (similarityPath hd hroot hcoroot hη hθη π)
+  have h2 := TauCeti.LSPath.apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hη
+    (ratWeightMap P₁) i (ratCorootForm P₁ i) (ratCorootForm_apply_ratWeightMap P₁ i) π
+  have hc := LinearMap.congr_fun (ratCorootForm_comp_baseChange hcoroot i)
+    (π.toPLPath ℚ (ratWeightMap P₁)).endpoint
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, smul_eq_mul] at hc
+  rw [toPLPath_similarityPath, PLPath.endpoint_map, hc,
+    minHeight_map_baseChange hd hcoroot] at h1
   have hq :
-      (((crystal hθη).φ (σ i) (similarityPath hd hroot hcoroot hη hθη π) : ℕ) : ℚ) =
-        ((d i * (crystal hη).φ i π : ℕ) : ℚ) := by
-    rw [crystal_φ_cast, toPLPath_similarityPath, PLPath.endpoint_map,
-      minHeight_map_baseChange hd hcoroot, Nat.cast_mul, crystal_φ_cast]
-    have hc := LinearMap.congr_fun (ratCorootForm_comp_baseChange hcoroot i)
-      (π.toPLPath ℚ (ratWeightMap P₁)).endpoint
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, smul_eq_mul] at hc
-    rw [hc]
+      (((TauCeti.LSPath.crystal hθη).φ (σ i)
+          (similarityPath hd hroot hcoroot hη hθη π) : ℕ) : ℚ) =
+        ((d i * (TauCeti.LSPath.crystal hη).φ i π : ℕ) : ℚ) := by
+    rw [← h1, Nat.cast_mul, ← h2]
     ring
   exact Nat.cast_injective hq
 
-/-- `TauCeti.LSPath.similarityPath` commutes with single-letter `stringHead`. -/
+/-- `PaperLib.LSPath.similarityPath` commutes with single-letter `stringHead`. -/
 theorem crystal_stringHead_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -513,21 +448,23 @@ theorem crystal_stringHead_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (i : b₁.support) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).stringHead (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
-      similarityPath hd hroot hcoroot hη hθη ((crystal hη).stringHead i π) := by
-  let u := (crystal hη).stringHead i π
-  have hfu : (crystal hη).fIter i ((crystal hη).ε i π) u = some π :=
-    (crystal hη).fIter_ε_stringHead i π
-  have hfsim : (crystal hθη).fIter (σ i) ((crystal hη).ε i π * d i)
+    (TauCeti.LSPath.crystal hθη).stringHead (σ i) (similarityPath hd hroot hcoroot hη hθη π) =
+      similarityPath hd hroot hcoroot hη hθη ((TauCeti.LSPath.crystal hη).stringHead i π) := by
+  let u := (TauCeti.LSPath.crystal hη).stringHead i π
+  have hfu : (TauCeti.LSPath.crystal hη).fIter i ((TauCeti.LSPath.crystal hη).ε i π) u = some π :=
+    (TauCeti.LSPath.crystal hη).fIter_ε_stringHead i π
+  have hfsim : (TauCeti.LSPath.crystal hθη).fIter (σ i) ((TauCeti.LSPath.crystal hη).ε i π * d i)
       (similarityPath hd hroot hcoroot hη hθη u) =
       some (similarityPath hd hroot hcoroot hη hθη π) := by
     rw [crystal_fIter_similarityPath, hfu, Option.map_some]
-  have hεu : (crystal hθη).ε (σ i) (similarityPath hd hroot hcoroot hη hθη u) = 0 := by
-    rw [crystal_ε_similarityPath, (crystal hη).ε_stringHead i π, mul_zero]
-  rw [(crystal hθη).stringHead_of_fIter_eq_some (σ i) hfsim,
-    (crystal hθη).stringHead_eq_of_e_eq_none (σ i) ((crystal hθη).ε_eq_zero_iff.mp hεu)]
+  have hεu : (TauCeti.LSPath.crystal hθη).ε (σ i)
+      (similarityPath hd hroot hcoroot hη hθη u) = 0 := by
+    rw [crystal_ε_similarityPath, (TauCeti.LSPath.crystal hη).ε_stringHead i π, mul_zero]
+  rw [(TauCeti.LSPath.crystal hθη).stringHead_of_fIter_eq_some (σ i) hfsim,
+    (TauCeti.LSPath.crystal hθη).stringHead_eq_of_e_eq_none (σ i)
+      ((TauCeti.LSPath.crystal hθη).ε_eq_zero_iff.mp hεu)]
 
-/-- `TauCeti.LSPath.similarityPath` commutes with iterated `stringHeadWord` along `ω.map σ`. -/
+/-- `PaperLib.LSPath.similarityPath` commutes with iterated `stringHeadWord` along `ω.map σ`. -/
 theorem crystal_stringHeadWord_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -535,15 +472,16 @@ theorem crystal_stringHeadWord_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (ω : List b₁.support) (π : LSPath P₁ b₁ η) :
-    (crystal hθη).stringHeadWord (ω.map σ) (similarityPath hd hroot hcoroot hη hθη π) =
-      similarityPath hd hroot hcoroot hη hθη ((crystal hη).stringHeadWord ω π) := by
+    (TauCeti.LSPath.crystal hθη).stringHeadWord (ω.map σ)
+        (similarityPath hd hroot hcoroot hη hθη π) =
+      similarityPath hd hroot hcoroot hη hθη ((TauCeti.LSPath.crystal hη).stringHeadWord ω π) := by
   induction ω generalizing π with
   | nil => simp
   | cons i ω ih =>
     simp only [List.map_cons, NormalCrystal.stringHeadWord_cons,
       crystal_stringHead_similarityPath, ih]
 
-/-- `TauCeti.LSPath.similarityPath` scales each string coordinate along `ω.map σ` by `d ω[k]`. -/
+/-- `PaperLib.LSPath.similarityPath` scales each string coordinate along `ω.map σ` by `d ω[k]`. -/
 theorem crystal_stringCoord_similarityPath
     {σ : b₁.support → b₂.support} {d : b₁.support → ℕ} {θ : X₁ →ₗ[ℤ] X₂}
     (hd : ∀ i, 0 < d i)
@@ -551,28 +489,29 @@ theorem crystal_stringCoord_similarityPath
     (hcoroot : ∀ (i : b₁.support) (x : X₁), P₂.coroot' (σ i) (θ x) = (d i : ℤ) * P₁.coroot' i x)
     {η : X₁} (hη : η ∈ P₁.dominantChamber b₁) (hθη : θ η ∈ P₂.dominantChamber b₂)
     (ω : List b₁.support) (π : LSPath P₁ b₁ η) (k : Fin (ω.map σ).length) :
-    (crystal hθη).stringCoord (ω.map σ) (similarityPath hd hroot hcoroot hη hθη π) k =
-      d (ω[k.1]'(by simpa using k.2)) *
-        (crystal hη).stringCoord ω π (k.cast (List.length_map σ)) := by
+    (TauCeti.LSPath.crystal hθη).stringCoord (ω.map σ)
+        (similarityPath hd hroot hcoroot hη hθη π) k =
+      d (ω[k.val]'(by simpa using k.isLt)) *
+        (TauCeti.LSPath.crystal hη).stringCoord ω π (k.cast (List.length_map σ)) := by
   induction ω generalizing π with
   | nil =>
     simp only [List.map_nil, List.length_nil] at k
     exact Fin.elim0 k
   | cons i ω ih =>
     refine Fin.cases ?_ ?_ k
-    · change (crystal hθη).stringCoord (σ i :: ω.map σ)
+    · change (TauCeti.LSPath.crystal hθη).stringCoord (σ i :: ω.map σ)
           (similarityPath hd hroot hcoroot hη hθη π) 0 =
-        d i * (crystal hη).stringCoord (i :: ω) π 0
+        d i * (TauCeti.LSPath.crystal hη).stringCoord (i :: ω) π 0
       rw [NormalCrystal.stringCoord_cons_zero, NormalCrystal.stringCoord_cons_zero,
         crystal_ε_similarityPath]
     · intro k'
-      change (crystal hθη).stringCoord (σ i :: ω.map σ)
+      change (TauCeti.LSPath.crystal hθη).stringCoord (σ i :: ω.map σ)
           (similarityPath hd hroot hcoroot hη hθη π) k'.succ =
-        d (ω[k'.1]'(by simpa using k'.2)) *
-          (crystal hη).stringCoord (i :: ω) π (k'.cast (List.length_map σ)).succ
+        d (ω[k'.val]'(by simpa using k'.isLt)) *
+          (TauCeti.LSPath.crystal hη).stringCoord (i :: ω) π (k'.cast (List.length_map σ)).succ
       rw [NormalCrystal.stringCoord_cons_succ, NormalCrystal.stringCoord_cons_succ,
         crystal_stringHead_similarityPath]
-      exact ih ((crystal hη).stringHead i π) k'
+      exact ih ((TauCeti.LSPath.crystal hη).stringHead i π) k'
 
 end SimilarityEmbedding
 
@@ -588,6 +527,28 @@ variable {ι₁ X₁ Y₁ ι₂ X₂ Y₂ : Type*}
   [Finite ι₁] [P₁.IsReduced] [Finite ι₂] [P₂.IsReduced]
   {b₁ : P₁.Base} {b₂ : P₂.Base}
 
+private theorem paperLib_crystal_eq_crystal {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
+    (hlam : lam ∈ P.dominantChamber b) :
+    PaperLib.LSPath.crystal hlam = TauCeti.LSPath.crystal hlam := by
+  refine TauCeti.NormalCrystal.ext (funext fun π ↦ ?_) (funext fun i ↦ funext fun π ↦ ?_)
+  · apply PaperLib.LSPath.ratWeightMap_injective P
+    rw [PaperLib.LSPath.ratWeightMap_crystal_wt, TauCeti.LSPath.crystal_wt,
+      TauCeti.LSPath.apply_weight ℚ]
+  · cases h : (TauCeti.LSPath.crystal hlam).e i π with
+    | none =>
+      rw [PaperLib.LSPath.crystal_e_eq_none_iff]
+      have h' := TauCeti.LSPath.raise_toPLPath hlam (PaperLib.LSPath.ratWeightMap P) i
+        (PaperLib.LSPath.ratCorootForm P i)
+        (PaperLib.LSPath.ratCorootForm_apply_ratWeightMap P i) π
+      rwa [h, Option.map_none] at h'
+    | some π' =>
+      rw [PaperLib.LSPath.crystal_e_eq_some_iff]
+      have h' := TauCeti.LSPath.raise_toPLPath hlam (PaperLib.LSPath.ratWeightMap P) i
+        (PaperLib.LSPath.ratCorootForm P i)
+        (PaperLib.LSPath.ratCorootForm_apply_ratWeightMap P i) π
+      rwa [h, Option.map_some] at h'
+
 /-- Under a root-datum similarity `(σ, d, θ)` preserving the dominant chamber, diagonal scaling
 `x_k ↦ d_{ω[k]} x_k` sends `stringCoordinateSet P₁ b₁ ω` into
 `stringCoordinateSet P₂ b₂ (ω.map σ)`. -/
@@ -599,15 +560,18 @@ theorem scaled_mem_stringCoordinateSet_of_similarity
     (hdom : ∀ η ∈ P₁.dominantChamber b₁, θ η ∈ P₂.dominantChamber b₂)
     (ω : List b₁.support) {v : Fin ω.length → ℝ} (hv : v ∈ stringCoordinateSet P₁ b₁ ω) :
     (fun k : Fin (ω.map σ).length ↦
-      (d (ω[k.1]'(by simpa using k.2)) : ℝ) * v (k.cast (List.length_map σ))) ∈
+      (d (ω[k.val]'(by simpa using k.isLt)) : ℝ) * v (k.cast (List.length_map σ))) ∈
         stringCoordinateSet P₂ b₂ (ω.map σ) := by
   rw [mem_stringCoordinateSet_iff] at hv ⊢
   rcases hv with ⟨η, hη, π, hhead, hcoord⟩
+  rw [paperLib_crystal_eq_crystal hη] at hhead hcoord
   refine ⟨θ η, hdom η hη, PaperLib.LSPath.similarityPath hd hroot hcoroot hη (hdom η hη) π, ?_, ?_⟩
-  · rw [PaperLib.LSPath.crystal_stringHeadWord_similarityPath, hhead,
+  · rw [paperLib_crystal_eq_crystal (hdom η hη),
+      PaperLib.LSPath.crystal_stringHeadWord_similarityPath, hhead,
       PaperLib.LSPath.similarityPath_straight]
   · intro k
-    rw [PaperLib.LSPath.crystal_stringCoord_similarityPath, Nat.cast_mul, hcoord]
+    rw [paperLib_crystal_eq_crystal (hdom η hη),
+      PaperLib.LSPath.crystal_stringCoord_similarityPath, Nat.cast_mul, hcoord]
 
 /-- **General string-cone similarity inclusion**: for any root-datum similarity `(σ, d, θ)`
 preserving the dominant chamber and any word `ω : List b₁.support`, diagonal scaling
@@ -620,11 +584,11 @@ theorem scaled_image_stringCone_subset_of_similarity
     (hdom : ∀ η ∈ P₁.dominantChamber b₁, θ η ∈ P₂.dominantChamber b₂)
     (ω : List b₁.support) :
     (fun (x : Fin ω.length → ℝ) (k : Fin (ω.map σ).length) ↦
-        (d (ω[k.1]'(by simpa using k.2)) : ℝ) * x (k.cast (List.length_map σ))) ''
+        (d (ω[k.val]'(by simpa using k.isLt)) : ℝ) * x (k.cast (List.length_map σ))) ''
         stringCone P₁ b₁ ω ⊆
       stringCone P₂ b₂ (ω.map σ) := by
   let D : (Fin ω.length → ℝ) →ₗ[ℝ] (Fin (ω.map σ).length → ℝ) :=
-    { toFun := fun x k ↦ (d (ω[k.1]'(by simpa using k.2)) : ℝ) * x (k.cast (List.length_map σ))
+    { toFun := fun x k ↦ (d (ω[k.val]'(by simpa using k.isLt)) : ℝ) * x (k.cast (List.length_map σ))
       map_add' := fun x y ↦ by ext k; simp only [Pi.add_apply]; ring
       map_smul' := fun r x ↦ by
         ext k
@@ -658,7 +622,7 @@ end ConeTransport
 
 section Witness
 
-open TauCeti TauCeti.DynkinType TauCeti.LSPath PaperLib.LSPath
+open TauCeti TauCeti.DynkinType TauCeti.LSPath
 
 /-- Non-vacuity witness on simply connected type `A₁`: the doubling similarity `θ = 2 • id`
 sends the unique lowered LS path of shape `ω₁` (with `ε = 1`) to an LS path of shape `2 ω₁`
@@ -693,29 +657,27 @@ theorem similarityPath_witness_typeA1 :
       exact mul_nonneg (by decide) h1
     ∃ π : LSPath P b (Pi.single 0 1),
       (crystal hη).stringCoord [s] π 0 = 1 ∧
-      (crystal hθη).stringCoord [s] (similarityPath hd hroot hcoroot hη hθη π) 0 = 2 := by
+      (crystal hθη).stringCoord [s]
+        (PaperLib.LSPath.similarityPath hd hroot hcoroot hη hθη π) 0 = 2 := by
   intro P b θ s hd hroot hcoroot hη hθη
   have hcor1 : P.coroot' s (Pi.single 0 1 : Fin 1 → ℤ) = 1 := by
     have hs : (s : Fin (1 * (1 + 1))) = typeASimpleIndex 1 0 := by
       simp [s, NormalCrystal.typeA1SimpleRoot_def]
     rw [hs, LinearMap.flip_apply, toLinearMap_typeASimplyConnectedRootDatum,
       coroot_typeASimpleIndex, dotProduct_single, mul_one, Pi.single_eq_same]
-  have hε0 : (crystal hη).ε s (straight (Pi.single 0 1)) = 0 :=
-    (crystal hη).ε_eq_zero_iff.mpr ((forall_crystal_e_eq_none_iff hη _).mpr rfl s)
+  have hε0 : (crystal hη).ε s (straight (Pi.single 0 1)) = 0 := crystal_ε_straight hη s
   have hφ1 : (crystal hη).φ s (straight (Pi.single 0 1)) = 1 := by
-    have hsub := (crystal hη).φ_sub_ε s (straight (Pi.single 0 1))
-    rw [crystal_wt_straight, hε0, Nat.cast_zero, sub_zero, ← LinearMap.flip_apply] at hsub
-    change ((crystal hη).φ s (straight (Pi.single 0 1)) : ℤ) = P.coroot' s (Pi.single 0 1) at hsub
-    rw [hcor1] at hsub
-    exact_mod_cast hsub
+    have h := natCast_crystal_φ_straight hη s
+    rw [hcor1] at h
+    exact_mod_cast h
   obtain ⟨π, hπ⟩ := Option.ne_none_iff_exists'.mp
     (((crystal hη).f_ne_none_iff (i := s) (x := straight (Pi.single 0 1))).mpr (by omega))
   have hεπ : (crystal hη).ε s π = 1 := by
     have h := (crystal hη).ε_of_f_eq_some hπ
     omega
-  refine ⟨π, by simp [NormalCrystal.stringCoord_cons_zero, hεπ], ?_⟩
+  refine ⟨π, by simp [hεπ], ?_⟩
   rw [NormalCrystal.stringCoord_cons_zero,
-    crystal_ε_similarityPath (σ := fun i ↦ i) hd hroot hcoroot hη hθη s π, hεπ]
+    PaperLib.LSPath.crystal_ε_similarityPath (σ := fun i ↦ i) hd hroot hcoroot hη hθη s π, hεπ]
 
 end Witness
 

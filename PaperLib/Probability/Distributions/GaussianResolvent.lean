@@ -55,6 +55,11 @@ together with a sharpness counterexample for the positive-part logarithm:
   resolvent product bound with explicit `min` over both conditioning orders.
 * `ProbabilityTheory.HasLaw.integral_inv_norm_prod_multivariateGaussian_le`: `HasLaw` form on
   arbitrary probability spaces.
+
+## References
+
+* Albert Zhang, *Almost-optimal bulk regularity conditions in the CLT for G$β$E*,
+  arXiv:2610.24211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

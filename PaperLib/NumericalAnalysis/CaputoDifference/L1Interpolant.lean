@@ -28,6 +28,12 @@ on real Banach spaces for $\alpha \in (0, 1)$ and $\Delta t > 0$:
 - `NumericalAnalysis.CaputoL1.caputoDeriv_caputoL1Interp_eq_caputoL1Diff`: exact Caputo
   evaluation $({}^C D_{0^+}^\alpha \Pi_{\Delta t} u)((k + 1)\Delta t) = \delta_t^\alpha u^{k+1}$
   on real Banach spaces.
+
+## References
+
+* Wenyuan Li, Anatoly Alikhanov, Yalchin Efendiev, Wing Tat Leung, *Partially Explicit Time
+  Discretization for Nonlinear Time Fractional Diffusion Equations*, arXiv:2110.13248 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

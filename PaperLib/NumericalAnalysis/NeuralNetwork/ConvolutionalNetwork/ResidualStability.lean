@@ -90,6 +90,9 @@ Euclidean stability bounds:
 - J. M. Ortega and W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
   Variables*, Classics in Applied Mathematics **30**, SIAM, Philadelphia, PA, 2000,
   `doi:10.1137/1.9780898719468`.
+* Matthias Chung, Emma Hart, Julianne Chung, Bas Peters, Eldad Haber, *Paired Autoencoders for
+  Likelihood-free Estimation in Inverse Problems*, arXiv:2405.13220 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -258,27 +261,27 @@ private theorem contDiff_featureMapCoord {H W C : ℕ} {k : WithTop ℕ∞}
 noncomputable def avgPool2x2 {H W C : ℕ} (x : Fin (2 * H) → Fin (2 * W) → Fin C → ℝ) :
     Fin H → Fin W → Fin C → ℝ :=
   fun r s c ↦
-    (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-      x ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c +
-      x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-      x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c) / 4
+    (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+      x ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c +
+      x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+      x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c) / 4
 
 lemma avgPool2x2_def {H W C : ℕ} (x : Fin (2 * H) → Fin (2 * W) → Fin C → ℝ) :
     avgPool2x2 x = fun r s c ↦
-      (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c) / 4 := by
+      (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c) / 4 := by
   rfl
 
 @[simp, grind =]
 lemma avgPool2x2_apply {H W C : ℕ} (x : Fin (2 * H) → Fin (2 * W) → Fin C → ℝ)
     (r : Fin H) (s : Fin W) (c : Fin C) :
     avgPool2x2 x r s c =
-      (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c) / 4 := by
+      (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c) / 4 := by
   rw [avgPool2x2]
 
 @[simp, grind =]
@@ -306,10 +309,10 @@ theorem contDiff_avgPool2x2 {H W C : ℕ} {n : WithTop ℕ∞} :
     ContDiff ℝ n (avgPool2x2 (H := H) (W := W) (C := C)) := by
   refine contDiff_pi.mpr fun r ↦ contDiff_pi.mpr fun s ↦ contDiff_pi.mpr fun c ↦ ?_
   have hfun : (fun x : Fin (2 * H) → Fin (2 * W) → Fin C → ℝ ↦ avgPool2x2 x r s c) =
-      fun x ↦ (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-        x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c) / 4 := by
+      fun x ↦ (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+        x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c) / 4 := by
     ext x; rw [avgPool2x2_apply]
   rw [hfun]
   exact (((((contDiff_featureMapCoord _ _ c).add
@@ -330,10 +333,10 @@ private lemma four_avg_sq_le (a₁ a₂ a₃ a₄ : ℝ) :
 
 private lemma sum_fin_two_mul {M : ℕ} (f : Fin (2 * M) → ℝ) :
     ∑ k : Fin (2 * M), f k =
-      ∑ r : Fin M, (f ⟨2 * r.1, by omega⟩ + f ⟨2 * r.1 + 1, by omega⟩) := by
+      ∑ r : Fin M, (f ⟨2 * r.val, by omega⟩ + f ⟨2 * r.val + 1, by omega⟩) := by
   let e : Fin M × Fin 2 ≃ Fin (2 * M) :=
-    { toFun := fun p ↦ ⟨2 * p.1.1 + p.2.1, by omega⟩
-      invFun := fun k ↦ (⟨k.1 / 2, by omega⟩, ⟨k.1 % 2, by omega⟩)
+    { toFun := fun p ↦ ⟨2 * p.1.val + p.2.val, by omega⟩
+      invFun := fun k ↦ (⟨k.val / 2, by omega⟩, ⟨k.val % 2, by omega⟩)
       left_inv := fun p ↦ by
         ext
         · dsimp; omega
@@ -348,10 +351,10 @@ private lemma sum_fin_two_mul_2d {H W C : ℕ}
     (g : Fin (2 * H) → Fin (2 * W) → Fin C → ℝ) :
     ∑ r' : Fin (2 * H), ∑ s' : Fin (2 * W), ∑ c : Fin C, g r' s' c =
       ∑ r : Fin H, ∑ s : Fin W, ∑ c : Fin C,
-        (g ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-          g ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c +
-          g ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c +
-          g ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c) := by
+        (g ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+          g ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c +
+          g ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c +
+          g ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c) := by
   rw [sum_fin_two_mul]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [sum_fin_two_mul, sum_fin_two_mul, ← Finset.sum_add_distrib]
@@ -379,10 +382,10 @@ theorem norm_avgPool2x2_euclid_sq_le {H W C : ℕ}
   refine sum3_le_mul_sum3 _ fun r s c ↦ ?_
   rw [avgPool2x2_apply]
   have h4 := four_avg_sq_le
-    (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1, by omega⟩ c)
-    (x ⟨2 * r.1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c)
-    (x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1, by omega⟩ c)
-    (x ⟨2 * r.1 + 1, by omega⟩ ⟨2 * s.1 + 1, by omega⟩ c)
+    (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val, by omega⟩ c)
+    (x ⟨2 * r.val, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c)
+    (x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val, by omega⟩ c)
+    (x ⟨2 * r.val + 1, by omega⟩ ⟨2 * s.val + 1, by omega⟩ c)
   linarith
 
 /-- Sharp Euclidean norm contraction bound `‖avgPool2x2 x‖₂ ≤ (1 / 2) * ‖x‖₂`. -/
@@ -406,16 +409,16 @@ theorem norm_avgPool2x2_sub_euclid_le {H W C : ℕ}
 from `H × W` to `(2 * H) × (2 * W)` while preserving channels `C`. -/
 def upsample2x2 {H W C : ℕ} (x : Fin H → Fin W → Fin C → ℝ) :
     Fin (2 * H) → Fin (2 * W) → Fin C → ℝ :=
-  fun r s c ↦ x ⟨r.1 / 2, by omega⟩ ⟨s.1 / 2, by omega⟩ c
+  fun r s c ↦ x ⟨r.val / 2, by omega⟩ ⟨s.val / 2, by omega⟩ c
 
 lemma upsample2x2_def {H W C : ℕ} (x : Fin H → Fin W → Fin C → ℝ) :
-    upsample2x2 x = fun r s c ↦ x ⟨r.1 / 2, by omega⟩ ⟨s.1 / 2, by omega⟩ c := by
+    upsample2x2 x = fun r s c ↦ x ⟨r.val / 2, by omega⟩ ⟨s.val / 2, by omega⟩ c := by
   rfl
 
 @[simp, grind =]
 lemma upsample2x2_apply {H W C : ℕ} (x : Fin H → Fin W → Fin C → ℝ)
     (r : Fin (2 * H)) (s : Fin (2 * W)) (c : Fin C) :
-    upsample2x2 x r s c = x ⟨r.1 / 2, by omega⟩ ⟨s.1 / 2, by omega⟩ c := by
+    upsample2x2 x r s c = x ⟨r.val / 2, by omega⟩ ⟨s.val / 2, by omega⟩ c := by
   rw [upsample2x2]
 
 @[simp, grind =]
@@ -443,7 +446,7 @@ theorem contDiff_upsample2x2 {H W C : ℕ} {n : WithTop ℕ∞} :
     ContDiff ℝ n (upsample2x2 (H := H) (W := W) (C := C)) := by
   refine contDiff_pi.mpr fun r ↦ contDiff_pi.mpr fun s ↦ contDiff_pi.mpr fun c ↦ ?_
   have hfun : (fun x : Fin H → Fin W → Fin C → ℝ ↦ upsample2x2 x r s c) =
-      fun x ↦ x ⟨r.1 / 2, by omega⟩ ⟨s.1 / 2, by omega⟩ c := by
+      fun x ↦ x ⟨r.val / 2, by omega⟩ ⟨s.val / 2, by omega⟩ c := by
     ext x; rw [upsample2x2_apply]
   rw [hfun]
   exact contDiff_featureMapCoord _ _ c
@@ -460,10 +463,10 @@ theorem avgPool2x2_upsample2x2 {H W C : ℕ} (x : Fin H → Fin W → Fin C → 
     avgPool2x2 (upsample2x2 x) = x := by
   ext r s c
   simp only [avgPool2x2_apply, upsample2x2_apply]
-  have hr0 : (⟨(2 * r.1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
-  have hr1 : (⟨(2 * r.1 + 1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
-  have hs0 : (⟨(2 * s.1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
-  have hs1 : (⟨(2 * s.1 + 1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
+  have hr0 : (⟨(2 * r.val) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
+  have hr1 : (⟨(2 * r.val + 1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
+  have hs0 : (⟨(2 * s.val) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
+  have hs1 : (⟨(2 * s.val + 1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
   rw [hr0, hr1, hs0, hs1]
   ring
 
@@ -479,10 +482,10 @@ theorem norm_upsample2x2_euclid_sq {H W C : ℕ} (x : Fin H → Fin W → Fin C 
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   simp only [upsample2x2_apply]
-  have hr0 : (⟨(2 * r.1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
-  have hr1 : (⟨(2 * r.1 + 1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
-  have hs0 : (⟨(2 * s.1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
-  have hs1 : (⟨(2 * s.1 + 1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
+  have hr0 : (⟨(2 * r.val) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
+  have hr1 : (⟨(2 * r.val + 1) / 2, by omega⟩ : Fin H) = r := by ext; dsimp; omega
+  have hs0 : (⟨(2 * s.val) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
+  have hs1 : (⟨(2 * s.val + 1) / 2, by omega⟩ : Fin W) = s := by ext; dsimp; omega
   rw [hr0, hr1, hs0, hs1]
   ring
 
@@ -788,10 +791,11 @@ private lemma sum_zeroPad2D_sq_le {padTop padLeft outH outW inH inW ch : ℕ}
     (Fintype.sum_prod_type' (fun r₀ s₀ ↦ ∑ i : Fin ch, (z r₀ s₀ i) ^ 2)).symm
   rw [hL, hR]
   let dom : Finset S_out := Finset.univ.filter fun p : S_out ↦
-    padTop ≤ p.1.1 ∧ p.1.1 < padTop + inH ∧ padLeft ≤ p.2.1 ∧ p.2.1 < padLeft + inW
+    padTop ≤ p.1.val ∧ p.1.val < padTop + inH ∧ padLeft ≤ p.2.val ∧ p.2.val < padLeft + inW
   let e : S_out → S_in := fun p ↦
-    if h : padTop ≤ p.1.1 ∧ p.1.1 < padTop + inH ∧ padLeft ≤ p.2.1 ∧ p.2.1 < padLeft + inW then
-      (⟨p.1.1 - padTop, by omega⟩, ⟨p.2.1 - padLeft, by omega⟩)
+    if h : padTop ≤ p.1.val ∧ p.1.val < padTop + inH ∧
+        padLeft ≤ p.2.val ∧ p.2.val < padLeft + inW then
+      (⟨p.1.val - padTop, by omega⟩, ⟨p.2.val - padLeft, by omega⟩)
     else (⟨0, hinH⟩, ⟨0, hinW⟩)
   have hzero : ∑ p ∈ Finset.univ \ dom, fOut p = 0 := by
     refine Finset.sum_eq_zero fun p hp ↦ ?_
@@ -803,21 +807,21 @@ private lemma sum_zeroPad2D_sq_le {padTop padLeft outH outW inH inW ch : ℕ}
   rw [hsplit]
   refine Finset.sum_le_sum_of_injOn e ?_ (Finset.subset_univ _) ?_ ?_
   · intro p₁ hp₁ p₂ hp₂ heq
-    have h1 : padTop ≤ p₁.1.1 ∧ p₁.1.1 < padTop + inH ∧
-        padLeft ≤ p₁.2.1 ∧ p₁.2.1 < padLeft + inW := by
+    have h1 : padTop ≤ p₁.1.val ∧ p₁.1.val < padTop + inH ∧
+        padLeft ≤ p₁.2.val ∧ p₁.2.val < padLeft + inW := by
       simpa only [Finset.mem_coe, dom, Finset.mem_filter, Finset.mem_univ, true_and] using hp₁
-    have h2 : padTop ≤ p₂.1.1 ∧ p₂.1.1 < padTop + inH ∧
-        padLeft ≤ p₂.2.1 ∧ p₂.2.1 < padLeft + inW := by
+    have h2 : padTop ≤ p₂.1.val ∧ p₂.1.val < padTop + inH ∧
+        padLeft ≤ p₂.2.val ∧ p₂.2.val < padLeft + inW := by
       simpa only [Finset.mem_coe, dom, Finset.mem_filter, Finset.mem_univ, true_and] using hp₂
     dsimp only [e] at heq
     split_ifs at heq
-    have hfst := congrArg (fun q : S_in ↦ q.1.1) heq
-    have hsnd := congrArg (fun q : S_in ↦ q.2.1) heq
+    have hfst := congrArg (fun q : S_in ↦ q.1.val) heq
+    have hsnd := congrArg (fun q : S_in ↦ q.2.val) heq
     dsimp only at hfst hsnd
     exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
   · intro p hp
-    have hp' : padTop ≤ p.1.1 ∧ p.1.1 < padTop + inH ∧
-        padLeft ≤ p.2.1 ∧ p.2.1 < padLeft + inW := by
+    have hp' : padTop ≤ p.1.val ∧ p.1.val < padTop + inH ∧
+        padLeft ≤ p.2.val ∧ p.2.val < padLeft + inW := by
       simpa only [dom, Finset.mem_filter, Finset.mem_univ, true_and] using hp
     dsimp only [fOut, fIn, e]
     split_ifs
@@ -831,10 +835,10 @@ private lemma sum_zeroPad2D_sq_le {padTop padLeft outH outW inH inW ch : ℕ}
 private def samePadShiftIdx {M k : ℕ}
     (r : Fin (validOutDim (M + samePadTotal k) k)) (kh : Fin k) :
     Fin (M + samePadTotal k) :=
-  ⟨r.1 + kh.1, by
-    have hkh : kh.1 < k := kh.2
-    have hk : 1 ≤ k := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le kh.1) hkh)
-    have hr : r.1 < M := Nat.lt_of_lt_of_eq r.2 (validOutDim_samePad hk)
+  ⟨r.val + kh.val, by
+    have hkh : kh.val < k := kh.isLt
+    have hk : 1 ≤ k := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le kh.val) hkh)
+    have hr : r.val < M := Nat.lt_of_lt_of_eq r.isLt (validOutDim_samePad hk)
     have hs : samePadTotal k = k - 1 := samePadTotal_def k
     omega⟩
 
@@ -865,8 +869,8 @@ private lemma sum_valid_shifted_pad_sq_le {H W kH kW inCh : ℕ}
   rw [hL, hR]
   refine Finset.sum_le_sum_of_injOn e ?_ (Finset.subset_univ _) ?_ ?_
   · intro v₁ _ v₂ _ heq
-    have hfst := congrArg (fun q : S_p ↦ q.1.1) heq
-    have hsnd := congrArg (fun q : S_p ↦ q.2.1) heq
+    have hfst := congrArg (fun q : S_p ↦ q.1.val) heq
+    have hsnd := congrArg (fun q : S_p ↦ q.2.val) heq
     dsimp only [e, samePadShiftIdx] at hfst hsnd
     exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
   · intro v _
@@ -1322,7 +1326,7 @@ end ConvResNetBlock2D
 private def constMap2x2 : Fin 2 → Fin 2 → Fin 1 → ℝ := fun _ _ _ ↦ 1
 
 private def checkerMap2x2 : Fin 2 → Fin 2 → Fin 1 → ℝ :=
-  fun r s _ ↦ if (r.1 + s.1) % 2 = 0 then 1 else -1
+  fun r s _ ↦ if (r.val + s.val) % 2 = 0 then 1 else -1
 
 /-- Concrete positive and negative non-vacuity witness for `avgPool2x2` and `upsample2x2` on
 `2 × 2 × 1` feature maps: constant inputs achieve exact equality in the `(1 / 2)` Euclidean

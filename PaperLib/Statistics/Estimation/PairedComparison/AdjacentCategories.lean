@@ -6,7 +6,8 @@ module
 
 public import PaperLib.Analysis.GibbsMeasuresAs.LogSumExp
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import PaperLib.Optimization.GameTheory.ParametricVariationalInequality
 import Mathlib.Analysis.Calculus.MeanValue
@@ -100,6 +101,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   DOI: 10.1002/0471249688.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004.
   DOI: 10.1017/cbo9780511804441.
+* Leszek Szczecinski, *Ranking by points and ordinal models*, arXiv:2608.23859 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,11 @@ This module develops multivalued Nielsen fixed-point theory in standard Lean axi
   `Dynamics.multivaluedNielsenNumber_eq_finsum_orbitSubmap`,
   `Dynamics.isAbsoluteNeighborhoodRetractForMetrizable_addCircle_one`,
   `Dynamics.exists_addCircle_fin2_multivaluedNielsen_witness`
+
+## References
+
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,8 @@ theorem liftFactorMap_apply (F : C(E, CoveringOrbitConfigurationSpace p I)) (α 
 theorem continuous_liftFactorMap [ContinuousConstSMul π E]
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (α : π) (i : I) :
     Continuous (liftFactorMap F α i) :=
-  (continuous_const_smul α).comp ((CoveringOrbitConfigurationSpace.continuous_eval i).comp F.2)
+  (continuous_const_smul α).comp
+      ((CoveringOrbitConfigurationSpace.continuous_eval i).comp F.continuous_toFun)
 
 /-- Lift-factor conjugacy `g₁ ~_{lf} g₂`: `∃ γ : π, ∀ e : E, g₁ e = γ • g₂ (γ⁻¹ • e)`. -/
 def liftFactorConjRel (g₁ g₂ : E → E) : Prop :=
@@ -318,7 +324,7 @@ theorem pairwise_disjoint_fixedPointClass (hp : IsQuotientCoveringMap p π)
   rw [Set.disjoint_iff_inter_eq_empty]
   by_contra hnon
   exact hne (Quotient.sound (liftFactorSetoid_of_nonempty_inter_projectedFixedPoints hp f F hF
-    (Set.nonempty_iff_ne_empty.mpr hnon)))
+    (Set.ne_empty_iff_nonempty.mp hnon)))
 
 end FixedPointClasses
 
@@ -344,15 +350,16 @@ theorem exists_isOpen_inter_fixedPoints_eq_fixedPointClass (hp : IsQuotientCover
   obtain ⟨α₀, i₀, e₀, he₀_fix, rfl⟩ := exists_mem_projectedFixedPoints_of_mem_fixedPoints hp hF hx₀
   obtain ⟨φ, he₀_src, hp_eq⟩ := hp.isCoveringMap.isLocalHomeomorph e₀
   have hx₀_tgt : p e₀ ∈ φ.target := by rw [hp_eq]; exact φ.map_source he₀_src
-  let ψ : ↥φ.target → E := fun y ↦ α₀ • F (φ.symm y.1) i₀
+  let ψ : ↥φ.target → E := fun y ↦ α₀ • F (φ.symm y.val) i₀
   have hψ_cont : Continuous ψ :=
     (continuous_const_smul α₀).comp <|
       (CoveringOrbitConfigurationSpace.continuous_eval i₀).comp <|
-        F.continuous.comp (φ.continuousOn_symm.comp_continuous continuous_subtype_val fun y ↦ y.2)
-  let V_sub : Set ↥φ.target := {y | ψ y ∈ φ.source ∧ dist (p (ψ y)) y.1 < δ / 2}
+        F.continuous.comp (φ.continuousOn_symm.comp_continuous continuous_subtypeVal fun y ↦
+            y.property)
+  let V_sub : Set ↥φ.target := {y | ψ y ∈ φ.source ∧ dist (p (ψ y)) y.val < δ / 2}
   have hV_open : IsOpen V_sub :=
     (φ.open_source.preimage hψ_cont).inter
-      (isOpen_lt (Continuous.dist (hp.continuous.comp hψ_cont) continuous_subtype_val)
+      (isOpen_lt (Continuous.dist (hp.continuous.comp hψ_cont) continuous_subtypeVal)
         continuous_const)
   have hψ_x₀ : ψ ⟨p e₀, hx₀_tgt⟩ = e₀ := by
     have hsymm : φ.symm (p e₀) = e₀ := by rw [hp_eq]; exact φ.left_inv he₀_src
@@ -360,20 +367,20 @@ theorem exists_isOpen_inter_fixedPoints_eq_fixedPointClass (hp : IsQuotientCover
   have hx₀_Vsub : (⟨p e₀, hx₀_tgt⟩ : ↥φ.target) ∈ V_sub :=
     ⟨by rwa [hψ_x₀], by simpa [hψ_x₀] using half_pos hδ_pos⟩
   refine ⟨Subtype.val '' V_sub, Quotient.mk _ (α₀, i₀),
-    φ.open_target.isOpenMap_subtype_val _ hV_open, ⟨⟨p e₀, hx₀_tgt⟩, hx₀_Vsub, rfl⟩, ?_⟩
+    φ.open_target.isOpenMap_subtypeVal _ hV_open, ⟨⟨p e₀, hx₀_tgt⟩, hx₀_Vsub, rfl⟩, ?_⟩
   refine Subset.antisymm ?_
     (inter_subset_inter_right _ (fixedPointClass_subset_fixedPoints hp f F hF _))
   rintro _ ⟨⟨y, ⟨hy_src, hy_dist⟩, rfl⟩, hy_fix⟩
   refine ⟨⟨y, ⟨hy_src, hy_dist⟩, rfl⟩, ?_⟩
-  let e : E := φ.symm y.1
-  have he_src : e ∈ φ.source := φ.map_target y.2
-  have hpe : p e = y.1 := by rw [hp_eq]; exact φ.right_inv y.2
-  have hpψ_mem : p (ψ y) ∈ (f y.1).support := by
-    have hsupp : (f y.1).support = Set.range (p ∘ F e) := by
+  let e : E := φ.symm y.val
+  have he_src : e ∈ φ.source := φ.map_target y.property
+  have hpe : p e = y.val := by rw [hp_eq]; exact φ.right_inv y.property
+  have hpψ_mem : p (ψ y) ∈ (f y.val).support := by
+    have hsupp : (f y.val).support = Set.range (p ∘ F e) := by
       rw [← hpe, ← Function.comp_apply (f := f), ← hF, Function.comp_apply, support_proj]
     rw [hsupp]; exact ⟨i₀, (hp.map_smul α₀).symm⟩
-  have hpψ_eq : p (ψ y) = y.1 := by
-    by_contra hne; linarith [hδ_gap y.1 (p (ψ y)) hpψ_mem y.1 hy_fix hne]
+  have hpψ_eq : p (ψ y) = y.val := by
+    by_contra hne; linarith [hδ_gap y.val (p (ψ y)) hpψ_mem y.val hy_fix hne]
   have hψ_eq_e : ψ y = e := φ.injOn hy_src he_src (by rw [← hp_eq, hpψ_eq, ← hpe, hp_eq])
   exact ⟨e, hψ_eq_e, hpe⟩
 
@@ -435,7 +442,7 @@ theorem finite_nonempty_fixedPointClass (hp : IsQuotientCoveringMap p π)
   classical
   let FP := UnorderedConfigurationSpace.fixedPoints f
   choose V c_of hV_o hxV hVF using fun x : FP ↦
-    exists_isOpen_inter_fixedPoints_eq_fixedPointClass hp f F hF x.2
+    exists_isOpen_inter_fixedPoints_eq_fixedPointClass hp f F hF x.property
   obtain ⟨t, ht_cov⟩ := (UnorderedConfigurationSpace.isCompact_fixedPoints f).elim_finite_subcover
     V (fun x ↦ hV_o x) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
   refine (t.image c_of).finite_toSet.subset fun c ⟨y, hyc⟩ ↦ ?_
@@ -798,9 +805,9 @@ theorem coe_multivaluedNielsenNumber_le_enatCard_fixedPoints
   have hex : ∀ c : {c : Quotient (liftFactorSetoid hp f F hF) //
       multivaluedFixedPointIndex f (fixedPointClass hp f F hF c) ≠ 0},
       ∃ x : UnorderedConfigurationSpace.fixedPoints f,
-        x.1 ∈ fixedPointClass hp f F hF c.1 := fun c ↦
-    let ⟨x, hxc⟩ := nonempty_of_multivaluedFixedPointIndex_ne_zero c.2
-    ⟨⟨x, fixedPointClass_subset_fixedPoints hp f F hF c.1 hxc⟩, hxc⟩
+        x.val ∈ fixedPointClass hp f F hF c.val := fun c ↦
+    let ⟨x, hxc⟩ := nonempty_of_multivaluedFixedPointIndex_ne_zero c.property
+    ⟨⟨x, fixedPointClass_subset_fixedPoints hp f F hF c.val hxc⟩, hxc⟩
   choose pt hpt using hex
   refine ENat.card_le_card_of_injective (f := pt) fun c₁ c₂ hEq ↦ Subtype.ext ?_
   by_contra hne
@@ -842,8 +849,9 @@ theorem multivaluedNielsenNumber_homotopic (hp : IsQuotientCoveringMap p π)
   have hdeck_t : ∀ t : unitInterval,
       liftDeckHom hp f₀ F₀ hF₀ = liftDeckHom hp (H_t t) (L_t t) (hLt t) := fun t ↦ by
     let mul_t : C(unitInterval, unitInterval) :=
-      ⟨fun s ↦ ⟨s.1 * t.1, mul_nonneg s.2.1 t.2.1, by nlinarith [s.2.1, s.2.2, t.2.1, t.2.2]⟩,
-        (continuous_subtype_val.mul continuous_const).subtype_mk _⟩
+      ⟨fun s ↦ ⟨s.val * t.val, mul_nonneg s.property.1 t.property.1, by nlinarith [s.property.1,
+          s.property.2, t.property.1, t.property.2]⟩,
+        (continuous_subtypeVal.mul continuous_const).subtype_mk _⟩
     let H' : C(unitInterval × X, UnorderedConfigurationSpace X I) :=
       H.toContinuousMap.comp (ContinuousMap.prodMap mul_t (ContinuousMap.id X))
     let L' : C(unitInterval × E, CoveringOrbitConfigurationSpace p I) :=
@@ -874,20 +882,20 @@ theorem multivaluedNielsenNumber_homotopic (hp : IsQuotientCoveringMap p π)
     have hx₀_tgt : p e₀ ∈ φ.target := by rw [hp_eq]; exact φ.map_source he₀_src
     let Dom : Set (unitInterval × X) := univ ×ˢ φ.target
     have hDom_o : IsOpen Dom := isOpen_univ.prod φ.open_target
-    let ψ : ↥Dom → E := fun q ↦ α₀ • L (q.1.1, φ.symm q.1.2) i₀
+    let ψ : ↥Dom → E := fun q ↦ α₀ • L (q.val.1, φ.symm q.val.2) i₀
     have hψ_cont : Continuous ψ := (continuous_const_smul α₀).comp <|
       (CoveringOrbitConfigurationSpace.continuous_eval i₀).comp <| L.continuous.comp
-        ((continuous_fst.comp continuous_subtype_val).prodMk
-          (φ.continuousOn_symm.comp_continuous (continuous_snd.comp continuous_subtype_val)
-            fun q ↦ q.2.2))
-    let V_sub : Set ↥Dom := {q | ψ q ∈ φ.source ∧ dist (p (ψ q)) q.1.2 < δ / 2}
+        ((continuous_fst.comp continuous_subtypeVal).prodMk
+          (φ.continuousOn_symm.comp_continuous (continuous_snd.comp continuous_subtypeVal)
+            fun q ↦ q.property.2))
+    let V_sub : Set ↥Dom := {q | ψ q ∈ φ.source ∧ dist (p (ψ q)) q.val.2 < δ / 2}
     have hV_o : IsOpen V_sub := (φ.open_source.preimage hψ_cont).inter
       (isOpen_lt (Continuous.dist (hp.continuous.comp hψ_cont)
-        (continuous_snd.comp continuous_subtype_val)) continuous_const)
+        (continuous_snd.comp continuous_subtypeVal)) continuous_const)
     have hψ_0 : ψ ⟨(t₀, p e₀), trivial, hx₀_tgt⟩ = e₀ := by
       have hsymm : φ.symm (p e₀) = e₀ := by rw [hp_eq]; exact φ.left_inv he₀_src
       dsimp only [ψ]; rw [hsymm]; exact he₀_fix
-    refine ⟨Subtype.val '' V_sub, (α₀, i₀), hDom_o.isOpenMap_subtype_val _ hV_o,
+    refine ⟨Subtype.val '' V_sub, (α₀, i₀), hDom_o.isOpenMap_subtypeVal _ hV_o,
       ⟨⟨(t₀, p e₀), trivial, hx₀_tgt⟩,
         ⟨by rwa [hψ_0], by simpa [hψ_0] using half_pos hδ_pos⟩, rfl⟩, ?_⟩
     rintro _ ⟨⟨⟨⟨t, x⟩, _, hx_tgt⟩, ⟨hψ_src, hψ_dist⟩, rfl⟩, htx_ℱ⟩
@@ -1009,15 +1017,15 @@ def orbitLift (hp : IsQuotientCoveringMap p π) (f : C(X, UnorderedConfiguration
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p)
     (O : Quotient (permOrbitSetoid hp f F hF)) :
     C(E, CoveringOrbitConfigurationSpace p (orbitIndex hp f F hF O)) :=
-  ⟨fun e ↦ ⟨fun i ↦ F e i.1, (F e).injective_comp.comp Subtype.val_injective⟩,
+  ⟨fun e ↦ ⟨fun i ↦ F e i.val, (F e).injective_comp.comp Subtype.val_injective⟩,
     CoveringOrbitConfigurationSpace.continuous_iff.mpr fun i ↦
-      (CoveringOrbitConfigurationSpace.continuous_eval i.1).comp F.continuous⟩
+      (CoveringOrbitConfigurationSpace.continuous_eval i.val).comp F.continuous⟩
 
 @[simp, grind =]
 theorem orbitLift_apply (hp : IsQuotientCoveringMap p π) (f : C(X, UnorderedConfigurationSpace X I))
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p)
     (O : Quotient (permOrbitSetoid hp f F hF)) (e : E) (i : orbitIndex hp f F hF O) :
-    orbitLift hp f F hF O e i = F e i.1 := rfl
+    orbitLift hp f F hF O e i = F e i.val := rfl
 
 private lemma proj_orbitLift_smul (hp : IsQuotientCoveringMap p π)
     (f : C(X, UnorderedConfigurationSpace X I))
@@ -1025,19 +1033,19 @@ private lemma proj_orbitLift_smul (hp : IsQuotientCoveringMap p π)
     (O : Quotient (permOrbitSetoid hp f F hF)) (γ : π) (e : E) :
     (orbitLift hp f F hF O (γ • e)).proj = (orbitLift hp f F hF O e).proj := by
   let σ : Equiv.Perm (orbitIndex hp f F hF O) :=
-    { toFun := fun i ↦ ⟨liftPermHom hp f F hF γ i.1,
-        (Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ, rfl⟩)).trans i.2⟩
-      invFun := fun i ↦ ⟨(liftPermHom hp f F hF γ)⁻¹ i.1,
-        (Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ⁻¹, by simp⟩)).trans i.2⟩
+    { toFun := fun i ↦ ⟨liftPermHom hp f F hF γ i.val,
+        (Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ, rfl⟩)).trans i.property⟩
+      invFun := fun i ↦ ⟨(liftPermHom hp f F hF γ)⁻¹ i.val,
+        (Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ⁻¹, by simp⟩)).trans i.property⟩
       left_inv := fun i ↦ Subtype.ext (by simp)
       right_inv := fun i ↦ Subtype.ext (by simp) }
   let w : TauCeti.WreathProduct π (orbitIndex hp f F hF O) :=
-    ⟨fun i ↦ (liftDeckHom hp f F hF γ).left i.1, σ⟩
+    ⟨fun i ↦ (liftDeckHom hp f F hF γ).left i.val, σ⟩
   have hsmul : orbitLift hp f F hF O (γ • e) =
       @HSMul.hSMul _ _ _
         (@instHSMul _ _ (wreathMulAction (I := orbitIndex hp f F hF O)
           (fun g _ ↦ hp.map_smul g)).toSMul) w (orbitLift hp f F hF O e) := by
-    ext i; exact liftDeckHom_apply_eval hp f F hF γ e i.1
+    ext i; exact liftDeckHom_apply_eval hp f F hF γ e i.val
   rw [hsmul, proj_wreathSMul]
 
 /-- Descended continuous orbit submap `f_O : C(X, UnorderedConfigurationSpace X (orbitIndex ... O))`
@@ -1081,7 +1089,7 @@ theorem support_orbitSubmap_comp (hp : IsQuotientCoveringMap p π)
     (F : C(E, CoveringOrbitConfigurationSpace p I)) (hF : proj ∘ F = f ∘ p)
     (O : Quotient (permOrbitSetoid hp f F hF)) (e : E) :
     (orbitSubmap hp f F hF O (p e)).support =
-      Set.range fun i : orbitIndex hp f F hF O ↦ p (F e i.1) := by
+      Set.range fun i : orbitIndex hp f F hF O ↦ p (F e i.val) := by
   have h1 := congrArg UnorderedConfigurationSpace.support
     (congrFun (orbitLift_proj hp f F hF O) e).symm
   rw [Function.comp_apply, Function.comp_apply, support_proj] at h1
@@ -1097,7 +1105,7 @@ theorem isSubmap_orbitSubmap (hp : IsQuotientCoveringMap p π)
   rw [support_orbitSubmap_comp]
   have hsupp : (f (p e)).support = Set.range (p ∘ F e) := by
     rw [← Function.comp_apply (f := f), ← hF, Function.comp_apply, support_proj]
-  rw [hsupp]; rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩
+  rw [hsupp]; rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩
 
 /-- Pointwise support partition `(f x).support = ⋃ O, (orbitSubmap hp f F hF O x).support`. -/
 theorem iUnion_support_orbitSubmap (hp : IsQuotientCoveringMap p π)
@@ -1122,7 +1130,7 @@ theorem pairwise_disjoint_support_orbitSubmap (hp : IsQuotientCoveringMap p π)
   rw [support_orbitSubmap_comp, support_orbitSubmap_comp]
   refine disjoint_left.mpr ?_
   rintro _ ⟨i₁, rfl⟩ ⟨i₂, hEq⟩
-  exact hne (i₁.2.symm.trans (((F e).injective_comp hEq.symm) ▸ i₂.2))
+  exact hne (i₁.property.symm.trans (((F e).injective_comp hEq.symm) ▸ i₂.property))
 
 /-- Fixed-point partition `fixedPoints f = ⋃ O, fixedPoints (orbitSubmap hp f F hF O)`. -/
 theorem iUnion_fixedPoints_orbitSubmap (hp : IsQuotientCoveringMap p π)
@@ -1152,7 +1160,7 @@ theorem isIrreducibleMap_orbitSubmap [LocallyPathConnectedSpace E] [SimplyConnec
   obtain ⟨G, hG⟩ := CoveringOrbitConfigurationSpace.exists_lift_of_continuousMap hp
     (g.comp ⟨p, hp.continuous⟩)
   let IO := orbitIndex hp f F hF O
-  have hex_idx : ∀ (e : E) (k : K), ∃ i : IO, p (G e k) = p (F e i.1) := fun e k ↦ by
+  have hex_idx : ∀ (e : E) (k : K), ∃ i : IO, p (G e k) = p (F e i.val) := fun e k ↦ by
     have hmem : p (G e k) ∈ (g (p e)).support := by
       have hs : (g (p e)).support = Set.range (p ∘ G e) := by
         simpa only [Function.comp_apply, ContinuousMap.coe_comp, ContinuousMap.coe_mk,
@@ -1164,38 +1172,40 @@ theorem isIrreducibleMap_orbitSubmap [LocallyPathConnectedSpace E] [SimplyConnec
   have hidx_loc : ∀ k : K, IsLocallyConstant (fun e : E ↦ idx e k) := fun k ↦ by
     rw [IsLocallyConstant.iff_eventually_eq]; intro e₀
     let i₀ : IO := idx e₀ k
-    let S : Set E := ⋂ i : {i : IO // i ≠ i₀}, {e : E | p (G e k) ≠ p (F e i.1.1)}
+    let S : Set E := ⋂ i : {i : IO // i ≠ i₀}, {e : E | p (G e k) ≠ p (F e i.val.val)}
     have hS_o : IsOpen S := isOpen_iInter_of_finite fun i ↦
       isOpen_ne_fun
-        (hp.continuous.comp ((CoveringOrbitConfigurationSpace.continuous_eval k).comp G.2))
-        (hp.continuous.comp ((CoveringOrbitConfigurationSpace.continuous_eval i.1.1).comp F.2))
+        (hp.continuous.comp ((CoveringOrbitConfigurationSpace.continuous_eval k).comp
+            G.continuous_toFun))
+        (hp.continuous.comp ((CoveringOrbitConfigurationSpace.continuous_eval i.val.val).comp
+            F.continuous_toFun))
     have he₀S : e₀ ∈ S := mem_iInter.mpr fun i hEq ↦
-      i.2 (Subtype.ext ((F e₀).injective_comp (hEq.symm.trans (hidx e₀ k))))
+      i.property (Subtype.ext ((F e₀).injective_comp (hEq.symm.trans (hidx e₀ k))))
     refine Filter.eventually_of_mem (hS_o.mem_nhds he₀S) fun e heS ↦ ?_
     by_contra hne
     exact mem_iInter.mp heS ⟨idx e k, hne⟩ (hidx e k)
   let e₀ : E := Classical.arbitrary E
   let τ : K → IO := fun k ↦ idx e₀ k
-  have hτ_eq : ∀ (e : E) (k : K), p (G e k) = p (F e (τ k).1) := fun e k ↦ by
+  have hτ_eq : ∀ (e : E) (k : K), p (G e k) = p (F e (τ k).val) := fun e k ↦ by
     have hc : idx e k = τ k := (hidx_loc k).apply_eq_of_preconnectedSpace e e₀
     rw [← hc]; exact hidx e k
   have hτ_inj : Function.Injective τ := fun k₁ k₂ hk ↦
-    (G e₀).injective_comp ((hτ_eq e₀ k₁).trans ((congrArg (fun i : IO ↦ p (F e₀ i.1)) hk).trans
+    (G e₀).injective_comp ((hτ_eq e₀ k₁).trans ((congrArg (fun i : IO ↦ p (F e₀ i.val)) hk).trans
       (hτ_eq e₀ k₂).symm))
   have hτ_surj : Function.Surjective τ := fun i ↦ by
     let k₀ : K := Classical.arbitrary K
-    have hrel : (permOrbitSetoid hp f F hF).r i.1 (τ k₀).1 :=
-      Quotient.exact (i.2.trans (τ k₀).2.symm)
-    obtain ⟨γ, hγ⟩ := (permOrbitSetoid_iff hp f F hF i.1 (τ k₀).1).mp hrel
+    have hrel : (permOrbitSetoid hp f F hF).r i.val (τ k₀).val :=
+      Quotient.exact (i.property.trans (τ k₀).property.symm)
+    obtain ⟨γ, hγ⟩ := (permOrbitSetoid_iff hp f F hF i.val (τ k₀).val).mp hrel
     let k' : K := liftPermHom hp g G hG γ k₀
     refine ⟨k', Subtype.ext ?_⟩
-    have hp1 : p (F (γ • e₀) (τ k').1) = p (F (γ • e₀) i.1) := by
-      calc p (F (γ • e₀) (τ k').1) = p (G (γ • e₀) k') := (hτ_eq (γ • e₀) k').symm
+    have hp1 : p (F (γ • e₀) (τ k').val) = p (F (γ • e₀) i.val) := by
+      calc p (F (γ • e₀) (τ k').val) = p (G (γ • e₀) k') := (hτ_eq (γ • e₀) k').symm
         _ = p (G e₀ k₀) := by
           rw [liftPermHom_apply_eval hp g G hG γ e₀ k', hp.map_smul]; simp [k']
-        _ = p (F e₀ (τ k₀).1) := hτ_eq e₀ k₀
-        _ = p (F (γ • e₀) i.1) := by
-          rw [liftPermHom_apply_eval hp f F hF γ e₀ i.1, hp.map_smul]; simp [← hγ]
+        _ = p (F e₀ (τ k₀).val) := hτ_eq e₀ k₀
+        _ = p (F (γ • e₀) i.val) := by
+          rw [liftPermHom_apply_eval hp f F hF γ e₀ i.val, hp.map_smul]; simp [← hγ]
     exact (F (γ • e₀)).injective_comp hp1
   exact Nat.lt_irrefl _
     ((Nat.card_congr (Equiv.ofBijective τ ⟨hτ_inj, hτ_surj⟩)).symm.trans_lt hcard)
@@ -1213,19 +1223,19 @@ theorem isIrreducibleMap_orbitSubmap [LocallyPathConnectedSpace E] [SimplyConnec
       (a b : π × orbitIndex hp f F hF O),
       (liftFactorSetoid hp (orbitSubmap hp f F hF O) (orbitLift hp f F hF O)
         (orbitLift_proj hp f F hF O)).r a b ↔
-        (liftFactorSetoid hp f F hF).r (a.1, a.2.1) (b.1, b.2.1) := fun O a b ↦ by
+        (liftFactorSetoid hp f F hF).r (a.1, a.2.val) (b.1, b.2.val) := fun O a b ↦ by
     rw [← liftFactorActionRel_iff_liftFactorSetoid, ← liftFactorActionRel_iff_liftFactorSetoid]
     rfl
   refine Equiv.ofBijective
-    (fun s ↦ Quotient.liftOn s.2 (fun a ↦ Quotient.mk (liftFactorSetoid hp f F hF) (a.1, a.2.1))
+    (fun s ↦ Quotient.liftOn s.2 (fun a ↦ Quotient.mk (liftFactorSetoid hp f F hF) (a.1, a.2.val))
       fun a b hab ↦ Quotient.sound ((hrel s.1 a b).mp hab))
     ⟨fun ⟨O₁, c₁⟩ ⟨O₂, c₂⟩ hEq ↦ ?_, fun q ↦ ?_⟩
   · induction c₁ using Quotient.inductionOn with | h a₁ => ?_
     induction c₂ using Quotient.inductionOn with | h a₂ => ?_
-    have hr : (liftFactorSetoid hp f F hF).r (a₁.1, a₁.2.1) (a₂.1, a₂.2.1) := Quotient.exact hEq
+    have hr : (liftFactorSetoid hp f F hF).r (a₁.1, a₁.2.val) (a₂.1, a₂.2.val) := Quotient.exact hEq
     obtain ⟨γ, hγ, _⟩ := (liftFactorSetoid_iff hp f F hF _ _).mp hr
-    have hO : O₁ = O₂ := a₁.2.2.symm.trans
-      ((Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ, hγ⟩)).trans a₂.2.2)
+    have hO : O₁ = O₂ := a₁.2.property.symm.trans
+      ((Quotient.sound ((permOrbitSetoid_iff hp f F hF _ _).mpr ⟨γ, hγ⟩)).trans a₂.2.property)
     subst hO
     exact congrArg (Sigma.mk O₁) (Quotient.sound ((hrel O₁ a₁ a₂).mpr hr))
   · induction q using Quotient.inductionOn with | h ai => ?_
@@ -1436,7 +1446,7 @@ theorem exists_addCircle_fin2_multivaluedNielsen_witness :
     rw [hclass_eq_fix, hidx_f₁]; decide
   have hN_f₁ : multivaluedNielsenNumber hp f₁ F₁ hF₁ = 1 :=
     (multivaluedNielsenNumber_def hp f₁ F₁ hF₁).trans <| Nat.card_eq_one_iff_unique.mpr
-      ⟨⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩, ⟨⟨c₀, hc₀_ess⟩⟩⟩
+      ⟨⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩, ⟨⟨c₀, hc₀_ess⟩⟩⟩
   exact ⟨f₁, F₁, hF₁, hF₁_eval, hirr_f₁, hfix_f₁, hidx_f₁, hcard₁, hN_f₁⟩
 
 end AddCircleWitness

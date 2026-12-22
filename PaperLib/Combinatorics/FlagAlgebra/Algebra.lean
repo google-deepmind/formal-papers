@@ -41,6 +41,13 @@ finite-level injectivity `ofFlag_injective`.
   `FlagAlgebra.flagMul_assoc`, `FlagAlgebra.instCommRingFlagAlg`,
   `FlagAlgebra.instAlgebraFlagAlg`, `FlagAlgebra.ofFlag_mul_ofFlag`,
   `FlagAlgebra.instNontrivialFlagAlg`.
+
+## References
+
+* Gyeongwon Jeong, Seonghun Park, Jihoon Hyun, Sang-il Oum, Hongseok Yang, *Formalizing Flag
+  Algebras in Lean*, arXiv:2607.23500 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2607.23500):
+  https://github.com/taeyool/lean-flag-algebras-release.
 -/
 public section
 
@@ -264,8 +271,8 @@ lemma exists_level_forall_density_eq_zero_of_mem_flagKernel
 private def extendIsolated {n N : ℕ} (F : Flag σ (Fin (k + n))) (h : n ≤ N) :
     Flag σ (Fin (k + N)) where
   graph :=
-    { Adj := fun x y ↦ if hx : x.1 < k + n then if hy : y.1 < k + n then
-        F.graph.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ else False else False
+    { Adj := fun x y ↦ if hx : x.val < k + n then if hy : y.val < k + n then
+        F.graph.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ else False else False
       symm := ⟨fun x y hxy ↦ by
         split_ifs at hxy ⊢
         exact hxy.symm⟩
@@ -275,10 +282,10 @@ private def extendIsolated {n N : ℕ} (F : Flag σ (Fin (k + n))) (h : n ≤ N)
   embed := F.embed.trans (Fin.castLEEmb (by omega : k + n ≤ k + N))
   map_adj_iff i j := by
     simp only [Function.Embedding.trans_apply, Fin.coe_castLEEmb]
-    have hi : (F.embed i).1 < k + n := (F.embed i).isLt
-    have hj : (F.embed j).1 < k + n := (F.embed j).isLt
-    change (if hx : (F.embed i).1 < k + n then if hy : (F.embed j).1 < k + n then
-      F.graph.Adj ⟨(F.embed i).1, hx⟩ ⟨(F.embed j).1, hy⟩ else False else False) ↔ σ.Adj i j
+    have hi : (F.embed i).val < k + n := (F.embed i).isLt
+    have hj : (F.embed j).val < k + n := (F.embed j).isLt
+    change (if hx : (F.embed i).val < k + n then if hy : (F.embed j).val < k + n then
+      F.graph.Adj ⟨(F.embed i).val, hx⟩ ⟨(F.embed j).val, hy⟩ else False else False) ↔ σ.Adj i j
     simp only [hi, hj, ↓reduceDIte, Fin.eta]
     exact F.map_adj_iff i j
 
@@ -305,7 +312,7 @@ private lemma subflagCount_extendIsolated_pos {n N : ℕ} (F : Flag σ (Fin (k +
               invFun := fun
                 | Sum.inl i => F.embed i
                 | Sum.inr ⟨y, hy⟩ =>
-                  ⟨y.1, by rcases Finset.mem_map.mp hy with ⟨a, _, ha⟩; rw [← ha]; exact a.isLt⟩
+                  ⟨y.val, by rcases Finset.mem_map.mp hy with ⟨a, _, ha⟩; rw [← ha]; exact a.isLt⟩
               left_inv := fun x ↦ by
                 by_cases hx : x ∈ Set.range F.embed
                 · simp [hx, Classical.choose_spec hx]
@@ -327,10 +334,10 @@ private lemma subflagCount_extendIsolated_pos {n N : ℕ} (F : Flag σ (Fin (k +
               · exact congrArg emb (Classical.choose_spec hx)
               · rfl
             rw [hval a, hval b]
-            have ha : (emb a).1 < k + n := a.isLt
-            have hb : (emb b).1 < k + n := b.isLt
-            change (if ha' : (emb a).1 < k + n then if hb' : (emb b).1 < k + n then
-              F.graph.Adj ⟨(emb a).1, ha'⟩ ⟨(emb b).1, hb'⟩ else False else False) ↔
+            have ha : (emb a).val < k + n := a.isLt
+            have hb : (emb b).val < k + n := b.isLt
+            change (if ha' : (emb a).val < k + n then if hb' : (emb b).val < k + n then
+              F.graph.Adj ⟨(emb a).val, ha'⟩ ⟨(emb b).val, hb'⟩ else False else False) ↔
                 F.graph.Adj a b
             simp [ha, hb]; rfl }
       map_embed := fun i ↦ by
@@ -370,10 +377,10 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
       Function.Embedding.sym2Map_apply]
     constructor
     · intro hxy
-      change (if hx : x.1 < k + n then if hy : y.1 < k + n then
-        f₁.graph.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ else False else False) at hxy
+      change (if hx : x.val < k + n then if hy : y.val < k + n then
+        f₁.graph.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ else False else False) at hxy
       split_ifs at hxy with hx hy
-      refine ⟨s(⟨x.1, hx⟩, ⟨y.1, hy⟩), hxy, ?_⟩
+      refine ⟨s(⟨x.val, hx⟩, ⟨y.val, hy⟩), hxy, ?_⟩
       simp [emb, Sym2.map_mk]
     · rintro ⟨e', he', heq⟩
       induction e' using Sym2.ind with | _ a b =>
@@ -381,11 +388,11 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
       have hsub : (x = emb a ∧ y = emb b) ∨ (x = emb b ∧ y = emb a) := by
         simpa [Sym2.eq_iff] using heq.symm
       rcases hsub with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · change (if hx : (emb a).1 < k + n then if hy : (emb b).1 < k + n then
-          f₁.graph.Adj ⟨(emb a).1, hx⟩ ⟨(emb b).1, hy⟩ else False else False)
+      · change (if hx : (emb a).val < k + n then if hy : (emb b).val < k + n then
+          f₁.graph.Adj ⟨(emb a).val, hx⟩ ⟨(emb b).val, hy⟩ else False else False)
         simp [a.isLt, b.isLt, emb, he']
-      · change (if hx : (emb b).1 < k + n then if hy : (emb a).1 < k + n then
-          f₁.graph.Adj ⟨(emb b).1, hx⟩ ⟨(emb a).1, hy⟩ else False else False)
+      · change (if hx : (emb b).val < k + n then if hy : (emb a).val < k + n then
+          f₁.graph.Adj ⟨(emb b).val, hx⟩ ⟨(emb a).val, hy⟩ else False else False)
         simp [a.isLt, b.isLt, emb, he'.symm]
   have hind_edges :
       (G.induce W hWd).graph.edgeFinset.map indEmb.sym2Map ⊆ G.graph.edgeFinset := by
@@ -436,22 +443,22 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
     · exact huW (by simpa [indEmb] using hwi ▸ hw)
   let W₀ : Finset (Fin (k + n)) := f₁.unlabeled.filter (fun u ↦ emb u ∈ W)
   let U₀ : Finset (Fin (k + n)) := f₁.unlabeled.filter (fun u ↦ emb u ∉ W)
-  let W_old : Finset (Fin (k + N)) := W.filter (fun w ↦ w.1 < k + n)
-  let W_new : Finset (Fin (k + N)) := W.filter (fun w ↦ k + n ≤ w.1)
+  let W_old : Finset (Fin (k + N)) := W.filter (fun w ↦ w.val < k + n)
+  let W_new : Finset (Fin (k + N)) := W.filter (fun w ↦ k + n ≤ w.val)
   have hbij_W0 : W₀.card = W_old.card := by
     refine Finset.card_bij (fun u _ ↦ emb u) ?_ (fun _ _ _ _ h ↦ emb.injective h) ?_
     · intro u hu; rcases Finset.mem_filter.mp hu with ⟨_, huW⟩
       exact Finset.mem_filter.mpr ⟨huW, u.isLt⟩
     · intro w hw; rcases Finset.mem_filter.mp hw with ⟨hwW, hwlt⟩
-      refine ⟨⟨w.1, hwlt⟩, Finset.mem_filter.mpr ⟨?_, by simpa [emb] using hwW⟩, rfl⟩
+      refine ⟨⟨w.val, hwlt⟩, Finset.mem_filter.mpr ⟨?_, by simpa [emb] using hwW⟩, rfl⟩
       rw [Flag.mem_unlabeled_iff]; rintro ⟨i, hi⟩
       exact (Flag.mem_unlabeled_iff G).mp (hWmem.1 hwW)
         ⟨i, by simpa [G, extendIsolated, emb] using congrArg emb hi⟩
   have hU0_card : U₀.card = W_new.card := by
     have h1 := Finset.card_filter_add_card_filter_not (s := f₁.unlabeled) (fun u ↦ emb u ∈ W)
     change W₀.card + U₀.card = f₁.unlabeled.card at h1
-    have h2 := Finset.card_filter_add_card_filter_not (s := W) (fun w : Fin (k + N) ↦ w.1 < k + n)
-    have hW_new : W.filter (fun w : Fin (k + N) ↦ ¬ w.1 < k + n) = W_new := by
+    have h2 := Finset.card_filter_add_card_filter_not (s := W) (fun w : Fin (k + N) ↦ w.val < k + n)
+    have hW_new : W.filter (fun w : Fin (k + N) ↦ ¬ w.val < k + n) = W_new := by
       ext w; simp [W_new, not_lt]
     have h2' : W_old.card + W_new.card = W.card := by
       rw [← hW_new]; exact h2
@@ -465,22 +472,22 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
     let htoFun_aux : ∀ x : Fin (k + n), Fin k ⊕ ↥W := fun x ↦
       if hx : x ∈ Set.range f₁.embed then Sum.inl (Classical.choose hx)
       else if hw : emb x ∈ W then Sum.inr ⟨emb x, hw⟩
-      else Sum.inr ⟨(e_iso ⟨x, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).1,
+      else Sum.inr ⟨(e_iso ⟨x, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).val,
         (Finset.mem_filter.mp
-          (e_iso ⟨x, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).2).1⟩
+          (e_iso ⟨x, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).property).1⟩
     let hinvFun_aux : Fin k ⊕ ↥W → Fin (k + n) := fun
       | Sum.inl i => f₁.embed i
       | Sum.inr ⟨w, hw⟩ =>
-        if hlt : w.1 < k + n then ⟨w.1, hlt⟩
-        else (e_iso.symm ⟨w, Finset.mem_filter.mpr ⟨hw, not_lt.mp hlt⟩⟩).1
+        if hlt : w.val < k + n then ⟨w.val, hlt⟩
+        else (e_iso.symm ⟨w, Finset.mem_filter.mpr ⟨hw, not_lt.mp hlt⟩⟩).val
     have hleft_inv : Function.LeftInverse hinvFun_aux htoFun_aux := fun x ↦ by
       dsimp only [htoFun_aux, hinvFun_aux]
       split_ifs with hx hw
       · exact Classical.choose_spec hx
       · simp [emb]
       · have hle_w : k + n ≤ (e_iso ⟨x, Finset.mem_filter.mpr
-            ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).1.1 :=
-          (Finset.mem_filter.mp (e_iso _).2).2
+            ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).val.val :=
+          (Finset.mem_filter.mp (e_iso _).property).2
         simp [not_lt.mpr hle_w, Equiv.symm_apply_apply]
     have hright_inv : Function.RightInverse hinvFun_aux htoFun_aux := by
       rintro (i | ⟨w, hw⟩)
@@ -489,31 +496,31 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
         split_ifs
         exact congrArg Sum.inl (f₁.embed.injective (Classical.choose_spec hx))
       · dsimp only [hinvFun_aux, htoFun_aux]
-        by_cases hlt : w.1 < k + n
-        · have hx : (⟨w.1, hlt⟩ : Fin (k + n)) ∉ Set.range f₁.embed := by
+        by_cases hlt : w.val < k + n
+        · have hx : (⟨w.val, hlt⟩ : Fin (k + n)) ∉ Set.range f₁.embed := by
             rintro ⟨i, hi⟩
             exact (Flag.mem_unlabeled_iff G).mp (hWmem.1 hw)
               ⟨i, by simpa [G, extendIsolated, emb] using congrArg emb hi⟩
-          have hw' : emb ⟨w.1, hlt⟩ ∈ W := by simpa [emb] using hw
+          have hw' : emb ⟨w.val, hlt⟩ ∈ W := by simpa [emb] using hw
           split_ifs
           rfl
         · set u := (e_iso.symm ⟨w, Finset.mem_filter.mpr ⟨hw, not_lt.mp hlt⟩⟩)
-          have hu := Finset.mem_filter.mp u.2
-          have hx : u.1 ∉ Set.range f₁.embed := (Flag.mem_unlabeled_iff f₁).mp hu.1
-          have hw' : emb u.1 ∉ W := hu.2
+          have hu := Finset.mem_filter.mp u.property
+          have hx : u.val ∉ Set.range f₁.embed := (Flag.mem_unlabeled_iff f₁).mp hu.1
+          have hw' : emb u.val ∉ W := hu.2
           split_ifs
-          have hu_eq : (⟨u.1, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw'⟩⟩ :
+          have hu_eq : (⟨u.val, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw'⟩⟩ :
               ↥U₀) = u := Subtype.ext rfl
           congr 1; ext1
           have h_apply :
-              e_iso ⟨u.1, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw'⟩⟩ =
+              e_iso ⟨u.val, Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw'⟩⟩ =
                 ⟨w, Finset.mem_filter.mpr ⟨hw, not_lt.mp hlt⟩⟩ := by
             rw [hu_eq]
             exact Equiv.apply_symm_apply e_iso _
-          exact congrArg (fun z : ↥W_new ↦ z.1) h_apply
+          exact congrArg (fun z : ↥W_new ↦ z.val) h_apply
     have hG_adj_iff : ∀ p q : Fin (k + N),
-        (G.graph.Adj p q ↔ ∃ (hp : p.1 < k + n) (hq : q.1 < k + n),
-          f₁.graph.Adj ⟨p.1, hp⟩ ⟨q.1, hq⟩) := fun p q ↦ by
+        (G.graph.Adj p q ↔ ∃ (hp : p.val < k + n) (hq : q.val < k + n),
+          f₁.graph.Adj ⟨p.val, hp⟩ ⟨q.val, hq⟩) := fun p q ↦ by
       dsimp only [G, extendIsolated]
       constructor
       · intro h
@@ -538,8 +545,8 @@ private lemma subflagCount_extendIsolated_eq_zero_of_not_isIso {n N : ℕ}
         · refine Or.inl ⟨Finset.mem_filter.mpr ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩,
             fun v ↦ hisol_f₁ x (f₁.mem_unlabeled_iff.mpr hx) hw v, fun y ↦ ?_⟩
           have hge : k + n ≤ (e_iso ⟨x, Finset.mem_filter.mpr
-              ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).1.1 :=
-            (Finset.mem_filter.mp (e_iso _).2).2
+              ⟨f₁.mem_unlabeled_iff.mpr hx, hw⟩⟩).val.val :=
+            (Finset.mem_filter.mp (e_iso _).property).2
           rw [Flag.induce_adj_iff, hG_adj_iff]
           rintro ⟨hp, _, _⟩
           simp only [htoFun_aux, hx, hw, ↓reduceDIte, Sum.elim_inr] at hp
@@ -838,25 +845,27 @@ private lemma sum_pairDensity_mul_left_eq_right {n₁ n₂ n₃ : ℕ}
     simp_rw [pairCount_comm_flag _ F₁ G] at hR1
     rw [← hL1, ← hR1]
     have hL_step : ∀ p ∈ SP_L.attach,
-        pairCount F₁ F₂ (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-          (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) =
-        ((disjointPairs p.1.1 n₁ n₂).filter
+        pairCount F₁ F₂ (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+          (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) =
+        ((disjointPairs p.val.1 n₁ n₂).filter
           (fun q ↦ F₁.Matches G q.1 ∧ F₂.Matches G q.2)).card := fun p _ ↦ by
-      rw [pairCount_induce F₁ F₂ G (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1]; simp
+      rw [pairCount_induce F₁ F₂ G (mem_disjointPairs.mp
+          (Finset.mem_filter.mp p.property).1).1]; simp
     have hR_step : ∀ p ∈ SP_R.attach,
-        pairCount F₂ F₃ (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-          (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) =
-        ((disjointPairs p.1.1 n₂ n₃).filter
+        pairCount F₂ F₃ (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+          (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) =
+        ((disjointPairs p.val.1 n₂ n₃).filter
           (fun q ↦ F₂.Matches G q.1 ∧ F₃.Matches G q.2)).card := fun p _ ↦ by
-      rw [pairCount_induce F₂ F₃ G (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1]; simp
-    have hL' : ∑ p ∈ SP_L.attach, pairCount F₁ F₂ (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-        (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) =
-        ∑ p ∈ SP_L.attach, ((disjointPairs p.1.1 n₁ n₂).filter
+      rw [pairCount_induce F₂ F₃ G (mem_disjointPairs.mp
+          (Finset.mem_filter.mp p.property).1).1]; simp
+    have hL' : ∑ p ∈ SP_L.attach, pairCount F₁ F₂ (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+        (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) =
+        ∑ p ∈ SP_L.attach, ((disjointPairs p.val.1 n₁ n₂).filter
           (fun q ↦ F₁.Matches G q.1 ∧ F₂.Matches G q.2)).card :=
       Finset.sum_congr rfl hL_step
-    have hR' : ∑ p ∈ SP_R.attach, pairCount F₂ F₃ (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-        (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) =
-        ∑ p ∈ SP_R.attach, ((disjointPairs p.1.1 n₂ n₃).filter
+    have hR' : ∑ p ∈ SP_R.attach, pairCount F₂ F₃ (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+        (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) =
+        ∑ p ∈ SP_R.attach, ((disjointPairs p.val.1 n₂ n₃).filter
           (fun q ↦ F₂.Matches G q.1 ∧ F₃.Matches G q.2)).card :=
       Finset.sum_congr rfl hR_step
     change (∑ p ∈ SP_L.attach, _) = (∑ p ∈ SP_R.attach, _)

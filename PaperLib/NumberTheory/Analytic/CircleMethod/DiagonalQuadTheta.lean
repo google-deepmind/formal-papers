@@ -73,6 +73,8 @@ $\sum_{j=0}^{3} a_j x_j^2$ with arbitrary nonzero integer coefficients $a_j \in 
 
 All declarations are proved under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (CC BY 4.0).
 -/
 
 public section
@@ -81,7 +83,8 @@ namespace PaperLib.NumberTheory.Analytic.CircleMethod
 
 open Filter Finset MeasureTheory Real
 open PaperLib.NumberTheory.RomanoffSumset
-open PaperLib.NumberTheory.Analytic (lorentzian_outer_int_le tsum_exp_neg_sq_div_le)
+open PaperLib.NumberTheory.Analytic
+  (lorentzian_outer_int_le summable_exp_neg_mul_int_sq tsum_exp_neg_sq_div_le)
 open scoped Topology
 
 /-! ### 1. Integer Sign, Diagonal Quadratic Theta Series, and Parseval Identity -/
@@ -89,6 +92,9 @@ open scoped Topology
 /-- Nonzero sign on `ℤ`: `1` for `b ≥ 0` and `-1` for `b < 0`. -/
 def intSign (b : ℤ) : ℤ :=
   if 0 ≤ b then 1 else -1
+
+/-- Definitional unfolding of `intSign`. -/
+theorem intSign_def (b : ℤ) : intSign b = if 0 ≤ b then 1 else -1 := by rfl
 
 /-- The square of `intSign b` is always `1`. -/
 @[simp]
@@ -119,6 +125,13 @@ noncomputable def diagQuadTheta (b : ℤ) (Y α : ℝ) : ℂ :=
     Complex.exp (-((n : ℂ) ^ 2) * (↑(b.natAbs : ℝ) / (Y : ℂ) ^ 2) +
       2 * Real.pi * Complex.I * ((n : ℂ) ^ 2) * (b : ℂ) * (α : ℂ))
 
+/-- Definitional unfolding of `diagQuadTheta`. -/
+theorem diagQuadTheta_def (b : ℤ) (Y α : ℝ) :
+    diagQuadTheta b Y α =
+      ∑' n : ℤ,
+        Complex.exp (-((n : ℂ) ^ 2) * (↑(b.natAbs : ℝ) / (Y : ℂ) ^ 2) +
+          2 * Real.pi * Complex.I * ((n : ℂ) ^ 2) * (b : ℂ) * (α : ℂ)) := by rfl
+
 /-- Gaussian-weighted quaternary representation count
 $N_w(a; m; Y) = \sum_{x \in \mathbb{Z}^4,\; \sum_j a_j x_j^2 = m}
   \exp(-(\sum_j |a_j| x_j^2) / Y^2)$. -/
@@ -135,21 +148,6 @@ theorem weightedQuatCount_def (a : Fin 4 → ℤ) (m : ℤ) (Y : ℝ) :
         if ∑ j : Fin 4, a j * x j ^ 2 = m then
           Real.exp (-(∑ j : Fin 4, ((a j).natAbs : ℝ) * (x j : ℝ) ^ 2) / Y ^ 2)
         else 0 := by rfl
-
-private lemma summable_exp_neg_mul_int_sq {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℤ ↦ Real.exp (-c * (n : ℝ) ^ 2)) := by
-  have hgeom : Summable (fun n : ℕ ↦ (Real.exp (-c)) ^ n) :=
-    summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by linarith))
-  have hnat : Summable (fun n : ℕ ↦ Real.exp (-c * (n : ℝ) ^ 2)) := by
-    refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun n ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
-    rcases n with _ | k
-    · simp
-    · have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
-      have hsq : ((k + 1 : ℕ) : ℝ) ≤ ((k + 1 : ℕ) : ℝ) ^ 2 := by nlinarith
-      exact (mul_le_mul_of_nonpos_left hsq (neg_nonpos.mpr hc.le)).trans_eq (mul_comm _ _)
-  exact summable_int_iff_summable_nat_and_neg.mpr
-    ⟨hnat, by simpa [Int.cast_neg, Int.cast_natCast, neg_sq] using hnat⟩
 
 private lemma re_div_sq_sub_two_pi_I (a : ℝ) (Y b β : ℝ) :
     ((a : ℂ) / (Y : ℂ) ^ 2 - 2 * Real.pi * Complex.I * (b : ℂ) * (β : ℂ)).re = a / Y ^ 2 := by
@@ -1276,7 +1274,7 @@ theorem tsum_exp_neg_sq_div_sqrt_le {c : ℝ} (hc : 0 < c) :
     have htail_le : (∑' k : ℕ, Real.exp (-((k + K + 1 : ℕ) : ℝ) ^ 2 / c)) ≤ Real.sqrt c := by
       have hterm : ∀ k : ℕ, Real.exp (-((k + K + 1 : ℕ) : ℝ) ^ 2 / c) ≤ q ^ k := fun k ↦ by
         rw [show q ^ k = Real.exp (-((k : ℝ) * (2 / Real.sqrt c))) by
-          simp only [q, ← Real.exp_nat_mul]; congr 1; ring]
+          simp only [q, ← exp_natCast_mul]; congr 1; ring]
         refine Real.exp_le_exp.mpr ?_
         have hK1 : Real.sqrt c < (K : ℝ) + 1 := Nat.lt_floor_add_one (Real.sqrt c)
         have h1 : 2 * (k : ℝ) * Real.sqrt c ≤ ((k + K + 1 : ℕ) : ℝ) ^ 2 := by
@@ -1414,9 +1412,9 @@ private lemma sum_divisors_rpow_eq_prod {m : ℕ} (hm : 1 ≤ m) (s : ℝ) :
             Nat.primeFactors_pow p (by omega), hp.primeFactors]; simp,
         Finset.prod_insert hp_not_r]
       refine congrArg _ (Finset.prod_congr rfl fun q hq ↦ ?_)
-      rw [hn_eq, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) (by omega), Finsupp.add_apply,
+      rw [hn_eq, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) (by omega), add_apply,
         hp.factorization_pow, Finsupp.single_apply]
-      simp [show p ≠ q from fun h ↦ hp_not_r (h ▸ hq)]
+      simp [show q ≠ p from fun h ↦ hp_not_r (h ▸ hq)]
 
 /-- General divisor-sum power bound: for every $\theta > 0$, there exists $C > 0$ such that
 for all positive integers $m \ge 1$,

@@ -34,6 +34,11 @@ polyhedral unions (`Convex.IsPolyhedralUnion`) over any real topological vector 
   `Convex.IsPolyhedralUnion.exists_snd_image_euclidean`.
 - `Convex.wedgeProdSet`, `Convex.fst_image_wedgeProdSet_eq_Ioi`,
   `Convex.isMixedPolyhedron_fst_image_wedgeProdSet`.
+
+## References
+
+* Forrest Laine, *Mathematical Program Networks*, arXiv:2404.03767 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -163,11 +168,11 @@ private lemma fst_image_prod_real_aux {E : Type*} [AddCommGroup E] [Module ℝ E
   let I₀ := {i : Fin m // cg i = 0}; let Ipos := {i : Fin m // 0 < cg i}
   let Ineg := {i : Fin m // cg i < 0}; let J₀ := {j : Fin k // ch j = 0}
   let Jpos := {j : Fin k // 0 < ch j}; let Jneg := {j : Fin k // ch j < 0}
-  let g₀ : I₀ → (E →ᴬ[ℝ] ℝ) := fun i ↦ αg i.1; let h₀ : J₀ → (E →ᴬ[ℝ] ℝ) := fun j ↦ αh j.1
-  let l₁ : Ineg → (E →ᴬ[ℝ] ℝ) := fun i ↦ (-cg i.1)⁻¹ • αg i.1
-  let l₂ : Jneg → (E →ᴬ[ℝ] ℝ) := fun j ↦ (-ch j.1)⁻¹ • αh j.1
-  let u₁ : Ipos → (E →ᴬ[ℝ] ℝ) := fun i ↦ (-(cg i.1)⁻¹) • αg i.1
-  let u₂ : Jpos → (E →ᴬ[ℝ] ℝ) := fun j ↦ (-(ch j.1)⁻¹) • αh j.1
+  let g₀ : I₀ → (E →ᴬ[ℝ] ℝ) := fun i ↦ αg i.val; let h₀ : J₀ → (E →ᴬ[ℝ] ℝ) := fun j ↦ αh j.val
+  let l₁ : Ineg → (E →ᴬ[ℝ] ℝ) := fun i ↦ (-cg i.val)⁻¹ • αg i.val
+  let l₂ : Jneg → (E →ᴬ[ℝ] ℝ) := fun j ↦ (-ch j.val)⁻¹ • αh j.val
+  let u₁ : Ipos → (E →ᴬ[ℝ] ℝ) := fun i ↦ (-(cg i.val)⁻¹) • αg i.val
+  let u₂ : Jpos → (E →ᴬ[ℝ] ℝ) := fun j ↦ (-(ch j.val)⁻¹) • αh j.val
   have hmem : ∀ (x : E) (t : ℝ),
       (x, t) ∈ {p : E × ℝ | (∀ i, g i p ≤ 0) ∧ (∀ j, h j p < 0)} ↔
         ((∀ i : I₀, g₀ i x ≤ 0) ∧ (∀ j : J₀, h₀ j x < 0)) ∧
@@ -176,12 +181,12 @@ private lemma fst_image_prod_real_aux {E : Type*} [AddCommGroup E] [Module ℝ E
     intro x t
     simp only [Set.mem_ofPred_eq, hg, hh, g₀, h₀, l₁, l₂, u₁, u₂,
       ContinuousAffineMap.smul_apply, smul_eq_mul]
-    refine ⟨fun ⟨hgi, hhj⟩ ↦ ⟨⟨fun i ↦ by simpa [i.2] using hgi i.1,
-        fun j ↦ by simpa [j.2] using hhj j.1⟩,
-      fun i ↦ (add_mul_nonpos_of_neg i.2).mp (hgi i.1),
-      fun j ↦ (add_mul_neg_of_neg j.2).mp (hhj j.1),
-      fun i ↦ (add_mul_nonpos_of_pos i.2).mp (hgi i.1),
-      fun j ↦ (add_mul_neg_of_pos j.2).mp (hhj j.1)⟩,
+    refine ⟨fun ⟨hgi, hhj⟩ ↦ ⟨⟨fun i ↦ by simpa [i.property] using hgi i.val,
+        fun j ↦ by simpa [j.property] using hhj j.val⟩,
+      fun i ↦ (add_mul_nonpos_of_neg i.property).mp (hgi i.val),
+      fun j ↦ (add_mul_neg_of_neg j.property).mp (hhj j.val),
+      fun i ↦ (add_mul_nonpos_of_pos i.property).mp (hgi i.val),
+      fun j ↦ (add_mul_neg_of_pos j.property).mp (hhj j.val)⟩,
       fun ⟨⟨hg₀, hh₀⟩, hl₁, hl₂, hu₁, hu₂⟩ ↦ ⟨fun i ↦ ?_, fun j ↦ ?_⟩⟩
     · rcases lt_trichotomy (cg i) 0 with hlt | heq | hgt
       · exact (add_mul_nonpos_of_neg hlt).mpr (hl₁ ⟨i, hlt⟩)

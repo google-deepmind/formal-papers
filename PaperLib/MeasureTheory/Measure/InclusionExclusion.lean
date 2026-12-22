@@ -42,6 +42,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   577--581, doi:10.1214/aop/1176995765.
 * Olav Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   ISBN 978-3-030-61871-1, doi:10.1007/978-3-030-61871-1.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

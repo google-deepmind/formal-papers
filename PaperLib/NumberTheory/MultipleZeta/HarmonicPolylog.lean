@@ -49,6 +49,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Netherlands, 2001, `doi:10.1007/978-94-015-9672-5`.
 - J. Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*, World
   Scientific, 2015, `doi:10.1142/9634`.
+* Kunle Adegoke, Robert Frontczak, Taras Goy, *Series and sums involving the floor function*,
+  arXiv:2303.15478 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

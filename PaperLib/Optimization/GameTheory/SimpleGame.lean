@@ -41,6 +41,11 @@ axioms.
   `GameTheory.Coalition.SimpleGame.shapleyShubikIndex_eq_card_pivotal_div_factorial`.
 - `GameTheory.Coalition.SimpleGame.dictator`, `GameTheory.Coalition.SimpleGame.unanimity`,
   `GameTheory.Coalition.SimpleGame.shapleyShubikIndex_dictator_ne_unanimity_fin_two`.
+
+## References
+
+* Ivan Eryganov, Jaroslav Hrdina, Aleš Návrat, *Quantization of Two- and Three-player
+  Cooperative Games Based on QRA*, arXiv:2310.18067 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ theorem restrictGame_univ {ι : Type*} (v : Finset ι → ℝ) (S : Finset ι) :
 
 /-- Evaluating `restrictGame v S` at a singleton `{x}` yields `v {x.1}`. -/
 theorem restrictGame_singleton {ι : Type*} (v : Finset ι → ℝ) (S : Finset ι) (x : S) :
-    restrictGame v S {x} = v {x.1} := by
+    restrictGame v S {x} = v {x.val} := by
   simp
 
 /-- Restricting a game `v` to the grand coalition `Finset.univ` preserves every player's Shapley
@@ -367,7 +372,7 @@ private lemma card_filter_lt_fin {n : ℕ} (r : Fin n) :
     (Finset.univ.filter (fun x : Fin n ↦ x < r)).card = r.val := by
   have heq : Finset.univ.filter (fun x : Fin n ↦ x < r) =
       (Finset.range r.val).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_range.mp x.2).trans r.isLt⟩, fun x y h ↦ by
+        ⟨fun x ↦ ⟨x.val, (Finset.mem_range.mp x.property).trans r.isLt⟩, fun x y h ↦ by
           ext; exact Fin.mk.inj h⟩ := by
     ext x
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_attach,
@@ -436,37 +441,37 @@ private lemma card_fiber_arrivalPredecessors_fin {n : ℕ} (i : Fin n) {U : Fins
   let mkPerm : (U ≃ A) × (W ≃ B) → fib := fun ⟨eU, eW⟩ ↦
     let τ : Equiv.Perm (Fin n) :=
       { toFun := fun j ↦
-          if hjU : j ∈ U then (eU ⟨j, hjU⟩).1
+          if hjU : j ∈ U then (eU ⟨j, hjU⟩).val
           else if hji : j = i then r₀
-          else (eW ⟨j, hmemW j hjU hji⟩).1
+          else (eW ⟨j, hmemW j hjU hji⟩).val
         invFun := fun r ↦
-          if hrA : r < r₀ then (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).1
+          if hrA : r < r₀ then (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).val
           else if hrr : r = r₀ then i
           else (eW.symm ⟨r, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).1
+            ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).val
         left_inv := fun j ↦ by
           by_cases hjU : j ∈ U
-          · have hrA : (eU ⟨j, hjU⟩).1 < r₀ := (Finset.mem_filter.mp (eU ⟨j, hjU⟩).2).2
+          · have hrA : (eU ⟨j, hjU⟩).val < r₀ := (Finset.mem_filter.mp (eU ⟨j, hjU⟩).property).2
             simp only [hjU, ↓reduceDIte, hrA, Subtype.coe_eta, Equiv.symm_apply_apply]
           · by_cases hji : j = i
             · subst hji; simp [hjU]
-            · have hrB : r₀ < (eW ⟨j, hmemW j hjU hji⟩).1 :=
-                (Finset.mem_filter.mp (eW ⟨j, hmemW j hjU hji⟩).2).2
-              have hnlt : ¬ (eW ⟨j, hmemW j hjU hji⟩).1 < r₀ := not_lt.mpr hrB.le
-              have hne : (eW ⟨j, hmemW j hjU hji⟩).1 ≠ r₀ := ne_of_gt hrB
+            · have hrB : r₀ < (eW ⟨j, hmemW j hjU hji⟩).val :=
+                (Finset.mem_filter.mp (eW ⟨j, hmemW j hjU hji⟩).property).2
+              have hnlt : ¬ (eW ⟨j, hmemW j hjU hji⟩).val < r₀ := not_lt.mpr hrB.le
+              have hne : (eW ⟨j, hmemW j hjU hji⟩).val ≠ r₀ := ne_of_gt hrB
               simp only [hjU, hji, ↓reduceDIte, hnlt, hne, Subtype.coe_eta,
                 Equiv.symm_apply_apply]
         right_inv := fun r ↦ by
           by_cases hrA : r < r₀
-          · have hu : (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).1 ∈ U :=
-              (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).2
+          · have hu : (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).val ∈ U :=
+              (eU.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrA⟩⟩).property
             simp only [hrA, ↓reduceDIte, hu, Subtype.coe_eta, Equiv.apply_symm_apply]
           · by_cases hrr : r = r₀
             · subst hrr; simp [hiU]
             · have hw : (eW.symm ⟨r, Finset.mem_filter.mpr
-                  ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).1 ∈ W :=
+                  ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).val ∈ W :=
                 (eW.symm ⟨r, Finset.mem_filter.mpr
-                  ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).2
+                  ⟨Finset.mem_univ r, lt_of_le_of_ne (not_lt.mp hrA) (Ne.symm hrr)⟩⟩).property
               have hwU := (Finset.mem_sdiff.mp hw).2
               have hwi := (Finset.mem_erase.mp (Finset.mem_sdiff.mp hw).1).1
               simp only [hrA, hrr, ↓reduceDIte, hwU, hwi, Subtype.coe_eta,
@@ -477,17 +482,17 @@ private lemma card_fiber_arrivalPredecessors_fin {n : ℕ} (i : Fin n) {U : Fins
       have hτi : τ i = r₀ := by simp [τ, hiU]
       rw [hτi]
       by_cases hjU : j ∈ U
-      · have hrA : (eU ⟨j, hjU⟩).1 < r₀ := (Finset.mem_filter.mp (eU ⟨j, hjU⟩).2).2
+      · have hrA : (eU ⟨j, hjU⟩).val < r₀ := (Finset.mem_filter.mp (eU ⟨j, hjU⟩).property).2
         simp [τ, hjU, hrA]
       · by_cases hji : j = i
         · subst hji; simp [τ, hiU]
-        · have hrB : r₀ < (eW ⟨j, hmemW j hjU hji⟩).1 :=
-            (Finset.mem_filter.mp (eW ⟨j, hmemW j hjU hji⟩).2).2
+        · have hrB : r₀ < (eW ⟨j, hmemW j hjU hji⟩).val :=
+            (Finset.mem_filter.mp (eW ⟨j, hmemW j hjU hji⟩).property).2
           simp [τ, hjU, hji, not_lt.mpr hrB.le]⟩
   have hbij : Function.Bijective mkPerm := by
     refine ⟨fun ⟨eU₁, eW₁⟩ ⟨eU₂, eW₂⟩ hEq ↦ ?_, fun ⟨σ, hσ⟩ ↦ ?_⟩
-    · have hsymm : (mkPerm ⟨eU₁, eW₁⟩).1.symm = (mkPerm ⟨eU₂, eW₂⟩).1.symm :=
-        congrArg (fun x : fib ↦ x.1.symm) hEq
+    · have hsymm : (mkPerm ⟨eU₁, eW₁⟩).val.symm = (mkPerm ⟨eU₂, eW₂⟩).val.symm :=
+        congrArg (fun x : fib ↦ x.val.symm) hEq
       refine Prod.ext (Equiv.ext fun ⟨j, hjU⟩ ↦ Subtype.ext ?_)
         (Equiv.ext fun ⟨j, hjW⟩ ↦ Subtype.ext ?_)
       · have hj := Equiv.congr_fun hsymm j
@@ -524,15 +529,15 @@ private lemma card_fiber_arrivalPredecessors_fin {n : ℕ} (i : Fin n) {U : Fins
         have hne : σ r ≠ i := fun he ↦ ne_of_gt hgt (by rw [← hval, ← he, σ.symm_apply_apply])
         exact hmemW (σ r) hnU hne
       let eU : U ≃ A :=
-        { toFun := fun x ↦ ⟨σ.symm x.1, hmapU x.1 x.2⟩
-          invFun := fun r ↦ ⟨σ r.1, hinvU r.1 r.2⟩
-          left_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.1)
-          right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.1) }
+        { toFun := fun x ↦ ⟨σ.symm x.val, hmapU x.val x.property⟩
+          invFun := fun r ↦ ⟨σ r.val, hinvU r.val r.property⟩
+          left_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.val)
+          right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.val) }
       let eW : W ≃ B :=
-        { toFun := fun x ↦ ⟨σ.symm x.1, hmapW x.1 x.2⟩
-          invFun := fun r ↦ ⟨σ r.1, hinvW r.1 r.2⟩
-          left_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.1)
-          right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.1) }
+        { toFun := fun x ↦ ⟨σ.symm x.val, hmapW x.val x.property⟩
+          invFun := fun r ↦ ⟨σ r.val, hinvW r.val r.property⟩
+          left_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.val)
+          right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.val) }
       refine ⟨⟨eU, eW⟩, Subtype.ext (Equiv.symm_bijective.injective (Equiv.ext fun j ↦ ?_))⟩
       by_cases hjU : j ∈ U
       · simp [mkPerm, eU, hjU]

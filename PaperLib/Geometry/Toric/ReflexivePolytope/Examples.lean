@@ -44,6 +44,11 @@ lattice `stdIncl d : (Fin d → ℤ) →+ (Fin d → ℝ)`:
 - `Toric.Examples.nonReflexiveSegment`, `Toric.Examples.zero_mem_interior_nonReflexiveSegment`,
   `Toric.Examples.not_isPrimalReflexivePolytope_segment`, `Toric.Examples.dilatedDiamond2`,
   `Toric.Examples.not_isPrimalReflexivePolytope_dilatedDiamond2`.
+
+## References
+
+* Per Berglund, Yang-Hui He, Elli Heyes, Edward Hirst, Vishnu Jejjala, et al., *New Calabi-Yau
+  Manifolds from Genetic Algorithms*, arXiv:2306.06159 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -771,12 +776,12 @@ theorem isRegular_spanningFan_fermatSimplex (d : ℕ) [NeZero d] :
   let idx_set : Finset (Fin d) := Finset.univ.filter (fun j ↦ b j ∈ S_G)
   let e_fin : Fin idx_set.card ≃ idx_set := idx_set.equivFin.symm
   let f : Fin idx_set.card ↪ Fin d :=
-    ⟨fun k ↦ (e_fin k).1, fun k₁ k₂ h ↦ e_fin.injective (Subtype.ext h)⟩
+    ⟨fun k ↦ (e_fin k).val, fun k₁ k₂ h ↦ e_fin.injective (Subtype.ext h)⟩
   refine ⟨d, idx_set.card, b, f, ?_⟩
   rw [hG_eq]
   congr 1; ext u
   simp only [Finset.mem_map, Finset.mem_univ, true_and]
-  refine ⟨fun hu ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ (Finset.mem_filter.mp (e_fin k).2).2⟩
+  refine ⟨fun hu ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ (Finset.mem_filter.mp (e_fin k).property).2⟩
   obtain ⟨j, rfl⟩ := hb u hu
   refine ⟨idx_set.equivFin ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hu⟩⟩, ?_⟩
   change b (idx_set.equivFin.symm (idx_set.equivFin ⟨j, _⟩)) = b j

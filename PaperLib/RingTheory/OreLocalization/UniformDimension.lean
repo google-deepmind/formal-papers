@@ -487,7 +487,7 @@ theorem Module.hasFiniteGoldieDim_of_uniformDim_lt_top
   rintro ⟨f, hf_ne, hf_ind⟩
   rcases ENat.ne_top_iff_exists.mp h.ne with ⟨k, hk⟩
   have hk1 : Module.HasIndependentSubmodulesOfCard R M (k + 1) :=
-    ⟨fun i ↦ f i.1, fun i ↦ hf_ne i.1, hf_ind.comp Fin.val_injective⟩
+    ⟨fun i ↦ f i.val, fun i ↦ hf_ne i.val, hf_ind.comp Fin.val_injective⟩
   have hle : ((k + 1 : ℕ) : ℕ∞) ≤ Module.uniformDim R M :=
     Module.le_uniformDim_of_hasIndependentSubmodulesOfCard hk1
   rw [← hk, Nat.cast_le] at hle
@@ -620,7 +620,7 @@ theorem not_hasFiniteGoldieDim_finsupp_nat :
   · rw [eq_bot_iff]
     intro x ⟨hx_n, hx_lt⟩
     obtain ⟨c, rfl⟩ := LinearMap.mem_range.mp hx_n
-    let evalN : (ℕ →₀ ℚ) →ₗ[ℚ] ℚ := Finsupp.lapply n
+    let evalN : (ℕ →₀ ℚ) →ₗ[ℚ] ℚ := FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) n
     have hle : (⨆ k < n, LinearMap.range (Finsupp.lsingle (R := ℚ) (M := ℚ) k)) ≤
         LinearMap.ker evalN := by
       refine iSup₂_le fun k hk ↦ ?_

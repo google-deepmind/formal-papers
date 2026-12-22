@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Normed.Module.Dual
 
 import PaperLib.Topology.ContinuousMap.ExtremePoints
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.Convex.Strict.Extreme
@@ -65,6 +66,11 @@ of the complex disc algebra `Complex.DiskAlgebra`:
   `Complex.DiskAlgebra.evalZeroConstCLM`,
   `Complex.DiskAlgebra.not_boundary_weightedComp_evalZeroConstCLM`,
   `Complex.DiskAlgebra.evalCLM_zero_notMem_extremePoints_closedBall_one`
+
+## References
+
+* I. Chalendar, L. Oger, J. R. Partington, *Linear isometries of Hol(D)*, arXiv:2402.14671
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,36 +88,37 @@ section BoundaryRestrictionAndEval
 into `C(Circle, ℂ)`. -/
 noncomputable def toCircleContinuousMap : DiskAlgebra →ₗᵢ[ℂ] C(Circle, ℂ) where
   toFun f :=
-    { toFun := fun z ↦ f.1 ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩
+    { toFun := fun z ↦ f.val ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩
       continuous_toFun :=
-        f.1.continuous.comp (continuous_subtype_val.subtype_mk fun z ↦
+        f.val.continuous.comp (continuous_subtypeVal.subtype_mk fun z ↦
           mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le) }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   norm_map' f := by
     let g : C(Circle, ℂ) :=
-      { toFun := fun z ↦ f.1 ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩
+      { toFun := fun z ↦ f.val ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩
         continuous_toFun :=
-          f.1.continuous.comp (continuous_subtype_val.subtype_mk fun z ↦
+          f.val.continuous.comp (continuous_subtypeVal.subtype_mk fun z ↦
             mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le) }
     change ‖g‖ = ‖f‖
     apply le_antisymm
     · refine (ContinuousMap.norm_le g (norm_nonneg f)).mpr fun z ↦ ?_
       exact norm_diskAlgebra_apply_le f _
     · refine norm_le_of_forall_sphere_norm_le_diskAlgebra (norm_nonneg g) fun z hz ↦ ?_
-      let ξ : Circle := ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+      let ξ : Circle := ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
       exact ContinuousMap.norm_coe_le_norm g ξ
 
 /-- Explicit underlying function formula for `Complex.DiskAlgebra.toCircleContinuousMap`. -/
 lemma toCircleContinuousMap_def (f : DiskAlgebra) :
     ⇑(toCircleContinuousMap f) =
-      fun z : Circle ↦ f.1 ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩ :=
+      fun z : Circle ↦ f.val ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩ :=
   rfl
 
 /-- Pointwise evaluation of `Complex.DiskAlgebra.toCircleContinuousMap`. -/
 @[simp, grind =]
 lemma toCircleContinuousMap_apply (f : DiskAlgebra) (z : Circle) :
-    toCircleContinuousMap f z = f.1 ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩ :=
+    toCircleContinuousMap f z =
+        f.val ⟨(z : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le⟩ :=
   rfl
 
 /-- `Complex.DiskAlgebra.toCircleContinuousMap` preserves the supremum norm. -/
@@ -133,20 +140,20 @@ lemma toCircleContinuousMap_mul (f g : DiskAlgebra) :
 /-- Point evaluation on `Complex.DiskAlgebra` at `z ∈ closedBall (0 : ℂ) 1` as a continuous
 $\mathbb{C}$-linear functional. -/
 noncomputable def evalCLM (z : closedBall (0 : ℂ) 1) : StrongDual ℂ DiskAlgebra where
-  toFun f := f.1 z
+  toFun f := f.val z
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := (ContinuousMap.evalCLM ℂ z).continuous.comp continuous_subtype_val
+  cont := (ContinuousMap.evalCLM ℂ z).continuous.comp continuous_subtypeVal
 
 /-- Explicit underlying function formula for `Complex.DiskAlgebra.evalCLM`. -/
 lemma evalCLM_def (z : closedBall (0 : ℂ) 1) :
-    (evalCLM z : DiskAlgebra → ℂ) = fun f ↦ f.1 z :=
+    (evalCLM z : DiskAlgebra → ℂ) = fun f ↦ f.val z :=
   rfl
 
 /-- Pointwise application of `Complex.DiskAlgebra.evalCLM`. -/
 @[simp, grind =]
 lemma evalCLM_apply (z : closedBall (0 : ℂ) 1) (f : DiskAlgebra) :
-    evalCLM z f = f.1 z :=
+    evalCLM z f = f.val z :=
   rfl
 
 /-- Every point evaluation `Complex.DiskAlgebra.evalCLM z` has operator norm `1`. -/
@@ -158,7 +165,7 @@ theorem norm_evalCLM (z : closedBall (0 : ℂ) 1) : ‖evalCLM z‖ = 1 := by
     exact norm_diskAlgebra_apply_le f z
   · have h := (evalCLM z).le_opNorm (1 : DiskAlgebra)
     simpa only [evalCLM_apply, norm_one_diskAlgebra, mul_one, OneMemClass.coe_one,
-      ContinuousMap.one_apply, norm_one] using h
+      one_apply, norm_one] using h
 
 end BoundaryRestrictionAndEval
 
@@ -168,26 +175,26 @@ private noncomputable def peakFun (ξ : Circle) : DiskAlgebra :=
   ((1 / 2 : ℂ)) • (1 + (starRingEnd ℂ (ξ : ℂ)) • diskCoord)
 
 private lemma peakFun_apply (ξ : Circle) (z : closedBall (0 : ℂ) 1) :
-    (peakFun ξ).1 z = (1 / 2 : ℂ) * (1 + starRingEnd ℂ (ξ : ℂ) * z.1) :=
+    (peakFun ξ).val z = (1 / 2 : ℂ) * (1 + starRingEnd ℂ (ξ : ℂ) * z.val) :=
   rfl
 
 private lemma norm_peakFun_le_one (ξ : Circle) : ‖peakFun ξ‖ ≤ 1 := by
   refine (ContinuousMap.norm_le _ zero_le_one).mpr fun z ↦ ?_
-  change ‖(peakFun ξ).1 z‖ ≤ 1
+  change ‖(peakFun ξ).val z‖ ≤ 1
   rw [peakFun_apply, norm_mul, norm_div, norm_one, Complex.norm_ofNat]
-  have h1 : ‖1 + starRingEnd ℂ (ξ : ℂ) * z.1‖ ≤ 2 := by
-    calc ‖1 + starRingEnd ℂ (ξ : ℂ) * z.1‖
-        ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ (ξ : ℂ) * z.1‖ := norm_add_le _ _
-      _ = 1 + ‖(ξ : ℂ)‖ * ‖z.1‖ := by rw [norm_one, norm_mul, RingHomIsometric.norm_map]
+  have h1 : ‖1 + starRingEnd ℂ (ξ : ℂ) * z.val‖ ≤ 2 := by
+    calc ‖1 + starRingEnd ℂ (ξ : ℂ) * z.val‖
+        ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ (ξ : ℂ) * z.val‖ := norm_add_le _ _
+      _ = 1 + ‖(ξ : ℂ)‖ * ‖z.val‖ := by rw [norm_one, norm_mul, RingHomIsometric.norm_map]
       _ ≤ 1 + 1 * 1 := by
         rw [Circle.norm_coe]
         gcongr
-        exact mem_closedBall_zero_iff.mp z.2
+        exact mem_closedBall_zero_iff.mp z.property
       _ = 2 := by norm_num
   linarith
 
 private lemma peakFun_self (ξ : Circle) :
-    (peakFun ξ).1 ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ = 1 := by
+    (peakFun ξ).val ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ = 1 := by
   rw [peakFun_apply, Complex.conj_mul', Circle.norm_coe, Complex.ofReal_one, one_pow]
   norm_num
 
@@ -377,7 +384,7 @@ theorem evalCLM_mem_extremePoints_closedBall_one (ξ : Circle) :
     simp only [mem_closedBall_zero_iff] at hψ₁ hψ₂
     have hone_ext : (1 : ℂ) ∈ Set.extremePoints ℝ (Metric.closedBall (0 : ℂ) 1) := by
       rw [StrictConvexSpace.extremePoints_closedBall_eq_sphere, mem_sphere_zero_iff_norm, norm_one]
-    have hψ₁_apply_eq_one : ∀ g : DiskAlgebra, ‖g‖ ≤ 1 → g.1 ξ_ball = 1 → ψ₁ g = 1 :=
+    have hψ₁_apply_eq_one : ∀ g : DiskAlgebra, ‖g‖ ≤ 1 → g.val ξ_ball = 1 → ψ₁ g = 1 :=
       fun g hg hgξ ↦ by
         have hg1 : ψ₁ g ∈ Metric.closedBall (0 : ℂ) 1 := mem_closedBall_zero_iff.mpr <|
           (ψ₁.le_opNorm g).trans (by nlinarith [norm_nonneg g])
@@ -387,7 +394,7 @@ theorem evalCLM_mem_extremePoints_closedBall_one (ξ : Circle) :
           have hc := DFunLike.congr_fun hcomb g
           rw [add_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply,
             evalCLM_apply] at hc
-          change a • ψ₁ g + b • ψ₂ g = g.1 ξ_ball at hc
+          change a • ψ₁ g + b • ψ₂ g = g.val ξ_ball at hc
           rwa [hgξ] at hc
         exact hone_ext.2 hg1 hg2 ⟨a, b, ha, hb, hab, hcg⟩
     have hψ₁_one : ψ₁ 1 = 1 :=
@@ -404,7 +411,7 @@ theorem evalCLM_mem_extremePoints_closedBall_one (ξ : Circle) :
     have hμ_univ : μ.real univ = 1 := by
       have h1 := hμ_int 1
       rw [hν1] at h1
-      simp only [ContinuousMap.one_apply, MeasureTheory.integral_const, Complex.real_smul,
+      simp only [one_apply, MeasureTheory.integral_const, Complex.real_smul,
         mul_one] at h1
       exact Complex.ofReal_injective h1.symm
     let w : C(Circle, ℝ) :=
@@ -459,17 +466,18 @@ section BoundaryRepresentation
 private lemma exists_boundary_fiber_pair_of_linearIsometry
     (S : DiskAlgebra →ₗᵢ[ℂ] DiskAlgebra) (p₀ : Circle) :
     ∃ ξ₀ r₀ : Circle, ∀ f : DiskAlgebra,
-      (r₀ : ℂ) * (S f).1 ⟨(ξ₀ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ₀).le⟩ =
-        f.1 ⟨(p₀ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe p₀).le⟩ := by
+      (r₀ : ℂ) * (S f).val ⟨(ξ₀ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ₀).le⟩ =
+        f.val ⟨(p₀ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe p₀).le⟩ := by
   let cb : Circle → closedBall (0 : ℂ) 1 :=
     fun ξ ↦ ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩
   let S_T : DiskAlgebra →ₗᵢ[ℂ] C(Circle, ℂ) := toCircleContinuousMap.comp S
   let F : Set (WeakDual ℂ C(Circle, ℂ)) :=
     (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℂ C(Circle, ℂ)) 1) ∩
-      ⋂ f : DiskAlgebra, {μ : WeakDual ℂ C(Circle, ℂ) | μ (S_T f) = f.1 (cb p₀)}
+      ⋂ f : DiskAlgebra, {μ : WeakDual ℂ C(Circle, ℂ) | μ (S_T f) = f.val (cb p₀)}
   have hF_compact : IsCompact F := by
     refine (WeakDual.isCompact_closedBall (0 : StrongDual ℂ C(Circle, ℂ)) 1).inter_right ?_
-    exact isClosed_iInter fun f ↦ isClosed_eq (WeakDual.eval_continuous (S_T f)) continuous_const
+    exact isClosed_iInter fun f ↦
+      isClosed_eq (WeakDual.continuous_eval continuous_id (S_T f)) continuous_const
   have hF_nonempty : F.Nonempty := by
     obtain ⟨ν₀, hν₀_norm, hν₀_ext⟩ := exists_extension_toCircle (S := S_T) (evalCLM (cb p₀))
     refine ⟨StrongDual.toWeakDual ν₀, ?_, ?_⟩
@@ -480,7 +488,7 @@ private lemma exists_boundary_fiber_pair_of_linearIsometry
   obtain ⟨μ₀, hμ₀⟩ := hF_compact.extremePoints_nonempty hF_nonempty
   let ν : StrongDual ℂ C(Circle, ℂ) := WeakDual.toStrongDual μ₀
   have hν_mem : ν ∈ Metric.closedBall (0 : StrongDual ℂ C(Circle, ℂ)) 1 := hμ₀.1.1
-  have hν_eq : ∀ f : DiskAlgebra, ν (S_T f) = f.1 (cb p₀) := fun f ↦ by
+  have hν_eq : ∀ f : DiskAlgebra, ν (S_T f) = f.val (cb p₀) := fun f ↦ by
     have h := hμ₀.1.2
     simp only [mem_iInter, mem_ofPred_eq] at h
     exact h f
@@ -531,7 +539,7 @@ private lemma exists_boundary_fiber_pair_of_linearIsometry
   refine ⟨ξ₀, r₀, fun f ↦ ?_⟩
   have h1 := DFunLike.congr_fun hν_eval (S_T f)
   rw [smul_apply, ContinuousMap.evalCLM_apply, smul_eq_mul] at h1
-  change ν (S_T f) = (r₀ : ℂ) * (S f).1 (cb ξ₀) at h1
+  change ν (S_T f) = (r₀ : ℂ) * (S f).val (cb ξ₀) at h1
   rw [← h1, hν_eq f]
 
 /-- **El-Gebeily--Wolfe boundary representation theorem**: for every $\mathbb{C}$-linear isometry
@@ -545,27 +553,28 @@ theorem exists_boundary_weightedComp_of_linearIsometry
     ∃ (K : Set Circle) (ρ φ : K → Circle),
       IsClosed K ∧ Continuous ρ ∧ Continuous φ ∧ Function.Surjective φ ∧
         ∀ (f : DiskAlgebra) (ξ : K),
-          (ρ ξ : ℂ) * (S f).1 ⟨(ξ.1 : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ.1).le⟩ =
-            f.1 ⟨(φ ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe (φ ξ)).le⟩ := by
+          (ρ ξ : ℂ) * (S f).val ⟨(ξ.val : ℂ), mem_closedBall_zero_iff.mpr
+              (Circle.norm_coe ξ.val).le⟩ =
+            f.val ⟨(φ ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe (φ ξ)).le⟩ := by
   let cb : Circle → closedBall (0 : ℂ) 1 :=
     fun ξ ↦ ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩
   have hcb_cont : Continuous cb :=
-    continuous_subtype_val.subtype_mk fun ξ ↦ mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le
+    continuous_subtypeVal.subtype_mk fun ξ ↦ mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le
   let M : Set (Circle × Circle × Circle) :=
-    {x | ∀ f : DiskAlgebra, (x.2.1 : ℂ) * (S f).1 (cb x.1) = f.1 (cb x.2.2)}
+    {x | ∀ f : DiskAlgebra, (x.2.1 : ℂ) * (S f).val (cb x.1) = f.val (cb x.2.2)}
   have hM_closed : IsClosed M := by
     have hM_eq : M = ⋂ f : DiskAlgebra,
-        {x : Circle × Circle × Circle | (x.2.1 : ℂ) * (S f).1 (cb x.1) = f.1 (cb x.2.2)} := by
+        {x : Circle × Circle × Circle | (x.2.1 : ℂ) * (S f).val (cb x.1) = f.val (cb x.2.2)} := by
       ext x; simp [M]
     rw [hM_eq]
     refine isClosed_iInter fun f ↦ isClosed_eq ?_ ?_
-    · exact (continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).mul
-        ((S f).1.continuous.comp (hcb_cont.comp continuous_fst))
-    · exact f.1.continuous.comp (hcb_cont.comp (continuous_snd.comp continuous_snd))
+    · exact (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).mul
+        ((S f).val.continuous.comp (hcb_cont.comp continuous_fst))
+    · exact f.val.continuous.comp (hcb_cont.comp (continuous_snd.comp continuous_snd))
   let K : Set Circle := Prod.fst '' M
   have hK_closed : IsClosed K := (hM_closed.isCompact.image continuous_fst).isClosed
   have hK_iff : ∀ ξ : Circle, ξ ∈ K ↔
-      ∃ r p : Circle, ∀ f : DiskAlgebra, (r : ℂ) * (S f).1 (cb ξ) = f.1 (cb p) := fun ξ ↦ by
+      ∃ r p : Circle, ∀ f : DiskAlgebra, (r : ℂ) * (S f).val (cb ξ) = f.val (cb p) := fun ξ ↦ by
     refine ⟨?_, ?_⟩
     · rintro ⟨⟨ξ', r, p⟩, hxM, hfst⟩
       change ξ' = ξ at hfst
@@ -573,36 +582,36 @@ theorem exists_boundary_weightedComp_of_linearIsometry
       exact ⟨r, p, hxM⟩
     · rintro ⟨r, p, hrp⟩
       exact ⟨(ξ, r, p), hrp, rfl⟩
-  have hS1_norm : ∀ ξ : K, ‖(S 1).1 (cb ξ.1)‖ = 1 := fun ξ ↦ by
-    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.1).mp ξ.2
+  have hS1_norm : ∀ ξ : K, ‖(S 1).val (cb ξ.val)‖ = 1 := fun ξ ↦ by
+    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.val).mp ξ.property
     have h1 := congrArg norm (hrp 1)
     rw [norm_mul, Circle.norm_coe, one_mul] at h1
-    change ‖(S 1).1 (cb ξ.1)‖ = ‖(1 : DiskAlgebra).1 (cb p)‖ at h1
+    change ‖(S 1).val (cb ξ.val)‖ = ‖(1 : DiskAlgebra).val (cb p)‖ at h1
     simpa using h1
   let ρ : K → Circle := fun ξ ↦
-    ⟨((S 1).1 (cb ξ.1))⁻¹, mem_sphere_zero_iff_norm.mpr (by rw [norm_inv, hS1_norm ξ, inv_one])⟩
+    ⟨((S 1).val (cb ξ.val))⁻¹, mem_sphere_zero_iff_norm.mpr (by rw [norm_inv, hS1_norm ξ, inv_one])⟩
   have hρ_eq : ∀ (ξ : K) {r p : Circle},
-      (∀ f : DiskAlgebra, (r : ℂ) * (S f).1 (cb ξ.1) = f.1 (cb p)) → ρ ξ = r := by
+      (∀ f : DiskAlgebra, (r : ℂ) * (S f).val (cb ξ.val) = f.val (cb p)) → ρ ξ = r := by
     intro ξ r p hrp
     apply Circle.coe_inj.mp
     have h1 := hrp 1
-    change (r : ℂ) * (S 1).1 (cb ξ.1) = 1 at h1
-    have hne : (S 1).1 (cb ξ.1) ≠ 0 :=
+    change (r : ℂ) * (S 1).val (cb ξ.val) = 1 at h1
+    have hne : (S 1).val (cb ξ.val) ≠ 0 :=
       norm_ne_zero_iff.mp (by rw [hS1_norm ξ]; exact one_ne_zero)
-    calc ((S 1).1 (cb ξ.1))⁻¹
-        = ((r : ℂ) * (S 1).1 (cb ξ.1)) * ((S 1).1 (cb ξ.1))⁻¹ := by rw [h1, one_mul]
+    calc ((S 1).val (cb ξ.val))⁻¹
+        = ((r : ℂ) * (S 1).val (cb ξ.val)) * ((S 1).val (cb ξ.val))⁻¹ := by rw [h1, one_mul]
       _ = (r : ℂ) := by rw [mul_assoc, mul_inv_cancel₀ hne, mul_one]
-  have hφ_norm : ∀ ξ : K, ‖(ρ ξ : ℂ) * (S diskCoord).1 (cb ξ.1)‖ = 1 := fun ξ ↦ by
-    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.1).mp ξ.2
+  have hφ_norm : ∀ ξ : K, ‖(ρ ξ : ℂ) * (S diskCoord).val (cb ξ.val)‖ = 1 := fun ξ ↦ by
+    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.val).mp ξ.property
     have hρr : ρ ξ = r := hρ_eq ξ hrp
     have hz := hrp diskCoord
     rw [← hρr] at hz
-    change (ρ ξ : ℂ) * (S diskCoord).1 (cb ξ.1) = (p : ℂ) at hz
+    change (ρ ξ : ℂ) * (S diskCoord).val (cb ξ.val) = (p : ℂ) at hz
     rw [hz, Circle.norm_coe]
   let φ : K → Circle := fun ξ ↦
-    ⟨(ρ ξ : ℂ) * (S diskCoord).1 (cb ξ.1), mem_sphere_zero_iff_norm.mpr (hφ_norm ξ)⟩
+    ⟨(ρ ξ : ℂ) * (S diskCoord).val (cb ξ.val), mem_sphere_zero_iff_norm.mpr (hφ_norm ξ)⟩
   have hφ_eq : ∀ (ξ : K) {r p : Circle},
-      (∀ f : DiskAlgebra, (r : ℂ) * (S f).1 (cb ξ.1) = f.1 (cb p)) → φ ξ = p := by
+      (∀ f : DiskAlgebra, (r : ℂ) * (S f).val (cb ξ.val) = f.val (cb p)) → φ ξ = p := by
     intro ξ r p hrp
     apply Circle.coe_inj.mp
     have hρr : ρ ξ = r := hρ_eq ξ hrp
@@ -611,16 +620,16 @@ theorem exists_boundary_weightedComp_of_linearIsometry
     exact hz
   have hρ_cont : Continuous ρ := by
     refine Continuous.subtype_mk ?_ _
-    refine Continuous.inv₀ ((S 1).1.continuous.comp (hcb_cont.comp continuous_subtype_val)) ?_
+    refine Continuous.inv₀ ((S 1).val.continuous.comp (hcb_cont.comp continuous_subtypeVal)) ?_
     intro ξ
     exact norm_ne_zero_iff.mp (by rw [hS1_norm ξ]; exact one_ne_zero)
   have hφ_cont : Continuous φ := by
     refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtype_val.comp hρ_cont).mul
-      ((S diskCoord).1.continuous.comp (hcb_cont.comp continuous_subtype_val))
-  have hrep : ∀ (f : DiskAlgebra) (ξ : K), (ρ ξ : ℂ) * (S f).1 (cb ξ.1) = f.1 (cb (φ ξ)) := by
+    exact (continuous_subtypeVal.comp hρ_cont).mul
+      ((S diskCoord).val.continuous.comp (hcb_cont.comp continuous_subtypeVal))
+  have hrep : ∀ (f : DiskAlgebra) (ξ : K), (ρ ξ : ℂ) * (S f).val (cb ξ.val) = f.val (cb (φ ξ)) := by
     intro f ξ
-    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.1).mp ξ.2
+    obtain ⟨r, p, hrp⟩ := (hK_iff ξ.val).mp ξ.property
     rw [hρ_eq ξ hrp, hφ_eq ξ hrp]
     exact hrp f
   have hφ_surj : Function.Surjective φ := fun p₀ ↦ by
@@ -639,7 +648,7 @@ noncomputable def mulDiskCoordIsometry : DiskAlgebra →ₗᵢ[ℂ] DiskAlgebra 
   map_add' f g := mul_add diskCoord f g
   map_smul' c f := by
     apply Subtype.ext; ext z
-    change z.1 * (c * f.1 z) = c * (z.1 * f.1 z)
+    change z.val * (c * f.val z) = c * (z.val * f.val z)
     ring
   norm_map' f := by
     change ‖diskCoord * f‖ = ‖f‖
@@ -648,8 +657,8 @@ noncomputable def mulDiskCoordIsometry : DiskAlgebra →ₗᵢ[ℂ] DiskAlgebra 
         _ = 1 * ‖f‖ := by rw [norm_diskCoord]
         _ = ‖f‖ := one_mul ‖f‖
     · refine norm_le_of_forall_sphere_norm_le_diskAlgebra (norm_nonneg _) fun z hz ↦ ?_
-      have hmul : ‖(diskCoord * f).1 z‖ = ‖f.1 z‖ := by
-        change ‖z.1 * f.1 z‖ = ‖f.1 z‖
+      have hmul : ‖(diskCoord * f).val z‖ = ‖f.val z‖ := by
+        change ‖z.val * f.val z‖ = ‖f.val z‖
         rw [norm_mul, hz, one_mul]
       rw [← hmul]
       exact norm_diskAlgebra_apply_le (diskCoord * f) z
@@ -662,7 +671,7 @@ lemma mulDiskCoordIsometry_def (f : DiskAlgebra) :
 /-- Pointwise evaluation of `Complex.DiskAlgebra.mulDiskCoordIsometry`. -/
 @[simp, grind =]
 lemma mulDiskCoordIsometry_apply (f : DiskAlgebra) (z : closedBall (0 : ℂ) 1) :
-    (mulDiskCoordIsometry f).1 z = z.1 * f.1 z :=
+    (mulDiskCoordIsometry f).val z = z.val * f.val z :=
   rfl
 
 /-- Positive witness: `Complex.DiskAlgebra.mulDiskCoordIsometry` is not surjective (since `1` is
@@ -671,13 +680,13 @@ not in its range), yet satisfies the El-Gebeily--Wolfe boundary representation w
 theorem not_surjective_mulDiskCoordIsometry :
     ¬ Function.Surjective mulDiskCoordIsometry ∧
       ∀ (f : DiskAlgebra) (ξ : Circle),
-        ((ξ⁻¹ : Circle) : ℂ) * (mulDiskCoordIsometry f).1
+        ((ξ⁻¹ : Circle) : ℂ) * (mulDiskCoordIsometry f).val
             ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ =
-          f.1 ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ := by
+          f.val ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ := by
   refine ⟨fun hsurj ↦ ?_, fun f ξ ↦ ?_⟩
   · obtain ⟨f, hf⟩ := hsurj 1
-    have h0 := congrArg (fun g : DiskAlgebra ↦ g.1 ⟨0, mem_closedBall_self zero_le_one⟩) hf
-    change (0 : ℂ) * f.1 ⟨0, mem_closedBall_self zero_le_one⟩ = (1 : ℂ) at h0
+    have h0 := congrArg (fun g : DiskAlgebra ↦ g.val ⟨0, mem_closedBall_self zero_le_one⟩) hf
+    change (0 : ℂ) * f.val ⟨0, mem_closedBall_self zero_le_one⟩ = (1 : ℂ) at h0
     rw [zero_mul] at h0
     exact zero_ne_one h0
   · rw [mulDiskCoordIsometry_apply, Circle.coe_inv, ← mul_assoc,
@@ -688,100 +697,101 @@ theorem not_surjective_mulDiskCoordIsometry :
 noncomputable def compSqIsometry : DiskAlgebra →ₗᵢ[ℂ] DiskAlgebra where
   toFun f :=
     ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦
-        f.1 ⟨z.1 ^ 2, mem_closedBall_zero_iff.mpr (by
+        f.val ⟨z.val ^ 2, mem_closedBall_zero_iff.mpr (by
           rw [norm_pow]
-          have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-          nlinarith [norm_nonneg z.1])⟩,
-      f.1.continuous.comp (Continuous.subtype_mk
-        (f := fun z : closedBall (0 : ℂ) 1 ↦ z.1 ^ 2) (continuous_subtype_val.pow 2) fun z ↦
+          have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+          nlinarith [norm_nonneg z.val])⟩,
+      f.val.continuous.comp (Continuous.subtype_mk
+        (f := fun z : closedBall (0 : ℂ) 1 ↦ z.val ^ 2) (continuous_subtypeVal.pow 2) fun z ↦
           mem_closedBall_zero_iff.mpr (by
             rw [norm_pow]
-            have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-            nlinarith [norm_nonneg z.1]))⟩, by
+            have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+            nlinarith [norm_nonneg z.val]))⟩, by
       rw [mem_diskAlgebra_iff]
       have hsq_ball : ∀ z ∈ ball (0 : ℂ) 1, z ^ 2 ∈ ball (0 : ℂ) 1 := fun z hz ↦ by
         rw [mem_ball_zero_iff, norm_pow]
         have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
         nlinarith [norm_nonneg z]
-      have hcomp : DifferentiableOn ℂ (fun z : ℂ ↦ diskZeroExtend f.1 (z ^ 2)) (ball (0 : ℂ) 1) :=
-        f.2.comp (differentiableOn_id.pow 2) hsq_ball
+      have hcomp : DifferentiableOn ℂ (fun z : ℂ ↦ diskZeroExtend f.val (z ^ 2)) (ball (0 : ℂ) 1) :=
+        f.property.comp (differentiableOn_id.pow 2) hsq_ball
       refine hcomp.congr fun z hz ↦ ?_
       have hzc : z ∈ closedBall (0 : ℂ) 1 := ball_subset_closedBall hz
       have hz2 : z ^ 2 ∈ closedBall (0 : ℂ) 1 := ball_subset_closedBall (hsq_ball z hz)
-      rw [diskZeroExtend_of_mem _ hzc, diskZeroExtend_of_mem f.1 hz2]
+      rw [diskZeroExtend_of_mem _ hzc, diskZeroExtend_of_mem f.val hz2]
       rfl⟩
   map_add' _ _ := by apply Subtype.ext; ext z; rfl
   map_smul' _ _ := by apply Subtype.ext; ext z; rfl
   norm_map' f := by
     let g : DiskAlgebra :=
       ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦
-          f.1 ⟨z.1 ^ 2, mem_closedBall_zero_iff.mpr (by
+          f.val ⟨z.val ^ 2, mem_closedBall_zero_iff.mpr (by
             rw [norm_pow]
-            have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-            nlinarith [norm_nonneg z.1])⟩,
-        f.1.continuous.comp (Continuous.subtype_mk
-          (f := fun z : closedBall (0 : ℂ) 1 ↦ z.1 ^ 2) (continuous_subtype_val.pow 2) fun z ↦
+            have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+            nlinarith [norm_nonneg z.val])⟩,
+        f.val.continuous.comp (Continuous.subtype_mk
+          (f := fun z : closedBall (0 : ℂ) 1 ↦ z.val ^ 2) (continuous_subtypeVal.pow 2) fun z ↦
             mem_closedBall_zero_iff.mpr (by
               rw [norm_pow]
-              have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-              nlinarith [norm_nonneg z.1]))⟩, by
+              have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+              nlinarith [norm_nonneg z.val]))⟩, by
         rw [mem_diskAlgebra_iff]
         have hsq_ball : ∀ z ∈ ball (0 : ℂ) 1, z ^ 2 ∈ ball (0 : ℂ) 1 := fun z hz ↦ by
           rw [mem_ball_zero_iff, norm_pow]
           have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
           nlinarith [norm_nonneg z]
         have hcomp :
-            DifferentiableOn ℂ (fun z : ℂ ↦ diskZeroExtend f.1 (z ^ 2)) (ball (0 : ℂ) 1) :=
-          f.2.comp (differentiableOn_id.pow 2) hsq_ball
+            DifferentiableOn ℂ (fun z : ℂ ↦ diskZeroExtend f.val (z ^ 2)) (ball (0 : ℂ) 1) :=
+          f.property.comp (differentiableOn_id.pow 2) hsq_ball
         refine hcomp.congr fun z hz ↦ ?_
         have hzc : z ∈ closedBall (0 : ℂ) 1 := ball_subset_closedBall hz
         have hz2 : z ^ 2 ∈ closedBall (0 : ℂ) 1 := ball_subset_closedBall (hsq_ball z hz)
-        rw [diskZeroExtend_of_mem _ hzc, diskZeroExtend_of_mem f.1 hz2]
+        rw [diskZeroExtend_of_mem _ hzc, diskZeroExtend_of_mem f.val hz2]
         rfl⟩
     change ‖g‖ = ‖f‖
     apply le_antisymm
-    · refine (ContinuousMap.norm_le g.1 (norm_nonneg f)).mpr fun z ↦ ?_
+    · refine (ContinuousMap.norm_le g.val (norm_nonneg f)).mpr fun z ↦ ?_
       exact norm_diskAlgebra_apply_le f _
-    · refine (ContinuousMap.norm_le f.1 (norm_nonneg g)).mpr fun w ↦ ?_
+    · refine (ContinuousMap.norm_le f.val (norm_nonneg g)).mpr fun w ↦ ?_
       let z : ℂ :=
-        (Real.sqrt ‖w.1‖ : ℂ) * Complex.exp ((Complex.arg w.1 / 2 : ℝ) * Complex.I)
-      have hz_norm : ‖z‖ = Real.sqrt ‖w.1‖ := by
+        (Real.sqrt ‖w.val‖ : ℂ) * Complex.exp ((Complex.arg w.val / 2 : ℝ) * Complex.I)
+      have hz_norm : ‖z‖ = Real.sqrt ‖w.val‖ := by
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
           abs_of_nonneg (Real.sqrt_nonneg _), Complex.norm_exp_ofReal_mul_I, mul_one]
       have hz_mem : z ∈ closedBall (0 : ℂ) 1 := by
         rw [mem_closedBall_zero_iff, hz_norm]
-        exact Real.sqrt_le_iff.mpr ⟨zero_le_one, by simpa using mem_closedBall_zero_iff.mp w.2⟩
-      have hz_sq : z ^ 2 = w.1 := by
-        have h1 : z ^ 2 = ((Real.sqrt ‖w.1‖ ^ 2 : ℝ) : ℂ) *
-            Complex.exp ((Complex.arg w.1 : ℝ) * Complex.I) := by
+        refine Real.sqrt_le_iff.mpr ⟨zero_le_one, ?_⟩
+        simpa using mem_closedBall_zero_iff.mp w.property
+      have hz_sq : z ^ 2 = w.val := by
+        have h1 : z ^ 2 = ((Real.sqrt ‖w.val‖ ^ 2 : ℝ) : ℂ) *
+            Complex.exp ((Complex.arg w.val : ℝ) * Complex.I) := by
           dsimp [z]
-          rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]
+          rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul]
           congr 2
           push_cast
           ring
-        rw [h1, Real.sq_sqrt (norm_nonneg w.1), Complex.norm_mul_exp_arg_mul_I]
-      have hw_eq : f.1 w = g.1 ⟨z, hz_mem⟩ := by
-        change f.1 w = f.1 ⟨z ^ 2, _⟩
+        rw [h1, Real.sq_sqrt (norm_nonneg w.val), Complex.norm_mul_exp_arg_mul_I]
+      have hw_eq : f.val w = g.val ⟨z, hz_mem⟩ := by
+        change f.val w = f.val ⟨z ^ 2, _⟩
         congr 1; exact Subtype.ext hz_sq.symm
       rw [hw_eq]
       exact norm_diskAlgebra_apply_le g ⟨z, hz_mem⟩
 
 /-- Explicit underlying function formula for `Complex.DiskAlgebra.compSqIsometry`. -/
 lemma compSqIsometry_def (f : DiskAlgebra) :
-    ⇑(compSqIsometry f).1 =
-      fun z : closedBall (0 : ℂ) 1 ↦ f.1 ⟨z.1 ^ 2, mem_closedBall_zero_iff.mpr (by
+    ⇑(compSqIsometry f).val =
+      fun z : closedBall (0 : ℂ) 1 ↦ f.val ⟨z.val ^ 2, mem_closedBall_zero_iff.mpr (by
         rw [norm_pow]
-        have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-        nlinarith [norm_nonneg z.1])⟩ :=
+        have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+        nlinarith [norm_nonneg z.val])⟩ :=
   rfl
 
 /-- Pointwise evaluation of `Complex.DiskAlgebra.compSqIsometry`. -/
 @[simp, grind =]
 lemma compSqIsometry_apply (f : DiskAlgebra) (z : closedBall (0 : ℂ) 1) :
-    (compSqIsometry f).1 z = f.1 ⟨z.1 ^ 2, mem_closedBall_zero_iff.mpr (by
+    (compSqIsometry f).val z = f.val ⟨z.val ^ 2, mem_closedBall_zero_iff.mpr (by
       rw [norm_pow]
-      have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-      nlinarith [norm_nonneg z.1])⟩ :=
+      have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+      nlinarith [norm_nonneg z.val])⟩ :=
   rfl
 
 /-- Positive witness: `Complex.DiskAlgebra.compSqIsometry` is not surjective (since `diskCoord`
@@ -793,19 +803,19 @@ theorem not_surjective_compSqIsometry :
       ¬ Function.Injective (fun ξ : Circle ↦ ξ ^ 2) ∧
       ∀ (f : DiskAlgebra) (ξ : Circle),
         ((1 : Circle) : ℂ) *
-            (compSqIsometry f).1 ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ =
-          f.1 ⟨((ξ ^ 2 : Circle) : ℂ),
+            (compSqIsometry f).val ⟨(ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ).le⟩ =
+          f.val ⟨((ξ ^ 2 : Circle) : ℂ),
             mem_closedBall_zero_iff.mpr (Circle.norm_coe (ξ ^ 2)).le⟩ := by
   refine ⟨fun hsurj ↦ ?_, fun η ↦ ?_, fun hinj ↦ ?_, fun f ξ ↦ ?_⟩
   · obtain ⟨f, hf⟩ := hsurj diskCoord
-    have h1 := congrArg (fun g : DiskAlgebra ↦ g.1 ⟨1, mem_closedBall_zero_iff.mpr (by simp)⟩) hf
+    have h1 := congrArg (fun g : DiskAlgebra ↦ g.val ⟨1, mem_closedBall_zero_iff.mpr (by simp)⟩) hf
     have hm1 :=
-      congrArg (fun g : DiskAlgebra ↦ g.1 ⟨-1, mem_closedBall_zero_iff.mpr (by simp)⟩) hf
-    change f.1 ⟨(1 : ℂ) ^ 2, _⟩ = (1 : ℂ) at h1
-    change f.1 ⟨(-1 : ℂ) ^ 2, _⟩ = (-1 : ℂ) at hm1
-    have hpt : f.1 ⟨(-1 : ℂ) ^ 2, by
+      congrArg (fun g : DiskAlgebra ↦ g.val ⟨-1, mem_closedBall_zero_iff.mpr (by simp)⟩) hf
+    change f.val ⟨(1 : ℂ) ^ 2, _⟩ = (1 : ℂ) at h1
+    change f.val ⟨(-1 : ℂ) ^ 2, _⟩ = (-1 : ℂ) at hm1
+    have hpt : f.val ⟨(-1 : ℂ) ^ 2, by
           rw [mem_closedBall_zero_iff, norm_pow, norm_neg, norm_one, one_pow]⟩ =
-        f.1 ⟨(1 : ℂ) ^ 2, by
+        f.val ⟨(1 : ℂ) ^ 2, by
           rw [mem_closedBall_zero_iff, norm_pow, norm_one, one_pow]⟩ := by
       congr 1; apply Subtype.ext; norm_num
     rw [hpt, h1] at hm1
@@ -815,7 +825,7 @@ theorem not_surjective_compSqIsometry :
     refine ⟨⟨z, mem_sphere_zero_iff_norm.mpr hz_norm⟩, Circle.ext ?_⟩
     change z ^ 2 = (η : ℂ)
     dsimp [z]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (2 : ℕ) * (((Complex.arg (η : ℂ) / 2 : ℝ) : ℂ) * Complex.I) =
         (Complex.arg (η : ℂ) : ℂ) * Complex.I := by
       push_cast; ring
@@ -830,24 +840,24 @@ theorem not_surjective_compSqIsometry :
 /-- Rank-one origin-evaluation contraction $f \mapsto f(0)\mathbf{1}$ on
 `Complex.DiskAlgebra`. -/
 noncomputable def evalZeroConstCLM : DiskAlgebra →L[ℂ] DiskAlgebra where
-  toFun f := (f.1 ⟨0, mem_closedBall_self zero_le_one⟩) • 1
+  toFun f := (f.val ⟨0, mem_closedBall_self zero_le_one⟩) • 1
   map_add' f g := by simp [add_smul]
   map_smul' c f := by simp [smul_smul]
   cont :=
     ((ContinuousMap.evalCLM ℂ
       (⟨0, mem_closedBall_self zero_le_one⟩ : closedBall (0 : ℂ) 1)).continuous.comp
-      continuous_subtype_val).smul continuous_const
+      continuous_subtypeVal).smul continuous_const
 
 /-- Explicit formula for `Complex.DiskAlgebra.evalZeroConstCLM`. -/
 lemma evalZeroConstCLM_def (f : DiskAlgebra) :
-    evalZeroConstCLM f = (f.1 ⟨0, mem_closedBall_self zero_le_one⟩) • 1 :=
+    evalZeroConstCLM f = (f.val ⟨0, mem_closedBall_self zero_le_one⟩) • 1 :=
   rfl
 
 /-- Pointwise evaluation of `Complex.DiskAlgebra.evalZeroConstCLM`. -/
 @[simp, grind =]
 lemma evalZeroConstCLM_apply (f : DiskAlgebra) (z : closedBall (0 : ℂ) 1) :
-    (evalZeroConstCLM f).1 z = f.1 ⟨0, mem_closedBall_self zero_le_one⟩ := by
-  change ((f.1 ⟨0, mem_closedBall_self zero_le_one⟩) • (1 : DiskAlgebra)).1 z = _
+    (evalZeroConstCLM f).val z = f.val ⟨0, mem_closedBall_self zero_le_one⟩ := by
+  change ((f.val ⟨0, mem_closedBall_self zero_le_one⟩) • (1 : DiskAlgebra)).val z = _
   simp
 
 /-- Negative witness: `Complex.DiskAlgebra.evalZeroConstCLM` has operator norm `1`, is not an
@@ -859,15 +869,15 @@ theorem not_boundary_weightedComp_evalZeroConstCLM :
       ¬ ∃ (K : Set Circle) (ρ φ : K → Circle),
           Function.Surjective φ ∧
             ∀ (f : DiskAlgebra) (ξ : K),
-              (ρ ξ : ℂ) * (evalZeroConstCLM f).1
-                  ⟨(ξ.1 : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ.1).le⟩ =
-                f.1 ⟨(φ ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe (φ ξ)).le⟩ := by
+              (ρ ξ : ℂ) * (evalZeroConstCLM f).val
+                  ⟨(ξ.val : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe ξ.val).le⟩ =
+                f.val ⟨(φ ξ : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe (φ ξ)).le⟩ := by
   refine ⟨?_, ?_, ?_⟩
   · apply le_antisymm
     · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
       rw [one_mul]
       refine (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun z ↦ ?_
-      change ‖(evalZeroConstCLM f).1 z‖ ≤ ‖f‖
+      change ‖(evalZeroConstCLM f).val z‖ ≤ ‖f‖
       rw [evalZeroConstCLM_apply]
       exact norm_diskAlgebra_apply_le f _
     · have h := evalZeroConstCLM.le_opNorm (1 : DiskAlgebra)
@@ -889,28 +899,28 @@ theorem not_boundary_weightedComp_evalZeroConstCLM :
     exact (Circle.coe_ne_zero (φ ξ)) h.symm
 
 private lemma continuous_diskZeroExtend_circleMap (f : DiskAlgebra) :
-    Continuous fun θ : ℝ ↦ diskZeroExtend f.1 (circleMap 0 1 θ) :=
-  (continuousOn_diskZeroExtend f.1).comp_continuous (continuous_circleMap 0 1)
+    Continuous fun θ : ℝ ↦ diskZeroExtend f.val (circleMap 0 1 θ) :=
+  (continuousOn_diskZeroExtend f.val).comp_continuous (continuous_circleMap 0 1)
     fun θ ↦ circleMap_mem_closedBall 0 zero_le_one θ
 
 private lemma norm_halfCircleIntegral_le (a b : ℝ) (hab : b - a = Real.pi) (f : DiskAlgebra) :
-    ‖(Real.pi⁻¹ : ℂ) * ∫ θ in a..b, diskZeroExtend f.1 (circleMap 0 1 θ)‖ ≤ 1 * ‖f‖ := by
+    ‖(Real.pi⁻¹ : ℂ) * ∫ θ in a..b, diskZeroExtend f.val (circleMap 0 1 θ)‖ ≤ 1 * ‖f‖ := by
   rw [one_mul, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
-  have hbd : ‖∫ θ in a..b, diskZeroExtend f.1 (circleMap 0 1 θ)‖ ≤ ‖f‖ * |b - a| :=
-    intervalIntegral.norm_integral_le_of_norm_le_const fun θ _ ↦ norm_diskZeroExtend_le f.1 _
+  have hbd : ‖∫ θ in a..b, diskZeroExtend f.val (circleMap 0 1 θ)‖ ≤ ‖f‖ * |b - a| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun θ _ ↦ norm_diskZeroExtend_le f.val _
   rw [hab, abs_of_pos Real.pi_pos] at hbd
-  calc Real.pi⁻¹ * ‖∫ θ in a..b, diskZeroExtend f.1 (circleMap 0 1 θ)‖
+  calc Real.pi⁻¹ * ‖∫ θ in a..b, diskZeroExtend f.val (circleMap 0 1 θ)‖
       ≤ Real.pi⁻¹ * (‖f‖ * Real.pi) := mul_le_mul_of_nonneg_left hbd (by positivity)
     _ = ‖f‖ := by field_simp [Real.pi_ne_zero]
 
 private noncomputable def halfCircleDual (a b : ℝ) (hab : b - a = Real.pi) :
     StrongDual ℂ DiskAlgebra :=
   let lin : DiskAlgebra →ₗ[ℂ] ℂ :=
-    { toFun := fun f ↦ (Real.pi⁻¹ : ℂ) * ∫ θ in a..b, diskZeroExtend f.1 (circleMap 0 1 θ)
+    { toFun := fun f ↦ (Real.pi⁻¹ : ℂ) * ∫ θ in a..b, diskZeroExtend f.val (circleMap 0 1 θ)
       map_add' := fun f g ↦ by
-        have heq : (fun θ ↦ diskZeroExtend (f + g).1 (circleMap 0 1 θ)) =
-            fun θ ↦ diskZeroExtend f.1 (circleMap 0 1 θ) +
-              diskZeroExtend g.1 (circleMap 0 1 θ) := funext fun θ ↦ by
+        have heq : (fun θ ↦ diskZeroExtend (f + g).val (circleMap 0 1 θ)) =
+            fun θ ↦ diskZeroExtend f.val (circleMap 0 1 θ) +
+              diskZeroExtend g.val (circleMap 0 1 θ) := funext fun θ ↦ by
           have hm := circleMap_mem_closedBall (0 : ℂ) zero_le_one θ
           rw [diskZeroExtend_of_mem _ hm, diskZeroExtend_of_mem _ hm, diskZeroExtend_of_mem _ hm]
           rfl
@@ -918,8 +928,8 @@ private noncomputable def halfCircleDual (a b : ℝ) (hab : b - a = Real.pi) :
           ((continuous_diskZeroExtend_circleMap f).intervalIntegrable _ _)
           ((continuous_diskZeroExtend_circleMap g).intervalIntegrable _ _), mul_add]
       map_smul' := fun c f ↦ by
-        have heq : (fun θ ↦ diskZeroExtend (c • f).1 (circleMap 0 1 θ)) =
-            fun θ ↦ c • diskZeroExtend f.1 (circleMap 0 1 θ) := funext fun θ ↦ by
+        have heq : (fun θ ↦ diskZeroExtend (c • f).val (circleMap 0 1 θ)) =
+            fun θ ↦ c • diskZeroExtend f.val (circleMap 0 1 θ) := funext fun θ ↦ by
           have hm := circleMap_mem_closedBall (0 : ℂ) zero_le_one θ
           rw [diskZeroExtend_of_mem _ hm, diskZeroExtend_of_mem _ hm]
           rfl
@@ -947,20 +957,23 @@ theorem evalCLM_zero_notMem_extremePoints_closedBall_one :
     rw [add_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply,
       evalCLM_apply]
     change (1 / 2 : ℝ) • ((Real.pi⁻¹ : ℂ) * ∫ θ in (0 : ℝ)..Real.pi,
-        diskZeroExtend f.1 (circleMap 0 1 θ)) +
+        diskZeroExtend f.val (circleMap 0 1 θ)) +
       (1 / 2 : ℝ) • ((Real.pi⁻¹ : ℂ) * ∫ θ in Real.pi..(2 * Real.pi),
-        diskZeroExtend f.1 (circleMap 0 1 θ)) = f.1 ⟨0, mem_closedBall_self zero_le_one⟩
+        diskZeroExtend f.val (circleMap 0 1 θ)) = f.val ⟨0, mem_closedBall_self zero_le_one⟩
     have hadd_int := intervalIntegral.integral_add_adjacent_intervals
       ((continuous_diskZeroExtend_circleMap f).intervalIntegrable (μ := MeasureTheory.volume)
         0 Real.pi)
       ((continuous_diskZeroExtend_circleMap f).intervalIntegrable (μ := MeasureTheory.volume)
         Real.pi (2 * Real.pi))
-    have havg : Real.circleAverage (diskZeroExtend f.1) 0 1 =
-        f.1 ⟨0, mem_closedBall_self zero_le_one⟩ := by
-      have hdiff : DiffContOnCl ℂ (diskZeroExtend f.1) (ball 0 |(1 : ℝ)|) := by
+    have havg : Real.circleAverage (diskZeroExtend f.val) 0 1 =
+        f.val ⟨0, mem_closedBall_self zero_le_one⟩ := by
+      have hdiff : DiffContOnCl ℂ (diskZeroExtend f.val) (ball 0 |(1 : ℝ)|) := by
         rw [abs_one]
-        exact ⟨f.2, by rw [closure_ball _ one_ne_zero]; exact continuousOn_diskZeroExtend f.1⟩
-      simpa [diskZeroExtend_of_mem f.1 (mem_closedBall_self zero_le_one)] using hdiff.circleAverage
+        refine ⟨f.property, ?_⟩
+        rw [closure_ball _ one_ne_zero]
+        exact continuousOn_diskZeroExtend f.val
+      simpa [diskZeroExtend_of_mem f.val
+          (mem_closedBall_self zero_le_one)] using hdiff.circleAverage
     rw [← havg, Real.circleAverage_def, Complex.real_smul, Complex.real_smul,
       Complex.real_smul]
     push_cast
@@ -973,8 +986,8 @@ theorem evalCLM_zero_notMem_extremePoints_closedBall_one :
   have hcoord := DFunLike.congr_fun heq diskCoord
   rw [evalCLM_apply, coe_diskCoord_apply] at hcoord
   have hint_coord : ∫ θ in (0 : ℝ)..Real.pi,
-      diskZeroExtend diskCoord.1 (circleMap 0 1 θ) = 2 * Complex.I := by
-    have heq_integrand : (fun θ : ℝ ↦ diskZeroExtend diskCoord.1 (circleMap 0 1 θ)) =
+      diskZeroExtend diskCoord.val (circleMap 0 1 θ) = 2 * Complex.I := by
+    have heq_integrand : (fun θ : ℝ ↦ diskZeroExtend diskCoord.val (circleMap 0 1 θ)) =
         fun θ : ℝ ↦ Complex.exp (θ * Complex.I) := funext fun θ ↦ by
       rw [diskZeroExtend_of_mem _ (circleMap_mem_closedBall 0 zero_le_one θ), coe_diskCoord_apply]
       dsimp only
@@ -998,7 +1011,7 @@ theorem evalCLM_zero_notMem_extremePoints_closedBall_one :
     rw [Complex.I_sq]
     ring
   change (Real.pi⁻¹ : ℂ) * ∫ θ in (0 : ℝ)..Real.pi,
-      diskZeroExtend diskCoord.1 (circleMap 0 1 θ) = 0 at hcoord
+      diskZeroExtend diskCoord.val (circleMap 0 1 θ) = 0 at hcoord
   rw [hint_coord] at hcoord
   have him := congrArg Complex.im hcoord
   simp [Real.pi_ne_zero] at him

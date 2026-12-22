@@ -41,6 +41,11 @@ proved under standard Lean axioms.
 - `FreeFermion.expPosEnd_powerSum_mul_expNegAlphabetUnit_inv`,
   `FreeFermion.expPosEnd_singleVar_mul_expNegSingleUnit_inv`: positive-negative bosonic Weyl
   commutation relations.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

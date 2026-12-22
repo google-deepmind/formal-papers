@@ -24,13 +24,7 @@ open scoped NNReal ENNReal InnerProductSpace Topology ProbabilityTheory
 
 namespace ProbabilityTheory
 
-private lemma hilbertSchmidtNorm_neg {E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (T : E →L[ℝ] F) :
-    (-T).hilbertSchmidtNorm = T.hilbertSchmidtNorm := by
-  rw [← neg_one_smul ℝ T, ContinuousLinearMap.hilbertSchmidtNorm_smul]; simp
-
-/-! ### Gaussian 4th moment, increment isometry, and elementary Wiener integrals -/
+/-! ### Increment isometry and elementary Wiener integrals -/
 
 section GaussianAndElem
 
@@ -39,54 +33,12 @@ variable {Ω κ U H : Type*} {mΩ : MeasurableSpace Ω}
   [TopologicalSpace.SeparableSpace U]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-private lemma integral_pow_four_gaussianReal (v : ℝ≥0) :
-    ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 v =
-      (v : ℝ) ^ 2 * ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 1 := by
-  have hmap : (gaussianReal 0 1).map (Real.sqrt (v : ℝ) * ·) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul]
-    congr 1
-    · ring
-    · ext; simp
-  rw [← hmap, integral_map (measurable_const_mul _).aemeasurable
-    (continuous_pow 4).aestronglyMeasurable]
-  rw [← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  have hsq : Real.sqrt (v : ℝ) ^ 2 = (v : ℝ) := Real.sq_sqrt v.2
-  calc (Real.sqrt (v : ℝ) * x) ^ 4
-      = (Real.sqrt (v : ℝ) ^ 2) ^ 2 * x ^ 4 := by ring
-    _ = (v : ℝ) ^ 2 * x ^ 4 := by rw [hsq]
-
 private lemma memLp_sub_four {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
     {β : κ → ℝ≥0 → Ω → ℝ} (hβ : IsNormalCylindricalBrownian ℱ β P)
     (k : κ) {a b : ℝ≥0} (hab : a ≤ b) :
     MemLp (fun ω ↦ β k b ω - β k a ω) 4 P := by
   have hlaw := (hβ.isCylindricalPreBrownian.isPreBrownianReal k).hasLaw_sub_of_le hab
   exact hlaw.memLp (memLp_id_gaussianReal 4)
-
-private lemma integral_pow_four_sub {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
-    {β : κ → ℝ≥0 → Ω → ℝ} (hβ : IsNormalCylindricalBrownian ℱ β P)
-    (k : κ) {a b : ℝ≥0} (hab : a ≤ b) :
-    ∫ ω, (β k b ω - β k a ω) ^ 4 ∂P =
-      ((b : ℝ) - (a : ℝ)) ^ 2 * ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 1 := by
-  have hlaw := (hβ.isCylindricalPreBrownian.isPreBrownianReal k).hasLaw_sub_of_le hab
-  have h1 : ∫ ω, (β k b ω - β k a ω) ^ 4 ∂P =
-      ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 (b - a) := by
-    rw [← hlaw.map_eq,
-      integral_map hlaw.aemeasurable (continuous_pow 4).aestronglyMeasurable]
-    rfl
-  rw [h1, integral_pow_four_gaussianReal, NNReal.coe_sub hab]
-
-private lemma integral_sq_sub {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
-    {β : κ → ℝ≥0 → Ω → ℝ} (hβ : IsNormalCylindricalBrownian ℱ β P)
-    (k : κ) {a b : ℝ≥0} (hab : a ≤ b) :
-    ∫ ω, (β k b ω - β k a ω) ^ 2 ∂P = (b : ℝ) - (a : ℝ) := by
-  have hlaw := (hβ.isCylindricalPreBrownian.isPreBrownianReal k).hasLaw_sub_of_le hab
-  have hmean : ∫ ω, (β k b ω - β k a ω) ∂P = 0 :=
-    hlaw.integral_eq.trans integral_id_gaussianReal
-  have hvar : Var[β k b - β k a; P] = ((b - a : ℝ≥0) : ℝ) := by
-    simpa [variance_id_gaussianReal] using hlaw.variance_eq
-  rw [variance_eq_integral hlaw.aemeasurable] at hvar
-  simpa [Pi.sub_apply, hmean, NNReal.coe_sub hab] using hvar
 
 /-- **Increment Itô isometry** for cylindrical Hilbert–Schmidt Wiener integrals:
 for `a ≤ b ≤ T`, `E[‖I b - I a‖^2] = E[∫_a^b ‖Φ_s‖_HS^2 ds]`. -/
@@ -130,7 +82,7 @@ theorem IsCylindricalHSWienerIntegral.norm_sub_sq_eq
     · simp [hiff.mpr hmem, hmem]
     · simp [show s.toNNReal ∉ Ioc a b from fun h ↦ hmem (hiff.mp h), hmem]
   have hinter : Ioc (0 : ℝ) (b : ℝ) ∩ Ioc (a : ℝ) (b : ℝ) = Ioc (a : ℝ) (b : ℝ) :=
-    inter_eq_self_of_subset_right (Ioc_subset_Ioc_left a.2)
+    inter_eq_self_of_subset_right (Ioc_subset_Ioc_left a.val_nonneg)
   rw [heq, setIntegral_indicator measurableSet_Ioc, hinter]
 
 omit [TopologicalSpace.SeparableSpace U] in
@@ -170,11 +122,11 @@ theorem isCylindricalHSWienerIntegral_hsStepApprox
     by_cases hτi : τ i ≤ t
     · have hmeas_set : MeasurableSet[Subtype.instMeasurableSpace.prod (ℱ t)]
           {q : Iic t × Ω | (q.1 : ℝ≥0) ∈ Ioc (τ i) (τ (i + 1))} :=
-        (measurable_subtype_coe.comp (@measurable_fst (Iic t) Ω _ (ℱ t))) measurableSet_Ioc
+        (measurable_subtypeVal.comp (@measurable_fst (Iic t) Ω _ (ℱ t))) measurableSet_Ioc
       refine StronglyMeasurable.indicator ?_ hmeas_set
       refine Finset.stronglyMeasurable_fun_sum F fun k hk ↦ ?_
       have hcont : Continuous (fun v : H ↦ (innerSL ℝ (e k)).smulRight v) :=
-        (ContinuousLinearMap.smulRightL ℝ U H (innerSL ℝ (e k))).continuous
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ U H (innerSL ℝ (e k))).continuous
       exact hcont.comp_stronglyMeasurable
         (((hΨm i hi_lt k hk).mono (ℱ.mono hτi)).comp_measurable
           (@measurable_snd (Iic t) Ω _ (ℱ t)))
@@ -274,7 +226,7 @@ theorem isCylindricalHSWienerIntegral_hsStepApprox
     have hneg : hsStepApprox e (F' m) (τ' m) (Ψ' m) (n' m) s ω - hsStepApprox e F τ Ψ n s ω =
         -(hsStepApprox e F τ Ψ n s ω - hsStepApprox e (F' m) (τ' m) (Ψ' m) (n' m) s ω) := by
       abel
-    rw [hneg, hilbertSchmidtNorm_neg]
+    rw [hneg, ContinuousLinearMap.hilbertSchmidtNorm_neg]
   exact hlim.congr fun m ↦ (heq m).symm
 
 end GaussianAndElem
@@ -401,16 +353,16 @@ private lemma integrable_setIntegral_Ioc_hs
     have hIoc := hω.mono_set (Ioc_subset_Icc_self.trans
       (Icc_subset_Icc_right (NNReal.coe_le_coe.mpr hbT)))
     have hunion : Ioc (0 : ℝ) (b : ℝ) = Ioc (0 : ℝ) (a : ℝ) ∪ Ioc (a : ℝ) (b : ℝ) :=
-      (Ioc_union_Ioc_eq_Ioc a.2 (NNReal.coe_le_coe.mpr hab)).symm
+      (Ioc_union_Ioc_eq_Ioc a.val_nonneg (NNReal.coe_le_coe.mpr hab)).symm
     rw [hunion, setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
       (hIoc.mono_set (Ioc_subset_Ioc_right (NNReal.coe_le_coe.mpr hab)))
-      (hIoc.mono_set (Ioc_subset_Ioc_left a.2))]
+      (hIoc.mono_set (Ioc_subset_Ioc_left a.val_nonneg))]
     ring
   · filter_upwards [hI.ae_integrableOn_hilbertSchmidtNorm_sq] with ω hω
     rw [Real.norm_of_nonneg (setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ sq_nonneg _)]
     exact setIntegral_mono_set hω (Eventually.of_forall fun _ ↦ sq_nonneg _)
       (Eventually.of_forall fun _ hr ↦
-        ⟨a.2.trans hr.1.le, hr.2.trans (NNReal.coe_le_coe.mpr hbT)⟩)
+        ⟨a.val_nonneg.trans hr.1.le, hr.2.trans (NNReal.coe_le_coe.mpr hbT)⟩)
 
 private lemma sum_integral_dyadic_inc_sq_le
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {β : κ → ℝ≥0 → Ω → ℝ}
@@ -605,7 +557,7 @@ private lemma tendsto_dyadic_quadVar_elem
         ≤ ∫ _r in Ioc (s m k : ℝ) (s m (k + 1) : ℝ), ((F.card : ℝ) * R ^ 2) :=
           setIntegral_mono_on
             ((hΦs_int_on (s m (k + 1)) ω).mono_set
-              (Ioc_subset_Icc_self.trans (Icc_subset_Icc_left (s m k).2)))
+              (Ioc_subset_Icc_self.trans (Icc_subset_Icc_left (s m k).val_nonneg)))
             (integrableOn_const (hs := measure_Ioc_lt_top.ne)) measurableSet_Ioc
             fun r _ ↦ hΦs_bd r.toNNReal ω
       _ = (F.card : ℝ) * R ^ 2 * ((t : ℝ) / 2 ^ m) := by
@@ -776,9 +728,7 @@ private lemma tendsto_dyadic_quadVar_elem
           exact Set.indicator_of_notMem hnot _
         simp [hzero_op]
       simp [Z, hE_zero, hQ_zero]
-  let C₄ : ℝ := ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 1
-  have hC₄_nn : 0 ≤ C₄ := integral_nonneg fun _ ↦ by positivity
-  let C_elem : ℝ := (2 * C₄ * (F.card : ℝ) ^ 4 + 2 * (F.card : ℝ) ^ 2) * R ^ 4
+  let C_elem : ℝ := (6 * (F.card : ℝ) ^ 4 + 2 * (F.card : ℝ) ^ 2) * R ^ 4
   have hC_elem_nn : 0 ≤ C_elem := by positivity
   have hGood_meas (m k : ℕ) (hk : k ∈ Good m) :
       StronglyMeasurable[ℱ (s m (k + 1))] (Z m k) := by
@@ -953,9 +903,10 @@ private lemma tendsto_dyadic_quadVar_elem
               integral_finsetSum F fun l _ ↦ hpow4_int l,
               integral_const, probReal_univ, one_smul]
         _ = C_elem * ((t : ℝ) / (2 : ℝ) ^ m) ^ 2 := by
-            simp_rw [integral_pow_four_sub hβ _ (hs_le (Nat.le_succ k)), hs_step,
-              Finset.sum_const, nsmul_eq_mul]
-            dsimp only [C_elem, C₄]; ring
+            simp_rw [fun l ↦
+              (hβ.isCylindricalPreBrownian.isPreBrownianReal l).integral_pow_four_sub
+                (s m k) (s m (k + 1)), hs_step, Finset.sum_const, nsmul_eq_mul]
+            dsimp only [C_elem]; ring
     · simp_rw [hzero, zero_pow two_ne_zero, integral_zero]
       exact mul_nonneg hC_elem_nn (sq_nonneg _)
   have hGood_orth (m k₁ k₂ : ℕ) (hk₁ : k₁ ∈ Good m) (hk₂ : k₂ ∈ Good m)
@@ -1043,7 +994,8 @@ private lemma tendsto_dyadic_quadVar_elem
         by_cases heq : l₁ = l₂
         · subst heq
           simp only [↓reduceIte, ← sq]
-          rw [integral_sq_sub hβ l₁ (hs_le (Nat.le_succ k₂)), sub_self]
+          rw [(hβ.isCylindricalPreBrownian.isPreBrownianReal l₁).integral_sq_sub_of_le
+            (hs_le (Nat.le_succ k₂)), sub_self]
         · simp only [heq, ↓reduceIte, sub_zero]
           have hmul := (hβ.isCylindricalPreBrownian.indepFun_sub_of_ne heq
             (hs_le (m := m) (Nat.le_succ k₂))).integral_fun_mul_eq_mul_integral
@@ -1145,7 +1097,7 @@ private lemma tendsto_dyadic_quadVar_elem
             ((n + 1 : ℕ) : ℝ) * (2 * (F.card : ℝ) * R ^ 2 * ((t : ℝ) / (2 : ℝ) ^ m)) :=
           add_le_add le_rfl (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hBad_card m))
             (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (sq_nonneg _))
-              (div_nonneg t.2 (pow_nonneg (by norm_num) _))))
+              (div_nonneg t.val_nonneg (pow_nonneg (by norm_num) _))))
   have hpow0 : Tendsto (fun m : ℕ ↦ ((2 : ℝ) ^ m)⁻¹) atTop (𝓝 (0 : ℝ)) := by
     simpa only [inv_pow] using tendsto_pow_atTop_nhds_zero_of_lt_one
       (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num : (2⁻¹ : ℝ) < 1)
@@ -1267,7 +1219,7 @@ theorem IsCylindricalHSWienerIntegral.tendsto_dyadic_quadVar
         (hsub.isHilbertSchmidt hrT ω).neg
       have hrew : Φ r.toNNReal ω + -(Φ r.toNNReal ω - Φs r.toNNReal ω) =
           Φs r.toNNReal ω := by abel
-      rw [hrew, hilbertSchmidtNorm_neg] at htri
+      rw [hrew, ContinuousLinearMap.hilbertSchmidtNorm_neg] at htri
       exact htri
     calc ∫ ω, (∫ r in Icc (0 : ℝ) T, (Φs r.toNNReal ω).hilbertSchmidtNorm ^ 2) ∂P
         ≤ ∫ ω, (2 * (∫ r in Icc (0 : ℝ) T, (Φ r.toNNReal ω).hilbertSchmidtNorm ^ 2) +
@@ -1331,7 +1283,7 @@ theorem IsCylindricalHSWienerIntegral.tendsto_dyadic_quadVar
               (hsub.isHilbertSchmidt hrT ω).neg
             have hrew : Φ r.toNNReal ω + -(Φ r.toNNReal ω - Φs r.toNNReal ω) =
                 Φs r.toNNReal ω := by abel
-            rw [hrew, hilbertSchmidtNorm_neg] at h2
+            rw [hrew, ContinuousLinearMap.hilbertSchmidtNorm_neg] at h2
             rw [add_sub_cancel] at h1
             rw [abs_le]; constructor <;> linarith
         _ = (1 / (2 * η)) * (∫ r in Icc (0 : ℝ) t,

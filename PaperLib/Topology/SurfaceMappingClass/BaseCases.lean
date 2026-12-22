@@ -4,6 +4,7 @@ public import PaperLib.Topology.SurfaceMappingClass.DehnTwist
 public import PaperLib.Topology.SurfaceMappingClass.TorelliCongruence
 public import PaperLib.Topology.SurfaceMappingClass.Torus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Geometry.Sphere.Connected
 
 import PaperLib.AlgebraicTopology.Singular.SimplicialVolume
 import PaperLib.AlgebraicTopology.Sphere.Degree
@@ -12,7 +13,6 @@ import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
-import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Base Cases and Sharpness Counterexamples for Surface Mapping Class Groups
@@ -102,9 +102,9 @@ private lemma image_congr_dehnTwistGeneratorSet_subset {X Y : Type*} [Topologica
     [TopologicalSpace Y] (e : X ≃ₜ Y) :
     congr e '' dehnTwistGeneratorSet X ⊆ dehnTwistGeneratorSet Y := by
   rintro _ ⟨_, ⟨ι, hι, rfl⟩, rfl⟩
-  have hι' : TopologicalSpace.IsAnnularCollar (∅ : Set Y) ((e : C(X, Y)).comp ι) :=
+  have hι' : TopologicalSpace.IsAnnularCollar (∅ : Set Y) (e.toContinuousMap.comp ι) :=
     (hι.comp_homeomorph e).to_empty
-  refine ⟨(e : C(X, Y)).comp ι, hι', ?_⟩
+  refine ⟨e.toContinuousMap.comp ι, hι', ?_⟩
   rw [congr_mk, hι.homeoCongr_twistHomeomorph e 1]
   exact congrArg mk (TopologicalSpace.IsAnnularCollar.twistHomeomorph_congr_set _ hι' 1)
 
@@ -158,17 +158,17 @@ oriented $2$-manifold `M` modeled on `E` (`finrank ℝ E = 2`), every implanted 
 theorem degree_twistHomeomorph (o : HomologicalOrientation M E 2) (hE : Module.finrank ℝ E = 2)
     {A : Set M} {ι : C(TopologicalSpace.CompactAnnulus, M)}
     (hι : TopologicalSpace.IsAnnularCollar A ι) (k : ℤ) :
-    o.degree o hE ((hι.twistHomeomorph k : M ≃ₜ M) : C(M, M)) = 1 := by
+    o.degree o hE (hι.twistHomeomorph k).toContinuousMap = 1 := by
   obtain ⟨y, hy⟩ := compl_range_nonempty_of_isAnnularCollar (E := E) hE hι
   let f : M ≃ₜ M := hι.twistHomeomorph k
   have hfy : f y = y := hι.twistHomeomorph_apply_of_notMem_range k hy
-  have hfib : (f : C(M, M)) ⁻¹' {y} = {y} := Set.ext fun x ↦
+  have hfib : f.toContinuousMap ⁻¹' {y} = {y} := Set.ext fun x ↦
     ⟨fun h ↦ f.injective (h.trans hfy.symm), fun h ↦ h ▸ hfy⟩
-  have hfg : (f : C(M, M)) =ᶠ[𝓝 y] ContinuousMap.id M := Filter.eventuallyEq_iff_exists_mem.mpr
+  have hfg : f.toContinuousMap =ᶠ[𝓝 y] ContinuousMap.id M := Filter.eventuallyEq_iff_exists_mem.mpr
     ⟨(Set.range ι)ᶜ, hι.isClosed_range.isOpen_compl.mem_nhds hy,
       fun _ hz ↦ hι.twistHomeomorph_apply_of_notMem_range k hz⟩
   rw [← o.localDegree_eq_degree o hE hE f.continuous.isProperMap y,
-    o.localDegree_eq_localIndex o hE hE (f : C(M, M)) hfib,
+    o.localDegree_eq_localIndex o hE hE f.toContinuousMap hfib,
     o.localIndex_congr o hE hfg, o.localIndex_id hE]
 
 /-- Every element of `Homeomorph.MappingClassGroup.dehnTwistGeneratorSet M` belongs to
@@ -409,15 +409,12 @@ theorem outAutFundamentalGroupTorusMulEquiv_comp_toOutFundamentalGroup :
   refine MonoidHom.ext fun x ↦ ?_
   obtain ⟨h, rfl⟩ := mk_surjective (Circle × Circle) x
   let A : GL (Fin 2) ℤ := torusMatrixHom h
-  have hhom : (h : C(Circle × Circle, Circle × Circle)).Homotopic
-      (A.torusHomeomorph : C(Circle × Circle, Circle × Circle)) := by
+  have hhom : h.toContinuousMap.Homotopic A.torusHomeomorph.toContinuousMap := by
     rw [Matrix.GeneralLinearGroup.toContinuousMap_torusHomeomorph, coe_torusMatrixHom]
-    exact ContinuousMap.homotopic_torusContinuousMap_torusMatrix
-      (h : C(Circle × Circle, Circle × Circle))
-  have hmul_hom : ((h * A.torusHomeomorph⁻¹ : Circle × Circle ≃ₜ Circle × Circle) :
-      C(Circle × Circle, Circle × Circle)).Homotopic (ContinuousMap.id (Circle × Circle)) := by
-    have h1 := hhom.comp (ContinuousMap.Homotopic.refl
-      (A.torusHomeomorph.symm : C(Circle × Circle, Circle × Circle)))
+    exact ContinuousMap.homotopic_torusContinuousMap_torusMatrix h.toContinuousMap
+  have hmul_hom : (h * A.torusHomeomorph⁻¹).toContinuousMap.Homotopic
+      (ContinuousMap.id (Circle × Circle)) := by
+    have h1 := hhom.comp (ContinuousMap.Homotopic.refl A.torusHomeomorph.symm.toContinuousMap)
     rwa [A.torusHomeomorph.toContinuousMap_comp_symm] at h1
   have htoOut_eq : toOutFundamentalGroupHom ((1 : Circle), (1 : Circle)) h =
       toOutFundamentalGroupHom ((1 : Circle), (1 : Circle)) A.torusHomeomorph := by
@@ -521,7 +518,7 @@ section TorusCollarRealization
 /-- Explicit annular collar `([u], s) ↦ (exp(2πu), exp(2π(1/4 + s/2)))` around the meridian
 circle of `Circle × Circle`, covering the left half-circle `Re(b) ≤ 0` in the second factor. -/
 noncomputable def torusMeridianCollar : C(TopologicalSpace.CompactAnnulus, Circle × Circle) :=
-  ⟨fun p ↦ (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.1 / 2))), by
+  ⟨fun p ↦ (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.val / 2))), by
     have h1 : Continuous (fun p : TopologicalSpace.CompactAnnulus ↦ AddCircle.toCircle p.1) := by
       have heq : (fun p : TopologicalSpace.CompactAnnulus ↦ AddCircle.toCircle p.1) =
           (AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)) ∘ Prod.fst :=
@@ -532,18 +529,18 @@ noncomputable def torusMeridianCollar : C(TopologicalSpace.CompactAnnulus, Circl
 /-- Unfolding lemma for `torusMeridianCollar`. -/
 theorem torusMeridianCollar_def :
     (torusMeridianCollar : TopologicalSpace.CompactAnnulus → Circle × Circle) =
-      fun p ↦ (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.1 / 2))) := by rfl
+      fun p ↦ (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.val / 2))) := by rfl
 
 /-- Evaluation of `torusMeridianCollar`. -/
 @[simp, grind =]
 theorem torusMeridianCollar_apply (p : TopologicalSpace.CompactAnnulus) :
     torusMeridianCollar p =
-      (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.1 / 2))) := by rfl
+      (AddCircle.toCircle p.1, Circle.exp (2 * π * (1 / 4 + p.2.val / 2))) := by rfl
 
 /-- Evaluating `torusMeridianCollar` on a lifted angle `([u], s)`. -/
 theorem torusMeridianCollar_apply_coe (u : ℝ) (s : _root_.Set.Icc (0 : ℝ) 1) :
     torusMeridianCollar ((u : AddCircle (1 : ℝ)), s) =
-      (Circle.exp (2 * π * u), Circle.exp (2 * π * (1 / 4 + s.1 / 2))) := by
+      (Circle.exp (2 * π * u), Circle.exp (2 * π * (1 / 4 + s.val / 2))) := by
   simp [AddCircle.toCircle_apply_mk]
 
 private lemma re_exp_two_pi_neg_iff {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
@@ -566,13 +563,13 @@ private lemma exists_unitIco_exp_eq (b : Circle) :
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   let u := AddCircle.equivIco (1 : ℝ) 0
     ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm b)
-  have hu_coe : (u.1 : AddCircle (1 : ℝ)) =
+  have hu_coe : (u.val : AddCircle (1 : ℝ)) =
       (AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm b :=
     (AddCircle.equivIco (1 : ℝ) 0).symm_apply_apply _
-  have hb : Circle.exp (2 * π * u.1) = b := by
+  have hb : Circle.exp (2 * π * u.val) = b := by
     simpa [AddCircle.homeomorphCircle_apply, AddCircle.toCircle_apply_mk] using
       congrArg (AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)) hu_coe
-  exact ⟨u.1, ⟨u.2.1, by simpa using u.2.2⟩, hu_coe, hb⟩
+  exact ⟨u.val, ⟨u.property.1, by simpa using u.property.2⟩, hu_coe, hb⟩
 
 private lemma image_torusMeridianCollar_annulusInterior :
     torusMeridianCollar '' TopologicalSpace.annulusInterior =
@@ -581,7 +578,7 @@ private lemma image_torusMeridianCollar_annulusInterior :
   simp only [Set.mem_image, TopologicalSpace.mem_annulusInterior_iff, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨⟨θ, s⟩, ⟨hs0, hs1⟩, heq⟩
-    have hb : b = Circle.exp (2 * π * (1 / 4 + s.1 / 2)) := by
+    have hb : b = Circle.exp (2 * π * (1 / 4 + s.val / 2)) := by
       simpa [torusMeridianCollar_apply] using (congrArg Prod.snd heq).symm
     rw [hb, re_exp_two_pi_neg_iff (by linarith) (by linarith)]
     exact ⟨by linarith, by linarith⟩
@@ -602,18 +599,20 @@ theorem isAnnularCollar_torusMeridianCollar :
   · rintro ⟨θ₁, s₁⟩ ⟨θ₂, s₂⟩ heq
     rw [torusMeridianCollar_apply, torusMeridianCollar_apply] at heq
     obtain ⟨k, hk⟩ := Circle.exp_eq_exp.mp (congrArg Prod.snd heq)
-    have hk' : (s₁.1 - s₂.1) / 2 = (k : ℝ) := mul_left_cancel₀ (by positivity : (2 * π : ℝ) ≠ 0)
+    have hk' : (s₁.val - s₂.val) / 2 = (k : ℝ) := mul_left_cancel₀ (by positivity : (2 * π : ℝ) ≠ 0)
       (by linarith)
     have hk0 : k = 0 := by
-      have : k < 1 := by exact_mod_cast (show (k : ℝ) < 1 by linarith [s₁.2.2, s₂.2.1])
-      have : -1 < k := by exact_mod_cast (show (-1 : ℝ) < k by linarith [s₁.2.1, s₂.2.2])
+      have : k < 1 := by
+          exact_mod_cast (show (k : ℝ) < 1 by linarith [s₁.property.2, s₂.property.1])
+      have : -1 < k := by
+          exact_mod_cast (show (-1 : ℝ) < k by linarith [s₁.property.1, s₂.property.2])
       omega
     rw [hk0, Int.cast_zero] at hk'
     exact Prod.ext (AddCircle.injective_toCircle one_ne_zero (congrArg Prod.fst heq))
       (Subtype.ext (by linarith))
   · rw [image_torusMeridianCollar_annulusInterior]
     exact isOpen_Iio.preimage
-      (Complex.continuous_re.comp (continuous_subtype_val.comp continuous_snd))
+      (Complex.continuous_re.comp (continuous_subtypeVal.comp continuous_snd))
 
 private noncomputable def torusMeridianShiftFun (y : ℝ) : ℝ :=
   max (-y) (min (y - 1 / 2) (1 - y))
@@ -710,20 +709,18 @@ theorem mk_torusMeridianTwist_mem_dehnTwistGeneratorSet :
 /-- Explicit annular collar around the longitude circle of `Circle × Circle`, obtained by
 conjugating `torusMeridianCollar` with `Homeomorph.prodComm Circle Circle`. -/
 noncomputable def torusLongitudeCollar : C(TopologicalSpace.CompactAnnulus, Circle × Circle) :=
-  ((Homeomorph.prodComm Circle Circle : C(Circle × Circle, Circle × Circle))).comp
-    torusMeridianCollar
+  (Homeomorph.prodComm Circle Circle).toContinuousMap.comp torusMeridianCollar
 
 /-- Unfolding lemma for `torusLongitudeCollar`. -/
 theorem torusLongitudeCollar_def :
     torusLongitudeCollar =
-      ((Homeomorph.prodComm Circle Circle : C(Circle × Circle, Circle × Circle))).comp
-        torusMeridianCollar := by rfl
+      (Homeomorph.prodComm Circle Circle).toContinuousMap.comp torusMeridianCollar := by rfl
 
 /-- Evaluation of `torusLongitudeCollar`. -/
 @[simp, grind =]
 theorem torusLongitudeCollar_apply (p : TopologicalSpace.CompactAnnulus) :
     torusLongitudeCollar p =
-      (Circle.exp (2 * π * (1 / 4 + p.2.1 / 2)), AddCircle.toCircle p.1) := by rfl
+      (Circle.exp (2 * π * (1 / 4 + p.2.val / 2)), AddCircle.toCircle p.1) := by rfl
 
 /-- `torusLongitudeCollar` is an admissible annular collar in `(Circle × Circle, ∅)`. -/
 theorem isAnnularCollar_torusLongitudeCollar :
@@ -765,13 +762,6 @@ end MappingClassGroup
 
 section SharpnessSphereTwo
 
-/-- Path-connectedness of the unit two-sphere $S^2 \subset \mathbb{R}^3$. -/
-instance instPathConnectedSpaceSphereTwo :
-    PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  let _ : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    TauCeti.simplyConnectedSpace_sphere_euclideanSpace (n := 2) le_rfl
-  inferInstance
-
 /-- The antipodal self-homeomorphism `x ↦ -x` of the two-sphere
 $S^2 = \mathrm{Metric.sphere}(0 : \mathbb{R}^3, 1)$. -/
 noncomputable def sphereTwoAntipodalHomeomorph :
@@ -810,8 +800,7 @@ theorem sphereTwoAntipodalHomeomorph_notMem_isotopyIdentitySubgroup :
     sphereTwoAntipodalHomeomorph ∉
       isotopyIdentitySubgroup (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := by
   intro hmem
-  have hcoe : (sphereTwoAntipodalHomeomorph :
-      C(sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) =
+  have hcoe : sphereTwoAntipodalHomeomorph.toContinuousMap =
       ContinuousMap.sphereAntipodal (EuclideanSpace ℝ (Fin 3)) :=
     ContinuousMap.ext fun _ ↦ (ContinuousMap.sphereAntipodal_apply _).symm
   have heven : Even (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3))) :=
@@ -880,7 +869,7 @@ theorem closure_dehnTwistGeneratorSet_ne_top_sphere_two :
   let o := TauCeti.HomologicalOrientation.euclideanSphereHomologicalOrientation 1
   have hE : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := finrank_euclideanSpace_fin
   have hle := o.closure_dehnTwistGeneratorSet_le_orientedMappingClassSubgroup hE
-  let f : C(S2, S2) := (sphereTwoAntipodalHomeomorph : C(S2, S2))
+  let f : C(S2, S2) := sphereTwoAntipodalHomeomorph.toContinuousMap
   have hdeg : o.degree o hE f = -1 := by
     let R₀ := ModuleCat.of ℤ (ULift.{0} ℤ)
     let F := AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2
@@ -1050,8 +1039,7 @@ theorem circleProdRealHalfTurn_notMem_isotopyIdentitySubgroup :
 namespace MappingClassGroup
 
 private lemma homotopic_id_circleProdRealFlip :
-    (ContinuousMap.id (Circle × ℝ)).Homotopic
-      (circleProdRealFlip : C(Circle × ℝ, Circle × ℝ)) :=
+    (ContinuousMap.id (Circle × ℝ)).Homotopic circleProdRealFlip.toContinuousMap :=
   ⟨{ toFun := fun q ↦ (q.2.1, (1 - 2 * (q.1 : ℝ)) * q.2.2)
      continuous_toFun := by fun_prop
      map_zero_left := fun ⟨_, _⟩ ↦ by simp
@@ -1139,15 +1127,14 @@ namespace MappingClassGroup
 to `ContinuousMap.id CompactAnnulus` (via an isotopy that rotates one boundary component). -/
 theorem homotopic_id_annulusTwistHomeo_one :
     (ContinuousMap.id TopologicalSpace.CompactAnnulus).Homotopic
-      (TopologicalSpace.annulusTwistHomeo 1 :
-        C(TopologicalSpace.CompactAnnulus, TopologicalSpace.CompactAnnulus)) :=
-  ⟨{ toFun := fun q ↦ (q.2.1 + (((q.1 : ℝ) * q.2.2.1 : ℝ) : AddCircle (1 : ℝ)), q.2.2)
+      (TopologicalSpace.annulusTwistHomeo 1).toContinuousMap :=
+  ⟨{ toFun := fun q ↦ (q.2.1 + (((q.1 : ℝ) * q.2.2.val : ℝ) : AddCircle (1 : ℝ)), q.2.2)
      continuous_toFun :=
        ((continuous_fst.comp continuous_snd).add
          ((AddCircle.continuous_mk' (1 : ℝ)).comp (by fun_prop))).prodMk
          (continuous_snd.comp continuous_snd)
      map_zero_left := fun ⟨_, _⟩ ↦ by simp
-     map_one_left := fun ⟨_, _⟩ ↦ by simp [TopologicalSpace.annulusTwistHomeo_apply] }⟩
+     map_one_left := fun ⟨_, _⟩ ↦ by simp }⟩
 
 /-- **Sharpness 3 (Nonempty boundary: `CompactAnnulus` rel `annulusBoundary`)**: the composite
 `(toOutFundamentalGroup p₀).comp (toMappingClassGroup annulusBoundary)` is not injective on

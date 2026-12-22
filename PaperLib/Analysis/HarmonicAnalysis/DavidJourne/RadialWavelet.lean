@@ -1,16 +1,20 @@
 module
 
 public import PaperLib.Analysis.HarmonicAnalysis.DavidJourne.Basic
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.Bochner.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Smooth Radial Wavelet Family, Radial Pushforward, and Exact Calderón Square Function
@@ -500,7 +504,8 @@ theorem fourier_calderonQ (t : ℝ) (f : Lp ℂ 2 (volume : Measure V)) :
   rw [calderonQ, Lp.fourier_fourierMultiplierCLM]
   filter_upwards [Lp.coeFn_lpSMul (r := 2)
       ((𝓕 (calderonPsiSchwartz (V := V) t) : 𝓢(V, ℂ)).toLp ∞ volume) (𝓕 f),
-    SchwartzMap.coeFn_toLp (𝓕 (calderonPsiSchwartz (V := V) t) : 𝓢(V, ℂ)) ∞ volume] with ξ h1 h2
+    SchwartzMap.coeFn_toLp (𝓕 (calderonPsiSchwartz (V := V) t) : 𝓢(V, ℂ)) (p := ∞)
+      ENNReal.top_ne_zero volume] with ξ h1 h2
   rw [h1, Pi.smul_apply', h2, smul_eq_mul]
 
 theorem inner_calderonQ (t : ℝ) (g f : Lp ℂ 2 (volume : Measure V)) :
@@ -567,168 +572,40 @@ end DilationsAndOperators
 
 section RadialPushforward
 
-private noncomputable def radialDensity (V : Type*) [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] (r : ℝ) : ℝ≥0∞ :=
-  if 0 < r then ENNReal.ofReal (r ^ (finrank ℝ V - 1)) else 0
-
-private lemma measurable_radialDensity (V : Type*) [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] : Measurable (radialDensity V) :=
-  Measurable.ite measurableSet_Ioi (by fun_prop) measurable_const
-
-private noncomputable def radialMeasure (V : Type*) [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] :
-    Measure ℝ :=
-  (ENNReal.ofReal (finrank ℝ V : ℝ) * volume (ball (0 : V) 1)) •
-    volume.withDensity (radialDensity V)
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [Nontrivial V] [MeasurableSpace V] [BorelSpace V]
-
-private lemma radialMeasure_Ioc_nonneg {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    radialMeasure V (Ioc a b) =
-      ENNReal.ofReal (b ^ finrank ℝ V - a ^ finrank ℝ V) * volume (ball (0 : V) 1) := by
-  set n := finrank ℝ V
-  have hn : 1 ≤ n := Nat.succ_le_of_lt (finrank_pos (R := ℝ) (M := V))
-  rw [radialMeasure, smul_apply, smul_eq_mul,
-    withDensity_apply _ measurableSet_Ioc]
-  have hcongr : ∫⁻ r in Ioc a b, radialDensity V r =
-      ∫⁻ r in Ioc a b, ENNReal.ofReal (r ^ (n - 1)) := by
-    refine setLIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
-    simp [radialDensity, n, lt_of_le_of_lt ha hr.1]
-  rw [hcongr]
-  have hint : IntegrableOn (fun r : ℝ ↦ r ^ (n - 1)) (Ioc a b) volume :=
-    (continuous_pow (n - 1)).continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  rw [← ofReal_integral_eq_lintegral_ofReal hint
-    ((ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦
-      pow_nonneg (ha.trans hr.1.le) _)]
-  rw [← intervalIntegral.integral_of_le hab]
-  have hderiv : ∀ r ∈ uIcc a b,
-      HasDerivAt (fun x : ℝ ↦ x ^ n / (n : ℝ)) (r ^ (n - 1)) r := fun r _ ↦ by
-    have h1 := (hasDerivAt_pow n r).div_const (n : ℝ)
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    simpa [mul_div_cancel_left₀ _ hn0] using h1
-  have hftc : ∫ r in a..b, r ^ (n - 1) = (b ^ n - a ^ n) / (n : ℝ) := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-      ((continuous_pow (n - 1)).intervalIntegrable a b)]
-    ring
-  rw [hftc, mul_comm (ENNReal.ofReal (n : ℝ)) _, mul_assoc,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg n),
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (by omega)), mul_comm]
-
-private lemma measure_map_norm_eq_radialMeasure :
-    (volume : Measure V).map norm = radialMeasure V := by
-  have hzero_map : ((volume : Measure V).map norm) (Iic 0) = 0 := by
-    rw [Measure.map_apply continuous_norm.measurable measurableSet_Iic]
-    have hsub : norm ⁻¹' Iic (0 : ℝ) = {(0 : V)} := by
-      ext x; simp [norm_le_zero_iff]
-    rw [hsub]; exact measure_singleton (0 : V)
-  have hzero_rad : radialMeasure V (Iic 0) = 0 := by
-    rw [radialMeasure, smul_apply, smul_eq_mul,
-      withDensity_apply _ measurableSet_Iic]
-    have h0 : ∫⁻ r in Iic (0 : ℝ), radialDensity V r = 0 := by
-      rw [lintegral_eq_zero_iff (measurable_radialDensity V)]
-      exact (ae_restrict_mem measurableSet_Iic).mono fun r hr ↦ by
-        simp [radialDensity, not_lt.mpr hr]
-    rw [h0, mul_zero]
-  have hIoc_nonneg : ∀ {a b : ℝ}, 0 ≤ a → a ≤ b →
-      ((volume : Measure V).map norm) (Ioc a b) = radialMeasure V (Ioc a b) :=
-    fun {a b} ha hab ↦ by
-      rw [Measure.map_apply continuous_norm.measurable measurableSet_Ioc,
-        radialMeasure_Ioc_nonneg ha hab]
-      have hpre : norm ⁻¹' Ioc a b = closedBall (0 : V) b \ closedBall (0 : V) a := by
-        ext x; simp [and_comm]
-      rw [hpre, measure_sdiff (closedBall_subset_closedBall hab)
-          measurableSet_closedBall.nullMeasurableSet measure_closedBall_lt_top.ne,
-        Measure.addHaar_closedBall volume (0 : V) (ha.trans hab),
-        Measure.addHaar_closedBall volume (0 : V) ha,
-        ← ENNReal.sub_mul (fun _ _ ↦ measure_ball_lt_top.ne),
-        ← ENNReal.ofReal_sub _ (pow_nonneg ha _)]
-  have hIoc : ∀ a b : ℝ, a < b →
-      ((volume : Measure V).map norm) (Ioc a b) = radialMeasure V (Ioc a b) :=
-    fun a b hab ↦ by
-      by_cases hb : b ≤ 0
-      · have h1 : ((volume : Measure V).map norm) (Ioc a b) = 0 :=
-          measure_mono_null (Ioc_subset_Iic_self.trans (Iic_subset_Iic.mpr hb)) hzero_map
-        have h2 : radialMeasure V (Ioc a b) = 0 :=
-          measure_mono_null (Ioc_subset_Iic_self.trans (Iic_subset_Iic.mpr hb)) hzero_rad
-        rw [h1, h2]
-      · push Not at hb
-        by_cases ha : 0 ≤ a
-        · exact hIoc_nonneg ha hab.le
-        · push Not at ha
-          have hunion : Ioc a b = Ioc a 0 ∪ Ioc 0 b := (Ioc_union_Ioc_eq_Ioc ha.le hb.le).symm
-          have hdisj : Disjoint (Ioc a 0) (Ioc 0 b) := Ioc_disjoint_Ioc_of_le le_rfl
-          rw [hunion, measure_union hdisj measurableSet_Ioc,
-            measure_union hdisj measurableSet_Ioc,
-            measure_mono_null Ioc_subset_Iic_self hzero_map,
-            measure_mono_null Ioc_subset_Iic_self hzero_rad, zero_add, zero_add]
-          exact hIoc_nonneg le_rfl hb.le
-  have hfin : IsLocallyFiniteMeasure ((volume : Measure V).map norm) := by
-    refine ⟨fun x ↦ ⟨Ioo (x - 1) (x + 1), Ioo_mem_nhds (by linarith) (by linarith), ?_⟩⟩
-    rw [Measure.map_apply continuous_norm.measurable measurableSet_Ioo]
-    refine lt_of_le_of_lt (measure_mono (s := norm ⁻¹' Ioo (x - 1) (x + 1))
-      (t := closedBall (0 : V) (|x| + 1)) fun y hy ↦ ?_) measure_closedBall_lt_top
-    rw [mem_closedBall_zero_iff]
-    have := hy.2
-    linarith [le_abs_self x]
-  exact Measure.ext_of_Ioc _ _ fun a b hab ↦ hIoc a b hab
 
 /-- Radial `lintegral` pushforward formula on `V`. -/
 theorem lintegral_comp_norm {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
     ∫⁻ x : V, h ‖x‖ =
       ENNReal.ofReal (finrank ℝ V : ℝ) * volume (ball (0 : V) 1) *
         ∫⁻ r in Ioi (0 : ℝ), h r * ENNReal.ofReal (r ^ (finrank ℝ V - 1)) := by
-  rw [← lintegral_map hh continuous_norm.measurable, measure_map_norm_eq_radialMeasure,
-    radialMeasure, lintegral_smul_measure, smul_eq_mul,
-    lintegral_withDensity_eq_lintegral_mul _ (measurable_radialDensity V) hh]
+  rw [TauCeti.lintegral_fun_norm_addHaar hh, ENNReal.ofReal_natCast]
   congr 1
-  rw [← lintegral_indicator measurableSet_Ioi]
-  refine lintegral_congr fun r ↦ ?_
-  by_cases hr : 0 < r
-  · simp [radialDensity, hr, mul_comm]
-  · simp [radialDensity, hr]
+  exact setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ mul_comm _ _
 
 /-- Radial Bochner integral formula on `V` for real-valued functions. -/
-theorem integral_comp_norm {h : ℝ → ℝ} (hh : Measurable h)
-    (hint : Integrable (fun x : V ↦ h ‖x‖) volume) :
+theorem integral_comp_norm {h : ℝ → ℝ} (_hh : Measurable h)
+    (_hint : Integrable (fun x : V ↦ h ‖x‖) volume) :
     ∫ x : V, h ‖x‖ =
       (finrank ℝ V : ℝ) * (volume (ball (0 : V) 1)).toReal *
         ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ V - 1) * h r := by
-  have hmap_int : Integrable h ((volume : Measure V).map norm) :=
-    (integrable_map_measure hh.aestronglyMeasurable
-      continuous_norm.measurable.aemeasurable).mpr hint
-  rw [← integral_map continuous_norm.measurable.aemeasurable hh.aestronglyMeasurable,
-    measure_map_norm_eq_radialMeasure]
-  rw [radialMeasure, integral_smul_measure, smul_eq_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (Nat.cast_nonneg _)]
-  congr 1
-  rw [integral_withDensity_eq_integral_toReal_smul (measurable_radialDensity V)
-    (.of_forall fun r ↦ by by_cases hr : 0 < r <;> simp [radialDensity, hr])]
-  rw [← integral_indicator measurableSet_Ioi]
-  refine integral_congr_ae (.of_forall fun r ↦ ?_)
-  by_cases hr : 0 < r
-  · simp [radialDensity, hr, ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
-  · simp [radialDensity, hr]
+  simpa only [nsmul_eq_mul, smul_eq_mul, measureReal_def, mul_assoc] using
+    MeasureTheory.integral_fun_norm_addHaar (volume : Measure V) h
 
 /-- For a radial integrable function `g : V → ℝ` with `∫ g = 0`, its radial moment
 `∫_{r > 0} r^(n-1) g(r • e) dr` vanishes for any unit vector `e`. -/
-theorem integral_rpow_mul_radial_eq_zero {g : V → ℝ} (hg_cont : Continuous g)
-    (hg_int : Integrable g volume) (hg_rad : ∀ x y : V, ‖x‖ = ‖y‖ → g x = g y)
+theorem integral_rpow_mul_radial_eq_zero {g : V → ℝ} (_hg_cont : Continuous g)
+    (_hg_int : Integrable g volume) (hg_rad : ∀ x y : V, ‖x‖ = ‖y‖ → g x = g y)
     (hg_zero : ∫ x : V, g x = 0) {e : V} (he : ‖e‖ = 1) :
     ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ V - 1) * g (r • e) = 0 := by
-  set h : ℝ → ℝ := fun r ↦ g (r • e)
-  have hh_meas : Measurable h := (hg_cont.comp (continuous_id.smul continuous_const)).measurable
-  have hcomp : (fun x : V ↦ h ‖x‖) = g := funext fun x ↦
-    hg_rad _ _ (by rw [norm_smul, Real.norm_of_nonneg (norm_nonneg x), he, mul_one])
-  have hint : Integrable (fun x : V ↦ h ‖x‖) volume := hcomp ▸ hg_int
-  have heq := integral_comp_norm hh_meas hint
-  rw [hcomp, hg_zero] at heq
+  have heq := TauCeti.integral_eq_mul_integral_Ioi_of_radial (volume : Measure V) hg_rad he
+  rw [hg_zero, ← mul_assoc] at heq
   have hn : (0 : ℝ) < (finrank ℝ V : ℝ) := Nat.cast_pos.mpr (finrank_pos (R := ℝ) (M := V))
-  have hvol : 0 < (volume (ball (0 : V) 1)).toReal :=
+  have hvol : 0 < (volume : Measure V).real (ball (0 : V) 1) :=
     ENNReal.toReal_pos (isOpen_ball.measure_pos volume ⟨0, mem_ball_self one_pos⟩).ne'
       measure_ball_lt_top.ne
-  have hpos : (finrank ℝ V : ℝ) * (volume (ball (0 : V) 1)).toReal ≠ 0 := (mul_pos hn hvol).ne'
-  exact (mul_eq_zero.mp heq.symm).resolve_left hpos
+  exact (mul_eq_zero.mp heq.symm).resolve_left (mul_pos hn hvol).ne'
 
 end RadialPushforward
 

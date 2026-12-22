@@ -55,6 +55,11 @@ limit conjecture for $\mathrm{achr}(K_p \square K_q) / q$.
   `SimpleGraph.CompleteBoxProductAchromaticLimitConjecture`,
   `SimpleGraph.completeBoxProductAchromaticLimitConjecture_def`,
   `SimpleGraph.completeBoxProductAchromaticLimitConjecture_iff`.
+
+## References
+
+* Mirko Horňák, *On the achromatic number of the Cartesian product of two complete graphs*,
+  arXiv:2207.01023 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,10 +452,10 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
       (∀ i : Fin k, Function.Injective (N i)) ∧
       (∀ j : Fin (q + 1), Function.Injective fun i : Fin k ↦ N i j) ∧
       (∀ i : Fin k, ∃ j : Fin (q + 1), N i j = none) ∧
-      (∀ i : Fin k, ∀ hi : i.1 < p, ∀ j : Fin q,
-        N i ⟨j.1, Nat.lt_succ_of_lt j.2⟩ = none ∨
-          N i ⟨j.1, Nat.lt_succ_of_lt j.2⟩ = some (M ⟨i.1, hi⟩ j)) ∧
-      (∀ i : Fin k, ∀ hi : i.1 < p, ∀ c : γ, (∃ j : Fin q, M ⟨i.1, hi⟩ j = c) →
+      (∀ i : Fin k, ∀ hi : i.val < p, ∀ j : Fin q,
+        N i ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ = none ∨
+          N i ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ = some (M ⟨i.val, hi⟩ j)) ∧
+      (∀ i : Fin k, ∀ hi : i.val < p, ∀ c : γ, (∃ j : Fin q, M ⟨i.val, hi⟩ j = c) →
         ∃ j : Fin (q + 1), N i j = some c) := by
   classical
   intro k
@@ -464,12 +469,12 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
     obtain ⟨N, hN_row, hN_col, hN_none, hN_match, hN_cov⟩ := ih (by omega)
     rcases Nat.eq_zero_or_pos k with rfl | hk_pos
     · let N' : Fin 1 → Fin (q + 1) → Option γ := fun _ j ↦
-        if hj : j.1 < q then some (M ⟨0, hp⟩ ⟨j.1, hj⟩) else none
+        if hj : j.val < q then some (M ⟨0, hp⟩ ⟨j.val, hj⟩) else none
       refine ⟨N', ?_, ?_, ?_, ?_, ?_⟩
       · intro i j₁ j₂ heq
         fin_cases i
         dsimp only [N'] at heq
-        by_cases h1 : j₁.1 < q <;> by_cases h2 : j₂.1 < q
+        by_cases h1 : j₁.val < q <;> by_cases h2 : j₂.val < q
         · simp only [h1, h2, ↓reduceDIte] at heq
           have hinj := hM.1.1 ⟨0, hp⟩ (Option.some.inj heq)
           exact Fin.ext (Fin.mk.inj hinj)
@@ -477,8 +482,8 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
           exact False.elim (Option.some_ne_none _ heq)
         · simp only [h1, h2, ↓reduceDIte] at heq
           exact False.elim (Option.some_ne_none _ heq.symm)
-        · have hj1 : j₁.1 < q + 1 := j₁.2
-          have hj2 : j₂.1 < q + 1 := j₂.2
+        · have hj1 : j₁.val < q + 1 := j₁.isLt
+          have hj2 : j₂.val < q + 1 := j₂.isLt
           exact Fin.ext (by omega)
       · intro j i₁ i₂ _
         fin_cases i₁
@@ -491,21 +496,21 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
       · intro i hi j
         fin_cases i
         right
-        simp [N', j.2]
+        simp [N', j.isLt]
       · intro i hi c ⟨j, hj⟩
         fin_cases i
-        refine ⟨⟨j.1, Nat.lt_succ_of_lt j.2⟩, ?_⟩
-        simp [N', j.2, hj]
+        refine ⟨⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, ?_⟩
+        simp [N', j.isLt, hj]
     · have hk_lt_p : k < p := by omega
       have h2k_lt_q : 2 * k < q := by omega
       let badNone : Finset (Fin q) := Finset.univ.filter fun j : Fin q ↦
-        ∃ i : Fin k, N i ⟨j.1, Nat.lt_succ_of_lt j.2⟩ = none
+        ∃ i : Fin k, N i ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ = none
       let badColQ : Finset (Fin q) := Finset.univ.filter fun j : Fin q ↦
         ∃ i : Fin k, N i ⟨q, Nat.lt_succ_self q⟩ = some (M ⟨k, hk_lt_p⟩ j)
       have hbadNone_card : badNone.card ≤ k := by
         have hle : badNone.card ≤ (Finset.univ : Finset (Fin k)).card := by
           refine Finset.card_le_card_of_forall_subsingleton
-            (r := fun (j : Fin q) (i : Fin k) ↦ N i ⟨j.1, Nat.lt_succ_of_lt j.2⟩ = none) ?_ ?_
+            (r := fun (j : Fin q) (i : Fin k) ↦ N i ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ = none) ?_ ?_
           · intro j hj
             obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hj).2
             exact ⟨i, Finset.mem_univ _, hi⟩
@@ -534,39 +539,39 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
       have hj₀_not_none : j₀ ∉ badNone := fun h ↦ hj₀_not (Finset.mem_union_left _ h)
       have hj₀_not_colQ : j₀ ∉ badColQ := fun h ↦ hj₀_not (Finset.mem_union_right _ h)
       let N' : Fin (k + 1) → Fin (q + 1) → Option γ := fun i j ↦
-        if hi : i.1 < k then N ⟨i.1, hi⟩ j
-        else if hj : j.1 < q then
-          if j.1 = j₀.1 then none else some (M ⟨k, hk_lt_p⟩ ⟨j.1, hj⟩)
+        if hi : i.val < k then N ⟨i.val, hi⟩ j
+        else if hj : j.val < q then
+          if j.val = j₀.val then none else some (M ⟨k, hk_lt_p⟩ ⟨j.val, hj⟩)
         else some (M ⟨k, hk_lt_p⟩ j₀)
       have hcol_aux : ∀ (i₁ : Fin k) (j : Fin (q + 1)),
-          N i₁ j ≠ (if hj : j.1 < q then
-            if j.1 = j₀.1 then none else some (M ⟨k, hk_lt_p⟩ ⟨j.1, hj⟩)
+          N i₁ j ≠ (if hj : j.val < q then
+            if j.val = j₀.val then none else some (M ⟨k, hk_lt_p⟩ ⟨j.val, hj⟩)
           else some (M ⟨k, hk_lt_p⟩ j₀)) := by
         intro i₁ j heq
-        have hi₁_lt_p : i₁.1 < p := Nat.lt_trans i₁.2 hk_lt_p
-        by_cases hj : j.1 < q
+        have hi₁_lt_p : i₁.val < p := Nat.lt_trans i₁.isLt hk_lt_p
+        by_cases hj : j.val < q
         · simp only [hj, ↓reduceDIte] at heq
-          by_cases hj0 : j.1 = j₀.1
+          by_cases hj0 : j.val = j₀.val
           · simp only [hj0, ↓reduceIte] at heq
             apply hj₀_not_none
             refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, i₁, ?_⟩
-            have hj_eq : (⟨j₀.1, Nat.lt_succ_of_lt j₀.2⟩ : Fin (q + 1)) = j := Fin.ext hj0.symm
+            have hj_eq : (⟨j₀.val, Nat.lt_succ_of_lt j₀.isLt⟩ : Fin (q + 1)) = j := Fin.ext hj0.symm
             rwa [hj_eq]
           · simp only [hj0, ↓reduceIte] at heq
-            rcases hN_match i₁ hi₁_lt_p ⟨j.1, hj⟩ with hnone | hsome
-            · have hj_eq : (⟨j.1, Nat.lt_succ_of_lt hj⟩ : Fin (q + 1)) = j := rfl
+            rcases hN_match i₁ hi₁_lt_p ⟨j.val, hj⟩ with hnone | hsome
+            · have hj_eq : (⟨j.val, Nat.lt_succ_of_lt hj⟩ : Fin (q + 1)) = j := rfl
               rw [hj_eq] at hnone
               exact Option.some_ne_none _ (heq.symm.trans hnone)
-            · have hj_eq : (⟨j.1, Nat.lt_succ_of_lt hj⟩ : Fin (q + 1)) = j := rfl
+            · have hj_eq : (⟨j.val, Nat.lt_succ_of_lt hj⟩ : Fin (q + 1)) = j := rfl
               rw [hj_eq] at hsome
               have hM_eq := Option.some.inj (hsome.symm.trans heq)
-              have hinj := hM.1.2 ⟨j.1, hj⟩ hM_eq
-              have hi_eq : i₁.1 = k := congrArg Fin.val hinj
-              exact Nat.ne_of_lt i₁.2 hi_eq
+              have hinj := hM.1.2 ⟨j.val, hj⟩ hM_eq
+              have hi_eq : i₁.val = k := congrArg Fin.val hinj
+              exact Nat.ne_of_lt i₁.isLt hi_eq
         · simp only [hj, ↓reduceDIte] at heq
           apply hj₀_not_colQ
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, i₁, ?_⟩
-          have hj_lt : j.1 < q + 1 := j.2
+          have hj_lt : j.val < q + 1 := j.isLt
           have hj_eq : j = ⟨q, Nat.lt_succ_self q⟩ := by
             apply Fin.ext
             dsimp
@@ -574,13 +579,13 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
           rwa [← hj_eq]
       refine ⟨N', ?_, ?_, ?_, ?_, ?_⟩
       · intro i j₁ j₂ heq
-        by_cases hi : i.1 < k
+        by_cases hi : i.val < k
         · simp only [N', hi, ↓reduceDIte] at heq
-          exact hN_row ⟨i.1, hi⟩ heq
+          exact hN_row ⟨i.val, hi⟩ heq
         · simp only [N', hi, ↓reduceDIte] at heq
-          by_cases hj1 : j₁.1 < q <;> by_cases hj2 : j₂.1 < q
+          by_cases hj1 : j₁.val < q <;> by_cases hj2 : j₂.val < q
           · simp only [hj1, hj2, ↓reduceDIte] at heq
-            by_cases hj1_0 : j₁.1 = j₀.1 <;> by_cases hj2_0 : j₂.1 = j₀.1
+            by_cases hj1_0 : j₁.val = j₀.val <;> by_cases hj2_0 : j₂.val = j₀.val
             · exact Fin.ext (hj1_0.trans hj2_0.symm)
             · simp only [hj1_0, hj2_0, ↓reduceIte] at heq
               exact False.elim (Option.some_ne_none _ heq.symm)
@@ -590,73 +595,73 @@ private lemma exists_rowComplete_prefix {p q : ℕ} {γ : Type*}
               have hinj := hM.1.1 ⟨k, hk_lt_p⟩ (Option.some.inj heq)
               exact Fin.ext (Fin.mk.inj hinj)
           · simp only [hj1, hj2, ↓reduceDIte] at heq
-            by_cases hj1_0 : j₁.1 = j₀.1
+            by_cases hj1_0 : j₁.val = j₀.val
             · simp only [hj1_0, ↓reduceIte] at heq
               exact False.elim (Option.some_ne_none _ heq.symm)
             · simp only [hj1_0, ↓reduceIte] at heq
               have hinj := hM.1.1 ⟨k, hk_lt_p⟩ (Option.some.inj heq)
-              have hj1_eq : (⟨j₁.1, hj1⟩ : Fin q) = j₀ := hinj
+              have hj1_eq : (⟨j₁.val, hj1⟩ : Fin q) = j₀ := hinj
               exact False.elim (hj1_0 (congrArg Fin.val hj1_eq))
           · simp only [hj1, hj2, ↓reduceDIte] at heq
-            by_cases hj2_0 : j₂.1 = j₀.1
+            by_cases hj2_0 : j₂.val = j₀.val
             · simp only [hj2_0, ↓reduceIte] at heq
               exact False.elim (Option.some_ne_none _ heq)
             · simp only [hj2_0, ↓reduceIte] at heq
               have hinj := hM.1.1 ⟨k, hk_lt_p⟩ (Option.some.inj heq)
-              have hj2_eq : j₀ = ⟨j₂.1, hj2⟩ := hinj
+              have hj2_eq : j₀ = ⟨j₂.val, hj2⟩ := hinj
               exact False.elim (hj2_0 (congrArg Fin.val hj2_eq).symm)
-          · have hj1_lt : j₁.1 < q + 1 := j₁.2
-            have hj2_lt : j₂.1 < q + 1 := j₂.2
+          · have hj1_lt : j₁.val < q + 1 := j₁.isLt
+            have hj2_lt : j₂.val < q + 1 := j₂.isLt
             exact Fin.ext (by omega)
       · intro j i₁ i₂ heq
-        by_cases hi1 : i₁.1 < k <;> by_cases hi2 : i₂.1 < k
+        by_cases hi1 : i₁.val < k <;> by_cases hi2 : i₂.val < k
         · simp only [N', hi1, hi2, ↓reduceDIte] at heq
           have hinj := hN_col j heq
           exact Fin.ext (Fin.mk.inj hinj)
         · simp only [N', hi1, hi2, ↓reduceDIte] at heq
-          exact False.elim (hcol_aux ⟨i₁.1, hi1⟩ j heq)
+          exact False.elim (hcol_aux ⟨i₁.val, hi1⟩ j heq)
         · simp only [N', hi1, hi2, ↓reduceDIte] at heq
-          exact False.elim (hcol_aux ⟨i₂.1, hi2⟩ j heq.symm)
-        · have hi1_lt : i₁.1 < k + 1 := i₁.2
-          have hi2_lt : i₂.1 < k + 1 := i₂.2
+          exact False.elim (hcol_aux ⟨i₂.val, hi2⟩ j heq.symm)
+        · have hi1_lt : i₁.val < k + 1 := i₁.isLt
+          have hi2_lt : i₂.val < k + 1 := i₂.isLt
           exact Fin.ext (by omega)
       · intro i
-        by_cases hi : i.1 < k
-        · obtain ⟨j, hj⟩ := hN_none ⟨i.1, hi⟩
+        by_cases hi : i.val < k
+        · obtain ⟨j, hj⟩ := hN_none ⟨i.val, hi⟩
           exact ⟨j, by simp [N', hi, hj]⟩
-        · refine ⟨⟨j₀.1, Nat.lt_succ_of_lt j₀.2⟩, ?_⟩
-          simp [N', hi, j₀.2]
+        · refine ⟨⟨j₀.val, Nat.lt_succ_of_lt j₀.isLt⟩, ?_⟩
+          simp [N', hi, j₀.isLt]
       · intro i hi_p j
-        by_cases hi : i.1 < k
-        · simpa [N', hi] using hN_match ⟨i.1, hi⟩ hi_p j
-        · have hi_lt : i.1 < k + 1 := i.2
-          have hi_eq : (⟨i.1, hi_p⟩ : Fin p) = ⟨k, hk_lt_p⟩ := by
+        by_cases hi : i.val < k
+        · simpa [N', hi] using hN_match ⟨i.val, hi⟩ hi_p j
+        · have hi_lt : i.val < k + 1 := i.isLt
+          have hi_eq : (⟨i.val, hi_p⟩ : Fin p) = ⟨k, hk_lt_p⟩ := by
             apply Fin.ext
             dsimp
             omega
           rw [hi_eq]
-          by_cases hj0 : j.1 = j₀.1
+          by_cases hj0 : j.val = j₀.val
           · left
             simp [N', hi, hj0]
           · right
-            simp [N', hi, j.2, hj0]
+            simp [N', hi, j.isLt, hj0]
       · intro i hi_p c ⟨j, hj⟩
-        by_cases hi : i.1 < k
-        · obtain ⟨j', hj'⟩ := hN_cov ⟨i.1, hi⟩ hi_p c ⟨j, hj⟩
+        by_cases hi : i.val < k
+        · obtain ⟨j', hj'⟩ := hN_cov ⟨i.val, hi⟩ hi_p c ⟨j, hj⟩
           exact ⟨j', by simp [N', hi, hj']⟩
-        · have hi_lt : i.1 < k + 1 := i.2
-          have hi_eq : (⟨i.1, hi_p⟩ : Fin p) = ⟨k, hk_lt_p⟩ := by
+        · have hi_lt : i.val < k + 1 := i.isLt
+          have hi_eq : (⟨i.val, hi_p⟩ : Fin p) = ⟨k, hk_lt_p⟩ := by
             apply Fin.ext
             dsimp
             omega
           rw [hi_eq] at hj
-          by_cases hj0 : j.1 = j₀.1
+          by_cases hj0 : j.val = j₀.val
           · have hj_eq : j = j₀ := Fin.ext hj0
             subst hj_eq
             refine ⟨⟨q, Nat.lt_succ_self q⟩, ?_⟩
             simp [N', hi, hj]
-          · refine ⟨⟨j.1, Nat.lt_succ_of_lt j.2⟩, ?_⟩
-            simp [N', hi, j.2, hj0, hj]
+          · refine ⟨⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, ?_⟩
+            simp [N', hi, j.isLt, hj0, hj]
 
 /-- Extending a row-complete box matrix `M : Fin p → Fin q → γ` by one column and one new color
 (`Option γ`) preserves row-completeness whenever `3 ≤ p` and `2 * p - 1 ≤ q`. -/
@@ -670,22 +675,22 @@ theorem IsRowCompleteBoxMatrix.exists_succ_option {p q : ℕ} {γ : Type*}
     · obtain ⟨j, hj⟩ := hnone ⟨0, by omega⟩
       exact ⟨(⟨0, by omega⟩, j), hj⟩
     · obtain ⟨⟨i, j⟩, hij⟩ := hM.2.1 c
-      obtain ⟨j', hj'⟩ := hcov i i.2 c ⟨j, hij⟩
+      obtain ⟨j', hj'⟩ := hcov i i.isLt c ⟨j, hij⟩
       exact ⟨(i, j'), hj'⟩
   · rintro (_ | c₁) (_ | c₂) hne
     · exact False.elim (hne rfl)
     · obtain ⟨⟨i, j⟩, hij⟩ := hM.2.1 c₂
       obtain ⟨j₁, hj₁⟩ := hnone i
-      obtain ⟨j₂, hj₂⟩ := hcov i i.2 c₂ ⟨j, hij⟩
+      obtain ⟨j₂, hj₂⟩ := hcov i i.isLt c₂ ⟨j, hij⟩
       exact ⟨i, j₁, j₂, hj₁, hj₂⟩
     · obtain ⟨⟨i, j⟩, hij⟩ := hM.2.1 c₁
-      obtain ⟨j₁, hj₁⟩ := hcov i i.2 c₁ ⟨j, hij⟩
+      obtain ⟨j₁, hj₁⟩ := hcov i i.isLt c₁ ⟨j, hij⟩
       obtain ⟨j₂, hj₂⟩ := hnone i
       exact ⟨i, j₁, j₂, hj₁, hj₂⟩
     · have hne' : c₁ ≠ c₂ := fun h ↦ hne (congrArg some h)
       obtain ⟨i, j₁, j₂, hj₁, hj₂⟩ := hM.2.2 c₁ c₂ hne'
-      obtain ⟨j₁', hj₁'⟩ := hcov i i.2 c₁ ⟨j₁, hj₁⟩
-      obtain ⟨j₂', hj₂'⟩ := hcov i i.2 c₂ ⟨j₂, hj₂⟩
+      obtain ⟨j₁', hj₁'⟩ := hcov i i.isLt c₁ ⟨j₁, hj₁⟩
+      obtain ⟨j₂', hj₂'⟩ := hcov i i.isLt c₂ ⟨j₂, hj₂⟩
       exact ⟨i, j₁', j₂', hj₁', hj₂'⟩
 
 /-- Lower bound on the achromatic number of `completeGraph (Fin p) □ completeGraph (Fin (q + 1))`

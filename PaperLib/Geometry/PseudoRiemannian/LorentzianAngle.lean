@@ -1,7 +1,8 @@
 module
 
-public import PaperLib.Geometry.PseudoRiemannian.CurveBitension
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PaperLib.Geometry.PseudoRiemannian.MinkowskiSpace
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Arsinh
@@ -38,13 +39,18 @@ theorems:
   `PseudoEuclidean.existsUnique_lorentzianAngle_timelike_timelike`,
   `PseudoEuclidean.existsUnique_lorentzianAngle_timelike_timelike_neg`.
 - `PseudoEuclidean.exists_lorentzianAngle_witnesses_minkowski3`.
+
+## References
+
+* Ahmet Kazan, Mustafa Altın, *Loxodromes on Twisted Surfaces in Lorentz-Minkowski 3-Space*,
+  arXiv:2111.11147 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open TauCeti.Manifold
+open LinearMap.BilinForm (isSpacelike_iff isTimelike_iff)
 
 namespace PseudoEuclidean
 
@@ -135,11 +141,12 @@ theorem isSpacelikeSubspace2_iff_gramDet2_pos {B : LinearMap.BilinForm ℝ V} (h
         linarith
     exact pos_of_mul_pos_right hpos haa.le
 
-/-- If `a` is spacelike, then `span {a, b}` contains a timelike vector iff `gramDet2 B a b < 0`. -/
+/-- If `a` is nonzero and spacelike, then `span {a, b}` contains a timelike vector iff
+`gramDet2 B a b < 0`. -/
 theorem hasTimelikeSpan2_iff_gramDet2_neg_of_spacelike {B : LinearMap.BilinForm ℝ V}
-    (hB : B.IsSymm) {a b : V} (ha : IsSpacelikeVec B a) :
+    (hB : B.IsSymm) {a b : V} (ha : B.IsSpacelike a) (ha0 : a ≠ 0) :
     HasTimelikeSpan2 B a b ↔ gramDet2 B a b < 0 := by
-  have haa : 0 < B a a := (isSpacelikeVec_iff B a).mp ha
+  have haa : 0 < B a a := (isSpacelike_iff.mp ha).resolve_right ha0
   constructor
   · rintro ⟨c₁, c₂, hlt⟩
     rw [bilin_combo_eq hB] at hlt
@@ -160,13 +167,13 @@ theorem hasTimelikeSpan2_iff_gramDet2_neg_of_spacelike {B : LinearMap.BilinForm 
     rw [hfac]
     exact mul_neg_of_pos_of_neg haa hdet
 
-/-- A spacelike vector `a` and a timelike vector `b` have negative Gram determinant and span a
-timelike `2`-plane. -/
+/-- A nonzero spacelike vector `a` and a timelike vector `b` have negative Gram determinant and
+span a timelike `2`-plane. -/
 theorem gramDet2_neg_of_isSpacelikeVec_of_isTimelikeVec {B : LinearMap.BilinForm ℝ V} {a b : V}
-    (ha : IsSpacelikeVec B a) (hb : IsTimelikeVec B b) : gramDet2 B a b < 0 := by
+    (ha : B.IsSpacelike a) (ha0 : a ≠ 0) (hb : B.IsTimelike b) : gramDet2 B a b < 0 := by
   rw [gramDet2_def]
-  have haa : 0 < B a a := (isSpacelikeVec_iff B a).mp ha
-  have hbb : B b b < 0 := (isTimelikeVec_iff B b).mp hb
+  have haa : 0 < B a a := (isSpacelike_iff.mp ha).resolve_right ha0
+  have hbb : B b b < 0 := isTimelike_iff.mp hb
   have hprod : B a a * B b b < 0 := mul_neg_of_pos_of_neg haa hbb
   have hsq : 0 ≤ (B a b) ^ 2 := sq_nonneg _
   linarith
@@ -215,7 +222,7 @@ private lemma spatial_cs_sq {m : ℕ} (a b : Fin (m - 1) → ℝ) :
 /-- In Lorentz-Minkowski space `E_1^m` (`m ≥ 1`), any nonzero vector `w` orthogonal to a timelike
 vector `a` is strictly spacelike (`0 < pseudoEuclideanInner m 1 w w`). -/
 theorem pos_of_ortho_timelike_pseudoEuclidean {m : ℕ} [NeZero m] {a w : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a)
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a)
     (horth : pseudoEuclideanInner m 1 a w = 0) (hw : w ≠ 0) :
     0 < pseudoEuclideanInner m 1 w w := by
   let k : Fin m := ⟨m - 1, Nat.sub_lt (NeZero.pos m) zero_lt_one⟩
@@ -233,7 +240,7 @@ theorem pos_of_ortho_timelike_pseudoEuclidean {m : ℕ} [NeZero m] {a w : Fin m 
   have haw_eq : pseudoEuclideanInner m 1 a w = C - a k * w k := by
     rw [pseudoEuclideanInner_split]
   have ha_lt : A < a k ^ 2 := by
-    have h1 := (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) a).mp ha
+    have h1 := isTimelike_iff.mp ha
     change pseudoEuclideanInner m 1 a a < 0 at h1
     linarith [haa_eq]
   have hak_pos : 0 < a k ^ 2 := hA0.trans_lt ha_lt
@@ -309,10 +316,9 @@ private lemma pseudoEuclidean_ortho_quad {m : ℕ} (a b : Fin m → ℝ)
 For any timelike vector `a : Fin m → ℝ` and any vector `b : Fin m → ℝ` (`m ≥ 1`),
 `gramDet2 (signedBilinForm (pseudoEuclideanSign m 1)) a b ≤ 0`. -/
 theorem gramDet2_nonpos_of_timelike_pseudoEuclidean {m : ℕ} [NeZero m] {a : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a) (b : Fin m → ℝ) :
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a) (b : Fin m → ℝ) :
     gramDet2 (signedBilinForm (pseudoEuclideanSign m 1)) a b ≤ 0 := by
-  have haa : pseudoEuclideanInner m 1 a a < 0 :=
-    (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) a).mp ha
+  have haa : pseudoEuclideanInner m 1 a a < 0 := isTimelike_iff.mp ha
   let t : ℝ := -(pseudoEuclideanInner m 1 a b) / pseudoEuclideanInner m 1 a a
   let w : Fin m → ℝ := t • a + b
   have horth : pseudoEuclideanInner m 1 a w = 0 := (ortho_proj_inner a b).resolve_right haa.ne
@@ -326,10 +332,9 @@ theorem gramDet2_nonpos_of_timelike_pseudoEuclidean {m : ℕ} [NeZero m] {a : Fi
 /-- Strict reverse Cauchy–Schwarz in `E_1^m`: for timelike `a`, `gramDet2 < 0` iff `a` and `b`
 are linearly independent (`∀ c : ℝ, b ≠ c • a`). -/
 theorem gramDet2_neg_of_timelike_pseudoEuclidean_iff {m : ℕ} [NeZero m] {a : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a) (b : Fin m → ℝ) :
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a) (b : Fin m → ℝ) :
     gramDet2 (signedBilinForm (pseudoEuclideanSign m 1)) a b < 0 ↔ ∀ c : ℝ, b ≠ c • a := by
-  have haa : pseudoEuclideanInner m 1 a a < 0 :=
-    (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) a).mp ha
+  have haa : pseudoEuclideanInner m 1 a a < 0 := isTimelike_iff.mp ha
   let t : ℝ := -(pseudoEuclideanInner m 1 a b) / pseudoEuclideanInner m 1 a a
   let w : Fin m → ℝ := t • a + b
   have horth : pseudoEuclideanInner m 1 a w = 0 := (ortho_proj_inner a b).resolve_right haa.ne
@@ -358,8 +363,8 @@ theorem gramDet2_neg_of_timelike_pseudoEuclidean_iff {m : ℕ} [NeZero m] {a : F
 /-- Two timelike vectors `a, b` in `E_1^m` lie in the same time-cone (`0 < a_{m-1} * b_{m-1}`)
 if and only if `pseudoEuclideanInner m 1 a b < 0`. -/
 theorem pseudoEuclideanInner_neg_iff_timeCoord_mul_pos {m : ℕ} [NeZero m] {a b : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a)
-    (hb : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) b) :
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a)
+    (hb : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike b) :
     pseudoEuclideanInner m 1 a b < 0 ↔
       0 < a ⟨m - 1, Nat.sub_lt (NeZero.pos m) zero_lt_one⟩ *
         b ⟨m - 1, Nat.sub_lt (NeZero.pos m) zero_lt_one⟩ := by
@@ -378,11 +383,11 @@ theorem pseudoEuclideanInner_neg_iff_timeCoord_mul_pos {m : ℕ} [NeZero m] {a b
   have hab_eq : pseudoEuclideanInner m 1 a b = C - a k * b k := by
     rw [pseudoEuclideanInner_split]
   have ha_lt : A < a k ^ 2 := by
-    have h1 := (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) a).mp ha
+    have h1 := isTimelike_iff.mp ha
     change pseudoEuclideanInner m 1 a a < 0 at h1
     linarith [haa_eq]
   have hb_lt : B < b k ^ 2 := by
-    have h1 := (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) b).mp hb
+    have h1 := isTimelike_iff.mp hb
     change pseudoEuclideanInner m 1 b b < 0 at h1
     linarith [hbb_eq]
   have hCsq : C ^ 2 < (a k * b k) ^ 2 := by
@@ -410,18 +415,18 @@ end LorentzMinkowskiReverseCS
 section LorentzianAngles
 
 /-- **Lorentzian angle (spacelike vectors spanning a spacelike plane):**
-if `a` and `b` are spacelike in `(Fin m → ℝ, signedInner ε)` with
+if `a` and `b` are nonzero spacelike vectors in `(Fin m → ℝ, signedInner ε)` with
 `0 ≤ gramDet2 (signedBilinForm ε) a b` (in particular when `IsSpacelikeSubspace2`), there is a
 unique angle `θ ∈ Set.Icc 0 Real.pi` with
 `signedInner ε a b = signedNorm ε a * signedNorm ε b * Real.cos θ`. -/
 theorem existsUnique_lorentzianAngle_spacelike_spacelike {m : ℕ} {ε a b : Fin m → ℝ}
-    (ha : IsSpacelikeVec (signedBilinForm ε) a)
-    (hb : IsSpacelikeVec (signedBilinForm ε) b)
+    (ha : (signedBilinForm ε).IsSpacelike a) (ha0 : a ≠ 0)
+    (hb : (signedBilinForm ε).IsSpacelike b) (hb0 : b ≠ 0)
     (hdet : 0 ≤ gramDet2 (signedBilinForm ε) a b) :
     ∃! θ : ℝ, θ ∈ Set.Icc 0 Real.pi ∧
       signedInner ε a b = signedNorm ε a * signedNorm ε b * Real.cos θ := by
-  have haa : 0 < signedInner ε a a := (isSpacelikeVec_iff (signedBilinForm ε) a).mp ha
-  have hbb : 0 < signedInner ε b b := (isSpacelikeVec_iff (signedBilinForm ε) b).mp hb
+  have haa : 0 < signedInner ε a a := (isSpacelike_iff.mp ha).resolve_right ha0
+  have hbb : 0 < signedInner ε b b := (isSpacelike_iff.mp hb).resolve_right hb0
   have hna : 0 < signedNorm ε a := by rw [signedNorm_pos_iff]; exact haa.ne'
   have hnb : 0 < signedNorm ε b := by rw [signedNorm_pos_iff]; exact hbb.ne'
   have hnab : 0 < signedNorm ε a * signedNorm ε b := mul_pos hna hnb
@@ -443,21 +448,22 @@ theorem existsUnique_lorentzianAngle_spacelike_spacelike {m : ℕ} {ε a b : Fin
     rw [← hcos, Real.arccos_cos hθ.1 hθ.2]
 
 /-- **Lorentzian angle (spacelike vectors spanning a timelike plane):**
-if `a` and `b` are spacelike and span a timelike plane (`HasTimelikeSpan2`), there is a unique
-`θ > 0` satisfying `|signedInner ε a b| = signedNorm ε a * signedNorm ε b * Real.cosh θ`. -/
+if `a` and `b` are nonzero spacelike vectors and span a timelike plane (`HasTimelikeSpan2`), there
+is a unique `θ > 0` satisfying
+`|signedInner ε a b| = signedNorm ε a * signedNorm ε b * Real.cosh θ`. -/
 theorem existsUnique_lorentzianAngle_spacelike_timelikeSpan {m : ℕ} {ε a b : Fin m → ℝ}
-    (ha : IsSpacelikeVec (signedBilinForm ε) a)
-    (hb : IsSpacelikeVec (signedBilinForm ε) b)
+    (ha : (signedBilinForm ε).IsSpacelike a) (ha0 : a ≠ 0)
+    (hb : (signedBilinForm ε).IsSpacelike b) (hb0 : b ≠ 0)
     (htim : HasTimelikeSpan2 (signedBilinForm ε) a b) :
     ∃! θ : ℝ, 0 < θ ∧
       |signedInner ε a b| = signedNorm ε a * signedNorm ε b * Real.cosh θ := by
-  have haa : 0 < signedInner ε a a := (isSpacelikeVec_iff (signedBilinForm ε) a).mp ha
-  have hbb : 0 < signedInner ε b b := (isSpacelikeVec_iff (signedBilinForm ε) b).mp hb
+  have haa : 0 < signedInner ε a a := (isSpacelike_iff.mp ha).resolve_right ha0
+  have hbb : 0 < signedInner ε b b := (isSpacelike_iff.mp hb).resolve_right hb0
   have hna : 0 < signedNorm ε a := by rw [signedNorm_pos_iff]; exact haa.ne'
   have hnb : 0 < signedNorm ε b := by rw [signedNorm_pos_iff]; exact hbb.ne'
   have hnab : 0 < signedNorm ε a * signedNorm ε b := mul_pos hna hnb
   have hdet : gramDet2 (signedBilinForm ε) a b < 0 :=
-    (hasTimelikeSpan2_iff_gramDet2_neg_of_spacelike (isSymm_signedBilinForm ε) ha).mp htim
+    (hasTimelikeSpan2_iff_gramDet2_neg_of_spacelike (isSymm_signedBilinForm ε) ha ha0).mp htim
   have hlt_sq : (signedNorm ε a * signedNorm ε b) ^ 2 < (signedInner ε a b) ^ 2 := by
     rw [mul_pow, sq_signedNorm, sq_signedNorm, abs_of_pos haa, abs_of_pos hbb]
     rw [gramDet2_def] at hdet
@@ -479,27 +485,29 @@ theorem existsUnique_lorentzianAngle_spacelike_timelikeSpan {m : ℕ} {ε a b : 
 /-- Signed variant of `existsUnique_lorentzianAngle_spacelike_timelikeSpan` when
 `0 < signedInner ε a b`. -/
 theorem existsUnique_lorentzianAngle_spacelike_timelikeSpan_pos {m : ℕ} {ε a b : Fin m → ℝ}
-    (ha : IsSpacelikeVec (signedBilinForm ε) a)
-    (hb : IsSpacelikeVec (signedBilinForm ε) b)
+    (ha : (signedBilinForm ε).IsSpacelike a)
+    (hb : (signedBilinForm ε).IsSpacelike b)
     (htim : HasTimelikeSpan2 (signedBilinForm ε) a b)
     (hpos : 0 < signedInner ε a b) :
     ∃! θ : ℝ, 0 < θ ∧
       signedInner ε a b = signedNorm ε a * signedNorm ε b * Real.cosh θ := by
-  have h := existsUnique_lorentzianAngle_spacelike_timelikeSpan ha hb htim
+  have ha0 : a ≠ 0 := by rintro rfl; simp at hpos
+  have hb0 : b ≠ 0 := by rintro rfl; simp at hpos
+  have h := existsUnique_lorentzianAngle_spacelike_timelikeSpan ha ha0 hb hb0 htim
   rw [abs_of_pos hpos] at h
   exact h
 
 /-- **Lorentzian angle (spacelike vector and timelike vector, signed):**
-for spacelike `a` and timelike `b`, there exists a unique `θ : ℝ` satisfying
+for nonzero spacelike `a` and timelike `b`, there exists a unique `θ : ℝ` satisfying
 `signedInner ε a b = signedNorm ε a * signedNorm ε b * Real.sinh θ`. -/
 theorem existsUnique_lorentzianAngle_spacelike_timelike {m : ℕ} {ε a b : Fin m → ℝ}
-    (ha : IsSpacelikeVec (signedBilinForm ε) a)
-    (hb : IsTimelikeVec (signedBilinForm ε) b) :
+    (ha : (signedBilinForm ε).IsSpacelike a) (ha0 : a ≠ 0)
+    (hb : (signedBilinForm ε).IsTimelike b) :
     ∃! θ : ℝ, signedInner ε a b = signedNorm ε a * signedNorm ε b * Real.sinh θ := by
   have hna : 0 < signedNorm ε a := by
-    rw [signedNorm_pos_iff]; exact ((isSpacelikeVec_iff (signedBilinForm ε) a).mp ha).ne'
+    rw [signedNorm_pos_iff]; exact ((isSpacelike_iff.mp ha).resolve_right ha0).ne'
   have hnb : 0 < signedNorm ε b := by
-    rw [signedNorm_pos_iff]; exact ((isTimelikeVec_iff (signedBilinForm ε) b).mp hb).ne
+    rw [signedNorm_pos_iff]; exact (isTimelike_iff.mp hb).ne
   have hnab : 0 < signedNorm ε a * signedNorm ε b := mul_pos hna hnb
   refine ⟨Real.arsinh (signedInner ε a b / (signedNorm ε a * signedNorm ε b)), ?_, ?_⟩
   · dsimp only
@@ -513,14 +521,14 @@ theorem existsUnique_lorentzianAngle_spacelike_timelike {m : ℕ} {ε a b : Fin 
 there is a unique `θ ≥ 0` satisfying
 `|signedInner ε a b| = signedNorm ε a * signedNorm ε b * Real.sinh θ`. -/
 theorem existsUnique_lorentzianAngle_spacelike_timelike_nonneg {m : ℕ} {ε a b : Fin m → ℝ}
-    (ha : IsSpacelikeVec (signedBilinForm ε) a)
-    (hb : IsTimelikeVec (signedBilinForm ε) b) :
+    (ha : (signedBilinForm ε).IsSpacelike a) (ha0 : a ≠ 0)
+    (hb : (signedBilinForm ε).IsTimelike b) :
     ∃! θ : ℝ, 0 ≤ θ ∧
       |signedInner ε a b| = signedNorm ε a * signedNorm ε b * Real.sinh θ := by
   have hna : 0 < signedNorm ε a := by
-    rw [signedNorm_pos_iff]; exact ((isSpacelikeVec_iff (signedBilinForm ε) a).mp ha).ne'
+    rw [signedNorm_pos_iff]; exact ((isSpacelike_iff.mp ha).resolve_right ha0).ne'
   have hnb : 0 < signedNorm ε b := by
-    rw [signedNorm_pos_iff]; exact ((isTimelikeVec_iff (signedBilinForm ε) b).mp hb).ne
+    rw [signedNorm_pos_iff]; exact (isTimelike_iff.mp hb).ne
   have hnab : 0 < signedNorm ε a * signedNorm ε b := mul_pos hna hnb
   have hnn : 0 ≤ |signedInner ε a b| / (signedNorm ε a * signedNorm ε b) :=
     div_nonneg (abs_nonneg _) hnab.le
@@ -537,17 +545,15 @@ if `a` and `b` are linearly independent timelike vectors in `E_1^m` (`m ≥ 1`),
 `θ > 0` satisfying
 `|pseudoEuclideanInner m 1 a b| = signedNorm _ a * signedNorm _ b * Real.cosh θ`. -/
 theorem existsUnique_lorentzianAngle_timelike_timelike {m : ℕ} [NeZero m] {a b : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a)
-    (hb : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) b)
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a)
+    (hb : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike b)
     (hli : ∀ c : ℝ, b ≠ c • a) :
     ∃! θ : ℝ, 0 < θ ∧
       |pseudoEuclideanInner m 1 a b| =
         signedNorm (pseudoEuclideanSign m 1) a *
           signedNorm (pseudoEuclideanSign m 1) b * Real.cosh θ := by
-  have haa : pseudoEuclideanInner m 1 a a < 0 :=
-    (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) a).mp ha
-  have hbb : pseudoEuclideanInner m 1 b b < 0 :=
-    (isTimelikeVec_iff (signedBilinForm (pseudoEuclideanSign m 1)) b).mp hb
+  have haa : pseudoEuclideanInner m 1 a a < 0 := isTimelike_iff.mp ha
+  have hbb : pseudoEuclideanInner m 1 b b < 0 := isTimelike_iff.mp hb
   have hna : 0 < signedNorm (pseudoEuclideanSign m 1) a := by
     rw [signedNorm_pos_iff]; exact haa.ne
   have hnb : 0 < signedNorm (pseudoEuclideanSign m 1) b := by
@@ -587,8 +593,8 @@ theorem existsUnique_lorentzianAngle_timelike_timelike {m : ℕ} [NeZero m] {a b
 when `pseudoEuclideanInner m 1 a b < 0`, there is a unique `θ > 0` satisfying
 `pseudoEuclideanInner m 1 a b = - (signedNorm _ a * signedNorm _ b * Real.cosh θ)`. -/
 theorem existsUnique_lorentzianAngle_timelike_timelike_neg {m : ℕ} [NeZero m] {a b : Fin m → ℝ}
-    (ha : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) a)
-    (hb : IsTimelikeVec (signedBilinForm (pseudoEuclideanSign m 1)) b)
+    (ha : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike a)
+    (hb : (signedBilinForm (pseudoEuclideanSign m 1)).IsTimelike b)
     (hli : ∀ c : ℝ, b ≠ c • a) (hneg : pseudoEuclideanInner m 1 a b < 0) :
     ∃! θ : ℝ, 0 < θ ∧
       pseudoEuclideanInner m 1 a b =
@@ -612,35 +618,39 @@ orthogonal spacelike vectors (`θ = π / 2`), spacelike vectors spanning a timel
 linearly independent timelike vectors in the same time-cone. -/
 theorem exists_lorentzianAngle_witnesses_minkowski3 :
     (∃ a b : Fin 3 → ℝ,
-      IsSpacelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) a ∧
-      IsSpacelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) b ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsSpacelike a ∧ a ≠ 0 ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsSpacelike b ∧ b ≠ 0 ∧
       IsSpacelikeSubspace2 (signedBilinForm (pseudoEuclideanSign 3 1)) a b ∧
       pseudoEuclideanInner 3 1 a b = 0) ∧
     (∃ a b : Fin 3 → ℝ,
-      IsSpacelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) a ∧
-      IsSpacelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) b ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsSpacelike a ∧ a ≠ 0 ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsSpacelike b ∧ b ≠ 0 ∧
       HasTimelikeSpan2 (signedBilinForm (pseudoEuclideanSign 3 1)) a b) ∧
     (∃ a b : Fin 3 → ℝ,
-      IsTimelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) a ∧
-      IsTimelikeVec (signedBilinForm (pseudoEuclideanSign 3 1)) b ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsTimelike a ∧
+      (signedBilinForm (pseudoEuclideanSign 3 1)).IsTimelike b ∧
       (∀ c : ℝ, b ≠ c • a) ∧
       pseudoEuclideanInner 3 1 a b < 0) := by
-  refine ⟨⟨![1, 0, 0], ![0, 1, 0], ?_, ?_, ?_, ?_⟩,
-    ⟨![2, 0, 1], ![2, 0, -1], ?_, ?_, ?_⟩,
+  refine ⟨⟨![1, 0, 0], ![0, 1, 0], ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    ⟨![2, 0, 1], ![2, 0, -1], ?_, ?_, ?_, ?_, ?_⟩,
     ⟨![0, 0, 1], ![1, 0, 2], ?_, ?_, ?_, ?_⟩⟩
-  · simp [isSpacelikeVec_iff, Fin.sum_univ_three]
-  · simp [isSpacelikeVec_iff, Fin.sum_univ_three]
+  · simp [isSpacelike_iff, Fin.sum_univ_three]
+  · intro h; have h0 := congr_fun h 0; simp at h0
+  · simp [isSpacelike_iff, Fin.sum_univ_three]
+  · intro h; have h1 := congr_fun h 1; simp at h1
   · rw [isSpacelikeSubspace2_iff_gramDet2_pos (isSymm_signedBilinForm _)]
     simp [Fin.sum_univ_three]
   · simp [pseudoEuclideanInner_apply, Fin.sum_univ_three]
-  · simp [isSpacelikeVec_iff, Fin.sum_univ_three]; norm_num
-  · simp [isSpacelikeVec_iff, Fin.sum_univ_three]; norm_num
+  · rw [isSpacelike_iff]; left; simp [Fin.sum_univ_three]; norm_num
+  · intro h; have h0 := congr_fun h 0; norm_num at h0
+  · rw [isSpacelike_iff]; left; simp [Fin.sum_univ_three]; norm_num
+  · intro h; have h0 := congr_fun h 0; norm_num at h0
   · refine ⟨1, -1, ?_⟩
     simp only [signedBilinForm_apply, Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       pseudoEuclideanSign_apply]
     norm_num
-  · simp [isTimelikeVec_iff, Fin.sum_univ_three]
-  · simp [isTimelikeVec_iff, Fin.sum_univ_three]; norm_num
+  · simp [isTimelike_iff, Fin.sum_univ_three]
+  · simp [isTimelike_iff, Fin.sum_univ_three]; norm_num
   · intro c hc
     have h0 := congr_fun hc 0
     simp at h0

@@ -33,6 +33,11 @@ condition `√‖x‖ * ‖∂_r U(x) - i U(x)‖ → 0` as `‖x‖ → ∞`.
   `TemperedDistribution.contDiff_weylSlicePot`,
   `TemperedDistribution.planarScalarLaplacian_weylSlicePot_add`,
   `TemperedDistribution.tendsto_sommerfeld_weylSlicePot`.
+
+## References
+
+* Clemens Kirisits, Noemi Naujoks, Otmar Scherzer, *Diffraction Tomography for a Generalized
+  Incident Field*, arXiv:2403.16835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,9 +442,9 @@ private lemma hasFDerivAt_weylSlicePot {ψ ρ : 𝓢(ℝ, ℂ)} {b' R₀ : ℝ}
     rw [Measure.volume_eq_prod]
     exact integrableOn_weylIntegrand_prod hb'1 M φ σ x
   have hF'_int : Integrable (F' x₀) μ :=
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ L₀).integrable_comp
+    ((StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ L₀).integrable_comp
       (hint_term ψ₁ ρ x₀)).add
-      ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ L₁).integrable_comp
+      ((StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ L₁).integrable_comp
         (hint_term ψ ρ₁ x₀))
   obtain ⟨CK, hCK0, hK_le⟩ := exists_bound_weylSliceKernel hb'1
   let C_in : ℝ := (SchwartzMap.seminorm ℂ 0 0 ψ₁ * SchwartzMap.seminorm ℂ 0 0 ρ +
@@ -523,12 +528,13 @@ theorem contDiff_weylSlicePot {ψ ρ : 𝓢(ℝ, ℂ)} {b' R₀ : ℝ}
     (hρ : tsupport (ρ : ℝ → ℂ) ⊆ Ioo (-R₀) R₀) : ContDiff ℝ 2 (weylSlicePot ψ ρ) :=
   let P := { p : 𝓢(ℝ, ℂ) × 𝓢(ℝ, ℂ) //
     tsupport (p.1 : ℝ → ℂ) ⊆ Ioo (-b') b' ∧ tsupport (p.2 : ℝ → ℂ) ⊆ Ioo (-R₀) R₀ }
-  contDiff2_of_fderiv_split (fun (p : P) ↦ weylSlicePot p.1.1 p.1.2)
-    (fun p ↦ ⟨⟨mulTwoPiIXi p.1.1, p.1.2⟩,
-      (tsupport_mulTwoPiIXi_subset p.1.1).trans p.2.1, p.2.2⟩)
-    (fun p ↦ ⟨⟨p.1.1, SchwartzMap.derivCLM ℂ ℂ p.1.2⟩,
-      p.2.1, (SchwartzMap.tsupport_derivCLM_subset (𝕜 := ℂ) (F := ℂ) p.1.2).trans p.2.2⟩)
-    (fun p x ↦ hasFDerivAt_weylSlicePot hb'1 p.2.1 p.2.2 x) ⟨(ψ, ρ), hψ, hρ⟩
+  contDiff2_of_fderiv_split (fun (p : P) ↦ weylSlicePot p.val.1 p.val.2)
+    (fun p ↦ ⟨⟨mulTwoPiIXi p.val.1, p.val.2⟩,
+      (tsupport_mulTwoPiIXi_subset p.val.1).trans p.property.1, p.property.2⟩)
+    (fun p ↦ ⟨⟨p.val.1, SchwartzMap.derivCLM ℂ ℂ p.val.2⟩,
+      p.property.1, (SchwartzMap.tsupport_derivCLM_subset (𝕜 := ℂ) (F :=
+          ℂ) p.val.2).trans p.property.2⟩)
+    (fun p x ↦ hasFDerivAt_weylSlicePot hb'1 p.property.1 p.property.2 x) ⟨(ψ, ρ), hψ, hρ⟩
 
 /-- Inhomogeneous Helmholtz PDE `(Δ + 1)(weylSlicePot ψ ρ)(x) = -(𝓕⁻ ψ (x 0) * ρ (x 1))`
 everywhere on `ℝ²`. -/

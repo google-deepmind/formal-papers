@@ -36,6 +36,12 @@ sharpness counterexample showing `ℓ²(ℕ, ℝ) ⊗[ℝ] ℓ²(ℕ, ℝ)` is i
   completeness witness `CompleteSpace (EuclideanSpace ℝ (Fin 8) ⊗[ℝ] lp (fun _ : ℕ ↦ ℝ) 2)`.
 * `TensorProduct.not_completeSpace_lp_tensorProduct`: hypothesis-sharpness counterexample
   `¬ CompleteSpace (lp (fun _ : ℕ ↦ ℝ) 2 ⊗[ℝ] lp (fun _ : ℕ ↦ ℝ) 2)`.
+
+## References
+
+* Qinghai Huo, Guangbin Ren, *Structure of octonionic Hilbert spaces with applications in the
+  Parseval equality and Cayley-Dickson algebras*, arXiv:2112.13493 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

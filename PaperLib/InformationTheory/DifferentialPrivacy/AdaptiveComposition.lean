@@ -41,6 +41,12 @@ composition:
   `InformationTheory.adaptiveLaplaceTranscript`,
   `InformationTheory.isRelationDP_adaptiveLaplaceTranscript`:
   two-step and $T$-step adaptive composition and adaptive vector Laplace transcripts.
+
+## References
+
+* Vladimir Dvorkin, Pascal Van Hentenryck, Jalal Kazempour, Pierre Pinson, *Differentially
+  Private Distributed Optimal Power Flow*, arXiv:1910.10136 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

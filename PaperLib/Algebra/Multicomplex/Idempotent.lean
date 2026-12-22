@@ -40,6 +40,11 @@ the specialization `R = ℝ` over `ℂ`:
   zero-divisor criterion and inverse formula via projections.
 - `Multicomplex.tricomplex_canonIdem_witness`: concrete non-degenerate witness in
   `Multicomplex ℝ 3`.
+
+## References
+
+* Derek Courchesne, Sébastien Tremblay, *Multicomplex Ideals, Modules and Hilbert Spaces*,
+  arXiv:2405.04683 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,12 +258,12 @@ def stdEquivProd (n : ℕ) :
   right_inv p := by
     dsimp only
     have hre : (stdGamma R n).reSucc = ⅟(2 : R) • (1 : Multicomplex R (n + 1)) := by
-      rw [stdGamma_def, reSucc_smul, reSucc_add, reSucc_one, unit_castSucc, unit_last, unit_last]
-      change ⅟(2 : R) • (1 + (mkSucc (omegaSucc R n) 0 * mkSucc 0 1).reSucc) = _
+      rw [stdGamma_def, reSucc_smul, reSucc_add, reSucc_one, unit_castSucc, unit_last, unit_last,
+        stepHom_apply, omegaSucc_def]
       simp
     have him : (stdGamma R n).imSucc = ⅟(2 : R) • omegaSucc R n := by
-      rw [stdGamma_def, imSucc_smul, imSucc_add, imSucc_one, unit_castSucc, unit_last, unit_last]
-      change ⅟(2 : R) • (0 + (mkSucc (omegaSucc R n) 0 * mkSucc 0 1).imSucc) = _
+      rw [stdGamma_def, imSucc_smul, imSucc_add, imSucc_one, unit_castSucc, unit_last, unit_last,
+        stepHom_apply, omegaSucc_def]
       simp
     have hg1 :
         ((stdGamma R n).reSucc - omegaSucc R n * (stdGamma R n).imSucc,
@@ -301,8 +306,8 @@ def stdEquivProd (n : ℕ) :
     ext <;> simp [sub_eq_add_neg] <;> ring_nf
   map_add' x y := by
     ext <;> simp [reSucc_add, imSucc_add] <;> ring
-  commutes' r := by
-    ext <;> simp
+  map_smul' r x := by
+    ext <;> simp [smul_sub, smul_add]
 
 variable {R}
 
@@ -411,7 +416,7 @@ theorem gammaProd_succ (n : ℕ) :
 /-- Product formula `Γ_{n+1} = ∏_{k=0}^{n-1} embed _ (stdGamma R k)`. -/
 theorem gammaProd_eq_prod (n : ℕ) :
     gammaProd R n =
-      ∏ k : Fin n, embed (Nat.succ_le_succ (Nat.succ_le_of_lt k.isLt)) (stdGamma R k.1) := by
+      ∏ k : Fin n, embed (Nat.succ_le_succ (Nat.succ_le_of_lt k.isLt)) (stdGamma R k.val) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -749,7 +754,7 @@ noncomputable def canonAlgEquiv :
       right_inv f := funext fun i ↦ by fin_cases i; rfl
       map_mul' _ _ := rfl
       map_add' _ _ := rfl
-      commutes' _ := rfl }
+      map_smul' _ _ := rfl }
   | n + 1 =>
     let split : (Multicomplex R (n + 1) × Multicomplex R (n + 1)) ≃ₐ[R]
         (Fin (2 ^ (n + 1)) → Multicomplex R 1) :=
@@ -783,7 +788,7 @@ noncomputable def canonAlgEquiv :
           funext k
           obtain ⟨s, rfl⟩ := (finTwoPowEquiv n).surjective k
           rcases s with j | j <;> simp
-        commutes' r := by
+        map_smul' r p := by
           funext k
           obtain ⟨s, rfl⟩ := (finTwoPowEquiv n).surjective k
           rcases s with j | j <;> simp }
@@ -896,13 +901,22 @@ noncomputable def canonComplexEquiv (n : ℕ) :
       right_inv _ := funext fun _ ↦ equivComplex.apply_symm_apply _
       map_mul' _ _ := funext fun _ ↦ map_mul equivComplex _ _
       map_add' _ _ := funext fun _ ↦ map_add equivComplex _ _
-      commutes' r := funext fun _ ↦ equivComplex.commutes r }
-  AlgEquiv.ofRingEquiv
-    (f := (canonAlgEquiv ℝ n).toRingEquiv.trans piComplex.toRingEquiv)
+      map_smul' r _ := funext fun _ ↦ map_smul equivComplex r _ }
+  AlgEquiv.ofCommutes
+    (e := (canonAlgEquiv ℝ n).toRingEquiv.trans piComplex.toRingEquiv)
     fun z ↦ by
       change piComplex (canonAlgEquiv ℝ n (complexToMulticomplex n z)) = fun _ ↦ z
       have hz : complexToMulticomplex n z =
-          embed (Nat.succ_le_succ (Nat.zero_le n)) (equivComplex.symm z) := rfl
+          embed (Nat.succ_le_succ (Nat.zero_le n)) (equivComplex.symm z) := by
+        rw [complexToMulticomplex_re_add_im]
+        conv_rhs => rw [← Complex.re_add_im z]
+        have hcoe : ∀ r : ℝ,
+            embed (Nat.succ_le_succ (Nat.zero_le n)) (equivComplex.symm (r : ℂ)) =
+              algebraMap ℝ (Multicomplex ℝ (n + 1)) r := fun r ↦ by
+          change embed _ (equivComplex.symm (algebraMap ℝ ℂ r)) = _
+          rw [AlgEquiv.commutes, AlgHom.commutes]
+        simp only [map_add, map_mul, hcoe, equivComplex_symm_I, embed_unit, Algebra.smul_def]
+        rfl
       rw [hz, canonAlgEquiv_embed]
       ext k
       exact equivComplex.apply_symm_apply z

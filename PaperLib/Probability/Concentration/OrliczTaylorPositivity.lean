@@ -23,6 +23,11 @@ This module implements the shifted-polynomial verification layer for the Leskel�
   on `orliczExpWeight x - (1 / 3) * (x ^ 2 / Real.log 2) ^ 2` for `1 ≤ x ^ 2 / Real.log 2`.
 - `ProbabilityTheory.orliczDiscriminant_one_to_six`: quadratic discriminant inequality for
   `1 ≤ k ≤ 6` on `1 ≤ x ^ 2 / Real.log 2`.
+
+## References
+
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ private lemma v_mul_uSubOne_sq_eq (v : ℝ) (m : ℕ) :
     rw [hsub]
     symm
     rw [Finset.sum_range_succ']
-    simp only [uSubOneCoeffZ, le_zero_iff, one_ne_zero, false_and, ↓reduceIte, Int.cast_zero,
+    simp only [uSubOneCoeffZ, nonpos_iff_eq_zero, one_ne_zero, false_and, ↓reduceIte, Int.cast_zero,
       zero_mul, add_zero]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hjm : j + 1 ≤ m := Finset.mem_range.mp hj

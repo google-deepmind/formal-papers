@@ -41,6 +41,11 @@ $3$-Lie algebra `AlternatingMap.modelBracketA3` over any field.
   `AlternatingMap.isThreeLieAut_iff_structureConstants`
 - `AlternatingMap.modelBracketA3`, `AlternatingMap.isThreeLieBracket_modelBracketA3`,
   `AlternatingMap.modelBracketA3_ne_zero`, `AlternatingMap.exists_threeLieEquiv_modelBracketA3`
+
+## References
+
+* Jiang Yaxi, Kang Chuangchuang, Lü Jiafeng, *Classification of Transposed Poisson 3-Lie
+  algebras of dimension 3*, arXiv:2401.02593 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1062,8 +1067,8 @@ theorem isOneThirdDerivation_iff_structureConstants [Fintype ι] (b : Module.Bas
       rw [apply_basis_eq_sum_structureConstants b B i j k, map_sum]
       exact Finset.sum_congr rfl fun s _ ↦ map_smul φ _ _
     rw [h1, h2, h3, h4]
-    simp only [map_sub, map_add, map_smul, map_sum, Finsupp.coe_sub, Finsupp.coe_add,
-      Finsupp.coe_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, Finset.sum_apply',
+    simp only [map_sub, map_add, map_smul, map_sum, FunLike.coe_sub, FunLike.coe_add,
+      FunLike.coe_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, sum_apply,
       smul_eq_mul, structureConstants_def, Finset.mul_sum, ← Finset.sum_add_distrib,
       ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun s _ ↦ by ring
@@ -1134,8 +1139,8 @@ theorem isThreeLieHom_iff_structureConstants [Fintype ι] (b : Module.Basis ι R
       rw [apply_basis_eq_sum_structureConstants b B i j k, map_sum]
       exact Finset.sum_congr rfl fun s _ ↦ map_smul φ _ _
     rw [h1, h2]
-    simp only [map_sub, map_sum, map_smul, Finsupp.coe_sub, Pi.sub_apply, Finset.sum_apply',
-      Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, structureConstants_def]
+    simp only [map_sub, map_sum, map_smul, FunLike.coe_sub, Pi.sub_apply, sum_apply,
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, structureConstants_def]
   constructor
   · intro hφ i j k t
     have h := hbasis_eval i j k t

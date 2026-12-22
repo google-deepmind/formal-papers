@@ -206,13 +206,13 @@ private lemma glimm_block_hs_eq {r m : ℕ} (hr : 0 < r)
     (Q₀ : Matrix.unitaryGroup (Fin (r * m)) ℂ)
     (Y_blk : Fin r → Matrix (Fin (r * m)) (Fin (r * m)) ℂ)
     (hY_proj : ∀ a : Fin r, Y_blk a *
-      (Q₀.1 * Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0) * Q₀.1ᴴ) =
+      (Q₀.val * Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0) * Q₀.valᴴ) =
       Y_blk a) :
     let D₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
       Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0)
-    let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.1 * D₀ * Q₀.1ᴴ
+    let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.val * D₀ * Q₀.valᴴ
     let Y : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
-      ∑ a : Fin r, Y_blk a * Q₀.1 * (blockShift hr a)ᴴ
+      ∑ a : Fin r, Y_blk a * Q₀.val * (blockShift hr a)ᴴ
     (((Yᴴ * Y - 1)ᴴ * (Yᴴ * Y - 1)).trace).re =
       ∑ a : Fin r, ∑ b : Fin r,
         ((((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0)ᴴ *
@@ -229,14 +229,14 @@ private lemma glimm_block_hs_eq {r m : ℕ} (hr : 0 < r)
       hD₀_sa, Matrix.mul_assoc]
   have hP₀_sq : P₀ * P₀ = P₀ := by
     dsimp only [P₀]
-    calc Q₀.1 * D₀ * Q₀.1ᴴ * (Q₀.1 * D₀ * Q₀.1ᴴ)
-        = Q₀.1 * D₀ * (Q₀.1ᴴ * Q₀.1) * D₀ * Q₀.1ᴴ := by simp only [Matrix.mul_assoc]
-      _ = Q₀.1 * (D₀ * D₀) * Q₀.1ᴴ := by
-          rw [show Q₀.1ᴴ = star Q₀.1 from rfl, Unitary.coe_star_mul_self]
+    calc Q₀.val * D₀ * Q₀.valᴴ * (Q₀.val * D₀ * Q₀.valᴴ)
+        = Q₀.val * D₀ * (Q₀.valᴴ * Q₀.val) * D₀ * Q₀.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = Q₀.val * (D₀ * D₀) * Q₀.valᴴ := by
+          rw [show Q₀.valᴴ = star Q₀.val from rfl, Unitary.coe_star_mul_self]
           simp only [Matrix.mul_one, Matrix.mul_assoc]
-      _ = Q₀.1 * D₀ * Q₀.1ᴴ := by rw [hD₀_sq]
+      _ = Q₀.val * D₀ * Q₀.valᴴ := by rw [hD₀_sq]
   let C : Fin r → Fin r → Matrix (Fin (r * m)) (Fin (r * m)) ℂ := fun a b ↦
-    Q₀.1ᴴ * ((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0) * Q₀.1
+    Q₀.valᴴ * ((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0) * Q₀.val
   have hC_sup : ∀ a b, D₀ * C a b * D₀ = C a b := fun a b ↦ by
     have hL : P₀ * ((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0) * P₀ =
         (Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0 := by
@@ -248,22 +248,22 @@ private lemma glimm_block_hs_eq {r m : ℕ} (hr : 0 < r)
       · rw [hP₀_sq, hP₀_sq]
       · simp
     calc D₀ * C a b * D₀
-        = Q₀.1ᴴ * (P₀ * ((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0) * P₀) * Q₀.1 := by
+        = Q₀.valᴴ * (P₀ * ((Y_blk a)ᴴ * Y_blk b - if a = b then P₀ else 0) * P₀) * Q₀.val := by
           dsimp only [C, P₀]
-          have h1 : Q₀.1ᴴ * Q₀.1 = 1 := Unitary.coe_star_mul_self Q₀
-          calc D₀ * (Q₀.1ᴴ * ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.1 * D₀ * Q₀.1ᴴ else 0) *
-                Q₀.1) * D₀
-              = (Q₀.1ᴴ * Q₀.1) * D₀ * Q₀.1ᴴ *
-                  ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.1 * D₀ * Q₀.1ᴴ else 0) *
-                  Q₀.1 * D₀ * (Q₀.1ᴴ * Q₀.1) := by
+          have h1 : Q₀.valᴴ * Q₀.val = 1 := Unitary.coe_star_mul_self Q₀
+          calc D₀ * (Q₀.valᴴ * ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.val * D₀ * Q₀.valᴴ else 0) *
+                Q₀.val) * D₀
+              = (Q₀.valᴴ * Q₀.val) * D₀ * Q₀.valᴴ *
+                  ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.val * D₀ * Q₀.valᴴ else 0) *
+                  Q₀.val * D₀ * (Q₀.valᴴ * Q₀.val) := by
                 rw [h1, Matrix.one_mul, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-            _ = Q₀.1ᴴ * (Q₀.1 * D₀ * Q₀.1ᴴ *
-                  ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.1 * D₀ * Q₀.1ᴴ else 0) *
-                  (Q₀.1 * D₀ * Q₀.1ᴴ)) * Q₀.1 := by simp only [Matrix.mul_assoc]
+            _ = Q₀.valᴴ * (Q₀.val * D₀ * Q₀.valᴴ *
+                  ((Y_blk a)ᴴ * Y_blk b - if a = b then Q₀.val * D₀ * Q₀.valᴴ else 0) *
+                  (Q₀.val * D₀ * Q₀.valᴴ)) * Q₀.val := by simp only [Matrix.mul_assoc]
       _ = C a b := by rw [hL]
   have hY_diff : Yᴴ * Y - 1 = ∑ a : Fin r, ∑ b : Fin r,
       blockShift hr a * C a b * (blockShift hr b)ᴴ := by
-    have hYstar : Yᴴ = ∑ a : Fin r, blockShift hr a * Q₀.1ᴴ * (Y_blk a)ᴴ := by
+    have hYstar : Yᴴ = ∑ a : Fin r, blockShift hr a * Q₀.valᴴ * (Y_blk a)ᴴ := by
       dsimp only [Y]
       rw [Matrix.conjTranspose_sum]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -271,15 +271,16 @@ private lemma glimm_block_hs_eq {r m : ℕ} (hr : 0 < r)
         Matrix.mul_assoc]
     have h1_sum : (1 : Matrix (Fin (r * m)) (Fin (r * m)) ℂ) =
         ∑ a : Fin r, ∑ b : Fin r,
-          blockShift hr a * (Q₀.1ᴴ * (if a = b then P₀ else 0) * Q₀.1) * (blockShift hr b)ᴴ := by
+          blockShift hr a * (Q₀.valᴴ * (if a =
+              b then P₀ else 0) * Q₀.val) * (blockShift hr b)ᴴ := by
       rw [← sum_blockShift_mul_conjTranspose hr]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [Finset.sum_eq_single a]
       · simp only [↓reduceIte, P₀]
-        have h1 : Q₀.1ᴴ * Q₀.1 = 1 := Unitary.coe_star_mul_self Q₀
-        have hQ : Q₀.1ᴴ * (Q₀.1 * D₀ * Q₀.1ᴴ) * Q₀.1 = D₀ := by
-          calc Q₀.1ᴴ * (Q₀.1 * D₀ * Q₀.1ᴴ) * Q₀.1
-              = (Q₀.1ᴴ * Q₀.1) * D₀ * (Q₀.1ᴴ * Q₀.1) := by simp only [Matrix.mul_assoc]
+        have h1 : Q₀.valᴴ * Q₀.val = 1 := Unitary.coe_star_mul_self Q₀
+        have hQ : Q₀.valᴴ * (Q₀.val * D₀ * Q₀.valᴴ) * Q₀.val = D₀ := by
+          calc Q₀.valᴴ * (Q₀.val * D₀ * Q₀.valᴴ) * Q₀.val
+              = (Q₀.valᴴ * Q₀.val) * D₀ * (Q₀.valᴴ * Q₀.val) := by simp only [Matrix.mul_assoc]
             _ = D₀ := by rw [h1, Matrix.one_mul, Matrix.mul_one]
         rw [hQ]
         have hSD : blockShift hr a * D₀ = blockShift hr a := by
@@ -300,9 +301,9 @@ private lemma glimm_block_hs_eq {r m : ℕ} (hr : 0 < r)
       · intro ha; exact absurd (Finset.mem_univ a) ha
     calc Yᴴ * Y - 1
         = (∑ a : Fin r, ∑ b : Fin r,
-            blockShift hr a * (Q₀.1ᴴ * ((Y_blk a)ᴴ * Y_blk b) * Q₀.1) * (blockShift hr b)ᴴ) -
+            blockShift hr a * (Q₀.valᴴ * ((Y_blk a)ᴴ * Y_blk b) * Q₀.val) * (blockShift hr b)ᴴ) -
           ∑ a : Fin r, ∑ b : Fin r,
-            blockShift hr a * (Q₀.1ᴴ * (if a = b then P₀ else 0) * Q₀.1) *
+            blockShift hr a * (Q₀.valᴴ * (if a = b then P₀ else 0) * Q₀.val) *
               (blockShift hr b)ᴴ := by
           conv_rhs => rw [← h1_sum]
           congr 1
@@ -407,7 +408,7 @@ private lemma glimm_step_proj_abstract {τ : A →ₚ[ℂ] ℂ}
     let D₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
       Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0)
     ∃ Q₀ : Matrix.unitaryGroup (Fin (r * m)) ℂ,
-      let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.1 * D₀ * Q₀.1ᴴ
+      let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.val * D₀ * Q₀.valᴴ
       P₀ * P₀ = P₀ ∧ P₀ᴴ = P₀ ∧
       ‖τ.toGNS (matrixUnitsMap E P₀ - f ⟨0, hr⟩ ⟨0, hr⟩)‖ < 10 * c := by
   intro D₀
@@ -489,7 +490,7 @@ private lemma glimm_step_proj_abstract {τ : A →ₚ[ℂ] ℂ}
     linarith
   obtain ⟨Q₀, P_hi, hP₀_sq, hP₀_sa, hPhi_sq, hPhi_sa, hPhi_H₀, hP₀_Phi⟩ :=
     exists_hermitian_rank_proj_approx H₀ hH₀_herm (blockDiagSet hr)
-  let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.1 * D₀ * Q₀.1ᴴ
+  let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.val * D₀ * Q₀.valᴴ
   have hPhi_H₀_gns : ‖τ.toGNS (φ (P_hi - H₀))‖ < 6 * δ := by
     have hsq : ‖τ.toGNS (φ (P_hi - H₀))‖ ^ 2 ≤ 4 * ‖τ.toGNS (φ (H₀ * H₀ - H₀))‖ ^ 2 := by
       rw [hφ_norm_sq, hφ_norm_sq]
@@ -554,7 +555,7 @@ private lemma glimm_step_unitary_abstract {τ : A →ₚ[ℂ] ℂ}
       ‖τ.toGNS (f a ⟨0, hr⟩ - matrixUnitsMap E B)‖ < c ^ 2) :
     ∃ V : Matrix.unitaryGroup (Fin (r * m)) ℂ,
       ∀ a : Fin r,
-        ‖τ.toGNS (matrixUnitsMap E (V.1 * (blockShift hr a * (blockShift hr ⟨0, hr⟩)ᴴ) * V.1ᴴ) -
+        ‖τ.toGNS (matrixUnitsMap E (V.val * (blockShift hr a * (blockShift hr ⟨0, hr⟩)ᴴ) * V.valᴴ) -
           f a ⟨0, hr⟩)‖ ≤ 75 * (r : ℝ) * c := by
   have hN_pos : 0 < r * m := Nat.mul_pos hr hm
   have hr_ge1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
@@ -596,11 +597,11 @@ private lemma glimm_step_unitary_abstract {τ : A →ₚ[ℂ] ℂ}
     hr hm hf_star hf_mul hf_sum hE_star hE_mul hE_sum hcond_norm hc_pos hc_le1 happrox
   let D₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
     Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0)
-  let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.1 * D₀ * Q₀.1ᴴ
+  let P₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ := Q₀.val * D₀ * Q₀.valᴴ
   have hP₀_sq' : P₀ * P₀ = P₀ := hP₀_sq
   have hP₀_sa' : P₀ᴴ = P₀ := hP₀_sa
-  have hQ₀_sm : Q₀.1ᴴ * Q₀.1 = 1 := Unitary.coe_star_mul_self Q₀
-  have hQ₀_ms : Q₀.1 * Q₀.1ᴴ = 1 := Unitary.coe_mul_star_self Q₀
+  have hQ₀_sm : Q₀.valᴴ * Q₀.val = 1 := Unitary.coe_star_mul_self Q₀
+  have hQ₀_ms : Q₀.val * Q₀.valᴴ = 1 := Unitary.coe_mul_star_self Q₀
   let Y_blk : Fin r → Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
     fun a ↦ if a = a₀ then P₀ else X a * P₀
   have hY_proj : ∀ a : Fin r, Y_blk a * P₀ = Y_blk a := fun a ↦ by
@@ -663,7 +664,7 @@ private lemma glimm_step_unitary_abstract {τ : A →ₚ[ℂ] ℂ}
       · simp only [map_zero, norm_zero]; positivity
     linarith
   let Y : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
-    ∑ a : Fin r, Y_blk a * Q₀.1 * (blockShift hr a)ᴴ
+    ∑ a : Fin r, Y_blk a * Q₀.val * (blockShift hr a)ᴴ
   have hY_gram_total : ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ ≤ 32 * (r : ℝ) * c := by
     have hsq : ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ ^ 2 ≤ (32 * (r : ℝ) * c) ^ 2 := by
       rw [hφ_norm_sq, glimm_block_hs_eq hr Q₀ Y_blk hY_proj, Finset.mul_sum]
@@ -683,69 +684,69 @@ private lemma glimm_step_unitary_abstract {τ : A →ₚ[ℂ] ℂ}
     have hnn_rhs : 0 ≤ 32 * (r : ℝ) * c := by positivity
     nlinarith [norm_nonneg (τ.toGNS (φ (Yᴴ * Y - 1)))]
   obtain ⟨V, hV⟩ := exists_matrix_unitary_polar_approx Y
-  have hV_sm : V.1ᴴ * V.1 = 1 := Unitary.coe_star_mul_self V
-  have hYV : ‖τ.toGNS (φ (Y - V.1))‖ ≤ 32 * (r : ℝ) * c := by
-    have hsq : ‖τ.toGNS (φ (Y - V.1))‖ ^ 2 ≤ ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ ^ 2 := by
+  have hV_sm : V.valᴴ * V.val = 1 := Unitary.coe_star_mul_self V
+  have hYV : ‖τ.toGNS (φ (Y - V.val))‖ ≤ 32 * (r : ℝ) * c := by
+    have hsq : ‖τ.toGNS (φ (Y - V.val))‖ ^ 2 ≤ ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ ^ 2 := by
       rw [hφ_norm_sq, hφ_norm_sq]
       exact mul_le_mul_of_nonneg_left hV (inv_nonneg.mpr (Nat.cast_nonneg _))
-    have hle : ‖τ.toGNS (φ (Y - V.1))‖ ≤ ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ := by
-      nlinarith [norm_nonneg (τ.toGNS (φ (Y - V.1))), norm_nonneg (τ.toGNS (φ (Yᴴ * Y - 1)))]
+    have hle : ‖τ.toGNS (φ (Y - V.val))‖ ≤ ‖τ.toGNS (φ (Yᴴ * Y - 1))‖ := by
+      nlinarith [norm_nonneg (τ.toGNS (φ (Y - V.val))), norm_nonneg (τ.toGNS (φ (Yᴴ * Y - 1)))]
     exact hle.trans hY_gram_total
   have hS_norm : ∀ a : Fin r, ‖φ (blockShift hr a)‖ ≤ 1 := fun a ↦ by
     apply hφ_pi
     rw [blockShift_conjTranspose_mul]; simp only [↓reduceIte, Matrix.diagonal_mul_diagonal]
     congr 1; ext k; split_ifs <;> simp
-  have hV_norm : ‖φ V.1‖ ≤ 1 := hφ_pi V.1 (by rw [hV_sm, Matrix.mul_one])
-  have hQ₀_norm : ‖φ Q₀.1‖ ≤ 1 := hφ_pi Q₀.1 (by rw [hQ₀_sm, Matrix.mul_one])
-  have hYS : ∀ a : Fin r, Y * blockShift hr a = Y_blk a * Q₀.1 := fun a ↦ by
+  have hV_norm : ‖φ V.val‖ ≤ 1 := hφ_pi V.val (by rw [hV_sm, Matrix.mul_one])
+  have hQ₀_norm : ‖φ Q₀.val‖ ≤ 1 := hφ_pi Q₀.val (by rw [hQ₀_sm, Matrix.mul_one])
+  have hYS : ∀ a : Fin r, Y * blockShift hr a = Y_blk a * Q₀.val := fun a ↦ by
     dsimp only [Y]
     rw [Finset.sum_mul, Finset.sum_eq_single a]
     · rw [Matrix.mul_assoc, blockShift_conjTranspose_mul]
       simp only [↓reduceIte]
-      calc Y_blk a * Q₀.1 * D₀
-            = (Y_blk a * Q₀.1 * D₀) * (Q₀.1ᴴ * Q₀.1) := by rw [hQ₀_sm, Matrix.mul_one]
-        _ = (Y_blk a * P₀) * Q₀.1 := by dsimp only [P₀]; simp only [Matrix.mul_assoc]
-        _ = Y_blk a * Q₀.1 := by rw [hY_proj a]
+      calc Y_blk a * Q₀.val * D₀
+            = (Y_blk a * Q₀.val * D₀) * (Q₀.valᴴ * Q₀.val) := by rw [hQ₀_sm, Matrix.mul_one]
+        _ = (Y_blk a * P₀) * Q₀.val := by dsimp only [P₀]; simp only [Matrix.mul_assoc]
+        _ = Y_blk a * Q₀.val := by rw [hY_proj a]
     · intro b _ hba
       rw [Matrix.mul_assoc, blockShift_conjTranspose_mul]; simp [hba]
     · intro ha; exact absurd (Finset.mem_univ a) ha
   refine ⟨V, fun a ↦ ?_⟩
   let g_a : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
-    V.1 * (blockShift hr a * (blockShift hr a₀)ᴴ) * V.1ᴴ
+    V.val * (blockShift hr a * (blockShift hr a₀)ᴴ) * V.valᴴ
   have hdiff : g_a - Y_blk a =
-      (V.1 - Y) * blockShift hr a * (V.1 * blockShift hr a₀)ᴴ +
-        (Y * blockShift hr a) * ((V.1 - Y) * blockShift hr a₀)ᴴ := by
+      (V.val - Y) * blockShift hr a * (V.val * blockShift hr a₀)ᴴ +
+        (Y * blockShift hr a) * ((V.val - Y) * blockShift hr a₀)ᴴ := by
     have hYY : (Y * blockShift hr a) * (Y * blockShift hr a₀)ᴴ = Y_blk a := by
       rw [hYS a, hYS a₀, Matrix.conjTranspose_mul]
       have hYa0 : Y_blk a₀ = P₀ := by simp [Y_blk]
-      calc Y_blk a * Q₀.1 * (Q₀.1ᴴ * (Y_blk a₀)ᴴ)
-          = Y_blk a * (Q₀.1 * Q₀.1ᴴ) * P₀ := by rw [hYa0, hP₀_sa']; simp only [Matrix.mul_assoc]
+      calc Y_blk a * Q₀.val * (Q₀.valᴴ * (Y_blk a₀)ᴴ)
+          = Y_blk a * (Q₀.val * Q₀.valᴴ) * P₀ := by rw [hYa0, hP₀_sa']; simp only [Matrix.mul_assoc]
         _ = Y_blk a * P₀ := by rw [hQ₀_ms, Matrix.mul_one]
         _ = Y_blk a := hY_proj a
-    have hg_eq : g_a = (V.1 * blockShift hr a) * (V.1 * blockShift hr a₀)ᴴ := by
+    have hg_eq : g_a = (V.val * blockShift hr a) * (V.val * blockShift hr a₀)ᴴ := by
       dsimp only [g_a]; rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
     rw [hg_eq, ← hYY, Matrix.sub_mul, Matrix.sub_mul, Matrix.sub_mul, Matrix.conjTranspose_sub,
       Matrix.mul_sub]
     abel
   have hvg : ‖τ.toGNS (φ g_a - φ (Y_blk a))‖ ≤ 64 * (r : ℝ) * c := by
     have h1 : φ g_a - φ (Y_blk a) =
-        φ (V.1 - Y) * (φ (blockShift hr a) * star (φ V.1 * φ (blockShift hr a₀))) +
-          (φ (Y_blk a) * φ Q₀.1) * star (φ (V.1 - Y) * φ (blockShift hr a₀)) := by
+        φ (V.val - Y) * (φ (blockShift hr a) * star (φ V.val * φ (blockShift hr a₀))) +
+          (φ (Y_blk a) * φ Q₀.val) * star (φ (V.val - Y) * φ (blockShift hr a₀)) := by
       rw [← hφ_sub, hdiff, hYS a, hφ_add, hφ_mul, hφ_mul, hφ_mul, hφ_mul, hφ_star, hφ_star,
-        hφ_mul, hφ_mul, mul_assoc (φ (V.1 - Y))]
+        hφ_mul, hφ_mul, mul_assoc (φ (V.val - Y))]
     rw [h1, map_add]
-    have hVY_norm : ‖τ.toGNS (φ (V.1 - Y))‖ ≤ 32 * (r : ℝ) * c := by
-      rw [show V.1 - Y = -(Y - V.1) by abel, show φ (-(Y - V.1)) = -φ (Y - V.1) by
-        rw [show -(Y - V.1) = (-1 : ℂ) • (Y - V.1) by simp, hφ_smul, neg_one_smul],
+    have hVY_norm : ‖τ.toGNS (φ (V.val - Y))‖ ≤ 32 * (r : ℝ) * c := by
+      rw [show V.val - Y = -(Y - V.val) by abel, show φ (-(Y - V.val)) = -φ (Y - V.val) by
+        rw [show -(Y - V.val) = (-1 : ℂ) • (Y - V.val) by simp, hφ_smul, neg_one_smul],
         map_neg, norm_neg]
       exact hYV
-    have ht1 : ‖τ.toGNS (φ (V.1 - Y) *
-        (φ (blockShift hr a) * star (φ V.1 * φ (blockShift hr a₀))))‖ ≤ 32 * (r : ℝ) * c := by
-      have hbn : ‖φ (blockShift hr a) * star (φ V.1 * φ (blockShift hr a₀))‖ ≤ 1 := by
-        calc ‖φ (blockShift hr a) * star (φ V.1 * φ (blockShift hr a₀))‖
-            ≤ ‖φ (blockShift hr a)‖ * ‖φ V.1 * φ (blockShift hr a₀)‖ := by
-              rw [← norm_star (φ V.1 * φ (blockShift hr a₀))]; exact norm_mul_le _ _
-          _ ≤ 1 * (‖φ V.1‖ * ‖φ (blockShift hr a₀)‖) :=
+    have ht1 : ‖τ.toGNS (φ (V.val - Y) *
+        (φ (blockShift hr a) * star (φ V.val * φ (blockShift hr a₀))))‖ ≤ 32 * (r : ℝ) * c := by
+      have hbn : ‖φ (blockShift hr a) * star (φ V.val * φ (blockShift hr a₀))‖ ≤ 1 := by
+        calc ‖φ (blockShift hr a) * star (φ V.val * φ (blockShift hr a₀))‖
+            ≤ ‖φ (blockShift hr a)‖ * ‖φ V.val * φ (blockShift hr a₀)‖ := by
+              rw [← norm_star (φ V.val * φ (blockShift hr a₀))]; exact norm_mul_le _ _
+          _ ≤ 1 * (‖φ V.val‖ * ‖φ (blockShift hr a₀)‖) :=
               mul_le_mul (hS_norm a) (norm_mul_le _ _) (norm_nonneg _) zero_le_one
           _ ≤ 1 * (1 * 1) :=
               mul_le_mul_of_nonneg_left
@@ -753,13 +754,13 @@ private lemma glimm_step_unitary_abstract {τ : A →ₚ[ℂ] ℂ}
           _ = 1 := by ring
       exact (hmr _ _).trans ((mul_le_mul_of_nonneg_left hbn (norm_nonneg _)).trans
         (by linarith))
-    have ht2 : ‖τ.toGNS ((φ (Y_blk a) * φ Q₀.1) *
-        star (φ (V.1 - Y) * φ (blockShift hr a₀)))‖ ≤ 32 * (r : ℝ) * c := by
-      have han : ‖φ (Y_blk a) * φ Q₀.1‖ ≤ 1 := by
-        calc ‖φ (Y_blk a) * φ Q₀.1‖ ≤ ‖φ (Y_blk a)‖ * ‖φ Q₀.1‖ := norm_mul_le _ _
+    have ht2 : ‖τ.toGNS ((φ (Y_blk a) * φ Q₀.val) *
+        star (φ (V.val - Y) * φ (blockShift hr a₀)))‖ ≤ 32 * (r : ℝ) * c := by
+      have han : ‖φ (Y_blk a) * φ Q₀.val‖ ≤ 1 := by
+        calc ‖φ (Y_blk a) * φ Q₀.val‖ ≤ ‖φ (Y_blk a)‖ * ‖φ Q₀.val‖ := norm_mul_le _ _
           _ ≤ 1 * 1 := mul_le_mul (hY_norm a) hQ₀_norm (norm_nonneg _) zero_le_one
           _ = 1 := one_mul 1
-      have hst : ‖τ.toGNS (star (φ (V.1 - Y) * φ (blockShift hr a₀)))‖ ≤ 32 * (r : ℝ) * c := by
+      have hst : ‖τ.toGNS (star (φ (V.val - Y) * φ (blockShift hr a₀)))‖ ≤ 32 * (r : ℝ) * c := by
         rw [hstar]
         exact (hmr _ _).trans ((mul_le_mul_of_nonneg_left (hS_norm a₀) (norm_nonneg _)).trans
           (by linarith))
@@ -834,12 +835,12 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
     rw [hf_mul b b b b]; simp only [↓reduceIte]
   obtain ⟨V, hv_approx⟩ := glimm_step_unitary_abstract hτ_comm hτ1 hml hmr hstar hτ_le
     hr hm hf_star hf_mul hf_sum hE_star hE_mul hE_sum hcond_norm hc_pos hc_le1 happrox
-  have hV_sm : V.1ᴴ * V.1 = 1 := Unitary.coe_star_mul_self V
-  have hV_ms : V.1 * V.1ᴴ = 1 := Unitary.coe_mul_star_self V
+  have hV_sm : V.valᴴ * V.val = 1 := Unitary.coe_star_mul_self V
+  have hV_ms : V.val * V.valᴴ = 1 := Unitary.coe_mul_star_self V
   let D₀ : Matrix (Fin (r * m)) (Fin (r * m)) ℂ :=
     Matrix.diagonal (fun k ↦ if k ∈ blockDiagSet hr then (1 : ℂ) else 0)
   let g : Fin r → Fin r → Matrix (Fin (r * m)) (Fin (r * m)) ℂ := fun a b ↦
-    V.1 * (blockShift hr a * (blockShift hr b)ᴴ) * V.1ᴴ
+    V.val * (blockShift hr a * (blockShift hr b)ᴴ) * V.valᴴ
   let v : Fin r → A := fun a ↦ φ (g a a₀)
   have hg_star : ∀ a b, (g a b)ᴴ = g b a := fun a b ↦ by
     dsimp only [g]
@@ -848,13 +849,13 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
     simp only [Matrix.mul_assoc]
   have hg_mul : ∀ a b c' d, g a b * g c' d = if b = c' then g a d else 0 := fun a b c' d ↦ by
     dsimp only [g]
-    calc V.1 * (blockShift hr a * (blockShift hr b)ᴴ) * V.1ᴴ *
-          (V.1 * (blockShift hr c' * (blockShift hr d)ᴴ) * V.1ᴴ)
-        = V.1 * blockShift hr a * ((blockShift hr b)ᴴ * (V.1ᴴ * V.1) * blockShift hr c') *
-            (blockShift hr d)ᴴ * V.1ᴴ := by simp only [Matrix.mul_assoc]
-      _ = V.1 * blockShift hr a * ((blockShift hr b)ᴴ * blockShift hr c') *
-            (blockShift hr d)ᴴ * V.1ᴴ := by rw [hV_sm, Matrix.mul_one]
-      _ = if b = c' then V.1 * (blockShift hr a * (blockShift hr d)ᴴ) * V.1ᴴ else 0 := by
+    calc V.val * (blockShift hr a * (blockShift hr b)ᴴ) * V.valᴴ *
+          (V.val * (blockShift hr c' * (blockShift hr d)ᴴ) * V.valᴴ)
+        = V.val * blockShift hr a * ((blockShift hr b)ᴴ * (V.valᴴ * V.val) * blockShift hr c') *
+            (blockShift hr d)ᴴ * V.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = V.val * blockShift hr a * ((blockShift hr b)ᴴ * blockShift hr c') *
+            (blockShift hr d)ᴴ * V.valᴴ := by rw [hV_sm, Matrix.mul_one]
+      _ = if b = c' then V.val * (blockShift hr a * (blockShift hr d)ᴴ) * V.valᴴ else 0 := by
           rw [blockShift_conjTranspose_mul]
           split_ifs with hbc
           · have hSD : blockShift hr a * D₀ = blockShift hr a := by
@@ -870,8 +871,8 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
                 rw [Equiv.symm_apply_apply]; exact Prod.ext h1.2.1.symm rfl
               · simp
               · simp
-            change V.1 * blockShift hr a * D₀ * (blockShift hr d)ᴴ * V.1ᴴ = _
-            rw [Matrix.mul_assoc V.1, hSD]; simp only [Matrix.mul_assoc]
+            change V.val * blockShift hr a * D₀ * (blockShift hr d)ᴴ * V.valᴴ = _
+            rw [Matrix.mul_assoc V.val, hSD]; simp only [Matrix.mul_assoc]
           · simp
   have hg_sum : ∑ a : Fin r, g a a = 1 := by
     dsimp only [g]
@@ -1044,9 +1045,9 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
       _ < 250 * (r : ℝ) ^ 2 * c := by nlinarith [sq_pos_of_pos hr_posR]
       _ ≤ ε := hc_le_eps
   let E' : Fin (r * m) → Fin (r * m) → A := fun p q ↦
-    star w * φ (V.1 * Matrix.single p q 1 * V.1ᴴ) * w
+    star w * φ (V.val * Matrix.single p q 1 * V.valᴴ) * w
   have hE'_map : ∀ B : Matrix (Fin (r * m)) (Fin (r * m)) ℂ,
-      matrixUnitsMap E' B = star w * φ (V.1 * B * V.1ᴴ) * w := fun B ↦ by
+      matrixUnitsMap E' B = star w * φ (V.val * B * V.valᴴ) * w := fun B ↦ by
     have hB : B = ∑ p : Fin (r * m), ∑ q : Fin (r * m), B p q • Matrix.single p q 1 := by
       ext i j
       rw [Matrix.sum_apply, Finset.sum_eq_single i]
@@ -1058,9 +1059,9 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
         rw [Matrix.sum_apply]
         refine Finset.sum_eq_zero fun q _ ↦ by simp [hpi]
       · intro hi; exact absurd (Finset.mem_univ i) hi
-    have hVBV : V.1 * B * V.1ᴴ =
+    have hVBV : V.val * B * V.valᴴ =
         ∑ p : Fin (r * m), ∑ q : Fin (r * m),
-          B p q • (V.1 * Matrix.single p q 1 * V.1ᴴ) := by
+          B p q • (V.val * Matrix.single p q 1 * V.valᴴ) := by
       conv_lhs => rw [hB]
       rw [Finset.mul_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -1074,9 +1075,9 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
       induction s using Finset.induction_on with
       | empty => simp [hφ_zero]
       | @insert k s hk ih => rw [Finset.sum_insert hk, Finset.sum_insert hk, hφ_add, ih]
-    have hφVBV : φ (V.1 * B * V.1ᴴ) =
+    have hφVBV : φ (V.val * B * V.valᴴ) =
         ∑ p : Fin (r * m), ∑ q : Fin (r * m),
-          B p q • φ (V.1 * Matrix.single p q 1 * V.1ᴴ) := by
+          B p q • φ (V.val * Matrix.single p q 1 * V.valᴴ) := by
       rw [hVBV, hlin]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [hlin]
@@ -1098,21 +1099,23 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
     rw [hsing, mul_assoc]
   · intro p q s' t
     dsimp only [E']
-    calc star w * φ (V.1 * Matrix.single p q 1 * V.1ᴴ) * w *
-          (star w * φ (V.1 * Matrix.single s' t 1 * V.1ᴴ) * w)
-        = star w * φ (V.1 * Matrix.single p q 1 * V.1ᴴ) * (w * star w) *
-            φ (V.1 * Matrix.single s' t 1 * V.1ᴴ) * w := by simp only [mul_assoc]
-      _ = star w * (φ (V.1 * Matrix.single p q 1 * V.1ᴴ) *
-            φ (V.1 * Matrix.single s' t 1 * V.1ᴴ)) * w := by
+    calc star w * φ (V.val * Matrix.single p q 1 * V.valᴴ) * w *
+          (star w * φ (V.val * Matrix.single s' t 1 * V.valᴴ) * w)
+        = star w * φ (V.val * Matrix.single p q 1 * V.valᴴ) * (w * star w) *
+            φ (V.val * Matrix.single s' t 1 * V.valᴴ) * w := by simp only [mul_assoc]
+      _ = star w * (φ (V.val * Matrix.single p q 1 * V.valᴴ) *
+            φ (V.val * Matrix.single s' t 1 * V.valᴴ)) * w := by
           rw [hw_w_star, hmul_1]; simp only [mul_assoc]
-      _ = if q = s' then star w * φ (V.1 * Matrix.single p t 1 * V.1ᴴ) * w else 0 := by
+      _ = if q = s' then star w * φ (V.val * Matrix.single p t 1 * V.valᴴ) * w else 0 := by
           rw [← hφ_mul]
-          have hmul : V.1 * Matrix.single p q 1 * V.1ᴴ * (V.1 * Matrix.single s' t 1 * V.1ᴴ) =
-              V.1 * (Matrix.single p q 1 * Matrix.single s' t 1) * V.1ᴴ := by
-            calc V.1 * Matrix.single p q 1 * V.1ᴴ * (V.1 * Matrix.single s' t 1 * V.1ᴴ)
-                = V.1 * Matrix.single p q 1 * (V.1ᴴ * V.1) * Matrix.single s' t 1 * V.1ᴴ := by
+          have hmul : V.val * Matrix.single p q 1 * V.valᴴ *
+              (V.val * Matrix.single s' t 1 * V.valᴴ) =
+              V.val * (Matrix.single p q 1 * Matrix.single s' t 1) * V.valᴴ := by
+            calc V.val * Matrix.single p q 1 * V.valᴴ * (V.val * Matrix.single s' t 1 * V.valᴴ)
+                = V.val * Matrix.single p q 1 *
+                    (V.valᴴ * V.val) * Matrix.single s' t 1 * V.valᴴ := by
                   simp only [Matrix.mul_assoc]
-              _ = V.1 * (Matrix.single p q 1 * Matrix.single s' t 1) * V.1ᴴ := by
+              _ = V.val * (Matrix.single p q 1 * Matrix.single s' t 1) * V.valᴴ := by
                   rw [hV_sm]; simp only [Matrix.mul_one, Matrix.mul_assoc]
           rw [hmul]
           by_cases hqs : q = s'
@@ -1143,17 +1146,17 @@ private lemma glimm_perturbation_abstract {τ : A →ₚ[ℂ] ℂ}
       refine Finset.sum_congr rfl fun t _ ↦ ?_
       rw [matrixUnitsMap_single, one_smul]
     rw [hsum_map, hE'_map,
-      show V.1 * (blockShift hr a * (blockShift hr b)ᴴ) * V.1ᴴ = g a b from rfl,
+      show V.val * (blockShift hr a * (blockShift hr b)ᴴ) * V.valᴴ = g a b from rfl,
       ← hw_conj_f a b]
     calc star w * (w * f a b * star w) * w
         = (star w * w) * f a b * (star w * w) := by simp only [mul_assoc]
       _ = f a b := by rw [hw_star_w, h1_mul, hmul_1]
   · intro B
-    refine ⟨V.1ᴴ * B * V.1, ?_⟩
+    refine ⟨V.valᴴ * B * V.val, ?_⟩
     rw [hE'_map]
-    have h1 : V.1 * (V.1ᴴ * B * V.1) * V.1ᴴ = B := by
-      calc V.1 * (V.1ᴴ * B * V.1) * V.1ᴴ
-          = (V.1 * V.1ᴴ) * B * (V.1 * V.1ᴴ) := by simp only [Matrix.mul_assoc]
+    have h1 : V.val * (V.valᴴ * B * V.val) * V.valᴴ = B := by
+      calc V.val * (V.valᴴ * B * V.val) * V.valᴴ
+          = (V.val * V.valᴴ) * B * (V.val * V.valᴴ) := by simp only [Matrix.mul_assoc]
         _ = B := by rw [hV_ms, Matrix.one_mul, Matrix.mul_one]
     rw [h1]
 
@@ -1176,8 +1179,8 @@ theorem exists_polar_partialIsometry_between {D : M → ℝ≥0∞}
   let X : M := P * Q
   have hXQ : X * Q = X := by dsimp only [X]; rw [mul_assoc, hQ.isIdempotentElem.eq]
   have hPX : P * X = X := by dsimp only [X]; rw [← mul_assoc, hP.isIdempotentElem.eq]
-  let T : H →L[ℂ] H := X.1
-  let W : M := ⟨T.polarFactor, M.polarFactor_mem X.2⟩
+  let T : H →L[ℂ] H := X.val
+  let W : M := ⟨T.polarFactor, M.polarFactor_mem X.property⟩
   let A : M := CFC.sqrt (star X * X)
   have hA_nn : 0 ≤ A := CFC.sqrt_nonneg (star X * X)
   have hA_sa : IsSelfAdjoint A := hA_nn.isSelfAdjoint
@@ -1190,13 +1193,13 @@ theorem exists_polar_partialIsometry_between {D : M → ℝ≥0∞}
   have hWA : W * A = X := by
     apply Subtype.ext; change T.polarFactor ∘L (A : H →L[ℂ] H) = T
     rw [hA_eq]; exact T.polarFactor_comp_modulus
-  have hker_sub : ∀ ξ : H, (1 - Q.1) ξ ∈ T.ker := fun ξ ↦ by
+  have hker_sub : ∀ ξ : H, (1 - Q.val) ξ ∈ T.ker := fun ξ ↦ by
     rw [LinearMap.mem_ker]
     have h0 : X * (1 - Q) = 0 := by rw [mul_sub, mul_one, hXQ, sub_self]
     exact DFunLike.congr_fun (congrArg Subtype.val h0) ξ
   have hWQ : W * Q = W := by
     have h0 : W * (1 - Q) = 0 := by
-      apply Subtype.ext; ext ξ; change T.polarFactor ((1 - Q.1) ξ) = 0
+      apply Subtype.ext; ext ξ; change T.polarFactor ((1 - Q.val) ξ) = 0
       exact T.polarFactor_apply_of_mem_ker (hker_sub ξ)
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
   have hPW : P * W = W := by
@@ -1204,8 +1207,8 @@ theorem exists_polar_partialIsometry_between {D : M → ℝ≥0∞}
       apply Subtype.ext; ext ξ
       have hrng : T.polarFactor ξ ∈ T.range.topologicalClosure := by
         rw [← T.range_polarFactor]; exact ⟨ξ, rfl⟩
-      have hsub : T.range.topologicalClosure ≤ (1 - P.1).ker := by
-        refine T.range.topologicalClosure_minimal ?_ ((1 - P.1).isClosed_ker)
+      have hsub : T.range.topologicalClosure ≤ (1 - P.val).ker := by
+        refine T.range.topologicalClosure_minimal ?_ ((1 - P.val).isClosed_ker)
         rintro _ ⟨η, rfl⟩
         rw [LinearMap.mem_ker]
         have h1 : (1 - P) * X = 0 := by rw [sub_mul, one_mul, hPX, sub_self]
@@ -1214,9 +1217,9 @@ theorem exists_polar_partialIsometry_between {D : M → ℝ≥0∞}
     rw [sub_mul, one_mul, sub_eq_zero] at h0; exact h0.symm
   have hAQ : A * Q = A := by
     have h0 : A * (1 - Q) = 0 := by
-      apply Subtype.ext; ext ξ; change (A : H →L[ℂ] H) ((1 - Q.1) ξ) = 0
+      apply Subtype.ext; ext ξ; change (A : H →L[ℂ] H) ((1 - Q.val) ξ) = 0
       rw [hA_eq]
-      have hmem : (1 - Q.1) ξ ∈ T.modulus.ker := T.ker_modulus.symm ▸ hker_sub ξ
+      have hmem : (1 - Q.val) ξ ∈ T.modulus.ker := T.ker_modulus.symm ▸ hker_sub ξ
       exact hmem
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
   have hQA : Q * A = A := by
@@ -1224,10 +1227,10 @@ theorem exists_polar_partialIsometry_between {D : M → ℝ≥0∞}
     rwa [star_mul, hQ.isSelfAdjoint.star_eq, hA_sa.star_eq] at h
   have hW_src : IsStarProjection (star W * W) := by
     have hpi := T.isPartialIsometry_polarFactor.isStarProjection_adjoint_comp_self
-    exact ⟨Subtype.ext hpi.1, Subtype.ext hpi.2⟩
+    exact ⟨Subtype.ext hpi.isIdempotentElem, Subtype.ext hpi.isSelfAdjoint⟩
   have hW_rng : IsStarProjection (W * star W) := by
     have hpi := T.isPartialIsometry_polarFactor.isStarProjection_comp_adjoint
-    exact ⟨Subtype.ext hpi.1, Subtype.ext hpi.2⟩
+    exact ⟨Subtype.ext hpi.isIdempotentElem, Subtype.ext hpi.isSelfAdjoint⟩
   have hW_src_A : (star W * W) * A = A := by
     have hA_src : A * (star W * W) = A := by
       apply Subtype.ext; ext ξ

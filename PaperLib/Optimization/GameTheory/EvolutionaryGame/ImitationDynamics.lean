@@ -98,6 +98,9 @@ spaces `S` under standard Lean axioms:
 - W. H. Sandholm, *Population Games and Evolutionary Dynamics*, MIT Press, 2010.
 - A. Traulsen, M. A. Nowak, and J. M. Pacheco, *Stochastic dynamics of invasion and fixation*,
   Physical Review E (2006), DOI: 10.1103/physreve.74.011909.
+* Blekanov I., Gubar E., Fan X, *Bridging Semantics and Behavior: An Agent-Based Evolutionary
+  Model of Topic Competition with BERTopic*, arXiv:2608.20996 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

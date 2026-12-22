@@ -51,6 +51,8 @@ theorem `rodlNibbleMatching_mem_congr_of_vertBall`.
 * V. Rödl, *On a packing and covering problem*, European J. Combin. **6** (1985), 69–78.
 * N. Pippenger and J. Spencer, *Asymptotic behavior of the chromatic index for hypergraphs*,
   J. Combin. Theory Ser. A **51** (1989), 24–42.
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -171,11 +173,11 @@ theorem one_sub_pow_bounds {q : ℝ} (hq_half : q ≤ 1 / 2) (m : ℕ) :
             Real.exp_zero, mul_one]
   refine ⟨?_, ?_⟩
   · calc Real.exp (-((m : ℝ) * q) - 2 * q * ((m : ℝ) * q))
-        = Real.exp (-q - 2 * q ^ 2) ^ m := by rw [← Real.exp_nat_mul]; congr 1; ring
+        = Real.exp (-q - 2 * q ^ 2) ^ m := by rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ (1 - q) ^ m := pow_le_pow_left₀ (Real.exp_nonneg _) hexp_lo m
   · calc (1 - q) ^ m ≤ Real.exp (-q) ^ m :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) m
-      _ = Real.exp (-((m : ℝ) * q)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp (-((m : ℝ) * q)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Telescoping Riemann-sum bounds for `∑ r ∈ range T, η * exp (-r * η)` when `η ∈ (0, 1 / 2]`. -/
 theorem sum_eta_exp_neg_bounds {η : ℝ} (hη0 : 0 < η) (hη_half : η ≤ 1 / 2) (T : ℕ) :
@@ -673,7 +675,7 @@ def toNibbleSpace {ι : Type u} : (r : ℕ) → (Fin r × ι → Bool) → Nibbl
 def ofNibbleSpace {ι : Type u} : (r : ℕ) → NibbleSpace ι r → (Fin r × ι → Bool)
   | 0, _, p => p.1.elim0
   | r + 1, (w, σ), p =>
-      if h : p.1.1 < r then ofNibbleSpace r w (⟨p.1.1, h⟩, p.2) else σ p.2
+      if h : p.1.val < r then ofNibbleSpace r w (⟨p.1.val, h⟩, p.2) else σ p.2
 
 /-- `toNibbleSpace r` is a left inverse to `ofNibbleSpace r`. -/
 theorem toNibbleSpace_ofNibbleSpace {ι : Type u} :
@@ -682,12 +684,12 @@ theorem toNibbleSpace_ofNibbleSpace {ι : Type u} :
   | r + 1, (w, σ) => by
       dsimp only [toNibbleSpace, ofNibbleSpace]
       have h1 : (fun p : Fin r × ι ↦
-          if h : (p.1.castSucc).1 < r then ofNibbleSpace r w (⟨(p.1.castSucc).1, h⟩, p.2)
+          if h : (p.1.castSucc).val < r then ofNibbleSpace r w (⟨(p.1.castSucc).val, h⟩, p.2)
           else σ p.2) = ofNibbleSpace r w := by
         funext ⟨j, i⟩
-        simp [j.2]
+        simp [j.isLt]
       have h2 : (fun i : ι ↦
-          if h : (Fin.last r).1 < r then ofNibbleSpace r w (⟨(Fin.last r).1, h⟩, i)
+          if h : (Fin.last r).val < r then ofNibbleSpace r w (⟨(Fin.last r).val, h⟩, i)
           else σ i) = σ := by
         funext i
         simp
@@ -699,14 +701,14 @@ private lemma ofNibbleSpace_toNibbleSpace {ι : Type u} :
   | r + 1, ω => by
       funext ⟨j, i⟩
       dsimp only [ofNibbleSpace, toNibbleSpace]
-      by_cases hj : j.1 < r
+      by_cases hj : j.val < r
       · simp only [hj, ↓reduceDIte]
         have ih := congrFun (ofNibbleSpace_toNibbleSpace r (fun p ↦ ω (p.1.castSucc, p.2)))
-          (⟨j.1, hj⟩, i)
-        have hcast : (⟨j.1, hj⟩ : Fin r).castSucc = j := Fin.ext rfl
+          (⟨j.val, hj⟩, i)
+        have hcast : (⟨j.val, hj⟩ : Fin r).castSucc = j := Fin.ext rfl
         simpa [hcast] using ih
       · simp only [hj, ↓reduceDIte]
-        have hlast : Fin.last r = j := Fin.ext (by simp only [Fin.val_last]; have := j.2; omega)
+        have hlast : Fin.last r = j := Fin.ext (by simp only [Fin.val_last]; have := j.isLt; omega)
         rw [hlast]
 
 private noncomputable def nibbleSpaceEquiv (r : ℕ) (ι : Type u) :
@@ -743,19 +745,19 @@ private lemma nibbleWeight_toNibbleSpace {ι : Type u} [Fintype ι]
     (q_seq : ℕ → ℝ) :
     ∀ (r : ℕ) (ω : Fin r × ι → Bool),
       nibbleWeight q_seq r (toNibbleSpace r ω) =
-        ∏ c : Fin r × ι, nibbleBernoulliVal (q_seq c.1.1) (ω c)
+        ∏ c : Fin r × ι, nibbleBernoulliVal (q_seq c.1.val) (ω c)
   | 0, _ => by simp [nibbleWeight]
   | r + 1, ω => by
       dsimp only [nibbleWeight, toNibbleSpace, nibbleRoundWeight]
       rw [nibbleWeight_toNibbleSpace q_seq r]
-      have rhs_eq : (∏ c : Fin (r + 1) × ι, nibbleBernoulliVal (q_seq c.1.1) (ω c)) =
-          (∏ c : Fin r × ι, nibbleBernoulliVal (q_seq c.1.1) (ω (c.1.castSucc, c.2))) *
+      have rhs_eq : (∏ c : Fin (r + 1) × ι, nibbleBernoulliVal (q_seq c.1.val) (ω c)) =
+          (∏ c : Fin r × ι, nibbleBernoulliVal (q_seq c.1.val) (ω (c.1.castSucc, c.2))) *
             ∏ i : ι, nibbleBernoulliVal (q_seq r) (ω (Fin.last r, i)) := by
         rw [Fintype.prod_prod_type, Fin.prod_univ_castSucc]
         simp only [Fin.val_castSucc, Fin.val_last]
         congr 1
         exact (Fintype.prod_prod_type (fun c : Fin r × ι ↦
-          nibbleBernoulliVal (q_seq c.1.1) (ω (c.1.castSucc, c.2)))).symm
+          nibbleBernoulliVal (q_seq c.1.val) (ω (c.1.castSucc, c.2)))).symm
       exact rhs_eq.symm
 
 /-- Clamps a real number `p` into `[0, 1]` via `min 1 (max 0 p)`. -/
@@ -799,13 +801,13 @@ private lemma rodlNibbleCoinPMF_real_singleton {p : ℝ} (hp0 : 0 ≤ p) (hp1 : 
 hyperedge coins are independently `true` with probability `q_seq r.1`. -/
 noncomputable def rodlNibbleMeasure {t : ℕ} {V : Type*} (H : UniformHypergraph t V) (T : ℕ)
     (q_seq : ℕ → ℝ) : Measure (Fin T × ↥H.edges → Bool) :=
-  Measure.pi fun c : Fin T × ↥H.edges ↦ (rodlNibbleCoinPMF (q_seq c.1.1)).toMeasure
+  Measure.pi fun c : Fin T × ↥H.edges ↦ (rodlNibbleCoinPMF (q_seq c.1.val)).toMeasure
 
 /-- Definitional unfolding of `rodlNibbleMeasure`. -/
 lemma rodlNibbleMeasure_def {t : ℕ} {V : Type*} (H : UniformHypergraph t V) (T : ℕ)
     (q_seq : ℕ → ℝ) :
     rodlNibbleMeasure H T q_seq =
-      Measure.pi fun c : Fin T × ↥H.edges ↦ (rodlNibbleCoinPMF (q_seq c.1.1)).toMeasure := by
+      Measure.pi fun c : Fin T × ↥H.edges ↦ (rodlNibbleCoinPMF (q_seq c.1.val)).toMeasure := by
   rfl
 
 /-- `rodlNibbleMeasure H T q_seq` is a probability measure. -/
@@ -855,10 +857,10 @@ theorem rodlNibbleMeasure_real_eq_nibbleExpect {t : ℕ} {V : Type*} [DecidableE
   rw [rodlNibbleMeasure_def, hsing,
     measureReal_pi_biInter_eval _ _ _ (fun c _ ↦ measurableSet_singleton (ω c))]
   have hprod : (∏ c : Fin T × ↥H.edges,
-      ((rodlNibbleCoinPMF (q_seq c.1.1)).toMeasure).real ({ω c} : Set Bool)) =
-      ∏ c : Fin T × ↥H.edges, nibbleBernoulliVal (q_seq c.1.1) (ω c) :=
+      ((rodlNibbleCoinPMF (q_seq c.1.val)).toMeasure).real ({ω c} : Set Bool)) =
+      ∏ c : Fin T × ↥H.edges, nibbleBernoulliVal (q_seq c.1.val) (ω c) :=
     Finset.prod_congr rfl fun c _ ↦
-      rodlNibbleCoinPMF_real_singleton (hq0 c.1.1) (hq1 c.1.1) (ω c)
+      rodlNibbleCoinPMF_real_singleton (hq0 c.1.val) (hq1 c.1.val) (ω c)
   rw [hprod]
   exact (nibbleWeight_toNibbleSpace q_seq T ω).symm
 
@@ -1014,7 +1016,7 @@ theorem roundExpect_nibbleCoinAt_all_false (H : UniformHypergraph t V) (q : ℝ)
     {A : Finset (Finset V)} (hA : A ⊆ H.edges) :
     roundExpect q (fun σ : ↥H.edges → Bool ↦ nibbleInd (∀ f ∈ A, nibbleCoinAt H σ f = false)) =
       (1 - q) ^ #A := by
-  let A_sub : Finset ↥H.edges := H.edges.attach.filter (fun p ↦ p.1 ∈ A)
+  let A_sub : Finset ↥H.edges := H.edges.attach.filter (fun p ↦ p.val ∈ A)
   have hiff : ∀ σ : ↥H.edges → Bool,
       nibbleInd (∀ f ∈ A, nibbleCoinAt H σ f = false) =
         nibbleInd (∀ p ∈ A_sub, σ p = false) :=
@@ -1029,7 +1031,7 @@ theorem roundExpect_nibbleCoinAt_all_false (H : UniformHypergraph t V) (q : ℝ)
           Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hfA⟩
         simpa [nibbleCoinAt, hfH] using h ⟨f, hfH⟩ hp
   have hcard : #A_sub = #A := by
-    refine Finset.card_bij (fun p _ ↦ p.1)
+    refine Finset.card_bij (fun p _ ↦ p.val)
       (fun p hp ↦ (Finset.mem_filter.mp hp).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun f hfA ↦ ⟨⟨f, hA hfA⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hfA⟩, rfl⟩)
@@ -1042,7 +1044,7 @@ theorem roundExpect_nibbleCoinAt_single_true (H : UniformHypergraph t V) (q : �
     roundExpect q (fun σ : ↥H.edges → Bool ↦
       nibbleInd (nibbleCoinAt H σ e = true ∧ ∀ f ∈ A.erase e, nibbleCoinAt H σ f = false)) =
       q * (1 - q) ^ #(A.erase e) := by
-  let A_sub : Finset ↥H.edges := H.edges.attach.filter (fun p ↦ p.1 ∈ A)
+  let A_sub : Finset ↥H.edges := H.edges.attach.filter (fun p ↦ p.val ∈ A)
   let p₀ : ↥H.edges := ⟨e, hA heA⟩
   have hp₀ : p₀ ∈ A_sub := Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, heA⟩
   have hiff : ∀ σ : ↥H.edges → Bool,
@@ -1065,7 +1067,7 @@ theorem roundExpect_nibbleCoinAt_single_true (H : UniformHypergraph t V) (q : �
             Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hfA⟩⟩
         simpa [nibbleCoinAt, hfH] using hf ⟨f, hfH⟩ hp
   have hcard : #(A_sub.erase p₀) = #(A.erase e) := by
-    refine Finset.card_bij (fun p _ ↦ p.1)
+    refine Finset.card_bij (fun p _ ↦ p.val)
       (fun p hp ↦ by
         rcases Finset.mem_erase.mp hp with ⟨hne, hpA⟩
         exact Finset.mem_erase.mpr ⟨fun hEq ↦ hne (Subtype.ext hEq),
@@ -1225,7 +1227,7 @@ private lemma iterate_vertBall_mono_step (H : UniformHypergraph t V) {a b : ℕ}
 
 private lemma nibbleActiveVerts_mem_congr [Fintype V] (H : UniformHypergraph t V) :
     ∀ (r : ℕ) {ω₁ ω₂ : Fin r × ↥H.edges → Bool} (U : Finset V),
-      (∀ (s : Fin r) (f : ↥H.edges), ¬ Disjoint f.1 ((vertBall H)^[r] U) →
+      (∀ (s : Fin r) (f : ↥H.edges), ¬ Disjoint f.val ((vertBall H)^[r] U) →
         ω₁ (s, f) = ω₂ (s, f)) →
       ∀ x ∈ U, (x ∈ nibbleActiveVerts H r (toNibbleSpace r ω₁) ↔
         x ∈ nibbleActiveVerts H r (toNibbleSpace r ω₂))
@@ -1269,7 +1271,7 @@ private lemma nibbleActiveVerts_mem_congr [Fintype V] (H : UniformHypergraph t V
 private lemma nibbleAccMatching_mem_congr [Fintype V] (H : UniformHypergraph t V) {e : Finset V}
     (he : e ∈ H.edges) (hne : e.Nonempty) :
     ∀ (r : ℕ) {ω₁ ω₂ : Fin r × ↥H.edges → Bool},
-      (∀ (s : Fin r) (f : ↥H.edges), ¬ Disjoint f.1 ((vertBall H)^[r + 1] e) →
+      (∀ (s : Fin r) (f : ↥H.edges), ¬ Disjoint f.val ((vertBall H)^[r + 1] e) →
         ω₁ (s, f) = ω₂ (s, f)) →
       (e ∈ nibbleAccMatching H r (toNibbleSpace r ω₁) ↔
         e ∈ nibbleAccMatching H r (toNibbleSpace r ω₂))
@@ -1330,7 +1332,7 @@ private lemma nibbleAccMatching_mem_congr [Fintype V] (H : UniformHypergraph t V
 theorem rodlNibbleMatching_mem_congr_of_vertBall [Fintype V] {H : UniformHypergraph t V}
     (ht : 1 ≤ t) {T : ℕ} {e : Finset V} (he : e ∈ H.edges)
     {ω₁ ω₂ : Fin T × ↥H.edges → Bool}
-    (hEq : ∀ (r : Fin T) (f : ↥H.edges), ¬ Disjoint f.1 ((vertBall H)^[T + 1] e) →
+    (hEq : ∀ (r : Fin T) (f : ↥H.edges), ¬ Disjoint f.val ((vertBall H)^[T + 1] e) →
       ω₁ (r, f) = ω₂ (r, f)) :
     e ∈ rodlNibbleMatching H T ω₁ ↔ e ∈ rodlNibbleMatching H T ω₂ := by
   exact nibbleAccMatching_mem_congr H he (Finset.card_pos.mp (by rw [H.edge_card e he]; omega)) T

@@ -14,7 +14,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
+import Mathlib.LinearAlgebra.Countable
 import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.Measure.Haar.DistribChar
+import Mathlib.Topology.Algebra.Group.Compact
 import TauCeti.MeasureTheory.Group.LocalFieldScaling
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
@@ -150,21 +153,22 @@ theorem secondCountableTopology_finiteAdeleRing :
     inferInstance
   let eInt : (∀ v : HeightOneSpectrum (𝓞 F), v.adicCompletionIntegers F) ≃ₜ
       (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F)) :=
-    { toFun x := ⟨⟨fun v ↦ (x v : v.adicCompletion F), Filter.Eventually.of_forall fun v ↦ (x v).2⟩,
-        FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ (x v).2⟩
-      invFun y v := ⟨y.1 v, FiniteAdeleRing.mem_integralAdeles.mp y.2 v⟩
+    { toFun x := ⟨⟨fun v ↦ (x v : v.adicCompletion F),
+      Filter.Eventually.of_forall fun v ↦ (x v).property⟩,
+        FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ (x v).property⟩
+      invFun y v := ⟨y.val v, FiniteAdeleRing.mem_integralAdeles.mp y.property v⟩
       left_inv _ := rfl, right_inv _ := Subtype.ext (FiniteAdeleRing.ext F fun _ ↦ rfl)
       continuous_toFun := continuous_induced_rng.mpr
         (RestrictedProduct.isEmbedding_structureMap).continuous
       continuous_invFun := continuous_pi fun v ↦ continuous_induced_rng.mpr <|
-        (RestrictedProduct.continuous_eval v).comp continuous_subtype_val }
+        (RestrictedProduct.continuous_eval v).comp continuous_subtypeVal }
   have : SecondCountableTopology
       (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F)) :=
     eInt.symm.secondCountableTopology
   let uOf (b : nonZeroDivisors (𝓞 F)) : (FiniteAdeleRing (𝓞 F) F)ˣ :=
     Units.map (algebraMap F (FiniteAdeleRing (𝓞 F) F)).toMonoidHom
-      (Units.mk0 (algebraMap (𝓞 F) F b.1)⁻¹
-        (inv_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := F) b.2)))
+      (Units.mk0 (algebraMap (𝓞 F) F b.val)⁻¹
+        (inv_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := F) b.property)))
   let U (b : nonZeroDivisors (𝓞 F)) : Set (FiniteAdeleRing (𝓞 F) F) :=
     mulUnitsHomeomorph (uOf b) ''
       (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F))
@@ -284,28 +288,30 @@ private theorem localAddHaar_image_mul (v : HeightOneSpectrum (𝓞 F))
     have : (localAddHaar F v).IsAddHaarMeasure := isAddHaarMeasure_localAddHaar F v
     let ν : Measure (Unit → v.adicCompletion F) := (localAddHaar F v).map eUnit.symm
     have : ν.IsAddHaarMeasure := isAddHaarMeasure_map_continuousAddEquiv eUnit.symm _
-    have hcO : c ∈ 𝒪[v.adicCompletion F] := by
-      rw [HeightOneSpectrum.integer_eq_adicCompletionIntegers]; exact hcint
+    have hmem_int (x : v.adicCompletion F) :
+        x ∈ 𝒪[v.adicCompletion F] ↔ x ∈ v.adicCompletionIntegers F := by
+      rw [HeightOneSpectrum.integer_eq_adicCompletionIntegers]; rfl
+    have hcO : c ∈ 𝒪[v.adicCompletion F] := (hmem_int c).mpr hcint
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[v.adicCompletion F]
     obtain ⟨k, hk⟩ := IsDiscreteValuationRing.associated_pow_irreducible
       (show (⟨c, hcO⟩ : 𝒪[v.adicCompletion F]) ≠ 0 from fun h ↦ hc0 (congrArg Subtype.val h)) hϖ
-    have hscale := Measure.addHaar_image_mulVec ν hϖ (A := Matrix.of fun _ _ : Unit ↦ ⟨c, hcO⟩)
-      (k := k) (by simpa [Matrix.det_unique] using hk) (eUnit.symm '' t)
-    have himg : ((Matrix.of fun _ _ : Unit ↦ ⟨c, hcO⟩).map
-        (algebraMap 𝒪[v.adicCompletion F] (v.adicCompletion F))).mulVec '' (eUnit.symm '' t) =
-        eUnit.symm '' ((c * ·) '' t) := by
-      ext f; simp only [Set.mem_image]
-      exact ⟨by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-                exact ⟨c * x, ⟨x, hx, rfl⟩, funext fun () ↦ by
-                  simp [Matrix.mulVec, dotProduct]; rfl⟩,
-        by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-           exact ⟨eUnit.symm x, ⟨x, hx, rfl⟩, funext fun () ↦ by
-             simp [Matrix.mulVec, dotProduct]; rfl⟩⟩
-    have hν_apply (u : Set (v.adicCompletion F)) : ν (eUnit.symm '' u) = localAddHaar F v u := by
-      change (localAddHaar F v).map eUnit.symm.toHomeomorph (eUnit.symm.toHomeomorph '' u) = _
+    have hν_apply (w : Set (v.adicCompletion F)) : ν (eUnit.symm '' w) = localAddHaar F v w := by
+      change (localAddHaar F v).map eUnit.symm.toHomeomorph (eUnit.symm.toHomeomorph '' w) = _
       rw [← eUnit.symm.toHomeomorph.toMeasurableEquiv_coe, MeasurableEquiv.map_apply,
         eUnit.symm.toHomeomorph.toMeasurableEquiv_coe,
-        Set.preimage_image_eq u eUnit.symm.toHomeomorph.injective]
+        Set.preimage_image_eq w eUnit.symm.toHomeomorph.injective]
+    have hbox : eUnit.symm '' (v.adicCompletionIntegers F : Set _) =
+        TauCeti.integerBox (v.adicCompletion F) Unit := Set.ext fun f ↦
+      ⟨fun ⟨_, hx, h⟩ ↦ h ▸ TauCeti.mem_integerBox.mpr fun () ↦ (hmem_int _).mpr hx,
+      fun hf ↦ ⟨f (), (hmem_int _).mp (TauCeti.mem_integerBox.mp hf ()), funext fun () ↦ rfl⟩⟩
+    have hcomp_mul : ((Matrix.of fun _ _ : Unit ↦ ⟨c, hcO⟩).map
+        (algebraMap 𝒪[v.adicCompletion F] (v.adicCompletion F))).mulVec ∘ eUnit.symm =
+        eUnit.symm ∘ (c * ·) := funext fun _ ↦ funext fun () ↦ by
+      simp [eUnit, Matrix.mulVec, dotProduct]; rfl
+    have hbox_scale := Measure.measure_image_mulVec_integerBox ν hϖ
+      (A := Matrix.of fun _ _ : Unit ↦ ⟨c, hcO⟩) (k := k) (by simpa [Matrix.det_unique] using hk)
+    rw [← hbox, ← Set.image_comp, hcomp_mul, Set.image_comp, hν_apply, hν_apply,
+      localAddHaar_adicCompletionIntegers, mul_one] at hbox_scale
     have hnorm : ENNReal.ofReal ‖c‖ = 1 / (Nat.card 𝓀[v.adicCompletion F] : ℝ≥0∞) ^ k := by
       rw [HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm,
         FinitePlace.norm_adicCompletion_eq_absNorm_zpow v hc0]
@@ -324,13 +330,16 @@ private theorem localAddHaar_image_mul (v : HeightOneSpectrum (𝓞 F))
       have hlog : WithZero.log (Valued.v c) = -(k : ℤ) := by
         rw [hc_eq, map_mul, map_pow, hϖ_unif, hu_val, mul_one, ← WithZero.exp_nsmul,
           WithZero.log_exp, smul_neg, nsmul_eq_mul, mul_one]
-      have habs_pos : (0 : ℝ) < (Ideal.absNorm v.asIdeal : ℝ) :=
-        Nat.cast_pos.mpr <|
-          Nat.pos_of_ne_zero ((Ideal.absNorm_ne_zero_iff v.asIdeal).mpr inferInstance)
+      have habs_pos : (0 : ℝ) < (Ideal.absNorm v.asIdeal : ℝ) := Nat.cast_pos.mpr <|
+        Nat.pos_of_ne_zero ((Ideal.absNorm_ne_zero_iff v.asIdeal).mpr inferInstance)
       rw [hlog, zpow_neg, zpow_natCast, ENNReal.ofReal_inv_of_pos (pow_pos habs_pos k),
         ENNReal.ofReal_pow habs_pos.le, ENNReal.ofReal_natCast, one_div]
-    rw [himg, hν_apply, hν_apply, ← hnorm] at hscale
-    exact hscale
+    let u : (v.adicCompletion F)ˣ := Units.mk0 c hc0
+    have hu_smul (w : Set (v.adicCompletion F)) : u • w = (c * ·) '' w :=
+      Set.ext fun _ ↦ by simp [u, Set.mem_smul_set, Units.smul_def]
+    have h0 := MeasureTheory.distribHaarChar_mul (localAddHaar F v) u (v.adicCompletionIntegers F)
+    rw [localAddHaar_adicCompletionIntegers, mul_one, hu_smul, hbox_scale] at h0
+    rw [hnorm, ← hu_smul, ← MeasureTheory.distribHaarChar_mul (localAddHaar F v) u t, h0]
   by_cases hint : a ∈ v.adicCompletionIntegers F
   · exact hle_case ha hint s
   · have hinv_int : a⁻¹ ∈ v.adicCompletionIntegers F := by
@@ -358,10 +367,11 @@ private abbrev FiniteAdeleAway (S : Finset (HeightOneSpectrum (𝓞 F))) : Type 
 
 private def finiteAdeleAwayEquiv (S : Finset (HeightOneSpectrum (𝓞 F))) :
     FiniteAdeleRing (𝓞 F) F ≃ₜ+
-      ((∀ v : S, v.1.adicCompletion F) × FiniteAdeleAway F S) :=
+      ((∀ v : S, v.val.adicCompletion F) × FiniteAdeleAway F S) :=
   let toRP : FiniteAdeleRing (𝓞 F) F ≃ₜ+
       TauCeti.RestrictedProductAddGroup (finiteAdeleRefFamily F) :=
-    { toFun x := ⟨x.1, x.2⟩, invFun x := ⟨x.1, x.2⟩, left_inv _ := rfl, right_inv _ := rfl,
+    { toFun x := ⟨x.val, x.property⟩, invFun x := ⟨x.val, x.property⟩, left_inv _ :=
+      rfl, right_inv _ := rfl,
       map_add' _ _ := rfl, continuous_toFun := continuous_id, continuous_invFun := continuous_id }
   toRP.trans
     { toAddEquiv := TauCeti.addAwayDecomposition (S : Set _) S.finite_toSet (finiteAdeleRefFamily F)
@@ -370,27 +380,27 @@ private def finiteAdeleAwayEquiv (S : Finset (HeightOneSpectrum (𝓞 F))) :
         fun v _ ↦ Valued.isOpen_valuationSubring (v.adicCompletion F) }
 
 private theorem finiteAdeleAwayEquiv_fst (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (x : FiniteAdeleRing (𝓞 F) F) (v : S) : (finiteAdeleAwayEquiv F S x).1 v = x v.1 := by
+    (x : FiniteAdeleRing (𝓞 F) F) (v : S) : (finiteAdeleAwayEquiv F S x).1 v = x v.val := by
   exact TauCeti.addAwayDecomposition_fst (S : Set _) S.finite_toSet (finiteAdeleRefFamily F)
-    ⟨x.1, x.2⟩ v
+    ⟨x.val, x.property⟩ v
 
 private theorem finiteAdeleAwayEquiv_snd (S : Finset (HeightOneSpectrum (𝓞 F)))
     (x : FiniteAdeleRing (𝓞 F) F) (v : {v : HeightOneSpectrum (𝓞 F) // v ∉ (S : Set _)}) :
-    (finiteAdeleAwayEquiv F S x).2 v = x v.1 := by
+    (finiteAdeleAwayEquiv F S x).2 v = x v.val := by
   exact TauCeti.addAwayDecomposition_snd (S : Set _) S.finite_toSet (finiteAdeleRefFamily F)
-    ⟨x.1, x.2⟩ v
+    ⟨x.val, x.property⟩ v
 
 private theorem awayIntegral_eq_snd_image (S : Finset (HeightOneSpectrum (𝓞 F))) :
     (TauCeti.integralAddSubgroup
       (fun v : {v : HeightOneSpectrum (𝓞 F) // v ∉ (S : Set _)} ↦
-        finiteAdeleRefFamily F v.1) : Set (FiniteAdeleAway F S)) =
+        finiteAdeleRefFamily F v.val) : Set (FiniteAdeleAway F S)) =
       Prod.snd '' (finiteAdeleAwayEquiv F S ''
         (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F))) := by
   ext y; simp only [SetLike.mem_coe, TauCeti.mem_integralAddSubgroup, Set.mem_image]
   refine ⟨fun hy ↦ ⟨(0, y), ⟨(finiteAdeleAwayEquiv F S).symm (0, y), ?_,
     (finiteAdeleAwayEquiv F S).apply_symm_apply _⟩, rfl⟩,
     by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩ v; rw [finiteAdeleAwayEquiv_snd]
-       exact FiniteAdeleRing.mem_integralAdeles.mp hx v.1⟩
+       exact FiniteAdeleRing.mem_integralAdeles.mp hx v.val⟩
   rw [FiniteAdeleRing.mem_integralAdeles]
   intro v; by_cases hv : v ∈ S
   · change (TauCeti.addAwayDecomposition (S : Set _) S.finite_toSet _).symm (0, y) v ∈ _
@@ -402,7 +412,7 @@ private def awayIntegralPositiveCompacts (S : Finset (HeightOneSpectrum (𝓞 F)
     TopologicalSpace.PositiveCompacts (FiniteAdeleAway F S) where
   carrier := (TauCeti.integralAddSubgroup
     (fun v : {v : HeightOneSpectrum (𝓞 F) // v ∉ (S : Set _)} ↦
-      finiteAdeleRefFamily F v.1) : Set (FiniteAdeleAway F S))
+      finiteAdeleRefFamily F v.val) : Set (FiniteAdeleAway F S))
   isCompact' := by
     rw [awayIntegral_eq_snd_image]
     exact (FiniteAdeleRing.isCompact_integralAdeles.image
@@ -419,7 +429,7 @@ private theorem mem_awayIntegralPositiveCompacts_iff (S : Finset (HeightOneSpect
     (y : FiniteAdeleAway F S) :
     y ∈ awayIntegralPositiveCompacts F S ↔
       ∀ v : {v : HeightOneSpectrum (𝓞 F) // v ∉ (S : Set _)},
-        y v ∈ v.1.adicCompletionIntegers F := by
+        y v ∈ v.val.adicCompletionIntegers F := by
   change y ∈ TauCeti.integralAddSubgroup _ ↔ _
   rw [TauCeti.mem_integralAddSubgroup]; rfl
 
@@ -428,19 +438,19 @@ private theorem secondCountableTopology_finiteAdeleAway (S : Finset (HeightOneSp
   have : SecondCountableTopology (FiniteAdeleRing (𝓞 F) F) :=
     secondCountableTopology_finiteAdeleRing F
   have : SecondCountableTopology
-      ((∀ v : S, v.1.adicCompletion F) × FiniteAdeleAway F S) :=
+      ((∀ v : S, v.val.adicCompletion F) × FiniteAdeleAway F S) :=
     (finiteAdeleAwayEquiv F S).symm.toHomeomorph.secondCountableTopology
   exact (IsEmbedding.of_leftInverse (f := Prod.snd)
-    (g := fun y : FiniteAdeleAway F S ↦ ((0 : ∀ v : S, v.1.adicCompletion F), y))
+    (g := fun y : FiniteAdeleAway F S ↦ ((0 : ∀ v : S, v.val.adicCompletion F), y))
     (fun _ ↦ rfl) continuous_snd
     (continuous_const.prodMk continuous_id)).secondCountableTopology
 
 private local instance instFactOpenAway {F : Type*} [Field F] [NumberField F]
     (S : Finset (HeightOneSpectrum (𝓞 F))) :
     Fact (∀ v : {v : HeightOneSpectrum (𝓞 F) // v ∉ (S : Set _)},
-      IsOpen ((finiteAdeleRefFamily F v.1 : AddSubgroup (v.1.adicCompletion F)) :
-        Set (v.1.adicCompletion F))) :=
-  ⟨fun v ↦ Valued.isOpen_valuationSubring (v.1.adicCompletion F)⟩
+      IsOpen ((finiteAdeleRefFamily F v.val : AddSubgroup (v.val.adicCompletion F)) :
+        Set (v.val.adicCompletion F))) :=
+  ⟨fun v ↦ Valued.isOpen_valuationSubring (v.val.adicCompletion F)⟩
 
 private theorem normalizedFiniteAddHaar_map_awayDecomposition
     (S : Finset (HeightOneSpectrum (𝓞 F)))
@@ -449,19 +459,19 @@ private theorem normalizedFiniteAddHaar_map_awayDecomposition
     [∀ v : HeightOneSpectrum (𝓞 F), BorelSpace (v.adicCompletion F)]
     [MeasurableSpace (FiniteAdeleAway F S)] [BorelSpace (FiniteAdeleAway F S)] :
     (normalizedFiniteAddHaar F).map (finiteAdeleAwayEquiv F S) =
-      (Measure.pi fun v : S ↦ localAddHaar F v.1).prod
+      (Measure.pi fun v : S ↦ localAddHaar F v.val).prod
         (Measure.addHaarMeasure (awayIntegralPositiveCompacts F S)) := by
   have : SecondCountableTopology (FiniteAdeleAway F S) :=
     secondCountableTopology_finiteAdeleAway F S
   have : LocallyCompactSpace (FiniteAdeleAway F S) :=
     (awayIntegralPositiveCompacts F S).locallyCompactSpace_of_addGroup
   let μ₁ := (normalizedFiniteAddHaar F).map (finiteAdeleAwayEquiv F S)
-  let μS := Measure.pi fun v : S ↦ localAddHaar F v.1
+  let μS := Measure.pi fun v : S ↦ localAddHaar F v.val
   let μA := Measure.addHaarMeasure (awayIntegralPositiveCompacts F S)
   let μ₂ := μS.prod μA
   have : (normalizedFiniteAddHaar F).IsAddHaarMeasure :=
     isAddHaarMeasure_normalizedFiniteAddHaar F
-  have (v : S) : (localAddHaar F v.1).IsAddHaarMeasure := isAddHaarMeasure_localAddHaar F v.1
+  have (v : S) : (localAddHaar F v.val).IsAddHaarMeasure := isAddHaarMeasure_localAddHaar F v.val
   have : μ₁.IsAddHaarMeasure := isAddHaarMeasure_map_continuousAddEquiv (finiteAdeleAwayEquiv F S) _
   have : IsFiniteMeasureOnCompacts μ₂ := ⟨fun K hK ↦ by
     have hsub : K ⊆ (Prod.fst '' K) ×ˢ (Prod.snd '' K) :=
@@ -471,8 +481,8 @@ private theorem normalizedFiniteAddHaar_map_awayDecomposition
       exact ENNReal.mul_lt_top (hK.image continuous_fst).measure_lt_top
         (hK.image continuous_snd).measure_lt_top⟩
   have hsmul := Measure.isAddLeftInvariant_eq_smul μ₂ μ₁
-  let O_S : Set (∀ v : S, v.1.adicCompletion F) :=
-    Set.univ.pi fun v : S ↦ (v.1.adicCompletionIntegers F : Set (v.1.adicCompletion F))
+  let O_S : Set (∀ v : S, v.val.adicCompletion F) :=
+    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers F : Set (v.val.adicCompletion F))
   let O_A : Set (FiniteAdeleAway F S) := (awayIntegralPositiveCompacts F S : Set _)
   have hpre : (finiteAdeleAwayEquiv F S) ⁻¹' (O_S ×ˢ O_A) =
       (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F)) := by
@@ -481,10 +491,10 @@ private theorem normalizedFiniteAddHaar_map_awayDecomposition
       mem_awayIntegralPositiveCompacts_iff, SetLike.mem_coe, FiniteAdeleRing.mem_integralAdeles]
     exact ⟨fun ⟨h1, h2⟩ v ↦ if hv : v ∈ S then by simpa [finiteAdeleAwayEquiv_fst] using h1 ⟨v, hv⟩
         else by simpa [finiteAdeleAwayEquiv_snd] using h2 ⟨v, hv⟩,
-      fun hx ↦ ⟨fun v ↦ by simpa [finiteAdeleAwayEquiv_fst] using hx v.1,
-        fun v ↦ by simpa [finiteAdeleAwayEquiv_snd] using hx v.1⟩⟩
+      fun hx ↦ ⟨fun v ↦ by simpa [finiteAdeleAwayEquiv_fst] using hx v.val,
+        fun v ↦ by simpa [finiteAdeleAwayEquiv_snd] using hx v.val⟩⟩
   have hO_S_open : IsOpen O_S :=
-    isOpen_set_pi Set.finite_univ fun v _ ↦ Valued.isOpen_valuationSubring (v.1.adicCompletion F)
+    isOpen_set_pi Set.finite_univ fun v _ ↦ Valued.isOpen_valuationSubring (v.val.adicCompletion F)
   have hμ₁_O : μ₁ (O_S ×ˢ O_A) = 1 := by
     change (normalizedFiniteAddHaar F).map (finiteAdeleAwayEquiv F S) (O_S ×ˢ O_A) = 1
     rw [Measure.map_apply
@@ -511,10 +521,10 @@ theorem integral_finiteAdele_awayDecomposition (S : Finset (HeightOneSpectrum (�
     [MeasurableSpace (FiniteAdeleRing (𝓞 F) F)] [BorelSpace (FiniteAdeleRing (𝓞 F) F)]
     [∀ v : HeightOneSpectrum (𝓞 F), MeasurableSpace (v.adicCompletion F)]
     [∀ v : HeightOneSpectrum (𝓞 F), BorelSpace (v.adicCompletion F)]
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) :
-    ∫ y, (if ∀ v ∉ S, y v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (y v.1) else 0)
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) :
+    ∫ y, (if ∀ v ∉ S, y v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (y v.val) else 0)
         ∂(normalizedFiniteAddHaar F) =
-      ∏ v : S, ∫ y_v, φ v y_v ∂(localAddHaar F v.1) := by
+      ∏ v : S, ∫ y_v, φ v y_v ∂(localAddHaar F v.val) := by
   let : MeasurableSpace (FiniteAdeleAway F S) := borel _
   have : BorelSpace (FiniteAdeleAway F S) := ⟨rfl⟩
   have : SecondCountableTopology (FiniteAdeleAway F S) :=
@@ -522,16 +532,16 @@ theorem integral_finiteAdele_awayDecomposition (S : Finset (HeightOneSpectrum (�
   have : LocallyCompactSpace (FiniteAdeleAway F S) :=
     (awayIntegralPositiveCompacts F S).locallyCompactSpace_of_addGroup
   let O_A : Set (FiniteAdeleAway F S) := (awayIntegralPositiveCompacts F S : Set _)
-  let g : ((∀ v : S, v.1.adicCompletion F) × FiniteAdeleAway F S) → ℂ :=
+  let g : ((∀ v : S, v.val.adicCompletion F) × FiniteAdeleAway F S) → ℂ :=
     fun p ↦ (∏ v : S, φ v (p.1 v)) * O_A.indicator (fun _ ↦ (1 : ℂ)) p.2
   have hcomp (y : FiniteAdeleRing (𝓞 F) F) :
-      (if ∀ v ∉ S, y v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (y v.1) else 0) =
+      (if ∀ v ∉ S, y v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (y v.val) else 0) =
         g (finiteAdeleAwayEquiv F S y) := by
     have hmem : (finiteAdeleAwayEquiv F S y).2 ∈ O_A ↔
         ∀ v ∉ S, y v ∈ v.adicCompletionIntegers F := by
       rw [SetLike.mem_coe, mem_awayIntegralPositiveCompacts_iff]
       exact ⟨fun h v hv ↦ by simpa [finiteAdeleAwayEquiv_snd] using h ⟨v, hv⟩,
-        fun h v ↦ by simpa [finiteAdeleAwayEquiv_snd] using h v.1 v.2⟩
+        fun h v ↦ by simpa [finiteAdeleAwayEquiv_snd] using h v.val v.property⟩
     simp only [g, Set.indicator, hmem, finiteAdeleAwayEquiv_fst]
     split_ifs <;> simp
   simp_rw [hcomp]
@@ -541,9 +551,9 @@ theorem integral_finiteAdele_awayDecomposition (S : Finset (HeightOneSpectrum (�
   rw [← hmap]
   change ∫ p, g p ∂((normalizedFiniteAddHaar F).map (finiteAdeleAwayEquiv F S)) = _
   rw [normalizedFiniteAddHaar_map_awayDecomposition F S]
-  have (v : S) : SigmaFinite (localAddHaar F v.1) := by
-    have := isAddHaarMeasure_localAddHaar F v.1; infer_instance
-  rw [integral_prod_mul (f := fun u : ∀ v : S, v.1.adicCompletion F ↦ ∏ v : S, φ v (u v))
+  have (v : S) : SigmaFinite (localAddHaar F v.val) := by
+    have := isAddHaarMeasure_localAddHaar F v.val; infer_instance
+  rw [integral_prod_mul (f := fun u : ∀ v : S, v.val.adicCompletion F ↦ ∏ v : S, φ v (u v))
     (g := O_A.indicator (fun _ ↦ (1 : ℂ))), integral_fintype_prod_eq_prod]
   have hind : ∫ w, O_A.indicator (fun _ ↦ (1 : ℂ)) w
       ∂(Measure.addHaarMeasure (awayIntegralPositiveCompacts F S)) = 1 := by
@@ -635,10 +645,10 @@ theorem normalizedFiniteAddHaar_image_mul_units [MeasurableSpace (FiniteAdeleRin
   have : ν.Regular := Measure.Regular.map mulU.symm
   have hsmul := Measure.isAddLeftInvariant_eq_smul_of_regular ν (normalizedFiniteAddHaar F)
   let O := (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F))
-  let O_S : Set (∀ v : S, v.1.adicCompletion F) :=
+  let O_S : Set (∀ v : S, v.val.adicCompletion F) :=
     Set.univ.pi fun v : S ↦
-      (((u : FiniteAdeleRing (𝓞 F) F) v.1) * ·) ''
-        (v.1.adicCompletionIntegers F : Set (v.1.adicCompletion F))
+      (((u : FiniteAdeleRing (𝓞 F) F) v.val) * ·) ''
+        (v.val.adicCompletionIntegers F : Set (v.val.adicCompletion F))
   let O_A : Set (FiniteAdeleAway F S) := (awayIntegralPositiveCompacts F S : Set _)
   have hpre : finiteAdeleAwayEquiv F S ⁻¹' (O_S ×ˢ O_A) =
       ((u : FiniteAdeleRing (𝓞 F) F) * ·) '' O := by
@@ -667,16 +677,16 @@ theorem normalizedFiniteAddHaar_image_mul_units [MeasurableSpace (FiniteAdeleRin
           FiniteAdeleRing (𝓞 F) F) v) * x v) ≤ 1
         rw [map_mul, huinv, one_mul]; exact hxv
     · subst hyx
-      refine ⟨fun v ↦ ⟨y v.1, hy v.1, by rw [finiteAdeleAwayEquiv_fst]; rfl⟩, fun v ↦ ?_⟩
+      refine ⟨fun v ↦ ⟨y v.val, hy v.val, by rw [finiteAdeleAwayEquiv_fst]; rfl⟩, fun v ↦ ?_⟩
       rw [finiteAdeleAwayEquiv_snd]
-      change ((u : FiniteAdeleRing (𝓞 F) F) v.1) * y v.1 ∈ v.1.adicCompletionIntegers F
-      rw [HeightOneSpectrum.mem_adicCompletionIntegers, map_mul, hv_notin v.2, one_mul]
-      exact (HeightOneSpectrum.mem_adicCompletionIntegers (R := 𝓞 F) (K := F) v.1).mp (hy v.1)
+      change ((u : FiniteAdeleRing (𝓞 F) F) v.val) * y v.val ∈ v.val.adicCompletionIntegers F
+      rw [HeightOneSpectrum.mem_adicCompletionIntegers, map_mul, hv_notin v.property, one_mul]
+      exact (HeightOneSpectrum.mem_adicCompletionIntegers (R := 𝓞 F) (K := F) v.val).mp (hy v.val)
   have hO_S_meas : MeasurableSet O_S := MeasurableSet.univ_pi fun v ↦
-    ((mulUnitsHomeomorph (Units.mk0 _ (finiteIdele_coord_ne_zero F u v.1))).isOpenMap _
-      (Valued.isOpen_valuationSubring (v.1.adicCompletion F))).measurableSet
-  have (v : S) : SigmaFinite (localAddHaar F v.1) := by
-    have := isAddHaarMeasure_localAddHaar F v.1; infer_instance
+    ((mulUnitsHomeomorph (Units.mk0 _ (finiteIdele_coord_ne_zero F u v.val))).isOpenMap _
+      (Valued.isOpen_valuationSubring (v.val.adicCompletion F))).measurableSet
+  have (v : S) : SigmaFinite (localAddHaar F v.val) := by
+    have := isAddHaarMeasure_localAddHaar F v.val; infer_instance
   have hfactor : normalizedFiniteAddHaar F (((u : FiniteAdeleRing (𝓞 F) F) * ·) '' O) =
       ENNReal.ofReal (finiteIdeleNorm F u) := by
     calc normalizedFiniteAddHaar F (((u : FiniteAdeleRing (𝓞 F) F) * ·) '' O)
@@ -685,13 +695,13 @@ theorem normalizedFiniteAddHaar_image_mul_units [MeasurableSpace (FiniteAdeleRin
               (finiteAdeleAwayEquiv F S).continuous).measurable
             (hO_S_meas.prod (awayIntegralPositiveCompacts F S).isCompact.isClosed.measurableSet),
             hpre]
-      _ = ((Measure.pi fun v : S ↦ localAddHaar F v.1).prod
+      _ = ((Measure.pi fun v : S ↦ localAddHaar F v.val).prod
             (Measure.addHaarMeasure (awayIntegralPositiveCompacts F S))) (O_S ×ˢ O_A) := by
           rw [normalizedFiniteAddHaar_map_awayDecomposition F S]
-      _ = ∏ v : S, ENNReal.ofReal ‖((u : FiniteAdeleRing (𝓞 F) F) v.1)‖ := by
+      _ = ∏ v : S, ENNReal.ofReal ‖((u : FiniteAdeleRing (𝓞 F) F) v.val)‖ := by
           rw [Measure.prod_prod, Measure.pi_pi, Measure.addHaarMeasure_self, mul_one]
           exact Finset.prod_congr rfl fun v _ ↦ by
-            rw [localAddHaar_image_mul F v.1 (finiteIdele_coord_ne_zero F u v.1),
+            rw [localAddHaar_image_mul F v.val (finiteIdele_coord_ne_zero F u v.val),
               localAddHaar_adicCompletionIntegers, mul_one]
       _ = ENNReal.ofReal (∏ v ∈ S, ‖((u : FiniteAdeleRing (𝓞 F) F) v)‖) := by
           rw [Finset.prod_coe_sort (s := S)
@@ -1022,7 +1032,7 @@ theorem continuous_stdAddCharRat : Continuous stdAddCharRat := by
     exact (InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal
       Rat.isReal_infinitePlace).continuous.comp
         ((continuous_apply Rat.infinitePlace).comp continuous_fst)
-  exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp hreal.neg)).mul
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp hreal.neg)).mul
     (continuous_ratFiniteAddChar.comp continuous_snd)
 
 /-- The standard additive character over `ℚ` has norm `1` everywhere. -/
@@ -1174,12 +1184,12 @@ private theorem finiteAdeleTrace_mem_integralAdeles_gen {K L : Type*} [Field K] 
       Algebra.trace (FiniteAdeleRing (𝓞 K) K) (FiniteAdeleRing (𝓞 K) K ⊗[K] L)
           ((finiteAdeleBaseChangeAlgEquiv K L).symm b) p =
         Algebra.trace (p.adicCompletion K) (p.adicCompletion K ⊗[K] L)
-          ((p.adicCompletionSemilocalEquiv K (𝓞 L) L).symm fun w ↦ b w.1) := by
+          ((p.adicCompletionSemilocalEquiv K (𝓞 L) L).symm fun w ↦ b w.val) := by
     intro b; obtain ⟨t, rfl⟩ := (finiteAdeleBaseChangeAlgEquiv K L).surjective b
     induction t using TensorProduct.inductionOn with
     | tmul c x =>
       have hsemi : (p.adicCompletionSemilocalEquiv K (𝓞 L) L).symm
-          (fun w ↦ finiteAdeleBaseChangeAlgEquiv K L (c ⊗ₜ[K] x) w.1) = c p ⊗ₜ[K] x := by
+          (fun w ↦ finiteAdeleBaseChangeAlgEquiv K L (c ⊗ₜ[K] x) w.val) = c p ⊗ₜ[K] x := by
         apply (p.adicCompletionSemilocalEquiv K (𝓞 L) L).injective
         rw [AlgEquiv.apply_symm_apply]; funext w
         rw [← AlgEquiv.coe_toAlgHom, finiteAdeleBaseChangeAlgEquiv_toAlgHom,
@@ -1191,10 +1201,11 @@ private theorem finiteAdeleTrace_mem_integralAdeles_gen {K L : Type*} [Field K] 
       rfl
   rw [happly a]
   have haw : ∀ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver p.asIdeal},
-      a w.1 ∈ w.1.adicCompletionIntegers L := fun w ↦ FiniteAdeleRing.mem_integralAdeles.mp ha w.1
+      a w.val ∈ w.val.adicCompletionIntegers L :=
+        fun w ↦ FiniteAdeleRing.mem_integralAdeles.mp ha w.val
   obtain ⟨ζ, hζ⟩ := (p.adicCompletionIntegersSemilocalEquiv K (𝓞 L) L).surjective
-    fun w ↦ ⟨a w.1, haw w⟩
-  have hfield : (p.adicCompletionSemilocalEquiv K (𝓞 L) L).symm (fun w ↦ a w.1) =
+    fun w ↦ ⟨a w.val, haw w⟩
+  have hfield : (p.adicCompletionSemilocalEquiv K (𝓞 L) L).symm (fun w ↦ a w.val) =
       p.adicCompletionIntegersSemilocalToField K (𝓞 L) L ζ := by
     apply (p.adicCompletionSemilocalEquiv K (𝓞 L) L).injective
     rw [AlgEquiv.apply_symm_apply, p.adicCompletionIntegersSemilocalEquiv_fieldCompatibility, hζ]
@@ -1210,7 +1221,7 @@ private theorem finiteAdeleTrace_mem_integralAdeles_gen {K L : Type*} [Field K] 
       IsIntegral.tower_top (RingOfIntegers.isIntegral_coe y)
     obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp
       (Algebra.isIntegral_trace (L := K) hy_int)
-    exact mul_mem r.2 (by rw [← hn]; exact p.coe_mem_adicCompletionIntegers n)
+    exact mul_mem r.property (by rw [← hn]; exact p.coe_mem_adicCompletionIntegers n)
   | add ζ₁ ζ₂ h₁ h₂ => rw [map_add, map_add]; exact add_mem h₁ h₂
 
 /-- The finite-adele trace carries integral finite adeles of `F` into integral finite adeles
@@ -1265,7 +1276,7 @@ theorem continuous_archStdAddChar : Continuous (archStdAddChar F) := by
         (z Rat.infinitePlace) from funext fun z ↦ AdeleRing.ratRealComponent_apply (z, 0)]
     exact (InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal
       Rat.isReal_infinitePlace).continuous.comp (continuous_apply Rat.infinitePlace)
-  exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp hreal.neg)).comp
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp hreal.neg)).comp
     (continuous_infiniteAdeleTrace F)
 
 /-- The finite-adele standard additive character is continuous. -/

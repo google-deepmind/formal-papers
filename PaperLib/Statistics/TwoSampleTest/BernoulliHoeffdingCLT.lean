@@ -36,6 +36,11 @@ statistics in centered homogeneous Bernoulli indicators `bernoulliCentered p (b 
 - `rowPredictableQuadVar_bernoulliHoeffding_ae_eq`,
   `tendsto_measureReal_rowPredictableQuadVar_bernoulliHoeffding`.
 - `isUncondLindebergArray_bernoulliHoeffding`, `tendstoInDistribution_bernoulliHoeffdingStat`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

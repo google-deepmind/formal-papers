@@ -57,6 +57,11 @@ termwise by `d`:
 - `Metric.completeSpace_countableSumMetric_piReal`,
   `Metric.continuousAdd_countableSumMetric_piReal`,
   `Metric.continuousSMul_countableSumMetric_piReal`, `Metric.exists_ne_countableSumDist_eq_zero`.
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

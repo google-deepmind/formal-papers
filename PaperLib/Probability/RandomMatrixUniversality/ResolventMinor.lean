@@ -1,10 +1,10 @@
 module
 public import PaperLib.Probability.RandomMatrixUniversality.GoeWeakLaw
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import PaperLib.Probability.RandomMatrixUniversality.MinorResolvent
 import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Resolvent.Basic
-import TauCeti.Analysis.Matrix.Resolvent.LeaveOneOut
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 /-! # Vertical Extension, Sharp Semicircle Bounds, Minor Resolvents, and Row Fluctuation
@@ -343,72 +343,82 @@ theorem minorResolvent_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (T : Finse
 /-- For `T = ∅`, `twMinorRes₁ A ∅ z = (A - z • 1)⁻¹`. -/
 @[simp] theorem twMinorRes_empty₁ {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (z : ℂ) :
     twMinorRes₁ A ∅ z = (A - z • 1)⁻¹ := by rw [minorResolvent_def, zeroRowsCols_empty]
+/-- Bridge identity relating `twMinorRes₁ A T z` (the resolvent of `zeroRowsCols A T`) to the
+canonical zero-padded minor resolvent `minorResEntry A z T`: they agree everywhere on `Tᶜ × Tᶜ`,
+while `twMinorRes₁ A T z` has diagonal entries `(-z)⁻¹` on `T`. -/
+theorem twMinorRes₁_eq_minorResEntry_add {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
+    (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (T : Finset (Fin N)) (a b : Fin N) :
+    twMinorRes₁ A T z a b =
+      minorResEntry A z T a b + if a = b ∧ a ∈ T then (-z)⁻¹ else 0 := by
+  have hz_ne : z ≠ 0 := fun h0 ↦ hz (by simp [h0])
+  have hSub : (minorMatrix A T).IsHermitian := isHermitian_minorMatrix hA T
+  have hB_mul : (minorMatrix A T - z • 1) * (minorMatrix A T - z • 1)⁻¹ = 1 :=
+    Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp
+      (hSub.isUnit_sub_smul_one_of_im_ne_zero (by simpa [RCLike.im_eq_complex_im] using hz)))
+  let M : Matrix (Fin N) (Fin N) ℂ := fun r c ↦
+    minorResEntry A z T r c + if r = c ∧ r ∈ T then (-z)⁻¹ else 0
+  have hmul : (zeroRowsCols A T - z • 1) * M = 1 := by
+    ext r c
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    by_cases hr : r ∈ T
+    · rw [Finset.sum_eq_single r
+        (fun k _ hk ↦ by simp [zeroRowsCols_def, hr, Matrix.one_apply_ne (Ne.symm hk)])
+        (fun h ↦ absurd (Finset.mem_univ r) h)]
+      by_cases hrc : r = c
+      · subst hrc
+        simp [M, zeroRowsCols_def, hr, mul_inv_cancel₀ hz_ne]
+      · simp [M, zeroRowsCols_def, hr, hrc]
+    · by_cases hc : c ∈ T
+      · rw [Finset.sum_eq_zero fun k _ ↦ ?_]
+        · split_ifs with hrc
+          · exact absurd (hrc ▸ hc) hr
+          · rfl
+        · by_cases hkc : k = c
+          · subst hkc
+            simp [zeroRowsCols_def, hc, Matrix.one_apply_ne (show r ≠ k from fun h ↦ hr (h ▸ hc))]
+          · simp [M, minorResEntry_of_mem_right A z k hc, hkc]
+      · have hsplit : ∑ k : Fin N, (zeroRowsCols A T - z • 1) r k * M k c =
+            ∑ k : {x : Fin N // x ∉ T},
+              (minorMatrix A T - z • 1) ⟨r, hr⟩ k * (minorMatrix A T - z • 1)⁻¹ k ⟨c, hc⟩ := by
+          rw [← Fintype.sum_subtype_add_sum_subtype (fun k : Fin N ↦ k ∉ T)]
+          have h0 : ∑ k : {x : Fin N // ¬x ∉ T},
+              (zeroRowsCols A T - z • 1) r k.val * M k.val c = 0 :=
+            Finset.sum_eq_zero fun k _ ↦ by
+              have hkT : k.val ∈ T := not_not.mp k.property
+              have hne : r ≠ k.val := fun h ↦ hr (h ▸ hkT)
+              simp [zeroRowsCols_def, hkT, Matrix.one_apply_ne hne]
+          rw [h0, add_zero]
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          simp [M, k.property, minorResEntry_of_notMem A z T k.property hc, minorRes_def,
+            minorMatrix_def, zeroRowsCols_def, hr, Matrix.one_apply, Subtype.ext_iff]
+        rw [hsplit, ← Matrix.mul_apply, hB_mul, Matrix.one_apply]
+        simp only [Subtype.mk.injEq]
+  rw [show twMinorRes₁ A T z = M from by
+    rw [minorResolvent_def]; exact Matrix.inv_eq_right_inv hmul]
+
+/-- Whenever `a ∉ T`, `twMinorRes₁ A T z a b` agrees with `minorResEntry A z T a b`. -/
+theorem twMinorRes₁_of_notMem {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
+    {z : ℂ} (hz : z.im ≠ 0) {T : Finset (Fin N)} {a b : Fin N} (ha : a ∉ T) :
+    twMinorRes₁ A T z a b = minorResEntry A z T a b := by
+  rw [twMinorRes₁_eq_minorResEntry_add hA hz T a b]
+  simp [ha]
+
 /-- Entrywise agreement of `twMinorRes₁ A {i} z` with the `{a // a ≠ i}` submatrix resolvent. -/
 theorem minorResolvent_singleton_eq_submatrix {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : Fin N) (a b : {x : Fin N // x ≠ i}) :
-    twMinorRes₁ A {i} z a.1 b.1 =
+    twMinorRes₁ A {i} z a.val b.val =
       ((A.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹) a b := by
-  set B := (A.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹
-  have hSub : (A.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N)).IsHermitian :=
-    hA.submatrix _
-  have hB_mul :
-      (A.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1) * B = 1 :=
-    Matrix.mul_nonsing_inv _ (Matrix.isUnit_iff_isUnit_det _ |>.mp
-      (hSub.isUnit_sub_smul_one_of_im_ne_zero (by simpa [RCLike.im_eq_complex_im] using hz)))
-  have hz_ne : -z ≠ 0 := neg_ne_zero.mpr fun h0 ↦ hz (by simp [h0])
-  let M : Matrix (Fin N) (Fin N) ℂ := fun r c ↦
-    if hr : r = i then (if c = i then (-z)⁻¹ else 0)
-    else if hc : c = i then 0 else B ⟨r, hr⟩ ⟨c, hc⟩
-  have hmul : (zeroRowsCols A {i} - z • 1) * M = 1 := by
-    ext r c; rw [Matrix.mul_apply, Matrix.one_apply]
-    by_cases hr : r = i
-    · subst hr
-      have hterm (k : Fin N) : (zeroRowsCols A {r} - z • 1) r k * M k c =
-          if k = r then (if c = r then 1 else 0) else 0 := by
-        by_cases hk : k = r
-        · subst hk; dsimp only [M]; simp only [ite_true, ↓reduceDIte, Matrix.sub_apply,
-            zeroRowsCols_def, Finset.mem_singleton, or_self, Matrix.smul_apply, Matrix.one_apply_eq,
-            smul_eq_mul, mul_one, zero_sub]
-          split_ifs <;> simp [mul_inv_cancel₀ (neg_ne_zero.mp hz_ne)]
-        · simp [hk, zeroRowsCols_def, Matrix.one_apply_ne (Ne.symm hk)]
-      simp_rw [hterm]; simp [eq_comm]
-    · by_cases hc : c = i
-      · subst hc
-        have hterm (k : Fin N) : (zeroRowsCols A {c} - z • 1) r k * M k c = 0 := by
-          by_cases hk : k = c
-          · subst hk; simp [zeroRowsCols_def, Matrix.one_apply_ne hr]
-          · simp [M, hk]
-        simp_rw [hterm, Finset.sum_const_zero, ite_eq_right_iff.mpr fun h ↦ absurd h hr]
-      · have hsplit : ∑ k : Fin N, (zeroRowsCols A {i} - z • 1) r k * M k c =
-            ∑ k : {x // x ≠ i},
-              (A.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)
-                ⟨r, hr⟩ k * B k ⟨c, hc⟩ := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-          have hi0 : (zeroRowsCols A {i} - z • 1) r i * M i c = 0 := by
-            simp [zeroRowsCols_def, Matrix.one_apply_ne hr]
-          rw [hi0, zero_add]
-          refine (Finset.sum_nbij (fun k : {x // x ≠ i} ↦ k.1)
-            (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩)
-            (fun _ _ _ _ h ↦ Subtype.ext h)
-            (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
-            fun k _ ↦ ?_).symm
-          dsimp only [M]; simp only [Matrix.sub_apply, zeroRowsCols_def, Finset.mem_singleton,
-            hr, k.2, hc, or_self, ite_false, ↓reduceDIte, Matrix.smul_apply, Matrix.one_apply,
-            smul_eq_mul, Matrix.submatrix_apply, Subtype.ext_iff]
-        rw [hsplit, ← Matrix.mul_apply, hB_mul, Matrix.one_apply]
-        simp only [Subtype.mk.injEq]
-  have hunit := (isHermitian_zeroRowsCols hA {i}).isUnit_sub_smul_one_of_im_ne_zero
-    (by simpa [RCLike.im_eq_complex_im] using hz)
-  have hinv : twMinorRes₁ A {i} z = M := by
-    rw [minorResolvent_def]
-    calc (zeroRowsCols A {i} - z • 1)⁻¹
-        = (zeroRowsCols A {i} - z • 1)⁻¹ * 1 := (Matrix.mul_one _).symm
-      _ = (zeroRowsCols A {i} - z • 1)⁻¹ * ((zeroRowsCols A {i} - z • 1) * M) := by rw [hmul]
-      _ = ((zeroRowsCols A {i} - z • 1)⁻¹ * (zeroRowsCols A {i} - z • 1)) * M :=
-          (Matrix.mul_assoc _ _ _).symm
-      _ = M := by
-          rw [Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hunit), Matrix.one_mul]
-  rw [hinv]; simp [M, a.2, b.2]
+  have ha' : a.val ∉ ({i} : Finset (Fin N)) := Finset.notMem_singleton.mpr a.property
+  have hb' : b.val ∉ ({i} : Finset (Fin N)) := Finset.notMem_singleton.mpr b.property
+  rw [twMinorRes₁_of_notMem hA hz ha', minorResEntry_of_notMem A z {i} ha' hb', minorRes_def]
+  let e : {x : Fin N // x ∉ ({i} : Finset (Fin N))} ≃ {x : Fin N // x ≠ i} :=
+    ⟨fun x ↦ ⟨x.val, Finset.notMem_singleton.mp x.property⟩,
+     fun x ↦ ⟨x.val, Finset.notMem_singleton.mpr x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have hsub : minorMatrix A {i} - z • (1 : Matrix {x // x ∉ ({i} : Finset (Fin N))} _ ℂ) =
+      (A.submatrix Subtype.val Subtype.val - z • 1).submatrix e e := by
+    ext u v; simp [minorMatrix_def, e, Matrix.one_apply, Subtype.ext_iff]
+  rw [hsub, Matrix.inv_submatrix_equiv]; rfl
+
 /-- Exact algebraic Schur expansion of `twMinorRes₁ A T z`: for Hermitian `A`, `z.im ≠ 0`,
 and `a ≠ r`, `b ≠ r`:
 `G^{(T)}_{ab} = G^{(T ∪ {r})}_{ab} + G^{(T)}_{ar} G^{(T)}_{rb} / G^{(T)}_{rr}`. -/
@@ -416,16 +426,35 @@ theorem minorResolvent_schur_expand {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (
     {z : ℂ} (hz : z.im ≠ 0) (T : Finset (Fin N)) (r a b : Fin N) (har : a ≠ r) (hbr : b ≠ r) :
     twMinorRes₁ A T z a b = twMinorRes₁ A (insert r T) z a b +
       twMinorRes₁ A T z a r * twMinorRes₁ A T z r b / twMinorRes₁ A T z r r := by
-  have hAT : (zeroRowsCols A T).IsHermitian := isHermitian_zeroRowsCols hA T
-  have hsub := hAT.inv_sub_smul_one_sub_minor_apply_eq hz r ⟨a, har⟩ ⟨b, hbr⟩
-  have hins : twMinorRes₁ A (insert r T) z a b =
-      (((zeroRowsCols A T).submatrix ((↑) : {x // x ≠ r} → Fin N)
-        ((↑) : {x // x ≠ r} → Fin N) - z • 1)⁻¹) ⟨a, har⟩ ⟨b, hbr⟩ := by
-    rw [← minorResolvent_singleton_eq_submatrix hAT hz r ⟨a, har⟩ ⟨b, hbr⟩,
-      minorResolvent_def, minorResolvent_def, zeroRowsCols_zeroRowsCols,
-      show T ∪ {r} = insert r T by ext x; simp]
-  rw [minorResolvent_def, hins]
-  linear_combination hsub
+  by_cases hr : r ∈ T
+  · rw [Finset.insert_eq_of_mem hr, show twMinorRes₁ A T z a r = 0 by
+      rw [twMinorRes₁_eq_minorResEntry_add hA hz T a r, minorResEntry_of_mem_right A z a hr]
+      simp [har]]
+    simp
+  · by_cases ha : a ∈ T
+    · have ha' : a ∈ insert r T := Finset.mem_insert_of_mem ha
+      rw [twMinorRes₁_eq_minorResEntry_add hA hz T a b,
+        twMinorRes₁_eq_minorResEntry_add hA hz (insert r T) a b,
+        twMinorRes₁_eq_minorResEntry_add hA hz T a r, minorResEntry_of_mem_left A z ha b,
+        minorResEntry_of_mem_left A z ha' b, minorResEntry_of_mem_left A z ha r]
+      by_cases hab : a = b
+      · subst hab; simp [ha, ha', har]
+      · simp [hab, har]
+    · by_cases hb : b ∈ T
+      · have hb' : b ∈ insert r T := Finset.mem_insert_of_mem hb
+        have hab : a ≠ b := fun h ↦ ha (h ▸ hb)
+        rw [twMinorRes₁_eq_minorResEntry_add hA hz T a b,
+          twMinorRes₁_eq_minorResEntry_add hA hz (insert r T) a b,
+          twMinorRes₁_eq_minorResEntry_add hA hz T r b, minorResEntry_of_mem_right A z a hb,
+          minorResEntry_of_mem_right A z a hb', minorResEntry_of_mem_right A z r hb]
+        simp [hab, hbr.symm]
+      · have ha' : a ∉ insert r T := by simp [har, ha]
+        have hb' : b ∉ insert r T := by simp [hbr, hb]
+        rw [twMinorRes₁_of_notMem hA hz ha, twMinorRes₁_of_notMem hA hz ha',
+          twMinorRes₁_of_notMem hA hz ha, twMinorRes₁_of_notMem hA hz hr,
+          twMinorRes₁_of_notMem hA hz hr]
+        exact minorResEntry_insert hA hz hr ha' hb'
+
 /-- Exact algebraic Schur expansion of the inverse diagonal `(G^{(T)}_{aa})⁻¹` at `r ≠ a`. -/
 theorem minorResolvent_inv_self_expand {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {z : ℂ} (hz : z.im ≠ 0) (T : Finset (Fin N)) (r a : Fin N) (har : a ≠ r) :
@@ -442,8 +471,9 @@ theorem minorResolvent_inv_self_expand {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ
       -(twMinorRes₁ A T z a a - twMinorRes₁ A (insert r T) z a a) *
         (twMinorRes₁ A T z a a)⁻¹ * (twMinorRes₁ A (insert r T) z a a)⁻¹ := by
     field_simp [h1, h2]; ring
-  linear_combination hdiff + (-(twMinorRes₁ A T z a a)⁻¹ *
-    (twMinorRes₁ A (insert r T) z a a)⁻¹) * hexp
+  linear_combination hdiff +
+    (-(twMinorRes₁ A T z a a)⁻¹ * (twMinorRes₁ A (insert r T) z a a)⁻¹) * hexp
+
 /-- Deterministic entrywise bound `‖twMinorRes₁ A T z a b‖ ≤ (z.im)⁻¹`. -/
 theorem norm_minorResolvent_le {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     (T : Finset (Fin N)) {z : ℂ} (hz : 0 < z.im) (a b : Fin N) :
@@ -453,52 +483,24 @@ theorem norm_minorResolvent_le {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
     (Matrix.norm_apply_le_l2_opNorm (zeroRowsCols A T - z • 1)⁻¹ a b).trans
       ((isHermitian_zeroRowsCols hA T).l2_opNorm_inv_sub_smul_one_le (z := z)
         (by simpa [RCLike.im_eq_complex_im] using hz.ne'))
+
 /-- Inverse-diagonal bound `‖(twMinorRes₁ A T z a a)⁻¹‖ ≤ B + ‖z‖ + N * B^2 / z.im`
 whenever `‖A i j‖ ≤ B`. -/
 theorem tw_norm_inv_mRes_self_le₁ {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {B : ℝ} (hB : 0 ≤ B) (hbound : ∀ i j : Fin N, ‖A i j‖ ≤ B) (T : Finset (Fin N))
     {z : ℂ} (hz : 0 < z.im) (a : Fin N) :
     ‖(twMinorRes₁ A T z a a)⁻¹‖ ≤ B + ‖z‖ + (N : ℝ) * B ^ 2 / z.im := by
-  set AT := zeroRowsCols A T
-  have hAT : AT.IsHermitian := isHermitian_zeroRowsCols hA T
-  have hAT_bd (i j : Fin N) : ‖AT i j‖ ≤ B := by
-    dsimp only [AT]; rw [zeroRowsCols_def]; split_ifs
-    · simpa using hB
-    · exact hbound i j
-  rw [minorResolvent_def, hAT.inv_inv_sub_smul_one_apply_self hz.ne' a]
-  set v : {x // x ≠ a} → ℂ := fun k ↦ AT k.1 a
-  set M := (AT.submatrix ((↑) : {x // x ≠ a} → Fin N) ((↑) : {x // x ≠ a} → Fin N) - z • 1)⁻¹
-  have hM_op : ‖M‖ ≤ z.im⁻¹ := by
-    simpa [RCLike.im_eq_complex_im, abs_of_pos hz] using
-      (hAT.submatrix ((↑) : {x // x ≠ a} → Fin N)).l2_opNorm_inv_sub_smul_one_le (z := z)
-        (by simpa [RCLike.im_eq_complex_im] using hz.ne')
-  have hquad : ‖star v ⬝ᵥ (M *ᵥ v)‖ ≤ (N : ℝ) * B ^ 2 / z.im := by
-    let e : EuclideanSpace ℂ {x // x ≠ a} := (EuclideanSpace.equiv _ ℂ).symm v
-    have hcard_le : (Fintype.card {x // x ≠ a} : ℝ) ≤ (N : ℝ) := by
-      exact_mod_cast (Fintype.card_subtype_le fun x : Fin N ↦ x ≠ a).trans_eq (Fintype.card_fin N)
-    have he_sq : ‖e‖ ^ 2 ≤ (N : ℝ) * B ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      calc ∑ k : {x // x ≠ a}, ‖e k‖ ^ 2
-          ≤ ∑ _k : {x // x ≠ a}, B ^ 2 := Finset.sum_le_sum fun k _ ↦
-            pow_le_pow_left₀ (norm_nonneg _) (hAT_bd k.1 a) 2
-        _ = (Fintype.card {x // x ≠ a} : ℝ) * B ^ 2 := by
-            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        _ ≤ (N : ℝ) * B ^ 2 := mul_le_mul_of_nonneg_right hcard_le (sq_nonneg B)
-    have hdot : star v ⬝ᵥ (M *ᵥ v) = inner ℂ e (Matrix.toEuclideanLin M e) := by
-      rw [PiLp.inner_apply, dotProduct]
-      exact Finset.sum_congr rfl fun k _ ↦ by
-        simp [e, Matrix.toEuclideanLin, Matrix.toLpLin_apply, mul_comm, RCLike.inner_apply]
-    rw [hdot]
-    calc ‖inner ℂ e (Matrix.toEuclideanLin M e)‖
-        ≤ ‖e‖ * ‖Matrix.toEuclideanLin M e‖ := norm_inner_le_norm _ _
-      _ ≤ ‖e‖ * (‖M‖ * ‖e‖) := mul_le_mul_of_nonneg_left
-          (ContinuousLinearMap.le_opNorm (Matrix.toEuclideanLin M).toContinuousLinearMap e)
-          (norm_nonneg _)
-      _ = ‖M‖ * ‖e‖ ^ 2 := by ring
-      _ ≤ z.im⁻¹ * ((N : ℝ) * B ^ 2) := mul_le_mul hM_op he_sq (sq_nonneg _) (by positivity)
-      _ = (N : ℝ) * B ^ 2 / z.im := by rw [div_eq_mul_inv, mul_comm]
-  exact ((norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans
-    (add_le_add (hAT_bd a a) le_rfl)) hquad))
+  by_cases ha : a ∈ T
+  · rw [twMinorRes₁_eq_minorResEntry_add hA hz.ne' T a a]
+    simp [ha]; linarith [show (0 : ℝ) ≤ (N : ℝ) * B ^ 2 / z.im by positivity]
+  · rw [twMinorRes₁_of_notMem hA hz.ne' ha]
+    have hsum : ∑ k : Fin N, ‖A k a‖ ^ 2 ≤ (N : ℝ) * B ^ 2 :=
+      (Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hbound k a) 2).trans_eq
+        (by simp)
+    have him : z.im⁻¹ * ∑ k : Fin N, ‖A k a‖ ^ 2 ≤ (N : ℝ) * B ^ 2 / z.im := by
+      rw [div_eq_mul_inv, mul_comm ((N : ℝ) * B ^ 2)]
+      exact mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hz.le)
+    linarith [norm_inv_minorResEntry_self_le hA hz ha, hbound a a]
 /-- `twMinorRes₁ A T z` depends only on `zeroRowsCols A {r}` whenever `r ∈ T`. -/
 theorem minorResolvent_eq_of_zeroRowsCols_eq {N : ℕ} {A A' : Matrix (Fin N) (Fin N) ℂ}
     {T : Finset (Fin N)} {r : Fin N} (hr : r ∈ T) (h : zeroRowsCols A {r} = zeroRowsCols A' {r})
@@ -555,8 +557,8 @@ theorem indepFun_zeroRowsCols_col_of_isAsymptoticWignerMatrix {Ω : Type*} [Meas
   rw [isAsymptoticWignerMatrix_def] at hW
   obtain ⟨_, _, _, hherm, hmeas, hindep, _, _, _, _, _⟩ := hW
   let U := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
-  let sM : Finset U := Finset.univ.filter fun p ↦ p.1.1 ≠ i ∧ p.1.2 ≠ i
-  let sR : Finset U := Finset.univ.filter fun p ↦ p.1.1 = i ∨ p.1.2 = i
+  let sM : Finset U := Finset.univ.filter fun p ↦ p.val.1 ≠ i ∧ p.val.2 ≠ i
+  let sR : Finset U := Finset.univ.filter fun p ↦ p.val.1 = i ∨ p.val.2 = i
   have hdisj : Disjoint sM sR := Finset.disjoint_left.mpr fun p hpM hpR ↦ by
     have h1 := (Finset.mem_filter.mp hpM).2; have h2 := (Finset.mem_filter.mp hpR).2
     rcases h2 with h | h <;> [exact h1.1 h; exact h1.2 h]
@@ -569,7 +571,8 @@ theorem indepFun_zeroRowsCols_col_of_isAsymptoticWignerMatrix {Ω : Type*} [Meas
   let fR : (↥sR → ℂ) → (Fin N → ℝ) := fun u a ↦
     if h : a ≤ i then (u ⟨⟨(a, i), h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr rfl⟩⟩).re
     else (u ⟨⟨(i, a), le_of_not_ge h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl rfl⟩⟩).re
-  have hcomp := (hindep.indepFun_finset₀ sM sR hdisj fun p ↦ (hmeas p.1.1 p.1.2).aemeasurable).comp
+  have hcomp := (hindep.indepFun_finset₀ sM sR hdisj fun p ↦
+      (hmeas p.val.1 p.val.2).aemeasurable).comp
     (Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ by
       change Measurable fun u : ↥sM → ℂ ↦ fM u a b; dsimp only [fM]; split_ifs
       · exact measurable_const
@@ -578,15 +581,18 @@ theorem indepFun_zeroRowsCols_col_of_isAsymptoticWignerMatrix {Ω : Type*} [Meas
     (Measurable.of_eval fun a ↦ by
       change Measurable fun u : ↥sR → ℂ ↦ fR u a; dsimp only [fR]; split_ifs <;>
         exact Complex.continuous_re.measurable.comp (measurable_pi_apply _))
-  have h1 : (fM ∘ fun ω (p : ↥sM) ↦ H ω p.1.1.1 p.1.1.2) = fun ω ↦ zeroRowsCols (H ω) {i} := by
-    ext ω a b; change fM (fun p : ↥sM ↦ H ω p.1.1.1 p.1.1.2) a b = zeroRowsCols (H ω) {i} a b
+  have h1 : (fM ∘ fun ω (p : ↥sM) ↦ H ω p.val.val.1 p.val.val.2) =
+      fun ω ↦ zeroRowsCols (H ω) {i} := by
+    ext ω a b; change fM (fun p : ↥sM ↦ H ω p.val.val.1 p.val.val.2) a b =
+        zeroRowsCols (H ω) {i} a b
     dsimp only [fM]; rw [zeroRowsCols_def]; simp only [Finset.mem_singleton]
     split_ifs with h hle
     · rfl
     · rfl
     · exact (hherm ω).apply a b
-  have h2 : (fR ∘ fun ω (p : ↥sR) ↦ H ω p.1.1.1 p.1.1.2) = fun ω (a : Fin N) ↦ (H ω a i).re := by
-    ext ω a; change fR (fun p : ↥sR ↦ H ω p.1.1.1 p.1.1.2) a = (H ω a i).re
+  have h2 : (fR ∘ fun ω (p : ↥sR) ↦ H ω p.val.val.1 p.val.val.2) =
+      fun ω (a : Fin N) ↦ (H ω a i).re := by
+    ext ω a; change fR (fun p : ↥sR ↦ H ω p.val.val.1 p.val.val.2) a = (H ω a i).re
     dsimp only [fR]; split_ifs with h
     · rfl
     · simpa only [Complex.star_def, Complex.conj_re] using
@@ -670,19 +676,9 @@ theorem measurable_zeroRowsCols {N : ℕ} (T : Finset (Fin N)) :
 /-- Measurability of `twMinorRes₁ · T z a b`. -/
 theorem measurable_minorResolvent_apply {N : ℕ} (T : Finset (Fin N)) (z : ℂ) (a b : Fin N) :
     Measurable (fun M : Matrix (Fin N) (Fin N) ℂ ↦ twMinorRes₁ M T z a b) := by
-  have hsub : Continuous (fun M : Matrix (Fin N) (Fin N) ℂ ↦ M - z • 1) :=
-    continuous_id.sub continuous_const
-  have hadj : Continuous (fun M : Matrix (Fin N) (Fin N) ℂ ↦ (M - z • 1).adjugate a b) := by
-    simp_rw [Matrix.adjugate_apply]
-    refine Continuous.matrix_det (continuous_pi fun r ↦ continuous_pi fun c ↦ ?_)
-    by_cases hr : r = b
-    · subst hr; simp only [Matrix.updateRow_self]; exact continuous_const
-    · simp only [Matrix.updateRow_ne hr]
-      exact (continuous_apply c).comp ((continuous_apply r).comp hsub)
-  have hinv : Measurable (fun M : Matrix (Fin N) (Fin N) ℂ ↦ (M - z • 1)⁻¹ a b) := by
-    simp_rw [Matrix.inv_def, Matrix.smul_apply, Ring.inverse_eq_inv', smul_eq_mul]
-    exact (Continuous.matrix_det hsub).measurable.inv.mul hadj.measurable
-  exact hinv.comp (measurable_zeroRowsCols T)
+  have h : Measurable (fun M : Matrix (Fin N) (Fin N) ℂ ↦ twMinorRes₁ M T z) :=
+    ((measurable_zeroRowsCols T).sub_const (z • 1)).inv
+  exact ((measurable_pi_apply b).comp (measurable_pi_apply a)).comp h
 /-- Fubini integration lemma for `goeCondExpR`: for any bounded measurable `F(Y_i, X_i)` on real
 symmetric asymptotic Wigner matrices,
 `∫ ω, F (Y_i ω) (X_i ω) ∂P = ∫ ω, ∫ ω', F (Y_i ω) (X_i ω') ∂P ∂P`. -/
@@ -853,8 +849,8 @@ theorem integral_norm_flucRow_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (fun a ↦ (H ω a i).re))‖) = fun ω ↦ ‖f (H ω)‖ from funext fun ω ↦ by rw [hrec ω], two_mul]
 end MinorResolventAndFlucRow
 private lemma sum_subtype_ne_eq_erase {N : ℕ} (i : Fin N) (f : Fin N → ℂ) :
-    ∑ k : {x // x ≠ i}, f k.1 = ∑ k ∈ Finset.univ.erase i, f k :=
-  Finset.sum_nbij (fun k ↦ k.1) (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩)
+    ∑ k : {x // x ≠ i}, f k.val = ∑ k ∈ Finset.univ.erase i, f k :=
+  Finset.sum_nbij (fun k ↦ k.val) (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 section SchurTransfer
@@ -1009,17 +1005,17 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
     have hsum_bij := sum_subtype_ne_eq_erase i
     have hdiag (k : {x // x ≠ i}) := (minorResolvent_singleton_eq_submatrix hMh hz.ne' i k k).symm
     have hoff : ∑ k : {x // x ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (M k.1 i) * ((M.submatrix ((↑) : {x // x ≠ i} → Fin N)
-          ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹ k l) * M l.1 i =
+        star (M k.val i) * ((M.submatrix ((↑) : {x // x ≠ i} → Fin N)
+          ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹ k l) * M l.val i =
         ∑ k ∈ Finset.univ.erase i, ∑ l ∈ (Finset.univ.erase i).erase k,
           star (M k i) * twMinorRes₁ M {i} z k l * M l i := by
-      refine Finset.sum_nbij (fun k : {x // x ≠ i} ↦ k.1)
-        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩)
+      refine Finset.sum_nbij (fun k : {x // x ≠ i} ↦ k.val)
+        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
-      refine Finset.sum_nbij (fun l : {x // x ≠ i} ↦ l.1)
+      refine Finset.sum_nbij (fun l : {x // x ≠ i} ↦ l.val)
         (fun l hl ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hl).1 (Subtype.ext h),
-          Finset.mem_erase.mpr ⟨l.2, Finset.mem_univ _⟩⟩)
+          Finset.mem_erase.mpr ⟨l.property, Finset.mem_univ _⟩⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun l hl ↦ ⟨⟨l, (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1⟩,
           Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hl).1 (congr_arg Subtype.val h),
@@ -1040,17 +1036,17 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
   have hZY_diff (i : Fin N) (M : Matrix (Fin N) (Fin N) ℂ) (hMh : M.IsHermitian) :
       goeWignerSchurError M S z i - Y_fn i M =
         (S i i : ℂ) * (M - z • 1)⁻¹ i i -
-          ∑ k : {x // x ≠ i}, (S i k.1 : ℂ) *
+          ∑ k : {x // x ≠ i}, (S i k.val : ℂ) *
             ((M.submatrix ((↑) : {x // x ≠ i} → Fin N)
               ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹ k k -
-              (M - z • 1)⁻¹ k.1 k.1) := by
+              (M - z • 1)⁻¹ k.val k.val) := by
     have h1 := inv_self_eq_neg_sub_sum_variance_add_goeWignerSchurError hMh S hz.ne' i
     have h2 := hY_eq_sub i M hMh
     have hsplit_S := (Finset.add_sum_erase Finset.univ (fun k ↦ (S i k : ℂ) * (M - z • 1)⁻¹ k k)
       (Finset.mem_univ i)).symm
-    have hsum_eq : ∑ k : {x // x ≠ i}, (S i k.1 : ℂ) *
+    have hsum_eq : ∑ k : {x // x ≠ i}, (S i k.val : ℂ) *
         (((M.submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹ k k) -
-          (M - z • 1)⁻¹ k.1 k.1) =
+          (M - z • 1)⁻¹ k.val k.val) =
         (∑ k ∈ Finset.univ.erase i, (S i k : ℂ) * twMinorRes₁ M {i} z k k) -
           ∑ k ∈ Finset.univ.erase i, (S i k : ℂ) * (M - z • 1)⁻¹ k k := by
       rw [← Finset.sum_sub_distrib, ← sum_subtype_ne_eq_erase i]
@@ -1170,7 +1166,7 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
         · exact hki (Prod.mk.inj hv).1
         · exact hli (Prod.mk.inj hv).1.symm
         · exact hlk.symm (Prod.mk.inj hv).2
-      have hre_eq (a : Fin N) (ω' : Ω) : (H ω' a i).re = (H ω' (e a).1.1 (e a).1.2).re := by
+      have hre_eq (a : Fin N) (ω' : Ω) : (H ω' a i).re = (H ω' (e a).val.1 (e a).val.2).re := by
         dsimp only [e]; split_ifs
         · rfl
         · simpa only [Complex.star_def, Complex.conj_re] using
@@ -1293,30 +1289,32 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
     field_simp [ha0] at hmul; linear_combination -hmul
   have hΨ1 : Ψ ≤ 1 := hΨ_le.trans (by
     have := inv_anti₀ (by norm_num : (0 : ℝ) < 1) (by linarith : (1 : ℝ) ≤ 4 * M₀); linarith)
-  have hZY_bd (i : Fin N) :
-      ‖goeWignerSchurError (H ω) S z i - Y_fn i (H ω)‖ ≤
+  have hGii_good {M : Matrix (Fin N) (Fin N) ℂ} (hM : M ∈ G_mat) (i : Fin N) :
+      ‖(M - z • 1)⁻¹ i i‖ ≤ 2 := by
+    have h1 : ‖(M - z • 1)⁻¹ i i - m‖ ≤ Ψ := by simpa using (hG_sub M hM).2.1 i i
+    linarith [norm_sub_norm_le ((M - z • 1)⁻¹ i i) m]
+  have hSii_good {M : Matrix (Fin N) (Fin N) ℂ} (hM : M ∈ G_mat) (i : Fin N) :
+      ‖(S i i : ℂ) * (M - z • 1)⁻¹ i i‖ ≤ 2 * (c₂ / (N : ℝ)) := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn i i)]
+    linarith [mul_le_mul (hvar i i : S i i ≤ _) (hGii_good hM i) (norm_nonneg _) (by positivity)]
+  have hZY_bd {M : Matrix (Fin N) (Fin N) ℂ} (hM : M ∈ G_mat) (i : Fin N) :
+      ‖goeWignerSchurError M S z i - Y_fn i M‖ ≤
         2 * (c₂ / (N : ℝ)) + c₂ / ((N : ℝ) * z.im) := by
-    rw [hZY_diff i (H ω) (hherm ω)]
-    have hGii_bd : ‖(H ω - z • 1)⁻¹ i i‖ ≤ 2 := by
-      have h1 : ‖(H ω - z • 1)⁻¹ i i - m‖ ≤ Ψ := by simpa using hG_ent i i
-      linarith [norm_sub_norm_le ((H ω - z • 1)⁻¹ i i) m]
-    have hSii : ‖(S i i : ℂ) * (H ω - z • 1)⁻¹ i i‖ ≤ 2 * (c₂ / (N : ℝ)) := by
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn i i)]
-      linarith [mul_le_mul (hvar i i : S i i ≤ _) hGii_bd (norm_nonneg _) (by positivity)]
-    have hward := norm_sum_variance_minor_sub_le (hherm ω) S hc₂ i
-      (fun k _ ↦ hS_nn i k) (fun k _ ↦ hvar i k) hz
-    exact (norm_sub_le _ _).trans (add_le_add hSii hward)
+    rw [hZY_diff i M (hG_sub M hM).1]
+    exact (norm_sub_le _ _).trans (add_le_add (hSii_good hM i)
+      (norm_sum_variance_minor_sub_le (hG_sub M hM).1 S hc₂ i
+        (fun k _ ↦ hS_nn i k) (fun k _ ↦ hvar i k) hz))
   have he_bd (i : Fin N) : ‖a_fn i (H ω) - m⁻¹‖ ≤ E_err := by
     have heq : a_fn i (H ω) - m⁻¹ =
         (S i i : ℂ) * (H ω - z • 1)⁻¹ i i -
-          (∑ k : {x // x ≠ i}, (S i k.1 : ℂ) *
+          (∑ k : {x // x ≠ i}, (S i k.val : ℂ) *
             (((H ω).submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹
-              k k - (H ω - z • 1)⁻¹ k.1 k.1)) -
+              k k - (H ω - z • 1)⁻¹ k.val k.val)) -
           (∑ k : Fin N, (S i k : ℂ) * ((H ω - z • 1)⁻¹ k k - m)) -
           ((∑ k : Fin N, (S i k : ℂ) - 1) * m) := by
-      have hsum_eq : ∑ k : {x // x ≠ i}, (S i k.1 : ℂ) *
+      have hsum_eq : ∑ k : {x // x ≠ i}, (S i k.val : ℂ) *
           (((H ω).submatrix ((↑) : {x // x ≠ i} → Fin N) ((↑) : {x // x ≠ i} → Fin N) - z • 1)⁻¹
-            k k - (H ω - z • 1)⁻¹ k.1 k.1) =
+            k k - (H ω - z • 1)⁻¹ k.val k.val) =
           (∑ k ∈ Finset.univ.erase i, (S i k : ℂ) * twMinorRes₁ (H ω) {i} z k k) -
             ∑ k ∈ Finset.univ.erase i, (S i k : ℂ) * (H ω - z • 1)⁻¹ k k := by
         rw [← Finset.sum_sub_distrib, ← sum_subtype_ne_eq_erase i]
@@ -1329,12 +1327,6 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
         rw [Finset.sum_mul, ← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
       dsimp only [a_fn]; linear_combination hm_inv_eq + hsum_eq + hsplit_S + hlin
     rw [heq]
-    have h1 : ‖(S i i : ℂ) * (H ω - z • 1)⁻¹ i i‖ ≤ 2 * (c₂ / (N : ℝ)) := by
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn i i)]
-      have hGii : ‖(H ω - z • 1)⁻¹ i i - m‖ ≤ Ψ := by simpa using hG_ent i i
-      have hle2 : ‖(H ω - z • 1)⁻¹ i i‖ ≤ 2 := by
-        linarith [norm_sub_norm_le ((H ω - z • 1)⁻¹ i i) m]
-      linarith [mul_le_mul (hvar i i : S i i ≤ _) hle2 (norm_nonneg _) (by positivity)]
     have h2 := norm_sum_variance_minor_sub_le (hherm ω) S hc₂ i
       (fun k _ ↦ hS_nn i k) (fun k _ ↦ hvar i k) hz
     have h3 : ‖∑ k : Fin N, (S i k : ℂ) * ((H ω - z • 1)⁻¹ k k - m)‖ ≤ Ψ + c₃ / (N : ℝ) := by
@@ -1350,7 +1342,8 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
         push_cast; rfl, Complex.norm_real, Real.norm_eq_abs]
       exact (mul_le_mul (hrow i) hm_lt.le (norm_nonneg _) (by positivity)).trans_eq (mul_one _)
     exact ((norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add
-      ((norm_sub_le _ _).trans (add_le_add h1 h2)) h3)) h4)).trans (by dsimp only [E_err]; linarith)
+      ((norm_sub_le _ _).trans (add_le_add (hSii_good hωG i) h2)) h3)) h4)).trans
+      (by dsimp only [E_err]; linarith)
   have hQ_bd (i : Fin N) :
       ‖flucRow H P i (fun M ↦ (M - z • 1)⁻¹ i i) (H ω)‖ ≤
         2 * Ψ + (z.im⁻¹ + 1) * P.real (badRow i ω) := by
@@ -1392,24 +1385,14 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
         4 * Δ_Y ^ 2 + 2 * z.im⁻¹ * D_Y ^ 2 * P.real (badRow i ω) := by
     have hGY2_good (M : Matrix (Fin N) (Fin N) ℂ) (hM : M ∈ G_mat) :
         ‖(M - z • 1)⁻¹ i i * (Y_fn i M) ^ 2‖ ≤ 2 * Δ_Y ^ 2 := by
-      obtain ⟨hMh, hMent, hMZ⟩ := hG_sub M hM
-      have hGii : ‖(M - z • 1)⁻¹ i i‖ ≤ 2 := by
-        have h1 : ‖(M - z • 1)⁻¹ i i - m‖ ≤ Ψ := by simpa using hMent i i
-        linarith [norm_sub_norm_le ((M - z • 1)⁻¹ i i) m]
       have hY_le : ‖Y_fn i M‖ ≤ Δ_Y := by
-        have h1 : Y_fn i M =
-            goeWignerSchurError M S z i - (goeWignerSchurError M S z i - Y_fn i M) :=
-          by ring
-        rw [h1, hZY_diff i M hMh]
-        have hSii : ‖(S i i : ℂ) * (M - z • 1)⁻¹ i i‖ ≤ 2 * (c₂ / (N : ℝ)) := by
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn i i)]
-          linarith [mul_le_mul (hvar i i : S i i ≤ _) hGii (norm_nonneg _) (by positivity)]
-        have hward := norm_sum_variance_minor_sub_le hMh S hc₂ i
-          (fun k _ ↦ hS_nn i k) (fun k _ ↦ hvar i k) hz
-        exact (norm_sub_le _ _).trans (add_le_add (hMZ i) ((norm_sub_le _ _).trans
-          (add_le_add hSii hward))) |>.trans (by dsimp only [Δ_Y]; linarith)
+        rw [show Y_fn i M = goeWignerSchurError M S z i -
+          (goeWignerSchurError M S z i - Y_fn i M) by ring]
+        exact ((norm_sub_le _ _).trans
+          (add_le_add ((hG_sub M hM).2.2 i) (hZY_bd hM i))).trans (by dsimp only [Δ_Y]; linarith)
       rw [norm_mul, norm_pow]
-      exact mul_le_mul hGii (pow_le_pow_left₀ (norm_nonneg _) hY_le 2) (sq_nonneg _) (by norm_num)
+      exact mul_le_mul (hGii_good hM i) (pow_le_pow_left₀ (norm_nonneg _) hY_le 2)
+        (sq_nonneg _) (by norm_num)
     let Bset : Set Ω := badRow i ω; have hBset_m : MeasurableSet Bset := hbad_m i ω
     rw [flucRow_def, goeCondExpR_def]
     have hint_bd : ‖∫ ω', (insertRowCol i (zeroRowsCols (H ω) {i}) (fun a ↦ (H ω' a i).re) -
@@ -1476,7 +1459,7 @@ theorem avg_goeWignerSchurError_le_of_flucRow {Ω : Type*} [MeasurableSpace Ω] 
         (norm_mul _ _).le.trans (mul_le_mul (hdiff_a2 i) (hQ_bd i) (norm_nonneg _)
           (by dsimp only [E_err]; positivity))
       exact (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
-        (add_le_add h1 (hQY2_bd i))) (hZY_bd i))
+        (add_le_add h1 (hQY2_bd i))) (hZY_bd hωG i))
     · set C_const := (2 * M₀ + E_err) * E_err * (2 * Ψ) + 4 * Δ_Y ^ 2 +
           2 * (c₂ / (N : ℝ)) + c₂ / ((N : ℝ) * z.im)
       set C_p := (2 * M₀ + E_err) * E_err * (z.im⁻¹ + 1) + 2 * z.im⁻¹ * D_Y ^ 2

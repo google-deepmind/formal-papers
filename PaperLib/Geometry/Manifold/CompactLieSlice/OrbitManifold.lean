@@ -65,6 +65,8 @@ on `ℂ \ {0}`, all proved under standard Lean axioms (`propext`, `Classical.cho
   Strasbourg, 1953, 137–141.
 - R. S. Palais, *On the existence of slices for actions of non-compact Lie groups*, Ann. of Math.
   (2) **73** (1961), 295–323.
+* Anton Ayzenberg, Dmitry Gugnin, *On actions of tori and quaternionic tori on products of
+  spheres*, arXiv:2309.05611 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,7 +275,7 @@ abbrev nonzeroComplexOpens : TopologicalSpace.Opens ℂ :=
 
 /-- Smooth left rotation action of `Circle` on the punctured complex plane `ℂ \ {0}`. -/
 local instance instMulActionCircleNonzeroComplexOpens : MulAction Circle nonzeroComplexOpens where
-  smul u z := ⟨u • (z : ℂ), mul_ne_zero (Circle.coe_ne_zero u) z.2⟩
+  smul u z := ⟨u • (z : ℂ), mul_ne_zero (Circle.coe_ne_zero u) z.property⟩
   one_smul z := Subtype.ext (one_smul Circle (z : ℂ))
   mul_smul u₁ u₂ z := Subtype.ext (mul_smul u₁ u₂ (z : ℂ))
 
@@ -283,7 +285,7 @@ local instance instContMDiffSMulCircleNonzeroComplexOpens :
   contMDiff_smul := by
     rw [← TauCeti.ContMDiff.subtypeVal_comp_iff nonzeroComplexOpens]
     exact contMDiff_circle_smul_complex.comp
-      (contMDiff_fst.prodMk (contMDiff_subtype_val.comp contMDiff_snd))
+      (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))
 
 /-- Concrete positive-dimensional compact Lie group witness for the Orbit-Space Manifold Criterion:
 `Circle` acts smoothly and freely on `ℂ \ {0}`, and its nontrivial orbit space
@@ -308,7 +310,7 @@ theorem exists_chartedSpace_orbitRelQuotient_circle_nonzeroComplexOpens :
       rw [MulAction.mem_stabilizer_iff, Subgroup.mem_bot, Subtype.ext_iff]
       change (u : ℂ) * (z : ℂ) = (z : ℂ) ↔ u = 1
       rw [Circle.ext_iff]
-      exact ⟨fun h ↦ mul_right_cancel₀ z.2 (h.trans (one_mul (z : ℂ)).symm),
+      exact ⟨fun h ↦ mul_right_cancel₀ z.property (h.trans (one_mul (z : ℂ)).symm),
         fun h ↦ by rw [h, Circle.coe_one, one_mul]⟩
     have hman := exists_chartedSpace_orbitRelQuotient_of_stabilizer_eq_bot
       (𝓡 1) 𝓘(ℝ, ℂ) Circle nonzeroComplexOpens hfree

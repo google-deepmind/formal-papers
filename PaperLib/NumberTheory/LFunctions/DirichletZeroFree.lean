@@ -632,9 +632,9 @@ private lemma exists_zero_free_on_box_mod (q : ℕ) [NeZero q] (T : ℝ) :
   have hne_mem : ∀ {χ : DirichletCharacter ℂ q}, χ ∈ nonprinc → χ ≠ 1 := fun hχ ↦
     (Finset.mem_filter.mp hχ).2
   choose δf hδ_pos _ hδ_zf using fun χ : {χ : DirichletCharacter ℂ q // χ ≠ 1} ↦
-    exists_zero_free_on_box_of_char χ.1 χ.2 T
+    exists_zero_free_on_box_of_char χ.val χ.property T
   set vals : Finset ℝ :=
-    insert (1 / 2 : ℝ) (nonprinc.attach.image fun χ ↦ δf ⟨χ.1, hne_mem χ.2⟩)
+    insert (1 / 2 : ℝ) (nonprinc.attach.image fun χ ↦ δf ⟨χ.val, hne_mem χ.property⟩)
   have hvals_ne : vals.Nonempty := insert_nonempty _ _
   set δ : ℝ := vals.min' hvals_ne
   have hδ_gt0 : 0 < δ := by
@@ -770,7 +770,7 @@ theorem exists_primePow_zero_free_region_of_hasPrimePowCharSumBound
     have h1 : max X₀ 16 ≤ (q : ℝ) :=
       calc max X₀ 16 = Real.exp (Real.log (max X₀ 16)) := (Real.exp_log (by positivity)).symm
         _ ≤ Real.exp ((γ : ℝ) * Real.log (p : ℝ)) := Real.exp_le_exp.mpr hlog_le
-        _ = (p : ℝ) ^ γ := by rw [Real.exp_nat_mul, Real.exp_log (by exact_mod_cast hp.pos)]
+        _ = (p : ℝ) ^ γ := by rw [Real.exp_natCast_mul, Real.exp_log (by exact_mod_cast hp.pos)]
         _ = (q : ℝ) := by dsimp only [q]; norm_cast
     exact (le_max_left X₀ 16).trans h1
   rcases hX₀ (q : ℝ) hq_ge_X₀ with ⟨hq_max, hLq16, hLLq1, hTq_le_q⟩

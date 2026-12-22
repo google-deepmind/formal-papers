@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.Map
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
@@ -105,7 +106,7 @@ private theorem exists_algEquiv_adjoin_root {k : Type u} {A₀ B₀ A₁ B₁ : 
     rw [← eA.commutes, eA.symm_apply_apply, AdjoinRoot.algebraMap_eq,
       AdjoinRoot.coe_mapRingEquiv, AdjoinRoot.map_of]
     change eB (AdjoinRoot.of _ (ψ₀ a)) = _; rw [← AdjoinRoot.algebraMap_eq, eB.commutes]
-  refine ⟨AlgEquiv.ofRingEquiv (f := eA.toRingEquiv.symm.trans (m.trans eB.toRingEquiv))
+  refine ⟨AlgEquiv.ofCommutes (e := eA.toRingEquiv.symm.trans (m.trans eB.toRingEquiv))
     (fun c ↦ ?_), ?_, hmap⟩
   · change eB (m (eA.symm (algebraMap k A₁ c))) = algebraMap k B₁ c
     rw [IsScalarTower.algebraMap_apply k A₀ A₁ c, hmap, ψ₀.commutes,
@@ -159,8 +160,8 @@ private theorem exists_restrict_eq_relativeDegree_eq_and_valuation_lt_one {k : T
   have hS q : q ∈ S ↔ Irreducible q ∧ q.Monic ∧ q ∣ φ.map res := by
     rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hφ0]
   obtain ⟨Q, hQinj, hQ⟩ := Place.exists_injective_restrict_eq (k' := k) hF P y hmin (ι := S)
-    (γ := Subtype.val) (fun q ↦ ((hS q).mp q.2).2.1) (fun q ↦ ((hS q).mp q.2).1)
-    (fun q ↦ ((hS q).mp q.2).2.2) Subtype.val_injective
+    (γ := Subtype.val) (fun q ↦ ((hS q).mp q.property).2.1) (fun q ↦ ((hS q).mp q.property).1)
+    (fun q ↦ ((hS q).mp q.property).2.2) Subtype.val_injective
   have heq := (Finset.sum_eq_sum_iff_of_le fun q _ ↦ (hQ q).2.1).mp (le_antisymm
     (Finset.sum_le_sum fun q _ ↦ (hQ q).2.1) (by
       rw [Finset.sum_coe_sort S fun q ↦ q.natDegree,
@@ -455,13 +456,13 @@ private theorem splits_X_pow_add_X_sub_pow_add_self {K : Type u} [Field K] [Fint
   have hr2 := two_le_of_card_eq_sq hr
   obtain ⟨p, m, hp, hchar, -, hr_eq⟩ := exists_charP_prime_pow_of_card_eq_sq hr
   have : ExpChar K p := ExpChar.prime hp; set f : K[X] := X ^ r + X - C (b ^ r + b)
-  have hroots : Finset.univ.image (fun v : traceKernel K hr ↦ b + v.1) ⊆ f.roots.toFinset := by
+  have hroots : Finset.univ.image (fun v : traceKernel K hr ↦ b + v.val) ⊆ f.roots.toFinset := by
     intro z hz; obtain ⟨v, -, rfl⟩ := Finset.mem_image.mp hz
     rw [Multiset.mem_toFinset, mem_roots (monic_X_pow_add_X_sub_C hr2 (b ^ r + b)).1.ne_zero]
     simp only [IsRoot.def, eval_sub, eval_add, eval_pow, eval_X, eval_C, sub_eq_zero]
-    have hw : (b + v.1) ^ r = b ^ r + v.1 ^ r := by
-      set w : K := v.1; rw [hr_eq, add_pow_expChar_pow]
-    rw [hw]; linear_combination (mem_traceKernel_iff hr v.1).mp v.2
+    have hw : (b + v.val) ^ r = b ^ r + v.val ^ r := by
+      set w : K := v.val; rw [hr_eq, add_pow_expChar_pow]
+    rw [hw]; linear_combination (mem_traceKernel_iff hr v.val).mp v.property
   refine splits_iff_card_roots.mpr (le_antisymm (Polynomial.card_roots' f) ?_)
   rw [(monic_X_pow_add_X_sub_C hr2 (b ^ r + b)).2, ← card_traceKernel hr, ← Finset.card_univ,
     ← Finset.card_image_of_injective (Finset.univ : Finset (traceKernel K hr))
@@ -513,12 +514,13 @@ private theorem eq_of_evalAtRational_gen_step (K : Type u) [Field K] [Fintype K]
   obtain ⟨s, hs_card, hs⟩ :=
     Place.exists_finset_card_eq_forall_exists_restrict_eq_valuation_sub_lt_one (k' := K)
       (fullField_isFunctionField K hr n) P₀ hP₀ y hφ_min hφ_sep hφ_split
-  choose R hR using fun c : s.erase b ↦ hs c.1 (Finset.mem_of_mem_erase c.2)
+  choose R hR using fun c : s.erase b ↦ hs c.val (Finset.mem_of_mem_erase c.property)
   have hRinj : Function.Injective R := fun c d hcd ↦ Subtype.ext
     (Place.eq_of_valuation_sub_lt_one (P := R c) (hR c).2 (hcd ▸ (hR d).2))
   have hnot (T : Place K (fullField K r (n + 1))) (hT : T.valuation (y - algebraMap K _ b) < 1) :
       T ∉ Finset.univ.image R := fun hm ↦ let ⟨c, _, hc⟩ := Finset.mem_image.mp hm
-    Finset.ne_of_mem_erase c.2 (Place.eq_of_valuation_sub_lt_one (P := R c) (hR c).2 (hc ▸ hT))
+    Finset.ne_of_mem_erase c.property (Place.eq_of_valuation_sub_lt_one (P :=
+        R c) (hR c).2 (hc ▸ hT))
   have hnotP := hnot P ((P.evalAtRational_eq_iff_valuation_sub_lt_one hP _ b).mp (hPa _).2)
   have hnotQ : Q ∉ insert P (Finset.univ.image R) := fun hm ↦ (Finset.mem_insert.mp hm).elim
     (fun h ↦ hPQ h.symm) (hnot Q ((Q.evalAtRational_eq_iff_valuation_sub_lt_one hQ _ b).mp
@@ -631,7 +633,7 @@ theorem fullFieldEvalPlace_eq_iff (K : Type u) [Field K] [Fintype K] {r : ℕ}
 theorem fullFieldEvalPlace_injective (K : Type u) [Field K] [Fintype K] {r : ℕ}
     (hr : Fintype.card K = r ^ 2) (n : ℕ) :
     Function.Injective (fun t : {a : Fin (n + 1) → K // IsTowerEvalTuple r n a} ↦
-      fullFieldEvalPlace K hr t.1 t.2) := fun _ _ h ↦
+      fullFieldEvalPlace K hr t.val t.property) := fun _ _ h ↦
   Subtype.ext ((fullFieldEvalPlace_eq_iff K hr _ _).mp h)
 
 /-- The finite set of full-tower splitting evaluation tuples `(a_0, ..., a_n) ∈ K^{n+1}` with
@@ -665,7 +667,7 @@ private theorem pow_add_self_ne_zero_of_mem_splittingTupleSet {K : Type u} [Fiel
     {r : ℕ} (hr : Fintype.card K = r ^ 2) {n : ℕ} {a : Fin (n + 1) → K}
     (ha : a ∈ splittingTupleSet K hr n) (j : Fin (n + 1)) : a j ^ r + a j ≠ 0 := by
   have hr2 := two_le_of_card_eq_sq hr; have hmem := (mem_splittingTupleSet_iff K hr n a).mp ha
-  suffices h : ∀ k (hk : k < n + 1), a ⟨k, hk⟩ ^ r + a ⟨k, hk⟩ ≠ 0 from h j.1 j.2
+  suffices h : ∀ k (hk : k < n + 1), a ⟨k, hk⟩ ^ r + a ⟨k, hk⟩ ≠ 0 from h j.val j.isLt
   intro k; induction k with
   | zero => exact fun _ ↦ hmem.1
   | succ k ih =>
@@ -693,10 +695,11 @@ theorem card_splittingTupleSet (K : Type u) [Field K] [Fintype K] {r : ℕ}
     classical
     have hbij : (splittingTupleSet K hr 0).card = Fintype.card {x : K // x ∉ traceKernel K hr} :=
       Fintype.card_coe _ ▸ Fintype.card_congr
-        { toFun := fun a ↦ ⟨a.1 0, fun hx ↦ ((mem_splittingTupleSet_iff K hr 0 a.1).mp a.2).1
-            ((mem_traceKernel_iff hr _).mp hx)⟩
-          invFun := fun x ↦ ⟨fun _ ↦ x.1, (mem_splittingTupleSet_iff K hr 0 _).mpr
-            ⟨fun hx ↦ x.2 ((mem_traceKernel_iff hr x.1).mpr hx), fun j ↦ Fin.elim0 j⟩⟩
+        { toFun := fun a ↦ ⟨a.val 0, fun hx ↦
+            ((mem_splittingTupleSet_iff K hr 0 a.val).mp a.property).1
+              ((mem_traceKernel_iff hr _).mp hx)⟩
+          invFun := fun x ↦ ⟨fun _ ↦ x.val, (mem_splittingTupleSet_iff K hr 0 _).mpr
+            ⟨fun hx ↦ x.property ((mem_traceKernel_iff hr x.val).mpr hx), fun j ↦ Fin.elim0 j⟩⟩
           left_inv := fun a ↦ Subtype.ext (funext fun j ↦ by rw [Fin.eq_zero j])
           right_inv := fun _ ↦ Subtype.ext rfl }
     rw [hbij, Fintype.card_subtype_compl, hr, card_traceKernel hr, pow_one, sq,
@@ -709,10 +712,10 @@ theorem card_splittingTupleSet (K : Type u) [Field K] [Fintype K] {r : ℕ}
     have hK : Nat.card K = (p ^ m) ^ 2 := by rw [Nat.card_eq_fintype_card, hr, hr_eq]
     let step : K → K := fun x ↦ x ^ r / (x ^ (r - 1) + 1)
     have hstep_pow (a : splittingTupleSet K hr n) :
-        (step (a.1 (Fin.last n))) ^ r = step (a.1 (Fin.last n)) := by
-      set x := a.1 (Fin.last n); have heq := pow_add_self_factor (by omega : 1 ≤ r) x
+        (step (a.val (Fin.last n))) ^ r = step (a.val (Fin.last n)) := by
+      set x := a.val (Fin.last n); have heq := pow_add_self_factor (by omega : 1 ≤ r) x
       have hne : x ^ (r - 1) + 1 ≠ 0 := (mul_ne_zero_iff.mp
-        (heq ▸ pow_add_self_ne_zero_of_mem_splittingTupleSet hr a.2 (Fin.last n))).2
+        (heq ▸ pow_add_self_ne_zero_of_mem_splittingTupleSet hr a.property (Fin.last n))).2
       have hcard : x ^ (r ^ 2) = x := by rw [← hr]; exact FiniteField.pow_card x
       have hpow : (x ^ (r - 1) + 1) ^ r = x ^ (r * (r - 1)) + 1 := by
         rw [hr_eq, add_pow_expChar_pow, one_pow, ← hr_eq, ← pow_mul, mul_comm (r - 1) r]
@@ -722,33 +725,34 @@ theorem card_splittingTupleSet (K : Type u) [Field K] [Fintype K] {r : ℕ}
         div_eq_div_iff (hpow ▸ pow_ne_zero r hne) hne, heq.symm, mul_add, mul_one,
         ← pow_add, hexp, hcard, add_comm]
     let E : ↥(splittingTupleSet K hr (n + 1)) ≃
-        Σ a : ↥(splittingTupleSet K hr n), {b : K // b ^ r + b = step (a.1 (Fin.last n))} :=
+        Σ a : ↥(splittingTupleSet K hr n), {b : K // b ^ r + b = step (a.val (Fin.last n))} :=
       { toFun := fun a' ↦
-          ⟨⟨Fin.init a'.1, (mem_splittingTupleSet_iff K hr n _).mpr
+          ⟨⟨Fin.init a'.val, (mem_splittingTupleSet_iff K hr n _).mpr
             ⟨by simpa only [Fin.init, ← Fin.castSucc_zero] using
-                ((mem_splittingTupleSet_iff K hr (n + 1) a'.1).mp a'.2).1,
+                ((mem_splittingTupleSet_iff K hr (n + 1) a'.val).mp a'.property).1,
               fun j ↦ by simpa only [Fin.init, Fin.succ_castSucc] using
-                ((mem_splittingTupleSet_iff K hr (n + 1) a'.1).mp a'.2).2 j.castSucc⟩⟩,
-            ⟨a'.1 (Fin.last (n + 1)), by simpa only [Fin.init, Fin.succ_last, step] using
-              ((mem_splittingTupleSet_iff K hr (n + 1) a'.1).mp a'.2).2 (Fin.last n)⟩⟩
+                ((mem_splittingTupleSet_iff K hr (n + 1) a'.val).mp a'.property).2 j.castSucc⟩⟩,
+            ⟨a'.val (Fin.last (n + 1)), by simpa only [Fin.init, Fin.succ_last, step] using
+              ((mem_splittingTupleSet_iff K hr (n + 1) a'.val).mp a'.property).2 (Fin.last n)⟩⟩
         invFun := fun ⟨a, b⟩ ↦
-          ⟨Fin.snoc a.1 b.1, (mem_splittingTupleSet_iff K hr (n + 1) _).mpr
+          ⟨Fin.snoc a.val b.val, (mem_splittingTupleSet_iff K hr (n + 1) _).mpr
             ⟨by simpa only [← Fin.castSucc_zero, Fin.snoc_castSucc] using
-                ((mem_splittingTupleSet_iff K hr n a.1).mp a.2).1,
+                ((mem_splittingTupleSet_iff K hr n a.val).mp a.property).1,
               Fin.lastCases (by simpa only [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc] using
-                b.2) fun j ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using
-                ((mem_splittingTupleSet_iff K hr n a.1).mp a.2).2 j⟩⟩
-        left_inv := fun a' ↦ Subtype.ext (Fin.snoc_init_self a'.1)
+                b.property) fun j ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using
+                ((mem_splittingTupleSet_iff K hr n a.val).mp a.property).2 j⟩⟩
+        left_inv := fun a' ↦ Subtype.ext (Fin.snoc_init_self a'.val)
         right_inv := fun ⟨a, b⟩ ↦ by
           dsimp only
-          refine Sigma.ext (Subtype.ext (@Fin.init_snoc (n + 1) (fun _ ↦ K) b.1 a.1))
+          refine Sigma.ext (Subtype.ext (@Fin.init_snoc (n + 1) (fun _ ↦ K) b.val a.val))
             ((Subtype.heq_iff_coe_eq fun c ↦ by
               dsimp only; rw [@Fin.init_snoc (n + 1) (fun _ ↦ K)]).mpr
-              (@Fin.snoc_last (n + 1) (fun _ ↦ K) b.1 a.1)) }
+              (@Fin.snoc_last (n + 1) (fun _ ↦ K) b.val a.val)) }
     have hcard_fib (a : ↥(splittingTupleSet K hr n)) :
-        Fintype.card {b : K // b ^ r + b = step (a.1 (Fin.last n))} = r := by
+        Fintype.card {b : K // b ^ r + b = step (a.val (Fin.last n))} = r := by
       rw [← Nat.card_eq_fintype_card]; simpa only [← hr_eq] using
-        TauCeti.FiniteField.natCard_pow_add_self_eq hK (by simpa only [← hr_eq] using hstep_pow a)
+        TauCeti.FiniteField.natCard_pow_add_self_eq (by rw [← hr_eq]; omega) hK
+          (by simpa only [← hr_eq] using hstep_pow a)
     rw [← Fintype.card_coe (splittingTupleSet K hr (n + 1)), Fintype.card_congr E,
       Fintype.card_sigma]; simp only [hcard_fib, Finset.sum_const, Finset.card_univ,
       Fintype.card_coe, smul_eq_mul, card_splittingTupleSet K hr n]; ring

@@ -81,6 +81,9 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/978-3-540-34514-5`.
 - Donald L. Cohn, *Measure Theory*, 2nd ed., Birkhäuser, Springer New York, 2013,
   `doi:10.1007/978-1-4614-6956-8`.
+* Jun Tanaka, Peter F. McLoughlin, *Construction of A Lattice on the completion space of an
+  algebra and an isomorphism to its Caratheodory Extension*, arXiv:0806.2940 (2008) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -651,17 +654,17 @@ variable {X : Type*} {Ω : Set (Set X)} (hΩ : IsSetAlgebra Ω) (m : AddContent 
 $S_1 \sim S_2 \iff m^*(S_1 \triangle S_2) = 0$ on
 `PaperLib.MeasureTheory.AddContent.cauchyClosure hΩ m`. -/
 @[expose] def aeSetoid : Setoid {S : Set X // S ∈ cauchyClosure hΩ m} where
-  r S₁ S₂ := outerMeasure hΩ m (S₁.1 ∆ S₂.1) = 0
+  r S₁ S₂ := outerMeasure hΩ m (S₁.val ∆ S₂.val) = 0
   iseqv :=
     { refl := fun _ ↦ by simp
       symm := fun h ↦ by rwa [symmDiff_comm]
       trans := fun {S₁ S₂ S₃} h₁₂ h₂₃ ↦
-        measure_mono_null (symmDiff_triangle S₁.1 S₂.1 S₃.1) (measure_union_null h₁₂ h₂₃) }
+        measure_mono_null (symmDiff_triangle S₁.val S₂.val S₃.val) (measure_union_null h₁₂ h₂₃) }
 
 /-- Equivalence characterization for `PaperLib.MeasureTheory.AddContent.aeSetoid`. -/
 @[simp, grind =]
 theorem aeSetoid_rel_iff {S₁ S₂ : {S : Set X // S ∈ cauchyClosure hΩ m}} :
-    aeSetoid hΩ m S₁ S₂ ↔ outerMeasure hΩ m (S₁.1 ∆ S₂.1) = 0 := Iff.rfl
+    aeSetoid hΩ m S₁ S₂ ↔ outerMeasure hΩ m (S₁.val ∆ S₂.val) = 0 := Iff.rfl
 
 /-- Quotient $\widetilde{\mathbf{S}}/{\sim}$ of the Cauchy-approximation closure modulo
 $m^*$-null symmetric difference. -/
@@ -671,7 +674,7 @@ namespace CauchyClosureQuotient
 
 private lemma outerMeasure_sdiff_congr {S₁ S₂ S₁' S₂' : {S : Set X // S ∈ cauchyClosure hΩ m}}
     (h₁ : aeSetoid hΩ m S₁ S₁') (h₂ : aeSetoid hΩ m S₂ S₂') :
-    (outerMeasure hΩ m (S₁.1 \ S₂.1) = 0) = (outerMeasure hΩ m (S₁'.1 \ S₂'.1) = 0) := by
+    (outerMeasure hΩ m (S₁.val \ S₂.val) = 0) = (outerMeasure hΩ m (S₁'.val \ S₂'.val) = 0) := by
   have hle (A₁ A₂ B₁ B₂ : Set X) (hA : outerMeasure hΩ m (A₁ ∆ B₁) = 0)
       (hB : outerMeasure hΩ m (A₂ ∆ B₂) = 0) (h0 : outerMeasure hΩ m (B₁ \ B₂) = 0) :
       outerMeasure hΩ m (A₁ \ A₂) = 0 := by
@@ -683,12 +686,12 @@ private lemma outerMeasure_sdiff_congr {S₁ S₂ S₁' S₂' : {S : Set X // S 
       · exact Or.inr (Or.inl (Set.mem_symmDiff.mpr (Or.inl ⟨hx1, hxB1⟩)))
     exact measure_mono_null hsub (measure_union_null h0 (measure_union_null hA hB))
   rw [aeSetoid_rel_iff] at h₁ h₂
-  refine propext ⟨fun h ↦ hle S₁'.1 S₂'.1 S₁.1 S₂.1 (by rwa [symmDiff_comm])
-    (by rwa [symmDiff_comm]) h, fun h ↦ hle S₁.1 S₂.1 S₁'.1 S₂'.1 h₁ h₂ h⟩
+  refine propext ⟨fun h ↦ hle S₁'.val S₂'.val S₁.val S₂.val (by rwa [symmDiff_comm])
+    (by rwa [symmDiff_comm]) h, fun h ↦ hle S₁.val S₂.val S₁'.val S₂'.val h₁ h₂ h⟩
 
 private lemma outerMeasure_symmDiff_congr {S₁ S₂ S₁' S₂' : {S : Set X // S ∈ cauchyClosure hΩ m}}
     (h₁ : aeSetoid hΩ m S₁ S₁') (h₂ : aeSetoid hΩ m S₂ S₂') :
-    outerMeasure hΩ m (S₁.1 ∆ S₂.1) = outerMeasure hΩ m (S₁'.1 ∆ S₂'.1) := by
+    outerMeasure hΩ m (S₁.val ∆ S₂.val) = outerMeasure hΩ m (S₁'.val ∆ S₂'.val) := by
   have hle (A₁ A₂ B₁ B₂ : Set X) (hA : outerMeasure hΩ m (A₁ ∆ B₁) = 0)
       (hB : outerMeasure hΩ m (A₂ ∆ B₂) = 0) :
       outerMeasure hΩ m (A₁ ∆ A₂) ≤ outerMeasure hΩ m (B₁ ∆ B₂) := by
@@ -703,52 +706,55 @@ private lemma outerMeasure_symmDiff_congr {S₁ S₂ S₁' S₂' : {S : Set X //
         h1.trans (add_le_add le_rfl h2)
       _ = outerMeasure hΩ m (B₁ ∆ B₂) := by rw [hA, symmDiff_comm B₂ A₂, hB, zero_add, add_zero]
   rw [aeSetoid_rel_iff] at h₁ h₂
-  exact le_antisymm (hle S₁.1 S₂.1 S₁'.1 S₂'.1 h₁ h₂)
-    (hle S₁'.1 S₂'.1 S₁.1 S₂.1 (by rwa [symmDiff_comm]) (by rwa [symmDiff_comm]))
+  exact le_antisymm (hle S₁.val S₂.val S₁'.val S₂'.val h₁ h₂)
+    (hle S₁'.val S₂'.val S₁.val S₂.val (by rwa [symmDiff_comm]) (by rwa [symmDiff_comm]))
 
 /-- Boolean algebra structure on `PaperLib.MeasureTheory.AddContent.CauchyClosureQuotient hΩ m`
 ordered by $[S_1] \le [S_2] \iff m^*(S_1 \setminus S_2) = 0$. -/
 noncomputable instance instBooleanAlgebra : BooleanAlgebra (CauchyClosureQuotient hΩ m) where
   sup := Quotient.map₂
-    (fun S₁ S₂ ↦ ⟨S₁.1 ∪ S₂.1, (isSetAlgebra_cauchyClosure hΩ m).union_mem S₁.2 S₂.2⟩)
+    (fun S₁ S₂ ↦ ⟨S₁.val ∪ S₂.val,
+        (isSetAlgebra_cauchyClosure hΩ m).union_mem S₁.property S₂.property⟩)
     (fun _ _ h₁ _ _ h₂ ↦
       measure_mono_null Set.union_symmDiff_union_subset (measure_union_null h₁ h₂))
   inf := Quotient.map₂
-    (fun S₁ S₂ ↦ ⟨S₁.1 ∩ S₂.1, (isSetAlgebra_cauchyClosure hΩ m).inter_mem S₁.2 S₂.2⟩)
+    (fun S₁ S₂ ↦ ⟨S₁.val ∩ S₂.val,
+        (isSetAlgebra_cauchyClosure hΩ m).inter_mem S₁.property S₂.property⟩)
     (fun S₁ S₁' h₁ S₂ S₂' h₂ ↦ measure_mono_null (fun _ hx ↦ by
       simp only [Set.mem_symmDiff, Set.mem_inter_iff, Set.mem_union] at hx ⊢; tauto)
       (measure_union_null h₁ h₂))
-  compl := Quotient.map (fun S ↦ ⟨S.1ᶜ, (isSetAlgebra_cauchyClosure hΩ m).compl_mem S.2⟩)
+  compl := Quotient.map (fun S ↦ ⟨S.valᶜ, (isSetAlgebra_cauchyClosure hΩ m).compl_mem S.property⟩)
     (fun S₁ S₁' h ↦ by
-      change outerMeasure hΩ m (S₁.1ᶜ ∆ S₁'.1ᶜ) = 0
+      change outerMeasure hΩ m (S₁.valᶜ ∆ S₁'.valᶜ) = 0
       rwa [_root_.compl_symmDiff_compl])
   sdiff := Quotient.map₂
-    (fun S₁ S₂ ↦ ⟨S₁.1 \ S₂.1, (isSetAlgebra_cauchyClosure hΩ m).sdiff_mem S₁.2 S₂.2⟩)
+    (fun S₁ S₂ ↦ ⟨S₁.val \ S₂.val,
+        (isSetAlgebra_cauchyClosure hΩ m).sdiff_mem S₁.property S₂.property⟩)
     (fun S₁ S₁' h₁ S₂ S₂' h₂ ↦ measure_mono_null (fun _ hx ↦ by
       simp only [Set.mem_symmDiff, Set.mem_sdiff, Set.mem_union] at hx ⊢; tauto)
       (measure_union_null h₁ h₂))
   himp := Quotient.map₂
-    (fun S₁ S₂ ↦ ⟨S₂.1 ∪ S₁.1ᶜ,
-      (isSetAlgebra_cauchyClosure hΩ m).union_mem S₂.2
-        ((isSetAlgebra_cauchyClosure hΩ m).compl_mem S₁.2)⟩)
+    (fun S₁ S₂ ↦ ⟨S₂.val ∪ S₁.valᶜ,
+      (isSetAlgebra_cauchyClosure hΩ m).union_mem S₂.property
+        ((isSetAlgebra_cauchyClosure hΩ m).compl_mem S₁.property)⟩)
     (fun S₁ S₁' h₁ S₂ S₂' h₂ ↦ measure_mono_null (fun _ hx ↦ by
       simp only [Set.mem_symmDiff, Set.mem_union, Set.mem_compl_iff] at hx ⊢; tauto)
       (measure_union_null h₂ h₁))
   top := Quotient.mk (aeSetoid hΩ m) ⟨univ, (isSetAlgebra_cauchyClosure hΩ m).univ_mem⟩
   bot := Quotient.mk (aeSetoid hΩ m) ⟨∅, (isSetAlgebra_cauchyClosure hΩ m).empty_mem⟩
-  le := Quotient.lift₂ (fun S₁ S₂ ↦ outerMeasure hΩ m (S₁.1 \ S₂.1) = 0)
+  le := Quotient.lift₂ (fun S₁ S₂ ↦ outerMeasure hΩ m (S₁.val \ S₂.val) = 0)
     (by exact fun _ _ _ _ h₁ h₂ ↦ outerMeasure_sdiff_congr hΩ m h₁ h₂)
-  le_refl := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.1 \ S.1) = 0; simp
+  le_refl := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.val \ S.val) = 0; simp
   le_trans q₁ q₂ q₃ := by
     induction q₁ using Quotient.ind; induction q₂ using Quotient.ind
     induction q₃ using Quotient.ind
     exact fun h₁₂ h₂₃ ↦ measure_mono_null (sdiff_triangle _ _ _) (measure_union_null h₁₂ h₂₃)
   le_antisymm := Quotient.ind₂ fun _ _ h₁₂ h₂₁ ↦ Quotient.sound (measure_union_null h₁₂ h₂₁)
   le_sup_left := Quotient.ind₂ fun S₁ S₂ ↦ by
-    change outerMeasure hΩ m (S₁.1 \ (S₁.1 ∪ S₂.1)) = 0
+    change outerMeasure hΩ m (S₁.val \ (S₁.val ∪ S₂.val)) = 0
     rw [sdiff_eq_empty.mpr subset_union_left, measure_empty]
   le_sup_right := Quotient.ind₂ fun S₁ S₂ ↦ by
-    change outerMeasure hΩ m (S₂.1 \ (S₁.1 ∪ S₂.1)) = 0
+    change outerMeasure hΩ m (S₂.val \ (S₁.val ∪ S₂.val)) = 0
     rw [sdiff_eq_empty.mpr subset_union_right, measure_empty]
   sup_le q₁ q₂ q₃ := by
     induction q₁ using Quotient.ind; induction q₂ using Quotient.ind
@@ -756,10 +762,10 @@ noncomputable instance instBooleanAlgebra : BooleanAlgebra (CauchyClosureQuotien
     intro h₁₃ h₂₃; change outerMeasure hΩ m ((_ ∪ _) \ _) = 0; rw [union_sdiff_distrib]
     exact measure_union_null h₁₃ h₂₃
   inf_le_left := Quotient.ind₂ fun S₁ S₂ ↦ by
-    change outerMeasure hΩ m ((S₁.1 ∩ S₂.1) \ S₁.1) = 0
+    change outerMeasure hΩ m ((S₁.val ∩ S₂.val) \ S₁.val) = 0
     rw [sdiff_eq_empty.mpr inter_subset_left, measure_empty]
   inf_le_right := Quotient.ind₂ fun S₁ S₂ ↦ by
-    change outerMeasure hΩ m ((S₁.1 ∩ S₂.1) \ S₂.1) = 0
+    change outerMeasure hΩ m ((S₁.val ∩ S₂.val) \ S₂.val) = 0
     rw [sdiff_eq_empty.mpr inter_subset_right, measure_empty]
   le_inf q₁ q₂ q₃ := by
     induction q₁ using Quotient.ind; induction q₂ using Quotient.ind
@@ -772,13 +778,13 @@ noncomputable instance instBooleanAlgebra : BooleanAlgebra (CauchyClosureQuotien
     change outerMeasure hΩ m (((_ ∪ _) ∩ (_ ∪ _)) \ (_ ∪ (_ ∩ _))) = 0
     rw [← union_inter_distrib_left, Set.sdiff_self, measure_empty]
   inf_compl_le_bot := Quotient.ind fun S ↦ by
-    change outerMeasure hΩ m ((S.1 ∩ S.1ᶜ) \ ∅) = 0; simp
+    change outerMeasure hΩ m ((S.val ∩ S.valᶜ) \ ∅) = 0; simp
   top_le_sup_compl := Quotient.ind fun S ↦ by
-    change outerMeasure hΩ m (univ \ (S.1 ∪ S.1ᶜ)) = 0; simp
-  le_top := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.1 \ univ) = 0; simp
-  bot_le := Quotient.ind fun S ↦ by change outerMeasure hΩ m (∅ \ S.1) = 0; simp
+    change outerMeasure hΩ m (univ \ (S.val ∪ S.valᶜ)) = 0; simp
+  le_top := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.val \ univ) = 0; simp
+  bot_le := Quotient.ind fun S ↦ by change outerMeasure hΩ m (∅ \ S.val) = 0; simp
   sdiff_eq := Quotient.ind₂ fun S₁ S₂ ↦
-    congrArg (Quotient.mk (aeSetoid hΩ m)) (Subtype.ext (Set.sdiff_eq (s := S₁.1) (t := S₂.1)))
+    congrArg (Quotient.mk (aeSetoid hΩ m)) (Subtype.ext (Set.sdiff_eq (s := S₁.val) (t := S₂.val)))
   himp_eq := Quotient.ind₂ fun _ _ ↦ rfl
 
 /-- `CauchyClosureQuotient hΩ m` is inhabited by $\bot = [\emptyset]$. -/
@@ -798,7 +804,7 @@ lemma mk_def (S : Set X) (hS : S ∈ cauchyClosure hΩ m) :
 theorem ind {motive : CauchyClosureQuotient hΩ m → Prop}
     (h : ∀ (S : Set X) (hS : S ∈ cauchyClosure hΩ m), motive (mk hΩ m S hS))
     (q : CauchyClosureQuotient hΩ m) : motive q :=
-  Quotient.ind (fun S ↦ h S.1 S.2) q
+  Quotient.ind (fun S ↦ h S.val S.property) q
 
 /-- The class of $\emptyset$ in `CauchyClosureQuotient hΩ m` is $\bot$. -/
 @[simp, grind =]
@@ -864,18 +870,19 @@ theorem mk_le_mk_iff {S₁ S₂ : Set X} {h₁ : S₁ ∈ cauchyClosure hΩ m}
 /-- Extended Fréchet–Nikodym metric $\bar{d}^*([S_1], [S_2]) = m^*(S_1 \triangle S_2)$ on
 `CauchyClosureQuotient hΩ m`. -/
 noncomputable instance instEMetricSpace : EMetricSpace (CauchyClosureQuotient hΩ m) where
-  edist := Quotient.lift₂ (fun S₁ S₂ ↦ outerMeasure hΩ m (S₁.1 ∆ S₂.1))
+  edist := Quotient.lift₂ (fun S₁ S₂ ↦ outerMeasure hΩ m (S₁.val ∆ S₂.val))
     (by exact fun _ _ _ _ h₁ h₂ ↦ outerMeasure_symmDiff_congr hΩ m h₁ h₂)
-  edist_self := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.1 ∆ S.1) = 0; simp
+  edist_self := Quotient.ind fun S ↦ by change outerMeasure hΩ m (S.val ∆ S.val) = 0; simp
   edist_comm := Quotient.ind₂ fun S₁ S₂ ↦ by
-    change outerMeasure hΩ m (S₁.1 ∆ S₂.1) = outerMeasure hΩ m (S₂.1 ∆ S₁.1); rw [symmDiff_comm]
+    change outerMeasure hΩ m (S₁.val ∆ S₂.val) =
+        outerMeasure hΩ m (S₂.val ∆ S₁.val); rw [symmDiff_comm]
   edist_triangle q₁ q₂ q₃ := by
     induction q₁ using Quotient.ind with | _ S₁ =>
     induction q₂ using Quotient.ind with | _ S₂ =>
     induction q₃ using Quotient.ind with | _ S₃ =>
-    change outerMeasure hΩ m (S₁.1 ∆ S₃.1) ≤
-      outerMeasure hΩ m (S₁.1 ∆ S₂.1) + outerMeasure hΩ m (S₂.1 ∆ S₃.1)
-    exact ((outerMeasure hΩ m).mono (symmDiff_triangle S₁.1 S₂.1 S₃.1)).trans
+    change outerMeasure hΩ m (S₁.val ∆ S₃.val) ≤
+      outerMeasure hΩ m (S₁.val ∆ S₂.val) + outerMeasure hΩ m (S₂.val ∆ S₃.val)
+    exact ((outerMeasure hΩ m).mono (symmDiff_triangle S₁.val S₂.val S₃.val)).trans
       (measure_union_le (μ := outerMeasure hΩ m) _ _)
   eq_of_edist_eq_zero {q₁ q₂} := by
     induction q₁ using Quotient.ind; induction q₂ using Quotient.ind; exact fun h ↦ Quotient.sound h
@@ -891,7 +898,7 @@ theorem edist_mk_mk {S₁ S₂ : Set X} (h₁ : S₁ ∈ cauchyClosure hΩ m)
 `CauchyClosureQuotient hΩ m`. -/
 noncomputable instance instMetricSpace : MetricSpace (CauchyClosureQuotient hΩ m) :=
   EMetricSpace.toMetricSpace
-    (by exact Quotient.ind₂ fun S₁ S₂ ↦ outerMeasure_ne_top hΩ m (S₁.1 ∆ S₂.1))
+    (by exact Quotient.ind₂ fun S₁ S₂ ↦ outerMeasure_ne_top hΩ m (S₁.val ∆ S₂.val))
 
 /-- Distance between classes $[S_1], [S_2] \in \widetilde{\mathbf{S}}/{\sim}$ equals
 $m^*(S_1 \triangle S_2).\mathrm{toReal}$. -/
@@ -916,16 +923,16 @@ $\widetilde{\mathbf{S}}/{\sim}$ and `MeasureAlgebra (caratheodoryMeasure hΩ m h
       @MeasureAlgebra X (outerMeasure hΩ m).caratheodory (caratheodoryMeasure hΩ m hmσ) where
   toFun := @Quotient.map _ _ (aeSetoid hΩ m)
     (@MeasureAlgebra.setoid X (outerMeasure hΩ m).caratheodory (caratheodoryMeasure hΩ m hmσ))
-    (fun S ↦ ⟨S.1, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mpr S.2⟩)
+    (fun S ↦ ⟨S.val, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mpr S.property⟩)
     (fun S₁ S₂ h ↦ by
-      change (caratheodoryMeasure hΩ m hmσ) (S₁.1 ∆ S₂.1) = 0
+      change (caratheodoryMeasure hΩ m hmσ) (S₁.val ∆ S₂.val) = 0
       rwa [caratheodoryMeasure_apply_eq_outerMeasure])
   invFun := @Quotient.map _ _
     (@MeasureAlgebra.setoid X (outerMeasure hΩ m).caratheodory (caratheodoryMeasure hΩ m hmσ))
     (aeSetoid hΩ m)
-    (fun S ↦ ⟨S.1, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mp S.2⟩)
+    (fun S ↦ ⟨S.val, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mp S.property⟩)
     (fun S₁ S₂ h ↦ by
-      change outerMeasure hΩ m (S₁.1 ∆ S₂.1) = 0
+      change outerMeasure hΩ m (S₁.val ∆ S₂.val) = 0
       rwa [← caratheodoryMeasure_apply_eq_outerMeasure hΩ m hmσ])
   left_inv := Quotient.ind fun _ ↦ rfl
   right_inv := Quotient.ind fun _ ↦ rfl
@@ -948,9 +955,10 @@ lemma cauchyClosureQuotientOrderIsoMeasureAlgebra_def :
       @Quotient.map _ _ (aeSetoid hΩ m)
         (@MeasureAlgebra.setoid X (outerMeasure hΩ m).caratheodory
           (caratheodoryMeasure hΩ m hmσ))
-        (fun S ↦ ⟨S.1, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mpr S.2⟩)
+        (fun S ↦ ⟨S.val, (measurableSet_caratheodory_iff_mem_cauchyClosure hΩ m hmσ).mpr
+            S.property⟩)
         (fun S₁ S₂ h ↦ by
-          change (caratheodoryMeasure hΩ m hmσ) (S₁.1 ∆ S₂.1) = 0
+          change (caratheodoryMeasure hΩ m hmσ) (S₁.val ∆ S₂.val) = 0
           rwa [caratheodoryMeasure_apply_eq_outerMeasure]) := rfl
 
 /-- Evaluating `cauchyClosureQuotientOrderIsoMeasureAlgebra` on `[S]` yields `MeasureAlgebra.mk`

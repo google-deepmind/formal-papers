@@ -50,6 +50,11 @@ provides two unmarked rescaling/normality witnesses on `ℂ² = EuclideanSpace �
 * `Complex.exists_zalcman_rescaling_finTwo_witness`, `Complex.not_zalcman_rescaling_finTwo_proj`:
   nontrivial Zalcman rescaling witness and normal projection counterexample on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* P. V. Dovbush, *Generalization of Lohwater-Pommerenke's Theorem*, arXiv:2303.10246 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

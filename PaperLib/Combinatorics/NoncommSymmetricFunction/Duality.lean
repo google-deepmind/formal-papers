@@ -91,7 +91,7 @@ theorem monomialQSym_injective [Nontrivial R] : Function.Injective (monomialQSym
   rw [monomialQSym_def]; exact Finsupp.single_ne_zero.mpr one_ne_zero
 
 /-- The $R$-linear functional extracting the coefficient of $M_\alpha$ in an element of `QSym R`. -/
-noncomputable def coeffM (α : List ℕ+) : QSym R →ₗ[R] R := Finsupp.lapply α
+noncomputable def coeffM (α : List ℕ+) : QSym R →ₗ[R] R := FunLike.evalLinearMap R (QSym R) α
 
 /-- Definitional expansion of `NSym.coeffM`. -/
 theorem coeffM_def (α : List ℕ+) (g : QSym R) : coeffM α g = g α := rfl
@@ -99,6 +99,7 @@ theorem coeffM_def (α : List ℕ+) (g : QSym R) : coeffM α g = g α := rfl
 @[simp] theorem coeffM_monomialQSym (α β : List ℕ+) :
     coeffM α (monomialQSym β : QSym R) = if β = α then 1 else 0 := by
   rw [coeffM_def, monomialQSym_def, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Two elements of `QSym R` are equal if and only if all their `coeffM` coordinates coincide. -/
 theorem ext_coeffM {g₁ g₂ : QSym R} (h : ∀ α : List ℕ+, coeffM α g₁ = coeffM α g₂) : g₁ = g₂ :=
@@ -299,12 +300,12 @@ $A^{(n)}_{\mu, \alpha} = [H_\alpha](\mathfrak{S}_\mu)$ indexed by strong composi
 $n$. -/
 noncomputable def immaculateTransitionMatrix (n : ℕ) :
     Matrix {α : List ℕ+ // α ∈ compsOfWeight n} {α : List ℕ+ // α ∈ compsOfWeight n} R :=
-  Matrix.of fun μ α ↦ coeffH α.1 (immaculateComp (R := R) μ.1)
+  Matrix.of fun μ α ↦ coeffH α.val (immaculateComp (R := R) μ.val)
 
 /-- Definitional entry formula for `NSym.immaculateTransitionMatrix`. -/
 theorem immaculateTransitionMatrix_apply (n : ℕ)
     (μ α : {β : List ℕ+ // β ∈ compsOfWeight n}) :
-    immaculateTransitionMatrix R n μ α = coeffH α.1 (immaculateComp (R := R) μ.1) := rfl
+    immaculateTransitionMatrix R n μ α = coeffH α.val (immaculateComp (R := R) μ.val) := rfl
 
 /-- Under the lexicographic linear order on strong compositions of weight $n$, the transition
 matrix `NSym.immaculateTransitionMatrix R n` is upper triangular. -/
@@ -317,7 +318,7 @@ $R$. -/
 @[simp] theorem det_immaculateTransitionMatrix (n : ℕ) :
     (immaculateTransitionMatrix R n).det = 1 := by
   rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_immaculateTransitionMatrix (R := R) n)]
-  exact Finset.prod_eq_one fun μ _ ↦ coeffH_immaculateComp_self (R := R) μ.1
+  exact Finset.prod_eq_one fun μ _ ↦ coeffH_immaculateComp_self (R := R) μ.val
 
 private lemma isUnit_det_immaculateTransitionMatrix (n : ℕ) :
     IsUnit (immaculateTransitionMatrix R n).det := by
@@ -358,7 +359,7 @@ noncomputable def dualImmaculate (β : List ℕ+) : QSym R :=
   let n := compWeight β
   ∑ α : {γ : List ℕ+ // γ ∈ compsOfWeight n},
     (immaculateTransitionMatrix R n)⁻¹ α ⟨β, mem_compsOfWeight_iff.mpr rfl⟩ •
-      monomialQSym α.1
+      monomialQSym α.val
 
 /-- Definitional expansion of `NSym.dualImmaculate` in the monomial basis on the weight-$|\beta|$
 block. -/
@@ -366,12 +367,12 @@ theorem dualImmaculate_def (β : List ℕ+) :
     (dualImmaculate β : QSym R) =
       ∑ α : {γ : List ℕ+ // γ ∈ compsOfWeight (compWeight β)},
         (immaculateTransitionMatrix R (compWeight β))⁻¹ α ⟨β, mem_compsOfWeight_iff.mpr rfl⟩ •
-          monomialQSym α.1 := rfl
+          monomialQSym α.val := rfl
 
 private lemma dualImmaculate_eq_of_weight {n : ℕ} (β : {γ : List ℕ+ // γ ∈ compsOfWeight n}) :
-    (dualImmaculate β.1 : QSym R) =
+    (dualImmaculate β.val : QSym R) =
       ∑ α : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-        (immaculateTransitionMatrix R n)⁻¹ α β • monomialQSym α.1 := by
+        (immaculateTransitionMatrix R n)⁻¹ α β • monomialQSym α.val := by
   rcases β with ⟨β, hβ⟩
   have hw : compWeight β = n := mem_compsOfWeight_iff.mp hβ
   subst hw; rfl
@@ -385,7 +386,7 @@ theorem coeffM_dualImmaculate_eq_zero_of_weight_ne {α β : List ℕ+}
   refine Finset.sum_eq_zero fun γ _ ↦ ?_
   rw [map_smul, smul_eq_mul, coeffM_monomialQSym]
   split_ifs with hEq
-  · exfalso; exact hne (hEq ▸ mem_compsOfWeight_iff.mp γ.2)
+  · exfalso; exact hne (hEq ▸ mem_compsOfWeight_iff.mp γ.property)
   · rw [mul_zero]
 
 /-- **Duality between immaculate and dual immaculate bases**: for all strong compositions
@@ -402,18 +403,18 @@ $\langle \mathfrak{S}_\alpha, \mathfrak{S}^*_\beta \rangle = \delta_{\alpha, \be
     let β' : {γ : List ℕ+ // γ ∈ compsOfWeight n} := ⟨β, mem_compsOfWeight_iff.mpr rfl⟩
     have hmul :
         ∑ γ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-          (immaculateTransitionMatrix R n)⁻¹ γ β' * coeffH γ.1 (immaculateComp (R := R) α) =
+          (immaculateTransitionMatrix R n)⁻¹ γ β' * coeffH γ.val (immaculateComp (R := R) α) =
         (immaculateTransitionMatrix R n * (immaculateTransitionMatrix R n)⁻¹) α' β' := by
       rw [Matrix.mul_apply]
       exact Finset.sum_congr rfl fun γ _ ↦ by rw [mul_comm, immaculateTransitionMatrix_apply]
     change ∑ γ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-      (immaculateTransitionMatrix R n)⁻¹ γ β' * coeffH γ.1 (immaculateComp (R := R) α) = _
+      (immaculateTransitionMatrix R n)⁻¹ γ β' * coeffH γ.val (immaculateComp (R := R) α) = _
     rw [hmul, immaculateTransitionMatrix_mul_inv (R := R) n, Matrix.one_apply]
     exact if_congr ⟨fun h ↦ congrArg Subtype.val h, fun h ↦ Subtype.ext h⟩ rfl rfl
   · rw [ite_eq_right (fun h ↦ hw (congrArg compWeight h))]
     refine Finset.sum_eq_zero fun γ _ ↦ ?_
-    have hγw : compWeight γ.1 ≠ compWeight α := by
-      rw [mem_compsOfWeight_iff.mp γ.2]; exact Ne.symm hw
+    have hγw : compWeight γ.val ≠ compWeight α := by
+      rw [mem_compsOfWeight_iff.mp γ.property]; exact Ne.symm hw
     rw [coeffH_immaculateComp_eq_zero_of_weight_ne hγw, mul_zero]
 
 /-- The immaculate basis $\{\mathfrak{S}_\alpha\}$ and the dual immaculate basis
@@ -435,10 +436,10 @@ theorem monomialQSym_eq_sum_compsOfWeight_dualImmaculate (α : List ℕ+) :
     (fun μ ↦ coeffH α (immaculateComp (R := R) μ) • (dualImmaculate μ : QSym R))]
   have hRHS :
       ∑ μ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-        coeffH α (immaculateComp (R := R) μ.1) • (dualImmaculate μ.1 : QSym R) =
+        coeffH α (immaculateComp (R := R) μ.val) • (dualImmaculate μ.val : QSym R) =
       ∑ β : {γ : List ℕ+ // γ ∈ compsOfWeight n},
         ((immaculateTransitionMatrix R n)⁻¹ * immaculateTransitionMatrix R n) β α' •
-          (monomialQSym β.1 : QSym R) := by
+          (monomialQSym β.val : QSym R) := by
     simp_rw [dualImmaculate_eq_of_weight, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
@@ -447,7 +448,7 @@ theorem monomialQSym_eq_sum_compsOfWeight_dualImmaculate (α : List ℕ+) :
     exact Finset.sum_congr rfl fun μ _ ↦ by rw [mul_comm, immaculateTransitionMatrix_apply]
   change (monomialQSym α : QSym R) =
     ∑ μ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-      coeffH α (immaculateComp (R := R) μ.1) • (dualImmaculate μ.1 : QSym R)
+      coeffH α (immaculateComp (R := R) μ.val) • (dualImmaculate μ.val : QSym R)
   rw [hRHS, inv_mul_immaculateTransitionMatrix (R := R) n]
   symm
   rw [Finset.sum_eq_single α']
@@ -461,7 +462,7 @@ theorem HBasis_eq_sum_compsOfWeight_immaculateComp (α : List ℕ+) :
     (HBasis α : NSym R) =
       ∑ μ : {γ : List ℕ+ // γ ∈ compsOfWeight (compWeight α)},
         (immaculateTransitionMatrix R (compWeight α))⁻¹ ⟨α, mem_compsOfWeight_iff.mpr rfl⟩ μ •
-          immaculateComp μ.1 := by
+          immaculateComp μ.val := by
   let n := compWeight α
   let α' : {γ : List ℕ+ // γ ∈ compsOfWeight n} := ⟨α, mem_compsOfWeight_iff.mpr rfl⟩
   apply ext_coeffH; intro β
@@ -471,19 +472,20 @@ theorem HBasis_eq_sum_compsOfWeight_immaculateComp (α : List ℕ+) :
   · let β' : {γ : List ℕ+ // γ ∈ compsOfWeight n} := ⟨β, mem_compsOfWeight_iff.mpr hw⟩
     have hmul :
         ∑ μ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-          (immaculateTransitionMatrix R n)⁻¹ α' μ * coeffH β (immaculateComp (R := R) μ.1) =
+          (immaculateTransitionMatrix R n)⁻¹ α' μ * coeffH β (immaculateComp (R := R) μ.val) =
         ((immaculateTransitionMatrix R n)⁻¹ * immaculateTransitionMatrix R n) α' β' := by
       rw [Matrix.mul_apply]
       exact Finset.sum_congr rfl fun μ _ ↦ by rw [immaculateTransitionMatrix_apply]
     change (if α = β then 1 else 0) =
       ∑ μ : {γ : List ℕ+ // γ ∈ compsOfWeight n},
-        (immaculateTransitionMatrix R n)⁻¹ α' μ * coeffH β (immaculateComp (R := R) μ.1)
+        (immaculateTransitionMatrix R n)⁻¹ α' μ * coeffH β (immaculateComp (R := R) μ.val)
     rw [hmul, inv_mul_immaculateTransitionMatrix (R := R) n, Matrix.one_apply]
     exact if_congr ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩ rfl rfl
   · rw [ite_eq_right (fun (h : α = β) ↦ hw (h ▸ rfl))]
     symm
     refine Finset.sum_eq_zero fun μ _ ↦ ?_
-    have hμw : compWeight β ≠ compWeight μ.1 := by rw [mem_compsOfWeight_iff.mp μ.2]; exact hw
+    have hμw : compWeight β ≠ compWeight μ.val := by
+        rw [mem_compsOfWeight_iff.mp μ.property]; exact hw
     rw [coeffH_immaculateComp_eq_zero_of_weight_ne hμw, mul_zero]
 
 /-- The immaculate functions $\{\mathfrak{S}_\alpha\}$ are $R$-linearly independent in
@@ -498,7 +500,7 @@ theorem span_immaculateComp :
   rintro _ ⟨α, rfl⟩
   rw [SetLike.mem_coe, HBasis_eq_sum_compsOfWeight_immaculateComp]
   exact Submodule.sum_mem _ fun μ _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨μ.1, rfl⟩)
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨μ.val, rfl⟩)
 
 variable (R) in
 /-- The immaculate $R$-module basis

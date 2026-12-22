@@ -40,6 +40,12 @@ spanning in-forest enumerator on complete loopless digraphs (`completeLooplessDi
 - `DirectedMultigraph.completeLooplessDigraph`,
   `DirectedMultigraph.inForestWeightSum_completeLooplessDigraph_one`,
   `DirectedMultigraph.inForestWeightSum_completeLooplessDigraph_sub_two`
+
+## References
+
+* Faezeh Khodabandehlou, Christian Maes, Karel Netočný, *On the Poisson equation for
+  nonreversible Markov jump processes*, arXiv:2310.19219 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -169,7 +175,7 @@ theorem IsInForest.existsUnique_root_reachesIn [Finite V] {G : DirectedMultigrap
     exact ⟨next^[k] v, fun e he hs ↦ hk ⟨e, he, hs⟩, hreach_iter k⟩
   · push Not at hex
     obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun i : Fin (Fintype.card V + 1) ↦ next^[i.1] v) (by simp)
+      (fun i : Fin (Fintype.card V + 1) ↦ next^[i.val] v) (by simp)
     have hcyc_of : ∀ {a b : ℕ}, a < b → b ≤ Fintype.card V → next^[a] v = next^[b] v →
         False := fun {a b} hlt _ hab ↦ by
       have htrans : ∀ m, 0 < m → m ≤ b - a →
@@ -186,8 +192,8 @@ theorem IsInForest.existsUnique_root_reachesIn [Finite V] {G : DirectedMultigrap
       rw [Nat.add_sub_cancel' hlt.le, ← hab] at hcyc
       exact hF.2 _ hcyc
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-    · exact (hcyc_of hlt (Nat.le_of_lt_succ j.2) heq).elim
-    · exact (hcyc_of hlt (Nat.le_of_lt_succ i.2) heq.symm).elim
+    · exact (hcyc_of hlt (Nat.le_of_lt_succ j.isLt) heq).elim
+    · exact (hcyc_of hlt (Nat.le_of_lt_succ i.isLt) heq.symm).elim
 
 /-- On a finite vertex type, `F` is a spanning in-forest of `G` if and only if every vertex has
 out-degree at most `1` in `F` and every vertex reaches a unique root of `F`. -/
@@ -635,9 +641,9 @@ private theorem coneInl_coneArcSet [Fintype V] [Fintype E] [DecidableEq V] [Deci
 
 private def someEquivNeNoneV : V ≃ {z : Option V // z ≠ none} where
   toFun u := ⟨some u, Option.some_ne_none u⟩
-  invFun z := z.1.get (Option.isSome_iff_ne_none.mpr z.2)
+  invFun z := z.val.get (Option.isSome_iff_ne_none.mpr z.property)
   left_inv _ := rfl
-  right_inv z := Subtype.ext (Option.some_get (Option.isSome_iff_ne_none.mpr z.2))
+  right_inv z := Subtype.ext (Option.some_get (Option.isSome_iff_ne_none.mpr z.property))
 
 @[simp]
 private theorem coe_someEquivNeNoneV (u : V) : (someEquivNeNoneV u : Option V) = some u := rfl
@@ -1075,19 +1081,19 @@ section CompleteDigraph
 of distinct vertices `u ≠ v`. -/
 def completeLooplessDigraph (V : Type*) :
     DirectedMultigraph V {p : V × V // p.1 ≠ p.2} where
-  src e := e.1.1
-  tgt e := e.1.2
+  src e := e.val.1
+  tgt e := e.val.2
 
 theorem completeLooplessDigraph_def (V : Type*) :
-    completeLooplessDigraph V = ⟨fun e ↦ e.1.1, fun e ↦ e.1.2⟩ := by rfl
+    completeLooplessDigraph V = ⟨fun e ↦ e.val.1, fun e ↦ e.val.2⟩ := by rfl
 
 @[simp, grind =]
 theorem completeLooplessDigraph_src {V : Type*} (e : {p : V × V // p.1 ≠ p.2}) :
-    (completeLooplessDigraph V).src e = e.1.1 := by rfl
+    (completeLooplessDigraph V).src e = e.val.1 := by rfl
 
 @[simp, grind =]
 theorem completeLooplessDigraph_tgt {V : Type*} (e : {p : V × V // p.1 ≠ p.2}) :
-    (completeLooplessDigraph V).tgt e = e.1.2 := by rfl
+    (completeLooplessDigraph V).tgt e = e.val.2 := by rfl
 
 private theorem det_two_block {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
     (A : Matrix V V R) (r₀ : V) (c : R) (hrr : A r₀ r₀ = 1)
@@ -1101,25 +1107,27 @@ private theorem det_two_block {V R : Type*} [Fintype V] [DecidableEq V] [CommRin
   have hb0 : (A.toSquareBlock b 0).det = 1 := by
     have hblk0 : A.toSquareBlock b 0 = 1 := by
       ext u v
-      have hu : u.1 = r₀ := by have h := u.2; dsimp only [b] at h; split_ifs at h with hr; exact hr
-      have hv : v.1 = r₀ := by have h := v.2; dsimp only [b] at h; split_ifs at h with hr; exact hr
+      have hu : u.val = r₀ := by
+          have h := u.property; dsimp only [b] at h; split_ifs at h with hr; exact hr
+      have hv : v.val = r₀ := by
+          have h := v.property; dsimp only [b] at h; split_ifs at h with hr; exact hr
       have huv : u = v := Subtype.ext (hu.trans hv.symm)
-      subst huv; simp [Matrix.toSquareBlock_def, hu, hrr]
+      subst huv; simp [hu, hrr]
     rw [hblk0, Matrix.det_one]
   have hb1 : (A.toSquareBlock b 1).det = c ^ (Fintype.card V - 1) := by
     have hblk1 : A.toSquareBlock b 1 = c • 1 := by
       ext u v
-      have hu : u.1 ≠ r₀ := fun hr ↦ by have h := u.2; simp [b, hr] at h
-      have hv : v.1 ≠ r₀ := fun hr ↦ by have h := v.2; simp [b, hr] at h
+      have hu : u.val ≠ r₀ := fun hr ↦ by have h := u.property; simp [b, hr] at h
+      have hv : v.val ≠ r₀ := fun hr ↦ by have h := v.property; simp [b, hr] at h
       rcases eq_or_ne u v with rfl | huv
-      · simp [Matrix.toSquareBlock_def, hdiag u.1 hu u.1 hu]
-      · have huv' : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-        simp [Matrix.toSquareBlock_def, hdiag u.1 hu v.1 hv, huv', huv]
+      · simp [hdiag u.val hu u.val hu]
+      · have huv' : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+        simp [hdiag u.val hu v.val hv, huv', huv]
     have hcard1 : Fintype.card {i : V // b i = 1} = Fintype.card V - 1 := by
       have heq : Fintype.card {i : V // b i = 1} = Fintype.card {i : V // i ≠ r₀} :=
         Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp [b])
       have h1 : Fintype.card {i : V // i = r₀} = 1 :=
-        Fintype.card_eq_one_iff.mpr ⟨⟨r₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+        Fintype.card_eq_one_iff.mpr ⟨⟨r₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
       rw [heq, Fintype.card_subtype_compl, h1]
     rw [hblk1, Matrix.det_smul, Matrix.det_one, mul_one, hcard1]
   by_cases hex : ∃ u : V, u ≠ r₀
@@ -1150,9 +1158,10 @@ theorem det_one_add_smul_outLaplacianMatrix_completeLooplessDigraph (V : Type*) 
     simp only [M, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul,
       outLaplacianMatrix_apply]
     have hout : ((completeLooplessDigraph V).outEdges u).card = n - 1 := by
-      rw [Finset.card_bij (fun e _ ↦ e.1.2)
+      rw [Finset.card_bij (fun e _ ↦ e.val.2)
         (fun e he ↦ Finset.mem_erase.mpr
-          ⟨(((completeLooplessDigraph V).mem_outEdges u e).mp he) ▸ e.2.symm, Finset.mem_univ _⟩)
+          ⟨(((completeLooplessDigraph V).mem_outEdges u e).mp he) ▸ e.property.symm,
+              Finset.mem_univ _⟩)
         (fun e₁ he₁ e₂ he₂ h ↦ Subtype.ext (Prod.ext
           ((((completeLooplessDigraph V).mem_outEdges u e₁).mp he₁).trans
             (((completeLooplessDigraph V).mem_outEdges u e₂).mp he₂).symm) h))
@@ -1165,7 +1174,7 @@ theorem det_one_add_smul_outLaplacianMatrix_completeLooplessDigraph (V : Type*) 
           (fun e ↦ (completeLooplessDigraph V).tgt e = u) = ∅ := by
         ext e; simp only [Finset.mem_filter, outEdges_def, Finset.mem_univ, true_and,
           completeLooplessDigraph_src, completeLooplessDigraph_tgt, Finset.notMem_empty, iff_false,
-          not_and]; intro hs ht; exact e.2 (hs.trans ht.symm)
+          not_and]; intro hs ht; exact e.property (hs.trans ht.symm)
       rw [hfilt, Finset.sum_empty, Finset.sum_const, hout]
       simp only [↓reduceIte, nsmul_eq_mul, mul_one]
       rw [Nat.cast_sub Fintype.card_pos, Nat.cast_one]; ring

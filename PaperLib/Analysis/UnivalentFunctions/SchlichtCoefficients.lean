@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -45,6 +46,11 @@ de Branges's theorem $|a_n| \le n$ on the normalized univalent (*schlicht*) clas
 - `PaperLib.Complex.IsSchlicht.norm_taylorCoeffZero_le`:
   specialization of `Complex.IsSchlicht.norm_iteratedDeriv_zero_div_factorial_le` ($|a_n| \le n$
   on $\mathcal{S}$) to `Complex.taylorCoeffZero`.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Symmetric Toeplitz determinants of some classes of
+  univalent functions*, arXiv:2509.09385 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

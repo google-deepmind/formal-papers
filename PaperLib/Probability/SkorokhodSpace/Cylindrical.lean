@@ -74,11 +74,11 @@ private lemma isPiSystem_finDimCylinderSets {T X : Type*} [LinearOrder T] (eval 
     Measurable.of_eval fun i ↦ measurable_pi_apply (idx₁ i)
   have hp₂ : Measurable (fun w : Fin F.card → ℝ ↦ fun j ↦ w (idx₂ j)) :=
     Measurable.of_eval fun j ↦ measurable_pi_apply (idx₂ j)
-  refine ⟨F.card, Finset.Nonempty.card_pos hF_ne, fun k ↦ (u k).1, fun _ _ h ↦ u.strictMono h,
+  refine ⟨F.card, Finset.Nonempty.card_pos hF_ne, fun k ↦ (u k).val, fun _ _ h ↦ u.strictMono h,
     (fun w i ↦ w (idx₁ i)) ⁻¹' B₁ ∩ (fun w j ↦ w (idx₂ j)) ⁻¹' B₂,
     (hp₁ hB₁).inter (hp₂ hB₂), ?_⟩
-  have hidx₁ : ∀ i, (u (idx₁ i)).1 = t₁ i := fun i ↦ congrArg Subtype.val (u.apply_symm_apply _)
-  have hidx₂ : ∀ j, (u (idx₂ j)).1 = t₂ j := fun j ↦ congrArg Subtype.val (u.apply_symm_apply _)
+  have hidx₁ : ∀ i, (u (idx₁ i)).val = t₁ i := fun i ↦ congrArg Subtype.val (u.apply_symm_apply _)
+  have hidx₂ : ∀ j, (u (idx₂ j)).val = t₂ j := fun j ↦ congrArg Subtype.val (u.apply_symm_apply _)
   ext x
   simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, hidx₁, hidx₂]
 
@@ -148,7 +148,7 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {t : Fin (k + 2) → ℝ}
   have hm_lt : m < Fin.last (k + 1) := by
     by_contra! hge
     rw [le_antisymm (Fin.le_last m) hge, ht1] at hm_le; linarith
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩
   have hj_cast : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hj_cast.symm ▸ hm_le, ?_⟩
   by_contra! hle
@@ -300,12 +300,12 @@ private lemma isCadlagOnIcc_indicatorIci01 (c d : ℝ) : IsCadlagOnIcc (indicato
     · simp only [indicatorIci01, ht, ↓reduceIte]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [nhdsWithin_le_nhds
-        ((isOpen_lt continuous_subtype_val continuous_const).mem_nhds (not_le.mp ht))] with s hs
+        ((isOpen_lt continuous_subtypeVal continuous_const).mem_nhds (not_le.mp ht))] with s hs
       simp only [indicatorIci01, not_le_of_gt hs, ↓reduceIte]
   · by_cases ht : c < (t : ℝ)
     · refine ⟨d, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [nhdsWithin_le_nhds
-        ((isOpen_lt continuous_const continuous_subtype_val).mem_nhds ht)] with s hs
+        ((isOpen_lt continuous_const continuous_subtypeVal).mem_nhds ht)] with s hs
       simp only [indicatorIci01, le_of_lt hs, ↓reduceIte]
     · refine ⟨0, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
@@ -533,18 +533,24 @@ private noncomputable def pwLinearTimeChange01 {k : ℕ} {t s : Fin (k + 2) → 
     (hs0 : s 0 = 0) (hs1 : s (Fin.last (k + 1)) = 1) (hs : StrictMono s) : TimeChange01 := by
   have hmem : ∀ {a b : Fin (k + 2) → ℝ}, a 0 = 0 → a (Fin.last (k + 1)) = 1 → StrictMono a →
       b 0 = 0 → b (Fin.last (k + 1)) = 1 → StrictMono b →
-      ∀ x : I, pwLinear01 k a b x.1 ∈ I := fun {a b} ha0 ha1 ha hb0 hb1 hb x ↦ by
+      ∀ x : I, pwLinear01 k a b x.val ∈ I := fun {a b} ha0 ha1 ha hb0 hb1 hb x ↦ by
     have h0 : pwLinear01 k a b 0 = 0 := by simpa [ha0, hb0] using pwLinear01_apply_node ha hb0 0
     have h1 : pwLinear01 k a b 1 = 1 := by
       simpa [ha1, hb1] using pwLinear01_apply_node ha hb0 (Fin.last (k + 1))
-    exact ⟨h0.symm.trans_le (monotone_pwLinear01 k ha hb x.2.1),
-      (monotone_pwLinear01 k ha hb x.2.2).trans_eq h1⟩
+    exact ⟨h0.symm.trans_le (monotone_pwLinear01 k ha hb x.property.1),
+      (monotone_pwLinear01 k ha hb x.property.2).trans_eq h1⟩
   exact mkTimeChange01
-    (fun x ↦ ⟨pwLinear01 k t s x.1, hmem ht0 ht1 ht hs0 hs1 hs x⟩)
-    (fun y ↦ ⟨pwLinear01 k s t y.1, hmem hs0 hs1 hs ht0 ht1 ht y⟩)
+    (fun x ↦ ⟨pwLinear01 k t s x.val, hmem ht0 ht1 ht hs0 hs1 hs x⟩)
+    (fun y ↦ ⟨pwLinear01 k s t y.val, hmem hs0 hs1 hs ht0 ht1 ht y⟩)
     (fun _ _ h ↦ monotone_pwLinear01 k ht hs h) (fun _ _ h ↦ monotone_pwLinear01 k hs ht h)
-    (fun x ↦ Subtype.ext (pwLinear01_left_inv ht0 ht1 ht hs0 hs1 hs x.2.1 x.2.2))
-    (fun y ↦ Subtype.ext (pwLinear01_left_inv hs0 hs1 hs ht0 ht1 ht y.2.1 y.2.2))
+    (fun x ↦ Subtype.ext (pwLinear01_left_inv ht0 ht1 ht hs0 hs1 hs x.property.1 x.property.2))
+    (fun y ↦ Subtype.ext (pwLinear01_left_inv hs0 hs1 hs ht0 ht1 ht y.property.1 y.property.2))
+
+private lemma pwLinearTimeChange01_apply {k : ℕ} {t s : Fin (k + 2) → ℝ}
+    (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1) (ht : StrictMono t)
+    (hs0 : s 0 = 0) (hs1 : s (Fin.last (k + 1)) = 1) (hs : StrictMono s) (x : I) :
+    (pwLinearTimeChange01 ht0 ht1 ht hs0 hs1 hs x : ℝ) = pwLinear01 k t s x.val :=
+  rfl
 
 /-- The countable family of rational right-continuous step functions is dense in
 `(SkorokhodD01, d_{J_1})`. -/
@@ -576,23 +582,34 @@ theorem dense_ratStepSet : Dense ratStepSet := by
   have ht1_r : (t (Fin.last (k + 1)) : ℝ) = 1 := congrArg Subtype.val ht1
   have ht_mono_r : StrictMono (fun i ↦ (t i : ℝ)) := fun _ _ h ↦ ht_mono h
   let lam : TimeChange01 := pwLinearTimeChange01 hq0_r hq1_r hq_mono_r ht0_r ht1_r ht_mono_r
+  have htq_close : ∀ i : Fin (k + 2), |(t i : ℝ) - (q i : ℝ)| ≤ ε / 2 := fun i ↦ by
+    rw [abs_sub_comm]
+    exact (hq_close i).le.trans (min_le_left _ _)
+  have hlam_dist : ∀ s : I, |(lam s : ℝ) - (s : ℝ)| ≤ ε / 2 := fun s ↦ by
+    change |(pwLinearTimeChange01 hq0_r hq1_r hq_mono_r ht0_r ht1_r ht_mono_r s : ℝ) - (s : ℝ)| ≤ _
+    rw [pwLinearTimeChange01_apply]
+    exact pwLinear01_sub_self_abs_le hq0_r hq1_r hq_mono_r ht0_r ht1_r htq_close
+      s.property.1 s.property.2
+  have hval_dist : ∀ s : I, |f (lam s) - ratStepFun k q v s| ≤ ε / 2 := fun s ↦ by
+    rcases eq_or_lt_of_le s.property.2 with hs1 | hs_lt
+    · rw [show s = 1 from Subtype.ext hs1, lam.map_one, ratStepFun_apply_one hq1 hq_mono, ← ht1,
+        abs_sub_comm]
+      exact (hv_close (Fin.last (k + 1))).le.trans (by linarith)
+    · rcases exists_mem_Ico_of_partition (t := fun i ↦ (q i : ℝ)) hq0_r hq1_r s.property.1 hs_lt
+        with ⟨j, hj1, hj2⟩
+      have hmaps := pwLinear01_maps_Ico hq_mono_r ht_mono_r ht0_r j hj1 hj2
+      have hlam_s : (lam s : ℝ) = pwLinear01 k (fun i ↦ (q i : ℝ)) (fun i ↦ (t i : ℝ)) s.val :=
+        pwLinearTimeChange01_apply hq0_r hq1_r hq_mono_r ht0_r ht1_r ht_mono_r s
+      rw [← hlam_s] at hmaps
+      rw [ratStepFun_apply_of_mem_Ico hq1 hq_mono j hj1 hj2]
+      have hosc := ht_osc j (lam s) (t j.castSucc) hmaps.1 hmaps.2 le_rfl
+        (ht_mono j.castSucc_lt_succ)
+      linarith [abs_sub_le (f (lam s)) (f (t j.castSucc)) (v j.castSucc : ℝ),
+        abs_sub_comm (v j.castSucc : ℝ) (f (t j.castSucc)), hv_close j.castSucc]
   refine ⟨ratStepFun k q v, ⟨?_, ratStepFun_mem_ratStepSet hq0 hq1 hq_mono⟩⟩
   rw [Metric.mem_ball, dist_comm, SkorokhodD01.dist_eq]
-  refine (skorokhodJ1Dist_le_cost f (ratStepFun k q v) lam).trans_lt
-    ((skorokhodJ1Cost_le (fun s ↦ pwLinear01_sub_self_abs_le hq0_r hq1_r hq_mono_r ht0_r ht1_r
-      (fun i ↦ by rw [abs_sub_comm]; exact (hq_close i).le.trans (min_le_left _ _)) s.2.1 s.2.2)
-      (fun s ↦ ?_)).trans_lt (half_lt_self hε))
-  rcases eq_or_lt_of_le s.2.2 with hs1 | hs_lt
-  · rw [show s = 1 from Subtype.ext hs1, lam.map_one, ratStepFun_apply_one hq1 hq_mono, ← ht1,
-      abs_sub_comm]
-    exact (hv_close (Fin.last (k + 1))).le.trans (by linarith)
-  · rcases exists_mem_Ico_of_partition (t := fun i ↦ (q i : ℝ)) hq0_r hq1_r s.2.1 hs_lt with
-      ⟨j, hj1, hj2⟩
-    have hmaps := pwLinear01_maps_Ico hq_mono_r ht_mono_r ht0_r j hj1 hj2
-    rw [ratStepFun_apply_of_mem_Ico hq1 hq_mono j hj1 hj2]
-    have hosc := ht_osc j (lam s) (t j.castSucc) hmaps.1 hmaps.2 le_rfl (ht_mono j.castSucc_lt_succ)
-    linarith [abs_sub_le (f (lam s)) (f (t j.castSucc)) (v j.castSucc : ℝ),
-      abs_sub_comm (v j.castSucc : ℝ) (f (t j.castSucc)), hv_close j.castSucc]
+  exact (skorokhodJ1Dist_le_cost f (ratStepFun k q v) lam).trans_lt
+    ((skorokhodJ1Cost_le hlam_dist hval_dist).trans_lt (half_lt_self hε))
 
 /-- The Skorokhod space `(SkorokhodD01, d_{J_1})` is second-countable (and hence separable). -/
 instance instSecondCountableTopology : SecondCountableTopology SkorokhodD01 :=
@@ -687,9 +704,9 @@ private def stepBallCylEvent {k : ℕ} (v : Fin (k + 2) → ℚ) (r : ℚ) (m : 
     (a : Fin (k + 2) → ℚ) : Set SkorokhodD01 :=
   {g | |g 1 - (v (Fin.last (k + 1)) : ℝ)| ≤ (r : ℝ)} ∩
     ⋂ (j : Fin (k + 1)) (u : {u : ℚ // (u : ℝ) ∈ I})
-      (_ : (a j.castSucc : ℝ) + 1 / ((m : ℝ) + 1) < (u.1 : ℝ) ∧
-        (u.1 : ℝ) < (a j.succ : ℝ) - 1 / ((m : ℝ) + 1)),
-      {g | |g ⟨(u.1 : ℝ), u.2⟩ - (v j.castSucc : ℝ)| ≤ (r : ℝ)}
+      (_ : (a j.castSucc : ℝ) + 1 / ((m : ℝ) + 1) < (u.val : ℝ) ∧
+        (u.val : ℝ) < (a j.succ : ℝ) - 1 / ((m : ℝ) + 1)),
+      {g | |g ⟨(u.val : ℝ), u.property⟩ - (v j.castSucc : ℝ)| ≤ (r : ℝ)}
 
 private lemma measurableSet_stepBallCylEvent {k : ℕ} (v : Fin (k + 2) → ℚ) (r : ℚ) (m : ℕ)
     (a : Fin (k + 2) → ℚ) :
@@ -702,14 +719,14 @@ private lemma measurableSet_stepBallCylEvent {k : ℕ} (v : Fin (k + 2) → ℚ)
         ext g; simp [Metric.mem_closedBall, Real.dist_eq]]
       exact measurable_eval_cylindrical t Metric.isClosed_closedBall.measurableSet
   exact (hball 1 _).inter <| MeasurableSet.iInter fun _ ↦ MeasurableSet.iInter fun u ↦
-    MeasurableSet.iInter fun _ ↦ hball ⟨(u.1 : ℝ), u.2⟩ _
+    MeasurableSet.iInter fun _ ↦ hball ⟨(u.val : ℝ), u.property⟩ _
 
 private lemma mem_ball_ratStepFun_imp {k : ℕ} {q v : Fin (k + 2) → ℚ}
     (hq0 : q 0 = 0) (hq1 : q (Fin.last (k + 1)) = 1) (hq : StrictMono q)
     {r₀ : ℝ} {g : SkorokhodD01} (hg : g ∈ Metric.ball (ratStepFun k q v) r₀) :
     ∃ (r : {r : ℚ // 0 < (r : ℝ) ∧ (r : ℝ) < r₀}) (δ : {δ : ℚ // 0 < (δ : ℝ)}),
-      ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.1 δ.1 a},
-        g ∈ stepBallCylEvent v r.1 m a.1 := by
+      ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.val δ.val a},
+        g ∈ stepBallCylEvent v r.val m a.val := by
   rw [Metric.mem_ball, dist_comm, SkorokhodD01.dist_eq] at hg
   let r' : ℝ := (skorokhodJ1Dist (ratStepFun k q v) g + r₀) / 2
   have hlt1 : skorokhodJ1Dist (ratStepFun k q v) g < r' := by dsimp only [r']; linarith
@@ -759,7 +776,7 @@ private lemma mem_ball_ratStepFun_imp {k : ℕ} {q v : Fin (k + 2) → ℚ}
   · simp only [mem_iInter, mem_ofPred_eq]
     intro j u ⟨hu1, hu2⟩
     have hη_m : η ≤ 1 / ((m : ℝ) + 1) := min_le_left _ _
-    let uI : I := ⟨(u.1 : ℝ), u.2⟩
+    let uI : I := ⟨(u.val : ℝ), u.property⟩
     have hlam_ge : (q j.castSucc : ℝ) ≤ (lam uI : ℝ) := by
       simpa [s, qI] using Subtype.coe_le_coe.mpr (lam.monotone (show s j.castSucc ≤ uI by
         rw [← Subtype.coe_le_coe]; linarith [(abs_lt.mp (ha_close j.castSucc)).1]))
@@ -774,46 +791,46 @@ private lemma imp_mem_ball_ratStepFun {k : ℕ} {q v : Fin (k + 2) → ℚ}
     (hq0 : q 0 = 0) (hq1 : q (Fin.last (k + 1)) = 1) (hq : StrictMono q)
     {r₀ : ℝ} {g : SkorokhodD01}
     (r : {r : ℚ // 0 < (r : ℝ) ∧ (r : ℝ) < r₀}) (δ : {δ : ℚ // 0 < (δ : ℝ)})
-    (h_approx : ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.1 δ.1 a},
-      g ∈ stepBallCylEvent v r.1 m a.1) :
+    (h_approx : ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.val δ.val a},
+      g ∈ stepBallCylEvent v r.val m a.val) :
     g ∈ Metric.ball (ratStepFun k q v) r₀ := by
   choose a ha_mem using h_approx
-  have ha_in_K : ∀ m : ℕ, (fun i : Fin (k + 2) ↦ ((a m).1 i : ℝ)) ∈
+  have ha_in_K : ∀ m : ℕ, (fun i : Fin (k + 2) ↦ ((a m).val i : ℝ)) ∈
       Set.univ.pi fun _ : Fin (k + 2) ↦ I := fun m i _ ↦ by
-    have hmono : Monotone (fun j : Fin (k + 2) ↦ ((a m).1 j : ℝ)) :=
+    have hmono : Monotone (fun j : Fin (k + 2) ↦ ((a m).val j : ℝ)) :=
       (Fin.strictMono_iff_lt_succ.mpr fun j ↦ by
-        have := (a m).2.2.2.1 j; linarith [δ.2]).monotone
-    exact ⟨by simpa [(a m).2.1] using hmono (Fin.zero_le i),
-      by simpa [(a m).2.2.1] using hmono (Fin.le_last i)⟩
+        have := (a m).property.2.2.1 j; linarith [δ.property]).monotone
+    exact ⟨by simpa [(a m).property.1] using hmono (Fin.zero_le i),
+      by simpa [(a m).property.2.1] using hmono (Fin.le_last i)⟩
   rcases (isCompact_univ_pi fun _ ↦ isCompact_Icc).tendsto_subseq ha_in_K with
     ⟨s, _, φ, hφ_mono, hφ⟩
-  have hφ_coord : ∀ i : Fin (k + 2), Tendsto (fun p ↦ ((a (φ p)).1 i : ℝ)) atTop (𝓝 (s i)) :=
+  have hφ_coord : ∀ i : Fin (k + 2), Tendsto (fun p ↦ ((a (φ p)).val i : ℝ)) atTop (𝓝 (s i)) :=
     tendsto_pi_nhds.mp hφ
   have h_inv_zero : Tendsto (fun p ↦ 1 / ((φ p : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
-  have hs0 : s 0 = 0 := tendsto_nhds_unique (hφ_coord 0) (by simp [fun p ↦ (a (φ p)).2.1])
+  have hs0 : s 0 = 0 := tendsto_nhds_unique (hφ_coord 0) (by simp [fun p ↦ (a (φ p)).property.1])
   have hs1 : s (Fin.last (k + 1)) = 1 :=
-    tendsto_nhds_unique (hφ_coord (Fin.last (k + 1))) (by simp [fun p ↦ (a (φ p)).2.2.1])
+    tendsto_nhds_unique (hφ_coord (Fin.last (k + 1))) (by simp [fun p ↦ (a (φ p)).property.2.1])
   have hs_mono : StrictMono s := Fin.strictMono_iff_lt_succ.mpr fun j ↦ by
     have := ge_of_tendsto ((hφ_coord j.succ).sub (hφ_coord j.castSucc))
-      (Eventually.of_forall fun p ↦ (a (φ p)).2.2.2.1 j)
-    linarith [δ.2]
-  have hs_close : ∀ i : Fin (k + 2), |(q i : ℝ) - s i| ≤ (r.1 : ℝ) := fun i ↦ by
+      (Eventually.of_forall fun p ↦ (a (φ p)).property.2.2.1 j)
+    linarith [δ.property]
+  have hs_close : ∀ i : Fin (k + 2), |(q i : ℝ) - s i| ≤ (r.val : ℝ) := fun i ↦ by
     rw [abs_sub_comm]
     exact le_of_tendsto ((hφ_coord i).sub tendsto_const_nhds).abs
-      (Eventually.of_forall fun p ↦ (a (φ p)).2.2.2.2 i)
+      (Eventually.of_forall fun p ↦ (a (φ p)).property.2.2.2 i)
   have hg_Ico : ∀ (j : Fin (k + 1)) (t : I),
       s j.castSucc ≤ (t : ℝ) → (t : ℝ) < s j.succ →
-      |g t - (v j.castSucc : ℝ)| ≤ (r.1 : ℝ) := fun j t ht1 ht2 ↦ by
+      |g t - (v j.castSucc : ℝ)| ≤ (r.val : ℝ) := fun j t ht1 ht2 ↦ by
     have hs_le1 : s j.succ ≤ 1 := hs1 ▸ hs_mono.monotone (Fin.le_last j.succ)
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     rcases exists_delta_right_of_isCadlag g (ht2.trans_le hs_le1) hε with ⟨δ', hδ', hδ'_lt⟩
     rcases exists_rat_btwn (lt_min ht2 (lt_add_of_pos_right (t : ℝ) hδ')) with ⟨u, hu1, hu2⟩
     have hu_lt_s : (u : ℝ) < s j.succ := hu2.trans_le (min_le_left _ _)
-    have hu_mem : (u : ℝ) ∈ I := ⟨t.2.1.trans hu1.le, hu_lt_s.le.trans hs_le1⟩
-    have hleft : Tendsto (fun p ↦ ((a (φ p)).1 j.castSucc : ℝ) + 1 / ((φ p : ℝ) + 1))
+    have hu_mem : (u : ℝ) ∈ I := ⟨t.property.1.trans hu1.le, hu_lt_s.le.trans hs_le1⟩
+    have hleft : Tendsto (fun p ↦ ((a (φ p)).val j.castSucc : ℝ) + 1 / ((φ p : ℝ) + 1))
         atTop (𝓝 (s j.castSucc)) := by simpa using (hφ_coord j.castSucc).add h_inv_zero
-    have hright : Tendsto (fun p ↦ ((a (φ p)).1 j.succ : ℝ) - 1 / ((φ p : ℝ) + 1))
+    have hright : Tendsto (fun p ↦ ((a (φ p)).val j.succ : ℝ) - 1 / ((φ p : ℝ) + 1))
         atTop (𝓝 (s j.succ)) := by simpa using (hφ_coord j.succ).sub h_inv_zero
     rcases ((tendsto_order.mp hleft).2 _ (ht1.trans_lt hu1) |>.and
       ((tendsto_order.mp hright).1 _ hu_lt_s)).exists with ⟨p, hp1, hp2⟩
@@ -830,12 +847,13 @@ private lemma imp_mem_ball_ratStepFun {k : ℕ} {q v : Fin (k + 2) → ℚ}
   rw [Metric.mem_ball, dist_comm, SkorokhodD01.dist_eq]
   refine (skorokhodJ1Dist_le_cost (ratStepFun k q v) g lam).trans_lt
     ((skorokhodJ1Cost_le
-      (fun t ↦ pwLinear01_sub_self_abs_le hs0 hs1 hs_mono hq0_r hq1_r hs_close t.2.1 t.2.2)
-      fun t ↦ ?_).trans_lt r.2.2)
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+      (fun t ↦ pwLinear01_sub_self_abs_le hs0 hs1 hs_mono hq0_r hq1_r hs_close t.property.1
+          t.property.2)
+      fun t ↦ ?_).trans_lt r.property.2)
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
   · rw [show t = 1 from Subtype.ext ht1, lam.map_one, ratStepFun_apply_one hq1 hq, abs_sub_comm]
     exact (ha_mem 0).1
-  · rcases exists_mem_Ico_of_partition hs0 hs1 t.2.1 ht_lt with ⟨j, hj1, hj2⟩
+  · rcases exists_mem_Ico_of_partition hs0 hs1 t.property.1 ht_lt with ⟨j, hj1, hj2⟩
     have hmaps := pwLinear01_maps_Ico hs_mono hq_mono_r hq0_r j hj1 hj2
     rw [ratStepFun_apply_of_mem_Ico hq1 hq j hmaps.1 hmaps.2, abs_sub_comm]
     exact hg_Ico j t hj1 hj2
@@ -845,8 +863,8 @@ private lemma measurableSet_ball_ratStepFun {k : ℕ} {q v : Fin (k + 2) → ℚ
     MeasurableSet[cylindricalMeasurableSpace] (Metric.ball (ratStepFun k q v) r₀) := by
   have heq : Metric.ball (ratStepFun k q v) r₀ =
       ⋃ (r : {r : ℚ // 0 < (r : ℝ) ∧ (r : ℝ) < r₀}) (δ : {δ : ℚ // 0 < (δ : ℝ)}),
-        ⋂ m : ℕ, ⋃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.1 δ.1 a},
-          stepBallCylEvent v r.1 m a.1 := by
+        ⋂ m : ℕ, ⋃ a : {a : Fin (k + 2) → ℚ // IsGoodKnotApprox q r.val δ.val a},
+          stepBallCylEvent v r.val m a.val := by
     ext g
     simp only [mem_iUnion, mem_iInter]
     exact ⟨mem_ball_ratStepFun_imp hq0 hq1 hq,
@@ -854,7 +872,7 @@ private lemma measurableSet_ball_ratStepFun {k : ℕ} {q v : Fin (k + 2) → ℚ
   rw [heq]
   exact MeasurableSet.iUnion fun r ↦ MeasurableSet.iUnion fun δ ↦
     MeasurableSet.iInter fun m ↦ MeasurableSet.iUnion fun a ↦
-      measurableSet_stepBallCylEvent v r.1 m a.1
+      measurableSet_stepBallCylEvent v r.val m a.val
 
 /-- On `(SkorokhodD01, d_{J_1})`, the Borel $\sigma$-algebra coincides with the cylindrical
 $\sigma$-algebra generated by all coordinate evaluations. -/
@@ -977,7 +995,7 @@ private lemma isCadlagOnIcc_cutoffRescale (M : ℕ) (x : SkorokhodSpace ℝ) :
     have hlt : ((M : ℝ) + 4) * (u : ℝ) < ((M : ℝ) + 4) * (v : ℝ) :=
       mul_lt_mul_of_pos_left huv (by positivity)
     exact (Real.toNNReal_lt_toNNReal_iff
-      (lt_of_le_of_lt (mul_nonneg (by positivity) u.2.1) hlt)).mpr hlt
+      (lt_of_le_of_lt (mul_nonneg (by positivity) u.property.1) hlt)).mpr hlt
   have hxφ : IsCadlag (fun u : I ↦ x (φ u)) :=
     { isRightContinuous := fun u ↦ (x.isCadlag.isRightContinuous (φ u)).comp
         hφ_cont.continuousAt.continuousWithinAt fun _ hs ↦ hφ_mono hs
@@ -1032,7 +1050,7 @@ private lemma restrictPiece_monotoneOn {S a b : ℝ} {γ : TimeChange} (hS : 0 <
 private lemma restrictPiece_mem_I {S a b : ℝ} {γ : TimeChange} (hS : 0 < S)
     (ha0 : 0 ≤ a) (ha1 : a < 1) (hb1 : b < 1)
     (hγa : (γ (Real.toNNReal (S * a)) : ℝ) = S * b) (u : I) :
-    restrictPiece S a b γ u.1 ∈ I := by
+    restrictPiece S a b γ u.val ∈ I := by
   have hγ0 : γ 0 = 0 :=
     le_antisymm (by simpa using γ.monotone (zero_le : (0 : ℝ≥0) ≤ γ.symm 0)) zero_le
   have hmono := restrictPiece_monotoneOn hS ha1 hb1 hγa
@@ -1040,24 +1058,25 @@ private lemma restrictPiece_mem_I {S a b : ℝ} {γ : TimeChange} (hS : 0 < S)
   have h1 : restrictPiece S a b γ 1 = 1 := by
     simp only [restrictPiece, not_le.mpr ha1, ↓reduceIte,
       div_mul_cancel₀ _ (sub_pos.mpr ha1).ne']; ring
-  exact ⟨h0.symm.trans_le (hmono le_rfl u.2.1 u.2.1), (hmono u.2.1 zero_le_one u.2.2).trans_eq h1⟩
+  exact ⟨h0.symm.trans_le (hmono le_rfl u.property.1 u.property.1),
+      (hmono u.property.1 zero_le_one u.property.2).trans_eq h1⟩
 
 private lemma restrictPiece_comp {S a b : ℝ} {γ : TimeChange} (hS : 0 < S)
     (ha1 : a < 1) (hb1 : b < 1) (hγa : (γ (Real.toNNReal (S * a)) : ℝ) = S * b) (u : I) :
-    restrictPiece S b a γ.symm (restrictPiece S a b γ u.1) = u.1 := by
+    restrictPiece S b a γ.symm (restrictPiece S a b γ u.val) = u.val := by
   unfold restrictPiece
   have h1a : 0 < 1 - a := sub_pos.mpr ha1
   have h1b : 0 < 1 - b := sub_pos.mpr hb1
-  by_cases hu : u.1 ≤ a
-  · have hfb : (γ (Real.toNNReal (S * u.1)) : ℝ) / S ≤ b := (div_le_iff₀' hS).mpr
+  by_cases hu : u.val ≤ a
+  · have hfb : (γ (Real.toNNReal (S * u.val)) : ℝ) / S ≤ b := (div_le_iff₀' hS).mpr
       ((NNReal.coe_le_coe.mpr
         (γ.monotone (Real.toNNReal_mono (mul_le_mul_of_nonneg_left hu hS.le)))).trans_eq hγa)
     simp only [hu, hfb, ↓reduceIte]
-    rw [show Real.toNNReal (S * ((γ (Real.toNNReal (S * u.1)) : ℝ) / S)) =
-        γ (Real.toNNReal (S * u.1)) by rw [mul_div_cancel₀ _ hS.ne', Real.toNNReal_coe],
-      γ.symm_apply_apply, Real.coe_toNNReal _ (mul_nonneg hS.le u.2.1),
+    rw [show Real.toNNReal (S * ((γ (Real.toNNReal (S * u.val)) : ℝ) / S)) =
+        γ (Real.toNNReal (S * u.val)) by rw [mul_div_cancel₀ _ hS.ne', Real.toNNReal_coe],
+      γ.symm_apply_apply, Real.coe_toNNReal _ (mul_nonneg hS.le u.property.1),
       mul_div_cancel_left₀ _ hS.ne']
-  · have hgt : b < b + (1 - b) / (1 - a) * (u.1 - a) :=
+  · have hgt : b < b + (1 - b) / (1 - a) * (u.val - a) :=
       lt_add_of_pos_right b (mul_pos (div_pos h1b h1a) (sub_pos.mpr (lt_of_not_ge hu)))
     simp only [hu, not_le.mpr hgt, ↓reduceIte]
     have h1a' := h1a.ne'; have h1b' := h1b.ne'; field_simp [h1a', h1b']; ring
@@ -1080,10 +1099,10 @@ private noncomputable def restrictTimeChange (M : ℕ) (γ : TimeChange)
       rw [Real.coe_toNNReal _ (by positivity), mul_div_cancel₀ _ hS.ne']), γ.symm_apply_apply]
     exact (mul_div_cancel₀ _ hS.ne').symm
   exact SkorokhodD01.mkTimeChange01
-    (fun u ↦ ⟨restrictPiece S a b γ u.1, restrictPiece_mem_I hS ha0 ha1 hb1 hγa u⟩)
-    (fun v ↦ ⟨restrictPiece S b a γ.symm v.1, restrictPiece_mem_I hS hb0 hb1 ha1 hγsb v⟩)
-    (fun u v h ↦ restrictPiece_monotoneOn hS ha1 hb1 hγa u.2.1 v.2.1 h)
-    (fun u v h ↦ restrictPiece_monotoneOn hS hb1 ha1 hγsb u.2.1 v.2.1 h)
+    (fun u ↦ ⟨restrictPiece S a b γ u.val, restrictPiece_mem_I hS ha0 ha1 hb1 hγa u⟩)
+    (fun v ↦ ⟨restrictPiece S b a γ.symm v.val, restrictPiece_mem_I hS hb0 hb1 ha1 hγsb v⟩)
+    (fun u v h ↦ restrictPiece_monotoneOn hS ha1 hb1 hγa u.property.1 v.property.1 h)
+    (fun u v h ↦ restrictPiece_monotoneOn hS hb1 ha1 hγsb u.property.1 v.property.1 h)
     (fun u ↦ Subtype.ext (restrictPiece_comp hS ha1 hb1 hγa u))
     (fun v ↦ Subtype.ext (restrictPiece_comp hS hb1 ha1 hγsb v))
 
@@ -1118,7 +1137,7 @@ theorem continuous_cutoffRescale (M : ℕ) : Continuous (cutoffRescale M) := by
   have hγT_gt : (M : ℝ) + 2 < (γ T : ℝ) := by linarith [(abs_lt.mp hγT_dist).1]
   have hγT_lt : (γ T : ℝ) < S := by linarith [(abs_lt.mp hγT_dist).2]
   let lam : TimeChange01 := restrictTimeChange M γ hγT_lt
-  have hlam_eq : ∀ u : I, (lam u : ℝ) = restrictPiece S ((T : ℝ) / S) ((γ T : ℝ) / S) γ u.1 :=
+  have hlam_eq : ∀ u : I, (lam u : ℝ) = restrictPiece S ((T : ℝ) / S) ((γ T : ℝ) / S) γ u.val :=
     fun _ ↦ rfl
   have hη_r : η ≤ r / (2 * (B + 1)) := min_le_left _ _
   have hη_r2 : η ≤ r / 2 :=
@@ -1129,7 +1148,7 @@ theorem continuous_cutoffRescale (M : ℕ) : Continuous (cutoffRescale M) := by
   · rw [hlam_eq u, restrictPiece]
     split_ifs with hu
     · let t : ℝ≥0 := Real.toNNReal (S * (u : ℝ))
-      have ht_coe : (t : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.2.1)
+      have ht_coe : (t : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.property.1)
       have ht_le : t ≤ T := by rw [← NNReal.coe_le_coe, ht_coe]; exact (le_div_iff₀' hS).mp hu
       rw [show (γ t : ℝ) / S - (u : ℝ) = ((γ t : ℝ) - (t : ℝ)) / S by
           rw [ht_coe]; field_simp [hS.ne'], abs_div, abs_of_pos hS]
@@ -1140,12 +1159,12 @@ theorem continuous_cutoffRescale (M : ℕ) : Continuous (cutoffRescale M) := by
       rw [show (γ T : ℝ) / S + (1 - (γ T : ℝ) / S) / (1 - (T : ℝ) / S) *
             ((u : ℝ) - (T : ℝ) / S) - (u : ℝ) = (1 - (u : ℝ)) * ((γ T : ℝ) - (T : ℝ)) by
           rw [ha1]; field_simp [hS.ne']; rw [hT_coe]; dsimp only [S]; ring,
-        abs_mul, abs_of_nonneg (sub_nonneg.mpr u.2.2)]
+        abs_mul, abs_of_nonneg (sub_nonneg.mpr u.property.2)]
       exact (mul_le_mul (by linarith [lt_of_not_ge hu, ha1])
         (hγT_dist.le.trans hη_r2) (abs_nonneg _) (by positivity)).trans_eq
         (by dsimp only [r]; field_simp [hS.ne'])
   · let t : ℝ≥0 := Real.toNNReal (S * (u : ℝ))
-    have ht_coe : (t : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.2.1)
+    have ht_coe : (t : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.property.1)
     by_cases hu : (u : ℝ) ≤ (T : ℝ) / S
     · have ht_le : t ≤ T := by rw [← NNReal.coe_le_coe, ht_coe]; exact (le_div_iff₀' hS).mp hu
       have hlam_t : Real.toNNReal (S * (lam u : ℝ)) = γ t := NNReal.coe_injective (by
@@ -1177,7 +1196,7 @@ theorem continuous_cutoffRescale (M : ℕ) : Continuous (cutoffRescale M) := by
     · have ht_gt : (M : ℝ) + 2 ≤ (t : ℝ) := by
         have := (div_lt_iff₀' hS).mp (lt_of_not_ge hu); rw [ht_coe]; linarith
       have hlam_ge : (M : ℝ) + 2 ≤ (Real.toNNReal (S * (lam u : ℝ)) : ℝ) := by
-        rw [Real.coe_toNNReal _ (mul_nonneg hS.le (lam u).2.1), hlam_eq u, restrictPiece]
+        rw [Real.coe_toNNReal _ (mul_nonneg hS.le (lam u).property.1), hlam_eq u, restrictPiece]
         simp only [hu, ↓reduceIte]
         have hge : (γ T : ℝ) / S ≤ (γ T : ℝ) / S +
             (1 - (γ T : ℝ) / S) / (1 - (T : ℝ) / S) * ((u : ℝ) - (T : ℝ) / S) :=
@@ -1200,7 +1219,7 @@ private noncomputable def extendTimeChange (M : ℕ) (lam : TimeChange01) : Time
   have hleS : ∀ (mu : TimeChange01) (t : ℝ≥0),
       S * Real.toNNReal (mu (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (S : ℝ))) : ℝ) ≤ S :=
     fun mu _ ↦ by
-      simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr (mu _).2.2)
+      simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr (mu _).property.2)
         (zero_le : (0 : ℝ≥0) ≤ S)
   have hmono : ∀ mu : TimeChange01, Monotone (mkFun mu) := fun mu s t hst ↦ by
     dsimp only [mkFun]; split_ifs with h1 h2 h2
@@ -1218,11 +1237,11 @@ private noncomputable def extendTimeChange (M : ℕ) (lam : TimeChange01) : Time
         ⟨div_nonneg (NNReal.coe_nonneg t) hS.le, (div_le_one hS).mpr (NNReal.coe_le_coe.mpr ht)⟩
       let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (S : ℝ))
       have hdiv : ((S * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (S : ℝ) = (mu u : ℝ) := by
-        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).2.1, mul_div_cancel_left₀ _ hS.ne']
+        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).property.1, mul_div_cancel_left₀ _ hS.ne']
       apply NNReal.coe_injective
       change ((S * Real.toNNReal (mu⁻¹ (Set.projIcc 0 1 zero_le_one
         (((S * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (S : ℝ))) : ℝ) : ℝ≥0) : ℝ) = (t : ℝ)
-      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).2, Subtype.coe_eta,
+      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).property, Subtype.coe_eta,
         TimeChange01.inv_apply_apply]
       dsimp only [u]
       rw [Set.projIcc_of_mem zero_le_one ht_mem, NNReal.coe_mul, Real.coe_toNNReal _ ht_mem.1,
@@ -1270,7 +1289,7 @@ theorem isInducing_cutoffRescale :
         Real.toNNReal (lam (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (((M : ℝ≥0) + 4 : ℝ≥0) : ℝ)))
           : ℝ) else t : ℝ≥0) : ℝ) = S * (lam u : ℝ)
       have hS_coe : (((M : ℝ≥0) + 4 : ℝ≥0) : ℝ) = S := by dsimp only [S]; push_cast; rfl
-      simp only [htS, ↓reduceIte, NNReal.coe_mul, hS_coe, Real.coe_toNNReal _ (lam _).2.1,
+      simp only [htS, ↓reduceIte, NNReal.coe_mul, hS_coe, Real.coe_toNNReal _ (lam _).property.1,
         Set.projIcc_of_mem zero_le_one hu_mem, u]
     have htd : |(γ t : ℝ) - (t : ℝ)| ≤ c := by
       rw [show (γ t : ℝ) - (t : ℝ) = S * ((lam u : ℝ) - (u : ℝ)) by
@@ -1280,9 +1299,9 @@ theorem isInducing_cutoffRescale :
         (mul_div_cancel₀ c hS.ne')
     refine ⟨htd, ?_⟩
     have hSu : Real.toNNReal (S * (u : ℝ)) = t := NNReal.coe_injective (by
-      rw [Real.coe_toNNReal _ (mul_nonneg hS.le u.2.1), mul_div_cancel₀ _ hS.ne'])
+      rw [Real.coe_toNNReal _ (mul_nonneg hS.le u.property.1), mul_div_cancel₀ _ hS.ne'])
     have hSlam : Real.toNNReal (S * (lam u : ℝ)) = γ t := NNReal.coe_injective (by
-      rw [Real.coe_toNNReal _ (mul_nonneg hS.le (lam u).2.1), hγt])
+      rw [Real.coe_toNNReal _ (mul_nonneg hS.le (lam u).property.1), hγt])
     have hval :=
       (abs_apply_sub_le_skorokhodJ1Cost (cutoffRescale M x) (cutoffRescale M y) lam u).trans hlam.le
     simp only [cutoffRescale_apply, show (M : ℝ) + 4 = S from rfl, hSu, hSlam,
@@ -1338,7 +1357,7 @@ theorem measurable_eval (t : ℝ≥0) : Measurable (fun x : SkorokhodSpace ℝ �
   have heq : (fun x : SkorokhodSpace ℝ ↦ x t) = fun x ↦ S * (cutoffRescale M x u₀) := by
     ext x
     have hSu : Real.toNNReal (S * (u₀ : ℝ)) = t := NNReal.coe_injective (by
-      rw [Real.coe_toNNReal _ (mul_nonneg hS.le u₀.2.1), mul_div_cancel₀ _ hS.ne'])
+      rw [Real.coe_toNNReal _ (mul_nonneg hS.le u₀.property.1), mul_div_cancel₀ _ hS.ne'])
     simp only [cutoffRescale_apply, show (M : ℝ) + 4 = S from rfl, hSu,
       cutoffFn_eq_one (by linarith : (t : ℝ) ≤ (M : ℝ) + 1), mul_one]
     field_simp [hS.ne']

@@ -56,6 +56,8 @@ functions.
   Berlin, 1989, ISBN 978-3-540-50035-3.
 * K. Weihrauch, *Computable Analysis: An Introduction*, Springer-Verlag, Berlin, 2000,
   ISBN 978-3-540-66817-6.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +175,7 @@ private lemma abs_pow_div_factorial_le {r : ℝ} {B d : ℕ} (hr : |r| ≤ (B : 
     calc (2 * (B : ℝ)) ^ d / (d.factorial : ℝ)
         ≤ Real.exp (2 * (B : ℝ)) := Real.pow_div_factorial_le_exp (2 * (B : ℝ)) (by positivity) d
       _ = (Real.exp 1) ^ (2 * B) := by
-          rw [show (2 * (B : ℝ)) = ((2 * B : ℕ) : ℝ) * 1 by push_cast; ring, Real.exp_nat_mul]
+          rw [show (2 * (B : ℝ)) = ((2 * B : ℕ) : ℝ) * 1 by push_cast; ring, Real.exp_natCast_mul]
       _ ≤ (4 : ℝ) ^ (2 * B) :=
           pow_le_pow_left₀ (Real.exp_pos 1).le (Real.exp_one_lt_d9.le.trans (by norm_num)) _
       _ = (2 : ℝ) ^ (4 * B) := by

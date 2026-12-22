@@ -1,10 +1,10 @@
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.IntervalGraph.Basic
 public import PaperLib.Combinatorics.StructuralDecomposition.Pathwidth
 
 /-!
 # Minimal-Cover Peeling and Bounded-Forward-Degree Colorings of Interval Families
-
 This module proves that every finite family of nonempty closed intervals `[s v, t v]` in a linear
 order with maximum point multiplicity at most `p` admits a proper `(2 * p)`-coloring in which
 every interval intersects at most two intervals of each strictly higher color class, proved under
@@ -20,7 +20,8 @@ per higher rank.
   preorder (coinciding with `closedIntervalIntersectionGraph` in a linear order with nonempty
   intervals).
 * `PaperLib.SimpleGraph.closedIntervalIntersectionGraph`: intersection graph of closed intervals
-  `Set.Icc (s v) (t v)` in an arbitrary preorder.
+  `Set.Icc (s v) (t v)` in an arbitrary preorder, factored onto
+  `PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph`.
 * `PaperLib.SimpleGraph.IsIntervalPeelingChain`: greedy minimal-cover chain of intervals whose
   even- and odd-indexed elements form two independent sets covering the union of the family.
 * `PaperLib.SimpleGraph.IsLowForwardIntervalRanking`,
@@ -59,11 +60,12 @@ per higher rank.
   Proc. 15th ACM-SIAM Symposium on Discrete Algorithms (SODA 2004), 562–571.
 * N. S. Narayanaswamy and R. Subhash Babu, *A note on first-fit coloring of interval graphs*,
   Order 25 (2008), no. 1, 49–53, doi:10.1007/s11083-008-9076-6.
+* Michael Lampis, *First Order Logic on Pathwidth Revisited Again*, arXiv:2210.09899 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
-interval graph, greedy coloring, minimal cover, path decomposition, vertex ranking
--/
+interval graph, greedy coloring, minimal cover, path decomposition, vertex ranking -/
 
 public section
 
@@ -77,6 +79,7 @@ variable {V α : Type*} [Preorder α]
 `(s v, t v)` in a preorder. Over a linear order with nonempty intervals (`s u ≤ t u` and
 `s v ≤ t v`), this is equivalent to `[s u, t u]` and `[s v, t v]` sharing a point; see
 `intervalsOverlap_iff_exists_mem`. -/
+@[expose]
 def IntervalsOverlap (s t : V → α) (u v : V) : Prop :=
   s u ≤ t v ∧ s v ≤ t u
 
@@ -96,7 +99,9 @@ instance instDecidableIntervalsOverlap [DecidableRel ((· ≤ ·) : α → α �
 
 /-- The simple graph on `V` joining distinct vertices `u ≠ v` satisfying `IntervalsOverlap s t u v`.
 Over a linear order with nonempty intervals (`∀ v, s v ≤ t v`), this is the intersection graph of
-the closed intervals `Set.Icc (s v) (t v)`; see `closedIntervalGraph_adj_iff_inter_nonempty`. -/
+the closed intervals `Set.Icc (s v) (t v)`; see `closedIntervalGraph_adj_iff_inter_nonempty` and
+`closedIntervalGraph_eq_canonical`. -/
+@[expose]
 def closedIntervalGraph (s t : V → α) : _root_.SimpleGraph V where
   Adj u v := u ≠ v ∧ IntervalsOverlap s t u v
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
@@ -107,17 +112,22 @@ theorem closedIntervalGraph_adj {s t : V → α} {u v : V} :
     (closedIntervalGraph s t).Adj u v ↔ u ≠ v ∧ IntervalsOverlap s t u v := Iff.rfl
 
 /-- The intersection simple graph of the closed intervals `Set.Icc (s v) (t v)` in an arbitrary
-preorder `α`, joining distinct vertices whose closed intervals share a point. Over a linear order
-with nonempty intervals (`∀ v, s v ≤ t v`), this coincides with `closedIntervalGraph s t`. -/
-def closedIntervalIntersectionGraph (s t : V → α) : _root_.SimpleGraph V where
-  Adj u v := u ≠ v ∧ (Set.Icc (s u) (t u) ∩ Set.Icc (s v) (t v)).Nonempty
-  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, let ⟨x, hx⟩ := h.2; ⟨x, hx.2, hx.1⟩⟩⟩
-  loopless := ⟨fun _ h ↦ h.1 rfl⟩
+preorder `α`, defined as the canonical `PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph`.
+Over a linear order with nonempty intervals (`∀ v, s v ≤ t v`), this coincides with
+`closedIntervalGraph s t`. -/
+@[expose]
+def closedIntervalIntersectionGraph (s t : V → α) : _root_.SimpleGraph V :=
+  PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph s t
+
+lemma closedIntervalIntersectionGraph_eq (s t : V → α) :
+    closedIntervalIntersectionGraph s t =
+      PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph s t := rfl
 
 @[simp]
 theorem closedIntervalIntersectionGraph_adj {s t : V → α} {u v : V} :
     (closedIntervalIntersectionGraph s t).Adj u v ↔
-      u ≠ v ∧ (Set.Icc (s u) (t u) ∩ Set.Icc (s v) (t v)).Nonempty := Iff.rfl
+      u ≠ v ∧ (Set.Icc (s u) (t u) ∩ Set.Icc (s v) (t v)).Nonempty :=
+  PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph_adj
 
 /-- A ranking `ρ : V → Fin r` of a closed interval family `[s v, t v]` has *low forward degree* if
 overlapping distinct intervals receive distinct ranks and every interval `v` overlaps at most two
@@ -269,19 +279,21 @@ theorem closedIntervalGraph_adj_iff_inter_nonempty {s t : V → α}
     (closedIntervalGraph s t).Adj u v ↔
       u ≠ v ∧ (Set.Icc (s u) (t u) ∩ Set.Icc (s v) (t v)).Nonempty := by
   rw [closedIntervalGraph_adj, intervalsOverlap_iff_exists_mem (hle u) (hle v)]
-  constructor
-  · rintro ⟨hne, x, hsu, htu, hsv, htv⟩
-    exact ⟨hne, x, ⟨hsu, htu⟩, ⟨hsv, htv⟩⟩
-  · rintro ⟨hne, x, ⟨hsu, htu⟩, ⟨hsv, htv⟩⟩
-    exact ⟨hne, x, hsu, htu, hsv, htv⟩
+  exact ⟨fun ⟨h, x, a, b, c, d⟩ ↦ ⟨h, x, ⟨a, b⟩, ⟨c, d⟩⟩,
+    fun ⟨h, x, ⟨a, b⟩, ⟨c, d⟩⟩ ↦ ⟨h, x, a, b, c, d⟩⟩
 
 /-- Over a linear order with nonempty intervals, `closedIntervalIntersectionGraph s t` coincides
 with `closedIntervalGraph s t`. -/
 theorem closedIntervalIntersectionGraph_eq_closedIntervalGraph {s t : V → α}
     (hle : ∀ v : V, s v ≤ t v) :
     closedIntervalIntersectionGraph s t = closedIntervalGraph s t := by
-  ext u v
-  rw [closedIntervalIntersectionGraph_adj, closedIntervalGraph_adj_iff_inter_nonempty hle]
+  ext u v; rw [closedIntervalIntersectionGraph_adj, closedIntervalGraph_adj_iff_inter_nonempty hle]
+
+/-- Over a linear order with nonempty intervals, `PaperLib.SimpleGraph.closedIntervalGraph s t`
+coincides with `PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph s t`. -/
+theorem closedIntervalGraph_eq_canonical {s t : V → α} (hle : ∀ v : V, s v ≤ t v) :
+    closedIntervalGraph s t = PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph s t :=
+  (closedIntervalIntersectionGraph_eq_closedIntervalGraph hle).symm
 
 end LinearOrderIntervals
 
@@ -604,7 +616,7 @@ private lemma exists_lowForwardRanking_finset (s t : V → α) :
     intro U hle hmult
     have hU : U = ∅ := by
       by_contra hne
-      obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hpos : 1 ≤ (U.filter fun u ↦ s u ≤ s v ∧ s v ≤ t u).card :=
         Finset.card_pos.mpr ⟨v, Finset.mem_filter.mpr ⟨hv, le_rfl, hle v hv⟩⟩
       exact absurd (hpos.trans (hmult (s v))) (by omega)

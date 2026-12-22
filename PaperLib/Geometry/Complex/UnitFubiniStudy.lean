@@ -49,6 +49,11 @@ proves the exact sectional curvature formula and pinching bounds.
   `ComplexProjective.unitCP_sectionalCurvature_holomorphic`,
   `ComplexProjective.unitCP_sectionalCurvature_totallyReal`: exact curvature formula
   `K(u, v) = 1 / 4 + (3 / 4) * ⟪J u, v⟫² / (‖u‖²‖v‖² - ⟪u, v⟫²)` and pinching `1 / 4 ≤ K ≤ 1`.
+
+## References
+
+* Mikhail G. Katz, *Mutually unbiased bases via complex projective trigonometry*,
+  arXiv:2405.20873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -392,7 +397,7 @@ theorem inner_unitary_mulVec {d : ℕ} (U : Matrix.unitaryGroup (Fin (d + 1)) �
       WithLp.toLp 2 ((U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ WithLp.ofLp y)⟫_ℂ =
       ⟪x, y⟫_ℂ := by
   let M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ := U
-  have hM : Mᴴ * M = 1 := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hM : Mᴴ * M = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
   have hdot (a b : EuclideanSpace ℂ (Fin (d + 1))) :
       ⟪a, b⟫_ℂ = star (WithLp.ofLp a) ⬝ᵥ WithLp.ofLp b := by
     rw [PiLp.inner_apply, dotProduct]
@@ -544,24 +549,24 @@ private theorem fsUnitBilinForm_apply {d : ℕ} (z u v : Fin d → ℂ) :
     fsUnitBilinForm d z u v = 2 * fsMetric z u v := by
   have heuc : fsUnitEuclidForm d u v = (fsHinner u v).re := by
     simp only [fsUnitEuclidForm, fsUnitReProj, fsUnitImProj, fsHinner_def, sum_apply, add_apply,
-      smul_apply, smulRight_apply, ContinuousLinearMap.comp_apply, proj_apply,
+      _root_.smul_apply, smulRight_apply, ContinuousLinearMap.comp_apply, proj_apply,
       Complex.reCLM_apply, Complex.imCLM_apply, smul_eq_mul, Complex.re_sum, Complex.mul_re,
       Complex.conj_re, Complex.conj_im]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hpre (x : Fin d → ℂ) : fsUnitProjReL z x = (fsHinner x z).re := by
     simp only [fsUnitProjReL, fsUnitReProj, fsUnitImProj, fsHinner_def, sum_apply, add_apply,
-      smul_apply, ContinuousLinearMap.comp_apply, proj_apply, Complex.reCLM_apply,
+      _root_.smul_apply, ContinuousLinearMap.comp_apply, proj_apply, Complex.reCLM_apply,
       Complex.imCLM_apply, smul_eq_mul, Complex.re_sum, Complex.mul_re, Complex.conj_re,
       Complex.conj_im]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hpim (x : Fin d → ℂ) : fsUnitProjImL z x = (fsHinner x z).im := by
     simp only [fsUnitProjImL, fsUnitReProj, fsUnitImProj, fsHinner_def, sum_apply, sub_apply,
-      smul_apply, ContinuousLinearMap.comp_apply, proj_apply, Complex.reCLM_apply,
+      _root_.smul_apply, ContinuousLinearMap.comp_apply, proj_apply, Complex.reCLM_apply,
       Complex.imCLM_apply, smul_eq_mul, Complex.im_sum, Complex.mul_im, Complex.conj_re,
       Complex.conj_im]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  simp only [fsUnitBilinForm, sub_apply, smul_apply, add_apply, smulRight_apply, heuc, hpre, hpim,
-    smul_eq_mul, fsMetric_def, fsHerm_def]
+  simp only [fsUnitBilinForm, sub_apply, _root_.smul_apply, add_apply, smulRight_apply, heuc, hpre,
+    hpim, smul_eq_mul, fsMetric_def, fsHerm_def]
   rw [show fsHinner z v = conj (fsHinner v z) from (conj_fsHinner v z).symm,
     div_eq_mul_inv, div_eq_mul_inv, ← Complex.ofReal_inv, ← Complex.ofReal_pow,
     ← Complex.ofReal_inv]
@@ -678,7 +683,7 @@ theorem hasFDerivAt_fsR2_complex {d : ℕ} (z : Fin d → ℂ) :
 theorem fderiv_fsR2_complex_apply {d : ℕ} (z w : Fin d → ℂ) :
     fderiv ℝ (fun q : Fin d → ℂ ↦ (fsR2 q : ℂ)) z w = fsHinner w z + fsHinner z w := by
   rw [(hasFDerivAt_fsR2_complex z).fderiv]
-  simp only [sum_apply, add_apply, smul_apply, ContinuousLinearMap.comp_apply, proj_apply,
+  simp only [sum_apply, add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, proj_apply,
     ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, smul_eq_mul, fsHinner_def,
     ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -694,7 +699,7 @@ private theorem hasFDerivAt_fsR2_inv_complex_aux {d : ℕ} (z : Fin d → ℂ) :
     ((hasFDerivAt_fsR2_complex z).congr_fderiv (hasFDerivAt_fsR2_complex z).fderiv.symm)
   refine hcomp.congr_fderiv (ContinuousLinearMap.ext fun w ↦ ?_)
   simp only [ContinuousLinearMap.comp_apply, coe_restrictScalars', toSpanSingleton_apply,
-    smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   ring
 
 private theorem hasFDerivAt_fsR2_sq_inv_complex_aux {d : ℕ} (z : Fin d → ℂ) :
@@ -708,7 +713,7 @@ private theorem hasFDerivAt_fsR2_sq_inv_complex_aux {d : ℕ} (z : Fin d → ℂ
     funext q; simp only [Pi.mul_apply, sq, mul_inv]
   rw [hfun]
   refine (h1.mul h1).congr_fderiv (ContinuousLinearMap.ext fun w ↦ ?_)
-  simp only [add_apply, smul_apply, smul_eq_mul]; field_simp [hr]; ring
+  simp only [add_apply, _root_.smul_apply, smul_eq_mul]; field_simp [hr]; ring
 
 private theorem fderiv_fsUnitBilinForm_apply {d : ℕ} (z w u v : Fin d → ℂ) :
     fderiv ℝ (fsUnitBilinForm d) z w u v =
@@ -722,16 +727,16 @@ private theorem fderiv_fsUnitBilinForm_apply {d : ℕ} (z w u v : Fin d → ℂ)
   have hr1 : fderiv ℝ (fun q : Fin d → ℂ ↦ (fsR2 q : ℂ)⁻¹) z w =
       -((fsR2 z : ℂ) ^ 2)⁻¹ * (fsHinner w z + fsHinner z w) := by
     rw [(hasFDerivAt_fsR2_inv_complex_aux z).fderiv]
-    simp only [smul_apply, fderiv_fsR2_complex_apply, smul_eq_mul]; ring
+    simp only [_root_.smul_apply, fderiv_fsR2_complex_apply, smul_eq_mul]; ring
   have hr2 : fderiv ℝ (fun q : Fin d → ℂ ↦ ((fsR2 q : ℂ) ^ 2)⁻¹) z w =
       -2 * ((fsR2 z : ℂ) ^ 3)⁻¹ * (fsHinner w z + fsHinner z w) := by
     rw [(hasFDerivAt_fsR2_sq_inv_complex_aux z).fderiv]
-    simp only [smul_apply, fderiv_fsR2_complex_apply, smul_eq_mul]
+    simp only [_root_.smul_apply, fderiv_fsR2_complex_apply, smul_eq_mul]
   have h3a : fderiv ℝ (fun q : Fin d → ℂ ↦ fsHinner u q) z w = fsHinner u w := by
     rw [(hasFDerivAt_fsHinner_right_aux u z).fderiv]; simp [fsHinner_def, smul_eq_mul]
   have h4a : fderiv ℝ (fun q : Fin d → ℂ ↦ fsHinner q v) z w = fsHinner w v := by
     rw [(hasFDerivAt_fsHinner_left_aux v z).fderiv]
-    simp only [sum_apply, ContinuousLinearMap.comp_apply, coe_restrictScalars', smul_apply,
+    simp only [sum_apply, ContinuousLinearMap.comp_apply, coe_restrictScalars', _root_.smul_apply,
       id_apply, proj_apply, smul_eq_mul, fsHinner_def]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hA : HasFDerivAt (fun q : Fin d → ℂ ↦ (4 * fsHinner u v) * (fsR2 q : ℂ)⁻¹)
@@ -751,8 +756,8 @@ private theorem fderiv_fsUnitBilinForm_apply {d : ℕ} (z w u v : Fin d → ℂ)
     rw [hsub.fderiv, fsAffineChristoffel_def, fsAffineChristoffel_def, fsHerm_smul_left,
       fsHerm_add_left, fsHerm_smul_left, fsHerm_smul_left, fsHerm_smul_right, fsHerm_add_right,
       fsHerm_smul_right, fsHerm_smul_right]
-    simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, Pi.mul_apply, hr1, hr2, h3a, h4a,
-      map_neg, map_inv₀, Complex.conj_ofReal, conj_fsHinner, fsHerm_def]
+    simp only [sub_apply, add_apply, _root_.smul_apply, smul_eq_mul, Pi.mul_apply, hr1, hr2, h3a,
+      h4a, map_neg, map_inv₀, Complex.conj_ofReal, conj_fsHinner, fsHerm_def]
     field_simp [hr]; ring
   have h1' : fderiv ℝ (fsUnitBilinForm d) z w u v =
       fderiv ℝ (fun q ↦ fsUnitBilinForm d q u v) z w :=

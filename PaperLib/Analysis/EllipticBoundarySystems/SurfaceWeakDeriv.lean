@@ -6,8 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.ShellElasticityTensor
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Covariant Surface Derivatives, Weak Second Derivatives, and `C¹` Shell Coefficients
@@ -19,9 +21,9 @@ $\Omega \subset \mathbb{R}^2$ and a $C^3$ immersion $\theta : V \to \mathbb{R}^3
    `ParametricSurface.mixedSecondFundForm` ($b^\alpha_\beta$),
    `ParametricSurface.continuousOnClosureMulL`,
    `ParametricSurface.covariantDeriv2D` ($v_{\alpha|\beta}$),
-   `ParametricSurface.covariantDeriv2DL`,
-   `ParametricSurface.wkpSecondToW1pL : W^{2,2}(\Omega) \toL[\mathbb{R}] W^{1,2}(\Omega)`, and
-   `ParametricSurface.wkp0SecondToW1p0L : W^{2,2}_0(\Omega) \toL[\mathbb{R}] W^{1,2}_0(\Omega)`.
+   `ParametricSurface.covariantDeriv2DL`, and
+   `ParametricSurface.wkp0SecondToW1p0L : W^{2,2}_0(\Omega) \toL[\mathbb{R}] W^{1,2}_0(\Omega)`
+   (built over `TauCeti.Wkp.lineDerivL`).
 2. **`C¹` regularity of shell geometric coefficients**: proves `ContDiffOn ℝ 1` for
    `secondFundFormMat`, `mixedSecondFundForm`, and `christoffelSecond` from a `C³` regular
    parametrization `θ`.
@@ -32,12 +34,17 @@ $\Omega \subset \mathbb{R}^2$ and a $C^3$ immersion $\theta : V \to \mathbb{R}^3
   `ParametricSurface.continuousOnClosureMulL`,
   `ParametricSurface.continuousOnClosureMulL_apply_ae`,
   `ParametricSurface.covariantDeriv2D`, `ParametricSurface.covariantDeriv2DL`,
-  `ParametricSurface.covariantDeriv2DL_apply`, `ParametricSurface.wkpSecondToW1pL`,
+  `ParametricSurface.covariantDeriv2DL_apply`,
   `ParametricSurface.wkp0SecondToW1p0L`, `ParametricSurface.coe_wkp0SecondToW1p0L`,
   `ParametricSurface.value_wkp0SecondToW1p0L`.
 * `ParametricSurface.contDiffOn_secondFundForm_of_contDiffOn`,
   `ParametricSurface.contDiffOn_mixedSecondFundForm_of_contDiffOn`,
   `ParametricSurface.contDiffOn_christoffelSecond_of_contDiffOn`.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,21 +80,19 @@ theorem mixedSecondFundForm_def (θ : ℝ² → ℝ³) (p : ℝ²) (α β : Fin 
 def continuousOnClosureMulL (hb : IsBounded (Ω : Set ℝ²)) {g : ℝ² → ℝ}
     (hg : ContinuousOn g (closure (Ω : Set ℝ²))) :
     Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) :=
-  have hM : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ (Ω : Set ℝ²), |g x| ≤ M := by
+  have hM : ∃ M : ℝ, ∀ x ∈ (Ω : Set ℝ²), ‖g x‖ ≤ M := by
     rcases (Ω : Set ℝ²).eq_empty_or_nonempty with h_empty | hne
-    · exact ⟨0, le_rfl, fun x hx ↦ by rw [h_empty] at hx; exact False.elim hx⟩
-    · obtain ⟨x₀, hx₀, hmax⟩ := hb.isCompact_closure.exists_isMaxOn hne.closure hg.norm
-      refine ⟨‖g x₀‖, norm_nonneg _, fun x hx ↦ ?_⟩
-      have hle : ‖g x‖ ≤ ‖g x₀‖ := hmax (subset_closure hx)
-      simpa only [Real.norm_eq_abs] using hle
-  lpMulBound g ((hg.mono subset_closure).aestronglyMeasurable Ω.isOpen.measurableSet)
-    hM.choose_spec.1 ((ae_restrict_mem Ω.isOpen.measurableSet).mono hM.choose_spec.2)
+    · exact ⟨0, fun x hx ↦ by rw [h_empty] at hx; exact False.elim hx⟩
+    · obtain ⟨x₀, _, hmax⟩ := hb.isCompact_closure.exists_isMaxOn hne.closure hg.norm
+      exact ⟨‖g x₀‖, fun x hx ↦ hmax (subset_closure hx)⟩
+  Lp.multiplicationOperator
+    (TauCeti.linftyOfContinuousOn volume (hg.mono subset_closure) Ω.isOpen.measurableSet hM)
 
 theorem continuousOnClosureMulL_apply_ae (hb : IsBounded (Ω : Set ℝ²)) {g : ℝ² → ℝ}
     (hg : ContinuousOn g (closure (Ω : Set ℝ²))) (u : Lp ℝ 2 (volume.restrict (Ω : Set ℝ²))) :
     continuousOnClosureMulL hb hg u =ᵐ[volume.restrict (Ω : Set ℝ²)] fun x ↦ g x * u x :=
-  lpMulBound_apply_ae g ((hg.mono subset_closure).aestronglyMeasurable Ω.isOpen.measurableSet)
-    _ _ u
+  Lp.multiplicationOperator_linftyOfContinuousOn_ae (hg.mono subset_closure)
+    Ω.isOpen.measurableSet _ u
 
 /-- Covariant surface derivative `v_{α|β} = ∂_β v_α - ∑_σ Γ^σ_{αβ} v_σ` in `L²(Ω)` for a
 tangential displacement `v : SobolevH10Vec Ω` on a bounded domain `Ω` where `christoffelSecond` is
@@ -121,7 +126,7 @@ private def covariantDeriv2DChristoffelPart (hb : IsBounded (Ω : Set ℝ²)) (�
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (α β : Fin 2) : SobolevH10Vec Ω →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) :=
   ∑ σ : Fin 2,
-    (continuousOnClosureMulL hb (hΓ σ α β)).comp (W1p.valueL.comp (sobolevH10Proj σ))
+    (continuousOnClosureMulL hb (hΓ σ α β)).comp (W1p.value.comp (sobolevH10Proj σ))
 
 /-- Covariant surface derivative as a continuous linear map `SobolevH10Vec Ω →L[ℝ] L²(Ω)`. -/
 def covariantDeriv2DL (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
@@ -145,7 +150,7 @@ private lemma covariantDeriv2DChristoffelPart_apply (hb : IsBounded (Ω : Set �
       ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2)) := by
   dsimp only [covariantDeriv2DChristoffelPart, sobolevH10Proj]
   simp only [sum_apply, ContinuousLinearMap.comp_apply,
-    Submodule.coe_subtypeL, Submodule.coe_subtype, PiLp.proj_apply, W1p.valueL_apply]
+    Submodule.coe_subtypeL, Submodule.coe_subtype, PiLp.proj_apply]
 
 @[simp]
 theorem covariantDeriv2DL_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
@@ -158,135 +163,18 @@ theorem covariantDeriv2DL_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² �
 
 /-! #### Weak second-order partial derivatives `W^{2,2}_0(Ω) →L[ℝ] W^{1,2}_0(Ω)` -/
 
-private def secondOrderEntryL (α β : Fin 2) : (ℝ² →L[ℝ] ℝ²) →L[ℝ] ℝ :=
-  (innerSL ℝ (EuclideanSpace.single α (1 : ℝ))).comp
-    (ContinuousLinearMap.apply ℝ ℝ² (EuclideanSpace.single β (1 : ℝ)))
-
-private def secondOrderGradVecL (α : Fin 2) : (ℝ² →L[ℝ] ℝ²) →L[ℝ] ℝ² :=
-  ∑ β : Fin 2, (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ)
-    (EuclideanSpace.single β (1 : ℝ))).comp (secondOrderEntryL α β)
-
-private lemma secondOrderGradVecL_inner (α : Fin 2) (H : ℝ² →L[ℝ] ℝ²) (v : ℝ²) :
-    innerSL ℝ (secondOrderGradVecL α H) v =
-      ((innerSL ℝ (EuclideanSpace.single α (1 : ℝ))).comp H) v := by
-  rw [innerSL_apply_apply]
-  dsimp only [secondOrderGradVecL, secondOrderEntryL]
-  rw [sum_apply, sum_inner]
-  have hv : v = ∑ β : Fin 2, v β • (EuclideanSpace.single β (1 : ℝ) : ℝ²) := by
-    simpa [EuclideanSpace.basisFun_apply] using
-      ((EuclideanSpace.basisFun (Fin 2) ℝ).sum_repr v).symm
-  have hsum : (∑ β : Fin 2,
-      ⟪((ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ)
-            (EuclideanSpace.single β (1 : ℝ))).comp
-          ((innerSL ℝ (EuclideanSpace.single α (1 : ℝ))).comp
-            (ContinuousLinearMap.apply ℝ ℝ² (EuclideanSpace.single β (1 : ℝ))))) H,
-        v⟫_ℝ) =
-      ⟪EuclideanSpace.single α (1 : ℝ),
-        H (∑ β : Fin 2, v β • (EuclideanSpace.single β (1 : ℝ) : ℝ²))⟫_ℝ := by
-    rw [map_sum, inner_sum]
-    refine Finset.sum_congr rfl fun β _ ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, ContinuousLinearMap.apply_apply, innerSL_apply_apply]
-    rw [real_inner_smul_left, map_smul, inner_smul_right, mul_comm]
-    congr 1
-    simp [EuclideanSpace.inner_single_left]
-  rw [hsum, ← hv]
-  simp
-
-private def asSucc (u : Wkp volume Ω 2 2) : Wkp volume Ω 2 (1 + 1) := u
-
-private def wkp2ToW1p (u : Wkp volume Ω 2 2) : W1p volume Ω 2 :=
-  Wkp.lowerOrder 1 (asSucc u)
-
-private lemma wkp2ToW1p_add (u v : Wkp volume Ω 2 2) :
-    wkp2ToW1p (u + v) = wkp2ToW1p u + wkp2ToW1p v := by
-  dsimp only [wkp2ToW1p, asSucc]
-  rw [← Wkp.lowerOrderL_apply, map_add, Wkp.lowerOrderL_apply, Wkp.lowerOrderL_apply]; rfl
-
-private lemma wkp2ToW1p_smul (c : ℝ) (u : Wkp volume Ω 2 2) :
-    wkp2ToW1p (c • u) = c • wkp2ToW1p u := by
-  dsimp only [wkp2ToW1p, asSucc]
-  rw [← Wkp.lowerOrderL_apply, map_smul, Wkp.lowerOrderL_apply]; rfl
-
-private def mkW1pSecond (α : Fin 2) (u : Wkp volume Ω 2 2) : W1p volume Ω 2 :=
-  let val := w1pPartialDerivL α (wkp2ToW1p u)
-  let grad := (secondOrderGradVecL α).compLp (Wkp.iteratedGradient 1 (asSucc u))
-  W1p.mk val grad (by
-    let T : ℝ² →L[ℝ] ℝ := innerSL ℝ (EuclideanSpace.single α (1 : ℝ))
-    have hw0 : HasWeakFDerivOn volume Ω
-        (fun x ↦ T (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 (asSucc u)) x))
-        (fun x ↦ T.comp (Wkp.iteratedGradient 1 (asSucc u) x)) :=
-      (Wkp.hasWeakFDerivOn_iteratedGradient 0 (asSucc u)).clm_comp T
-    have hval_ae : val =ᵐ[volume.restrict (Ω : Set ℝ²)]
-        fun x ↦ T (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 (asSucc u)) x) := by
-      filter_upwards [w1pPartialDerivL_apply_ae α (Wkp.lowerOrder 1 (asSucc u))] with x hx
-      dsimp only [val, wkp2ToW1p]
-      rw [hx, Wkp.iteratedGradient_zero]
-      simp only [T, innerSL_apply_apply, real_inner_comm]
-    refine (hw0.congr_ae hval_ae.symm).congr_ae_deriv ?_
-    filter_upwards [(secondOrderGradVecL α).coeFn_compLp (Wkp.iteratedGradient 1 (asSucc u))]
-      with x hx
-    rw [hx]
-    ext v
-    exact (secondOrderGradVecL_inner α (Wkp.iteratedGradient 1 (asSucc u) x) v).symm)
-
-private lemma value_mkW1pSecond (α : Fin 2) (u : Wkp volume Ω 2 2) :
-    W1p.value (mkW1pSecond α u) = w1pPartialDerivL α (wkp2ToW1p u) := by
-  dsimp only [mkW1pSecond]
-  exact W1p.value_mk _ _ _
-
-private lemma gradient_mkW1pSecond (α : Fin 2) (u : Wkp volume Ω 2 2) :
-    W1p.gradient (mkW1pSecond α u) =
-      (secondOrderGradVecL α).compLp (Wkp.iteratedGradient 1 (asSucc u)) := by
-  dsimp only [mkW1pSecond]
-  exact W1p.gradient_mk _ _ _
-
-private lemma norm_mkW1pSecond_le (α : Fin 2) (u : Wkp volume Ω 2 2) :
-    ‖mkW1pSecond α u‖ ≤ (1 + ‖secondOrderGradVecL α‖) * ‖u‖ := by
-  have hlow_norm : ‖wkp2ToW1p u‖ ≤ ‖u‖ := Wkp.norm_lowerOrder_le 1 (asSucc u)
-  have hval_norm : ‖W1p.value (mkW1pSecond α u)‖ ≤ ‖u‖ := by
-    rw [value_mkW1pSecond]
-    exact (norm_w1pPartialDerivL_le α (wkp2ToW1p u)).trans
-      ((W1p.norm_gradient_le (wkp2ToW1p u)).trans hlow_norm)
-  have hgrad_norm : ‖W1p.gradient (mkW1pSecond α u)‖ ≤ ‖secondOrderGradVecL α‖ * ‖u‖ := by
-    rw [gradient_mkW1pSecond]
-    exact ((secondOrderGradVecL α).norm_compLp_le (Wkp.iteratedGradient 1 (asSucc u))).trans
-      (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 (asSucc u)) (norm_nonneg _))
-  calc ‖mkW1pSecond α u‖
-      ≤ ‖W1p.value (mkW1pSecond α u)‖ + ‖W1p.gradient (mkW1pSecond α u)‖ :=
-        W1p.norm_le_norm_value_add_norm_gradient (mkW1pSecond α u)
-    _ ≤ ‖u‖ + ‖secondOrderGradVecL α‖ * ‖u‖ := add_le_add hval_norm hgrad_norm
-    _ = (1 + ‖secondOrderGradVecL α‖) * ‖u‖ := by ring
-
-/-- Weak partial derivative `∂_α : W^{2,2}(Ω) →L[ℝ] W^{1,2}(Ω)`. -/
-def wkpSecondToW1pL (α : Fin 2) : Wkp volume Ω 2 2 →L[ℝ] W1p volume Ω 2 :=
-  let C : ℝ := 1 + ‖secondOrderGradVecL α‖
-  LinearMap.mkContinuous
-    { toFun := mkW1pSecond α
-      map_add' := fun u v ↦ W1p.ext_value <| by
-        have hadd : W1p.value (mkW1pSecond α u + mkW1pSecond α v) =
-            W1p.value (mkW1pSecond α u) + W1p.value (mkW1pSecond α v) := by
-          rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
-        rw [hadd, value_mkW1pSecond, value_mkW1pSecond, value_mkW1pSecond, wkp2ToW1p_add, map_add]
-      map_smul' := fun c u ↦ W1p.ext_value <| by
-        simp only [RingHom.id_apply]
-        have hsmul : W1p.value (c • mkW1pSecond α u) = c • W1p.value (mkW1pSecond α u) := by
-          rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
-        rw [hsmul, value_mkW1pSecond, value_mkW1pSecond, wkp2ToW1p_smul, map_smul] }
-    C
-    (norm_mkW1pSecond_le α)
-
-private lemma value_wkpSecondToW1pL (α : Fin 2) (u : Wkp volume Ω 2 2) :
-    W1p.value (wkpSecondToW1pL α u) = w1pPartialDerivL α (Wkp.lowerOrder 1 u) := by
-  dsimp only [wkpSecondToW1pL]
-  rw [LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, value_mkW1pSecond]
+private lemma value_lineDerivL_single (α : Fin 2) (u : Wkp volume Ω 2 2) :
+    W1p.value (Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1 u) =
+      w1pPartialDerivL α (Wkp.lowerOrder 1 u) := by
+  rw [← Wkp.value_one, Wkp.value_lineDerivL, Wkp.firstOrder_one, w1pPartialDerivL_def]
   rfl
 
-private lemma wkpSecondToW1pL_ofTestFunctionₗ (α : Fin 2) (φ : 𝓓(Ω, ℝ)) :
-    wkpSecondToW1pL α (Wkp.ofTestFunctionₗ (mu := volume) (Omega := Ω) (p := 2) 2 φ) =
+private lemma lineDerivL_single_ofTestFunctionₗ (α : Fin 2) (φ : 𝓓(Ω, ℝ)) :
+    Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1
+        (Wkp.ofTestFunctionₗ (mu := volume) (Omega := Ω) (p := 2) 2 φ) =
       W1p.ofTestFunctionₗ volume Ω 2 (∂_{EuclideanSpace.single α (1 : ℝ)} φ) := by
   apply W1p.ext_value
-  rw [value_wkpSecondToW1pL, Wkp.lowerOrder_ofTestFunctionₗ 1 φ, Wkp.ofTestFunctionₗ_one,
+  rw [value_lineDerivL_single, Wkp.lowerOrder_ofTestFunctionₗ 1 φ, Wkp.ofTestFunctionₗ_one,
     W1p.value_ofTestFunctionₗ]
   let uφ : W1p volume Ω 2 := W1p.ofTestFunctionₗ volume Ω 2 φ
   apply Lp.ext
@@ -305,25 +193,27 @@ private lemma wkpSecondToW1pL_ofTestFunctionₗ (α : Fin 2) (φ : 𝓓(Ω, ℝ)
 
 /-- Weak partial derivative of a `W^{2,2}_0(Ω)` scalar function, landing in `W^{1,2}_0(Ω)`. -/
 def wkp0SecondToW1p0L (α : Fin 2) : Wkp0 volume Ω 2 2 →L[ℝ] W1p0 volume Ω 2 :=
-  ((wkpSecondToW1pL α).comp (wkp0Submodule volume Ω 2 2).toSubmodule.subtypeL).codRestrict
+  ((Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1).comp
+      (wkp0Submodule volume Ω 2 2).toSubmodule.subtypeL).codRestrict
     (w1p0Submodule volume Ω 2).toSubmodule fun u ↦ by
       have hclosed : IsClosed {v : Wkp volume Ω 2 2 |
-          wkpSecondToW1pL α v ∈ w1p0Submodule volume Ω 2} :=
-        (w1p0Submodule volume Ω 2).isClosed.preimage (wkpSecondToW1pL α).continuous
+          Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1 v ∈ w1p0Submodule volume Ω 2} :=
+        (w1p0Submodule volume Ω 2).isClosed.preimage
+          (Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1).continuous
       refine wkp0Submodule_subset_of_isClosed 2 hclosed (fun φ ↦ ?_) u.property
-      rw [mem_ofPred_eq, wkpSecondToW1pL_ofTestFunctionₗ]
+      rw [mem_ofPred_eq, lineDerivL_single_ofTestFunctionₗ]
       exact W1p.ofTestFunctionₗ_mem_w1p0Submodule _
 
 theorem coe_wkp0SecondToW1p0L (α : Fin 2) (u : Wkp0 volume Ω 2 2) :
     (wkp0SecondToW1p0L α u : W1p volume Ω 2) =
-      wkpSecondToW1pL α (u : Wkp volume Ω 2 2) := by
+      Wkp.lineDerivL (EuclideanSpace.single α (1 : ℝ)) 1 (u : Wkp volume Ω 2 2) := by
   dsimp only [wkp0SecondToW1p0L]
   rfl
 
 theorem value_wkp0SecondToW1p0L (α : Fin 2) (u : Wkp0 volume Ω 2 2) :
     W1p.value (wkp0SecondToW1p0L α u : W1p volume Ω 2) =
       w1pPartialDerivL α (Wkp.lowerOrder 1 (u : Wkp volume Ω 2 2)) :=
-  value_wkpSecondToW1pL α (u : Wkp volume Ω 2 2)
+  value_lineDerivL_single α (u : Wkp volume Ω 2 2)
 
 /-! #### `C¹` Regularity of Shell Geometric Coefficients from `C³` Immersion -/
 

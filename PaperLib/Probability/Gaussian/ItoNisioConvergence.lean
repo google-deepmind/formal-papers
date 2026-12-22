@@ -44,6 +44,8 @@ Karhunen–Loève expansions.
 * K. Itô and M. Nisio, *On the convergence of sums of independent Banach space valued random
   variables*, Osaka J. Math. 5 (1968), 35–48.
 * G. Pisier, *Martingales in Banach Spaces*, Cambridge University Press, 2016, Section 1.4.
+* Uwe Hassler, Mehdi Hosseinkouchack, *New Proofs of the Basel Problem using Stochastic
+  Processes*, arXiv:2103.13249 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,27 +285,27 @@ theorem ae_tendstoUniformly_of_indepFun_continuousMap
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense T
   have : Countable D := hD_count.to_subtype
   have hce_n : ∀ᵐ ω ∂P, ∀ (n : ℕ) (t : D),
-      P[X | ℱ n] ω t.1 = (∑ j ∈ Finset.range (n + 1), Z j ω • ψ j) t.1 := by
+      P[X | ℱ n] ω t.val = (∑ j ∈ Finset.range (n + 1), Z j ω • ψ j) t.val := by
     refine ae_all_iff.mpr fun n ↦ ae_all_iff.mpr fun t ↦ ?_
-    have hcomm := (ContinuousMap.evalCLM ℝ t.1).comp_condExp_comm (m := ℱ n) hX_int
+    have hcomm := (ContinuousMap.evalCLM ℝ t.val).comp_condExp_comm (m := ℱ n) hX_int
     have heval := condExp_eval_natural_eq_partialSum
-      ((ContinuousMap.evalCLM ℝ t.1).integrable_comp hX_int)
-      hZ_meas hZ_indep hZ_int hZ_zero (fun j ↦ ψ j t.1) (h_conv t.1) n
+      ((ContinuousMap.evalCLM ℝ t.val).integrable_comp hX_int)
+      hZ_meas hZ_indep hZ_int hZ_zero (fun j ↦ ψ j t.val) (h_conv t.val) n
     filter_upwards [hcomm, heval] with ω hω_comm hω_eval
-    have h1 : (P[X | ℱ n] ω) t.1 = P[⇑(ContinuousMap.evalCLM ℝ t.1) ∘ X | ℱ n] ω := hω_comm
-    have h2 : P[⇑(ContinuousMap.evalCLM ℝ t.1) ∘ X | ℱ n] ω =
-        ∑ j ∈ Finset.range (n + 1), Z j ω * ψ j t.1 := hω_eval
+    have h1 : (P[X | ℱ n] ω) t.val = P[⇑(ContinuousMap.evalCLM ℝ t.val) ∘ X | ℱ n] ω := hω_comm
+    have h2 : P[⇑(ContinuousMap.evalCLM ℝ t.val) ∘ X | ℱ n] ω =
+        ∑ j ∈ Finset.range (n + 1), Z j ω * ψ j t.val := hω_eval
     rw [h1, h2]
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul]
-  have hce_sup : ∀ᵐ ω ∂P, ∀ t : D, P[X | ℱinf] ω t.1 = X ω t.1 := by
+  have hce_sup : ∀ᵐ ω ∂P, ∀ t : D, P[X | ℱinf] ω t.val = X ω t.val := by
     refine ae_all_iff.mpr fun t ↦ ?_
-    have hcomm := (ContinuousMap.evalCLM ℝ t.1).comp_condExp_comm (m := ℱinf) hX_int
+    have hcomm := (ContinuousMap.evalCLM ℝ t.val).comp_condExp_comm (m := ℱinf) hX_int
     have heval := condExp_eval_iSup_natural_eq_self
-      ((ContinuousMap.evalCLM ℝ t.1).integrable_comp hX_int)
-      hZ_meas (fun j ↦ ψ j t.1) (h_conv t.1)
+      ((ContinuousMap.evalCLM ℝ t.val).integrable_comp hX_int)
+      hZ_meas (fun j ↦ ψ j t.val) (h_conv t.val)
     filter_upwards [hcomm, heval] with ω hω_comm hω_eval
-    have h1 : (P[X | ℱinf] ω) t.1 = P[⇑(ContinuousMap.evalCLM ℝ t.1) ∘ X | ℱinf] ω := hω_comm
+    have h1 : (P[X | ℱinf] ω) t.val = P[⇑(ContinuousMap.evalCLM ℝ t.val) ∘ X | ℱinf] ω := hω_comm
     exact h1.trans hω_eval
   filter_upwards [MeasureTheory.tendsto_ae_condExp_banach (μ := P) (ℱ := ℱ) X, hce_n, hce_sup]
     with ω hbanach hω_n hω_sup
@@ -329,7 +331,7 @@ theorem ae_tendstoUniformly_of_indepFun_continuousMap
   have htend_C : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range N, Z j ω • ψ j) atTop (𝓝 (X ω)) :=
     (tendsto_add_atTop_iff_nat 1).mp htend_succ
   convert ContinuousMap.tendsto_iff_tendstoUniformly.mp htend_C using 2
-  simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul]
 
 /-- **Itô–Nisio almost-sure uniform convergence theorem for continuous-path Gaussian processes**:

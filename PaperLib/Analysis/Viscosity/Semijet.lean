@@ -37,6 +37,11 @@ stability lemma, and monotone $C^2$ changes of variable on semijets.
 * `TauCeti.PDE.mem_upperSemijet_of_comp`, `TauCeti.PDE.mem_lowerSemijet_of_comp`,
   `TauCeti.PDE.mem_closedUpperSemijet_of_comp`, `TauCeti.PDE.mem_closedLowerSemijet_of_comp`.
 * Non-vacuity and sharpness witnesses on $\mathbb{R}$.
+
+## References
+
+* Esten Nicolai Wøien, Markus Grasmair, *A PDE-based Method for Shape Registration*,
+  arXiv:2103.16537 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,9 +110,9 @@ theorem norm_symmRankOne (p : E) : ‖symmRankOne p‖ = ‖p‖ ^ 2 := by
 /-- The map `p ↦ symmRankOne p` is continuous from `E` to `E →L[ℝ] E`. -/
 theorem continuous_symmRankOne : Continuous (symmRankOne : E → E →L[ℝ] E) := by
   rw [show (symmRankOne : E → E →L[ℝ] E) =
-    fun p ↦ ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ p) p from funext symmRankOne_def]
-  exact ((ContinuousLinearMap.smulRightL ℝ E E).continuous.comp (innerSL ℝ).continuous).clm_apply
-    continuous_id
+    fun p ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E (innerSL ℝ p) p from funext symmRankOne_def]
+  exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous.comp
+    (innerSL ℝ).continuous).clm_apply continuous_id
 
 /-- Loewner order characterization for symmetric operators: `Y - X` is positive semidefinite if
 and only if `⟪X v, v⟫_ℝ ≤ ⟪Y v, v⟫_ℝ` for every `v : E`. -/

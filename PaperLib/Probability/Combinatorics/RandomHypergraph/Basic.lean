@@ -3,7 +3,8 @@ module
 public import PaperLib.Combinatorics.RandomHypergraph.Binomial
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 import TauCeti.Probability.Distributions.Binomial.Basic
 
 /-!
@@ -50,6 +51,11 @@ and pairwise codegree binomial laws under standard Lean axioms:
   `TauCeti.UniformHypergraph.hasLaw_cast_codegree_pair_binomialRandomMeasure`,
   `TauCeti.UniformHypergraph.integral_codegree_pair_binomialRandomMeasure`,
   `TauCeti.UniformHypergraph.variance_codegree_pair_binomialRandomMeasure`.
+
+## References
+
+* Alexander Guterman, Shib Sankar Saha, *Characterizing uniform hypergraphs via Seidel matrix
+  and Seidel energy*, arXiv:2606.17817 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ the complete hyperedge finset `(complete k V).edges`. -/
 def equivEdgePowerset {V : Type*} [Fintype V] (k : ℕ) :
     UniformHypergraph k V ≃ {E : Finset (Finset V) // E ⊆ (complete k V).edges} where
   toFun H := ⟨H.edges, fun e he ↦ mem_edges_complete.mpr (H.edge_card e he)⟩
-  invFun E := ⟨E.1, fun _ he ↦ mem_edges_complete.mp (E.2 he)⟩
+  invFun E := ⟨E.val, fun _ he ↦ mem_edges_complete.mp (E.property he)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -88,7 +94,7 @@ theorem equivEdgePowerset_apply {V : Type*} [Fintype V] (k : ℕ) (H : UniformHy
 @[simp, grind =]
 theorem equivEdgePowerset_symm_apply {V : Type*} [Fintype V] (k : ℕ)
     (E : {E : Finset (Finset V) // E ⊆ (complete k V).edges}) :
-    (equivEdgePowerset k).symm E = ⟨E.1, fun _ he ↦ mem_edges_complete.mp (E.2 he)⟩ := by
+    (equivEdgePowerset k).symm E = ⟨E.val, fun _ he ↦ mem_edges_complete.mp (E.property he)⟩ := by
   rfl
 
 /-- Scoped computable `Fintype` instance on `UniformHypergraph k V` induced from the powerset of

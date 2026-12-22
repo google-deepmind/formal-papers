@@ -1,11 +1,10 @@
 module
 
 public import PaperLib.Analysis.Matrix.HermitianInverse
-public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.GapBound
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Normalized Power Iteration and Hermitian Top-Eigenvector Perturbation
@@ -22,15 +21,15 @@ theory (following Davis and Kahan, *SIAM J. Numer. Anal.* 1970, and Yu, Wang, an
    `A.normalizedPowerIter τ v₀ = ‖(A ^ τ) v₀‖⁻¹ • (A ^ τ) v₀` whenever `(A ^ τ) v₀ ≠ 0`.
 2. **Symmetric power iteration convergence**: orthogonal-complement contraction bridge for
    positive-semidefinite matrices (`Matrix.PosSemidef.norm_toEuclideanLin_le_of_orth_eigenvector`),
-   exact operator-norm identification (`Matrix.IsHermitian.spectralNorm_eq_of_contract_orth`),
+   exact operator-norm identification (`Matrix.IsHermitian.l2_opNorm_eq_of_contract_orth`),
    geometric inner-product, Euclidean distance, and Rayleigh-norm convergence bounds at rate
    `((lam - Δ) / lam) ^ τ / δ`, logarithmic iteration complexity bounds, and unoriented sign
    alignment corollaries under `δ ≤ |⟪u, v₀⟫_ℝ|`.
 3. **One-dimensional Hermitian eigenvector perturbation**: canonical leading eigenindex and unit
    top eigenvector (`Matrix.IsHermitian.topEigenIndex`, `Matrix.IsHermitian.topEigenvector`),
-   exact spectral gap formula `λ₀ - λ₁`, residual-to-vector `√2` perturbation bounds, Weyl
-   `spectralNorm` eigenvalue stability, and the `2 √2 ‖A - B‖₂ / Δ` top-eigenvector perturbation
-   bound.
+   exact spectral gap formula `λ₀ - λ₁`, residual-to-vector `√2` perturbation bounds, and the
+   `2 √2 ‖A - B‖ / Δ` top-eigenvector perturbation bound in the Euclidean operator norm
+   (`Matrix.Norms.L2Operator`).
 4. **Perturbation sharpness**: a concrete `Fin 2` sharpness example on `Matrix.diagonal ![4, 1]`
    exhibiting exact attainment of the `√2` factor in the residual-to-eigenvector distance bound.
 
@@ -40,9 +39,9 @@ theory (following Davis and Kahan, *SIAM J. Numer. Anal.* 1970, and Yu, Wang, an
   `Matrix.normalizedPowerIter_eq_normalize_pow`, `Matrix.norm_normalizedPowerIter`,
   `Matrix.normalizedPowerIter_eq_normalize_pow_of_norm_eq_one`,
   `Matrix.norm_normalizedPowerIter_of_norm_eq_one`.
-* `Matrix.abs_norm_toEuclideanLin_sub_le_spectralNorm_mul`,
+* `Matrix.abs_norm_toEuclideanLin_sub_le_l2_opNorm_mul`,
   `Matrix.PosSemidef.norm_toEuclideanLin_le_of_orth_eigenvector`,
-  `Matrix.IsHermitian.spectralNorm_eq_of_contract_orth`,
+  `Matrix.IsHermitian.l2_opNorm_eq_of_contract_orth`,
   `Matrix.IsHermitian.pow_toEuclideanLin_ne_zero_of_inner_pos`,
   `Matrix.IsHermitian.one_sub_le_inner_normalizedPowerIter`,
   `Matrix.IsHermitian.norm_normalizedPowerIter_sub_le`,
@@ -56,16 +55,19 @@ theory (following Davis and Kahan, *SIAM J. Numer. Anal.* 1970, and Yu, Wang, an
   `Matrix.IsHermitian.eigengap_topEigenIndex`,
   `Matrix.IsHermitian.exists_sign_eigenvector_sub_le_of_gap`,
   `Matrix.IsHermitian.exists_sign_eigenvector_sub_le_of_residual`,
-  `Matrix.IsHermitian.abs_eigenvalues₀_sub_le_spectralNorm`,
-  `Matrix.IsHermitian.abs_maxEigenvalue_sub_le_spectralNorm`,
   `Matrix.IsHermitian.exists_sign_topEigenvector_sub_le`,
   `Matrix.IsHermitian.exists_sign_topEigenvector_sub_le_of_eigengap`.
 * `Matrix.IsHermitian.residual_perturbation_sharp_finTwo`.
+
+## References
+
+* Yihan He, Yuan Cao, Hong-Yu Chen, Dennis Wu, Jianqing Fan, et al., *Learning Spectral Methods
+  by Transformers*, arXiv:2501.01312 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open scoped ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace Matrix.Norms.L2Operator
 
 namespace Matrix
 
@@ -94,15 +96,6 @@ private lemma inner_toEuclideanLin_symm {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : A.IsHermitian) (x y : EuclideanSpace ℝ n) :
     ⟪x, A.toEuclideanLin y⟫_ℝ = ⟪A.toEuclideanLin x, y⟫_ℝ := by
   rw [← LinearMap.adjoint_inner_left, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, hA.eq]
-
-private lemma toEuclideanLin_eigenvectorBasis_apply {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
-    [RCLike 𝕜] {A : Matrix n n 𝕜} (hA : A.IsHermitian) (j : n) :
-    A.toEuclideanLin (hA.eigenvectorBasis j) =
-      (hA.eigenvalues j : 𝕜) • hA.eigenvectorBasis j := by
-  ext k
-  have h := congrFun (hA.mulVec_eigenvectorBasis j) k
-  simpa only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, PiLp.toLp_apply, PiLp.smul_apply,
-    Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := 𝕜)] using h
 
 private lemma one_sub_half_le_inv_sqrt_one_add {t : ℝ} (ht : 0 ≤ t) :
     1 - t / 2 ≤ 1 / √(1 + t) := by
@@ -165,7 +158,7 @@ private lemma ratio_pow_div_le_sqrt_of_log_le {lam Δ ε₀ δ : ℝ} {τ : ℕ}
     calc
       (((lam - Δ) / lam) ^ τ) ^ 2 = ((lam - Δ) / lam) ^ (2 * τ) := by rw [mul_comm, pow_mul]
       _ ≤ (Real.exp (-(Δ / lam))) ^ (2 * τ) := pow_le_pow_left₀ hbase_nonneg hbase_exp (2 * τ)
-      _ = Real.exp ((2 * τ : ℕ) * (-(Δ / lam))) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((2 * τ : ℕ) * (-(Δ / lam))) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (-(2 * (τ : ℝ) * Δ / lam)) := by push_cast; ring_nf
   have hlog_le : -(2 * (τ : ℝ) * Δ / lam) ≤ Real.log (ε₀ * δ ^ 2) := by
     have hmul : (2 * Δ / lam) * ((lam / (2 * Δ)) * Real.log (1 / (ε₀ * δ ^ 2))) ≤
@@ -296,11 +289,11 @@ theorem norm_normalizedPowerIter_of_norm_eq_one {A : Matrix n n ℝ} (τ : ℕ)
   · exact norm_normalizedPowerIter hpos hpow
 
 /-- If `u` is a unit eigenvector of `A` with nonnegative eigenvalue `lam`, then for any vector
-`v` and sign `s ∈ {1, -1}`, `|‖A v‖ - lam| ≤ spectralNorm A * ‖v - s • u‖`. -/
-theorem abs_norm_toEuclideanLin_sub_le_spectralNorm_mul (A : Matrix n n ℝ)
+`v` and sign `s ∈ {1, -1}`, `|‖A v‖ - lam| ≤ ‖A‖ * ‖v - s • u‖`. -/
+theorem abs_norm_toEuclideanLin_sub_le_l2_opNorm_mul (A : Matrix n n ℝ)
     {u v : EuclideanSpace ℝ n} {lam s : ℝ} (hu : ‖u‖ = 1)
     (hAu : A.toEuclideanLin u = lam • u) (hlam : 0 ≤ lam) (hs : s = 1 ∨ s = -1) :
-    |‖A.toEuclideanLin v‖ - lam| ≤ A.spectralNorm * ‖v - s • u‖ := by
+    |‖A.toEuclideanLin v‖ - lam| ≤ ‖A‖ * ‖v - s • u‖ := by
   have hs_abs : |s| = 1 := by rcases hs with rfl | rfl <;> norm_num
   have hnorm_su : ‖A.toEuclideanLin (s • u)‖ = lam := by
     rw [map_smul, hAu, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, hs_abs, one_mul,
@@ -310,7 +303,7 @@ theorem abs_norm_toEuclideanLin_sub_le_spectralNorm_mul (A : Matrix n n ℝ)
       rw [hnorm_su]
     _ ≤ ‖A.toEuclideanLin v - A.toEuclideanLin (s • u)‖ := abs_norm_sub_norm_le _ _
     _ = ‖A.toEuclideanLin (v - s • u)‖ := by rw [← map_sub]
-    _ ≤ A.spectralNorm * ‖v - s • u‖ := A.norm_toEuclideanLin_le_spectralNorm (v - s • u)
+    _ ≤ ‖A‖ * ‖v - s • u‖ := A.l2_opNorm_mulVec (WithLp.ofLp (v - s • u))
 
 end RayDynamics
 
@@ -338,7 +331,7 @@ theorem PosSemidef.norm_toEuclideanLin_le_of_orth_eigenvector {A : Matrix n n �
     refine Finset.sum_le_sum fun j _ ↦ ?_
     have hinner : ⟪b j, A.toEuclideanLin w⟫_ℝ = hA.eigenvalues j * ⟪b j, w⟫_ℝ := by
       dsimp only [b]
-      rw [inner_toEuclideanLin_symm hA, toEuclideanLin_eigenvectorBasis_apply hA j,
+      rw [inner_toEuclideanLin_symm hA, hA.toEuclideanLin_eigenvectorBasis j,
         inner_smul_left]
       simp
     rw [hinner, norm_mul, mul_pow]
@@ -356,16 +349,18 @@ theorem PosSemidef.norm_toEuclideanLin_le_of_orth_eigenvector {A : Matrix n n �
 namespace IsHermitian
 
 /-- If `A` is real symmetric with unit eigenvector `u` at eigenvalue `lam ≥ 0` and contracts
-`{u}ᗮ` by `lam - Δ` (`0 ≤ Δ ≤ lam`), then `A.spectralNorm = lam`. -/
-theorem spectralNorm_eq_of_contract_orth {A : Matrix n n ℝ} (hA : A.IsHermitian)
+`{u}ᗮ` by `lam - Δ` (`0 ≤ Δ ≤ lam`), then `‖A‖ = lam`. -/
+theorem l2_opNorm_eq_of_contract_orth {A : Matrix n n ℝ} (hA : A.IsHermitian)
     {u : EuclideanSpace ℝ n} {lam Δ : ℝ} (hu : ‖u‖ = 1)
     (hAu : A.toEuclideanLin u = lam • u) (hΔ : 0 ≤ Δ) (hΔ_le : Δ ≤ lam)
     (hcontract : ∀ w : EuclideanSpace ℝ n, ⟪u, w⟫_ℝ = 0 →
       ‖A.toEuclideanLin w‖ ≤ (lam - Δ) * ‖w‖) :
-    A.spectralNorm = lam := by
+    ‖A‖ = lam := by
   have hlam : 0 ≤ lam := hΔ.trans hΔ_le
-  refine le_antisymm ((A.spectralNorm_le_iff hlam).mpr fun x ↦ ?_) ?_
-  · let α : ℝ := ⟪u, x⟫_ℝ
+  refine le_antisymm ?_ ?_
+  · rw [Matrix.cstar_norm_def]
+    refine ContinuousLinearMap.opNorm_le_bound _ hlam fun x ↦ ?_
+    let α : ℝ := ⟪u, x⟫_ℝ
     let w : EuclideanSpace ℝ n := x - α • u
     have hw_orth : ⟪u, w⟫_ℝ = 0 := by
       simp [w, α, inner_sub_right, inner_smul_right, hu]
@@ -388,9 +383,10 @@ theorem spectralNorm_eq_of_contract_orth {A : Matrix n n ℝ} (hA : A.IsHermitia
       simpa only [mul_pow] using
         (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hlam (norm_nonneg w))).mpr hAw_le
     refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hlam (norm_nonneg x))).mp ?_
+    change ‖A.toEuclideanLin x‖ ^ 2 ≤ (lam * ‖x‖) ^ 2
     rw [hnorm_Ax, mul_pow, mul_pow, hnorm_x]
     linarith
-  · have h := A.norm_toEuclideanLin_le_spectralNorm u
+  · have h : ‖A.toEuclideanLin u‖ ≤ ‖A‖ * ‖u‖ := A.l2_opNorm_mulVec (WithLp.ofLp u)
     rw [hAu, norm_smul, Real.norm_eq_abs, abs_of_nonneg hlam, hu, mul_one, mul_one] at h
     exact h
 
@@ -519,10 +515,10 @@ theorem abs_norm_toEuclideanLin_normalizedPowerIter_sub_le {A : Matrix n n ℝ}
     (hv₀ : ‖v₀‖ = 1) (hδ_pos : 0 < δ) (hδ : δ ≤ ⟪u, v₀⟫_ℝ) (τ : ℕ) :
     |‖A.toEuclideanLin (A.normalizedPowerIter τ v₀)‖ - lam| ≤
       lam * (((lam - Δ) / lam) ^ τ / δ) := by
-  have hspec : A.spectralNorm = lam :=
-    hA.spectralNorm_eq_of_contract_orth hu hAu hΔ hΔ_le hcontract
+  have hspec : ‖A‖ = lam :=
+    hA.l2_opNorm_eq_of_contract_orth hu hAu hΔ hΔ_le hcontract
   have hdist := hA.norm_normalizedPowerIter_sub_le hu hAu hlam hΔ_le hcontract hv₀ hδ_pos hδ τ
-  have habs := abs_norm_toEuclideanLin_sub_le_spectralNorm_mul A
+  have habs := abs_norm_toEuclideanLin_sub_le_l2_opNorm_mul A
     (v := A.normalizedPowerIter τ v₀) (s := 1) hu hAu hlam.le (Or.inl rfl)
   rw [one_smul, hspec] at habs
   exact habs.trans (mul_le_mul_of_nonneg_left hdist hlam.le)
@@ -703,7 +699,7 @@ theorem norm_topEigenvector (hA : A.IsHermitian) :
 /-- Eigenpair equation `A (topEigenvector hA) = maxEigenvalue hA • topEigenvector hA`. -/
 theorem toEuclideanLin_topEigenvector (hA : A.IsHermitian) :
     A.toEuclideanLin hA.topEigenvector = (hA.maxEigenvalue : 𝕜) • hA.topEigenvector := by
-  rw [topEigenvector_def, toEuclideanLin_eigenvectorBasis_apply, eigenvalues_topEigenIndex]
+  rw [topEigenvector_def, hA.toEuclideanLin_eigenvectorBasis, eigenvalues_topEigenIndex]
 
 end TopEigenpair
 
@@ -775,7 +771,7 @@ theorem exists_sign_eigenvector_sub_le_of_gap {A : Matrix n n ℝ} (hA : A.IsHer
   have hsin_le : Real.sin (Submodule.vecAngle ℝ v u) ≤
       ‖A.toEuclideanLin v - (hA.eigenvalues i₀) • v‖ / Δ :=
     Matrix.sin_vecAngle_le_norm_sub_smul_div_of_orthonormal A hA.eigenvectorBasis hA.eigenvalues
-      (toEuclideanLin_eigenvectorBasis_apply hA) hv i₀ (hA.eigenvalues i₀) Δ hΔ_pos hgap
+      hA.toEuclideanLin_eigenvectorBasis hv i₀ (hA.eigenvalues i₀) Δ hΔ_pos hgap
   have hsin_nonneg : 0 ≤ Real.sin (Submodule.vecAngle ℝ v u) := by
     rw [Submodule.vecAngle_def, Submodule.sin_maxPrincipalAngle]
     exact Submodule.projectionGap_nonneg _ _
@@ -832,32 +828,15 @@ theorem exists_sign_eigenvector_sub_le_of_residual [Nontrivial n] {A : Matrix n 
         √2 * ‖A.toEuclideanLin v - (hA.eigenvalues i₀) • v‖ / Δ := by
   exact hA.exists_sign_eigenvector_sub_le_of_gap i₀ hΔ_pos ((hA.le_eigengap_iff _ i₀ Δ).mp hgap) hv
 
-/-- **Weyl perturbation bound in `Matrix.spectralNorm`** for sorted eigenvalues of real symmetric
-matrices: `|hA.eigenvalues₀ k - hB.eigenvalues₀ k| ≤ spectralNorm (A - B)`. -/
-theorem abs_eigenvalues₀_sub_le_spectralNorm {A B : Matrix n n ℝ}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) (k : Fin (Fintype.card n)) :
-    |hA.eigenvalues₀ k - hB.eigenvalues₀ k| ≤ spectralNorm (A - B) := by
-  open scoped Matrix.Norms.L2Operator in
-  simpa only [← spectralNorm_eq_l2OpNorm] using hA.abs_eigenvalues₀_sub_le_norm hB k
-
-/-- **Weyl top-eigenvalue perturbation bound in `Matrix.spectralNorm`**: for real symmetric
-matrices on a nonempty index type,
-`|hA.maxEigenvalue - hB.maxEigenvalue| ≤ spectralNorm (A - B)`. -/
-theorem abs_maxEigenvalue_sub_le_spectralNorm [Nonempty n] {A B : Matrix n n ℝ}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    |hA.maxEigenvalue - hB.maxEigenvalue| ≤ spectralNorm (A - B) := by
-  rw [hA.maxEigenvalue_def, hB.maxEigenvalue_def]
-  exact hA.abs_eigenvalues₀_sub_le_spectralNorm hB ⟨0, Fintype.card_pos⟩
-
 /-- **One-dimensional symmetric top-eigenvector perturbation bound**: for real symmetric matrices
 `A, B` on a nonempty index type such that `Δ ≤ hA.maxEigenvalue - hA.eigenvalues i` for all
 `i ≠ hA.topEigenIndex` (`0 < Δ`), there exists `s ∈ {1, -1}` such that
-`‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * spectralNorm (A - B) / Δ`. -/
+`‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * ‖A - B‖ / Δ`. -/
 theorem exists_sign_topEigenvector_sub_le [Nonempty n] {A B : Matrix n n ℝ}
     (hA : A.IsHermitian) (hB : B.IsHermitian) {Δ : ℝ} (hΔ_pos : 0 < Δ)
     (hgap : ∀ i ≠ hA.topEigenIndex, Δ ≤ hA.maxEigenvalue - hA.eigenvalues i) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
-      ‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * spectralNorm (A - B) / Δ := by
+      ‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * ‖A - B‖ / Δ := by
   have hgap_abs : ∀ i ≠ hA.topEigenIndex,
       Δ ≤ |hA.eigenvalues hA.topEigenIndex - hA.eigenvalues i| := by
     intro i hi
@@ -875,34 +854,34 @@ theorem exists_sign_topEigenvector_sub_le [Nonempty n] {A B : Matrix n n ℝ}
     rw [map_sub, LinearMap.sub_apply, hB_ev, sub_smul]
     abel
   have hres_le : ‖A.toEuclideanLin hB.topEigenvector - hA.maxEigenvalue • hB.topEigenvector‖ ≤
-      2 * spectralNorm (A - B) := by
+      2 * ‖A - B‖ := by
     rw [hres_eq]
-    have h1 : ‖(A - B).toEuclideanLin hB.topEigenvector‖ ≤ spectralNorm (A - B) := by
-      simpa [hB.norm_topEigenvector] using
-        (A - B).norm_toEuclideanLin_le_spectralNorm hB.topEigenvector
-    have h2 : ‖(hB.maxEigenvalue - hA.maxEigenvalue) • hB.topEigenvector‖ ≤
-        spectralNorm (A - B) := by
+    have h1 : ‖(A - B).toEuclideanLin hB.topEigenvector‖ ≤ ‖A - B‖ := by
+      have h : ‖(A - B).toEuclideanLin hB.topEigenvector‖ ≤ ‖A - B‖ * ‖hB.topEigenvector‖ :=
+        (A - B).l2_opNorm_mulVec (WithLp.ofLp hB.topEigenvector)
+      rwa [hB.norm_topEigenvector, mul_one] at h
+    have h2 : ‖(hB.maxEigenvalue - hA.maxEigenvalue) • hB.topEigenvector‖ ≤ ‖A - B‖ := by
       rw [norm_smul, Real.norm_eq_abs, hB.norm_topEigenvector, mul_one, abs_sub_comm]
-      exact hA.abs_maxEigenvalue_sub_le_spectralNorm hB
+      exact hA.abs_maxEigenvalue_sub_le_l2_opNorm hB
     linarith [norm_add_le ((A - B).toEuclideanLin hB.topEigenvector)
       ((hB.maxEigenvalue - hA.maxEigenvalue) • hB.topEigenvector)]
   refine ⟨s, hs, hdist.trans ?_⟩
   calc
     √2 * ‖A.toEuclideanLin hB.topEigenvector - hA.maxEigenvalue • hB.topEigenvector‖ / Δ
-        ≤ √2 * (2 * spectralNorm (A - B)) / Δ :=
+        ≤ √2 * (2 * ‖A - B‖) / Δ :=
           div_le_div_of_nonneg_right
             (mul_le_mul_of_nonneg_left hres_le (Real.sqrt_nonneg 2)) hΔ_pos.le
-    _ = 2 * √2 * spectralNorm (A - B) / Δ := by ring
+    _ = 2 * √2 * ‖A - B‖ / Δ := by ring
 
 /-- **One-dimensional symmetric top-eigenvector perturbation bound via `eigengap`**: on a
 nontrivial index type, if `0 < Δ ≤ hA.eigengap hA.maxEigenvalue hA.topEigenIndex`, there exists
 `s ∈ {1, -1}` with
-`‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * spectralNorm (A - B) / Δ`. -/
+`‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * ‖A - B‖ / Δ`. -/
 theorem exists_sign_topEigenvector_sub_le_of_eigengap [Nontrivial n] {A B : Matrix n n ℝ}
     (hA : A.IsHermitian) (hB : B.IsHermitian) {Δ : ℝ} (hΔ_pos : 0 < Δ)
     (hgap : Δ ≤ hA.eigengap hA.maxEigenvalue hA.topEigenIndex) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
-      ‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * spectralNorm (A - B) / Δ := by
+      ‖hB.topEigenvector - s • hA.topEigenvector‖ ≤ 2 * √2 * ‖A - B‖ / Δ := by
   refine hA.exists_sign_topEigenvector_sub_le hB hΔ_pos fun i hi ↦ ?_
   have hle := ((hA.le_eigengap_iff hA.maxEigenvalue hA.topEigenIndex Δ).mp hgap) i hi
   rwa [abs_of_nonneg (sub_nonneg.mpr (hA.eigenvalues_le_maxEigenvalue i))] at hle
@@ -975,8 +954,8 @@ theorem IsHermitian.residual_perturbation_sharp_finTwo :
   have hres : ‖A.toEuclideanLin v - hA.maxEigenvalue • v‖ = 3 := by
     have hAv : A.toEuclideanLin v = (1 : ℝ) • v := by
       dsimp only [v]
-      rw [toEuclideanLin_eigenvectorBasis_apply hA j₁, hj₁_ev]
-      rfl
+      rw [hA.toEuclideanLin_eigenvectorBasis j₁, hj₁_ev]
+      simp
     rw [hAv, hmax, ← sub_smul, norm_smul, Real.norm_eq_abs, hv_norm, mul_one]
     norm_num
   refine ⟨hA, v, hPSD, hmax, hgap, hv_norm, fun s hs ↦ ?_⟩

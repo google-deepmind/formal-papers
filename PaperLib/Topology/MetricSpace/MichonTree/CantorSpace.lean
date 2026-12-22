@@ -59,6 +59,8 @@ non-archimedean local fields:
   Springer-Verlag, 1995. DOI: `10.1007/978-1-4612-4190-4`.
 - S. Willard, *General Topology*, Dover Publications, 2004. ISBN: `0-486-43479-6`.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, 1989. ISBN: `3-88538-006-4`.
+* Patrick Erik Bradley, *Vladimirov-Pearson Operators on $ζ$-regular Ultrametric Cantor Sets*,
+  arXiv:2504.20753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,8 +225,8 @@ private lemma exists_clopen_cover_diam_lt {C : Type*} [MetricSpace C] [CompactSp
   have : CompactSpace U := isCompact_iff_compactSpace.mp U.isClosed.isCompact
   have : ZeroDimensionalSpace U := inferInstance
   let O : U → Opens U :=
-    fun x ↦ ⟨((↑) : U → C) ⁻¹' Metric.ball x.1 (ε / 2),
-      Metric.isOpen_ball.preimage continuous_subtype_val⟩
+    fun x ↦ ⟨((↑) : U → C) ⁻¹' Metric.ball x.val (ε / 2),
+      Metric.isOpen_ball.preimage continuous_subtypeVal⟩
   have hO : TopologicalSpace.IsOpenCover O :=
     IsOpenCover.of_sets _ (eq_univ_iff_forall.mpr fun x ↦
       mem_iUnion.mpr ⟨x, Metric.mem_ball_self (half_pos hε)⟩)
@@ -242,7 +244,7 @@ private lemma exists_clopen_cover_diam_lt {C : Type*} [MetricSpace C] [CompactSp
   refine ⟨m, W, hm_pos, ?_, ?_, ?_, ?_⟩
   · intro j
     have hV_nonempty : (V j : Set U).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hbot
       apply (hVne j).1
       exact SetLike.coe_injective hbot
@@ -251,9 +253,9 @@ private lemma exists_clopen_cover_diam_lt {C : Type*} [MetricSpace C] [CompactSp
     obtain ⟨i, hi⟩ := (hVne j).2
     obtain ⟨a', ha', rfl⟩ := ha
     obtain ⟨b', hb', rfl⟩ := hb
-    have ha_ball : dist a'.1 i.1 < ε / 2 := Metric.mem_ball.mp (hi ha')
-    have hb_ball : dist b'.1 i.1 < ε / 2 := Metric.mem_ball.mp (hi hb')
-    linarith [dist_triangle a'.1 i.1 b'.1, dist_comm i.1 b'.1]
+    have ha_ball : dist a'.val i.val < ε / 2 := Metric.mem_ball.mp (hi ha')
+    have hb_ball : dist b'.val i.val < ε / 2 := Metric.mem_ball.mp (hi hb')
+    linarith [dist_triangle a'.val i.val b'.val, dist_comm i.val b'.val]
   · intro j₁ j₂ hj
     dsimp only [onFun]
     rw [← Clopens.coe_disjoint]
@@ -264,7 +266,7 @@ private lemma exists_clopen_cover_diam_lt {C : Type*} [MetricSpace C] [CompactSp
   · apply Subset.antisymm
     · refine iUnion_subset fun j ↦ ?_
       rintro x ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     · intro x hx
       obtain ⟨j, hj⟩ := mem_iUnion.mp (hVun (mem_univ (⟨x, hx⟩ : U)))
       exact mem_iUnion.mpr ⟨j, ⟨x, hx⟩, hj, rfl⟩
@@ -569,7 +571,7 @@ private theorem nonempty_homeomorph_nat_bool_of_metric {C : Type*} [MetricSpace 
     | succ k hk ih =>
       intro v
       exact (hnest k v).trans (ih _)
-  let restr : (α : ℕ → Bool) → (n : ℕ) → (Fin (P n).len → Bool) := fun α n i ↦ α i.1
+  let restr : (α : ℕ → Bool) → (n : ℕ) → (Fin (P n).len → Bool) := fun α n i ↦ α i.val
   have hex_unique : ∀ α : ℕ → Bool, ∃! x : C, ∀ n, x ∈ (P n).pieces (restr α n) := by
     intro α
     obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
@@ -596,7 +598,7 @@ private theorem nonempty_homeomorph_nat_bool_of_metric {C : Type*} [MetricSpace 
       (PiNat.self_mem_cylinder α (P n).len)] with β hβ
     have hrestr : restr β n = restr α n := by
       ext i
-      exact PiNat.mem_cylinder_iff.mp hβ i.1 i.isLt
+      exact PiNat.mem_cylinder_iff.mp hβ i.val i.isLt
     have hlt := (P n).diam_lt (restr α n) (φ β) (hrestr ▸ hφ_mem β n) (φ α) (hφ_mem α n)
     linarith
   have hφ_inj : Injective φ := by

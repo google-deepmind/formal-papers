@@ -31,6 +31,12 @@ $\mathrm{div}(\nabla \times \Phi) = 0$).
   `MeasureTheory.multiIndexPartialDeriv_add`,
   `MeasureTheory.classicalCurlVec3C_classicalGradScalar3C`,
   `MeasureTheory.classicalDivVec3C_classicalCurlVec3C`.
+
+## References
+
+* Michael I. Tribelsky, Boris Y. Rubinstein, *Nature of the Poynting Vector Field Singularities
+  in Resonant Light Scattering by Nanoparticles*, arXiv:2205.03482 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +249,7 @@ private lemma fderiv_apply_comm_at {F : Type*} [NormedAddCommGroup F] [NormedSpa
         (EuclideanSpace.single j 1) := by
   have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
     (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const, Pi.zero_apply,
+  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const,
     ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply]
   exact (hf.isSymmSndFDerivAt (by norm_num)).eq _ _
 

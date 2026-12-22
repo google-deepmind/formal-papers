@@ -79,6 +79,11 @@ infrastructure for missing-digit fractals and missing-digit probability measures
   `DiophantineApproximation.IsInhomConvergentGallagher`,
   `DiophantineApproximation.IsInhomDivergentGallagher`,
   `DiophantineApproximation.IsSplitMeasure`.
+
+## References
+
+* Sam Chow, Han Yu, *Simultaneous and multiplicative Diophantine approximation on missing-digit
+  fractals*, arXiv:2412.12070 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -490,7 +495,7 @@ theorem support_missingDigitMeasure {k b : ℕ} (P : Measure (Fin k → Fin b))
     rw [MeasureTheory.infinitePi_wordCylinder (fun _ : ℕ ↦ P) (List.ofFn fun i : Fin n ↦ ω i)]
     rw [pos_iff_ne_zero, Finset.prod_ne_zero_iff]
     intro i _
-    have hmem : ω i.1 ∈ S := hω i.1
+    have hmem : ω i.val ∈ S := hω i.val
     simpa [List.getElem_ofFn, S] using hmem
 
 /-- Topological support of the Cantor–Lebesgue measure: for every nonempty digit set $\mathcal{D}$,

@@ -37,6 +37,8 @@ on Euclidean unit balls.
   153–155.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Classics in Mathematics, Springer, Berlin, 2001 (§14.6).
+* Isabeau Birindelli, Giulio Galise, Yannick Sire, *Nonlocal degenerate Isaacs operators: Hölder
+  regularity*, arXiv:2310.11111 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -812,7 +814,7 @@ theorem exists_tubular_c2_inwardSignedDist_of_isC2Domain
         ‖iteratedFDeriv ℝ 2 (Metric.inwardSignedDist Ω) x‖ ≤ M := by
   obtain ⟨μ₁, hμ₁_pos, hglob⟩ := exists_global_normal_injective_radius hΩ
   let C : ∀ x₀ : frontier Ω, LocalTubularChart (hn := hn) Ω x₀ :=
-    fun x₀ ↦ Classical.choice (exists_local_tubular_chart hΩ x₀.2)
+    fun x₀ ↦ Classical.choice (exists_local_tubular_chart hΩ x₀.property)
   let W : frontier Ω → Set (EuclideanSpace ℝ (Fin n)) :=
     fun i ↦ (C i).U ∩ (C i).Φ ⁻¹' ball ((C i).Φ i) (C i).r
   have hW_cov : frontier Ω ⊆ ⋃ i : frontier Ω, W i := fun x hx ↦

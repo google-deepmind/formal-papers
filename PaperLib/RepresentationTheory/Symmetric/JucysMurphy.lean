@@ -79,7 +79,7 @@ theorem transpositionSum_one : Equiv.Perm.transpositionSum R 1 = 0 := by
 theorem jucysMurphy_coeff {n : ℕ} (k : Fin n) (σ : Equiv.Perm (Fin n)) :
     (Equiv.Perm.jucysMurphy R k).coeff σ = if ∃ i < k, σ = Equiv.swap i k then 1 else 0 := by
   classical
-  rw [Equiv.Perm.jucysMurphy_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [Equiv.Perm.jucysMurphy_def, MonoidAlgebra.coeff_sum, sum_apply]
   split_ifs with h
   · obtain ⟨i, hik, rfl⟩ := h
     rw [Finset.sum_eq_single i]
@@ -100,7 +100,7 @@ theorem transpositionSum_coeff (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     (Equiv.Perm.transpositionSum R n).coeff σ =
       if ∃ p : Fin n × Fin n, p.1 < p.2 ∧ σ = Equiv.swap p.1 p.2 then 1 else 0 := by
   classical
-  rw [Equiv.Perm.transpositionSum_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [Equiv.Perm.transpositionSum_def, MonoidAlgebra.coeff_sum, sum_apply]
   split_ifs with h
   · obtain ⟨p, hp, rfl⟩ := h
     rw [Finset.sum_eq_single p]
@@ -109,7 +109,7 @@ theorem transpositionSum_coeff (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       rw [Equiv.Perm.mem_transpositionPairs_iff] at hq
       have hne : Equiv.swap p.1 p.2 ≠ Equiv.swap q.1 q.2 := fun heq ↦ hqp <| by
         have hsupp : ({p.1, p.2} : Finset (Fin n)) = {q.1, q.2} := by
-          rw [← Equiv.Perm.support_swap hp.ne, heq, Equiv.Perm.support_swap hq.ne]
+          rw [← Equiv.Perm.supportFinset_swap hp.ne, heq, Equiv.Perm.supportFinset_swap hq.ne]
         have h1 : p.1 ∈ ({q.1, q.2} : Finset (Fin n)) := hsupp ▸ Finset.mem_insert_self _ _
         have h2 : p.2 ∈ ({q.1, q.2} : Finset (Fin n)) :=
           hsupp ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
@@ -146,7 +146,7 @@ theorem commute_of_jucysMurphy_of_lt_imp {n : ℕ} {k : Fin n} {σ : Equiv.Perm 
     Commute (MonoidAlgebra.of R (Equiv.Perm (Fin n)) σ) (Equiv.Perm.jucysMurphy R k) := by
   rw [Commute, SemiconjBy, Equiv.Perm.jucysMurphy_def, Finset.mul_sum, Finset.sum_mul]
   have hinv : ∀ j < k, σ⁻¹ j < k := by
-    let f : {i : Fin n // i < k} → {i : Fin n // i < k} := fun x ↦ ⟨σ x.1, hstab x.1 x.2⟩
+    let f : {i : Fin n // i < k} → {i : Fin n // i < k} := fun x ↦ ⟨σ x.val, hstab x.val x.property⟩
     have hfsurj : Function.Surjective f := Finite.injective_iff_surjective.mp
       fun x y h ↦ Subtype.ext (σ.injective (congrArg Subtype.val h))
     intro j hj

@@ -970,7 +970,7 @@ private theorem drifted_semigroup_indicator_reg {t : ℝ} (ht : 0 < t) (a R : �
   rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (sq_nonneg _))]
   have hsq_le : (Ptg x) ^ 2 ≤ B * Real.exp (-(x - a * t - R) ^ 2 / (4 * t)) := by
     refine (pow_le_pow_left₀ (hPtg_ub x).1 (hPtg_ub x).2 2).trans_eq ?_
-    rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   refine (mul_le_mul_of_nonneg_left hsq_le (Real.exp_pos _).le).trans_eq ?_
   rw [mul_left_comm, ← Real.exp_add, mul_assoc, ← Real.exp_add]
   congr 2; field_simp [ht.ne']; ring
@@ -1052,7 +1052,7 @@ private theorem exists_drift_counterexample_indicator {a t : ℝ} (ha : a ≠ 0)
   have hstrict : M * (Real.exp |a| * Real.exp (-a * R)) ^ 2 <
       c ^ 2 * Real.exp (-|a| - a ^ 2 * t) * Real.exp (-a * R) := by
     refine (mul_lt_mul_of_pos_right hexp_aR (by positivity)).trans_eq ?_
-    simp only [K, mul_pow, ← Real.exp_nat_mul]
+    simp only [K, mul_pow, ← Real.exp_natCast_mul]
     rw [mul_assoc (c ^ 2), mul_assoc (c ^ 2), ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
       mul_assoc (c ^ 2), ← Real.exp_add]
     congr 2; push_cast; ring

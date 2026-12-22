@@ -81,6 +81,9 @@ and sharpness witnesses. Every declaration in this module is proved under standa
   DOI `10.1007/978-1-4757-2103-4`, ISBN `0-387-97329-X`.
 - T. M. Apostol, *Introduction to Analytic Number Theory*, Undergraduate Texts in Mathematics,
   Springer-Verlag, 1976, DOI `10.1007/978-1-4757-5579-4`.
+* Patrick Nyadjo Fonga, *The Multiplicative Persistence Conjecture: Resolving the \(2\)-Adic
+  Obstruction for Nonzero Even Targets*, arXiv:2608.27802 (2026) (source licensed under CC0
+  1.0).
 -/
 
 public section

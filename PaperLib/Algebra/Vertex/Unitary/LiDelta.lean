@@ -38,6 +38,11 @@ $h_{(n)} h = 0$ ($n \ge 2$):
   `TauCeti.FormalVertexAxioms.liShiftedModule_isSubmodule_iff`,
   `TauCeti.FormalVertexAxioms.liShiftedModule_isIrreducible_iff`,
   `TauCeti.FormalVertexAxioms.not_nonempty_equiv_selfModule_liShiftedModule`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

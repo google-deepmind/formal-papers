@@ -82,19 +82,19 @@ and the Bessel-potential Euclidean Sobolev spaces $H^s(\mathbb{R}^d)$. It proves
 
 ## Source correspondence
 
-- `\label{def:w2m014-gevrey-vlasov-poisson}`: `MeasureTheory.toUnitAddTorus`,
+- `MeasureTheory.toUnitAddTorus`,
   `MeasureTheory.intModeToEuclid`, `MeasureTheory.torusFDeriv`, `MeasureTheory.unitTorusGrad`,
   `MeasureTheory.unitTorusLaplacian`, `MeasureTheory.vlasovSpatialDensity`,
   `MeasureTheory.vlasovChargeFluctuation`, `MeasureTheory.torusSpatialMode`,
   `MeasureTheory.periodicPoissonSummand`, `MeasureTheory.periodicPoissonPotential`,
   `MeasureTheory.vlasovElectricPotential`, `MeasureTheory.vlasovElectricField`,
   `MeasureTheory.phaseFourierTransform`.
-- `\label{eq:w2m014-vlasov-poisson}`: `MeasureTheory.freeTransportOp`,
+- `MeasureTheory.freeTransportOp`,
   `MeasureTheory.vlasovPoissonOp`, `MeasureTheory.IsFreeTransportSolution`,
   `MeasureTheory.IsVlasovPoissonSolution`.
-- `\label{eq:w2m014-gevrey-norm}`: `MeasureTheory.gevreySobolevENorm`,
+- `MeasureTheory.gevreySobolevENorm`,
   `MeasureTheory.gevreySobolevNorm`, `MeasureTheory.MemGevreySobolev`.
-- `\label{lem:w2m014-free-transport-gevrey-gliding}`: `MeasureTheory.freeStreaming`,
+- `MeasureTheory.freeStreaming`,
   `MeasureTheory.glidingProfile`, `MeasureTheory.deriv_glidingProfile_eq`,
   `MeasureTheory.isFreeTransportSolution_iff_deriv_glidingProfile_eq_zero`,
   `MeasureTheory.gevreyVelocityProfile`, `MeasureTheory.freeStreamingDensityMode`,
@@ -106,7 +106,7 @@ and the Bessel-potential Euclidean Sobolev spaces $H^s(\mathbb{R}^d)$. It proves
   `MeasureTheory.eq_fourierInv_of_continuous_memLp_two`,
   `MeasureTheory.memSobolev_of_memEuclidSobolev`,
   `MeasureTheory.norm_le_sobolevEmbeddingConst_mul_euclidSobolevNorm`.
-- `\label{eq:w2m014-linear-landau-bound}`: `MeasureTheory.norm_freeStreamingDensityMode_le`.
+- `MeasureTheory.norm_freeStreamingDensityMode_le`.
 -/
 
 @[expose] public section
@@ -187,7 +187,7 @@ lemma mFourier_neg_toUnitAddTorus (k : Fin d → ℤ) (w : EuclideanSpace ℝ (F
     UnitAddTorus.mFourier (-k) (toUnitAddTorus w) =
       Complex.exp (-2 * Real.pi * Complex.I * ((inner ℝ (intModeToEuclid k) w : ℝ) : ℂ)) := by
   simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.neg_apply, toUnitAddTorus,
-    fourier_coe_apply, Int.cast_neg, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
+    AddCircle.fourier_coe_apply, Int.cast_neg, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
     intModeToEuclid, star_trivial, ← Complex.exp_sum]
   congr 1
   push_cast [Finset.mul_sum]
@@ -992,7 +992,8 @@ theorem memSobolev_of_memEuclidSobolev {s : ℝ}
   rw [euclidSobolevENorm_of_memLp s hL2] at hfin
   set f2 : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) := hL2.toLp F
   have hu : MemLp (fun ξ : EuclideanSpace ℝ (Fin d) ↦
-      ((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) • ((𝓕 f2 : Lp ℂ 2 volume) : _ → ℂ) ξ) 2 volume := hfin
+      ((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) • ((𝓕 f2 : Lp ℂ 2 volume) : _ → ℂ) ξ) 2 volume :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr hfin
   rw [TemperedDistribution.memSobolev_iff_exists_smulLeftCLM_fourier]
   refine ⟨hu.toLp _, ?_⟩
   rw [Lp.fourier_toTemperedDistribution_eq]
@@ -1018,7 +1019,8 @@ theorem norm_le_sobolevEmbeddingConst_mul_euclidSobolevNorm {s : ℝ}
   set f2 : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) := hL2.toLp F
   set u : EuclideanSpace ℝ (Fin d) → ℂ := fun ξ ↦
     ((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) • ((𝓕 f2 : Lp ℂ 2 volume) : _ → ℂ) ξ
-  have hu : MemLp u 2 volume := by rwa [hfin_eq] at hfin
+  have hu : MemLp u 2 volume :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (hfin_eq ▸ hfin)
   have hb : MemLp (fun ξ : EuclideanSpace ℝ (Fin d) ↦ (1 + ‖ξ‖ ^ 2) ^ (-s / 2)) 2 volume := by
     refine (memLp_two_iff_integrable_sq
       (continuous_besselWeight (-s / 2)).aestronglyMeasurable).mpr
@@ -1161,7 +1163,7 @@ free-transport equation on $\mathbb{T}^2 \times \mathbb{R}^2$. -/
 theorem exists_isFreeTransportSolution :
     ∃ f : {f : ℝ → UnitAddTorus (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ //
         f 0 0 0 ≠ f 0 0 (EuclideanSpace.single 0 1)},
-      IsFreeTransportSolution f.1 :=
+      IsFreeTransportSolution f.val :=
   ⟨⟨fun _ _ v ↦ Real.exp (-Real.pi * ‖v‖ ^ 2), realGaussian_zero_ne_single⟩,
     ⟨fun _ _ ↦ differentiable_const _, fun _ _ _ ↦ by simp [freeTransportOp, torusFDeriv]⟩⟩
 
@@ -1179,7 +1181,7 @@ periodic repulsive Vlasov–Poisson system on $\mathbb{T}^2 \times \mathbb{R}^2$
 theorem exists_isVlasovPoissonSolution :
     ∃ f : {f : ℝ → UnitAddTorus (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ //
         f 0 0 0 ≠ f 0 0 (EuclideanSpace.single 0 1)},
-      IsVlasovPoissonSolution f.1 :=
+      IsVlasovPoissonSolution f.val :=
   ⟨⟨fun _ _ v ↦ Real.exp (-Real.pi * ‖v‖ ^ 2), realGaussian_zero_ne_single⟩,
     isVlasovPoissonSolution_realGaussian 2⟩
 
@@ -1266,7 +1268,7 @@ theorem memEuclidSobolev_fourierInvBallIndicator (d : ℕ) (s : ℝ) :
 /-- Existence of a non-zero element of $H^s(\mathbb{R}^2)$ for every $s \in \mathbb{R}$. -/
 theorem exists_memEuclidSobolev (s : ℝ) :
     ∃ F : {F : EuclideanSpace ℝ (Fin 2) → ℂ // ¬ (F =ᵐ[volume] 0)},
-      MemEuclidSobolev s F.1 :=
+      MemEuclidSobolev s F.val :=
   ⟨⟨fourierInvBallIndicator 2, not_ae_eq_zero_fourierInvBallIndicator 2⟩,
     memEuclidSobolev_fourierInvBallIndicator 2 s⟩
 
@@ -1276,7 +1278,7 @@ theorem exists_not_memEuclidSobolev (s : ℝ) :
     ∃ F : EuclideanSpace ℝ (Fin 2) → ℂ, ¬ MemEuclidSobolev s F := by
   refine ⟨fun _ ↦ 1, fun h ↦ ?_⟩
   have hmem := h.memLp_two
-  rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top] at hmem
+  rw [memLp_const_iff ENNReal.ofNat_ne_top] at hmem
   rcases hmem with hzero | hfin
   · exact one_ne_zero hzero
   · exact absurd hfin.ne (by simp)
@@ -1314,7 +1316,7 @@ theorem memGevreySobolev_phaseSpaceGaussian (d : ℕ) :
           Complex.exp (-2 * ↑π * I * ((inner ℝ η v : ℝ) : ℂ))) =
         𝓕 (fun v : EuclideanSpace ℝ (Fin d) ↦
           Complex.exp (-(Real.pi : ℂ) * (‖v‖ : ℂ) ^ 2)) η := fun x ↦ by
-      rw [neg_zero, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply, Real.fourier_eq]
+      rw [neg_zero, UnitAddTorus.mFourier_zero, one_apply, Real.fourier_eq]
       refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
       dsimp only [phaseSpaceGaussian]
       rw [Circle.smul_def, smul_eq_mul, Real.fourierChar_apply, real_inner_comm]
@@ -1348,7 +1350,7 @@ theorem memGevreySobolev_phaseSpaceGaussian (d : ℕ) :
   rw [hphase0 η, intModeToEuclid_zero, norm_zero, zero_add, sq (0 : ℝ), mul_zero, add_zero,
     Real.rpow_one, Real.rpow_one, show ‖Complex.exp (-(Real.pi : ℂ) * (‖η‖ : ℂ) ^ 2)‖ =
       Real.exp (-Real.pi * ‖η‖ ^ 2) by rw [Complex.norm_exp]; simp [sq],
-    ← Real.exp_nat_mul, Nat.cast_ofNat, ← Real.exp_add]
+    ← Real.exp_natCast_mul, Nat.cast_ofNat, ← Real.exp_add]
   refine (mul_le_mul_of_nonneg_left
     (show 1 + ‖η‖ ^ 2 ≤ Real.exp (‖η‖ ^ 2) by linarith [Real.add_one_le_exp (‖η‖ ^ 2)])
     (Real.exp_pos _).le).trans ?_
@@ -1359,7 +1361,7 @@ theorem memGevreySobolev_phaseSpaceGaussian (d : ℕ) :
 $\mathcal{F}^{1, 1; 1}(\mathbb{T}^2 \times \mathbb{R}^2)$. -/
 theorem exists_memGevreySobolev :
     ∃ g : {g : UnitAddTorus (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℂ // g 0 0 ≠ 0},
-      MemGevreySobolev 1 1 1 g.1 :=
+      MemGevreySobolev 1 1 1 g.val :=
   ⟨⟨phaseSpaceGaussian 2, Complex.exp_ne_zero _⟩, memGevreySobolev_phaseSpaceGaussian 2⟩
 
 /-- Existence of a function failing `MemGevreySobolev 1 1 1` on

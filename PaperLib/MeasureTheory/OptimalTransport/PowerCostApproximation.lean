@@ -46,6 +46,8 @@ $1 < r$) on $\mathbb{R}^p$:
 * S. Ohta, *Finsler interpolation inequalities*, Calc. Var. Partial Differential Equations **36**
   (2009), no. 2, 211–249, Theorem 1.1.
 * C. Villani, *Optimal Transport: Old and New*, Springer (2008), Theorems 10.28 and 17.15.
+* Edgar Dobriban, *Solving a Research Problem in Mathematical Statistics with AI Assistance*,
+  arXiv:2511.18828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

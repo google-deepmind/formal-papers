@@ -40,6 +40,11 @@ $$
 * `MeasureTheory.ennreal_ofReal_fourierDim_le_dimH`: the comparison inequality
   `ENNReal.ofReal (fourierDim E) ≤ dimH E` via Gaussian heat-kernel Fourier inversion and Riesz
   `s`-energy bounds.
+
+## References
+
+* Angel D. Cruz, *Fourier Dimension and Translation Invariant Linear Equations*,
+  arXiv:2411.06302 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,11 @@ and fields, complementing the formal power-series theory in `PaperLib.NumberTheo
 - `QAnalogue.pentagonalR_eq_sum_qBinom_sub`, `QAnalogue.one_sub_pow_mul_sum_div_eq_pentagonalR`,
   `QAnalogue.one_sub_X_pow_mul_sum_div_eq_pentagonalR`: Liu's finite pentagonal identity in
   cleared-denominator, field, and rational-function forms.
+
+## References
+
+* Yifan Chen, Chang Xu, Xiaoxia Wang, *Some new results about $q$-trinomial coefficients*,
+  arXiv:2202.09781 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,16 +268,15 @@ theorem qTrinom_one_left_eq_coeff_laurent (n : ℕ) (j : ℤ) :
   have hcoeff : ∀ m : ℕ,
       (LaurentPolynomial.C ((Nat.choose n k : ℤ) * (Nat.choose (n - k) m : ℤ)) *
           LaurentPolynomial.T ((m : ℤ) - (k : ℤ))).coeff j =
-        if (m : ℤ) - (k : ℤ) = j then
+        if j = (m : ℤ) - (k : ℤ) then
           (Nat.choose n k : ℤ) * (Nat.choose (n - k) m : ℤ)
         else 0 := by
     intro m
-    rw [← LaurentPolynomial.single_eq_C_mul_T]
-    exact Finsupp.single_apply
+    rw [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   simp_rw [hcoeff]
   split_ifs with h0
   · set m₀ := ((k : ℤ) + j).toNat
-    have hm₀_iff : ∀ m : ℕ, ((m : ℤ) - (k : ℤ) = j) ↔ m = m₀ := fun m ↦ by omega
+    have hm₀_iff : ∀ m : ℕ, (j = (m : ℤ) - (k : ℤ)) ↔ m = m₀ := fun m ↦ by omega
     simp_rw [hm₀_iff]
     rw [Finset.sum_ite_eq']
     split_ifs with hmem

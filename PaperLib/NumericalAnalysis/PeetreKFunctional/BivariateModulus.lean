@@ -43,6 +43,12 @@ Bivariate first- and second-order moduli of continuity for continuous real-value
   `ContinuousMap.bivariateSecondModulus_sub_affine`,
   `ContinuousMap.bivariateSecondModulus_nat_mul_le`,
   `ContinuousMap.bivariateSecondModulus_mul_le`.
+
+## References
+
+* Jaspreet Kaur, Meenu Goyal, Khursheed J. Ansari, *Fractional $\alpha$-Bernstein-Kantorovich
+  operators of order $\beta$: A new construction and approximation results*, arXiv:2409.17594
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +74,7 @@ private lemma exists_intermediate_unitInterval {x y : unitInterval} {d₁ d₂ :
       rw [one_sub_div hpos.ne', add_sub_cancel_left]
     have ht1 : 0 ≤ 1 - t := h1t ▸ div_nonneg hd₂ hpos.le
     have hz_mem : (1 - t) * (x : ℝ) + t * (y : ℝ) ∈ unitInterval :=
-      convex_Icc (0 : ℝ) 1 x.2 y.2 ht1 ht0 (by ring)
+      convex_Icc (0 : ℝ) 1 x.property y.property ht1 ht0 (by ring)
     refine ⟨⟨(1 - t) * (x : ℝ) + t * (y : ℝ), hz_mem⟩, ?_, ?_⟩
     · have heq : (x : ℝ) - ((1 - t) * (x : ℝ) + t * (y : ℝ)) = t * ((x : ℝ) - (y : ℝ)) := by ring
       rw [heq, abs_mul, abs_of_nonneg ht0]
@@ -636,7 +642,7 @@ theorem bivariateSecondModulus_sub_affine (f : C(unitInterval × unitInterval, �
       f (⟨x + 2 * u, h2.1⟩, ⟨y + 2 * v, h2.2⟩) -
         2 * f (⟨x + u, h1.1⟩, ⟨y + v, h1.2⟩) + f (⟨x, h0.1⟩, ⟨y, h0.2⟩) := by
     intro x y u v h0 h1 h2
-    simp only [L, ContinuousMap.sub_apply, ContinuousMap.coe_mk]
+    simp only [L, sub_apply, ContinuousMap.coe_mk]
     ring
   simp only [bivariateSecondModulus_def]
   congr 2; ext r
@@ -647,26 +653,26 @@ theorem bivariateSecondModulus_sub_affine (f : C(unitInterval × unitInterval, �
 /-- First-coordinate reflection `(x, y) ↦ f (1 - x, y)` on `C(unitInterval × unitInterval, ℝ)`. -/
 noncomputable def reflectFst (f : C(unitInterval × unitInterval, ℝ)) :
     C(unitInterval × unitInterval, ℝ) :=
-  ⟨fun p ↦ f (⟨1 - (p.1 : ℝ), ⟨sub_nonneg.mpr p.1.2.2, by linarith [p.1.2.1]⟩⟩, p.2),
+  ⟨fun p ↦ f (⟨1 - (p.1 : ℝ), ⟨sub_nonneg.mpr p.1.property.2, by linarith [p.1.property.1]⟩⟩, p.2),
     f.continuous.comp (by fun_prop)⟩
 
 /-- Pointwise evaluation of `ContinuousMap.reflectFst`. -/
 @[simp, grind =]
 lemma reflectFst_apply (f : C(unitInterval × unitInterval, ℝ)) (p : unitInterval × unitInterval) :
     f.reflectFst p =
-      f (⟨1 - (p.1 : ℝ), ⟨sub_nonneg.mpr p.1.2.2, by linarith [p.1.2.1]⟩⟩, p.2) := rfl
+      f (⟨1 - (p.1 : ℝ), ⟨sub_nonneg.mpr p.1.property.2, by linarith [p.1.property.1]⟩⟩, p.2) := rfl
 
 /-- Second-coordinate reflection `(x, y) ↦ f (x, 1 - y)` on `C(unitInterval × unitInterval, ℝ)`. -/
 noncomputable def reflectSnd (f : C(unitInterval × unitInterval, ℝ)) :
     C(unitInterval × unitInterval, ℝ) :=
-  ⟨fun p ↦ f (p.1, ⟨1 - (p.2 : ℝ), ⟨sub_nonneg.mpr p.2.2.2, by linarith [p.2.2.1]⟩⟩),
+  ⟨fun p ↦ f (p.1, ⟨1 - (p.2 : ℝ), ⟨sub_nonneg.mpr p.2.property.2, by linarith [p.2.property.1]⟩⟩),
     f.continuous.comp (by fun_prop)⟩
 
 /-- Pointwise evaluation of `ContinuousMap.reflectSnd`. -/
 @[simp, grind =]
 lemma reflectSnd_apply (f : C(unitInterval × unitInterval, ℝ)) (p : unitInterval × unitInterval) :
     f.reflectSnd p =
-      f (p.1, ⟨1 - (p.2 : ℝ), ⟨sub_nonneg.mpr p.2.2.2, by linarith [p.2.2.1]⟩⟩) := rfl
+      f (p.1, ⟨1 - (p.2 : ℝ), ⟨sub_nonneg.mpr p.2.property.2, by linarith [p.2.property.1]⟩⟩) := rfl
 
 /-- Coordinate transpose `(x, y) ↦ f (y, x)` on `C(unitInterval × unitInterval, ℝ)`. -/
 noncomputable def swapCoords (f : C(unitInterval × unitInterval, ℝ)) :

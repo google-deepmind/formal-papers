@@ -115,7 +115,7 @@ private theorem exists_one_tmul_eq_of_fixed {F K A : Type*} [Field F] [Field K] 
       dsimp only [bK]
       simp only [Module.Basis.baseChange_repr_tmul, Algebra.smul_def, map_mul, AlgEquiv.commutes]
     | add u₁ u₂ ih₁ ih₂ =>
-      rw [map_add, map_add, Finsupp.add_apply, map_add, Finsupp.add_apply, map_add, ih₁, ih₂]
+      rw [map_add, map_add, add_apply, map_add, add_apply, map_add, ih₁, ih₂]
   have hmem : ∀ i, ∃ r : F, algebraMap F K r = bK.repr t i := fun i ↦
     (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := F) (bK.repr t i)).2 fun σ ↦ by
       rw [← hrepr σ t i, ht σ]
@@ -128,9 +128,9 @@ private theorem exists_one_tmul_eq_of_fixed {F K A : Type*} [Field F] [Field K] 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     dsimp only [bK]
     rw [Module.Basis.baseChange_apply, algebraMap_smul]
-  rw [h1z, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
-  simp only [Finsupp.applyAddHom_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
-    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
+  rw [h1z, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
+  simp only [FunLike.evalAddMonoidHom_apply, map_smul, Module.Basis.repr_self, smul_apply,
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
   split_ifs with hi
   · exact hr i
   · exact (Finsupp.notMem_support_iff.mp hi).symm
@@ -217,14 +217,13 @@ public theorem nonempty_algEquiv_polynomial_of_algebraicClosure
   have hdeg : ∀ σ : K ≃ₐ[F] K, (ψ σ Polynomial.X).natDegree = 1 := by
     intro σ
     let g : Polynomial K ≃ₐ[K] Polynomial K :=
-      { ((Polynomial.mapAlgEquiv σ).symm.trans (ψ σ)).toRingEquiv with
-        commutes' := fun c ↦ by
-          change ψ σ ((Polynomial.mapAlgEquiv σ).symm (Polynomial.C c)) = Polynomial.C c
-          have hmap : (Polynomial.mapAlgEquiv σ).symm (Polynomial.C c) =
-              Polynomial.C (σ.symm c) := by
-            apply (Polynomial.mapAlgEquiv σ).injective
-            simp
-          rw [hmap, hψ_C, σ.apply_symm_apply] }
+      AlgEquiv.ofCommutes ((Polynomial.mapAlgEquiv σ).symm.trans (ψ σ)).toRingEquiv fun c ↦ by
+        change ψ σ ((Polynomial.mapAlgEquiv σ).symm (Polynomial.C c)) = Polynomial.C c
+        have hmap : (Polynomial.mapAlgEquiv σ).symm (Polynomial.C c) =
+            Polynomial.C (σ.symm c) := by
+          apply (Polynomial.mapAlgEquiv σ).injective
+          simp
+        rw [hmap, hψ_C, σ.apply_symm_apply]
     have hgX : g Polynomial.X = ψ σ Polynomial.X := by
       change ψ σ ((Polynomial.mapAlgEquiv σ).symm Polynomial.X) = ψ σ Polynomial.X
       have hmapX : (Polynomial.mapAlgEquiv σ).symm Polynomial.X = Polynomial.X := by

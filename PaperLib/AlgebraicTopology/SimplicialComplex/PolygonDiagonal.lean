@@ -3,7 +3,7 @@ module
 public import PaperLib.AlgebraicTopology.SimplicialComplex.CliqueComplex
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Join
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Combinatorial
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Sum
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
@@ -18,11 +18,8 @@ culminating in Lee's theorem (1989): the simplicial complex of non-crossing diag
 
 ## Main declarations
 
-- `PreAbstractSimplicialComplex.mem_stellarSubdivision_simplexBoundary_insert_iff`,
-  `PreAbstractSimplicialComplex.stellarSubdivision_simplexBoundary_insert_inr_eq_join`,
-  `PreAbstractSimplicialComplex.isCombinatorialSphere_join_simplexBoundary_two`:
-  starring a facet of a simplex boundary equals suspension; `IsCombinatorialSphere` is preserved
-  under joining with a `0`-sphere.
+- `PreAbstractSimplicialComplex.mem_stellarSubdivision_simplexBoundary_insert_iff`:
+  exact face characterization of starring a facet of a simplex boundary at a fresh vertex.
 - `PolygonDiagonal`, `PolygonDiagonal.ofPair`, `PolygonDiagonal.Crosses`,
   `PolygonDiagonal.card_polygonDiagonal`, `PolygonDiagonal.rotate`, `PolygonDiagonal.rotateEquiv`,
   `PolygonDiagonal.reflect`, `PolygonDiagonal.reflectEquiv`, `rotateGraphAut`, `reflectGraphAut`:
@@ -89,67 +86,6 @@ theorem mem_stellarSubdivision_simplexBoundary_insert_iff {ι : Type*} [Decidabl
         (fun h ↦ (hvτ (h ▸ hx)).elim) Finset.mem_insert_of_mem)
     exact ⟨⟨hne, Finset.ssubset_iff_subset_ne.mpr
       ⟨hsub', fun heq ↦ hWnot (heq ▸ Finset.subset_insert u W)⟩⟩, hWnot⟩
-
-private lemma empty_or_ssubset_iff {γ : Type*} {s t : Finset γ} (ht : t.Nonempty) :
-    (s = ∅ ∨ s.Nonempty ∧ s ⊂ t) ↔ s ⊂ t :=
-  ⟨(·.elim (· ▸ Finset.empty_ssubset.mpr ht) (·.2)),
-   fun h ↦ (em (s = ∅)).imp_right (⟨Finset.nonempty_iff_ne_empty.mpr ·, h⟩)⟩
-
-/-- Starring the right-tagged facet `W.map Embedding.inr` inside
-`simplexBoundary (insert (Sum.inl u) (W.map Embedding.inr))` at `Sum.inl v` produces the exact
-simplicial join `join (simplexBoundary {u, v}) (simplexBoundary W)`. -/
-theorem stellarSubdivision_simplexBoundary_insert_inr_eq_join
-    {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {u v : α} {W : Finset β} (huv : u ≠ v) (hW : W.Nonempty) :
-    stellarSubdivision
-        (simplexBoundary (insert (Sum.inl u) (W.map Function.Embedding.inr)))
-        (W.map Function.Embedding.inr) (Sum.inl v) =
-      join (simplexBoundary ({u, v} : Finset α)) (simplexBoundary W) := by
-  refine SetLike.ext fun τ ↦ ?_
-  rw [mem_stellarSubdivision_simplexBoundary_insert_iff (by simp) (by simp)
-    (Sum.inl_injective.ne huv) hW.map, mem_join_iff]
-  simp only [mem_simplexBoundary, empty_or_ssubset_iff (Finset.insert_nonempty u {v}),
-    empty_or_ssubset_iff hW]
-  have hsub_iff : τ ⊆ insert (Sum.inl u) (insert (Sum.inl v) (W.map Function.Embedding.inr)) ↔
-      τ.toLeft ⊆ ({u, v} : Finset α) ∧ τ.toRight ⊆ W := by
-    refine ⟨fun h ↦ ⟨fun a ha ↦ by simpa using h (Finset.mem_toLeft.mp ha),
-        fun b hb ↦ by simpa using h (Finset.mem_toRight.mp hb)⟩, fun ⟨h1, h2⟩ x hx ↦ ?_⟩
-    cases x with
-    | inl a =>
-      have : a = u ∨ a = v := by simpa using h1 (Finset.mem_toLeft.mpr hx)
-      rcases this with rfl | rfl <;> simp
-    | inr b =>
-      exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-        (by simpa using h2 (Finset.mem_toRight.mpr hx)))
-  have hpair_iff : ({Sum.inl u, Sum.inl v} : Finset (α ⊕ β)) ⊆ τ ↔
-      ({u, v} : Finset α) ⊆ τ.toLeft := by simp [Finset.insert_subset_iff, Finset.mem_toLeft]
-  refine and_congr_right fun _ ↦ ?_
-  rw [hsub_iff, hpair_iff, Finset.map_inr_subset_iff_subset_toRight, lt_iff_le_not_ge,
-    lt_iff_le_not_ge]
-  tauto
-
-/-- Suspension of a combinatorial `d`-sphere: joining the `0`-sphere `simplexBoundary V` (with
-`V.card = 2`) with any combinatorial `d`-sphere `K` produces a combinatorial `(d + 1)`-sphere. -/
-theorem isCombinatorialSphere_join_simplexBoundary_two
-    {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {K : PreAbstractSimplicialComplex β} {V : Finset α} {d : ℕ}
-    (hV : V.card = 2) (hK : IsCombinatorialSphere K d) :
-    IsCombinatorialSphere (join (simplexBoundary V) K) (d + 1) := by
-  obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp hV
-  obtain ⟨W, hWcard, hKW⟩ := isCombinatorialSphere_iff.mp hK
-  have hWne : W.Nonempty := Finset.card_pos.mp (by omega)
-  let W' : Finset (α ⊕ β) := W.map Function.Embedding.inr
-  let U : Finset (α ⊕ β) := insert (Sum.inl u) W'
-  have hstep : StellarEquivalent (simplexBoundary U)
-      (join (simplexBoundary ({u, v} : Finset α)) (simplexBoundary W)) := by
-    rw [← stellarSubdivision_simplexBoundary_insert_inr_eq_join huv hWne]
-    exact stellarEquivalent_stellarSubdivision
-      (mem_simplexBoundary.mpr ⟨hWne.map, Finset.ssubset_insert (by simp)⟩)
-      (by rw [singleton_mem_simplexBoundary]; simp [U, W', huv.symm])
-  exact isCombinatorialSphere_iff.mpr ⟨U,
-    by rw [Finset.card_insert_of_notMem (by simp [W']), Finset.card_map, hWcard],
-    (hKW.join_right (simplexBoundary ({u, v} : Finset α))).trans
-      hstep.symm.stellarEquivalentUpToRelabeling⟩
 
 end SuspensionSphere
 end PreAbstractSimplicialComplex
@@ -235,12 +171,12 @@ def toPairSubtypeEquiv (n : ℕ) :
     PolygonDiagonal n ≃
       {p : Fin n × Fin n // p.1.val + 1 < p.2.val ∧ ¬ (p.1.val = 0 ∧ p.2.val + 1 = n)} where
   toFun d := ⟨(d.lo, d.hi), ⟨d.lo_add_one_lt_hi, d.not_wrap⟩⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2.1, p.2.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property.1, p.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp] lemma toPairSubtypeEquiv_apply {n : ℕ} (d : PolygonDiagonal n) :
-    (toPairSubtypeEquiv n d).1 = (d.lo, d.hi) := rfl
+    (toPairSubtypeEquiv n d).val = (d.lo, d.hi) := rfl
 
 /-- `PolygonDiagonal n` is finite for every `n`. -/
 instance instFintype (n : ℕ) : Fintype (PolygonDiagonal n) :=
@@ -1264,8 +1200,8 @@ private theorem map_join_leeJoinFun_eq {n : ℕ} (hn : 4 ≤ n) :
       mem_polygonDiagonalComplex_iff]
     exact ⟨Finset.image_nonempty.mp (himg.symm ▸ hτne),
       (em (σ.toLeft = ∅)).imp_right (fun he ↦
-        ⟨Finset.nonempty_iff_ne_empty.mpr he, hL.resolve_left he⟩),
-      (em (σ.toRight = ∅)).imp_right (⟨Finset.nonempty_iff_ne_empty.mpr ·, hR⟩)⟩
+        ⟨Finset.ne_empty_iff_nonempty.mp he, hL.resolve_left he⟩),
+      (em (σ.toRight = ∅)).imp_right (⟨Finset.ne_empty_iff_nonempty.mp ·, hR⟩)⟩
 
 /-- **Lee's Theorem (1989)**: for every `4 ≤ n`, the simplicial complex `polygonDiagonalComplex n`
 of non-crossing diagonal sets of a convex `n`-gon is a combinatorial `(n - 4)`-sphere. -/
@@ -1274,8 +1210,9 @@ theorem isCombinatorialSphere_polygonDiagonalComplex {n : ℕ} (hn : 4 ≤ n) :
   induction n, hn using Nat.le_induction with
   | base => exact isCombinatorialSphere_polygonDiagonalComplex_four
   | succ m hm ih =>
-    have hsusp := PreAbstractSimplicialComplex.isCombinatorialSphere_join_simplexBoundary_two
-      (by decide : (Finset.univ : Finset Bool).card = 2) ih
+    have hsusp := (PreAbstractSimplicialComplex.isCombinatorialSphere_simplexBoundary
+      (by decide : (Finset.univ : Finset Bool).card = 2)).join ih
+    rw [Nat.zero_add] at hsusp
     have hlee : PreAbstractSimplicialComplex.IsCombinatorialSphere
         (leeComplex m hm (m - 1)) (m - 4 + 1) := by
       rw [← map_join_leeJoinFun_eq hm]

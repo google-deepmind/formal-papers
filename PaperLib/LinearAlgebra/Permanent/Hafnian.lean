@@ -42,6 +42,11 @@ commutative semirings using standard Lean axioms (`propext`, `Classical.choice`,
   `Matrix.hafnian_submatrix_equiv`, `Matrix.hafnian_reindex`, `Matrix.hafnian_congr`,
   `Matrix.hafnian_hadamard_transpose`, `Matrix.hafnian_eq_sum_fiber`,
   `Matrix.hafnian_allOnes_eq_doubleFactorial`, `Matrix.hafnian_fin_four`.
+
+## References
+
+* Yair Lavi, *The Maximum of $\operatorname{per}(I-A)$ in Odd Order*, arXiv:2608.08933 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,8 +492,8 @@ private theorem matchingPairs_extend {a b : α} (hab : a ≠ b)
     · refine ⟨a, ?_⟩
       rw [TauCeti.PerfectMatching.extend_apply_left]
     · obtain ⟨y, rfl⟩ := mem_matchingPairs_iff.mp hq
-      refine ⟨y.1, ?_⟩
-      rw [Sym2.map_mk, TauCeti.PerfectMatching.extend_apply_of_mem hab E y.2]
+      refine ⟨y.val, ?_⟩
+      rw [Sym2.map_mk, TauCeti.PerfectMatching.extend_apply_of_mem hab E y.property]
 
 private theorem pair_not_mem_image_matchingPairs {a b : α}
     (E : TauCeti.PerfectMatching {x : α // x ≠ a ∧ x ≠ b}) :
@@ -501,37 +506,37 @@ private theorem pair_not_mem_image_matchingPairs {a b : α}
     exact Sym2.mem_mk_left a b
   rw [Sym2.mem_map] at ha
   obtain ⟨y, _, hy⟩ := ha
-  exact y.2.1 hy
+  exact y.property.1 hy
 
 /-- **Laplace-type fiber expansion of the hafnian**: fixing any index `a : α` and summing over
 all possible partners `b ≠ a` gives
 `W.hafnian = ∑ b, W a b * (W.submatrix Subtype.val Subtype.val).hafnian`. -/
 theorem hafnian_eq_sum_fiber {W : Matrix α α R} (hW : W.IsSymm) (a : α) :
     W.hafnian = ∑ b : {b : α // b ≠ a},
-      W a b.1 *
-        (W.submatrix (Subtype.val : {x : α // x ≠ a ∧ x ≠ b.1} → α) Subtype.val).hafnian := by
-  let e₁ : (Σ b : {b : α // b ≠ a}, {ν : TauCeti.PerfectMatching α // ν.val a = b.1}) ≃
+      W a b.val *
+        (W.submatrix (Subtype.val : {x : α // x ≠ a ∧ x ≠ b.val} → α) Subtype.val).hafnian := by
+  let e₁ : (Σ b : {b : α // b ≠ a}, {ν : TauCeti.PerfectMatching α // ν.val a = b.val}) ≃
       TauCeti.PerfectMatching α :=
-    { toFun := fun x ↦ x.2.1
+    { toFun := fun x ↦ x.2.val
       invFun := fun ν ↦ ⟨⟨ν.val a, ν.apply_ne a⟩, ⟨ν, rfl⟩⟩
       left_inv := fun ⟨⟨b, hb⟩, ⟨ν, hν⟩⟩ ↦ by dsimp at hν; subst b; rfl
       right_inv := fun _ ↦ rfl }
-  let e₂ : (Σ b : {b : α // b ≠ a}, TauCeti.PerfectMatching {x : α // x ≠ a ∧ x ≠ b.1}) ≃
-      (Σ b : {b : α // b ≠ a}, {ν : TauCeti.PerfectMatching α // ν.val a = b.1}) :=
-    Equiv.sigmaCongrRight fun b ↦ (TauCeti.PerfectMatching.fiberEquiv b.2.symm).symm
+  let e₂ : (Σ b : {b : α // b ≠ a}, TauCeti.PerfectMatching {x : α // x ≠ a ∧ x ≠ b.val}) ≃
+      (Σ b : {b : α // b ≠ a}, {ν : TauCeti.PerfectMatching α // ν.val a = b.val}) :=
+    Equiv.sigmaCongrRight fun b ↦ (TauCeti.PerfectMatching.fiberEquiv b.property.symm).symm
   let e := e₂.trans e₁
   rw [hafnian_def, ← Fintype.sum_equiv e _ (fun ν ↦ ∏ p ∈ matchingPairs ν, hafnianPairWeight W p)
     (fun _ ↦ rfl), Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [hafnian_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun E _ ↦ ?_
-  have he : e ⟨b, E⟩ = TauCeti.PerfectMatching.extend b.2.symm E := by
+  have he : e ⟨b, E⟩ = TauCeti.PerfectMatching.extend b.property.symm E := by
     dsimp [e, e₁, e₂]
-    exact TauCeti.PerfectMatching.fiberEquiv_symm_apply b.2.symm E
-  rw [he, matchingPairs_extend b.2.symm E,
+    exact TauCeti.PerfectMatching.fiberEquiv_symm_apply b.property.symm E
+  rw [he, matchingPairs_extend b.property.symm E,
     Finset.prod_insert (pair_not_mem_image_matchingPairs E),
     Finset.prod_image (fun p _ q _ hpq ↦ Sym2.map.injective Subtype.val_injective hpq),
-    hafnianPairWeight_symm_apply hW a b.1]
+    hafnianPairWeight_symm_apply hW a b.val]
   congr 1
   refine Finset.prod_congr rfl fun q _ ↦ ?_
   exact (hafnianPairWeight_submatrix_symm hW Subtype.val q).symm
@@ -559,27 +564,27 @@ theorem hafnian_fin_four {W : Matrix (Fin 4) (Fin 4) R} (hW : W.IsSymm) :
   rw [hafnian_eq_sum_fiber hW 0]
   let e₃ : Fin 3 ≃ {b : Fin 4 // b ≠ 0} :=
     { toFun := ![⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩]
-      invFun := fun b ↦ b.1.pred b.2
+      invFun := fun b ↦ b.val.pred b.property
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨b, hb⟩ ↦ by fin_cases b <;> first | exact (hb rfl).elim | rfl }
   rw [← Fintype.sum_equiv e₃ _ (fun b ↦
-    W 0 b.1 * (W.submatrix (Subtype.val : {x : Fin 4 // x ≠ 0 ∧ x ≠ b.1} → Fin 4)
+    W 0 b.val * (W.submatrix (Subtype.val : {x : Fin 4 // x ≠ 0 ∧ x ≠ b.val} → Fin 4)
       Subtype.val).hafnian) (fun _ ↦ rfl), Fin.sum_univ_three]
   let e₁ : Fin 2 ≃ {x : Fin 4 // x ≠ 0 ∧ x ≠ (1 : Fin 4)} :=
     { toFun := ![⟨2, by decide⟩, ⟨3, by decide⟩]
-      invFun := fun x ↦ if x.1 = 2 then 0 else 1
+      invFun := fun x ↦ if x.val = 2 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨x, hx0, hx1⟩ ↦ by
         fin_cases x <;> first | exact (hx0 rfl).elim | exact (hx1 rfl).elim | rfl }
   let e₂ : Fin 2 ≃ {x : Fin 4 // x ≠ 0 ∧ x ≠ (2 : Fin 4)} :=
     { toFun := ![⟨1, by decide⟩, ⟨3, by decide⟩]
-      invFun := fun x ↦ if x.1 = 1 then 0 else 1
+      invFun := fun x ↦ if x.val = 1 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨x, hx0, hx2⟩ ↦ by
         fin_cases x <;> first | exact (hx0 rfl).elim | exact (hx2 rfl).elim | rfl }
   let e₀₃ : Fin 2 ≃ {x : Fin 4 // x ≠ 0 ∧ x ≠ (3 : Fin 4)} :=
     { toFun := ![⟨1, by decide⟩, ⟨2, by decide⟩]
-      invFun := fun x ↦ if x.1 = 1 then 0 else 1
+      invFun := fun x ↦ if x.val = 1 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨x, hx0, hx3⟩ ↦ by
         fin_cases x <;> first | exact (hx0 rfl).elim | exact (hx3 rfl).elim | rfl }

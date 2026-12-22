@@ -48,6 +48,11 @@ coordinate-squared simplex reductions, and explicit ellipsoidal and degree-sharp
 - `MeasureTheory.toSphere_real_univ_fin_four`,
   `MeasureTheory.integral_toSphere_fin_four_ellipsoidal_inv_sq`,
   `MeasureTheory.not_integral_toSphere_euclideanDiagScale_const_fin_four`.
+
+## References
+
+* Arkadiusz Bochniak, *Towards modified bimetric theories within non-product spectral geometry*,
+  arXiv:2202.03765 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +211,7 @@ theorem integrable_toSphere_comp_linearEquiv (T : E ≃ₗ[ℝ] E) {H : E → �
   rw [hasFiniteIntegral_iff_norm] at hGT_fin
   simp_rw [Real.norm_eq_abs] at hGT_fin
   rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hmGT_abs] at hGT_fin
-  refine ⟨(hH_meas.comp (hT_cont.measurable.comp measurable_subtype_coe)).aestronglyMeasurable, ?_⟩
+  refine ⟨(hH_meas.comp (hT_cont.measurable.comp measurable_subtypeVal)).aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_norm]
   simp_rw [Real.norm_eq_abs]
   have hrayT (ω : sphere (0 : E) 1) :
@@ -289,9 +294,9 @@ theorem integral_toSphere_comp_linearEquiv_of_continuousOn (T : E ≃ₗ[ℝ] E)
   have hH'_cont_sph : ContinuousOn H' (sphere (0 : E) 1) :=
     (hH_cont.mono hsphere_sub).congr fun x hx ↦ hH'_eq (hsphere_sub hx)
   have hcongr_lhs : (fun ω : sphere (0 : E) 1 ↦ H (T ω)) = fun ω : sphere (0 : E) 1 ↦ H' (T ω) :=
-    funext fun ω ↦ (hH'_eq ((map_ne_zero_iff T T.injective).mpr (hsphere_sub ω.2))).symm
+    funext fun ω ↦ (hH'_eq ((map_ne_zero_iff T T.injective).mpr (hsphere_sub ω.property))).symm
   have hcongr_rhs : (fun η : sphere (0 : E) 1 ↦ H η) = fun η : sphere (0 : E) 1 ↦ H' η :=
-    funext fun η ↦ (hH'_eq (hsphere_sub η.2)).symm
+    funext fun η ↦ (hH'_eq (hsphere_sub η.property)).symm
   rw [hcongr_lhs, hcongr_rhs]
   exact integral_toSphere_comp_linearEquiv T hH'_meas hH'_hom hH'_cont_sph.integrable_toSphere
 
@@ -359,14 +364,14 @@ theorem det_euclideanDiagScale {n : ℕ} (a : Fin n → ℝ) :
   let e : EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] (Fin n → ℝ) := WithLp.linearEquiv 2 ℝ (Fin n → ℝ)
   have hconj : (e : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] Fin n → ℝ).comp
       ((euclideanDiagScale a).comp (e.symm : (Fin n → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n))) =
-      Matrix.toLin' (Matrix.diagonal fun i : Fin n ↦ (a i)⁻¹) := by
+      (Matrix.diagonal fun i : Fin n ↦ (a i)⁻¹).mulVecLin := by
     ext j i
     by_cases hij : i = j <;>
-      simp [e, Matrix.toLin'_apply, Matrix.mulVec_diagonal, div_eq_inv_mul, hij]
+      simp [e, Matrix.mulVec_diagonal, div_eq_inv_mul, hij]
   rw [← LinearMap.det_conj (euclideanDiagScale a) e]
   change LinearMap.det ((e : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] Fin n → ℝ).comp
     ((euclideanDiagScale a).comp (e.symm : (Fin n → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)))) = _
-  rw [hconj, LinearMap.det_toLin', Matrix.det_diagonal]
+  rw [hconj, Matrix.det_mulVecLin, Matrix.det_diagonal]
 
 private lemma nontrivial_euclideanSpace_of_pos {n : ℕ} (hn : 0 < n) :
     Nontrivial (EuclideanSpace ℝ (Fin n)) :=
@@ -1061,7 +1066,7 @@ private lemma continuous_toric_on_sphere {h : ℝ × ℝ → ℝ}
   refine hh.comp_continuous ?_ fun ξ ↦ mem_simplex_of_sphere_fin_four ξ
   have hc (i : Fin 4) : Continuous (fun ξ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       (ξ : EuclideanSpace ℝ (Fin 4)) i) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) i).comp continuous_subtype_val
+    (PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) i).comp continuous_subtypeVal
   exact (((hc 0).pow 2).add ((hc 1).pow 2)).prodMk (((hc 2).pow 2).add ((hc 3).pow 2))
 
 private lemma integral_zero_pi_div_two_two_cos_sin_comp_sin_sq (k : ℝ → ℝ) :
@@ -1133,7 +1138,7 @@ theorem integral_toSphere_fin_four_sq_zero_mul_toric {h : ℝ × ℝ → ℝ}
       Real.pi ^ 2 * ∫ u in (0 : ℝ)..1, (1 - u) * h (1 - u, u) := by
   have hc0 : Continuous (fun ξ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       (ξ : EuclideanSpace ℝ (Fin 4)) 0 ^ 2) :=
-    ((PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) 0).comp continuous_subtype_val).pow 2
+    ((PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) 0).comp continuous_subtypeVal).pow 2
   rw [integral_toSphere_hopfSphereMap_of_continuous
     (g := fun ξ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       (ξ : EuclideanSpace ℝ (Fin 4)) 0 ^ 2 *
@@ -1215,7 +1220,7 @@ theorem integral_toSphere_fin_four_sq_two_mul_toric {h : ℝ × ℝ → ℝ}
       Real.pi ^ 2 * ∫ u in (0 : ℝ)..1, u * h (1 - u, u) := by
   have hc2 : Continuous (fun ξ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       (ξ : EuclideanSpace ℝ (Fin 4)) 2 ^ 2) :=
-    ((PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) 2).comp continuous_subtype_val).pow 2
+    ((PiLp.continuous_apply 2 (fun _ : Fin 4 ↦ ℝ) 2).comp continuous_subtypeVal).pow 2
   rw [integral_toSphere_hopfSphereMap_of_continuous
     (g := fun ξ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       (ξ : EuclideanSpace ℝ (Fin 4)) 2 ^ 2 *

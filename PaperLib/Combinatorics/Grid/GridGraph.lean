@@ -38,6 +38,11 @@ counts, connectedness, bipartiteness, triangle-freeness, minimum degree, and gir
   `Combinatorics.Grid.two_le_degree_gridGraph`, `Combinatorics.Grid.egirth_gridGraph`,
   `Combinatorics.Grid.girth_gridGraph`: exact enumerative, structural, degree, and girth
   theorems under standard Lean axioms.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,22 +580,22 @@ private lemma degree_gridGraph_eq_sum {k : ℕ} (α : Fin k → ℕ)
 
 private def piSplitAtEquiv {k : ℕ} (α : Fin k → ℕ) (i : Fin k) :
     (∀ j : Fin k, Fin (α j + 1)) ≃
-      Fin (α i + 1) × (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.1 + 1)) where
-  toFun x := (x i, fun j ↦ x j.1)
+      Fin (α i + 1) × (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.val + 1)) where
+  toFun x := (x i, fun j ↦ x j.val)
   invFun p j := if h : j = i then h ▸ p.1 else p.2 ⟨j, Finset.mem_erase.mpr ⟨h, Finset.mem_univ j⟩⟩
   left_inv x := funext fun j ↦ by
     by_cases h : j = i
     · subst h; simp
     · simp [h]
   right_inv p := Prod.ext (by simp) (funext fun j ↦ by
-    have hj : j.1 ≠ i := Finset.ne_of_mem_erase j.2
+    have hj : j.val ≠ i := Finset.ne_of_mem_erase j.property
     simp [hj])
 
 private lemma sum_eval_degree_pathGraph {k : ℕ} (α : Fin k → ℕ) (i : Fin k) :
     ∑ x : (∀ j : Fin k, Fin (α j + 1)), (SimpleGraph.pathGraph (α i + 1)).degree (x i) =
       2 * (α i * ∏ j ∈ Finset.univ.erase i, (α j + 1)) := by
   have hinner (v : Fin (α i + 1)) :
-      ∑ _ : (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.1 + 1)),
+      ∑ _ : (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.val + 1)),
           (SimpleGraph.pathGraph (α i + 1)).degree v =
         (∏ j ∈ Finset.univ.erase i, (α j + 1)) * (SimpleGraph.pathGraph (α i + 1)).degree v := by
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_pi]
@@ -598,7 +603,7 @@ private lemma sum_eval_degree_pathGraph {k : ℕ} (α : Fin k → ℕ) (i : Fin 
     rw [Finset.prod_coe_sort (Finset.univ.erase i) (fun j ↦ α j + 1)]
   calc ∑ x : (∀ j : Fin k, Fin (α j + 1)), (SimpleGraph.pathGraph (α i + 1)).degree (x i)
       = ∑ p : Fin (α i + 1) ×
-            (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.1 + 1)),
+            (∀ j : {j : Fin k // j ∈ Finset.univ.erase i}, Fin (α j.val + 1)),
           (SimpleGraph.pathGraph (α i + 1)).degree p.1 :=
         Fintype.sum_equiv (piSplitAtEquiv α i) _ _ fun _ ↦ rfl
     _ = ∑ v : Fin (α i + 1),

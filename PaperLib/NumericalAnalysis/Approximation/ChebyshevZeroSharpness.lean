@@ -35,6 +35,9 @@ cannot hold uniformly over `q ≥ 2` without an additional multiplicative Jackso
 * M. J. D. Powell, *Approximation Theory and Methods*, Cambridge University Press, Cambridge,
   1981, `doi:10.1017/cbo9781139171502`.
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, Philadelphia, 2013.
+* J.D. Mireles James, Francis Motta, Vincent Naudot, *State dependent delay maps: numerical
+  algorithms and dynamics of projections*, arXiv:2211.09914 (2022) (source licensed under CC0
+  1.0).
 
 ## Tags
 
@@ -244,7 +247,7 @@ private lemma basisZeroAtZero_eq {m j : ℕ} (hm : 1 ≤ m) (hj : j < 2 * m) :
   rw [hsin_eq', h2m_r] at hpi2
   apply mul_left_cancel₀ (neg_ne_zero.mpr hcos_ne)
   rw [hpi2, Real.tan_eq_sin_div_cos]
-  have hidx : idx.1 = j := rfl
+  have hidx : idx.val = j := rfl
   have hneg1 : (-1 : ℝ) ^ (j + m + 1) = -((-1 : ℝ) ^ j * (-1 : ℝ) ^ m) := by
     rw [pow_add, pow_add, pow_one]; ring
   rw [hidx, hneg1]
@@ -434,7 +437,7 @@ private lemma sum_range_Ico_swap (m : ℕ) (a b : ℕ → ℝ) :
 private lemma chebyshevZeroProjector_at_zero_even {m : ℕ} (hm : 1 ≤ m)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ))
     (heven : ∀ x : Set.Icc (-1 : ℝ) 1,
-      f ⟨-x.1, by linarith [x.2.2], by linarith [x.2.1]⟩ = f x)
+      f ⟨-x.val, by linarith [x.property.2], by linarith [x.property.1]⟩ = f x)
     (hf0 : f ⟨0, by norm_num⟩ = 0) :
     chebyshevZeroProjector (2 * m - 1) f ⟨0, by norm_num⟩ =
       2 * ∑ r ∈ Finset.range m, (∑ j ∈ Finset.range (r + 1), basisZeroAtZero m j) *
@@ -1041,10 +1044,10 @@ theorem exists_smooth_chebyshevZeroProjector_gap :
     ∃ (q : ℕ) (f : ℝ → ℝ) (hf : ContDiff ℝ (⊤ : ℕ∞) f),
       2 ≤ q ∧ (∀ x : ℝ, |deriv f x| ≤ 1) ∧
         (1 + chebyshevZeroEndpoint q) / (q : ℝ) <
-          ‖(⟨fun x ↦ f x.1, hf.continuous.comp continuous_subtype_val⟩ :
+          ‖(⟨fun x ↦ f x.val, hf.continuous.comp continuous_subtypeVal⟩ :
               C(Set.Icc (-1 : ℝ) 1, ℝ)) -
             chebyshevZeroProjector (q - 1)
-              ⟨fun x ↦ f x.1, hf.continuous.comp continuous_subtype_val⟩‖ := by
+              ⟨fun x ↦ f x.val, hf.continuous.comp continuous_subtypeVal⟩‖ := by
   -- Step 1: Choose `m ≥ 100` where the harmonic lower bound beats the endpoint upper bound.
   have hRHS_lim : Tendsto (fun m : ℕ ↦ (0.91 : ℝ) * (Real.log (m : ℝ) - Real.log 20 - 1) -
       ((2 / 3 : ℝ) * Real.log (m : ℝ) + (2 / 3 : ℝ) * Real.log 2 + 4)) atTop atTop := by
@@ -1069,10 +1072,12 @@ theorem exists_smooth_chebyshevZeroProjector_gap :
   let f : ℝ → ℝ := smoothSignAnti (2 * m) δ
   have hf_cd : ContDiff ℝ (⊤ : ℕ∞) f := smoothSignAnti_contDiff hδ_ne
   refine ⟨2 * m, f, hf_cd, by omega, fun x ↦ abs_deriv_smoothSignAnti_le_one hδ_ne x, ?_⟩
-  let fc : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ f x.1, hf_cd.continuous.comp continuous_subtype_val⟩
+  let fc : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
+      ⟨fun x ↦ f x.val, hf_cd.continuous.comp continuous_subtypeVal⟩
   have hfc0 : fc ⟨0, by norm_num⟩ = 0 := smoothSignAnti_zero (2 * m) δ
   have heven : ∀ x : Set.Icc (-1 : ℝ) 1,
-      fc ⟨-x.1, by linarith [x.2.2], by linarith [x.2.1]⟩ = fc x := fun x ↦ smoothSignAnti_neg δ x.1
+      fc ⟨-x.val, by linarith [x.property.2], by linarith [x.property.1]⟩ = fc x :=
+          fun x ↦ smoothSignAnti_neg δ x.val
   have hproj := chebyshevZeroProjector_at_zero_even (by omega : 1 ≤ m) fc heven hfc0
   have hnorm_ge : |chebyshevZeroProjector (2 * m - 1) fc ⟨0, by norm_num⟩| ≤
       ‖fc - chebyshevZeroProjector (2 * m - 1) fc‖ := by

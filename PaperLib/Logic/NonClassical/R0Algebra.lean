@@ -60,6 +60,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * H. Zhou and B. Zhao, *Stone-like representation theorems and three-valued filters in
   $R_0$-algebras (nilpotent minimum algebras)*, Fuzzy Sets and Systems **162** (2010), 1–26,
   `doi:10.1016/j.fss.2010.09.005`.
+* Young Bae Jun, J. Kavikumar, Muhmmad Akram, *Characterizations of Fuzzy Fated Filters of
+  $R_0$-algebras Based on Fuzzy Points*, arXiv:1507.01448 (2015) (source licensed under CC BY
+  3.0).
 
 ## Tags
 

@@ -55,6 +55,11 @@ both Borel projection and Borel uniformization:
   `Descriptive.exists_isUniformization_of_isClosed_compactSpace`,
   `Descriptive.exists_borel_selector_closedUnitDisk_real`
 - `Descriptive.exists_isClosed_not_measurableSet_fst_image_baire`
+
+## References
+
+* Julius Lohmann, Bernhard Schmitzer, Benedikt Wirth, *Formulation of branched transport as
+  geometry optimization*, arXiv:2109.07820 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,14 +98,14 @@ theorem IsUniformization.exists_borel_selector {S E : Set (U × V)} (h : IsUnifo
     ∃ ρ : ↥(Prod.fst '' E) → V,
       Prod.fst '' E = Prod.fst '' S ∧
         Measurable ρ ∧
-        (∀ u : ↥(Prod.fst '' E), (u.1, ρ u) ∈ S ∧ (u.1, ρ u) ∈ E) ∧
-        (∀ (u : ↥(Prod.fst '' E)) (v : V), (u.1, v) ∈ S ↔ v = ρ u) ∧
-        ∀ ρ' : ↥(Prod.fst '' E) → V, (∀ u : ↥(Prod.fst '' E), (u.1, ρ' u) ∈ S) → ρ' = ρ := by
-  have hex : ∀ u : ↥(Prod.fst '' E), ∃ v : V, (u.1, v) ∈ S := by
+        (∀ u : ↥(Prod.fst '' E), (u.val, ρ u) ∈ S ∧ (u.val, ρ u) ∈ E) ∧
+        (∀ (u : ↥(Prod.fst '' E)) (v : V), (u.val, v) ∈ S ↔ v = ρ u) ∧
+        ∀ ρ' : ↥(Prod.fst '' E) → V, (∀ u : ↥(Prod.fst '' E), (u.val, ρ' u) ∈ S) → ρ' = ρ := by
+  have hex : ∀ u : ↥(Prod.fst '' E), ∃ v : V, (u.val, v) ∈ S := by
     rintro ⟨u, ⟨⟨_, v⟩, hpE, rfl⟩⟩
     exact h.exists_mem ⟨v, hpE⟩
   choose ρ hρS using hex
-  have hchar : ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.1, v) ∈ S ↔ v = ρ u := fun u v ↦
+  have hchar : ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.val, v) ∈ S ↔ v = ρ u := fun u v ↦
     ⟨fun hv ↦ h.eq_of_mem hv (hρS u), fun hv ↦ hv ▸ hρS u⟩
   have hρ_meas : Measurable ρ := by
     intro B hB
@@ -113,7 +118,7 @@ theorem IsUniformization.exists_borel_selector {S E : Set (U × V)} (h : IsUnifo
     have himg : MeasurableSet (Prod.fst '' (S ∩ (univ ×ˢ B))) :=
       (hS.inter (MeasurableSet.univ.prod hB)).image_of_measurable_injOn measurable_fst
         (h.injOn_fst.mono inter_subset_left)
-    exact measurable_subtype_coe himg
+    exact measurable_subtypeVal himg
   refine ⟨ρ, h.image_fst_eq.symm, hρ_meas, fun u ↦ ⟨hρS u, h.subset (hρS u)⟩, hchar,
     fun ρ' hρ' ↦ funext fun u ↦ (hchar u (ρ' u)).mp (hρ' u)⟩
 
@@ -203,21 +208,21 @@ theorem isEffrosMeasurable_verticalSection_of_isClosed_of_seqCompact
     (hseq : ∀ (u : ℕ → U) (v : ℕ → V) (u₀ : U),
       (∀ n, (u n, v n) ∈ E) → Tendsto u atTop (𝓝 u₀) →
         ∃ (v₀ : V) (φ : ℕ → ℕ), StrictMono φ ∧ Tendsto (v ∘ φ) atTop (𝓝 v₀)) :
-    MeasureTheory.IsEffrosMeasurable (fun u : ↥(Prod.fst '' E) ↦ {v : V | (u.1, v) ∈ E}) := by
+    MeasureTheory.IsEffrosMeasurable (fun u : ↥(Prod.fst '' E) ↦ {v : V | (u.val, v) ∈ E}) := by
   rw [MeasureTheory.isEffrosMeasurable_iff]
   intro O hO
   obtain ⟨W, hW_open, hOc_eq⟩ := isGδ_iff_eq_iInter_nat.mp hO.isClosed_compl.isGδ
   have hO_eq : O = ⋃ k : ℕ, (W k)ᶜ := by rw [← compl_compl O, hOc_eq, compl_iInter]
   rw [hO_eq, SetValuedMap.preimage_iUnion]
   refine MeasurableSet.iUnion fun k ↦ ?_
-  have hpre : SetValuedMap.preimage (fun u : ↥(Prod.fst '' E) ↦ {v : V | (u.1, v) ∈ E}) (W k)ᶜ =
+  have hpre : SetValuedMap.preimage (fun u : ↥(Prod.fst '' E) ↦ {v : V | (u.val, v) ∈ E}) (W k)ᶜ =
       Subtype.val ⁻¹' (Prod.fst '' (E ∩ (univ ×ˢ (W k)ᶜ))) := by
     ext u
     simp only [SetValuedMap.mem_preimage_iff, Set.Nonempty, mem_inter_iff, mem_ofPred_eq,
       mem_preimage, mem_image, Prod.exists, mem_prod, mem_univ, true_and, exists_and_right,
       exists_eq_right]
   rw [hpre]
-  exact measurable_subtype_coe
+  exact measurable_subtypeVal
     (isClosed_fst_image_inter_prod_of_isClosed hE hseq (hW_open k).isClosed_compl).measurableSet
 
 /-- **Proper Closed-Graph Borel Selection Theorem**: let `U` be a metrizable Borel space, let `V`
@@ -237,11 +242,11 @@ theorem exists_borel_selector_of_isClosed_of_seqCompact
         IsUniformization S E ∧
         Prod.fst '' E = Prod.fst '' S ∧
         Measurable ρ ∧
-        (∀ u : ↥(Prod.fst '' E), (u.1, ρ u) ∈ S ∧ (u.1, ρ u) ∈ E) ∧
-        ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.1, v) ∈ S ↔ v = ρ u := by
+        (∀ u : ↥(Prod.fst '' E), (u.val, ρ u) ∈ S ∧ (u.val, ρ u) ∈ E) ∧
+        ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.val, v) ∈ S ↔ v = ρ u := by
   let D : Set U := Prod.fst '' E
   have hD : MeasurableSet D := measurableSet_fst_image_of_isClosed_of_seqCompact hE hseq
-  let Φ : ↥D → Set V := fun u ↦ {v : V | (u.1, v) ∈ E}
+  let Φ : ↥D → Set V := fun u ↦ {v : V | (u.val, v) ∈ E}
   have hΦ_ne : ∀ u : ↥D, (Φ u).Nonempty := by
     rintro ⟨u, ⟨⟨_, v⟩, hpE, rfl⟩⟩
     exact ⟨v, hpE⟩
@@ -265,7 +270,7 @@ theorem exists_borel_selector_of_isClosed_of_seqCompact
       · rintro ⟨u, v⟩ ⟨hu, hv⟩
         exact ⟨(⟨u, hu⟩, v), hv, rfl⟩
     rw [← himg]
-    exact ((MeasurableEmbedding.subtype_coe hD).prodMap MeasurableEmbedding.id).measurableSet_image
+    exact ((MeasurableEmbedding.subtypeVal hD).prodMap MeasurableEmbedding.id).measurableSet_image
       |>.mpr hG_meas
   have hS_unif : IsUniformization S E := by
     rw [isUniformization_iff]
@@ -281,7 +286,7 @@ theorem exists_borel_selector_of_isClosed_of_seqCompact
       dsimp only at hu₁ hv₁ hv₂
       exact hv₁.trans hv₂.symm
   refine ⟨S, ρ, hS_meas, hS_unif, hS_unif.image_fst_eq.symm, hρ_meas,
-    fun u ↦ ⟨⟨u.2, rfl⟩, hρ_mem u⟩, fun u v ↦ ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨u.2, hv⟩⟩⟩
+    fun u ↦ ⟨⟨u.property, rfl⟩, hρ_mem u⟩, fun u v ↦ ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨u.property, hv⟩⟩⟩
 
 /-- **Proper Closed-Graph Borel Uniformization**: under sequential fiberwise compactness along
 convergent base sequences, every closed relation `E ⊆ U × V` from a metrizable Borel space `U` to a
@@ -312,8 +317,8 @@ theorem exists_borel_selector_of_isClosed_compactSpace
         IsUniformization S E ∧
         Prod.fst '' E = Prod.fst '' S ∧
         Measurable ρ ∧
-        (∀ u : ↥(Prod.fst '' E), (u.1, ρ u) ∈ S ∧ (u.1, ρ u) ∈ E) ∧
-        ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.1, v) ∈ S ↔ v = ρ u := by
+        (∀ u : ↥(Prod.fst '' E), (u.val, ρ u) ∈ S ∧ (u.val, ρ u) ∈ E) ∧
+        ∀ (u : ↥(Prod.fst '' E)) (v : V), (u.val, v) ∈ S ↔ v = ρ u := by
   refine exists_borel_selector_of_isClosed_of_seqCompact hE fun _ v _ _ _ ↦ ?_
   obtain ⟨v₀, -, φ, hφ, hv_lim⟩ := isCompact_univ.tendsto_subseq fun n ↦ mem_univ (v n)
   exact ⟨v₀, φ, hφ, hv_lim⟩
@@ -345,7 +350,7 @@ theorem exists_borel_selector_closedUnitDisk_real :
         MeasurableSet S ∧
           IsUniformization S E ∧
           Measurable ρ ∧
-          ∀ u : ↥(Prod.fst '' E), (u.1, ρ u) ∈ S ∧ (u.1, ρ u) ∈ E := by
+          ∀ u : ↥(Prod.fst '' E), (u.val, ρ u) ∈ S ∧ (u.val, ρ u) ∈ E := by
   intro E
   have hE : IsClosed E :=
     isClosed_le ((continuous_fst.pow 2).add (continuous_snd.pow 2)) continuous_const

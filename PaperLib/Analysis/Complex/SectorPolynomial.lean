@@ -44,6 +44,11 @@ non-vacuity and sharpness witnesses.
   `Complex.cos_sqrt_orderLE_half_witness`, `Complex.cos_sqrt_neg_mapsTo_closedSector_zero_witness`,
   `Complex.cexp_not_mapsTo_closedSector_witness`, `Complex.exists_entire_orderLE_lt_half_not_poly`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Maksim V. Kukushkin, *Abstract evolution equations with an operator function in the second
+  term*, arXiv:2207.04392 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma exp_mem_openSector_iff {δ : ℝ} (hδ : δ ≤ Real.pi) (ζ : ℂ
     conv_lhs => rw [← re_add_im ζ]
     rw [Complex.exp_add, Complex.ofReal_exp]
   rw [mem_openSector_iff, and_iff_right (Complex.exp_ne_zero ζ), hexp_eq,
-    Complex.arg_real_mul _ (Real.exp_pos ζ.re)]
+    Complex.arg_ofReal_mul (Real.exp_pos ζ.re)]
   by_cases him_neg : ζ.im = -Real.pi
   · have hδπ : δ = Real.pi := by linarith [hζ.1]
     have hneg_exp : Complex.exp ((ζ.im : ℂ) * Complex.I) = -1 := by
@@ -613,7 +618,7 @@ theorem exists_norm_le_pow_of_re_nonneg_on_sector {R₀ α : ℝ} (hR₀ : 0 ≤
             Complex.exp (((p * ζ.arg : ℝ) : ℂ) * Complex.I) := by
         conv_lhs => rw [← re_add_im (Complex.log ζ * (p : ℂ)), him]
         rw [Complex.exp_add, Complex.ofReal_exp]
-      rw [hexp_eq, Complex.arg_real_mul _ (Real.exp_pos _),
+      rw [hexp_eq, Complex.arg_ofReal_mul (Real.exp_pos _),
         arg_exp_of_abs_le_pi him_lt_pi.le (ne_of_gt (neg_lt_of_abs_lt him_lt_pi))]
       exact him_abs
     obtain ⟨_, harg_add, hnorm_add⟩ :=
@@ -967,7 +972,7 @@ private lemma coeff_mul_pow_mem_closedSector {c z : ℂ} {k : ℕ} {γ ϖ : ℝ}
       have hprod_eq : c * z ^ k = ((‖c‖ * ‖z‖ ^ k : ℝ) : ℂ) *
           Complex.exp (((c.arg + (k : ℝ) * z.arg : ℝ) : ℂ) * Complex.I) := by
         conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c, ← Complex.norm_mul_exp_arg_mul_I z]
-        rw [mul_pow, ← Complex.exp_nat_mul]
+        rw [mul_pow, ← exp_natCast_mul]
         calc (‖c‖ : ℂ) * Complex.exp ((c.arg : ℂ) * Complex.I) *
               ((‖z‖ : ℂ) ^ k * Complex.exp ((k : ℂ) * ((z.arg : ℂ) * Complex.I)))
             = ((‖c‖ : ℂ) * (‖z‖ : ℂ) ^ k) *
@@ -979,7 +984,7 @@ private lemma coeff_mul_pow_mem_closedSector {c z : ℂ} {k : ℕ} {γ ϖ : ℝ}
       have hpos_norm : 0 < ‖c‖ * ‖z‖ ^ k :=
         mul_pos (norm_pos_iff.mpr hc0) (pow_pos (norm_pos_iff.mpr hz0) k)
       refine mem_closedSector_iff.mpr (Or.inr ?_)
-      rw [hprod_eq, Complex.arg_real_mul _ hpos_norm,
+      rw [hprod_eq, Complex.arg_ofReal_mul hpos_norm,
         arg_exp_of_abs_le_pi hangle_lt_pi.le (ne_of_gt (neg_lt_of_abs_lt hangle_lt_pi))]
       exact hangle_le
 
@@ -1184,10 +1189,10 @@ private lemma radius_ofScalars_eq_top {c : ℕ → ℂ}
     (FormalMultilinearSeries.ofScalars ℂ c).radius = ⊤ := by
   refine eq_top_iff.mpr (ENNReal.le_of_forall_nnreal_lt fun r _ ↦
     (FormalMultilinearSeries.ofScalars ℂ c).le_radius_of_summable_norm
-      (Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (norm_nonneg _) (pow_nonneg r.2 n))
+      (Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (norm_nonneg _) (pow_nonneg r.val_nonneg n))
         (fun n ↦ ?_) (Real.summable_pow_div_factorial (r : ℝ))))
   simp only [FormalMultilinearSeries.ofScalars_norm, div_eq_mul_inv, mul_comm ((r : ℝ) ^ n)]
-  exact mul_le_mul_of_nonneg_right (by simpa [one_div] using hc n) (pow_nonneg r.2 n)
+  exact mul_le_mul_of_nonneg_right (by simpa [one_div] using hc n) (pow_nonneg r.val_nonneg n)
 
 private lemma differentiable_and_iteratedDeriv_of_hasSum {f : ℂ → ℂ} {c : ℕ → ℂ}
     (hrad : (FormalMultilinearSeries.ofScalars ℂ c).radius = ⊤)
@@ -1385,7 +1390,7 @@ theorem cexp_not_mapsTo_closedSector_witness :
     push_cast
     rw [show ((2 * (k : ℂ) + 1) * ↑Real.pi) * Complex.I =
         (k : ℂ) * (2 * ↑Real.pi * Complex.I) + ↑Real.pi * Complex.I by ring,
-      Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul,
+      Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul,
       Complex.exp_pi_mul_I, mul_neg_one]
   rw [hexp_z] at hmem
   exact neg_ofReal_notMem_closedSector (Real.exp_pos _) (hϖ.trans (half_lt_self Real.pi_pos)) hmem
@@ -1438,7 +1443,7 @@ theorem exists_entire_orderLE_lt_half_not_poly :
               hsum_u3.tsum_le_tsum hterm_le (hu_sum.summable.mul_left _)
           _ = Real.exp r ^ 2 * ∑' n : ℕ, u n := tsum_mul_left
           _ = Real.exp r ^ 3 := by rw [hu_sum.tsum_eq]; ring
-          _ = Real.exp (3 * r) := by rw [← Real.exp_nat_mul]; simp [Nat.cast_ofNat]
+          _ = Real.exp (3 * r) := by rw [← Real.exp_natCast_mul]; simp [Nat.cast_ofNat]
       exact htsum.trans hcube
     have hO3 : φ =O[cobounded ℂ] fun z ↦ Real.exp (3 * ‖z‖ ^ (1 / 3 : ℝ)) :=
       IsBigO.of_bound 1 (Eventually.of_forall fun z ↦ by

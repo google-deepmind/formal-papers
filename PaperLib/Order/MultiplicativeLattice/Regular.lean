@@ -27,6 +27,11 @@ every element is a meet of maximal elements.
 - `MultiplicativeLattice.eq_sInf_isMaximal_of_isRegular`: Alarcón–Anderson–Jayaram
   representation theorem: every element of a compact-product-generated regular multiplicative
   lattice is the meet of all maximal elements above it.
+
+## References
+
+* Themba Dube, Amartya Goswami, *On $z$-elements of multiplicative lattices*, arXiv:2405.11670
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

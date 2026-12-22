@@ -41,6 +41,12 @@ Shlapentokh's $S$-integer definability theorem:
 - `NumberField.exists_pfister_repr_iff_not_isSquare`
 - `NumberField.realPlace_pos_iff_exists_quadForm`
 - `NumberField.exists_realPlace_pos_quadForm`
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,11 +208,10 @@ theorem hasseMinkowski_ternary_presentedForm {K : Type*} [Field K] [NumberField 
 /-- **Quaternary Hasse–Minkowski theorem** over any number field `K`. -/
 theorem hasseMinkowski_quaternary {K : Type*} [Field K] [NumberField K]
     {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    {Q : _root_.QuadraticForm K V} (hQ : Q.Nondegenerate) (hrank : Module.finrank K V = 4)
+    {Q : _root_.QuadraticForm K V} (_hQ : Q.Nondegenerate) (hrank : Module.finrank K V = 4)
     (hloc : Q.IsLocallyIsotropic) :
     ¬ Q.Anisotropic :=
-  QuadraticForm.not_anisotropic_of_isLocallyIsotropic_quaternary hQ hrank hloc
-    fun _ _ _ p hp hploc => hasseMinkowski_ternary_presentedForm p hp hploc
+  QuadraticForm.not_anisotropic_of_isLocallyIsotropic_quaternary hrank hloc
 
 /-- **Rank-five Hasse–Minkowski theorem** over any number field `K`. -/
 theorem hasseMinkowski_rank_five {K : Type*} [Field K] [NumberField K]
@@ -394,13 +399,14 @@ theorem pfister_repr_iff_not_isSquare {K : Type*} [Field K] [NumberField K]
   have hQ_at_real : ∀ w : {w : InfinitePlace K // w.IsReal}, ¬ (Q.atRealPlace w).Anisotropic := by
     intro w hani
     rw [QuadraticForm.anisotropic_atRealPlace_weightedSumSquares_iff] at hani
-    have hne : ¬ (embedding_of_isReal w.2 (a : K) < 0 ∧ embedding_of_isReal w.2 (b : K) < 0) := by
+    have hne : ¬ (embedding_of_isReal w.property (a : K) < 0 ∧
+      embedding_of_isReal w.property (b : K) < 0) := by
       rw [← hilbertSymbol_unitAtRealPlace_eq_neg_one_iff w a b, hreal w]
       decide
     rcases hani with hpos | hneg
-    · have ha0 : 0 < embedding_of_isReal w.2 (a : K) := hpos 0
-      have hb0 : 0 < embedding_of_isReal w.2 (b : K) := hpos 1
-      have hab0 : 0 < embedding_of_isReal w.2 (-((a : K) * (b : K))) := hpos 2
+    · have ha0 : 0 < embedding_of_isReal w.property (a : K) := hpos 0
+      have hb0 : 0 < embedding_of_isReal w.property (b : K) := hpos 1
+      have hab0 : 0 < embedding_of_isReal w.property (-((a : K) * (b : K))) := hpos 2
       rw [map_neg, map_mul] at hab0
       nlinarith
     · exact hne ⟨hneg 0, hneg 1⟩
@@ -555,11 +561,11 @@ place `w` and negative at every other real place `w' ≠ w`, then `0 < σ_w(x)` 
 `x ≠ 0` and `x = y₁² + b * y₂² + y₃² + y₄²` over `K`. -/
 theorem realPlace_pos_iff_exists_quadForm {K : Type*} [Field K] [NumberField K]
     (w : {w : InfinitePlace K // w.IsReal}) {b : K}
-    (hbw : 0 < embedding_of_isReal w.2 b)
+    (hbw : 0 < embedding_of_isReal w.property b)
     (hb_other : ∀ w' : {w : InfinitePlace K // w.IsReal}, w' ≠ w →
-      embedding_of_isReal w'.2 b < 0)
+      embedding_of_isReal w'.property b < 0)
     (x : K) :
-    0 < embedding_of_isReal w.2 x ↔
+    0 < embedding_of_isReal w.property x ↔
       x ≠ 0 ∧ ∃ y₁ y₂ y₃ y₄ : K, y₁ ^ 2 + b * y₂ ^ 2 + y₃ ^ 2 + y₄ ^ 2 = x := by
   constructor
   · intro hxpos
@@ -584,16 +590,16 @@ theorem realPlace_pos_iff_exists_quadForm {K : Type*} [Field K] [NumberField K]
       by_cases hw' : w' = w
       · rw [hw'] at hani
         rcases hani with hpos | hneg
-        · have h4 : 0 < embedding_of_isReal w.2 (-x) := hpos 4
+        · have h4 : 0 < embedding_of_isReal w.property (-x) := hpos 4
           rw [map_neg] at h4
           linarith
-        · have h0 : embedding_of_isReal w.2 (1 : K) < 0 := hneg 0
+        · have h0 : embedding_of_isReal w.property (1 : K) < 0 := hneg 0
           rw [map_one] at h0
           linarith
       · rcases hani with hpos | hneg
-        · have h1 : 0 < embedding_of_isReal w'.2 b := hpos 1
+        · have h1 : 0 < embedding_of_isReal w'.property b := hpos 1
           linarith [hb_other w' hw']
-        · have h0 : embedding_of_isReal w'.2 (1 : K) < 0 := hneg 0
+        · have h0 : embedding_of_isReal w'.property (1 : K) < 0 := hneg 0
           rw [map_one] at h0
           linarith
     have hiso := hasseMinkowski_rank_five hQ_nondeg (by rw [Module.finrank_fin_fun]) hloc
@@ -608,37 +614,39 @@ theorem realPlace_pos_iff_exists_quadForm {K : Type*} [Field K] [NumberField K]
     have hv4 : v 4 ≠ 0 := by
       intro h0
       rw [h0, zero_pow two_ne_zero, mul_zero] at hsum
-      have hmap := congrArg (embedding_of_isReal w.2) hsum
+      have hmap := congrArg (embedding_of_isReal w.property) hsum
       simp only [map_add, map_mul, map_pow, map_zero] at hmap
-      have hs0 := sq_nonneg (embedding_of_isReal w.2 (v 0))
-      have hs1 := sq_nonneg (embedding_of_isReal w.2 (v 1))
-      have hs2 := sq_nonneg (embedding_of_isReal w.2 (v 2))
-      have hs3 := sq_nonneg (embedding_of_isReal w.2 (v 3))
-      have h00 : embedding_of_isReal w.2 (v 0) = 0 := sq_eq_zero_iff.mp (by nlinarith)
-      have h10 : embedding_of_isReal w.2 (v 1) = 0 := sq_eq_zero_iff.mp (by nlinarith)
-      have h20 : embedding_of_isReal w.2 (v 2) = 0 := sq_eq_zero_iff.mp (by nlinarith)
-      have h30 : embedding_of_isReal w.2 (v 3) = 0 := sq_eq_zero_iff.mp (by nlinarith)
+      have hs0 := sq_nonneg (embedding_of_isReal w.property (v 0))
+      have hs1 := sq_nonneg (embedding_of_isReal w.property (v 1))
+      have hs2 := sq_nonneg (embedding_of_isReal w.property (v 2))
+      have hs3 := sq_nonneg (embedding_of_isReal w.property (v 3))
+      have h00 : embedding_of_isReal w.property (v 0) = 0 := sq_eq_zero_iff.mp (by nlinarith)
+      have h10 : embedding_of_isReal w.property (v 1) = 0 := sq_eq_zero_iff.mp (by nlinarith)
+      have h20 : embedding_of_isReal w.property (v 2) = 0 := sq_eq_zero_iff.mp (by nlinarith)
+      have h30 : embedding_of_isReal w.property (v 3) = 0 := sq_eq_zero_iff.mp (by nlinarith)
       apply hv_ne
       ext i
       fin_cases i
-      · exact (embedding_of_isReal w.2).injective (by simpa using h00)
-      · exact (embedding_of_isReal w.2).injective (by simpa using h10)
-      · exact (embedding_of_isReal w.2).injective (by simpa using h20)
-      · exact (embedding_of_isReal w.2).injective (by simpa using h30)
+      · exact (embedding_of_isReal w.property).injective (by simpa using h00)
+      · exact (embedding_of_isReal w.property).injective (by simpa using h10)
+      · exact (embedding_of_isReal w.property).injective (by simpa using h20)
+      · exact (embedding_of_isReal w.property).injective (by simpa using h30)
       · exact h0
     refine ⟨v 0 / v 4, v 1 / v 4, v 2 / v 4, v 3 / v 4, ?_⟩
     field_simp [hv4]
     linear_combination hsum
   · rintro ⟨hx_ne, y₁, y₂, y₃, y₄, hy⟩
-    have hmap := congrArg (embedding_of_isReal w.2) hy
+    have hmap := congrArg (embedding_of_isReal w.property) hy
     simp only [map_add, map_mul, map_pow] at hmap
-    have hx_emb_ne : embedding_of_isReal w.2 x ≠ 0 := by
+    have hx_emb_ne : embedding_of_isReal w.property x ≠ 0 := by
       intro h0
-      exact hx_ne ((embedding_of_isReal w.2).injective (by simpa using h0))
-    have hnn : 0 ≤ embedding_of_isReal w.2 x := by
+      exact hx_ne ((embedding_of_isReal w.property).injective (by simpa using h0))
+    have hnn : 0 ≤ embedding_of_isReal w.property x := by
       rw [← hmap]
-      nlinarith [sq_nonneg (embedding_of_isReal w.2 y₁), sq_nonneg (embedding_of_isReal w.2 y₂),
-        sq_nonneg (embedding_of_isReal w.2 y₃), sq_nonneg (embedding_of_isReal w.2 y₄)]
+      nlinarith [sq_nonneg (embedding_of_isReal w.property y₁),
+        sq_nonneg (embedding_of_isReal w.property y₂),
+        sq_nonneg (embedding_of_isReal w.property y₃),
+          sq_nonneg (embedding_of_isReal w.property y₄)]
     exact lt_of_le_of_ne hnn hx_emb_ne.symm
 
 /-- For every real place `w` of a number field `K`, there exists a nonzero `b : 𝓞 K` positive at
@@ -646,10 +654,10 @@ theorem realPlace_pos_iff_exists_quadForm {K : Type*} [Field K] [NumberField K]
 `x = y₁² + b * y₂² + y₃² + y₄²`. -/
 theorem exists_realPlace_pos_quadForm {K : Type*} [Field K] [NumberField K]
     (w : {w : InfinitePlace K // w.IsReal}) :
-    ∃ b : 𝓞 K, b ≠ 0 ∧ 0 < embedding_of_isReal w.2 (b : K) ∧
+    ∃ b : 𝓞 K, b ≠ 0 ∧ 0 < embedding_of_isReal w.property (b : K) ∧
       (∀ w' : {w : InfinitePlace K // w.IsReal}, w' ≠ w →
-        embedding_of_isReal w'.2 (b : K) < 0) ∧
-      ∀ x : K, 0 < embedding_of_isReal w.2 x ↔
+        embedding_of_isReal w'.property (b : K) < 0) ∧
+      ∀ x : K, 0 < embedding_of_isReal w.property x ↔
         x ≠ 0 ∧ ∃ y₁ y₂ y₃ y₄ : K, y₁ ^ 2 + (b : K) * y₂ ^ 2 + y₃ ^ 2 + y₄ ^ 2 = x := by
   classical
   let s : {w : InfinitePlace K // w.IsReal} → ℤˣ := fun w' => if w' = w then 1 else -1
@@ -668,17 +676,17 @@ theorem exists_realPlace_pos_quadForm {K : Type*} [Field K] [NumberField K]
     rw [hb_eq] at this
     exact (mul_ne_zero b₀.ne_zero (pow_ne_zero 2 hsb_ne)) this
   have hsb_sq_pos : ∀ w' : {w : InfinitePlace K // w.IsReal},
-      0 < (embedding_of_isReal w'.2 (sb : K)) ^ 2 := fun w' =>
+      0 < (embedding_of_isReal w'.property (sb : K)) ^ 2 := fun w' =>
     sq_pos_of_ne_zero fun h0 =>
-      hsb_ne ((embedding_of_isReal w'.2).injective (by simpa using h0))
-  have hbw : 0 < embedding_of_isReal w.2 (b : K) := by
-    have h0 : 0 < embedding_of_isReal w.2 (b₀ : K) :=
+      hsb_ne ((embedding_of_isReal w'.property).injective (by simpa using h0))
+  have hbw : 0 < embedding_of_isReal w.property (b : K) := by
+    have h0 : 0 < embedding_of_isReal w.property (b₀ : K) :=
       (TauCeti.GlobalNumberFields.signHom_apply_eq_one_iff b₀ w).mp (by rw [hb₀]; simp [s])
     rw [hb_eq, map_mul, map_pow]
     exact mul_pos h0 (hsb_sq_pos w)
   have hb_other : ∀ w' : {w : InfinitePlace K // w.IsReal}, w' ≠ w →
-      embedding_of_isReal w'.2 (b : K) < 0 := fun w' hw' => by
-    have h0 : embedding_of_isReal w'.2 (b₀ : K) < 0 :=
+      embedding_of_isReal w'.property (b : K) < 0 := fun w' hw' => by
+    have h0 : embedding_of_isReal w'.property (b₀ : K) < 0 :=
       (TauCeti.GlobalNumberFields.signHom_apply_eq_neg_one_iff b₀ w').mp
         (by rw [hb₀]; simp [s, hw'])
     rw [hb_eq, map_mul, map_pow]

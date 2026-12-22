@@ -68,6 +68,9 @@ operators $(t \, \mathrm{d}/\mathrm{d}t)^k$ evaluated at $1$.
   `doi:10.1017/cbo9780511802256`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probab. Theory Stoch. Model. **99**,
   Springer, 2021, `ISBN 978-3-030-61870-4`, `doi:10.1007/978-3-030-61871-1`.
+* Livia A. Stone, Doron Zeilberger, *The Average AMS fellow who died before Aug. 2022 lived
+  83.36 years, published 98.53 papers, and was cited 2473.23 times*, arXiv:2209.15083 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

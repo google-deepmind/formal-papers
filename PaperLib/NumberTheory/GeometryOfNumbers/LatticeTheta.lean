@@ -59,6 +59,8 @@ Banaszczyk–Aharonov–Regev shifted theta inequalities, proved under standard 
 * J. W. S. Cassels, *An Introduction to the Geometry of Numbers*, Classics in Mathematics,
   Springer, 1997.
 * D. Aharonov and O. Regev, *Lattice problems in NP ∩ coNP*, J. ACM 52 (2005), no. 5, 749–765.
+* Alexander Barvinok, *Computing the theta function*, arXiv:2208.05405 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1103,7 +1105,7 @@ theorem shiftedTheta_eq_sum_coset_rep {Λ₀ Λ : Submodule ℤ E} [DiscreteTopo
     {τ : ℝ} (hτ : 0 < τ) (v : E) :
     shiftedTheta Λ τ v = ∑ q : Q, shiftedTheta Λ₀ τ (v - (rep q : E)) := by
   let H : AddSubgroup Λ.toAddSubgroup := Λ₀.toAddSubgroup.addSubgroupOf Λ.toAddSubgroup
-  let φ : Q × Λ₀ → Λ := fun p ↦ rep p.1 + ⟨p.2.1, hΛ p.2.2⟩
+  let φ : Q × Λ₀ → Λ := fun p ↦ rep p.1 + ⟨p.2.val, hΛ p.2.property⟩
   have hφ : Function.Bijective φ := by
     refine ⟨?_, ?_⟩
     · rintro ⟨q₁, u₁⟩ ⟨q₂, u₂⟩ h
@@ -1121,7 +1123,7 @@ theorem shiftedTheta_eq_sum_coset_rep {Λ₀ Λ : Submodule ℤ E} [DiscreteTopo
               _ = (u₁ : E) - (u₂ : E) := by abel
           change -(rep q₁ : E) + (rep q₂ : E) ∈ Λ₀
           rw [he']
-          exact Λ₀.sub_mem u₁.2 u₂.2
+          exact Λ₀.sub_mem u₁.property u₂.property
         exact QuotientAddGroup.eq.mpr hsub
       have hq : q₁ = q₂ := hrep.1 hmk
       subst hq

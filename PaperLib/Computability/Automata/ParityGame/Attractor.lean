@@ -28,6 +28,11 @@ attractor expansion and trap-escape gluing.
   `ParityGame.IsWinningPositionalStrategyIn.sdiff_union`:
   positional winning strategies restricted to subarenas, lifting from opponent traps, extension
   across `p`-attractors, and trap-escape gluing across complements.
+
+## References
+
+* Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
+  LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

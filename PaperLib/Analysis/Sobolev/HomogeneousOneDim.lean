@@ -57,6 +57,12 @@ bridges, and canonical smooth profiles.
 * `TauCeti.anomalousWaveProfile`, `TauCeti.memSobolevOneDim_anomalousWaveProfile`,
   `TauCeti.not_boundedVariationOn_anomalousWaveProfile`,
   `TauCeti.not_integrable_deriv_anomalousWaveProfile`
+
+## References
+
+* Young-Pil Choi, Dong-ha Kim, Dowan Koo, Eitan Tadmor, *Critical thresholds in pressureless
+  Euler--Poisson equations with background states*, arXiv:2402.12839 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

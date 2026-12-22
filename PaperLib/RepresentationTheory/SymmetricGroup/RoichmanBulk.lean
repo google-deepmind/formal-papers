@@ -179,14 +179,14 @@ private theorem three_mul_pow_8000_le_one : (3 : ℝ) * (3999 / 4000 : ℝ) ^ 80
       (3999 / 4000 : ℝ) ^ (8000 : ℕ)
         ≤ (Real.exp (-1 / 4000 : ℝ)) ^ (8000 : ℕ) :=
             pow_le_pow_left₀ (by norm_num) hstep 8000
-      _ = Real.exp ((8000 : ℕ) * (-1 / 4000 : ℝ)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((8000 : ℕ) * (-1 / 4000 : ℝ)) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (-2 : ℝ) := by congr 1; norm_num
   have hexp1 : (2 : ℝ) ≤ Real.exp 1 := by
     have h := Real.add_one_le_exp (1 : ℝ)
     linarith
   have hexp2 : (4 : ℝ) ≤ Real.exp 2 := by
     have hsq : (2 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) hexp1 2
-    rw [← Real.exp_nat_mul] at hsq
+    rw [← Real.exp_natCast_mul] at hsq
     norm_num at hsq ⊢
     exact hsq
   have hinv : Real.exp (-2 : ℝ) ≤ 1 / 4 := by
@@ -431,7 +431,7 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
     (hcol : 1000 * (YoungDiagram.ofPartition μ).colLen 0 ≤ 999 * n)
     (σ : Equiv.Perm (Fin n)) :
     |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
-      (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) := by
+      (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) := by
   set D := YoungDiagram.ofPartition μ
   have hDcard : D.card = n := YoungDiagram.card_ofPartition μ
   have hrowD : 1000 * D.rowLen 0 ≤ 999 * D.card := by omega
@@ -441,14 +441,15 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
     rw [spechtChar_one, finrank_spechtModule]; rfl
   have hfpos : (0 : ℝ) < (standardCount D : ℝ) :=
     Nat.cast_pos.mpr (PaperLib.Roichman.standardCount_pos D)
-  have hk_le_n : σ.support.card ≤ n := by
-    have := Finset.card_le_univ σ.support; simpa using this
+  have hk_le_n : σ.supportFinset.card ≤ n := by
+    have := Finset.card_le_univ σ.supportFinset; simpa using this
   -- Handle small support `k ≤ 2`
-  by_cases hk0 : σ.support.card = 0
-  · have hσ1 : σ = 1 := Equiv.Perm.support_eq_empty_iff.mp (Finset.card_eq_zero.mp hk0)
+  by_cases hk0 : σ.supportFinset.card = 0
+  · have hσ1 : σ = 1 :=
+      Equiv.Perm.supportFinset_eq_empty_iff.mp (Finset.card_eq_zero.mp hk0)
     subst hσ1
     simp
-  · by_cases hk1 : σ.support.card = 1
+  · by_cases hk1 : σ.supportFinset.card = 1
     · exfalso
       have hsum : σ.cycleType.sum = 1 := by rw [Equiv.Perm.sum_cycleType]; exact hk1
       by_cases h0 : σ.cycleType = 0
@@ -457,7 +458,7 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
         have hr2 : 2 ≤ r := Equiv.Perm.two_le_of_mem_cycleType hr
         have hle : r ≤ σ.cycleType.sum := Multiset.le_sum_of_mem hr
         omega
-    · by_cases hk2 : σ.support.card = 2
+    · by_cases hk2 : σ.supportFinset.card = 2
       · have hswap := abs_spechtChar_div_le_of_support_two (by omega) μ hk2
         have hmax_le : max ((D.rowLen 0 : ℝ) / (n : ℝ)) ((D.colLen 0 : ℝ) / (n : ℝ)) ≤
             999 / 1000 := by
@@ -467,20 +468,20 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
           have hcR : 1000 * (D.colLen 0 : ℝ) ≤ 999 * (n : ℝ) := by exact_mod_cast hcol
           constructor <;> linarith
         have hrpow : (999 / 1000 : ℝ) ≤
-            (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) := by
+            (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) := by
           conv_lhs => rw [← Real.rpow_one (999 / 1000 : ℝ)]
           refine Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) ?_
           rw [hk2]; norm_num
         exact hswap.trans (hmax_le.trans hrpow)
-      · -- Now `3 ≤ σ.support.card`
-        have hk3 : 3 ≤ σ.support.card := by omega
+      · -- Now `3 ≤ σ.supportFinset.card`
+        have hk3 : 3 ≤ σ.supportFinset.card := by omega
         -- Reduce goal to `rimHookWeight D rs` for any list `rs` representing `σ.cycleType`
         have hreduce : ∀ rs : List ℕ, (rs : Multiset ℕ) = σ.cycleType →
             (PaperLib.Roichman.rimHookWeight D rs : ℝ) ≤
-              (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) *
+              (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) *
                 (standardCount D : ℝ) →
             |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
-              (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) := by
+              (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) := by
           intro rs hrs hbd
           rw [abs_div, h1eq, abs_of_pos hfpos, div_le_iff₀ hfpos]
           have hmn : |(spechtChar μ σ : ℝ)| ≤ (PaperLib.Roichman.rimHookWeight D rs : ℝ) := by
@@ -519,14 +520,14 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
           have hrem : 4000 * ((D.card - D.card) + 4 * 2 ^ t) ≤ D.card := by omega
           have hpow := PaperLib.Roichman.rimHookWeight_of_abacus_pow (by omega) hrowD hcolD le_rfl
             ht_ge h2s hrem
-          have h5x : 5 * ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) ≤
+          have h5x : 5 * ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) ≤
               ((2 ^ t / 2 : ℕ) : ℝ) := by
             have h2t_pos : 2 ^ 16 ≤ 2 ^ t := Nat.pow_le_pow_right (by omega) ht_ge
             have hnat : n ≤ 600000 * (2 ^ t / 2) := by omega
-            have hkR : (σ.support.card : ℝ) ≤ 600000 * ((2 ^ t / 2 : ℕ) : ℝ) := by
+            have hkR : (σ.supportFinset.card : ℝ) ≤ 600000 * ((2 ^ t / 2 : ℕ) : ℝ) := by
               exact_mod_cast (hk_le_n.trans hnat)
             have hcoeff : 5 * (1 / (10 ^ 11 : ℝ)) ≤ 1 / 600000 := by norm_num
-            nlinarith [Nat.cast_nonneg (α := ℝ) σ.support.card]
+            nlinarith [Nat.cast_nonneg (α := ℝ) σ.supportFinset.card]
           exact hdrop.trans (hpow.trans (mul_le_mul_of_nonneg_right
             (pow_3999_le_rpow_999
               (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) h5x)
@@ -550,7 +551,7 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
                     ne_eq, not_false_eq_true]
                   exact List.perm_middle.trans (List.Perm.cons x ih)
             exact Multiset.coe_eq_coe.mpr (hperm allList)
-          have hsum_split : twos.sum + ge3s.sum = σ.support.card := by
+          have hsum_split : twos.sum + ge3s.sum = σ.supportFinset.card := by
             have h1 : (twos ++ ge3s).sum = σ.cycleType.sum := by
               have := congrArg Multiset.sum hpart_mset
               simpa using this
@@ -565,7 +566,7 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
             have hne : r ≠ 2 := by simpa using h1.2
             exact ⟨by omega, hbig r hmem⟩
           -- Split on whether 2-cycles or `≥ 3`-cycles account for at least half the support
-          by_cases h2dom : σ.support.card ≤ 2 * twos.sum
+          by_cases h2dom : σ.supportFinset.card ≤ 2 * twos.sum
           · have htwos_rep : twos = List.replicate twos.length 2 :=
               List.eq_replicate_iff.mpr ⟨rfl, htwos_eq⟩
             have htwos_sum : twos.sum = 2 * twos.length := by
@@ -575,7 +576,7 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
               have hle1 : twos.length ≤ 1 := by omega
               rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with h0 | h1
               · omega
-              · have hge3_sum : ge3s.sum = σ.support.card - 2 := by omega
+              · have hge3_sum : ge3s.sum = σ.supportFinset.card - 2 := by omega
                 rcases ge3s with _ | ⟨r, rs⟩
                 · simp at hge3_sum; omega
                 · have hr3 := (hge3_mem r (List.mem_cons_self ..)).1
@@ -597,21 +598,21 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
             have hrem : 4000 * ((D.card - D.card) + 4 * m) ≤ D.card := by dsimp [m]; omega
             have hrep_bd := PaperLib.Roichman.rimHookWeight_replicate_two_le (by omega) hrowD hcolD
               le_rfl m hrem
-            have h5x : 5 * ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) ≤ (m : ℝ) := by
-              have hnat : σ.support.card ≤ 32000 * m := by
+            have h5x : 5 * ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) ≤ (m : ℝ) := by
+              have hnat : σ.supportFinset.card ≤ 32000 * m := by
                 dsimp [m]
                 rcases le_total (twos.length / 2) (n / 16000) with hle | hle
                 · rw [min_eq_left hle]; omega
                 · rw [min_eq_right hle]; omega
-              have hkR : (σ.support.card : ℝ) ≤ 32000 * (m : ℝ) := by exact_mod_cast hnat
+              have hkR : (σ.supportFinset.card : ℝ) ≤ 32000 * (m : ℝ) := by exact_mod_cast hnat
               have hcoeff : 5 * (1 / (10 ^ 11 : ℝ)) ≤ 1 / 32000 := by norm_num
-              nlinarith [Nat.cast_nonneg (α := ℝ) σ.support.card]
+              nlinarith [Nat.cast_nonneg (α := ℝ) σ.supportFinset.card]
             exact hdrop.trans (hrep_bd.trans (mul_le_mul_of_nonneg_right
               (pow_3999_le_rpow_999
                 (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) h5x)
               (Nat.cast_nonneg _)))
-          · -- `≥ 3`-cycles dominate: `σ.support.card ≤ 2 * ge3s.sum`
-            have hge3_dom : σ.support.card ≤ 2 * ge3s.sum := by omega
+          · -- `≥ 3`-cycles dominate: `σ.supportFinset.card ≤ 2 * ge3s.sum`
+            have hge3_dom : σ.supportFinset.card ≤ 2 * ge3s.sum := by omega
             have hpart_mset' : ((ge3s ++ twos : List ℕ) : Multiset ℕ) = σ.cycleType := by
               rw [← hpart_mset]
               exact Multiset.coe_eq_coe.mpr List.perm_append_comm
@@ -628,19 +629,19 @@ theorem roichman_bulk_bound {n : ℕ} (hn : 80000 * 2 ^ 17 ≤ n) (μ : n.Partit
             have hp_rem : 8000 * ((D.card - D.card) + p.sum) ≤ D.card := by omega
             have hlist_bd := PaperLib.Roichman.rimHookWeight_list_ge3_bulk_le p hcardD hrowD hcolD
               le_rfl hp_ge3 hp_rem
-            have hexp_le : (1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ) ≤
+            have hexp_le : (1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ) ≤
                 (1 / (10 * 4 * (2 ^ 17 : ℝ))) * (p.sum : ℝ) := by
-              have hnat : σ.support.card ≤ 16001 * p.sum := by
+              have hnat : σ.supportFinset.card ≤ 16001 * p.sum := by
                 rcases hq_or with rfl | hbigp
                 · simp only [List.append_nil] at hge3_eq
                   rw [← hge3_eq]; omega
                 · omega
-              have hkR : (σ.support.card : ℝ) ≤ 16001 * (p.sum : ℝ) := by exact_mod_cast hnat
+              have hkR : (σ.supportFinset.card : ℝ) ≤ 16001 * (p.sum : ℝ) := by exact_mod_cast hnat
               have hcoeff : (1 / (10 ^ 11 : ℝ)) * 16001 ≤ 1 / (10 * 4 * (2 ^ 17 : ℝ)) := by
                 norm_num
               nlinarith [Nat.cast_nonneg (α := ℝ) p.sum]
             have hrpow : (999 / 1000 : ℝ) ^ ((1 / (10 * 4 * (2 ^ 17 : ℝ))) * (p.sum : ℝ)) ≤
-                (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) :=
+                (999 / 1000 : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) :=
               Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) hexp_le
             exact hdrop.trans (hlist_bd.trans (mul_le_mul_of_nonneg_right hrpow
               (Nat.cast_nonneg _)))

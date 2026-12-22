@@ -73,6 +73,11 @@ linear-independence criterion via localization to the fraction field, building d
   `Polynomial.wronskian_derivative'_ne_zero_iff`,
   `Polynomial.wronskian_derivative'_ne_zero_iff_of_isDomain`: integral-domain Wronskian
   independence criteria and univariate polynomial specializations.
+
+## References
+
+* Ann du Crest de Villeneuve, *From the Adler--Moser polynomials to the polynomial tau functions
+  of KdV*, arXiv:1709.05632 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

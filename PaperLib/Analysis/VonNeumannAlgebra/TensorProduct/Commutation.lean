@@ -26,6 +26,12 @@ factor witness. All results are proved under standard Lean axioms.
   `VonNeumannAlgebra.isFactor_and_noncommutative_commutant_tensor_fin_two`: structural
   consequences for generating sets, intersections, centers, factors, and a concrete non-abelian
   factor witness.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ private lemma corner_intertwine {E : Type*} [NormedAddCommGroup E] [InnerProduct
             (a ↑x) := rfl
       _ = p' (a ↑x) := DFunLike.congr_fun hsub (a ↑x)
       _ = a (p' ↑x) := by rw [← mul_apply_eq_comp p' a, ha_comm, mul_apply_eq_comp]
-      _ = a ↑x := by rw [mem_cornerSubspace_iff.mp x.2]
+      _ = a ↑x := by rw [mem_cornerSubspace_iff.mp x.property]
   · rw [compressOp_def, ContinuousLinearMap.comp_assoc]
     calc (cornerSubspace p').orthogonalProjectionOnto.comp
             (a.comp ((cornerSubspace p').subtypeL.comp

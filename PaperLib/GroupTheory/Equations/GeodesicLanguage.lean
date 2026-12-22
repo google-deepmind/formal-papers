@@ -37,6 +37,11 @@ cone-type finiteness in Rips-hyperbolic Cayley graphs:
   `Group.Generators.wordProd_image_geodesicLanguage`
 * `Group.Generators.isRegular_geodesicLanguage_of_isRipsHyperbolic`
 * `Group.Generators.exists_isRegular_geodesicLanguage_of_isWordHyperbolicGroup`
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,8 +309,8 @@ theorem isRegular_geodesicLanguage_of_isRipsHyperbolic {G : Type u} {ι : Type v
   have _ : Finite (Set.Icc (-(R : ℤ)) (R : ℤ)) := (Set.finite_Icc (-(R : ℤ)) (R : ℤ)).to_subtype
   let coneState : List (ι × Bool) → Option (ball → Set.Icc (-(R : ℤ)) (R : ℤ)) := fun u ↦
     if P.IsGeodesic u then
-      some fun h ↦ ⟨(P.wordLength (P.wordProd u * h.1) : ℤ) - P.wordLength (P.wordProd u),
-        wordLength_mul_sub_mem_Icc P (P.wordProd u) h.1 h.2⟩
+      some fun h ↦ ⟨(P.wordLength (P.wordProd u * h.val) : ℤ) - P.wordLength (P.wordProd u),
+        wordLength_mul_sub_mem_Icc P (P.wordProd u) h.val h.property⟩
     else none
   have hcone_eq : ∀ u₁ u₂ : List (ι × Bool),
       coneState u₁ = coneState u₂ →
@@ -322,14 +327,14 @@ theorem isRegular_geodesicLanguage_of_isRipsHyperbolic {G : Type u} {ι : Type v
           intro h hh
           have hc' := hc
           simp only [coneState, hu₁, ↓reduceIte, hu₂, Option.some.injEq] at hc'
-          exact congrArg (fun φ : ball → Set.Icc (-(R : ℤ)) (R : ℤ) ↦ (φ ⟨h, hh⟩).1) hc'
+          exact congrArg (fun φ : ball → Set.Icc (-(R : ℤ)) (R : ℤ) ↦ (φ ⟨h, hh⟩).val) hc'
         exact wordLength_ge_of_coneState_eq P hδ hu₁ hu₂ hdiff hz
       · simp [coneState, hu₁, hu₂] at hc
     intro u₁ u₂ hc
     exact Language.ext fun z ↦ ⟨fun hz ↦ hsub hc z hz, fun hz ↦ hsub hc.symm z hz⟩
   rw [Language.isRegular_iff_finite_range_leftQuotient]
   let rep : Set.range coneState → Language (ι × Bool) :=
-    fun s ↦ P.geodesicLanguage.leftQuotient s.2.choose
+    fun s ↦ P.geodesicLanguage.leftQuotient s.property.choose
   have hrange : Set.range P.geodesicLanguage.leftQuotient ⊆ Set.range rep := by
     rintro _ ⟨u, rfl⟩
     refine ⟨⟨coneState u, ⟨u, rfl⟩⟩, ?_⟩

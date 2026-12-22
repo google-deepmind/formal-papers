@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.Diophantine.DiophantineTuple.Basic
 public import Mathlib.Algebra.Field.Rat
 
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -52,6 +53,11 @@ Diophantus--Euler quintuple $\{1/16, 33/16, 17/4, 105/16, 549120 / 101^2\}$.
   `PaperLib.Finset.isRatDiophantineTuple_fermat_euler`,
   `PaperLib.Finset.isRatDiophantineTuple_diophantus`,
   `PaperLib.Finset.isRatDiophantineTuple_diophantus_euler`.
+
+## References
+
+* Marija Bliznac Trebješanin, *On Diophantine triples containing a triangular number*,
+  arXiv:2510.26617 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

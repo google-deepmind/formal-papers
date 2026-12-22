@@ -17,6 +17,12 @@ This module establishes the Peano-kernel reduction of the Runge–Kutta convolut
 the scalar transfer-symbol error `PaperLib.NumericalAnalysis.rkcqTransferError`.
 
 All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -715,7 +721,7 @@ theorem rkcqStepEndpoint_peano_eq_bromwich {s r : ℕ} (hr : 1 ≤ r) {T : Butch
     rw [show (((σ₁ : ℂ) + (y : ℂ) * Complex.I) *
           ((((k : ℝ) - (p : ℝ)) * h + T.nodes l * h - τ : ℝ) : ℂ)).re =
         σ₁ * ((k : ℝ) * h + T.nodes l * h - τ) + (p : ℝ) * (-σ₁ * h) by simp; ring,
-      Real.exp_add, ← Real.exp_nat_mul]; ring
+      Real.exp_add, ← Real.exp_natCast_mul]; ring
   have hterm_int : ∀ l p, Complex.VerticalIntegrable (term l p) σ₁ := fun l p ↦
     ((integrable_inv_norm_vertical_pow hr hσ₁_pos).const_mul
       (Real.exp (σ₁ * ((k : ℝ) * h + T.nodes l * h - τ)) *
@@ -769,7 +775,7 @@ theorem rkcqStepEndpoint_peano_eq_bromwich {s r : ℕ} (hr : 1 ≤ r) {T : Butch
           (hps l).2 ζ hζ_norm, ← tsum_mul_right]
         congr 1; ext p; dsimp [term]
         rw [show ζ ^ p = Complex.exp (-(p : ℂ) * (w * h)) by
-            dsimp [ζ]; rw [← Complex.exp_nat_mul]; congr 1; ring,
+            dsimp [ζ]; rw [← exp_natCast_mul]; congr 1; ring,
           mul_assoc, ← mul_assoc (Complex.exp _), ← mul_assoc (Complex.exp _),
           ← mul_assoc (Complex.exp _), ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
         congr 3; push_cast; ring,

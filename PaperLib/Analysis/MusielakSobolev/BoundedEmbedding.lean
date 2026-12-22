@@ -20,7 +20,7 @@ Critical continuous embedding `W^{s, G}(Ω) ↪ L^{\widehat{G}_x^*}(Ω)` and sub
 embeddings `W^{s, G}(Ω) ↪ L^A(Ω)` (`A ≺≺_Ω \widehat{G}_x^*`) on bounded Lipschitz domains
 `Ω ⊆ ℝ^{n + 1}`, proved unconditionally under standard Lean axioms:
 
-1. **Critical continuous embedding (`\label{thm:ms-be-critical}`)**:
+1. **Critical continuous embedding**:
    `fractionalMusielakSobolev_continuous_embedding_bounded` with uniform constant
    `C(n, Ω, s, ℓ, m, C₁, C₂, β) > 0` across all two-point generalized $N$-functions `G` satisfying
    uniform scaling `(ℓ, m)` (`1 < ℓ ≤ m`, `s * m < n + 1`), `(ℬ_f)`, and `TwoPointA1 (n + 1) Ω G β`,
@@ -28,7 +28,7 @@ embeddings `W^{s, G}(Ω) ↪ L^A(Ω)` (`A ≺≺_Ω \widehat{G}_x^*`) on bounded
    key estimate at exponent `1 / θ` (`θ = (1 + ℓ) / 2`), dyadic Hedberg--Orlicz summation, and the
    Hardy--Littlewood maximal inequality on `ℝ^{n + 1}`, together with the continuous linear operator
    corollaries `criticalEmbeddingCLM` and `subcriticalEmbeddingCLM`.
-2. **Subcritical compact embedding (`\label{thm:ms-be-compact}`)**: sequential precompactness
+2. **Subcritical compact embedding**: sequential precompactness
    `compactEmbedding_of_essentialSlowGrowthOn` and `isCompactOperator_subcriticalEmbeddingCLM` under
    `EssentialSlowGrowthOn Ω A \widehat{G}_x^*`, proved by combining weak reflexivity with interior
    `L¹` precompactness and slow-growth Vitali convergence.
@@ -39,6 +39,12 @@ witnesses, and sharpness counterexamples.
 ##
 (Azroul--Benkirane--Shimi--Srati, *Appl. Anal.* 100, 2021; Harjulehto--Hästö, Springer LNM 2236,
 2019; Fernández Bonder--Salort, *J. Funct. Anal.* 277, 2019).
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace MeasureTheory
@@ -960,9 +966,8 @@ theorem compactEmbedding_of_essentialSlowGrowthOn
         (μ := volume.restrict Ω)).flip χS
     have hΛ_cont : Continuous (fun w :
         WeakSpace ℝ (MusielakOrliczSpace ℝ (diagTrace G) (volume.restrict Ω)) ↦
-        (topDualPairing ℝ (MusielakOrliczSpace ℝ (diagTrace G) (volume.restrict Ω))).flip
-          w Λ) :=
-      WeakBilin.eval_continuous _ Λ
+        WeakSpace.pairing ℝ (MusielakOrliczSpace ℝ (diagTrace G) (volume.restrict Ω)) w Λ) :=
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) Λ
     have hweak_int : Tendsto (fun k ↦ Λ ((u (φ k)).toMusielakOrlicz)) atTop
         (𝓝 (Λ u₀.toMusielakOrlicz)) :=
       (hΛ_cont.tendsto (toWeakSpace ℝ _ u₀.toMusielakOrlicz)).comp hw_orlicz

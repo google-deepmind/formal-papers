@@ -315,9 +315,9 @@ section FacialWalkGeometry
 
 private def dartFstEquivNeighborSet' {V : Type*} (G : SimpleGraph V) (v : V) :
     {d : G.Dart // d.fst = v} ≃ G.neighborSet v where
-  toFun d := ⟨d.1.snd, by have h := d.1.adj; rw [d.2] at h; exact h⟩
-  invFun w := ⟨⟨(v, w.1), w.2⟩, rfl⟩
-  left_inv d := Subtype.ext (Dart.ext _ _ (Prod.ext d.2.symm rfl))
+  toFun d := ⟨d.val.snd, by have h := d.val.adj; rw [d.property] at h; exact h⟩
+  invFun w := ⟨⟨(v, w.val), w.property⟩, rfl⟩
+  left_inv d := Subtype.ext (Dart.ext _ _ (Prod.ext d.property.symm rfl))
   right_inv _ := rfl
 
 private lemma natCard_dart_fst_eq_degree {V : Type*} [Fintype V] (G : SimpleGraph V)
@@ -345,7 +345,7 @@ theorem rotationFacePerm_snd_ne_fst {V : Type*} [Fintype V] {G : SimpleGraph V}
     exact ((hpow k).symm.trans hk).symm
   have hsub : Subsingleton (G.neighborSet d.snd) :=
     ⟨fun a b ↦ Subtype.ext (congrArg (fun x : G.Dart ↦ x.snd)
-      ((hall ⟨(d.snd, a.1), a.2⟩ rfl).trans (hall ⟨(d.snd, b.1), b.2⟩ rfl).symm))⟩
+      ((hall ⟨(d.snd, a.val), a.property⟩ rfl).trans (hall ⟨(d.snd, b.val), b.property⟩ rfl).symm))⟩
   have hle : G.degree d.snd ≤ 1 := by
     rw [← card_neighborSet_eq_degree]; exact Fintype.card_le_one_iff_subsingleton.mpr hsub
   omega
@@ -403,8 +403,8 @@ noncomputable def faceCycleEquiv {V : Type*} [Fintype V] [DecidableEq V]
         have hval : ((rotationFacePerm G ρ)^[i.val]) d₀ = ((rotationFacePerm G ρ)^[j.val]) d₀ := by
           simpa [Perm.coe_pow] using congrArg Subtype.val hij
         exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod
-          (by rw [← rotationFaceDegree_eq_minimalPeriod]; exact i.2)
-          (by rw [← rotationFaceDegree_eq_minimalPeriod]; exact j.2) hval),
+          (by rw [← rotationFaceDegree_eq_minimalPeriod]; exact i.isLt)
+          (by rw [← rotationFaceDegree_eq_minimalPeriod]; exact j.isLt) hval),
        by rw [Fintype.card_fin, rotationFaceDegree_def, rotationFaceDarts_def,
             ← Fintype.card_subtype]⟩)
 
@@ -445,7 +445,7 @@ private lemma rotationFaceDarts_eq_image_pow {V : Type*} [Fintype V] [DecidableE
     have hval := congrArg Subtype.val ((faceCycleEquiv G ρ d).apply_symm_apply ⟨x, hx⟩)
     rw [faceCycleEquiv_apply] at hval; exact hval
   · rintro ⟨i, -, rfl⟩
-    simpa using (faceCycleEquiv G ρ d (Fin.cast hdeg.symm i)).2
+    simpa using (faceCycleEquiv G ρ d (Fin.cast hdeg.symm i)).property
 
 /-- **3-face specification**: around a face of degree `3`, the facial walk closes in `3` steps on
 `3` pairwise distinct, mutually adjacent vertices, and the face consists of those `3` darts. -/
@@ -569,8 +569,8 @@ noncomputable def vertexCycleEquiv {V : Type*} [Fintype V] {G : SimpleGraph V}
       let _ : Fintype G.Dart := Fintype.ofFinite G.Dart
       refine (Fintype.bijective_iff_injective_and_card _).mpr
         ⟨fun i j hij ↦ Fin.ext (Function.iterate_injOn_Iio_minimalPeriod
-          (by rw [← degree_eq_minimalPeriod_of_isGraphRotation hρ d₀ hd₀]; exact i.2)
-          (by rw [← degree_eq_minimalPeriod_of_isGraphRotation hρ d₀ hd₀]; exact j.2)
+          (by rw [← degree_eq_minimalPeriod_of_isGraphRotation hρ d₀ hd₀]; exact i.isLt)
+          (by rw [← degree_eq_minimalPeriod_of_isGraphRotation hρ d₀ hd₀]; exact j.isLt)
           (by simpa [Perm.coe_pow] using congrArg Subtype.val hij)),
          by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, natCard_dart_fst_eq_degree]⟩)
 

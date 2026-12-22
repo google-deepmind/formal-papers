@@ -36,6 +36,11 @@ conditional inner-product and second-moment bounds, and canonical stochastic gra
 * `ProbabilityTheory.exists_nontrivial_isStochasticGradOracle_bool`,
   `ProbabilityTheory.not_isStochasticGradOracle_biased_bool`: non-vacuity and sharpness witnesses
   on the fair-coin probability space over `Bool`.
+
+## References
+
+* Xiaoyu Wang, Mikael Johansson, *On Uniform Boundedness Properties of SGD and its Momentum
+  Variants*, arXiv:2201.10245 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

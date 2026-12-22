@@ -28,6 +28,11 @@ on `PaperLib.Probability.BanachRegularVariation.M0Convergence`:
    under convergent dilations and weights (`TendstoM0.smul_map_smul_of_tendsto`).
 4. **Canonical Pareto tail measure and sharpness witnesses**:
    `ProbabilityTheory.paretoTailMeasure` on $\mathbb{R}$ vs. nonzero Dirac masses.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

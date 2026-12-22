@@ -82,6 +82,12 @@ and the consistent-space Hilbert MLMC framework:
   `ProbabilityTheory.hilbertMSE_real_eq_meanSquaredError`
 - `ProbabilityTheory.hilbert_variance_decomposition_witness`,
   `ProbabilityTheory.hilbert_mlmc_two_level_witness`
+
+## References
+
+* Jérémy Briant, Paul Mycek, Mayeul Destouches, Olivier Goux, Serge Gratton, et al., *A filtered
+  multilevel Monte Carlo method for estimating the expectation of cell-centered discretized
+  random fields*, arXiv:2311.06069 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -653,7 +659,7 @@ theorem hilbertVariance_sum_of_pairwise_indepFun {ι : Type*} {s : Finset ι} {X
     hilbertVariance (∑ i ∈ s, X i) μ = ∑ i ∈ s, hilbertVariance (X i) μ := by
   by_cases h0 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω = 0
   · have hsum_ae : (∑ i ∈ s, X i) =ᵐ[μ] fun _ ↦ (0 : H) := by
-      have hae : ∀ i : s, ∀ᵐ ω ∂μ, X i.1 ω = 0 := fun i ↦ h0 i.1 i.2
+      have hae : ∀ i : s, ∀ᵐ ω ∂μ, X i.val ω = 0 := fun i ↦ h0 i.val i.property
       filter_upwards [ae_all_iff.2 hae] with ω hω
       simp only [Finset.sum_apply]
       exact Finset.sum_eq_zero fun i hi ↦ hω ⟨i, hi⟩

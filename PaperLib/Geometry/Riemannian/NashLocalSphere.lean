@@ -990,8 +990,7 @@ theorem exists_local_spherical_isometric_embedding {n : ℕ} (hn : 1 ≤ n)
     rw [hs]
     dsimp only [Pack]
     simp only [Fintype.sum_sum_type, Finset.univ_unique, PUnit.default_eq_unit,
-      Finset.sum_singleton, fderiv_fun_const, Pi.zero_apply, zero_apply, zero_mul, add_zero,
-      valOf]
+      Finset.sum_singleton, fderiv_fun_const, zero_apply, zero_mul, add_zero, valOf]
     have hA : ∑ a : Fin (q₀ + 1),
         fderiv ℝ (fun y ↦ ρ * uPert a y) x (b i) * fderiv ℝ (fun y ↦ ρ * uPert a y) x (b j) =
         ρ ^ 2 * g₀ i j x - lam⁻¹ ^ 2 * Err i j x := by

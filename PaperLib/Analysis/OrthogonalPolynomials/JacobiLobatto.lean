@@ -88,6 +88,8 @@ classical Jacobi weight `w_{α, β}(t) = (1 - t)^α (1 + t)^β` (`-1 < α`, `-1 
 * G. Szegő, *Orthogonal Polynomials*, 4th ed., American Mathematical Society, 1975.
 * P. Nevai, *Orthogonal Polynomials*, Mem. Amer. Math. Soc. **18** (1979), no. 213.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1247,8 +1249,8 @@ theorem abs_gaussJacobiLobattoError_le_bestUniformError_of_continuousOn {α β :
     (hβ : -1 < β) (n : ℕ) {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (-1) 1)) :
     |gaussJacobiLobattoError α β n f| ≤
       2 * (∫ t in (-1 : ℝ)..1, jacobiWeight α β t) *
-        Polynomial.bestUniformError (-1) 1 (2 * n + 1) ⟨fun t ↦ f t.1, hf.domRestrict⟩ := by
-  let fMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨fun t ↦ f t.1, hf.domRestrict⟩
+        Polynomial.bestUniformError (-1) 1 (2 * n + 1) ⟨fun t ↦ f t.val, hf.domRestrict⟩ := by
+  let fMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨fun t ↦ f t.val, hf.domRestrict⟩
   have hcongr : gaussJacobiLobattoError α β n f =
       gaussJacobiLobattoError α β n (fun t ↦ fMap (Set.projIcc (-1) 1 (by norm_num) t)) :=
     gaussJacobiLobattoError_congr hα hβ n fun t ht ↦ by

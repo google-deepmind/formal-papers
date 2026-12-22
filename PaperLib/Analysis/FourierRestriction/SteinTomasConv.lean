@@ -1,14 +1,15 @@
 module
 
-public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -19,7 +20,7 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
-# Gamma–Laplace Vertical Bounds and `L²` Convolution Operators
+# Gamma–Laplace Vertical Bounds and `L²` Convolution Operator Bounds
 
 This module provides two domain-agnostic analytic building blocks used by the Stein–Tomas
 interpolation kernel in `PaperLib.Analysis.FourierRestriction.SteinTomasKernel`:
@@ -29,10 +30,10 @@ interpolation kernel in `PaperLib.Analysis.FourierRestriction.SteinTomasKernel`:
    `norm_one_sub_two_pi_mul_I_cpow_le`, and `integral_Ioi_cexp_neg_mul_cpow_mul_I`
    (`∫_{u > 0} e^{-w u} u^{i s} du = Γ(1 + i s) w^{-(1 + i s)}` for `Re w > 0`), proved by
    analytic continuation from the positive real axis.
-2. **Convolution operators on `L²(X, ℂ)`**:
-   `convCLM` packages convolution with an `L¹` kernel as a continuous linear operator on `Lp ℂ 2`
-   with `L¹ → L^∞` bound, Young `L² → L²` bound, Plancherel `L² → L²` bound via `‖𝓕 K‖_∞`, and
-   exact inner-product kernel formula `⟪g, convCLM K f⟫ = ∫ K(t) (∫ conj(g(x)) f(x - t) dx) dt`.
+2. **Additional `L²` convolution operator bounds for `MeasureTheory.Lp.addConvolutionL`**:
+   the `L¹ → L^∞` bound from a uniform pointwise kernel bound, the Plancherel `L² → L²` operator
+   norm bound via `‖𝓕 K‖_∞`, and the exact inner-product kernel formula
+   `⟪g, Lp.addConvolutionL volume 2 (hK.toL1 K) f⟫ = ∫ K(t) (∫ conj(g(x)) f(x - t) dx) dt`.
 
 ## Main declarations
 
@@ -40,9 +41,14 @@ interpolation kernel in `PaperLib.Analysis.FourierRestriction.SteinTomasKernel`:
 * `Microlocal.norm_one_sub_two_pi_mul_I_cpow_le`
 * `Microlocal.integrableOn_cexp_neg_mul_cpow_mul_I`
 * `Microlocal.integral_Ioi_cexp_neg_mul_cpow_mul_I`
-* `Microlocal.convCLM`, `Microlocal.convCLM_apply_ae`, `Microlocal.norm_convCLM_le_integral_norm`,
-  `Microlocal.eLpNorm_convCLM_top_le`, `Microlocal.norm_convCLM_le_of_fourier_le`,
-  `Microlocal.norm_integral_conj_mul_sub_le`, `Microlocal.inner_convCLM_eq_integral`
+* `Microlocal.eLpNorm_addConvolutionL_top_le`, `Microlocal.norm_addConvolutionL_le_of_fourier_le`,
+  `Microlocal.norm_integral_conj_mul_sub_le`, `Microlocal.inner_addConvolutionL_eq_integral`
+
+## References
+
+* Tomás Godoy, Pablo Rocha, *A decay estimate for the Fourier transform of certain singular
+  measures in $\mathbb{R}^{4}$ and applications*, arXiv:2204.11347 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -106,7 +112,7 @@ theorem inv_norm_Gamma_one_add_mul_I_le (s : ℝ) :
         _ = π * |s| := by field_simp [(Real.exp_pos _).ne']
     have hnorm_ge : Real.exp (-(π * |s| / 2)) ≤ ‖Complex.Gamma (1 + (s : ℂ) * Complex.I)‖ := by
       refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_
-      rw [← Real.exp_nat_mul, show (2 : ℕ) * -(π * |s| / 2) = -(π * |s|) by push_cast; ring]
+      rw [← Real.exp_natCast_mul, show (2 : ℕ) * -(π * |s| / 2) = -(π * |s|) by push_cast; ring]
       exact hexp_le
     rw [show Real.exp (π * |s| / 2) = (Real.exp (-(π * |s| / 2)))⁻¹ by
       rw [Real.exp_neg, inv_inv]]
@@ -245,7 +251,7 @@ theorem integral_Ioi_cexp_neg_mul_cpow_mul_I {w : ℂ} (hw : 0 < w.re) (s : ℝ)
     have hr_cpow : ∀ t : ℝ, 0 < t →
         ((r * t : ℝ) : ℂ) ^ ((s : ℂ) * Complex.I) =
           (r : ℂ) ^ ((s : ℂ) * Complex.I) * (t : ℂ) ^ ((s : ℂ) * Complex.I) := fun t ht ↦ by
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hr.le ht.le]
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hr.le]
     have hF_eval : F (r : ℂ) =
         ((r : ℂ) ^ ((s : ℂ) * Complex.I))⁻¹ *
           ∫ u in Ioi (0 : ℝ), Complex.exp (-((r * u : ℝ) : ℂ)) *
@@ -286,189 +292,65 @@ theorem integral_Ioi_cexp_neg_mul_cpow_mul_I {w : ℂ} (hw : 0 < w.re) (s : ℝ)
 
 end GammaLaplace
 
-/-! ### Section 2: Convolution Operators on `L²` and Plancherel Norm Bound -/
+/-! ### Section 2: `L²` Convolution Operator Bounds and Plancherel Norm Bound -/
 
 section ConvolutionCLM
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
   [MeasurableSpace X] [BorelSpace X]
 
-/-- Convolution with an `L¹` kernel `K : X → ℂ` is in `L²` for every `f ∈ L²`. -/
-private lemma memLp_convolution_two {K : X → ℂ} (hK : Integrable K volume)
-    {f : X → ℂ} (hf : MemLp f 2 volume) :
-    MemLp (K ⋆[mul ℂ ℂ] f) 2 volume := by
-  have hbound := MeasureTheory.eLpNorm_convolution_le (mul ℂ ℂ) hK.aestronglyMeasurable
-    hf.aestronglyMeasurable (p := 2) one_le_two
-  refine memLp_iff.2 (hbound.trans_lt ?_)
-  have hK1 : eLpNorm K 1 volume < ∞ := (memLp_one_iff_integrable.mpr hK).eLpNorm_lt_top
-  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hK1) hf.eLpNorm_lt_top
-
-/-- Convolution respects a.e. equality on the right at every point `x`. -/
-theorem convolution_congr_right_ae {K : X → ℂ} {f g : X → ℂ} (hfg : f =ᵐ[volume] g) (x : X) :
-    (K ⋆[mul ℂ ℂ] f) x = (K ⋆[mul ℂ ℂ] g) x := by
-  refine integral_congr_ae ?_
-  filter_upwards [(Measure.measurePreserving_sub_left volume x).quasiMeasurePreserving.ae hfg]
-    with t ht
-  simp only [mul_apply', ht]
-
-/-- For `K ∈ L¹(X, ℂ)` and `f ∈ L²(X, ℂ)`, `t ↦ K t * f (x - t)` is integrable for a.e. `x`. -/
-private lemma ae_convolutionExistsAt_of_integrable_memLp_two {K : X → ℂ} (hK : Integrable K volume)
-    {f : X → ℂ} (hf : MemLp f 2 volume) :
-    ∀ᵐ x ∂volume, Integrable (fun t ↦ K t * f (x - t)) volume := by
-  have hly := MeasureTheory.lintegral_lconvolution_sq_le (μ := volume)
-    hK.aestronglyMeasurable.eNorm hf.aestronglyMeasurable.eNorm
-  have hfin_int : ∫⁻ x, ((fun t ↦ ‖K t‖ₑ) ⋆ₗ[volume] (fun t ↦ ‖f t‖ₑ)) x ^ 2 < ∞ := by
-    refine hly.trans_lt (ENNReal.mul_lt_top (ENNReal.pow_lt_top ?_) ?_)
-    · simpa [eLpNorm_one_eq_lintegral_eNorm hK.aestronglyMeasurable] using
-        (memLp_one_iff_integrable.mpr hK).eLpNorm_lt_top
-    · have h2 := hf.eLpNorm_lt_top
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-        hf.aestronglyMeasurable] at h2
-      simp only [ENNReal.toReal_ofNat] at h2
-      have h2' : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) < ∞ := by
-        by_contra htop
-        push Not at htop
-        rw [top_le_iff.mp htop, ENNReal.top_rpow_of_pos (by norm_num)] at h2
-        exact lt_irrefl ∞ h2
-      simpa using h2'
-  have hlconv_meas : AEMeasurable
-      (fun x ↦ ((fun t ↦ ‖K t‖ₑ) ⋆ₗ[volume] (fun t ↦ ‖f t‖ₑ)) x ^ 2) volume := by
-    have hprod : AEMeasurable (Function.uncurry fun x t : X ↦ ‖K t‖ₑ * ‖f (-t + x)‖ₑ)
-        (volume.prod volume) := by
-      have h1 : AEMeasurable (fun p : X × X ↦ ‖K p.2‖ₑ) (volume.prod volume) :=
-        hK.aestronglyMeasurable.eNorm.comp_snd
-      have h2 : AEMeasurable (fun p : X × X ↦ ‖f (p.1 - p.2)‖ₑ) (volume.prod volume) :=
-        (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
-          (quasiMeasurePreserving_sub_of_right_invariant volume volume)).eNorm
-      exact (h1.mul h2).congr (ae_of_all _ fun ⟨x, t⟩ ↦ by simp [neg_add_eq_sub])
-    exact (hprod.lintegral_prod_right').pow_const 2
-  have hae_fin : ∀ᵐ x ∂volume,
-      ((fun t ↦ ‖K t‖ₑ) ⋆ₗ[volume] (fun t ↦ ‖f t‖ₑ)) x ^ 2 < ∞ :=
-    ae_lt_top' hlconv_meas hfin_int.ne
-  filter_upwards [hae_fin] with x hx
-  have hx' : ∫⁻ t, ‖K t‖ₑ * ‖f (x - t)‖ₑ < ∞ := by
-    have hlt : ((fun t ↦ ‖K t‖ₑ) ⋆ₗ[volume] (fun t ↦ ‖f t‖ₑ)) x < ∞ := by
-      by_contra htop; push Not at htop
-      rw [top_le_iff.mp htop, ENNReal.top_pow two_ne_zero] at hx
-      exact lt_irrefl ∞ hx
-    simpa [lconvolution_def, sub_eq_neg_add] using hlt
-  refine ⟨(hK.aestronglyMeasurable.mul
-    (hf.aestronglyMeasurable.comp_measurePreserving (Measure.measurePreserving_sub_left volume x))),
-    ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm]
-  refine lt_of_le_of_lt ?_ hx'
-  refine lintegral_mono fun t ↦ ?_
-  simp [eNorm_mul]
-
-/-- Convolution with an integrable kernel `K : X → ℂ` as a continuous linear operator on `L²(X, ℂ)`,
-with `‖convCLM K hK‖ ≤ ∫ ‖K‖`. -/
-noncomputable def convCLM (K : X → ℂ) (hK : Integrable K volume) :
-    Lp ℂ 2 (volume : Measure X) →L[ℂ] Lp ℂ 2 (volume : Measure X) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ (memLp_convolution_two hK (Lp.memLp f)).toLp (K ⋆[mul ℂ ℂ] f)
-      map_add' := fun f g ↦ by
-        apply Lp.ext
-        filter_upwards [(memLp_convolution_two hK (Lp.memLp (f + g))).coeFn_toLp,
-          Lp.coeFn_add ((memLp_convolution_two hK (Lp.memLp f)).toLp _)
-            ((memLp_convolution_two hK (Lp.memLp g)).toLp _),
-          (memLp_convolution_two hK (Lp.memLp f)).coeFn_toLp,
-          (memLp_convolution_two hK (Lp.memLp g)).coeFn_toLp,
-          ae_convolutionExistsAt_of_integrable_memLp_two hK (Lp.memLp f),
-          ae_convolutionExistsAt_of_integrable_memLp_two hK (Lp.memLp g)]
-          with x hx1 hx2 hx3 hx4 hxf hxg
-        rw [hx1, hx2, Pi.add_apply, hx3, hx4, convolution_congr_right_ae (Lp.coeFn_add f g) x]
-        change ∫ t, K t * (f (x - t) + g (x - t)) =
-          (∫ t, K t * f (x - t)) + ∫ t, K t * g (x - t)
-        simp_rw [mul_add]
-        exact integral_add hxf hxg
-      map_smul' := fun c f ↦ by
-        apply Lp.ext
-        filter_upwards [(memLp_convolution_two hK (Lp.memLp (c • f))).coeFn_toLp,
-          Lp.coeFn_smul c ((memLp_convolution_two hK (Lp.memLp f)).toLp _),
-          (memLp_convolution_two hK (Lp.memLp f)).coeFn_toLp] with x hx1 hx2 hx3
-        rw [RingHom.id_apply, hx1, hx2, Pi.smul_apply, hx3,
-          convolution_congr_right_ae (Lp.coeFn_smul c f) x]
-        change ∫ t, K t * (c * f (x - t)) = c * ∫ t, K t * f (x - t)
-        simp_rw [mul_left_comm (K _)]
-        exact integral_const_mul c _ }
-    (∫ x, ‖K x‖)
-    fun f ↦ by
-      have hbound := MeasureTheory.eLpNorm_convolution_le (mul ℂ ℂ) hK.aestronglyMeasurable
-        (Lp.aestronglyMeasurable f) (p := 2) one_le_two
-      have hmul_norm : ‖mul ℂ ℂ‖ₑ ≤ 1 := by
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_one.mpr (opNorm_mul_le (𝕜 := ℂ) (R := ℂ))
-      have hle : eLpNorm (K ⋆[mul ℂ ℂ] f) 2 volume ≤ eLpNorm K 1 volume * eLpNorm f 2 volume :=
-        hbound.trans (by
-          have h1 : ‖mul ℂ ℂ‖ₑ * eLpNorm K 1 volume ≤ 1 * eLpNorm K 1 volume :=
-            mul_le_mul_left hmul_norm _
-          rw [one_mul] at h1
-          exact mul_le_mul_left h1 _)
-      have hK_eq : (eLpNorm K 1 volume).toReal = ∫ x, ‖K x‖ := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hK.aestronglyMeasurable,
-          ← integral_norm_eq_lintegral_eNorm hK.aestronglyMeasurable]
-      have hK_ne : eLpNorm K 1 volume ≠ ∞ := (memLp_one_iff_integrable.mpr hK).eLpNorm_lt_top.ne
-      change ‖(memLp_convolution_two hK (Lp.memLp f)).toLp (K ⋆[mul ℂ ℂ] f)‖ ≤ _
-      rw [Lp.norm_def, Lp.norm_def,
-        eLpNorm_congr_ae (memLp_convolution_two hK (Lp.memLp f)).coeFn_toLp, ← hK_eq,
-        ← ENNReal.toReal_mul]
-      exact ENNReal.toReal_mono (ENNReal.mul_ne_top hK_ne (Lp.eLpNorm_ne_top f)) hle
-
-/-- Almost-everywhere formula for `convCLM K hK f`. -/
-theorem convCLM_apply_ae (K : X → ℂ) (hK : Integrable K volume) (f : Lp ℂ 2 (volume : Measure X)) :
-    (convCLM K hK f : X → ℂ) =ᵐ[volume] (K ⋆[mul ℂ ℂ] f) :=
-  (memLp_convolution_two hK (Lp.memLp f)).coeFn_toLp
-
-/-- Young `L² → L²` operator norm bound: `‖convCLM K hK‖ ≤ ∫ ‖K‖`. -/
-theorem norm_convCLM_le_integral_norm (K : X → ℂ) (hK : Integrable K volume) :
-    ‖convCLM K hK‖ ≤ ∫ x, ‖K x‖ :=
-  LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
-
-/-- `L¹ → L^∞` bound for `convCLM K hK` from a uniform pointwise bound `‖K x‖ ≤ B`. -/
-theorem eLpNorm_convCLM_top_le {K : X → ℂ} (hK : Integrable K volume) {B : ℝ}
+/-- `L¹ → L^∞` bound for `Lp.addConvolutionL` from a uniform pointwise bound `‖K x‖ ≤ B`. -/
+theorem eLpNorm_addConvolutionL_top_le {K : X → ℂ} (hK : Integrable K volume) {B : ℝ}
     (hKB : ∀ x, ‖K x‖ ≤ B) (f : Lp ℂ 2 (volume : Measure X)) :
-    eLpNorm (convCLM K hK f) ∞ volume ≤ ENNReal.ofReal B * eLpNorm f 1 volume := by
-  have hcm := hK.aestronglyMeasurable.convolution (mul ℂ ℂ) (Lp.aestronglyMeasurable f)
-  rw [eLpNorm_congr_ae (convCLM_apply_ae K hK f), eLpNorm_exponent_top hcm,
+    eLpNorm (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) f) ∞ volume ≤
+      ENNReal.ofReal B * eLpNorm f 1 volume := by
+  have hae : (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) f : X → ℂ) =ᵐ[volume]
+      (K ⋆[lsmul ℂ ℂ] (f : X → ℂ)) := by
+    simpa only [convolution_congr (lsmul ℂ ℂ) hK.coeFn_toL1 Filter.EventuallyEq.rfl] using
+      Lp.coeFn_addConvolutionL (hK.toL1 K) f
+  have hcm := hK.aestronglyMeasurable.convolution (lsmul ℂ ℂ) (Lp.aestronglyMeasurable f)
+  rw [eLpNorm_congr_ae hae, eLpNorm_exponent_top hcm,
     eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
   refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
-  refine (MeasureTheory.enorm_convolution_le_lintegral (mul ℂ ℂ) volume x).trans ?_
-  have hmul_norm : ‖mul ℂ ℂ‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.mpr (opNorm_mul_le (𝕜 := ℂ) (R := ℂ))
-  calc ∫⁻ t, ‖mul ℂ ℂ‖ₑ * ‖K t‖ₑ * ‖f (x - t)‖ₑ
-      ≤ ∫⁻ t, ENNReal.ofReal B * ‖f (x - t)‖ₑ := by
-        refine lintegral_mono fun t ↦ ?_
+  refine (MeasureTheory.enorm_convolution_le_lintegral (lsmul ℂ ℂ) volume x).trans ?_
+  have hlsmul_norm : ‖(lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ)‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.mpr (opNorm_lsmul_le (𝕜 := ℂ) (E := ℂ))
+  calc ‖(lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ)‖ₑ * ∫⁻ t, ‖K t‖ₑ * ‖f (x - t)‖ₑ
+      ≤ 1 * ∫⁻ t, ENNReal.ofReal B * ‖f (x - t)‖ₑ := by
+        refine mul_le_mul' hlsmul_norm (lintegral_mono fun t ↦ ?_)
         have hKt : ‖K t‖ₑ ≤ ENNReal.ofReal B := by
           rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hKB t)
-        have h1 : ‖mul ℂ ℂ‖ₑ * ‖K t‖ₑ ≤ ENNReal.ofReal B := by
-          calc ‖mul ℂ ℂ‖ₑ * ‖K t‖ₑ ≤ 1 * ENNReal.ofReal B := mul_le_mul' hmul_norm hKt
-            _ = ENNReal.ofReal B := one_mul _
-        exact mul_le_mul_left h1 _
-    _ = ENNReal.ofReal B * ∫⁻ t, ‖f (x - t)‖ₑ :=
-        lintegral_const_mul'' _ ((Lp.aestronglyMeasurable f).comp_measurePreserving
+        exact mul_le_mul_left hKt _
+    _ = ENNReal.ofReal B * ∫⁻ t, ‖f (x - t)‖ₑ := by
+        rw [one_mul]
+        exact lintegral_const_mul'' _ ((Lp.aestronglyMeasurable f).comp_measurePreserving
           (Measure.measurePreserving_sub_left volume x)).eNorm
     _ = ENNReal.ofReal B * ∫⁻ t, ‖f t‖ₑ := by
         rw [(Measure.measurePreserving_sub_left volume x).lintegral_comp_emb
           (measurableEmbedding_subLeft x) (fun t ↦ ‖f t‖ₑ)]
 
-/-- Plancherel `L²` norm bound for `convCLM K hK` applied to a Schwartz function. -/
-private lemma norm_convCLM_schwartz_le {K : X → ℂ} (hK : Integrable K volume) {M : ℝ} (hM : 0 ≤ M)
-    (hKM : ∀ ξ, ‖𝓕 K ξ‖ ≤ M) (φ : SchwartzMap X ℂ) :
-    ‖convCLM K hK (φ.toLp 2)‖ ≤ M * ‖φ.toLp 2‖ := by
+/-- Plancherel `L²` norm bound for `Lp.addConvolutionL` applied to a Schwartz function. -/
+private lemma norm_addConvolutionL_schwartz_le {K : X → ℂ} (hK : Integrable K volume) {M : ℝ}
+    (hM : 0 ≤ M) (hKM : ∀ ξ, ‖𝓕 K ξ‖ ≤ M) (φ : SchwartzMap X ℂ) :
+    ‖Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) (φ.toLp 2)‖ ≤ M * ‖φ.toLp 2‖ := by
   let φf : X → ℂ := φ
   have hconv_int : Integrable (K ⋆[mul ℂ ℂ] φf) volume :=
     hK.integrable_convolution (mul ℂ ℂ) φ.integrable
   have hconv_mem2 : MemLp (K ⋆[mul ℂ ℂ] φf) 2 volume :=
-    memLp_convolution_two hK (φ.memLp 2 volume)
-  have hconv_ae : (convCLM K hK (φ.toLp 2) : X → ℂ) =ᵐ[volume] (K ⋆[mul ℂ ℂ] φf) := by
-    filter_upwards [convCLM_apply_ae K hK (φ.toLp 2)] with x hx
-    rw [hx, convolution_congr_right_ae (φ.coeFn_toLp 2) x]
+    hK.memLp_convolution (mul ℂ ℂ) (φ.memLp 2 two_ne_zero volume) one_le_two
+  have hlsmul_eq : (lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ) = mul ℂ ℂ := by ext; simp
+  have hconv_ae : (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) (φ.toLp 2) : X → ℂ)
+      =ᵐ[volume] (K ⋆[mul ℂ ℂ] φf) := by
+    rw [φ.toLp_of_ne_zero two_ne_zero]
+    simpa only [hlsmul_eq] using
+      Lp.coeFn_addConvolutionL_toL1_toLp hK (φ.memLp 2 two_ne_zero volume)
   have hfourier_eq : 𝓕 (K ⋆[mul ℂ ℂ] φf) = fun ξ ↦ 𝓕 K ξ * 𝓕 φf ξ :=
     funext fun ξ ↦ Real.fourier_mul_convolution_eq hK φ.integrable ξ
   have hpl_conv : eLpNorm (𝓕 (K ⋆[mul ℂ ℂ] φf)) 2 volume = eLpNorm (K ⋆[mul ℂ ℂ] φf) 2 volume :=
     hconv_int.eLpNorm_fourier_two_eq hconv_mem2
   have hpl_phi : eLpNorm (𝓕 φf) 2 volume = eLpNorm φf 2 volume :=
-    φ.integrable.eLpNorm_fourier_two_eq (φ.memLp 2 volume)
+    φ.integrable.eLpNorm_fourier_two_eq (φ.memLp 2 two_ne_zero volume)
   have hle_mul : eLpNorm (fun ξ ↦ 𝓕 K ξ * 𝓕 φf ξ) 2 volume ≤
       ENNReal.ofReal M * eLpNorm (𝓕 φf) 2 volume := by
     have hle1 : eLpNorm (fun ξ ↦ 𝓕 K ξ * 𝓕 φf ξ) 2 volume ≤
@@ -482,27 +364,29 @@ private lemma norm_convCLM_schwartz_le {K : X → ℂ} (hK : Integrable K volume
     rw [hsmul, eLpNorm_const_smul,
       eLpNorm_norm _ φ.integrable.continuous_fourier.aestronglyMeasurable,
       ← ofReal_norm, Real.norm_of_nonneg hM]
-  have h1 : eLpNorm (convCLM K hK (φ.toLp 2)) 2 volume = eLpNorm (K ⋆[mul ℂ ℂ] φf) 2 volume :=
+  have h1 : eLpNorm (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) (φ.toLp 2)) 2 volume =
+      eLpNorm (K ⋆[mul ℂ ℂ] φf) 2 volume :=
     eLpNorm_congr_ae hconv_ae
   have h2 : eLpNorm (K ⋆[mul ℂ ℂ] φf) 2 volume ≤ ENNReal.ofReal M * eLpNorm φf 2 volume := by
     rw [← hpl_conv, hfourier_eq, ← hpl_phi]; exact hle_mul
   have h3 : eLpNorm φf 2 volume = eLpNorm (φ.toLp 2) 2 volume :=
-    (eLpNorm_congr_ae (φ.coeFn_toLp 2)).symm
-  have hle_eLp : eLpNorm (convCLM K hK (φ.toLp 2)) 2 volume ≤
-      ENNReal.ofReal M * eLpNorm (φ.toLp 2) 2 volume := by
+    (eLpNorm_congr_ae (φ.coeFn_toLp two_ne_zero)).symm
+  have hle_eLp : eLpNorm (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) (φ.toLp 2)) 2
+      volume ≤ ENNReal.ofReal M * eLpNorm (φ.toLp 2) 2 volume := by
     rw [h1, ← h3]; exact h2
   rw [Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_ofReal hM, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hle_eLp
 
-/-- **Plancherel `L² → L²` norm bound** for `convCLM K hK`: if `‖𝓕 K ξ‖ ≤ M` for all `ξ`, then
-`‖convCLM K hK‖ ≤ M`. -/
-theorem norm_convCLM_le_of_fourier_le {K : X → ℂ} (hK : Integrable K volume) {M : ℝ} (hM : 0 ≤ M)
-    (hKM : ∀ ξ, ‖𝓕 K ξ‖ ≤ M) :
-    ‖convCLM K hK‖ ≤ M := by
+/-- **Plancherel `L² → L²` norm bound** for `Lp.addConvolutionL`: if `‖𝓕 K ξ‖ ≤ M` for all `ξ`,
+then `‖Lp.addConvolutionL volume 2 (hK.toL1 K)‖ ≤ M`. -/
+theorem norm_addConvolutionL_le_of_fourier_le {K : X → ℂ} (hK : Integrable K volume) {M : ℝ}
+    (hM : 0 ≤ M) (hKM : ∀ ξ, ‖𝓕 K ξ‖ ≤ M) :
+    ‖Lp.addConvolutionL (X := ℂ) (volume : Measure X) 2 (hK.toL1 K)‖ ≤ M := by
   refine opNorm_le_bound _ hM fun f ↦ ?_
   refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f
-    (isClosed_le (convCLM K hK).continuous.norm (continuous_const.mul continuous_norm)) fun φ ↦ ?_
-  exact norm_convCLM_schwartz_le hK hM hKM φ
+    (isClosed_le (Lp.addConvolutionL (X := ℂ) (volume : Measure X) 2 (hK.toL1 K)).continuous.norm
+      (continuous_const.mul continuous_norm)) fun φ ↦ ?_
+  exact norm_addConvolutionL_schwartz_le hK hM hKM φ
 
 /-- Cauchy–Schwarz bound for translated `L²` norms: `∫ ‖g x‖ * ‖f (x - t)‖ ≤ ‖g‖ * ‖f‖`. -/
 private lemma integral_norm_mul_norm_sub_le (f g : Lp ℂ 2 (volume : Measure X)) (t : X) :
@@ -536,11 +420,17 @@ theorem norm_integral_conj_mul_sub_le (f g : Lp ℂ 2 (volume : Measure X)) (t :
   refine (norm_integral_le_integral_norm _).trans ?_
   simpa only [norm_mul, Complex.norm_conj] using integral_norm_mul_norm_sub_le f g t
 
-/-- Inner-product kernel representation of `convCLM K hK`:
-`⟪g, convCLM K hK f⟫_ℂ = ∫ t, K t * ∫ x, starRingEnd ℂ (g x) * f (x - t)`. -/
-theorem inner_convCLM_eq_integral {K : X → ℂ} (hK : Integrable K volume)
+/-- Inner-product kernel representation of `Lp.addConvolutionL`:
+`⟪g, Lp.addConvolutionL volume 2 (hK.toL1 K) f⟫_ℂ` equals
+`∫ t, K t * ∫ x, starRingEnd ℂ (g x) * f (x - t)`. -/
+theorem inner_addConvolutionL_eq_integral {K : X → ℂ} (hK : Integrable K volume)
     (f g : Lp ℂ 2 (volume : Measure X)) :
-    ⟪g, convCLM K hK f⟫_ℂ = ∫ t, K t * ∫ x, starRingEnd ℂ (g x) * f (x - t) := by
+    ⟪g, Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) f⟫_ℂ =
+      ∫ t, K t * ∫ x, starRingEnd ℂ (g x) * f (x - t) := by
+  have hae : (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) f : X → ℂ) =ᵐ[volume]
+      (K ⋆[lsmul ℂ ℂ] (f : X → ℂ)) := by
+    simpa only [convolution_congr (lsmul ℂ ℂ) hK.coeFn_toL1 Filter.EventuallyEq.rfl] using
+      Lp.coeFn_addConvolutionL (hK.toL1 K) f
   have hprod_int : Integrable (fun p : X × X ↦ starRingEnd ℂ (g p.1) * (K p.2 * f (p.1 - p.2)))
       (volume.prod volume) := by
     have hmeas : AEStronglyMeasurable
@@ -577,13 +467,13 @@ theorem inner_convCLM_eq_integral {K : X → ℂ} (hK : Integrable K volume)
           _ ≤ ‖K t‖ * (‖g‖ * ‖f‖) :=
               mul_le_mul_of_nonneg_left (integral_norm_mul_norm_sub_le f g t) (norm_nonneg _)
   rw [L2.inner_def]
-  calc ∫ x, ⟪g x, (convCLM K hK f : X → ℂ) x⟫_ℂ
-      = ∫ x, starRingEnd ℂ (g x) * (K ⋆[mul ℂ ℂ] f) x := by
+  calc ∫ x, ⟪g x, (Lp.addConvolutionL (volume : Measure X) 2 (hK.toL1 K) f : X → ℂ) x⟫_ℂ
+      = ∫ x, starRingEnd ℂ (g x) * (K ⋆[lsmul ℂ ℂ] (f : X → ℂ)) x := by
         refine integral_congr_ae ?_
-        filter_upwards [convCLM_apply_ae K hK f] with x hx
+        filter_upwards [hae] with x hx
         rw [hx, RCLike.inner_apply, mul_comm]
     _ = ∫ x, ∫ t, starRingEnd ℂ (g x) * (K t * f (x - t)) := by
-        congr 1; ext x; simp [convolution, mul_apply', ← integral_const_mul]
+        congr 1; ext x; simp [convolution, ← integral_const_mul]
     _ = ∫ t, ∫ x, starRingEnd ℂ (g x) * (K t * f (x - t)) :=
         integral_integral_swap hprod_int
     _ = ∫ t, K t * ∫ x, starRingEnd ℂ (g x) * f (x - t) := by

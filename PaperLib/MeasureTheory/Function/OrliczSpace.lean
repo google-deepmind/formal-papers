@@ -40,6 +40,11 @@ the Orlicz–Hölder inequality, global `Δ₂` modular equivalence, and `expYou
   `MeasureTheory.not_satisfiesDelta2_expYoung`,
   `MeasureTheory.orliczModular_expYoung_expSeparationProfile_lt_top`,
   `MeasureTheory.orliczModular_expYoung_two_smul_expSeparationProfile_eq_top`.
+
+## References
+
+* Rabab Elarabi, Mouhssine El-Arabi, Mohamed Rhoudaf, *Certain properties of Generalization of
+  $L^p-$Spaces for $0 < p < 1$*, arXiv:2205.10633 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -713,9 +718,11 @@ theorem eLuxemburgNorm_powerYoung {p : ℝ} (hp : 1 ≤ p) {f : α → E} {μ : 
 /-- **Unconditional `Lᵖ(μ)` membership recovery (`1 ≤ p < ∞`).** -/
 theorem memOrlicz_powerYoung_iff {p : ℝ} (hp : 1 ≤ p) {f : α → E} {μ : Measure α} :
     MemOrlicz (powerYoung p) f μ ↔ MemLp f (ENNReal.ofReal p) μ :=
-  ⟨fun ⟨hf, hlt⟩ ↦ by rwa [MemLp, ← eLuxemburgNorm_powerYoung hp hf],
+  ⟨fun ⟨hf, hlt⟩ ↦ by
+      rwa [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hp)).ne',
+        ← eLuxemburgNorm_powerYoung hp hf],
     fun h ↦ ⟨h.aestronglyMeasurable,
-      (eLuxemburgNorm_powerYoung hp h.aestronglyMeasurable).trans_lt h⟩⟩
+      (eLuxemburgNorm_powerYoung hp h.aestronglyMeasurable).trans_lt h.eLpNorm_lt_top⟩⟩
 
 /-- **Exact `L^∞(μ)` essential-supremum recovery**:
 `eLuxemburgNorm barrierYoung f μ = eLpNormEssSup f μ`. -/
@@ -751,9 +758,12 @@ theorem eLuxemburgNorm_barrierYoung_eq_eLpNorm_top {f : α → E} {μ : Measure 
 /-- **Unconditional `L^∞(μ)` membership recovery.** -/
 theorem memOrlicz_barrierYoung_iff {f : α → E} {μ : Measure α} :
     MemOrlicz barrierYoung f μ ↔ MemLp f ∞ μ :=
-  ⟨fun ⟨hf, hlt⟩ ↦ by rwa [MemLp, ← eLuxemburgNorm_barrierYoung_eq_eLpNorm_top hf],
+  ⟨fun ⟨hf, hlt⟩ ↦ by
+      rwa [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero,
+        ← eLuxemburgNorm_barrierYoung_eq_eLpNorm_top hf],
     fun h ↦ ⟨h.aestronglyMeasurable,
-      (eLuxemburgNorm_barrierYoung_eq_eLpNorm_top h.aestronglyMeasurable).trans_lt h⟩⟩
+      (eLuxemburgNorm_barrierYoung_eq_eLpNorm_top h.aestronglyMeasurable).trans_lt
+        h.eLpNorm_lt_top⟩⟩
 
 /-- **Orlicz–Hölder inequality**:
 `∫⁻ x, ‖f x‖ₑ * ‖g x‖ₑ ∂μ ≤ 2 * eLuxemburgNorm Φ f μ * eLuxemburgNorm (youngComplement Φ) g μ`. -/

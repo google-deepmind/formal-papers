@@ -73,14 +73,15 @@ private lemma exists_compactness_bound {r k : ℕ} (hk : 0 < k)
     le_trans (Finset.le_sup (f := mBad) (Finset.mem_univ T)) (le_max_right _ _)
   let emb : Fin (mBad T) ↪o Fin M₀ := Fin.castLEOrderEmb hm_le
   let c' : LowerFaces M₀ r → Fin k := fun S ↦
-    if hsub : ∀ v ∈ S.1, v.1 < mBad T then
-      let S₀ : Finset (Fin (mBad T)) := S.1.attach.image fun v ↦ ⟨v.1.1, hsub v.1 v.2⟩
-      have hcard : #S₀ = #S.1 := by
+    if hsub : ∀ v ∈ S.val, v.val < mBad T then
+      let S₀ : Finset (Fin (mBad T)) :=
+          S.val.attach.image fun v ↦ ⟨v.val.val, hsub v.val v.property⟩
+      have hcard : #S₀ = #S.val := by
         have hinj : Function.Injective
-            (fun v : {v // v ∈ S.1} ↦ (⟨v.1.1, hsub v.1 v.2⟩ : Fin (mBad T))) :=
-          fun a b hab ↦ Subtype.ext (Fin.ext (congrArg (fun x : Fin (mBad T) ↦ x.1) hab))
+            (fun v : {v // v ∈ S.val} ↦ (⟨v.val.val, hsub v.val v.property⟩ : Fin (mBad T))) :=
+          fun a b hab ↦ Subtype.ext (Fin.ext (congrArg (fun x : Fin (mBad T) ↦ x.val) hab))
         rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
-      c ⟨S₀, hcard ▸ S.2⟩
+      c ⟨S₀, hcard ▸ S.property⟩
     else ⟨0, hk⟩
   have hrestrict : ∀ (e : Finset (Fin (mBad T))) (he : #e = r),
       restrictLower (e.map emb.toEmbedding) ((Finset.card_map _).trans he) c' =
@@ -89,12 +90,12 @@ private lemma exists_compactness_bound {r k : ℕ} (hk : 0 < k)
     funext S
     simp only [restrictLower_apply, c']
     have hcomp := orderEmbOfFin_map_orderEmb he emb
-    have hmap_eq : S.1.map ((e.map emb.toEmbedding).orderEmbOfFin
+    have hmap_eq : S.val.map ((e.map emb.toEmbedding).orderEmbOfFin
         ((Finset.card_map _).trans he)).toEmbedding =
-        (S.1.map (e.orderEmbOfFin he).toEmbedding).map emb.toEmbedding := by
+        (S.val.map (e.orderEmbOfFin he).toEmbedding).map emb.toEmbedding := by
       rw [hcomp, Finset.map_map]; rfl
-    have hsub : ∀ v ∈ S.1.map ((e.map emb.toEmbedding).orderEmbOfFin
-        ((Finset.card_map _).trans he)).toEmbedding, v.1 < mBad T := by
+    have hsub : ∀ v ∈ S.val.map ((e.map emb.toEmbedding).orderEmbOfFin
+        ((Finset.card_map _).trans he)).toEmbedding, v.val < mBad T := by
       intro v hv
       rw [hmap_eq] at hv
       rcases Finset.mem_map.mp hv with ⟨w, _, rfl⟩
@@ -114,19 +115,19 @@ private lemma exists_compactness_bound {r k : ℕ} (hk : 0 < k)
       rw [hmap_eq]; exact Finset.mem_map_of_mem emb.toEmbedding hw
   let H' : UniformHypergraph r (Fin M₀) :=
     { edges := ((Finset.univ : Finset (Fin M₀)).powersetCard r).filter fun e' ↦
-        if hsub : ∀ v ∈ e', v.1 < mBad T then
-          (e'.attach.image fun v ↦ ⟨v.1.1, hsub v.1 v.2⟩) ∈ H.edges
+        if hsub : ∀ v ∈ e', v.val < mBad T then
+          (e'.attach.image fun v ↦ ⟨v.val.val, hsub v.val v.property⟩) ∈ H.edges
         else if he' : #e' = r then T (restrictLower e' he' c') = 1 else False
       edge_card := fun _ he' ↦ (Finset.mem_powersetCard.mp (Finset.mem_filter.mp he').1).2 }
   have hconf' : ConformsTo T c' H' := conformsTo_iff.mpr fun e' he' ↦ by
-    by_cases hsub : ∀ v ∈ e', v.1 < mBad T
-    · let e : Finset (Fin (mBad T)) := e'.attach.image fun v ↦ ⟨v.1.1, hsub v.1 v.2⟩
+    by_cases hsub : ∀ v ∈ e', v.val < mBad T
+    · let e : Finset (Fin (mBad T)) := e'.attach.image fun v ↦ ⟨v.val.val, hsub v.val v.property⟩
       have he_map : e.map emb.toEmbedding = e' := by
         ext v
         simp only [e, Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
         constructor
         · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩; exact hw
-        · intro hv; exact ⟨⟨v.1, hsub v hv⟩, ⟨v, hv, rfl⟩, Fin.ext rfl⟩
+        · intro hv; exact ⟨⟨v.val, hsub v hv⟩, ⟨v, hv, rfl⟩, Fin.ext rfl⟩
       have he_card : #e = r := by rw [← Finset.card_map emb.toEmbedding, he_map, he']
       have hres : restrictLower e' he' c' = restrictLower e he_card c := by
         have := hrestrict e he_card
@@ -153,9 +154,10 @@ private lemma exists_compactness_bound {r k : ℕ} (hk : 0 < k)
     rw [Finset.mem_filter, Finset.mem_powersetCard, dite_eq_left]
     swap
     · intro v hv; rcases Finset.mem_map.mp hv with ⟨w, _, rfl⟩; exact w.isLt
-    have hsub : ∀ v ∈ e.map emb.toEmbedding, v.1 < mBad T := by
+    have hsub : ∀ v ∈ e.map emb.toEmbedding, v.val < mBad T := by
       intro v hv; rcases Finset.mem_map.mp hv with ⟨w, _, rfl⟩; exact w.isLt
-    have himg : ((e.map emb.toEmbedding).attach.image fun v ↦ ⟨v.1.1, hsub v.1 v.2⟩) = e := by
+    have himg : ((e.map emb.toEmbedding).attach.image fun v ↦ ⟨v.val.val, hsub v.val v.property⟩)
+        = e := by
       ext w
       simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, Finset.mem_map]
       constructor
@@ -190,12 +192,12 @@ private lemma exists_density_centers {r k : ℕ} (hk : 0 < k)
     ∃ (x₀ : Fin r × Fin k → ℝ) (badP : Finset (LowerFaces r r → Fin k)),
       (∀ ja, x₀ ja ∈ Set.Ioo ((ja.2 : ℝ) / k) (((ja.2 : ℕ) + 1 : ℝ) / k)) ∧
       (∀ p : LowerFaces r r → Fin k, IsFaceInj p →
-        let u₀ : LowerFaces r r → ℝ := fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p S)
+        let u₀ : LowerFaces r r → ℝ := fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p S)
         Tendsto (fun δ : ℝ ↦
             volume ({v | kernelClass W v = kernelClass W u₀} ∩ Metric.closedBall u₀ δ) /
               volume (Metric.closedBall u₀ δ)) (𝓝[>] 0) (𝓝 1)) ∧
       (∀ p : LowerFaces r r → Fin k, p ∈ badP ↔
-        IsFaceInj p ∧ kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p S)) ≠ g₀ p) ∧
+        IsFaceInj p ∧ kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p S)) ≠ g₀ p) ∧
       ((#badP : ℝ) / (k : ℝ) ^ Fintype.card (LowerFaces r r) < η) := by
   classical
   have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
@@ -215,7 +217,7 @@ private lemma exists_density_centers {r k : ℕ} (hk : 0 < k)
       hcell_vol, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul hkpos.le,
       mul_one_div_cancel hkpos.ne', ENNReal.ofReal_one]
   let μx : Measure (J → ℝ) := Measure.pi νx
-  let evalPat (p : D → Fin k) (x : J → ℝ) : D → ℝ := fun S ↦ x (⟨#S.1, S.2.2⟩, p S)
+  let evalPat (p : D → Fin k) (x : J → ℝ) : D → ℝ := fun S ↦ x (⟨#S.val, S.property.2⟩, p S)
   have heval_meas : ∀ p, Measurable (evalPat p) := fun p ↦
     measurable_pi_iff.mpr fun S ↦ measurable_pi_apply _
   have heval_map : ∀ p, IsFaceInj p →
@@ -223,9 +225,9 @@ private lemma exists_density_centers {r k : ℕ} (hk : 0 < k)
         (k : ENNReal) ^ Fintype.card D •
           volume.restrict (Set.univ.pi fun S ↦ cellIcc (p S)) := by
     intro p hp
-    have hinj : Function.Injective (fun S : D ↦ ((⟨#S.1, S.2.2⟩, p S) : J)) := by
+    have hinj : Function.Injective (fun S : D ↦ ((⟨#S.val, S.property.2⟩, p S) : J)) := by
       intro S T hEq
-      have h1 : #S.1 = #T.1 := congrArg (fun z : J ↦ z.1.1) hEq
+      have h1 : #S.val = #T.val := congrArg (fun z : J ↦ z.1.val) hEq
       have h2 : p S = p T := congrArg Prod.snd hEq
       exact (isFaceInj_iff.mp hp) S T h1 h2
     rw [map_pi_comp_injective _ hinj νx]
@@ -316,7 +318,7 @@ private lemma exists_density_centers {r k : ℕ} (hk : 0 < k)
           evalPat p ⁻¹' (E_diff ∩ Set.univ.pi fun S ↦ cellIoo (p S)) := by
         intro x ⟨hbad, hxIoo⟩
         have hbox : evalPat p x ∈ Set.univ.pi fun S ↦ cellIoo (p S) := fun S _ ↦
-          hxIoo (⟨#S.1, S.2.2⟩, p S)
+          hxIoo (⟨#S.val, S.property.2⟩, p S)
         have hgm : gridMap hk (evalPat p x) = p := by
           funext S; rw [gridMap_apply]
           exact gridCell_eq_of_mem_Ioo hk (hbox S (Set.mem_univ S))
@@ -530,12 +532,12 @@ theorem exists_pSafe_template {r : ℕ}
     exact ⟨by linarith, by linarith⟩
   have hδ_pat : ∀ p : D → Fin k, ∃ δ : ℝ, 0 < δ ∧
       (IsFaceInj p → ∀ d : ℝ, 0 < d → d ≤ δ →
-        let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p S)
+        let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p S)
         volume ({v | kernelClass W v ≠ kernelClass W u₀} ∩ Metric.closedBall u₀ d) /
           volume (Metric.closedBall u₀ d) ≤ ENNReal.ofReal η₂) := by
     intro p
     by_cases hp : IsFaceInj p
-    · let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p S)
+    · let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p S)
       have htend := hx₀_dens p hp
       have hlt1 : 1 - ENNReal.ofReal η₂ < 1 :=
         ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero (ENNReal.ofReal_pos.mpr hη₂).ne'
@@ -630,7 +632,7 @@ theorem exists_pSafe_template {r : ℕ}
   have hcδ_ne_top : cδ ≠ ⊤ :=
     ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr (by linarith)).ne'
   let νz : ZR → Measure ℝ := fun p ↦
-    cδ • volume.restrict (Metric.closedBall (x₀ (⟨#p.1.1, p.1.2.2⟩, p.2)) δ)
+    cδ • volume.restrict (Metric.closedBall (x₀ (⟨#p.1.val, p.1.property.2⟩, p.2)) δ)
   have hνz_prob : ∀ p : ZR, IsProbabilityMeasure (νz p) := fun p ↦ by
     refine ⟨?_⟩
     dsimp only [νz, cδ]
@@ -641,7 +643,7 @@ theorem exists_pSafe_template {r : ℕ}
   -- Event 1: for every M₀-subset A ⊆ Fin R, coloring c, and forbidden F on Fin M₀,
   -- z_{A, c} satisfies the forbidden-witness condition (has μz-measure 1).
   let liftFace {m : ℕ} (f : Fin m ↪ Fin R) (S : LowerFaces m r) : LowerFaces R r :=
-    ⟨S.1.map f, by rw [Finset.card_map]; exact S.2⟩
+    ⟨S.val.map f, by rw [Finset.card_map]; exact S.property⟩
   let projAC (A : Finset (Fin R)) (hA : #A = M₀) (c : LowerFaces M₀ r → Fin k)
       (z : ZR → ℝ) : LowerFaces M₀ r → ℝ :=
     fun S ↦ z (liftFace (A.orderEmbOfFin hA).toEmbedding S, c S)
@@ -660,29 +662,29 @@ theorem exists_pSafe_template {r : ℕ}
       · have hinj : Function.Injective (fun S : LowerFaces M₀ r ↦
             ((liftFace (A.orderEmbOfFin hA).toEmbedding S, c S) : ZR)) := by
           intro S T hEq
-          have h1 : S.1.map (A.orderEmbOfFin hA).toEmbedding =
-              T.1.map (A.orderEmbOfFin hA).toEmbedding := congrArg (fun p : ZR ↦ p.1.1) hEq
+          have h1 : S.val.map (A.orderEmbOfFin hA).toEmbedding =
+              T.val.map (A.orderEmbOfFin hA).toEmbedding := congrArg (fun p : ZR ↦ p.1.val) hEq
           exact Subtype.ext ((Finset.mapEmbedding (A.orderEmbOfFin hA).toEmbedding).injective h1)
         have hqmp : QuasiMeasurePreserving (projAC A hA c) μz (lowerMeasure M₀ r) := by
           refine ⟨(measurable_pi_iff.mpr fun S ↦ measurable_pi_apply _).aemeasurable, ?_⟩
           rw [map_pi_comp_injective _ hinj νz]
           let _ : ∀ S : LowerFaces M₀ r, IsFiniteMeasure
-              (volume.restrict (Metric.closedBall (x₀ (⟨#S.1, S.2.2⟩, c S)) δ)) := fun S ↦
+              (volume.restrict (Metric.closedBall (x₀ (⟨#S.val, S.property.2⟩, c S)) δ)) := fun S ↦
             ⟨by rw [Measure.restrict_apply MeasurableSet.univ, Set.univ_inter,
                   Real.volume_closedBall]; exact ENNReal.ofReal_lt_top⟩
           have hpi_eq : Measure.pi (fun S : LowerFaces M₀ r ↦
               νz (liftFace (A.orderEmbOfFin hA).toEmbedding S, c S)) =
               cδ ^ Fintype.card (LowerFaces M₀ r) •
                 volume.restrict (Set.univ.pi fun S : LowerFaces M₀ r ↦
-                  Metric.closedBall (x₀ (⟨#S.1, S.2.2⟩, c S)) δ) := by
+                  Metric.closedBall (x₀ (⟨#S.val, S.property.2⟩, c S)) δ) := by
             have hfun : (fun S : LowerFaces M₀ r ↦
                 νz (liftFace (A.orderEmbOfFin hA).toEmbedding S, c S)) =
                 fun S ↦ cδ • volume.restrict
-                  (Metric.closedBall (x₀ (⟨#S.1, S.2.2⟩, c S)) δ) := by
+                  (Metric.closedBall (x₀ (⟨#S.val, S.property.2⟩, c S)) δ) := by
               funext S
               dsimp only [νz, liftFace]
-              have hcard : (⟨#(S.1.map (A.orderEmbOfFin hA).toEmbedding),
-                  by rw [Finset.card_map]; exact S.2.2⟩ : Fin r) = ⟨#S.1, S.2.2⟩ :=
+              have hcard : (⟨#(S.val.map (A.orderEmbOfFin hA).toEmbedding),
+                  by rw [Finset.card_map]; exact S.property.2⟩ : Fin r) = ⟨#S.val, S.property.2⟩ :=
                 Fin.ext (Finset.card_map _)
               rw [hcard]
             rw [hfun, measure_pi_smul cδ hcδ_ne_top, ← Measure.restrict_pi_pi]
@@ -691,7 +693,7 @@ theorem exists_pSafe_template {r : ℕ}
           refine Measure.AbsolutelyContinuous.trans
             (Measure.absolutelyContinuous_of_le_smul le_rfl) ?_
           exact (Measure.restrict_mono
-            (Set.pi_mono fun S _ ↦ hball_sub_Icc01 (⟨#S.1, S.2.2⟩, c S))
+            (Set.pi_mono fun S _ ↦ hball_sub_Icc01 (⟨#S.val, S.property.2⟩, c S))
             le_rfl).absolutelyContinuous
         filter_upwards [hqmp.ae (hW_forb M₀ F hPF)] with z hz _
         exact hz
@@ -702,23 +704,25 @@ theorem exists_pSafe_template {r : ℕ}
   let Bad2 : Set (ZR → ℝ) :=
     ⋃ e : {e : Finset (Fin R) // #e = r},
       ⋃ p : {p : D → Fin k // IsFaceInj p},
-        {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-          kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))}
+        {z | kernelClass W (uEP e.val e.property p.val z) ≠
+          kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))}
   have hBad2_lt1 : μz Bad2 < 1 := by
     have hterm : ∀ (e : {e : Finset (Fin R) // #e = r}) (p : {p : D → Fin k // IsFaceInj p}),
-        μz {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-          kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))} ≤ ENNReal.ofReal η₂ := by
+        μz {z | kernelClass W (uEP e.val e.property p.val z) ≠
+          kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))} ≤ ENNReal.ofReal η₂ := by
       intro e p
-      let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S)
+      let u₀ : D → ℝ := fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S)
       have hinj : Function.Injective (fun S : D ↦
-          ((liftFace (e.1.orderEmbOfFin e.2).toEmbedding S, p.1 S) : ZR)) := by
+          ((liftFace (e.val.orderEmbOfFin e.property).toEmbedding S, p.val S) : ZR)) := by
         intro S T hEq
-        have h1 : S.1.map (e.1.orderEmbOfFin e.2).toEmbedding =
-            T.1.map (e.1.orderEmbOfFin e.2).toEmbedding := congrArg (fun q : ZR ↦ q.1.1) hEq
-        exact Subtype.ext ((Finset.mapEmbedding (e.1.orderEmbOfFin e.2).toEmbedding).injective h1)
-      have huEP_meas : Measurable (uEP e.1 e.2 p.1) :=
+        have h1 : S.val.map (e.val.orderEmbOfFin e.property).toEmbedding =
+            T.val.map (e.val.orderEmbOfFin e.property).toEmbedding :=
+                congrArg (fun q : ZR ↦ q.1.val) hEq
+        exact Subtype.ext ((Finset.mapEmbedding
+            (e.val.orderEmbOfFin e.property).toEmbedding).injective h1)
+      have huEP_meas : Measurable (uEP e.val e.property p.val) :=
         measurable_pi_iff.mpr fun S ↦ measurable_pi_apply _
-      have hmap : Measure.map (uEP e.1 e.2 p.1) μz =
+      have hmap : Measure.map (uEP e.val e.property p.val) μz =
           (volume (Metric.closedBall u₀ δ))⁻¹ •
             volume.restrict (Metric.closedBall u₀ δ) := by
         rw [map_pi_comp_injective _ hinj νz]
@@ -726,11 +730,11 @@ theorem exists_pSafe_template {r : ℕ}
           fun S ↦ ⟨by rw [Measure.restrict_apply MeasurableSet.univ, Set.univ_inter,
             Real.volume_closedBall]; exact ENNReal.ofReal_lt_top⟩
         have hfun : (fun S : D ↦
-            νz (liftFace (e.1.orderEmbOfFin e.2).toEmbedding S, p.1 S)) =
+            νz (liftFace (e.val.orderEmbOfFin e.property).toEmbedding S, p.val S)) =
             fun S ↦ cδ • volume.restrict (Metric.closedBall (u₀ S) δ) := by
           funext S; dsimp only [νz, liftFace, u₀]
-          have hcard : (⟨#(S.1.map (e.1.orderEmbOfFin e.2).toEmbedding),
-              by rw [Finset.card_map]; exact S.2.2⟩ : Fin r) = ⟨#S.1, S.2.2⟩ :=
+          have hcard : (⟨#(S.val.map (e.val.orderEmbOfFin e.property).toEmbedding),
+              by rw [Finset.card_map]; exact S.property.2⟩ : Fin r) = ⟨#S.val, S.property.2⟩ :=
             Fin.ext (Finset.card_map _)
           rw [hcard]
         rw [hfun, measure_pi_smul cδ hcδ_ne_top, ← Measure.restrict_pi_pi,
@@ -742,19 +746,19 @@ theorem exists_pSafe_template {r : ℕ}
         rw [hcδ_pow]; rfl
       have hset_meas : MeasurableSet {v : D → ℝ | kernelClass W v ≠ kernelClass W u₀} :=
         (measurable_kernelClass hW_meas (measurableSet_singleton _)).compl
-      have hpre_eq : {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠ kernelClass W u₀} =
-          uEP e.1 e.2 p.1 ⁻¹' {v | kernelClass W v ≠ kernelClass W u₀} := rfl
+      have hpre_eq : {z | kernelClass W (uEP e.val e.property p.val z) ≠ kernelClass W u₀} =
+          uEP e.val e.property p.val ⁻¹' {v | kernelClass W v ≠ kernelClass W u₀} := rfl
       rw [hpre_eq, ← Measure.map_apply huEP_meas hset_meas, hmap, smul_apply, smul_eq_mul,
         Measure.restrict_apply hset_meas, mul_comm, ← div_eq_mul_inv]
-      exact hδ₂_bd p.1 p.2 δ hδ_pos (hδ_le₂ p.1)
+      exact hδ₂_bd p.val p.property δ hδ_pos (hδ_le₂ p.val)
     have hcard_e : Fintype.card {e : Finset (Fin R) // #e = r} = R.choose r := by
       have h1 : Fintype.card {e : Finset (Fin R) // #e = r} =
           #((Finset.univ : Finset (Fin R)).powersetCard r) := by
         rw [← Fintype.card_coe]
         refine Fintype.card_congr
           { toFun := fun e ↦
-              ⟨e.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, e.2⟩⟩
-            invFun := fun e ↦ ⟨e.1, (Finset.mem_powersetCard.mp e.2).2⟩
+              ⟨e.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, e.property⟩⟩
+            invFun := fun e ↦ ⟨e.val, (Finset.mem_powersetCard.mp e.property).2⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       rw [h1, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
@@ -764,20 +768,21 @@ theorem exists_pSafe_template {r : ℕ}
         _ = k ^ Fintype.card D := by rw [Fintype.card_fun, Fintype.card_fin]
     calc μz Bad2
         ≤ ∑ e : {e : Finset (Fin R) // #e = r}, ∑ p : {p : D → Fin k // IsFaceInj p},
-            μz {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-              kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))} := by
+            μz {z | kernelClass W (uEP e.val e.property p.val z) ≠
+              kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))} := by
           calc _ ≤ ∑' e : {e : Finset (Fin R) // #e = r},
                 μz (⋃ p : {p : D → Fin k // IsFaceInj p},
-                  {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-                    kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))}) := measure_iUnion_le _
+                  {z | kernelClass W (uEP e.val e.property p.val z) ≠
+                    kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))}) :=
+                        measure_iUnion_le _
             _ = ∑ e : {e : Finset (Fin R) // #e = r},
                 μz (⋃ p : {p : D → Fin k // IsFaceInj p},
-                  {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-                    kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))}) := tsum_fintype _
+                  {z | kernelClass W (uEP e.val e.property p.val z) ≠
+                    kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))}) := tsum_fintype _
             _ ≤ ∑ e : {e : Finset (Fin R) // #e = r},
                 ∑ p : {p : D → Fin k // IsFaceInj p},
-                  μz {z | kernelClass W (uEP e.1 e.2 p.1 z) ≠
-                    kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p.1 S))} :=
+                  μz {z | kernelClass W (uEP e.val e.property p.val z) ≠
+                    kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p.val S))} :=
               Finset.sum_le_sum fun _ _ ↦ (measure_iUnion_le _).trans_eq (tsum_fintype _)
       _ ≤ ∑ _e : {e : Finset (Fin R) // #e = r}, ∑ _p : {p : D → Fin k // IsFaceInj p},
             ENNReal.ofReal η₂ :=
@@ -839,7 +844,7 @@ theorem exists_pSafe_template {r : ℕ}
     not_not.mp hz₀_1
   -- Apply multicolor Hypergraph Ramsey to Φ(e) p := kernelClass W (uEP e p z₀).
   let Φ : {e : Finset (Fin R) // #e = r} → Template r k :=
-    fun e p ↦ kernelClass W (uEP e.1 e.2 p z₀)
+    fun e p ↦ kernelClass W (uEP e.val e.property p z₀)
   obtain ⟨T, A, hA, hmono⟩ := (Finset.isHypergraphRamsey_iff.mp hRamsey) Φ
   have hmono' := Finset.isUniformMono_iff.mp hmono
   -- 1. Prove T is P-safe via hM₀ and Event 1.
@@ -870,7 +875,7 @@ theorem exists_pSafe_template {r : ℕ}
       exact heH (((conformsTo_iff.mp hconf) e he).2 h1)
   -- 2. On every IsFaceInj p, T p = kernelClass W (evalPat p x₀).
   have hT_inj : ∀ p : D → Fin k, IsFaceInj p →
-      T p = kernelClass W (fun S ↦ x₀ (⟨#S.1, S.2.2⟩, p S)) := by
+      T p = kernelClass W (fun S ↦ x₀ (⟨#S.val, S.property.2⟩, p S)) := by
     intro p hp
     obtain ⟨e₀, he₀_sub, he₀_card⟩ := Finset.exists_subset_card_eq (hA ▸ hrM₀)
     have hm := hmono' e₀ he₀_card he₀_sub
@@ -884,12 +889,13 @@ theorem exists_pSafe_template {r : ℕ}
       IsFaceInj p → T (reindexLower π p) = T p := by
     intro π p hp
     rw [hT_inj _ (isFaceInj_reindexLower π hp), hT_inj p hp]
-    have hre : (fun S : D ↦ x₀ (⟨#S.1, S.2.2⟩, reindexLower π p S)) =
-        reindexLower π (fun S : D ↦ x₀ (⟨#S.1, S.2.2⟩, p S)) := by
+    have hre : (fun S : D ↦ x₀ (⟨#S.val, S.property.2⟩, reindexLower π p S)) =
+        reindexLower π (fun S : D ↦ x₀ (⟨#S.val, S.property.2⟩, p S)) := by
       funext S
       simp only [reindexLower_apply]
-      have hcard : (⟨#S.1, S.2.2⟩ : Fin r) =
-          ⟨#(S.1.image π), by rw [Finset.card_image_of_injective _ π.injective]; exact S.2.2⟩ :=
+      have hcard : (⟨#S.val, S.property.2⟩ : Fin r) =
+          ⟨#(S.val.image π), by rw [Finset.card_image_of_injective _ π.injective]; exact
+              S.property.2⟩ :=
         Fin.ext (Finset.card_image_of_injective _ π.injective).symm
       rw [hcard]
     rw [hre, kernelClass_reindexLower hW_sym]

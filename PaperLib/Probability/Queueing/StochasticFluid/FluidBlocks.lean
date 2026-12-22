@@ -23,6 +23,12 @@ duality, algebraic fluid Riccati predicates, and a two-phase on--off witness.
   `IsFluidDualRiccatiSol`: Schur-complemented fluid blocks and Riccati predicates.
 * `ProbabilityTheory.twoPhaseGen`, `twoPhaseStationary`, `twoPhaseSwitchPath`,
   `isFluidRiccatiSol_twoPhaseGen_three_two`: two-phase on--off witness.
+
+## References
+
+* Anna Aksamit, Małgorzata M. O'Reilly, Zbigniew Palmowski, *Sensitivity analysis of Stochastic
+  Fluid Models: Stationary and transient quantities with applications*, arXiv:2605.21209 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

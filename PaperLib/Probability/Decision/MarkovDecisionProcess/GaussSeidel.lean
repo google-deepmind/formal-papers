@@ -28,21 +28,26 @@ Markov decision processes (Puterman 2014, Theorem 6.3.4; Bertsekas 2012, Proposi
 
 ## Source correspondence
 
-Corresponds to `\label{sec:mdp-gauss-seidel}` (all in `ProbabilityTheory`):
-- `\label{def:mdp-gs-operators}`: `gaussSeidelStep`, `gaussSeidelSweep`, `gaussSeidelFin`.
-- `\label{thm:mdp-gs-contraction}`: monotonicity, fixed points, super/subharmonic sweeps and
+Corresponds to (all in `ProbabilityTheory`):
+- `gaussSeidelStep`, `gaussSeidelSweep`, `gaussSeidelFin`.
+- monotonicity, fixed points, super/subharmonic sweeps and
   iterates, `norm_gaussSeidelSweep_sub_le`, `contractingWith_gaussSeidelSweep`,
   `tendsto_iterate_gaussSeidelSweep`, `norm_gaussSeidelFin_sub_le`,
   `contractingWith_gaussSeidelFin`.
-- `\label{def:mdp-gs-linear}`: `coordUpdateLM`, `gaussSeidelLM`.
-- `\label{thm:mdp-gs-comparison}`: `coordUpdateLM_nonneg`, `gaussSeidelLM_nonneg`,
+- `coordUpdateLM`, `gaussSeidelLM`.
+- `coordUpdateLM_nonneg`, `gaussSeidelLM_nonneg`,
   `norm_gaussSeidelLM_le`, `gaussSeidelStep_aff_sub_le`, `le_gaussSeidelStep_aff_sub`,
   `exists_gaussSeidelLM_sub_le`, `exists_gaussSeidelLM_le_sub`.
-- `\label{def:mdp-anti-opt}`: `antiOptBellmanOp`, `antiOptQBellmanOp`.
-- `\label{thm:mdp-anti-opt-duality}`: `antiOptBellmanOp_*`, `antiOptValue` and duality/bounds,
+- `antiOptBellmanOp`, `antiOptQBellmanOp`.
+- `antiOptBellmanOp_*`, `antiOptValue` and duality/bounds,
   `antiOptQBellmanOp_*`, `antiOptQValue` and $V$--$Q$ duality/bounds.
-- `\label{thm:mdp-gs-bellman-witnesses}`: Bellman Gauss--Seidel fixed points, linear comparison
+- Bellman Gauss--Seidel fixed points, linear comparison
   specializations (`exists_gaussSeidelLM_*`), and `Fin 2` witnesses (`exists_*_fin_two`).
+
+## References
+
+* Jongmin Lee, Ernest K. Ryu, *Accelerating Value Iteration with Anchoring*, arXiv:2305.16569
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +59,7 @@ namespace ProbabilityTheory
 private lemma contractingWith_of_norm_sub_le {X : Type*} [Fintype X] {T : (X → ℝ) → (X → ℝ)}
     {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hT : ∀ v w : X → ℝ, ‖T v - T w‖ ≤ γ * ‖v - w‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T :=
-  ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ by
+  ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ by
     change dist (T v) (T w) ≤ γ * dist v w; simpa only [dist_eq_norm] using hT v w⟩
 
 /-! ### Generic Coordinate-Update and Gauss--Seidel Sweep Operators -/

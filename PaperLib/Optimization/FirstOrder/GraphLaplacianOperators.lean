@@ -36,6 +36,12 @@ spaces.
   `sum_inner_graphSignlessLapOp`, `graphLapOp_eq_zero_iff_const`,
   `exists_dartBoundary_eq_of_sum_eq_zero`, `exists_graphLapOp_range_fin2`,
   `exists_graphLapOp_disconnected_nonconst_fin2`.
+
+## References
+
+* Abhishek Bhardwaj, Wilhiam de Carvalho, Nanduni Nimalsiri, Elizabeth Ratnam, Norak Rin,
+  *Communication-Censored-ADMM for Electric Vehicle Charging in Unbalanced Distribution Grids*,
+  arXiv:2207.12664 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,17 +222,17 @@ private lemma sum_dart_fst_eq_neighbor {V M : Type*} [Fintype V] [DecidableEq V]
   classical
   let s := Finset.univ.filter fun d : G.Dart ↦ d.fst = v
   let e : s ≃ G.neighborFinset v :=
-    { toFun := fun d ↦ ⟨d.1.snd, (G.mem_neighborFinset v _).mpr <| by
-        have hd : d.1.fst = v := (Finset.mem_filter.mp d.2).2
-        simpa only [hd] using d.1.adj⟩
-      invFun := fun u ↦ ⟨⟨(v, u.1), (G.mem_neighborFinset v u.1).mp u.2⟩, by simp [s]⟩
+    { toFun := fun d ↦ ⟨d.val.snd, (G.mem_neighborFinset v _).mpr <| by
+        have hd : d.val.fst = v := (Finset.mem_filter.mp d.property).2
+        simpa only [hd] using d.val.adj⟩
+      invFun := fun u ↦ ⟨⟨(v, u.val), (G.mem_neighborFinset v u.val).mp u.property⟩, by simp [s]⟩
       left_inv := fun ⟨d, hd⟩ ↦ Subtype.ext <| SimpleGraph.Dart.ext _ _ <|
         Prod.ext (Finset.mem_filter.mp hd).2.symm rfl
       right_inv := fun ⟨u, hu⟩ ↦ Subtype.ext rfl }
   rw [← Finset.sum_filter (p := fun d : G.Dart ↦ d.fst = v)]
   change (∑ d ∈ s, h d.snd) = ∑ u ∈ G.neighborFinset v, h u
   rw [← Finset.sum_coe_sort s, ← Finset.sum_coe_sort (G.neighborFinset v)]
-  exact Fintype.sum_equiv e (fun d ↦ h d.1.snd) (fun u ↦ h u.1) fun _ ↦ rfl
+  exact Fintype.sum_equiv e (fun d ↦ h d.val.snd) (fun u ↦ h u.val) fun _ ↦ rfl
 
 /-- Operator splitting identity $2 D x = L_- x + L_+ x$. -/
 theorem two_smul_graphDegOp_eq {V E : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]

@@ -187,17 +187,17 @@ private lemma isAEKolmogorovProcess_cube_of_bound
       (∀ i, v i ∈ Set.Icc (-(R : ℝ)) (R : ℝ)) →
       ∫ ω, |X u ω - X v ω| ^ p ∂P ≤ C * dist u v ^ q) :
     ∃ M_R : ℝ≥0, IsAEKolmogorovProcess
-      (fun u : Fin d → Set.Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).1)) P p q M_R := by
+      (fun u : Fin d → Set.Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).val)) P p q M_R := by
   let X' : (Fin d → Set.Icc (-(R : ℝ)) (R : ℝ)) → Ω → ℝ :=
-    fun u ↦ (hmeas (fun i ↦ (u i).1)).mk (X (fun i ↦ (u i).1))
-  have hX'_ae u : X (fun i ↦ (u i).1) =ᵐ[P] X' u := (hmeas (fun i ↦ (u i).1)).ae_eq_mk
+    fun u ↦ (hmeas (fun i ↦ (u i).val)).mk (X (fun i ↦ (u i).val))
+  have hX'_ae u : X (fun i ↦ (u i).val) =ᵐ[P] X' u := (hmeas (fun i ↦ (u i).val)).ae_eq_mk
   refine ⟨C.toNNReal, X', IsKolmogorovProcess.mk_of_secondCountableTopology
-    (fun u ↦ (hmeas (fun i ↦ (u i).1)).stronglyMeasurable_mk.measurable) (fun u v ↦ ?_) hp hq,
+    (fun u ↦ (hmeas (fun i ↦ (u i).val)).stronglyMeasurable_mk.measurable) (fun u v ↦ ?_) hp hq,
     hX'_ae⟩
-  let u' : Fin d → ℝ := fun i ↦ (u i).1
-  let v' : Fin d → ℝ := fun i ↦ (v i).1
-  have hu' : ∀ i, u' i ∈ Set.Icc (-(R : ℝ)) (R : ℝ) := fun i ↦ (u i).2
-  have hv' : ∀ i, v' i ∈ Set.Icc (-(R : ℝ)) (R : ℝ) := fun i ↦ (v i).2
+  let u' : Fin d → ℝ := fun i ↦ (u i).val
+  let v' : Fin d → ℝ := fun i ↦ (v i).val
+  have hu' : ∀ i, u' i ∈ Set.Icc (-(R : ℝ)) (R : ℝ) := fun i ↦ (u i).property
+  have hv' : ∀ i, v' i ∈ Set.Icc (-(R : ℝ)) (R : ℝ) := fun i ↦ (v i).property
   have hcongr : (fun ω ↦ edist (X' u ω) (X' v ω) ^ p) =ᵐ[P]
       (fun ω ↦ ENNReal.ofReal (|X u' ω - X v' ω| ^ p)) := by
     filter_upwards [hX'_ae u, hX'_ae v] with ω h₁ h₂

@@ -31,6 +31,11 @@ publicly re-exporting `PaperLib.Probability.KacRiceOneDim.SecondMoment` (and tra
 - `ProbabilityTheory`: `lintegral_ncard_zeroSet_mul_sub_one_Icc_eq`, `memLp_two_ncard_zeroSet_Icc`,
   `integral_ncard_zeroSet_sq_sub_Icc_eq`, `variance_ncard_zeroSet_Icc_eq`,
   `exists_variance_ncard_zeroSet_cubic_witness`
+
+## References
+
+* Louis Gass, *Variance of the number of zeros of dependent Gaussian trigonometric polynomials*,
+  arXiv:2103.08002 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

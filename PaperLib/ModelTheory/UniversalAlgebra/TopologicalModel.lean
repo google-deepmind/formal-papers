@@ -521,8 +521,8 @@ private def limitCone {J : Type w} [Category.{w'} J] (F : J ⥤ TopModelCat.{u, 
         ((Variety.Models.pi fun j ↦ (F.obj j).models).substructure (sectionsSub F))
       π :=
         { app j := ofHom ((Language.Hom.proj L (fun j ↦ (F.obj j : Type w)) j).comp
-            (sectionsSub F).subtype.toHom) ((continuous_apply j).comp continuous_subtype_val)
-          naturality _ _ f := hom_ext fun x ↦ (x.2 f).symm } }
+            (sectionsSub F).subtype.toHom) ((continuous_apply j).comp continuous_subtypeVal)
+          naturality _ _ f := hom_ext fun x ↦ (x.property f).symm } }
   isLimit :=
     { lift c := ofHom
         ⟨fun a ↦ ⟨fun j ↦ (c.π.app j).hom a, fun _ _ f ↦ congr_hom (c.w f) a⟩,
@@ -558,30 +558,30 @@ theorem explicitPullbackObj_def : explicitPullbackObj f g =
 /-- Explicit first projection from `explicitPullbackObj f g` to `A`. -/
 def explicitPullbackFst : explicitPullbackObj f g ⟶ A :=
   ofHom ((Language.Hom.fst L A B).comp (explicitPullbackSub f g).subtype.toHom)
-    (continuous_fst.comp continuous_subtype_val)
+    (continuous_fst.comp continuous_subtypeVal)
 
 /-- Explicit second projection from `explicitPullbackObj f g` to `B`. -/
 def explicitPullbackSnd : explicitPullbackObj f g ⟶ B :=
   ofHom ((Language.Hom.snd L A B).comp (explicitPullbackSub f g).subtype.toHom)
-    (continuous_snd.comp continuous_subtype_val)
+    (continuous_snd.comp continuous_subtypeVal)
 
 /-- Evaluating `explicitPullbackFst f g` yields the first coordinate. -/
 @[simp, grind =] theorem explicitPullbackFst_apply (p : explicitPullbackObj f g) :
-    (explicitPullbackFst f g).hom p = p.1.1 := rfl
+    (explicitPullbackFst f g).hom p = p.val.1 := rfl
 
 /-- Evaluating `explicitPullbackSnd f g` yields the second coordinate. -/
 @[simp, grind =] theorem explicitPullbackSnd_apply (p : explicitPullbackObj f g) :
-    (explicitPullbackSnd f g).hom p = p.1.2 := rfl
+    (explicitPullbackSnd f g).hom p = p.val.2 := rfl
 
 /-- Explicit pullback cone on `explicitPullbackObj f g`. -/
 def explicitPullbackCone : PullbackCone f g :=
-  PullbackCone.mk (explicitPullbackFst f g) (explicitPullbackSnd f g) (hom_ext fun p ↦ p.2)
+  PullbackCone.mk (explicitPullbackFst f g) (explicitPullbackSnd f g) (hom_ext fun p ↦ p.property)
 
 /-- Limit proof for `explicitPullbackCone f g`. -/
 def explicitPullbackIsLimit : IsLimit (explicitPullbackCone f g) :=
   PullbackCone.IsLimit.mk (W := explicitPullbackObj f g)
     (fst := explicitPullbackFst f g) (snd := explicitPullbackSnd f g)
-    (hom_ext fun (p : explicitPullbackObj f g) ↦ p.2)
+    (hom_ext fun (p : explicitPullbackObj f g) ↦ p.property)
     (fun s ↦ ofHom
       ⟨fun a ↦ ⟨(s.fst.hom a, s.snd.hom a), congr_hom s.condition a⟩,
         fun op x ↦ Subtype.ext (Prod.ext (s.fst.hom.map_fun op x) (s.snd.hom.map_fun op x)),
@@ -710,11 +710,9 @@ def coprodColimitCocone {J : Type (max u w)} (A : J → TopModelCat.{u, v, max u
           (Term.hom_ext fun ⟨j, x⟩ ↦ congr_hom (hm j) x)) q)
 
 /-- `TopModelCat.{u, v, max u w} V` has all `(max u w)`-indexed coproducts. -/
-instance hasCoproducts : HasCoproducts.{max u w} (TopModelCat.{u, v, max u w} V) := fun _ ↦
-  ⟨fun F ↦ by
-    have : HasColimit (Discrete.functor fun j ↦ F.obj ⟨j⟩) := ⟨⟨coprodColimitCocone V _⟩⟩
-    exact hasColimit_of_iso (F := Discrete.functor fun j ↦ F.obj ⟨j⟩) (G := F)
-      (Discrete.natIso fun ⟨j⟩ ↦ Iso.refl (F.obj ⟨j⟩))⟩
+instance hasCoproducts : HasCoproducts.{max u w} (TopModelCat.{u, v, max u w} V) :=
+  hasCoproducts_of_colimit_cofans (fun A ↦ (coprodColimitCocone V A).cocone)
+    (fun A ↦ (coprodColimitCocone V A).isColimit)
 
 /-- `TopModelCat.{u, v, max u w} V` has coproducts of shape `J` for any `J : Type w`. -/
 instance hasCoproductsOfShape (J : Type w) :
@@ -797,7 +795,7 @@ topology is the coequalizer of the explicit kernel pair of `f : A ⟶ B`. -/
 def quotientCoforkIsColimit (hbt : SatisfiesBournTerms V.toQuasivariety bt) (f : A ⟶ B) :
     IsColimit (Cofork.ofπ (quotientMk hbt A (Congruence.ker f.hom))
       (f := explicitPullbackFst f f) (g := explicitPullbackSnd f f)
-      (hom_ext fun p ↦ Congruence.quotMk_eq_iff.mpr p.2)) := by
+      (hom_ext fun p ↦ Congruence.quotMk_eq_iff.mpr p.property)) := by
   let c := Congruence.ker f.hom
   have hle (s : Cofork (explicitPullbackFst f f) (explicitPullbackSnd f f)) :
       c ≤ Congruence.ker s.π.hom := fun x₁ x₂ hx ↦ congr_hom s.condition ⟨(x₁, x₂), hx⟩
@@ -813,7 +811,7 @@ theorem isColimit_quotientCofork_of_satisfiesBournTerms
     (hbt : SatisfiesBournTerms V.toQuasivariety bt) (f : A ⟶ B) :
     Nonempty (IsColimit (Cofork.ofπ (quotientMk hbt A (Congruence.ker f.hom))
       (f := explicitPullbackFst f f) (g := explicitPullbackSnd f f)
-      (hom_ext fun p ↦ Congruence.quotMk_eq_iff.mpr p.2))) :=
+      (hom_ext fun p ↦ Congruence.quotMk_eq_iff.mpr p.property))) :=
   ⟨quotientCoforkIsColimit hbt f⟩
 
 private theorem isOpenQuotientMap_explicitPullbackSnd {X Y S : TopModelCat.{u, v, w} V}
@@ -874,7 +872,7 @@ theorem isRegularEpi_iff_isOpenQuotientMap
       (hf.continuous_comp_iff.mp (by rw [hdesc_comp s]; exact s.π.continuous_toFun))
     have hfac (s : Cofork r₁ r₂) : f ≫ desc s = s.π := hom_ext fun x ↦ congr_fun (hdesc_comp s) x
     exact ⟨⟨{
-      W := explicitPullbackObj f f, left := r₁, right := r₂, w := hom_ext fun p ↦ p.2
+      W := explicitPullbackObj f f, left := r₁, right := r₂, w := hom_ext fun p ↦ p.property
       isColimit := Cofork.IsColimit.mk _ desc hfac fun s m hm ↦ hom_ext fun b ↦ by
         obtain ⟨a, rfl⟩ := hf.surjective b
         exact (congr_hom hm a).trans (congr_hom (hfac s) a).symm }⟩⟩
@@ -914,11 +912,11 @@ theorem regular_of_satisfiesBournTerms (hbt : SatisfiesBournTerms V.toQuasivarie
 private def explicitPullbackMap {E B : TopModelCat.{u, v, w} V} (f : E ⟶ B)
     {P R : PtCat B} (u : P ⟶ R) : explicitPullbackObj P.p f ⟶ explicitPullbackObj R.p f :=
   ofHom
-    ⟨fun x ↦ ⟨(u.hom.hom x.1.1, x.1.2), (congr_hom u.w_p x.1.1).trans x.2⟩,
-      fun op x ↦ Subtype.ext (Prod.ext (u.hom.hom.map_fun op fun i ↦ (x i).1.1) rfl),
+    ⟨fun x ↦ ⟨(u.hom.hom x.val.1, x.val.2), (congr_hom u.w_p x.val.1).trans x.property⟩,
+      fun op x ↦ Subtype.ext (Prod.ext (u.hom.hom.map_fun op fun i ↦ (x i).val.1) rfl),
       fun {_} r _ _ ↦ isEmptyElim r⟩
-    (((u.hom.continuous_toFun.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (continuous_snd.comp continuous_subtype_val)).subtype_mk _)
+    (((u.hom.continuous_toFun.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+      (continuous_snd.comp continuous_subtypeVal)).subtype_mk _)
 
 private theorem isIso_explicitPullbackMap_of_isIso_pullback {E B : TopModelCat.{u, v, w} V}
     (f : E ⟶ B) {P R : PtCat B} (u : P ⟶ R) (hu : IsIso ((PtCat.pullback f).map u)) :
@@ -974,7 +972,7 @@ theorem isBournProtomodular_of_satisfiesBournTerms
     ⟨((bt.bin i).realize ![R.s.hom (R.p.hom y), y], (bt.const i).realize Empty.elim),
       hpair_mem i y⟩
   let vFun (y : R.obj) : P.obj :=
-    bt.recon.realize (Fin.cons (P.s.hom (R.p.hom y)) fun i ↦ (pbInv.hom (pair i y)).1.1)
+    bt.recon.realize (Fin.cons (P.s.hom (R.p.hom y)) fun i ↦ (pbInv.hom (pair i y)).val.1)
   have hv_cont : Continuous vFun := by
     refine bt.recon.continuous_realize fun j ↦ Fin.cases ?_ (fun i ↦ ?_) j
     · exact P.s.continuous_toFun.comp R.p.continuous_toFun
@@ -983,15 +981,15 @@ theorem isBournProtomodular_of_satisfiesBournTerms
           fin_cases k
           · exact R.s.continuous_toFun.comp R.p.continuous_toFun
           · exact continuous_id
-      exact continuous_fst.comp (continuous_subtype_val.comp (pbInv.continuous_toFun.comp
+      exact continuous_fst.comp (continuous_subtypeVal.comp (pbInv.continuous_toFun.comp
         ((hbin.prodMk continuous_const).subtype_mk _)))
   have h_right (y : R.obj) : u.hom.hom (vFun y) = y := by
     rw [← HomClass.realize_term u.hom.hom]
-    have hvec : (⇑u.hom.hom ∘ Fin.cons (P.s.hom (R.p.hom y)) fun i ↦ (pbInv.hom (pair i y)).1.1) =
+    have hvec : (⇑u.hom.hom ∘ Fin.cons (P.s.hom (R.p.hom y)) fun i ↦ (pbInv.hom (pair i y)).val.1) =
         Fin.cons (R.s.hom (R.p.hom y)) fun i ↦ (bt.bin i).realize ![R.s.hom (R.p.hom y), y] := by
       funext j; refine Fin.cases (congr_hom u.w_s (R.p.hom y)) (fun i ↦ ?_) j
       simp only [Function.comp_apply, Fin.cons_succ]
-      exact congrArg (fun z : explicitPullbackObj R.p f ↦ z.1.1)
+      exact congrArg (fun z : explicitPullbackObj R.p f ↦ z.val.1)
         (congr_hom (IsIso.inv_hom_id (f := explicitPullbackMap f u)) (pair i y))
     rw [hvec, hR.recon_eq (R.s.hom (R.p.hom y)) y]
   have hu_inj : Function.Injective u.hom.hom := fun x₁ x₂ hux ↦ by
@@ -1010,7 +1008,7 @@ theorem isBournProtomodular_of_satisfiesBournTerms
       have hua : u.hom.hom a = u.hom.hom cP := by
         rw [hom_realize_closed_top u.hom.hom, ← HomClass.realize_term u.hom.hom,
           Congruence.hom_comp_pair_top, ← hux, hR.bin_diag i (u.hom.hom x₁)]
-      exact congrArg (fun z ↦ z.1.1)
+      exact congrArg (fun z ↦ z.val.1)
         (hpb_inj (a₁ := ⟨(a, cE), hpa⟩) (a₂ := ⟨(cP, cE), hpc⟩) (Subtype.ext (Prod.ext hua rfl)))
     have harg : (fun i ↦ (bt.bin i).realize ![x₁, x₂]) = (fun i ↦ (bt.bin i).realize ![x₁, x₁]) :=
       funext fun i ↦ (hbin i).trans (hP.bin_diag i x₁).symm

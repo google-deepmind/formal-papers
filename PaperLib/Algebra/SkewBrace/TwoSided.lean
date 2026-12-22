@@ -45,6 +45,11 @@ is abelian and finite, and a concrete $8$-element separation witness on $\mathbb
   `SkewLeftBrace.exists_nontrivial_isTwoSided_not_isTrivial_not_isAlmostTrivial`: concrete
   two-sided brace of order $8$ with $a \cdot b = a + b + 2 a b$ separating `IsTwoSided` from both
   `IsTrivial` and `IsAlmostTrivial` with nilpotency index $3$.
+
+## References
+
+* Marco Damele, Vicent Pérez Calabuig, *On a Cauchy theorem for finite skew braces*,
+  arXiv:2602.22080 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -198,11 +203,11 @@ theorem IsAlmostTrivial.isTwoSided (h : IsAlmostTrivial A) : IsTwoSided A :=
 
 /-- Every subbrace of a two-sided skew brace is two-sided. -/
 instance instIsTwoSidedSubtype [IsTwoSided A] (S : Subbrace A) : IsTwoSided S :=
-  ⟨fun a b c ↦ Subtype.ext (add_mul a.1 b.1 c.1)⟩
+  ⟨fun a b c ↦ Subtype.ext (add_mul a.val b.val c.val)⟩
 
 /-- Every ideal of a two-sided skew brace is two-sided on its underlying subtype. -/
 instance instIsTwoSidedIdealSubtype [IsTwoSided A] (I : Ideal A) : IsTwoSided I :=
-  ⟨fun a b c ↦ Subtype.ext (add_mul a.1 b.1 c.1)⟩
+  ⟨fun a b c ↦ Subtype.ext (add_mul a.val b.val c.val)⟩
 
 /-- If $A$ is a two-sided skew brace, then its opposite skew left brace `Opposite A` is also
 two-sided. -/

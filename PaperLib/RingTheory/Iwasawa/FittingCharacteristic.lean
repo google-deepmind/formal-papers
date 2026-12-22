@@ -37,8 +37,7 @@ regular local dimension at most two and over Iwasawa algebras `O⟦X⟧`.
 
 ## Main declarations
 
-- `TauCeti.Iwasawa.fittingIdeal_zero_ne_bot_iff_isTorsion`,
-  `TauCeti.Iwasawa.fittingIdeal_zero_eq_bot_iff_not_isTorsion`,
+- `TauCeti.Iwasawa.fittingIdeal_zero_eq_bot_iff_not_isTorsion`,
   `TauCeti.Iwasawa.charIdeal_torsion_self`: torsion detection by `Fitt₀` over integral domains.
 - `TauCeti.Iwasawa.map_charIdeal_localization_atPrime`,
   `TauCeti.Iwasawa.map_fittingIdeal_zero_localization_atPrime`,
@@ -75,6 +74,11 @@ regular local dimension at most two and over Iwasawa algebras `O⟦X⟧`.
   `TauCeti.Iwasawa.fittingIdeal_zero_eq_charIdeal_padicPowerSeries_quotient_X`: unconditional
   Iwasawa `O⟦X⟧` specializations and concrete `[Nontrivial]` strict-inclusion and equality witnesses
   over `Λ = ℤ_[p]⟦X⟧`.
+
+## References
+
+* David Loeffler, Sarah Livia Zerbes, *On the Bloch-Kato conjecture for GSp(4)*,
+  arXiv:2003.05960 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,19 +97,8 @@ variable {A : Type*} [CommRing A] [IsDomain A] {M : Type*} [AddCommGroup M] [Mod
 /-- Over an integral domain $A$, the initial Fitting ideal $\mathrm{Fitt}_0^A(M)$ of a finitely
 generated $A$-module $M$ vanishes if and only if $M$ is not torsion over $A$. -/
 theorem fittingIdeal_zero_eq_bot_iff_not_isTorsion [Module.Finite A M] :
-    TauCeti.fittingIdeal A M 0 = ⊥ ↔ ¬ Module.IsTorsion A M := by
-  let K := FractionRing A
-  have hinj : Function.Injective (algebraMap A K) := IsFractionRing.injective A K
-  rw [← Ideal.map_eq_bot_iff_of_injective hinj,
-    TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank K 0,
-    TauCeti.Module.isTorsion_iff_subsingleton_tensorProduct K,
-    ← Module.finrank_zero_iff (R := K), Nat.pos_iff_ne_zero]
-
-/-- Over an integral domain $A$, the initial Fitting ideal $\mathrm{Fitt}_0^A(M)$ of a finitely
-generated $A$-module $M$ is nonzero if and only if $M$ is torsion over $A$. -/
-theorem fittingIdeal_zero_ne_bot_iff_isTorsion [Module.Finite A M] :
-    TauCeti.fittingIdeal A M 0 ≠ ⊥ ↔ Module.IsTorsion A M := by
-  rw [ne_eq, fittingIdeal_zero_eq_bot_iff_not_isTorsion, not_not]
+    TauCeti.fittingIdeal A M 0 = ⊥ ↔ ¬ Module.IsTorsion A M :=
+  (not_iff_comm.mp TauCeti.fittingIdeal_zero_ne_bot_iff_isTorsion).symm
 
 variable (A) in
 /-- Over an integral domain $A$, the torsion submodule $T_A(A)$ vanishes, so its characteristic
@@ -604,7 +597,6 @@ theorem fittingIdeal_zero_eq_fittingIdeal_maxPseudoNull_mul_charIdeal
     (hdim : ringKrullDim A ≤ 2) (hM : Module.IsTorsion A M) :
     TauCeti.fittingIdeal A M 0 =
       TauCeti.fittingIdeal A (maxPseudoNull A M) 0 * charIdeal A M := by
-  have : UniqueFactorizationMonoid A := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim
   have hQ_tors : Module.IsTorsion A (M ⧸ maxPseudoNull A M) :=
     hM.of_surjective (Submodule.mkQ_surjective (maxPseudoNull A M))
   exact fittingIdeal_zero_eq_fittingIdeal_maxPseudoNull_mul_of_square_presentation
@@ -618,8 +610,6 @@ theorem exists_maximalIdeal_pow_mul_charIdeal_le_fittingIdeal
     (hdim : ringKrullDim A = 2) (hM : Module.IsTorsion A M) :
     ∃ k : ℕ, maximalIdeal A ^ k * charIdeal A M ≤ TauCeti.fittingIdeal A M 0 ∧
       TauCeti.fittingIdeal A M 0 ≤ charIdeal A M := by
-  have : UniqueFactorizationMonoid A :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim.le
   obtain ⟨k, hk⟩ := exists_maximalIdeal_pow_mul_charIdeal_le_fittingIdeal_of_factorization hdim
     (fittingIdeal_zero_eq_fittingIdeal_maxPseudoNull_mul_charIdeal hdim.le hM)
   exact ⟨k, hk, fittingIdeal_zero_le_charIdeal hM⟩
@@ -629,9 +619,8 @@ $M$ satisfies $\mathrm{Fitt}_0^A(M) = \mathrm{char}_A(M)$ if and only if $M$ is 
 over $A$. -/
 theorem fittingIdeal_zero_eq_charIdeal_iff_isPseudoNullFree
     (hdim : ringKrullDim A ≤ 2) (hM : Module.IsTorsion A M) :
-    TauCeti.fittingIdeal A M 0 = charIdeal A M ↔ IsPseudoNullFree A M := by
-  have : UniqueFactorizationMonoid A := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim
-  exact fittingIdeal_zero_eq_charIdeal_iff_isPseudoNullFree_of_factorization
+    TauCeti.fittingIdeal A M 0 = charIdeal A M ↔ IsPseudoNullFree A M :=
+  fittingIdeal_zero_eq_charIdeal_iff_isPseudoNullFree_of_factorization
     (fittingIdeal_zero_eq_fittingIdeal_maxPseudoNull_mul_charIdeal hdim hM)
 
 /-- Over a regular local ring $A$ with $\dim(A) \le 2$, the initial Fitting ideal
@@ -639,9 +628,8 @@ $\mathrm{Fitt}_0^A(M)$ of a finitely generated torsion $A$-module $M$ is princip
 $M$ is pseudo-null-free over $A$. -/
 theorem isPrincipal_fittingIdeal_zero_iff_isPseudoNullFree
     (hdim : ringKrullDim A ≤ 2) (hM : Module.IsTorsion A M) :
-    (TauCeti.fittingIdeal A M 0).IsPrincipal ↔ IsPseudoNullFree A M := by
-  have : UniqueFactorizationMonoid A := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim
-  exact (isPrincipal_fittingIdeal_zero_iff_isPseudoNullFree_of_factorization hM
+    (TauCeti.fittingIdeal A M 0).IsPrincipal ↔ IsPseudoNullFree A M :=
+  (isPrincipal_fittingIdeal_zero_iff_isPseudoNullFree_of_factorization hM
     (fittingIdeal_zero_eq_fittingIdeal_maxPseudoNull_mul_charIdeal hdim hM)).2
 
 /-- **Four-way equality and principality criterion in regular local dimension at most two**: over a
@@ -657,7 +645,6 @@ theorem fittingIdeal_zero_eq_charIdeal_and_isPrincipal_tfae
          Function.Injective Φ ∧ Function.Exact Φ π ∧ Function.Surjective π,
        TauCeti.fittingIdeal A M 0 = charIdeal A M,
        (TauCeti.fittingIdeal A M 0).IsPrincipal] := by
-  have : UniqueFactorizationMonoid A := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim
   tfae_have 1 ↔ 2 :=
     ⟨fun _ ↦ exists_square_free_resolution_of_isTorsion_of_isPseudoNullFree hdim hM,
      fun hsq ↦ ((isTorsion_and_isPseudoNullFree_iff_exists_square_free_resolution hdim).mpr hsq).2⟩
@@ -713,9 +700,6 @@ theorem charIdeal_padicPowerSeries_prod_witness (p : ℕ) [Fact p.Prime] :
       ((ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) ×
         (ℤ_[p]⟦X⟧ ⧸ Ideal.span {C (p : ℤ_[p]), X})) =
       Ideal.span {(X : ℤ_[p]⟦X⟧)} := by
-  have : UniqueFactorizationMonoid ℤ_[p]⟦X⟧ :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (R := ℤ_[p]⟦X⟧)
-      TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have hX_tors : Module.IsTorsion ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) :=
     Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self _)
       (mem_nonZeroDivisors_of_ne_zero X_ne_zero)
@@ -748,7 +732,7 @@ theorem fittingIdeal_zero_maxPseudoNull_padicPowerSeries_prod_witness (p : ℕ) 
       (⊥ : Submodule ℤ_[p]⟦X⟧ Q₁).prod (⊤ : Submodule ℤ_[p]⟦X⟧ Q₂) := by
     rw [maxPseudoNull_prod, hbot, htop]
   let e : ↥(maxPseudoNull ℤ_[p]⟦X⟧ (Q₁ × Q₂)) ≃ₗ[ℤ_[p]⟦X⟧] Q₂ :=
-    { toFun := fun z ↦ z.1.2
+    { toFun := fun z ↦ z.val.2
       invFun := fun y ↦ ⟨(0, y), heq.symm ▸ ⟨Submodule.zero_mem _, Submodule.mem_top⟩⟩
       left_inv := fun ⟨⟨x, y⟩, hz⟩ ↦ by
         have hx0 : x = 0 := (Submodule.mem_bot ℤ_[p]⟦X⟧).mp (heq ▸ hz).1
@@ -827,9 +811,6 @@ theorem fittingIdeal_zero_eq_charIdeal_padicPowerSeries_quotient_X (p : ℕ) [Fa
       charIdeal ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) =
         Ideal.span {(X : ℤ_[p]⟦X⟧)} ∧
       (TauCeti.fittingIdeal ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) 0).IsPrincipal := by
-  have : UniqueFactorizationMonoid ℤ_[p]⟦X⟧ :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (R := ℤ_[p]⟦X⟧)
-      TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have hchar : charIdeal ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) =
       Ideal.span {(X : ℤ_[p]⟦X⟧)} :=
     charIdeal_quotient_span_singleton X_ne_zero

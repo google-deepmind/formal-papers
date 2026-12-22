@@ -69,6 +69,11 @@ top of `PaperLib.Combinatorics.SpectralGraph.QuantumStateTransfer`,
   `SimpleGraph.hasFractionalRevival_addCayley_zmodTwo`,
   `SimpleGraph.not_hasFractionalRevivalAt_addCayley_zmodTwo_pi`,
   `SimpleGraph.not_hasFractionalRevival_of_unique`.
+
+## References
+
+* Xiwang Cao, Gaojun Luo, *Fractional revival on abelian Cayley graphs*, arXiv:2208.05107 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -317,18 +322,18 @@ theorem charpoly_adjMatrix_addCayley_complex (S : Set G) [DecidableRel (addCayle
   let e : (AddChar G ℂ → ℂ) ≃ₗ[ℂ] (G → ℂ) := addCharFunEquiv G
   let D : Matrix (AddChar G ℂ) (AddChar G ℂ) ℂ :=
     Matrix.diagonal (fun χ ↦ (addCayleyAdjEig S χ : ℂ))
-  have hconj : e.symm.conj ((addCayley S).adjMatrix ℂ).toLin' = D.toLin' := by
+  have hconj : e.symm.conj ((addCayley S).adjMatrix ℂ).mulVecLin = D.mulVecLin := by
     apply LinearMap.ext
     intro c
     apply e.injective
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, Matrix.toLin'_apply]
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, Matrix.mulVecLin_apply]
     rw [addCharFunEquiv_apply c, addCharFunEquiv_apply (D *ᵥ c), Matrix.mulVec_sum]
     refine Finset.sum_congr rfl fun χ _ ↦ ?_
     rw [Matrix.mulVec_smul, adjMatrix_addCayley_mulVec_addChar, Matrix.mulVec_diagonal,
       smul_smul, mul_comm (c χ)]
-  rw [← Matrix.charpoly_toLin', ← e.symm.charpoly_conj ((addCayley S).adjMatrix ℂ).toLin',
-    hconj, Matrix.charpoly_toLin', Matrix.charpoly_diagonal]
+  rw [← Matrix.charpoly_mulVecLin, ← e.symm.charpoly_conj ((addCayley S).adjMatrix ℂ).mulVecLin,
+    hconj, Matrix.charpoly_mulVecLin, Matrix.charpoly_diagonal]
 
 /-- Real characteristic polynomial of `SimpleGraph.addCayley S`:
 `((addCayley S).adjMatrix ℝ).charpoly = ∏ χ : AddChar G ℂ, (X - C (addCayleyAdjEig S χ))`. -/

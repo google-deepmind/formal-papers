@@ -87,11 +87,12 @@ theorem card_subtype_not {α : Type*} [Finite α] (p : α → Prop) :
 private def subtypeOrSumAndEquiv {α : Type*} (p q : α → Prop) [DecidablePred p] :
     {x : α // p x ∨ q x} ⊕ {x : α // p x ∧ q x} ≃ {x : α // p x} ⊕ {x : α // q x} where
   toFun
-    | .inl x => if hp : p x.1 then .inl ⟨x.1, hp⟩ else .inr ⟨x.1, x.2.resolve_left hp⟩
-    | .inr x => .inr ⟨x.1, x.2.2⟩
+    | .inl x => if hp : p x.val then .inl ⟨x.val, hp⟩ else .inr ⟨x.val, x.property.resolve_left hp⟩
+    | .inr x => .inr ⟨x.val, x.property.2⟩
   invFun
-    | .inl x => .inl ⟨x.1, .inl x.2⟩
-    | .inr x => if hp : p x.1 then .inr ⟨x.1, ⟨hp, x.2⟩⟩ else .inl ⟨x.1, .inr x.2⟩
+    | .inl x => .inl ⟨x.val, .inl x.property⟩
+    | .inr x => if hp : p x.val then .inr ⟨x.val, ⟨hp, x.property⟩⟩ else .inl ⟨x.val,
+      .inr x.property⟩
   left_inv
     | .inl ⟨x, hpq⟩ => by
       dsimp only
@@ -131,7 +132,7 @@ theorem card_subtype_or_le {α : Type*} (p q : α → Prop)
 theorem card_subtype_or_disjoint {α : Type*} {p q : α → Prop}
     [Finite {x : α // p x}] [Finite {x : α // q x}] (h : Disjoint p q) :
     Nat.card {x : α // p x ∨ q x} = Nat.card {x : α // p x} + Nat.card {x : α // q x} := by
-  have hempty : IsEmpty {x : α // p x ∧ q x} := ⟨fun x ↦ h.le_bot x.1 x.2⟩
+  have hempty : IsEmpty {x : α // p x ∧ q x} := ⟨fun x ↦ h.le_bot x.val x.property⟩
   have hzero : Nat.card {x : α // p x ∧ q x} = 0 := @Nat.card_of_isEmpty _ hempty
   simpa only [hzero, add_zero] using card_subtype_or_add_card_subtype_and p q
 
@@ -143,7 +144,7 @@ theorem card_subtype_exists_le {α ι : Type*} [Fintype ι] (P : ι → α → P
     Nat.card {x : α // ∃ i, P i x} ≤ ∑ i, Nat.card {x : α // P i x} :=
   calc Nat.card {x : α // ∃ i, P i x}
       ≤ Nat.card (Σ i, {x : α // P i x}) :=
-        Nat.card_le_card_of_surjective (fun s ↦ ⟨s.2.1, s.1, s.2.2⟩)
+        Nat.card_le_card_of_surjective (fun s ↦ ⟨s.2.val, s.1, s.2.property⟩)
           fun ⟨x, i, hx⟩ ↦ ⟨⟨i, x, hx⟩, rfl⟩
     _ = ∑ i, Nat.card {x : α // P i x} := Nat.card_sigma
 
@@ -153,7 +154,7 @@ theorem card_subtype_exists_eq_sum_of_pairwise_disjoint {α ι : Type*} [Fintype
     {P : ι → α → Prop} [∀ i, Finite {x : α // P i x}]
     (h : Pairwise fun i j ↦ Disjoint (P i) (P j)) :
     Nat.card {x : α // ∃ i, P i x} = ∑ i, Nat.card {x : α // P i x} := by
-  refine (Nat.card_eq_of_bijective (fun s : Σ i, {x : α // P i x} ↦ (⟨s.2.1, s.1, s.2.2⟩ :
+  refine (Nat.card_eq_of_bijective (fun s : Σ i, {x : α // P i x} ↦ (⟨s.2.val, s.1, s.2.property⟩ :
       {x : α // ∃ i, P i x})) ⟨?_, fun ⟨x, i, hx⟩ ↦ ⟨⟨i, x, hx⟩, rfl⟩⟩).symm.trans Nat.card_sigma
   rintro ⟨i, x, hxi⟩ ⟨j, y, hyj⟩ hxy
   obtain rfl : x = y := congrArg Subtype.val hxy

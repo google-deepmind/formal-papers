@@ -38,6 +38,11 @@ at a basepoint $\omega \in \Omega$:
   `MulAction.Germ.subtypeLift`, `MulAction.Germ.subtypeLift_injective`
 - `MulAction.Germ.trivialGermSubgroup_perm_fin3_ne_bot`,
   `MulAction.Germ.nontrivial_units_real_zero`
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,14 +112,14 @@ conjugating action at the fixed point `ω`. -/
 instance instNormalTrivialGermSubgroup (ω : Ω) : (trivialGermSubgroup G ω).Normal where
   conj_mem g hg k := by
     rw [mem_trivialGermSubgroup_iff] at hg ⊢
-    have hktend : Filter.Tendsto (fun y : Ω ↦ (k⁻¹ : stabilizer G ω).1 • y) (𝓝 ω) (𝓝 ω) := by
-      have hkω : (k⁻¹ : stabilizer G ω).1 • ω = ω := (k⁻¹).2
+    have hktend : Filter.Tendsto (fun y : Ω ↦ (k⁻¹ : stabilizer G ω).val • y) (𝓝 ω) (𝓝 ω) := by
+      have hkω : (k⁻¹ : stabilizer G ω).val • ω = ω := (k⁻¹).property
       simpa only [hkω] using
         ((continuous_const_smul (Γ := G) (T := Ω)
-          (k⁻¹ : stabilizer G ω).1).continuousAt (x := ω)).tendsto
+          (k⁻¹ : stabilizer G ω).val).continuousAt (x := ω)).tendsto
     filter_upwards [hktend.eventually hg] with y hy
     have hkgy : ((k * g * k⁻¹ : stabilizer G ω) : G) • y =
-        (k : G) • ((g : G) • ((k⁻¹ : stabilizer G ω).1 • y)) := by
+        (k : G) • ((g : G) • ((k⁻¹ : stabilizer G ω).val • y)) := by
       simp [mul_smul]
     rw [hkgy, hy, Subgroup.coe_inv, smul_inv_smul]
 
@@ -206,14 +211,14 @@ variable {G} [ContinuousConstSMul G Ω]
 /-- Stabilizer-inclusion homomorphism `stabilizer H ω →* stabilizer K ω` for `H ≤ K`. -/
 def stabilizerMapOfLe {H K : Subgroup G} (hHK : H ≤ K) (ω : Ω) :
     stabilizer H ω →* stabilizer K ω where
-  toFun g := ⟨Subgroup.inclusion hHK g.1, g.2⟩
+  toFun g := ⟨Subgroup.inclusion hHK g.val, g.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
 /-- Stabilizer-inclusion homomorphism `stabilizer H ω →* stabilizer G ω`. -/
 def stabilizerSubtype (H : Subgroup G) (ω : Ω) :
     stabilizer H ω →* stabilizer G ω where
-  toFun g := ⟨g.1.1, g.2⟩
+  toFun g := ⟨g.val.val, g.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -226,7 +231,7 @@ def mapOfLe {H K : Subgroup G} (hHK : H ≤ K) (ω : Ω) : Germ H ω →* Germ K
 
 @[simp, grind =]
 theorem mapOfLe_mk {H K : Subgroup G} (hHK : H ≤ K) (ω : Ω) (g : stabilizer H ω) :
-    mapOfLe hHK ω (mk H ω g) = mk K ω ⟨Subgroup.inclusion hHK g.1, g.2⟩ := rfl
+    mapOfLe hHK ω (mk H ω g) = mk K ω ⟨Subgroup.inclusion hHK g.val, g.property⟩ := rfl
 
 /-- `MulAction.Germ.mapOfLe hHK ω` is injective for every inclusion `H ≤ K`. -/
 theorem mapOfLe_injective {H K : Subgroup G} (hHK : H ≤ K) (ω : Ω) :
@@ -247,7 +252,7 @@ def subtypeLift {H : Subgroup G} (ω : Ω) : Germ H ω →* Germ G ω :=
 
 @[simp, grind =]
 theorem subtypeLift_mk {H : Subgroup G} (ω : Ω) (g : stabilizer H ω) :
-    subtypeLift ω (mk H ω g) = mk G ω ⟨g.1.1, g.2⟩ := rfl
+    subtypeLift ω (mk H ω g) = mk G ω ⟨g.val.val, g.property⟩ := rfl
 
 /-- `MulAction.Germ.subtypeLift ω` is injective for every subgroup `H ≤ G`. -/
 theorem subtypeLift_injective {H : Subgroup G} (ω : Ω) :
@@ -295,7 +300,7 @@ theorem trivialGermSubgroup_perm_fin3_ne_bot :
   have hgmem : g ∈ trivialGermSubgroup (Equiv.Perm (Fin 3)) (0 : Fin 3) := by
     rw [mem_trivialGermSubgroup_iff_exists_nhds]
     refine ⟨{0}, (isOpen_discrete {0}).mem_nhds rfl, fun x hx ↦ ?_⟩
-    subst hx; exact g.2
+    subst hx; exact g.property
   rw [hbot, Subgroup.mem_bot] at hgmem
   have h1 := congrArg (fun s : stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3) ↦
     (s : Equiv.Perm (Fin 3)) 1) hgmem

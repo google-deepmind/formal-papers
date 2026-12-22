@@ -40,6 +40,11 @@ embeddings, boundary identifications, and concrete non-vacuity and separation wi
   `Finset.mem_cyclicallyStableSubsets_iff`, `Finset.cyclicallyStableSubsets_mono`,
   `SimpleGraph.subsetSchrijverGraph`, `SimpleGraph.subsetSchrijverGraphIso`,
   `SimpleGraph.subsetSchrijverGraphMono`.
+
+## References
+
+* Ishay Haviv, *A Fixed-Parameter Algorithm for the Kneser Problem*, arXiv:2204.06761 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,21 +61,21 @@ variable {V W : Type*}
 `A, B : ℱ` are adjacent iff `A ≠ B` and `Disjoint A.1 B.1` (requiring `A ≠ B` ensures looplessness
 when `∅ ∈ ℱ`). Requires no `[DecidableEq V]`. -/
 def kneserFamilyGraph {V : Type*} (ℱ : Set (Finset V)) : SimpleGraph ℱ where
-  Adj A B := A ≠ B ∧ Disjoint A.1 B.1
+  Adj A B := A ≠ B ∧ Disjoint A.val B.val
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.kneserFamilyGraph` adjacency. -/
 theorem kneserFamilyGraph_def (ℱ : Set (Finset V)) :
-    (kneserFamilyGraph ℱ).Adj = fun A B ↦ A ≠ B ∧ Disjoint A.1 B.1 := rfl
+    (kneserFamilyGraph ℱ).Adj = fun A B ↦ A ≠ B ∧ Disjoint A.val B.val := rfl
 
 @[simp, grind =]
 theorem kneserFamilyGraph_adj (ℱ : Set (Finset V)) (A B : ℱ) :
-    (kneserFamilyGraph ℱ).Adj A B ↔ A ≠ B ∧ Disjoint A.1 B.1 := Iff.rfl
+    (kneserFamilyGraph ℱ).Adj A B ↔ A ≠ B ∧ Disjoint A.val B.val := Iff.rfl
 
 /-- When `A` is nonempty, adjacency in `kneserFamilyGraph ℱ` reduces to disjointness. -/
-theorem kneserFamilyGraph_adj_iff_disjoint {ℱ : Set (Finset V)} {A B : ℱ} (hA : A.1.Nonempty) :
-    (kneserFamilyGraph ℱ).Adj A B ↔ Disjoint A.1 B.1 := by
+theorem kneserFamilyGraph_adj_iff_disjoint {ℱ : Set (Finset V)} {A B : ℱ} (hA : A.val.Nonempty) :
+    (kneserFamilyGraph ℱ).Adj A B ↔ Disjoint A.val B.val := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun heq ↦ ?_, h⟩⟩
   subst heq
   rw [Disjoint.eq_bot_of_self h] at hA
@@ -79,20 +84,21 @@ theorem kneserFamilyGraph_adj_iff_disjoint {ℱ : Set (Finset V)} {A B : ℱ} (h
 /-- Decidable adjacency for `SimpleGraph.kneserFamilyGraph` when `[DecidableEq V]`. -/
 instance instDecidableRelKneserFamilyGraphAdj [DecidableEq V] (ℱ : Set (Finset V)) :
     DecidableRel (kneserFamilyGraph ℱ).Adj :=
-  fun A B ↦ inferInstanceAs (Decidable (A ≠ B ∧ Disjoint A.1 B.1))
+  fun A B ↦ inferInstanceAs (Decidable (A ≠ B ∧ Disjoint A.val B.val))
 
 /-- Inclusion `ℱ ⊆ 𝒢` induces a subgraph embedding `kneserFamilyGraph ℱ ↪g kneserFamilyGraph 𝒢`. -/
 def kneserFamilyGraphMono {ℱ 𝒢 : Set (Finset V)} (h : ℱ ⊆ 𝒢) :
     kneserFamilyGraph ℱ ↪g kneserFamilyGraph 𝒢 where
-  toFun A := ⟨A.1, h A.2⟩
+  toFun A := ⟨A.val, h A.property⟩
   inj' _ _ heq := Subtype.ext (Subtype.mk.inj heq)
   map_rel_iff' {A B} := by
-    change (⟨A.1, h A.2⟩ : 𝒢) ≠ ⟨B.1, h B.2⟩ ∧ Disjoint A.1 B.1 ↔ A ≠ B ∧ Disjoint A.1 B.1
+    change (⟨A.val, h A.property⟩ : 𝒢) ≠ ⟨B.val, h B.property⟩ ∧ Disjoint A.val B.val ↔
+        A ≠ B ∧ Disjoint A.val B.val
     simp [Subtype.ext_iff]
 
 @[simp, grind =]
 theorem kneserFamilyGraphMono_apply_val {ℱ 𝒢 : Set (Finset V)} (h : ℱ ⊆ 𝒢) (A : ℱ) :
-    (kneserFamilyGraphMono h A).1 = A.1 := rfl
+    (kneserFamilyGraphMono h A).val = A.val := rfl
 
 /-- `kneserFamilyGraphMono` on the identity inclusion `ℱ ⊆ ℱ` is the identity embedding. -/
 theorem kneserFamilyGraphMono_id (ℱ : Set (Finset V)) :
@@ -110,47 +116,48 @@ isomorphism `kneserFamilyGraph ℱ ≃g kneserFamilyGraph 𝒢`. -/
 def kneserFamilyGraphIsoOfEquiv {ℱ : Set (Finset V)} {𝒢 : Set (Finset W)} (e : V ≃ W)
     (he : ∀ s : Finset V, s ∈ ℱ ↔ s.map e.toEmbedding ∈ 𝒢) :
     kneserFamilyGraph ℱ ≃g kneserFamilyGraph 𝒢 where
-  toFun A := ⟨A.1.map e.toEmbedding, (he A.1).mp A.2⟩
-  invFun B := ⟨B.1.map e.symm.toEmbedding, (he _).mpr <| by simp [Finset.map_map]⟩
+  toFun A := ⟨A.val.map e.toEmbedding, (he A.val).mp A.property⟩
+  invFun B := ⟨B.val.map e.symm.toEmbedding, (he _).mpr <| by simp [Finset.map_map]⟩
   left_inv A := Subtype.ext <| by ext x; simp
   right_inv B := Subtype.ext <| by ext y; simp
   map_rel_iff' {A B} := by
-    change (⟨A.1.map e.toEmbedding, _⟩ : 𝒢) ≠ ⟨B.1.map e.toEmbedding, _⟩ ∧
-        Disjoint (A.1.map e.toEmbedding) (B.1.map e.toEmbedding) ↔ A ≠ B ∧ Disjoint A.1 B.1
+    change (⟨A.val.map e.toEmbedding, _⟩ : 𝒢) ≠ ⟨B.val.map e.toEmbedding, _⟩ ∧
+        Disjoint (A.val.map e.toEmbedding) (B.val.map e.toEmbedding) ↔ A ≠ B ∧ Disjoint A.val B.val
     simp [Subtype.ext_iff, Finset.map_inj]
 
 @[simp, grind =]
 theorem kneserFamilyGraphIsoOfEquiv_apply_val {ℱ : Set (Finset V)} {𝒢 : Set (Finset W)}
     (e : V ≃ W) (he : ∀ s : Finset V, s ∈ ℱ ↔ s.map e.toEmbedding ∈ 𝒢) (A : ℱ) :
-    (kneserFamilyGraphIsoOfEquiv e he A).1 = A.1.map e.toEmbedding := rfl
+    (kneserFamilyGraphIsoOfEquiv e he A).val = A.val.map e.toEmbedding := rfl
 
 @[simp, grind =]
 theorem kneserFamilyGraphIsoOfEquiv_symm_apply_val {ℱ : Set (Finset V)} {𝒢 : Set (Finset W)}
     (e : V ≃ W) (he : ∀ s : Finset V, s ∈ ℱ ↔ s.map e.toEmbedding ∈ 𝒢) (B : 𝒢) :
-    ((kneserFamilyGraphIsoOfEquiv e he).symm B).1 = B.1.map e.symm.toEmbedding := rfl
+    ((kneserFamilyGraphIsoOfEquiv e he).symm B).val = B.val.map e.symm.toEmbedding := rfl
 
 /-- Canonical isomorphism between `kneserFamilyGraph {A : Finset V | A.card = k}` and
 `kneserGraph V k`. -/
 def kneserFamilyGraphSizedIsoKneserGraph (V : Type*) (k : ℕ) :
     kneserFamilyGraph {A : Finset V | A.card = k} ≃g kneserGraph V k where
-  toFun A := ⟨A.1, A.2⟩
-  invFun A := ⟨A.1, A.2⟩
+  toFun A := ⟨A.val, A.property⟩
+  invFun A := ⟨A.val, A.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {A B} := by
-    change (⟨A.1, A.2⟩ : {A : Finset V // A.card = k}) ≠ ⟨B.1, B.2⟩ ∧ Disjoint A.1 B.1 ↔
-      A ≠ B ∧ Disjoint A.1 B.1
+    change (⟨A.val, A.property⟩ : {A : Finset V // A.card = k}) ≠ ⟨B.val, B.property⟩ ∧
+        Disjoint A.val B.val ↔
+      A ≠ B ∧ Disjoint A.val B.val
     simp [Subtype.ext_iff]
 
 @[simp, grind =]
 theorem kneserFamilyGraphSizedIsoKneserGraph_apply_val (V : Type*) (k : ℕ)
     (A : {A : Finset V | A.card = k}) :
-    (kneserFamilyGraphSizedIsoKneserGraph V k A).1 = A.1 := rfl
+    (kneserFamilyGraphSizedIsoKneserGraph V k A).val = A.val := rfl
 
 @[simp, grind =]
 theorem kneserFamilyGraphSizedIsoKneserGraph_symm_apply_val (V : Type*) (k : ℕ)
     (A : {A : Finset V // A.card = k}) :
-    ((kneserFamilyGraphSizedIsoKneserGraph V k).symm A).1 = A.1 := rfl
+    ((kneserFamilyGraphSizedIsoKneserGraph V k).symm A).val = A.val := rfl
 
 /-- The **set-family Kneser graph** on a finite family `ℱ : Finset (Finset V)`. -/
 def kneserFinsetFamilyGraph {V : Type*} (ℱ : Finset (Finset V)) : SimpleGraph ℱ :=
@@ -162,7 +169,7 @@ theorem kneserFinsetFamilyGraph_def {V : Type*} (ℱ : Finset (Finset V)) :
 
 @[simp, grind =]
 theorem kneserFinsetFamilyGraph_adj {V : Type*} (ℱ : Finset (Finset V)) (A B : ℱ) :
-    (kneserFinsetFamilyGraph ℱ).Adj A B ↔ A ≠ B ∧ Disjoint A.1 B.1 := Iff.rfl
+    (kneserFinsetFamilyGraph ℱ).Adj A B ↔ A ≠ B ∧ Disjoint A.val B.val := Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.kneserFinsetFamilyGraph` when `[DecidableEq V]`. -/
 instance instDecidableRelKneserFinsetFamilyGraphAdj [DecidableEq V] (ℱ : Finset (Finset V)) :
@@ -178,19 +185,19 @@ def kneserFinsetFamilyGraphMono {ℱ 𝒢 : Finset (Finset V)} (h : ℱ ⊆ 𝒢
 @[simp, grind =]
 theorem kneserFinsetFamilyGraphMono_apply_val {ℱ 𝒢 : Finset (Finset V)}
     (h : ℱ ⊆ 𝒢) (A : ℱ) :
-    (kneserFinsetFamilyGraphMono h A).1 = A.1 := rfl
+    (kneserFinsetFamilyGraphMono h A).val = A.val := rfl
 
 /-- Canonical isomorphism between `kneserFinsetFamilyGraph (Finset.univ.powersetCard k)` and
 `kneserGraph V k` for finite `V`. -/
 def kneserFamilyGraphPowersetCardIsoKneserGraph (V : Type*) [Fintype V] (k : ℕ) :
     kneserFinsetFamilyGraph ((Finset.univ : Finset V).powersetCard k) ≃g kneserGraph V k where
-  toFun A := ⟨A.1, (Finset.mem_powersetCard.mp A.2).2⟩
-  invFun A := ⟨A.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, A.2⟩⟩
+  toFun A := ⟨A.val, (Finset.mem_powersetCard.mp A.property).2⟩
+  invFun A := ⟨A.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, A.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {A B} := by
-    change (⟨A.1, _⟩ : {s : Finset V // s.card = k}) ≠ ⟨B.1, _⟩ ∧ Disjoint A.1 B.1 ↔
-      A ≠ B ∧ Disjoint A.1 B.1
+    change (⟨A.val, _⟩ : {s : Finset V // s.card = k}) ≠ ⟨B.val, _⟩ ∧ Disjoint A.val B.val ↔
+      A ≠ B ∧ Disjoint A.val B.val
     refine ⟨fun ⟨hne, hdisj⟩ ↦ ⟨fun h ↦ hne ?_, hdisj⟩,
       fun ⟨hne, hdisj⟩ ↦ ⟨fun h ↦ hne ?_, hdisj⟩⟩
     · exact Subtype.ext (Subtype.mk.inj h)
@@ -199,12 +206,12 @@ def kneserFamilyGraphPowersetCardIsoKneserGraph (V : Type*) [Fintype V] (k : ℕ
 @[simp, grind =]
 theorem kneserFamilyGraphPowersetCardIsoKneserGraph_apply_val (V : Type*) [Fintype V] (k : ℕ)
     (A : (Finset.univ : Finset V).powersetCard k) :
-    (kneserFamilyGraphPowersetCardIsoKneserGraph V k A).1 = A.1 := rfl
+    (kneserFamilyGraphPowersetCardIsoKneserGraph V k A).val = A.val := rfl
 
 @[simp, grind =]
 theorem kneserFamilyGraphPowersetCardIsoKneserGraph_symm_apply_val (V : Type*) [Fintype V] (k : ℕ)
     (A : {A : Finset V // A.card = k}) :
-    ((kneserFamilyGraphPowersetCardIsoKneserGraph V k).symm A).1 = A.1 := rfl
+    ((kneserFamilyGraphPowersetCardIsoKneserGraph V k).symm A).val = A.val := rfl
 
 end KneserFamilyGraph
 
@@ -417,13 +424,13 @@ theorem schrijverGraph_def (n k : ℕ) :
 
 @[simp, grind =]
 theorem schrijverGraph_adj (n k : ℕ) (A B : Finset.cyclicallyStableFinsets n k) :
-    (schrijverGraph n k).Adj A B ↔ A ≠ B ∧ Disjoint A.1 B.1 := Iff.rfl
+    (schrijverGraph n k).Adj A B ↔ A ≠ B ∧ Disjoint A.val B.val := Iff.rfl
 
 /-- For `1 ≤ k`, adjacency in `schrijverGraph n k` is simply disjointness. -/
 theorem schrijverGraph_adj_iff_disjoint {n k : ℕ} (hk : 1 ≤ k)
     (A B : Finset.cyclicallyStableFinsets n k) :
-    (schrijverGraph n k).Adj A B ↔ Disjoint A.1 B.1 := by
-  have hcard : A.1.card = k := (Finset.mem_cyclicallyStableFinsets.mp A.2).1
+    (schrijverGraph n k).Adj A B ↔ Disjoint A.val B.val := by
+  have hcard : A.val.card = k := (Finset.mem_cyclicallyStableFinsets.mp A.property).1
   exact kneserFamilyGraph_adj_iff_disjoint (Finset.card_pos.mp (by omega))
 
 /-- Decidable adjacency for `SimpleGraph.schrijverGraph`. -/
@@ -441,7 +448,7 @@ def schrijverGraphEmbeddingKneser (n k : ℕ) :
 @[simp, grind =]
 theorem schrijverGraphEmbeddingKneser_apply_val (n k : ℕ)
     (A : Finset.cyclicallyStableFinsets n k) :
-    (schrijverGraphEmbeddingKneser n k A).1 = A.1 := rfl
+    (schrijverGraphEmbeddingKneser n k A).val = A.val := rfl
 
 /-- The Schrijver graph `S(n, 0)` is edgeless (`{∅}` is a subsingleton). -/
 @[simp, grind =]
@@ -449,28 +456,28 @@ theorem schrijverGraph_zero (n : ℕ) : schrijverGraph n 0 = ⊥ := by
   ext A B
   simp only [schrijverGraph_adj, bot_adj, iff_false, not_and]
   intro hne _
-  have hA := (Finset.mem_cyclicallyStableFinsets.mp A.2).1
-  have hB := (Finset.mem_cyclicallyStableFinsets.mp B.2).1
+  have hA := (Finset.mem_cyclicallyStableFinsets.mp A.property).1
+  have hB := (Finset.mem_cyclicallyStableFinsets.mp B.property).1
   exact hne (Subtype.ext ((Finset.card_eq_zero.mp hA).trans (Finset.card_eq_zero.mp hB).symm))
 
 /-- Canonical graph isomorphism `schrijverGraph n 1 ≃g (⊤ : SimpleGraph (Fin n))`. -/
 noncomputable def schrijverGraphOneIsoTop (n : ℕ) :
     schrijverGraph n 1 ≃g (⊤ : SimpleGraph (Fin n)) where
-  toFun A := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.2).1).choose
+  toFun A := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.property).1).choose
   invFun i := ⟨{i}, Finset.mem_cyclicallyStableFinsets.mpr
     ⟨Finset.card_singleton i, Finset.isCyclicallyStable_singleton i⟩⟩
   left_inv A := Subtype.ext
-    (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.2).1).choose_spec.symm
+    (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.property).1).choose_spec.symm
   right_inv i := Finset.singleton_injective
     (Finset.card_eq_one.mp (Finset.card_singleton i)).choose_spec.symm
   map_rel_iff' {A B} := by
-    let cA := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.2).1).choose
-    let cB := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp B.2).1).choose
-    have hA : A.1 = {cA} :=
-      (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.2).1).choose_spec
-    have hB : B.1 = {cB} :=
-      (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp B.2).1).choose_spec
-    change cA ≠ cB ↔ A ≠ B ∧ Disjoint A.1 B.1
+    let cA := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.property).1).choose
+    let cB := (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp B.property).1).choose
+    have hA : A.val = {cA} :=
+      (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp A.property).1).choose_spec
+    have hB : B.val = {cB} :=
+      (Finset.card_eq_one.mp (Finset.mem_cyclicallyStableFinsets.mp B.property).1).choose_spec
+    change cA ≠ cB ↔ A ≠ B ∧ Disjoint A.val B.val
     refine ⟨fun hne ↦ ⟨fun heq ↦ hne (by subst heq; rfl),
       by rw [hA, hB]; exact Finset.disjoint_singleton.mpr hne⟩, fun ⟨_, hdisj⟩ heq ↦ ?_⟩
     rw [hA, hB, heq] at hdisj
@@ -478,7 +485,7 @@ noncomputable def schrijverGraphOneIsoTop (n : ℕ) :
 
 @[simp]
 theorem schrijverGraphOneIsoTop_symm_apply_val (n : ℕ) (i : Fin n) :
-    ((schrijverGraphOneIsoTop n).symm i).1 = {i} := rfl
+    ((schrijverGraphOneIsoTop n).symm i).val = {i} := rfl
 
 @[simp]
 theorem schrijverGraphOneIsoTop_apply_singleton (n : ℕ) (i : Fin n) :
@@ -492,12 +499,12 @@ theorem schrijverGraph_eq_bot_of_lt_two_mul {n k : ℕ} (h : n < 2 * k) :
   ext A B
   simp only [schrijverGraph_adj, bot_adj, iff_false, not_and]
   intro _ hdisj
-  have hA := (Finset.mem_cyclicallyStableFinsets.mp A.2).1
-  have hB := (Finset.mem_cyclicallyStableFinsets.mp B.2).1
-  have hcard : (A.1 ∪ B.1).card = 2 * k := by
+  have hA := (Finset.mem_cyclicallyStableFinsets.mp A.property).1
+  have hB := (Finset.mem_cyclicallyStableFinsets.mp B.property).1
+  have hcard : (A.val ∪ B.val).card = 2 * k := by
     rw [Finset.card_union_of_disjoint hdisj, hA, hB, two_mul]
-  have hle : (A.1 ∪ B.1).card ≤ n := by
-    simpa [Finset.card_univ, Fintype.card_fin] using (A.1 ∪ B.1).card_le_univ
+  have hle : (A.val ∪ B.val).card ≤ n := by
+    simpa [Finset.card_univ, Fintype.card_fin] using (A.val ∪ B.val).card_le_univ
   omega
 
 private lemma card_filter_mod_two_eq {k r : ℕ} (hr : r ≤ 1) :
@@ -596,14 +603,14 @@ theorem mem_cyclicallyStableFinsets_two_mul_iff {k : ℕ} (hk : 1 ≤ k)
 parity subsets `{0, 2, ..., 2k - 2}` and `{1, 3, ..., 2k - 1}`. -/
 def schrijverGraphTwoMulIsoTop {k : ℕ} (hk : 1 ≤ k) :
     schrijverGraph (2 * k) k ≃g (⊤ : SimpleGraph (Fin 2)) where
-  toFun A := if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.1 then 0 else 1
+  toFun A := if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.val then 0 else 1
   invFun
     | 0 => ⟨Finset.univ.filter (fun x : Fin (2 * k) ↦ x.val % 2 = 0),
         (mem_cyclicallyStableFinsets_two_mul_iff hk).mpr (Or.inl rfl)⟩
     | 1 => ⟨Finset.univ.filter (fun x : Fin (2 * k) ↦ x.val % 2 = 1),
         (mem_cyclicallyStableFinsets_two_mul_iff hk).mpr (Or.inr rfl)⟩
   left_inv A := by
-    rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp A.2 with hA | hA
+    rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp A.property with hA | hA
     · simp [Subtype.ext_iff, hA]
     · simp [Subtype.ext_iff, hA]
   right_inv i := by
@@ -622,19 +629,19 @@ def schrijverGraphTwoMulIsoTop {k : ℕ} (hk : 1 ≤ k) :
         rw [← heq]; simp [E]
       simp only [O, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
       omega
-    rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp A.2 with hA | hA <;>
-      rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp B.2 with hB | hB
-    · change (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.1 then (0 : Fin 2) else 1) ≠
-        (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.1 then 0 else 1) ↔ A ≠ B ∧ Disjoint A.1 B.1
+    rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp A.property with hA | hA <;>
+      rcases (mem_cyclicallyStableFinsets_two_mul_iff hk).mp B.property with hB | hB
+    · change (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.val then (0 : Fin 2) else 1) ≠
+        (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.val then 0 else 1) ↔ A ≠ B ∧ Disjoint A.val B.val
       simp [hA, hB, Subtype.ext_iff]
-    · have h0A : (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.1 := by simp [hA]
-      have h0B : (⟨0, by omega⟩ : Fin (2 * k)) ∉ B.1 := by simp [hB]
+    · have h0A : (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.val := by simp [hA]
+      have h0B : (⟨0, by omega⟩ : Fin (2 * k)) ∉ B.val := by simp [hB]
       simpa [hA, hB, Subtype.ext_iff, h0A, h0B] using ⟨hne, hdisj⟩
-    · have h0A : (⟨0, by omega⟩ : Fin (2 * k)) ∉ A.1 := by simp [hA]
-      have h0B : (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.1 := by simp [hB]
+    · have h0A : (⟨0, by omega⟩ : Fin (2 * k)) ∉ A.val := by simp [hA]
+      have h0B : (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.val := by simp [hB]
       simpa [hA, hB, Subtype.ext_iff, h0A, h0B] using ⟨hne.symm, hdisj.symm⟩
-    · change (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.1 then (0 : Fin 2) else 1) ≠
-        (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.1 then 0 else 1) ↔ A ≠ B ∧ Disjoint A.1 B.1
+    · change (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ A.val then (0 : Fin 2) else 1) ≠
+        (if (⟨0, by omega⟩ : Fin (2 * k)) ∈ B.val then 0 else 1) ↔ A ≠ B ∧ Disjoint A.val B.val
       simp [hA, hB, Subtype.ext_iff]
 
 /-- The cyclically stable `2`-subsets of `Fin 5` are precisely the pairs `{i, i + 2}`. -/
@@ -645,14 +652,14 @@ theorem mem_cyclicallyStableFinsets_five_two_iff {A : Finset (Fin 5)} :
 /-- Canonical graph isomorphism `schrijverGraph 5 2 ≃g cycleGraph 5`. -/
 def schrijverGraphFiveTwoIsoCycleFive : schrijverGraph 5 2 ≃g cycleGraph 5 where
   toFun A :=
-    if (0 : Fin 5) ∈ A.1 ∧ (2 : Fin 5) ∈ A.1 then 0
-    else if (1 : Fin 5) ∈ A.1 ∧ (3 : Fin 5) ∈ A.1 then 1
-    else if (2 : Fin 5) ∈ A.1 ∧ (4 : Fin 5) ∈ A.1 then 2
-    else if (3 : Fin 5) ∈ A.1 ∧ (0 : Fin 5) ∈ A.1 then 3
+    if (0 : Fin 5) ∈ A.val ∧ (2 : Fin 5) ∈ A.val then 0
+    else if (1 : Fin 5) ∈ A.val ∧ (3 : Fin 5) ∈ A.val then 1
+    else if (2 : Fin 5) ∈ A.val ∧ (4 : Fin 5) ∈ A.val then 2
+    else if (3 : Fin 5) ∈ A.val ∧ (0 : Fin 5) ∈ A.val then 3
     else 4
   invFun i := ⟨{i, i + 2}, mem_cyclicallyStableFinsets_five_two_iff.mpr ⟨i, rfl⟩⟩
   left_inv A := by
-    obtain ⟨i, hi⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp A.2
+    obtain ⟨i, hi⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp A.property
     have hA : A = ⟨{i, i + 2}, mem_cyclicallyStableFinsets_five_two_iff.mpr ⟨i, rfl⟩⟩ :=
       Subtype.ext hi
     subst hA
@@ -660,8 +667,8 @@ def schrijverGraphFiveTwoIsoCycleFive : schrijverGraph 5 2 ≃g cycleGraph 5 whe
   right_inv i := by
     fin_cases i <;> decide
   map_rel_iff' {A B} := by
-    obtain ⟨i, hi⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp A.2
-    obtain ⟨j, hj⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp B.2
+    obtain ⟨i, hi⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp A.property
+    obtain ⟨j, hj⟩ := mem_cyclicallyStableFinsets_five_two_iff.mp B.property
     have hA : A = ⟨{i, i + 2}, mem_cyclicallyStableFinsets_five_two_iff.mpr ⟨i, rfl⟩⟩ :=
       Subtype.ext hi
     have hB : B = ⟨{j, j + 2}, mem_cyclicallyStableFinsets_five_two_iff.mpr ⟨j, rfl⟩⟩ :=
@@ -672,7 +679,7 @@ def schrijverGraphFiveTwoIsoCycleFive : schrijverGraph 5 2 ≃g cycleGraph 5 whe
 
 @[simp]
 theorem schrijverGraphFiveTwoIsoCycleFive_symm_apply_val (i : Fin 5) :
-    ((schrijverGraphFiveTwoIsoCycleFive).symm i).1 = {i, i + 2} := rfl
+    ((schrijverGraphFiveTwoIsoCycleFive).symm i).val = {i, i + 2} := rfl
 
 end SchrijverGraph
 
@@ -727,29 +734,29 @@ theorem card_cyclicallyStableSubsets (X : Finset α) (k : ℕ) :
 noncomputable def cyclicallyStableSubsetsEquiv (X : Finset α) (k : ℕ) :
     cyclicallyStableSubsets X k ≃ cyclicallyStableFinsets X.card k where
   toFun A :=
-    ⟨A.1.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn, by
-      obtain ⟨B, hB, hAB⟩ := Finset.mem_map.mp A.2
-      change B.map (X.orderEmbOfFin rfl).toEmbedding = A.1 at hAB
+    ⟨A.val.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn, by
+      obtain ⟨B, hB, hAB⟩ := Finset.mem_map.mp A.property
+      change B.map (X.orderEmbOfFin rfl).toEmbedding = A.val at hAB
       rwa [← hAB, Finset.preimage_map]⟩
   invFun B :=
-    ⟨B.1.map (X.orderEmbOfFin rfl).toEmbedding, Finset.mem_map.mpr ⟨B.1, B.2, rfl⟩⟩
+    ⟨B.val.map (X.orderEmbOfFin rfl).toEmbedding, Finset.mem_map.mpr ⟨B.val, B.property, rfl⟩⟩
   left_inv A := by
-    obtain ⟨B, _, hAB⟩ := Finset.mem_map.mp A.2
-    change B.map (X.orderEmbOfFin rfl).toEmbedding = A.1 at hAB
+    obtain ⟨B, _, hAB⟩ := Finset.mem_map.mp A.property
+    change B.map (X.orderEmbOfFin rfl).toEmbedding = A.val at hAB
     exact Subtype.ext (by ext x; simp [← hAB])
   right_inv B := Subtype.ext (by ext i; simp)
 
 @[simp]
 theorem cyclicallyStableSubsetsEquiv_symm_apply_val (X : Finset α) (k : ℕ)
     (B : cyclicallyStableFinsets X.card k) :
-    ((cyclicallyStableSubsetsEquiv X k).symm B).1 =
-      B.1.map (X.orderEmbOfFin rfl).toEmbedding := rfl
+    ((cyclicallyStableSubsetsEquiv X k).symm B).val =
+      B.val.map (X.orderEmbOfFin rfl).toEmbedding := rfl
 
 @[simp]
 theorem cyclicallyStableSubsetsEquiv_apply_val (X : Finset α) (k : ℕ)
     (A : cyclicallyStableSubsets X k) :
-    (cyclicallyStableSubsetsEquiv X k A).1 =
-      A.1.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn := rfl
+    (cyclicallyStableSubsetsEquiv X k A).val =
+      A.val.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn := rfl
 
 /-- Every member of `cyclicallyStableSubsets X k` is a subset of `X`. -/
 theorem subset_of_mem_cyclicallyStableSubsets {X A : Finset α} {k : ℕ}
@@ -932,7 +939,7 @@ theorem subsetSchrijverGraph_def (X : Finset α) (k : ℕ) :
 @[simp, grind =]
 theorem subsetSchrijverGraph_adj (X : Finset α) (k : ℕ)
     (A B : Finset.cyclicallyStableSubsets X k) :
-    (subsetSchrijverGraph X k).Adj A B ↔ A ≠ B ∧ Disjoint A.1 B.1 := Iff.rfl
+    (subsetSchrijverGraph X k).Adj A B ↔ A ≠ B ∧ Disjoint A.val B.val := Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.subsetSchrijverGraph`. -/
 instance instDecidableRelSubsetSchrijverGraphAdj (X : Finset α) (k : ℕ) :
@@ -947,11 +954,11 @@ noncomputable def subsetSchrijverGraphIso (X : Finset α) (k : ℕ) :
   toEquiv := Finset.cyclicallyStableSubsetsEquiv X k
   map_rel_iff' {A B} := by
     have hmap : ∀ C : Finset.cyclicallyStableSubsets X k,
-        ((Finset.cyclicallyStableSubsetsEquiv X k C).1).map
-          (X.orderEmbOfFin rfl).toEmbedding = C.1 := by
+        ((Finset.cyclicallyStableSubsetsEquiv X k C).val).map
+          (X.orderEmbOfFin rfl).toEmbedding = C.val := by
       intro C
-      obtain ⟨D, _, hDC⟩ := Finset.mem_map.mp C.2
-      change D.map (X.orderEmbOfFin rfl).toEmbedding = C.1 at hDC
+      obtain ⟨D, _, hDC⟩ := Finset.mem_map.mp C.property
+      change D.map (X.orderEmbOfFin rfl).toEmbedding = C.val at hDC
       ext x; simp [← hDC]
     simp only [schrijverGraph_adj, subsetSchrijverGraph_adj]
     constructor
@@ -966,14 +973,14 @@ noncomputable def subsetSchrijverGraphIso (X : Finset α) (k : ℕ) :
 @[simp, grind =]
 theorem subsetSchrijverGraphIso_symm_apply_val (X : Finset α) (k : ℕ)
     (B : Finset.cyclicallyStableFinsets X.card k) :
-    ((subsetSchrijverGraphIso X k).symm B).1 =
-      B.1.map (X.orderEmbOfFin rfl).toEmbedding := rfl
+    ((subsetSchrijverGraphIso X k).symm B).val =
+      B.val.map (X.orderEmbOfFin rfl).toEmbedding := rfl
 
 @[simp, grind =]
 theorem subsetSchrijverGraphIso_apply_val (X : Finset α) (k : ℕ)
     (A : Finset.cyclicallyStableSubsets X k) :
-    (subsetSchrijverGraphIso X k A).1 =
-      A.1.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn := rfl
+    (subsetSchrijverGraphIso X k A).val =
+      A.val.preimage (X.orderEmbOfFin rfl).toEmbedding (X.orderEmbOfFin rfl).injective.injOn := rfl
 
 /-- Inclusion `X ⊆ Y` induces a subgraph embedding between subset Schrijver graphs. -/
 def subsetSchrijverGraphMono {X Y : Finset α} (hXY : X ⊆ Y) (k : ℕ) :
@@ -984,7 +991,7 @@ def subsetSchrijverGraphMono {X Y : Finset α} (hXY : X ⊆ Y) (k : ℕ) :
 @[simp, grind =]
 theorem subsetSchrijverGraphMono_apply_val {X Y : Finset α} (hXY : X ⊆ Y) (k : ℕ)
     (A : Finset.cyclicallyStableSubsets X k) :
-    (subsetSchrijverGraphMono hXY k A).1 = A.1 := rfl
+    (subsetSchrijverGraphMono hXY k A).val = A.val := rfl
 
 end SubsetSchrijver
 

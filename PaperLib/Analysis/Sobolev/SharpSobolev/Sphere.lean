@@ -62,6 +62,11 @@ Euclidean Pólya–Szegő symmetrization (`PolyaSzego`), the 1D Bliss–Talenti 
   `TauCeti.Yamabe.continuous_integral_abs_rpow_criticalExponent_sphere`,
   `TauCeti.Yamabe.continuous_integral_mul_abs_rpow_criticalExponent_sphere`,
   `TauCeti.Yamabe.continuous_integral_mul_abs_rpow_criticalExponent_sphereProb`
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,7 +513,8 @@ theorem memLp_criticalExponent_toLp_sphere (hn : 2 < n)
     (u : SobolevH1 (𝓡 n) (sphere (0 : E) 1)) :
     MemLp (SobolevH1.toLp u) (ENNReal.ofReal (criticalExponent n))
       (riemannianVolume (𝓡 n) (sphere (0 : E) 1)) :=
-  memLp_iff.mpr ((eLpNorm_criticalExponent_toLp_le_aux hn u).trans_lt ENNReal.ofReal_lt_top)
+  (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (criticalExponent_pos hn))).mpr
+    ((eLpNorm_criticalExponent_toLp_le_aux hn u).trans_lt ENNReal.ofReal_lt_top)
 
 /-- Every `u ∈ H¹(Sⁿ)` (`n > 2`) belongs to `L^{pₙ}(sphereProbMeasure n E)`. -/
 theorem memLp_criticalExponent_toLp_sphereProb (hn : 2 < n)

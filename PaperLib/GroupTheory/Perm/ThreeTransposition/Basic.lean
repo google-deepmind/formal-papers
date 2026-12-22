@@ -5,16 +5,6 @@ Authors: PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Albert Gevorgyan (2022), "Towards the
-   standard Majorana representations of 3-transposition groups" (see ## References).
-   Original paper copyright (c) 2022 the author(s), licensed under CC BY 4.0
-   (https://creativecommons.org/licenses/by/4.0/), provided without warranties
-   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
-   statements and proofs translated and formalized in Lean 4; no endorsement by the original
-   authors is implied.
--/
-
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.GroupTheory.Perm.Coxeter
@@ -532,7 +522,7 @@ private lemma cycleType_eq_of_sum_le_four {n : ℕ} (hn : n ≤ 4) {σ : _root_.
     (hσ1 : σ ≠ 1) :
     σ.cycleType = {2} ∨ σ.cycleType = {3} ∨ σ.cycleType = {4} ∨ σ.cycleType = {2, 2} := by
   have hcard : σ.cycleType.sum ≤ 4 :=
-    (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.support.card_le_univ.trans (by simpa)
+    (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.supportFinset.card_le_univ.trans (by simpa)
   obtain ⟨k, hk⟩ := Multiset.exists_mem_of_ne_zero (mt _root_.Equiv.Perm.cycleType_eq_zero.mp hσ1)
   obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hk
   have hk2 : 2 ≤ k := _root_.Equiv.Perm.two_le_of_mem_cycleType hk
@@ -627,9 +617,9 @@ private lemma small_perm_ker_bot {m : ℕ} (hm : m ≤ 3)
     · rcases cycleType_eq_of_sum_le_four (by omega) hσ1 with h2 | h3 | h4 | h22
       · exact hnot2 (by omega) h2
       · exact hnot3 (by omega) h3
-      · have hle := (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.support.card_le_univ
+      · have hle := (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.supportFinset.card_le_univ
         rw [h4, Multiset.sum_singleton, Fintype.card_fin] at hle; omega
-      · have hle := (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.support.card_le_univ
+      · have hle := (_root_.Equiv.Perm.sum_cycleType σ).symm ▸ σ.supportFinset.card_le_univ
         rw [h22, Multiset.sum_pair, Fintype.card_fin] at hle; omega
   · have h22_contradict : ∀ τ : _root_.Equiv.Perm (Fin 4),
         f τ = 1 → τ.cycleType = {2, 2} → False :=
@@ -646,9 +636,9 @@ private lemma small_perm_ker_bot {m : ℕ} (hm : m ≤ 3)
           · simp [_root_.Equiv.Perm.IsCycle.cycleType,
               _root_.Equiv.Perm.isCycle_swap (by decide : (0 : Fin 4) ≠ 1),
               _root_.Equiv.Perm.isCycle_swap (by decide : (2 : Fin 4) ≠ 3)]
-          · rw [_root_.Equiv.Perm.disjoint_iff_disjoint_support,
-              _root_.Equiv.Perm.support_swap (by decide : (0 : Fin 4) ≠ 1),
-              _root_.Equiv.Perm.support_swap (by decide : (2 : Fin 4) ≠ 3)]; decide
+          · rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset,
+              Equiv.Perm.supportFinset_swap (by decide : (0 : Fin 4) ≠ 1),
+              Equiv.Perm.supportFinset_swap (by decide : (2 : Fin 4) ≠ 3)]; decide
         exact absurd (hc_inj (eq_of_transposition_mul_eq_one f c hf
           (eq_one_of_isConj f hconj hτ))) (by decide)
     rcases cycleType_eq_of_sum_le_four (by omega) hσ1 with h2 | h3 | h4 | h22
@@ -664,9 +654,9 @@ private lemma small_perm_ker_bot {m : ℕ} (hm : m ≤ 3)
         · simp [_root_.Equiv.Perm.IsCycle.cycleType,
             _root_.Equiv.Perm.isCycle_swap (by decide : (0 : Fin 4) ≠ 2),
             _root_.Equiv.Perm.isCycle_swap (by decide : (1 : Fin 4) ≠ 3)]
-        · rw [_root_.Equiv.Perm.disjoint_iff_disjoint_support,
-            _root_.Equiv.Perm.support_swap (by decide : (0 : Fin 4) ≠ 2),
-            _root_.Equiv.Perm.support_swap (by decide : (1 : Fin 4) ≠ 3)]; decide
+        · rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset,
+            Equiv.Perm.supportFinset_swap (by decide : (0 : Fin 4) ≠ 2),
+            Equiv.Perm.supportFinset_swap (by decide : (1 : Fin 4) ≠ 3)]; decide
       exact h22_contradict ((finRotate 4) ^ 2)
         (eq_one_of_isConj f (hconj.pow 2) (by rw [map_pow, hσ, one_pow])) hfr2
     · exact h22_contradict σ hσ h22
@@ -1025,8 +1015,8 @@ theorem Equiv.Perm.isThreeTranspositionGroup_isSwap (n : ℕ) :
     rcases hτ₂ with ⟨c, d, hcd, rfl⟩
     by_cases hdisj : ({a, b} : Finset (Fin n)) ∩ {c, d} = ∅
     · have hd : _root_.Equiv.Perm.Disjoint (_root_.Equiv.swap a b) (_root_.Equiv.swap c d) := by
-        rw [_root_.Equiv.Perm.disjoint_iff_disjoint_support, _root_.Equiv.Perm.support_swap hab,
-          _root_.Equiv.Perm.support_swap hcd, Finset.disjoint_iff_inter_eq_empty]; exact hdisj
+        rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset, Equiv.Perm.supportFinset_swap hab,
+          Equiv.Perm.supportFinset_swap hcd, Finset.disjoint_iff_inter_eq_empty]; exact hdisj
       have ho : orderOf (_root_.Equiv.swap a b * _root_.Equiv.swap c d) = 2 := by
         refine orderOf_eq_prime ?_ ?_
         · rw [hd.commute.mul_pow 2, pow_two, pow_two, _root_.Equiv.swap_mul_self,
@@ -1042,7 +1032,7 @@ theorem Equiv.Perm.isThreeTranspositionGroup_isSwap (n : ℕ) :
             _root_.Equiv.swap_apply_left] at ha
           exact hab ha.symm
       rw [ho]; omega
-    · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hdisj
+    · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hdisj
       rw [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton,
         Finset.mem_insert, Finset.mem_singleton] at hx
       have hswap_eq : ∀ {u v : Fin n}, u ≠ v → ∀ z, z = u ∨ z = v →

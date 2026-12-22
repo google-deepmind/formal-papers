@@ -263,7 +263,7 @@ theorem existsUnique_nevanlinna_of_pick {F : ℂ → ℂ}
     (him : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ (F z).im) :
     ∃! p : ℝ × {b : ℝ // 0 ≤ b} × Measure ℝ, IsFiniteMeasure p.2.2 ∧
       ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,
-        F z = (p.1 : ℂ) + (p.2.1.1 : ℂ) * z + ∫ s, TauCeti.nevanlinnaKernel z s ∂p.2.2 := by
+        F z = (p.1 : ℂ) + (p.2.1.val : ℂ) * z + ∫ s, TauCeti.nevanlinnaKernel z s ∂p.2.2 := by
   obtain ⟨a, b, ρ, hb, hρ, _, _, hrep⟩ := exists_nevanlinna_of_pick hF him
   refine ⟨⟨a, ⟨b, hb⟩, ρ⟩, ⟨hρ, hrep⟩, ?_⟩
   rintro ⟨a', ⟨b', hb'⟩, ρ'⟩ ⟨hρ', hrep'⟩

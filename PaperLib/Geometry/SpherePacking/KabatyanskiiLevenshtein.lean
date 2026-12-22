@@ -33,6 +33,11 @@ dimension-uniform Euclidean cap-volume asymptotics.
   uniform `1 + o(1)` upper bounds valid for every dimension `d ≥ 1`,
   `log₂ τ_d ≤ 0.4011 * d * (1 + ε_d)`, `τ_d ≤ 2 ^ (0.4011 * d * (1 + ε_d))`, and
   `τ_d ≤ 1.3205 ^ (d * (1 + ε_d))` with `ε_d ≥ 0` and `ε_d → 0`.
+
+## References
+
+* Nikolay Dolbilin, Alexey Garber, Egon Schulte, Marjorie Senechal, *Bounds for the Regularity
+  Radius of Delone Sets*, arXiv:2306.11127 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

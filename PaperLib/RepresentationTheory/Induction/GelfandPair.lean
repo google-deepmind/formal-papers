@@ -49,6 +49,11 @@ the classification of strong Gelfand pairs for index-two subgroups inverted by c
 
 * T. Ceccherini-Silberstein, F. Scarabotti, and F. Tolli, *Harmonic Analysis on Finite Groups:
   Representation Theory, Gelfand Pairs and Markov Chains*, Cambridge Univ. Press (2008).
+
+## References
+
+* Joseph E. Marrow, *Strong Gelfand Pairs of the Dihedral and Dicyclic Groups*, arXiv:2508.10756
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ theorem IsGelfandSubgroup.mono {k : Type u} {G : Type v} [Field k] [Group G]
     (hGK : IsGelfandSubgroup k K) : IsGelfandSubgroup k H := by
   rw [isGelfandSubgroup_iff_finrank_invariants] at hGK ⊢; intro V _
   have hle : Representation.invariants (V.ρ.comp H.subtype) ≤
-      Representation.invariants (V.ρ.comp K.subtype) := fun v hv x ↦ hv ⟨(x : G), hKH x.2⟩
+      Representation.invariants (V.ρ.comp K.subtype) := fun v hv x ↦ hv ⟨(x : G), hKH x.property⟩
   exact (Submodule.finrank_mono hle).trans (hGK V)
 
 /-- **Barton–Humphries upward subgroup monotonicity for strong Gelfand subgroups** when
@@ -755,7 +760,7 @@ private theorem resFDRep_indFDRep_ofLinearCharacter_iso_biprod {G : Type} [Group
     rw [TauCeti.conjNormalFDRep_ofLinearCharacter, inv_inv]
     refine congrArg FDRep.ofLinearCharacter (MonoidHom.ext fun y ↦ ?_)
     have hy : MulAut.conjNormal s y = y⁻¹ :=
-      Subtype.ext (by rw [MulAut.conjNormal_apply]; exact hinv y y.2)
+      Subtype.ext (by rw [MulAut.conjNormal_apply]; exact hinv y y.property)
     rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hy, map_inv, MonoidHom.inv_apply]
   let F := Action.res (FGModuleCat ℂ) (Subgroup.inclusion hHN)
   have hcomp : F.obj (N.resFDRep (TauCeti.indFDRep (FDRep.ofLinearCharacter ψ))) =
@@ -820,7 +825,7 @@ theorem isStrongGelfandPair_of_not_le_of_index_two_conj_eq_inv {G : Type} [Group
     let _ : Invertible (Nat.card K₀ : ℂ) :=
       invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
     let φK₀ : K₀ →* N :=
-      { toFun y := ⟨(y : G), Subgroup.mem_subgroupOf.mp y.2⟩, map_one' := rfl,
+      { toFun y := ⟨(y : G), Subgroup.mem_subgroupOf.mp y.property⟩, map_one' := rfl,
         map_mul' _ _ := rfl }
     let ψ₁ : K₀ →* ℂˣ := ψ.comp φK₀; let ψ₂ : K₀ →* ℂˣ := ψ⁻¹.comp φK₀
     let μ₀ : K₀ →* ℂˣ := μ.comp K₀.subtype
@@ -886,7 +891,7 @@ theorem isStrongGelfandPair_iff_of_le_of_index_two_conj_eq_inv {G : Type} [Group
     {N : Subgroup G} (hindex : N.index = 2) {s : G} (hs : s ∉ N)
     (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) {H : Subgroup G} (hHN : H ≤ N) :
     IsStrongGelfandPair G H ↔
-      ∀ ψ : N →* ℂˣ, (∀ h : H, ψ ⟨(h : G), hHN h.2⟩ ^ 2 = 1) → ∀ y : N, ψ y ^ 2 = 1 := by
+      ∀ ψ : N →* ℂˣ, (∀ h : H, ψ ⟨(h : G), hHN h.property⟩ ^ 2 = 1) → ∀ y : N, ψ y ^ 2 = 1 := by
   have : IsMulCommutative N := TauCeti.isMulCommutative_of_conj_eq_inv hinv
   let _ : N.Normal := Subgroup.normal_of_index_eq_two hindex
   let _ : NeZero (Nat.card G : ℂ) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
@@ -900,7 +905,7 @@ theorem isStrongGelfandPair_iff_of_le_of_index_two_conj_eq_inv {G : Type} [Group
       (TauCeti.indFDRep (FDRep.ofLinearCharacter ψ))
     obtain ⟨eIso⟩ := resFDRep_indFDRep_ofLinearCharacter_iso_biprod hindex hs hinv hHN ψ
     have hne := (FDRep.isMultiplicityFree_biprod_ofLinearCharacter_iff _ _).mp (hmf.of_iso eIso)
-    exact hne (MonoidHom.ext fun h ↦ (hsq_iff (ψ ⟨(h : G), hHN h.2⟩)).mp (hψH h))
+    exact hne (MonoidHom.ext fun h ↦ (hsq_iff (ψ ⟨(h : G), hHN h.property⟩)).mp (hψH h))
   · intro hcrit; rw [isStrongGelfandPair_iff_resFDRep]; intro V _
     have : Nontrivial V := (FDRep.isIrreducible_of_simple V).nontrivial
     obtain ⟨A, _, hLies⟩ := exists_simple_liesOver V N.subtype
@@ -913,7 +918,8 @@ theorem isStrongGelfandPair_iff_of_le_of_index_two_conj_eq_inv {G : Type} [Group
       obtain ⟨y, hy_ne⟩ :=
         (TauCeti.simple_indFDRep_ofLinearCharacter_iff_of_conj_eq_inv hindex hs hinv ψ).mp
           hSimpleInd
-      have hnot_all : ¬ ∀ h : H, ψ ⟨(h : G), hHN h.2⟩ ^ 2 = 1 := fun hall ↦ hy_ne (hcrit ψ hall y)
+      have hnot_all : ¬ ∀ h : H, ψ ⟨(h : G), hHN h.property⟩ ^ 2 = 1 :=
+          fun hall ↦ hy_ne (hcrit ψ hall y)
       push Not at hnot_all; obtain ⟨h₀, hh₀⟩ := hnot_all
       have hne_comp : ψ.comp (Subgroup.inclusion hHN) ≠ ψ⁻¹.comp (Subgroup.inclusion hHN) :=
         fun heq ↦ hh₀ ((hsq_iff _).mpr (DFunLike.congr_fun heq h₀))
@@ -972,11 +978,11 @@ theorem isStrongGelfandPair_iff_of_le_cyclic_of_index_two_conj_eq_inv {G : Type}
   have hzpow_sq : ∀ (u : ℂˣ) (m : ℤ), (u ^ m) ^ 2 = (u ^ 2) ^ m := fun u m ↦ by
     rw [← zpow_natCast _ 2, ← zpow_mul, mul_comm m (2 : ℕ), zpow_mul, zpow_natCast]
   have hchar_iff :
-      (∀ ψ : N →* ℂˣ, (∀ h : H, ψ ⟨(h : G), hHN h.2⟩ ^ 2 = 1) → ∀ y : N, ψ y ^ 2 = 1) ↔
+      (∀ ψ : N →* ℂˣ, (∀ h : H, ψ ⟨(h : G), hHN h.property⟩ ^ 2 = 1) → ∀ y : N, ψ y ^ 2 = 1) ↔
         ∀ z : ℂˣ, z ^ M = 1 → z ^ (2 * q) = 1 → z ^ 2 = 1 := by
     refine ⟨fun hcrit z hzM hz2q ↦ ?_, fun hz ψ hψH y ↦ ?_⟩
     · obtain ⟨ψ, rfl⟩ := hmk_hom z hzM; refine hcrit ψ (fun h ↦ ?_) g₀
-      have hh' : (⟨(h : G), hHN h.2⟩ : N) ∈ H' := Subgroup.mem_subgroupOf.mpr h.2
+      have hh' : (⟨(h : G), hHN h.property⟩ : N) ∈ H' := Subgroup.mem_subgroupOf.mpr h.property
       rw [hH'_eq_zpowers, Subgroup.mem_zpowers_iff] at hh'; obtain ⟨m, hm⟩ := hh'
       have hsq_q : (ψ (g₀ ^ q)) ^ 2 = 1 := by rw [map_pow, ← pow_mul, mul_comm q 2]; exact hz2q
       rw [← hm, map_zpow, hzpow_sq, hsq_q, one_zpow]

@@ -37,6 +37,11 @@ disjoint circles, and necessary-and-sufficient realizability conditions:
   `EuclideanGeometry.exists_orientedCircle_pair_of_ineq`.
 * `EuclideanGeometry.witness_orthogonal_unitCircle_xAxis`,
   `EuclideanGeometry.witness_disjoint_circles`.
+
+## References
+
+* Alexey Kurnosenko, *Apollonius problem in terms of oriented circles*, arXiv:2601.05795 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ theorem inversiveInvariant_def (C₁ C₂ : OrientedCircle) :
 @[simp]
 theorem one_sub_two_mul_inversiveInvariant (C₁ C₂ : OrientedCircle) :
     1 - 2 * inversiveInvariant C₁ C₂ =
-      TauCeti.lorentzForm C₁.toLorentz.1 C₂.toLorentz.1 := by
+      TauCeti.lorentzForm C₁.toLorentz.val C₂.toLorentz.val := by
   rw [inversiveInvariant_def, TauCeti.lorentzForm_apply, fin3_inner_eq,
     OrientedCircle.toLorentz_fst, OrientedCircle.toLorentz_fst,
     OrientedCircle.toLorentz_snd_zero, OrientedCircle.toLorentz_snd_zero,

@@ -44,6 +44,11 @@ sub-exponential initial data on $[0, T]$ and narrow-wedge ($\delta_0$) initial d
   `narrowWedge_she_strict_positivity`, `coleHopfLogPathMap`,
   `coleHopf_height_wellDefined_of_wholeLine_she`, `coleHopf_height_wellDefined_of_narrowWedge_she`,
   `coleHopf_height_bounded_on_compact`, `narrowWedge_coleHopf_height_bounded_on_compact`.
+
+## References
+
+* Fei Pu, *Lower bound on spatial asymptotic of parabolic Anderson model with narrow wedge
+  initial condition*, arXiv:2311.14243 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,23 +187,23 @@ private lemma measurableSet_strictlyPosPathSet {X : Type*} [TopologicalSpace X]
     · simp [h_emp]
     · obtain ⟨Q, hQ_cnt, hQ_dense⟩ := TopologicalSpace.exists_countable_dense (K kj)
       have heq : {F : C(X, C(ℝ, ℝ)) | ∀ p ∈ K kj, 0 < F p.1 p.2} =
-          ⋃ m : ℕ, ⋂ q ∈ Q, {F : C(X, C(ℝ, ℝ)) | ((m : ℝ) + 1)⁻¹ ≤ F q.1.1 q.1.2} := by
+          ⋃ m : ℕ, ⋂ q ∈ Q, {F : C(X, C(ℝ, ℝ)) | ((m : ℝ) + 1)⁻¹ ≤ F q.val.1 q.val.2} := by
         ext F; simp only [mem_ofPred, mem_iUnion, mem_iInter]; constructor
         · intro hF
           obtain ⟨p₀, hp₀, hmin⟩ := ((hA_cpt kj.1).prod isCompact_Icc).exists_isMinOn
             h_ne F.uncurry.continuous.continuousOn
           obtain ⟨m, hm⟩ := exists_nat_gt (F p₀.1 p₀.2)⁻¹
           exact ⟨m, fun q _ ↦ ((inv_le_comm₀ (by positivity) (hF p₀ hp₀)).mpr
-            (hm.le.trans (by linarith))).trans (hmin q.2)⟩
+            (hm.le.trans (by linarith))).trans (hmin q.property)⟩
         · rintro ⟨m, hm⟩ p hp
-          have hcl : IsClosed {q : K kj | ((m : ℝ) + 1)⁻¹ ≤ F q.1.1 q.1.2} :=
-            isClosed_le continuous_const (F.uncurry.continuous.comp continuous_subtype_val)
+          have hcl : IsClosed {q : K kj | ((m : ℝ) + 1)⁻¹ ≤ F q.val.1 q.val.2} :=
+            isClosed_le continuous_const (F.uncurry.continuous.comp continuous_subtypeVal)
           have hall : (⟨p, hp⟩ : K kj) ∈ closure Q := by rw [hQ_dense.closure_eq]; trivial
           exact (show 0 < ((m : ℝ) + 1)⁻¹ by positivity).trans_le
             (hcl.closure_subset_iff.mpr (fun q hq ↦ hm q hq) hall)
       rw [heq]; refine MeasurableSet.iUnion fun m ↦ MeasurableSet.biInter hQ_cnt fun q _ ↦ ?_
       exact (isClosed_le continuous_const
-        ((continuous_eval_const q.1.2).comp (continuous_eval_const q.1.1))).measurableSet
+        ((continuous_eval_const q.val.2).comp (continuous_eval_const q.val.1))).measurableSet
   have hcov : strictlyPosPathSet X =
       ⋂ kj : ℕ × ℕ, {F : C(X, C(ℝ, ℝ)) | ∀ p ∈ K kj, 0 < F p.1 p.2} := by
     ext F; simp only [mem_strictlyPosPathSet_iff, mem_iInter, mem_ofPred]
@@ -226,12 +231,13 @@ private lemma measurable_coleHopfLogPathMap {X : Type*} [TopologicalSpace X]
 private lemma compactExhaustion_Ioc {T : ℝ} (hT : 0 < T) :
     ∃ A : ℕ → Set (Ioc (0 : ℝ) T), (∀ k, IsCompact (A k)) ∧ ⋃ k, A k = univ := by
   refine ⟨fun k ↦ Set.range (fun s : Icc (T / (k + 1 : ℝ)) T ↦
-      (⟨s.1, ⟨(div_pos hT (by positivity)).trans_le s.2.1, s.2.2⟩⟩ : Ioc (0 : ℝ) T)),
+      (⟨s.val, ⟨(div_pos hT (by positivity)).trans_le s.property.1, s.property.2⟩⟩ : Ioc
+          (0 : ℝ) T)),
     fun k ↦ isCompact_range (by fun_prop), eq_univ_iff_forall.mpr fun t ↦ mem_iUnion.mpr ?_⟩
-  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.1)
-  exact ⟨k, ⟨t.1, (div_le_iff₀ (by positivity)).mpr
-    (((div_lt_iff₀ t.2.1).mp (hk.trans (lt_add_one (k : ℝ)))).le.trans_eq (mul_comm _ _)),
-    t.2.2⟩, Subtype.ext rfl⟩
+  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.val)
+  exact ⟨k, ⟨t.val, (div_le_iff₀ (by positivity)).mpr
+    (((div_lt_iff₀ t.property.1).mp (hk.trans (lt_add_one (k : ℝ)))).le.trans_eq (mul_comm _ _)),
+    t.property.2⟩, Subtype.ext rfl⟩
 
 private lemma coleHopf_wellDefined_of_ae_mem {Ω X : Type*} [MeasurableSpace Ω] [TopologicalSpace X]
     [SecondCountableTopology X] [LocallyCompactSpace X] {μ : Measure Ω} {lam : ℝ} (hlam : lam ≠ 0)
@@ -250,16 +256,17 @@ private lemma coleHopf_bounded_of_ae_pos {Ω : Type*} [MeasurableSpace Ω] {μ :
     {T lam : ℝ} (hlam : lam ≠ 0) {Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))}
     (hpos : ∀ᵐ om ∂μ, IsStrictPositivePath (Z om)) :
     ∀ᵐ om ∂μ, ∀ (δ M : ℝ), 0 < δ → δ ≤ T → 0 < M →
-      ∃ B ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.1 → ∀ x ∈ Icc (-M) M,
+      ∃ B ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.val → ∀ x ∈ Icc (-M) M,
         |lam⁻¹ * Real.log (Z om t x)| ≤ B ∧
           Real.exp (lam * (lam⁻¹ * Real.log (Z om t x))) = Z om t x := by
   filter_upwards [hpos] with om hom δ M hδ _ _
-  let ι : Icc δ T → Ioc (0 : ℝ) T := fun s ↦ ⟨s.1, hδ.trans_le s.2.1, s.2.2⟩
-  let g : Icc δ T × Icc (-M) M → ℝ := fun p ↦ (coleHopfLogPathMap lam (Z om)).uncurry (ι p.1, p.2.1)
+  let ι : Icc δ T → Ioc (0 : ℝ) T := fun s ↦ ⟨s.val, hδ.trans_le s.property.1, s.property.2⟩
+  let g : Icc δ T × Icc (-M) M → ℝ :=
+      fun p ↦ (coleHopfLogPathMap lam (Z om)).uncurry (ι p.1, p.2.val)
   have hg : Continuous g := (coleHopfLogPathMap lam (Z om)).uncurry.continuous.comp (by fun_prop)
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hg.continuousOn
   refine ⟨max C 0, le_max_right _ _, fun t ht x hx ↦ ?_⟩
-  have hle := hC (⟨t.1, ht, t.2.2⟩, ⟨x, hx⟩) (mem_univ _)
+  have hle := hC (⟨t.val, ht, t.property.2⟩, ⟨x, hx⟩) (mem_univ _)
   have hval := coleHopfLogPathMap_apply_of_pos lam hom.1 t x
   refine ⟨(by simpa [Real.norm_eq_abs, g, ι, hval] using hle :
     |lam⁻¹ * Real.log (Z om t x)| ≤ C).trans (le_max_left _ _), ?_⟩
@@ -371,9 +378,9 @@ theorem coleHopf_height_wellDefined_of_wholeLine_she_pos.{u} {α lam T : ℝ}
   have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) T := ⟨le_rfl, hT.le⟩
   filter_upwards [((bertiniGiacomin_mueller_wholeLine_she.{u} α lam T hα hT).1 z₀ hz₀).2.2.2
     (fun x ↦ (hz₀_pos x).le) ⟨0, hz₀_pos 0⟩ μ ℱ Z hZ, hZ.init h0] with om hpos hinit s y
-  rcases eq_or_lt_of_le s.2.1 with hs0 | hs_pos
+  rcases eq_or_lt_of_le s.property.1 with hs0 | hs_pos
   · rw [show s = ⟨0, h0⟩ from Subtype.ext hs0.symm, hinit]; exact hz₀_pos y
-  · exact hpos.1 ⟨s.1, hs_pos, s.2.2⟩ y
+  · exact hpos.1 ⟨s.val, hs_pos, s.property.2⟩ y
 
 /-- **Cole–Hopf KPZ height on $(0, T]$** for nonnegative nontrivial initial data $z_0$. -/
 theorem coleHopf_height_wellDefined_of_wholeLine_she.{u} {α lam T : ℝ}
@@ -382,8 +389,8 @@ theorem coleHopf_height_wellDefined_of_wholeLine_she.{u} {α lam T : ℝ}
     [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))} (hZ : IsWholeLineSheMartingaleSolution μ ℱ T α lam z₀ Z) :
     ∃ h : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ)), Measurable h ∧ ∀ᵐ om ∂μ, ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-      h om t x = lam⁻¹ * Real.log (Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x) ∧
-        Real.exp (lam * h om t x) = Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x :=
+      h om t x = lam⁻¹ * Real.log (Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x) ∧
+        Real.exp (lam * h om t x) = Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x :=
   coleHopf_wellDefined_of_ae_mem hlam (compactExhaustion_Ioc hT)
     ((measurable_restrictContinuousToPos T).comp hZ.measurable)
     ((((bertiniGiacomin_mueller_wholeLine_she.{u} α lam T hα hT).1 z₀ hz₀).2.2.2
@@ -406,10 +413,10 @@ theorem coleHopf_height_bounded_on_compact.{u} {α lam T : ℝ} (hα : 0 < α)
     [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))} (hZ : IsWholeLineSheMartingaleSolution μ ℱ T α lam z₀ Z) :
     ∀ᵐ om ∂μ, ∀ (δ M : ℝ), 0 < δ → δ ≤ T → 0 < M → ∃ B ≥ (0 : ℝ),
-      ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.1 → ∀ x ∈ Icc (-M) M,
-        |lam⁻¹ * Real.log (Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x)| ≤ B ∧
-          Real.exp (lam * (lam⁻¹ * Real.log (Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x))) =
-            Z om ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ x :=
+      ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.val → ∀ x ∈ Icc (-M) M,
+        |lam⁻¹ * Real.log (Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x)| ≤ B ∧
+          Real.exp (lam * (lam⁻¹ * Real.log (Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x))) =
+            Z om ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ x :=
   coleHopf_bounded_of_ae_pos hlam (((bertiniGiacomin_mueller_wholeLine_she.{u} α lam T hα hT).1
     z₀ hz₀).2.2.2 hz₀_nn hz₀_ne μ ℱ Z hZ)
 
@@ -419,7 +426,7 @@ theorem narrowWedge_coleHopf_height_bounded_on_compact.{u} {α lam T : ℝ}
     {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} {Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsNarrowWedgeSheMartingaleSolution μ ℱ T α lam Z) :
     ∀ᵐ om ∂μ, ∀ (δ M : ℝ), 0 < δ → δ ≤ T → 0 < M → ∃ B ≥ (0 : ℝ),
-      ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.1 → ∀ x ∈ Icc (-M) M,
+      ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.val → ∀ x ∈ Icc (-M) M,
         |lam⁻¹ * Real.log (Z om t x)| ≤ B ∧
           Real.exp (lam * (lam⁻¹ * Real.log (Z om t x))) = Z om t x :=
   coleHopf_bounded_of_ae_pos hlam (narrowWedge_she_strict_positivity hα hT hZ)

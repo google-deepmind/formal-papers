@@ -45,6 +45,12 @@ composition, finite pointwise maxima of affine functionals, and positive and neg
   `VariationalAnalysis.innerFrechetSubdiff_failureFun_empty`,
   `VariationalAnalysis.mem_innerLimitingSubdiff_failureFun`,
   `VariationalAnalysis.not_isProxRegularAt_failureFun`.
+
+## References
+
+* Francisco J. Aragón-Artacho, Boris S. Mordukhovich, Pedro Pérez-Aros, *Coderivative-Based
+  Semi-Newton Method in Nonsmooth Difference Programming*, arXiv:2301.03491 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -798,7 +804,7 @@ theorem isProxRegularAt_of_convexOn_continuousOn {f : H → ℝ} {xBar : H}
     have hηn := hmem n
     rw [frechetSubdiff_eq_subdifferential_of_convex_epigraph (convex_epigraph_coe_of_convexOn hf)]
       at hηn
-    exact (TauCeti.mem_subdifferential_coe_iff (evalPairing H) f).1 hηn x'
+    exact (TauCeti.mem_subdifferential_coe_iff (topDualPairing ℝ H).flip f).1 hηn x'
   have hlim_lhs : Tendsto (fun n ↦ f (u n) + η n (x' - u n)) atTop (𝓝 (f x + ⟪v, x' - x⟫_ℝ)) := by
     have h2 := (isBoundedBilinearMap_apply.continuous.tendsto (innerSL ℝ v, x' - x)).comp
       (hη.prodMk_nhds (tendsto_const_nhds.sub hu))
@@ -1071,7 +1077,8 @@ theorem isProxRegularAt_convex_comp_of_localLipschitz_fderiv
     rw [frechetSubdiff_eq_subdifferential_of_convex_epigraph
       (convex_epigraph_coe_of_convexOn hφ_conv)] at hη_φ
     have hφ_ineq : ψ (G y) + η (x' - y) ≤ ψ (G y + L (x' - y)) := by
-      simpa [φ] using (TauCeti.mem_subdifferential_coe_iff (evalPairing H₁) φ).1 hη_φ x'
+      simpa [φ] using
+        (TauCeti.mem_subdifferential_coe_iff (topDualPairing ℝ H₁).flip φ).1 hη_φ x'
     have hψ_gap : ψ (G y + L (x' - y)) - ψ (G x') ≤ Kψ * ‖G x' - G y - L (x' - y)‖ := by
       have h := hψ_lip (G y + L (x' - y)) (hball₂ (hG_aff_in_ball y hy x' hx'))
         (G x') (hball₂ (hG_in_ball x' hx'))

@@ -95,9 +95,10 @@ theorem totalGradNormSq_shift (u : E → ℝ → ℝ) (δ : ℝ) (x : E) (t : �
     withLp_prod_ext_hs (by simp) (by simp)
   rw [this]
 
-/-- **Vertical-shift stability of `H^{α, 2}`** (`\label{lem:uhc-harmonic-interior}`(iii)):
+/-- **Vertical-shift stability of `H^{α, 2}`** ( (iii)):
 for `α < 1`, `u` harmonic on `E × (0, ∞)`, and `δ > 0`,
-`‖u(·, · + δ)‖_{H^{α, 2}} ≤ C(E, α) ‖u‖_{H^{α, 2}}` with `C(E, α)` independent of `δ`. -/
+`‖u(·, · + δ)‖_{H^{α, 2}} ≤ C(E, α) ‖u‖_{H^{α, 2}}` with `C(E, α)` independent of `δ`.
+-/
 theorem harmonicCarlesonSeminorm_shift_le {α : ℝ} (hα : α < 1) {u : E → ℝ → ℝ}
     (hu : IsHarmonicOnUpperHalfSpace u) {δ : ℝ} (hδ : 0 < δ) :
     harmonicCarlesonSeminorm α (fun x t ↦ u x (t + δ)) ≤
@@ -177,7 +178,7 @@ theorem harmonicCarlesonSeminorm_shift_le {α : ℝ} (hα : α < 1) {u : E → �
       rw [totalGradNormSq_shift]
       have hbd := norm_fderiv_upperHalfSpace_le_harmonicCarlesonSeminorm α hu x
         (show 0 < t + δ by linarith)
-      have hsq' := pow_le_pow_left' hbd 2
+      have hsq' := pow_le_pow_left hbd 2
       rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (totalGradNormSq_nonneg _ _ _),
         mul_pow, mul_pow, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt hK0,
         ← ENNReal.ofReal_pow (Real.rpow_nonneg (by linarith) _),
@@ -388,9 +389,10 @@ private lemma lintegral_box_isotropicDilation (u : E → ℝ → ℝ) (γ : ℝ)
             ENNReal.ofReal (totalGradNormSq u y s * s ^ γ) := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hc]; ring_nf
 
-/-- **Exact isotropic dilation scaling of `H^{α, 2}`** (`\label{lem:uhc-harmonic-interior}`(iii)):
+/-- **Exact isotropic dilation scaling of `H^{α, 2}`** ( (iii)):
 `‖u(λ·, λ·)‖_{H^{α, 2}} = λ^α ‖u‖_{H^{α, 2}}` for every `λ > 0` (correcting the exponent typo
-`2(α - 1)` in Lemma 5(iii) of `arXiv:1309.7576`). -/
+`2(α - 1)` in Lemma 5(iii) of the source reference).
+-/
 theorem harmonicCarlesonSeminorm_isotropicDilation (α : ℝ) (u : E → ℝ → ℝ) {c : ℝ} (hc : 0 < c) :
     harmonicCarlesonSeminorm α (fun x t ↦ u (c • x) (c * t)) =
       ENNReal.ofReal (c ^ α) * harmonicCarlesonSeminorm α u := by
@@ -452,8 +454,9 @@ theorem harmonicCarlesonSeminorm_isotropicDilation (α : ℝ) (u : E → ℝ →
       _ = harmonicCarlesonSeminorm α (fun x t ↦ u (c • x) (c * t)) ^ 2 := by
           rw [← mul_assoc, hinv, one_mul]
 
-/-- **Exact isotropic dilation invariance of `ℋ^{α, 2}`** (`\label{thm:uhc-scaled-harmonic}`(i)):
-`‖u(λ·, λ·)‖_{ℋ^{α, 2}} = ‖u‖_{ℋ^{α, 2}}` for every `λ > 0`. -/
+/-- **Exact isotropic dilation invariance of `ℋ^{α, 2}`** ( (i)):
+`‖u(λ·, λ·)‖_{ℋ^{α, 2}} = ‖u‖_{ℋ^{α, 2}}` for every `λ > 0`.
+-/
 theorem scaledHarmonicCarlesonSeminorm_isotropicDilation (α : ℝ) (u : E → ℝ → ℝ)
     {c : ℝ} (hc : 0 < c) :
     scaledHarmonicCarlesonSeminorm α (fun x t ↦ u (c • x) (c * t)) =
@@ -517,7 +520,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- **Monotonicity of scaling-invariant harmonic Carleson seminorms**:
-for `γ ≤ α`, `‖u‖_{ℋ^{α, 2}} ≤ ‖u‖_{ℋ^{γ, 2}}` (`\label{prop:uhc-qspace-carleson}`(ii)). -/
+for `γ ≤ α`, `‖u‖_{ℋ^{α, 2}} ≤ ‖u‖_{ℋ^{γ, 2}}` ( (ii)).
+-/
 theorem scaledHarmonicCarlesonSeminorm_le_of_le {γ α : ℝ} (hγα : γ ≤ α) (u : E → ℝ → ℝ) :
     scaledHarmonicCarlesonSeminorm α u ≤ scaledHarmonicCarlesonSeminorm γ u := by
   suffices hsq : scaledHarmonicCarlesonSeminorm α u ^ 2 ≤ scaledHarmonicCarlesonSeminorm γ u ^ 2 by
@@ -556,7 +560,8 @@ theorem scaledHarmonicCarlesonSeminorm_le_of_le {γ α : ℝ} (hγα : γ ≤ α
     _ = totalGradNormSq u x t * t ^ (1 + 2 * γ) := by rw [one_mul]
 
 /-- **Harmonic Bloch dominates `ℋ^{β, 2}`** for every `β > 0`
-(`\label{thm:uhc-scaled-harmonic}`(ii)). -/
+( (ii)).
+-/
 theorem scaledHarmonicCarlesonSeminorm_le_harmonicBlochSeminorm {β : ℝ} (hβ : 0 < β)
     (u : E → ℝ → ℝ) :
     scaledHarmonicCarlesonSeminorm β u ≤
@@ -575,7 +580,7 @@ theorem scaledHarmonicCarlesonSeminorm_le_harmonicBlochSeminorm {β : ℝ} (hβ 
   have hpt (x : E) {t : ℝ} (ht : 0 < t) :
       ENNReal.ofReal (totalGradNormSq u x t * t ^ (1 + 2 * β)) ≤
         harmonicBlochSeminorm u ^ 2 * ENNReal.ofReal (t ^ (2 * β - 1)) := by
-    have hbl := pow_le_pow_left' (le_harmonicBlochSeminorm (u := u) x ht) 2
+    have hbl := pow_le_pow_left (le_harmonicBlochSeminorm (u := u) x ht) 2
     rw [← ENNReal.ofReal_pow (by positivity), mul_pow,
       Real.sq_sqrt (totalGradNormSq_nonneg u x t)] at hbl
     have hpow : totalGradNormSq u x t * t ^ (1 + 2 * β) =
@@ -633,8 +638,9 @@ theorem scaledHarmonicCarlesonSeminorm_le_harmonicBlochSeminorm {β : ℝ} (hβ 
           _ = (r ^ (-(2 * β + n)) * r ^ (2 * β) * r ^ n) * (ω / (2 * β)) := by ring
           _ = ω / (2 * β) := by rw [hpow, one_mul]
 
-/-- **`ℋ^{α, 2}` dominates harmonic Bloch** for every harmonic function `u` and every `α : ℝ`
-(`\label{thm:uhc-scaled-harmonic}`(ii)). -/
+/-- **`ℋ^{α, 2}` dominates harmonic Bloch** for every harmonic function `u` and every `α: ℝ`
+( (ii)).
+-/
 theorem harmonicBlochSeminorm_le_scaledHarmonicCarlesonSeminorm (α : ℝ) {u : E → ℝ → ℝ}
     (hu : IsHarmonicOnUpperHalfSpace u) :
     harmonicBlochSeminorm u ≤
@@ -646,7 +652,8 @@ theorem harmonicBlochSeminorm_le_scaledHarmonicCarlesonSeminorm (α : ℝ) {u : 
     norm_fderiv_upperHalfSpace_le_scaledHarmonicCarlesonSeminorm α hu x ht
 
 /-- **Exact identification `ℋ^{β, 2} = HB`** for every `β > 0`
-(`\label{thm:uhc-scaled-harmonic}`(ii)). -/
+( (ii)).
+-/
 theorem memScaledHarmonicCarleson_iff_memHarmonicBloch {β : ℝ} (hβ : 0 < β) (u : E → ℝ → ℝ) :
     MemScaledHarmonicCarleson β u ↔ MemHarmonicBloch u := by
   constructor

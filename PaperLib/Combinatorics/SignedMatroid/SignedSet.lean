@@ -35,6 +35,11 @@ and set-family signatures (`IsSignature`).
 - `Matroid.SignedSet.IsSignature`, `Matroid.SignedSet.IsSignature.reorient`,
   `Matroid.SignedSet.isSignature_reorient_iff`:
   signatures of families of nonempty sets and reorientation invariance.
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,12 +695,12 @@ theorem isBalanced_iff_ncard_eq_of_finite (hfin : X.supp.Finite) :
   have hn : X.neg.Finite := hfin.subset X.neg_subset_supp
   have hcp : #X.pos = (X.pos.ncard : Cardinal) := by
     rw [ncard_eq_toFinset_card X.pos hp, ← Cardinal.mk_coe_finset]
-    exact Cardinal.mk_congr ⟨fun x ↦ ⟨x.1, hp.mem_toFinset.mpr x.2⟩,
-      fun x ↦ ⟨x.1, hp.mem_toFinset.mp x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    exact Cardinal.mk_congr ⟨fun x ↦ ⟨x.val, hp.mem_toFinset.mpr x.property⟩,
+      fun x ↦ ⟨x.val, hp.mem_toFinset.mp x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hcn : #X.neg = (X.neg.ncard : Cardinal) := by
     rw [ncard_eq_toFinset_card X.neg hn, ← Cardinal.mk_coe_finset]
-    exact Cardinal.mk_congr ⟨fun x ↦ ⟨x.1, hn.mem_toFinset.mpr x.2⟩,
-      fun x ↦ ⟨x.1, hn.mem_toFinset.mp x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    exact Cardinal.mk_congr ⟨fun x ↦ ⟨x.val, hn.mem_toFinset.mpr x.property⟩,
+      fun x ↦ ⟨x.val, hn.mem_toFinset.mp x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [isBalanced_iff, hcp, hcn, Nat.cast_inj]
 
 end Predicates

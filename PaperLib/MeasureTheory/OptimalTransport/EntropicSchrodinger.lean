@@ -634,7 +634,7 @@ private lemma aestronglyMeasurable_smulRight_dual {E : Type u} [NormedAddCommGro
       (fun y : E ↦ (ε⁻¹ • InnerProductSpace.toDual ℝ E y).smulRight (a y)) ρ := by
   have h1 : Continuous (fun y : E ↦ ε⁻¹ • InnerProductSpace.toDual ℝ E y) :=
     (continuous_const_smul ε⁻¹).comp (InnerProductSpace.toDual ℝ E).continuous
-  exact (ContinuousLinearMap.smulRightL ℝ E F).continuous₂.comp_aestronglyMeasurable
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).continuous₂.comp_aestronglyMeasurable
     (h1.aestronglyMeasurable.prodMk ha)
 
 /-- Differentiation under the integral sign for exponential-tilt parametric integrals with

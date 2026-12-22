@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Probability.Moments.Cumulant
-public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -49,6 +51,8 @@ inequality when two weights differ, and third-cumulant separation on `Fin 2`.
   25(2) (1954), 290–302.
 * F. E. Satterthwaite, *An approximate distribution of estimates of variance components*,
   Biometrics Bull. 2(6) (1946), 110–114.
+* Dean Dustin, Bertrand Clarke, *Testing for the Important Components of Posterior Predictive
+  Variance*, arXiv:2209.00636 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

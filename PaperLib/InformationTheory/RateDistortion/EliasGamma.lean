@@ -32,6 +32,12 @@ length-prefixed framing `eliasTag` / `eliasUntag`, and sequential concatenation 
   `InformationTheory.encodeBitSeq_succ`, `InformationTheory.decodeBitSeq`,
   `InformationTheory.decodeBitSeq_zero`, `InformationTheory.decodeBitSeq_succ`,
   `InformationTheory.encodeBitSeq_length`, `InformationTheory.decodeBitSeq_encodeBitSeq_append`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,9 +101,9 @@ private lemma eliasGammaDecodeAux_body :
 by interleaving binary digits below the leading $1$ with continuation `0` bits and terminating
 with `1`. -/
 def eliasGamma (j : ℕ+) : List Bool :=
-  eliasGammaBody j.1 ++ [true]
+  eliasGammaBody j.val ++ [true]
 
-private lemma eliasGamma_def (j : ℕ+) : eliasGamma j = eliasGammaBody j.1 ++ [true] := rfl
+private lemma eliasGamma_def (j : ℕ+) : eliasGamma j = eliasGammaBody j.val ++ [true] := rfl
 
 /-- The Elias $\gamma$ codeword for $1$ is the single bit `[true]`. -/
 @[simp]
@@ -108,18 +114,19 @@ theorem eliasGamma_one : eliasGamma 1 = [true] := by
 
 /-- Exact length formula $|\gamma(j)| = 1 + 2 \lfloor \log_2 j \rfloor$ for $j \in \mathbb{N}_+$. -/
 @[simp]
-theorem eliasGamma_length (j : ℕ+) : (eliasGamma j).length = 1 + 2 * Nat.log 2 j.1 := by
-  rw [eliasGamma_def, List.length_append, List.length_singleton, eliasGammaBody_length j.1 j.2]
+theorem eliasGamma_length (j : ℕ+) : (eliasGamma j).length = 1 + 2 * Nat.log 2 j.val := by
+  rw [eliasGamma_def, List.length_append, List.length_singleton, eliasGammaBody_length j.val
+      j.property]
   omega
 
 /-- Real-valued logarithmic upper bound $|\gamma(j)| \le 1 + 2 \log_2 j$. -/
 theorem eliasGamma_length_le_logb (j : ℕ+) :
-    ((eliasGamma j).length : ℝ) ≤ 1 + 2 * Real.logb 2 (j.1 : ℝ) := by
+    ((eliasGamma j).length : ℝ) ≤ 1 + 2 * Real.logb 2 (j.val : ℝ) := by
   rw [eliasGamma_length, Nat.cast_add, Nat.cast_one, Nat.cast_mul, Nat.cast_ofNat]
-  have hj_pos : (0 : ℝ) < (j.1 : ℝ) := Nat.cast_pos.mpr j.2
-  have hlog_le : (Nat.log 2 j.1 : ℝ) ≤ Real.logb 2 (j.1 : ℝ) := by
+  have hj_pos : (0 : ℝ) < (j.val : ℝ) := Nat.cast_pos.mpr j.property
+  have hlog_le : (Nat.log 2 j.val : ℝ) ≤ Real.logb 2 (j.val : ℝ) := by
     rw [Real.le_logb_iff_rpow_le (by norm_num) hj_pos, Real.rpow_natCast]
-    exact_mod_cast Nat.pow_log_le_self 2 j.2.ne'
+    exact_mod_cast Nat.pow_log_le_self 2 j.property.ne'
   linarith
 
 /-- Prefix-free decoder for Elias $\gamma$ codewords, returning `(j, rest)` when the input begins
@@ -144,16 +151,14 @@ theorem eliasGammaDecode_nil : eliasGammaDecode [] = none := by rfl
 @[simp]
 theorem eliasGammaDecode_eliasGamma_append (j : ℕ+) (rest : List Bool) :
     eliasGammaDecode (eliasGamma j ++ rest) = some (j, rest) := by
-  have hpow_le : 2 ^ Nat.log 2 j.1 ≤ j.1 := Nat.pow_log_le_self 2 j.2.ne'
-  have haux : eliasGammaDecodeAux 1 (eliasGamma j ++ rest) = some (j.1, rest) := by
+  have hpow_le : 2 ^ Nat.log 2 j.val ≤ j.val := Nat.pow_log_le_self 2 j.property.ne'
+  have haux : eliasGammaDecodeAux 1 (eliasGamma j ++ rest) = some (j.val, rest) := by
     rw [eliasGamma_def, List.append_assoc, List.singleton_append,
-      eliasGammaDecodeAux_body j.1 j.2 1 (true :: rest), eliasGammaDecodeAux]
+      eliasGammaDecodeAux_body j.val j.property 1 (true :: rest), eliasGammaDecodeAux]
     congr 2
     omega
   rw [eliasGammaDecode_def, haux]
-  dsimp only
-  rw [dite_eq_left j.2]
-  exact congrArg (fun x ↦ some (x, rest)) (Subtype.ext rfl)
+  exact (dite_eq_left j.property).trans (congrArg (fun x : ℕ+ ↦ some (x, rest)) (Subtype.ext rfl))
 
 /-- Concatenation injectivity of `eliasGamma`: if `eliasGamma i ++ r₁ = eliasGamma j ++ r₂`, then
 `i = j` and `r₁ = r₂`. -/
@@ -205,7 +210,7 @@ def eliasUntag (bs : List Bool) : Option (List Bool × List Bool) :=
   match eliasGammaDecode bs with
   | none => none
   | some (lenPlusOne, rest) =>
-    let len := lenPlusOne.1 - 1
+    let len := lenPlusOne.val - 1
     if len ≤ rest.length then some (rest.take len, rest.drop len) else none
 
 /-- Definitional unfolding of `eliasUntag`. -/
@@ -214,7 +219,7 @@ lemma eliasUntag_def (bs : List Bool) :
       match eliasGammaDecode bs with
       | none => none
       | some (lenPlusOne, rest) =>
-        let len := lenPlusOne.1 - 1
+        let len := lenPlusOne.val - 1
         if len ≤ rest.length then some (rest.take len, rest.drop len) else none := by rfl
 
 /-- Decoding a stream prefixed by `eliasTag b` recovers `b` and the remaining suffix. -/

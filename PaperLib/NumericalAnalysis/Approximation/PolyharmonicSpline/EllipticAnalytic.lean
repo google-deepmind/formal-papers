@@ -62,6 +62,12 @@ non-analyticity, and Kansa collocation linear independence of polyharmonic splin
   `RadialBasis.linearIndependent_restrict_of_analyticOnNhd_compl_singleton_not_analyticAt`,
   `RadialBasis.linearIndependent_polyharmonicKansaBasis`,
   `RadialBasis.linearIndependent_polyharmonicKansaBasis_on_open`.
+
+## References
+
+* Maryam Mohammadi, Alvise Sommariva, Marco Vianello, *Unisolvence of Kansa collocation for
+  elliptic equations by polyharmonic splines with random fictitious centers*, arXiv:2410.03279
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

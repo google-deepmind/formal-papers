@@ -8,6 +8,7 @@ public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import PaperLib.Geometry.MeanCurvatureBernstein.MinimalGraphCalibration
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -55,6 +56,12 @@ solitons:
   `TranslatingSoliton.not_isGraphicalTranslatorOn_of_isBounded_of_isNonVerticalDirection`,
   `not_isGraphicalTranslatorOn_of_isBounded_of_isNonVerticalDirection_of_isComplete`,
   `not_isGraphicalTranslatorOn_of_isBounded_of_isNonVerticalDirection_of_isProperMap`.
+
+## References
+
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1279,7 +1286,7 @@ theorem not_isGraphicalTranslatorOn_of_isBounded_of_isNonVerticalDirection_of_is
     {V : EuclideanSpace ℝ (Fin (n + 1))} (hV : IsNonVerticalDirection V)
     {u : EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : IsGraphicalTranslatorOn Ω V u)
-    (hS_proper : IsProperMap (fun x : Ω ↦ graphImmersion u x.1)) :
+    (hS_proper : IsProperMap (fun x : Ω ↦ graphImmersion u x.val)) :
     False :=
   not_isGraphicalTranslatorOn_of_isBounded_of_isNonVerticalDirection hΩ_bdd hV hu
     ((isProperMap_graphImmersion_iff_isClosed

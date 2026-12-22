@@ -37,6 +37,11 @@ uniqueness witness.
   `Matrix.hilbertCholeskyFactor_det_fin_three`, `Matrix.hilbertMatrix_fin_two`,
   `Matrix.hilbertMatrix_fin_three`, `Matrix.hilbertMatrix_fin_two_witness`,
   `Matrix.hilbertMatrix_fin_three_witness`, `Matrix.neg_hilbertCholeskyFactor_fin_two_witness`.
+
+## References
+
+* Nian Shao, Yuji Nakatsukasa, *Accelerating preconditioned Jacobi methods via
+  perturbation-inspired pivoting*, arXiv:2607.23187 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,33 +59,33 @@ with `(i, j)`-entry `√(2j + 1) * (i!)^2 / ((i + j + 1)! * (i - j)!)` for `j �
 `i < j` (in 0-based `Fin n` coordinates). -/
 noncomputable def hilbertCholeskyFactor (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦
-    if j.1 ≤ i.1 then
-      Real.sqrt (2 * (j.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-        (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ))
+    if j.val ≤ i.val then
+      Real.sqrt (2 * (j.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+        (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ))
     else 0
 
 /-- Definitional unfolding of `Matrix.hilbertCholeskyFactor`. -/
 theorem hilbertCholeskyFactor_def (n : ℕ) :
     hilbertCholeskyFactor n = Matrix.of fun i j ↦
-      if j.1 ≤ i.1 then
-        Real.sqrt (2 * (j.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-          (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ))
+      if j.val ≤ i.val then
+        Real.sqrt (2 * (j.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+          (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ))
       else 0 := rfl
 
 /-- Entrywise formula for `Matrix.hilbertCholeskyFactor`. -/
 @[simp, grind =]
 theorem hilbertCholeskyFactor_apply (n : ℕ) (i j : Fin n) :
     hilbertCholeskyFactor n i j =
-      if j.1 ≤ i.1 then
-        Real.sqrt (2 * (j.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-          (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ))
+      if j.val ≤ i.val then
+        Real.sqrt (2 * (j.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+          (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ))
       else 0 := rfl
 
 /-- Lower-triangular entry formula for `Matrix.hilbertCholeskyFactor` when `j ≤ i`. -/
 theorem hilbertCholeskyFactor_apply_of_le {n : ℕ} {i j : Fin n} (hji : j ≤ i) :
     hilbertCholeskyFactor n i j =
-      Real.sqrt (2 * (j.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-        (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ)) := by
+      Real.sqrt (2 * (j.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+        (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ)) := by
   simp [Fin.le_def.mp hji]
 
 /-- Strict upper-triangular vanishing for `Matrix.hilbertCholeskyFactor` when `i < j`. -/
@@ -91,10 +96,10 @@ theorem hilbertCholeskyFactor_apply_of_lt {n : ℕ} {i j : Fin n} (hij : i < j) 
 /-- Diagonal entry formula for `Matrix.hilbertCholeskyFactor`. -/
 theorem hilbertCholeskyFactor_diag_apply (n : ℕ) (i : Fin n) :
     hilbertCholeskyFactor n i i =
-      Real.sqrt (2 * (i.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-        ((2 * i.1 + 1).factorial : ℝ) := by
+      Real.sqrt (2 * (i.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+        ((2 * i.val + 1).factorial : ℝ) := by
   rw [hilbertCholeskyFactor_apply_of_le le_rfl, Nat.sub_self, Nat.factorial_zero, Nat.cast_one,
-    mul_one, show i.1 + i.1 + 1 = 2 * i.1 + 1 by omega]
+    mul_one, show i.val + i.val + 1 = 2 * i.val + 1 by omega]
 
 /-- Every diagonal entry of `Matrix.hilbertCholeskyFactor n` is strictly positive. -/
 theorem hilbertCholeskyFactor_diag_pos (n : ℕ) (i : Fin n) :
@@ -121,8 +126,8 @@ theorem hilbertCholeskyFactor_isMinimalLowerTriangular (n : ℕ) :
 theorem hilbertCholeskyFactor_det (n : ℕ) :
     (hilbertCholeskyFactor n).det =
       ∏ i : Fin n,
-        Real.sqrt (2 * (i.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-          ((2 * i.1 + 1).factorial : ℝ) := by
+        Real.sqrt (2 * (i.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+          ((2 * i.val + 1).factorial : ℝ) := by
   rw [det_of_isLowerTriangular _ (hilbertCholeskyFactor_isLowerTriangular n)]
   exact Finset.prod_congr rfl fun i _ ↦ hilbertCholeskyFactor_diag_apply n i
 
@@ -285,61 +290,61 @@ theorem hilbertCholeskyFactor_mul_transpose (n : ℕ) :
     hilbertCholeskyFactor n * (hilbertCholeskyFactor n)ᵀ = hilbertMatrix ℝ n := by
   ext i k
   rw [Matrix.mul_apply, hilbertMatrix_apply]
-  let m := min i.1 k.1
+  let m := min i.val k.val
   let f : ℕ → ℝ := fun j ↦
     if j ≤ m then
       (2 * (j : ℝ) + 1) /
-        (((i.1 + j + 1).factorial : ℝ) * ((i.1 - j).factorial : ℝ) *
-          ((k.1 + j + 1).factorial : ℝ) * ((k.1 - j).factorial : ℝ))
+        (((i.val + j + 1).factorial : ℝ) * ((i.val - j).factorial : ℝ) *
+          ((k.val + j + 1).factorial : ℝ) * ((k.val - j).factorial : ℝ))
     else 0
   have hterm : ∀ j : Fin n,
       hilbertCholeskyFactor n i j * (hilbertCholeskyFactor n)ᵀ j k =
-        (i.1.factorial : ℝ) ^ 2 * (k.1.factorial : ℝ) ^ 2 * f j.1 := by
+        (i.val.factorial : ℝ) ^ 2 * (k.val.factorial : ℝ) ^ 2 * f j.val := by
     intro j
     rw [transpose_apply]
-    by_cases hjm : j.1 ≤ m
-    · have hji : j ≤ i := Fin.le_def.mpr (le_trans hjm (min_le_left i.1 k.1))
-      have hjk : j ≤ k := Fin.le_def.mpr (le_trans hjm (min_le_right i.1 k.1))
+    by_cases hjm : j.val ≤ m
+    · have hji : j ≤ i := Fin.le_def.mpr (le_trans hjm (min_le_left i.val k.val))
+      have hjk : j ≤ k := Fin.le_def.mpr (le_trans hjm (min_le_right i.val k.val))
       rw [hilbertCholeskyFactor_apply_of_le hji, hilbertCholeskyFactor_apply_of_le hjk]
       simp only [f, hjm, ↓reduceIte]
-      have hsqrt : Real.sqrt (2 * (j.1 : ℝ) + 1) * Real.sqrt (2 * (j.1 : ℝ) + 1) =
-          2 * (j.1 : ℝ) + 1 := Real.mul_self_sqrt (by positivity)
+      have hsqrt : Real.sqrt (2 * (j.val : ℝ) + 1) * Real.sqrt (2 * (j.val : ℝ) + 1) =
+          2 * (j.val : ℝ) + 1 := Real.mul_self_sqrt (by positivity)
       calc
-        (Real.sqrt (2 * (j.1 : ℝ) + 1) * (i.1.factorial : ℝ) ^ 2 /
-            (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ))) *
-          (Real.sqrt (2 * (j.1 : ℝ) + 1) * (k.1.factorial : ℝ) ^ 2 /
-            (((k.1 + j.1 + 1).factorial : ℝ) * ((k.1 - j.1).factorial : ℝ)))
-          = (Real.sqrt (2 * (j.1 : ℝ) + 1) * Real.sqrt (2 * (j.1 : ℝ) + 1)) *
-              ((i.1.factorial : ℝ) ^ 2 * (k.1.factorial : ℝ) ^ 2) /
-              ((((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ) *
-                ((k.1 + j.1 + 1).factorial : ℝ) * ((k.1 - j.1).factorial : ℝ))) := by ring
-        _ = (i.1.factorial : ℝ) ^ 2 * (k.1.factorial : ℝ) ^ 2 *
-              ((2 * (j.1 : ℝ) + 1) /
-                (((i.1 + j.1 + 1).factorial : ℝ) * ((i.1 - j.1).factorial : ℝ) *
-                  ((k.1 + j.1 + 1).factorial : ℝ) * ((k.1 - j.1).factorial : ℝ))) := by
+        (Real.sqrt (2 * (j.val : ℝ) + 1) * (i.val.factorial : ℝ) ^ 2 /
+            (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ))) *
+          (Real.sqrt (2 * (j.val : ℝ) + 1) * (k.val.factorial : ℝ) ^ 2 /
+            (((k.val + j.val + 1).factorial : ℝ) * ((k.val - j.val).factorial : ℝ)))
+          = (Real.sqrt (2 * (j.val : ℝ) + 1) * Real.sqrt (2 * (j.val : ℝ) + 1)) *
+              ((i.val.factorial : ℝ) ^ 2 * (k.val.factorial : ℝ) ^ 2) /
+              ((((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ) *
+                ((k.val + j.val + 1).factorial : ℝ) * ((k.val - j.val).factorial : ℝ))) := by ring
+        _ = (i.val.factorial : ℝ) ^ 2 * (k.val.factorial : ℝ) ^ 2 *
+              ((2 * (j.val : ℝ) + 1) /
+                (((i.val + j.val + 1).factorial : ℝ) * ((i.val - j.val).factorial : ℝ) *
+                  ((k.val + j.val + 1).factorial : ℝ) * ((k.val - j.val).factorial : ℝ))) := by
             rw [hsqrt]; ring
     · simp only [f, hjm, ↓reduceIte, mul_zero]
-      have hnot : ¬ j.1 ≤ i.1 ∨ ¬ j.1 ≤ k.1 := by omega
+      have hnot : ¬ j.val ≤ i.val ∨ ¬ j.val ≤ k.val := by omega
       rcases hnot with hni | hnk
       · rw [hilbertCholeskyFactor_apply_of_lt (Fin.lt_def.mpr (lt_of_not_ge hni)), zero_mul]
       · rw [hilbertCholeskyFactor_apply_of_lt (Fin.lt_def.mpr (lt_of_not_ge hnk)), mul_zero]
   have hsum_eq :
       ∑ j : Fin n, hilbertCholeskyFactor n i j * (hilbertCholeskyFactor n)ᵀ j k =
-        (i.1.factorial : ℝ) ^ 2 * (k.1.factorial : ℝ) ^ 2 * ∑ j ∈ Finset.range n, f j := by
+        (i.val.factorial : ℝ) ^ 2 * (k.val.factorial : ℝ) ^ 2 * ∑ j ∈ Finset.range n, f j := by
     simp_rw [hterm, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range f n]
   have hm_lt : m + 1 ≤ n := by omega
   have hrange :
       ∑ j ∈ Finset.range n, f j =
         ∑ j ∈ Finset.range (m + 1),
           (2 * (j : ℝ) + 1) /
-            (((i.1 + j + 1).factorial : ℝ) * ((i.1 - j).factorial : ℝ) *
-              ((k.1 + j + 1).factorial : ℝ) * ((k.1 - j).factorial : ℝ)) := by
+            (((i.val + j + 1).factorial : ℝ) * ((i.val - j).factorial : ℝ) *
+              ((k.val + j + 1).factorial : ℝ) * ((k.val - j).factorial : ℝ)) := by
     rw [← Finset.sum_subset (Finset.range_mono hm_lt) fun j _ hj ↦ by
       have hnot : ¬ j ≤ m := fun h ↦ hj (Finset.mem_range.mpr (Nat.lt_succ_of_le h))
       simp [f, hnot]]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     simp [f, Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)]
-  rw [hsum_eq, hrange, hilbert_telescoping_sum i.1 k.1, ← one_div]
+  rw [hsum_eq, hrange, hilbert_telescoping_sum i.val k.val, ← one_div]
   rw [mul_div_assoc', div_eq_div_iff (by positivity) (by positivity)]
   ring
 
@@ -390,7 +395,7 @@ theorem hilbertCholeskyFactor_eq_tauCeti_cholesky (n : ℕ) :
     hilbertCholeskyFactor n =
       (TauCeti.cholesky
         ⟨⟨hilbertMatrix ℝ n, isHermitian_iff_isSymm.mpr (isSymm_hilbertMatrix n)⟩,
-          posDef_hilbertMatrix n⟩).1 := by
+          posDef_hilbertMatrix n⟩).val := by
   rw [hilbertCholeskyFactor_eq_minimalCholesky]
   exact PosSemidef.minimalCholesky_eq_tauCeti_cholesky
     ⟨⟨hilbertMatrix ℝ n, isHermitian_iff_isSymm.mpr (isSymm_hilbertMatrix n)⟩,

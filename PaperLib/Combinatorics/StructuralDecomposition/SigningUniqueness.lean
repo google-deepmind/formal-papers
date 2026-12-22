@@ -307,14 +307,15 @@ lemma edgeRatio_sq_eq_one {A : Matrix m n (ZMod 2)} {B₁ B₂ : Matrix m n ℤ}
 private lemma walkProd_eq_prod_fin {V : Type*} (w : V → V → ℤ) :
     ∀ (L : List V) (hL : 1 ≤ L.length),
       walkProd w L = ∏ i : Fin (L.length - 1),
-        w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega))
+        w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega))
   | [], hL => by simp at hL
   | [_], _ => by simp [walkProd]
   | a :: b :: rest, _ => by
     have ih := walkProd_eq_prod_fin w (b :: rest) (by simp)
     change w a b * walkProd w (b :: rest) =
       ∏ i : Fin (rest.length + 1),
-        w ((a :: b :: rest)[i.1]'(by dsimp; omega)) ((a :: b :: rest)[i.1 + 1]'(by dsimp; omega))
+        w ((a :: b :: rest)[i.val]'(by dsimp; omega)) ((a :: b :: rest)[i.val +
+            1]'(by dsimp; omega))
     rw [Fin.prod_univ_succ]
     simp only [Fin.val_zero, List.getElem_cons_zero, zero_add, List.getElem_cons_succ,
       Fin.val_succ]
@@ -432,9 +433,9 @@ private lemma walkProd_chordless_cycle_isLeft {A : Matrix m n (ZMod 2)} {B₁ B�
     rw [walkProd_eq_prod_fin _ L (by omega)]
     let w := edgeRatio B₁ B₂
     have hsplit : ∀ t : ℕ, (ht : t ≤ k + 2) →
-        (∏ i : Fin (2 * t), w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega))) =
-          (∏ i : Fin t, w (L[2 * i.1]'(by omega)) (L[2 * i.1 + 1]'(by omega))) *
-          (∏ i : Fin t, w (L[2 * i.1 + 1]'(by omega)) (L[2 * i.1 + 2]'(by omega))) := by
+        (∏ i : Fin (2 * t), w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega))) =
+          (∏ i : Fin t, w (L[2 * i.val]'(by omega)) (L[2 * i.val + 1]'(by omega))) *
+          (∏ i : Fin t, w (L[2 * i.val + 1]'(by omega)) (L[2 * i.val + 2]'(by omega))) := by
       intro t
       induction t with
       | zero => intro _; simp
@@ -443,12 +444,12 @@ private lemma walkProd_chordless_cycle_isLeft {A : Matrix m n (ZMod 2)} {B₁ B�
         have h2 : 2 * (t + 1) = (2 * t + 1) + 1 := by omega
         rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
         have hLprod : (∏ i : Fin (2 * (t + 1)),
-            w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega))) =
-            (∏ i : Fin (2 * t), w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega))) *
+            w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega))) =
+            (∏ i : Fin (2 * t), w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega))) *
             w (L[2 * t]'(by omega)) (L[2 * t + 1]'(by omega)) *
             w (L[2 * t + 1]'(by omega)) (L[2 * t + 2]'(by omega)) := by
           have hcast : ∀ n₁ n₂ (heq : n₁ = n₂) (f : ∀ i : ℕ, i < n₂ → ℤ),
-              (∏ i : Fin n₁, f i.1 (by omega)) = ∏ i : Fin n₂, f i.1 i.2 := by
+              (∏ i : Fin n₁, f i.val (by omega)) = ∏ i : Fin n₂, f i.val i.isLt := by
             intro n₁ n₂ heq; subst heq; intro f; rfl
           rw [hcast (2 * (t + 1)) ((2 * t + 1) + 1) h2 (fun i hi ↦
             w (L[i]'(by omega)) (L[i + 1]'(by omega)))]
@@ -458,12 +459,12 @@ private lemma walkProd_chordless_cycle_isLeft {A : Matrix m n (ZMod 2)} {B₁ B�
         simp only [Fin.val_castSucc, Fin.val_last]
         ring
     have hlen' : L.length - 1 = 2 * (k + 2) := by omega
-    have hcast : (∏ i : Fin (L.length - 1), w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega))) =
-        ∏ i : Fin (2 * (k + 2)), w (L[i.1]'(by omega)) (L[i.1 + 1]'(by omega)) := by
+    have hcast : (∏ i : Fin (L.length - 1), w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega))) =
+        ∏ i : Fin (2 * (k + 2)), w (L[i.val]'(by omega)) (L[i.val + 1]'(by omega)) := by
       generalize_proofs hp1 hp2 hp3 hp4
-      refine Finset.prod_bij (fun i _ ↦ ⟨i.1, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+      refine Finset.prod_bij (fun i _ ↦ ⟨i.val, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun a b _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun b _ ↦ ⟨⟨b.1, by omega⟩, Finset.mem_univ _, rfl⟩)
+        (fun b _ ↦ ⟨⟨b.val, by omega⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hcast, hsplit (k + 2) le_rfl]
     congr 1

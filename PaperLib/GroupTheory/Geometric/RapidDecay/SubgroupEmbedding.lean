@@ -87,6 +87,8 @@ the coordinate isometry specialization to restricted direct products $\prod'_{j 
 * Nathanial P. Brown and Narutaka Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*,
   Graduate Studies in Mathematics, vol. 88, American Mathematical Society, Providence, RI, 2008,
   `doi:10.1090/gsm/088`.
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,8 +155,8 @@ theorem MonoidAlgebra.denseRange_groupAlgebraToReducedGroupCStar (G : Type*) [Gr
   intro x
   rw [Metric.mem_closure_iff]
   intro ε hε
-  have hx_cl : x.1 ∈ closure (S : Set (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)) :=
-    closure_mono hadj x.2
+  have hx_cl : x.val ∈ closure (S : Set (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)) :=
+    closure_mono hadj x.property
   obtain ⟨_, ⟨f, rfl⟩, hf_dist⟩ := Metric.mem_closure_iff.mp hx_cl ε hε
   exact ⟨PaperLib.groupAlgebraToReducedGroupCStar G f, ⟨f, rfl⟩, hf_dist⟩
 
@@ -237,11 +239,11 @@ private lemma memℓp_coordSingle {C E : Type*} [DecidableEq C] [NormedAddCommGr
 private noncomputable def coordIncl {C E : Type*} [DecidableEq C] [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] (c : C) : E →ₗᵢ[ℂ] lp (fun _ : C ↦ E) 2 where
   toFun x := ⟨Pi.single c x, memℓp_coordSingle c x⟩
-  map_add' x y := Subtype.ext (funext fun c' ↦ by
+  map_add' x y := lp.ext (funext fun c' ↦ by
     change (Pi.single c (x + y) : C → E) c' =
       (Pi.single c x : C → E) c' + (Pi.single c y : C → E) c'
     rw [Pi.single_add]; rfl)
-  map_smul' r x := Subtype.ext (funext fun c' ↦ by
+  map_smul' r x := lp.ext (funext fun c' ↦ by
     change (Pi.single c (r • x) : C → E) c' = r • (Pi.single c x : C → E) c'
     rw [Pi.single_smul]; rfl)
   norm_map' x := by
@@ -266,7 +268,7 @@ private lemma coordIncl_apply {C E : Type*} [DecidableEq C] [NormedAddCommGroup 
 private lemma diagLpOp_coordIncl {C E : Type*} [DecidableEq C] [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] (c : C) (T : E →L[ℂ] E) (x : E) :
     diagLpOp (C := C) T (coordIncl c x) = coordIncl c (T x) := by
-  refine Subtype.ext (funext fun c' ↦ ?_)
+  refine lp.ext (funext fun c' ↦ ?_)
   rw [diagLpOp_apply, coordIncl_apply, coordIncl_apply]
   by_cases h : c' = c
   · subst h; simp
@@ -468,14 +470,14 @@ private noncomputable def cosetUnitary {C H G : Type*} (e : C × H ≃ G) :
   invFun ξ :=
     ⟨fun c ↦ ⟨fun h ↦ ξ (e (c, h)), memℓp_cosetUnitary_inv_row e ξ c⟩,
       memℓp_cosetUnitary_inv e ξ⟩
-  left_inv f := Subtype.ext (funext fun c ↦ Subtype.ext (funext fun h ↦ by
+  left_inv f := lp.ext (funext fun c ↦ lp.ext (funext fun h ↦ by
     change f (e.symm (e (c, h))).1 (e.symm (e (c, h))).2 = f c h
     rw [e.symm_apply_apply]))
-  right_inv ξ := Subtype.ext (funext fun g ↦ by
+  right_inv ξ := lp.ext (funext fun g ↦ by
     change ξ (e ((e.symm g).1, (e.symm g).2)) = ξ g
     rw [Prod.mk.eta, e.apply_symm_apply])
-  map_add' _ _ := Subtype.ext (funext fun _ ↦ rfl)
-  map_smul' _ _ := Subtype.ext (funext fun _ ↦ rfl)
+  map_add' _ _ := lp.ext (funext fun _ ↦ rfl)
+  map_smul' _ _ := lp.ext (funext fun _ ↦ rfl)
   norm_map' f := by
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
     let g : lp (fun _ : G ↦ ℂ) 2 :=
@@ -515,7 +517,7 @@ private lemma ampStarAlgHom_leftRegularCLM {H G : Type*} [Group H] [Group G]
       PaperLib.leftRegularCLM G (ι h) := by
   let e := cosetEquiv ι hι
   ext1 ξ
-  refine Subtype.ext (funext fun g ↦ ?_)
+  refine lp.ext (funext fun g ↦ ?_)
   change (diagLpOp (PaperLib.leftRegularCLM H h) ((cosetUnitary e).symm ξ))
       (e.symm g).1 (e.symm g).2 = PaperLib.leftRegularCLM G (ι h) ξ g
   rw [diagLpOp_apply, PaperLib.leftRegularCLM_apply, PaperLib.leftRegularCLM_apply]
@@ -528,7 +530,7 @@ private lemma cosetUnitary_symm_ell2Basis {C H G : Type*} [DecidableEq C]
     (e : C × H ≃ G) (g₀ : G) :
     (cosetUnitary e).symm (PaperLib.ell2Basis G g₀) =
       coordIncl (e.symm g₀).1 (PaperLib.ell2Basis H (e.symm g₀).2) := by
-  refine Subtype.ext (funext fun c ↦ Subtype.ext (funext fun h ↦ ?_))
+  refine lp.ext (funext fun c ↦ lp.ext (funext fun h ↦ ?_))
   change PaperLib.ell2Basis G g₀ (e (c, h)) =
     coordIncl (e.symm g₀).1 (PaperLib.ell2Basis H (e.symm g₀).2) c h
   rw [coordIncl_apply]
@@ -545,7 +547,7 @@ private lemma cosetUnitary_symm_ell2Basis {C H G : Type*} [DecidableEq C]
         rw [e.symm_apply_apply] at hsym
         exact congrArg Prod.snd hsym
       rw [PaperLib.ell2Basis_apply_of_ne hne, PaperLib.ell2Basis_apply_of_ne hh]
-  · rw [Pi.single_eq_of_ne hc, lp.coeFn_zero, Pi.zero_apply]
+  · rw [Pi.single_eq_of_ne hc, FunLike.coe_zero, Pi.zero_apply]
     have hne : e (c, h) ≠ g₀ := fun heq ↦ hc <| by
       have hsym := congrArg e.symm heq
       rw [e.symm_apply_apply] at hsym
@@ -554,7 +556,7 @@ private lemma cosetUnitary_symm_ell2Basis {C H G : Type*} [DecidableEq C]
 
 private lemma ampStarAlgHom_mem_reducedGroupCStarSubalgebra {H G : Type*} [Group H] [Group G]
     (ι : H →* G) (hι : Function.Injective ι) (x : PaperLib.ReducedGroupCStar H) :
-    ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.1 ∈
+    ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.val ∈
       PaperLib.reducedGroupCStarSubalgebra G := by
   let Φ := ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))
   have hcont : Continuous Φ := (isometry_ampStarAlgHom _).continuous
@@ -569,7 +571,7 @@ private lemma ampStarAlgHom_mem_reducedGroupCStarSubalgebra {H G : Type*} [Group
     change Φ (PaperLib.leftRegularCLM H h) ∈ PaperLib.reducedGroupCStarSubalgebra G
     rw [ampStarAlgHom_leftRegularCLM ι hι h]
     exact PaperLib.leftRegularCLM_mem_reducedGroupCStarSubalgebra (ι h)
-  exact closure_minimal hadj hcl x.2
+  exact closure_minimal hadj hcl x.property
 
 end CosetUnitary
 
@@ -587,14 +589,14 @@ via right-coset diagonal amplification on $\ell^2(G)$. -/
 noncomputable def mapOfInjective :
     PaperLib.ReducedGroupCStar H →⋆ₐ[ℂ] PaperLib.ReducedGroupCStar G where
   toFun x :=
-    ⟨ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.1,
+    ⟨ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.val,
       ampStarAlgHom_mem_reducedGroupCStarSubalgebra ι hι x⟩
   map_one' := Subtype.ext (map_one (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))))
-  map_mul' x y := Subtype.ext (map_mul (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.val y.val)
   map_zero' := Subtype.ext (map_zero (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))))
-  map_add' x y := Subtype.ext (map_add (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.1 y.1)
+  map_add' x y := Subtype.ext (map_add (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.val y.val)
   commutes' c := Subtype.ext ((ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))).commutes c)
-  map_star' x := Subtype.ext (map_star (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.1)
+  map_star' x := Subtype.ext (map_star (ampStarAlgHom (cosetUnitary (cosetEquiv ι hι))) x.val)
 
 /-- `ReducedGroupCStar.mapOfInjective ι hι` sends each left-regular unitary generator $\lambda_H(h)$
 to $\lambda_G(\iota(h))$. -/
@@ -622,15 +624,15 @@ theorem canonicalGroupTrace_mapOfInjective (x : PaperLib.ReducedGroupCStar H) :
   classical
   let e := cosetEquiv ι hι
   let U := cosetUnitary e
-  change ⟪PaperLib.ell2Basis G 1, ampStarAlgHom U x.1 (PaperLib.ell2Basis G 1)⟫_ℂ =
-    ⟪PaperLib.ell2Basis H 1, x.1 (PaperLib.ell2Basis H 1)⟫_ℂ
+  change ⟪PaperLib.ell2Basis G 1, ampStarAlgHom U x.val (PaperLib.ell2Basis G 1)⟫_ℂ =
+    ⟪PaperLib.ell2Basis H 1, x.val (PaperLib.ell2Basis H 1)⟫_ℂ
   rw [ampStarAlgHom_apply, ← U.symm.inner_map_map (PaperLib.ell2Basis G 1), U.symm_apply_apply,
     cosetUnitary_symm_ell2Basis e 1, diagLpOp_coordIncl, LinearIsometry.inner_map_map]
   set h₀ := (e.symm 1).2
   have hr : PaperLib.rightRegularCLM H h₀⁻¹ (PaperLib.ell2Basis H 1) = PaperLib.ell2Basis H h₀ := by
     simp
-  have hcomm : x.1 (PaperLib.rightRegularCLM H h₀⁻¹ (PaperLib.ell2Basis H 1)) =
-      PaperLib.rightRegularCLM H h₀⁻¹ (x.1 (PaperLib.ell2Basis H 1)) := by
+  have hcomm : x.val (PaperLib.rightRegularCLM H h₀⁻¹ (PaperLib.ell2Basis H 1)) =
+      PaperLib.rightRegularCLM H h₀⁻¹ (x.val (PaperLib.ell2Basis H 1)) := by
     simpa [mul_apply_eq_comp] using DFunLike.congr_fun
       (PaperLib.commute_reducedGroupCStar_rightRegularCLM x h₀⁻¹).eq (PaperLib.ell2Basis H 1)
   rw [← hr, hcomm, ← ContinuousLinearMap.adjoint_inner_right,
@@ -642,7 +644,7 @@ theorem canonicalGroupTrace_mapOfInjective (x : PaperLib.ReducedGroupCStar H) :
 @[grind =]
 theorem norm_mapOfInjective (x : PaperLib.ReducedGroupCStar H) :
     ‖mapOfInjective ι hι x‖ = ‖x‖ :=
-  norm_ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.1
+  norm_ampStarAlgHom (cosetUnitary (cosetEquiv ι hι)) x.val
 
 @[simp, grind =]
 theorem norm_coe_mapOfInjective (x : PaperLib.ReducedGroupCStar H) :

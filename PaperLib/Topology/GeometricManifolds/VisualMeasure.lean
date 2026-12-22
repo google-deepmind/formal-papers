@@ -1,25 +1,25 @@
 module
 
 public import PaperLib.Topology.GeometricManifolds.LorentzGeometry
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Visual Measures and Conformal Transformation Law on `∂ℍ^{m+1}`
 
-This file develops the normalized round measure `sphereMeasure m` on the visual boundary sphere
-`HypSphere m = S^m ⊂ ℝ^{m+1}` and the family of visual (Patterson–Sullivan) probability measures
-`visualMeasure x` parametrized by `x ∈ HypSpace m`:
-`d(visualMeasure x)(θ) = exp(-m · busemann x θ) d(sphereMeasure m)(θ)`.
+This file develops the family of visual (Patterson–Sullivan) probability measures
+`visualMeasure x` on the visual boundary sphere `HypSphere m = S^m ⊂ ℝ^{m+1}` parametrized by
+`x ∈ HypSpace m`:
+`d(visualMeasure x)(θ) = exp(-m · busemann x θ) dσ(θ)`, where
+`σ = uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))`.
 
 Using the radial-cone Jacobian change-of-variables formula on `ℝ^{m+1} \ {0}`, we prove:
-* `sphereMeasure_image_lorentzGroup`: exact conformal transformation law under `LorentzGroup m`,
-* `sphereMeasure_map_ofOrthogonal`: `O(m + 1)`-invariance of `sphereMeasure m`,
-* `integral_sphereMeasure_id` and `integral_inner_mul_inner_sphereMeasure`: first and second
-  moments of `sphereMeasure m`,
+* `uniformSphereMeasure_image_lorentzGroup` and `uniformSphereMeasure_map_lorentzGroup`: exact
+  conformal transformation law under `LorentzGroup m`,
+* `uniformSphereMeasure_map_ofOrthogonal`: `O(m + 1)`-invariance under `LorentzGroup.ofOrthogonal`,
 * `visualMeasure_smul_hypOrigin` and `visualMeasure_map_lorentzGroup`: `LorentzGroup m`-equivariance
   of the visual measure family, plus `IsProbabilityMeasure` and `NullSingletonClass` (for `1 ≤ m`).
 -/
@@ -29,26 +29,13 @@ public section
 noncomputable section
 
 open scoped Topology ENNReal InnerProductSpace Pointwise
-open MeasureTheory Metric Set
+open MeasureTheory Metric Set TauCeti.Probability
 
 namespace TauCeti.Mostow
 
 open LorentzGroup
 
-/-! ### Part 1: Determinant of Linear Isometries and Lorentz Sphere Homeomorphisms -/
-
-/-- Any linear isometry equivalence on `ℝ^{m+1}` has determinant `±1`. -/
-theorem abs_det_linearIsometryEquiv {m : ℕ}
-    (S : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1))) :
-    |S.toLinearMap.det| = 1 := by
-  let a := EuclideanSpace.basisFun (Fin (m + 1)) ℝ
-  have h1 : S.toLinearMap.det = a.toBasis.det (a.map S) := by
-    rw [← LinearMap.det_toMatrix a.toBasis, a.toBasis.det_apply]
-    congr 1
-    ext i j
-    simp [LinearMap.toMatrix_apply, Module.Basis.toMatrix_apply]
-  rw [h1]
-  rcases a.det_to_matrix_orthonormalBasis_real (a.map S) with h | h <;> simp [h]
+/-! ### Part 1: Lorentz Sphere Homeomorphisms and Continuity -/
 
 /-- Continuity of the Lorentz boundary action `θ ↦ A • θ` on `HypSphere m`. -/
 theorem continuous_lorentzAction_sphere {m : ℕ} (A : LorentzGroup m) :
@@ -58,7 +45,7 @@ theorem continuous_lorentzAction_sphere {m : ℕ} (A : LorentzGroup m) :
       A.toContinuousLinearEquiv.continuous
   have hnull : Continuous (fun θ : HypSphere m ↦
       A (1, (θ : EuclideanSpace ℝ (Fin (m + 1))))) :=
-    hA.comp (continuous_const.prodMk continuous_subtype_val)
+    hA.comp (continuous_const.prodMk continuous_subtypeVal)
   have hfac : Continuous (fun θ : HypSphere m ↦ lorentzFactor A θ) :=
     (continuous_fst.comp hnull).congr fun θ ↦ by
       have h1 := congrArg Prod.fst (lorentz_apply_null A θ)
@@ -102,7 +89,7 @@ theorem continuous_busemann_snd {m : ℕ} (x : HypSpace m) :
     rw [← exp_busemann x θ, Real.log_exp]
   rw [heq]
   exact (continuous_const.sub
-    (continuous_const.inner continuous_subtype_val)).log fun θ ↦
+    (continuous_const.inner continuous_subtypeVal)).log fun θ ↦
       (hypTime_sub_inner_pos x θ).ne'
 
 /-- Continuity of `θ ↦ lorentzFactor A θ` on `HypSphere m`. -/
@@ -113,65 +100,27 @@ theorem continuous_lorentzFactor {m : ℕ} (A : LorentzGroup m) :
       A.toContinuousLinearEquiv.continuous
   have hnull : Continuous (fun θ : HypSphere m ↦
       A (1, (θ : EuclideanSpace ℝ (Fin (m + 1))))) :=
-    hA.comp (continuous_const.prodMk continuous_subtype_val)
+    hA.comp (continuous_const.prodMk continuous_subtypeVal)
   exact (continuous_fst.comp hnull).congr fun θ ↦ by
     have h1 := congrArg Prod.fst (lorentz_apply_null A θ)
     simpa using h1
 
-/-! ### Part 2: Normalized Round Measure on `HypSphere m` -/
+/-! ### Part 2: Support and Atomlessness of `uniformSphereMeasure` -/
 
-/-- The normalized round probability measure on `HypSphere m = S^m ⊂ ℝ^{m+1}`. -/
-def sphereMeasure (m : ℕ) : Measure (HypSphere m) :=
-  ((volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere Set.univ)⁻¹ •
-    (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere
+instance isOpenPosMeasure_uniformSphereMeasure (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    Measure.IsOpenPosMeasure (uniformSphereMeasure E) := by
+  rw [uniformSphereMeasure_def]
+  exact Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
 
-private theorem toSphere_univ_ne_zero (m : ℕ) :
-    (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere Set.univ ≠ 0 := by
-  have hne : (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere ≠ 0 :=
-    Measure.toSphere_ne_zero (μ := (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))))
-  exact Measure.measure_univ_ne_zero.mpr hne
-
-private theorem toSphere_univ_ne_top (m : ℕ) :
-    (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere Set.univ ≠ ∞ :=
-  measure_ne_top _ _
-
-instance isProbabilityMeasure_sphereMeasure (m : ℕ) :
-    IsProbabilityMeasure (sphereMeasure m) where
-  measure_univ := by
-    simp only [sphereMeasure, smul_apply, smul_eq_mul]
-    exact ENNReal.inv_mul_cancel (toSphere_univ_ne_zero m) (toSphere_univ_ne_top m)
-
-instance isOpenPosMeasure_sphereMeasure (m : ℕ) :
-    Measure.IsOpenPosMeasure (sphereMeasure m) where
-  open_pos U hUo hU := by
-    simp only [sphereMeasure, smul_apply, smul_eq_mul]
-    exact mul_ne_zero (ENNReal.inv_ne_zero.mpr (toSphere_univ_ne_top m))
-      (hUo.measure_ne_zero _ hU)
-
-/-- For `1 ≤ m` (i.e. `dim S^m ≥ 1`), the round sphere measure has no atoms. -/
-theorem nullSingletonClass_sphereMeasure {m : ℕ} (hm : 1 ≤ m) :
-    NullSingletonClass (sphereMeasure m) where
+/-- When `dim E ≥ 2` (i.e. `dim S(E) ≥ 1`), `uniformSphereMeasure E` has no atoms. -/
+theorem nullSingletonClass_uniformSphereMeasure {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hdim : 1 < Module.finrank ℝ E) :
+    NullSingletonClass (uniformSphereMeasure E) where
   measure_singleton θ := by
-    have hsub : Set.Ioo (0 : ℝ) 1 • (Subtype.val '' ({θ} : Set (HypSphere m))) ⊆
-        (Submodule.span ℝ ({(θ : EuclideanSpace ℝ (Fin (m + 1)))} :
-          Set (EuclideanSpace ℝ (Fin (m + 1)))) : Set (EuclideanSpace ℝ (Fin (m + 1)))) := by
-      rintro _ ⟨r, _, _, ⟨_, rfl, rfl⟩, rfl⟩
-      exact Submodule.smul_mem _ r (Submodule.subset_span rfl)
-    have hne_top : Submodule.span ℝ ({(θ : EuclideanSpace ℝ (Fin (m + 1)))} :
-        Set (EuclideanSpace ℝ (Fin (m + 1)))) ≠ ⊤ := by
-      intro htop
-      have h1 : Module.finrank ℝ (Submodule.span ℝ ({(θ : EuclideanSpace ℝ (Fin (m + 1)))} :
-          Set (EuclideanSpace ℝ (Fin (m + 1))))) ≤ 1 := by
-        simpa using finrank_span_le_card ({(θ : EuclideanSpace ℝ (Fin (m + 1)))} :
-          Set (EuclideanSpace ℝ (Fin (m + 1))))
-      rw [htop, finrank_top, finrank_euclideanSpace_fin] at h1
-      omega
-    have hvol0 : (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))
-        (Set.Ioo (0 : ℝ) 1 • (Subtype.val '' ({θ} : Set (HypSphere m)))) = 0 :=
-      measure_mono_null hsub (Measure.addHaar_submodule volume _ hne_top)
-    have hts : (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere {θ} = 0 := by
-      rw [Measure.toSphere_apply' volume (measurableSet_singleton θ), hvol0, mul_zero]
-    simp [sphereMeasure, hts]
+    rw [uniformSphereMeasure_def, smul_apply, smul_eq_mul,
+      Measure.toSphere_singleton volume hdim θ, mul_zero]
 
 /-! ### Part 3: Radial-Cone Map and Conformal Jacobian Calculation -/
 
@@ -372,11 +321,7 @@ private theorem abs_det_radialOrthFactor {m : ℕ} (A : LorentzGroup m) (θ : Hy
   let Sli : EuclideanSpace ℝ (Fin (m + 1)) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
     { toLinearMap := radialOrthFactor A θ
       norm_map' := hnorm_eq }
-  have hsurj : Function.Surjective (radialOrthFactor A θ) :=
-    LinearMap.injective_iff_surjective.mp Sli.injective
-  let Se : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
-    LinearIsometryEquiv.ofSurjective Sli hsurj
-  exact abs_det_linearIsometryEquiv Se
+  exact (LinearMap.normDet_eq_abs_det Sli.toLinearMap).symm.trans Sli.normDet_eq_one
 
 /-- The diagonal dilation factor `D` in `D(F_A) = S ∘ D`: eigenvalue `1` along `θ`,
 eigenvalue `c⁻¹` on `θ^⊥`. -/
@@ -436,11 +381,11 @@ private theorem det_radialDiagFactor {m : ℕ} (c : ℝ) (θ : HypSphere m) :
         simp only [↓reduceIte, one_smul, ← hU, hbj, sub_self, smul_zero, add_zero,
           U.symm_apply_apply]
       · simp only [hj, ↓reduceIte, zero_smul, sub_zero, zero_add, map_smul, U.symm_apply_apply]
-    rw [hD, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
+    rw [hD, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
       Finsupp.single_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · simp [hij, Ne.symm hij]
+    · simp [hij]
   rw [hmat, Matrix.det_diagonal]
   rw [Fin.prod_univ_succ]
   simp only [↓reduceIte, one_mul, Fin.succ_ne_zero, Finset.prod_const, Finset.card_univ,
@@ -566,13 +511,14 @@ private theorem hasFDerivAt_lorentzRadialMap {m : ℕ} (A : LorentzGroup m)
     rw [hLdet, abs_mul, abs_det_radialOrthFactor, one_mul, det_radialDiagFactor,
       abs_of_pos (inv_pos.mpr (pow_pos hc m))]
 
-/-! ### Part 4: Conformal Transformation Law, `O(m+1)`-Invariance, and Moments -/
+/-! ### Part 4: Conformal Transformation Law and `O(m+1)`-Invariance -/
 
-/-- Exact conformal transformation law of `sphereMeasure m` under `LorentzGroup m`. -/
-theorem sphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
+/-- Exact conformal transformation law of `uniformSphereMeasure` under `LorentzGroup m`. -/
+theorem uniformSphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
     {s : Set (HypSphere m)} (hs : MeasurableSet s) :
-    sphereMeasure m ((fun θ : HypSphere m ↦ A • θ) '' s) =
-      ∫⁻ θ in s, ENNReal.ofReal ((lorentzFactor A θ ^ m)⁻¹) ∂(sphereMeasure m) := by
+    uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))) ((fun θ : HypSphere m ↦ A • θ) '' s) =
+      ∫⁻ θ in s, ENNReal.ofReal ((lorentzFactor A θ ^ m)⁻¹)
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
   let r₁ : Set.Ioi (0 : ℝ) := ⟨1, one_pos⟩
   let C : Set E := Set.Ioo (0 : ℝ) 1 • (Subtype.val '' s)
@@ -607,7 +553,7 @@ theorem sphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
     exact hx
   have hC_meas : MeasurableSet C := by
     rw [hC_eq]
-    exact (MeasurableEmbedding.subtype_coe
+    exact (MeasurableEmbedding.subtypeVal
         (measurableSet_singleton _).compl).measurableSet_image.mpr
       ((homeomorphUnitSphereProd E).continuous.measurable (hs.prod measurableSet_Iio))
   have hs_im_meas : MeasurableSet ((fun θ : HypSphere m ↦ A • θ) '' s) :=
@@ -636,10 +582,10 @@ theorem sphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
         ∂(volume : Measure E).toSphere) *
       Measure.volumeIoiPow m (Set.Iio r₁) := by
     have hemb : MeasurableEmbedding (Subtype.val : ({0}ᶜ : Set E) → E) :=
-      MeasurableEmbedding.subtype_coe (measurableSet_singleton _).compl
+      MeasurableEmbedding.subtypeVal (measurableSet_singleton _).compl
     have hpre : ∫⁻ x in C, ENNReal.ofReal |(f' x).det| ∂(volume : Measure E) =
         ∫⁻ x in (homeomorphUnitSphereProd E) ⁻¹' (s ×ˢ Set.Iio r₁),
-          ENNReal.ofReal |(f' x.1).det| ∂((volume : Measure E).comap Subtype.val) := by
+          ENNReal.ofReal |(f' x.val).det| ∂((volume : Measure E).comap Subtype.val) := by
       have hmap_res : Measure.map (Subtype.val : ({0}ᶜ : Set E) → E)
           (((volume : Measure E).comap Subtype.val).restrict
             ((homeomorphUnitSphereProd E) ⁻¹' (s ×ˢ Set.Iio r₁))) =
@@ -658,7 +604,7 @@ theorem sphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
       simp [E]
     rw [hdim] at hmp
     have hfun : ∀ z : ({0}ᶜ : Set E),
-        ENNReal.ofReal |(f' z.1).det| =
+        ENNReal.ofReal |(f' z.val).det| =
           (fun p : HypSphere m × Set.Ioi (0 : ℝ) ↦
             ENNReal.ofReal ((lorentzFactor A p.1 ^ m)⁻¹)) (homeomorphUnitSphereProd E z) := by
       intro ⟨x, hx⟩
@@ -704,13 +650,14 @@ theorem sphereMeasure_image_lorentzGroup {m : ℕ} (A : LorentzGroup m)
     rw [mul_comm _ ((m + 1 : ℕ) : ℝ≥0∞)⁻¹, ← mul_assoc,
       ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)) (ENNReal.natCast_ne_top _),
       one_mul]
-  simp only [sphereMeasure, smul_apply, smul_eq_mul, Measure.restrict_smul,
+  simp only [uniformSphereMeasure_def, smul_apply, smul_eq_mul, Measure.restrict_smul,
     lintegral_smul_measure, htoSphere]
 
-/-- Pushforward of `sphereMeasure m` by `A` has density `(lorentzFactor A⁻¹ θ ^ m)⁻¹`. -/
-theorem sphereMeasure_map_lorentzGroup {m : ℕ} (A : LorentzGroup m) :
-    Measure.map (fun θ : HypSphere m ↦ A • θ) (sphereMeasure m) =
-      (sphereMeasure m).withDensity
+/-- Pushforward of `uniformSphereMeasure` by `A` has density `(lorentzFactor A⁻¹ θ ^ m)⁻¹`. -/
+theorem uniformSphereMeasure_map_lorentzGroup {m : ℕ} (A : LorentzGroup m) :
+    Measure.map (fun θ : HypSphere m ↦ A • θ)
+        (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) =
+      (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))).withDensity
         (fun θ ↦ ENNReal.ofReal ((lorentzFactor A⁻¹ θ ^ m)⁻¹)) := by
   ext s hs
   rw [Measure.map_apply (continuous_lorentzAction_sphere A).measurable hs,
@@ -723,201 +670,29 @@ theorem sphereMeasure_map_lorentzGroup {m : ℕ} (A : LorentzGroup m) :
       exact ⟨A • θ, hθ, by simp⟩
     · rintro ⟨ψ, hψ, rfl⟩
       simpa using hψ
-  rw [hpre, sphereMeasure_image_lorentzGroup A⁻¹ hs]
+  rw [hpre, uniformSphereMeasure_image_lorentzGroup A⁻¹ hs]
 
-/-- `O(m + 1)`-invariance of the round sphere measure `sphereMeasure m`. -/
-theorem sphereMeasure_map_ofOrthogonal {m : ℕ}
+/-- `O(m + 1)`-invariance of the round sphere measure under `LorentzGroup.ofOrthogonal`. -/
+theorem uniformSphereMeasure_map_ofOrthogonal {m : ℕ}
     (U : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1))) :
-    Measure.map (fun θ : HypSphere m ↦ ofOrthogonal U • θ) (sphereMeasure m) =
-      sphereMeasure m := by
-  have hinv : (ofOrthogonal U)⁻¹ = ofOrthogonal U.symm := by
-    apply inv_eq_of_mul_eq_one_right
-    ext ⟨t, x⟩
-    · simp [LorentzGroup.mul_apply, ofOrthogonal_apply]
-    · simp [LorentzGroup.mul_apply, ofOrthogonal_apply]
-  rw [sphereMeasure_map_lorentzGroup, hinv]
-  simp [lorentzFactor_ofOrthogonal]
-
-/-- First moment of `sphereMeasure m`: the average unit vector vanishes. -/
-theorem integral_sphereMeasure_id (m : ℕ) :
-    ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) = 0 := by
-  let U : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
-    LinearIsometryEquiv.neg ℝ
-  have hmap := sphereMeasure_map_ofOrthogonal U
-  have hneg : ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) =
-      -(∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m)) := by
-    conv_lhs => rw [← hmap]
-    rw [integral_map (continuous_lorentzAction_sphere (ofOrthogonal U)).measurable.aemeasurable
-      continuous_subtype_val.aestronglyMeasurable]
-    have hfun : (fun θ : HypSphere m ↦
-        ((ofOrthogonal U • θ : HypSphere m) : EuclideanSpace ℝ (Fin (m + 1)))) =
-        fun θ : HypSphere m ↦ -(θ : EuclideanSpace ℝ (Fin (m + 1))) := by
-      funext θ
-      rw [ofOrthogonal_smul_sphere]
-      rfl
-    rw [hfun, integral_neg]
-  have h2 : (2 : ℝ) • ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1)))
-      ∂(sphereMeasure m) = 0 := by
-    rw [two_smul]
-    calc ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) +
-          ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m)
-        = (-(∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m))) +
-          ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) := by
-          conv_lhs => arg 1; rw [hneg]
-      _ = 0 := neg_add_cancel _
-  exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
-
-/-- Second moment of `sphereMeasure m`: `∫ ⟪θ, u⟫ ⟪θ, v⟫ dσ(θ) = (m + 1)⁻¹ ⟪u, v⟫`. -/
-theorem integral_inner_mul_inner_sphereMeasure {m : ℕ}
-    (u v : EuclideanSpace ℝ (Fin (m + 1))) :
-    ∫ θ : HypSphere m, ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), u⟫_ℝ *
-      ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ∂(sphereMeasure m) =
-      ((m + 1 : ℝ))⁻¹ * ⟪u, v⟫_ℝ := by
-  have hcoord_zero : ∀ i j : Fin (m + 1), i ≠ j →
-      ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-        (θ : EuclideanSpace ℝ (Fin (m + 1))) j ∂(sphereMeasure m) = 0 := by
-    intro i j hij
-    let R : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
-      { toFun x := WithLp.toLp 2 (fun k ↦ if k = i then -x k else x k)
-        invFun x := WithLp.toLp 2 (fun k ↦ if k = i then -x k else x k)
-        left_inv x := by ext k; by_cases hk : k = i <;> simp [hk]
-        right_inv x := by ext k; by_cases hk : k = i <;> simp [hk]
-        map_add' x y := by ext k; by_cases hk : k = i <;> simp [hk]; ring
-        map_smul' a x := by ext k; by_cases hk : k = i <;> simp [hk]
-        norm_map' x := by
-          change ‖(WithLp.toLp 2 (fun k ↦ if k = i then -x k else x k) :
-            EuclideanSpace ℝ (Fin (m + 1)))‖ = ‖x‖
-          have hsq : ‖(WithLp.toLp 2 (fun k ↦ if k = i then -x k else x k) :
-              EuclideanSpace ℝ (Fin (m + 1)))‖ ^ 2 = ‖x‖ ^ 2 := by
-            simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
-            refine Finset.sum_congr rfl fun k _ ↦ ?_
-            by_cases hk : k = i <;> simp [hk]
-          nlinarith [norm_nonneg (WithLp.toLp 2 (fun k ↦ if k = i then -x k else x k) :
-            EuclideanSpace ℝ (Fin (m + 1))), norm_nonneg x] }
-    have hcont : Continuous (fun θ : HypSphere m ↦
-        (θ : EuclideanSpace ℝ (Fin (m + 1))) i * (θ : EuclideanSpace ℝ (Fin (m + 1))) j) :=
-      ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).mul
-        ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)
-    have hneg : ∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-        (θ : EuclideanSpace ℝ (Fin (m + 1))) j ∂(sphereMeasure m) =
-        -(∫ θ : HypSphere m, (θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-          (θ : EuclideanSpace ℝ (Fin (m + 1))) j ∂(sphereMeasure m)) := by
-      conv_lhs => rw [← sphereMeasure_map_ofOrthogonal R]
-      rw [integral_map (continuous_lorentzAction_sphere (ofOrthogonal R)).measurable.aemeasurable
-        hcont.aestronglyMeasurable]
-      simp_rw [ofOrthogonal_smul_sphere]
-      have heq : (fun θ : HypSphere m ↦
-          R (θ : EuclideanSpace ℝ (Fin (m + 1))) i * R (θ : EuclideanSpace ℝ (Fin (m + 1))) j) =
-          fun θ : HypSphere m ↦ -((θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-            (θ : EuclideanSpace ℝ (Fin (m + 1))) j) := by
-        funext θ
-        simp [R, Ne.symm hij]
-      rw [heq, integral_neg]
-    linarith
-  have hcoord_sq : ∀ i : Fin (m + 1),
-      ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2 ∂(sphereMeasure m) =
-        ((m + 1 : ℝ))⁻¹ := by
-    have hall_eq : ∀ i j : Fin (m + 1),
-        ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2 ∂(sphereMeasure m) =
-          ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) j) ^ 2 ∂(sphereMeasure m) := by
-      intro i j
-      let P : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
-        LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.swap i j)
-      have hcont : Continuous (fun θ : HypSphere m ↦
-          ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2) :=
-        ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).pow 2
-      conv_lhs => rw [← sphereMeasure_map_ofOrthogonal P]
-      rw [integral_map (continuous_lorentzAction_sphere (ofOrthogonal P)).measurable.aemeasurable
-        hcont.aestronglyMeasurable]
-      congr 1
-      funext θ
-      simp [ofOrthogonal_smul_sphere, P]
-    have hsum : ∑ i : Fin (m + 1),
-        ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2 ∂(sphereMeasure m) =
-          1 := by
-      rw [← integral_finsetSum]
-      · have h1 : (fun θ : HypSphere m ↦
-            ∑ i : Fin (m + 1), ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2) = fun _ ↦ (1 : ℝ) := by
-          funext θ
-          have := EuclideanSpace.norm_sq_eq (θ : EuclideanSpace ℝ (Fin (m + 1)))
-          simpa [hypSphere_norm, Real.norm_eq_abs, sq_abs] using this.symm
-        rw [h1]
-        simp
-      · intro i _
-        exact (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).pow 2)
-          |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    intro i
-    have hconst : ∑ j : Fin (m + 1),
-        ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) j) ^ 2 ∂(sphereMeasure m) =
-        ((m + 1 : ℝ)) *
-          ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2 ∂(sphereMeasure m) := by
-      simp_rw [← hall_eq i]
-      simp
-    rw [hconst] at hsum
-    have hm1 : ((m + 1 : ℝ)) ≠ 0 := by positivity
-    calc ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2 ∂(sphereMeasure m)
-        = ((m + 1 : ℝ))⁻¹ * (((m + 1 : ℝ)) *
-            ∫ θ : HypSphere m, ((θ : EuclideanSpace ℝ (Fin (m + 1))) i) ^ 2
-              ∂(sphereMeasure m)) := by
-          rw [← mul_assoc, inv_mul_cancel₀ hm1, one_mul]
-      _ = ((m + 1 : ℝ))⁻¹ := by rw [hsum, mul_one]
-  have hexpand : ∀ θ : HypSphere m,
-      ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), u⟫_ℝ *
-        ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ =
-        ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          (u i * v j) * ((θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-            (θ : EuclideanSpace ℝ (Fin (m + 1))) j) := by
-    intro θ
-    rw [PiLp.inner_apply, PiLp.inner_apply, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [RCLike.inner_apply, conj_trivial]
-    ring
-  simp_rw [hexpand]
-  rw [integral_finsetSum]
-  · have hstep : ∀ i : Fin (m + 1),
-        ∫ θ : HypSphere m, (∑ j : Fin (m + 1), (u i * v j) *
-          ((θ : EuclideanSpace ℝ (Fin (m + 1))) i *
-            (θ : EuclideanSpace ℝ (Fin (m + 1))) j)) ∂(sphereMeasure m) =
-          ((m + 1 : ℝ))⁻¹ * (u i * v i) := by
-      intro i
-      rw [integral_finsetSum]
-      · simp_rw [integral_const_mul]
-        rw [Finset.sum_eq_single i]
-        · have hsq := hcoord_sq i
-          simp_rw [sq] at hsq
-          rw [hsq]; ring
-        · intro j _ hji
-          rw [hcoord_zero i j (Ne.symm hji), mul_zero]
-        · intro hi; exact absurd (Finset.mem_univ i) hi
-      · intro j _
-        exact (continuous_const.mul
-          (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).mul
-            ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)))
-          |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    simp_rw [hstep, ← Finset.mul_sum]
-    congr 1
-    rw [PiLp.inner_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [RCLike.inner_apply, conj_trivial]
-    ring
-  · intro i _
-    exact integrable_finsetSum _ fun j _ ↦ (continuous_const.mul
-      (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).mul
-        ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)))
-      |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    Measure.map (fun θ : HypSphere m ↦ ofOrthogonal U • θ)
+        (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) =
+      uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))) := by
+  convert U.map_uniformSphereMeasure using 2
+  funext θ
+  exact Subtype.ext (ofOrthogonal_smul_sphere U θ)
 
 /-! ### Part 5: Visual Measure Family `visualMeasure x` and Equivariance -/
 
 /-- The visual (Patterson–Sullivan) measure on `HypSphere m` seen from `x ∈ HypSpace m`:
 `dν_x(θ) = exp(-m · busemann x θ) dσ(θ)`. -/
 def visualMeasure {m : ℕ} (x : HypSpace m) : Measure (HypSphere m) :=
-  (sphereMeasure m).withDensity
+  (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))).withDensity
     (fun θ ↦ ENNReal.ofReal (Real.exp (-((m : ℝ) * busemann x θ))))
 
 @[simp]
-theorem visualMeasure_hypOrigin (m : ℕ) : visualMeasure (hypOrigin m) = sphereMeasure m := by
+theorem visualMeasure_hypOrigin (m : ℕ) :
+    visualMeasure (hypOrigin m) = uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))) := by
   simp [visualMeasure]
 
 /-- Exact density relation between `busemann (A • hypOrigin m) θ` and `lorentzFactor A⁻¹ θ`. -/
@@ -927,15 +702,16 @@ theorem busemann_smul_hypOrigin {m : ℕ} (A : LorentzGroup m) (θ : HypSphere m
   rw [inv_smul_smul, busemann_hypOrigin] at h1
   linarith
 
-/-- Visual measure at `A • hypOrigin m` is the pushforward of `sphereMeasure m` by `A`. -/
+/-- Visual measure at `A • hypOrigin m` is the pushforward of `uniformSphereMeasure` by `A`. -/
 theorem visualMeasure_smul_hypOrigin {m : ℕ} (A : LorentzGroup m) :
     visualMeasure (A • hypOrigin m) =
-      Measure.map (fun θ : HypSphere m ↦ A • θ) (sphereMeasure m) := by
-  rw [sphereMeasure_map_lorentzGroup A, visualMeasure]
+      Measure.map (fun θ : HypSphere m ↦ A • θ)
+        (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by
+  rw [uniformSphereMeasure_map_lorentzGroup A, visualMeasure]
   congr 1
   funext θ
   congr 1
-  rw [busemann_smul_hypOrigin, Real.exp_neg, Real.exp_nat_mul,
+  rw [busemann_smul_hypOrigin, Real.exp_neg, Real.exp_natCast_mul,
     Real.exp_log (lorentzFactor_pos A⁻¹ θ)]
 
 /-- `LorentzGroup m`-equivariance of the visual measure family: `A_* ν_x = ν_{A • x}`. -/
@@ -962,31 +738,23 @@ theorem nullSingletonClass_visualMeasure {m : ℕ} (hm : 1 ≤ m) (x : HypSpace 
     NullSingletonClass (visualMeasure x) where
   measure_singleton θ := by
     rw [visualMeasure, withDensity_apply _ (measurableSet_singleton θ)]
-    have h0 : sphereMeasure m {θ} = 0 := (nullSingletonClass_sphereMeasure hm).measure_singleton θ
+    have h0 : uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))) {θ} = 0 :=
+      (nullSingletonClass_uniformSphereMeasure
+        (by rw [finrank_euclideanSpace_fin]; omega)).measure_singleton θ
     rw [Measure.restrict_eq_zero.mpr h0, lintegral_zero_measure]
 
-/-- Pushforward of an atomless measure by a homeomorphism is atomless. -/
-theorem nullSingletonClass_map_homeomorph {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    [MeasurableSpace α] [MeasurableSpace β] [BorelSpace α] [BorelSpace β]
-    [T1Space β] {μ : Measure α} [NullSingletonClass μ] (φ : α ≃ₜ β) :
-    NullSingletonClass (Measure.map φ μ) where
-  measure_singleton y := by
-    rw [Measure.map_apply φ.continuous.measurable (measurableSet_singleton y)]
-    have hpre : φ ⁻¹' {y} = {φ.symm y} := by
-      ext x; simp [Homeomorph.eq_symm_apply]
-    rw [hpre, measure_singleton]
-
 /-- Bochner integral with respect to `visualMeasure x` expressed as an integral against
-`sphereMeasure m` weighted by the Poisson kernel `exp(-m · busemann x θ)`. -/
+`uniformSphereMeasure` weighted by the Poisson kernel `exp(-m · busemann x θ)`. -/
 theorem integral_visualMeasure {m : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (x : HypSpace m) (f : HypSphere m → F) :
     ∫ θ, f θ ∂(visualMeasure x) =
-      ∫ θ, Real.exp (-((m : ℝ) * busemann x θ)) • f θ ∂(sphereMeasure m) := by
+      ∫ θ, Real.exp (-((m : ℝ) * busemann x θ)) • f θ
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by
   have hmeas : Measurable (fun θ : HypSphere m ↦
       ENNReal.ofReal (Real.exp (-((m : ℝ) * busemann x θ)))) :=
     (Real.continuous_exp.comp
       (continuous_const.mul (continuous_busemann_snd x)).neg).measurable.ennreal_ofReal
-  have hlt : ∀ᵐ θ ∂(sphereMeasure m),
+  have hlt : ∀ᵐ θ ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))),
       ENNReal.ofReal (Real.exp (-((m : ℝ) * busemann x θ))) < ∞ :=
     Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top
   rw [visualMeasure, integral_withDensity_eq_integral_toReal_smul hmeas hlt]

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.InformationTheory.Coding.LCD
-public import PaperLib.InformationTheory.Coding.SingletonBound
+public import PaperLib.InformationTheory.Coding.SingletonDefect
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
@@ -38,11 +38,10 @@ criteria for systematic generator matrices `[I | P]`, and concrete quinary witne
    coordinate type `ι`, `Submodule.IsOneDimHull C` asserts `Module.finrank K (hull C) = 1`,
    equipped with Euclidean-duality invariance, boundary non-membership (`⊥` and `⊤`),
    disjointness from `Submodule.IsLCD`, and permutation-equivalence and reindexing invariance.
-3. **Almost MDS codes (`Submodule.IsAlmostMDS`)**: over any field `F` and finite coordinate type
-   `ι`, `Submodule.IsAlmostMDS C` asserts `C ≠ ⊥` and Singleton defect one
-   (`Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`), equipped with
-   exact minimum distance `Fintype.card ι - Module.finrank F C`, incompatibility with `IsMDS`,
-   and monomial-equivalence and reindexing invariance.
+3. **Almost MDS codes (`Submodule.IsAlmostMDS`)**: compatibility alias and lemmas factored onto
+   `InformationTheory.IsAlmostMDS` from `PaperLib.InformationTheory.Coding.SingletonDefect`,
+   asserting `C ≠ ⊥` and `Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`,
+   with exact minimum distance, incompatibility with `IsMDS`, and equivalence/reindexing invariance.
 4. **Systematic generator matrix hull criteria**: for `G = Matrix.fromCols (1 : Matrix κ κ F) P`
    with `P : Matrix κ τ F`, the code `G.generatedBy` has dimension `Fintype.card κ`, Gram matrix
    `G * Gᵀ = 1 + P * Pᵀ`, hull linearly equivalent to `LinearMap.ker (1 + P * Pᵀ).mulVecLin`,
@@ -107,9 +106,14 @@ criteria for systematic generator matrices `[I | P]`, and concrete quinary witne
   `Coding.SmallHull.isMDS_lcdCodeZModFive`,
   `Coding.SmallHull.not_isOneDimHull_selfDualCodeZModFive`: concrete quinary positive and negative
   witnesses.
+
+## References
+
+* Liqin Qian, Xiwang Cao, Wei Lu, Patrick Sole, *A new method for constructing linear codes with
+  small hulls*, arXiv:2103.10874 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -125,7 +129,7 @@ variable {R ι : Type*} [CommSemiring R] [Fintype ι]
 
 /-- The *Euclidean hull* of a submodule `C ≤ (ι → R)` is its intersection `C ⊓ euclideanDual C`
 with its Euclidean dual. -/
-def hull (C : Submodule R (ι → R)) : Submodule R (ι → R) :=
+@[expose] def hull (C : Submodule R (ι → R)) : Submodule R (ι → R) :=
   C ⊓ euclideanDual C
 
 /-- Definitional characterization of `Submodule.hull` as `C ⊓ euclideanDual C`. -/
@@ -198,7 +202,7 @@ theorem hull_euclideanDual (C : Submodule K (ι → K)) :
 
 /-- A linear code `C ≤ (ι → K)` over a field has a *one-dimensional hull* when
 `Module.finrank K (hull C) = 1`. -/
-def IsOneDimHull (C : Submodule K (ι → K)) : Prop :=
+@[expose] def IsOneDimHull (C : Submodule K (ι → K)) : Prop :=
   Module.finrank K (hull C) = 1
 
 /-- Definitional characterization of `Submodule.IsOneDimHull`. -/
@@ -309,69 +313,54 @@ variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
 
 /-- A linear code `C ≤ ι → F` is *Almost Maximum Distance Separable* (*Almost MDS*) if it is
 nonzero (`C ≠ ⊥`) and has Singleton defect `1`:
-`Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`. -/
-def IsAlmostMDS (C : TauCeti.LinearCode F ι) : Prop :=
-  C ≠ ⊥ ∧ Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι
+`Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`.
+This is a compatibility alias for `InformationTheory.IsAlmostMDS`. -/
+abbrev IsAlmostMDS (C : TauCeti.LinearCode F ι) : Prop :=
+  _root_.InformationTheory.IsAlmostMDS C
 
 /-- Defining conjunction for `Submodule.IsAlmostMDS`. -/
 theorem isAlmostMDS_def (C : TauCeti.LinearCode F ι) :
     IsAlmostMDS C ↔
       C ≠ ⊥ ∧ Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι :=
-  Iff.rfl
+  _root_.InformationTheory.isAlmostMDS_iff
 
 /-- For a nonzero linear code `C`, `IsAlmostMDS C` holds if and only if
 `Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι`. -/
-@[simp, grind =]
 theorem isAlmostMDS_iff_of_ne_bot {C : TauCeti.LinearCode F ι} (hC : C ≠ ⊥) :
     IsAlmostMDS C ↔ Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι :=
-  and_iff_right hC
+  _root_.InformationTheory.isAlmostMDS_iff_of_ne_bot hC
 
 /-- The zero code is never Almost MDS. -/
-@[simp]
 theorem not_isAlmostMDS_bot : ¬ IsAlmostMDS (⊥ : TauCeti.LinearCode F ι) :=
-  fun h ↦ h.1 rfl
+  _root_.InformationTheory.not_isAlmostMDS_bot
 
 /-- The ambient word space is never Almost MDS. -/
-@[simp]
-theorem not_isAlmostMDS_top : ¬ IsAlmostMDS (⊤ : TauCeti.LinearCode F ι) := by
-  intro h
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have hbot : (⊤ : TauCeti.LinearCode F ι) = ⊥ := Subsingleton.elim _ _
-    exact not_isAlmostMDS_bot (hbot ▸ h)
-  · have hsum := h.2
-    rw [finrank_top, Module.finrank_fintype_fun_eq_card, TauCeti.hammingMinDist_top] at hsum
-    omega
+theorem not_isAlmostMDS_top : ¬ IsAlmostMDS (⊤ : TauCeti.LinearCode F ι) :=
+  _root_.InformationTheory.not_isAlmostMDS_top
 
 /-- Every Almost MDS code is nonzero. -/
 theorem IsAlmostMDS.ne_bot {C : TauCeti.LinearCode F ι} (h : IsAlmostMDS C) : C ≠ ⊥ :=
-  h.1
+  _root_.InformationTheory.IsAlmostMDS.ne_bot h
 
 /-- Every Almost MDS code is a proper subcode of the ambient space. -/
-theorem IsAlmostMDS.ne_top {C : TauCeti.LinearCode F ι} (h : IsAlmostMDS C) : C ≠ ⊤ := by
-  rintro rfl
-  exact not_isAlmostMDS_top h
+theorem IsAlmostMDS.ne_top {C : TauCeti.LinearCode F ι} (h : IsAlmostMDS C) : C ≠ ⊤ :=
+  _root_.InformationTheory.IsAlmostMDS.ne_top h
 
 /-- Every Almost MDS code satisfies `Module.finrank F C + d = Fintype.card ι`. -/
 theorem IsAlmostMDS.finrank_add_hammingMinDist {C : TauCeti.LinearCode F ι}
     (h : IsAlmostMDS C) :
     Module.finrank F C + (C : Set (ι → F)).hammingMinDist = Fintype.card ι :=
-  h.2
+  _root_.InformationTheory.IsAlmostMDS.finrank_add_hammingMinDist h
 
 /-- Exact minimum distance formula `n - k` for an Almost MDS code. -/
 theorem IsAlmostMDS.hammingMinDist_eq {C : TauCeti.LinearCode F ι} (h : IsAlmostMDS C) :
-    (C : Set (ι → F)).hammingMinDist = Fintype.card ι - Module.finrank F C := by
-  have hle : Module.finrank F C ≤ Fintype.card ι := by
-    simpa only [Module.finrank_fintype_fun_eq_card] using Submodule.finrank_le C
-  have hsum := h.finrank_add_hammingMinDist
-  omega
+    (C : Set (ι → F)).hammingMinDist = Fintype.card ι - Module.finrank F C :=
+  _root_.InformationTheory.IsAlmostMDS.hammingMinDist_eq h
 
 /-- An Almost MDS code is never MDS. -/
 theorem IsAlmostMDS.not_isMDS {C : TauCeti.LinearCode F ι} (h : IsAlmostMDS C) :
-    ¬ TauCeti.IsMDS C := by
-  intro hMDS
-  have h1 := h.finrank_add_hammingMinDist
-  have h2 := hMDS.finrank_add_hammingMinDist
-  omega
+    ¬ TauCeti.IsMDS C :=
+  _root_.InformationTheory.IsAlmostMDS.not_isMDS h
 
 end AlmostMDS
 
@@ -382,15 +371,8 @@ namespace TauCeti.IsMonomialEquivalent
 /-- Monomial equivalence preserves the `Submodule.IsAlmostMDS` property. -/
 theorem isAlmostMDS_iff {F ι κ : Type*} [Field F] [DecidableEq F] [Fintype ι] [Fintype κ]
     {C : LinearCode F ι} {D : LinearCode F κ} (h : IsMonomialEquivalent C D) :
-    C.IsAlmostMDS ↔ D.IsAlmostMDS := by
-  have hcard : Fintype.card ι = Fintype.card κ := by
-    obtain ⟨_, e, _⟩ := isMonomialEquivalent_iff.mp h
-    exact Fintype.card_congr e
-  have hbot : C ≠ ⊥ ↔ D ≠ ⊥ := by
-    obtain ⟨u, e, rfl⟩ := isMonomialEquivalent_iff.mp h
-    simp [Submodule.map_eq_bot_iff]
-  rw [Submodule.isAlmostMDS_def, Submodule.isAlmostMDS_def, hbot, h.finrank_eq,
-    h.hammingMinDist_eq, hcard]
+    C.IsAlmostMDS ↔ D.IsAlmostMDS :=
+  _root_.InformationTheory.isAlmostMDS_iff_of_isMonomialEquivalent h
 
 end TauCeti.IsMonomialEquivalent
 
@@ -400,18 +382,17 @@ namespace TauCeti.IsPermutationEquivalent
 theorem isAlmostMDS_iff {F ι κ : Type*} [Field F] [DecidableEq F] [Fintype ι] [Fintype κ]
     {C : LinearCode F ι} {D : LinearCode F κ} (h : IsPermutationEquivalent C D) :
     C.IsAlmostMDS ↔ D.IsAlmostMDS :=
-  h.isMonomialEquivalent.isAlmostMDS_iff
+  _root_.InformationTheory.isAlmostMDS_iff_of_isPermutationEquivalent h
 
 end TauCeti.IsPermutationEquivalent
 
 namespace Submodule
 
 /-- Reindexing coordinates preserves `Submodule.IsAlmostMDS`. -/
-@[simp]
 theorem isAlmostMDS_reindex_iff {F ι κ : Type*} [Field F] [DecidableEq F]
     [Fintype ι] [Fintype κ] (C : TauCeti.LinearCode F ι) (e : κ ≃ ι) :
     (TauCeti.reindex C e).IsAlmostMDS ↔ C.IsAlmostMDS :=
-  (TauCeti.isPermutationEquivalent_reindex C e).isAlmostMDS_iff
+  _root_.InformationTheory.isAlmostMDS_reindex_iff C e
 
 end Submodule
 
@@ -454,34 +435,34 @@ theorem vecMul_one_fromCols_mem_hull_iff (P : Matrix κ τ F) (a : κ → F) :
 /-- Explicit `F`-linear equivalence identifying `LinearMap.ker (1 + P * Pᵀ).mulVecLin` with the
 Euclidean hull of `(Matrix.fromCols (1 : Matrix κ κ F) P).generatedBy` via message encoding
 `a ↦ a ᵥ* [I | P]`. -/
-noncomputable def kerOneAddMulTransposeLinearEquivHull (P : Matrix κ τ F) :
+@[expose] noncomputable def kerOneAddMulTransposeLinearEquivHull (P : Matrix κ τ F) :
     LinearMap.ker (1 + P * Pᵀ).mulVecLin ≃ₗ[F]
       (fromCols (1 : Matrix κ κ F) P).generatedBy.hull where
-  toFun a := ⟨a.1 ᵥ* fromCols (1 : Matrix κ κ F) P,
-    (vecMul_one_fromCols_mem_hull_iff P a.1).mpr ((LinearMap.mem_ker.mp a.2))⟩
+  toFun a := ⟨a.val ᵥ* fromCols (1 : Matrix κ κ F) P,
+    (vecMul_one_fromCols_mem_hull_iff P a.val).mpr ((LinearMap.mem_ker.mp a.property))⟩
   invFun x :=
     let G := fromCols (1 : Matrix κ κ F) P
     let enc :=
       (isGeneratorMatrix_generatedBy G).encodingEquiv (linearIndependent_row_one_fromCols P)
-    ⟨enc.symm ⟨x.1, x.2.1⟩, by
+    ⟨enc.symm ⟨x.val, x.property.1⟩, by
       rw [LinearMap.mem_ker, mulVecLin_apply, ← vecMul_one_fromCols_mem_hull_iff P]
-      have hmul : enc.symm ⟨x.1, x.2.1⟩ ᵥ* G = x.1 :=
-        LinearCode.IsGeneratorMatrix.vecMul_encodingEquiv_symm_apply _ _ ⟨x.1, x.2.1⟩
+      have hmul : enc.symm ⟨x.val, x.property.1⟩ ᵥ* G = x.val :=
+        LinearCode.IsGeneratorMatrix.vecMul_encodingEquiv_symm_apply _ _ ⟨x.val, x.property.1⟩
       rw [hmul]
-      exact x.2⟩
+      exact x.property⟩
   left_inv a := by
     let G := fromCols (1 : Matrix κ κ F) P
     let enc :=
       (isGeneratorMatrix_generatedBy G).encodingEquiv (linearIndependent_row_one_fromCols P)
-    have hcoe : (⟨a.1 ᵥ* G, mem_generatedBy_iff.mpr ⟨a.1, rfl⟩⟩ : G.generatedBy) = enc a.1 :=
-      Subtype.ext (LinearCode.IsGeneratorMatrix.coe_encodingEquiv_apply _ _ a.1).symm
-    exact Subtype.ext ((congrArg enc.symm hcoe).trans (enc.symm_apply_apply a.1))
+    have hcoe : (⟨a.val ᵥ* G, mem_generatedBy_iff.mpr ⟨a.val, rfl⟩⟩ : G.generatedBy) = enc a.val :=
+      Subtype.ext (LinearCode.IsGeneratorMatrix.coe_encodingEquiv_apply _ _ a.val).symm
+    exact Subtype.ext ((congrArg enc.symm hcoe).trans (enc.symm_apply_apply a.val))
   right_inv x := by
     let G := fromCols (1 : Matrix κ κ F) P
     let enc :=
       (isGeneratorMatrix_generatedBy G).encodingEquiv (linearIndependent_row_one_fromCols P)
     exact Subtype.ext
-      (LinearCode.IsGeneratorMatrix.vecMul_encodingEquiv_symm_apply _ _ ⟨x.1, x.2.1⟩)
+      (LinearCode.IsGeneratorMatrix.vecMul_encodingEquiv_symm_apply _ _ ⟨x.val, x.property.1⟩)
   map_add' a b := Subtype.ext (add_vecMul _ _ _)
   map_smul' c a := Subtype.ext (smul_vecMul _ _ _)
 
@@ -507,8 +488,8 @@ theorem eigenspace_mul_transpose_neg_one (P : Matrix κ τ F) :
     Module.End.eigenspace (P * Pᵀ).toLin' (-1) =
       LinearMap.ker (1 + P * Pᵀ).mulVecLin := by
   ext v
-  rw [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, toLin'_apply, mulVecLin_apply,
-    neg_one_smul, add_mulVec, one_mulVec, eq_neg_iff_add_eq_zero, add_comm]
+  rw [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, toLin'_apply', mulVecLin_apply,
+    mulVecLin_apply, neg_one_smul, add_mulVec, one_mulVec, eq_neg_iff_add_eq_zero, add_comm]
 
 /-- The dimension of the Euclidean hull of `(Matrix.fromCols (1 : Matrix κ κ F) P).generatedBy`
 equals the geometric multiplicity of `-1` as an eigenvalue of `(P * Pᵀ).toLin'`. -/
@@ -552,9 +533,9 @@ theorem generatedBy_one_fromCols_isLCD_iff_not_hasEigenvalue_map
   rw [generatedBy_one_fromCols_isLCD_iff_not_hasEigenvalue]
   refine not_congr ?_
   rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_toLin', charpoly_toLin', charpoly_map, IsRoot.def, IsRoot.def, eval_map,
-    ← map_one (algebraMap F K), ← map_neg (algebraMap F K), eval₂_hom,
-    map_eq_zero_iff _ (algebraMap F K).injective]
+    toLin'_apply', toLin'_apply', charpoly_mulVecLin, charpoly_mulVecLin, charpoly_map,
+    IsRoot.def, IsRoot.def, eval_map, ← map_one (algebraMap F K), ← map_neg (algebraMap F K),
+    eval₂_hom, map_eq_zero_iff _ (algebraMap F K).injective]
 
 /-- If `-1` has multiplicity `1` as a root of the characteristic polynomial of `P * Pᵀ` over `F`,
 then `(Matrix.fromCols (1 : Matrix κ κ F) P).generatedBy` has a one-dimensional hull. -/
@@ -565,14 +546,15 @@ theorem generatedBy_one_fromCols_isOneDimHull_of_rootMultiplicity_charpoly_eq_on
   have hroot : (P * Pᵀ).charpoly.IsRoot (-1) :=
     (rootMultiplicity_pos hp0).mp (by omega)
   have heig : Module.End.HasEigenvalue (P * Pᵀ).toLin' (-1) :=
-    (Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).mpr (by simpa [charpoly_toLin'] using hroot)
+    (Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).mpr
+      (by rwa [toLin'_apply', charpoly_mulVecLin])
   have hnt : Nontrivial (Module.End.eigenspace (P * Pᵀ).toLin' (-1)) :=
     Submodule.nontrivial_iff_ne_bot.mpr ((Module.End.hasEigenvalue_iff).mp heig)
   have hpos : 0 < Module.finrank F (Module.End.eigenspace (P * Pᵀ).toLin' (-1)) :=
     Module.finrank_pos
   have hle : Module.finrank F (Module.End.eigenspace (P * Pᵀ).toLin' (-1)) ≤ 1 := by
     have hle' := LinearMap.finrank_eigenspace_le (P * Pᵀ).toLin' (-1)
-    rw [charpoly_toLin', hmult] at hle'
+    rw [toLin'_apply', charpoly_mulVecLin, hmult] at hle'
     exact hle'
   rw [Submodule.isOneDimHull_def, finrank_hull_generatedBy_one_fromCols_eq_finrank_eigenspace]
   omega
@@ -606,12 +588,12 @@ theorem charpoly_eq_prod_of_linearIndependent_mulVec
   have hmat : LinearMap.toMatrix bas bas M.mulVecLin = diagonal μ := by
     ext i j
     rw [LinearMap.toMatrix_apply, mulVecLin_apply, congrFun hbas j, heig j, ← congrFun hbas j,
-      map_smul, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply,
+      map_smul, smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply,
       diagonal_apply]
     by_cases hij : i = j
     · subst hij
       simp
-    · simp [hij, Ne.symm hij]
+    · simp [hij]
   rw [← charpoly_mulVecLin M, ← LinearMap.charpoly_toMatrix M.mulVecLin bas, hmat,
     charpoly_diagonal]
 
@@ -626,7 +608,7 @@ theorem generatedBy_one_fromCols_isLCD_of_eigenvector_basis
     (hne : ∀ i, μ i ≠ -1) :
     (fromCols (1 : Matrix κ κ F) P).generatedBy.IsLCD := by
   rw [generatedBy_one_fromCols_isLCD_iff_not_hasEigenvalue_map (K := K) P,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_toLin',
+    Module.End.hasEigenvalue_iff_isRoot_charpoly, toLin'_apply', charpoly_mulVecLin,
     charpoly_eq_prod_of_linearIndependent_mulVec _ b μ hb heig, IsRoot.def, eval_prod]
   simp only [eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
     not_exists]
@@ -675,30 +657,30 @@ local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- All-ones `2 × 2` parity matrix over `ZMod 5` yielding a one-dimensional hull `[4, 2]_5`
 code. -/
-def oneDimHullParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+@[expose] def oneDimHullParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
   Matrix.of fun _ _ ↦ 1
 
 /-- Parity matrix over `ZMod 5` yielding a `[4, 2]_5` LCD and MDS code. -/
-def lcdParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+@[expose] def lcdParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
   Matrix.of fun i j ↦ if i = 1 ∧ j = 1 then 2 else 1
 
 /-- Diagonal `2 * I₂` parity matrix over `ZMod 5` yielding a `[4, 2]_5` self-dual code. -/
-def selfDualParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+@[expose] def selfDualParityZModFive : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
   Matrix.of fun i j ↦ if i = j then 2 else 0
 
 /-- Systematic `[4, 2]_5` linear code over `ZMod 5` with all-ones parity block, which has a
 one-dimensional Euclidean hull and is Almost MDS. -/
-def oneDimHullCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
+@[expose] def oneDimHullCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
   (Matrix.fromCols (1 : Matrix (Fin 2) (Fin 2) (ZMod 5)) oneDimHullParityZModFive).generatedBy
 
 /-- Systematic `[4, 2]_5` linear code over `ZMod 5` whose Gram matrix `1 + P * Pᵀ` is invertible,
 providing a zero-dimensional hull (LCD) and MDS witness. -/
-def lcdCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
+@[expose] def lcdCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
   (Matrix.fromCols (1 : Matrix (Fin 2) (Fin 2) (ZMod 5)) lcdParityZModFive).generatedBy
 
 /-- Systematic `[4, 2]_5` self-dual linear code over `ZMod 5`, providing a two-dimensional hull
 negative witness. -/
-def selfDualCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
+@[expose] def selfDualCodeZModFive : LinearCode (ZMod 5) (Fin 2 ⊕ Fin 2) :=
   (Matrix.fromCols (1 : Matrix (Fin 2) (Fin 2) (ZMod 5)) selfDualParityZModFive).generatedBy
 
 /-- Positive witness: `oneDimHullCodeZModFive` has a one-dimensional Euclidean hull. -/

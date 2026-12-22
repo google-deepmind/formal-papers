@@ -74,6 +74,12 @@ and non-degeneracy via sorted cut-metric decompositions:
   `ProbabilityTheory.empiricalDistCorr_separation_finThree`,
   `ProbabilityTheory.empiricalDistCorr_const_finThree`: concrete three-point nonlinear dependence
   separation and constant-sample examples.
+
+## References
+
+* Shuaifeng Li, Yasuhiro Miyazawa, Koshiro Yamaguchi, Panayotis G. Kevrekidis, Jinkyu Yang,
+  *Geometry-informed dynamic mode decomposition in origami dynamics*, arXiv:2303.04323 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

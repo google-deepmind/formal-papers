@@ -64,6 +64,11 @@ Trans. Inform. Theory* 62(1):325--350, 2016):
 - `InformationTheory.exists_unit_step_indistinguishable_variance_lt_laplace`,
   `InformationTheory.exists_unit_step_not_isMetricShiftIndistinguishable`: unit-step adjacency
   sharpness counterexample with variance strictly smaller than $2 / \varepsilon^2$.
+
+## References
+
+* Marios Papachristou, M. Amin Rahimian, *Differentially Private Distributed Estimation and
+  Learning*, arXiv:2306.15865 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -998,7 +1003,7 @@ theorem exists_unit_step_indistinguishable_variance_lt_laplace :
         calc
           (32 : ℝ) = 2 ^ 5 := by norm_num
           _ ≤ Real.exp 1 ^ 5 := pow_le_pow_left₀ (by norm_num) he1 5
-          _ = Real.exp 5 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 5 := by rw [← Real.exp_natCast_mul]; norm_num
       rw [Real.exp_neg, one_div]
       exact inv_anti₀ (by norm_num) he5
     have hnum_lt : ∫ x : ℝ, x ^ 2 * stepTailUnnorm x < 1 / 1000 := by

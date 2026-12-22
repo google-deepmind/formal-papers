@@ -58,6 +58,12 @@ invariance, direct-sum additivity, acyclic constancy, and `[Nontrivial]` witness
   `TauCeti.RepSpace.isEmpty_iso_oneLoopDiagPoints`, `TauCeti.RepSpace.kroneckerBoolPencilPoint`,
   `TauCeti.RepSpace.kroneckerUnitIdPoint`: concrete `[Nontrivial]` witnesses on `OneLoop` and
   `Kronecker`.
+
+## References
+
+* Samuel Leblanc, Aiky Rasolomanana, Marco Armenta, *Hidden Activations Are Not Enough: A
+  General Approach to Neural Network Predictions*, arXiv:2409.13163 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +320,7 @@ theorem evalPath_smul (g : GaugeGroup k V) (x : RepSpace k Q V) {i j : Q}
   | cons p a ih =>
     rw [evalPath_cons, evalPath_cons, gaugeSmul_apply, ih]
     exact LinearMap.ext fun v ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- A gauge transformation $g \in \mathrm{GL}_k(V)$ with `g • x = y` induces a categorical
 isomorphism `toQuiverRep x ≅ toQuiverRep y` with vertex components `(g i).toModuleIso`. -/
@@ -844,7 +850,7 @@ def oneLoopDiag12Point : dimensionRepSpace ℚ Quiver.OneLoop (fun _ ↦ 2) :=
 /-- The loop cycle trace of `oneLoopMatrixPoint A` equals `A.trace`. -/
 @[simp] theorem cycleTrace_loop_oneLoopMatrixPoint (A : Matrix (Fin 2) (Fin 2) ℚ) :
     cycleTrace Quiver.OneLoop.loop.toPath (oneLoopMatrixPoint A) = A.trace := by
-  rw [cycleTrace_def, evalPath_toPath]; exact Matrix.trace_toLin'_eq A
+  rw [cycleTrace_def, evalPath_toPath]; exact Matrix.trace_mulVecLin_eq A
 
 /-- The loop cycle trace of `oneLoopDiag01Point` equals `1`. -/
 @[simp] theorem cycleTrace_loop_oneLoopDiag01Point :
@@ -891,11 +897,10 @@ theorem exists_ne_and_smul_eq_oneLoop :
     (fun z : dimensionRepSpace ℚ Quiver.OneLoop (fun _ ↦ 2) ↦
       z .vertex .vertex Quiver.OneLoop.loop e0 0) heq
   have hlhs : oneLoopDiag01Point .vertex .vertex Quiver.OneLoop.loop e0 0 = 0 := by
-    simp [oneLoopDiag01Point, oneLoopMatrixPoint, Matrix.toLin'_apply, Matrix.mulVec,
-      dotProduct, e0]
+    simp [oneLoopDiag01Point, oneLoopMatrixPoint, Matrix.mulVec, dotProduct, e0]
   have hrhs : (g • oneLoopDiag01Point) .vertex .vertex Quiver.OneLoop.loop e0 0 = 1 := by
     change swapEquiv (Matrix.toLin' (Matrix.diagonal ![0, 1]) (swapEquiv.symm e0)) 0 = 1
-    simp [swapEquiv, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, e0]
+    simp [swapEquiv, Matrix.mulVec, dotProduct, e0]
   linarith
 
 /-- Explicit representation point on the two-arrow Kronecker quiver `TauCeti.Quiver.Kronecker Bool`

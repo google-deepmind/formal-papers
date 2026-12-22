@@ -54,6 +54,11 @@ checkerboard matrix superalgebras, and purely even algebras).
   `Superalgebra.isGradedInvolution_and_not_isSuperinvolution_matrix_rat`,
   `Superalgebra.isSuperinvolution_and_isGradedInvolution_id_rat`: separating `[Nontrivial]`
   witnesses on `ExteriorAlgebra ℚ (Fin 2 → ℚ)`, `Matrix (Fin 2) (Fin 2) ℚ`, and `ℚ`.
+
+## References
+
+* Irina Sviridova, Renata A. Silva, *Hook Theorem for Superalgebras with Superinvolution or
+  Graded Involution*, arXiv:2501.01562 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,8 +173,8 @@ theorem IsSuperinvolution.map_mul {𝒜 : ZMod 2 → Submodule R A} {h : A →�
 
 /-- Every superinvolution is an even (degree-`0`) homogeneous `R`-linear endomorphism. -/
 theorem IsSuperinvolution.isHomogeneous {𝒜 : ZMod 2 → Submodule R A} {h : A →ₗ[R] A}
-    (hh : IsSuperinvolution 𝒜 h) : TauCeti.LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
+    (hh : IsSuperinvolution 𝒜 h) : LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
 
 /-- An `R`-linear endomorphism `h : A →ₗ[R] A` of a non-unital `R`-algebra equipped with submodules
 `𝒜 : ZMod 2 → Submodule R A` is a *graded involution* if it preserves each homogeneous piece `𝒜 i`,
@@ -201,8 +206,8 @@ theorem IsGradedInvolution.map_mul {𝒜 : ZMod 2 → Submodule R A} {h : A →�
 
 /-- Every graded involution is an even (degree-`0`) homogeneous `R`-linear endomorphism. -/
 theorem IsGradedInvolution.isHomogeneous {𝒜 : ZMod 2 → Submodule R A} {h : A →ₗ[R] A}
-    (hh : IsGradedInvolution 𝒜 h) : TauCeti.LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
+    (hh : IsGradedInvolution 𝒜 h) : LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
 
 /-- Unified `SharpKind`-indexed predicate asserting that `h : A →ₗ[R] A` is a superinvolution when
 `kind = .super` and a graded involution when `kind = .graded`. -/
@@ -246,8 +251,8 @@ theorem IsSharpInvolution.map_mul {kind : SharpKind} {𝒜 : ZMod 2 → Submodul
 /-- Every sharp involution is an even (degree-`0`) homogeneous `R`-linear endomorphism. -/
 theorem IsSharpInvolution.isHomogeneous {kind : SharpKind} {𝒜 : ZMod 2 → Submodule R A}
     {h : A →ₗ[R] A} (hh : IsSharpInvolution kind 𝒜 h) :
-    TauCeti.LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
+    LinearMap.IsHomogeneous h 𝒜 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hh.map_mem hx
 
 /-- Unified characterization of `IsSharpInvolution kind 𝒜 h` on an internally `ZMod 2`-decomposed
 non-unital algebra via homogeneity, involutivity, and `sharpSign`-signed homogeneous product
@@ -557,9 +562,10 @@ noncomputable def decompositionSharpPiece (h2 : IsUnit (2 : R)) (𝒜 : ZMod 2 �
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.sum_apply,
         LinearMap.id_apply]
       rw [Finset.sum_eq_single k]
-      · rw [(Subtype.ext (sharpProj_of_mem h2 y.2) : mkProj k (y : A) = y)]
+      · rw [(Subtype.ext (sharpProj_of_mem h2 y.property) : mkProj k (y : A) = y)]
       · intro l _ hlk
-        rw [(Subtype.ext (sharpProj_of_mem_ne h2 hlk.symm y.2) : mkProj l (y : A) = 0), map_zero]
+        rw [(Subtype.ext (sharpProj_of_mem_ne h2 hlk.symm y.property) : mkProj l (y : A) =
+            0), map_zero]
       · intro hk; exact absurd (Finset.mem_univ k) hk)
 
 /-- When `2` is a unit in `R`, the four sharp pieces `sharpPiece 𝒜 h` are independent
@@ -635,12 +641,14 @@ def decompositionSubalgebraGrading (𝒜 : ZMod 2 → Submodule R A) [DirectSum.
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · rw [(Subtype.ext (Subtype.ext (proj_of_mem_same 𝒜 y.2)) : pS 0 (y : ↥S.toSubmodule) = y),
-          (Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒜 y.2 (by decide))) :
+      · rw [(Subtype.ext (Subtype.ext (proj_of_mem_same 𝒜 y.property)) : pS 0
+          (y : ↥S.toSubmodule) = y),
+          (Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒜 y.property (by decide))) :
             pS 1 (y : ↥S.toSubmodule) = 0), map_zero, add_zero]
-      · rw [(Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒜 y.2 (by decide))) :
+      · rw [(Subtype.ext (Subtype.ext (proj_of_mem_ne 𝒜 y.property (by decide))) :
             pS 0 (y : ↥S.toSubmodule) = 0),
-          (Subtype.ext (Subtype.ext (proj_of_mem_same 𝒜 y.2)) : pS 1 (y : ↥S.toSubmodule) = y),
+          (Subtype.ext (Subtype.ext (proj_of_mem_same 𝒜 y.property)) : pS 1
+              (y : ↥S.toSubmodule) = y),
           map_zero, zero_add])
 
 end SubalgebraRestrictionDefs
@@ -860,11 +868,14 @@ instance instDecompositionCheckerboardGrading : DirectSum.Decomposition (checker
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one d with rfl | rfl
-      · rw [(Subtype.ext (checkerboardProj_eq_self_of_mem R M.2) : mkP 0 ↑M = M),
-          (Subtype.ext (checkerboardProj_eq_zero_of_mem_ne R (by decide) M.2) : mkP 1 ↑M = 0),
+      · rw [(Subtype.ext (checkerboardProj_eq_self_of_mem R M.property) : mkP 0 ↑M = M),
+          (Subtype.ext (checkerboardProj_eq_zero_of_mem_ne R
+              (by decide) M.property) : mkP 1 ↑M = 0),
           map_zero, add_zero]
-      · rw [(Subtype.ext (checkerboardProj_eq_zero_of_mem_ne R (by decide) M.2) : mkP 0 ↑M = 0),
-          (Subtype.ext (checkerboardProj_eq_self_of_mem R M.2) : mkP 1 ↑M = M), map_zero, zero_add])
+      · rw [(Subtype.ext (checkerboardProj_eq_zero_of_mem_ne R
+          (by decide) M.property) : mkP 0 ↑M = 0),
+          (Subtype.ext (checkerboardProj_eq_self_of_mem R M.property) : mkP 1 ↑M =
+              M), map_zero, zero_add])
 
 /-- Computable `R`-superalgebra structure on `Matrix (Fin 2) (Fin 2) R` equipped with the
 checkerboard `ZMod 2`-grading. -/

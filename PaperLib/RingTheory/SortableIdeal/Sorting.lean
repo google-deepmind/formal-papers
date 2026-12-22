@@ -31,6 +31,11 @@ concrete `Fin 3` degree-`3` witnesses.
 - `Finsupp.benchExpU`, `Finsupp.benchExpV`, `Finsupp.benchSortableFinset`,
   `MvPolynomial.benchSortableIdeal`, `MvPolynomial.isSortableIdeal_benchSortableIdeal`: concrete
   `Fin 3` degree-`3` witnesses.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,24 +298,24 @@ theorem IsSortableExpFinset.snd_mem {d : ℕ} {B : Finset (Fin n →₀ ℕ)}
 /-- The sorted graph on `↥B`, where distinct vertices `u ≠ v` are adjacent iff `IsSortedExpPair`
 holds on their underlying exponents. -/
 def sortedExpGraph (B : Finset (Fin n →₀ ℕ)) : SimpleGraph ↥B where
-  Adj u v := u ≠ v ∧ IsSortedExpPair u.1 v.1
+  Adj u v := u ≠ v ∧ IsSortedExpPair u.val v.val
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `Finsupp.sortedExpGraph`. -/
 lemma sortedExpGraph_def (B : Finset (Fin n →₀ ℕ)) :
     sortedExpGraph B =
-      { Adj := fun u v ↦ u ≠ v ∧ IsSortedExpPair u.1 v.1
+      { Adj := fun u v ↦ u ≠ v ∧ IsSortedExpPair u.val v.val
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 @[simp, grind =] lemma sortedExpGraph_adj {B : Finset (Fin n →₀ ℕ)} {u v : ↥B} :
-    (sortedExpGraph B).Adj u v ↔ u ≠ v ∧ IsSortedExpPair u.1 v.1 := Iff.rfl
+    (sortedExpGraph B).Adj u v ↔ u ≠ v ∧ IsSortedExpPair u.val v.val := Iff.rfl
 
 /-- Computable decidability of adjacency in `sortedExpGraph B`. -/
 instance instDecidableRelSortedExpGraphAdj (B : Finset (Fin n →₀ ℕ)) :
     DecidableRel (sortedExpGraph B).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ IsSortedExpPair u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ IsSortedExpPair u.val v.val))
 
 /-- **Exact sumset / square-generator count.** For any `d`-sortable finite exponent set `B`,
 `(Finset.image₂ (· + ·) B B).card = B.card + (sortedExpGraph B).edgeFinset.card`. -/
@@ -318,7 +323,7 @@ theorem IsSortableExpFinset.card_image₂_add {d : ℕ} {B : Finset (Fin n →�
     (hB : IsSortableExpFinset d B) :
     (Finset.image₂ (· + ·) B B).card = B.card + (sortedExpGraph B).edgeFinset.card := by
   let sumEdge : Sym2 ↥B → Fin n →₀ ℕ :=
-    Sym2.lift ⟨fun u v ↦ u.1 + v.1, fun u v ↦ add_comm u.1 v.1⟩
+    Sym2.lift ⟨fun u v ↦ u.val + v.val, fun u v ↦ add_comm u.val v.val⟩
   let S_diag : Finset (Fin n →₀ ℕ) := B.image (fun α ↦ α + α)
   let S_off : Finset (Fin n →₀ ℕ) := (sortedExpGraph B).edgeFinset.image sumEdge
   have hunion : Finset.image₂ (· + ·) B B = S_diag ∪ S_off := by
@@ -337,7 +342,7 @@ theorem IsSortableExpFinset.card_image₂_add {d : ℕ} {B : Finset (Fin n →�
         exact ⟨fun hc ↦ heq (congrArg Subtype.val hc), isSortedExpPair_sortExpPair α β⟩
     · rintro (⟨α, hα, rfl⟩ | ⟨e, he, rfl⟩)
       · exact ⟨α, hα, α, hα, rfl⟩
-      · induction e using Sym2.ind with | _ u v => exact ⟨u.1, u.2, v.1, v.2, rfl⟩
+      · induction e using Sym2.ind with | _ u v => exact ⟨u.val, u.property, v.val, v.property, rfl⟩
   have hdisj : Disjoint S_diag S_off := by
     rw [Finset.disjoint_left]
     intro γ hγ₁ hγ₂
@@ -347,14 +352,14 @@ theorem IsSortableExpFinset.card_image₂_add {d : ℕ} {B : Finset (Fin n →�
     induction e using Sym2.ind with
     | _ u v =>
       rw [SimpleGraph.mem_edgeSet, sortedExpGraph_adj] at he
-      have hsort : sortExpPair u.1 v.1 = (α, α) := by
-        rw [sortExpPair_eq_of_add_eq (heq : u.1 + v.1 = α + α), sortExpPair_self]
+      have hsort : sortExpPair u.val v.val = (α, α) := by
+        rw [sortExpPair_eq_of_add_eq (heq : u.val + v.val = α + α), sortExpPair_self]
       rcases he.2 with h1 | h1
       · rw [hsort, Prod.mk.injEq] at h1; exact he.1 (Subtype.ext (h1.1.symm.trans h1.2))
       · rw [hsort, Prod.mk.injEq] at h1; exact he.1 (Subtype.ext (h1.2.symm.trans h1.1))
   have hcard_diag : S_diag.card = B.card := by
     refine Finset.card_image_of_injective B fun α₁ α₂ h ↦ Finsupp.ext fun i ↦ ?_
-    have hi := DFunLike.congr_fun h i; simp only [Finsupp.add_apply] at hi; omega
+    have hi := DFunLike.congr_fun h i; simp only [add_apply] at hi; omega
   have hcard_off : S_off.card = (sortedExpGraph B).edgeFinset.card := by
     refine Finset.card_image_of_injOn fun e₁ he₁ e₂ he₂ heq ↦ ?_
     rw [Finset.mem_coe, SimpleGraph.mem_edgeFinset] at he₁ he₂
@@ -363,7 +368,7 @@ theorem IsSortableExpFinset.card_image₂_add {d : ℕ} {B : Finset (Fin n →�
       induction e₂ using Sym2.ind with
       | _ u₂ v₂ =>
         rw [SimpleGraph.mem_edgeSet, sortedExpGraph_adj] at he₁ he₂
-        have hsort := sortExpPair_eq_of_add_eq (heq : u₁.1 + v₁.1 = u₂.1 + v₂.1)
+        have hsort := sortExpPair_eq_of_add_eq (heq : u₁.val + v₁.val = u₂.val + v₂.val)
         rcases he₁.2 with h₁ | h₁ <;> rcases he₂.2 with h₂ | h₂
         · rw [h₁, h₂, Prod.ext_iff] at hsort; rw [Subtype.ext hsort.1, Subtype.ext hsort.2]
         · rw [h₁, h₂, Prod.ext_iff] at hsort
@@ -457,7 +462,7 @@ lemma sortedGraph_def (I : Ideal (MvPolynomial (Fin n) R)) :
 
 @[simp, grind =] lemma sortedGraph_adj {I : Ideal (MvPolynomial (Fin n) R)}
     {u v : ↥(minimalMonomialFinset I)} :
-    (sortedGraph I).Adj u v ↔ u ≠ v ∧ Finsupp.IsSortedExpPair u.1 v.1 := Iff.rfl
+    (sortedGraph I).Adj u v ↔ u ≠ v ∧ Finsupp.IsSortedExpPair u.val v.val := Iff.rfl
 
 end SortableIdeal
 

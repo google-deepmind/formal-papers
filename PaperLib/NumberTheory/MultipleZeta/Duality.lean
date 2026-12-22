@@ -96,7 +96,7 @@ private lemma integrableOn_neg_log_pow_mul_pow (k m : ℕ) :
   refine (integrableOn_Ioi_pow_mul_exp_neg_mul k (b := (m + 1 : ℝ)) (by positivity)).congr_fun
     (fun u _ ↦ ?_) measurableSet_Ioi
   simp only [smul_eq_mul, abs_neg, abs_of_pos (Real.exp_pos (-u)), Real.log_exp, neg_neg]
-  rw [← Real.exp_nat_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
+  rw [← Real.exp_natCast_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
   congr 2; ring
 
 private lemma integral_Ioo_neg_log_pow_mul_pow (k m : ℕ) :
@@ -107,7 +107,7 @@ private lemma integral_Ioo_neg_log_pow_mul_pow (k m : ℕ) :
       hasDerivWithinAt_exp_neg_Ioi_duality (fun _ _ _ _ h ↦ neg_injective (Real.exp_injective h))]
   rw [setIntegral_congr_fun measurableSet_Ioi (fun u _ ↦ by
       simp only [smul_eq_mul, abs_neg, abs_of_pos (Real.exp_pos (-u)), Real.log_exp, neg_neg]
-      rw [← Real.exp_nat_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
       congr 2; ring :
       EqOn _ (fun u : ℝ ↦ u ^ k * Real.exp (-((m + 1 : ℝ) * u))) (Ioi 0))]
   exact integral_Ioi_pow_mul_exp_neg_mul k (by positivity)

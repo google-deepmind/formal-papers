@@ -45,6 +45,11 @@ square knots, figure-eight braid, and Borromean rings braid, and determinant-spe
   `TauCeti.MarkovQuotient.toMarkovQuotient_twoStrand_odd_injective`,
   `TauCeti.MarkovQuotient.toMarkovQuotient_figureEightBraid_ne_twoStrand_odd`,
   `TauCeti.MarkovQuotient.toMarkovQuotient_borromeanBraid_ne_mul`.
+
+## References
+
+* Anwesh Ray, *On the distribution of Alexander polynomials in certain families of closed
+  braids*, arXiv:2212.10689 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

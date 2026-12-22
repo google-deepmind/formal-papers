@@ -13,7 +13,7 @@ Unit-step discrete paths (`Metric.IsUnitStepPath`), unit-geodesic metric spaces
 (`Metric.IsUnitGeodesicSpace`), extended-real decay (`Metric.expNegMulENNReal`), and the
 exponential Floyd metric (`Metric.floydDist`) with wrapper `Metric.FloydSpace`.
 
-For basepoint $o \in X$ and $a \in \mathbb{R}$, the Floyd length of $\gamma : \mathbb{N} \to X$
+For basepoint $o \in X$ and $a \in \mathbb{R}$, the Floyd length of $\gamma: \mathbb{N} \to X$
 of length $k \in \mathbb{N}$ is
 $$\ell_{o, a}(\gamma) = \sum_{i = 0}^{k - 1} \exp\bigl(-a \max(\mathrm{dist}(o, \gamma(i)),
   \mathrm{dist}(o, \gamma(i + 1)))\bigr).$$
@@ -44,13 +44,13 @@ completion, so the Floyd boundary is closed and sequences converging to it escap
 
 ## Source correspondence
 
-- `\label{sec:floyd-metric-basic}`: `Metric.expNegMulENNReal`, `Metric.IsUnitStepPath`,
+- `Metric.expNegMulENNReal`, `Metric.IsUnitStepPath`,
   `Metric.IsUnitGeodesicSpace`, `Metric.floydPathLength`, `Metric.floydDist`, `Metric.FloydSpace`.
-- `\label{def:unit-geodesic-and-floyd}`: `Metric.expNegMulENNReal`, `Metric.expNegMulENNReal_def`,
+- `Metric.expNegMulENNReal`, `Metric.expNegMulENNReal_def`,
   `Metric.IsUnitStepPath`, `Metric.isUnitStepPath_def`, `Metric.IsUnitGeodesicSpace`,
   `Metric.floydPathLength`, `Metric.floydPathLength_def`, `Metric.floydPathSet`,
   `Metric.floydPathSet_def`, `Metric.floydDist`, `Metric.floydDist_def`, `Metric.FloydSpace`.
-- `\label{thm:floyd-metric-and-gromov-bound}`: `Metric.floydDist_nonneg`, `Metric.floydDist_self`,
+- `Metric.floydDist_nonneg`, `Metric.floydDist_self`,
   `Metric.floydDist_comm`, `Metric.floydDist_triangle`, `Metric.exp_neg_abs_le_floydDist_of_ne`,
   `Metric.floydDist_pos_of_ne`, `Metric.floydDist_le_sharp_exp_gromovProduct`,
   `Metric.floydDist_le_exp_gromovProduct`, `Metric.floydDist_le_sharp_const`,
@@ -447,7 +447,7 @@ private lemma sum_exp_offset_le {a : ℝ} (ha : 0 < a) (g : ℝ) (n : ℕ) :
   have hden : 0 < 1 - Real.exp (-a) := sub_pos.mpr hlt
   have h : ∀ r ∈ Finset.range n,
       Real.exp (-a * (g + (r : ℝ))) = Real.exp (-a * g) * (Real.exp (-a)) ^ r := fun r _ ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [Finset.sum_congr rfl h, ← Finset.mul_sum, geom_sum_eq hlt.ne, ← neg_div_neg_eq, neg_sub,
     neg_sub]
   have hfrac : (1 - Real.exp (-a) ^ n) / (1 - Real.exp (-a)) ≤ 1 / (1 - Real.exp (-a)) :=

@@ -10,7 +10,8 @@ public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.NumberTheory.MulChar.Lemmas
@@ -184,7 +185,7 @@ theorem isUnit_mk_iff_isCoprimeTo (𝔪 : Modulus K) {a : 𝓞 K} (ha : a ≠ 0)
     IsUnit (Ideal.Quotient.mk 𝔪.finitePart a) ↔ 𝔪.IsCoprimeTo (Ideal.span {a}) := by
   rw [Modulus.isCoprimeTo_iff_sup_eq_top, and_iff_right (Ideal.span_singleton_eq_bot.not.mpr ha)]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hsup ↦ ?_⟩
-  · obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (𝓞 K ⧸ 𝔪.finitePart)ˣ).1
+  · obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (𝓞 K ⧸ 𝔪.finitePart)ˣ).val
     have hmem : b * a - 1 ∈ 𝔪.finitePart := Ideal.Quotient.eq_zero_iff_mem.mp <| by
       rw [map_sub, map_mul, map_one, hb, ← hu]; exact sub_eq_zero.mpr (Units.inv_mul u)
     refine eq_top_iff.mpr fun x _ ↦ ?_
@@ -246,7 +247,7 @@ theorem toMultiplicativeIdealWeight_span_singleton (χ : RayClassCharacter 𝔪)
 
 /-- Unitary ideal weight form of `toMultiplicativeIdealWeight_span_singleton`. -/
 theorem toUnitaryIdealWeight_span_singleton (χ : RayClassCharacter 𝔪) {a : 𝓞 K} (ha : a ≠ 0) :
-    χ.toUnitaryIdealWeight.1 (Ideal.span {a}) =
+    χ.toUnitaryIdealWeight.val (Ideal.span {a}) =
       finiteMulChar χ (Ideal.Quotient.mk 𝔪.finitePart a) *
         (infiniteSignChar χ
           (modulusSignHom 𝔪 (Units.mk0 (a : K) (RingOfIntegers.coe_ne_zero_iff.mpr ha))) : ℂ) := by
@@ -277,7 +278,7 @@ theorem classMap_eq_one_iff_of_infinitePart_eq (h : 𝔫 ∣ 𝔪)
     obtain ⟨x, hx, hxI⟩ := hc
     rw [NumberFieldArithmetic.coe_idealsAwayInclusion] at hxI
     have hxm : x ∈ primeToSubgroup 𝔪 :=
-      NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff.mp (hxI ▸ I.2)
+      NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff.mp (hxI ▸ I.property)
     have hsign : modulusSignHom 𝔪 x = 1 :=
       (modulusSignHom_eq_one_iff x).mpr fun w hw ↦ hx.pos (hinf ▸ hw)
     have hres : finiteUnitsMap hfin (residueHom 𝔪 ⟨x, hxm⟩) = 1 := by
@@ -291,7 +292,7 @@ theorem classMap_eq_one_iff_of_infinitePart_eq (h : 𝔫 ∣ 𝔪)
   · rintro ⟨u, hu, rfl⟩
     rw [classMap_residueSignRayClass, hu]
     have h1 : (fun w : 𝔫.infinitePart ↦ (1 : 𝔪.infinitePart → ℤˣ)
-        ⟨w.1, (Modulus.dvd_iff.mp h).2 w.2⟩) = 1 := rfl
+        ⟨w.val, (Modulus.dvd_iff.mp h).2 w.property⟩) = 1 := rfl
     rw [h1, Prod.mk_one_one, map_one]
 
 /-- When `𝔫 ∣ 𝔪` have the same infinite part, a ray class character `η` of `𝔪` is induced from `𝔫`
@@ -319,10 +320,10 @@ theorem infiniteSignChar_mulSingle_neg_one (χ : PrimitiveRayClassCharacter K)
     infiniteSignChar χ.character (Pi.mulSingle w (-1)) = -1 := by
   classical
   let 𝔪 := χ.conductor
-  let 𝔫 : Modulus K := ⟨𝔪.finitePart, 𝔪.finitePart_ne_bot, 𝔪.infinitePart.erase w.1⟩
+  let 𝔫 : Modulus K := ⟨𝔪.finitePart, 𝔪.finitePart_ne_bot, 𝔪.infinitePart.erase w.val⟩
   have hdvd : 𝔫 ∣ 𝔪 := Modulus.dvd_iff.mpr ⟨dvd_rfl, Finset.erase_subset _ _⟩
   have hne : 𝔫 ≠ 𝔪 := fun heq ↦
-    Finset.notMem_erase w.1 𝔪.infinitePart (show w.1 ∈ 𝔫.infinitePart from heq ▸ w.2)
+    Finset.notMem_erase w.val 𝔪.infinitePart (show w.val ∈ 𝔫.infinitePart from heq ▸ w.property)
   have hnot : ¬ ∃ ψ : RayClassCharacter 𝔫, ψ.induced hdvd = χ.character := fun ⟨ψ, hψ⟩ ↦
     hne ((RayClassCharacter.isPrimitive_iff χ.character).mp χ.isPrimitive 𝔫 hdvd ψ hψ)
   rw [RayClassCharacter.exists_induced_eq_iff_of_finitePart_eq hdvd rfl] at hnot
@@ -331,14 +332,14 @@ theorem infiniteSignChar_mulSingle_neg_one (χ : PrimitiveRayClassCharacter K)
     rcases Int.units_eq_one_or (s w) with h1 | hm1
     · exfalso
       have hs1 : s = 1 := funext fun w' ↦ if hw' : w' = w then hw' ▸ h1 else
-        hs w' (Finset.mem_erase.mpr ⟨fun hval ↦ hw' (Subtype.ext hval), w'.2⟩)
+        hs w' (Finset.mem_erase.mpr ⟨fun hval ↦ hw' (Subtype.ext hval), w'.property⟩)
       rw [hs1, Prod.mk_one_one, map_one, map_one] at hsne; exact hsne rfl
     · exact hm1
   have hs_eq : s = Pi.mulSingle w (-1) := funext fun w' ↦ by
     by_cases hw' : w' = w
     · subst hw'; simp [hsw]
     · rw [Pi.mulSingle_eq_of_ne hw']
-      exact hs w' (Finset.mem_erase.mpr ⟨fun hval ↦ hw' (Subtype.ext hval), w'.2⟩)
+      exact hs w' (Finset.mem_erase.mpr ⟨fun hval ↦ hw' (Subtype.ext hval), w'.property⟩)
   have hne1 : infiniteSignChar χ.character (Pi.mulSingle w (-1)) ≠ 1 := by
     rw [infiniteSignChar_apply, ← hs_eq]; exact hsne
   have hsq : (infiniteSignChar χ.character (Pi.mulSingle w (-1)) : ℂ) ^ 2 = 1 := by
@@ -495,7 +496,7 @@ def traceAddChar (𝔣 : Ideal (𝓞 K)) (y : K)
   map_zero_eq_one' := by
     change Complex.exp (2 * Real.pi * Complex.I *
       (Algebra.trace ℚ K (algebraMap (𝓞 K) K 0 * y) : ℂ)) = 1; simp
-  map_add_eq_mul' a b := Quotient.inductionOn₂' a b fun r₁ r₂ ↦ by
+  map_add_eq_mul' a b := Quotient.inductionOn₂ a b fun r₁ r₂ ↦ by
     change Complex.exp (_ * (Algebra.trace ℚ K (algebraMap (𝓞 K) K (r₁ + r₂) * y) : ℂ)) =
       Complex.exp (_ * (Algebra.trace ℚ K (algebraMap (𝓞 K) K r₁ * y) : ℂ)) *
       Complex.exp (_ * (Algebra.trace ℚ K (algebraMap (𝓞 K) K r₂ * y) : ℂ))
@@ -607,8 +608,8 @@ theorem exists_dual_mul_coprime (𝔣 : Ideal (𝓞 K)) (h𝔣 : 𝔣 ≠ ⊥) :
     rw [mul_assoc, ← FractionalIdeal.coeIdeal_mul, hspan_eq, mul_assoc,
       inv_mul_cancel₀ (FractionalIdeal.coeIdeal_ne_zero.mpr hI_ne), mul_one]
   obtain ⟨h𝔟_ne, h𝔟_sup⟩ :=
-    Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔟.2)
-  exact ⟨y₀, 𝔟.1, h𝔟_ne, h𝔟_sup, hy₀_mem, hmul_eq⟩
+    Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔟.property)
+  exact ⟨y₀, 𝔟.val, h𝔟_ne, h𝔟_sup, hy₀_mem, hmul_eq⟩
 
 /-- If `y ∈ dual 𝔣` satisfies `(y) * 𝔣 * 𝔇 = 𝔟` for an integral ideal `𝔟` coprime to `𝔣`, then
 `traceAddChar 𝔣 y hy` is a primitive additive character on `𝓞 K ⧸ 𝔣`. -/
@@ -772,19 +773,19 @@ def dualQuotientEquivAddChar (𝔣 : Ideal (𝓞 K)) (h𝔣 : 𝔣 ≠ ⊥) :
     (dualSubmodule 𝔣 ⧸ invDifferentSubmodule 𝔣) ≃+ AddChar (𝓞 K ⧸ 𝔣) ℂ := by
   classical
   let φ : dualSubmodule 𝔣 →+ AddChar (𝓞 K ⧸ 𝔣) ℂ :=
-    { toFun := fun y ↦ traceAddChar 𝔣 y.1 y.2
+    { toFun := fun y ↦ traceAddChar 𝔣 y.val y.property
       map_zero' := (traceAddChar_eq_one_iff
         (FractionalIdeal.zero_mem _)).mpr (FractionalIdeal.zero_mem _)
-      map_add' := fun y₁ y₂ ↦ traceAddChar_add y₁.2 y₂.2 }
+      map_add' := fun y₁ y₂ ↦ traceAddChar_add y₁.property y₂.property }
   have hker : ∀ y ∈ (invDifferentSubmodule 𝔣).toAddSubgroup, φ y = 0 := fun y hy ↦
-    (traceAddChar_eq_one_iff y.2).mpr hy
+    (traceAddChar_eq_one_iff y.property).mpr hy
   let ψ : (dualSubmodule 𝔣 ⧸ invDifferentSubmodule 𝔣) →+ AddChar (𝓞 K ⧸ 𝔣) ℂ :=
     QuotientAddGroup.lift (invDifferentSubmodule 𝔣).toAddSubgroup φ hker
   have hinj : Function.Injective ψ := by
     rw [injective_iff_map_eq_zero]
     intro q hq
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    exact (Submodule.Quotient.mk_eq_zero _).mpr ((traceAddChar_eq_one_iff y.2).mp hq)
+    exact (Submodule.Quotient.mk_eq_zero _).mpr ((traceAddChar_eq_one_iff y.property).mp hq)
   have hsurj : Function.Surjective ψ := by
     let _ : Fintype (𝓞 K ⧸ 𝔣) := quotFintype 𝔣 h𝔣
     obtain ⟨y₀, hy₀, hprim⟩ := exists_isPrimitive_traceAddChar 𝔣 h𝔣
@@ -801,7 +802,7 @@ def dualQuotientEquivAddChar (𝔣 : Ideal (𝓞 K)) (h𝔣 : 𝔣 ≠ ⊥) :
 
 @[simp]
 theorem dualQuotientEquivAddChar_mk (𝔣 : Ideal (𝓞 K)) (h𝔣 : 𝔣 ≠ ⊥) (y : dualSubmodule 𝔣) :
-    dualQuotientEquivAddChar 𝔣 h𝔣 (Submodule.Quotient.mk y) = traceAddChar 𝔣 y.1 y.2 := by
+    dualQuotientEquivAddChar 𝔣 h𝔣 (Submodule.Quotient.mk y) = traceAddChar 𝔣 y.val y.property := by
   rw [dualQuotientEquivAddChar]; rfl
 
 end TraceAddChar

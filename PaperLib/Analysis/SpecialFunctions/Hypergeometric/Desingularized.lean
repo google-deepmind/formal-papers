@@ -4,12 +4,15 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.RingTheory.PowerSeries.Binomial
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Contiguous
-import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 import Mathlib.RingTheory.PowerSeries.Derivative
-import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Topology.Instances.Rat
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Desingularized Terminating `₂F₁` Hypergeometric Series and Binomial Generating Identities
@@ -42,6 +45,11 @@ generating-series representations in `PowerSeries.binomialSeries`, and two gener
 * `Hypergeometric.desingularizedHypergeom_nonpole_witness_rat`,
   `Hypergeometric.desingularizedHypergeom_pole_witness_rat`: concrete `ℚ` witnesses demonstrating
   non-pole agreement with `₂F₁` and nonvanishing well-definedness at the `c = -1` pole.
+
+## References
+
+* Robert S. Maier, *Boson Operator Ordering Identities from Generalized Stirling and Eulerian
+  Numbers*, arXiv:2308.10332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,9 +133,9 @@ theorem desingularizedHypergeom_eq_sum_pochhammer {K : Type*} [Field K] [CharZer
           (ascPochhammer K (N - k)).eval (c + k) * (z ^ k / (k ! : K)) := by
   rw [desingularizedHypergeom_def]
   refine sum_congr rfl fun k _ ↦ ?_
-  have hneg := (ascPochhammer_eval_neg_natCast_div_factorial (K := K) N k).symm
-  rw [hneg]
-  ring
+  have hk_ne : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+  rw [TauCeti.ascPochhammer_eval_neg_natCast]
+  field_simp [hk_ne]
 
 /-- Away from lower-parameter poles `(c)_N ≠ 0`, `Hypergeometric.desingularizedHypergeom` equals
 `(c)_N * ₂F₁(-N, b; c; z)`. -/
@@ -136,88 +144,28 @@ theorem desingularizedHypergeom_eq_ascPochhammer_mul_ordinaryHypergeometric
     {N : ℕ} (b : K) {c : K} (z : K) (hc : (ascPochhammer K N).eval c ≠ 0) :
     (ascPochhammer K N).eval c * ordinaryHypergeometric (-(N : K)) b c z =
       desingularizedHypergeom N b c z := by
-  rw [ordinaryHypergeometric_neg_natCast_eq_sum_choose, mul_sum, desingularizedHypergeom_def]
+  rw [TauCeti.ordinaryHypergeometric_neg_nat_eq_sum, mul_sum, desingularizedHypergeom_def]
   refine sum_congr rfl fun k hk ↦ ?_
   have hkN : k ≤ N := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hck : (ascPochhammer K k).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkN hc
+  have hck : (ascPochhammer K k).eval c ≠ 0 := TauCeti.ascPochhammer_eval_ne_zero_of_le hkN hc
+  have hk_ne : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
   have hsplit : (ascPochhammer K N).eval c =
       (ascPochhammer K k).eval c * (ascPochhammer K (N - k)).eval (c + k) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hkN, ascPochhammer_eval_add]
-  rw [hsplit]
-  field_simp [hck]
+    conv_lhs => rw [← Nat.add_sub_of_le hkN, TauCeti.ascPochhammer_add_eval]
+  rw [hsplit, smul_eq_mul, TauCeti.ascPochhammer_eval_neg_natCast]
+  field_simp [hck, hk_ne]
 
 end Basic
 
 /-! ### 2. Formal Power-Series Generating Identities and Pfaff `z = 2` Specialization -/
 section PowerSeriesGenerating
 
-private lemma eq_zero_of_mul_derivative_eq {R : Type*} [CommRing R] [HasUniqueDiv R]
-    {P Q y : R⟦X⟧} (hP : constantCoeff P = 1) (hd : P * d⁄dX y = Q * y)
-    (hy : constantCoeff y = 0) : y = 0 := by
-  suffices h : ∀ n, coeff n y = 0 by
-    ext n
-    simp [h n]
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    cases n with
-    | zero =>
-      simpa [coeff_zero_eq_constantCoeff_apply] using hy
-    | succ n =>
-      apply nsmul_right_injective (Nat.succ_ne_zero n)
-      dsimp only
-      rw [smul_zero, ← Nat.cast_smul_eq_nsmul R, smul_eq_mul, Nat.cast_succ, mul_comm,
-        ← coeff_derivative]
-      have hcoeff := congrArg (coeff n) hd
-      have hrhs : coeff n (Q * y) = 0 := by
-        rw [coeff_mul]
-        refine sum_eq_zero fun x hx ↦ ?_
-        have hmem := mem_antidiagonal.mp hx
-        rw [ih x.2 (by omega), mul_zero]
-      have hlhs : coeff n (P * d⁄dX y) = coeff n (d⁄dX y) := by
-        rw [coeff_mul, sum_eq_single (0, n)]
-        · simp [hP]
-        · intro x hx hne
-          have hmem := mem_antidiagonal.mp hx
-          have hx1 : x.1 ≠ 0 := by
-            intro h0
-            apply hne
-            ext <;> [exact h0; omega]
-          rw [coeff_derivative, ih (x.2 + 1) (by omega), zero_mul, mul_zero]
-        · simp
-      rw [← hlhs, hcoeff, hrhs]
-
-private lemma eq_of_mul_derivative_eq {R : Type*} [CommRing R] [HasUniqueDiv R]
-    {P Q f g : R⟦X⟧} (hP : constantCoeff P = 1)
-    (hf : P * d⁄dX f = Q * f) (hg : P * d⁄dX g = Q * g)
-    (hc : constantCoeff f = constantCoeff g) : f = g := by
-  have hd : P * d⁄dX (f - g) = Q * (f - g) := by
-    rw [map_sub, mul_sub, mul_sub, hf, hg]
-  exact sub_eq_zero.mp (eq_zero_of_mul_derivative_eq hP hd (by simp [hc]))
-
-private lemma constantCoeff_rescale {R : Type*} [CommSemiring R] (r : R) (f : R⟦X⟧) :
-    constantCoeff (rescale r f) = constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero, one_mul,
-    coeff_zero_eq_constantCoeff_apply]
-
-private lemma rescale_C {R : Type*} [CommRing R] (r a : R) : rescale r (C a) = C a := by
-  ext n
-  cases n with
-  | zero => rw [coeff_rescale, pow_zero, one_mul]
-  | succ n => simp [coeff_rescale]
-
-private lemma derivative_rescale {R : Type*} [CommRing R] (r : R) (f : R⟦X⟧) :
-    d⁄dX (rescale r f) = C r * rescale r (d⁄dX f) := by
-  ext n
-  rw [coeff_derivative, coeff_rescale, coeff_C_mul, coeff_rescale, coeff_derivative, pow_succ']
-  ring
-
 private lemma mul_derivative_rescale_binomialSeries {R : Type*} [CommRing R] [BinomialRing R]
     (r a : R) :
     (1 + C r * X) * d⁄dX (rescale r (binomialSeries R a)) =
       C (a * r) * rescale r (binomialSeries R a) := by
-  have h0 := congrArg (rescale r) (derivative_binomialSeries a)
-  rw [map_mul, map_add, map_one, rescale_X, map_mul, rescale_C] at h0
+  have h0 := congrArg (rescale r) (one_add_X_mul_derivative_binomialSeries (A := R) a)
+  rw [map_mul, map_add, map_one, rescale_X, rescale_smul, smul_eq_C_mul] at h0
   calc
     (1 + C r * X) * d⁄dX (rescale r (binomialSeries R a))
         = C r * ((1 + C r * X) * rescale r (d⁄dX (binomialSeries R a))) := by
@@ -266,10 +214,7 @@ private lemma rescale_binomialSeries_mul_subst {R : Type*} [CommRing R] [Algebra
   have hF : (1 - X) * d⁄dX F = -C a * F := by
     simpa [F, sub_eq_add_neg] using mul_derivative_rescale_binomialSeries (-1 : R) a
   have hG_sub : (1 + S) * (d⁄dX (binomialSeries R a)).subst S = C a * G := by
-    have h0 := congrArg (subst S) (derivative_binomialSeries a)
-    rw [subst_mul hS, subst_mul hS, subst_add hS, ← coe_substAlgHom hS, map_one,
-      coe_substAlgHom, subst_X hS, subst_C] at h0
-    exact h0
+    simpa [G, smul_eq_C_mul] using one_add_mul_subst_derivative_binomialSeries (A := R) a hS
   have hG : (1 + C (z - 1) * X) * d⁄dX G = C a * G * ((1 - X) * d⁄dX S) := by
     dsimp [G]
     rw [derivative_subst hS, ← h1S]
@@ -303,49 +248,22 @@ private lemma rescale_binomialSeries_mul_subst {R : Type*} [CommRing R] [Algebra
     rw [constantCoeff_rescale, binomialSeries_constantCoeff]
   have hcR : constantCoeff (rescale (z - 1) (binomialSeries R a)) = 1 := by
     rw [constantCoeff_rescale, binomialSeries_constantCoeff]
-  exact eq_of_mul_derivative_eq (by simp) hFG (mul_derivative_rescale_binomialSeries (z - 1) a)
-    (hcFG.trans hcR.symm)
+  exact eq_of_mul_derivative_eq_mul (by simp) (hcFG.trans hcR.symm) hFG
+    (mul_derivative_rescale_binomialSeries (z - 1) a)
 
 private lemma coeff_mul_subst_X_mul {R : Type*} [CommRing R] (N : ℕ) (W f S' : R⟦X⟧) :
     coeff N (W * f.subst (X * S')) =
       ∑ k ∈ range (N + 1), coeff k f * coeff N (W * X ^ k * S' ^ k) := by
-  let S : R⟦X⟧ := X * S'
-  have hS : HasSubst S := HasSubst.X'.mul_left
-  have hsplit := eq_X_pow_mul_shift_add_trunc (N + 1) f
-  let g : R⟦X⟧ := mk fun i ↦ coeff (i + (N + 1)) f
-  have hsub : W * f.subst S =
-      X ^ (N + 1) * (W * S' ^ (N + 1) * g.subst S) +
-        W * ((f.trunc (N + 1) : Polynomial R) : R⟦X⟧).subst S := by
-    calc
-      W * f.subst S
-          = W * (X ^ (N + 1) * g + ((f.trunc (N + 1) : Polynomial R) : R⟦X⟧)).subst S := by
-            conv_lhs => rw [hsplit]
-      _ = W * (S ^ (N + 1) * g.subst S +
-            ((f.trunc (N + 1) : Polynomial R) : R⟦X⟧).subst S) := by
-          rw [subst_add hS, subst_mul hS, subst_pow hS, subst_X hS]
-      _ = X ^ (N + 1) * (W * S' ^ (N + 1) * g.subst S) +
-            W * ((f.trunc (N + 1) : Polynomial R) : R⟦X⟧).subst S := by
-          dsimp [S]; rw [mul_pow]; ring
-  have hrem : coeff N (X ^ (N + 1) * (W * S' ^ (N + 1) * g.subst S)) = 0 := by
-    rw [coeff_X_pow_mul']; simp
-  have hpoly : ((f.trunc (N + 1) : Polynomial R) : R⟦X⟧).subst S =
-      ∑ k ∈ range (N + 1), C (coeff k f) * (X ^ k * S' ^ k) := by
-    rw [subst_coe hS, trunc_apply, Nat.Ico_zero_eq_range, map_sum]
-    refine sum_congr rfl fun k _ ↦ ?_
-    rw [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_eq_C_mul, mul_one]
-    dsimp [S]; rw [mul_pow]
-  rw [hsub, map_add, hrem, zero_add, hpoly, mul_sum, map_sum]
+  rw [coeff_mul_subst_eq_sum_range W f (by simp) N]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [show W * (C (coeff k f) * (X ^ k * S' ^ k)) = C (coeff k f) * (W * X ^ k * S' ^ k) by ring,
-    coeff_C_mul]
+  rw [smul_eq_mul, mul_pow, ← mul_assoc]
 
 private lemma factorial_mul_neg_one_pow_mul_choose_neg {R : Type*} [CommRing R] [BinomialRing R]
     (u : R) (m : ℕ) :
     (m ! : R) * ((-1 : R) ^ m * Ring.choose (-u) m) = (ascPochhammer R m).eval u := by
-  have h1 : (m ! : R) * Ring.choose (-u) m = (descPochhammer R m).eval (-u) := by
-    have h2 := factorial_mul_coeff_binomialSeries (-u) m
-    simpa [binomialSeries_coeff] using h2
-  rw [mul_left_comm, h1, ← ascPochhammer_eval_neg_eq_descPochhammer R (-u) m, neg_neg]
+  have h := TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow (-u) m
+  rw [neg_neg] at h
+  simpa [mul_assoc, mul_left_comm, mul_comm] using h
 
 private lemma rescale_neg_one_invOneSubPow_one_pow_mul {R : Type*} [CommRing R]
     [BinomialRing R] (c : R) (k : ℕ) :
@@ -353,16 +271,9 @@ private lemma rescale_neg_one_invOneSubPow_one_pow_mul {R : Type*} [CommRing R]
       rescale (-1 : R) (binomialSeries R (-(c + k))) := by
   have hk : ((invOneSubPow R 1).val : R⟦X⟧) ^ k =
       rescale (-1 : R) (binomialSeries R (-(k : R))) := by
-    have h1 : ((invOneSubPow R 1).val : R⟦X⟧) = rescale (-1 : R) (binomialSeries R (-1 : R)) := by
-      have hb := congrArg (rescale (-1 : R)) (binomialSeries_neg_natCast (R := R) 1)
-      simpa [rescale_rescale] using hb.symm
-    rw [h1, ← map_pow]
-    congr 1
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, ih, ← binomialSeries_add]
-      push_cast; ring_nf
+    have hb := congrArg (rescale (-1 : R)) (rescale_neg_one_invOneSubPow_zpow (R := R) (k : ℤ))
+    rw [rescale_neg_one_rescale_neg_one, ← binomialSeries_algebraMap (R := ℤ) (S := R)] at hb
+    simpa using hb
   rw [hk, ← map_mul, ← binomialSeries_add]
   congr 2; ring
 
@@ -590,7 +501,8 @@ private lemma binomialSeries_mul_rescale_neg_one {R : Type*} [CommRing R] [Algeb
   let L : R⟦X⟧ := binomialSeries R a * rescale (-1 : R) (binomialSeries R (-a))
   let G : R⟦X⟧ := (binomialSeries R α).subst T
   have hL : (1 + X) * (1 - X) * d⁄dX L = C (2 * a) * L := by
-    have h1 := derivative_binomialSeries a
+    have h1 : (1 + X) * d⁄dX (binomialSeries R a) = C a * binomialSeries R a := by
+      simpa [smul_eq_C_mul] using one_add_X_mul_derivative_binomialSeries (A := R) a
     have h2 : (1 - X) * d⁄dX (rescale (-1 : R) (binomialSeries R (-a))) =
         C a * rescale (-1 : R) (binomialSeries R (-a)) := by
       simpa [sub_eq_add_neg] using mul_derivative_rescale_binomialSeries (-1 : R) (-a)
@@ -607,10 +519,7 @@ private lemma binomialSeries_mul_rescale_neg_one {R : Type*} [CommRing R] [Algeb
       _ = C (2 * a) * L := by
             dsimp [L]; rw [map_mul, map_ofNat]; ring
   have hG_sub : (1 + T) * (d⁄dX (binomialSeries R α)).subst T = C α * G := by
-    have h0 := congrArg (subst T) (derivative_binomialSeries α)
-    rw [subst_mul hT, subst_mul hT, subst_add hT, ← coe_substAlgHom hT, map_one,
-      coe_substAlgHom, subst_X hT, subst_C] at h0
-    exact h0
+    simpa [G, smul_eq_C_mul] using one_add_mul_subst_derivative_binomialSeries (A := R) α hT
   have hG_mul : (1 - X) * ((1 + X) * (1 - X) * d⁄dX G) = (1 - X) * (C (2 * a) * G) := by
     have hG' : (1 + X) * (1 - X) ^ 2 * d⁄dX G = (1 + X) ^ 3 * (1 + T) * d⁄dX G := by
       rw [← h1T]; ring
@@ -637,7 +546,7 @@ private lemma binomialSeries_mul_rescale_neg_one {R : Type*} [CommRing R] [Algeb
     dsimp [G]
     rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero hT0,
       binomialSeries_constantCoeff, map_one]
-  exact eq_of_mul_derivative_eq (by simp) hL hG (hcL.trans hcG.symm)
+  exact eq_of_mul_derivative_eq_mul (by simp) (hcL.trans hcG.symm) hL hG
 
 /-- Second general mixed-sign binomial coefficient formula over a commutative `ℚ`-algebra binomial
 ring `R`: `[X^n] ((1 + X)^(2n - 1 + a) * (1 - X)^(1 - a)) = (-4)^n * Ring.choose (-a / 2) n`,

@@ -102,6 +102,8 @@ unfolding of quantified partition definitions.
   `doi:10.1007/978-1-84628-970-5`.
 * R. Diestel, *Graph Theory*, 5th ed., Grad. Texts in Math. 173, Springer, 2017,
   `doi:10.1007/978-3-662-53622-3`.
+* Ravi Ranjan, Shubh N. Singh, *On prime coprime graphs of certain finite groups*,
+  arXiv:2507.15993 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -365,18 +367,19 @@ theorem isKLGraph_subst_of_finset {ι : Type*} [Fintype ι] [DecidableEq ι]
   -- Reindex `ind` and its complement by `Fin k` and `Fin ℓ`, and form fiber parts.
   let e₁ : Fin k ≃ ind := (ind.equivFinOfCardEq hk).symm
   let e₂ : Fin ℓ ≃ (Finset.univ \ ind : Finset ι) := ((Finset.univ \ ind).equivFinOfCardEq hℓ).symm
-  let I : Fin k → Set (Σ i : ι, V i) := fun a ↦ {x | x.1 = (e₁ a).1}
-  let C : Fin ℓ → Set (Σ i : ι, V i) := fun b ↦ {x | x.1 = (e₂ b).1}
+  let I : Fin k → Set (Σ i : ι, V i) := fun a ↦ {x | x.1 = (e₁ a).val}
+  let C : Fin ℓ → Set (Σ i : ι, V i) := fun b ↦ {x | x.1 = (e₂ b).val}
   refine ⟨hpos, I, C, fun a ↦ ?_, fun b ↦ ?_, fun a₁ a₂ hne ↦ ?_, fun b₁ b₂ hne ↦ ?_,
     fun a b ↦ ?_, ?_, fun a ↦ ?_, fun b ↦ ?_⟩
-  · obtain ⟨v⟩ := hV (e₁ a).1; exact ⟨⟨(e₁ a).1, v⟩, rfl⟩
-  · obtain ⟨v⟩ := hV (e₂ b).1; exact ⟨⟨(e₂ b).1, v⟩, rfl⟩
+  · obtain ⟨v⟩ := hV (e₁ a).val; exact ⟨⟨(e₁ a).val, v⟩, rfl⟩
+  · obtain ⟨v⟩ := hV (e₂ b).val; exact ⟨⟨(e₂ b).val, v⟩, rfl⟩
   · refine Set.disjoint_left.mpr fun ⟨i, _⟩ h₁ h₂ ↦ ?_
-    exact hne (e₁.injective (Subtype.ext ((h₁.symm.trans h₂) : (e₁ a₁).1 = (e₁ a₂).1)))
+    exact hne (e₁.injective (Subtype.ext ((h₁.symm.trans h₂) : (e₁ a₁).val = (e₁ a₂).val)))
   · refine Set.disjoint_left.mpr fun ⟨i, _⟩ h₁ h₂ ↦ ?_
-    exact hne (e₂.injective (Subtype.ext ((h₁.symm.trans h₂) : (e₂ b₁).1 = (e₂ b₂).1)))
+    exact hne (e₂.injective (Subtype.ext ((h₁.symm.trans h₂) : (e₂ b₁).val = (e₂ b₂).val)))
   · refine Set.disjoint_left.mpr fun ⟨i, _⟩ h₁ h₂ ↦ ?_
-    exact (Finset.mem_sdiff.mp (e₂ b).2).2 (((h₁.symm.trans h₂) : (e₁ a).1 = (e₂ b).1) ▸ (e₁ a).2)
+    exact (Finset.mem_sdiff.mp (e₂ b).property).2 (((h₁.symm.trans h₂) : (e₁ a).val =
+        (e₂ b).val) ▸ (e₁ a).property)
   -- Verify covering of `Σ i, V i` by splitting on `i ∈ ind`.
   · ext ⟨i, v⟩
     simp only [Set.mem_union, Set.mem_iUnion, Set.mem_univ, iff_true, I, C]
@@ -386,16 +389,16 @@ theorem isKLGraph_subst_of_finset {ι : Type*} [Fintype ι] [DecidableEq ι]
       exact congrArg Subtype.val (e₂.apply_symm_apply ⟨i, _⟩).symm
   -- Each `I a` has fiber `Γ i = ⊥` (independent set), and each `C b` has `Γ j = ⊤` (clique).
   · rintro ⟨i₁, u⟩ hx ⟨i₂, v⟩ hy _ hadj
-    change i₁ = (e₁ a).1 at hx; change i₂ = (e₁ a).1 at hy
+    change i₁ = (e₁ a).val at hx; change i₂ = (e₁ a).val at hy
     have heq : i₁ = i₂ := hx.trans hy.symm
     cases heq
-    rw [subst_adj_mk_same, hind i₁ (hx ▸ (e₁ a).2)] at hadj
+    rw [subst_adj_mk_same, hind i₁ (hx ▸ (e₁ a).property)] at hadj
     exact hadj
   · rintro ⟨i₁, u⟩ hx ⟨i₂, v⟩ hy hne
-    change i₁ = (e₂ b).1 at hx; change i₂ = (e₂ b).1 at hy
+    change i₁ = (e₂ b).val at hx; change i₂ = (e₂ b).val at hy
     have heq : i₁ = i₂ := hx.trans hy.symm
     cases heq
-    rw [subst_adj_mk_same, hcli i₁ (hx ▸ (Finset.mem_sdiff.mp (e₂ b).2).2), top_adj]
+    rw [subst_adj_mk_same, hcli i₁ (hx ▸ (Finset.mem_sdiff.mp (e₂ b).property).2), top_adj]
     exact fun huv ↦ hne (congrArg (Sigma.mk i₁) huv)
 
 end KLPartitionDefs
@@ -424,16 +427,17 @@ covering partition `S : ι → Set W` whose induced subgraphs `G.induce (S i)` a
   { toFun := fun w ↦
       let hex : ∃ i : ι, w ∈ S i := Set.mem_iUnion.mp (hcov ▸ Set.mem_univ w)
       ⟨hex.choose, e hex.choose ⟨w, hex.choose_spec⟩⟩
-    invFun := fun x ↦ ((e x.1).symm x.2).1
+    invFun := fun x ↦ ((e x.1).symm x.2).val
     left_inv := fun w ↦ by simp only [RelIso.symm_apply_apply]
     right_inv := fun ⟨i, v⟩ ↦ by
       dsimp only
-      have hex : ∃ j : ι, ((e i).symm v).1 ∈ S j :=
+      have hex : ∃ j : ι, ((e i).symm v).val ∈ S j :=
         Set.mem_iUnion.mp (hcov ▸ Set.mem_univ _)
-      have hii' : (Set.mem_iUnion.mp (hcov ▸ Set.mem_univ ((e i).symm v).1)).choose = i := by
+      have hii' : (Set.mem_iUnion.mp (hcov ▸ Set.mem_univ ((e i).symm v).val)).choose = i := by
         by_contra hne
-        exact Set.disjoint_left.mp (hdisj hne) hex.choose_spec ((e i).symm v).2
-      rw [subst_mk_eq_of_eq e hii' _ ((e i).symm v).2, Subtype.coe_eta, RelIso.apply_symm_apply]
+        exact Set.disjoint_left.mp (hdisj hne) hex.choose_spec ((e i).symm v).property
+      rw [subst_mk_eq_of_eq e hii' _
+          ((e i).symm v).property, Subtype.coe_eta, RelIso.apply_symm_apply]
     map_rel_iff' := fun {u v} ↦ by
       dsimp only
       let i : ι := (Set.mem_iUnion.mp (hcov ▸ Set.mem_univ u)).choose
@@ -456,7 +460,7 @@ theorem substIsoOfPartition_symm_apply {W ι : Type*} {V : ι → Type*}
     (hadj : ∀ ⦃i j : ι⦄, i ≠ j → ∀ ⦃u⦄, u ∈ S i → ∀ ⦃v⦄, v ∈ S j →
       (G.Adj u v ↔ H.Adj i j))
     (x : Σ i : ι, V i) :
-    (G.substIsoOfPartition H Γ S hdisj hcov e hadj).symm x = ((e x.1).symm x.2).1 := rfl
+    (G.substIsoOfPartition H Γ S hdisj hcov e hadj).symm x = ((e x.1).symm x.2).val := rfl
 
 /-- Evaluating `SimpleGraph.substIsoOfPartition` on a vertex `w ∈ S i`. -/
 theorem substIsoOfPartition_apply {W ι : Type*} {V : ι → Type*}
@@ -489,17 +493,17 @@ theorem substIsoOfPartition_apply {W ι : Type*} {V : ι → Type*}
         @dite (V₁ ⊕ V₂) (w ∈ S₁) (Classical.propDecidable _)
           (fun hw ↦ .inl (e₁ ⟨w, hw⟩)) (fun hw ↦ .inr (e₂ ⟨w, hmem₂ hw⟩))
       invFun := fun
-        | .inl u => (e₁.symm u).1
-        | .inr v => (e₂.symm v).1
+        | .inl u => (e₁.symm u).val
+        | .inr v => (e₂.symm v).val
       left_inv := fun w ↦ by
         by_cases hw : w ∈ S₁
         · simp only [hw, ↓reduceDIte, RelIso.symm_apply_apply]
         · simp only [hw, ↓reduceDIte, RelIso.symm_apply_apply]
       right_inv := fun
         | .inl u => by
-          simp only [(e₁.symm u).2, ↓reduceDIte, Subtype.coe_eta, RelIso.apply_symm_apply]
+          simp only [(e₁.symm u).property, ↓reduceDIte, Subtype.coe_eta, RelIso.apply_symm_apply]
         | .inr v => by
-          have hv : (e₂.symm v).1 ∉ S₁ := Set.disjoint_right.mp hdisj (e₂.symm v).2
+          have hv : (e₂.symm v).val ∉ S₁ := Set.disjoint_right.mp hdisj (e₂.symm v).property
           simp only [hv, ↓reduceDIte, Subtype.coe_eta, RelIso.apply_symm_apply] }
   { toEquiv := eqv
     map_rel_iff' := fun {u v} ↦ by
@@ -526,7 +530,7 @@ theorem joinIsoOfPartition_apply_left {W V₁ V₂ : Type*}
   have heq : (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp) w =
       (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp)
         ((G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inl (e₁ ⟨w, hw⟩))) := by
-    change _ = G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp (e₁.symm (e₁ ⟨w, hw⟩)).1
+    change _ = G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp (e₁.symm (e₁ ⟨w, hw⟩)).val
     rw [RelIso.symm_apply_apply]
   rw [heq]
   exact (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).apply_symm_apply
@@ -542,7 +546,7 @@ theorem joinIsoOfPartition_apply_right {W V₁ V₂ : Type*}
   have heq : (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp) w =
       (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp)
         ((G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inr (e₂ ⟨w, hw⟩))) := by
-    change _ = G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp (e₂.symm (e₂ ⟨w, hw⟩)).1
+    change _ = G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp (e₂.symm (e₂ ⟨w, hw⟩)).val
     rw [RelIso.symm_apply_apply]
   rw [heq]
   exact (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).apply_symm_apply
@@ -555,7 +559,7 @@ theorem joinIsoOfPartition_symm_apply_inl {W V₁ V₂ : Type*}
     (S₁ S₂ : Set W) (hdisj : Disjoint S₁ S₂) (hcov : S₁ ∪ S₂ = Set.univ)
     (e₁ : G.induce S₁ ≃g G₁) (e₂ : G.induce S₂ ≃g G₂)
     (hcomp : G.IsCompleteBetween S₁ S₂) (u : V₁) :
-    (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inl u) = (e₁.symm u).1 :=
+    (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inl u) = (e₁.symm u).val :=
   rfl
 
 /-- Evaluating `(G.joinIsoOfPartition ...).symm` on `Sum.inr v`. -/
@@ -565,7 +569,7 @@ theorem joinIsoOfPartition_symm_apply_inr {W V₁ V₂ : Type*}
     (S₁ S₂ : Set W) (hdisj : Disjoint S₁ S₂) (hcov : S₁ ∪ S₂ = Set.univ)
     (e₁ : G.induce S₁ ≃g G₁) (e₂ : G.induce S₂ ≃g G₂)
     (hcomp : G.IsCompleteBetween S₁ S₂) (v : V₂) :
-    (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inr v) = (e₂.symm v).1 :=
+    (G.joinIsoOfPartition G₁ G₂ S₁ S₂ hdisj hcov e₁ e₂ hcomp).symm (.inr v) = (e₂.symm v).val :=
   rfl
 
 /-- Congruence isomorphism `H.subst Γ₁ ≃g H.subst Γ₂` induced by fiberwise isomorphisms

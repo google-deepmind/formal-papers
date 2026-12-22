@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Group.Graph
 public import TauCeti.Algebra.Group.Primary.Decomposition
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.Cyclic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.RankTwo.Basic
@@ -110,14 +111,14 @@ theorem isMetabolic_of_subsingleton (A : FiniteBilinearModule.{u}) [Subsingleton
 theorem IsMetabolic.isSquare_natCard {A : FiniteBilinearModule} (h : A.IsMetabolic)
     (hA : A.IsNondegenerate) : IsSquare (Nat.card A) := by
   obtain ⟨H, hH⟩ := A.isMetabolic_def.mp h
-  exact ⟨Nat.card H, by simpa only [pow_two] using (IsLagrangian.card_sq A hH hA).symm⟩
+  exact ⟨Nat.card H, by simpa only [pow_two] using (hH.card_sq hA).symm⟩
 
 /-- An isometry of finite bilinear modules preserves and reflects metabolicity. -/
 theorem Isometry.isMetabolic_iff {A B : FiniteBilinearModule} (f : Isometry A B) :
     A.IsMetabolic ↔ B.IsMetabolic := by
   rw [A.isMetabolic_def, B.isMetabolic_def]
-  exact ⟨fun ⟨H, hH⟩ ↦ ⟨H.map f.toAddEquiv, (Isometry.isLagrangian_map_iff A f H).mpr hH⟩,
-    fun ⟨H, hH⟩ ↦ ⟨H.map f.symm.toAddEquiv, (Isometry.isLagrangian_map_iff B f.symm H).mpr hH⟩⟩
+  exact ⟨fun ⟨H, hH⟩ ↦ ⟨H.map f.toAddEquiv, (f.isLagrangian_map_iff H).mpr hH⟩,
+    fun ⟨H, hH⟩ ↦ ⟨H.map f.symm.toAddEquiv, (f.symm.isLagrangian_map_iff H).mpr hH⟩⟩
 
 /-- The orthogonal direct sum of two metabolic finite bilinear modules is metabolic. -/
 theorem IsMetabolic.prod {A B : FiniteBilinearModule} (hA : A.IsMetabolic) (hB : B.IsMetabolic) :
@@ -259,7 +260,7 @@ private theorem natCard_prod_eq_right {A B : Type*} [AddGroup A] [AddGroup B] :
       ((⊤ : AddSubgroup G).prod (⊥ : AddSubgroup (CharacterModule G))) := by
   have hc : Nat.card ((⊤ : AddSubgroup G).prod (⊥ : AddSubgroup (CharacterModule G))) ^ 2 =
       Nat.card (hyperbolic G) := by rw [natCard_prod_eq_left, natCard_hyperbolic]
-  refine IsIsotropic.isLagrangian_of_card_sq_eq (hyperbolic G)
+  refine IsIsotropic.isLagrangian_of_card_sq_eq
     (((hyperbolic G).isIsotropic_def).mpr fun z hz w hw ↦ ?_) (isNondegenerate_hyperbolic G) hc
   rw [hyperbolic_pairing, (AddSubgroup.mem_prod.mp hz).2, (AddSubgroup.mem_prod.mp hw).2]
   exact add_zero 0
@@ -271,7 +272,7 @@ private theorem natCard_prod_eq_right {A B : Type*} [AddGroup A] [AddGroup B] :
   have hc : Nat.card ((⊥ : AddSubgroup G).prod (⊤ : AddSubgroup (CharacterModule G))) ^ 2 =
       Nat.card (hyperbolic G) := by
     rw [natCard_prod_eq_right, natCard_characterModule, natCard_hyperbolic]
-  refine IsIsotropic.isLagrangian_of_card_sq_eq (hyperbolic G)
+  refine IsIsotropic.isLagrangian_of_card_sq_eq
     (((hyperbolic G).isIsotropic_def).mpr fun z hz w hw ↦ ?_) (isNondegenerate_hyperbolic G) hc
   rw [hyperbolic_pairing, (AddSubgroup.mem_prod.mp hz).1, (AddSubgroup.mem_prod.mp hw).1,
     map_zero, map_zero, add_zero]
@@ -297,8 +298,8 @@ noncomputable def complementCharacterEquiv : K ≃+ CharacterModule H :=
       intro k hk
       rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, ← AddMonoidHom.mem_ker,
         A.pairingRestrict_ker, ← A.isLagrangian_def H |>.mp hH] at hk
-      exact Subtype.ext (AddSubgroup.disjoint_def.mp hHK.disjoint hk k.2)
-    · obtain ⟨x, hx⟩ := IsNondegenerate.pairingRestrict_surjective A hA H χ
+      exact Subtype.ext (AddSubgroup.disjoint_def.mp hHK.disjoint hk k.property)
+    · obtain ⟨x, hx⟩ := hA.pairingRestrict_surjective H χ
       obtain ⟨h, hh, k, hk, rfl⟩ :=
         AddSubgroup.mem_sup.mp (hHK.sup_eq_top ▸ AddSubgroup.mem_top x)
       have hh0 : A.pairingRestrict H h = 0 := by
@@ -314,8 +315,8 @@ theorem complementCharacterEquiv_def :
 
 /-- Evaluation of `complementCharacterEquiv` on `k ∈ K` and `h ∈ H` as `b(k, h)`. -/
 @[simp, grind =] theorem complementCharacterEquiv_apply (k : K) (h : H) :
-    complementCharacterEquiv hA hH hHK k h = A.pairing k.1 h.1 :=
-  A.pairingRestrict_apply H k.1 h
+    complementCharacterEquiv hA hH hHK k h = A.pairing k.val h.val :=
+  A.pairingRestrict_apply H k.val h
 
 end ComplementCharacter
 
@@ -339,12 +340,12 @@ theorem addSubgroup_eq_iff_primaryPart_eq {G : Type*} [AddCommGroup G] [Finite G
       simpa only [map_sum, AddSubgroup.subtype_apply] using congrArg M.subtype happ
     rw [hsum]
     refine sum_mem fun p _ ↦ ?_
-    obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp (xd p).2
-    have hmemG : ((xd p : M) : G) ∈ AddCommGroup.primaryComponent G p.1 :=
+    obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp (xd p).property
+    have hmemG : ((xd p : M) : G) ∈ AddCommGroup.primaryComponent G p.val :=
       AddCommGroup.mem_primaryComponent.mpr ⟨k, congrArg Subtype.val hk⟩
-    exact (AddSubgroup.mem_primaryPart_iff N p.1 ⟨((xd p : M) : G), hmemG⟩).mp
-      (h p.1 (Nat.prime_of_mem_primeFactors p.2)
-        ((AddSubgroup.mem_primaryPart_iff M p.1 _).mpr (xd p).1.2))
+    exact (AddSubgroup.mem_primaryPart_iff N p.val ⟨((xd p : M) : G), hmemG⟩).mp
+      (h p.val (Nat.prime_of_mem_primeFactors p.property)
+        ((AddSubgroup.mem_primaryPart_iff M p.val _).mpr (xd p).val.property))
   exact ⟨fun h p _ ↦ h ▸ rfl,
     fun h ↦ le_antisymm (hle fun p hp ↦ (h p hp).le) (hle fun p hp ↦ (h p hp).symm.le)⟩
 
@@ -381,7 +382,7 @@ private theorem isMetabolic_restrict_primaryComponent_of_not_dvd {p : ℕ} (hp :
 private noncomputable def primaryComponentsIsometryPi :
     Isometry A.primaryComponents
       (pi fun p : (Nat.card A).primeFactors ↦
-        A.restrict (AddCommGroup.primaryComponent A p.1)) where
+        A.restrict (AddCommGroup.primaryComponent A p.val)) where
   toAddEquiv := AddEquiv.refl _
   map_pairing' x y := by rw [pi_pairing, primaryComponents_pairing]; rfl
 
@@ -390,9 +391,10 @@ component is metabolic for every prime factor `p` of `|A|`. -/
 theorem isMetabolic_iff_forall_primeFactors :
     A.IsMetabolic ↔
       ∀ p : (Nat.card A).primeFactors,
-        (A.restrict (AddCommGroup.primaryComponent A p.1)).IsMetabolic := by
-  refine ⟨fun ⟨H, hH⟩ p ↦ ⟨AddSubgroup.primaryPart H p.1,
-    (isLagrangian_iff_primaryPart A H).mp hH p.1 (Nat.prime_of_mem_primeFactors p.2)⟩, fun h ↦ ?_⟩
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).IsMetabolic := by
+  refine ⟨fun ⟨H, hH⟩ p ↦ ⟨AddSubgroup.primaryPart H p.val,
+    (isLagrangian_iff_primaryPart A H).mp hH p.val (Nat.prime_of_mem_primeFactors p.property)⟩,
+    fun h ↦ ?_⟩
   rw [← A.primaryDecomposition.isMetabolic_iff, (primaryComponentsIsometryPi A).isMetabolic_iff]
   exact ⟨AddSubgroup.pi Set.univ fun p ↦ (h p).choose,
     (isLagrangian_pi_iff _ _).mpr fun p ↦ (h p).choose_spec⟩
@@ -403,7 +405,7 @@ theorem isMetabolic_iff_forall_primaryComponent :
     A.IsMetabolic ↔
       ∀ p : ℕ, p.Prime → (A.restrict (AddCommGroup.primaryComponent A p)).IsMetabolic := by
   rw [isMetabolic_iff_forall_primeFactors]
-  refine ⟨fun h p hp ↦ ?_, fun h p ↦ h p.1 (Nat.prime_of_mem_primeFactors p.2)⟩
+  refine ⟨fun h p hp ↦ ?_, fun h p ↦ h p.val (Nat.prime_of_mem_primeFactors p.property)⟩
   by_cases hdvd : p ∣ Nat.card A
   · exact h ⟨p, Nat.mem_primeFactors.mpr ⟨hp, hdvd, Nat.card_pos.ne'⟩⟩
   · exact isMetabolic_restrict_primaryComponent_of_not_dvd A hp hdvd
@@ -432,7 +434,7 @@ theorem isMetabolic_of_subsingleton (A : FiniteQuadraticModule.{u}) [Subsingleto
 theorem IsMetabolic.toFiniteBilinearModule {A : FiniteQuadraticModule} (h : A.IsMetabolic) :
     A.toFiniteBilinearModule.IsMetabolic := by
   obtain ⟨H, hH⟩ := (isMetabolic_def A).mp h
-  exact (A.toFiniteBilinearModule.isMetabolic_def).mpr ⟨H, IsLagrangian.toFiniteBilinearModule A hH⟩
+  exact (A.toFiniteBilinearModule.isMetabolic_def).mpr ⟨H, hH.toFiniteBilinearModule⟩
 
 /-- Bilinear metabolicity does not imply quadratic metabolicity: the orthogonal double of
 `zmodStandard 2` on `(ℤ/2ℤ)²` has a metabolic polar bilinear module, yet is not quadratically
@@ -746,11 +748,10 @@ theorem isLagrangian_of_isCompl_of_isLagrangian (hA : A.IsNondegenerate) {H K : 
       (AddSubgroup.toIntSubmodule.isCompl hHK)).toEquiv
   have hsqH : Nat.card H * Nat.card H = Nat.card A := by
     rw [← pow_two]
-    exact FiniteBilinearModule.IsLagrangian.card_sq A.toFiniteBilinearModule
-      (IsLagrangian.toFiniteBilinearModule A hH) hA
+    exact hH.toFiniteBilinearModule.card_sq hA
   have hHK_card : Nat.card K = Nat.card H :=
     Nat.mul_left_cancel (Nat.card_pos (α := H)) (hmul.trans hsqH.symm)
-  exact IsIsotropic.isLagrangian_of_card_sq_eq A hK hA (by rw [hHK_card, pow_two, hsqH])
+  exact hK.isLagrangian_of_card_sq_eq hA (by rw [hHK_card, pow_two, hsqH])
 
 /-- Given a quadratic Lagrangian `H ≤ A` and a quadratic-isotropic additive complement `K ≤ A` in a
 nondegenerate finite quadratic module `A`, addition composed with the inverse Pontryagin
@@ -760,21 +761,21 @@ noncomputable def hyperbolicIsometryOfIsCompl (hA : A.IsNondegenerate) {H K : Ad
     Isometry (hyperbolic H) A where
   toLinearEquiv := (((AddEquiv.refl H).prodCongr
     (FiniteBilinearModule.complementCharacterEquiv hA
-      (IsLagrangian.toFiniteBilinearModule A hH) hHK).symm).toIntLinearEquiv).trans
+      hH.toFiniteBilinearModule hHK).symm).toIntLinearEquiv).trans
     (Submodule.prodEquivOfIsCompl H.toIntSubmodule K.toIntSubmodule
       (AddSubgroup.toIntSubmodule.isCompl hHK))
   map_app' := fun ⟨h, χ⟩ ↦ by
     set k := (FiniteBilinearModule.complementCharacterEquiv hA
-      (IsLagrangian.toFiniteBilinearModule A hH) hHK).symm χ
-    have hqH : A.quadratic h.1 = 0 := (A.isIsotropic_def.mp (IsLagrangian.isIsotropic A hH)) h.1 h.2
-    have hqK : A.quadratic k.1 = 0 := (A.isIsotropic_def.mp hK) k.1 k.2
+      hH.toFiniteBilinearModule hHK).symm χ
+    have hqH : A.quadratic h.val = 0 := (A.isIsotropic_def.mp hH.isIsotropic) h.val h.property
+    have hqK : A.quadratic k.val = 0 := (A.isIsotropic_def.mp hK) k.val k.property
     change A.quadratic ((h : A) + (k : A)) = χ h
     rw [QuadraticMap.map_add A.quadratic, hqH, hqK, add_zero, zero_add,
       A.polar_eq_pairing, A.toFiniteBilinearModule.pairing_comm]
     have hk := (FiniteBilinearModule.complementCharacterEquiv hA
-      (IsLagrangian.toFiniteBilinearModule A hH) hHK).apply_symm_apply χ
+      hH.toFiniteBilinearModule hHK).apply_symm_apply χ
     exact (FiniteBilinearModule.complementCharacterEquiv_apply hA
-      (IsLagrangian.toFiniteBilinearModule A hH) hHK k h).symm.trans (DFunLike.congr_fun hk h)
+      hH.toFiniteBilinearModule hHK k h).symm.trans (DFunLike.congr_fun hk h)
 
 /-- Forward evaluation of `hyperbolicIsometryOfIsCompl` on `(h, χ)`. -/
 @[simp, grind =]
@@ -783,7 +784,7 @@ theorem hyperbolicIsometryOfIsCompl_apply (hA : A.IsNondegenerate) {H K : AddSub
     (h : H) (χ : CharacterModule H) :
     hyperbolicIsometryOfIsCompl hA hH hHK hK (h, χ) =
       (h : A) + ((FiniteBilinearModule.complementCharacterEquiv hA
-        (IsLagrangian.toFiniteBilinearModule A hH) hHK).symm χ : A) := rfl
+        hH.toFiniteBilinearModule hHK).symm χ : A) := rfl
 
 /-- **Split-metabolic recognition theorem.** A nondegenerate finite quadratic module `A` is
 isometric to `H(G)` for some finite abelian group `G` if and only if `A` admits a pair of
@@ -792,14 +793,14 @@ theorem exists_isometry_hyperbolic_iff (hA : A.IsNondegenerate) :
     (∃ (G : Type u) (_ : AddCommGroup G) (_ : Finite G), Nonempty (Isometry (hyperbolic G) A)) ↔
       ∃ H K : AddSubgroup A, IsCompl H K ∧ A.IsLagrangian H ∧ A.IsLagrangian K := by
   refine ⟨?_, fun ⟨H, K, hHK, hH, hK⟩ ↦ ⟨H, inferInstance, inferInstance,
-    ⟨hyperbolicIsometryOfIsCompl hA hH hHK (IsLagrangian.isIsotropic A hK)⟩⟩⟩
+    ⟨hyperbolicIsometryOfIsCompl hA hH hHK hK.isIsotropic⟩⟩⟩
   rintro ⟨G, instG, instFin, ⟨f⟩⟩
   let L₁ : AddSubgroup (hyperbolic G) := (⊤ : AddSubgroup G).prod ⊥
   let L₂ : AddSubgroup (hyperbolic G) := (⊥ : AddSubgroup G).prod ⊤
   exact ⟨f.toAddEquiv.mapAddSubgroup L₁, f.toAddEquiv.mapAddSubgroup L₂,
     OrderIso.isCompl f.toAddEquiv.mapAddSubgroup (isCompl_hyperbolic_axes G),
-    (Isometry.isLagrangian_map_iff _ f L₁).mpr (isLagrangian_hyperbolic_top_prod_bot G),
-    (Isometry.isLagrangian_map_iff _ f L₂).mpr (isLagrangian_hyperbolic_bot_prod_top G)⟩
+    (f.isLagrangian_map_iff L₁).mpr (isLagrangian_hyperbolic_top_prod_bot G),
+    (f.isLagrangian_map_iff L₂).mpr (isLagrangian_hyperbolic_bot_prod_top G)⟩
 
 /-- Equivalent formulation of split-metabolic recognition requiring only quadratic isotropy on the
 complementary subgroup `K`. -/
@@ -807,7 +808,7 @@ theorem exists_isometry_hyperbolic_iff_exists_isCompl_isIsotropic (hA : A.IsNond
     (∃ (G : Type u) (_ : AddCommGroup G) (_ : Finite G), Nonempty (Isometry (hyperbolic G) A)) ↔
       ∃ H K : AddSubgroup A, IsCompl H K ∧ A.IsLagrangian H ∧ A.IsIsotropic K := by
   rw [exists_isometry_hyperbolic_iff hA]
-  exact ⟨fun ⟨H, K, hHK, hH, hK⟩ ↦ ⟨H, K, hHK, hH, IsLagrangian.isIsotropic A hK⟩,
+  exact ⟨fun ⟨H, K, hHK, hH, hK⟩ ↦ ⟨H, K, hHK, hH, hK.isIsotropic⟩,
     fun ⟨H, K, hHK, hH, hK⟩ ↦
       ⟨H, K, hHK, hH, isLagrangian_of_isCompl_of_isLagrangian hA hH hHK hK⟩⟩
 
@@ -845,7 +846,7 @@ theorem isLagrangian_zmultiples_oddCyclic_even_pow {p : ℕ} (hp : Odd p) (j : �
     rw [Nat.card_zmultiples, ZMod.addOrderOf_coe (p ^ j) (pow_ne_zero (2 * j) hp0),
       natCard_oddCyclic, Nat.gcd_eq_right (pow_dvd_pow p (by omega)), two_mul, pow_add,
       Nat.mul_div_cancel _ (pow_pos hp.pos j), pow_two]
-  exact IsIsotropic.isLagrangian_of_card_sq_eq _ hiso hnondeg hcard
+  exact hiso.isLagrangian_of_card_sq_eq hnondeg hcard
 
 /-- Every nondegenerate even-exponent odd cyclic generator `q_θ^{(p)}(p^{2j})` is metabolic. -/
 theorem isMetabolic_oddCyclic_even_pow {p : ℕ} (hp : Odd p) (j : ℕ) {θ : ℤ}
@@ -952,8 +953,8 @@ theorem isLagrangian_iff_primaryPart (H : AddSubgroup A) :
   exact ⟨fun ⟨hiso, hlag⟩ p hp ↦
       ((A.restrict (AddCommGroup.primaryComponent A p)).isLagrangian_def _).mpr
         ⟨hiso p hp, hlag p hp⟩,
-    fun h ↦ ⟨fun p hp ↦ IsLagrangian.isIsotropic _ (h p hp),
-      fun p hp ↦ IsLagrangian.toFiniteBilinearModule _ (h p hp)⟩⟩
+    fun h ↦ ⟨fun p hp ↦ (h p hp).isIsotropic,
+      fun p hp ↦ (h p hp).toFiniteBilinearModule⟩⟩
 
 private theorem isMetabolic_restrict_primaryComponent_of_not_dvd {p : ℕ} (hp : p.Prime)
     (hndvd : ¬ p ∣ Nat.card A) :
@@ -967,14 +968,14 @@ component is metabolic for every prime factor `p` of `|A|`. -/
 theorem isMetabolic_iff_forall_primeFactors :
     A.IsMetabolic ↔
       ∀ p : (Nat.card A).primeFactors,
-        (A.restrict (AddCommGroup.primaryComponent A p.1)).IsMetabolic := by
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).IsMetabolic := by
   refine ⟨fun hA p ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨H, hH⟩ := (isMetabolic_def A).mp hA
-    exact ((A.restrict (AddCommGroup.primaryComponent A p.1)).isMetabolic_def).mpr
-      ⟨AddSubgroup.primaryPart H p.1,
-        (isLagrangian_iff_primaryPart A H).mp hH p.1 (Nat.prime_of_mem_primeFactors p.2)⟩
+    exact ((A.restrict (AddCommGroup.primaryComponent A p.val)).isMetabolic_def).mpr
+      ⟨AddSubgroup.primaryPart H p.val,
+        (isLagrangian_iff_primaryPart A H).mp hH p.val (Nat.prime_of_mem_primeFactors p.property)⟩
   · have hex (p : (Nat.card A).primeFactors) :=
-      ((A.restrict (AddCommGroup.primaryComponent A p.1)).isMetabolic_def).mp (h p)
+      ((A.restrict (AddCommGroup.primaryComponent A p.val)).isMetabolic_def).mp (h p)
     let L (p : (Nat.card A).primeFactors) := (hex p).choose
     have hL (p : (Nat.card A).primeFactors) := (hex p).choose_spec
     rw [← A.primaryDecomposition.isMetabolic_iff, isMetabolic_def]
@@ -982,14 +983,13 @@ theorem isMetabolic_iff_forall_primeFactors :
     · refine (isIsotropic_def _).mpr fun x hx ↦ ?_
       rw [A.primaryComponents_quadratic]
       exact Finset.sum_eq_zero fun p _ ↦
-        ((isIsotropic_def _).mp (IsLagrangian.isIsotropic _ (hL p))) (x p) (hx p (Set.mem_univ p))
-    · refine (FiniteBilinearModule.Isometry.isLagrangian_map_iff _
-        (FiniteBilinearModule.primaryComponentsIsometryPi A.toFiniteBilinearModule)
-        (AddSubgroup.pi Set.univ L)).mp ?_
+        ((isIsotropic_def _).mp (hL p).isIsotropic) (x p) (hx p (Set.mem_univ p))
+    · refine ((FiniteBilinearModule.primaryComponentsIsometryPi
+        A.toFiniteBilinearModule).isLagrangian_map_iff (AddSubgroup.pi Set.univ L)).mp ?_
       convert (FiniteBilinearModule.isLagrangian_pi_iff
         (fun p : (Nat.card A).primeFactors ↦
-          A.toFiniteBilinearModule.restrict (AddCommGroup.primaryComponent A p.1)) L).mpr
-        fun p ↦ IsLagrangian.toFiniteBilinearModule _ (hL p)
+          A.toFiniteBilinearModule.restrict (AddCommGroup.primaryComponent A p.val)) L).mpr
+        fun p ↦ (hL p).toFiniteBilinearModule
       ext x
       exact ⟨fun ⟨_, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
 
@@ -999,7 +999,7 @@ theorem isMetabolic_iff_forall_primaryComponent :
     A.IsMetabolic ↔
       ∀ p : ℕ, p.Prime → (A.restrict (AddCommGroup.primaryComponent A p)).IsMetabolic := by
   rw [isMetabolic_iff_forall_primeFactors]
-  refine ⟨fun h p hp ↦ ?_, fun h p ↦ h p.1 (Nat.prime_of_mem_primeFactors p.2)⟩
+  refine ⟨fun h p hp ↦ ?_, fun h p ↦ h p.val (Nat.prime_of_mem_primeFactors p.property)⟩
   by_cases hdvd : p ∣ Nat.card A
   · exact h ⟨p, Nat.mem_primeFactors.mpr ⟨hp, hdvd, Nat.card_pos.ne'⟩⟩
   · exact isMetabolic_restrict_primaryComponent_of_not_dvd A hp hdvd
@@ -1007,10 +1007,10 @@ theorem isMetabolic_iff_forall_primaryComponent :
 private noncomputable def primaryComponentsIsometryPi :
     Isometry A.primaryComponents
       (pi fun p : (Nat.card A).primeFactors ↦
-        A.restrict (AddCommGroup.primaryComponent A p.1)) where
+        A.restrict (AddCommGroup.primaryComponent A p.val)) where
   toLinearEquiv :=
     (AddEquiv.refl (∀ p : (Nat.card A).primeFactors,
-      AddCommGroup.primaryComponent A p.1)).toIntLinearEquiv
+      AddCommGroup.primaryComponent A p.val)).toIntLinearEquiv
   map_app' x := by rw [pi_quadratic, primaryComponents_quadratic]; rfl
 
 /-- **Prime-factorization of the Gauss sum.** For every finite quadratic module `A`, its Gauss sum
@@ -1019,7 +1019,7 @@ equals the product of the Gauss sums of its prime-primary components over the pr
 theorem gaussSum_eq_prod_primaryComponent :
     A.gaussSum =
       ∏ p : (Nat.card A).primeFactors,
-        (A.restrict (AddCommGroup.primaryComponent A p.1)).gaussSum := by
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).gaussSum := by
   rw [← A.primaryDecomposition.gaussSum_eq, (primaryComponentsIsometryPi A).gaussSum_eq,
     gaussSum_pi]
 
@@ -1030,10 +1030,10 @@ components over the prime divisors of `|A|`. -/
 theorem IsNondegenerate.gaussSign_eq_sum_primaryComponent (hA : A.IsNondegenerate) :
     A.gaussSign =
       ∑ p : (Nat.card A).primeFactors,
-        (A.restrict (AddCommGroup.primaryComponent A p.1)).gaussSign := by
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).gaussSign := by
   rw [← A.primaryDecomposition.gaussSign_eq, (primaryComponentsIsometryPi A).gaussSign_eq,
     gaussSign_pi _ fun p ↦
-      A.isNondegenerate_restrict_primaryComponent hA (Nat.prime_of_mem_primeFactors p.2)]
+      A.isNondegenerate_primaryComponent hA (Nat.prime_of_mem_primeFactors p.property)]
 
 end Primary
 

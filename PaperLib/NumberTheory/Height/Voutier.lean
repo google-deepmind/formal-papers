@@ -65,6 +65,11 @@ an explicit verified family of $18$ prime-interval certificates covering $1 < \l
   `NumberField.voutier_int_poly_log_mahlerMeasure_gt_of_irreducible_map_rat`:
   consequences for all degrees $d \ge 2$, absolute logarithmic and multiplicative Weil heights, and
   monic irreducible non-cyclotomic integer polynomials.
+
+## References
+
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ private lemma exp_one_lt_three : Real.exp 1 < 3 := by
     linarith [Real.add_one_le_exp (-(1 / 6 : ℝ))]
   have h2 : (5 / 6 : ℝ) ^ 6 ≤ Real.exp (-(1 / 6 : ℝ)) ^ 6 :=
     pow_le_pow_left₀ (by norm_num) h1 6
-  rw [← Real.exp_nat_mul] at h2
+  rw [← Real.exp_natCast_mul] at h2
   have hmul : (6 : ℕ) * -(1 / 6 : ℝ) = -1 := by norm_num
   rw [hmul, Real.exp_neg] at h2
   have h3 : (3 : ℝ)⁻¹ < (Real.exp 1)⁻¹ := by
@@ -105,7 +110,7 @@ private lemma inv_four_mul_exp_three_lt_log_two : 1 / (4 * Real.exp 3) < Real.lo
   have hexp3 : (8 : ℝ) < Real.exp 3 := by
     have hpow : (2 : ℝ) ^ 3 < Real.exp 1 ^ 3 :=
       pow_lt_pow_left₀ two_lt_exp_one (by norm_num) (by decide)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow
     exact hpow
   have hlt : 1 / (4 * Real.exp 3) < 1 / 32 := by
@@ -123,7 +128,7 @@ private lemma inv_four_mul_exp_three_lt_log_three_halves :
   have hexp3 : (8 : ℝ) < Real.exp 3 := by
     have hpow : (2 : ℝ) ^ 3 < Real.exp 1 ^ 3 :=
       pow_lt_pow_left₀ two_lt_exp_one (by norm_num) (by decide)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow
     exact hpow
   have hlt : 1 / (4 * Real.exp 3) < 1 / 32 :=
@@ -141,7 +146,7 @@ private lemma inv_four_mul_exp_three_lt_100_div_8034 :
   have he : (271828 / 100000 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have hpow : (271828 / 100000 : ℝ) ^ 3 < Real.exp 1 ^ 3 :=
     pow_lt_pow_left₀ he (by norm_num) (by decide)
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hexp3 : (8034 / 100 : ℝ) < 4 * Real.exp 3 := by
     norm_num at hpow
     linarith
@@ -263,7 +268,7 @@ theorem voutierBound_le_inv_four_mul_exp_three (d : ℕ) :
     have hpow : (Real.log u / u) ^ 3 ≤ ((Real.exp 1)⁻¹) ^ 3 :=
       pow_le_pow_left₀ (div_nonneg hlog_u_nonneg hu_pos.le) hquot 3
     have hexp3 : ((Real.exp 1)⁻¹) ^ 3 = (Real.exp 3)⁻¹ := by
-      rw [inv_pow, ← Real.exp_nat_mul]
+      rw [inv_pow, ← Real.exp_natCast_mul]
       norm_num
     rw [hexp3] at hpow
     calc

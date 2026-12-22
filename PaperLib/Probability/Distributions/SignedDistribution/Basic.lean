@@ -28,6 +28,11 @@ composition (`SignedDist.kleisliComp`), and Cho–Jacobs Bayesian inversion
   `ProbabilityTheory.SignedDist.not_stronglyAffine`.
 * `Convexity.StdSimplex.toSignedDist`, `ProbabilityTheory.IsSignedDagger`,
   `ProbabilityTheory.signedDagger`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,6 +97,7 @@ theorem weights_single (x : X) : (single x : SignedDist R X).weights = Finsupp.s
 theorem single_apply [DecidableEq X] (x y : X) :
     (single x : SignedDist R X) y = if x = y then 1 else 0 := by
   rw [← weights_apply, weights_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Pushforward of a signed distribution along a function. -/
 def map {Y : Type*} (g : X → Y) (σ : SignedDist R X) : SignedDist R Y where
@@ -128,10 +134,10 @@ theorem map_const {Y : Type*} (σ : SignedDist R X) (y : Y) :
   ext z
   rw [← weights_apply, weights_map, Finsupp.mapDomain, Finsupp.sum_apply,
     ← weights_apply, weights_single, Finsupp.single_apply]
-  by_cases hyz : y = z
-  · subst hyz
+  by_cases hzy : z = y
+  · subst hzy
     simp [Finsupp.single_eq_same]
-  · simp [hyz, Finsupp.single_eq_of_ne (Ne.symm hyz)]
+  · simp [hzy, Finsupp.single_eq_of_ne hzy]
 
 theorem map_apply_of_injective {Y : Type*} {g : X → Y} (hg : Function.Injective g)
     (σ : SignedDist R X) (x : X) :
@@ -143,10 +149,11 @@ theorem map_apply_fintype {Y : Type*} [Fintype X] [DecidableEq Y] (g : X → Y)
     (σ : SignedDist R X) (y : Y) :
     σ.map g y = ∑ x with g x = y, σ x := by
   classical
-  rw [← weights_apply, weights_map, Finsupp.mapDomain_fintype, Finsupp.coe_finsetSum,
+  rw [← weights_apply, weights_map, Finsupp.mapDomain_fintype, FunLike.coe_sum,
     Finset.sum_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Finsupp.single_apply, weights_apply]
+  exact if_congr eq_comm rfl rfl
 
 instance [Unique X] : Unique (SignedDist R X) where
   default := single default
@@ -477,9 +484,8 @@ theorem toSignedDist_injective :
 @[simp]
 theorem toSignedDist_single [IsStrictOrderedRing R] (x : X) :
     (single (R := R) x).toSignedDist = SignedDist.single x := by
-  classical
   ext y
-  simp [Finsupp.single_apply]
+  rw [toSignedDist_apply, weights_single, ← SignedDist.weights_apply, SignedDist.weights_single]
 
 @[simp]
 theorem toSignedDist_map [IsStrictOrderedRing R] (ω : StdSimplex R X) (g : X → Y) :

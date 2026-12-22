@@ -340,7 +340,7 @@ theorem empty_of_open_const_boundaryBarrierPoly {n m s d : ℕ} {exps : Fin s �
   have hV_sub_Q : V_top ⊆ Q.toSet := fun z hz ↦
     ⟨hz.1, hz.2.1, fun f hf ↦ hz.2.2.1 f (hsub f hf), hz.2.2.2.1, hz.2.2.2.2⟩
   by_contra hne
-  obtain ⟨z₁, hz₁_top⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨z₁, hz₁_top⟩ := Set.ne_empty_iff_nonempty.mp hne
   have hz₁_Q : z₁ ∈ Q.toSet := hV_sub_Q hz₁_top
   let φ := boundaryBarrierPoly Q
   let v₀ : ℝ := evalPowerPolyVec exps φ z₁
@@ -553,20 +553,20 @@ theorem empty_of_open_const_boundaryBarrierPoly {n m s d : ℕ} {exps : Fin s �
       linarith
   have hC_sub_A : C ⊆ A := by
     let U₁ : Set (Fin (n + m) → ℝ) :=
-      ⋃ z : A, (z.2.2).choose
-    have hU₁_open : IsOpen U₁ := isOpen_iUnion fun z ↦ (z.2.2).choose_spec.1
+      ⋃ z : A, (z.property.2).choose
+    have hU₁_open : IsOpen U₁ := isOpen_iUnion fun z ↦ (z.property.2).choose_spec.1
     have hA_sub_U₁ : A ⊆ U₁ := fun z hz ↦
       mem_iUnion.mpr ⟨⟨z, hz⟩, (hz.2).choose_spec.2.1⟩
     have hU₁_cap_C : U₁ ∩ C ⊆ A := fun w ⟨hwU₁, hwC⟩ ↦ by
       obtain ⟨⟨z, hz⟩, hwWz⟩ := mem_iUnion.mp hwU₁
       exact ⟨hwC, (hz.2).choose, (hz.2).choose_spec.1, hwWz, (hz.2).choose_spec.2.2⟩
     let U₂ : Set (Fin (n + m) → ℝ) :=
-      ⋃ z : {w // w ∈ C ∧ w ∉ A}, (hA_closed_in_C z.1 z.2.1 z.2.2).choose
+      ⋃ z : {w // w ∈ C ∧ w ∉ A}, (hA_closed_in_C z.val z.property.1 z.property.2).choose
     have hU₂_open : IsOpen U₂ :=
-      isOpen_iUnion fun z ↦ (hA_closed_in_C z.1 z.2.1 z.2.2).choose_spec.1
+      isOpen_iUnion fun z ↦ (hA_closed_in_C z.val z.property.1 z.property.2).choose_spec.1
     have hU₂_disj : Disjoint U₂ A := by
       rw [Set.disjoint_iUnion_left]
-      exact fun z ↦ (hA_closed_in_C z.1 z.2.1 z.2.2).choose_spec.2.2
+      exact fun z ↦ (hA_closed_in_C z.val z.property.1 z.property.2).choose_spec.2.2
     intro z hzC
     by_contra hz_notA
     have hC_cov : C ⊆ U₁ ∪ U₂ := fun w hwC ↦ by
@@ -878,10 +878,10 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
         rw [h0'] at hsq
         norm_num at hsq
       refine ⟨1, fun _ ↦ d, fun _ ↦ ⟨P_row, rowEmb, hyDet⟩, (iUnion_const _).symm⟩
-    let IdxDrop := Σ (r : Fin m), (Fin r.1 → Fin P.c) × (Fin r.1 → Fin m)
+    let IdxDrop := Σ (r : Fin m), (Fin r.val → Fin P.c) × (Fin r.val → Fin m)
     let SDrop : IdxDrop → Set (Fin (n + m) → ℝ) := fun idx ↦
       (P.addIneqs [(yJacMinorPoly exps P.H idx.2.1 idx.2.2) ^ 2]).toSet ∩
-        {z | ∀ p ∈ allYJacMinorPolys exps P.H (idx.1.1 + 1), evalPowerPolyVec exps p z = 0}
+        {z | ∀ p ∈ allYJacMinorPolys exps P.H (idx.1.val + 1), evalPowerPolyVec exps p z = 0}
     have hDrop_ok : ∃ (N : ℕ) (dim : Fin N → ℕ)
         (Q : ∀ a : Fin N, NonsingYPowerPiece (n := n) (m := m) exps (dim a)),
         (⋃ idx : IdxDrop, xCoord '' SDrop idx) =
@@ -891,13 +891,13 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
       rcases idx with ⟨r, rowEmb, colEmb⟩
       let P_sub := P.addIneqs [(yJacMinorPoly exps P.H rowEmb colEmb) ^ 2]
       obtain ⟨ex₁, hop₁, N₁, dim₁, Q₁, _, hdim₁, hEq₁⟩ :=
-        exists_smoothDecomp_piece exps P_sub (allYJacMinorPolys exps P.H (r.1 + 1))
+        exists_smoothDecomp_piece exps P_sub (allYJacMinorPolys exps P.H (r.val + 1))
       let P_top : SmoothPowerPiece (n := n) (m := m) exps d :=
         ⟨P_sub.c, P_sub.e, P_sub.H, ex₁, P_sub.ineqs, hop₁⟩
       have hP_top_sub : P_top.toSet ⊆ SDrop ⟨r, rowEmb, colEmb⟩ := by
         intro z hz
         rw [show SDrop ⟨r, rowEmb, colEmb⟩ =
-          P_sub.toSet ∩ {z | ∀ p ∈ allYJacMinorPolys exps P.H (r.1 + 1),
+          P_sub.toSet ∩ {z | ∀ p ∈ allYJacMinorPolys exps P.H (r.val + 1),
             evalPowerPolyVec exps p z = 0} from rfl, hEq₁]
         exact Or.inl hz
       have hQ₁_ok : ∃ (N : ℕ) (dim : Fin N → ℕ)
@@ -906,11 +906,11 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
         exists_fin_nonsingY_iUnion (S := fun a : Fin N₁ ↦ xCoord '' (Q₁ a).toSet)
           fun a ↦ ih_d (dim₁ a) (hdim₁ a) (Q₁ a)
       let GoodEquiv := {e' : Fin P.c ⊕ Fin d ≃ Fin (n + m) //
-        (∀ b : Fin r.1, ∃ k : Fin P.c, e' (Sum.inl k) = Fin.natAdd n (colEmb b)) ∧
+        (∀ b : Fin r.val, ∃ k : Fin P.c, e' (Sum.inl k) = Fin.natAdd n (colEmb b)) ∧
         (∃ (a : Fin d) (j : Fin m), e' (Sum.inr a) = Fin.natAdd n j)}
-      have hP_top_cov : P_top.toSet = ⋃ ge : GoodEquiv, (P_top.changeCoordEquiv ge.1).toSet := by
+      have hP_top_cov : P_top.toSet = ⋃ ge : GoodEquiv, (P_top.changeCoordEquiv ge.val).toSet := by
         refine Subset.antisymm (fun z hz ↦ ?_) (iUnion_subset fun ge z hz ↦
-          ((P_top.mem_changeCoordEquiv_toSet_iff ge.1 z).mp hz).1)
+          ((P_top.mem_changeCoordEquiv_toSet_iff ge.val z).mp hz).1)
         have hz_drop := hP_top_sub hz
         have hyDet : evalPowerPolyVec exps (yJacMinorPoly exps P.H rowEmb colEmb) z ≠ 0 := by
           have hsq : 0 < evalPowerPolyVec exps ((yJacMinorPoly exps P.H rowEmb colEmb) ^ 2) z :=
@@ -918,7 +918,8 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
           rw [evalPowerPolyVec_pow] at hsq
           intro h0; rw [h0] at hsq; norm_num at hsq
         obtain ⟨e', hdet', hpiv, hfree⟩ :=
-          exists_coordEquiv_extend_yCols exps P.e P.H z hz.2.2.2.1 r.2 rowEmb colEmb hyDet hz_drop.2
+          exists_coordEquiv_extend_yCols exps P.e P.H z hz.2.2.2.1 r.isLt rowEmb colEmb hyDet
+              hz_drop.2
         exact mem_iUnion.mpr ⟨⟨e', hpiv, hfree⟩,
           (P_top.mem_changeCoordEquiv_toSet_iff e' z).mpr ⟨hz, hdet'⟩⟩
       have hP_top_ok : ∃ (N : ℕ) (dim : Fin N → ℕ)
@@ -926,22 +927,22 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
           xCoord '' P_top.toSet = ⋃ a, xCoord '' (Q a).piece.toSet := by
         rw [hP_top_cov, image_iUnion]
         refine exists_fin_nonsingY_iUnion_finite (S := fun ge : GoodEquiv ↦
-          xCoord '' (P_top.changeCoordEquiv ge.1).toSet) fun ge ↦ ?_
-        let Q_e := P_top.changeCoordEquiv ge.1
+          xCoord '' (P_top.changeCoordEquiv ge.val).toSet) fun ge ↦ ?_
+        let Q_e := P_top.changeCoordEquiv ge.val
         have hx_const : ∀ z ∈ Q_e.toSet, ∀ (a : Fin d),
             (∃ j : Fin m, Q_e.e (Sum.inr a) = Fin.natAdd n j) → ∀ i : Fin n,
             evalPowerPolyVec exps
               (tangentDerivPoly exps Q_e.e Q_e.H a (MvPolynomial.X (Sum.inl i))) z = 0 := by
           intro z hz a ⟨j_free, ha⟩ i
           have hz_drop : z ∈ SDrop ⟨r, rowEmb, colEmb⟩ :=
-            hP_top_sub ((P_top.mem_changeCoordEquiv_toSet_iff ge.1 z).mp hz).1
+            hP_top_sub ((P_top.mem_changeCoordEquiv_toSet_iff ge.val z).mp hz).1
           have hyDet : evalPowerPolyVec exps (yJacMinorPoly exps P.H rowEmb colEmb) z ≠ 0 := by
             have hsq : 0 < evalPowerPolyVec exps ((yJacMinorPoly exps P.H rowEmb colEmb) ^ 2) z :=
               ((P.addIneqs_toSet _).subset hz_drop.1).2 _ List.mem_cons_self
             rw [evalPowerPolyVec_pow] at hsq
             intro h0; rw [h0] at hsq; norm_num at hsq
-          exact eval_tangentDerivPoly_xCoord_eq_zero exps ge.1 P.H z rowEmb colEmb hyDet
-            hz_drop.2 ge.2.1 a j_free ha i
+          exact eval_tangentDerivPoly_xCoord_eq_zero exps ge.val P.H z rowEmb colEmb hyDet
+            hz_drop.2 ge.property.1 a j_free ha i
         let critEqs : List (MvPolynomial (PowerVar n m s) ℝ) :=
           ((List.finRange d).filter fun a ↦
               decide (∃ j : Fin m, Q_e.e (Sum.inr a) = Fin.natAdd n j)).map
@@ -958,7 +959,7 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
           exact hcrit a ha_free
         obtain ⟨ex₂, hop₂, N₂, dim₂, Q₂, hsub₂, hdim₂, hEq₂⟩ :=
           exists_smoothDecomp_piece exps Q_e critEqs
-        obtain ⟨a₀, j₀, ha₀⟩ := ge.2.2
+        obtain ⟨a₀, j₀, ha₀⟩ := ge.property.2
         have hDφ0 : ∀ z ∈ smoothPieceSet exps Q_e.e Q_e.H ex₂ Q_e.ineqs,
             evalPowerPolyVec exps
               (tangentDerivPoly exps Q_e.e Q_e.H a₀ (boundaryBarrierPoly Q_e)) z = 0 := by
@@ -974,7 +975,7 @@ theorem exists_nonsingular_y_decomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
           fun b ↦ ih_d (dim₂ b) (hdim₂ b) (Q₂ b)
       have hEq_SDrop : xCoord '' SDrop ⟨r, rowEmb, colEmb⟩ =
           xCoord '' P_top.toSet ∪ ⋃ a : Fin N₁, xCoord '' (Q₁ a).toSet := by
-        change xCoord '' (P_sub.toSet ∩ {z | ∀ p ∈ allYJacMinorPolys exps P.H (r.1 + 1),
+        change xCoord '' (P_sub.toSet ∩ {z | ∀ p ∈ allYJacMinorPolys exps P.H (r.val + 1),
           evalPowerPolyVec exps p z = 0}) = _
         rw [hEq₁, image_union, image_iUnion]
         rfl

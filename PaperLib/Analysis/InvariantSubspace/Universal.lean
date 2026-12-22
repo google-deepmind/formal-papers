@@ -5,7 +5,9 @@ public import PaperLib.Analysis.Fredholm.SemiFredholm
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Operator.Restrict
 
 /-!
 # Universal Operators, the Invariant Subspace Problem, and Caradus–Pozzi Criteria
@@ -15,18 +17,17 @@ subspace problem (`HilbertSpaceISP`), Rota universal operators, Rota's infinite-
 backward shift, and the Caradus and Pozzi universality criteria on separable infinite-dimensional
 complex Hilbert spaces:
 
-1. **Separable Hilbert space classification** (`exists_hilbertBasis_nat`,
-   `exists_linearIsometryEquiv_l2`, `exists_linearIsometryEquiv_of_separable`,
-   `exists_linearIsometryEquiv_lp_nat`).
+1. **Separable Hilbert space classification** (`exists_linearIsometryEquiv_lp_nat`, building on
+   `TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension`).
 2. **Closed invariant subspaces, restrictions, cyclic subspaces, and minimality**
    (`IsClosedInvariantSubspace`, `IsProperNonzeroClosedInvariant`, `IsMinimalInvariantSubspace`,
-   `restrictInvariant`, `closedCyclicSubspace`).
+   `closedCyclicSubspace`, over `ContinuousLinearMap.restrict`).
 3. **The Hilbert-space invariant subspace problem** (`HilbertSpaceISP`,
    `hilbertSpaceISP_iff_forall_separable`, (under standard Lean axioms) `Prop` with conditional
    equivalences).
 4. **Rota universal operators, inheritance, and obstructions** (`IsUniversal`,
    `hilbertSpaceISP_iff_minimal_finrank_one`, `not_hilbertSpaceISP_iff_exists_infinite_minimal`,
-   `IsUniversal.of_restrictInvariant`, `IsUniversal.not_finiteDimensional_ker`,
+   `IsUniversal.of_restrict`, `IsUniversal.not_finiteDimensional_ker`,
    `IsUniversal.not_isCompactOperator`, `IsUniversal.not_isUpperSemiFredholm`).
 5. **Rota's backward shift and Caradus–Pozzi criteria** (`rotaBackwardShift`, `rotaForwardShift`,
    `InCaradusClass`, `InCaradusPozziClass`, `InCaradusClass.isUniversal`,
@@ -34,22 +35,23 @@ complex Hilbert spaces:
 
 ## Main declarations
 
-- `ContinuousLinearMap.exists_hilbertBasis_nat`,
-  `ContinuousLinearMap.exists_linearIsometryEquiv_l2`,
-  `ContinuousLinearMap.exists_linearIsometryEquiv_of_separable`,
-  `ContinuousLinearMap.exists_linearIsometryEquiv_lp_nat`
+- `ContinuousLinearMap.exists_linearIsometryEquiv_lp_nat`
 - `ContinuousLinearMap.IsClosedInvariantSubspace`,
   `ContinuousLinearMap.IsProperNonzeroClosedInvariant`,
-  `ContinuousLinearMap.IsMinimalInvariantSubspace`,
-  `ContinuousLinearMap.restrictInvariant`, `ContinuousLinearMap.closedCyclicSubspace`
+  `ContinuousLinearMap.IsMinimalInvariantSubspace`, `ContinuousLinearMap.closedCyclicSubspace`
 - `ContinuousLinearMap.HilbertSpaceISP`, `ContinuousLinearMap.hilbertSpaceISP_iff_forall_separable`
 - `ContinuousLinearMap.IsUniversal`, `ContinuousLinearMap.hilbertSpaceISP_iff_minimal_finrank_one`,
   `ContinuousLinearMap.not_hilbertSpaceISP_iff_exists_infinite_minimal`,
-  `ContinuousLinearMap.IsUniversal.of_restrictInvariant`
+  `ContinuousLinearMap.IsUniversal.of_restrict`
 - `ContinuousLinearMap.rotaBackwardShift`, `ContinuousLinearMap.rotaForwardShift`,
   `ContinuousLinearMap.InCaradusClass`, `ContinuousLinearMap.InCaradusPozziClass`,
   `ContinuousLinearMap.InCaradusClass.isUniversal`,
   `ContinuousLinearMap.InCaradusPozziClass.isUniversal`
+
+## References
+
+* João Carmo, Ben-Hur Eidt, Waleed Noor, *Universal operators: topology and consequences of ISP
+  failure*, arXiv:2610.22694 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Module Submodule Topology TopologicalSpace Filter
@@ -66,80 +68,12 @@ private lemma separableSpace_subtype {E : Type*} [PseudoMetricSpace E] [Separabl
     (s : Set E) : SeparableSpace s := by
   have : SecondCountableTopology E := UniformSpace.secondCountable_of_separable E; infer_instance
 
-private lemma countable_of_orthonormal {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [SeparableSpace H] {v : ι → H} (hv : Orthonormal ℂ v) :
-    Countable ι := by
-  obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense H
-  have hpick (i : ι) : ∃ d : D, dist (v i) (d : H) < 1 / 2 := by
-    obtain ⟨d, hdB, hdD⟩ := hD_dense.inter_open_nonempty (Metric.ball (v i) (1 / 2))
-      Metric.isOpen_ball ⟨v i, Metric.mem_ball_self (by norm_num)⟩
-    exact ⟨⟨d, hdD⟩, by simpa [Metric.mem_ball, dist_comm] using hdB⟩
-  choose f hf using hpick
-  have hinj : Function.Injective f := fun i j hij ↦ by
-    by_contra hne
-    have hdist : dist (v i) (v j) = √2 := by
-      rw [dist_eq_norm, ← Real.sqrt_sq (norm_nonneg _), norm_sub_sq (𝕜 := ℂ),
-        hv.1 i, hv.1 j, hv.2 hne, map_zero]; norm_num
-    have hlt : dist (v i) (v j) < 1 := by
-      calc dist (v i) (v j) ≤ dist (v i) (f i : H) + dist (f i : H) (v j) := dist_triangle _ _ _
-        _ = dist (v i) (f i : H) + dist (v j) (f j : H) := by rw [hij, dist_comm (f j : H)]
-        _ < 1 / 2 + 1 / 2 := add_lt_add (hf i) (hf j)
-        _ = 1 := by norm_num
-    have hgt : (1 : ℝ) < √2 := by
-      rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-    linarith
-  have : Countable D := hD_count.to_subtype; exact hinj.countable
-
-private lemma infinite_of_hilbertBasis {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (hinf : ¬ FiniteDimensional ℂ H) (b : HilbertBasis ι ℂ H) :
-    Infinite ι := by
-  by_contra hnotinf
-  have : Finite ι := not_infinite_iff_finite.mp hnotinf
-  let φ : H →ₗ[ℂ] (ι → ℂ) :=
-    (lpSubmodule ℂ (fun _ : ι ↦ ℂ) 2).subtype.comp b.repr.toLinearEquiv.toLinearMap
-  exact hinf (Module.Finite.of_injective φ fun _ _ hxy ↦ b.repr.injective (lp.ext hxy))
-
-private lemma not_finiteDimensional_lp_of_infinite (ι : Type*) [Infinite ι] :
-    ¬ FiniteDimensional ℂ (lp (fun _ : ι ↦ ℂ) 2) := fun hfin ↦ by
-  classical
-  have : FiniteDimensional ℂ (lp (fun _ : ι ↦ ℂ) 2) := hfin
-  have : FiniteDimensional ℂ (ι →₀ ℂ) := FiniteDimensional.of_injective
-    (Finsupp.linearCombination ℂ (fun n : ι ↦ lp.single (E := fun _ : ι ↦ ℂ) 2 n (1 : ℂ)))
-    lp.linearIndependent_single_one
-  have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ι ℂ (ι →₀ ℂ))
-  exact not_finite ι
-
-/-- Every separable infinite-dimensional complex Hilbert space admits an $\mathbb{N}$-indexed
-orthonormal basis (`HilbertBasis ℕ ℂ H`). -/
-theorem exists_hilbertBasis_nat (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] [SeparableSpace H] (hinf : ¬ FiniteDimensional ℂ H) :
-    Nonempty (HilbertBasis ℕ ℂ H) := by
-  obtain ⟨w, b, -⟩ := exists_hilbertBasis ℂ H
-  have : Countable w := countable_of_orthonormal b.orthonormal
-  have : Infinite w := infinite_of_hilbertBasis hinf b
-  let : Encodable w := Encodable.ofCountable w
-  let : Denumerable w := Denumerable.ofEncodableOfInfinite w
-  let e : w ≃ ℕ := Denumerable.eqv w
-  refine ⟨HilbertBasis.mk (b.orthonormal.comp _ e.symm.injective) ?_⟩
-  rw [Set.range_comp, e.symm.surjective.range_eq, Set.image_univ]; exact b.dense_span.ge
-
 /-- Every separable infinite-dimensional complex Hilbert space is linearly isometrically
 equivalent to $\ell^2(\mathbb{N}; \mathbb{C})$. -/
 theorem exists_linearIsometryEquiv_l2 (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] [SeparableSpace H] (hinf : ¬ FiniteDimensional ℂ H) :
     Nonempty (H ≃ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) :=
-  let ⟨b⟩ := exists_hilbertBasis_nat H hinf; ⟨b.repr⟩
-
-/-- Any two separable infinite-dimensional complex Hilbert spaces are linearly isometrically
-equivalent. -/
-theorem exists_linearIsometryEquiv_of_separable (H₁ H₂ : Type*)
-    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁] [SeparableSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂] [SeparableSpace H₂]
-    (h₁ : ¬ FiniteDimensional ℂ H₁) (h₂ : ¬ FiniteDimensional ℂ H₂) :
-    Nonempty (H₁ ≃ₗᵢ[ℂ] H₂) :=
-  let ⟨e₁⟩ := exists_linearIsometryEquiv_l2 H₁ h₁
-  let ⟨e₂⟩ := exists_linearIsometryEquiv_l2 H₂ h₂
-  ⟨e₁.trans e₂.symm⟩
+  TauCeti.nonempty_linearIsometryEquiv_lp_nat_iff.mpr ⟨inferInstance, hinf⟩
 
 /-- $\ell^2(\mathbb{N}; \mathbb{C})$ is separable. -/
 theorem separableSpace_lp_nat : SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 2) :=
@@ -147,7 +81,7 @@ theorem separableSpace_lp_nat : SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 2) :=
 
 /-- $\ell^2(\mathbb{N}; \mathbb{C})$ is infinite-dimensional over $\mathbb{C}$. -/
 theorem not_finiteDimensional_lp_nat : ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) :=
-  not_finiteDimensional_lp_of_infinite ℕ
+  lp.not_finite
 
 /-- For any separable infinite-dimensional complex Hilbert space $H$, $\ell^2(\mathbb{N}; H)$ is
 separable and infinite-dimensional, and is linearly isometrically equivalent to $H$. -/
@@ -161,7 +95,7 @@ theorem exists_linearIsometryEquiv_lp_nat (H : Type*) [NormedAddCommGroup H]
     exact hinf (Module.Finite.of_injective
       (lp.singleContinuousLinearMap ℂ (fun _ : ℕ ↦ H) 2 0).toLinearMap
       (lp.isometry_single (E := fun _ : ℕ ↦ H) 0).injective)
-  exact exists_linearIsometryEquiv_of_separable H (lp (fun _ : ℕ ↦ H) 2) hinf hinf'
+  exact TauCeti.nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional hinf hinf'
 
 end SeparableHilbert
 
@@ -282,12 +216,8 @@ theorem isUnit_of_conj {S : E →L[ℂ] E} {T : F →L[ℂ] F} (e : E ≃L[ℂ] 
 
 /-- A closed $T$-invariant subspace is closed $(T^n)$-invariant for every $n \in \mathbb{N}$. -/
 theorem IsClosedInvariantSubspace.pow {T : E →L[ℂ] E} {M : Submodule ℂ E}
-    (hM : IsClosedInvariantSubspace T M) (n : ℕ) : IsClosedInvariantSubspace (T ^ n) M := by
-  refine ⟨hM.1, ?_⟩
-  induction n with
-  | zero => intro x hx; simpa using hx
-  | succ n ih =>
-    intro x hx; rw [Submodule.mem_comap, coe_coe, pow_succ', mul_apply_eq_comp]; exact hM.2 (ih hx)
+    (hM : IsClosedInvariantSubspace T M) (n : ℕ) : IsClosedInvariantSubspace (T ^ n) M :=
+  ⟨hM.1, fun _ hx ↦ T.pow_apply_mem_of_forall_mem n hM.2 hx⟩
 
 /-- A closed $T$-invariant subspace $M$ is *proper and nonzero* if $M \ne \bot$ and $M \ne \top$. -/
 def IsProperNonzeroClosedInvariant (T : E →L[ℂ] E) (M : Submodule ℂ E) : Prop :=
@@ -317,61 +247,38 @@ theorem isMinimalInvariantSubspace_def (T : E →L[ℂ] E) (M : Submodule ℂ E)
       IsClosedInvariantSubspace T M ∧ M ≠ ⊥ ∧
         ∀ N : Submodule ℂ E, IsClosedInvariantSubspace T N → N ≤ M → N = ⊥ ∨ N = M := Iff.rfl
 
-/-- Restriction of a bounded operator $T \in \mathcal{B}(E)$ to a $T$-invariant submodule $M$. -/
-def restrictInvariant (T : E →L[ℂ] E) {M : Submodule ℂ E}
-    (hM : M ∈ Module.End.invtSubmodule T.toLinearMap) : M →L[ℂ] M := T.restrict hM
-
-/-- Definitional unfolding of `restrictInvariant`. -/
-theorem restrictInvariant_def (T : E →L[ℂ] E) {M : Submodule ℂ E}
-    (hM : M ∈ Module.End.invtSubmodule T.toLinearMap) :
-    T.restrictInvariant hM = T.restrict hM := rfl
-
-@[simp, grind =] theorem coe_restrictInvariant_apply (T : E →L[ℂ] E) {M : Submodule ℂ E}
-    (hM : M ∈ Module.End.invtSubmodule T.toLinearMap) (x : M) :
-    (T.restrictInvariant hM x : E) = T x := rfl
-
-/-- The operator norm of `restrictInvariant` is bounded by the operator norm of $T$. -/
-theorem norm_restrictInvariant_le (T : E →L[ℂ] E) {M : Submodule ℂ E}
-    (hM : M ∈ Module.End.invtSubmodule T.toLinearMap) : ‖T.restrictInvariant hM‖ ≤ ‖T‖ :=
-  opNorm_le_bound _ (norm_nonneg T) fun x ↦ by simpa using T.le_opNorm (x : E)
-
-@[simp, grind =] theorem pow_restrictInvariant (T : E →L[ℂ] E) {M : Submodule ℂ E}
-    (hM : M ∈ Module.End.invtSubmodule T.toLinearMap) (n : ℕ) (x : M) :
-    ((T.restrictInvariant hM ^ n) x : E) = (T ^ n) x := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp,
-      coe_restrictInvariant_apply, ih]
+/-- Invariance expressed directly as `∀ x ∈ M, T x ∈ M`, matching `ContinuousLinearMap.restrict`. -/
+theorem IsClosedInvariantSubspace.mapsTo {T : E →L[ℂ] E} {M : Submodule ℂ E}
+    (hM : IsClosedInvariantSubspace T M) : ∀ x ∈ M, T x ∈ M :=
+  fun _ hx ↦ hM.2 hx
 
 /-- Restriction of a linear combination $S + c T$ to a jointly invariant submodule. -/
-theorem restrictInvariant_add_smul {S T : E →L[ℂ] E} {M : Submodule ℂ E}
-    (hS : M ∈ Module.End.invtSubmodule S.toLinearMap)
-    (hT : M ∈ Module.End.invtSubmodule T.toLinearMap) (c : ℂ) :
-    (S + c • T).restrictInvariant (fun _ hx ↦ M.add_mem (hS hx) (M.smul_mem c (hT hx))) =
-      S.restrictInvariant hS + c • T.restrictInvariant hT := by
-  ext x; change (S + c • T) x = S x + c • T x; simp
+theorem restrict_add_smul {S T : E →L[ℂ] E} {M : Submodule ℂ E}
+    (hS : ∀ x ∈ M, S x ∈ M) (hT : ∀ x ∈ M, T x ∈ M) (c : ℂ) :
+    (S + c • T).restrict (fun x hx ↦ M.add_mem (hS x hx) (M.smul_mem c (hT x hx))) =
+      S.restrict hS + c • T.restrict hT := by
+  ext x; simp
 
-@[simp] theorem restrictInvariant_id (M : Submodule ℂ E) :
-    (ContinuousLinearMap.id ℂ E).restrictInvariant (fun _ hx ↦ hx) =
+@[simp] theorem restrict_id (M : Submodule ℂ E) :
+    (ContinuousLinearMap.id ℂ E).restrict (fun _ hx ↦ hx) =
       ContinuousLinearMap.id ℂ M := by ext x; rfl
 
-@[simp] theorem restrictInvariant_zero (M : Submodule ℂ E) :
-    (0 : E →L[ℂ] E).restrictInvariant (fun _ _ ↦ M.zero_mem) = 0 := by ext x; rfl
+@[simp] theorem restrict_zero (M : Submodule ℂ E) :
+    (0 : E →L[ℂ] E).restrict (p := M) (q := M) (fun _ _ ↦ M.zero_mem) = 0 := by ext x; rfl
 
 /-- Submodules of a closed $T$-invariant subspace $M$ correspond to closed $T$-invariant
 subspaces contained in $M$. -/
 theorem isClosedInvariantSubspace_map_subtype_iff {T : E →L[ℂ] E} {M : Submodule ℂ E}
     (hM : IsClosedInvariantSubspace T M) (N : Submodule ℂ M) :
     IsClosedInvariantSubspace T (N.map M.subtype) ↔
-      IsClosedInvariantSubspace (T.restrictInvariant hM.2) N := by
+      IsClosedInvariantSubspace (T.restrict hM.mapsTo) N := by
   refine and_congr hM.1.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.symm ⟨?_, ?_⟩
   · intro h ⟨x, hxM⟩ hxN
     rcases h ⟨⟨x, hxM⟩, hxN, rfl⟩ with ⟨y, hyN, hyx⟩
-    have hyeq : y = T.restrictInvariant hM.2 ⟨x, hxM⟩ := Subtype.ext hyx
+    have hyeq : y = T.restrict hM.mapsTo ⟨x, hxM⟩ := Subtype.ext hyx
     rw [Submodule.mem_comap, coe_coe, ← hyeq]; exact hyN
   · intro h y hy; rcases hy with ⟨x, hxN, hxy⟩
-    rw [Submodule.mem_comap, coe_coe, ← hxy]; exact ⟨T.restrictInvariant hM.2 x, h hxN, rfl⟩
+    rw [Submodule.mem_comap, coe_coe, ← hxy]; exact ⟨T.restrict hM.mapsTo x, h hxN, rfl⟩
 
 /-- Transfer of closed invariant subspaces along a continuous linear equivalence $e : E \simeq_L F$.
 -/
@@ -463,7 +370,7 @@ theorem isMinimalInvariantSubspace_of_no_proper_conj
     {T : F →L[ℂ] F} {M : Submodule ℂ F} (hM : IsClosedInvariantSubspace T M)
     {A : E →L[ℂ] E} (hA_no : ∀ P : Submodule ℂ E, ¬ IsProperNonzeroClosedInvariant A P)
     (hEinf : ¬ FiniteDimensional ℂ E) (e : E ≃L[ℂ] M)
-    (hconj : (T.restrictInvariant hM.2).comp e.toContinuousLinearMap =
+    (hconj : (T.restrict hM.mapsTo).comp e.toContinuousLinearMap =
       e.toContinuousLinearMap.comp A) :
     IsMinimalInvariantSubspace T M ∧ ¬ FiniteDimensional ℂ M := by
   have hMinf : ¬ FiniteDimensional ℂ M := fun hfin ↦ by
@@ -472,14 +379,14 @@ theorem isMinimalInvariantSubspace_of_no_proper_conj
   refine ⟨⟨hM, fun hbot ↦ hMinf (by rw [hbot]; infer_instance), fun N hN hNM ↦ ?_⟩, hMinf⟩
   let N₀ : Submodule ℂ M := N.comap M.subtype
   have hN₀_map : N₀.map M.subtype = N := Submodule.map_comap_eq_self (by simpa using hNM)
-  have hN₀_inv : IsClosedInvariantSubspace (T.restrictInvariant hM.2) N₀ :=
+  have hN₀_inv : IsClosedInvariantSubspace (T.restrict hM.mapsTo) N₀ :=
     (isClosedInvariantSubspace_map_subtype_iff hM N₀).mp (hN₀_map ▸ hN)
   let P : Submodule ℂ E := N₀.map e.symm.toLinearMap
   have hA_eq : A = e.symm.toContinuousLinearMap.comp
-      ((T.restrictInvariant hM.2).comp e.toContinuousLinearMap) := by
+      ((T.restrict hM.mapsTo).comp e.toContinuousLinearMap) := by
     ext x; simpa using (congrArg (fun f : E →L[ℂ] M ↦ e.symm (f x)) hconj).symm
   have hP_inv : IsClosedInvariantSubspace A P :=
-    hA_eq ▸ (isClosedInvariantSubspace_map_cle_iff e.symm (T.restrictInvariant hM.2) N₀).mpr hN₀_inv
+    hA_eq ▸ (isClosedInvariantSubspace_map_cle_iff e.symm (T.restrict hM.mapsTo) N₀).mpr hN₀_inv
   by_cases hPbot : P = ⊥
   · left
     rw [← hN₀_map, show N₀ = ⊥ by simpa [P] using congrArg (Submodule.map e.toLinearMap) hPbot,
@@ -547,17 +454,18 @@ private lemma finrank_eq_one_of_isMinimal_of_finiteDimensional {T : E →L[ℂ] 
   have : Nontrivial M := by
     rcases Submodule.exists_mem_ne_zero_of_ne_bot hM.2.1 with ⟨x, hx, hx0⟩
     exact ⟨⟨⟨x, hx⟩, 0, by simpa using hx0⟩⟩
-  obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue (T.restrictInvariant hM.1.2).toLinearMap
+  obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue (T.restrict hM.1.mapsTo).toLinearMap
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   let L : Submodule ℂ E := ℂ ∙ (v : E)
   have hv0 : (v : E) ≠ 0 := by simpa using hv.2
   have hL_inv : L ∈ Module.End.invtSubmodule T.toLinearMap := by
     intro y hy; rcases Submodule.mem_span_singleton.mp hy with ⟨c, rfl⟩
-    have hTv : T (v : E) = μ • (v : E) := by simpa using congrArg Subtype.val hv.apply_eq_smul
+    have hTv : T (v : E) = μ • (v : E) := by
+      simpa using congrArg Subtype.val hv.apply_eq_smul
     rw [Submodule.mem_comap, coe_coe, map_smul, hTv, smul_comm]
     exact Submodule.smul_mem L μ (Submodule.smul_mem L c (Submodule.mem_span_singleton_self _))
   rcases hM.2.2 L ⟨Submodule.isClosed_of_finiteDimensional L, hL_inv⟩
-      ((Submodule.span_singleton_le_iff_mem (v : E) M).mpr v.2) with hbot | hLM
+      ((Submodule.span_singleton_le_iff_mem (v : E) M).mpr v.property) with hbot | hLM
   · exact absurd (show (v : E) ∈ (⊥ : Submodule ℂ E) from
       hbot ▸ Submodule.mem_span_singleton_self _) hv0
   · rw [← hLM]; exact finrank_span_singleton hv0
@@ -594,7 +502,8 @@ theorem hilbertSpaceISP_iff_forall_separable :
         ∀ T : H →L[ℂ] H, ∃ M : Submodule ℂ H, IsProperNonzeroClosedInvariant T M := by
   constructor
   · intro hISP H _ _ _ _ hinf T
-    obtain ⟨e⟩ := exists_linearIsometryEquiv_l2 H hinf
+    obtain ⟨e⟩ := (TauCeti.nonempty_linearIsometryEquiv_lp_nat_iff (𝕜 := ℂ) (E := H)).mpr
+      ⟨inferInstance, hinf⟩
     let eC := e.toContinuousLinearEquiv
     let T' := eC.toContinuousLinearMap.comp (T.comp eC.symm.toContinuousLinearMap)
     obtain ⟨M', hM'⟩ := hISP T'
@@ -605,8 +514,9 @@ theorem hilbertSpaceISP_iff_forall_separable :
   · intro hAll T
     let H₀ := lp (fun _ : ULift.{u} ℕ ↦ ℂ) 2
     have : SeparableSpace H₀ := lp.separableSpace (by simp : (2 : ℝ≥0∞) ≠ ⊤)
-    have hinf₀ : ¬ FiniteDimensional ℂ H₀ := not_finiteDimensional_lp_of_infinite (ULift.{u} ℕ)
-    obtain ⟨e⟩ := exists_linearIsometryEquiv_l2 H₀ hinf₀
+    have hinf₀ : ¬ FiniteDimensional ℂ H₀ := lp.not_finite
+    obtain ⟨e⟩ := (TauCeti.nonempty_linearIsometryEquiv_lp_nat_iff (𝕜 := ℂ) (E := H₀)).mpr
+      ⟨inferInstance, hinf₀⟩
     let eC := e.toContinuousLinearEquiv
     let T₀ := eC.symm.toContinuousLinearMap.comp (T.comp eC.toContinuousLinearMap)
     obtain ⟨M₀, hM₀⟩ := hAll H₀ hinf₀ T₀
@@ -645,16 +555,17 @@ theorem isUniversal_def (U : H →L[ℂ] H) :
         ∀ x : H, U (J x : H) = c • (J (A x) : H) := Iff.rfl
 
 /-- Universality expressed directly as similarity between $U|_M$ and $c A$. -/
-theorem isUniversal_iff_exists_restrictInvariant (U : H →L[ℂ] H) :
+theorem isUniversal_iff_exists_restrict (U : H →L[ℂ] H) :
     U.IsUniversal ↔
       ∀ A : H →L[ℂ] H, ∃ (c : ℂ) (_ : c ≠ 0) (M : Submodule ℂ H)
         (hM : IsClosedInvariantSubspace U M) (J : H ≃L[ℂ] M),
-        (U.restrictInvariant hM.2).comp J.toContinuousLinearMap =
+        (U.restrict hM.mapsTo).comp J.toContinuousLinearMap =
           J.toContinuousLinearMap.comp (c • A) :=
   forall_congr' fun _ ↦ exists_congr fun _ ↦ exists_congr fun _ ↦
     exists_congr fun M ↦ exists_congr fun _ ↦ exists_congr fun _ ↦
       ⟨fun h ↦ by ext x; simpa using h x,
-        fun h x ↦ by simpa using congrArg (fun f : H →L[ℂ] M ↦ (f x : H)) h⟩
+        fun h x ↦ by
+          simpa using congrArg (fun f : H →L[ℂ] M ↦ (f x : H)) h⟩
 
 /-- Nonzero scalar multiples of a universal operator are universal. -/
 theorem IsUniversal.smul {U : H →L[ℂ] H} (hU : U.IsUniversal) {a : ℂ} (ha : a ≠ 0) :
@@ -672,17 +583,17 @@ theorem IsUniversal.of_conj {U : H →L[ℂ] H} (hU : U.IsUniversal) (e : H ≃L
   have hM' : IsClosedInvariantSubspace
       (e.toContinuousLinearMap.comp (U.comp e.symm.toContinuousLinearMap)) M' :=
     (isClosedInvariantSubspace_map_cle_iff e U M).mpr hM
-  have hinv_mem (y : M') : e.symm y.1 ∈ M := by
-    rcases y.2 with ⟨x, hx, hxy⟩; simpa [← hxy] using hx
+  have hinv_mem (y : M') : e.symm y.val ∈ M := by
+    rcases y.property with ⟨x, hx, hxy⟩; simpa [← hxy] using hx
   let eM : M ≃L[ℂ] M' :=
-    { toFun := fun x ↦ ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, hinv_mem y⟩
-      map_add' := fun x y ↦ Subtype.ext (e.map_add x.1 y.1)
-      map_smul' := fun s x ↦ Subtype.ext (e.map_smul s x.1)
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk hinv_mem }
+    { toFun := fun x ↦ ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, hinv_mem y⟩
+      map_add' := fun x y ↦ Subtype.ext (e.map_add x.val y.val)
+      map_smul' := fun s x ↦ Subtype.ext (e.map_smul s x.val)
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hinv_mem }
   let J' : K ≃L[ℂ] M' := e.symm.trans (J.trans eM)
   refine ⟨c, hc, M', hM', J', fun y ↦ ?_⟩
   have h1 : (J' y : K) = e (J (e.symm y) : H) := rfl
@@ -715,13 +626,14 @@ theorem IsUniversal.not_finiteDimensional_ker {U : H →L[ℂ] H} (hU : U.IsUniv
 theorem IsUniversal.not_isCompactOperator {U : H →L[ℂ] H} (hU : U.IsUniversal)
     (hinf : ¬ FiniteDimensional ℂ H) : ¬ IsCompactOperator U := fun hcomp ↦ by
   obtain ⟨c, hc, M, hM, J, hinter⟩ := hU (ContinuousLinearMap.id ℂ H)
-  have hUres : IsCompactOperator (U.restrictInvariant hM.2) :=
-    (hcomp.comp_clm M.subtypeL).codRestrict (fun x : M ↦ by simpa using hM.2 x.2) hM.1
+  have hUres : IsCompactOperator (U.restrict hM.mapsTo) :=
+    (hcomp.comp_clm M.subtypeL).codRestrict (fun x : M ↦ by simpa using hM.2 x.property) hM.1
   have hId_eq : (c⁻¹ • (J.symm.toContinuousLinearMap.comp
-      ((U.restrictInvariant hM.2).comp J.toContinuousLinearMap))) =
+      ((U.restrict hM.mapsTo).comp J.toContinuousLinearMap))) =
       ContinuousLinearMap.id ℂ H := by
     ext x
-    have hx : U.restrictInvariant hM.2 (J x) = c • J x := Subtype.ext (by simpa using hinter x)
+    have hx : U.restrict hM.mapsTo (J x) = c • J x :=
+      Subtype.ext (by simpa using hinter x)
     simp [hx, smul_smul, inv_mul_cancel₀ hc]
   have hcomp_id : IsCompactOperator (ContinuousLinearMap.id ℂ H) := by
     rw [← hId_eq]
@@ -767,12 +679,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **Inheritance principle** (Pozzi): if $M \subseteq H$ is an infinite-dimensional closed
 $U$-invariant subspace such that $U|_M$ is universal on $M$, then $U$ is universal on $H$. -/
-theorem IsUniversal.of_restrictInvariant (hinf : ¬ FiniteDimensional ℂ H) {U : H →L[ℂ] H}
+theorem IsUniversal.of_restrict (hinf : ¬ FiniteDimensional ℂ H) {U : H →L[ℂ] H}
     {M : Submodule ℂ H} (hM : IsClosedInvariantSubspace U M) (hMinf : ¬ FiniteDimensional ℂ M)
-    (hUres : (U.restrictInvariant hM.2).IsUniversal) : U.IsUniversal := by
+    (hUres : (U.restrict hM.mapsTo).IsUniversal) : U.IsUniversal := by
   have : CompleteSpace M := hM.1.completeSpace_coe
   have : SeparableSpace M := separableSpace_subtype (M : Set H)
-  obtain ⟨e⟩ := exists_linearIsometryEquiv_of_separable H M hinf hMinf
+  obtain ⟨e⟩ :=
+    TauCeti.nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional hinf hMinf
   let eC : H ≃L[ℂ] M := e.toContinuousLinearEquiv
   intro A
   let A' : M →L[ℂ] M := eC.toContinuousLinearMap.comp (A.comp eC.symm.toContinuousLinearMap)
@@ -780,19 +693,19 @@ theorem IsUniversal.of_restrictInvariant (hinf : ¬ FiniteDimensional ℂ H) {U 
   let M₁ : Submodule ℂ H := N.map M.subtype
   have hM₁ : IsClosedInvariantSubspace U M₁ :=
     (isClosedInvariantSubspace_map_subtype_iff hM N).mpr hN
-  have hmemM (y : M₁) : y.1 ∈ M := by rcases y.2 with ⟨z, -, hz⟩; exact hz ▸ z.2
-  have hmemN (y : M₁) : (⟨y.1, hmemM y⟩ : M) ∈ N := by
-    rcases y.2 with ⟨z, hz, hyz⟩
-    have hEq : z = ⟨y.1, hmemM y⟩ := Subtype.ext hyz; exact hEq ▸ hz
+  have hmemM (y : M₁) : y.val ∈ M := by rcases y.property with ⟨z, -, hz⟩; exact hz ▸ z.property
+  have hmemN (y : M₁) : (⟨y.val, hmemM y⟩ : M) ∈ N := by
+    rcases y.property with ⟨z, hz, hyz⟩
+    have hEq : z = ⟨y.val, hmemM y⟩ := Subtype.ext hyz; exact hEq ▸ hz
   let subCLE : N ≃L[ℂ] M₁ :=
-    { toFun := fun x ↦ ⟨(x.1 : H), ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨⟨y.1, hmemM y⟩, hmemN y⟩
+    { toFun := fun x ↦ ⟨(x.val : H), ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨⟨y.val, hmemM y⟩, hmemN y⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk hmemM).subtype_mk hmemN }
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk hmemM).subtype_mk hmemN }
   let J : H ≃L[ℂ] M₁ := eC.trans (J₀.trans subCLE)
   refine ⟨c, hc, M₁, hM₁, J, fun x ↦ ?_⟩
   have h1 : (J x : H) = ((J₀ (eC x) : M) : H) := rfl
@@ -814,19 +727,20 @@ theorem hilbertSpaceISP_iff_minimal_finrank_one (hinf : ¬ FiniteDimensional ℂ
       have : CompleteSpace M := hM.1.1.completeSpace_coe
       have : SeparableSpace M := separableSpace_subtype (M : Set H)
       obtain ⟨N, hN_inv, hN_bot, hN_top⟩ :=
-        hilbertSpaceISP_iff_forall_separable.mp hISP M hfin (U.restrictInvariant hM.1.2)
+        hilbertSpaceISP_iff_forall_separable.mp hISP M hfin (U.restrict hM.1.mapsTo)
       rcases hM.2.2 _ ((isClosedInvariantSubspace_map_subtype_iff hM.1 N).mpr hN_inv)
-          (by rintro _ ⟨x, -, rfl⟩; exact x.2) with hbot | heq
+          (by rintro _ ⟨x, -, rfl⟩; exact x.property) with hbot | heq
       · exact hN_bot (eq_bot_iff.mpr fun x hx ↦
           Subtype.ext (show (x : H) ∈ (⊥ : Submodule ℂ H) from hbot ▸ ⟨x, hx, rfl⟩))
       · exact hN_top (eq_top_iff.mpr fun x _ ↦ by
-          rcases (heq.symm ▸ x.2 : (x : H) ∈ N.map M.subtype) with ⟨y, hy, hyx⟩
+          rcases (heq.symm ▸ x.property : (x : H) ∈ N.map M.subtype) with ⟨y, hy, hyx⟩
           exact (Subtype.ext hyx) ▸ hy)
   · intro hmin
     rw [hilbertSpaceISP_iff_forall_separable.{0}]
     by_contra hnot; push Not at hnot
     obtain ⟨K, _, _, _, _, hKinf, B, hB⟩ := hnot
-    obtain ⟨e⟩ := exists_linearIsometryEquiv_of_separable K H hKinf hinf
+    obtain ⟨e⟩ :=
+      TauCeti.nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional hKinf hinf
     let eC := e.toContinuousLinearEquiv
     let A : H →L[ℂ] H := eC.toContinuousLinearMap.comp (B.comp eC.symm.toContinuousLinearMap)
     have hA_no : ∀ N : Submodule ℂ H, ¬ IsProperNonzeroClosedInvariant A N := fun N hN ↦ by
@@ -842,17 +756,17 @@ theorem hilbertSpaceISP_iff_minimal_finrank_one (hinf : ¬ FiniteDimensional ℂ
       refine ⟨hM, fun hbot ↦ hMinf (by rw [hbot]; infer_instance), fun N hN hNM ↦ ?_⟩
       let N₀ : Submodule ℂ M := N.comap M.subtype
       have hN₀_map : N₀.map M.subtype = N := Submodule.map_comap_eq_self (by simpa using hNM)
-      have hN₀_inv : IsClosedInvariantSubspace (U.restrictInvariant hM.2) N₀ :=
+      have hN₀_inv : IsClosedInvariantSubspace (U.restrict hM.mapsTo) N₀ :=
         (isClosedInvariantSubspace_map_subtype_iff hM N₀).mp (hN₀_map ▸ hN)
       let P : Submodule ℂ H := N₀.map J.symm.toLinearMap
       have hconj : c • A = J.symm.toContinuousLinearMap.comp
-          ((U.restrictInvariant hM.2).comp J.toContinuousLinearMap) := by
+          ((U.restrict hM.mapsTo).comp J.toContinuousLinearMap) := by
         ext x
-        have hx : U.restrictInvariant hM.2 (J x) = J (c • A x) :=
+        have hx : U.restrict hM.mapsTo (J x) = J (c • A x) :=
           Subtype.ext (by simpa [map_smul] using hinter x)
         simpa using congrArg J.symm hx.symm
       have hP_A : IsClosedInvariantSubspace A P := (isClosedInvariantSubspace_smul_iff hc).mp
-        (hconj ▸ (isClosedInvariantSubspace_map_cle_iff J.symm (U.restrictInvariant hM.2) N₀).mpr
+        (hconj ▸ (isClosedInvariantSubspace_map_cle_iff J.symm (U.restrict hM.mapsTo) N₀).mpr
           hN₀_inv)
       by_cases hPbot : P = ⊥
       · left
@@ -944,13 +858,13 @@ private lemma rotaForwardShiftVec_apply (x : lp (fun _ : ℕ ↦ H) 2) (n : ℕ)
 private def rotaForwardShiftIsometry : lp (fun _ : ℕ ↦ H) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ ↦ H) 2 where
   toFun := rotaForwardShiftVec H
   map_add' x y := lp.ext <| funext fun n ↦ by
-    rw [lp.coeFn_add, Pi.add_apply, rotaForwardShiftVec_apply, rotaForwardShiftVec_apply,
+    rw [FunLike.coe_add, Pi.add_apply, rotaForwardShiftVec_apply, rotaForwardShiftVec_apply,
       rotaForwardShiftVec_apply]
     cases n <;> simp [rotaForwardShiftRaw]
   map_smul' c x := lp.ext <| funext fun n ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply, rotaForwardShiftVec_apply, rotaForwardShiftVec_apply,
+    rw [FunLike.coe_smul, Pi.smul_apply, rotaForwardShiftVec_apply, rotaForwardShiftVec_apply,
       RingHom.id_apply]
-    cases n <;> simp [rotaForwardShiftRaw, lp.coeFn_smul, Pi.smul_apply]
+    cases n <;> simp [rotaForwardShiftRaw]
   norm_map' x := (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _)
     (by norm_num : (2 : ℝ≥0∞).toReal ≠ 0)).mp
       ((lp.hasSum_norm (by norm_num) (rotaForwardShiftVec H x)).unique
@@ -1089,7 +1003,7 @@ private lemma exists_rightInverse_orthogonal {A : H →L[ℂ] H} (hsurj : Functi
     simp [A_orth, map_sub, hker0]
   let e_orth := ContinuousLinearEquiv.ofBijective A_orth hA_orth_ker hA_orth_range
   exact ⟨(A.ker)ᗮ.subtypeL.comp e_orth.symm.toContinuousLinearMap,
-    fun x ↦ e_orth.apply_symm_apply x, fun x ↦ (e_orth.symm x).2⟩
+    fun x ↦ e_orth.apply_symm_apply x, fun x ↦ (e_orth.symm x).property⟩
 
 private lemma exists_caradus_intertwiner {A R : H →L[ℂ] H} (hAR : ∀ x, A (R x) = x)
     (hR_orth : ∀ x, R x ∈ (A.ker)ᗮ) (W : H ≃ₗᵢ[ℂ] A.ker) (B : H →L[ℂ] H) :
@@ -1151,7 +1065,7 @@ private lemma exists_caradus_intertwiner {A R : H →L[ℂ] H} (hAR : ∀ x, A (
     rw [A.map_tsum (hfx_sum x), (A.summable (hfx_sum x)).tsum_eq_zero_add]
     have h0 : A (f 0 x) = 0 := by
       have hf0x : f 0 x = (W x : H) := by simp [f, W_clm]
-      rw [hf0x]; exact (W x).2
+      rw [hf0x]; exact (W x).property
     have hsucc (n : ℕ) : A (f (n + 1) x) = f n (B₀ x) := by
       simp only [f, comp_apply, pow_succ', mul_apply_eq_comp, hAR]
       congr 2; rw [← mul_apply_eq_comp, ← pow_succ', pow_succ, mul_apply_eq_comp]
@@ -1163,7 +1077,7 @@ private lemma exists_caradus_intertwiner {A R : H →L[ℂ] H} (hAR : ∀ x, A (
       rw [P.map_tsum (hfx_sum x), (P.summable (hfx_sum x)).tsum_eq_zero_add]
       have h0 : P (f 0 x) = (W x : H) := by
         have hf0x : f 0 x = (W x : H) := by simp [f, W_clm]
-        rw [hf0x]; exact Submodule.starProjection_eq_self_iff.mpr (W x).2
+        rw [hf0x]; exact Submodule.starProjection_eq_self_iff.mpr (W x).property
       have hsucc (n : ℕ) : P (f (n + 1) x) = 0 := by
         have hmem : f (n + 1) x ∈ (A.ker)ᗮ := by
           simp only [f, comp_apply, pow_succ', mul_apply_eq_comp]; exact hR_orth _
@@ -1181,7 +1095,8 @@ theorem InCaradusClass.isUniversal [SeparableSpace H] (hinf : ¬ FiniteDimension
   have : CompleteSpace A.ker := A.isClosed_ker.completeSpace_coe
   have : SeparableSpace A.ker := separableSpace_subtype (A.ker : Set H)
   obtain ⟨R, hAR, hR_orth⟩ := exists_rightInverse_orthogonal hA.1
-  obtain ⟨W⟩ := exists_linearIsometryEquiv_of_separable H A.ker hinf hA.2
+  obtain ⟨W⟩ :=
+    TauCeti.nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional hinf hA.2
   intro B
   obtain ⟨c, hc, J₀, hJ₀_inter, hJ₀_lower⟩ := exists_caradus_intertwiner hAR hR_orth W B
   have hanti : AntilipschitzWith 1 J₀ := AntilipschitzWith.of_le_mul_dist fun x y ↦ by
@@ -1272,30 +1187,32 @@ theorem InCaradusPozziClass.isUniversal [SeparableSpace H] (hinf : ¬ FiniteDime
     by_cases hk : k ≤ N
     · exact hR_anti hk huN
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_le hk); exact hge m
-  have hsurj : Function.Surjective (A.restrictInvariant hM.2) := fun ⟨y, hy⟩ ↦ by
+  let A_M : M →L[ℂ] M := A.restrict hM.mapsTo
+  have hsurj : Function.Surjective A_M := fun ⟨y, hy⟩ ↦ by
     rcases (Submodule.mem_iInf R).mp hy (N + 1) with ⟨z, rfl⟩
     have hAu : A ((A ^ N) z) = (A ^ (N + 1)) z := by rw [pow_succ', mul_apply_eq_comp]
     exact ⟨⟨(A ^ N) z, hmem_M ((A ^ N) z) ⟨z, rfl⟩ (hAu.symm ▸ hy)⟩, Subtype.ext hAu⟩
-  have hker_res : ¬ FiniteDimensional ℂ (A.restrictInvariant hM.2).ker := fun hfin_ker ↦ by
-    have : FiniteDimensional ℂ (A.restrictInvariant hM.2).ker := hfin_ker
+  have hker_res : ¬ FiniteDimensional ℂ A_M.ker := fun hfin_ker ↦ by
+    have : FiniteDimensional ℂ A_M.ker := hfin_ker
     let q : A.ker →ₗ[ℂ] H ⧸ R N := (R N).mkQ.comp A.ker.subtype
     have : FiniteDimensional ℂ (H ⧸ R N) := (hLn N).finite_coker
     have : FiniteDimensional ℂ (A.ker ⧸ LinearMap.ker q) :=
       (LinearMap.quotKerEquivRange q).symm.finiteDimensional
-    let emb : LinearMap.ker q →ₗ[ℂ] (A.restrictInvariant hM.2).ker :=
-      { toFun := fun x ↦ ⟨⟨(x.1 : H), hmem_M (x.1 : H)
-            ((Submodule.Quotient.mk_eq_zero (R N)).mp x.2)
-            (by rw [show A (x.1 : H) = 0 from x.1.2]; exact M.zero_mem)⟩, Subtype.ext x.1.2⟩
+    let emb : LinearMap.ker q →ₗ[ℂ] A_M.ker :=
+      { toFun := fun x ↦ ⟨⟨(x.val : H), hmem_M (x.val : H)
+            ((Submodule.Quotient.mk_eq_zero (R N)).mp x.property)
+            (by rw [show A (x.val : H) =
+                0 from x.val.property]; exact M.zero_mem)⟩, Subtype.ext x.val.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have : FiniteDimensional ℂ (LinearMap.ker q) := FiniteDimensional.of_injective emb
-      fun _ _ hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ (z.1 : H)) hxy))
+      fun _ _ hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ (z.val : H)) hxy))
     exact hker (Module.Finite.of_submodule_quotient (LinearMap.ker q))
   have hMinf : ¬ FiniteDimensional ℂ M := fun hfin ↦ by
     have : FiniteDimensional ℂ M := hfin; exact hker_res inferInstance
   have : CompleteSpace M := hM.1.completeSpace_coe
   have : SeparableSpace M := separableSpace_subtype (M : Set H)
-  exact IsUniversal.of_restrictInvariant hinf hM hMinf
+  exact IsUniversal.of_restrict hinf hM hMinf
     (InCaradusClass.isUniversal hMinf ⟨hsurj, hker_res⟩)
 
 end CaradusPozzi
@@ -1316,7 +1233,7 @@ theorem inCaradusClass_rotaBackwardShift (H : Type*) [NormedAddCommGroup H] [Nor
       map_add' := fun _ _ ↦ Subtype.ext (by ext n; simp [lp.single_apply])
       map_smul' := fun _ _ ↦ Subtype.ext (by ext n; simp [lp.single_apply]) }
   exact hinf (Module.Finite.of_injective ι fun _ _ huv ↦ by
-    simpa [ι] using congrArg (fun z : (rotaBackwardShift H).ker ↦ (z.1 : lp (fun _ : ℕ ↦ H) 2) 0)
+    simpa [ι] using congrArg (fun z : (rotaBackwardShift H).ker ↦ (z.val : lp (fun _ : ℕ ↦ H) 2) 0)
       huv)
 
 /-- Rota's backward shift $B_\infty$ belongs to the Caradus–Pozzi class $\mathcal{C}_+$ whenever
@@ -1351,8 +1268,7 @@ theorem inCaradusPozziClass_adjoint_lpDoubleShift : InCaradusPozziClass (lpDoubl
 theorem isUniversal_adjoint_lpDoubleShift : (lpDoubleShift†).IsUniversal := by
   have : SeparableSpace (lp (fun _ : ℕ × ℕ ↦ ℂ) 2) :=
     lp.separableSpace (by simp : (2 : ℝ≥0∞) ≠ ⊤)
-  exact inCaradusPozziClass_adjoint_lpDoubleShift.isUniversal
-    (not_finiteDimensional_lp_of_infinite (ℕ × ℕ))
+  exact inCaradusPozziClass_adjoint_lpDoubleShift.isUniversal lp.not_finite
 
 /-- The zero operator on a nontrivial complex normed space is not in $\mathcal{C}(H)$. -/
 theorem not_inCaradusClass_zero {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]

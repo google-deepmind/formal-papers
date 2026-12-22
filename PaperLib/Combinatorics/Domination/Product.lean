@@ -93,18 +93,18 @@ lemma isDominatingSet_sum_disjSum_iff (G : SimpleGraph V) (H : SimpleGraph W)
 def dominatingFinsetsSumEquiv [Fintype V] [Fintype W] (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊕g H).dominatingFinsets ≃ G.dominatingFinsets × H.dominatingFinsets where
   toFun S :=
-    (⟨S.1.toLeft, (G.mem_dominatingFinsets _).mpr <| by
+    (⟨S.val.toLeft, (G.mem_dominatingFinsets _).mpr <| by
         simpa [preimage_inl_coe_finset] using
-          ((G.isDominatingSet_sum_iff H (S.1 : Set (V ⊕ W))).mp
-            (((G ⊕g H).mem_dominatingFinsets _).mp S.2)).1⟩,
-     ⟨S.1.toRight, (H.mem_dominatingFinsets _).mpr <| by
+          ((G.isDominatingSet_sum_iff H (S.val : Set (V ⊕ W))).mp
+            (((G ⊕g H).mem_dominatingFinsets _).mp S.property)).1⟩,
+     ⟨S.val.toRight, (H.mem_dominatingFinsets _).mpr <| by
         simpa [preimage_inr_coe_finset] using
-          ((G.isDominatingSet_sum_iff H (S.1 : Set (V ⊕ W))).mp
-            (((G ⊕g H).mem_dominatingFinsets _).mp S.2)).2⟩)
+          ((G.isDominatingSet_sum_iff H (S.val : Set (V ⊕ W))).mp
+            (((G ⊕g H).mem_dominatingFinsets _).mp S.property)).2⟩)
   invFun p :=
-    ⟨p.1.1.disjSum p.2.1, ((G ⊕g H).mem_dominatingFinsets _).mpr <|
-      (G.isDominatingSet_sum_disjSum_iff H p.1.1 p.2.1).mpr
-        ⟨(G.mem_dominatingFinsets _).mp p.1.2, (H.mem_dominatingFinsets _).mp p.2.2⟩⟩
+    ⟨p.1.val.disjSum p.2.val, ((G ⊕g H).mem_dominatingFinsets _).mpr <|
+      (G.isDominatingSet_sum_disjSum_iff H p.1.val p.2.val).mpr
+        ⟨(G.mem_dominatingFinsets _).mp p.1.property, (H.mem_dominatingFinsets _).mp p.2.property⟩⟩
   left_inv S := Subtype.ext Finset.toLeft_disjSum_toRight
   right_inv p := Prod.ext (Subtype.ext Finset.toLeft_disjSum) (Subtype.ext Finset.toRight_disjSum)
 
@@ -368,16 +368,16 @@ noncomputable def dominatingFinsetsSigmaEquiv {ι : Type*} [Fintype ι] {W : ι 
     [∀ i, Fintype (W i)] (G : ∀ i, SimpleGraph (W i)) :
     (sigmaGraph G).dominatingFinsets ≃ ∀ i : ι, (G i).dominatingFinsets where
   toFun S i :=
-    ⟨S.1.preimage (Sigma.mk i) sigma_mk_injective.injOn,
+    ⟨S.val.preimage (Sigma.mk i) sigma_mk_injective.injOn,
       ((G i).mem_dominatingFinsets _).mpr <| by
-        have hdom := ((isDominatingSet_sigmaGraph_iff G (S.1 : Set (Σ i, W i))).mp
-          (((sigmaGraph G).mem_dominatingFinsets _).mp S.2)) i
+        have hdom := ((isDominatingSet_sigmaGraph_iff G (S.val : Set (Σ i, W i))).mp
+          (((sigmaGraph G).mem_dominatingFinsets _).mp S.property)) i
         rwa [preimage_sigmaMk_coe_finset] at hdom⟩
   invFun f :=
-    ⟨Finset.univ.sigma fun i ↦ (f i).1, ((sigmaGraph G).mem_dominatingFinsets _).mpr <|
+    ⟨Finset.univ.sigma fun i ↦ (f i).val, ((sigmaGraph G).mem_dominatingFinsets _).mpr <|
       (isDominatingSet_sigmaGraph_iff G _).mpr fun i ↦ by
         rw [preimage_sigmaMk_coe_sigma]
-        exact ((G i).mem_dominatingFinsets _).mp (f i).2⟩
+        exact ((G i).mem_dominatingFinsets _).mp (f i).property⟩
   left_inv S := Subtype.ext <| Finset.coe_injective <| by
     rw [Finset.coe_sigma]; ext ⟨i, u⟩; simp
   right_inv f := funext fun i ↦ Subtype.ext <| Finset.ext fun u ↦ by simp
@@ -458,7 +458,7 @@ def connectedComponentSigmaIso (G : SimpleGraph V) :
     · rintro ⟨hc, hadj⟩
       have hval : ∀ (c : G.ConnectedComponent) (x : c) (hc' : G.connectedComponentMk u = c),
           (G.connectedComponentMk u).toSimpleGraph.Adj ⟨u, rfl⟩ (hc' ▸ x) →
-          G.Adj u x.1 := by
+          G.Adj u x.val := by
         rintro _ ⟨w, hw⟩ rfl hadj'
         exact ((G.connectedComponentMk u).toSimpleGraph_adj rfl hw).mp hadj'
       exact hval (G.connectedComponentMk v) ⟨v, rfl⟩ hc hadj
@@ -481,7 +481,7 @@ lemma connectedComponentSigmaIso_apply (G : SimpleGraph V) (v : V) :
 @[simp]
 lemma connectedComponentSigmaIso_symm_apply (G : SimpleGraph V)
     (x : Σ c : G.ConnectedComponent, c) :
-    G.connectedComponentSigmaIso.symm x = x.2.1 := rfl
+    G.connectedComponentSigmaIso.symm x = x.2.val := rfl
 
 /-- The domination number of a finite graph equals the sum of the domination numbers of its
 connected components. -/

@@ -44,6 +44,11 @@ All theorems are proved under standard Lean axioms.
   `SimpleGraph.add_sum_erase_dominatorPassTotal_le_stallerGameTotalDominationNumberFrom`,
   `SimpleGraph.sum_dominatorPassTotal_le_gameTotalDominationNumber`,
   `SimpleGraph.sum_dominatorPassTotal_le_stallerGameTotalDominationNumber`.
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,7 +339,7 @@ private def optionSubtypeNeEquiv {ι : Type*} [DecidableEq ι] (i₀ : ι) :
     Option {i : ι // i ≠ i₀} ≃ ι where
   toFun
     | none => i₀
-    | some j => j.1
+    | some j => j.val
   invFun i := if h : i = i₀ then none else some ⟨i, h⟩
   left_inv
     | none => by simp
@@ -422,7 +427,7 @@ theorem stallerPassGameDominationNumberFrom_sigmaGraph_le_add_sum_erase {ι : Ty
   rw [← heq, (sigmaGraphOptionIso fun o ↦ Gᵢ (e o)).stallerPassGameDominationNumberFrom_eq,
     image_sigmaGraphOptionIso (fun o ↦ Gᵢ (e o)) (fun o ↦ Aᵢ (e o))]
   have hsum : ∑ j : {i : ι // i ≠ i₀},
-      (Gᵢ j.1).stallerPassStallerGameDominationNumberFrom (Aᵢ j.1) =
+      (Gᵢ j.val).stallerPassStallerGameDominationNumberFrom (Aᵢ j.val) =
       ∑ i ∈ Finset.univ.erase i₀, (Gᵢ i).stallerPassStallerGameDominationNumberFrom (Aᵢ i) := by
     refine (Finset.sum_subtype (Finset.univ.erase i₀) ?_
       fun i ↦ (Gᵢ i).stallerPassStallerGameDominationNumberFrom (Aᵢ i)).symm
@@ -431,7 +436,7 @@ theorem stallerPassGameDominationNumberFrom_sigmaGraph_le_add_sum_erase {ι : Ty
   exact (((Gᵢ i₀).stallerPassGameDominationNumberFrom_sum_le _ _ _).trans
     (min_le_left _ _)).trans <| Nat.add_le_add_left
       ((stallerPassStallerGameDominationNumberFrom_sigmaGraph_le
-        (fun j : {i : ι // i ≠ i₀} ↦ Gᵢ j.1) (fun j ↦ Aᵢ j.1)).trans_eq hsum) _
+        (fun j : {i : ι // i ≠ i₀} ↦ Gᵢ j.val) (fun j ↦ Aᵢ j.val)).trans_eq hsum) _
 
 /-- Distinguished-summand Dominator-start bound across `sigmaGraph Gᵢ`:
 $\gamma_{\mathrm{g}}(\bigsqcup_i G_i \mid \bigsqcup_i A_i) \le
@@ -478,16 +483,16 @@ end DisjointUnion
 section BoundaryPartition
 
 private def partLocSet {V ι : Type*} (Vᵢ Eᵢ : ι → Set V) (A : Set V) (i : ι) : Set (Vᵢ i) :=
-  {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i}
+  {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i}
 
 private lemma partition_lower_bound_engine {V ι : Type*} [Fintype V] [Fintype ι] [DecidableEq ι]
     {Vᵢ Eᵢ : ι → Set V} (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (covG : V → Set V) (covL : ∀ i, Vᵢ i → Set (Vᵢ i))
     (gD gS : Set V → ℕ) (dpD dpS : ∀ i, Set (Vᵢ i) → ℕ)
-    (h_legal : ∀ A i (v : Vᵢ i), ¬ covL i v ⊆ partLocSet Vᵢ Eᵢ A i → ¬ covG v.1 ⊆ A)
+    (h_legal : ∀ A i (v : Vᵢ i), ¬ covL i v ⊆ partLocSet Vᵢ Eᵢ A i → ¬ covG v.val ⊆ A)
     (h_upd_out : ∀ A j w, w ∉ Vᵢ j → partLocSet Vᵢ Eᵢ (A ∪ covG w) j = partLocSet Vᵢ Eᵢ A j)
     (h_upd_in : ∀ A i (w : Vᵢ i),
-      partLocSet Vᵢ Eᵢ (A ∪ covG w.1) i = partLocSet Vᵢ Eᵢ A i ∪ covL i w)
+      partLocSet Vᵢ Eᵢ (A ∪ covG w.val) i = partLocSet Vᵢ Eᵢ A i ∪ covL i w)
     (h_dp_zero : ∀ i B, (∀ v, covL i v ⊆ B) → dpD i B = 0 ∧ dpS i B = 0)
     (h_dp_le : ∀ i B, dpD i B ≤ dpS i B)
     (h_dpD_step : ∀ i B v, ¬ covL i v ⊆ B → dpD i B ≤ 1 + dpS i (B ∪ covL i v))
@@ -510,21 +515,21 @@ private lemma partition_lower_bound_engine {V ι : Type*} [Fintype V] [Fintype �
             ∑ i ∈ Finset.univ.erase j, dpD i (partLocSet Vᵢ Eᵢ A i) ≤ gS A := by
         intro j hexL
         obtain ⟨v, hv, heq⟩ := h_dpS_opt j _ hexL
-        have hvG : ¬ covG v.1 ⊆ A := h_legal A j v hv
-        have hlt : uncovCard (A ∪ covG v.1) < n := hmeas ▸ uncovCard_union_lt hvG
-        have hihD := (ih _ hlt (A ∪ covG v.1) rfl).2.2
+        have hvG : ¬ covG v.val ⊆ A := h_legal A j v hv
+        have hlt : uncovCard (A ∪ covG v.val) < n := hmeas ▸ uncovCard_union_lt hvG
+        have hihD := (ih _ hlt (A ∪ covG v.val) rfl).2.2
         rw [← Finset.add_sum_erase Finset.univ
-          (fun i ↦ dpD i (partLocSet Vᵢ Eᵢ (A ∪ covG v.1) i)) (Finset.mem_univ j),
+          (fun i ↦ dpD i (partLocSet Vᵢ Eᵢ (A ∪ covG v.val) i)) (Finset.mem_univ j),
           h_upd_in A j v] at hihD
-        have hrest : ∑ i ∈ Finset.univ.erase j, dpD i (partLocSet Vᵢ Eᵢ (A ∪ covG v.1) i) =
+        have hrest : ∑ i ∈ Finset.univ.erase j, dpD i (partLocSet Vᵢ Eᵢ (A ∪ covG v.val) i) =
             ∑ i ∈ Finset.univ.erase j, dpD i (partLocSet Vᵢ Eᵢ A i) := by
           refine Finset.sum_congr rfl fun i hi ↦ ?_
           have hij : i ≠ j := (Finset.mem_erase.mp hi).1
-          have hnotMem : v.1 ∉ Vᵢ i :=
-            Set.disjoint_left.mp (hdisj trivial trivial hij.symm) v.2
-          rw [h_upd_out A i v.1 hnotMem]
+          have hnotMem : v.val ∉ Vᵢ i :=
+            Set.disjoint_left.mp (hdisj trivial trivial hij.symm) v.property
+          rw [h_upd_out A i v.val hnotMem]
         rw [hrest] at hihD
-        have hstep := h_gS_step A v.1 hvG
+        have hstep := h_gS_step A v.val hvG
         omega
       have hS_sum : ∑ i : ι, dpD i (partLocSet Vᵢ Eᵢ A i) ≤ gS A := by
         by_cases hexAny : ∃ j : ι, ∃ v : Vᵢ j, ¬ covL j v ⊆ partLocSet Vᵢ Eᵢ A j
@@ -589,7 +594,7 @@ private lemma partition_lower_bound_engine {V ι : Type*} [Fintype V] [Fintype �
     · push Not at hexG
       have hloc : ∀ i : ι, ∀ v : Vᵢ i, covL i v ⊆ partLocSet Vᵢ Eᵢ A i := fun i v ↦ by
         by_contra hv
-        exact h_legal A i v hv (hexG v.1)
+        exact h_legal A i v hv (hexG v.val)
       have hsum0 : ∑ i : ι, dpD i (partLocSet Vᵢ Eᵢ A i) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ (h_dp_zero i _ (hloc i)).1
       refine ⟨hsum0.trans_le (Nat.zero_le _), fun i₀ ↦ ?_, hsum0.trans_le (Nat.zero_le _)⟩
@@ -625,7 +630,7 @@ private lemma ordinary_partition_bounds {G : SimpleGraph V} {Vᵢ Eᵢ : ι → 
     intro u hu
     refine Or.inl (hsub ?_)
     rcases (mem_closedNeighborSet _ _ _).mp hu with rfl | hadj
-    · exact G.self_mem_closedNeighborSet u.1
+    · exact G.self_mem_closedNeighborSet u.val
     · exact (G.mem_closedNeighborSet _ _).mpr (Or.inr hadj)
   · intro B j w hw
     ext u
@@ -633,9 +638,9 @@ private lemma ordinary_partition_bounds {G : SimpleGraph V} {Vᵢ Eᵢ : ι → 
     refine ⟨fun h ↦ ?_, fun h ↦ h.imp Or.inl id⟩
     rcases h with (hB | hN) | hE
     · exact Or.inl hB
-    · rcases (G.mem_closedNeighborSet w u.1).mp hN with rfl | hadj
-      · exact (hw u.2).elim
-      · exact Or.inr (hbd j w hw ⟨hadj, u.2⟩)
+    · rcases (G.mem_closedNeighborSet w u.val).mp hN with rfl | hadj
+      · exact (hw u.property).elim
+      · exact Or.inr (hbd j w hw ⟨hadj, u.property⟩)
     · exact Or.inr hE
   · intro B i w
     ext u
@@ -666,7 +671,7 @@ theorem sum_dominatorPass_le_gameDominationNumberFrom {G : SimpleGraph V} {Vᵢ 
     [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.gameDominationNumberFrom A := by
   classical exact (ordinary_partition_bounds hdisj hbd A).2.2
 
@@ -678,7 +683,7 @@ theorem sum_dominatorPass_le_stallerGameDominationNumberFrom {G : SimpleGraph V}
     {Vᵢ Eᵢ : ι → Set V} [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.stallerGameDominationNumberFrom A := by
   classical exact (ordinary_partition_bounds hdisj hbd A).1
 
@@ -691,9 +696,9 @@ theorem add_sum_erase_dominatorPass_le_stallerGameDominationNumberFrom [Decidabl
     (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) (i₀ : ι) :
     (G.induce (Vᵢ i₀)).dominatorPassStallerGameDominationNumberFrom
-        {u : Vᵢ i₀ | u.1 ∈ A ∨ u.1 ∈ Eᵢ i₀} +
+        {u : Vᵢ i₀ | u.val ∈ A ∨ u.val ∈ Eᵢ i₀} +
       ∑ i ∈ Finset.univ.erase i₀, (G.induce (Vᵢ i)).dominatorPassGameDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.stallerGameDominationNumberFrom A :=
   (ordinary_partition_bounds hdisj hbd A).2.1 i₀
 
@@ -703,7 +708,7 @@ theorem sum_dominatorPass_le_gameDominationNumber {G : SimpleGraph V} {Vᵢ Eᵢ
     [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ Eᵢ i} ≤
       G.gameDominationNumber := by
   rw [gameDominationNumber_def]
   refine (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_).trans
@@ -716,7 +721,7 @@ theorem sum_dominatorPass_le_stallerGameDominationNumber {G : SimpleGraph V} {V�
     [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ Eᵢ i} ≤
       G.stallerGameDominationNumber := by
   rw [stallerGameDominationNumber_def]
   refine (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_).trans
@@ -756,7 +761,7 @@ private lemma total_partition_bounds {G : SimpleGraph V} {Vᵢ Eᵢ : ι → Set
     refine ⟨fun h ↦ ?_, fun h ↦ h.imp Or.inl id⟩
     rcases h with (hB | hN) | hE
     · exact Or.inl hB
-    · exact Or.inr (hbd j w hw ⟨hN, u.2⟩)
+    · exact Or.inr (hbd j w hw ⟨hN, u.property⟩)
     · exact Or.inr hE
   · intro B i w
     ext u
@@ -781,7 +786,7 @@ theorem sum_dominatorPassTotal_le_gameTotalDominationNumberFrom {G : SimpleGraph
     {Vᵢ Eᵢ : ι → Set V} [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameTotalDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.gameTotalDominationNumberFrom A := by
   classical exact (total_partition_bounds hdisj hbd A).2.2
 
@@ -793,7 +798,7 @@ theorem sum_dominatorPassTotal_le_stallerGameTotalDominationNumberFrom {G : Simp
     {Vᵢ Eᵢ : ι → Set V} [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameTotalDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.stallerGameTotalDominationNumberFrom A := by
   classical exact (total_partition_bounds hdisj hbd A).1
 
@@ -806,9 +811,9 @@ theorem add_sum_erase_dominatorPassTotal_le_stallerGameTotalDominationNumberFrom
     (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) (A : Set V) (i₀ : ι) :
     (G.induce (Vᵢ i₀)).dominatorPassStallerGameTotalDominationNumberFrom
-        {u : Vᵢ i₀ | u.1 ∈ A ∨ u.1 ∈ Eᵢ i₀} +
+        {u : Vᵢ i₀ | u.val ∈ A ∨ u.val ∈ Eᵢ i₀} +
       ∑ i ∈ Finset.univ.erase i₀, (G.induce (Vᵢ i)).dominatorPassGameTotalDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ A ∨ u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ A ∨ u.val ∈ Eᵢ i} ≤
       G.stallerGameTotalDominationNumberFrom A :=
   (total_partition_bounds hdisj hbd A).2.1 i₀
 
@@ -818,7 +823,7 @@ theorem sum_dominatorPassTotal_le_gameTotalDominationNumber {G : SimpleGraph V}
     {Vᵢ Eᵢ : ι → Set V} [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameTotalDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ Eᵢ i} ≤
       G.gameTotalDominationNumber := by
   rw [gameTotalDominationNumber_def]
   refine (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_).trans
@@ -831,7 +836,7 @@ theorem sum_dominatorPassTotal_le_stallerGameTotalDominationNumber {G : SimpleGr
     {Vᵢ Eᵢ : ι → Set V} [∀ i, Fintype (Vᵢ i)] (hdisj : Set.univ.PairwiseDisjoint Vᵢ)
     (hbd : ∀ (i : ι) (w : V), w ∉ Vᵢ i → G.neighborSet w ∩ Vᵢ i ⊆ Eᵢ i) :
     ∑ i : ι, (G.induce (Vᵢ i)).dominatorPassGameTotalDominationNumberFrom
-        {u : Vᵢ i | u.1 ∈ Eᵢ i} ≤
+        {u : Vᵢ i | u.val ∈ Eᵢ i} ≤
       G.stallerGameTotalDominationNumber := by
   rw [stallerGameTotalDominationNumber_def]
   refine (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_).trans

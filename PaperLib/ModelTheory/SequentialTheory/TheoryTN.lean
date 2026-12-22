@@ -55,6 +55,11 @@ the bracket theory `σ.bracketTheory := insert σ.bracketAxiom theoryTN` ($[\sig
   `FirstOrder.Language.Theory.interprets_of_not_isSatisfiable`,
   `FirstOrder.Arithmetic.theoryR_isEssentiallyUndecidable`: essential undecidability transfer and
   essential undecidability of `theoryR`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1151,7 +1156,7 @@ private lemma listSup_evalNumeral_iff' {M : Type*} [Language.arithmetic.Structur
   simp only [BoundedFormula.realize_listSup, List.mem_ofFn]; refine ⟨?_, ?_⟩
   · rintro ⟨_, ⟨i, rfl⟩, hi⟩
     simp only [BoundedFormula.realize_bdEqual, realize_natCast_eq_evalNumeral] at hi
-    exact ⟨i.1, Nat.lt_succ_iff.mp i.isLt, hi⟩
+    exact ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hi⟩
   · rintro ⟨k, hk, hxk⟩; exact ⟨_, ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩, by simp [hxk]⟩
 
 private lemma realize_tnArith_le {M : Type*} [Language.tn.Structure M]

@@ -25,6 +25,11 @@ submatrices, transposition, and column/row replication, and proves the character
   `Matrix.IsBalanced.replicateRows`.
 - `Matrix.isBalanced_iff_no_two_sum_odd_submatrix`: equivalence between balancedness and absence
   of odd-order square submatrices with all row and column sums equal to `2`.
+
+## References
+
+* G. Ravindra, Sanghita Ghosh, Abraham V. M, *Odd sun-free Triangulated Graphs are $S$-perfect*,
+  arXiv:2305.03540 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,14 +55,14 @@ is an *odd cycle submatrix* if its `(i, j)`-entry equals `1` for `j = i` or
 def IsOddCycleSubmatrix {m n R : Type*} [Zero R] [One R]
     (A : Matrix m n R) (k : ℕ) (f : Fin k → m) (g : Fin k → n) : Prop :=
   Odd k ∧ 3 ≤ k ∧ Function.Injective f ∧ Function.Injective g ∧
-    ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.1 = (i.1 + 1) % k then 1 else 0
+    ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.val = (i.val + 1) % k then 1 else 0
 
 /-- Definitional unfolding of `Matrix.IsOddCycleSubmatrix`. -/
 lemma isOddCycleSubmatrix_def {m n R : Type*} [Zero R] [One R]
     (A : Matrix m n R) (k : ℕ) (f : Fin k → m) (g : Fin k → n) :
     A.IsOddCycleSubmatrix k f g =
       (Odd k ∧ 3 ≤ k ∧ Function.Injective f ∧ Function.Injective g ∧
-        ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.1 = (i.1 + 1) % k then 1 else 0) :=
+        ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.val = (i.val + 1) % k then 1 else 0) :=
   rfl
 
 /-- Characterization of `Matrix.IsOddCycleSubmatrix`. -/
@@ -65,7 +70,7 @@ lemma isOddCycleSubmatrix_iff {m n R : Type*} [Zero R] [One R]
     {A : Matrix m n R} {k : ℕ} {f : Fin k → m} {g : Fin k → n} :
     A.IsOddCycleSubmatrix k f g ↔
       Odd k ∧ 3 ≤ k ∧ Function.Injective f ∧ Function.Injective g ∧
-        ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.1 = (i.1 + 1) % k then 1 else 0 :=
+        ∀ i j : Fin k, A (f i) (g j) = if j = i ∨ j.val = (i.val + 1) % k then 1 else 0 :=
   Iff.rfl
 
 /-- Equivalence between `j = i ∨ j.1 = (i.1 + 1) % k` and `j = i ∨ j = i + 1` in `Fin k` when
@@ -293,7 +298,7 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hr'.1).2⟩)
       exact ⟨(Finset.mem_filter.mp hr'.1).2, hr'.2, hc'.2⟩
     have hrep_ex : ∃ b : ℕ, 0 < b ∧ ∃ a < b, (seq a).1 = (seq b).1 := by
-      have hnot : ¬ Function.Injective (fun t : Fin (k + 1) ↦ (seq t.1).1) := by
+      have hnot : ¬ Function.Injective (fun t : Fin (k + 1) ↦ (seq t.val).1) := by
         intro hinj
         have hle := Fintype.card_le_of_injective _ hinj
         simp only [Fintype.card_fin] at hle
@@ -301,8 +306,8 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
       rw [Function.not_injective_iff] at hnot
       obtain ⟨t₁, t₂, heq, hne⟩ := hnot
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-      · exact ⟨t₂.1, by omega, t₁.1, hlt, heq⟩
-      · exact ⟨t₁.1, by omega, t₂.1, hlt, heq.symm⟩
+      · exact ⟨t₂.val, by omega, t₁.val, hlt, heq⟩
+      · exact ⟨t₁.val, by omega, t₂.val, hlt, heq.symm⟩
     let b : ℕ := Nat.find hrep_ex
     have hb_spec : 0 < b ∧ ∃ a < b, (seq a).1 = (seq b).1 := Nat.find_spec hrep_ex
     have hb_min : ∀ m < b, ¬ (0 < m ∧ ∃ a < m, (seq a).1 = (seq m).1) :=
@@ -442,44 +447,44 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
         · have : t₂ + 1 = t₁ + 1 := hrow_inj (t₂ + 1) (by omega) (t₁ + 1) (by omega) h4b
           omega
     rcases Nat.even_or_odd b with heven | hodd_b
-    · let R : Finset (Fin k) := Finset.univ.image fun t : Fin b ↦ (seq t.1).1
-      let C : Finset (Fin k) := Finset.univ.image fun t : Fin b ↦ (seq t.1).2
+    · let R : Finset (Fin k) := Finset.univ.image fun t : Fin b ↦ (seq t.val).1
+      let C : Finset (Fin k) := Finset.univ.image fun t : Fin b ↦ (seq t.val).2
       have hR_card : R.card = b := by
         rw [Finset.card_image_of_injective _
-          (fun t₁ t₂ h ↦ Fin.ext (hrow_inj t₁.1 t₁.2 t₂.1 t₂.2 h)), Finset.card_fin]
+          (fun t₁ t₂ h ↦ Fin.ext (hrow_inj t₁.val t₁.isLt t₂.val t₂.isLt h)), Finset.card_fin]
       have hC_card : C.card = b := by
         rw [Finset.card_image_of_injective _
-          (fun t₁ t₂ h ↦ Fin.ext (hcol_inj t₁.1 t₁.2 t₂.1 t₂.2 h)), Finset.card_fin]
+          (fun t₁ t₂ h ↦ Fin.ext (hcol_inj t₁.val t₁.isLt t₂.val t₂.isLt h)), Finset.card_fin]
       have hRC_zero_left : ∀ i ∈ R, ∀ j ∉ C, B i j = 0 := by
         intro i hi j hj
         rcases Finset.mem_image.mp hi with ⟨t, _, rfl⟩
-        rcases hB01 (seq t.1).1 j with h0 | h1
+        rcases hB01 (seq t.val).1 j with h0 | h1
         · exact h0
         · exfalso
           apply hj
-          have hmem : j ∈ rowSupp (seq t.1).1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
-          have h_curr : (seq t.1).2 ∈ rowSupp (seq t.1).1 :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem t.1⟩
-          let pm : ℕ := if t.1 = 0 then b - 1 else t.1 - 1
+          have hmem : j ∈ rowSupp (seq t.val).1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
+          have h_curr : (seq t.val).2 ∈ rowSupp (seq t.val).1 :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem t.val⟩
+          let pm : ℕ := if t.val = 0 then b - 1 else t.val - 1
           have hpm_lt : pm < b := by dsimp [pm]; split_ifs <;> omega
-          have h_prev : (seq pm).2 ∈ rowSupp (seq t.1).1 := by
+          have h_prev : (seq pm).2 ∈ rowSupp (seq t.val).1 := by
             refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
             dsimp [pm]
             split_ifs with ht0
             · rw [ht0, ha_eq]
               have h := (hseq_step (b - 1)).1
               rwa [Nat.sub_add_cancel hb_pos] at h
-            · have h := (hseq_step (t.1 - 1)).1
+            · have h := (hseq_step (t.val - 1)).1
               rwa [Nat.sub_add_cancel (Nat.pos_of_ne_zero ht0)] at h
-          have h_neq : (seq pm).2 ≠ (seq t.1).2 := by
+          have h_neq : (seq pm).2 ≠ (seq t.val).2 := by
             dsimp [pm]
             split_ifs with ht0
             · intro heq
               have := hcol_inj (b - 1) (by omega) 0 hb_pos (ht0 ▸ heq)
               omega
-            · have h := (hseq_step (t.1 - 1)).2.2.symm
+            · have h := (hseq_step (t.val - 1)).2.2.symm
               rwa [Nat.sub_add_cancel (Nat.pos_of_ne_zero ht0)] at h
-          have ho : (seq pm).2 = otherOfCardTwo (rowSupp (seq t.1).1) (seq t.1).2 :=
+          have ho : (seq pm).2 = otherOfCardTwo (rowSupp (seq t.val).1) (seq t.val).2 :=
             (eq_or_eq_otherOfCardTwo (hrow_card _) h_curr h_prev).resolve_left h_neq
           rcases eq_or_eq_otherOfCardTwo (hrow_card _) h_curr hmem with hj_eq | hj_eq
           · exact hj_eq ▸ Finset.mem_image.mpr ⟨t, Finset.mem_univ _, rfl⟩
@@ -488,24 +493,24 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
       have hRC_zero_right : ∀ i ∉ R, ∀ j ∈ C, B i j = 0 := by
         intro i hi j hj
         rcases Finset.mem_image.mp hj with ⟨t, _, rfl⟩
-        rcases hB01 i (seq t.1).2 with h0 | h1
+        rcases hB01 i (seq t.val).2 with h0 | h1
         · exact h0
         · exfalso
           apply hi
-          have hmem : i ∈ colSupp (seq t.1).2 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
-          have h_curr : (seq t.1).1 ∈ colSupp (seq t.1).2 :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem t.1⟩
-          have h_next : (seq (t.1 + 1)).1 ∈ colSupp (seq t.1).2 :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hseq_step t.1).1⟩
-          have ho : (seq (t.1 + 1)).1 = otherOfCardTwo (colSupp (seq t.1).2) (seq t.1).1 :=
-            (eq_or_eq_otherOfCardTwo (hcol_card _) h_curr h_next).resolve_left (hseq_step t.1).2.1
+          have hmem : i ∈ colSupp (seq t.val).2 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
+          have h_curr : (seq t.val).1 ∈ colSupp (seq t.val).2 :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem t.val⟩
+          have h_next : (seq (t.val + 1)).1 ∈ colSupp (seq t.val).2 :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hseq_step t.val).1⟩
+          have ho : (seq (t.val + 1)).1 = otherOfCardTwo (colSupp (seq t.val).2) (seq t.val).1 :=
+            (eq_or_eq_otherOfCardTwo (hcol_card _) h_curr h_next).resolve_left (hseq_step t.val).2.1
           rcases eq_or_eq_otherOfCardTwo (hcol_card _) h_curr hmem with hi_eq | hi_eq
           · exact hi_eq ▸ Finset.mem_image.mpr ⟨t, Finset.mem_univ _, rfl⟩
           · rw [← ho] at hi_eq
-            by_cases htb : t.1 + 1 = b
+            by_cases htb : t.val + 1 = b
             · rw [htb] at hi_eq
               exact Finset.mem_image.mpr ⟨⟨0, hb_pos⟩, Finset.mem_univ _, ha_eq.trans hi_eq.symm⟩
-            · exact Finset.mem_image.mpr ⟨⟨t.1 + 1, by omega⟩, Finset.mem_univ _, hi_eq.symm⟩
+            · exact Finset.mem_image.mpr ⟨⟨t.val + 1, by omega⟩, Finset.mem_univ _, hi_eq.symm⟩
       have hb_le : b ≤ k := by rw [← hR_card]; simpa using Finset.card_le_univ R
       have hk'_odd : Odd (k - b) := by
         obtain ⟨x, hx⟩ := heven
@@ -541,25 +546,27 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
       let B' : Matrix (Fin (k - b)) (Fin (k - b)) ℤ :=
         B.submatrix (Subtype.val ∘ eR) (Subtype.val ∘ eC)
       have hrow' (i' : Fin (k - b)) : ∑ j' : Fin (k - b), B' i' j' = 2 := by
-        have hsum : ∑ j' : Fin (k - b), B' i' j' = ∑ j ∈ Cᶜ, B (eR i').1 j := by
-          refine (Fintype.sum_equiv eC _ (fun j ↦ B (eR i').1 j.1) (fun _ ↦ rfl)).trans ?_
-          exact (Finset.sum_subtype Cᶜ (fun _ ↦ by simp) (fun j ↦ B (eR i').1 j)).symm
+        have hsum : ∑ j' : Fin (k - b), B' i' j' = ∑ j ∈ Cᶜ, B (eR i').val j := by
+          refine (Fintype.sum_equiv eC _ (fun j ↦ B (eR i').val j.val) (fun _ ↦ rfl)).trans ?_
+          exact (Finset.sum_subtype Cᶜ (fun _ ↦ by simp) (fun j ↦ B (eR i').val j)).symm
         rw [hsum]
-        have hsplit : ∑ j : Fin k, B (eR i').1 j = ∑ j ∈ Cᶜ, B (eR i').1 j := by
+        have hsplit : ∑ j : Fin k, B (eR i').val j = ∑ j ∈ Cᶜ, B (eR i').val j := by
           rw [← Finset.sum_sdiff (Finset.subset_univ Cᶜ)]
-          have h0 : ∑ j ∈ Finset.univ \ Cᶜ, B (eR i').1 j = 0 :=
-            Finset.sum_eq_zero fun j hj ↦ hRC_zero_right (eR i').1 (eR i').2 j (by simpa using hj)
+          have h0 : ∑ j ∈ Finset.univ \ Cᶜ, B (eR i').val j = 0 :=
+            Finset.sum_eq_zero fun j hj ↦ hRC_zero_right (eR i').val (eR i').property j
+                (by simpa using hj)
           rw [h0, zero_add]
         rw [← hsplit, hrow]
       have hcol' (j' : Fin (k - b)) : ∑ i' : Fin (k - b), B' i' j' = 2 := by
-        have hsum : ∑ i' : Fin (k - b), B' i' j' = ∑ i ∈ Rᶜ, B i (eC j').1 := by
-          refine (Fintype.sum_equiv eR _ (fun i ↦ B i.1 (eC j').1) (fun _ ↦ rfl)).trans ?_
-          exact (Finset.sum_subtype Rᶜ (fun _ ↦ by simp) (fun i ↦ B i (eC j').1)).symm
+        have hsum : ∑ i' : Fin (k - b), B' i' j' = ∑ i ∈ Rᶜ, B i (eC j').val := by
+          refine (Fintype.sum_equiv eR _ (fun i ↦ B i.val (eC j').val) (fun _ ↦ rfl)).trans ?_
+          exact (Finset.sum_subtype Rᶜ (fun _ ↦ by simp) (fun i ↦ B i (eC j').val)).symm
         rw [hsum]
-        have hsplit : ∑ i : Fin k, B i (eC j').1 = ∑ i ∈ Rᶜ, B i (eC j').1 := by
+        have hsplit : ∑ i : Fin k, B i (eC j').val = ∑ i ∈ Rᶜ, B i (eC j').val := by
           rw [← Finset.sum_sdiff (Finset.subset_univ Rᶜ)]
-          have h0 : ∑ i ∈ Finset.univ \ Rᶜ, B i (eC j').1 = 0 :=
-            Finset.sum_eq_zero fun i hi ↦ hRC_zero_left i (by simpa using hi) (eC j').1 (eC j').2
+          have h0 : ∑ i ∈ Finset.univ \ Rᶜ, B i (eC j').val = 0 :=
+            Finset.sum_eq_zero fun i hi ↦ hRC_zero_left i (by simpa using hi) (eC j').val
+                (eC j').property
           rw [h0, zero_add]
         rw [← hsplit, hcol]
       obtain ⟨r, f', g', hC'⟩ :=
@@ -571,25 +578,26 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
     · have hb3 : 3 ≤ b := by
         obtain ⟨m, hm⟩ := hodd_b
         omega
-      let f : Fin b → Fin k := fun t ↦ (seq t.1).1
-      let g : Fin b → Fin k := fun s ↦ (seq ((s.1 + b - 1) % b)).2
+      let f : Fin b → Fin k := fun t ↦ (seq t.val).1
+      let g : Fin b → Fin k := fun s ↦ (seq ((s.val + b - 1) % b)).2
       have hmod_step (x : ℕ) (hx : x < b) :
           (x + b - 1) % b = if x = 0 then b - 1 else x - 1 := by
         split_ifs with hx0
         · rw [hx0, zero_add, Nat.mod_eq_of_lt (by omega)]
         · rw [show x + b - 1 = (x - 1) + b by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]
-      have hf_inj : Function.Injective f := fun t₁ t₂ h ↦ Fin.ext (hrow_inj t₁.1 t₁.2 t₂.1 t₂.2 h)
+      have hf_inj : Function.Injective f :=
+          fun t₁ t₂ h ↦ Fin.ext (hrow_inj t₁.val t₁.isLt t₂.val t₂.isLt h)
       have hg_inj : Function.Injective g := by
         intro s₁ s₂ h
         have hmod := hcol_inj _ (Nat.mod_lt _ hb_pos) _ (Nat.mod_lt _ hb_pos) h
-        rw [hmod_step s₁.1 s₁.2, hmod_step s₂.1 s₂.2] at hmod
+        rw [hmod_step s₁.val s₁.isLt, hmod_step s₂.val s₂.isLt] at hmod
         ext
         split_ifs at hmod <;> omega
       refine ⟨b, f, g, hodd_b, hb3, hf_inj, hg_inj, fun i j ↦ ?_⟩
-      have h_curr : (seq i.1).2 ∈ rowSupp (f i) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem i.1⟩
-      let pm : ℕ := if i.1 = 0 then b - 1 else i.1 - 1
+      have h_curr : (seq i.val).2 ∈ rowSupp (f i) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hseq_mem i.val⟩
+      let pm : ℕ := if i.val = 0 then b - 1 else i.val - 1
       have hpm_lt : pm < b := by dsimp [pm]; split_ifs <;> omega
       have h_prev : (seq pm).2 ∈ rowSupp (f i) := by
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
@@ -598,23 +606,23 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
         · rw [hi0, ha_eq]
           have h := (hseq_step (b - 1)).1
           rwa [Nat.sub_add_cancel hb_pos] at h
-        · have h := (hseq_step (i.1 - 1)).1
+        · have h := (hseq_step (i.val - 1)).1
           rwa [Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)] at h
-      have h_neq : (seq pm).2 ≠ (seq i.1).2 := by
+      have h_neq : (seq pm).2 ≠ (seq i.val).2 := by
         dsimp [pm]
         split_ifs with hi0
         · intro heq
           have := hcol_inj (b - 1) (by omega) 0 hb_pos (hi0 ▸ heq)
           omega
-        · have h := (hseq_step (i.1 - 1)).2.2.symm
+        · have h := (hseq_step (i.val - 1)).2.2.symm
           rwa [Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)] at h
-      have ho : (seq pm).2 = otherOfCardTwo (rowSupp (f i)) (seq i.1).2 :=
+      have ho : (seq pm).2 = otherOfCardTwo (rowSupp (f i)) (seq i.val).2 :=
         (eq_or_eq_otherOfCardTwo (hrow_card _) h_curr h_prev).resolve_left h_neq
-      have hpm_mod : pm = (i.1 + b - 1) % b := (hmod_step i.1 i.2).symm
-      have hcurr_mod : i.1 = ((i.1 + 1) % b + b - 1) % b := by
-        have hi_lt : i.1 < b := i.2
-        rw [hmod_step ((i.1 + 1) % b) (Nat.mod_lt _ hb_pos)]
-        by_cases hi_last : i.1 + 1 = b
+      have hpm_mod : pm = (i.val + b - 1) % b := (hmod_step i.val i.isLt).symm
+      have hcurr_mod : i.val = ((i.val + 1) % b + b - 1) % b := by
+        have hi_lt : i.val < b := i.isLt
+        rw [hmod_step ((i.val + 1) % b) (Nat.mod_lt _ hb_pos)]
+        by_cases hi_last : i.val + 1 = b
         · rw [hi_last, Nat.mod_self]; simp; omega
         · rw [Nat.mod_eq_of_lt (by omega)]
           simp
@@ -622,11 +630,11 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
       · rcases hcond with rfl | hsucc
         · rw [show g j = (seq pm).2 by dsimp [g]; rw [← hpm_mod]]
           exact (Finset.mem_filter.mp h_prev).2
-        · have hg_eq : g j = (seq i.1).2 := by
+        · have hg_eq : g j = (seq i.val).2 := by
             dsimp [g]
             rw [hsucc, ← hcurr_mod]
           rw [hg_eq]
-          exact hseq_mem i.1
+          exact hseq_mem i.val
       · rcases hB01 (f i) (g j) with h0 | h1
         · exact h0
         · exfalso
@@ -634,17 +642,17 @@ private lemma exists_isOddCycleSubmatrix_of_row_col_sum_two :
           have hmem : g j ∈ rowSupp (f i) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
           rcases eq_or_eq_otherOfCardTwo (hrow_card _) h_curr hmem with heq | heq
           · right
-            have hidx := hcol_inj _ (Nat.mod_lt _ hb_pos) i.1 i.2 heq
-            rw [hmod_step j.1 j.2] at hidx
-            by_cases hi_last : i.1 + 1 = b
-            · have hj0 : j.1 = 0 := by split_ifs at hidx <;> omega
+            have hidx := hcol_inj _ (Nat.mod_lt _ hb_pos) i.val i.isLt heq
+            rw [hmod_step j.val j.isLt] at hidx
+            by_cases hi_last : i.val + 1 = b
+            · have hj0 : j.val = 0 := by split_ifs at hidx <;> omega
               rw [hj0, hi_last, Nat.mod_self]
-            · have hj_eq : j.1 = i.1 + 1 := by split_ifs at hidx <;> omega
+            · have hj_eq : j.val = i.val + 1 := by split_ifs at hidx <;> omega
               rw [hj_eq, Nat.mod_eq_of_lt (by omega)]
           · left
             rw [← ho] at heq
             have hidx := hcol_inj _ (Nat.mod_lt _ hb_pos) pm hpm_lt heq
-            rw [hmod_step j.1 j.2] at hidx
+            rw [hmod_step j.val j.isLt] at hidx
             dsimp [pm] at hidx
             ext
             split_ifs at hidx <;> omega
@@ -672,10 +680,10 @@ theorem isBalanced_iff_no_two_sum_odd_submatrix {m n : Type*} (A : Matrix m n �
     rcases hC with ⟨hodd, hk, hf, hg, hentry⟩
     refine hno (r + 3) hodd hk f g hf hg ⟨fun i ↦ ?_, fun j ↦ ?_⟩
     · have hne : i ≠ i + 1 := fun heq ↦ by
-        have hi := i.2
+        have hi := i.isLt
         have hval := congrArg Fin.val heq
         rw [Fin.val_add, Fin.val_one] at hval
-        by_cases hil : i.1 + 1 = r + 3
+        by_cases hil : i.val + 1 = r + 3
         · rw [hil, Nat.mod_self] at hval; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
       calc
@@ -689,12 +697,12 @@ theorem isBalanced_iff_no_two_sum_odd_submatrix {m n : Type*} (A : Matrix m n �
             rw [hpair, Finset.card_pair hne]
           simp [h2]
     · have hne : j ≠ j - 1 := fun heq ↦ by
-        have hj := j.2
+        have hj := j.isLt
         have heq' := congrArg (· + 1) heq
         rw [sub_add_cancel] at heq'
         have hval := congrArg Fin.val heq'
         rw [Fin.val_add, Fin.val_one] at hval
-        by_cases hjl : j.1 + 1 = r + 3
+        by_cases hjl : j.val + 1 = r + 3
         · rw [hjl, Nat.mod_self] at hval; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
       have hcond (i : Fin (r + 3)) : (j = i ∨ j = i + 1) ↔ (i = j ∨ i = j - 1) := by

@@ -179,11 +179,11 @@ theorem isStrongIndep_iff_primalGraph_isIndepSet (H : Hypergraph V) (I : Set V) 
   rw [isStrongIndep_iff, SimpleGraph.isIndepSet_iff]
   constructor
   · intro hI u hu v hv huv hadj
-    obtain ⟨_, e, he, hue, hve⟩ := hadj
+    obtain ⟨_, _, e, he, hue, hve⟩ := hadj
     exact huv (hI e he ⟨hue, hu⟩ ⟨hve, hv⟩)
   · intro hI e he u hu v hv
     by_contra huv
-    exact hI hu.2 hv.2 huv ⟨huv, e, he, hu.1, hv.1⟩
+    exact hI hu.2 hv.2 huv ⟨huv, huv, e, he, hu.1, hv.1⟩
 
 /-- Every strong independent set of a hypergraph whose hyperedges all have cardinality at least `2`
 is a weak independent set. -/
@@ -454,15 +454,16 @@ theorem exists_isVertexCover_iff_hasNonemptyEdges (H : Hypergraph V) :
 of `H` satisfy `M.encard ≤ T.encard`. -/
 theorem IsMatching.encard_le_of_isVertexCover {H : Hypergraph V} {M : Set (Set V)} {T : Set V}
     (hM : H.IsMatching M) (hT : H.IsVertexCover T) : M.encard ≤ T.encard := by
-  have hne : ∀ e : M, (e.1 ∩ T).Nonempty := fun e ↦ hT e.1 (hM.1 e.2)
+  have hne : ∀ e : M, (e.val ∩ T).Nonempty := fun e ↦ hT e.val (hM.1 e.property)
   let f : M → T := fun e ↦ ⟨(hne e).choose, ((hne e).choose_spec).2⟩
   have hfinj : Function.Injective f := by
     intro e₁ e₂ heq
-    have hx₁ : (f e₁ : V) ∈ e₁.1 := ((hne e₁).choose_spec).1
-    have hx₁₂ : (f e₂ : V) ∈ e₂.1 := ((hne e₂).choose_spec).1
+    have hx₁ : (f e₁ : V) ∈ e₁.val := ((hne e₁).choose_spec).1
+    have hx₁₂ : (f e₂ : V) ∈ e₂.val := ((hne e₂).choose_spec).1
     rw [← Subtype.ext_iff.mp heq] at hx₁₂
     by_contra hne_e
-    have hdisj : Disjoint e₁.1 e₂.1 := hM.2 e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr hne_e)
+    have hdisj : Disjoint e₁.val e₂.val :=
+        hM.2 e₁.property e₂.property (Subtype.coe_ne_coe.mpr hne_e)
     exact Set.disjoint_left.mp hdisj hx₁ hx₁₂
   exact ENat.card_le_card_of_injective hfinj
 

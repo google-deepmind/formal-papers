@@ -12,16 +12,18 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Compositional Data Geometry and Power-Transform Calculus on the Open Simplex
 
-This module extends `Convexity.openSimplex` and `Convexity.centeredLogRatio`
+This module extends `TauCeti.openStdSimplex` and `Convexity.centeredLogRatio`
 (`PaperLib.Analysis.Convex.CenteredLogRatio`) and bridges
 `TauCeti.Probability.dirichletNormalize`, `TauCeti.Probability.logisticNormalLogRatio`, and
 `TauCeti.Probability.logisticNormalChart` (`TauCeti.Probability.Distributions.LogisticNormal.Basic`)
-with Aitchison vector-space geometry, squared Aitchison distance, Box–Cox and power-transform
-asymptotics, and partial-derivative calculus on `ι → ℝ`, proved under standard Lean axioms:
+with Aitchison vector-space geometry, Aitchison inner product and squared distance, contrast and
+Helmert matrices, isometric log-ratio (`ilr`) coordinates, Box–Cox and power-transform asymptotics,
+and partial-derivative calculus on `ι → ℝ`, proved under standard Lean axioms:
 
 1. **Geometric mean and `clr` formula (`geomMean`, `log_geomMean`,
    `centeredLogRatio_eq_log_div_geomMean`)**: coordinatewise geometric mean `(∏ i, q i) ^ (|ι|⁻¹)`,
@@ -29,22 +31,27 @@ asymptotics, and partial-derivative calculus on `ι → ℝ`, proved under stand
    `Real.log (q i / geomMean q)`.
 2. **Simplex closure, perturbation, and powering (`simplexClosure`, `simplexPerturb`,
    `simplexPower`)**: unit-sum normalization bridged to `TauCeti.Probability.dirichletNormalize`
-   (`dirichletNormalize_eq_simplexClosure`), closure onto `Convexity.openSimplex ι`, abelian
+   (`dirichletNormalize_eq_simplexClosure`), closure onto `TauCeti.openStdSimplex ℝ ι`, abelian
    Aitchison perturbation monoid structure with uniform barycenter identity, real scalar powering
    laws, and linearity under `Convexity.centeredLogRatio`.
 3. **Additive log-ratio bridge (`alr`, `alrInv`)**: coordinatewise additive log-ratio maps on
    `ι → ℝ` and `{i // i ≠ i₀} → ℝ` bridged directly to
    `TauCeti.Probability.logisticNormalLogRatio` and `TauCeti.Probability.logisticNormalChart`, with
    open-simplex bijection and Aitchison linearization laws.
-4. **Squared Aitchison distance and power-transform limits (`aitchisonDistSq`, `boxCox`)**:
-   definiteness on `Convexity.openSimplex ι` via `Convexity.centeredLogRatio_injOn_openSimplex`,
-   pairwise and strictly lower-triangular log-ratio representations, zero-exponent Box–Cox limit to
-   `Real.log`, and convergence of rescaled `simplexPower` squared Euclidean distances to
-   `aitchisonDistSq` as `β → 0`.
-5. **Coordinate partial derivatives of `Convexity.centeredLogRatio` and `Fin 3` witnesses
+4. **Aitchison inner product, squared distance, and power-transform limits (`aitchisonInner`,
+   `aitchisonDistSq`, `boxCox`)**: pairwise log-ratio inner product, definiteness of
+   `aitchisonDistSq` on `TauCeti.openStdSimplex ℝ ι`, pairwise and strictly lower-triangular
+   log-ratio representations, zero-exponent Box–Cox limit to `Real.log`, and convergence of rescaled
+   `simplexPower` squared Euclidean distances to `aitchisonDistSq` as `β → 0`.
+5. **Coordinate partial derivatives of `Convexity.centeredLogRatio`
    (`hasDerivAt_centeredLogRatio_update`, `deriv_centeredLogRatio_update`,
    `hasDerivAt_deriv_centeredLogRatio_update`)**: exact first and second coordinate partial
-   derivatives along `Function.update` on the positive orthant, plus `Fin 3` witnesses.
+   derivatives along `Function.update` on the positive orthant.
+6. **Contrast matrices, Helmert matrices, and isometric log-ratio (`IsContrastMatrix`,
+   `helmertMatrix`, `ilr`, `ilrInv`, `ilrEquiv`, `simplexBasisElem`)**: orthonormal contrast matrix
+   identities, explicit $p \times (p + 1)$ Helmert contrast matrices,
+   `TauCeti.openStdSimplex ℝ ι ≃ (Fin p → ℝ)` bijection, Aitchison isometry, orthonormal simplex
+   basis, and two-part logit alignment.
 
 ## Main declarations
 
@@ -61,19 +68,31 @@ asymptotics, and partial-derivative calculus on `ι → ℝ`, proved under stand
 * `Statistics.alr`, `Statistics.alrInv`, `Statistics.alr_eq_logisticNormalLogRatio`,
   `Statistics.alrInv_eq_logisticNormalChart`, `Statistics.mem_openSimplex_alrInv`,
   `Statistics.alr_alrInv`, `Statistics.alrInv_alr`, `Statistics.alr_exp_geodesic`.
-* `Statistics.aitchisonDistSq`, `Statistics.aitchisonDistSq_eq_zero_iff`,
+* `Statistics.aitchisonInner`, `Statistics.aitchisonInner_eq_sum_centeredLogRatio`,
+  `Statistics.aitchisonDistSq`, `Statistics.aitchisonDistSq_eq_zero_iff`,
   `Statistics.aitchisonDistSq_eq_pairwise_sum`, `Statistics.aitchisonDistSq_eq_lt_sum`,
   `Statistics.boxCox`, `Statistics.tendsto_boxCox_zero`,
   `Statistics.hasDerivAt_simplexPower_zero`,
   `Statistics.tendsto_inv_sq_mul_weighted_sq_simplexPower`.
 * `Statistics.hasDerivAt_centeredLogRatio_update`, `Statistics.deriv_centeredLogRatio_update`,
-  `Statistics.hasDerivAt_deriv_centeredLogRatio_update`,
-  `Statistics.exists_fin3_compositional_witness`.
+  `Statistics.hasDerivAt_deriv_centeredLogRatio_update`.
+* `Statistics.IsContrastMatrix`, `Statistics.helmertMatrix`,
+  `Statistics.isContrastMatrix_helmertMatrix`, `Statistics.ilr`, `Statistics.ilrInv`,
+  `Statistics.ilr_ilrInv`, `Statistics.ilrInv_ilr`, `Statistics.ilrEquiv`,
+  `Statistics.simplexBasisElem`, `Statistics.aitchisonDistSq_eq_sum_ilr_sub_sq`,
+  `Statistics.ilr_helmertMatrix_one_apply`.
+* `Statistics.fin3SampleDist`, `Statistics.fin3SampleDist_mem_openSimplex`,
+  `Statistics.isProbDist_and_not_mem_openSimplex_fin3_boundary`.
+
+## References
+
+* Ionas Erb, *Power Transformations of Relative Count Data as a Shrinkage Problem*,
+  arXiv:2205.09215 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open scoped BigOperators Topology
+open scoped BigOperators Topology Matrix
 open Convexity TauCeti.Probability
 
 namespace Statistics
@@ -158,26 +177,27 @@ private lemma sum_pos_of_pos {x : ι → ℝ} (hx : ∀ i, 0 < x i) (i : ι) :
   Finset.sum_pos (fun k _ ↦ hx k) ⟨i, Finset.mem_univ i⟩
 
 /-- Normalizing a strictly positive vector on a nonempty finite type yields an element of
-`Convexity.openSimplex ι`. -/
+`TauCeti.openStdSimplex ℝ ι`. -/
 theorem mem_openSimplex_simplexClosure [Nonempty ι] {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
-    simplexClosure x ∈ openSimplex ι := by
+    simplexClosure x ∈ TauCeti.openStdSimplex ℝ ι := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   have hsum : 0 < ∑ k, x k := sum_pos_of_pos hx i₀
-  rw [mem_openSimplex_iff]
+  rw [TauCeti.mem_openStdSimplex_iff_sum_eq_one]
   refine ⟨fun i ↦ ?_, ?_⟩
   · rw [simplexClosure_apply]; exact div_pos (hx i) hsum
-  · simp_rw [simplexClosure_apply, ← dirichletNormalize_apply x]
-    exact sum_dirichletNormalize hsum.ne'
+  · simp_rw [simplexClosure_apply]
+    rw [← Finset.sum_div, div_self hsum.ne']
 
 /-- Simplex closure is invariant under multiplication by any strictly positive scalar. -/
 theorem simplexClosure_smul_pos {c : ℝ} (hc : 0 < c) (x : ι → ℝ) :
     simplexClosure (fun i ↦ c * x i) = simplexClosure x := by
   rw [simplexClosure, dirichletNormalize_const_mul hc.ne']; rfl
 
-/-- Simplex closure acts as the identity on `Convexity.openSimplex ι`. -/
-theorem simplexClosure_of_mem_openSimplex {q : ι → ℝ} (hq : q ∈ openSimplex ι) :
+/-- Simplex closure acts as the identity on `TauCeti.openStdSimplex ℝ ι`. -/
+theorem simplexClosure_of_mem_openSimplex {q : ι → ℝ} (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     simplexClosure q = q := by
-  ext i; rw [simplexClosure_apply, (mem_openSimplex_iff.mp hq).2, div_one]
+  ext i
+  rw [simplexClosure_apply, (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hq).2, div_one]
 
 /-- Simplex closure is idempotent on strictly positive vectors. -/
 theorem simplexClosure_idem {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
@@ -201,10 +221,10 @@ theorem simplexPerturb_apply (p q : ι → ℝ) (i : ι) :
   rw [simplexPerturb, simplexClosure_apply]
 
 /-- Perturbing two strictly positive vectors on a nonempty finite type yields a point of
-`Convexity.openSimplex ι`. -/
+`TauCeti.openStdSimplex ℝ ι`. -/
 theorem mem_openSimplex_simplexPerturb [Nonempty ι] {p q : ι → ℝ}
     (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) :
-    simplexPerturb p q ∈ openSimplex ι :=
+    simplexPerturb p q ∈ TauCeti.openStdSimplex ℝ ι :=
   mem_openSimplex_simplexClosure fun i ↦ mul_pos (hp i) (hq i)
 
 /-- Aitchison perturbation is commutative. -/
@@ -233,16 +253,16 @@ theorem simplexPerturb_assoc {p q r : ι → ℝ}
   · rw [not_nonempty_iff] at hι; ext i; exact IsEmpty.elim hι i
 
 /-- Perturbing on the left by the uniform barycenter acts as the identity on
-`Convexity.openSimplex ι`. -/
-theorem simplexPerturb_uniform_left {q : ι → ℝ} (hq : q ∈ openSimplex ι) :
+`TauCeti.openStdSimplex ℝ ι`. -/
+theorem simplexPerturb_uniform_left {q : ι → ℝ} (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     simplexPerturb (fun _ ↦ (Fintype.card ι : ℝ)⁻¹) q = q := by
   have : Nonempty ι := nonempty_of_mem_openSimplex hq
   have hc : 0 < (Fintype.card ι : ℝ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)
   rw [simplexPerturb_def, simplexClosure_smul_pos hc, simplexClosure_of_mem_openSimplex hq]
 
 /-- Perturbing on the right by the uniform barycenter acts as the identity on
-`Convexity.openSimplex ι`. -/
-theorem simplexPerturb_uniform_right {q : ι → ℝ} (hq : q ∈ openSimplex ι) :
+`TauCeti.openStdSimplex ℝ ι`. -/
+theorem simplexPerturb_uniform_right {q : ι → ℝ} (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     simplexPerturb q (fun _ ↦ (Fintype.card ι : ℝ)⁻¹) = q := by
   rw [simplexPerturb_comm, simplexPerturb_uniform_left hq]
 
@@ -261,9 +281,9 @@ theorem simplexPower_apply (β : ℝ) (q : ι → ℝ) (i : ι) :
   rw [simplexPower, simplexClosure_apply]
 
 /-- Powering a strictly positive vector on a nonempty finite type yields a point of
-`Convexity.openSimplex ι`. -/
+`TauCeti.openStdSimplex ℝ ι`. -/
 theorem mem_openSimplex_simplexPower [Nonempty ι] (β : ℝ) {q : ι → ℝ} (hq : ∀ i, 0 < q i) :
-    simplexPower β q ∈ openSimplex ι :=
+    simplexPower β q ∈ TauCeti.openStdSimplex ℝ ι :=
   mem_openSimplex_simplexClosure fun i ↦ Real.rpow_pos_of_pos (hq i) β
 
 /-- Powering by `0` maps every vector to the uniform barycenter `fun _ ↦ (Fintype.card ι : ℝ)⁻¹`. -/
@@ -271,8 +291,8 @@ theorem simplexPower_zero (q : ι → ℝ) :
     simplexPower 0 q = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
   ext i; simp [one_div]
 
-/-- Powering by `1` acts as the identity on `Convexity.openSimplex ι`. -/
-theorem simplexPower_one {q : ι → ℝ} (hq : q ∈ openSimplex ι) :
+/-- Powering by `1` acts as the identity on `TauCeti.openStdSimplex ℝ ι`. -/
+theorem simplexPower_one {q : ι → ℝ} (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     simplexPower 1 q = q := by
   have h1 : (fun k ↦ q k ^ (1 : ℝ)) = q := by ext k; exact Real.rpow_one (q k)
   rw [simplexPower_def, h1, simplexClosure_of_mem_openSimplex hq]
@@ -378,9 +398,11 @@ theorem centeredLogRatio_exp_geodesic (lam : ℝ) {τ q : ι → ℝ}
     centeredLogRatio (simplexPerturb (simplexPower lam τ) (simplexPower (1 - lam) q)) i =
       lam * centeredLogRatio τ i + (1 - lam) * centeredLogRatio q i := by
   have : Nonempty ι := ⟨i⟩
-  rw [centeredLogRatio_simplexPerturb
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPower lam hτ)).1 k)
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPower (1 - lam) hq)).1 k),
+  have h1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPower lam hτ)).1
+  have h2 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPower (1 - lam) hq)).1
+  rw [centeredLogRatio_simplexPerturb h1 h2,
     centeredLogRatio_simplexPower lam hτ, centeredLogRatio_simplexPower (1 - lam) hq]
 
 end SimplexOperations
@@ -463,11 +485,11 @@ theorem alrInv_apply_ne [Fintype ι] [DecidableEq ι] (i₀ : ι) (θ : {i // i 
     ((EuclideanSpace.equiv {i // i ≠ i₀} ℝ).symm θ) ⟨i, hi⟩
   simpa [alrInv] using hcoe
 
-/-- For every `θ`, `alrInv i₀ θ` lies in `Convexity.openSimplex ι`. -/
+/-- For every `θ`, `alrInv i₀ θ` lies in `TauCeti.openStdSimplex ℝ ι`. -/
 theorem mem_openSimplex_alrInv [Fintype ι] [DecidableEq ι] (i₀ : ι)
     (θ : {i // i ≠ i₀} → ℝ) :
-    alrInv i₀ θ ∈ openSimplex ι := by
-  rw [mem_openSimplex_iff]
+    alrInv i₀ θ ∈ TauCeti.openStdSimplex ℝ ι := by
+  rw [TauCeti.mem_openStdSimplex_iff_sum_eq_one]
   refine ⟨fun i ↦ ?_, ?_⟩
   · simpa [alrInv] using
       logisticNormalChart_pos i₀ ((EuclideanSpace.equiv {i // i ≠ i₀} ℝ).symm θ) i
@@ -482,11 +504,11 @@ theorem alr_alrInv [Fintype ι] [DecidableEq ι] (i₀ : ι) (θ : {i // i ≠ i
     logisticNormalLogRatio_chart]
   simp
 
-/-- `alrInv i₀` is a left inverse to `alr i₀` on `Convexity.openSimplex ι`. -/
+/-- `alrInv i₀` is a left inverse to `alr i₀` on `TauCeti.openStdSimplex ℝ ι`. -/
 theorem alrInv_alr [Fintype ι] [DecidableEq ι] (i₀ : ι) {q : ι → ℝ}
-    (hq : q ∈ openSimplex ι) :
+    (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     alrInv i₀ (alr i₀ q) = q := by
-  obtain ⟨hpos, hsum⟩ := mem_openSimplex_iff.mp hq
+  obtain ⟨hpos, hsum⟩ := TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hq
   ext i
   have h := logisticNormalChart_logRatio i₀ (x := (EuclideanSpace.equiv ι ℝ).symm q)
     (fun k ↦ by simpa using hpos k) (by simpa using hsum)
@@ -513,8 +535,9 @@ theorem alr_simplexClosure [Fintype ι] (i₀ : ι) {x : ι → ℝ}
     (hx : ∀ i, 0 < x i) (j : {i // i ≠ i₀}) :
     alr i₀ (simplexClosure x) j = alr i₀ x j := by
   have : Nonempty ι := ⟨i₀⟩
-  rw [alr_eq_centeredLogRatio_sub i₀
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexClosure hx)).1 k),
+  have hpos := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexClosure hx)).1
+  rw [alr_eq_centeredLogRatio_sub i₀ hpos,
     centeredLogRatio_simplexClosure hx, ← alr_eq_centeredLogRatio_sub i₀ hx]
 
 /-- `alr` linearizes Aitchison perturbation into addition. -/
@@ -522,8 +545,9 @@ theorem alr_simplexPerturb [Fintype ι] (i₀ : ι) {p q : ι → ℝ}
     (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) (j : {i // i ≠ i₀}) :
     alr i₀ (simplexPerturb p q) j = alr i₀ p j + alr i₀ q j := by
   have : Nonempty ι := ⟨i₀⟩
-  rw [alr_eq_centeredLogRatio_sub i₀
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPerturb hp hq)).1 k),
+  have hpos := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPerturb hp hq)).1
+  rw [alr_eq_centeredLogRatio_sub i₀ hpos,
     centeredLogRatio_simplexPerturb hp hq, centeredLogRatio_simplexPerturb hp hq,
     alr_eq_centeredLogRatio_sub i₀ hp, alr_eq_centeredLogRatio_sub i₀ hq]
   ring
@@ -533,8 +557,9 @@ theorem alr_simplexPower [Fintype ι] (i₀ : ι) (β : ℝ) {q : ι → ℝ}
     (hq : ∀ i, 0 < q i) (j : {i // i ≠ i₀}) :
     alr i₀ (simplexPower β q) j = β * alr i₀ q j := by
   have : Nonempty ι := ⟨i₀⟩
-  rw [alr_eq_centeredLogRatio_sub i₀
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPower β hq)).1 k),
+  have hpos := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPower β hq)).1
+  rw [alr_eq_centeredLogRatio_sub i₀ hpos,
     centeredLogRatio_simplexPower β hq, centeredLogRatio_simplexPower β hq,
     alr_eq_centeredLogRatio_sub i₀ hq]
   ring
@@ -545,18 +570,88 @@ theorem alr_exp_geodesic [Fintype ι] (i₀ : ι) (lam : ℝ) {τ q : ι → ℝ
     alr i₀ (simplexPerturb (simplexPower lam τ) (simplexPower (1 - lam) q)) j =
       lam * alr i₀ τ j + (1 - lam) * alr i₀ q j := by
   have : Nonempty ι := ⟨i₀⟩
-  rw [alr_simplexPerturb i₀
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPower lam hτ)).1 k)
-      (fun k ↦ (mem_openSimplex_iff.mp (mem_openSimplex_simplexPower (1 - lam) hq)).1 k),
+  have h1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPower lam hτ)).1
+  have h2 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexPower (1 - lam) hq)).1
+  rw [alr_simplexPerturb i₀ h1 h2,
     alr_simplexPower i₀ lam hτ, alr_simplexPower i₀ (1 - lam) hq]
 
 end AdditiveLogRatio
 
-/-! ### 4. Squared Aitchison Distance, Box–Cox Transform, and Power-Transform Limit -/
+/-! ### 4. Aitchison Inner Product, Squared Distance, Box–Cox, and Power-Transform Limit -/
 
 section AitchisonDistanceAndPowerLimit
 
 variable {ι : Type*} [Fintype ι]
+
+/-- The Aitchison inner product on `ι → ℝ`, defined directly via the pairwise log-ratio
+double sum `(2 * |ι|)⁻¹ * ∑ l, ∑ k, Real.log (p l / p k) * Real.log (q l / q k)`. -/
+noncomputable def aitchisonInner (p q : ι → ℝ) : ℝ :=
+  (1 / (2 * (Fintype.card ι : ℝ))) *
+    ∑ l : ι, ∑ k : ι, Real.log (p l / p k) * Real.log (q l / q k)
+
+/-- Definitional expansion of `Statistics.aitchisonInner`. -/
+theorem aitchisonInner_def (p q : ι → ℝ) :
+    aitchisonInner p q = (1 / (2 * (Fintype.card ι : ℝ))) *
+      ∑ l : ι, ∑ k : ι, Real.log (p l / p k) * Real.log (q l / q k) := by rfl
+
+/-- The Aitchison inner product is symmetric. -/
+theorem aitchisonInner_symm (p q : ι → ℝ) :
+    aitchisonInner p q = aitchisonInner q p := by
+  rw [aitchisonInner_def, aitchisonInner_def]
+  congr 1
+  exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
+
+/-- On strictly positive vectors over a nonempty finite type, `aitchisonInner p q` equals the
+Euclidean inner product `∑ i, centeredLogRatio p i * centeredLogRatio q i`. -/
+theorem aitchisonInner_eq_sum_centeredLogRatio [Nonempty ι] {p q : ι → ℝ}
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) :
+    aitchisonInner p q = ∑ i : ι, centeredLogRatio p i * centeredLogRatio q i := by
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hlog : ∀ {z : ι → ℝ}, (∀ i, 0 < z i) → ∀ l k : ι,
+      Real.log (z l / z k) = centeredLogRatio z l - centeredLogRatio z k := by
+    intro z hz l k
+    rw [centeredLogRatio_apply, centeredLogRatio_apply,
+      Real.log_div (hz l).ne' (hz k).ne']
+    ring
+  rw [aitchisonInner_def]
+  simp_rw [hlog hp, hlog hq]
+  have hsum : ∑ l : ι, ∑ k : ι,
+      (centeredLogRatio p l - centeredLogRatio p k) *
+        (centeredLogRatio q l - centeredLogRatio q k) =
+      2 * (Fintype.card ι : ℝ) * ∑ i : ι, centeredLogRatio p i * centeredLogRatio q i := by
+    have h1 : ∑ l : ι, ∑ k : ι,
+        (centeredLogRatio p l - centeredLogRatio p k) *
+          (centeredLogRatio q l - centeredLogRatio q k) =
+        ∑ l : ι, ∑ k : ι,
+          ((centeredLogRatio p l * centeredLogRatio q l +
+              centeredLogRatio p k * centeredLogRatio q k) -
+            (centeredLogRatio p l * centeredLogRatio q k +
+              centeredLogRatio p k * centeredLogRatio q l)) := by
+      refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+      ring
+    rw [h1]
+    simp_rw [Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    have hll : ∑ l : ι, ∑ _k : ι, centeredLogRatio p l * centeredLogRatio q l =
+        (Fintype.card ι : ℝ) * ∑ i : ι, centeredLogRatio p i * centeredLogRatio q i := by
+      simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+    have hkk : ∑ _l : ι, ∑ k : ι, centeredLogRatio p k * centeredLogRatio q k =
+        (Fintype.card ι : ℝ) * ∑ i : ι, centeredLogRatio p i * centeredLogRatio q i := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have hlk : ∑ l : ι, ∑ k : ι, centeredLogRatio p l * centeredLogRatio q k = 0 := by
+      simp_rw [← Finset.mul_sum, sum_centeredLogRatio q, mul_zero, Finset.sum_const_zero]
+    have hkl : ∑ l : ι, ∑ k : ι, centeredLogRatio p k * centeredLogRatio q l = 0 := by
+      rw [Finset.sum_comm]
+      simp_rw [← Finset.mul_sum, sum_centeredLogRatio q, mul_zero, Finset.sum_const_zero]
+    rw [hll, hkk, hlk, hkl]; ring
+  rw [hsum, one_div, inv_mul_cancel_left₀ (mul_ne_zero two_ne_zero hcard)]
+
+/-- For any strictly positive vector `p`, `0 ≤ aitchisonInner p p`. -/
+theorem aitchisonInner_self_nonneg [Nonempty ι] {p : ι → ℝ} (hp : ∀ i, 0 < p i) :
+    0 ≤ aitchisonInner p p := by
+  rw [aitchisonInner_eq_sum_centeredLogRatio hp hp]
+  exact Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _
 
 /-- The squared Aitchison distance
 `∑ j, (centeredLogRatio p j - centeredLogRatio q j) ^ 2` between two compositions. -/
@@ -583,9 +678,9 @@ theorem aitchisonDistSq_symm (p q : ι → ℝ) :
   simp_rw [aitchisonDistSq_def]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
-/-- On `Convexity.openSimplex ι`, `aitchisonDistSq p q = 0` holds if and only if `p = q`. -/
+/-- On `TauCeti.openStdSimplex ℝ ι`, `aitchisonDistSq p q = 0` holds if and only if `p = q`. -/
 theorem aitchisonDistSq_eq_zero_iff {p q : ι → ℝ}
-    (hp : p ∈ openSimplex ι) (hq : q ∈ openSimplex ι) :
+    (hp : p ∈ TauCeti.openStdSimplex ℝ ι) (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
     aitchisonDistSq p q = 0 ↔ p = q := by
   constructor
   · intro h
@@ -873,7 +968,440 @@ theorem hasDerivAt_deriv_centeredLogRatio_update [DecidableEq ι] {q : ι → �
 
 end ClrPartialDerivatives
 
-/-! ### 6. Non-Degenerate `Fin 3` Compositional Witnesses -/
+/-! ### 6. Contrast Matrices, Helmert Matrices, and Isometric Log-Ratio (`ilr`) -/
+
+section ContrastMatricesAndIlr
+
+/-- A matrix `V : Matrix (Fin p) ι ℝ` is a contrast matrix if its rows are orthonormal
+(`V * Vᵀ = 1`) and `Vᵀ * V` is the orthogonal projection `1 - (card ι)⁻¹ • J` onto the zero-sum
+hyperplane in `ℝ^ι`. -/
+def IsContrastMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    (V : Matrix (Fin p) ι ℝ) : Prop :=
+  V * Vᵀ = 1 ∧ Vᵀ * V = 1 - ((Fintype.card ι : ℝ)⁻¹) • Matrix.of (fun _ _ : ι ↦ (1 : ℝ))
+
+/-- Definitional characterization of `Statistics.IsContrastMatrix`. -/
+theorem isContrastMatrix_def {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    (V : Matrix (Fin p) ι ℝ) : IsContrastMatrix V ↔
+      V * Vᵀ = 1 ∧ Vᵀ * V = 1 - ((Fintype.card ι : ℝ)⁻¹) • Matrix.of (fun _ _ : ι ↦ (1 : ℝ)) :=
+  Iff.rfl
+
+/-- Equivalence characterization of `Statistics.IsContrastMatrix`. -/
+theorem isContrastMatrix_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} : IsContrastMatrix V ↔
+      V * Vᵀ = 1 ∧ Vᵀ * V = 1 - ((Fintype.card ι : ℝ)⁻¹) • Matrix.of (fun _ _ : ι ↦ (1 : ℝ)) :=
+  Iff.rfl
+
+/-- Row orthonormality `V * Vᵀ = 1` of a contrast matrix. -/
+theorem IsContrastMatrix.mul_transpose {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) : V * Vᵀ = 1 := hV.1
+
+/-- Zero-sum hyperplane projection identity `Vᵀ * V = 1 - |ι|⁻¹ • J` for a contrast matrix. -/
+theorem IsContrastMatrix.transpose_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) :
+    Vᵀ * V = 1 - ((Fintype.card ι : ℝ)⁻¹) • Matrix.of (fun _ _ : ι ↦ (1 : ℝ)) := hV.2
+
+/-- Every row of a contrast matrix sums to zero. -/
+theorem IsContrastMatrix.row_sum_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) (j : Fin p) : ∑ i : ι, V j i = 0 := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp
+  · have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+    have hones : (Vᵀ * V) *ᵥ (fun _ : ι ↦ (1 : ℝ)) = 0 := by
+      rw [hV.2]
+      ext i
+      simp only [Matrix.mulVec, dotProduct, Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply,
+        smul_eq_mul, mul_one, Finset.sum_sub_distrib, Matrix.one_apply, Finset.sum_ite_eq,
+        Finset.mem_univ, ↓reduceIte, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+        mul_inv_cancel₀ hcard, sub_self, Pi.zero_apply]
+    have hv : V *ᵥ (fun _ : ι ↦ (1 : ℝ)) = 0 := by
+      calc
+        V *ᵥ (fun _ : ι ↦ (1 : ℝ)) = (1 : Matrix (Fin p) (Fin p) ℝ) *ᵥ (V *ᵥ fun _ ↦ 1) := by
+          rw [Matrix.one_mulVec]
+        _ = (V * Vᵀ) *ᵥ (V *ᵥ fun _ ↦ 1) := by rw [hV.1]
+        _ = V *ᵥ ((Vᵀ * V) *ᵥ fun _ ↦ 1) := by
+          rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc]
+        _ = 0 := by rw [hones, Matrix.mulVec_zero]
+    simpa [Matrix.mulVec, dotProduct] using congrFun hv j
+
+/-- On any nonempty index type `ι`, the row dimension `p` of a contrast matrix satisfies
+`Fintype.card ι = p + 1`. -/
+theorem IsContrastMatrix.card_eq_add_one {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {p : ℕ} {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) : Fintype.card ι = p + 1 := by
+  have htr1 : Matrix.trace (V * Vᵀ) = (p : ℝ) := by rw [hV.1, Matrix.trace_one, Fintype.card_fin]
+  have htr2 : Matrix.trace (Vᵀ * V) = (Fintype.card ι : ℝ) - 1 := by
+    rw [hV.2, Matrix.trace_sub, Matrix.trace_one, Matrix.trace_smul]
+    simp [Matrix.trace, Matrix.diag, smul_eq_mul]
+  have heq : (p : ℝ) = (Fintype.card ι : ℝ) - 1 := by rw [← htr1, Matrix.trace_mul_comm, htr2]
+  exact Nat.cast_injective (R := ℝ) (by push_cast; linarith)
+
+/-- The explicit `p × (p + 1)` Helmert contrast matrix whose `j`-th row (`0 ≤ j < p`) has
+first `j + 1` entries `1 / √((j + 1)(j + 2))`, `(j + 1)`-st entry `-(j + 1) / √((j + 1)(j + 2))`,
+and remaining entries `0`. -/
+noncomputable def helmertMatrix (p : ℕ) : Matrix (Fin p) (Fin (p + 1)) ℝ :=
+  Matrix.of fun (j : Fin p) (i : Fin (p + 1)) ↦
+    if i.val ≤ j.val then 1 / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ)))
+    else if i.val = j.val + 1 then
+      -((j.val + 1 : ℝ) / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ))))
+    else 0
+
+/-- Definitional expansion of `Statistics.helmertMatrix`. -/
+theorem helmertMatrix_def (p : ℕ) :
+    helmertMatrix p = Matrix.of fun (j : Fin p) (i : Fin (p + 1)) ↦
+      if i.val ≤ j.val then 1 / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ)))
+      else if i.val = j.val + 1 then
+        -((j.val + 1 : ℝ) / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ))))
+      else 0 := by rfl
+
+/-- Entrywise evaluation formula for `Statistics.helmertMatrix`. -/
+@[simp]
+theorem helmertMatrix_apply (p : ℕ) (j : Fin p) (i : Fin (p + 1)) :
+    helmertMatrix p j i =
+      if i.val ≤ j.val then 1 / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ)))
+      else if i.val = j.val + 1 then
+        -((j.val + 1 : ℝ) / Real.sqrt (((j.val + 1 : ℝ) * (j.val + 2 : ℝ))))
+      else 0 := by rfl
+
+private lemma helmertMatrix_succ_castSucc_castSucc {p : ℕ} (j : Fin p) (i : Fin (p + 1)) :
+    helmertMatrix (p + 1) j.castSucc i.castSucc = helmertMatrix p j i := by
+  simp [helmertMatrix_apply]
+
+private lemma helmertMatrix_succ_castSucc_last {p : ℕ} (j : Fin p) :
+    helmertMatrix (p + 1) j.castSucc (Fin.last (p + 1)) = 0 := by
+  rw [helmertMatrix_apply, Fin.val_last, Fin.val_castSucc]
+  split_ifs with h1 h2
+  · omega
+  · omega
+  · rfl
+
+private lemma helmertMatrix_succ_last_castSucc {p : ℕ} (i : Fin (p + 1)) :
+    helmertMatrix (p + 1) (Fin.last p) i.castSucc =
+      1 / Real.sqrt (((p + 1 : ℝ) * (p + 2 : ℝ))) := by
+  rw [helmertMatrix_apply, Fin.val_last, Fin.val_castSucc]
+  simp [Nat.le_of_lt_succ i.isLt]
+
+private lemma helmertMatrix_succ_last_last (p : ℕ) :
+    helmertMatrix (p + 1) (Fin.last p) (Fin.last (p + 1)) =
+      -((p + 1 : ℝ) / Real.sqrt (((p + 1 : ℝ) * (p + 2 : ℝ)))) := by
+  rw [helmertMatrix_apply, Fin.val_last, Fin.val_last]
+  have h1 : ¬ p + 1 ≤ p := by omega
+  simp [h1]
+
+/-- For every `p : ℕ`, `helmertMatrix p` is a valid contrast matrix on `Fin (p + 1)`. -/
+theorem isContrastMatrix_helmertMatrix (p : ℕ) : IsContrastMatrix (helmertMatrix p) := by
+  induction p with
+  | zero =>
+    rw [isContrastMatrix_iff]
+    refine ⟨by ext j k; exact Fin.elim0 j, ?_⟩
+    ext a b; fin_cases a; fin_cases b; simp [Matrix.mul_apply]
+  | succ p ih =>
+    have hrow : ∀ j : Fin p, ∑ i : Fin (p + 1), helmertMatrix p j i = 0 := ih.row_sum_eq_zero
+    have hp1 : (0 : ℝ) < (p + 1 : ℝ) := by positivity
+    have hp2 : (0 : ℝ) < (p + 2 : ℝ) := by positivity
+    have hsq : Real.sqrt (((p + 1 : ℝ) * (p + 2 : ℝ))) *
+        Real.sqrt (((p + 1 : ℝ) * (p + 2 : ℝ))) = (p + 1 : ℝ) * (p + 2 : ℝ) :=
+      Real.mul_self_sqrt (mul_pos hp1 hp2).le
+    rw [isContrastMatrix_iff]
+    constructor
+    · ext j k
+      rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
+      refine Fin.lastCases ?_ (fun j₀ ↦ ?_) j
+      · refine Fin.lastCases ?_ (fun k₀ ↦ ?_) k
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_last_castSucc,
+            helmertMatrix_succ_last_last, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+            nsmul_eq_mul, Matrix.one_apply_eq]
+          rw [div_mul_div_comm, one_mul, neg_mul_neg, div_mul_div_comm, hsq]
+          push_cast; field_simp [hp1.ne', hp2.ne']; ring
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_last_castSucc,
+            helmertMatrix_succ_castSucc_castSucc, helmertMatrix_succ_castSucc_last, mul_zero,
+            add_zero, Matrix.one_apply_ne (Fin.castSucc_ne_last k₀).symm]
+          rw [← Finset.mul_sum, hrow k₀, mul_zero]
+      · refine Fin.lastCases ?_ (fun k₀ ↦ ?_) k
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_castSucc,
+            helmertMatrix_succ_last_castSucc, helmertMatrix_succ_castSucc_last, zero_mul,
+            add_zero, Matrix.one_apply_ne (Fin.castSucc_ne_last j₀)]
+          rw [← Finset.sum_mul, hrow j₀, zero_mul]
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_castSucc,
+            helmertMatrix_succ_castSucc_last, zero_mul, add_zero]
+          have hij := congrFun (congrFun ih.1 j₀) k₀
+          simpa [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_inj] using hij
+    · ext a b
+      rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
+      refine Fin.lastCases ?_ (fun a₀ ↦ ?_) a
+      · refine Fin.lastCases ?_ (fun b₀ ↦ ?_) b
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_last, zero_mul,
+            Finset.sum_const_zero, zero_add, helmertMatrix_succ_last_last, neg_mul_neg,
+            div_mul_div_comm, hsq, Matrix.sub_apply, Matrix.one_apply_eq, Matrix.smul_apply,
+            Matrix.of_apply, Fintype.card_fin, smul_eq_mul, mul_one]
+          push_cast; field_simp [hp1.ne', hp2.ne']; ring
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_last, zero_mul,
+            Finset.sum_const_zero, zero_add, helmertMatrix_succ_last_last,
+            helmertMatrix_succ_last_castSucc, neg_mul, div_mul_div_comm, mul_one, hsq,
+            Matrix.sub_apply, Matrix.one_apply_ne (Fin.castSucc_ne_last b₀).symm,
+            Matrix.smul_apply, Matrix.of_apply, Fintype.card_fin, smul_eq_mul]
+          push_cast; field_simp [hp1.ne', hp2.ne']; ring
+      · refine Fin.lastCases ?_ (fun b₀ ↦ ?_) b
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_last, mul_zero,
+            Finset.sum_const_zero, zero_add, helmertMatrix_succ_last_castSucc,
+            helmertMatrix_succ_last_last, mul_neg, div_mul_div_comm, one_mul, hsq,
+            Matrix.sub_apply, Matrix.one_apply_ne (Fin.castSucc_ne_last a₀), Matrix.smul_apply,
+            Matrix.of_apply, Fintype.card_fin, smul_eq_mul, mul_one]
+          push_cast; field_simp [hp1.ne', hp2.ne']; ring
+        · simp only [Matrix.transpose_apply, helmertMatrix_succ_castSucc_castSucc,
+            helmertMatrix_succ_last_castSucc, div_mul_div_comm, one_mul, hsq]
+          have hab := congrFun (congrFun ih.2 a₀) b₀
+          simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.sub_apply, Matrix.smul_apply,
+            Matrix.of_apply, Fintype.card_fin, smul_eq_mul, mul_one] at hab
+          rw [hab]
+          simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply, Fintype.card_fin,
+            smul_eq_mul, mul_one, Matrix.one_apply, Fin.castSucc_inj]
+          push_cast
+          by_cases h : a₀ = b₀ <;> simp [h] <;> field_simp [hp1.ne', hp2.ne'] <;> ring
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The isometric log-ratio (`ilr`) transformation associated with a matrix
+`V : Matrix (Fin p) ι ℝ`, mapping `q : ι → ℝ` to `V *ᵥ centeredLogRatio q`. -/
+noncomputable def ilr {p : ℕ} (V : Matrix (Fin p) ι ℝ) (q : ι → ℝ) : Fin p → ℝ :=
+  V *ᵥ centeredLogRatio q
+
+/-- Definitional expansion of `Statistics.ilr`. -/
+theorem ilr_def {p : ℕ} (V : Matrix (Fin p) ι ℝ) (q : ι → ℝ) :
+    ilr V q = V *ᵥ centeredLogRatio q := by rfl
+
+/-- Pointwise evaluation formula for `Statistics.ilr`. -/
+@[simp, grind =]
+theorem ilr_apply {p : ℕ} (V : Matrix (Fin p) ι ℝ) (q : ι → ℝ) (k : Fin p) :
+    ilr V q k = (V *ᵥ centeredLogRatio q) k := by rfl
+
+/-- Row-vector representation `ilr V q = centeredLogRatio q ᵥ* Vᵀ`. -/
+theorem ilr_eq_vecMul_transpose {p : ℕ} (V : Matrix (Fin p) ι ℝ) (q : ι → ℝ) :
+    ilr V q = centeredLogRatio q ᵥ* Vᵀ := by
+  ext k; simp [ilr_apply, Matrix.mulVec, Matrix.vecMul, dotProduct, mul_comm]
+
+/-- `ilr` vanishes at the uniform barycenter. -/
+theorem ilr_uniform [Nonempty ι] {p : ℕ} (V : Matrix (Fin p) ι ℝ) :
+    ilr V (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) = 0 := by
+  rw [ilr_def, centeredLogRatio_uniform, Matrix.mulVec_zero]
+
+/-- `ilr` is invariant under `simplexClosure` on positive vectors. -/
+theorem ilr_simplexClosure {p : ℕ} (V : Matrix (Fin p) ι ℝ) {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
+    ilr V (simplexClosure x) = ilr V x := by
+  rw [ilr_def, centeredLogRatio_simplexClosure hx, ilr_def]
+
+/-- `ilr` linearizes Aitchison perturbation into vector addition. -/
+theorem ilr_simplexPerturb {p : ℕ} (V : Matrix (Fin p) ι ℝ) {a b : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (hb : ∀ i, 0 < b i) :
+    ilr V (simplexPerturb a b) = ilr V a + ilr V b := by
+  have hclr : centeredLogRatio (simplexPerturb a b) =
+      centeredLogRatio a + centeredLogRatio b :=
+    funext fun i ↦ centeredLogRatio_simplexPerturb ha hb i
+  rw [ilr_def, hclr, Matrix.mulVec_add, ilr_def, ilr_def]
+
+/-- `ilr` linearizes Aitchison powering into scalar multiplication. -/
+theorem ilr_simplexPower {p : ℕ} (V : Matrix (Fin p) ι ℝ) (β : ℝ) {q : ι → ℝ}
+    (hq : ∀ i, 0 < q i) :
+    ilr V (simplexPower β q) = β • ilr V q := by
+  have hclr : centeredLogRatio (simplexPower β q) = β • centeredLogRatio q :=
+    funext fun i ↦ centeredLogRatio_simplexPower β hq i
+  rw [ilr_def, hclr, Matrix.mulVec_smul, ilr_def]
+
+/-- Along the Aitchison exponential geodesic, `ilr` interpolates linearly. -/
+theorem ilr_exp_geodesic {p : ℕ} (V : Matrix (Fin p) ι ℝ) (lam : ℝ) {τ q : ι → ℝ}
+    (hτ : ∀ i, 0 < τ i) (hq : ∀ i, 0 < q i) :
+    ilr V (simplexPerturb (simplexPower lam τ) (simplexPower (1 - lam) q)) =
+      lam • ilr V τ + (1 - lam) • ilr V q := by
+  by_cases hι : Nonempty ι
+  · have h1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+      (mem_openSimplex_simplexPower lam hτ)).1
+    have h2 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+      (mem_openSimplex_simplexPower (1 - lam) hq)).1
+    rw [ilr_simplexPerturb V h1 h2,
+      ilr_simplexPower V lam hτ, ilr_simplexPower V (1 - lam) hq]
+  · rw [not_nonempty_iff] at hι
+    ext k
+    simp [ilr_apply, Matrix.mulVec, dotProduct]
+
+/-- Inverse isometric log-ratio map `ilrInv V y = Finset.univ.softmax (Vᵀ *ᵥ y)` on
+`TauCeti.openStdSimplex ℝ ι`. -/
+noncomputable def ilrInv {p : ℕ} (V : Matrix (Fin p) ι ℝ) (y : Fin p → ℝ) :
+    ι → ℝ :=
+  Finset.univ.softmax (Vᵀ *ᵥ y)
+
+/-- Definitional expansion of `Statistics.ilrInv`. -/
+theorem ilrInv_def {p : ℕ} (V : Matrix (Fin p) ι ℝ) (y : Fin p → ℝ) :
+    ilrInv V y = Finset.univ.softmax (Vᵀ *ᵥ y) := by rfl
+
+/-- Pointwise evaluation formula for `Statistics.ilrInv`. -/
+@[simp, grind =]
+theorem ilrInv_apply {p : ℕ} (V : Matrix (Fin p) ι ℝ) (y : Fin p → ℝ) (i : ι) :
+    ilrInv V y i = Finset.univ.softmax (Vᵀ *ᵥ y) i := by rfl
+
+/-- For every `y : Fin p → ℝ`, `ilrInv V y` lies in `TauCeti.openStdSimplex ℝ ι`. -/
+theorem mem_openSimplex_ilrInv [Nonempty ι] {p : ℕ} (V : Matrix (Fin p) ι ℝ) (y : Fin p → ℝ) :
+    ilrInv V y ∈ TauCeti.openStdSimplex ℝ ι :=
+  softmax_mem_openSimplex (Vᵀ *ᵥ y)
+
+private lemma transpose_mul_mulVec_of_mem_zeroSum [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) {v : ι → ℝ}
+    (hv : v ∈ zeroSumHyperplane ι) :
+    (Vᵀ * V) *ᵥ v = v := by
+  rw [hV.2]
+  ext i
+  simp only [Matrix.mulVec, dotProduct, Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply,
+    smul_eq_mul, mul_one, sub_mul, Finset.sum_sub_distrib, Matrix.one_apply, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, ← Finset.mul_sum,
+    mem_zeroSumHyperplane.mp hv, mul_zero, sub_zero]
+
+/-- For a contrast matrix `V`, `centeredLogRatio (ilrInv V y) = Vᵀ *ᵥ y`. -/
+theorem centeredLogRatio_ilrInv [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) (y : Fin p → ℝ) :
+    centeredLogRatio (ilrInv V y) = Vᵀ *ᵥ y := by
+  refine centeredLogRatio_softmax_of_mem_zeroSumHyperplane ?_
+  rw [mem_zeroSumHyperplane]
+  simp_rw [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_mul, hV.row_sum_eq_zero, zero_mul, Finset.sum_const_zero]
+
+/-- Right-inverse identity `ilr V (ilrInv V y) = y` for any contrast matrix `V`. -/
+@[simp]
+theorem ilr_ilrInv [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) (y : Fin p → ℝ) : ilr V (ilrInv V y) = y := by
+  rw [ilr_def, centeredLogRatio_ilrInv hV, Matrix.mulVec_mulVec, hV.1, Matrix.one_mulVec]
+
+/-- Left-inverse identity `ilrInv V (ilr V q) = q` on `TauCeti.openStdSimplex ℝ ι` for any contrast
+matrix `V`. -/
+theorem ilrInv_ilr [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) {q : ι → ℝ} (hq : q ∈ TauCeti.openStdSimplex ℝ ι) :
+    ilrInv V (ilr V q) = q := by
+  rw [ilrInv_def, ilr_def, Matrix.mulVec_mulVec,
+    transpose_mul_mulVec_of_mem_zeroSum hV (centeredLogRatio_mem_zeroSumHyperplane q),
+    softmax_centeredLogRatio_of_mem_openSimplex hq]
+
+/-- Isometry of `ilr` for the Aitchison inner product on positive vectors. -/
+theorem aitchisonInner_eq_dotProduct_ilr [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) {a b : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (hb : ∀ i, 0 < b i) :
+    aitchisonInner a b = ilr V a ⬝ᵥ ilr V b := by
+  rw [aitchisonInner_eq_sum_centeredLogRatio ha hb]
+  calc
+    ∑ i : ι, centeredLogRatio a i * centeredLogRatio b i =
+        centeredLogRatio a ⬝ᵥ centeredLogRatio b := rfl
+    _ = centeredLogRatio a ⬝ᵥ ((Vᵀ * V) *ᵥ centeredLogRatio b) := by
+        rw [transpose_mul_mulVec_of_mem_zeroSum hV (centeredLogRatio_mem_zeroSumHyperplane b)]
+    _ = (V *ᵥ centeredLogRatio a) ⬝ᵥ (V *ᵥ centeredLogRatio b) := by
+        rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+    _ = ilr V a ⬝ᵥ ilr V b := rfl
+
+/-- Isometry of `ilr` for squared Aitchison distance: `aitchisonDistSq a b = ∑ k, (ilr V a k -
+ilr V b k) ^ 2`. -/
+theorem aitchisonDistSq_eq_sum_ilr_sub_sq [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) (a b : ι → ℝ) :
+    aitchisonDistSq a b = ∑ k : Fin p, (ilr V a k - ilr V b k) ^ 2 := by
+  set w : ι → ℝ := centeredLogRatio a - centeredLogRatio b
+  have hw : w ∈ zeroSumHyperplane ι :=
+    (zeroSumHyperplane ι).sub_mem (centeredLogRatio_mem_zeroSumHyperplane a)
+      (centeredLogRatio_mem_zeroSumHyperplane b)
+  have hVw : V *ᵥ w = ilr V a - ilr V b := by
+    rw [ilr_def, ilr_def, ← Matrix.mulVec_sub]
+  have hdot : (V *ᵥ w) ⬝ᵥ (V *ᵥ w) = w ⬝ᵥ w := by
+    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_mulVec, ← Matrix.mulVec_transpose,
+      Matrix.transpose_mul, Matrix.transpose_transpose, transpose_mul_mulVec_of_mem_zeroSum hV hw]
+  simpa only [aitchisonDistSq_def, w, Pi.sub_apply, hVw, dotProduct, sq] using hdot.symm
+
+/-- Explicit bijection `TauCeti.openStdSimplex ℝ ι ≃ (Fin p → ℝ)` induced by `ilr V` and `ilrInv V`
+for any contrast matrix `V`. -/
+noncomputable def ilrEquiv [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) : TauCeti.openStdSimplex ℝ ι ≃ (Fin p → ℝ) where
+  toFun q := ilr V q.val
+  invFun y := ⟨ilrInv V y, mem_openSimplex_ilrInv V y⟩
+  left_inv q := Subtype.ext (ilrInv_ilr hV q.property)
+  right_inv y := ilr_ilrInv hV y
+
+/-- Definitional expansion of `Statistics.ilrEquiv`. -/
+lemma ilrEquiv_def [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) :
+    ilrEquiv hV =
+      { toFun := fun q ↦ ilr V q.val
+        invFun := fun y ↦ ⟨ilrInv V y, mem_openSimplex_ilrInv V y⟩
+        left_inv := fun q ↦ Subtype.ext (ilrInv_ilr hV q.property)
+        right_inv := ilr_ilrInv hV } := by rfl
+
+/-- Forward evaluation of `Statistics.ilrEquiv`. -/
+@[simp, grind =]
+lemma ilrEquiv_apply [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) (q : TauCeti.openStdSimplex ℝ ι) :
+    ilrEquiv hV q = ilr V q.val := by rfl
+
+/-- Inverse evaluation of `Statistics.ilrEquiv`. -/
+@[simp, grind =]
+lemma ilrEquiv_symm_apply [Nonempty ι] [DecidableEq ι] {p : ℕ} {V : Matrix (Fin p) ι ℝ}
+    (hV : IsContrastMatrix V) (y : Fin p → ℝ) :
+    ((ilrEquiv hV).symm y : ι → ℝ) = ilrInv V y := by rfl
+
+/-- The `k`-th orthonormal simplex basis composition `Finset.univ.softmax (V k)` in
+`TauCeti.openStdSimplex ℝ ι` associated with row `k` of `V`. -/
+noncomputable def simplexBasisElem {p : ℕ} (V : Matrix (Fin p) ι ℝ)
+    (k : Fin p) : ι → ℝ :=
+  Finset.univ.softmax (V k)
+
+/-- Definitional expansion of `Statistics.simplexBasisElem`. -/
+theorem simplexBasisElem_def {p : ℕ} (V : Matrix (Fin p) ι ℝ) (k : Fin p) :
+    simplexBasisElem V k = Finset.univ.softmax (V k) := by rfl
+
+/-- Pointwise evaluation formula for `Statistics.simplexBasisElem`. -/
+@[simp, grind =]
+theorem simplexBasisElem_apply {p : ℕ} (V : Matrix (Fin p) ι ℝ) (k : Fin p) (i : ι) :
+    simplexBasisElem V k i = Finset.univ.softmax (V k) i := by rfl
+
+/-- Every `simplexBasisElem V k` lies in `TauCeti.openStdSimplex ℝ ι`. -/
+theorem mem_openSimplex_simplexBasisElem [Nonempty ι] {p : ℕ} (V : Matrix (Fin p) ι ℝ)
+    (k : Fin p) : simplexBasisElem V k ∈ TauCeti.openStdSimplex ℝ ι :=
+  softmax_mem_openSimplex (V k)
+
+/-- For a contrast matrix `V`, `centeredLogRatio (simplexBasisElem V k)` recovers row `V k`. -/
+theorem centeredLogRatio_simplexBasisElem [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) (k : Fin p) :
+    centeredLogRatio (simplexBasisElem V k) = V k :=
+  centeredLogRatio_softmax_of_mem_zeroSumHyperplane
+    (mem_zeroSumHyperplane.mpr (hV.row_sum_eq_zero k))
+
+/-- Coordinate characterization `ilr V q k = aitchisonInner q (simplexBasisElem V k)` for
+positive vectors `q`. -/
+theorem ilr_eq_aitchisonInner_simplexBasisElem [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) {q : ι → ℝ} (hq : ∀ i, 0 < q i)
+    (k : Fin p) :
+    ilr V q k = aitchisonInner q (simplexBasisElem V k) := by
+  have hpos := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexBasisElem V k)).1
+  rw [aitchisonInner_eq_sum_centeredLogRatio hq hpos, centeredLogRatio_simplexBasisElem hV,
+    ilr_apply, Matrix.mulVec, dotProduct]
+  exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+
+/-- Orthonormality of `simplexBasisElem V` under `aitchisonInner` for any contrast matrix `V`. -/
+theorem aitchisonInner_simplexBasisElem [Nonempty ι] [DecidableEq ι] {p : ℕ}
+    {V : Matrix (Fin p) ι ℝ} (hV : IsContrastMatrix V) (j k : Fin p) :
+    aitchisonInner (simplexBasisElem V j) (simplexBasisElem V k) = if j = k then 1 else 0 := by
+  have hj := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexBasisElem V j)).1
+  have hk := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp
+    (mem_openSimplex_simplexBasisElem V k)).1
+  rw [aitchisonInner_eq_sum_centeredLogRatio hj hk, centeredLogRatio_simplexBasisElem hV,
+    centeredLogRatio_simplexBasisElem hV]
+  have hjk := congrFun (congrFun hV.1 j) k
+  simpa [Matrix.mul_apply, Matrix.one_apply] using hjk
+
+/-- Two-part logit alignment (`p = 1`, `Fin 2`): the single Helmert isometric log-ratio
+coordinate equals `(1 / √2) * log (q 0 / q 1)`. -/
+theorem ilr_helmertMatrix_one_apply {q : Fin 2 → ℝ} (hq : ∀ i, 0 < q i) :
+    ilr (helmertMatrix 1) q 0 = (1 / Real.sqrt 2) * Real.log (q 0 / q 1) := by
+  rw [ilr_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two, centeredLogRatio_apply,
+    centeredLogRatio_apply, Real.log_div (hq 0).ne' (hq 1).ne']
+  norm_num [helmertMatrix_apply]
+  ring
+
+end ContrastMatricesAndIlr
+
+/-! ### 7. Non-Degenerate `Fin 3` Compositional Witnesses -/
 
 section Witnesses
 
@@ -884,37 +1412,33 @@ noncomputable def fin3SampleDist : Fin 3 → ℝ :=
 /-- Definitional expansion of `Statistics.fin3SampleDist`. -/
 theorem fin3SampleDist_def : fin3SampleDist = ![1 / 2, 1 / 3, 1 / 6] := by rfl
 
-/-- `fin3SampleDist` belongs to `Convexity.openSimplex (Fin 3)`. -/
-theorem fin3SampleDist_mem_openSimplex : fin3SampleDist ∈ openSimplex (Fin 3) := by
-  refine mem_openSimplex_iff.mpr ⟨fun i ↦ ?_, ?_⟩
+/-- `fin3SampleDist` belongs to `TauCeti.openStdSimplex ℝ (Fin 3)`. -/
+theorem fin3SampleDist_mem_openSimplex : fin3SampleDist ∈ TauCeti.openStdSimplex ℝ (Fin 3) := by
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr ⟨fun i ↦ ?_, ?_⟩
   · fin_cases i <;> norm_num [fin3SampleDist_def]
   · simp [Fin.sum_univ_three, fin3SampleDist_def]; norm_num
 
 /-- The boundary probability distribution `![1 / 2, 1 / 2, 0]` satisfies
-`ProbabilityTheory.IsProbDist` while failing `Convexity.openSimplex (Fin 3)`. -/
+`ProbabilityTheory.IsProbDist` while failing `TauCeti.openStdSimplex ℝ (Fin 3)`. -/
 theorem isProbDist_and_not_mem_openSimplex_fin3_boundary :
     ProbabilityTheory.IsProbDist (![1 / 2, 1 / 2, (0 : ℝ)] : Fin 3 → ℝ) ∧
-      (![1 / 2, 1 / 2, (0 : ℝ)] : Fin 3 → ℝ) ∉ openSimplex (Fin 3) := by
+      (![1 / 2, 1 / 2, (0 : ℝ)] : Fin 3 → ℝ) ∉ TauCeti.openStdSimplex ℝ (Fin 3) := by
   refine ⟨⟨fun i ↦ ?_, ?_⟩, fun h ↦ ?_⟩
   · fin_cases i <;> norm_num
   · simp [Fin.sum_univ_three]; norm_num
-  · have h2 := (mem_openSimplex_iff.mp h).1 2; norm_num at h2
+  · have h2 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp h).1 2; norm_num at h2
 
-/-- Combined `Fin 3` compositional witness exhibiting an asymmetric element of
-`Convexity.openSimplex (Fin 3)`, zero-sum `Convexity.centeredLogRatio` coordinates, strictly
-positive Aitchison separation from the uniform barycenter, and exact round-trip recovery under
-`alrInv 0 ∘ alr 0`. -/
-theorem exists_fin3_compositional_witness :
+example :
     ∃ q : Fin 3 → ℝ,
-      q ∈ openSimplex (Fin 3) ∧
+      q ∈ TauCeti.openStdSimplex ℝ (Fin 3) ∧
       ∑ i : Fin 3, centeredLogRatio q i = 0 ∧
       0 < aitchisonDistSq q (fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) ∧
       alrInv 0 (alr 0 q) = q := by
   refine ⟨fin3SampleDist, fin3SampleDist_mem_openSimplex,
     sum_centeredLogRatio fin3SampleDist, ?_,
     alrInv_alr 0 fin3SampleDist_mem_openSimplex⟩
-  have hunif : (fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) ∈ openSimplex (Fin 3) := by
-    simp [Fintype.card_fin]
+  have hunif : (fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) ∈ TauCeti.openStdSimplex ℝ (Fin 3) := by
+    simp
   have hne : fin3SampleDist ≠ (fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) := by
     intro h
     have h0 := congr_fun h 0

@@ -43,6 +43,8 @@ and unconditional base-case verifications for `2`-vertex trees.
 
 - P. Erdős, *Extremal problems in graph theory*, in Theory of Graphs and its Applications
   (Proc. Sympos. Smolenice, 1963), Publ. House Czechoslovak Acad. Sci., Prague (1964), 29–36.
+* Xiutao Zhu, Yaojun Chen, *Extremal problems for a matching and any other graph*,
+  arXiv:2307.11983 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,12 +187,12 @@ theorem ErdosSosExtremalConjectureFor.connectedComponent_isClique {W V : Type*}
         simpa [hiso.symm_apply_apply] using hreach.map hiso.symm.toHom
       exact ConnectedComponent.sound hreach'
   let eD : D.supp ≃ D₀.supp :=
-    { toFun := fun x ↦ ⟨hiso x.1, (hmem x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨hiso.symm y.1, (hmem (hiso.symm y.1)).mpr (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext (hiso.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (hiso.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨hiso x.val, (hmem x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨hiso.symm y.val, (hmem (hiso.symm y.val)).mpr (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext (hiso.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (hiso.apply_symm_apply y.val) }
   refine ⟨(Nat.card_congr eD).trans hD₀.1, fun a b hab ↦ ?_⟩
-  have hadj₀ : G₀.Adj (hiso a.1) (hiso b.1) :=
+  have hadj₀ : G₀.Adj (hiso a.val) (hiso b.val) :=
     hD₀.2 (eD a) (eD b) (fun h ↦ hab (eD.injective h))
   exact (hiso.map_rel_iff).mp hadj₀
 
@@ -243,7 +245,7 @@ theorem erdosSosExtremalConjectureFor_of_card_eq_two {W : Type*} [Fintype W] (T 
       omega
     exact hfree (erdosSosConjectureFor_of_card_eq_two T hcard hT (by omega) G hpos)
   obtain ⟨v₀, hv₀⟩ := D.exists_rep
-  have hsub : ∀ x : D.supp, x.1 = v₀ := by
+  have hsub : ∀ x : D.supp, x.val = v₀ := by
     intro ⟨x, hx⟩
     have hreach : G.Reachable x v₀ := ConnectedComponent.exact (hx.trans hv₀.symm)
     obtain ⟨p⟩ := hreach

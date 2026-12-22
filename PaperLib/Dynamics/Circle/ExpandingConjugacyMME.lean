@@ -44,6 +44,12 @@ and the Kolmogorov--Sinai entropy calculation and uniqueness of the measure of m
 - `Dynamics.expandingCircleMME_circleMulMap`,
   `Dynamics.kolmogorovSinaiEntropy_sinCosExpandingMap_MME`,
   `Dynamics.dirac_zero_ne_expandingCircleMME`: linear, real-analytic, and non-MME witnesses.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,25 +320,27 @@ expanding). -/
 noncomputable def expandingConjugacyHomeo (f : UnitAddCircle → UnitAddCircle) :
     UnitAddCircle ≃ₜ UnitAddCircle :=
   @dite _ (IsExpandingCircleMap 1 f) (Classical.propDecidable _)
-    (fun hf ↦ AddCircle.homeomorphOfLift (T := 1)
+    (fun hf ↦ AddCircle.homeomorphOfLift
       (Function.Periodic.lift (f := fun x : ℝ ↦ (expandingConjugacyLift f x : UnitAddCircle))
         fun x ↦ (congrArg ((↑) : ℝ → UnitAddCircle) (expandingConjugacyLift_add_one hf x)).trans
           (AddCircle.coe_add_period 1 (expandingConjugacyLift f x)))
-      (strictMono_expandingConjugacyLift hf) (continuous_expandingConjugacyLift f)
-      (expandingConjugacyLift_add_one hf) fun x ↦ Function.Periodic.lift_coe _ x)
+      one_ne_zero (strictMono_expandingConjugacyLift hf).injective
+      (continuous_expandingConjugacyLift f) (expandingConjugacyLift_add_one hf)
+      fun x ↦ Function.Periodic.lift_coe _ x)
     (fun _ ↦ Homeomorph.refl UnitAddCircle)
 
 /-- Definitional equality for `Dynamics.expandingConjugacyHomeo`. -/
 lemma expandingConjugacyHomeo_def (f : UnitAddCircle → UnitAddCircle) :
     expandingConjugacyHomeo f =
       @dite _ (IsExpandingCircleMap 1 f) (Classical.propDecidable _)
-        (fun hf ↦ AddCircle.homeomorphOfLift (T := 1)
+        (fun hf ↦ AddCircle.homeomorphOfLift
           (Function.Periodic.lift (f := fun x : ℝ ↦ (expandingConjugacyLift f x : UnitAddCircle))
             fun x ↦
               (congrArg ((↑) : ℝ → UnitAddCircle) (expandingConjugacyLift_add_one hf x)).trans
                 (AddCircle.coe_add_period 1 (expandingConjugacyLift f x)))
-          (strictMono_expandingConjugacyLift hf) (continuous_expandingConjugacyLift f)
-          (expandingConjugacyLift_add_one hf) fun x ↦ Function.Periodic.lift_coe _ x)
+          one_ne_zero (strictMono_expandingConjugacyLift hf).injective
+          (continuous_expandingConjugacyLift f) (expandingConjugacyLift_add_one hf)
+          fun x ↦ Function.Periodic.lift_coe _ x)
         (fun _ ↦ Homeomorph.refl UnitAddCircle) := by rfl
 
 /-- On any non-expanding circle map, `expandingConjugacyHomeo f` is the identity homeomorphism. -/
@@ -389,11 +397,11 @@ theorem preimage_iterate_singleton_eq_image_expandingBranch {r : ℕ∞ω}
     (hF : IsCircleMapLift F f) (n : ℕ) (x : ℝ) :
     f^[n] ⁻¹' {(x : UnitAddCircle)} =
       ↑(Finset.image (fun j : Fin (expandingDeg f ^ n) ↦
-        ((expandingBranch F n j.1 x : ℝ) : UnitAddCircle)) Finset.univ) := by
+        ((expandingBranch F n j.val x : ℝ) : UnitAddCircle)) Finset.univ) := by
   ext y
   simp only [mem_preimage, mem_singleton_iff, Finset.coe_image, Finset.mem_coe,
     Finset.mem_univ, true_and, mem_image]
-  refine ⟨fun hy ↦ ?_, fun ⟨j, hj⟩ ↦ hj ▸ coe_iterate_expandingBranch hf hF n j.1 x⟩
+  refine ⟨fun hy ↦ ?_, fun ⟨j, hj⟩ ↦ hj ▸ coe_iterate_expandingBranch hf hF n j.val x⟩
   have hderiv : ∀ t : ℝ, 1 < deriv F t := hf.one_lt_deriv_of_isCircleMapLift hF
   have hbij := (bijective_of_one_lt_deriv hderiv).iterate n
   let t₀ : ℝ := expandingCircleLiftInv (F^[n]) x
@@ -401,7 +409,7 @@ theorem preimage_iterate_singleton_eq_image_expandingBranch {r : ℕ∞ω}
     dsimp only [t₀]; rw [expandingCircleLiftInv_def]; exact Function.rightInverse_invFun hbij.2 x
   obtain ⟨u, rfl⟩ := QuotientAddGroup.mk_surjective y
   let u₀ : ℝ := (AddCircle.equivIco (1 : ℝ) t₀ (u : UnitAddCircle) : ℝ)
-  have hu₀_mem := (AddCircle.equivIco (1 : ℝ) t₀ (u : UnitAddCircle)).2
+  have hu₀_mem := (AddCircle.equivIco (1 : ℝ) t₀ (u : UnitAddCircle)).property
   have hu₀_eq : (u₀ : UnitAddCircle) = (u : UnitAddCircle) := AddCircle.coe_equivIco
   obtain ⟨k, hk⟩ := (UnitAddCircle.coe_eq_coe_iff_exists_int_sub (F^[n] u₀) x).mp
     (by rw [(hF.iterate n).semiconj u₀, hu₀_eq, hy])
@@ -425,7 +433,7 @@ theorem preimage_iterate_singleton_eq_image_expandingBranch {r : ℕ∞ω}
 theorem injective_coe_expandingBranch_iterate {r : ℕ∞ω} {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap r f) {F : ℝ → ℝ} (hF : IsCircleMapLift F f) (n : ℕ) (x : ℝ) :
     Function.Injective (fun j : Fin (expandingDeg f ^ n) ↦
-      ((expandingBranch F n j.1 x : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
+      ((expandingBranch F n j.val x : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
   have hderiv : ∀ t : ℝ, 1 < deriv F t := hf.one_lt_deriv_of_isCircleMapLift hF
   have hbij := (bijective_of_one_lt_deriv hderiv).iterate n
   have hsm_inv : StrictMono (expandingCircleLiftInv (F^[n])) := fun y₁ y₂ hy ↦ by
@@ -435,15 +443,16 @@ theorem injective_coe_expandingBranch_iterate {r : ℕ∞ω} {f : UnitAddCircle 
       rw [expandingCircleLiftInv_def]; exact Function.rightInverse_invFun hbij.2 y
     rw [hr y₂, hr y₁] at hF_le; linarith
   let t₀ : ℝ := expandingCircleLiftInv (F^[n]) x
-  have hmem : ∀ j : Fin (expandingDeg f ^ n), expandingBranch F n j.1 x ∈ Ico t₀ (t₀ + 1) :=
+  have hmem : ∀ j : Fin (expandingDeg f ^ n), expandingBranch F n j.val x ∈ Ico t₀ (t₀ + 1) :=
     fun j ↦ ⟨by
       rw [expandingBranch_apply]
-      exact hsm_inv.monotone (by linarith [Nat.cast_nonneg (α := ℝ) j.1]), by
+      exact hsm_inv.monotone (by linarith [Nat.cast_nonneg (α := ℝ) j.val]), by
       rw [expandingBranch_apply, ← expandingCircleLiftInv_iterate_add_degree_pow hf hF n x]
       exact hsm_inv
-        (by linarith [(by exact_mod_cast j.isLt : (j.1 : ℝ) < (expandingDeg f : ℝ) ^ n)])⟩
+        (by linarith [(by exact_mod_cast j.isLt : (j.val : ℝ) < (expandingDeg f : ℝ) ^ n)])⟩
   have happly := congr_arg (F^[n]) (UnitAddCircle.injOn_coe_Ico t₀ (hmem j₁) (hmem j₂) heq)
-  rw [iterate_expandingBranch hderiv n j₁.1 x, iterate_expandingBranch hderiv n j₂.1 x] at happly
+  rw [iterate_expandingBranch hderiv n j₁.val x,
+    iterate_expandingBranch hderiv n j₂.val x] at happly
   exact Fin.ext (by exact_mod_cast (add_left_cancel happly))
 
 /-- Exact $K$-branch decomposition of the single-step preimage fiber
@@ -452,7 +461,7 @@ theorem preimage_singleton_eq_image_expandingBranch {r : ℕ∞ω} {f : UnitAddC
     (hf : IsExpandingCircleMap r f) {F : ℝ → ℝ} (hF : IsCircleMapLift F f) (x : ℝ) :
     f ⁻¹' {(x : UnitAddCircle)} =
       ↑(Finset.image (fun j : Fin (expandingDeg f) ↦
-        ((expandingBranch F 1 j.1 x : ℝ) : UnitAddCircle)) Finset.univ) := by
+        ((expandingBranch F 1 j.val x : ℝ) : UnitAddCircle)) Finset.univ) := by
   ext y
   have h := preimage_iterate_singleton_eq_image_expandingBranch hf hF 1 x
   simp only [Function.iterate_one] at h
@@ -465,9 +474,9 @@ theorem preimage_singleton_eq_image_expandingBranch {r : ℕ∞ω} {f : UnitAddC
 theorem injective_coe_expandingBranch {r : ℕ∞ω} {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap r f) {F : ℝ → ℝ} (hF : IsCircleMapLift F f) (x : ℝ) :
     Function.Injective (fun j : Fin (expandingDeg f) ↦
-      ((expandingBranch F 1 j.1 x : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
+      ((expandingBranch F 1 j.val x : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
   have hinj := @injective_coe_expandingBranch_iterate _ _ hf _ hF 1 x
-    ⟨j₁.1, by rw [pow_one]; exact j₁.isLt⟩ ⟨j₂.1, by rw [pow_one]; exact j₂.isLt⟩ heq
+    ⟨j₁.val, by rw [pow_one]; exact j₁.isLt⟩ ⟨j₂.val, by rw [pow_one]; exact j₂.isLt⟩ heq
   exact Fin.ext (congrArg (Fin.val : Fin (expandingDeg f ^ 1) → ℕ) hinj)
 
 /-- Finiteness of every iterated preimage fiber `f^[n] ⁻¹' {p}` for an expanding circle map $f$. -/
@@ -505,11 +514,11 @@ theorem sum_preimage_iterate_singleton_eq {r : ℕ∞ω} {f : UnitAddCircle → 
     (hf : IsExpandingCircleMap r f) {F : ℝ → ℝ} (hF : IsCircleMapLift F f) (n : ℕ) (x : ℝ)
     {E : Type*} [AddCommMonoid E] (φ : UnitAddCircle → E) :
     ∑ y ∈ (finite_preimage_iterate_singleton hf n (x : UnitAddCircle)).toFinset, φ y =
-      ∑ j : Fin (expandingDeg f ^ n), φ ((expandingBranch F n j.1 x : ℝ) : UnitAddCircle) := by
+      ∑ j : Fin (expandingDeg f ^ n), φ ((expandingBranch F n j.val x : ℝ) : UnitAddCircle) := by
   classical
   rw [show (finite_preimage_iterate_singleton hf n (x : UnitAddCircle)).toFinset =
       Finset.image (fun j : Fin (expandingDeg f ^ n) ↦
-        ((expandingBranch F n j.1 x : ℝ) : UnitAddCircle)) Finset.univ from by
+        ((expandingBranch F n j.val x : ℝ) : UnitAddCircle)) Finset.univ from by
       rw [← Finset.coe_inj, Set.Finite.coe_toFinset]
       exact preimage_iterate_singleton_eq_image_expandingBranch hf hF n x,
     Finset.sum_image (fun _ _ _ _ heq ↦ injective_coe_expandingBranch_iterate hf hF n x heq)]
@@ -519,11 +528,11 @@ theorem sum_preimage_singleton_eq {r : ℕ∞ω} {f : UnitAddCircle → UnitAddC
     (hf : IsExpandingCircleMap r f) {F : ℝ → ℝ} (hF : IsCircleMapLift F f) (x : ℝ)
     {E : Type*} [AddCommMonoid E] (φ : UnitAddCircle → E) :
     ∑ y ∈ (finite_preimage_singleton hf (x : UnitAddCircle)).toFinset, φ y =
-      ∑ j : Fin (expandingDeg f), φ ((expandingBranch F 1 j.1 x : ℝ) : UnitAddCircle) := by
+      ∑ j : Fin (expandingDeg f), φ ((expandingBranch F 1 j.val x : ℝ) : UnitAddCircle) := by
   classical
   rw [show (finite_preimage_singleton hf (x : UnitAddCircle)).toFinset =
       Finset.image (fun j : Fin (expandingDeg f) ↦
-        ((expandingBranch F 1 j.1 x : ℝ) : UnitAddCircle)) Finset.univ from by
+        ((expandingBranch F 1 j.val x : ℝ) : UnitAddCircle)) Finset.univ from by
       rw [← Finset.coe_inj, Set.Finite.coe_toFinset]
       exact preimage_singleton_eq_image_expandingBranch hf hF x,
     Finset.sum_image (fun _ _ _ _ heq ↦ injective_coe_expandingBranch hf hF x heq)]
@@ -609,20 +618,21 @@ private lemma sum_preimage_singleton_conj_coe {r : ℕ∞ω} {f : UnitAddCircle 
         ((expandingConjugacyHomeo f).symm (x : UnitAddCircle))).toFinset, φ y =
       ∑ j : Fin (expandingDeg f),
         φ ((expandingConjugacyHomeo f).symm
-          ((((x + (j.1 : ℝ)) / (expandingDeg f : ℝ) : ℝ) : UnitAddCircle))) := by
+          ((((x + (j.val : ℝ)) / (expandingDeg f : ℝ) : ℝ) : UnitAddCircle))) := by
   classical
   let K := expandingDeg f
   have hK_pos : (0 : ℝ) < K :=
     by exact_mod_cast (lt_of_lt_of_le (by decide : 0 < 2) hf.two_le_expandingDeg)
   let h := expandingConjugacyHomeo f
   let g : Fin K → UnitAddCircle :=
-    fun j ↦ h.symm ((((x + (j.1 : ℝ)) / (K : ℝ) : ℝ) : UnitAddCircle))
+    fun j ↦ h.symm ((((x + (j.val : ℝ)) / (K : ℝ) : ℝ) : UnitAddCircle))
   have hinj_coe : Function.Injective
-      (fun j : Fin K ↦ (((x + (j.1 : ℝ)) / (K : ℝ) : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
+      (fun j : Fin K ↦ (((x + (j.val : ℝ)) / (K : ℝ) : ℝ) : UnitAddCircle)) := fun j₁ j₂ heq ↦ by
     have hmem : ∀ j : Fin K,
-        (x + (j.1 : ℝ)) / (K : ℝ) ∈ Ico (x / (K : ℝ)) (x / (K : ℝ) + 1) := fun j ↦ by
-      have hj : (j.1 : ℝ) / (K : ℝ) < 1 := (div_lt_one hK_pos).mpr (by exact_mod_cast j.isLt)
-      exact ⟨(div_le_div_iff_of_pos_right hK_pos).mpr (by linarith [Nat.cast_nonneg (α := ℝ) j.1]),
+        (x + (j.val : ℝ)) / (K : ℝ) ∈ Ico (x / (K : ℝ)) (x / (K : ℝ) + 1) := fun j ↦ by
+      have hj : (j.val : ℝ) / (K : ℝ) < 1 := (div_lt_one hK_pos).mpr (by exact_mod_cast j.isLt)
+      exact ⟨(div_le_div_iff_of_pos_right hK_pos).mpr
+          (by linarith [Nat.cast_nonneg (α := ℝ) j.val]),
         by rw [add_div]; linarith⟩
     exact Fin.ext (by exact_mod_cast add_left_cancel ((div_left_inj₀ hK_pos.ne').mp
       (UnitAddCircle.injOn_coe_Ico (x / K) (hmem j₁) (hmem j₂) heq)))
@@ -635,7 +645,7 @@ private lemma sum_preimage_singleton_conj_coe {r : ℕ∞ω} {f : UnitAddCircle 
     · have hmul : circleMulMap K (h z) = (x : UnitAddCircle) := by
         rw [← expandingConjugacyHomeo_semiconj hf, hz, h.apply_symm_apply]
       let u₀ : ℝ := (AddCircle.equivIco (1 : ℝ) (x / (K : ℝ)) (h z) : ℝ)
-      have hu₀_mem := (AddCircle.equivIco (1 : ℝ) (x / (K : ℝ)) (h z)).2
+      have hu₀_mem := (AddCircle.equivIco (1 : ℝ) (x / (K : ℝ)) (h z)).property
       have hu₀_coe : (u₀ : UnitAddCircle) = h z := AddCircle.coe_equivIco
       obtain ⟨m, hm⟩ := (UnitAddCircle.coe_eq_coe_iff_exists_int_sub ((K : ℝ) * u₀) x).mp
         (by rw [← circleMulMap_coe, hu₀_coe, hmul])
@@ -654,7 +664,7 @@ private lemma sum_preimage_singleton_conj_coe {r : ℕ∞ω} {f : UnitAddCircle 
       apply h.injective
       rw [expandingConjugacyHomeo_semiconj hf, h.apply_symm_apply, h.apply_symm_apply,
         circleMulMap_coe, mul_div_cancel₀ _ hK_pos.ne']
-      simpa using UnitAddCircle.coe_add_int x j.1
+      simpa using UnitAddCircle.coe_add_int x j.val
   rw [hset, Finset.sum_image (fun _ _ _ _ heq ↦ hinj_coe (h.symm.injective heq))]
 
 /-- Ruelle preimage-sum integral identity on `expandingCircleMME f` for any continuous function
@@ -686,24 +696,24 @@ theorem integral_sum_preimage_expandingCircleMME {r : ℕ∞ω} {f : UnitAddCirc
     ← UnitAddCircle.intervalIntegral_preimage 0, zero_add]
   have hcongr : ∀ x : ℝ,
       (∑ y ∈ (finite_preimage_singleton hf (h.symm (x : UnitAddCircle))).toFinset, φ y) =
-        ∑ j : Fin K, ψ (((x / (K : ℝ) + (j.1 : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle)) := fun x ↦ by
+        ∑ j : Fin K, ψ (((x / (K : ℝ) + (j.val : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle)) := fun x ↦ by
     rw [sum_preimage_singleton_conj_coe hf φ x]
     exact Finset.sum_congr rfl fun j _ ↦ by dsimp only [ψ, comp_apply, h, K]; rw [add_div]
   simp_rw [hcongr]
   have hint : ∀ j ∈ (Finset.univ : Finset (Fin K)), IntervalIntegrable
-      (fun a : ℝ ↦ ψ (((a / (K : ℝ) + (j.1 : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle)))
+      (fun a : ℝ ↦ ψ (((a / (K : ℝ) + (j.val : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle)))
       volume 0 1 := fun j _ ↦
     (hψ_cont.comp ((AddCircle.continuous_mk' 1).comp
       ((continuous_id.div_const (K : ℝ)).add continuous_const))).intervalIntegrable 0 1
   rw [intervalIntegral.integral_finsetSum hint]
   have hterm : ∀ j : Fin K,
-      (∫ x in (0 : ℝ)..1, ψ (((x / (K : ℝ) + (j.1 : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle))) =
-        (K : ℝ) • ∫ u in ((j.1 : ℝ) / (K : ℝ))..(((j.1 + 1 : ℕ) : ℝ) / (K : ℝ)),
+      (∫ x in (0 : ℝ)..1, ψ (((x / (K : ℝ) + (j.val : ℝ) / (K : ℝ) : ℝ) : UnitAddCircle))) =
+        (K : ℝ) • ∫ u in ((j.val : ℝ) / (K : ℝ))..(((j.val + 1 : ℕ) : ℝ) / (K : ℝ)),
           ψ (u : UnitAddCircle) := fun j ↦ by
     have hc := intervalIntegral.integral_comp_div_add
       (f := fun u : ℝ ↦ ψ (u : UnitAddCircle)) (a := (0 : ℝ)) (b := 1) hK_pos.ne'
-      ((j.1 : ℝ) / (K : ℝ))
-    rw [zero_div, zero_add, add_comm (1 / (K : ℝ)) ((j.1 : ℝ) / (K : ℝ)), ← add_div] at hc
+      ((j.val : ℝ) / (K : ℝ))
+    rw [zero_div, zero_add, add_comm (1 / (K : ℝ)) ((j.val : ℝ) / (K : ℝ)), ← add_div] at hc
     simpa [Nat.cast_add, Nat.cast_one] using hc
   have hadj : ∀ j < K, IntervalIntegrable (fun u : ℝ ↦ ψ (u : UnitAddCircle)) volume
       ((j : ℝ) / (K : ℝ)) (((j + 1 : ℕ) : ℝ) / (K : ℝ)) := fun j _ ↦
@@ -757,7 +767,7 @@ private lemma circleKAdicArc_subset_Ico_iff {K n m : ℕ} (hK : 1 ≤ K) (hm : m
   have hx01 : x ∈ Ico (0 : ℝ) (0 + 1) :=
     ⟨(div_nonneg (Nat.cast_nonneg m) hKn_pos.le).trans hx.1, by linarith [hx.2, hle1]⟩
   exact (UnitAddCircle.injOn_coe_Ico 0 hx01
-    (AddCircle.equivIco (1 : ℝ) 0 (x : UnitAddCircle)).2 AddCircle.coe_equivIco.symm) ▸ hx
+    (AddCircle.equivIco (1 : ℝ) 0 (x : UnitAddCircle)).property AddCircle.coe_equivIco.symm) ▸ hx
 
 private lemma mem_circleKAdicArc_iff_floor {K n m : ℕ} (hK : 1 ≤ K) (hm : m < K ^ n)
     (z : UnitAddCircle) :
@@ -774,16 +784,17 @@ private lemma circleKAdicArc_nonempty {K n m : ℕ} (hK : 1 ≤ K) :
 
 private lemma pairwiseDisjoint_circleKAdicArc {K n : ℕ} (hK : 1 ≤ K) :
     ((Finset.univ : Finset (Fin (K ^ n))) : Set (Fin (K ^ n))).PairwiseDisjoint
-      (fun m ↦ circleKAdicArc K n m.1) := fun m₁ _ m₂ _ hne ↦ Set.disjoint_left.mpr fun z h₁ h₂ ↦ by
-  rw [mem_circleKAdicArc_iff_floor hK m₁.isLt] at h₁
-  rw [mem_circleKAdicArc_iff_floor hK m₂.isLt] at h₂
-  exact hne (Fin.ext (by exact_mod_cast h₁.symm.trans h₂))
+      (fun m ↦ circleKAdicArc K n m.val) :=
+  fun m₁ _ m₂ _ hne ↦ Set.disjoint_left.mpr fun z h₁ h₂ ↦ by
+    rw [mem_circleKAdicArc_iff_floor hK m₁.isLt] at h₁
+    rw [mem_circleKAdicArc_iff_floor hK m₂.isLt] at h₂
+    exact hne (Fin.ext (by exact_mod_cast h₁.symm.trans h₂))
 
 private lemma iUnion_circleKAdicArc_eq_univ {K n : ℕ} (hK : 1 ≤ K) :
-    (⋃ m : Fin (K ^ n), circleKAdicArc K n m.1) = Set.univ := by
+    (⋃ m : Fin (K ^ n), circleKAdicArc K n m.val) = Set.univ := by
   ext z; simp only [mem_iUnion, mem_univ, iff_true]
   let u : ℝ := (AddCircle.equivIco (1 : ℝ) 0 z : ℝ)
-  have hu_mem : u ∈ Ico (0 : ℝ) 1 := by simpa using (AddCircle.equivIco (1 : ℝ) 0 z).2
+  have hu_mem : u ∈ Ico (0 : ℝ) 1 := by simpa using (AddCircle.equivIco (1 : ℝ) 0 z).property
   have hKn_pos : (0 : ℝ) < (K : ℝ) ^ n := pow_pos (by exact_mod_cast hK) n
   let m : ℤ := ⌊(K : ℝ) ^ n * u⌋
   have hm_ge : (0 : ℤ) ≤ m := Int.floor_nonneg.mpr (mul_nonneg hKn_pos.le hu_mem.1)
@@ -841,44 +852,44 @@ theorem volume_circleKAdicArc {K : ℕ} (hK : 2 ≤ K) (n m : ℕ) (hm : m < K ^
 /-- Finite $K$-adic Markov partition of `UnitAddCircle` for `circleMulMap K` ($K \ge 2$). -/
 noncomputable def mulMarkovPartition (K : ℕ) (hK : 2 ≤ K) :
     Finpartition (Set.univ : Set UnitAddCircle) where
-  parts := @Finset.image _ _ (Classical.decEq _) (fun j : Fin K ↦ circleKAdicArc K 1 j.1)
+  parts := @Finset.image _ _ (Classical.decEq _) (fun j : Fin K ↦ circleKAdicArc K 1 j.val)
     Finset.univ
   supIndep := by
     classical
     refine Finset.supIndep_iff_pairwiseDisjoint.mpr fun A hA B hB hAB ↦ ?_
     simp only [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at hA hB
     obtain ⟨j₁, rfl⟩ := hA; obtain ⟨j₂, rfl⟩ := hB
-    let i₁ : Fin (K ^ 1) := ⟨j₁.1, by rw [pow_one]; exact j₁.isLt⟩
-    let i₂ : Fin (K ^ 1) := ⟨j₂.1, by rw [pow_one]; exact j₂.isLt⟩
+    let i₁ : Fin (K ^ 1) := ⟨j₁.val, by rw [pow_one]; exact j₁.isLt⟩
+    let i₂ : Fin (K ^ 1) := ⟨j₂.val, by rw [pow_one]; exact j₂.isLt⟩
     exact pairwiseDisjoint_circleKAdicArc (K := K) (n := 1) (by omega)
       (Finset.mem_coe.mpr (Finset.mem_univ i₁)) (Finset.mem_coe.mpr (Finset.mem_univ i₂))
-      fun h ↦ hAB (congrArg (fun j : Fin K ↦ circleKAdicArc K 1 j.1)
+      fun h ↦ hAB (congrArg (fun j : Fin K ↦ circleKAdicArc K 1 j.val)
         (Fin.ext (by simpa [i₁, i₂] using congrArg Fin.val h)))
   sup_parts := by
     classical
     rw [Finset.sup_id_set_eq_sUnion]
     ext z; simp only [Set.mem_sUnion, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and,
       Set.mem_univ, iff_true]
-    have hmem : z ∈ ⋃ j : Fin (K ^ 1), circleKAdicArc K 1 j.1 := by
+    have hmem : z ∈ ⋃ j : Fin (K ^ 1), circleKAdicArc K 1 j.val := by
       rw [iUnion_circleKAdicArc_eq_univ (K := K) (n := 1) (by omega)]; exact Set.mem_univ z
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hmem
-    exact ⟨circleKAdicArc K 1 j.1, ⟨⟨j.1, lt_of_lt_of_eq j.isLt (pow_one K)⟩, rfl⟩, hj⟩
+    exact ⟨circleKAdicArc K 1 j.val, ⟨⟨j.val, lt_of_lt_of_eq j.isLt (pow_one K)⟩, rfl⟩, hj⟩
   bot_notMem := by
     classical
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Set.bot_eq_empty]
     rintro ⟨j, hj⟩
-    exact (circleKAdicArc_nonempty (K := K) (n := 1) (m := j.1) (by omega)).ne_empty hj
+    exact (circleKAdicArc_nonempty (K := K) (n := 1) (m := j.val) (by omega)).ne_empty hj
 
 /-- Definitional equality for `Dynamics.mulMarkovPartition`. -/
 lemma mulMarkovPartition_def (K : ℕ) (hK : 2 ≤ K) :
     (mulMarkovPartition K hK).parts =
-      @Finset.image _ _ (Classical.decEq _) (fun j : Fin K ↦ circleKAdicArc K 1 j.1)
+      @Finset.image _ _ (Classical.decEq _) (fun j : Fin K ↦ circleKAdicArc K 1 j.val)
         Finset.univ := by rfl
 
 /-- Range characterization of the parts of `Dynamics.mulMarkovPartition K hK`. -/
 theorem parts_mulMarkovPartition {K : ℕ} (hK : 2 ≤ K) :
     ((mulMarkovPartition K hK).parts : Set (Set UnitAddCircle)) =
-      Set.range (fun j : Fin K ↦ circleKAdicArc K 1 j.1) := by
+      Set.range (fun j : Fin K ↦ circleKAdicArc K 1 j.val) := by
   rw [mulMarkovPartition_def]; simp
 
 /-- Every part of `mulMarkovPartition K hK` is measurable in `UnitAddCircle`. -/
@@ -886,10 +897,10 @@ theorem measurableSet_mulMarkovPartition {K : ℕ} (hK : 2 ≤ K) :
     ∀ A ∈ (mulMarkovPartition K hK).parts, MeasurableSet A := fun A hA ↦ by
   have hmem : A ∈ ((mulMarkovPartition K hK).parts : Set (Set UnitAddCircle)) := hA
   rw [parts_mulMarkovPartition hK] at hmem
-  obtain ⟨j, rfl⟩ := hmem; exact measurableSet_circleKAdicArc K 1 j.1
+  obtain ⟨j, rfl⟩ := hmem; exact measurableSet_circleKAdicArc K 1 j.val
 
 private lemma injective_circleKAdicArc {K n : ℕ} (hK : 1 ≤ K) :
-    Function.Injective (fun m : Fin (K ^ n) ↦ circleKAdicArc K n m.1) := fun m₁ m₂ heq ↦ by
+    Function.Injective (fun m : Fin (K ^ n) ↦ circleKAdicArc K n m.val) := fun m₁ m₂ heq ↦ by
   by_contra hne
   have hdisj := pairwiseDisjoint_circleKAdicArc (K := K) (n := n) hK
     (Finset.mem_coe.mpr (Finset.mem_univ m₁)) (Finset.mem_coe.mpr (Finset.mem_univ m₂)) hne
@@ -898,45 +909,45 @@ private lemma injective_circleKAdicArc {K n : ℕ} (hK : 1 ≤ K) :
 
 private lemma inter_circleKAdicArc_preimage_eq {K : ℕ} (hK : 2 ≤ K) {n m : ℕ}
     (hm : m < K ^ n) (a : Fin K) :
-    circleKAdicArc K 1 a.1 ∩ (circleMulMap K ⁻¹' circleKAdicArc K n m) =
-      circleKAdicArc K (n + 1) (a.1 * K ^ n + m) := by
+    circleKAdicArc K 1 a.val ∩ (circleMulMap K ⁻¹' circleKAdicArc K n m) =
+      circleKAdicArc K (n + 1) (a.val * K ^ n + m) := by
   have hK1 : 1 ≤ K := by omega
-  have ha1 : a.1 < K ^ 1 := by rw [pow_one]; exact a.isLt
-  have hlt : a.1 * K ^ n + m < K ^ (n + 1) := by rw [pow_succ']; nlinarith [a.isLt]
+  have ha1 : a.val < K ^ 1 := by rw [pow_one]; exact a.isLt
+  have hlt : a.val * K ^ n + m < K ^ (n + 1) := by rw [pow_succ']; nlinarith [a.isLt]
   have hKn_pos : (0 : ℝ) < (K : ℝ) ^ n := pow_pos (by exact_mod_cast (by omega : 0 < K)) n
   ext z
   let u : ℝ := (AddCircle.equivIco (1 : ℝ) 0 z : ℝ)
   have hu_coe : (u : UnitAddCircle) = z := AddCircle.coe_equivIco
-  have heqv (hba : (a.1 : ℝ) ≤ (K : ℝ) * u ∧ (K : ℝ) * u < (a.1 : ℝ) + 1) :
-      (AddCircle.equivIco (1 : ℝ) 0 (circleMulMap K z) : ℝ) = (K : ℝ) * u - (a.1 : ℝ) := by
+  have heqv (hba : (a.val : ℝ) ≤ (K : ℝ) * u ∧ (K : ℝ) * u < (a.val : ℝ) + 1) :
+      (AddCircle.equivIco (1 : ℝ) 0 (circleMulMap K z) : ℝ) = (K : ℝ) * u - (a.val : ℝ) := by
     refine (UnitAddCircle.eq_equivIco_iff.mpr ⟨⟨by linarith [hba.1], by linarith [hba.2]⟩, ?_⟩).symm
-    rw [← hu_coe, circleMulMap_coe]; simpa using UnitAddCircle.coe_sub_int ((K : ℝ) * u) a.1
+    rw [← hu_coe, circleMulMap_coe]; simpa using UnitAddCircle.coe_sub_int ((K : ℝ) * u) a.val
   simp only [mem_inter_iff, mem_preimage, mem_circleKAdicArc_iff_floor hK1 ha1,
     mem_circleKAdicArc_iff_floor hK1 hlt]
   constructor
   · rintro ⟨ha, hmul⟩
-    have ha' : ⌊(K : ℝ) * u⌋ = (a.1 : ℤ) := by simpa using ha
+    have ha' : ⌊(K : ℝ) * u⌋ = (a.val : ℤ) := by simpa using ha
     rw [mem_circleKAdicArc_iff_floor hK1 hm,
       heqv (by exact_mod_cast Int.floor_eq_iff.mp ha')] at hmul
-    have hfl : ⌊(K : ℝ) ^ (n + 1) * u - ((a.1 * K ^ n : ℕ) : ℤ)⌋ = (m : ℤ) := by
+    have hfl : ⌊(K : ℝ) ^ (n + 1) * u - ((a.val * K ^ n : ℕ) : ℤ)⌋ = (m : ℤ) := by
       convert hmul using 2; push_cast; rw [pow_succ']; ring
     rw [Int.floor_sub_intCast, sub_eq_iff_eq_add] at hfl
     simpa [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, add_comm] using hfl
   · intro hfl
     have hfl' := Int.floor_eq_iff.mp hfl
     have hm_real : (m : ℝ) + 1 ≤ (K : ℝ) ^ n := by exact_mod_cast hm
-    have ha_bounds : (a.1 : ℝ) ≤ (K : ℝ) * u ∧ (K : ℝ) * u < (a.1 : ℝ) + 1 := by
-      have hlo : (a.1 : ℝ) * (K : ℝ) ^ n ≤ (K : ℝ) ^ (n + 1) * u := by
+    have ha_bounds : (a.val : ℝ) ≤ (K : ℝ) * u ∧ (K : ℝ) * u < (a.val : ℝ) + 1 := by
+      have hlo : (a.val : ℝ) * (K : ℝ) ^ n ≤ (K : ℝ) ^ (n + 1) * u := by
         have := hfl'.1; push_cast at this; linarith [Nat.cast_nonneg (α := ℝ) m]
-      have hhi : (K : ℝ) ^ (n + 1) * u < ((a.1 : ℝ) + 1) * (K : ℝ) ^ n := by
+      have hhi : (K : ℝ) ^ (n + 1) * u < ((a.val : ℝ) + 1) * (K : ℝ) ^ n := by
         have := hfl'.2; push_cast at this; linarith
       rw [pow_succ'] at hlo hhi
       exact ⟨(mul_le_mul_iff_left₀ hKn_pos).mp (by linarith),
         (mul_lt_mul_iff_left₀ hKn_pos).mp (by linarith)⟩
     refine ⟨by rw [pow_one, Int.floor_eq_iff]; exact_mod_cast ha_bounds, ?_⟩
     rw [mem_circleKAdicArc_iff_floor hK1 hm, heqv ha_bounds]
-    rw [show ⌊(K : ℝ) ^ n * ((K : ℝ) * u - (a.1 : ℝ))⌋ =
-        ⌊(K : ℝ) ^ (n + 1) * u - ((a.1 * K ^ n : ℕ) : ℤ)⌋ by
+    rw [show ⌊(K : ℝ) ^ n * ((K : ℝ) * u - (a.val : ℝ))⌋ =
+        ⌊(K : ℝ) ^ (n + 1) * u - ((a.val * K ^ n : ℕ) : ℤ)⌋ by
       congr 1; push_cast; rw [pow_succ']; ring, Int.floor_sub_intCast, hfl]; push_cast; ring
 
 /-- Exact $K^n$-arc description of the parts of the $n$-step dynamical refinement of
@@ -944,12 +955,12 @@ private lemma inter_circleKAdicArc_preimage_eq {K : ℕ} (hK : 2 ≤ K) {n m : �
 theorem parts_dynamicalRefinement_mulMarkovPartition {K : ℕ} (hK : 2 ≤ K) (n : ℕ) :
     (((mulMarkovPartition K hK).dynamicalRefinement (circleMulMap K) n).parts :
         Set (Set UnitAddCircle)) =
-      Set.range (fun m : Fin (K ^ n) ↦ circleKAdicArc K n m.1) := by
+      Set.range (fun m : Fin (K ^ n) ↦ circleKAdicArc K n m.val) := by
   have hK1 : 1 ≤ K := by omega
   induction n with
   | zero =>
     rw [Finpartition.dynamicalRefinement_zero, Finpartition.parts_top (by
-      rw [Set.bot_eq_empty]; exact Set.nonempty_iff_ne_empty.mp ⟨0, Set.mem_univ 0⟩),
+      rw [Set.bot_eq_empty]; exact Set.ne_empty_iff_nonempty.mpr ⟨0, Set.mem_univ 0⟩),
       Finset.coe_singleton]
     ext A; simp only [Set.mem_singleton_iff, Set.mem_range, Fin.exists_iff, pow_zero]
     refine ⟨?_, fun ⟨m, hm, h⟩ ↦ ?_⟩
@@ -968,18 +979,19 @@ theorem parts_dynamicalRefinement_mulMarkovPartition {K : ℕ} (hK : 2 ≤ K) (n
       rw [← Finset.mem_coe, ih] at hD
       obtain ⟨a, rfl⟩ := hA; obtain ⟨m, rfl⟩ := hD
       rw [inter_circleKAdicArc_preimage_eq hK m.isLt a]
-      exact ⟨⟨a.1 * K ^ n + m.1, by rw [pow_succ']; nlinarith [a.isLt, m.isLt]⟩, rfl⟩
+      exact ⟨⟨a.val * K ^ n + m.val, by rw [pow_succ']; nlinarith [a.isLt, m.isLt]⟩, rfl⟩
     · rintro ⟨m', rfl⟩
-      let a : Fin K := ⟨m'.1 / K ^ n, Nat.div_lt_of_lt_mul (by simpa [pow_succ] using m'.isLt)⟩
-      let m : Fin (K ^ n) := ⟨m'.1 % K ^ n, Nat.mod_lt m'.1 (Nat.pow_pos (by omega))⟩
-      have hm'_eq : a.1 * K ^ n + m.1 = m'.1 := by
-        simpa [a, m, Nat.mul_comm] using Nat.div_add_mod' m'.1 (K ^ n)
-      have hne : circleKAdicArc K (n + 1) m'.1 ≠ ∅ := (circleKAdicArc_nonempty hK1).ne_empty
-      refine ⟨hne, circleKAdicArc K 1 a.1, circleMulMap K ⁻¹' circleKAdicArc K n m.1, ⟨?_, ?_⟩, ?_⟩
+      let a : Fin K := ⟨m'.val / K ^ n, Nat.div_lt_of_lt_mul (by simpa [pow_succ] using m'.isLt)⟩
+      let m : Fin (K ^ n) := ⟨m'.val % K ^ n, Nat.mod_lt m'.val (Nat.pow_pos (by omega))⟩
+      have hm'_eq : a.val * K ^ n + m.val = m'.val := by
+        simpa [a, m, Nat.mul_comm] using Nat.div_add_mod' m'.val (K ^ n)
+      have hne : circleKAdicArc K (n + 1) m'.val ≠ ∅ := (circleKAdicArc_nonempty hK1).ne_empty
+      refine ⟨hne, circleKAdicArc K 1 a.val,
+        circleMulMap K ⁻¹' circleKAdicArc K n m.val, ⟨?_, ?_⟩, ?_⟩
       · rw [← Finset.mem_coe, parts_mulMarkovPartition hK]; exact ⟨a, rfl⟩
       · refine ⟨fun he ↦ hne (by
           rw [← hm'_eq, ← inter_circleKAdicArc_preimage_eq hK m.isLt a, he, Set.inter_empty]),
-          circleKAdicArc K n m.1, ?_, rfl⟩
+          circleKAdicArc K n m.val, ?_, rfl⟩
         rw [← Finset.mem_coe, ih]; exact ⟨m, rfl⟩
       · rw [inter_circleKAdicArc_preimage_eq hK m.isLt a, hm'_eq]
 
@@ -1001,10 +1013,10 @@ private lemma generateFrom_circleKAdicArc_eq_borel {K : ℕ} (hK : 2 ≤ K) :
       hU.preimage (AddCircle.continuous_mk' 1)
     let I : Type := {p : ℕ × ℕ // p.2 < K ^ p.1 ∧ circleKAdicArc K p.1 p.2 ⊆ U}
     have : Countable I := Subtype.countable
-    have hcov : U = ⋃ i : I, circleKAdicArc K i.1.1 i.1.2 := by
-      refine Set.Subset.antisymm (fun z hz ↦ ?_) (Set.iUnion_subset fun i ↦ i.2.2)
+    have hcov : U = ⋃ i : I, circleKAdicArc K i.val.1 i.val.2 := by
+      refine Set.Subset.antisymm (fun z hz ↦ ?_) (Set.iUnion_subset fun i ↦ i.property.2)
       let u : ℝ := (AddCircle.equivIco (1 : ℝ) 0 z : ℝ)
-      have hu_mem : u ∈ Ico (0 : ℝ) 1 := by simpa using (AddCircle.equivIco (1 : ℝ) 0 z).2
+      have hu_mem : u ∈ Ico (0 : ℝ) 1 := by simpa using (AddCircle.equivIco (1 : ℝ) 0 z).property
       have hu_coe : (u : UnitAddCircle) = z := AddCircle.coe_equivIco
       obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU_pre u (by simpa [hu_coe] using hz)
       have hinv_lt : (K : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast (by omega : 1 < K))
@@ -1034,7 +1046,7 @@ private lemma generateFrom_circleKAdicArc_eq_borel {K : ℕ} (hK : 2 ≤ K) :
         u, hu_arc, hu_coe⟩
     rw [hcov]
     exact MeasurableSet.iUnion fun i ↦
-      MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨i.1.1, i.1.2, i.2.1, rfl⟩)
+      MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨i.val.1, i.val.2, i.property.1, rfl⟩)
   · rintro S (rfl | ⟨n, m, -, rfl⟩) <;>
       [exact MeasurableSet.empty; exact measurableSet_circleKAdicArc K n m]
 
@@ -1089,7 +1101,7 @@ private lemma partitionEntropy_dynamicalRefinement_mulMarkovPartition_volume {K 
     partitionEntropy volume ((mulMarkovPartition K hK).dynamicalRefinement (circleMulMap K) n) =
       (n : ℝ) * Real.log K := by
   have hK_pos : (0 : ℝ) < K := by exact_mod_cast (by omega : 0 < K)
-  let f : Fin (K ^ n) → Set UnitAddCircle := fun m ↦ circleKAdicArc K n m.1
+  let f : Fin (K ^ n) → Set UnitAddCircle := fun m ↦ circleKAdicArc K n m.val
   have hparts : ((mulMarkovPartition K hK).dynamicalRefinement (circleMulMap K) n).parts =
       Finset.univ.image f := by
     rw [← Finset.coe_inj, parts_dynamicalRefinement_mulMarkovPartition hK n,
@@ -1097,9 +1109,9 @@ private lemma partitionEntropy_dynamicalRefinement_mulMarkovPartition_volume {K 
   rw [partitionEntropy_def, hparts,
     Finset.sum_image (fun _ _ _ _ h ↦ injective_circleKAdicArc (by omega) h)]
   have hterm : ∀ m : Fin (K ^ n),
-      Real.negMulLog (volume.real (circleKAdicArc K n m.1)) =
+      Real.negMulLog (volume.real (circleKAdicArc K n m.val)) =
         ((K : ℝ) ^ n)⁻¹ * ((n : ℝ) * Real.log K) := fun m ↦ by
-    rw [MeasureTheory.measureReal_def, volume_circleKAdicArc hK n m.1 m.isLt,
+    rw [MeasureTheory.measureReal_def, volume_circleKAdicArc hK n m.val m.isLt,
       ENNReal.toReal_ofReal (by positivity), Real.negMulLog, Real.log_inv, Real.log_pow]; ring
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   rw [Nat.cast_pow, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero n hK_pos.ne'), one_mul]

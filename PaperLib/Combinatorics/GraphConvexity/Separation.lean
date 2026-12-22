@@ -43,6 +43,11 @@ graph convexity:
   `SimpleGraph.innerFrontier_compl_self`
 - `SimpleGraph.IsMonophonicHalfSpace`, `SimpleGraph.AreMonophonicHalfSpaceSeparable`,
   `SimpleGraph.monophonicShadow`, `SimpleGraph.areMonophonicHalfSpaceSeparable_monophonicHull_iff`
+
+## References
+
+* Mohammed Elaroussi, Lhouari Nourine, Simon Vilmin, *Half-space separation in monophonic
+  convexity*, arXiv:2404.17564 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

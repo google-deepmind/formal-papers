@@ -95,6 +95,12 @@ submodularity on symmetric indefinite matrices.
   `Matrix.not_isSubmodular_elogPrincipalMinor_indefiniteSubmodCounterexample`,
   `Matrix.not_isSubmodular_logPrincipalMinor_indefiniteSubmodCounterexample`,
   `Matrix.not_isSubmodular_log_principalMinor_indefiniteSubmodCounterexample`.
+
+## References
+
+* Satoru Iwata, Taihei Oki, Shinsaku Sakaue, *Rate Constant Matrix Contraction Method for Stiff
+  Master Equations with Detailed Balance*, arXiv:2312.05470 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -112,55 +118,55 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι]
 private noncomputable def unionEquivSumInterSdiff {S T : Finset ι} :
     (↥(S ∩ T) ⊕ (↥(S \ T) ⊕ ↥(T \ S))) ≃ ↥(S ∪ T) where
   toFun
-    | .inl x => ⟨x.1, Finset.mem_union_left T (Finset.mem_inter.mp x.2).1⟩
-    | .inr (.inl y) => ⟨y.1, Finset.mem_union_left T (Finset.mem_sdiff.mp y.2).1⟩
-    | .inr (.inr z) => ⟨z.1, Finset.mem_union_right S (Finset.mem_sdiff.mp z.2).1⟩
+    | .inl x => ⟨x.val, Finset.mem_union_left T (Finset.mem_inter.mp x.property).1⟩
+    | .inr (.inl y) => ⟨y.val, Finset.mem_union_left T (Finset.mem_sdiff.mp y.property).1⟩
+    | .inr (.inr z) => ⟨z.val, Finset.mem_union_right S (Finset.mem_sdiff.mp z.property).1⟩
   invFun x :=
-    if hxS : x.1 ∈ S then
-      if hxT : x.1 ∈ T then .inl ⟨x.1, Finset.mem_inter.mpr ⟨hxS, hxT⟩⟩
-      else .inr (.inl ⟨x.1, Finset.mem_sdiff.mpr ⟨hxS, hxT⟩⟩)
+    if hxS : x.val ∈ S then
+      if hxT : x.val ∈ T then .inl ⟨x.val, Finset.mem_inter.mpr ⟨hxS, hxT⟩⟩
+      else .inr (.inl ⟨x.val, Finset.mem_sdiff.mpr ⟨hxS, hxT⟩⟩)
     else
-      .inr (.inr ⟨x.1, Finset.mem_sdiff.mpr
-        ⟨(Finset.mem_union.mp x.2).resolve_left hxS, hxS⟩⟩)
+      .inr (.inr ⟨x.val, Finset.mem_sdiff.mpr
+        ⟨(Finset.mem_union.mp x.property).resolve_left hxS, hxS⟩⟩)
   left_inv x := by
     rcases x with x | y | z
-    · simp [(Finset.mem_inter.mp x.2).1, (Finset.mem_inter.mp x.2).2]
-    · simp [(Finset.mem_sdiff.mp y.2).1, (Finset.mem_sdiff.mp y.2).2]
-    · simp [(Finset.mem_sdiff.mp z.2).2]
+    · simp [(Finset.mem_inter.mp x.property).1, (Finset.mem_inter.mp x.property).2]
+    · simp [(Finset.mem_sdiff.mp y.property).1, (Finset.mem_sdiff.mp y.property).2]
+    · simp [(Finset.mem_sdiff.mp z.property).2]
   right_inv x := by
-    by_cases hxS : x.1 ∈ S
-    · by_cases hxT : x.1 ∈ T <;> simp [hxS, hxT]
+    by_cases hxS : x.val ∈ S
+    · by_cases hxT : x.val ∈ T <;> simp [hxS, hxT]
     · simp [hxS]
 
 private noncomputable def leftEquivSumInterSdiff (S T : Finset ι) :
     (↥(S ∩ T) ⊕ ↥(S \ T)) ≃ ↥S where
   toFun
-    | .inl x => ⟨x.1, (Finset.mem_inter.mp x.2).1⟩
-    | .inr y => ⟨y.1, (Finset.mem_sdiff.mp y.2).1⟩
+    | .inl x => ⟨x.val, (Finset.mem_inter.mp x.property).1⟩
+    | .inr y => ⟨y.val, (Finset.mem_sdiff.mp y.property).1⟩
   invFun x :=
-    if hxT : x.1 ∈ T then .inl ⟨x.1, Finset.mem_inter.mpr ⟨x.2, hxT⟩⟩
-    else .inr ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hxT⟩⟩
+    if hxT : x.val ∈ T then .inl ⟨x.val, Finset.mem_inter.mpr ⟨x.property, hxT⟩⟩
+    else .inr ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hxT⟩⟩
   left_inv x := by
     rcases x with x | y
-    · simp [(Finset.mem_inter.mp x.2).2]
-    · simp [(Finset.mem_sdiff.mp y.2).2]
+    · simp [(Finset.mem_inter.mp x.property).2]
+    · simp [(Finset.mem_sdiff.mp y.property).2]
   right_inv x := by
-    by_cases hxT : x.1 ∈ T <;> simp [hxT]
+    by_cases hxT : x.val ∈ T <;> simp [hxT]
 
 private noncomputable def rightEquivSumInterSdiff (S T : Finset ι) :
     (↥(S ∩ T) ⊕ ↥(T \ S)) ≃ ↥T where
   toFun
-    | .inl x => ⟨x.1, (Finset.mem_inter.mp x.2).2⟩
-    | .inr z => ⟨z.1, (Finset.mem_sdiff.mp z.2).1⟩
+    | .inl x => ⟨x.val, (Finset.mem_inter.mp x.property).2⟩
+    | .inr z => ⟨z.val, (Finset.mem_sdiff.mp z.property).1⟩
   invFun x :=
-    if hxS : x.1 ∈ S then .inl ⟨x.1, Finset.mem_inter.mpr ⟨hxS, x.2⟩⟩
-    else .inr ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hxS⟩⟩
+    if hxS : x.val ∈ S then .inl ⟨x.val, Finset.mem_inter.mpr ⟨hxS, x.property⟩⟩
+    else .inr ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hxS⟩⟩
   left_inv x := by
     rcases x with x | z
-    · simp [(Finset.mem_inter.mp x.2).1]
-    · simp [(Finset.mem_sdiff.mp z.2).2]
+    · simp [(Finset.mem_inter.mp x.property).1]
+    · simp [(Finset.mem_sdiff.mp z.property).2]
   right_inv x := by
-    by_cases hxS : x.1 ∈ S <;> simp [hxS]
+    by_cases hxS : x.val ∈ S <;> simp [hxS]
 
 /-- **Finset Koteljanskii inequality**: for a positive-semidefinite matrix `A` over `𝕜`
 (`[RCLike 𝕜]`) and arbitrary finite index subsets `S, T : Finset ι`,
@@ -574,17 +580,17 @@ theorem isSubmodular_logPrincipalMinor_neg_mul_diagonal_inv_subblock
   let e : U ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
   have heq : (fun S : Finset U ↦
       (-(L * diagonal (fun i ↦ (d i)⁻¹))).logPrincipalMinor (S.map e)) =
-      fun S : Finset U ↦ L.logPrincipalMinor (S.map e) + ∑ i ∈ S, -Real.log (d i.1) := by
+      fun S : Finset U ↦ L.logPrincipalMinor (S.map e) + ∑ i ∈ S, -Real.log (d i.val) := by
     funext S
     have hSU : S.map e ⊆ U := fun x hx ↦ by
       obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-      exact y.2
+      exact y.property
     rw [logPrincipalMinor_neg_mul_diagonal_inv_eq hU hd hSU, Finset.sum_map,
       Finset.sum_neg_distrib, sub_eq_add_neg]
     rfl
   rw [heq]
   exact (isSubmodular_logPrincipalMinor_subblock hU).add
-    (TauCeti.isSubmodular_finsetSum (fun i : U ↦ -Real.log (d i.1)))
+    (TauCeti.isSubmodular_finsetSum (fun i : U ↦ -Real.log (d i.val)))
 
 /-- **Restricted-subset submodular inequality for diagonal-scaled log-abs-minors**: for
 `K = -(L * diagonal (fun i ↦ (d i)⁻¹))` with `L[U]` positive definite, `0 < d i` on `U`, and
@@ -623,18 +629,18 @@ variable {ι : Type*} [DecidableEq ι]
 private noncomputable def insertEquivSumUnit {S : Finset ι} {j : ι} (hj : j ∉ S) :
     (↥S ⊕ Unit) ≃ ↥(insert j S) where
   toFun
-    | .inl s => ⟨s.1, Finset.mem_insert_of_mem s.2⟩
+    | .inl s => ⟨s.val, Finset.mem_insert_of_mem s.property⟩
     | .inr () => ⟨j, Finset.mem_insert_self j S⟩
   invFun x :=
-    if hx : x.1 = j then .inr ()
-    else .inl ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+    if hx : x.val = j then .inr ()
+    else .inl ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
   left_inv x := by
     rcases x with s | u
-    · have hsj : s.1 ≠ j := fun h ↦ hj (h ▸ s.2)
+    · have hsj : s.val ≠ j := fun h ↦ hj (h ▸ s.property)
       simp [hsj]
     · simp
   right_inv x := by
-    by_cases hx : x.1 = j
+    by_cases hx : x.val = j
     · simp [hx, Subtype.ext_iff]
     · simp [hx]
 
@@ -798,7 +804,7 @@ theorem logDetSubmodWitnessMatrix_strict_diminishing_returns :
   have h01 : A.principalMinor ({0, 1} : Finset (Fin 3)) = 4 := by
     let e : Fin 2 ≃ ↥({0, 1} : Finset (Fin 3)) :=
       { toFun := ![⟨0, by decide⟩, ⟨1, by decide⟩]
-        invFun := fun x ↦ if x.1 = 0 then 0 else 1
+        invFun := fun x ↦ if x.val = 0 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨x, hx⟩ ↦ by
           fin_cases x <;> simp at hx ⊢ }
@@ -808,7 +814,7 @@ theorem logDetSubmodWitnessMatrix_strict_diminishing_returns :
   have h02 : A.principalMinor (insert 2 ({0} : Finset (Fin 3))) = 3 := by
     let e : Fin 2 ≃ ↥(insert 2 ({0} : Finset (Fin 3))) :=
       { toFun := ![⟨0, by decide⟩, ⟨2, by decide⟩]
-        invFun := fun x ↦ if x.1 = 0 then 0 else 1
+        invFun := fun x ↦ if x.val = 0 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨x, hx⟩ ↦ by
           fin_cases x <;> simp at hx ⊢ }
@@ -819,7 +825,7 @@ theorem logDetSubmodWitnessMatrix_strict_diminishing_returns :
     have huniv : insert (2 : Fin 3) ({0, 1} : Finset (Fin 3)) = Finset.univ := by decide
     let e : Fin 3 ≃ ↥(Finset.univ : Finset (Fin 3)) :=
       { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩
-        invFun := fun x ↦ x.1
+        invFun := fun x ↦ x.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [huniv, principalMinor_def, ← det_submatrix_equiv_self e]
@@ -903,7 +909,7 @@ theorem isSubmodular_elogPrincipalMinor_singularLaplacianWitness :
   rw [elogPrincipalMinor_eq_bot_iff]
   let e : Fin 2 ≃ ↥(Finset.univ : Finset (Fin 2)) :=
     { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩
-      invFun := fun x ↦ x.1
+      invFun := fun x ↦ x.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [principalMinor_def, ← det_submatrix_equiv_self e]
@@ -953,7 +959,7 @@ private lemma indefiniteSubmodCounterexample_minors :
   have h01 : indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} : Finset (Fin 3)) = 1 := by
     let e : Fin 2 ≃ ↥({0, 1} : Finset (Fin 3)) :=
       { toFun := ![⟨0, by decide⟩, ⟨1, by decide⟩]
-        invFun := fun x ↦ if x.1 = 0 then 0 else 1
+        invFun := fun x ↦ if x.val = 0 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨x, hx⟩ ↦ by fin_cases x <;> simp at hx ⊢ }
     rw [principalMinor_def, ← det_submatrix_equiv_self e, det_fin_two]
@@ -972,7 +978,7 @@ private lemma indefiniteSubmodCounterexample_minors :
     have huniv : ({0, 1} : Finset (Fin 3)) ∪ {2} = Finset.univ := by decide
     let e : Fin 3 ≃ ↥(Finset.univ : Finset (Fin 3)) :=
       { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩
-        invFun := fun x ↦ x.1
+        invFun := fun x ↦ x.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [huniv, principalMinor_def, ← det_submatrix_equiv_self e]

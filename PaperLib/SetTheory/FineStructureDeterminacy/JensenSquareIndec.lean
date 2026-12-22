@@ -306,19 +306,20 @@ private theorem type_image_strictMono_Iio {β : Ordinal.{u}} {f : Ordinal.{u} �
   have hEmb :
       ((· < · : S → S → Prop) ↪r (· < · : Set.Iio β → Set.Iio β → Prop)) := by
     classical
-    refine ⟨⟨fun x ↦ ⟨Classical.choose x.2, (Classical.choose_spec x.2).1⟩, ?_⟩, ?_⟩
+    refine ⟨⟨fun x ↦ ⟨Classical.choose x.property, (Classical.choose_spec x.property).1⟩, ?_⟩, ?_⟩
     · intro x y hEq
-      have h1 : Classical.choose x.2 = Classical.choose y.2 := congrArg Subtype.val hEq
+      have h1 : Classical.choose x.property = Classical.choose y.property :=
+          congrArg Subtype.val hEq
       apply Subtype.ext
-      rw [← (Classical.choose_spec x.2).2, ← (Classical.choose_spec y.2).2, h1]
+      rw [← (Classical.choose_spec x.property).2, ← (Classical.choose_spec y.property).2, h1]
     · intro x y
-      set a := Classical.choose x.2
-      set b := Classical.choose y.2
-      have ha : a < β := (Classical.choose_spec x.2).1
-      have hb : b < β := (Classical.choose_spec y.2).1
-      have hfa : f a = x.1 := (Classical.choose_spec x.2).2
-      have hfb : f b = y.1 := (Classical.choose_spec y.2).2
-      change a < b ↔ x.1 < y.1
+      set a := Classical.choose x.property
+      set b := Classical.choose y.property
+      have ha : a < β := (Classical.choose_spec x.property).1
+      have hb : b < β := (Classical.choose_spec y.property).1
+      have hfa : f a = x.val := (Classical.choose_spec x.property).2
+      have hfb : f b = y.val := (Classical.choose_spec y.property).2
+      change a < b ↔ x.val < y.val
       rw [← hfa, ← hfb]
       constructor
       · exact hf a b ha hb
@@ -337,7 +338,7 @@ private theorem type_subset_image_strictMono {A : Set Ordinal.{u}} {β : Ordinal
     Ordinal.type (· < · : A → A → Prop) ≤ Ordinal.lift.{u + 1} β := by
   let S : Set Ordinal.{u} := f '' Set.Iio β
   let emb : ((· < · : A → A → Prop) ↪r (· < · : S → S → Prop)) :=
-    ⟨⟨fun x ↦ ⟨x.1, hA x.2⟩,
+    ⟨⟨fun x ↦ ⟨x.val, hA x.property⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩, Iff.rfl⟩
   exact emb.ordinal_type_le.trans (type_image_strictMono_Iio hf)
 

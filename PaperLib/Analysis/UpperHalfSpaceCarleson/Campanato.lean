@@ -5,6 +5,9 @@ public import PaperLib.Analysis.UpperHalfSpaceCarleson.Defs
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -452,7 +455,7 @@ theorem MemMorrey.memSquareCampanato {α : ℝ} {f : E → ℝ}
         rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hr _)).ne'] at h1
         exact lt_irrefl ⊤ h1
     have hL2 : MemLp f 2 (volume.restrict (closedBall (0 : E) r)) :=
-      (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (p := 2) (by norm_num)
+      (memLp_iff_lintegral_rpow_eNorm_lt_top (p := 2) (by norm_num)
         (by norm_num) hf.1.restrict).mpr (by simpa using hlint)
     have : IsFiniteMeasure (volume.restrict (closedBall (0 : E) r)) :=
       isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
@@ -499,7 +502,7 @@ theorem ae_eq_const_of_memSquareCampanato_of_add_two_mul_lt_zero {α : ℝ}
               mul_le_mul_right (le_squareCampanatoSeminorm_sq (0 : E) hr0) _
       have heLp_sq := ENNReal.rpow_le_rpow (TauCeti.eLpNorm_sub_setAverage_le
         (μ := (volume : Measure E)) (f := f) (s := closedBall (0 : E) R)
-        measure_closedBall_lt_top.ne one_le_two (by norm_num) (⨍ z in closedBall (0 : E) r, f z))
+        measure_closedBall_lt_top.ne one_le_two (⨍ z in closedBall (0 : E) r, f z))
         (by norm_num : (0 : ℝ) ≤ 2)
       have heLp_eq (c : ℝ) : eLpNorm (fun x ↦ f x - c) 2 (volume.restrict (closedBall (0 : E) R)) =
           (∫⁻ y in closedBall (0 : E) R, ‖f y - c‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by

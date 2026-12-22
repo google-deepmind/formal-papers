@@ -104,7 +104,7 @@ theorem exists_maximal_separated_cover {B : Set G} (hBfin : B.Finite) (hBinv : B
       Classical.choose (QuotientGroup.mk_surjective q)
     have hgRep : ∀ q : Q, QuotientGroup.mk (gRep q) = q := fun q ↦
       Classical.choose_spec (QuotientGroup.mk_surjective q)
-    let rep : Q → G := fun q ↦ (gRep q).1
+    let rep : Q → G := fun q ↦ (gRep q).val
     have hrep_inj : Function.Injective rep := by
       intro a b hab
       have hsub : gRep a = gRep b := Subtype.ext hab
@@ -182,13 +182,13 @@ private lemma tailIdx_injective {d : ℕ} (j₀ : Fin d) :
   omega
 
 private lemma tailIdx_tailIdx_eq {d : ℕ} (j₀ : Fin d)
-    (j' : Fin (d - (j₀.1 + 1)))
-    (l : Fin (d - ((tailIdx j₀ j').1 + 1))) :
+    (j' : Fin (d - (j₀.val + 1)))
+    (l : Fin (d - ((tailIdx j₀ j').val + 1))) :
     tailIdx (tailIdx j₀ j') l =
       tailIdx j₀ (tailIdx j' (l.cast (by simp only [val_tailIdx]; omega))) := by
   apply Fin.ext
   simp only [val_tailIdx]
-  change (j₀.1 + 1 + j'.1) + 1 + l.1 = j₀.1 + 1 + (j'.1 + 1 + l.1)
+  change (j₀.val + 1 + j'.val) + 1 + l.val = j₀.val + 1 + (j'.val + 1 + l.val)
   omega
 
 /-- Restriction of a `ProgressiveStage`'s raw upper-triangularity to any tail sub-tuple
@@ -197,9 +197,9 @@ lemma ProgressiveStage.tail_raw {F : FiniteGleasonFrame S} {ρ : ℝ} {d : ℕ}
     (st : ProgressiveStage F ρ d) (hρ_pos : 0 < ρ) (j₀ : Fin d) :
     ∀ᶠ n in (ultraFilter : Filter ℕ),
       ∀ (hBinv : (S.B n)⁻¹ = S.B n) [(gleasonCoreIn (S.B n) hBinv ρ).Normal]
-        (hu_sub : ∀ l : Fin (d - (j₀.1 + 1)),
+        (hu_sub : ∀ l : Fin (d - (j₀.val + 1)),
           st.u (tailIdx j₀ l) n ∈ gleasonBallSubgroup (S.B n) ρ),
-        ∀ i' j' : Fin (d - (j₀.1 + 1)), i' < j' → ∀ b₁ b₂ : Bool,
+        ∀ i' j' : Fin (d - (j₀.val + 1)), i' < j' → ∀ b₁ b₂ : Bool,
           ⁅signedGen (QuotientGroup.mk ⟨st.u (tailIdx j₀ i') n, hu_sub i'⟩ :
               gleasonBallSubgroup (S.B n) ρ ⧸ gleasonCoreIn (S.B n) hBinv ρ) b₁,
             signedGen (QuotientGroup.mk ⟨st.u (tailIdx j₀ j') n, hu_sub j'⟩ :
@@ -220,11 +220,11 @@ lemma ProgressiveStage.tail_raw {F : FiniteGleasonFrame S} {ρ : ℝ} {d : ℕ}
   have hu_full : ∀ i : Fin d, st.u i n ∈ gleasonBallSubgroup (S.B n) ρ :=
     fun i ↦ Subgroup.subset_closure (huρ i)
   have hij : tailIdx j₀ i' < tailIdx j₀ j' := by
-    change (tailIdx j₀ i').1 < (tailIdx j₀ j').1
+    change (tailIdx j₀ i').val < (tailIdx j₀ j').val
     simp only [val_tailIdx]
     exact Nat.add_lt_add_left hij' _
   have hmem := hrawn hBinv hu_full (tailIdx j₀ i') (tailIdx j₀ j') hij b₁ b₂
-  have hrank : d - ((tailIdx j₀ j').1 + 1) = (d - (j₀.1 + 1)) - (j'.1 + 1) := by
+  have hrank : d - ((tailIdx j₀ j').val + 1) = (d - (j₀.val + 1)) - (j'.val + 1) := by
     simp only [val_tailIdx]; omega
   have hprog : noncommProgression
       (tailGen (fun l ↦ (QuotientGroup.mk ⟨st.u l n, hu_full l⟩ :
@@ -286,7 +286,7 @@ theorem ProgressiveStage.exists_tail_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
     refine ⟨{1}, by simp, fun q hqlt ↦ ?_⟩
     have hmem := hminn hBinv hu_mem q hqlt
     rw [hE0, pow_one] at hmem
-    have hrank0 : d - (j0.1 + 1) = 0 := by dsimp only [j0]; omega
+    have hrank0 : d - (j0.val + 1) = 0 := by dsimp only [j0]; omega
     have hprog_one : noncommProgression
         (tailGen (fun i ↦ (QuotientGroup.mk ⟨st.u i n, hu_mem i⟩ :
           gleasonBallSubgroup (S.B n) ρ ⧸ gleasonCoreIn (S.B n) hBinv ρ)) j0)
@@ -314,7 +314,7 @@ theorem ProgressiveStage.exists_tail_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
     let j_m1 : Fin d := ⟨d - 1 - (m + 1), by omega⟩
     have hjm1_lt_jm : j_m1 < j_m := by
       change d - 1 - (m + 1) < d - 1 - m; omega
-    let k : ℕ := d - (j_m1.1 + 1)
+    let k : ℕ := d - (j_m1.val + 1)
     let u_sub : Fin k → ∀ n, seq.G n := fun l ↦ st.u (tailIdx j_m1 l)
     let X_sub : Fin k → LieSpace M.D := fun l ↦ st.X (tailIdx j_m1 l)
     have hli_sub : LinearIndependent ℝ X_sub :=
@@ -334,7 +334,7 @@ theorem ProgressiveStage.exists_tail_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
         gleasonNorm (S.B n) (u_sub l n) ≤ C_ord * gleasonNorm (S.B n) (st.w j_m n) := by
       intro l
       have hidx_ge : j_m ≤ tailIdx j_m1 l := by
-        change j_m.1 ≤ (tailIdx j_m1 l).1
+        change j_m.val ≤ (tailIdx j_m1 l).val
         simp only [val_tailIdx, j_m, j_m1]; omega
       have hw_le : ∀ᶠ n in (ultraFilter : Filter ℕ),
           gleasonNorm (S.B n) (st.w (tailIdx j_m1 l) n) ≤ gleasonNorm (S.B n) (st.w j_m n) := by
@@ -408,11 +408,11 @@ theorem ProgressiveStage.exists_tail_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
           Finset.exists_min_image hRfin.toFinset (quotGleasonNorm (S.B n) hBinv ρ) ⟨q, hq_in⟩
         have hymin_red := hRfin.mem_toFinset.mp hymin_mem
         obtain ⟨g_sub, hg_eq⟩ := QuotientGroup.mk_surjective ymin
-        have hgnorm : gleasonNorm (S.B n) g_sub.1 = quotGleasonNorm (S.B n) hBinv ρ ymin := by
+        have hgnorm : gleasonNorm (S.B n) g_sub.val = quotGleasonNorm (S.B n) hBinv ρ ymin := by
           rw [← hg_eq, quotGleasonNorm_mk]
-        refine ⟨g_sub.1, hgnorm.symm ▸ hqall ymin hymin_red,
+        refine ⟨g_sub.val, hgnorm.symm ▸ hqall ymin hymin_red,
           hgnorm.symm ▸ lt_of_le_of_lt hymin_red.1 hqlt,
-          hBinv, hinst, hu_mem, g_sub.2, q, hg_eq.symm ▸ hymin_red, fun y' hy' ↦ ?_⟩
+          hBinv, hinst, hu_mem, g_sub.property, q, hg_eq.symm ▸ hymin_red, fun y' hy' ↦ ?_⟩
         rw [hgnorm]
         exact hymin_le y' (hRfin.mem_toFinset.mpr hy')
       let v : ∀ n, seq.G n := fun n ↦
@@ -584,8 +584,8 @@ theorem ProgressiveStage.exists_tail_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
       have hp1_sub : p1 ∈ noncommProgression (tailGen uq j_m1)
           (fun l ↦ C_m * gleasonNorm (S.B n) (st.w j_m1 n) /
             gleasonNorm (S.B n) (st.u (tailIdx j_m1 l) n)) := by
-        let idxMap : Fin (d - (j_m.1 + 1)) → Fin (d - (j_m1.1 + 1)) :=
-          fun l ↦ ⟨l.1 + 1, by dsimp only [j_m, j_m1]; omega⟩
+        let idxMap : Fin (d - (j_m.val + 1)) → Fin (d - (j_m1.val + 1)) :=
+          fun l ↦ ⟨l.val + 1, by dsimp only [j_m, j_m1]; omega⟩
         have hidx_inj : Function.Injective idxMap := fun a b hab ↦
           Fin.ext (Nat.add_right_cancel (congrArg Fin.val hab))
         have hidx_eq : ∀ l, tailIdx j_m1 (idxMap l) = tailIdx j_m l := fun l ↦ by
@@ -665,10 +665,10 @@ theorem ProgressiveStage.exists_ball_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
         let _ := hinst
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
         rw [quotGleasonNorm_mk] at hqlt
-        have hgpos : 0 < gleasonNorm (S.B n) g.1 := by
+        have hgpos : 0 < gleasonNorm (S.B n) g.val := by
           refine lt_of_le_of_ne (gleasonNorm_nonneg _ _) (Ne.symm fun hz ↦ hqne1 ?_)
           exact (quotGleasonNorm_eq_zero_iff (QuotientGroup.mk g)).mp (by rwa [quotGleasonNorm_mk])
-        exact ⟨g.1, hgpos, lt_of_lt_of_le hqlt (min_le_right _ _)⟩
+        exact ⟨g.val, hgpos, lt_of_lt_of_le hqlt (min_le_right _ _)⟩
       obtain ⟨idx, hidx_ge, hidx_P⟩ := exists_ultraFilter_diag hP
       let v : ∀ n, seq.G n := fun n ↦
         if h : ∃ g : seq.G n, 0 < gleasonNorm (S.B n) g ∧
@@ -702,7 +702,7 @@ theorem ProgressiveStage.exists_ball_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
     refine ⟨{1}, by simp, fun q hqlt ↦ ?_⟩
     rw [hn hBinv q hqlt]
     refine ⟨1, by simp, 1, ?_, mul_one 1⟩
-    exact one_mem_noncommProgression _ fun i ↦ False.elim (by have := i.2; omega)
+    exact one_mem_noncommProgression _ fun i ↦ False.elim (by have := i.isLt; omega)
   · -- Positive rank d ≥ 1: st.X spans all of LieSpace M.D.
     have hspan_top : Submodule.span ℝ (Set.range st.X) = ⊤ := by
       refine Submodule.eq_top_of_finrank_eq ?_
@@ -758,11 +758,11 @@ theorem ProgressiveStage.exists_ball_cover {F : FiniteGleasonFrame S} {ρ : ℝ}
           Finset.exists_min_image hRfin.toFinset (quotGleasonNorm (S.B n) hBinv ρ) ⟨q, hq_in⟩
         have hymin_red := hRfin.mem_toFinset.mp hymin_mem
         obtain ⟨g_sub, hg_eq⟩ := QuotientGroup.mk_surjective ymin
-        have hgnorm : gleasonNorm (S.B n) g_sub.1 = quotGleasonNorm (S.B n) hBinv ρ ymin := by
+        have hgnorm : gleasonNorm (S.B n) g_sub.val = quotGleasonNorm (S.B n) hBinv ρ ymin := by
           rw [← hg_eq, quotGleasonNorm_mk]
-        refine ⟨g_sub.1, hgnorm.symm ▸ hqall ymin hymin_red,
+        refine ⟨g_sub.val, hgnorm.symm ▸ hqall ymin hymin_red,
           hgnorm.symm ▸ lt_of_le_of_lt hymin_red.1 (lt_of_lt_of_le hqlt (min_le_right _ _)),
-          hBinv, hinst, hu_mem, g_sub.2, q, hg_eq.symm ▸ hymin_red, fun y' hy' ↦ ?_⟩
+          hBinv, hinst, hu_mem, g_sub.property, q, hg_eq.symm ▸ hymin_red, fun y' hy' ↦ ?_⟩
         rw [hgnorm]
         exact hymin_le y' (hRfin.mem_toFinset.mpr hy')
       obtain ⟨idx, hidx_ge, hidx_P⟩ := exists_ultraFilter_diag hP

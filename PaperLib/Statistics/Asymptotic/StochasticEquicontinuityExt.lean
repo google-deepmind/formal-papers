@@ -3,7 +3,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
-import PaperLib.Statistics.Asymptotic.MEstimator
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # Stochastic Equicontinuity and Uniform Convergence for Extremum Estimators
@@ -52,6 +52,12 @@ Daniel McFadden (1994, *Handbook of Econometrics*, Vol. IV, Ch. 36):
   `ProbabilityTheory.tendstoInMeasure_of_approx_max_of_uniform`,
   `ProbabilityTheory.tendstoInMeasure_of_unique_max_of_uniform`,
   `ProbabilityTheory.tendstoInMeasure_of_unique_min_of_uniform`.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,22 +270,24 @@ theorem IsTightInProb.of_tendstoInMeasure {Ω₀ : Type*} [MeasurableSpace Ω₀
     _ < η / 2 + η / 2 := add_lt_add hk_real hi
     _ = η := add_halves η
 
-/-- Norms of a family converging in distribution in a normed Borel space are stochastically
-bounded (`O_P(1)`). -/
+/-- Norms of a family converging in distribution in a seminormed group with opens measurable are
+stochastically bounded (`O_P(1)`). -/
 theorem IsTightInProb.norm_of_tendstoInDistribution {F Ω' : Type*}
     [∀ i, IsProbabilityMeasure (P i)] [MeasurableSpace Ω'] {P' : Measure Ω'}
-    [IsProbabilityMeasure P'] [NormedAddCommGroup F] [MeasurableSpace F] [BorelSpace F]
-    {X : (i : ι) → Ω i → F} {Z : Ω' → F} (hXZ : TendstoInDistribution X l Z P P') :
+    [IsProbabilityMeasure P'] [SeminormedAddCommGroup F] [MeasurableSpace F]
+    [OpensMeasurableSpace F] {X : (i : ι) → Ω i → F} {Z : Ω' → F}
+    (hXZ : TendstoInDistribution X l Z P P') :
     IsTightInProb l P (fun i ω ↦ ‖X i ω‖) := by
   rw [isTightInProb_iff]
   intro η hη
-  obtain ⟨K, hK, hev⟩ := hXZ.exists_eventually_measureReal_norm_ge_lt hη
-  refine ⟨K, zero_lt_one.trans_le hK, ?_⟩
-  filter_upwards [hev] with i hi
-  have hsub : {ω : Ω i | K < |‖X i ω‖|} ⊆ {ω | K ≤ ‖X i ω‖} := fun ω hω ↦ by
-    simp only [Set.mem_ofPred_eq, abs_norm] at hω ⊢
-    exact hω.le
-  exact (measureReal_mono hsub).trans_lt hi
+  obtain ⟨R, hev⟩ := hXZ.exists_measure_nnnorm_ge_le (ENNReal.ofReal_pos.mpr (half_pos hη))
+  refine ⟨(R : ℝ) + 1, by positivity, hev.mono fun i hi ↦ ?_⟩
+  have hsub : {ω : Ω i | (R : ℝ) + 1 < |‖X i ω‖|} ⊆ {ω | R ≤ ‖X i ω‖₊} := fun ω hω ↦ by
+    simp only [Set.mem_ofPred_eq, abs_norm, ← NNReal.coe_le_coe, coe_nnNorm] at hω ⊢
+    linarith
+  rw [measureReal_def]
+  exact (ENNReal.toReal_le_of_le_ofReal (half_pos hη).le ((measure_mono hsub).trans hi)).trans_lt
+    (half_lt_self hη)
 
 /-- Real-valued random families converging in distribution are stochastically bounded. -/
 theorem IsTightInProb.of_tendstoInDistribution {Ω' : Type*}
@@ -367,7 +375,7 @@ private lemma eventually_measureReal_uniform_lt_of_stochastic_holder
       (P i).real {ω | ε / 3 ≤ |Q i ω (x : Θ_space) - Q₀ (x : Θ_space)|} <
         η / (2 * (t.card : ℝ)) :=
     (Finset.eventually_all t).mpr fun x _ ↦
-      (hpw x.1 x.2 (ε / 3) (by positivity)).eventually (gt_mem_nhds hη_pt)
+      (hpw x.val x.property (ε / 3) (by positivity)).eventually (gt_mem_nhds hη_pt)
   filter_upwards [hevB, hev_pts] with i hiB hi_pts
   refine ⟨{ω | M < |B i ω|} ∪
     ⋃ x ∈ t, {ω | ε / 3 ≤ |Q i ω (x : Θ_space) - Q₀ (x : Θ_space)|}, ?_, ?_⟩
@@ -380,12 +388,13 @@ private lemma eventually_measureReal_uniform_lt_of_stochastic_holder
     rw [Metric.mem_ball] at hdist
     have hQ₀_close : |Q₀ (x : Θ_space) - Q₀ θ| < ε / 4 := by
       simpa only [Real.dist_eq] using
-        hδ₁ (x : Θ_space) x.2 θ hθ (by rw [dist_comm]; exact hdist.trans_le (min_le_left _ _))
+        hδ₁ (x : Θ_space) x.property θ hθ
+          (by rw [dist_comm]; exact hdist.trans_le (min_le_left _ _))
     have hQi_close : |Q i ω θ - Q i ω (x : Θ_space)| ≤ ε / 4 := by
       have hrpow : dist θ (x : Θ_space) ^ α ≤ δ₂ ^ α :=
         Real.rpow_le_rpow dist_nonneg (hdist.le.trans (min_le_right _ _)) hα.le
       calc |Q i ω θ - Q i ω (x : Θ_space)|
-          ≤ |B i ω| * dist θ (x : Θ_space) ^ α := hHolder i ω θ hθ x.1 x.2
+          ≤ |B i ω| * dist θ (x : Θ_space) ^ α := hHolder i ω θ hθ x.val x.property
         _ ≤ M * δ₂ ^ α :=
             mul_le_mul hBM hrpow (Real.rpow_nonneg dist_nonneg α) hM.le
         _ = ε / 4 := hM_δ₂

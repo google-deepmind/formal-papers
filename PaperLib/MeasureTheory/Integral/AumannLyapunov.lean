@@ -2,26 +2,23 @@ module
 
 public import PaperLib.MeasureTheory.Constructions.MeasurableSelection
 public import PaperLib.MeasureTheory.Integral.Aumann
+public import PaperLib.MeasureTheory.Integral.LyapunovConvexity
 public import PaperLib.MeasureTheory.Measure.Atomless
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 import PaperLib.MeasureTheory.Constructions.FilippovSelection
 import PaperLib.MeasureTheory.Constructions.MeasurableProjection
-import Mathlib.Analysis.Convex.Caratheodory
-import Mathlib.Analysis.Convex.KreinMilman
-import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import Mathlib.Analysis.Convex.Caratheodory
 
 /-!
 # Almost-Everywhere Aumann Integrals, Lyapunov Partitioning, and Richter–Aumann Convexification
 
-Extends `PaperLib.MeasureTheory.Integral.Aumann` with almost-everywhere integrable selections,
-Lindenstrauss's functional-analytic proof of Lyapunov's simplex-partition theorem on finite
-atomless measure spaces, and Richter–Aumann convexity and convex-hull invariance in Lean with
-standard axioms.
+Extends `PaperLib.MeasureTheory.Integral.Aumann` and
+`PaperLib.MeasureTheory.Integral.LyapunovConvexity` with almost-everywhere integrable selections,
+Lindenstrauss's simplex-partition theorem in measurable-partition form on finite atomless measure
+spaces, and Richter–Aumann convexity and convex-hull invariance in Lean with standard Lean axioms.
 
 ## Main declarations
 
@@ -41,9 +38,14 @@ standard axioms.
   `MeasureTheory.IsAtomless.convex_aumannIntegral`,
   `MeasureTheory.IsAtomless.aeAumannIntegral_convexHull_eq`,
   `MeasureTheory.IsAtomless.aumannIntegral_convexHull_eq`.
+
+## References
+
+* Anuj Bhowmik, Jiling Cao, Nicholas C. Yannelis, *Aggregate Preferred Correspondence and the
+  Existence of a MREE*, arXiv:1211.0047 (2012) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MeasureTheory
 
@@ -59,7 +61,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
 /-- A $\mu$-almost-everywhere integrable selection of a set-valued map $F : \Omega \to
 \mathcal{P}(E)$ is a $\mu$-Bochner integrable function $f : \Omega \to E$ satisfying
 $f(\omega) \in F(\omega)$ for $\mu$-almost every $\omega \in \Omega$. -/
-def IsAEIntegrableSelection (μ : Measure Ω) (F : Ω → Set E) (f : Ω → E) : Prop :=
+@[expose] def IsAEIntegrableSelection (μ : Measure Ω) (F : Ω → Set E) (f : Ω → E) : Prop :=
   Integrable f μ ∧ ∀ᵐ ω ∂μ, f ω ∈ F ω
 
 lemma isAEIntegrableSelection_def (μ : Measure Ω) (F : Ω → Set E) (f : Ω → E) :
@@ -111,7 +113,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace
 /-- The **almost-everywhere Aumann integral** $\int_\Omega^{\mathrm{ae}} F\,d\mu$ of a set-valued
 map $F : \Omega \to \mathcal{P}(E)$, defined as the set of Bochner integrals of all
 $\mu$-almost-everywhere integrable selections of $F$. -/
-def aeAumannIntegral (μ : Measure Ω) (F : Ω → Set E) : Set E :=
+@[expose] def aeAumannIntegral (μ : Measure Ω) (F : Ω → Set E) : Set E :=
   {y | ∃ f, IsAEIntegrableSelection μ F f ∧ (∫ ω, f ω ∂μ) = y}
 
 lemma aeAumannIntegral_def (μ : Measure Ω) (F : Ω → Set E) :
@@ -199,117 +201,6 @@ private lemma integrable_pi_of_forall {Ω E ι : Type*} [MeasurableSpace Ω] [Fi
   exact integrable_finsetSum Finset.univ fun i _ ↦
     (ContinuousLinearMap.single ℝ (fun _ : ι ↦ E) i).integrable_comp (hg i)
 
-private lemma exists_disjoint_subsets_pos {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsAtomless μ] {D : Set Ω} (hD : MeasurableSet D) (hpos : 0 < μ D) (hfin : μ D < ∞) :
-    ∀ n : ℕ, ∃ B : Fin n → Set Ω,
-      (∀ j, MeasurableSet (B j)) ∧ (∀ j, B j ⊆ D) ∧
-        Pairwise (Disjoint on B) ∧ ∀ j, 0 < μ (B j)
-  | 0 => ⟨fun j ↦ j.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, Subsingleton.pairwise,
-      fun j ↦ j.elim0⟩
-  | 1 => ⟨fun _ ↦ D, fun _ ↦ hD, fun _ ↦ Subset.rfl, Subsingleton.pairwise, fun _ ↦ hpos⟩
-  | m + 2 => by
-      obtain ⟨B₀, hB₀_meas, hB₀_sub, hB₀_pos, hB₀_lt⟩ := IsAtomless.exists_lt_lt hD hpos
-      have hrem_pos : 0 < μ (D \ B₀) := by
-        rw [measure_sdiff hB₀_sub hB₀_meas.nullMeasurableSet (hB₀_lt.trans hfin).ne]
-        exact tsub_pos_of_lt hB₀_lt
-      have hrem_fin : μ (D \ B₀) < ∞ := (measure_mono sdiff_subset).trans_lt hfin
-      obtain ⟨B', hB'_meas, hB'_sub, hB'_disj, hB'_pos⟩ :=
-        exists_disjoint_subsets_pos (hD.diff hB₀_meas) hrem_pos hrem_fin (m + 1)
-      refine ⟨Fin.cons B₀ B', Fin.cases hB₀_meas hB'_meas,
-        Fin.cases hB₀_sub (fun j ↦ (hB'_sub j).trans sdiff_subset), ?_,
-        Fin.cases hB₀_pos hB'_pos⟩
-      intro i j
-      refine Fin.cases ?_ ?_ i <;> refine Fin.cases ?_ ?_ j
-      · intro hij; exact absurd rfl hij
-      · intro j' _
-        change Disjoint B₀ (B' j')
-        exact disjoint_sdiff_self_right.mono_right (hB'_sub j')
-      · intro i' _
-        change Disjoint (B' i') B₀
-        exact (disjoint_sdiff_self_right.mono_right (hB'_sub i')).symm
-      · intro j' i' hij
-        change Disjoint (B' i') (B' j')
-        exact hB'_disj fun h ↦ hij (congrArg Fin.succ h)
-
-private lemma ae_nonneg_of_measurable_setIntegral_nonneg {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} {g : Ω → ℝ} (hg_meas : Measurable g) (hg_int : Integrable g μ)
-    (h_nonneg : ∀ S, MeasurableSet S → 0 ≤ ∫ ω in S, g ω ∂μ) :
-    0 ≤ᵐ[μ] g := by
-  let S : Set Ω := {ω | g ω < (0 : ℝ)}
-  have hS : MeasurableSet S := measurableSet_lt hg_meas measurable_const
-  have h_neg_nn : 0 ≤ᵐ[μ.restrict S] (fun ω ↦ -g ω) :=
-    (ae_restrict_iff' hS).mpr (.of_forall fun ω (hω : g ω < 0) ↦ neg_nonneg.mpr hω.le)
-  have h_eq0 : ∫ ω in S, (-g ω) ∂μ = 0 := by
-    have h1 : 0 ≤ ∫ ω in S, (-g ω) ∂μ := integral_nonneg_of_ae h_neg_nn
-    have h2 : ∫ ω in S, (-g ω) ∂μ ≤ 0 := by
-      rw [integral_neg]
-      exact neg_nonpos.mpr (h_nonneg S hS)
-    exact le_antisymm h2 h1
-  have h_ae0 : (fun ω ↦ -g ω) =ᵐ[μ.restrict S] 0 :=
-    (integral_eq_zero_iff_of_nonneg_ae h_neg_nn hg_int.neg.integrableOn).mp h_eq0
-  have hS_ae : ∀ᵐ ω ∂μ, ω ∈ S → -g ω = (0 : ℝ) := (ae_restrict_iff' hS).mp h_ae0
-  filter_upwards [hS_ae] with ω hω
-  change (0 : ℝ) ≤ g ω
-  by_contra! hlt
-  have h0 : -g ω = (0 : ℝ) := hω hlt
-  linarith
-
-private lemma ae_mem_Icc_zero_one_of_setIntegral {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {g : Ω → ℝ} (hg_meas : Measurable g) (hg : Integrable g μ)
-    (h_int : ∀ S, MeasurableSet S → 0 ≤ (∫ ω in S, g ω ∂μ) ∧ (∫ ω in S, g ω ∂μ) ≤ μ.real S) :
-    ∀ᵐ ω ∂μ, g ω ∈ Icc (0 : ℝ) 1 := by
-  have h0 : 0 ≤ᵐ[μ] g :=
-    ae_nonneg_of_measurable_setIntegral_nonneg hg_meas hg fun S hS ↦ (h_int S hS).1
-  have h1_int : Integrable (fun ω ↦ 1 - g ω) μ := (integrable_const (1 : ℝ)).sub hg
-  have h1 : 0 ≤ᵐ[μ] (fun ω ↦ 1 - g ω) := by
-    refine ae_nonneg_of_measurable_setIntegral_nonneg (measurable_const.sub hg_meas) h1_int
-      fun S hS ↦ ?_
-    rw [integral_sub (integrable_const (1 : ℝ)).integrableOn hg.integrableOn, setIntegral_const,
-      smul_eq_mul, mul_one, sub_nonneg]
-    exact (h_int S hS).2
-  filter_upwards [h0, h1] with ω hω0 hω1
-  exact ⟨hω0, sub_nonneg.mp hω1⟩
-
-private lemma exists_nontrivial_ker_fin_succ {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [FiniteDimensional ℝ E] (v : Fin (Module.finrank ℝ E + 1) → E)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ c : Fin (Module.finrank ℝ E + 1) → ℝ,
-      (∃ j, c j ≠ 0) ∧ (∀ j, |c j| ≤ ε) ∧ ∑ j, c j • v j = 0 := by
-  let N := Module.finrank ℝ E + 1
-  let T : (Fin N → ℝ) →ₗ[ℝ] E :=
-    { toFun := fun c ↦ ∑ j, c j • v j
-      map_add' := fun c₁ c₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
-      map_smul' := fun r c ↦ by simp [mul_smul, Finset.smul_sum] }
-  have hnot_inj : ¬ Function.Injective T := by
-    intro hinj
-    have hle := LinearMap.finrank_le_finrank_of_injective hinj
-    simp [N] at hle
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff] at hnot_inj
-  push Not at hnot_inj
-  obtain ⟨c₀, hc₀_ker, hc₀_ne⟩ := hnot_inj
-  have hj₀ : ∃ j, c₀ j ≠ 0 := by
-    by_contra! hall
-    exact hc₀_ne (funext hall)
-  let M : ℝ := ∑ j : Fin N, |c₀ j|
-  have hM_pos : 0 < M := by
-    obtain ⟨j₀, hj₀⟩ := hj₀
-    exact lt_of_lt_of_le (abs_pos.mpr hj₀)
-      (Finset.single_le_sum (fun j _ ↦ abs_nonneg (c₀ j)) (Finset.mem_univ j₀))
-  let s : ℝ := ε / M
-  have hs_pos : 0 < s := div_pos hε hM_pos
-  refine ⟨s • c₀, ?_, ?_, ?_⟩
-  · obtain ⟨j₀, hj₀⟩ := hj₀
-    exact ⟨j₀, mul_ne_zero hs_pos.ne' hj₀⟩
-  · intro j
-    have hj_le : |c₀ j| ≤ M :=
-      Finset.single_le_sum (fun k _ ↦ abs_nonneg (c₀ k)) (Finset.mem_univ j)
-    calc |s * c₀ j| = (ε / M) * |c₀ j| := by rw [abs_mul, abs_of_pos hs_pos]
-      _ ≤ (ε / M) * M := by gcongr
-      _ = ε := div_mul_cancel₀ ε hM_pos.ne'
-  · have hTc₀ : T c₀ = 0 := hc₀_ker
-    have hTs : T (s • c₀) = 0 := by rw [map_smul, hTc₀, smul_zero]
-    exact hTs
-
 /-- **Lindenstrauss's (1966) Lyapunov theorem (single-weight indicator form)**: on a finite
 atomless measure space $(\Omega, \Sigma, \mu)$ and a finite-dimensional real normed space $E$, for
 every $\mu$-integrable map $f : \Omega \to E$ and every $\mu$-almost-everywhere strongly measurable
@@ -322,473 +213,53 @@ theorem IsAtomless.exists_measurableSet_setIntegral_eq {Ω E : Type*} [Measurabl
     {f : Ω → E} (hf : Integrable f μ) {w : Ω → ℝ}
     (hw_meas : AEStronglyMeasurable w μ) (hw_mem : ∀ᵐ ω ∂μ, w ω ∈ Icc (0 : ℝ) 1) :
     ∃ A : Set Ω, MeasurableSet A ∧ (∫ ω in A, f ω ∂μ) = ∫ ω, w ω • f ω ∂μ := by
-  let X := Lp ℝ 1 μ
-  let W := WeakDual ℝ X
-  let : LocallyConvexSpace ℝ W := WeakBilin.locallyConvexSpace
-  let indLp : ∀ (S : Set Ω), MeasurableSet S → X :=
-    fun S hS ↦ indicatorConstLp 1 hS (measure_ne_top μ S) (1 : ℝ)
-  let uLp : StrongDual ℝ E → X := fun ℓ ↦
-    (memLp_one_iff_integrable.mpr (ℓ.integrable_comp hf)).toLp (fun ω ↦ ℓ (f ω))
-  have hw_top : MemLp w ∞ μ := by
-    refine memLp_top_of_bound hw_meas 1 (hw_mem.mono fun ω hω ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg hω.1]
-    exact hω.2
-  have hwf_int : Integrable (fun ω ↦ w ω • f ω) μ := by
-    refine hf.norm.mono' (hw_meas.smul hf.aestronglyMeasurable) (hw_mem.mono fun ω hω ↦ ?_)
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hω.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hω.2
-  let K_ball : Set W := WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual ℝ X) 1
-  let K_box : Set W :=
-    {φ : W | ∀ (S : Set Ω) (hS : MeasurableSet S),
-      φ (indLp S hS) ∈ Icc (0 : ℝ) (μ.real S)}
-  let K_lin : Set W :=
-    {φ : W | ∀ ℓ : StrongDual ℝ E, φ (uLp ℓ) = ∫ ω, w ω * ℓ (f ω) ∂μ}
-  let K : Set W := K_ball ∩ (K_box ∩ K_lin)
-  have hK_box_closed : IsClosed K_box := by
-    have heq : K_box = ⋂ (S : Set Ω) (hS : MeasurableSet S),
-        (fun φ : W ↦ φ (indLp S hS)) ⁻¹' Icc (0 : ℝ) (μ.real S) := by
-      ext φ; simp [K_box]
-    rw [heq]
-    exact isClosed_iInter fun S ↦ isClosed_iInter fun hS ↦
-      isClosed_Icc.preimage (WeakDual.eval_continuous (indLp S hS))
-  have hK_lin_closed : IsClosed K_lin := by
-    have heq : K_lin = ⋂ ℓ : StrongDual ℝ E,
-        (fun φ : W ↦ φ (uLp ℓ)) ⁻¹' {∫ ω, w ω * ℓ (f ω) ∂μ} := by
-      ext φ; simp [K_lin]
-    rw [heq]
-    exact isClosed_iInter fun ℓ ↦ isClosed_singleton.preimage (WeakDual.eval_continuous (uLp ℓ))
-  have hK_compact : IsCompact K :=
-    (WeakDual.isCompact_closedBall (0 : StrongDual ℝ X) 1).inter_right
-      (hK_box_closed.inter hK_lin_closed)
-  have mem_K_of_density : ∀ (g : Lp ℝ ∞ μ),
-      (∀ᵐ ω ∂μ, (g : Ω → ℝ) ω ∈ Icc (0 : ℝ) 1) →
-      (∀ ℓ : StrongDual ℝ E, ∫ ω, g ω * ℓ (f ω) ∂μ = ∫ ω, w ω * ℓ (f ω) ∂μ) →
-      (Lp.toDual ℝ μ ∞ 1 g).toWeakDual ∈ K := by
-    intro g hg_Icc hg_lin
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [K_ball, mem_preimage, StrongDual.toStrongDual_toWeakDual, mem_closedBall_zero_iff,
-        LinearIsometry.norm_map]
-      have hbound := Lp.norm_le_of_ae_bound (f := g) zero_le_one (hg_Icc.mono fun ω hω ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg hω.1]; exact hω.2)
-      simpa using hbound
-    · intro S hS
-      have heval : ((Lp.toDual ℝ μ ∞ 1 g).toWeakDual) (indLp S hS) = ∫ ω in S, g ω ∂μ := by
-        simp [indLp]
-      rw [heval]
-      have hg_int : Integrable (g : Ω → ℝ) μ := (Lp.memLp g).integrable le_top
-      refine ⟨setIntegral_nonneg_of_ae (hg_Icc.mono fun _ h ↦ h.1), ?_⟩
-      have hle : ∫ ω in S, (g : Ω → ℝ) ω ∂μ ≤ ∫ ω in S, (1 : ℝ) ∂μ :=
-        integral_mono_ae hg_int.integrableOn (integrableOn_const (measure_ne_top μ S))
-          (ae_restrict_of_ae (hg_Icc.mono fun _ h ↦ h.2))
-      simpa using hle
-    · intro ℓ
-      change Lp.toDual ℝ μ ∞ 1 g (uLp ℓ) = ∫ ω, w ω * ℓ (f ω) ∂μ
-      rw [Lp.toDual_apply, ← hg_lin ℓ]
-      refine integral_congr_ae ?_
-      filter_upwards [(memLp_one_iff_integrable.mpr (ℓ.integrable_comp hf)).coeFn_toLp] with ω hω
-      change g ω * uLp ℓ ω = g ω * ℓ (f ω)
-      rw [hω]
-  have hK_ne : K.Nonempty := by
-    refine ⟨(Lp.toDual ℝ μ ∞ 1 (hw_top.toLp w)).toWeakDual, mem_K_of_density (hw_top.toLp w) ?_ ?_⟩
-    · filter_upwards [hw_top.coeFn_toLp, hw_mem] with ω h₁ h₂
-      rwa [h₁]
-    · intro ℓ
-      refine integral_congr_ae ?_
-      filter_upwards [hw_top.coeFn_toLp] with ω hω
-      rw [hω]
-  obtain ⟨φ₀, hφ₀_ext⟩ := hK_compact.extremePoints_nonempty hK_ne
-  have hφ₀_K : φ₀ ∈ K := extremePoints_subset hφ₀_ext
-  let g₀ : Lp ℝ ∞ μ := (Lp.dualOneEquiv ℝ μ).symm φ₀.toStrongDual
-  have hφ₀_eq : (Lp.toDual ℝ μ ∞ 1 g₀).toWeakDual = φ₀ :=
-    (WeakDual.toStrongDual_inj _ _).mp (by simp [g₀])
-  have hg₀_meas : Measurable (g₀ : Ω → ℝ) := (Lp.stronglyMeasurable g₀).measurable
-  have hg₀_int : Integrable (g₀ : Ω → ℝ) μ := (Lp.memLp g₀).integrable le_top
-  have hg₀_Icc : ∀ᵐ ω ∂μ, (g₀ : Ω → ℝ) ω ∈ Icc (0 : ℝ) 1 := by
-    refine ae_mem_Icc_zero_one_of_setIntegral hg₀_meas hg₀_int fun S hS ↦ ?_
-    have heq : ∫ ω in S, g₀ ω ∂μ = φ₀ (indLp S hS) := by
-      simpa [g₀, indLp] using Lp.setIntegral_dualOneEquiv_symm φ₀.toStrongDual hS
-    rw [heq]
-    exact hφ₀_K.2.1 S hS
-  have hg₀_lin : ∀ ℓ : StrongDual ℝ E, ∫ ω, g₀ ω * ℓ (f ω) ∂μ = ∫ ω, w ω * ℓ (f ω) ∂μ := by
-    intro ℓ
-    calc ∫ ω, g₀ ω * ℓ (f ω) ∂μ
-        = ∫ ω, g₀ ω * uLp ℓ ω ∂μ := by
-          refine integral_congr_ae ?_
-          filter_upwards [(memLp_one_iff_integrable.mpr (ℓ.integrable_comp hf)).coeFn_toLp]
-            with ω hω
-          rw [hω]
-      _ = φ₀.toStrongDual (uLp ℓ) := Lp.integral_dualOneEquiv_symm_mul φ₀.toStrongDual (uLp ℓ)
-      _ = ∫ ω, w ω * ℓ (f ω) ∂μ := hφ₀_K.2.2 ℓ
-  have hg₀_bin : ∀ᵐ ω ∂μ, (g₀ : Ω → ℝ) ω = 0 ∨ (g₀ : Ω → ℝ) ω = 1 := by
-    have h_mid_null : μ {ω | 0 < (g₀ : Ω → ℝ) ω ∧ (g₀ : Ω → ℝ) ω < 1} = 0 := by
-      by_contra hpos_mid
-      have hcov : {ω | 0 < (g₀ : Ω → ℝ) ω ∧ (g₀ : Ω → ℝ) ω < 1} ⊆
-          ⋃ n : ℕ, {ω | 1 / ((n : ℝ) + 3) ≤ g₀ ω ∧ g₀ ω ≤ 1 - 1 / ((n : ℝ) + 3)} := by
-        intro ω ⟨h0, h1⟩
-        let δ := min (g₀ ω) (1 - g₀ ω)
-        have hδ : 0 < δ := lt_min h0 (sub_pos.mpr h1)
-        obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
-        have hinv : 1 / ((n : ℝ) + 3) < δ := by
-          have hn' : 1 / δ < (n : ℝ) + 3 := by linarith
-          exact (div_lt_iff₀ (by positivity)).mpr
-            ((div_lt_iff₀ hδ).mp hn' |>.trans_eq (mul_comm _ _))
-        have hle₁ : 1 / ((n : ℝ) + 3) ≤ g₀ ω := hinv.le.trans (min_le_left _ _)
-        have hle₂ : 1 / ((n : ℝ) + 3) ≤ 1 - g₀ ω := hinv.le.trans (min_le_right _ _)
-        exact mem_iUnion.mpr ⟨n, hle₁, by linarith⟩
-      obtain ⟨n, hn_pos⟩ := exists_measure_pos_of_not_measure_iUnion_null
-        (fun hnull ↦ hpos_mid (measure_mono_null hcov hnull))
-      let ε : ℝ := 1 / ((n : ℝ) + 3)
-      have hε_pos : 0 < ε := by positivity
-      let D : Set Ω := {ω | ε ≤ g₀ ω ∧ g₀ ω ≤ 1 - ε}
-      have hD_meas : MeasurableSet D :=
-        (measurableSet_le measurable_const hg₀_meas).inter
-          (measurableSet_le hg₀_meas measurable_const)
-      obtain ⟨B, hB_meas, hB_sub, hB_disj, hB_pos⟩ :=
-        exists_disjoint_subsets_pos hD_meas hn_pos (measure_lt_top μ D) (Module.finrank ℝ E + 1)
-      obtain ⟨c, ⟨j₀, hj₀⟩, hc_le, hc_sum⟩ :=
-        exists_nontrivial_ker_fin_succ (fun j ↦ ∫ ω in B j, f ω ∂μ) hε_pos
-      let h : Ω → ℝ := fun ω ↦ ∑ j, (B j).indicator (fun _ ↦ c j) ω
-      have hh_meas : Measurable h :=
-        Finset.measurable_sum Finset.univ fun j _ ↦ measurable_const.indicator (hB_meas j)
-      have hh_bound : ∀ ω, |h ω| ≤ ε ∧ (ω ∉ D → h ω = 0) := by
-        intro ω
-        by_cases hex : ∃ j, ω ∈ B j
-        · obtain ⟨j₁, hj₁⟩ := hex
-          have heq : h ω = c j₁ := by
-            dsimp only [h]
-            rw [Finset.sum_eq_single j₁]
-            · exact indicator_of_mem hj₁ _
-            · intro j _ hne
-              exact indicator_of_notMem (disjoint_left.mp (hB_disj hne.symm) hj₁) _
-            · intro habs; exact absurd (Finset.mem_univ j₁) habs
-          exact ⟨heq ▸ hc_le j₁, fun hnotD ↦ absurd (hB_sub j₁ hj₁) hnotD⟩
-        · push Not at hex
-          have heq : h ω = 0 := by
-            dsimp only [h]
-            exact Finset.sum_eq_zero fun j _ ↦ indicator_of_notMem (hex j) _
-          exact ⟨by simp [heq, hε_pos.le], fun _ ↦ heq⟩
-      have hh_top : MemLp h ∞ μ :=
-        memLp_top_of_bound hh_meas.aestronglyMeasurable ε (.of_forall fun ω ↦ by
-          rw [Real.norm_eq_abs]; exact (hh_bound ω).1)
-      let hLp : Lp ℝ ∞ μ := hh_top.toLp h
-      let ψ : W := (Lp.toDual ℝ μ ∞ 1 hLp).toWeakDual
-      have hψ_ne : ψ ≠ 0 := by
-        intro hψ0
-        have heval : ψ (indLp (B j₀) (hB_meas j₀)) = 0 := by
-          rw [hψ0]; rfl
-        have heval2 : ψ (indLp (B j₀) (hB_meas j₀)) = c j₀ * μ.real (B j₀) := by
-          have h1 : ψ (indLp (B j₀) (hB_meas j₀)) = ∫ ω in B j₀, hLp ω ∂μ := by
-            change Lp.toDual ℝ μ ∞ 1 hLp (indLp (B j₀) (hB_meas j₀)) = ∫ ω in B j₀, hLp ω ∂μ
-            simp [indLp]
-          rw [h1]
-          have hcongr : ∀ᵐ ω ∂(μ.restrict (B j₀)), (hLp : Ω → ℝ) ω = c j₀ := by
-            filter_upwards [ae_restrict_of_ae hh_top.coeFn_toLp, ae_restrict_mem (hB_meas j₀)]
-              with ω hcoe hωB
-            rw [hcoe]
-            dsimp only [h]
-            rw [Finset.sum_eq_single j₀]
-            · exact indicator_of_mem hωB _
-            · intro j _ hne
-              exact indicator_of_notMem (disjoint_left.mp (hB_disj hne.symm) hωB) _
-            · intro habs; exact absurd (Finset.mem_univ j₀) habs
-          rw [integral_congr_ae hcongr, setIntegral_const, smul_eq_mul, mul_comm]
-        have hμ_pos : 0 < μ.real (B j₀) :=
-          ENNReal.toReal_pos (hB_pos j₀).ne' (measure_ne_top μ (B j₀))
-        exact mul_ne_zero hj₀ hμ_pos.ne' (heval2.symm.trans heval)
-      have hh_orth : ∀ ℓ : StrongDual ℝ E, ∫ ω, hLp ω * ℓ (f ω) ∂μ = 0 := by
-        intro ℓ
-        have hcongr : (fun ω ↦ hLp ω * ℓ (f ω)) =ᵐ[μ]
-            fun ω ↦ ∑ j, (B j).indicator (fun ω' ↦ c j * ℓ (f ω')) ω := by
-          filter_upwards [hh_top.coeFn_toLp] with ω hcoe
-          rw [hcoe]
-          dsimp only [h]
-          rw [Finset.sum_mul]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          by_cases hω : ω ∈ B j <;> simp [hω]
-        rw [integral_congr_ae hcongr, integral_finsetSum Finset.univ fun j _ ↦
-          ((ℓ.integrable_comp hf).const_mul (c j)).indicator (hB_meas j)]
-        have hsum_eq : (∑ j, ∫ ω, (B j).indicator (fun ω' ↦ c j * ℓ (f ω')) ω ∂μ) =
-            ℓ (∑ j, c j • ∫ ω in B j, f ω ∂μ) := by
-          rw [map_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [integral_indicator (hB_meas j), integral_const_mul, map_smul, smul_eq_mul,
-            ← ContinuousLinearMap.integral_comp_comm ℓ hf.integrableOn]
-        rw [hsum_eq, hc_sum, map_zero]
-      have h_plus_Icc : ∀ᵐ ω ∂μ, (g₀ + hLp : Lp ℝ ∞ μ) ω ∈ Icc (0 : ℝ) 1 := by
-        filter_upwards [Lp.coeFn_add g₀ hLp, hh_top.coeFn_toLp, hg₀_Icc] with ω hadd hcoe hIcc
-        rw [hadd, Pi.add_apply, hcoe]
-        by_cases hωD : ω ∈ D
-        · have habs := abs_le.mp (hh_bound ω).1
-          exact ⟨by linarith [hωD.1, habs.1], by linarith [hωD.2, habs.2]⟩
-        · rw [(hh_bound ω).2 hωD, add_zero]
-          exact hIcc
-      have h_sub_Icc : ∀ᵐ ω ∂μ, (g₀ - hLp : Lp ℝ ∞ μ) ω ∈ Icc (0 : ℝ) 1 := by
-        filter_upwards [Lp.coeFn_sub g₀ hLp, hh_top.coeFn_toLp, hg₀_Icc] with ω hsub hcoe hIcc
-        rw [hsub, Pi.sub_apply, hcoe]
-        by_cases hωD : ω ∈ D
-        · have habs := abs_le.mp (hh_bound ω).1
-          exact ⟨by linarith [hωD.1, habs.2], by linarith [hωD.2, habs.1]⟩
-        · rw [(hh_bound ω).2 hωD, sub_zero]
-          exact hIcc
-      have h_int_pair : ∀ ℓ : StrongDual ℝ E,
-          Integrable (fun ω ↦ g₀ ω * ℓ (f ω)) μ ∧
-          Integrable (fun ω ↦ hLp ω * ℓ (f ω)) μ := by
-        intro ℓ
-        refine ⟨?_, ?_⟩
-        · refine (ℓ.integrable_comp hf).norm.mono'
-            (hg₀_meas.aestronglyMeasurable.mul (ℓ.integrable_comp hf).aestronglyMeasurable) ?_
-          filter_upwards [hg₀_Icc] with ω hω
-          rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg hω.1]
-          exact mul_le_of_le_one_left (norm_nonneg _) hω.2
-        · refine ((ℓ.integrable_comp hf).const_mul ε).norm.mono'
-            ((Lp.aestronglyMeasurable hLp).mul (ℓ.integrable_comp hf).aestronglyMeasurable) ?_
-          filter_upwards [hh_top.coeFn_toLp] with ω hcoe
-          rw [norm_mul, norm_mul, hcoe, Real.norm_eq_abs, Real.norm_of_nonneg hε_pos.le]
-          gcongr
-          exact (hh_bound ω).1
-      have h_plus_K : φ₀ + ψ ∈ K := by
-        have heq_w : (Lp.toDual ℝ μ ∞ 1 (g₀ + hLp)).toWeakDual = φ₀ + ψ := by
-          rw [map_add, map_add, hφ₀_eq]
-        rw [← heq_w]
-        refine mem_K_of_density (g₀ + hLp) h_plus_Icc fun ℓ ↦ ?_
-        have hcongr : (fun ω ↦ (g₀ + hLp : Lp ℝ ∞ μ) ω * ℓ (f ω)) =ᵐ[μ]
-            fun ω ↦ g₀ ω * ℓ (f ω) + hLp ω * ℓ (f ω) := by
-          filter_upwards [Lp.coeFn_add g₀ hLp] with ω hadd
-          rw [hadd, Pi.add_apply, add_mul]
-        rw [integral_congr_ae hcongr, integral_add (h_int_pair ℓ).1 (h_int_pair ℓ).2,
-          hh_orth ℓ, add_zero, hg₀_lin ℓ]
-      have h_sub_K : φ₀ - ψ ∈ K := by
-        have heq_w : (Lp.toDual ℝ μ ∞ 1 (g₀ - hLp)).toWeakDual = φ₀ - ψ := by
-          rw [map_sub, map_sub, hφ₀_eq]
-        rw [← heq_w]
-        refine mem_K_of_density (g₀ - hLp) h_sub_Icc fun ℓ ↦ ?_
-        have hcongr : (fun ω ↦ (g₀ - hLp : Lp ℝ ∞ μ) ω * ℓ (f ω)) =ᵐ[μ]
-            fun ω ↦ g₀ ω * ℓ (f ω) - hLp ω * ℓ (f ω) := by
-          filter_upwards [Lp.coeFn_sub g₀ hLp] with ω hsub
-          rw [hsub, Pi.sub_apply, sub_mul]
-        rw [integral_congr_ae hcongr, integral_sub (h_int_pair ℓ).1 (h_int_pair ℓ).2,
-          hh_orth ℓ, sub_zero, hg₀_lin ℓ]
-      have h_seg : φ₀ ∈ openSegment ℝ (φ₀ + ψ) (φ₀ - ψ) :=
-        ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
-      have heq_ext : φ₀ + ψ = φ₀ := hφ₀_ext.2 h_plus_K h_sub_K h_seg
-      exact hψ_ne (add_eq_left.mp heq_ext)
-    filter_upwards [hg₀_Icc, measure_eq_zero_iff_ae_notMem.mp h_mid_null] with ω hIcc hnot_mid
-    rcases eq_or_lt_of_le hIcc.1 with h0 | h0
-    · exact Or.inl h0.symm
-    · rcases eq_or_lt_of_le hIcc.2 with h1 | h1
-      · exact Or.inr h1
-      · exact absurd ⟨h0, h1⟩ hnot_mid
-  let A : Set Ω := {ω | (1 / 2 : ℝ) ≤ g₀ ω}
-  have hA_meas : MeasurableSet A := measurableSet_le measurable_const hg₀_meas
+  classical
+  let wm : Ω → ℝ := fun ω ↦ max 0 (min 1 (hw_meas.mk w ω))
+  have hwm_meas : Measurable wm :=
+    measurable_const.max (measurable_const.min hw_meas.stronglyMeasurable_mk.measurable)
+  have hwm_Icc : ∀ ω, wm ω ∈ Icc (0 : ℝ) 1 := fun ω ↦
+    ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+  have hwm_ae : w =ᵐ[μ] wm := by
+    filter_upwards [hw_meas.ae_eq_mk, hw_mem] with ω hmk hmem
+    dsimp only [wm]
+    rw [← hmk, min_eq_right hmem.2, max_eq_right hmem.1]
+  let v : Fin 2 → Ω → E := ![f, fun _ ↦ 0]
+  have hv : ∀ j : Fin 2, Integrable (v j) μ := fun j ↦ by
+    fin_cases j
+    · exact hf
+    · exact integrable_zero Ω E μ
+  let lam : Ω → Fin 2 → ℝ := fun ω ↦ ![wm ω, 1 - wm ω]
+  have hlam_meas : Measurable lam :=
+    measurable_pi_iff.mpr fun j ↦ by
+      fin_cases j
+      · exact hwm_meas
+      · exact measurable_const.sub hwm_meas
+  have hlam_nn : ∀ ω (j : Fin 2), 0 ≤ lam ω j := fun ω j ↦ by
+    fin_cases j
+    · exact (hwm_Icc ω).1
+    · exact sub_nonneg.mpr (hwm_Icc ω).2
+  have hlam_sum : ∀ ω, ∑ j : Fin 2, lam ω j = 1 := fun ω ↦ by
+    simp [lam, Fin.sum_univ_two]
+  obtain ⟨ι, hι_meas, _, hι_eq⟩ :=
+    exists_measurable_simplex_partition_integral_eq μ v hv hlam_meas hlam_nn hlam_sum
+  let A : Set Ω := ι ⁻¹' {0}
+  have hA_meas : MeasurableSet A := hι_meas (measurableSet_singleton 0)
   refine ⟨A, hA_meas, ?_⟩
-  have h_ind_eq : A.indicator f =ᵐ[μ] fun ω ↦ g₀ ω • f ω := by
-    filter_upwards [hg₀_bin] with ω hbin
-    rcases hbin with h0 | h1
-    · have hnotA : ω ∉ A := by simp [A, h0]
-      simp [hnotA, h0]
-    · have hmemA : ω ∈ A := by simp [A, h1]; norm_num
-      simp [hmemA, h1]
-  have hg₀f_int : Integrable (fun ω ↦ g₀ ω • f ω) μ := by
-    refine hf.norm.mono' (hg₀_meas.aestronglyMeasurable.smul hf.aestronglyMeasurable)
-      (hg₀_Icc.mono fun ω hω ↦ ?_)
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hω.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hω.2
-  rw [← integral_indicator hA_meas, integral_congr_ae h_ind_eq]
-  obtain ⟨ℓ, -, hℓ⟩ := exists_dual_vector'' ℝ
-    ((∫ ω, g₀ ω • f ω ∂μ) - ∫ ω, w ω • f ω ∂μ)
-  have hℓ_eq : ℓ (∫ ω, g₀ ω • f ω ∂μ) = ℓ (∫ ω, w ω • f ω ∂μ) := by
-    rw [← ContinuousLinearMap.integral_comp_comm ℓ hg₀f_int,
-      ← ContinuousLinearMap.integral_comp_comm ℓ hwf_int]
-    simpa [map_smul, smul_eq_mul] using hg₀_lin ℓ
-  rw [map_sub, hℓ_eq, sub_self] at hℓ
-  exact sub_eq_zero.mp (norm_eq_zero.mp (by simpa using hℓ.symm))
-
-private lemma exists_partition_setIntegral_eq_succ :
-    ∀ (k : ℕ) {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] [IsAtomless μ]
-      [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-      {f : Fin (k + 1) → Ω → E} (_ : ∀ j, Integrable (f j) μ)
-      {w : Fin (k + 1) → Ω → ℝ} (_ : ∀ i, AEStronglyMeasurable (w i) μ)
-      (_ : ∀ i, ∀ᵐ ω ∂μ, 0 ≤ w i ω) (_ : ∀ᵐ ω ∂μ, ∑ i, w i ω = 1),
-      ∃ A : Fin (k + 1) → Set Ω,
-        (∀ i, MeasurableSet (A i)) ∧ Pairwise (Disjoint on A) ∧ (⋃ i, A i) = univ ∧
-          ∀ i j, (∫ ω in A i, f j ω ∂μ) = ∫ ω, w i ω • f j ω ∂μ
-  | 0, Ω, E, _, μ, _, _, _, _, _, f, hf, w, _, _, hw_sum => by
-      let : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
-      have huniv : (⋃ _ : Fin (0 + 1), (univ : Set Ω)) = univ := iUnion_const univ
-      refine ⟨fun _ ↦ univ, fun _ ↦ MeasurableSet.univ, Subsingleton.pairwise, huniv, ?_⟩
-      intro i j
-      fin_cases i
-      rw [setIntegral_univ]
-      refine integral_congr_ae ?_
-      filter_upwards [hw_sum] with ω hsum
-      have hw0 : w 0 ω = 1 := by simpa using hsum
-      simp [hw0]
-  | k + 1, Ω, E, _, μ, _, _, _, _, _, f, hf, w, hw_meas, hw_nn, hw_sum => by
-      classical
-      let wm : Fin (k + 2) → Ω → ℝ := fun i ↦ (hw_meas i).mk (w i)
-      have hwm_meas : ∀ i, Measurable (wm i) := fun i ↦ (hw_meas i).stronglyMeasurable_mk.measurable
-      have hwm_ae : ∀ i, w i =ᵐ[μ] wm i := fun i ↦ (hw_meas i).ae_eq_mk
-      let r : Ω → ℝ := fun ω ↦ ∑ i : Fin (k + 1), wm i.succ ω
-      have hr_meas : Measurable r :=
-        Finset.measurable_sum Finset.univ fun i _ ↦ hwm_meas i.succ
-      let good : Set Ω := {ω | 0 < r ω} ∩ ⋂ l : Fin (k + 1), {ω | 0 ≤ wm l.succ ω}
-      have hgood_meas : MeasurableSet good :=
-        (measurableSet_lt measurable_const hr_meas).inter
-          (MeasurableSet.iInter fun l ↦ measurableSet_le measurable_const (hwm_meas l.succ))
-      let v : Fin (k + 1) → Ω → ℝ := fun i ω ↦
-        if ω ∈ good then wm i.succ ω / r ω else (if i = 0 then 1 else 0)
-      have hv_meas : ∀ i, Measurable (v i) := fun i ↦
-        Measurable.ite hgood_meas ((hwm_meas i.succ).div hr_meas) measurable_const
-      have hv_Icc : ∀ i ω, v i ω ∈ Icc (0 : ℝ) 1 := by
-        intro i ω
-        dsimp only [v]
-        split_ifs with hg hi0
-        · rcases hg with ⟨hr_pos, hnn⟩
-          have hl : ∀ l : Fin (k + 1), 0 ≤ wm l.succ ω := fun l ↦ mem_iInter.mp hnn l
-          have hle_r : wm i.succ ω ≤ r ω :=
-            Finset.single_le_sum (fun l _ ↦ hl l) (Finset.mem_univ i)
-          exact ⟨div_nonneg (hl i) hr_pos.le, (div_le_one hr_pos).mpr hle_r⟩
-        · exact ⟨zero_le_one, le_rfl⟩
-        · exact ⟨le_rfl, zero_le_one⟩
-      have hv_sum : ∀ ω, ∑ i : Fin (k + 1), v i ω = 1 := by
-        intro ω
-        dsimp only [v]
-        by_cases hg : ω ∈ good
-        · simp only [hg, ↓reduceIte, ← Finset.sum_div]
-          exact div_self hg.1.ne'
-        · simp [hg]
-      have hv_rel : ∀ i : Fin (k + 1),
-          (fun ω ↦ (1 - w 0 ω) * v i ω) =ᵐ[μ] w i.succ := by
-        intro i
-        filter_upwards [eventually_all.mpr hwm_ae, eventually_all.mpr hw_nn, hw_sum]
-          with ω heq hnn hsum
-        have hsum_m : wm 0 ω + r ω = 1 := by
-          have hsplit := Fin.sum_univ_succ (fun idx : Fin (k + 2) ↦ wm idx ω)
-          have hsum' : ∑ idx : Fin (k + 2), wm idx ω = 1 := by simpa [heq] using hsum
-          dsimp only [r]
-          linarith
-        have hr_eq : 1 - w 0 ω = r ω := by rw [heq 0]; linarith
-        have hnn_m : ∀ l : Fin (k + 1), 0 ≤ wm l.succ ω := fun l ↦ heq l.succ ▸ hnn l.succ
-        rw [hr_eq, heq i.succ]
-        rcases eq_or_lt_of_le (Finset.sum_nonneg fun l _ ↦ hnn_m l : 0 ≤ r ω) with hr0 | hr_pos
-        · have hr0' : r ω = 0 := hr0.symm
-          have hwi0 : wm i.succ ω = 0 :=
-            le_antisymm ((Finset.single_le_sum (fun l _ ↦ hnn_m l) (Finset.mem_univ i)).trans
-              hr0'.le) (hnn_m i)
-          rw [hr0', zero_mul, hwi0]
-        · have hg : ω ∈ good := ⟨hr_pos, mem_iInter.mpr hnn_m⟩
-          dsimp only [v]
-          simp only [hg, ↓reduceIte]
-          exact mul_div_cancel₀ _ hr_pos.ne'
-      have hvf_int : ∀ (i : Fin (k + 1)) (j : Fin (k + 2)),
-          Integrable (fun ω ↦ v i ω • f j ω) μ := by
-        intro i j
-        refine (hf j).norm.mono' ((hv_meas i).aestronglyMeasurable.smul (hf j).aestronglyMeasurable)
-          (.of_forall fun ω ↦ ?_)
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hv_Icc i ω).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hv_Icc i ω).2
-      let G : Ω → (Fin (k + 2) → E) × (Fin (k + 1) → Fin (k + 2) → E) :=
-        fun ω ↦ (fun j ↦ f j ω, fun i j ↦ v i ω • f j ω)
-      have hG_int : Integrable G μ :=
-        (integrable_pi_of_forall hf).prodMk
-          (integrable_pi_of_forall fun i ↦ integrable_pi_of_forall fun j ↦ hvf_int i j)
-      have hw0_Icc : ∀ᵐ ω ∂μ, w 0 ω ∈ Icc (0 : ℝ) 1 := by
-        filter_upwards [eventually_all.mpr hw_nn, hw_sum] with ω hnn hsum
-        exact ⟨hnn 0, hsum ▸ Finset.single_le_sum (fun l _ ↦ hnn l) (Finset.mem_univ 0)⟩
-      obtain ⟨A₀, hA₀_meas, hA₀_eq⟩ :=
-        IsAtomless.exists_measurableSet_setIntegral_eq hG_int (hw_meas 0) hw0_Icc
-      have hG_smul_int : Integrable (fun ω ↦ w 0 ω • G ω) μ := by
-        refine hG_int.norm.mono' ((hw_meas 0).smul hG_int.aestronglyMeasurable)
-          (hw0_Icc.mono fun ω hω ↦ ?_)
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hω.1]
-        exact mul_le_of_le_one_left (norm_nonneg _) hω.2
-      have hA₀_f : ∀ j : Fin (k + 2), (∫ ω in A₀, f j ω ∂μ) = ∫ ω, w 0 ω • f j ω ∂μ := by
-        intro j
-        let π₁ : ((Fin (k + 2) → E) × (Fin (k + 1) → Fin (k + 2) → E)) →L[ℝ] E :=
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 2) ↦ E) j).comp
-            (ContinuousLinearMap.fst ℝ _ _)
-        have h := congrArg π₁ hA₀_eq
-        rwa [← ContinuousLinearMap.integral_comp_comm π₁ hG_int.integrableOn,
-          ← ContinuousLinearMap.integral_comp_comm π₁ hG_smul_int] at h
-      have hA₀_vf : ∀ (i : Fin (k + 1)) (j : Fin (k + 2)),
-          (∫ ω in A₀, v i ω • f j ω ∂μ) = ∫ ω, w 0 ω • (v i ω • f j ω) ∂μ := by
-        intro i j
-        let π₂ : ((Fin (k + 2) → E) × (Fin (k + 1) → Fin (k + 2) → E)) →L[ℝ] E :=
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 2) ↦ E) j).comp
-            ((ContinuousLinearMap.proj (R := ℝ)
-              (φ := fun _ : Fin (k + 1) ↦ Fin (k + 2) → E) i).comp
-              (ContinuousLinearMap.snd ℝ _ _))
-        have h := congrArg π₂ hA₀_eq
-        rwa [← ContinuousLinearMap.integral_comp_comm π₂ hG_int.integrableOn,
-          ← ContinuousLinearMap.integral_comp_comm π₂ hG_smul_int] at h
-      have hA₀c_vf : ∀ (i : Fin (k + 1)) (j : Fin (k + 2)),
-          (∫ ω in A₀ᶜ, v i ω • f j ω ∂μ) = ∫ ω, w i.succ ω • f j ω ∂μ := by
-        intro i j
-        have hsplit := integral_add_compl hA₀_meas (hvf_int i j)
-        have hw0_vf_int : Integrable (fun ω ↦ w 0 ω • (v i ω • f j ω)) μ := by
-          refine (hvf_int i j).norm.mono'
-            ((hw_meas 0).smul (hvf_int i j).aestronglyMeasurable) (hw0_Icc.mono fun ω hω ↦ ?_)
-          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hω.1]
-          exact mul_le_of_le_one_left (norm_nonneg _) hω.2
-        have hrem : (∫ ω in A₀ᶜ, v i ω • f j ω ∂μ) =
-            ∫ ω, (v i ω • f j ω - w 0 ω • (v i ω • f j ω)) ∂μ := by
-          rw [integral_sub (hvf_int i j) hw0_vf_int, ← hA₀_vf i j, ← hsplit, add_sub_cancel_left]
-        rw [hrem]
-        refine integral_congr_ae ?_
-        filter_upwards [hv_rel i] with ω hrel
-        calc v i ω • f j ω - w 0 ω • (v i ω • f j ω)
-            = ((1 - w 0 ω) * v i ω) • f j ω := by module
-          _ = w i.succ ω • f j ω := by rw [hrel]
-      let μ' : Measure Ω := μ.restrict A₀ᶜ
-      have : IsAtomless μ' := IsAtomless.restrict hA₀_meas.compl
-      let F_all : Fin (k + 1) → Ω → (Fin (k + 2) → E) := fun _ ω j ↦ f j ω
-      have hF_all_int : ∀ i : Fin (k + 1), Integrable (F_all i) μ' :=
-        fun _ ↦ integrable_pi_of_forall fun j ↦ (hf j).integrableOn
-      obtain ⟨B, hB_meas, hB_disj, hB_univ, hB_eq⟩ :=
-        exists_partition_setIntegral_eq_succ k hF_all_int
-          (fun i ↦ (hv_meas i).aestronglyMeasurable)
-          (fun i ↦ .of_forall fun ω ↦ (hv_Icc i ω).1)
-          (.of_forall hv_sum)
-      let A : Fin (k + 2) → Set Ω := Fin.cons A₀ (fun i ↦ A₀ᶜ ∩ B i)
-      refine ⟨A, Fin.cases hA₀_meas (fun i ↦ hA₀_meas.compl.inter (hB_meas i)), ?_, ?_, ?_⟩
-      · intro idx₁ idx₂
-        refine Fin.cases ?_ ?_ idx₁ <;> refine Fin.cases ?_ ?_ idx₂
-        · intro hne; exact absurd rfl hne
-        · intro i₂ _
-          change Disjoint A₀ (A₀ᶜ ∩ B i₂)
-          exact disjoint_compl_right.mono_right inter_subset_left
-        · intro i₁ _
-          change Disjoint (A₀ᶜ ∩ B i₁) A₀
-          exact disjoint_compl_left.mono_left inter_subset_left
-        · intro i₂ i₁ hne
-          change Disjoint (A₀ᶜ ∩ B i₁) (A₀ᶜ ∩ B i₂)
-          exact (hB_disj fun h ↦ hne (congrArg Fin.succ h)).mono
-            inter_subset_right inter_subset_right
-      · ext ω
-        simp only [mem_iUnion, mem_univ, iff_true]
-        by_cases hω : ω ∈ A₀
-        · exact ⟨0, hω⟩
-        · obtain ⟨i, hi⟩ := mem_iUnion.mp (hB_univ.symm ▸ mem_univ ω)
-          exact ⟨i.succ, hω, hi⟩
-      · intro idx j
-        refine Fin.cases ?_ ?_ idx
-        · exact hA₀_f j
-        · intro i
-          change (∫ ω in A₀ᶜ ∩ B i, f j ω ∂μ) = ∫ ω, w i.succ ω • f j ω ∂μ
-          let πj : (Fin (k + 2) → E) →L[ℝ] E :=
-            ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 2) ↦ E) j
-          have h_proj := congrArg πj (hB_eq i i)
-          have hvF_int : Integrable (fun ω ↦ v i ω • F_all i ω) μ' :=
-            integrable_pi_of_forall fun l ↦ (hvf_int i l).integrableOn
-          rw [← ContinuousLinearMap.integral_comp_comm πj (hF_all_int i).integrableOn,
-            ← ContinuousLinearMap.integral_comp_comm πj hvF_int] at h_proj
-          have h_rest : μ'.restrict (B i) = μ.restrict (A₀ᶜ ∩ B i) := by
-            rw [Measure.restrict_restrict (hB_meas i), inter_comm]
-          calc (∫ ω in A₀ᶜ ∩ B i, f j ω ∂μ)
-              = ∫ ω in B i, f j ω ∂μ' := by rw [h_rest]
-            _ = ∫ ω, v i ω • f j ω ∂μ' := h_proj
-            _ = ∫ ω in A₀ᶜ, v i ω • f j ω ∂μ := rfl
-            _ = ∫ ω, w i.succ ω • f j ω ∂μ := hA₀c_vf i j
+  have hv_ind : (fun ω ↦ v (ι ω) ω) = A.indicator f := by
+    ext ω
+    by_cases hω : ω ∈ A
+    · have h0 : ι ω = 0 := hω
+      simp [A, hω, h0, v]
+    · have h1 : ι ω = 1 :=
+        match h : ι ω with
+        | ⟨0, _⟩ => False.elim (hω h)
+        | ⟨1, _⟩ => rfl
+      simp [A, hω, h1, v]
+  have hlam_ae : (fun ω ↦ ∑ j : Fin 2, lam ω j • v j ω) =ᵐ[μ] fun ω ↦ w ω • f ω := by
+    filter_upwards [hwm_ae] with ω hω
+    simp [lam, Fin.sum_univ_two, v, hω]
+  rw [hv_ind, integral_indicator hA_meas] at hι_eq
+  exact hι_eq.trans (integral_congr_ae hlam_ae)
 
 /-- **Lindenstrauss's (1966) Lyapunov theorem (finite simplex-partition form)**: on a finite
 atomless measure space $(\Omega, \Sigma, \mu)$ and a finite-dimensional real normed space $E$, for
@@ -808,9 +279,119 @@ theorem IsAtomless.exists_partition_setIntegral_eq {Ω E : Type*} [MeasurableSpa
       (∀ i, MeasurableSet (A i)) ∧ Pairwise (Disjoint on A) ∧ (⋃ i, A i) = univ ∧
         (∀ i j, (∫ ω in A i, f j ω ∂μ) = ∫ ω, w i ω • f j ω ∂μ) ∧
         (∫ ω, (∑ i, (A i).indicator (f i) ω) ∂μ) = ∑ i, ∫ ω, w i ω • f i ω ∂μ := by
+  classical
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne m)
-  obtain ⟨A, hA_meas, hA_disj, hA_univ, hA_eq⟩ :=
-    exists_partition_setIntegral_eq_succ k hf hw_meas hw_nn hw_sum
+  let wm : Fin (k + 1) → Ω → ℝ := fun i ↦ (hw_meas i).mk (w i)
+  have hwm_meas : ∀ i, Measurable (wm i) := fun i ↦ (hw_meas i).stronglyMeasurable_mk.measurable
+  have hwm_ae : ∀ i, w i =ᵐ[μ] wm i := fun i ↦ (hw_meas i).ae_eq_mk
+  let posPart : Fin (k + 1) → Ω → ℝ := fun i ω ↦ max 0 (wm i ω)
+  have hpos_meas : ∀ i, Measurable (posPart i) := fun i ↦ measurable_const.max (hwm_meas i)
+  let sumPos : Ω → ℝ := fun ω ↦ ∑ i : Fin (k + 1), posPart i ω
+  have hsum_meas : Measurable sumPos :=
+    Finset.measurable_sum Finset.univ fun i _ ↦ hpos_meas i
+  let lam : Ω → Fin (k + 1) → ℝ := fun ω i ↦
+    if 0 < sumPos ω then posPart i ω / sumPos ω else if i = 0 then 1 else 0
+  have hlam_meas : Measurable lam :=
+    measurable_pi_iff.mpr fun i ↦
+      Measurable.ite (measurableSet_lt measurable_const hsum_meas)
+        ((hpos_meas i).div hsum_meas) measurable_const
+  have hlam_nn : ∀ ω i, 0 ≤ lam ω i := fun ω i ↦ by
+    dsimp only [lam]
+    split_ifs with hpos hi0
+    · exact div_nonneg (le_max_left _ _) hpos.le
+    · exact zero_le_one
+    · exact le_rfl
+  have hlam_sum : ∀ ω, ∑ i : Fin (k + 1), lam ω i = 1 := fun ω ↦ by
+    dsimp only [lam]
+    split_ifs with hpos
+    · rw [← Finset.sum_div]
+      exact div_self hpos.ne'
+    · simp
+  have hlam_ae : ∀ i, (fun ω ↦ lam ω i) =ᵐ[μ] w i := fun i ↦ by
+    filter_upwards [eventually_all.mpr hwm_ae, eventually_all.mpr hw_nn, hw_sum]
+      with ω heq hnn hsum
+    have hpos_eq : ∀ l, posPart l ω = w l ω := fun l ↦ by
+      dsimp only [posPart]
+      rw [← heq l, max_eq_right (hnn l)]
+    have hsum_eq : sumPos ω = 1 := by
+      simp only [sumPos, hpos_eq, hsum]
+    dsimp only [lam]
+    rw [hsum_eq, ite_eq_left_iff.mpr fun hc ↦ absurd zero_lt_one hc, div_one, hpos_eq i]
+  let M := Fin (k + 1) → Fin (k + 1) → E
+  let V : Fin (k + 1) → Ω → M := fun i ω i' j ↦ if i' = i then f j ω else 0
+  have hV_int : ∀ i, Integrable (V i) μ := fun i ↦
+    integrable_pi_of_forall fun i' ↦ integrable_pi_of_forall fun j ↦ by
+      by_cases h : i' = i
+      · simp only [V, h, ↓reduceIte]; exact hf j
+      · simp only [V, h, ↓reduceIte]; exact integrable_zero Ω E μ
+  obtain ⟨ι, hι_meas, _, hι_eq⟩ :=
+    exists_measurable_simplex_partition_integral_eq μ V hV_int hlam_meas hlam_nn hlam_sum
+  let A : Fin (k + 1) → Set Ω := fun i ↦ ι ⁻¹' {i}
+  have hA_meas : ∀ i, MeasurableSet (A i) := fun i ↦ hι_meas (measurableSet_singleton i)
+  have hA_disj : Pairwise (Disjoint on A) := fun i₁ i₂ hne ↦ by
+    rw [Function.onFun, Set.disjoint_left]
+    intro ω h₁ h₂
+    exact hne (h₁.symm.trans h₂)
+  have hA_univ : (⋃ i, A i) = univ := by
+    ext ω
+    simp [A]
+  have hA_eq : ∀ i j, (∫ ω in A i, f j ω ∂μ) = ∫ ω, w i ω • f j ω ∂μ := by
+    intro i j
+    let π : M →L[ℝ] E :=
+      (ContinuousLinearMap.proj (R := ℝ) j).comp
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 1) ↦ Fin (k + 1) → E) i)
+    have h_sel_int : Integrable (fun ω ↦ V (ι ω) ω) μ := by
+      have h_eq : (fun ω ↦ V (ι ω) ω) =
+          fun ω ↦ ∑ l : Fin (k + 1), (A l).indicator (V l) ω := by
+        ext ω i' j'
+        have hsum_single : ∀ l : Fin (k + 1),
+            ((A l).indicator (V l) ω) i' j' = if ι ω = l then V l ω i' j' else 0 := fun l ↦ by
+          by_cases hl : ι ω = l
+          · have hω : ω ∈ A l := hl
+            rw [indicator_of_mem hω, ite_eq_left_iff.mpr fun h ↦ absurd hl h]
+          · have hω : ω ∉ A l := hl
+            rw [indicator_of_notMem hω, ite_eq_right_iff.mpr fun h ↦ absurd h hl]
+            rfl
+        dsimp only [M]
+        simp [Finset.sum_apply, hsum_single]
+      rw [h_eq]
+      exact integrable_finsetSum Finset.univ fun l _ ↦ (hV_int l).indicator (hA_meas l)
+    have h_lam_int : Integrable (fun ω ↦ ∑ l : Fin (k + 1), lam ω l • V l ω) μ := by
+      refine integrable_finsetSum Finset.univ fun l _ ↦ ?_
+      refine (hV_int l).bdd_smul 1 ((measurable_pi_apply l).comp hlam_meas).aestronglyMeasurable
+        (.of_forall fun ω ↦ ?_)
+      dsimp only [Function.comp_apply]
+      rw [Real.norm_of_nonneg (hlam_nn ω l)]
+      exact (Finset.single_le_sum (fun l' _ ↦ hlam_nn ω l') (Finset.mem_univ l)).trans_eq
+        (hlam_sum ω)
+    have hproj := congrArg π hι_eq
+    rw [← ContinuousLinearMap.integral_comp_comm π h_sel_int,
+      ← ContinuousLinearMap.integral_comp_comm π h_lam_int] at hproj
+    have hlhs : (fun ω ↦ π (V (ι ω) ω)) = (A i).indicator (f j) := by
+      ext ω
+      change (if i = ι ω then f j ω else 0) = (A i).indicator (f j) ω
+      by_cases hω : ω ∈ A i
+      · have hi : ι ω = i := hω
+        rw [hi, ite_eq_left_iff.mpr fun h ↦ absurd rfl h, indicator_of_mem hω]
+      · have hi : i ≠ ι ω := fun h ↦ hω h.symm
+        rw [ite_eq_right_iff.mpr fun h ↦ absurd h hi, indicator_of_notMem hω]
+    have hrhs : (fun ω ↦ π (∑ l : Fin (k + 1), lam ω l • V l ω)) =ᵐ[μ]
+        fun ω ↦ w i ω • f j ω := by
+      filter_upwards [hlam_ae i] with ω hω
+      rw [map_sum]
+      have hterm : ∀ l : Fin (k + 1),
+          π (lam ω l • V l ω) = if l = i then w i ω • f j ω else 0 := fun l ↦ by
+        rw [map_smul]
+        change lam ω l • (if i = l then f j ω else 0) = _
+        by_cases hl : l = i
+        · subst hl
+          rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h,
+            ite_eq_left_iff.mpr fun h ↦ absurd rfl h, hω]
+        · rw [ite_eq_right_iff.mpr fun h ↦ absurd h.symm hl, smul_zero,
+            ite_eq_right_iff.mpr fun h ↦ absurd h hl]
+      simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [hlhs, integral_indicator (hA_meas i)] at hproj
+    exact hproj.trans (integral_congr_ae hrhs)
   refine ⟨A, hA_meas, hA_disj, hA_univ, hA_eq, ?_⟩
   rw [integral_finsetSum Finset.univ fun i _ ↦ (hf i).indicator (hA_meas i)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -825,24 +406,16 @@ theorem IsAtomless.convex_aeAumannIntegral {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (F : Ω → Set E) :
     Convex ℝ (aeAumannIntegral μ F) := by
+  let _ := ‹IsFiniteMeasure μ›
   rintro y₁ ⟨f₁, ⟨hf₁, hmem₁⟩, rfl⟩ y₂ ⟨f₂, ⟨hf₂, hmem₂⟩, rfl⟩ a b ha hb hab
-  have ha_Icc : ∀ᵐ _ ∂μ, a ∈ Icc (0 : ℝ) 1 := .of_forall fun _ ↦ ⟨ha, by linarith⟩
-  obtain ⟨A, hA, hA_int⟩ :=
-    IsAtomless.exists_measurableSet_setIntegral_eq (hf₁.sub hf₂) aestronglyMeasurable_const ha_Icc
-  let g : Ω → E := fun ω ↦ f₂ ω + A.indicator (f₁ - f₂) ω
-  have hg_int : Integrable g μ := hf₂.add ((hf₁.sub hf₂).indicator hA)
-  refine ⟨g, ⟨hg_int, ?_⟩, ?_⟩
-  · filter_upwards [hmem₁, hmem₂] with ω h₁ h₂
-    dsimp only [g]
-    by_cases hω : ω ∈ A <;> simp [hω, h₁, h₂]
-  · calc ∫ ω, g ω ∂μ
-        = (∫ ω, f₂ ω ∂μ) + ∫ ω in A, (f₁ - f₂) ω ∂μ := by
-          rw [integral_add hf₂ ((hf₁.sub hf₂).indicator hA), integral_indicator hA]
-      _ = (∫ ω, f₂ ω ∂μ) + a • ((∫ ω, f₁ ω ∂μ) - ∫ ω, f₂ ω ∂μ) := by
-          rw [hA_int, integral_smul, integral_sub' hf₁ hf₂]
-      _ = a • (∫ ω, f₁ ω ∂μ) + b • ∫ ω, f₂ ω ∂μ := by
-          have hb_eq : b = 1 - a := by linarith
-          rw [hb_eq]; module
+  let F' : Ω → Set E := fun ω ↦ {f₁ ω, f₂ ω}
+  have hy₁ : (∫ ω, f₁ ω ∂μ) ∈ aumannIntegral μ F' := ⟨f₁, ⟨hf₁, fun _ ↦ Or.inl rfl⟩, rfl⟩
+  have hy₂ : (∫ ω, f₂ ω ∂μ) ∈ aumannIntegral μ F' := ⟨f₂, ⟨hf₂, fun _ ↦ Or.inr rfl⟩, rfl⟩
+  have hsub : aumannIntegral μ F' ⊆ aeAumannIntegral μ F := by
+    refine aumannIntegral_subset_aeAumannIntegral.trans (aeAumannIntegral_mono_ae ?_)
+    filter_upwards [hmem₁, hmem₂] with ω h₁ h₂ x hx
+    rcases hx with rfl | rfl <;> assumption
+  exact hsub (convex_aumannIntegral_of_isAtomless μ F' hy₁ hy₂ ha hb hab)
 
 /-- **Richter–Aumann convexity theorem** (`aumannIntegral` form): on a finite atomless measure
 space and a finite-dimensional real normed space $E$, the global Aumann integral $\int_\Omega
@@ -851,29 +424,9 @@ theorem IsAtomless.convex_aumannIntegral {Ω E : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] [IsAtomless μ]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (F : Ω → Set E) :
-    Convex ℝ (aumannIntegral μ F) := by
-  intro y₁ hy₁ y₂ hy₂ a b ha hb hab
-  rcases mem_aumannIntegral_iff.mp hy₁ with ⟨f₁, hf₁, rfl⟩
-  rcases mem_aumannIntegral_iff.mp hy₂ with ⟨f₂, hf₂, rfl⟩
-  rcases isIntegrableSelection_iff.mp hf₁ with ⟨hf₁_int, hf₁_mem⟩
-  rcases isIntegrableSelection_iff.mp hf₂ with ⟨hf₂_int, hf₂_mem⟩
-  have ha_Icc : ∀ᵐ _ ∂μ, a ∈ Icc (0 : ℝ) 1 := .of_forall fun _ ↦ ⟨ha, by linarith⟩
-  obtain ⟨A, hA, hA_int⟩ := IsAtomless.exists_measurableSet_setIntegral_eq
-    (hf₁_int.sub hf₂_int) aestronglyMeasurable_const ha_Icc
-  let g : Ω → E := fun ω ↦ f₂ ω + A.indicator (f₁ - f₂) ω
-  rw [mem_aumannIntegral_iff]
-  refine ⟨g, isIntegrableSelection_iff.mpr ⟨hf₂_int.add ((hf₁_int.sub hf₂_int).indicator hA),
-      fun ω ↦ ?_⟩, ?_⟩
-  · dsimp only [g]
-    by_cases hω : ω ∈ A <;> simp [hω, hf₁_mem ω, hf₂_mem ω]
-  · calc ∫ ω, g ω ∂μ
-        = (∫ ω, f₂ ω ∂μ) + ∫ ω in A, (f₁ - f₂) ω ∂μ := by
-          rw [integral_add hf₂_int ((hf₁_int.sub hf₂_int).indicator hA), integral_indicator hA]
-      _ = (∫ ω, f₂ ω ∂μ) + a • ((∫ ω, f₁ ω ∂μ) - ∫ ω, f₂ ω ∂μ) := by
-          rw [hA_int, integral_smul, integral_sub' hf₁_int hf₂_int]
-      _ = a • (∫ ω, f₁ ω ∂μ) + b • ∫ ω, f₂ ω ∂μ := by
-          have hb_eq : b = 1 - a := by linarith
-          rw [hb_eq]; module
+    Convex ℝ (aumannIntegral μ F) :=
+  let _ := ‹IsFiniteMeasure μ›
+  convex_aumannIntegral_of_isAtomless μ F
 
 /-- Taking fibrewise closures preserves Effros measurability. -/
 lemma IsEffrosMeasurable.closure {Ω Y : Type*} [MeasurableSpace Ω] [TopologicalSpace Y]

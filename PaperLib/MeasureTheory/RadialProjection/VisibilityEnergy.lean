@@ -54,6 +54,8 @@ semigroup telescoping and `HeatSemigroup`.
 
 - P. Mattila and T. Orponen, *Hausdorff dimension, intersections of projections and exceptional
   plane sections*, Proc. Amer. Math. Soc. 144(8) (2016), 3419–3430, Section 2 & Theorem 1.1.
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -730,7 +732,7 @@ private lemma tendsto_calderonConv_zero_of_notMem (m : ℕ)
       calc (X / ((m : ℝ) + 1)) ^ (m + 1)
           ≤ (Real.exp (X / ((m : ℝ) + 1))) ^ (m + 1) :=
             pow_le_pow_left₀ (by positivity) h1 (m + 1)
-        _ = Real.exp (((m + 1 : ℕ) : ℝ) * (X / ((m : ℝ) + 1))) := (Real.exp_nat_mul _ _).symm
+        _ = Real.exp (((m + 1 : ℕ) : ℝ) * (X / ((m : ℝ) + 1))) := (Real.exp_natCast_mul _ _).symm
         _ = Real.exp X := by
             congr 1; push_cast
             exact mul_div_cancel₀ X (by positivity)

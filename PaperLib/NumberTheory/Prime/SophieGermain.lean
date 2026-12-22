@@ -91,6 +91,8 @@ Every theorem in this module is proved under standard Lean axioms.
   University Press, 2008, doi:10.1093/oso/9780199219858.001.0001.
 - P. Ribenboim, *The New Book of Prime Number Records*, Springer-Verlag, New York, 1996,
   doi:10.1007/978-1-4612-0759-7.
+* Dragomir Ž. Đoković, *Two classes of Hadamard matrices of Goethals-Seidel type*,
+  arXiv:2404.14375 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ extension at `i` produces a positively Burnside-surjective representation of dim
 
 * L. Le Bruyn and C. Procesi, *Semisimple representations of quivers*, Trans. Amer. Math. Soc.
   **317** (1990), no. 2, 585--598, Theorem 1 (Section 2: rank-one extension deformation).
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,29 +312,29 @@ private def augLinearEquiv (k : Type u) [Field k] {Q : Type v} [DecidableEq Q]
     have h2 : (if a = i then d' i + 1 else d' a) = d' i + 1 := ite_eq_left ha
     { toFun := fun v r ↦
         let r' : Fin (d' i + 1) := r.cast h2
-        if hr : r'.1 = 0 then v.1 (Fin.cast h1.symm 0)
-        else v.2 (Fin.cast (congrArg d' ha.symm) ⟨r'.1 - 1, by omega⟩)
+        if hr : r'.val = 0 then v.1 (Fin.cast h1.symm 0)
+        else v.2 (Fin.cast (congrArg d' ha.symm) ⟨r'.val - 1, by omega⟩)
       invFun := fun h ↦
         ( (fun _ ↦ h (Fin.cast h2.symm 0)),
-          fun s ↦ h (Fin.cast h2.symm ⟨s.1 + 1, by
-            have hs : s.1 < d' i := by rw [← ha]; exact s.isLt
+          fun s ↦ h (Fin.cast h2.symm ⟨s.val + 1, by
+            have hs : s.val < d' i := by rw [← ha]; exact s.isLt
             omega⟩) )
-      map_add' := fun u v ↦ funext fun r ↦ by dsimp only; by_cases hr : r.1 = 0 <;> simp [hr]
-      map_smul' := fun c u ↦ funext fun r ↦ by dsimp only; by_cases hr : r.1 = 0 <;> simp [hr]
+      map_add' := fun u v ↦ funext fun r ↦ by dsimp only; by_cases hr : r.val = 0 <;> simp [hr]
+      map_smul' := fun c u ↦ funext fun r ↦ by dsimp only; by_cases hr : r.val = 0 <;> simp [hr]
       left_inv := fun v ↦ Prod.ext
         (funext fun j ↦ by
           dsimp only; rw [dite_eq_left (by simp)]
           refine congrArg v.1 (Fin.ext ?_)
-          have hj : j.1 < 1 := Nat.lt_of_lt_of_eq j.isLt h1
+          have hj : j.val < 1 := Nat.lt_of_lt_of_eq j.isLt h1
           simp; omega)
         (funext fun s ↦ by dsimp only; rw [dite_eq_right (by simp)]; simp)
       right_inv := fun h ↦ funext fun r ↦ by
         dsimp only
-        by_cases hr : (r.cast h2).1 = 0
+        by_cases hr : (r.cast h2).val = 0
         · rw [dite_eq_left hr]; congr 1
           exact Fin.ext (by simp only [Fin.val_cast, Fin.val_zero]; exact hr.symm)
         · rw [dite_eq_right hr]; congr 1
-          have hr0 : r.1 ≠ 0 := by simpa [Fin.val_cast] using hr
+          have hr0 : r.val ≠ 0 := by simpa [Fin.val_cast] using hr
           exact Fin.ext (by simp only [Fin.val_cast]; omega) }
   else
     have h1 : (if a = i then 1 else 0) = 0 := ite_eq_right ha
@@ -395,7 +400,7 @@ private def flatAugEquiv (k : Type u) [Field k] (Q : Type v) [Fintype Q] [Decida
             · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hba)]; rfl
         rw [h0, add_zero]
       rw [hfst]; refine congrArg (w a).1 (Fin.ext ?_)
-      have hj : j.1 < 1 := Nat.lt_of_lt_of_eq j.isLt (ite_eq_left rfl)
+      have hj : j.val < 1 := Nat.lt_of_lt_of_eq j.isLt (ite_eq_left rfl)
       simp; omega)
     (funext fun j ↦ by
       rw [DirectSum.add_apply, DirectSum.sum_apply, DirectSum.lof_eq_of, Prod.snd_add]
@@ -462,16 +467,16 @@ private def endEquivOfFlat {k A κ : Type*} [Field k] [Fintype κ] [DecidableEq 
     [AddCommGroup A] [Module k A] (e : A ≃ₗ[k] (κ → k)) :
     Module.End k A ≃ₗ[k] Matrix κ κ k where
   toFun T := LinearMap.toMatrix' (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap)
-  invFun M := e.symm.toLinearMap ∘ₗ Matrix.toLin' M ∘ₗ e.toLinearMap
+  invFun M := e.symm.toLinearMap ∘ₗ M.mulVecLin ∘ₗ e.toLinearMap
   map_add' _ _ := Matrix.ext fun _ _ ↦ by simp [LinearMap.add_comp, LinearMap.comp_add]
   map_smul' _ _ := Matrix.ext fun _ _ ↦ by simp [LinearMap.smul_comp, LinearMap.comp_smul]
   left_inv T := LinearMap.ext fun w ↦ e.injective <| by
-    change e (e.symm (Matrix.toLin' (LinearMap.toMatrix' _) (e w))) = e (T w)
-    rw [e.apply_symm_apply, Matrix.toLin'_toMatrix']
+    change e (e.symm ((LinearMap.toMatrix' _).mulVecLin (e w))) = e (T w)
+    rw [e.apply_symm_apply, LinearMap.mulVecLin_toMatrix']
     simp
   right_inv M := Matrix.ext fun p q ↦ by
     change LinearMap.toMatrix' (e.toLinearMap ∘ₗ e.symm.toLinearMap ∘ₗ
-      Matrix.toLin' M ∘ₗ e.toLinearMap ∘ₗ e.symm.toLinearMap) p q = M p q
+      M.mulVecLin ∘ₗ e.toLinearMap ∘ₗ e.symm.toLinearMap) p q = M p q
     simp
 
 private lemma endEquivOfFlat_apply {k A κ : Type*} [Field k] [Fintype κ] [DecidableEq κ]
@@ -491,15 +496,15 @@ private lemma endEquivOfFlat_mul {k A κ : Type*} [Field k] [Fintype κ] [Decida
 private lemma endEquivOfFlat_symm_apply {k A κ : Type*} [Field k] [Fintype κ] [DecidableEq κ]
     [AddCommGroup A] [Module k A] (e : A ≃ₗ[k] (κ → k)) (M : Matrix κ κ k) (v : κ → k) :
     (endEquivOfFlat e).symm M (e.symm v) = e.symm (M *ᵥ v) := by
-  change (e.symm.toLinearMap ∘ₗ Matrix.toLin' M ∘ₗ e.toLinearMap) (e.symm v) = e.symm (M *ᵥ v)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-    e.apply_symm_apply, Matrix.toLin'_apply]
+  change (e.symm.toLinearMap ∘ₗ M.mulVecLin ∘ₗ e.toLinearMap) (e.symm v) = e.symm (M *ᵥ v)
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    e.apply_symm_apply, Matrix.mulVecLin_apply]
 
 private lemma apply_endEquivOfFlat_symm {k A κ : Type*} [Field k] [Fintype κ] [DecidableEq κ]
     [AddCommGroup A] [Module k A] (e : A ≃ₗ[k] (κ → k)) (M : Matrix κ κ k) (w : A) :
     e ((endEquivOfFlat e).symm M w) = M *ᵥ e w := by
-  change e ((e.symm.toLinearMap ∘ₗ Matrix.toLin' M ∘ₗ e.toLinearMap) w) = M *ᵥ e w
-  simp [Matrix.toLin'_apply]
+  change e ((e.symm.toLinearMap ∘ₗ M.mulVecLin ∘ₗ e.toLinearMap) w) = M *ᵥ e w
+  simp
 
 private noncomputable def repPathEnd {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
     [DecidableEq Q] {V : Q → Type*} [∀ a, AddCommGroup (V a)] [∀ a, Module k (V a)]
@@ -536,7 +541,7 @@ private theorem repPathEnd_span_eq_top {k : Type u} [Field k] {Q : Type v} [Quiv
     (x : TauCeti.RepSpace k Q V) :
     x.IsPosBurnsideSurjective ↔
       Submodule.span k (Set.range fun p : Σ (a b : Q), {q : Path a b // 0 < q.length} ↦
-        repPathEnd x p.2.2.1) = ⊤ :=
+        repPathEnd x p.2.2.val) = ⊤ :=
   TauCeti.RepSpace.isPosBurnsideSurjective_iff x
 
 private def castHomSrc {Q : Type v} [Quiver.{w} Q] {a b c : Q} : a = b → (a ⟶ c) → (b ⟶ c)
@@ -625,7 +630,7 @@ private noncomputable def unitDecArr {k : Type u} [Field k] {Q : Type v} [Quiver
 private noncomputable def block0Comb {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
     {κ' : Type*} [Fintype κ'] (arr : ∀ {a b : Q}, (a ⟶ b) → Block4 κ' k)
     (C : FreeComb k Q) : Block4 κ' k :=
-  C.sum fun p c ↦ smulBlock4 c (blockPosPath 0 0 arr p.2.2.1)
+  C.sum fun p c ↦ smulBlock4 c (blockPosPath 0 0 arr p.2.2.val)
 
 private lemma block0Comb_zero {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
     {κ' : Type*} [Fintype κ'] (arr : ∀ {a b : Q}, (a ⟶ b) → Block4 κ' k) :
@@ -669,7 +674,8 @@ private lemma block0Comb_single {k : Type u} [Field k] {Q : Type v} [Quiver.{w} 
 private noncomputable def compPathComb {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
     [DecidableEq Q] (p₁ p₂ : FreePath Q) : FreeComb k Q :=
   if h : p₁.2.1 = p₂.1 then
-    Finsupp.single ⟨p₁.1, p₂.2.1, p₁.2.2.1.comp (h.symm ▸ p₂.2.2.1), by simp [p₁.2.2.2]⟩ 1
+    Finsupp.single ⟨p₁.1, p₂.2.1, p₁.2.2.val.comp
+        (h.symm ▸ p₂.2.2.val), by simp [p₁.2.2.property]⟩ 1
   else 0
 
 private noncomputable def compComb {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
@@ -780,11 +786,11 @@ private lemma unitDec_block0Comb_comp (C₁ C₂ : FreeComb k Q) :
   let dualOfVec := dualOfFlat bFlat
   let V' : Q → Type _ := fun u ↦ Fin (d' u) → k
   have hsingle_val : ∀ (p : FreePath Q) (c : k),
-      block0Comb arr (Finsupp.single p c) = smulBlock4 c (blockPosPath 0 0 arr p.2.2.1) :=
+      block0Comb arr (Finsupp.single p c) = smulBlock4 c (blockPosPath 0 0 arr p.2.2.val) :=
     fun p c ↦ Finsupp.sum_single_index (smulBlock4_zero_left _)
   have hsingle : ∀ p₁ p₂ : FreePath Q,
       block0Comb arr (compPathComb p₁ p₂) =
-        mulJet 0 0 (blockPosPath 0 0 arr p₂.2.2.1) (blockPosPath 0 0 arr p₁.2.2.1) := by
+        mulJet 0 0 (blockPosPath 0 0 arr p₂.2.2.val) (blockPosPath 0 0 arr p₁.2.2.val) := by
     rintro ⟨a₁, b₁, p₁, hp₁⟩ ⟨a₂, b₂, p₂, hp₂⟩
     by_cases hba : b₁ = a₂
     · subst hba; dsimp only [compPathComb]; rw [dite_eq_left rfl, block0Comb_single]
@@ -824,7 +830,7 @@ private lemma unitDec_block0Comb_comp (C₁ C₂ : FreeComb k Q) :
         simp [hphi0, hpsi0, htheta0, homega0]
   have hcomp_single : ∀ (p₁ : FreePath Q) (C₂' : FreeComb k Q),
       block0Comb arr (C₂'.sum fun p₂ c₂ ↦ c₂ • compPathComb p₁ p₂) =
-        mulJet 0 0 (block0Comb arr C₂') (blockPosPath 0 0 arr p₁.2.2.1) := by
+        mulJet 0 0 (block0Comb arr C₂') (blockPosPath 0 0 arr p₁.2.2.val) := by
     intro p₁ C₂'
     induction C₂' using Finsupp.induction_linear with
     | zero => simp [Finsupp.sum_zero_index, block0Comb_zero, mulJet_zero_zero_right]
@@ -894,7 +900,7 @@ private lemma unitDec_exists_basis (hd'i : 0 < d' i) (hx' : x'.IsPosBurnsideSurj
     rw [block0Comb_single arr p hp, unitDec_phi_single i d' x' β α p hp, endEquiv.symm_apply_apply]
   have hΦ_surj : Function.Surjective Φ := fun T ↦ by
     rw [repPathEnd_span_eq_top] at hx'
-    have hT : T ∈ Submodule.span k (Set.range fun p : FreePath Q ↦ repPathEnd x' p.2.2.1) := by
+    have hT : T ∈ Submodule.span k (Set.range fun p : FreePath Q ↦ repPathEnd x' p.2.2.val) := by
       rw [hx']; trivial
     refine Submodule.span_induction (p := fun U _ ↦ ∃ C : FreeComb k Q, Φ C = U)
       ?_ ?_ ?_ ?_ hT
@@ -1193,7 +1199,8 @@ private lemma unitDec_single_arrow (t₀ s₀ : k) {a b : Q} (e : a ⟶ b) :
         Pi.single_eq_of_ne fun h ↦ hcd (congrArg Sigma.fst h).symm]; rfl
   refine Matrix.ext fun r c ↦ ?_
   rw [endEquivOfFlat_apply, LinearMap.toMatrix'_apply, LinearMap.coe_comp, LinearMap.coe_comp,
-    Function.comp_apply, Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe]
+    Function.comp_apply, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap]
   cases c with
   | none =>
     rw [hEsym_none, repPathEnd_apply, TauCeti.RepSpace.evalPath_toPath]
@@ -1247,8 +1254,9 @@ private lemma unitDec_single_arrow (t₀ s₀ : k) {a b : Q} (e : a ⟶ b) :
             DirectSum.of V' b (x' a b e (Pi.single s' 1)) b' r' := by
           change endEquivOfFlat bFlat (repPathEnd x' e.toPath) ⟨b', r'⟩ ⟨a, s'⟩ = _
           rw [endEquivOfFlat_apply, LinearMap.toMatrix'_apply, LinearMap.coe_comp,
-            LinearMap.coe_comp, Function.comp_apply, Function.comp_apply, LinearEquiv.coe_coe,
-            LinearEquiv.coe_coe, hbFlat_single a s', repPathEnd_apply,
+            LinearMap.coe_comp, Function.comp_apply, Function.comp_apply,
+                LinearEquiv.coe_toLinearMap,
+            LinearEquiv.coe_toLinearMap, hbFlat_single a s', repPathEnd_apply,
             DirectSum.component.lof_self, TauCeti.RepSpace.evalPath_toPath]; rfl
         rw [hphi_eq]
         by_cases hbb : b = b'
@@ -1268,8 +1276,9 @@ private lemma unitDec_single_arrow (t₀ s₀ : k) {a b : Q} (e : a ⟶ b) :
         rcases p with ⟨b', r'⟩; dsimp only [embedBlock4, Matrix.of_apply, arr, unitDecArr]
         change 0 = endEquivOfFlat bFlat (repPathEnd x' e.toPath) ⟨b', r'⟩ ⟨c', s'⟩
         rw [endEquivOfFlat_apply, LinearMap.toMatrix'_apply, LinearMap.coe_comp,
-          LinearMap.coe_comp, Function.comp_apply, Function.comp_apply, LinearEquiv.coe_coe,
-          LinearEquiv.coe_coe, hbFlat_single c' s', repPathEnd_apply, DirectSum.component.of,
+          LinearMap.coe_comp, Function.comp_apply, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.coe_toLinearMap, hbFlat_single c' s', repPathEnd_apply,
+              DirectSum.component.of,
           dite_eq_right (fun h ↦ hac h.symm), map_zero, map_zero, map_zero]; rfl
 
 end UnitDecLemmas
@@ -1336,14 +1345,14 @@ theorem exists_posBurnside_unitDecrement (k : Type u) [Field k] [Infinite k]
     mapBlock4 MvPolynomial.C (arrBlock0 e)
   let Mpoly (τ : Option κ' × Option κ') : Block4 κ' R :=
     (Cbasis τ).sum fun p c ↦
-      smulBlock4 (MvPolynomial.C c) (blockPosPath tPoly sPoly arrBlockPoly p.2.2.1)
+      smulBlock4 (MvPolynomial.C c) (blockPosPath tPoly sPoly arrBlockPoly p.2.2.val)
   let A_raw : Matrix (Option κ' × Option κ') (Option κ' × Option κ') R :=
     Matrix.of fun τ' τ ↦ rawEntry (Mpoly τ) τ'
   have hsmul0 : ∀ (r : R) (B : Block4 κ' R), r = 0 → smulBlock4 r B = 0 := fun r B hr ↦ by
     subst hr; exact smulBlock4_zero_left B
   have hmap_Mpoly : ∀ (u₀ v₀ : k) (τ : Option κ' × Option κ'),
       mapBlock4 (MvPolynomial.eval ![u₀, v₀]) (Mpoly τ) =
-        (Cbasis τ).sum fun p c ↦ smulBlock4 c (blockPosPath u₀ v₀ arrBlock0 p.2.2.1) := by
+        (Cbasis τ).sum fun p c ↦ smulBlock4 c (blockPosPath u₀ v₀ arrBlock0 p.2.2.val) := by
     intro u₀ v₀ τ; let ev : R →+* k := MvPolynomial.eval ![u₀, v₀]; dsimp only [Mpoly]
     have hsum_map : ∀ (C : FreeComb k Q) (g : FreePath Q → k → Block4 κ' R),
         (∀ p, g p 0 = 0) → (∀ p c₁ c₂, g p (c₁ + c₂) = g p c₁ + g p c₂) →
@@ -1433,9 +1442,9 @@ theorem exists_posBurnside_unitDecrement (k : Type u) [Field k] [Infinite k]
           ← embedBlock4_mulJet]
         dsimp only [arrBlock0]; rw [blockPosPath_cons_cons]
   let J_mat : Submodule k (Matrix (Option κ') (Option κ') k) := Submodule.span k
-    (Set.range fun p : FreePath Q ↦ endAugEquiv (repPathEnd xDef p.2.2.1))
+    (Set.range fun p : FreePath Q ↦ endAugEquiv (repPathEnd xDef p.2.2.val))
   have hcomb_mem : ∀ C : FreeComb k Q,
-      embedBlock4 t₀ s₀ (C.sum fun p c ↦ smulBlock4 c (blockPosPath t₀ s₀ arrBlock0 p.2.2.1)) ∈
+      embedBlock4 t₀ s₀ (C.sum fun p c ↦ smulBlock4 c (blockPosPath t₀ s₀ arrBlock0 p.2.2.val)) ∈
         J_mat := fun C ↦ by
     induction C using Finsupp.induction_linear with
     | zero => rw [Finsupp.sum_zero_index, hembed_zero]; exact J_mat.zero_mem
@@ -1445,7 +1454,7 @@ theorem exists_posBurnside_unitDecrement (k : Type u) [Field k] [Infinite k]
       exact J_mat.add_mem ih₁ ih₂
     | single p c =>
       rw [Finsupp.sum_single_index (smulBlock4_zero_left _), hembed_smul,
-        ← hpos_path p.2.2.1 p.2.2.2]
+        ← hpos_path p.2.2.val p.2.2.property]
       exact J_mat.smul_mem c (Submodule.subset_span ⟨p, rfl⟩)
   have hxDef : xDef.IsPosBurnsideSurjective := by
     rw [repPathEnd_span_eq_top, eq_top_iff]; intro T _
@@ -1470,7 +1479,7 @@ theorem exists_posBurnside_unitDecrement (k : Type u) [Field k] [Infinite k]
       dsimp only [ev]; rw [← hv_eq, hmap_Mpoly t₀ s₀ τ]; exact hcomb_mem (Cbasis τ)
     rw [(endAugEquiv.symm_apply_apply T).symm]
     refine Submodule.span_induction (p := fun N _ ↦ endAugEquiv.symm N ∈
-        Submodule.span k (Set.range fun p : FreePath Q ↦ repPathEnd xDef p.2.2.1))
+        Submodule.span k (Set.range fun p : FreePath Q ↦ repPathEnd xDef p.2.2.val))
       ?_ ?_ ?_ ?_ hM_J
     · rintro _ ⟨p, rfl⟩; rw [endAugEquiv.symm_apply_apply]; exact Submodule.subset_span ⟨p, rfl⟩
     · rw [map_zero]; exact Submodule.zero_mem _

@@ -53,6 +53,11 @@ functions):
 * `ProbabilityTheory.hasWeakMean_rademacherMeasure`,
   `ProbabilityTheory.kolmogorovTailFailureWitness`,
   `ProbabilityTheory.not_hasWeakMean_kolmogorovTailFailureWitness`.
+
+## References
+
+* John E. Gray, Andrew Vogt, *The Mean: Axiomatics, Generalizations, Applications*,
+  arXiv:1210.3908 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -720,7 +725,7 @@ private lemma tail_tendsto_of_tendsto_average_in_prob {Ω : Type*} [MeasurableSp
       rw [hcompl n]
       calc (1 - p_n n) ^ n ≤ (Real.exp (-p_n n)) ^ n :=
             pow_le_pow_left₀ (sub_nonneg.mpr measureReal_le_one) h1mp_exp n
-        _ = Real.exp (-((n : ℝ) * p_n n)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-((n : ℝ) * p_n n)) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hlog_le : Real.log (1 - q n) ≤ -((n : ℝ) * p_n n) :=
       (Real.log_le_log (by linarith) hpow_exp).trans_eq (Real.log_exp _)
     linarith

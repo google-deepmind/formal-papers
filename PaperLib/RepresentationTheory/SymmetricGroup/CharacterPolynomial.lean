@@ -63,7 +63,7 @@ instance instDecidableIsVerticalStrip (μ ν : YoungDiagram) : Decidable (IsVert
       by_cases hi : i < max (μ.colLen 0) (ν.colLen 0)
       · exact h i hi
       · rw [not_lt, max_le_iff] at hi
-        rw [rowLen_eq_zero_of_colLen_le hi.1, rowLen_eq_zero_of_colLen_le hi.2]
+        rw [rowLen_eq_zero_iff.mpr hi.1, rowLen_eq_zero_iff.mpr hi.2]
         omega)
 
 /-! ### Part Multiplicities and Binomial Evaluations on Young Diagrams -/
@@ -348,14 +348,14 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 `i` in `σ.cycleType` for `i ≥ 2`. -/
 def cycleCount (σ : Equiv.Perm α) (i : ℕ) : ℕ :=
   if i = 0 then 0
-  else if i = 1 then Fintype.card α - σ.support.card
+  else if i = 1 then Fintype.card α - σ.supportFinset.card
   else σ.cycleType.count i
 
 /-- Unfolding identity for `Equiv.Perm.cycleCount`. -/
 theorem cycleCount_def (σ : Equiv.Perm α) (i : ℕ) :
     σ.cycleCount i =
       if i = 0 then 0
-      else if i = 1 then Fintype.card α - σ.support.card
+      else if i = 1 then Fintype.card α - σ.supportFinset.card
       else σ.cycleType.count i :=
   (rfl)
 
@@ -366,7 +366,7 @@ theorem cycleCount_zero (σ : Equiv.Perm α) : σ.cycleCount 0 = 0 := (rfl)
 /-- The `1`-cycle count `X_1(σ)` equals the number of fixed points `|α| - |supp(σ)|`. -/
 @[simp, grind =]
 theorem cycleCount_one (σ : Equiv.Perm α) :
-    σ.cycleCount 1 = Fintype.card α - σ.support.card := (rfl)
+    σ.cycleCount 1 = Fintype.card α - σ.supportFinset.card := (rfl)
 
 /-- For `i ≥ 2`, `σ.cycleCount i` is the multiplicity of `i` in `σ.cycleType`. -/
 theorem cycleCount_of_two_le (σ : Equiv.Perm α) {i : ℕ} (hi : 2 ≤ i) :
@@ -440,7 +440,7 @@ theorem cycleDiagram_conj (τ σ : Equiv.Perm α) :
 @[grind =]
 theorem cycleCount_one_perm_one :
     (1 : Equiv.Perm α).cycleCount 1 = Fintype.card α := by
-  rw [cycleCount_one, support_one, Finset.card_empty, Nat.sub_zero]
+  rw [cycleCount_one, supportFinset_one, Finset.card_empty, Nat.sub_zero]
 
 /-- At the identity permutation `1`, `X_i(1) = 0` for all `i ≥ 2`. -/
 theorem cycleCount_one_perm_of_two_le {i : ℕ} (hi : 2 ≤ i) :
@@ -612,9 +612,9 @@ noncomputable def macdonaldTransitionCoeff (lam ρ : YoungDiagram) : ℚ :=
   else
     (-1 : ℚ) ^ (lam.card - ρ.card) *
       ∑ μ ∈ (YoungDiagram.verticalStripSubdiagramsOfCard lam ρ.card).attach,
-        (spechtCharValue (shapePartition μ.1)
+        (spechtCharValue (shapePartition μ.val)
           (Equiv.cast (congrArg _root_.Nat.Partition
-            (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.2).2.2.symm)
+            (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.property).2.2.symm)
             (shapePartition ρ)) : ℚ)
 
 /-- Unfolding identity for `TauCeti.macdonaldTransitionCoeff`. -/
@@ -624,9 +624,9 @@ theorem macdonaldTransitionCoeff_def (lam ρ : YoungDiagram) :
       else
         (-1 : ℚ) ^ (lam.card - ρ.card) *
           ∑ μ ∈ (YoungDiagram.verticalStripSubdiagramsOfCard lam ρ.card).attach,
-            (spechtCharValue (shapePartition μ.1)
+            (spechtCharValue (shapePartition μ.val)
               (Equiv.cast (congrArg _root_.Nat.Partition
-                (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.2).2.2.symm)
+                (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.property).2.2.symm)
                 (shapePartition ρ)) : ℚ) :=
   (rfl)
 
@@ -640,9 +640,9 @@ theorem macdonaldTransitionCoeff_of_le {lam ρ : YoungDiagram} (h : ρ.card ≤ 
     macdonaldTransitionCoeff lam ρ =
       (-1 : ℚ) ^ (lam.card - ρ.card) *
         ∑ μ ∈ (YoungDiagram.verticalStripSubdiagramsOfCard lam ρ.card).attach,
-          (spechtCharValue (shapePartition μ.1)
+          (spechtCharValue (shapePartition μ.val)
             (Equiv.cast (congrArg _root_.Nat.Partition
-              (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.2).2.2.symm)
+              (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp μ.property).2.2.symm)
               (shapePartition ρ)) : ℚ) := by
   rw [macdonaldTransitionCoeff_def, ite_eq_right (Nat.not_lt.mpr h)]
 
@@ -768,7 +768,7 @@ private theorem macdonaldTransitionCoeff_ones_one_bot :
       (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp hx).2.2)
   have hval : spechtCharValue (shapePartition (⟨⊥, hmem⟩ :
       {x // x ∈ YoungDiagram.verticalStripSubdiagramsOfCard
-        (YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 1)) (⊥ : YoungDiagram).card}).1)
+        (YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 1)) (⊥ : YoungDiagram).card}).val)
       (Equiv.cast (congrArg _root_.Nat.Partition
         (YoungDiagram.mem_verticalStripSubdiagramsOfCard.mp hmem).2.2.symm)
         (shapePartition ⊥)) = 1 :=
@@ -786,18 +786,18 @@ theorem macdonaldCharPoly_ones_one :
   have hcbot : (⊥ : YoungDiagram).card = 0 := rfl
   have hbox_ne_bot : box ≠ ⊥ := fun h ↦ by have := congrArg YoungDiagram.card h; omega
   ext ρ
-  rw [macdonaldCharPoly_apply, Finsupp.coe_sub, Pi.sub_apply]
+  rw [macdonaldCharPoly_apply, FunLike.coe_sub, Pi.sub_apply]
   rcases lt_or_ge 1 ρ.card with hgt | hle
   · have hlt : box.card < ρ.card := by omega
     have hne1 : ρ ≠ box := fun h ↦ by rw [h] at hgt; omega
     have hne0 : ρ ≠ ⊥ := fun h ↦ by rw [h] at hgt; omega
-    rw [macdonaldTransitionCoeff_eq_zero_of_lt hlt, Finsupp.single_apply, ite_eq_right hne1.symm,
-      Finsupp.single_apply, ite_eq_right hne0.symm, sub_zero]
+    rw [macdonaldTransitionCoeff_eq_zero_of_lt hlt, Finsupp.single_apply, ite_eq_right hne1,
+      Finsupp.single_apply, ite_eq_right hne0, sub_zero]
   · have hcases : ρ.card = 0 ∨ ρ.card = 1 := by omega
     rcases hcases with hc0 | hc1
     · have hρ : ρ = ⊥ := YoungDiagram.ext (Finset.card_eq_zero.mp hc0)
-      rw [hρ, macdonaldTransitionCoeff_ones_one_bot, Finsupp.single_apply, ite_eq_right hbox_ne_bot,
-        Finsupp.single_eq_same, zero_sub]
+      rw [hρ, macdonaldTransitionCoeff_ones_one_bot, Finsupp.single_apply,
+        ite_eq_right hbox_ne_bot.symm, Finsupp.single_eq_same, zero_sub]
     · have hmem : ρ ∈ YoungDiagram.diagramsOfCard 1 := YoungDiagram.mem_diagramsOfCard.mpr hc1
       rw [YoungDiagram.diagramsOfCard_one, Finset.mem_singleton] at hmem
       rw [hmem]
@@ -813,7 +813,7 @@ theorem macdonaldCharPoly_ones_one :
         exact h1
       change macdonaldTransitionCoeff box box =
         (Finsupp.single box 1) box - (Finsupp.single ⊥ 1) box
-      rw [hcoeff, Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hbox_ne_bot.symm,
+      rw [hcoeff, Finsupp.single_eq_same, Finsupp.single_apply, ite_eq_right hbox_ne_bot,
         sub_zero]
 
 /-- For the single-box diagram `□ = (1)`, the polynomial realization of `P_□` is `X_1 - 1`. -/

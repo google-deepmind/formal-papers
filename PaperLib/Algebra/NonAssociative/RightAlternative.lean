@@ -82,6 +82,8 @@ Inside `namespace PaperLib`:
   Academic Press, New York, 1966.
 - K. A. Zhevlakov, A. M. Slin'ko, I. P. Shestakov, and A. I. Shirshov, *Rings That Are Nearly
   Associative*, Pure and Applied Mathematics, Academic Press, New York, 1982, Chapter 16.
+* Daniyar Kozybaev, Ualbai Umirbaev, Viktor Zhelyabin, *Some examples of nonassociative
+  coalgebras and supercoalgebras*, arXiv:2111.13765 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -342,9 +342,9 @@ identifying the poset `PseudoMVCongruence M` of congruences on `M` with the pose
 def orderIsoNormalIdeal :
     PseudoMVCongruence M ≃o {I : PseudoMVIdeal M // I.IsNormal} where
   toFun := toNormalIdeal
-  invFun I := I.1.toCongruence I.2
+  invFun I := I.val.toCongruence I.property
   left_inv := toCongruence_toIdeal
-  right_inv I := Subtype.ext (I.1.toIdeal_toCongruence I.2)
+  right_inv I := Subtype.ext (I.val.toIdeal_toCongruence I.property)
   map_rel_iff' {c₁ c₂} := by
     change c₁.toIdeal ≤ c₂.toIdeal ↔ c₁ ≤ c₂
     refine ⟨fun h p hp ↦ ?_, fun h x hx ↦ h hx⟩
@@ -362,7 +362,7 @@ lemma coe_orderIsoNormalIdeal_apply (c : PseudoMVCongruence M) :
 /-- Evaluation of the inverse `(orderIsoNormalIdeal M).symm` at a normal ideal `I`. -/
 @[simp, grind =]
 lemma orderIsoNormalIdeal_symm_apply (I : {I : PseudoMVIdeal M // I.IsNormal}) :
-    (orderIsoNormalIdeal M).symm I = I.1.toCongruence I.2 := rfl
+    (orderIsoNormalIdeal M).symm I = I.val.toCongruence I.property := rfl
 
 end PseudoMVCongruence
 
@@ -399,7 +399,7 @@ instance instIsNormalClassKer {N : Type*} [PseudoMVAlgebra N] (φ : PseudoMVHom 
 /-- Underlying ideal of a bundled normal ideal `{I : PseudoMVIdeal M // I.IsNormal}` carries
 `IsNormalClass`. -/
 instance instIsNormalClassSubtype (I : {I : PseudoMVIdeal M // I.IsNormal}) :
-    I.1.IsNormalClass := ⟨I.2⟩
+    I.val.IsNormalClass := ⟨I.property⟩
 
 /-- Quotient carrier $M / I$ modulo the equivalence relation `I.setoid` ($\sim_I$). -/
 def Quotient (I : PseudoMVIdeal M) : Type _ :=
@@ -617,19 +617,19 @@ bijectively via precomposition with `I.quotientMkHom` to homomorphisms `φ : M �
 `I ≤ φ.ker`. -/
 def quotientLiftEquiv (N : Type*) [PseudoMVAlgebra N] :
     {φ : PseudoMVHom M N // I ≤ φ.ker} ≃ PseudoMVHom I.Quotient N where
-  toFun φ := I.quotientLift φ.1 φ.2
+  toFun φ := I.quotientLift φ.val φ.property
   invFun ψ :=
     ⟨ψ.comp I.quotientMkHom, fun x hx ↦ by
       rw [PseudoMVHom.mem_ker, PseudoMVHom.comp_apply, quotientMkHom_apply,
         (I.quotientMk_eq_zero_iff).mpr hx, map_zero]⟩
-  left_inv φ := Subtype.ext (I.quotientLift_comp_quotientMkHom φ.1 φ.2)
+  left_inv φ := Subtype.ext (I.quotientLift_comp_quotientMkHom φ.val φ.property)
   right_inv ψ := (I.quotientLift_unique _ rfl).symm
 
 /-- Evaluation of `I.quotientLiftEquiv N` on a homomorphism `φ` vanishing on `I`. -/
 @[simp, grind =]
 lemma quotientLiftEquiv_apply {N : Type*} [PseudoMVAlgebra N]
     (φ : {φ : PseudoMVHom M N // I ≤ φ.ker}) :
-    I.quotientLiftEquiv N φ = I.quotientLift φ.1 φ.2 := rfl
+    I.quotientLiftEquiv N φ = I.quotientLift φ.val φ.property := rfl
 
 /-- Underlying homomorphism of `(I.quotientLiftEquiv N).symm ψ` is `ψ.comp I.quotientMkHom`. -/
 @[simp, grind =]
@@ -756,24 +756,24 @@ theorem map_comap_quotientMkHom (K : PseudoMVIdeal I.Quotient) :
 `M` containing `I` and ideals of `I.Quotient`. -/
 def quotientIdealOrderIso :
     {J : PseudoMVIdeal M // I ≤ J} ≃o PseudoMVIdeal I.Quotient where
-  toFun J := J.1.map I.quotientMkHom
+  toFun J := J.val.map I.quotientMkHom
   invFun K :=
     ⟨K.comap I.quotientMkHom, fun x hx ↦ by
       rw [mem_comap, quotientMkHom_apply, (I.quotientMk_eq_zero_iff).mpr hx]
       exact zero_mem K⟩
-  left_inv J := Subtype.ext (I.comap_map_quotientMkHom J.2)
+  left_inv J := Subtype.ext (I.comap_map_quotientMkHom J.property)
   right_inv K := I.map_comap_quotientMkHom K
   map_rel_iff' {J₁ J₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ (gc_map_comap I.quotientMkHom).monotone_l h⟩
-    calc J₁.1 = (J₁.1.map I.quotientMkHom).comap I.quotientMkHom :=
-          (I.comap_map_quotientMkHom J₁.2).symm
-      _ ≤ (J₂.1.map I.quotientMkHom).comap I.quotientMkHom :=
+    calc J₁.val = (J₁.val.map I.quotientMkHom).comap I.quotientMkHom :=
+          (I.comap_map_quotientMkHom J₁.property).symm
+      _ ≤ (J₂.val.map I.quotientMkHom).comap I.quotientMkHom :=
           (gc_map_comap I.quotientMkHom).monotone_u h
-      _ = J₂.1 := I.comap_map_quotientMkHom J₂.2
+      _ = J₂.val := I.comap_map_quotientMkHom J₂.property
 
 /-- Evaluation of `I.quotientIdealOrderIso` at an ideal `J ≥ I`. -/
 lemma quotientIdealOrderIso_apply (J : {J : PseudoMVIdeal M // I ≤ J}) :
-    I.quotientIdealOrderIso J = J.1.map I.quotientMkHom := rfl
+    I.quotientIdealOrderIso J = J.val.map I.quotientMkHom := rfl
 
 /-- Underlying ideal of `I.quotientIdealOrderIso.symm K` is `K.comap I.quotientMkHom`. -/
 @[simp, grind =]
@@ -784,9 +784,9 @@ lemma coe_quotientIdealOrderIso_symm_apply (K : PseudoMVIdeal I.Quotient) :
 to `x ∈ J.1`. -/
 @[simp, grind =]
 lemma quotientMk_mem_quotientIdealOrderIso (J : {J : PseudoMVIdeal M // I ≤ J}) (x : M) :
-    I.quotientMk x ∈ I.quotientIdealOrderIso J ↔ x ∈ J.1 := by
+    I.quotientMk x ∈ I.quotientIdealOrderIso J ↔ x ∈ J.val := by
   rw [quotientIdealOrderIso_apply, ← quotientMkHom_apply, ← mem_comap,
-    I.comap_map_quotientMkHom J.2]
+    I.comap_map_quotientMkHom J.property]
 
 /-- `I.quotientIdealOrderIso` sends `⟨I, le_rfl⟩` to `⊥`. -/
 @[simp]
@@ -805,7 +805,7 @@ lemma quotientIdealOrderIso_top : I.quotientIdealOrderIso ⟨⊤, le_top⟩ = �
 
 /-- The Fourth Isomorphism Theorem correspondence preserves and reflects `IsNormal`. -/
 theorem isNormal_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J}) :
-    (I.quotientIdealOrderIso J).IsNormal ↔ J.1.IsNormal := by
+    (I.quotientIdealOrderIso J).IsNormal ↔ J.val.IsNormal := by
   refine ⟨fun hnorm x y ↦ ?_, fun hnorm q₁ q₂ ↦ ?_⟩
   · have h := hnorm (I.quotientMk x) (I.quotientMk y)
     rwa [← quotientMk_pSubL, ← quotientMk_pSubR,
@@ -818,7 +818,7 @@ theorem isNormal_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J}
 
 /-- The Fourth Isomorphism Theorem correspondence preserves and reflects `IsPrime`. -/
 theorem isPrime_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J}) :
-    (I.quotientIdealOrderIso J).IsPrime ↔ J.1.IsPrime := by
+    (I.quotientIdealOrderIso J).IsPrime ↔ J.val.IsPrime := by
   rw [isPrime_iff, isPrime_iff]
   refine and_congr ?_ ?_
   · rw [← I.quotientIdealOrderIso_top]
@@ -838,14 +838,14 @@ theorem isPrime_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J})
 
 /-- The Fourth Isomorphism Theorem correspondence preserves and reflects `IsMaximal`. -/
 theorem isMaximal_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J}) :
-    (I.quotientIdealOrderIso J).IsMaximal ↔ J.1.IsMaximal := by
+    (I.quotientIdealOrderIso J).IsMaximal ↔ J.val.IsMaximal := by
   let e := I.quotientIdealOrderIso
   rw [isMaximal_iff, isMaximal_iff]
   refine ⟨fun ⟨hne, hmax⟩ ↦ ⟨fun htop ↦ hne ?_, fun K hJK ↦ ?_⟩,
           fun ⟨hne, hmax⟩ ↦ ⟨fun htop ↦ hne ?_, fun L hJL ↦ ?_⟩⟩
   · rw [show J = ⟨⊤, le_top⟩ from Subtype.ext htop]
     exact I.quotientIdealOrderIso_top
-  · have hIK : I ≤ K := J.2.trans hJK.le
+  · have hIK : I ≤ K := J.property.trans hJK.le
     have hlt : e J < e ⟨K, hIK⟩ := e.lt_iff_lt.mpr hJK
     have heq : e ⟨K, hIK⟩ = e ⟨⊤, le_top⟩ := (hmax hlt).trans I.quotientIdealOrderIso_top.symm
     exact congr_arg Subtype.val (e.injective heq)
@@ -854,7 +854,7 @@ theorem isMaximal_quotientIdealOrderIso_iff (J : {J : PseudoMVIdeal M // I ≤ J
   · have hlt : J < e.symm L := by
       have hlt' : e.symm (e J) < e.symm L := e.symm.lt_iff_lt.mpr hJL
       rwa [e.symm_apply_apply] at hlt'
-    have htop : (e.symm L).1 = ⊤ := hmax hlt
+    have htop : (e.symm L).val = ⊤ := hmax hlt
     have hsub : e.symm L = ⟨⊤, le_top⟩ := Subtype.ext htop
     calc L = e (e.symm L) := (e.apply_symm_apply L).symm
       _ = e ⟨⊤, le_top⟩ := by rw [hsub]

@@ -55,6 +55,8 @@ Cantor space `ℕ → Bool` and the unit interval `unitInterval` as example and 
   Grenzgebiete, Springer-Verlag, Berlin, 2010.
 * R. Engelking, *General Topology*, 2nd ed., Sigma Series in Pure Mathematics, vol. 6,
   Heldermann Verlag, Berlin, 1989, `ISBN 3-88538-006-4`, `MR1039321`, `Zbl 0684.54001`.
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -208,7 +210,7 @@ noncomputable def discreteQuotientInverseLimitHomeomorph
 lemma discreteQuotientInverseLimitHomeomorph_apply
     [CompactSpace X] [T2Space X] [TotallyDisconnectedSpace X]
     (x : X) (S : (DiscreteQuotient X)ᵒᵈ) :
-    (discreteQuotientInverseLimitHomeomorph X x).1 S = (OrderDual.ofDual S).proj x := rfl
+    (discreteQuotientInverseLimitHomeomorph X x).val S = (OrderDual.ofDual S).proj x := rfl
 
 /-- Any compact Hausdorff totally disconnected space `X` satisfies `IsProfiniteSpace X`. -/
 theorem isProfiniteSpace_of_compact_t2_totallyDisconnected

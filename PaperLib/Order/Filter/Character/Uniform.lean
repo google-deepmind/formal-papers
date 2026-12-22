@@ -66,6 +66,8 @@ filters on $\mathbb{N}$, and proves $\aleph_1 \le \mathfrak{p} \le \mathfrak{u} 
   North-Holland, 1984, DOI `10.1016/b978-0-444-86580-9.50006-9`.
 - A. Blass, *Combinatorial Cardinal Characteristics of the Continuum*, in *Handbook of Set Theory*,
   Springer, 2010, DOI `10.1007/978-1-4020-5764-9_7`.
+* Jerzy Kcakol, *Ultrafilter characters and local $π$-bases*, arXiv:2610.12612 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +164,7 @@ theorem IsUniform.isFree {α : Type u} [Infinite α] {U : _root_.Ultrafilter α}
     (hU : IsUniform U) : U.IsFree := by
   rw [_root_.Ultrafilter.isFree_iff_notMem_of_finite]
   intro s hs hsmem
-  have hlt : #s < #α := (Cardinal.lt_aleph0_iff_finite.mpr hs).trans_le (Cardinal.aleph0_le_mk α)
+  have hlt : #s < #α := (mk_lt_aleph0_iff.mpr hs).trans_le (Cardinal.aleph0_le_mk α)
   exact hlt.ne (hU s hsmem)
 
 /-- On any countably infinite type $\alpha$, an ultrafilter is uniform if and only if it is free. -/
@@ -224,11 +226,11 @@ theorem exists_isUniform_character_eq_two_pow (α : Type u) [Infinite α] :
     let T₂ : Finset (_root_.Set α) := T.filter (fun X ↦ X ∉ ℐ ∧ #(Xᶜ : _root_.Set α) < #α)
     let T₃ : Finset (_root_.Set α) := T.filter (fun X ↦ X ∉ ℐ ∧ ¬ #(Xᶜ : _root_.Set α) < #α)
     have hT₃_ex : ∀ X : T₃, ∃ 𝒥 : _root_.Set (_root_.Set α),
-        (𝒥 ⊆ ℐ ∧ 𝒥.Countable ∧ 𝒥.Infinite) ∧ (⋂ J ∈ 𝒥, J)ᶜ = X.1 := by
+        (𝒥 ⊆ ℐ ∧ 𝒥.Countable ∧ 𝒥.Infinite) ∧ (⋂ J ∈ 𝒥, J)ᶜ = X.val := by
       intro X
-      have hXT : X.1 ∈ t := htfin.mem_toFinset.mp (Finset.mem_filter.mp X.2).1
-      have hXS : X.1 ∈ 𝒮 := htsub hXT
-      have hProp := (Finset.mem_filter.mp X.2).2
+      have hXT : X.val ∈ t := htfin.mem_toFinset.mp (Finset.mem_filter.mp X.property).1
+      have hXS : X.val ∈ 𝒮 := htsub hXT
+      have hProp := (Finset.mem_filter.mp X.property).2
       rcases hXS with (hI | hc) | ⟨𝒥, h𝒥, hEq⟩
       · exact (hProp.1 hI).elim
       · exact (hProp.2 hc).elim
@@ -279,7 +281,7 @@ theorem exists_isUniform_character_eq_two_pow (α : Type u) [Infinite α] :
           let X' : T₃ := ⟨X, hXT₃⟩
           have hgB : g X' ∈ B := Finset.mem_image_of_mem g (Finset.mem_attach T₃ X')
           have hxg : x ∉ g X' := _root_.Set.mem_iInter₂.mp hxA.2 (g X') hgB
-          change x ∈ X'.1
+          change x ∈ X'.val
           rw [← h𝒥_eq X']
           intro hxinter
           exact hxg (_root_.Set.mem_iInter₂.mp hxinter (g X') (hg_mem X'))
@@ -298,9 +300,9 @@ theorem exists_isUniform_character_eq_two_pow (α : Type u) [Infinite α] :
   obtain ⟨ℬ, hℬ_base, hℬ_card⟩ := Filter.exists_isBaseFor_character (U : _root_.Filter α)
   have hℬ_lt : #ℬ < (2 : Cardinal.{u}) ^ #α :=
     (le_max_right Cardinal.aleph0 #ℬ).trans_lt (hℬ_card.trans_lt hlt)
-  have hI_mem : ∀ I : ↥ℐ, ∃ B : ↥ℬ, B.1 ⊆ I.1 := fun I ↦ by
-    have hIU : I.1 ∈ U := hUF (_root_.Filter.mem_generate_of_mem (Or.inl (Or.inl I.2)))
-    obtain ⟨B, hBℬ, hBI⟩ := hℬ_base.2 I.1 hIU
+  have hI_mem : ∀ I : ↥ℐ, ∃ B : ↥ℬ, B.val ⊆ I.val := fun I ↦ by
+    have hIU : I.val ∈ U := hUF (_root_.Filter.mem_generate_of_mem (Or.inl (Or.inl I.property)))
+    obtain ⟨B, hBℬ, hBI⟩ := hℬ_base.2 I.val hIU
     exact ⟨⟨B, hBℬ⟩, hBI⟩
   choose f hf using hI_mem
   have hinf_fiber : ∃ b : ↥ℬ, (f ⁻¹' {b}).Infinite := by
@@ -308,14 +310,14 @@ theorem exists_isUniform_character_eq_two_pow (α : Type u) [Infinite α] :
     have hsum : #↥ℐ = Cardinal.sum (fun b : ↥ℬ ↦ #(f ⁻¹' {b})) := by
       have hEq : ↥ℐ ≃ Σ b : ↥ℬ, (f ⁻¹' {b}) :=
         { toFun := fun I ↦ ⟨f I, ⟨I, rfl⟩⟩
-          invFun := fun ⟨_, I⟩ ↦ I.1
+          invFun := fun ⟨_, I⟩ ↦ I.val
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨_, _, rfl⟩ ↦ rfl }
       rw [Cardinal.mk_congr hEq, Cardinal.mk_sigma]
     have hiSup : (⨆ b : ↥ℬ, #(f ⁻¹' {b})) ≤ Cardinal.aleph0 := by
       refine ciSup_le' fun b ↦ ?_
       have : Finite (f ⁻¹' {b}) := hfin b
-      exact (Cardinal.lt_aleph0_of_finite _).le
+      exact (mk_lt_aleph0 _).le
     have hcard_le : #↥ℐ ≤ max Cardinal.aleph0 #ℬ := by
       calc #↥ℐ = Cardinal.sum (fun b : ↥ℬ ↦ #(f ⁻¹' {b})) := hsum
         _ ≤ #↥ℬ * ⨆ b : ↥ℬ, #(f ⁻¹' {b}) := Cardinal.sum_le_mk_mul_iSup _
@@ -331,22 +333,22 @@ theorem exists_isUniform_character_eq_two_pow (α : Type u) [Infinite α] :
     exact (hℐ_card.symm.trans_le hcard_le).not_gt hmax_lt
   obtain ⟨b, hb_inf⟩ := hinf_fiber
   let e : ℕ ↪ (f ⁻¹' {b}) := hb_inf.natEmbedding
-  let 𝒥 : _root_.Set (_root_.Set α) := _root_.Set.range (fun n : ℕ ↦ (e n).1.1)
+  let 𝒥 : _root_.Set (_root_.Set α) := _root_.Set.range (fun n : ℕ ↦ (e n).val.val)
   have h𝒥_sub : 𝒥 ⊆ ℐ := by
     rintro _ ⟨n, rfl⟩
-    exact (e n).1.2
+    exact (e n).val.property
   have h𝒥_cnt : 𝒥.Countable := _root_.Set.countable_range _
   have h𝒥_inf : 𝒥.Infinite := _root_.Set.infinite_range_of_injective fun m n hmn ↦
     e.injective (Subtype.ext (Subtype.ext hmn))
   have hc_mem : (⋂ J ∈ 𝒥, J)ᶜ ∈ U :=
     hUF (_root_.Filter.mem_generate_of_mem (Or.inr ⟨𝒥, ⟨h𝒥_sub, h𝒥_cnt, h𝒥_inf⟩, rfl⟩))
-  have hb_mem : b.1 ∈ U := hℬ_base.1 b.2
-  have hsub_inter : b.1 ⊆ ⋂ J ∈ 𝒥, J := by
+  have hb_mem : b.val ∈ U := hℬ_base.1 b.property
+  have hsub_inter : b.val ⊆ ⋂ J ∈ 𝒥, J := by
     intro x hxb
     refine _root_.Set.mem_iInter₂.mpr fun J hJ𝒥 ↦ ?_
     rcases hJ𝒥 with ⟨n, rfl⟩
-    have hfb : f (e n).1 = b := (e n).2
-    exact (hfb ▸ hf (e n).1) hxb
+    have hfb : f (e n).val = b := (e n).property
+    exact (hfb ▸ hf (e n).val) hxb
   have hbot : (∅ : _root_.Set α) ∈ U := by
     refine _root_.Filter.mem_of_superset (_root_.Filter.inter_mem hb_mem hc_mem)
       fun x ⟨hxb, hxc⟩ ↦ ?_
@@ -378,13 +380,13 @@ section CharacterLowerBound
 
 private lemma card_Iio_toType_lt (c : Cardinal.{u}) (i : c.ord.ToType) :
     #(_root_.Set.Iio i) < c := by
-  let o : Ordinal.{u} := i.toOrd.1
-  have ho_lt : o < c.ord := i.toOrd.2
+  let o : Ordinal.{u} := i.toOrd.val
+  have ho_lt : o < c.ord := i.toOrd.property
   let φ : _root_.Set.Iio i → o.ToType := fun j ↦
-    Ordinal.ToType.mk ⟨j.1.toOrd.1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr j.2⟩
+    Ordinal.ToType.mk ⟨j.val.toOrd.val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr j.property⟩
   have hφ_inj : Function.Injective φ := by
     intro j₁ j₂ h
-    have h1 := congrArg (fun x ↦ (Ordinal.ToType.mk.symm x).1) h
+    have h1 := congrArg (fun x ↦ (Ordinal.ToType.mk.symm x).val) h
     simp only [φ, OrderIso.symm_apply_apply] at h1
     exact Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext h1))
   exact (Cardinal.mk_le_of_injective hφ_inj).trans_lt <| by
@@ -428,32 +430,32 @@ theorem IsUniform.lt_character {α : Type u} [Infinite α] {U : _root_.Ultrafilt
   let T : (#α).ord.ToType → Type u := fun _ ↦ α × α
   let step : ∀ (i : (#α).ord.ToType), (∀ j, j < i → T j) → T i := fun i prev ↦
     let F : _root_.Set α :=
-      _root_.Set.range (fun j : _root_.Set.Iio i ↦ (prev j.1 j.2).1) ∪
-        _root_.Set.range (fun j : _root_.Set.Iio i ↦ (prev j.1 j.2).2)
+      _root_.Set.range (fun j : _root_.Set.Iio i ↦ (prev j.val j.property).1) ∪
+        _root_.Set.range (fun j : _root_.Set.Iio i ↦ (prev j.val j.property).2)
     have hIio_lt : #(_root_.Set.Iio i) < #α := card_Iio_toType_lt #α i
     have hF_lt : #F < #α := (Cardinal.mk_union_le _ _).trans_lt <|
       Cardinal.add_lt_of_lt (Cardinal.infinite_iff.mp ‹Infinite α›)
         (Cardinal.mk_range_le.trans_lt hIio_lt) (Cardinal.mk_range_le.trans_lt hIio_lt)
-    Classical.choose (exists_pair_sdiff_lt_card (hU (b i).1 (hℬ_base.1 (b i).2)) hF_lt)
+    Classical.choose (exists_pair_sdiff_lt_card (hU (b i).val (hℬ_base.1 (b i).property)) hF_lt)
   let seq : (#α).ord.ToType → α × α := (wellFounded_lt).fix step
   have hseq_eq : ∀ i, seq i = step i (fun j _ ↦ seq j) := fun i ↦
     WellFounded.fix_eq (wellFounded_lt) step i
   have hseq_prop : ∀ i,
-      (seq i).1 ∈ (b i).1 ∧ (seq i).2 ∈ (b i).1 ∧ (seq i).1 ≠ (seq i).2 ∧
+      (seq i).1 ∈ (b i).val ∧ (seq i).2 ∈ (b i).val ∧ (seq i).1 ≠ (seq i).2 ∧
         ∀ j < i, (seq i).1 ≠ (seq j).1 ∧ (seq i).1 ≠ (seq j).2 ∧
           (seq i).2 ≠ (seq j).1 ∧ (seq i).2 ≠ (seq j).2 := by
     intro i
     rw [hseq_eq i]
     dsimp only [step]
     set F : _root_.Set α :=
-      _root_.Set.range (fun j : _root_.Set.Iio i ↦ (seq j.1).1) ∪
-        _root_.Set.range (fun j : _root_.Set.Iio i ↦ (seq j.1).2)
+      _root_.Set.range (fun j : _root_.Set.Iio i ↦ (seq j.val).1) ∪
+        _root_.Set.range (fun j : _root_.Set.Iio i ↦ (seq j.val).2)
     have hIio_lt : #(_root_.Set.Iio i) < #α := card_Iio_toType_lt #α i
     have hF_lt : #F < #α := (Cardinal.mk_union_le _ _).trans_lt <|
       Cardinal.add_lt_of_lt (Cardinal.infinite_iff.mp ‹Infinite α›)
         (Cardinal.mk_range_le.trans_lt hIio_lt) (Cardinal.mk_range_le.trans_lt hIio_lt)
     have hspec := Classical.choose_spec
-      (exists_pair_sdiff_lt_card (hU (b i).1 (hℬ_base.1 (b i).2)) hF_lt)
+      (exists_pair_sdiff_lt_card (hU (b i).val (hℬ_base.1 (b i).property)) hF_lt)
     refine ⟨hspec.1, hspec.2.1, hspec.2.2.2.2, fun j hj ↦ ?_⟩
     refine ⟨fun h ↦ hspec.2.2.1 (Or.inl ⟨⟨j, hj⟩, h.symm⟩),
       fun h ↦ hspec.2.2.1 (Or.inr ⟨⟨j, hj⟩, h.symm⟩),
@@ -475,7 +477,7 @@ theorem IsUniform.lt_character {α : Type u} [Infinite α] {U : _root_.Ultrafilt
     obtain ⟨B, hBℬ, hBA⟩ := hℬ_base.2 A hAU
     obtain ⟨i, hi⟩ := hb_surj ⟨B, hBℬ⟩
     have hxi : (seq i).1 ∈ B := by
-      have : (b i).1 = B := congrArg Subtype.val hi
+      have : (b i).val = B := congrArg Subtype.val hi
       exact this ▸ (hseq_prop i).1
     exact ⟨(seq i).1, hBA hxi, _root_.Set.mem_range_self i⟩
   have hY_mem : Y ∈ U := by
@@ -485,7 +487,7 @@ theorem IsUniform.lt_character {α : Type u} [Infinite α] {U : _root_.Ultrafilt
     obtain ⟨B, hBℬ, hBA⟩ := hℬ_base.2 A hAU
     obtain ⟨i, hi⟩ := hb_surj ⟨B, hBℬ⟩
     have hyi : (seq i).2 ∈ B := by
-      have : (b i).1 = B := congrArg Subtype.val hi
+      have : (b i).val = B := congrArg Subtype.val hi
       exact this ▸ (hseq_prop i).2.1
     exact ⟨(seq i).2, hBA hyi, _root_.Set.mem_range_self i⟩
   exact U.empty_notMem (_root_.Set.disjoint_iff_inter_eq_empty.mp hDisj ▸
@@ -572,13 +574,13 @@ theorem Filter.IsFree.character_eq_sInf_isAlmostBaseFor {F : _root_.Filter ℕ} 
   · refine le_csInf ⟨_, F.sets, (Filter.isBaseFor_sets F).isAlmostBaseFor, rfl⟩ ?_
     rintro _ ⟨ℬ, hℬ, rfl⟩
     let ℬ' : _root_.Set (_root_.Set ℕ) :=
-      (fun p : ↥ℬ × Finset ℕ ↦ p.1.1 \ (p.2 : _root_.Set ℕ)) '' _root_.Set.univ
+      (fun p : ↥ℬ × Finset ℕ ↦ p.1.val \ (p.2 : _root_.Set ℕ)) '' _root_.Set.univ
     have hℬ'_base : Filter.IsBaseFor F ℬ' := by
       refine ⟨?_, fun A hAF ↦ ?_⟩
       · rintro _ ⟨⟨B, s⟩, -, rfl⟩
         dsimp only
         rw [_root_.Set.sdiff_eq]
-        exact _root_.Filter.inter_mem (hℬ.1 B.2) (hF.compl_mem_of_finite s.finite_toSet)
+        exact _root_.Filter.inter_mem (hℬ.1 B.property) (hF.compl_mem_of_finite s.finite_toSet)
       · obtain ⟨B, hBℬ, hfin⟩ := hℬ.2 A hAF
         refine ⟨B \ (hfin.toFinset : _root_.Set ℕ),
           ⟨⟨⟨B, hBℬ⟩, hfin.toFinset⟩, _root_.Set.mem_univ _, rfl⟩, fun x hx ↦ ?_⟩
@@ -707,8 +709,8 @@ private lemma sfip_and_no_pseudointersection_of_isFree_isBaseFor {U : _root_.Ult
       (_root_.Filter.biInter_finset_mem S).mpr fun A hAS ↦ hℬ.1 (hS hAS)
     exact Filter.IsFree.infinite_of_mem (Ultrafilter.isFree_coe_iff.mpr hU) hmem
   · let e : ℕ ↪ ↥P := hP_inf.natEmbedding
-    let P₁ : _root_.Set ℕ := _root_.Set.range fun n : ℕ ↦ (e (2 * n)).1
-    let P₂ : _root_.Set ℕ := _root_.Set.range fun n : ℕ ↦ (e (2 * n + 1)).1
+    let P₁ : _root_.Set ℕ := _root_.Set.range fun n : ℕ ↦ (e (2 * n)).val
+    let P₂ : _root_.Set ℕ := _root_.Set.range fun n : ℕ ↦ (e (2 * n + 1)).val
     have hP₁_inf : P₁.Infinite := _root_.Set.infinite_range_of_injective fun m n hmn ↦ by
       have := e.injective (Subtype.ext hmn)
       omega
@@ -717,10 +719,10 @@ private lemma sfip_and_no_pseudointersection_of_isFree_isBaseFor {U : _root_.Ult
       omega
     have hP₁_sub : P₁ ⊆ P := by
       rintro _ ⟨n, rfl⟩
-      exact (e (2 * n)).2
+      exact (e (2 * n)).property
     have hP₂_sub : P₂ ⊆ P := by
       rintro _ ⟨n, rfl⟩
-      exact (e (2 * n + 1)).2
+      exact (e (2 * n + 1)).property
     have hDisj : Disjoint P₁ P₂ := by
       rw [_root_.Set.disjoint_left]
       rintro _ ⟨m, rfl⟩ ⟨n, hn⟩

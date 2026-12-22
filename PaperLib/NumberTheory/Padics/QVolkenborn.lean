@@ -8,6 +8,7 @@ module
 public import PaperLib.NumberTheory.Padics.DegenerateExp
 public import PaperLib.NumberTheory.Padics.FermionicIntegral
 public import PaperLib.NumberTheory.Padics.VolkenbornIntegral
+public import PaperLib.RingTheory.HabiroRing.QAnalogue
 
 /-!
 # Kim's Bosonic $p$-adic $q$-Volkenborn Integral and Carlitz $q$-Bernoulli Polynomials
@@ -27,6 +28,11 @@ shift laws for Carlitz's $q$-Bernoulli numbers $\beta_{n, q}$ and polynomials $\
   invariant integral, convergence, $q$-shift equation, and exponential moment series.
 * `Padic.qBernoulli`, `Padic.qBernoulliPoly`: Carlitz's $q$-Bernoulli numbers and polynomials,
   Kim's $q$-Volkenborn integral formulas, shift laws, and $\mathbb{C}_3$ benchmark witness.
+
+## References
+
+* Dae San Kim, Taekyun Kim, *Some identities of symmetry for q-Bernoulli polynomials under
+  symmetric group of degree n*, arXiv:1504.05499 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -674,7 +680,7 @@ private lemma exp_mul_qPow_tsum_aux {f : ℤ_[p] → K} (hf : ContDiffOne f) {q 
     fun m ↦ (t ^ m / (m.factorial : K)) • (contDiffOne_pow_mul_qPow hf hq m).quotient
   have hΦv : ∀ m x y, x ≠ y → Φv m (x, y) = ((x - y : ℤ_[p]) : ℚ_[p])⁻¹ • (v m x - v m y) :=
     fun m x y hxy ↦ by
-      dsimp only [v, Φv]; rw [ContinuousMap.smul_apply,
+      dsimp only [v, Φv]; rw [smul_apply,
         (contDiffOne_pow_mul_qPow hf hq m).quotient_of_ne hxy, smul_eq_mul, mul_smul_comm]
       congr 1; ring
   have hv0 : Tendsto (fun m : ℕ ↦ ‖v m 0‖) atTop (𝓝 0) :=
@@ -772,8 +778,8 @@ noncomputable def qBernoulli (q : K) : ℕ → K
   | n + 1 => @ite K (q = 1) (Classical.propDecidable (q = 1))
       (algebraMap ℚ K (_root_.bernoulli (n + 1)))
       (((if n + 1 = 1 then (1 : K) else 0) - q * ∑ i : Fin (n + 1),
-        have : i.1 < n + 1 := i.2
-        ((n + 1).choose i.1 : K) * q ^ i.1 * qBernoulli q i.1) / (q ^ (n + 2) - 1))
+        have : i.val < n + 1 := i.isLt
+        ((n + 1).choose i.val : K) * q ^ i.val * qBernoulli q i.val) / (q ^ (n + 2) - 1))
 termination_by m => m
 
 /-- Recursive unfolding of `Padic.qBernoulli` over `Finset.range`. -/
@@ -802,7 +808,7 @@ theorem qBernoulli_one_right {q : K} (hq : 1 + q ≠ 0) : qBernoulli q 1 = -(1 +
   classical have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
   rcases eq_or_ne q 1 with rfl | hq1
   · rw [qBernoulli_one_left, _root_.bernoulli_one]
-    simp only [map_neg, map_div₀, map_one, map_ofNat]; norm_num
+    simp only [map_neg]; norm_num
   · rw [show (1 : ℕ) = 0 + 1 from rfl, qBernoulli_def]; dsimp only
     simp only [hq1, Nat.zero_add, ↓reduceIte, Finset.sum_range_one, Nat.choose_zero_right,
       Nat.cast_one, pow_zero, mul_one, qBernoulli_zero]

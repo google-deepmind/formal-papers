@@ -66,6 +66,12 @@ on Stochastic Programming*, 2009):
   `ChanceConstrained.rvExpectedShortfall_diagonalGaussianMeasure_affine_le_iff_exists_norm_le`,
   `ChanceConstrained.rvExpectedShortfall_diagonalGaussianMeasure_affine_le_iff_mem_secondOrderCone`,
   `ChanceConstrained.convexOn_rvExpectedShortfall_diagonalGaussianMeasure_affine`.
+
+## References
+
+* Vladimir Dvorkin, Ferdinando Fioretto, Pascal Van Hentenryck, Pierre Pinson, Jalal Kazempour,
+  *Differentially Private Optimal Power Flow for Distribution Grids*, arXiv:2004.03921 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +214,7 @@ theorem inner_diagonalCovMatrix_toEuclideanLin (σ a : ι → ℝ) :
       ‖WithLp.toLp 2 (fun i ↦ a i * σ i)‖ ^ 2 := by
   have happly : ((diagonalCovMatrix σ).toEuclideanLin (WithLp.toLp 2 a)).ofLp =
       (diagonalCovMatrix σ).mulVec a := by
-    simpa only [Matrix.toLin'_apply] using
+    simpa only [Matrix.mulVecLin_apply] using
       Matrix.ofLp_toLpLin 2 2 (diagonalCovMatrix σ) (WithLp.toLp 2 a)
   rw [PiLp.norm_sq_eq_of_L2, PiLp.inner_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -746,7 +752,7 @@ section GaussianExpectedShortfall
 private lemma tendsto_gaussianPDFReal_zero_one_atTop :
     Tendsto (gaussianPDFReal 0 1) atTop (𝓝 0) := by
   have hmul : Tendsto (fun x : ℝ ↦ (x * gaussianPDFReal 0 1 x) * x⁻¹) atTop (𝓝 (0 * 0)) :=
-    (TauCeti.Probability.tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left
+    ((TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left
       atTop_le_cocompact).mul tendsto_inv_atTop_zero
   rw [zero_mul] at hmul
   refine hmul.congr' ?_

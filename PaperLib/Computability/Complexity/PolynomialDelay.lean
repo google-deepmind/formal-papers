@@ -27,9 +27,14 @@ prefix-extension decidability.
   extensionality and base-case (under standard Lean axioms) / exponential-size witnesses.
 - `Computability.polyDelayEnumerable_of_prefixExtension`: generic flashlight-search theorem from a
   polynomial-time dimension bound `dim` and prefix-extension oracle `extDec`.
+
+## References
+
+* Kristóf Bérczi, Endre Boros, Kazuhisa Makino, *Hypergraph Horn functions*, arXiv:2301.05461
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Computability
 
@@ -39,7 +44,7 @@ section EnumTrace
 
 /-- Iterative internal state `st_k` of an enumerator `(start, next)` on input `x` after `k`
 steps. -/
-def enumState {α : Type} (start : α → List Bool)
+@[expose] def enumState {α : Type} (start : α → List Bool)
     (next : α × List Bool → Bool × List Bool × List Bool) (x : α) : ℕ → List Bool
   | 0 => start x
   | k + 1 => (next (x, enumState start next x k)).2.2
@@ -66,7 +71,7 @@ lemma enumState_succ {α : Type} (start : α → List Bool)
     enumState start next x (k + 1) = (next (x, enumState start next x k)).2.2 := by rfl
 
 /-- Sequence of the first `K` bitstring solutions emitted by `(start, next)` on input `x`. -/
-def enumOutputs {α : Type} (start : α → List Bool)
+@[expose] def enumOutputs {α : Type} (start : α → List Bool)
     (next : α × List Bool → Bool × List Bool × List Bool) (x : α) (K : ℕ) : List (List Bool) :=
   (List.range K).map fun k ↦ (next (x, enumState start next x k)).2.1
 
@@ -100,8 +105,8 @@ emission count `K x` such that on every input `x`:
 - every visited state `enumState start next x k` (`k ≤ K x`) has length at most
   `S.eval (ea x).length`;
 - the `K x` emitted outputs are pairwise distinct (`Nodup`) and enumerate `sols x`. -/
-def PolyDelayEnumerable {α αΓ : Type} (ea : α → List αΓ) (sols : α → Finset (List Bool)) :
-    Prop :=
+@[expose] def PolyDelayEnumerable {α αΓ : Type} (ea : α → List αΓ)
+    (sols : α → Finset (List Bool)) : Prop :=
   ∃ (start : α → List Bool) (next : α × List Bool → Bool × List Bool × List Bool)
     (S : Polynomial ℕ) (K : α → ℕ),
     ComputableInPolyTime ea (id : List Bool → List Bool) start ∧
@@ -133,7 +138,7 @@ lemma polyDelayEnumerable_def {α αΓ : Type} (ea : α → List αΓ)
               (enumOutputs start next x (K x)).toFinset = sols x) := by rfl
 
 /-- Equivalence characterization of `Computability.PolyDelayEnumerable`. -/
-@[simp, grind =]
+@[grind =]
 lemma polyDelayEnumerable_iff {α αΓ : Type} {ea : α → List αΓ}
     {sols : α → Finset (List Bool)} :
     PolyDelayEnumerable ea sols ↔
@@ -882,7 +887,7 @@ theorem polyDelayEnumerable_of_prefixExtension {α αΓ : Type} {ea : α → Lis
 /-! ### 3. Exponential-Output Base Witness (`allBitstrings`) -/
 
 /-- The finite set of all Boolean lists of length `n`, having cardinality `2^n`. -/
-def bitstringsOfLength : ℕ → Finset (List Bool)
+@[expose] def bitstringsOfLength : ℕ → Finset (List Bool)
   | 0 => {[]}
   | n + 1 => (bitstringsOfLength n).image (false :: ·) ∪ (bitstringsOfLength n).image (true :: ·)
 

@@ -69,6 +69,8 @@ homogeneous elliptic differential operators `HomogEllipticOp N m` on the `N`-tor
   2010.
 * P. Auscher and J. M. Martell, "Weighted norm inequalities, off-diagonal estimates and elliptic
   operators. Part I", *Adv. Math.* 212 (2006), 225–276.
+* O. T. Muhiddinova, *Inverse problem for a subdiffusion equation with the Caputo derivative*,
+  arXiv:2204.00355 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -221,7 +223,7 @@ private theorem boxChar_neg_pi_pi {N : ℕ} (n : Fin N → ℤ) (x : Fin N → �
       (-1 : ℂ) ^ (∑ j : Fin N, n j) := by
     rw [show Complex.I * (((∑ j : Fin N, n j : ℤ) : ℝ) * Real.pi : ℝ) =
       ((∑ j : Fin N, n j : ℤ) : ℂ) * (Real.pi * Complex.I) by push_cast; ring,
-      Complex.exp_int_mul, Complex.exp_pi_mul_I]
+      Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
   rw [hexp]
 
 /-- The `n`-th Fourier coefficient of `f : (Fin N → ℝ) → ℂ` on `torusBox N`. -/

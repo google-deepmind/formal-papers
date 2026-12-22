@@ -48,6 +48,8 @@ Norin 2019), alongside base cases and exponent-sharpness theorems.
   13, 7 pp.
 * S. Norin, "A distribution on triples with maximum entropy marginal", *Forum Math. Sigma* **7**
   (2019), e46.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

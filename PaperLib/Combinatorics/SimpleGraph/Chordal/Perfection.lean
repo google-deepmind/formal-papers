@@ -34,6 +34,11 @@ concrete separation witnesses (`diamondGraph`, `cycleGraph 4`, and `cycleGraph 5
 - `SimpleGraph.diamondGraph`, `SimpleGraph.isChordal_diamondGraph`,
   `SimpleGraph.isPerfect_cycleGraph_four`, `SimpleGraph.not_isChordal_cycleGraph_four`,
   `SimpleGraph.not_isPerfect_cycleGraph_five`
+
+## References
+
+* Rafael Villarroel-Flores, *On the clique behavior of graphs of low degree*, arXiv:2111.02483
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,8 +92,9 @@ private lemma colorable_cliqueNum_aux :
     obtain ⟨c'⟩ := (colorable_cliqueNum_aux m (H.induce U) hcardU (hH.induce U)).mono
       (H.cliqueNum_induce_le U)
     let used : Finset (Fin H.cliqueNum) := (H.neighborFinset v).attach.image fun w ↦
-      c' ⟨w.1, fun h ↦
-        (H.ne_of_adj ((mem_neighborFinset H v w.1).mp w.2)) (Set.mem_singleton_iff.mp h).symm⟩
+      c' ⟨w.val, fun h ↦
+        (H.ne_of_adj ((mem_neighborFinset H v w.val).mp w.property))
+            (Set.mem_singleton_iff.mp h).symm⟩
     have hlt : used.card < Fintype.card (Fin H.cliqueNum) := by
       rw [Fintype.card_fin]
       have hle1 : used.card ≤ (H.neighborFinset v).attach.card := Finset.card_image_le
@@ -296,9 +302,9 @@ theorem isMinVertexSep_cycleGraph_four :
 
 private def cycleGraphFourSubEmbedding (S : Set (Fin 4)) {x : Fin 4} (hx : x ∉ S) :
     (cycleGraph 4).induce S ↪g pathGraph 3 :=
-  let toPath (y : S) : Fin 3 := ⟨(y.1 - x - 1).val, by
-    have hyx : y.1 ≠ x := fun h ↦ hx (h ▸ y.2)
-    revert hyx; generalize y.1 = z; fin_cases x <;> fin_cases z <;> decide⟩
+  let toPath (y : S) : Fin 3 := ⟨(y.val - x - 1).val, by
+    have hyx : y.val ≠ x := fun h ↦ hx (h ▸ y.property)
+    revert hyx; generalize y.val = z; fin_cases x <;> fin_cases z <;> decide⟩
   { toFun := toPath
     inj' := by
       rintro ⟨y1, hy1⟩ ⟨y2, hy2⟩ heq

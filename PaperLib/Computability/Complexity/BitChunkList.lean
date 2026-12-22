@@ -67,6 +67,11 @@ on `List (List Bool)`, `Option α`, and lists over arbitrary finite alphabets `[
   `Computability.encodeListToBits_injective`,
   `Computability.computableInPolyTime_encodeListToBits`,
   `Computability.computableInPolyTime_eq_of_injective`.
+
+## References
+
+* Andrey Nechesov, *Functional variant of Polynomial Analogue of Gandy's Fixed Point Theorem*,
+  arXiv:2407.02515 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -692,13 +697,13 @@ theorem pos_finiteSymbolBitWidth (Γ : Type*) [Finite Γ] : 0 < finiteSymbolBitW
 /-- Fixed-width bit encoding of symbols of a finite alphabet `Γ` via `Fintype.equivFin`. -/
 noncomputable def encodeFiniteSymbolBits {Γ : Type*} [Finite Γ] (x : Γ) : List Bool :=
   let _ := Fintype.ofFinite Γ
-  (List.range (finiteSymbolBitWidth Γ)).map fun j ↦ (Fintype.equivFin Γ x).1.testBit j
+  (List.range (finiteSymbolBitWidth Γ)).map fun j ↦ (Fintype.equivFin Γ x).val.testBit j
 
 /-- Definitional unfolding of `Computability.encodeFiniteSymbolBits`. -/
 lemma encodeFiniteSymbolBits_def {Γ : Type*} [Finite Γ] (x : Γ) :
     encodeFiniteSymbolBits x =
       (let _ := Fintype.ofFinite Γ
-      (List.range (finiteSymbolBitWidth Γ)).map fun j ↦ (Fintype.equivFin Γ x).1.testBit j) := by
+      (List.range (finiteSymbolBitWidth Γ)).map fun j ↦ (Fintype.equivFin Γ x).val.testBit j) := by
   rfl
 
 /-- Every symbol encoding `encodeFiniteSymbolBits x` has exact length `finiteSymbolBitWidth Γ`. -/
@@ -716,9 +721,9 @@ theorem encodeFiniteSymbolBits_injective {Γ : Type*} [Finite Γ] :
     dsimp only [w]; rw [finiteSymbolBitWidth_def]; exact le_max_right _ _
   have hpow : Fintype.card Γ < 2 ^ w :=
     (Nat.lt_size_self (Fintype.card Γ)).trans_le (Nat.pow_le_pow_right (by decide) hw)
-  have hkx : (Fintype.equivFin Γ x).1 < 2 ^ w := (Fintype.equivFin Γ x).2.trans hpow
-  have hky : (Fintype.equivFin Γ y).1 < 2 ^ w := (Fintype.equivFin Γ y).2.trans hpow
-  have hbit : ∀ j, (Fintype.equivFin Γ x).1.testBit j = (Fintype.equivFin Γ y).1.testBit j := by
+  have hkx : (Fintype.equivFin Γ x).val < 2 ^ w := (Fintype.equivFin Γ x).isLt.trans hpow
+  have hky : (Fintype.equivFin Γ y).val < 2 ^ w := (Fintype.equivFin Γ y).isLt.trans hpow
+  have hbit : ∀ j, (Fintype.equivFin Γ x).val.testBit j = (Fintype.equivFin Γ y).val.testBit j := by
     intro j
     by_cases hj : j < w
     · have hget := congrArg (fun L ↦ L.getD j false) h

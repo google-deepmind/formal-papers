@@ -38,7 +38,7 @@ private lemma real_four_le_exp_two : (4 : ℝ) ≤ Real.exp 2 := by
   have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   calc (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
     _ ≤ (Real.exp 1) ^ 2 := by gcongr
-    _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
 
 private lemma dyadicCube_subset_ball_four (q : ℤ × (ι → ℤ)) :
     let c : ι → ℝ := fun i ↦ ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1
@@ -283,17 +283,17 @@ private lemma dyadicCube_stopping_step [Nonempty ι] {v : (ι → ℝ) → ℝ�
     have hU_sub : U ⊆ Q := iUnion₂_subset fun p hp ↦ (hT'_sub hp).2.1
     have hvU_le : (volume.withDensity v) U ≤ 4⁻¹ * (volume.withDensity v) Q := by
       calc (volume.withDensity v) U
-        _ = ∑' p : T', (volume.withDensity v) (TauCeti.dyadicCube p.1.1 p.1.2) :=
+        _ = ∑' p : T', (volume.withDensity v) (TauCeti.dyadicCube p.val.1 p.val.2) :=
             measure_biUnion T'.to_countable hT'_disj fun p _ ↦
               TauCeti.measurableSet_dyadicCube p.1 p.2
-        _ ≤ ∑' p : T', 4⁻¹ * vq * volume (TauCeti.dyadicCube p.1.1 p.1.2) := by
+        _ ≤ ∑' p : T', 4⁻¹ * vq * volume (TauCeti.dyadicCube p.val.1 p.val.2) := by
             refine tsum_le_tsum fun p ↦ ?_
-            have hpT := hT'_sub p.2
-            have hp_meas := TauCeti.measurableSet_dyadicCube p.1.1 p.1.2
+            have hpT := hT'_sub p.property
+            have hp_meas := TauCeti.measurableSet_dyadicCube p.val.1 p.val.2
             rw [withDensity_apply _ hp_meas, ← measure_mul_setLAverage _
               (TauCeti.volume_dyadicCube_ne_top _ _), mul_comm (volume _)]
             exact mul_le_mul_left hpT.2.2 _
-        _ = 4⁻¹ * vq * ∑' p : T', volume (TauCeti.dyadicCube p.1.1 p.1.2) := by
+        _ = 4⁻¹ * vq * ∑' p : T', volume (TauCeti.dyadicCube p.val.1 p.val.2) := by
             rw [ENNReal.tsum_mul_left]
         _ = 4⁻¹ * vq * volume U := by
             rw [← measure_biUnion T'.to_countable hT'_disj fun p _ ↦
@@ -500,7 +500,7 @@ private lemma dyadicCube_zero_level_measure_le [Nonempty ι] {v : (ι → ℝ) �
           ∀ᵐ y ∂volume, y ∈ TauCeti.dyadicCube q.1 q.2 → v y < lam * (lam ^ m * v₀) →
             y ∈ ⋃ p ∈ T', TauCeti.dyadicCube p.1 p.2 := fun q hq ↦
         dyadicCube_stopping_step hv hdiff_ae (hS_prop q hq).1 hα_pos (hS_prop q hq).2
-      choose T' hT'_spec using fun q : S ↦ hchoose q.1 q.2
+      choose T' hT'_spec using fun q : S ↦ hchoose q.val q.property
       let S' : Set (ℤ × (ι → ℤ)) := ⋃ q : S, T' q
       refine ⟨S', ?_, ?_, ?_, ?_⟩
       · intro p₁ hp₁ p₂ hp₂ hne
@@ -509,12 +509,12 @@ private lemma dyadicCube_zero_level_measure_le [Nonempty ι] {v : (ι → ℝ) �
         by_cases hq_eq : q₁ = q₂
         · subst hq_eq
           exact (hT'_spec q₁).1 hq₁ hq₂ hne
-        · have hdisj_q := hS_disj q₁.2 q₂.2 fun h ↦ hq_eq (Subtype.ext h)
+        · have hdisj_q := hS_disj q₁.property q₂.property fun h ↦ hq_eq (Subtype.ext h)
           exact hdisj_q.mono ((hT'_spec q₁).2.1 p₁ hq₁).1 ((hT'_spec q₂).2.1 p₂ hq₂).1
       · intro p hp
         obtain ⟨q, hq⟩ := mem_iUnion.mp hp
         obtain ⟨hp_sub, hp_avg⟩ := (hT'_spec q).2.1 p hq
-        refine ⟨hp_sub.trans (hS_prop q.1 q.2).1, ?_⟩
+        refine ⟨hp_sub.trans (hS_prop q.val q.property).1, ?_⟩
         rwa [pow_succ', mul_assoc]
       · have hbi_eq : (⋃ p ∈ S', TauCeti.dyadicCube p.1 p.2) =
             ⋃ q : S, ⋃ p ∈ T' q, TauCeti.dyadicCube p.1 p.2 := by
@@ -528,14 +528,14 @@ private lemma dyadicCube_zero_level_measure_le [Nonempty ι] {v : (ι → ℝ) �
           refine Set.disjoint_left.mpr fun y hy₁ hy₂ ↦ ?_
           obtain ⟨p₁, hp₁, hy₁'⟩ := mem_iUnion₂.mp hy₁
           obtain ⟨p₂, hp₂, hy₂'⟩ := mem_iUnion₂.mp hy₂
-          exact Set.disjoint_left.mp (hS_disj q₁.2 q₂.2 fun h ↦ hne (Subtype.ext h))
+          exact Set.disjoint_left.mp (hS_disj q₁.property q₂.property fun h ↦ hne (Subtype.ext h))
             (((hT'_spec q₁).2.1 p₁ hp₁).1 hy₁') (((hT'_spec q₂).2.1 p₂ hp₂).1 hy₂')
         rw [hbi_eq, measure_iUnion hdisj_U fun q ↦ MeasurableSet.biUnion (T' q).to_countable
           fun p _ ↦ TauCeti.measurableSet_dyadicCube p.1 p.2]
         calc ∑' q : S, volume (⋃ p ∈ T' q, TauCeti.dyadicCube p.1 p.2)
-          _ ≤ ∑' q : S, ENNReal.ofReal (1 - δ) * volume (TauCeti.dyadicCube q.1.1 q.1.2) :=
+          _ ≤ ∑' q : S, ENNReal.ofReal (1 - δ) * volume (TauCeti.dyadicCube q.val.1 q.val.2) :=
               tsum_le_tsum fun q ↦ (hT'_spec q).2.2.1
-          _ = ENNReal.ofReal (1 - δ) * ∑' q : S, volume (TauCeti.dyadicCube q.1.1 q.1.2) :=
+          _ = ENNReal.ofReal (1 - δ) * ∑' q : S, volume (TauCeti.dyadicCube q.val.1 q.val.2) :=
               ENNReal.tsum_mul_left
           _ = ENNReal.ofReal (1 - δ) * volume (⋃ q ∈ S, TauCeti.dyadicCube q.1 q.2) := by
               rw [measure_biUnion S.to_countable hS_disj fun q _ ↦
@@ -544,7 +544,7 @@ private lemma dyadicCube_zero_level_measure_le [Nonempty ι] {v : (ι → ℝ) �
               mul_le_mul_right hS_vol _
           _ = ENNReal.ofReal ((1 - δ) ^ (m + 1)) := by
               rw [← ENNReal.ofReal_mul hδ_nonneg, pow_succ']
-      · have hae_T' : ∀ᵐ y ∂volume, ∀ q : S, y ∈ TauCeti.dyadicCube q.1.1 q.1.2 →
+      · have hae_T' : ∀ᵐ y ∂volume, ∀ q : S, y ∈ TauCeti.dyadicCube q.val.1 q.val.2 →
             v y < lam * (lam ^ m * v₀) → y ∈ ⋃ p ∈ T' q, TauCeti.dyadicCube p.1 p.2 :=
           ae_all_iff.mpr fun q ↦ (hT'_spec q).2.2.2
         filter_upwards [hS_cov, hae_T'] with y hy_cov hy_T' hyQ₀ hy_lt
@@ -620,14 +620,14 @@ private lemma hagelsteinParissis_dyadicCube_zero [Nonempty ι] {v : (ι → ℝ)
       _ = (2 : ℝ) ^ (n + 3) * A := by rw [pow_add]; ring
   have hδ_inv_sq_exp : δ⁻¹ ^ 2 ≤ Real.exp ((2 : ℝ) ^ (n + 4) * A) := by
     calc δ⁻¹ ^ 2 ≤ (Real.exp ((2 : ℝ) ^ (n + 3) * A)) ^ 2 := by gcongr
-      _ = Real.exp (2 * ((2 : ℝ) ^ (n + 3) * A)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (2 * ((2 : ℝ) ^ (n + 3) * A)) := by rw [← Real.exp_natCast_mul]; ring_nf
       _ = Real.exp ((2 : ℝ) ^ (n + 4) * A) := by congr 1; rw [pow_add]; ring
   have h8n_exp : 8 * (n : ℝ) ≤ Real.exp (4 * (n : ℝ) * A) := by
     have hexp1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have hexp3 : (8 : ℝ) ≤ Real.exp 3 := by
       calc (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
         _ ≤ (Real.exp 1) ^ 3 := by gcongr
-        _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
     have hn_exp : (n : ℝ) ≤ Real.exp n := by linarith [Real.add_one_le_exp (n : ℝ)]
     calc 8 * (n : ℝ)
       _ ≤ Real.exp 3 * Real.exp n := mul_le_mul hexp3 hn_exp hn_pos.le (by positivity)
@@ -686,7 +686,7 @@ private lemma hagelsteinParissis_dyadicCube_zero [Nonempty ι] {v : (ι → ℝ)
   have hlam_r_inv_pow : lam_r ^ (-ε) ≤ Real.exp (δ / 2) := by
     rw [Real.rpow_neg hlam_r_pos.le, ← Real.inv_rpow hlam_r_pos.le]
     have hinv : lam_r⁻¹ = 4 * Real.exp (2 * n * δ⁻¹) := by
-      dsimp [lam_r, D_r]; rw [inv_inv, ← Real.exp_nat_mul]; push_cast; ring_nf
+      dsimp [lam_r, D_r]; rw [inv_inv, ← Real.exp_natCast_mul]; push_cast; ring_nf
     have hinv_le : lam_r⁻¹ ≤ Real.exp (3 * n * δ⁻¹) := by
       rw [hinv]
       calc 4 * Real.exp (2 * n * δ⁻¹)
@@ -885,7 +885,7 @@ private lemma hagelsteinParissis_dyadicCube_zero [Nonempty ι] {v : (ι → ℝ)
       have hexp1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       calc (9 : ℝ) ≤ (2 : ℝ) ^ 4 := by norm_num
         _ ≤ (Real.exp 1) ^ 4 := by gcongr
-        _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     have h9δ : 9 * δ⁻¹ ≤ Real.exp ((2 : ℝ) ^ (n + 4) * A) := by
       have h4_le : (4 : ℝ) ≤ (2 : ℝ) ^ (n + 3) * A := by
         have h2n : (4 : ℝ) ≤ (2 : ℝ) ^ (n + 3) := by

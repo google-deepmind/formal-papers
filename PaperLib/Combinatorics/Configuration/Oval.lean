@@ -64,6 +64,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer, 1968, `doi:10.1007/978-3-642-62012-6`.
 * J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, 2nd ed., Oxford University
   Press, 1998, `doi:10.1093/oso/9780198502951.001.0001`.
+* Patrick J. Browne, Steven T. Dougherty, Padraig Ó Catháin, *Segre's theorem on ovals in
+  Desarguesian projective planes*, arXiv:2301.05171 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -373,29 +375,31 @@ private noncomputable def secantThroughEquiv {O : Set P} {p : P}
     (hO : IsOval L O) (hpO : p ∈ O) :
     {r : P // r ∈ O ∧ r ≠ p} ≃ {l : L // p ∈ l ∧ IsSecantLine O l} where
   toFun r :=
-    ⟨HasLines.mkLine r.2.2, (HasLines.mkLine_ax r.2.2).2,
-      ⟨r.1, p, r.2.2, r.2.1, hpO, (HasLines.mkLine_ax r.2.2).1, (HasLines.mkLine_ax r.2.2).2⟩⟩
+    ⟨HasLines.mkLine r.property.2, (HasLines.mkLine_ax r.property.2).2,
+      ⟨r.val, p, r.property.2, r.property.1, hpO, (HasLines.mkLine_ax r.property.2).1,
+          (HasLines.mkLine_ax r.property.2).2⟩⟩
   invFun l :=
-    let hex := hO.existsUnique_mem_ne_of_isSecantLine hpO l.2.1 l.2.2
+    let hex := hO.existsUnique_mem_ne_of_isSecantLine hpO l.property.1 l.property.2
     ⟨hex.choose, hex.choose_spec.1.1, hex.choose_spec.1.2.1⟩
   left_inv r := by
     apply Subtype.ext
-    have hax := HasLines.mkLine_ax (L := L) r.2.2
-    have hsec : IsSecantLine O (HasLines.mkLine r.2.2) :=
-      ⟨r.1, p, r.2.2, r.2.1, hpO, hax.1, hax.2⟩
+    have hax := HasLines.mkLine_ax (L := L) r.property.2
+    have hsec : IsSecantLine O (HasLines.mkLine r.property.2) :=
+      ⟨r.val, p, r.property.2, r.property.1, hpO, hax.1, hax.2⟩
     have hex := hO.existsUnique_mem_ne_of_isSecantLine hpO hax.2 hsec
     have hch := hex.choose_spec.1
-    rcases hO (HasLines.mkLine r.2.2) p hpO r.1 r.2.1 hex.choose hch.1 hax.2 hax.1 hch.2.2 with
+    rcases hO (HasLines.mkLine r.property.2) p hpO r.val r.property.1 hex.choose hch.1 hax.2 hax.1
+        hch.2.2 with
       h | h | h
-    · exact absurd h.symm r.2.2
+    · exact absurd h.symm r.property.2
     · exact absurd h.symm hch.2.1
     · exact h.symm
   right_inv l := by
     apply Subtype.ext
-    have hex := hO.existsUnique_mem_ne_of_isSecantLine hpO l.2.1 l.2.2
+    have hex := hO.existsUnique_mem_ne_of_isSecantLine hpO l.property.1 l.property.2
     have hch := hex.choose_spec.1
     have hax := HasLines.mkLine_ax (L := L) hch.2.1
-    exact PartialLinear.eq_of_ne_point hch.2.1 hax.1 hax.2 hch.2.2 l.2.1
+    exact PartialLinear.eq_of_ne_point hch.2.1 hax.1 hax.2 hch.2.2 l.property.1
 
 /-- For an oval `O` and a point `p ∈ O` in a finite projective plane of order `q`, the sum of the
 number of tangent lines through `p` and `O.ncard - 1` equals `q + 1`. -/

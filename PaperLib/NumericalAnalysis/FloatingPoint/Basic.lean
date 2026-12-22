@@ -58,6 +58,11 @@ Stability of Numerical Algorithms*, Chapter 3). It provides:
 - `FloatingPoint.flDot`, `FloatingPoint.abs_dot_sub_flDot_le_mul`,
   `FloatingPoint.abs_dot_sub_flDot_le`, `FloatingPoint.abs_dot_sub_flDot_le_norm`,
   `FloatingPoint.isBigO_dot_sub_flDot`.
+
+## References
+
+* Zhen Dai, Lek-Heng Lim, *Numerical stability and tensor nuclear norm*, arXiv:2207.08769 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

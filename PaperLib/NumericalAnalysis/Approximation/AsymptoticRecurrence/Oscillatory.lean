@@ -30,6 +30,11 @@ class $B^{(m)}$ fails sum closure $B^{(1)} + B^{(1)} \not\subseteq B^{(m)}$.
 * `AsymptoticRecurrence.exists_isLevinSidiSeq_one_add_not_mem`,
   `AsymptoticRecurrence.exists_isLevinSidiSeq_add_not_mem`: strictly nonvanishing counterexamples
   separating unrestricted Poincaré $B^{(m)}$ from convergent/subfield $B^{(m)}$.
+
+## References
+
+* David Levin, *Behaviour Preserving Extensions of Univariate and Bivariate Functions*,
+  arXiv:2410.09423 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ theorem IsLevinSidiSeq.congr {m : ℕ} {a b : ℕ → ℝ} (ha : IsLevinSidiSeq 
   refine ⟨p, hp, ?_⟩
   filter_upwards [hrec, eventually_ge_atTop K] with k hk hkK
   rw [← hK (k + m) (by omega), hk]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [hK (k + i.1) (by omega)]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hK (k + i.val) (by omega)]
 
 private lemma isLevinSidiSeq_succ {m : ℕ} {a : ℕ → ℝ} (ha : IsLevinSidiSeq m a) :
     IsLevinSidiSeq (m + 1) a := by
@@ -75,7 +80,7 @@ private lemma isLevinSidiSeq_succ {m : ℕ} {a : ℕ → ℝ} (ha : IsLevinSidiS
   rw [Fin.sum_univ_succ]
   simp only [Fin.cons_zero, Pi.zero_apply, zero_mul, zero_add, Fin.cons_succ, Fin.val_succ]
   rw [show k + (m + 1) = k + 1 + m by omega, hk]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [show k + (i.1 + 1) = k + 1 + i.1 by omega]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [show k + (i.val + 1) = k + 1 + i.val by omega]
 
 /-- Order monotonicity for `IsLevinSidiSeq`: if `m₁ ≤ m₂`, then `IsLevinSidiSeq m₁ a` implies
 `IsLevinSidiSeq m₂ a`. -/
@@ -127,18 +132,19 @@ theorem IsLevinSidiSeq.mul_of_ratio_isAsymptoticInvPow {m : ℕ} {r w : ℕ → 
   rcases hw with ⟨p, hp, hrec⟩
   obtain ⟨K, hK⟩ := eventually_atTop.mp hr_ne
   let ρ : ℕ → ℝ := fun k ↦ r (k + 1) / r k
-  refine ⟨fun i k ↦ p i k * ∏ j ∈ Finset.range (m - i.1), ρ (k + (i.1 + j)),
-    fun i ↦ (hp i).mul (isAsymptoticInvPow_prod_shift hr_rat i.1 (m - i.1)), ?_⟩
+  refine ⟨fun i k ↦ p i k * ∏ j ∈ Finset.range (m - i.val), ρ (k + (i.val + j)),
+    fun i ↦ (hp i).mul (isAsymptoticInvPow_prod_shift hr_rat i.val (m - i.val)), ?_⟩
   filter_upwards [hrec, eventually_ge_atTop K] with k hk hkK
   rw [hk, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hprod : (∏ j ∈ Finset.range (m - i.1), ρ (k + (i.1 + j))) * r (k + i.1) = r (k + m) := by
-    have heq : (∏ j ∈ Finset.range (m - i.1), ρ (k + (i.1 + j))) =
-        ∏ j ∈ Finset.range (m - i.1), (r (k + i.1 + j + 1) / r (k + i.1 + j)) :=
-      Finset.prod_congr rfl fun j _ ↦ by dsimp only [ρ]; rw [Nat.add_assoc k i.1 j]
-    rw [heq, prod_ratio_mul_eq r (k + i.1) (m - i.1) (fun j _ ↦ hK _ (by omega)),
-      show k + i.1 + (m - i.1) = k + m by omega]
-  linear_combination p i k * w (k + i.1) * hprod.symm
+  have hprod : (∏ j ∈ Finset.range (m - i.val), ρ (k + (i.val + j))) * r (k + i.val) =
+      r (k + m) := by
+    have heq : (∏ j ∈ Finset.range (m - i.val), ρ (k + (i.val + j))) =
+        ∏ j ∈ Finset.range (m - i.val), (r (k + i.val + j + 1) / r (k + i.val + j)) :=
+      Finset.prod_congr rfl fun j _ ↦ by dsimp only [ρ]; rw [Nat.add_assoc k i.val j]
+    rw [heq, prod_ratio_mul_eq r (k + i.val) (m - i.val) (fun j _ ↦ hK _ (by omega)),
+      show k + i.val + (m - i.val) = k + m by omega]
+  linear_combination p i k * w (k + i.val) * hprod.symm
 
 /-- Multiplying an order-`m` Levin–Sidi sequence by `k ^ α` preserves `IsLevinSidiSeq m`. -/
 theorem IsLevinSidiSeq.rpow_mul {m : ℕ} {w : ℕ → ℝ} (α : ℝ) (hw : IsLevinSidiSeq m w) :
@@ -475,18 +481,19 @@ theorem exists_isLevinSidiSeq_one_add_not_mem (m : ℕ) :
   rw [hab_eq] at hrec_k
   have hmod_top : (k + m) % (m + 1) = 0 := by
     rw [show k + m = (m + 1) * (n + 1) by dsimp [k]; ring, Nat.mul_mod_right]
-  have hmod_sub : ∀ i : Fin m, (k + i.1) % (m + 1) ≠ 0 := fun i ↦ by
-    rw [show k + i.1 = (m + 1) * n + (i.1 + 1) by dsimp [k]; ring, Nat.mul_add_mod,
+  have hmod_sub : ∀ i : Fin m, (k + i.val) % (m + 1) ≠ 0 := fun i ↦ by
+    rw [show k + i.val = (m + 1) * n + (i.val + 1) by dsimp [k]; ring, Nat.mul_add_mod,
       Nat.mod_eq_of_lt (by omega)]; omega
-  have hrhs_le : |∑ i : Fin m, q i k * c (k + i.1)| ≤
+  have hrhs_le : |∑ i : Fin m, q i k * c (k + i.val)| ≤
       (m : ℝ) * C * (k : ℝ) ^ R * Real.exp (-2 * (k : ℝ)) := by
-    calc |∑ i : Fin m, q i k * c (k + i.1)|
-        ≤ ∑ i : Fin m, |q i k * c (k + i.1)| := Finset.abs_sum_le_sum_abs _ _
+    calc |∑ i : Fin m, q i k * c (k + i.val)|
+        ≤ ∑ i : Fin m, |q i k * c (k + i.val)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : Fin m, (C * (k : ℝ) ^ R) * Real.exp (-2 * (k : ℝ)) :=
           Finset.sum_le_sum fun i _ ↦ by
             rw [abs_mul]
-            have hci_le : |c (k + i.1)| ≤ Real.exp (-2 * (k : ℝ)) := by
-              rw [show c (k + i.1) = Real.exp (-2 * ((k + i.1 : ℕ) : ℝ)) by simp [c, hmod_sub i],
+            have hci_le : |c (k + i.val)| ≤ Real.exp (-2 * (k : ℝ)) := by
+              rw [show c (k + i.val) =
+                  Real.exp (-2 * ((k + i.val : ℕ) : ℝ)) by simp [c, hmod_sub i],
                 abs_of_pos (Real.exp_pos _)]
               exact Real.exp_le_exp.mpr (by push_cast; linarith)
             exact mul_le_mul (hbound_k i) hci_le (abs_nonneg _)

@@ -28,6 +28,12 @@ Probab. Comput. 19 (2010), 603–639).
 * Entropic PFR theorems: `Additive.entropic_pfr_two_torsion`,
   `Additive.entropic_pfr_two_torsion_left`, `Additive.entropic_pfr_zmod_two_module`,
   `Additive.entropic_pfr_zmod_two`.
+
+## References
+
+* Emmanuel Abbe, Colin Sandon, Vladyslav Shashkov, Maryna Viazovska, *Polynomial Freiman-Ruzsa,
+  Reed-Muller codes and Shannon capacity*, arXiv:2411.13493 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

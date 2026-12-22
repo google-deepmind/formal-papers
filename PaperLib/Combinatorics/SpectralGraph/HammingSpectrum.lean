@@ -46,6 +46,11 @@ This module develops the real adjacency spectral theory of uniform $q$-ary Hammi
   `SimpleGraph.uniformHammingSlice_sub_mem_eigenspaceSum`,
   `SimpleGraph.sum_uniformHammingSlice_mem_eigenspaceSum`,
   `SimpleGraph.uniformHammingSlice_mem_eigenspaceSum`.
+
+## References
+
+* Alexandr Valyuzhenich, Konstantin Vorob'ev, *Minimum supports of functions on the Hamming
+  graphs with spectral constraints*, arXiv:1807.09139 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ theorem boxProdTensorFun_mem_eigenspace {V W : Type*} [Fintype V] [DecidableEq V
     (hf₁ : f₁ ∈ G.eigenspace μ₁) (hf₂ : f₂ ∈ H.eigenspace μ₂) :
     boxProdTensorFun f₁ f₂ ∈ (G □ H).eigenspace (μ₁ + μ₂) := by
   rw [mem_eigenspace_iff, adjMatrix_boxProd]
-  exact Matrix.kroneckerSum_mulVec_mul_of_mulVec_eq_smul
+  rw [← Matrix.kroneckerSum_def]; exact Matrix.kroneckerSum_mulVec_mul_of_mulVec_eq_smul
     ((G.mem_eigenspace_iff μ₁ f₁).mp hf₁) ((H.mem_eigenspace_iff μ₂ f₂).mp hf₂)
 
 /-- The Hamming tensor product of `f₁ : (Fin m → Fin q) → ℝ` and `f₂ : (Fin n → Fin q) → ℝ`,
@@ -578,7 +583,8 @@ theorem iSupIndep_uniformHammingEigenspace (n q : ℕ) :
     · subst hji; simp
     · simp only [LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype, DFinsupp.erase_apply, hji,
         ↓reduceIte]
-      exact dotProduct_eq_zero_of_mem_uniformHammingEigenspace n q (Ne.symm hji) x.2 (v j).2
+      exact dotProduct_eq_zero_of_mem_uniformHammingEigenspace n q (Ne.symm hji) x.property
+          (v j).property
   rw [hlhs] at hsum
   exact Subtype.ext <| funext fun y ↦ mul_self_eq_zero.mp <|
     Finset.sum_eq_zero_iff_of_nonneg (fun z _ ↦ mul_self_nonneg ((x : (Fin n → Fin q) → ℝ) z)) |>.mp

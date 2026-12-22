@@ -9,10 +9,15 @@ public import PaperLib.Analysis.VonNeumannAlgebra.CyclicSeparating
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.MapCLM
 import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 
 /-!
@@ -70,33 +75,16 @@ theorem nonneg_of_forall_inner_nonneg {H : Type*} [NormedAddCommGroup H]
 `0 ≤ ⟪v, T v⟫_ℂ` for every vector `v`. -/
 theorem inner_nonneg_of_nonneg {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] {T : H →L[ℂ] H}
-    (hT : (0 : H →L[ℂ] H) ≤ T) (v : H) : (0 : ℂ) ≤ ⟪v, T v⟫_ℂ := by
-  have hpos := ContinuousLinearMap.nonneg_iff_isPositive.mp hT
-  have ⟨hreal, hre⟩ := (ContinuousLinearMap.isPositive_iff_complex T).mp hpos v
-  have hconj : ⟪v, T v⟫_ℂ = starRingEnd ℂ ⟪T v, v⟫_ℂ := (inner_conj_symm _ _).symm
-  rw [Complex.nonneg_iff]
-  have him0 : (⟪T v, v⟫_ℂ).im = 0 := by
-    have := congrArg Complex.im hreal
-    simpa using this.symm
-  exact ⟨by rw [hconj, Complex.conj_re]; exact hre, by rw [hconj, Complex.conj_im, him0, neg_zero]⟩
+    (hT : (0 : H →L[ℂ] H) ≤ T) (v : H) : (0 : ℂ) ≤ ⟪v, T v⟫_ℂ :=
+  (ContinuousLinearMap.nonneg_iff_isPositive.mp hT).inner_nonneg_right v
 
 /-- Polarization vanishing: a bounded linear operator `T` on a complex inner product space vanishes
 if `⟪v, T v⟫_ℂ = 0` for every vector `v`. -/
 theorem eq_zero_of_forall_inner_self_eq_zero {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] {T : H →L[ℂ] H}
-    (hT : ∀ v : H, ⟪v, T v⟫_ℂ = 0) : T = 0 := by
-  ext v
-  refine ext_inner_left ℂ fun u ↦ ?_
-  rw [zero_apply, inner_zero_right]
-  have h1 := hT (u + v)
-  have h3 := hT (u + Complex.I • v)
-  have hu := hT u
-  have hv := hT v
-  simp only [map_add, map_smul, inner_add_left, inner_add_right,
-    inner_smul_left, inner_smul_right, Complex.conj_I, hu, hv] at h1 h3
-  have hcomb : (2 * Complex.I) * ⟪u, T v⟫_ℂ = 0 := by
-    linear_combination Complex.I * h1 + h3
-  exact (mul_eq_zero.mp hcomb).resolve_left (by simp [Complex.I_ne_zero])
+    (hT : ∀ v : H, ⟪v, T v⟫_ℂ = 0) : T = 0 :=
+  ContinuousLinearMap.coe_inj.mp <| (inner_map_self_eq_zero T.toLinearMap).mp fun v ↦ by
+    rw [← inner_conj_symm, ContinuousLinearMap.coe_coe, hT v, map_zero]
 
 private lemma inner_self_eq_ofReal_norm_sq {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (v : H) : ⟪v, v⟫_ℂ = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
@@ -145,10 +133,8 @@ private lemma add_cp_nonneg {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrde
     ∃ χ : A →CP B, ∀ a : A, χ a = φ a + ψ a := by
   refine ⟨{ toLinearMap := φ.toLinearMap + ψ.toLinearMap
             map_cstarMatrix_nonneg' := fun k M hM ↦ by
-              have hsplit : M.map (φ.toLinearMap + ψ.toLinearMap) =
-                  M.map φ.toLinearMap + M.map ψ.toLinearMap := by
-                ext i j; rfl
-              rw [hsplit]
+              change 0 ≤ M.map (φ.toLinearMap + ψ.toLinearMap)
+              rw [CStarMatrix.map_add_linearMap]
               exact add_nonneg (φ.map_cstarMatrix_nonneg' k M hM)
                 (ψ.map_cstarMatrix_nonneg' k M hM) }, fun _ ↦ rfl⟩
 
@@ -157,7 +143,7 @@ private lemma inner_coe_orthogonalProjectionOnto_right {H : Type*} [NormedAddCom
     (u : K) (z : H) :
     ⟪(u : H), (K.orthogonalProjectionOnto z : H)⟫_ℂ = ⟪(u : H), z⟫_ℂ := by
   have h0 : ⟪(u : H), z - K.starProjection z⟫_ℂ = 0 := by
-    rw [← inner_conj_symm, K.starProjection_inner_eq_zero z u u.2, map_zero]
+    rw [← inner_conj_symm, K.starProjection_inner_eq_zero z u u.property, map_zero]
   rw [inner_sub_right, sub_eq_zero] at h0
   exact h0.symm
 
@@ -165,7 +151,7 @@ private lemma inner_coe_orthogonalProjectionOnto_left {H : Type*} [NormedAddComm
     [InnerProductSpace ℂ H] (K : Submodule ℂ H) [CompleteSpace K]
     (z : H) (u : K) :
     ⟪(K.orthogonalProjectionOnto z : H), (u : H)⟫_ℂ = ⟪z, (u : H)⟫_ℂ := by
-  have h0 := K.starProjection_inner_eq_zero z u u.2
+  have h0 := K.starProjection_inner_eq_zero z u u.property
   rw [inner_sub_left, sub_eq_zero] at h0
   exact h0.symm
 
@@ -180,17 +166,17 @@ section InvariantSubspace
 def restrictSubspaceHom {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] (N : VonNeumannAlgebra H) (K : Submodule ℂ H) [CompleteSpace K]
     (hK : ∀ a ∈ N, ∀ v ∈ K, a v ∈ K) : N →⋆ₐ[ℂ] (K →L[ℂ] K) where
-  toFun a := K.orthogonalProjectionOnto.comp (a.1.comp K.subtypeL)
+  toFun a := K.orthogonalProjectionOnto.comp (a.val.comp K.subtypeL)
   map_one' := by
     ext v
     change (K.orthogonalProjectionOnto (v : H) : H) = v
     rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
   map_mul' a b := by
     ext v
-    change (K.orthogonalProjectionOnto (a.1 (b.1 v)) : H) =
-      (K.orthogonalProjectionOnto (a.1 (K.orthogonalProjectionOnto (b.1 v) : H)) : H)
-    have hbv : b.1 v ∈ K := hK b.1 b.2 v v.2
-    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨b.1 v, hbv⟩]
+    change (K.orthogonalProjectionOnto (a.val (b.val v)) : H) =
+      (K.orthogonalProjectionOnto (a.val (K.orthogonalProjectionOnto (b.val v) : H)) : H)
+    have hbv : b.val v ∈ K := hK b.val b.property v v.property
+    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨b.val v, hbv⟩]
   map_zero' := by ext v; simp
   map_add' a b := by ext v; simp
   commutes' c := by
@@ -201,13 +187,13 @@ def restrictSubspaceHom {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
   map_star' a := by
     rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.eq_adjoint_iff]
     intro u v
-    have hau : a.1 v ∈ K := hK a.1 a.2 v v.2
-    have hsu : (star a).1 u ∈ K := hK (star a).1 (star a).2 u u.2
-    change ⟪(K.orthogonalProjectionOnto ((star a).1 u) : H), (v : H)⟫_ℂ = _
-    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨(star a).1 u, hsu⟩]
-    change ⟪(star a.1) (u : H), (v : H)⟫_ℂ =
-      ⟪(u : H), (K.orthogonalProjectionOnto (a.1 v) : H)⟫_ℂ
-    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨a.1 v, hau⟩,
+    have hau : a.val v ∈ K := hK a.val a.property v v.property
+    have hsu : (star a).val u ∈ K := hK (star a).val (star a).property u u.property
+    change ⟪(K.orthogonalProjectionOnto ((star a).val u) : H), (v : H)⟫_ℂ = _
+    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨(star a).val u, hsu⟩]
+    change ⟪(star a.val) (u : H), (v : H)⟫_ℂ =
+      ⟪(u : H), (K.orthogonalProjectionOnto (a.val v) : H)⟫_ℂ
+    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨a.val v, hau⟩,
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
 
 /-- Evaluation of `restrictSubspaceHom N K hK a` on a vector `v : K` coincides with `a.1 v` in
@@ -215,28 +201,31 @@ the ambient Hilbert space `H`. -/
 theorem restrictSubspaceHom_apply_coe {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (N : VonNeumannAlgebra H) (K : Submodule ℂ H)
     [CompleteSpace K] (hK : ∀ a ∈ N, ∀ v ∈ K, a v ∈ K) (a : N) (v : K) :
-    (restrictSubspaceHom N K hK a v : H) = a.1 v := by
-  change (K.orthogonalProjectionOnto (a.1 v) : H) = a.1 v
+    (restrictSubspaceHom N K hK a v : H) = a.val v := by
+  change (K.orthogonalProjectionOnto (a.val v) : H) = a.val v
   exact congrArg Subtype.val
-    (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨a.1 v, hK a.1 a.2 v v.2⟩)
+    (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨a.val v, hK a.val a.property v
+        v.property⟩)
 
 private lemma starProjection_comm_of_invariant {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (N : VonNeumannAlgebra H) (K : Submodule ℂ H)
     [CompleteSpace K] (hK : ∀ a ∈ N, ∀ v ∈ K, a v ∈ K) (a : N) :
-    a.1 * K.starProjection = K.starProjection * a.1 := by
-  have h1 : ∀ v : H, a.1 (K.starProjection v) = K.starProjection (a.1 (K.starProjection v)) := by
+    a.val * K.starProjection = K.starProjection * a.val := by
+  have h1 : ∀ v : H, a.val (K.starProjection v) =
+      K.starProjection (a.val (K.starProjection v)) := by
     intro v
-    have hmem : a.1 (K.starProjection v) ∈ K := hK a.1 a.2 _ (K.starProjection_apply_mem v)
+    have hmem : a.val (K.starProjection v) ∈ K :=
+        hK a.val a.property _ (K.starProjection_apply_mem v)
     exact (K.starProjection_eq_self_iff.mpr hmem).symm
-  have hL : K.starProjection * a.1 * K.starProjection = a.1 * K.starProjection := by
+  have hL : K.starProjection * a.val * K.starProjection = a.val * K.starProjection := by
     ext v; exact (h1 v).symm
-  have hL_star : K.starProjection * (star a).1 * K.starProjection =
-      (star a).1 * K.starProjection := by
+  have hL_star : K.starProjection * (star a).val * K.starProjection =
+      (star a).val * K.starProjection := by
     ext v
-    have hmem : (star a).1 (K.starProjection v) ∈ K :=
-      hK (star a).1 (star a).2 _ (K.starProjection_apply_mem v)
+    have hmem : (star a).val (K.starProjection v) ∈ K :=
+      hK (star a).val (star a).property _ (K.starProjection_apply_mem v)
     exact K.starProjection_eq_self_iff.mpr hmem
-  have hR : K.starProjection * a.1 * K.starProjection = K.starProjection * a.1 := by
+  have hR : K.starProjection * a.val * K.starProjection = K.starProjection * a.val := by
     have hst := congrArg star hL_star
     have hP : star K.starProjection = K.starProjection := by
       rw [ContinuousLinearMap.star_eq_adjoint, eq_comm, ContinuousLinearMap.eq_adjoint_iff]
@@ -260,20 +249,21 @@ private lemma compress_commutant_mem_commutant {H : Type*} [NormedAddCommGroup H
       exact ⟨star a, by rw [map_star, ha, star_star]⟩
   rcases hS_range with ⟨a, rfl⟩
   ext v
-  have hcomm_aT : a.1 * T = T * a.1 := VonNeumannAlgebra.mem_commutant_iff.mp hT a.1 a.2
-  have hcomm_aP : a.1 * K.starProjection = K.starProjection * a.1 :=
+  have hcomm_aT : a.val * T = T * a.val :=
+      VonNeumannAlgebra.mem_commutant_iff.mp hT a.val a.property
+  have hcomm_aP : a.val * K.starProjection = K.starProjection * a.val :=
     starProjection_comm_of_invariant N K hK a
-  change (K.orthogonalProjectionOnto (a.1 (K.orthogonalProjectionOnto (T v) : H)) : H) =
+  change (K.orthogonalProjectionOnto (a.val (K.orthogonalProjectionOnto (T v) : H)) : H) =
     (K.orthogonalProjectionOnto (T (restrictSubspaceHom N K hK a v : H)) : H)
   rw [restrictSubspaceHom_apply_coe]
   have h1 : (K.orthogonalProjectionOnto (T v) : H) = K.starProjection (T v) := rfl
-  have h2 : a.1 (K.starProjection (T v)) = K.starProjection (a.1 (T v)) :=
+  have h2 : a.val (K.starProjection (T v)) = K.starProjection (a.val (T v)) :=
     congrArg (fun L : H →L[ℂ] H ↦ L (T v)) hcomm_aP
-  have h3 : a.1 (T v) = T (a.1 v) := congrArg (fun L : H →L[ℂ] H ↦ L v) hcomm_aT
-  have hmem : K.starProjection (T (a.1 v)) ∈ K := K.starProjection_apply_mem _
+  have h3 : a.val (T v) = T (a.val v) := congrArg (fun L : H →L[ℂ] H ↦ L v) hcomm_aT
+  have hmem : K.starProjection (T (a.val v)) ∈ K := K.starProjection_apply_mem _
   rw [h1, h2, h3]
-  change (K.orthogonalProjectionOnto (K.starProjection (T (a.1 v))) : H) =
-    K.starProjection (T (a.1 v))
+  change (K.orthogonalProjectionOnto (K.starProjection (T (a.val v))) : H) =
+    K.starProjection (T (a.val v))
   exact congrArg Subtype.val (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨_, hmem⟩)
 
 private lemma norm_sum_commutant_apply_le {H : Type*} [NormedAddCommGroup H]
@@ -281,15 +271,16 @@ private lemma norm_sum_commutant_apply_le {H : Type*} [NormedAddCommGroup H]
     [CompleteSpace K] (hK : ∀ a ∈ N, ∀ v ∈ K, a v ∈ K)
     {m : ℕ} (b' : Fin m → N.commutant) (v : Fin m → K)
     (y : VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))) :
-    ‖∑ i : Fin m, (b' i).1 (y.1 (v i) : H)‖ ≤ ‖y.1‖ * ‖∑ i : Fin m, (b' i).1 (v i : H)‖ := by
+    ‖∑ i : Fin m, (b' i).val (y.val (v i) : H)‖ ≤
+        ‖y.val‖ * ‖∑ i : Fin m, (b' i).val (v i : H)‖ := by
   let E := PiLp 2 (fun _ : Fin m ↦ K)
   let B_entry (i j : Fin m) : K →L[ℂ] K :=
-    K.orthogonalProjectionOnto.comp (((star (b' i).1) * (b' j).1).comp K.subtypeL)
-  have hB_comm (i j : Fin m) : B_entry i j * y.1 = y.1 * B_entry i j := by
-    have hmem : (star (b' i).1) * (b' j).1 ∈ N.commutant :=
-      mul_mem (star_mem (b' i).2) (b' j).2
+    K.orthogonalProjectionOnto.comp (((star (b' i).val) * (b' j).val).comp K.subtypeL)
+  have hB_comm (i j : Fin m) : B_entry i j * y.val = y.val * B_entry i j := by
+    have hmem : (star (b' i).val) * (b' j).val ∈ N.commutant :=
+      mul_mem (star_mem (b' i).property) (b' j).property
     exact (VonNeumannAlgebra.mem_commutant_iff.mp
-      (compress_commutant_mem_commutant N K hK hmem) y.1 y.2).symm
+      (compress_commutant_mem_commutant N K hK hmem) y.val y.property).symm
   let B_lin : E →ₗ[ℂ] E :=
     { toFun := fun x ↦ WithLp.toLp 2 fun i ↦ ∑ j : Fin m, B_entry i j (x.ofLp j)
       map_add' := fun x₁ x₂ ↦ WithLp.ofLp_injective 2 (funext fun i ↦ by
@@ -319,16 +310,16 @@ private lemma norm_sum_commutant_apply_le {H : Type*} [NormedAddCommGroup H]
           Finset.sum_le_sum fun i _ ↦ hbound i
       _ = (∑ i : Fin m, ∑ j : Fin m, ‖B_entry i j‖) * ‖x‖ := (Finset.sum_mul _ _ _).symm
   have hB_inner (x : E) :
-      ⟪x, B_op x⟫_ℂ = ((‖∑ i : Fin m, (b' i).1 (x.ofLp i : H)‖ ^ 2 : ℝ) : ℂ) := by
+      ⟪x, B_op x⟫_ℂ = ((‖∑ i : Fin m, (b' i).val (x.ofLp i : H)‖ ^ 2 : ℝ) : ℂ) := by
     rw [PiLp.inner_apply]
     have hterm (i : Fin m) :
         ⟪x.ofLp i, (B_op x).ofLp i⟫_ℂ =
-          ∑ j : Fin m, ⟪(b' i).1 (x.ofLp i : H), (b' j).1 (x.ofLp j : H)⟫_ℂ := by
+          ∑ j : Fin m, ⟪(b' i).val (x.ofLp i : H), (b' j).val (x.ofLp j : H)⟫_ℂ := by
       change ⟪x.ofLp i, ∑ j : Fin m, B_entry i j (x.ofLp j)⟫_ℂ = _
       rw [inner_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       change ⟪(x.ofLp i : H),
-        (K.orthogonalProjectionOnto (((star (b' i).1) * (b' j).1) (x.ofLp j : H)) : H)⟫_ℂ = _
+        (K.orthogonalProjectionOnto (((star (b' i).val) * (b' j).val) (x.ofLp j : H)) : H)⟫_ℂ = _
       rw [inner_coe_orthogonalProjectionOnto_right, mul_apply_eq_comp,
         ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
     simp_rw [hterm]
@@ -338,25 +329,25 @@ private lemma norm_sum_commutant_apply_le {H : Type*} [NormedAddCommGroup H]
     rw [hB_inner x]
     exact ofReal_nonneg_complex (sq_nonneg _)
   let Y_lin : E →ₗ[ℂ] E :=
-    { toFun := fun x ↦ WithLp.toLp 2 fun i ↦ y.1 (x.ofLp i)
+    { toFun := fun x ↦ WithLp.toLp 2 fun i ↦ y.val (x.ofLp i)
       map_add' := fun x₁ x₂ ↦ WithLp.ofLp_injective 2 (funext fun i ↦
-        map_add y.1 (x₁.ofLp i) (x₂.ofLp i))
+        map_add y.val (x₁.ofLp i) (x₂.ofLp i))
       map_smul' := fun c x ↦ WithLp.ofLp_injective 2 (funext fun i ↦
-        map_smul y.1 c (x.ofLp i)) }
-  let Y_op : E →L[ℂ] E := Y_lin.mkContinuous ‖y.1‖ fun x ↦ by
-    have hsq : ‖Y_lin x‖ ^ 2 ≤ (‖y.1‖ * ‖x‖) ^ 2 := by
+        map_smul y.val c (x.ofLp i)) }
+  let Y_op : E →L[ℂ] E := Y_lin.mkContinuous ‖y.val‖ fun x ↦ by
+    have hsq : ‖Y_lin x‖ ^ 2 ≤ (‖y.val‖ * ‖x‖) ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, mul_pow, PiLp.norm_sq_eq_of_L2, Finset.mul_sum]
       refine Finset.sum_le_sum fun i _ ↦ ?_
-      have hi : ‖y.1 (x.ofLp i)‖ ≤ ‖y.1‖ * ‖x.ofLp i‖ := y.1.le_opNorm (x.ofLp i)
+      have hi : ‖y.val (x.ofLp i)‖ ≤ ‖y.val‖ * ‖x.ofLp i‖ := y.val.le_opNorm (x.ofLp i)
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) hi 2
     exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
-  have hY_norm : ‖Y_op‖ ≤ ‖y.1‖ := Y_lin.mkContinuous_norm_le (norm_nonneg y.1) _
+  have hY_norm : ‖Y_op‖ ≤ ‖y.val‖ := Y_lin.mkContinuous_norm_le (norm_nonneg y.val) _
   have hBY : Commute B_op Y_op := by
     rw [commute_iff_eq]
     refine ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (funext fun i ↦ ?_)
-    change ∑ j : Fin m, B_entry i j (y.1 (x.ofLp j)) =
-      y.1 (∑ j : Fin m, B_entry i j (x.ofLp j))
+    change ∑ j : Fin m, B_entry i j (y.val (x.ofLp j)) =
+      y.val (∑ j : Fin m, B_entry i j (x.ofLp j))
     rw [map_sum]
     exact Finset.sum_congr rfl fun j _ ↦
       congrArg (fun L : K →L[ℂ] K ↦ L (x.ofLp j)) (hB_comm i j)
@@ -365,27 +356,27 @@ private lemma norm_sum_commutant_apply_le {H : Type*} [NormedAddCommGroup H]
   have hS_sa : star S = S := (CFC.sqrt_nonneg B_op).isSelfAdjoint.star_eq
   have hSY : Commute S Y_op := hBY.cfcₙ_nnreal NNReal.sqrt
   let vE : E := WithLp.toLp 2 v
-  have hS_norm (x : E) : ‖S x‖ ^ 2 = ‖∑ i : Fin m, (b' i).1 (x.ofLp i : H)‖ ^ 2 := by
+  have hS_norm (x : E) : ‖S x‖ ^ 2 = ‖∑ i : Fin m, (b' i).val (x.ofLp i : H)‖ ^ 2 := by
     have h2 : ⟪S x, S x⟫_ℂ = ⟪x, B_op x⟫_ℂ := by
       rw [← hS_sq, mul_apply_eq_comp,
         ← ContinuousLinearMap.adjoint_inner_right,
         ← ContinuousLinearMap.star_eq_adjoint, hS_sa]
     have h3 : ((‖S x‖ ^ 2 : ℝ) : ℂ) =
-        ((‖∑ i : Fin m, (b' i).1 (x.ofLp i : H)‖ ^ 2 : ℝ) : ℂ) := by
+        ((‖∑ i : Fin m, (b' i).val (x.ofLp i : H)‖ ^ 2 : ℝ) : ℂ) := by
       rw [← inner_self_eq_ofReal_norm_sq, h2, hB_inner x]
     exact Complex.ofReal_injective h3
-  have hsq : ‖∑ i : Fin m, (b' i).1 (y.1 (v i) : H)‖ ^ 2 ≤
-      (‖y.1‖ * ‖∑ i : Fin m, (b' i).1 (v i : H)‖) ^ 2 := by
-    calc ‖∑ i : Fin m, (b' i).1 (y.1 (v i) : H)‖ ^ 2
+  have hsq : ‖∑ i : Fin m, (b' i).val (y.val (v i) : H)‖ ^ 2 ≤
+      (‖y.val‖ * ‖∑ i : Fin m, (b' i).val (v i : H)‖) ^ 2 := by
+    calc ‖∑ i : Fin m, (b' i).val (y.val (v i) : H)‖ ^ 2
         = ‖S (Y_op vE)‖ ^ 2 := (hS_norm (Y_op vE)).symm
       _ = ‖Y_op (S vE)‖ ^ 2 := by
           rw [show S (Y_op vE) = Y_op (S vE) from congrArg (fun L : E →L[ℂ] E ↦ L vE) hSY.eq]
       _ ≤ (‖Y_op‖ * ‖S vE‖) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) (Y_op.le_opNorm (S vE)) 2
-      _ ≤ (‖y.1‖ * ‖S vE‖) ^ 2 :=
+      _ ≤ (‖y.val‖ * ‖S vE‖) ^ 2 :=
           pow_le_pow_left₀ (by positivity)
             (mul_le_mul_of_nonneg_right hY_norm (norm_nonneg _)) 2
-      _ = (‖y.1‖ * ‖∑ i : Fin m, (b' i).1 (v i : H)‖) ^ 2 := by
+      _ = (‖y.val‖ * ‖∑ i : Fin m, (b' i).val (v i : H)‖) ^ 2 := by
           rw [mul_pow, mul_pow, hS_norm vE]
   exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
 
@@ -401,16 +392,16 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
   classical
   let N_K := VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))
   let W₀ : Submodule ℂ H :=
-    Submodule.span ℂ {w : H | ∃ (b' : N.commutant) (v : K), w = b'.1 v.1}
+    Submodule.span ℂ {w : H | ∃ (b' : N.commutant) (v : K), w = b'.val v.val}
   let W : Submodule ℂ H := W₀.topologicalClosure
   have hW_closed : IsClosed (W : Set H) := W₀.isClosed_topologicalClosure
   have _ : CompleteSpace W := hW_closed.completeSpace_coe
   have _ : W.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace W
-  have hmem_W (b' : N.commutant) (v : K) : b'.1 v.1 ∈ W :=
+  have hmem_W (b' : N.commutant) (v : K) : b'.val v.val ∈ W :=
     W₀.le_topologicalClosure (Submodule.subset_span ⟨b', v, rfl⟩)
   let F := (N.commutant × K) →₀ ℂ
   let e : F →ₗ[ℂ] W :=
-    Finsupp.linearCombination ℂ fun p : N.commutant × K ↦ (⟨p.1.1 p.2.1, hmem_W p.1 p.2⟩ : W)
+    Finsupp.linearCombination ℂ fun p : N.commutant × K ↦ (⟨p.1.val p.2.val, hmem_W p.1 p.2⟩ : W)
   have he_dense : DenseRange e := by
     rw [denseRange_iff_closure_range]
     ext ⟨w, hw⟩
@@ -434,47 +425,47 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
     exact ⟨e f, ⟨f, rfl⟩, by simpa [hf, Subtype.dist_eq] using hdist⟩
   let fMap (y : N_K) : F →ₗ[ℂ] W :=
     Finsupp.linearCombination ℂ fun p : N.commutant × K ↦
-      (⟨p.1.1 (y.1 p.2 : H), hmem_W p.1 (y.1 p.2)⟩ : W)
-  have hf_bound (y : N_K) (x : F) : ‖fMap y x‖ ≤ ‖y.1‖ * ‖e x‖ := by
+      (⟨p.1.val (y.val p.2 : H), hmem_W p.1 (y.val p.2)⟩ : W)
+  have hf_bound (y : N_K) (x : F) : ‖fMap y x‖ ≤ ‖y.val‖ * ‖e x‖ := by
     let equiv : Fin x.support.card ≃ x.support := (Fintype.equivFinOfCardEq (by simp)).symm
-    let b' : Fin x.support.card → N.commutant := fun i ↦ (equiv i).1.1
-    let v : Fin x.support.card → K := fun i ↦ x (equiv i).1 • (equiv i).1.2
-    have hfx : (fMap y x : H) = ∑ i : Fin x.support.card, (b' i).1 (y.1 (v i) : H) := by
+    let b' : Fin x.support.card → N.commutant := fun i ↦ (equiv i).val.1
+    let v : Fin x.support.card → K := fun i ↦ x (equiv i).val • (equiv i).val.2
+    have hfx : (fMap y x : H) = ∑ i : Fin x.support.card, (b' i).val (y.val (v i) : H) := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
         ← Finset.sum_coe_sort x.support, ← Fintype.sum_equiv equiv _ _ (fun _ ↦ rfl)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp [b', v, map_smul]
-    have hex : (e x : H) = ∑ i : Fin x.support.card, (b' i).1 (v i : H) := by
+    have hex : (e x : H) = ∑ i : Fin x.support.card, (b' i).val (v i : H) := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
         ← Finset.sum_coe_sort x.support, ← Fintype.sum_equiv equiv _ _ (fun _ ↦ rfl)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp [b', v, map_smul]
-    change ‖(fMap y x : H)‖ ≤ ‖y.1‖ * ‖(e x : H)‖
+    change ‖(fMap y x : H)‖ ≤ ‖y.val‖ * ‖(e x : H)‖
     rw [hfx, hex]
     exact norm_sum_commutant_apply_le N K hK b' v y
   let extW (y : N_K) : W →L[ℂ] W := (fMap y).extendOfNorm e
   have hextW_apply (y : N_K) (b' : N.commutant) (v : K) :
-      (extW y ⟨b'.1 v.1, hmem_W b' v⟩ : H) = b'.1 (y.1 v : H) := by
-    have h1 := LinearMap.extendOfNorm_eq he_dense ⟨‖y.1‖, hf_bound y⟩ (Finsupp.single (b', v) 1)
-    have he1 : e (Finsupp.single (b', v) 1) = ⟨b'.1 v.1, hmem_W b' v⟩ := by
+      (extW y ⟨b'.val v.val, hmem_W b' v⟩ : H) = b'.val (y.val v : H) := by
+    have h1 := LinearMap.extendOfNorm_eq he_dense ⟨‖y.val‖, hf_bound y⟩ (Finsupp.single (b', v) 1)
+    have he1 : e (Finsupp.single (b', v) 1) = ⟨b'.val v.val, hmem_W b' v⟩ := by
       dsimp only [e]
       rw [Finsupp.linearCombination_apply, Finsupp.sum_single_index (by simp), one_smul]
-    have hf1 : fMap y (Finsupp.single (b', v) 1) = ⟨b'.1 (y.1 v : H), hmem_W b' (y.1 v)⟩ := by
+    have hf1 : fMap y (Finsupp.single (b', v) 1) = ⟨b'.val (y.val v : H), hmem_W b' (y.val v)⟩ := by
       dsimp only [fMap]
       rw [Finsupp.linearCombination_apply, Finsupp.sum_single_index (by simp), one_smul]
     rw [he1, hf1] at h1
     exact congrArg Subtype.val h1
   let Eop (y : N_K) : H →L[ℂ] H := W.subtypeL.comp ((extW y).comp W.orthogonalProjectionOnto)
   have hEop_on_gen (y : N_K) (b' : N.commutant) (v : K) :
-      Eop y (b'.1 v.1) = b'.1 (y.1 v : H) := by
-    change (extW y (W.orthogonalProjectionOnto (b'.1 v.1)) : H) = _
-    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨b'.1 v.1, hmem_W b' v⟩]
+      Eop y (b'.val v.val) = b'.val (y.val v : H) := by
+    change (extW y (W.orthogonalProjectionOnto (b'.val v.val)) : H) = _
+    rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨b'.val v.val, hmem_W b' v⟩]
     exact hextW_apply y b' v
   have hEop_on_orth (y : N_K) {w : H} (hw : w ∈ Wᗮ) : Eop y w = 0 := by
     change (extW y (W.orthogonalProjectionOnto w) : H) = 0
     rw [Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr hw, map_zero]; rfl
   have hW_dense_apply (T₁ T₂ : H →L[ℂ] H)
-      (hgen : ∀ (b' : N.commutant) (v : K), T₁ (b'.1 v.1) = T₂ (b'.1 v.1))
+      (hgen : ∀ (b' : N.commutant) (v : K), T₁ (b'.val v.val) = T₂ (b'.val v.val))
       (horth : ∀ w ∈ Wᗮ, T₁ w = T₂ w) : T₁ = T₂ := by
     have hW₀ : ∀ u ∈ W₀, T₁ u = T₂ u := by
       intro u hu
@@ -495,9 +486,9 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
     intro c' hc'
     refine hW_dense_apply (c' * Eop y) (Eop y * c') ?_ ?_
     · intro b' v
-      change c' (Eop y (b'.1 v.1)) = Eop y (c' (b'.1 v.1))
+      change c' (Eop y (b'.val v.val)) = Eop y (c' (b'.val v.val))
       rw [hEop_on_gen y b' v]
-      have h2 := hEop_on_gen y ⟨c' * b'.1, mul_mem hc' b'.2⟩ v
+      have h2 := hEop_on_gen y ⟨c' * b'.val, mul_mem hc' b'.property⟩ v
       simpa [mul_apply_eq_comp] using h2.symm
     · intro w hw
       have hcw : c' w ∈ Wᗮ := by
@@ -508,8 +499,8 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
           refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
           · rintro _ ⟨b', v, rfl⟩
             rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint]
-            have hmem : (star c' * b'.1) v.1 ∈ W :=
-              hmem_W ⟨star c' * b'.1, mul_mem (star_mem hc') b'.2⟩ v
+            have hmem : (star c' * b'.val) v.val ∈ W :=
+              hmem_W ⟨star c' * b'.val, mul_mem (star_mem hc') b'.property⟩ v
             exact (Submodule.mem_orthogonal W _).mp hw _ hmem
           · simp
           · intro x y _ _ hx hy; rw [inner_add_left, hx, hy, add_zero]
@@ -523,63 +514,65 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
     { toFun := fun y ↦ ⟨Eop y, hEop_mem y⟩
       map_mul' := fun y₁ y₂ ↦ Subtype.ext <| hW_dense_apply _ _
         (fun b' v ↦ by
-          change Eop (y₁ * y₂) (b'.1 v.1) = Eop y₁ (Eop y₂ (b'.1 v.1))
-          rw [hEop_on_gen (y₁ * y₂) b' v, hEop_on_gen y₂ b' v, hEop_on_gen y₁ b' (y₂.1 v)]
+          change Eop (y₁ * y₂) (b'.val v.val) = Eop y₁ (Eop y₂ (b'.val v.val))
+          rw [hEop_on_gen (y₁ * y₂) b' v, hEop_on_gen y₂ b' v, hEop_on_gen y₁ b' (y₂.val v)]
           rfl)
         (fun w hw ↦ by
           change Eop (y₁ * y₂) w = Eop y₁ (Eop y₂ w)
           rw [hEop_on_orth _ hw, hEop_on_orth _ hw, map_zero])
       map_zero' := Subtype.ext <| hW_dense_apply _ _
-        (fun b' v ↦ by change Eop 0 (b'.1 v.1) = 0; rw [hEop_on_gen 0 b' v]; simp)
+        (fun b' v ↦ by change Eop 0 (b'.val v.val) = 0; rw [hEop_on_gen 0 b' v]; simp)
         (fun w hw ↦ by rw [hEop_on_orth 0 hw]; rfl)
       map_add' := fun y₁ y₂ ↦ Subtype.ext <| hW_dense_apply _ _
         (fun b' v ↦ by
-          change Eop (y₁ + y₂) (b'.1 v.1) = Eop y₁ (b'.1 v.1) + Eop y₂ (b'.1 v.1)
+          change Eop (y₁ + y₂) (b'.val v.val) = Eop y₁ (b'.val v.val) + Eop y₂ (b'.val v.val)
           rw [hEop_on_gen, hEop_on_gen, hEop_on_gen]
-          change b'.1 (y₁.1 v + y₂.1 v : H) = _
+          change b'.val (y₁.val v + y₂.val v : H) = _
           rw [map_add])
         (fun w hw ↦ by
           change Eop (y₁ + y₂) w = Eop y₁ w + Eop y₂ w
           rw [hEop_on_orth _ hw, hEop_on_orth _ hw, hEop_on_orth _ hw, add_zero])
       map_smul' := fun c y ↦ Subtype.ext <| hW_dense_apply _ _
         (fun b' v ↦ by
-          change Eop (c • y) (b'.1 v.1) = c • Eop y (b'.1 v.1)
+          change Eop (c • y) (b'.val v.val) = c • Eop y (b'.val v.val)
           rw [hEop_on_gen, hEop_on_gen]
-          change b'.1 (c • (y.1 v : H)) = _
+          change b'.val (c • (y.val v : H)) = _
           rw [map_smul])
         (fun w hw ↦ by
           change Eop (c • y) w = c • Eop y w
           rw [hEop_on_orth _ hw, hEop_on_orth _ hw, smul_zero])
       map_star' := fun y ↦ Subtype.ext <| by
         have hpair (b₁' b₂' : N.commutant) (v₁ v₂ : K) :
-            ⟪Eop (star y) (b₁'.1 v₁.1), b₂'.1 v₂.1⟫_ℂ =
-              ⟪b₁'.1 v₁.1, Eop y (b₂'.1 v₂.1)⟫_ℂ := by
+            ⟪Eop (star y) (b₁'.val v₁.val), b₂'.val v₂.val⟫_ℂ =
+              ⟪b₁'.val v₁.val, Eop y (b₂'.val v₂.val)⟫_ℂ := by
           rw [hEop_on_gen (star y) b₁' v₁, hEop_on_gen y b₂' v₂]
           let B : K →L[ℂ] K :=
-            K.orthogonalProjectionOnto.comp (((star b₂'.1) * b₁'.1).comp K.subtypeL)
-          have hL : ⟪b₁'.1 ((star y).1 v₁ : H), b₂'.1 v₂.1⟫_ℂ =
-              ⟪B ((star y).1 v₁), v₂⟫_ℂ := by
+            K.orthogonalProjectionOnto.comp (((star b₂'.val) * b₁'.val).comp K.subtypeL)
+          have hL : ⟪b₁'.val ((star y).val v₁ : H), b₂'.val v₂.val⟫_ℂ =
+              ⟪B ((star y).val v₁), v₂⟫_ℂ := by
             rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint]
-            change ⟪((star b₂'.1) * b₁'.1) ((star y).1 v₁ : H), (v₂ : H)⟫_ℂ =
+            change ⟪((star b₂'.val) * b₁'.val) ((star y).val v₁ : H), (v₂ : H)⟫_ℂ =
               ⟪(K.orthogonalProjectionOnto
-                (((star b₂'.1) * b₁'.1) ((star y).1 v₁ : H)) : H), (v₂ : H)⟫_ℂ
+                (((star b₂'.val) * b₁'.val) ((star y).val v₁ : H)) : H), (v₂ : H)⟫_ℂ
             exact (inner_coe_orthogonalProjectionOnto_left K _ v₂).symm
-          have hR : ⟪b₁'.1 v₁.1, b₂'.1 (y.1 v₂ : H)⟫_ℂ = ⟪B v₁, y.1 v₂⟫_ℂ := by
+          have hR : ⟪b₁'.val v₁.val, b₂'.val (y.val v₂ : H)⟫_ℂ = ⟪B v₁, y.val v₂⟫_ℂ := by
             rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint]
-            change ⟪((star b₂'.1) * b₁'.1) v₁.1, (y.1 v₂ : H)⟫_ℂ =
-              ⟪(K.orthogonalProjectionOnto (((star b₂'.1) * b₁'.1) v₁.1) : H), (y.1 v₂ : H)⟫_ℂ
-            exact (inner_coe_orthogonalProjectionOnto_left K _ (y.1 v₂)).symm
+            change ⟪((star b₂'.val) * b₁'.val) v₁.val, (y.val v₂ : H)⟫_ℂ =
+              ⟪(K.orthogonalProjectionOnto (((star b₂'.val) * b₁'.val) v₁.val) : H),
+                  (y.val v₂ : H)⟫_ℂ
+            exact (inner_coe_orthogonalProjectionOnto_left K _ (y.val v₂)).symm
           rw [hL, hR]
-          have hstar_comm : B * (star y).1 = (star y).1 * B :=
+          have hstar_comm : B * (star y).val = (star y).val * B :=
             (VonNeumannAlgebra.mem_commutant_iff.mp
-              (compress_commutant_mem_commutant N K hK (mul_mem (star_mem b₂'.2) b₁'.2))
-              (star y).1 (star y).2).symm
-          calc ⟪B ((star y).1 v₁), v₂⟫_ℂ
-              = ⟪(star y).1 (B v₁), v₂⟫_ℂ := by
-                  rw [show B ((star y).1 v₁) = (star y).1 (B v₁) from
+              (compress_commutant_mem_commutant N K hK (mul_mem
+                  (star_mem b₂'.property) b₁'.property))
+              (star y).val (star y).property).symm
+          calc ⟪B ((star y).val v₁), v₂⟫_ℂ
+              = ⟪(star y).val (B v₁), v₂⟫_ℂ := by
+                  rw [show B ((star y).val v₁) = (star y).val (B v₁) from
                     congrArg (fun L : K →L[ℂ] K ↦ L v₁) hstar_comm]
-            _ = ⟪B v₁, y.1 v₂⟫_ℂ := by
-                  change ⟪(star y.1) (B v₁), v₂⟫_ℂ = _
+            _ = ⟪B v₁, y.val v₂⟫_ℂ := by
+                  change ⟪(star y.val) (B v₁), v₂⟫_ℂ = _
                   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
         have hlin : (Eop (star y)) = (Eop y).adjoint := by
           refine hW_dense_apply _ _ ?_ ?_
@@ -587,7 +580,7 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
             refine ext_inner_right ℂ fun z ↦ ?_
             rw [ContinuousLinearMap.adjoint_inner_left]
             have hW₀_z : ∀ z ∈ W₀,
-                ⟪Eop (star y) (b₁'.1 v₁.1), z⟫_ℂ = ⟪b₁'.1 v₁.1, Eop y z⟫_ℂ := by
+                ⟪Eop (star y) (b₁'.val v₁.val), z⟫_ℂ = ⟪b₁'.val v₁.val, Eop y z⟫_ℂ := by
               intro z hz
               refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
               · rintro _ ⟨b₂', v₂, rfl⟩; exact hpair b₁' b₂' v₁ v₂
@@ -596,10 +589,10 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
                 rw [inner_add_right, map_add, inner_add_right, hx₁, hx₂]
               · intro c x _ hx
                 rw [inner_smul_right, map_smul, inner_smul_right, hx]
-            have hW_z : ∀ z ∈ W, ⟪Eop (star y) (b₁'.1 v₁.1), z⟫_ℂ =
-                ⟪b₁'.1 v₁.1, Eop y z⟫_ℂ :=
+            have hW_z : ∀ z ∈ W, ⟪Eop (star y) (b₁'.val v₁.val), z⟫_ℂ =
+                ⟪b₁'.val v₁.val, Eop y z⟫_ℂ :=
               fun z hz ↦ closure_minimal (s := (W₀ : Set H))
-                (t := {w : H | ⟪Eop (star y) (b₁'.1 v₁.1), w⟫_ℂ = ⟪b₁'.1 v₁.1, Eop y w⟫_ℂ})
+                (t := {w : H | ⟪Eop (star y) (b₁'.val v₁.val), w⟫_ℂ = ⟪b₁'.val v₁.val, Eop y w⟫_ℂ})
                 (fun w hw ↦ hW₀_z w hw)
                 (isClosed_eq (Continuous.inner continuous_const continuous_id)
                   (Continuous.inner continuous_const (Eop y).continuous)) hz
@@ -607,14 +600,14 @@ theorem vonNeumannAlgebra_extension_of_invariant_subspace {H : Type*} [NormedAdd
             rw [hdecomp, inner_add_right, map_add, inner_add_right,
               hW_z _ (W.starProjection_apply_mem z),
               hEop_on_orth y (W.sub_starProjection_mem_orthogonal z), inner_zero_right]
-            have hmemL : Eop (star y) (b₁'.1 v₁.1) ∈ W := by
-              rw [hEop_on_gen]; exact hmem_W b₁' ((star y).1 v₁)
+            have hmemL : Eop (star y) (b₁'.val v₁.val) ∈ W := by
+              rw [hEop_on_gen]; exact hmem_W b₁' ((star y).val v₁)
             rw [Submodule.inner_right_of_mem_orthogonal hmemL
               (W.sub_starProjection_mem_orthogonal z)]
           · intro w hw
             refine ext_inner_right ℂ fun z ↦ ?_
             rw [hEop_on_orth _ hw, inner_zero_left, ContinuousLinearMap.adjoint_inner_left]
-            have hmemR : Eop y z ∈ W := (extW y (W.orthogonalProjectionOnto z)).2
+            have hmemR : Eop y z ∈ W := (extW y (W.orthogonalProjectionOnto z)).property
             exact (Submodule.inner_left_of_mem_orthogonal hmemR hw).symm
         exact hlin.trans (ContinuousLinearMap.star_eq_adjoint (Eop y)).symm }
   refine ⟨E, fun y v ↦ ?_⟩
@@ -647,14 +640,16 @@ theorem exists_ucp_extension_of_invariant_subspace {H : Type*} [NormedAddCommGro
   let N_K := VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))
   let φ₁ : N_K →CP N := CompletelyPositiveMap.ofNonUnitalStarAlgHom E
   let stateCP : N_K →CP ℂ :=
-    (vectorStateMapCP v₀).comp
+    PaperLib.Analysis.OperatorAlgebraClassification.comp (vectorStateMapCP v₀)
       (CompletelyPositiveMap.ofNonUnitalStarAlgHom
         N_K.toStarSubalgebra.subtype.toNonUnitalStarAlgHom)
   let ofIdCP : ℂ →CP N :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (StarAlgHom.ofId ℂ N).toNonUnitalStarAlgHom
-  let φ₂ : N_K →CP N := (CompletelyPositiveMap.conj p).comp (ofIdCP.comp stateCP)
-  have hφ₂_apply (y : N_K) : φ₂ y = ⟪v₀, y.1 v₀⟫_ℂ • p := by
-    change star p * (algebraMap ℂ N ⟪v₀, y.1 v₀⟫_ℂ) * p = _
+  let φ₂ : N_K →CP N := PaperLib.Analysis.OperatorAlgebraClassification.comp
+    (PaperLib.Analysis.OperatorAlgebraClassification.conj p)
+    ((PaperLib.Analysis.OperatorAlgebraClassification.comp ofIdCP stateCP))
+  have hφ₂_apply (y : N_K) : φ₂ y = ⟪v₀, y.val v₀⟫_ℂ • p := by
+    change star p * (algebraMap ℂ N ⟪v₀, y.val v₀⟫_ℂ) * p = _
     rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, hp_star, hp_sq]
   obtain ⟨Ψ, hΨ⟩ := add_cp_nonneg φ₁ φ₂
   refine ⟨Ψ, ?_, fun y v ↦ ?_⟩
@@ -662,7 +657,7 @@ theorem exists_ucp_extension_of_invariant_subspace {H : Type*} [NormedAddCommGro
     change E 1 + ⟪v₀, v₀⟫_ℂ • (1 - E 1) = 1
     rw [hv₀_inner, one_smul, add_sub_cancel]
   · rw [hΨ y, hφ₂_apply y]
-    change (E y).1 v + ⟪v₀, y.1 v₀⟫_ℂ • ((1 : H →L[ℂ] H) v - (E 1).1 v) = (y.1 v : H)
+    change (E y).val v + ⟪v₀, y.val v₀⟫_ℂ • ((1 : H →L[ℂ] H) v - (E 1).val v) = (y.val v : H)
     rw [hE y v, hE 1 v]
     simp
 
@@ -671,7 +666,7 @@ theorem exists_ucp_extension_of_invariant_subspace {H : Type*} [NormedAddCommGro
 theorem starAlgEquiv_of_separating_invariant_subspace {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (N : VonNeumannAlgebra H) (K : Submodule ℂ H)
     [CompleteSpace K] (hK : ∀ a ∈ N, ∀ v ∈ K, a v ∈ K)
-    (hsep : ∀ a : N, (∀ v : K, a.1 v = 0) → a = 0) :
+    (hsep : ∀ a : N, (∀ v : K, a.val v = 0) → a = 0) :
     ∃ e : VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK)) ≃⋆ₐ[ℂ] N,
       ∀ (y : VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))) (v : K),
         (e y : H →L[ℂ] H) v = (y : K →L[ℂ] K) v := by
@@ -679,7 +674,7 @@ theorem starAlgEquiv_of_separating_invariant_subspace {H : Type*} [NormedAddComm
   let N_K := VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))
   have hE_one : E 1 = 1 := by
     have h0 : 1 - E 1 = 0 := hsep (1 - E 1) fun v ↦ by
-      change (1 : H →L[ℂ] H) v - (E 1).1 v = 0
+      change (1 : H →L[ℂ] H) v - (E 1).val v = 0
       rw [hE 1 v]; simp
     exact (sub_eq_zero.mp h0).symm
   let r : N → N_K := fun a ↦ ⟨restrictSubspaceHom N K hK a,
@@ -689,11 +684,11 @@ theorem starAlgEquiv_of_separating_invariant_subspace {H : Type*} [NormedAddComm
       invFun := r
       left_inv := fun y ↦ Subtype.ext <| by
         ext v
-        change (restrictSubspaceHom N K hK (E y) v : H) = (y.1 v : H)
+        change (restrictSubspaceHom N K hK (E y) v : H) = (y.val v : H)
         rw [restrictSubspaceHom_apply_coe, hE y v]
       right_inv := fun a ↦ by
         have h0 : E (r a) - a = 0 := hsep (E (r a) - a) fun v ↦ by
-          change (E (r a)).1 v - a.1 v = 0
+          change (E (r a)).val v - a.val v = 0
           rw [hE (r a) v, restrictSubspaceHom_apply_coe, sub_self]
         exact sub_eq_zero.mp h0
       map_mul' := E.map_mul'
@@ -702,110 +697,7 @@ theorem starAlgEquiv_of_separating_invariant_subspace {H : Type*} [NormedAddComm
       map_star' := E.map_star' }
   exact ⟨e, hE⟩
 
-private lemma separableSpace_lp_nat {K : Type*} [NormedAddCommGroup K]
-    [SeparableSpace K] :
-    SeparableSpace (lp (fun _ : ℕ ↦ K) 2) := by
-  classical
-  obtain ⟨seq, hseq⟩ := TopologicalSpace.exists_dense_seq K
-  let f : List (ℕ × ℕ) → lp (fun _ : ℕ ↦ K) 2 := fun l ↦
-    (l.map fun p ↦ lp.single (E := fun _ : ℕ ↦ K) 2 p.1 (seq p.2)).sum
-  refine ⟨⟨Set.range f, Set.countable_range f, ?_⟩⟩
-  rw [dense_iff_closure_eq]
-  ext x
-  simp only [Set.mem_univ, iff_true]
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  have hsum := lp.hasSum_single (p := (2 : ℝ≥0∞)) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) x
-  rw [HasSum, Metric.tendsto_nhds] at hsum
-  obtain ⟨S, hS⟩ := Filter.eventually_atTop.mp (hsum (ε / 2) (half_pos hε))
-  have hS' : ‖(∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)) - x‖ < ε / 2 := by
-    simpa [dist_eq_norm] using hS S le_rfl
-  have hδ : 0 < ε / (2 * (S.card + 1 : ℝ)) := by positivity
-  have happrox (n : ℕ) : ∃ k : ℕ, ‖seq k - x n‖ < ε / (2 * (S.card + 1 : ℝ)) := by
-    obtain ⟨k, hk⟩ := hseq.exists_dist_lt (x n) hδ
-    exact ⟨k, by simpa [dist_eq_norm, norm_sub_rev] using hk⟩
-  choose idx hidx using happrox
-  let l : List (ℕ × ℕ) := S.toList.map fun n ↦ (n, idx n)
-  have hfl : f l = ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (seq (idx n)) := by
-    simp only [f, l, List.map_map, Function.comp_def]
-    rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
-    rfl
-  have hfg_diff : ‖f l - ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)‖ < ε / 2 := by
-    have hsub : f l - ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n) =
-        ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (seq (idx n) - x n) := by
-      rw [hfl, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun n _ ↦ ?_
-      exact (lp.single_sub (E := fun _ : ℕ ↦ K) 2 n (seq (idx n)) (x n)).symm
-    rw [hsub]
-    calc ‖∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (seq (idx n) - x n)‖
-        ≤ ∑ n ∈ S, ‖lp.single (E := fun _ : ℕ ↦ K) 2 n (seq (idx n) - x n)‖ := norm_sum_le _ _
-      _ = ∑ n ∈ S, ‖seq (idx n) - x n‖ := by
-          refine Finset.sum_congr rfl fun n _ ↦ ?_
-          exact lp.norm_single (E := fun _ : ℕ ↦ K)
-            (by norm_num : (0 : ℝ≥0∞) < 2) n (seq (idx n) - x n)
-      _ ≤ ∑ _n ∈ S, ε / (2 * (S.card + 1 : ℝ)) :=
-          Finset.sum_le_sum fun n _ ↦ (hidx n).le
-      _ = (S.card : ℝ) * (ε / (2 * (S.card + 1 : ℝ))) := by simp
-      _ < ε / 2 := by
-          rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by positivity)]
-          nlinarith
-  refine ⟨f l, ⟨l, rfl⟩, ?_⟩
-  rw [dist_comm, dist_eq_norm]
-  calc ‖f l - x‖
-      = ‖(f l - ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)) +
-          ((∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)) - x)‖ := by abel_nf
-    _ ≤ ‖f l - ∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)‖ +
-          ‖(∑ n ∈ S, lp.single (E := fun _ : ℕ ↦ K) 2 n (x n)) - x‖ := norm_add_le _ _
-    _ < ε / 2 + ε / 2 := add_lt_add hfg_diff hS'
-    _ = ε := add_halves ε
-
-private lemma lpDiag_mem {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    (a : K →L[ℂ] K) (x : lp (fun _ : ℕ ↦ K) 2) :
-    Memℓp (fun n ↦ a (x n)) 2 := by
-  rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-  have hx := (lp.memℓp x).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-  refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_) (hx.mul_left (‖a‖ ^ 2))
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-  have ha := a.le_opNorm (x n)
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) ha 2
-
-private def lpDiagOp {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    (a : K →L[ℂ] K) : lp (fun _ : ℕ ↦ K) 2 →L[ℂ] lp (fun _ : ℕ ↦ K) 2 :=
-  let diagLin : lp (fun _ : ℕ ↦ K) 2 →ₗ[ℂ] lp (fun _ : ℕ ↦ K) 2 :=
-    { toFun := fun x ↦ ⟨fun n ↦ a (x n), lpDiag_mem a x⟩
-      map_add' := fun x y ↦ by ext n; exact map_add a (x n) (y n)
-      map_smul' := fun c x ↦ by ext n; exact map_smul a c (x n) }
-  diagLin.mkContinuous ‖a‖ fun x ↦ by
-    have hsq : ‖diagLin x‖ ^ 2 ≤ (‖a‖ * ‖x‖) ^ 2 := by
-      have h1 : ‖diagLin x‖ ^ 2 = ∑' n : ℕ, ‖a (x n)‖ ^ 2 := by
-        have := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) (diagLin x)
-        simpa [ENNReal.toReal_ofNat, Real.rpow_two, diagLin] using this
-      have h2 : ‖x‖ ^ 2 = ∑' n : ℕ, ‖x n‖ ^ 2 := by
-        have := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) x
-        simpa [ENNReal.toReal_ofNat, Real.rpow_two] using this
-      rw [h1, mul_pow, h2, ← tsum_mul_left]
-      have hx := (lp.memℓp x).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-      have hax := (lpDiag_mem a x).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hx hax
-      exact hax.tsum_le_tsum (fun n ↦ by
-        rw [← mul_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) (a.le_opNorm (x n)) 2) (hx.mul_left _)
-    exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
-
-private lemma lpDiagOp_apply {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    (a : K →L[ℂ] K) (x : lp (fun _ : ℕ ↦ K) 2) (n : ℕ) :
-    (lpDiagOp a x) n = a (x n) := rfl
-
-private lemma lpDiagOp_star {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    [CompleteSpace K] (a : K →L[ℂ] K) : star (lpDiagOp a) = lpDiagOp (star a) := by
-  rw [ContinuousLinearMap.star_eq_adjoint, eq_comm, ContinuousLinearMap.eq_adjoint_iff]
-  intro x y
-  rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
-  refine tsum_congr fun n ↦ ?_
-  rw [lpDiagOp_apply, lpDiagOp_apply, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_left]
-
+open scoped Pointwise in
 private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] [CompleteSpace K] [SeparableSpace K] [Nontrivial K]
     (M : VonNeumannAlgebra K) :
@@ -814,129 +706,97 @@ private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
       (M_diag : VonNeumannAlgebra E) (ΩE : E),
       ‖ΩE‖ = 1 ∧ M_diag.IsSeparatingVector ΩE ∧
       ∃ (diagEquiv : M ≃⋆ₐ[ℂ] M_diag) (s : K → E),
-        ∀ (a : M) (u v : K), ⟪u, a.1 v⟫_ℂ = ⟪s u, (diagEquiv a).1 (s v)⟫_ℂ := by
+        ∀ (a : M) (u v : K), ⟪u, a.val v⟫_ℂ = ⟪s u, (diagEquiv a).val (s v)⟫_ℂ := by
   classical
-  let E := lp (fun _ : ℕ ↦ K) 2
-  have _ : SeparableSpace E := separableSpace_lp_nat
-  have hfact2 : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
-  let sng (m : ℕ) (v : K) : E := lp.single (E := fun _ : ℕ ↦ K) 2 m v
-  let M_diag : VonNeumannAlgebra E :=
-    VonNeumannAlgebra.adjoin (Set.range fun a : M ↦ lpDiagOp a.1)
-  have hdiag_mem (a : M) : lpDiagOp a.1 ∈ M_diag :=
-    VonNeumannAlgebra.subset_adjoin (s := Set.range fun a : M ↦ lpDiagOp a.1) ⟨a, rfl⟩
-  let matUnit (m n : ℕ) : E →L[ℂ] E :=
+  have _ : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
+  have _ : SeparableSpace (lp (fun _ : ℕ ↦ K) 2) :=
+    lp.separableSpace (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
+  let amp : (K →L[ℂ] K) →⋆ₐ[ℂ] lp (fun _ : ℕ ↦ K) 2 →L[ℂ] lp (fun _ : ℕ ↦ K) 2 :=
+    lp.ampliationStarAlgHom ℕ ℂ K
+  let M_diag : VonNeumannAlgebra (lp (fun _ : ℕ ↦ K) 2) :=
+    VonNeumannAlgebra.adjoin (Set.range fun a : M ↦ amp a.val)
+  have hdiag_mem (a : M) : amp a.val ∈ M_diag :=
+    VonNeumannAlgebra.subset_adjoin (s := Set.range fun a : M ↦ amp a.val) ⟨a, rfl⟩
+  have hstar_range : star (Set.range fun a : M ↦ amp a.val) ⊆ Set.range fun a : M ↦ amp a.val := by
+    rintro S hS
+    rcases Set.mem_star.mp hS with ⟨a, ha⟩
+    exact ⟨star a, by simpa [map_star] using congrArg star ha⟩
+  let matUnit (m n : ℕ) : lp (fun _ : ℕ ↦ K) 2 →L[ℂ] lp (fun _ : ℕ ↦ K) 2 :=
     (lp.singleContinuousLinearMap (𝕜 := ℂ) (E := fun _ : ℕ ↦ K) 2 m).comp
       (lp.evalCLM ℂ (fun _ : ℕ ↦ K) 2 n)
   have hmatUnit_comm (m n : ℕ) : matUnit m n ∈ M_diag.commutant := by
-    rw [← SetLike.mem_coe, VonNeumannAlgebra.coe_commutant_adjoin]
-    intro S hS
-    have hSr : S ∈ Set.range (fun a : M ↦ lpDiagOp a.1) := by
-      rcases hS with hS | hS
-      · exact hS
-      · rcases Set.mem_star.mp hS with ⟨a, ha⟩
-        dsimp only at ha
-        exact ⟨star a, by
-          change lpDiagOp (star a.1) = S
-          rw [← lpDiagOp_star, ha, star_star]⟩
-    rcases hSr with ⟨a, rfl⟩
-    ext x k
-    change (lpDiagOp a.1 (sng m (x n))) k = (sng m (a.1 (x n))) k
-    rw [lpDiagOp_apply]
-    by_cases hkm : k = m
-    · subst hkm; simp [sng]
-    · simp [sng, hkm]
-  have hdiag_comm (b' : M.commutant) : lpDiagOp b'.1 ∈ M_diag.commutant := by
-    rw [← SetLike.mem_coe, VonNeumannAlgebra.coe_commutant_adjoin]
-    intro S hS
-    have hSr : S ∈ Set.range (fun a : M ↦ lpDiagOp a.1) := by
-      rcases hS with hS | hS
-      · exact hS
-      · rcases Set.mem_star.mp hS with ⟨a, ha⟩
-        dsimp only at ha
-        exact ⟨star a, by
-          change lpDiagOp (star a.1) = S
-          rw [← lpDiagOp_star, ha, star_star]⟩
-    rcases hSr with ⟨a, rfl⟩
-    ext x n
-    change a.1 (b'.1 (x n)) = b'.1 (a.1 (x n))
-    have hc := VonNeumannAlgebra.mem_commutant_iff.mp b'.2 a.1 a.2
-    exact congrArg (fun L : K →L[ℂ] K ↦ L (x n)) hc
-  have hM_diag_eq (T : M_diag) : ∃ a : M, T.1 = lpDiagOp a.1 := by
+    rw [VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset hstar_range]
+    rintro _ ⟨a, rfl⟩
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    change amp a.val (lp.single 2 m (x n)) = lp.single 2 m ((amp a.val x) n)
+    rw [lp.ampliationStarAlgHom_apply, lp.ampliation_single, lp.ampliation_apply_apply]
+  have hdiag_comm (b' : M.commutant) : amp b'.val ∈ M_diag.commutant := by
+    rw [VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset hstar_range]
+    rintro _ ⟨a, rfl⟩
+    rw [← map_mul, ← map_mul, VonNeumannAlgebra.mem_commutant_iff.mp b'.property a.val a.property]
+  have hM_diag_eq (T : M_diag) : ∃ a : M, T.val = amp a.val := by
     let a : K →L[ℂ] K :=
       (lp.evalCLM ℂ (fun _ : ℕ ↦ K) 2 0).comp
-        (T.1.comp (lp.singleContinuousLinearMap (𝕜 := ℂ) (E := fun _ : ℕ ↦ K) 2 0))
-    have hT_single (m : ℕ) (v : K) : T.1 (sng m v) = sng m (a v) := by
+        (T.val.comp (lp.singleContinuousLinearMap (𝕜 := ℂ) (E := fun _ : ℕ ↦ K) 2 0))
+    have hT_single (m : ℕ) (v : K) :
+        T.val (lp.single (E := fun _ : ℕ ↦ K) 2 m v) = lp.single 2 m (a v) := by
       ext n
-      have hcomm1 := VonNeumannAlgebra.mem_commutant_iff.mp (hmatUnit_comm 0 n) T.1 T.2
-      have hstep : (T.1 (sng m v)) n = (matUnit 0 n (T.1 (matUnit m 0 (sng 0 v)))) 0 := by
-        have h1 : matUnit m 0 (sng 0 v) = sng m v := by
-          change sng m ((sng 0 v) 0) = sng m v
-          simp [sng]
+      have hcomm1 := VonNeumannAlgebra.mem_commutant_iff.mp (hmatUnit_comm 0 n) T.val T.property
+      have h1 : matUnit m 0 (lp.single (E := fun _ : ℕ ↦ K) 2 0 v) = lp.single 2 m v := by
+        simp [matUnit, lp.evalCLM_apply]
+      have hstep : (T.val (lp.single (E := fun _ : ℕ ↦ K) 2 m v)) n =
+          (matUnit 0 n (T.val (matUnit m 0 (lp.single 2 0 v)))) 0 := by
         rw [h1]
-        change (T.1 (sng m v)) n = (sng 0 ((T.1 (sng m v)) n)) 0
-        simp [sng]
+        simp [matUnit, lp.evalCLM_apply]
       rw [hstep]
-      have hpull : matUnit 0 n (T.1 (matUnit m 0 (sng 0 v))) =
-          T.1 (matUnit 0 n (matUnit m 0 (sng 0 v))) :=
-        (congrArg (fun L : E →L[ℂ] E ↦ L (matUnit m 0 (sng 0 v))) hcomm1).symm
+      have hpull : matUnit 0 n (T.val (matUnit m 0 (lp.single (E := fun _ : ℕ ↦ K) 2 0 v))) =
+          T.val (matUnit 0 n (matUnit m 0 (lp.single 2 0 v))) :=
+        (congrArg (fun L : lp (fun _ : ℕ ↦ K) 2 →L[ℂ] lp (fun _ : ℕ ↦ K) 2 ↦
+          L (matUnit m 0 (lp.single 2 0 v))) hcomm1).symm
       rw [hpull]
       by_cases hnm : n = m
       · subst hnm
-        have hid : matUnit 0 n (matUnit n 0 (sng 0 v)) = sng 0 v := by
-          change sng 0 ((sng n ((sng 0 v) 0)) n) = sng 0 v
-          simp [sng]
+        have hid : matUnit 0 n (matUnit n 0 (lp.single (E := fun _ : ℕ ↦ K) 2 0 v)) =
+            lp.single 2 0 v := by
+          simp [matUnit, lp.evalCLM_apply]
         rw [hid]
-        change (T.1 (sng 0 v)) 0 = (sng n (a v)) n
-        simp [sng, a]
-        rfl
-      · have h0 : matUnit 0 n (matUnit m 0 (sng 0 v)) = 0 := by
-          change sng 0 ((sng m ((sng 0 v) 0)) n) = 0
-          simp [sng, hnm]
-        rw [h0, map_zero]
-        simp [sng, hnm]
-    have hT_eq : T.1 = lpDiagOp a := by
+        simp [a, lp.evalCLM_apply]
+      · have h0 : matUnit 0 n (matUnit m 0 (lp.single (E := fun _ : ℕ ↦ K) 2 0 v)) = 0 := by
+          simp [matUnit, lp.evalCLM_apply, hnm]
+        rw [h0, map_zero T.val, FunLike.coe_zero, Pi.zero_apply, lp.single_apply,
+          Pi.single_eq_of_ne hnm]
+    have hT_eq : T.val = amp a := by
       refine ContinuousLinearMap.ext fun x ↦ ?_
       have hx := lp.hasSum_single (p := (2 : ℝ≥0∞)) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) x
-      have hL := hx.map T.1 T.1.continuous
-      have hR := hx.map (lpDiagOp a) (lpDiagOp a).continuous
-      have hterm : (⇑T.1 ∘ fun n : ℕ ↦ lp.single 2 n (x n)) =
-          (⇑(lpDiagOp a) ∘ fun n : ℕ ↦ lp.single 2 n (x n)) := funext fun n ↦ by
-        change T.1 (sng n (x n)) = lpDiagOp a (sng n (x n))
-        rw [hT_single n (x n)]
-        ext k
-        rw [lpDiagOp_apply]
-        by_cases hkn : k = n
-        · subst hkn; simp [sng]
-        · simp [sng, hkn]
+      have hL := hx.map T.val T.val.continuous
+      have hR := hx.map (amp a) (amp a).continuous
+      have hterm : (⇑T.val ∘ fun n : ℕ ↦ lp.single 2 n (x n)) =
+          (⇑(amp a) ∘ fun n : ℕ ↦ lp.single 2 n (x n)) := funext fun n ↦ by
+        change T.val (lp.single 2 n (x n)) = amp a (lp.single 2 n (x n))
+        rw [hT_single n (x n), lp.ampliationStarAlgHom_apply, lp.ampliation_single]
       exact (hterm ▸ hL).unique hR
     have ha_mem : a ∈ M := by
       rw [← M.commutant_commutant, VonNeumannAlgebra.mem_commutant_iff]
       intro b' hb'
-      have hcomm := VonNeumannAlgebra.mem_commutant_iff.mp (hdiag_comm ⟨b', hb'⟩) T.1 T.2
-      ext v
-      have hv := congrArg (fun L : E →L[ℂ] E ↦ (L (sng 0 v)) 0) hcomm
-      change b' (a v) = a (b' v)
-      have hv' : (lpDiagOp a (lpDiagOp b' (sng 0 v))) 0 =
-          (lpDiagOp b' (lpDiagOp a (sng 0 v))) 0 := by
-        simpa [hT_eq] using hv
-      simpa [lpDiagOp_apply, sng] using hv'.symm
+      have hcomm := VonNeumannAlgebra.mem_commutant_iff.mp (hdiag_comm ⟨b', hb'⟩) T.val T.property
+      rw [hT_eq, ← map_mul, ← map_mul] at hcomm
+      have hcomm' : lp.ampliation ℕ 2 (a * b') = lp.ampliation ℕ 2 (b' * a) := by
+        simpa only [amp, lp.ampliationStarAlgHom_apply] using hcomm
+      exact (lp.ampliation_injective (ι := ℕ) (p := 2) hcomm').symm
     exact ⟨⟨a, ha_mem⟩, hT_eq⟩
   let diagHom : M →⋆ₐ[ℂ] M_diag :=
-    { toFun := fun a ↦ ⟨lpDiagOp a.1, hdiag_mem a⟩
-      map_one' := Subtype.ext (by ext x n; rfl)
-      map_mul' := fun a b ↦ Subtype.ext (by ext x n; rfl)
-      map_zero' := Subtype.ext (by ext x n; rfl)
-      map_add' := fun a b ↦ Subtype.ext (by ext x n; rfl)
-      commutes' := fun c ↦ Subtype.ext (by ext x n; rfl)
-      map_star' := fun a ↦ Subtype.ext (lpDiagOp_star a.1).symm }
+    { toFun := fun a ↦ ⟨amp a.val, hdiag_mem a⟩
+      map_one' := Subtype.ext (map_one amp)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul amp a.val b.val)
+      map_zero' := Subtype.ext (map_zero amp)
+      map_add' := fun a b ↦ Subtype.ext (map_add amp a.val b.val)
+      commutes' := fun c ↦ Subtype.ext (amp.commutes c)
+      map_star' := fun a ↦ Subtype.ext (map_star amp a.val) }
   let diagEquiv : M ≃⋆ₐ[ℂ] M_diag :=
     StarAlgEquiv.ofBijective diagHom
-      ⟨fun a b hab ↦ Subtype.ext <| by
-        ext v
-        have h := congrArg (fun T : M_diag ↦ (T.1 (sng 0 v)) 0) hab
-        change (lpDiagOp a.1 (sng 0 v)) 0 = (lpDiagOp b.1 (sng 0 v)) 0 at h
-        rw [lpDiagOp_apply, lpDiagOp_apply] at h
-        simpa [sng] using h,
+      ⟨fun a b hab ↦ Subtype.ext <|
+        lp.ampliation_injective (ι := ℕ) (p := 2)
+          (by simpa [diagHom, amp, lp.ampliationStarAlgHom_apply] using congrArg Subtype.val hab),
        fun T ↦ by
         obtain ⟨a, ha⟩ := hM_diag_eq T
         exact ⟨a, Subtype.ext ha.symm⟩⟩
@@ -967,7 +827,7 @@ private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
         pow_le_pow_left₀ (by norm_num) (by norm_num) n
       nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) n]
     exact (pow_le_pow_left₀ (by positivity) h1 2).trans h2
-  let Ω' : E := ⟨fun n ↦ (((1 / 2 : ℝ) ^ (n + 1) : ℝ) : ℂ) • u n, hΩ'_mem⟩
+  let Ω' : lp (fun _ : ℕ ↦ K) 2 := ⟨fun n ↦ (((1 / 2 : ℝ) ^ (n + 1) : ℝ) : ℂ) • u n, hΩ'_mem⟩
   have hΩ'_ne : Ω' ≠ 0 := by
     obtain ⟨w, hw⟩ := exists_ne (0 : K)
     obtain ⟨n₀, hn₀⟩ := hseq.exists_dist_lt w (norm_pos_iff.mpr hw)
@@ -976,14 +836,14 @@ private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
       rw [h0, dist_zero_right] at hn₀
       exact lt_irrefl _ hn₀
     intro hΩ0
-    have hn : Ω' n₀ = 0 := congrArg (fun x : E ↦ x n₀) hΩ0
+    have hn : Ω' n₀ = 0 := congrArg (fun x : lp (fun _ : ℕ ↦ K) 2 ↦ x n₀) hΩ0
     change (((1 / 2 : ℝ) ^ (n₀ + 1) : ℝ) : ℂ) • ((((1 + ‖seq n₀‖)⁻¹ : ℝ) : ℂ) • seq n₀) = 0 at hn
     rw [smul_eq_zero, smul_eq_zero] at hn
     rcases hn with hc1 | hc2 | hseq0
     · exact (by positivity : (0 : ℝ) < (1 / 2) ^ (n₀ + 1)).ne' (Complex.ofReal_eq_zero.mp hc1)
     · exact (inv_ne_zero (by positivity : (1 + ‖seq n₀‖ : ℝ) ≠ 0)) (Complex.ofReal_eq_zero.mp hc2)
     · exact hseq_ne hseq0
-  let ΩE : E := ((‖Ω'‖⁻¹ : ℝ) : ℂ) • Ω'
+  let ΩE : lp (fun _ : ℕ ↦ K) 2 := ((‖Ω'‖⁻¹ : ℝ) : ℂ) • Ω'
   have hΩE_norm : ‖ΩE‖ = 1 := by
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hΩ'_ne)]
@@ -991,15 +851,15 @@ private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
     rw [VonNeumannAlgebra.isSeparatingVector_iff]
     intro T hT hTΩ
     obtain ⟨a, ha⟩ := hM_diag_eq ⟨T, hT⟩
-    change T = lpDiagOp a.1 at ha
-    have ha0 : a.1 = 0 := by
-      have hseq0 : ∀ n : ℕ, a.1 (seq n) = 0 := by
+    change T = amp a.val at ha
+    have ha0 : a.val = 0 := by
+      have hseq0 : ∀ n : ℕ, a.val (seq n) = 0 := by
         intro n
-        have hn : (lpDiagOp a.1 ΩE) n = 0 := by
+        have hn : (amp a.val ΩE) n = 0 := by
           rw [← ha]
-          exact congrArg (fun x : E ↦ x n) hTΩ
-        rw [lpDiagOp_apply] at hn
-        change a.1 (((‖Ω'‖⁻¹ : ℝ) : ℂ) • ((((1 / 2 : ℝ) ^ (n + 1) : ℝ) : ℂ) •
+          exact congrArg (fun x : lp (fun _ : ℕ ↦ K) 2 ↦ x n) hTΩ
+        rw [lp.ampliationStarAlgHom_apply, lp.ampliation_apply_apply] at hn
+        change a.val (((‖Ω'‖⁻¹ : ℝ) : ℂ) • ((((1 / 2 : ℝ) ^ (n + 1) : ℝ) : ℂ) •
           ((((1 + ‖seq n‖)⁻¹ : ℝ) : ℂ) • seq n))) = 0 at hn
         simp only [map_smul, smul_eq_zero] at hn
         rcases hn with hc1 | hc2 | hc3 | h0
@@ -1011,25 +871,25 @@ private lemma exists_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
             (Complex.ofReal_eq_zero.mp hc3))
         · exact h0
       ext v
-      have hcl := closure_minimal (s := Set.range seq) (t := {w : K | a.1 w = 0})
+      have hcl := closure_minimal (s := Set.range seq) (t := {w : K | a.val w = 0})
         (by rintro _ ⟨n, rfl⟩; exact hseq0 n)
-        (isClosed_eq a.1.continuous continuous_const)
+        (isClosed_eq a.val.continuous continuous_const)
       have hv : v ∈ closure (Set.range seq) := by rw [hseq.closure_eq]; trivial
       exact hcl hv
     rw [ha, ha0]
-    ext x n
-    change (0 : K →L[ℂ] K) (x n) = 0
-    simp
-  exact ⟨E, inferInstance, inferInstance, inferInstance, inferInstance, M_diag, ΩE,
-    hΩE_norm, hΩE_sep, diagEquiv, sng 0, fun a u v ↦ by
-      change ⟪u, a.1 v⟫_ℂ = ⟪sng 0 u, lpDiagOp a.1 (sng 0 v)⟫_ℂ
-      rw [lp.inner_eq_tsum]
-      have hterm : (fun n : ℕ ↦ ⟪(sng 0 u) n, (lpDiagOp a.1 (sng 0 v)) n⟫_ℂ) =
-          fun n : ℕ ↦ if n = 0 then ⟪u, a.1 v⟫_ℂ else 0 := by
+    exact map_zero amp
+  exact ⟨lp (fun _ : ℕ ↦ K) 2, inferInstance, inferInstance, inferInstance, inferInstance,
+    M_diag, ΩE, hΩE_norm, hΩE_sep, diagEquiv, lp.single (E := fun _ : ℕ ↦ K) 2 0,
+    fun a u v ↦ by
+      change ⟪u, a.val v⟫_ℂ = ⟪lp.single 2 0 u, amp a.val (lp.single 2 0 v)⟫_ℂ
+      rw [lp.ampliationStarAlgHom_apply, lp.ampliation_single, lp.inner_eq_tsum]
+      have hterm : (fun n : ℕ ↦ ⟪(lp.single (E := fun _ : ℕ ↦ K) 2 0 u) n,
+            (lp.single (E := fun _ : ℕ ↦ K) 2 0 (a.val v)) n⟫_ℂ) =
+          fun n : ℕ ↦ if n = 0 then ⟪u, a.val v⟫_ℂ else 0 := by
         funext n
         by_cases hn : n = 0
-        · subst hn; simp [sng, lpDiagOp_apply]
-        · simp [sng, lpDiagOp_apply, hn]
+        · subst hn; simp
+        · simp [hn]
       rw [hterm, tsum_ite_eq]⟩
 
 /-- Every von Neumann algebra on a nontrivial separable complex Hilbert space is `*-isomorphic`
@@ -1043,9 +903,9 @@ theorem exists_cyclic_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
       (N₀ : VonNeumannAlgebra H₀) (Ω₀ : H₀),
       ‖Ω₀‖ = 1 ∧ N₀.IsCyclicVector Ω₀ ∧ N₀.IsSeparatingVector Ω₀ ∧
       ∃ e₀ : N₀ ≃⋆ₐ[ℂ] M,
-        ∀ (y : ℕ → N₀) (y₀ : N₀) (C : ℝ), (∀ n, ‖(y n).1‖ ≤ C) →
-          (∀ ξ η : H₀, Tendsto (fun n ↦ ⟪ξ, (y n).1 η⟫_ℂ) atTop (𝓝 ⟪ξ, y₀.1 η⟫_ℂ)) →
-          ∀ u v : K, Tendsto (fun n ↦ ⟪u, (e₀ (y n)).1 v⟫_ℂ) atTop (𝓝 ⟪u, (e₀ y₀).1 v⟫_ℂ) := by
+        ∀ (y : ℕ → N₀) (y₀ : N₀) (C : ℝ), (∀ n, ‖(y n).val‖ ≤ C) →
+          (∀ ξ η : H₀, Tendsto (fun n ↦ ⟪ξ, (y n).val η⟫_ℂ) atTop (𝓝 ⟪ξ, y₀.val η⟫_ℂ)) →
+          ∀ u v : K, Tendsto (fun n ↦ ⟪u, (e₀ (y n)).val v⟫_ℂ) atTop (𝓝 ⟪u, (e₀ y₀).val v⟫_ℂ) := by
   obtain ⟨E, _, _, _, _, M_diag, ΩE, hΩE_norm, hΩE_sep, diagEquiv, s, hs⟩ :=
     exists_separating_starAlgEquiv M
   let H₀Sub : Submodule ℂ E := M_diag.cyclicSubspace ΩE
@@ -1068,8 +928,8 @@ theorem exists_cyclic_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
     change T v ∈ (H₀Sub : Set E)
     rwa [VonNeumannAlgebra.coe_cyclicSubspace]
   let Ω₀ : H₀Sub := ⟨ΩE, M_diag.self_mem_cyclicSubspace ΩE⟩
-  have hH₀_sep : ∀ T : M_diag, (∀ v : H₀Sub, T.1 v = 0) → T = 0 := fun T hT ↦
-    Subtype.ext (VonNeumannAlgebra.isSeparatingVector_iff.mp hΩE_sep T.2 (hT Ω₀))
+  have hH₀_sep : ∀ T : M_diag, (∀ v : H₀Sub, T.val v = 0) → T = 0 := fun T hT ↦
+    Subtype.ext (VonNeumannAlgebra.isSeparatingVector_iff.mp hΩE_sep T.property (hT Ω₀))
   obtain ⟨e, he⟩ := starAlgEquiv_of_separating_invariant_subspace M_diag H₀Sub hH₀_inv hH₀_sep
   let N₀ : VonNeumannAlgebra H₀Sub :=
     VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom M_diag H₀Sub hH₀_inv))
@@ -1082,48 +942,49 @@ theorem exists_cyclic_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
     intro ε hε
     have hv_cl : (v : E) ∈
         closure ((fun x : E →L[ℂ] E ↦ x ΩE) '' (M_diag : Set (E →L[ℂ] E))) := by
-      have := v.2; rwa [← SetLike.mem_coe, VonNeumannAlgebra.coe_cyclicSubspace] at this
+      have := v.property; rwa [← SetLike.mem_coe, VonNeumannAlgebra.coe_cyclicSubspace] at this
     obtain ⟨_, ⟨S, hS, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hv_cl ε hε
     let y : N₀ := ⟨restrictSubspaceHom M_diag H₀Sub hH₀_inv ⟨S, hS⟩,
       VonNeumannAlgebra.subset_adjoin
         (s := Set.range (restrictSubspaceHom M_diag H₀Sub hH₀_inv)) ⟨⟨S, hS⟩, rfl⟩⟩
-    refine ⟨y.1 Ω₀, ⟨y.1, y.2, rfl⟩, ?_⟩
-    have hyΩ : (y.1 Ω₀ : E) = S ΩE := restrictSubspaceHom_apply_coe M_diag H₀Sub hH₀_inv ⟨S, hS⟩ Ω₀
+    refine ⟨y.val Ω₀, ⟨y.val, y.property, rfl⟩, ?_⟩
+    have hyΩ : (y.val Ω₀ : E) = S ΩE :=
+        restrictSubspaceHom_apply_coe M_diag H₀Sub hH₀_inv ⟨S, hS⟩ Ω₀
     simpa [Subtype.dist_eq, hyΩ] using hdist
   have hΩ₀_sep : N₀.IsSeparatingVector Ω₀ := by
     rw [VonNeumannAlgebra.isSeparatingVector_iff]
     intro y hy hyΩ
-    have he0 : (e ⟨y, hy⟩).1 ΩE = 0 := by
+    have he0 : (e ⟨y, hy⟩).val ΩE = 0 := by
       have h1 := he ⟨y, hy⟩ Ω₀
       rw [hyΩ] at h1
       exact h1
     have hey0 : e ⟨y, hy⟩ = 0 :=
-      Subtype.ext (VonNeumannAlgebra.isSeparatingVector_iff.mp hΩE_sep (e ⟨y, hy⟩).2 he0)
+      Subtype.ext (VonNeumannAlgebra.isSeparatingVector_iff.mp hΩE_sep (e ⟨y, hy⟩).property he0)
     have h0 : (⟨y, hy⟩ : N₀) = 0 := e.injective (show e ⟨y, hy⟩ = e 0 by rw [hey0, map_zero])
     exact congrArg Subtype.val h0
   let e₀ : N₀ ≃⋆ₐ[ℂ] M := e.trans diagEquiv.symm
-  have he_norm (a : N₀) : ‖(e a).1‖ = ‖a.1‖ :=
+  have he_norm (a : N₀) : ‖(e a).val‖ = ‖a.val‖ :=
     NonUnitalStarAlgHom.norm_map e.toStarAlgHom.toNonUnitalStarAlgHom e.injective a
-  have he₀_wot : ∀ (y : ℕ → N₀) (y₀ : N₀) (C : ℝ), (∀ n, ‖(y n).1‖ ≤ C) →
-      (∀ ξ η : H₀Sub, Tendsto (fun n ↦ ⟪ξ, (y n).1 η⟫_ℂ) atTop (𝓝 ⟪ξ, y₀.1 η⟫_ℂ)) →
-      ∀ u v : K, Tendsto (fun n ↦ ⟪u, (e₀ (y n)).1 v⟫_ℂ) atTop (𝓝 ⟪u, (e₀ y₀).1 v⟫_ℂ) := by
+  have he₀_wot : ∀ (y : ℕ → N₀) (y₀ : N₀) (C : ℝ), (∀ n, ‖(y n).val‖ ≤ C) →
+      (∀ ξ η : H₀Sub, Tendsto (fun n ↦ ⟪ξ, (y n).val η⟫_ℂ) atTop (𝓝 ⟪ξ, y₀.val η⟫_ℂ)) →
+      ∀ u v : K, Tendsto (fun n ↦ ⟪u, (e₀ (y n)).val v⟫_ℂ) atTop (𝓝 ⟪u, (e₀ y₀).val v⟫_ℂ) := by
     intro y y₀ C hyC hy_wot u v
-    have hinner_eq (a : N₀) : ⟪u, (e₀ a).1 v⟫_ℂ = ⟪s u, (e a).1 (s v)⟫_ℂ := by
+    have hinner_eq (a : N₀) : ⟪u, (e₀ a).val v⟫_ℂ = ⟪s u, (e a).val (s v)⟫_ℂ := by
       have h1 := hs (diagEquiv.symm (e a)) u v
       simpa only [e₀, StarAlgEquiv.trans_apply, diagEquiv.apply_symm_apply] using h1
     simp_rw [hinner_eq]
     have hb'_eq (a : N₀) (b' : M_diag.commutant) :
-        ⟪s u, (e a).1 (b'.1 ΩE)⟫_ℂ =
-          ⟪H₀Sub.orthogonalProjectionOnto ((star b'.1) (s u)), a.1 Ω₀⟫_ℂ := by
-      have hcomm := VonNeumannAlgebra.mem_commutant_iff.mp b'.2 (e a).1 (e a).2
-      have h1 : (e a).1 (b'.1 ΩE) = b'.1 ((e a).1 ΩE) :=
+        ⟪s u, (e a).val (b'.val ΩE)⟫_ℂ =
+          ⟪H₀Sub.orthogonalProjectionOnto ((star b'.val) (s u)), a.val Ω₀⟫_ℂ := by
+      have hcomm := VonNeumannAlgebra.mem_commutant_iff.mp b'.property (e a).val (e a).property
+      have h1 : (e a).val (b'.val ΩE) = b'.val ((e a).val ΩE) :=
         congrArg (fun L : E →L[ℂ] E ↦ L ΩE) hcomm
       rw [h1, ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-        show (e a).1 ΩE = (a.1 Ω₀ : E) from he a Ω₀]
-      exact (inner_coe_orthogonalProjectionOnto_left H₀Sub ((star b'.1) (s u)) (a.1 Ω₀)).symm
+        show (e a).val ΩE = (a.val Ω₀ : E) from he a Ω₀]
+      exact (inner_coe_orthogonalProjectionOnto_left H₀Sub ((star b'.val) (s u)) (a.val Ω₀)).symm
     rw [Metric.tendsto_nhds]
     intro ε hε
-    let B : ℝ := max 1 (|C| + ‖y₀.1‖) * (‖s u‖ + 1)
+    let B : ℝ := max 1 (|C| + ‖y₀.val‖) * (‖s u‖ + 1)
     have hB_pos : 0 < B := by positivity
     have hcomm_cyc : M_diag.commutant.IsCyclicVector ΩE :=
       VonNeumannAlgebra.isSeparatingVector_iff_isCyclicVector_commutant.mp hΩE_sep
@@ -1137,31 +998,31 @@ theorem exists_cyclic_separating_starAlgEquiv {K : Type} [NormedAddCommGroup K]
     have hbv : ‖s v - b' ΩE‖ < ε / (2 * B) := by
       simpa [dist_eq_norm] using hdist_b'
     let ξ : H₀Sub := H₀Sub.orthogonalProjectionOnto ((star b') (s u))
-    have hlim_b' : Tendsto (fun n ↦ ⟪s u, (e (y n)).1 (b' ΩE)⟫_ℂ) atTop
-        (𝓝 ⟪s u, (e y₀).1 (b' ΩE)⟫_ℂ) := by
+    have hlim_b' : Tendsto (fun n ↦ ⟪s u, (e (y n)).val (b' ΩE)⟫_ℂ) atTop
+        (𝓝 ⟪s u, (e y₀).val (b' ΩE)⟫_ℂ) := by
       simpa only [hb'_eq _ ⟨b', hb'⟩] using hy_wot ξ Ω₀
     filter_upwards [Metric.tendsto_nhds.mp hlim_b' (ε / 2) (half_pos hε)] with n hn
     rw [dist_eq_norm] at hn ⊢
-    have hsplit : ⟪s u, (e (y n)).1 (s v)⟫_ℂ - ⟪s u, (e y₀).1 (s v)⟫_ℂ =
-        ⟪s u, ((e (y n)).1 - (e y₀).1) (s v - b' ΩE)⟫_ℂ +
-          (⟪s u, (e (y n)).1 (b' ΩE)⟫_ℂ - ⟪s u, (e y₀).1 (b' ΩE)⟫_ℂ) := by
+    have hsplit : ⟪s u, (e (y n)).val (s v)⟫_ℂ - ⟪s u, (e y₀).val (s v)⟫_ℂ =
+        ⟪s u, ((e (y n)).val - (e y₀).val) (s v - b' ΩE)⟫_ℂ +
+          (⟪s u, (e (y n)).val (b' ΩE)⟫_ℂ - ⟪s u, (e y₀).val (b' ΩE)⟫_ℂ) := by
       simp only [sub_apply, map_sub, inner_sub_right]
       ring
-    have hdiff_norm : ‖(e (y n)).1 - (e y₀).1‖ ≤ max 1 (|C| + ‖y₀.1‖) := by
-      have h1 : ‖(e (y n)).1 - (e y₀).1‖ ≤ ‖(e (y n)).1‖ + ‖(e y₀).1‖ := norm_sub_le _ _
+    have hdiff_norm : ‖(e (y n)).val - (e y₀).val‖ ≤ max 1 (|C| + ‖y₀.val‖) := by
+      have h1 : ‖(e (y n)).val - (e y₀).val‖ ≤ ‖(e (y n)).val‖ + ‖(e y₀).val‖ := norm_sub_le _ _
       rw [he_norm (y n), he_norm y₀] at h1
-      have hyn : ‖(y n).1‖ ≤ |C| := (hyC n).trans (le_abs_self C)
-      linarith [le_max_right (1 : ℝ) (|C| + ‖y₀.1‖)]
-    have ht1 : ‖⟪s u, ((e (y n)).1 - (e y₀).1) (s v - b' ΩE)⟫_ℂ‖ ≤ ε / 2 := by
-      have h1 : ‖⟪s u, ((e (y n)).1 - (e y₀).1) (s v - b' ΩE)⟫_ℂ‖ ≤
-          ‖s u‖ * (‖(e (y n)).1 - (e y₀).1‖ * ‖s v - b' ΩE‖) :=
+      have hyn : ‖(y n).val‖ ≤ |C| := (hyC n).trans (le_abs_self C)
+      linarith [le_max_right (1 : ℝ) (|C| + ‖y₀.val‖)]
+    have ht1 : ‖⟪s u, ((e (y n)).val - (e y₀).val) (s v - b' ΩE)⟫_ℂ‖ ≤ ε / 2 := by
+      have h1 : ‖⟪s u, ((e (y n)).val - (e y₀).val) (s v - b' ΩE)⟫_ℂ‖ ≤
+          ‖s u‖ * (‖(e (y n)).val - (e y₀).val‖ * ‖s v - b' ΩE‖) :=
         (norm_inner_le_norm _ _).trans
           (mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _))
-      have h2 : ‖s u‖ * (‖(e (y n)).1 - (e y₀).1‖ * ‖s v - b' ΩE‖) ≤ B * ‖s v - b' ΩE‖ := by
+      have h2 : ‖s u‖ * (‖(e (y n)).val - (e y₀).val‖ * ‖s v - b' ΩE‖) ≤ B * ‖s v - b' ΩE‖ := by
         have hsu : ‖s u‖ ≤ ‖s u‖ + 1 := by linarith
-        have hprod : ‖s u‖ * ‖(e (y n)).1 - (e y₀).1‖ ≤ B := by
+        have hprod : ‖s u‖ * ‖(e (y n)).val - (e y₀).val‖ ≤ B := by
           dsimp only [B]
-          rw [mul_comm (max 1 (|C| + ‖y₀.1‖))]
+          rw [mul_comm (max 1 (|C| + ‖y₀.val‖))]
           exact mul_le_mul hsu hdiff_norm (norm_nonneg _) (by positivity)
         have := mul_le_mul_of_nonneg_right hprod (norm_nonneg (s v - b' ΩE))
         linarith
@@ -1185,31 +1046,31 @@ algebra `N`, then any bounded operator `T` commuting with right multiplication b
 `⟪a Ω, T (b c Ω)⟫ = ⟪a c* Ω, T (b Ω)⟫` for all `a, b, c ∈ N`) belongs to `N`. -/
 theorem mem_of_commute_rightMul {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (N : VonNeumannAlgebra K) (Ω : K) (hcyc : N.IsCyclicVector Ω)
-    (htr : ∀ a b : N, ⟪Ω, (a * b).1 Ω⟫_ℂ = ⟪Ω, (b * a).1 Ω⟫_ℂ) (T : K →L[ℂ] K)
-    (hcomm : ∀ a b c : N, ⟪a.1 Ω, T ((b * c).1 Ω)⟫_ℂ = ⟪(a * star c).1 Ω, T (b.1 Ω)⟫_ℂ) :
+    (htr : ∀ a b : N, ⟪Ω, (a * b).val Ω⟫_ℂ = ⟪Ω, (b * a).val Ω⟫_ℂ) (T : K →L[ℂ] K)
+    (hcomm : ∀ a b c : N, ⟪a.val Ω, T ((b * c).val Ω)⟫_ℂ = ⟪(a * star c).val Ω, T (b.val Ω)⟫_ℂ) :
     T ∈ N := by
-  have hstar_norm (a : N) : ‖(star a).1 Ω‖ = ‖a.1 Ω‖ := by
-    have h1 : ⟪(star a).1 Ω, (star a).1 Ω⟫_ℂ = ⟪a.1 Ω, a.1 Ω⟫_ℂ := by
-      calc ⟪(star a).1 Ω, (star a).1 Ω⟫_ℂ
-          = ⟪Ω, (a * star a).1 Ω⟫_ℂ := by
-              change ⟪(star a.1) Ω, (star a.1) Ω⟫_ℂ = ⟪Ω, a.1 ((star a.1) Ω)⟫_ℂ
+  have hstar_norm (a : N) : ‖(star a).val Ω‖ = ‖a.val Ω‖ := by
+    have h1 : ⟪(star a).val Ω, (star a).val Ω⟫_ℂ = ⟪a.val Ω, a.val Ω⟫_ℂ := by
+      calc ⟪(star a).val Ω, (star a).val Ω⟫_ℂ
+          = ⟪Ω, (a * star a).val Ω⟫_ℂ := by
+              change ⟪(star a.val) Ω, (star a.val) Ω⟫_ℂ = ⟪Ω, a.val ((star a.val) Ω)⟫_ℂ
               rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-        _ = ⟪Ω, (star a * a).1 Ω⟫_ℂ := htr a (star a)
-        _ = ⟪a.1 Ω, a.1 Ω⟫_ℂ := by
-              change ⟪Ω, (star a.1) (a.1 Ω)⟫_ℂ = _
+        _ = ⟪Ω, (star a * a).val Ω⟫_ℂ := htr a (star a)
+        _ = ⟪a.val Ω, a.val Ω⟫_ℂ := by
+              change ⟪Ω, (star a.val) (a.val Ω)⟫_ℂ = _
               rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-    have hsq : ‖(star a).1 Ω‖ ^ 2 = ‖a.1 Ω‖ ^ 2 := by
-      have h2 : ((‖(star a).1 Ω‖ ^ 2 : ℝ) : ℂ) = ((‖a.1 Ω‖ ^ 2 : ℝ) : ℂ) := by
+    have hsq : ‖(star a).val Ω‖ ^ 2 = ‖a.val Ω‖ ^ 2 := by
+      have h2 : ((‖(star a).val Ω‖ ^ 2 : ℝ) : ℂ) = ((‖a.val Ω‖ ^ 2 : ℝ) : ℂ) := by
         rw [← inner_self_eq_ofReal_norm_sq, h1, inner_self_eq_ofReal_norm_sq]
       exact Complex.ofReal_injective h2
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-  have hdense : ∀ u : K, ∃ seq : ℕ → N, Tendsto (fun k ↦ (seq k).1 Ω) atTop (nhds u) := by
+  have hdense : ∀ u : K, ∃ seq : ℕ → N, Tendsto (fun k ↦ (seq k).val Ω) atTop (nhds u) := by
     intro u
     have hu : u ∈ closure ((fun x : K →L[ℂ] K ↦ x Ω) '' (N : Set (K →L[ℂ] K))) := by
       have htop : u ∈ (N.cyclicSubspace Ω : Set K) := by
         rw [VonNeumannAlgebra.isCyclicVector_iff.mp hcyc]; trivial
       rwa [VonNeumannAlgebra.coe_cyclicSubspace] at htop
-    have happrox (k : ℕ) : ∃ a : N, ‖a.1 Ω - u‖ < (k + 1 : ℝ)⁻¹ := by
+    have happrox (k : ℕ) : ∃ a : N, ‖a.val Ω - u‖ < (k + 1 : ℝ)⁻¹ := by
       obtain ⟨_, ⟨a, ha, rfl⟩, hdist⟩ :=
         Metric.mem_closure_iff.mp hu (k + 1 : ℝ)⁻¹ (by positivity)
       exact ⟨⟨a, ha⟩, by simpa [dist_eq_norm, norm_sub_rev] using hdist⟩
@@ -1221,20 +1082,20 @@ theorem mem_of_commute_rightMul {K : Type*} [NormedAddCommGroup K] [InnerProduct
     have hle : ((k + 1 : ℝ)⁻¹) ≤ ((N₀ + 1 : ℝ)⁻¹) := by
       rw [inv_le_inv₀ (by positivity) (by positivity)]
       exact_mod_cast Nat.add_le_add_right hk 1
-    calc ‖(seq k).1 Ω - u‖ < (k + 1 : ℝ)⁻¹ := hseq k
+    calc ‖(seq k).val Ω - u‖ < (k + 1 : ℝ)⁻¹ := hseq k
       _ ≤ (N₀ + 1 : ℝ)⁻¹ := hle
       _ = 1 / ((N₀ : ℝ) + 1) := by rw [one_div]
       _ < ε := hN₀
   rw [← N.commutant_commutant, VonNeumannAlgebra.mem_commutant_iff]
   intro x' hx'
   obtain ⟨c, hc⟩ := hdense (x' Ω)
-  have hc_star_cauchy : CauchySeq (fun k ↦ (star (c k)).1 Ω) := by
+  have hc_star_cauchy : CauchySeq (fun k ↦ (star (c k)).val Ω) := by
     rw [Metric.cauchySeq_iff]
     intro ε hε
     obtain ⟨N₀, hN₀⟩ := Metric.cauchySeq_iff.mp hc.cauchySeq ε hε
     refine ⟨N₀, fun j hj k hk ↦ ?_⟩
     rw [dist_eq_norm]
-    have hdiff : (star (c j)).1 Ω - (star (c k)).1 Ω = (star (c j - c k)).1 Ω := by
+    have hdiff : (star (c j)).val Ω - (star (c k)).val Ω = (star (c j - c k)).val Ω := by
       simp
     rw [hdiff, hstar_norm (c j - c k)]
     simpa [dist_eq_norm] using hN₀ j hj k hk
@@ -1242,55 +1103,57 @@ theorem mem_of_commute_rightMul {K : Type*} [NormedAddCommGroup K] [InnerProduct
   have hw_eq : w = (star x') Ω := by
     refine ext_inner_left ℂ fun u ↦ ?_
     obtain ⟨a_seq, ha_seq⟩ := hdense u
-    have hinner_a (a : N) : ⟪a.1 Ω, w⟫_ℂ = ⟪a.1 Ω, (star x') Ω⟫_ℂ := by
-      have hlim : Tendsto (fun k ↦ ⟪a.1 Ω, (star (c k)).1 Ω⟫_ℂ) atTop (nhds ⟪a.1 Ω, w⟫_ℂ) :=
+    have hinner_a (a : N) : ⟪a.val Ω, w⟫_ℂ = ⟪a.val Ω, (star x') Ω⟫_ℂ := by
+      have hlim : Tendsto (fun k ↦ ⟪a.val Ω, (star (c k)).val Ω⟫_ℂ) atTop (nhds ⟪a.val Ω, w⟫_ℂ) :=
         tendsto_const_nhds.inner hw
-      have hterm (k : ℕ) : ⟪a.1 Ω, (star (c k)).1 Ω⟫_ℂ = ⟪(c k).1 Ω, (star a).1 Ω⟫_ℂ := by
-        calc ⟪a.1 Ω, (star (c k)).1 Ω⟫_ℂ
-            = ⟪Ω, (star a * star (c k)).1 Ω⟫_ℂ := by
-                change ⟪a.1 Ω, (star (c k)).1 Ω⟫_ℂ = ⟪Ω, (star a.1) ((star (c k)).1 Ω)⟫_ℂ
+      have hterm (k : ℕ) : ⟪a.val Ω, (star (c k)).val Ω⟫_ℂ = ⟪(c k).val Ω, (star a).val Ω⟫_ℂ := by
+        calc ⟪a.val Ω, (star (c k)).val Ω⟫_ℂ
+            = ⟪Ω, (star a * star (c k)).val Ω⟫_ℂ := by
+                change ⟪a.val Ω, (star (c k)).val Ω⟫_ℂ = ⟪Ω, (star a.val) ((star (c k)).val Ω)⟫_ℂ
                 rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-          _ = ⟪Ω, (star (c k) * star a).1 Ω⟫_ℂ := htr (star a) (star (c k))
-          _ = ⟪(c k).1 Ω, (star a).1 Ω⟫_ℂ := by
-                change ⟪Ω, (star (c k).1) ((star a).1 Ω)⟫_ℂ = _
+          _ = ⟪Ω, (star (c k) * star a).val Ω⟫_ℂ := htr (star a) (star (c k))
+          _ = ⟪(c k).val Ω, (star a).val Ω⟫_ℂ := by
+                change ⟪Ω, (star (c k).val) ((star a).val Ω)⟫_ℂ = _
                 rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-      have hlim2 : Tendsto (fun k ↦ ⟪(c k).1 Ω, (star a).1 Ω⟫_ℂ) atTop
-          (nhds ⟪x' Ω, (star a).1 Ω⟫_ℂ) := hc.inner tendsto_const_nhds
+      have hlim2 : Tendsto (fun k ↦ ⟪(c k).val Ω, (star a).val Ω⟫_ℂ) atTop
+          (nhds ⟪x' Ω, (star a).val Ω⟫_ℂ) := hc.inner tendsto_const_nhds
       simp_rw [hterm] at hlim
       have heq := tendsto_nhds_unique hlim hlim2
       rw [heq]
-      have hcomm_ax : a.1 * x' = x' * a.1 := VonNeumannAlgebra.mem_commutant_iff.mp hx' a.1 a.2
-      calc ⟪x' Ω, (star a).1 Ω⟫_ℂ
-          = ⟪a.1 (x' Ω), Ω⟫_ℂ := by
-              change ⟪x' Ω, (star a.1) Ω⟫_ℂ = _
+      have hcomm_ax : a.val * x' = x' * a.val :=
+          VonNeumannAlgebra.mem_commutant_iff.mp hx' a.val a.property
+      calc ⟪x' Ω, (star a).val Ω⟫_ℂ
+          = ⟪a.val (x' Ω), Ω⟫_ℂ := by
+              change ⟪x' Ω, (star a.val) Ω⟫_ℂ = _
               rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-        _ = ⟪x' (a.1 Ω), Ω⟫_ℂ := by
-              rw [show a.1 (x' Ω) = x' (a.1 Ω) from congrArg (fun L : K →L[ℂ] K ↦ L Ω) hcomm_ax]
-        _ = ⟪a.1 Ω, (star x') Ω⟫_ℂ := by
+        _ = ⟪x' (a.val Ω), Ω⟫_ℂ := by
+              rw [show a.val (x' Ω) = x' (a.val Ω) from congrArg (fun L : K →L[ℂ] K ↦ L Ω) hcomm_ax]
+        _ = ⟪a.val Ω, (star x') Ω⟫_ℂ := by
               rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-    have hL : Tendsto (fun k ↦ ⟪(a_seq k).1 Ω, w⟫_ℂ) atTop (nhds ⟪u, w⟫_ℂ) :=
+    have hL : Tendsto (fun k ↦ ⟪(a_seq k).val Ω, w⟫_ℂ) atTop (nhds ⟪u, w⟫_ℂ) :=
       ha_seq.inner tendsto_const_nhds
-    have hR : Tendsto (fun k ↦ ⟪(a_seq k).1 Ω, (star x') Ω⟫_ℂ) atTop (nhds ⟪u, (star x') Ω⟫_ℂ) :=
+    have hR : Tendsto (fun k ↦ ⟪(a_seq k).val Ω, (star x') Ω⟫_ℂ) atTop (nhds ⟪u, (star x') Ω⟫_ℂ) :=
       ha_seq.inner tendsto_const_nhds
     simp_rw [hinner_a] at hL
     exact tendsto_nhds_unique hL hR
   rw [hw_eq] at hw
-  have hinner_ab (a b : N) : ⟪a.1 Ω, T (x' (b.1 Ω))⟫_ℂ = ⟪a.1 Ω, x' (T (b.1 Ω))⟫_ℂ := by
-    have hcomm_bx : b.1 * x' = x' * b.1 := VonNeumannAlgebra.mem_commutant_iff.mp hx' b.1 b.2
-    have hcomm_asx : a.1 * star x' = star x' * a.1 :=
-      VonNeumannAlgebra.mem_commutant_iff.mp (star_mem hx') a.1 a.2
-    have hL : Tendsto (fun k ↦ ⟪a.1 Ω, T ((b * c k).1 Ω)⟫_ℂ) atTop
-        (nhds ⟪a.1 Ω, T (x' (b.1 Ω))⟫_ℂ) := by
-      have h1 : Tendsto (fun k ↦ T (b.1 ((c k).1 Ω))) atTop (nhds (T (b.1 (x' Ω)))) :=
-        (T.continuous.comp b.1.continuous).continuousAt.tendsto.comp hc
-      have h2 : b.1 (x' Ω) = x' (b.1 Ω) := congrArg (fun L : K →L[ℂ] K ↦ L Ω) hcomm_bx
+  have hinner_ab (a b : N) : ⟪a.val Ω, T (x' (b.val Ω))⟫_ℂ = ⟪a.val Ω, x' (T (b.val Ω))⟫_ℂ := by
+    have hcomm_bx : b.val * x' = x' * b.val :=
+        VonNeumannAlgebra.mem_commutant_iff.mp hx' b.val b.property
+    have hcomm_asx : a.val * star x' = star x' * a.val :=
+      VonNeumannAlgebra.mem_commutant_iff.mp (star_mem hx') a.val a.property
+    have hL : Tendsto (fun k ↦ ⟪a.val Ω, T ((b * c k).val Ω)⟫_ℂ) atTop
+        (nhds ⟪a.val Ω, T (x' (b.val Ω))⟫_ℂ) := by
+      have h1 : Tendsto (fun k ↦ T (b.val ((c k).val Ω))) atTop (nhds (T (b.val (x' Ω)))) :=
+        (T.continuous.comp b.val.continuous).continuousAt.tendsto.comp hc
+      have h2 : b.val (x' Ω) = x' (b.val Ω) := congrArg (fun L : K →L[ℂ] K ↦ L Ω) hcomm_bx
       rw [h2] at h1
       exact tendsto_const_nhds.inner h1
-    have hR : Tendsto (fun k ↦ ⟪(a * star (c k)).1 Ω, T (b.1 Ω)⟫_ℂ) atTop
-        (nhds ⟪(star x') (a.1 Ω), T (b.1 Ω)⟫_ℂ) := by
-      have h1 : Tendsto (fun k ↦ a.1 ((star (c k)).1 Ω)) atTop (nhds (a.1 ((star x') Ω))) :=
-        a.1.continuous.continuousAt.tendsto.comp hw
-      have h2 : a.1 ((star x') Ω) = (star x') (a.1 Ω) :=
+    have hR : Tendsto (fun k ↦ ⟪(a * star (c k)).val Ω, T (b.val Ω)⟫_ℂ) atTop
+        (nhds ⟪(star x') (a.val Ω), T (b.val Ω)⟫_ℂ) := by
+      have h1 : Tendsto (fun k ↦ a.val ((star (c k)).val Ω)) atTop (nhds (a.val ((star x') Ω))) :=
+        a.val.continuous.continuousAt.tendsto.comp hw
+      have h2 : a.val ((star x') Ω) = (star x') (a.val Ω) :=
         congrArg (fun L : K →L[ℂ] K ↦ L Ω) hcomm_asx
       rw [h2] at h1
       exact h1.inner tendsto_const_nhds
@@ -1301,16 +1164,16 @@ theorem mem_of_commute_rightMul {K : Type*} [NormedAddCommGroup K] [InnerProduct
   obtain ⟨b_seq, hb_seq⟩ := hdense v
   refine ext_inner_left ℂ fun u ↦ ?_
   obtain ⟨a_seq, ha_seq⟩ := hdense u
-  have hinner_u (b : N) : ⟪u, x' (T (b.1 Ω))⟫_ℂ = ⟪u, T (x' (b.1 Ω))⟫_ℂ := by
-    have hL : Tendsto (fun k ↦ ⟪(a_seq k).1 Ω, x' (T (b.1 Ω))⟫_ℂ) atTop
-        (nhds ⟪u, x' (T (b.1 Ω))⟫_ℂ) := ha_seq.inner tendsto_const_nhds
-    have hR : Tendsto (fun k ↦ ⟪(a_seq k).1 Ω, T (x' (b.1 Ω))⟫_ℂ) atTop
-        (nhds ⟪u, T (x' (b.1 Ω))⟫_ℂ) := ha_seq.inner tendsto_const_nhds
+  have hinner_u (b : N) : ⟪u, x' (T (b.val Ω))⟫_ℂ = ⟪u, T (x' (b.val Ω))⟫_ℂ := by
+    have hL : Tendsto (fun k ↦ ⟪(a_seq k).val Ω, x' (T (b.val Ω))⟫_ℂ) atTop
+        (nhds ⟪u, x' (T (b.val Ω))⟫_ℂ) := ha_seq.inner tendsto_const_nhds
+    have hR : Tendsto (fun k ↦ ⟪(a_seq k).val Ω, T (x' (b.val Ω))⟫_ℂ) atTop
+        (nhds ⟪u, T (x' (b.val Ω))⟫_ℂ) := ha_seq.inner tendsto_const_nhds
     simp_rw [← hinner_ab _ b] at hL
     exact tendsto_nhds_unique hL hR
-  have hL : Tendsto (fun k ↦ ⟪u, x' (T ((b_seq k).1 Ω))⟫_ℂ) atTop (nhds ⟪u, x' (T v)⟫_ℂ) :=
+  have hL : Tendsto (fun k ↦ ⟪u, x' (T ((b_seq k).val Ω))⟫_ℂ) atTop (nhds ⟪u, x' (T v)⟫_ℂ) :=
     tendsto_const_nhds.inner ((x'.continuous.comp T.continuous).continuousAt.tendsto.comp hb_seq)
-  have hR : Tendsto (fun k ↦ ⟪u, T (x' ((b_seq k).1 Ω))⟫_ℂ) atTop (nhds ⟪u, T (x' v)⟫_ℂ) :=
+  have hR : Tendsto (fun k ↦ ⟪u, T (x' ((b_seq k).val Ω))⟫_ℂ) atTop (nhds ⟪u, T (x' v)⟫_ℂ) :=
     tendsto_const_nhds.inner ((T.continuous.comp x'.continuous).continuousAt.tendsto.comp hb_seq)
   simp_rw [hinner_u] at hL
   exact tendsto_nhds_unique hL hR

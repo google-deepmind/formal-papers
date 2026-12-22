@@ -797,7 +797,7 @@ private lemma exists_pos_isCompact_inter_closedBall {E : Type*} [MetricSpace E]
     · rintro ⟨hyΩ, hycb⟩; exact ⟨⟨⟨y, hyΩ⟩, hUC (hball (by
         rw [mem_ball]; exact (mem_closedBall.mp hycb).trans_lt (half_lt_self hr))), rfl⟩, hycb⟩
     · rintro ⟨⟨⟨_, hzΩ⟩, _, rfl⟩, hycb⟩; exact ⟨hzΩ, hycb⟩]
-  exact (hC_comp.image continuous_subtype_val).inter_right isClosed_closedBall
+  exact (hC_comp.image continuous_subtypeVal).inter_right isClosed_closedBall
 
 private lemma ellipticSuperjetClosure_unshift_quad {α : Type*} [Fintype α] [DecidableEq α]
     {Ω : Set (EuclideanSpace ℝ α)} {u : EuclideanSpace ℝ α → ℝ}

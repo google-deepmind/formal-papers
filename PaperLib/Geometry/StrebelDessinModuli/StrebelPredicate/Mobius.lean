@@ -396,9 +396,9 @@ theorem isStrebelOn_sphereUnitStrebelOneForm_sq [DecidableEq (OnePoint ℂ)] :
       exact ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
         simp [sphereUnitStrebelOneForm_def]
   · let eOf : P → OpenPartialHomeomorph (OnePoint ℂ) ℂ := fun p ↦
-      if p.1 = ((0 : ℂ) : OnePoint ℂ) then affineChart else invChart
-    have hp_cases : ∀ p : P, p.1 = ((0 : ℂ) : OnePoint ℂ) ∨ p.1 = ∞ := fun p ↦ by
-      simpa only [P, Finset.mem_insert, Finset.mem_singleton] using p.2
+      if p.val = ((0 : ℂ) : OnePoint ℂ) then affineChart else invChart
+    have hp_cases : ∀ p : P, p.val = ((0 : ℂ) : OnePoint ℂ) ∨ p.val = ∞ := fun p ↦ by
+      simpa only [P, Finset.mem_insert, Finset.mem_singleton] using p.property
     have hdisj01 : Disjoint (affineChart.symm '' Metric.ball (0 : ℂ) 1)
         (invChart.symm '' Metric.ball (0 : ℂ) 1) := by
       rw [Set.disjoint_left]; rintro _ ⟨z, hz, rfl⟩ ⟨w, hw, hzw⟩

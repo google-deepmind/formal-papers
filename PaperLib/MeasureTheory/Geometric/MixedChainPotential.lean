@@ -40,6 +40,11 @@ used to flatten `1`-Lipschitz maps on arbitrary metric spaces `(X, d)`:
 - `MeasureTheory.extMixedPotential`, `MeasureTheory.extMixedPotential_eq_of_mem`,
   `MeasureTheory.extMixedPotential_eq_zero_of_forall_dist_ge`,
   `MeasureTheory.extMixedPotential_sub_le`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,7 +278,7 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
       dsimp only [s]; rw [hsingle, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       simp only [Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff]
-      rcases lt_trichotomy l.1 i.1 with hlt | heq | hgt
+      rcases lt_trichotomy l.val i.val with hlt | heq | hgt
       · simp [hlt.le, hlt, show l ≠ i from fun h ↦ absurd (congrArg Fin.val h) hlt.ne]
       · obtain rfl : l = i := Fin.ext heq; simp
       · simp [not_le_of_gt hgt, not_lt_of_gt hgt,
@@ -283,7 +288,7 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
     dsimp only [S]; rw [hsingle, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     simp only [Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff]
-    rcases lt_trichotomy l.1 i.1 with hlt | heq | hgt
+    rcases lt_trichotomy l.val i.val with hlt | heq | hgt
     · simp [hlt.le, hlt, show l ≠ i from fun h ↦ absurd (congrArg Fin.val h) hlt.ne]
     · obtain rfl : l = i := Fin.ext heq; simp
     · simp [not_le_of_gt hgt, not_lt_of_gt hgt,
@@ -300,8 +305,8 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
     induction d generalizing a with
     | zero => obtain rfl : a = b := Fin.ext (by omega); simp
     | succ d ih =>
-      let a' : Fin (k + 1) := ⟨a.1 + 1, by omega⟩
-      let i : Fin k := ⟨a.1, by omega⟩
+      let a' : Fin (k + 1) := ⟨a.val + 1, by omega⟩
+      let i : Fin k := ⟨a.val, by omega⟩
       have h2 : s a' = s a + dist (x a) (x a') := by
         simpa [show i.castSucc = a from Fin.ext rfl, show i.succ = a' from Fin.ext rfl] using
           hs_succ i
@@ -314,8 +319,8 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
     induction d generalizing a with
     | zero => obtain rfl : a = b := Fin.ext (by omega); simp
     | succ d ih =>
-      let a' : Fin (k + 1) := ⟨a.1 + 1, by omega⟩
-      let i : Fin k := ⟨a.1, by omega⟩
+      let a' : Fin (k + 1) := ⟨a.val + 1, by omega⟩
+      let i : Fin k := ⟨a.val, by omega⟩
       have hi1 : i.castSucc = a := Fin.ext rfl
       have hi2 : i.succ = a' := Fin.ext rfl
       have hSa' : S a' = S a + w i := by simpa [hi1, hi2] using hS_succ i
@@ -349,7 +354,7 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
   have hrmax : r ⟨m, by omega⟩ = iMax := by
     obtain ⟨p, hp⟩ : iMax ∈ Set.range r := hr_range.symm ▸ hmaxR
     exact le_antisymm (Finset.mem_filter.mp (hr_mem ⟨m, by omega⟩)).2.1
-      ((le_of_eq hp.symm).trans (r.monotone (Nat.le_sub_one_of_lt p.2)))
+      ((le_of_eq hp.symm).trans (r.monotone (Nat.le_sub_one_of_lt p.isLt)))
   have ht_mono : Monotone (fun p ↦ t (r p)) := fun p q hpq ↦
     mul_le_mul_of_nonneg_left (hs_mono (r.monotone hpq)) hβ0.le
   have ht_ge_dist (p q : Fin N) (hpq : p ≤ q) :
@@ -381,7 +386,7 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
               (Metric.dist_le_diam_of_mem hF_bdd ⟨_, rfl⟩ ⟨_, rfl⟩) zero_le_one
         _ ≤ Lmax := by dsimp [Lmax]; linarith⟩
   let dom : Set ℝ := Set.range fun p : Fin N ↦ t (r p)
-  have hex : ∀ u : dom, ∃ p : Fin N, t (r p) = u.1 := fun u ↦ u.2
+  have hex : ∀ u : dom, ∃ p : Fin N, t (r p) = u.val := fun u ↦ u.property
   let toFun : dom → F := fun u ↦ x (r (hex u).choose)
   have htoFun_eq : ∀ p : Fin N, toFun ⟨t (r p), p, rfl⟩ = x (r p) := fun p ↦ by
     have hd := (ht_bilip p (hex ⟨t (r p), p, rfl⟩).choose).2
@@ -392,16 +397,16 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
       dom_isCompact := (Set.finite_range _).isCompact,
       dom_subset := by rintro _ ⟨p, rfl⟩; exact ht_Lmax p, toFun := toFun,
       dist_ge := fun a b ↦ by
-        rw [show a.1 = t (r (hex a).choose) from (hex a).choose_spec.symm,
-          show b.1 = t (r (hex b).choose) from (hex b).choose_spec.symm]
+        rw [show a.val = t (r (hex a).choose) from (hex a).choose_spec.symm,
+          show b.val = t (r (hex b).choose) from (hex b).choose_spec.symm]
         exact (ht_bilip _ _).1,
       dist_le := fun a b ↦ by
-        rw [show a.1 = t (r (hex a).choose) from (hex a).choose_spec.symm,
-          show b.1 = t (r (hex b).choose) from (hex b).choose_spec.symm]
+        rw [show a.val = t (r (hex a).choose) from (hex a).choose_spec.symm,
+          show b.val = t (r (hex b).choose) from (hex b).choose_spec.symm]
         exact (ht_bilip _ _).2 }
-  let τ : Fin (m + 1) → ℝ := fun p ↦ t (r ⟨p.1, by omega⟩)
+  let τ : Fin (m + 1) → ℝ := fun p ↦ t (r ⟨p.val, by omega⟩)
   refine ⟨γ, m, τ, fun p q hpq ↦ ht_mono (Fin.le_def.mpr hpq), ht0,
-    fun p ↦ ⟨⟨p.1, by omega⟩, rfl⟩, ?_, ?_⟩
+    fun p ↦ ⟨⟨p.val, by omega⟩, rfl⟩, ?_, ?_⟩
   · rintro _ _ hu ⟨p, rfl⟩ ⟨q, rfl⟩
     change t (r q) - t (r p) ≤
       ⟪φ (toFun ⟨t (r q), q, rfl⟩) - φ (toFun ⟨t (r p), p, rfl⟩), v⟫_ℝ
@@ -414,26 +419,26 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
   · have hgain_le : mixedChainGain φ v β ρ x ≤ S iMax :=
       hS_last ▸ hiMax (Fin.last k) (Finset.mem_univ _)
     have htele :
-        ∑ p : Fin m, (S (r ⟨p.1 + 1, by omega⟩) - S (r ⟨p.1, by omega⟩)) = S iMax := by
+        ∑ p : Fin m, (S (r ⟨p.val + 1, by omega⟩) - S (r ⟨p.val, by omega⟩)) = S iMax := by
       have h0 : S (r 0) = 0 := by rw [hr0, hS0]
-      have hsub := sum_fin_succ_sub (fun p : Fin (m + 1) ↦ S (r ⟨p.1, by omega⟩))
+      have hsub := sum_fin_succ_sub (fun p : Fin (m + 1) ↦ S (r ⟨p.val, by omega⟩))
       simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_last, hrmax] at hsub
-      rwa [show (⟨(0 : Fin (m + 1)).1, by omega⟩ : Fin N) = 0 from rfl, h0, sub_zero] at hsub
+      rwa [show (⟨(0 : Fin (m + 1)).val, by omega⟩ : Fin N) = 0 from rfl, h0, sub_zero] at hsub
     refine hgain_le.trans (htele ▸ Finset.sum_le_sum fun p _ ↦ ?_)
-    let pa : Fin N := ⟨p.1, by omega⟩; let pb : Fin N := ⟨p.1 + 1, by omega⟩
+    let pa : Fin N := ⟨p.val, by omega⟩; let pb : Fin N := ⟨p.val + 1, by omega⟩
     have hpab : r pa < r pb := r.strictMono (Fin.lt_def.mpr (by dsimp [pa, pb]; omega))
-    have h_pred : ∀ (j : ℕ) (hjb : j < (r pb).1),
+    have h_pred : ∀ (j : ℕ) (hjb : j < (r pb).val),
         S ⟨j, by omega⟩ ≤ S (r pa) := fun j ↦ by
       induction j using Nat.strong_induction_on with
       | ind j ih =>
         intro hjb
-        by_cases hja : j ≤ (r pa).1
+        by_cases hja : j ≤ (r pa).val
         · exact (Finset.mem_filter.mp (hr_mem pa)).2.2 ⟨j, by omega⟩ hja
         · have hj_notR : (⟨j, by omega⟩ : Fin (k + 1)) ∉ R := fun hjR ↦ by
             rw [← Finset.mem_coe, ← hr_range] at hjR; obtain ⟨q, hq⟩ := hjR
-            have hqa : pa.1 < q.1 := Fin.lt_def.mp (r.strictMono.lt_iff_lt.mp
+            have hqa : pa.val < q.val := Fin.lt_def.mp (r.strictMono.lt_iff_lt.mp
               (by rw [hq]; exact Fin.lt_def.mpr (lt_of_not_ge hja)))
-            have hqb : q.1 < pb.1 := Fin.lt_def.mp (r.strictMono.lt_iff_lt.mp
+            have hqb : q.val < pb.val := Fin.lt_def.mp (r.strictMono.lt_iff_lt.mp
               (by rw [hq]; exact Fin.lt_def.mpr hjb))
             dsimp [pa, pb] at hqa hqb; omega
           have hnot_rec :
@@ -441,11 +446,11 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
             fun h ↦ hj_notR (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
               (Fin.le_def.mpr hjb.le).trans (Finset.mem_filter.mp (hr_mem pb)).2.1, h⟩)
           push Not at hnot_rec; obtain ⟨j', hj'1, hj'2⟩ := hnot_rec
-          have hj'lt : j'.1 < j :=
+          have hj'lt : j'.val < j :=
             lt_of_le_of_ne hj'1 fun h ↦ hj'2.ne (congrArg S (Fin.ext h.symm))
-          exact (hj'2.trans_le (ih j'.1 hj'lt (hj'lt.trans hjb))).le
-    let pred : Fin (k + 1) := ⟨(r pb).1 - 1, by omega⟩
-    have hpred_le : S pred ≤ S (r pa) := h_pred ((r pb).1 - 1) (by omega)
+          exact (hj'2.trans_le (ih j'.val hj'lt (hj'lt.trans hjb))).le
+    let pred : Fin (k + 1) := ⟨(r pb).val - 1, by omega⟩
+    have hpred_le : S pred ≤ S (r pa) := h_pred ((r pb).val - 1) (by omega)
     have hstep_t : S (r pb) - S (r pa) ≤ (1 / β) * (τ p.succ - τ p.castSucc) := by
       have hdt : 0 ≤ τ p.succ - τ p.castSucc :=
         sub_nonneg.mpr (ht_mono (by dsimp [pa, pb]; exact Fin.le_def.mpr (Nat.le_succ _)))
@@ -461,7 +466,7 @@ private lemma risingSun_extract_mixed {X V : Type*} [MetricSpace X]
     have hstep_rho : S (r pb) - S (r pa) ≤ ρ := by
       rcases le_or_gt (S (r pb) - S (r pa)) 0 with hle0 | hpos0
       · exact hle0.trans hρ0
-      · let idx : Fin k := ⟨(r pb).1 - 1, by omega⟩
+      · let idx : Fin k := ⟨(r pb).val - 1, by omega⟩
         have hidx1 : idx.castSucc = pred := Fin.ext rfl
         have hidx2 : idx.succ = r pb := Fin.ext (by dsimp [idx]; omega)
         have hS_step : S (r pb) - S (r pa) ≤ w idx := by
@@ -536,7 +541,8 @@ theorem exists_mixedChain_gain_le {X V : Type*} [MetricSpace X]
         β * ((t : ℝ) - (s : ℝ)) ≤ ⟪φ (γ.toFun t) - φ (γ.toFun s), v⟫_ℝ := by
       have hlim := (BoundedBiLipCurve.isClosed_directionalSpeed (K := F) (M := 1 / β)
         (Lmax := Metric.diam (Set.range φ) + 1) hφ.continuous v 1).mem_of_tendsto hψ_tend
-        (Eventually.of_forall fun n s t hst ↦ by simpa using hspeed (ψ n) s t hst s.2 t.2)
+        (Eventually.of_forall fun n s t hst ↦ by
+          simpa using hspeed (ψ n) s t hst s.property t.property)
       intro s t hst; have := hlim s t hst
       have hst0 : 0 ≤ (t : ℝ) - (s : ℝ) := sub_nonneg.mpr hst
       nlinarith [lt_of_not_ge hβ1]
@@ -569,7 +575,7 @@ theorem exists_mixedChain_gain_le {X V : Type*} [MetricSpace X]
         have hp_lt : τ p.succ - τ p.castSucc < ε / 2 := (Finset.mem_filter.mp hp).2
         obtain ⟨s, hs_t, _⟩ := BoundedBiLipCurve.exists_graph_coord_lt hn_dist
           ⟨τ p.castSucc, hτ_mem (ψ n) p.castSucc⟩
-        refine hthick (Metric.mem_thickening_iff.mpr ⟨(s : ℝ), s.2, ?_⟩)
+        refine hthick (Metric.mem_thickening_iff.mpr ⟨(s : ℝ), s.property, ?_⟩)
         rw [Real.dist_eq]
         have hzs : |z - τ p.castSucc| < ε / 2 :=
           abs_lt.mpr ⟨by linarith [hz.1], by linarith [hz.2]⟩
@@ -580,12 +586,12 @@ theorem exists_mixedChain_gain_le {X V : Type*} [MetricSpace X]
         rcases lt_trichotomy p q with hlt | rfl | hgt
         · rw [Function.onFun, Set.disjoint_left]; intro z hzp hzq
           have hle := hτ_mono (ψ n)
-            (Fin.le_def.mpr (show (p.succ : Fin (m + 1)).1 ≤ q.castSucc.1 from hlt))
+            (Fin.le_def.mpr (show (p.succ : Fin (m + 1)).val ≤ q.castSucc.val from hlt))
           linarith [hzp.2, hzq.1]
         · exact (hpq rfl).elim
         · rw [Function.onFun, Set.disjoint_left]; intro z hzp hzq
           have hle := hτ_mono (ψ n)
-            (Fin.le_def.mpr (show (q.succ : Fin (m + 1)).1 ≤ p.castSucc.1 from hgt))
+            (Fin.le_def.mpr (show (q.succ : Fin (m + 1)).val ≤ p.castSucc.val from hgt))
           linarith [hzp.1, hzq.2]
       have hvol_sum : ∑ p ∈ Sshort, volume (Ioo (τ p.castSucc) (τ p.succ)) ≤ volume U := by
         rw [← measure_biUnion_finset hdisj (fun _ _ ↦ measurableSet_Ioo)]
@@ -710,36 +716,36 @@ theorem mixedChainPotential_oneStep_le {X V : Type*} [PseudoMetricSpace X]
     [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (φ : X → V) (F : Set X) (v : V) (β ρ : ℝ) {x y : F}
     (hbdd : BddAbove (mixedChainPotentialSet φ F v β ρ y)) :
-    mixedChainPotential φ F v β ρ x + mixedStepWeight φ v β ρ x.1 y.1 ≤
+    mixedChainPotential φ F v β ρ x + mixedStepWeight φ v β ρ x.val y.val ≤
       mixedChainPotential φ F v β ρ y := by
-  rw [show mixedChainPotential φ F v β ρ x + mixedStepWeight φ v β ρ x.1 y.1 ≤
+  rw [show mixedChainPotential φ F v β ρ x + mixedStepWeight φ v β ρ x.val y.val ≤
       mixedChainPotential φ F v β ρ y ↔
     mixedChainPotential φ F v β ρ x ≤
-      mixedChainPotential φ F v β ρ y - mixedStepWeight φ v β ρ x.1 y.1
+      mixedChainPotential φ F v β ρ y - mixedStepWeight φ v β ρ x.val y.val
     by constructor <;> intro h <;> linarith]
   refine csSup_le ⟨0, zero_mem_mixedChainPotentialSet φ F v β ρ x⟩ ?_
   rintro _ ⟨k, z, hz_last, rfl⟩
   let z' : Fin (k + 2) → F := fun i ↦
-    if hi : i.1 ≤ k then z ⟨i.1, Nat.lt_succ_of_le hi⟩ else y
+    if hi : i.val ≤ k then z ⟨i.val, Nat.lt_succ_of_le hi⟩ else y
   have hz'_last : z' (Fin.last (k + 1)) = y := by
-    have hnot : ¬ (Fin.last (k + 1)).1 ≤ k := by simp
+    have hnot : ¬ (Fin.last (k + 1)).val ≤ k := by simp
     simp only [z', dite_eq_right hnot]
   have hgain : mixedChainGain (fun w : F ↦ φ w) v β ρ z' =
-      mixedChainGain (fun w : F ↦ φ w) v β ρ z + mixedStepWeight φ v β ρ x.1 y.1 := by
+      mixedChainGain (fun w : F ↦ φ w) v β ρ z + mixedStepWeight φ v β ρ x.val y.val := by
     rw [mixedChainGain, Fin.sum_univ_castSucc]
     have hsum : ∑ i : Fin k, mixedStepWeight (fun w : F ↦ φ w) v β ρ
         (z' i.castSucc.castSucc) (z' i.castSucc.succ) =
         mixedChainGain (fun w : F ↦ φ w) v β ρ z := Finset.sum_congr rfl fun i _ ↦ by
-      have hi1 : i.castSucc.castSucc.1 ≤ k := i.2.le
-      have hi2 : i.castSucc.succ.1 ≤ k := i.2
+      have hi1 : i.castSucc.castSucc.val ≤ k := i.isLt.le
+      have hi2 : i.castSucc.succ.val ≤ k := i.isLt
       simp only [z', dite_eq_left hi1, dite_eq_left hi2]; rfl
     have hlast : mixedStepWeight (fun w : F ↦ φ w) v β ρ
         (z' (Fin.last k).castSucc) (z' (Fin.last k).succ) =
-        mixedStepWeight φ v β ρ x.1 y.1 := by
-      have hi1 : (Fin.last k : Fin (k + 1)).castSucc.1 ≤ k := by simp
-      have hi2 : ¬ (Fin.last k : Fin (k + 1)).succ.1 ≤ k := by simp
+        mixedStepWeight φ v β ρ x.val y.val := by
+      have hi1 : (Fin.last k : Fin (k + 1)).castSucc.val ≤ k := by simp
+      have hi2 : ¬ (Fin.last k : Fin (k + 1)).succ.val ≤ k := by simp
       simp only [z', dite_eq_left hi1, dite_eq_right hi2]
-      have hzk : z ⟨(Fin.last k : Fin (k + 1)).castSucc.1, Nat.lt_succ_of_le hi1⟩ = x := by
+      have hzk : z ⟨(Fin.last k : Fin (k + 1)).castSucc.val, Nat.lt_succ_of_le hi1⟩ = x := by
         rw [← hz_last]; congr 1
       rw [hzk]
       simp [mixedStepWeight, Subtype.dist_eq]
@@ -755,15 +761,16 @@ theorem abs_inner_sub_mixedChainPotential_le {X V : Type*} [PseudoMetricSpace X]
     (φ : X → V) (F : Set X) (v : V) (β ρ : ℝ) {x y : F}
     (hx_bdd : BddAbove (mixedChainPotentialSet φ F v β ρ x))
     (hy_bdd : BddAbove (mixedChainPotentialSet φ F v β ρ y)) (hxy : dist x y ≤ ρ) :
-    |⟪φ y.1 - φ x.1, v⟫_ℝ -
+    |⟪φ y.val - φ x.val, v⟫_ℝ -
         (mixedChainPotential φ F v β ρ y - mixedChainPotential φ F v β ρ x)| ≤
       β * dist x y := by
   have h1 := mixedChainPotential_oneStep_le φ F v β ρ (x := x) (y := y) hy_bdd
   have h2 := mixedChainPotential_oneStep_le φ F v β ρ (x := y) (y := x) hx_bdd
   rw [mixedStepWeight_of_dist_le φ v β ρ hxy] at h1
   rw [mixedStepWeight_of_dist_le φ v β ρ (by rw [dist_comm]; exact hxy)] at h2
-  rw [dist_comm y.1 x.1, show φ x.1 - φ y.1 = -(φ y.1 - φ x.1) by abel, inner_neg_left] at h2
-  have hdist : dist x.1 y.1 = dist x y := rfl
+  rw [dist_comm y.val x.val, show φ x.val - φ y.val =
+      -(φ y.val - φ x.val) by abel, inner_neg_left] at h2
+  have hdist : dist x.val y.val = dist x y := rfl
   rw [hdist] at h1 h2
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
@@ -774,12 +781,12 @@ theorem mixedChainPotential_sub_le_max_inner_add {X V : Type*} [PseudoMetricSpac
     (φ : X → V) (F : Set X) (v : V) (β ρ : ℝ) {x y : F}
     (hx_bdd : BddAbove (mixedChainPotentialSet φ F v β ρ x)) :
     mixedChainPotential φ F v β ρ y - mixedChainPotential φ F v β ρ x ≤
-      max 0 ⟪φ y.1 - φ x.1, v⟫_ℝ + β * dist x y := by
+      max 0 ⟪φ y.val - φ x.val, v⟫_ℝ + β * dist x y := by
   have hstep := mixedChainPotential_oneStep_le φ F v β ρ (x := y) (y := x) hx_bdd
-  have hlow := le_mixedStepWeight φ v β ρ y.1 x.1
-  rw [dist_comm y.1 x.1] at hlow
-  have hlow' : -max 0 ⟪φ y.1 - φ x.1, v⟫_ℝ - β * dist x y ≤
-      mixedStepWeight φ v β ρ y.1 x.1 := hlow
+  have hlow := le_mixedStepWeight φ v β ρ y.val x.val
+  rw [dist_comm y.val x.val] at hlow
+  have hlow' : -max 0 ⟪φ y.val - φ x.val, v⟫_ℝ - β * dist x y ≤
+      mixedStepWeight φ v β ρ y.val x.val := hlow
   linarith
 
 /-- Asymmetric global metric extension of a potential `u : F → ℝ` from `F ⊆ X` to `X`:
@@ -791,7 +798,7 @@ noncomputable def extMixedPotential {X V : Type*} [PseudoMetricSpace X]
   by classical
      exact if F.Nonempty then
        max 0 (sSup
-         ((fun y : F ↦ u y - max 0 ⟪φ y.1 - φ x, v⟫_ℝ - β * dist x y.1) '' Set.univ))
+         ((fun y : F ↦ u y - max 0 ⟪φ y.val - φ x, v⟫_ℝ - β * dist x y.val) '' Set.univ))
      else 0
 
 /-- Definitional unfolding of `extMixedPotential`. -/
@@ -802,7 +809,7 @@ theorem extMixedPotential_def {X V : Type*} [PseudoMetricSpace X]
       by classical
          exact if F.Nonempty then
            max 0 (sSup
-             ((fun y : F ↦ u y - max 0 ⟪φ y.1 - φ x, v⟫_ℝ - β * dist x y.1) '' Set.univ))
+             ((fun y : F ↦ u y - max 0 ⟪φ y.val - φ x, v⟫_ℝ - β * dist x y.val) '' Set.univ))
          else 0 := rfl
 
 @[simp]
@@ -817,11 +824,11 @@ private lemma bddAbove_extMixedPotential_set {X V : Type*} [PseudoMetricSpace X]
     (φ : X → V) (F : Set X) {u : F → ℝ} {Δ : ℝ} (hu_le : ∀ y : F, u y ≤ Δ)
     (v : V) {β : ℝ} (hβ : 0 ≤ β) (x : X) :
     BddAbove
-      ((fun y : F ↦ u y - max 0 ⟪φ y.1 - φ x, v⟫_ℝ - β * dist x y.1) '' Set.univ) := by
+      ((fun y : F ↦ u y - max 0 ⟪φ y.val - φ x, v⟫_ℝ - β * dist x y.val) '' Set.univ) := by
   refine ⟨Δ, ?_⟩
   rintro _ ⟨y, _, rfl⟩
-  have h1 : 0 ≤ max 0 ⟪φ y.1 - φ x, v⟫_ℝ := le_max_left _ _
-  have h2 : 0 ≤ β * dist x y.1 := mul_nonneg hβ dist_nonneg
+  have h1 : 0 ≤ max 0 ⟪φ y.val - φ x, v⟫_ℝ := le_max_left _ _
+  have h2 : 0 ≤ β * dist x y.val := mul_nonneg hβ dist_nonneg
   linarith [hu_le y]
 
 theorem extMixedPotential_nonneg {X V : Type*} [PseudoMetricSpace X]
@@ -847,8 +854,8 @@ theorem extMixedPotential_le {X V : Type*} [PseudoMetricSpace X]
     · obtain ⟨y₀, hy₀⟩ := hF
       exact ⟨_, ⟨⟨y₀, hy₀⟩, Set.mem_univ _, rfl⟩⟩
     · rintro _ ⟨y, _, rfl⟩
-      have h1 : 0 ≤ max 0 ⟪φ y.1 - φ x, v⟫_ℝ := le_max_left _ _
-      have h2 : 0 ≤ β * dist x y.1 := mul_nonneg hβ dist_nonneg
+      have h1 : 0 ≤ max 0 ⟪φ y.val - φ x, v⟫_ℝ := le_max_left _ _
+      have h2 : 0 ≤ β * dist x y.val := mul_nonneg hβ dist_nonneg
       linarith [hu_le y]
   · exact hΔ
 
@@ -856,7 +863,7 @@ theorem extMixedPotential_eq_of_mem {X V : Type*} [PseudoMetricSpace X]
     [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (φ : X → V) (F : Set X) {u : F → ℝ} {Δ : ℝ} (hu_nn : ∀ y : F, 0 ≤ u y)
     (hu_le : ∀ y : F, u y ≤ Δ) (v : V) {β : ℝ} (hβ : 0 ≤ β)
-    (hu_lip : ∀ y z : F, u y - u z ≤ max 0 ⟪φ y.1 - φ z.1, v⟫_ℝ + β * dist z y)
+    (hu_lip : ∀ y z : F, u y - u z ≤ max 0 ⟪φ y.val - φ z.val, v⟫_ℝ + β * dist z y)
     {x : X} (hx : x ∈ F) :
     extMixedPotential φ F u v β x = u ⟨x, hx⟩ := by
   classical
@@ -865,16 +872,16 @@ theorem extMixedPotential_eq_of_mem {X V : Type*} [PseudoMetricSpace X]
   split_ifs
   have hle :
       sSup ((fun y : F ↦
-          u y - max 0 ⟪φ y.1 - φ x, v⟫_ℝ - β * dist x y.1) '' Set.univ) ≤
+          u y - max 0 ⟪φ y.val - φ x, v⟫_ℝ - β * dist x y.val) '' Set.univ) ≤
         u ⟨x, hx⟩ := by
     refine csSup_le ⟨_, ⟨⟨x, hx⟩, Set.mem_univ _, rfl⟩⟩ ?_
     rintro _ ⟨y, _, rfl⟩
     have h1 := hu_lip y ⟨x, hx⟩
-    change u y - u ⟨x, hx⟩ ≤ max 0 ⟪φ y.1 - φ x, v⟫_ℝ + β * dist x y.1 at h1
+    change u y - u ⟨x, hx⟩ ≤ max 0 ⟪φ y.val - φ x, v⟫_ℝ + β * dist x y.val at h1
     linarith
   have hge : u ⟨x, hx⟩ ≤
       sSup ((fun y : F ↦
-        u y - max 0 ⟪φ y.1 - φ x, v⟫_ℝ - β * dist x y.1) '' Set.univ) := by
+        u y - max 0 ⟪φ y.val - φ x, v⟫_ℝ - β * dist x y.val) '' Set.univ) := by
     refine le_trans ?_ (le_csSup (bddAbove_extMixedPotential_set φ F hu_le v hβ x)
       ⟨⟨x, hx⟩, Set.mem_univ _, rfl⟩)
     simp
@@ -892,8 +899,8 @@ theorem extMixedPotential_eq_zero_of_forall_dist_ge {X V : Type*} [PseudoMetricS
     · obtain ⟨y₀, hy₀⟩ := hF
       exact ⟨_, ⟨⟨y₀, hy₀⟩, Set.mem_univ _, rfl⟩⟩
     · rintro _ ⟨y, _, rfl⟩
-      have h1 : 0 ≤ max 0 ⟪φ y.1 - φ x, v⟫_ℝ := le_max_left _ _
-      linarith [hu_le y, hfar y.1 y.2]
+      have h1 : 0 ≤ max 0 ⟪φ y.val - φ x, v⟫_ℝ := le_max_left _ _
+      linarith [hu_le y, hfar y.val y.property]
   · rfl
 
 theorem extMixedPotential_sub_le {X V : Type*} [PseudoMetricSpace X]
@@ -907,22 +914,22 @@ theorem extMixedPotential_sub_le {X V : Type*} [PseudoMetricSpace X]
   split_ifs with hF
   · obtain ⟨w₀, hw₀⟩ := hF
     let S (z : X) : ℝ :=
-      sSup ((fun w : F ↦ u w - max 0 ⟪φ w.1 - φ z, v⟫_ℝ - β * dist z w.1) '' Set.univ)
+      sSup ((fun w : F ↦ u w - max 0 ⟪φ w.val - φ z, v⟫_ℝ - β * dist z w.val) '' Set.univ)
     change max 0 (S y) - max 0 (S x) ≤ max 0 ⟪φ y - φ x, v⟫_ℝ + β * dist x y
     have hnonneg : 0 ≤ max 0 ⟪φ y - φ x, v⟫_ℝ + β * dist x y :=
       add_nonneg (le_max_left _ _) (mul_nonneg hβ dist_nonneg)
     have hSy_le : S y ≤ S x + max 0 ⟪φ y - φ x, v⟫_ℝ + β * dist x y := by
       refine csSup_le ⟨_, ⟨⟨w₀, hw₀⟩, Set.mem_univ _, rfl⟩⟩ ?_
       rintro _ ⟨w, _, rfl⟩
-      have hSw : u w - max 0 ⟪φ w.1 - φ x, v⟫_ℝ - β * dist x w.1 ≤ S x :=
+      have hSw : u w - max 0 ⟪φ w.val - φ x, v⟫_ℝ - β * dist x w.val ≤ S x :=
         le_csSup (bddAbove_extMixedPotential_set φ F hu_le v hβ x) ⟨w, Set.mem_univ _, rfl⟩
-      have htri : β * dist x w.1 ≤ β * dist x y + β * dist y w.1 := by
+      have htri : β * dist x w.val ≤ β * dist x y + β * dist y w.val := by
         rw [← mul_add]
-        exact mul_le_mul_of_nonneg_left (dist_triangle x y w.1) hβ
-      have hinner : max 0 ⟪φ w.1 - φ x, v⟫_ℝ ≤
-          max 0 ⟪φ w.1 - φ y, v⟫_ℝ + max 0 ⟪φ y - φ x, v⟫_ℝ := by
+        exact mul_le_mul_of_nonneg_left (dist_triangle x y w.val) hβ
+      have hinner : max 0 ⟪φ w.val - φ x, v⟫_ℝ ≤
+          max 0 ⟪φ w.val - φ y, v⟫_ℝ + max 0 ⟪φ y - φ x, v⟫_ℝ := by
         refine max_le (add_nonneg (le_max_left _ _) (le_max_left _ _)) ?_
-        rw [show φ w.1 - φ x = (φ w.1 - φ y) + (φ y - φ x) by abel, inner_add_left]
+        rw [show φ w.val - φ x = (φ w.val - φ y) + (φ y - φ x) by abel, inner_add_left]
         exact add_le_add (le_max_right _ _) (le_max_right _ _)
       linarith
     have hSx_le : S x ≤ max 0 (S x) := le_max_right _ _

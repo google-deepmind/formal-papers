@@ -25,6 +25,11 @@ additivity, and the Grassmann height and module-length identities.
 - `Order.intervalLength_fin_three`, `Order.intervalLength_submodule_fin_two_rat`,
   `Order.exists_nontrivial_modular_intervalLength`, `Module.length_sup_add_length_inf_fin_two_rat`:
   nontrivial concrete and non-vacuity witnesses on `Fin 3` and `Submodule ℚ (Fin 2 → ℚ)`.
+
+## References
+
+* Eimear Byrne, Andrew Fulcher, *The cyclic flats of $\mathcal{L}$-polymatroids*,
+  arXiv:2312.05522 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ lemma wellFoundedGT_of_compositionSeries {α : Type*} [Lattice α] [BoundedOrder
     intro c hc
     have hcov : s i.castSucc ⋖ s i.succ := s.step i
     obtain ⟨n₁, hn₁⟩ :=
-      ih ⟨fun k ↦ c k ⊓ s i.castSucc, fun _ _ h ↦ inf_le_inf_right _ (c.2 h)⟩
+      ih ⟨fun k ↦ c k ⊓ s i.castSucc, fun _ _ h ↦ inf_le_inf_right _ (c.monotone' h)⟩
         (fun k ↦ inf_le_right)
     have hn₂ : ∃ n₂, ∀ m, n₂ ≤ m → c n₂ ⊔ s i.castSucc = c m ⊔ s i.castSucc := by
       by_cases h : ∃ n₂, c n₂ ⊔ s i.castSucc = s i.succ
@@ -121,7 +126,7 @@ lemma exists_compositionSeries_of_krullDim_ne_top {α : Type*} [Lattice α] [Bou
   have : WellFoundedLT α := SetRel.IsWellFounded.of_finiteDimensional R
   have : WellFoundedGT α := SetRel.IsWellFounded.of_finiteDimensional R.inv
   obtain ⟨f, f0, n, hn⟩ := exists_covBy_seq_of_wellFoundedLT_wellFoundedGT α
-  exact ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.2⟩, f0.eq_bot, hn.1.eq_top⟩
+  exact ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.isLt⟩, f0.eq_bot, hn.1.eq_top⟩
 
 end ModularLattice
 
@@ -166,7 +171,7 @@ lemma coe_intervalLength {α : Type*} [Preorder α] {a b : α} (h : a ≤ b) :
 empty and its `Order.intervalLength` equals $0$. -/
 lemma intervalLength_of_not_le {α : Type*} [Preorder α] {a b : α} (h : ¬ a ≤ b) :
     Order.intervalLength a b = 0 := by
-  have h_empty : IsEmpty (Set.Icc a b) := ⟨fun x ↦ h (x.2.1.trans x.2.2)⟩
+  have h_empty : IsEmpty (Set.Icc a b) := ⟨fun x ↦ h (x.property.1.trans x.property.2)⟩
   rw [Order.intervalLength, Order.krullDim_eq_bot_iff.mpr h_empty]
   rfl
 
@@ -177,7 +182,8 @@ lemma intervalLength_self {α : Type*} [PartialOrder α] (a : α) :
   have : Fact (a ≤ a) := ⟨le_rfl⟩
   apply WithBot.coe_injective
   rw [Order.coe_intervalLength le_rfl, WithBot.coe_zero, Order.krullDim_eq_zero_iff_of_orderTop]
-  exact ⟨fun x y ↦ Subtype.ext (le_antisymm (x.2.2.trans y.2.1) (y.2.2.trans x.2.1))⟩
+  exact ⟨fun x y ↦
+    Subtype.ext (le_antisymm (x.property.2.trans y.property.1) (y.property.2.trans x.property.1))⟩
 
 /-- In a partial order with bottom $\bot$, `Order.intervalLength` from $\bot$ to $a$ equals
 `Order.height` of $a$. -/
@@ -186,8 +192,8 @@ lemma intervalLength_bot_eq_height {α : Type*} [PartialOrder α] [OrderBot α] 
   apply WithBot.coe_injective
   rw [Order.coe_intervalLength bot_le, Order.height_eq_krullDim_Iic]
   exact Order.krullDim_eq_of_orderIso
-    { toFun x := ⟨x.1, x.2.2⟩
-      invFun x := ⟨x.1, bot_le, x.2⟩
+    { toFun x := ⟨x.val, x.property.2⟩
+      invFun x := ⟨x.val, bot_le, x.property⟩
       left_inv _ := rfl
       right_inv _ := rfl
       map_rel_iff' := Iff.rfl }
@@ -203,7 +209,7 @@ theorem intervalLength_inf_eq_intervalLength_sup {α : Type*} [Lattice α] [IsMo
 /-- Canonical order embedding of $[a, b]$ into $[c, d]$ when $c \le a$ and $b \le d$. -/
 def iccInclusionOrderEmbedding {α : Type*} [PartialOrder α] {a b c d : α} (hca : c ≤ a)
     (hbd : b ≤ d) : Set.Icc a b ↪o Set.Icc c d where
-  toFun x := ⟨x.1, hca.trans x.2.1, x.2.2.trans hbd⟩
+  toFun x := ⟨x.val, hca.trans x.property.1, x.property.2.trans hbd⟩
   inj' _ _ h := Subtype.ext (Subtype.mk.inj h)
   map_rel_iff' := Iff.rfl
 
@@ -220,9 +226,9 @@ lemma iccInclusionOrderEmbedding_covBy {α : Type*} [PartialOrder α] {a b c d :
     (hbd : b ≤ d) {x y : Set.Icc a b} (h : x ⋖ y) :
     iccInclusionOrderEmbedding hca hbd x ⋖ iccInclusionOrderEmbedding hca hbd y := by
   refine ⟨h.1, fun z hxz hzy ↦ ?_⟩
-  have hxz' : (x : α) < z.1 := hxz
-  have hzy' : (z : α) < y.1 := hzy
-  exact h.2 (c := ⟨z.1, x.2.1.trans hxz'.le, hzy'.le.trans y.2.2⟩) hxz' hzy'
+  have hxz' : (x : α) < z.val := hxz
+  have hzy' : (z : α) < y.val := hzy
+  exact h.2 (c := ⟨z.val, x.property.1.trans hxz'.le, hzy'.le.trans y.property.2⟩) hxz' hzy'
 
 /-- Interval length (`Order.intervalLength`) is monotonic with respect to inclusion of closed
 intervals: if $c \le a$ and $b \le d$, then $\ell([a, b]) \le \ell([c, d])$. -/
@@ -320,8 +326,8 @@ theorem intervalLength_fin_three : Order.intervalLength (0 : Fin 3) 2 = 2 := by
     { length := 2
       toFun := fun k ↦ ⟨k, Fin.zero_le k, Fin.le_last k⟩
       step := fun i ↦ ⟨i.castSucc_lt_succ, fun z h₁ h₂ ↦ by
-        have h₁' : i.val < z.1.val := h₁
-        have h₂' : z.1.val < i.val + 1 := h₂
+        have h₁' : i.val < z.val.val := h₁
+        have h₂' : z.val.val < i.val + 1 := h₂
         omega⟩ }
   apply WithBot.coe_injective
   rw [Order.coe_intervalLength (by decide),

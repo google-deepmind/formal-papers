@@ -19,6 +19,13 @@ finite structurally full-rank digraphs under standard Lean axioms:
   `Matrix.isStructurallyObservable_of_scc_sensed`, and
   `Matrix.isStructurallyObservable_of_isReflexive_of_scc_sensed`.
 - **Concrete non-reflexive witness**: `Matrix.exists_structurallyObservable_cycle_fin_two`.
+
+## References
+
+* Mohammadreza Doostmohammadian, Themistoklis Charalambous, Miadreza Shafie-khah, Nader Meskin,
+  Usman A. Khan, *Simultaneous Distributed Estimation and Attack Detection/Isolation in Social
+  Networks: Structural Observability, Kronecker-Product Network, and Chi-Square Detector*,
+  arXiv:2105.10639 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

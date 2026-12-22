@@ -51,6 +51,11 @@ All results are proved under standard Lean axioms.
 * `PaperLib.Dynamics.symmTwoOscLinA`, `PaperLib.Dynamics.symmTwoOscLinB`,
   `PaperLib.Dynamics.symmTwoOsc_delayCharMatrix_mulVec_zero_iff`,
   `PaperLib.Dynamics.isDelaySyncSpectrallyStable_symmTwoOsc_of_le`.
+
+## References
+
+* Nizar Malangadan, Gaurav Raina, Debayani Ghosh, *Synchronisation in TCP networks with
+  Drop-Tail Queues*, arXiv:2303.10220 (2023) (source licensed under CC0 1.0).
 -/
 
 public noncomputable section

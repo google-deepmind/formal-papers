@@ -62,6 +62,11 @@ spaces (`2 ≤ q`), the deterministic greedy Maurey empirical approximation algo
   `PiLp.norm_greedyTopAvg_sub_choose_two_lt`: transfer to `ℓ_∞^N` and `N = n.choose 2`.
 - `PiLp.ivanov_smoothness_piLp_three_witness`, `PiLp.greedyTopAvg_fin_three_witness`:
   nontrivial witnesses.
+
+## References
+
+* Alexandros Eskenazis, *$\varepsilon$-isometric dimension reduction for incompressible subsets
+  of $\ell_p$*, arXiv:2109.06602 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -642,13 +647,13 @@ theorem greedyPiLpSeq_eq
 noncomputable def greedyPiLpIndex
     (t : Fin m → PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ))
     (z : PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ)) (d : ℕ) : Fin d → Fin m :=
-  fun s ↦ greedyPiLpSeq t z s.1
+  fun s ↦ greedyPiLpSeq t z s.val
 
 /-- Defining formula for `PiLp.greedyPiLpIndex`. -/
 theorem greedyPiLpIndex_def
     (t : Fin m → PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ))
     (z : PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ)) (d : ℕ) :
-    greedyPiLpIndex t z d = fun s ↦ greedyPiLpSeq t z s.1 := by
+    greedyPiLpIndex t z d = fun s ↦ greedyPiLpSeq t z s.val := by
   rfl
 
 /-- Evaluation of `PiLp.greedyPiLpIndex` at step `s : Fin d`. -/
@@ -656,7 +661,7 @@ theorem greedyPiLpIndex_def
 theorem greedyPiLpIndex_apply
     (t : Fin m → PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ))
     (z : PiLp (ENNReal.ofReal q) (fun _ : ι ↦ ℝ)) (d : ℕ) (s : Fin d) :
-    greedyPiLpIndex t z d s = greedyPiLpSeq t z s.1 := by
+    greedyPiLpIndex t z d s = greedyPiLpSeq t z s.val := by
   rfl
 
 /-- `d`-step deterministic greedy Maurey empirical average in

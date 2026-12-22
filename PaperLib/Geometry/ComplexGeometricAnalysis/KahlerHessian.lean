@@ -67,7 +67,7 @@ theorem wirtHess_congr_of_eventuallyEq {f g : (Fin n → ℂ) → ℝ} {z : Fin 
 
 theorem wirtHess_eq_hermMat_realIDelDelBar {U : Opens (Fin n → ℂ)}
     (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯) (z : U) :
-    wirtHess (extZero (F := ℝ) (φ : U → ℝ)) z.1 = hermMat (realIDelDelBar (Fin n → ℂ) φ) z := by
+    wirtHess (extZero (F := ℝ) (φ : U → ℝ)) z.val = hermMat (realIDelDelBar (Fin n → ℂ) φ) z := by
   ext a b
   rw [wirtHess_apply, hermMat_realIDelDelBar]
 
@@ -358,15 +358,15 @@ section RealEuclideanBridge
 to `(x_0 + i y_0, …, x_{n-1} + i y_{n-1})`. -/
 def euclidToComplex (n : ℕ) : EuclideanSpace ℝ (Fin (2 * n)) ≃L[ℝ] (Fin n → ℂ) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun x a ↦ ⟨x ⟨2 * a.1, by omega⟩, x ⟨2 * a.1 + 1, by omega⟩⟩
+    { toFun := fun x a ↦ ⟨x ⟨2 * a.val, by omega⟩, x ⟨2 * a.val + 1, by omega⟩⟩
       invFun := fun z ↦ WithLp.toLp 2 fun i : Fin (2 * n) ↦
-        if i.1 % 2 = 0 then (z ⟨i.1 / 2, by omega⟩).re else (z ⟨i.1 / 2, by omega⟩).im
+        if i.val % 2 = 0 then (z ⟨i.val / 2, by omega⟩).re else (z ⟨i.val / 2, by omega⟩).im
       map_add' := fun x y ↦ by funext a; apply Complex.ext <;> rfl
       map_smul' := fun c x ↦ by funext a; apply Complex.ext <;> simp
       left_inv := fun x ↦ by
         ext i
         dsimp only
-        by_cases h : i.1 % 2 = 0
+        by_cases h : i.val % 2 = 0
         · simp only [h, ↓reduceIte]
           exact congrArg x (Fin.ext (by dsimp only; omega))
         · simp only [h, ↓reduceIte]
@@ -375,45 +375,45 @@ def euclidToComplex (n : ℕ) : EuclideanSpace ℝ (Fin (2 * n)) ≃L[ℝ] (Fin 
         funext a
         apply Complex.ext
         · simp [Nat.mul_div_right _ (by omega : 0 < 2)]
-        · have hdiv : (2 * a.1 + 1) / 2 = a.1 := by omega
+        · have hdiv : (2 * a.val + 1) / 2 = a.val := by omega
           simp [hdiv] }
 
 @[simp]
 theorem euclidToComplex_apply (n : ℕ) (x : EuclideanSpace ℝ (Fin (2 * n))) (a : Fin n) :
-    euclidToComplex n x a = ⟨x ⟨2 * a.1, by omega⟩, x ⟨2 * a.1 + 1, by omega⟩⟩ :=
+    euclidToComplex n x a = ⟨x ⟨2 * a.val, by omega⟩, x ⟨2 * a.val + 1, by omega⟩⟩ :=
   rfl
 
 @[simp]
 theorem euclidToComplex_single_even {n : ℕ} (a : Fin n) :
-    euclidToComplex n (EuclideanSpace.single (⟨2 * a.1, by omega⟩ : Fin (2 * n)) (1 : ℝ)) =
+    euclidToComplex n (EuclideanSpace.single (⟨2 * a.val, by omega⟩ : Fin (2 * n)) (1 : ℝ)) =
       stdReVec a := by
   ext k
   apply Complex.ext
   · simp only [euclidToComplex_apply, EuclideanSpace.single, PiLp.single_apply, stdReVec_apply]
     by_cases hka : k = a
     · subst hka; simp
-    · have hne : (⟨2 * k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.1, by omega⟩ := by
+    · have hne : (⟨2 * k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.val, by omega⟩ := by
         intro h; apply hka; exact Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)
       simp [hka, hne]
   · simp only [euclidToComplex_apply, EuclideanSpace.single, PiLp.single_apply, stdReVec_apply]
-    have hne : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.1, by omega⟩ := by
+    have hne : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.val, by omega⟩ := by
       intro h; have := congrArg Fin.val h; dsimp at this; omega
     by_cases hka : k = a <;> simp [hka, hne]
 
 @[simp]
 theorem euclidToComplex_single_odd {n : ℕ} (a : Fin n) :
-    euclidToComplex n (EuclideanSpace.single (⟨2 * a.1 + 1, by omega⟩ : Fin (2 * n)) (1 : ℝ)) =
+    euclidToComplex n (EuclideanSpace.single (⟨2 * a.val + 1, by omega⟩ : Fin (2 * n)) (1 : ℝ)) =
       stdImVec a := by
   ext k
   apply Complex.ext
   · simp only [euclidToComplex_apply, EuclideanSpace.single, PiLp.single_apply, stdImVec_apply]
-    have hne : (⟨2 * k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.1 + 1, by omega⟩ := by
+    have hne : (⟨2 * k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.val + 1, by omega⟩ := by
       intro h; have := congrArg Fin.val h; dsimp at this; omega
     by_cases hka : k = a <;> simp [hka, hne]
   · simp only [euclidToComplex_apply, EuclideanSpace.single, PiLp.single_apply, stdImVec_apply]
     by_cases hka : k = a
     · subst hka; simp
-    · have hne : (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.1 + 1, by omega⟩ := by
+    · have hne : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * n)) ≠ ⟨2 * a.val + 1, by omega⟩ := by
         intro h; apply hka; exact Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)
       simp [hka, hne]
 
@@ -422,26 +422,26 @@ Symmetrization guarantees that `hermOfRealHess M` is Hermitian for every `M`, no
 ones, so its linearization is automatically symmetric in `(i, j)`. -/
 def hermOfRealHess {n : ℕ} (M : Fin (2 * n) → Fin (2 * n) → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun a b ↦
-    ((4⁻¹ : ℝ) * (M ⟨2 * a.1, by omega⟩ ⟨2 * b.1, by omega⟩ +
-        M ⟨2 * b.1, by omega⟩ ⟨2 * a.1, by omega⟩ +
-        M ⟨2 * a.1 + 1, by omega⟩ ⟨2 * b.1 + 1, by omega⟩ +
-        M ⟨2 * b.1 + 1, by omega⟩ ⟨2 * a.1 + 1, by omega⟩) : ℂ) +
-      Complex.I * ((4⁻¹ : ℝ) * (M ⟨2 * a.1 + 1, by omega⟩ ⟨2 * b.1, by omega⟩ +
-        M ⟨2 * b.1, by omega⟩ ⟨2 * a.1 + 1, by omega⟩ -
-        M ⟨2 * a.1, by omega⟩ ⟨2 * b.1 + 1, by omega⟩ -
-        M ⟨2 * b.1 + 1, by omega⟩ ⟨2 * a.1, by omega⟩) : ℂ)
+    ((4⁻¹ : ℝ) * (M ⟨2 * a.val, by omega⟩ ⟨2 * b.val, by omega⟩ +
+        M ⟨2 * b.val, by omega⟩ ⟨2 * a.val, by omega⟩ +
+        M ⟨2 * a.val + 1, by omega⟩ ⟨2 * b.val + 1, by omega⟩ +
+        M ⟨2 * b.val + 1, by omega⟩ ⟨2 * a.val + 1, by omega⟩) : ℂ) +
+      Complex.I * ((4⁻¹ : ℝ) * (M ⟨2 * a.val + 1, by omega⟩ ⟨2 * b.val, by omega⟩ +
+        M ⟨2 * b.val, by omega⟩ ⟨2 * a.val + 1, by omega⟩ -
+        M ⟨2 * a.val, by omega⟩ ⟨2 * b.val + 1, by omega⟩ -
+        M ⟨2 * b.val + 1, by omega⟩ ⟨2 * a.val, by omega⟩) : ℂ)
 
 @[simp]
 theorem hermOfRealHess_apply {n : ℕ} (M : Fin (2 * n) → Fin (2 * n) → ℝ) (a b : Fin n) :
     hermOfRealHess M a b =
-      ((4⁻¹ : ℝ) * (M ⟨2 * a.1, by omega⟩ ⟨2 * b.1, by omega⟩ +
-          M ⟨2 * b.1, by omega⟩ ⟨2 * a.1, by omega⟩ +
-          M ⟨2 * a.1 + 1, by omega⟩ ⟨2 * b.1 + 1, by omega⟩ +
-          M ⟨2 * b.1 + 1, by omega⟩ ⟨2 * a.1 + 1, by omega⟩) : ℂ) +
-        Complex.I * ((4⁻¹ : ℝ) * (M ⟨2 * a.1 + 1, by omega⟩ ⟨2 * b.1, by omega⟩ +
-          M ⟨2 * b.1, by omega⟩ ⟨2 * a.1 + 1, by omega⟩ -
-          M ⟨2 * a.1, by omega⟩ ⟨2 * b.1 + 1, by omega⟩ -
-          M ⟨2 * b.1 + 1, by omega⟩ ⟨2 * a.1, by omega⟩) : ℂ) :=
+      ((4⁻¹ : ℝ) * (M ⟨2 * a.val, by omega⟩ ⟨2 * b.val, by omega⟩ +
+          M ⟨2 * b.val, by omega⟩ ⟨2 * a.val, by omega⟩ +
+          M ⟨2 * a.val + 1, by omega⟩ ⟨2 * b.val + 1, by omega⟩ +
+          M ⟨2 * b.val + 1, by omega⟩ ⟨2 * a.val + 1, by omega⟩) : ℂ) +
+        Complex.I * ((4⁻¹ : ℝ) * (M ⟨2 * a.val + 1, by omega⟩ ⟨2 * b.val, by omega⟩ +
+          M ⟨2 * b.val, by omega⟩ ⟨2 * a.val + 1, by omega⟩ -
+          M ⟨2 * a.val, by omega⟩ ⟨2 * b.val + 1, by omega⟩ -
+          M ⟨2 * b.val + 1, by omega⟩ ⟨2 * a.val, by omega⟩) : ℂ) :=
   rfl
 
 /-- `hermOfRealHess` as a continuous `ℝ`-linear map. -/
@@ -563,7 +563,7 @@ theorem exists_posDef_of_norm_sub_lt {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ} 
         rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul,
           Matrix.star_eq_conjTranspose, Matrix.conjTranspose_conjTranspose,
           ← Matrix.star_eq_conjTranspose, show U * star U = 1 from
-            Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.2, Matrix.vecMul_one]
+            Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.property, Matrix.vecMul_one]
       exact congrArg Complex.re h1
     have hquad : (star v ⬝ᵥ (A *ᵥ v)).re =
         ∑ j : Fin n, hHerm.eigenvalues j * (star (w j) * w j).re := by

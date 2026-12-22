@@ -28,6 +28,11 @@ on canonical Mathlib `SimpleGraph` carriers:
   `SimpleGraph.countDegree`, `SimpleGraph.countDegree_def`, `SimpleGraph.Iso.countDegree_eq`,
   `SimpleGraph.sum_countDegree_eq_card`, `SimpleGraph.countDegree_eq_card_of_isRegularOfDegree`,
   `SimpleGraph.countDegree_eq_zero_of_isRegularOfDegree_of_ne`.
+
+## References
+
+* Eun-Kyung Cho, Ilkyoo Choi, Hyemin Kwon, Boram Park, *A tight bound for independent domination
+  of cubic graphs without 4‐cycles*, arXiv:2112.11720 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,15 +136,16 @@ theorem indepDominationNumber_le_add_induce_compl_setClosedNeighborSet [Finite V
     rw [Finset.disjoint_left]
     intro v hv hmem
     rcases Finset.mem_map.mp hmem with ⟨x, _, rfl⟩
-    exact x.2 ((G.mem_setClosedNeighborSet (S : Set V) x.1).mpr (Or.inl hv))
+    exact x.property ((G.mem_setClosedNeighborSet (S : Set V) x.val).mpr (Or.inl hv))
   have hTind : G.IsIndepSet (T : Set V) := by
     intro u hu v hv huv hadj
     simp only [T, Finset.coe_union, Finset.coe_map, Function.Embedding.coe_subtype,
       Set.mem_union, Finset.mem_coe, Set.mem_image] at hu hv
     rcases hu with hu | ⟨u', hu', rfl⟩ <;> rcases hv with hv | ⟨v', hv', rfl⟩
     · exact hS hu hv huv hadj
-    · exact v'.2 ((G.mem_setClosedNeighborSet (S : Set V) v'.1).mpr (Or.inr ⟨u, hu, hadj⟩))
-    · exact u'.2 ((G.mem_setClosedNeighborSet (S : Set V) u'.1).mpr (Or.inr ⟨v, hv, hadj.symm⟩))
+    · exact v'.property ((G.mem_setClosedNeighborSet (S : Set V) v'.val).mpr (Or.inr ⟨u, hu, hadj⟩))
+    · exact u'.property ((G.mem_setClosedNeighborSet (S : Set V) u'.val).mpr
+        (Or.inr ⟨v, hv, hadj.symm⟩))
     · exact hS'.isIndepSet hu' hv' (fun h ↦ huv (congrArg Subtype.val h)) hadj
   have hTdom : G.IsDominatingSet (T : Set V) := by
     refine isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_
@@ -152,7 +158,7 @@ theorem indepDominationNumber_le_add_induce_compl_setClosedNeighborSet [Finite V
     · let w' : ↑Uᶜ := ⟨w, hwU⟩
       have hw' : w' ∉ S' := fun h ↦ hw.2 w' h rfl
       obtain ⟨v', hv', hadj⟩ := (isDominatingSet_iff.mp hS'.isDominatingSet w').resolve_left hw'
-      exact ⟨v'.1, Finset.mem_coe.mpr
+      exact ⟨v'.val, Finset.mem_coe.mpr
         (Finset.mem_union_right _ (Finset.mem_map.mpr ⟨v', hv', rfl⟩)), hadj⟩
   have hle := G.indepDominationNumber_le_of_isIndepDominatingSet ⟨hTind, hTdom⟩
   have hTcard : T.card = S.card + S'.card := by

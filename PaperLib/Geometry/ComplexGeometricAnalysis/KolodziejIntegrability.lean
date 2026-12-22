@@ -7,7 +7,11 @@ module
 
 public import PaperLib.Geometry.Complex.KahlerPotential
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerRicci.Basic
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejHarmonic
@@ -167,10 +171,10 @@ private theorem lintegral_neg_rpow_ball_le_of_psh {E : Type*} [NormedAddCommGrou
     (aemeasurable_indicator_iff measurableSet_ball).mpr hf_meas
   have hpolar_E : (∫⁻ z in ball (0 : E) R, f z ∂μ) =
       ∫⁻ ξ : sphere (0 : E) 1,
-        (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.1))
+        (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.val))
       ∂μ.toSphere := by
     have h0 : (∫⁻ z in ball (0 : E) R, f z ∂μ) =
-        ∫⁻ z : ({(0 : E)}ᶜ : Set E), (ball (0 : E) R).indicator f z.1 ∂(μ.comap Subtype.val) := by
+        ∫⁻ z : ({(0 : E)}ᶜ : Set E), (ball (0 : E) R).indicator f z.val ∂(μ.comap Subtype.val) := by
       rw [lintegral_subtype_comap (measurableSet_singleton (0 : E)).compl
         ((ball (0 : E) R).indicator f),
         restrict_compl_singleton (μ := μ) (0 : E),
@@ -179,76 +183,78 @@ private theorem lintegral_neg_rpow_ball_le_of_psh {E : Type*} [NormedAddCommGrou
     have hmp := μ.measurePreserving_homeomorphUnitSphereProd
     have hcomp := hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _)
       (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-        (ball (0 : E) R).indicator f (p.2.1 • p.1.1))
+        (ball (0 : E) R).indicator f (p.2.val • p.1.val))
     have hcongr : (fun z : ({(0 : E)}ᶜ : Set E) ↦
-        (ball (0 : E) R).indicator f ((homeomorphUnitSphereProd E z).2.1 • (homeomorphUnitSphereProd
-          E z).1.1)) =
-        fun z : ({(0 : E)}ᶜ : Set E) ↦ (ball (0 : E) R).indicator f z.1 := by
+        (ball (0 : E) R).indicator f ((homeomorphUnitSphereProd E z).2.val •
+            (homeomorphUnitSphereProd
+          E z).1.val)) =
+        fun z : ({(0 : E)}ᶜ : Set E) ↦ (ball (0 : E) R).indicator f z.val := by
       funext z; congr 1
       simp only [homeomorphUnitSphereProd_apply_snd_coe, homeomorphUnitSphereProd_apply_fst_coe]
-      exact smul_inv_smul₀ (norm_ne_zero_iff.mpr z.2) z.1
+      exact smul_inv_smul₀ (norm_ne_zero_iff.mpr z.property) z.val
     rw [hcongr] at hcomp; rw [hcomp]
     have hprod_meas : AEMeasurable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-        (ball (0 : E) R).indicator f (p.2.1 • p.1.1))
+        (ball (0 : E) R).indicator f (p.2.val • p.1.val))
         (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
       have hm1_r : AEMeasurable ((ball (0 : E) R).indicator f) (μ.restrict ({(0 : E)}ᶜ : Set E)) :=
         hind_meas.restrict
-      have hm1 : AEMeasurable (fun z : ({(0 : E)}ᶜ : Set E) ↦ (ball (0 : E) R).indicator f z.1)
+      have hm1 : AEMeasurable (fun z : ({(0 : E)}ᶜ : Set E) ↦ (ball (0 : E) R).indicator f z.val)
           (μ.comap Subtype.val) :=
         hm1_r.comp_quasiMeasurePreserving
-          (measurePreserving_subtype_coe (measurableSet_singleton (0 :
+          (measurePreserving_subtypeVal (measurableSet_singleton (0 :
             E)).compl).quasiMeasurePreserving
       rw [← hmp.map_eq]
       exact (MeasurableEmbedding.aemeasurable_map_iff (Homeomorph.measurableEmbedding _)).mpr
         (by simpa only [Function.comp_def, hcongr] using hm1)
     rw [lintegral_prod _ hprod_meas]
     refine lintegral_congr fun ξ ↦ ?_
-    have hξ : ‖ξ.1‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.2
+    have hξ : ‖ξ.val‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.property
     have hm_pow : Measurable (fun r : Ioi (0 : ℝ) ↦
-      ENNReal.ofReal (r.1 ^ (Module.finrank ℝ E - 1))) :=
-      ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _)
+      ENNReal.ofReal (r.val ^ (Module.finrank ℝ E - 1))) :=
+      ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _)
     rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul_non_measurable _ hm_pow
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
     dsimp only [Pi.mul_apply]
     rw [lintegral_subtype_comap measurableSet_Ioi
       (fun r : ℝ ↦
-        ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * (ball (0 : E) R).indicator f (r • ξ.1)),
+        ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * (ball (0 : E) R).indicator f (r • ξ.val)),
       ← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioi]
     refine lintegral_congr fun r ↦ ?_
     by_cases hr0 : 0 < r
     · by_cases hrR : r < R
-      · have hmem : r • ξ.1 ∈ ball (0 : E) R := by
+      · have hmem : r • ξ.val ∈ ball (0 : E) R := by
           rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hr0.le, hξ, mul_one]; exact hrR
         rw [indicator_of_mem hr0, indicator_of_mem hmem,
           indicator_of_mem (show r ∈ Ioo 0 R from ⟨hr0, hrR⟩)]
-      · have hnmem : r • ξ.1 ∉ ball (0 : E) R := by
+      · have hnmem : r • ξ.val ∉ ball (0 : E) R := by
           rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hr0.le, hξ, mul_one]; exact hrR
         rw [indicator_of_mem hr0, indicator_of_notMem hnmem, mul_zero,
           indicator_of_notMem (fun h : r ∈ Ioo 0 R ↦ hrR h.2)]
     · rw [indicator_of_notMem hr0, indicator_of_notMem (fun h : r ∈ Ioo 0 R ↦ hr0 h.1)]
   -- Step 3: Slice along each complex line `t ↦ t • ξ.1` and apply Part 1.
   have hslice : ∀ ξ : sphere (0 : E) 1,
-      (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.1)) ≤
+      (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.val)) ≤
         ENNReal.ofReal (R ^ (Module.finrank ℝ E - 2) * disc2DConst R Q * a ^ Q) := by
     intro ξ
-    have hξ : ‖ξ.1‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.2
-    let w : ℂ → ℝ := fun t ↦ u (t • ξ.1)
-    have hmap : MapsTo (fun t : ℂ ↦ t • ξ.1) (ball (0 : ℂ) (2 * R)) (ball (0 : E) (2 * R)) :=
+    have hξ : ‖ξ.val‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.property
+    let w : ℂ → ℝ := fun t ↦ u (t • ξ.val)
+    have hmap : MapsTo (fun t : ℂ ↦ t • ξ.val) (ball (0 : ℂ) (2 * R)) (ball (0 : E) (2 * R)) :=
       fun t ht ↦ by
       rw [mem_ball_zero_iff] at ht ⊢; rw [norm_smul, hξ, mul_one]; exact ht
     have hw_c2 : ContDiffOn ℝ 2 w (ball (0 : ℂ) (2 * R)) :=
       hu.comp ((contDiff_id.smul contDiff_const).contDiffOn) hmap
     have hw_sub : ∀ t ∈ ball (0 : ℂ) (2 * R), 0 ≤ lap2D w t := fun t ht ↦ by
-      have hlin : (fun s : ℂ ↦ s • ξ.1) = ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.1) := rfl
-      have hlevi := leviForm_comp_apply (f := u) (g := ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.1))
+      have hlin : (fun s : ℂ ↦ s • ξ.val) = ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.val) := rfl
+      have hlevi := leviForm_comp_apply (f := u) (g :=
+          ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.val))
         (hu.contDiffAt (isOpen_ball.mem_nhds (hmap ht)))
-        ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.1).contDiff.contDiffAt (1 : ℂ) (1 : ℂ)
+        ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.val).contDiff.contDiffAt (1 : ℂ) (1 : ℂ)
       rw [ContinuousLinearMap.fderiv] at hlevi
       simp only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
         one_smul] at hlevi
-      change 0 ≤ 4 * (leviForm (u ∘ ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.1)) t 1 1).re
+      change 0 ≤ 4 * (leviForm (u ∘ ((ContinuousLinearMap.id ℂ ℂ).smulRight ξ.val)) t 1 1).re
       rw [hlevi]
-      exact mul_nonneg (by norm_num) (hu_psh _ (hmap ht) ξ.1)
+      exact mul_nonneg (by norm_num) (hu_psh _ (hmap ht) ξ.val)
     have hw_disc := lintegral_neg_rpow_disc_le hR hQ ha hw_c2
       (fun t ht ↦ hu_nonpos _ (hmap ht)) hw_sub (by simpa [w] using hu0)
     have hmeas_w : AEMeasurable (fun p : ℝ × ℝ ↦ ENNReal.ofReal ((-w (p.1 • unitVec p.2)) ^ Q))
@@ -258,7 +264,7 @@ private theorem lintegral_neg_rpow_ball_le_of_psh {E : Type*} [NormedAddCommGrou
         ((hw_c2.continuousOn.neg.comp continuous_polar_prod.continuousOn fun p hp ↦ by
           rw [mem_ball_zero_iff, norm_smul_unitVec hp.1.1.le]; linarith [hp.1.2]).rpow_const
           fun _ _ ↦ Or.inr hQ0.le)).aemeasurable (measurableSet_Ioo.prod measurableSet_Ioo)
-    calc (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.1))
+    calc (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.val))
         ≤ ∫⁻ r in Ioo (0 : ℝ) R,
             ENNReal.ofReal (R ^ (Module.finrank ℝ E - 2)) *
               (∫⁻ θ in Ioo (-Real.pi) Real.pi,
@@ -267,9 +273,9 @@ private theorem lintegral_neg_rpow_ball_le_of_psh {E : Type*} [NormedAddCommGrou
           rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
             ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
           refine setLIntegral_mono' measurableSet_Ioo fun θ _ ↦ ?_
-          have hsmul : unitVec θ • (r • ξ.1) = (r • unitVec θ) • ξ.1 := by
+          have hsmul : unitVec θ • (r • ξ.val) = (r • unitVec θ) • ξ.val := by
             rw [smul_comm, smul_assoc]
-          rw [show w (r • unitVec θ) = u (unitVec θ • (r • ξ.1)) by simp [w, hsmul],
+          rw [show w (r • unitVec θ) = u (unitVec θ • (r • ξ.val)) by simp [w, hsmul],
             ← mul_assoc, ← ENNReal.ofReal_mul (pow_nonneg hR.le _)]
           refine mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _
           have hexp : Module.finrank ℝ E - 1 = (Module.finrank ℝ E - 2) + 1 := by omega
@@ -290,7 +296,7 @@ private theorem lintegral_neg_rpow_ball_le_of_psh {E : Type*} [NormedAddCommGrou
       ENNReal.ofReal (2 * Real.pi) * ENNReal.ofReal (ballPSHConst μ R Q * a ^ Q) := by
     rw [hrot_avg, hpolar_E]
     calc (∫⁻ ξ : sphere (0 : E) 1,
-            (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.1))
+            (∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • ξ.val))
           ∂μ.toSphere)
         ≤ ∫⁻ _ : sphere (0 : E) 1,
             ENNReal.ofReal (R ^ (Module.finrank ℝ E - 2) * disc2DConst R Q * a ^ Q) ∂μ.toSphere :=
@@ -383,7 +389,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private lemma inChartAt_realHalfDC_apply (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (v : E) :
-    RoughForm.inChartAt (realHalfDC E φ).1 x₀ z ![v] =
+    RoughForm.inChartAt (realHalfDC E φ).val x₀ z ![v] =
       -(2⁻¹ : ℝ) * fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) z (Complex.I • v) := by
   rw [RoughForm.inChartAt_apply]
   have hv : (fun i : Fin 1 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
@@ -416,14 +422,14 @@ evaluated on `(v,
   I • v)` equals twice the real part of the Levi form of `φ ∘ (extChartAt x₀).symm`. -/
 theorem inChartAt_realIDelDelBar_apply_I_smul (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (v : E) :
-    RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ z ![v, Complex.I • v] =
+    RoughForm.inChartAt (realIDelDelBar E φ).val x₀ z ![v, Complex.I • v] =
       2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v v).re := by
   have _ : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := by
     rw [show (∞ : WithTop ℕ∞) + 1 = (∞ : WithTop ℕ∞) by simp]; infer_instance
   have hzR : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target := hz
   have hopen : IsOpen (extChartAt 𝓘(ℝ, E) x₀).target := isOpen_extChartAt_target x₀
-  have hΘ_diff : DifferentiableAt ℝ (RoughForm.inChartAt (realHalfDC E φ).1 x₀) z := by
-    have hΘ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt (realHalfDC E φ).1 x₀)
+  have hΘ_diff : DifferentiableAt ℝ (RoughForm.inChartAt (realHalfDC E φ).val x₀) z := by
+    have hΘ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt (realHalfDC E φ).val x₀)
         (extChartAt 𝓘(ℝ, E) x₀).target := by
       simpa only [hopen.interior_eq] using
         (realHalfDC E φ).isSmoothForm.contDiffOn_inChartAt_interior_target x₀
@@ -438,10 +444,10 @@ theorem inChartAt_realIDelDelBar_apply_I_smul (φ : C^∞⟮𝓘(ℝ, E), M; �
       contMDiffOn_iff_contDiffOn.mp (φ.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x₀))
     exact ((hφ_sm z hzR).contDiffAt (hopen.mem_nhds hzR)).of_le (by simp)
   have hder (u a : E) :
-      fderiv ℝ (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).1 x₀ y (fun _ ↦ u)) z a =
+      fderiv ℝ (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).val x₀ y (fun _ ↦ u)) z a =
         -(2⁻¹ : ℝ) * fderiv ℝ (fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm)) z a (Complex.I • u) :=
           by
-    have heval : (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).1 x₀ y (fun _ ↦ u)) =ᶠ[𝓝 z]
+    have heval : (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).val x₀ y (fun _ ↦ u)) =ᶠ[𝓝 z]
         fun y ↦ -(2⁻¹ : ℝ) * fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) y (Complex.I • u) := by
       filter_upwards [hopen.mem_nhds hzR] with y hy
       rw [show (fun _ : Fin 1 ↦ u) = ![u] by ext i; fin_cases i; rfl,
@@ -652,7 +658,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
     (fun x _ ↦ mem_iUnion.mpr ⟨x, hV₀_mem x⟩)
   let m := t.card
   let eFin : Fin m ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  let p : Fin m → M := fun i ↦ (eFin i).1
+  let p : Fin m → M := fun i ↦ (eFin i).val
   let r : Fin m → ℝ := fun i ↦ r₀ (p i)
   let V : Fin m → Set M := fun i ↦ V₀ (p i)
   have hcover : (⋃ i : Fin m, V i) = univ := by
@@ -663,7 +669,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
   have hchart_data : ∀ i : Fin m, ∃ (A B D : ℝ), 0 ≤ A ∧ 0 ≤ B ∧ 0 ≤ D ∧
       (∀ z ∈ closedBall (extChartAt 𝓘(ℂ, E) (p i) (p i)) (3 * r i),
         A * ψ z ≤ B ∧
-        ∀ v : E, RoughForm.inChartAt σ.1 (p i) z ![v,
+        ∀ v : E, RoughForm.inChartAt σ.val (p i) z ![v,
           Complex.I • v] ≤ 2 * (A * (leviForm ψ z v v).re)) ∧
       (∀ y ∈ ball (extChartAt 𝓘(ℂ, E) (p i) (p i)) (r i / 2),
         chartVolumeDensity (I := 𝓘(ℝ, E)) (p i) ((extChartAt 𝓘(ℝ, E) (p i)).symm y) ≤ D) := by
@@ -673,7 +679,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
     have hopenR : IsOpen (extChartAt 𝓘(ℝ, E) (p i)).target := isOpen_extChartAt_target (p i)
     have hcb3 : closedBall (extChartAt 𝓘(ℂ, E) (p i) (p i)) (3 * r i) ⊆
         (extChartAt 𝓘(ℝ, E) (p i)).target := hr₀_sub (p i)
-    have hσ_cont : ContinuousOn (RoughForm.inChartAt σ.1 (p i))
+    have hσ_cont : ContinuousOn (RoughForm.inChartAt σ.val (p i))
         (closedBall (extChartAt 𝓘(ℂ, E) (p i) (p i)) (3 * r i)) := by
       have hsm := σ.isSmoothForm.contDiffOn_inChartAt_interior_target (p i)
       rw [hopenR.interior_eq] at hsm
@@ -704,17 +710,17 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
     obtain ⟨D₀, hD₀⟩ := (isCompact_closedBall _ _).exists_bound_of_continuousOn hdens_cont
     refine ⟨A, B, max D₀ 0, hA, hB, le_max_right _ _, fun z hz ↦ ⟨?_, fun v ↦ ?_⟩, fun y hy ↦ ?_⟩
     · exact (le_abs_self _).trans ((hB₀ z hz).trans (le_max_left _ _))
-    · have hnorm_le : RoughForm.inChartAt σ.1 (p i) z ![v, Complex.I • v] ≤ M₁ * ‖v‖ ^ 2 := by
-        calc RoughForm.inChartAt σ.1 (p i) z ![v, Complex.I • v]
-            ≤ ‖RoughForm.inChartAt σ.1 (p i) z ![v, Complex.I • v]‖ := le_abs_self _
-          _ ≤ ‖RoughForm.inChartAt σ.1 (p i) z‖ * ∏ k : Fin 2, ‖(![v,
+    · have hnorm_le : RoughForm.inChartAt σ.val (p i) z ![v, Complex.I • v] ≤ M₁ * ‖v‖ ^ 2 := by
+        calc RoughForm.inChartAt σ.val (p i) z ![v, Complex.I • v]
+            ≤ ‖RoughForm.inChartAt σ.val (p i) z ![v, Complex.I • v]‖ := le_abs_self _
+          _ ≤ ‖RoughForm.inChartAt σ.val (p i) z‖ * ∏ k : Fin 2, ‖(![v,
             Complex.I • v] : Fin 2 → E) k‖ :=
               ContinuousAlternatingMap.le_opNorm _ _
           _ ≤ M₁ * (‖v‖ * ‖Complex.I • v‖) := by
               rw [Fin.prod_univ_two]; dsimp only [Matrix.cons_val_zero, Matrix.cons_val_one]
               exact mul_le_mul_of_nonneg_right ((hM₀ z hz).trans (le_max_left _ _)) (by positivity)
           _ = M₁ * ‖v‖ ^ 2 := by rw [norm_smul, Complex.norm_I, one_mul, sq]
-      calc RoughForm.inChartAt σ.1 (p i) z ![v, Complex.I • v]
+      calc RoughForm.inChartAt σ.val (p i) z ![v, Complex.I • v]
           ≤ M₁ * ‖v‖ ^ 2 := hnorm_le
         _ = 2 * A * (cψ * ‖v‖ ^ 2) := by dsimp only [A]; field_simp
         _ ≤ 2 * A * (leviForm ψ z v v).re := mul_le_mul_of_nonneg_left (hψ_levi z v) (by positivity)
@@ -728,7 +734,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
   have hD_nn : ∀ i, 0 ≤ D_c i := fun i ↦ (hchart_data i).choose_spec.choose_spec.choose_spec.2.2.1
   have hAB : ∀ i, ∀ z ∈ closedBall (extChartAt 𝓘(ℂ, E) (p i) (p i)) (3 * r i),
       A_c i * ψ z ≤ B_c i ∧
-      ∀ v : E, RoughForm.inChartAt σ.1 (p i) z ![v,
+      ∀ v : E, RoughForm.inChartAt σ.val (p i) z ![v,
         Complex.I • v] ≤ 2 * (A_c i * (leviForm ψ z v v).re) :=
     fun i ↦ (hchart_data i).choose_spec.choose_spec.choose_spec.2.2.2.1
   have hD : ∀ i, ∀ y ∈ ball (extChartAt 𝓘(ℂ, E) (p i) (p i)) (r i / 2),
@@ -810,7 +816,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
         simp only [LinearMap.smul_apply, smul_eq_mul]
         exact congrArg ((A_c i : ℂ) * ·) h
       rw [hlevi_φ, hlevi_q, Complex.re_ofReal_mul]
-      have hpert_tames : 0 ≤ RoughForm.inChartAt (σ.perturbedForm φ).1 (p i) (z₀ + y) ![v,
+      have hpert_tames : 0 ≤ RoughForm.inChartAt (σ.perturbedForm φ).val (p i) (z₀ + y) ![v,
         Complex.I • v] := by
         rw [RoughForm.inChartAt_apply]
         let w := mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) (p i)).symm (range 𝓘(ℝ,
@@ -828,10 +834,10 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
         by_cases hw0 : w = 0
         · rw [hw0, SmoothBundleForm.eval₂_zero_left]
         · exact (SmoothTwoForm.tames_iff.mp (σ.mem_kahlerPotentials_iff.mp hφ) _ w hw0).le
-      have hsplit_form : RoughForm.inChartAt (σ.perturbedForm φ).1 (p i) (z₀ + y) ![v,
+      have hsplit_form : RoughForm.inChartAt (σ.perturbedForm φ).val (p i) (z₀ + y) ![v,
         Complex.I • v] =
-          RoughForm.inChartAt σ.1 (p i) (z₀ + y) ![v, Complex.I • v] +
-            RoughForm.inChartAt (realIDelDelBar E φ).1 (p i) (z₀ + y) ![v, Complex.I • v] := by
+          RoughForm.inChartAt σ.val (p i) (z₀ + y) ![v, Complex.I • v] +
+            RoughForm.inChartAt (realIDelDelBar E φ).val (p i) (z₀ + y) ![v, Complex.I • v] := by
         simp [SmoothTwoForm.perturbedForm_def, RoughForm.inChartAt_apply]
       rw [hsplit_form, inChartAt_realIDelDelBar_apply_I_smul φ (p i) hy_tgt v] at hpert_tames
       linarith [(hAB i (z₀ + y) hy_cb).2 v]

@@ -434,7 +434,7 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
         refine SimpleGraph.ComponentCompl.mem_of_walk_avoiding (Γ.componentComplMk_mem hu₀_notB₀g)
           (pw.map (SimpleGraph.Embedding.induce _).toHom) fun z hz hzB₀g ↦ ?_
         obtain ⟨z', _, rfl⟩ := List.mem_map.mp (SimpleGraph.Walk.support_map _ pw ▸ hz)
-        exact Set.disjoint_left.mp hKm_disj_B₀g z'.2 hzB₀g
+        exact Set.disjoint_left.mp hKm_disj_B₀g z'.property hzB₀g
       obtain ⟨⟨v₁, u₁⟩, hv₁C₁, hu₁Km, hadj_v₁u₁⟩ :=
         SimpleGraph.ComponentCompl.exists_adj_boundary_pair hconn.preconnected ⟨u₀, hu₀⟩ C₁
       have hv₁_notB₀g : v₁ ∉ (B₀g : Set G) := fun hv₁B ↦ by
@@ -471,31 +471,31 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
           hqC₁ w (q.support_takeUntil_subset_support hz_supp hw)
         exact Nat.find_min hex_walk_C₁_B₀g (hq_len ▸ hlt) ⟨z, q₁, hzB₀g, hq₁C₁, rfl⟩
       let qp := q.toPath
-      have hqpC₁ : ∀ z ∈ qp.1.support, z ∈ (C₁ : Set G) := fun z hz ↦
+      have hqpC₁ : ∀ z ∈ qp.val.support, z ∈ (C₁ : Set G) := fun z hz ↦
         hqC₁ z (SimpleGraph.Walk.support_toPath_subset_support q hz)
-      have hqp_len : qp.1.length = n_min := le_antisymm
+      have hqp_len : qp.val.length = n_min := le_antisymm
         (q.length_bypass_le_length.trans hq_len.le)
-        (Nat.find_min' hex_walk_C₁_B₀g ⟨b₁, qp.1, hb₁B₀g, hqpC₁, rfl⟩)
-      have hqp_sub_E₀_or : ∀ z ∈ qp.1.support, z ∈ (E₀ : Set G) ∨ z = b₁ := by
+        (Nat.find_min' hex_walk_C₁_B₀g ⟨b₁, qp.val, hb₁B₀g, hqpC₁, rfl⟩)
+      have hqp_sub_E₀_or : ∀ z ∈ qp.val.support, z ∈ (E₀ : Set G) ∨ z = b₁ := by
         intro z hz_supp
         by_cases hzb₁ : z = b₁
         · exact Or.inr hzb₁
         · left
-          let q₁ := qp.1.takeUntil z hz_supp
+          let q₁ := qp.val.takeUntil z hz_supp
           refine SimpleGraph.ComponentCompl.mem_of_walk_avoiding hv₁E₀ q₁ fun w hw hwB₀g ↦ ?_
-          have hw_supp : w ∈ qp.1.support := qp.1.support_takeUntil_subset_support hz_supp hw
+          have hw_supp : w ∈ qp.val.support := qp.val.support_takeUntil_subset_support hz_supp hw
           have hwq_supp : w ∈ q.support := SimpleGraph.Walk.support_toPath_subset_support q hw_supp
           by_cases hwb₁ : w = b₁
           · subst hwb₁
-            have hq₁_len : q₁.length < qp.1.length := by
-              have hle := qp.1.length_takeUntil_le_length hz_supp
-              by_cases heq : q₁.length = qp.1.length
+            have hq₁_len : q₁.length < qp.val.length := by
+              have hle := qp.val.length_takeUntil_le_length hz_supp
+              by_cases heq : q₁.length = qp.val.length
               · exfalso
-                have htot := SimpleGraph.Walk.take_spec qp.1 hz_supp
+                have htot := SimpleGraph.Walk.take_spec qp.val hz_supp
                 have hlen_sum := congrArg SimpleGraph.Walk.length htot
                 rw [SimpleGraph.Walk.length_append, heq] at hlen_sum
-                have hdrop0 : (qp.1.dropUntil z hz_supp).length = 0 := by omega
-                cases hd : qp.1.dropUntil z hz_supp with
+                have hdrop0 : (qp.val.dropUntil z hz_supp).length = 0 := by omega
+                cases hd : qp.val.dropUntil z hz_supp with
                 | nil => exact hzb₁ rfl
                 | cons _ _ => simp [hd] at hdrop0
               · exact lt_of_le_of_ne hle heq
@@ -504,11 +504,11 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
             have hq₂_len : q₂.length < n_min :=
               (q₁.length_takeUntil_le_length hw).trans_lt hlen_lt_n
             have hq₂C₁ : ∀ x ∈ q₂.support, x ∈ (C₁ : Set G) := fun x hx ↦
-              hqpC₁ x (qp.1.support_takeUntil_subset_support hz_supp
+              hqpC₁ x (qp.val.support_takeUntil_subset_support hz_supp
                 (q₁.support_takeUntil_subset_support hw hx))
             exact Nat.find_min hex_walk_C₁_B₀g hq₂_len ⟨w, q₂, hwB₀g, hq₂C₁, rfl⟩
           · exact hq_avoid_B₀g w hwq_supp hwb₁ hwB₀g
-      let P_fin : Finset G := qp.1.support.toFinset
+      let P_fin : Finset G := qp.val.support.toFinset
       let K_next : Finset G := Km ∪ P_fin ∪ B₀g
       have hK_next_ne : (K_next : Set G).Nonempty := ⟨u₀, Finset.mem_coe.mpr
         (Finset.mem_union_left _ (Finset.mem_union_left _ hu₀))⟩
@@ -528,9 +528,10 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
           rcases hy with ⟨by', hby', rfl⟩
           obtain ⟨p⟩ := hB₀_conn ⟨bx, hbx⟩ ⟨by', hby'⟩
           let φ_g : (Γ.induce (B₀ : Set G)) →g (Γ.induce (B₀g : Set G)) :=
-            { toFun := fun z ↦ ⟨z.1 * g, Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨z.1, z.2, rfl⟩)⟩
+            { toFun := fun z ↦ ⟨z.val * g, Finset.mem_coe.mpr
+                (Finset.mem_image.mpr ⟨z.val, z.property, rfl⟩)⟩
               map_rel' := fun {a b} hab ↦ by
-                change Γ.Adj (a.1 * g) (b.1 * g)
+                change Γ.Adj (a.val * g) (b.val * g)
                 exact (SimpleGraph.rightCayleyMulRightIso S g).map_rel_iff.mpr hab }
           exact ⟨p.map φ_g⟩
         have h1_reach : ∀ x : K_next, (Γ.induce (K_next : Set G)).Reachable
@@ -539,20 +540,20 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
           have hv₁_Kn : v₁ ∈ (K_next : Set G) := hP_sub_Kn (by
             simp [P_fin])
           have hb₁_Kn : b₁ ∈ (K_next : Set G) := hB₀g_sub_Kn hb₁B₀g
-          have hP_reach : ∀ z ∈ qp.1.support, ∀ hz : z ∈ (K_next : Set G),
+          have hP_reach : ∀ z ∈ qp.val.support, ∀ hz : z ∈ (K_next : Set G),
               (Γ.induce (K_next : Set G)).Reachable ⟨v₁, hv₁_Kn⟩ ⟨z, hz⟩ := fun z hz_s hz ↦ by
-            refine ⟨SimpleGraph.Walk.induce (K_next : Set G) (qp.1.takeUntil z hz_s) fun w hw ↦
-              hP_sub_Kn (by simpa [P_fin] using qp.1.support_takeUntil_subset_support hz_s hw)⟩
+            refine ⟨SimpleGraph.Walk.induce (K_next : Set G) (qp.val.takeUntil z hz_s) fun w hw ↦
+              hP_sub_Kn (by simpa [P_fin] using qp.val.support_takeUntil_subset_support hz_s hw)⟩
           have hu₁_v₁ : (Γ.induce (K_next : Set G)).Reachable ⟨u₁, hKm_sub_Kn hu₁Km⟩
               ⟨v₁, hv₁_Kn⟩ := SimpleGraph.Adj.reachable hadj_v₁u₁.symm
           have hv₁_b₁ : (Γ.induce (K_next : Set G)).Reachable ⟨v₁, hv₁_Kn⟩ ⟨b₁, hb₁_Kn⟩ :=
-            hP_reach b₁ qp.1.end_mem_support hb₁_Kn
+            hP_reach b₁ qp.val.end_mem_support hb₁_Kn
           have hx_mem : x ∈ (Km : Set G) ∨ x ∈ (P_fin : Set G) ∨ x ∈ (B₀g : Set G) := by
             simpa [K_next, Finset.mem_coe, Finset.mem_union, or_assoc] using hx
           rcases hx_mem with hxKm | hxP | hxB
           · obtain ⟨pw⟩ := hKm_conn ⟨u₁, hu₁Km⟩ ⟨x, hxKm⟩
             exact ⟨pw.map (SimpleGraph.induceHom .id hKm_sub_Kn)⟩
-          · have hxs : x ∈ qp.1.support := by simpa [P_fin] using hxP
+          · have hxs : x ∈ qp.val.support := by simpa [P_fin] using hxP
             exact hu₁_v₁.trans (hP_reach x hxs hx)
           · obtain ⟨pw⟩ := hB₀g_conn ⟨b₁, hb₁B₀g⟩ ⟨x, hxB⟩
             exact (hu₁_v₁.trans hv₁_b₁).trans ⟨pw.map (SimpleGraph.induceHom .id hB₀g_sub_Kn)⟩
@@ -571,12 +572,12 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
         intro z hz
         rcases hz with hzKm | hzP
         · exact Or.inl (hKm_sub_E₀ hzKm)
-        · have hzs : z ∈ qp.1.support := by simpa [P_fin] using hzP
+        · have hzs : z ∈ qp.val.support := by simpa [P_fin] using hzP
           rcases hqp_sub_E₀_or z hzs with hzE₀ | rfl
           · exact Or.inl hzE₀
           · exact Or.inr hb₁B₀g
-      let A := {C : {C : Γ.ComponentCompl (Km : Set G) // (C : Set G).Infinite} // C.1 ≠ C₁}
-      let B := {E : {E : Γ.ComponentCompl (B₀g : Set G) // (E : Set G).Infinite} // E.1 ≠ E₀}
+      let A := {C : {C : Γ.ComponentCompl (Km : Set G) // (C : Set G).Infinite} // C.val ≠ C₁}
+      let B := {E : {E : Γ.ComponentCompl (B₀g : Set G) // (E : Set G).Infinite} // E.val ≠ E₀}
       let fA : A → {D : Γ.ComponentCompl (K_next : Set G) // (D : Set G).Infinite} :=
         fun ⟨⟨C, hCinf⟩, hCne⟩ ↦
           have hdisj : Disjoint (C : Set G) (K_next : Set G) := by
@@ -623,7 +624,7 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
             exact SimpleGraph.ComponentCompl.mem_of_walk_avoiding (Γ.componentComplMk_mem hx₀) pw
               fun z hz hzKn ↦ Set.disjoint_left.mp hdisj (hpw z hz) hzKn
           ⟨D, hEinf.mono hED⟩
-      have hE_sub_C₁ : ∀ E : B, (E.1.1 : Set G) ⊆ (C₁ : Set G) := fun ⟨⟨E, _⟩, hEne⟩ ↦ by
+      have hE_sub_C₁ : ∀ E : B, (E.val.val : Set G) ⊆ (C₁ : Set G) := fun ⟨⟨E, _⟩, hEne⟩ ↦ by
         obtain ⟨⟨vE, bE⟩, hvE, hbE, hadj⟩ :=
           SimpleGraph.ComponentCompl.exists_adj_boundary_pair hconn.preconnected
             ⟨g, hgB₀g⟩ E
@@ -638,44 +639,44 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
         exact SimpleGraph.ComponentCompl.mem_of_walk_avoiding hvC₁ pw fun z hz hzKm ↦
           hsubC z (hpw z hz) hzKm
       have hdisj_AB : ∀ (a : A) (b : B), fA a ≠ fB b := fun a b heq ↦ by
-        have hhomA : (fA a).1.hom (Finset.coe_subset.mpr fun x hx ↦
-            Finset.mem_union_left _ (Finset.mem_union_left _ hx)) = a.1.1 := by
+        have hhomA : (fA a).val.hom (Finset.coe_subset.mpr fun x hx ↦
+            Finset.mem_union_left _ (Finset.mem_union_left _ hx)) = a.val.val := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
-          refine Set.not_disjoint_iff.mpr ⟨a.1.1.nonempty.some, ?_, a.1.1.nonempty.some_mem⟩
+          refine Set.not_disjoint_iff.mpr ⟨a.val.val.nonempty.some, ?_, a.val.val.nonempty.some_mem⟩
           exact Γ.componentComplMk_mem _
-        have hhomB : (fB b).1.hom (Finset.coe_subset.mpr fun x hx ↦
+        have hhomB : (fB b).val.hom (Finset.coe_subset.mpr fun x hx ↦
             Finset.mem_union_left _ (Finset.mem_union_left _ hx)) = C₁ := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
           refine Set.not_disjoint_iff.mpr
-            ⟨b.1.1.nonempty.some, ?_, hE_sub_C₁ b b.1.1.nonempty.some_mem⟩
+            ⟨b.val.val.nonempty.some, ?_, hE_sub_C₁ b b.val.val.nonempty.some_mem⟩
           exact Γ.componentComplMk_mem _
-        have hEqC : a.1.1 = C₁ := hhomA.symm.trans ((congrArg (fun x ↦
-          x.1.hom (Finset.coe_subset.mpr fun z hz ↦
+        have hEqC : a.val.val = C₁ := hhomA.symm.trans ((congrArg (fun x ↦
+          x.val.hom (Finset.coe_subset.mpr fun z hz ↦
             Finset.mem_union_left _ (Finset.mem_union_left _ hz))) heq).trans hhomB)
-        exact a.2 hEqC
+        exact a.property hEqC
       have hinjA : Injective fA := fun a₁ a₂ heq ↦ by
-        have h1 : (fA a₁).1.hom (Finset.coe_subset.mpr hKm_sub_Kn) = a₁.1.1 := by
+        have h1 : (fA a₁).val.hom (Finset.coe_subset.mpr hKm_sub_Kn) = a₁.val.val := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
-          exact Set.not_disjoint_iff.mpr ⟨a₁.1.1.nonempty.some, Γ.componentComplMk_mem _,
-            a₁.1.1.nonempty.some_mem⟩
-        have h2 : (fA a₂).1.hom (Finset.coe_subset.mpr hKm_sub_Kn) = a₂.1.1 := by
+          exact Set.not_disjoint_iff.mpr ⟨a₁.val.val.nonempty.some, Γ.componentComplMk_mem _,
+            a₁.val.val.nonempty.some_mem⟩
+        have h2 : (fA a₂).val.hom (Finset.coe_subset.mpr hKm_sub_Kn) = a₂.val.val := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
-          exact Set.not_disjoint_iff.mpr ⟨a₂.1.1.nonempty.some, Γ.componentComplMk_mem _,
-            a₂.1.1.nonempty.some_mem⟩
-        have ha : a₁.1.1 = a₂.1.1 := h1.symm.trans ((congrArg (fun x ↦
-          x.1.hom (Finset.coe_subset.mpr hKm_sub_Kn)) heq).trans h2)
+          exact Set.not_disjoint_iff.mpr ⟨a₂.val.val.nonempty.some, Γ.componentComplMk_mem _,
+            a₂.val.val.nonempty.some_mem⟩
+        have ha : a₁.val.val = a₂.val.val := h1.symm.trans ((congrArg (fun x ↦
+          x.val.hom (Finset.coe_subset.mpr hKm_sub_Kn)) heq).trans h2)
         exact Subtype.ext (Subtype.ext ha)
       have hinjB : Injective fB := fun b₁ b₂ heq ↦ by
-        have h1 : (fB b₁).1.hom (Finset.coe_subset.mpr hB₀g_sub_Kn) = b₁.1.1 := by
+        have h1 : (fB b₁).val.hom (Finset.coe_subset.mpr hB₀g_sub_Kn) = b₁.val.val := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
-          exact Set.not_disjoint_iff.mpr ⟨b₁.1.1.nonempty.some, Γ.componentComplMk_mem _,
-            b₁.1.1.nonempty.some_mem⟩
-        have h2 : (fB b₂).1.hom (Finset.coe_subset.mpr hB₀g_sub_Kn) = b₂.1.1 := by
+          exact Set.not_disjoint_iff.mpr ⟨b₁.val.val.nonempty.some, Γ.componentComplMk_mem _,
+            b₁.val.val.nonempty.some_mem⟩
+        have h2 : (fB b₂).val.hom (Finset.coe_subset.mpr hB₀g_sub_Kn) = b₂.val.val := by
           rw [SimpleGraph.ComponentCompl.hom_eq_iff_not_disjoint]
-          exact Set.not_disjoint_iff.mpr ⟨b₂.1.1.nonempty.some, Γ.componentComplMk_mem _,
-            b₂.1.1.nonempty.some_mem⟩
-        have hb : b₁.1.1 = b₂.1.1 := h1.symm.trans ((congrArg (fun x ↦
-          x.1.hom (Finset.coe_subset.mpr hB₀g_sub_Kn)) heq).trans h2)
+          exact Set.not_disjoint_iff.mpr ⟨b₂.val.val.nonempty.some, Γ.componentComplMk_mem _,
+            b₂.val.val.nonempty.some_mem⟩
+        have hb : b₁.val.val = b₂.val.val := h1.symm.trans ((congrArg (fun x ↦
+          x.val.hom (Finset.coe_subset.mpr hB₀g_sub_Kn)) heq).trans h2)
         exact Subtype.ext (Subtype.ext hb)
       have hinjSum : Injective (Sum.elim fA fB) := fun x y hxy ↦ by
         rcases x with a | b <;> rcases y with a' | b'
@@ -701,7 +702,7 @@ theorem groupEndCount_eq_top_of_three_le {G : Type*} [Group G] [Group.FG G]
               Equiv.subtypeEquiv (Equiv.refl _) fun E ↦ by simp [Subtype.ext_iff]
             rw [Fintype.card_congr heqB, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
           · have heqB : B ≃ {E : Γ.ComponentCompl (B₀g : Set G) // (E : Set G).Infinite} :=
-              ⟨fun x ↦ x.1, fun x ↦ ⟨x, fun h ↦ hE₀inf (h ▸ x.2)⟩,
+              ⟨fun x ↦ x.val, fun x ↦ ⟨x, fun h ↦ hE₀inf (h ▸ x.property)⟩,
                 fun ⟨_, _⟩ ↦ rfl, fun _ ↦ rfl⟩
             rw [Fintype.card_congr heqB]
             omega

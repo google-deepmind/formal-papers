@@ -54,6 +54,11 @@ nonconstant factorization in $\mathbb{Z}[X]$, since $\deg(f \circ h) = d(d - 1) 
   $f = X + 1$ has strictly positive coefficients yet admits no degree-$0$ polynomial
   $h \in \mathbb{Z}[X]$ with positive leading coefficient and degree-$1$ divisor of
   $(X + 1) \circ h$.
+
+## References
+
+* Thanh Nguyen Cung, Son Duong Hong, *On the largest prime divisor of polynomial and related
+  problem*, arXiv:2503.07793 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

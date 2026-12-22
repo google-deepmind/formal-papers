@@ -49,6 +49,12 @@ $F_{\beta, \varepsilon}(q) = (\|q\|^2 + \varepsilon)^{\beta/2} q$:
   `NormalizedPLaplace.frobeniusNorm_sq_jacobianMatrix_powerGradient_eq`,
   `NormalizedPLaplace.frobeniusNorm_sq_jacobianMatrix_powerGradient_le`,
   `NormalizedPLaplace.sigma2Matrix_jacobianMatrix_powerGradient_gradient`.
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -270,10 +276,10 @@ theorem hessian_gradient_ineq_of_isHermitian {n : ℕ} (hn : 2 ≤ n)
     let w : Fin n → EuclideanSpace ℝ (Fin n) := fun i ↦ if i = i₀ then e₀ else 0
     have hw : Orthonormal ℝ (s.domRestrict w) := by
       refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-      · have hi : (i : Fin n) = i₀ := Set.mem_singleton_iff.mp i.2
+      · have hi : (i : Fin n) = i₀ := Set.mem_singleton_iff.mp i.property
         simp [w, hi, he₀_norm]
-      · have hi : (i : Fin n) = i₀ := Set.mem_singleton_iff.mp i.2
-        have hj : (j : Fin n) = i₀ := Set.mem_singleton_iff.mp j.2
+      · have hi : (i : Fin n) = i₀ := Set.mem_singleton_iff.mp i.property
+        have hj : (j : Fin n) = i₀ := Set.mem_singleton_iff.mp j.property
         exact absurd (Subtype.ext (hi.trans hj.symm)) hij
     have hcard : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) := by
       simp

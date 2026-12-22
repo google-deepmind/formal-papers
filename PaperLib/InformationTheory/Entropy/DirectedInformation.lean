@@ -21,6 +21,12 @@ terms, and the causal data processing inequality.
   `sum_diag_infoMatrix_le_directedInfoRVReal`.
 - `directedInfoRVReal_dataProcessing_le`, `exists_bool_directedInfo_strict_lt_mutualInfo`,
   `exists_bool_diag_strict_lt_directedInfo`.
+
+## References
+
+* Zhirun Zheng, Yiqin Deng, Phone Lin, Yuguang Fang, *More Interactions Make Communications More
+  Efficient: A Directed Information Bottleneck Approach to Task-Oriented Communication*,
+  arXiv:2610.16328 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,22 +44,22 @@ variable {Ω α : Type*}
 
 /-- The length-`k` prefix tuple `(X 0 ω, ..., X (k - 1) ω)` of a sequence `X : ℕ → Ω → α`. -/
 @[expose] def prefixTuple (X : ℕ → Ω → α) (k : ℕ) (ω : Ω) : Fin k → α :=
-  fun i ↦ X i.1 ω
+  fun i ↦ X i.val ω
 
 /-- Definitional unfolding of `prefixTuple`. -/
 lemma prefixTuple_apply (X : ℕ → Ω → α) (k : ℕ) (ω : Ω) (i : Fin k) :
-    prefixTuple X k ω i = X i.1 ω := rfl
+    prefixTuple X k ω i = X i.val ω := rfl
 
 /-- Measurability of `prefixTuple X k` from measurability of the first `k` coordinates. -/
 lemma measurable_prefixTuple [MeasurableSpace Ω] [MeasurableSpace α] {X : ℕ → Ω → α} {k : ℕ}
     (hX : ∀ i < k, Measurable (X i)) : Measurable (prefixTuple X k) :=
-  Measurable.of_eval fun i ↦ hX i.1 i.2
+  Measurable.of_eval fun i ↦ hX i.val i.isLt
 
 /-- A.e.-measurability of `prefixTuple X k` from a.e.-measurability of the first `k` coordinates. -/
 lemma aemeasurable_prefixTuple [MeasurableSpace Ω] [MeasurableSpace α] {P : Measure Ω}
     {X : ℕ → Ω → α} {k : ℕ} (hX : ∀ i < k, AEMeasurable (X i) P) :
     AEMeasurable (prefixTuple X k) P :=
-  AEMeasurable.of_eval fun i ↦ hX i.1 i.2
+  AEMeasurable.of_eval fun i ↦ hX i.val i.isLt
 
 /-- Measurable equivalence splitting a `(k + 1)`-tuple into its last coordinate and `k`-prefix. -/
 @[expose] def prefixTupleSuccEquiv (α : Type*) [MeasurableSpace α] (k : ℕ) :

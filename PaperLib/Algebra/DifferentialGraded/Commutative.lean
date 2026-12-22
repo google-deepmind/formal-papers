@@ -53,6 +53,11 @@ rings (`TauCeti.IsGradedCommutative`) and commutative differential graded `R`-al
   `TauCeti.IsDGAlgebra.toGradedOppositeDGAlgHom`, `TauCeti.IsDGAlgebra.fromGradedOppositeDGAlgHom`,
   `TauCeti.exists_nontrivial_isCommDGAlgebra_ne_zero`,
   `TauCeti.exists_nontrivial_isDGAlgebra_not_isGradedCommutative`.
+
+## References
+
+* Yin Li, *Aspherical Lagrangian submanifolds, Audin's conjecture and cyclic dilations*,
+  arXiv:2308.05086 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +237,7 @@ theorem IsGradedCommutative.commute_of_even {A σ : Type*} [Ring A] [SetLike σ 
   rw [Commute, SemiconjBy]
   induction b using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
-  | @homogeneous q b => exact IsGradedCommutative.mul_comm_of_even_left hp ha b.2
+  | @homogeneous q b => exact IsGradedCommutative.mul_comm_of_even_left hp ha b.property
   | add x y hx hy => rw [mul_add, add_mul, hx, hy]
 
 /-- Every degree-`0` homogeneous element in an internally `ℤ`-graded Koszul-commutative ring
@@ -270,7 +275,7 @@ instance instCommRingGradeZeroOfIsGradedCommutative {A σ : Type*} [Ring A] [Set
     CommRing ↥(𝒜 0) :=
   { SetLike.GradeZero.instRing 𝒜 with
     mul_comm := fun a b ↦
-      Subtype.ext (IsGradedCommutative.mul_comm_of_even_left Even.zero a.2 b.2) }
+      Subtype.ext (IsGradedCommutative.mul_comm_of_even_left Even.zero a.property b.property) }
 
 end EvenCentrality
 
@@ -492,13 +497,13 @@ noncomputable def dgMulHom [IsGradedCommutative 𝒜] (hA : IsDGAlgebra 𝒜 d) 
     DGAlgHom (isDGAlgebra_gradedTensorGrading hA hA) hA :=
   dgTensorLift (DGAlgHom.id hA) (DGAlgHom.id hA) fun i j a b ↦ by
     simpa only [DGAlgHom.id_apply, ← Int.negOnePow_def, mul_comm j i] using
-      IsGradedCommutative.mul_comm_koszul a.2 b.2
+      IsGradedCommutative.mul_comm_koszul a.property b.property
 
 /-- Explicit definition of `dgMulHom` via `dgTensorLift`. -/
 theorem dgMulHom_def [IsGradedCommutative 𝒜] (hA : IsDGAlgebra 𝒜 d) :
     hA.dgMulHom = dgTensorLift (DGAlgHom.id hA) (DGAlgHom.id hA) (fun i j a b ↦ by
       simpa only [DGAlgHom.id_apply, ← Int.negOnePow_def, mul_comm j i] using
-        IsGradedCommutative.mul_comm_koszul a.2 b.2) := rfl
+        IsGradedCommutative.mul_comm_koszul a.property b.property) := rfl
 
 /-- On pure tensors, `dgMulHom` evaluates as ring multiplication `a ᵍ⊗ₜ b ↦ a * b`. -/
 @[simp, grind =]
@@ -598,7 +603,8 @@ theorem GradedOpposite.op_mul_of_isGradedCommutative [IsGradedCommutative G.piec
       have hop_zsmul (n : ℤ) (x : A) :
           GradedOpposite.op G (n • x) = n • GradedOpposite.op G x := by
         rw [← GradedOpposite.opLinearEquiv_apply, map_zsmul, GradedOpposite.opLinearEquiv_apply]
-      rw [GradedOpposite.op_mul G a.2 b.2, IsGradedCommutative.mul_comm_koszul b.2 a.2,
+      rw [GradedOpposite.op_mul G a.property b.property, IsGradedCommutative.mul_comm_koszul
+          b.property a.property,
         Units.smul_def (q * p).negOnePow, hop_zsmul, ← Units.smul_def, smul_smul, mul_comm q p,
         Int.units_mul_self, one_smul]
 
@@ -607,19 +613,17 @@ variable (G) in
 when `G.piece` is Koszul graded-commutative. -/
 noncomputable def toGradedOppositeAlgEquiv [IsGradedCommutative G.piece] :
     A ≃ₐ[R] GradedOpposite G :=
-  AlgEquiv.ofLinearEquiv (GradedOpposite.opLinearEquiv G)
-    ((GradedOpposite.opLinearEquiv_apply G 1).trans (GradedOpposite.op_one G)) fun a b ↦ by
-      simp only [GradedOpposite.opLinearEquiv_apply]
-      exact GradedOpposite.op_mul_of_isGradedCommutative G a b
+  AlgEquiv.ofLinearEquiv (GradedOpposite.opLinearEquiv G) fun a b ↦ by
+    simp only [GradedOpposite.opLinearEquiv_apply]
+    exact GradedOpposite.op_mul_of_isGradedCommutative G a b
 
 variable (G) in
 /-- Explicit definition of `toGradedOppositeAlgEquiv`. -/
 theorem toGradedOppositeAlgEquiv_def [IsGradedCommutative G.piece] :
     toGradedOppositeAlgEquiv G =
-      AlgEquiv.ofLinearEquiv (GradedOpposite.opLinearEquiv G)
-        ((GradedOpposite.opLinearEquiv_apply G 1).trans (GradedOpposite.op_one G)) (fun a b ↦ by
-          simp only [GradedOpposite.opLinearEquiv_apply]
-          exact GradedOpposite.op_mul_of_isGradedCommutative G a b) := rfl
+      AlgEquiv.ofLinearEquiv (GradedOpposite.opLinearEquiv G) (fun a b ↦ by
+        simp only [GradedOpposite.opLinearEquiv_apply]
+        exact GradedOpposite.op_mul_of_isGradedCommutative G a b) := rfl
 
 variable (G) in
 /-- Evaluation of `toGradedOppositeAlgEquiv G` as `GradedOpposite.op G`. -/
@@ -814,17 +818,18 @@ private noncomputable def gradedAlgebraCdgaWitnessPiece (R : Type u) [CommRing R
       (DirectSum.linearMap_ext R fun p ↦ LinearMap.ext fun x ↦ by
         simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
         rcases eq_or_ne p 0 with rfl | hp0
-        · have hx2 := mem_cdgaWitnessPiece_zero.mp x.2
-          have h0 : proj0 x.1 = x := Subtype.ext (by ext <;> simp [proj0, hx2])
-          have h1 : proj1 x.1 = 0 := Subtype.ext (by ext <;> simp [proj1, hx2])
+        · have hx2 := mem_cdgaWitnessPiece_zero.mp x.property
+          have h0 : proj0 x.val = x := Subtype.ext (by ext <;> simp [proj0, hx2])
+          have h1 : proj1 x.val = 0 := Subtype.ext (by ext <;> simp [proj1, hx2])
           simp [dec, h0, h1]
         · rcases eq_or_ne p 1 with rfl | hp1
-          · obtain ⟨hf, hs1⟩ := mem_cdgaWitnessPiece_one.mp x.2
-            have h0 : proj0 x.1 = 0 := Subtype.ext (by ext <;> simp [proj0, hf, hs1])
-            have h1 : proj1 x.1 = x := Subtype.ext (by ext <;> simp [proj1, hf, hs1])
+          · obtain ⟨hf, hs1⟩ := mem_cdgaWitnessPiece_one.mp x.property
+            have h0 : proj0 x.val = 0 := Subtype.ext (by ext <;> simp [proj0, hf, hs1])
+            have h1 : proj1 x.val = x := Subtype.ext (by ext <;> simp [proj1, hf, hs1])
             simp [dec, h0, h1]
           · have hx0 : x = 0 :=
-              Subtype.ext ((Submodule.eq_bot_iff _).mp (cdgaWitnessPiece_eq_bot hp0 hp1) x.1 x.2)
+              Subtype.ext ((Submodule.eq_bot_iff _).mp
+                  (cdgaWitnessPiece_eq_bot hp0 hp1) x.val x.property)
             subst hx0; simp)
   exact
     { one_mem := mem_cdgaWitnessPiece_zero.mpr rfl

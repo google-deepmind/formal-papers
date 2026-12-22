@@ -46,6 +46,12 @@ All results are proved under standard Lean axioms.
 * `Matrix.ProjectiveSpecialLinearGroup.orderOf_mk_eq_two_iff_trace_eq_zero`.
 * `Matrix.ProjectiveSpecialLinearGroup.anticommute_iff_ne_and_commute`.
 * `Matrix.ProjectiveSpecialLinearGroup.natCard_kleinFour_subgroups`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ private lemma natCard_eq_mul_of_fiber_card {α β : Type*} [Finite α] [Finite �
   let _ : Fintype α := Fintype.ofFinite α
   let _ : Fintype β := Fintype.ofFinite β
   have heq : α ≃ Σ b : β, {a : α // f a = b} :=
-    ⟨fun a ↦ ⟨f a, ⟨a, rfl⟩⟩, fun p ↦ p.2.1, fun _ ↦ rfl, fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl⟩
+    ⟨fun a ↦ ⟨f a, ⟨a, rfl⟩⟩, fun p ↦ p.2.val, fun _ ↦ rfl, fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl⟩
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_sigma,
     Finset.sum_congr rfl fun b _ ↦ by rw [← Nat.card_eq_fintype_card, hfib b],
     Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm, Nat.card_eq_fintype_card]
@@ -192,10 +198,11 @@ theorem natCard_orderOf_three_eq_two_mul {G : Type*} [Group G] [Finite G] :
   have _ : Finite (Subgroup G) := finite_subgroup_of_finite
   refine natCard_eq_mul_of_fiber_card
     (fun g : {g : G // orderOf g = 3} ↦
-      (⟨Subgroup.zpowers g.1, by rw [Nat.card_zpowers, g.2]⟩ : {C : Subgroup G // Nat.card C = 3}))
+      (⟨Subgroup.zpowers g.val, by rw [Nat.card_zpowers, g.property]⟩ : {C : Subgroup G //
+          Nat.card C = 3}))
     2 fun ⟨C, hC⟩ ↦ ?_
   have heq : {g : {g : G // orderOf g = 3} //
-      (⟨Subgroup.zpowers g.1, by rw [Nat.card_zpowers, g.2]⟩ :
+      (⟨Subgroup.zpowers g.val, by rw [Nat.card_zpowers, g.property]⟩ :
         {C : Subgroup G // Nat.card C = 3}) = ⟨C, hC⟩} ≃ {x : C // x ≠ 1} :=
     { toFun := fun ⟨⟨g, hg⟩, hEq⟩ ↦
         have hCeq : Subgroup.zpowers g = C := congrArg Subtype.val hEq
@@ -208,7 +215,8 @@ theorem natCard_orderOf_three_eq_two_mul {G : Type*} [Group G] [Finite G] :
             h1 | h3
           · exact absurd (orderOf_eq_one_iff.mp h1) hx1
           · exact h3
-        ⟨⟨x.1, hord⟩, Subtype.ext (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x.2)
+        ⟨⟨x.val, hord⟩, Subtype.ext (Subgroup.eq_of_le_of_card_ge
+            (Subgroup.zpowers_le.mpr x.property)
           (by rw [Nat.card_zpowers, hord, hC]))⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
@@ -301,7 +309,7 @@ private def alt4V3 : alternatingGroup (Fin 4) := mkAlt4 0 3 1 2 (by decide) (by 
 private def alt4C3 : alternatingGroup (Fin 4) := mkAlt4 0 1 1 2 (by decide) (by decide)
 
 private lemma alt4_ext {a b : alternatingGroup (Fin 4)}
-    (h : ∀ i : Fin 4, a.1 i = b.1 i) : a = b := Subtype.ext (Equiv.ext h)
+    (h : ∀ i : Fin 4, a.val i = b.val i) : a = b := Subtype.ext (Equiv.ext h)
 
 private def alt4KleinFour : Subgroup (alternatingGroup (Fin 4)) := Subgroup.closure {alt4V1, alt4V2}
 
@@ -309,12 +317,12 @@ private lemma alt4KleinFour_spec :
     Nonempty (alt4KleinFour ≃* DihedralGroup 2) ∧
       (alt4KleinFour : Set (alternatingGroup (Fin 4))) = {1, alt4V1, alt4V2, alt4V3} := by
   have hord2 : ∀ g : alternatingGroup (Fin 4),
-      (∀ i : Fin 4, (g ^ 2).1 i = i) → g.1 0 ≠ 0 → orderOf g = 2 := fun g h2 h0 ↦
+      (∀ i : Fin 4, (g ^ 2).val i = i) → g.val 0 ≠ 0 → orderOf g = 2 := fun g h2 h0 ↦
     orderOf_eq_prime (alt4_ext h2) (fun h1 ↦ h0 (by rw [h1]; rfl))
   have hv1 := hord2 alt4V1 (fun i ↦ by fin_cases i <;> decide) (by decide)
   have hv2 := hord2 alt4V2 (fun i ↦ by fin_cases i <;> decide) (by decide)
   have hv12_ne : alt4V1 ≠ alt4V2 := fun h ↦ by
-    have := congrArg (fun g : alternatingGroup (Fin 4) ↦ g.1 0) h; revert this; decide
+    have := congrArg (fun g : alternatingGroup (Fin 4) ↦ g.val 0) h; revert this; decide
   have hv12_comm : Commute alt4V1 alt4V2 := alt4_ext fun i ↦ by fin_cases i <;> decide
   have hv12_eq : alt4V1 * alt4V2 = alt4V3 := alt4_ext fun i ↦ by fin_cases i <;> decide
   have h := kleinFour_of_commuting_involutions hv1 hv2 hv12_ne hv12_comm
@@ -324,31 +332,33 @@ private lemma alt4_mem_kleinFour_or_orderOf_three (g : alternatingGroup (Fin 4))
     g ∈ alt4KleinFour ∨ orderOf g = 3 := by
   have hc_ord : orderOf alt4C3 = 3 := orderOf_eq_prime
     (alt4_ext fun i ↦ by fin_cases i <;> decide) (fun h ↦ by
-      have := congrArg (fun x : alternatingGroup (Fin 4) ↦ x.1 0) h; revert this; decide)
+      have := congrArg (fun x : alternatingGroup (Fin 4) ↦ x.val 0) h; revert this; decide)
   obtain ⟨⟨eV⟩, hcar⟩ := alt4KleinFour_spec
   have hVcard : Nat.card alt4KleinFour = 4 := by
     rw [Nat.card_congr eV.toEquiv, DihedralGroup.nat_card]
-  let mulMap : alt4KleinFour × Fin 3 → alternatingGroup (Fin 4) := fun p ↦ p.1.1 * alt4C3 ^ p.2.val
+  let mulMap : alt4KleinFour × Fin 3 → alternatingGroup (Fin 4) :=
+      fun p ↦ p.1.val * alt4C3 ^ p.2.val
   have hmul_inj : Function.Injective mulMap := by
     rintro ⟨v₁, r₁⟩ ⟨v₂, r₂⟩ hEq; dsimp only [mulMap] at hEq
     set w : alt4KleinFour := v₂⁻¹ * v₁
-    have hw4 : orderOf w.1 ∣ 4 := by
+    have hw4 : orderOf w.val ∣ 4 := by
       have hd := _root_.orderOf_dvd_natCard w; rw [hVcard] at hd; rwa [Subgroup.orderOf_coe]
-    have hw3 : orderOf w.1 ∣ 3 := by
-      have hw_eq : w.1 = alt4C3 ^ r₂.val * (alt4C3 ^ r₁.val)⁻¹ := by
-        change v₂.1⁻¹ * v₁.1 = _
-        calc v₂.1⁻¹ * v₁.1 = v₂.1⁻¹ * (v₁.1 * alt4C3 ^ r₁.val) * (alt4C3 ^ r₁.val)⁻¹ := by group
+    have hw3 : orderOf w.val ∣ 3 := by
+      have hw_eq : w.val = alt4C3 ^ r₂.val * (alt4C3 ^ r₁.val)⁻¹ := by
+        change v₂.val⁻¹ * v₁.val = _
+        calc v₂.val⁻¹ * v₁.val = v₂.val⁻¹ * (v₁.val * alt4C3 ^ r₁.val) * (alt4C3 ^ r₁.val)⁻¹ :=
+            by group
           _ = alt4C3 ^ r₂.val * (alt4C3 ^ r₁.val)⁻¹ := by rw [hEq]; group
-      have hw_mem : w.1 ∈ Subgroup.zpowers alt4C3 := by
+      have hw_mem : w.val ∈ Subgroup.zpowers alt4C3 := by
         rw [hw_eq]
         exact (Subgroup.zpowers alt4C3).mul_mem (Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _)
           ((Subgroup.zpowers alt4C3).inv_mem (Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _))
-      have hd := _root_.orderOf_dvd_natCard (⟨w.1, hw_mem⟩ : Subgroup.zpowers alt4C3)
+      have hd := _root_.orderOf_dvd_natCard (⟨w.val, hw_mem⟩ : Subgroup.zpowers alt4C3)
       rw [Nat.card_zpowers, hc_ord, ← Subgroup.orderOf_coe] at hd; exact hd
     have hv12 : v₁ = v₂ := Subtype.ext (inv_mul_eq_one.mp
       (orderOf_eq_one_iff.mp (Nat.dvd_one.mp (Nat.dvd_gcd hw4 hw3)))).symm
     subst hv12
-    have h1 := congrArg (fun x : alternatingGroup (Fin 4) ↦ x.1 0) (mul_left_cancel hEq)
+    have h1 := congrArg (fun x : alternatingGroup (Fin 4) ↦ x.val 0) (mul_left_cancel hEq)
     refine Prod.ext rfl ?_
     fin_cases r₁ <;> fin_cases r₂ <;> first | rfl | (exfalso; revert h1; decide)
   have hmul_bij : Function.Bijective mulMap := by
@@ -362,7 +372,7 @@ private lemma alt4_mem_kleinFour_or_orderOf_three (g : alternatingGroup (Fin 4))
   subst hvr; dsimp only [mulMap]
   have hv_mem : v ∈ ({1, alt4V1, alt4V2, alt4V3} : Set (alternatingGroup (Fin 4))) := hcar ▸ hv
   have hcheck : ∀ x : alternatingGroup (Fin 4),
-      (∀ i : Fin 4, (x ^ 3).1 i = i) → (∃ i : Fin 4, x.1 i ≠ i) → orderOf x = 3 :=
+      (∀ i : Fin 4, (x ^ 3).val i = i) → (∃ i : Fin 4, x.val i ≠ i) → orderOf x = 3 :=
     fun x h3 ⟨i, hi⟩ ↦ orderOf_eq_prime (alt4_ext h3) (fun h1 ↦ hi (by rw [h1]; rfl))
   fin_cases r
   · left; simpa using hv
@@ -452,7 +462,7 @@ theorem natCard_order_three_subgroups_of_mulEquiv_alternating_fin_four {G : Type
       { toFun := fun g ↦
           if hg : g ∈ alt4KleinFour then Sum.inl ⟨g, hg⟩
           else Sum.inr ⟨g, (alt4_mem_kleinFour_or_orderOf_three g).resolve_left hg⟩
-        invFun := fun s ↦ match s with | Sum.inl x => x.1 | Sum.inr x => x.1
+        invFun := fun s ↦ match s with | Sum.inl x => x.val | Sum.inr x => x.val
         left_inv := fun g ↦ by by_cases hg : g ∈ alt4KleinFour <;> simp [hg]
         right_inv := fun s ↦ by
           rcases s with ⟨g, hg⟩ | ⟨g, hg⟩
@@ -513,12 +523,12 @@ private lemma mk_eq_one_of_sq_eq_one {k : Type*} [Field k] [NeZero (2 : k)] {C :
 
 private lemma card_sl_mk_fiber_eq_two {k : Type*} [Field k] [Finite k] [NeZero (2 : k)]
     {P : SL(2, k) → Prop} (hneg : ∀ A, P A → P (-A)) (A₀ : SL(2, k)) (hA₀ : P A₀) :
-    Nat.card {A : {A : SL(2, k) // P A} // (A.1 : PSL(2, k)) = (A₀ : PSL(2, k))} = 2 := by
+    Nat.card {A : {A : SL(2, k) // P A} // (A.val : PSL(2, k)) = (A₀ : PSL(2, k))} = 2 := by
   classical
-  let _ : Fintype {A : {A : SL(2, k) // P A} // (A.1 : PSL(2, k)) = (A₀ : PSL(2, k))} :=
+  let _ : Fintype {A : {A : SL(2, k) // P A} // (A.val : PSL(2, k)) = (A₀ : PSL(2, k))} :=
     Fintype.ofFinite _
-  let x₁ : {A : {A : SL(2, k) // P A} // (A.1 : PSL(2, k)) = (A₀ : PSL(2, k))} := ⟨⟨A₀, hA₀⟩, rfl⟩
-  let x₂ : {A : {A : SL(2, k) // P A} // (A.1 : PSL(2, k)) = (A₀ : PSL(2, k))} :=
+  let x₁ : {A : {A : SL(2, k) // P A} // (A.val : PSL(2, k)) = (A₀ : PSL(2, k))} := ⟨⟨A₀, hA₀⟩, rfl⟩
+  let x₂ : {A : {A : SL(2, k) // P A} // (A.val : PSL(2, k)) = (A₀ : PSL(2, k))} :=
     ⟨⟨-A₀, hneg A₀ hA₀⟩, mk_neg_eq A₀⟩
   rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
   have huniv : (Finset.univ : Finset _) = {x₁, x₂} := by
@@ -527,7 +537,7 @@ private lemma card_sl_mk_fiber_eq_two {k : Type*} [Field k] [Finite k] [NeZero (
     rcases mk_eq_mk_iff.mp hEq.symm with rfl | rfl
     · exact Or.inl (Subtype.ext (Subtype.ext rfl))
     · exact Or.inr (Subtype.ext (Subtype.ext rfl))
-  rw [huniv, Finset.card_pair (fun h ↦ sl_ne_neg_self A₀ (congrArg (fun x ↦ x.1.1) h))]
+  rw [huniv, Finset.card_pair (fun h ↦ sl_ne_neg_self A₀ (congrArg (fun x ↦ x.val.val) h))]
 
 private lemma sq_eq_neg_one_of_trace_zero {k : Type*} [Field k] (A : SL(2, k))
     (htr : (A : Matrix (Fin 2) (Fin 2) k).trace = 0) :
@@ -579,13 +589,15 @@ private lemma two_mul_natCard_involutions {k : Type*} [Field k] [Finite k] [NeZe
   let S₀ := {A : SL(2, k) // (A : Matrix (Fin 2) (Fin 2) k).trace = 0}
   have hproj : Nat.card S₀ = 2 * Nat.card {g : PSL(2, k) // orderOf g = 2} := by
     refine natCard_eq_mul_of_fiber_card
-      (fun A : S₀ ↦ (⟨(A.1 : PSL(2, k)), (orderOf_mk_eq_two_iff_trace_eq_zero A.1).mpr A.2⟩ :
+      (fun A : S₀ ↦ (⟨(A.val : PSL(2, k)),
+          (orderOf_mk_eq_two_iff_trace_eq_zero A.val).mpr A.property⟩ :
         {g : PSL(2, k) // orderOf g = 2}))
       2 fun ⟨g, hg⟩ ↦ ?_
     obtain ⟨A₀, rfl⟩ := QuotientGroup.mk_surjective g
-    have heq : {A : S₀ // (⟨(A.1 : PSL(2, k)), (orderOf_mk_eq_two_iff_trace_eq_zero A.1).mpr A.2⟩ :
+    have heq : {A : S₀ // (⟨(A.val : PSL(2, k)),
+        (orderOf_mk_eq_two_iff_trace_eq_zero A.val).mpr A.property⟩ :
         {g : PSL(2, k) // orderOf g = 2}) = ⟨(A₀ : PSL(2, k)), hg⟩} ≃
-        {A : S₀ // (A.1 : PSL(2, k)) = (A₀ : PSL(2, k))} :=
+        {A : S₀ // (A.val : PSL(2, k)) = (A₀ : PSL(2, k))} :=
       ⟨fun ⟨A, h⟩ ↦ ⟨A, congrArg Subtype.val h⟩, fun ⟨A, h⟩ ↦ ⟨A, Subtype.ext h⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩
     exact (Nat.card_congr heq).trans <| card_sl_mk_fiber_eq_two (fun B hB ↦ by
@@ -602,7 +614,7 @@ private lemma two_mul_natCard_involutions {k : Type*} [Field k] [Finite k] [NeZe
         else Sum.inl (A 0 0, Units.mk0 _ hb)
       invFun := fun s ↦ match s with
         | Sum.inl (a, b) =>
-          ⟨⟨mat2 a b.1 (-(a ^ 2 + 1) * (b.1)⁻¹) (-a), by
+          ⟨⟨mat2 a b.val (-(a ^ 2 + 1) * (b.val)⁻¹) (-a), by
             rw [mat2_det]; field_simp [b.ne_zero]; ring⟩, by rw [mat2_trace]; ring⟩
         | Sum.inr (⟨a, ha⟩, c) =>
           ⟨⟨mat2 a 0 c (-a), by rw [mat2_det]; linear_combination -ha⟩, by rw [mat2_trace]; ring⟩
@@ -623,7 +635,7 @@ private lemma two_mul_natCard_involutions {k : Type*} [Field k] [Finite k] [NeZe
           · exact h11.symm
       right_inv := fun s ↦ by
         rcases s with ⟨a, b⟩ | ⟨⟨a, ha⟩, c⟩
-        · have hb : (mat2 a b.1 (-(a ^ 2 + 1) * b.1⁻¹) (-a)) 0 1 ≠ 0 := b.ne_zero
+        · have hb : (mat2 a b.val (-(a ^ 2 + 1) * b.val⁻¹) (-a)) 0 1 ≠ 0 := b.ne_zero
           simp only [hb, ↓reduceDIte]; exact congrArg Sum.inl (Prod.ext rfl (Units.ext rfl))
         · have hb : (mat2 a (0 : k) c (-a)) 0 1 = 0 := rfl
           simp only [hb, ↓reduceDIte]; rfl }
@@ -748,7 +760,7 @@ private lemma natCard_anticommute_of_conjGL {k : Type*} [Field k]
         (Q : Matrix (Fin 2) (Fin 2) k) * U * (Q⁻¹ : GL (Fin 2) k) * (Q * V * (Q⁻¹ : GL (Fin 2) k)) =
           Q * (U * V) * (Q⁻¹ : GL (Fin 2) k) := by
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (Q⁻¹ : GL (Fin 2) k).1 Q.1, gl_inv_mul_val, Matrix.one_mul]
+      rw [← Matrix.mul_assoc (Q⁻¹ : GL (Fin 2) k).val Q.val, gl_inv_mul_val, Matrix.one_mul]
     rw [step, step, h, Matrix.mul_neg, Matrix.neg_mul]
   have hinvL (M : SL(2, k)) :
       Matrix.SpecialLinearGroup.conjGL P⁻¹ (Matrix.SpecialLinearGroup.conjGL P M) = M := by
@@ -839,7 +851,7 @@ private lemma natCard_anticommute_of_isSquare_neg_one {k : Type*} [Field k] [Fin
         rw [Matrix.det_fin_two, hB00 B hanti, h0, zero_mul, zero_mul, sub_zero] at hd
         exact zero_ne_one hd
       invFun := fun u ↦
-        ⟨⟨mat2 0 u.1 (-u.1⁻¹) 0, by rw [mat2_det]; field_simp [u.ne_zero]; ring⟩,
+        ⟨⟨mat2 0 u.val (-u.val⁻¹) 0, by rw [mat2_det]; field_simp [u.ne_zero]; ring⟩,
          by rw [mat2_trace]; ring, by
           ext r j; fin_cases r <;> fin_cases j <;>
             simp [D, mat2, Matrix.mul_apply, Fin.sum_univ_two] <;> ring⟩
@@ -920,10 +932,11 @@ private lemma natCard_ordered_pairs_ne_one {V : Type*} [Group V] [Finite V] (hV 
   classical
   let _ : Fintype V := Fintype.ofFinite V
   have hfib := natCard_eq_mul_of_fiber_card
-    (fun q : {q : V × V // q.1 ≠ 1 ∧ q.2 ≠ 1 ∧ q.1 ≠ q.2} ↦ (⟨q.1.1, q.2.1⟩ : {v : V // v ≠ 1}))
+    (fun q : {q : V × V // q.1 ≠ 1 ∧ q.2 ≠ 1 ∧
+        q.1 ≠ q.2} ↦ (⟨q.val.1, q.property.1⟩ : {v : V // v ≠ 1}))
     2 fun ⟨v₁, hv₁⟩ ↦ by
       have heq : {q : {q : V × V // q.1 ≠ 1 ∧ q.2 ≠ 1 ∧ q.1 ≠ q.2} //
-          (⟨q.1.1, q.2.1⟩ : {v : V // v ≠ 1}) = ⟨v₁, hv₁⟩} ≃ {v : V // v ≠ 1 ∧ v ≠ v₁} :=
+          (⟨q.val.1, q.property.1⟩ : {v : V // v ≠ 1}) = ⟨v₁, hv₁⟩} ≃ {v : V // v ≠ 1 ∧ v ≠ v₁} :=
         ⟨fun ⟨⟨(_, b), _, hb, hab⟩, hEq⟩ ↦
           ⟨b, hb, fun h ↦ hab ((congrArg Subtype.val hEq).trans h.symm)⟩,
          fun ⟨b, hb, hbv⟩ ↦ ⟨⟨(v₁, b), hv₁, hb, hbv.symm⟩, rfl⟩,
@@ -947,28 +960,29 @@ theorem natCard_kleinFour_subgroups {k : Type*} [Field k] [Finite k] [NeZero (2 
   let Pairs := {p : PSL(2, k) × PSL(2, k) //
     orderOf p.1 = 2 ∧ orderOf p.2 = 2 ∧ p.1 ≠ p.2 ∧ Commute p.1 p.2}
   have hfib_pairs : ∀ x : Inv,
-      (IsSquare (-1 : k) → 2 * Nat.card {p : Pairs // p.1.1 = x.1} = Nat.card k - 1) ∧
-      (¬ IsSquare (-1 : k) → 2 * Nat.card {p : Pairs // p.1.1 = x.1} = Nat.card k + 1) := by
+      (IsSquare (-1 : k) → 2 * Nat.card {p : Pairs // p.val.1 = x.val} = Nat.card k - 1) ∧
+      (¬ IsSquare (-1 : k) → 2 * Nat.card {p : Pairs // p.val.1 = x.val} = Nat.card k + 1) := by
     intro ⟨x, hx⟩
     obtain ⟨A, rfl⟩ := QuotientGroup.mk_surjective x
     have hAtr := (orderOf_mk_eq_two_iff_trace_eq_zero A).mp hx
     let Anti := {B : SL(2, k) // (B : Matrix (Fin 2) (Fin 2) k).trace = 0 ∧
       (A : Matrix (Fin 2) (Fin 2) k) * (B : Matrix (Fin 2) (Fin 2) k) =
         -((B : Matrix (Fin 2) (Fin 2) k) * (A : Matrix (Fin 2) (Fin 2) k))}
-    let toPair : Anti → {p : Pairs // p.1.1 = (A : PSL(2, k))} := fun B ↦
-      have hnc := (anticommute_iff_ne_and_commute hAtr B.2.1).mp B.2.2
-      ⟨⟨((A : PSL(2, k)), (B.1 : PSL(2, k))), hx,
-        (orderOf_mk_eq_two_iff_trace_eq_zero B.1).mpr B.2.1, hnc.1, hnc.2⟩, rfl⟩
-    have hproj : Nat.card Anti = 2 * Nat.card {p : Pairs // p.1.1 = (A : PSL(2, k))} := by
+    let toPair : Anti → {p : Pairs // p.val.1 = (A : PSL(2, k))} := fun B ↦
+      have hnc := (anticommute_iff_ne_and_commute hAtr B.property.1).mp B.property.2
+      ⟨⟨((A : PSL(2, k)), (B.val : PSL(2, k))), hx,
+        (orderOf_mk_eq_two_iff_trace_eq_zero B.val).mpr B.property.1, hnc.1, hnc.2⟩, rfl⟩
+    have hproj : Nat.card Anti = 2 * Nat.card {p : Pairs // p.val.1 = (A : PSL(2, k))} := by
       refine natCard_eq_mul_of_fiber_card toPair 2 fun ⟨⟨⟨_, y⟩, _, hy', hne', hcomm'⟩, hxx⟩ ↦ ?_
       dsimp only at hxx; subst hxx
       obtain ⟨B₀, rfl⟩ := QuotientGroup.mk_surjective y
       have hBtr := (orderOf_mk_eq_two_iff_trace_eq_zero B₀).mp hy'
-      let target : {p : Pairs // p.1.1 = (A : PSL(2, k))} :=
+      let target : {p : Pairs // p.val.1 = (A : PSL(2, k))} :=
         ⟨⟨((A : PSL(2, k)), (B₀ : PSL(2, k))), hx, hy', hne', hcomm'⟩, rfl⟩
       have heq : {B : Anti // toPair B = target} ≃
-          {B : Anti // (B.1 : PSL(2, k)) = (B₀ : PSL(2, k))} :=
-        ⟨fun ⟨B, h⟩ ↦ ⟨B, congrArg (fun q : {p : Pairs // p.1.1 = (A : PSL(2, k))} ↦ q.1.1.2) h⟩,
+          {B : Anti // (B.val : PSL(2, k)) = (B₀ : PSL(2, k))} :=
+        ⟨fun ⟨B, h⟩ ↦ ⟨B, congrArg (fun q : {p : Pairs // p.val.1 =
+            (A : PSL(2, k))} ↦ q.val.val.2) h⟩,
          fun ⟨B, h⟩ ↦ ⟨B, Subtype.ext (Subtype.ext (Prod.ext rfl h))⟩,
          fun _ ↦ rfl, fun _ ↦ rfl⟩
       exact (Nat.card_congr heq).trans <| card_sl_mk_fiber_eq_two
@@ -983,9 +997,9 @@ theorem natCard_kleinFour_subgroups {k : Type*} [Field k] [Finite k] [NeZero (2 
     have hq2 : 1 ≤ Nat.card k ^ 2 := by nlinarith
     have hInv := two_mul_natCard_involutions (k := k)
     obtain ⟨t, ht⟩ := (odd_and_three_le_natCard (k := k)).1
-    have hproj_P (m : ℕ) (hm : ∀ x : Inv, Nat.card {p : Pairs // p.1.1 = x.1} = m) :
+    have hproj_P (m : ℕ) (hm : ∀ x : Inv, Nat.card {p : Pairs // p.val.1 = x.val} = m) :
         Nat.card Pairs = m * Nat.card Inv :=
-      natCard_eq_mul_of_fiber_card (fun p : Pairs ↦ (⟨p.1.1, p.2.1⟩ : Inv)) m fun x ↦
+      natCard_eq_mul_of_fiber_card (fun p : Pairs ↦ (⟨p.val.1, p.property.1⟩ : Inv)) m fun x ↦
         (Nat.card_congr ⟨fun ⟨p, h⟩ ↦ ⟨p, congrArg Subtype.val h⟩,
           fun ⟨p, h⟩ ↦ ⟨p, Subtype.ext h⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩).trans (hm x)
     by_cases hsq : IsSquare (-1 : k)
@@ -1014,8 +1028,9 @@ theorem natCard_kleinFour_subgroups {k : Type*} [Field k] [Finite k] [NeZero (2 
       6 * Nat.card {V : Subgroup PSL(2, k) // Nonempty (V ≃* DihedralGroup 2)} := by
     refine natCard_eq_mul_of_fiber_card
       (fun p : Pairs ↦
-        (⟨Subgroup.closure ({p.1.1, p.1.2} : Set PSL(2, k)),
-          (Subgroup.kleinFour_of_commuting_involutions p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2).1⟩ :
+        (⟨Subgroup.closure ({p.val.1, p.val.2} : Set PSL(2, k)),
+          (Subgroup.kleinFour_of_commuting_involutions p.property.1 p.property.2.1
+              p.property.2.2.1 p.property.2.2.2).1⟩ :
           {V : Subgroup PSL(2, k) // Nonempty (V ≃* DihedralGroup 2)}))
       6 fun ⟨V, ⟨eV⟩⟩ ↦ ?_
     have hVcard : Nat.card V = 4 := by rw [Nat.card_congr eV.toEquiv, DihedralGroup.nat_card]
@@ -1028,8 +1043,9 @@ theorem natCard_kleinFour_subgroups {k : Type*} [Field k] [Finite k] [NeZero (2 
     have hD2_comm : ∀ a b : DihedralGroup 2, a * b = b * a := by
       rintro (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> rfl
     have heq : {p : Pairs //
-        (⟨Subgroup.closure ({p.1.1, p.1.2} : Set PSL(2, k)),
-          (Subgroup.kleinFour_of_commuting_involutions p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2).1⟩ :
+        (⟨Subgroup.closure ({p.val.1, p.val.2} : Set PSL(2, k)),
+          (Subgroup.kleinFour_of_commuting_involutions p.property.1 p.property.2.1
+              p.property.2.2.1 p.property.2.2.2).1⟩ :
           {V : Subgroup PSL(2, k) // Nonempty (V ≃* DihedralGroup 2)}) = ⟨V, ⟨eV⟩⟩} ≃
         {q : V × V // q.1 ≠ 1 ∧ q.2 ≠ 1 ∧ q.1 ≠ q.2} :=
       { toFun := fun ⟨⟨(x, y), hx, hy, hne, _⟩, hcl'⟩ ↦
@@ -1057,10 +1073,10 @@ theorem natCard_kleinFour_subgroups {k : Type*} [Field k] [Finite k] [NeZero (2 
               (by
                 rw [Subgroup.closure_le]
                 rintro g (rfl | rfl)
-                · exact a.2
-                · exact b.2)
+                · exact a.property
+                · exact b.property)
               (by rw [Nat.card_congr eK.toEquiv, DihedralGroup.nat_card, hVcard])
-          ⟨⟨(a.1, b.1), hx, hy, hne, hcomm⟩, Subtype.ext hcl⟩
+          ⟨⟨(a.val, b.val), hx, hy, hne, hcomm⟩, Subtype.ext hcl⟩
         left_inv := fun ⟨⟨(_, _), _, _, _, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, _, _, _⟩ ↦ rfl }
     exact (Nat.card_congr heq).trans (natCard_ordered_pairs_ne_one hVcard)

@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.Stability
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 import PaperLib.Probability.RandomMatrixUniversality.LocalSemicircleLaw
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Uniform Bulk Entrywise Local Semicircle Law
@@ -138,7 +139,7 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
   have hdiag_quad (i : Fin N) :
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
-      ‖∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)‖ ≤
+      ‖∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)‖ ≤
         t / Real.sqrt N := by
     intro R'
     refine (hg2 i).trans ?_
@@ -155,7 +156,7 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤ t / Real.sqrt N := by
+        star (H ω k.val i) * R' k l * H ω l.val i‖ ≤ t / Real.sqrt N := by
     intro R'
     refine (hg3 i).trans ?_
     have hsum_le : ∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2 ≤ N := by
@@ -185,11 +186,11 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
     let R' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
     have hinv := hH.inv_inv_sub_smul_one_apply_self (by simpa using hz_pos.ne') i
-    have hS_term : ‖∑ k : {a : Fin N // a ≠ i}, (S k.1 i : ℂ) * R' k k‖ ≤ 1 := by
+    have hS_term : ‖∑ k : {a : Fin N // a ≠ i}, (S k.val i : ℂ) * R' k k‖ ≤ 1 := by
       have hc₃_div : c₃ / N ≤ 1 := (div_le_one hN_pos).mpr hN_c₃
-      calc ‖∑ k : {a : Fin N // a ≠ i}, (S k.1 i : ℂ) * R' k k‖
-          ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S k.1 i : ℂ) * R' k k‖ := norm_sum_le _ _
-        _ ≤ ∑ k : {a : Fin N // a ≠ i}, S i k.1 * (1 / 2) :=
+      calc ‖∑ k : {a : Fin N // a ≠ i}, (S k.val i : ℂ) * R' k k‖
+          ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S k.val i : ℂ) * R' k k‖ := norm_sum_le _ _
+        _ ≤ ∑ k : {a : Fin N // a ≠ i}, S i k.val * (1 / 2) :=
             Finset.sum_le_sum fun k _ ↦ by
               rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn _ _), hS_symm]
               exact mul_le_mul_of_nonneg_left (hR'_le i k k) (hS_nn _ _)
@@ -207,21 +208,21 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
         _ ≤ 4 := by rw [abs_of_pos hz_pos, him]; linarith
     have hinv_le : ‖(G i i)⁻¹‖ ≤ 6 := by
       change ‖((H ω - z • 1)⁻¹ i i)⁻¹‖ ≤ 6
-      rw [hinv, Matrix.IsHermitian.schur_quadForm_split (H ω) i R' S]
+      rw [hinv, Matrix.minorResolvent_def, Matrix.IsHermitian.schur_quadForm_split (H ω) i R' S]
       linarith [norm_sub_le (H ω i i - z)
-          ((∑ k : {a : Fin N // a ≠ i}, (S k.1 i : ℂ) * R' k k) +
-           (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)) +
+          ((∑ k : {a : Fin N // a ≠ i}, (S k.val i : ℂ) * R' k k) +
+           (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)) +
            (∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-             star (H ω k.1 i) * R' k l * H ω l.1 i)),
+             star (H ω k.val i) * R' k l * H ω l.val i)),
         norm_sub_le (H ω i i) z,
         norm_add_le
-          ((∑ k : {a : Fin N // a ≠ i}, (S k.1 i : ℂ) * R' k k) +
-           (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)))
+          ((∑ k : {a : Fin N // a ≠ i}, (S k.val i : ℂ) * R' k k) +
+           (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)))
           (∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-            star (H ω k.1 i) * R' k l * H ω l.1 i),
+            star (H ω k.val i) * R' k l * H ω l.val i),
         norm_add_le
-          (∑ k : {a : Fin N // a ≠ i}, (S k.1 i : ℂ) * R' k k)
-          (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)),
+          (∑ k : {a : Fin N // a ≠ i}, (S k.val i : ℂ) * R' k k)
+          (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)),
         hg1 i i, hdiag_quad i, hoff_quad i]
     have hGii_pos : 0 < ‖G i i‖ := by
       have him_pos := hH.im_inv_sub_smul_one_apply_self_pos (by simpa using hz_pos) i
@@ -234,9 +235,9 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
       Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
     have h2 := hH.inv_sub_smul_one_apply_offDiag_two hz_pos.ne' hij
     have hbil : ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-        H ω i k.1 * R'' k l * H ω l.1 j‖ ≤ t / Real.sqrt N := by
-      have hst : ∀ k : {a : Fin N // a ≠ i ∧ a ≠ j}, H ω i k.1 = star (H ω k.1 i) := fun k ↦ by
-        simpa [Complex.star_def] using (hH.apply i k.1).symm
+        H ω i k.val * R'' k l * H ω l.val j‖ ≤ t / Real.sqrt N := by
+      have hst : ∀ k : {a : Fin N // a ≠ i ∧ a ≠ j}, H ω i k.val = star (H ω k.val i) := fun k ↦ by
+        simpa [Complex.star_def] using (hH.apply i k.val).symm
       simp_rw [hst]
       refine (hg4 i j hij).trans ?_
       have hsum_le : ∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
@@ -255,12 +256,13 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
         (div_mul_sqrt_eq hN_pos)
     change ‖(H ω - z • 1)⁻¹ i j‖ ≤ _
     rw [h2, norm_mul, norm_mul, norm_neg]
-    have hdiff : ‖H ω i j - ∑ k, ∑ l, H ω i k.1 * R'' k l * H ω l.1 j‖ ≤ 2 * (t / Real.sqrt N) :=
+    have hdiff : ‖H ω i j - ∑ k, ∑ l, H ω i k.val * R'' k l * H ω l.val j‖ ≤
+        2 * (t / Real.sqrt N) :=
       (norm_sub_le _ _).trans (add_le_add (hg1 i j) hbil |>.trans_eq (by ring))
     calc ‖G i i‖ * ‖(((H ω).submatrix Subtype.val Subtype.val :
             Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
             ⟨j, hij.symm⟩ ⟨j, hij.symm⟩‖ *
-            ‖H ω i j - ∑ k, ∑ l, H ω i k.1 * R'' k l * H ω l.1 j‖
+            ‖H ω i j - ∑ k, ∑ l, H ω i k.val * R'' k l * H ω l.val j‖
         ≤ (1 / 2) * (1 / 2) * (2 * (t / Real.sqrt N)) := by
           gcongr
           · exact hG_le i i
@@ -312,17 +314,17 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
           _ = c₂ * (1 / N) := by ring
           _ ≤ c₂ * (t / Real.sqrt N) := mul_le_mul_of_nonneg_left h1_le_t hc₂_pos.le
       have hward_err : ‖∑ k : {a : Fin N // a ≠ i},
-          (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖ ≤ 3 * c₂ * (t / Real.sqrt N) := by
-        calc ‖∑ k : {a : Fin N // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖
-            ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖ :=
+          (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖ ≤ 3 * c₂ * (t / Real.sqrt N) := by
+        calc ‖∑ k : {a : Fin N // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖
+            ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖ :=
               norm_sum_le _ _
-          _ ≤ ∑ k : {a : Fin N // a ≠ i}, (c₂ / N) * (6 * ‖G k.1 i * G i k.1‖) :=
+          _ ≤ ∑ k : {a : Fin N // a ≠ i}, (c₂ / N) * (6 * ‖G k.val i * G i k.val‖) :=
               Finset.sum_le_sum fun k _ ↦ by
                 rw [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg (hS_nn _ _)]
-                refine mul_le_mul (hS_hi i k.1) ?_ (by positivity) (by positivity)
+                refine mul_le_mul (hS_hi i k.val) ?_ (by positivity) (by positivity)
                 rw [div_le_iff₀ (by linarith [hGii_ge i])]
-                nlinarith [hGii_ge i, norm_nonneg (G k.1 i * G i k.1)]
-          _ = (6 * c₂ / N) * ∑ k : {a : Fin N // a ≠ i}, ‖G k.1 i * G i k.1‖ := by
+                nlinarith [hGii_ge i, norm_nonneg (G k.val i * G i k.val)]
+          _ = (6 * c₂ / N) * ∑ k : {a : Fin N // a ≠ i}, ‖G k.val i * G i k.val‖ := by
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ ↦ by ring
           _ ≤ (6 * c₂ / N) * ((G i i).im / 2) := by
               refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -341,10 +343,10 @@ private lemma top_line_entrywise_bound {Ω : Type*} [MeasurableSpace Ω] {P : Me
         set a2 := m * ((∑ k : Fin N, S i k - 1 : ℝ) : ℂ)
         set a3 := (S i i : ℂ) * G i i
         set a4 := H ω i i
-        set a5 := ∑ k : {a : Fin N // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)
-        set a6 := ∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)
+        set a5 := ∑ k : {a : Fin N // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)
+        set a6 := ∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)
         set a7 := ∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-          star (H ω k.1 i) * R' k l * H ω l.1 i
+          star (H ω k.val i) * R' k l * H ω l.val i
         have htri : ‖a1 + a2 - a3 - a4 - a5 + a6 + a7‖ ≤
             ‖a1‖ + ‖a2‖ + ‖a3‖ + ‖a4‖ + ‖a5‖ + ‖a6‖ + ‖a7‖ := by
           linarith [norm_add_le (a1 + a2 - a3 - a4 - a5 + a6) a7,
@@ -433,17 +435,17 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     have hsub := hH.inv_sub_smul_one_apply_sub_minor_eq him_pos.ne' i k k
     have h1 : (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹ k k =
-        G k.1 k.1 - G k.1 i * G i k.1 / G i i := by
+        G k.val k.val - G k.val i * G i k.val / G i i := by
       linear_combination -hsub
     rw [h1]
-    have hki : ‖G k.1 i‖ ≤ 1 / 10 := by
-      have := hboot k.1 i; simp only [k.2, ↓reduceIte, sub_zero] at this; linarith
-    have hik : ‖G i k.1‖ ≤ 1 / 10 := by
-      have := hboot i k.1; simp only [k.2.symm, ↓reduceIte, sub_zero] at this; linarith
-    have hdiv : ‖G k.1 i * G i k.1 / G i i‖ ≤ 1 := by
+    have hki : ‖G k.val i‖ ≤ 1 / 10 := by
+      have := hboot k.val i; simp only [k.property, ↓reduceIte, sub_zero] at this; linarith
+    have hik : ‖G i k.val‖ ≤ 1 / 10 := by
+      have := hboot i k.val; simp only [k.property.symm, ↓reduceIte, sub_zero] at this; linarith
+    have hdiv : ‖G k.val i * G i k.val / G i i‖ ≤ 1 := by
       rw [norm_div, norm_mul, div_le_iff₀ (by linarith [hGii_ge i])]
-      nlinarith [hGii_ge i, norm_nonneg (G k.1 i), norm_nonneg (G i k.1)]
-    exact (norm_sub_le _ _).trans (by linarith [hGii_le k.1])
+      nlinarith [hGii_ge i, norm_nonneg (G k.val i), norm_nonneg (G i k.val)]
+    exact (norm_sub_le _ _).trans (by linarith [hGii_le k.val])
   have hTr_G_le : ‖G.trace‖ ≤ 2 * N := by
     calc ‖G.trace‖ ≤ ∑ i : Fin N, ‖G i i‖ := norm_sum_le _ _
       _ ≤ ∑ _i : Fin N, (2 : ℝ) := Finset.sum_le_sum fun i _ ↦ hGii_le i
@@ -491,8 +493,8 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
       have htr1 := hH.norm_trace_inv_sub_smul_one_sub_minor_le him_pos i
       have htr2 := hA'.norm_trace_inv_sub_smul_one_sub_minor_le him_pos j'
       let e : {a : {a : Fin N // a ≠ i} // a ≠ j'} ≃ {a : Fin N // a ≠ i ∧ a ≠ j} :=
-        { toFun := fun k ↦ ⟨k.1.1, k.1.2, fun h ↦ k.2 (Subtype.ext h)⟩
-          invFun := fun k ↦ ⟨⟨k.1, k.2.1⟩, fun h ↦ k.2.2 (congrArg Subtype.val h)⟩
+        { toFun := fun k ↦ ⟨k.val.val, k.val.property, fun h ↦ k.property (Subtype.ext h)⟩
+          invFun := fun k ↦ ⟨⟨k.val, k.property.1⟩, fun h ↦ k.property.2 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have htr_eq : (((A'.submatrix Subtype.val Subtype.val :
@@ -519,9 +521,9 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
         linarith
       exact ((le_abs_self _).trans (Complex.abs_im_le_norm _)).trans hnorm_R''
     have hbil : ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-        H ω i k.1 * R'' k l * H ω l.1 j‖ ≤ 2 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
-      have hst : ∀ k : {a : Fin N // a ≠ i ∧ a ≠ j}, H ω i k.1 = star (H ω k.1 i) := fun k ↦ by
-        simpa [Complex.star_def] using (hH.apply i k.1).symm
+        H ω i k.val * R'' k l * H ω l.val j‖ ≤ 2 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
+      have hst : ∀ k : {a : Fin N // a ≠ i ∧ a ≠ j}, H ω i k.val = star (H ω k.val i) := fun k ↦ by
+        simpa [Complex.star_def] using (hH.apply i k.val).symm
       simp_rw [hst]
       refine (hg4 i j hij).trans ?_
       have hward : ∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
@@ -536,7 +538,7 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     calc ‖G i i‖ * ‖(((H ω).submatrix Subtype.val Subtype.val :
             Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
             ⟨j, hij.symm⟩ ⟨j, hij.symm⟩‖ *
-            ‖H ω i j - ∑ k, ∑ l, H ω i k.1 * R'' k l * H ω l.1 j‖
+            ‖H ω i j - ∑ k, ∑ l, H ω i k.val * R'' k l * H ω l.val j‖
         ≤ 2 * 3 * (2 * (t / Real.sqrt ((N : ℝ) * z.im)) +
             2 * (t / Real.sqrt ((N : ℝ) * z.im))) := by
           gcongr
@@ -564,10 +566,10 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     have hlin_id : u i - m ^ 2 * ∑ k : Fin N, (S i k : ℂ) * u k =
         u i ^ 2 / G i i + m ^ 2 * (m * ((∑ k : Fin N, S i k - 1 : ℝ) : ℂ) -
           (S i i : ℂ) * G i i - H ω i i -
-          (∑ k : {a : Fin N // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)) +
-          (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)) +
+          (∑ k : {a : Fin N // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)) +
+          (∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)) +
           (∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-            star (H ω k.1 i) * R' k l * H ω l.1 i)) := by
+            star (H ω k.val i) * R' k l * H ω l.val i)) := by
       have halg : u i = u i ^ 2 / G i i + m ^ 2 * (m⁻¹ - (G i i)⁻¹) := by
         dsimp only [u]; field_simp [hGii_ne i, hm_ne]; ring
       have hmin_eq := hH.diag_schur_inv_diff_eq him_pos S hS_symm i
@@ -597,18 +599,18 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
         _ = 4 * c₂ * (t / Real.sqrt ((N : ℝ) * z.im)) := by ring
     have hHii : ‖H ω i i‖ ≤ 2 * (t / Real.sqrt ((N : ℝ) * z.im)) := (hg1 i i).trans ht_sq_le
     have hward_err : ‖∑ k : {a : Fin N // a ≠ i},
-        (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖ ≤
+        (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖ ≤
         40 * c₂ * (t / Real.sqrt ((N : ℝ) * z.im)) := by
-      calc ‖∑ k : {a : Fin N // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖
-          ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)‖ :=
+      calc ‖∑ k : {a : Fin N // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖
+          ≤ ∑ k : {a : Fin N // a ≠ i}, ‖(S i k.val : ℂ) * (G k.val i * G i k.val / G i i)‖ :=
             norm_sum_le _ _
-        _ ≤ ∑ k : {a : Fin N // a ≠ i}, (c₂ / N) * (10 * ‖G k.1 i * G i k.1‖) :=
+        _ ≤ ∑ k : {a : Fin N // a ≠ i}, (c₂ / N) * (10 * ‖G k.val i * G i k.val‖) :=
             Finset.sum_le_sum fun k _ ↦ by
               rw [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg (hS_nn _ _)]
-              refine mul_le_mul (hS_hi i k.1) ?_ (by positivity) (by positivity)
+              refine mul_le_mul (hS_hi i k.val) ?_ (by positivity) (by positivity)
               rw [div_le_iff₀ (by linarith [hGii_ge i])]
-              nlinarith [hGii_ge i, norm_nonneg (G k.1 i * G i k.1)]
-        _ = (10 * c₂ / N) * ∑ k : {a : Fin N // a ≠ i}, ‖G k.1 i * G i k.1‖ := by
+              nlinarith [hGii_ge i, norm_nonneg (G k.val i * G i k.val)]
+        _ = (10 * c₂ / N) * ∑ k : {a : Fin N // a ≠ i}, ‖G k.val i * G i k.val‖ := by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ ↦ by ring
         _ ≤ (10 * c₂ / N) * ((G i i).im / z.im) :=
             mul_le_mul_of_nonneg_left
@@ -624,7 +626,7 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
               mul_nonneg hc₂_pos.le (div_nonneg (zero_le_one.trans ht) (Real.sqrt_nonneg _))
             linarith
     have hdiag_quad : ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-        ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)‖ ≤ 6 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
+        ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)‖ ≤ 6 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
       refine (hg2 i).trans ?_
       have hsum_le : ∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2 ≤ 9 * N := by
         calc ∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2
@@ -646,7 +648,7 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
               mul_left_comm, div_mul_sqrt_eq hN_pos]
         _ ≤ 6 * (t / Real.sqrt ((N : ℝ) * z.im)) := by linarith
     have hoff_quad : ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤ 2 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
+        star (H ω k.val i) * R' k l * H ω l.val i‖ ≤ 2 * (t / Real.sqrt ((N : ℝ) * z.im)) := by
       refine (hg3 i).trans ?_
       have hTr_R' : (R'.trace).im ≤ 4 * N := by
         have htr1 := hH.norm_trace_inv_sub_smul_one_sub_minor_le him_pos i
@@ -673,10 +675,10 @@ private lemma bulk_bootstrap_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     set b1 := m * ((∑ k : Fin N, S i k - 1 : ℝ) : ℂ)
     set b2 := (S i i : ℂ) * G i i
     set b3 := H ω i i
-    set b4 := ∑ k : {a : Fin N // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)
-    set b5 := ∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)
+    set b4 := ∑ k : {a : Fin N // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)
+    set b5 := ∑ k : {a : Fin N // a ≠ i}, R' k k * ((‖H ω k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)
     set b6 := ∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-      star (H ω k.1 i) * R' k l * H ω l.1 i
+      star (H ω k.val i) * R' k l * H ω l.val i
     have htri_b : ‖b1 - b2 - b3 - b4 + b5 + b6‖ ≤
         (2 * c₃ + 44 * c₂ + 10) * (t / Real.sqrt ((N : ℝ) * z.im)) := by
       linarith [norm_add_le (b1 - b2 - b3 - b4 + b5) b6,
@@ -729,43 +731,9 @@ most `M`, then every eigenvalue of `A` satisfies `|λ_k| ≤ N * M`. -/
 theorem abs_eigenvalue_le_card_mul_entry_bound {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) {M : ℝ} (hM : ∀ i j : Fin N, ‖A i j‖ ≤ M) (k : Fin N) :
     |hA.eigenvalues k| ≤ (N : ℝ) * M := by
-  have hne : (Finset.univ : Finset (Fin N)).Nonempty := ⟨k, Finset.mem_univ k⟩
-  let v : Fin N → ℂ := fun i ↦ (hA.eigenvectorBasis k).ofLp i
-  obtain ⟨i₀, _, hi₀⟩ :=
-    Finset.exists_mem_eq_sup' hne (fun i : Fin N ↦ ‖v i‖)
-  have hv_ne : ∃ i : Fin N, v i ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    have h0 : hA.eigenvectorBasis k = 0 := (WithLp.ofLp_injective 2) (funext hall)
-    exact hA.eigenvectorBasis.orthonormal.ne_zero k h0
-  obtain ⟨i₁, hi₁⟩ := hv_ne
-  have hi₀_pos : 0 < ‖v i₀‖ := by
-    have h1 : 0 < ‖v i₁‖ := norm_pos_iff.mpr hi₁
-    have h2 : ‖v i₁‖ ≤ ‖v i₀‖ := by
-      rw [← hi₀]
-      exact Finset.le_sup' (f := fun i : Fin N ↦ ‖v i‖) (Finset.mem_univ i₁)
-    linarith
-  have hmv := congr_fun (hA.mulVec_eigenvectorBasis k) i₀
-  have hmul_eq : ‖(hA.eigenvalues k : ℂ) * v i₀‖ = |hA.eigenvalues k| * ‖v i₀‖ := by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-  have hle : |hA.eigenvalues k| * ‖v i₀‖ ≤ ((N : ℝ) * M) * ‖v i₀‖ := by
-    calc |hA.eigenvalues k| * ‖v i₀‖
-        = ‖(hA.eigenvalues k : ℂ) * v i₀‖ := hmul_eq.symm
-      _ = ‖(A *ᵥ v) i₀‖ := by
-          rw [show (hA.eigenvalues k : ℂ) * v i₀ =
-            (hA.eigenvalues k • (hA.eigenvectorBasis k).ofLp) i₀ by
-              simp [v, Complex.real_smul], ← hmv]
-      _ = ‖∑ j : Fin N, A i₀ j * v j‖ := rfl
-      _ ≤ ∑ j : Fin N, ‖A i₀ j * v j‖ := norm_sum_le _ _
-      _ ≤ ∑ _j : Fin N, M * ‖v i₀‖ := Finset.sum_le_sum fun j _ ↦ by
-          rw [norm_mul]
-          have hvj : ‖v j‖ ≤ ‖v i₀‖ := by
-            rw [← hi₀]
-            exact Finset.le_sup' (f := fun i : Fin N ↦ ‖v i‖) (Finset.mem_univ j)
-          have hM_nn : 0 ≤ M := (norm_nonneg (A i₀ j)).trans (hM i₀ j)
-          exact mul_le_mul (hM i₀ j) hvj (norm_nonneg _) hM_nn
-      _ = ((N : ℝ) * M) * ‖v i₀‖ := by simp [mul_assoc]
-  exact le_of_mul_le_mul_right hle hi₀_pos
+  rw [Matrix.IsHermitian.eigenvalues]
+  simpa only [Fintype.card_fin] using
+    hA.abs_eigenvalues₀_le_of_entry_le hM ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm k)
 
 end
 
@@ -858,7 +826,7 @@ private lemma bulk_grid_bootstrap_and_interp {Ω : Type*} [MeasurableSpace Ω] {
   let y_grid : Fin (M_y + 1) → ℝ := fun m ↦ 2 - (m : ℝ) * Δ_y
   let z_grid : Fin (M_x + 1) → Fin (M_y + 1) → ℂ := fun r m ↦ ⟨x_grid r, y_grid m⟩
   have hx_re (r : Fin (M_x + 1)) : |x_grid r| ≤ 2 - κ := by
-    have hr_le : (r : ℝ) ≤ M_x := by exact_mod_cast Nat.le_of_lt_succ r.2
+    have hr_le : (r : ℝ) ≤ M_x := by exact_mod_cast Nat.le_of_lt_succ r.isLt
     have hdiff_le : |x_grid r - E| ≤ κ := by
       rw [abs_le]; constructor
       · have hr_nn : 0 ≤ (r : ℝ) * Δ_x := mul_nonneg (Nat.cast_nonneg _) hΔx_pos.le
@@ -872,7 +840,7 @@ private lemma bulk_grid_bootstrap_and_interp {Ω : Type*} [MeasurableSpace Ω] {
     have h2 : |E| + κ = 2 - κ := by dsimp only [κ]; ring
     linarith
   have hy_bounds (m : Fin (M_y + 1)) : η_low ≤ y_grid m ∧ y_grid m ≤ 2 := by
-    have hm_le : (m : ℝ) ≤ M_y := by exact_mod_cast Nat.le_of_lt_succ m.2
+    have hm_le : (m : ℝ) ≤ M_y := by exact_mod_cast Nat.le_of_lt_succ m.isLt
     constructor
     · have hprod : (m : ℝ) * Δ_y ≤ 2 - η_low := by
         calc (m : ℝ) * Δ_y ≤ (M_y : ℝ) * ((2 - η_low) / M_y) :=

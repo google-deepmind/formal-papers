@@ -25,6 +25,11 @@ It is proved under standard Lean axioms.
   of `(ℕ, 0, 1, +, |_p)` for every prime `p`.
 - `FirstOrder.Language.isUndecidable_completeTheory_nat_pDivisibility`: undecidability of the
   complete first-order theory of `(ℕ, 0, 1, +, |_p)` for every prime `p`.
+
+## References
+
+* Leo Gitin, *Undecidability of expansions of Laurent series fields by cyclic discrete
+  subgroups*, arXiv:2408.13900 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -546,17 +546,17 @@ theorem diagramOppositionPerm_trans_self (t : DynkinType) :
 involution. -/
 theorem inPopovMaximalParabolicTable_diagramOpposition_iff (t : DynkinType) (n : ℕ)
     (i : Fin t.rank) :
-    t.InPopovMaximalParabolicTable n ((t.diagramOpposition i).1 + 1) ↔
-      t.InPopovMaximalParabolicTable n (i.1 + 1) := by
+    t.InPopovMaximalParabolicTable n ((t.diagramOpposition i).val + 1) ↔
+      t.InPopovMaximalParabolicTable n (i.val + 1) := by
   cases t with
   | A l =>
     change Fin l at i
     simp only [diagramOpposition_A, inPopovMaximalParabolicTable_A, Fin.val_rev]
-    have hhi : i.1 < l := i.2
-    have h1 : l - (i.1 + 1) + 1 = l - i.1 := by omega
-    have h2 : l + 1 - (l - i.1) = i.1 + 1 := by omega
-    have h3 : l + 1 - (i.1 + 1) = l - i.1 := by omega
-    rw [h1, h2, h3, show n * (l - i.1) * (i.1 + 1) = n * (i.1 + 1) * (l - i.1) by ring]
+    have hhi : i.val < l := i.isLt
+    have h1 : l - (i.val + 1) + 1 = l - i.val := by omega
+    have h2 : l + 1 - (l - i.val) = i.val + 1 := by omega
+    have h3 : l + 1 - (i.val + 1) = l - i.val := by omega
+    rw [h1, h2, h3, show n * (l - i.val) * (i.val + 1) = n * (i.val + 1) * (l - i.val) by ring]
     exact ⟨fun ⟨hl, hn, _, _, hlt⟩ ↦ ⟨hl, hn, by omega, by omega, hlt⟩,
       fun ⟨hl, hn, _, _, hlt⟩ ↦ ⟨hl, hn, by omega, by omega, hlt⟩⟩
   | B l | C l | E7 | E8 | F4 | G2 => rfl
@@ -579,8 +579,8 @@ theorem inPopovMaximalParabolicTable_diagramOpposition_iff (t : DynkinType) (n :
 /-- The Littelmann--Stembridge spherical maximal parabolic list is invariant under the Bourbaki
 Dynkin diagram opposition involution. -/
 theorem inSphericalMaximalList_diagramOpposition_iff (t : DynkinType) (i : Fin t.rank) :
-    t.InSphericalMaximalList ((t.diagramOpposition i).1 + 1) ↔
-      t.InSphericalMaximalList (i.1 + 1) := by
+    t.InSphericalMaximalList ((t.diagramOpposition i).val + 1) ↔
+      t.InSphericalMaximalList (i.val + 1) := by
   rw [← inPopovMaximalParabolicTable_three_iff_inSphericalMaximalList,
     ← inPopovMaximalParabolicTable_three_iff_inSphericalMaximalList]
   exact inPopovMaximalParabolicTable_diagramOpposition_iff t 3 i

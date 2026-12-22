@@ -24,6 +24,12 @@ balls:
 
 * `NormalizedPLaplace.gehring_reverseHolder_ball`
 * `NormalizedPLaplace.gehring_reverseHolder_ball_of_memLp`
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -203,15 +209,16 @@ theorem gehring_reverseHolder_ball {n : ℕ} (hn : 1 ≤ n) {r s : ℝ} (hr : 1 
               C * (⨍ x in Metric.ball z (2 * R), G x ^ (r + δ) ∂volume) ^ (1 / (r + δ)) := by
   have hr_pos : 0 < r := zero_lt_one.trans hr
   have hK_nn : 0 ≤ K := zero_le_one.trans hK
-  obtain ⟨δ₀, hδ₀, hG_raw⟩ :=
-    TauCeti.exists_setLAverage_rpow_add_le
-      (E := EuclideanSpace ℝ (Fin n)) (μ := volume) hr K.toNNReal
+  let δ₀ : ℝ := TauCeti.gehringGain (Module.finrank ℝ (EuclideanSpace ℝ (Fin n))) r K.toNNReal
+  have hδ₀ : 0 < δ₀ := TauCeti.gehringGain_pos _ hr (by linarith [K.toNNReal.coe_nonneg])
   let δ : ℝ := min δ₀ ((s - r) / 2)
   have hδ_pos : 0 < δ := lt_min hδ₀ (by linarith)
   have hδ_lt : δ < s - r := (min_le_right _ _).trans_lt (by linarith)
   have hrδ_gt_one : 1 < r + δ := by linarith
   have hrδ_pos : 0 < r + δ := zero_lt_one.trans hrδ_gt_one
-  obtain ⟨C₀, hC₀⟩ := hG_raw δ hδ_pos (min_le_left _ _)
+  obtain ⟨C₀, hC₀⟩ :=
+    TauCeti.exists_setLAverage_rpow_add_le
+      (E := EuclideanSpace ℝ (Fin n)) (μ := volume) hr K.toNNReal hδ_pos (min_le_left _ _)
   let C : ℝ := max 1 ((C₀ : ℝ) ^ (1 / (r + δ)) * K ^ (1 / r))
   refine ⟨δ, ⟨hδ_pos, hδ_lt⟩, C, le_max_left _ _,
     fun U hU F G hF_meas hG_meas hF_nn hG_nn hRH z R hR hB₂U ↦ ?_⟩

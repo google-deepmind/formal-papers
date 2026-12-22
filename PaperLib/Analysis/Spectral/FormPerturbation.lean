@@ -45,6 +45,11 @@ and sharpness counterexamples.
   `witness_courantFischer_add_smul`, `witness_subspaceRayleighSup_span_of_diag`,
   `witness_tendsto_courantFischer`, `sharpness_subspaceRayleighSet_not_bddAbove_not_posDef`,
   `sharpness_courantFischer_nonneg_not_posDef`, `sharpness_tendsto_courantFischer_nonuniform`.
+
+## References
+
+* Davide Buoso, Vladimir Lotoreichik, *A note on the failure of Payne's inequality on manifolds
+  with boundary*, arXiv:2610.20097 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ private lemma exists_nonzero_ker_of_lt_finrank {W : Submodule ℝ X} {m : ℕ}
   rw [← _root_.LinearMap.ker_eq_bot] at hNotInj
   obtain ⟨w, hwKer, hwne⟩ := (Submodule.ne_bot_iff _).mp hNotInj
   have hΦ : Φ w = 0 := _root_.LinearMap.mem_ker.mp hwKer
-  exact ⟨w.1, w.2, fun h ↦ hwne (Subtype.ext h), fun i ↦ _root_.congr_fun hΦ i⟩
+  exact ⟨w.val, w.property, fun h ↦ hwne (Subtype.ext h), fun i ↦ _root_.congr_fun hΦ i⟩
 
 /-- Codimension-`k` linear-constraint lower bound for the `k`-th Courant–Fischer eigenvalue: if `μ`
 bounds the Rayleigh quotient from below on the common kernel of `k` linear functionals in `V`, then
@@ -497,8 +502,8 @@ private lemma exists_dense_subspace_rayleigh_approx {a b : X →L[ℝ] X →L[�
   obtain ⟨e⟩ := FiniteDimensional.nonempty_linearEquiv_of_finrank_eq
     (by rw [Module.finrank_pi, Fintype.card_fin, hDim] :
       Module.finrank ℝ (Fin n → ℝ) = Module.finrank ℝ W)
-  let w : Fin n → X := fun i ↦ (e (Pi.single i 1)).1
-  have hlin : ∀ c : Fin n → ℝ, ∑ i, c i • w i = (e c).1 := fun c ↦ by
+  let w : Fin n → X := fun i ↦ (e (Pi.single i 1)).val
+  have hlin : ∀ c : Fin n → ℝ, ∑ i, c i • w i = (e c).val := fun c ↦ by
     conv_rhs => rw [show c = ∑ i : Fin n, c i • Pi.single i (1 : ℝ) by
       ext j; simp [Finset.sum_apply, Pi.single_apply]]
     simp [map_sum, map_smul, w]
@@ -511,16 +516,16 @@ private lemma exists_dense_subspace_rayleigh_approx {a b : X →L[ℝ] X →L[�
   have hm_pos : 0 < m := by
     have hcne : c_min ≠ 0 := fun h0 ↦ by
       rw [Metric.mem_sphere, h0, dist_self] at hc_min_S; norm_num at hc_min_S
-    have hune : (e c_min).1 ≠ 0 := fun h ↦
+    have hune : (e c_min).val ≠ 0 := fun h ↦
       hcne (e.injective (by rw [map_zero]; exact Subtype.ext h))
     change 0 < b (∑ i, c_min i • w i) (∑ i, c_min i • w i)
-    rw [hlin c_min]; exact hb (e c_min).1 (hWV (e c_min).2) hune
+    rw [hlin c_min]; exact hb (e c_min).val (hWV (e c_min).property) hune
   obtain ⟨c_max, _, hmax⟩ := (isCompact_sphere (0 : Fin n → ℝ) 1).exists_isMaxOn hS_ne
     (continuous_bilin_eval_fin a.toBilinForm w).continuousOn
   set M_a : ℝ := a (∑ i, c_max i • w i) (∑ i, c_max i • w i)
   have hMa_nonneg : 0 ≤ M_a := by
     change 0 ≤ a (∑ i, c_max i • w i) (∑ i, c_max i • w i)
-    rw [hlin c_max]; exact ha (e c_max).1 (hWV (e c_max).2)
+    rw [hlin c_max]; exact ha (e c_max).val (hWV (e c_max).property)
   set K_a : ℝ := ‖a‖ * (n : ℝ) * (2 * ((∑ i, ‖w i‖) + 1) + (n : ℝ))
   set K_b : ℝ := ‖b‖ * (n : ℝ) * (2 * ((∑ i, ‖w i‖) + 1) + (n : ℝ))
   have hKa_nonneg : 0 ≤ K_a := by positivity
@@ -544,7 +549,7 @@ private lemma exists_dense_subspace_rayleigh_approx {a b : X →L[ℝ] X →L[�
     rw [show 2 * (K_a * η * m + M_a * (K_b * η)) = 2 * (K_a * m + M_a * K_b) / D by
       dsimp only [η]; ring, div_le_iff₀ hD_pos]; linarith
   have hv_ex : ∀ i : Fin n, ∃ y ∈ V₀, ‖y - w i‖ < η := fun i ↦ by
-    obtain ⟨y, hy, hdist⟩ := hdense (w i) (hWV (e (Pi.single i 1)).2) η hη_pos
+    obtain ⟨y, hy, hdist⟩ := hdense (w i) (hWV (e (Pi.single i 1)).property) η hη_pos
     exact ⟨y, hy, by rwa [norm_sub_rev]⟩
   choose v hvV₀ hv_dist using hv_ex
   have hb_lower : ∀ c ∈ S, m / 2 ≤ b (∑ i, c i • v i) (∑ i, c i • v i) := fun c hcS ↦ by
@@ -575,7 +580,7 @@ private lemma exists_dense_subspace_rayleigh_approx {a b : X →L[ℝ] X →L[�
   rw [← a.toBilinForm.rayleighQuotient_smul b.toBilinForm
     (inv_ne_zero (norm_pos_iff.mpr hcne).ne'), ← hscale]
   set u_w := ∑ i, c' i • w i
-  have hu_w_mem : u_w ∈ W := by rw [show u_w = (e c').1 from hlin c']; exact (e c').2
+  have hu_w_mem : u_w ∈ W := by rw [show u_w = (e c').val from hlin c']; exact (e c').property
   have hu_w_ne : u_w ≠ 0 := fun h ↦ by
     have hc'0 : c' = 0 := e.injective (by rw [map_zero]; exact Subtype.ext (by rwa [← hlin c']))
     rw [Metric.mem_sphere, hc'0, dist_self] at hc'_S; norm_num at hc'_S

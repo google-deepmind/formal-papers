@@ -147,9 +147,9 @@ private lemma exists_cable_of_separating_sphere_half {ι : Type*} [DecidableEq �
     (hmemA : ∀ σ : Finset VA, σ ∈ KA ↔ σ.Nonempty ∧
       (σ.image Subtype.val ⊆ {a, b, c} ∨
         ∃ t : Finset ι, t ∈ K ∧ t.card = 3 ∧ σ.image Subtype.val ⊆ t ∧ ∀ v ∈ t, v ∈ VA))
-    (hinh : ∀ (x y : VA), x.1 ∉ ({a, b, c} : Finset ι) → KA.oneSkeleton.Adj x y →
+    (hinh : ∀ (x y : VA), x.val ∉ ({a, b, c} : Finset ι) → KA.oneSkeleton.Adj x y →
       ¬ KA.InNonfacialTriangle x y →
-        K.oneSkeleton.Adj x.1 y.1 ∧ ¬ K.InNonfacialTriangle x.1 y.1)
+        K.oneSkeleton.Adj x.val y.val ∧ ¬ K.InNonfacialTriangle x.val y.val)
     (hstep : 5 ≤ Nat.card VA → ∀ (t : Finset VA), t ∈ KA → t.card = 3 →
       ∃ x y : VA, x ∉ t ∧ KA.oneSkeleton.Adj x y ∧ ¬ KA.InNonfacialTriangle x y) :
     ∃ x y : ι, x ∈ VA ∧ x ∉ ({a, b, c} : Finset ι) ∧
@@ -168,7 +168,7 @@ private lemma exists_cable_of_separating_sphere_half {ι : Type*} [DecidableEq �
       (fun h ↦ hab (congrArg Subtype.val h)) (fun h ↦ hac (congrArg Subtype.val h))
       (fun h ↦ hbc (congrArg Subtype.val h))
     obtain ⟨x, y, hxnot, hadjA, hnnfA⟩ := hstep h5 tC htC_mem htC_card
-    have hx_abc : x.1 ∉ ({a, b, c} : Finset ι) := fun hm ↦ hxnot (by
+    have hx_abc : x.val ∉ ({a, b, c} : Finset ι) := fun hm ↦ hxnot (by
       simp only [Finset.mem_insert, Finset.mem_singleton] at hm
       rcases hm with h | h | h
       · exact (Subtype.ext h : x = ⟨a, haA⟩) ▸ Finset.mem_insert_self _ _
@@ -177,7 +177,7 @@ private lemma exists_cable_of_separating_sphere_half {ι : Type*} [DecidableEq �
       · exact (Subtype.ext h : x = ⟨c, hcA⟩) ▸
           Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
     obtain ⟨hadjK, hnnfK⟩ := hinh x y hx_abc hadjA hnnfA
-    exact ⟨x.1, y.1, x.2, hx_abc, hadjK, hnnfK⟩
+    exact ⟨x.val, y.val, x.property, hx_abc, hadjK, hnnfK⟩
   · have hVA4 : Nat.card VA = 4 := by omega
     have hdiff : (VA \ ({a, b, c} : Set ι)).ncard = 1 := by
       have hsub : ({a, b, c} : Set ι) ⊆ VA := fun z hz ↦ by
@@ -378,7 +378,7 @@ theorem nonempty_simplicialEquiv_ofTriangles_of_injective {n : ℕ} {ι : Type*}
       (ofTriangles F hcov).toPreAbstractSimplicialComplex) := by
   let L := ofTriangles F hcov
   let Img : Set {τ : Finset ι // τ ∈ K.toPreAbstractSimplicialComplex ∧ τ.card = 3} :=
-    {τ | ∃ s ∈ F, τ.1 = s.image g}
+    {τ | ∃ s ∈ F, τ.val = s.image g}
   obtain ⟨v₀⟩ := hL.isSurfaceTriangulation.nonempty
   obtain ⟨s₀, hs₀F, -⟩ := hcov v₀
   have hs₀_card : (s₀.image g).card = 3 := by rw [Finset.card_image_of_injective _ hg, h3 s₀ hs₀F]
@@ -386,11 +386,11 @@ theorem nonempty_simplicialEquiv_ofTriangles_of_injective {n : ℕ} {ι : Type*}
     ⟨s₀.image g, hmem s₀ hs₀F, hs₀_card⟩
   have hτ₀ : τ₀ ∈ Img := ⟨s₀, hs₀F, rfl⟩
   have hstep : ∀ {τ₁ τ₂ : {τ : Finset ι // τ ∈ K.toPreAbstractSimplicialComplex ∧ τ.card = 3}},
-      τ₁ ∈ Img → PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.1 τ₂.1 → τ₂ ∈ Img := by
+      τ₁ ∈ Img → PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.val τ₂.val → τ₂ ∈ Img := by
     rintro τ₁ τ₂ ⟨s₁, hs₁F, hτ₁⟩ hadj
     obtain ⟨hne12, hcard2⟩ := PreAbstractSimplicialComplex.ridgeAdjacent_iff_card_inter.mp hadj
-    let eL := s₁.filter fun x ↦ g x ∈ τ₁.1 ∩ τ₂.1
-    have heL_img : eL.image g = τ₁.1 ∩ τ₂.1 := by
+    let eL := s₁.filter fun x ↦ g x ∈ τ₁.val ∩ τ₂.val
+    have heL_img : eL.image g = τ₁.val ∩ τ₂.val := by
       ext y; simp only [eL, Finset.mem_image, Finset.mem_filter, Finset.mem_inter]
       refine ⟨?_, fun ⟨hy1, hy2⟩ ↦ ?_⟩
       · rintro ⟨x, ⟨_, hx12⟩, rfl⟩; exact hx12
@@ -417,19 +417,21 @@ theorem nonempty_simplicialEquiv_ofTriangles_of_injective {n : ℕ} {ι : Type*}
       if h1 : r₁ = s₁ then
         ⟨r₂, hr₂F, h1 ▸ hr12_ne.symm, hr₂_eq ▸ by simp [Finset.insert_subset_iff]⟩
       else ⟨r₁, hr₁F, h1, hr₁_eq ▸ by simp [Finset.insert_subset_iff]⟩
-    have hg_pq : ({g p, g q} : Finset ι) = τ₁.1 ∩ τ₂.1 := by
+    have hg_pq : ({g p, g q} : Finset ι) = τ₁.val ∩ τ₂.val := by
       rw [← heL_img, hpq_eq, Finset.image_insert, Finset.image_singleton]
     have hg_adj : K.oneSkeleton.Adj (g p) (g q) := oneSkeleton_adj.mpr ⟨hg.ne hpq,
-      (K.isRelLowerSet_faces τ₁.2.1).2 (hg_pq.trans_subset Finset.inter_subset_left)
+      (K.isRelLowerSet_faces τ₁.property.1).2 (hg_pq.trans_subset Finset.inter_subset_left)
         (Finset.insert_nonempty _ _)⟩
     obtain ⟨u₁, u₂, -, -, -, -, -, -, -, hall_K⟩ := hK.exists_two_triangles_of_edge hg_adj
     have hsub_s₂ : ({g p, g q} : Finset ι) ⊆ s₂.image g := by
       simpa [Finset.image_insert] using Finset.image_subset_image (f := g) hpq_s₂
     have hs₂_card : (s₂.image g).card = 3 := by rw [Finset.card_image_of_injective _ hg, h3 s₂ hs₂F]
-    have hs₂_ne_τ₁ : s₂.image g ≠ τ₁.1 := fun h ↦
+    have hs₂_ne_τ₁ : s₂.image g ≠ τ₁.val := fun h ↦
       hs₂_ne (Finset.image_injective hg (h.trans hτ₁))
-    have h1 := hall_K τ₁.1 τ₁.2.1 τ₁.2.2 (hg_pq.trans_subset Finset.inter_subset_left)
-    have h2 := hall_K τ₂.1 τ₂.2.1 τ₂.2.2 (hg_pq.trans_subset Finset.inter_subset_right)
+    have h1 := hall_K τ₁.val τ₁.property.1 τ₁.property.2
+      (hg_pq.trans_subset Finset.inter_subset_left)
+    have h2 := hall_K τ₂.val τ₂.property.1 τ₂.property.2
+      (hg_pq.trans_subset Finset.inter_subset_right)
     have h3' := hall_K (s₂.image g) (hmem s₂ hs₂F) hs₂_card hsub_s₂
     refine ⟨s₂, hs₂F, ?_⟩
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3' with h3' | h3' <;> first

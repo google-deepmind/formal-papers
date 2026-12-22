@@ -809,8 +809,8 @@ theorem exists_false_walk_to_arcA_of_sep_sdiff {D : Finset (ℤ × ℤ)} (hD : I
         have hR_in : hexRight (bdryNext F (L a)) ∈ D := hnext ▸ (hmid_R (a + 1) le_rfl (by omega)).1
         rw [hexRight_bdryNext_of_mem_bdryEdges hLa_bdry hR_in, hr1_eq,
           ← Function.iterate_succ_apply' (bdryNext D) r₁ e₀]
-      set w' := (w_raw.copy hstart_eq hend_eq).toPath.1
-      have hw' : w'.IsPath := (w_raw.copy hstart_eq hend_eq).toPath.2
+      set w' := (w_raw.copy hstart_eq hend_eq).toPath.val
+      have hw' : w'.IsPath := (w_raw.copy hstart_eq hend_eq).toPath.property
       have hw'σ : ∀ f ∈ w'.support, f ∈ D ∧ σ f = true := fun f hf ↦ by
         have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
         rw [SimpleGraph.Walk.support_copy] at h1
@@ -866,8 +866,8 @@ theorem exists_false_walk_to_arcA_of_sep_sdiff {D : Finset (ℤ × ℤ)} (hD : I
         rw [bdryPrev_bdryNext_iterate he₀ (r₂ - 1)]
       have hL1_R' : hexRight (L 1) = hexLeft (z, j) := hL1_R.trans (hexLeft_def (z, j)).symm
       set w_raw := (w_head.copy hstart_eq hL1_R').append w₂
-      set w' := w_raw.toPath.1
-      have hw' : w'.IsPath := w_raw.toPath.2
+      set w' := w_raw.toPath.val
+      have hw' : w'.IsPath := w_raw.toPath.property
       have hw'σ : ∀ f ∈ w'.support, f ∈ D ∧ σ f = true := fun f hf ↦ by
         have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
         dsimp only [w_raw] at h1
@@ -927,8 +927,8 @@ theorem exists_false_walk_to_arcA_of_sep_sdiff {D : Finset (ℤ × ℤ)} (hD : I
           ← Function.iterate_succ_apply' (bdryNext D) r₁ e₀]
       have hLm_R' : hexRight (L m) = hexRight (z, j) := hLm_R.trans (hexRight_def (z, j)).symm
       set w_raw := w₁.append (w_tail.copy hLm_R' hend_eq)
-      set w' := w_raw.toPath.1
-      have hw' : w'.IsPath := w_raw.toPath.2
+      set w' := w_raw.toPath.val
+      have hw' : w'.IsPath := w_raw.toPath.property
       have hw'σ : ∀ f ∈ w'.support, f ∈ D ∧ σ f = true := fun f hf ↦ by
         have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
         dsimp only [w_raw] at h1
@@ -981,8 +981,8 @@ theorem exists_false_walk_to_arcA_of_sep_sdiff {D : Finset (ℤ × ℤ)} (hD : I
         have hle := ht₂_max t hmemS; change t ≤ t₂ at hle; omega
       obtain ⟨r_raw, hr_idx, hrσ, hr_darts⟩ := exists_rev_walk_along_bdryRight
         (by omega : t₂ ≤ t₁) (fun t _ _ ↦ hL_all_R t)
-      set r := r_raw.toPath.1
-      have hr_path : r.IsPath := r_raw.toPath.2
+      set r := r_raw.toPath.val
+      have hr_path : r.IsPath := r_raw.toPath.property
       have hr_sub : ∀ f ∈ r.support, f ∈ r_raw.support :=
         fun f hf ↦ SimpleGraph.Walk.support_toPath_subset_support r_raw hf
       have hr_ne : hexRight (L t₁) ≠ hexRight (L t₂) :=

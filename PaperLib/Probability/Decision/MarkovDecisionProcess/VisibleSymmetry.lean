@@ -43,6 +43,12 @@ positive and negative witnesses on finite state spaces.
   `ProbabilityTheory.CountableMDP.exists_no_nontrivial_visibleSymmetry_bool`: concrete non-simple
   symmetry witness combining action permutation and multiplicity-2 action identification, and
   asymmetric 2-state witness admitting no nontrivial visible symmetry.
+
+## References
+
+* Tobias Joosten, Karl-Heinz Küfer, *Hidden Symmetries and Model Reduction in Markov Decision
+  Processes: Explained and Applied to the Multi-period Newsvendor Problem*, arXiv:2209.10295
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,9 +90,9 @@ structure VisibleSymmetry (M : CountableMDP S A) where
       actionRel p₁ p₂ →
       ∀ (q : Quotient stateRel) (r : ℝ),
         (∑' s' : S, @ite ℝ≥0∞ (Quotient.mk stateRel s' = q) (Classical.propDecidable _)
-          (M.dyn p₁.1 p₁.2.1 p₁.2.2 (s', r)) 0) =
+          (M.dyn p₁.1 p₁.2.val p₁.2.property (s', r)) 0) =
         (∑' s' : S, @ite ℝ≥0∞ (Quotient.mk stateRel s' = q) (Classical.propDecidable _)
-          (M.dyn p₂.1 p₂.2.1 p₂.2.2 (s', r)) 0)
+          (M.dyn p₂.1 p₂.2.val p₂.2.property (s', r)) 0)
 
 /-- Extensionality for `CountableMDP.VisibleSymmetry` via equality of state and action relations. -/
 @[ext]
@@ -105,14 +111,14 @@ equivalence class `q : Quotient sim.stateRel` with reward `r : ℝ`. -/
 def blockDyn (p : Σ s : S, {a : A // a ∈ M.admissible s})
     (q : Quotient sim.stateRel) (r : ℝ) : ℝ≥0∞ :=
   ∑' s' : S, @ite ℝ≥0∞ (Quotient.mk sim.stateRel s' = q) (Classical.propDecidable _)
-    (M.dyn p.1 p.2.1 p.2.2 (s', r)) 0
+    (M.dyn p.1 p.2.val p.2.property (s', r)) 0
 
 /-- Definitional unfolding of `VisibleSymmetry.blockDyn`. -/
 lemma blockDyn_def (p : Σ s : S, {a : A // a ∈ M.admissible s})
     (q : Quotient sim.stateRel) (r : ℝ) :
     sim.blockDyn p q r =
       ∑' s' : S, @ite ℝ≥0∞ (Quotient.mk sim.stateRel s' = q) (Classical.propDecidable _)
-        (M.dyn p.1 p.2.1 p.2.2 (s', r)) 0 := by rfl
+        (M.dyn p.1 p.2.val p.2.property (s', r)) 0 := by rfl
 
 /-- Invariance of `blockDyn` under `sim.actionRel`. -/
 lemma blockDyn_congr {p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}}
@@ -124,19 +130,19 @@ lemma blockDyn_congr {p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}}
 action label in `A`. -/
 @[expose]
 def IsSimple : Prop :=
-  ∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}, sim.actionRel p₁ p₂ → p₁.2.1 = p₂.2.1
+  ∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}, sim.actionRel p₁ p₂ → p₁.2.val = p₂.2.val
 
 /-- Definitional unfolding of `VisibleSymmetry.IsSimple`. -/
 lemma isSimple_def :
     sim.IsSimple =
       (∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s},
-        sim.actionRel p₁ p₂ → p₁.2.1 = p₂.2.1) := by rfl
+        sim.actionRel p₁ p₂ → p₁.2.val = p₂.2.val) := by rfl
 
 /-- Characterization of `VisibleSymmetry.IsSimple`. -/
 @[simp, grind =]
 lemma isSimple_iff :
     sim.IsSimple ↔
-      ∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}, sim.actionRel p₁ p₂ → p₁.2.1 = p₂.2.1 :=
+      ∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}, sim.actionRel p₁ p₂ → p₁.2.val = p₂.2.val :=
   Iff.rfl
 
 /-- Finite fiber of admissible actions at `s` equivalent to `(s, a)` under `sim.actionRel`. -/
@@ -235,18 +241,19 @@ private lemma tsum_quotientBlockDyn (u : Quotient sim.actionRel) :
           tsum_prod' (f := fun qr : Quotient sim.stateRel × ℝ ↦ sim.blockDyn p qr.1 qr.2)
     _ = ∑' r : ℝ, ∑' q' : Quotient sim.stateRel, sim.blockDyn p q' r := tsum_comm
     _ = ∑' r : ℝ, ∑' s' : S, ∑' q' : Quotient sim.stateRel,
-          if q' = Quotient.mk sim.stateRel s' then M.dyn p.1 p.2.1 p.2.2 (s', r) else 0 := by
+          if q' = Quotient.mk sim.stateRel s' then M.dyn p.1 p.2.val p.2.property
+              (s', r) else 0 := by
         refine tsum_congr fun r ↦ ?_
         rw [tsum_comm]
         refine tsum_congr fun q' ↦ tsum_congr fun s' ↦ ?_
         by_cases hq : q' = Quotient.mk sim.stateRel s' <;> simp [hq, eq_comm]
-    _ = ∑' r : ℝ, ∑' s' : S, M.dyn p.1 p.2.1 p.2.2 (s', r) :=
+    _ = ∑' r : ℝ, ∑' s' : S, M.dyn p.1 p.2.val p.2.property (s', r) :=
         tsum_congr fun r ↦ tsum_congr fun s' ↦
-          tsum_ite_eq (Quotient.mk sim.stateRel s') (fun _ ↦ M.dyn p.1 p.2.1 p.2.2 (s', r))
-    _ = ∑' s' : S, ∑' r : ℝ, M.dyn p.1 p.2.1 p.2.2 (s', r) := tsum_comm
-    _ = ∑' sr : S × ℝ, M.dyn p.1 p.2.1 p.2.2 sr :=
-        (tsum_prod' (f := fun sr : S × ℝ ↦ M.dyn p.1 p.2.1 p.2.2 sr)).symm
-    _ = 1 := (M.dyn p.1 p.2.1 p.2.2).tsum_coe
+          tsum_ite_eq (Quotient.mk sim.stateRel s') (fun _ ↦ M.dyn p.1 p.2.val p.2.property (s', r))
+    _ = ∑' s' : S, ∑' r : ℝ, M.dyn p.1 p.2.val p.2.property (s', r) := tsum_comm
+    _ = ∑' sr : S × ℝ, M.dyn p.1 p.2.val p.2.property sr :=
+        (tsum_prod' (f := fun sr : S × ℝ ↦ M.dyn p.1 p.2.val p.2.property sr)).symm
+    _ = 1 := (M.dyn p.1 p.2.val p.2.property).tsum_coe
 
 /-- Quotient countable-state MDP on state classes `Quotient sim.stateRel` and state--action
 classes `Quotient sim.actionRel`. -/
@@ -272,9 +279,9 @@ def VisibleSymmetry.quotientMDP :
     change sim.blockDyn p q' r = 0
     rw [sim.blockDyn_def]
     refine tsum_eq_zero_iff.mpr fun s' ↦ ?_
-    have hzero : M.dyn p.1 p.2.1 p.2.2 (s', r) = 0 := by
+    have hzero : M.dyn p.1 p.2.val p.2.property (s', r) = 0 := by
       by_contra hdz
-      exact hr (M.dyn_reward_mem p.1 p.2.1 p.2.2 s' r hdz)
+      exact hr (M.dyn_reward_mem p.1 p.2.val p.2.property s' r hdz)
     split_ifs <;> simp [hzero]
 
 private lemma tsum_fiber_eq {α : Type*} {β : Type*} (f : α → β) (g : α → ℝ) (hg : Summable g) :
@@ -286,7 +293,7 @@ private lemma tsum_fiber_eq {α : Type*} {β : Type*} (f : α → β) (g : α �
   refine tsum_congr fun b ↦ ?_
   have hsub :
       (∑' a : α, @ite ℝ (a ∈ {a : α | f a = b}) (Classical.propDecidable _) (g a) 0) =
-        ∑' y : ↑{a : α | f a = b}, g y.1 := by
+        ∑' y : ↑{a : α | f a = b}, g y.val := by
     simpa only [Set.indicator] using (tsum_subtype {a : α | f a = b} g).symm
   have hcongr :
       (∑' a : α, @ite ℝ (f a = b) (Classical.propDecidable _) (g a) 0) =
@@ -497,12 +504,12 @@ private lemma simple_admissible_eq (hsimple : sim.IsSimple) {s₁ s₂ : S}
   constructor
   · intro ha₁
     obtain ⟨a₂, hact⟩ := sim.lift_action ⟨s₁, ⟨a, ha₁⟩⟩ s₂ hrel
-    have ha_eq : a = a₂.1 := hsimple _ _ hact
-    exact ha_eq ▸ a₂.2
+    have ha_eq : a = a₂.val := hsimple _ _ hact
+    exact ha_eq ▸ a₂.property
   · intro ha₂
     obtain ⟨a₁, hact⟩ := sim.lift_action ⟨s₂, ⟨a, ha₂⟩⟩ s₁ (sim.stateRel.symm hrel)
-    have ha_eq : a = a₁.1 := hsimple _ _ hact
-    exact ha_eq ▸ a₁.2
+    have ha_eq : a = a₁.val := hsimple _ _ hact
+    exact ha_eq ▸ a₁.property
 
 private def simpleAdmissible (hsimple : sim.IsSimple) : Quotient sim.stateRel → Finset A :=
   Quotient.lift M.admissible fun _ _ hrel ↦ simple_admissible_eq sim hsimple hrel
@@ -654,7 +661,7 @@ def VisibleSymmetry.IsQuotientPullbackPolicy
     (π : S → PMF A) : Prop :=
   M.IsAdmissiblePolicy π ∧
     ∀ (s : S) (a : A) (ha : a ∈ M.admissible s),
-      (∑ a' ∈ sim.identClass s a ha, π s a'.1) =
+      (∑ a' ∈ sim.identClass s a ha, π s a'.val) =
         πQ (Quotient.mk sim.stateRel s) (Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩)
 
 /-- Definitional unfolding of `VisibleSymmetry.IsQuotientPullbackPolicy`. -/
@@ -664,7 +671,7 @@ lemma VisibleSymmetry.isQuotientPullbackPolicy_def
     sim.IsQuotientPullbackPolicy πQ π =
       (M.IsAdmissiblePolicy π ∧
         ∀ (s : S) (a : A) (ha : a ∈ M.admissible s),
-          (∑ a' ∈ sim.identClass s a ha, π s a'.1) =
+          (∑ a' ∈ sim.identClass s a ha, π s a'.val) =
             πQ (Quotient.mk sim.stateRel s) (Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩)) := by rfl
 
 /-- Characterization of `VisibleSymmetry.IsQuotientPullbackPolicy`. -/
@@ -674,15 +681,15 @@ lemma VisibleSymmetry.isQuotientPullbackPolicy_iff
     sim.IsQuotientPullbackPolicy πQ π ↔
       M.IsAdmissiblePolicy π ∧
         ∀ (s : S) (a : A) (ha : a ∈ M.admissible s),
-          (∑ a' ∈ sim.identClass s a ha, π s a'.1) =
+          (∑ a' ∈ sim.identClass s a ha, π s a'.val) =
             πQ (Quotient.mk sim.stateRel s) (Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩) := Iff.rfl
 
 private lemma sum_identClass_toReal
     {πQ : Quotient sim.stateRel → PMF (Quotient sim.actionRel)} {π : S → PMF A}
     (hπ : sim.IsQuotientPullbackPolicy πQ π) (s : S) (a : A) (ha : a ∈ M.admissible s) :
-    ∑ a' ∈ sim.identClass s a ha, (π s a'.1).toReal =
+    ∑ a' ∈ sim.identClass s a ha, (π s a'.val).toReal =
       (πQ (Quotient.mk sim.stateRel s) (Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩)).toReal := by
-  rw [← ENNReal.toReal_sum fun a' _ ↦ (π s).apply_ne_top a'.1, hπ.2 s a ha]
+  rw [← ENNReal.toReal_sum fun a' _ ↦ (π s).apply_ne_top a'.val, hπ.2 s a ha]
 
 private lemma policyBellmanOp_eq_quotientMDP (γ : ℝ)
     {πQ : Quotient sim.stateRel → PMF (Quotient sim.actionRel)}
@@ -703,26 +710,27 @@ private lemma policyBellmanOp_eq_quotientMDP (γ : ℝ)
   dsimp only
   obtain ⟨a₀, ha₀_eq⟩ := (sim.mem_quotientMDP_admissible_mk_iff s u).mp hu
   have hfilt :
-      Finset.filter (fun a' ↦ g a' = u) (M.admissible s).attach = sim.identClass s a₀.1 a₀.2 := by
+      Finset.filter (fun a' ↦ g a' = u) (M.admissible s).attach =
+          sim.identClass s a₀.val a₀.property := by
     ext a'
     simp only [Finset.mem_filter, Finset.mem_attach, true_and, VisibleSymmetry.mem_identClass_iff,
       g, ← ha₀_eq, Quotient.eq]
     exact ⟨fun h ↦ sim.actionRel.symm h, fun h ↦ sim.actionRel.symm h⟩
   have hterm :
-      ∀ a' ∈ sim.identClass s a₀.1 a₀.2,
-        (π s a'.1).toReal *
-            M.bellmanActionVal γ (fun s' ↦ vQ (Quotient.mk sim.stateRel s')) s a'.1 a'.2 =
-          (π s a'.1).toReal * sim.quotientMDP.bellmanActionVal γ vQ q u hu := fun a' ha' ↦ by
+      ∀ a' ∈ sim.identClass s a₀.val a₀.property,
+        (π s a'.val).toReal *
+            M.bellmanActionVal γ (fun s' ↦ vQ (Quotient.mk sim.stateRel s')) s a'.val a'.property =
+          (π s a'.val).toReal * sim.quotientMDP.bellmanActionVal γ vQ q u hu := fun a' ha' ↦ by
     have hrel : sim.actionRel ⟨s, a₀⟩ ⟨s, a'⟩ := (sim.mem_identClass_iff).mp ha'
     have hu' : Quotient.mk sim.actionRel ⟨s, a'⟩ = u :=
       (Quotient.sound hrel).symm.trans ha₀_eq
     have hu'_adm : Quotient.mk sim.actionRel ⟨s, a'⟩ ∈ sim.quotientMDP.admissible q :=
       hu'.symm ▸ hu
-    rw [← sim.quotientMDP_bellmanActionVal_mk γ vQ hvQ q s a'.1 a'.2 hu'_adm]
+    rw [← sim.quotientMDP_bellmanActionVal_mk γ vQ hvQ q s a'.val a'.property hu'_adm]
     subst hu'
     rfl
   refine (Finset.sum_congr hfilt hterm).trans ?_
-  rw [← Finset.sum_mul, sum_identClass_toReal sim hπ s a₀.1 a₀.2, ha₀_eq]
+  rw [← Finset.sum_mul, sum_identClass_toReal sim hπ s a₀.val a₀.property, ha₀_eq]
 
 private def uniformFiberPMF (s : S) (u : Quotient sim.actionRel)
     (hu : u ∈ sim.quotientMDP.admissible (Quotient.mk sim.stateRel s)) : PMF A :=
@@ -745,7 +753,7 @@ private def uniformFiberPMF (s : S) (u : Quotient sim.actionRel)
                 (fun _ ↦ 0)) =
             ∑ a' ∈ (M.admissible s).attach,
               @ite ℝ≥0∞ (Quotient.mk sim.actionRel ⟨s, a'⟩ = u) (Classical.propDecidable _)
-                (sim.identMult s a'.1 a'.2 : ℝ≥0∞)⁻¹ 0 := by
+                (sim.identMult s a'.val a'.property : ℝ≥0∞)⁻¹ 0 := by
         rw [← Finset.sum_attach (M.admissible s)]
         refine Finset.sum_congr rfl fun ⟨a, ha⟩ _ ↦ ?_
         rw [dite_eq_left ha]
@@ -753,21 +761,22 @@ private def uniformFiberPMF (s : S) (u : Quotient sim.actionRel)
       have hfilt :
           @Finset.filter _ (fun a' ↦ Quotient.mk sim.actionRel ⟨s, a'⟩ = u)
             (fun _ ↦ Classical.propDecidable _) (M.admissible s).attach =
-          sim.identClass s a₀.1 a₀.2 := by
+          sim.identClass s a₀.val a₀.property := by
         ext a'
         simp only [Finset.mem_filter, Finset.mem_attach, true_and,
           VisibleSymmetry.mem_identClass_iff, ← ha₀_eq, Quotient.eq]
         exact ⟨fun h ↦ sim.actionRel.symm h, fun h ↦ sim.actionRel.symm h⟩
       rw [hfilt]
       have hconst :
-          ∀ a' ∈ sim.identClass s a₀.1 a₀.2,
-            (sim.identMult s a'.1 a'.2 : ℝ≥0∞)⁻¹ = (sim.identMult s a₀.1 a₀.2 : ℝ≥0∞)⁻¹ :=
+          ∀ a' ∈ sim.identClass s a₀.val a₀.property,
+            (sim.identMult s a'.val a'.property : ℝ≥0∞)⁻¹ =
+                (sim.identMult s a₀.val a₀.property : ℝ≥0∞)⁻¹ :=
         fun a' ha' ↦ congrArg Inv.inv <| congrArg Nat.cast
           (sim.identMult_congr (sim.mem_identClass_iff.mp ha')).symm
       rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul, ← sim.identMult_def]
-      have hne0 : (sim.identMult s a₀.1 a₀.2 : ℝ≥0∞) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.ne_of_gt (sim.identMult_pos s a₀.1 a₀.2))
-      have hnetop : (sim.identMult s a₀.1 a₀.2 : ℝ≥0∞) ≠ ⊤ :=
+      have hne0 : (sim.identMult s a₀.val a₀.property : ℝ≥0∞) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Nat.ne_of_gt (sim.identMult_pos s a₀.val a₀.property))
+      have hnetop : (sim.identMult s a₀.val a₀.property : ℝ≥0∞) ≠ ⊤ :=
         ENNReal.natCast_ne_top _
       exact ENNReal.mul_inv_cancel hne0 hnetop)
     (fun a ha ↦ by simp [ha])
@@ -866,10 +875,10 @@ theorem isQuotientPullbackPolicy_pullbackPolicy
   refine ⟨sim.isAdmissiblePolicy_pullbackPolicy πQ, fun s a ha ↦ ?_⟩
   have hterm :
       ∀ a' ∈ sim.identClass s a ha,
-        sim.pullbackPolicy πQ s a'.1 =
+        sim.pullbackPolicy πQ s a'.val =
           πQ (Quotient.mk sim.stateRel s) (Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩) /
             (sim.identMult s a ha : ℝ≥0∞) := fun a' ha' ↦ by
-    rw [sim.pullbackPolicy_apply_of_isAdmissible hπQ a'.2]
+    rw [sim.pullbackPolicy_apply_of_isAdmissible hπQ a'.property]
     have hrel : sim.actionRel ⟨s, ⟨a, ha⟩⟩ ⟨s, a'⟩ := (sim.mem_identClass_iff).mp ha'
     rw [Quotient.sound hrel, sim.identMult_congr hrel]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, ← sim.identMult_def]
@@ -982,14 +991,14 @@ theorem valueFn_simplePullbackPolicy (hsimple : sim.IsSimple) {γ : ℝ} (hγ₀
     have hvQ := (sim.simpleQuotientMDP hsimple).valueFn_memℓp hγ₀ hγ₁ hπQ
     have hsum :
         ∑ a ∈ (M.admissible s').attach,
-            (sim.simplePullbackPolicy hsimple πQ s' a.1).toReal *
-              M.bellmanActionVal γ v s' a.1 a.2 =
+            (sim.simplePullbackPolicy hsimple πQ s' a.val).toReal *
+              M.bellmanActionVal γ v s' a.val a.property =
           ∑ a ∈ ((sim.simpleQuotientMDP hsimple).admissible
             (Quotient.mk sim.stateRel s')).attach,
-            (πQ (Quotient.mk sim.stateRel s') a.1).toReal *
+            (πQ (Quotient.mk sim.stateRel s') a.val).toReal *
               (sim.simpleQuotientMDP hsimple).bellmanActionVal γ
                 ((sim.simpleQuotientMDP hsimple).valueFn γ πQ)
-                (Quotient.mk sim.stateRel s') a.1 a.2 := by
+                (Quotient.mk sim.stateRel s') a.val a.property := by
       refine Finset.sum_equiv (Equiv.subtypeEquivRight fun a ↦ by rw [hadm]) (by simp) ?_
       rintro ⟨a, ha⟩ _
       simp only [Equiv.subtypeEquivRight_apply, simplePullbackPolicy_apply]
@@ -1069,7 +1078,7 @@ private def symWitnessMDP : CountableMDP Bool (Fin 3) where
 
 private def symWitnessClass (p : Σ s : Bool, {a : Fin 3 // a ∈ symWitnessMDP.admissible s}) :
     Bool :=
-  (p.1 = false ∧ p.2.1 = 0) ∨ (p.1 = true ∧ p.2.1 = 1)
+  (p.1 = false ∧ p.2.val = 0) ∨ (p.1 = true ∧ p.2.val = 1)
 
 private def symWitnessSymmetry : VisibleSymmetry symWitnessMDP where
   stateRel := ⟨fun _ _ ↦ True, ⟨fun _ ↦ trivial, fun _ ↦ trivial, fun _ _ ↦ trivial⟩⟩
@@ -1305,10 +1314,10 @@ theorem exists_no_nontrivial_visibleSymmetry_bool :
             (asymWitnessMDP.dyn false false (Finset.mem_univ _) (false, 1)) 0) = 0 := by
       simp [asymWitnessMDP, PMF.pure_apply]
     have hrhs :
-        (asymWitnessMDP.dyn true a₂.1 a₂.2 (true, 1)) +
+        (asymWitnessMDP.dyn true a₂.val a₂.property (true, 1)) +
           (@ite ℝ≥0∞ (Quotient.mk sim.stateRel false = Quotient.mk sim.stateRel true)
             (Classical.propDecidable _)
-            (asymWitnessMDP.dyn true a₂.1 a₂.2 (false, 1)) 0) ≠ 0 := by
+            (asymWitnessMDP.dyn true a₂.val a₂.property (false, 1)) 0) ≠ 0 := by
       simp [asymWitnessMDP, PMF.pure_apply]
     exact hrhs (hdyn.symm.trans hlhs)
   cases s₁ <;> cases s₂

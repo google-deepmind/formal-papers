@@ -59,7 +59,7 @@ private lemma isIntervalPartition_restrict {π : Finpartition s}
 
 private lemma isIntervalPartition_extend_min {m : α} {τ : Finpartition (s.erase m)}
     (hτ : τ.IsIntervalPartition) (hm : m ∈ s) (hmin : ∀ x ∈ s, m ≤ x) :
-    (τ.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+    (τ.extend (singleton_nonempty m).ne_empty (disjoint_singleton_right.2 (s.notMem_erase m))
       (by rw [union_singleton, insert_erase hm])).IsIntervalPartition := by
   rw [Finpartition.isIntervalPartition_iff] at hτ ⊢
   intro B hB a ha b hb c hc hab hbc haB hcB
@@ -151,13 +151,14 @@ private lemma isIntervalPartition_copy {u v : Finset α} (h : u = v) {P : Finpar
 private noncomputable def intervalSingletonEquiv {m : α} (hm : m ∈ s) (hmin : ∀ x ∈ s, m ≤ x) :
     {π : Finpartition s // π.IsIntervalPartition ∧ {m} ∈ π.parts} ≃
       {τ : Finpartition (s.erase m) // τ.IsIntervalPartition} where
-  toFun π := ⟨π.1.restrict (s.erase_subset m), isIntervalPartition_restrict π.2.1 _⟩
-  invFun τ := ⟨τ.1.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+  toFun π := ⟨π.val.restrict (s.erase_subset m), isIntervalPartition_restrict π.property.1 _⟩
+  invFun τ := ⟨τ.val.extend (singleton_nonempty m).ne_empty
+      (disjoint_singleton_right.2 (s.notMem_erase m))
       (by rw [union_singleton, insert_erase hm]),
-    isIntervalPartition_extend_min τ.2 hm hmin, mem_insert_self _ _⟩
+    isIntervalPartition_extend_min τ.property hm hmin, mem_insert_self _ _⟩
   left_inv π := Subtype.ext <| Finpartition.ext <| by
-    rw [Finpartition.extend_parts, Finpartition.parts_restrict_erase_of_singleton_mem π.2.2,
-      insert_erase π.2.2]
+    rw [Finpartition.extend_parts, Finpartition.parts_restrict_erase_of_singleton_mem π.property.2,
+      insert_erase π.property.2]
   right_inv τ := Subtype.ext <| by simp
 
 private noncomputable def intervalNotSingletonEquiv {m m' : α} (hm : m ∈ s)
@@ -165,16 +166,16 @@ private noncomputable def intervalNotSingletonEquiv {m m' : α} (hm : m ∈ s)
     {π : Finpartition s // π.IsIntervalPartition ∧ {m} ∉ π.parts} ≃
       {τ : Finpartition (s.erase m) // τ.IsIntervalPartition} where
   toFun π :=
-    let hle := comap_bot_le_of_notMem_singleton hm hmin hm' hmin' π.2.1 π.2.2
-    let P := π.1.pushforward (collapseMin m m') hle
+    let hle := comap_bot_le_of_notMem_singleton hm hmin hm' hmin' π.property.1 π.property.2
+    let P := π.val.pushforward (collapseMin m m') hle
     have hP : P.IsIntervalPartition :=
       (isIntervalPartition_comap_iff (monotoneOn_collapseMin hmin hmin')).1
-        (by simpa only [P, Finpartition.comap_pushforward hle] using π.2.1)
+        (by simpa only [P, Finpartition.comap_pushforward hle] using π.property.1)
     ⟨P.copy (image_collapseMin_eq_erase hm'), (isIntervalPartition_copy _).2 hP⟩
   invFun τ :=
     let P : Finpartition (s.image (collapseMin m m')) :=
-      τ.1.copy (image_collapseMin_eq_erase hm').symm
-    have hP : P.IsIntervalPartition := (isIntervalPartition_copy _).2 τ.2
+      τ.val.copy (image_collapseMin_eq_erase hm').symm
+    have hP : P.IsIntervalPartition := (isIntervalPartition_copy _).2 τ.property
     ⟨P.comap (collapseMin m m'),
       (isIntervalPartition_comap_iff (monotoneOn_collapseMin hmin hmin')).2 hP,
       fun hmem ↦ by
@@ -190,10 +191,10 @@ private noncomputable def intervalNotSingletonEquiv {m m' : α} (hm : m ∈ s)
         exact (mem_erase.1 hm').1 hm'filt⟩
   left_inv π := by
     apply Subtype.ext
-    have hle := comap_bot_le_of_notMem_singleton hm hmin hm' hmin' π.2.1 π.2.2
-    have hcopy : ((π.1.pushforward (collapseMin m m') hle).copy
+    have hle := comap_bot_le_of_notMem_singleton hm hmin hm' hmin' π.property.1 π.property.2
+    have hcopy : ((π.val.pushforward (collapseMin m m') hle).copy
         (image_collapseMin_eq_erase hm')).copy (image_collapseMin_eq_erase hm').symm =
-        π.1.pushforward (collapseMin m m') hle := by
+        π.val.pushforward (collapseMin m m') hle := by
       ext B; simp
     dsimp only
     rw [hcopy, Finpartition.comap_pushforward hle]
@@ -202,10 +203,10 @@ private noncomputable def intervalNotSingletonEquiv {m m' : α} (hm : m ∈ s)
     ext B
     simp only [Finpartition.copy_parts, Finpartition.parts_pushforward, Finpartition.parts_comap,
       image_image, Function.comp_def]
-    have himg : ∀ C ∈ τ.1.parts,
+    have himg : ∀ C ∈ τ.val.parts,
         ({x ∈ s | collapseMin m m' x ∈ C}).image (collapseMin m m') = id C := fun C hC ↦
       Finpartition.image_filter_mem_of_mem_parts
-        (P := τ.1.copy (image_collapseMin_eq_erase hm').symm) (by simpa using hC)
+        (P := τ.val.copy (image_collapseMin_eq_erase hm').symm) (by simpa using hC)
     rw [image_congr himg, image_id]
 
 private theorem sum_filter_isIntervalPartition {M : Type*} [AddCommMonoid M]
@@ -214,7 +215,8 @@ private theorem sum_filter_isIntervalPartition {M : Type*} [AddCommMonoid M]
     (F : Finpartition s → M) :
     ∑ π : Finpartition s with π.IsIntervalPartition, F π =
       ∑ τ : Finpartition (s.erase m) with τ.IsIntervalPartition,
-        F (τ.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+        F (τ.extend (singleton_nonempty m).ne_empty
+          (disjoint_singleton_right.2 (s.notMem_erase m))
           (by rw [union_singleton, insert_erase hm])) +
       ∑ τ : Finpartition (s.erase m) with τ.IsIntervalPartition,
         F ((τ.copy (image_collapseMin_eq_erase hm').symm).comap (collapseMin m m')) := by
@@ -229,7 +231,7 @@ private theorem sum_filter_isIntervalPartition {M : Type*} [AddCommMonoid M]
         (fun τ ↦ by rw [mem_filter, and_iff_right (mem_univ τ)])]
     exact Fintype.sum_equiv (intervalSingletonEquiv hm hmin) _ _ fun π ↦ by
       have heq := (intervalSingletonEquiv hm hmin).symm_apply_apply π
-      exact congrArg (fun q ↦ F q.1) heq.symm
+      exact congrArg (fun q ↦ F q.val) heq.symm
   · rw [filter_filter,
       sum_subtype _ (p := fun π : Finpartition s ↦ π.IsIntervalPartition ∧ {m} ∉ π.parts)
         (fun π ↦ by rw [mem_filter, and_iff_right (mem_univ π)]),
@@ -237,7 +239,7 @@ private theorem sum_filter_isIntervalPartition {M : Type*} [AddCommMonoid M]
         (fun τ ↦ by rw [mem_filter, and_iff_right (mem_univ τ)])]
     exact Fintype.sum_equiv (intervalNotSingletonEquiv hm hmin hm' hmin') _ _ fun π ↦ by
       have heq := (intervalNotSingletonEquiv hm hmin hm' hmin').symm_apply_apply π
-      exact congrArg (fun q ↦ F q.1) heq.symm
+      exact congrArg (fun q ↦ F q.val) heq.symm
 
 private lemma filter_isIntervalPartition_singleton (i : α) :
     ({π : Finpartition ({i} : Finset α) | π.IsIntervalPartition} :
@@ -245,7 +247,7 @@ private lemma filter_isIntervalPartition_singleton (i : α) :
   ext π
   rw [mem_filter, mem_singleton]
   have huniq : π = ⊤ := by
-    obtain ⟨B, hB⟩ := π.parts_nonempty (singleton_ne_empty i)
+    obtain ⟨B, hB⟩ := π.parts_nonempty (singleton_nonempty i).ne_empty
     have hBi : B = {i} := Subset.antisymm (π.le hB)
       (singleton_subset_iff.2 (by
         obtain ⟨y, hy⟩ := π.nonempty_of_mem_parts hB
@@ -326,7 +328,7 @@ theorem booleanCumulant_singleton (φ : A → R) (a : α → A) (i : α) :
     booleanCumulant φ a {i} = φ (a i) := by
   rw [booleanCumulant_def, ite_eq_left (singleton_nonempty i),
     filter_isIntervalPartition_singleton, sum_singleton,
-    Finpartition.parts_top (singleton_ne_empty i), card_singleton,
+    Finpartition.parts_top (singleton_nonempty i).ne_empty, card_singleton,
     partitionMoment_top φ a (singleton_nonempty i), sort_singleton]
   simp
 
@@ -434,12 +436,14 @@ theorem booleanCumulant_eq_sub (φ : A → R) (a : α → A) (hs1 : 1 < #s)
     have hcard_pos : 1 ≤ #τ.parts := card_pos.2 hτne
     have hnotMem : {m} ∉ τ.parts := fun h ↦
       (s.notMem_erase m) (τ.le h (mem_singleton_self m))
-    have hcard : #(τ.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+    have hcard : #(τ.extend (singleton_nonempty m).ne_empty
+        (disjoint_singleton_right.2 (s.notMem_erase m))
         (by rw [union_singleton, insert_erase hm])).parts - 1 = #τ.parts := by
       rw [Finpartition.extend_parts, card_insert_of_notMem hnotMem]
       omega
     have hmom : partitionMoment φ a
-        (τ.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+        (τ.extend (singleton_nonempty m).ne_empty
+          (disjoint_singleton_right.2 (s.notMem_erase m))
           (by rw [union_singleton, insert_erase hm])) =
         φ (a m) * partitionMoment φ a τ := by
       rw [partitionMoment_def, Finpartition.extend_parts, prod_insert hnotMem,
@@ -551,8 +555,8 @@ theorem apply_prod_eq_sum_prod_booleanCumulant (φ : A → R) (a : α → A) (hs
   · have hn1 : #s = 1 := le_antisymm hle (card_pos.2 hs)
     obtain ⟨i, rfl⟩ := card_eq_one.1 hn1
     rw [filter_isIntervalPartition_singleton, sum_singleton,
-      Finpartition.parts_top (singleton_ne_empty i), prod_singleton, booleanCumulant_singleton,
-      sort_singleton, List.map_singleton, List.prod_singleton]
+      Finpartition.parts_top (singleton_nonempty i).ne_empty, prod_singleton,
+      booleanCumulant_singleton, sort_singleton, List.map_singleton, List.prod_singleton]
   · set m := s.min' hs
     have hm : m ∈ s := s.min'_mem hs
     have hmin : ∀ x ∈ s, m ≤ x := fun x hx ↦ s.min'_le x hx
@@ -565,7 +569,8 @@ theorem apply_prod_eq_sum_prod_booleanCumulant (φ : A → R) (a : α → A) (hs
     -- First sum (`{m} ∈ π.parts`): equals `φ (a m) * φ ((s.erase m).sort.map a).prod`.
     have hsum1 :
         (∑ τ : Finpartition (s.erase m) with τ.IsIntervalPartition,
-          ∏ B ∈ (τ.extend (singleton_ne_empty m) (disjoint_singleton_right.2 (s.notMem_erase m))
+          ∏ B ∈ (τ.extend (singleton_nonempty m).ne_empty
+            (disjoint_singleton_right.2 (s.notMem_erase m))
             (by rw [union_singleton, insert_erase hm])).parts, booleanCumulant φ a B) =
           φ (a m) * φ ((s.erase m).sort.map a).prod := by
       rw [ih #(s.erase m) hcard_erase a hs' rfl, mul_sum]
@@ -697,20 +702,21 @@ theorem booleanCumulant_comp_of_strictMonoOn {β : Type*} [LinearOrder β]
       · simp [((⊥ : Finpartition _).comap _).part_eq_empty.2 hx] at hy
     let equivInt : {P : Finpartition (X.image e) // P.IsIntervalPartition} ≃
         {Q : Finpartition X // Q.IsIntervalPartition} :=
-      { toFun := fun P ↦ ⟨P.1.comap e, (isIntervalPartition_comap_iff heX.monotoneOn).2 P.2⟩
+      { toFun := fun P ↦ ⟨P.val.comap e,
+          (isIntervalPartition_comap_iff heX.monotoneOn).2 P.property⟩
         invFun := fun Q ↦
-          ⟨Q.1.pushforward e (hbot_le Q.1),
+          ⟨Q.val.pushforward e (hbot_le Q.val),
             (isIntervalPartition_comap_iff heX.monotoneOn).1
-              (by simpa only [Finpartition.comap_pushforward (hbot_le Q.1)] using Q.2)⟩
-        left_inv := fun P ↦ Subtype.ext (Finpartition.pushforward_comap P.1 (hbot_le _))
-        right_inv := fun Q ↦ Subtype.ext (Finpartition.comap_pushforward (hbot_le Q.1)) }
+              (by simpa only [Finpartition.comap_pushforward (hbot_le Q.val)] using Q.property)⟩
+        left_inv := fun P ↦ Subtype.ext (Finpartition.pushforward_comap P.val (hbot_le _))
+        right_inv := fun Q ↦ Subtype.ext (Finpartition.comap_pushforward (hbot_le Q.val)) }
     rw [sum_subtype _ (p := fun P : Finpartition (X.image e) ↦ P.IsIntervalPartition)
         (fun P ↦ by rw [mem_filter, and_iff_right (mem_univ P)]),
       sum_subtype _ (p := fun Q : Finpartition X ↦ Q.IsIntervalPartition)
         (fun Q ↦ by rw [mem_filter, and_iff_right (mem_univ Q)])]
     refine Fintype.sum_equiv equivInt _ _ fun P ↦ ?_
-    change (∏ B ∈ P.1.parts, booleanCumulant φ b B) =
-      ∏ C ∈ (P.1.comap e).parts, booleanCumulant φ b (C.image e)
+    change (∏ B ∈ P.val.parts, booleanCumulant φ b B) =
+      ∏ C ∈ (P.val.comap e).parts, booleanCumulant φ b (C.image e)
     rw [Finpartition.prod_parts_comap]
     exact prod_congr rfl fun C hC ↦ by rw [Finpartition.image_filter_mem_of_mem_parts hC]
 

@@ -37,6 +37,11 @@ the Fox–Luo–Pham–Zhou product-set and sumset saturation theorems in arbitr
 * `Finset.exists_subsets_mul_eq_union_small`, `Finset.exists_subsets_add_eq_union_small`,
   `Finset.exists_subsets_mul_eq_union_card_le`, `Finset.exists_subsets_add_eq_union_card_le`:
   `o(|X * S * T| ^ 2 / |X|)` and `o(|G|)` saturation theorems in general groups.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,17 +210,17 @@ private def tripartiteEdgeTagAux (X Y Z : Finset G)
   u.elim
     (fun x : ↥X ↦ v.elim (fun _ : ↥X ↦ none)
       (fun yz : ↥Y ⊕ ↥Z ↦ yz.elim
-        (fun y : ↥Y ↦ some (Sum.inl (x.1⁻¹ * y.1)))
-        (fun z : ↥Z ↦ some (Sum.inr (Sum.inr (x.1⁻¹ * z.1))))))
+        (fun y : ↥Y ↦ some (Sum.inl (x.val⁻¹ * y.val)))
+        (fun z : ↥Z ↦ some (Sum.inr (Sum.inr (x.val⁻¹ * z.val))))))
     (fun yz : ↥Y ⊕ ↥Z ↦ yz.elim
       (fun y : ↥Y ↦ v.elim
-        (fun x : ↥X ↦ some (Sum.inl (x.1⁻¹ * y.1)))
+        (fun x : ↥X ↦ some (Sum.inl (x.val⁻¹ * y.val)))
         (fun yz' : ↥Y ⊕ ↥Z ↦ yz'.elim (fun _ : ↥Y ↦ none)
-          (fun z : ↥Z ↦ some (Sum.inr (Sum.inl (y.1⁻¹ * z.1))))))
+          (fun z : ↥Z ↦ some (Sum.inr (Sum.inl (y.val⁻¹ * z.val))))))
       (fun z : ↥Z ↦ v.elim
-        (fun x : ↥X ↦ some (Sum.inr (Sum.inr (x.1⁻¹ * z.1))))
+        (fun x : ↥X ↦ some (Sum.inr (Sum.inr (x.val⁻¹ * z.val))))
         (fun yz' : ↥Y ⊕ ↥Z ↦ yz'.elim
-          (fun y : ↥Y ↦ some (Sum.inr (Sum.inl (y.1⁻¹ * z.1))))
+          (fun y : ↥Y ↦ some (Sum.inr (Sum.inl (y.val⁻¹ * z.val))))
           (fun _ : ↥Z ↦ none))))
 
 @[to_additive tripartiteAddEdgeTagAux_symm]
@@ -314,9 +319,9 @@ private lemma card_cliqueFinset_tripartiteMulGraph_le (X Y Z A B C : Finset G) :
       rw [mul_assoc, mul_inv_cancel_left]
     refine mem_image.mpr ⟨((x : G), a, b), ?_, ?_⟩
     · simp only [T, mem_filter, mem_product]
-      exact ⟨⟨x.2, ha, hb⟩, hxa.symm ▸ y.2, hxab.symm ▸ z.2, hab.symm ▸ hc⟩
+      exact ⟨⟨x.property, ha, hb⟩, hxa.symm ▸ y.property, hxab.symm ▸ z.property, hab.symm ▸ hc⟩
     · have hh : (x : G) ∈ X ∧ (x : G) * a ∈ Y ∧ (x : G) * a * b ∈ Z :=
-        ⟨x.2, hxa.symm ▸ y.2, hxab.symm ▸ z.2⟩
+        ⟨x.property, hxa.symm ▸ y.property, hxab.symm ▸ z.property⟩
       dsimp [φ]
       simp only [hh, and_self, ↓reduceDIte]
       rw [hset]
@@ -380,8 +385,8 @@ theorem exists_subsets_tripartite_mul_removal
       by_contra hge; exact hb' (mem_filter.mpr ⟨hb, not_lt.mp hge⟩)
     have hc_lt : (#(fiber (some (Sum.inr (Sum.inr (a * b))))) : ℝ) < (#X : ℝ) / 3 := by
       by_contra hge; exact hc' (mem_filter.mpr ⟨hc, not_lt.mp hge⟩)
-    let yOf (x : ↥X) : ↥Y := ⟨(x : G) * a, hXY (mul_mem_mul x.2 ha)⟩
-    let zOf (x : ↥X) : ↥Z := ⟨(yOf x : G) * b, hYZ (mul_mem_mul (yOf x).2 hb)⟩
+    let yOf (x : ↥X) : ↥Y := ⟨(x : G) * a, hXY (mul_mem_mul x.property ha)⟩
+    let zOf (x : ↥X) : ↥Z := ⟨(yOf x : G) * b, hYZ (mul_mem_mul (yOf x).property hb)⟩
     let e₀₁ (x : ↥X) : Sym2 (↥X ⊕ ↥Y ⊕ ↥Z) := s(Sum.inl x, Sum.inr (Sum.inl (yOf x)))
     let e₁₂ (x : ↥X) : Sym2 (↥X ⊕ ↥Y ⊕ ↥Z) :=
       s(Sum.inr (Sum.inl (yOf x)), Sum.inr (Sum.inr (zOf x)))

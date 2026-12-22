@@ -26,6 +26,11 @@ $Y \leftrightarrow X \leftrightarrow T$ on standard Borel probability spaces:
   `InformationTheory.mutualInfoRV_le_left_of_condIndepFun`,
   `InformationTheory.mutualInfoRV_le_right_of_condIndepFun`,
   `InformationTheory.mutualInfoRV_comp_left_le_self`.
+
+## References
+
+* Borja Rodríguez-Gálvez, Ragnar Thobaben, Mikael Skoglund, *The Convex Information Bottleneck
+  Lagrangian*, arXiv:1911.11000 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

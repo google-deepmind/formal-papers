@@ -52,6 +52,11 @@ Chen–Wickstead's regularity and modulus theorem for L-weakly compact operators
 - `ContinuousLinearMap.IsLWeaklyCompactOperator.isRegularOperator_of_hasALNorm`
 - `ContinuousLinearMap.IsLWeaklyCompactOperator.norm_modulusOfRegular_of_hasALNorm`
 - `IsLWeaklyCompactOperator.isLWeaklyCompactOperator_modulusOfRegular_of_hasALNorm`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ section OrderIntervalDedekindCompleteness
 private lemma isDirectedOrder_of_directedOn_le {α : Type*} [PartialOrder α] {S : Set α}
     (hdir : DirectedOn (· ≤ ·) S) : IsDirectedOrder S where
   directed a b := by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩
 
 /-- Every nonempty bounded-above subset `D` of a real Banach lattice `F` with order-continuous norm
@@ -599,7 +604,7 @@ theorem hasOrderContinuousOpNorm_of_isOperatorModulus {T M : E →L[ℝ] F}
     obtain ⟨S₀, hS₀⟩ := hne; exact ⟨⟨S₀ x, hmem_oc S₀ hS₀ hx⟩, S₀, hS₀, rfl⟩
   have hAbdd : ∀ {x : E} (hx : 0 ≤ x), BddBelow (A_set x hx) := fun {x} hx ↦
     ⟨0, fun w ⟨S, hS, hw⟩ ↦
-      Subtype.coe_le_coe.mp (by change (0 : F) ≤ w.1; rw [hw]; exact (hsub S hS).1 hx)⟩
+      Subtype.coe_le_coe.mp (by change (0 : F) ≤ w.val; rw [hw]; exact (hsub S hS).1 hx)⟩
   have hex_glb : ∀ (x : E) (hx : 0 ≤ x), ∃ l : orderContinuousPart F, IsGLB (A_set x hx) l :=
     fun x hx ↦ exists_isGLB_of_bddBelow_of_hasOrderContinuousNorm (hAne hx) (hAbdd hx)
   let τ' : ∀ (x : E), 0 ≤ x → orderContinuousPart F := fun x hx ↦ Classical.choose (hex_glb x hx)
@@ -1201,7 +1206,7 @@ private lemma tendsto_of_mapClusterPt_toWeakSpace_directed' {F : Type*} [NormedA
       refine ClusterPt.mono hcl (Filter.le_principal_iff.mpr ?_)
       rw [Filter.mem_map]
       exact Eventually.of_forall fun (a : S) ↦
-        mem_image_of_mem (toWeakSpace ℝ F) (subset_convexHull ℝ S a.2)
+        mem_image_of_mem (toWeakSpace ℝ F) (subset_convexHull ℝ S a.property)
     rw [← (convex_convexHull ℝ S).toWeakSpace_closure ℝ] at hmem
     exact (toWeakSpace ℝ F).injective.mem_set_image.mp hmem
   have hlim : Tendsto (Subtype.val : S → F) atTop (𝓝 u) := by
@@ -1361,7 +1366,7 @@ theorem exists_modulus_norm_eq_isLWeaklyCompactOperator_of_hasALNorm {T : E →L
           Filter.principal K_x := by
         rw [Filter.le_principal_iff, Filter.mem_map]
         refine Eventually.of_forall fun a ↦ ?_
-        obtain ⟨w, hw, hwa⟩ := hD_sub_smul hx a.2
+        obtain ⟨w, hw, hwa⟩ := hD_sub_smul hx a.property
         exact ⟨toWeakSpace ℝ F w, subset_closure ⟨w, hw, rfl⟩, by
           change toWeakSpace ℝ F (S_scale w) = toWeakSpace ℝ F (a : F)
           simpa [S_scale] using congrArg (toWeakSpace ℝ F) hwa⟩
@@ -1410,7 +1415,7 @@ theorem exists_modulus_norm_eq_isLWeaklyCompactOperator_of_hasALNorm {T : E →L
     have : Nonempty (D_set x) := (hD_ne hx).to_subtype
     have : IsDirectedOrder (D_set x) := isDirectedOrder_of_directedOn_le (hD_dir hx)
     refine le_of_tendsto' ((hσ_spec hx).1.norm) fun a ↦ ?_
-    obtain ⟨w, hw, hwa⟩ := hD_sub_smul hx a.2
+    obtain ⟨w, hw, hwa⟩ := hD_sub_smul hx a.property
     rw [← hwa, norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg x), mul_comm]
     exact mul_le_mul_of_nonneg_right (hconv_norm w hw) (norm_nonneg x)
   obtain ⟨M, hMod, hM_eq_σ, hM_norm_le⟩ :=
@@ -1433,7 +1438,7 @@ theorem exists_modulus_norm_eq_isLWeaklyCompactOperator_of_hasALNorm {T : E →L
     have : IsDirectedOrder (D_set |x|) := isDirectedOrder_of_directedOn_le (hD_dir (abs_nonneg x))
     have hσ_mem : σ |x| ∈ closure (convexHull ℝ A₀) :=
       isClosed_closure.mem_of_tendsto (hσ_spec (abs_nonneg x)).1
-        (Eventually.of_forall fun a ↦ subset_closure (hD_sub_conv a.2))
+        (Eventually.of_forall fun a ↦ subset_closure (hD_sub_conv a.property))
     exact ⟨M |x|, hM_eq_σ (abs_nonneg x) ▸ hσ_mem, habs_Mx.trans (le_abs_self _)⟩
   exact ⟨hMod.isRegularOperator, M, hMod, le_antisymm hM_norm_le hT_le_M, hM_lwc⟩
 

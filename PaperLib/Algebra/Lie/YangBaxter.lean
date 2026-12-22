@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 # Classical and Modified Yang–Baxter Equations, $\mathcal{O}$-Operators, Lie Triple Systems,
 # and Current Algebras
 
-Layer 3 formalization over commutative rings of five connected constructions:
+Formalization over commutative rings of five connected constructions:
 1. Operator Yang–Baxter tensor `LinearMap.yangBaxterOp`, CYBE/MYBE (`LinearMap.IsCYBE`,
    `LinearMap.IsMYBE`), invertible derivation criteria, and the skew-symmetric $r$-matrix `[bm]`
    theorem (`LieAlgebra.cybeDualMul`, `LieAlgebra.cybeSchouten`, `LieAlgebra.dualMetric`).
@@ -43,11 +43,10 @@ Layer 3 formalization over commutative rings of five connected constructions:
   `LinearMap.isLeftSymmetric_truncatedCurrentMul`, `LinearMap.truncatedCurrentScale`,
   `LinearMap.truncatedCurrentScale_derivation`, `LinearMap.bijective_truncatedCurrentScale`.
 * `LinearMap.exists_isCYBE_and_not_isCYBE`, `LinearMap.exists_isMYBE_and_not_isMYBE`,
-  `LinearMap.exists_isLieTripleSystem_and_not_isLieTripleSystem`,
-  `TruncatedNilpPoly.nontrivial_witness`, `TruncatedCurrentLie.scaleLieDeriv_witness`.
+  `LinearMap.exists_isLieTripleSystem_and_not_isLieTripleSystem`.
 -/
 
-@[expose] public section
+public section
 
 /-! ### Part 1: Operator Yang–Baxter Tensor, CYBE, MYBE, and Skew-Symmetric $r$-Matrices -/
 
@@ -58,7 +57,7 @@ section YangBaxterOp
 variable {R G : Type*} [CommRing R] [AddCommGroup G] [Module R G] (bracket : G →ₗ[R] G →ₗ[R] G)
 
 /-- The operator Yang–Baxter tensor `YB(A)(x, y) = A [A x, y] + A [x, A y] - [A x, A y]`. -/
-def yangBaxterOp (A : Module.End R G) : G →ₗ[R] G →ₗ[R] G :=
+@[expose] def yangBaxterOp (A : Module.End R G) : G →ₗ[R] G →ₗ[R] G :=
   LinearMap.mk₂ R (fun x y ↦ A (bracket (A x) y) + A (bracket x (A y)) - bracket (A x) (A y))
     (fun _ _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel)
     (fun _ _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, smul_add, smul_sub])
@@ -86,7 +85,7 @@ theorem yangBaxterOp_swap (hself : ∀ x : G, bracket x x = 0) (A : Module.End R
   bracket_skew_of_self (yangBaxterOp_self bracket hself A) x y
 
 /-- The operator *classical Yang–Baxter equation* (CYBE): `yangBaxterOp bracket A = 0`. -/
-def IsCYBE (A : Module.End R G) : Prop := yangBaxterOp bracket A = 0
+@[expose] def IsCYBE (A : Module.End R G) : Prop := yangBaxterOp bracket A = 0
 
 /-- Definitional unfolding of `LinearMap.IsCYBE`. -/
 theorem isCYBE_def (A : Module.End R G) : IsCYBE bracket A ↔ yangBaxterOp bracket A = 0 := Iff.rfl
@@ -104,7 +103,7 @@ theorem isCYBE_zero : IsCYBE bracket 0 := by rw [isCYBE_iff]; intro _ _; simp
 
 /-- The operator *modified Yang–Baxter equation* (MYBE) with parameter `t : R`:
 `yangBaxterOp bracket A x y = t • bracket x y` for all `x, y`. -/
-def IsMYBE (t : R) (A : Module.End R G) : Prop :=
+@[expose] def IsMYBE (t : R) (A : Module.End R G) : Prop :=
   ∀ x y : G, yangBaxterOp bracket A x y = t • bracket x y
 
 /-- Definitional unfolding of `LinearMap.IsMYBE`. -/
@@ -167,7 +166,7 @@ theorem isCYBE_lieBracket_iff_exists_lieDerivation (A : L ≃ₗ[R] L) :
 
 /-- Dual bilinear product `cybeDualMul rSharp α β = ad*_{r♯ α} β` on `Module.Dual R L`, given
 pointwise by `(cybeDualMul rSharp α β) x = -β ⁅rSharp α, x⁆`. -/
-def cybeDualMul (rSharp : Module.Dual R L →ₗ[R] L) :
+@[expose] def cybeDualMul (rSharp : Module.Dual R L →ₗ[R] L) :
     Module.Dual R L →ₗ[R] Module.Dual R L →ₗ[R] Module.Dual R L :=
   LinearMap.mk₂ R
     (fun α β ↦
@@ -195,7 +194,7 @@ theorem commBracket_cybeDualMul_apply (rSharp : Module.Dual R L →ₗ[R] L)
   simp only [LinearMap.commBracket_apply, LinearMap.sub_apply, cybeDualMul_apply]; abel
 
 /-- The Schouten–Yang–Baxter obstruction `rSharp ([α, β]_r) - ⁅rSharp α, rSharp β⁆`. -/
-def cybeSchouten (rSharp : Module.Dual R L →ₗ[R] L) :
+@[expose] def cybeSchouten (rSharp : Module.Dual R L →ₗ[R] L) :
     Module.Dual R L →ₗ[R] Module.Dual R L →ₗ[R] L :=
   LinearMap.mk₂ R
     (fun α β ↦ rSharp (LinearMap.commBracket (cybeDualMul rSharp) α β) - ⁅rSharp α, rSharp β⁆)
@@ -226,7 +225,7 @@ theorem isLeftSymmetric_cybeDualMul (rSharp : Module.Dual R L →ₗ[R] L)
   rw [hhom, lie_lie, map_sub]; abel
 
 /-- The dual bilinear form `B*(α, β) = B (flat.symm α) (flat.symm β)` induced via `flat`. -/
-def dualMetric (B : LinearMap.BilinForm R L) (flat : L ≃ₗ[R] Module.Dual R L) :
+@[expose] def dualMetric (B : LinearMap.BilinForm R L) (flat : L ≃ₗ[R] Module.Dual R L) :
     LinearMap.BilinForm R (Module.Dual R L) :=
   B.compl₁₂ flat.symm.toLinearMap flat.symm.toLinearMap
 
@@ -317,6 +316,7 @@ section OOperator
 variable {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
 
 /-- Left-symmetric coboundary tensor `δ(A)(x, y) = x · A y - y · A x - A [x, y]`. -/
+@[expose]
 def lsaCoboundary (mul : U →ₗ[R] U →ₗ[R] U) (A : Module.End R U) : U →ₗ[R] U →ₗ[R] U :=
   LinearMap.mk₂ R (fun x y ↦ mul x (A y) - mul y (A x) - A (commBracket mul x y))
     (fun _ _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel)
@@ -333,7 +333,7 @@ theorem lsaCoboundary_def (mul : U →ₗ[R] U →ₗ[R] U) (A : Module.End R U)
     lsaCoboundary mul A x y = mul x (A y) - mul y (A x) - A (commBracket mul x y) := rfl
 
 /-- The $\mathcal{O}$-operator tensor `[A x, A y] - (A ((A x) · y) - A ((A y) · x))`. -/
-def oOperator (mul : U →ₗ[R] U →ₗ[R] U) (A : Module.End R U) : U →ₗ[R] U →ₗ[R] U :=
+@[expose] def oOperator (mul : U →ₗ[R] U →ₗ[R] U) (A : Module.End R U) : U →ₗ[R] U →ₗ[R] U :=
   LinearMap.mk₂ R (fun x y ↦ commBracket mul (A x) (A y) - (A (mul (A x) y) - A (mul (A y) x)))
     (fun _ _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel)
     (fun _ _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, smul_sub])
@@ -386,7 +386,7 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- An `R`-trilinear map `T` defines a *Lie triple system* if it is alternating in the first two
 arguments, satisfies the cyclic Jacobi sum identity, and obeys the left derivation law. -/
-def IsLieTripleSystem (T : V →ₗ[R] V →ₗ[R] V →ₗ[R] V) : Prop :=
+@[expose] def IsLieTripleSystem (T : V →ₗ[R] V →ₗ[R] V →ₗ[R] V) : Prop :=
   (∀ x z : V, T x x z = 0) ∧
   (∀ x y z : V, T x y z + T y z x + T z x y = 0) ∧
   (∀ u v x y z : V, T u v (T x y z) = T (T u v x) y z + T x (T u v y) z + T x y (T u v z))
@@ -425,7 +425,7 @@ variable {R V₀ V₁ : Type*} [CommRing R] [AddCommGroup V₀] [Module R V₀]
 variable [AddCommGroup V₁] [Module R V₁]
 
 /-- Odd-part ternary bracket `(bracket (bracket (0, u) (0, v)) (0, w)).2` on `V₁`. -/
-def z2GradedOddTriple (bracket : (V₀ × V₁) →ₗ[R] (V₀ × V₁) →ₗ[R] (V₀ × V₁)) :
+@[expose] def z2GradedOddTriple (bracket : (V₀ × V₁) →ₗ[R] (V₀ × V₁) →ₗ[R] (V₀ × V₁)) :
     V₁ →ₗ[R] V₁ →ₗ[R] V₁ →ₗ[R] V₁ :=
   LinearMap.mk₂ R
     (fun u v ↦
@@ -514,68 +514,73 @@ section TruncatedSumHelpers
 
 private lemma truncated_triple_sum_right {M : Type*} [AddCommMonoid M] {n : ℕ}
     (f : Fin n → Fin n → Fin n → M) (k : Fin n) :
-    (∑ a : Fin n, ∑ m : Fin n, if a.1 + m.1 + 1 = k.1 then
-      ∑ b : Fin n, ∑ c : Fin n, if b.1 + c.1 + 1 = m.1 then f a b c else 0 else 0) =
-    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.1 + b.1 + c.1 + 2 = k.1 then f a b c else 0 := by
+    (∑ a : Fin n, ∑ m : Fin n, if a.val + m.val + 1 = k.val then
+      ∑ b : Fin n, ∑ c : Fin n, if b.val + c.val + 1 = m.val then f a b c else 0 else 0) =
+    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.val + b.val + c.val + 2 =
+        k.val then f a b c else 0 := by
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   let g : Fin n → Fin n → Fin n → M := fun m b c ↦
-    if a.1 + m.1 + 1 = k.1 ∧ b.1 + c.1 + 1 = m.1 then f a b c else 0
-  have h1 : (∑ m : Fin n, if a.1 + m.1 + 1 = k.1 then
-      ∑ b : Fin n, ∑ c : Fin n, if b.1 + c.1 + 1 = m.1 then f a b c else 0 else 0) =
+    if a.val + m.val + 1 = k.val ∧ b.val + c.val + 1 = m.val then f a b c else 0
+  have h1 : (∑ m : Fin n, if a.val + m.val + 1 = k.val then
+      ∑ b : Fin n, ∑ c : Fin n, if b.val + c.val + 1 = m.val then f a b c else 0 else 0) =
       ∑ m : Fin n, ∑ b : Fin n, ∑ c : Fin n, g m b c :=
     Finset.sum_congr rfl fun m _ ↦ by
-      by_cases ham : a.1 + m.1 + 1 = k.1
+      by_cases ham : a.val + m.val + 1 = k.val
       · simp only [g, ham, true_and, ite_true]
       · simp [g, ham]
   rw [h1, (Finset.sum_comm).trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm)]
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases habc : a.1 + b.1 + c.1 + 2 = k.1
+  by_cases habc : a.val + b.val + c.val + 2 = k.val
   · simp only [habc, ite_true]
-    let m₀ : Fin n := ⟨b.1 + c.1 + 1, by omega⟩
+    let m₀ : Fin n := ⟨b.val + c.val + 1, by omega⟩
     rw [Finset.sum_eq_single m₀]
-    · have hc : a.1 + m₀.1 + 1 = k.1 ∧ b.1 + c.1 + 1 = m₀.1 := ⟨by dsimp [m₀]; omega, rfl⟩
+    · have hc : a.val + m₀.val + 1 = k.val ∧ b.val + c.val + 1 = m₀.val :=
+        ⟨by dsimp [m₀]; omega, rfl⟩
       simp only [g, hc, and_self, ite_true]
     · intro m _ hm
-      have hne : ¬ (a.1 + m.1 + 1 = k.1 ∧ b.1 + c.1 + 1 = m.1) := fun ⟨_, h2⟩ ↦ hm (Fin.ext h2.symm)
+      have hne : ¬ (a.val + m.val + 1 = k.val ∧ b.val + c.val + 1 = m.val) :=
+          fun ⟨_, h2⟩ ↦ hm (Fin.ext h2.symm)
       simp only [g, hne, ite_false]
     · intro hmem; exact (hmem (Finset.mem_univ m₀)).elim
   · simp only [habc, ite_false]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    have hne : ¬ (a.1 + m.1 + 1 = k.1 ∧ b.1 + c.1 + 1 = m.1) := fun ⟨h1, h2⟩ ↦ habc (by omega)
+    have hne : ¬ (a.val + m.val + 1 = k.val ∧ b.val + c.val + 1 = m.val) :=
+        fun ⟨h1, h2⟩ ↦ habc (by omega)
     simp only [g, hne, ite_false]
 
 private lemma truncated_triple_sum_left {M : Type*} [AddCommMonoid M] {n : ℕ}
     (f : Fin n → Fin n → Fin n → M) (k : Fin n) :
-    (∑ m : Fin n, ∑ c : Fin n, if m.1 + c.1 + 1 = k.1 then
-      ∑ a : Fin n, ∑ b : Fin n, if a.1 + b.1 + 1 = m.1 then f a b c else 0 else 0) =
-    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.1 + b.1 + c.1 + 2 = k.1 then f a b c else 0 := by
-  have h1 : (∑ m : Fin n, ∑ c : Fin n, if m.1 + c.1 + 1 = k.1 then
-      ∑ a : Fin n, ∑ b : Fin n, if a.1 + b.1 + 1 = m.1 then f a b c else 0 else 0) =
-    ∑ c : Fin n, ∑ m : Fin n, if c.1 + m.1 + 1 = k.1 then
-      ∑ a : Fin n, ∑ b : Fin n, if a.1 + b.1 + 1 = m.1 then f a b c else 0 else 0 := by
+    (∑ m : Fin n, ∑ c : Fin n, if m.val + c.val + 1 = k.val then
+      ∑ a : Fin n, ∑ b : Fin n, if a.val + b.val + 1 = m.val then f a b c else 0 else 0) =
+    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.val + b.val + c.val + 2 =
+        k.val then f a b c else 0 := by
+  have h1 : (∑ m : Fin n, ∑ c : Fin n, if m.val + c.val + 1 = k.val then
+      ∑ a : Fin n, ∑ b : Fin n, if a.val + b.val + 1 = m.val then f a b c else 0 else 0) =
+    ∑ c : Fin n, ∑ m : Fin n, if c.val + m.val + 1 = k.val then
+      ∑ a : Fin n, ∑ b : Fin n, if a.val + b.val + 1 = m.val then f a b c else 0 else 0 := by
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun m _ ↦ ?_
-    by_cases h : c.1 + m.1 + 1 = k.1
-    · have h' : m.1 + c.1 + 1 = k.1 := by omega
+    by_cases h : c.val + m.val + 1 = k.val
+    · have h' : m.val + c.val + 1 = k.val := by omega
       simp only [h, h', ite_true]
-    · have h' : m.1 + c.1 + 1 ≠ k.1 := fun heq ↦ h (by omega)
+    · have h' : m.val + c.val + 1 ≠ k.val := fun heq ↦ h (by omega)
       simp only [h, h', ite_false]
   rw [h1, truncated_triple_sum_right (fun c a b ↦ f a b c) k, Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ ↦ (Finset.sum_comm).trans <|
     Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases h : a.1 + b.1 + c.1 + 2 = k.1
-  · have h' : c.1 + a.1 + b.1 + 2 = k.1 := by omega
+  by_cases h : a.val + b.val + c.val + 2 = k.val
+  · have h' : c.val + a.val + b.val + 2 = k.val := by omega
     simp only [h, h', ite_true]
-  · have h' : c.1 + a.1 + b.1 + 2 ≠ k.1 := fun heq ↦ h (by omega)
+  · have h' : c.val + a.val + b.val + 2 ≠ k.val := fun heq ↦ h (by omega)
     simp only [h, h', ite_false]
 
 private lemma truncated_conv_left {M : Type*} [AddCommMonoid M] {n : ℕ}
     (op : M → M → M) (h0 : ∀ y, op 0 y = 0) (hsum : ∀ s (f : Fin n → M) y,
       op (∑ i ∈ s, f i) y = ∑ i ∈ s, op (f i) y) (x y z : Fin n → M) (k : Fin n) :
-    (∑ m : Fin n, ∑ c : Fin n, if m.1 + c.1 + 1 = k.1 then
-      op (∑ a : Fin n, ∑ b : Fin n, if a.1 + b.1 + 1 = m.1 then op (x a) (y b) else 0) (z c)
+    (∑ m : Fin n, ∑ c : Fin n, if m.val + c.val + 1 = k.val then
+      op (∑ a : Fin n, ∑ b : Fin n, if a.val + b.val + 1 = m.val then op (x a) (y b) else 0) (z c)
       else 0) =
     ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n,
-      if a.1 + b.1 + c.1 + 2 = k.1 then op (op (x a) (y b)) (z c) else 0 := by
+      if a.val + b.val + c.val + 2 = k.val then op (op (x a) (y b)) (z c) else 0 := by
   rw [← truncated_triple_sum_left]
   refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
     split_ifs
@@ -586,11 +591,11 @@ private lemma truncated_conv_left {M : Type*} [AddCommMonoid M] {n : ℕ}
 private lemma truncated_conv_right {M : Type*} [AddCommMonoid M] {n : ℕ}
     (op : M → M → M) (h0 : ∀ x, op x 0 = 0) (hsum : ∀ s (f : Fin n → M) x,
       op x (∑ i ∈ s, f i) = ∑ i ∈ s, op x (f i)) (x y z : Fin n → M) (k : Fin n) :
-    (∑ a : Fin n, ∑ m : Fin n, if a.1 + m.1 + 1 = k.1 then
-      op (x a) (∑ b : Fin n, ∑ c : Fin n, if b.1 + c.1 + 1 = m.1 then op (y b) (z c) else 0)
+    (∑ a : Fin n, ∑ m : Fin n, if a.val + m.val + 1 = k.val then
+      op (x a) (∑ b : Fin n, ∑ c : Fin n, if b.val + c.val + 1 = m.val then op (y b) (z c) else 0)
       else 0) =
     ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n,
-      if a.1 + b.1 + c.1 + 2 = k.1 then op (x a) (op (y b) (z c)) else 0 := by
+      if a.val + b.val + c.val + 2 = k.val then op (x a) (op (y b) (z c)) else 0 := by
   rw [← truncated_triple_sum_right]
   refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
     split_ifs
@@ -600,27 +605,29 @@ private lemma truncated_conv_right {M : Type*} [AddCommMonoid M] {n : ℕ}
 
 private lemma truncated_double_swap {M : Type*} [AddCommMonoid M] {n : ℕ}
     (f : Fin n → Fin n → M) (k : Fin n) :
-    (∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then f i j else 0) =
-    ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then f j i else 0 := by
+    (∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 = k.val then f i j else 0) =
+    ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 = k.val then f j i else 0 := by
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases h : i.1 + j.1 + 1 = k.1
-  · have h' : j.1 + i.1 + 1 = k.1 := by omega
+  by_cases h : i.val + j.val + 1 = k.val
+  · have h' : j.val + i.val + 1 = k.val := by omega
     simp only [h, h', ite_true]
-  · have h' : j.1 + i.1 + 1 ≠ k.1 := fun heq ↦ h (by omega)
+  · have h' : j.val + i.val + 1 ≠ k.val := fun heq ↦ h (by omega)
     simp only [h, h', ite_false]
 
 private lemma truncated_triple_swap {M : Type*} [AddCommMonoid M] {n : ℕ}
     (f : Fin n → Fin n → Fin n → M) (k : Fin n) :
-    (∑ b : Fin n, ∑ a : Fin n, ∑ c : Fin n, if b.1 + a.1 + c.1 + 2 = k.1 then f a b c else 0) =
-    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.1 + b.1 + c.1 + 2 = k.1 then f a b c else 0 := by
+    (∑ b : Fin n, ∑ a : Fin n, ∑ c : Fin n, if b.val + a.val + c.val + 2 =
+        k.val then f a b c else 0) =
+    ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, if a.val + b.val + c.val + 2 =
+        k.val then f a b c else 0 := by
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases h : a.1 + b.1 + c.1 + 2 = k.1
-  · have h' : b.1 + a.1 + c.1 + 2 = k.1 := by omega
+  by_cases h : a.val + b.val + c.val + 2 = k.val
+  · have h' : b.val + a.val + c.val + 2 = k.val := by omega
     simp only [h, h', ite_true]
-  · have h' : b.1 + a.1 + c.1 + 2 ≠ k.1 := fun heq ↦ h (by omega)
+  · have h' : b.val + a.val + c.val + 2 ≠ k.val := fun heq ↦ h (by omega)
     simp only [h, h', ite_false]
 
 private lemma natCast_succ_add_succ {R : Type*} [CommRing R] {a b c : ℕ} (h : a + b + 1 = c) :
@@ -628,15 +635,15 @@ private lemma natCast_succ_add_succ {R : Type*} [CommRing R] {a b c : ℕ} (h : 
   rw [← Nat.cast_add]; exact congrArg Nat.cast (by omega)
 
 private lemma truncated_bijective_scale {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    {n : ℕ} (hu : ∀ k : Fin n, IsUnit ((k.1 + 1 : ℕ) : R)) :
-    Function.Bijective (fun (x : Fin n → M) (k : Fin n) ↦ ((k.1 + 1 : ℕ) : R) • x k) := by
+    {n : ℕ} (hu : ∀ k : Fin n, IsUnit ((k.val + 1 : ℕ) : R)) :
+    Function.Bijective (fun (x : Fin n → M) (k : Fin n) ↦ ((k.val + 1 : ℕ) : R) • x k) := by
   refine Function.bijective_iff_has_inverse.mpr
     ⟨fun x k ↦ (↑(hu k).unit⁻¹ : R) • x k, fun x ↦ funext fun k ↦ ?_, fun x ↦ funext fun k ↦ ?_⟩
-  · set u := (hu k).unit; have hu' : ((k.1 + 1 : ℕ) : R) = (u : R) := (hu k).unit_spec.symm
-    change (↑u⁻¹ : R) • (((k.1 + 1 : ℕ) : R) • x k) = x k
+  · set u := (hu k).unit; have hu' : ((k.val + 1 : ℕ) : R) = (u : R) := (hu k).unit_spec.symm
+    change (↑u⁻¹ : R) • (((k.val + 1 : ℕ) : R) • x k) = x k
     rw [hu', smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-  · set u := (hu k).unit; have hu' : ((k.1 + 1 : ℕ) : R) = (u : R) := (hu k).unit_spec.symm
-    change ((k.1 + 1 : ℕ) : R) • ((↑u⁻¹ : R) • x k) = x k
+  · set u := (hu k).unit; have hu' : ((k.val + 1 : ℕ) : R) = (u : R) := (hu k).unit_spec.symm
+    change ((k.val + 1 : ℕ) : R) • ((↑u⁻¹ : R) • x k) = x k
     rw [hu', smul_smul, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_smul]
 
 end TruncatedSumHelpers
@@ -694,11 +701,13 @@ instance [SMul R R] : SMul R (TruncatedNilpPoly R n) := ⟨fun r x ↦ ⟨r • 
 /-- Convolution multiplication on `TruncatedNilpPoly R n`. -/
 instance instMul [CommRing R] : Mul (TruncatedNilpPoly R n) where
   mul x y :=
-    ⟨fun k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then x.coeff i * y.coeff j else 0⟩
+    ⟨fun k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 =
+        k.val then x.coeff i * y.coeff j else 0⟩
 
 @[simp, grind =] theorem mul_coeff [CommRing R] (x y : TruncatedNilpPoly R n) (k : Fin n) :
     (x * y).coeff k =
-      ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then x.coeff i * y.coeff j else 0 := rfl
+      ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 =
+          k.val then x.coeff i * y.coeff j else 0 := rfl
 
 instance instAddCommGroup [CommRing R] : AddCommGroup (TruncatedNilpPoly R n) :=
   Function.Injective.addCommGroup TruncatedNilpPoly.coeff (fun _ _ h ↦ TruncatedNilpPoly.ext h)
@@ -746,6 +755,7 @@ instance instSMulCommClass [CommRing R] :
       split_ifs <;> simp [mul_left_comm]
 
 /-- Standard basis element `e_{i+1}` of `TruncatedNilpPoly R n`, with `1` in slot `i : Fin n`. -/
+@[expose]
 def basisElem [CommRing R] (i : Fin n) : TruncatedNilpPoly R n := ⟨fun k ↦ if k = i then 1 else 0⟩
 
 @[simp, grind =] theorem basisElem_coeff [CommRing R] (i k : Fin n) :
@@ -754,11 +764,11 @@ def basisElem [CommRing R] (i : Fin n) : TruncatedNilpPoly R n := ⟨fun k ↦ i
 /-- Product of standard basis elements: `e_{i+1} * e_{j+1} = e_{i+j+2}` if `i + j + 1 < n`. -/
 theorem basisElem_mul_basisElem [CommRing R] (i j : Fin n) :
     basisElem (R := R) i * basisElem (R := R) j =
-      if h : i.1 + j.1 + 1 < n then basisElem ⟨i.1 + j.1 + 1, h⟩ else 0 := by
+      if h : i.val + j.val + 1 < n then basisElem ⟨i.val + j.val + 1, h⟩ else 0 := by
   ext k; rw [mul_coeff]
-  have hsum : (∑ a : Fin n, ∑ b : Fin n, if a.1 + b.1 + 1 = k.1 then
+  have hsum : (∑ a : Fin n, ∑ b : Fin n, if a.val + b.val + 1 = k.val then
         (basisElem (R := R) i).coeff a * (basisElem (R := R) j).coeff b else 0) =
-      if i.1 + j.1 + 1 = k.1 then (1 : R) else 0 := by
+      if i.val + j.val + 1 = k.val then (1 : R) else 0 := by
     rw [Finset.sum_eq_single i]
     · rw [Finset.sum_eq_single j]
       · simp
@@ -767,30 +777,31 @@ theorem basisElem_mul_basisElem [CommRing R] (i j : Fin n) :
     · intro a _ ha; exact Finset.sum_eq_zero fun b _ ↦ by simp [ha]
     · intro hmem; exact (hmem (Finset.mem_univ i)).elim
   rw [hsum]
-  by_cases hlt : i.1 + j.1 + 1 < n
+  by_cases hlt : i.val + j.val + 1 < n
   · simp only [hlt, dite_true, basisElem_coeff]
-    by_cases h : i.1 + j.1 + 1 = k.1
-    · have hk : k = ⟨i.1 + j.1 + 1, hlt⟩ := Fin.ext h.symm
+    by_cases h : i.val + j.val + 1 = k.val
+    · have hk : k = ⟨i.val + j.val + 1, hlt⟩ := Fin.ext h.symm
       rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true hk)]
-    · have hk : k ≠ ⟨i.1 + j.1 + 1, hlt⟩ := fun heq ↦ h (congrArg Fin.val heq).symm
+    · have hk : k ≠ ⟨i.val + j.val + 1, hlt⟩ := fun heq ↦ h (congrArg Fin.val heq).symm
       simp only [h, hk, ite_false]
   · simp only [hlt, dite_false, zero_coeff]
-    have hne : i.1 + j.1 + 1 ≠ k.1 := fun heq ↦ hlt (heq ▸ k.2)
+    have hne : i.val + j.val + 1 ≠ k.val := fun heq ↦ hlt (heq ▸ k.isLt)
     simp only [hne, ite_false]
 
 /-- The degree scaling derivation `scaleDeriv` on `TruncatedNilpPoly R n`. -/
+@[expose]
 def scaleDeriv (R : Type*) [CommRing R] (n : ℕ) : Module.End R (TruncatedNilpPoly R n) where
-  toFun x := ⟨fun k ↦ ((k.1 + 1 : ℕ) : R) * x.coeff k⟩
+  toFun x := ⟨fun k ↦ ((k.val + 1 : ℕ) : R) * x.coeff k⟩
   map_add' _ _ := by ext k; simp [mul_add]
   map_smul' _ _ := by ext k; simp [mul_left_comm]
 
 /-- Definitional expansion of `TruncatedNilpPoly.scaleDeriv`. -/
 theorem scaleDeriv_def (R : Type*) [CommRing R] (n : ℕ) (x : TruncatedNilpPoly R n) (k : Fin n) :
-    (scaleDeriv R n x).coeff k = ((k.1 + 1 : ℕ) : R) * x.coeff k := rfl
+    (scaleDeriv R n x).coeff k = ((k.val + 1 : ℕ) : R) * x.coeff k := rfl
 
 @[simp, grind =] theorem scaleDeriv_coeff (R : Type*) [CommRing R] (n : ℕ)
     (x : TruncatedNilpPoly R n) (k : Fin n) :
-    (scaleDeriv R n x).coeff k = ((k.1 + 1 : ℕ) : R) * x.coeff k := rfl
+    (scaleDeriv R n x).coeff k = ((k.val + 1 : ℕ) : R) * x.coeff k := rfl
 
 /-- `scaleDeriv R n` is a derivation of the non-unital algebra `TruncatedNilpPoly R n`. -/
 theorem scaleDeriv_mul (R : Type*) [CommRing R] (n : ℕ) (x y : TruncatedNilpPoly R n) :
@@ -798,13 +809,13 @@ theorem scaleDeriv_mul (R : Type*) [CommRing R] (n : ℕ) (x y : TruncatedNilpPo
   ext k
   simp only [scaleDeriv_coeff, mul_coeff, add_coeff, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases h : i.1 + j.1 + 1 = k.1
+  by_cases h : i.val + j.val + 1 = k.val
   · simp only [h, ite_true, natCast_succ_add_succ (R := R) h]; ring
   · simp [h]
 
 /-- `scaleDeriv R n` is bijective whenever every degree `k.1 + 1` (`k : Fin n`) is a unit in `R`. -/
 theorem bijective_scaleDeriv {R : Type*} [CommRing R] {n : ℕ}
-    (hu : ∀ k : Fin n, IsUnit ((k.1 + 1 : ℕ) : R)) : Function.Bijective (scaleDeriv R n) :=
+    (hu : ∀ k : Fin n, IsUnit ((k.val + 1 : ℕ) : R)) : Function.Bijective (scaleDeriv R n) :=
   ⟨fun _ _ h ↦ TruncatedNilpPoly.ext ((truncated_bijective_scale (M := R) hu).1
       (congrArg TruncatedNilpPoly.coeff h)),
     fun y ↦ let ⟨x, hx⟩ := (truncated_bijective_scale (M := R) hu).2 y.coeff
@@ -870,11 +881,13 @@ instance instAddCommGroup [AddCommGroup L] : AddCommGroup (TruncatedCurrentLie R
 instance instBracket [LieRing L] : Bracket (TruncatedCurrentLie R L n) (TruncatedCurrentLie R L n)
     where
   bracket x y :=
-    ⟨fun k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then ⁅x.coeff i, y.coeff j⁆ else 0⟩
+    ⟨fun k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 =
+        k.val then ⁅x.coeff i, y.coeff j⁆ else 0⟩
 
 @[simp, grind =] theorem lie_coeff [LieRing L] (x y : TruncatedCurrentLie R L n) (k : Fin n) :
     ⁅x, y⁆.coeff k =
-      ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then ⁅x.coeff i, y.coeff j⁆ else 0 := rfl
+      ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 =
+          k.val then ⁅x.coeff i, y.coeff j⁆ else 0 := rfl
 
 /-- Lie ring structure on `TruncatedCurrentLie R L n`. -/
 instance instLieRing [LieRing L] : LieRing (TruncatedCurrentLie R L n) where
@@ -884,30 +897,34 @@ instance instLieRing [LieRing L] : LieRing (TruncatedCurrentLie R L n) where
     ext k; simp only [lie_coeff, add_coeff, lie_add, ite_add_zero, Finset.sum_add_distrib]
   lie_self x := by
     ext k; simp only [lie_coeff, zero_coeff]
-    have hsplit : (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 then ⁅x.coeff i, x.coeff j⁆ else 0) =
-        (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 ∧ i.1 < j.1 then ⁅x.coeff i, x.coeff j⁆ else 0) +
-        (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 ∧ j.1 < i.1 then ⁅x.coeff i, x.coeff j⁆ else 0) := by
+    have hsplit : (∑ i, ∑ j, if i.val + j.val + 1 = k.val then ⁅x.coeff i, x.coeff j⁆ else 0) =
+        (∑ i, ∑ j, if i.val + j.val + 1 = k.val ∧
+            i.val < j.val then ⁅x.coeff i, x.coeff j⁆ else 0) +
+        (∑ i, ∑ j, if i.val + j.val + 1 = k.val ∧
+            j.val < i.val then ⁅x.coeff i, x.coeff j⁆ else 0) := by
       simp_rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases h : i.1 + j.1 + 1 = k.1
-      · rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
+      by_cases h : i.val + j.val + 1 = k.val
+      · rcases lt_trichotomy i.val j.val with hlt | heq | hgt
         · simp [h, hlt, not_lt_of_gt hlt]
         · have hij : i = j := Fin.ext heq; subst hij; simp [h, lie_self]
         · simp [h, hgt, not_lt_of_gt hgt]
       · simp [h]
     rw [hsplit]
-    have hswap : (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 ∧ j.1 < i.1 then ⁅x.coeff i, x.coeff j⁆ else 0) =
-        ∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 ∧ i.1 < j.1 then ⁅x.coeff j, x.coeff i⁆ else 0 := by
+    have hswap : (∑ i, ∑ j, if i.val + j.val + 1 = k.val ∧
+        j.val < i.val then ⁅x.coeff i, x.coeff j⁆ else 0) =
+        ∑ i, ∑ j, if i.val + j.val + 1 = k.val ∧
+            i.val < j.val then ⁅x.coeff j, x.coeff i⁆ else 0 := by
       rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases h : i.1 + j.1 + 1 = k.1 ∧ i.1 < j.1
-      · have h' : j.1 + i.1 + 1 = k.1 ∧ i.1 < j.1 := ⟨by omega, h.2⟩
+      by_cases h : i.val + j.val + 1 = k.val ∧ i.val < j.val
+      · have h' : j.val + i.val + 1 = k.val ∧ i.val < j.val := ⟨by omega, h.2⟩
         simp only [h, h', and_self, ite_true]
-      · have h' : ¬ (j.1 + i.1 + 1 = k.1 ∧ i.1 < j.1) := fun ⟨h1, h2⟩ ↦ h ⟨by omega, h2⟩
+      · have h' : ¬ (j.val + i.val + 1 = k.val ∧ i.val < j.val) := fun ⟨h1, h2⟩ ↦ h ⟨by omega, h2⟩
         simp only [h, h', ite_false]
     rw [hswap, ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun i _ ↦ ?_; rw [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    by_cases h : i.1 + j.1 + 1 = k.1 ∧ i.1 < j.1
+    by_cases h : i.val + j.val + 1 = k.val ∧ i.val < j.val
     · simp only [h.1, h.2, and_self, ite_true]
       rw [← lie_skew (x.coeff j) (x.coeff i), add_neg_cancel]
     · simp only [h, ite_false, add_zero]
@@ -923,7 +940,7 @@ instance instLieRing [LieRing L] : LieRing (TruncatedCurrentLie R L n) where
     simp_rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
       Finset.sum_congr rfl fun c _ ↦ ?_
-    by_cases h : a.1 + b.1 + c.1 + 2 = k.1
+    by_cases h : a.val + b.val + c.val + 2 = k.val
     · rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true h),
         ite_eq_left_of_eq_true _ _ (eq_true h)]
       exact leibniz_lie _ _ _
@@ -952,40 +969,42 @@ section ScaleDeriv
 
 /-- The degree scaling Lie derivation on `TruncatedCurrentLie R L n`, multiplying slot `k` by
 `((k.1 + 1 : ℕ) : R)`. -/
-def scaleLieDeriv (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] (n : ℕ) :
+@[expose] def scaleLieDeriv (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] (n : ℕ) :
     LieDerivation R (TruncatedCurrentLie R L n) (TruncatedCurrentLie R L n) where
-  toFun x := ⟨fun k ↦ ((k.1 + 1 : ℕ) : R) • x.coeff k⟩
+  toFun x := ⟨fun k ↦ ((k.val + 1 : ℕ) : R) • x.coeff k⟩
   map_add' _ _ := by ext k; exact smul_add _ _ _
   map_smul' _ _ := by ext k; exact smul_comm _ _ _
   leibniz' x y := by
     ext k
-    change ((k.1 + 1 : ℕ) : R) •
-        (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 then ⁅x.coeff i, y.coeff j⁆ else 0) =
-      (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 then ⁅x.coeff i, ((j.1 + 1 : ℕ) : R) • y.coeff j⁆ else 0) -
-      (∑ i, ∑ j, if i.1 + j.1 + 1 = k.1 then ⁅y.coeff i, ((j.1 + 1 : ℕ) : R) • x.coeff j⁆ else 0)
-    rw [truncated_double_swap (fun j i ↦ ⁅y.coeff j, ((i.1 + 1 : ℕ) : R) • x.coeff i⁆) k,
+    change ((k.val + 1 : ℕ) : R) •
+        (∑ i, ∑ j, if i.val + j.val + 1 = k.val then ⁅x.coeff i, y.coeff j⁆ else 0) =
+      (∑ i, ∑ j, if i.val + j.val + 1 =
+          k.val then ⁅x.coeff i, ((j.val + 1 : ℕ) : R) • y.coeff j⁆ else 0) -
+      (∑ i, ∑ j, if i.val + j.val + 1 =
+          k.val then ⁅y.coeff i, ((j.val + 1 : ℕ) : R) • x.coeff j⁆ else 0)
+    rw [truncated_double_swap (fun j i ↦ ⁅y.coeff j, ((i.val + 1 : ℕ) : R) • x.coeff i⁆) k,
       Finset.smul_sum]
     simp_rw [Finset.smul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases h : i.1 + j.1 + 1 = k.1
+    by_cases h : i.val + j.val + 1 = k.val
     · simp only [h, ite_true, lie_smul]
       rw [← lie_skew (y.coeff j) (x.coeff i), smul_neg, sub_neg_eq_add, ← add_smul,
-        ← natCast_succ_add_succ (R := R) (show j.1 + i.1 + 1 = k.1 by omega)]
+        ← natCast_succ_add_succ (R := R) (show j.val + i.val + 1 = k.val by omega)]
     · simp [h]
 
 /-- Definitional expansion of `TruncatedCurrentLie.scaleLieDeriv`. -/
 theorem scaleLieDeriv_def (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] (n : ℕ)
     (x : TruncatedCurrentLie R L n) (k : Fin n) :
-    (scaleLieDeriv R L n x).coeff k = ((k.1 + 1 : ℕ) : R) • x.coeff k := rfl
+    (scaleLieDeriv R L n x).coeff k = ((k.val + 1 : ℕ) : R) • x.coeff k := rfl
 
 @[simp, grind =] theorem scaleLieDeriv_coeff (R L : Type*) [CommRing R] [LieRing L]
     [LieAlgebra R L] (n : ℕ) (x : TruncatedCurrentLie R L n) (k : Fin n) :
-    (scaleLieDeriv R L n x).coeff k = ((k.1 + 1 : ℕ) : R) • x.coeff k := rfl
+    (scaleLieDeriv R L n x).coeff k = ((k.val + 1 : ℕ) : R) • x.coeff k := rfl
 
 /-- `scaleLieDeriv R L n` is bijective whenever every degree `k.1 + 1` (`k : Fin n`) is a unit in
 `R`. -/
 theorem bijective_scaleLieDeriv {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {n : ℕ}
-    (hu : ∀ k : Fin n, IsUnit ((k.1 + 1 : ℕ) : R)) : Function.Bijective (scaleLieDeriv R L n) :=
+    (hu : ∀ k : Fin n, IsUnit ((k.val + 1 : ℕ) : R)) : Function.Bijective (scaleLieDeriv R L n) :=
   ⟨fun _ _ h ↦ TruncatedCurrentLie.ext ((truncated_bijective_scale (M := L) hu).1
       (congrArg TruncatedCurrentLie.coeff h)),
     fun y ↦ let ⟨x, hx⟩ := (truncated_bijective_scale (M := L) hu).2 y.coeff
@@ -1000,10 +1019,10 @@ section TruncatedCurrentMul
 variable {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
 
 /-- Truncated current bilinear multiplication on `Fin n → U` associated to `mul`. -/
-def truncatedCurrentMul (mul : U →ₗ[R] U →ₗ[R] U) (n : ℕ) :
+@[expose] def truncatedCurrentMul (mul : U →ₗ[R] U →ₗ[R] U) (n : ℕ) :
     (Fin n → U) →ₗ[R] (Fin n → U) →ₗ[R] (Fin n → U) :=
   LinearMap.mk₂ R
-    (fun x y k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then mul (x i) (y j) else 0)
+    (fun x y k ↦ ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 = k.val then mul (x i) (y j) else 0)
     (fun _ _ _ ↦ funext fun _ ↦ by
       simp only [Pi.add_apply, map_add, LinearMap.add_apply, ite_add_zero, Finset.sum_add_distrib])
     (fun _ _ _ ↦ funext fun _ ↦ by
@@ -1018,12 +1037,12 @@ def truncatedCurrentMul (mul : U →ₗ[R] U →ₗ[R] U) (n : ℕ) :
 /-- Definitional expansion of `LinearMap.truncatedCurrentMul`. -/
 theorem truncatedCurrentMul_def (mul : U →ₗ[R] U →ₗ[R] U) (n : ℕ) (x y : Fin n → U) (k : Fin n) :
     truncatedCurrentMul mul n x y k =
-      ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then mul (x i) (y j) else 0 := rfl
+      ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 = k.val then mul (x i) (y j) else 0 := rfl
 
 @[simp, grind =] theorem truncatedCurrentMul_apply (mul : U →ₗ[R] U →ₗ[R] U) (n : ℕ)
     (x y : Fin n → U) (k : Fin n) :
     truncatedCurrentMul mul n x y k =
-      ∑ i : Fin n, ∑ j : Fin n, if i.1 + j.1 + 1 = k.1 then mul (x i) (y j) else 0 := rfl
+      ∑ i : Fin n, ∑ j : Fin n, if i.val + j.val + 1 = k.val then mul (x i) (y j) else 0 := rfl
 
 /-- Tensoring a left-symmetric product `mul` with `TruncatedNilpPoly R n` preserves
 left-symmetry. -/
@@ -1032,12 +1051,14 @@ theorem isLeftSymmetric_truncatedCurrentMul {mul : U →ₗ[R] U →ₗ[R] U}
   intro x y z; funext k
   have hL : ∀ u v : Fin n → U,
       truncatedCurrentMul mul n (truncatedCurrentMul mul n u v) z k =
-        ∑ a, ∑ b, ∑ c, if a.1 + b.1 + c.1 + 2 = k.1 then mul (mul (u a) (v b)) (z c) else 0 :=
+        ∑ a, ∑ b, ∑ c, if a.val + b.val + c.val + 2 =
+            k.val then mul (mul (u a) (v b)) (z c) else 0 :=
     fun u v ↦ truncated_conv_left (fun a b ↦ mul a b) (fun _ ↦ by simp)
       (fun _ _ _ ↦ by simp [map_sum, LinearMap.sum_apply]) u v z k
   have hR : ∀ u v : Fin n → U,
       truncatedCurrentMul mul n u (truncatedCurrentMul mul n v z) k =
-        ∑ a, ∑ b, ∑ c, if a.1 + b.1 + c.1 + 2 = k.1 then mul (u a) (mul (v b) (z c)) else 0 :=
+        ∑ a, ∑ b, ∑ c, if a.val + b.val + c.val + 2 =
+            k.val then mul (u a) (mul (v b) (z c)) else 0 :=
     fun u v ↦ truncated_conv_right (fun a b ↦ mul a b) (fun _ ↦ by simp)
       (fun _ _ _ ↦ by simp [map_sum]) u v z k
   simp only [mulAssociator_apply, Pi.sub_apply, hL, hR]
@@ -1048,10 +1069,10 @@ theorem isLeftSymmetric_truncatedCurrentMul {mul : U →ₗ[R] U →ₗ[R] U}
   conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases habc : a.1 + b.1 + c.1 + 2 = k.1
-  · have h' : b.1 + a.1 + c.1 + 2 = k.1 := by omega
+  by_cases habc : a.val + b.val + c.val + 2 = k.val
+  · have h' : b.val + a.val + c.val + 2 = k.val := by omega
     simp only [habc, h', ite_true]; exact h (x a) (y b) (z c)
-  · have h' : b.1 + a.1 + c.1 + 2 ≠ k.1 := fun heq ↦ habc (by omega)
+  · have h' : b.val + a.val + c.val + 2 ≠ k.val := fun heq ↦ habc (by omega)
     simp only [habc, h', ite_false]
 
 end TruncatedCurrentMul
@@ -1059,20 +1080,21 @@ end TruncatedCurrentMul
 section TruncatedCurrentScale
 
 /-- Degree scaling endomorphism `x ↦ (k ↦ (k.1 + 1 : R) • x k)` on `Fin n → U`. -/
+@[expose]
 def truncatedCurrentScale (R U : Type*) [CommRing R] [AddCommGroup U] [Module R U] (n : ℕ) :
     Module.End R (Fin n → U) where
-  toFun x k := ((k.1 + 1 : ℕ) : R) • x k
+  toFun x k := ((k.val + 1 : ℕ) : R) • x k
   map_add' _ _ := funext fun _ ↦ smul_add _ _ _
   map_smul' _ _ := funext fun _ ↦ smul_comm _ _ _
 
 /-- Definitional expansion of `LinearMap.truncatedCurrentScale`. -/
 theorem truncatedCurrentScale_def (R U : Type*) [CommRing R] [AddCommGroup U] [Module R U]
     (n : ℕ) (x : Fin n → U) (k : Fin n) :
-    truncatedCurrentScale R U n x k = ((k.1 + 1 : ℕ) : R) • x k := rfl
+    truncatedCurrentScale R U n x k = ((k.val + 1 : ℕ) : R) • x k := rfl
 
 @[simp, grind =] theorem truncatedCurrentScale_apply (R U : Type*) [CommRing R] [AddCommGroup U]
     [Module R U] (n : ℕ) (x : Fin n → U) (k : Fin n) :
-    truncatedCurrentScale R U n x k = ((k.1 + 1 : ℕ) : R) • x k := rfl
+    truncatedCurrentScale R U n x k = ((k.val + 1 : ℕ) : R) • x k := rfl
 
 /-- `truncatedCurrentScale R U n` is a derivation of `truncatedCurrentMul mul n`. -/
 theorem truncatedCurrentScale_derivation {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
@@ -1084,14 +1106,14 @@ theorem truncatedCurrentScale_derivation {R U : Type*} [CommRing R] [AddCommGrou
   simp only [truncatedCurrentScale_apply, truncatedCurrentMul_apply, Pi.add_apply,
     Finset.smul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases h : i.1 + j.1 + 1 = k.1
+  by_cases h : i.val + j.val + 1 = k.val
   · simp only [h, ite_true, map_smul, LinearMap.smul_apply, ← add_smul,
       natCast_succ_add_succ (R := R) h]
   · simp [h]
 
 /-- `truncatedCurrentScale R U n` is bijective when every degree `k.1 + 1` is a unit in `R`. -/
 theorem bijective_truncatedCurrentScale {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
-    {n : ℕ} (hu : ∀ k : Fin n, IsUnit ((k.1 + 1 : ℕ) : R)) :
+    {n : ℕ} (hu : ∀ k : Fin n, IsUnit ((k.val + 1 : ℕ) : R)) :
     Function.Bijective (truncatedCurrentScale R U n) :=
   truncated_bijective_scale (M := U) hu
 
@@ -1143,7 +1165,7 @@ end LinearMap
 
 namespace TruncatedNilpPoly
 /-- Non-vacuity witness for `TruncatedNilpPoly R 2` over any nontrivial commutative ring `R`. -/
-theorem nontrivial_witness (R : Type*) [CommRing R] [Nontrivial R] :
+private theorem nontrivial_witness (R : Type*) [CommRing R] [Nontrivial R] :
     Nontrivial (TruncatedNilpPoly R 2) ∧
       basisElem (R := R) (n := 2) 0 * basisElem (R := R) (n := 2) 0 =
         basisElem (R := R) (n := 2) 1 ∧
@@ -1162,7 +1184,7 @@ end TruncatedNilpPoly
 namespace TruncatedCurrentLie
 open scoped TrivialLieModule
 /-- Non-vacuity witness for `TruncatedCurrentLie.scaleLieDeriv` over `ℚ`. -/
-theorem scaleLieDeriv_witness :
+private theorem scaleLieDeriv_witness :
     let L := TrivialLieModule ℚ PUnit.{1} ℚ
     Nontrivial (TruncatedCurrentLie ℚ L 2) ∧ Function.Bijective (scaleLieDeriv ℚ L 2) := by
   intro L
@@ -1172,5 +1194,5 @@ theorem scaleLieDeriv_witness :
       (TrivialLieModule.equiv ℚ PUnit.{1} ℚ) (x.coeff 0)) h
     simp at h0
   refine ⟨⟨⟨_, 0, hne⟩⟩, bijective_scaleLieDeriv fun k ↦ ?_⟩
-  exact IsUnit.mk0 ((k.1 + 1 : ℕ) : ℚ) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k.1))
+  exact IsUnit.mk0 ((k.val + 1 : ℕ) : ℚ) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k.val))
 end TruncatedCurrentLie

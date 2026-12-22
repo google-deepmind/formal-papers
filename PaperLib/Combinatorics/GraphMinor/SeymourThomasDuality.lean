@@ -56,6 +56,11 @@ inductive construction of Bellenbaum and Diestel (2002):
   `SimpleGraph.brambleNumber_completeBipartiteGraph_three_three`,
   `SimpleGraph.IsAcyclic.brambleNumber_eq_two`, `SimpleGraph.brambleNumber_eq_one_iff_eq_bot`,
   `SimpleGraph.exists_nontrivial_isBrambleAdmissible_and_not`.
+
+## References
+
+* David Eppstein, Daniel Frishberg, William Maxwell, *On the treewidth of Hanoi graphs*,
+  arXiv:2005.00179 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private lemma connected_induce_component_supp {V : Type*} (G : SimpleGraph V) (U
     (C : (G.induce U).ConnectedComponent) :
     (G.induce (Subtype.val '' C.supp)).Connected := by
   obtain ⟨x₀, hx₀⟩ := C.nonempty_supp
-  have : Nonempty (Subtype.val '' C.supp) := ⟨⟨x₀.1, x₀, hx₀, rfl⟩⟩
+  have : Nonempty (Subtype.val '' C.supp) := ⟨⟨x₀.val, x₀, hx₀, rfl⟩⟩
   refine ⟨fun ⟨_, x, hx, hu⟩ ⟨_, y, hy, hv⟩ ↦ ?_⟩
   subst hu hv
   have hreach : (G.induce U).Reachable x y :=
@@ -149,7 +154,7 @@ private lemma connected_induce_component_supp {V : Type*} (G : SimpleGraph V) (U
   obtain ⟨p⟩ := hreach
   have hwalk : ∀ {a b : U} (q : (G.induce U).Walk a b) (ha : a ∈ C.supp),
       ∃ hb : b ∈ C.supp,
-        (G.induce (Subtype.val '' C.supp)).Reachable ⟨a.1, a, ha, rfl⟩ ⟨b.1, b, hb, rfl⟩ := by
+        (G.induce (Subtype.val '' C.supp)).Reachable ⟨a.val, a, ha, rfl⟩ ⟨b.val, b, hb, rfl⟩ := by
     intro a b q ha
     induction q with
     | nil => exact ⟨ha, Reachable.refl _⟩
@@ -159,7 +164,7 @@ private lemma connected_induce_component_supp {V : Type*} (G : SimpleGraph V) (U
         exact (ConnectedComponent.eq.mpr ⟨hadj.toWalk⟩).symm.trans ha
       obtain ⟨hb, hrb⟩ := ih ha'
       have hadj' : (G.induce (Subtype.val '' C.supp)).Adj
-          ⟨a.1, a, ha, rfl⟩ ⟨a'.1, a', ha', rfl⟩ := hadj
+          ⟨a.val, a, ha, rfl⟩ ⟨a'.val, a', ha', rfl⟩ := hadj
       exact ⟨hb, hadj'.reachable.trans hrb⟩
   exact (hwalk p hx).2
 

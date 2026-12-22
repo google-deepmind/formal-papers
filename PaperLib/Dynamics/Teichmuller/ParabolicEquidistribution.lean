@@ -135,7 +135,7 @@ theorem eskinMirzakhaniMohammadi_parabolicEquidistribution (g : ℕ) {m : ℕ} (
     unitAreaSpecialLinearAct A hS.periodManifold.area_sl2_invariant
   have _ : ContinuousSMul SL(2, ℝ) X := hS.periodManifold.continuousSMul_sl2
   have hcont_sl2 : ContinuousSMul SL(2, ℝ) (unitAreaLocus A) :=
-    ⟨(continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).subtype_mk _⟩
+    ⟨(continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
   obtain ⟨ν, hν_aff, hν_supp, hunif⟩ :=
     eskinMirzakhaniMohammadi_uniformParabolicEquidistribution g κ A x
   refine ⟨ν, hν_aff, hν_supp, fun {S₀} hS₀ ψ ↦ ?_⟩
@@ -252,37 +252,39 @@ theorem not_parabolicEquidistribution_torusPeriodCone {S₀ : ℝ} (hS₀ : 0 < 
       (IsIntegralPeriodManifold.area_sl2_invariant (d := 2) (A := torusConeArea))
   dsimp only
   rintro ⟨ν, hprob, hequid⟩
-  have hcoord_cont : Continuous (fun y : unitAreaLocus torusConeArea ↦ y.1.1.1 0) := by
+  have hcoord_cont : Continuous (fun y : unitAreaLocus torusConeArea ↦ y.val.val.1 0) := by
     have h1 : Continuous (fun y : unitAreaLocus torusConeArea ↦ (y : TorusPeriodCone)) :=
-      continuous_subtype_val
-    have h2 : Continuous (fun p : TorusPeriodCone ↦ (p : PeriodSpace 2)) := continuous_subtype_val
+      continuous_subtypeVal
+    have h2 : Continuous (fun p : TorusPeriodCone ↦ (p : PeriodSpace 2)) := continuous_subtypeVal
     exact (continuous_apply 0).comp (continuous_fst.comp (h2.comp h1))
-  have hden_pos : ∀ y : unitAreaLocus torusConeArea, 0 < 1 + (y.1.1.1 0) ^ 2 := fun y ↦ by
+  have hden_pos : ∀ y : unitAreaLocus torusConeArea, 0 < 1 + (y.val.val.1 0) ^ 2 := fun y ↦ by
     positivity
   let ψ : unitAreaLocus torusConeArea →ᵇ ℝ :=
     BoundedContinuousFunction.mkOfBound
-      ⟨fun y ↦ (1 + (y.1.1.1 0) ^ 2)⁻¹,
+      ⟨fun y ↦ (1 + (y.val.val.1 0) ^ 2)⁻¹,
         (continuous_const.add (hcoord_cont.pow 2)).inv₀ fun y ↦ (hden_pos y).ne'⟩ 2
       fun y₁ y₂ ↦ by
         rw [Real.dist_eq]
-        change |(1 + (y₁.1.1.1 0) ^ 2)⁻¹ - (1 + (y₂.1.1.1 0) ^ 2)⁻¹| ≤ 2
-        have hy₁_pos : 0 < (1 + (y₁.1.1.1 0) ^ 2)⁻¹ := inv_pos.mpr (hden_pos y₁)
-        have hy₂_pos : 0 < (1 + (y₂.1.1.1 0) ^ 2)⁻¹ := inv_pos.mpr (hden_pos y₂)
-        have hy₁_le : (1 + (y₁.1.1.1 0) ^ 2)⁻¹ ≤ 1 :=
-          inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg (y₁.1.1.1 0)])
-        have hy₂_le : (1 + (y₂.1.1.1 0) ^ 2)⁻¹ ≤ 1 :=
-          inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg (y₂.1.1.1 0)])
+        change |(1 + (y₁.val.val.1 0) ^ 2)⁻¹ - (1 + (y₂.val.val.1 0) ^ 2)⁻¹| ≤ 2
+        have hy₁_pos : 0 < (1 + (y₁.val.val.1 0) ^ 2)⁻¹ := inv_pos.mpr (hden_pos y₁)
+        have hy₂_pos : 0 < (1 + (y₂.val.val.1 0) ^ 2)⁻¹ := inv_pos.mpr (hden_pos y₂)
+        have hy₁_le : (1 + (y₁.val.val.1 0) ^ 2)⁻¹ ≤ 1 :=
+          inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg (y₁.val.val.1 0)])
+        have hy₂_le : (1 + (y₂.val.val.1 0) ^ 2)⁻¹ ≤ 1 :=
+          inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg (y₂.val.val.1 0)])
         exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
   have hψ_pos : ∀ y, 0 < ψ y := fun y ↦ inv_pos.mpr (hden_pos y)
   have hψ_eval : ∀ t s : ℝ,
       ψ ((sl2Geodesic t * sl2UpperHorocycle s) • torusUnitBasePoint) =
         (1 + (Real.exp t) ^ 2)⁻¹ := by
     intro t s
-    change (1 + (((sl2Geodesic t * sl2UpperHorocycle s) • torusUnitBasePoint).1.1.1 0) ^ 2)⁻¹ = _
-    have h0 : ((sl2Geodesic t * sl2UpperHorocycle s) • torusUnitBasePoint).1.1.1 0 = Real.exp t :=
+    change (1 + (((sl2Geodesic t * sl2UpperHorocycle s) • torusUnitBasePoint).val.val.1 0) ^ 2)⁻¹
+        = _
+    have h0 : ((sl2Geodesic t * sl2UpperHorocycle s) • torusUnitBasePoint).val.val.1 0 =
+        Real.exp t :=
       by
-      change ((sl2Geodesic t * sl2UpperHorocycle s).1 0 0) * 1 +
-        ((sl2Geodesic t * sl2UpperHorocycle s).1 0 1) * 0 = Real.exp t
+      change ((sl2Geodesic t * sl2UpperHorocycle s).val 0 0) * 1 +
+        ((sl2Geodesic t * sl2UpperHorocycle s).val 0 1) * 0 = Real.exp t
       simp [Matrix.mul_apply, Fin.sum_univ_two]
     rw [h0]
   have hψ_le : ∀ t : ℝ, (1 + (Real.exp t) ^ 2)⁻¹ ≤ Real.exp (-2 * t) := fun t ↦ by
@@ -504,7 +506,7 @@ theorem not_uniformParabolicEquidistribution_noncompact {S₀ : ℝ} (hS₀ : 0 
     change cosetMinkowskiSystole (n := 2) (QuotientGroup.mk g) ≤ _
     rw [cosetMinkowskiSystole_mk]
     let z0 : Fin 2 → ℤ := ![1, 0]
-    let v : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z0 k : ℝ)))
+    let v : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z0 k : ℝ)))
     have hv_mem : v ∈ unimodularLatticeOfMatrix g := mem_unimodularLatticeOfMatrix_iff.mpr ⟨z0, rfl⟩
     have hv_val : v = WithLp.toLp 2 ![Real.exp (t - R), 0] := by
       ext i

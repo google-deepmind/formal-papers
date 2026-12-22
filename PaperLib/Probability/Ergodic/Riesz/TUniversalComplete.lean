@@ -57,6 +57,8 @@ triple `(E, e, T)`, the extended space `(↥hT.l1Space, hT.extCondExp)` is
 - C. D. Aliprantis and O. Burkinshaw, *Positive Operators*, Springer, 2006,
   `doi:10.1007/978-1-4020-5008-4`.
 - U. Krengel, *Ergodic Theorems*, Walter de Gruyter, 1985, `doi:10.1515/9783110844641`.
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -377,10 +379,10 @@ theorem ConditionalRieszTriple.isTUniversallyComplete_l1Space
   intro ι _ f hf0 hdir hbdd
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   obtain ⟨b₀, hb₀⟩ := hbdd
-  let u : ι → UniversalCompletion e hT.nonneg_unit := fun i ↦ (f i).1
+  let u : ι → UniversalCompletion e hT.nonneg_unit := fun i ↦ (f i).val
   have hu0 : ∀ i, 0 ≤ u i := fun i ↦ hf0 i
   have hu_mem : ∀ i, u i ∈ hT.l1Cone := fun i ↦ by
-    have h2 := (f i).2
+    have h2 := (f i).property
     rw [ConditionalRieszTriple.mem_l1Space_iff, abs_of_nonneg (hu0 i)] at h2
     exact h2
   have hu_dir : DirectedOn (· ≤ ·) (Set.range u) := by
@@ -388,13 +390,13 @@ theorem ConditionalRieszTriple.isTUniversallyComplete_l1Space
     obtain ⟨_, ⟨k, rfl⟩, hik, hjk⟩ := hdir (f i) ⟨i, rfl⟩ (f j) ⟨j, rfl⟩
     exact ⟨u k, ⟨k, rfl⟩, hik, hjk⟩
   -- Step 1: Uniform upper bound `y ∈ (E^u)⁺` on `hT.extCondExpPos (u i)`.
-  set y := hT.extCondExpPos |b₀.1|
-  have hy0 : 0 ≤ y := hT.extCondExpPos_nonneg b₀.2
+  set y := hT.extCondExpPos |b₀.val|
+  have hy0 : 0 ≤ y := hT.extCondExpPos_nonneg b₀.property
   have hTy_bound : ∀ i : ι, hT.extCondExpPos (u i) ≤ y := fun i ↦ by
-    have h1 : (hT.extCondExp (f i)).1 ≤ b₀.1 := hb₀ ⟨i, rfl⟩
+    have h1 : (hT.extCondExp (f i)).val ≤ b₀.val := hb₀ ⟨i, rfl⟩
     rw [hT.extCondExp_of_nonneg (hf0 i)] at h1
     have hmono := hT.extCondExpPos_mono (hT.extCondExpPos_nonneg (hu_mem i))
-      (h1.trans (le_abs_self b₀.1)) b₀.2
+      (h1.trans (le_abs_self b₀.val)) b₀.property
     rwa [hT.extCondExpPos_idem (hu_mem i)] at hmono
   -- Step 2: Exceedance fragments `q n` decrease to `0`, giving a countable orthogonal partition.
   let exc : ℕ → ι → UniversalCompletion e hT.nonneg_unit := fun n i ↦

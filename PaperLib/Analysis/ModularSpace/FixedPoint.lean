@@ -49,6 +49,11 @@ function-space modular lifting modular structure to spaces of maps `X → ρ.spa
   `FunctionModular.isCompleteSpace_weightedFunModular`: Sadeghi's Luxemburg-type weighted
   function-space modular on `X → ρ.space` and preservation of convexity, the Fatou property, and
   completeness.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, *On the stability of radical functional equation in modular
+  space*, arXiv:2408.10225 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,7 +240,7 @@ theorem isCauchySeq_iterate_of_isQuasiContractionOn {ρ : FunctionModular 𝕜 Y
   rw [ρ.isCauchySeq_iff]
   intro ε hε
   have hKlt : ENNReal.ofReal K < 1 :=
-    ENNReal.ofReal_eq_coe_nnreal hK0 ▸ ENNReal.coe_lt_one_iff.2 (Subtype.mk_lt_mk.2 hK1)
+    ENNReal.ofReal_eq_coe_nnreal hK0 ▸ ENNReal.coe_lt_one_iff.2 (NNReal.coe_lt_coe.1 hK1)
   have hpow : Filter.Tendsto (fun n : ℕ ↦ (ENNReal.ofReal K) ^ n * ρ.orbitDiam T x)
       Filter.atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.mul_const
@@ -314,7 +319,7 @@ private lemma isFixedPt_of_tendsto_isQuasiContractionOn_aux {ρ : FunctionModula
     (hlim : ρ.Tendsto (fun n ↦ T^[n] x) Filter.atTop ω)
     (hωT : ρ (ω - T ω) < ⊤) (hxT : ρ (x - T ω) < ⊤) : T ω = ω := by
   have hKlt : ENNReal.ofReal K < 1 :=
-    ENNReal.ofReal_eq_coe_nnreal hK0 ▸ ENNReal.coe_lt_one_iff.2 (Subtype.mk_lt_mk.2 hK1)
+    ENNReal.ofReal_eq_coe_nnreal hK0 ▸ ENNReal.coe_lt_one_iff.2 (NNReal.coe_lt_coe.1 hK1)
   have hKle1 : ENNReal.ofReal K ≤ 1 := hKlt.le
   let a : ℕ → ℝ≥0∞ := fun n ↦ ρ (T^[n] x - T ω)
   let ε : ℕ → ℝ≥0∞ := fun n ↦
@@ -525,7 +530,7 @@ theorem khamsi_quasiContraction_fixedPoint_subtype {ρ : FunctionModular 𝕜 Y}
   have hT'_apply (u : C) : T' (u : Y) = (T u : Y) :=
     Subtype.val_injective.extend_apply (fun u : C ↦ (T u : Y)) id u
   have hT'_maps : Set.MapsTo T' C C := fun y hy ↦ by
-    simpa only [hT'_apply ⟨y, hy⟩] using (T ⟨y, hy⟩).2
+    simpa only [hT'_apply ⟨y, hy⟩] using (T ⟨y, hy⟩).property
   have hT'_iter (u : C) (n : ℕ) : T'^[n] (u : Y) = (T^[n] u : Y) := by
     induction n with
     | zero => rfl
@@ -536,7 +541,7 @@ theorem khamsi_quasiContraction_fixedPoint_subtype {ρ : FunctionModular 𝕜 Y}
       ⨆ (m : ℕ) (n : ℕ), ρ ((T^[n] x : Y) - (T^[m] x : Y)) := by
     simp only [orbitDiam_def, hT'_iter x]
   obtain ⟨ω₀, hω₀C, hlim, huniq, herr, hfp, hfp_uniq⟩ :=
-    khamsi_quasiContraction_fixedPoint hF hCspace hC hT'_maps hK0 hK1 hq' x.2
+    khamsi_quasiContraction_fixedPoint hF hCspace hC hT'_maps hK0 hK1 hq' x.property
       (hDiam_eq.symm ▸ hDiam)
   let ω : C := ⟨ω₀, hω₀C⟩
   refine ⟨ω, ?_, ?_, ?_, ?_, ?_⟩
@@ -553,7 +558,7 @@ theorem khamsi_quasiContraction_fixedPoint_subtype {ρ : FunctionModular 𝕜 Y}
     exact hT'ω.symm.trans (hfp hωT' hxT')
   · intro hfω ω' hfω' hfin
     apply Subtype.ext
-    refine hfp_uniq ?_ ω'.1 ω'.2 ?_ hfin
+    refine hfp_uniq ?_ ω'.val ω'.property ?_ hfin
     · exact (hT'_apply ω).trans (congrArg Subtype.val hfω)
     · exact (hT'_apply ω').trans (congrArg Subtype.val hfω')
 
@@ -895,7 +900,7 @@ theorem hasGlobalFatou_weightedFunModular {ρ : FunctionModular 𝕜 Y} {X : Typ
         rw [ρ.tendsto_iff]
         exact (ρ.tendsto_iff.1 (tendsto_eval_of_tendsto_weightedFunModular ht x)).comp
           hφ_mono.tendsto_atTop
-      refine hF.le_of_eventually_le (fun k ↦ (g (φ k) x).2) (g₀ x).2 hsub_lim
+      refine hF.le_of_eventually_le (fun k ↦ (g (φ k) x).property) (g₀ x).property hsub_lim
         (Eventually.of_forall fun k ↦ ?_)
       exact (weightedFunModular_le_ofReal_iff ρ w hw hc_nonneg).1 (hφ_lt k).le x
     refine ((weightedFunModular_le_ofReal_iff ρ w hw hc_nonneg).2 hgx).trans_eq ?_
@@ -929,7 +934,7 @@ theorem isComplete_univ_weightedFunModular {ρ : FunctionModular 𝕜 Y} {X : Ty
     exact map_le_weightedFunModular_mul (hp.trans_le le_top) x
   choose y hy_mem hy_lim using fun x ↦
     (ρ.isComplete_iff.1 (ρ.isCompleteSpace_def ▸ hComp))
-      (fun n ↦ (g n x : Y)) (fun n ↦ (g n x).2) (hpt_cauchy x)
+      (fun n ↦ (g n x : Y)) (fun n ↦ (g n x).property) (hpt_cauchy x)
   let g₀ : X → ρ.space := fun x ↦ ⟨y x, hy_mem x⟩
   refine ⟨g₀, Set.mem_univ g₀, ?_⟩
   rw [tendsto_iff]
@@ -950,8 +955,8 @@ theorem isComplete_univ_weightedFunModular {ρ : FunctionModular 𝕜 Y} {X : Ty
     simpa [sub_eq_add_neg] using ρ.tendsto_add_const (hy_lim x) (-(g m x : Y))
   rw [Pi.sub_apply, Submodule.coe_sub, ρ.map_sub_rev]
   refine hF.le_of_eventually_le
-    (fun n ↦ ρ.space.sub_mem (g n x).2 (g m x).2)
-    (ρ.space.sub_mem (g₀ x).2 (g m x).2) hsub_lim ?_
+    (fun n ↦ ρ.space.sub_mem (g n x).property (g m x).property)
+    (ρ.space.sub_mem (g₀ x).property (g m x).property) hsub_lim ?_
   refine Filter.eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩
   exact (weightedFunModular_le_ofReal_iff ρ w hw hδ_pos.le).1 (hN m hm n hn).le x
 

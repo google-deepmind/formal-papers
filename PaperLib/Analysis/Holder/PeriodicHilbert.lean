@@ -49,6 +49,11 @@ preservation, reflection anti-equivariance (even ↔ odd), and commutation with 
   the periodic Hilbert transform on `C_{2π}^{1,β}(ℝ, ℝ)` and its commutation with `derivL`.
 * `periodicHilbert_positive_witness`, `periodicHilbert_negative_witness`:
   non-vacuity and zero-mean sharpness witnesses.
+
+## References
+
+* Jun Wang, Fei Xu, Yong Zhang, *On the annular overdetermined problems with linear and power
+  nonlinearities in $\mathbb{R}^2$*, arXiv:2610.24397 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

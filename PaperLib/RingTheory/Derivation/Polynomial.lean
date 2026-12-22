@@ -171,7 +171,7 @@ theorem coeff_coeffDerivation {σ : Type*} (d : Derivation k R R) (P : MvPolynom
     (coeffDerivation σ d P).coeff s = d (P.coeff s) := by
   induction P using MvPolynomial.induction_on' with
   | add P₁ P₂ h₁ h₂ =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h₁, h₂]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, h₁, h₂]
   | monomial u r =>
     classical
     simp only [coeffDerivation_monomial, coeff_monomial]

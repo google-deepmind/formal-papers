@@ -11,9 +11,12 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.InnerProductSpace.BasisSpan
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -117,11 +120,14 @@ unitarily invariant norm APIs into concrete `Fin (min m n)`-indexed matrix state
   `Matrix.OrderedSVD.schattenNorm_conjTranspose`,
   `Matrix.OrderedSVD.schattenNorm_transpose`,
   `Matrix.OrderedSVD.schattenNorm_unitary_mul_mul_unitary`
-* `ex:la-matrix-ordered-svd-witnesses`: `Matrix.OrderedSVD.realRectWitness`,
-  `Matrix.OrderedSVD.realRectWitness_spec`, `Matrix.OrderedSVD.complexPhaseWitness`,
-  `Matrix.OrderedSVD.complexPhaseWitness_spec`
+* `ex:la-matrix-ordered-svd-witnesses`: private concrete real and complex non-vacuity witnesses
 
 All results are proved unconditionally under standard Lean axioms.
+
+## References
+
+* Konrad Kułakowski, Ryszard Smarzewski, *Efficient tensor bases for pairwise comparisons*,
+  arXiv:2608.25923 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +194,7 @@ theorem singVal_eq_zero_iff_all (A : Matrix (Fin m) (Fin n) 𝕜) :
 /-- Scaling a matrix scales its singular values by the norm of the scalar. -/
 theorem singVal_smul (c : 𝕜) (A : Matrix (Fin m) (Fin n) 𝕜) (k : Fin (min m n)) :
     singVal (c • A) k = ‖c‖ * singVal A k := by
-  simp only [singVal_def, map_smul, LinearMap.singularValues_smul, Finsupp.coe_smul,
+  simp only [singVal_def, map_smul, LinearMap.singularValues_smul, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul]
 
 /-- Negating a matrix preserves its singular values. -/
@@ -999,12 +1005,12 @@ theorem schattenNorm_unitary_mul_mul_unitary (p : ℝ) (A : Matrix (Fin m) (Fin 
 /-! ### Section 5: Concrete non-vacuity witnesses -/
 
 /-- A concrete `2 × 3` real matrix with ordered singular values `3` and `2`. -/
-def realRectWitness : Matrix (Fin 2) (Fin 3) ℝ :=
+private def realRectWitness : Matrix (Fin 2) (Fin 3) ℝ :=
   !![(3 : ℝ), 0, 0; 0, 2, 0]
 
 /-- Non-vacuity witness on a non-square `2 × 3` real matrix: singular values `3, 2`,
 spectral norm `3`, nuclear norm `5`, Schatten `2`-norm `√13`, and rank `2`. -/
-theorem realRectWitness_spec :
+private theorem realRectWitness_spec :
     singVal realRectWitness ⟨0, by decide⟩ = 3 ∧
       singVal realRectWitness ⟨1, by decide⟩ = 2 ∧
       spectralOpNorm realRectWitness = 3 ∧
@@ -1046,12 +1052,12 @@ theorem realRectWitness_spec :
 
 /-- A concrete `2 × 2` complex matrix with non-real unitary phase factors and ordered singular
 values `4` and `1`. -/
-def complexPhaseWitness : Matrix (Fin 2) (Fin 2) ℂ :=
+private def complexPhaseWitness : Matrix (Fin 2) (Fin 2) ℂ :=
   !![Complex.I * 4, 0; 0, -Complex.I]
 
 /-- Non-vacuity witness on a complex matrix with non-real unitary phase factors: singular values
 `4, 1`, spectral norm `4`, nuclear norm `5`, Schatten `2`-norm `√17`, and rank `2`. -/
-theorem complexPhaseWitness_spec :
+private theorem complexPhaseWitness_spec :
     singVal complexPhaseWitness ⟨0, by decide⟩ = 4 ∧
       singVal complexPhaseWitness ⟨1, by decide⟩ = 1 ∧
       spectralOpNorm complexPhaseWitness = 4 ∧

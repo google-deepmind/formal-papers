@@ -46,6 +46,12 @@ Reusable probabilistic moment estimates over general probability spaces:
   `ProbabilityTheory.binomialGamma_sub_second_order_le`.
 - `ProbabilityTheory.binomialInvSum_two_half`, `ProbabilityTheory.binomialGamma_two_half`,
   `ProbabilityTheory.exists_nontrivial_subgaussian_lp_and_var_diff_witness`.
+
+## References
+
+* Ashwin K Seshadri, Abhishek Pal Majumder, *Weighted spatial averages with missing
+  observations: Convergence and accuracy of delta-method variance approximations*,
+  arXiv:2610.23504 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -554,7 +560,7 @@ private lemma one_sub_pow_le_factorial_div {α : ℝ} (hα : 0 < α) (hα1 : α 
     (1 - α) ^ n ≤ (Real.exp (-α)) ^ n :=
       pow_le_pow_left₀ h1α (by linarith [Real.add_one_le_exp (-α)]) n
     _ = (Real.exp (α * (n : ℝ)))⁻¹ := by
-      rw [← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; ring
+      rw [← exp_natCast_mul, ← Real.exp_neg]; congr 1; ring
     _ ≤ ((α * (n : ℝ)) ^ m / (m.factorial : ℝ))⁻¹ :=
       inv_anti₀ (div_pos (pow_pos (mul_pos hα hn_pos) m) hfac_pos)
         (Real.pow_div_factorial_le_exp (α * (n : ℝ)) (mul_nonneg hα.le hn_pos.le) m)

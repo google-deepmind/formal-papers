@@ -84,6 +84,8 @@ polynomial families over commutative rings and over $\mathbb{R}$:
   Polynomials*, J. Approx. Theory **81** (1995), 195–206, `doi:10.1006/jath.1995.1044`.
 - R. Koekoek, P. A. Lesky, and R. F. Swarttouw, *Hypergeometric Orthogonal Polynomials and Their
   $q$-Analogues*, Springer, 2010, `doi:10.1007/978-3-642-05014-5`.
+* Minjia Shi, XiaoXiao Li, Patrick Solé, *Designs, permutations, and transitive groups*,
+  arXiv:2105.07979 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -815,7 +817,7 @@ theorem tsum_monicCharlier_one_eval_one_half_ne :
   have hpow6 : (5 / 6 : ℝ) ^ 6 ≤ Real.exp (-1) := by
     calc
       (5 / 6 : ℝ) ^ 6 ≤ (Real.exp (-1 / 6)) ^ 6 := pow_le_pow_left₀ (by norm_num) hbase 6
-      _ = Real.exp ((6 : ℕ) * (-1 / 6 : ℝ)) := (Real.exp_nat_mul (-1 / 6 : ℝ) 6).symm
+      _ = Real.exp ((6 : ℕ) * (-1 / 6 : ℝ)) := (Real.exp_natCast_mul 6 (-1 / 6 : ℝ)).symm
       _ = Real.exp (-1) := by norm_num
   rw [hlin] at hpow6
   norm_num at hpow6

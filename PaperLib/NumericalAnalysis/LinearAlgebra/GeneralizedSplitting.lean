@@ -3,8 +3,6 @@ module
 public import PaperLib.NumericalAnalysis.LinearAlgebra.BandedSylvester
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Splitting
 
-import PaperLib.LinearAlgebra.Matrix.BlockEigenvalue
-import PaperLib.NumericalAnalysis.SaddlePoint.Spectral
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -61,6 +59,12 @@ its negated strict off-band lower and upper parts:
 - `Matrix.exists_posDef_and_bandedPart_posDef_fin_three`,
   `Matrix.exists_posDef_and_not_bandedPart_posDef_fin_three`,
   `Matrix.gsor_omega_two_oscillates_fin_three`.
+
+## References
+
+* Santoshi Subhalaxmi Ray, Manideepa Saha, *Newton-GSOR method for solving large-scale
+  unconstrained optimization problems*, arXiv:2311.05311 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -563,7 +567,8 @@ theorem forall_tendsto_splittingStep_iterate_of_spectralRadius_map_lt_one
     rw [← map_sub, hsplit.eq_sub]
   have hAc : IsUnit Ac := hA.map Complex.ofRealHom.mapMatrix
   have hrhoC : spectralRadius ℂ (splittingIterMatrix Mc Nc) < 1 := by
-    rwa [splittingIterMatrix_map_ofReal hsplit.isUnit]
+    rwa [splittingIterMatrix_def, ← map_inv_mul_ofReal hsplit.isUnit rfl rfl,
+      ← splittingIterMatrix_def]
   have hconvC :=
     (forall_tendsto_splittingStep_iterate_iff_spectralRadius_lt_one hsplitC hAc).mpr hrhoC
       (Complex.ofReal ∘ b) (Complex.ofReal ∘ d₀)
@@ -703,7 +708,7 @@ private lemma spectrum_lt_one_of_diagDom_pencil {A M N : Matrix (Fin n) (Fin n) 
     (hdom : ∀ μ : ℂ, 1 ≤ ‖μ‖ → (M - μ⁻¹ • N).IsStrictlyRowDiagDominant) :
     spectralRadius ℂ (splittingIterMatrix M N) < 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp
   · have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
     have hlt : ∀ μ ∈ spectrum ℂ (splittingIterMatrix M N), ‖μ‖ < 1 := by
       intro μ hμ
@@ -732,12 +737,13 @@ private lemma spectrum_lt_one_of_diagDom_pencil {A M N : Matrix (Fin n) (Fin n) 
     have hspec_bdd : ∃ r < (1 : ℝ), 0 ≤ r ∧
         ∀ μ ∈ spectrum ℂ (splittingIterMatrix M N), ‖μ‖ ≤ r := by
       by_cases hne : (spectrum ℂ (splittingIterMatrix M N)).Nonempty
-      · obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
+      · obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ :=
+          exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
         refine ⟨‖μ₀‖, hlt μ₀ hμ₀_mem, norm_nonneg _, fun μ hμ ↦ ?_⟩
-        have hle : (‖μ‖₊ : ℝ≥0∞) ≤ (‖μ₀‖₊ : ℝ≥0∞) := by
+        have hle : ‖μ‖ₑ ≤ ‖μ₀‖ₑ := by
           rw [hμ₀_eq, spectralRadius_eq_of_unital]
-          exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ (splittingIterMatrix M N)) ↦
-            (‖k‖₊ : ℝ≥0∞)) μ hμ
+          exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ (splittingIterMatrix M N)) ↦ ‖k‖ₑ) μ hμ
+        rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm] at hle
         exact_mod_cast hle
       · rw [Set.not_nonempty_iff_eq_empty] at hne
         exact ⟨0, zero_lt_one, le_rfl, fun μ hμ ↦ by rw [hne] at hμ; simp at hμ⟩
@@ -1028,9 +1034,9 @@ theorem PosDef.forall_tendsto_gsor_iterate_of_posDef {A : Matrix (Fin n) (Fin n)
   have hunit : IsUnit (gsorM m A ω) ∧ IsUnit (bandedPart m A - ω • bandedStrictLowerNegPart m A) :=
     by simpa using hA.isUnit_gsorM (𝕜 := ℝ) hTm hω
   have hsplit := isMatrixSplitting_gsor hunit.1
-  have hAc : (A.map Complex.ofReal).PosDef := posDef_map_ofReal_iff.mpr hA
+  have hAc : (A.map Complex.ofReal).PosDef := hA.map_ofReal
   have hTmc : (bandedPart m (A.map Complex.ofReal)).PosDef := by
-    rw [← bandedPart_map_ofReal]; exact posDef_map_ofReal_iff.mpr hTm
+    rw [← bandedPart_map_ofReal]; exact hTm.map_ofReal
   have hrho :
       spectralRadius ℂ ((splittingIterMatrix (gsorM m A ω) (gsorN m A ω)).map Complex.ofReal) <
         1 := by
@@ -1144,9 +1150,9 @@ theorem exists_posDef_and_bandedPart_posDef_fin_three :
     refine (isHermitian_iff_isSymm.mpr (isSymm_bandedPart hsym)).posDef_of_isStrictlyRowDiagDominant
       (fun i ↦ by fin_cases i <;> norm_num [bandedPart_apply, A]) (hdom.bandedPart 1)
   refine ⟨A, hpd, hTm_pd, hdom, by norm_num [A, Nat.dist_eq_max_sub_min], fun ω hω ↦ ?_⟩
-  have hAc : (A.map Complex.ofReal).PosDef := posDef_map_ofReal_iff.mpr hpd
+  have hAc : (A.map Complex.ofReal).PosDef := hpd.map_ofReal
   have hTmc : (bandedPart 1 (A.map Complex.ofReal)).PosDef := by
-    rw [← bandedPart_map_ofReal]; exact posDef_map_ofReal_iff.mpr hTm_pd
+    rw [← bandedPart_map_ofReal]; exact hTm_pd.map_ofReal
   exact (hAc.spectralRadius_gsorMatrix_lt_one hTmc hω).2
 
 /-- **Sharpness witness for `(bandedPart m A).PosDef`**: there exists a real `3 × 3` SPD matrix `A`
@@ -1201,10 +1207,10 @@ theorem gsor_omega_two_oscillates_fin_three :
     ext i j; fin_cases i <;> fin_cases j <;> simp [bandedStrictUpperNegPart_apply]
   have hrho : (1 : ℝ≥0∞) ≤ spectralRadius ℂ (gsorMatrix 1 (A.map Complex.ofReal) (2 : ℂ)) := by
     by_contra! hlt
-    have hAc : (A.map Complex.ofReal).PosDef := posDef_map_ofReal_iff.mpr PosDef.one
+    have hAc : (A.map Complex.ofReal).PosDef := PosDef.one.map_ofReal
     have hTmc : (bandedPart 1 (A.map Complex.ofReal)).PosSemidef := by
       rw [← bandedPart_map_ofReal, hT]
-      exact posSemidef_map_ofReal_iff.mpr PosSemidef.one
+      exact PosSemidef.one.map_ofReal
     have hM : IsUnit (gsorM 1 (A.map Complex.ofReal) (2 : ℂ)) := by
       have hE_c : bandedStrictLowerNegPart 1 (A.map Complex.ofReal) = 0 := by
         rw [← bandedStrictLowerNegPart_map_ofReal, hE]; simp

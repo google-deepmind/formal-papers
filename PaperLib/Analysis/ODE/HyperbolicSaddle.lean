@@ -54,6 +54,11 @@ spaces:
 * `ODE.isHyperbolicSaddle_stdSaddle_finTwo`, `ODE.not_isHyperbolicSaddle_attracting_finTwo`,
   `ODE.not_isHyperbolicSaddle_repelling_finTwo`,
   `ODE.not_isHyperbolicSaddle_nonHyperbolic_finTwo`.
+
+## References
+
+* Rasulov Xaydar Raupovich, *Qualitative analysis of strictly non-Volterra quadratic dynamical
+  systems with continuous time*, arXiv:2211.06186 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -2,10 +2,13 @@ module
 
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Analysis.Matrix.LogMajorization
-public import PaperLib.Analysis.Matrix.MultiplicativeMinimax
 public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 
+import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
@@ -54,6 +57,11 @@ and `Matrix.PosSemidef.le_prod_mulEigenvalues₀`, and provides concrete `Fin 2`
   `Matrix.exists_strict_fiedler_witness_fin_two`,
   `Matrix.exists_fiedler_equality_witness_fin_two`,
   `Matrix.exists_lidskii_wang_zhang_witness_fin_two`: explicit `Fin 2` witnesses.
+
+## References
+
+* Bo-Yan Xi, Fuzhen Zhang, *Some matrix inequalities of log-majorization type*, arXiv:2103.06174
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +69,7 @@ public section
 noncomputable section
 
 open Finset Set Filter
-open scoped BigOperators MatrixOrder ComplexOrder Topology
+open scoped BigOperators MatrixOrder ComplexOrder Topology InnerProductSpace
 
 namespace Matrix
 
@@ -71,36 +79,14 @@ section Helpers
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-private lemma eigenvalues₀_eq_of_charpoly_prod {M : Matrix n n 𝕜} (hM : M.IsHermitian)
-    {μ : Fin (Fintype.card n) → ℝ} (hanti : Antitone μ)
-    (hchar : M.charpoly = ∏ i : Fin (Fintype.card n), (Polynomial.X - Polynomial.C (μ i : 𝕜))) :
-    hM.eigenvalues₀ = μ := by
-  have hroots : (M.charpoly.roots.map RCLike.re) = Multiset.map μ Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod]
-    · simp [Function.comp_def]
-    · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  apply List.ofFn_injective
-  rw [← hM.sort_roots_charpoly_eq_eigenvalues₀]
-  simp only [hroots, Fin.univ_val_map, Multiset.coe_sort]
-  apply List.mergeSort_of_pairwise
-  simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]; exact hanti.sortedGE_ofFn
-
 private lemma re_det_eq_prod_eigenvalues₀ {M : Matrix n n 𝕜} (hM : M.IsHermitian) :
     RCLike.re M.det = ∏ j : Fin (Fintype.card n), hM.eigenvalues₀ j := by
-  rw [hM.det_eq_prod_eigenvalues, ← RCLike.ofReal_prod, RCLike.ofReal_re]
-  exact (Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))) _ _
-    fun i ↦ (hM.eigenvalues_apply_equivOfCardEq i).symm).symm
-
-private lemma re_trace_eq_sum_eigenvalues₀ {M : Matrix n n 𝕜} (hM : M.IsHermitian) :
-    RCLike.re M.trace = ∑ j : Fin (Fintype.card n), hM.eigenvalues₀ j := by
-  rw [hM.trace_eq_sum_eigenvalues, ← RCLike.ofReal_sum, RCLike.ofReal_re]
-  exact (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))) _ _
-    fun i ↦ (hM.eigenvalues_apply_equivOfCardEq i).symm).symm
+  rw [hM.det_eq_prod_eigenvalues₀, ← RCLike.ofReal_prod, RCLike.ofReal_re]
 
 private lemma eigenvalues₀_diagonal_antitone {m : ℕ} {d : Fin m → ℝ} (hd : Antitone d)
     (hD : (diagonal fun r : Fin m ↦ (d r : 𝕜)).IsHermitian) (j : Fin (Fintype.card (Fin m))) :
     hD.eigenvalues₀ j = d (Fin.cast (Fintype.card_fin m) j) := by
-  have heq := eigenvalues₀_eq_of_charpoly_prod hD
+  have heq := hD.eigenvalues₀_eq_of_charpoly_eq
     (fun _ _ hij ↦ hd hij)
     (by
       rw [charpoly_diagonal]
@@ -108,9 +94,9 @@ private lemma eigenvalues₀_diagonal_antitone {m : ℕ} {d : Fin m → ℝ} (hd
   exact congrFun heq j
 
 private lemma sum_fin_mul_sub_eq {m : ℕ} (v : Fin (m + 1) → ℝ) (S : ℕ → ℝ) (hS0 : S 0 = 0) :
-    (∑ i : Fin (m + 1), v i * (S (i.1 + 1) - S i.1)) =
+    (∑ i : Fin (m + 1), v i * (S (i.val + 1) - S i.val)) =
       v (Fin.last m) * S (m + 1) -
-        ∑ k : Fin m, (v k.succ - v k.castSucc) * S (k.1 + 1) := by
+        ∑ k : Fin m, (v k.succ - v k.castSucc) * S (k.val + 1) := by
   induction m with
   | zero =>
     simp [hS0, Fin.last]
@@ -156,19 +142,19 @@ private lemma prod_le_prod_of_prefix_prod_le_of_sum_eq {m : ℕ} {u v : Fin (m +
   let x : Fin (m + 2) → ℝ := fun t ↦ Real.log (u t)
   let y : Fin (m + 2) → ℝ := fun t ↦ Real.log (v t)
   let S : ℕ → ℝ := fun k ↦
-    ∑ t ∈ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < k), (y t - x t)
+    ∑ t ∈ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < k), (y t - x t)
   have hS0 : S 0 = 0 := by simp [S]
   have hS_pref : ∀ k (hk : k ≤ m + 1), 0 ≤ S k := by
     intro k hk
     have hk' : k ≤ m + 2 := Nat.le_succ_of_le hk
     have hfilt : ∀ w : Fin (m + 2) → ℝ,
-        (∑ t ∈ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < k), w t) =
+        (∑ t ∈ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < k), w t) =
           ∑ t : Fin k, w (Fin.castLE hk' t) := by
       intro w
       refine (Finset.sum_bij (fun t _ ↦ Fin.castLE hk' t)
         (fun t _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.isLt⟩)
         (fun _ _ _ _ h ↦ Fin.castLE_injective hk' h)
-        (fun t ht ↦ ⟨⟨t.1, (Finset.mem_filter.mp ht).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun t ht ↦ ⟨⟨t.val, (Finset.mem_filter.mp ht).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         (fun _ _ ↦ rfl)).symm
     have hexp_eq : Real.exp (S k) =
         (∏ t : Fin k, v (Fin.castLE hk' t)) / ∏ t : Fin k, u (Fin.castLE hk' t) := by
@@ -179,14 +165,14 @@ private lemma prod_le_prod_of_prefix_prod_le_of_sum_eq {m : ℕ} {u v : Fin (m +
     rw [← Real.one_le_exp_iff, hexp_eq,
       one_le_div (Finset.prod_pos fun t _ ↦ hu_pos _)]
     exact hpref k hk
-  have hS_step : ∀ i : Fin (m + 2), S (i.1 + 1) - S i.1 = y i - x i := by
+  have hS_step : ∀ i : Fin (m + 2), S (i.val + 1) - S i.val = y i - x i := by
     intro i
-    have hsplit : Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < i.1 + 1) =
-        insert i (Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < i.1)) := by
+    have hsplit : Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < i.val + 1) =
+        insert i (Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < i.val)) := by
       ext t
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
-    have hnotmem : i ∉ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < i.1) := by simp
+    have hnotmem : i ∉ Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < i.val) := by simp
     simp only [S, hsplit, Finset.sum_insert hnotmem]
     ring
   have htan : ∑ t : Fin (m + 2), v t * (x t - y t) ≤ 0 := by
@@ -200,8 +186,8 @@ private lemma prod_le_prod_of_prefix_prod_le_of_sum_eq {m : ℕ} {u v : Fin (m +
           rw [mul_div_cancel₀ _ (hv_pos t).ne'] at h3
           linarith
       _ = 0 := by rw [Finset.sum_sub_distrib, hsum, sub_self]
-  have hsum_fin : 0 ≤ ∑ i : Fin (m + 2), v i * (S (i.1 + 1) - S i.1) := by
-    have heq : (∑ i : Fin (m + 2), v i * (S (i.1 + 1) - S i.1)) =
+  have hsum_fin : 0 ≤ ∑ i : Fin (m + 2), v i * (S (i.val + 1) - S i.val) := by
+    have heq : (∑ i : Fin (m + 2), v i * (S (i.val + 1) - S i.val)) =
         - ∑ t : Fin (m + 2), v t * (x t - y t) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
@@ -209,15 +195,15 @@ private lemma prod_le_prod_of_prefix_prod_le_of_sum_eq {m : ℕ} {u v : Fin (m +
       ring
     linarith
   rw [sum_fin_mul_sub_eq v S hS0] at hsum_fin
-  have hdiff_nonneg : 0 ≤ ∑ k : Fin (m + 1), (v k.succ - v k.castSucc) * S (k.1 + 1) :=
+  have hdiff_nonneg : 0 ≤ ∑ k : Fin (m + 1), (v k.succ - v k.castSucc) * S (k.val + 1) :=
     Finset.sum_nonneg fun k _ ↦
       mul_nonneg (sub_nonneg.mpr (hv_mono (Fin.castSucc_le_succ k)))
-        (hS_pref (k.1 + 1) (Nat.succ_le_of_lt k.isLt))
+        (hS_pref (k.val + 1) (Nat.succ_le_of_lt k.isLt))
   have hlast_nonneg : 0 ≤ v (Fin.last (m + 1)) * S (m + 2) := by linarith
   have hSm2 : 0 ≤ S (m + 2) := nonneg_of_mul_nonneg_right hlast_nonneg (hv_pos _)
   have hfull : Real.exp (S (m + 2)) =
       (∏ t : Fin (m + 2), v t) / ∏ t : Fin (m + 2), u t := by
-    have hall : Finset.univ.filter (fun t : Fin (m + 2) ↦ t.1 < m + 2) = Finset.univ :=
+    have hall : Finset.univ.filter (fun t : Fin (m + 2) ↦ t.val < m + 2) = Finset.univ :=
       Finset.filter_true_of_mem fun t _ ↦ t.isLt
     simp only [S, hall, Finset.sum_sub_distrib, Real.exp_sub, Real.exp_sum, x, y]
     congr 1 <;> refine Finset.prod_congr rfl fun t _ ↦ Real.exp_log ?_
@@ -307,8 +293,8 @@ theorem PosSemidef.mulEigenvalues₀_comm {A B : Matrix n n 𝕜} (hA : A.PosSem
 theorem PosSemidef.mulEigenvalues₀_eq_eigenvalues₀_of_isHermitian {A B : Matrix n n 𝕜}
     (hA : A.PosSemidef) (hB : B.PosSemidef) (hAB : (A * B).IsHermitian) :
     hA.mulEigenvalues₀ hB = hAB.eigenvalues₀ :=
-  (isHermitian_sqrt_mul_mul_sqrt A hB.isHermitian).eigenvalues₀_eq_of_charpoly_eq
-    hAB (hA.charpoly_mul_eq_sqrt_mul_mul_sqrt B).symm
+  ((isHermitian_sqrt_mul_mul_sqrt A hB.isHermitian).eigenvalues₀_eq_eigenvalues₀_iff hAB).mpr
+    (hA.charpoly_mul_eq_sqrt_mul_mul_sqrt B).symm
 
 /-- The real part of `det (A * B)` equals the product of `hA.mulEigenvalues₀ hB`. -/
 theorem PosSemidef.re_det_mul_eq_prod_mulEigenvalues₀ {A B : Matrix n n 𝕜} (hA : A.PosSemidef)
@@ -331,7 +317,7 @@ theorem PosSemidef.re_trace_mul_eq_sum_mulEigenvalues₀ {A B : Matrix n n 𝕜}
       _ = (CFC.sqrt A * B * CFC.sqrt A).trace :=
           Matrix.trace_mul_comm (CFC.sqrt A) (CFC.sqrt A * B)
   rw [htr]
-  exact re_trace_eq_sum_eigenvalues₀ (isHermitian_sqrt_mul_mul_sqrt A hB.isHermitian)
+  exact (isHermitian_sqrt_mul_mul_sqrt A hB.isHermitian).sum_eigenvalues₀_eq_re_trace.symm
 
 /-- Multiplying by `1` on the right recovers `hA.isHermitian.eigenvalues₀`. -/
 @[simp]
@@ -397,38 +383,39 @@ theorem PosDef.mulEigenvalues₀_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB
 fixed positive semidefinite `A`. -/
 theorem PosSemidef.continuous_mulEigenvalues₀_hermitian {A : Matrix n n 𝕜} (_hA : A.PosSemidef) :
     Continuous fun B : {B : Matrix n n 𝕜 // B.IsHermitian} ↦
-      (isHermitian_sqrt_mul_mul_sqrt A B.2).eigenvalues₀ := by
+      (isHermitian_sqrt_mul_mul_sqrt A B.property).eigenvalues₀ := by
   let φ : {B : Matrix n n 𝕜 // B.IsHermitian} → {M : Matrix n n 𝕜 // M.IsHermitian} :=
-    fun B ↦ ⟨CFC.sqrt A * B.1 * CFC.sqrt A, isHermitian_sqrt_mul_mul_sqrt A B.2⟩
+    fun B ↦ ⟨CFC.sqrt A * B.val * CFC.sqrt A, isHermitian_sqrt_mul_mul_sqrt A B.property⟩
   have hφ : Continuous φ :=
-    Continuous.subtype_mk ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
   exact Matrix.continuous_eigenvalues₀.comp hφ
 
 /-- Continuity of `B ↦ hA.mulEigenvalues₀ B` on positive semidefinite matrices for fixed
 positive semidefinite `A`. -/
 theorem PosSemidef.continuous_mulEigenvalues₀_right {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    Continuous fun B : {B : Matrix n n 𝕜 // B.PosSemidef} ↦ hA.mulEigenvalues₀ B.2 := by
+    Continuous fun B : {B : Matrix n n 𝕜 // B.PosSemidef} ↦ hA.mulEigenvalues₀ B.property := by
   let φ : {B : Matrix n n 𝕜 // B.PosSemidef} → {M : Matrix n n 𝕜 // M.IsHermitian} :=
-    fun B ↦ ⟨CFC.sqrt A * B.1 * CFC.sqrt A, isHermitian_sqrt_mul_mul_sqrt A B.2.isHermitian⟩
+    fun B ↦ ⟨CFC.sqrt A * B.val * CFC.sqrt A, isHermitian_sqrt_mul_mul_sqrt A
+        B.property.isHermitian⟩
   have hφ : Continuous φ :=
-    Continuous.subtype_mk ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
   exact Matrix.continuous_eigenvalues₀.comp hφ
 
 private def mulEigenvalues₀Left {B : Matrix n n 𝕜} (hB : B.PosSemidef)
     (A : {A : Matrix n n 𝕜 // A.PosSemidef}) : Fin (Fintype.card n) → ℝ :=
-  A.2.mulEigenvalues₀ hB
+  A.property.mulEigenvalues₀ hB
 
 private lemma continuous_mulEigenvalues₀Left {B : Matrix n n 𝕜} (hB : B.PosSemidef) :
     Continuous (mulEigenvalues₀Left hB) := by
-  have heq : mulEigenvalues₀Left hB = fun A ↦ hB.mulEigenvalues₀ A.2 :=
-    funext fun A ↦ A.2.mulEigenvalues₀_comm hB
+  have heq : mulEigenvalues₀Left hB = fun A ↦ hB.mulEigenvalues₀ A.property :=
+    funext fun A ↦ A.property.mulEigenvalues₀_comm hB
   rw [heq]
   exact hB.continuous_mulEigenvalues₀_right
 
 /-- Continuity of `A ↦ A.mulEigenvalues₀ hB` on positive semidefinite matrices for fixed
 positive semidefinite `B`. -/
 theorem PosSemidef.continuous_mulEigenvalues₀_left {B : Matrix n n 𝕜} (hB : B.PosSemidef) :
-    Continuous fun A : {A : Matrix n n 𝕜 // A.PosSemidef} ↦ A.2.mulEigenvalues₀ hB :=
+    Continuous fun A : {A : Matrix n n 𝕜 // A.PosSemidef} ↦ A.property.mulEigenvalues₀ hB :=
   continuous_mulEigenvalues₀Left hB
 
 end MulEigenvalues
@@ -508,8 +495,8 @@ private lemma fiedler_step_of_lt {m k : ℕ} (hk : k ≤ m)
               mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one]
             by_cases hrs : r = s
             · subst hrs
-              simp only [↓reduceIte, d, σ, one_mul, e,
-                hAB.isHermitian.eigenvalues_apply_equivOfCardEq]
+              simp only [↓reduceIte, d, σ, one_mul, e, IsHermitian.eigenvalues,
+                Equiv.symm_apply_apply]
             · have hne : σ r ≠ σ s := fun h ↦ hrs (hσ_inj h)
               simp [hrs, hne]
   have hd_anti : Antitone d := fun r₁ r₂ hr ↦
@@ -562,7 +549,7 @@ private lemma fiedler_step_of_lt {m k : ℕ} (hk : k ≤ m)
     dsimp only [d]
     congr 1; ext
     simp [Fintype.card_fin]
-    have := t.2; omega
+    have := t.isLt; omega
   calc (∏ t : Fin k, (hA.isHermitian.eigenvalues₀ (Fin.rev (Fin.castLE hk' t)) +
           hB.isHermitian.eigenvalues₀ (Fin.rev (Fin.castLE hk' t))))
       ≤ ∏ t : Fin k, (hA'.isHermitian.eigenvalues₀ (Fin.rev (Fin.castLE (by simpa using hk) t)) +
@@ -608,7 +595,7 @@ theorem PosSemidef.fiedler_prod_rev_eigenvalues₀_add {n k : ℕ} (hk : k ≤ n
         add_nonneg (hA.eigenvalues₀_nonneg _) (hB.eigenvalues₀_nonneg _)
       have hv_mono : Monotone v := fun t₁ t₂ ht ↦
         (hA.add hB).isHermitian.eigenvalues₀_antitone (by
-          change (e.symm t₂.rev).1 ≤ (e.symm t₁.rev).1
+          change (e.symm t₂.rev).val ≤ (e.symm t₁.rev).val
           simp only [e, finCongr_symm, finCongr_apply, Fin.val_cast, Fin.val_rev]
           omega)
       have hpref : ∀ j (hj : j ≤ m),
@@ -625,16 +612,16 @@ theorem PosSemidef.fiedler_prod_rev_eigenvalues₀_add {n k : ℕ} (hk : k ≤ n
       have hsum : ∑ t : Fin (m + 1), u t = ∑ t : Fin (m + 1), v t := by
         have hsumA : (∑ t : Fin (m + 1), hA.isHermitian.eigenvalues₀ (e.symm (Fin.rev t))) =
             RCLike.re A.trace := by
-          rw [re_trace_eq_sum_eigenvalues₀ hA.isHermitian]
+          rw [← hA.isHermitian.sum_eigenvalues₀_eq_re_trace]
           exact Fintype.sum_equiv (Fin.revPerm.trans e.symm) _ _ fun _ ↦ rfl
         have hsumB : (∑ t : Fin (m + 1), hB.isHermitian.eigenvalues₀ (e.symm (Fin.rev t))) =
             RCLike.re B.trace := by
-          rw [re_trace_eq_sum_eigenvalues₀ hB.isHermitian]
+          rw [← hB.isHermitian.sum_eigenvalues₀_eq_re_trace]
           exact Fintype.sum_equiv (Fin.revPerm.trans e.symm) _ _ fun _ ↦ rfl
         have hsumAB : (∑ t : Fin (m + 1),
               (hA.add hB).isHermitian.eigenvalues₀ (e.symm (Fin.rev t))) =
             RCLike.re (A + B).trace := by
-          rw [re_trace_eq_sum_eigenvalues₀ (hA.add hB).isHermitian]
+          rw [← (hA.add hB).isHermitian.sum_eigenvalues₀_eq_re_trace]
           exact Fintype.sum_equiv (Fin.revPerm.trans e.symm) _ _ fun _ ↦ rfl
         simp only [u, v, Finset.sum_add_distrib, hsumA, hsumB, hsumAB, Matrix.trace_add, map_add]
       have hfull := prod_le_prod_of_prefix_prod_le_of_sum_eq hu_nonneg hv_mono hpref hsum
@@ -706,10 +693,10 @@ theorem PosSemidef.fiedler_prod_rev_eigenvalues₀_add_of_fintype {ι : Type*} [
     have h2 := hint.eigenvaluesInc_le j.rev
     rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvaluesInc_def, Fin.rev_rev] at h1 h2
     have hidx : (Fin.castLE hint.card_le j.rev).rev = i := by
-      ext; simp [j, Fintype.card_fin]; have := i.2; omega
-    have hidx2 : (⟨j.rev.1 + (Fintype.card ι - Fintype.card (Fin (Fintype.card ι))),
-        by simp; have := i.2; omega⟩ : Fin (Fintype.card ι)).rev = i := by
-      ext; simp [j, Fintype.card_fin]; have := i.2; omega
+      ext; simp [j, Fintype.card_fin]; have := i.isLt; omega
+    have hidx2 : (⟨j.rev.val + (Fintype.card ι - Fintype.card (Fin (Fintype.card ι))),
+        by simp; have := i.isLt; omega⟩ : Fin (Fintype.card ι)).rev = i := by
+      ext; simp [j, Fintype.card_fin]; have := i.isLt; omega
     rw [hidx] at h1
     rw [hidx2] at h2
     exact le_antisymm h2 h1
@@ -795,7 +782,7 @@ theorem exists_mulEigenvalues₀_witness_fin_two :
     intro h
     have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) 𝕜 ↦ RCLike.re (M 0 1)) h
     simp [A, B, Matrix.mul_apply, Fin.sum_univ_two] at h01
-  let μ : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.1 = 0 then 64 else 4
+  let μ : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.val = 0 then 64 else 4
   have hchar : (CFC.sqrt A * B * CFC.sqrt A).charpoly =
       ∏ i : Fin (Fintype.card (Fin 2)), (Polynomial.X - Polynomial.C (μ i : 𝕜)) := by
     rw [← hA.posSemidef.charpoly_mul_eq_sqrt_mul_mul_sqrt B]
@@ -815,8 +802,9 @@ theorem exists_mulEigenvalues₀_witness_fin_two :
     · dsimp [μ]; norm_num
     · exact absurd hij (by decide)
     · exact le_rfl
-  have heig := eigenvalues₀_eq_of_charpoly_prod
-    (isHermitian_sqrt_mul_mul_sqrt A hB.posSemidef.isHermitian) hanti hchar
+  have heig :=
+    (isHermitian_sqrt_mul_mul_sqrt A hB.posSemidef.isHermitian).eigenvalues₀_eq_of_charpoly_eq
+      hanti hchar
   refine ⟨hA, hB, hnoncomm, hA.posSemidef.mulEigenvalues₀_comm hB.posSemidef, ?_, ?_⟩
   · simpa [PosSemidef.mulEigenvalues₀_apply, μ] using congrFun heig ⟨0, by simp⟩
   · simpa [PosSemidef.mulEigenvalues₀_apply, μ] using congrFun heig ⟨1, by simp⟩
@@ -844,7 +832,7 @@ theorem exists_strict_fiedler_witness_fin_two :
     hAB_eq ▸ (hA.posSemidef.add hB.posSemidef).isHermitian
   have hA01 := eigenvalues₀_diagonal_fin_two (by norm_num) hA.isHermitian
   have hAB01 := eigenvalues₀_diagonal_fin_two (by norm_num) hAB_herm
-  let μB : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.1 = 0 then 4 else 1
+  let μB : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.val = 0 then 4 else 1
   have hB_char : B.charpoly =
       ∏ i : Fin (Fintype.card (Fin 2)), (Polynomial.X - Polynomial.C (μB i : 𝕜)) := by
     refine Eq.trans ?_ (Fintype.prod_equiv (finCongr (Fintype.card_fin 2)) _ _ fun _ ↦ rfl).symm
@@ -863,7 +851,7 @@ theorem exists_strict_fiedler_witness_fin_two :
     · dsimp [μB]; norm_num
     · exact absurd hij (by decide)
     · exact le_rfl
-  have hB_eig := eigenvalues₀_eq_of_charpoly_prod hB.isHermitian hB_anti hB_char
+  have hB_eig := hB.isHermitian.eigenvalues₀_eq_of_charpoly_eq hB_anti hB_char
   have hB0 : hB.isHermitian.eigenvalues₀ ⟨0, by simp⟩ = 4 := by
     simpa [μB] using congrFun hB_eig ⟨0, by simp⟩
   have hB1 : hB.isHermitian.eigenvalues₀ ⟨1, by simp⟩ = 1 := by
@@ -951,7 +939,7 @@ private lemma re_det_conjTranspose_mul_mul_le_prod_eigenvalues₀ {n k : ℕ} (h
     rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvaluesInc_def, Fin.rev_rev] at h1
     refine h1.trans (le_of_eq (congrArg hB.isHermitian.eigenvalues₀ (Fin.ext ?_)))
     simp only [Fin.val_rev, Fin.val_castLE, Fintype.card_fin]
-    have hj := j.2
+    have hj := j.isLt
     simp only [Fintype.card_fin] at hj
     omega
   rw [re_det_eq_prod_eigenvalues₀ hC]
@@ -1043,6 +1031,120 @@ private lemma polar_det_factorization {n k : ℕ} {A B : Matrix (Fin n) (Fin n) 
       ← RCLike.ofReal_prod, RCLike.ofReal_im]
   rw [hdet1, RCLike.mul_re, hG_im, zero_mul, sub_zero]
 
+private lemma strictMono_add_sub_le {m n : ℕ} {f : Fin m → Fin n} (hf : StrictMono f)
+    {j l : Fin m} (hjl : j ≤ l) : (f j).val + (l.val - j.val) ≤ (f l).val := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_def.mp hjl)
+  have hrec : ∀ (d : ℕ) (h : j.val + d < m), (f j).val + d ≤ (f ⟨j.val + d, h⟩).val := by
+    intro d
+    induction d with
+    | zero =>
+      intro h
+      rw [show (⟨j.val + 0, h⟩ : Fin m) = j from Fin.ext (Nat.add_zero _)]
+      simp
+    | succ d ih =>
+      intro h
+      have h1 := ih (Nat.lt_of_succ_lt h)
+      have h2 : (f ⟨j.val + d, Nat.lt_of_succ_lt h⟩).val < (f ⟨j.val + (d + 1), h⟩).val :=
+        hf (Fin.mk_lt_mk.mpr (by omega))
+      omega
+  have hl : l = ⟨j.val + d, by omega⟩ := Fin.ext hd
+  rw [show l.val - j.val = d by omega, hl]
+  exact hrec d (by omega)
+
+private lemma exists_orthonormal_matrix_det_bounds {n k : ℕ}
+    {M A : Matrix (Fin n) (Fin n) 𝕜} (hM : M.PosSemidef) (hA : A.PosSemidef)
+    (I : Fin k ↪o Fin n) :
+    ∃ U : Matrix (Fin n) (Fin k) 𝕜,
+      Uᴴ * U = 1 ∧
+      (∏ t : Fin k, hM.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t))) ≤
+        RCLike.re (Uᴴ * M * U).det ∧
+      RCLike.re (Uᴴ * A * U).det ≤
+        ∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)) := by
+  rcases Nat.eq_zero_or_pos k with rfl | _
+  · exact ⟨0, by ext i; exact i.elim0, by simp [Matrix.det_isEmpty], by simp [Matrix.det_isEmpty]⟩
+  let E := EuclideanSpace 𝕜 (Fin n)
+  let F := EuclideanSpace 𝕜 (Fin k)
+  have hE : Module.finrank 𝕜 E = Fintype.card (Fin n) := finrank_euclideanSpace
+  have hF : Module.finrank 𝕜 F = Fintype.card (Fin k) := finrank_euclideanSpace
+  have hTM : M.toEuclideanLin.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hM.isHermitian
+  have hTA : A.toEuclideanLin.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hA.isHermitian
+  let I' : Fin (Fintype.card (Fin k)) → Fin (Fintype.card (Fin n)) :=
+    fun j ↦ Fin.cast (Fintype.card_fin n).symm (I (Fin.cast (Fintype.card_fin k) j))
+  have hI' : StrictMono I' := fun _ _ hab ↦ I.strictMono hab
+  let bM := hTM.eigenvectorBasis hE
+  let bA := hTA.eigenvectorBasis hE
+  let V : Fin (Fintype.card (Fin k)) → Submodule 𝕜 E :=
+    fun j ↦ bM.spanIndices ↑(Finset.Iic (I' j))
+  let W : Fin (Fintype.card (Fin k)) → Submodule 𝕜 E :=
+    fun j ↦ bA.spanIndices ↑(Finset.Ici (I' j))
+  have hV : Monotone V := fun _ _ hjl ↦
+    bM.spanIndices_mono (Finset.coe_subset.mpr (Finset.Iic_subset_Iic.mpr (hI'.monotone hjl)))
+  have hW : Antitone W := fun _ _ hjl ↦
+    bA.spanIndices_mono (Finset.coe_subset.mpr (Finset.Ici_subset_Ici.mpr (hI'.monotone hjl)))
+  obtain ⟨S, _, hS, -, hSVW⟩ := TauCeti.exists_submodule_le_finrank_inf hV hW fun j l hjl ↦ by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (V l) (W j)
+    have h2 := (V l ⊔ W j).finrank_le
+    have h3 : Module.finrank 𝕜 (V l) = (I' l).val + 1 := by
+      rw [bM.finrank_spanIndices, Fin.card_Iic]
+    have h4 : Module.finrank 𝕜 (W j) = Fintype.card (Fin n) - (I' j).val := by
+      rw [bA.finrank_spanIndices, Fin.card_Ici]
+    have h5 := strictMono_add_sub_le hI' hjl
+    rw [hE] at h2; omega
+  obtain ⟨v, hv, hvV, hvS⟩ := TauCeti.exists_orthonormal_mem_span_eq hS fun j ↦ (hSVW j).1
+  obtain ⟨w₀, hw₀, hw₀W, hw₀S⟩ := TauCeti.exists_orthonormal_mem_span_eq hS (X := W ∘ Fin.rev)
+    fun j ↦ by
+      have h2 := (hSVW (Fin.rev j)).2; have hj := j.isLt
+      simp only [Fin.val_rev, Function.comp_apply] at h2 ⊢; omega
+  let w : Fin (Fintype.card (Fin k)) → E := w₀ ∘ Fin.rev
+  have hw : Orthonormal 𝕜 w := hw₀.comp _ Fin.rev_injective
+  have hwW : ∀ j, w j ∈ W j := fun j ↦ by simpa [w] using hw₀W (Fin.rev j)
+  have hvw : Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w) := by
+    rw [hvS, Fin.rev_surjective.range_comp, hw₀S]
+  let e_k : Fin k ≃ Fin (Fintype.card (Fin k)) := (finCongr (Fintype.card_fin k)).symm
+  let U : Matrix (Fin n) (Fin k) 𝕜 := Matrix.of fun i j ↦ (v (e_k j)).ofLp i
+  have hU : Uᴴ * U = 1 := by
+    ext r s
+    have hdot : (Uᴴ * U) r s = ⟪v (e_k r), v (e_k s)⟫_𝕜 := by
+      simp only [U, Matrix.mul_apply, conjTranspose_apply, Matrix.of_apply]
+      exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+    simp only [hdot, orthonormal_iff_ite.mp hv, e_k.injective.eq_iff, Matrix.one_apply]
+  let ι : F →ₗᵢ[𝕜] E := Matrix.toEuclideanLinearIsometry hU
+  have hv_range : ∀ j, v j ∈ LinearMap.range ι.toLinearMap := fun j ↦ by
+    refine ⟨WithLp.toLp 2 (Pi.single (e_k.symm j) 1), ?_⟩
+    rw [LinearIsometry.coe_toLinearMap, Matrix.coe_toEuclideanLinearIsometry]
+    ext i
+    simp only [U, Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct,
+      Matrix.of_apply]
+    rw [Finset.sum_eq_single (e_k.symm j)]
+    · rw [Pi.single_eq_same, mul_one, Equiv.apply_symm_apply]
+    · intro b _ hb; rw [Pi.single_eq_of_ne hb, mul_zero]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hw_range : ∀ j, w j ∈ LinearMap.range ι.toLinearMap := fun j ↦
+    (hvw ▸ Submodule.span_le.mpr (by rintro _ ⟨m, rfl⟩; exact hv_range m))
+      (Submodule.subset_span (Set.mem_range_self j))
+  let hUMU := (hM.conjTranspose_mul_mul_same U).isHermitian
+  let hUAU := (hA.conjTranspose_mul_mul_same U).isHermitian
+  refine ⟨U, hU, ?_, ?_⟩
+  · rw [re_det_eq_prod_eigenvalues₀ hUMU,
+      Fintype.prod_equiv e_k _ (fun j ↦ hM.isHermitian.eigenvalues₀ (I' j)) fun t ↦ by
+        simp [I', e_k]]
+    exact Finset.prod_le_prod₀ (fun j _ ↦ hM.eigenvalues₀_nonneg _) fun j _ ↦
+      hTM.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic
+        (isSymmetric_toEuclideanLin_iff.mpr hUMU) hE hF ι
+        (fun y ↦ (Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry hU M y).symm)
+        (hv.linearIndependent.comp _ Subtype.val_injective)
+        (fun m _ ↦ hv_range m) (fun m hmj ↦ hV hmj (hvV m))
+  · rw [re_det_eq_prod_eigenvalues₀ hUAU,
+      Fintype.prod_equiv e_k _ (fun j ↦ hA.isHermitian.eigenvalues₀ (I' j)) fun t ↦ by
+        simp [I', e_k]]
+    exact Finset.prod_le_prod₀
+      (fun j _ ↦ (hA.conjTranspose_mul_mul_same U).eigenvalues₀_nonneg _) fun j _ ↦
+      hTA.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici
+        (isSymmetric_toEuclideanLin_iff.mpr hUAU) hE hF ι
+        (fun y ↦ (Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry hU A y).symm)
+        (hw.linearIndependent.comp _ Subtype.val_injective)
+        (fun m _ ↦ hw_range m) (fun m hmj ↦ hW hmj (hwW m))
+
 /-- **Lidskiĭ–Wang–Zhang upper product inequality (positive definite case)**: for positive
 definite matrices `A, B : Matrix (Fin n) (Fin n) 𝕜` and any strictly increasing index map
 `I : Fin k ↪o Fin n`, the product of the selected eigenvalues of `A * B` at indices `I t` is at
@@ -1062,45 +1164,25 @@ theorem PosDef.prod_mulEigenvalues₀_le {n k : ℕ} {A B : Matrix (Fin n) (Fin 
   have hM : M.PosSemidef := by
     simpa only [M, hS.eq] using hB.posSemidef.mul_mul_conjTranspose_same (CFC.sqrt A)
   have hcongr : (hA.posSemidef.mulEigenvalues₀ hB.posSemidef) = hM.isHermitian.eigenvalues₀ := rfl
-  rw [hcongr, hM.prod_eigenvalues₀_eq_sSup_sInf_det I]
-  let innerSet (S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n))) : Set ℝ :=
-    {r : ℝ | ∃ x : Fin k → EuclideanSpace 𝕜 (Fin n),
-      Orthonormal 𝕜 x ∧ (∀ t : Fin k, x t ∈ S t) ∧
-      RCLike.re ((orthonormalFrameMatrix x)ᴴ * M * orthonormalFrameMatrix x).det = r}
-  let outerSet : Set ℝ :=
-    {v : ℝ | ∃ S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)),
-      Monotone S ∧ (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) ∧ sInf (innerSet S) = v}
-  have houter_ne : outerSet.Nonempty := by
-    obtain ⟨S₀, _, hS₀_mono, hS₀_dim, _, _, _⟩ :=
-      hM.exists_spectralFlag_eq_prod_eigenvalues₀ I
-    exact ⟨sInf (innerSet S₀), S₀, hS₀_mono, hS₀_dim, rfl⟩
-  refine csSup_le houter_ne ?_
-  rintro _ ⟨S, hSmono, hSdim, rfl⟩
-  obtain ⟨x, hx, hxS, hxdet⟩ :=
-    hA.posSemidef.exists_orthonormal_det_le_prod_eigenvalues₀ I S hSmono hSdim
-  let U : Matrix (Fin n) (Fin k) 𝕜 := orthonormalFrameMatrix x
-  have hU : Uᴴ * U = 1 :=
-    (orthonormal_iff_conjTranspose_orthonormalFrameMatrix_mul_self x).mp hx
+  obtain ⟨U, hU, hM_le, hA_le⟩ := exists_orthonormal_matrix_det_bounds hM hA.posSemidef I
   obtain ⟨Q, hQ, hdet_fac⟩ := polar_det_factorization (B := B) hA hU
   have hB_det : RCLike.re (Qᴴ * B * Q).det ≤
       ∏ t : Fin k, hB.isHermitian.eigenvalues₀
         (Fin.cast (Fintype.card_fin n).symm (Fin.castLE hk t)) :=
     re_det_conjTranspose_mul_mul_le_prod_eigenvalues₀ hk hB.posSemidef hQ
-  have hbdd : BddBelow (innerSet S) := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨y, _, _, rfl⟩
-    have hP := hM.conjTranspose_mul_mul_same (orthonormalFrameMatrix y)
-    rw [re_det_eq_prod_eigenvalues₀ hP.isHermitian]
-    exact Finset.prod_nonneg fun _ _ ↦ hP.eigenvalues₀_nonneg _
-  refine (csInf_le hbdd ⟨x, hx, hxS, rfl⟩).trans ?_
-  change RCLike.re (Uᴴ * M * U).det ≤ _
-  rw [hdet_fac]
   have hQBQ_nonneg : 0 ≤ RCLike.re (Qᴴ * B * Q).det := by
     have hP := hB.posSemidef.conjTranspose_mul_mul_same Q
     rw [re_det_eq_prod_eigenvalues₀ hP.isHermitian]
     exact Finset.prod_nonneg fun _ _ ↦ hP.eigenvalues₀_nonneg _
-  exact mul_le_mul hxdet hB_det hQBQ_nonneg
-    (Finset.prod_nonneg fun t _ ↦ hA.posSemidef.eigenvalues₀_nonneg _)
+  rw [hcongr]
+  calc (∏ t : Fin k, hM.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)))
+      ≤ RCLike.re (Uᴴ * M * U).det := hM_le
+    _ = RCLike.re (Uᴴ * A * U).det * RCLike.re (Qᴴ * B * Q).det := hdet_fac
+    _ ≤ (∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t))) *
+          ∏ t : Fin k, hB.isHermitian.eigenvalues₀
+            (Fin.cast (Fintype.card_fin n).symm (Fin.castLE hk t)) :=
+        mul_le_mul hA_le hB_det hQBQ_nonneg
+          (Finset.prod_nonneg fun _ _ ↦ hA.posSemidef.eigenvalues₀_nonneg _)
 
 /-- **Lidskiĭ–Wang–Zhang lower product inequality (positive definite case)**: for positive
 definite matrices `A, B : Matrix (Fin n) (Fin n) 𝕜` and any strictly increasing index map
@@ -1163,17 +1245,11 @@ theorem PosDef.le_prod_mulEigenvalues₀ {n k : ℕ} {A B : Matrix (Fin n) (Fin 
         (Fin.cast (Fintype.card_fin n).symm (I t))) *
       (∏ t : Fin k, hB.isHermitian.eigenvalues₀ (Fin.rev (Fin.castLE (by simpa using hk) t))) :=
     mul_pos
-      (Finset.prod_pos fun t _ ↦ by
-        rw [← hA.isHermitian.eigenvalues_apply_equivOfCardEq]
-        exact hA.eigenvalues_pos _)
-      (Finset.prod_pos fun t _ ↦ by
-        rw [← hB.isHermitian.eigenvalues_apply_equivOfCardEq]
-        exact hB.eigenvalues_pos _)
+      (Finset.prod_pos fun t _ ↦ hA.isHermitian.posDef_iff_eigenvalues₀_pos.mp hA _)
+      (Finset.prod_pos fun t _ ↦ hB.isHermitian.posDef_iff_eigenvalues₀_pos.mp hB _)
   have hpos_R : 0 < ∏ t : Fin k, (hA.posSemidef.mulEigenvalues₀ hB.posSemidef)
       (Fin.cast (Fintype.card_fin n).symm (I t)) :=
-    Finset.prod_pos fun t _ ↦ by
-      rw [PosSemidef.mulEigenvalues₀_apply, ← hM_pd.isHermitian.eigenvalues_apply_equivOfCardEq]
-      exact hM_pd.eigenvalues_pos _
+    Finset.prod_pos fun t _ ↦ hM_pd.isHermitian.posDef_iff_eigenvalues₀_pos.mp hM_pd _
   exact (inv_le_inv₀ hpos_R hpos_L).mp hup
 
 private lemma posDef_add_inv_nat_smul_one {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
@@ -1318,7 +1394,7 @@ private lemma eigenvalues₀_fin_two_of_charpoly {M : Matrix (Fin 2) (Fin 2) �
     (hchar : M.charpoly =
       (Polynomial.X - Polynomial.C (a : 𝕜)) * (Polynomial.X - Polynomial.C (b : 𝕜))) :
     hM.eigenvalues₀ ⟨0, by simp⟩ = a ∧ hM.eigenvalues₀ ⟨1, by simp⟩ = b := by
-  let μ : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.1 = 0 then a else b
+  let μ : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.val = 0 then a else b
   have hanti : Antitone μ := fun i j hij ↦ by
     fin_cases i <;> fin_cases j
     · exact le_rfl
@@ -1331,7 +1407,7 @@ private lemma eigenvalues₀_fin_two_of_charpoly {M : Matrix (Fin 2) (Fin 2) �
     refine Eq.trans ?_ (Fintype.prod_equiv (finCongr (Fintype.card_fin 2)) _ _ fun _ ↦ rfl).symm
     rw [Fin.prod_univ_two]
     dsimp [μ]
-  have heig := eigenvalues₀_eq_of_charpoly_prod hM hanti hchar'
+  have heig := hM.eigenvalues₀_eq_of_charpoly_eq hanti hchar'
   exact ⟨by dsimp [μ] at heig; simpa using congrFun heig ⟨0, by simp⟩,
     by dsimp [μ] at heig; simpa using congrFun heig ⟨1, by simp⟩⟩
 

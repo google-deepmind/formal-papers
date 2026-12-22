@@ -46,6 +46,12 @@ and the Erdős–Faudree–Rousseau–Schelp (1978) theorem on `C_{2ℓ+1}`-free
   `SimpleGraph.isBipartite_induce_metricBall_cycleGraph_four`,
   `SimpleGraph.chromaticNumber_induce_metricBall_cycleGraph_four`:
   concrete sharpness witnesses on `K_{2ℓ}`, `K_4`, and `C_4`.
+
+## References
+
+* Maria Axenovich, Wouter Cames van Batenburg, Oliver Janzer, Lukas Michel, Mathieu Rundström,
+  *An improved upper bound for the multicolour Ramsey number of odd cycles*, arXiv:2510.17981
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -91,12 +97,12 @@ theorem colorable_induce_metricBall_of_forall_metricSphere {v : V} {ℓ c₀ c�
     (h₁ : ∀ i ≤ ℓ, i % 2 = 1 → (G.induce (G.metricSphere v i)).Colorable c₁) :
     (G.induce (G.metricBall v ℓ)).Colorable (c₀ + c₁) := by
   classical
-  let rad (x : G.metricBall v ℓ) : ℕ := (G.edist v x.1).toNat
+  let rad (x : G.metricBall v ℓ) : ℕ := (G.edist v x.val).toNat
   have hrad_le (x : G.metricBall v ℓ) : rad x ≤ ℓ :=
-    ENat.toNat_le_of_le_natCast (mem_metricBall_iff.mp x.2)
-  have hmem_sphere (x : G.metricBall v ℓ) : x.1 ∈ G.metricSphere v (rad x) := by
-    have hne : G.edist v x.1 ≠ ⊤ :=
-      ne_top_of_le_ne_top (ENat.natCast_ne_top ℓ) (mem_metricBall_iff.mp x.2)
+    ENat.toNat_le_of_le_natCast (mem_metricBall_iff.mp x.property)
+  have hmem_sphere (x : G.metricBall v ℓ) : x.val ∈ G.metricSphere v (rad x) := by
+    have hne : G.edist v x.val ≠ ⊤ :=
+      ne_top_of_le_ne_top (ENat.natCast_ne_top ℓ) (mem_metricBall_iff.mp x.property)
     exact mem_metricSphere_iff.mpr (ENat.natCast_toNat hne).symm
   let col₀ : ∀ i ≤ ℓ, i % 2 = 0 → (G.induce (G.metricSphere v i)).Coloring (Fin c₀) :=
     fun i hi hm ↦ (h₀ i hi hm).some
@@ -104,11 +110,11 @@ theorem colorable_induce_metricBall_of_forall_metricSphere {v : V} {ℓ c₀ c�
     fun i hi hm ↦ (h₁ i hi hm).some
   refine ⟨Coloring.mk (fun x ↦
     if hm : rad x % 2 = 0 then
-      Fin.castAdd c₁ (col₀ (rad x) (hrad_le x) hm ⟨x.1, hmem_sphere x⟩)
+      Fin.castAdd c₁ (col₀ (rad x) (hrad_le x) hm ⟨x.val, hmem_sphere x⟩)
     else
-      Fin.natAdd c₀ (col₁ (rad x) (hrad_le x) (by omega) ⟨x.1, hmem_sphere x⟩)) ?_⟩
+      Fin.natAdd c₀ (col₁ (rad x) (hrad_le x) (by omega) ⟨x.val, hmem_sphere x⟩)) ?_⟩
   intro x y hxy
-  have hadj : G.Adj x.1 y.1 := induce_adj.mp hxy
+  have hadj : G.Adj x.val y.val := induce_adj.mp hxy
   by_cases hrx : rad x % 2 = 0 <;> by_cases hry : rad y % 2 = 0
   · simp only [hrx, ↓reduceDIte, hry]; intro heq
     have hrad_eq : rad x = rad y := by_contra fun hne ↦
@@ -116,16 +122,16 @@ theorem colorable_induce_metricBall_of_forall_metricSphere {v : V} {ℓ c₀ c�
     exact coloring_ne_of_eq_rad col₀ hrad_eq (hrad_le x) (hrad_le y) hrx hry
       (hmem_sphere x) (hmem_sphere y) hadj (Fin.castAdd_injective c₀ c₁ heq)
   · simp only [hrx, ↓reduceDIte, hry]; intro heq
-    have h1 := (col₀ (rad x) (hrad_le x) hrx ⟨x.1, hmem_sphere x⟩).isLt
+    have h1 := (col₀ (rad x) (hrad_le x) hrx ⟨x.val, hmem_sphere x⟩).isLt
     have hval := congrArg Fin.val heq; simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega
   · simp only [hrx, ↓reduceDIte, hry]; intro heq
-    have h1 := (col₀ (rad y) (hrad_le y) hry ⟨y.1, hmem_sphere y⟩).isLt
+    have h1 := (col₀ (rad y) (hrad_le y) hry ⟨y.val, hmem_sphere y⟩).isLt
     have hval := congrArg Fin.val heq; simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega
   · simp only [hrx, ↓reduceDIte, hry]; intro heq
     have hrad_eq : rad x = rad y := by_contra fun hne ↦
       not_adj_metricSphere_of_mod_two_eq (hmem_sphere x) (hmem_sphere y) (by omega) hne hadj
-    have hcast : col₁ (rad x) (hrad_le x) (by omega) ⟨x.1, hmem_sphere x⟩ =
-        col₁ (rad y) (hrad_le y) (by omega) ⟨y.1, hmem_sphere y⟩ := Fin.ext <| by
+    have hcast : col₁ (rad x) (hrad_le x) (by omega) ⟨x.val, hmem_sphere x⟩ =
+        col₁ (rad y) (hrad_le y) (by omega) ⟨y.val, hmem_sphere y⟩ := Fin.ext <| by
       have hval := congrArg Fin.val heq; simp only [Fin.val_natAdd] at hval; omega
     exact coloring_ne_of_eq_rad col₁ hrad_eq (hrad_le x) (hrad_le y) (by omega) (by omega)
       (hmem_sphere x) (hmem_sphere y) hadj hcast
@@ -330,27 +336,28 @@ theorem exists_connected_induce_ncard_neighborSet_ge_of_not_colorable [Finite V]
   have hWne : W.Nonempty := by
     by_contra hne
     rw [Set.not_nonempty_iff_eq_empty] at hne; subst hne
-    exact hWnc ⟨Coloring.mk (fun x ↦ False.elim x.2) fun {x} ↦ False.elim x.2⟩
+    exact hWnc ⟨Coloring.mk (fun x ↦ False.elim x.property) fun {x} ↦ False.elim x.property⟩
   have hWconn : (G.induce W).Connected := by
     by_contra hnot_conn
     rw [colorable_iff_forall_connectedComponent] at hWnc; push Not at hWnc
     obtain ⟨K, hKnc⟩ := hWnc
     have hK_strict : (Subtype.val '' K.supp : Set V) ⊂ W := by
-      refine ⟨fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.2, fun hsub ↦ hnot_conn ?_⟩
+      refine ⟨fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.property, fun hsub ↦ hnot_conn ?_⟩
       have : Nonempty W := hWne.to_subtype
       refine ⟨fun u v ↦ ?_⟩
-      have hu : u ∈ K.supp := by obtain ⟨x, hx, hxu⟩ := hsub u.2; exact Subtype.ext hxu ▸ hx
-      have hv : v ∈ K.supp := by obtain ⟨y, hy, hyv⟩ := hsub v.2; exact Subtype.ext hyv ▸ hy
+      have hu : u ∈ K.supp := by obtain ⟨x, hx, hxu⟩ := hsub u.property; exact Subtype.ext hxu ▸ hx
+      have hv : v ∈ K.supp := by obtain ⟨y, hy, hyv⟩ := hsub v.property; exact Subtype.ext hyv ▸ hy
       exact ConnectedComponent.exact (hu.trans hv.symm)
     obtain ⟨col⟩ := hmin _ (Set.ncard_lt_ncard hK_strict (Set.toFinite W))
-    exact hKnc ⟨Coloring.mk (fun u ↦ col ⟨u.1.1, ⟨u.1, u.2, rfl⟩⟩) fun huv ↦ col.valid huv⟩
+    exact hKnc
+      ⟨Coloring.mk (fun u ↦ col ⟨u.val.val, ⟨u.val, u.property, rfl⟩⟩) fun huv ↦ col.valid huv⟩
   have hWdeg : ∀ w : W, c ≤ ((G.induce W).neighborSet w).ncard := by
     intro w; by_contra hlt_c; push Not at hlt_c
-    have hcard_del : (W \ {w.1}).ncard < W.ncard := by
-      have h1 := Set.ncard_sdiff_singleton_add_one w.2; omega
-    obtain ⟨col⟩ := hmin (W \ {w.1}) hcard_del
+    have hcard_del : (W \ {w.val}).ncard < W.ncard := by
+      have h1 := Set.ncard_sdiff_singleton_add_one w.property; omega
+    obtain ⟨col⟩ := hmin (W \ {w.val}) hcard_del
     let img : Set (Fin c) :=
-      (fun u : W ↦ if h : u.1 ≠ w.1 then col ⟨u.1, u.2, h⟩ else ⟨0, by omega⟩) ''
+      (fun u : W ↦ if h : u.val ≠ w.val then col ⟨u.val, u.property, h⟩ else ⟨0, by omega⟩) ''
         (G.induce W).neighborSet w
     have himg_lt : img.ncard < (Set.univ : Set (Fin c)).ncard := by
       calc img.ncard ≤ ((G.induce W).neighborSet w).ncard := Set.ncard_image_le (Set.toFinite _)
@@ -358,14 +365,15 @@ theorem exists_connected_induce_ncard_neighborSet_ge_of_not_colorable [Finite V]
         _ = (Set.univ : Set (Fin c)).ncard := by simp
     obtain ⟨c₀, -, hc₀⟩ :=
       Set.not_subset.mp fun hsub ↦ himg_lt.not_ge (Set.ncard_le_ncard hsub)
-    refine hWnc ⟨Coloring.mk (fun u : W ↦ if h : u.1 = w.1 then c₀ else col ⟨u.1, u.2, h⟩) ?_⟩
+    refine hWnc
+      ⟨Coloring.mk (fun u : W ↦ if h : u.val = w.val then c₀ else col ⟨u.val, u.property, h⟩) ?_⟩
     intro x y hxy
-    have hne_xy : x.1 ≠ y.1 := G.ne_of_adj (induce_adj.mp hxy)
-    by_cases hx : x.1 = w.1
-    · have hy : y.1 ≠ w.1 := fun hyw ↦ hne_xy (hx.trans hyw.symm)
+    have hne_xy : x.val ≠ y.val := G.ne_of_adj (induce_adj.mp hxy)
+    by_cases hx : x.val = w.val
+    · have hy : y.val ≠ w.val := fun hyw ↦ hne_xy (hx.trans hyw.symm)
       simp only [hx, ↓reduceDIte, hy]
       exact fun heq ↦ hc₀ ⟨y, (Subtype.ext hx : x = w) ▸ hxy, by simp [hy, heq]⟩
-    · by_cases hy : y.1 = w.1
+    · by_cases hy : y.val = w.val
       · simp only [hx, ↓reduceDIte, hy]
         exact fun heq ↦ hc₀ ⟨x, (Subtype.ext hy : y = w) ▸ hxy.symm, by simp [hx, heq]⟩
       · simp only [hx, ↓reduceDIte, hy]; exact col.valid hxy
@@ -381,19 +389,19 @@ private lemma exists_finite_connected_subset_of_not_colorable {s : Set V} {c : �
   rw [colorable_iff_forall_finite_induce] at hnc; push Not at hnc
   obtain ⟨S₀, hS₀_fin, hS₀_nc⟩ := hnc
   let S₁ : Set V := Subtype.val '' S₀
-  have hS₁_sub : S₁ ⊆ s := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hS₁_sub : S₁ ⊆ s := by rintro _ ⟨x, -, rfl⟩; exact x.property
   have : Finite S₁ := (hS₀_fin.image Subtype.val).to_subtype
   have hS₁_nc : ¬ (G.induce S₁).Colorable c := fun ⟨col⟩ ↦
-    hS₀_nc ⟨Coloring.mk (fun x ↦ col ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩) fun hxy ↦ col.valid hxy⟩
+    hS₀_nc ⟨Coloring.mk (fun x ↦ col ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩) fun hxy ↦ col.valid hxy⟩
   obtain ⟨W₀, hW₀_ne, hW₀_conn, _, hW₀_deg⟩ :=
     exists_connected_induce_ncard_neighborSet_ge_of_not_colorable hS₁_nc
   let W : Set V := Subtype.val '' W₀
-  have hWS₁ : W ⊆ S₁ := by rintro _ ⟨x, -, rfl⟩; exact x.2
-  have hmem : ∀ y : W, (⟨y.1, hWS₁ y.2⟩ : S₁) ∈ W₀ := fun y ↦ by
-    obtain ⟨x, hx, hxy⟩ := y.2; exact (Subtype.ext hxy : x = ⟨y.1, hWS₁ y.2⟩) ▸ hx
+  have hWS₁ : W ⊆ S₁ := by rintro _ ⟨x, -, rfl⟩; exact x.property
+  have hmem : ∀ y : W, (⟨y.val, hWS₁ y.property⟩ : S₁) ∈ W₀ := fun y ↦ by
+    obtain ⟨x, hx, hxy⟩ := y.property; exact (Subtype.ext hxy : x = ⟨y.val, hWS₁ y.property⟩) ▸ hx
   let eW : (G.induce S₁).induce W₀ ≃g G.induce W :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨⟨y.1, hWS₁ y.2⟩, hmem y⟩
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨⟨y.val, hWS₁ y.property⟩, hmem y⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -517,7 +525,7 @@ theorem colorable_induce_metricSphere_of_forall_isCycle {ℓ : ℕ} (hℓ : 1 �
     obtain ⟨w₀, hw₀⟩ := hW_ne
     obtain ⟨u, hu⟩ := (Set.ncard_pos (Set.toFinite _)).mp
       (lt_of_lt_of_le (by omega) (hW_deg ⟨w₀, hw₀⟩))
-    exact ⟨w₀, hw₀, u.1, u.2, G.ne_of_adj (induce_adj.mp hu)⟩
+    exact ⟨w₀, hw₀, u.val, u.property, G.ne_of_adj (induce_adj.mp hu)⟩
   obtain ⟨parent, hiter_mem, hiter_adj⟩ := exists_parent_map (G := G) v i
   let Const : Set ℕ := {r : ℕ | ∀ a ∈ W, ∀ b ∈ W, parent^[r] a = parent^[r] b}
   have hi_mem : i ∈ Const := fun a ha b hb ↦ by
@@ -536,8 +544,8 @@ theorem colorable_induce_metricSphere_of_forall_isCycle {ℓ : ℕ} (hℓ : 1 �
     by_contra hall; push Not at hall
     exact Nat.not_lt.mpr (Nat.sInf_le (show s - 1 ∈ Const from hall)) (by omega)
   obtain ⟨w₁, hw₁, w₂, hw₂, hne_w⟩ := hnot_const
-  let R : Set W := {w : W | parent^[s - 1] w.1 = parent^[s - 1] w₁}
-  let S : Set W := {w : W | parent^[s - 1] w.1 ≠ parent^[s - 1] w₁}
+  let R : Set W := {w : W | parent^[s - 1] w.val = parent^[s - 1] w₁}
+  let S : Set W := {w : W | parent^[s - 1] w.val ≠ parent^[s - 1] w₁}
   let k : ℕ := 2 * ℓ + 1 - 2 * s
   obtain ⟨r, hrR, t, htS, P, hP_path, hP_len⟩ :=
     hW_conn.exists_isPath_length_odd_between (k := k) ⟨ℓ - s, by omega⟩
@@ -545,31 +553,31 @@ theorem colorable_induce_metricSphere_of_forall_isCycle {ℓ : ℕ} (hℓ : 1 �
       (by ext w; simp [R, S, em]) (Set.disjoint_left.mpr fun _ h1 h2 ↦ h2 h1)
       ⟨⟨w₁, hw₁⟩, rfl⟩ ⟨⟨w₂, hw₂⟩, hne_w.symm⟩
   let homW : G.induce W →g G := (Embedding.induce W).toHom
-  let P' : G.Walk r.1 t.1 := P.map homW
+  let P' : G.Walk r.val t.val := P.map homW
   have hP'_path : P'.IsPath := hP_path.map Subtype.val_injective
   have hP'_len : P'.length = k := (Walk.length_map _ _).trans hP_len
   have hP'_mem : ∀ x ∈ P'.support, x ∈ G.metricSphere v i := fun x hx ↦ by
-    obtain ⟨y, -, rfl⟩ := List.mem_map.mp (P.support_map (f := homW) ▸ hx); exact hW_sub y.2
-  let z : V := parent^[s] r.1
-  have htz : parent^[s] t.1 = z := hs_const t.1 t.2 r.1 r.2
-  have hdisj_anc : ∀ a ≤ s - 1, ∀ b ≤ s, 1 ≤ b → parent^[a] r.1 ≠ parent^[b] t.1 := by
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp (P.support_map (f := homW) ▸ hx); exact hW_sub y.property
+  let z : V := parent^[s] r.val
+  have htz : parent^[s] t.val = z := hs_const t.val t.property r.val r.property
+  have hdisj_anc : ∀ a ≤ s - 1, ∀ b ≤ s, 1 ≤ b → parent^[a] r.val ≠ parent^[b] t.val := by
     intro a ha b hb hb1 heq
-    have hnat := eq_of_mem_metricSphere (heq ▸ hiter_mem r.1 (hW_sub r.2) a (by omega))
-      (hiter_mem t.1 (hW_sub t.2) b (by omega))
+    have hnat := eq_of_mem_metricSphere (heq ▸ hiter_mem r.val (hW_sub r.property) a (by omega))
+      (hiter_mem t.val (hW_sub t.property) b (by omega))
     have hab : a = b := by omega
     subst hab
     have hstep := congrArg (parent^[s - 1 - a]) heq
     rw [← Function.iterate_add_apply, ← Function.iterate_add_apply,
       show s - 1 - a + a = s - 1 by omega] at hstep
     exact htS (hstep.symm.trans hrR)
-  let q₁ := parentDownWalk parent hiter_adj r.1 (hW_sub r.2) (s - 1) (by omega)
-  let q₂ : G.Walk t.1 z :=
-    (parentDownWalk parent hiter_adj t.1 (hW_sub t.2) s hs_le).reverse.copy rfl htz
+  let q₁ := parentDownWalk parent hiter_adj r.val (hW_sub r.property) (s - 1) (by omega)
+  let q₂ : G.Walk t.val z :=
+    (parentDownWalk parent hiter_adj t.val (hW_sub t.property) s hs_le).reverse.copy rfl htz
   have hq₁_path : q₁.IsPath :=
-    parentDownWalk_isPath parent hiter_mem hiter_adj r.1 (hW_sub r.2) (s - 1) (by omega)
+    parentDownWalk_isPath parent hiter_mem hiter_adj r.val (hW_sub r.property) (s - 1) (by omega)
   have hq₂_path : q₂.IsPath := (Walk.isPath_copy _ _ _).mpr
-    (parentDownWalk_isPath parent hiter_mem hiter_adj t.1 (hW_sub t.2) s hs_le).reverse
-  have hq₂_tail_mem : ∀ x ∈ q₂.support.tail, ∃ b ≤ s, 1 ≤ b ∧ x = parent^[b] t.1 := by
+    (parentDownWalk_isPath parent hiter_mem hiter_adj t.val (hW_sub t.property) s hs_le).reverse
+  have hq₂_tail_mem : ∀ x ∈ q₂.support.tail, ∃ b ≤ s, 1 ≤ b ∧ x = parent^[b] t.val := by
     intro x hx
     have hmem_q₂ : x ∈ q₂.support := List.mem_of_mem_tail hx
     rw [Walk.support_copy, Walk.support_reverse, List.mem_reverse,
@@ -581,23 +589,25 @@ theorem colorable_induce_metricSphere_of_forall_isCycle {ℓ : ℕ} (hℓ : 1 �
     rw [Walk.isPath_append]
     refine ⟨hP'_path, hq₂_path.tail, fun x hx₁ hx₂ ↦ ?_⟩
     obtain ⟨b, hb, hb1, rfl⟩ := hq₂_tail_mem x hx₂
-    have hnat := eq_of_mem_metricSphere (hP'_mem _ hx₁) (hiter_mem t.1 (hW_sub t.2) b (by omega))
+    have hnat :=
+      eq_of_mem_metricSphere (hP'_mem _ hx₁) (hiter_mem t.val (hW_sub t.property) b (by omega))
     omega
   have htail_path : (q₁.append (P'.append q₂)).IsPath := by
     rw [Walk.isPath_append]
     refine ⟨hq₁_path, hP'q₂_path.tail, fun x hx₁ hx₂ ↦ ?_⟩
-    obtain ⟨a, ha, rfl⟩ := (mem_parentDownWalk_support parent hiter_adj r.1 (hW_sub r.2)
+    obtain ⟨a, ha, rfl⟩ := (mem_parentDownWalk_support parent hiter_adj r.val (hW_sub r.property)
       (s - 1) (by omega)).mp hx₁
     rw [Walk.support_append, List.tail_append_of_ne_nil (Walk.support_ne_nil P'),
       List.mem_append] at hx₂
     rcases hx₂ with hxP | hxq₂
     · rcases Nat.eq_zero_or_pos a with rfl | hapos
       · exact not_mem_tail_support hP'_path hxP
-      · have hnat := eq_of_mem_metricSphere (hiter_mem r.1 (hW_sub r.2) a (by omega))
+      · have hnat := eq_of_mem_metricSphere (hiter_mem r.val (hW_sub r.property) a (by omega))
           (hP'_mem _ (List.mem_of_mem_tail hxP)); omega
     · obtain ⟨b, hb, hb1, heq⟩ := hq₂_tail_mem _ hxq₂; exact hdisj_anc a ha b hb hb1 heq
-  have hadj_z : G.Adj z (parent^[s - 1] r.1) := by
-    simpa [z, show s - 1 + 1 = s by omega] using hiter_adj r.1 (hW_sub r.2) (s - 1) (by omega)
+  have hadj_z : G.Adj z (parent^[s - 1] r.val) := by
+    simpa [z, show s - 1 + 1 = s by omega] using
+      hiter_adj r.val (hW_sub r.property) (s - 1) (by omega)
   let cyc : G.Walk z z := Walk.cons hadj_z (q₁.append (P'.append q₂))
   have hcyc_len : cyc.length = 2 * ℓ + 1 := by
     simp only [cyc, q₁, q₂, Walk.length_cons, Walk.length_append, Walk.length_copy,

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Analytic.ExtractZeros
 
 /-!
@@ -71,6 +72,12 @@ root branch underlying multipoint root-finding methods for roots of known multip
   `oddRealRoot_def`, `pow_oddRealRoot`, `oddRealRoot_pow`, `oddRealRootOrderIso`,
   `continuous_oddRealRoot`, `oddRealRoot_mul`, `isMultipleZero_cube_mul_exp`,
   `principalRoot_sq_neg_one_ne`, `oddRealRoot_sq_neg_one_ne`.
+
+## References
+
+* Miodrag S. Petkovic, Ljiljana D. Petkovic, *On root-ratio multipoint methods for finding
+  multiple zeros of univariate functions*, arXiv:1809.09518 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -241,12 +248,12 @@ theorem multipleZeroCofactor_add (f : 𝕜 → 𝕜) (α : 𝕜) (r m : ℕ) :
 
 /-- Iterated divided differences preserve analyticity at every point where `f` is analytic. -/
 theorem analyticAt_multipleZeroCofactor {f : 𝕜 → 𝕜} {z : 𝕜} (hf : AnalyticAt 𝕜 f z)
-    (α : 𝕜) (m : ℕ) : AnalyticAt 𝕜 (multipleZeroCofactor f α m) z := hf.iterate_dslope m
+    (α : 𝕜) (m : ℕ) : AnalyticAt 𝕜 (multipleZeroCofactor f α m) z := hf.iterate_dslope α m
 
 /-- The cofactor `multipleZeroCofactor f α m` of a multiple analytic zero is analytic at `α`. -/
 theorem IsMultipleZero.analyticAt_cofactor {f : 𝕜 → 𝕜} {α : 𝕜} {m : ℕ}
     (h : IsMultipleZero f α m) : AnalyticAt 𝕜 (multipleZeroCofactor f α m) α :=
-  h.analyticAt.iterate_dslope m
+  h.analyticAt.iterate_dslope α m
 
 private lemma differentiableAt_multipleZeroCofactor_of_ne {f : 𝕜 → 𝕜} {α x : 𝕜}
     (hx : x ≠ α) (hfx : DifferentiableAt 𝕜 f x) (m : ℕ) :

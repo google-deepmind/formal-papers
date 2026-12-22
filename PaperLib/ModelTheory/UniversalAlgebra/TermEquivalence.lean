@@ -61,6 +61,9 @@ term equivalence on `ringClass`.
   396, 1989.
 - J. M. Font, *Abstract Algebraic Logic: An Introductory Textbook*, Studies in Logic 60, College
   Publications, 2016.
+* Juan M. Cornejo, Michael Kinyon, Hanamantagouda P. Sankappanavar, *Regular Double
+  $p$-Algebras: A converse to a Katriňák's Theorem, and Applications*, arXiv:2210.10387 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,27 +197,28 @@ def Subvariety (K : Set (Bundled.{w} L.Structure)) : Type (max (w + 1) u v) :=
 namespace Subvariety
 
 /-- Two subvarieties of `K` are equal iff their underlying classes coincide. -/
-@[ext] theorem ext {K : Set (Bundled.{w} L.Structure)} {V₁ V₂ : Subvariety K} (h : V₁.1 = V₂.1) :
+@[ext] theorem ext {K : Set (Bundled.{w} L.Structure)} {V₁ V₂ : Subvariety K} (h : V₁.val =
+    V₂.val) :
     V₁ = V₂ := Subtype.ext h
 
 /-- Partial order on `Subvariety K` given by class inclusion `V₁.1 ⊆ V₂.1`. -/
 instance instPartialOrder (K : Set (Bundled.{w} L.Structure)) : PartialOrder (Subvariety K) where
-  le V₁ V₂ := V₁.1 ⊆ V₂.1
+  le V₁ V₂ := V₁.val ⊆ V₂.val
   le_refl _ := Set.Subset.rfl
   le_trans _ _ _ := Set.Subset.trans
   le_antisymm _ _ h₁ h₂ := ext (Set.Subset.antisymm h₁ h₂)
 
 /-- Definitional characterization of `≤` on `Subvariety K`. -/
 theorem le_def {K : Set (Bundled.{w} L.Structure)} {V₁ V₂ : Subvariety K} :
-    V₁ ≤ V₂ ↔ V₁.1 ⊆ V₂.1 := by rfl
+    V₁ ≤ V₂ ↔ V₁.val ⊆ V₂.val := by rfl
 
 /-- `V₁ ≤ V₂` in `Subvariety K` iff `V₁.1 ⊆ V₂.1`. -/
 @[simp, grind =] theorem le_iff_subset {K : Set (Bundled.{w} L.Structure)} {V₁ V₂ : Subvariety K} :
-    V₁ ≤ V₂ ↔ V₁.1 ⊆ V₂.1 := by rfl
+    V₁ ≤ V₂ ↔ V₁.val ⊆ V₂.val := by rfl
 
 /-- Strict inclusion `V₁ < V₂` in `Subvariety K` iff `V₁.1 ⊂ V₂.1`. -/
 theorem lt_iff_ssubset {K : Set (Bundled.{w} L.Structure)} {V₁ V₂ : Subvariety K} :
-    V₁ < V₂ ↔ V₁.1 ⊂ V₂.1 := by rfl
+    V₁ < V₂ ↔ V₁.val ⊂ V₂.val := by rfl
 
 /-- Complete lattice structure on `Subvariety K` when `K` is an equational variety, with greatest
 element `K`, least element `modelsFinEquations Set.univ`, binary meet given by class intersection,
@@ -223,23 +227,24 @@ and arbitrary infima `sInf 𝒮` given by `K ∩ ⋂ V ∈ 𝒮, V.1`. -/
 def completeLattice {K : Set (Bundled.{w} L.Structure)} (hK : IsEquationalVariety K) :
     CompleteLattice (Subvariety K) :=
   let _ : InfSet (Subvariety K) :=
-    ⟨fun 𝒮 ↦ ⟨K ∩ ⋂ V ∈ 𝒮, V.1,
-      hK.inter (isEquationalVariety_iInter fun V ↦ isEquationalVariety_iInter fun _ ↦ V.2.1),
+    ⟨fun 𝒮 ↦ ⟨K ∩ ⋂ V ∈ 𝒮, V.val,
+      hK.inter (isEquationalVariety_iInter fun V ↦ isEquationalVariety_iInter fun _ ↦ V.property.1),
       Set.inter_subset_left⟩⟩
   { completeLatticeOfInf (Subvariety K) fun 𝒮 ↦
       ⟨fun V hV _ hx ↦ (Set.mem_iInter₂.mp hx.2) V hV,
-       fun W hW _ hx ↦ ⟨W.2.2 hx, Set.mem_iInter₂.mpr fun V hV ↦ hW hV hx⟩⟩ with
+       fun W hW _ hx ↦ ⟨W.property.2 hx, Set.mem_iInter₂.mpr fun V hV ↦ hW hV hx⟩⟩ with
     top := ⟨K, hK, Set.Subset.rfl⟩
-    le_top := fun V ↦ V.2.2
+    le_top := fun V ↦ V.property.2
     bot := ⟨modelsFinEquations Set.univ, isEquationalVariety_modelsFinEquations Set.univ, by
       obtain ⟨E, rfl⟩ := isEquationalVariety_iff.mp hK
       exact modelsFinEquations_anti (Set.subset_univ E)⟩
     bot_le := fun V ↦ by
-      obtain ⟨E, hE⟩ := isEquationalVariety_iff.mp V.2.1
-      change modelsFinEquations Set.univ ⊆ V.1
+      obtain ⟨E, hE⟩ := isEquationalVariety_iff.mp V.property.1
+      change modelsFinEquations Set.univ ⊆ V.val
       rw [hE]
       exact modelsFinEquations_anti (Set.subset_univ E)
-    inf := fun V₁ V₂ ↦ ⟨V₁.1 ∩ V₂.1, V₁.2.1.inter V₂.2.1, Set.inter_subset_left.trans V₁.2.2⟩
+    inf := fun V₁ V₂ ↦ ⟨V₁.val ∩ V₂.val, V₁.property.1.inter V₂.property.1,
+        Set.inter_subset_left.trans V₁.property.2⟩
     inf_le_left := fun _ _ ↦ Set.inter_subset_left
     inf_le_right := fun _ _ ↦ Set.inter_subset_right
     le_inf := fun _ _ _ ↦ Set.subset_inter }
@@ -247,23 +252,23 @@ def completeLattice {K : Set (Bundled.{w} L.Structure)} (hK : IsEquationalVariet
 /-- Underlying class of the top element of `Subvariety.completeLattice hK`. -/
 @[simp] theorem completeLattice_top_coe {K : Set (Bundled.{w} L.Structure)}
     (hK : IsEquationalVariety K) :
-    (@Top.top (Subvariety K) (completeLattice hK).toTop).1 = K := by rfl
+    (@Top.top (Subvariety K) (completeLattice hK).toTop).val = K := by rfl
 
 /-- Underlying class of the bottom element of `Subvariety.completeLattice hK`. -/
 @[simp] theorem completeLattice_bot_coe {K : Set (Bundled.{w} L.Structure)}
     (hK : IsEquationalVariety K) :
-    (@Bot.bot (Subvariety K) (completeLattice hK).toBot).1 = modelsFinEquations Set.univ := by rfl
+    (@Bot.bot (Subvariety K) (completeLattice hK).toBot).val = modelsFinEquations Set.univ := by rfl
 
 /-- Underlying class of binary meets in `Subvariety.completeLattice hK`. -/
 @[simp] theorem completeLattice_inf_coe {K : Set (Bundled.{w} L.Structure)}
     (hK : IsEquationalVariety K) (V₁ V₂ : Subvariety K) :
-    (@SemilatticeInf.inf (Subvariety K) (completeLattice hK).toSemilatticeInf V₁ V₂).1 =
-      V₁.1 ∩ V₂.1 := by rfl
+    (@SemilatticeInf.inf (Subvariety K) (completeLattice hK).toSemilatticeInf V₁ V₂).val =
+      V₁.val ∩ V₂.val := by rfl
 
 /-- Underlying class of arbitrary infima in `Subvariety.completeLattice hK`. -/
 @[simp] theorem completeLattice_sInf_coe {K : Set (Bundled.{w} L.Structure)}
     (hK : IsEquationalVariety K) (𝒮 : Set (Subvariety K)) :
-    (@sInf (Subvariety K) (completeLattice hK).toInfSet 𝒮).1 = K ∩ ⋂ V ∈ 𝒮, V.1 := by rfl
+    (@sInf (Subvariety K) (completeLattice hK).toInfSet 𝒮).val = K ∩ ⋂ V ∈ 𝒮, V.val := by rfl
 
 end Subvariety
 
@@ -274,11 +279,11 @@ theorem card_subvariety_le_continuum {L : Language.{0, 0}} [Countable (Σ n, L.F
     (K : Set (Bundled.{0} L.Structure)) :
     Cardinal.mk (Subvariety K) ≤ Cardinal.continuum := by
   have hInj : Function.Injective
-      (fun V : Subvariety K ↦ ULift.up.{1} (finEquationalTheory V.1)) := fun V₁ V₂ hEq ↦ by
+      (fun V : Subvariety K ↦ ULift.up.{1} (finEquationalTheory V.val)) := fun V₁ V₂ hEq ↦ by
     apply Subvariety.ext
-    have hTh : finEquationalTheory V₁.1 = finEquationalTheory V₂.1 := ULift.up.inj hEq
-    rw [isEquationalVariety_iff_eq_modelsFinEquations_finEquationalTheory.mp V₁.2.1,
-      isEquationalVariety_iff_eq_modelsFinEquations_finEquationalTheory.mp V₂.2.1, hTh]
+    have hTh : finEquationalTheory V₁.val = finEquationalTheory V₂.val := ULift.up.inj hEq
+    rw [isEquationalVariety_iff_eq_modelsFinEquations_finEquationalTheory.mp V₁.property.1,
+      isEquationalVariety_iff_eq_modelsFinEquations_finEquationalTheory.mp V₂.property.1, hTh]
   have hBound0 : Cardinal.mk (Set L.FinEquation) ≤ Cardinal.continuum := by
     calc Cardinal.mk (Set L.FinEquation)
       _ = 2 ^ Cardinal.mk L.FinEquation := Cardinal.mk_set
@@ -615,37 +620,42 @@ varieties `K₁` and `K₂` induces an order isomorphism `Subvariety K₁ ≃o S
 def subvarietyOrderIso (T : TermEquivalence K₁ K₂)
     (hK₁ : IsEquationalVariety K₁) (hK₂ : IsEquationalVariety K₂) :
     Subvariety K₁ ≃o Subvariety K₂ where
-  toFun V := ⟨T.mapClass V.1, T.isEquationalVariety_mapClass hK₂ V.2.1, T.mapClass_subset V.1⟩
-  invFun W := ⟨T.symm.mapClass W.1,
-    T.symm.isEquationalVariety_mapClass hK₁ W.2.1, T.symm.mapClass_subset W.1⟩
+  toFun V := ⟨T.mapClass V.val, T.isEquationalVariety_mapClass hK₂ V.property.1, T.mapClass_subset
+      V.val⟩
+  invFun W := ⟨T.symm.mapClass W.val,
+    T.symm.isEquationalVariety_mapClass hK₁ W.property.1, T.symm.mapClass_subset W.val⟩
   left_inv V := Subvariety.ext <| Set.ext fun A ↦ by
     simp only [mem_mapClass_iff]
-    refine ⟨fun ⟨hA, _, hmem⟩ ↦ ?_, fun hAV ↦ ⟨V.2.2 hAV, T.toBundled_mem (V.2.2 hAV), ?_⟩⟩
-    · change T.invBundled (T.toBundled A hA) _ ∈ V.1 at hmem
+    refine ⟨fun ⟨hA, _, hmem⟩ ↦ ?_, fun hAV ↦ ⟨V.property.2 hAV, T.toBundled_mem
+        (V.property.2 hAV), ?_⟩⟩
+    · change T.invBundled (T.toBundled A hA) _ ∈ V.val at hmem
       rwa [T.invBundled_toBundled A hA] at hmem
-    · change T.invBundled (T.toBundled A _) _ ∈ V.1; rwa [T.invBundled_toBundled A (V.2.2 hAV)]
+    · change T.invBundled (T.toBundled A _) _ ∈ V.val; rwa [T.invBundled_toBundled A
+        (V.property.2 hAV)]
   right_inv W := Subvariety.ext <| Set.ext fun B ↦ by
     simp only [mem_mapClass_iff]
-    refine ⟨fun ⟨hB, _, hmem⟩ ↦ ?_, fun hBW ↦ ⟨W.2.2 hBW, T.invBundled_mem (W.2.2 hBW), ?_⟩⟩
-    · change T.toBundled (T.invBundled B hB) _ ∈ W.1 at hmem
+    refine ⟨fun ⟨hB, _, hmem⟩ ↦ ?_, fun hBW ↦ ⟨W.property.2 hBW, T.invBundled_mem
+        (W.property.2 hBW), ?_⟩⟩
+    · change T.toBundled (T.invBundled B hB) _ ∈ W.val at hmem
       rwa [T.toBundled_invBundled B hB] at hmem
-    · change T.toBundled (T.invBundled B _) _ ∈ W.1; rwa [T.toBundled_invBundled B (W.2.2 hBW)]
+    · change T.toBundled (T.invBundled B _) _ ∈ W.val; rwa [T.toBundled_invBundled B
+        (W.property.2 hBW)]
   map_rel_iff' {V₁ V₂} := by
-    change T.mapClass V₁.1 ⊆ T.mapClass V₂.1 ↔ V₁.1 ⊆ V₂.1
+    change T.mapClass V₁.val ⊆ T.mapClass V₂.val ↔ V₁.val ⊆ V₂.val
     refine ⟨fun h A hA₁ ↦ ?_, fun h B ⟨hB, hinv⟩ ↦ ⟨hB, h hinv⟩⟩
-    have hAK₁ : A ∈ K₁ := V₁.2.2 hA₁
+    have hAK₁ : A ∈ K₁ := V₁.property.2 hA₁
     obtain ⟨_, hinv⟩ := h ⟨T.toBundled_mem hAK₁, by rwa [T.invBundled_toBundled A hAK₁]⟩
     rwa [T.invBundled_toBundled A hAK₁] at hinv
 
 /-- Underlying class of `T.subvarietyOrderIso hK₁ hK₂ V`. -/
 @[simp] theorem coe_subvarietyOrderIso_apply (T : TermEquivalence K₁ K₂)
     (hK₁ : IsEquationalVariety K₁) (hK₂ : IsEquationalVariety K₂) (V : Subvariety K₁) :
-    (T.subvarietyOrderIso hK₁ hK₂ V).1 = T.mapClass V.1 := by rfl
+    (T.subvarietyOrderIso hK₁ hK₂ V).val = T.mapClass V.val := by rfl
 
 /-- Underlying class of `(T.subvarietyOrderIso hK₁ hK₂).symm W`. -/
 @[simp] theorem coe_subvarietyOrderIso_symm_apply (T : TermEquivalence K₁ K₂)
     (hK₁ : IsEquationalVariety K₁) (hK₂ : IsEquationalVariety K₂) (W : Subvariety K₂) :
-    ((T.subvarietyOrderIso hK₁ hK₂).symm W).1 = T.symm.mapClass W.1 := by rfl
+    ((T.subvarietyOrderIso hK₁ hK₂).symm W).val = T.symm.mapClass W.val := by rfl
 
 /-- Universe-lifted subvariety cardinality equality for term-equivalent varieties. -/
 theorem lift_card_subvariety_eq (T : TermEquivalence K₁ K₂)
@@ -677,7 +687,7 @@ def commRingSubvariety : Subvariety ringClass.{w} :=
   ⟨commRingClass.{w}, isEquationalVariety_commRingClass, commRingClass_subset_ringClass⟩
 
 /-- Definitional equality for the carrier class of `commRingSubvariety`. -/
-@[simp] theorem commRingSubvariety_coe : commRingSubvariety.{w}.1 = commRingClass.{w} := by rfl
+@[simp] theorem commRingSubvariety_coe : commRingSubvariety.{w}.val = commRingClass.{w} := by rfl
 
 /-- `Subvariety ringClass` is nontrivial: `commRingSubvariety` is strictly contained in `ringClass`,
 witnessed by `2 × 2` integer matrices. -/

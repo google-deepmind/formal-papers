@@ -27,6 +27,11 @@ with fiberwise integer sumset growth `PaperLib.Finset.card_sum_fin_ge_of_nonempt
 * `PaperLib.Finset.lev_sumset_lower_bound`: Lev's lower bound on `#(h • A) - #((h - 1) • A)` for
   normalized `A : Finset ℤ` and `h ≥ 2` in `ℕ`.
 * `PaperLib.Finset.lev_sumset_lower_bound_int`: integer-cast version of Lev's lower bound.
+
+## References
+
+* Melvyn B. Nathanson, *Inverse problems for sumset sizes of finite sets of integers*,
+  arXiv:2412.16154 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,17 +83,17 @@ private lemma exists_fin_sum_eq_of_mem_nsmul {M : Type*} [AddCommMonoid M] [Deci
     rw [succ_nsmul, mem_add] at hz
     obtain ⟨u, hu, v, hv, rfl⟩ := hz
     obtain ⟨f, hfS, hfu⟩ := ih hu
-    refine ⟨fun i ↦ if h : i.1 < k then f ⟨i.1, h⟩ else v, fun i ↦ ?_, ?_⟩
+    refine ⟨fun i ↦ if h : i.val < k then f ⟨i.val, h⟩ else v, fun i ↦ ?_, ?_⟩
     · dsimp only
       split_ifs with hi
-      · exact hfS ⟨i.1, hi⟩
+      · exact hfS ⟨i.val, hi⟩
       · exact hv
     · rw [Fin.sum_univ_castSucc]
-      have hpref : ∑ i : Fin k, (if h : (i.castSucc : Fin (k + 1)).1 < k
-          then f ⟨(i.castSucc : Fin (k + 1)).1, h⟩ else v) = ∑ i : Fin k, f i := by
+      have hpref : ∑ i : Fin k, (if h : (i.castSucc : Fin (k + 1)).val < k
+          then f ⟨(i.castSucc : Fin (k + 1)).val, h⟩ else v) = ∑ i : Fin k, f i := by
         refine sum_congr rfl fun i _ ↦ ?_
         simp [i.isLt]
-      have hlast : (if h : (Fin.last k).1 < k then f ⟨(Fin.last k).1, h⟩ else v) = v := by
+      have hlast : (if h : (Fin.last k).val < k then f ⟨(Fin.last k).val, h⟩ else v) = v := by
         simp
       rw [hpref, hlast, hfu]
 
@@ -112,12 +117,12 @@ private lemma exists_fin_mem_of_mem_sum {M : Type*} [AddCommMonoid M] [Decidable
     rw [Fin.sum_univ_castSucc, mem_add] at hz
     obtain ⟨u, hu, v, hv, rfl⟩ := hz
     obtain ⟨f, hf, hfu⟩ := exists_fin_mem_of_mem_sum hu
-    refine ⟨fun i ↦ if h : i.1 < k then f ⟨i.1, h⟩ else v, fun i ↦ ?_, ?_⟩
+    refine ⟨fun i ↦ if h : i.val < k then f ⟨i.val, h⟩ else v, fun i ↦ ?_, ?_⟩
     · dsimp only
       split_ifs with hi
-      · have hi_eq : (⟨i.1, hi⟩ : Fin k).castSucc = i := Fin.ext rfl
-        have hF_eq : F (Fin.castSucc (⟨i.1, hi⟩ : Fin k)) = F i := congrArg F hi_eq
-        exact hF_eq ▸ hf ⟨i.1, hi⟩
+      · have hi_eq : (⟨i.val, hi⟩ : Fin k).castSucc = i := Fin.ext rfl
+        have hF_eq : F (Fin.castSucc (⟨i.val, hi⟩ : Fin k)) = F i := congrArg F hi_eq
+        exact hF_eq ▸ hf ⟨i.val, hi⟩
       · have hi_eq : i = Fin.last k := by
           ext
           have := i.isLt
@@ -126,11 +131,11 @@ private lemma exists_fin_mem_of_mem_sum {M : Type*} [AddCommMonoid M] [Decidable
         rw [hi_eq]
         exact hv
     · rw [Fin.sum_univ_castSucc]
-      have hpref : ∑ i : Fin k, (if h : (i.castSucc : Fin (k + 1)).1 < k
-          then f ⟨(i.castSucc : Fin (k + 1)).1, h⟩ else v) = ∑ i : Fin k, f i := by
+      have hpref : ∑ i : Fin k, (if h : (i.castSucc : Fin (k + 1)).val < k
+          then f ⟨(i.castSucc : Fin (k + 1)).val, h⟩ else v) = ∑ i : Fin k, f i := by
         refine sum_congr rfl fun i _ ↦ ?_
         simp [i.isLt]
-      have hlast : (if h : (Fin.last k).1 < k then f ⟨(Fin.last k).1, h⟩ else v) = v := by
+      have hlast : (if h : (Fin.last k).val < k then f ⟨(Fin.last k).val, h⟩ else v) = v := by
         simp
       rw [hpref, hlast, hfu]
 

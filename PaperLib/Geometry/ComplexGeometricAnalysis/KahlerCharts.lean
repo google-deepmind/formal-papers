@@ -7,8 +7,11 @@ module
 
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerCoords
 public import PaperLib.Geometry.ComplexGeometricAnalysis.DDbarStokes
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 
+import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.LinearAlgebra.Complex.Orientation
 
 /-!
@@ -46,21 +49,6 @@ namespace TauCeti
 section WedgePowerRatios
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- The canonical real wedge of two real alternating forms. -/
-abbrev realWedge {k l : ℕ} (φ : E [⋀^Fin k]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ] ℝ) :
-    E [⋀^Fin (k + l)]→L[ℝ] ℝ :=
-  ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ φ ψ
-
-theorem realWedge_apply {k l : ℕ} (φ : E [⋀^Fin k]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ] ℝ)
-    (v : Fin (k + l) → E) :
-    realWedge φ ψ v =
-      (↑k.factorial * ↑l.factorial : ℝ)⁻¹ •
-        ∑ p : Equiv.Perm (Fin (k + l)), Equiv.Perm.sign p •
-          ((ContinuousLinearMap.mul ℝ ℝ) (φ fun i ↦ v (p (Fin.castAdd l i))))
-            (ψ fun j ↦ v (p (Fin.natAdd k j))) :=
-  ContinuousAlternatingMap.pairedWedge_apply _ _ φ ψ v
 
 private lemma stdFormOfBasis_wedgePow {n : ℕ} [FiniteDimensional ℂ E]
     (b : Basis (Fin n) ℂ E) (μ : Fin n → ℝ) :
@@ -136,7 +124,7 @@ private lemma stdFormOfBasis_wedgePow {n : ℕ} [FiniteDimensional ℂ E]
       · simp [hij]
     · change b.complexToReal.repr (A (b.complexToReal (j, 1))) (i, r) = _
       have hAj : A (b.complexToReal (j, 1)) = μ j • b.complexToReal (j, 1) := by simpa using hA1 j
-      rw [hAj, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Basis.repr_self]
+      rw [hAj, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Basis.repr_self]
       by_cases hij : (i, r) = (j, (1 : Fin 2))
       · rw [hij]; simp
       · simp [hij]
@@ -147,7 +135,7 @@ private lemma stdFormOfBasis_wedgePow {n : ℕ} [FiniteDimensional ℂ E]
     simp [Fin.prod_univ_two]
   ext v
   rw [ContinuousAlternatingMap.apply_eq_det_mul _ br v,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.apply_eq_det_mul _ br v, ← hpull,
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, hdet]
@@ -173,7 +161,7 @@ theorem stdFormOfBasis_one_wedgePow_apply_finProdFinEquiv {n : ℕ} [FiniteDimen
     have hB1 : B (j, 1) = Complex.I • b j := by simp [B]
     have hB0 : B (i, 0) = b i := by simp [B]
     rw [hB0, hB1, stdFormOfBasis_apply]
-    simp only [one_mul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Basis.repr_self]
+    simp only [one_mul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Basis.repr_self]
     by_cases hij : i = j
     · subst hij
       rw [Finset.sum_eq_single i]
@@ -194,7 +182,7 @@ private lemma stdFormOfBasis_one_wedgePow_ne_zero {n : ℕ} [FiniteDimensional �
   have heval := stdFormOfBasis_one_wedgePow_apply_finProdFinEquiv b
   dsimp only at heval
   intro h0
-  rw [h0, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at heval
+  rw [h0, FunLike.coe_zero, Pi.zero_apply] at heval
   exact (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) heval.symm
 
 /-- **Monge–Ampère pointwise determinant ratio**: if `η₁` is `I`-invariant and tames `I` and `η₂` is
@@ -319,49 +307,41 @@ theorem wedgePow_ne_zero_of_tames {n : ℕ} [FiniteDimensional ℂ E] (b : Basis
   rw [h0, smul_zero] at h
   exact stdFormOfBasis_one_wedgePow_ne_zero b h
 
-private lemma realWedge_two_right_comm {d : ℕ} (α : E [⋀^Fin d]→L[ℝ] ℝ)
+private lemma wedge_two_right_comm {d : ℕ} (α : E [⋀^Fin d]→L[ℝ] ℝ)
     (η₁ η₂ : E [⋀^Fin 2]→L[ℝ] ℝ) :
-    realWedge (realWedge α η₁) η₂ = realWedge (realWedge α η₂) η₁ := by
+    (α.wedge η₁).wedge η₂ = (α.wedge η₂).wedge η₁ := by
   ext v
-  have hassoc := fun (a b : E [⋀^Fin 2]→L[ℝ] ℝ) ↦
-    ContinuousAlternatingMap.pairedWedge_assoc
-      (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ)
-      (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ)
-      (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-      (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-      (fun x y z ↦ by simp [mul_assoc]) α a b v
-  rw [realWedge, realWedge, realWedge, realWedge, hassoc η₁ η₂, hassoc η₂ η₁]
-  have hcomm : realWedge η₁ η₂ = realWedge η₂ η₁ := by
+  rw [ContinuousAlternatingMap.wedge_assoc, ContinuousAlternatingMap.wedge_assoc]
+  have hcomm : η₁.wedge η₂ = η₂.wedge η₁ := by
     ext u
-    have hc := ContinuousAlternatingMap.pairedWedge_comm
-      (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (fun x y ↦ by simp [mul_comm]) η₁ η₂ u
+    have hc := ContinuousAlternatingMap.wedge_comm η₁ η₂ u
     have hcast : u ∘ Fin.cast (Nat.add_comm 2 2) = u := funext fun _ ↦ rfl
     rw [hcast] at hc
     simpa only [Nat.reduceMul, Even.neg_one_pow (by decide : Even 4), one_smul] using hc
-  exact congrArg (fun θ ↦ realWedge α θ (v ∘ Fin.cast (Nat.add_assoc d 2 2).symm)) hcomm
+  exact congrArg (fun θ ↦ (α.wedge θ) (v ∘ Fin.cast (Nat.add_assoc d 2 2).symm)) hcomm
 
-private lemma hasDerivAt_realWedge {k l : ℕ}
+private lemma hasDerivAt_wedge {k l : ℕ}
     {Φ : ℝ → E [⋀^Fin k]→L[ℝ] ℝ} {Ψ : ℝ → E [⋀^Fin l]→L[ℝ] ℝ}
     {Φ' : E [⋀^Fin k]→L[ℝ] ℝ} {Ψ' : E [⋀^Fin l]→L[ℝ] ℝ} {t : ℝ}
     (hΦ : ∀ u, HasDerivAt (fun s ↦ Φ s u) (Φ' u) t)
     (hΨ : ∀ w, HasDerivAt (fun s ↦ Ψ s w) (Ψ' w) t)
     (v : Fin (k + l) → E) :
-    HasDerivAt (fun s ↦ realWedge (Φ s) (Ψ s) v)
-      (realWedge Φ' (Ψ t) v + realWedge (Φ t) Ψ' v) t := by
-  have hrew (s : ℝ) : realWedge (Φ s) (Ψ s) v =
+    HasDerivAt (fun s ↦ (Φ s).wedge (Ψ s) v)
+      (Φ'.wedge (Ψ t) v + (Φ t).wedge Ψ' v) t := by
+  have hrew (s : ℝ) : (Φ s).wedge (Ψ s) v =
       (((k.factorial : ℝ) * (l.factorial : ℝ))⁻¹) *
         ∑ σ : Equiv.Perm (Fin (k + l)), (Equiv.Perm.sign σ : ℝ) *
           (Φ s (fun i ↦ v (σ (Fin.castAdd l i))) * Ψ s (fun j ↦ v (σ (Fin.natAdd k j)))) := by
-    rw [realWedge, ContinuousAlternatingMap.pairedWedge_apply, smul_eq_mul]
+    rw [ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.pairedWedge_apply, smul_eq_mul]
     congr 1
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     simp [Units.smul_def, zsmul_eq_mul]
-  have h1 : HasDerivAt (fun s ↦ realWedge (Φ s) (Ψ s) v)
+  have h1 : HasDerivAt (fun s ↦ (Φ s).wedge (Ψ s) v)
       ((((k.factorial : ℝ) * (l.factorial : ℝ))⁻¹) *
         ∑ σ : Equiv.Perm (Fin (k + l)), (Equiv.Perm.sign σ : ℝ) *
           (Φ' (fun i ↦ v (σ (Fin.castAdd l i))) * Ψ t (fun j ↦ v (σ (Fin.natAdd k j))) +
             Φ t (fun i ↦ v (σ (Fin.castAdd l i))) * Ψ' (fun j ↦ v (σ (Fin.natAdd k j))))) t := by
-    have hfun : (fun s ↦ realWedge (Φ s) (Ψ s) v) =
+    have hfun : (fun s ↦ (Φ s).wedge (Ψ s) v) =
         fun s ↦ (((k.factorial : ℝ) * (l.factorial : ℝ))⁻¹) *
           ∑ σ : Equiv.Perm (Fin (k + l)), (Equiv.Perm.sign σ : ℝ) *
             (Φ s (fun i ↦ v (σ (Fin.castAdd l i))) * Ψ s (fun j ↦ v (σ (Fin.natAdd k j)))) :=
@@ -370,9 +350,9 @@ private lemma hasDerivAt_realWedge {k l : ℕ}
     refine HasDerivAt.const_mul _ (HasDerivAt.fun_sum fun σ _ ↦ HasDerivAt.const_mul _ ?_)
     exact (hΦ _).mul (hΨ _)
   refine h1.congr_deriv ?_
-  rw [realWedge, realWedge, ContinuousAlternatingMap.pairedWedge_apply,
-    ContinuousAlternatingMap.pairedWedge_apply, smul_eq_mul, smul_eq_mul, ← mul_add,
-    ← Finset.sum_add_distrib]
+  rw [ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.wedge_def,
+    ContinuousAlternatingMap.pairedWedge_apply, ContinuousAlternatingMap.pairedWedge_apply,
+    smul_eq_mul, smul_eq_mul, ← mul_add, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp only [Units.smul_def, zsmul_eq_mul, ContinuousLinearMap.mul_apply']
@@ -381,7 +361,7 @@ private lemma hasDerivAt_realWedge {k l : ℕ}
 private lemma hasDerivAt_wedgePow_line (η₁ η₂ : E [⋀^Fin 2]→L[ℝ] ℝ) :
     ∀ (m : ℕ) (t : ℝ) (v : Fin (2 * (m + 1)) → E),
       HasDerivAt (fun s ↦ (η₁ + s • η₂).wedgePow (m + 1) v)
-        (((m + 1 : ℕ) : ℝ) * realWedge ((η₁ + t • η₂).wedgePow m) η₂ v) t := by
+        (((m + 1 : ℕ) : ℝ) * ((η₁ + t • η₂).wedgePow m).wedge η₂ v) t := by
   intro m
   induction m with
   | zero =>
@@ -390,42 +370,42 @@ private lemma hasDerivAt_wedgePow_line (η₁ η₂ : E [⋀^Fin 2]→L[ℝ] ℝ
       rw [ContinuousAlternatingMap.wedgePow_succ,
         ContinuousAlternatingMap.pairedWedge_apply_zero_left]
       simp only [ContinuousAlternatingMap.wedgePow_zero_apply, ContinuousLinearMap.mul_apply',
-        one_mul, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-        smul_eq_mul]
+        one_mul, add_apply, smul_apply, smul_eq_mul]
       congr 1
     have hfun : (fun s ↦ (η₁ + s • η₂).wedgePow 1 v) = fun s ↦ η₁ v + s * η₂ v := funext hrew
     rw [hfun]
     have hd : HasDerivAt (fun s : ℝ ↦ η₁ v + s * η₂ v) (0 + 1 * η₂ v) t :=
       (hasDerivAt_const t (η₁ v)).fun_add ((hasDerivAt_id t).mul_const (η₂ v))
     refine hd.congr_deriv ?_
-    rw [realWedge, ContinuousAlternatingMap.pairedWedge_apply_zero_left]
+    rw [ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.pairedWedge_apply_zero_left]
     simp only [ContinuousAlternatingMap.wedgePow_zero_apply, ContinuousLinearMap.mul_apply',
       one_mul, Nat.cast_one, zero_add]
     congr 1
   | succ m ih =>
     intro t v
     have hstep : (fun s : ℝ ↦ (η₁ + s • η₂).wedgePow (m + 2) v) =
-        fun s : ℝ ↦ realWedge ((η₁ + s • η₂).wedgePow (m + 1)) (η₁ + s • η₂) v :=
-      funext fun s ↦ by rw [ContinuousAlternatingMap.wedgePow_succ]
+        fun s : ℝ ↦ ((η₁ + s • η₂).wedgePow (m + 1)).wedge (η₁ + s • η₂) v :=
+      funext fun s ↦ by
+        rw [ContinuousAlternatingMap.wedgePow_succ, ContinuousAlternatingMap.wedge_def]
     rw [hstep]
     have hη (w : Fin 2 → E) : HasDerivAt (fun s : ℝ ↦ (η₁ + s • η₂) w) (η₂ w) t := by
       have h : (fun s : ℝ ↦ (η₁ + s • η₂) w) = fun s ↦ η₁ w + s * η₂ w := funext fun s ↦ by simp
       rw [h]
       exact ((hasDerivAt_const t (η₁ w)).fun_add
         ((hasDerivAt_id t).mul_const (η₂ w))).congr_deriv (by ring)
-    have hd := hasDerivAt_realWedge (Φ' := ((m + 1 : ℕ) : ℝ) •
-        realWedge ((η₁ + t • η₂).wedgePow m) η₂) (Ψ' := η₂)
-      (fun u ↦ by simpa only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] using ih t u)
+    have hd := hasDerivAt_wedge (Φ' := ((m + 1 : ℕ) : ℝ) •
+        ((η₁ + t • η₂).wedgePow m).wedge η₂) (Ψ' := η₂)
+      (fun u ↦ by simpa only [smul_apply, smul_eq_mul] using ih t u)
       hη v
     refine hd.congr_deriv ?_
-    have hcomm : realWedge (realWedge ((η₁ + t • η₂).wedgePow m) η₂) (η₁ + t • η₂) =
-        realWedge ((η₁ + t • η₂).wedgePow (m + 1)) η₂ := by
-      rw [ContinuousAlternatingMap.wedgePow_succ]
-      exact realWedge_two_right_comm ((η₁ + t • η₂).wedgePow m) η₂ (η₁ + t • η₂)
-    rw [realWedge, ContinuousAlternatingMap.pairedWedge_smul_left,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-    change ((m + 1 : ℕ) : ℝ) * realWedge (realWedge ((η₁ + t • η₂).wedgePow m) η₂) (η₁ + t • η₂) v +
-        realWedge ((η₁ + t • η₂).wedgePow (m + 1)) η₂ v = _
+    have hcomm : (((η₁ + t • η₂).wedgePow m).wedge η₂).wedge (η₁ + t • η₂) =
+        ((η₁ + t • η₂).wedgePow (m + 1)).wedge η₂ := by
+      rw [ContinuousAlternatingMap.wedgePow_succ, ← ContinuousAlternatingMap.wedge_def]
+      exact wedge_two_right_comm ((η₁ + t • η₂).wedgePow m) η₂ (η₁ + t • η₂)
+    rw [ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.pairedWedge_smul_left,
+      ← ContinuousAlternatingMap.wedge_def, smul_apply, smul_eq_mul]
+    change ((m + 1 : ℕ) : ℝ) * (((η₁ + t • η₂).wedgePow m).wedge η₂).wedge (η₁ + t • η₂) v +
+        ((η₁ + t • η₂).wedgePow (m + 1)).wedge η₂ v = _
     rw [hcomm]; push_cast; ring
 
 private lemma hasDerivAt_finset_prod_affine {ι : Type*} [DecidableEq ι]
@@ -549,7 +529,7 @@ theorem pairedWedge_wedgePow_eq_trace_smul {k : ℕ} [FiniteDimensional ℂ E]
     (h1_inv : ∀ u v, η₁ ![Complex.I • u, Complex.I • v] = η₁ ![u, v])
     (h1_tame : ∀ v, v ≠ 0 → 0 < η₁ ![v, Complex.I • v])
     (h2_inv : ∀ u v, η₂ ![Complex.I • u, Complex.I • v] = η₂ ![u, v]) :
-    ((k + 1 : ℕ) : ℝ) • realWedge (η₁.wedgePow k) η₂ =
+    ((k + 1 : ℕ) : ℝ) • (η₁.wedgePow k).wedge η₂ =
       (((hermMatrixOfForm b η₁)⁻¹ * hermMatrixOfForm b η₂).trace).re • η₁.wedgePow (k + 1) := by
   obtain ⟨_, μ, _, _, _, _, htr, hline⟩ :=
     simultaneous_diag_line_and_trace b h1_inv h1_tame h2_inv
@@ -560,11 +540,11 @@ theorem pairedWedge_wedgePow_eq_trace_smul {k : ℕ} [FiniteDimensional ℂ E]
       ((∑ i : Fin (k + 1), μ i) * η₁.wedgePow (k + 1) v) 0 := by
     have hfun : (fun s : ℝ ↦ (η₁ + s • η₂).wedgePow (k + 1) v) =
         fun s ↦ (∏ i : Fin (k + 1), (1 + s * μ i)) * η₁.wedgePow (k + 1) v :=
-      funext fun s ↦ by rw [hline s, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      funext fun s ↦ by rw [hline s, smul_apply, smul_eq_mul]
     rw [hfun]
     simpa using (hasDerivAt_finset_prod_affine Finset.univ μ 0).mul_const (η₁.wedgePow (k + 1) v)
   have heq := hd1.unique hd2
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, htr]
+  simp only [smul_apply, smul_eq_mul, htr]
   exact heq
 
 /-- **Pointwise primitive Hodge-Riemann quadratic ratio**: in complex dimension `n = k + 2`,
@@ -577,14 +557,14 @@ theorem pairedWedge_pairedWedge_wedgePow_eq_smul {k : ℕ} [FiniteDimensional �
     (h1_tame : ∀ v, v ≠ 0 → 0 < η₁ ![v, Complex.I • v])
     (h2_inv : ∀ u v, η₂ ![Complex.I • u, Complex.I • v] = η₂ ![u, v]) :
     ∃ c : ℝ,
-      (((k + 2 : ℕ) : ℝ) * ((k + 1 : ℕ) : ℝ)) • realWedge (realWedge (η₁.wedgePow k) η₂) η₂ =
+      (((k + 2 : ℕ) : ℝ) * ((k + 1 : ℕ) : ℝ)) • ((η₁.wedgePow k).wedge η₂).wedge η₂ =
         c • η₁.wedgePow (k + 2) ∧
       ((((hermMatrixOfForm b η₁)⁻¹ * hermMatrixOfForm b η₂).trace).re = 0 →
         c ≤ 0 ∧ (c = 0 ↔ η₂ = 0)) := by
   obtain ⟨P, μ, hP_unit, hPstar_unit, _, hP2, htr, hline⟩ :=
     simultaneous_diag_line_and_trace b h1_inv h1_tame h2_inv
   have hfirst (s : ℝ) (v : Fin (2 * (k + 2)) → E) :
-      ((k + 2 : ℕ) : ℝ) * realWedge ((η₁ + s • η₂).wedgePow (k + 1)) η₂ v =
+      ((k + 2 : ℕ) : ℝ) * ((η₁ + s • η₂).wedgePow (k + 1)).wedge η₂ v =
         (∑ i : Fin (k + 2), μ i * ∏ j ∈ Finset.univ.erase i, (1 + s * μ j)) *
           η₁.wedgePow (k + 2) v := by
     have hd1 := hasDerivAt_wedgePow_line η₁ η₂ (k + 1) s v
@@ -593,33 +573,34 @@ theorem pairedWedge_pairedWedge_wedgePow_eq_smul {k : ℕ} [FiniteDimensional �
           η₁.wedgePow (k + 2) v) s := by
       have hfun : (fun r : ℝ ↦ (η₁ + r • η₂).wedgePow (k + 2) v) =
           fun r ↦ (∏ i : Fin (k + 2), (1 + r * μ i)) * η₁.wedgePow (k + 2) v :=
-        funext fun r ↦ by rw [hline r, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+        funext fun r ↦ by rw [hline r, smul_apply, smul_eq_mul]
       rw [hfun]
       exact (hasDerivAt_finset_prod_affine Finset.univ μ s).mul_const (η₁.wedgePow (k + 2) v)
     exact hd1.unique hd2
   refine ⟨∑ i : Fin (k + 2), μ i * ∑ j ∈ Finset.univ.erase i, μ j, ?_, ?_⟩
   · ext v
     have hdL : HasDerivAt
-        (fun s : ℝ ↦ ((k + 2 : ℕ) : ℝ) * realWedge ((η₁ + s • η₂).wedgePow (k + 1)) η₂ v)
+        (fun s : ℝ ↦ ((k + 2 : ℕ) : ℝ) * ((η₁ + s • η₂).wedgePow (k + 1)).wedge η₂ v)
         (((k + 2 : ℕ) : ℝ) * (((k + 1 : ℕ) : ℝ) *
-          realWedge (realWedge (η₁.wedgePow k) η₂) η₂ v)) 0 := by
-      have h0 := hasDerivAt_realWedge
+          (((η₁.wedgePow k).wedge η₂).wedge η₂ v))) 0 := by
+      have h0 := hasDerivAt_wedge
         (Φ := fun s ↦ (η₁ + s • η₂).wedgePow (k + 1)) (Ψ := fun _ ↦ η₂)
-        (Φ' := ((k + 1 : ℕ) : ℝ) • realWedge (η₁.wedgePow k) η₂) (Ψ' := 0) (t := 0)
+        (Φ' := ((k + 1 : ℕ) : ℝ) • (η₁.wedgePow k).wedge η₂) (Ψ' := 0) (t := 0)
         (fun u ↦ by
-          simpa only [zero_smul, add_zero, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+          simpa only [zero_smul, add_zero, smul_apply, smul_eq_mul] using
             hasDerivAt_wedgePow_line η₁ η₂ k 0 u)
         (fun w ↦ hasDerivAt_const 0 (η₂ w)) v
       refine (h0.const_mul ((k + 2 : ℕ) : ℝ)).congr_deriv ?_
-      simp only [realWedge, ContinuousAlternatingMap.pairedWedge_zero_right,
-        ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.coe_zero,
-        Pi.zero_apply, add_zero, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      simp only [ContinuousAlternatingMap.wedge_def,
+        ContinuousAlternatingMap.pairedWedge_zero_right,
+        ContinuousAlternatingMap.pairedWedge_smul_left, FunLike.coe_zero,
+        Pi.zero_apply, add_zero, smul_apply, smul_eq_mul]
     have hdR : HasDerivAt
-        (fun s : ℝ ↦ ((k + 2 : ℕ) : ℝ) * realWedge ((η₁ + s • η₂).wedgePow (k + 1)) η₂ v)
+        (fun s : ℝ ↦ ((k + 2 : ℕ) : ℝ) * ((η₁ + s • η₂).wedgePow (k + 1)).wedge η₂ v)
         ((∑ i : Fin (k + 2), μ i * ∑ j ∈ Finset.univ.erase i, μ j) *
           η₁.wedgePow (k + 2) v) 0 := by
       have hfun : (fun s : ℝ ↦ ((k + 2 : ℕ) : ℝ) *
-            realWedge ((η₁ + s • η₂).wedgePow (k + 1)) η₂ v) =
+            ((η₁ + s • η₂).wedgePow (k + 1)).wedge η₂ v) =
           fun s ↦ (∑ i : Fin (k + 2), μ i * ∏ j ∈ Finset.univ.erase i, (1 + s * μ j)) *
             η₁.wedgePow (k + 2) v := funext fun s ↦ hfirst s v
       rw [hfun]
@@ -630,7 +611,7 @@ theorem pairedWedge_pairedWedge_wedgePow_eq_smul {k : ℕ} [FiniteDimensional �
         simpa using (hasDerivAt_finset_prod_affine (Finset.univ.erase i) μ 0).const_mul (μ i)
       exact hsum.mul_const (η₁.wedgePow (k + 2) v)
     have heq := hdL.unique hdR
-    simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     linarith
   · intro htr0
     rw [htr] at htr0
@@ -688,55 +669,14 @@ section HolomorphicCharts
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
-/-- On a complex manifold, the inverse preferred chart `(extChartAt 𝓘(ℝ, E) x₀).symm` has
-complex-linear differential at every point of its target. -/
-theorem holoChart_mfderiv_symm_smul_I (x₀ : M) {z : E}
-    (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (v : E) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z (Complex.I • v) =
-      SmoothAlmostComplexStructure.ofComplexManifold E M ((extChartAt 𝓘(ℝ, E) x₀).symm z)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z v) := by
-  have hzC : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target := hz
-  have hmd : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (extChartAt 𝓘(ℂ, E) x₀).symm z :=
-    (contMDiffOn_extChartAt_symm (I := 𝓘(ℂ, E)) (n := (1 : ℕ∞)) x₀ z hzC).mdifferentiableWithinAt
-      one_ne_zero |>.mdifferentiableAt ((isOpen_extChartAt_target x₀).mem_nhds hzC)
-  have hp := (isPseudoholomorphicAt_ofComplexManifold_iff (E := E) (E' := E) (M := E)
-    (N := M)).mpr hmd
-  have h := hp.mfderiv_apply_commute v
-  rw [SmoothAlmostComplexStructure.ofComplexManifold_apply] at h
-  exact h
-
-theorem tangentCoordChange_smul_I {x₀ y : M} (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source)
-    (v : E) :
-    tangentCoordChange 𝓘(ℝ, E) x₀ y y (Complex.I • v) =
-      Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y v := by
-  let T : E → E := extChartAt 𝓘(ℂ, E) y ∘ (extChartAt 𝓘(ℂ, E) x₀).symm
-  let z : E := extChartAt 𝓘(ℂ, E) x₀ y
-  have hT_cd : ContDiffWithinAt ℂ ∞ T (range 𝓘(ℂ, E)) z :=
-    contDiffWithinAt_ext_coord_change (I := 𝓘(ℂ, E)) y x₀ (by
-      rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-      refine ⟨(extChartAt 𝓘(ℂ, E) x₀).map_source hy, ?_⟩
-      change (extChartAt 𝓘(ℂ, E) x₀).symm (extChartAt 𝓘(ℂ, E) x₀ y) ∈ (extChartAt 𝓘(ℂ, E) y).source
-      rw [(extChartAt 𝓘(ℂ, E) x₀).left_inv hy]
-      exact mem_extChartAt_source y)
-  have hT_diff : DifferentiableAt ℂ T z := by
-    rw [modelWithCornersSelf_coe, range_id, contDiffWithinAt_univ] at hT_cd
-    exact hT_cd.differentiableAt (by simp)
-  have hfd : fderivWithin ℝ T (range 𝓘(ℝ, E)) z = (fderiv ℂ T z).restrictScalars ℝ := by
-    rw [modelWithCornersSelf_coe, range_id, fderivWithin_univ]
-    exact (hT_diff.hasFDerivAt.restrictScalars ℝ).fderiv
-  change fderivWithin ℝ T (range 𝓘(ℝ, E)) z (Complex.I • v) =
-    Complex.I • fderivWithin ℝ T (range 𝓘(ℝ, E)) z v
-  rw [hfd]
-  exact (fderiv ℂ T z).map_smul Complex.I v
-
 private lemma eval_I_smul_of_invariant {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hinv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (x : M) (u v : E) :
-    (η.1 x) ![Complex.I • u, Complex.I • v] = (η.1 x) ![u, v] := by
+    (η.val x) ![Complex.I • u, Complex.I • v] = (η.val x) ![u, v] := by
   have h := SmoothTwoForm.invariant_iff.mp hinv x u v
   have hL : η.eval₂ x (SmoothAlmostComplexStructure.ofComplexManifold E M x u)
       (SmoothAlmostComplexStructure.ofComplexManifold E M x v) =
-      (η.1 x) ![Complex.I • u, Complex.I • v] := by
+      (η.val x) ![Complex.I • u, Complex.I • v] := by
     rw [SmoothBundleForm.eval₂_apply η x]
     congr 1; ext i; fin_cases i
     · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x u
@@ -746,11 +686,11 @@ private lemma eval_I_smul_of_invariant {η : SmoothTwoForm 𝓘(ℝ, E) M}
 private lemma eval_I_smul_pos_of_tames {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (htame : η.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (x : M) {v : E} (hv : v ≠ 0) :
-    0 < (η.1 x) ![v, Complex.I • v] := by
+    0 < (η.val x) ![v, Complex.I • v] := by
   let v' : TangentSpace 𝓘(ℝ, E) x := v
   have h := SmoothTwoForm.tames_iff.mp htame x v' hv
   have hL : η.eval₂ x v' (SmoothAlmostComplexStructure.ofComplexManifold E M x v') =
-      (η.1 x) ![v, Complex.I • v] := by
+      (η.val x) ![v, Complex.I • v] := by
     rw [SmoothBundleForm.eval₂_apply η x]
     congr 1; ext i; fin_cases i
     · rfl
@@ -762,18 +702,25 @@ chart target. -/
 theorem inChartAt_invariant {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hinv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (u v : E) :
-    RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![Complex.I • u, Complex.I • v] =
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![u, v] := by
+    RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![Complex.I • u, Complex.I • v] =
+      RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![u, v] := by
   let y := (extChartAt 𝓘(ℝ, E) x₀).symm z
   have hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source := (extChartAt 𝓘(ℝ, E) x₀).map_target hz
   have hz_eq : extChartAt 𝓘(ℝ, E) x₀ y = z := (extChartAt 𝓘(ℝ, E) x₀).right_inv hz
   rw [← hz_eq, RoughForm.inChartAt_chart_apply _ x₀ hy, RoughForm.inChartAt_chart_apply _ x₀ hy]
+  have hy_inter : y ∈ (chartAt E x₀).source ∩ (chartAt E y).source :=
+    ⟨by simpa using hy, mem_chart_source E y⟩
+  have hsmul (w : E) :
+      tangentCoordChange 𝓘(ℝ, E) x₀ y y (Complex.I • w) =
+        Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y w := by
+    simpa only [modelWithCornersSelf_restrictScalars] using
+      𝓘(ℂ, E).tangentCoordChange_smul ℝ hy_inter Complex.I w
   have h1 : (fun i : Fin 2 ↦ tangentCoordChange 𝓘(ℝ, E) x₀ y y (![Complex.I • u, Complex.I • v] i))
       = ![Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y u,
           Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y v] := by
     ext i; fin_cases i
-    · exact tangentCoordChange_smul_I hy u
-    · exact tangentCoordChange_smul_I hy v
+    · exact hsmul u
+    · exact hsmul v
   have h2 : (fun i : Fin 2 ↦ tangentCoordChange 𝓘(ℝ, E) x₀ y y (![u, v] i)) =
       ![tangentCoordChange 𝓘(ℝ, E) x₀ y y u, tangentCoordChange 𝓘(ℝ, E) x₀ y y v] := by
     ext i; fin_cases i <;> rfl
@@ -785,17 +732,21 @@ target. -/
 theorem inChartAt_tames {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (htame : η.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) {v : E} (hv : v ≠ 0) :
-    0 < RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![v, Complex.I • v] := by
+    0 < RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![v, Complex.I • v] := by
   let y := (extChartAt 𝓘(ℝ, E) x₀).symm z
   have hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source := (extChartAt 𝓘(ℝ, E) x₀).map_target hz
   have hz_eq : extChartAt 𝓘(ℝ, E) x₀ y = z := (extChartAt 𝓘(ℝ, E) x₀).right_inv hz
   rw [← hz_eq, RoughForm.inChartAt_chart_apply _ x₀ hy]
+  have hy_inter : y ∈ (chartAt E x₀).source ∩ (chartAt E y).source :=
+    ⟨by simpa using hy, mem_chart_source E y⟩
   have hpair : (fun i : Fin 2 ↦ tangentCoordChange 𝓘(ℝ, E) x₀ y y (![v, Complex.I • v] i)) =
       ![tangentCoordChange 𝓘(ℝ, E) x₀ y y v,
         Complex.I • tangentCoordChange 𝓘(ℝ, E) x₀ y y v] := by
     ext i; fin_cases i
     · rfl
-    · exact tangentCoordChange_smul_I hy v
+    · dsimp
+      simpa only [modelWithCornersSelf_restrictScalars] using
+        𝓘(ℂ, E).tangentCoordChange_smul ℝ hy_inter Complex.I v
   rw [hpair]
   have hne : tangentCoordChange 𝓘(ℝ, E) x₀ y y v ≠ 0 := by
     intro h0
@@ -810,27 +761,27 @@ theorem inChartAt_tames {η : SmoothTwoForm 𝓘(ℝ, E) M}
 with respect to a complex basis `b` of `E`. -/
 def chartHerm {ι : Type*} (b : Basis ι ℂ E) (η : SmoothTwoForm 𝓘(ℝ, E) M) (x₀ : M) (z : E) :
     Matrix ι ι ℂ :=
-  hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z)
+  hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z)
 
 theorem chartHerm_def {ι : Type*} (b : Basis ι ℂ E) (η : SmoothTwoForm 𝓘(ℝ, E) M)
     (x₀ : M) (z : E) :
-    chartHerm b η x₀ z = hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z) := rfl
+    chartHerm b η x₀ z = hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z) := rfl
 
 theorem chartHerm_self {ι : Type*} (b : Basis ι ℂ E) (η : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
-    chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.1 x) := by
+    chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.val x) := by
   rw [chartHerm_def, RoughForm.inChartAt_extChartAt_self]
 
 theorem chartHerm_apply {ι : Type*} (b : Basis ι ℂ E) (η : SmoothTwoForm 𝓘(ℝ, E) M)
     (x₀ : M) (z : E) (α β : ι) :
     chartHerm b η x₀ z α β =
-      (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![b α, Complex.I • b β] : ℂ) -
-        Complex.I * (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![b α, b β] : ℂ) := rfl
+      (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![b α, Complex.I • b β] : ℂ) -
+        Complex.I * (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![b α, b β] : ℂ) := rfl
 
 @[simp]
 theorem chartHerm_add {ι : Type*} (b : Basis ι ℂ E) (η₁ η₂ : SmoothTwoForm 𝓘(ℝ, E) M)
     (x₀ : M) (z : E) :
     chartHerm b (η₁ + η₂) x₀ z = chartHerm b η₁ x₀ z + chartHerm b η₂ x₀ z := by
-  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (η₁.1 + η₂.1) x₀ z) = _
+  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (η₁.val + η₂.val) x₀ z) = _
   rw [RoughForm.inChartAt_add, Pi.add_apply, hermMatrixOfForm_add]
   rfl
 
@@ -838,7 +789,7 @@ theorem chartHerm_add {ι : Type*} (b : Basis ι ℂ E) (η₁ η₂ : SmoothTwo
 theorem chartHerm_sub {ι : Type*} (b : Basis ι ℂ E) (η₁ η₂ : SmoothTwoForm 𝓘(ℝ, E) M)
     (x₀ : M) (z : E) :
     chartHerm b (η₁ - η₂) x₀ z = chartHerm b η₁ x₀ z - chartHerm b η₂ x₀ z := by
-  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (η₁.1 - η₂.1) x₀ z) = _
+  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (η₁.val - η₂.val) x₀ z) = _
   rw [RoughForm.inChartAt_sub, Pi.sub_apply, hermMatrixOfForm_sub]
   rfl
 
@@ -846,7 +797,7 @@ theorem chartHerm_sub {ι : Type*} (b : Basis ι ℂ E) (η₁ η₂ : SmoothTwo
 theorem chartHerm_smul {ι : Type*} (b : Basis ι ℂ E) (c : ℝ) (η : SmoothTwoForm 𝓘(ℝ, E) M)
     (x₀ : M) (z : E) :
     chartHerm b (c • η) x₀ z = (c : ℂ) • chartHerm b η x₀ z := by
-  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (c • η.1) x₀ z) = _
+  change hermMatrixOfForm b (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (c • η.val) x₀ z) = _
   rw [RoughForm.inChartAt_smul, Pi.smul_apply, hermMatrixOfForm_smul]
   rfl
 
@@ -869,12 +820,12 @@ theorem contDiffOn_chartHerm_entry {ι : Type*} (b : Basis ι ℂ E) (η : Smoot
     ContDiffOn ℝ ∞ (fun z ↦ chartHerm b η x₀ z α β) (extChartAt 𝓘(ℝ, E) x₀).target := by
   have : IsManifold 𝓘(ℝ, E) (∞ + 1) M := by
     simpa using (inferInstance : IsManifold 𝓘(ℝ, E) ∞ M)
-  have hform : ContDiffOn ℝ ∞ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀)
+  have hform : ContDiffOn ℝ ∞ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀)
       (extChartAt 𝓘(ℝ, E) x₀).target := by
     have h := η.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
     rwa [(isOpen_extChartAt_target x₀).interior_eq] at h
   have hev (v : Fin 2 → E) :
-      ContDiffOn ℝ ∞ (fun z ↦ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z v : ℂ))
+      ContDiffOn ℝ ∞ (fun z ↦ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z v : ℂ))
         (extChartAt 𝓘(ℝ, E) x₀).target := by
     let ev : (E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ :=
       (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 ↦ E) ℝ v).comp
@@ -943,9 +894,9 @@ theorem chartHerm_coordChange {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Ba
     rw [Matrix.det_mul, Matrix.det_one] at hdet
     exact isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul_eq_one hdet)
   refine ⟨?_, hunit⟩
-  rw [chartHerm, RoughForm.inChartAt_eq_compContinuousLinearMap (I := 𝓘(ℝ, E)) η.1 hz hx₁]
+  rw [chartHerm, RoughForm.inChartAt_eq_compContinuousLinearMap (I := 𝓘(ℝ, E)) η.val hz hx₁]
   change hermMatrixOfForm b
-      ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₁ w).compContinuousLinearMap
+      ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₁ w).compContinuousLinearMap
         (fderivWithin ℝ T (range 𝓘(ℝ, E)) z)) = _
   rw [hfd_eq, hermMatrixOfForm_compCLM b (inChartAt_invariant hinv x₁ hw) (fderiv ℂ T z)]
   rfl
@@ -971,7 +922,7 @@ theorem chartHerm_realIDelDelBar {ι : Type*} (b : Basis ι ℂ E)
   have hf_at : ContDiffAt ℝ 2 f z :=
     ((hf_cd z hz).contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds hz)).of_le (by simp)
   have hhalf_eq (w : E) :
-      (fun y ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).1 x₀ y (fun _ ↦ w)) =ᶠ[𝓝 z]
+      (fun y ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).val x₀ y (fun _ ↦ w)) =ᶠ[𝓝 z]
         fun y ↦ -(2 : ℝ)⁻¹ * fderiv ℝ f y (Complex.I • w) := by
     filter_upwards [(isOpen_extChartAt_target x₀).mem_nhds hz] with y hy
     have hmd_symm : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm y :=
@@ -989,17 +940,21 @@ theorem chartHerm_realIDelDelBar {ι : Type*} (b : Basis ι ℂ E)
     rw [RoughForm.inChartAt_apply]
     have hvec : (fun _ : Fin 1 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
         (range 𝓘(ℝ, E)) y w) =
-        ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm y w] := by
-      ext i; fin_cases i; simp [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
-    rw [hvec, realHalfDC_apply, ← holoChart_mfderiv_symm_smul_I x₀ hy w, hchain]
+        ![mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
+          (range 𝓘(ℝ, E)) y w] := by
+      ext i; fin_cases i; rfl
+    rw [hvec, realHalfDC_apply,
+      SmoothAlmostComplexStructure.ofComplexManifold_apply_mfderivWithin_extChartAt_symm hy]
+    simp only [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
+    rw [hchain]
   have hhalf_diff :
-      DifferentiableAt ℝ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).1 x₀) z := by
+      DifferentiableAt ℝ (RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).val x₀) z := by
     have h := (realHalfDC E φ).isSmoothForm.contDiffOn_inChartAt_interior_target x₀
     rw [(isOpen_extChartAt_target x₀).interior_eq] at h
     exact ((h z hz).contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds hz)).differentiableAt
       (by simp)
   have hddbar (u v : E) :
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realIDelDelBar E φ).1 x₀ z ![u, v] =
+      RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realIDelDelBar E φ).val x₀ z ![u, v] =
         (2 : ℝ)⁻¹ * (fderiv ℝ (fderiv ℝ f) z v (Complex.I • u) -
           fderiv ℝ (fderiv ℝ f) z u (Complex.I • v)) := by
     have hz_int : z ∈ interior (extChartAt 𝓘(ℝ, E) x₀).target := by
@@ -1010,7 +965,7 @@ theorem chartHerm_realIDelDelBar {ι : Type*} (b : Basis ι ℂ E)
     have hdf : DifferentiableAt ℝ (fderiv ℝ f) z :=
       (hf_at.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
     have hderiv_apply (w dir : E) :
-        fderiv ℝ (fun y ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).1 x₀ y (fun _ ↦ w))
+        fderiv ℝ (fun y ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (realHalfDC E φ).val x₀ y (fun _ ↦ w))
             z dir =
           -(2 : ℝ)⁻¹ * fderiv ℝ (fderiv ℝ f) z dir (Complex.I • w) := by
       have h1 : HasFDerivAt (fun y ↦ -(2 : ℝ)⁻¹ * fderiv ℝ f y (Complex.I • w))
@@ -1174,23 +1129,24 @@ theorem mongeAmpereRatio_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b :
     have hA_eq (η : SmoothTwoForm 𝓘(ℝ, E) M)
         (hinv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :
         chartHerm b' η x₀ z = Pᵀ * chartHerm b₀ η x₀ z * P.map star := by
-      have hpull : hermMatrixOfForm b' (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z) =
-          hermMatrixOfForm b₀ ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z).compContinuousLinearMap
+      have hpull : hermMatrixOfForm b' (RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z) =
+          hermMatrixOfForm b₀ ((RoughForm.inChartAt (I :=
+              𝓘(ℝ, E)) η.val x₀ z).compContinuousLinearMap
             (A.restrictScalars ℝ)) := by
         ext α β
         rw [hermMatrixOfForm_apply, hermMatrixOfForm_apply]
         have hAb (γ : Fin (finrank ℂ E)) : A (b₀ γ) = b' γ := by simp [A]
-        have h1 : ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z).compContinuousLinearMap
+        have h1 : ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z).compContinuousLinearMap
               (A.restrictScalars ℝ)) ![b₀ α, Complex.I • b₀ β] =
-            RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![b' α, Complex.I • b' β] := by
+            RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![b' α, Complex.I • b' β] := by
           simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
             ContinuousLinearMap.coe_restrictScalars']
           congr 1; ext i; fin_cases i
           · simp [hAb]
           · simp [map_smul, hAb]
-        have h2 : ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z).compContinuousLinearMap
+        have h2 : ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z).compContinuousLinearMap
               (A.restrictScalars ℝ)) ![b₀ α, b₀ β] =
-            RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z ![b' α, b' β] := by
+            RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z ![b' α, b' β] := by
           simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
             ContinuousLinearMap.coe_restrictScalars']
           congr 1; ext i; fin_cases i <;> simp [hAb]
@@ -1228,19 +1184,19 @@ theorem mongeAmpereRatio_pos (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
 
 /-- Pointwise top-form identity `τ^n(x) = mongeAmpereRatio hσ hτ x • σ^n(x)`. -/
 theorem wedgePow_eq_mongeAmpereRatio_smul (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
-    (τ.wedgePow (finrank ℂ E)).1 x =
-      mongeAmpereRatio hσ hτ x • (σ.wedgePow (finrank ℂ E)).1 x := by
+    (τ.wedgePow (finrank ℂ E)).val x =
+      mongeAmpereRatio hσ hτ x • (σ.wedgePow (finrank ℂ E)).val x := by
   let b := Module.finBasis ℂ E
   rw [SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
   have h := wedgePow_eq_det_smul b (eval_I_smul_of_invariant hσ.invariant x)
     (fun v hv ↦ eval_I_smul_pos_of_tames hσ.tames x hv)
     (eval_I_smul_of_invariant hτ.invariant x)
   have hch (η : SmoothTwoForm 𝓘(ℝ, E) M) :
-      chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.1 x) := by
+      chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.val x) := by
     rw [chartHerm, RoughForm.inChartAt_extChartAt_self]
-  change (τ.1 x).wedgePow (finrank ℂ E) =
+  change (τ.val x).wedgePow (finrank ℂ E) =
     (((chartHerm b σ x (extChartAt 𝓘(ℝ, E) x x))⁻¹ *
-      chartHerm b τ x (extChartAt 𝓘(ℝ, E) x x)).det).re • (σ.1 x).wedgePow (finrank ℂ E)
+      chartHerm b τ x (extChartAt 𝓘(ℝ, E) x x)).det).re • (σ.val x).wedgePow (finrank ℂ E)
   rw [hch σ, hch τ]
   exact h
 

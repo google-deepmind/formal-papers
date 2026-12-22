@@ -6,6 +6,7 @@ module
 
 public import PaperLib.Optimization.FirstOrder.BregmanMirror.Legendre
 public import PaperLib.Optimization.FirstOrder.BregmanMirror.RelativeSmooth
+public import PaperLib.Optimization.FirstOrder.RelativeStrongConvexity
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -27,9 +28,10 @@ third-order conjugate gain estimates for Bregman divergences and Legendre mirror
    asymmetric Bregman ratio bounds, invariance under Legendre–Fenchel conjugation, and the exact
    value `1` for the Euclidean half-squared-norm potential.
 2. **Relative strong convexity and radial boundary extensions** (`IsRelStronglyConvexOn`):
-   equivalence with convexity of `f - μ * ω`, nonnegativity of `erealBregmanDiv` on `Γ₀(E)`, and
-   radial extension of relative smoothness and relative strong convexity from
-   `interior {z | ω z ≠ ⊤}` to the full effective domain `{z | ω z ≠ ⊤}`.
+   factored onto `Optimization.IsRelativelyWeaklyConvexOn` with equivalence to convexity of
+   `f - μ * ω` and canonical `Optimization.IsRelativelyStronglyConvexOn`, nonnegativity of
+   `erealBregmanDiv` on `Γ₀(E)`, and radial extension of relative smoothness and relative strong
+   convexity from `interior {z | ω z ≠ ⊤}` to the full effective domain `{z | ω z ≠ ⊤}`.
 3. **Dragomir dual Bregman smoothness and dual midpoint convexity**: dual mirror-step divergence
    control under relative `L`-smoothness for `η * L ≤ 1`, left convexity of `D_{ω⋆}(·, v)`, and
    primal-right midpoint convexity along averaged dual steps.
@@ -64,6 +66,7 @@ third-order conjugate gain estimates for Bregman divergences and Legendre mirror
   `PaperLib.Optimization.isRelStronglyConvexOn_empty`,
   `PaperLib.Optimization.isRelSmoothOn_self_one`,
   `PaperLib.Optimization.isRelStronglyConvexOn_iff_convexOn_sub`,
+  `PaperLib.Optimization.isRelStronglyConvexOn_iff_isRelativelyStronglyConvexOn`,
   `PaperLib.Optimization.erealBregmanDiv_nonneg_of_inGamma0`,
   `PaperLib.Optimization.erealBregmanDiv_le_mul_of_isRelSmoothOn`,
   `PaperLib.Optimization.mul_erealBregmanDiv_le_of_isRelStronglyConvexOn`.
@@ -87,6 +90,11 @@ third-order conjugate gain estimates for Bregman divergences and Legendre mirror
   `PaperLib.Optimization.bregmanDivergence_add_smul_le_of_abs_le_one`,
   `PaperLib.Optimization.hessian_legendreConj_lower_bound_of_gradient_lipschitz`,
   `PaperLib.Optimization.exists_hessian_lipschitz_not_bounded_step_gain`.
+
+## References
+
+* Cheik Traoré, Peter Ochs, *Bregman Stochastic Proximal Point Algorithm with Variance
+  Reduction*, arXiv:2510.16655 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,55 +409,59 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- A potential `f : E → ℝ` is `μ`-relatively strongly convex with respect to a reference potential
-`ω : E → ℝ` on `C : Set E` if `μ * D_ω(x, y) ≤ D_f(x, y)` for all `x, y ∈ C`. -/
+`ω : E → ℝ` on `C : Set E` if `μ * D_ω(x, y) ≤ D_f(x, y)` for all `x, y ∈ C` (factored onto
+`Optimization.IsRelativelyWeaklyConvexOn C (-μ) ω f`). -/
 @[expose]
 def IsRelStronglyConvexOn (ω : E → ℝ) (C : Set E) (μ : ℝ) (f : E → ℝ) : Prop :=
-  ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → μ * bregmanDivergence ω x y ≤ bregmanDivergence f x y
+  _root_.Optimization.IsRelativelyWeaklyConvexOn C (-μ) ω f
 
 /-- Definitional unfolding of `IsRelStronglyConvexOn`. -/
 theorem isRelStronglyConvexOn_def (ω : E → ℝ) (C : Set E) (μ : ℝ) (f : E → ℝ) :
     IsRelStronglyConvexOn ω C μ f ↔
-      ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → μ * bregmanDivergence ω x y ≤ bregmanDivergence f x y :=
-  Iff.rfl
+      ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → μ * bregmanDivergence ω x y ≤ bregmanDivergence f x y := by
+  rw [IsRelStronglyConvexOn, _root_.Optimization.isRelativelyWeaklyConvexOn_iff]
+  refine forall₂_congr fun x _ ↦ forall₂_congr fun y _ ↦ ?_
+  rw [bregmanDivergence_def f, neg_mul, neg_neg]
 
 /-- Equivalence characterization of `IsRelStronglyConvexOn`. -/
 @[grind =]
 theorem isRelStronglyConvexOn_iff {ω : E → ℝ} {C : Set E} {μ : ℝ} {f : E → ℝ} :
     IsRelStronglyConvexOn ω C μ f ↔
       ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → μ * bregmanDivergence ω x y ≤ bregmanDivergence f x y :=
-  Iff.rfl
+  isRelStronglyConvexOn_def ω C μ f
 
 /-- Applying `IsRelStronglyConvexOn` at points `x, y ∈ C` yields `μ * D_ω(x, y) ≤ D_f(x, y)`. -/
 theorem IsRelStronglyConvexOn.le_bregmanDivergence {ω f : E → ℝ} {C : Set E} {μ : ℝ}
     (hf : IsRelStronglyConvexOn ω C μ f) {x y : E} (hx : x ∈ C) (hy : y ∈ C) :
     μ * bregmanDivergence ω x y ≤ bregmanDivergence f x y :=
-  hf hx hy
+  isRelStronglyConvexOn_iff.mp hf hx hy
 
 /-- Decreasing the relative strong convexity modulus preserves `IsRelStronglyConvexOn` when the
 reference Bregman divergence is nonnegative on `C`. -/
 theorem IsRelStronglyConvexOn.mono {ω f : E → ℝ} {C : Set E} {μ₁ μ₂ : ℝ}
     (hf : IsRelStronglyConvexOn ω C μ₂ f) (hμ : μ₁ ≤ μ₂)
     (hω : ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → 0 ≤ bregmanDivergence ω x y) :
-    IsRelStronglyConvexOn ω C μ₁ f := fun _ hx _ hy ↦
-  (mul_le_mul_of_nonneg_right hμ (hω hx hy)).trans (hf hx hy)
+    IsRelStronglyConvexOn ω C μ₁ f :=
+  _root_.Optimization.IsRelativelyWeaklyConvexOn.mono_of_bregmanDivergence_nonneg hf
+    (neg_le_neg hμ) fun _ hx _ hy ↦ hω hx hy
 
 /-- Every potential `ω` is `1`-relatively strongly convex with respect to itself on any set `C`. -/
 @[simp]
 theorem isRelStronglyConvexOn_self_one (ω : E → ℝ) (C : Set E) :
-    IsRelStronglyConvexOn ω C 1 ω := fun _ _ _ _ ↦ by
-  rw [one_mul]
+    IsRelStronglyConvexOn ω C 1 ω :=
+  isRelStronglyConvexOn_iff.mpr fun _ _ _ _ ↦ by rw [one_mul]
 
 /-- The zero potential is `0`-relatively strongly convex with respect to any reference `ω`. -/
 @[simp]
 theorem isRelStronglyConvexOn_zero_right (ω : E → ℝ) (C : Set E) :
-    IsRelStronglyConvexOn ω C 0 (0 : E → ℝ) := fun _ _ _ _ ↦ by
-  rw [zero_mul, bregmanDivergence_def]
-  simp
+    IsRelStronglyConvexOn ω C 0 (0 : E → ℝ) :=
+  isRelStronglyConvexOn_iff.mpr fun _ _ _ _ ↦ by rw [zero_mul, bregmanDivergence_def]; simp
 
 /-- Any potential is vacuously `μ`-relatively strongly convex on the empty set. -/
 @[simp]
 theorem isRelStronglyConvexOn_empty (ω : E → ℝ) (μ : ℝ) (f : E → ℝ) :
-    IsRelStronglyConvexOn ω ∅ μ f := fun _ hx ↦ False.elim hx
+    IsRelStronglyConvexOn ω ∅ μ f :=
+  isRelStronglyConvexOn_iff.mpr fun _ hx ↦ False.elim hx
 
 /-- On a convex set `C` where `ω` and `f` are Fréchet differentiable, `f` is `μ`-relatively
 strongly convex with respect to `ω` if and only if `f - μ * ω` is convex on `C`. -/
@@ -457,20 +469,11 @@ theorem isRelStronglyConvexOn_iff_convexOn_sub {ω f : E → ℝ} {C : Set E} {�
     (hC_conv : Convex ℝ C)
     (hω : ∀ x ∈ C, DifferentiableAt ℝ ω x) (hf : ∀ x ∈ C, DifferentiableAt ℝ f x) :
     IsRelStronglyConvexOn ω C μ f ↔ ConvexOn ℝ C (fun x ↦ f x - μ * ω x) := by
-  have hdiff : ∀ z ∈ C,
-      HasFDerivWithinAt (fun x ↦ f x - μ * ω x)
-        (fderiv ℝ f z - μ • fderiv ℝ ω z) C z := fun z hz ↦
-    ((hf z hz).hasFDerivAt.sub ((hω z hz).hasFDerivAt.const_mul μ)).hasFDerivWithinAt
-  rw [isRelStronglyConvexOn_def, convexOn_iff_tangent_le_of_hasFDerivWithinAt hC_conv hdiff]
-  refine ⟨fun hrel x hx y hy ↦ ?_, fun htan x hx y hy ↦ ?_⟩
-  · have hle := hrel hx hy
-    rw [bregmanDivergence_def, bregmanDivergence_def] at hle
-    simp only [sub_apply, smul_apply, smul_eq_mul]
-    linarith
-  · have hle := htan x hx y hy
-    rw [bregmanDivergence_def, bregmanDivergence_def]
-    simp only [sub_apply, smul_apply, smul_eq_mul] at hle
-    linarith
+  rw [IsRelStronglyConvexOn,
+    _root_.Optimization.isRelativelyWeaklyConvexOn_iff_convexOn_add hC_conv
+      (fun x hx ↦ (hω x hx).hasFDerivAt) (fun x hx ↦ (hf x hx).hasFDerivAt)]
+  have heq : (fun x ↦ -μ * ω x + f x) = fun x ↦ f x - μ * ω x := by ext x; ring
+  rw [heq]
 
 /-- Nonnegativity of `erealBregmanDiv` on `dom f` at any anchor `y ∈ dom f` where `(f ·).toReal`
 is Fréchet differentiable. -/
@@ -487,25 +490,32 @@ end NormedSpace
 section HilbertSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
+/-- Every potential `ω` on a real Hilbert space is `1`-relatively smooth with respect to itself on
+any set `C`. -/
+theorem isRelSmoothOn_self_one (ω : E → ℝ) (C : Set E) :
+    IsRelSmoothOn ω C 1 ω :=
+  _root_.Optimization.isRelativelySmoothOn_self_one C ω
+
 /-- First-order inner-product lower bound from `IsRelStronglyConvexOn` when `f` is differentiable
 at the anchor `y`. -/
 theorem IsRelStronglyConvexOn.add_inner_add_le {ω f : E → ℝ} {C : Set E} {μ : ℝ}
     (hf : IsRelStronglyConvexOn ω C μ f) {x y : E} (hx : x ∈ C) (hy : y ∈ C)
     (hdiff : DifferentiableAt ℝ f y) :
     f y + ⟪gradient f y, x - y⟫_ℝ + μ * bregmanDivergence ω x y ≤ f x := by
-  have hle := hf hx hy
+  have hle := hf.le_bregmanDivergence hx hy
   rw [hdiff.hasGradientAt.hasFDerivAt.bregmanDivergence_eq,
     InnerProductSpace.toDual_apply_apply] at hle
   linarith
 
-/-- Every potential `ω` on a real Hilbert space is `1`-relatively smooth with respect to itself on
-any set `C`. -/
-theorem isRelSmoothOn_self_one (ω : E → ℝ) (C : Set E) :
-    IsRelSmoothOn ω C 1 ω := by
-  rw [isRelSmoothOn_def]
-  intro x _ y _
-  rw [one_mul, bregmanDivergence_def, gradient, InnerProductSpace.toDual_symm_apply]
-  linarith
+/-- Bridge between first-order Bregman `IsRelStronglyConvexOn` and canonical subgradient
+`Optimization.IsRelativelyStronglyConvexOn` on a real Hilbert space for convex differentiable
+`f` and differentiable `ω` on a convex set `C`. -/
+theorem isRelStronglyConvexOn_iff_isRelativelyStronglyConvexOn {ω f : E → ℝ} {C : Set E} {μ : ℝ}
+    (hC_conv : Convex ℝ C) (hf_conv : ConvexOn ℝ C f)
+    (hω : ∀ x ∈ C, DifferentiableAt ℝ ω x) (hf : ∀ x ∈ C, DifferentiableAt ℝ f x) :
+    IsRelStronglyConvexOn ω C μ f ↔ _root_.Optimization.IsRelativelyStronglyConvexOn C μ ω f :=
+  (_root_.Optimization.isRelativelyStronglyConvexOn_iff_isRelativelyWeaklyConvexOn_neg
+    hC_conv hf_conv hω hf).symm
 
 end HilbertSpace
 

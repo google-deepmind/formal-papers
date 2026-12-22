@@ -195,7 +195,7 @@ def pullbackInl (A : Type u) [CStarAlgebra A] (α : A ≃⋆ₐ[ℂ] A) :
 /-- Second-coordinate projection $p_2 : P \to \mathcal{T}(A, \alpha)$. -/
 def pullbackSnd (A : Type u) [CStarAlgebra A] (α : A ≃⋆ₐ[ℂ] A) :
     PullbackSubalg A α →⋆ₐ[ℂ] ToeplitzExt A α where
-  toFun p := p.1.2
+  toFun p := p.val.2
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
@@ -229,7 +229,7 @@ def pullbackShift (A : Type u) [CStarAlgebra A] (α : A ≃⋆ₐ[ℂ] A) :
 lemma pullbackInl_injective (A : Type u) [CStarAlgebra A] (α : A ≃⋆ₐ[ℂ] A) :
     Function.Injective (pullbackInl A α) := fun _ _ h ↦
   ToeplitzExt.compactEmbedding_injective A α
-    (congrArg (fun p : PullbackSubalg A α ↦ p.1.1) h)
+    (congrArg (fun p : PullbackSubalg A α ↦ p.val.1) h)
 
 /-- The diagonal section `pullbackDiag` is a right inverse to `pullbackSnd`. -/
 @[simp]
@@ -250,12 +250,13 @@ lemma pullback_exact (A : Type u) [CStarAlgebra A] (α : A ≃⋆ₐ[ℂ] A)
     (pullbackSnd A α).toNonUnitalStarAlgHom p = 0 ↔ p ∈ Set.range (pullbackInl A α) := by
   constructor
   · intro hp
-    have h2 : p.1.2 = 0 := hp
-    have hq : ToeplitzExt.quotientMap A α p.1.1 = 0 := by
-      have hp' : ToeplitzExt.quotientMap A α p.1.1 = ToeplitzExt.quotientMap A α p.1.2 := p.2
+    have h2 : p.val.2 = 0 := hp
+    have hq : ToeplitzExt.quotientMap A α p.val.1 = 0 := by
+      have hp' : ToeplitzExt.quotientMap A α p.val.1 = ToeplitzExt.quotientMap A α p.val.2 :=
+          p.property
       rw [h2, map_zero] at hp'
       exact hp'
-    obtain ⟨k, hk⟩ := (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A α p.1.1).mp hq
+    obtain ⟨k, hk⟩ := (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A α p.val.1).mp hq
     exact ⟨k, Subtype.ext (Prod.ext hk h2.symm)⟩
   · rintro ⟨k, rfl⟩
     rfl
@@ -510,7 +511,7 @@ def extInl (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) :
 /-- Second-coordinate projection $\pi_2 : \mathcal{E} \to \mathcal{T}(A, \alpha)$. -/
 def extSnd (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) :
     ExtensionSubalg ρ →⋆ₐ[ℂ] ToeplitzExt A α where
-  toFun p := p.1.2
+  toFun p := p.val.2
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
@@ -535,7 +536,7 @@ def extSect (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) :
 /-- Injectivity of `extInl ρ` when the representation `ρ` is injective. -/
 lemma extInl_injective (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H))
     (hρ : Function.Injective ρ) : Function.Injective (extInl ρ) := fun _ _ h ↦
-  compactRep_injective ρ hρ (congrArg (fun p : ExtensionSubalg ρ ↦ p.1.1) h)
+  compactRep_injective ρ hρ (congrArg (fun p : ExtensionSubalg ρ ↦ p.val.1) h)
 
 /-- The canonical section `extSect ρ` splits `extSnd ρ`. -/
 lemma extSnd_extSect (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) (x : ToeplitzExt A α) :
@@ -546,8 +547,8 @@ lemma ext_exact (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : Exte
     (extSnd ρ).toNonUnitalStarAlgHom p = 0 ↔ p ∈ Set.range (extInl ρ) := by
   constructor
   · intro hp
-    have h2 : p.1.2 = 0 := hp
-    have hmem : p.1.1 - fockOfB ρ p.1.2 ∈ Set.range (compactRep ρ) := p.2
+    have h2 : p.val.2 = 0 := hp
+    have hmem : p.val.1 - fockOfB ρ p.val.2 ∈ Set.range (compactRep ρ) := p.property
     rw [h2, map_zero, sub_zero] at hmem
     obtain ⟨k, hk⟩ := hmem
     exact ⟨k, Subtype.ext (Prod.ext hk h2.symm)⟩
@@ -558,12 +559,12 @@ lemma ext_exact (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : Exte
 $(x_1, x_2) \mapsto (\psi_0(x_1), x_2)$. -/
 def pullbackToExt (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H)) :
     PullbackSubalg A α →⋆ₐ[ℂ] ExtensionSubalg ρ where
-  toFun p := ⟨(fockOfB ρ p.1.1, p.1.2), by
-    change fockOfB ρ p.1.1 - fockOfB ρ p.1.2 ∈ Set.range (compactRep ρ)
-    have hq : ToeplitzExt.quotientMap A α (p.1.1 - p.1.2) = 0 := by
-      rw [map_sub, sub_eq_zero]; exact p.2
+  toFun p := ⟨(fockOfB ρ p.val.1, p.val.2), by
+    change fockOfB ρ p.val.1 - fockOfB ρ p.val.2 ∈ Set.range (compactRep ρ)
+    have hq : ToeplitzExt.quotientMap A α (p.val.1 - p.val.2) = 0 := by
+      rw [map_sub, sub_eq_zero]; exact p.property
     obtain ⟨k, hk⟩ :=
-      (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A α (p.1.1 - p.1.2)).mp hq
+      (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A α (p.val.1 - p.val.2)).mp hq
     refine ⟨CompactStabilization.map (ToeplitzExt.ofA A α).toNonUnitalStarAlgHom k, ?_⟩
     rw [← map_sub, ← hk]
     exact (DFunLike.congr_fun (fockOfB_comp_compactEmbedding ρ) k).symm⟩
@@ -911,10 +912,10 @@ private lemma extHomotopy_of_single (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →
 lemma continuous_extHomotopy (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] H))
     (x : ToeplitzExt A α) :
     Continuous fun t : unitInterval ↦ (extHomotopy ρ t).toNonUnitalStarAlgHom x := by
-  have hcont_V : Continuous fun t : unitInterval ↦ (extRotIsom ρ t).1 := by
+  have hcont_V : Continuous fun t : unitInterval ↦ (extRotIsom ρ t).val := by
     refine Continuous.prodMk ?_ continuous_const
     have hθ : Continuous fun t : unitInterval ↦ Real.pi * (t : ℝ) / 2 :=
-      (continuous_const.mul continuous_subtype_val).div_const 2
+      (continuous_const.mul continuous_subtypeVal).div_const 2
     have hc : Continuous fun t : unitInterval ↦
         ((Real.cos (Real.pi * (t : ℝ) / 2) : ℝ) : ℂ) :=
       Complex.continuous_ofReal.comp (Real.continuous_cos.comp hθ)
@@ -944,17 +945,17 @@ lemma continuous_extHomotopy (ρ : ToeplitzExt A α →⋆ₐ[ℂ] (H →L[ℂ] 
     exact Finset.sum_congr rfl fun p _ ↦ extHomotopy_of_single ρ t p.1 p.2 (f.toFinsupp p)
   rw [hsum]
   have hsum_val_cont : Continuous fun t : unitInterval ↦
-      (∑ p ∈ f.toFinsupp.support, term p t : ExtensionSubalg ρ).1 := by
+      (∑ p ∈ f.toFinsupp.support, term p t : ExtensionSubalg ρ).val := by
     refine Finset.induction_on f.toFinsupp.support ?_ ?_
     · refine (continuous_const : Continuous fun _ : unitInterval ↦
         (0 : (SeqHilb H →L[ℂ] SeqHilb H) × ToeplitzExt A α)).congr fun _ ↦ ?_
       simp only [Finset.sum_empty, ZeroMemClass.coe_zero]
     · intro p s hp ih
-      have hct : Continuous fun t : unitInterval ↦ (term p t).1 := by
-        have hterm_val : (fun t : unitInterval ↦ (term p t).1) =
+      have hct : Continuous fun t : unitInterval ↦ (term p t).val := by
+        have hterm_val : (fun t : unitInterval ↦ (term p t).val) =
             fun t : unitInterval ↦
-              (extSect ρ (ToeplitzExt.ofA A α (f.toFinsupp p))).1 *
-                (extRotIsom ρ t).1 ^ p.1 * star (extRotIsom ρ t).1 ^ p.2 := by
+              (extSect ρ (ToeplitzExt.ofA A α (f.toFinsupp p))).val *
+                (extRotIsom ρ t).val ^ p.1 * star (extRotIsom ρ t).val ^ p.2 := by
           funext t
           simp only [term, MulMemClass.coe_mul, SubmonoidClass.coe_pow, StarMemClass.coe_star]
         rw [hterm_val]

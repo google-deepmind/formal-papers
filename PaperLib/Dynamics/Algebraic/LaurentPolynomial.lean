@@ -128,8 +128,8 @@ theorem isDomain : IsDomain (LaurentPolynomialZ d) := by
 variable (d) in
 /-- Hilbert's Basis Theorem for integer Laurent polynomials: $R_d$ is a Noetherian ring. -/
 theorem isNoetherianRing : IsNoetherianRing (LaurentPolynomialZ d) := by
-  have : AddMonoid.FG (Fin d → ℤ) := by
-    rw [← AddGroup.fg_iff_addMonoid_fg, ← Module.Finite.iff_addGroup_fg]; infer_instance
+  have : AddMonoid.FG (Fin d → ℤ) :=
+    AddGroup.fg_iff_addMonoid_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
   have : Algebra.FiniteType ℤ (LaurentPolynomialZ d) := inferInstance
   exact Algebra.FiniteType.isNoetherianRing ℤ (LaurentPolynomialZ d)
 
@@ -193,7 +193,7 @@ private lemma eq_single_of_card_support_eq_one {A ι : Type*} [Semiring A]
     AddMonoidAlgebra.ext (Finsupp.ext fun k ↦ ?_)⟩
   rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]; split_ifs with hmk
   · rw [hmk]
-  · exact Finsupp.notMem_support_iff.mp (by rw [hm]; simp [Ne.symm hmk])
+  · exact Finsupp.notMem_support_iff.mp (by rw [hm]; simp [hmk])
 
 private lemma single_factor_of_mul_eq_single {A : Type*} [CommRing A] [IsDomain A] {n : ℕ}
     {f g : AddMonoidAlgebra A (Fin n → ℤ)} {m : Fin n → ℤ} {a : A} (ha : a ≠ 0)
@@ -217,7 +217,7 @@ private lemma single_factor_of_mul_eq_single {A : Type*} [CommRing A] [IsDomain 
         rw [AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd hu]
         exact mul_ne_zero (Finsupp.mem_support_iff.mp hp.1) (Finsupp.mem_support_iff.mp hp.2)
       rw [hfg, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hc
-      by_contra h'; simp [h'] at hc
+      by_contra h'; simp [Ne.symm h'] at hc
     rw [Finset.mem_product] at hp₂
     have heq := (hmem p₁ hp₁ hu₁).symm.trans (hmem p₂ (Finset.mem_product.mpr hp₂) hu₂)
     exact hne (Prod.ext (hu₁ hp₂.1 hp₂.2 heq.symm).1.symm (hu₁ hp₂.1 hp₂.2 heq.symm).2.symm)
@@ -228,8 +228,9 @@ private lemma single_factor_of_mul_eq_single {A : Type*} [CommRing A] [IsDomain 
   rw [hf_eq, hg_eq, AddMonoidAlgebra.single_mul_single] at hfg
   have hc := congr_arg (fun p : AddMonoidAlgebra A (Fin n → ℤ) ↦ p.coeff m) hfg
   simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, ↓reduceIte] at hc
-  have hmeq : m₁ + m₂ = m := by by_contra h; simp [h] at hc; exact ha hc.symm
-  simp only [hmeq, ↓reduceIte] at hc
+  have hmeq : m₁ + m₂ = m := by
+    by_contra h; simp only [Ne.symm h, ↓reduceIte] at hc; exact ha hc.symm
+  simp only [hmeq.symm, ↓reduceIte] at hc
   exact ⟨m₁, m₂, f.coeff m₁, g.coeff m₂, hmeq, hc, hf_eq, hg_eq⟩
 
 /-- The units of $R_d$ are precisely the signed monomials $\pm u^m$. -/
@@ -434,8 +435,8 @@ private lemma exists_nonneg_shift {d : ℕ} (f : LaurentPolynomialZ d) :
     induction h using AddMonoidAlgebra.induction_linear with
     | zero => simp
     | add p q ih₁ ih₂ =>
-      rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-        Finsupp.add_apply, ih₁, ih₂]
+      rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+        add_apply, ih₁, ih₂]
     | single m' c =>
       change (monomialZ d k 1 * monomialZ d m' c).coeff m = (monomialZ d m' c).coeff (m - k)
       rw [monomialZ_mul, one_mul, monomialZ_def, monomialZ_def, AddMonoidAlgebra.coeff_single,
@@ -480,7 +481,7 @@ private lemma coeff_toMvPolynomialZ_of_nonneg {d : ℕ} {g : LaurentPolynomialZ 
         have hαi : (m i).toNat = α i := by
           simpa using congrArg (fun f : Fin d →₀ ℕ ↦ f i) heq
         dsimp [m₀]; omega
-      simp [hne']
+      simp [hne'.symm]
     · intro hnot; exact absurd hm₀ hnot
   · rw [Finset.sum_eq_zero fun m hm ↦ ?_, Finsupp.notMem_support_iff.mp hm₀]
     have hne' : (Finsupp.equivFunOnFinite.symm fun i ↦ (m i).toNat) ≠ α := fun heq ↦ hm₀ <| by
@@ -490,7 +491,7 @@ private lemma coeff_toMvPolynomialZ_of_nonneg {d : ℕ} {g : LaurentPolynomialZ 
       have hαi : (m i).toNat = α i := by
         simpa using congrArg (fun f : Fin d →₀ ℕ ↦ f i) heq
       dsimp [m₀]; omega
-    simp [hne']
+    simp [hne'.symm]
 
 private lemma toMvPolynomialZ_ne_zero {d : ℕ} {g : LaurentPolynomialZ d} (hg : g ≠ 0)
     (hsupp : ∀ m ∈ g.coeff.support, ∀ i : Fin d, 0 ≤ m i) :
@@ -500,7 +501,7 @@ private lemma toMvPolynomialZ_ne_zero {d : ℕ} {g : LaurentPolynomialZ d} (hg :
   let α : Fin d →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ (m i).toNat
   intro hzero
   have hc := congrArg (fun P : MvPolynomial (Fin d) ℂ ↦ P.coeff α) hzero
-  rw [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+  rw [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero, zero_apply,
     coeff_toMvPolynomialZ_of_nonneg hsupp α] at hc
   have hm_eq : (fun i ↦ (α i : ℤ)) = m := by
     ext i; have := hsupp m hm i; simp [α]; omega
@@ -534,8 +535,8 @@ private lemma toUnitAddTorus_toMvPolynomialZ {d : ℕ} {g : LaurentPolynomialZ d
   rw [Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hi := hsupp m hm i
-  have hfourier : fourier 1 (θ i : UnitAddCircle) = (unitTorusParam θ i : ℂ) := by
-    rw [fourier_coe_apply]
+  have hfourier : AddCircle.fourier 1 (θ i : UnitAddCircle) = (unitTorusParam θ i : ℂ) := by
+    rw [AddCircle.fourier_coe_apply]
     simp only [unitTorusParam, Units.val_mk0, Int.cast_one, mul_one, Complex.ofReal_one, div_one]
   have hexp : ((Finsupp.equivFunOnFinite.symm fun j ↦ (m j).toNat) i : ℤ) = m i := by
     have : (Finsupp.equivFunOnFinite.symm fun j ↦ (m j).toNat) i = (m i).toNat := rfl
@@ -626,7 +627,7 @@ private lemma logMahlerMeasure_nonneg_of_int :
       (MvPolynomial.volume_setOfPred_toUnitAddTorus_eq_zero hAC_ne)] with ϑ' hϑ'
     simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hϑ'
     set q : Polynomial ℂ :=
-      Polynomial.map (MvPolynomial.eval fun j ↦ fourier 1 (ϑ' j)) QC with hq_def
+      Polynomial.map (MvPolynomial.eval fun j ↦ AddCircle.fourier 1 (ϑ' j)) QC with hq_def
     have hq_lc : q.leadingCoeff = MvPolynomial.toUnitAddTorus (Fin n) QC.leadingCoeff ϑ' := by
       rw [MvPolynomial.toUnitAddTorus_apply]
       exact Polynomial.leadingCoeff_map_of_leadingCoeff_ne_zero _

@@ -65,6 +65,11 @@ monotone-completeness theory of sequence spaces `lp E p`:
   `lp.not_hasAMNorm_nat_one`, `lp.isMonotonicallyComplete_nat_infty`,
   `lp.not_hasOrderContinuousNorm_nat_infty`, `lp.not_isKBSpace_nat_infty`,
   `lp.isArchimedeanLatticeGroup_nat_infty`
+
+## References
+
+* Eduard Emelyanov, *On Levi operators between normed and vector lattices*, arXiv:2506.12578
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,7 +170,7 @@ variable {α : Type*} {E : α → Type*} [∀ i, NormedAddCommGroup (E i)]
 
 /-- Coordinatewise partial order on `lp E p` when each fiber `E i` is partially ordered. -/
 instance instPartialOrder : PartialOrder (lp E p) :=
-  PartialOrder.lift (fun f : lp E p ↦ (f : ∀ i, E i)) Subtype.coe_injective
+  PartialOrder.lift (fun f : lp E p ↦ (f : ∀ i, E i)) DFunLike.coe_injective
 
 /-- Order comparison in `lp E p` holds if and only if it holds coordinatewise. -/
 @[simp, grind =]
@@ -245,7 +250,7 @@ theorem inf_apply (f g : lp E p) (i : α) : (f ⊓ g) i = f i ⊓ g i := rfl
 /-- Coordinatewise lattice structure on `lp E p` when each fiber `E i` is a normed lattice-ordered
 group with a solid norm. Its underlying `PartialOrder` is definitionally `lp.instPartialOrder`. -/
 instance instLattice : Lattice (lp E p) :=
-  Subtype.coe_injective.lattice (fun f : lp E p ↦ (f : ∀ i, E i)) .rfl .rfl coeFn_sup coeFn_inf
+  DFunLike.coe_injective.lattice (fun f : lp E p ↦ (f : ∀ i, E i)) .rfl .rfl coeFn_sup coeFn_inf
 
 @[simp, norm_cast, grind =]
 theorem coeFn_abs (f : lp E p) : ⇑|f| = |⇑f| := rfl
@@ -339,7 +344,7 @@ instance instHasALNormOne {α : Type*} {E : α → Type*}
     have hxy_sum : HasSum (fun i ↦ ‖(x + y) i‖) ‖x + y‖ := by
       simpa using lp.hasSum_norm hpos (x + y)
     refine hxy_sum.unique ?_
-    simpa only [coeFn_add, Pi.add_apply,
+    simpa only [FunLike.coe_add, Pi.add_apply,
       fun i ↦ (HasALNorm.norm_add_eq_add (hx i) (hy i)).symm] using hx_sum.add hy_sum
 
 end ALNormOne
@@ -436,6 +441,32 @@ theorem lpInftyInfSet_def {ι : Type*} (s : Set (lp (fun _ : ι ↦ ℝ) ∞)) :
           ⟨fun i ↦ sInf ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s), memℓp_infty_csInf h.1 h.2⟩)
         (fun _ ↦ 0) := rfl
 
+private theorem isLUB_lpInftySupSet {ι : Type*} {s : Set (lp (fun _ : ι ↦ ℝ) ∞)}
+    (hs : s.Nonempty) (hbdd : BddAbove s) : IsLUB s (lpInftySupSet s) := by
+  obtain ⟨b, hb⟩ := hbdd
+  have hbdd_i : ∀ i : ι, BddAbove ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := fun i ↦
+    ⟨b i, by rintro _ ⟨f, hf, rfl⟩; exact hb hf i⟩
+  refine ⟨fun f hf i ↦ ?_, fun g hg i ↦ ?_⟩
+  · change f i ≤ lpInftySupSet s i
+    rw [lpInftySupSet, dite_eq_left ⟨hs, b, hb⟩]
+    exact le_csSup (hbdd_i i) ⟨f, hf, rfl⟩
+  · change lpInftySupSet s i ≤ g i
+    rw [lpInftySupSet, dite_eq_left ⟨hs, b, hb⟩]
+    exact csSup_le (hs.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hg hf i)
+
+private theorem isGLB_lpInftyInfSet {ι : Type*} {s : Set (lp (fun _ : ι ↦ ℝ) ∞)}
+    (hs : s.Nonempty) (hbdd : BddBelow s) : IsGLB s (lpInftyInfSet s) := by
+  obtain ⟨a, ha⟩ := hbdd
+  have hbdd_i : ∀ i : ι, BddBelow ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := fun i ↦
+    ⟨a i, by rintro _ ⟨f, hf, rfl⟩; exact ha hf i⟩
+  refine ⟨fun f hf i ↦ ?_, fun g hg i ↦ ?_⟩
+  · change lpInftyInfSet s i ≤ f i
+    rw [lpInftyInfSet, dite_eq_left ⟨hs, a, ha⟩]
+    exact csInf_le (hbdd_i i) ⟨f, hf, rfl⟩
+  · change g i ≤ lpInftyInfSet s i
+    rw [lpInftyInfSet, dite_eq_left ⟨hs, a, ha⟩]
+    exact le_csInf (hs.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hg hf i)
+
 /-- Dedekind completeness (`ConditionallyCompleteLattice`) of `lp (fun _ : ι ↦ ℝ) ∞` under the
 coordinatewise order, extending `lp.instLattice` with coordinatewise `sSup` and `sInf`. -/
 noncomputable instance instConditionallyCompleteLatticeInfty {ι : Type*} :
@@ -443,28 +474,28 @@ noncomputable instance instConditionallyCompleteLatticeInfty {ι : Type*} :
   __ := lp.instLattice
   sSup := lpInftySupSet
   sInf := lpInftyInfSet
-  isLUB_csSup s hs hbdd := by
-    obtain ⟨b, hb⟩ := hbdd
-    have hbdd_i : ∀ i : ι, BddAbove ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := fun i ↦
-      ⟨b i, by rintro _ ⟨f, hf, rfl⟩; exact hb hf i⟩
-    refine ⟨fun f hf i ↦ ?_, fun g hg i ↦ ?_⟩
-    · change f i ≤ lpInftySupSet s i
-      rw [lpInftySupSet, dite_eq_left ⟨hs, b, hb⟩]
-      exact le_csSup (hbdd_i i) ⟨f, hf, rfl⟩
-    · change lpInftySupSet s i ≤ g i
-      rw [lpInftySupSet, dite_eq_left ⟨hs, b, hb⟩]
-      exact csSup_le (hs.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hg hf i)
-  isGLB_csInf s hs hbdd := by
-    obtain ⟨a, ha⟩ := hbdd
-    have hbdd_i : ∀ i : ι, BddBelow ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := fun i ↦
-      ⟨a i, by rintro _ ⟨f, hf, rfl⟩; exact ha hf i⟩
-    refine ⟨fun f hf i ↦ ?_, fun g hg i ↦ ?_⟩
-    · change lpInftyInfSet s i ≤ f i
-      rw [lpInftyInfSet, dite_eq_left ⟨hs, a, ha⟩]
-      exact csInf_le (hbdd_i i) ⟨f, hf, rfl⟩
-    · change g i ≤ lpInftyInfSet s i
-      rw [lpInftyInfSet, dite_eq_left ⟨hs, a, ha⟩]
-      exact le_csInf (hs.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hg hf i)
+  isLUB_sSup_of_isLUB s a ha := by
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · convert ha
+      ext i
+      exfalso
+      have hle : a ≤ a - (1 : lp (fun _ : ι ↦ ℝ) ∞) := ha.2 (by simp)
+      have hi : a i ≤ a i - 1 := hle i
+      linarith
+    · exact isLUB_lpInftySupSet hs ha.bddAbove
+  isGLB_sInf_of_isGLB s a ha := by
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · convert ha
+      ext i
+      exfalso
+      have hle : a + (1 : lp (fun _ : ι ↦ ℝ) ∞) ≤ a := ha.2 (by simp)
+      have hi : a i + 1 ≤ a i := hle i
+      linarith
+    · exact isGLB_lpInftyInfSet hs ha.bddBelow
+  exists_isLUB_of_nonempty_bddAbove s hs hbdd := by
+    exact ⟨lpInftySupSet s, isLUB_lpInftySupSet hs hbdd⟩
+  exists_isGLB_of_nonempty_bddBelow s hs hbdd := by
+    exact ⟨lpInftyInfSet s, isGLB_lpInftyInfSet hs hbdd⟩
 
 /-- For a nonempty bounded-above subset `s ⊆ lp (fun _ : ι ↦ ℝ) ∞`, `(sSup s) i` is the real
 supremum of the `i`-th coordinates of elements of `s`. -/
@@ -474,6 +505,7 @@ theorem csSup_apply {ι : Type*} {s : Set (lp (fun _ : ι ↦ ℝ) ∞)}
     (sSup s) i = sSup ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := by
   change lpInftySupSet s i = _
   rw [lpInftySupSet, dite_eq_left ⟨hs, hbdd⟩]
+  rfl
 
 /-- For a nonempty bounded-below subset `s ⊆ lp (fun _ : ι ↦ ℝ) ∞`, `(sInf s) i` is the real
 infimum of the `i`-th coordinates of elements of `s`. -/
@@ -483,6 +515,7 @@ theorem csInf_apply {ι : Type*} {s : Set (lp (fun _ : ι ↦ ℝ) ∞)}
     (sInf s) i = sInf ((fun f : lp (fun _ : ι ↦ ℝ) ∞ ↦ f i) '' s) := by
   change lpInftyInfSet s i = _
   rw [lpInftyInfSet, dite_eq_left ⟨hs, hbdd⟩]
+  rfl
 
 /-- Every norm-bounded subset of `lp (fun _ : ι ↦ ℝ) ∞` is bounded above in the coordinatewise
 order (by a nonnegative constant family). -/
@@ -515,7 +548,7 @@ norm-bounded subset `S` admits `sSup S` as its least upper bound. -/
 instance instIsMonotonicallyCompleteInfty {ι : Type*} :
     IsMonotonicallyComplete (lp (fun _ : ι ↦ ℝ) ∞) where
   exists_isLUB S hne _ _ hbdd :=
-    ⟨sSup S, ConditionallyCompleteLattice.isLUB_csSup S hne (bddAbove_of_isBounded hbdd)⟩
+    ⟨sSup S, isLUB_csSup hne (bddAbove_of_isBounded hbdd)⟩
 
 end DedekindAndMonotoneCompleteInfty
 
@@ -578,7 +611,7 @@ theorem not_hasOrderContinuousNorm_nat_infty :
     ∑ k ∈ Finset.range n, lp.single ∞ k (1 : ℝ)
   have hf_apply : ∀ n j : ℕ, f n j = if j < n then 1 else 0 := fun n j ↦ by
     change ⇑(∑ k ∈ Finset.range n, lp.single ∞ k (1 : ℝ)) j = _
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     simp [lp.single_apply, Pi.single_apply]
   have hf_mono : Monotone f := fun m n hmn j ↦ by
     change f m j ≤ f n j

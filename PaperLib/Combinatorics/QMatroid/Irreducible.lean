@@ -46,6 +46,11 @@ and the cyclic-flat irreducibility criterion for $q$-matroids over a division ri
   `QMatroid.isIrreducible_iff_isFull_and_not_exists_splitting`,
   `QMatroid.trivial_isIrreducible_iff`, `QMatroid.free_isIrreducible_iff`,
   `QMatroid.uniform_isIrreducible`, `QMatroid.eq_uniform_of_cyclicFlat_eq_bot_top`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,9 +222,9 @@ private noncomputable def equivRestrict {M₁ : QMatroid F E₁} {M₂ : QMatroi
         (V.map X.subtype).map e.toLinearEquiv.toLinearMap := by
       ext y; simp only [Submodule.mem_map, Submodule.coe_subtype]
       refine ⟨?_, ?_⟩
-      · rintro ⟨w, ⟨u, huV, hwu⟩, hy⟩; subst hwu; exact ⟨u.1, ⟨u, huV, rfl⟩, hy⟩
+      · rintro ⟨w, ⟨u, huV, hwu⟩, hy⟩; subst hwu; exact ⟨u.val, ⟨u, huV, rfl⟩, hy⟩
       · rintro ⟨x, ⟨u, huV, rfl⟩, rfl⟩
-        exact ⟨⟨e.toLinearEquiv u.1, ⟨u.1, u.2, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
+        exact ⟨⟨e.toLinearEquiv u.val, ⟨u.val, u.property, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
     rw [restrict_rk_apply, restrict_rk_apply, hmap, e.map_rk]
 
 private def equivContract {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂}
@@ -237,7 +242,7 @@ private def equivContract {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂}
       have hcomap : (U.map eQ.toLinearMap).comap Y.mkQ =
           (U.comap X.mkQ).map e.toLinearEquiv.toLinearMap := by
         ext y; obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective y
-        simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_coe,
+        simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
           mem_map_iff_equiv e.toLinearEquiv (U.comap X.mkQ)]
         refine ⟨?_, fun hx ↦ ⟨X.mkQ x, hx, rfl⟩⟩
         rintro ⟨q, hqU, hqeq⟩; have hq : q = X.mkQ x := eQ.injective hqeq; rwa [← hq]
@@ -250,7 +255,7 @@ private lemma map_prodEquivOfIsCompl_prod {A B : Submodule F E} (hcompl : IsComp
       U₁.map A.subtype ⊔ U₂.map B.subtype := by
   refine le_antisymm ?_ (sup_le ?_ ?_)
   · rintro _ ⟨⟨u₁, u₂⟩, ⟨hu₁, hu₂⟩, rfl⟩
-    rw [LinearEquiv.coe_coe, Submodule.coe_prodEquivOfIsCompl']
+    rw [LinearEquiv.coe_toLinearMap, Submodule.coe_prodEquivOfIsCompl']
     exact add_mem (mem_sup_left ⟨u₁, hu₁, rfl⟩) (mem_sup_right ⟨u₂, hu₂, rfl⟩)
   · rintro _ ⟨u₁, hu₁, rfl⟩; exact ⟨(u₁, 0), ⟨hu₁, U₂.zero_mem⟩, by simp⟩
   · rintro _ ⟨u₂, hu₂, rfl⟩; exact ⟨(0, u₂), ⟨U₁.zero_mem, hu₂⟩, by simp⟩
@@ -679,12 +684,13 @@ theorem rk_eq_restrict_compl_closure_bot (M : QMatroid F E) {E₂ : Submodule F 
     have h := e.apply_symm_apply v; rwa [Submodule.coe_prodEquivOfIsCompl'] at h
   have hV_le : V ≤ M.closure ⊥ ⊔ W := fun v hv ↦ by
     rw [← hv_eq v]
-    exact add_mem (mem_sup_left (e.symm v).1.2) (mem_sup_right ⟨π₂ v, ⟨v, hv, rfl⟩, rfl⟩)
+    exact add_mem (mem_sup_left (e.symm v).1.property)
+      (mem_sup_right ⟨π₂ v, ⟨v, hv, rfl⟩, rfl⟩)
   have hW_le : W ≤ V ⊔ M.closure ⊥ := by
     rintro _ ⟨_, ⟨v, hv, rfl⟩, rfl⟩
     have hsub : v - ((e.symm v).1 : E) = ((e.symm v).2 : E) := sub_eq_of_eq_add' (hv_eq v).symm
     change ((e.symm v).2 : E) ∈ V ⊔ M.closure ⊥
-    rw [← hsub]; exact sub_mem (mem_sup_left hv) (mem_sup_right (e.symm v).1.2)
+    rw [← hsub]; exact sub_mem (mem_sup_left hv) (mem_sup_right (e.symm v).1.property)
   have h1 := M.rk_mono hV_le; have h2 := M.rk_sup_le_add (M.closure ⊥) W
   have h3 := M.rk_mono hW_le; have h4 := M.rk_sup_le_add V (M.closure ⊥)
   rw [M.rk_closure_bot, zero_add] at h2; rw [M.rk_closure_bot, add_zero] at h4
@@ -831,7 +837,7 @@ private noncomputable def restrictRestrictEquiv (M : QMatroid F E) {X Y : Submod
     rw [restrict_rk_apply, restrict_rk_apply, restrict_rk_apply]
     congr 1; ext y; simp only [Submodule.mem_map, Submodule.coe_subtype]
     refine ⟨?_, ?_⟩
-    · rintro ⟨w, ⟨u, huV, hwu⟩, hy⟩; subst hwu; exact ⟨u.1, ⟨u, huV, rfl⟩, hy⟩
+    · rintro ⟨w, ⟨u, huV, hwu⟩, hy⟩; subst hwu; exact ⟨u.val, ⟨u, huV, rfl⟩, hy⟩
     · rintro ⟨z, ⟨u, huV, huz⟩, hy⟩; subst huz
       exact ⟨Submodule.comapSubtypeEquivOfLe hYX u, ⟨u, huV, rfl⟩, hy⟩
 

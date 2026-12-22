@@ -2,9 +2,9 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobin
+public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFixedPoint
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.PsiMasterBound
-import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserSchoenfeldBounds
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobinBounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -13,11 +13,10 @@ import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Hanson's Bound, Rosser–Schoenfeld Prime-Counting Upper Bound, and $n$-th Prime Upper Bound
+# Hanson's Bound, Rosser–Schoenfeld Prime-Counting Upper Bound, and Shared Helpers
 
-This module establishes three unconditional, (under standard Lean axioms) explicit prime
-distribution
-bounds:
+This module establishes unconditional explicit prime distribution bounds under standard Lean axioms,
+together with shared certified prime-counting checker helpers in `PaperLib.ExplicitPrimeBounds`:
 
 1. **Hanson's bound** (Hanson 1972): $\mathrm{lcm}(1, \dots, n) \le 3^n$ for all $n \in \mathbb{N}$,
    hence $\psi(x) \le (\log 3) x$ and $\theta(x) \le (\log 3) x$ for all $x \ge 0$, proved via
@@ -29,11 +28,12 @@ bounds:
    integer and $\frac{125507}{100000}$ forms), proved via Abel summation
    (`Chebyshev.primeCounting_eq_theta_div_log_add_integral`) for $x \ge 25000$ and certified finite
    checks on $[3, 25000)$.
-3. **Unconditional Rosser–Schoenfeld $n$-th prime upper bound and Robin combination**:
-   a proof under standard Lean axioms of `Nat.RosserSchoenfeldNthPrimeUpperBound`
-   ($p_{n - 1} \le n(\log n + \log \log n)$ for all $n \ge 6$) by inverting the unconditional
-   Rosser–Schoenfeld prime-counting lower bound (`Nat.div_log_mul_le_primeCounting_floor`),
-   together with $p_{\omega(b) - 1} \le \frac{157681}{100000} \log b$ for $\omega(b) \ge 6$.
+3. **Compatibility aliases for Rosser–Schoenfeld $n$-th prime and Robin bounds**:
+   `Nat.rosserSchoenfeldNthPrimeUpperBound_proved`,
+   `Nat.nth_prime_sub_one_le_mul_log_add_log_log_proved`, and
+   `Nat.nth_prime_cardDistinctFactors_sub_one_le_mul_log_proved` delegate directly to the
+   canonical unconditional theorems in
+   `PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobinBounds`.
 
 ## Main declarations
 
@@ -43,17 +43,23 @@ bounds:
 - `Nat.rosserSchoenfeldNthPrimeUpperBound_proved`,
   `Nat.nth_prime_sub_one_le_mul_log_add_log_log_proved`,
   `Nat.nth_prime_cardDistinctFactors_sub_one_le_mul_log_proved`
+
+## References
+
+* Anuj Jakhar, Ravi Kalwaniya, *An extension of a second irreducibility theorem of I. Schur*,
+  arXiv:2306.03294 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset MeasureTheory Set
 
-namespace ExplicitPrimeBounds
+namespace PaperLib.ExplicitPrimeBounds
 
 /-! ### 1. Shared Logarithm, Exponential, and Binary Accumulator-Checker Helpers -/
 
-private lemma log_le_d6 {y a : ℕ} (hy : 0 < y := by decide)
+/-- Certified upper bound on `Real.log y` to `10⁻⁶` precision from `Complex.expNegSplit`. -/
+lemma log_le_d6 {y a : ℕ} (hy : 0 < y := by decide)
     (hcert : (y : ℤ) * (Complex.expNegSplit (a * 1000) + 25) ≤ Complex.fpS := by decide) :
     Real.log (y : ℝ) ≤ (a : ℝ) / 1000000 := by
   have h := Complex.log_le_of_expNegSplit (y := (y : ℝ)) (by exact_mod_cast hy) (n := a * 1000) (by
@@ -62,7 +68,8 @@ private lemma log_le_d6 {y a : ℕ} (hy : 0 < y := by decide)
     push_cast; rw [Complex.fpS_def]; push_cast; ring
   linarith
 
-private lemma le_log_d6 {y a : ℕ} (hy : 0 < y := by decide)
+/-- Certified lower bound on `Real.log y` to `10⁻⁶` precision from `Complex.expNegSplit`. -/
+lemma le_log_d6 {y a : ℕ} (hy : 0 < y := by decide)
     (hcert : (Complex.fpS : ℤ) ≤ (y : ℤ) * (Complex.expNegSplit (a * 1000) - 25) := by decide) :
     (a : ℝ) / 1000000 ≤ Real.log (y : ℝ) := by
   have h := Complex.le_log_of_expNegSplit (y := (y : ℝ)) (by exact_mod_cast hy) (n := a * 1000) (by
@@ -71,50 +78,33 @@ private lemma le_log_d6 {y a : ℕ} (hy : 0 < y := by decide)
     push_cast; rw [Complex.fpS_def]; push_cast; ring
   linarith
 
-private lemma le_log_rat_d3 {a b c : ℕ} (ha : 0 < a := by decide) (hb : 0 < b := by decide)
-    (hcert : (b : ℤ) * Complex.fpS ≤ (a : ℤ) * (Complex.expNegSplit (c * 1000000) - 25) := by
-      decide) :
-    (c : ℝ) / 1000 ≤ Real.log ((a : ℝ) / (b : ℝ)) := by
-  have h := Complex.le_log_of_expNegSplit (div_pos (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hb))
-    (n := c * 1000000) (by
-      rw [div_mul_div_comm, one_le_div (mul_pos (Nat.cast_pos.mpr hb)
-        (by norm_num [Complex.fpS_def]))]
-      exact_mod_cast hcert)
-  have heq : ((c * 1000000 : ℕ) : ℝ) / (Complex.fpS : ℝ) = (c : ℝ) / 1000 := by
-    push_cast; rw [Complex.fpS_def]; push_cast; ring
-  linarith
-
-private lemma log_three_ge : (109861 / 100000 : ℝ) ≤ Real.log 3 := by
-  linarith [le_log_d6 (y := 3) (a := 1098610)]
-
-private lemma log_three_le : Real.log 3 ≤ 109862 / 100000 := by
-  linarith [log_le_d6 (y := 3) (a := 1098620)]
-
-private lemma log_le_div_exp_one {x : ℝ} (hx : 0 < x) : Real.log x ≤ x / Real.exp 1 := by
+/-- Elementary upper bound `Real.log x ≤ x / Real.exp 1` for `0 < x`. -/
+lemma log_le_div_exp_one {x : ℝ} (hx : 0 < x) : Real.log x ≤ x / Real.exp 1 := by
   have h := Real.log_le_sub_one_of_pos (div_pos hx (Real.exp_pos 1))
   rw [Real.log_div hx.ne' (Real.exp_pos 1).ne', Real.log_exp] at h; linarith
 
-private lemma exp_nat_gt_pow {k : ℕ} : (2718281828 / 1000000000 : ℝ) ^ k ≤ Real.exp k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]
+/-- Explicit rational lower bound on `Real.exp k` for `k : ℕ`. -/
+lemma exp_nat_gt_pow {k : ℕ} : (2718281828 / 1000000000 : ℝ) ^ k ≤ Real.exp k := by
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) k
 
-private lemma exp_nat_le_pow {k : ℕ} : Real.exp k ≤ (2718281829 / 1000000000 : ℝ) ^ k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]
+/-- Explicit rational upper bound on `Real.exp k` for `k : ℕ`. -/
+lemma exp_nat_le_pow {k : ℕ} : Real.exp k ≤ (2718281829 / 1000000000 : ℝ) ^ k := by
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) k
 
-private lemma divCeil_ge (a : ℕ) {b : ℕ} (hb : 0 < b) :
+/-- Real division `a / b` is bounded above by the integer ceiling `(a + b - 1) / b`. -/
+lemma divCeil_ge (a : ℕ) {b : ℕ} (hb : 0 < b) :
     (a : ℝ) / (b : ℝ) ≤ (((a + b - 1) / b : ℕ) : ℝ) := by
   rw [div_le_iff₀ (Nat.cast_pos.mpr hb)]
   have h1 := Nat.div_add_mod (a + b - 1) b; have h2 := Nat.mod_lt (a + b - 1) hb
   exact_mod_cast (show a ≤ (a + b - 1) / b * b by rw [mul_comm] at h1; omega)
 
-/-- Computable rational upper bound on `100000 * log n` via dyadic scaling and `atanh`. -/
-private def logUb100k (n : ℕ) : ℕ :=
-  let k := Nat.log 2 n; let pw := 2 ^ k; let d := n - pw; let s := n + pw
-  k * 69315 + (200000 * d + s - 1) / s + (100000 * d ^ 3 + s ^ 3 - 1) / s ^ 3
-
-private lemma log_le_logUb100k {n : ℕ} (hn : 1 ≤ n) :
-    Real.log (n : ℝ) ≤ (logUb100k n : ℝ) / 100000 := by
+/-- Dyadic decomposition `n = 2^k (1 + t) / (1 - t)` with `0 ≤ t ≤ 1/3` for `n ≥ 1`. -/
+lemma log_dyadic_decomp {n : ℕ} (hn : 1 ≤ n) :
+    let k := Nat.log 2 n; let pw := 2 ^ k
+    let t : ℝ := ((n - pw : ℕ) : ℝ) / ((n + pw : ℕ) : ℝ)
+    0 ≤ t ∧ t ≤ 1 / 3 ∧ Real.log (n : ℝ) = (k : ℝ) * Real.log 2 + Real.log ((1 + t) / (1 - t)) := by
   set k := Nat.log 2 n; set pw := 2 ^ k; set d := n - pw; set s := n + pw
   have hpw_le : pw ≤ n := Nat.pow_log_le_self 2 (by omega)
   have hlt : n < 2 * pw := by
@@ -136,8 +126,23 @@ private lemma log_le_logUb100k {n : ℕ} (hn : 1 ≤ n) :
   have hlog_split : Real.log (n : ℝ) = (k : ℝ) * Real.log 2 + Real.log ((1 + t) / (1 - t)) := by
     have hn_eq : (n : ℝ) = (2 : ℝ) ^ k * ((n : ℝ) / pw) := by
       rw [show (2 : ℝ) ^ k = (pw : ℝ) by exact_mod_cast rfl, mul_div_cancel₀ _ hpwR_pos.ne']
-    rw [hn_eq, Real.log_mul (by positivity) (div_pos (by exact_mod_cast hn) hpwR_pos).ne',
-      Real.log_pow, hrat]
+    have hn_posR : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [hn_eq, Real.log_mul (by positivity) (div_pos hn_posR hpwR_pos).ne', Real.log_pow, hrat]
+  exact ⟨ht0, ht_le, hlog_split⟩
+
+/-- Computable rational upper bound on `100000 * log n` via dyadic scaling and `atanh`. -/
+@[expose] def logUb100k (n : ℕ) : ℕ :=
+  let k := Nat.log 2 n; let pw := 2 ^ k; let d := n - pw; let s := n + pw
+  k * 69315 + (200000 * d + s - 1) / s + (100000 * d ^ 3 + s ^ 3 - 1) / s ^ 3
+
+/-- Soundness of `logUb100k`: `Real.log n ≤ logUb100k n / 100000` for every `1 ≤ n`. -/
+lemma log_le_logUb100k {n : ℕ} (hn : 1 ≤ n) :
+    Real.log (n : ℝ) ≤ (logUb100k n : ℝ) / 100000 := by
+  set k := Nat.log 2 n; set pw := 2 ^ k; set d := n - pw; set s := n + pw
+  have ⟨ht0, ht_le, hlog_split⟩ := log_dyadic_decomp hn
+  set t : ℝ := (d : ℝ) / s
+  have hpw_pos : 0 < pw := by positivity
+  have hs_pos : 0 < s := by omega
   have hatanh : Real.log ((1 + t) / (1 - t)) ≤ 2 * t + t ^ 3 := by
     have hhi := Real.log_div_le_sum_range_add ht0 (by linarith : t < 1) 2
     simp only [Finset.sum_range_succ, Finset.sum_range_zero] at hhi; norm_num at hhi
@@ -161,7 +166,8 @@ private lemma log_le_logUb100k {n : ℕ} (hn : 1 ≤ n) :
     simp only [logUb100k, k, pw, d, s, Nat.cast_add]; ring
   linarith
 
-private lemma checkAcc_concat {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} {s1 s2 lo acc mid endAcc : ℕ}
+/-- Concatenation lemma for adjacent prefix-sum accumulator checks. -/
+lemma checkAcc_concat {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} {s1 s2 lo acc mid endAcc : ℕ}
     (h1 : mid = acc + ∑ j ∈ Finset.range s1, f (lo + j) ∧
       ∀ k < s1, ok (lo + k) (acc + ∑ j ∈ Finset.range (k + 1), f (lo + j)) = true)
     (h2 : endAcc = mid + ∑ j ∈ Finset.range s2, f (lo + s1 + j) ∧
@@ -181,7 +187,7 @@ private lemma checkAcc_concat {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} {s1 
         acc + ∑ j ∈ Finset.range (k + 1), f (lo + j) by omega] at hm
 
 /-- Binary-tree running-sum checker with depth `≤ fuel` (avoids kernel recursion limits). -/
-private def chkBin (f : ℕ → ℕ) (ok : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Option ℕ
+@[expose] def chkBin (f : ℕ → ℕ) (ok : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Option ℕ
   | 0, s, _, acc => if s == 0 then some acc else none
   | _ + 1, 0, _, acc => some acc
   | _ + 1, 1, n, acc => let acc' := acc + f n; if ok n acc' then some acc' else none
@@ -191,7 +197,8 @@ private def chkBin (f : ℕ → ℕ) (ok : ℕ → ℕ → Bool) : ℕ → ℕ �
     | none => none
     | some mid => chkBin f ok fuel (s - half) (n + half) mid
 
-private lemma chkBin_sound {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} :
+/-- Soundness of `chkBin`: successful evaluation certifies all intermediate predicates `ok`. -/
+lemma chkBin_sound {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} :
     ∀ (fuel s lo acc endAcc : ℕ), chkBin f ok fuel s lo acc = some endAcc →
       endAcc = acc + ∑ j ∈ Finset.range s, f (lo + j) ∧
       ∀ k < s, ok (lo + k) (acc + ∑ j ∈ Finset.range (k + 1), f (lo + j)) = true
@@ -216,9 +223,8 @@ private lemma chkBin_sound {f : ℕ → ℕ} {ok : ℕ → ℕ → Bool} :
           (chkBin_sound fuel (s + 2 - half) (lo + half) mid endAcc h)
         rwa [show half + (s + 2 - half) = s + 2 by omega] at hc
 
-/-! ### 2. Hanson's Bound (`Regime A`: `e^10 ≤ x`, `Regime B`: Sylvester, `Regime C`: `< 1807`) -/
-
-private lemma psi_le_106_mul {x : ℝ} (hx : Real.exp 10 ≤ x) :
+/-- Explicit upper bound `Chebyshev.psi x ≤ (106 / 100) * x` for `Real.exp 10 ≤ x`. -/
+lemma psi_le_106_mul {x : ℝ} (hx : Real.exp 10 ≤ x) :
     Chebyshev.psi x ≤ (106 / 100 : ℝ) * x := by
   have hx0 : 0 < x := lt_of_lt_of_le (Real.exp_pos 10) hx
   have hL10 : 10 ≤ Real.log x := (Real.le_log_iff_exp_le hx0).mpr hx
@@ -244,7 +250,7 @@ private lemma psi_le_106_mul {x : ℝ} (hx : Real.exp 10 ≤ x) :
       _ = 1 / 22000 := (one_div _).symm
   have hexp20 : Real.exp (-2 * Real.log x) ≤ (1 / 22000) ^ 2 := by
     rw [show Real.exp (-2 * Real.log x) = (Real.exp (-Real.log x)) ^ 2 by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring]
     exact pow_le_pow_left₀ (Real.exp_pos _).le hexp10 2
   have hexp_st : Real.exp (-Real.log x / ((97 / 10 : ℝ) * Real.log 1000)) ≤ 1 := by
     rw [Real.exp_le_one_iff]
@@ -282,6 +288,20 @@ private lemma psi_le_106_mul {x : ℝ} (hx : Real.exp 10 ≤ x) :
     linarith [mul_le_mul_of_nonneg_left hexp_st (by positivity : (0 : ℝ) ≤ 235 / 10 ^ 11)]
   exact (div_le_iff₀ hx0).mp (by linarith)
 
+end PaperLib.ExplicitPrimeBounds
+
+namespace ExplicitPrimeBounds
+
+open PaperLib.ExplicitPrimeBounds
+
+/-! ### 2. Hanson's Bound (`Regime A`: `e^10 ≤ x`, `Regime B`: Sylvester, `Regime C`: `< 1807`) -/
+
+private lemma log_three_ge : (109861 / 100000 : ℝ) ≤ Real.log 3 := by
+  linarith [le_log_d6 (y := 3) (a := 1098610)]
+
+private lemma log_three_le : Real.log 3 ≤ 109862 / 100000 := by
+  linarith [log_le_d6 (y := 3) (a := 1098620)]
+
 /-! #### Regime B: Sylvester's 5-term multinomial divisor on `1807 ≤ n ≤ 22026` -/
 
 private def sylvesterDenom (n : ℕ) : ℕ :=
@@ -301,7 +321,7 @@ private lemma lcmUpto_mul_sylvesterDenom_dvd_factorial (n : ℕ) :
     (Nat.log_mono_right (Nat.div_le_self n a)).trans_lt (Nat.lt_succ_self _)
   have hmul : ∀ u v : ℕ, u ≠ 0 → v ≠ 0 → (u * v).factorization p =
       u.factorization p + v.factorization p := fun u v hu hv ↦ by
-    rw [Nat.factorization_mul hu hv, Finsupp.add_apply]
+    rw [Nat.factorization_mul hu hv, add_apply]
   have hf_ne := Nat.factorial_ne_zero
   unfold sylvesterDenom
   rw [hmul _ _ (Nat.lcmUpto_ne_zero n) (by positivity), hmul _ _ (by positivity) (hf_ne _),
@@ -628,11 +648,13 @@ theorem theta_le_log_three_mul {x : ℝ} (hx : 0 ≤ x) : Chebyshev.theta x ≤ 
 
 end Chebyshev
 
-/-! ### 3. Rosser–Schoenfeld Prime-Counting Upper Bound -/
+/-! ### 3. Shared Analytic Integral Bounds and Prime-Counting Helpers -/
 
-namespace ExplicitPrimeBounds
+namespace PaperLib.ExplicitPrimeBounds
 
-private lemma integral_one_div_log_sq_le_of_le {a b c : ℝ} (ha : 1 < a) (hab : a ≤ b)
+/-- Upper bound for `∫ t in a..b, 1 / (log t)^2` using the left-endpoint constant bound
+`(log a)⁻¹^2 ≥ (log t)⁻¹^2` and `c ≤ log a`. -/
+lemma integral_one_div_log_sq_le_of_le {a b c : ℝ} (ha : 1 < a) (hab : a ≤ b)
     (hc : 0 < c) (hca : c ≤ Real.log a) :
     ∫ t in a..b, 1 / Real.log t ^ 2 ≤ (b - a) / c ^ 2 := by
   have hlog_pos : 0 < Real.log a := Real.log_pos ha
@@ -648,7 +670,9 @@ private lemma integral_one_div_log_sq_le_of_le {a b c : ℝ} (ha : 1 < a) (hab :
     _ ≤ (b - a) / c ^ 2 :=
         div_le_div_of_nonneg_left (by linarith) (sq_pos_of_pos hc) (pow_le_pow_left₀ hc.le hca 2)
 
-private lemma integral_one_div_log_sq_le_F {a b : ℝ} (ha : 8200 ≤ a) (hab : a ≤ b) :
+/-- Antiderivative upper bound `∫ t in a..b, 1 / (log t)^2 ≤ F(b) - F(a)` for `8200 ≤ a ≤ b`,
+where `F(t) = t / (log t)^2 + 3 t / (log t)^3`. -/
+lemma integral_one_div_log_sq_le_F {a b : ℝ} (ha : 8200 ≤ a) (hab : a ≤ b) :
     ∫ t in a..b, 1 / Real.log t ^ 2 ≤
       (b / Real.log b ^ 2 + 3 * b / Real.log b ^ 3) -
       (a / Real.log a ^ 2 + 3 * a / Real.log a ^ 3) := by
@@ -679,6 +703,12 @@ private lemma integral_one_div_log_sq_le_F {a b : ℝ} (ha : 8200 ≤ a) (hab : 
   have hnn : 0 ≤ (Real.log t - 9) / Real.log t ^ 4 :=
     div_nonneg (by linarith [hlog_ge t ht.1]) (by positivity)
   simp only [g]; linarith
+
+end PaperLib.ExplicitPrimeBounds
+
+namespace ExplicitPrimeBounds
+
+open PaperLib.ExplicitPrimeBounds
 
 private lemma primeCounting_floor_le_125506_large {x : ℝ} (hx : 25000 ≤ x) :
     ((Nat.floor x).primeCounting : ℝ) ≤ (125506 / 100000 : ℝ) * x / Real.log x := by
@@ -815,23 +845,33 @@ private lemma div_log_le_div_log {a x : ℝ} (ha : 3 ≤ a) (hax : a ≤ x) :
   rw [show a * (x / a - 1) = x - a by field_simp [ha_pos.ne']] at hmul
   nlinarith
 
-private def primes11to157 : List ℕ :=
+end ExplicitPrimeBounds
+
+namespace PaperLib.ExplicitPrimeBounds
+
+/-- Primes in `[11, 157]` used to build the trial-division primorial sieve `primorial11to157`. -/
+@[expose] def primes11to157 : List ℕ :=
   [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79,
    83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157]
 
-private def primorial11to157 : ℕ :=
+/-- Product of all primes in `[11, 157]`. -/
+@[expose] def primorial11to157 : ℕ :=
   168453176160559499241122700418817829581226526894714178202047
 
-private lemma primorial11to157_eq : primorial11to157 = primes11to157.prod := by decide
+/-- Verification that `primorial11to157` equals `primes11to157.prod`. -/
+lemma primorial11to157_eq : primorial11to157 = primes11to157.prod := by decide
 
-private def isPrimeCand (n : ℕ) : Bool :=
+/-- Sieve prime-candidate predicate using trial division by primes `≤ 11` up to `157`, and
+coprimality with `210` and `primorial11to157` above `157`. -/
+@[expose] def isPrimeCand (n : ℕ) : Bool :=
   if n ≤ 157 then
     decide (2 ≤ n) && (n == 2 || n % 2 != 0) && (n == 3 || n % 3 != 0) &&
     (n == 5 || n % 5 != 0) && (n == 7 || n % 7 != 0) && (n == 11 || n % 11 != 0)
   else
     n % 2 != 0 && n % 3 != 0 && n % 5 != 0 && n % 7 != 0 && Nat.gcd n primorial11to157 == 1
 
-private lemma isPrimeCand_of_prime {p : ℕ} (hp : p.Prime) : isPrimeCand p = true := by
+/-- Every prime satisfies `isPrimeCand p = true`. -/
+lemma isPrimeCand_of_prime {p : ℕ} (hp : p.Prime) : isPrimeCand p = true := by
   have hne : ∀ d : ℕ, 1 < d → p = d ∨ p % d ≠ 0 := fun d hd ↦ by
     by_cases hpd : p = d
     · exact Or.inl hpd
@@ -857,11 +897,14 @@ private lemma isPrimeCand_of_prime {p : ℕ} (hp : p.Prime) : isPrimeCand p = tr
     simp [h2, hmod 3 (by decide) (by decide), hmod 5 (by decide) (by decide),
       hmod 7 (by decide) (by decide), hcop.gcd_eq_one]
 
-private def piBit (n : ℕ) : ℕ := if isPrimeCand n then 1 else 0
+/-- Indicator `1` if `isPrimeCand n` and `0` otherwise. -/
+@[expose] def piBit (n : ℕ) : ℕ := if isPrimeCand n then 1 else 0
 
-private def piCnt (n : ℕ) : ℕ := ∑ m ∈ Finset.range (n + 1), piBit m
+/-- Sieved upper-bound prime-counting function `∑ m ≤ n, piBit m`. -/
+@[expose] def piCnt (n : ℕ) : ℕ := ∑ m ∈ Finset.range (n + 1), piBit m
 
-private lemma primeCounting_le_piCnt (n : ℕ) : n.primeCounting ≤ piCnt n := by
+/-- Soundness of `piCnt`: `n.primeCounting ≤ piCnt n`. -/
+lemma primeCounting_le_piCnt (n : ℕ) : n.primeCounting ≤ piCnt n := by
   rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range, piCnt,
     Finset.card_eq_sum_ones, Finset.sum_filter]
   refine Finset.sum_le_sum fun m _ ↦ ?_; simp only [piBit]; split_ifs with hp hc
@@ -870,14 +913,17 @@ private lemma primeCounting_le_piCnt (n : ℕ) : n.primeCounting ≤ piCnt n := 
   · exact Nat.zero_le 1
   · exact le_rfl
 
-private def offsets30 : Finset ℕ := {1, 7, 11, 13, 17, 19, 23, 29}
+/-- Wheel-modulo-30 coprime residues in `Finset.range 30`. -/
+@[expose] def offsets30 : Finset ℕ := {1, 7, 11, 13, 17, 19, 23, 29}
 
-private def blk30 (k : ℕ) : ℕ :=
+/-- Sum of `piBit` over the eight wheel-modulo-30 offsets in block `[30k, 30k + 30)`. -/
+@[expose] def blk30 (k : ℕ) : ℕ :=
   let b := 30 * k
   piBit (b + 1) + piBit (b + 7) + piBit (b + 11) + piBit (b + 13) +
   piBit (b + 17) + piBit (b + 19) + piBit (b + 23) + piBit (b + 29)
 
-private lemma sum_block30_le {k : ℕ} (hk : 6 ≤ k) :
+/-- Block sum `∑ j < 30, piBit (30 * k + j)` is at most `blk30 k` for `6 ≤ k` (`180 > 157`). -/
+lemma sum_block30_le {k : ℕ} (hk : 6 ≤ k) :
     ∑ j ∈ Finset.range 30, piBit (30 * k + j) ≤ blk30 k := by
   have hzero : ∀ j ∈ Finset.range 30, j ∉ offsets30 → piBit (30 * k + j) = 0 := by
     intro j hj hnot
@@ -900,11 +946,23 @@ private lemma sum_block30_le {k : ℕ} (hk : 6 ≤ k) :
       Finset.sum_insert (by decide), Finset.sum_singleton]; omega
   omega
 
+/-- Base value `piCnt 2 = 1`. -/
+lemma piCnt_two : piCnt 2 = 1 := by decide
+
+/-- Addition identity `piCnt (a + b) = piCnt a + ∑ j < b, piBit (a + 1 + j)`. -/
+lemma piCnt_add (a b : ℕ) :
+    piCnt (a + b) = piCnt a + ∑ j ∈ Finset.range b, piBit (a + 1 + j) := by
+  simp only [piCnt, show a + b + 1 = (a + 1) + b by omega, Finset.sum_range_add]
+
+end PaperLib.ExplicitPrimeBounds
+
+namespace ExplicitPrimeBounds
+
+open PaperLib.ExplicitPrimeBounds
+
 private def piPtOk (n acc : ℕ) : Bool := n == 113 || decide (acc * logUb100k n ≤ 125506 * n)
 
 private def piBlkOk (k acc : ℕ) : Bool := decide (acc * logUb100k (30 * k) ≤ 125506 * (30 * k))
-
-private lemma piCnt_two : piCnt 2 = 1 := by decide
 
 private lemma piPt0 : chkBin piBit piPtOk 9 199 3 1 = some 46 := by decide
 
@@ -919,10 +977,6 @@ private lemma piBlk1 : chkBin blk30 piBlkOk 9 204 224 867 = some 1530 := by deci
 private lemma piBlk2 : chkBin blk30 piBlkOk 9 204 428 1530 = some 2156 := by decide
 
 private lemma piBlk3 : chkBin blk30 piBlkOk 9 202 632 2156 = some 2763 := by decide
-
-private lemma piCnt_add (a b : ℕ) :
-    piCnt (a + b) = piCnt a + ∑ j ∈ Finset.range b, piBit (a + 1 + j) := by
-  simp only [piCnt, show a + b + 1 = (a + 1) + b by omega, Finset.sum_range_add]
 
 private lemma primeCounting_113_le : ((113 : ℕ).primeCounting : ℝ) ≤
     (125506 / 100000 : ℝ) * 113 / Real.log 113 := by
@@ -1022,7 +1076,7 @@ theorem primeCounting_floor_le_125506_mul_div_log {x : ℝ} (hx : 1 < x) :
     have hdiv : Real.exp 1 ≤ x / Real.log x := by
       rw [le_div_iff₀ (Real.log_pos hx)]
       have h := mul_le_mul_of_nonneg_right
-        (ExplicitPrimeBounds.log_le_div_exp_one (by linarith : 0 < x)) (Real.exp_pos 1).le
+        (PaperLib.ExplicitPrimeBounds.log_le_div_exp_one (by linarith : 0 < x)) (Real.exp_pos 1).le
       rwa [div_mul_cancel₀ _ (Real.exp_pos 1).ne', mul_comm] at h
     have h1 : ((Nat.floor x).primeCounting : ℝ) ≤ 1 := by exact_mod_cast hpi
     have hmul : (125506 / 100000 : ℝ) * Real.exp 1 ≤ (125506 / 100000 : ℝ) * x / Real.log x := by
@@ -1047,124 +1101,32 @@ theorem primeCounting_floor_le_125507_mul_div_log {x : ℝ} (hx : 1 < x) :
   exact div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_right (by norm_num) (by linarith)) (Real.log_pos hx).le
 
-/-! ### 4. standard Lean axioms Rosser–Schoenfeld $n$-th Prime Upper Bound & Robin Combination
--/
-
-private lemma nth_prime_small_of_cert {n p a b : ℕ}
-    (hp : p.Prime := by decide) (hc : Nat.count Nat.Prime p = n - 1 := by decide)
-    (ha : 0 < a := by decide) (hn : 0 < n := by decide)
-    (h1 : (Complex.fpS : ℤ) ≤ (n : ℤ) * (Complex.expNegSplit (a * 10000 * 1000) - 25) := by decide)
-    (h2 : (100 : ℤ) * Complex.fpS ≤ (a : ℤ) * (Complex.expNegSplit (b * 10 * 1000000) - 25) := by
-      decide)
-    (hineq : 100 * p ≤ n * (a + b) := by decide) :
-    (Nat.nth Nat.Prime (n - 1) : ℝ) ≤ n * (Real.log n + Real.log (Real.log n)) := by
-  have hnth : Nat.nth Nat.Prime (n - 1) = p := hc ▸ Nat.nth_count hp
-  rw [hnth]
-  have hlog : (a : ℝ) / 100 ≤ Real.log (n : ℝ) := by
-    have h := ExplicitPrimeBounds.le_log_d6 hn h1; push_cast at h; linarith
-  have hll : (b : ℝ) / 100 ≤ Real.log ((a : ℝ) / 100) := by
-    have h := ExplicitPrimeBounds.le_log_rat_d3 ha (by decide : 0 < 100) h2
-    push_cast at h; linarith
-  have hll_le : (b : ℝ) / 100 ≤ Real.log (Real.log (n : ℝ)) :=
-    hll.trans (Real.log_le_log (by positivity) hlog)
-  have hineqR : (100 : ℝ) * p ≤ (n : ℝ) * ((a : ℝ) + (b : ℝ)) := by exact_mod_cast hineq
-  have hmul := mul_le_mul_of_nonneg_left (show (a : ℝ) / 100 + (b : ℝ) / 100 ≤
-    Real.log n + Real.log (Real.log n) by linarith) (Nat.cast_nonneg n)
-  linarith
-
-private lemma nth_prime_upper_small {n : ℕ} (hn6 : 6 ≤ n) (hn15 : n ≤ 15) :
-    (Nat.nth Nat.Prime (n - 1) : ℝ) ≤ n * (Real.log n + Real.log (Real.log n)) := by
-  interval_cases n
-  · exact nth_prime_small_of_cert (p := 13) (a := 179) (b := 58)
-  · exact nth_prime_small_of_cert (p := 17) (a := 194) (b := 66)
-  · exact nth_prime_small_of_cert (p := 19) (a := 207) (b := 72)
-  · exact nth_prime_small_of_cert (p := 23) (a := 219) (b := 78)
-  · exact nth_prime_small_of_cert (p := 29) (a := 230) (b := 83)
-  · exact nth_prime_small_of_cert (p := 31) (a := 239) (b := 87)
-  · exact nth_prime_small_of_cert (p := 37) (a := 248) (b := 90)
-  · exact nth_prime_small_of_cert (p := 41) (a := 256) (b := 94)
-  · exact nth_prime_small_of_cert (p := 43) (a := 263) (b := 96)
-  · exact nth_prime_small_of_cert (p := 47) (a := 270) (b := 99)
+/-! ### 4. Rosser–Schoenfeld $n$-th Prime Upper Bound & Robin Combination (Delegated) -/
 
 /-- **Unconditional (under standard Lean axioms) Rosser–Schoenfeld $n$-th prime upper bound**: for
-every natural number
-$n \ge 6$, $p_{n - 1} \le n(\log n + \log \log n)$. -/
-theorem rosserSchoenfeldNthPrimeUpperBound_proved : Nat.RosserSchoenfeldNthPrimeUpperBound := by
-  intro n hn
-  by_cases h16 : n < 16
-  · exact nth_prime_upper_small hn (by omega)
-  · push Not at h16
-    set L : ℝ := Real.log (n : ℝ); set D : ℝ := Real.log L; set S : ℝ := L + D
-    set x : ℝ := (n : ℝ) * S
-    have hn_ge : (16 : ℝ) ≤ n := by exact_mod_cast h16
-    have hn_pos : (0 : ℝ) < n := by linarith
-    have hlog16 : (277 / 100 : ℝ) ≤ Real.log (16 : ℝ) := by
-      rw [show (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) by norm_num, Real.log_pow]
-      linarith [Real.log_two_gt_d9]
-    have hL_ge : (277 / 100 : ℝ) ≤ L := hlog16.trans (Real.log_le_log (by norm_num) hn_ge)
-    have hD_ge : (1018 / 1000 : ℝ) ≤ D := by
-      have h := ExplicitPrimeBounds.le_log_rat_d3 (a := 277) (b := 100) (c := 1018)
-      exact (by push_cast at h; linarith : (1018 / 1000 : ℝ) ≤ Real.log (277 / 100)).trans
-        (Real.log_le_log (by norm_num) hL_ge)
-    have hS_ge : (3788 / 1000 : ℝ) ≤ S := by linarith
-    have hx59 : (59 : ℝ) ≤ x := by nlinarith
-    have hx_pos : 0 < x := by linarith
-    have hpi_lb := Nat.div_log_mul_le_primeCounting_floor hx59
-    set δ : ℝ := Real.log x - S
-    have hlogx_eq : Real.log x = L + Real.log S := by
-      simp only [x, L]; exact Real.log_mul hn_pos.ne' (by linarith)
-    have hδ_eq : δ = Real.log (S / L) := by
-      rw [Real.log_div (by linarith) (by linarith)]; simp only [δ, hlogx_eq, S, D]; ring
-    have hδ_pos : 0 < δ := by
-      rw [hδ_eq]; exact Real.log_pos (by rw [one_lt_div (by linarith)]; linarith)
-    have hδ_le : δ ≤ 368 / 1000 := by
-      have h1 : δ ≤ D / L := by
-        rw [hδ_eq]
-        have hSL : (0 : ℝ) < S / L := _root_.div_pos (by linarith) (by linarith)
-        have h := Real.log_le_sub_one_of_pos hSL
-        have heq : S / L - 1 = D / L := by simp only [S]; field_simp [show L ≠ 0 by linarith]; ring
-        linarith
-      have h2 : D / L ≤ 1 / Real.exp 1 := by
-        rw [div_le_div_iff₀ (by linarith) (Real.exp_pos 1)]
-        have h := mul_le_mul_of_nonneg_right
-          (ExplicitPrimeBounds.log_le_div_exp_one (by linarith : 0 < L)) (Real.exp_pos 1).le
-        rw [div_mul_cancel₀ _ (Real.exp_pos 1).ne'] at h; linarith
-      have h3 : 1 / Real.exp 1 ≤ 368 / 1000 := by
-        rw [div_le_iff₀ (Real.exp_pos 1)]; linarith [Real.exp_one_gt_d9]
-      linarith
-    have hn_le_rhs : (n : ℝ) ≤ x / Real.log x * (1 + 1 / (2 * Real.log x)) := by
-      have hpoly : 2 * (S + δ) ^ 2 ≤ S * (2 * (S + δ) + 1) := by nlinarith
-      rw [show Real.log x = S + δ by simp only [δ]; ring]
-      have hSδ_pos : 0 < S + δ := by linarith
-      have hrhs_eq : x / (S + δ) * (1 + 1 / (2 * (S + δ))) =
-          (n : ℝ) * (S * (2 * (S + δ) + 1)) / (2 * (S + δ) ^ 2) := by
-        simp only [x]; field_simp [hSδ_pos.ne']
-      rw [hrhs_eq, le_div_iff₀ (by positivity)]
-      nlinarith
-    have hn_le_pi : n ≤ (Nat.floor x).primeCounting := by exact_mod_cast hn_le_rhs.trans hpi_lb
-    have hlt_cnt : n - 1 < Nat.count Nat.Prime (Nat.floor x + 1) := by
-      rw [← Nat.primeCounting', ← Nat.primeCounting_eq_primeCounting'_succ]; omega
-    have hnth_le : Nat.nth Nat.Prime (n - 1) ≤ Nat.floor x := by
-      have := Nat.nth_lt_of_lt_count hlt_cnt; omega
-    exact le_trans (by exact_mod_cast hnth_le) (Nat.floor_le hx_pos.le)
+every natural number $n \ge 6$, $p_{n - 1} \le n(\log n + \log \log n)$.
+Delegates to the canonical bound in
+`PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobinBounds`. -/
+theorem rosserSchoenfeldNthPrimeUpperBound_proved : Nat.RosserSchoenfeldNthPrimeUpperBound :=
+  Nat.rosserSchoenfeldNthPrimeUpperBound
 
 /-- **Unconditional (under standard Lean axioms) one-indexed $n$-th prime upper bound**: for every
-  $n
-\ge 6$,
-$p_{n - 1} \le n(\log n + \log \log n)$. -/
+$n \ge 6$, $p_{n - 1} \le n(\log n + \log \log n)$.
+Delegates to the canonical bound in
+`PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobinBounds`. -/
 theorem nth_prime_sub_one_le_mul_log_add_log_log_proved {n : ℕ} (hn : 6 ≤ n) :
     (Nat.nth Nat.Prime (n - 1) : ℝ) ≤ n * (Real.log n + Real.log (Real.log n)) :=
-  Nat.nth_prime_sub_one_le_of_rosserSchoenfeldUpper rosserSchoenfeldNthPrimeUpperBound_proved hn
+  Nat.nth_prime_sub_one_le_mul_log_add_log_log hn
 
 /-- **Unconditional (under standard Lean axioms) Rosser–Schoenfeld and Robin combined bound**: for
-every
-$b \in \mathbb{N}$ with $6 \le \omega(b)$,
-$p_{\omega(b) - 1} \le \frac{157681}{100000} \log b$. -/
+every $b \in \mathbb{N}$ with $6 \le \omega(b)$,
+$p_{\omega(b) - 1} \le \frac{157681}{100000} \log b$.
+Delegates to the canonical bound in
+`PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobinBounds`. -/
 theorem nth_prime_cardDistinctFactors_sub_one_le_mul_log_proved {b : ℕ}
     (hb : 6 ≤ ArithmeticFunction.cardDistinctFactors b) :
     (Nat.nth Nat.Prime (ArithmeticFunction.cardDistinctFactors b - 1) : ℝ) ≤
       (157681 / 100000 : ℝ) * Real.log b :=
-  Nat.nth_prime_cardDistinctFactors_sub_one_le_mul_log_of_rosser_robin
-    rosserSchoenfeldNthPrimeUpperBound_proved Nat.robinPrimeFactorUpperBound hb
+  Nat.nth_prime_cardDistinctFactors_sub_one_le_mul_log hb
 
 end Nat

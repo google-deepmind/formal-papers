@@ -44,6 +44,11 @@ first countability and pseudometrizability of `𝓢'(EuclideanSpace ℝ (Fin d),
   `TemperedDistribution.borelEquivUnitIcc`
 - `TemperedDistribution.not_firstCountableTopology_euclidean`,
   `TemperedDistribution.not_pseudoMetrizableSpace_euclidean`
+
+## References
+
+* Christian Ferko, James Halverson, Aaron Mutchler, *Universality of Neural Network Field
+  Theory*, arXiv:2601.14453 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ private def ratComplex (p : ℚ × ℚ) : ℂ :=
 
 private noncomputable def hermiteRatCombo (d : ℕ)
     (c : Σ F : Finset (Fin d → ℕ), F → ℚ × ℚ) : 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-  ∑ α : c.1, ratComplex (c.2 α) • hermitePiSchwartz d α.1
+  ∑ α : c.1, ratComplex (c.2 α) • hermitePiSchwartz d α.val
 
 private theorem exists_ratComplex_norm_sub_lt (z : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ p : ℚ × ℚ, ‖ratComplex p - z‖ < δ := by
@@ -125,7 +130,7 @@ theorem separableSpace_euclidean (d : ℕ) :
     (Finset.sum_nonneg fun _ _ ↦ apply_nonneg q _) zero_lt_one
   let δ : ℝ := (r / 2) / M
   have hδ : 0 < δ := div_pos (half_pos hr) hM
-  choose p hp using fun α : F ↦ exists_ratComplex_norm_sub_lt (hermiteCoeffCLM d α.1 f) hδ
+  choose p hp using fun α : F ↦ exists_ratComplex_norm_sub_lt (hermiteCoeffCLM d α.val f) hδ
   let c : Σ F' : Finset (Fin d → ℕ), F' → ℚ × ℚ := ⟨F, p⟩
   have hmem_ball : hermiteRatCombo d c - f ∈ q.ball 0 r := by
     rw [Seminorm.mem_ball_zero]
@@ -134,7 +139,7 @@ theorem separableSpace_euclidean (d : ℕ) :
           ((∑ α ∈ F, hermiteCoeffCLM d α f • hermitePiSchwartz d α) - f) := by
       abel
     have hsum_eq : hermiteRatCombo d c - ∑ α ∈ F, hermiteCoeffCLM d α f • hermitePiSchwartz d α =
-        ∑ α : F, (ratComplex (p α) - hermiteCoeffCLM d α.1 f) • hermitePiSchwartz d α.1 := by
+        ∑ α : F, (ratComplex (p α) - hermiteCoeffCLM d α.val f) • hermitePiSchwartz d α.val := by
       rw [hermiteRatCombo, ← Finset.sum_coe_sort F
         (fun α ↦ hermiteCoeffCLM d α f • hermitePiSchwartz d α), ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
@@ -143,13 +148,13 @@ theorem separableSpace_euclidean (d : ℕ) :
         q (hermiteRatCombo d c - ∑ α ∈ F, hermiteCoeffCLM d α f • hermitePiSchwartz d α) <
           r / 2 := by
       rw [hsum_eq]
-      calc q (∑ α : F, (ratComplex (p α) - hermiteCoeffCLM d α.1 f) • hermitePiSchwartz d α.1)
-          ≤ ∑ α : F, q ((ratComplex (p α) - hermiteCoeffCLM d α.1 f) •
-              hermitePiSchwartz d α.1) := seminorm_sum_le q Finset.univ _
-        _ = ∑ α : F, ‖ratComplex (p α) - hermiteCoeffCLM d α.1 f‖ *
-              q (hermitePiSchwartz d α.1) := by
+      calc q (∑ α : F, (ratComplex (p α) - hermiteCoeffCLM d α.val f) • hermitePiSchwartz d α.val)
+          ≤ ∑ α : F, q ((ratComplex (p α) - hermiteCoeffCLM d α.val f) •
+              hermitePiSchwartz d α.val) := seminorm_sum_le q Finset.univ _
+        _ = ∑ α : F, ‖ratComplex (p α) - hermiteCoeffCLM d α.val f‖ *
+              q (hermitePiSchwartz d α.val) := by
             refine Finset.sum_congr rfl fun α _ ↦ map_smul_eq_mul q _ _
-        _ ≤ ∑ α : F, δ * q (hermitePiSchwartz d α.1) := by
+        _ ≤ ∑ α : F, δ * q (hermitePiSchwartz d α.val) := by
             refine Finset.sum_le_sum fun α _ ↦
               mul_le_mul_of_nonneg_right (hp α).le (apply_nonneg q _)
         _ = δ * ∑ α ∈ F, q (hermitePiSchwartz d α) := by
@@ -472,25 +477,25 @@ private theorem polishSpace_polySeqLayer (d n : ℕ) : PolishSpace (polySeqLayer
     let U : Set (polySeqBall d (n + 1)) :=
       (Subtype.val : polySeqBall d (n + 1) → (Fin d → ℕ) → ℂ) ⁻¹' (polySeqBall d n)ᶜ
     have hU_open : IsOpen U :=
-      (isClosed_polySeqBall d n).isOpen_compl.preimage continuous_subtype_val
+      (isClosed_polySeqBall d n).isOpen_compl.preimage continuous_subtypeVal
     have hpolU : PolishSpace U := hU_open.polishSpace
     let e : U ≃ₜ polySeqLayer d (n + 1) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
-        continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-        continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+        continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+        continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
     exact e.symm.isClosedEmbedding.polishSpace
 
 private noncomputable def sigmaLayerToTempered (d : ℕ)
     (p : Σ n : ℕ, polySeqLayer d n) :
     TemperedDistribution (EuclideanSpace ℝ (Fin d)) ℂ :=
-  ofHermiteSeq p.2.1 p.1 p.1 (fun α ↦ mem_polySeqBall_of_mem_polySeqLayer p.2.2 α)
+  ofHermiteSeq p.2.val p.1 p.1 (fun α ↦ mem_polySeqBall_of_mem_polySeqLayer p.2.property α)
 
 private lemma sigmaLayerToTempered_hermitePiSchwartz (d : ℕ)
     (p : Σ n : ℕ, polySeqLayer d n) (α : Fin d → ℕ) :
-    sigmaLayerToTempered d p (SchwartzMap.hermitePiSchwartz d α) = p.2.1 α := by
+    sigmaLayerToTempered d p (SchwartzMap.hermitePiSchwartz d α) = p.2.val α := by
   rw [sigmaLayerToTempered, ofHermiteSeq_hermitePiSchwartz]
 
 private theorem continuous_sigmaLayerToTempered (d : ℕ) :
@@ -499,7 +504,7 @@ private theorem continuous_sigmaLayerToTempered (d : ℕ) :
   intro n
   refine PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦ ?_
   have hfun : (fun y : polySeqLayer d n ↦ sigmaLayerToTempered d ⟨n, y⟩ f) =
-      fun y : polySeqLayer d n ↦ ∑' α : Fin d → ℕ, SchwartzMap.hermiteCoeffCLM d α f * y.1 α :=
+      fun y : polySeqLayer d n ↦ ∑' α : Fin d → ℕ, SchwartzMap.hermiteCoeffCLM d α f * y.val α :=
     funext fun y ↦ ofHermiteSeq_apply _ _ _ _ f
   rw [hfun]
   obtain ⟨s, C₂, hC₂, hbound⟩ := exists_seminorm_bound_hermiteCoeff_mul d n
@@ -507,19 +512,19 @@ private theorem continuous_sigmaLayerToTempered (d : ℕ) :
     ((n : ℝ) * C₂ * (s.sup (schwartzSeminormFamily ℂ (EuclideanSpace ℝ (Fin d)) ℂ)) f) *
       ((1 + ∑ i : Fin d, (α i : ℝ)) ^ (2 * d))⁻¹
   refine continuous_tsum (u := u)
-    (fun α ↦ continuous_const.mul ((continuous_apply α).comp continuous_subtype_val))
+    (fun α ↦ continuous_const.mul ((continuous_apply α).comp continuous_subtypeVal))
     ((SchwartzMap.summable_inv_one_add_sum_pow d).mul_left _)
-    fun α y ↦ hbound f y.1 (n : ℝ) (mem_polySeqBall_of_mem_polySeqLayer y.2) α
+    fun α y ↦ hbound f y.val (n : ℝ) (mem_polySeqBall_of_mem_polySeqLayer y.property) α
 
 private theorem bijective_sigmaLayerToTempered (d : ℕ) :
     Function.Bijective (sigmaLayerToTempered d) := by
   refine ⟨fun p₁ p₂ h ↦ ?_, fun T ↦ ?_⟩
-  · have heq_val : p₁.2.1 = p₂.2.1 := funext fun α ↦ by
+  · have heq_val : p₁.2.val = p₂.2.val := funext fun α ↦ by
       have hα := DFunLike.congr_fun h (SchwartzMap.hermitePiSchwartz d α)
       rwa [sigmaLayerToTempered_hermitePiSchwartz, sigmaLayerToTempered_hermitePiSchwartz] at hα
     have hn : p₁.1 = p₂.1 := by
       by_contra hne
-      exact (disjoint_polySeqLayer d hne).notMem_of_mem_left p₁.2.2 (heq_val ▸ p₂.2.2)
+      exact (disjoint_polySeqLayer d hne).notMem_of_mem_left p₁.2.property (heq_val ▸ p₂.2.property)
     rcases p₁ with ⟨n₁, y₁, hy₁⟩
     rcases p₂ with ⟨n₂, y₂, hy₂⟩
     subst hn
@@ -704,8 +709,8 @@ theorem not_firstCountableTopology_euclidean {d : ℕ} (hd : 0 < d) :
       rw [heq]
       exact K.starProjection_apply_mem (J f)
     obtain ⟨w, hw, hJw⟩ := Submodule.mem_map.mp hJf_mem
-    have hfw : w = f := SchwartzMap.injective_toLp (E := EuclideanSpace ℝ (Fin d)) (F := ℂ) 2
-      volume hJw
+    have hfw : w = f := SchwartzMap.injective_toLp (E := EuclideanSpace ℝ (Fin d)) (F := ℂ)
+      (p := 2) (by norm_num) volume hJw
     exact hfw ▸ hw
   have hclosed : ∀ n : ℕ, IsClosed (W n : Set 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) := fun n ↦ by
     have hWfin : FiniteDimensional ℂ (W n) :=
@@ -714,7 +719,7 @@ theorem not_firstCountableTopology_euclidean {d : ℕ} (hd : 0 < d) :
   have hnd : ∀ n : ℕ, IsNowhereDense (W n : Set 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) := fun n ↦ by
     rw [IsNowhereDense, (hclosed n).closure_eq]
     by_contra hne
-    have htop : W n = ⊤ := (W n).eq_top_of_nonempty_interior' (Set.nonempty_iff_ne_empty.mpr hne)
+    have htop : W n = ⊤ := (W n).eq_top_of_nonempty_interior' (Set.ne_empty_iff_nonempty.mp hne)
     have hWfin : FiniteDimensional ℂ (W n) :=
       FiniteDimensional.span_of_finite ℂ (F n).finite_toSet
     have hfin : FiniteDimensional ℂ 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=

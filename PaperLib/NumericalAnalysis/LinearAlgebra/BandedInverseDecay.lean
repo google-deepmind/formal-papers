@@ -46,6 +46,12 @@ All results are proved under standard Lean axioms.
 - `Matrix.expDecayRate`, `Matrix.expDecayRate_def`, `Matrix.expDecayRate_pos`,
   `Matrix.expDecayRate_lt_one`, `Matrix.expDecayConst`, `Matrix.expDecayConst_def`,
   `Matrix.expDecayConst_pos`, `Matrix.norm_stageProj_inv_mulVec_le_of_isSymm`.
+
+## References
+
+* Luke Bhan, Michael W. Mahoney, Sen Na, *An Adaptive, Parallel, and Inexact Newton Method for
+  Large-scale Nonlinear Optimal Control*, arXiv:2609.33206 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

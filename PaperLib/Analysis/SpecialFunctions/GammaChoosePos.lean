@@ -34,6 +34,11 @@ $u > 0$ and $s \ge 1$.
   `Real.convexOn_gammaChoosePos`.
 * Sharpness witnesses: `Real.gammaChoosePos_neg_one_zero`,
   `Real.not_continuousAt_gammaChoosePos_zero`, `Real.not_convexOn_gammaChoosePos_one_half`.
+
+## References
+
+* Ciyuan Zhang, Su Wang, Vaneet Aggarwal, Borja Peleato, *Coded Caching with Heterogeneous User
+  Profiles*, arXiv:2201.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -41,6 +41,11 @@ concluding with separation and non-vacuity witnesses over `FirstOrder.Language.r
   `FirstOrder.Language.isEquationalVariety_commRingClass`,
   `FirstOrder.Language.not_isEquationalVariety_nontrivialRingClass`: separation witnesses over
   `FirstOrder.Language.ring`.
+
+## References
+
+* Sándor Jenei, *Densification in classes of involutive commutative residuated lattices*,
+  arXiv:2312.05845 (2023) (source licensed under CC0 1.0).
 -/
 @[expose] public section
 
@@ -411,7 +416,7 @@ theorem classS_classH_subset (K : Set (Bundled.{w} L.Structure)) :
   rintro B ⟨C, ⟨A, hA, g, hg⟩, ⟨e⟩⟩
   let R : L.Substructure C := e.toHom.range
   let U : L.Substructure A := R.comap g
-  let gRes : U →[L] R := (g.domRestrict U).codRestrict R fun u ↦ u.2
+  let gRes : U →[L] R := (g.domRestrict U).codRestrict R fun u ↦ u.property
   have hgRes : Function.Surjective gRes := by
     rintro ⟨y, hy⟩; obtain ⟨a, rfl⟩ := hg y; exact ⟨⟨a, hy⟩, rfl⟩
   exact ⟨Bundled.of (c := L.Structure) U, ⟨A, hA, ⟨U.subtype⟩⟩,
@@ -570,8 +575,8 @@ theorem satisfiesEquation_of_finEquationalTheory {K : Set (Bundled.{w} L.Structu
   classical
   let F : Finset α := t₁.varFinset ∪ t₂.varFinset
   let β : F ≃ Fin F.card := F.equivFin
-  let f₁ : t₁.varFinset → Fin F.card := fun x ↦ β ⟨x.1, Finset.mem_union_left _ x.2⟩
-  let f₂ : t₂.varFinset → Fin F.card := fun x ↦ β ⟨x.1, Finset.mem_union_right _ x.2⟩
+  let f₁ : t₁.varFinset → Fin F.card := fun x ↦ β ⟨x.val, Finset.mem_union_left _ x.property⟩
+  let f₂ : t₂.varFinset → Fin F.card := fun x ↦ β ⟨x.val, Finset.mem_union_right _ x.property⟩
   let s₁ : L.Term (Fin F.card) := t₁.restrictVar f₁
   let s₂ : L.Term (Fin F.card) := t₂.restrictVar f₂
   have hs : (⟨F.card, s₁, s₂⟩ : L.FinEquation) ∈ finEquationalTheory K := by
@@ -581,11 +586,11 @@ theorem satisfiesEquation_of_finEquationalTheory {K : Set (Bundled.{w} L.Structu
     have hw₁ : s₁.realize u = t₁.realize w := Term.realize_restrictVar w fun a ↦ by
       dsimp only [w, f₁]; split_ifs with hx
       · rfl
-      · exact False.elim (hx (Finset.mem_union_left _ a.2))
+      · exact False.elim (hx (Finset.mem_union_left _ a.property))
     have hw₂ : s₂.realize u = t₂.realize w := Term.realize_restrictVar w fun a ↦ by
       dsimp only [w, f₂]; split_ifs with hx
       · rfl
-      · exact False.elim (hx (Finset.mem_union_right _ a.2))
+      · exact False.elim (hx (Finset.mem_union_right _ a.property))
     rw [hw₁, hw₂]; exact (satisfiesEquation_iff.mp ((equationalCongruence_rel.mp ht) A hA)) w
   let uB : Fin F.card → B := fun i ↦ v (β.symm i)
   have hv₁ : s₁.realize uB = t₁.realize v :=

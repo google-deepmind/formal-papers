@@ -372,21 +372,22 @@ def kerOneSubFiniteRankEquiv [DecidableEq ι] (φ ψ : ι → H) (z : 𝕜) :
     LinearMap.ker ((1 - z • finiteRankPairingCLM (𝕜 := 𝕜) φ ψ : H →L[𝕜] H) : H →ₗ[𝕜] H) ≃ₗ[𝕜]
       LinearMap.ker
         (Matrix.mulVecLin (1 - z • fredholmSystemMatrix (𝕜 := 𝕜) φ ψ : Matrix ι ι 𝕜)) where
-  toFun u := ⟨fredholmMomentCLM (𝕜 := 𝕜) ψ u.1, mem_ker_system_of_mem_ker_op φ ψ z u.2⟩
-  map_add' u v := Subtype.ext <| map_add (fredholmMomentCLM (𝕜 := 𝕜) ψ) u.1 v.1
-  map_smul' a u := Subtype.ext <| map_smul (fredholmMomentCLM (𝕜 := 𝕜) ψ) a u.1
-  invFun c := ⟨z • ∑ j, c.1 j • φ j, mem_ker_op_of_mem_ker_system φ ψ z c.2⟩
+  toFun u := ⟨fredholmMomentCLM (𝕜 := 𝕜) ψ u.val, mem_ker_system_of_mem_ker_op φ ψ z u.property⟩
+  map_add' u v := Subtype.ext <| map_add (fredholmMomentCLM (𝕜 := 𝕜) ψ) u.val v.val
+  map_smul' a u := Subtype.ext <| map_smul (fredholmMomentCLM (𝕜 := 𝕜) ψ) a u.val
+  invFun c := ⟨z • ∑ j, c.val j • φ j, mem_ker_op_of_mem_ker_system φ ψ z c.property⟩
   left_inv u := by
     ext1
     dsimp only
-    have hu : (1 - z • finiteRankPairingCLM (𝕜 := 𝕜) φ ψ) u.1 = 0 := LinearMap.mem_ker.mp u.2
+    have hu : (1 - z • finiteRankPairingCLM (𝕜 := 𝕜) φ ψ) u.val = 0 :=
+      LinearMap.mem_ker.mp u.property
     rw [sub_apply, one_apply_eq_self, smul_apply, finiteRankPairingCLM_apply, sub_eq_zero] at hu
     exact hu.symm
   right_inv c := by
     ext1
     dsimp only
-    have hc : (1 - z • fredholmSystemMatrix (𝕜 := 𝕜) φ ψ).mulVec c.1 = 0 := by
-      simpa only [LinearMap.mem_ker, Matrix.mulVecLin_apply] using c.2
+    have hc : (1 - z • fredholmSystemMatrix (𝕜 := 𝕜) φ ψ).mulVec c.val = 0 := by
+      simpa only [LinearMap.mem_ker, Matrix.mulVecLin_apply] using c.property
     rw [Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, sub_eq_zero] at hc
     rw [map_smul, fredholmMomentCLM_sum_smul, ← hc]
 
@@ -394,14 +395,14 @@ def kerOneSubFiniteRankEquiv [DecidableEq ι] (φ ψ : ι → H) (z : 𝕜) :
 `fredholmMomentCLM ψ u.1`. -/
 theorem kerOneSubFiniteRankEquiv_apply_coe [DecidableEq ι] (φ ψ : ι → H) (z : 𝕜)
     (u : LinearMap.ker ((1 - z • finiteRankPairingCLM (𝕜 := 𝕜) φ ψ : H →L[𝕜] H) : H →ₗ[𝕜] H)) :
-    (kerOneSubFiniteRankEquiv φ ψ z u : ι → 𝕜) = fredholmMomentCLM (𝕜 := 𝕜) ψ u.1 := by rfl
+    (kerOneSubFiniteRankEquiv φ ψ z u : ι → 𝕜) = fredholmMomentCLM (𝕜 := 𝕜) ψ u.val := by rfl
 
 /-- Evaluation of `(kerOneSubFiniteRankEquiv φ ψ z).symm` reconstructs `z • ∑ j, c.1 j • φ j` from
 a homogeneous moment vector `c`. -/
 theorem kerOneSubFiniteRankEquiv_symm_apply_coe [DecidableEq ι] (φ ψ : ι → H) (z : 𝕜)
     (c : LinearMap.ker
       (Matrix.mulVecLin (1 - z • fredholmSystemMatrix (𝕜 := 𝕜) φ ψ : Matrix ι ι 𝕜))) :
-    (↑((kerOneSubFiniteRankEquiv φ ψ z).symm c) : H) = z • ∑ j, c.1 j • φ j := by rfl
+    (↑((kerOneSubFiniteRankEquiv φ ψ z).symm c) : H) = z • ∑ j, c.val j • φ j := by rfl
 
 /-- The homogeneous Fredholm nullspace `LinearMap.ker (1 - z • finiteRankPairingCLM φ ψ)` is
 finite-dimensional over `𝕜`. -/
@@ -429,7 +430,7 @@ theorem nonempty_ker_one_sub_smul_finiteRankPairingCLM_linearEquiv (φ ψ : ι �
     have h2 := LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin B.conjTranspose)
     have hr : Module.finrank 𝕜 (LinearMap.range (Matrix.mulVecLin B)) =
         Module.finrank 𝕜 (LinearMap.range (Matrix.mulVecLin B.conjTranspose)) := by
-      change B.rank = B.conjTranspose.rank
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin]
       exact (Matrix.rank_conjTranspose B).symm
     omega
   rw [hBstar] at hfin
@@ -627,8 +628,8 @@ theorem bijective_one_sub_smul_finiteRankPairingCLM_iff_det_ne_zero [DecidableEq
     have hc_ker : c ∈ LinearMap.ker (Matrix.mulVecLin B) := by
       simpa only [LinearMap.mem_ker, Matrix.mulVecLin_apply] using hc0
     let u := (kerOneSubFiniteRankEquiv φ ψ z).symm ⟨c, hc_ker⟩
-    have hu0 : L u.1 = 0 := LinearMap.mem_ker.mp u.2
-    have hu_eq : u.1 = 0 := hinj (hu0.trans (map_zero L).symm)
+    have hu0 : L u.val = 0 := LinearMap.mem_ker.mp u.property
+    have hu_eq : u.val = 0 := hinj (hu0.trans (map_zero L).symm)
     have hc_eq : (⟨c, hc_ker⟩ : LinearMap.ker (Matrix.mulVecLin B)) = 0 := by
       apply (kerOneSubFiniteRankEquiv φ ψ z).symm.injective
       apply Subtype.ext
@@ -641,7 +642,8 @@ theorem bijective_one_sub_smul_finiteRankPairingCLM_iff_det_ne_zero [DecidableEq
       intro u hu
       have hc0 : B.mulVec (fredholmMomentCLM (𝕜 := 𝕜) ψ u) = 0 := by
         simpa only [LinearMap.mem_ker, Matrix.mulVecLin_apply,
-          kerOneSubFiniteRankEquiv_apply_coe] using (kerOneSubFiniteRankEquiv φ ψ z ⟨u, hu⟩).2
+          kerOneSubFiniteRankEquiv_apply_coe] using (kerOneSubFiniteRankEquiv φ ψ z ⟨u,
+            hu⟩).property
       have hc_zero : fredholmMomentCLM (𝕜 := 𝕜) ψ u = 0 :=
         Matrix.eq_zero_of_mulVec_eq_zero hdet hc0
       have hu_ker : (⟨u, hu⟩ : LinearMap.ker (L : H →ₗ[𝕜] H)) = 0 := by

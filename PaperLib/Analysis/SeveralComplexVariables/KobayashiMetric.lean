@@ -42,6 +42,11 @@ and computes the exact Kobayashi–Royden metric of arbitrary Euclidean balls
   `Complex.kobayashiMetric_ball_le`, `Complex.kobayashiMetric_ball_zero_one_complex`.
 * `Complex.kobayashiMetric_ball_finTwo_radial_ne_tangential`: anisotropy of the Kobayashi–Royden
   metric on the unit ball in `ℂ²`.
+
+## References
+
+* P. V. Dovbush, *Generalization of Lohwater-Pommerenke's Theorem*, arXiv:2303.10246 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

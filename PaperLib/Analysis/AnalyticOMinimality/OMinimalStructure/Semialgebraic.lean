@@ -25,6 +25,11 @@ bounded, and shows that its definable exponent field is precisely `ℚ`.
   semialgebraic o-minimal structure on `ℝ`.
 - `Real.definableExponents_semialgebraicOMinimalStructure`: exact identification of the definable
   exponents of `Real.semialgebraicOMinimalStructure` with `Set.range (Rat.cast : ℚ → ℝ)`.
+
+## References
+
+* Vu Trung Hieu, Akiko Takeda, *Computing local minimizers in polynomial optimization under
+  genericity conditions*, arXiv:2311.00838 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -65,6 +65,11 @@ ordered fields `[Field K] [PartialOrder K] [StarRing K] [AddLeftMono K]`), this 
 - `Matrix.PosDef.two_mul_dotProduct_le`, `Matrix.PosDef.two_mul_abs_dotProduct_le`,
   `Matrix.PosDef.two_mul_dotProduct_mulVec_le`, `Matrix.PosDef.two_mul_abs_dotProduct_mulVec_le`.
 - `Matrix.blockSchur_posDef_witness`, `Matrix.blockSchur_semidef_not_posDef_counterexample`.
+
+## References
+
+* Muhammad Umar B. Niazi, Karl Henrik Johansson, *Observer Design for the State Estimation of
+  Epidemic Processes*, arXiv:2207.11977 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

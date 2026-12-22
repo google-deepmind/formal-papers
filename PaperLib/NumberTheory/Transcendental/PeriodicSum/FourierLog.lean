@@ -47,6 +47,11 @@ algebraic-valued periodic functions and a Galois-invariance principle for vanish
 - `PaperLib.NumberTheory.periodicHarmonicSum_alternating`,
   `PaperLib.NumberTheory.transcendental_periodicHarmonicSum_alternating`: concrete evaluation and
   transcendence of the alternating harmonic series $\sum_{n=1}^{\infty} (-1)^{n-1}/n = \log 2$.
+
+## References
+
+* Pingzhi Yuan, Juan Li, *On the transcendence of some infinite sums*, arXiv:0909.2387 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -720,27 +725,28 @@ theorem eq_zero_or_transcendental_periodicHarmonicSum {q : ℕ} (hq : 1 < q) {f 
     periodicHarmonicSum f = 0 ∨ Transcendental ℚ (periodicHarmonicSum f) := by
   have hq0 : 0 < q := by omega
   let β : {j : ℕ // j ∈ Finset.Icc 1 (q - 1)} → ℂ := fun j ↦
-    -(q : ℂ)⁻¹ * ∑ a ∈ Finset.Icc 1 q, f a * (stdRootOfUnity q) ^ (-(a * j.1 : ℤ))
+    -(q : ℂ)⁻¹ * ∑ a ∈ Finset.Icc 1 q, f a * (stdRootOfUnity q) ^ (-(a * j.val : ℤ))
   let l : {j : ℕ // j ∈ Finset.Icc 1 (q - 1)} → ℂ := fun j ↦
-    Complex.log (1 - stdRootOfUnity q ^ j.1)
+    Complex.log (1 - stdRootOfUnity q ^ j.val)
   have heval : periodicHarmonicSum f = ∑ j : {j : ℕ // j ∈ Finset.Icc 1 (q - 1)}, β j * l j := by
     rw [periodicHarmonicSum_eq_fourier_log hq hper hsum, Finset.mul_sum,
       ← Finset.sum_attach (Finset.Icc 1 (q - 1))]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [β, l, mul_assoc]
   have hl : ∀ j : {j : ℕ // j ∈ Finset.Icc 1 (q - 1)}, l j ∈ TauCeti.algebraicLogs := fun j ↦ by
-    have hj1 : 1 ≤ j.1 := (Finset.mem_Icc.mp j.2).1
-    have hjq : j.1 < q := by have := (Finset.mem_Icc.mp j.2).2; omega
+    have hj1 : 1 ≤ j.val := (Finset.mem_Icc.mp j.property).1
+    have hjq : j.val < q := by have := (Finset.mem_Icc.mp j.property).2; omega
     exact log_one_sub_stdRootOfUnity_pow_mem_algebraicLogs hj1 hjq
   have hβ : ∀ j : {j : ℕ // j ∈ Finset.Icc 1 (q - 1)}, IsAlgebraic ℚ (β j) := fun j ↦ by
     have hcoeff : IsAlgebraic ℚ (-(q : ℂ)⁻¹) := (isAlgebraic_natCast (R := ℚ) (A := ℂ) q).inv.neg
     have hinner :
-        IsAlgebraic ℚ (∑ a ∈ Finset.Icc 1 q, f a * (stdRootOfUnity q) ^ (-(a * j.1 : ℤ))) := by
+        IsAlgebraic ℚ (∑ a ∈ Finset.Icc 1 q, f a * (stdRootOfUnity q) ^ (-(a * j.val : ℤ))) := by
       have hterm : ∀ a ∈ Finset.Icc 1 q,
-          IsAlgebraic ℚ (f a * (stdRootOfUnity q) ^ (-(a * j.1 : ℤ))) := fun a ha ↦ by
-        have hpow : IsAlgebraic ℚ ((stdRootOfUnity q) ^ (-(a * j.1 : ℤ))) := by
-          rw [zpow_neg, show (a * j.1 : ℤ) = ((a * j.1 : ℕ) : ℤ) by push_cast; rfl, zpow_natCast]
-          exact ((isAlgebraic_stdRootOfUnity hq0).pow (a * j.1)).inv
+          IsAlgebraic ℚ (f a * (stdRootOfUnity q) ^ (-(a * j.val : ℤ))) := fun a ha ↦ by
+        have hpow : IsAlgebraic ℚ ((stdRootOfUnity q) ^ (-(a * j.val : ℤ))) := by
+          rw [zpow_neg, show (a * j.val : ℤ) =
+              ((a * j.val : ℕ) : ℤ) by push_cast; rfl, zpow_natCast]
+          exact ((isAlgebraic_stdRootOfUnity hq0).pow (a * j.val)).inv
         exact (halg a ha).mul hpow
       exact Finset.sum_induction _ (fun x ↦ IsAlgebraic ℚ x)
         (fun _ _ hx hy ↦ hx.add hy) isAlgebraic_zero hterm
@@ -823,7 +829,7 @@ theorem sum_algHom_mul_eq_zero_of_sum_mul_eq_zero {ι : Type*} [Fintype ι]
   have hu_li : LinearIndependent ℚ u := b.linearIndependent.map' W.subtype W.ker_subtype
   have hW_le : W ≤ TauCeti.algebraicLogs :=
     Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hl i)
-  have hu_mem : ∀ r, u r ∈ TauCeti.algebraicLogs := fun r ↦ hW_le (b r).2
+  have hu_mem : ∀ r, u r ∈ TauCeti.algebraicLogs := fun r ↦ hW_le (b r).property
   have hu_alg : LinearIndependent (integralClosure ℚ ℂ) u :=
     (TauCeti.linearIndependent_algebraic_iff_rat_of_algebraicLogs hu_mem).mpr hu_li
   let w : ι → W := fun i ↦ ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩

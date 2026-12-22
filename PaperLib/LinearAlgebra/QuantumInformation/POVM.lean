@@ -43,6 +43,11 @@ operator, and the fundamental Loewner-order and operator-norm inequalities for p
   `QuantumInformation.isSharpPOVM_iff_isProjectiveMeasurement`,
   `QuantumInformation.maximallyMixedState`, `QuantumInformation.uniformPOVM`: finite-dimensional
   POVMs, sharp PVMs, maximally mixed density states, and uniform observables.
+
+## References
+
+* Arindam Mitra, *Quantifying unsharpness of observables in an outcome-independent way*,
+  arXiv:2201.02578 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +204,7 @@ theorem opNorm_eq_eigenvalue_zero [Nontrivial H] {T : H →ₗ[𝕜] H} (hT : T.
     rw [hcoord, mul_pow]
     exact mul_le_mul_of_nonneg_right
       (pow_le_pow_left₀ (hT.nonneg_eigenvalues hn i)
-        (hT.isSymmetric.eigenvalues_antitone hn (Fin.mk_le_mk.mpr (Nat.zero_le i.1))) 2)
+        (hT.isSymmetric.eigenvalues_antitone hn (Fin.mk_le_mk.mpr (Nat.zero_le i.val))) 2)
       (sq_nonneg _)
   · have hnorm : ‖b i₀‖ = 1 := b.norm_eq_one i₀
     have happly : ‖T.toContinuousLinearMap (b i₀)‖ = μ i₀ := by
@@ -667,7 +672,7 @@ theorem IsOperatorPOVM.unitaryConj {ι : Type*} [Fintype ι] {A : ι → (H →�
     exact (hA.isPositive i).adjoint_conj U.toLinearMap
   · ext x
     simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearIsometryEquiv.coe_toLinearEquiv,
-      LinearEquiv.coe_coe, ← map_sum]
+      LinearEquiv.coe_toLinearMap, ← map_sum]
     have hsum : (∑ i : ι, (A i) (U x)) = U x := by
       rw [← LinearMap.sum_apply, hA.sum_eq_one]
       rfl

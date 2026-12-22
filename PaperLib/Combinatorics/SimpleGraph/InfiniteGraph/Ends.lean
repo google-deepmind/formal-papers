@@ -57,11 +57,11 @@ variable {V W : Type*} {S G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- The tail of a ray $r$ starting at index $k$: $n \mapsto r(n + k)$. -/
 @[expose] def Ray.drop (r : G.Ray) (k : ℕ) : G.Ray :=
-  ⟨fun n ↦ r.1 (n + k), fun _ _ h ↦ Nat.add_right_cancel (r.injective h),
+  ⟨fun n ↦ r.val (n + k), fun _ _ h ↦ Nat.add_right_cancel (r.injective h),
     fun n ↦ by simpa [Nat.add_right_comm] using r.adj (n + k)⟩
 
 @[simp, grind =] lemma Ray.drop_apply (r : G.Ray) (k n : ℕ) :
-    (Ray.drop r k).1 n = r.1 (n + k) := rfl
+    (Ray.drop r k).val n = r.val (n + k) := rfl
 
 /-- Every tail of a ray represents the same graph end as the original ray. -/
 theorem Ray.drop_toEnd_eq (r : G.Ray) (k : ℕ) : (Ray.drop r k).toEnd = r.toEnd := by
@@ -72,36 +72,36 @@ theorem Ray.drop_toEnd_eq (r : G.Ray) (k : ℕ) : (Ray.drop r k).toEnd = r.toEnd
 /-- The vertex set of the $(k + 1)$-tail of a ray $r$ consists of all vertices $r(n)$ with
 $k < n$. -/
 theorem Ray.range_drop_succ (r : G.Ray) (k : ℕ) :
-    Set.range (Ray.drop r (k + 1)).1 = {v : V | ∃ n, k < n ∧ r.1 n = v} := by
+    Set.range (Ray.drop r (k + 1)).val = {v : V | ∃ n, k < n ∧ r.val n = v} := by
   ext v
   exact ⟨fun ⟨m, hm⟩ ↦ ⟨m + (k + 1), by omega, hm⟩,
     fun ⟨n, hkn, hn⟩ ↦ ⟨n - (k + 1), by rw [Ray.drop_apply, Nat.sub_add_cancel hkn]; exact hn⟩⟩
 
 /-- Every strict tail of a ray is infinite. -/
 theorem rayTail_infinite (r : G.Ray) (k : ℕ) :
-    {v : V | ∃ n, k < n ∧ r.1 n = v}.Infinite := by
+    {v : V | ∃ n, k < n ∧ r.val n = v}.Infinite := by
   rw [← Ray.range_drop_succ r k]
   exact Set.infinite_range_of_injective (Ray.drop r (k + 1)).injective
 
 /-- The induced subgraph on any strict tail of a ray is connected. -/
 theorem rayTail_connected (r : G.Ray) (k : ℕ) :
-    (G.induce {v : V | ∃ n, k < n ∧ r.1 n = v}).Connected := by
+    (G.induce {v : V | ∃ n, k < n ∧ r.val n = v}).Connected := by
   rw [← Ray.range_drop_succ r k]
   exact (Ray.drop r (k + 1)).connected_induce_range
 
 /-- Pushforward of a ray along an injective graph homomorphism. -/
 @[expose] def Ray.map (f : G →g H) (hf : Function.Injective f) (r : G.Ray) : H.Ray :=
-  ⟨f ∘ r.1, hf.comp r.injective, fun n ↦ f.map_rel (r.adj n)⟩
+  ⟨f ∘ r.val, hf.comp r.injective, fun n ↦ f.map_rel (r.adj n)⟩
 
 @[simp, grind =] lemma Ray.map_apply (f : G →g H) (hf : Function.Injective f) (r : G.Ray)
-    (n : ℕ) : (Ray.map f hf r).1 n = f (r.1 n) := rfl
+    (n : ℕ) : (Ray.map f hf r).val n = f (r.val n) := rfl
 
 /-- Inclusion of a ray from a spanning subgraph $S \le G$ into $G$. -/
 @[expose] def Ray.ofLe (hSG : S ≤ G) (r : S.Ray) : G.Ray :=
   Ray.map (Hom.ofLE hSG) Function.injective_id r
 
 @[simp, grind =] lemma Ray.ofLe_apply (hSG : S ≤ G) (r : S.Ray) (n : ℕ) :
-    (Ray.ofLe hSG r).1 n = r.1 n := rfl
+    (Ray.ofLe hSG r).val n = r.val n := rfl
 
 /-- Injective graph homomorphisms preserve end-equivalence of rays. -/
 theorem Ray.map_rayEquiv (f : G →g H) (hf : Function.Injective f) {r₁ r₂ : G.Ray}
@@ -116,7 +116,7 @@ theorem Ray.map_rayEquiv (f : G →g H) (hf : Function.Injective f) {r₁ r₂ :
   obtain ⟨⟨_, hc1⟩, ⟨_, hc2⟩⟩ := And.intro (hM₁ (max N₁ M₁) (le_max_right _ _))
     (hM₂ (max N₂ M₂) (le_max_right _ _))
   obtain ⟨p⟩ := ConnectedComponent.exact (hc1'.trans hc2'.symm)
-  let g : G.induce (f ⁻¹' K)ᶜ →g H.induce Kᶜ := ⟨fun x ↦ ⟨f x.1, x.2⟩, fun a ↦ f.map_rel a⟩
+  let g : G.induce (f ⁻¹' K)ᶜ →g H.induce Kᶜ := ⟨fun x ↦ ⟨f x.val, x.property⟩, fun a ↦ f.map_rel a⟩
   exact hc1.symm.trans ((ConnectedComponent.sound (p.map g).reachable).trans hc2)
 
 /-- Inclusion of rays from $S \le G$ preserves end-equivalence. -/
@@ -141,23 +141,23 @@ variable {V : Type u} {G : SimpleGraph V}
 
 private lemma bddAbove_degreeSet (ω : G.GraphEnd) :
     BddAbove {c : Cardinal.{u} | ∃ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) ∧
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) ∧ #R = c} :=
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) ∧ #R = c} :=
   ⟨#G.Ray, by rintro c ⟨R, -, -, rfl⟩; exact Cardinal.mk_set_le R⟩
 
 /-- The cardinal *degree* $\deg(\omega)$ of an end $\omega$: the supremum of cardinalities of
 families of pairwise vertex-disjoint rays in $\omega$. -/
 noncomputable def GraphEnd.degree (ω : G.GraphEnd) : Cardinal.{u} :=
   sSup {c : Cardinal.{u} | ∃ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) ∧
-    R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) ∧ #R = c}
+    R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) ∧ #R = c}
 
 lemma GraphEnd.degree_def (ω : G.GraphEnd) : GraphEnd.degree ω =
     sSup {c : Cardinal.{u} | ∃ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) ∧
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) ∧ #R = c} := by rfl
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) ∧ #R = c} := by rfl
 
 /-- Characterization of upper bounds on `PaperLib.SimpleGraph.GraphEnd.degree`. -/
 theorem GraphEnd.degree_le_iff {ω : G.GraphEnd} {c : Cardinal.{u}} :
     GraphEnd.degree ω ≤ c ↔ ∀ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) →
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) → #R ≤ c := by
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) → #R ≤ c := by
   rw [GraphEnd.degree_def, csSup_le_iff (bddAbove_degreeSet ω)
     ⟨0, ∅, fun _ h ↦ h.elim, Set.pairwise_empty _, by simp⟩]
   exact ⟨fun h R hm hd ↦ h #R ⟨R, hm, hd, rfl⟩, fun h _ ⟨R, hm, hd, hc⟩ ↦ hc ▸ h R hm hd⟩
@@ -166,7 +166,7 @@ theorem GraphEnd.degree_le_iff {ω : G.GraphEnd} {c : Cardinal.{u}} :
 rays. -/
 theorem GraphEnd.le_degree_of_pairwise_disjoint {ω : G.GraphEnd} {R : Set G.Ray}
     (hmem : ∀ r ∈ R, r.toEnd = ω)
-    (hdisj : R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1))) :
+    (hdisj : R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val))) :
     #R ≤ GraphEnd.degree ω := le_csSup (bddAbove_degreeSet ω) ⟨R, hmem, hdisj, rfl⟩
 
 /-- Every graph end has degree at least $1$. -/
@@ -177,7 +177,7 @@ theorem GraphEnd.one_le_degree (ω : G.GraphEnd) : 1 ≤ GraphEnd.degree ω := �
 /-- The degree of any graph end is bounded above by the cardinality of the vertex set. -/
 theorem GraphEnd.degree_le_mk (ω : G.GraphEnd) : GraphEnd.degree ω ≤ #V := by
   rw [GraphEnd.degree_le_iff]; intro R _ hdisj
-  refine Cardinal.mk_le_of_injective (f := fun r : R ↦ r.1.1 0) fun ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ h ↦ ?_
+  refine Cardinal.mk_le_of_injective (f := fun r : R ↦ r.val.val 0) fun ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ h ↦ ?_
   exact Subtype.ext <| by_contra fun hne ↦
     Set.disjoint_left.mp (hdisj hr₁ hr₂ hne) ⟨0, rfl⟩ ⟨0, h.symm⟩
 
@@ -200,7 +200,7 @@ theorem GraphEnd.degree_le_map {W : Type u} {H : SimpleGraph W} (f : G →g H)
 /-- An end has degree at most $1$ iff no two rays in it are vertex-disjoint. -/
 theorem GraphEnd.degree_le_one_iff {ω : G.GraphEnd} :
     GraphEnd.degree ω ≤ 1 ↔ ∀ r₁ r₂ : G.Ray, r₁.toEnd = ω → r₂.toEnd = ω →
-      ¬ Disjoint (Set.range r₁.1) (Set.range r₂.1) := by
+      ¬ Disjoint (Set.range r₁.val) (Set.range r₂.val) := by
   rw [GraphEnd.degree_le_iff]
   refine ⟨fun h r₁ r₂ h₁ h₂ hd ↦ ?_, fun h R hm hd ↦
     Cardinal.mk_le_one_iff_set_subsingleton.mpr fun r₁ hr₁ r₂ hr₂ ↦ by_contra fun hne ↦
@@ -215,21 +215,21 @@ theorem GraphEnd.degree_le_one_iff {ω : G.GraphEnd} :
 /-- An end has degree $1$ iff no two rays in it are vertex-disjoint. -/
 theorem GraphEnd.degree_eq_one_iff {ω : G.GraphEnd} :
     GraphEnd.degree ω = 1 ↔ ∀ r₁ r₂ : G.Ray, r₁.toEnd = ω → r₂.toEnd = ω →
-      ¬ Disjoint (Set.range r₁.1) (Set.range r₂.1) :=
+      ¬ Disjoint (Set.range r₁.val) (Set.range r₂.val) :=
   ⟨fun h ↦ GraphEnd.degree_le_one_iff.mp h.le,
     fun h ↦ le_antisymm (GraphEnd.degree_le_one_iff.mpr h) (GraphEnd.one_le_degree ω)⟩
 
 /-- An end has countable degree iff every pairwise disjoint family of rays in it is countable. -/
 theorem GraphEnd.degree_le_aleph0_iff {ω : G.GraphEnd} :
     GraphEnd.degree ω ≤ Cardinal.aleph0.{u} ↔ ∀ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) →
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) → R.Countable := by
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) → R.Countable := by
   rw [GraphEnd.degree_le_iff]; simp only [Cardinal.le_aleph0_iff_set_countable]
 
 /-- A countably infinite family of pairwise disjoint rays in $\omega$ gives
 $\aleph_0 \le \deg(\omega)$. -/
 theorem GraphEnd.aleph0_le_degree_of_disjoint_nat {ω : G.GraphEnd} (f : ℕ → G.Ray)
     (hmem : ∀ n : ℕ, (f n).toEnd = ω)
-    (hdisj : Pairwise (fun m n ↦ Disjoint (Set.range (f m).1) (Set.range (f n).1))) :
+    (hdisj : Pairwise (fun m n ↦ Disjoint (Set.range (f m).val) (Set.range (f n).val))) :
     Cardinal.aleph0.{u} ≤ GraphEnd.degree ω := by
   have hfinj : Function.Injective f := fun _ _ h ↦ by_contra fun hne ↦
     Set.disjoint_left.mp (hdisj hne) ⟨0, rfl⟩ ⟨0, by rw [h]⟩
@@ -286,20 +286,20 @@ private lemma exists_first_prefix_in_set (S : Set V) :
 $G$ that are pairwise disjoint except at $v$. -/
 def DominatesRay (G : SimpleGraph V) (v : V) (r : G.Ray) : Prop :=
   ∃ P : ℕ → Σ w : V, G.Walk v w,
-    (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.1 ∧ (P n).1 ≠ v ∧
-      ∀ u ∈ (P n).2.support, u ∈ Set.range r.1 \ {v} → u = (P n).1) ∧
+    (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.val ∧ (P n).1 ≠ v ∧
+      ∀ u ∈ (P n).2.support, u ∈ Set.range r.val \ {v} → u = (P n).1) ∧
     ∀ ⦃m n⦄, m ≠ n → ∀ u ∈ (P m).2.support, u ∈ (P n).2.support → u = v
 
 lemma dominatesRay_def (G : SimpleGraph V) (v : V) (r : G.Ray) :
     DominatesRay G v r = (∃ P : ℕ → Σ w : V, G.Walk v w,
-      (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.1 ∧ (P n).1 ≠ v ∧
-        ∀ u ∈ (P n).2.support, u ∈ Set.range r.1 \ {v} → u = (P n).1) ∧
+      (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.val ∧ (P n).1 ≠ v ∧
+        ∀ u ∈ (P n).2.support, u ∈ Set.range r.val \ {v} → u = (P n).1) ∧
       ∀ ⦃m n⦄, m ≠ n → ∀ u ∈ (P m).2.support, u ∈ (P n).2.support → u = v) := by rfl
 
 @[grind =] lemma dominatesRay_iff {v : V} {r : G.Ray} :
     DominatesRay G v r ↔ ∃ P : ℕ → Σ w : V, G.Walk v w,
-      (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.1 ∧ (P n).1 ≠ v ∧
-        ∀ u ∈ (P n).2.support, u ∈ Set.range r.1 \ {v} → u = (P n).1) ∧
+      (∀ n, (P n).2.IsPath ∧ (P n).1 ∈ Set.range r.val ∧ (P n).1 ≠ v ∧
+        ∀ u ∈ (P n).2.support, u ∈ Set.range r.val \ {v} → u = (P n).1) ∧
       ∀ ⦃m n⦄, m ≠ n → ∀ u ∈ (P m).2.support, u ∈ (P n).2.support → u = v := Iff.rfl
 
 /-- A vertex $v$ dominates a ray $r$ iff no finite set avoiding $v$ separates $v$ from $r$. -/
@@ -309,11 +309,11 @@ theorem dominatesRay_iff_forall_finite_mem_endComponent {v : V} {r : G.Ray} :
   constructor
   · rintro ⟨P, hP, hdisj⟩ K hK hvK
     obtain ⟨N, hN⟩ := r.eventually_mem_endComponent hK
-    let B : Set V := (K ∪ r.1 '' Set.Iio N) \ {v}
+    let B : Set V := (K ∪ r.val '' Set.Iio N) \ {v}
     have hBad : {n : ℕ | ∃ u ∈ B, u ∈ (P n).2.support}.Finite := by
       rw [show {n | ∃ u ∈ B, u ∈ (P n).2.support} =
         ⋃ u ∈ B, {n | u ∈ (P n).2.support} by ext; simp]
-      exact ((hK.union ((Set.finite_Iio N).image r.1)).sdiff).biUnion fun u hu ↦
+      exact ((hK.union ((Set.finite_Iio N).image r.val)).sdiff).biUnion fun u hu ↦
         Set.Subsingleton.finite fun _ hm _ hn ↦ by_contra fun hne ↦ hu.2 (hdisj hne u hm hn)
     obtain ⟨n, hn⟩ := (Set.infinite_univ.sdiff hBad).nonempty
     have hav : ∀ u ∈ (P n).2.support, u ∉ B := fun u hu huB ↦ hn.2 ⟨u, huB, hu⟩
@@ -325,17 +325,17 @@ theorem dominatesRay_iff_forall_finite_mem_endComponent {v : V} {r : G.Ray} :
       fun u hu huK ↦ hav u hu ⟨.inl huK, fun h ↦ hvK (h ▸ huK)⟩).reachable).trans hcomp⟩
   · intro h
     have hstep : ∀ (K : Set V), K.Finite → v ∉ K →
-        ∃ (w : V) (p : G.Walk v w), p.IsPath ∧ w ∈ Set.range r.1 ∧ w ≠ v ∧
-          (∀ u ∈ p.support, u ∈ Set.range r.1 \ {v} → u = w) ∧
+        ∃ (w : V) (p : G.Walk v w), p.IsPath ∧ w ∈ Set.range r.val ∧ w ≠ v ∧
+          (∀ u ∈ p.support, u ∈ Set.range r.val \ {v} → u = w) ∧
           (∀ u ∈ p.support, u ∉ K) := fun K hK hvK ↦ by
       obtain ⟨_, hc_v⟩ := h hK hvK; obtain ⟨N, hN⟩ := r.eventually_mem_endComponent hK
-      obtain ⟨k, hkN, hkv⟩ : ∃ k ≥ N, r.1 k ≠ v := by_contra fun hb ↦ by
+      obtain ⟨k, hkN, hkv⟩ : ∃ k ≥ N, r.val k ≠ v := by_contra fun hb ↦ by
         push Not at hb
         have := r.injective ((hb N le_rfl).trans (hb (N + 1) (Nat.le_succ N)).symm); omega
       obtain ⟨_, hc_k⟩ := hN k hkN
       obtain ⟨q, hq⟩ := (ConnectedComponent.exact (hc_v.trans hc_k.symm)).exists_isPath
       let ι : G.induce Kᶜ →g G := ⟨Subtype.val, id⟩
-      obtain ⟨w, p, hp, hwS, hsub, hf⟩ := exists_first_prefix_in_set (Set.range r.1 \ {v})
+      obtain ⟨w, p, hp, hwS, hsub, hf⟩ := exists_first_prefix_in_set (Set.range r.val \ {v})
         (q.map ι) (hq.map Subtype.val_injective) ⟨⟨k, rfl⟩, hkv⟩
       refine ⟨w, p, hp, hwS.1, hwS.2, hf, fun u hu ↦ ?_⟩
       obtain ⟨⟨_, hz⟩, -, rfl⟩ := List.mem_map.mp (Walk.support_map ι q ▸ hsub u hu); exact hz
@@ -361,11 +361,11 @@ theorem dominatesRay_iff_forall_finite_mem_endComponent {v : V} {r : G.Ray} :
 
 /-- A vertex adjacent to infinitely many vertices of a ray dominates that ray. -/
 theorem dominatesRay_of_infinite_adj {v : V} {r : G.Ray}
-    (h : {n : ℕ | G.Adj v (r.1 n)}.Infinite) : DominatesRay G v r := by
+    (h : {n : ℕ | G.Adj v (r.val n)}.Infinite) : DominatesRay G v r := by
   rw [dominatesRay_iff_forall_finite_mem_endComponent]; intro K hK hvK
   obtain ⟨N, hN⟩ := r.eventually_mem_endComponent hK
   obtain ⟨n, hadj, hge⟩ := (h.sdiff (Set.finite_Iio N)).nonempty
-  exact ComponentCompl.mem_of_adj (r.1 n) v (hN n (Nat.le_of_not_lt hge)) hvK hadj.symm
+  exact ComponentCompl.mem_of_adj (r.val n) v (hN n (Nat.le_of_not_lt hge)) hvK hadj.symm
 
 /-- A vertex $v$ *dominates* an end $\omega$ if it lies in $\omega$'s component outside every
 finite set avoiding $v$. -/
@@ -421,7 +421,7 @@ theorem GraphEnd.domDegree_pos_iff {ω : G.GraphEnd} :
 /-- An end has finite domination degree iff only finitely many vertices dominate it. -/
 theorem GraphEnd.domDegree_lt_aleph0_iff {ω : G.GraphEnd} :
     GraphEnd.domDegree ω < Cardinal.aleph0.{u} ↔ {v : V | GraphEnd.DominatedBy ω v}.Finite :=
-  Cardinal.lt_aleph0_iff_set_finite
+  Cardinal.mk_set_lt_aleph0_iff
 end CombinedDegree
 
 /-! ### 4. Trees, Rooted Rays, and End-Faithful / End-Injective Spanning Trees -/
@@ -438,24 +438,24 @@ def ContainsRayOfEnd (hSG : S ≤ G) (ω : G.GraphEnd) : Prop :=
 
 /-- A spanning subgraph $S \le G$ *contains a rooted ray* at $o$ of an end $\omega$ of $G$. -/
 def ContainsRootedRayOfEnd (hSG : S ≤ G) (o : V) (ω : G.GraphEnd) : Prop :=
-  ∃ r : S.Ray, r.1 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω
+  ∃ r : S.Ray, r.val 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω
 
 @[grind =] lemma containsRootedRayOfEnd_iff (hSG : S ≤ G) {o : V} {ω : G.GraphEnd} :
-    ContainsRootedRayOfEnd hSG o ω ↔ ∃ r : S.Ray, r.1 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω :=
+    ContainsRootedRayOfEnd hSG o ω ↔ ∃ r : S.Ray, r.val 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω :=
   Iff.rfl
 
 /-- A spanning tree $S \le G$ contains a ray of $\omega$ iff it contains one rooted at $o$. -/
 theorem IsTree.containsRayOfEnd_iff_containsRootedRayOfEnd (hSG : S ≤ G) (hS : S.IsTree) (o : V)
     (ω : G.GraphEnd) : ContainsRayOfEnd hSG ω ↔ ContainsRootedRayOfEnd hSG o ω := by
   refine ⟨?_, fun ⟨r, _, hr⟩ ↦ ⟨r, hr⟩⟩; rintro ⟨r, rfl⟩
-  obtain ⟨q, hq⟩ := hS.connected.exists_isPath o (r.1 0)
+  obtain ⟨q, hq⟩ := hS.connected.exists_isPath o (r.val 0)
   obtain ⟨w, p, hp, ⟨k, hk⟩, -, hfirst⟩ :=
-    exists_first_prefix_in_set (Set.range r.1) q hq ⟨0, rfl⟩
-  let f : ℕ → V := fun n ↦ if n ≤ p.length then p.getVert n else r.1 (k + (n - p.length))
+    exists_first_prefix_in_set (Set.range r.val) q hq ⟨0, rfl⟩
+  let f : ℕ → V := fun n ↦ if n ≤ p.length then p.getVert n else r.val (k + (n - p.length))
   have hf_le : ∀ {n}, n ≤ p.length → f n = p.getVert n := fun hn ↦ by simp [f, hn]
-  have hf_gt : ∀ {n}, p.length < n → f n = r.1 (k + (n - p.length)) :=
+  have hf_gt : ∀ {n}, p.length < n → f n = r.val (k + (n - p.length)) :=
     fun hn ↦ by simp [f, Nat.not_le.mpr hn]
-  have hf_len : f p.length = r.1 k := by rw [hf_le le_rfl, Walk.getVert_length, hk]
+  have hf_len : f p.length = r.val k := by rw [hf_le le_rfl, Walk.getVert_length, hk]
   have hfinj : Function.Injective f := fun m n hmn ↦ by
     by_cases hm : m ≤ p.length <;> by_cases hn : n ≤ p.length
     · rw [hf_le hm, hf_le hn] at hmn; have := p.length_support
@@ -481,7 +481,8 @@ theorem IsTree.containsRayOfEnd_iff_containsRootedRayOfEnd (hSG : S ≤ G) (hS :
     Subtype.ext <| funext fun n ↦ by
       rcases Nat.eq_zero_or_pos n with rfl | _
       · simpa [Ray.drop, r'] using hf_len
-      · change f (n + p.length) = r.1 (n + k); rw [hf_gt (by omega)]; exact congrArg r.1 (by omega)
+      · change f (n + p.length) =
+          r.val (n + k); rw [hf_gt (by omega)]; exact congrArg r.val (by omega)
   refine ⟨r', by simp [r', f], ?_⟩
   rw [← Ray.drop_toEnd_eq (Ray.ofLe hSG r') p.length, htail, Ray.drop_toEnd_eq (Ray.ofLe hSG r) k]
 
@@ -532,11 +533,11 @@ theorem Connected.exists_missed_end_of_subgraph_isTree (hG : G.Connected) {P : G
 /-- A rooted spanning tree $S \le G$ at $o$ is *end-faithful for* $\Psi$ if every end in $\Psi$
 contains a unique rooted ray of $S$. -/
 def IsEndFaithfulFor (hSG : S ≤ G) (o : V) (Ψ : Set G.GraphEnd) : Prop :=
-  S.IsTree ∧ ∀ ω ∈ Ψ, ∃! r : S.Ray, r.1 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω
+  S.IsTree ∧ ∀ ω ∈ Ψ, ∃! r : S.Ray, r.val 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω
 
 @[grind =] lemma isEndFaithfulFor_iff (hSG : S ≤ G) {o : V} {Ψ : Set G.GraphEnd} :
     IsEndFaithfulFor hSG o Ψ ↔
-      S.IsTree ∧ ∀ ω ∈ Ψ, ∃! r : S.Ray, r.1 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω := Iff.rfl
+      S.IsTree ∧ ∀ ω ∈ Ψ, ∃! r : S.Ray, r.val 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω := Iff.rfl
 
 /-- A rooted spanning tree $S \le G$ at $o$ is *end-faithful* if every end of $G$ contains a
 unique rooted ray of $S$. -/
@@ -544,18 +545,18 @@ def IsEndFaithful (hSG : S ≤ G) (o : V) : Prop := IsEndFaithfulFor hSG o Set.u
 
 @[grind =] lemma isEndFaithful_iff (hSG : S ≤ G) {o : V} :
     IsEndFaithful hSG o ↔
-      S.IsTree ∧ ∀ ω : G.GraphEnd, ∃! r : S.Ray, r.1 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω := by
+      S.IsTree ∧ ∀ ω : G.GraphEnd, ∃! r : S.Ray, r.val 0 = o ∧ (Ray.ofLe hSG r).toEnd = ω := by
   simp [IsEndFaithful, IsEndFaithfulFor]
 
 /-- A rooted spanning tree $S \le G$ at $o$ is *end-injective* if every end of $G$ contains at
 most one rooted ray of $S$. -/
 def IsEndInjective (hSG : S ≤ G) (o : V) : Prop :=
-  S.IsTree ∧ ∀ ω : G.GraphEnd, ∀ r₁ r₂ : S.Ray, r₁.1 0 = o → r₂.1 0 = o →
+  S.IsTree ∧ ∀ ω : G.GraphEnd, ∀ r₁ r₂ : S.Ray, r₁.val 0 = o → r₂.val 0 = o →
     (Ray.ofLe hSG r₁).toEnd = ω → (Ray.ofLe hSG r₂).toEnd = ω → r₁ = r₂
 
 @[grind =] lemma isEndInjective_iff (hSG : S ≤ G) {o : V} :
     IsEndInjective hSG o ↔ S.IsTree ∧ ∀ ω : G.GraphEnd, ∀ r₁ r₂ : S.Ray,
-      r₁.1 0 = o → r₂.1 0 = o → (Ray.ofLe hSG r₁).toEnd = ω →
+      r₁.val 0 = o → r₂.val 0 = o → (Ray.ofLe hSG r₁).toEnd = ω →
       (Ray.ofLe hSG r₂).toEnd = ω → r₁ = r₂ :=
   Iff.rfl
 
@@ -603,7 +604,7 @@ private lemma hasse_int_not_same_comp {x y c : ℤ} (hx : x ∉ ({c} : Set ℤ))
   obtain ⟨⟨_, hu⟩, -, huc⟩ := List.mem_map.mp (Walk.support_map ι p ▸ hhit); exact hu huc
 
 private lemma ray_walk_hasse_int (r : (hasse ℤ).Ray) (a : ℕ) :
-    ∀ d : ℕ, ∃ w : (hasse ℤ).Walk (r.1 a) (r.1 (a + d)), ∀ z ∈ w.support, z ∈ Set.range r.1
+    ∀ d : ℕ, ∃ w : (hasse ℤ).Walk (r.val a) (r.val (a + d)), ∀ z ∈ w.support, z ∈ Set.range r.val
   | 0 => ⟨.nil, fun _ hz ↦ ⟨a, (List.mem_singleton.mp hz).symm⟩⟩
   | d + 1 => by
     obtain ⟨w, hw⟩ := ray_walk_hasse_int r a d
@@ -612,23 +613,23 @@ private lemma ray_walk_hasse_int (r : (hasse ℤ).Ray) (a : ℕ) :
     exact hz.elim (hw z) fun h ↦ ⟨a + d + 1, h.symm⟩
 
 private lemma eventually_mem_range_of_toEnd_hasseIntPosRay {r : (hasse ℤ).Ray}
-    (hr : r.toEnd = hasseIntPosRay.toEnd) : ∃ M : ℤ, ∀ z : ℤ, M ≤ z → z ∈ Set.range r.1 := by
+    (hr : r.toEnd = hasseIntPosRay.toEnd) : ∃ M : ℤ, ∀ z : ℤ, M ≤ z → z ∈ Set.range r.val := by
   have hcomp := Ray.toEnd_eq_iff.mp hr (Set.finite_singleton (0 : ℤ))
   obtain ⟨N, hN⟩ := r.eventually_mem_endComponent (Set.finite_singleton (0 : ℤ))
   obtain ⟨N₀, hN₀⟩ := hasseIntPosRay.eventually_mem_endComponent (Set.finite_singleton (0 : ℤ))
-  refine ⟨r.1 N, fun z hz ↦ ?_⟩
+  refine ⟨r.val N, fun z hz ↦ ?_⟩
   obtain ⟨K, hK⟩ := r.eventually_notMem_of_finite (Set.finite_Icc (0 : ℤ) z)
   obtain ⟨⟨hm0, hc1⟩, ⟨h0, hc2⟩⟩ :=
     And.intro (hcomp ▸ hN (max N K) (le_max_left _ _)) (hN₀ (max N₀ 1) (le_max_left _ _))
-  have hpos : 0 < r.1 (max N K) := by_contra fun hle ↦ by
-    have : (1 : ℤ) ≤ hasseIntPosRay.1 (max N₀ 1) := by
+  have hpos : 0 < r.val (max N K) := by_contra fun hle ↦ by
+    have : (1 : ℤ) ≤ hasseIntPosRay.val (max N₀ 1) := by
       change (1 : ℤ) ≤ (max N₀ 1 : ℕ); exact_mod_cast le_max_right N₀ 1
     exact hasse_int_not_same_comp hm0 h0 (hc1.trans hc2.symm) (by omega) (by omega)
-  have hlt : z < r.1 (max N K) :=
+  have hlt : z < r.val (max N K) :=
     by_contra fun hle ↦ hK (max N K) (le_max_right _ _) ⟨by omega, by omega⟩
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (le_max_left N K)
   obtain ⟨w, hw⟩ := ray_walk_hasse_int r N d
-  have : r.1 (N + d) = r.1 (max N K) := congrArg r.1 hd.symm
+  have : r.val (N + d) = r.val (max N K) := congrArg r.val hd.symm
   exact hw z (w.mem_support_hasse_of_min_le_of_le_max (by omega) (by omega))
 
 /-- The positive end of `SimpleGraph.hasse ℤ` has degree $1$. -/
@@ -644,7 +645,7 @@ theorem not_dominatedBy_hasseIntPosRay_toEnd (v : ℤ) :
   intro hdom; obtain ⟨hv, hc1⟩ := hdom (Set.finite_singleton (v + 1)) (by simp)
   obtain ⟨N, hN⟩ := hasseIntPosRay.eventually_mem_endComponent (Set.finite_singleton (v + 1))
   let m : ℕ := max N (v.natAbs + 2); obtain ⟨hm, hc2⟩ := hN m (le_max_left _ _)
-  have : v + 1 < hasseIntPosRay.1 m := by
+  have : v + 1 < hasseIntPosRay.val m := by
     change v + 1 < (m : ℤ); have : v.natAbs + 2 ≤ m := le_max_right _ _; omega
   exact hasse_int_not_same_comp hv hm (hc1.trans hc2.symm) (by omega) (by omega)
 
@@ -660,26 +661,26 @@ theorem isEndFaithful_hasse_int (o : ℤ) : IsEndFaithful (le_refl (hasse ℤ)) 
     rw [← IsTree.containsRayOfEnd_iff_containsRootedRayOfEnd (le_refl (hasse ℤ)) isTree_hasse_int
       o ω]
     exact ω.ind fun r ↦ ⟨r, rfl⟩
-  have hstep : ∀ (r : (hasse ℤ).Ray) (s : ℤ), (s = 1 ∨ s = -1) → r.1 0 = o →
-      r.1 1 = o + s → ∀ n : ℕ, r.1 n = o + s * n := fun r s hs h0 h1 ↦ by
-    have hp : ∀ n : ℕ, r.1 n = o + s * n ∧ r.1 (n + 1) = o + s * (n + 1) := fun n ↦ by
+  have hstep : ∀ (r : (hasse ℤ).Ray) (s : ℤ), (s = 1 ∨ s = -1) → r.val 0 = o →
+      r.val 1 = o + s → ∀ n : ℕ, r.val n = o + s * n := fun r s hs h0 h1 ↦ by
+    have hp : ∀ n : ℕ, r.val n = o + s * n ∧ r.val (n + 1) = o + s * (n + 1) := fun n ↦ by
       induction n with
       | zero => exact ⟨by simpa using h0, by simpa using h1⟩
       | succ n ih =>
         refine ⟨ih.2, ?_⟩
         rcases adj_hasse_int_iff.mp (r.adj (n + 1)) with h2 | h2 <;> rcases hs with rfl | rfl
         · push_cast; omega
-        · have := r.injective (show r.1 (n + 1 + 1) = r.1 n by omega); omega
-        · have := r.injective (show r.1 (n + 1 + 1) = r.1 n by omega); omega
+        · have := r.injective (show r.val (n + 1 + 1) = r.val n by omega); omega
+        · have := r.injective (show r.val (n + 1 + 1) = r.val n by omega); omega
         · push_cast; omega
     exact fun n ↦ (hp n).1
-  have hcl : ∀ r : (hasse ℤ).Ray, r.1 0 = o →
-      (∀ n : ℕ, r.1 n = o + 1 * n) ∨ (∀ n : ℕ, r.1 n = o + (-1) * n) := fun r h0 ↦
+  have hcl : ∀ r : (hasse ℤ).Ray, r.val 0 = o →
+      (∀ n : ℕ, r.val n = o + 1 * n) ∨ (∀ n : ℕ, r.val n = o + (-1) * n) := fun r h0 ↦
     (adj_hasse_int_iff.mp (r.adj 0)).elim
-      (fun h1 ↦ .inl (hstep r 1 (.inl rfl) h0 (by change r.1 0 + 1 = r.1 1 at h1; omega)))
-      (fun h1 ↦ .inr (hstep r (-1) (.inr rfl) h0 (by change r.1 1 + 1 = r.1 0 at h1; omega)))
-  have hsep : ∀ r₁ r₂ : (hasse ℤ).Ray, (∀ n : ℕ, r₁.1 n = o + 1 * n) →
-      (∀ n : ℕ, r₂.1 n = o + (-1) * n) → ¬ (hasse ℤ).RayEquiv r₁ r₂ := by
+      (fun h1 ↦ .inl (hstep r 1 (.inl rfl) h0 (by change r.val 0 + 1 = r.val 1 at h1; omega)))
+      (fun h1 ↦ .inr (hstep r (-1) (.inr rfl) h0 (by change r.val 1 + 1 = r.val 0 at h1; omega)))
+  have hsep : ∀ r₁ r₂ : (hasse ℤ).Ray, (∀ n : ℕ, r₁.val n = o + 1 * n) →
+      (∀ n : ℕ, r₂.val n = o + (-1) * n) → ¬ (hasse ℤ).RayEquiv r₁ r₂ := by
     intro r₁ r₂ h₁ h₂ heq
     obtain ⟨N₁, hN₁⟩ := r₁.eventually_mem_endComponent (Set.finite_singleton o)
     obtain ⟨N₂, hN₂⟩ := r₂.eventually_mem_endComponent (Set.finite_singleton o)
@@ -735,7 +736,7 @@ theorem degree_completeGraph_nat (ω : (completeGraph ℕ).GraphEnd) :
 theorem dominatedBy_completeGraph_nat (ω : (completeGraph ℕ).GraphEnd) (v : ℕ) :
     GraphEnd.DominatedBy ω v := ω.ind fun r ↦ by
   rw [GraphEnd.dominatedBy_iff_dominatesRay]; refine dominatesRay_of_infinite_adj ?_
-  have heq : {n : ℕ | (completeGraph ℕ).Adj v (r.1 n)} = {n : ℕ | r.1 n = v}ᶜ := by
+  have heq : {n : ℕ | (completeGraph ℕ).Adj v (r.val n)} = {n : ℕ | r.val n = v}ᶜ := by
     ext n; simp [completeGraph, eq_comm]
   exact heq ▸ ((Set.finite_singleton v).preimage r.injective.injOn).infinite_compl
 

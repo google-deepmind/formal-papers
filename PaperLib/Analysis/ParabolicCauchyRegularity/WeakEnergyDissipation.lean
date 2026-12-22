@@ -279,7 +279,7 @@ private noncomputable def dualFluxAt
             EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
             (TauCeti.W1p.gradient v₁ : EuclideanSpace ℝ (Fin d) → _) +
               TauCeti.W1p.gradient v₂ := by
-          rw [TauCeti.W1p.gradient_add]
+          rw [map_add]
           exact ae_volume_of_ae_restrict_top
             (Lp.coeFn_add (TauCeti.W1p.gradient v₁) (TauCeti.W1p.gradient v₂))
         exact hadd.mono fun x hx ↦ by dsimp only; rw [hx, Pi.add_apply, inner_add_left]
@@ -291,9 +291,7 @@ private noncomputable def dualFluxAt
         have hsm : (TauCeti.W1p.gradient (c • v) : EuclideanSpace ℝ (Fin d) →
             EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
             c • (TauCeti.W1p.gradient v : EuclideanSpace ℝ (Fin d) → _) := by
-          have heq : TauCeti.W1p.gradient (c • v) = c • TauCeti.W1p.gradient v := by
-            rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply]
-          rw [heq]
+          rw [map_smul]
           exact ae_volume_of_ae_restrict_top (Lp.coeFn_smul c (TauCeti.W1p.gradient v))
         exact hsm.mono fun x hx ↦ by
           dsimp only; rw [hx, Pi.smul_apply, real_inner_smul_left] }
@@ -356,7 +354,7 @@ private lemma norm_dualFluxAt_sub_le
     refine integral_congr_ae ?_
     have hsub : (TauCeti.W1p.gradient (u₁ - u₂) : EuclideanSpace ℝ (Fin d) → _) =ᵐ[volume]
         (TauCeti.W1p.gradient u₁ : EuclideanSpace ℝ (Fin d) → _) - TauCeti.W1p.gradient u₂ := by
-      rw [TauCeti.W1p.gradient_sub]
+      rw [map_sub]
       exact ae_volume_of_ae_restrict_top
         (Lp.coeFn_sub (TauCeti.W1p.gradient u₁) (TauCeti.W1p.gradient u₂))
     exact hsub.mono fun x hx ↦ by
@@ -516,7 +514,7 @@ private lemma w1p_lift_continuousOn {T₁ : ℝ}
         EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
         (TauCeti.W1p.gradient (Z t) : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) -
         TauCeti.W1p.gradient (Z t₀) := by
-      rw [TauCeti.W1p.gradient_sub]
+      rw [map_sub]
       exact ae_volume_of_ae_restrict_top
         (Lp.coeFn_sub (TauCeti.W1p.gradient (Z t)) (TauCeti.W1p.gradient (Z t₀)))
     exact hsub.trans ((hZ_grad t ht).sub (hZ_grad t₀ ht₀))
@@ -680,11 +678,11 @@ private lemma hasWeakLineDerivOn_gelfandDual_of_weakParabolic
     (hZ_cont : ContinuousOn Z (Set.Ioo 0 T₁))
     (hZ'_cont : ContinuousOn Z' (Set.Ioo 0 T₁)) :
     TauCeti.HasWeakLineDerivOn volume ⟨Set.Ioo a b, isOpen_Ioo⟩
-      (fun t ↦ (TauCeti.W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
+      (fun t ↦ (TauCeti.W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
           (Omega := ⊤) (p := 2)).gelfandDual
-        ((TauCeti.W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
+        ((TauCeti.W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
           (Omega := ⊤) (p := 2)) (Z t))) Z' 1 := by
-  let ι := TauCeti.W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
+  let ι := TauCeti.W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (Omega := ⊤) (p := 2)
   have hsub_oo : Set.Ioo a b ⊆ Set.Ioo 0 T₁ := fun t ht ↦ ⟨ha.trans ht.1, ht.2.trans hb⟩
   exact hasWeakLineDerivOn_strongDual_of_dense
@@ -693,7 +691,7 @@ private lemma hasWeakLineDerivOn_gelfandDual_of_weakParabolic
     (TauCeti.W1p.denseRange_ofTestFunctionₗ_top
       (E := EuclideanSpace ℝ (Fin d)) (mu := volume) (p := 2) (by simp))
     fun φ hφ hφc hφs η ↦ by
-      simp only [ContinuousLinearMap.gelfandDual_apply, TauCeti.W1p.valueL_apply]
+      simp only [ContinuousLinearMap.gelfandDual_apply]
       exact gelfandDual_integral_eval_testFunction hsub_oo hz hZ_val hZ_grad hZ'_apply
         hφ hφc hφs η
 
@@ -776,8 +774,7 @@ theorem eLpNorm_two_le_of_isWeakParabolicDivSolutionOn {T₁ Lam L_t : ℝ} (hT�
         have hr_oo : r ∈ Set.Ioo 0 T₁ := hsub_cc ⟨hr.1.le, hr.2⟩
         rw [hZ'_apply r hr_oo (Z r), neg_nonpos]
         exact integral_nonneg fun x ↦ hA_nonneg r hr_oo x (TauCeti.W1p.gradient (Z r) x)
-    rw [TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply,
-      hnorm_val a ⟨ha, hab.trans hb⟩, hnorm_val b ⟨ha.trans hab, hb⟩] at hnorm_le
+    rw [hnorm_val a ⟨ha, hab.trans hb⟩, hnorm_val b ⟨ha.trans hab, hb⟩] at hnorm_le
     exact hnorm_le
   intro t ht
   have hlim_zero_real : Tendsto (fun a ↦ (eLpNorm (z a) 2 volume).toReal) (𝓝[>] 0)

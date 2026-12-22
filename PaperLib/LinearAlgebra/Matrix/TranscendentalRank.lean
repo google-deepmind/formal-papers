@@ -5,7 +5,6 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.KroneckerRank
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -19,9 +18,7 @@ This module establishes the leading determinant coefficient identity for linear 
 form `α • B + C` over a field extension `G / F` when `α` is algebraically independent over `F`
 from the entries of `B` and `C`.
 
-All results are proved under standard Lean axioms, building on
-`CslibFrontier.Foundations.LinearAlgebra.Matrix.KroneckerRank`
-(`Matrix.exists_submatrix_det_ne_zero`).
+All results are proved under standard Lean axioms.
 
 ## Main results
 
@@ -133,15 +130,95 @@ private theorem exists_C_of_notMem_vars {F : Type*} [CommSemiring F] {ι : Type*
     simp only [map_mul, hf]
     have hX : e (MvPolynomial.rename Subtype.val (MvPolynomial.X w)) =
         Polynomial.C (MvPolynomial.X w) := by
-      simp [e, MvPolynomial.rename_X, Equiv.optionSubtypeNe_symm_of_ne w.2]
+      simp [e, MvPolynomial.rename_X, Equiv.optionSubtypeNe_symm_of_ne w.property]
     rw [hX, ← map_mul]
+
+private lemma exists_fin_subfamily_linearIndependent
+    {K M ι : Type*} [Field K] [AddCommGroup M] [Module K M] [Finite ι]
+    {r : ℕ} (v : ι → M) (hr : r ≤ Module.finrank K (Submodule.span K (Set.range v))) :
+    ∃ κ : Fin r → ι, LinearIndependent K (fun a : Fin r ↦ v (κ a)) := by
+  classical
+  let U : Submodule K M := Submodule.span K (Set.range v)
+  let vU : ι → U := fun j ↦ ⟨v j, Submodule.subset_span ⟨j, rfl⟩⟩
+  have hspan : Submodule.span K (Set.range vU) = ⊤ := by
+    rw [eq_top_iff]
+    rintro ⟨u, hu⟩ -
+    have hmap : u ∈ Submodule.map U.subtype (Submodule.span K (Set.range vU)) := by
+      rw [Submodule.map_span, ← Set.range_comp]
+      exact hu
+    rcases hmap with ⟨u', hu', hu'_eq⟩
+    exact (Subtype.ext hu'_eq : u' = ⟨u, hu⟩) ▸ hu'
+  obtain ⟨s, hs_sub, hs_span, hs_li⟩ := exists_linearIndependent K (Set.range vU)
+  rw [hspan] at hs_span
+  let bU : Module.Basis s K U :=
+    Module.Basis.mk hs_li (by rw [Subtype.range_coe]; exact hs_span.ge)
+  have hfin_s : s.Finite := Set.Finite.subset (Set.finite_range vU) hs_sub
+  let _ : Fintype s := hfin_s.fintype
+  have hr_le : r ≤ Fintype.card s := hr.trans_eq (Module.finrank_eq_card_basis bU)
+  let emb : Fin r ↪ s :=
+    (Fin.castLEEmb hr_le).trans (Fintype.equivFin s).symm.toEmbedding
+  choose κ hκ using fun a : Fin r ↦ hs_sub (emb a).property
+  refine ⟨κ, ?_⟩
+  have hli_U : LinearIndependent K (fun a : Fin r ↦ vU (κ a)) := by
+    have hfun : (fun a : Fin r ↦ vU (κ a)) = (fun a : Fin r ↦ bU (emb a)) := by
+      ext a : 1
+      simp only [bU, Module.Basis.mk_apply]
+      exact hκ a
+    exact hfun ▸ bU.linearIndependent.comp emb emb.injective
+  rw [linearIndependent_iff'] at hli_U ⊢
+  intro t g hg a ha
+  exact hli_U t g (Subtype.ext (by simpa [vU] using hg)) a ha
+
+private lemma exists_submatrix_det_ne_zero
+    {K m n : Type*} [Field K] [Finite m] [Finite n] (B : Matrix m n K) :
+    ∃ (rows : Fin B.rank → m) (cols : Fin B.rank → n),
+      (B.submatrix rows cols).det ≠ 0 := by
+  classical
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  have hr_col : B.rank ≤ Module.finrank K (Submodule.span K (Set.range B.col)) := le_rfl
+  obtain ⟨cols, hli_cols⟩ := exists_fin_subfamily_linearIndependent B.col hr_col
+  let B' : Matrix m (Fin B.rank) K := B.submatrix id cols
+  have hinj_B' : Function.Injective B'.mulVecLin := by
+    rw [injective_iff_map_eq_zero]
+    intro c hc
+    have hsum : ∑ a : Fin B.rank, c a • B.col (cols a) = 0 := by
+      ext i
+      have hi := congr_fun hc i
+      simpa [B', Matrix.mulVec, dotProduct, mul_comm] using hi
+    ext a
+    exact linearIndependent_iff'.mp hli_cols Finset.univ c
+      (by simpa using hsum) a (Finset.mem_univ a)
+  have hrank_B' : B'.rank = B.rank := by
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj_B',
+      Module.finrank_fin_fun]
+  have hr_row : B.rank ≤ Module.finrank K (Submodule.span K (Set.range B'ᵀ.col)) := by
+    change B.rank ≤ B'ᵀ.rank
+    rw [Matrix.rank_transpose, hrank_B']
+  obtain ⟨rows, hli_rows⟩ := exists_fin_subfamily_linearIndependent B'ᵀ.col hr_row
+  refine ⟨rows, cols, ?_⟩
+  let M : Matrix (Fin B.rank) (Fin B.rank) K := B.submatrix rows cols
+  have hinj_MT : Function.Injective Mᵀ.mulVec := by
+    intro c₁ c₂ h
+    have h0 : Mᵀ.mulVec (c₁ - c₂) = 0 := by rw [Matrix.mulVec_sub, h, sub_self]
+    have hsum : ∑ a : Fin B.rank, (c₁ - c₂) a • B'ᵀ.col (rows a) = 0 := by
+      ext j
+      have hj := congr_fun h0 j
+      simpa [M, B', Matrix.mulVec, dotProduct, mul_comm] using hj
+    ext a
+    have hsub := linearIndependent_iff'.mp hli_rows Finset.univ (c₁ - c₂)
+      (by simpa using hsum) a (Finset.mem_univ a)
+    exact sub_eq_zero.mp hsub
+  have hdetT : Mᵀ.det ≠ 0 :=
+    ((Matrix.isUnit_iff_isUnit_det Mᵀ).mp (Matrix.mulVec_injective_iff_isUnit.mp hinj_MT)).ne_zero
+  rwa [Matrix.det_transpose] at hdetT
 
 /-- **Transcendental matrix-perturbation rank bound**: if `A' : ι → G` is algebraically independent
 over `F` and the polynomial-entry matrices `B₀, C₀` do not involve variable `v : ι`, then
 `rank (A' v • B + C) ≥ rank B` for the evaluations `B, C` of `B₀, C₀` at `A'`. -/
 theorem rank_add_smul_ge_of_algebraicIndependent
     {F G : Type*} [Field F] [Field G] [Algebra F G]
-    {ι m n : Type*} [Finite m] [Fintype n]
+    {ι m n : Type*} [Finite m] [Finite n]
     {A' : ι → G} (hInd : AlgebraicIndependent F A')
     (v : ι) (B₀ C₀ : Matrix m n (MvPolynomial ι F))
     (hB₀ : ∀ i j, v ∉ (B₀ i j).vars) (hC₀ : ∀ i j, v ∉ (C₀ i j).vars) :
@@ -149,11 +226,12 @@ theorem rank_add_smul_ge_of_algebraicIndependent
       (A' v • B₀.map (MvPolynomial.aeval A') + C₀.map (MvPolynomial.aeval A')).rank := by
   classical
   have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
   set φ : MvPolynomial ι F →+* G := (MvPolynomial.aeval A').toRingHom
   set B : Matrix m n G := B₀.map φ
   set C : Matrix m n G := C₀.map φ
   set r := B.rank
-  obtain ⟨rows, cols, _, _, hdetB⟩ := Matrix.exists_submatrix_det_ne_zero B
+  obtain ⟨rows, cols, hdetB⟩ := exists_submatrix_det_ne_zero B
   set B₁ : Matrix (Fin r) (Fin r) (MvPolynomial ι F) := B₀.submatrix rows cols
   set C₁ : Matrix (Fin r) (Fin r) (MvPolynomial ι F) := C₀.submatrix rows cols
   set M₀ : Matrix (Fin r) (Fin r) (MvPolynomial ι F) :=

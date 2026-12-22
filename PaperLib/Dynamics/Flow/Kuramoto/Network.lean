@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Dynamics.Flow.CoupledOscillator.Kuramoto
 public import PaperLib.Dynamics.PhaseReduction.PeriodicAverage
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -82,6 +83,8 @@ This module develops finite-network Kuramoto coupled oscillator dynamics on simp
   networks*, Physics Reports, 2015, doi:10.1016/j.physrep.2015.10.008.
 - S. H. Strogatz, *Nonlinear Dynamics and Chaos*, CRC Press, 2018,
   doi:10.1201/9780429492563.
+* Alexander Kalloniatis, Timothy McLennan-Smith, *Calibrating Coupling for Collaboration with
+  Kuramoto*, arXiv:2311.15228 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,12 +96,13 @@ namespace PaperLib.Dynamics
 section NetworkVectorField
 
 /-- Right-hand side $\omega_i - \sum_{j \in V} \sigma_{ij} A_{ij} \sin(\theta_i - \theta_j)$ of
-the Kuramoto coupled oscillator network on a finite simple graph $G$, where
-$A = \mathrm{adjMatrix}\,G\,\mathbb{R}$. -/
+the Kuramoto coupled oscillator network on a finite simple graph $G$, unified onto
+`PaperLib.Dynamics.weightedKuramotoVectorField`. -/
 noncomputable def kuramotoNetworkRHS {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (ω : V → ℝ) (σ : V → V → ℝ) (θ : V → ℝ) (i : V) : ℝ :=
-  ω i - ∑ j : V, σ i j * G.adjMatrix ℝ i j * Real.sin (θ i - θ j)
+  let _ := ‹DecidableRel G.Adj›
+  PaperLib.Dynamics.weightedKuramotoVectorField G σ ω θ i
 
 /-- Definitional unfolding of `PaperLib.Dynamics.kuramotoNetworkRHS`. -/
 theorem kuramotoNetworkRHS_def {V : Type*} [Fintype V]
@@ -106,7 +110,15 @@ theorem kuramotoNetworkRHS_def {V : Type*} [Fintype V]
     (ω : V → ℝ) (σ : V → V → ℝ) (θ : V → ℝ) (i : V) :
     kuramotoNetworkRHS G ω σ θ i =
       ω i - ∑ j : V, σ i j * G.adjMatrix ℝ i j * Real.sin (θ i - θ j) := by
-  rfl
+  classical
+  rw [kuramotoNetworkRHS, PaperLib.Dynamics.weightedKuramotoVectorField_apply,
+    sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [SimpleGraph.adjMatrix_apply]
+  have hsin : Real.sin (θ j - θ i) = -Real.sin (θ i - θ j) := by
+    rw [← Real.sin_neg, neg_sub]
+  by_cases h : G.Adj i j <;> simp [h, hsin]
 
 /-- Rewrites `PaperLib.Dynamics.kuramotoNetworkRHS` as a sum over the neighbor finset
 `G.neighborFinset i`. -/
@@ -115,13 +127,13 @@ theorem kuramotoNetworkRHS_eq_sum_adj {V : Type*} [Fintype V]
     (ω : V → ℝ) (σ : V → V → ℝ) (θ : V → ℝ) (i : V) :
     kuramotoNetworkRHS G ω σ θ i =
       ω i - ∑ j ∈ G.neighborFinset i, σ i j * Real.sin (θ i - θ j) := by
-  rw [kuramotoNetworkRHS_def]
+  rw [kuramotoNetworkRHS, PaperLib.Dynamics.weightedKuramotoVectorField_apply_neighborFinset,
+    sub_eq_add_neg, ← Finset.sum_neg_distrib]
   congr 1
-  have hdot := G.adjMatrix_dotProduct (α := ℝ) i (fun j ↦ σ i j * Real.sin (θ i - θ j))
-  rw [dotProduct] at hdot
-  rw [← hdot]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  ring
+  have hsin : Real.sin (θ j - θ i) = -Real.sin (θ i - θ j) := by
+    rw [← Real.sin_neg, neg_sub]
+  rw [hsin, mul_neg]
 
 /-- When all coupling weights vanish, `PaperLib.Dynamics.kuramotoNetworkRHS` reduces to the natural
 frequency $\omega_i$. -/
@@ -130,7 +142,7 @@ theorem kuramotoNetworkRHS_zero_coupling {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (ω : V → ℝ) (θ : V → ℝ) (i : V) :
     kuramotoNetworkRHS G ω (fun _ _ ↦ 0) θ i = ω i := by
-  simp [kuramotoNetworkRHS_def]
+  simp [kuramotoNetworkRHS]
 
 /-- Uniform phase translations $\theta_j \mapsto \theta_j + c$ leave
 `PaperLib.Dynamics.kuramotoNetworkRHS` invariant. -/
@@ -139,7 +151,7 @@ theorem kuramotoNetworkRHS_add_const {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (ω : V → ℝ) (σ : V → V → ℝ) (θ : V → ℝ) (c : ℝ) (i : V) :
     kuramotoNetworkRHS G ω σ (fun j ↦ θ j + c) i = kuramotoNetworkRHS G ω σ θ i := by
-  simp only [kuramotoNetworkRHS_def, add_sub_add_right_eq_sub]
+  simp [kuramotoNetworkRHS]
 
 /-- On a phase-synchronized configuration $\theta_j = c$, `PaperLib.Dynamics.kuramotoNetworkRHS`
 evaluates to $\omega_i$. -/
@@ -148,7 +160,7 @@ theorem kuramotoNetworkRHS_const {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (ω : V → ℝ) (σ : V → V → ℝ) (c : ℝ) (i : V) :
     kuramotoNetworkRHS G ω σ (fun _ ↦ c) i = ω i := by
-  simp [kuramotoNetworkRHS_def]
+  simp [kuramotoNetworkRHS]
 
 /-- Total frequency conservation: for symmetric coupling ($\sigma_{ij} = \sigma_{ji}$), the sum
 of `PaperLib.Dynamics.kuramotoNetworkRHS` over all vertices equals the sum of natural frequencies
@@ -157,25 +169,8 @@ theorem sum_kuramotoNetworkRHS_eq {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (ω : V → ℝ) (σ : V → V → ℝ) (hσ : ∀ i j, σ i j = σ j i) (θ : V → ℝ) :
     ∑ i : V, kuramotoNetworkRHS G ω σ θ i = ∑ i : V, ω i := by
-  simp only [kuramotoNetworkRHS_def, Finset.sum_sub_distrib]
-  set S : ℝ := ∑ i : V, ∑ j : V, σ i j * G.adjMatrix ℝ i j * Real.sin (θ i - θ j)
-  have hS_comm :
-      S = ∑ j : V, ∑ i : V, σ i j * G.adjMatrix ℝ i j * Real.sin (θ i - θ j) :=
-    Finset.sum_comm
-  have hS_neg : S = -S := by
-    conv_lhs => rw [hS_comm]
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hadj : G.adjMatrix ℝ i j = G.adjMatrix ℝ j i := by
-      simp [SimpleGraph.adjMatrix_apply, G.adj_comm]
-    have hsin : Real.sin (θ i - θ j) = -Real.sin (θ j - θ i) := by
-      rw [← Real.sin_neg, neg_sub]
-    rw [hσ i j, hadj, hsin]
-    ring
-  have hS_zero : S = 0 := by linarith
-  rw [hS_zero, sub_zero]
+  simpa [kuramotoNetworkRHS] using
+    PaperLib.Dynamics.sum_weightedKuramotoVectorField G hσ ω θ
 
 private lemma kuramotoNetworkRHS_sub_freq_sub_const {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -186,7 +181,9 @@ private lemma kuramotoNetworkRHS_sub_freq_sub_const {V : Type*} [Fintype V]
       kuramotoNetworkRHS G (fun j ↦ ω j - Ω) σ θ i :=
     kuramotoNetworkRHS_add_const G (fun j ↦ ω j - Ω) σ θ (-c) i
   simp only [sub_eq_add_neg] at hadd ⊢
-  rw [hadd, kuramotoNetworkRHS_def, kuramotoNetworkRHS_def]
+  rw [hadd, kuramotoNetworkRHS, kuramotoNetworkRHS,
+    PaperLib.Dynamics.weightedKuramotoVectorField_apply,
+    PaperLib.Dynamics.weightedKuramotoVectorField_apply]
   ring
 
 /-- Co-rotating frame transformation: for a phase trajectory

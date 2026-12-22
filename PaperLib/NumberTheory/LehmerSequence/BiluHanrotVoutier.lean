@@ -103,6 +103,8 @@ consequences:
   no. 210, 869–888. DOI: `10.1090/S0025-5718-1995-1284673-6`, MR1284673, Zbl 0829.11011.
 * M. Ward, *The intrinsic divisors of Lehmer numbers*, Ann. of Math. (2) **62** (1955),
   230–236. DOI: `10.2307/1969677`, MR0072160, Zbl 0065.02501.
+* Refik Keskin, Zafer Şiar, *A Note on Terai's Conjecture Concerning the Exponential Diophantine
+  Equation x^{2}+b^{y}=c^{z}*, arXiv:2105.14814 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

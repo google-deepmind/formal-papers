@@ -40,6 +40,11 @@ reference support cone.
 * `InformationTheory.lowerSemicontinuousOn_klDivWithTop`,
   `InformationTheory.strictConvexOn_discreteKLDiv_left`: joint lower semicontinuity and strict
   convexity under standard Lean axioms.
+
+## References
+
+* Koyo Hayashi, Hiroshi Hirai, Keiya Sakabe, *Finding Hall Blockers by Matrix Scaling*,
+  arXiv:2204.07425 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

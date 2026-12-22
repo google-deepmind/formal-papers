@@ -34,6 +34,11 @@ closure, and small positive and negative witnesses for practical numbers
   `PaperLib.Nat.not_isPractical_three`, `PaperLib.Nat.not_isPractical_five`,
   `PaperLib.Nat.not_isPractical_seven`, `PaperLib.Nat.not_isPractical_nine`,
   `PaperLib.Nat.not_isPractical_ten`: concrete small practical and non-practical witnesses.
+
+## References
+
+* Elchin Hasanalizade, *Remark on a paper by Wu*, arXiv:2206.10354 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

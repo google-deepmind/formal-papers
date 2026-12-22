@@ -25,6 +25,11 @@ categories:
 * `CategoryTheory.smashMonObj`, `CategoryTheory.smashMonObj_one`,
   `CategoryTheory.smashMonObj_mul`, `CategoryTheory.smashMon`, `CategoryTheory.smashMon_X`,
   `CategoryTheory.smashMon_one`, `CategoryTheory.smashMon_mul`.
+
+## References
+
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

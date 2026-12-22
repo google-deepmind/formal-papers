@@ -996,8 +996,8 @@ private theorem modelsDelta1CA_nat_of_isTuringIdeal {𝒮 : Set (Set ℕ)} (hT :
     rw [hequiv, h₂]; push Not; exact exists_congr fun y ↦ (hb₂iff (x, y)).symm
   have hrfind : Nat.RecursiveIn {Z.oracle}
       (fun x : ℕ ↦ Nat.rfind fun y ↦ Part.some (b₁ (x, y) || b₂ (x, y))) := by
-    refine (Primrec.not.computableIn.comp
-      (Primrec.or.computableIn.comp (hb₁.pair hb₂))).rfind.of_eq fun x ↦ ?_
+    refine (Nat.RecursiveIn.rfind (Primrec.not.computableIn.comp
+      (Primrec.or.computableIn.comp (hb₁.pair hb₂)))).of_eq fun x ↦ ?_
     congr 1; funext y
     simp only [Encodable.decode_prod_val, Nat.unpair_pair, Encodable.decode_nat, Option.map_some,
       Option.bind_some, Part.map_some, Part.map_eq_map, Part.coe_some, Part.bind_some]

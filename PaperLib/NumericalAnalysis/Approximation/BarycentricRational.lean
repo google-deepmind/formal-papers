@@ -5,6 +5,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.FieldTheory.RatFunc.Mobius
 
 import PaperLib.FieldTheory.RatFunc.FractionDegree
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.FieldTheory.RatFunc.Basic
 
@@ -42,6 +43,11 @@ representations over arbitrary fields and normed fields:
   `RatFunc.det_X_smul_barycentricPencilB_sub_E`, `RatFunc.det_zsmul_barycentricPencilB_sub_E`,
   `RatFunc.exists_barycentricPencil_eigenvector_iff`,
   `RatFunc.eval_barycentricRatFunc_eq_iff_exists_eigenvector`
+
+## References
+
+* Lloyd N. Trefethen, Heather D. Wilber, *Computation of Zolotarev rational functions*,
+  arXiv:2408.14092 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,28 +251,29 @@ private lemma natDegree_homogenizeLinear_le (a b c d : K) (n : ℕ) (p : K[X]) :
 
 private lemma aeval_mobiusOf_mul_den_pow {a b c d : K} (hdet : a * d - b * c ≠ 0)
     {n : ℕ} {p : K[X]} (hp : p.natDegree ≤ n) :
-    Polynomial.aeval (mobiusOf a b c d) p * (C c * X + C d) ^ n =
+    Polynomial.aeval (TauCeti.RatFunc.mobiusOf a b c d) p * (C c * X + C d) ^ n =
       algebraMap K[X] (RatFunc K) (homogenizeLinear a b c d n p) := by
   conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow' p (Nat.lt_succ_of_le hp)]
   rw [map_sum, Finset.sum_mul, homogenizeLinear, map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  have hden : C c * X + C d ≠ 0 := mobiusOf_den_ne_zero hdet
+  have hden : C c * X + C d ≠ 0 := TauCeti.RatFunc.mobiusOf_den_ne_zero hdet
   have hpow_split : (C c * X + C d) ^ n = (C c * X + C d) ^ i * (C c * X + C d) ^ (n - i) := by
     rw [← pow_add, Nat.add_sub_cancel' hin]
   simp only [map_mul, map_pow, map_add, Polynomial.aeval_C, Polynomial.aeval_X, algebraMap_eq_C,
-    algebraMap_C, algebraMap_X, mobiusOf_def]
+    algebraMap_C, algebraMap_X, TauCeti.RatFunc.mobiusOf_def]
   rw [div_pow, hpow_split, mul_assoc (C (p.coeff i)), ← mul_assoc ((C a * X + C b) ^ i / _),
     div_mul_cancel₀ _ (pow_ne_zero i hden), mul_assoc]
 
 private lemma isOfDegreeLE_of_algEquiv_apply_X {n : ℕ} {r : RatFunc K} (hr : r.IsOfDegreeLE n)
     (σ : RatFunc K ≃ₐ[K] RatFunc K) {a b c d : K} (hdet : a * d - b * c ≠ 0)
-    (hσ : σ X = mobiusOf a b c d) :
+    (hσ : σ X = TauCeti.RatFunc.mobiusOf a b c d) :
     (σ r).IsOfDegreeLE n := by
   have hpoly (p : K[X]) : σ (algebraMap K[X] (RatFunc K) p) =
-      Polynomial.aeval (mobiusOf a b c d) p := by
+      Polynomial.aeval (TauCeti.RatFunc.mobiusOf a b c d) p := by
     rw [← aeval_X_left_eq_algebraMap, ← hσ, Polynomial.aeval_algHom_apply]
-  have hpow_ne : (C c * X + C d) ^ n ≠ 0 := pow_ne_zero n (mobiusOf_den_ne_zero hdet)
+  have hpow_ne : (C c * X + C d) ^ n ≠ 0 :=
+    pow_ne_zero n (TauCeti.RatFunc.mobiusOf_den_ne_zero hdet)
   have hrew : σ r =
       algebraMap K[X] (RatFunc K) (homogenizeLinear a b c d n r.num) /
         algebraMap K[X] (RatFunc K) (homogenizeLinear a b c d n r.denom) := by
@@ -278,11 +285,12 @@ private lemma isOfDegreeLE_of_algEquiv_apply_X {n : ℕ} {r : RatFunc K} (hr : r
     (natDegree_homogenizeLinear_le a b c d n r.num)
     (natDegree_homogenizeLinear_le a b c d n r.denom)
 
-/-- Pre-composition by `RatFunc.mobiusAutOf hdet` preserves `RatFunc.IsOfDegreeLE n`. -/
+/-- Pre-composition by `TauCeti.RatFunc.mobiusAutOf hdet` preserves `RatFunc.IsOfDegreeLE n`. -/
 theorem IsOfDegreeLE.mobiusAutOf {n : ℕ} {r : RatFunc K} (hr : r.IsOfDegreeLE n)
     {a b c d : K} (hdet : a * d - b * c ≠ 0) :
-    (_root_.RatFunc.mobiusAutOf hdet r).IsOfDegreeLE n :=
-  isOfDegreeLE_of_algEquiv_apply_X hr (_root_.RatFunc.mobiusAutOf hdet) hdet (mobiusAutOf_X hdet)
+    (TauCeti.RatFunc.mobiusAutOf hdet r).IsOfDegreeLE n :=
+  isOfDegreeLE_of_algEquiv_apply_X hr (TauCeti.RatFunc.mobiusAutOf hdet) hdet
+    (TauCeti.RatFunc.mobiusAutOf_X hdet)
 
 /-- Pre-composition by `Matrix.GeneralLinearGroup.mobiusAut g` preserves
 `RatFunc.IsOfDegreeLE n`. -/
@@ -303,7 +311,7 @@ theorem isOfDegreeLE_mobiusAut_iff (g : GL (Fin 2) K) {n : ℕ} {r : RatFunc K} 
   refine ⟨fun h ↦ ?_, fun hr ↦ hr.mobiusAut g⟩
   have hcomp : (Matrix.GeneralLinearGroup.mobiusAut g).trans
       (Matrix.GeneralLinearGroup.mobiusAut g⁻¹) = AlgEquiv.refl := by
-    refine algEquiv_ext ?_
+    refine TauCeti.RatFunc.algEquiv_ext ?_
     rw [AlgEquiv.trans_apply, Matrix.GeneralLinearGroup.mobiusAut_X,
       Matrix.GeneralLinearGroup.mobiusAut_mobius, _root_.mul_inv_cancel g,
       Matrix.GeneralLinearGroup.mobius_one]

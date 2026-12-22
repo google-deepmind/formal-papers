@@ -295,10 +295,8 @@ private theorem norm_atlasExtendTest_le {n : ℕ} (hn : 2 ≤ n)
     have hΨ_cov : Wkp.IsChangeOfVariables m ⊤ ⊤ Ψ LΨ 1 := hLΨ ⊤ ⊤ (mapsTo_univ Ψ _)
     let smOp := Wkp.contDiffOnSMulL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (p := 2)
       uniqueDiffOn_univ hΩ.isBounded.isCompact_closure (subset_univ _) m (A.ζ_contDiff i).contDiffOn
-    let compΦ := Wkp.compL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (p := 2)
-      hΦ_cov (by norm_num)
-    let compΨ := Wkp.compL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (p := 2)
-      hΨ_cov (by norm_num)
+    let compΦ := Wkp.compL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (p := 2) hΦ_cov
+    let compΨ := Wkp.compL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (p := 2) hΨ_cov
     let Ci : ℝ := 2 ^ (m + 1) * Mχ * ‖compΨ‖ * Chalf * ((m + 1 : ℝ) * ‖compΦ‖ * ‖smOp‖)
     refine ⟨Ci, by positivity, fun φ ↦ ?_⟩
     let u := Wkp.restrictL (le_top : Ω ≤ ⊤) m
@@ -315,7 +313,7 @@ private theorem norm_atlasExtendTest_le {n : ℕ} (hn : 2 ≤ n)
     have hw3_ae : (Wkp.value m w3 : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict
         ((⊤ : Opens (EuclideanSpace ℝ (Fin n))) : Set (EuclideanSpace ℝ (Fin n)))]
         fun x ↦ spb (Ψ x) := by
-      filter_upwards [Wkp.value_compL_ae hΨ_cov ENNReal.ofNat_ne_top
+      filter_upwards [Wkp.value_compL_ae hΨ_cov
           (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) m spb),
         hΨ_cov.ae_comp hspb_ae] with x h1 h2
       exact h1.trans h2
@@ -365,7 +363,7 @@ private theorem norm_atlasExtendTest_le {n : ℕ} (hn : 2 ≤ n)
               (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) m φ)),
           ae_restrict_of_ae hφ_top_ae] with y h1 h2 h3 h4
         rw [h1, h2, h3, h4]
-      filter_upwards [Wkp.value_compL_ae hΦ_cov ENNReal.ofNat_ne_top
+      filter_upwards [Wkp.value_compL_ae hΦ_cov
           (Wkp.restrictL hVi_le m (smOp u)),
         hΦ_cov.ae_comp hsm_ae] with x h1 h2
       exact h1.trans h2

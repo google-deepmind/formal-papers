@@ -11,7 +11,8 @@ import PaperLib.RepresentationTheory.Character.Center
 import PaperLib.RepresentationTheory.CharacterTable.LinearDegree
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.CharacterTable.Degree
+import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
+import TauCeti.RepresentationTheory.CharacterTable.Degree.Center
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 
@@ -45,6 +46,11 @@ $\mathrm{Sym}(3)$, all under standard Lean axioms:
 
 * J. G. Thompson, *Normal $p$-complements and irreducible characters*, J. Algebra **14** (1970),
   129–134; I. M. Isaacs, *Character Theory of Finite Groups*, AMS Chelsea (1976), Cor. 12.2.
+
+## References
+
+* Antonio Beltrán, María José Felipe, Carmen Melchor, *An Arad and Fisman's theorem on products
+  of conjugacy classes revisited*, arXiv:2410.02393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +91,7 @@ private lemma finrank_eq_sum_finrank_hom_mul_characterDegree
     (TauCeti.irreducibleRepresentation ℂ)
     (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation ℂ) (Nat.card_fin _)
     (TauCeti.ClassFunction.ofFDRep W) 1
-  have hlhs : (TauCeti.ClassFunction.ofFDRep W).1 1 = (Module.finrank ℂ W : ℂ) := by
+  have hlhs : (TauCeti.ClassFunction.ofFDRep W).val 1 = (Module.finrank ℂ W : ℂ) := by
     rw [TauCeti.ClassFunction.ofFDRep_apply, W.char_one]
   have hrhs (i : Fin (Nat.card (ConjClasses G))) :
       TauCeti.ClassFunction.characterPairing
@@ -176,8 +182,8 @@ private lemma not_dvd_orderOf_detChar_of_inertia_eq_top_piResidual
   have : NeZero p := ⟨hp.ne_zero⟩
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / p)
   have hζ : IsPrimitiveRoot ζ p := Complex.isPrimitiveRoot_exp p hp.ne_zero
-  have hrange_pow (z : φ.range) : ((z.1 : ℂˣ) : ℂ) ^ p = 1 := by
-    obtain ⟨x, hx⟩ := z.2
+  have hrange_pow (z : φ.range) : ((z.val : ℂˣ) : ℂ) ^ p = 1 := by
+    obtain ⟨x, hx⟩ := z.property
     have hxp : φ x ^ p = 1 := by
       simpa [MonoidHom.pow_apply] using DFunLike.congr_fun hφ_pow x
     rw [← hx, ← Units.val_pow_eq_pow_val, hxp, Units.val_one]
@@ -185,7 +191,7 @@ private lemma not_dvd_orderOf_detChar_of_inertia_eq_top_piResidual
     ⟨Classical.choose (hζ.eq_pow_of_pow_eq_one (hrange_pow z)),
       (Classical.choose_spec (hζ.eq_pow_of_pow_eq_one (hrange_pow z))).1⟩
   have hidx_inj : Function.Injective idxFun := fun z₁ z₂ heq ↦ by
-    have hk : (idxFun z₁).1 = (idxFun z₂).1 := congrArg Fin.val heq
+    have hk : (idxFun z₁).val = (idxFun z₂).val := congrArg Fin.val heq
     have h₁ := (Classical.choose_spec (hζ.eq_pow_of_pow_eq_one (hrange_pow z₁))).2
     have h₂ := (Classical.choose_spec (hζ.eq_pow_of_pow_eq_one (hrange_pow z₂))).2
     exact Subtype.ext (Units.ext (h₁.symm.trans ((congrArg (ζ ^ ·) hk).trans h₂)))
@@ -201,7 +207,7 @@ private lemma not_dvd_orderOf_detChar_of_inertia_eq_top_piResidual
           rintro _ ⟨x, hx, rfl⟩ g
           have hgI : g⁻¹ ∈ TauCeti.inertia U := hI ▸ Subgroup.mem_top g⁻¹
           obtain ⟨e⟩ := TauCeti.mem_inertia_iff.mp hgI
-          let x' : L := ⟨g * (x : G) * g⁻¹, Subgroup.Normal.conj_mem (x : G) x.2 g⟩
+          let x' : L := ⟨g * (x : G) * g⁻¹, Subgroup.Normal.conj_mem (x : G) x.property g⟩
           have hU_det : U.detChar x' = U.detChar x := by
             have heval := DFunLike.congr_fun (FDRep.detChar_eq_of_iso e) x
             have hconj_x : MulAut.conjNormal (g⁻¹)⁻¹ x = x' := Subtype.ext (by simp [x'])
@@ -256,7 +262,7 @@ private lemma irreducibleCharacter_conjRow {G : Type u} [Group G] [Finite G]
     ⟨(TauCeti.conjNormalFDRep g
         (FDRep.of (TauCeti.irreducibleRepresentation ℂ i) : FDRep ℂ N)).character,
       FDRep.character_mem_irreducibleCharacters _⟩
-  have hfun : TauCeti.irreducibleCharacter ℂ (conjRow N g i) = cSub.1 := by
+  have hfun : TauCeti.irreducibleCharacter ℂ (conjRow N g i) = cSub.val := by
     rw [← TauCeti.coe_finEquivIrreducibleCharacters_apply]
     exact congrArg Subtype.val ((TauCeti.finEquivIrreducibleCharacters ℂ N).apply_symm_apply cSub)
   rw [congrFun hfun x]
@@ -313,7 +319,7 @@ private lemma conjRow_eq_iff_mem_inertia {G : Type u} [Group G] [Finite G]
     apply TauCeti.irreducibleCharacter_injective ℂ; ext x
     rw [irreducibleCharacter_conjRow, ← TauCeti.character_irreducibleRepresentation]
     have hsub : MulAut.conjNormal g⁻¹ x =
-        ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance (x : G) x.2 g⟩ :=
+        ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance (x : G) x.property g⟩ :=
       Subtype.ext (by simp)
     rw [hsub]; exact TauCeti.char_conj_eq_of_mem_inertia (A := U) hg x
 
@@ -350,17 +356,17 @@ private lemma card_modEq_invariant_linear_rows {p : ℕ} [Fact p.Prime] {G : Typ
   have hdeg_smul (q : G ⧸ L) (i : I) :
       TauCeti.characterDegree ℂ (actI.smul q i) = TauCeti.characterDegree ℂ i := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective L q; exact characterDegree_conjRow L g i
-  let α := {x : I × Fin (Nat.card L) // x.2.1 < TauCeti.characterDegree ℂ x.1 ^ 2}
+  let α := {x : I × Fin (Nat.card L) // x.2.val < TauCeti.characterDegree ℂ x.1 ^ 2}
   let _ : MulAction (G ⧸ L) α :=
-    { smul q s := ⟨(actI.smul q s.1.1, s.1.2), by rw [hdeg_smul]; exact s.2⟩
-      one_smul s := Subtype.ext (Prod.ext (actI.one_smul s.1.1) rfl)
-      mul_smul q₁ q₂ s := Subtype.ext (Prod.ext (actI.mul_smul q₁ q₂ s.1.1) rfl) }
+    { smul q s := ⟨(actI.smul q s.val.1, s.val.2), by rw [hdeg_smul]; exact s.property⟩
+      one_smul s := Subtype.ext (Prod.ext (actI.one_smul s.val.1) rfl)
+      mul_smul q₁ q₂ s := Subtype.ext (Prod.ext (actI.mul_smul q₁ q₂ s.val.1) rfl) }
   have hdeg_le_card (i : I) : TauCeti.characterDegree ℂ i ^ 2 ≤ Nat.card L :=
     (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq
       (TauCeti.sum_characterDegree_sq_eq_card (k := ℂ) (G := L))
   let eα : α ≃ Σ i : I, Fin (TauCeti.characterDegree ℂ i ^ 2) :=
-    { toFun s := ⟨s.1.1, ⟨s.1.2.1, s.2⟩⟩
-      invFun y := ⟨(y.1, ⟨y.2.1, lt_of_lt_of_le y.2.2 (hdeg_le_card y.1)⟩), y.2.2⟩
+    { toFun s := ⟨s.val.1, ⟨s.val.2.val, s.property⟩⟩
+      invFun y := ⟨(y.1, ⟨y.2.val, lt_of_lt_of_le y.2.isLt (hdeg_le_card y.1)⟩), y.2.isLt⟩
       left_inv _ := Subtype.ext (Prod.ext rfl (Fin.ext rfl))
       right_inv _ := rfl }
   have hcard_α : Nat.card α = Nat.card L := by
@@ -368,13 +374,14 @@ private lemma card_modEq_invariant_linear_rows {p : ℕ} [Fact p.Prime] {G : Typ
     simpa using TauCeti.sum_characterDegree_sq_eq_card (k := ℂ) (G := L)
   have hfix_iff (s : α) :
       s ∈ MulAction.fixedPoints (G ⧸ L) α ↔
-        TauCeti.inertia (FDRep.of (TauCeti.irreducibleRepresentation ℂ s.1.1) : FDRep ℂ L) = ⊤ := by
+        TauCeti.inertia (FDRep.of (TauCeti.irreducibleRepresentation ℂ s.val.1) : FDRep ℂ L) =
+            ⊤ := by
     rw [MulAction.mem_fixedPoints, eq_top_iff]
-    refine ⟨fun hs g _ ↦ (conjRow_eq_iff_mem_inertia L g s.1.1).mp
-      (congrArg (fun z : α ↦ z.1.1) (hs (QuotientGroup.mk' L g))), fun htop q ↦ ?_⟩
+    refine ⟨fun hs g _ ↦ (conjRow_eq_iff_mem_inertia L g s.val.1).mp
+      (congrArg (fun z : α ↦ z.val.1) (hs (QuotientGroup.mk' L g))), fun htop q ↦ ?_⟩
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective L q
     exact Subtype.ext (Prod.ext
-      ((conjRow_eq_iff_mem_inertia L g s.1.1).mpr (htop (Subgroup.mem_top g))) rfl)
+      ((conjRow_eq_iff_mem_inertia L g s.val.1).mpr (htop (Subgroup.mem_top g))) rfl)
   let S_inv : Finset I := Finset.univ.filter fun i ↦
     TauCeti.inertia (FDRep.of (TauCeti.irreducibleRepresentation ℂ i) : FDRep ℂ L) = ⊤
   let S_one : Finset I := S_inv.filter fun i ↦ TauCeti.characterDegree ℂ i = 1
@@ -382,12 +389,13 @@ private lemma card_modEq_invariant_linear_rows {p : ℕ} [Fact p.Prime] {G : Typ
       ∑ i ∈ S_inv, TauCeti.characterDegree ℂ i ^ 2 := by
     rw [Nat.card_eq_fintype_card]
     let eFix : MulAction.fixedPoints (G ⧸ L) α ≃
-        Σ i : {i : I // i ∈ S_inv}, Fin (TauCeti.characterDegree ℂ i.1 ^ 2) :=
-      { toFun x := ⟨⟨x.1.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hfix_iff x.1).mp x.2⟩⟩,
-          ⟨x.1.1.2.1, x.1.2⟩⟩
+        Σ i : {i : I // i ∈ S_inv}, Fin (TauCeti.characterDegree ℂ i.val ^ 2) :=
+      { toFun x := ⟨⟨x.val.val.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (hfix_iff x.val).mp x.property⟩⟩,
+          ⟨x.val.val.2.val, x.val.property⟩⟩
         invFun y :=
-          ⟨⟨(y.1.1, ⟨y.2.1, lt_of_lt_of_le y.2.2 (hdeg_le_card y.1.1)⟩), y.2.2⟩,
-            (hfix_iff _).mpr (Finset.mem_filter.mp y.1.2).2⟩
+          ⟨⟨(y.1.val, ⟨y.2.val, lt_of_lt_of_le y.2.isLt (hdeg_le_card y.1.val)⟩), y.2.isLt⟩,
+            (hfix_iff _).mpr (Finset.mem_filter.mp y.1.property).2⟩
         left_inv _ := Subtype.ext (Subtype.ext (Prod.ext rfl (Fin.ext rfl)))
         right_inv _ := rfl }
     rw [Fintype.card_congr eFix, Fintype.card_sigma]; simp only [Fintype.card_fin]
@@ -568,9 +576,9 @@ theorem Group.isPNilpotent_of_forall_irreducible_dvd_characterDegree
       let _ : Fintype χ.range := Fintype.ofFinite χ.range
       rw [Nat.card_eq_fintype_card] at hdvd
       obtain ⟨z, hz_ord⟩ := exists_prime_orderOf_dvd_card p hdvd
-      obtain ⟨g, hg⟩ := z.2
+      obtain ⟨g, hg⟩ := z.property
       have hzm : z ^ orderOf χ = 1 := Subtype.ext <| by
-        change z.1 ^ orderOf χ = 1
+        change z.val ^ orderOf χ = 1
         have h1 : (χ ^ orderOf χ) g = 1 := by rw [pow_orderOf_eq_one]; rfl
         rw [MonoidHom.pow_apply] at h1; rwa [← hg]
       exact hV₀_det_ndvd (hz_ord ▸ orderOf_dvd_of_pow_eq_one hzm)
@@ -633,7 +641,8 @@ theorem Group.isPNilpotent_of_forall_irreducible_dvd_characterDegree
       let ψ : M_Q →* G ⧸ K := π_GK.comp M_Q.subtype
       have hψ_inj : Function.Injective ψ :=
         (MonoidHom.ker_eq_bot_iff ψ).mp <| eq_bot_iff.mpr fun m hm ↦ Subgroup.mem_bot.mpr
-          (Subtype.ext (Subgroup.disjoint_def.mp hdisj (hπ_ker ▸ MonoidHom.mem_ker.mp hm) m.2))
+          (Subtype.ext (Subgroup.disjoint_def.mp hdisj
+              (hπ_ker ▸ MonoidHom.mem_ker.mp hm) m.property))
       have : IsMulCommutative M_Q :=
         ⟨⟨fun a b ↦ hψ_inj (by rw [map_mul, map_mul, mul_comm' (ψ a) (ψ b)])⟩⟩
       have : Group.IsNilpotent M_Q := CommGroup.isNilpotent
@@ -696,7 +705,7 @@ theorem Subgroup.isPNilpotent_of_forall_irreducible_not_le_ker_dvd_characterDegr
     refine Group.isPNilpotent_of_forall_irreducible_dvd_characterDegree hp fun j hj ↦ ?_
     let ρ_j := TauCeti.irreducibleRepresentation ℂ j
     by_cases hker : N_H ≤ ρ_j.ker
-    · have : Representation.IsTrivial (ρ_j.comp N_H.subtype) := ⟨fun n ↦ hker n.2⟩
+    · have : Representation.IsTrivial (ρ_j.comp N_H.subtype) := ⟨fun n ↦ hker n.property⟩
       have : (ρ_j.ofQuotient N_H).IsIrreducible :=
         (ρ_j.isIrreducible_ofQuotient_iff N_H).mpr inferInstance
       let π : (P : Subgroup G) →* H ⧸ N_H :=

@@ -76,10 +76,10 @@ private lemma iUnion_disjointifyFin {m : ℕ} (f : Fin m → Set Ω) :
   classical
   refine Set.Subset.antisymm (Set.iUnion_mono (disjointifyFin_subset f)) fun x hx ↦ ?_
   have hex : ∃ n : ℕ, ∃ hn : n < m, x ∈ f ⟨n, hn⟩ :=
-    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.1, r.2, hr⟩
+    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.val, r.isLt, hr⟩
   refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
   simp only [Set.mem_iUnion, not_exists]
-  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.2, hxs⟩) hs
+  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.isLt, hxs⟩) hs
 
 private lemma disjointifyFin_mem_algebra {m : ℕ} {𝒜 : Set (Set Ω)} (h𝒜 : IsSetAlgebra 𝒜)
     {f : Fin m → Set Ω} (hf : ∀ r, f r ∈ 𝒜) (r : Fin m) : disjointifyFin f r ∈ 𝒜 := by
@@ -199,7 +199,7 @@ theorem exists_finpartition_refining_algebra_card {𝒜 𝒱 : Set (Set Ω)} (h�
   classical
   let s := h𝒱_fin.toFinset
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let D : Fin s.card → Set Ω := disjointifyFin (fun r ↦ (e r).1)
+  let D : Fin s.card → Set Ω := disjointifyFin (fun r ↦ (e r).val)
   have hD_univ : (⋃ r : Fin s.card, D r) = Set.univ := by
     rw [iUnion_disjointifyFin]
     exact Set.eq_univ_of_forall fun x ↦
@@ -207,9 +207,9 @@ theorem exists_finpartition_refining_algebra_card {𝒜 𝒱 : Set (Set Ω)} (h�
       Set.mem_iUnion.mpr ⟨e.symm ⟨U, h𝒱_fin.mem_toFinset.mpr hU⟩, by simpa using hxU⟩
   refine ⟨finpartitionOfDisjoint D (disjointifyFin_pairwiseDisjoint _) hD_univ,
     fun C hC ↦ let ⟨r, hr⟩ := mem_parts_finpartitionOfDisjoint hC; hr ▸
-      disjointifyFin_mem_algebra h𝒜 (fun j ↦ h𝒱_sub (h𝒱_fin.mem_toFinset.mp (e j).2)) r,
+      disjointifyFin_mem_algebra h𝒜 (fun j ↦ h𝒱_sub (h𝒱_fin.mem_toFinset.mp (e j).property)) r,
     fun C hC ↦ let ⟨r, hr⟩ := mem_parts_finpartitionOfDisjoint hC; hr ▸
-      ⟨(e r).1, h𝒱_fin.mem_toFinset.mp (e r).2, disjointifyFin_subset _ r⟩,
+      ⟨(e r).val, h𝒱_fin.mem_toFinset.mp (e r).property, disjointifyFin_subset _ r⟩,
     (Finset.card_le_card (Finset.erase_subset _ _)).trans
       (Finset.card_image_le.trans (by simp [s]))⟩
 
@@ -242,10 +242,10 @@ theorem exists_algebra_condPartitionEntropy_lt [MeasurableSpace Ω] {𝒜 𝒱 :
   let eξ : Fin k ≃ ξ.parts := (Fintype.equivFinOfCardEq (Fintype.card_coe ξ.parts)).symm
   let s𝒱 := h𝒱_fin.toFinset; let m := s𝒱.card
   let e𝒱 : Fin m ≃ s𝒱 := (Fintype.equivFinOfCardEq (Fintype.card_coe s𝒱)).symm
-  choose Uξ hUξ_mem hUξ_sub using fun i : Fin k ↦ href (eξ i).1 (eξ i).2
-  let D : Fin m → Set Ω := disjointifyFin (fun r ↦ (e𝒱 r).1)
+  choose Uξ hUξ_mem hUξ_sub using fun i : Fin k ↦ href (eξ i).val (eξ i).property
+  let D : Fin m → Set Ω := disjointifyFin (fun r ↦ (e𝒱 r).val)
   have hD_mem (r : Fin m) : D r ∈ 𝒜 :=
-    disjointifyFin_mem_algebra h𝒜 (fun s ↦ h𝒱_sub (h𝒱_fin.mem_toFinset.mp (e𝒱 s).2)) r
+    disjointifyFin_mem_algebra h𝒜 (fun s ↦ h𝒱_sub (h𝒱_fin.mem_toFinset.mp (e𝒱 s).property)) r
   have hD_union : (⋃ r : Fin m, D r) = Set.univ := by
     rw [iUnion_disjointifyFin]
     exact Set.eq_univ_of_forall fun x ↦
@@ -265,10 +265,10 @@ theorem exists_algebra_condPartitionEntropy_lt [MeasurableSpace Ω] {𝒜 𝒱 :
     ⟨{Set.univ}, Set.countable_singleton _, Set.singleton_subset_iff.mpr h𝒜.univ_mem, by simp⟩
   choose A₀ hA₀_mem hA₀_lt using fun i : Fin k ↦
     exists_measure_symmDiff_lt_of_generateFrom_isSetRing h𝒜.isSetRing hcov h𝒜_gen.symm
-      (hξ (eξ i).1 (eξ i).2) (ENNReal.ofReal_pos.mpr (div_pos hδ₀ hk_rpos))
+      (hξ (eξ i).val (eξ i).property) (ENNReal.ofReal_pos.mpr (div_pos hδ₀ hk_rpos))
   let A : Fin k → Set Ω := fun i ↦ A₀ i ∩ Uξ i
   have hA_mem (i : Fin k) : A i ∈ 𝒜 := h𝒜.inter_mem (hA₀_mem i) (h𝒱_sub (hUξ_mem i))
-  have hA_lt (i : Fin k) : ν.real ((eξ i).1 ∆ A i) < δ :=
+  have hA_lt (i : Fin k) : ν.real ((eξ i).val ∆ A i) < δ :=
     ENNReal.toReal_lt_of_lt_ofReal ((measure_mono (fun x hx ↦ by
       simp only [Set.mem_symmDiff, Set.mem_inter_iff, A] at hx ⊢
       rcases hx with ⟨hxC, hnot⟩ | ⟨⟨hxA0, _⟩, hnotC⟩
@@ -304,17 +304,17 @@ theorem exists_algebra_condPartitionEntropy_lt [MeasurableSpace Ω] {𝒜 𝒱 :
     obtain ⟨z, rfl⟩ := mem_parts_finpartitionOfDisjoint hE
     cases z with
     | inl i => exact ⟨Uξ i, hUξ_mem i, (disjointifyFin_subset A i).trans Set.inter_subset_right⟩
-    | inr r => exact ⟨(e𝒱 r).1, h𝒱_fin.mem_toFinset.mp (e𝒱 r).2,
+    | inr r => exact ⟨(e𝒱 r).val, h𝒱_fin.mem_toFinset.mp (e𝒱 r).property,
         Set.inter_subset_right.trans (disjointifyFin_subset _ r)⟩
-  have hbiUnion_lt {S : Set Ω} (hS : S ⊆ ⋃ j : Fin k, ((eξ j).1 ∆ A j)) : ν.real S < δ₀ := by
-    have hsum : ∑ j : Fin k, ν.real ((eξ j).1 ∆ A j) < δ₀ :=
+  have hbiUnion_lt {S : Set Ω} (hS : S ⊆ ⋃ j : Fin k, ((eξ j).val ∆ A j)) : ν.real S < δ₀ := by
+    have hsum : ∑ j : Fin k, ν.real ((eξ j).val ∆ A j) < δ₀ :=
       ((Finset.sum_lt_sum_of_nonempty ⟨⟨0, hk_pos⟩, Finset.mem_univ _⟩ fun j _ ↦ hA_lt j).trans_eq
         (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul])).trans_eq
         (mul_div_cancel₀ _ hk_rpos.ne')
-    have h1 : (⋃ j : Fin k, ((eξ j).1 ∆ A j)) =
-        ⋃ j ∈ (Finset.univ : Finset (Fin k)), ((eξ j).1 ∆ A j) := by ext x; simp
+    have h1 : (⋃ j : Fin k, ((eξ j).val ∆ A j)) =
+        ⋃ j ∈ (Finset.univ : Finset (Fin k)), ((eξ j).val ∆ A j) := by ext x; simp
     exact ((measureReal_mono hS).trans (h1 ▸ measureReal_biUnion_finset_le _ _)).trans_lt hsum
-  have hB_symm (i : Fin k) : ν.real (B i ∆ (eξ i).1) < δ₀ := hbiUnion_lt fun x hx ↦ by
+  have hB_symm (i : Fin k) : ν.real (B i ∆ (eξ i).val) < δ₀ := hbiUnion_lt fun x hx ↦ by
     simp only [Set.mem_symmDiff, Set.mem_sdiff, Set.mem_iUnion, B, disjointifyFin] at hx ⊢
     rcases hx with ⟨⟨hxAi, _⟩, hnotCi⟩ | ⟨hxCi, hnotBi⟩
     · exact ⟨i, Or.inr ⟨hxAi, hnotCi⟩⟩
@@ -322,7 +322,7 @@ theorem exists_algebra_condPartitionEntropy_lt [MeasurableSpace Ω] {𝒜 𝒱 :
       · have hex : ∃ j : Fin k, j < i ∧ x ∈ A j := by
           by_contra hnone; push Not at hnone; exact hnotBi ⟨hxAi, by simpa using hnone⟩
         obtain ⟨j, hji, hxAj⟩ := hex
-        exact ⟨j, Or.inr ⟨hxAj, Set.disjoint_left.mp (ξ.disjoint (eξ i).2 (eξ j).2
+        exact ⟨j, Or.inr ⟨hxAj, Set.disjoint_left.mp (ξ.disjoint (eξ i).property (eξ j).property
           fun h ↦ (ne_of_lt hji).symm (eξ.injective (Subtype.ext h))) hxCi⟩⟩
       · exact ⟨i, Or.inl ⟨hxCi, hxAi⟩⟩
   have hR_lt : ν.real Rrem < δ₀ := hbiUnion_lt fun x hx ↦ by
@@ -361,33 +361,37 @@ theorem exists_algebra_condPartitionEntropy_lt [MeasurableSpace Ω] {𝒜 𝒱 :
     | inl i =>
       dsimp only [F, Sum.elim_inl]
       have hsplit : ∑ C ∈ ξ.parts, ν.real C * Real.negMulLog (ν.real (B i ∩ C) / ν.real C) =
-          ν.real (eξ i).1 * Real.negMulLog (ν.real (B i ∩ (eξ i).1) / ν.real (eξ i).1) +
+          ν.real (eξ i).val * Real.negMulLog (ν.real (B i ∩ (eξ i).val) / ν.real (eξ i).val) +
             ∑ C ∈ ξ.parts,
-              ν.real C * Real.negMulLog (ν.real ((B i \ (eξ i).1) ∩ C) / ν.real C) := by
-        rw [← Finset.add_sum_erase _ _ (eξ i).2, ← Finset.add_sum_erase _ _ (eξ i).2,
+              ν.real C * Real.negMulLog (ν.real ((B i \ (eξ i).val) ∩ C) / ν.real C) := by
+        rw [← Finset.add_sum_erase _ _ (eξ i).property,
+          ← Finset.add_sum_erase _ _ (eξ i).property,
           Set.sdiff_inter_self, measureReal_empty, zero_div, Real.negMulLog_zero, mul_zero,
           zero_add]
         congr 1; refine Finset.sum_congr rfl fun C hC ↦ ?_
-        have hdisj := ξ.disjoint (Finset.mem_erase.mp hC).2 (eξ i).2 (Finset.mem_erase.mp hC).1
-        rw [show (B i \ (eξ i).1) ∩ C = B i ∩ C by
+        have hdisj := ξ.disjoint (Finset.mem_erase.mp hC).2 (eξ i).property
+          (Finset.mem_erase.mp hC).1
+        rw [show (B i \ (eξ i).val) ∩ C = B i ∩ C by
           ext x; simp only [Set.mem_inter_iff, Set.mem_sdiff]
           exact ⟨fun ⟨⟨hxB, _⟩, hxC⟩ ↦ ⟨hxB, hxC⟩,
             fun ⟨hxB, hxC⟩ ↦ ⟨⟨hxB, Set.disjoint_left.mp hdisj hxC⟩, hxC⟩⟩]
-      have hfirst : ν.real (eξ i).1 * Real.negMulLog (ν.real (B i ∩ (eξ i).1) / ν.real (eξ i).1) ≤
-          ν.real (B i ∆ (eξ i).1) := by
-        by_cases hC0 : ν.real (eξ i).1 = 0
+      have hfirst :
+          ν.real (eξ i).val * Real.negMulLog (ν.real (B i ∩ (eξ i).val) / ν.real (eξ i).val) ≤
+            ν.real (B i ∆ (eξ i).val) := by
+        by_cases hC0 : ν.real (eξ i).val = 0
         · rw [hC0, zero_mul]; exact measureReal_nonneg
         · have h1 := mul_le_mul_of_nonneg_left (Real.negMulLog_le_one_sub_self
-            (div_nonneg (measureReal_nonneg (μ := ν) (s := B i ∩ (eξ i).1))
-              (measureReal_nonneg (μ := ν) (s := (eξ i).1))))
-            (measureReal_nonneg (μ := ν) (s := (eξ i).1))
+            (div_nonneg (measureReal_nonneg (μ := ν) (s := B i ∩ (eξ i).val))
+              (measureReal_nonneg (μ := ν) (s := (eξ i).val))))
+            (measureReal_nonneg (μ := ν) (s := (eξ i).val))
           rw [mul_sub, mul_one, mul_div_cancel₀ _ hC0,
-            show ν.real (eξ i).1 - ν.real (B i ∩ (eξ i).1) = ν.real ((eξ i).1 \ B i) by
-              rw [← measureReal_inter_add_sdiff (μ := ν) (s := (eξ i).1) (h𝒜_meas (hB_mem i)),
-                Set.inter_comm, add_sub_cancel_left]] at h1
+            show ν.real (eξ i).val - ν.real (B i ∩ (eξ i).val) =
+              ν.real ((eξ i).val \ B i) by
+                rw [← measureReal_inter_add_sdiff (μ := ν) (s := (eξ i).val)
+                  (h𝒜_meas (hB_mem i)), Set.inter_comm, add_sub_cancel_left]] at h1
           exact h1.trans (measureReal_mono fun _ hx ↦ Or.inr hx)
-      have hsec := hsum_le_nml ((h𝒜_meas (hB_mem i)).diff (hξ _ (eξ i).2))
-      have h2 := hnml_small ((measureReal_mono (s₁ := B i \ (eξ i).1) (s₂ := B i ∆ (eξ i).1)
+      have hsec := hsum_le_nml ((h𝒜_meas (hB_mem i)).diff (hξ _ (eξ i).property))
+      have h2 := hnml_small ((measureReal_mono (s₁ := B i \ (eξ i).val) (s₂ := B i ∆ (eξ i).val)
         fun _ hx ↦ Or.inl hx).trans_lt (hB_symm i))
       linarith [(hB_symm i).trans_le (min_le_left (ε' / 2) δ₁)]
     | inr r =>
@@ -478,7 +482,8 @@ lemma dynSetCover_finite {f : X → X} {𝒰 : Set (Set X)} (h𝒰_fin : 𝒰.Fi
   | zero => exact Set.finite_singleton Set.univ
   | succ n =>
     have : Finite 𝒰 := h𝒰_fin.to_subtype
-    exact (Set.finite_range fun u : Fin (n + 1) → 𝒰 ↦ ⋂ k : Fin (n + 1), f^[k.1] ⁻¹' (u k).1).subset
+    exact (Set.finite_range fun u : Fin (n + 1) → 𝒰 ↦
+        ⋂ k : Fin (n + 1), f^[k.val] ⁻¹' (u k).val).subset
       fun _ ⟨A, hA, hE⟩ ↦ ⟨fun k ↦ ⟨A k, hA k⟩, hE.symm⟩
 
 /-- Measurability of parts of iterated dynamical covers `dynSetCover f 𝒰 n`. -/
@@ -489,7 +494,7 @@ lemma dynSetCover_measurable {f : X → X} (hf : Measurable f) {𝒰 : Set (Set 
   | zero => rintro E hE; rw [dynSetCover_zero, Set.mem_singleton_iff] at hE; exact hE ▸ .univ
   | succ n =>
     rintro E ⟨A, hA, rfl⟩
-    exact MeasurableSet.iInter fun k ↦ (hf.iterate k.1) (h𝒰_meas _ (hA k))
+    exact MeasurableSet.iInter fun k ↦ (hf.iterate k.val) (h𝒰_meas _ (hA k))
 
 omit [MeasurableSpace X] in
 private lemma finpartition_inf_refines_dynSetCover_add {f : X → X} {𝒰 : Set (Set X)}
@@ -518,13 +523,13 @@ private lemma finpartition_inf_refines_dynSetCover_add {f : X → X} {𝒰 : Set
       obtain ⟨U, hU, rfl⟩ := mem_dynSetCover_succ_iff.mp hE₁
       obtain ⟨V, hV, rfl⟩ := mem_dynSetCover_succ_iff.mp hE₂
       let W : Fin (m + 1 + n + 1) → Set X := fun k ↦
-        if hk : k.1 < m + 1 then U ⟨k.1, hk⟩ else V ⟨k.1 - (m + 1), by omega⟩
-      refine ⟨⋂ k : Fin (m + 1 + n + 1), f^[k.1] ⁻¹' W k,
+        if hk : k.val < m + 1 then U ⟨k.val, hk⟩ else V ⟨k.val - (m + 1), by omega⟩
+      refine ⟨⋂ k : Fin (m + 1 + n + 1), f^[k.val] ⁻¹' W k,
         mem_dynSetCover_succ_iff.mpr ⟨W, fun k ↦ by dsimp only [W]; split_ifs <;> simp [hU, hV],
           rfl⟩, fun x hxC ↦ Set.mem_iInter.mpr fun k ↦ ?_⟩
       dsimp only [W]; split_ifs with hk
-      · exact Set.mem_iInter.mp (hAE₁ (hCA hxC)) ⟨k.1, hk⟩
-      · have hxB := Set.mem_iInter.mp (hBE₂ (hCB hxC)) ⟨k.1 - (m + 1), by omega⟩
+      · exact Set.mem_iInter.mp (hAE₁ (hCA hxC)) ⟨k.val, hk⟩
+      · have hxB := Set.mem_iInter.mp (hBE₂ (hCB hxC)) ⟨k.val - (m + 1), by omega⟩
         simp only [Set.mem_preimage, ← Function.iterate_add_apply] at hxB ⊢
         rwa [Nat.sub_add_cancel (Nat.le_of_not_lt hk)] at hxB
 
@@ -746,75 +751,75 @@ abbrev NatExtOrbit (f : X → X) : Type _ :=
   {ω : ℕ → X // ∀ n : ℕ, f (ω (n + 1)) = ω n}
 
 /-- Zero-th coordinate projection `π₀ : NatExtOrbit f → X`, `ω ↦ ω 0`. -/
-def natExtProj0 {f : X → X} (ω : NatExtOrbit f) : X := ω.1 0
+def natExtProj0 {f : X → X} (ω : NatExtOrbit f) : X := ω.val 0
 
 omit [MeasurableSpace X] in
 /-- Definitional expansion of `MeasureTheory.natExtProj0`. -/
-lemma natExtProj0_def {f : X → X} : (natExtProj0 (f := f)) = fun ω ↦ ω.1 0 := rfl
+lemma natExtProj0_def {f : X → X} : (natExtProj0 (f := f)) = fun ω ↦ ω.val 0 := rfl
 
 omit [MeasurableSpace X] in
 /-- Evaluation of `MeasureTheory.natExtProj0`. -/
 @[simp, grind =] lemma natExtProj0_apply {f : X → X} (ω : NatExtOrbit f) :
-    natExtProj0 ω = ω.1 0 := rfl
+    natExtProj0 ω = ω.val 0 := rfl
 
 private def natExtPrefix {f : X → X} (m : ℕ) (ω : NatExtOrbit f) :
     ∀ i : Finset.Iic m, (fun _ : ℕ ↦ X) i :=
-  Preorder.frestrictLe (π := fun _ : ℕ ↦ X) m ω.1
+  Preorder.frestrictLe (π := fun _ : ℕ ↦ X) m ω.val
 
 private def natExtEmbed (f : X → X) (m : ℕ) (x : X) : ∀ i : Finset.Iic m, (fun _ : ℕ ↦ X) i :=
-  fun i ↦ f^[m - i.1] x
+  fun i ↦ f^[m - i.val] x
 
 /-- Measurability of the zero-th coordinate projection `natExtProj0`. -/
 lemma measurable_natExtProj0 {f : X → X} : Measurable (natExtProj0 (f := f)) :=
-  (measurable_pi_apply 0).comp measurable_subtype_coe
+  (measurable_pi_apply 0).comp measurable_subtypeVal
 
 private lemma measurable_natExtPrefix {f : X → X} (m : ℕ) :
     Measurable (natExtPrefix (f := f) m) :=
-  (Preorder.measurable_frestrictLe (X := fun _ : ℕ ↦ X) m).comp measurable_subtype_coe
+  (Preorder.measurable_frestrictLe (X := fun _ : ℕ ↦ X) m).comp measurable_subtypeVal
 
 private lemma measurable_natExtEmbed {f : X → X} (hf : Measurable f) (m : ℕ) :
     Measurable (natExtEmbed f m) :=
-  measurable_pi_iff.mpr fun i ↦ hf.iterate (m - i.1)
+  measurable_pi_iff.mpr fun i ↦ hf.iterate (m - i.val)
 
 /-- The canonical invertible shift `eHat : NatExtOrbit f ≃ᵐ NatExtOrbit f` of the Rokhlin natural
 extension, acting coordinatewise by `f` with inverse left-shift `ω ↦ (n ↦ ω (n + 1))`. -/
 def natExtEquiv (f : X → X) (hf : Measurable f) : NatExtOrbit f ≃ᵐ NatExtOrbit f where
-  toFun ω := ⟨fun n ↦ f (ω.1 n), fun n ↦ congrArg f (ω.2 n)⟩
-  invFun ω := ⟨fun n ↦ ω.1 (n + 1), fun n ↦ ω.2 (n + 1)⟩
-  left_inv ω := Subtype.ext (funext fun n ↦ ω.2 n)
-  right_inv ω := Subtype.ext (funext fun n ↦ ω.2 n)
+  toFun ω := ⟨fun n ↦ f (ω.val n), fun n ↦ congrArg f (ω.property n)⟩
+  invFun ω := ⟨fun n ↦ ω.val (n + 1), fun n ↦ ω.property (n + 1)⟩
+  left_inv ω := Subtype.ext (funext fun n ↦ ω.property n)
+  right_inv ω := Subtype.ext (funext fun n ↦ ω.property n)
   measurable_toFun :=
     (measurable_pi_iff.mpr fun n ↦
-      hf.comp ((measurable_pi_apply n).comp measurable_subtype_coe)).subtype_mk
+      hf.comp ((measurable_pi_apply n).comp measurable_subtypeVal)).subtype_mk
   measurable_invFun :=
-    Measurable.subtype_mk (f := fun ω : NatExtOrbit f ↦ fun n ↦ ω.1 (n + 1))
+    Measurable.subtype_mk (f := fun ω : NatExtOrbit f ↦ fun n ↦ ω.val (n + 1))
       (measurable_pi_iff.mpr fun n ↦
-        (measurable_pi_apply (n + 1)).comp measurable_subtype_coe)
+        (measurable_pi_apply (n + 1)).comp measurable_subtypeVal)
 
 /-- Coordinate evaluation of `MeasureTheory.natExtEquiv`. -/
 @[simp, grind =] lemma natExtEquiv_apply_val {f : X → X} (hf : Measurable f)
-    (ω : NatExtOrbit f) (n : ℕ) : (natExtEquiv f hf ω).1 n = f (ω.1 n) := rfl
+    (ω : NatExtOrbit f) (n : ℕ) : (natExtEquiv f hf ω).val n = f (ω.val n) := rfl
 
 private lemma natExtEquiv_iterate_val {f : X → X} (hf : Measurable f) (m : ℕ)
     (ω : NatExtOrbit f) (k : ℕ) :
-    ((natExtEquiv f hf)^[m] ω).1 k = f^[m] (ω.1 k) := by
+    ((natExtEquiv f hf)^[m] ω).val k = f^[m] (ω.val k) := by
   induction m generalizing ω with
   | zero => simp
   | succ m ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]; rfl
 
 omit [MeasurableSpace X] in
 private lemma natExtOrbit_iterate_eq_zero {f : X → X} (ω : NatExtOrbit f) (i : ℕ) :
-    f^[i] (ω.1 i) = ω.1 0 := by
+    f^[i] (ω.val i) = ω.val 0 := by
   induction i with
   | zero => rfl
-  | succ i ih => rw [Function.iterate_succ_apply, ω.2 i, ih]
+  | succ i ih => rw [Function.iterate_succ_apply, ω.property i, ih]
 
 private lemma natExtPrefix_iterate_eq {f : X → X} (hf : Measurable f) (m : ℕ)
     (ω : NatExtOrbit f) :
     natExtPrefix m ((natExtEquiv f hf)^[m] ω) = natExtEmbed f m (natExtProj0 ω) := by
-  ext i; change ((natExtEquiv f hf)^[m] ω).1 i.1 = f^[m - i.1] (ω.1 0)
-  rw [natExtEquiv_iterate_val hf m ω i.1, ← natExtOrbit_iterate_eq_zero ω i.1,
-    ← Function.iterate_add_apply, Nat.sub_add_cancel (Finset.mem_Iic.mp i.2)]
+  ext i; change ((natExtEquiv f hf)^[m] ω).val i.val = f^[m - i.val] (ω.val 0)
+  rw [natExtEquiv_iterate_val hf m ω i.val, ← natExtOrbit_iterate_eq_zero ω i.val,
+    ← Function.iterate_add_apply, Nat.sub_add_cancel (Finset.mem_Iic.mp i.property)]
 
 /-- Semiconjugacy `natExtProj0 ∘ natExtEquiv f hf = f ∘ natExtProj0`. -/
 lemma semiconj_natExtProj0 {f : X → X} (hf : Measurable f) :
@@ -881,8 +886,8 @@ theorem exists_natExt_measure [StandardBorelSpace X] {μ : Measure X} [IsProbabi
       (measurable_natExtEmbed hf.measurable (n + 1)),
       show Preorder.frestrictLe₂ (π := fun _ : ℕ ↦ X) n.le_succ ∘ natExtEmbed f (n + 1) =
         natExtEmbed f n ∘ f by
-          ext x i; change f^[n + 1 - i.1] x = f^[n - i.1] (f x)
-          rw [← Function.iterate_succ_apply, Nat.succ_sub (Finset.mem_Iic.mp i.2)],
+          ext x i; change f^[n + 1 - i.val] x = f^[n - i.val] (f x)
+          rw [← Function.iterate_succ_apply, Nat.succ_sub (Finset.mem_Iic.mp i.property)],
       ← Measure.map_map (measurable_natExtEmbed hf.measurable n) hf.measurable, hf.map_eq]
   obtain ⟨μSeq, _, hμSeq_proj⟩ :=
     TauCeti.Measure.exists_map_frestrictLe_eq (X := fun _ : ℕ ↦ X) P hP_coh
@@ -907,13 +912,13 @@ theorem exists_natExt_measure [StandardBorelSpace X] {μ : Measure X} [IsProbabi
       show natExtEmbed f (n + 1) ⁻¹' B = ∅ by ext x; simp [B, natExtEmbed], measure_empty]
   let μHat : Measure (NatExtOrbit f) := μSeq.comap Subtype.val
   have hmp_val : MeasurePreserving (Subtype.val : NatExtOrbit f → ℕ → X) μHat μSeq := by
-    refine ⟨measurable_subtype_coe, ?_⟩
+    refine ⟨measurable_subtypeVal, ?_⟩
     ext A hA
-    rw [Measure.map_apply measurable_subtype_coe hA]
+    rw [Measure.map_apply measurable_subtypeVal hA]
     dsimp only [μHat]
     rw [Measure.comap_apply (Subtype.val : NatExtOrbit f → ℕ → X) Subtype.val_injective
-        (fun s hs ↦ (MeasurableEmbedding.subtype_coe hS_meas).measurableSet_image.mpr hs)
-        μSeq (measurable_subtype_coe hA),
+        (fun s hs ↦ (MeasurableEmbedding.subtypeVal hS_meas).measurableSet_image.mpr hs)
+        μSeq (measurable_subtypeVal hA),
       show Subtype.val '' (Subtype.val ⁻¹' A) = A ∩ S_orb by ext ω; simp [S_orb, Set.mem_image]]
     have hdiff0 : μSeq (A \ S_orb) = 0 :=
       measure_mono_null (fun _ h ↦ h.2) hS_compl_zero
@@ -924,7 +929,7 @@ theorem exists_natExt_measure [StandardBorelSpace X] {μ : Measure X} [IsProbabi
   have hproj_eq (m : ℕ) : μHat.map (natExtPrefix m) = μ.map (natExtEmbed f m) := by
     change μHat.map (Preorder.frestrictLe (π := fun _ : ℕ ↦ X) m ∘ Subtype.val) = P m
     rw [← Measure.map_map (Preorder.measurable_frestrictLe (X := fun _ : ℕ ↦ X) m)
-      measurable_subtype_coe, hmp_val.map_eq, hμSeq_proj m]
+      measurable_subtypeVal, hmp_val.map_eq, hμSeq_proj m]
   have hmp_proj0 : MeasurePreserving (natExtProj0 (f := f)) μHat μ := by
     refine ⟨measurable_natExtProj0, ?_⟩
     let ev0 : (∀ i : Finset.Iic 0, (fun _ : ℕ ↦ X) i) → X :=
@@ -955,8 +960,8 @@ theorem exists_natExt_measure [StandardBorelSpace X] {μ : Measure X} [IsProbabi
       Measure.map_apply (measurable_natExtEmbed hf.measurable m) hB, ← Set.preimage_comp,
       show φ ∘ natExtEmbed f m = natExtEmbed f m ∘ f by
         funext x; ext i
-        exact (Function.iterate_succ_apply' f (m - i.1) x).symm.trans
-          (Function.iterate_succ_apply f (m - i.1) x),
+        exact (Function.iterate_succ_apply' f (m - i.val) x).symm.trans
+          (Function.iterate_succ_apply f (m - i.val) x),
       Set.preimage_comp,
       hf.measure_preimage (measurable_natExtEmbed hf.measurable m hB).nullMeasurableSet]
   have herg_lift : Ergodic f μ → Ergodic eHat μHat := fun hErg ↦ by
@@ -1018,14 +1023,14 @@ theorem katokOpenCoverMincard_natExt_eq {μ : Measure X} {f : X → X} (hf : Mea
       ext S; simp only [mem_dynSetCover_succ_iff, mem_coverPreimage_iff]
       refine ⟨fun ⟨A, hA, hS⟩ ↦ ?_, fun ⟨_, ⟨U, hU, rfl⟩, hS⟩ ↦ ?_⟩
       · choose U hU hAU using hA
-        refine ⟨⋂ k : Fin (n + 1), f^[k.1] ⁻¹' U k, ⟨U, hU, rfl⟩, ?_⟩
+        refine ⟨⋂ k : Fin (n + 1), f^[k.val] ⁻¹' U k, ⟨U, hU, rfl⟩, ?_⟩
         rw [hS, Set.preimage_iInter]; refine Set.iInter_congr fun k ↦ ?_
         rw [← hAU k, ← Set.preimage_comp, ← Set.preimage_comp,
-          ((semiconj_natExtProj0 hf).iterate_right k.1).comp_eq]
+          ((semiconj_natExtProj0 hf).iterate_right k.val).comp_eq]
       · refine ⟨fun k ↦ natExtProj0 ⁻¹' U k, fun k ↦ ⟨U k, hU k, rfl⟩, ?_⟩
         rw [← hS, Set.preimage_iInter]; refine Set.iInter_congr fun k ↦ ?_
         rw [← Set.preimage_comp, ← Set.preimage_comp,
-          ((semiconj_natExtProj0 hf).iterate_right k.1).comp_eq]
+          ((semiconj_natExtProj0 hf).iterate_right k.val).comp_eq]
   have hdyn_meas := dynSetCover_measurable hf h𝒰_meas n
   refine le_antisymm ?_ ?_
   · refine le_iInf₂ fun 𝒢 ⟨h𝒢_sub, h𝒢_cov⟩ ↦ ?_
@@ -1047,7 +1052,7 @@ theorem katokOpenCoverMincard_natExt_eq {μ : Measure X} {f : X → X} (hf : Mea
   · refine le_iInf₂ fun 𝒢Hat ⟨h𝒢Hat_sub, h𝒢Hat_cov⟩ ↦ ?_
     rw [hcov_eq] at h𝒢Hat_sub
     choose E hE_mem hE_pre using fun S : 𝒢Hat ↦
-      mem_coverPreimage_iff.mp (h𝒢Hat_sub (Finset.mem_coe.mpr S.2))
+      mem_coverPreimage_iff.mp (h𝒢Hat_sub (Finset.mem_coe.mpr S.property))
     let 𝒢 : Finset (Set X) := 𝒢Hat.attach.image E
     have h𝒢_sub : (𝒢 : Set (Set X)) ⊆ dynSetCover f 𝒰 n := fun U hU ↦ by
       obtain ⟨S, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hU)
@@ -1056,7 +1061,7 @@ theorem katokOpenCoverMincard_natExt_eq {μ : Measure X} {f : X → X} (hf : Mea
       ext ω; simp only [Set.mem_preimage, Set.mem_iUnion, 𝒢, Finset.mem_image, Finset.mem_attach,
         true_and]
       constructor
-      · rintro ⟨_, ⟨S, rfl⟩, hω⟩; exact ⟨S.1, S.2, hE_pre S ▸ hω⟩
+      · rintro ⟨_, ⟨S, rfl⟩, hω⟩; exact ⟨S.val, S.property, hE_pre S ▸ hω⟩
       · rintro ⟨S, hS, hω⟩
         refine ⟨E ⟨S, hS⟩, ⟨⟨S, hS⟩, rfl⟩, ?_⟩
         change ω ∈ natExtProj0 ⁻¹' E ⟨S, hS⟩; rwa [hE_pre ⟨S, hS⟩]
@@ -1098,12 +1103,12 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
     ((h𝒰_cov.mono_left (Set.subset_univ _)).coverPreimage) hξHat_meas hξHat_ref hη
   have hζ_meas : ∀ E ∈ ζ.parts, MeasurableSet E := fun E hE ↦
     let ⟨m, _, hB, hEq⟩ := hζ_sub hE; hEq ▸ measurable_natExtPrefix m hB
-  choose mPart BPart hBPart_meas hBPart_eq using fun E : ζ.parts ↦ hζ_sub E.2
+  choose mPart BPart hBPart_meas hBPart_eq using fun E : ζ.parts ↦ hζ_sub E.property
   let M : ℕ := Finset.univ.sup mPart
   let ev0 : (∀ i : Finset.Iic M, (fun _ : ℕ ↦ X) i) → X :=
     fun v ↦ v ⟨0, Finset.mem_Iic.mpr (Nat.zero_le M)⟩
   have hev0 : Measurable ev0 := measurable_pi_apply _
-  choose UHat hUHat_mem hUHat_sub using fun E : ζ.parts ↦ hζ_ref E.1 E.2
+  choose UHat hUHat_mem hUHat_sub using fun E : ζ.parts ↦ hζ_ref E.val E.property
   choose Uζ hUζ_mem hUζ_eq using hUHat_mem
   let k := ζ.parts.card
   let eζ : Fin k ≃ ζ.parts := (Fintype.equivFinOfCardEq (Fintype.card_coe ζ.parts)).symm
@@ -1113,22 +1118,23 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
   have hA_meas (i : Fin k) : MeasurableSet (A_base i) :=
     (Preorder.measurable_frestrictLe₂ (X := fun _ : ℕ ↦ X) _ (hBPart_meas (eζ i))).inter
       (hev0 (h𝒰_meas _ (hUζ_mem (eζ i))))
-  have hA_pre (i : Fin k) : natExtPrefix M ⁻¹' A_base i = (eζ i).1 := by
-    have hsub : (eζ i).1 ⊆ π₀ ⁻¹' Uζ (eζ i) := by
+  have hA_pre (i : Fin k) : natExtPrefix M ⁻¹' A_base i = (eζ i).val := by
+    have hsub : (eζ i).val ⊆ π₀ ⁻¹' Uζ (eζ i) := by
       have h := hUHat_sub (eζ i); rwa [← hUζ_eq (eζ i)] at h
     ext ω; simp only [Set.mem_preimage, A_base, Set.mem_inter_iff, ev0, natExtPrefix]
     have h1 : Preorder.frestrictLe₂ (π := fun _ : ℕ ↦ X) (Finset.le_sup (Finset.mem_univ (eζ i)))
-        (Preorder.frestrictLe (π := fun _ : ℕ ↦ X) M ω.1) ∈ BPart (eζ i) ↔ ω ∈ (eζ i).1 := by
+        (Preorder.frestrictLe (π := fun _ : ℕ ↦ X) M ω.val) ∈ BPart (eζ i) ↔
+          ω ∈ (eζ i).val := by
       rw [hBPart_eq (eζ i)]; rfl
     rw [h1]; exact ⟨And.left, fun h ↦ ⟨h, hsub h⟩⟩
   let B_base : Fin k → Set (∀ i : Finset.Iic M, (fun _ : ℕ ↦ X) i) := disjointifyFin A_base
   let R_base : Set (∀ i : Finset.Iic M, (fun _ : ℕ ↦ X) i) := (⋃ i : Fin k, A_base i)ᶜ
   let F_base : Fin k ⊕ ξ₀.parts → Set (∀ i : Finset.Iic M, (fun _ : ℕ ↦ X) i) :=
-    Sum.elim B_base (fun C ↦ R_base ∩ ev0 ⁻¹' C.1)
+    Sum.elim B_base (fun C ↦ R_base ∩ ev0 ⁻¹' C.val)
   have hF_meas (z : Fin k ⊕ ξ₀.parts) : MeasurableSet (F_base z) :=
     Sum.casesOn z
       (fun i ↦ (hA_meas i).diff (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ hA_meas j))
-      (fun C ↦ (MeasurableSet.iUnion hA_meas).compl.inter (hev0 (hξ₀_meas C.1 C.2)))
+      (fun C ↦ (MeasurableSet.iUnion hA_meas).compl.inter (hev0 (hξ₀_meas C.val C.property)))
   have hF_disj : Pairwise (Disjoint on F_base) := by
     rintro (i₁ | C₁) (i₂ | C₂) hne
     · exact disjointifyFin_pairwiseDisjoint A_base fun h ↦ hne (congrArg Sum.inl h)
@@ -1136,7 +1142,8 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
         hv₂.1 (Set.mem_iUnion.mpr ⟨i₁, disjointifyFin_subset A_base i₁ hv₁⟩)
     · exact Set.disjoint_left.mpr fun v hv₁ hv₂ ↦
         hv₁.1 (Set.mem_iUnion.mpr ⟨i₂, disjointifyFin_subset A_base i₂ hv₂⟩)
-    · exact ((ξ₀.disjoint C₁.2 C₂.2 fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))).preimage
+    · exact ((ξ₀.disjoint C₁.property C₂.property
+          fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))).preimage
         ev0).mono Set.inter_subset_right Set.inter_subset_right
   have hF_union : (⋃ z : Fin k ⊕ ξ₀.parts, F_base z) = Set.univ :=
     Set.eq_univ_of_forall fun v ↦ by
@@ -1155,15 +1162,15 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
     cases z with
     | inl i => exact ⟨Uζ (eζ i), hUζ_mem (eζ i),
         (disjointifyFin_subset A_base i).trans Set.inter_subset_right⟩
-    | inr C => obtain ⟨U, hU, hCU⟩ := hξ₀_ref C.1 C.2
+    | inr C => obtain ⟨U, hU, hCU⟩ := hξ₀_ref C.val C.property
                exact ⟨U, hU, Set.inter_subset_right.trans (Set.preimage_mono hCU)⟩
   have hζ_pull : ζ_base.preimage (natExtPrefix M) = ζ := by
-    have hB_pre (i : Fin k) : natExtPrefix M ⁻¹' B_base i = (eζ i).1 := by
+    have hB_pre (i : Fin k) : natExtPrefix M ⁻¹' B_base i = (eζ i).val := by
       ext ω; simp only [Set.mem_preimage, B_base, disjointifyFin, Set.mem_sdiff, Set.mem_iUnion]
       refine ⟨fun h ↦ by rw [← hA_pre i]; exact h.1, fun hω ↦ ⟨by rwa [← hA_pre i] at hω, ?_⟩⟩
       rintro ⟨j, hj, hωj⟩
-      have hωj' : ω ∈ (eζ j).1 := by rw [← hA_pre j]; exact hωj
-      exact Set.disjoint_left.mp (ζ.disjoint (eζ i).2 (eζ j).2
+      have hωj' : ω ∈ (eζ j).val := by rw [← hA_pre j]; exact hωj
+      exact Set.disjoint_left.mp (ζ.disjoint (eζ i).property (eζ j).property
         fun h ↦ (ne_of_lt hj).symm (eζ.injective (Subtype.ext h))) hω hωj'
     have hR_pre : natExtPrefix (f := f) M ⁻¹' R_base = ∅ := by
       ext ω; simp only [Set.mem_preimage, R_base, Set.mem_compl_iff, Set.mem_iUnion,
@@ -1178,7 +1185,7 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
     refine ⟨fun ⟨hEne, E₀, hE₀, hEq⟩ ↦ ?_, fun hE ↦ ?_⟩
     · obtain ⟨z, rfl⟩ := mem_parts_finpartitionOfDisjoint hE₀
       cases z with
-      | inl i => exact hEq ▸ hB_pre i ▸ (eζ i).2
+      | inl i => exact hEq ▸ hB_pre i ▸ (eζ i).property
       | inr C => exact absurd (hEq ▸ Set.eq_empty_of_subset_empty
           ((Set.preimage_mono Set.inter_subset_left).trans_eq hR_pre)) hEne
     · let i := eζ.symm ⟨E, hE⟩
@@ -1206,9 +1213,9 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
     | zero => exact fun _ _ ↦ ⟨f^[M] ⁻¹' Set.univ, ⟨Set.univ, by simp, rfl⟩, by simp⟩
     | succ n =>
       intro C hC
-      have hstep (j : Fin (n + 1)) : ∃ U ∈ 𝒰, C ⊆ f^[j.1] ⁻¹' (f^[M] ⁻¹' U) := by
-        have hle : Q_M.dynamicalRefinement f (n + 1) ≤ Q_M.preimage (f^[j.1]) := by
-          have : ∀ m, j.1 < m → Q_M.dynamicalRefinement f m ≤ Q_M.preimage (f^[j.1]) :=
+      have hstep (j : Fin (n + 1)) : ∃ U ∈ 𝒰, C ⊆ f^[j.val] ⁻¹' (f^[M] ⁻¹' U) := by
+        have hle : Q_M.dynamicalRefinement f (n + 1) ≤ Q_M.preimage (f^[j.val]) := by
+          have : ∀ m, j.val < m → Q_M.dynamicalRefinement f m ≤ Q_M.preimage (f^[j.val]) :=
             fun m hm ↦ by
             induction m with
             | zero => omega
@@ -1217,13 +1224,13 @@ theorem romagnoliOpenCoverEntropy_le_natExt_openCoverMeasureEntropy
               rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
               · exact inf_le_left.trans (ih hlt)
               · exact inf_le_right
-          exact this (n + 1) j.2
+          exact this (n + 1) j.isLt
         obtain ⟨D, hD, hCD⟩ := hle hC
         obtain ⟨_, B, hB, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
         obtain ⟨_, ⟨U, hU, rfl⟩, hBU⟩ := hQM_ref1 B hB
         exact ⟨U, hU, hCD.trans (Set.preimage_mono hBU)⟩
       choose U hU hCU using hstep
-      refine ⟨f^[M] ⁻¹' (⋂ j : Fin (n + 1), f^[j.1] ⁻¹' U j), ⟨_, ⟨U, hU, rfl⟩, rfl⟩,
+      refine ⟨f^[M] ⁻¹' (⋂ j : Fin (n + 1), f^[j.val] ⁻¹' U j), ⟨_, ⟨U, hU, rfl⟩, rfl⟩,
         fun x hxC ↦ Set.mem_preimage.mpr (Set.mem_iInter.mpr fun j ↦ ?_)⟩
       have hx := hCU j hxC
       simp only [Set.mem_preimage, ← Function.iterate_add_apply] at hx ⊢

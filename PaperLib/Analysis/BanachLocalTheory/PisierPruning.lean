@@ -131,7 +131,7 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
     ∃ C₀ C₁ : ℝ, 0 < C₀ ∧ 0 < C₁ ∧ ∀ N L : ℕ, ∃ x : Fin N → X,
       (∀ i : Fin N, (1 / 2 : ℝ) ≤ ‖x i‖ ∧ ‖x i‖ ≤ C₀) ∧
       (∀ j < L, ∀ S : Finset (Fin N), S.card = 2 ^ j →
-        rademacherSecondMoment (fun i : S ↦ x i.1) ≤
+        rademacherSecondMoment (fun i : S ↦ x i.val) ≤
           C₁ * ((2 ^ j : ℕ) : ℝ) ^ (1 / q₀ + 2 * ε)) := by
   let χ := rademacherChar ℝ
   have hχ_norm := rademacherChar_norm (𝕜 := ℝ)
@@ -341,20 +341,20 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
       have hk_le_MN : k ≤ M_N := (card_le_univ _).trans_eq (Fintype.card_fin M_N)
       let e : Fin k ≃ S_big :=
         (finCongr (Fintype.card_coe S_big).symm).trans (Fintype.equivFin S_big).symm
-      have hS_sub : steinhausSecondMoment χ (fun j : Fin k ↦ y (e j).1) ≤ 1 := by
+      have hS_sub : steinhausSecondMoment χ (fun j : Fin k ↦ y (e j).val) ≤ 1 := by
         rw [← hyS]
-        have h1 : steinhausSecondMoment χ (fun j : Fin k ↦ y (e j).1) =
-            steinhausSecondMoment χ (fun i : S_big ↦ y i.1) :=
-          steinhausSecondMoment_comp_equiv χ e (fun i : S_big ↦ y i.1)
+        have h1 : steinhausSecondMoment χ (fun j : Fin k ↦ y (e j).val) =
+            steinhausSecondMoment χ (fun i : S_big ↦ y i.val) :=
+          steinhausSecondMoment_comp_equiv χ e (fun i : S_big ↦ y i.val)
         rw [h1]
         exact steinhausSecondMoment_subset_le χ hχ_add 1 hχ_one y S_big
       have hsum_le_bk : ∑ i ∈ S_big, ‖y i‖ ^ 2 ≤ b k ^ 2 := by
-        have heq : ∑ i ∈ S_big, ‖y i‖ ^ 2 = ∑ j : Fin k, ‖y (e j).1‖ ^ 2 := by
+        have heq : ∑ i ∈ S_big, ‖y i‖ ^ 2 = ∑ j : Fin k, ‖y (e j).val‖ ^ 2 := by
           rw [← sum_coe_sort S_big (fun i ↦ ‖y i‖ ^ 2)]
-          exact (Fintype.sum_equiv e (fun j ↦ ‖y (e j).1‖ ^ 2)
-            (fun i : S_big ↦ ‖y i.1‖ ^ 2) fun _ ↦ rfl).symm
+          exact (Fintype.sum_equiv e (fun j ↦ ‖y (e j).val‖ ^ 2)
+            (fun i : S_big ↦ ‖y i.val‖ ^ 2) fun _ ↦ rfl).symm
         rw [heq]
-        have hs := steinhausCotypeConst_spec χ hχ_norm hχ_add 1 hχ_one (fun j : Fin k ↦ y (e j).1)
+        have hs := steinhausCotypeConst_spec χ hχ_norm hχ_add 1 hχ_one (fun j : Fin k ↦ y (e j).val)
         have hle := hs.trans (mul_le_mul_of_nonneg_left hS_sub (steinhausCotypeConst_nonneg χ k))
         rw [mul_one] at hle
         have hsq := pow_le_pow_left₀ (Real.sqrt_nonneg _) hle 2
@@ -452,7 +452,7 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
   -- For each `j`, any pairwise-disjoint family `F` of bad `2^j`-subsets of `G₀` has small union.
   have hbad_family_bound (j : ℕ) (F : Finset (Finset (Fin M_N)))
       (hF_sub : ∀ B ∈ F, B ⊆ G₀ ∧ B.card = 2 ^ j ∧
-        M_thresh j < rademacherSecondMoment (fun i : B ↦ z i.1))
+        M_thresh j < rademacherSecondMoment (fun i : B ↦ z i.val))
       (hF_disj : (F : Set (Finset (Fin M_N))).PairwiseDisjoint id) :
       ((F.biUnion id).card : ℝ) ≤ (M_N : ℝ) / (16 * K ^ 2 * (((j + 1 : ℕ) : ℝ) ^ 2)) := by
     have hcard_bi : (F.biUnion id).card = F.card * 2 ^ j := by
@@ -469,21 +469,22 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
         exact le_trans (Nat.le_mul_of_pos_right m (Nat.pow_pos two_pos)) h1
       -- Build an explicit equivalence `Fin m × Fin (2^j) ≃ F.biUnion id`.
       let eF : Fin m ≃ F := (finCongr (Fintype.card_coe F).symm).trans (Fintype.equivFin F).symm
-      let eB (t : Fin m) : Fin (2 ^ j) ≃ (eF t).1 :=
-        (finCongr ((Fintype.card_coe (eF t).1).trans (hF_sub _ (eF t).2).2.1).symm).trans
-          (Fintype.equivFin (eF t).1).symm
-      let φ : Fin m × Fin (2 ^ j) → Fin M_N := fun p ↦ (eB p.1 p.2).1
+      let eB (t : Fin m) : Fin (2 ^ j) ≃ (eF t).val :=
+        (finCongr ((Fintype.card_coe (eF t).val).trans (hF_sub _ (eF t).property).2.1).symm).trans
+          (Fintype.equivFin (eF t).val).symm
+      let φ : Fin m × Fin (2 ^ j) → Fin M_N := fun p ↦ (eB p.1 p.2).val
       have hφ_inj : Function.Injective φ := fun ⟨t₁, k₁⟩ ⟨t₂, k₂⟩ heq ↦ by
         by_cases ht : t₁ = t₂
         · subst ht
           exact Prod.ext rfl ((eB t₁).injective (Subtype.ext heq))
-        · have hdis := hF_disj (eF t₁).2 (eF t₂).2 (fun h ↦ ht (eF.injective (Subtype.ext h)))
-          have hmem1 : φ (t₁, k₁) ∈ (eF t₁).1 := (eB t₁ k₁).2
-          have hmem2 : φ (t₁, k₁) ∈ (eF t₂).1 := by rw [heq]; exact (eB t₂ k₂).2
+        · have hdis := hF_disj (eF t₁).property (eF t₂).property (fun h ↦ ht (eF.injective
+            (Subtype.ext h)))
+          have hmem1 : φ (t₁, k₁) ∈ (eF t₁).val := (eB t₁ k₁).property
+          have hmem2 : φ (t₁, k₁) ∈ (eF t₂).val := by rw [heq]; exact (eB t₂ k₂).property
           exact absurd hmem2 (Finset.disjoint_left.1 hdis hmem1)
       let U : Finset (Fin M_N) := F.biUnion id
       have hφ_mem (p : Fin m × Fin (2 ^ j)) : φ p ∈ U :=
-        mem_biUnion.2 ⟨(eF p.1).1, (eF p.1).2, (eB p.1 p.2).2⟩
+        mem_biUnion.2 ⟨(eF p.1).val, (eF p.1).property, (eB p.1 p.2).property⟩
       let eU : Fin m × Fin (2 ^ j) ≃ U :=
         Equiv.ofBijective (fun p ↦ ⟨φ p, hφ_mem p⟩)
           ((Fintype.bijective_iff_injective_and_card _).2
@@ -493,8 +494,8 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
       have hS_prod_le : steinhausSecondMoment χ (y ∘ φ) ≤ 1 := by
         rw [← hyS]
         have h1 : steinhausSecondMoment χ (y ∘ φ) =
-            steinhausSecondMoment χ (fun i : U ↦ y i.1) :=
-          steinhausSecondMoment_comp_equiv χ eU (fun i : U ↦ y i.1)
+            steinhausSecondMoment χ (fun i : U ↦ y i.val) :=
+          steinhausSecondMoment_comp_equiv χ eU (fun i : U ↦ y i.val)
         rw [h1]
         exact steinhausSecondMoment_subset_le χ hχ_add 1 hχ_one y U
       -- Block-averaging bound: `∑ t, R₂(y|_{B_t})² ≤ b m ^ 2`.
@@ -528,12 +529,12 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
       -- Lower bound each block by `a * M_thresh j`.
       have hblock_lo (t : Fin m) :
           a * M_thresh j < steinhausSecondMoment χ (fun k : Fin (2 ^ j) ↦ y (φ (t, k))) := by
-        have hz_t := (hF_sub (eF t).1 (eF t).2).2.2
+        have hz_t := (hF_sub (eF t).val (eF t).property).2.2
         have heq1 : steinhausSecondMoment χ (fun k : Fin (2 ^ j) ↦ z (φ (t, k))) =
-            rademacherSecondMoment (fun i : (eF t).1 ↦ z i.1) := by
+            rademacherSecondMoment (fun i : (eF t).val ↦ z i.val) := by
           have hcomp : (fun k : Fin (2 ^ j) ↦ z (φ (t, k))) =
-              (fun i : (eF t).1 ↦ z i.1) ∘ eB t := rfl
-          rw [hcomp, steinhausSecondMoment_comp_equiv χ (eB t) (fun i : (eF t).1 ↦ z i.1),
+              (fun i : (eF t).val ↦ z i.val) ∘ eB t := rfl
+          rw [hcomp, steinhausSecondMoment_comp_equiv χ (eB t) (fun i : (eF t).val ↦ z i.val),
             steinhausSecondMoment_rademacherChar]
         have heq2 : steinhausSecondMoment χ (fun k : Fin (2 ^ j) ↦ z (φ (t, k))) =
             a⁻¹ * steinhausSecondMoment χ (fun k : Fin (2 ^ j) ↦ y (φ (t, k))) := by
@@ -614,11 +615,11 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
   have hex_bad (j : ℕ) : ∃ Bad : Finset (Fin M_N),
       (Bad.card : ℝ) ≤ (M_N : ℝ) / (16 * K ^ 2 * (((j + 1 : ℕ) : ℝ) ^ 2)) ∧
       ∀ B ⊆ G₀ \ Bad, B.card = 2 ^ j →
-        rademacherSecondMoment (fun i : B ↦ z i.1) ≤ M_thresh j := by
+        rademacherSecondMoment (fun i : B ↦ z i.val) ≤ M_thresh j := by
     classical
     let GoodF : Finset (Finset (Finset (Fin M_N))) := univ.filter fun F ↦
       (∀ B ∈ F, B ⊆ G₀ ∧ B.card = 2 ^ j ∧
-        M_thresh j < rademacherSecondMoment (fun i : B ↦ z i.1)) ∧
+        M_thresh j < rademacherSecondMoment (fun i : B ↦ z i.val)) ∧
       (F : Set (Finset (Fin M_N))).PairwiseDisjoint id
     have hne : GoodF.Nonempty := ⟨∅, mem_filter.2 ⟨mem_univ _, by simp, by simp⟩⟩
     obtain ⟨F, hF_mem, hF_max⟩ := exists_mem_eq_sup' hne (fun F ↦ F.card)
@@ -680,10 +681,10 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
   let eG₁ : Fin G₁.card ≃ G₁ :=
     (finCongr (Fintype.card_coe G₁).symm).trans (Fintype.equivFin G₁).symm
   let ι_emb : Fin N ↪ Fin M_N :=
-    ⟨fun i ↦ (eG₁ (Fin.castLE hG₁_card i)).1, fun i₁ i₂ h ↦
+    ⟨fun i ↦ (eG₁ (Fin.castLE hG₁_card i)).val, fun i₁ i₂ h ↦
       Fin.castLE_injective hG₁_card (eG₁.injective (Subtype.ext h))⟩
   refine ⟨fun i ↦ z (ι_emb i), fun i ↦ ?_, fun j hj S hScard ↦ ?_⟩
-  · have hmem : ι_emb i ∈ G₀ := sdiff_subset (eG₁ (Fin.castLE hG₁_card i)).2
+  · have hmem : ι_emb i ∈ G₀ := sdiff_subset (eG₁ (Fin.castLE hG₁_card i)).property
     have hbounds := (mem_filter.1 hmem).2
     have hnorm : ‖z (ι_emb i)‖ = a⁻¹ * ‖y (ι_emb i)‖ := by
       simp [z, norm_smul, Real.norm_eq_abs, abs_of_pos ha_pos]
@@ -696,21 +697,21 @@ theorem exists_uniform_rademacher_tuple_of_no_cotype [Nontrivial X]
     have hB_sub : B ⊆ G₀ \ Bad j := by
       intro idx hidx
       obtain ⟨i, _, rfl⟩ := mem_map.1 hidx
-      have hm1 : ι_emb i ∈ G₁ := (eG₁ (Fin.castLE hG₁_card i)).2
+      have hm1 : ι_emb i ∈ G₁ := (eG₁ (Fin.castLE hG₁_card i)).property
       refine mem_sdiff.2 ⟨(mem_sdiff.1 hm1).1, fun hbad ↦ (mem_sdiff.1 hm1).2 ?_⟩
       exact mem_biUnion.2 ⟨j, mem_range.2 hj, hbad⟩
-    have hrad_eq : rademacherSecondMoment (fun i : S ↦ z (ι_emb i.1)) =
-        rademacherSecondMoment (fun idx : B ↦ z idx.1) := by
+    have hrad_eq : rademacherSecondMoment (fun i : S ↦ z (ι_emb i.val)) =
+        rademacherSecondMoment (fun idx : B ↦ z idx.val) := by
       let eSB : S ≃ B :=
-        { toFun := fun i ↦ ⟨ι_emb i.1, mem_map.2 ⟨i.1, i.2, rfl⟩⟩
-          invFun := fun idx ↦ ⟨Classical.choose (mem_map.1 idx.2),
-            (Classical.choose_spec (mem_map.1 idx.2)).1⟩
+        { toFun := fun i ↦ ⟨ι_emb i.val, mem_map.2 ⟨i.val, i.property, rfl⟩⟩
+          invFun := fun idx ↦ ⟨Classical.choose (mem_map.1 idx.property),
+            (Classical.choose_spec (mem_map.1 idx.property)).1⟩
           left_inv := fun i ↦ Subtype.ext (ι_emb.injective
-            (Classical.choose_spec (mem_map.1 (mem_map.2 ⟨i.1, i.2, rfl⟩))).2)
-          right_inv := fun idx ↦ Subtype.ext (Classical.choose_spec (mem_map.1 idx.2)).2 }
+            (Classical.choose_spec (mem_map.1 (mem_map.2 ⟨i.val, i.property, rfl⟩))).2)
+          right_inv := fun idx ↦ Subtype.ext (Classical.choose_spec (mem_map.1 idx.property)).2 }
       rw [← steinhausSecondMoment_rademacherChar (𝕜 := ℝ),
         ← steinhausSecondMoment_rademacherChar (𝕜 := ℝ)]
-      exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eSB (fun idx : B ↦ z idx.1)
+      exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eSB (fun idx : B ↦ z idx.val)
     rw [hrad_eq]
     refine (hBad_good j B hB_sub hB_card).trans ?_
     have hpoly := hC_poly j

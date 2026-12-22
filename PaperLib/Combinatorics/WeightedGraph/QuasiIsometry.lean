@@ -13,8 +13,8 @@ public import Mathlib.Data.EReal.Operations
 This module develops coarse `(L, C)`-quasi-isometries between unweighted and edge-weighted simple
 graphs, simultaneous edge subdivisions and edge-set contractions, the bridge from bounded
 nonnegative integer edge weights to `(1, C + M)`-quasi-isometries into subdivision-contraction
-graphs, and canonical open conjectures and unrefereed preprint hypotheses on multiplicative
-distortion in graph quasi-isometries under standard Lean axioms.
+graphs, and canonical open conjectures on multiplicative distortion in graph quasi-isometries
+under standard Lean axioms.
 
 ## Main declarations
 
@@ -36,10 +36,28 @@ distortion in graph quasi-isometries under standard Lean axioms.
   `SimpleGraph.IsSubdivisionContraction`,
   `SimpleGraph.exists_isSubdivisionContraction_quasiIsometry_of_weighted`.
 * `SimpleGraph.SubdivisionContractionQuasiIsometryConjecture`,
-  `SimpleGraph.TreewidthTwoQuasiIsometryConjecture`,
-  `SimpleGraph.DaviesHatzelHickingbothamHypothesis`, `SimpleGraph.isNatGraphQuasiIsometry_id`,
+  `SimpleGraph.TreewidthTwoQuasiIsometryConjecture`, `SimpleGraph.isNatGraphQuasiIsometry_id`,
   `SimpleGraph.isNatGraphQuasiIsometry_subdivideAll_once`,
   `SimpleGraph.not_isNatGraphQuasiIsometry_subdivideAll_once_zero`.
+
+## References
+
+* M. R. Bridson and A. Haefliger, *Metric Spaces of Non-Positive Curvature*, Grundlehren der
+  mathematischen Wissenschaften, Springer, 1999 (`DOI:10.1007/978-3-662-12494-9`).
+* R. Diestel, *Graph Theory*, Graduate Texts in Mathematics, Springer, 2017
+  (`DOI:10.1007/978-3-662-53622-3`).
+* A. Eskin, D. Fisher, and K. Whyte, *Coarse differentiation of quasi-isometries I: Spaces not
+  quasi-isometric to Cayley graphs*, Ann. of Math. (2012) (`DOI:10.4007/annals.2012.176.1.3`).
+* N. Robertson and P. D. Seymour, *Graph minors. II. Algorithmic aspects of tree-width*,
+  J. Algorithms (1986) (`DOI:10.1016/0196-6774(86)90023-4`).
+* H. L. Bodlaender, *A partial k-arboretum of graphs with bounded treewidth*, Theor. Comput. Sci.
+  (1998) (`DOI:10.1016/s0304-3975(97)00228-4`).
+* D. Eppstein, *Diameter and Treewidth in Minor-Closed Graph Families*, Algorithmica (2000)
+  (`DOI:10.1007/s004530010020`).
+* I. Newman and Y. Rabinovich, *A Lower Bound on the Distortion of Embedding Planar Metrics into
+  Euclidean Space*, Discrete Comput. Geom. (2002) (`DOI:10.1007/s00454-002-2813-5`).
+* Tung Nguyen, Alex Scott, Paul Seymour, *Asymptotic structure. II. Path-width and additive
+  quasi-isometry*, arXiv:2509.09031 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +120,8 @@ private lemma Walk.natWeight_dropUntil_le [DecidableEq V] {G : SimpleGraph V} (w
   have hsplit := congrArg (Walk.natWeight w) (p.take_spec hz)
   rw [Walk.natWeight_append] at hsplit; omega
 
-/-- Simplifying a walk to a path via `SimpleGraph.Walk.bypass` does not increase its `ℕ`-weight. -/
+/-- Simplifying a walk to a path via `SimpleGraph.Walk.bypass` does not increase its
+`ℕ`-weight. -/
 theorem Walk.natWeight_bypass_le [DecidableEq V] {G : SimpleGraph V} (w : Sym2 V → ℕ)
     {u v : V} (p : G.Walk u v) : p.bypass.natWeight w ≤ p.natWeight w := by
   induction p with
@@ -125,7 +144,8 @@ theorem Walk.natWeight_le_mul_length {G : SimpleGraph V} {w : Sym2 V → ℕ} {M
       _ = M * (q.length + 1) := by ring
 
 /-- Extended `ℕ∞`-valued shortest-walk distance on `G` under nonnegative integer edge weights
-`w : Sym2 V → ℕ`, taking the value `⊤` when `u` and `v` lie in distinct connected components. -/
+`w : Sym2 V → ℕ`, taking the value `⊤` when `u` and `v` lie in distinct connected
+components. -/
 noncomputable def edistWeight (G : SimpleGraph V) (w : Sym2 V → ℕ) (u v : V) : ℕ∞ :=
   ⨅ p : G.Walk u v, (p.natWeight w : ℕ∞)
 
@@ -133,8 +153,8 @@ lemma edistWeight_def (G : SimpleGraph V) (w : Sym2 V → ℕ) (u v : V) :
     G.edistWeight w u v = ⨅ p : G.Walk u v, (p.natWeight w : ℕ∞) := by rfl
 
 /-- Every walk from `u` to `v` bounds `SimpleGraph.edistWeight` from above. -/
-theorem edistWeight_le_natWeight {G : SimpleGraph V} (w : Sym2 V → ℕ) {u v : V} (p : G.Walk u v) :
-    G.edistWeight w u v ≤ p.natWeight w :=
+theorem edistWeight_le_natWeight {G : SimpleGraph V} (w : Sym2 V → ℕ) {u v : V}
+    (p : G.Walk u v) : G.edistWeight w u v ≤ p.natWeight w :=
   iInf_le (fun q : G.Walk u v ↦ (q.natWeight w : ℕ∞)) p
 
 @[simp] theorem edistWeight_self (G : SimpleGraph V) (w : Sym2 V → ℕ) (u : V) :
@@ -167,14 +187,16 @@ theorem Reachable.exists_isPath_natWeight_eq_edistWeight {G : SimpleGraph V} {w 
     {u v : V} (hr : G.Reachable u v) :
     ∃ p : G.Walk u v, p.IsPath ∧ (p.natWeight w : ℕ∞) = G.edistWeight w u v := by
   classical
-  have hmem : G.edistWeight w u v ∈ Set.range (fun q : G.Walk u v ↦ (q.natWeight w : ℕ∞)) := by
+  have hmem :
+      G.edistWeight w u v ∈ Set.range (fun q : G.Walk u v ↦ (q.natWeight w : ℕ∞)) := by
     rw [edistWeight_def, iInf]
     exact csInf_mem (Set.range_nonempty_iff_nonempty.mpr hr)
   obtain ⟨q, hq⟩ := hmem
   refine ⟨q.bypass, q.bypass_isPath, le_antisymm ?_ (G.edistWeight_le_natWeight w q.bypass)⟩
   exact (Nat.cast_le.mpr (q.natWeight_bypass_le w)).trans_eq hq
 
-/-- Extended `ℕ`-weighted distance equals the infimum of walk weights restricted to simple paths. -/
+/-- Extended `ℕ`-weighted distance equals the infimum of walk weights restricted to simple
+paths. -/
 theorem edistWeight_eq_iInf_isPath (G : SimpleGraph V) (w : Sym2 V → ℕ) (u v : V) :
     G.edistWeight w u v = ⨅ (p : G.Walk u v) (_ : p.IsPath), (p.natWeight w : ℕ∞) := by
   refine le_antisymm (le_iInf₂ fun p _ ↦ G.edistWeight_le_natWeight w p) ?_
@@ -255,11 +277,12 @@ theorem vertexSetEdist_singleton_singleton (G : SimpleGraph V) (x y : V) :
     G.vertexSetEdist X ∅ = ⊤ := by simp [vertexSetEdist_def]
 
 /-- Discrete attainment of finite set-to-set graph distance bounds: for `d : ℕ`,
-`G.vertexSetEdist X Y ≤ d` holds if and only if some `x ∈ X` and `y ∈ Y` satisfy `G.edist x y ≤
-  d`. -/
+`G.vertexSetEdist X Y ≤ d` holds if and only if some `x ∈ X` and `y ∈ Y` satisfy
+`G.edist x y ≤ d`. -/
 theorem vertexSetEdist_le_iff_exists {G : SimpleGraph V} {X Y : Set V} (d : ℕ) :
     G.vertexSetEdist X Y ≤ d ↔ ∃ x ∈ X, ∃ y ∈ Y, G.edist x y ≤ d := by
-  refine ⟨fun h ↦ ?_, fun ⟨x, hx, y, hy, hxy⟩ ↦ (G.vertexSetEdist_le_edist hx hy).trans hxy⟩
+  refine ⟨fun h ↦ ?_,
+    fun ⟨x, hx, y, hy, hxy⟩ ↦ (G.vertexSetEdist_le_edist hx hy).trans hxy⟩
   by_contra! hgt
   have hle : ((d + 1 : ℕ) : ℕ∞) ≤ G.vertexSetEdist X Y := by
     rw [vertexSetEdist_def]
@@ -275,22 +298,26 @@ variable {U V W : Type*}
 /-- Componentwise `(L, C)`-quasi-isometry with `ℕ`-parameters between simple graphs `G` and `H`:
 finite pairwise distances are distorted by at most `(L, C)` in both directions and `φ(V)` is
 `C`-cobounded in `H`. -/
-def IsNatGraphQuasiIsometry (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℕ) (φ : V → W) : Prop :=
+def IsNatGraphQuasiIsometry (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℕ)
+    (φ : V → W) : Prop :=
   (∀ u v : V, G.edist u v < ⊤ → H.edist (φ u) (φ v) ≤ L * G.edist u v + C) ∧
   (∀ u v : V, H.edist (φ u) (φ v) < ⊤ → G.edist u v ≤ L * H.edist (φ u) (φ v) + C) ∧
   (∀ y : W, ∃ v : V, H.edist (φ v) y ≤ C)
 
-lemma isNatGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℕ) (φ : V → W) :
+lemma isNatGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℕ)
+    (φ : V → W) :
     G.IsNatGraphQuasiIsometry H L C φ =
       ((∀ u v : V, G.edist u v < ⊤ → H.edist (φ u) (φ v) ≤ L * G.edist u v + C) ∧
-      (∀ u v : V, H.edist (φ u) (φ v) < ⊤ → G.edist u v ≤ L * H.edist (φ u) (φ v) + C) ∧
+      (∀ u v : V, H.edist (φ u) (φ v) < ⊤ →
+        G.edist u v ≤ L * H.edist (φ u) (φ v) + C) ∧
       (∀ y : W, ∃ v : V, H.edist (φ v) y ≤ C)) := by rfl
 
-@[simp, grind =] lemma isNatGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
+@[grind =] lemma isNatGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
     {L C : ℕ} {φ : V → W} :
     G.IsNatGraphQuasiIsometry H L C φ ↔
       (∀ u v : V, G.edist u v < ⊤ → H.edist (φ u) (φ v) ≤ L * G.edist u v + C) ∧
-      (∀ u v : V, H.edist (φ u) (φ v) < ⊤ → G.edist u v ≤ L * H.edist (φ u) (φ v) + C) ∧
+      (∀ u v : V, H.edist (φ u) (φ v) < ⊤ →
+        G.edist u v ≤ L * H.edist (φ u) (φ v) + C) ∧
       (∀ y : W, ∃ v : V, H.edist (φ v) y ≤ C) := Iff.rfl
 
 /-- Componentwise `(L, C)`-quasi-isometry from an unweighted graph `G` into an `ℕ`-edge-weighted
@@ -305,12 +332,13 @@ def IsWeightedGraphQuasiIsometry (G : SimpleGraph V) (H : SimpleGraph W) (w : Sy
 lemma isWeightedGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph W) (w : Sym2 W → ℕ)
     (L C : ℕ) (φ : V → W) :
     G.IsWeightedGraphQuasiIsometry H w L C φ =
-      ((∀ u v : V, G.edist u v < ⊤ → H.edistWeight w (φ u) (φ v) ≤ L * G.edist u v + C) ∧
+      ((∀ u v : V, G.edist u v < ⊤ →
+        H.edistWeight w (φ u) (φ v) ≤ L * G.edist u v + C) ∧
       (∀ u v : V, H.edistWeight w (φ u) (φ v) < ⊤ →
         G.edist u v ≤ L * H.edistWeight w (φ u) (φ v) + C) ∧
       (∀ y : W, ∃ v : V, H.edistWeight w (φ v) y ≤ C)) := by rfl
 
-@[simp, grind =] lemma isWeightedGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
+@[grind =] lemma isWeightedGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
     {w : Sym2 W → ℕ} {L C : ℕ} {φ : V → W} :
     G.IsWeightedGraphQuasiIsometry H w L C φ ↔
       (∀ u v : V, G.edist u v < ⊤ → H.edistWeight w (φ u) (φ v) ≤ L * G.edist u v + C) ∧
@@ -322,8 +350,9 @@ lemma isWeightedGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph W) (
 `SimpleGraph.IsNatGraphQuasiIsometry`. -/
 theorem isWeightedGraphQuasiIsometry_one_iff {G : SimpleGraph V} {H : SimpleGraph W}
     {L C : ℕ} {φ : V → W} :
-    G.IsWeightedGraphQuasiIsometry H (fun _ ↦ 1) L C φ ↔ G.IsNatGraphQuasiIsometry H L C φ := by
-  simp
+    G.IsWeightedGraphQuasiIsometry H (fun _ ↦ 1) L C φ ↔
+      G.IsNatGraphQuasiIsometry H L C φ := by
+  simp [isWeightedGraphQuasiIsometry_iff, isNatGraphQuasiIsometry_iff]
 
 /-- Total real weight of a walk `p : G.Walk u v` under an undirected edge weight
 `w : Sym2 V → ℝ`. -/
@@ -359,8 +388,9 @@ def Walk.realWeight {G : SimpleGraph V} (w : Sym2 V → ℝ) : ∀ {u v : V}, G.
   | nil => simp
   | cons _ _ ih => simp [ih]
 
-/-- Extended real simple-path distance `⨅ (p : G.Walk u v) (_ : p.IsPath), (p.realWeight w : EReal)`
-under arbitrary real edge weights `w : Sym2 V → ℝ`. -/
+/-- Extended real simple-path distance
+`⨅ (p : G.Walk u v) (_ : p.IsPath), (p.realWeight w : EReal)` under arbitrary real edge weights
+`w : Sym2 V → ℝ`. -/
 noncomputable def realPathEdist (G : SimpleGraph V) (w : Sym2 V → ℝ) (u v : V) : EReal :=
   ⨅ (p : G.Walk u v) (_ : p.IsPath), (p.realWeight w : EReal)
 
@@ -383,7 +413,8 @@ theorem realPathEdist_natCast {G : SimpleGraph V} (w : Sym2 V → ℕ) {u v : V}
 
 /-- Componentwise `(L, C)`-quasi-isometry with real parameters `L, C : ℝ` between unweighted
 simple graphs `G` and `H`. -/
-def IsGraphQuasiIsometry (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℝ) (φ : V → W) : Prop :=
+def IsGraphQuasiIsometry (G : SimpleGraph V) (H : SimpleGraph W) (L C : ℝ)
+    (φ : V → W) : Prop :=
   0 ≤ L ∧ 0 ≤ C ∧
   (∀ u v : V, G.edist u v < ⊤ →
     H.edist (φ u) (φ v) < ⊤ ∧ (H.dist (φ u) (φ v) : ℝ) ≤ L * (G.dist u v : ℝ) + C) ∧
@@ -395,17 +426,19 @@ lemma isGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph W) (L C : �
     G.IsGraphQuasiIsometry H L C φ =
       (0 ≤ L ∧ 0 ≤ C ∧
       (∀ u v : V, G.edist u v < ⊤ →
-        H.edist (φ u) (φ v) < ⊤ ∧ (H.dist (φ u) (φ v) : ℝ) ≤ L * (G.dist u v : ℝ) + C) ∧
+        H.edist (φ u) (φ v) < ⊤ ∧
+          (H.dist (φ u) (φ v) : ℝ) ≤ L * (G.dist u v : ℝ) + C) ∧
       (∀ u v : V, H.edist (φ u) (φ v) < ⊤ →
         G.edist u v < ⊤ ∧ (G.dist u v : ℝ) ≤ L * (H.dist (φ u) (φ v) : ℝ) + C) ∧
       (∀ y : W, ∃ v : V, H.edist (φ v) y < ⊤ ∧ (H.dist (φ v) y : ℝ) ≤ C)) := by rfl
 
-@[simp, grind =] lemma isGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W} {L C : ℝ}
+@[grind =] lemma isGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W} {L C : ℝ}
     {φ : V → W} :
     G.IsGraphQuasiIsometry H L C φ ↔
       0 ≤ L ∧ 0 ≤ C ∧
       (∀ u v : V, G.edist u v < ⊤ →
-        H.edist (φ u) (φ v) < ⊤ ∧ (H.dist (φ u) (φ v) : ℝ) ≤ L * (G.dist u v : ℝ) + C) ∧
+        H.edist (φ u) (φ v) < ⊤ ∧
+          (H.dist (φ u) (φ v) : ℝ) ≤ L * (G.dist u v : ℝ) + C) ∧
       (∀ u v : V, H.edist (φ u) (φ v) < ⊤ →
         G.edist u v < ⊤ ∧ (G.dist u v : ℝ) ≤ L * (H.dist (φ u) (φ v) : ℝ) + C) ∧
       (∀ y : W, ∃ v : V, H.edist (φ v) y < ⊤ ∧ (H.dist (φ v) y : ℝ) ≤ C) := Iff.rfl
@@ -434,7 +467,7 @@ lemma isRealWeightedGraphQuasiIsometry_def (G : SimpleGraph V) (H : SimpleGraph 
           (G.dist u v : ℝ) ≤ L * r + C) ∧
       (∀ y : W, ∃ v : V, H.realPathEdist w (φ v) y ≤ (C : EReal))) := by rfl
 
-@[simp, grind =] lemma isRealWeightedGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
+@[grind =] lemma isRealWeightedGraphQuasiIsometry_iff {G : SimpleGraph V} {H : SimpleGraph W}
     {w : Sym2 W → ℝ} {L C : ℝ} {φ : V → W} :
     G.IsRealWeightedGraphQuasiIsometry H w L C φ ↔
       0 ≤ L ∧ 0 ≤ C ∧
@@ -457,7 +490,8 @@ private lemma edist_le_natCast_iff_dist_le_real {G : SimpleGraph V} {u v : V} {n
 private lemma edist_le_mul_add_iff_dist {A B : Type*} (F₁ : SimpleGraph A) (F₂ : SimpleGraph B)
     (L C : ℕ) (x₁ x₂ : A) (y₁ y₂ : B) (hx : F₁.edist x₁ x₂ < ⊤) :
     F₂.edist y₁ y₂ ≤ L * F₁.edist x₁ x₂ + C ↔
-      F₂.edist y₁ y₂ < ⊤ ∧ (F₂.dist y₁ y₂ : ℝ) ≤ L * (F₁.dist x₁ x₂ : ℝ) + C := by
+      F₂.edist y₁ y₂ < ⊤ ∧
+        (F₂.dist y₁ y₂ : ℝ) ≤ L * (F₁.dist x₁ x₂ : ℝ) + C := by
   rw [← (reachable_of_edist_ne_top hx.ne).coe_dist_eq_edist]
   simpa [Nat.cast_add, Nat.cast_mul] using
     (edist_le_natCast_iff_dist_le_real (G := F₂) (u := y₁) (v := y₂)
@@ -480,8 +514,9 @@ theorem isNatGraphQuasiIsometry_iff_isGraphQuasiIsometry {G : SimpleGraph V} {H 
 
 /-- Monotonicity of `SimpleGraph.IsNatGraphQuasiIsometry` in the distortion parameters `L` and
 `C`. -/
-theorem IsNatGraphQuasiIsometry.mono {G : SimpleGraph V} {H : SimpleGraph W} {L₁ C₁ L₂ C₂ : ℕ}
-    {φ : V → W} (h : G.IsNatGraphQuasiIsometry H L₁ C₁ φ) (hL : L₁ ≤ L₂) (hC : C₁ ≤ C₂) :
+theorem IsNatGraphQuasiIsometry.mono {G : SimpleGraph V} {H : SimpleGraph W}
+    {L₁ C₁ L₂ C₂ : ℕ} {φ : V → W} (h : G.IsNatGraphQuasiIsometry H L₁ C₁ φ)
+    (hL : L₁ ≤ L₂) (hC : C₁ ≤ C₂) :
     G.IsNatGraphQuasiIsometry H L₂ C₂ φ := by
   rw [isNatGraphQuasiIsometry_iff] at h ⊢
   exact ⟨fun u v huv ↦ (h.1 u v huv).trans (by gcongr),
@@ -492,7 +527,8 @@ theorem IsNatGraphQuasiIsometry.mono {G : SimpleGraph V} {H : SimpleGraph W} {L�
 and `C`. -/
 theorem IsWeightedGraphQuasiIsometry.mono {G : SimpleGraph V} {H : SimpleGraph W}
     {w : Sym2 W → ℕ} {L₁ C₁ L₂ C₂ : ℕ} {φ : V → W}
-    (h : G.IsWeightedGraphQuasiIsometry H w L₁ C₁ φ) (hL : L₁ ≤ L₂) (hC : C₁ ≤ C₂) :
+    (h : G.IsWeightedGraphQuasiIsometry H w L₁ C₁ φ)
+    (hL : L₁ ≤ L₂) (hC : C₁ ≤ C₂) :
     G.IsWeightedGraphQuasiIsometry H w L₂ C₂ φ := by
   rw [isWeightedGraphQuasiIsometry_iff] at h ⊢
   exact ⟨fun u v huv ↦ (h.1 u v huv).trans (by gcongr),
@@ -502,15 +538,17 @@ theorem IsWeightedGraphQuasiIsometry.mono {G : SimpleGraph V} {H : SimpleGraph W
 /-- An `(L, C)`-quasi-isometry into an `ℕ`-weighted graph preserves and reflects vertex
 reachability. -/
 theorem IsWeightedGraphQuasiIsometry.reachable_iff {G : SimpleGraph V} {H : SimpleGraph W}
-    {w : Sym2 W → ℕ} {L C : ℕ} {φ : V → W} (hφ : G.IsWeightedGraphQuasiIsometry H w L C φ)
-    {u v : V} : G.Reachable u v ↔ H.Reachable (φ u) (φ v) := by
+    {w : Sym2 W → ℕ} {L C : ℕ} {φ : V → W}
+    (hφ : G.IsWeightedGraphQuasiIsometry H w L C φ) {u v : V} :
+    G.Reachable u v ↔ H.Reachable (φ u) (φ v) := by
   rw [isWeightedGraphQuasiIsometry_iff] at hφ
   rw [← edist_ne_top_iff_reachable, ← lt_top_iff_ne_top, ← edistWeight_lt_top_iff (w := w)]
   refine ⟨fun huv ↦ ?_, fun huv ↦ ?_⟩
   · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp huv.ne
     exact (hφ.1 u v huv).trans_lt (by rw [← hn]; exact_mod_cast ENat.natCast_lt_top (L * n + C))
   · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp huv.ne
-    exact (hφ.2.1 u v huv).trans_lt (by rw [← hn]; exact_mod_cast ENat.natCast_lt_top (L * n + C))
+    exact (hφ.2.1 u v huv).trans_lt
+      (by rw [← hn]; exact_mod_cast ENat.natCast_lt_top (L * n + C))
 
 /-- An `(L, C)`-quasi-isometry between unweighted graphs preserves and reflects vertex
 reachability. -/
@@ -526,7 +564,8 @@ theorem IsNatGraphQuasiIsometry.connected_iff {G : SimpleGraph V} {H : SimpleGra
     G.Connected ↔ H.Connected := by
   have hcob := (isNatGraphQuasiIsometry_iff.mp hφ).2.2
   rw [SimpleGraph.connected_iff, SimpleGraph.connected_iff]
-  refine ⟨fun ⟨hpre, ⟨v₀⟩⟩ ↦ ⟨fun y₁ y₂ ↦ ?_, ⟨φ v₀⟩⟩, fun ⟨hpre, ⟨y₀⟩⟩ ↦ ?_⟩
+  refine ⟨fun ⟨hpre, ⟨v₀⟩⟩ ↦ ⟨fun y₁ y₂ ↦ ?_, ⟨φ v₀⟩⟩,
+    fun ⟨hpre, ⟨y₀⟩⟩ ↦ ?_⟩
   · obtain ⟨v₁, hv₁⟩ := hcob y₁
     obtain ⟨v₂, hv₂⟩ := hcob y₂
     have hr₁ := reachable_of_edist_ne_top (hv₁.trans_lt (ENat.natCast_lt_top C)).ne
@@ -535,30 +574,37 @@ theorem IsNatGraphQuasiIsometry.connected_iff {G : SimpleGraph V} {H : SimpleGra
   · obtain ⟨v₀, _⟩ := hcob y₀
     exact ⟨fun u v ↦ hφ.reachable_iff.mpr (hpre (φ u) (φ v)), ⟨v₀⟩⟩
 
-/-- Composition of componentwise `ℕ`-parameter graph quasi-isometries: if `φ` is an `(L₁, C₁)`
-quasi-isometry from `G` to `H`, `ψ` is an `(L₂, C₂)` quasi-isometry from `F` to `G`, and
-`max (L₁ * C₂ + 2 * C₁) (L₂ * C₁ + C₂) ≤ C`, then `φ ∘ ψ` is an `(L₁ * L₂, C)` quasi-isometry
-from `F` to `H`. -/
+/-- Composition of componentwise `ℕ`-parameter graph quasi-isometries: if `φ` is an
+`(L₁, C₁)` quasi-isometry from `G` to `H`, `ψ` is an `(L₂, C₂)` quasi-isometry from
+`F` to `G`, and `max (L₁ * C₂ + 2 * C₁) (L₂ * C₁ + C₂) ≤ C`, then `φ ∘ ψ` is an
+`(L₁ * L₂, C)` quasi-isometry from `F` to `H`. -/
 theorem IsNatGraphQuasiIsometry.comp {F : SimpleGraph U} {G : SimpleGraph V} {H : SimpleGraph W}
     {L₁ C₁ L₂ C₂ C : ℕ} {φ : V → W} {ψ : U → V}
-    (hφ : G.IsNatGraphQuasiIsometry H L₁ C₁ φ) (hψ : F.IsNatGraphQuasiIsometry G L₂ C₂ ψ)
+    (hφ : G.IsNatGraphQuasiIsometry H L₁ C₁ φ)
+    (hψ : F.IsNatGraphQuasiIsometry G L₂ C₂ ψ)
     (hC : max (L₁ * C₂ + 2 * C₁) (L₂ * C₁ + C₂) ≤ C) :
     F.IsNatGraphQuasiIsometry H (L₁ * L₂) C (φ ∘ ψ) := by
   rw [isNatGraphQuasiIsometry_iff] at hφ hψ ⊢
-  have hC₁ : ((L₁ * C₂ + 2 * C₁ : ℕ) : ℕ∞) ≤ C := Nat.cast_le.mpr ((le_max_left _ _).trans hC)
-  have hC₂ : ((L₂ * C₁ + C₂ : ℕ) : ℕ∞) ≤ C := Nat.cast_le.mpr ((le_max_right _ _).trans hC)
+  have hC₁ : ((L₁ * C₂ + 2 * C₁ : ℕ) : ℕ∞) ≤ C :=
+    Nat.cast_le.mpr ((le_max_left _ _).trans hC)
+  have hC₂ : ((L₂ * C₁ + C₂ : ℕ) : ℕ∞) ≤ C :=
+    Nat.cast_le.mpr ((le_max_right _ _).trans hC)
   refine ⟨fun u₁ u₂ hu ↦ ?_, fun u₁ u₂ hu ↦ ?_, fun z ↦ ?_⟩
   · obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp hu.ne
-    have hψu : G.edist (ψ u₁) (ψ u₂) ≤ L₂ * F.edist u₁ u₂ + C₂ := hψ.1 u₁ u₂ hu
+    have hψu : G.edist (ψ u₁) (ψ u₂) ≤ L₂ * F.edist u₁ u₂ + C₂ :=
+      hψ.1 u₁ u₂ hu
     have hψlt : G.edist (ψ u₁) (ψ u₂) < ⊤ :=
       hψu.trans_lt (by rw [← hd]; exact_mod_cast ENat.natCast_lt_top (L₂ * d + C₂))
     have hc : ((L₁ * C₂ + C₁ : ℕ) : ℕ∞) ≤ C := hC₁.trans' (by norm_cast; omega)
-    calc H.edist (φ (ψ u₁)) (φ (ψ u₂)) ≤ L₁ * G.edist (ψ u₁) (ψ u₂) + C₁ := hφ.1 (ψ u₁) (ψ u₂) hψlt
+    calc H.edist (φ (ψ u₁)) (φ (ψ u₂))
+        ≤ L₁ * G.edist (ψ u₁) (ψ u₂) + C₁ := hφ.1 (ψ u₁) (ψ u₂) hψlt
       _ ≤ L₁ * (L₂ * F.edist u₁ u₂ + C₂) + C₁ := by gcongr
-      _ = ((L₁ * L₂ : ℕ) : ℕ∞) * F.edist u₁ u₂ + ((L₁ * C₂ + C₁ : ℕ) : ℕ∞) := by push_cast; ring
+      _ = ((L₁ * L₂ : ℕ) : ℕ∞) * F.edist u₁ u₂ +
+            ((L₁ * C₂ + C₁ : ℕ) : ℕ∞) := by push_cast; ring
       _ ≤ ((L₁ * L₂ : ℕ) : ℕ∞) * F.edist u₁ u₂ + C := by gcongr
   · obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp hu.ne
-    have hφu : G.edist (ψ u₁) (ψ u₂) ≤ L₁ * H.edist (φ (ψ u₁)) (φ (ψ u₂)) + C₁ :=
+    have hφu : G.edist (ψ u₁) (ψ u₂) ≤
+        L₁ * H.edist (φ (ψ u₁)) (φ (ψ u₂)) + C₁ :=
       hφ.2.1 (ψ u₁) (ψ u₂) hu
     have hφlt : G.edist (ψ u₁) (ψ u₂) < ⊤ := hφu.trans_lt (by
       change (L₁ : ℕ∞) * H.edist ((φ ∘ ψ) u₁) ((φ ∘ ψ) u₂) + C₁ < ⊤
@@ -593,7 +639,7 @@ private lemma sym2_mk_out {W : Type*} (z : Sym2 W) : s((Quot.out z).1, (Quot.out
 /-- Vertex type of the simultaneous edge subdivision of `H : SimpleGraph W` inserting `k e`
 internal vertices along each edge `e ∈ H.edgeSet` (`0` leaves `e` unsubdivided). -/
 abbrev SubdivideVert {W : Type u} (H : SimpleGraph W) (k : Sym2 W → ℕ) : Type u :=
-  W ⊕ Σ e : H.edgeSet, Fin (k e.1)
+  W ⊕ Σ e : H.edgeSet, Fin (k e.val)
 
 /-- Simultaneous edge subdivision of `H : SimpleGraph W` inserting a path of `k e` internal
 vertices (total length `k e + 1`) between `(Quot.out e.1).1` and `(Quot.out e.1).2` for each edge
@@ -604,10 +650,10 @@ def multiSubdivideEdges {W : Type u} (H : SimpleGraph W) (k : Sym2 W → ℕ) :
     match a, b with
     | .inl u, .inl v => H.Adj u v ∧ k s(u, v) = 0
     | .inl u, .inr ⟨e, i⟩ =>
-        (u = (Quot.out e.1).1 ∧ i.1 = 0) ∨ (u = (Quot.out e.1).2 ∧ i.1 + 1 = k e.1)
+        (u = (Quot.out e.val).1 ∧ i.val = 0) ∨ (u = (Quot.out e.val).2 ∧ i.val + 1 = k e.val)
     | .inr ⟨e, i⟩, .inl u =>
-        (u = (Quot.out e.1).1 ∧ i.1 = 0) ∨ (u = (Quot.out e.1).2 ∧ i.1 + 1 = k e.1)
-    | .inr ⟨e₁, i⟩, .inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
+        (u = (Quot.out e.val).1 ∧ i.val = 0) ∨ (u = (Quot.out e.val).2 ∧ i.val + 1 = k e.val)
+    | .inr ⟨e₁, i⟩, .inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.val + 1 = j.val ∨ j.val + 1 = i.val)
   symm.symm a b := by
     cases a <;> cases b
     · exact fun ⟨h₁, h₂⟩ ↦ ⟨h₁.symm, by rwa [Sym2.eq_swap]⟩
@@ -624,22 +670,24 @@ def multiSubdivideEdges {W : Type u} (H : SimpleGraph W) (k : Sym2 W → ℕ) :
     (H.multiSubdivideEdges k).Adj (.inl u) (.inl v) ↔ H.Adj u v ∧ k s(u, v) = 0 := Iff.rfl
 
 @[simp, grind =] lemma multiSubdivideEdges_adj_inl_inr {W : Type*} (H : SimpleGraph W)
-    (k : Sym2 W → ℕ) (u : W) (e : H.edgeSet) (i : Fin (k e.1)) :
+    (k : Sym2 W → ℕ) (u : W) (e : H.edgeSet) (i : Fin (k e.val)) :
     (H.multiSubdivideEdges k).Adj (.inl u) (.inr ⟨e, i⟩) ↔
-      (u = (Quot.out e.1).1 ∧ i.1 = 0) ∨ (u = (Quot.out e.1).2 ∧ i.1 + 1 = k e.1) := Iff.rfl
+      (u = (Quot.out e.val).1 ∧ i.val = 0) ∨ (u = (Quot.out e.val).2 ∧ i.val + 1 = k e.val) :=
+          Iff.rfl
 
 @[simp, grind =] lemma multiSubdivideEdges_adj_inr_inl {W : Type*} (H : SimpleGraph W)
-    (k : Sym2 W → ℕ) (e : H.edgeSet) (i : Fin (k e.1)) (u : W) :
+    (k : Sym2 W → ℕ) (e : H.edgeSet) (i : Fin (k e.val)) (u : W) :
     (H.multiSubdivideEdges k).Adj (.inr ⟨e, i⟩) (.inl u) ↔
-      (u = (Quot.out e.1).1 ∧ i.1 = 0) ∨ (u = (Quot.out e.1).2 ∧ i.1 + 1 = k e.1) := Iff.rfl
+      (u = (Quot.out e.val).1 ∧ i.val = 0) ∨ (u = (Quot.out e.val).2 ∧ i.val + 1 = k e.val) :=
+          Iff.rfl
 
 @[simp, grind =] lemma multiSubdivideEdges_adj_inr_inr {W : Type*} (H : SimpleGraph W)
-    (k : Sym2 W → ℕ) (e₁ e₂ : H.edgeSet) (i : Fin (k e₁.1)) (j : Fin (k e₂.1)) :
+    (k : Sym2 W → ℕ) (e₁ e₂ : H.edgeSet) (i : Fin (k e₁.val)) (j : Fin (k e₂.val)) :
     (H.multiSubdivideEdges k).Adj (.inr ⟨e₁, i⟩) (.inr ⟨e₂, j⟩) ↔
-      e₁ = e₂ ∧ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) := Iff.rfl
+      e₁ = e₂ ∧ (i.val + 1 = j.val ∨ j.val + 1 = i.val) := Iff.rfl
 
 /-- Inserting `0` internal vertices on every edge recovers `H` up to graph isomorphism. -/
-def multiSubdivideEdgesZeroIso {W : Type*} (H : SimpleGraph W) :
+@[expose] def multiSubdivideEdgesZeroIso {W : Type*} (H : SimpleGraph W) :
     H.multiSubdivideEdges (fun _ ↦ 0) ≃g H where
   toFun := Sum.elim id (fun p ↦ p.2.elim0)
   invFun := Sum.inl
@@ -657,9 +705,10 @@ def multiSubdivideEdgesZeroIso {W : Type*} (H : SimpleGraph W) :
 
 /-- Subdividing a single edge `s(u, v)` (`H.Adj u v`) via `SimpleGraph.subdivideEdge` is
 isomorphic to `H.multiSubdivideEdges (fun e ↦ if e = s(u, v) then 1 else 0)`. -/
-def Adj.subdivideEdgeIsoMultiSubdivideEdges {W : Type*} [DecidableEq W] {H : SimpleGraph W}
-    {u v : W} (hadj : H.Adj u v) :
-    H.subdivideEdge s(u, v) ≃g H.multiSubdivideEdges (fun e ↦ if e = s(u, v) then 1 else 0) where
+@[expose] def Adj.subdivideEdgeIsoMultiSubdivideEdges {W : Type*} [DecidableEq W]
+    {H : SimpleGraph W} {u v : W} (hadj : H.Adj u v) :
+    H.subdivideEdge s(u, v) ≃g
+      H.multiSubdivideEdges (fun e ↦ if e = s(u, v) then 1 else 0) where
   toFun := Sum.elim Sum.inl (fun _ ↦ .inr ⟨⟨s(u, v), hadj⟩, ⟨0, by simp⟩⟩)
   invFun := Sum.elim Sum.inl (fun _ ↦ .inr ())
   left_inv x := by cases x with | inl _ => rfl | inr p => cases p; rfl
@@ -668,12 +717,12 @@ def Adj.subdivideEdgeIsoMultiSubdivideEdges {W : Type*} [DecidableEq W] {H : Sim
     | inl _ => rfl
     | inr p =>
       rcases p with ⟨e, i⟩
-      by_cases he : e.1 = s(u, v)
+      by_cases he : e.val = s(u, v)
       · have he' : e = ⟨s(u, v), hadj⟩ := Subtype.ext he
         subst he'
-        have hi : i = ⟨0, by simp⟩ := Fin.ext (by have hlt := i.2; simp at hlt; omega)
+        have hi : i = ⟨0, by simp⟩ := Fin.ext (by have hlt := i.isLt; simp at hlt; omega)
         subst hi; rfl
-      · exfalso; have hlt := i.2; simp [he] at hlt
+      · exfalso; have hlt := i.isLt; simp [he] at hlt
   map_rel_iff' {a b} := by
     cases a with
     | inl x =>
@@ -695,22 +744,23 @@ def Adj.subdivideEdgeIsoMultiSubdivideEdges {W : Type*} [DecidableEq W] {H : Sim
 
 private noncomputable def subdivideTailWalk {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
     (e : H.edgeSet) :
-    ∀ (d : ℕ) (i : Fin (k e.1)), k e.1 - i.1 = d →
-      (H.multiSubdivideEdges k).Walk (.inr ⟨e, i⟩) (.inl (Quot.out e.1).2)
-  | 0, i, hd => absurd i.2 (by omega)
+    ∀ (d : ℕ) (i : Fin (k e.val)), k e.val - i.val = d →
+      (H.multiSubdivideEdges k).Walk (.inr ⟨e, i⟩) (.inl (Quot.out e.val).2)
+  | 0, i, hd => absurd i.isLt (by omega)
   | 1, i, hd =>
-      Walk.cons ((multiSubdivideEdges_adj_inr_inl H k e i (Quot.out e.1).2).mpr
-        (Or.inr ⟨rfl, by have := i.2; omega⟩)) Walk.nil
+      Walk.cons ((multiSubdivideEdges_adj_inr_inl H k e i (Quot.out e.val).2).mpr
+        (Or.inr ⟨rfl, by have := i.isLt; omega⟩)) Walk.nil
   | d + 2, i, hd =>
-      have hlt : i.1 + 1 < k e.1 := by omega
-      Walk.cons ((multiSubdivideEdges_adj_inr_inr H k e e i ⟨i.1 + 1, hlt⟩).mpr ⟨rfl, Or.inl rfl⟩)
-        (subdivideTailWalk H k e (d + 1) ⟨i.1 + 1, hlt⟩ (by dsimp; omega))
+      have hlt : i.val + 1 < k e.val := by omega
+      Walk.cons
+        ((multiSubdivideEdges_adj_inr_inr H k e e i ⟨i.val + 1, hlt⟩).mpr ⟨rfl, Or.inl rfl⟩)
+        (subdivideTailWalk H k e (d + 1) ⟨i.val + 1, hlt⟩ (by dsimp; omega))
 
 private lemma length_subdivideTailWalk {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
     (e : H.edgeSet) :
-    ∀ (d : ℕ) (i : Fin (k e.1)) (hd : k e.1 - i.1 = d),
+    ∀ (d : ℕ) (i : Fin (k e.val)) (hd : k e.val - i.val = d),
       (subdivideTailWalk H k e d i hd).length = d
-  | 0, i, hd => absurd i.2 (by omega)
+  | 0, i, hd => absurd i.isLt (by omega)
   | 1, _, _ => by simp [subdivideTailWalk]
   | d + 2, _, _ => by
       simp only [subdivideTailWalk, Walk.length_cons]
@@ -718,27 +768,28 @@ private lemma length_subdivideTailWalk {W : Type*} (H : SimpleGraph W) (k : Sym2
 
 private noncomputable def subdivideEdgeOutWalk {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
     (e : H.edgeSet) :
-    (H.multiSubdivideEdges k).Walk (.inl (Quot.out e.1).1) (.inl (Quot.out e.1).2) :=
-  if hk : k e.1 = 0 then
-    have hadjH : H.Adj (Quot.out e.1).1 (Quot.out e.1).2 := by
-      have hm : e.1 ∈ H.edgeSet := e.2; rwa [← sym2_mk_out e.1] at hm
-    Walk.cons ((multiSubdivideEdges_adj_inl_inl H k _ _).mpr ⟨hadjH, by rwa [sym2_mk_out]⟩) Walk.nil
+    (H.multiSubdivideEdges k).Walk (.inl (Quot.out e.val).1) (.inl (Quot.out e.val).2) :=
+  if hk : k e.val = 0 then
+    have hadjH : H.Adj (Quot.out e.val).1 (Quot.out e.val).2 := by
+      have hm : e.val ∈ H.edgeSet := e.property; rwa [← sym2_mk_out e.val] at hm
+    Walk.cons ((multiSubdivideEdges_adj_inl_inl H k _ _).mpr
+      ⟨hadjH, by rwa [sym2_mk_out]⟩) Walk.nil
   else
-    have hpos : 0 < k e.1 := Nat.pos_of_ne_zero hk
+    have hpos : 0 < k e.val := Nat.pos_of_ne_zero hk
     Walk.cons ((multiSubdivideEdges_adj_inl_inr H k _ e ⟨0, hpos⟩).mpr (Or.inl ⟨rfl, rfl⟩))
-      (subdivideTailWalk H k e (k e.1) ⟨0, hpos⟩ (Nat.sub_zero _))
+      (subdivideTailWalk H k e (k e.val) ⟨0, hpos⟩ (Nat.sub_zero _))
 
 private lemma length_subdivideEdgeOutWalk {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
-    (e : H.edgeSet) : (subdivideEdgeOutWalk H k e).length = k e.1 + 1 := by
+    (e : H.edgeSet) : (subdivideEdgeOutWalk H k e).length = k e.val + 1 := by
   unfold subdivideEdgeOutWalk; split_ifs with hk
   · simp [hk]
   · rw [Walk.length_cons, length_subdivideTailWalk]
 
-private lemma multiSubdivideEdges_edist_inl_adj_le {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
-    {u v : W} (huv : H.Adj u v) :
+private lemma multiSubdivideEdges_edist_inl_adj_le {W : Type*} (H : SimpleGraph W)
+    (k : Sym2 W → ℕ) {u v : W} (huv : H.Adj u v) :
     (H.multiSubdivideEdges k).edist (.inl u) (.inl v) ≤ (k s(u, v) + 1 : ℕ) := by
   let e : H.edgeSet := ⟨s(u, v), huv⟩
-  rcases Sym2.eq_iff.mp (sym2_mk_out e.1) with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  rcases Sym2.eq_iff.mp (sym2_mk_out e.val) with ⟨ha, hb⟩ | ⟨ha, hb⟩
   · refine (edist_le ((subdivideEdgeOutWalk H k e).copy (congrArg Sum.inl ha)
       (congrArg Sum.inl hb))).trans_eq ?_
     simp [Walk.length_copy, length_subdivideEdgeOutWalk, e]
@@ -750,26 +801,26 @@ private noncomputable def subdividePotential {W : Type*} (H : SimpleGraph W) (w 
     (x : W) : H.SubdivideVert (fun e ↦ w e - 1) → ℕ∞
   | .inl z => H.edistWeight w x z
   | .inr ⟨e, i⟩ =>
-      min (H.edistWeight w x (Quot.out e.1).1 + (i.1 + 1 : ℕ))
-        (H.edistWeight w x (Quot.out e.1).2 + ((w e.1 - 1) - i.1 : ℕ))
+      min (H.edistWeight w x (Quot.out e.val).1 + (i.val + 1 : ℕ))
+        (H.edistWeight w x (Quot.out e.val).2 + ((w e.val - 1) - i.val : ℕ))
 
 private lemma subdividePotential_step_le {W : Type*} (H : SimpleGraph W) (w : Sym2 W → ℕ)
     (x : W) {p q : H.SubdivideVert (fun e ↦ w e - 1)}
     (hpq : (H.multiSubdivideEdges (fun e ↦ w e - 1)).Adj p q) :
     subdividePotential H w x q ≤ subdividePotential H w x p + 1 := by
   have htri_out : ∀ e : H.edgeSet,
-      H.edistWeight w x (Quot.out e.1).1 ≤ H.edistWeight w x (Quot.out e.1).2 + w e.1 ∧
-      H.edistWeight w x (Quot.out e.1).2 ≤ H.edistWeight w x (Quot.out e.1).1 + w e.1 := by
+      H.edistWeight w x (Quot.out e.val).1 ≤ H.edistWeight w x (Quot.out e.val).2 + w e.val ∧
+      H.edistWeight w x (Quot.out e.val).2 ≤ H.edistWeight w x (Quot.out e.val).1 + w e.val := by
     intro e
-    have hadj : H.Adj (Quot.out e.1).1 (Quot.out e.1).2 := by
-      have hm : e.1 ∈ H.edgeSet := e.2; rwa [← sym2_mk_out e.1] at hm
-    have heq : s((Quot.out e.1).1, (Quot.out e.1).2) = e.1 := sym2_mk_out e.1
-    have h₁ : H.edistWeight w (Quot.out e.1).2 (Quot.out e.1).1 ≤ w e.1 := by
+    have hadj : H.Adj (Quot.out e.val).1 (Quot.out e.val).2 := by
+      have hm : e.val ∈ H.edgeSet := e.property; rwa [← sym2_mk_out e.val] at hm
+    have heq : s((Quot.out e.val).1, (Quot.out e.val).2) = e.val := sym2_mk_out e.val
+    have h₁ : H.edistWeight w (Quot.out e.val).2 (Quot.out e.val).1 ≤ w e.val := by
       simpa [Sym2.eq_swap, heq] using H.edistWeight_adj_le w hadj.symm
-    have h₂ : H.edistWeight w (Quot.out e.1).1 (Quot.out e.1).2 ≤ w e.1 := by
+    have h₂ : H.edistWeight w (Quot.out e.val).1 (Quot.out e.val).2 ≤ w e.val := by
       simpa [heq] using H.edistWeight_adj_le w hadj
-    exact ⟨(H.edistWeight_triangle w x (Quot.out e.1).2 (Quot.out e.1).1).trans (by gcongr),
-      (H.edistWeight_triangle w x (Quot.out e.1).1 (Quot.out e.1).2).trans (by gcongr)⟩
+    exact ⟨(H.edistWeight_triangle w x (Quot.out e.val).2 (Quot.out e.val).1).trans (by gcongr),
+      (H.edistWeight_triangle w x (Quot.out e.val).1 (Quot.out e.val).2).trans (by gcongr)⟩
   cases p with
   | inl u =>
     cases q with
@@ -786,55 +837,58 @@ private lemma subdividePotential_step_le {W : Type*} (H : SimpleGraph W) (w : Sy
       rcases hpq with ⟨rfl, hi⟩ | ⟨rfl, hi⟩
       · exact (min_le_left _ _).trans (by simp [subdividePotential, hi])
       · dsimp at hi
-        have hdiff : (w e.1 - 1) - i.1 = 1 := by omega
+        have hdiff : (w e.val - 1) - i.val = 1 := by omega
         exact (min_le_right _ _).trans (by simp [subdividePotential, hdiff])
   | inr p' =>
     rcases p' with ⟨e, i⟩
-    have hlt_i : i.1 < w e.1 - 1 := i.2
+    have hlt_i : i.val < w e.val - 1 := i.isLt
     cases q with
     | inl u =>
       simp only [multiSubdivideEdges_adj_inr_inl] at hpq
       simp only [subdividePotential]
-      rcases min_cases (H.edistWeight w x (Quot.out e.1).1 + (i.1 + 1 : ℕ))
-          (H.edistWeight w x (Quot.out e.1).2 + ((w e.1 - 1) - i.1 : ℕ)) with
+      rcases min_cases (H.edistWeight w x (Quot.out e.val).1 + (i.val + 1 : ℕ))
+          (H.edistWeight w x (Quot.out e.val).2 + ((w e.val - 1) - i.val : ℕ)) with
         ⟨hmin, _⟩ | ⟨hmin, _⟩ <;> rw [hmin]
       · rcases hpq with ⟨rfl, _⟩ | ⟨rfl, hi⟩
         · rw [add_assoc]; exact le_self_add
-        · have hsum : ((i.1 + 1 : ℕ) : ℕ∞) + 1 = w e.1 := by norm_cast; omega
+        · have hsum : ((i.val + 1 : ℕ) : ℕ∞) + 1 = w e.val := by norm_cast; omega
           rw [add_assoc, hsum]; exact (htri_out e).2
       · rcases hpq with ⟨rfl, hi⟩ | ⟨rfl, _⟩
-        · have hsum : (((w e.1 - 1) - i.1 : ℕ) : ℕ∞) + 1 = w e.1 := by norm_cast; omega
+        · have hsum : (((w e.val - 1) - i.val : ℕ) : ℕ∞) + 1 = w e.val := by norm_cast; omega
           rw [add_assoc, hsum]; exact (htri_out e).1
         · rw [add_assoc]; exact le_self_add
     | inr q' =>
       rcases q' with ⟨e₂, j⟩
       rcases (multiSubdivideEdges_adj_inr_inr _ _ _ _ _ _).mp hpq with ⟨rfl, hij | hji⟩
       · simp only [subdividePotential]
-        rcases min_cases (H.edistWeight w x (Quot.out e.1).1 + (i.1 + 1 : ℕ))
-            (H.edistWeight w x (Quot.out e.1).2 + ((w e.1 - 1) - i.1 : ℕ)) with
+        rcases min_cases (H.edistWeight w x (Quot.out e.val).1 + (i.val + 1 : ℕ))
+            (H.edistWeight w x (Quot.out e.val).2 + ((w e.val - 1) - i.val : ℕ)) with
           ⟨hmin, _⟩ | ⟨hmin, _⟩ <;> rw [hmin]
         · refine (min_le_left _ _).trans ?_; rw [add_assoc]
-          have hle : ((j.1 + 1 : ℕ) : ℕ∞) ≤ ((i.1 + 1 : ℕ) : ℕ∞) + 1 := by norm_cast; omega
+          have hle : ((j.val + 1 : ℕ) : ℕ∞) ≤ ((i.val + 1 : ℕ) : ℕ∞) + 1 := by
+            norm_cast; omega
           gcongr
         · refine (min_le_right _ _).trans ?_
-          have hle : (((w e.1 - 1) - j.1 : ℕ) : ℕ∞) ≤ ((w e.1 - 1) - i.1 : ℕ) := by
+          have hle : (((w e.val - 1) - j.val : ℕ) : ℕ∞) ≤ ((w e.val - 1) - i.val : ℕ) := by
             norm_cast; omega
           exact (by gcongr : H.edistWeight w x _ + _ ≤ _).trans le_self_add
       · simp only [subdividePotential]
-        rcases min_cases (H.edistWeight w x (Quot.out e.1).1 + (i.1 + 1 : ℕ))
-            (H.edistWeight w x (Quot.out e.1).2 + ((w e.1 - 1) - i.1 : ℕ)) with
+        rcases min_cases (H.edistWeight w x (Quot.out e.val).1 + (i.val + 1 : ℕ))
+            (H.edistWeight w x (Quot.out e.val).2 + ((w e.val - 1) - i.val : ℕ)) with
           ⟨hmin, _⟩ | ⟨hmin, _⟩ <;> rw [hmin]
         · refine (min_le_left _ _).trans ?_
-          have hle : ((j.1 + 1 : ℕ) : ℕ∞) ≤ (i.1 + 1 : ℕ) := by norm_cast; omega
+          have hle : ((j.val + 1 : ℕ) : ℕ∞) ≤ (i.val + 1 : ℕ) := by norm_cast; omega
           exact (by gcongr : H.edistWeight w x _ + _ ≤ _).trans le_self_add
         · refine (min_le_right _ _).trans ?_; rw [add_assoc]
-          have hle : (((w e.1 - 1) - j.1 : ℕ) : ℕ∞) ≤ (((w e.1 - 1) - i.1 : ℕ) : ℕ∞) + 1 := by
+          have hle : (((w e.val - 1) - j.val : ℕ) : ℕ∞) ≤
+              (((w e.val - 1) - i.val : ℕ) : ℕ∞) + 1 := by
             norm_cast; omega
           gcongr
 
 /-- Between original vertices `.inl x` and `.inl y`, graph distance in `H.multiSubdivideEdges k`
 equals `H.edistWeight (fun e ↦ k e + 1) x y`. -/
-theorem multiSubdivideEdges_edist_inl {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ) (x y : W) :
+theorem multiSubdivideEdges_edist_inl {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ)
+    (x y : W) :
     (H.multiSubdivideEdges k).edist (.inl x) (.inl y) = H.edistWeight (fun e ↦ k e + 1) x y := by
   refine le_antisymm ?_ ?_
   · rw [edistWeight_def]; refine le_iInf fun p ↦ ?_
@@ -846,7 +900,8 @@ theorem multiSubdivideEdges_edist_inl {W : Type*} (H : SimpleGraph W) (k : Sym2 
           ≤ (H.multiSubdivideEdges k).edist (.inl a) (.inl b) +
             (H.multiSubdivideEdges k).edist (.inl b) (.inl c) := SimpleGraph.edist_triangle
         _ ≤ (k s(a, b) + 1 : ℕ) + (q.natWeight (fun e ↦ k e + 1) : ℕ∞) := by gcongr
-        _ = ((Walk.cons hab q).natWeight (fun e ↦ k e + 1) : ℕ∞) := by simp [Walk.natWeight_cons]
+        _ = ((Walk.cons hab q).natWeight (fun e ↦ k e + 1) : ℕ∞) := by
+            simp [Walk.natWeight_cons]
   · have hsub : (fun e ↦ (k e + 1) - 1) = k := rfl
     rw [← hsub]; refine le_iInf fun P ↦ ?_
     have hwalk : ∀ {p q : H.SubdivideVert (fun e ↦ (k e + 1) - 1)}
@@ -868,22 +923,25 @@ theorem multiSubdivideEdges_edist_inl {W : Type*} (H : SimpleGraph W) (k : Sym2 
 theorem multiSubdivideEdges_connected_iff {W : Type*} (H : SimpleGraph W) (k : Sym2 W → ℕ) :
     (H.multiSubdivideEdges k).Connected ↔ H.Connected := by
   rw [SimpleGraph.connected_iff, SimpleGraph.connected_iff]
-  refine ⟨fun ⟨hpre, ⟨z₀⟩⟩ ↦ ?_, fun ⟨hpre, ⟨x₀⟩⟩ ↦ ⟨fun a b ↦ ?_, ⟨.inl x₀⟩⟩⟩
+  refine ⟨fun ⟨hpre, ⟨z₀⟩⟩ ↦ ?_,
+    fun ⟨hpre, ⟨x₀⟩⟩ ↦ ⟨fun a b ↦ ?_, ⟨.inl x₀⟩⟩⟩
   · refine ⟨fun x y ↦ ?_,
-      by cases z₀ with | inl x => exact ⟨x⟩ | inr p => exact ⟨(Quot.out p.1.1).1⟩⟩
+      by cases z₀ with | inl x => exact ⟨x⟩ | inr p => exact ⟨(Quot.out p.1.val).1⟩⟩
     have hr : (H.multiSubdivideEdges k).edist (.inl x) (.inl y) < ⊤ :=
       lt_top_iff_ne_top.mpr (edist_ne_top_iff_reachable.mpr (hpre (.inl x) (.inl y)))
     rwa [multiSubdivideEdges_edist_inl, edistWeight_lt_top_iff] at hr
-  · have toInl : ∀ z : H.SubdivideVert k, ∃ x : W, (H.multiSubdivideEdges k).Reachable z (.inl x) :=
+  · have toInl : ∀ z : H.SubdivideVert k,
+        ∃ x : W, (H.multiSubdivideEdges k).Reachable z (.inl x) :=
       fun z ↦ match z with
       | .inl x => ⟨x, .rfl⟩
-      | .inr p => ⟨(Quot.out p.1.1).2, ⟨subdivideTailWalk H k p.1 _ p.2 rfl⟩⟩
+      | .inr p => ⟨(Quot.out p.1.val).2, ⟨subdivideTailWalk H k p.1 _ p.2 rfl⟩⟩
     obtain ⟨x, hx⟩ := toInl a; obtain ⟨y, hy⟩ := toInl b
     have hlt : (H.multiSubdivideEdges k).edist (.inl x) (.inl y) < ⊤ := by
       rw [multiSubdivideEdges_edist_inl, edistWeight_lt_top_iff]; exact hpre x y
     exact hx.trans ((reachable_of_edist_ne_top hlt.ne).trans hy.symm)
 
-/-- Connected-component equivalence relation on `V` generated by an edge subset `S ∩ G.edgeSet`. -/
+/-- Connected-component equivalence relation on `V` generated by an edge subset
+`S ∩ G.edgeSet`. -/
 def edgeSubgraphSetoid {V : Type*} (G : SimpleGraph V) (S : Set (Sym2 V)) : Setoid V :=
   (SimpleGraph.fromEdgeSet (S ∩ G.edgeSet)).reachableSetoid
 
@@ -907,8 +965,8 @@ theorem isConnectedSetoid_edgeSubgraphSetoid {V : Type*} (G : SimpleGraph V) (S 
   have hle : SimpleGraph.fromEdgeSet (S ∩ G.edgeSet) ≤ G := fromEdgeSet_inter_edgeSet_le G S
   let C : Set V := {x | (G.edgeSubgraphSetoid S).r x v}
   have hv : v ∈ C := Reachable.rfl
-  have hwalk : ∀ {a b : V} (p : (SimpleGraph.fromEdgeSet (S ∩ G.edgeSet)).Walk a b) (hb : b ∈ C),
-      (G.induce C).Reachable ⟨a, Reachable.trans ⟨p⟩ hb⟩ ⟨b, hb⟩ := by
+  have hwalk : ∀ {a b : V} (p : (SimpleGraph.fromEdgeSet (S ∩ G.edgeSet)).Walk a b)
+      (hb : b ∈ C), (G.induce C).Reachable ⟨a, Reachable.trans ⟨p⟩ hb⟩ ⟨b, hb⟩ := by
     intro a b p; induction p with
     | nil => exact fun _ ↦ .rfl
     | @cons x y z hxy q ih =>
@@ -917,7 +975,8 @@ theorem isConnectedSetoid_edgeSubgraphSetoid {V : Type*} (G : SimpleGraph V) (S 
           ⟨y, Reachable.trans ⟨q⟩ hz⟩ := hle hxy
       exact hadj.reachable.trans (ih hz)
   rw [SimpleGraph.connected_iff]
-  exact ⟨fun ⟨x, ⟨px⟩⟩ ⟨y, ⟨py⟩⟩ ↦ (hwalk px hv).trans (hwalk py hv).symm, ⟨⟨v, hv⟩⟩⟩
+  exact ⟨fun ⟨x, ⟨px⟩⟩ ⟨y, ⟨py⟩⟩ ↦
+    (hwalk px hv).trans (hwalk py hv).symm, ⟨⟨v, hv⟩⟩⟩
 
 /-- Simultaneous contraction of all edges in `S ∩ G.edgeSet`, defined as the quotient graph of `G`
 by `SimpleGraph.edgeSubgraphSetoid G S`. -/
@@ -928,7 +987,7 @@ def contractEdgeSet {V : Type*} (G : SimpleGraph V) (S : Set (Sym2 V)) :
 lemma contractEdgeSet_def {V : Type*} (G : SimpleGraph V) (S : Set (Sym2 V)) :
     G.contractEdgeSet S = G.quotientGraph (G.edgeSubgraphSetoid S) := by rfl
 
-@[simp, grind =] lemma contractEdgeSet_adj_iff {V : Type*} {G : SimpleGraph V} {S : Set (Sym2 V)}
+@[grind =] lemma contractEdgeSet_adj_iff {V : Type*} {G : SimpleGraph V} {S : Set (Sym2 V)}
     {c₁ c₂ : Quotient (G.edgeSubgraphSetoid S)} :
     (G.contractEdgeSet S).Adj c₁ c₂ ↔
       c₁ ≠ c₂ ∧ ∃ x y : V, G.Adj x y ∧
@@ -936,62 +995,83 @@ lemma contractEdgeSet_def {V : Type*} (G : SimpleGraph V) (S : Set (Sym2 V)) :
         Quotient.mk (G.edgeSubgraphSetoid S) y = c₂ := by
   rw [contractEdgeSet_def, quotientGraph_adj_iff]
 
-private def quotientGraphCongr {V : Type*} (G : SimpleGraph V) {s₁ s₂ : Setoid V}
-    (hiff : ∀ x y : V, s₁.r x y ↔ s₂.r x y) :
-    G.quotientGraph s₁ ≃g G.quotientGraph s₂ where
-  toFun := Quotient.lift (fun x ↦ Quotient.mk s₂ x)
-    (fun _ _ h ↦ Quotient.sound ((hiff _ _).mp h))
-  invFun := Quotient.lift (fun x ↦ Quotient.mk s₁ x)
-    (fun _ _ h ↦ Quotient.sound ((hiff _ _).mpr h))
-  left_inv := Quotient.ind fun _ ↦ rfl
-  right_inv := Quotient.ind fun _ ↦ rfl
-  map_rel_iff' {a b} := by
-    refine Quotient.inductionOn₂ a b fun x y ↦ ?_
-    simp only [Equiv.coe_fn_mk, Quotient.lift_mk, quotientGraph_adj_iff, Ne, Quotient.eq]
-    exact ⟨fun ⟨hne, u, v, huv, hu, hv⟩ ↦
-        ⟨fun h ↦ hne ((hiff _ _).mp h), u, v, huv, (hiff _ _).mpr hu, (hiff _ _).mpr hv⟩,
-      fun ⟨hne, u, v, huv, hu, hv⟩ ↦
-        ⟨fun h ↦ hne ((hiff _ _).mpr h), u, v, huv, (hiff _ _).mp hu, (hiff _ _).mp hv⟩⟩
-
 /-- Contracting the empty edge set leaves `G` isomorphic to itself. -/
-def contractEdgeSetEmptyIso {V : Type*} (G : SimpleGraph V) :
-    G.contractEdgeSet ∅ ≃g G := by
-  rw [contractEdgeSet_def]
-  exact
-    { toFun := Quotient.lift id fun _ _ h ↦ by simpa [edgeSubgraphSetoid_rel_iff] using h
-      invFun := Quotient.mk (G.edgeSubgraphSetoid ∅)
-      left_inv := Quotient.ind fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_rel_iff' := @fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ by
-        simp only [quotientGraph_adj_iff, Ne, Quotient.eq, edgeSubgraphSetoid_rel_iff,
-          Set.empty_inter, SimpleGraph.fromEdgeSet_empty, reachable_bot]
-        exact ⟨fun h ↦ ⟨h.ne, x, y, h, rfl, rfl⟩, fun ⟨_, _, _, huv, hu, hv⟩ ↦ hu ▸ hv ▸ huv⟩ }
+@[expose] def contractEdgeSetEmptyIso {V : Type*} (G : SimpleGraph V) :
+    G.contractEdgeSet ∅ ≃g G where
+  toFun := Quotient.lift id fun _ _ h ↦ by simpa [edgeSubgraphSetoid_rel_iff] using h
+  invFun := Quotient.mk (G.edgeSubgraphSetoid ∅)
+  left_inv := Quotient.ind fun _ ↦ rfl
+  right_inv := fun _ ↦ rfl
+  map_rel_iff' := @fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ by
+    simp only [contractEdgeSet_adj_iff, Ne, Quotient.eq, edgeSubgraphSetoid_rel_iff,
+      Set.empty_inter, SimpleGraph.fromEdgeSet_empty, reachable_bot]
+    exact ⟨fun h ↦ ⟨h.ne, x, y, h, rfl, rfl⟩,
+      fun ⟨_, _, _, huv, hu, hv⟩ ↦ hu ▸ hv ▸ huv⟩
 
 /-- Single-edge contraction `G.contractEdge s(u, v)` along an edge `hadj : G.Adj u v` is isomorphic
 to `G.contractEdgeSet {s(u, v)}`. -/
-def Adj.contractEdgeIsoContractEdgeSet {V : Type*} {G : SimpleGraph V} {u v : V}
-    (hadj : G.Adj u v) : G.contractEdge s(u, v) ≃g G.contractEdgeSet {s(u, v)} := by
-  rw [contractEdge_def, contractEdgeSet_def]
-  refine quotientGraphCongr G fun x y ↦ ?_
-  rw [edgeSetoid_rel_iff, edgeSubgraphSetoid_rel_iff,
-    Set.inter_eq_left.mpr (Set.singleton_subset_iff.mpr hadj)]
-  have hwalk : ∀ {a b : V}, (SimpleGraph.fromEdgeSet {s(u, v)}).Walk a b →
-      (edgeSetoid s(u, v)).r a b := by
-    intro a b p; induction p with
-    | nil => exact (edgeSetoid s(u, v)).refl _
+@[expose] def Adj.contractEdgeIsoContractEdgeSet {V : Type*} {G : SimpleGraph V} {u v : V}
+    (hadj : G.Adj u v) : G.contractEdge s(u, v) ≃g G.contractEdgeSet {s(u, v)} where
+  toFun := Quotient.lift (Quotient.mk (G.edgeSubgraphSetoid {s(u, v)})) fun x y h ↦ by
+    refine Quotient.sound ?_
+    change (edgeSetoid s(u, v)).r x y at h
+    rw [edgeSetoid_rel_iff] at h
+    change (G.edgeSubgraphSetoid {s(u, v)}).r x y
+    rw [edgeSubgraphSetoid_rel_iff,
+      Set.inter_eq_left.mpr (Set.singleton_subset_iff.mpr hadj)]
+    rcases h with rfl | hpair
+    · exact .rfl
+    · have hne : x ≠ y := fun hxy ↦ hadj.ne (by
+        rw [hxy, Sym2.eq_iff] at hpair
+        rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl)
+      have hadj' : (SimpleGraph.fromEdgeSet {s(u, v)}).Adj x y := by
+        rw [SimpleGraph.fromEdgeSet_adj]; exact ⟨hpair, hne⟩
+      exact hadj'.reachable
+  invFun := Quotient.lift (Quotient.mk (edgeSetoid s(u, v))) fun x y h ↦ by
+    refine Quotient.sound ?_
+    change (G.edgeSubgraphSetoid {s(u, v)}).r x y at h
+    rw [edgeSubgraphSetoid_rel_iff,
+      Set.inter_eq_left.mpr (Set.singleton_subset_iff.mpr hadj)] at h
+    rcases h with ⟨p⟩
+    change (edgeSetoid s(u, v)).r x y
+    rw [edgeSetoid_rel_iff]
+    induction p with
+    | nil => exact Or.inl rfl
     | @cons a b c hab _ ih =>
       rw [SimpleGraph.fromEdgeSet_adj] at hab
       exact (edgeSetoid s(u, v)).trans
         (edgeSetoid_rel_iff.mpr (Or.inr (Set.mem_singleton_iff.mp hab.1))) ih
-  refine ⟨fun h ↦ ?_, fun ⟨p⟩ ↦ edgeSetoid_rel_iff.mp (hwalk p)⟩
-  rcases h with rfl | hpair
-  · exact .rfl
-  · have hne : x ≠ y := fun hxy ↦ hadj.ne (by
-      rw [hxy, Sym2.eq_iff] at hpair
-      rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl)
-    have hadj' : (SimpleGraph.fromEdgeSet {s(u, v)}).Adj x y := by
-      rw [SimpleGraph.fromEdgeSet_adj]; exact ⟨hpair, hne⟩
-    exact hadj'.reachable
+  left_inv := Quotient.ind fun _ ↦ rfl
+  right_inv := Quotient.ind fun _ ↦ rfl
+  map_rel_iff' := @fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ by
+    have hiff : ∀ p q : V,
+        (edgeSetoid s(u, v)).r p q ↔ (G.edgeSubgraphSetoid {s(u, v)}).r p q := by
+      intro p q
+      rw [edgeSetoid_rel_iff, edgeSubgraphSetoid_rel_iff,
+        Set.inter_eq_left.mpr (Set.singleton_subset_iff.mpr hadj)]
+      constructor
+      · intro h
+        rcases h with rfl | hpair
+        · exact .rfl
+        · have hne : p ≠ q := fun hpq ↦ hadj.ne (by
+            rw [hpq, Sym2.eq_iff] at hpair
+            rcases hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl)
+          have hadj' : (SimpleGraph.fromEdgeSet {s(u, v)}).Adj p q := by
+            rw [SimpleGraph.fromEdgeSet_adj]; exact ⟨hpair, hne⟩
+          exact hadj'.reachable
+      · intro ⟨P⟩
+        induction P with
+        | nil => exact Or.inl rfl
+        | @cons a b c hab _ ih =>
+          rw [SimpleGraph.fromEdgeSet_adj] at hab
+          exact (edgeSetoid s(u, v)).trans
+            (edgeSetoid_rel_iff.mpr (Or.inr (Set.mem_singleton_iff.mp hab.1))) ih
+    simp only [contractEdge_def, contractEdgeSet_def, Equiv.coe_fn_mk,
+      Quotient.lift_mk, quotientGraph_adj_iff, Ne, Quotient.eq]
+    exact ⟨fun ⟨hne, a, b, hab, ha, hb⟩ ↦
+        ⟨fun h ↦ hne ((hiff _ _).mp h), a, b, hab, (hiff _ _).mpr ha, (hiff _ _).mpr hb⟩,
+      fun ⟨hne, a, b, hab, ha, hb⟩ ↦
+        ⟨fun h ↦ hne ((hiff _ _).mpr h), a, b, hab, (hiff _ _).mp ha, (hiff _ _).mp hb⟩⟩
 
 private lemma quotientGraph_edist_mk_le {V : Type*} (G : SimpleGraph V) (s : Setoid V) (x y : V) :
     (G.quotientGraph s).edist (Quotient.mk s x) (Quotient.mk s y) ≤ G.edist x y := by
@@ -1016,7 +1096,8 @@ theorem contractEdgeSet_connected_iff {V : Type*} (G : SimpleGraph V) (S : Set (
     (G.contractEdgeSet S).Connected ↔ G.Connected := by
   have hle : SimpleGraph.fromEdgeSet (S ∩ G.edgeSet) ≤ G := fromEdgeSet_inter_edgeSet_le G S
   rw [SimpleGraph.connected_iff, SimpleGraph.connected_iff]
-  refine ⟨fun ⟨hpre, ⟨c₀⟩⟩ ↦ ?_, fun ⟨hpre, ⟨x₀⟩⟩ ↦ ⟨fun c₁ c₂ ↦ ?_, ⟨Quotient.mk _ x₀⟩⟩⟩
+  refine ⟨fun ⟨hpre, ⟨c₀⟩⟩ ↦ ?_,
+    fun ⟨hpre, ⟨x₀⟩⟩ ↦ ⟨fun c₁ c₂ ↦ ?_, ⟨Quotient.mk _ x₀⟩⟩⟩
   · obtain ⟨x₀, rfl⟩ := Quotient.exists_rep c₀
     refine ⟨fun x y ↦ ?_, ⟨x₀⟩⟩
     have hrel : ∀ {a b : V},
@@ -1033,8 +1114,10 @@ theorem contractEdgeSet_connected_iff {V : Type*} (G : SimpleGraph V) (S : Set (
         exact (hrel (ha.trans hu.symm)).trans (huv.reachable.trans (ih hv hb))
     obtain ⟨P⟩ := hpre (Quotient.mk _ x) (Quotient.mk _ y)
     exact hwalk P rfl rfl
-  · obtain ⟨x, rfl⟩ := Quotient.exists_rep c₁; obtain ⟨y, rfl⟩ := Quotient.exists_rep c₂
-    have hlt : G.edist x y < ⊤ := lt_top_iff_ne_top.mpr (edist_ne_top_iff_reachable.mpr (hpre x y))
+  · obtain ⟨x, rfl⟩ := Quotient.exists_rep c₁
+    obtain ⟨y, rfl⟩ := Quotient.exists_rep c₂
+    have hlt : G.edist x y < ⊤ :=
+      lt_top_iff_ne_top.mpr (edist_ne_top_iff_reachable.mpr (hpre x y))
     rw [contractEdgeSet_def]
     exact reachable_of_edist_ne_top ((quotientGraph_edist_mk_le G _ x y).trans_lt hlt).ne
 
@@ -1096,7 +1179,8 @@ theorem exists_isSubdivisionContraction_quasiIsometry_of_weighted {V : Type*} {W
       have huv_eq : H.edistWeight w x u = H.edistWeight w x v := le_antisymm
         ((H.edistWeight_triangle w x v u).trans_eq (by simp [h₂]))
         ((H.edistWeight_triangle w x u v).trans_eq (by simp [h₁]))
-      rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact huv_eq; exact huv_eq.symm]
+      rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        [exact huv_eq; exact huv_eq.symm]
   have hedist : ∀ x y : W, H'.edist (π x) (π y) = H.edistWeight w x y := by
     intro x y; refine le_antisymm ?_ ?_
     · rw [edistWeight_def]; refine le_iInf fun p ↦ ?_
@@ -1109,7 +1193,8 @@ theorem exists_isSubdivisionContraction_quasiIsometry_of_weighted {V : Type*} {W
               (multiSubdivideEdges_adj_inl_inl H _ a b).mpr ⟨hab, by simp [hw0]⟩
             have hmemS : s((.inl a : H.SubdivideVert (fun e ↦ w e - 1)), .inl b) ∈
                 S₀ ∩ H₁.edgeSet := ⟨⟨a, b, hab, hw0, rfl⟩, hadj₁⟩
-            have hadjS : (SimpleGraph.fromEdgeSet (S₀ ∩ H₁.edgeSet)).Adj (.inl a) (.inl b) := by
+            have hadjS :
+                (SimpleGraph.fromEdgeSet (S₀ ∩ H₁.edgeSet)).Adj (.inl a) (.inl b) := by
               rw [SimpleGraph.fromEdgeSet_adj]
               exact ⟨hmemS, fun h ↦ hab.ne (Sum.inl.inj h)⟩
             have hmk : π a = π b := Quotient.sound hadjS.reachable
@@ -1156,7 +1241,7 @@ theorem exists_isSubdivisionContraction_quasiIsometry_of_weighted {V : Type*} {W
       exact ⟨v, by rw [Function.comp_apply, hedist]; exact hv.trans hCM⟩
     | inr p =>
       rcases p with ⟨e, i⟩
-      let b : W := (Quot.out e.1).2
+      let b : W := (Quot.out e.val).2
       obtain ⟨v, hv⟩ := hφ.2.2 b
       have htail : H'.edist (π b) (Quotient.mk s₀ (.inr ⟨e, i⟩)) ≤ M := by
         rw [edist_comm]
@@ -1165,8 +1250,8 @@ theorem exists_isSubdivisionContraction_quasiIsometry_of_weighted {V : Type*} {W
               rw [show H' = H₁.quotientGraph s₀ from contractEdgeSet_def H₁ S₀]
               exact quotientGraph_edist_mk_le H₁ s₀ _ _
           _ ≤ (subdivideTailWalk H (fun e ↦ w e - 1) e _ i rfl).length := edist_le _
-          _ = (((w e.1 - 1) - i.1 : ℕ) : ℕ∞) := by rw [length_subdivideTailWalk]
-          _ ≤ M := by have := hw e.1 e.2; norm_cast; omega
+          _ = (((w e.val - 1) - i.val : ℕ) : ℕ∞) := by rw [length_subdivideTailWalk]
+          _ ≤ M := by have := hw e.val e.property; norm_cast; omega
       refine ⟨v, ?_⟩
       calc H'.edist ((π ∘ φ) v) (Quotient.mk s₀ (.inr ⟨e, i⟩))
           ≤ H'.edist (π (φ v)) (π b) + H'.edist (π b) (Quotient.mk s₀ (.inr ⟨e, i⟩)) :=
@@ -1205,7 +1290,7 @@ lemma subdivisionContractionQuasiIsometryConjecture_def :
             ∃ (W' : Type) (H' : SimpleGraph W') (ψ : V → W'),
               P H' ∧ G.IsNatGraphQuasiIsometry H' 1 C' ψ) := by rfl
 
-@[simp, grind =] lemma subdivisionContractionQuasiIsometryConjecture_iff :
+@[grind =] lemma subdivisionContractionQuasiIsometryConjecture_iff :
     SubdivisionContractionQuasiIsometryConjecture ↔
       ∀ (P : ∀ {V : Type}, SimpleGraph V → Prop),
         (∀ {V : Type} {G : SimpleGraph V}, P G → G.Connected) →
@@ -1235,42 +1320,13 @@ lemma treewidthTwoQuasiIsometryConjecture_def :
           ∃ (W' : Type) (H' : SimpleGraph W') (ψ : V → W'),
             H'.HasBoundedTreewidth k ∧ G.IsNatGraphQuasiIsometry H' 1 C' ψ) := by rfl
 
-@[simp, grind =] lemma treewidthTwoQuasiIsometryConjecture_iff :
+@[grind =] lemma treewidthTwoQuasiIsometryConjecture_iff :
     TreewidthTwoQuasiIsometryConjecture ↔
       ∀ L C : ℕ, ∃ C' k : ℕ,
         ∀ {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W} {φ : V → W},
           H.HasBoundedTreewidth 2 → G.IsNatGraphQuasiIsometry H L C φ →
           ∃ (W' : Type) (H' : SimpleGraph W') (ψ : V → W'),
             H'.HasBoundedTreewidth k ∧ G.IsNatGraphQuasiIsometry H' 1 C' ψ := Iff.rfl
-
-/-- **Davies–Hatzel–Hickingbotham Hypothesis** (J. Davies, M. Hatzel, and R. Hickingbotham, 2025
-unrefereed preprint, `arXiv:2503.07448`, *On the necessity of multiplicative distortion in weighted
-graph quasi-isometries*): for every positive integer `C` and real `ε > 0`, there exist simple
-graphs `G` and `H` such that `G` is `(1 + ε, 1)`-quasi-isometric to `H`, yet `G` admits no `(1, C)`
-real-weighted quasi-isometry into `(H, w)` for any edge-weight assignment `w : Sym2 W → ℝ`.
-
-Named `Prop` hypothesis representing an unrefereed `arXiv:2503.07448` preprint result. -/
-def DaviesHatzelHickingbothamHypothesis : Prop :=
-  ∀ (C : ℕ), 0 < C → ∀ (ε : ℝ), 0 < ε →
-    ∃ (V W : Type) (G : SimpleGraph V) (H : SimpleGraph W) (φ : V → W),
-      G.IsGraphQuasiIsometry H (1 + ε) 1 φ ∧
-      ¬ ∃ (w : Sym2 W → ℝ) (ψ : V → W), G.IsRealWeightedGraphQuasiIsometry H w 1 C ψ
-
-lemma daviesHatzelHickingbothamHypothesis_def :
-    DaviesHatzelHickingbothamHypothesis =
-      (∀ (C : ℕ), 0 < C → ∀ (ε : ℝ), 0 < ε →
-        ∃ (V W : Type) (G : SimpleGraph V) (H : SimpleGraph W) (φ : V → W),
-          G.IsGraphQuasiIsometry H (1 + ε) 1 φ ∧
-          ¬ ∃ (w : Sym2 W → ℝ) (ψ : V → W),
-            G.IsRealWeightedGraphQuasiIsometry H w 1 C ψ) := by rfl
-
-@[simp, grind =] lemma daviesHatzelHickingbothamHypothesis_iff :
-    DaviesHatzelHickingbothamHypothesis ↔
-      ∀ (C : ℕ), 0 < C → ∀ (ε : ℝ), 0 < ε →
-        ∃ (V W : Type) (G : SimpleGraph V) (H : SimpleGraph W) (φ : V → W),
-          G.IsGraphQuasiIsometry H (1 + ε) 1 φ ∧
-          ¬ ∃ (w : Sym2 W → ℝ) (ψ : V → W),
-            G.IsRealWeightedGraphQuasiIsometry H w 1 C ψ := Iff.rfl
 
 /-- Subdividing every edge of `H` once yields a `(2, 1)`-quasi-isometry along the canonical vertex
 inclusion `Sum.inl`. -/
@@ -1305,10 +1361,11 @@ theorem isNatGraphQuasiIsometry_subdivideAll_once {W : Type*} (H : SimpleGraph W
     | inl y => exact ⟨y, by simp⟩
     | inr p =>
       rcases p with ⟨e, i⟩
-      have hi2 : i.1 < 1 := i.2
-      have hadj : (H.multiSubdivideEdges (fun _ ↦ 1)).Adj (.inl (Quot.out e.1).1) (.inr ⟨e, i⟩) :=
+      have hi2 : i.val < 1 := i.isLt
+      have hadj :
+          (H.multiSubdivideEdges (fun _ ↦ 1)).Adj (.inl (Quot.out e.val).1) (.inr ⟨e, i⟩) :=
         (multiSubdivideEdges_adj_inl_inr H (fun _ ↦ 1) _ e i).mpr (Or.inl ⟨rfl, by omega⟩)
-      exact ⟨(Quot.out e.1).1, (edist_le hadj.toWalk).trans (by simp)⟩
+      exact ⟨(Quot.out e.val).1, (edist_le hadj.toWalk).trans (by simp)⟩
 
 /-- Sharpness of the additive coboundedness constant `1` in
 `SimpleGraph.isNatGraphQuasiIsometry_subdivideAll_once`: on `completeGraph (Fin 2)`, `Sum.inl` is

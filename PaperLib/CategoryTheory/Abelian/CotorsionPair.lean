@@ -6,6 +6,7 @@ public import PaperLib.RepresentationTheory.Tilting.Defs.ExtOrthogonal
 public import PaperLib.RepresentationTheory.Tilting.Defs.TiltingObject
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Data.ZMod.QuotientRing
+public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 
@@ -14,8 +15,8 @@ import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 
 This module develops Salce cotorsion pairs $(\mathcal{A}, \mathcal{B})$, special precovers, and
 special preenvelopes in abelian categories admitting $\mathrm{Ext}$ groups, building on
-`CategoryTheory.ObjectProperty.extLeftOrthogonal`, `extRightOrthogonal`, `posExtLeftOrthogonal`,
-and `posExtRightOrthogonal`.
+`CategoryTheory.ObjectProperty.extLeftOrthogonal`, `extRightOrthogonal`,
+`positiveExtLeftOrthogonal`, and `positiveExtRightOrthogonal`.
 
 ## Main declarations
 
@@ -57,10 +58,6 @@ namespace ObjectProperty
 
 section ProjectiveInjectiveRetracts
 variable {C : Type u} [Category.{v} C]
-
-/-- Projective objects form a retract-stable object property. -/
-instance instIsStableUnderRetractsIsProjective : (isProjective C).IsStableUnderRetracts where
-  of_retract r hY := r.projective (p := hY)
 
 /-- Injective objects form a retract-stable object property (hence closed under isomorphisms). -/
 instance instIsStableUnderRetractsIsInjective : (isInjective C).IsStableUnderRetracts where
@@ -421,15 +418,17 @@ theorem IsHereditaryCotorsionPair.ext_succ_eq_zero {A B : ObjectProperty C}
     (h : IsHereditaryCotorsionPair.{w} A B) {X Y : C} (n : ℕ) (hX : A X) (hY : B Y)
     (e : Ext.{w} X Y (n + 1)) : e = 0 := h.2.2.2 n hX hY e
 
-/-- In a hereditary Salce cotorsion pair `(A, B)`, `A = B.posExtLeftOrthogonal` and
-`B = A.posExtRightOrthogonal`. -/
-theorem IsHereditaryCotorsionPair.eq_posExtOrthogonal {A B : ObjectProperty C}
+/-- In a hereditary Salce cotorsion pair `(A, B)`, `A = B.positiveExtLeftOrthogonal` and
+`B = A.positiveExtRightOrthogonal`. -/
+theorem IsHereditaryCotorsionPair.eq_positiveExtOrthogonal {A B : ObjectProperty C}
     (h : IsHereditaryCotorsionPair.{w} A B) :
-    A = B.posExtLeftOrthogonal ∧ B = A.posExtRightOrthogonal := by
-  refine ⟨le_antisymm (fun X hX k Y hY e ↦ h.ext_succ_eq_zero k hX hY e) ?_,
-    le_antisymm (fun Y hY k X hX e ↦ h.ext_succ_eq_zero k hX hY e) ?_⟩
-  · rw [h.1.1]; exact fun X hX ↦ ObjectProperty.extLeftOrthogonal_iff.mpr (hX 0)
-  · rw [h.1.2]; exact fun Y hY ↦ hY 0
+    A = B.positiveExtLeftOrthogonal ∧ B = A.positiveExtRightOrthogonal := by
+  refine ⟨le_antisymm (fun X hX ↦ ObjectProperty.positiveExtLeftOrthogonal_iff.mpr fun k ↦
+      ObjectProperty.extLeftOrthogonal_iff.mpr fun Y hY e ↦ h.ext_succ_eq_zero k hX hY e) ?_,
+    le_antisymm (fun Y hY ↦ ObjectProperty.positiveExtRightOrthogonal_iff.mpr fun k ↦
+      ObjectProperty.extRightOrthogonal_iff.mpr fun X hX e ↦ h.ext_succ_eq_zero k hX hY e) ?_⟩
+  · rw [h.1.1]; exact fun X hX ↦ (ObjectProperty.positiveExtLeftOrthogonal_iff.mp hX) 0
+  · rw [h.1.2]; exact fun Y hY ↦ (ObjectProperty.positiveExtRightOrthogonal_iff.mp hY) 0
 
 end WithExt
 
@@ -494,7 +493,7 @@ theorem extLeftOrthogonal_iff_isExtOrthogonal (B : ObjectProperty C) (n : ℕ) (
 
 /-- Characterization of `A.extRightOrthogonal n` via `Abelian.IsExtOrthogonal`. -/
 theorem extRightOrthogonal_iff_isExtOrthogonal (A : ObjectProperty C) (n : ℕ) (Y : C) :
-    A.extRightOrthogonal n Y ↔ ∀ ⦃X : C⦄, A X → IsExtOrthogonal.{w} X Y n := Iff.rfl
+    A.extRightOrthogonal n Y ↔ ∀ ⦃X : C⦄, A X → IsExtOrthogonal.{w} X Y n := extRightOrthogonal_iff
 
 /-- In each degree `n : ℕ`, `(extRightOrthogonal · n, extLeftOrthogonal · n)` forms an antitone
 Galois connection between `ObjectProperty C` and `(ObjectProperty C)ᵒᵈ`. -/
@@ -502,8 +501,10 @@ theorem gc_extRightOrthogonal_extLeftOrthogonal (n : ℕ) :
     GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ fun A ↦ A.extRightOrthogonal n)
       ((fun B : ObjectProperty C ↦ B.extLeftOrthogonal n) ∘ OrderDual.ofDual) :=
   fun _ _ ↦
-    ⟨fun h _ hAX ↦ extLeftOrthogonal_iff.mpr fun Y hBY e ↦ h Y hBY hAX e,
-     fun h _ hBY X hAX e ↦ (extLeftOrthogonal_iff.mp (h X hAX)) hBY e⟩
+    ⟨fun h _ hAX ↦ extLeftOrthogonal_iff.mpr fun Y hBY e ↦
+        (extRightOrthogonal_iff.mp (h Y hBY)) hAX e,
+     fun h _ hBY ↦ extRightOrthogonal_iff.mpr fun X hAX e ↦
+        (extLeftOrthogonal_iff.mp (h X hAX)) hBY e⟩
 
 /-- Antitone Galois equivalence `A ≤ B.extLeftOrthogonal n ↔ B ≤ A.extRightOrthogonal n` (for
 `n = 1`, $\mathcal{A} \subseteq {}^{\perp_1}\mathcal{B} \iff
@@ -539,13 +540,14 @@ theorem le_extRightOrthogonal_extLeftOrthogonal (B : ObjectProperty C) (n : ℕ)
   (gc_extRightOrthogonal_extLeftOrthogonal (C := C) n).dual.l_u_l_eq_l B
 
 /-- Positive-degree left `Ext`-orthogonality implies degree-`n + 1` left `Ext`-orthogonality. -/
-lemma posExtLeftOrthogonal_le_extLeftOrthogonal_succ (B : ObjectProperty C) (n : ℕ) :
-    B.posExtLeftOrthogonal ≤ B.extLeftOrthogonal (n + 1) :=
-  fun _ hX ↦ extLeftOrthogonal_iff.mpr (hX n)
+lemma positiveExtLeftOrthogonal_le_extLeftOrthogonal_succ (B : ObjectProperty C) (n : ℕ) :
+    B.positiveExtLeftOrthogonal ≤ B.extLeftOrthogonal (n + 1) :=
+  fun _ hX ↦ (positiveExtLeftOrthogonal_iff.mp hX) n
 
 /-- Positive-degree right `Ext`-orthogonality implies degree-`n + 1` right `Ext`-orthogonality. -/
-lemma posExtRightOrthogonal_le_extRightOrthogonal_succ (A : ObjectProperty C) (n : ℕ) :
-    A.posExtRightOrthogonal ≤ A.extRightOrthogonal (n + 1) := fun _ hY ↦ hY n
+lemma positiveExtRightOrthogonal_le_extRightOrthogonal_succ (A : ObjectProperty C) (n : ℕ) :
+    A.positiveExtRightOrthogonal ≤ A.extRightOrthogonal (n + 1) :=
+  fun _ hY ↦ (positiveExtRightOrthogonal_iff.mp hY) n
 
 /-- Every projective object belongs to `B.extLeftOrthogonal (n + 1)`:
 `isProjective C ≤ B.extLeftOrthogonal (n + 1)`. -/
@@ -659,7 +661,8 @@ theorem extRightOrthogonal_one_X₁_iff_retract {A : ObjectProperty C} {S : Shor
     (hS : S.ShortExact) (h₂ : A.extRightOrthogonal 1 S.X₂) (h₃ : A S.X₃) :
     A.extRightOrthogonal 1 S.X₁ ↔ _root_.Nonempty (Retract S.X₁ S.X₂) := by
   refine ⟨fun h₁ ↦ ?_, fun ⟨r⟩ ↦ (A.extRightOrthogonal 1).prop_of_retract r h₂⟩
-  obtain ⟨r, hr⟩ := hS.exists_retraction_of_isExtOrthogonal_one (h₁ h₃)
+  obtain ⟨r, hr⟩ := hS.exists_retraction_of_isExtOrthogonal_one
+    (fun e ↦ (extRightOrthogonal_iff.mp h₁) h₃ e)
   exact ⟨{ i := S.f, r := r, retract := hr }⟩
 
 end SalceRetractCriterion
@@ -696,12 +699,14 @@ theorem strictMap_le_extLeftOrthogonal_iff (adj : F ⊣ G)
     (A : ObjectProperty C) (B : ObjectProperty D) (n : ℕ) :
     A.strictMap F ≤ B.extLeftOrthogonal n ↔ B.strictMap G ≤ A.extRightOrthogonal n := by
   constructor
-  · rintro h _ ⟨Y, hBY⟩ X hAX
+  · rintro h _ ⟨Y, hBY⟩
+    refine ObjectProperty.extRightOrthogonal_iff.mpr fun X hAX ↦ ?_
     exact (adj.isExtOrthogonal_iff X Y n).mp
       ((ObjectProperty.extLeftOrthogonal_iff.mp (h (F.obj X) (A.strictMap_obj F hAX))) hBY)
   · rintro h _ ⟨X, hAX⟩
     refine ObjectProperty.extLeftOrthogonal_iff.mpr fun Y hBY ↦ ?_
-    exact (adj.isExtOrthogonal_iff X Y n).mpr (h (G.obj Y) (B.strictMap_obj G hBY) hAX)
+    exact (adj.isExtOrthogonal_iff X Y n).mpr
+      ((ObjectProperty.extRightOrthogonal_iff.mp (h (G.obj Y) (B.strictMap_obj G hBY))) hAX)
 
 /-- Essential-image form of exact adjunction transfer: for every `n : ℕ`,
 `A.map F ≤ B.extLeftOrthogonal n ↔ B.map G ≤ A.extRightOrthogonal n`. -/
@@ -725,7 +730,8 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 @[simp]
 theorem extRightOrthogonal_isProjective_succ_eq_top (n : ℕ) :
     (isProjective C).extRightOrthogonal (n + 1) = ⊤ :=
-  top_unique fun _ _ X hX e ↦ by have : Projective X := hX; exact Ext.eq_zero_of_projective e
+  top_unique fun _ _ ↦ extRightOrthogonal_iff.mpr fun X hX e ↦ by
+    have : Projective X := hX; exact Ext.eq_zero_of_projective e
 
 /-- For every `n : ℕ`, `(isInjective C).extLeftOrthogonal (n + 1) = ⊤`. -/
 @[simp]
@@ -749,7 +755,7 @@ theorem extLeftOrthogonal_isInjective_succ_eq_top (n : ℕ) :
   refine le_antisymm (fun Y hY ↦ ?_) ((⊤ : ObjectProperty C).isInjective_le_extRightOrthogonal_one)
   obtain ⟨r, hr⟩ :=
     (cokernelSequence_shortExact (Injective.ι Y)).exists_retraction_of_isExtOrthogonal_one
-      (hY trivial)
+      (fun e ↦ (extRightOrthogonal_iff.mp hY) trivial e)
   exact ({ i := Injective.ι Y, r := r, retract := hr } : Retract Y (Injective.under Y)).injective
 
 end CanonicalProjectiveInjectiveOrthogonals

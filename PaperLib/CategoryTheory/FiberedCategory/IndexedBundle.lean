@@ -29,6 +29,11 @@ Grothendieck fibration structure, vertical/cartesian factorization, and pullback
   `CategoryTheory.IndexedBundle.factorize_vertical_cartesian`,
   `CategoryTheory.IndexedBundle.instIsFiberedForget`: vertical/cartesian morphisms, canonical
   factorization, Grothendieck fibration structure, and pullback squares.
+
+## References
+
+* Chiara Sarti, Jamie Vicary, *Posetal Diagrams for Logically-Structured Semistrict Higher
+  Categories*, arXiv:2305.11637 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

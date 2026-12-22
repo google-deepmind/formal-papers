@@ -20,14 +20,19 @@ inequality constraints) on basic closed semialgebraic sets over `ℝ`.
 
 - `IsCorrelativeSparsityDecompOn`, `IsCorrelativeSparsityDecomp`, `cliqueLift`,
   `IsCliqueArchimedean`, `sparseFeasible`, `isCompact_sparseFeasible`.
-- `sparse_putinar`, `mem_quadraticModuleClosure_union_neg_iff`, `sparseEqFeasible`,
-  `isCompact_sparseEqFeasible`, `sparse_putinar_with_eq`.
+- `sparse_putinar_on`, `sparse_putinar`, `mem_quadraticModuleClosure_union_neg_iff`,
+  `sparseEqFeasible`, `isCompact_sparseEqFeasible`, `sparse_putinar_with_eq`.
 - `boxCliques23`, `boxCliqueConstraints23`, `isCorrelativeSparsityDecomp_fin2_fin3`,
-  `isCliqueArchimedean_box_fin2_fin3`, `sparse_putinar_box_fin2_fin3_witness`,
-  `not_isCliqueArchimedean_sumSq_fin2_fin3`, `not_isCorrelativeSparsityDecomp_rip_failure`.
+  `isCliqueArchimedean_box_fin2_fin3`, `not_isCliqueArchimedean_sumSq_fin2_fin3`,
+  `not_isCorrelativeSparsityDecomp_rip_failure`.
+
+## References
+
+* Llorenç Balada Gaggioli, Didier Henrion, Milan Korda, *Global optimization of low-rank
+  polynomials*, arXiv:2512.08394 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MvPolynomial
 open scoped Matrix
@@ -42,7 +47,8 @@ variable {σ ι : Type*}
 
 /-- A tree decomposition `(T, I)` is a *correlative sparsity decomposition on* `V : Set σ` if `T`
 is a tree, `⋃ a, I a = V`, and for each `v : σ`, `T.induce {a | v ∈ I a}` is preconnected. -/
-def IsCorrelativeSparsityDecompOn (V : Set σ) (T : SimpleGraph ι) (I : ι → Finset σ) : Prop :=
+@[expose] def IsCorrelativeSparsityDecompOn (V : Set σ) (T : SimpleGraph ι)
+    (I : ι → Finset σ) : Prop :=
   T.IsTree ∧ (⋃ a : ι, (I a : Set σ)) = V ∧
     ∀ v : σ, (T.induce {a : ι | v ∈ I a}).Preconnected
 
@@ -67,7 +73,7 @@ theorem IsCorrelativeSparsityDecompOn.preconnected {V : Set σ} {T : SimpleGraph
 
 /-- A tree decomposition `(T, I)` is a *correlative sparsity decomposition* if `T` is a tree,
 `⋃ a, I a = Set.univ`, and for each `v : σ`, `T.induce {a | v ∈ I a}` is preconnected. -/
-def IsCorrelativeSparsityDecomp (T : SimpleGraph ι) (I : ι → Finset σ) : Prop :=
+@[expose] def IsCorrelativeSparsityDecomp (T : SimpleGraph ι) (I : ι → Finset σ) : Prop :=
   T.IsTree ∧ (⋃ a : ι, (I a : Set σ)) = Set.univ ∧
     ∀ v : σ, (T.induce {a : ι | v ∈ I a}).Preconnected
 
@@ -86,7 +92,7 @@ theorem IsCorrelativeSparsityDecomp.on_univ {T : SimpleGraph ι} {I : ι → Fin
     (h : IsCorrelativeSparsityDecomp T I) : IsCorrelativeSparsityDecompOn Set.univ T I := h
 
 /-- Canonical `ℝ`-algebra embedding `MvPolynomial (I a) ℝ →ₐ[ℝ] MvPolynomial σ ℝ`. -/
-noncomputable def cliqueLift (I : ι → Finset σ) (a : ι) :
+@[expose] noncomputable def cliqueLift (I : ι → Finset σ) (a : ι) :
     MvPolynomial (I a) ℝ →ₐ[ℝ] MvPolynomial σ ℝ := MvPolynomial.rename Subtype.val
 
 theorem cliqueLift_def (I : ι → Finset σ) (a : ι) :
@@ -99,11 +105,11 @@ theorem cliqueLift_C (I : ι → Finset σ) (a : ι) (r : ℝ) :
     cliqueLift I a (C r) = C r := by simp [cliqueLift_def]
 
 @[simp] theorem cliqueLift_X (I : ι → Finset σ) (a : ι) (v : I a) :
-    cliqueLift I a (X v) = X v.1 := by simp [cliqueLift_def]
+    cliqueLift I a (X v) = X v.val := by simp [cliqueLift_def]
 
 @[simp, grind =] theorem eval_cliqueLift (I : ι → Finset σ) (a : ι)
     (p : MvPolynomial (I a) ℝ) (x : σ → ℝ) :
-    eval x (cliqueLift I a p) = eval (fun v : I a ↦ x v.1) p := by
+    eval x (cliqueLift I a p) = eval (fun v : I a ↦ x v.val) p := by
   rw [cliqueLift_def, MvPolynomial.eval_rename]
   rfl
 
@@ -128,7 +134,7 @@ theorem totalDegree_cliqueLift_le (I : ι → Finset σ) (a : ι) (p : MvPolynom
     (MvPolynomial.le_totalDegree hs')
 
 /-- Every clique constraint family `g a` generates an Archimedean quadratic module. -/
-def IsCliqueArchimedean {I : ι → Finset σ} {J : ι → Type*}
+@[expose] def IsCliqueArchimedean {I : ι → Finset σ} {J : ι → Type*}
     (g : ∀ a : ι, J a → MvPolynomial (I a) ℝ) : Prop :=
   ∀ a : ι, (AddSubmonoid.quadraticModuleClosure (Set.range (g a))).IsArchimedeanQuadraticModule
 
@@ -142,21 +148,21 @@ theorem isCliqueArchimedean_def {I : ι → Finset σ} {J : ι → Type*}
   Iff.rfl
 
 /-- The feasible semialgebraic locus cut out by clique inequality constraints `g`. -/
-def sparseFeasible (I : ι → Finset σ) {J : ι → Type*}
+@[expose] def sparseFeasible (I : ι → Finset σ) {J : ι → Type*}
     (g : ∀ a : ι, J a → MvPolynomial (I a) ℝ) : Set (σ → ℝ) :=
-  {x : σ → ℝ | ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.1) (g a j)}
+  {x : σ → ℝ | ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.val) (g a j)}
 
 theorem sparseFeasible_def (I : ι → Finset σ) {J : ι → Type*}
     (g : ∀ a : ι, J a → MvPolynomial (I a) ℝ) :
-    sparseFeasible I g = {x : σ → ℝ | ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.1) (g a j)} := rfl
+    sparseFeasible I g = {x : σ → ℝ | ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.val) (g a j)} := rfl
 
 @[simp, grind =] theorem mem_sparseFeasible_iff {I : ι → Finset σ} {J : ι → Type*}
     {g : ∀ a : ι, J a → MvPolynomial (I a) ℝ} {x : σ → ℝ} :
-    x ∈ sparseFeasible I g ↔ ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.1) (g a j) := Iff.rfl
+    x ∈ sparseFeasible I g ↔ ∀ a j, 0 ≤ eval (fun v : I a ↦ x v.val) (g a j) := Iff.rfl
 
 theorem sparseFeasible_eq_iInter_basicClosedSet (I : ι → Finset σ) {J : ι → Type*}
     (g : ∀ a : ι, J a → MvPolynomial (I a) ℝ) : sparseFeasible I g =
-      ⋂ a : ι, {x : σ → ℝ | (fun v : I a ↦ x v.1) ∈ basicClosedSet (Set.range (g a))} := by
+      ⋂ a : ι, {x : σ → ℝ | (fun v : I a ↦ x v.val) ∈ basicClosedSet (Set.range (g a))} := by
   ext x
   simp [mem_basicClosedSet_iff, Set.mem_range]
 
@@ -173,29 +179,29 @@ theorem sparseFeasible_eq_basicClosedSet_range (I : ι → Finset σ) {J : ι �
 theorem isCompact_cliqueFeasibleOn {ι : Type*} {I : ι → Finset σ} {J : ι → Type*}
     {g : ∀ a : ι, J a → MvPolynomial (I a) ℝ} (hArch : IsCliqueArchimedean g) {V : Set σ}
     (hcov : (⋃ a : ι, (I a : Set σ)) = V) : IsCompact {y : V → ℝ | ∀ a j,
-      0 ≤ eval (fun s : I a ↦ y ⟨s.1, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (g a j)} := by
+      0 ≤ eval (fun s : I a ↦ y ⟨s.val, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (g a j)} := by
   classical
   let K : Set (V → ℝ) := {y : V → ℝ | ∀ a j,
-    0 ≤ eval (fun s : I a ↦ y ⟨s.1, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (g a j)}
+    0 ≤ eval (fun s : I a ↦ y ⟨s.val, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (g a j)}
   have hcl : IsClosed K := by
     have hK_eq : K = ⋂ a : ι, ⋂ j : J a, {y : V → ℝ |
-        0 ≤ eval (fun s : I a ↦ y ⟨s.1, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (g a j)} := by
+        0 ≤ eval (fun s : I a ↦ y ⟨s.val, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (g a j)} := by
       ext y
       simp [K]
     rw [hK_eq]
     exact isClosed_iInter fun a ↦ isClosed_iInter fun j ↦ isClosed_le continuous_const
       ((continuous_eval _).comp (continuous_pi fun s ↦ continuous_apply _))
   have hbound : ∀ v : V, ∃ lo hi : ℝ, ∀ y ∈ K, y v ∈ Set.Icc lo hi := fun v ↦ by
-    have hv : v.1 ∈ ⋃ a : ι, (I a : Set σ) := hcov ▸ v.2
+    have hv : v.val ∈ ⋃ a : ι, (I a : Set σ) := hcov ▸ v.property
     obtain ⟨a, ha⟩ := Set.mem_iUnion.mp hv
     have himg : IsCompact
-        ((fun z : I a → ℝ ↦ z ⟨v.1, ha⟩) '' basicClosedSet (Set.range (g a))) :=
+        ((fun z : I a → ℝ ↦ z ⟨v.val, ha⟩) '' basicClosedSet (Set.range (g a))) :=
       ((basicClosedSet_quadraticModuleClosure (Set.range (g a))) ▸
-        (hArch a).isCompact_basicClosedSet).image (continuous_apply (⟨v.1, ha⟩ : I a))
+        (hArch a).isCompact_basicClosedSet).image (continuous_apply (⟨v.val, ha⟩ : I a))
     obtain ⟨lo, hlo⟩ := himg.bddBelow
     obtain ⟨hi, hhi⟩ := himg.bddAbove
     refine ⟨lo, hi, fun y hy ↦ ?_⟩
-    have hyK : (fun s : I a ↦ y ⟨s.1, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) ∈
+    have hyK : (fun s : I a ↦ y ⟨s.val, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) ∈
         basicClosedSet (Set.range (g a)) := by
       rintro _ ⟨j, hj⟩
       rw [← hj]
@@ -211,9 +217,9 @@ theorem isCompact_sparseFeasible {I : ι → Finset σ} {J : ι → Type*}
     (hArch : IsCliqueArchimedean g) : IsCompact (sparseFeasible I g) := by
   let e : (Set.univ → ℝ) ≃ₜ (σ → ℝ) := Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) (Equiv.Set.univ σ)
   have heq : sparseFeasible I g = e '' {y : Set.univ → ℝ | ∀ a j,
-      0 ≤ eval (fun s : I a ↦ y ⟨s.1, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (g a j)} := by
+      0 ≤ eval (fun s : I a ↦ y ⟨s.val, hcov ▸ Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (g a j)} := by
     ext x
-    refine ⟨fun hx ↦ ⟨fun v ↦ x v.1, hx, funext fun _ ↦ rfl⟩, ?_⟩
+    refine ⟨fun hx ↦ ⟨fun v ↦ x v.val, hx, funext fun _ ↦ rfl⟩, ?_⟩
     rintro ⟨y, hy, hxy⟩ a j
     rw [← hxy]
     exact hy a j
@@ -237,10 +243,10 @@ private lemma continuous_sum_finset {α β : Type*} [TopologicalSpace α] (F : F
       (ih fun b' hb' ↦ hf b' (Finset.mem_insert_of_mem hb'))
 
 private lemma sum_erase_eq_subtype {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
-    (v : ι) (f : ι → M) : ∑ a ∈ Finset.univ.erase v, f a = ∑ a : {a : ι // a ≠ v}, f a.1 :=
+    (v : ι) (f : ι → M) : ∑ a ∈ Finset.univ.erase v, f a = ∑ a : {a : ι // a ≠ v}, f a.val :=
   Finset.sum_bij (fun a ha ↦ ⟨a, Finset.ne_of_mem_erase ha⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+    (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
 
 private theorem bridgeReachSet_eq_ne_of_posComp_singleton {ι : Type*} {T : SimpleGraph ι}
     (hT : T.IsTree) {u v : ι} (hadj : T.Adj u v) (hsing : T.bridgeReachSet v u = {v}) :
@@ -255,8 +261,8 @@ private theorem bridgeReachSet_eq_ne_of_posComp_singleton {ι : Type*} {T : Simp
 private theorem isCorrelativeSparsityDecompOn_induce_ne {σ ι : Type*} {V : Set σ}
     {T : SimpleGraph ι} {I : ι → Finset σ} (hDecomp : IsCorrelativeSparsityDecompOn V T I)
     {u v : ι} (hadj : T.Adj u v) (hsing : T.bridgeReachSet v u = {v}) :
-    IsCorrelativeSparsityDecompOn (⋃ a : {a : ι // a ≠ v}, (I a.1 : Set σ))
-      (T.induce {a : ι | a ≠ v}) (fun a : {a : ι // a ≠ v} ↦ I a.1) := by
+    IsCorrelativeSparsityDecompOn (⋃ a : {a : ι // a ≠ v}, (I a.val : Set σ))
+      (T.induce {a : ι | a ≠ v}) (fun a : {a : ι // a ≠ v} ↦ I a.val) := by
   have hreach := bridgeReachSet_eq_ne_of_posComp_singleton hDecomp.isTree hadj hsing
   have htree : (T.induce {a : ι | a ≠ v}).IsTree := by
     rw [← hreach]
@@ -265,16 +271,17 @@ private theorem isCorrelativeSparsityDecompOn_induce_ne {σ ι : Type*} {V : Set
   have hprec := ((hDecomp.isTree.isTreeCut_bridgeReachSet hadj).preconnected_induce_iff.mp
     (hDecomp.preconnected w)).1
   let e : T.induce ({a : ι | w ∈ I a} ∩ T.bridgeReachSet u v) ≃g
-      (T.induce {a : ι | a ≠ v}).induce {a : {a : ι // a ≠ v} | w ∈ I a.1} :=
-    { toFun := fun x ↦ ⟨⟨x.1, (Set.ext_iff.mp hreach x.1).mp x.2.2⟩, x.2.1⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2, (Set.ext_iff.mp hreach y.1.1).mpr y.1.2⟩
+      (T.induce {a : ι | a ≠ v}).induce {a : {a : ι // a ≠ v} | w ∈ I a.val} :=
+    { toFun := fun x ↦ ⟨⟨x.val, (Set.ext_iff.mp hreach x.val).mp x.property.2⟩, x.property.1⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property,
+          (Set.ext_iff.mp hreach y.val.val).mpr y.val.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   exact e.preconnected_iff.mp hprec
 
 private theorem inter_iUnion_subset_separator {σ ι : Type*} [DecidableEq σ] {V : Set σ}
     {T : SimpleGraph ι} {I : ι → Finset σ} (hDecomp : IsCorrelativeSparsityDecompOn V T I)
     {u v : ι} (hadj : T.Adj u v) (hsing : T.bridgeReachSet v u = {v}) :
-    (I v : Set σ) ∩ (⋃ a : {a : ι // a ≠ v}, (I a.1 : Set σ)) ⊆ (I u ∩ I v : Finset σ) := by
+    (I v : Set σ) ∩ (⋃ a : {a : ι // a ≠ v}, (I a.val : Set σ)) ⊆ (I u ∩ I v : Finset σ) := by
   intro w ⟨hwv, hwa⟩
   obtain ⟨a, ha⟩ := Set.mem_iUnion.mp hwa
   have hreach := bridgeReachSet_eq_ne_of_posComp_singleton hDecomp.isTree hadj hsing
@@ -285,7 +292,7 @@ private theorem inter_iUnion_subset_separator {σ ι : Type*} [DecidableEq σ] {
       (hDecomp.isTree.isBridge_of_adj hadj), hsing]
     rfl
   have huw : u ∈ {b : ι | w ∈ I b} :=
-    (hcross ⟨a.1, ha, (Set.ext_iff.mp hreach a.1).mpr a.2⟩ ⟨v, hwv, hcompl_v⟩).1
+    (hcross ⟨a.val, ha, (Set.ext_iff.mp hreach a.val).mpr a.property⟩ ⟨v, hwv, hcompl_v⟩).1
   exact Finset.mem_inter.mpr ⟨huw, hwv⟩
 
 private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset σ}
@@ -305,16 +312,16 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
       fun _ hy ↦ absurd (Set.mem_union_right _ (Set.mem_image_of_mem πrest hy))
         (hemp ▸ Set.notMem_empty _)⟩
   · have hpt : ∀ z : KS, ∃ c r : ℝ, 0 < r ∧
-        (∀ yv ∈ Kv, πv yv ∈ Metric.ball z.1 r → c < fv yv) ∧
-        (∀ yr ∈ Krest, πrest yr ∈ Metric.ball z.1 r → -Frest yr < c) := fun z ↦ by
-      have hc_ex : ∃ c : ℝ, (∀ yv ∈ Kv, πv yv = z.1 → c < fv yv) ∧
-          (∀ yr ∈ Krest, πrest yr = z.1 → -Frest yr < c) := by
-        by_cases hzv : z.1 ∈ πv '' Kv
+        (∀ yv ∈ Kv, πv yv ∈ Metric.ball z.val r → c < fv yv) ∧
+        (∀ yr ∈ Krest, πrest yr ∈ Metric.ball z.val r → -Frest yr < c) := fun z ↦ by
+      have hc_ex : ∃ c : ℝ, (∀ yv ∈ Kv, πv yv = z.val → c < fv yv) ∧
+          (∀ yr ∈ Krest, πrest yr = z.val → -Frest yr < c) := by
+        by_cases hzv : z.val ∈ πv '' Kv
         · obtain ⟨yv₁, hyv₁, hyveq₁⟩ := hzv
           obtain ⟨yv₀, hy₀, hmin⟩ :=
             (hKv.inter_right (isClosed_singleton.preimage hπv)).exists_isMinOn
               ⟨yv₁, hyv₁, hyveq₁⟩ hfv.continuousOn
-          by_cases hzr : z.1 ∈ πrest '' Krest
+          by_cases hzr : z.val ∈ πrest '' Krest
           · obtain ⟨yr₁, hyr₁, hyreq₁⟩ := hzr
             obtain ⟨yr₀, hr₀, hmax⟩ := (hKrest.inter_right
               (isClosed_singleton.preimage hπrest)).exists_isMaxOn
@@ -328,7 +335,7 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
           · refine ⟨fv yv₀ - 1, fun _ hyv hyeq ↦ ?_, fun yr hyr hyeq ↦ (hzr ⟨yr, hyr, hyeq⟩).elim⟩
             have h : fv yv₀ ≤ fv _ := hmin ⟨hyv, hyeq⟩
             linarith
-        · obtain ⟨yr₁, hyr₁, hyreq₁⟩ := z.2.resolve_left hzv
+        · obtain ⟨yr₁, hyr₁, hyreq₁⟩ := z.property.resolve_left hzv
           obtain ⟨yr₀, hr₀, hmax⟩ := (hKrest.inter_right
             (isClosed_singleton.preimage hπrest)).exists_isMaxOn
             ⟨yr₁, hyr₁, hyreq₁⟩ hFrest.neg.continuousOn
@@ -341,7 +348,7 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
       have hCr : IsClosed (πrest '' (Krest ∩ {yr | c ≤ -Frest yr})) :=
         ((hKrest.inter_right (isClosed_le continuous_const hFrest.neg)).image hπrest).isClosed
       obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp
-        (hCv.isOpen_compl.inter hCr.isOpen_compl) z.1
+        (hCv.isOpen_compl.inter hCr.isOpen_compl) z.val
         ⟨fun ⟨yv, ⟨hyv, hle⟩, hyeq⟩ ↦ (hcv yv hyv hyeq).not_ge hle,
          fun ⟨yr, ⟨hyr, hle⟩, hyeq⟩ ↦ (hcr yr hyr hyeq).not_ge hle⟩
       refine ⟨c, r, hr_pos, fun yv hyv hball ↦ ?_, fun yr hyr hball ↦ ?_⟩
@@ -350,13 +357,13 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
       · by_contra! hle
         exact (hr_sub hball).2 ⟨yr, ⟨hyr, hle⟩, rfl⟩
     choose cz rz hrz_pos hzv_gt hzr_lt using hpt
-    obtain ⟨F, hF⟩ := hKS.elim_finite_subcover (fun z : KS ↦ Metric.ball z.1 (rz z))
+    obtain ⟨F, hF⟩ := hKS.elim_finite_subcover (fun z : KS ↦ Metric.ball z.val (rz z))
       (fun _ ↦ Metric.isOpen_ball) fun w hw ↦
         Set.mem_iUnion.mpr ⟨⟨w, hw⟩, Metric.mem_ball_self (hrz_pos ⟨w, hw⟩)⟩
-    let d : KS → (S → ℝ) → ℝ := fun z w ↦ max (rz z - dist w z.1) 0
+    let d : KS → (S → ℝ) → ℝ := fun z w ↦ max (rz z - dist w z.val) 0
     have hd_cont : ∀ z : KS, Continuous (d z) := fun z ↦
       Continuous.max (continuous_const.sub (continuous_id.dist continuous_const)) continuous_const
-    have hd_pos : ∀ z w, 0 < d z w ↔ w ∈ Metric.ball z.1 (rz z) := fun z w ↦ by
+    have hd_pos : ∀ z w, 0 < d z w ↔ w ∈ Metric.ball z.val (rz z) := fun z w ↦ by
       simp [d, Metric.mem_ball, sub_pos]
     let ψ : (S → ℝ) → ℝ := fun w ↦ ∑ z ∈ F, d z w
     have hψ_cont : Continuous ψ := continuous_sum_finset F d fun z _ ↦ hd_cont z
@@ -374,7 +381,7 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
     have hφ_eq : ∀ w ∈ KS, φ w = (∑ z ∈ F, cz z * d z w) / ψ w := fun w hw ↦ by
       simp [φ, max_eq_left ((half_lt_self (hψ_pos w₀ hw₀_mem)).le.trans (hw₀_min hw))]
     have hφ_lt : ∀ (w : S → ℝ), w ∈ KS → ∀ a : ℝ,
-        (∀ z ∈ F, w ∈ Metric.ball z.1 (rz z) → cz z < a) → φ w < a := fun w hwKS a ha ↦ by
+        (∀ z ∈ F, w ∈ Metric.ball z.val (rz z) → cz z < a) → φ w < a := fun w hwKS a ha ↦ by
       rw [hφ_eq w hwKS, div_lt_iff₀ (hψ_pos w hwKS)]
       have hwU := hF hwKS
       simp only [Set.mem_iUnion] at hwU
@@ -388,7 +395,7 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
             ⟨z₀, hz₀F, mul_lt_mul_of_pos_right (ha z₀ hz₀F hz₀) ((hd_pos z₀ w).mpr hz₀)⟩
         _ = a * ψ w := (Finset.mul_sum F (fun z ↦ d z w) a).symm
     have hφ_gt : ∀ (w : S → ℝ), w ∈ KS → ∀ a : ℝ,
-        (∀ z ∈ F, w ∈ Metric.ball z.1 (rz z) → a < cz z) → a < φ w := fun w hwKS a ha ↦ by
+        (∀ z ∈ F, w ∈ Metric.ball z.val (rz z) → a < cz z) → a < φ w := fun w hwKS a ha ↦ by
       rw [hφ_eq w hwKS, lt_div_iff₀ (hψ_pos w hwKS)]
       have hwU := hF hwKS
       simp only [Set.mem_iUnion] at hwU
@@ -440,11 +447,13 @@ private theorem exists_separator_poly {σ : Type*} {V' : Set σ} {Iv S : Finset 
       simp only [Real.norm_eq_abs, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, halg] at hw
       linarith [(abs_lt.mp hw).1, hε₂ yr hyr, min_le_right ε₁ ε₂]
 
-private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
+/-- **Grimm–Netzer–Schweighofer Sparse Putinar Theorem** on any covered variable subset `V : Set σ`
+(without requiring `[Finite σ]` or finite constraint families `J a`). -/
+theorem sparse_putinar_on {σ : Type*} :
     ∀ n : ℕ, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] {V : Set σ}
       {T : SimpleGraph ι} {I : ι → Finset σ},
       Fintype.card ι = n → IsCorrelativeSparsityDecompOn V T I →
-      ∀ {J : ι → Type*} [∀ a, Finite (J a)] (g : ∀ a, J a → MvPolynomial (I a) ℝ),
+      ∀ {J : ι → Type*} (g : ∀ a, J a → MvPolynomial (I a) ℝ),
       IsCliqueArchimedean g → ∀ (f_a : ∀ a, MvPolynomial (I a) ℝ),
       (∀ x ∈ sparseFeasible I g, 0 < eval x (∑ a, cliqueLift I a (f_a a))) →
       ∃ q : ∀ a, MvPolynomial (I a) ℝ,
@@ -453,7 +462,7 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
-    intro ι _ _ V T I hn hDecomp J _ g hArch f_a hf
+    intro ι _ _ V T I hn hDecomp J g hArch f_a hf
     classical
     rcases subsingleton_or_nontrivial ι with hsub | hnt
     · obtain ⟨a₀⟩ := ‹Nonempty ι›
@@ -462,7 +471,7 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
           Set (MvPolynomial (I a₀) ℝ)), 0 < eval y (f_a a₀) := fun y hy ↦ by
         rw [basicClosedSet_quadraticModuleClosure] at hy
         let x : σ → ℝ := fun s ↦ if hs : s ∈ I a₀ then y ⟨s, hs⟩ else 0
-        have hx_eq : (fun s : I a₀ ↦ x s.1) = y := funext fun s ↦ by simp [x, s.2]
+        have hx_eq : (fun s : I a₀ ↦ x s.val) = y := funext fun s ↦ by simp [x, s.property]
         have hfx := hf x fun a j ↦ by
           obtain rfl := ha₀ a
           rw [hx_eq]
@@ -475,11 +484,11 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
       obtain ⟨u, v, hadj, _, hsing⟩ := hDecomp.isTree.exists_oriented_bridge_posComp_singleton r₀
       let ι' := {a : ι // a ≠ v}
       have hne' : Nonempty ι' := ⟨⟨u, hadj.ne⟩⟩
-      let I' : ι' → Finset σ := fun a ↦ I a.1
+      let I' : ι' → Finset σ := fun a ↦ I a.val
       let V' : Set σ := ⋃ a : ι', (I' a : Set σ)
       have hDecomp' := isCorrelativeSparsityDecompOn_induce_ne hDecomp hadj hsing
-      let g' : ∀ a : ι', J a.1 → MvPolynomial (I' a) ℝ := fun a ↦ g a.1
-      have hArch' : IsCliqueArchimedean g' := fun a ↦ hArch a.1
+      let g' : ∀ a : ι', J a.val → MvPolynomial (I' a) ℝ := fun a ↦ g a.val
+      have hArch' : IsCliqueArchimedean g' := fun a ↦ hArch a.val
       let S : Finset σ := I u ∩ I v
       have hSV' : (S : Set σ) ⊆ V' := by
         dsimp only [S]
@@ -492,17 +501,17 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
         dsimp only [Kv]
         rw [← basicClosedSet_quadraticModuleClosure]
         exact (hArch v).isCompact_basicClosedSet
-      let Krest : Set (V' → ℝ) := {y : V' → ℝ | ∀ (a : ι') (j : J a.1),
-        0 ≤ eval (fun s : I' a ↦ y ⟨s.1, Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (g' a j)}
-      let πv : (I v → ℝ) → (S → ℝ) := fun y s ↦ y ⟨s.1, Finset.inter_subset_right s.2⟩
-      let πrest : (V' → ℝ) → (S → ℝ) := fun y s ↦ y ⟨s.1, hSV' s.2⟩
+      let Krest : Set (V' → ℝ) := {y : V' → ℝ | ∀ (a : ι') (j : J a.val),
+        0 ≤ eval (fun s : I' a ↦ y ⟨s.val, Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (g' a j)}
+      let πv : (I v → ℝ) → (S → ℝ) := fun y s ↦ y ⟨s.val, Finset.inter_subset_right s.property⟩
+      let πrest : (V' → ℝ) → (S → ℝ) := fun y s ↦ y ⟨s.val, hSV' s.property⟩
       let Frest : (V' → ℝ) → ℝ := fun y ↦
-        ∑ a : ι', eval (fun s : I' a ↦ y ⟨s.1, Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) (f_a a.1)
+        ∑ a : ι', eval (fun s : I' a ↦ y ⟨s.val, Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) (f_a a.val)
       have hsep : ∀ yv ∈ Kv, ∀ yr ∈ Krest, πv yv = πrest yr → -Frest yr < eval yv (f_a v) := by
         intro yv hyv yr hyr hπ
         let x : σ → ℝ := fun s ↦
           if hs1 : s ∈ I v then yv ⟨s, hs1⟩ else if hs2 : s ∈ V' then yr ⟨s, hs2⟩ else 0
-        have hxv : (fun s : I v ↦ x s.1) = yv := funext fun s ↦ by simp [x, s.2]
+        have hxv : (fun s : I v ↦ x s.val) = yv := funext fun s ↦ by simp [x, s.property]
         have hx_rest : ∀ (s : σ) (hs : s ∈ V'), x s = yr ⟨s, hs⟩ := fun s hs ↦ by
           by_cases hsv : s ∈ I v
           · have heq := congrFun hπ ⟨s, hinter_sub ⟨hsv, hs⟩⟩
@@ -514,17 +523,17 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
           · subst hav
             rw [hxv]
             exact hyv _ ⟨j, rfl⟩
-          · have hxa : (fun s : I a ↦ x s.1) =
-                (fun s : I' ⟨a, hav⟩ ↦ yr ⟨s.1, Set.mem_iUnion.mpr ⟨⟨a, hav⟩, s.2⟩⟩) :=
-              funext fun s ↦ hx_rest s.1 (Set.mem_iUnion.mpr ⟨⟨a, hav⟩, s.2⟩)
+          · have hxa : (fun s : I a ↦ x s.val) =
+                (fun s : I' ⟨a, hav⟩ ↦ yr ⟨s.val, Set.mem_iUnion.mpr ⟨⟨a, hav⟩, s.property⟩⟩) :=
+              funext fun s ↦ hx_rest s.val (Set.mem_iUnion.mpr ⟨⟨a, hav⟩, s.property⟩)
             rw [hxa]
             exact hyr ⟨a, hav⟩ j
-        have hsum_eq : ∑ a : ι', eval x (cliqueLift I a.1 (f_a a.1)) = Frest yr :=
+        have hsum_eq : ∑ a : ι', eval x (cliqueLift I a.val (f_a a.val)) = Frest yr :=
           Finset.sum_congr rfl fun a _ ↦ by
             rw [eval_cliqueLift]
-            have hxa : (fun s : I a.1 ↦ x s.1) =
-                (fun s : I' a ↦ yr ⟨s.1, Set.mem_iUnion.mpr ⟨a, s.2⟩⟩) :=
-              funext fun s ↦ hx_rest s.1 (Set.mem_iUnion.mpr ⟨a, s.2⟩)
+            have hxa : (fun s : I a.val ↦ x s.val) =
+                (fun s : I' a ↦ yr ⟨s.val, Set.mem_iUnion.mpr ⟨a, s.property⟩⟩) :=
+              funext fun s ↦ hx_rest s.val (Set.mem_iUnion.mpr ⟨a, s.property⟩)
             rw [hxa]
         rw [map_sum, ← Finset.add_sum_erase Finset.univ
           (fun a ↦ eval x (cliqueLift I a (f_a a))) (Finset.mem_univ v),
@@ -547,19 +556,20 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
             rfl
           rw [map_sub, sub_pos, heval_pSv]
           exact hpS_v y hy
-      let pSu_at : ∀ a : ι', MvPolynomial (I a.1) ℝ := fun a ↦ if h : a.1 = u then h ▸ pSu else 0
+      let pSu_at : ∀ a : ι', MvPolynomial (I a.val) ℝ :=
+          fun a ↦ if h : a.val = u then h ▸ pSu else 0
       have hlift_pSu_at : ∀ a : ι', cliqueLift I' a (pSu_at a) =
           if a = ⟨u, hadj.ne⟩ then cliqueLift I u pSu else 0 := fun a ↦ by
-        by_cases hau : a.1 = u
+        by_cases hau : a.val = u
         · have haeq : a = ⟨u, hadj.ne⟩ := Subtype.ext hau
           subst haeq
           simp [pSu_at, I']
           rfl
         · simp [pSu_at, hau, show a ≠ ⟨u, hadj.ne⟩ from fun h ↦ hau (congrArg Subtype.val h)]
-      let f_a' : ∀ a : ι', MvPolynomial (I' a) ℝ := fun a ↦ f_a a.1 + pSu_at a
+      let f_a' : ∀ a : ι', MvPolynomial (I' a) ℝ := fun a ↦ f_a a.val + pSu_at a
       have hrest_pos : ∀ x ∈ sparseFeasible I' g',
           0 < eval x (∑ a : ι', cliqueLift I' a (f_a' a)) := fun x hx ↦ by
-        let yr : V' → ℝ := fun s ↦ x s.1
+        let yr : V' → ℝ := fun s ↦ x s.val
         have heval_f' : eval x (∑ a : ι', cliqueLift I' a (f_a' a)) =
             Frest yr + eval (πrest yr) pS := by
           simp only [f_a', map_add, Finset.sum_add_distrib, map_sum, hlift_pSu_at,
@@ -589,14 +599,14 @@ private theorem sparse_putinar_on {σ : Type*} [Finite σ] :
           congr 1
           · simp
           · refine Finset.sum_congr rfl fun a _ ↦ ?_
-            simp [a.2]
+            simp [a.property]
             rfl
         have hsplit_lhs : ∑ a : ι, cliqueLift I a (f_a a) =
-            cliqueLift I v (f_a v) + ∑ a : ι', cliqueLift I' a (f_a a.1) := by
+            cliqueLift I v (f_a v) + ∑ a : ι', cliqueLift I' a (f_a a.val) := by
           rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v), sum_erase_eq_subtype v]
           rfl
         have hsum_f' : ∑ a : ι', cliqueLift I' a (f_a' a) =
-            (∑ a : ι', cliqueLift I' a (f_a a.1)) + cliqueLift I u pSu := by
+            (∑ a : ι', cliqueLift I' a (f_a a.val)) + cliqueLift I u pSu := by
           simp only [f_a', map_add, Finset.sum_add_distrib, hlift_pSu_at, Finset.sum_ite_eq',
             Finset.mem_univ, ↓reduceIte]
         have hlift_pS : cliqueLift I v pSv = cliqueLift I u pSu := by
@@ -614,10 +624,12 @@ theorem sparse_putinar {σ ι : Type*} [Finite σ] [Fintype ι] [Nonempty ι]
     (hf_pos : ∀ x ∈ sparseFeasible I g, 0 < eval x f) :
     ∃ q : ∀ a, MvPolynomial (I a) ℝ,
       (∀ a, q a ∈ AddSubmonoid.quadraticModuleClosure (Set.range (g a))) ∧
-      f = ∑ a, cliqueLift I a (q a) :=
-  let ⟨q, hqm, hqe⟩ := sparse_putinar_on (Fintype.card ι) rfl hDecomp.on_univ g hArch f_a
+      f = ∑ a, cliqueLift I a (q a) := by
+  have _ : Finite σ := inferInstance
+  have _ : ∀ a, Finite (J a) := inferInstance
+  obtain ⟨q, hqm, hqe⟩ := sparse_putinar_on (Fintype.card ι) rfl hDecomp.on_univ g hArch f_a
     (fun x hx ↦ hf_eq ▸ hf_pos x hx)
-  ⟨q, hqm, hf_eq.trans hqe⟩
+  exact ⟨q, hqm, hf_eq.trans hqe⟩
 
 /-- **Quadratic-Module Equality Characterization**: adding `±h e` yields `q + ∑ e, τ e * h e`. -/
 theorem mem_quadraticModuleClosure_union_neg_iff {σ J H : Type*}
@@ -642,7 +654,7 @@ theorem mem_quadraticModuleClosure_union_neg_iff {σ J H : Type*}
           rw [hs (τ₁ + τ₂) Finsupp.support_add,
             hs τ₁ (S := τ₁.support ∪ τ₂.support) Finset.subset_union_left,
             hs τ₂ (S := τ₁.support ∪ τ₂.support) Finset.subset_union_right]
-          simp only [Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+          simp only [FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
           abel }
     have hM_qm : M.IsQuadraticModule := AddSubmonoid.isQuadraticModule_iff.mpr
       ⟨⟨1, (AddSubmonoid.isQuadraticModule_quadraticModuleClosure _).one_mem, 0, by simp⟩, by
@@ -684,19 +696,19 @@ theorem mem_quadraticModuleClosure_union_neg_iff {σ J H : Type*}
       (hqm.sq_mul_mem _ (AddSubmonoid.subset_quadraticModuleClosure _ (Or.inr ⟨e, rfl⟩)))
 
 /-- The equality-and-inequality feasible locus. -/
-def sparseEqFeasible {σ ι : Type*} (I : ι → Finset σ) {J H : ι → Type*}
+@[expose] def sparseEqFeasible {σ ι : Type*} (I : ι → Finset σ) {J H : ι → Type*}
     (g : ∀ a, J a → MvPolynomial (I a) ℝ) (h : ∀ a, H a → MvPolynomial (I a) ℝ) : Set (σ → ℝ) :=
-  {x : σ → ℝ | x ∈ sparseFeasible I g ∧ ∀ a e, eval (fun v : I a ↦ x v.1) (h a e) = 0}
+  {x : σ → ℝ | x ∈ sparseFeasible I g ∧ ∀ a e, eval (fun v : I a ↦ x v.val) (h a e) = 0}
 
 theorem sparseEqFeasible_def {σ ι : Type*} (I : ι → Finset σ) {J H : ι → Type*}
     (g : ∀ a, J a → MvPolynomial (I a) ℝ) (h : ∀ a, H a → MvPolynomial (I a) ℝ) :
     sparseEqFeasible I g h = {x : σ → ℝ | x ∈ sparseFeasible I g ∧
-      ∀ a e, eval (fun v : I a ↦ x v.1) (h a e) = 0} := rfl
+      ∀ a e, eval (fun v : I a ↦ x v.val) (h a e) = 0} := rfl
 
 @[simp, grind =] theorem mem_sparseEqFeasible_iff {σ ι : Type*} {I : ι → Finset σ} {J H : ι → Type*}
     {g : ∀ a, J a → MvPolynomial (I a) ℝ} {h : ∀ a, H a → MvPolynomial (I a) ℝ} {x : σ → ℝ} :
     x ∈ sparseEqFeasible I g h ↔
-      x ∈ sparseFeasible I g ∧ ∀ a e, eval (fun v : I a ↦ x v.1) (h a e) = 0 := Iff.rfl
+      x ∈ sparseFeasible I g ∧ ∀ a e, eval (fun v : I a ↦ x v.val) (h a e) = 0 := Iff.rfl
 
 private noncomputable def eqAugGenerators {σ ι : Type*} {I : ι → Finset σ} {J H : ι → Type*}
     (g : ∀ a, J a → MvPolynomial (I a) ℝ) (h : ∀ a, H a → MvPolynomial (I a) ℝ) :
@@ -770,12 +782,12 @@ end SparsePutinar
 section Witnesses
 
 /-- Standard 2-clique path decomposition `{0, 1}, {1, 2}` on `Fin 3`. -/
-def boxCliques23 : Fin 2 → Finset (Fin 3) := ![{0, 1}, {1, 2}]
+@[expose] def boxCliques23 : Fin 2 → Finset (Fin 3) := ![{0, 1}, {1, 2}]
 
 theorem boxCliques23_def : boxCliques23 = ![{0, 1}, {1, 2}] := rfl
 
 /-- Coordinate unit-interval constraints `1 - X_v^2` on `boxCliques23` cutting out `[-1, 1]^3`. -/
-noncomputable def boxCliqueConstraints23 (a : Fin 2) :
+@[expose] noncomputable def boxCliqueConstraints23 (a : Fin 2) :
     boxCliques23 a → MvPolynomial (boxCliques23 a) ℝ := fun v ↦ 1 - X v ^ 2
 
 theorem boxCliqueConstraints23_def (a : Fin 2) :
@@ -836,7 +848,7 @@ theorem isCliqueArchimedean_box_fin2_fin3 : IsCliqueArchimedean boxCliqueConstra
     AddSubmonoid.subset_quadraticModuleClosure (Set.range (boxCliqueConstraints23 a)) ⟨v, rfl⟩
 
 /-- Positive `sparse_putinar` witness: `3 - X_0 * X_1 - X_1 * X_2` on `[-1, 1]^3`. -/
-theorem sparse_putinar_box_fin2_fin3_witness :
+example :
     let f : MvPolynomial (Fin 3) ℝ := (3 : MvPolynomial (Fin 3) ℝ) - X 0 * X 1 - X 1 * X 2
     ∃ q : ∀ a : Fin 2, MvPolynomial (boxCliques23 a) ℝ,
       (∀ a, q a ∈ AddSubmonoid.quadraticModuleClosure (Set.range (boxCliqueConstraints23 a))) ∧
@@ -856,7 +868,7 @@ theorem sparse_putinar_box_fin2_fin3_witness :
     ring
   have hf_pos : ∀ x ∈ sparseFeasible boxCliques23 boxCliqueConstraints23, 0 < eval x f := by
     intro x hx
-    have hb : ∀ (a : Fin 2) (v : boxCliques23 a), x v.1 ^ 2 ≤ 1 := fun a v ↦ by
+    have hb : ∀ (a : Fin 2) (v : boxCliques23 a), x v.val ^ 2 ≤ 1 := fun a v ↦ by
       have h0 := hx a v
       simpa [boxCliqueConstraints23, sub_nonneg] using h0
     have h01 : x 0 * x 1 ≤ 1 := by nlinarith [sq_nonneg (x 0 - x 1), hb 0 x0, hb 0 x1]

@@ -5,7 +5,7 @@ public import TauCeti.Analysis.Semigroups.Identity
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Probability.Process.Progressive
 
 /-!
@@ -364,9 +364,10 @@ theorem norm_sub_le_of_isMildSemilinearSolution {S : StronglyContinuousSemigroup
       ((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)) le_rfl))
     dsimp [φ, r₀, α, β] at htri hnorm_lip ⊢
     linarith [htri, hnorm_x, hnorm_z, hnorm_lip, hnorm_drift]
+  have ht_mem : (t : ℝ) ∈ Icc (0 : ℝ) (T : ℝ) := ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
   simpa [φ, α, β, K, znorm, fdiff] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.continuousOn hβ_nn hφ_le
-      (t : ℝ) ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hβ_nn
+      (ae_restrict_of_forall_mem measurableSet_Icc hφ_le) ht_mem (hφ_le (t : ℝ) ht_mem)
 
 /-- `LipschitzWith` specialization of `norm_sub_le_of_isMildSemilinearSolution`. -/
 theorem _root_.LipschitzWith.norm_sub_le_of_isMildSemilinearSolution
@@ -447,8 +448,9 @@ theorem IsMildSemilinearSolution.unique {S : StronglyContinuousSemigroup X} {F :
       rw [h1, h2]; abel
     rw [zero_add]; dsimp [φ]; rw [halg]
     exact norm_duhamel_sub_same_drift_le hS hF hF_lip hu₁.continuous hu₂.continuous hr.1 hr.2
-  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.continuousOn hβ_nn hφ_le
-    (t : ℝ) ⟨t.coe_nonneg, le_rfl⟩
+  have ht_mem : (t : ℝ) ∈ Icc (0 : ℝ) (t : ℝ) := ⟨t.coe_nonneg, le_rfl⟩
+  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hβ_nn
+    (ae_restrict_of_forall_mem measurableSet_Icc hφ_le) ht_mem (hφ_le (t : ℝ) ht_mem)
   simp only [φ, Real.toNNReal_coe, zero_mul] at hle; exact sub_eq_zero.mp (norm_le_zero_iff.mp hle)
 
 /-- `LipschitzWith` specialization of `IsMildSemilinearSolution.unique`. -/
@@ -951,18 +953,18 @@ theorem memLp_sSup_norm_mildSemilinearSolution {Ω : Type*} {mΩ : MeasurableSpa
   have hU_norm_cont : ∀ ω : Ω, Continuous (fun t : ℝ≥0 ↦ ‖U t ω‖) := fun ω ↦
     (continuous_mildSemilinearSolution_samplePath S hF hL hF_lip ξ hZ_cont ω).norm
   have hsup_meas : Measurable (fun ω ↦ sSup ((fun t : ℝ≥0 ↦ ‖U t ω‖) '' Icc 0 T)) := by
-    have hiSup : Measurable (⨆ t : Icc (0 : ℝ≥0) T, fun ω ↦ ENNReal.ofReal ‖U t.1 ω‖) :=
+    have hiSup : Measurable (⨆ t : Icc (0 : ℝ≥0) T, fun ω ↦ ENNReal.ofReal ‖U t.val ω‖) :=
       measurable_iSup_of_lowerSemicontinuous
-        (fun t ↦ ((hU_adap t.1).mono (ℱ.le t.1)).norm.measurable.ennreal_ofReal)
+        (fun t ↦ ((hU_adap t.val).mono (ℱ.le t.val)).norm.measurable.ennreal_ofReal)
         (fun ω ↦ (ENNReal.continuous_ofReal.comp
-          ((hU_norm_cont ω).comp continuous_subtype_val)).lowerSemicontinuous)
-    have heq : (fun ω ↦ ((⨆ t : Icc (0 : ℝ≥0) T, fun ω ↦ ENNReal.ofReal ‖U t.1 ω‖) ω).toReal) =
+          ((hU_norm_cont ω).comp continuous_subtypeVal)).lowerSemicontinuous)
+    have heq : (fun ω ↦ ((⨆ t : Icc (0 : ℝ≥0) T, fun ω ↦ ENNReal.ofReal ‖U t.val ω‖) ω).toReal) =
         fun ω ↦ sSup ((fun t : ℝ≥0 ↦ ‖U t ω‖) '' Icc 0 T) := funext fun ω ↦ by
       obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr (by positivity))
         (hU_norm_cont ω).continuousOn
-      have htop : (⨆ t : Icc (0 : ℝ≥0) T, ENNReal.ofReal ‖U t.1 ω‖) = ENNReal.ofReal ‖U t₀ ω‖ :=
-        le_antisymm (iSup_le fun t ↦ ENNReal.ofReal_le_ofReal (hmax t.2))
-          (le_iSup (fun t : Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal ‖U t.1 ω‖) ⟨t₀, ht₀⟩)
+      have htop : (⨆ t : Icc (0 : ℝ≥0) T, ENNReal.ofReal ‖U t.val ω‖) = ENNReal.ofReal ‖U t₀ ω‖ :=
+        le_antisymm (iSup_le fun t ↦ ENNReal.ofReal_le_ofReal (hmax t.property))
+          (le_iSup (fun t : Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal ‖U t.val ω‖) ⟨t₀, ht₀⟩)
       have hsSup : sSup ((fun t : ℝ≥0 ↦ ‖U t ω‖) '' Icc 0 T) = ‖U t₀ ω‖ :=
         le_antisymm (csSup_le ((nonempty_Icc.mpr (by positivity)).image _)
           (by rintro _ ⟨t, ht, rfl⟩; exact hmax ht))

@@ -90,7 +90,7 @@ noncomputable def initEquivOrth (n : ℕ) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] (ℝ ∙ eLast n)ᗮ where
   toFun x := ⟨WithLp.toLp 2 (Fin.snoc x.ofLp (0 : ℝ)),
     Submodule.mem_orthogonal_singleton_iff_inner_right.mpr (by simp)⟩
-  invFun y := projInit n y.1
+  invFun y := projInit n y.val
   map_add' x y := by
     apply Subtype.ext; ext k
     change Fin.snoc (α := fun _ ↦ ℝ) (x + y).ofLp (0 : ℝ) k =
@@ -104,10 +104,10 @@ noncomputable def initEquivOrth (n : ℕ) :
   left_inv x := by ext i; simp
   right_inv y := by
     apply Subtype.ext; ext k
-    have h0 : y.1 (Fin.last n) = 0 := by
+    have h0 : y.val (Fin.last n) = 0 := by
       rw [← inner_eLast_left]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
-    change Fin.snoc (α := fun _ ↦ ℝ) (projInit n y.1).ofLp (0 : ℝ) k = y.1 k
+      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
+    change Fin.snoc (α := fun _ ↦ ℝ) (projInit n y.val).ofLp (0 : ℝ) k = y.val k
     revert k; refine Fin.lastCases (by simp [h0]) (fun i ↦ by simp)
   norm_map' x := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
@@ -714,7 +714,7 @@ private lemma lintegral_open_eq_iSup_isCompact {n : ℕ} {f : EuclideanSpace ℝ
           exact exists_nat_ge ‖x‖)]
     exact iSup_le fun k ↦ le_iSup₂_of_le (closedBall 0 (k : ℝ))
       (by rw [hU_univ]; exact subset_univ _) (le_iSup_of_le (isCompact_closedBall _ _) le_rfl)
-  · have hne : Uᶜ.Nonempty := nonempty_iff_ne_empty.mpr hUc
+  · have hne : Uᶜ.Nonempty := ne_empty_iff_nonempty.mp hUc
     let K : ℕ → Set (EuclideanSpace ℝ (Fin n)) :=
       fun k ↦ closedBall 0 (k : ℝ) ∩ {x | ((k : ℝ) + 1)⁻¹ ≤ infDist x Uᶜ}
     have hK_cpt (k : ℕ) : IsCompact (K k) :=
@@ -1064,11 +1064,11 @@ theorem ae_inner_outerNormal_eLast_nonneg_of_tendsto_graphSubgraph {n : ℕ}
     fun _ hK hKΩ ↦ hC.exists_opens_totalVariationOn_ne_top hK hKΩ
   have hh_loc : LocallyIntegrable h νm := by
     intro y
-    obtain ⟨U, hKU, hUfin⟩ := hfin_C (closedBall y.1 1) (isCompact_closedBall _ _) (subset_univ _)
+    obtain ⟨U, hKU, hUfin⟩ := hfin_C (closedBall y.val 1) (isCompact_closedBall _ _) (subset_univ _)
     have hpre_fin : νm ((Subtype.val : Ω → _) ⁻¹' (U : Set _)) ≠ (⊤ : ℝ≥0∞) := by
       rw [variationMeasure_preimage_coe hC.locallyIntegrableOn hfin_C (le_top : U ≤ Ω)]; exact hUfin
     refine ⟨(Subtype.val : Ω → _) ⁻¹' (U : Set _),
-      (U.isOpen.preimage continuous_subtype_val).mem_nhds (hKU (mem_closedBall_self zero_le_one)),
+      (U.isOpen.preimage continuous_subtypeVal).mem_nhds (hKU (mem_closedBall_self zero_le_one)),
       ((innerSL ℝ (eLast n)).integrable_comp (integrableOn_outerNormal hpre_fin)).congr
         (Eventually.of_forall fun w ↦ by simp [h, innerSL_apply_apply, real_inner_comm])⟩
   have hnonneg_var : ∀ᵐ y : Ω ∂νm, 0 ≤ h y := by
@@ -1124,7 +1124,7 @@ theorem ae_inner_outerNormal_eLast_nonneg_of_tendsto_graphSubgraph {n : ℕ}
       (E := EuclideanSpace ℝ (Fin (n + 1))) Ω C
     rwa [hfin] at hm
   have hemb : MeasurableEmbedding (Subtype.val : Ω → EuclideanSpace ℝ (Fin (n + 1))) :=
-    MeasurableEmbedding.subtype_coe Ω.isOpen.measurableSet
+    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   exact ae_iff.mpr <| by rw [← hmap, hemb.map_apply]; exact ae_iff.mp hnonneg_var
 
 private lemma volume_sphere_zero_one (n : ℕ) :
@@ -1165,7 +1165,7 @@ private lemma volume_ellipsoid_and_boundary {n : ℕ} (g : EuclideanSpace ℝ (F
     have hquad (y : (ℝ ∙ e₀)ᗮ) (t : ℝ) :
         ‖Φ (y, t)‖ ^ 2 + ⟪g, Φ (y, t)⟫ ^ 2 = ‖Φ (y, v₀ * t)‖ ^ 2 := by
       have horth : ⟪(y : EuclideanSpace ℝ (Fin n)), e₀⟫ = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       have hge : g = ‖g‖ • e₀ := by
         simp [e₀, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hg)]
       have horth_g : ⟪g, (y : EuclideanSpace ℝ (Fin n))⟫ = 0 := by

@@ -1,8 +1,10 @@
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import PaperLib.Analysis.CStarAlgebra.QuasiLocalSpinExt
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Completion
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 
@@ -15,7 +17,9 @@ Constructs the unital quasi-local quantum spin $C^*$-algebra `CStarAlgebra.Quasi
 over an arbitrary site type `L` and finite single-site basis type `S` as the separated
 $C^*$-completion of the algebraic direct limit `CStarAlgebra.QuasiLocalSpinAlg L S` of finite-region
 matrix $C^*$-algebras `CStarMatrix (Λ → S) (Λ → S) ℂ` along tensor-unit inclusions
-`CStarAlgebra.cstarSpinInclusion`. Develops the normalized partial-trace conditional expectations
+`CStarAlgebra.cstarSpinInclusion`, factoring onto the canonical carrier
+`CStarAlgebra.QuasiLocalSpinAlgebra L S` in `PaperLib.Analysis.CStarAlgebra.QuasiLocalSpinExt`
+when `Nonempty S`. Develops the normalized partial-trace conditional expectations
 `CStarAlgebra.cstarSpinExpectation`, covariant site-embedding endomorphisms
 `CStarAlgebra.quasiLocalSpinMap`, projective state extensions `CStarAlgebra.projectiveSpinState`,
 canonical conditional-expectation extensions of local states `CStarAlgebra.localSpinStateExtend`,
@@ -23,7 +27,7 @@ and the local evaluation criterion for weak-* convergence on `TauCeti.stateSpace
 
 ## Main declarations
 
-- **Local $C^*$-spin morphisms**: `cstarMatrix_nonneg_iff_posSemidef`, `cstarSpinInclusion`,
+- **Local $C^*$-spin morphisms**: `cstarSpinInclusion`,
   `norm_cstarSpinInclusion`, `cstarSpinExpectation`, `cstarSpinExpectation_cstarSpinInclusion`.
 - **Quasi-local $C^*$-algebra**: `QuasiLocalSpinAlg`, `QuasiLocalSpin`, `quasiLocalSpinEmbed`,
   `norm_quasiLocalSpinEmbed`, `commute_quasiLocalSpinEmbed_of_disjoint`,
@@ -36,13 +40,13 @@ and the local evaluation criterion for weak-* convergence on `TauCeti.stateSpace
   `localSpinStateExtend`, `localSpinStateExtend_mem_stateSpace`,
   `tendsto_stateSpace_quasiLocalSpin_iff`.
 
-Bratteli & Robinson, *Operator Algebras and Quantum Statistical Mechanics 2* (2nd ed., Springer,
-1997), Section 6.2.1
-(`\label{sec:quasilocal-spin-cstar}`, `\label{def:quasilocal-spin-local-morphisms}`,
-`\label{prop:quasilocal-spin-local-properties}`, `\label{def:quasilocal-spin-algebra}`,
-`\label{thm:quasilocal-spin-inductive-limit}`, `\label{def:quasilocal-spin-site-map}`,
-`\label{prop:quasilocal-spin-site-functoriality}`, `\label{def:quasilocal-spin-projective-states}`,
-`\label{thm:quasilocal-spin-state-extensions-weakstar}`).
+## References
+
+- O. Bratteli and D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 2*,
+  2nd ed., Springer, 1997, Section 6.2.1.
+* Abdessatar Souissi, Amenallah Andolsi, *Dynamics of Matrix Product States in the Heisenberg
+  Picture: Projectivity, Ergodicity, and Mixing*, arXiv:2503.06546 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -59,25 +63,12 @@ namespace CStarAlgebra
 
 section LocalMorphisms
 
-/-- Spectral positivity in `CStarMatrix n n ℂ` coincides with matrix positive semidefiniteness. -/
-theorem cstarMatrix_nonneg_iff_posSemidef {n : Type*} [Fintype n] {M : CStarMatrix n n ℂ} :
-    0 ≤ M ↔ (CStarMatrix.ofMatrix.symm M).PosSemidef := by
-  rw [CStarMatrix.nonneg_iff_forall_sum_nonneg, Matrix.posSemidef_iff_dotProduct_mulVec]
-  have hq : ∀ x : n → ℂ, (∑ i, ∑ j, star (x i) * M i j * x j) =
-      star x ⬝ᵥ (CStarMatrix.ofMatrix.symm M *ᵥ x) := fun x ↦ by
-    rw [Matrix.dot_mulVec_eq_sum_sum, Finset.sum_comm]; rfl
-  simp_rw [hq]
-  refine ⟨fun h ↦ ⟨?_, h⟩, fun h ↦ h.2⟩
-  have hsa : IsSelfAdjoint M := .of_nonneg (CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr
-    fun x ↦ by rw [hq]; exact h x)
-  change (CStarMatrix.ofMatrix.symm M)ᴴ = CStarMatrix.ofMatrix.symm M
-  rw [← CStarMatrix.ofMatrix_symm_star, hsa.star_eq]
-
 section LocalInclusions
 
 variable {L : Type u} {S : Type v} [DecidableEq L] [Fintype S] [DecidableEq S]
 
-/-- Tensor-unit local $C^*$-algebra inclusion `A_Λ →⋆ₐ[ℂ] A_{Λ'}` (`x ↦ x ⊗ 1`) for `Λ ⊆ Λ'`. -/
+/-- Tensor-unit local $C^*$-algebra inclusion `A_Λ →⋆ₐ[ℂ] A_{Λ'}` (`x ↦ x ⊗ 1`) for
+`Λ ⊆ Λ'`. -/
 def cstarSpinInclusion {Λ Λ' : Finset L} (h : Λ ⊆ Λ') :
     CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ] CStarMatrix (Λ' → S) (Λ' → S) ℂ :=
   (CStarMatrix.ofMatrixStarAlgEquiv.toStarAlgHom.comp (TauCeti.QuantumSpin.inclusion h)).comp
@@ -118,9 +109,10 @@ theorem cstarSpinInclusion_self (Λ : Finset L) :
   ext x σ τ; simp [cstarSpinInclusion_apply]
 
 @[simp]
-theorem cstarSpinInclusion_cstarSpinInclusion {Λ Λ' Λ'' : Finset L} (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'')
-    (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
-    cstarSpinInclusion h₂ (cstarSpinInclusion h₁ x) = cstarSpinInclusion (h₁.trans h₂) x := by
+theorem cstarSpinInclusion_cstarSpinInclusion {Λ Λ' Λ'' : Finset L}
+    (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'') (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
+    cstarSpinInclusion h₂ (cstarSpinInclusion h₁ x) =
+      cstarSpinInclusion (h₁.trans h₂) x := by
   simp [cstarSpinInclusion_apply]
 
 /-- Functoriality of `cstarSpinInclusion` under composition of region inclusions. -/
@@ -158,22 +150,25 @@ variable {L : Type u} {S : Type v} [DecidableEq L] [Fintype S]
 def cstarSpinExpectation {Λ Λ' : Finset L} (h : Λ ⊆ Λ') :
     CStarMatrix (Λ' → S) (Λ' → S) ℂ →ₚ[ℂ] CStarMatrix (Λ → S) (Λ → S) ℂ :=
   PositiveLinearMap.mk₀
-    ((CStarMatrix.ofMatrixₗ.toLinearMap.comp (TauCeti.QuantumSpin.expectation h)).comp
-      CStarMatrix.ofMatrixₗ.symm.toLinearMap)
-    fun _ hx ↦ cstarMatrix_nonneg_iff_posSemidef.mpr
-      ((cstarMatrix_nonneg_iff_posSemidef.mp hx).quantumSpinExpectation h)
+    (((CStarMatrix.ofMatrixₗ : Matrix (Λ → S) (Λ → S) ℂ ≃ₗ[ℂ]
+        CStarMatrix (Λ → S) (Λ → S) ℂ).toLinearMap.comp
+      (TauCeti.QuantumSpin.expectation (S := S) h)).comp
+        (CStarMatrix.ofMatrixₗ : Matrix (Λ' → S) (Λ' → S) ℂ ≃ₗ[ℂ]
+          CStarMatrix (Λ' → S) (Λ' → S) ℂ).symm.toLinearMap)
+    (fun _ hx ↦ CStarMatrix.nonneg_iff_posSemidef.mpr
+      ((CStarMatrix.nonneg_iff_posSemidef.mp hx).quantumSpinExpectation h))
 
 /-- Definitional unfolding of `CStarAlgebra.cstarSpinExpectation`. -/
 theorem cstarSpinExpectation_def {Λ Λ' : Finset L} (h : Λ ⊆ Λ') :
     cstarSpinExpectation (S := S) h =
       PositiveLinearMap.mk₀
-        (((CStarMatrix.ofMatrixₗ :
-            Matrix (Λ → S) (Λ → S) ℂ ≃ₗ[ℂ] CStarMatrix (Λ → S) (Λ → S) ℂ).toLinearMap.comp
+        (((CStarMatrix.ofMatrixₗ : Matrix (Λ → S) (Λ → S) ℂ ≃ₗ[ℂ]
+            CStarMatrix (Λ → S) (Λ → S) ℂ).toLinearMap.comp
           (TauCeti.QuantumSpin.expectation (S := S) h)).comp
-            (CStarMatrix.ofMatrixₗ :
-              Matrix (Λ' → S) (Λ' → S) ℂ ≃ₗ[ℂ] CStarMatrix (Λ' → S) (Λ' → S) ℂ).symm.toLinearMap)
-        (fun _ hx ↦ cstarMatrix_nonneg_iff_posSemidef.mpr
-          ((cstarMatrix_nonneg_iff_posSemidef.mp hx).quantumSpinExpectation h)) := by
+            (CStarMatrix.ofMatrixₗ : Matrix (Λ' → S) (Λ' → S) ℂ ≃ₗ[ℂ]
+              CStarMatrix (Λ' → S) (Λ' → S) ℂ).symm.toLinearMap)
+        (fun _ hx ↦ CStarMatrix.nonneg_iff_posSemidef.mpr
+          ((CStarMatrix.nonneg_iff_posSemidef.mp hx).quantumSpinExpectation h)) := by
   rfl
 
 /-- Evaluation of `CStarAlgebra.cstarSpinExpectation` via `CStarMatrix.ofMatrix`. -/
@@ -259,19 +254,21 @@ variable {L : Type u} {S : Type v} [DecidableEq L] [Fintype S] [DecidableEq S]
 
 private noncomputable def spinStageSeminorm {Λ : Finset L}
     (x : CStarMatrix (Λ → S) (Λ → S) ℂ) : ℝ :=
-  ⨅ Λ' : {Λ' : Finset L // Λ ⊆ Λ'}, ‖cstarSpinInclusion Λ'.2 x‖
+  ⨅ Λ' : {Λ' : Finset L // Λ ⊆ Λ'}, ‖cstarSpinInclusion Λ'.property x‖
 
 private lemma bddBelow_spinStageNorm {Λ : Finset L} (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
-    BddBelow (Set.range fun Λ' : {Λ' : Finset L // Λ ⊆ Λ'} ↦ ‖cstarSpinInclusion Λ'.2 x‖) :=
+    BddBelow
+      (Set.range fun Λ' : {Λ' : Finset L // Λ ⊆ Λ'} ↦ ‖cstarSpinInclusion Λ'.property x‖) :=
   ⟨0, by rintro _ ⟨_, rfl⟩; exact norm_nonneg _⟩
 
-private lemma spinStageSeminorm_le_norm {Λ : Finset L} (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
+private lemma spinStageSeminorm_le_norm {Λ : Finset L}
+    (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
     spinStageSeminorm x ≤ ‖x‖ := by
   simpa [spinStageSeminorm] using ciInf_le (bddBelow_spinStageNorm x) ⟨Λ, subset_refl Λ⟩
 
 private lemma tendsto_spinStageNormNet {Λ : Finset L} (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
-    Tendsto (fun Λ' : Finset L ↦ if h : Λ ⊆ Λ' then ‖cstarSpinInclusion h x‖ else 0) atTop
-      (𝓝 (spinStageSeminorm x)) := by
+    Tendsto (fun Λ' : Finset L ↦ if h : Λ ⊆ Λ' then ‖cstarSpinInclusion h x‖ else 0)
+      atTop (𝓝 (spinStageSeminorm x)) := by
   rw [Metric.tendsto_atTop]; intro ε hε
   have : Nonempty {Λ' : Finset L // Λ ⊆ Λ'} := ⟨⟨Λ, subset_refl Λ⟩⟩
   obtain ⟨⟨Λ₀, hΛ₀⟩, hΛ₀_lt⟩ :=
@@ -299,14 +296,15 @@ private lemma spinStageSeminorm_zero (Λ : Finset L) :
     spinStageSeminorm (0 : CStarMatrix (Λ → S) (Λ → S) ℂ) = 0 :=
   tendsto_nhds_unique (tendsto_spinStageNormNet (0 : CStarMatrix (Λ → S) (Λ → S) ℂ)) <|
     tendsto_const_nhds.congr' <|
-      eventually_atTop.mpr ⟨Λ, fun _ h ↦ by simp only [show Λ ⊆ _ from h, ↓reduceDIte, map_zero,
-        norm_zero]⟩
+      eventually_atTop.mpr ⟨Λ, fun _ h ↦ by
+        simp only [show Λ ⊆ _ from h, ↓reduceDIte, map_zero, norm_zero]⟩
 
 end StageSeminorm
 
 namespace QuasiLocalSpinAlg
 
-/-- Canonical region inclusion `CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ] QuasiLocalSpinAlg L S`. -/
+/-- Canonical region inclusion
+`CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ] QuasiLocalSpinAlg L S`. -/
 def ofRegion {L : Type u} {S : Type v} [DecidableEq L] [Fintype S] [DecidableEq S]
     (Λ : Finset L) :
     CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ] QuasiLocalSpinAlg L S where
@@ -319,7 +317,8 @@ theorem ofRegion_cstarSpinInclusion {L : Type u} {S : Type v} [DecidableEq L] [F
     [DecidableEq S] {Λ Λ' : Finset L} (h : Λ ⊆ Λ')
     (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
     ofRegion Λ' (cstarSpinInclusion h x) = ofRegion Λ x :=
-  (DirectLimit.Algebra.of_f (R := ℂ) (G := fun Δ : Finset L ↦ CStarMatrix (Δ → S) (Δ → S) ℂ)
+  (DirectLimit.Algebra.of_f (R := ℂ)
+    (G := fun Δ : Finset L ↦ CStarMatrix (Δ → S) (Δ → S) ℂ)
     (f := fun _ _ h ↦ cstarSpinInclusion (S := S) h) h x)
 
 /-- Underlying asymptotic $C^*$-seminorm function on `QuasiLocalSpinAlg L S`. -/
@@ -501,7 +500,8 @@ private lemma completion_ext_un {Y : Type*} [UniformSpace Y] [T2Space Y] [Comple
 
 private lemma completion_ext_bin {Y : Type*} [UniformSpace Y] [T2Space Y] [CompleteSpace Y]
     {f : QuasiLocalSpinAlg L S → Y} (hf : UniformContinuous f)
-    {op₁ : QuasiLocalSpin L S → QuasiLocalSpin L S → QuasiLocalSpin L S} {op₂ : Y → Y → Y}
+    {op₁ : QuasiLocalSpin L S → QuasiLocalSpin L S → QuasiLocalSpin L S}
+    {op₂ : Y → Y → Y}
     (h1 : Continuous fun p : QuasiLocalSpin L S × QuasiLocalSpin L S ↦ op₁ p.1 p.2)
     (h2 : Continuous fun p : Y × Y ↦ op₂ p.1 p.2)
     (hfg : ∀ u v : QuasiLocalSpinAlg L S, Completion.extension f (op₁ u v) = op₂ (f u) (f v))
@@ -558,8 +558,9 @@ theorem norm_quasiLocalSpinEmbed [Nonempty S] (Λ : Finset L)
     (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
     ‖quasiLocalSpinEmbed Λ x‖ = ‖x‖ := by
   rw [norm_quasiLocalSpinEmbed_eq_seminorm, spinStageSeminorm]
-  have hconst : ∀ Λ' : {Λ' : Finset L // Λ ⊆ Λ'}, ‖cstarSpinInclusion Λ'.2 x‖ = ‖x‖ :=
-    fun Λ' ↦ norm_cstarSpinInclusion Λ'.2 x
+  have hconst : ∀ Λ' : {Λ' : Finset L // Λ ⊆ Λ'},
+      ‖cstarSpinInclusion Λ'.property x‖ = ‖x‖ :=
+    fun Λ' ↦ norm_cstarSpinInclusion Λ'.property x
   have : Nonempty {Λ' : Finset L // Λ ⊆ Λ'} := ⟨⟨Λ, subset_refl Λ⟩⟩
   simp_rw [hconst, ciInf_const]
 
@@ -575,7 +576,8 @@ theorem quasiLocalSpinEmbed_injective [Nonempty S] (Λ : Finset L) :
 
 /-- Observables localized in disjoint finite regions commute in `QuasiLocalSpin L S`. -/
 theorem commute_quasiLocalSpinEmbed_of_disjoint {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
-    (x : CStarMatrix (Λ₁ → S) (Λ₁ → S) ℂ) (y : CStarMatrix (Λ₂ → S) (Λ₂ → S) ℂ) :
+    (x : CStarMatrix (Λ₁ → S) (Λ₁ → S) ℂ)
+    (y : CStarMatrix (Λ₂ → S) (Λ₂ → S) ℂ) :
     Commute (quasiLocalSpinEmbed Λ₁ x) (quasiLocalSpinEmbed Λ₂ y) := by
   have h₁ : Λ₁ ⊆ Λ₁ ∪ Λ₂ := Finset.subset_union_left
   have h₂ : Λ₂ ⊆ Λ₁ ∪ Λ₂ := Finset.subset_union_right
@@ -594,7 +596,8 @@ theorem dense_iUnion_range_quasiLocalSpinEmbed :
     Set.ext fun _ ↦ by
       simp only [Set.mem_iUnion, Set.mem_range]
       exact ⟨fun ⟨Λ, x, hx⟩ ↦ ⟨QuasiLocalSpinAlg.ofRegion Λ x, hx⟩,
-        fun ⟨w, hw⟩ ↦ by obtain ⟨Λ, x, rfl⟩ := DirectLimit.exists_eq_mk _ w; exact ⟨Λ, x, hw⟩⟩]
+        fun ⟨w, hw⟩ ↦ by
+          obtain ⟨Λ, x, rfl⟩ := DirectLimit.exists_eq_mk _ w; exact ⟨Λ, x, hw⟩⟩]
   exact Completion.denseRange_coe
 
 private lemma exists_subset_of_exhausting {M : Type*} {Λ : ℕ → Finset M}
@@ -657,8 +660,8 @@ private lemma lipschitzWith_quasiLocalSpinAlgLift :
   rw [spinStageSeminorm]
   have : Nonempty {Λ' : Finset L // Λ ⊆ Λ'} := ⟨⟨Λ, subset_refl Λ⟩⟩
   refine le_ciInf fun Λ' ↦ ?_
-  rw [← hφ Λ'.2 (a - b)]
-  exact NonUnitalStarAlgHom.norm_apply_le (φ Λ'.1).toNonUnitalStarAlgHom _
+  rw [← hφ Λ'.property (a - b)]
+  exact NonUnitalStarAlgHom.norm_apply_le (φ Λ'.val).toNonUnitalStarAlgHom _
 
 /-- Universal cocone extension of a compatible family of unital $*$-homomorphisms out of all
 finite-region matrix $C^*$-algebras to a unital $*$-homomorphism out of `QuasiLocalSpin L S`. -/
@@ -669,7 +672,8 @@ def quasiLocalSpinLift : QuasiLocalSpin L S →⋆ₐ[ℂ] A where
     rw [← Completion.coe_one (α := QuasiLocalSpinAlg L S), Completion.extension_coe huc, map_one]
   map_zero' := by
     have huc := (lipschitzWith_quasiLocalSpinAlgLift φ hφ).uniformContinuous
-    rw [← Completion.coe_zero (α := QuasiLocalSpinAlg L S), Completion.extension_coe huc, map_zero]
+    rw [← Completion.coe_zero (α := QuasiLocalSpinAlg L S),
+      Completion.extension_coe huc, map_zero]
   map_add' x y := by
     have huc := (lipschitzWith_quasiLocalSpinAlgLift φ hφ).uniformContinuous
     exact completion_ext_bin huc continuous_add continuous_add
@@ -701,7 +705,7 @@ end EmbedAndCocone
 instance instNontrivialQuasiLocalSpin (L : Type u) (S : Type v) [DecidableEq L] [Fintype S]
     [DecidableEq S] [Nonempty S] : Nontrivial (QuasiLocalSpin L S) := by
   have hne : (1 : CStarMatrix ((∅ : Finset L) → S) ((∅ : Finset L) → S) ℂ) ≠ 0 := by
-    let σ₀ : (∅ : Finset L) → S := fun i ↦ (Finset.notMem_empty i.1 i.2).elim
+    let σ₀ : (∅ : Finset L) → S := fun i ↦ (Finset.notMem_empty i.val i.property).elim
     intro h10
     have h := congrArg (fun M : CStarMatrix _ _ ℂ ↦ M σ₀ σ₀) h10
     simp at h
@@ -714,24 +718,14 @@ end QuasiLocalAlgebra
 
 section SiteEmbedding
 
-/-- Configuration bijection `(Λ → S) ≃ (Λ.map f → S)` induced by an injective site map `f`. -/
-def siteMapConfigEquiv {L : Type u} {L' : Type u'} {S : Type v} (f : L ↪ L') (Λ : Finset L) :
-    (Λ → S) ≃ (Λ.map f → S) :=
-  Equiv.arrowCongr
-    { toFun := fun i ↦ ⟨f i.1, Finset.mem_map_of_mem f i.2⟩
-      invFun := fun j ↦ ⟨(Finset.mem_map.mp j.2).choose, (Finset.mem_map.mp j.2).choose_spec.1⟩
-      left_inv := fun i ↦ Subtype.ext <| f.injective (Finset.mem_map.mp
-        (Finset.mem_map_of_mem f i.2)).choose_spec.2
-      right_inv := fun j ↦ Subtype.ext (Finset.mem_map.mp j.2).choose_spec.2 }
-    (Equiv.refl S)
-
 variable {L : Type u} {L' : Type u'} {L'' : Type u''} {S : Type v}
   [DecidableEq L] [DecidableEq L'] [DecidableEq L''] [Fintype S] [DecidableEq S]
 
-/-- Unital $*$-homomorphism `A_Λ →⋆ₐ[ℂ] A_{Λ.map f}` induced on local matrix algebras by an
-injective site map `f : L ↪ L'`. -/
+/-- Unital $*$-homomorphism `A_Λ →⋆ₐ[ℂ] A_{Λ.map f}` induced on local matrix algebras by
+an injective site map `f : L ↪ L'`. -/
 def cstarSpinMapRegion (f : L ↪ L') (Λ : Finset L) :
-    CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ] CStarMatrix (Λ.map f → S) (Λ.map f → S) ℂ :=
+    CStarMatrix (Λ → S) (Λ → S) ℂ →⋆ₐ[ℂ]
+      CStarMatrix (Λ.map f → S) (Λ.map f → S) ℂ :=
   (CStarMatrix.reindexₐ ℂ ℂ (siteMapConfigEquiv (S := S) f Λ)).toStarAlgHom
 
 /-- Definitional unfolding of `CStarAlgebra.cstarSpinMapRegion`. -/
@@ -744,8 +738,8 @@ theorem cstarSpinMapRegion_def (f : L ↪ L') (Λ : Finset L) :
 theorem cstarSpinMapRegion_apply (f : L ↪ L') (Λ : Finset L)
     (x : CStarMatrix (Λ → S) (Λ → S) ℂ) (σ τ : Λ.map f → S) :
     cstarSpinMapRegion f Λ x σ τ =
-      x (fun i ↦ σ ⟨f i.1, Finset.mem_map_of_mem f i.2⟩)
-        (fun i ↦ τ ⟨f i.1, Finset.mem_map_of_mem f i.2⟩) := by
+      x (fun i ↦ σ ⟨f i.val, Finset.mem_map_of_mem f i.property⟩)
+        (fun i ↦ τ ⟨f i.val, Finset.mem_map_of_mem f i.property⟩) := by
   rfl
 
 /-- Every local site-relabelling morphism `cstarSpinMapRegion f Λ` is injective. -/
@@ -761,29 +755,19 @@ theorem norm_cstarSpinMapRegion (f : L ↪ L') (Λ : Finset L)
   NonUnitalStarAlgHom.norm_map (cstarSpinMapRegion f Λ).toNonUnitalStarAlgHom
     (cstarSpinMapRegion_injective f Λ) x
 
-private lemma cstarSpinMapRegion_cstarSpinInclusion (f : L ↪ L') {Λ Λ' : Finset L} (h : Λ ⊆ Λ')
-    (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
+private lemma cstarSpinMapRegion_cstarSpinInclusion (f : L ↪ L') {Λ Λ' : Finset L}
+    (h : Λ ⊆ Λ') (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
     cstarSpinMapRegion f Λ' (cstarSpinInclusion h x) =
       cstarSpinInclusion (Finset.map_subset_map.mpr h) (cstarSpinMapRegion f Λ x) := by
-  ext σ τ
-  change TauCeti.QuantumSpin.inclusion h (CStarMatrix.ofMatrix.symm x)
-      ((siteMapConfigEquiv f Λ').symm σ) ((siteMapConfigEquiv f Λ').symm τ) =
-    TauCeti.QuantumSpin.inclusion (Finset.map_subset_map.mpr h)
-      (CStarMatrix.ofMatrix.symm (cstarSpinMapRegion f Λ x)) σ τ
-  simp only [TauCeti.QuantumSpin.inclusion_apply]
-  have hcond : (∀ i : Λ', (i : L) ∉ Λ →
-      σ ⟨f i.1, Finset.mem_map_of_mem f i.2⟩ = τ ⟨f i.1, Finset.mem_map_of_mem f i.2⟩) ↔
-      (∀ k : Λ'.map f, (k : L') ∉ Λ.map f → σ k = τ k) := by
-    refine ⟨fun H k hk ↦ ?_, fun H i hi ↦
-      H ⟨f i.1, Finset.mem_map_of_mem f i.2⟩ (by simpa [Finset.mem_map' f] using hi)⟩
-    obtain ⟨j, hj, hfj⟩ := Finset.mem_map.mp k.2
-    have hnot : j ∉ Λ := fun hjΛ ↦ hk (hfj ▸ Finset.mem_map_of_mem f hjΛ)
-    have hk_eq : (⟨f j, Finset.mem_map_of_mem f hj⟩ : Λ'.map f) = k := Subtype.ext hfj
-    simpa [hk_eq] using H ⟨j, hj⟩ hnot
-  exact if_congr hcond rfl rfl
+  apply CStarMatrix.ofMatrix.symm.injective
+  have heq : ∀ (Δ : Finset L) (y : CStarMatrix (Δ → S) (Δ → S) ℂ),
+      CStarMatrix.ofMatrix.symm (cstarSpinMapRegion f Δ y) =
+        spinMapRegion f Δ (CStarMatrix.ofMatrix.symm y) := fun _ _ ↦ rfl
+  rw [heq, ofMatrix_symm_cstarSpinInclusion, spinMapRegion_inclusion,
+    ofMatrix_symm_cstarSpinInclusion, heq]
 
-/-- Covariant unital $*$-homomorphism `QuasiLocalSpin L S →⋆ₐ[ℂ] QuasiLocalSpin L' S` induced by
-an injective site map `f : L ↪ L'`. -/
+/-- Covariant unital $*$-homomorphism `QuasiLocalSpin L S →⋆ₐ[ℂ] QuasiLocalSpin L' S`
+induced by an injective site map `f : L ↪ L'`. -/
 def quasiLocalSpinMap (f : L ↪ L') : QuasiLocalSpin L S →⋆ₐ[ℂ] QuasiLocalSpin L' S :=
   quasiLocalSpinLift
     (fun Λ ↦ (quasiLocalSpinEmbed (Λ.map f)).comp (cstarSpinMapRegion f Λ))
@@ -805,8 +789,9 @@ theorem quasiLocalSpinMap_def (f : L ↪ L') :
       quasiLocalSpinLift
         (fun Λ ↦ (quasiLocalSpinEmbed (Λ.map f)).comp (cstarSpinMapRegion f Λ))
         (fun _ _ h x ↦ by
-          rw [StarAlgHom.comp_apply, StarAlgHom.comp_apply, ← quasiLocalSpinEmbed_cstarSpinInclusion
-            (Finset.map_subset_map.mpr h), cstarSpinMapRegion_cstarSpinInclusion f h x]) :=
+          rw [StarAlgHom.comp_apply, StarAlgHom.comp_apply,
+            ← quasiLocalSpinEmbed_cstarSpinInclusion (Finset.map_subset_map.mpr h),
+            cstarSpinMapRegion_cstarSpinInclusion f h x]) :=
   quasiLocalSpin_hom_ext fun Λ x ↦ by
     rw [quasiLocalSpinMap_embed, quasiLocalSpinLift_embed, StarAlgHom.comp_apply]
 
@@ -827,7 +812,7 @@ theorem quasiLocalSpinMap_id :
   change TauCeti.QuantumSpin.inclusion hsub
       (CStarMatrix.ofMatrix.symm (cstarSpinMapRegion (.refl L) Λ x)) σ τ =
     CStarMatrix.ofMatrix.symm x σ τ
-  have hmem : ∀ i : Λ, (i : L) ∈ Λ.map (Function.Embedding.refl L) := fun i ↦ by simp [i.2]
+  have hmem : ∀ i : Λ, (i : L) ∈ Λ.map (Function.Embedding.refl L) := fun i ↦ by simp [i.property]
   simp only [TauCeti.QuantumSpin.inclusion_apply, hmem, not_true_eq_false, IsEmpty.forall_iff,
     implies_true, ↓reduceIte]
   rfl
@@ -843,7 +828,8 @@ theorem quasiLocalSpinMap_comp (f : L ↪ L') (g : L' ↪ L'') :
   congr 1
   ext σ τ
   change TauCeti.QuantumSpin.inclusion hsub
-      (CStarMatrix.ofMatrix.symm (cstarSpinMapRegion g (Λ.map f) (cstarSpinMapRegion f Λ x))) σ τ =
+      (CStarMatrix.ofMatrix.symm
+        (cstarSpinMapRegion g (Λ.map f) (cstarSpinMapRegion f Λ x))) σ τ =
     cstarSpinMapRegion (f.trans g) Λ x σ τ
   have hmem : ∀ k : Λ.map (f.trans g), (k : L'') ∈ (Λ.map f).map g := fun k ↦ by
     simp [Finset.map_map]
@@ -860,7 +846,8 @@ theorem norm_quasiLocalSpinMap [Nonempty S] (f : L ↪ L') (z : QuasiLocalSpin L
   | hp => exact isClosed_eq (continuous_norm.comp (map_continuous _)) continuous_norm
   | ih w =>
     obtain ⟨Λ, x, rfl⟩ := DirectLimit.exists_eq_mk _ w
-    change ‖quasiLocalSpinMap (S := S) f (quasiLocalSpinEmbed Λ x)‖ = ‖quasiLocalSpinEmbed Λ x‖
+    change ‖quasiLocalSpinMap (S := S) f (quasiLocalSpinEmbed Λ x)‖ =
+      ‖quasiLocalSpinEmbed Λ x‖
     rw [quasiLocalSpinMap_embed, norm_quasiLocalSpinEmbed, norm_cstarSpinMapRegion,
       norm_quasiLocalSpinEmbed]
 
@@ -881,7 +868,8 @@ section StateLiftHelper
 
 private def liftCompatibleAlgFunctional
     (ψ : ∀ Δ : Finset L, CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ)
-    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
+    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂)
+      (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
       ψ Δ₂ (cstarSpinInclusion h x) = ψ Δ₁ x) :
     QuasiLocalSpinAlg L S →ₗ[ℂ] ℂ :=
   DirectLimit.Module.lift ℂ (Finset L) (fun Δ ↦ CStarMatrix (Δ → S) (Δ → S) ℂ)
@@ -889,9 +877,11 @@ private def liftCompatibleAlgFunctional
 
 private lemma lipschitzWith_liftCompatibleAlgFunctional
     (ψ : ∀ Δ : Finset L, CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ)
-    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
+    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂)
+      (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
       ψ Δ₂ (cstarSpinInclusion h x) = ψ Δ₁ x)
-    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ), ‖ψ Δ x‖ ≤ ‖x‖) :
+    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ),
+      ‖ψ Δ x‖ ≤ ‖x‖) :
     LipschitzWith 1 (liftCompatibleAlgFunctional ψ hcompat) := by
   refine LipschitzWith.of_dist_le_mul <| DirectLimit.induction₂ _ fun Δ a b ↦ ?_
   rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, ← map_sub, DirectLimit.sub_def,
@@ -900,14 +890,16 @@ private lemma lipschitzWith_liftCompatibleAlgFunctional
   rw [spinStageSeminorm]
   have : Nonempty {Δ' : Finset L // Δ ⊆ Δ'} := ⟨⟨Δ, subset_refl Δ⟩⟩
   refine le_ciInf fun Δ' ↦ ?_
-  rw [← hcompat Δ'.2 (a - b)]
-  exact hbound Δ'.1 _
+  rw [← hcompat Δ'.property (a - b)]
+  exact hbound Δ'.val _
 
 private def liftCompatibleStateFunctional
     (ψ : ∀ Δ : Finset L, CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ)
-    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
+    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂)
+      (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
       ψ Δ₂ (cstarSpinInclusion h x) = ψ Δ₁ x)
-    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ), ‖ψ Δ x‖ ≤ ‖x‖) :
+    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ),
+      ‖ψ Δ x‖ ≤ ‖x‖) :
     WeakDual ℂ (QuasiLocalSpin L S) :=
   let huc := (lipschitzWith_liftCompatibleAlgFunctional ψ hcompat hbound).uniformContinuous
   let fLin : QuasiLocalSpin L S →ₗ[ℂ] ℂ :=
@@ -929,9 +921,11 @@ private def liftCompatibleStateFunctional
 
 private lemma liftCompatibleStateFunctional_embed
     (ψ : ∀ Δ : Finset L, CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ)
-    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
+    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂)
+      (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
       ψ Δ₂ (cstarSpinInclusion h x) = ψ Δ₁ x)
-    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ), ‖ψ Δ x‖ ≤ ‖x‖)
+    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ),
+      ‖ψ Δ x‖ ≤ ‖x‖)
     (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ) :
     liftCompatibleStateFunctional ψ hcompat hbound (quasiLocalSpinEmbed Δ x) = ψ Δ x :=
   Completion.extension_coe
@@ -940,9 +934,11 @@ private lemma liftCompatibleStateFunctional_embed
 
 private lemma liftCompatibleStateFunctional_mem_stateSpace [Nonempty S]
     (ψ : ∀ Δ : Finset L, CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ)
-    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
+    (hcompat : ∀ ⦃Δ₁ Δ₂ : Finset L⦄ (h : Δ₁ ⊆ Δ₂)
+      (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ),
       ψ Δ₂ (cstarSpinInclusion h x) = ψ Δ₁ x)
-    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ), ‖ψ Δ x‖ ≤ ‖x‖)
+    (hbound : ∀ (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ),
+      ‖ψ Δ x‖ ≤ ‖x‖)
     (hone : ψ ∅ 1 = 1) :
     liftCompatibleStateFunctional ψ hcompat hbound ∈
       TauCeti.stateSpace (QuasiLocalSpin L S) := by
@@ -993,7 +989,8 @@ theorem isProjectiveSpinStateSeq_iff {Λ : ℕ → Finset L} (hmono : Monotone �
   rfl
 
 /-- Multi-step compatibility of a projective spin state sequence for arbitrary `m ≤ n`. -/
-theorem IsProjectiveSpinStateSeq.map_cstarSpinInclusion {Λ : ℕ → Finset L} {hmono : Monotone Λ}
+theorem IsProjectiveSpinStateSeq.map_cstarSpinInclusion {Λ : ℕ → Finset L}
+    {hmono : Monotone Λ}
     {φ : ∀ n : ℕ, WeakDual ℂ (CStarMatrix (Λ n → S) (Λ n → S) ℂ)}
     (hφ : IsProjectiveSpinStateSeq hmono φ) {m n : ℕ} (hmn : m ≤ n)
     (x : CStarMatrix (Λ m → S) (Λ m → S) ℂ) :
@@ -1012,7 +1009,8 @@ theorem IsProjectiveSpinStateSeq.map_cstarSpinInclusion {Λ : ℕ → Finset L} 
 
 section ProjectiveExtension
 
-variable {Λ : ℕ → Finset L} {φ : ∀ n : ℕ, WeakDual ℂ (CStarMatrix (Λ n → S) (Λ n → S) ℂ)}
+variable {Λ : ℕ → Finset L}
+  {φ : ∀ n : ℕ, WeakDual ℂ (CStarMatrix (Λ n → S) (Λ n → S) ℂ)}
 
 private def projStageFunctional (hmono : Monotone Λ) (hcov : ∀ i : L, ∃ n : ℕ, i ∈ Λ n)
     (φ : ∀ n : ℕ, WeakDual ℂ (CStarMatrix (Λ n → S) (Λ n → S) ℂ)) (Δ : Finset L) :
@@ -1037,7 +1035,8 @@ private lemma projStageFunctional_eq_of_subset {hmono : Monotone Λ}
 
 private lemma projStageFunctional_compat {hmono : Monotone Λ}
     (hcov : ∀ i : L, ∃ n : ℕ, i ∈ Λ n) (hφ : IsProjectiveSpinStateSeq hmono φ)
-    {Δ₁ Δ₂ : Finset L} (h : Δ₁ ⊆ Δ₂) (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ) :
+    {Δ₁ Δ₂ : Finset L} (h : Δ₁ ⊆ Δ₂)
+    (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ) :
     projStageFunctional hmono hcov φ Δ₂ (cstarSpinInclusion h x) =
       projStageFunctional hmono hcov φ Δ₁ x := by
   obtain ⟨n, h₂⟩ := exists_subset_of_exhausting hcov hmono Δ₂
@@ -1051,7 +1050,8 @@ private lemma projStageFunctional_norm_le {hmono : Monotone Λ}
     ‖projStageFunctional hmono hcov φ Δ x‖ ≤ ‖x‖ := by
   obtain ⟨n, hΔ⟩ := exists_subset_of_exhausting hcov hmono Δ
   rw [projStageFunctional_eq_of_subset hcov hφ hΔ]
-  exact (TauCeti.norm_apply_le_of_mem_stateSpace (hφ.1 n) _).trans (norm_cstarSpinInclusion_le hΔ x)
+  exact (TauCeti.norm_apply_le_of_mem_stateSpace (hφ.1 n) _).trans
+    (norm_cstarSpinInclusion_le hΔ x)
 
 /-- Unique global state on `QuasiLocalSpin L S` extending a projective sequence of local states
 along a monotone exhausting sequence of finite regions `Λ : ℕ → Finset L`. -/
@@ -1111,57 +1111,23 @@ end ProjectiveExtension
 
 section LocalStateExtension
 
-private def localExtendStageFunctional (Λ : Finset L)
-    (ω : WeakDual ℂ (CStarMatrix (Λ → S) (Λ → S) ℂ)) (Δ : Finset L) :
-    CStarMatrix (Δ → S) (Δ → S) ℂ →ₗ[ℂ] ℂ :=
-  (WeakDual.toStrongDual ω).toLinearMap.comp
-    ((cstarSpinExpectation (Finset.subset_union_left : Λ ⊆ Λ ∪ Δ)).toLinearMap.comp
-      (cstarSpinInclusion (Finset.subset_union_right : Δ ⊆ Λ ∪ Δ)).toAlgHom.toLinearMap)
+open scoped Matrix.Norms.L2Operator MatrixOrder
 
-private lemma localExtendStageFunctional_compat [Nonempty S] (Λ : Finset L)
-    (ω : WeakDual ℂ (CStarMatrix (Λ → S) (Λ → S) ℂ)) {Δ₁ Δ₂ : Finset L} (h : Δ₁ ⊆ Δ₂)
-    (x : CStarMatrix (Δ₁ → S) (Δ₁ → S) ℂ) :
-    localExtendStageFunctional Λ ω Δ₂ (cstarSpinInclusion h x) =
-      localExtendStageFunctional Λ ω Δ₁ x := by
-  change ω (cstarSpinExpectation Finset.subset_union_left
-      (cstarSpinInclusion Finset.subset_union_right (cstarSpinInclusion h x))) =
-    ω (cstarSpinExpectation Finset.subset_union_left
-      (cstarSpinInclusion Finset.subset_union_right x))
-  have hU : Λ ∪ Δ₁ ⊆ Λ ∪ Δ₂ := Finset.union_subset_union (subset_refl Λ) h
-  rw [cstarSpinInclusion_cstarSpinInclusion,
-    show (Finset.subset_union_left : Λ ⊆ Λ ∪ Δ₂) =
-      (Finset.subset_union_left : Λ ⊆ Λ ∪ Δ₁).trans hU from rfl,
-    ← cstarSpinExpectation_cstarSpinExpectation Finset.subset_union_left hU,
-    cstarSpinExpectation_cstarSpinInclusion_of_subset Finset.subset_union_right hU
-      (h.trans Finset.subset_union_right)]
+private def toQuasiLocalSpinAlgebraHom [Nonempty S] :
+    QuasiLocalSpin L S →⋆ₐ[ℂ] QuasiLocalSpinAlgebra L S :=
+  quasiLocalSpinLift
+    (fun Λ ↦ (embedLocalSpin Λ).comp CStarMatrix.ofMatrixStarAlgEquiv.symm.toStarAlgHom)
+    fun _ _ h x ↦ by
+      change embedLocalSpin _ (TauCeti.QuantumSpin.inclusion h (CStarMatrix.ofMatrix.symm x)) =
+        embedLocalSpin _ (CStarMatrix.ofMatrix.symm x)
+      rw [embedLocalSpin_inclusion]
 
-private lemma localExtendStageFunctional_norm_le [Nonempty S] (Λ : Finset L)
-    {ω : WeakDual ℂ (CStarMatrix (Λ → S) (Λ → S) ℂ)}
-    (hω : ω ∈ TauCeti.stateSpace (CStarMatrix (Λ → S) (Λ → S) ℂ))
-    (Δ : Finset L) (x : CStarMatrix (Δ → S) (Δ → S) ℂ) :
-    ‖localExtendStageFunctional Λ ω Δ x‖ ≤ ‖x‖ := by
-  let U : Finset L := Λ ∪ Δ
-  let E : CStarMatrix (U → S) (U → S) ℂ →L[ℂ] CStarMatrix (Λ → S) (Λ → S) ℂ :=
-    (PositiveContinuousLinearMap.ofClass
-      (cstarSpinExpectation (S := S) (Finset.subset_union_left : Λ ⊆ U)))
-  let ι : CStarMatrix (Δ → S) (Δ → S) ℂ →L[ℂ] CStarMatrix (U → S) (U → S) ℂ :=
-    (PositiveContinuousLinearMap.ofClass
-      (cstarSpinInclusion (S := S) (Finset.subset_union_right : Δ ⊆ U)))
-  let ψW : WeakDual ℂ (CStarMatrix (Δ → S) (Δ → S) ℂ) :=
-    StrongDual.toWeakDual (((WeakDual.toStrongDual ω).comp E).comp ι)
-  have hψW_apply : ∀ y, ψW y = localExtendStageFunctional Λ ω Δ y := fun _ ↦ rfl
-  have hψW : ψW ∈ TauCeti.stateSpace (CStarMatrix (Δ → S) (Δ → S) ℂ) := by
-    refine TauCeti.mem_stateSpace_iff_map_one.mpr ⟨fun a ha ↦ ?_, ?_⟩
-    · rw [hψW_apply]
-      exact TauCeti.map_nonneg_of_mem_stateSpace hω
-        ((cstarSpinExpectation Finset.subset_union_left).map_nonneg
-          (map_nonneg (cstarSpinInclusion Finset.subset_union_right) ha))
-    · rw [hψW_apply]
-      change ω (cstarSpinExpectation Finset.subset_union_left
-        (cstarSpinInclusion Finset.subset_union_right 1)) = 1
-      rw [map_one, cstarSpinExpectation_one, TauCeti.map_one_of_mem_stateSpace hω]
-  rw [← hψW_apply]
-  exact TauCeti.norm_apply_le_of_mem_stateSpace hψW x
+private lemma toQuasiLocalSpinAlgebraHom_embed [Nonempty S] (Λ : Finset L)
+    (x : CStarMatrix (Λ → S) (Λ → S) ℂ) :
+    toQuasiLocalSpinAlgebraHom (quasiLocalSpinEmbed Λ x) =
+      embedLocalSpin Λ (CStarMatrix.ofMatrix.symm x) := by
+  simp only [toQuasiLocalSpinAlgebraHom, quasiLocalSpinLift_embed, StarAlgHom.comp_apply]
+  rfl
 
 /-- Canonical conditional-expectation extension of a local state `ω` on region `Λ` to a global
 state on `QuasiLocalSpin L S` (extending outside `Λ` by the normalized tracial state). -/
@@ -1169,20 +1135,23 @@ def localSpinStateExtend [Nonempty S] (Λ : Finset L)
     (ω : WeakDual ℂ (CStarMatrix (Λ → S) (Λ → S) ℂ))
     (hω : ω ∈ TauCeti.stateSpace (CStarMatrix (Λ → S) (Λ → S) ℂ)) :
     WeakDual ℂ (QuasiLocalSpin L S) :=
-  liftCompatibleStateFunctional (localExtendStageFunctional Λ ω)
-    (fun _ _ h x ↦ localExtendStageFunctional_compat Λ ω h x)
-    (localExtendStageFunctional_norm_le Λ hω)
+  let ωM : WeakDual ℂ (Matrix (Λ → S) (Λ → S) ℂ) :=
+    TauCeti.pullbackFunctional (Matrix (Λ → S) (Λ → S) ℂ)
+      (CStarMatrix.ofMatrixStarAlgEquiv : Matrix (Λ → S) (Λ → S) ℂ ≃⋆ₐ[ℂ]
+        CStarMatrix (Λ → S) (Λ → S) ℂ).toStarAlgHom ω
+  have hωM : ωM ∈ TauCeti.stateSpace (Matrix (Λ → S) (Λ → S) ℂ) :=
+    TauCeti.mapsTo_pullbackFunctional_stateSpace _ hω
+  TauCeti.pullbackFunctional (QuasiLocalSpin L S) toQuasiLocalSpinAlgebraHom
+    (extendSingleRegionState Λ ωM hωM)
 
 /-- The canonical extension `localSpinStateExtend Λ ω hω` belongs to the global state space
 `TauCeti.stateSpace (QuasiLocalSpin L S)`. -/
 theorem localSpinStateExtend_mem_stateSpace [Nonempty S] (Λ : Finset L)
     (ω : WeakDual ℂ (CStarMatrix (Λ → S) (Λ → S) ℂ))
     (hω : ω ∈ TauCeti.stateSpace (CStarMatrix (Λ → S) (Λ → S) ℂ)) :
-    localSpinStateExtend Λ ω hω ∈ TauCeti.stateSpace (QuasiLocalSpin L S) := by
-  refine liftCompatibleStateFunctional_mem_stateSpace _ _ _ ?_
-  change ω (cstarSpinExpectation Finset.subset_union_left
-    (cstarSpinInclusion Finset.subset_union_right 1)) = 1
-  rw [map_one, cstarSpinExpectation_one, TauCeti.map_one_of_mem_stateSpace hω]
+    localSpinStateExtend Λ ω hω ∈ TauCeti.stateSpace (QuasiLocalSpin L S) :=
+  TauCeti.mapsTo_pullbackFunctional_stateSpace _
+    (extendSingleRegionState_mem_stateSpace _ _ _)
 
 /-- On any subregion `Δ ⊆ Λ`, `localSpinStateExtend Λ ω hω` agrees with `ω` composed with
 `cstarSpinInclusion h`. -/
@@ -1191,12 +1160,10 @@ theorem localSpinStateExtend_embed_of_subset [Nonempty S] {Δ Λ : Finset L} (h 
     (hω : ω ∈ TauCeti.stateSpace (CStarMatrix (Λ → S) (Λ → S) ℂ))
     (x : CStarMatrix (Δ → S) (Δ → S) ℂ) :
     localSpinStateExtend Λ ω hω (quasiLocalSpinEmbed Δ x) = ω (cstarSpinInclusion h x) := by
-  change liftCompatibleStateFunctional _ _ _ (quasiLocalSpinEmbed Δ x) = _
-  rw [liftCompatibleStateFunctional_embed]
-  change ω (cstarSpinExpectation Finset.subset_union_left
-    (cstarSpinInclusion Finset.subset_union_right x)) = ω (cstarSpinInclusion h x)
-  rw [cstarSpinExpectation_cstarSpinInclusion_of_subset h Finset.subset_union_left
-    Finset.subset_union_right]
+  simp only [localSpinStateExtend, TauCeti.pullbackFunctional_apply,
+    toQuasiLocalSpinAlgebraHom_embed]
+  rw [extendSingleRegionState_embedLocalSpin_of_subset h, TauCeti.pullbackFunctional_apply]
+  rfl
 
 @[simp]
 theorem localSpinStateExtend_embed_self [Nonempty S] (Λ : Finset L)
@@ -1209,8 +1176,9 @@ theorem localSpinStateExtend_embed_self [Nonempty S] (Λ : Finset L)
 end LocalStateExtension
 
 /-- **Weak-* convergence criterion on `TauCeti.stateSpace (QuasiLocalSpin L S)`**: along any
-monotone exhausting sequence of finite regions `Λ : ℕ → Finset L`, a sequence of states converges
-weak-* to a state `ω` if and only if it converges pointwise on every local algebra `A_{Λ N}`. -/
+monotone exhausting sequence of finite regions `Λ : ℕ → Finset L`, a sequence of states
+converges weak-* to a state `ω` if and only if it converges pointwise on every local algebra
+`A_{Λ N}`. -/
 theorem tendsto_stateSpace_quasiLocalSpin_iff {Λ : ℕ → Finset L} (hmono : Monotone Λ)
     (hcov : ∀ i : L, ∃ n : ℕ, i ∈ Λ n)
     {ω_seq : ℕ → WeakDual ℂ (QuasiLocalSpin L S)}
@@ -1221,13 +1189,9 @@ theorem tendsto_stateSpace_quasiLocalSpin_iff {Λ : ℕ → Finset L} (hmono : M
       ∀ (N : ℕ) (x : CStarMatrix (Λ N → S) (Λ N → S) ℂ),
         Tendsto (fun k ↦ ω_seq k (quasiLocalSpinEmbed (Λ N) x))
           atTop (𝓝 (ω (quasiLocalSpinEmbed (Λ N) x))) := by
-  refine ⟨fun h N x ↦ ((WeakDual.eval_continuous (quasiLocalSpinEmbed (Λ N) x)).tendsto ω).comp h,
-    fun hloc ↦ ?_⟩
-  have hiff := WeakBilin.tendsto_iff_forall_eval_tendsto
-    (B := topDualPairing ℂ (QuasiLocalSpin L S)) (l := atTop) (f := ω_seq) (x := ω)
-    ContinuousLinearMap.coe_injective
-  refine hiff.mpr fun z ↦ ?_
-  change Tendsto (fun k ↦ ω_seq k z) atTop (𝓝 (ω z))
+  refine ⟨fun h N x ↦ ?_, fun hloc ↦ ?_⟩
+  · exact ((WeakDual.continuous_eval continuous_id (quasiLocalSpinEmbed (Λ N) x)).tendsto ω).comp h
+  refine WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun z ↦ ?_
   rw [Metric.tendsto_atTop]
   intro ε hε
   have hε3 : 0 < ε / 3 := by positivity
@@ -1243,7 +1207,8 @@ theorem tendsto_stateSpace_quasiLocalSpin_iff {Λ : ℕ → Finset L} (hmono : M
   have h2 : ‖ω (quasiLocalSpinEmbed (Λ N) x) - ω z‖ ≤
       ‖z - quasiLocalSpinEmbed (Λ N) x‖ := by
     rw [← map_sub ω, norm_sub_rev]; exact TauCeti.norm_apply_le_of_mem_stateSpace hω _
-  have h3 : ‖ω_seq k (quasiLocalSpinEmbed (Λ N) x) - ω (quasiLocalSpinEmbed (Λ N) x)‖ < ε / 3 := by
+  have h3 : ‖ω_seq k (quasiLocalSpinEmbed (Λ N) x) -
+      ω (quasiLocalSpinEmbed (Λ N) x)‖ < ε / 3 := by
     simpa [dist_eq_norm] using hK k hk
   rw [dist_eq_norm]
   calc ‖ω_seq k z - ω z‖

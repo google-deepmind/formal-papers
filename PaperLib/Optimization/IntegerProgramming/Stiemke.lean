@@ -28,6 +28,11 @@ from Fourier–Motzkin feasibility duality (`Matrix.exists_mulVec_le_iff_not_exi
   for zero-sum primal vectors.
 - `Matrix.exists_nontrivial_stiemke_separation`: nontrivial separation witnesses on `Fin 2 → ℝ`
   exhibiting matrices realizing each branch of Stiemke's alternative.
+
+## References
+
+* Yinuo Liu, *There Is No Free Lunch in RLVR: Every pass@1 Gain Has a pass@k Price*,
+  arXiv:2610.39295 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix

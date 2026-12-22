@@ -34,6 +34,11 @@ almost sure integer-valuedness together with the scalar functional strong law of
   rate `N(u)/u → 1` and compact-uniform convergence of `u ↦ N(n u)/n` to `id`.
 - `ProbabilityTheory.not_isUnitPoissonProcess_deterministic_drift`: negative sharpness witness
   showing deterministic unit-speed drift is not a unit-rate Poisson process.
+
+## References
+
+* Andrew Daw, Chloe Pache, Angela Zhou, *Due Process on Hold: A Queueing Framework for Improving
+  Access in SNAP*, arXiv:2605.15165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,12 +172,12 @@ theorem IsUnitPoissonProcess.ae_natCast_range (h : IsUnitPoissonProcess P N) :
       have htend_nn : Tendsto
           (fun m : ℕ ↦ (⟨(u m : ℝ), le_of_lt (ht.trans_lt (hu1 m))⟩ : ℝ≥0))
           atTop (𝓝 (⟨t, ht⟩ : ℝ≥0)) :=
-        tendsto_subtype_rng.mpr htend_real
+        NNReal.tendsto_coe.mp htend_real
       have htend_u : Tendsto
           (fun m : ℕ ↦ (⟨(u m : ℝ), le_of_lt (ht.trans_lt (hu1 m))⟩ : ℝ≥0))
           atTop (𝓝[>] (⟨t, ht⟩ : ℝ≥0)) :=
         tendsto_nhdsWithin_iff.mpr ⟨htend_nn, Filter.Eventually.of_forall fun m ↦
-          show (⟨t, ht⟩ : ℝ≥0) < ⟨(u m : ℝ), _⟩ from Subtype.mk_lt_mk.mpr (hu1 m)⟩
+          show (⟨t, ht⟩ : ℝ≥0) < ⟨(u m : ℝ), _⟩ from Nonneg.mk_lt_mk.mpr (hu1 m)⟩
       have hrc : Tendsto (fun m : ℕ ↦ N (u m : ℝ) ω) atTop (𝓝 (N t ω)) :=
         ((h.isCadlag ω).isRightContinuous ⟨t, ht⟩).tendsto.comp htend_u
       exact hclosed.mem_of_tendsto hrc (Filter.Eventually.of_forall fun m ↦ hω (u m))

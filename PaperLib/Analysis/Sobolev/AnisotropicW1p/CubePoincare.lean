@@ -64,6 +64,12 @@ zero-set counterexample showing why the quotient form requires the positive-meas
   `Sobolev.measureReal_rpow_mul_norm_value_le_openCube`,
   `Sobolev.norm_value_le_openCube_of_pos`.
 * `Sobolev.exists_cube_poincare_null_zero_set_counterexample`.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *On the continuity of
+  solutions to the anisotropic $N$-Laplacian with $L^1$ lower order term*, arXiv:2505.03381
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,7 +281,7 @@ private lemma volume_openCube_rpow_inv {N : ℕ} (hN : 1 ≤ N) (y : Fin N → �
 
 /-- Step 1a: $q$-independent Poincaré--Wirtinger bound on an open cube `Q(y, ρ)`. -/
 private lemma eLpNorm_value_sub_setAverage_openCube_le {N : ℕ} (hN : 1 ≤ N) {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] (hq : q ≠ ⊤) (y : Fin N → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
+    [Fact (1 ≤ q)] (y : Fin N → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
     (w : W1p (volume : Measure (EuclideanSpace ℝ (Fin N))) (MeasureTheory.openCube y ρ) q) :
     let Q : Set (EuclideanSpace ℝ (Fin N)) := MeasureTheory.openCube y ρ
     eLpNorm (fun x ↦ W1p.value w x - ⨍ z in Q, W1p.value w z ∂volume) q
@@ -287,9 +293,9 @@ private lemma eLpNorm_value_sub_setAverage_openCube_le {N : ℕ} (hN : 1 ≤ N) 
   dsimp only
   let E := EuclideanSpace ℝ (Fin N)
   let Q := MeasureTheory.openCube y ρ
-  have hpw := W1p.eLpNorm_value_sub_setAverage_le_of_convex (Omega := Q) (S := (Q : Set E)) hq
+  have hpw := W1p.eLpNorm_value_sub_setAverage_le_of_convex (Omega := Q) (S := (Q : Set E))
     (MeasureTheory.convex_openCube y ρ) (MeasureTheory.isBounded_openCube y ρ)
-    Q.isOpen.measurableSet.nullMeasurableSet subset_rfl (volume_openCube_ne_zero y hρ) w
+    subset_rfl (volume_openCube_ne_zero y hρ) w
   rw [finrank_euclideanSpace_fin, Lp.eNorm_def] at hpw
   refine hpw.trans (mul_le_mul_left ?_ _)
   rw [volume_openCube_rpow_inv hN y hρ, ← ENNReal.ofReal_mul (by positivity)]
@@ -398,7 +404,7 @@ private lemma eLpNorm_value_openCube_le_of_ae_zero_on_half {N : ℕ} (hN : 1 ≤
             (N : ℝ) ^ (((N : ℝ) + 1) / 2)) *
           volume (Q : Set E) ^ (N : ℝ)⁻¹ *
           eLpNorm (W1p.gradient w) q (volume.restrict (Q : Set E))) :=
-        mul_le_mul_right (eLpNorm_value_sub_setAverage_openCube_le hN hq y hρ w) 3
+        mul_le_mul_right (eLpNorm_value_sub_setAverage_openCube_le hN y hρ w) 3
     _ = ENNReal.ofReal (3 * (volume.real (Metric.ball (0 : E) 1) *
             (N : ℝ) ^ (((N : ℝ) + 1) / 2))) *
           volume (Q : Set E) ^ (N : ℝ)⁻¹ *
@@ -538,8 +544,7 @@ private lemma measure_rpow_mul_median_le_openCube {N : ℕ} (hN : 2 ≤ N) {q : 
     · rw [max_eq_left (sub_nonneg.2 hgt.le), sub_sub_cancel, min_eq_right hgt.le]
   have hgv_le : ∀ᵐ x ∂volume.restrict (Q : Set E),
       ‖W1p.gradient v x‖ₑ ≤ ‖W1p.gradient u₀ x‖ₑ := by
-    have hg_sub : W1p.gradient v = W1p.gradient u₀ - W1p.gradient w := W1p.gradient_sub u₀ w
-    filter_upwards [hg_sub ▸ Lp.coeFn_sub (W1p.gradient u₀) (W1p.gradient w),
+    filter_upwards [W1p.gradient_sub_ae u₀ w,
       W1p.gradient_posPartAbove_ae hq hm_pos.le u₀] with x hsub hpos
     rw [hsub, Pi.sub_apply, hpos]
     by_cases hx : m < W1p.value u₀ x

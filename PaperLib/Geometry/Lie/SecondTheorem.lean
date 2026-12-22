@@ -69,19 +69,16 @@ finite-dimensional smooth real Lie groups:
   (Theorems 19.25, 20.11, and 20.19).
 * F. W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Springer GTM 94 (1983),
   Chapter 3 (Theorems 3.19 and 3.27).
+* Mohamed Elhamdadi, Bryce Virgin, *Classifying Leibniz racks*, arXiv:2610.35534 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
-
 noncomputable section
-
 open Filter Function Manifold Set TopologicalSpace Topology
 open scoped ContDiff Manifold Topology
-
 namespace LieIntegration
-
 open TauCeti TauCeti.Lie
-
 section Euclidean
 
 /-- An `ℝ`-linear map between finite-dimensional Euclidean spaces `Fin n → ℝ` and `Fin m → ℝ`
@@ -112,38 +109,26 @@ theorem mfderiv_contMDiffMonoidMorphismOfLinearMapEuclidean {n m : ℕ}
   exact L.toContinuousLinearMap.hasMFDerivAt.mfderiv
 
 end Euclidean
-
 section SubalgebraIntegration
-
 universe u_E u_H u_G
 
 variable {E : Type u_E} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type u_H} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type u_G} [tG : TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [T2Space G] [BoundarylessManifold I G]
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
-attribute [local instance] ImmersedLieSubgroupData.group
-  ImmersedLieSubgroupData.topologicalSpace ImmersedLieSubgroupData.normedAddCommGroup
-  ImmersedLieSubgroupData.normedSpace ImmersedLieSubgroupData.finiteDimensional
-  ImmersedLieSubgroupData.modelTopology ImmersedLieSubgroupData.chartedSpace
-  ImmersedLieSubgroupData.lieGroup ImmersedLieSubgroupData.connectedSpace
-
 private noncomputable local instance instCompleteSpaceModel : CompleteSpace E :=
   FiniteDimensional.completeSpace ℝ E
-
 private noncomputable local instance instFiniteDimensionalLieAlg :
     FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
   finiteDimensional_leftInvariantDerivation
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-
 /-- Left translation `g * ·` on a Lie group is a smooth diffeomorphism of class `∞`. -/
 private def mulLeftDiffeomorph (g : G) : G ≃ₘ^∞⟮I, I⟯ G where
   toEquiv := Equiv.mulLeft g
   contMDiff_toFun := contMDiff_mul_left
   contMDiff_invFun := contMDiff_mul_left
-
 omit [FiniteDimensional ℝ E] [T2Space G] [BoundarylessManifold I G] in
 /-- Left translating an integral manifold of a left-invariant distribution produces another
 integral manifold of the same distribution. -/
@@ -209,31 +194,48 @@ private theorem mem_range_of_isSliceChart_of_velocity_mem
       q.differentiableAt.comp u
         (((contMDiffAt_iff_contDiffAt.mp (hcomp u hu)).differentiableAt (by simp)).sub_const
           (Φ₀ 1))
-    have hη_deriv : ∀ u ∈ Metric.ball (0 : ℝ) R, deriv η u = 0 := by
+    have hη_fderiv : ∀ u ∈ Metric.ball (0 : ℝ) R, fderiv ℝ η u = 0 := by
       intro u hu
-      have hcomp_fd : HasFDerivAt (fun v ↦ Φ₀ (γ v))
-          ((mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)).comp (mfderiv 𝓘(ℝ, ℝ) I γ u)) u :=
-        (((hcomp u hu).mdifferentiableAt (by simp) |> fun _ ↦
-          ((Φ₀.contMDiffOn.contMDiffAt (Φ₀.open_source.mem_nhds (hγ_src u hu))).mdifferentiableAt
-            (by simp)).hasMFDerivAt).comp u
-          ((hγ_smooth u).mdifferentiableAt (by simp)).hasMFDerivAt).hasFDerivAt
-      have hd_η : HasDerivAt η
-          (q ((mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)) (mfderiv 𝓘(ℝ, ℝ) I γ u (1 : ℝ)))) u :=
-        (q.hasFDerivAt.comp u (hcomp_fd.sub_const (Φ₀ 1))).hasDerivAt
-      rw [hd_η.deriv]
+      have hdiff_sub : DifferentiableAt ℝ (fun v ↦ Φ₀ (γ v) - Φ₀ 1) u :=
+        ((contMDiffAt_iff_contDiffAt.mp (hcomp u hu)).differentiableAt (by simp)).sub_const
+          (Φ₀ 1)
+      have hfd_val : fderiv ℝ (fun v ↦ Φ₀ (γ v)) u (1 : ℝ) =
+          (mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)) (mfderiv 𝓘(ℝ, ℝ) I γ u (1 : ℝ)) := by
+        have hcomp_deriv : mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun v ↦ Φ₀ (γ v)) u =
+            (mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)).comp (mfderiv 𝓘(ℝ, ℝ) I γ u) :=
+          mfderiv_comp u
+            ((Φ₀.contMDiffOn.contMDiffAt
+              (Φ₀.open_source.mem_nhds (hγ_src u hu))).mdifferentiableAt (by simp))
+            ((hγ_smooth u).mdifferentiableAt (by simp))
+        let v1 : TangentSpace 𝓘(ℝ, ℝ) u := (NormedSpace.fromTangentSpace (𝕜 := ℝ) u).symm 1
+        have hmv : fderiv ℝ (fun v ↦ Φ₀ (γ v)) u (1 : ℝ) =
+            mvfderiv 𝓘(ℝ, ℝ) (fun v ↦ Φ₀ (γ v)) u v1 := by
+          rw [mvfderiv_eq_fderiv]; rfl
+        have hmv2 : mvfderiv 𝓘(ℝ, ℝ) (fun v ↦ Φ₀ (γ v)) u v1 =
+            NormedSpace.fromTangentSpace (Φ₀ (γ u))
+              (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun v ↦ Φ₀ (γ v)) u v1) :=
+          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _
+        have hmv3 : fderiv ℝ (fun v ↦ Φ₀ (γ v)) u (1 : ℝ) =
+            NormedSpace.fromTangentSpace (Φ₀ (γ u))
+              ((mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)) (mfderiv 𝓘(ℝ, ℝ) I γ u v1)) := by
+          rw [hmv, hmv2, hcomp_deriv]; rfl
+        exact hmv3
       have hmem_map : (mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)).toLinearMap
           (mfderiv 𝓘(ℝ, ℝ) I γ u (1 : ℝ)) ∈
           (D (γ u)).map (mfderiv I 𝓘(ℝ, E) Φ₀ (γ u)).toLinearMap :=
         Submodule.mem_map_of_mem (hγ_vel u hu)
       rw [hΦ₀_flat (γ u) (hγ_src u hu)] at hmem_map
+      ext
+      change fderiv ℝ (⇑q ∘ fun v ↦ Φ₀ (γ v) - Φ₀ 1) u (1 : ℝ) = 0
+      rw [fderiv_comp u q.differentiableAt hdiff_sub, ContinuousLinearMap.fderiv,
+        ContinuousLinearMap.comp_apply, fderiv_sub_const, hfd_val]
       exact (hq_iff _).mpr hmem_map
     have h0_ball : (0 : ℝ) ∈ Metric.ball (0 : ℝ) R := Metric.mem_ball_self hR_pos
     have heq := (convex_ball (0 : ℝ) R).is_const_of_fderivWithin_eq_zero
       (fun u hu ↦ (hη_diff u hu).differentiableWithinAt)
       (fun u hu ↦ by
-        rw [fderivWithin_eq_fderiv (Metric.isOpen_ball.uniqueDiffWithinAt hu) (hη_diff u hu)]
-        ext
-        simp [hη_deriv u hu])
+        rw [fderivWithin_eq_fderiv (Metric.isOpen_ball.uniqueDiffWithinAt hu) (hη_diff u hu),
+          hη_fderiv u hu])
       hs h0_ball
     simpa [η, hγ0] using heq
   rw [hq_iff] at hconst
@@ -331,6 +333,12 @@ private theorem forall_continuous_conj_of_mem_nhds_one {H₀ : Type*} [Group H�
       simp only [Function.comp_apply]
       group
 
+attribute [local instance] ImmersedLieSubgroupData.group
+  ImmersedLieSubgroupData.topologicalSpace ImmersedLieSubgroupData.normedAddCommGroup
+  ImmersedLieSubgroupData.normedSpace ImmersedLieSubgroupData.finiteDimensional
+  ImmersedLieSubgroupData.modelTopology ImmersedLieSubgroupData.chartedSpace
+  ImmersedLieSubgroupData.lieGroup ImmersedLieSubgroupData.connectedSpace
+
 omit [T2Space G] [BoundarylessManifold I G] in
 /-- Packages a connected Lie group `H₀` modeled on a subspace `W₀ ≤ E` together with an
 injective smooth immersion `ι : H₀ →* G` into an `ImmersedLieSubgroupData I (MonoidHom.range ι)`
@@ -341,7 +349,7 @@ private theorem exists_immersedLieSubgroupData_of_modelSpace
     [instConnectedH₀ : ConnectedSpace H₀] [T2Space H₀]
     (ι : H₀ →* G) (hι_inj : Function.Injective ι)
     (hι_imm : IsImmersion.{u_E} 𝓘(ℝ, W₀) I ∞ ι) :
-    ∃ d : ImmersedLieSubgroupData I (MonoidHom.range ι),
+    ∃ d : ImmersedLieSubgroupData.{u_E, u_H, u_G, u_E, u_H, u_G} I (MonoidHom.range ι),
       let _ : T2Space d.X := d.I'.t2Space_of_lieGroup ∞
       (∀ φ1 : ContinuousMonoidHom (Multiplicative ℝ) H₀,
         ∃ Yd : LeftInvariantDerivation d.I' d.X,
@@ -490,7 +498,7 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       Module.finrank ℝ 𝔥 = Module.finrank ℝ W₀ ∧
       (∀ a : H₀, Continuous fun x : H₀ ↦ a * x) ∧
       ∃ (ψ : W₀ ≃ₗ[ℝ] 𝔥) (expW₀ : W₀ → H₀),
-        (∀ w : W₀, ι (expW₀ w) = lieExp (ψ w).1) ∧
+        (∀ w : W₀, ι (expW₀ w) = lieExp (ψ w).val) ∧
         ContMDiffAt 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) ∞ expW₀ 0 := by
   let e₁ := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     (BoundarylessManifold.isInteriorPoint (I := I) (x := (1 : G)))
@@ -547,13 +555,15 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
   let u₀ : U₀ := ⟨0, h0_U₀⟩
   let f₀ : U₀ → G := fun w ↦ Φ₀.symm (p₀ w)
   have hf₀_smooth : ContMDiff 𝓘(ℝ, W₀) I (⊤ : ℕ∞) f₀ :=
-    Φ₀.symm.contMDiffOn.comp_contMDiff (hp₀.comp contMDiff_subtype_val) fun w ↦ w.2
-  have hf₀_src_pt (w : U₀) : f₀ w ∈ Φ₀.source := Φ₀.map_target w.2
-  have hcomp₀ : (Φ₀ ∘ f₀ : U₀ → E) = p₀ ∘ (Subtype.val : U₀ → W₀) := funext fun w ↦ Φ₀.right_inv w.2
+    Φ₀.symm.contMDiffOn.comp_contMDiff (hp₀.comp contMDiff_subtypeVal) fun w ↦ w.property
+  have hf₀_src_pt (w : U₀) : f₀ w ∈ Φ₀.source := Φ₀.map_target w.property
+  have hcomp₀ : (Φ₀ ∘ f₀ : U₀ → E) = p₀ ∘ (Subtype.val : U₀ → W₀) :=
+      funext fun w ↦ Φ₀.right_inv w.property
   have hdpm₀ (w : W₀) : mfderiv 𝓘(ℝ, W₀) 𝓘(ℝ, E) p₀ w = W₀.subtypeL := by
     ext v
     have hp₀_eq : p₀ = fun x : W₀ ↦ Φ₀ 1 + W₀.subtypeL x := rfl
-    rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hp₀_eq,
+    apply (NormedSpace.fromTangentSpace (p₀ w)).injective
+    rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_eq_fderiv, hp₀_eq,
       (W₀.subtypeL.hasFDerivAt.const_add (Φ₀ 1)).fderiv]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_apply]; rfl
@@ -566,8 +576,8 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
         W₀.subtypeL.comp (mfderiv 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) (Subtype.val : U₀ → W₀) w) := by
     rw [← mfderiv_comp w (Φ₀.mdifferentiableAt (by simp) (hf₀_src_pt w))
       ((hf₀_smooth w).mdifferentiableAt (by simp)), hcomp₀,
-      mfderiv_comp w ((hp₀ w.1).mdifferentiableAt (by simp))
-        ((contMDiff_subtype_val (I := 𝓘(ℝ, W₀)) (n := (⊤ : ℕ∞)) w).mdifferentiableAt (by simp)),
+      mfderiv_comp w ((hp₀ w.val).mdifferentiableAt (by simp))
+        ((contMDiff_subtypeVal (I := 𝓘(ℝ, W₀)) (n := (⊤ : ℕ∞)) w).mdifferentiableAt (by simp)),
       hdpm₀]; rfl
   have hf₀_u₀ : f₀ u₀ = 1 := by
     simpa only [f₀, p₀, u₀, ZeroMemClass.coe_zero, add_zero, PartialDiffeomorph.symm_toPartialEquiv]
@@ -575,10 +585,10 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
   have hf₀_emb : Topology.IsEmbedding f₀ := by
     have hpEmb : Topology.IsEmbedding p₀ :=
       (Homeomorph.addLeft (Φ₀ 1)).isEmbedding.comp Topology.IsEmbedding.subtypeVal
-    let q : U₀ → Φ₀.target := fun w ↦ ⟨p₀ w, w.2⟩
+    let q : U₀ → Φ₀.target := fun w ↦ ⟨p₀ w, w.property⟩
     have hq : Topology.IsEmbedding q :=
       Topology.IsEmbedding.codRestrict (hpEmb.comp Topology.IsEmbedding.subtypeVal)
-        (Φ₀.target) fun w ↦ w.2
+        (Φ₀.target) fun w ↦ w.property
     exact Φ₀.symm.toOpenPartialHomeomorph.toPartialHomeomorph.isEmbedding_restrict.comp hq
   have hf₀_slice : IsSliceChart Φ₀.toOpenPartialHomeomorph (range fun w : W₀ ↦ Φ₀ 1 + (w : E))
       (range f₀) := by
@@ -586,7 +596,7 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
     · rintro ⟨w, rfl⟩
       refine ⟨w, ?_⟩
       simpa only [f₀, p₀, PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-        PartialDiffeomorph.symm_toPartialEquiv] using (Φ₀.right_inv w.2).symm
+        PartialDiffeomorph.symm_toPartialEquiv] using (Φ₀.right_inv w.property).symm
     · rintro ⟨w, hw⟩
       have hw' : p₀ w = Φ₀ y := by
         simpa only [p₀, PartialDiffeomorph.toFun'_toOpenPartialHomeomorph] using hw
@@ -651,7 +661,8 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       (W₀.prodEquivOfIsCompl W₀_c hcompl).toContinuousLinearEquiv.trans T_lin
     refine TauCeti.isImmersion_iff_forall_isImmersionAt.mpr fun w₀ ↦ ?_
     let σ_homeo : E ≃ₜ E :=
-      { toFun := fun y ↦ T_lin (y - p₀ w₀.1) + z₀, invFun := fun y ↦ T_lin.symm (y - z₀) + p₀ w₀.1
+      { toFun := fun y ↦ T_lin (y - p₀ w₀.val) + z₀, invFun :=
+          fun y ↦ T_lin.symm (y - z₀) + p₀ w₀.val
         left_inv := fun y ↦ by simp, right_inv := fun y ↦ by simp
         continuous_toFun := (T_lin.continuous.comp (continuous_id.sub continuous_const)).add
           continuous_const
@@ -670,22 +681,22 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
     have hψ_src_mem : f₀ w₀ ∈ ψ.source := by
       refine ⟨⟨hf₀_src_pt w₀, mem_univ _⟩, ?_⟩
       rw [OpenPartialHomeomorph.symm_source, ModelWithCorners.interiorChart_target, mem_preimage]
-      have hr₀ : Φ₀.toOpenPartialHomeomorph (Φ₀.symm.toPartialEquiv (p₀ w₀.1)) = p₀ w₀.1 :=
-        Φ₀.right_inv w₀.2
+      have hr₀ : Φ₀.toOpenPartialHomeomorph (Φ₀.symm.toPartialEquiv (p₀ w₀.val)) = p₀ w₀.val :=
+        Φ₀.right_inv w₀.property
       simp only [f₀, OpenPartialHomeomorph.symm_symm, OpenPartialHomeomorph.trans_apply, hr₀]
       simpa [σ_homeo] using hz₀_int
     let S_sub : Set U₀ := f₀ ⁻¹' ψ.source
     have hS_open : IsOpen S_sub := ψ.open_source.preimage hf₀_smooth.continuous
-    let T_add : W₀ ≃ₜ W₀ := (Homeomorph.subRight w₀.1).trans (Homeomorph.addRight v₀)
+    let T_add : W₀ ≃ₜ W₀ := (Homeomorph.subRight w₀.val).trans (Homeomorph.addRight v₀)
     let domChart : OpenPartialHomeomorph U₀ W₀ :=
       ((OpenPartialHomeomorph.ofSet S_sub hS_open).trans
         (U₀.openPartialHomeomorphSubtypeCoe ⟨w₀⟩)).transHomeomorph T_add
     have hdom_src : domChart.source = S_sub := by ext w; simp [domChart]
     have hdom_atlas : domChart ∈ IsManifold.maximalAtlas 𝓘(ℝ, W₀) (⊤ : ℕ∞) U₀ := by
       rw [IsManifold.mem_maximalAtlas_iff_contMDiffOn]
-      refine ⟨((contMDiff_subtype_val.sub contMDiff_const).add contMDiff_const).contMDiffOn, ?_⟩
+      refine ⟨((contMDiff_subtypeVal.sub contMDiff_const).add contMDiff_const).contMDiffOn, ?_⟩
       rw [← TauCeti.ContMDiffOn.subtypeVal_comp_iff]
-      refine ContMDiffOn.congr (f := fun u : W₀ ↦ u - v₀ + w₀.1)
+      refine ContMDiffOn.congr (f := fun u : W₀ ↦ u - v₀ + w₀.val)
         ((contDiff_id.sub contDiff_const).add contDiff_const).contMDiff.contMDiffOn
         fun u hu ↦ ?_
       exact ((U₀.openPartialHomeomorphSubtypeCoe ⟨w₀⟩).right_inv hu.1).trans
@@ -699,7 +710,7 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       rwa [OpenPartialHomeomorph.extend_source] at hmt
     have hdw : domChart w = u := by
       simpa [w, OpenPartialHomeomorph.extend_coe] using (domChart.extend 𝓘(ℝ, W₀)).right_inv hu
-    have hw_eq : w.1 - w₀.1 + v₀ = u := by simpa [domChart, T_add] using hdw
+    have hw_eq : w.val - w₀.val + v₀ = u := by simpa [domChart, T_add] using hdw
     have hψ_val : ψ.extend I (f₀ w) = σ_homeo (Φ₀.toPartialEquiv (f₀ w)) := by
       have hfw_src : f₀ w ∈ ψ.source := by change w ∈ S_sub; rwa [← hdom_src]
       have h2 := hfw_src.2
@@ -708,12 +719,13 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       change I (I.interiorChart.symm (σ_homeo (Φ₀.toPartialEquiv (f₀ w)))) = _
       rw [congrFun (ModelWithCorners.interiorChart_coe_symm (I := I)) _]
       exact I.right_inv (interior_subset h2)
-    have hrw : Φ₀.toPartialEquiv (Φ₀.symm.toPartialEquiv (p₀ w.1)) = p₀ w.1 := Φ₀.right_inv w.2
+    have hrw : Φ₀.toPartialEquiv (Φ₀.symm.toPartialEquiv (p₀ w.val)) = p₀ w.val :=
+        Φ₀.right_inv w.property
     dsimp only [Function.comp_def]; change ψ.extend I (f₀ w) = equiv_f₀ (u, 0)
     rw [hψ_val]; dsimp only [f₀]; rw [hrw]
-    calc σ_homeo (p₀ w.1)
-        = T_lin ((w.1 - w₀.1 : W₀) : E) + z₀ := by simp [σ_homeo, p₀]
-      _ = T_lin ((w.1 - w₀.1 + v₀ : W₀) : E) := by
+    calc σ_homeo (p₀ w.val)
+        = T_lin ((w.val - w₀.val : W₀) : E) + z₀ := by simp [σ_homeo, p₀]
+      _ = T_lin ((w.val - w₀.val + v₀ : W₀) : E) := by
           rw [← hTv₀, ← map_add]; exact congrArg T_lin (by simp)
       _ = T_lin (u : E) := by rw [hw_eq]
       _ = equiv_f₀ (u, 0) := by change T_lin (u : E) = T_lin ((u : E) + (0 : E)); rw [add_zero]
@@ -729,7 +741,7 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       have h1 := congrArg (fun T ↦ T u) (hchain₀ w)
       rw [ContinuousLinearMap.comp_apply] at h1
       change (mfderiv I 𝓘(ℝ, E) Φ₀ (f₀ w)) ((mfderiv 𝓘(ℝ, W₀) I f₀ w) u) ∈ W₀
-      rw [h1]; exact (mfderiv 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) Subtype.val w u).2
+      rw [h1]; exact (mfderiv 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) Subtype.val w u).property
     · intro hv
       obtain ⟨u, hu⟩ := (hsub_inv w).surjective ⟨v, hv⟩
       refine ⟨u, ?_⟩
@@ -805,33 +817,36 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
   let H₀Opens : TopologicalSpace.Opens G_t := ⟨H₀Set, hH₀_open⟩
   let H₀ := H₀Opens
   let instGroupH₀ : Group H₀ :=
-    { mul := fun x y ↦ ⟨mulLeftGt (WithTopology.ofTopology x.1) y.1, hH₀_mul x.1 x.2 y.1 y.2⟩
+    { mul := fun x y ↦ ⟨mulLeftGt
+        (WithTopology.ofTopology x.val) y.val, hH₀_mul x.val x.property y.val y.property⟩
       mul_assoc := fun a b c ↦ by
         apply Subtype.ext
         change mulLeftGt (WithTopology.ofTopology
-          (mulLeftGt (WithTopology.ofTopology a.1) b.1)) c.1 =
-          mulLeftGt (WithTopology.ofTopology a.1) (mulLeftGt (WithTopology.ofTopology b.1) c.1)
+          (mulLeftGt (WithTopology.ofTopology a.val) b.val)) c.val =
+          mulLeftGt (WithTopology.ofTopology a.val) (mulLeftGt
+              (WithTopology.ofTopology b.val) c.val)
         apply WithTopology.ofTopology_injective t; simp [mulLeftGt, mul_assoc]
       one := ⟨eGt, hH₀_one⟩
       one_mul := fun a ↦ by
         apply Subtype.ext
-        change mulLeftGt (WithTopology.ofTopology eGt) a.1 = a.1
+        change mulLeftGt (WithTopology.ofTopology eGt) a.val = a.val
         apply WithTopology.ofTopology_injective t; simp [mulLeftGt, eGt]
       mul_one := fun a ↦ by
         apply Subtype.ext
-        change mulLeftGt (WithTopology.ofTopology a.1) eGt = a.1
+        change mulLeftGt (WithTopology.ofTopology a.val) eGt = a.val
         apply WithTopology.ofTopology_injective t; simp [mulLeftGt, eGt]
-      inv := fun x ↦ ⟨WithTopology.toTopology t (WithTopology.ofTopology x.1)⁻¹, hH₀_inv x.1 x.2⟩
+      inv := fun x ↦ ⟨WithTopology.toTopology t
+          (WithTopology.ofTopology x.val)⁻¹, hH₀_inv x.val x.property⟩
       inv_mul_cancel := fun a ↦ by
         apply Subtype.ext
         change mulLeftGt (WithTopology.ofTopology
-          (WithTopology.toTopology t (WithTopology.ofTopology a.1)⁻¹)) a.1 = eGt
+          (WithTopology.toTopology t (WithTopology.ofTopology a.val)⁻¹)) a.val = eGt
         apply WithTopology.ofTopology_injective t; simp [mulLeftGt, eGt] }
   let instChartedH₀ : ChartedSpace W₀ H₀ := Opens.instChartedSpace H₀Opens
   have instManifoldH₀ : IsManifold 𝓘(ℝ, W₀) ∞ H₀ := inferInstance
   have instConnectedH₀ : ConnectedSpace H₀ := isConnected_iff_connectedSpace.mp hH₀_conn
   let ι : H₀ →* G :=
-    { toFun := fun x ↦ WithTopology.ofTopology x.1
+    { toFun := fun x ↦ WithTopology.ofTopology x.val
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hι_inj : Function.Injective ι := fun _ _ hxy ↦
@@ -839,7 +854,7 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
   have hι_imm : Manifold.IsImmersion 𝓘(ℝ, W₀) I ∞ (ι : H₀ → G) :=
     TauCeti.isImmersion_comp_subtypeVal_iff.mpr fun x _ ↦ h_ofTop_imm.isImmersionAt x
   have hmul_left_H₀ : ∀ a : H₀, Continuous fun x : H₀ ↦ a * x := fun a ↦
-    continuous_induced_rng.mpr ((hmulLeftGt_cont (ι a)).comp continuous_subtype_val)
+    continuous_induced_rng.mpr ((hmulLeftGt_cont (ι a)).comp continuous_subtypeVal)
   have hexp_vel : ∀ (X : LeftInvariantDerivation I G) (hX : X ∈ 𝔥) (u : ℝ),
       mfderiv 𝓘(ℝ, ℝ) I (fun s : ℝ ↦ lieExp (s • X)) u (1 : ℝ) ∈ D (lieExp (u • X)) := by
     intro X hX u
@@ -865,18 +880,18 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
     intro P _ _ g gGt hg_smooth hg_eq hg_f₀
     obtain ⟨r, hr_pos, hr_sub⟩ := Metric.eventually_nhds_iff_ball.mp hg_f₀
     let ballOpens : TopologicalSpace.Opens P := ⟨Metric.ball (0 : P) r, Metric.isOpen_ball⟩
-    have hex : ∀ p : ballOpens, ∃ w : U₀, f₀ w = g p.1 := fun p ↦ hr_sub p.1 p.2
+    have hex : ∀ p : ballOpens, ∃ w : U₀, f₀ w = g p.val := fun p ↦ hr_sub p.val p.property
     choose w hw using hex
     have hw_cont : Continuous w := hf₀_emb.continuous_iff.mpr
       (by rw [show f₀ ∘ w = g ∘ Subtype.val from funext hw]
-          exact hg_smooth.continuous.comp continuous_subtype_val)
-    have hφw_eq : ∀ p : ballOpens, φ 1 (w p) = gGt p.1 := fun p ↦
+          exact hg_smooth.continuous.comp continuous_subtypeVal)
+    have hφw_eq : ∀ p : ballOpens, φ 1 (w p) = gGt p.val := fun p ↦
       WithTopology.ofTopology_injective t (by simp [φ, f, hw p, hg_eq])
     have hcomp_imm : ContMDiff 𝓘(ℝ, P) I ∞
         (WithTopology.ofTopology (t := t) ∘ (φ 1 ∘ w)) := by
       have h1 : WithTopology.ofTopology (t := t) ∘ (φ 1 ∘ w) = g ∘ Subtype.val :=
         funext fun p ↦ by dsimp only [Function.comp_def]; rw [hφw_eq p, hg_eq]
-      rw [h1]; exact hg_smooth.comp contMDiff_subtype_val
+      rw [h1]; exact hg_smooth.comp contMDiff_subtypeVal
     let p0 : ballOpens := ⟨0, Metric.mem_ball_self hr_pos⟩
     have hmd_ball : ContMDiffAt 𝓘(ℝ, P) 𝓘(ℝ, W₀) ∞ (φ 1 ∘ w) p0 := by
       rw [ContMDiffAt.iff_comp_isImmersionAt (h_ofTop_imm.isImmersionAt _)]
@@ -926,14 +941,15 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
     have hpre : IsPreconnected (range γGt) := isPreconnected_range hγGt_smooth.continuous
     simpa [γGt, γ] using hpre.subset_connectedComponent
       ⟨0, by simp [γGt, γ, eGt]⟩ ⟨1, rfl⟩
-  let expH₀ : 𝔥 → H₀ := fun X ↦ ⟨WithTopology.toTopology t (lieExp X.1), hexp_mem_H₀ X.1 X.2⟩
-  have hι_expH₀ : ∀ X : 𝔥, ι (expH₀ X) = lieExp X.1 := fun _ ↦ rfl
+  let expH₀ : 𝔥 → H₀ :=
+      fun X ↦ ⟨WithTopology.toTopology t (lieExp X.val), hexp_mem_H₀ X.val X.property⟩
+  have hι_expH₀ : ∀ X : 𝔥, ι (expH₀ X) = lieExp X.val := fun _ ↦ rfl
   have hdim_eq : Module.finrank ℝ 𝔥 = Module.finrank ℝ W₀ := by
     rw [hW₀]; exact (e₁.toLinearEquiv.finrank_map_eq 𝔥.toSubmodule).symm
   let _ : FiniteDimensional ℝ 𝔥 := (inferInstance : FiniteDimensional ℝ 𝔥.toSubmodule)
   let ψ : W₀ ≃ₗ[ℝ] 𝔥 := LinearEquiv.ofFinrankEq W₀ 𝔥 hdim_eq.symm
   let expW₀ : W₀ → H₀ := fun w ↦ expH₀ (ψ w)
-  have hι_expW₀ : ∀ w : W₀, ι (expW₀ w) = lieExp (ψ w).1 := fun _ ↦ rfl
+  have hι_expW₀ : ∀ w : W₀, ι (expW₀ w) = lieExp (ψ w).val := fun _ ↦ rfl
   let incW₀ : W₀ →L[ℝ] LeftInvariantDerivation I G :=
     (𝔥.subtype.comp ψ.toLinearMap).toContinuousLinearMap
   have hexpW₀_at_zero : ContMDiffAt 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) ∞ expW₀ 0 := by
@@ -944,15 +960,15 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       refine hF_smooth.continuous.continuousAt.preimage_mem_nhds ?_
       simpa [F] using Φ₀.open_source.mem_nhds h1Φ₀
     obtain ⟨r, hr_pos, hr_sub⟩ := Metric.eventually_nhds_iff_ball.mp hF_src
-    have hmd_gt : ContMDiffAt 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) ∞ (fun v : W₀ ↦ (expW₀ v).1) 0 := by
-      refine hlift_at_zero W₀ F (fun v : W₀ ↦ (expW₀ v).1) hF_smooth
+    have hmd_gt : ContMDiffAt 𝓘(ℝ, W₀) 𝓘(ℝ, W₀) ∞ (fun v : W₀ ↦ (expW₀ v).val) 0 := by
+      refine hlift_at_zero W₀ F (fun v : W₀ ↦ (expW₀ v).val) hF_smooth
         (fun v ↦ WithTopology.ofTopology_toTopology t (F v)) ?_
       filter_upwards [Metric.ball_mem_nhds (0 : W₀) (half_pos hr_pos)] with v hv
       rw [Metric.mem_ball, dist_zero_right] at hv
-      let γ : ℝ → G := fun s ↦ lieExp (s • (ψ v).1)
+      let γ : ℝ → G := fun s ↦ lieExp (s • (ψ v).val)
       have hγ_smooth : ContMDiff 𝓘(ℝ, ℝ) I ∞ γ := by
         simpa only [γ, oneParameterSubgroup_apply] using
-          contMDiff_oneParameterSubgroup (I := I) (ψ v).1
+          contMDiff_oneParameterSubgroup (I := I) (ψ v).val
       have hγ_src : ∀ s ∈ Metric.ball (0 : ℝ) 2, γ s ∈ Φ₀.source := by
         intro s hs
         rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hs
@@ -966,7 +982,8 @@ private theorem exists_integralLeafSubgroup_of_lieSubalgebra
       have h1_ball : (1 : ℝ) ∈ Metric.ball (0 : ℝ) 2 := by
         rw [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg zero_le_one]; norm_num
       simpa [γ, F, incW₀] using mem_range_of_isSliceChart_of_velocity_mem hΦ₀_flat hf₀_slice
-        hγ_smooth (by simp [γ]) zero_lt_two hγ_src (fun s _ ↦ hexp_vel (ψ v).1 (ψ v).2 s) h1_ball
+        hγ_smooth (by simp [γ]) zero_lt_two hγ_src (fun s _ ↦ hexp_vel (ψ v).val
+            (ψ v).property s) h1_ball
     rw [← TauCeti.ContMDiffAt.subtypeVal_comp_iff]
     exact hmd_gt
   exact ⟨W₀, H₀, inferInstance, instGroupH₀, instChartedH₀, instManifoldH₀,
@@ -988,7 +1005,7 @@ private theorem exists_subgroup_lieGroup_of_lieSubalgebra
     ι, hι_inj, hι_imm, hdim_eq, hmul_left_H₀, ψ, expW₀, hι_expW₀, hexpW₀_at_zero⟩ :=
     exists_integralLeafSubgroup_of_lieSubalgebra 𝔥 h𝔥
   let expH₀ : 𝔥 → H₀ := fun X ↦ expW₀ (ψ.symm X)
-  have hι_expH₀ : ∀ X : 𝔥, ι (expH₀ X) = lieExp X.1 := fun X ↦ by simp [expH₀, hι_expW₀]
+  have hι_expH₀ : ∀ X : 𝔥, ι (expH₀ X) = lieExp X.val := fun X ↦ by simp [expH₀, hι_expW₀]
   have hexpW₀_zero_val : expW₀ 0 = 1 := by apply hι_inj; simp [hι_expW₀]
   let incW₀ : W₀ →L[ℝ] LeftInvariantDerivation I G :=
     (𝔥.subtype.comp ψ.toLinearMap).toContinuousLinearMap
@@ -1078,16 +1095,16 @@ private theorem exists_subgroup_lieGroup_of_lieSubalgebra
     filter_upwards [hexp_logW₀.prodMk_nhds hexp_logW₀, hlog_tendsto.eventually hconv_nhds] with
       p ⟨hp1, hp2⟩ hconv
     apply hι_inj
-    have hconvG : LieAlgebra.BCHConverges (ψ (logW₀ p.1)).1 (ψ (logW₀ p.2)).1 :=
+    have hconvG : LieAlgebra.BCHConverges (ψ (logW₀ p.1)).val (ψ (logW₀ p.2)).val :=
       hconv.map_lieHom_of_finiteDimensional 𝔥.incl
-    have hbchG : (ψ (bchW₀ (logW₀ p.1, logW₀ p.2))).1 =
-        LieAlgebra.bch (ψ (logW₀ p.1)).1 (ψ (logW₀ p.2)).1 := by
+    have hbchG : (ψ (bchW₀ (logW₀ p.1, logW₀ p.2))).val =
+        LieAlgebra.bch (ψ (logW₀ p.1)).val (ψ (logW₀ p.2)).val := by
       simp only [bchW₀, LinearEquiv.apply_symm_apply]
       exact LieHom.map_bch_of_finiteDimensional 𝔥.incl hconv
     calc ι (expW₀ (bchW₀ (logW₀ p.1, logW₀ p.2)))
-        = lieExp (LieAlgebra.bch (ψ (logW₀ p.1)).1 (ψ (logW₀ p.2)).1) := by
+        = lieExp (LieAlgebra.bch (ψ (logW₀ p.1)).val (ψ (logW₀ p.2)).val) := by
             simp [hι_expW₀, hbchG]
-      _ = lieExp (ψ (logW₀ p.1)).1 * lieExp (ψ (logW₀ p.2)).1 :=
+      _ = lieExp (ψ (logW₀ p.1)).val * lieExp (ψ (logW₀ p.2)).val :=
             hconvG.lieExp_mul_lieExp_eq_bch.symm
       _ = ι (expW₀ (logW₀ p.1)) * ι (expW₀ (logW₀ p.2)) := by simp [hι_expW₀]
       _ = ι (p.1 * p.2) := by rw [hp1, hp2, map_mul]
@@ -1095,19 +1112,22 @@ private theorem exists_subgroup_lieGroup_of_lieSubalgebra
     intro X
     let adjOp : W₀ →L[ℝ] W₀ :=
       LinearMap.toContinuousLinearMap
-        { toFun := fun w ↦ ψ.symm ⟨Ad (I := I) (lieExp X.1) (ψ w).1,
-            ad_lieExp_mem_of_mem X.2 (ψ w).2⟩
+        { toFun := fun w ↦ ψ.symm ⟨Ad (I := I) (lieExp X.val) (ψ w).val,
+            ad_lieExp_mem_of_mem X.property (ψ w).property⟩
           map_add' := fun u v ↦ by
-            have h1 : (⟨Ad (I := I) (lieExp X.1) (ψ (u + v)).1,
-                ad_lieExp_mem_of_mem X.2 (ψ (u + v)).2⟩ : 𝔥) =
-                ⟨Ad (I := I) (lieExp X.1) (ψ u).1, ad_lieExp_mem_of_mem X.2 (ψ u).2⟩ +
-                ⟨Ad (I := I) (lieExp X.1) (ψ v).1, ad_lieExp_mem_of_mem X.2 (ψ v).2⟩ := by
+            have h1 : (⟨Ad (I := I) (lieExp X.val) (ψ (u + v)).val,
+                ad_lieExp_mem_of_mem X.property (ψ (u + v)).property⟩ : 𝔥) =
+                ⟨Ad (I := I) (lieExp X.val) (ψ u).val, ad_lieExp_mem_of_mem X.property
+                    (ψ u).property⟩ +
+                ⟨Ad (I := I) (lieExp X.val) (ψ v).val, ad_lieExp_mem_of_mem X.property
+                    (ψ v).property⟩ := by
               ext; simp [map_add]
             rw [h1, map_add]
           map_smul' := fun c u ↦ by
-            have h1 : (⟨Ad (I := I) (lieExp X.1) (ψ (c • u)).1,
-                ad_lieExp_mem_of_mem X.2 (ψ (c • u)).2⟩ : 𝔥) =
-                c • ⟨Ad (I := I) (lieExp X.1) (ψ u).1, ad_lieExp_mem_of_mem X.2 (ψ u).2⟩ := by
+            have h1 : (⟨Ad (I := I) (lieExp X.val) (ψ (c • u)).val,
+                ad_lieExp_mem_of_mem X.property (ψ (c • u)).property⟩ : 𝔥) =
+                c • ⟨Ad (I := I) (lieExp X.val) (ψ u).val, ad_lieExp_mem_of_mem X.property
+                    (ψ u).property⟩ := by
               ext; simp [map_smul]
             rw [h1, map_smul]; rfl }
     have hconj_one : ContinuousAt (fun y : H₀ ↦ expH₀ X * y * (expH₀ X)⁻¹) 1 := by
@@ -1119,12 +1139,13 @@ private theorem exists_subgroup_lieGroup_of_lieSubalgebra
       refine hsmooth.continuousAt.congr ?_
       filter_upwards [hexp_logW₀] with y hy
       apply hι_inj
-      have hadj_apply : (ψ (adjOp (logW₀ y))).1 = Ad (I := I) (lieExp X.1) (ψ (logW₀ y)).1 := by
+      have hadj_apply : (ψ (adjOp (logW₀ y))).val = Ad (I :=
+          I) (lieExp X.val) (ψ (logW₀ y)).val := by
         simp [adjOp]
       calc ι (expW₀ (adjOp (logW₀ y)))
-          = lieExp (Ad (I := I) (lieExp X.1) (ψ (logW₀ y)).1) := by simp [hι_expW₀, hadj_apply]
-        _ = lieExp X.1 * lieExp (ψ (logW₀ y)).1 * (lieExp X.1)⁻¹ :=
-              (conj_lieExp (I := I) (lieExp X.1) (ψ (logW₀ y)).1).symm
+          = lieExp (Ad (I := I) (lieExp X.val) (ψ (logW₀ y)).val) := by simp [hι_expW₀, hadj_apply]
+        _ = lieExp X.val * lieExp (ψ (logW₀ y)).val * (lieExp X.val)⁻¹ :=
+              (conj_lieExp (I := I) (lieExp X.val) (ψ (logW₀ y)).val).symm
         _ = ι (expH₀ X) * ι (expW₀ (logW₀ y)) * (ι (expH₀ X))⁻¹ := by simp [hι_expH₀, hι_expW₀]
         _ = ι (expH₀ X * y * (expH₀ X)⁻¹) := by rw [hy, map_mul, map_mul, map_inv]
     refine continuous_iff_continuousAt.mpr fun a ↦ ?_
@@ -1203,7 +1224,8 @@ private theorem exists_subgroup_lieGroup_of_lieSubalgebra
 /-- Integration of a nontrivial Lie subalgebra `𝔥 ≠ ⊥` without assuming `I.Boundaryless`. -/
 private theorem exists_immersedLieSubgroupData_of_lieSubalgebra_of_ne_bot
     (𝔥 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) (h𝔥 : 𝔥 ≠ ⊥) :
-    ∃ (K : Subgroup G) (d : ImmersedLieSubgroupData I K), d.lieMapToHom.range = 𝔥 := by
+    ∃ (K : Subgroup G) (d : ImmersedLieSubgroupData.{u_E, u_H, u_G, u_E, u_H, u_G} I K),
+      d.lieMapToHom.range = 𝔥 := by
   obtain ⟨W₀, H₀, _, _, _, _, _, _, ι, hι_inj, hι_imm, hdim_eq, h_oneParam⟩ :=
     exists_subgroup_lieGroup_of_lieSubalgebra 𝔥 h𝔥
   obtain ⟨d, hd_oneParam, hfin_dX⟩ :=
@@ -1215,9 +1237,7 @@ private theorem exists_immersedLieSubgroupData_of_lieSubalgebra_of_ne_bot
     obtain ⟨Yd, hYd⟩ := hd_oneParam φ1
     refine ⟨Yd, oneParameterSubgroup_injective (I := I) (G := G) (DFunLike.ext _ _ fun t ↦ ?_)⟩
     obtain ⟨s, rfl⟩ := Multiplicative.ofAdd.surjective t
-    have h1 := d.toHom_lieExp (s • Yd)
-    rw [map_smul, ← oneParameterSubgroup_apply] at h1
-    exact h1.symm.trans (by rw [hYd, hφ1, oneParameterSubgroup_apply])
+    simpa [map_smul, oneParameterSubgroup_apply, hYd, hφ1] using (d.toHom_lieExp (s • Yd)).symm
   have hfin_eq : Module.finrank ℝ d.lieMapToHom.range = Module.finrank ℝ 𝔥 :=
     (LinearMap.finrank_range_of_inj d.injective_lieMapToHom).trans (hfin_dX.trans hdim_eq.symm)
   exact ⟨MonoidHom.range ι, d, LieSubalgebra.toSubmodule_injective
@@ -1232,7 +1252,8 @@ presentation `d : TauCeti.Lie.ImmersedLieSubgroupData I K` whose differential ra
 theorem exists_immersedLieSubgroupData_of_lieSubalgebra
     (𝔥 : LieSubalgebra ℝ (LeftInvariantDerivation I G))
     (h_ne_or_zero : 𝔥 ≠ ⊥ ∨ (0 : E) ∈ interior (range I)) :
-    ∃ (K : Subgroup G) (d : ImmersedLieSubgroupData I K), d.lieMapToHom.range = 𝔥 := by
+    ∃ (K : Subgroup G) (d : ImmersedLieSubgroupData.{u_E, u_H, u_G, u_E, u_H, u_G} I K),
+      d.lieMapToHom.range = 𝔥 := by
   by_cases h𝔥 : 𝔥 = ⊥
   · subst h𝔥
     have h0 : (0 : E) ∈ interior (range I) := h_ne_or_zero.resolve_left (fun h ↦ h rfl)
@@ -1318,8 +1339,7 @@ theorem exists_immersedLieSubgroupData_of_lieSubalgebra
         toHom := 1, injective := fun _ _ _ ↦ Subsingleton.elim _ _
         range_eq := by ext g; simp
         isImmersion := hconst_imm }
-    let _ := d0.normedAddCommGroup; let _ := d0.normedSpace
-    let _ := d0.modelTopology; let _ := d0.lieGroup
+    let _ : LieGroup d0.I' ∞ d0.X := d0.lieGroup
     let _ := (leftInvariantDerivationLinearIsometryEquivModelVectorSpace
       (I := d0.I') (G := d0.X)).toEquiv.subsingleton
     refine ⟨⊥, d0, ?_⟩
@@ -1327,11 +1347,8 @@ theorem exists_immersedLieSubgroupData_of_lieSubalgebra
     exact ⟨fun ⟨Y, hY⟩ ↦ by rw [← hY, Subsingleton.elim Y 0, map_zero],
       fun hX ↦ ⟨0, by rw [hX, map_zero]⟩⟩
   · exact exists_immersedLieSubgroupData_of_lieSubalgebra_of_ne_bot 𝔥 h𝔥
-
 end SubalgebraIntegration
-
 section SecondTheorem
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
@@ -1340,7 +1357,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
   [T2Space G'] [BoundarylessManifold I' G']
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 attribute [local instance] ImmersedLieSubgroupData.group
@@ -1348,12 +1364,10 @@ attribute [local instance] ImmersedLieSubgroupData.group
   ImmersedLieSubgroupData.normedSpace ImmersedLieSubgroupData.finiteDimensional
   ImmersedLieSubgroupData.modelTopology ImmersedLieSubgroupData.chartedSpace
   ImmersedLieSubgroupData.lieGroup ImmersedLieSubgroupData.connectedSpace
-
 private noncomputable local instance instFiniteDimensionalLieAlgSrc :
     FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
   finiteDimensional_leftInvariantDerivation
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-
 /-- The graph Lie subalgebra `{(X, L X) | X ∈ 𝔤}` inside the Lie algebra of `G × G'`. -/
 private def graphLieSubalgebra
     (L : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ LeftInvariantDerivation I' G') :
@@ -1363,14 +1377,12 @@ private def graphLieSubalgebra
   add_mem' {Z₁ Z₂} h₁ h₂ := by simp only [Set.mem_ofPred_eq, map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
   smul_mem' c {Z} h := by simp only [Set.mem_ofPred_eq, map_smul] at h ⊢; rw [h]
   lie_mem' {Z₁ Z₂} h₁ h₂ := by simp only [Set.mem_ofPred_eq, LieHom.map_lie] at h₁ h₂ ⊢; rw [h₁, h₂]
-
 omit [T2Space G] [BoundarylessManifold I G] [T2Space G'] [BoundarylessManifold I' G'] in
 private theorem mem_graphLieSubalgebra_iff
     (L : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ LeftInvariantDerivation I' G')
     (Z : LeftInvariantDerivation (I.prod I') (G × G')) :
     Z ∈ graphLieSubalgebra L ↔
       lieMap ContMDiffMonoidMorphism.snd Z = L (lieMap ContMDiffMonoidMorphism.fst Z) := Iff.rfl
-
 omit [T2Space G] [BoundarylessManifold I G] [T2Space G'] [BoundarylessManifold I' G'] in
 private theorem prodLieEquiv_symm_mem_graphLieSubalgebra
     (L : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ LeftInvariantDerivation I' G')
@@ -1482,5 +1494,4 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
     exact ⟨a, ha_lie, fun a' ha' ↦ lieMap_injective (ha'.trans ha_lie.symm)⟩
 
 end SecondTheorem
-
 end LieIntegration

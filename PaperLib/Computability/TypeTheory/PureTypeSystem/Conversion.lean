@@ -541,7 +541,7 @@ theorem BetaConv.beta (A M N : Term S C) :
 /-- Lift multi-step $\beta$-reduction to $\beta$-convertibility. -/
 theorem BetaConv.of_reflTransGen {M N : Term S C} (h : Relation.ReflTransGen BetaStep M N) :
     BetaConv M N :=
-  Relation.EqvGen.reflTransGen_le_eqvGen BetaStep M N h
+  Relation.reflTransGen_le_eqvGen BetaStep M N h
 
 private theorem BetaConv.map {f : Term S C → Term S C}
     (hf : ∀ {a b : Term S C}, BetaStep a b → BetaStep (f a) (f b))

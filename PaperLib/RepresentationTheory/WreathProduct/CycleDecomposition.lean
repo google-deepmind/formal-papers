@@ -54,6 +54,11 @@ decompositions, and unsigned block-cycle realizations of compositions:
   `RepresentationTheory.WreathProduct.isCycleOrdering_compositionCycles`,
   `RepresentationTheory.WreathProduct.exists_trivialColor_of_composition`: realization of
   `Composition n` by unsigned block-cycle permutations with trivial cycle colors.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ theorem conjOrbitEquiv_symm_mk (g π : TauCeti.WreathProduct G ι) (i : ι) :
 theorem orbit_conjOrbitEquiv (g π : TauCeti.WreathProduct G ι)
     (O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) ι) :
     (conjOrbitEquiv g π O).orbit = g.right '' O.orbit := by
-  induction O using Quotient.inductionOn' with
+  induction O using Quotient.inductionOn with
   | _ i =>
     ext y
     simp only [conjOrbitEquiv_mk, MulAction.orbitRel.Quotient.orbit_mk, Set.mem_image,
@@ -282,7 +287,7 @@ theorem mk_cycleWord_conj_apply (g π : TauCeti.WreathProduct G ι) (i : ι) :
 theorem cycleClass_conjOrbitEquiv (g π : TauCeti.WreathProduct G ι)
     (O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) ι) :
     cycleClass (g * π * g⁻¹) (conjOrbitEquiv g π O) = cycleClass π O := by
-  induction O using Quotient.inductionOn' with
+  induction O using Quotient.inductionOn with
   | _ i => rw [conjOrbitEquiv_mk, cycleClass_mk, cycleClass_mk, mk_cycleWord_conj_apply]
 
 /-- Evaluating `cycleClass` on any orbit of `SemidirectProduct.inr σ` yields `ConjClasses.mk 1`. -/
@@ -291,7 +296,7 @@ theorem cycleClass_inr (σ : Equiv.Perm ι)
     (O : MulAction.orbitRel.Quotient
       (Subgroup.zpowers (SemidirectProduct.inr σ : TauCeti.WreathProduct G ι).right) ι) :
     cycleClass (SemidirectProduct.inr σ : TauCeti.WreathProduct G ι) O = ConjClasses.mk 1 := by
-  induction O using Quotient.inductionOn' with
+  induction O using Quotient.inductionOn with
   | _ i => rw [cycleClass_mk, cycleWord_inr]
 
 end CycleClass
@@ -383,28 +388,28 @@ noncomputable def cycleOrderingEquiv (π : TauCeti.WreathProduct G (Fin n)) :
     {c : Fin t → Finset (Fin n) // IsCycleOrdering π c} ≃
       (Fin t ≃ MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n)) where
   toFun hc :=
-    Equiv.ofBijective (fun i ↦ Quotient.mk'' (hc.2.nonempty i).choose)
+    Equiv.ofBijective (fun i ↦ Quotient.mk'' (hc.property.nonempty i).choose)
       ⟨fun i j hij ↦ by
         by_contra hne
-        let xi := (hc.2.nonempty i).choose
-        let xj := (hc.2.nonempty j).choose
-        have hxi : xi ∈ hc.1 i := (hc.2.nonempty i).choose_spec
-        have hxj : xj ∈ hc.1 j := (hc.2.nonempty j).choose_spec
+        let xi := (hc.property.nonempty i).choose
+        let xj := (hc.property.nonempty j).choose
+        have hxi : xi ∈ hc.val i := (hc.property.nonempty i).choose_spec
+        have hxj : xj ∈ hc.val j := (hc.property.nonempty j).choose_spec
         have horb : MulAction.orbit (Subgroup.zpowers π.right) xi =
             MulAction.orbit (Subgroup.zpowers π.right) xj :=
           MulAction.orbit_eq_iff.mpr (Quotient.exact hij)
-        have hci_eq : hc.1 i = hc.1 j := Finset.coe_inj.mp
-          ((hc.2.coe_eq_orbit hxi).trans (horb.trans (hc.2.coe_eq_orbit hxj).symm))
-        exact Finset.disjoint_left.mp (hc.2.pairwise_disjoint hne) hxi (hci_eq ▸ hxi),
+        have hci_eq : hc.val i = hc.val j := Finset.coe_inj.mp
+          ((hc.property.coe_eq_orbit hxi).trans (horb.trans (hc.property.coe_eq_orbit hxj).symm))
+        exact Finset.disjoint_left.mp (hc.property.pairwise_disjoint hne) hxi (hci_eq ▸ hxi),
        fun O ↦ by
         obtain ⟨x, hx⟩ := O.nonempty_orbit
-        have hx_univ : x ∈ Finset.univ.biUnion hc.1 :=
-          hc.2.biUnion_eq_univ.symm ▸ Finset.mem_univ x
+        have hx_univ : x ∈ Finset.univ.biUnion hc.val :=
+          hc.property.biUnion_eq_univ.symm ▸ Finset.mem_univ x
         obtain ⟨i, -, hxi⟩ := Finset.mem_biUnion.mp hx_univ
-        let xi := (hc.2.nonempty i).choose
-        have hxi0 : xi ∈ hc.1 i := (hc.2.nonempty i).choose_spec
+        let xi := (hc.property.nonempty i).choose
+        have hxi0 : xi ∈ hc.val i := (hc.property.nonempty i).choose_spec
         have hmem : x ∈ MulAction.orbit (Subgroup.zpowers π.right) xi := by
-          rw [← hc.2.coe_eq_orbit hxi0]; exact hxi
+          rw [← hc.property.coe_eq_orbit hxi0]; exact hxi
         exact ⟨i, (Quotient.sound hmem).symm.trans (MulAction.orbitRel.Quotient.mem_orbit.mp hx)⟩⟩
   invFun e := ⟨fun i ↦ (Set.toFinite (e i).orbit).toFinset, isCycleOrdering_of_equiv π e⟩
   left_inv := fun ⟨c, hc⟩ ↦ by
@@ -436,14 +441,14 @@ membership in `(e i).orbit`. -/
 theorem mem_cycleOrderingEquiv_symm_iff (π : TauCeti.WreathProduct G (Fin n))
     (e : Fin t ≃ MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n))
     (i : Fin t) (x : Fin n) :
-    x ∈ ((cycleOrderingEquiv π).symm e).1 i ↔ x ∈ (e i).orbit := by simp [cycleOrderingEquiv]
+    x ∈ ((cycleOrderingEquiv π).symm e).val i ↔ x ∈ (e i).orbit := by simp [cycleOrderingEquiv]
 
 /-- The `i`-th cycle finset of `(cycleOrderingEquiv π).symm e` has cardinality
 `Nat.card (e i).orbit`. -/
 @[simp]
 theorem card_cycleOrderingEquiv_symm (π : TauCeti.WreathProduct G (Fin n))
     (e : Fin t ≃ MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n)) (i : Fin t) :
-    (((cycleOrderingEquiv π).symm e).1 i).card = Nat.card (e i).orbit := by
+    (((cycleOrderingEquiv π).symm e).val i).card = Nat.card (e i).orbit := by
   change ((Set.toFinite (e i).orbit).toFinset).card = Nat.card (e i).orbit
   rw [← Set.ncard_eq_toFinset_card, ← Nat.card_coe_set_eq]
 
@@ -454,7 +459,7 @@ theorem exists_isCycleOrdering (π : TauCeti.WreathProduct G (Fin n)) :
     Finite.of_surjective (Quotient.mk'' : Fin n → _) Quotient.mk''_surjective
   let _ := Fintype.ofFinite (MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n))
   let e := (Fintype.equivFin (MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n))).symm
-  exact ⟨_, ((cycleOrderingEquiv π).symm e).1, ((cycleOrderingEquiv π).symm e).2⟩
+  exact ⟨_, ((cycleOrderingEquiv π).symm e).val, ((cycleOrderingEquiv π).symm e).property⟩
 
 /-- The `i`-th cycle conjugacy class of `π : TauCeti.WreathProduct G (Fin n)` along an ordered
 cycle decomposition `hc : IsCycleOrdering π c`. -/
@@ -571,7 +576,7 @@ theorem isCycleOrdering_compositionCycles {G : Type*} [Group G] {n : ℕ} (μ : 
           (μ.embedding i ⟨0, μ.one_le_blocksFun i⟩) := fun y hy ↦ by
       obtain ⟨j, rfl⟩ := (mem_compositionCycles μ i y).mp (Finset.mem_coe.mp hy)
       exact ⟨⟨compositionPerm μ ^ (j : ℕ), Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _⟩,
-        compositionPerm_pow_embedding_zero μ i j.1 j.2⟩
+        compositionPerm_pow_embedding_zero μ i j.val j.isLt⟩
     have hstep (y : Fin n) : y ∈ (compositionCycles μ i : Set (Fin n)) ↔
         compositionPerm μ y ∈ (compositionCycles μ i : Set (Fin n)) := by
       simp only [Finset.mem_coe, mem_compositionCycles, μ.mem_range_embedding_iff']

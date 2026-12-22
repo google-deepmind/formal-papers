@@ -39,6 +39,11 @@ encoder representations.
   `PaperLib.InformationTheory.iSup_encoder_toReal_mutualInfoRV_eq_of_condEntropy_eq_zero`: supremum
   over Markov encoders, finite-alphabet attainment, sufficient-encoder equivalence, and injective
   deterministic attainment when $H(Y \mid X) = 0$.
+
+## References
+
+* Charles Westphal, Stephen Hailes, Mirco Musolesi, *A Generalized Information Bottleneck Theory
+  of Deep Learning*, arXiv:2509.26327 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

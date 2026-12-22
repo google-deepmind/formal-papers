@@ -24,6 +24,11 @@ and the Fercoq–Richtárik Lyapunov recurrence and $O(1/k^2)$ convergence guara
    `Optimization.approx_sub_expectation_le_zero` (`k = 0`), yielding
    `𝔼[f (y^k) - f yStar] ≤ (4 M^2 / (k - 1 + 2 M)^2) * C₀`.
 3. **Witnesses**: exact `EuclideanSpace ℝ (Fin 2)` APPROX witness and `k = 0` sharpness witness.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -27,6 +27,12 @@ Zhang, 2026) with its reverse-complement reduction and verification for `n ≤ 4
   `isJointEquidistributed_of_revComplement_shaded`,
   `isJointEquidistributed_inv_of_isSymmetricShading`, `BoxedCornerJointConjecture`,
   `boxedCornerJointConjecture_iff_lowerLeft`, `jointMeshCount_boxedCorner_le_four`.
+
+## References
+
+* Shuzhen Lv, Philip B. Zhang, *Joint equidistributions of mesh patterns 123 and 321 with
+  symmetric and minus-antipodal shadings*, arXiv:2501.00357 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

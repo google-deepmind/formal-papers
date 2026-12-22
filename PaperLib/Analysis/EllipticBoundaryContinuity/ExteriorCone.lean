@@ -499,7 +499,7 @@ private lemma exists_orthonormalBasis_trace_sub {n : ℕ}
         ∑ k ∈ Finset.univ.erase i₀, A.toQuadraticForm' (b k) := by
   have hortho : Orthonormal ℝ (({i₀} : Set (Fin n)).domRestrict (fun _ : Fin n ↦ u)) := by
     rw [orthonormal_iff_ite]; intro x y
-    have hxy : x = y := Subtype.ext (x.2.trans y.2.symm)
+    have hxy : x = y := Subtype.ext (x.property.trans y.property.symm)
     subst hxy; simp [Set.domRestrict, hu]
   obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
     (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin n)) (ι := Fin n) (by simp) hortho

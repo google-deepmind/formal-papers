@@ -205,7 +205,7 @@ theorem castDegree_rfl [IsManifold I 1 M] {a : ℕ} (φ : SmoothForm I M ℝ a) 
 /-- Pointwise evaluation of `SmoothForm.castDegree` reindexes tangent vectors via `Fin.cast`. -/
 theorem castDegree_apply_eval [IsManifold I 1 M] {a b : ℕ} (h : a = b) (φ : SmoothForm I M ℝ a)
     (x : M) (v : Fin b → TangentSpace I x) :
-    (castDegree h φ).1 x v = φ.1 x (v ∘ Fin.cast h) :=
+    (castDegree h φ).val x v = φ.val x (v ∘ Fin.cast h) :=
   cast_apply h φ x v
 
 /-- Transitivity of `SmoothForm.castDegree`. -/
@@ -312,7 +312,8 @@ theorem interior_wedge_castDegree [IsManifold I 1 M] {p q r : ℕ} (h : p + q = 
     | succ q' =>
       have hq : r = q' := by omega
       subst hq
-      have hφ_eq : φ.1 = RoughForm.ofFunction I (fun y ↦ φ.1 y 0) := RoughForm.eq_ofFunction φ.1
+      have hφ_eq : φ.val = RoughForm.ofFunction I (fun y ↦ φ.val y 0) :=
+          RoughForm.eq_ofFunction φ.val
       simp only [interiorWedgeLeft_zero, interiorWedgeRight_succ, pow_zero, one_smul, zero_add]
       apply Subtype.ext; funext x; ext v
       rw [interior_apply, castDegree_apply_eval, coe_wedge, castDegree_apply_eval, coe_wedge,
@@ -334,32 +335,32 @@ theorem interior_wedge_castDegree [IsManifold I 1 M] {p q r : ℕ} (h : p + q = 
       cases Subsingleton.elim h rfl
       simp only [interiorWedgeLeft_succ, interiorWedgeRight_succ, castDegree_rfl]
       apply Subtype.ext; funext x; ext v
-      have h' := RoughForm.interior_wedge_apply X φ.1 ψ.1 x v
+      have h' := RoughForm.interior_wedge_apply X φ.val ψ.val x v
       simpa only [add_toRoughForm, smul_toRoughForm, Pi.add_apply, Pi.smul_apply,
-        ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+        add_apply, smul_apply,
         castDegree_apply_eval, coe_interior, coe_wedge] using h'
 
 private theorem lieDeriv_wedge_zero_left [IsManifold I ∞ M] {q : ℕ}
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (φ : SmoothForm I M ℝ 0) (ψ : SmoothForm I M ℝ q) :
     lieDeriv X (φ.wedge ψ) = (lieDeriv X φ).wedge ψ + φ.wedge (lieDeriv X ψ) := by
-  let f : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ φ.1 y 0,
-    isSmoothForm_ofFunction_iff.mp (RoughForm.eq_ofFunction φ.1 ▸ φ.isSmoothForm)⟩
-  have hφ_eq : φ.1 = RoughForm.ofFunction I f := RoughForm.eq_ofFunction φ.1
+  let f : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ φ.val y 0,
+    isSmoothForm_ofFunction_iff.mp (RoughForm.eq_ofFunction φ.val ▸ φ.isSmoothForm)⟩
+  have hφ_eq : φ.val = RoughForm.ofFunction I f := RoughForm.eq_ofFunction φ.val
   have hw : φ.wedge ψ = castDegree (zero_add q).symm (f • ψ) := by
     apply Subtype.ext; funext x; ext v
     rw [coe_wedge, hφ_eq, RoughForm.ofFunction_wedge_apply, castDegree_apply_eval,
       smul_contMDiffMap_apply, smul_eq_mul]
     rfl
-  have hLf : ∀ x, (lieDeriv X φ).1 x 0 = vectorFieldDerivation X f x := fun x ↦ by
+  have hLf : ∀ x, (lieDeriv X φ).val x 0 = vectorFieldDerivation X f x := fun x ↦ by
     rw [lieDeriv_zero_eq_interior_mextDeriv, interior_apply, mextDerivₗ_apply, hφ_eq,
       mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
       Matrix.cons_val_zero, ContMDiffSection.vectorFieldDerivation_apply_apply]
   rw [hw, lieDeriv_castDegree, lieDeriv_smul_contMDiffMap, map_add]
   apply Subtype.ext; funext x; ext v
-  have hLφ_eq : (lieDeriv X φ).1 = RoughForm.ofFunction I (fun y ↦ (lieDeriv X φ).1 y 0) :=
-    RoughForm.eq_ofFunction (lieDeriv X φ).1
-  simp only [add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  have hLφ_eq : (lieDeriv X φ).val = RoughForm.ofFunction I (fun y ↦ (lieDeriv X φ).val y 0) :=
+    RoughForm.eq_ofFunction (lieDeriv X φ).val
+  simp only [add_toRoughForm, Pi.add_apply, add_apply,
     castDegree_apply_eval, smul_contMDiffMap_apply, smul_eq_mul, coe_wedge]
   rw [hφ_eq, hLφ_eq, RoughForm.ofFunction_wedge_apply, RoughForm.ofFunction_wedge_apply, hLf x]
   exact add_comm _ _
@@ -368,23 +369,23 @@ private theorem lieDeriv_wedge_zero_right [IsManifold I ∞ M] {p' : ℕ}
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (φ : SmoothForm I M ℝ (p' + 1)) (ψ : SmoothForm I M ℝ 0) :
     lieDeriv X (φ.wedge ψ) = (lieDeriv X φ).wedge ψ + φ.wedge (lieDeriv X ψ) := by
-  let g : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ ψ.1 y 0,
-    isSmoothForm_ofFunction_iff.mp (RoughForm.eq_ofFunction ψ.1 ▸ ψ.isSmoothForm)⟩
-  have hψ_eq : ψ.1 = RoughForm.ofFunction I g := RoughForm.eq_ofFunction ψ.1
+  let g : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ ψ.val y 0,
+    isSmoothForm_ofFunction_iff.mp (RoughForm.eq_ofFunction ψ.val ▸ ψ.isSmoothForm)⟩
+  have hψ_eq : ψ.val = RoughForm.ofFunction I g := RoughForm.eq_ofFunction ψ.val
   have hw : φ.wedge ψ = castDegree (Nat.add_zero (p' + 1)).symm (g • φ) := by
     apply Subtype.ext; funext x; ext v
     rw [wedge_apply_zero_right, castDegree_apply_eval, smul_contMDiffMap_apply, smul_eq_mul]
     exact mul_comm _ _
-  have hLg : ∀ x, (lieDeriv X ψ).1 x 0 = vectorFieldDerivation X g x := fun x ↦ by
+  have hLg : ∀ x, (lieDeriv X ψ).val x 0 = vectorFieldDerivation X g x := fun x ↦ by
     rw [lieDeriv_zero_eq_interior_mextDeriv, interior_apply, mextDerivₗ_apply, hψ_eq,
       mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
       Matrix.cons_val_zero, ContMDiffSection.vectorFieldDerivation_apply_apply]
   rw [hw, lieDeriv_castDegree, lieDeriv_smul_contMDiffMap, map_add]
   apply Subtype.ext; funext x; ext v
-  simp only [add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  simp only [add_toRoughForm, Pi.add_apply, add_apply,
     castDegree_apply_eval, smul_contMDiffMap_apply, smul_eq_mul, wedge_apply_zero_right, hLg x]
-  change g x * (lieDeriv X φ).1 x v + vectorFieldDerivation X g x * φ.1 x v =
-    (lieDeriv X φ).1 x v * g x + φ.1 x v * vectorFieldDerivation X g x
+  change g x * (lieDeriv X φ).val x v + vectorFieldDerivation X g x * φ.val x v =
+    (lieDeriv X φ).val x v * g x + φ.val x v * vectorFieldDerivation X g x
   ring
 
 private theorem mextDerivₗ_castDegree_wedge [IsManifold I 2 M] {k l r : ℕ} (h : k + l = r)
@@ -399,13 +400,13 @@ private theorem mextDerivₗ_castDegree_wedge [IsManifold I 2 M] {k l r : ℕ} (
 private theorem wedge_add_left_eval [IsManifold I 1 M] {k l : ℕ}
     (α₁ α₂ : SmoothForm I M ℝ k) (β : SmoothForm I M ℝ l) (x : M)
     (v : Fin (k + l) → TangentSpace I x) :
-    ((α₁ + α₂).wedge β).1 x v = (α₁.wedge β).1 x v + (α₂.wedge β).1 x v := by
+    ((α₁ + α₂).wedge β).val x v = (α₁.wedge β).val x v + (α₂.wedge β).val x v := by
   rw [coe_wedge, coe_wedge, coe_wedge, add_toRoughForm, RoughForm.wedge_add_left]; rfl
 
 private theorem wedge_add_right_eval [IsManifold I 1 M] {k l : ℕ}
     (α : SmoothForm I M ℝ k) (β₁ β₂ : SmoothForm I M ℝ l) (x : M)
     (v : Fin (k + l) → TangentSpace I x) :
-    (α.wedge (β₁ + β₂)).1 x v = (α.wedge β₁).1 x v + (α.wedge β₂).1 x v := by
+    (α.wedge (β₁ + β₂)).val x v = (α.wedge β₁).val x v + (α.wedge β₂).val x v := by
   rw [coe_wedge, coe_wedge, coe_wedge, add_toRoughForm, RoughForm.wedge_add_right]; rfl
 
 private theorem lieDeriv_wedge_succ [IsManifold I ∞ M] {p' q' : ℕ}
@@ -451,19 +452,19 @@ private theorem lieDeriv_wedge_succ [IsManifold I ∞ M] {p' q' : ℕ}
   rw [lieDeriv_eq_interior_mextDeriv_add X (wedge (k := p' + 1) (l := q' + 1) φ ψ),
     lieDeriv_eq_interior_mextDeriv_add X φ, lieDeriv_eq_interior_mextDeriv_add X ψ]
   apply Subtype.ext; funext x; ext v
-  have eD := congrArg (fun η ↦ η.1 x v) hLHS_d
-  have eI := congrArg (fun η ↦ η.1 x v) hint
-  have eS1 := congrArg (fun η ↦ η.1 x v) hs1
-  have eS2 := congrArg (fun η ↦ η.1 x v) hs2
+  have eD := congrArg (fun η ↦ η.val x v) hLHS_d
+  have eI := congrArg (fun η ↦ η.val x v) hint
+  have eS1 := congrArg (fun η ↦ η.val x v) hs1
+  have eS2 := congrArg (fun η ↦ η.val x v) hs2
   have eR1 := wedge_add_left_eval ((mextDerivₗ I (p' + 1) φ).interior X)
     (mextDerivₗ I p' (φ.interior X)) ψ x v
   have eR2 := wedge_add_right_eval φ ((mextDerivₗ I (q' + 1) ψ).interior X)
     (mextDerivₗ I q' (ψ.interior X)) x v
   simp only [castDegree_apply_eval, add_toRoughForm, smul_toRoughForm, Pi.add_apply,
-    Pi.smul_apply, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    Pi.smul_apply, add_apply, smul_apply,
     smul_eq_mul, Fin.cast_refl, Function.comp_id] at eD eI eS1 eS2 ⊢
-  change ((mextDerivₗ I ((p' + 1) + (q' + 1)) (wedge φ ψ)).interior X).1 x v +
-      (mextDerivₗ I (p' + 1 + q') ((wedge φ ψ).interior X)).1 x v = _
+  change ((mextDerivₗ I ((p' + 1) + (q' + 1)) (wedge φ ψ)).interior X).val x v +
+      (mextDerivₗ I (p' + 1 + q') ((wedge φ ψ).interior X)).val x v = _
   rw [eD, eI, eS1, eS2, eR1, eR2]
   ring_nf
   rw [show (-1 : ℝ) ^ (p' * 2) = 1 by rw [mul_comm, pow_mul]; simp]
@@ -504,7 +505,7 @@ theorem mpullback_interior_circleIntegralVectorField
         (by simp))
       (fun g ↦ heq g x) circleIntegralGenerator
   simp only [interior_apply, coe_mpullback, TauCeti.mpullback_apply]
-  refine congrArg (φ.1 (f x)) (funext fun i ↦ ?_)
+  refine congrArg (φ.val (f x)) (funext fun i ↦ ?_)
   cases i using Fin.cases with
   | zero => simpa using hrel
   | succ j => rfl
@@ -553,24 +554,24 @@ supported in degrees $q \le k$ of the same parity as $k$ (`Even (k - q)`) and in
 $\mathcal{L}_{X_{\mathbb{Z}}}$. -/
 def cartanCochains (k : ℕ) : Submodule ℝ (CartanFormFamily I M) where
   carrier := { η | (∀ q, ¬ (q ≤ k ∧ Even (k - q)) → η q = 0) ∧
-    ∀ q, mlieDerivForm (circleIntegralVectorField I M) (η q).1 = 0 }
+    ∀ q, mlieDerivForm (circleIntegralVectorField I M) (η q).val = 0 }
   zero_mem' := ⟨fun _ _ ↦ rfl, fun _ ↦ by simp⟩
   add_mem' {η₁ η₂} h₁ h₂ := ⟨fun q hq ↦ by simp [h₁.1 q hq, h₂.1 q hq],
     fun q ↦ funext fun x ↦ by
       have hadd := mlieDerivForm_add (V := circleIntegralVectorField I M) (x := x)
-        (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt (η₁ q).1
+        (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt (η₁ q).val
           ((η₁ q).mdifferentiableAt x))
-        (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt (η₂ q).1
+        (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt (η₂ q).val
           ((η₂ q).mdifferentiableAt x))
-      have h1 : mlieDerivForm (circleIntegralVectorField I M) (η₁ q).1 x = 0 :=
+      have h1 : mlieDerivForm (circleIntegralVectorField I M) (η₁ q).val x = 0 :=
         congrFun (h₁.2 q) x
-      have h2 : mlieDerivForm (circleIntegralVectorField I M) (η₂ q).1 x = 0 :=
+      have h2 : mlieDerivForm (circleIntegralVectorField I M) (η₂ q).val x = 0 :=
         congrFun (h₂.2 q) x
-      change mlieDerivForm (circleIntegralVectorField I M) ((η₁ q).1 + (η₂ q).1) x = 0
+      change mlieDerivForm (circleIntegralVectorField I M) ((η₁ q).val + (η₂ q).val) x = 0
       rw [hadd, h1, h2, add_zero]⟩
   smul_mem' c {η} h := ⟨fun q hq ↦ by simp [h.1 q hq],
     fun q ↦ by
-      change mlieDerivForm (circleIntegralVectorField I M) (c • (η q).1) = 0
+      change mlieDerivForm (circleIntegralVectorField I M) (c • (η q).val) = 0
       rw [mlieDerivForm_smul, h.2 q, smul_zero]⟩
 
 @[grind =]
@@ -587,11 +588,11 @@ theorem mem_cartanCochains_iff {k : ℕ} (η : CartanFormFamily I M) :
 $(d_{S^1}\eta)_{r+1} = d\eta_r - \iota_{X_{\mathbb{Z}}}\eta_{r+2}$. -/
 def cartanDiffRaw : CartanFormFamily I M →ₗ[ℝ] CartanFormFamily I M where
   toFun η
-    | 0 => -⟨RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η 1).1,
+    | 0 => -⟨RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η 1).val,
         ((η 1).isSmoothForm.interior
           (circleIntegralVectorField I M).contMDiff).mem_smoothBundleForms⟩
     | r + 1 => mextDerivₗ I r (η r) -
-        ⟨RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).1,
+        ⟨RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).val,
           ((η (r + 2)).isSmoothForm.interior
             (circleIntegralVectorField I M).contMDiff).mem_smoothBundleForms⟩
   map_add' η₁ η₂ := funext fun q ↦ by
@@ -599,34 +600,34 @@ def cartanDiffRaw : CartanFormFamily I M →ₗ[ℝ] CartanFormFamily I M where
     | zero =>
       apply Subtype.ext
       change -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M)
-          ((η₁ 1).1 + (η₂ 1).1)) =
-        -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₁ 1).1) +
-        -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₂ 1).1)
+          ((η₁ 1).val + (η₂ 1).val)) =
+        -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₁ 1).val) +
+        -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₂ 1).val)
       rw [RoughForm.interior_add, neg_add]
     | succ r =>
       apply Subtype.ext
-      change (mextDerivₗ I r (η₁ r + η₂ r)).1 -
+      change (mextDerivₗ I r (η₁ r + η₂ r)).val -
           RoughForm.interior (F := ℝ) (circleIntegralVectorField I M)
-            ((η₁ (r + 2)).1 + (η₂ (r + 2)).1) =
-        ((mextDerivₗ I r (η₁ r)).1 -
-          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₁ (r + 2)).1) +
-        ((mextDerivₗ I r (η₂ r)).1 -
-          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₂ (r + 2)).1)
+            ((η₁ (r + 2)).val + (η₂ (r + 2)).val) =
+        ((mextDerivₗ I r (η₁ r)).val -
+          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₁ (r + 2)).val) +
+        ((mextDerivₗ I r (η₂ r)).val -
+          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η₂ (r + 2)).val)
       rw [map_add, SmoothForm.add_toRoughForm, RoughForm.interior_add]
       abel
   map_smul' c η := funext fun q ↦ by
     cases q with
     | zero =>
       apply Subtype.ext
-      change -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (c • (η 1).1)) =
-        c • -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η 1).1)
+      change -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (c • (η 1).val)) =
+        c • -(RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η 1).val)
       rw [RoughForm.interior_smul, smul_neg]
     | succ r =>
       apply Subtype.ext
-      change (mextDerivₗ I r (c • η r)).1 -
-          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (c • (η (r + 2)).1) =
-        c • ((mextDerivₗ I r (η r)).1 -
-          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).1)
+      change (mextDerivₗ I r (c • η r)).val -
+          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (c • (η (r + 2)).val) =
+        c • ((mextDerivₗ I r (η r)).val -
+          RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).val)
       rw [map_smul, SmoothForm.smul_toRoughForm, RoughForm.interior_smul, smul_sub]
 
 @[simp]
@@ -641,9 +642,9 @@ theorem cartanDiffRaw_succ (η : CartanFormFamily I M) (r : ℕ) :
     cartanDiffRaw I M η (r + 1) =
       mextDerivₗ I r (η r) - (η (r + 2)).interior (circleIntegralVectorField I M) := by
   apply Subtype.ext
-  change (mextDerivₗ I r (η r)).1 -
-      RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).1 =
-    (mextDerivₗ I r (η r)).1 - ((η (r + 2)).interior (circleIntegralVectorField I M)).1
+  change (mextDerivₗ I r (η r)).val -
+      RoughForm.interior (F := ℝ) (circleIntegralVectorField I M) (η (r + 2)).val =
+    (mextDerivₗ I r (η r)).val - ((η (r + 2)).interior (circleIntegralVectorField I M)).val
   rw [SmoothForm.coe_interior]
 
 /-- `cartanDiffRaw` maps degree-$k$ Cartan cochains into degree-$(k+1)$ Cartan cochains. -/
@@ -675,19 +676,19 @@ theorem cartanDiffRaw_mapsTo {k : ℕ} {η : CartanFormFamily I M}
 /-- The Cartan differential $d_{S^1} : \Omega^k_{S^1}(M) \to \Omega^{k+1}_{S^1}(M)$. -/
 def cartanDiff (k : ℕ) : cartanCochains I M k →ₗ[ℝ] cartanCochains I M (k + 1) :=
   ((cartanDiffRaw I M).domRestrict (cartanCochains I M k)).codRestrict
-    (cartanCochains I M (k + 1)) fun η ↦ cartanDiffRaw_mapsTo I M η.2
+    (cartanCochains I M (k + 1)) fun η ↦ cartanDiffRaw_mapsTo I M η.property
 
 @[simp]
 theorem coe_cartanDiff (k : ℕ) (η : cartanCochains I M k) :
-    (cartanDiff I M k η : CartanFormFamily I M) = cartanDiffRaw I M η.1 := rfl
+    (cartanDiff I M k η : CartanFormFamily I M) = cartanDiffRaw I M η.val := rfl
 
 /-- Square-zero law $d_{S^1} \circ d_{S^1} = 0$ on Cartan cochains, proved without any
 finite-dimensionality assumptions. -/
 theorem cartanDiff_comp_cartanDiff (k : ℕ) :
     (cartanDiff I M (k + 1)).comp (cartanDiff I M k) = 0 := by
   apply LinearMap.ext; intro η; apply Subtype.ext; funext q
-  have hη_lie : ∀ r, SmoothForm.lieDeriv (circleIntegralVectorField I M) (η.1 r) = 0 :=
-    ((mem_cartanCochains_iff I M η.1).mp η.2).2
+  have hη_lie : ∀ r, SmoothForm.lieDeriv (circleIntegralVectorField I M) (η.val r) = 0 :=
+    ((mem_cartanCochains_iff I M η.val).mp η.property).2
   have hd2 : ∀ (m : ℕ) (ψ : SmoothForm I M ℝ m), mextDerivₗ I (m + 1) (mextDerivₗ I m ψ) = 0 :=
     fun m ψ ↦ LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I m) ψ
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply,
@@ -709,7 +710,7 @@ theorem cartanDiff_comp_cartanDiff (k : ℕ) :
     | succ r =>
       have h0 := hη_lie (r + 2)
       rw [SmoothForm.lieDeriv_eq_interior_mextDeriv_add] at h0
-      rw [cartanDiffRaw_succ, cartanDiffRaw_succ, cartanDiffRaw_succ, map_sub, hd2 r (η.1 r),
+      rw [cartanDiffRaw_succ, cartanDiffRaw_succ, cartanDiffRaw_succ, map_sub, hd2 r (η.val r),
         zero_sub, SmoothForm.interior_sub, SmoothForm.interior_self, sub_zero,
         eq_neg_of_add_eq_zero_left h0]
       abel
@@ -748,7 +749,7 @@ def cartanCoboundaries (k : ℕ) : Submodule ℝ (cartanCocycles I M k) :=
 
 @[simp]
 theorem mem_cartanCoboundaries_iff (k : ℕ) (η : cartanCocycles I M k) :
-    η ∈ cartanCoboundaries I M k ↔ η.1 ∈ cartanCoboundariesData I M k := Iff.rfl
+    η ∈ cartanCoboundaries I M k ↔ η.val ∈ cartanCoboundariesData I M k := Iff.rfl
 
 /-- Cartan equivariant de Rham cohomology $H^k_{S^1,\mathrm{dR}}(M)$ in degree $k$. -/
 def cartanEquivCohomology (k : ℕ) : Type _ :=
@@ -776,7 +777,7 @@ theorem cartanEquivCohomology.mk_surjective (k : ℕ) :
 
 @[simp]
 theorem cartanEquivCohomology.mk_eq_zero_iff (k : ℕ) (η : cartanCocycles I M k) :
-    cartanEquivCohomology.mk I M k η = 0 ↔ η.1 ∈ cartanCoboundariesData I M k :=
+    cartanEquivCohomology.mk I M k η = 0 ↔ η.val ∈ cartanCoboundariesData I M k :=
   Submodule.Quotient.mk_eq_zero (cartanCoboundaries I M k)
 
 /-! ### 4. Euler Multiplication $L_u$, Fiber Restriction $f^*$, and Functoriality -/
@@ -784,21 +785,21 @@ theorem cartanEquivCohomology.mk_eq_zero_iff (k : ℕ) (η : cartanCocycles I M 
 /-- Cochain-level Euler shift $\Omega^k_{S^1}(M) \to \Omega^{k+2}_{S^1}(M)$ acting as the identity
 on the underlying form family. -/
 def cartanCochainMulU (k : ℕ) : cartanCochains I M k →ₗ[ℝ] cartanCochains I M (k + 2) where
-  toFun η := ⟨η.1,
-    ⟨fun q hq ↦ η.2.1 q fun ⟨hle, m, hm⟩ ↦ hq ⟨by omega, ⟨m + 1, by omega⟩⟩, η.2.2⟩⟩
+  toFun η := ⟨η.val,
+    ⟨fun q hq ↦ η.property.1 q fun ⟨hle, m, hm⟩ ↦ hq ⟨by omega, ⟨m + 1, by omega⟩⟩, η.property.2⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp]
 theorem coe_cartanCochainMulU (k : ℕ) (η : cartanCochains I M k) :
-    (cartanCochainMulU I M k η : CartanFormFamily I M) = η.1 := rfl
+    (cartanCochainMulU I M k η : CartanFormFamily I M) = η.val := rfl
 
 /-- Cochain Euler multiplication preserves Cartan cocycles. -/
 theorem cartanCochainMulU_mem_cocycles (k : ℕ) (η : cartanCocycles I M k) :
-    cartanCochainMulU I M k η.1 ∈ cartanCocycles I M (k + 2) := by
+    cartanCochainMulU I M k η.val ∈ cartanCocycles I M (k + 2) := by
   rw [cartanCocycles, LinearMap.mem_ker]
   apply Subtype.ext; funext q
-  exact congrArg (fun x : cartanCochains I M (k + 1) ↦ x.1 q) (LinearMap.mem_ker.mp η.2)
+  exact congrArg (fun x : cartanCochains I M (k + 1) ↦ x.val q) (LinearMap.mem_ker.mp η.property)
 
 /-- Euler multiplication $L_u : H^k_{S^1,\mathrm{dR}}(M) \to H^{k+2}_{S^1,\mathrm{dR}}(M)$. -/
 def cartanMulU (k : ℕ) : cartanEquivCohomology I M k →ₗ[ℝ] cartanEquivCohomology I M (k + 2) :=
@@ -815,21 +816,21 @@ def cartanMulU (k : ℕ) : cartanEquivCohomology I M k →ₗ[ℝ] cartanEquivCo
       | succ k' =>
         obtain ⟨τ, hτ⟩ := hη
         exact ⟨cartanCochainMulU I M k' τ,
-          Subtype.ext (funext fun q ↦ congrArg (fun x ↦ x.1 q) hτ)⟩
+          Subtype.ext (funext fun q ↦ congrArg (fun x ↦ x.val q) hτ)⟩
 
 @[simp]
 theorem cartanMulU_mk (k : ℕ) (η : cartanCocycles I M k) :
     cartanMulU I M k (cartanEquivCohomology.mk I M k η) =
       cartanEquivCohomology.mk I M (k + 2)
-        ⟨cartanCochainMulU I M k η.1, cartanCochainMulU_mem_cocycles I M k η⟩ := rfl
+        ⟨cartanCochainMulU I M k η.val, cartanCochainMulU_mem_cocycles I M k η⟩ := rfl
 
 /-- Top-form component $\eta_k$ of a degree-$k$ Cartan cocycle is closed. -/
 theorem mem_closedForms_of_mem_cartanCocycles (k : ℕ) (η : cartanCocycles I M k) :
-    η.1.1 k ∈ closedForms I M k := by
+    η.val.val k ∈ closedForms I M k := by
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero]
-  have h0 : cartanDiffRaw I M η.1 (k + 1) = 0 :=
-    congrArg (fun x ↦ x.1 (k + 1)) (LinearMap.mem_ker.mp η.2)
-  have hvan : η.1.1 (k + 2) = 0 := η.1.2.1 (k + 2) (by omega)
+  have h0 : cartanDiffRaw I M η.val (k + 1) = 0 :=
+    congrArg (fun x ↦ x.val (k + 1)) (LinearMap.mem_ker.mp η.property)
+  have hvan : η.val.val (k + 2) = 0 := η.val.property.1 (k + 2) (by omega)
   rw [cartanDiffRaw_succ, hvan, SmoothForm.interior_zero, sub_zero] at h0
   exact h0
 
@@ -838,7 +839,7 @@ the ordinary de Rham class $[\eta_k]_{\mathrm{dR}}$. -/
 def cartanFiberRestrict (k : ℕ) : cartanEquivCohomology I M k →ₗ[ℝ] deRhamCohomology I M k :=
   Submodule.liftQ (cartanCoboundaries I M k)
     { toFun := fun η ↦
-        deRhamCohomology.mk I k ⟨η.1.1 k, mem_closedForms_of_mem_cartanCocycles I M k η⟩
+        deRhamCohomology.mk I k ⟨η.val.val k, mem_closedForms_of_mem_cartanCocycles I M k η⟩
       map_add' := fun η₁ η₂ ↦ by rw [← map_add]; rfl
       map_smul' := fun c η ↦ by rw [← map_smul]; rfl }
     fun η hη ↦ by
@@ -852,16 +853,16 @@ def cartanFiberRestrict (k : ℕ) : cartanEquivCohomology I M k →ₗ[ℝ] deRh
       | succ k' =>
         obtain ⟨τ, hτ⟩ := hη
         rw [exactForms_succ, LinearMap.mem_range]
-        refine ⟨τ.1 k', ?_⟩
-        have hk : (cartanDiff I M k' τ).1 (k' + 1) = η.1.1 (k' + 1) :=
-          congrArg (fun x ↦ x.1 (k' + 1)) hτ
-        have hvan : τ.1 (k' + 2) = 0 := τ.2.1 (k' + 2) (by omega)
+        refine ⟨τ.val k', ?_⟩
+        have hk : (cartanDiff I M k' τ).val (k' + 1) = η.val.val (k' + 1) :=
+          congrArg (fun x ↦ x.val (k' + 1)) hτ
+        have hvan : τ.val (k' + 2) = 0 := τ.property.1 (k' + 2) (by omega)
         simpa [hvan] using hk
 
 @[simp]
 theorem cartanFiberRestrict_mk (k : ℕ) (η : cartanCocycles I M k) :
     cartanFiberRestrict I M k (cartanEquivCohomology.mk I M k η) =
-      deRhamCohomology.mk I k ⟨η.1.1 k, mem_closedForms_of_mem_cartanCocycles I M k η⟩ := rfl
+      deRhamCohomology.mk I k ⟨η.val.val k, mem_closedForms_of_mem_cartanCocycles I M k η⟩ := rfl
 
 /-- Fiber restriction annihilates the image of Euler multiplication: $f^* \circ L_u = 0$. -/
 @[simp]
@@ -869,8 +870,8 @@ theorem cartanFiberRestrict_cartanMulU (k : ℕ) (α : cartanEquivCohomology I M
     cartanFiberRestrict I M (k + 2) (cartanMulU I M k α) = 0 := by
   obtain ⟨η, rfl⟩ := cartanEquivCohomology.mk_surjective I M k α
   rw [cartanMulU_mk, cartanFiberRestrict_mk, deRhamCohomology.mk_eq_zero_iff]
-  have hvan : η.1.1 (k + 2) = 0 := η.1.2.1 (k + 2) (by omega)
-  change η.1.1 (k + 2) ∈ exactForms I M (k + 2)
+  have hvan : η.val.val (k + 2) = 0 := η.val.property.1 (k + 2) (by omega)
+  change η.val.val (k + 2) ∈ exactForms I M (k + 2)
   rw [hvan]; exact zero_mem _
 
 end CartanComplex
@@ -890,8 +891,8 @@ variable {E H E' H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topolog
 theorem mlieDerivForm_mpullback_circleIntegralVectorField_eq_zero
     {f : N → M} (hf : ContMDiff I' I ∞ f)
     (heq : ∀ (g : Circle) (x : N), f (g • x) = g • f x) {q : ℕ} {φ : SmoothForm I M ℝ q}
-    (hφ : mlieDerivForm (circleIntegralVectorField I M) φ.1 = 0) :
-    mlieDerivForm (circleIntegralVectorField I' N) (SmoothForm.mpullback f hf φ).1 = 0 := by
+    (hφ : mlieDerivForm (circleIntegralVectorField I M) φ.val = 0) :
+    mlieDerivForm (circleIntegralVectorField I' N) (SmoothForm.mpullback f hf φ).val = 0 := by
   have hφ' : SmoothForm.lieDeriv (circleIntegralVectorField I M) φ = 0 :=
     Subtype.ext (by rw [SmoothForm.coe_lieDeriv]; exact hφ)
   have hres : SmoothForm.lieDeriv (circleIntegralVectorField I' N) (SmoothForm.mpullback f hf φ) =
@@ -903,21 +904,21 @@ theorem mlieDerivForm_mpullback_circleIntegralVectorField_eq_zero
 def cartanCochainMap (f : N → M) (hf : ContMDiff I' I ∞ f)
     (heq : ∀ (g : Circle) (x : N), f (g • x) = g • f x) (k : ℕ) :
     cartanCochains I M k →ₗ[ℝ] cartanCochains I' N k where
-  toFun η := ⟨fun q ↦ SmoothForm.mpullback f hf (η.1 q),
-    ⟨fun q hq ↦ by simp [η.2.1 q hq],
-      fun q ↦ mlieDerivForm_mpullback_circleIntegralVectorField_eq_zero hf heq (η.2.2 q)⟩⟩
+  toFun η := ⟨fun q ↦ SmoothForm.mpullback f hf (η.val q),
+    ⟨fun q hq ↦ by simp [η.property.1 q hq],
+      fun q ↦ mlieDerivForm_mpullback_circleIntegralVectorField_eq_zero hf heq (η.property.2 q)⟩⟩
   map_add' η₁ η₂ :=
-    Subtype.ext (funext fun q ↦ map_add (SmoothForm.mpullback f hf) (η₁.1 q) (η₂.1 q))
+    Subtype.ext (funext fun q ↦ map_add (SmoothForm.mpullback f hf) (η₁.val q) (η₂.val q))
   map_smul' c η := Subtype.ext (funext fun q ↦ by
     simpa only [RingHom.id_apply, Submodule.coe_smul, Pi.smul_apply] using
-      map_smul (SmoothForm.mpullback f hf) c (η.1 q))
+      map_smul (SmoothForm.mpullback f hf) c (η.val q))
 
 @[simp]
 theorem coe_cartanCochainMap_apply (f : N → M) (hf : ContMDiff I' I ∞ f)
     (heq : ∀ (g : Circle) (x : N), f (g • x) = g • f x) (k : ℕ) (η : cartanCochains I M k)
     (q : ℕ) :
     (cartanCochainMap f hf heq k η : CartanFormFamily I' N) q =
-      SmoothForm.mpullback f hf (η.1 q) := rfl
+      SmoothForm.mpullback f hf (η.val q) := rfl
 
 /-- Cochain pullback commutes with the Cartan differential $d_{S^1}$. -/
 theorem cartanDiff_cartanCochainMap (f : N → M) (hf : ContMDiff I' I ∞ f)
@@ -944,7 +945,7 @@ def cartanMapCartanCohomology (f : N → M) (hf : ContMDiff I' I ∞ f)
       (cartanCocycles I' N k) fun η ↦ by
         rw [cartanCocycles, LinearMap.mem_ker]
         rw [LinearMap.domRestrict_apply, cartanDiff_cartanCochainMap,
-          LinearMap.mem_ker.mp η.2, map_zero])
+          LinearMap.mem_ker.mp η.property, map_zero])
     fun η hη ↦ by
       simp only [cartanCoboundaries, Submodule.mem_comap, Submodule.subtype_apply] at hη ⊢
       cases k with
@@ -960,9 +961,9 @@ def cartanMapCartanCohomology (f : N → M) (hf : ContMDiff I' I ∞ f)
 theorem cartanMap_mk (f : N → M) (hf : ContMDiff I' I ∞ f)
     (heq : ∀ (g : Circle) (x : N), f (g • x) = g • f x) (k : ℕ) (η : cartanCocycles I M k) :
     cartanMapCartanCohomology f hf heq k (cartanEquivCohomology.mk I M k η) =
-      cartanEquivCohomology.mk I' N k ⟨cartanCochainMap f hf heq k η.1, by
+      cartanEquivCohomology.mk I' N k ⟨cartanCochainMap f hf heq k η.val, by
         rw [cartanCocycles, LinearMap.mem_ker, cartanDiff_cartanCochainMap,
-          LinearMap.mem_ker.mp η.2, map_zero]⟩ := rfl
+          LinearMap.mem_ker.mp η.property, map_zero]⟩ := rfl
 
 @[simp]
 theorem cartanMap_id (k : ℕ) :
@@ -973,7 +974,7 @@ theorem cartanMap_id (k : ℕ) :
   rw [cartanMap_mk, LinearMap.id_apply]
   congr 1; apply Subtype.ext; apply Subtype.ext; funext q
   simpa only [coe_cartanCochainMap_apply, LinearMap.id_apply] using
-    LinearMap.congr_fun (SmoothForm.mpullback_id (I := I) (M := M) (F := ℝ) (k := q)) (η.1.1 q)
+    LinearMap.congr_fun (SmoothForm.mpullback_id (I := I) (M := M) (F := ℝ) (k := q)) (η.val.val q)
 
 /-- Equivariant pullback commutes with Euler multiplication $L_u$. -/
 theorem cartanMap_cartanMulU (f : N → M) (hf : ContMDiff I' I ∞ f)

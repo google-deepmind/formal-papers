@@ -7,7 +7,10 @@ module
 public import PaperLib.Optimization.FirstOrder.ConvexProjection
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Douglas--Rachford Feasibility Splitting and Relative Inexact Perturbations
@@ -71,6 +74,11 @@ directly on `PaperLib.Optimization.convexProj`, `PaperLib.Optimization.convexRef
   `Optimization.douglasRachfordOp_tangent_fixedPoint_and_inexact_fin2_witness`,
   `Optimization.apdr_ellipse_closedHalfSpace_fin2_witness`,
   `Optimization.fixedPoints_douglasRachfordOp_empty_fin2_witness`.
+
+## References
+
+* R. Díaz Millán, O. P. Ferreira, J. Ugon, *Approximate Douglas-Rachford algorithm for two-sets
+  convex feasibility problems*, arXiv:2105.13005 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

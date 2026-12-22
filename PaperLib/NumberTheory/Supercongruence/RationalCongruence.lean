@@ -6,6 +6,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.NumDen
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 
+import Mathlib.RingTheory.Int.Basic
+import Mathlib.RingTheory.Localization.Rat
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -24,17 +26,19 @@ factorization domain fraction-field modular congruence theory building on
    reduced monic denominators `f.denom` and reduced numerators `f.num`, establishes Chinese
    remainder and LCM modulus combination (`RatFunc.QModEq.mul_left_of_isCoprime`,
    `RatFunc.qModEq_prod_of_pairwise_isCoprime`, `RatFunc.QModEq.mul_pow_of_isCoprime`), and
-   defines the quotient-ring homomorphism `RatFunc.modResidue` into `Polynomial F ⧸ Ideal.span {P}`
-   (`RatFunc.qModEq_iff_modResidue_eq`).
+   defines the quotient-ring homomorphism `RatFunc.modResidue` into
+   `Polynomial F ⧸ Ideal.span {P}` (`RatFunc.qModEq_iff_modResidue_eq`).
 2. **Unique factorization domain fraction-field congruence and specialization
    (`IsFractionRing.IsModIntegral`, `IsFractionRing.ModEq`, `IsFractionRing.ModEq.map_div`)**:
    formulates $m$-integrality and congruence modulo $m \in R$ in any fraction field $K$ over $R$,
    proves reduced-fraction characterization, ring congruence laws, Chinese remainder theorem
-   (`IsFractionRing.ModEq.mul_of_isRelPrime`), exact equivalence with
-   `PaperLib.RatFunc.IsQLocalAt` and `PaperLib.RatFunc.QModEq` over `Polynomial R`
-   (`IsFractionRing.isQLocalAt_polynomial_iff`, `IsFractionRing.modEq_polynomial_iff_qModEq`), and
-   specialization of fraction congruences along ring homomorphisms $\varphi : R \to S$
-   (`IsFractionRing.ModEq.map_div`).
+   (`IsFractionRing.ModEq.mul_of_isRelPrime`), exact bridges to
+   `PaperLib.RatFunc.IsQLocalAt` / `PaperLib.RatFunc.QModEq` over `Polynomial R`
+   (`IsFractionRing.isQLocalAt_polynomial_iff`, `IsFractionRing.modEq_polynomial_iff_qModEq`) and
+   to `Rat.IsModIntegral` / `Rat.QModEq` over `ℤ` (`IsFractionRing.isModIntegral_int_iff`,
+   `IsFractionRing.isModIntegral_int_natCast_iff`, `IsFractionRing.modEq_int_iff`,
+   `IsFractionRing.modEq_int_natCast_iff`), and specialization of fraction congruences along ring
+   homomorphisms $\varphi : R \to S$ (`IsFractionRing.ModEq.map_div`).
 
 ## Main declarations
 
@@ -45,10 +49,17 @@ factorization domain fraction-field modular congruence theory building on
 * `IsFractionRing.IsModIntegral`, `IsFractionRing.ModEq`,
   `IsFractionRing.ModEq.mul_of_isRelPrime`
 * `IsFractionRing.isQLocalAt_polynomial_iff`, `IsFractionRing.modEq_polynomial_iff_qModEq`
+* `IsFractionRing.isModIntegral_int_iff`, `IsFractionRing.isModIntegral_int_natCast_iff`,
+  `IsFractionRing.modEq_int_iff`, `IsFractionRing.modEq_int_natCast_iff`
 * `IsFractionRing.ModEq.map_div`, `IsFractionRing.ModEq.map_div_of_isRelPrime_mul`
+
+## References
+
+* Xiaoxia Wang, Chang Xu, *$q$-Supercongruences on triple and quadruple sums*, arXiv:2202.06269
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace RatFunc
 
@@ -170,6 +181,7 @@ theorem QModEq.mul_pow_of_isCoprime {Q C : Polynomial F} {k : ℕ} {f g : RatFun
 /-- Canonical residue map from `RatFunc F` to `Polynomial F ⧸ Ideal.span {P}`, sending a reduced
 rational function `f` to $\overline{\mathrm{num}(f)} \cdot \overline{\mathrm{denom}(f)}^{-1}$ via
 `Ring.inverse`. -/
+@[expose]
 noncomputable def modResidue (P : Polynomial F) (f : RatFunc F) :
     Polynomial F ⧸ Ideal.span {P} :=
   Ideal.Quotient.mk (Ideal.span {P}) f.num *
@@ -418,6 +430,7 @@ variable (R : Type*) [CommRing R] {K : Type*} [Field K] [Algebra R K]
 
 /-- An element $x \in K$ is $m$-integral over $R$ (`IsFractionRing.IsModIntegral R m x`) if
 $x = a / b$ for some $a, b \in R$ with $b \ne 0$ and $b$ relatively prime to $m$ in $R$. -/
+@[expose]
 def IsModIntegral (m : R) (x : K) : Prop :=
   ∃ a b : R, b ≠ 0 ∧ IsRelPrime b m ∧ x = algebraMap R K a / algebraMap R K b
 
@@ -427,7 +440,7 @@ theorem isModIntegral_def (m : R) (x : K) :
       (∃ a b : R, b ≠ 0 ∧ IsRelPrime b m ∧ x = algebraMap R K a / algebraMap R K b) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isModIntegral_iff {m : R} {x : K} :
     IsModIntegral R m x ↔
       ∃ a b : R, b ≠ 0 ∧ IsRelPrime b m ∧ x = algebraMap R K a / algebraMap R K b :=
@@ -435,6 +448,7 @@ theorem isModIntegral_iff {m : R} {x : K} :
 
 /-- Two elements $x, y \in K$ are congruent modulo $m \in R$ (`IsFractionRing.ModEq R m x y`) if
 $x - y = (m a) / b$ for some $a, b \in R$ with $b \ne 0$ and $b$ relatively prime to $m$ in $R$. -/
+@[expose]
 def ModEq (m : R) (x y : K) : Prop :=
   ∃ a b : R, b ≠ 0 ∧ IsRelPrime b m ∧ x - y = algebraMap R K (m * a) / algebraMap R K b
 
@@ -445,7 +459,7 @@ theorem modEq_def (m : R) (x y : K) :
         x - y = algebraMap R K (m * a) / algebraMap R K b) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem modEq_iff {m : R} {x y : K} :
     ModEq R m x y ↔
       ∃ a b : R, b ≠ 0 ∧ IsRelPrime b m ∧
@@ -782,7 +796,7 @@ private lemma den_dvd_and_cross_of_eq_div {a b : R} {z : K} (hb0 : b ≠ 0)
   have hbK : algebraMap R K b ≠ 0 :=
     (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr hb0
   have hdK : algebraMap R K (den R z : R) ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (den R z).2
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (den R z).property
   have hCross : num R z * b = a * (den R z : R) := by
     apply IsFractionRing.injective R K
     simpa only [map_mul] using (div_eq_div_iff hdK hbK).mp (by rw [mk'_num_den', hz])
@@ -794,14 +808,14 @@ theorem isModIntegral_iff_isRelPrime_den {m : R} {x : K} :
     IsModIntegral R m x ↔ IsRelPrime (den R x : R) m :=
   ⟨fun ⟨_, _, hb0, hbRel, hx⟩ ↦ hbRel.of_dvd_left (den_dvd_and_cross_of_eq_div hb0 hx).1,
     fun hRel ↦
-      ⟨num R x, den R x, nonZeroDivisors.ne_zero (den R x).2, hRel, (mk'_num_den' R x).symm⟩⟩
+      ⟨num R x, den R x, nonZeroDivisors.ne_zero (den R x).property, hRel, (mk'_num_den' R x).symm⟩⟩
 
 /-- Over a unique factorization domain $R$, $x \equiv y \pmod{m}$ in $\mathrm{Frac}(R)$ holds if
 and only if `den R (x - y)` is relatively prime to $m$ and $m$ divides `num R (x - y)`. -/
 theorem modEq_iff_isRelPrime_den_and_dvd_num {m : R} {x y : K} :
     ModEq R m x y ↔ IsRelPrime (den R (x - y) : R) m ∧ m ∣ num R (x - y) := by
   refine ⟨?_, fun ⟨hRel, a, ha⟩ ↦
-    ⟨a, den R (x - y), nonZeroDivisors.ne_zero (den R (x - y)).2, hRel,
+    ⟨a, den R (x - y), nonZeroDivisors.ne_zero (den R (x - y)).property, hRel,
       by rw [← ha, mk'_num_den']⟩⟩
   rintro ⟨a, b, hb0, hbRel, hxy⟩
   obtain ⟨hDvdDen, hCross⟩ := den_dvd_and_cross_of_eq_div hb0 hxy
@@ -848,6 +862,7 @@ variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- Over `Polynomial R`, `IsFractionRing.IsModIntegral` on `RatFunc R` agrees with
 `PaperLib.RatFunc.IsQLocalAt`. -/
+@[simp]
 theorem isQLocalAt_polynomial_iff {P : Polynomial R} {f : RatFunc R} :
     IsFractionRing.IsModIntegral (Polynomial R) P f ↔ PaperLib.RatFunc.IsQLocalAt P f :=
   ⟨fun ⟨a, b, hb0, hbRel, hf⟩ ↦ ⟨a, b, hb0, hf, hbRel⟩,
@@ -855,11 +870,47 @@ theorem isQLocalAt_polynomial_iff {P : Polynomial R} {f : RatFunc R} :
 
 /-- Over `Polynomial R`, `IsFractionRing.ModEq` on `RatFunc R` agrees with
 `PaperLib.RatFunc.QModEq`. -/
+@[simp]
 theorem modEq_polynomial_iff_qModEq {P : Polynomial R} {f g : RatFunc R} :
     IsFractionRing.ModEq (Polynomial R) P f g ↔ PaperLib.RatFunc.QModEq P f g :=
   ⟨fun ⟨a, b, hb0, hbRel, hfg⟩ ↦ ⟨P * a, b, hb0, hfg, ⟨a, rfl⟩, hbRel⟩,
     fun ⟨_, A₂, hA₂, hfg, ⟨a, ha⟩, hrel⟩ ↦ ⟨a, A₂, hA₂, hrel, ha ▸ hfg⟩⟩
 
 end PolynomialBridge
+
+/-! ### Bridge Between `IsFractionRing` over `ℤ` and `Rat` -/
+
+section IntBridge
+
+/-- Over `ℤ`, `IsFractionRing.IsModIntegral` on `ℚ` agrees with `Rat.IsModIntegral M.natAbs`. -/
+@[grind =]
+theorem isModIntegral_int_iff {M : ℤ} {x : ℚ} :
+    IsFractionRing.IsModIntegral ℤ M x ↔ Rat.IsModIntegral M.natAbs x := by
+  rw [isModIntegral_iff_isRelPrime_den, isRelPrime_iff_isCoprime,
+    Int.isCoprime_iff_nat_coprime, Rat.isFractionRingDen, Rat.isModIntegral_iff]
+
+/-- Over `ℤ` with a natural-number modulus `(M : ℤ)`, `IsFractionRing.IsModIntegral` on `ℚ`
+agrees with `Rat.IsModIntegral M`. -/
+@[grind =]
+theorem isModIntegral_int_natCast_iff {M : ℕ} {x : ℚ} :
+    IsFractionRing.IsModIntegral ℤ (M : ℤ) x ↔ Rat.IsModIntegral M x := by
+  simpa only [Int.natAbs_natCast] using isModIntegral_int_iff (M := (M : ℤ)) (x := x)
+
+/-- Over `ℤ`, `IsFractionRing.ModEq` on `ℚ` agrees with `Rat.QModEq M.natAbs`. -/
+@[grind =]
+theorem modEq_int_iff {M : ℤ} {x y : ℚ} :
+    IsFractionRing.ModEq ℤ M x y ↔ Rat.QModEq M.natAbs x y := by
+  rw [modEq_iff_isRelPrime_den_and_dvd_num, isRelPrime_iff_isCoprime,
+    Int.isCoprime_iff_nat_coprime, Rat.isFractionRingDen,
+    (Rat.isFractionRingNum (x - y)).dvd_iff_dvd_right, ← Int.natAbs_dvd, Rat.qModEq_iff]
+
+/-- Over `ℤ` with a natural-number modulus `(M : ℤ)`, `IsFractionRing.ModEq` on `ℚ`
+agrees with `Rat.QModEq M`. -/
+@[grind =]
+theorem modEq_int_natCast_iff {M : ℕ} {x y : ℚ} :
+    IsFractionRing.ModEq ℤ (M : ℤ) x y ↔ Rat.QModEq M x y := by
+  simpa only [Int.natAbs_natCast] using modEq_int_iff (M := (M : ℤ)) (x := x) (y := y)
+
+end IntBridge
 
 end IsFractionRing

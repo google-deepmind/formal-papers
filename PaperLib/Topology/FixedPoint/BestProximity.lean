@@ -53,6 +53,11 @@ building on `Metric.setInfDist` and `Metric.infDist`:
   `Metric.IsCompact.proximalSubset_nonempty_of_isApproximativelyCompactWRT`,
   `Metric.IsProximalContraction.existsUnique_isBestProximityPoint_of_isApproximativelyCompactWRT`:
   approximative compactness, Eldred--Veeramani attainment, and Basha's proximal contraction theorem.
+
+## References
+
+* Aftab Alam, *A modified proximal contraction principle with applications to variational
+  inequality problems*, arXiv:2405.02635 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,12 +168,12 @@ theorem isBestProximityPoint_iff {A B : Set X} {T : A → B} {x : A} :
 /-- Any best proximity point $x \in A$ of $T : A \to B$ belongs to the proximal subset $A_0$. -/
 theorem IsBestProximityPoint.mem_proximalSubset {A B : Set X} {T : A → B} {x : A}
     (hx : IsBestProximityPoint A B T x) : (x : X) ∈ proximalSubset A B :=
-  mem_proximalSubset_iff.mpr ⟨x.2, (T x : X), (T x).2, hx⟩
+  mem_proximalSubset_iff.mpr ⟨x.property, (T x : X), (T x).property, hx⟩
 
 /-- For any best proximity point $x \in A$ of $T : A \to B$, its image $Tx$ belongs to $B_0$. -/
 theorem IsBestProximityPoint.apply_mem_proximalSubset {A B : Set X} {T : A → B} {x : A}
     (hx : IsBestProximityPoint A B T x) : (T x : X) ∈ proximalSubset B A :=
-  mem_proximalSubset_symm_iff.mpr ⟨(T x).2, (x : X), x.2, hx⟩
+  mem_proximalSubset_symm_iff.mpr ⟨(T x).property, (x : X), x.property, hx⟩
 
 /-- At any best proximity point $x \in A$, the displacement $z \mapsto d(z, Tz)$ attains its global
 minimum over $A$. -/
@@ -177,7 +182,7 @@ theorem IsBestProximityPoint.isMinOn {A B : Set X} {T : A → B} {x : A}
     IsMinOn (fun z : A ↦ dist (z : X) (T z : X)) univ x := by
   intro z _
   simpa only [Set.mem_ofPred_eq, isBestProximityPoint_iff.mp hx] using
-    setInfDist_le_dist z.2 (T z).2
+    setInfDist_le_dist z.property (T z).property
 
 end ProximalSubsets
 
@@ -284,7 +289,7 @@ theorem IsProximalContraction.eq_of_isBestProximityPoint {A B : Set X} {T : A �
 /-- Under the restriction $A = B = X$, a self-mapping $f : X \to X$ induces a proximal contraction
 on `Set.univ` if and only if $f$ is a usual contraction with constant $k \in [0, 1)$. -/
 theorem isProximalContraction_univ_iff {f : X → X} :
-    IsProximalContraction (univ : Set X) (univ : Set X) (fun x ↦ ⟨f x.1, trivial⟩) ↔
+    IsProximalContraction (univ : Set X) (univ : Set X) (fun x ↦ ⟨f x.val, trivial⟩) ↔
       ∃ k : ℝ, 0 ≤ k ∧ k < 1 ∧ ∀ x y : X, dist (f x) (f y) ≤ k * dist x y := by
   rw [isProximalContraction_iff]
   refine exists_congr fun k ↦ ?_
@@ -297,7 +302,7 @@ theorem isProximalContraction_univ_iff {f : X → X} :
   · intro h x y u v hu hv
     rw [setInfDist_self, dist_eq_zero] at hu hv
     rw [hu, hv]
-    exact h x.1 y.1
+    exact h x.val y.val
 
 /-- Concrete mapping $T : [0, 1] \to [2, 3]$ on $\mathbb{R}$ sending $1 \mapsto 2$ and every
 $x \in [0, 1)$ to $3$, witnessing that proximal contractions need not be continuous. -/
@@ -344,20 +349,21 @@ theorem isProximalContractionWith_discontinuousProximalMap :
     rw [discontinuousProximalMap_apply] at hd
     split_ifs at hd with hx1
     · refine ⟨hx1, ?_⟩
-      rw [Real.dist_eq, abs_of_nonpos (by linarith [u.2.2])] at hd
+      rw [Real.dist_eq, abs_of_nonpos (by linarith [u.property.2])] at hd
       linarith
     · exfalso
-      rw [Real.dist_eq, abs_of_nonpos (by linarith [u.2.2])] at hd
-      linarith [u.2.2]
+      rw [Real.dist_eq, abs_of_nonpos (by linarith [u.property.2])] at hd
+      linarith [u.property.2]
   refine ⟨⟨by norm_num, by norm_num, fun x y u v hu hv ↦ ?_⟩, fun x hx ↦ ?_⟩
   · rw [hsep] at hu hv
     have hu1 := (hforce x u hu).2
     have hv1 := (hforce y v hv).2
     simp [hu1, hv1]
   · obtain ⟨_, y, hy, hxy⟩ := mem_proximalSubset_iff.mp hx
-    rw [hsep, Real.dist_eq, abs_of_nonpos (by linarith [x.2.2, hy.1])] at hxy
-    have hx1 : (x : ℝ) = 1 := by linarith [x.2.2, hy.1]
-    refine mem_proximalSubset_symm_iff.mpr ⟨(discontinuousProximalMap x).2, 1, by norm_num, ?_⟩
+    rw [hsep, Real.dist_eq, abs_of_nonpos (by linarith [x.property.2, hy.1])] at hxy
+    have hx1 : (x : ℝ) = 1 := by linarith [x.property.2, hy.1]
+    refine mem_proximalSubset_symm_iff.mpr ⟨(discontinuousProximalMap x).property, 1, by norm_num,
+        ?_⟩
     simp [hx1, hsep, Real.dist_eq]
     norm_num
 
@@ -392,7 +398,7 @@ theorem not_continuous_discontinuousProximalMap : ¬ Continuous discontinuousPro
     simpa [seq] using (tendsto_const_nhds (x := (1 : ℝ))).sub h0
   have hTlim : Tendsto (fun n ↦ (discontinuousProximalMap (seq n) : ℝ)) atTop
       (𝓝 (discontinuousProximalMap ⟨1, by norm_num⟩ : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp (hcont.continuousAt.tendsto.comp hlim)
+    continuous_subtypeVal.continuousAt.tendsto.comp (hcont.continuousAt.tendsto.comp hlim)
   have hconst : (fun n ↦ (discontinuousProximalMap (seq n) : ℝ)) = fun _ ↦ (3 : ℝ) := by
     ext n
     have hne : (seq n : ℝ) ≠ 1 := by
@@ -506,18 +512,19 @@ variable {X : Type*} [MetricSpace X]
 
 private noncomputable def bashaNext {A B : Set X} {T : A → B}
     (hTA₀ : ∀ x : A, (x : X) ∈ proximalSubset A B → (T x : X) ∈ proximalSubset B A)
-    (x : {z : A // (z.1 : X) ∈ proximalSubset A B}) :
-    {z : A // (z.1 : X) ∈ proximalSubset A B} :=
-  let h := exists_mem_proximalSubset_of_mem (hTA₀ x.1 x.2)
+    (x : {z : A // (z.val : X) ∈ proximalSubset A B}) :
+    {z : A // (z.val : X) ∈ proximalSubset A B} :=
+  let h := exists_mem_proximalSubset_of_mem (hTA₀ x.val x.property)
   ⟨⟨h.choose, proximalSubset_subset A B h.choose_spec.1⟩, h.choose_spec.1⟩
 
 private theorem bashaNext_dist {A B : Set X} {T : A → B}
     (hTA₀ : ∀ x : A, (x : X) ∈ proximalSubset A B → (T x : X) ∈ proximalSubset B A)
-    (x : {z : A // (z.1 : X) ∈ proximalSubset A B}) :
-    dist ((bashaNext hTA₀ x).1 : X) (T x.1 : X) = setInfDist A B := by
+    (x : {z : A // (z.val : X) ∈ proximalSubset A B}) :
+    dist ((bashaNext hTA₀ x).val : X) (T x.val : X) = setInfDist A B := by
   dsimp [bashaNext]
   exact (dist_comm _ _).trans
-    ((exists_mem_proximalSubset_of_mem (hTA₀ x.1 x.2)).choose_spec.2.trans (setInfDist_comm B A))
+    ((exists_mem_proximalSubset_of_mem (hTA₀ x.val x.property)).choose_spec.2.trans
+        (setInfDist_comm B A))
 
 /-- **Basha's proximal contraction theorem**: on a complete metric space $X$, if $A_0$ is nonempty,
 $T(A_0) \subseteq B_0$, $T : A \to B$ is a proximal contraction, $A$ is closed in $X$, and $B$ is
@@ -544,9 +551,9 @@ theorem IsProximalContraction.existsUnique_isBestProximityPoint_of_isApproximati
         (∀ n, dist (x (n + 1) : X) (T (x n) : X) = setInfDist A B) ∧
         ∃ xStar : A, IsBestProximityPoint A B T xStar ∧ Tendsto x atTop (𝓝 xStar) := by
     intro x₀ hx₀
-    let z : ℕ → {w : A // (w.1 : X) ∈ proximalSubset A B} :=
+    let z : ℕ → {w : A // (w.val : X) ∈ proximalSubset A B} :=
       fun n ↦ (bashaNext hTA₀)^[n] ⟨x₀, hx₀⟩
-    let x : ℕ → A := fun n ↦ (z n).1
+    let x : ℕ → A := fun n ↦ (z n).val
     have hx_prox : ∀ n, dist (x (n + 1) : X) (T (x n) : X) = setInfDist A B := by
       intro n
       simpa only [x, z, Function.iterate_succ_apply'] using bashaNext_dist hTA₀ (z n)
@@ -569,7 +576,8 @@ theorem IsProximalContraction.existsUnique_isBestProximityPoint_of_isApproximati
       have hsub := (tendsto_subtype_rng.mp hx_lim).comp (tendsto_add_atTop_nat 1)
       exact (tendsto_iff_dist_tendsto_zero.mp hsub).congr fun n ↦ dist_comm _ _
     have hle1 : ∀ n, setInfDist A B ≤ dist (xStar : X) (T (x n) : X) :=
-      fun n ↦ (setInfDist_le_infDist xStar.2 hB_ne).trans (infDist_le_dist_of_mem (T (x n)).2)
+      fun n ↦ (setInfDist_le_infDist xStar.property hB_ne).trans (infDist_le_dist_of_mem (T
+          (x n)).property)
     have hle2 : ∀ n, dist (xStar : X) (T (x n) : X) ≤
         dist (xStar : X) (x (n + 1) : X) + setInfDist A B := by
       intro n
@@ -579,18 +587,18 @@ theorem IsProximalContraction.existsUnique_isBestProximityPoint_of_isApproximati
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         (by simpa using hx_succ_lim.add tendsto_const_nhds) hle1 hle2
     have hinf_eq : infDist (xStar : X) B = setInfDist A B := by
-      apply le_antisymm _ (setInfDist_le_infDist xStar.2 hB_ne)
+      apply le_antisymm _ (setInfDist_le_infDist xStar.property hB_ne)
       exact ge_of_tendsto hTdist_lim
-        (Eventually.of_forall fun n ↦ infDist_le_dist_of_mem (T (x n)).2)
-    obtain ⟨b, hbB, φ, hφ, hb_lim⟩ := hB_ac (fun n ↦ (T (x n) : X)) (fun n ↦ (T (x n)).2)
-      ⟨(xStar : X), xStar.2, hinf_eq.symm ▸ hTdist_lim⟩
+        (Eventually.of_forall fun n ↦ infDist_le_dist_of_mem (T (x n)).property)
+    obtain ⟨b, hbB, φ, hφ, hb_lim⟩ := hB_ac (fun n ↦ (T (x n) : X)) (fun n ↦ (T (x n)).property)
+      ⟨(xStar : X), xStar.property, hinf_eq.symm ▸ hTdist_lim⟩
     have hxStar_A₀ : (xStar : X) ∈ proximalSubset A B := by
       have h1 : Tendsto (fun m ↦ dist (xStar : X) (T (x (φ m)) : X)) atTop
           (𝓝 (dist (xStar : X) b)) :=
         (continuous_const.dist continuous_id).continuousAt.tendsto.comp hb_lim
       have h2 : Tendsto (fun m ↦ dist (xStar : X) (T (x (φ m)) : X)) atTop
           (𝓝 (setInfDist A B)) := hTdist_lim.comp hφ.tendsto_atTop
-      exact mem_proximalSubset_iff.mpr ⟨xStar.2, b, hbB, tendsto_nhds_unique h1 h2⟩
+      exact mem_proximalSubset_iff.mpr ⟨xStar.property, b, hbB, tendsto_nhds_unique h1 h2⟩
     obtain ⟨w_val, hwA₀, hw_dist⟩ := exists_mem_proximalSubset_of_mem (hTA₀ xStar hxStar_A₀)
     let w : A := ⟨w_val, proximalSubset_subset A B hwA₀⟩
     have hw_eq : dist (w : X) (T xStar : X) = setInfDist A B :=
@@ -603,7 +611,7 @@ theorem IsProximalContraction.existsUnique_isBestProximityPoint_of_isApproximati
         (fun n ↦ hcon (x n) xStar (x (n + 1)) w (hx_prox n) hw_eq) h0
     have hw_xStar : w = xStar :=
       tendsto_nhds_unique hw_lim (hx_lim.comp (tendsto_add_atTop_nat 1))
-    refine ⟨x, rfl, fun n ↦ (z n).2, hx_prox, xStar, ?_, hx_lim⟩
+    refine ⟨x, rfl, fun n ↦ (z n).property, hx_prox, xStar, ?_, hx_lim⟩
     simpa only [isBestProximityPoint_iff, hw_xStar] using hw_eq
   obtain ⟨z₀, hz₀⟩ := hA₀
   obtain ⟨_, _, _, _, xStar₀, hxStar₀, _⟩ :=

@@ -523,7 +523,8 @@ private noncomputable def rangeOrthEquiv (Φ : E →ₗ[ℝ] H) (hΦ : Function.
       right_inv := fun ⟨u, w⟩ ↦ by
         dsimp only
         have hstar : R.starProjection (Φ u + (w : H)) = Φ u :=
-          Submodule.eq_starProjection_of_mem_orthogonal' (LinearMap.mem_range_self Φ u) w.2 rfl
+          Submodule.eq_starProjection_of_mem_orthogonal'
+              (LinearMap.mem_range_self Φ u) w.property rfl
         have hP : P (Φ u + (w : H)) = eΦ u :=
           Subtype.ext ((Submodule.coe_orthogonalProjectionOnto_apply R _).trans hstar)
         have hQ : Q (Φ u + (w : H)) = w := by

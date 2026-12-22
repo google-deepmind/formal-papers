@@ -29,6 +29,11 @@ Fejér kernel spacing inequality reducing $A(H, X)$ to $(\pi^8 / 4) A_6(H; \delt
   `LargeSieve.fejer_integral_tupleBox6_eq_meanValueIntegralAr`,
   `LargeSieve.firstSpacingCount_le_pi_pow_eight_div_four_mul_meanValueIntegralAr`: Huxley's spacing
   inequality and twelfth-moment reduction.
+
+## References
+
+* Shigeki Akiyama, *Asymptotic formula for balanced words*, arXiv:2103.13619 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.LinearAlgebra.Dimension.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -255,7 +255,7 @@ private lemma card_nonzero_submodule [Fintype V] [DecidableEq V] (U : Submodule 
       (fun v hv ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_filter.mp hv).2.2
         (congrArg Subtype.val h), Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun u hu ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2,
+      (fun u hu ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property,
         fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h)⟩, rfl⟩)
   rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcardU]
 
@@ -403,71 +403,11 @@ theorem exists_finiteField_extension_finrank (F : Type*) [Field F] [Finite F]
     {t : ℕ} (ht : 1 ≤ t) :
     ∃ (E : Type) (_ : Field E) (_ : Fintype E) (_ : Algebra F E),
       Module.finrank F E = t := by
-  classical
-  have : Fintype F := Fintype.ofFinite F
-  obtain ⟨p, hchar, n, hp, hcardF⟩ := FiniteField.card' F
-  have : Fact p.Prime := ⟨hp⟩
-  let _ : Algebra (ZMod p) F := ZMod.algebra F p
-  have hn_pos : 0 < (n : ℕ) := n.pos
-  have hnt : (n : ℕ) * t ≠ 0 := Nat.mul_ne_zero hn_pos.ne' (by omega)
-  let E := GaloisField p ((n : ℕ) * t)
-  have hcardE_nat : Nat.card E = p ^ ((n : ℕ) * t) := GaloisField.card p ((n : ℕ) * t) hnt
-  have hFintypeE : Fintype E := Fintype.ofFinite E
-  have hcardE : Fintype.card E = p ^ ((n : ℕ) * t) := by
-    simpa [Nat.card_eq_fintype_card] using hcardE_nat
-  have hFsplit :
-      Polynomial.IsSplittingField (ZMod p) F (Polynomial.X ^ p ^ (n : ℕ) - Polynomial.X) :=
-    FiniteField.isSplittingField_of_card_eq (K := F) (p := p) (n := (n : ℕ)) hcardF
-  have hdiv : (Polynomial.X ^ p ^ (n : ℕ) - Polynomial.X : Polynomial (ZMod p)) ∣
-      (Polynomial.X ^ p ^ ((n : ℕ) * t) - Polynomial.X : Polynomial (ZMod p)) := by
-    have hdvd : p ^ (n : ℕ) - 1 ∣ p ^ ((n : ℕ) * t) - 1 := by
-      have h1 : p ^ (n : ℕ) - 1 ∣ (p ^ (n : ℕ)) ^ t - 1 :=
-        Nat.sub_one_dvd_pow_sub_one (p ^ (n : ℕ)) t
-      rwa [← pow_mul] at h1
-    rcases hdvd with ⟨k, hk⟩
-    have hpow : p ^ ((n : ℕ) * t) = (p ^ (n : ℕ) - 1) * k + 1 := by
-      have hpos : 1 ≤ p ^ ((n : ℕ) * t) := Nat.one_le_pow _ _ hp.pos
-      omega
-    have hpoly : ∀ m : ℕ, (Polynomial.X ^ (p ^ (n : ℕ) - 1) - 1 : Polynomial (ZMod p)) ∣
-        (Polynomial.X ^ ((p ^ (n : ℕ) - 1) * m) - 1) := fun m ↦ by
-      rw [pow_mul]
-      simpa [one_pow] using sub_dvd_pow_sub_pow (Polynomial.X ^ (p ^ (n : ℕ) - 1) :
-        Polynomial (ZMod p)) 1 m
-    have hmain := hpoly k
-    have hmulX := mul_dvd_mul_left (Polynomial.X : Polynomial (ZMod p)) hmain
-    have hlhs : Polynomial.X * (Polynomial.X ^ (p ^ (n : ℕ) - 1) - 1) =
-        (Polynomial.X ^ p ^ (n : ℕ) - Polynomial.X : Polynomial (ZMod p)) := by
-      rw [mul_sub, mul_one, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow _ _ hp.pos)]
-    have hrhs : Polynomial.X * (Polynomial.X ^ ((p ^ (n : ℕ) - 1) * k) - 1) =
-        (Polynomial.X ^ p ^ ((n : ℕ) * t) - Polynomial.X : Polynomial (ZMod p)) := by
-      rw [mul_sub, mul_one, ← pow_succ', ← hpow]
-    rwa [hlhs, hrhs] at hmulX
-  have hEsplit_big : ((Polynomial.X ^ p ^ ((n : ℕ) * t) - Polynomial.X : Polynomial (ZMod p)).map
-      (algebraMap (ZMod p) E)).Splits :=
-    (FiniteField.isSplittingField_of_card_eq (K := E) (p := p) (n := (n : ℕ) * t) hcardE).splits
-  have hEsplit : ((Polynomial.X ^ p ^ (n : ℕ) - Polynomial.X : Polynomial (ZMod p)).map
-      (algebraMap (ZMod p) E)).Splits :=
-    Polynomial.Splits.of_dvd hEsplit_big
-      (by
-        intro h0
-        have h1 : (Polynomial.X ^ p ^ ((n : ℕ) * t) - Polynomial.X : Polynomial (ZMod p)) = 0 :=
-          Polynomial.map_injective (algebraMap (ZMod p) E) (algebraMap (ZMod p) E).injective
-            (by simpa using h0)
-        have hdeg := congrArg Polynomial.natDegree h1
-        have hgt : 1 < p ^ ((n : ℕ) * t) := one_lt_pow₀ hp.one_lt hnt
-        rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt (by simp [hgt]),
-          Polynomial.natDegree_X_pow, Polynomial.natDegree_zero] at hdeg
-        omega) (Polynomial.map_dvd (algebraMap (ZMod p) E) hdiv)
-  let f : F →ₐ[ZMod p] E :=
-    Polynomial.IsSplittingField.lift F (Polynomial.X ^ p ^ (n : ℕ) - Polynomial.X) hEsplit
-  let algFE : Algebra F E := f.toRingHom.toAlgebra
-  have hfin : Module.finrank F E = t := by
-    have h1 := Module.card_eq_pow_finrank (K := F) (V := E)
-    rw [hcardF, hcardE, ← pow_mul] at h1
-    have hmul : (n : ℕ) * t = (n : ℕ) * Module.finrank F E :=
-      Nat.pow_right_injective hp.two_le h1
-    exact Nat.eq_of_mul_eq_mul_left hn_pos hmul.symm
-  exact ⟨E, inferInstance, hFintypeE, algFE, hfin⟩
+  obtain ⟨p, _⟩ := CharP.exists F
+  have : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
+  have : NeZero t := ⟨by omega⟩
+  exact ⟨FiniteField.Extension F p t, inferInstance, Fintype.ofFinite _, inferInstance,
+    FiniteField.finrank_extension F p t⟩
 
 /-- **Segre's construction of spreads**: if $t \ge 1$ divides $\dim_F V$ over a finite field $F$,
 then there exists a $(t - 1)$-spread of $V$ (of cardinality $(q^N - 1) / (q^t - 1)$). -/
@@ -545,7 +485,7 @@ theorem exists_isPartialSpread_beutelspacher (F : Type*) [Field F] [Fintype F]
   let bE : Module.Basis (Fin r) F E :=
     (Module.finBasis F E).reindex (Fintype.equivFinOfCardEq (by simp [hfinE]))
   let emb : Fin r ↪ Fin (r + d) :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   obtain ⟨K, _, _, _, hfinK⟩ := exists_finiteField_extension_finrank F (t := r + d) (by omega)
   have hcardK : Fintype.card K = q ^ (r + d) := by
     simpa [q, hfinK] using Module.card_eq_pow_finrank (K := F) (V := K)
@@ -612,10 +552,10 @@ theorem exists_isPartialSpread_beutelspacher (F : Type*) [Field F] [Fintype F]
       Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one, ← pow_mul,
       mul_comm r (m - 1)] at hsp
     exact hsp
-  let gen : {L // L ∈ lines} → V₂ := fun L ↦ Classical.choose L.2
-  have hgen_ne : ∀ L : {L // L ∈ lines}, gen L ≠ 0 := fun L ↦ (Classical.choose_spec L.2).1
-  have hgen_span : ∀ L : {L // L ∈ lines}, L.1 = Submodule.span E {gen L} :=
-    fun L ↦ (Classical.choose_spec L.2).2
+  let gen : {L // L ∈ lines} → V₂ := fun L ↦ Classical.choose L.property
+  have hgen_ne : ∀ L : {L // L ∈ lines}, gen L ≠ 0 := fun L ↦ (Classical.choose_spec L.property).1
+  have hgen_span : ∀ L : {L // L ∈ lines}, L.val = Submodule.span E {gen L} :=
+    fun L ↦ (Classical.choose_spec L.property).2
   let graphMap : K → {L // L ∈ lines} → (E →ₗ[F] V₁ × V₂) := fun α L ↦
     { toFun := fun x ↦ (M α x, x • gen L)
       map_add' := fun x y ↦ by simp [add_smul]
@@ -654,9 +594,9 @@ theorem exists_isPartialSpread_beutelspacher (F : Type*) [Field F] [Fintype F]
     have hL : L₁ = L₂ := by
       apply Subtype.ext
       by_contra hne
-      have hdisj := hlines_spread.1.2 L₁.2 L₂.2 hne
-      have h1 : gen L₁ ∈ L₁.1 := (hgen_span L₁).symm ▸ Submodule.subset_span rfl
-      have h2 : gen L₁ ∈ L₂.1 := (hgen_span L₂).symm ▸ by
+      have hdisj := hlines_spread.1.2 L₁.property L₂.property hne
+      have h1 : gen L₁ ∈ L₁.val := (hgen_span L₁).symm ▸ Submodule.subset_span rfl
+      have h2 : gen L₁ ∈ L₂.val := (hgen_span L₂).symm ▸ by
         rw [← hx2]; exact Submodule.smul_mem _ x (Submodule.subset_span rfl)
       exact hgen_ne L₁ (Submodule.disjoint_def.mp hdisj (gen L₁) h1 h2)
     subst hL
@@ -700,10 +640,10 @@ theorem exists_isPartialSpread_beutelspacher (F : Type*) [Field F] [Fintype F]
           have hMxy : M α₁ y = M α₂ y := (congrArg Prod.fst hy).symm
           have hy0 : y = 0 := hM_sub_inj hαne hMxy
           rw [hy0, map_zero]
-        · have hdisj := hlines_spread.1.2 L₁.2 L₂.2 (fun h ↦ hL (Subtype.ext h))
-          have h1 : x • gen L₁ ∈ L₁.1 := (hgen_span L₁).symm ▸
+        · have hdisj := hlines_spread.1.2 L₁.property L₂.property (fun h ↦ hL (Subtype.ext h))
+          have h1 : x • gen L₁ ∈ L₁.val := (hgen_span L₁).symm ▸
             Submodule.smul_mem _ x (Submodule.subset_span rfl)
-          have h2 : x • gen L₁ ∈ L₂.1 := (hgen_span L₂).symm ▸ by
+          have h2 : x • gen L₁ ∈ L₂.val := (hgen_span L₂).symm ▸ by
             rw [← hxy2]; exact Submodule.smul_mem _ y (Submodule.subset_span rfl)
           have hx0_smul : x • gen L₁ = 0 := Submodule.disjoint_def.mp hdisj _ h1 h2
           have hx0 : x = 0 := (smul_eq_zero.mp hx0_smul).resolve_right (hgen_ne L₁)
@@ -896,7 +836,8 @@ theorem finrank_graphSubspace_inf (A B : Matrix n n F) :
     rw [Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const, Finset.card_univ,
       smul_eq_mul, mul_one]
   rw [hdom] at hrn
-  have hrank : Module.finrank F (LinearMap.range (A - B).mulVecLin) = (A - B).rank := rfl
+  have hrank : Module.finrank F (LinearMap.range (A - B).mulVecLin) = (A - B).rank :=
+    Matrix.finrank_range_mulVecLin (A - B)
   omega
 
 /-- Signed projective-dimension form of the intersection formula:
@@ -961,20 +902,20 @@ theorem eq_graphSubspace_iff_disjoint_inftySubspace
       have heW : eW ⟨(u, w), hW⟩ = u := rfl
       have heq : eW.symm u = ⟨(u, w), hW⟩ := eW.injective (by rw [eW.apply_symm_apply, heW])
       have hval : sndLin u = w := by
-        change ((eW.symm u).1).2 = w
+        change ((eW.symm u).val).2 = w
         rw [heq]
       have hmul : A.mulVec u = sndLin u := by simp [A]
       exact (hmul.trans hval).symm
     · intro hw
       have hw' : w = A.mulVec u := hw
       have hmul : A.mulVec u = sndLin u := by simp [A]
-      have h1 : ((eW.symm u).1).1 = u := eW.apply_symm_apply u
-      have h2 : ((eW.symm u).1).2 = w := by
+      have h1 : ((eW.symm u).val).1 = u := eW.apply_symm_apply u
+      have h2 : ((eW.symm u).val).2 = w := by
         change sndLin u = w
         rw [← hmul, ← hw']
-      have hpair : (u, w) = (eW.symm u).1 := Prod.ext h1.symm h2.symm
+      have hpair : (u, w) = (eW.symm u).val := Prod.ext h1.symm h2.symm
       rw [hpair]
-      exact (eW.symm u).2
+      exact (eW.symm u).property
   · rintro ⟨A, rfl⟩
     exact ⟨finrank_graphSubspace A, disjoint_graphSubspace_inftySubspace A⟩
 

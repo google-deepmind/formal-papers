@@ -43,6 +43,12 @@ projection ranks and algebraic multiplicities away from `0`, continuity of `gelf
   `tendsto_gelfandRadius_real_of_isCollectivelyCompact`.
 * `anselonePosSeq`, `anselonePosLim`, `anseloneNegSeq`,
   `anselone_positive_l2_witness`, `anselone_negative_l2_witness`.
+
+## References
+
+* Jean-François Delmas, Dylan Dronnier, Pierre-André Zitt, *The effective reproduction number:
+  convexity, concavity and invariance*, arXiv:2211.11862 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -436,7 +442,7 @@ private lemma resolvent_sub_resolvent_eq' {A B : E →L[ℂ] E} {z : ℂ}
 private lemma continuousOn_resolvent_of_subset' {A : E →L[ℂ] E} {S : Set ℂ}
     (hS : S ⊆ resolventSet ℂ A) : ContinuousOn (resolvent A) S :=
   ((A.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
-    fun z hz ↦ (mem_resolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
+    fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
     fun _ hz ↦ (resolvent_toPMap_top A (hS hz)).symm
 
 omit [CompleteSpace E] in
@@ -657,8 +663,7 @@ theorem eventually_spectrum_subset_of_isOpen {ι : Type*} {l : Filter ι}
   filter_upwards [eventually_subset_resolventSet_of_isCollectivelyCompact hA hA₀ hlim
     ((isCompact_closedBall (0 : ℂ) C).diff hU) hKR] with i hi z hz
   by_contra hzU; have hz_ball : z ∈ Metric.closedBall (0 : ℂ) C := mem_closedBall_zero_iff.mpr <|
-    (spectrum.norm_le_norm_mul_of_mem hz).trans <|
-      (mul_le_of_le_one_right (norm_nonneg _) norm_id_le).trans (hCA (A i) (mem_range_self i))
+    (spectrum.norm_le_norm_of_mem hz).trans (hCA (A i) (mem_range_self i))
   exact hz (hi ⟨hz_ball, hzU⟩)
 
 /-- **Persistence of spectral cycles under collective compactness:** if `C` is a spectral cycle for
@@ -675,13 +680,14 @@ theorem eventually_isSpectralCycle_of_isCollectivelyCompact {ι : Type*} {l : Fi
   let U : ℂ → Set ℂ := fun n ↦
     Subtype.val '' {z : {z : ℂ // z ∉ Cycle.trace C} | Cycle.windingNumber z C = n}
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦
-    (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtype_val _
+    (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtypeVal _
       ((Cycle.isLocallyConstant_windingNumber C).isOpen_fiber n)
   have hU_mem : ∀ n z, z ∈ U n ↔ z ∉ Cycle.trace C ∧ Cycle.windingNumber z C = n := fun n z ↦ by
     simp [U, and_comm]
   have hspec₀_sub : spectrum ℂ A₀ ⊆ U 1 ∪ U 0 := fun s hs ↦ by
     have htr : s ∉ Cycle.trace C := fun h ↦
-      hs ((mem_resolventSet_toPMap_top_iff A₀ s).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet h))
+      hs ((mem_continuousResolventSet_toPMap_top_iff A₀ s).mp
+        (Cycle.isIn_iff.mp hC.isIn_resolventSet h))
     exact (em (s ∈ W)).elim
       (fun hsW ↦ Or.inl ((hU_mem 1 s).mpr ⟨htr, hC.windingNumber_eq_one s hsW⟩))
       fun hsW ↦ Or.inr ((hU_mem 0 s).mpr ⟨htr,
@@ -690,8 +696,8 @@ theorem eventually_isSpectralCycle_of_isCollectivelyCompact {ι : Type*} {l : Fi
     hspec₀_sub] with i hi
   refine
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff _ _).mpr <| by_contra fun hnot ↦ (hi hnot).elim
-          (fun h1 ↦ ((hU_mem 1 z).mp h1).1 hz) (fun h0 ↦ ((hU_mem 0 z).mp h0).1 hz)
+        (mem_continuousResolventSet_toPMap_top_iff _ _).mpr <| by_contra fun hnot ↦
+          (hi hnot).elim (fun h1 ↦ ((hU_mem 1 z).mp h1).1 hz) (fun h0 ↦ ((hU_mem 0 z).mp h0).1 hz)
       subset_spectrum := by rw [spectrum_toPMap_top]; exact inter_subset_left
       isCompact := (show spectrum ℂ (A i) ∩
           {z : ℂ | z ∉ Cycle.trace C ∧ Cycle.windingNumber z C = 1} = spectrum ℂ (A i) ∩ (U 0)ᶜ by
@@ -699,14 +705,14 @@ theorem eventually_isSpectralCycle_of_isCollectivelyCompact {ι : Type*} {l : Fi
         exact ⟨fun ⟨hz, _, h1⟩ ↦ ⟨hz, fun ⟨_, h0⟩ ↦ one_ne_zero (h1.symm.trans h0)⟩,
           fun ⟨hz, hnot0⟩ ↦ (hi hz).elim (fun h1 ↦ ⟨hz, (hU_mem 1 z).mp h1⟩)
             (fun h0 ↦ (hnot0 ((hU_mem 0 z).mp h0)).elim)⟩) ▸
-        (spectrum.isCompact (A i)).inter_right (hU_open 0).isClosed_compl
+        (spectrum.isCompact ℂ (A i)).inter_right (hU_open 0).isClosed_compl
       isClosed_sdiff := by
         rw [spectrum_toPMap_top, show spectrum ℂ (A i) \ (spectrum ℂ (A i) ∩
             {z : ℂ | z ∉ Cycle.trace C ∧ Cycle.windingNumber z C = 1}) =
             spectrum ℂ (A i) ∩ (U 1)ᶜ by
           ext z; simp only [Set.mem_sdiff, mem_inter_iff, mem_compl_iff, hU_mem, mem_ofPred_eq]
           tauto]
-        exact (spectrum.isClosed (A i)).inter (hU_open 1).isClosed_compl
+        exact (spectrum.isClosed ℂ (A i)).inter (hU_open 1).isClosed_compl
       windingNumber_eq_one := fun _ hs ↦ hs.2.2
       windingNumber_eq_zero := fun s hs ↦ by
         rw [spectrum_toPMap_top] at hs
@@ -716,8 +722,8 @@ theorem eventually_isSpectralCycle_of_isCollectivelyCompact {ι : Type*} {l : Fi
 /-! ## 4. Riesz Projections, Multiplicity Conservation, and Spectral Radius Continuity -/
 
 private def cycleLength' (C : Cycle) : ℝ :=
-  ∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+  ∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
 
 private lemma cycleLength'_nonneg (C : Cycle) : 0 ≤ cycleLength' C := Finset.sum_nonneg fun _ _ ↦
   mul_nonneg (abs_nonneg _) (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)
@@ -741,8 +747,9 @@ theorem tendsto_rieszProjection_apply_of_isCollectivelyCompact {ι : Type*} {l :
       ((T.toLinearMap.toPMap ⊤).rieszProjection C) x =
         (2 * (Real.pi : ℂ) * Complex.I)⁻¹ • Cycle.integral (fun s ↦ resolvent T s x) C :=
     fun {T} hCT ↦ by
-      have hCP : C.IsIn (T.toLinearMap.toPMap ⊤).resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff T z).mpr (Cycle.isIn_iff.mp hCT hz)
+      have hCP : C.IsIn (T.toLinearMap.toPMap ⊤).continuousResolventSet :=
+        Cycle.isIn_iff.mpr fun z hz ↦
+          (mem_continuousResolventSet_toPMap_top_iff T z).mpr (Cycle.isIn_iff.mp hCT hz)
       rw [LinearPMap.rieszProjection_def, LinearPMap.rieszIntegral_apply hCP continuousOn_const x]
       exact congrArg _ (Cycle.integral_congr fun z hz ↦ by
         rw [one_smul, resolvent_toPMap_top T (Cycle.isIn_iff.mp hCT hz)])
@@ -773,8 +780,9 @@ theorem rieszProjection_eq_mul_rieszIntegral_inv {T : E →L[ℂ] E} {C : Cycle}
     (T.toLinearMap.toPMap ⊤).rieszProjection C =
       T * (T.toLinearMap.toPMap ⊤).rieszIntegral (fun z ↦ z⁻¹) C := by
   have htr := Cycle.isIn_iff.mp hCT
-  have hCP : C.IsIn (T.toLinearMap.toPMap ⊤).resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff T z).mpr (htr hz)
+  have hCP : C.IsIn (T.toLinearMap.toPMap ⊤).continuousResolventSet :=
+    Cycle.isIn_iff.mpr fun z hz ↦
+      (mem_continuousResolventSet_toPMap_top_iff T z).mpr (htr hz)
   have hinv_cont : ContinuousOn (fun z : ℂ ↦ z⁻¹) (Cycle.trace C) :=
     continuousOn_inv₀.mono fun z hz hzeq ↦ h0tr (hzeq ▸ hz)
   have hint_zero : Cycle.integral (fun z : ℂ ↦ z⁻¹) C = 0 := by
@@ -821,7 +829,8 @@ private lemma finiteDimensional_range_of_isCompactOperator_of_isIdempotentElem {
     FiniteDimensional ℂ (LinearMap.range P.toLinearMap) := by
   let M := LinearMap.range P.toLinearMap; let P_M : E →L[ℂ] M := P.codRestrict M fun x ↦ ⟨x, rfl⟩
   have hcomp : ((P_M.comp M.subtypeL : M →L[ℂ] M) : M → M) = id := by
-    ext y; obtain ⟨u, hu⟩ := y.2; exact (hu ▸ DFunLike.congr_fun hPi.eq u : P (y : E) = (y : E))
+    ext y; obtain ⟨u, hu⟩ :=
+        y.property; exact (hu ▸ DFunLike.congr_fun hPi.eq u : P (y : E) = (y : E))
   have hPM : IsCompactOperator (P_M : E → M) := by
     obtain ⟨K, hK, hPK⟩ := hPc.image_closedBall_subset_compact 1
     refine (isCompactOperator_iff_image_closedBall_subset_compact (P_M : E →ₗ[ℂ] M) one_pos).mpr
@@ -844,7 +853,7 @@ private lemma finrank_le_finrank_of_norm_sub_mul_lt_one {P Q : E →L[ℂ] E}
   refine LinearMap.finrank_le_finrank_of_injective (f := f) (LinearMap.ker_eq_bot.mp
     (LinearMap.ker_eq_bot'.mpr fun x hx ↦ Subtype.ext (norm_eq_zero.mp ?_)))
   have hPx0 : P (x : E) = 0 := congrArg Subtype.val hx
-  obtain ⟨u, hu⟩ := x.2; have hQx : Q (x : E) = (x : E) := hu ▸ DFunLike.congr_fun hQ.eq u
+  obtain ⟨u, hu⟩ := x.property; have hQx : Q (x : E) = (x : E) := hu ▸ DFunLike.congr_fun hQ.eq u
   have hx_eq : (x : E) = -(((P - Q) * Q) (x : E)) := by
     simp only [mul_apply_eq_comp, sub_apply, hPx0, hQx, zero_sub, neg_neg]
   have hle : ‖(x : E)‖ ≤ ‖(P - Q) * Q‖ * ‖(x : E)‖ :=
@@ -866,7 +875,8 @@ theorem eventually_finrank_range_rieszProjection_eq {ι : Type*} {l : Filter ι}
   let P : ι → E →L[ℂ] E := fun i ↦ ((A i).toLinearMap.toPMap ⊤).rieszProjection C
   let P₀ : E →L[ℂ] E := (A₀.toLinearMap.toPMap ⊤).rieszProjection C
   have hC_res : C.IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
+    (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp
+      (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
   have hP₀_comp := isCompactOperator_rieszProjection_of_isCompactOperator hA₀ hC_res h0tr h0w
   have hP₀_idem : IsIdempotentElem P₀ := LinearPMap.rieszProjection_mul_self hC
   have := finiteDimensional_range_of_isCompactOperator_of_isIdempotentElem hP₀_comp hP₀_idem
@@ -926,7 +936,8 @@ private lemma finiteDimensional_range_circleCycle_of_isCompactOperator {T : E �
   have hC' := LinearPMap.isSpectralCycle_circleCycle hball hρ0 hρr
   exact finiteDimensional_range_of_isCompactOperator_of_isIdempotentElem
     (isCompactOperator_rieszProjection_of_isCompactOperator hT (Cycle.isIn_iff.mpr fun z hz ↦
-      (mem_resolventSet_toPMap_top_iff T z).mp (Cycle.isIn_iff.mp hC'.isIn_resolventSet hz))
+      (mem_continuousResolventSet_toPMap_top_iff T z).mp
+        (Cycle.isIn_iff.mp hC'.isIn_resolventSet hz))
       (by rw [Cycle.trace_circleCycle, abs_of_pos hρ0, Metric.mem_sphere, dist_zero_left]; linarith)
       (Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hρ0.le
         (by rw [dist_comm, dist_zero_right]; linarith)))
@@ -1001,7 +1012,8 @@ theorem range_rieszProjection_eq_generalizedEigenspace {T : E →L[ℂ] E}
       rw [map_sub, ← mul_apply_eq_comp, ← hPc.eq, mul_apply_eq_comp,
         mem_generalizedEigenspace_iff.mp hy, map_zero, sub_zero]
     have hinj_N : ∀ v ∈ N, shiftedCLM T μ v = 0 → v = 0 := fun v hv hTv ↦ by
-      have hμN : μ ∈ (LinearPMap.spectralPartOnKer hC1.isIn_resolventSet).resolventSet := by
+      have hμN :
+          μ ∈ (LinearPMap.spectralPartOnKer hC1.isIn_resolventSet).continuousResolventSet := by
         by_contra hnot
         rw [← LinearPMap.mem_spectrum_iff, LinearPMap.spectrum_spectralPartOnKer hC1,
           spectrum_toPMap_top] at hnot; exact hnot.2 (mem_singleton μ)
@@ -1284,7 +1296,7 @@ theorem tendsto_gelfandRadius_of_isCollectivelyCompact {ι : Type*} {l : Filter 
     filter_upwards [eventually_spectrum_subset_of_isOpen hA hA₀ hlim Metric.isOpen_ball hU_sub]
       with i hi
     have hlt := spectrum.spectralRadius_lt_of_forall_lt (A i) (r := r) fun z hz ↦
-      NNReal.coe_lt_coe.mp (show (‖z‖₊ : ℝ) < ρ₀ + ε / 2 from
+      eNorm_lt_coe.mpr <| NNReal.coe_lt_coe.mp (show (‖z‖₊ : ℝ) < ρ₀ + ε / 2 from
         by simpa [Metric.mem_ball, dist_zero_right] using hi hz)
     rw [spectrum.spectralRadius_eq_gelfandRadius] at hlt
     have hlt_real : gelfandRadius (A i) ≤ ρ₀ + ε / 2 :=
@@ -1295,9 +1307,9 @@ theorem tendsto_gelfandRadius_of_isCollectivelyCompact {ι : Type*} {l : Filter 
     by_cases hρε : ρ₀ < ε
     · exact Eventually.of_forall fun i ↦ (sub_neg.mpr hρε).trans_le (gelfandRadius_nonneg (A i))
     · have hρ_pos : 0 < ρ₀ := lt_of_lt_of_le (half_pos hε) (by linarith)
-      obtain ⟨μ, hμ, hμ_sr⟩ := spectrum.exists_nnNorm_eq_spectralRadius A₀
+      obtain ⟨μ, hμ, hμ_sr⟩ := spectrum.exists_eNorm_eq_spectralRadius A₀
       have hμ_norm : ‖μ‖ = ρ₀ := by
-        rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_nnreal_eq] at hμ_sr
+        rw [spectrum.spectralRadius_eq_gelfandRadius, ← ofReal_norm] at hμ_sr
         exact (ENNReal.ofReal_eq_ofReal_iff (norm_nonneg μ) hρ₀).mp hμ_sr
       filter_upwards [eventually_exists_mem_spectrum_ball hA hA₀ hlim
           (norm_pos_iff.mp (hμ_norm ▸ hρ_pos)) hμ hε] with i ⟨ν, hν, hνb⟩

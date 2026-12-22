@@ -263,9 +263,9 @@ theorem realize_freeIntRingFunFormula_iff {d : ℕ} {R : Type*} [Ring R]
     (x : Fin l → {v : Fin d → ℤ // (⊤ : Language.ring[[(∅ : Set ℤ)]].Formula (Fin d)).Realize v})
     (y : {v : Fin d → ℤ // (⊤ : Language.ring[[(∅ : Set ℤ)]].Formula (Fin d)).Realize v}) :
     (freeIntRingFunFormula b f).Realize
-      (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1) ↔
-      Structure.funMap f (fun i ↦ b.equivFun.symm (x i).1) = b.equivFun.symm y.1 := by
-  have heq_iff : ∀ r : R, r = b.equivFun.symm y.1 ↔ ∀ k : Fin d, b.equivFun r k = y.1 k :=
+      (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val) ↔
+      Structure.funMap f (fun i ↦ b.equivFun.symm (x i).val) = b.equivFun.symm y.val := by
+  have heq_iff : ∀ r : R, r = b.equivFun.symm y.val ↔ ∀ k : Fin d, b.equivFun r k = y.val k :=
     fun r ↦ by
       rw [← b.equivFun.injective.eq_iff, b.equivFun.apply_symm_apply, funext_iff]
   cases f with
@@ -277,11 +277,11 @@ theorem realize_freeIntRingFunFormula_iff {d : ℕ} {R : Type*} [Ring R]
   | mul =>
     rw [freeIntRingFunFormula_mul, LHom.realize_onFormula, Formula.realize_iInf,
       CompatibleRing.funMap_mul, heq_iff]
-    have hprod : b.equivFun.symm (x 0).1 * b.equivFun.symm (x 1).1 =
+    have hprod : b.equivFun.symm (x 0).val * b.equivFun.symm (x 1).val =
         b.equivFun.symm (fun k ↦ ∑ i : Fin d, ∑ j : Fin d,
-          (x 0).1 i * (x 1).1 j * b.equivFun (b i * b j) k) := by
+          (x 0).val i * (x 1).val j * b.equivFun (b i * b j) k) := by
       rw [b.equivFun_symm_apply, b.equivFun_symm_apply,
-        sum_smul_mul_sum_smul_eq b (x 0).1 (x 1).1, ← b.equivFun_symm_apply]
+        sum_smul_mul_sum_smul_eq b (x 0).val (x 1).val, ← b.equivFun_symm_apply]
     rw [hprod, b.equivFun.apply_symm_apply]
     exact forall_congr' fun k ↦ by simp [Formula.realize_equal]
   | neg =>
@@ -305,10 +305,10 @@ noncomputable def freeIntRingEmptyInterpretation {d : ℕ} {R : Type*} [Ring R]
   Interpretation.ofAtomic d
     (⊤ : Language.ring[[(∅ : Set ℤ)]].Formula (Fin d))
     (freeIntRingEquivFormula d)
-    (fun x ↦ b.equivFun.symm x.1)
+    (fun x ↦ b.equivFun.symm x.val)
     (fun r ↦ ⟨⟨b.equivFun r, Formula.realize_top.mpr trivial⟩, b.equivFun.symm_apply_apply r⟩)
     (fun x y ↦
-      (realize_freeIntRingEquivFormula d x.1 y.1).trans b.equivFun.symm.injective.eq_iff.symm)
+      (realize_freeIntRingEquivFormula d x.val y.val).trans b.equivFun.symm.injective.eq_iff.symm)
     (freeIntRingFunFormula b)
     (fun f x y ↦ realize_freeIntRingFunFormula_iff b f x y)
     (fun r ↦ Empty.elim r)
@@ -319,10 +319,11 @@ lemma freeIntRingEmptyInterpretation_def {d : ℕ} {R : Type*} [Ring R]
     (b : Module.Basis (Fin d) ℤ R) :
     freeIntRingEmptyInterpretation b =
       Interpretation.ofAtomic d (⊤ : Language.ring[[(∅ : Set ℤ)]].Formula (Fin d))
-        (freeIntRingEquivFormula d) (fun x ↦ b.equivFun.symm x.1)
+        (freeIntRingEquivFormula d) (fun x ↦ b.equivFun.symm x.val)
         (fun r ↦ ⟨⟨b.equivFun r, Formula.realize_top.mpr trivial⟩, b.equivFun.symm_apply_apply r⟩)
         (fun x y ↦
-          (realize_freeIntRingEquivFormula d x.1 y.1).trans b.equivFun.symm.injective.eq_iff.symm)
+          (realize_freeIntRingEquivFormula d x.val y.val).trans
+              b.equivFun.symm.injective.eq_iff.symm)
         (freeIntRingFunFormula b) (fun f x y ↦ realize_freeIntRingFunFormula_iff b f x y)
         (fun r ↦ Empty.elim r) (fun r ↦ Empty.elim r) := rfl
 
@@ -350,7 +351,7 @@ lemma freeIntRingEmptyInterpretation_equivFormula {d : ℕ} {R : Type*} [Ring R]
 lemma freeIntRingEmptyInterpretation_coord {d : ℕ} {R : Type*} [Ring R]
     (b : Module.Basis (Fin d) ℤ R)
     (x : {v : Fin d → ℤ // (freeIntRingEmptyInterpretation b).domainFormula.Realize v}) :
-    (freeIntRingEmptyInterpretation b).coord x = b.equivFun.symm x.1 := rfl
+    (freeIntRingEmptyInterpretation b).coord x = b.equivFun.symm x.val := rfl
 
 /-- The coordinate map of `freeIntRingEmptyInterpretation b` is injective. -/
 theorem injective_freeIntRingEmptyInterpretation_coord {d : ℕ} {R : Type*} [Ring R]

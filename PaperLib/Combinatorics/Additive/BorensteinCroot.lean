@@ -60,6 +60,11 @@ quantitative corollaries:
   `Finset.borenstein_croot_higher_bsg_single_k`,
   `Finset.borenstein_croot_higher_bsg_exists_k_ge`,
   `Finset.borenstein_croot_higher_bsg_piFinset`
+
+## References
+
+* Lisa Sauermann, Dmitrii Zakharov, *On the Erd\H{o}s--Ginzburg--Ziv Problem in large
+  dimension*, arXiv:2302.14737 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

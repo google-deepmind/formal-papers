@@ -77,6 +77,8 @@ algebraically closed extension `Ω / K`, proved unconditionally under standard L
   ISBN 978-3-540-33098-1, doi:10.1007/3-540-33099-2.
 - D. A. Cox, J. Little, and D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Graduate Texts in
   Mathematics **185**, Springer, New York, 2005, ISBN 978-0-387-20706-3, doi:10.1007/b138611.
+* Jordy Lopez Garcia, Kelly Maluccio, Frank Sottile, Thomas Yahl, *Real solutions to systems of
+  polynomial equations in Macaulay2*, arXiv:2208.05576 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -732,23 +734,23 @@ def rurRootEquivZeroLocus (I : Ideal (MvPolynomial σ K))
         (LinearMap.mul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).charpoly = 0} ≃
       zeroLocus Ω I where
   toFun t :=
-    ⟨fun i ↦ ((rurCoord I f i).map (algebraMap K Ω)).eval t.1 /
-        ((rurDenom I f).map (algebraMap K Ω)).eval t.1, by
-      obtain ⟨z, hz, _, heq⟩ := rur_exists_point_of_isRoot I f hsep t.2
+    ⟨fun i ↦ ((rurCoord I f i).map (algebraMap K Ω)).eval t.val /
+        ((rurDenom I f).map (algebraMap K Ω)).eval t.val, by
+      obtain ⟨z, hz, _, heq⟩ := rur_exists_point_of_isRoot I f hsep t.property
       rwa [heq]⟩
   invFun z :=
-    ⟨eval z.1 (f.map (algebraMap K Ω)), by
-      change Polynomial.aeval (eval z.1 (f.map (algebraMap K Ω)))
+    ⟨eval z.val (f.map (algebraMap K Ω)), by
+      change Polynomial.aeval (eval z.val (f.map (algebraMap K Ω)))
         (Algebra.lmul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).charpoly = 0
       rw [Polynomial.aeval_def, ← Polynomial.eval_map, ← Polynomial.IsRoot.def,
         isRoot_map_charpoly_lmul_iff]
-      exact ⟨z.1, z.2, rfl⟩⟩
+      exact ⟨z.val, z.property, rfl⟩⟩
   left_inv t := by
     apply Subtype.ext
-    obtain ⟨z, _, htz, heq⟩ := rur_exists_point_of_isRoot I f hsep t.2
+    obtain ⟨z, _, htz, heq⟩ := rur_exists_point_of_isRoot I f hsep t.property
     dsimp only
     rw [heq, htz]
-  right_inv z := Subtype.ext <| funext fun i ↦ eval_map_rurCoord_div_rurDenom I f hsep z.2 i
+  right_inv z := Subtype.ext <| funext fun i ↦ eval_map_rurCoord_div_rurDenom I f hsep z.property i
 
 /-- Coordinate formula for `rurRootEquivZeroLocus`. -/
 @[simp]
@@ -758,8 +760,8 @@ theorem rurRootEquivZeroLocus_apply (I : Ideal (MvPolynomial σ K))
     (t : {t : Ω // Polynomial.aeval t
       (LinearMap.mul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).charpoly = 0}) (i : σ) :
     (rurRootEquivZeroLocus I f hsep t : σ → Ω) i =
-      ((rurCoord I f i).map (algebraMap K Ω)).eval t.1 /
-        ((rurDenom I f).map (algebraMap K Ω)).eval t.1 := by
+      ((rurCoord I f i).map (algebraMap K Ω)).eval t.val /
+        ((rurDenom I f).map (algebraMap K Ω)).eval t.val := by
   rfl
 
 /-- Inverse formula for `rurRootEquivZeroLocus`. -/
@@ -768,7 +770,7 @@ theorem rurRootEquivZeroLocus_symm_apply (I : Ideal (MvPolynomial σ K))
     [FiniteDimensional K (MvPolynomial σ K ⧸ I)] (f : MvPolynomial σ K)
     (hsep : Set.InjOn (fun z : σ → Ω ↦ eval z (f.map (algebraMap K Ω))) (zeroLocus Ω I))
     (z : zeroLocus Ω I) :
-    ((rurRootEquivZeroLocus I f hsep).symm z : Ω) = eval z.1 (f.map (algebraMap K Ω)) := by
+    ((rurRootEquivZeroLocus I f hsep).symm z : Ω) = eval z.val (f.map (algebraMap K Ω)) := by
   rfl
 
 private lemma rurDenom_eq_derivative_of_forall_pointMultiplicity_eq_one

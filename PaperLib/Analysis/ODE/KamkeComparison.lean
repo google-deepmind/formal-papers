@@ -67,6 +67,12 @@ coordinate spaces `ι → ℝ` equipped with the componentwise partial order:
   `ODE.kamke_le_of_le_linear_mulVec_Ici`, `ODE.kamke_le_linear_mulVec_of_le_Ici`
 - `ODE.kamke_cooperative_finTwo_witness`, `ODE.kamke_noncooperative_counterexample`,
   `ODE.kamke_exit_domain_counterexample`
+
+## References
+
+* Justin Eilertsen, Santiago Schnell, Sebastian Walcher, *The Michaelis--Menten reaction at low
+  substrate concentrations: Pseudo-first-order kinetics and conditions for timescale
+  separation*, arXiv:2403.05507 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

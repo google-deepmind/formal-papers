@@ -36,6 +36,11 @@ permutation matrices, all proved under standard Lean axioms.
   `Matrix.isPairwiseHadamardOrthogonal_image_permMatrix_iff`, `Matrix.permSpan`,
   `Matrix.permSpan_def`, `Matrix.permMatrix_mem_permSpan`, `Matrix.one_mem_permSpan`,
   `Matrix.transpose_mem_permSpan`, `Matrix.mul_mem_permSpan`, `Matrix.allOnes_mem_permSpan`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

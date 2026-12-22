@@ -1,11 +1,12 @@
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ClusteringCoefficient
+public import PaperLib.Combinatorics.SimpleGraph.Centrality.Betweenness
 public import PaperLib.Combinatorics.SimpleGraph.MeanDistance
 public import PaperLib.Combinatorics.SimpleGraph.PendantPruning
 public import PaperLib.Combinatorics.TravelGroupoid.Existence
 
 import PaperLib.Combinatorics.SimpleGraph.BoxProductMetric
+import PaperLib.Combinatorics.SimpleGraph.Centrality.Distance
 import Mathlib.Combinatorics.SimpleGraph.Star
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -16,8 +17,10 @@ import Mathlib.Tactic.Ring
 
 This module defines canonical graph-theoretic centrality measures and metric averaging primitives
 on `SimpleGraph V`, extending `SimpleGraph.meanDist`
-(`PaperLib.Combinatorics.SimpleGraph.MeanDistance`), `SimpleGraph.vertexClusteringCoeff`
-(`PaperLib.Combinatorics.SimpleGraph.ClusteringCoefficient`), `SimpleGraph.Walk.IsGeodesic`
+(`PaperLib.Combinatorics.SimpleGraph.MeanDistance`), `SimpleGraph.unnormalizedClosenessCentrality`
+(`PaperLib.Combinatorics.SimpleGraph.Centrality.Distance`), `SimpleGraph.geodesicWalksFinset` /
+`SimpleGraph.shortestPathCount` / `SimpleGraph.shortestPathThroughCount`
+(`PaperLib.Combinatorics.SimpleGraph.Centrality.Betweenness`), `SimpleGraph.Walk.IsGeodesic`
 (`PaperLib.Combinatorics.SimpleGraph.GeodesicTransversal`), `SimpleGraph.IsGeodetic`
 (`PaperLib.Combinatorics.TravelGroupoid.Existence`), and `SimpleGraph.IsPendant`
 (`PaperLib.Combinatorics.SimpleGraph.PendantPruning`):
@@ -27,15 +30,16 @@ on `SimpleGraph V`, extending `SimpleGraph.meanDist`
    together with equivalences with `meanDist` and `offDiag` sums, nonnegativity, boundary lemmas,
    and isomorphism invariance.
 2. **Closeness centrality and radiality (`SimpleGraph.closenessCentrality`,
-   `SimpleGraph.radiality`)**: normalized inverse total distance and diameter-complement radiality
-   without spurious `[DecidableEq V]` binders, `[0, 1]` and `[0, diam]` bounds on connected
-   graphs, isomorphism equivariance, and complete-graph evaluations.
-3. **Geodesic path counting and stress centrality (`SimpleGraph.geodesicWalksFinset`,
-   `SimpleGraph.geodesicCount`, `SimpleGraph.geodesicCountThrough`,
-   `SimpleGraph.stressCentrality`, `SimpleGraph.pendantCount`)**: finite geodesic walk sets,
-   geodesic counts through intermediate vertices, uniqueness on geodetic graphs, stress centrality
-   `Str(i)`, vanishing on pendant vertices and complete graphs, star-graph evaluations, and
-   `[Nontrivial]` witnesses.
+   `SimpleGraph.radiality`)**: normalized inverse total distance (factored onto
+   `SimpleGraph.unnormalizedClosenessCentrality`) and diameter-complement radiality without
+   spurious `[DecidableEq V]` binders, `[0, 1]` and `[0, diam]` bounds on connected graphs,
+   isomorphism equivariance, and complete-graph evaluations.
+3. **Geodesic path counting and stress centrality (`SimpleGraph.geodesicCount`,
+   `SimpleGraph.geodesicCountThrough`, `SimpleGraph.stressCentrality`,
+   `SimpleGraph.pendantCount`)**: geodesic counts and intermediate counts factored onto
+   `PaperLib.Combinatorics.SimpleGraph.Centrality.Betweenness`, uniqueness on geodetic graphs,
+   stress centrality `Str(i)`, vanishing on pendant vertices and complete graphs, star-graph
+   evaluations, and `[Nontrivial]` witnesses.
 
 ## Main declarations
 
@@ -45,12 +49,17 @@ on `SimpleGraph V`, extending `SimpleGraph.meanDist`
   `SimpleGraph.Connected.closenessCentrality_le_one`, `SimpleGraph.Iso.closenessCentrality_eq`.
 * `SimpleGraph.radiality`, `SimpleGraph.radiality_def`, `SimpleGraph.Connected.radiality_nonneg`,
   `SimpleGraph.Connected.radiality_le_diam`, `SimpleGraph.Iso.radiality_eq`.
-* `SimpleGraph.geodesicWalksFinset`, `SimpleGraph.geodesicCount`,
-  `SimpleGraph.geodesicCountThrough`, `SimpleGraph.stressCentrality`, `SimpleGraph.pendantCount`,
+* `SimpleGraph.geodesicCount`, `SimpleGraph.geodesicCountThrough`,
+  `SimpleGraph.stressCentrality`, `SimpleGraph.pendantCount`,
   `SimpleGraph.IsGeodetic.geodesicCount_eq_one`,
   `SimpleGraph.IsGeodetic.geodesicCountThrough_eq_one_iff_dist`,
   `SimpleGraph.IsPendant.stressCentrality_eq_zero`,
   `SimpleGraph.stressCentrality_starGraph_center`.
+
+## References
+
+* Mikhail Tuzhilin, *Relations between average shortest path length and another centralities in
+  graphs*, arXiv:2412.03601 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -144,26 +153,26 @@ variable {V W : Type*}
 /-- The **closeness centrality** of vertex `v` in a finite simple graph `G`:
 `(Fintype.card V - 1) / ∑ t : V, G.dist v t`, defaulting to `0` when the denominator vanishes. -/
 noncomputable def closenessCentrality [Fintype V] (G : SimpleGraph V) (v : V) : ℝ :=
-  ((Fintype.card V : ℝ) - 1) / (∑ t : V, (G.dist v t : ℝ))
+  ((Fintype.card V : ℝ) - 1) * G.unnormalizedClosenessCentrality v
 
 /-- Definitional unfolding of `SimpleGraph.closenessCentrality`. -/
 theorem closenessCentrality_def [Fintype V] (G : SimpleGraph V) (v : V) :
-    G.closenessCentrality v = ((Fintype.card V : ℝ) - 1) / (∑ t : V, (G.dist v t : ℝ)) := by rfl
+    G.closenessCentrality v = ((Fintype.card V : ℝ) - 1) / (∑ t : V, (G.dist v t : ℝ)) := by
+  rw [closenessCentrality, unnormalizedClosenessCentrality_eq_inv_sum_dist, div_eq_mul_inv]
 
 /-- Closeness centrality vanishes on a subsingleton vertex type. -/
 @[simp]
 theorem closenessCentrality_of_subsingleton [Fintype V] [Subsingleton V]
     (G : SimpleGraph V) (v : V) : G.closenessCentrality v = 0 := by
   have h1 : Fintype.card V = 1 := Fintype.card_eq_one_iff.mpr ⟨v, fun w ↦ Subsingleton.elim w v⟩
-  simp [closenessCentrality_def, h1]
+  simp [closenessCentrality, h1]
 
 /-- Closeness centrality is always nonnegative. -/
 theorem closenessCentrality_nonneg [Fintype V] (G : SimpleGraph V) (v : V) :
     0 ≤ G.closenessCentrality v := by
-  rw [closenessCentrality_def]
   have hnonempty : Nonempty V := ⟨v⟩
   have h1 : (1 : ℝ) ≤ (Fintype.card V : ℝ) := by exact_mod_cast Fintype.card_pos
-  exact div_nonneg (sub_nonneg.mpr h1) (Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _)
+  exact mul_nonneg (sub_nonneg.mpr h1) (G.unnormalizedClosenessCentrality_nonneg v)
 
 /-- In a finite connected simple graph, `G.closenessCentrality v ≤ 1`. -/
 theorem Connected.closenessCentrality_le_one [Fintype V] {G : SimpleGraph V}
@@ -193,28 +202,19 @@ theorem Connected.closenessCentrality_le_one [Fintype V] {G : SimpleGraph V}
 theorem Iso.closenessCentrality_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (v : V) :
     H.closenessCentrality (e v) = G.closenessCentrality v := by
-  rw [closenessCentrality_def, closenessCentrality_def, Fintype.card_congr e.toEquiv]
-  congr 1
-  exact (Fintype.sum_equiv e.toEquiv (fun t ↦ (G.dist v t : ℝ))
-    (fun w ↦ (H.dist (e v) w : ℝ)) fun t ↦ congrArg Nat.cast (e.dist_eq v t).symm).symm
+  rw [closenessCentrality, closenessCentrality, Fintype.card_congr e.toEquiv,
+    e.unnormalizedClosenessCentrality_eq v]
 
 /-- On a nontrivial complete graph `⊤`, closeness centrality equals `1` at every vertex. -/
 @[simp]
 theorem closenessCentrality_top [Fintype V] [Nontrivial V] (v : V) :
     (⊤ : SimpleGraph V).closenessCentrality v = 1 := by
-  classical
-  have hsum : ∑ t : V, ((⊤ : SimpleGraph V).dist v t : ℝ) = (Fintype.card V : ℝ) - 1 := by
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v), dist_self, Nat.cast_zero,
-      zero_add]
-    have hpt : ∀ t ∈ Finset.univ.erase v, ((⊤ : SimpleGraph V).dist v t : ℝ) = 1 := fun t ht ↦ by
-      rw [dist_top_of_ne (Finset.ne_of_mem_erase ht).symm, Nat.cast_one]
-    rw [Finset.sum_congr rfl hpt, Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, nsmul_eq_mul, mul_one,
-      Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+  rw [closenessCentrality, unnormalizedClosenessCentrality_top,
+    Nat.cast_sub Fintype.card_pos, Nat.cast_one]
   have hpos : (Fintype.card V : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (Fintype.card V : ℝ) := by exact_mod_cast Fintype.one_lt_card
     linarith
-  rw [closenessCentrality_def, hsum, div_self hpos]
+  exact mul_inv_cancel₀ hpos
 
 /-- The **radiality** of vertex `v` in a finite simple graph `G`:
 `(∑ t ≠ v, (G.diam + 1 - G.dist v t)) / (Fintype.card V - 1)`, computed via full sum minus the
@@ -340,52 +340,46 @@ section StressCentrality
 
 variable {V W : Type*}
 
-/-- The finite set of all shortest (geodesic) walks from `s` to `t` in a finite simple graph `G`.
-When `s` and `t` are not reachable (and `s ≠ t`), `G.dist s t = 0` so this finset is empty. -/
-noncomputable def geodesicWalksFinset [Fintype V] (G : SimpleGraph V) (s t : V) :
-    Finset (G.Walk s t) :=
-  @SimpleGraph.finsetWalkLength V G (Classical.decEq V) (fun _ ↦ Fintype.ofFinite _)
-    (G.dist s t) s t
-
 /-- Membership in `G.geodesicWalksFinset s t` characterizes geodesic walks from `s` to `t`. -/
 @[simp, grind =]
 theorem mem_geodesicWalksFinset_iff [Fintype V] (G : SimpleGraph V) {s t : V} (p : G.Walk s t) :
-    p ∈ G.geodesicWalksFinset s t ↔ p.IsGeodesic := by
-  have h := @SimpleGraph.mem_finsetWalkLength_iff V G (Classical.decEq V)
-    (fun _ ↦ Fintype.ofFinite _) (G.dist s t) s t p
-  exact h.trans Walk.isGeodesic_iff.symm
+    p ∈ G.geodesicWalksFinset s t ↔ p.IsGeodesic :=
+  (G.mem_geodesicWalksFinset_iff_length p).trans Walk.isGeodesic_iff.symm
 
 /-- The total number `σ_{st}` of shortest paths from `s` to `t` in a finite simple graph `G`. -/
 noncomputable def geodesicCount [Fintype V] (G : SimpleGraph V) (s t : V) : ℕ :=
-  (G.geodesicWalksFinset s t).card
+  G.shortestPathCount s t
 
 theorem geodesicCount_def [Fintype V] (G : SimpleGraph V) (s t : V) :
-    G.geodesicCount s t = (G.geodesicWalksFinset s t).card := by rfl
+    G.geodesicCount s t = (G.geodesicWalksFinset s t).card := by
+  classical
+  rw [geodesicCount, shortestPathCount_apply]
+  congr 1
+  ext w
+  rw [mem_finsetWalkLength_iff, mem_geodesicWalksFinset_iff_length]
 
 /-- The number `σ_{st}(i)` of shortest paths from `s` to `t` passing through vertex `i`. -/
-noncomputable def geodesicCountThrough [Fintype V] (G : SimpleGraph V) (s t i : V) : ℕ := by
-  classical
-  exact ((G.geodesicWalksFinset s t).filter fun p ↦ i ∈ p.support).card
+noncomputable def geodesicCountThrough [Fintype V] (G : SimpleGraph V) (s t i : V) : ℕ :=
+  G.shortestPathThroughCount s t i
 
 theorem geodesicCountThrough_def [Fintype V] [DecidableEq V] (G : SimpleGraph V) (s t i : V) :
     G.geodesicCountThrough s t i =
       ((G.geodesicWalksFinset s t).filter fun p ↦ i ∈ p.support).card := by
   classical
-  unfold geodesicCountThrough
-  congr
+  rw [geodesicCountThrough, shortestPathThroughCount_apply]
+  congr 1
+  ext w
+  simp only [Finset.mem_filter, mem_finsetWalkLength_iff, mem_geodesicWalksFinset_iff_length]
 
 /-- For every triple `(s, t, i)`, `G.geodesicCountThrough s t i ≤ G.geodesicCount s t`. -/
 theorem geodesicCountThrough_le_geodesicCount [Fintype V] (G : SimpleGraph V) (s t i : V) :
-    G.geodesicCountThrough s t i ≤ G.geodesicCount s t := by
-  classical
-  rw [geodesicCountThrough_def, geodesicCount_def]
-  exact Finset.card_filter_le _ _
+    G.geodesicCountThrough s t i ≤ G.geodesicCount s t :=
+  G.shortestPathThroughCount_le s t i
 
 /-- If `s` and `t` are reachable in `G`, then `0 < G.geodesicCount s t`. -/
 theorem Reachable.geodesicCount_pos [Fintype V] {G : SimpleGraph V} {s t : V}
-    (hr : G.Reachable s t) : 0 < G.geodesicCount s t := by
-  obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
-  exact Finset.card_pos.mpr ⟨p, (G.mem_geodesicWalksFinset_iff p).mpr (Walk.isGeodesic_iff.mpr hp)⟩
+    (hr : G.Reachable s t) : 0 < G.geodesicCount s t :=
+  (G.shortestPathCount_pos_iff s t).mpr hr
 
 /-- In a geodetic graph `G`, there is a unique geodesic walk between every pair `(s, t)`. -/
 theorem IsGeodetic.geodesicCount_eq_one [Fintype V] {G : SimpleGraph V} (hG : G.IsGeodetic)
@@ -462,55 +456,14 @@ theorem stressCentrality_def [Fintype V] [DecidableEq V] (G : SimpleGraph V) (i 
 /-- Geodesic walk finsets are preserved in cardinality under graph isomorphisms. -/
 theorem Iso.geodesicCount_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (s t : V) :
-    H.geodesicCount (e s) (e t) = G.geodesicCount s t := by
-  classical
-  rw [geodesicCount_def, geodesicCount_def]
-  refine Finset.card_bij
-    (fun p _ ↦ (p.map e.symm.toHom).copy (e.symm_apply_apply s) (e.symm_apply_apply t))
-    (fun p hp ↦ ?_) ?_ ?_
-  · rw [mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff, Walk.length_copy, Walk.length_map,
-      ← e.dist_eq s t]
-    exact (H.mem_geodesicWalksFinset_iff p).mp hp
-  · intro p₁ _ p₂ _ h
-    have hs := congrArg Walk.support h
-    simp only [Walk.support_copy, Walk.support_map] at hs
-    exact Walk.ext_support ((List.map_injective_iff.mpr e.symm.injective) hs)
-  · intro q hq
-    refine ⟨q.map e.toHom, ?_, ?_⟩
-    · rw [mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff, Walk.length_map, e.dist_eq s t]
-      exact (G.mem_geodesicWalksFinset_iff q).mp hq
-    · apply Walk.ext_support
-      rw [Walk.support_copy, Walk.support_map, Walk.support_map, List.map_map]
-      simp [Function.comp_def, e.symm_apply_apply]
+    H.geodesicCount (e s) (e t) = G.geodesicCount s t :=
+  e.shortestPathCount_eq s t
 
 /-- Geodesic counts through `i` are invariant under graph isomorphisms. -/
 theorem Iso.geodesicCountThrough_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (s t i : V) :
-    H.geodesicCountThrough (e s) (e t) (e i) = G.geodesicCountThrough s t i := by
-  classical
-  rw [geodesicCountThrough_def, geodesicCountThrough_def]
-  refine Finset.card_bij
-    (fun p _ ↦ (p.map e.symm.toHom).copy (e.symm_apply_apply s) (e.symm_apply_apply t))
-    (fun p hp ↦ ?_) ?_ ?_
-  · rw [Finset.mem_filter, mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff] at hp
-    rw [Finset.mem_filter, mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff, Walk.length_copy,
-      Walk.length_map, ← e.dist_eq s t]
-    refine ⟨hp.1, ?_⟩
-    rw [Walk.support_copy, Walk.support_map]
-    exact List.mem_map.mpr ⟨e i, hp.2, e.symm_apply_apply i⟩
-  · intro p₁ _ p₂ _ h
-    have hs := congrArg Walk.support h
-    simp only [Walk.support_copy, Walk.support_map] at hs
-    exact Walk.ext_support ((List.map_injective_iff.mpr e.symm.injective) hs)
-  · intro q hq
-    rw [Finset.mem_filter, mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff] at hq
-    refine ⟨q.map e.toHom, ?_, ?_⟩
-    · rw [Finset.mem_filter, mem_geodesicWalksFinset_iff, Walk.isGeodesic_iff, Walk.length_map,
-        e.dist_eq s t]
-      exact ⟨hq.1, by rw [Walk.support_map]; exact List.mem_map.mpr ⟨i, hq.2, rfl⟩⟩
-    · apply Walk.ext_support
-      rw [Walk.support_copy, Walk.support_map, Walk.support_map, List.map_map]
-      simp [Function.comp_def, e.symm_apply_apply]
+    H.geodesicCountThrough (e s) (e t) (e i) = G.geodesicCountThrough s t i :=
+  e.shortestPathThroughCount_eq s t i
 
 /-- Graph isomorphisms preserve `SimpleGraph.stressCentrality`. -/
 theorem Iso.stressCentrality_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
@@ -701,7 +654,7 @@ section Witnesses
 
 /-- Concrete `[Nontrivial]` witness on `⊤ : SimpleGraph (Fin 4)`: closeness centrality `1`,
 radiality `1`, zero stress centrality, zero pendant count, and mean distance `1`. -/
-theorem centrality_top_fin_four_witness :
+example :
     Nontrivial (Fin 4) ∧
       (⊤ : SimpleGraph (Fin 4)).closenessCentrality 0 = 1 ∧
       (⊤ : SimpleGraph (Fin 4)).radiality 0 = 1 ∧
@@ -713,7 +666,7 @@ theorem centrality_top_fin_four_witness :
 
 /-- Concrete `[Nontrivial]` witness on `starGraph (0 : Fin 4)`: center stress `6` vs leaf stress
 `0` and leaf pendantness. -/
-theorem centrality_starGraph_fin_four_witness :
+example :
     Nontrivial (Fin 4) ∧
       (starGraph (0 : Fin 4)).stressCentrality 0 = 6 ∧
       (starGraph (0 : Fin 4)).stressCentrality 1 = 0 ∧

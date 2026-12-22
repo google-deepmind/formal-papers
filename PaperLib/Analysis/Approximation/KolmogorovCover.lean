@@ -80,6 +80,11 @@ perturbation underlying Kolmogorov's superposition construction:
   `KolmogorovSuperposition.abs_monotoneStaircase_sub_le`.
 * Collision-free perturbation:
   `KolmogorovSuperposition.exists_collisionFree_monotone_values`.
+
+## References
+
+* Sidharth S. Menon, Ameya D. Jagtap, *FEKAN: Feature-Enriched Kolmogorov-Arnold Networks*,
+  arXiv:2602.16530 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -435,7 +440,7 @@ theorem exists_mem_coverInterval_card_ge {d N : ℕ} (hN : 0 < N)
     simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hi
     obtain ⟨q, hq⟩ := hi
     refine Finset.mem_image.mpr ⟨q, Finset.mem_univ q, ?_⟩
-    have heq := eq_mod_of_not_exists_mem_coverInterval hN (x q).2 hq
+    have heq := eq_mod_of_not_exists_mem_coverInterval hN (x q).property hq
     apply Fin.ext
     apply Int.ofNat.inj
     change ((badIdx q : ℕ) : ℤ) = (i : ℤ)
@@ -809,7 +814,7 @@ theorem abs_monotoneStaircase_sub_le {d N : ℕ} (hN : 0 < N) (i : Fin (2 * d + 
   let S : Finset (Fin (N + 2)) := Finset.univ.filter fun k ↦ coverLeft d N i k ≤ (t : ℝ)
   have h0S : (0 : Fin (N + 2)) ∈ S := by
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (coverLeft_zero_lt hN i).le.trans t.2.1
+    exact (coverLeft_zero_lt hN i).le.trans t.property.1
   have hSne : S.Nonempty := ⟨0, h0S⟩
   let k₀ : Fin (N + 2) := S.max' hSne
   have hk₀_mem : coverLeft d N i k₀ ≤ (t : ℝ) := (Finset.mem_filter.mp (S.max'_mem hSne)).2
@@ -824,7 +829,7 @@ theorem abs_monotoneStaircase_sub_le {d N : ℕ} (hN : 0 < N) (i : Fin (2 * d + 
       exact hproj
     have hL_le_c : coverLeft d N i k₀ ≤ (c : ℝ) := by
       rw [Set.coe_projIcc]
-      exact le_max_of_le_right (le_min (hk₀_mem.trans t.2.2) le_rfl)
+      exact le_max_of_le_right (le_min (hk₀_mem.trans t.property.2) le_rfl)
     have hdist : |(c : ℝ) - (t : ℝ)| ≤ 1 / (N : ℝ) := by
       rw [abs_of_nonpos (sub_nonpos.mpr hc_le_t), neg_sub]
       calc
@@ -835,7 +840,7 @@ theorem abs_monotoneStaircase_sub_le {d N : ℕ} (hN : 0 < N) (i : Fin (2 * d + 
   · have hk₀_ne_last : k₀ ≠ Fin.last (N + 1) := by
       intro hlast
       rw [hlast] at hRt
-      exact (t.2.2.trans (one_le_coverRight_last hN i)).not_gt hRt
+      exact (t.property.2.trans (one_le_coverRight_last hN i)).not_gt hRt
     have hk₀_lt : (k₀ : ℕ) < N + 1 := by
       have hle := Fin.is_le k₀
       have hne : (k₀ : ℕ) ≠ N + 1 := fun h ↦ hk₀_ne_last (Fin.ext h)
@@ -866,7 +871,7 @@ theorem abs_monotoneStaircase_sub_le {d N : ℕ} (hN : 0 < N) (i : Fin (2 * d + 
       rw [Set.coe_projIcc]
       have hL1 : coverLeft d N i m.castSucc ≤ 1 := by
         rw [hm_cast]
-        exact hk₀_mem.trans t.2.2
+        exact hk₀_mem.trans t.property.2
       exact le_max_of_le_right (le_min hL1 le_rfl)
     have ht_le_c₂ : (t : ℝ) ≤ (c₂ : ℝ) := by
       have hproj : t ≤ c₂ := by
@@ -875,7 +880,7 @@ theorem abs_monotoneStaircase_sub_le {d N : ℕ} (hN : 0 < N) (i : Fin (2 * d + 
       exact hproj
     have hc₂_le_L₂ : (c₂ : ℝ) ≤ coverLeft d N i m.succ := by
       rw [Set.coe_projIcc]
-      have hL2 : 0 ≤ coverLeft d N i m.succ := t.2.1.trans ht_lt_L.le
+      have hL2 : 0 ≤ coverLeft d N i m.succ := t.property.1.trans ht_lt_L.le
       exact max_le hL2 (min_le_right 1 _)
     have hc_dist : (c₂ : ℝ) - (c₁ : ℝ) ≤ 1 / (N : ℝ) := by
       calc

@@ -26,7 +26,11 @@ enumeration via Northcott sublevel finiteness), Hilbert–Schmidt effective dime
   the finite-dimensional lemmas in `PaperLib.Analysis.InnerProductSpace.PositivePerturbation`).
 * `ContinuousLinearMap.posRpow`, `ContinuousLinearMap.posRpow_def`,
   `ContinuousLinearMap.posRpow_zero`, `ContinuousLinearMap.posRpow_one`,
-  `ContinuousLinearMap.posRpow_half`, `ContinuousLinearMap.posRpow_add`,
+  `ContinuousLinearMap.posRpow_one_of_isSelfAdjoint`, `ContinuousLinearMap.posRpow_half`,
+  `ContinuousLinearMap.posRpow_add`, `ContinuousLinearMap.posRpow_add_of_isStrictlyPositive`,
+  `ContinuousLinearMap.posRpow_neg_comp`, `ContinuousLinearMap.isStrictlyPositive_posRpow`,
+  `ContinuousLinearMap.posRpow_posRpow`,
+  `ContinuousLinearMap.posRpow_posRpow_of_isStrictlyPositive`,
   `ContinuousLinearMap.isSelfAdjoint_posRpow`, `ContinuousLinearMap.adjoint_posRpow`,
   `ContinuousLinearMap.nonneg_posRpow`, `ContinuousLinearMap.opNorm_posRpow_le`,
   `ContinuousLinearMap.posRpow_apply_of_apply_eq_smul`: real fractional powers
@@ -61,9 +65,14 @@ enumeration via Northcott sublevel finiteness), Hilbert–Schmidt effective dime
   rank-one resolvent identities.
 * `ContinuousLinearMap.witness_traceClass_effectiveDimension_lp_nat`: infinite-dimensional witness
   on `ℓ²(ℕ, ℝ)` with eigenvalues `(n + 1) ^ (-2 : ℝ)`.
+
+## References
+
+* Ling Peng, Xiaohui Liu, Heng Lian, *Functional Adaptive Huber Linear Regression*,
+  arXiv:2409.11053 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 open scoped ENNReal InnerProduct InnerProductSpace lp
@@ -140,9 +149,9 @@ theorem cfc_apply_eq_smul_of_continuousOn {T : E →L[𝕜] E} (hT : IsSelfAdjoi
       rw [hstar, cfcHom_id hT]
       exact hx
     | add g₁ g₂ hg₁ hg₂ =>
-      rw [map_add, add_apply, hg₁, hg₂, ContinuousMap.add_apply, RCLike.ofReal_add, add_smul]
+      rw [map_add, add_apply, hg₁, hg₂, add_apply, RCLike.ofReal_add, add_smul]
     | mul g₁ g₂ hg₁ hg₂ =>
-      rw [map_mul, mul_def, comp_apply, hg₂, map_smul, hg₁, ContinuousMap.mul_apply, smul_smul,
+      rw [map_mul, mul_def, comp_apply, hg₂, map_smul, hg₁, mul_apply, smul_smul,
         RCLike.ofReal_mul, mul_comm (g₂ ⟨μ, hμ⟩ : 𝕜)]
     | frequently g hfreq =>
       have hφ₁ : Continuous (fun h : C(spectrum ℝ T, ℝ) ↦ cfcHom hT h x) :=
@@ -182,8 +191,16 @@ private lemma continuousOn_rpow_Ici_zero {r : ℝ} (hr : 0 ≤ r) :
   · simp only [Real.rpow_zero]; exact continuousOn_const
   · exact continuousOn_id.rpow_const fun _ _ ↦ Or.inr hrpos.le
 
+private lemma continuousOn_rpow_of_isStrictlyPositive {T : E →L[𝕜] E}
+    (hT : IsStrictlyPositive T) (r : ℝ) :
+    ContinuousOn (fun t : ℝ ↦ t ^ r) (spectrum ℝ T) :=
+  continuousOn_id.rpow_const fun t ht ↦
+    Or.inl ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T
+      hT.nonneg.isSelfAdjoint).mp hT t ht).ne'
+
 /-- **Real positive fractional power `T.posRpow r = cfc (fun t : ℝ ↦ t ^ r) T`** via the real
 continuous functional calculus on a complete Hilbert space over `RCLike 𝕜`. -/
+@[expose]
 noncomputable def posRpow (T : E →L[𝕜] E) (r : ℝ) : E →L[𝕜] E :=
   cfc (fun t : ℝ ↦ t ^ r) T
 
@@ -199,14 +216,18 @@ theorem posRpow_zero {T : E →L[𝕜] E} (hT : IsSelfAdjoint T) :
   simp only [Real.rpow_zero]
   exact cfc_const_one ℝ T hT
 
+/-- First real fractional power of a self-adjoint operator is the operator itself. -/
+theorem posRpow_one_of_isSelfAdjoint {T : E →L[𝕜] E} (hT : IsSelfAdjoint T) :
+    T.posRpow 1 = T := by
+  rw [posRpow_def]
+  simp only [Real.rpow_one]
+  exact cfc_id' ℝ T hT
+
 /-- First real fractional power of a nonnegative operator is the operator itself. -/
 @[simp]
 theorem posRpow_one {T : E →L[𝕜] E} (hT : 0 ≤ T) :
-    T.posRpow 1 = T := by
-  have hsa : IsSelfAdjoint T := (nonneg_iff_isPositive.mp hT).isSelfAdjoint
-  rw [posRpow_def]
-  simp only [Real.rpow_one]
-  exact cfc_id' ℝ T hsa
+    T.posRpow 1 = T :=
+  posRpow_one_of_isSelfAdjoint (nonneg_iff_isPositive.mp hT).isSelfAdjoint
 
 /-- Fractional power `1 / 2` of a nonnegative operator agrees with `CFC.sqrt`. -/
 theorem posRpow_half {T : E →L[𝕜] E} (hT : 0 ≤ T) :
@@ -236,6 +257,26 @@ theorem posRpow_add {T : E →L[𝕜] E} (hT : 0 ≤ T) {r₁ r₂ : ℝ}
     · simp [(add_pos hr₁p hr₂p).ne', hr₁p.ne', hr₂p.ne']
   · exact Real.rpow_add hpos r₁ r₂
 
+/-- Exponent addition law for `posRpow` of a strictly positive operator at arbitrary real
+exponents. -/
+theorem posRpow_add_of_isStrictlyPositive {T : E →L[𝕜] E} (hT : IsStrictlyPositive T)
+    (r₁ r₂ : ℝ) :
+    T.posRpow (r₁ + r₂) = T.posRpow r₁ ∘L T.posRpow r₂ := by
+  have hsa : IsSelfAdjoint T := hT.nonneg.isSelfAdjoint
+  have hc₁ := continuousOn_rpow_of_isStrictlyPositive hT r₁
+  have hc₂ := continuousOn_rpow_of_isStrictlyPositive hT r₂
+  rw [posRpow_def, posRpow_def, posRpow_def, ← mul_def, ← cfc_mul _ _ T hc₁ hc₂]
+  refine cfc_congr fun t ht ↦ ?_
+  exact Real.rpow_add
+    ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T hsa).mp hT t ht) r₁ r₂
+
+/-- Composition of opposite real fractional powers of a strictly positive operator is the
+identity. -/
+theorem posRpow_neg_comp {T : E →L[𝕜] E} (hT : IsStrictlyPositive T) (r : ℝ) :
+    T.posRpow (-r) ∘L T.posRpow r = 1 := by
+  rw [← posRpow_add_of_isStrictlyPositive hT (-r) r, neg_add_cancel,
+    posRpow_zero hT.nonneg.isSelfAdjoint]
+
 /-- Every `posRpow` is self-adjoint. -/
 theorem isSelfAdjoint_posRpow (T : E →L[𝕜] E) (r : ℝ) :
     IsSelfAdjoint (T.posRpow r) :=
@@ -252,6 +293,56 @@ theorem nonneg_posRpow {T : E →L[𝕜] E} (hT : 0 ≤ T) (r : ℝ) :
     0 ≤ T.posRpow r := by
   rw [posRpow_def]
   exact cfc_nonneg fun t ht ↦ Real.rpow_nonneg (spectrum_nonneg_of_nonneg hT ht) r
+
+/-- Every real fractional power of a strictly positive operator is strictly positive. -/
+theorem isStrictlyPositive_posRpow {T : E →L[𝕜] E} (hT : IsStrictlyPositive T) (r : ℝ) :
+    IsStrictlyPositive (T.posRpow r) := by
+  have hsa : IsSelfAdjoint T := hT.nonneg.isSelfAdjoint
+  rw [StarOrderedRing.isStrictlyPositive_iff_spectrum_pos (R := ℝ) (T.posRpow r)
+    (isSelfAdjoint_posRpow T r)]
+  intro μ hμ
+  rw [posRpow_def, cfc_map_spectrum (f := fun t : ℝ ↦ t ^ r) (a := T) hsa
+    (continuousOn_rpow_of_isStrictlyPositive hT r)] at hμ
+  rcases hμ with ⟨t, ht, rfl⟩
+  exact Real.rpow_pos_of_pos
+    ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T hsa).mp hT t ht) r
+
+/-- Nested real fractional powers of a nonnegative operator multiply their exponents at nonnegative
+exponents. -/
+theorem posRpow_posRpow {T : E →L[𝕜] E} (hT : 0 ≤ T) {r₁ r₂ : ℝ}
+    (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂) :
+    (T.posRpow r₁).posRpow r₂ = T.posRpow (r₁ * r₂) := by
+  have hsa : IsSelfAdjoint T := (nonneg_iff_isPositive.mp hT).isSelfAdjoint
+  have hspec : spectrum ℝ T ⊆ Set.Ici 0 := fun _ ht ↦ spectrum_nonneg_of_nonneg hT ht
+  have hc₁ : ContinuousOn (fun t : ℝ ↦ t ^ r₁) (spectrum ℝ T) :=
+    (continuousOn_rpow_Ici_zero hr₁).mono hspec
+  have hc₂ : ContinuousOn (fun t : ℝ ↦ t ^ r₂) ((fun t : ℝ ↦ t ^ r₁) '' spectrum ℝ T) :=
+    (continuousOn_rpow_Ici_zero hr₂).mono <| by
+      rintro _ ⟨t, ht, rfl⟩
+      exact Real.rpow_nonneg (hspec ht) r₁
+  rw [posRpow_def, posRpow_def, posRpow_def,
+    ← cfc_comp (fun t : ℝ ↦ t ^ r₂) (fun t : ℝ ↦ t ^ r₁) T hsa hc₂ hc₁]
+  refine cfc_congr fun t ht ↦ ?_
+  exact (Real.rpow_mul (hspec ht) r₁ r₂).symm
+
+/-- Nested real fractional powers of a strictly positive operator multiply their exponents at
+arbitrary real exponents. -/
+theorem posRpow_posRpow_of_isStrictlyPositive {T : E →L[𝕜] E} (hT : IsStrictlyPositive T)
+    (r₁ r₂ : ℝ) :
+    (T.posRpow r₁).posRpow r₂ = T.posRpow (r₁ * r₂) := by
+  have hsa : IsSelfAdjoint T := hT.nonneg.isSelfAdjoint
+  have hc₁ := continuousOn_rpow_of_isStrictlyPositive hT r₁
+  have hspec₁ : (fun t : ℝ ↦ t ^ r₁) '' spectrum ℝ T ⊆ Set.Ioi 0 := by
+    rintro _ ⟨t, ht, rfl⟩
+    exact Real.rpow_pos_of_pos
+      ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T hsa).mp hT t ht) r₁
+  have hc₂ : ContinuousOn (fun t : ℝ ↦ t ^ r₂) ((fun t : ℝ ↦ t ^ r₁) '' spectrum ℝ T) :=
+    continuousOn_id.rpow_const fun _ hy ↦ Or.inl (hspec₁ hy).ne'
+  rw [posRpow_def, posRpow_def, posRpow_def,
+    ← cfc_comp (fun t : ℝ ↦ t ^ r₂) (fun t : ℝ ↦ t ^ r₁) T hsa hc₂ hc₁]
+  refine cfc_congr fun t ht ↦ ?_
+  exact (Real.rpow_mul
+    ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T hsa).mp hT t ht).le r₁ r₂).symm
 
 /-- Operator-norm bound for `posRpow` at nonnegative exponents: `‖T.posRpow r‖ ≤ ‖T‖ ^ r`. -/
 theorem opNorm_posRpow_le {T : E →L[𝕜] E} (hT : 0 ≤ T) {r : ℝ} (hr : 0 ≤ r) :
@@ -286,12 +377,9 @@ exponent. -/
 theorem posRpow_apply_of_apply_eq_smul_of_isStrictlyPositive {T : E →L[𝕜] E}
     (hT : IsStrictlyPositive T) (r : ℝ) {x : E} {μ : ℝ} (hx : T x = (μ : 𝕜) • x) :
     T.posRpow r x = ((μ ^ r : ℝ) : 𝕜) • x := by
-  have hsa : IsSelfAdjoint T := hT.nonneg.isSelfAdjoint
-  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ r) (spectrum ℝ T) :=
-    continuousOn_id.rpow_const fun t ht ↦
-      Or.inl ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos T hsa).mp hT t ht).ne'
   rw [posRpow_def]
-  exact cfc_apply_eq_smul_of_continuousOn hsa hx hcont
+  exact cfc_apply_eq_smul_of_continuousOn hT.nonneg.isSelfAdjoint hx
+    (continuousOn_rpow_of_isStrictlyPositive hT r)
 
 end ArbitraryDimCFC
 
@@ -700,6 +788,7 @@ regularization parameter `lam : ℝ`, defined as the squared Hilbert–Schmidt n
 `‖invSqrt (Γ + lam • 1) ∘L CFC.sqrt Γ‖_HS ^ 2`.
 (Named `effectiveDimension` to avoid colliding with `ContinuousLinearMap.effectiveDim` in
 `PaperLib.Analysis.PositiveDefinite.HilbertKernelRidge`.) -/
+@[expose]
 noncomputable def effectiveDimension (Γ : H →L[ℝ] H) (lam : ℝ) : ℝ :=
   ((invSqrt (Γ + lam • (1 : H →L[ℝ] H))).comp (CFC.sqrt Γ)).hilbertSchmidtNorm ^ 2
 
@@ -854,8 +943,8 @@ theorem sq_hilbertSchmidtNorm_invSqrt_comp_rankOne {ι : Type*} {Γ : H →L[ℝ
     ((invSqrt (Γ + lam • (1 : H →L[ℝ] H))).comp
       (InnerProductSpace.rankOne ℝ x x)).hilbertSchmidtNorm ^ 2 =
       (∑' k, ⟪x, e k⟫_ℝ ^ 2 / (s k + lam)) * ∑' j, ⟪x, e j⟫_ℝ ^ 2 := by
-  rw [InnerProductSpace.comp_rankOne, InnerProductSpace.rankOne_def, hilbertSchmidtNorm_rankOne,
-    mul_pow, mul_comm (‖x‖ ^ 2), norm_sq_invSqrt_eq_tsum hΓ hlam e s heig x]
+  rw [InnerProductSpace.comp_rankOne, hilbertSchmidtNorm_rankOne,
+    mul_pow, norm_sq_invSqrt_eq_tsum hΓ hlam e s heig x]
   congr 1
   rw [← real_inner_self_eq_norm_sq, ← e.tsum_inner_mul_inner x x]
   exact tsum_congr fun j ↦ by rw [real_inner_comm (e j) x, ← sq]

@@ -210,7 +210,7 @@ theorem multivariatePGF_piecewise_one (p : PMF (ι → ℕ)) (S : Set ι) [Decid
     {x : ι → ℝ} (hx : ∀ i ∈ S, |x i| ≤ 1) :
     multivariatePGF p (S.piecewise x 1) =
       multivariatePGF (p.map S.domRestrict) (S.domRestrict x) := by
-  have hdom : ∀ i : S, |S.domRestrict x i| ≤ 1 := fun i ↦ hx i.1 i.2
+  have hdom : ∀ i : S, |S.domRestrict x i| ≤ 1 := fun i ↦ hx i.val i.property
   rw [multivariatePGF_eq_integral p (abs_piecewise_one_le_one hx),
     multivariatePGF_eq_integral (p.map S.domRestrict) hdom,
     ← PMF.toMeasure_map S.domRestrict p Measurable.of_discrete,
@@ -607,20 +607,20 @@ theorem exists_nontrivial_not_hasFiniteCoordFirstMoment :
 
 /-- Finite coordinate first moments descend to subset marginals `p.map S.domRestrict`. -/
 lemma HasFiniteCoordFirstMoment.map_domRestrict {p : PMF (ι → ℕ)} {S : Set ι} {i : S}
-    (hp : HasFiniteCoordFirstMoment p i.1) :
+    (hp : HasFiniteCoordFirstMoment p i.val) :
     HasFiniteCoordFirstMoment (p.map S.domRestrict) i := by
   classical
   rw [hasFiniteCoordFirstMoment_iff] at hp ⊢
-  have h1 : ∑' k : ι → ℕ, p k * (k i.1 : ℝ≥0∞) ≠ ⊤ := by
-    have h_eq : ∀ k : ι → ℕ, p k * (k i.1 : ℝ≥0∞) =
-        ENNReal.ofReal ((p k).toReal * (k i.1 : ℝ)) := fun k ↦ by
+  have h1 : ∑' k : ι → ℕ, p k * (k i.val : ℝ≥0∞) ≠ ⊤ := by
+    have h_eq : ∀ k : ι → ℕ, p k * (k i.val : ℝ≥0∞) =
+        ENNReal.ofReal ((p k).toReal * (k i.val : ℝ)) := fun k ↦ by
       rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg,
         ENNReal.ofReal_toReal (p.apply_ne_top k), ENNReal.ofReal_natCast]
     simp_rw [h_eq]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hp]
     exact ENNReal.ofReal_ne_top
   have h2 : (∑' m : S → ℕ, (p.map S.domRestrict) m * (m i : ℝ≥0∞)) =
-      ∑' k : ι → ℕ, p k * (k i.1 : ℝ≥0∞) := by
+      ∑' k : ι → ℕ, p k * (k i.val : ℝ≥0∞) := by
     simp_rw [PMF.map_apply, ← ENNReal.tsum_mul_right]
     rw [tsum_comm]
     refine tsum_congr fun k ↦ ?_

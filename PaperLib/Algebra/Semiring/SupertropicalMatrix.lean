@@ -666,13 +666,14 @@ private lemma permanent_submatrix_eq_sum_filter (A : Matrix n n R) (S : Finset n
         ∏ s ∈ S, A s (σ s) := by
   rw [permanent_eq_sum_row]
   let e := Equiv.Perm.subtypeEquivSubtypePerm (· ∈ S)
-  refine Finset.sum_bij' (fun τ _ ↦ (e τ).1) (fun σ hσ ↦ e.symm ⟨σ, (Finset.mem_filter.mp hσ).2⟩)
-    (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e τ).2⟩) (fun _ _ ↦ Finset.mem_univ _)
+  refine Finset.sum_bij' (fun τ _ ↦ (e τ).val) (fun σ hσ ↦ e.symm ⟨σ, (Finset.mem_filter.mp hσ).2⟩)
+    (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      (e τ).property⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun τ _ ↦ by simp [e])
     (fun σ hσ ↦ Subtype.ext_iff.mp (e.right_inv ⟨σ, (Finset.mem_filter.mp hσ).2⟩)) fun τ _ ↦ ?_
   rw [← Finset.prod_attach S]
   exact Finset.prod_congr rfl fun s _ ↦ by
-    rw [Equiv.Perm.subtypeEquivSubtypePerm_apply_of_mem τ s.2]; rfl
+    rw [Equiv.Perm.subtypeEquivSubtypePerm_apply_of_mem τ s.property]; rfl
 
 private def chConfigs (p q : n) : Finset (Finset n × Equiv.Perm n × List n) :=
   Finset.univ.biUnion fun S ↦ {S} ×ˢ

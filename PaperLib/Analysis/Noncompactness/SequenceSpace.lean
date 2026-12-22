@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Noncompactness.ConvexityModulus
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Analysis.Normed.Lp.Basis
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -18,15 +19,25 @@ $\alpha(A) = 2^{1/p}\chi(A)$ on bounded $\alpha$-minimal subsets.
 
 ## Main declarations
 
-* `NormedSpace.lpBasis`, `NormedSpace.lpTrunc`, `NormedSpace.lpTail`, `NormedSpace.lpTailSup`:
-  canonical coordinate unit vectors $e_n$, finite-rank initial projections $P_N$, tail projections
-  $R_N = I - P_N$, $\ell_p$ Pythagorean splitting, disjoint-support norm-power additivity, and the
-  tail-supremum formula $\chi(Q) = \lim_{N \to \infty} \sup_{x \in Q} \|R_N x\|_p$.
-* `NormedSpace.lp_separableSpace`, `NormedSpace.lp_exists_subseq_tendsto_coord`,
+* `NormedSpace.lpTail`, `NormedSpace.lpTailSup`,
+  `NormedSpace.norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow`,
+  `NormedSpace.norm_add_rpow_of_disjoint_support`, `NormedSpace.norm_sub_rpow_of_disjoint_support`,
+  `NormedSpace.norm_sum_rpow_of_pairwise_disjoint`,
+  `NormedSpace.lp_tendsto_lpTailSup_hausdorffNoncompactness`,
+  `NormedSpace.lp_hausdorffNoncompactness_eq_sInf_lpTailSup`:
+  tail projections $R_N = I - P_N$ complementary to `lp.unconditionalBasis` finite-rank projections,
+  $\ell_p$ Pythagorean splitting, disjoint-support norm-power additivity, and the tail-supremum
+  formula $\chi(Q) = \lim_{N \to \infty} \sup_{x \in Q} \|R_N x\|_p$.
+* `NormedSpace.lp_exists_subseq_tendsto_coord`,
   `NormedSpace.lp_tendsto_norm_rpow_sub_brezisLieb`,
   `NormedSpace.lp_tendsto_norm_sub_rpow_brezisLieb`, `NormedSpace.lp_istratescuNoncompactness_le`,
   `NormedSpace.lp_exists_glidingHump_subseq`,
   `NormedSpace.lp_kuratowskiMeasure_eq_two_rpow_hausdorff_of_isMinimalFor`.
+
+## References
+
+* Amra Rekić-Vuković, Nermin Okičić, *Another look at the continuity of moduli of noncompact
+  convexity*, arXiv:2111.12407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,126 +65,70 @@ private lemma two_mul_rpow_p_inv {x p : ℝ} (hx : 0 ≤ x) (hp : p ≠ 0) :
     (2 * x ^ p) ^ (1 / p) = (2 : ℝ) ^ (1 / p) * x := by
   rw [Real.mul_rpow zero_le_two (Real.rpow_nonneg hx _), rpow_p_inv hx hp]
 
-/-- The `n`-th standard coordinate unit vector `e_n` in `ℓ_p(ℕ, ℝ)` for `1 ≤ p`. -/
-noncomputable def lpBasis (p : ℝ) (_hp : 1 ≤ p) (n : ℕ) :
-    lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) := lp.single (ENNReal.ofReal p) n (1 : ℝ)
+private lemma proj_range_apply {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
+    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (k : ℕ) :
+    ((lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) x) k = if k < N then x k else 0 := by
+  rw [lp.unconditionalBasis_proj_apply]
+  simp only [Finset.mem_range]
 
-lemma lpBasis_def (p : ℝ) (hp : 1 ≤ p) (n : ℕ) :
-    lpBasis p hp n = lp.single (ENNReal.ofReal p) n (1 : ℝ) := rfl
+private lemma sum_single_eq_proj_range {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
+    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
+    (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) =
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) x := by
+  ext k
+  rw [sum_apply, proj_range_apply]
+  simp only [lp.coeFn_single, Finset.sum_pi_single, Finset.mem_range]
 
-@[simp, grind =]
-theorem lpBasis_apply (p : ℝ) (hp : 1 ≤ p) (n k : ℕ) :
-    lpBasis p hp n k = if k = n then 1 else 0 := by simp [lpBasis_def, Pi.single_apply]
+private lemma norm_proj_range_le {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
+    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
+    ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) x‖ ≤ ‖x‖ :=
+  (ContinuousLinearMap.le_opNorm _ x).trans
+    (mul_le_of_le_one_left (norm_nonneg x) (lp.norm_unconditionalBasis_proj_le _ _))
 
-theorem linearIndependent_lpBasis (p : ℝ) (hp : 1 ≤ p) :
-    LinearIndependent ℝ (lpBasis p hp) := by
-  exact lp.linearIndependent_single_one (𝕜 := ℝ) (ι := ℕ) (p := ENNReal.ofReal p)
+private lemma tendsto_proj_range {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
+    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
+    Tendsto (fun N ↦ (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+      (Finset.range N) x) atTop (𝓝 x) := by
+  simpa only [UnconditionalSchauderBasis.toSchauderBasis_proj] using
+    SchauderBasis.tendsto_proj
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).toSchauderBasis x
 
-theorem not_finiteDimensional_lp (p : ℝ) (hp : 1 ≤ p) :
-    ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) := by
-  intro hfd
-  let n := Module.finrank ℝ (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))
-  have hli : LinearIndependent ℝ (fun i : Fin (n + 1) ↦ lpBasis p hp i.1) :=
-    (linearIndependent_lpBasis p hp).comp Fin.val Fin.val_injective
-  have hcard := hli.fintype_card_le_finrank
-  simp [n] at hcard
-
-@[simp]
-theorem norm_lpBasis (p : ℝ) (hp : 1 ≤ p) (n : ℕ) :
-    ‖lpBasis p hp n‖ = 1 := by
-  rw [lpBasis_def, lp.norm_single (ofReal_pos_of_one_le hp), norm_one]
-
-theorem norm_lpBasis_sub (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] {m n : ℕ}
-    (hmn : m ≠ n) : ‖lpBasis p hp m - lpBasis p hp n‖ = (2 : ℝ) ^ (1 / p) := by
-  have hp0 : 0 < p := by linarith
-  have htr : (ENNReal.ofReal p).toReal = p := toReal_ofReal_of_one_le hp
-  have hsum : HasSum (fun k : ℕ ↦ ‖(lpBasis p hp m - lpBasis p hp n) k‖ ^ p) 2 := by
-    have hfin : HasSum (fun k : ℕ ↦ ‖(lpBasis p hp m - lpBasis p hp n) k‖ ^ p)
-        (∑ k ∈ ({m, n} : Finset ℕ), ‖(lpBasis p hp m - lpBasis p hp n) k‖ ^ p) := by
-      refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      simp [hk.1, hk.2, Real.zero_rpow hp0.ne']
-    rw [Finset.sum_pair hmn] at hfin
-    have hm : ‖(lpBasis p hp m - lpBasis p hp n) m‖ ^ p = 1 := by simp [hmn, Real.one_rpow]
-    have hn : ‖(lpBasis p hp m - lpBasis p hp n) n‖ ^ p = 1 := by simp [hmn.symm, Real.one_rpow]
-    rwa [hm, hn, one_add_one_eq_two] at hfin
-  have hls := lp.hasSum_norm (htr.symm ▸ hp0) (lpBasis p hp m - lpBasis p hp n)
-  rw [htr] at hls; rw [← rpow_p_inv (norm_nonneg _) hp0.ne', hls.unique hsum]
-
-/-- Finite-rank initial coordinate projection `P_N` onto the first `N` coordinates in `ℓ_p(ℕ, ℝ)`.
--/
-noncomputable def lpTrunc (p : ℝ) (_hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ) :
+/-- Complementary coordinate tail projection `R_N = I - P_N` onto coordinates `≥ N` in
+`ℓ_p(ℕ, ℝ)`, defined as the complement of the `N`-th canonical Schauder basis projection. -/
+noncomputable def lpTail (p : ℝ) (_hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ) :
     lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-  ∑ k ∈ Finset.range N,
-    (lp.singleContinuousLinearMap ℝ (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) k).comp
-      (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) k)
-
-/-- Complementary coordinate tail projection `R_N = I - P_N` onto coordinates `≥ N`. -/
-noncomputable def lpTail (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ) :
-    lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-  ContinuousLinearMap.id ℝ _ - lpTrunc p hp N
+  ContinuousLinearMap.id ℝ _ -
+    (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj (Finset.range N)
 
 lemma lpTail_def (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ) :
-    lpTail p hp N = ContinuousLinearMap.id ℝ _ - lpTrunc p hp N := rfl
-
-@[simp, grind =]
-theorem lpTrunc_apply (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (k : ℕ) :
-    lpTrunc p hp N x k = if k < N then x k else 0 := by
-  simp only [lpTrunc, sum_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    lp.evalCLM_apply, lp.singleContinuousLinearMap_apply, lp.coeFn_sum, lp.coeFn_single,
-    Finset.sum_apply, Finset.sum_pi_single, Finset.mem_range]
-
-private lemma sum_single_eq_lpTrunc (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
-    (∑ k ∈ Finset.range N, lp.single (ENNReal.ofReal p) k (x k)) = lpTrunc p hp N x := by
-  ext k
-  rw [lp.coeFn_sum, Finset.sum_apply, lpTrunc_apply]
-  simp only [lp.coeFn_single]
-  rw [Finset.sum_pi_single]
-  simp [Finset.mem_range]
-
-theorem lpTrunc_eq_sum (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
-    lpTrunc p hp N x = ∑ k ∈ Finset.range N, x k • lpBasis p hp k := by
-  rw [← sum_single_eq_lpTrunc p hp N x]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  ext m
-  rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lpBasis_def, lp.coeFn_single, lp.coeFn_single,
-    Pi.single_apply, Pi.single_apply]
-  split_ifs <;> simp
+    lpTail p hp N = ContinuousLinearMap.id ℝ _ -
+      (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) := rfl
 
 @[simp, grind =]
 theorem lpTail_apply (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
     (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (k : ℕ) :
     lpTail p hp N x k = if N ≤ k then x k else 0 := by
-  rw [lpTail_def, sub_apply, ContinuousLinearMap.id_apply, lp.coeFn_sub,
-    Pi.sub_apply, lpTrunc_apply]
+  rw [lpTail_def, sub_apply, ContinuousLinearMap.id_apply, FunLike.coe_sub,
+    Pi.sub_apply, proj_range_apply]
   split_ifs with h1 h2 h2
   · omega
   · simp
   · simp
   · omega
 
-theorem norm_lpTrunc_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) : ‖lpTrunc p hp N x‖ ≤ ‖x‖ :=
-  lp.norm_mono (ofReal_ne_zero_of_one_le hp) fun k ↦ by rw [lpTrunc_apply]; split_ifs <;> simp
-
 theorem norm_lpTail_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) : ‖lpTail p hp N x‖ ≤ ‖x‖ :=
-  lp.norm_mono (ofReal_ne_zero_of_one_le hp) fun k ↦ by rw [lpTail_apply]; split_ifs <;> simp
-
-theorem tendsto_lpTrunc (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
-    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
-    Tendsto (fun N ↦ lpTrunc p hp N x) atTop (𝓝 x) :=
-  ((lp.hasSum_single (E := fun _ : ℕ ↦ ℝ)
-    (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤) x).tendsto_sum_nat).congr
-    fun N ↦ sum_single_eq_lpTrunc p hp N x
+    (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) : ‖lpTail p hp N x‖ ≤ ‖x‖ := by
+  rw [lpTail_def, sub_apply, ContinuousLinearMap.id_apply, ← sum_single_eq_proj_range]
+  exact lp.norm_sub_sum_single_le x (Finset.range N)
 
 theorem tendsto_norm_lpTail (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
     Tendsto (fun N ↦ ‖lpTail p hp N x‖) atTop (𝓝 0) := by
-  simpa [lpTail_def] using ((tendsto_const_nhds (x := x)).sub (tendsto_lpTrunc p hp x)).norm
+  simpa [lpTail_def] using ((tendsto_const_nhds (x := x)).sub (tendsto_proj_range x)).norm
 
 private lemma exists_nat_norm_lpTail_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) (ε : ℝ) (hε : 0 < ε) :
@@ -182,17 +137,22 @@ private lemma exists_nat_norm_lpTail_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ EN
     Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp (tendsto_norm_lpTail p hp x) ε hε)
   exact ⟨N, fun n hn ↦ by simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using hN n hn⟩
 
-/-- `ℓ_p` Pythagorean splitting: `‖x‖ ^ p = ‖lpTrunc p hp N x‖ ^ p + ‖lpTail p hp N x‖ ^ p`. -/
-theorem norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow (p : ℝ) (hp : 1 ≤ p)
+/-- `ℓ_p` Pythagorean splitting between initial and tail projections in `ℓ_p(ℕ, ℝ)`. -/
+theorem norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow (p : ℝ) (hp : 1 ≤ p)
     [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ) (x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :
-    ‖x‖ ^ p = ‖lpTrunc p hp N x‖ ^ p + ‖lpTail p hp N x‖ ^ p := by
+    ‖x‖ ^ p =
+      ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+          (Finset.range N) x‖ ^ p +
+      ‖lpTail p hp N x‖ ^ p := by
   have hp0 : 0 < p := by linarith
   have htr : (ENNReal.ofReal p).toReal = p := toReal_ofReal_of_one_le hp
   have hcompl := lp.norm_compl_sum_single (htr.symm ▸ hp0) x (Finset.range N)
   have hs := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ) (htr.symm ▸ hp0) (fun k ↦ x k)
     (Finset.range N)
-  rw [htr, sum_single_eq_lpTrunc p hp] at hcompl hs
-  have htail_eq : x - lpTrunc p hp N x = lpTail p hp N x := rfl
+  rw [htr, sum_single_eq_proj_range] at hcompl hs
+  have htail_eq :
+      x - (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) x = lpTail p hp N x := rfl
   rw [htail_eq] at hcompl
   linarith
 
@@ -220,7 +180,7 @@ theorem norm_sub_rpow_of_disjoint_support (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ 
     ‖x - y‖ ^ p = ‖x‖ ^ p + ‖y‖ ^ p := by
   have hdisj' :
       Disjoint (Function.support (x : ℕ → ℝ)) (Function.support ((-y : lp _ _) : ℕ → ℝ)) := by
-    simpa only [lp.coeFn_neg, Function.support_neg] using hdisj
+    simpa only [FunLike.coe_neg, Function.support_neg] using hdisj
   simpa only [sub_eq_add_neg, norm_neg] using norm_add_rpow_of_disjoint_support p hp hdisj'
 
 /-- Finite sum norm-power additivity for pairwise disjointly supported vectors in `ℓ_p(ℕ, ℝ)`. -/
@@ -238,8 +198,9 @@ theorem norm_sum_rpow_of_pairwise_disjoint {ι : Type*} (p : ℝ) (hp : 1 ≤ p)
     refine norm_add_rpow_of_disjoint_support p hp (Set.disjoint_left.mpr fun k hka hks ↦ ?_)
     have hex : ∃ i ∈ t, k ∈ Function.support (u i) := by
       by_contra hnot; push Not at hnot
-      exact hks (by simp only [lp.coeFn_sum, Finset.sum_apply]; exact Finset.sum_eq_zero fun i hi ↦
-        Function.notMem_support.mp (hnot i hi))
+      exact hks (by
+        simp only [FunLike.coe_sum, Finset.sum_apply]
+        exact Finset.sum_eq_zero fun i hi ↦ Function.notMem_support.mp (hnot i hi))
     rcases hex with ⟨i, hit, hki⟩
     exact Set.disjoint_left.mp (hdisj.2 i hit (fun h ↦ hat (h ▸ hit))) hka hki
 
@@ -277,21 +238,25 @@ theorem antitone_lpTailSup (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal 
     (lp.norm_mono (ofReal_ne_zero_of_one_le hp) fun k ↦ by
       simp only [lpTail_apply]; split_ifs <;> simp; omega).trans (le_lpTailSup p hp N₁ hQ hx)
 
-private lemma totallyBounded_image_lpTrunc (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
+private lemma totallyBounded_image_proj_range (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)]
     (N : ℕ) {Q : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))} (hQ : IsBounded Q) :
-    TotallyBounded (lpTrunc p hp N '' Q) := by
+    TotallyBounded
+      ((lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) '' Q) := by
   let F : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :=
-    Submodule.span ℝ ((fun k : Fin N ↦ lpBasis p hp k) '' Set.univ)
+    Submodule.span ℝ ((fun k : Fin N ↦ lp.single (ENNReal.ofReal p) (k : ℕ) (1 : ℝ)) '' Set.univ)
   have hF_fd : FiniteDimensional ℝ F := FiniteDimensional.span_of_finite ℝ (Set.finite_univ.image _)
   have : ProperSpace F := FiniteDimensional.proper ℝ F
   obtain ⟨R, hR⟩ := hQ.subset_closedBall 0
-  refine ((isCompact_closedBall (0 : F) R).image continuous_subtype_val).totallyBounded.subset ?_
+  refine ((isCompact_closedBall (0 : F) R).image continuous_subtypeVal).totallyBounded.subset ?_
   rintro _ ⟨x, hx, rfl⟩
-  exact ⟨⟨lpTrunc p hp N x, by
-    rw [lpTrunc_eq_sum]
-    exact F.sum_mem fun k hk ↦ F.smul_mem _
-      (Submodule.subset_span ⟨⟨k, Finset.mem_range.mp hk⟩, mem_univ _, rfl⟩)⟩,
-    mem_closedBall_zero_iff.mpr ((norm_lpTrunc_le p hp N x).trans
+  exact ⟨⟨(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+      (Finset.range N) x, by
+    rw [GeneralSchauderBasis.proj_apply]
+    refine F.sum_mem fun k hk ↦ F.smul_mem _ ?_
+    rw [lp.unconditionalBasis_apply]
+    exact Submodule.subset_span ⟨⟨k, Finset.mem_range.mp hk⟩, mem_univ _, rfl⟩⟩,
+    mem_closedBall_zero_iff.mpr ((norm_proj_range_le N x).trans
       (mem_closedBall_zero_iff.mp (hR hx))), rfl⟩
 
 /-- Exact tail-limit formula for the Hausdorff measure of noncompactness in `ℓ_p(ℕ, ℝ)`. -/
@@ -302,14 +267,16 @@ theorem lp_tendsto_lpTailSup_hausdorffNoncompactness (p : ℝ) (hp : 1 ≤ p)
   rcases Q.eq_empty_or_nonempty with rfl | hQne
   · simp [lpTailSup_def]
   · have hle : ∀ N, Metric.hausdorffNoncompactness Q ≤ lpTailSup p hp N Q := fun N ↦ by
+      let P := (lp.unconditionalBasis (ι := ℕ) (𝕜 := ℝ)
+        (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj (Finset.range N)
       refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
       obtain ⟨S, hS_fin, hS_net⟩ :=
-        Metric.totallyBounded_iff_hasFiniteEpsNet.mp (totallyBounded_image_lpTrunc p hp N hQ) δ hδ
+        Metric.totallyBounded_iff_hasFiniteEpsNet.mp (totallyBounded_image_proj_range p N hQ) δ hδ
       refine Metric.hausdorffNoncompactness_le_of_hasFiniteEpsNet
         (add_pos_of_nonneg_of_pos (lpTailSup_nonneg p hp N Q) hδ) ⟨S, hS_fin, fun x hx ↦ ?_⟩
-      obtain ⟨s, hsS, hxs⟩ := hS_net (lpTrunc p hp N x) (mem_image_of_mem _ hx)
-      have htri := dist_triangle x (lpTrunc p hp N x) s
-      have htail : dist x (lpTrunc p hp N x) = ‖lpTail p hp N x‖ := by
+      obtain ⟨s, hsS, hxs⟩ := hS_net (P x) (mem_image_of_mem _ hx)
+      have htri := dist_triangle x (P x) s
+      have htail : dist x (P x) = ‖lpTail p hp N x‖ := by
         rw [dist_eq_norm, lpTail_def, sub_apply, ContinuousLinearMap.id_apply]
       exact ⟨s, hsS, by linarith [le_lpTailSup p hp N hQ hx]⟩
     rw [Metric.tendsto_nhds]; intro ε hε
@@ -344,11 +311,6 @@ end BasisAndProjections
 
 section MinimalSets
 
-/-- For `1 ≤ p`, `ℓ_p(ℕ, ℝ)` is a separable Banach space. -/
-theorem lp_separableSpace (p : ℝ) (_hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)] :
-    TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :=
-  lp.separableSpace (E := fun _ : ℕ ↦ ℝ) ENNReal.ofReal_ne_top
-
 /-- **Coordinatewise Bolzano–Weierstrass diagonal extraction** in `ℓ_p(ℕ, ℝ)`. -/
 theorem lp_exists_subseq_tendsto_coord (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     (x : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) {C : ℝ} (hC : ∀ m, ‖x m‖ ≤ C) :
@@ -362,7 +324,7 @@ theorem lp_exists_subseq_tendsto_coord (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENN
   obtain ⟨g, -, φ, hφ_mono, hφ_tend⟩ :=
     isCompact_univ.tendsto_subseq (x := f) fun m ↦ mem_univ (f m)
   have hy_coord : ∀ k : ℕ, Tendsto (fun m ↦ x (φ m) k) atTop (𝓝 (g k : ℝ)) := fun k ↦
-    continuous_subtype_val.continuousAt.tendsto.comp
+    continuous_subtypeVal.continuousAt.tendsto.comp
       ((continuous_apply k).continuousAt.tendsto.comp hφ_tend)
   have hpi : Tendsto (fun m ↦ (x (φ m) : ℕ → ℝ)) atTop (𝓝 (fun k ↦ (g k : ℝ))) :=
     tendsto_pi_nhds.mpr hy_coord
@@ -439,34 +401,44 @@ private lemma norm_lpTail_rpow_sub_le {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ ENNR
   exact (real_abs_rpow_sub_rpow_le hp (norm_nonneg _) (norm_nonneg _)).trans
     (mul_le_mul hstep1 hdiff (abs_nonneg _) (by positivity))
 
-private lemma tendsto_norm_lpTrunc_of_tendsto_coord {p : ℝ} (hp : 1 ≤ p)
+private lemma tendsto_norm_proj_range_of_tendsto_coord {p : ℝ} (hp : 1 ≤ p)
     [Fact (1 ≤ ENNReal.ofReal p)] (N : ℕ)
     {w : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)}
     {w₀ : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)}
     (hw : ∀ k : ℕ, Tendsto (fun m ↦ w m k) atTop (𝓝 (w₀ k))) :
-    Tendsto (fun m ↦ ‖lpTrunc p hp N (w m)‖) atTop (𝓝 ‖lpTrunc p hp N w₀‖) := by
+    Tendsto
+      (fun m ↦ ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) (w m)‖)
+      atTop
+      (𝓝 ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) w₀‖) := by
+  let P := (lp.unconditionalBasis (ι := ℕ) (𝕜 := ℝ)
+    (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj (Finset.range N)
   have hp0 : 0 < p := by linarith
   have htr : (ENNReal.ofReal p).toReal = p := toReal_ofReal_of_one_le hp
   have hrpow : ∀ x : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p),
-      ‖lpTrunc p hp N x‖ ^ p = ∑ k ∈ Finset.range N, ‖x k‖ ^ p := fun x ↦ by
+      ‖P x‖ ^ p = ∑ k ∈ Finset.range N, ‖x k‖ ^ p := fun x ↦ by
     have hs := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ) (htr.symm ▸ hp0) (fun k ↦ x k)
       (Finset.range N)
-    rw [htr, sum_single_eq_lpTrunc p hp] at hs
+    rw [htr, sum_single_eq_proj_range] at hs
     exact hs
-  have hsum : Tendsto (fun m ↦ ‖lpTrunc p hp N (w m)‖ ^ p) atTop
-      (𝓝 (‖lpTrunc p hp N w₀‖ ^ p)) := by
+  have hsum : Tendsto (fun m ↦ ‖P (w m)‖ ^ p) atTop (𝓝 (‖P w₀‖ ^ p)) := by
     simp_rw [hrpow]
     exact tendsto_finset_sum' (Finset.range N) fun k _ ↦ (hw k).norm.rpow_const (Or.inr hp0.le)
   have hpow_tend := hsum.rpow_const (Or.inr (by positivity : 0 ≤ 1 / p))
   rw [rpow_p_inv (norm_nonneg _) hp0.ne'] at hpow_tend
   exact hpow_tend.congr fun m ↦ rpow_p_inv (norm_nonneg _) hp0.ne'
 
-private lemma exists_nat_norm_lpTrunc_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
+private lemma exists_nat_norm_proj_range_lt {p : ℝ} (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     (N : ℕ) {z : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)}
     (hz : ∀ k : ℕ, Tendsto (fun m ↦ z m k) atTop (𝓝 0)) (ε : ℝ) (hε : 0 < ε) :
-    ∃ M : ℕ, ∀ m ≥ M, ‖lpTrunc p hp N (z m)‖ < ε := by
-  have htr : Tendsto (fun m ↦ ‖lpTrunc p hp N (z m)‖) atTop (𝓝 0) := by
-    simpa using tendsto_norm_lpTrunc_of_tendsto_coord hp N (w₀ := 0)
+    ∃ M : ℕ, ∀ m ≥ M,
+      ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) (z m)‖ < ε := by
+  have htr : Tendsto
+      (fun m ↦ ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+        (Finset.range N) (z m)‖) atTop (𝓝 0) := by
+    simpa using tendsto_norm_proj_range_of_tendsto_coord hp N (w₀ := 0)
       (fun k ↦ by simpa using hz k)
   obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp htr ε hε)
   exact ⟨M, fun m hm ↦ by simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using hM m hm⟩
@@ -490,40 +462,40 @@ theorem lp_tendsto_norm_rpow_sub_brezisLieb (p : ℝ) (hp : 1 ≤ p) [Fact (1 �
   obtain ⟨N₂, hN₂⟩ :=
     Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp htail2 (ε / 3) (by positivity))
   set N := max N₁ N₂
+  let P := (lp.unconditionalBasis (ι := ℕ) (𝕜 := ℝ)
+    (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj (Finset.range N)
   have hN₁' := hN₁ N (le_max_left N₁ N₂)
   have hN₂' : ‖lpTail p hp N w₀‖ ^ p < ε / 3 := by
     simpa [Real.dist_eq, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
       hN₂ N (le_max_right N₁ N₂)
-  have htr1 := (tendsto_norm_lpTrunc_of_tendsto_coord hp N hw).rpow_const (Or.inr hp0.le)
+  have htr1 := (tendsto_norm_proj_range_of_tendsto_coord hp N hw).rpow_const (Or.inr hp0.le)
   have htr2_coord : ∀ k : ℕ,
       Tendsto (fun m ↦ (w m - w₀) k) atTop
         (𝓝 ((0 : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) k)) :=
-    fun k ↦ by simpa [lp.coeFn_sub, Pi.sub_apply] using (hw k).sub_const (w₀ k)
-  have htr2_norm : Tendsto (fun m ↦ ‖lpTrunc p hp N (w m - w₀)‖) atTop (𝓝 0) := by
-    simpa using tendsto_norm_lpTrunc_of_tendsto_coord hp N (w₀ := 0) htr2_coord
-  have htr2 : Tendsto (fun m ↦ ‖lpTrunc p hp N (w m - w₀)‖ ^ p) atTop (𝓝 0) := by
+    fun k ↦ by simpa [FunLike.coe_sub, Pi.sub_apply] using (hw k).sub_const (w₀ k)
+  have htr2_norm : Tendsto (fun m ↦ ‖P (w m - w₀)‖) atTop (𝓝 0) := by
+    simpa [P] using tendsto_norm_proj_range_of_tendsto_coord hp N (w₀ := 0) htr2_coord
+  have htr2 : Tendsto (fun m ↦ ‖P (w m - w₀)‖ ^ p) atTop (𝓝 0) := by
     simpa [Real.zero_rpow hp0.ne'] using htr2_norm.rpow_const (Or.inr hp0.le)
   have htr_diff : Tendsto
-      (fun m ↦ (‖lpTrunc p hp N (w m)‖ ^ p - ‖lpTrunc p hp N (w m - w₀)‖ ^ p) -
-        ‖lpTrunc p hp N w₀‖ ^ p) atTop (𝓝 0) := by
-    simpa using (htr1.sub htr2).sub_const (‖lpTrunc p hp N w₀‖ ^ p)
+      (fun m ↦ (‖P (w m)‖ ^ p - ‖P (w m - w₀)‖ ^ p) - ‖P w₀‖ ^ p) atTop (𝓝 0) := by
+    simpa [P] using (htr1.sub htr2).sub_const (‖P w₀‖ ^ p)
   refine (Metric.tendsto_nhds.mp htr_diff (ε / 3) (by positivity)).mono fun m hm ↦ ?_
   rw [Real.dist_eq, sub_zero] at hm
-  have hsplit_m : ‖w m‖ ^ p = ‖lpTrunc p hp N (w m)‖ ^ p + ‖lpTail p hp N (w m)‖ ^ p :=
-    norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp N (w m)
+  have hsplit_m : ‖w m‖ ^ p = ‖P (w m)‖ ^ p + ‖lpTail p hp N (w m)‖ ^ p :=
+    norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp N (w m)
   have hsplit_sub :
-      ‖w m - w₀‖ ^ p = ‖lpTrunc p hp N (w m - w₀)‖ ^ p + ‖lpTail p hp N (w m - w₀)‖ ^ p :=
-    norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp N (w m - w₀)
-  have hsplit_0 : ‖w₀‖ ^ p = ‖lpTrunc p hp N w₀‖ ^ p + ‖lpTail p hp N w₀‖ ^ p :=
-    norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp N w₀
+      ‖w m - w₀‖ ^ p = ‖P (w m - w₀)‖ ^ p + ‖lpTail p hp N (w m - w₀)‖ ^ p :=
+    norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp N (w m - w₀)
+  have hsplit_0 : ‖w₀‖ ^ p = ‖P w₀‖ ^ p + ‖lpTail p hp N w₀‖ ^ p :=
+    norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp N w₀
   have htail_est' : |‖lpTail p hp N (w m)‖ ^ p - ‖lpTail p hp N (w m - w₀)‖ ^ p| < ε / 3 :=
     (norm_lpTail_rpow_sub_le hp N (hwK m) hw₀K).trans_lt (by
       calc p * (3 * K) ^ (p - 1) * ‖lpTail p hp N w₀‖
           ≤ M * ‖lpTail p hp N w₀‖ := by gcongr; linarith
         _ < M * (ε / (3 * M)) := mul_lt_mul_of_pos_left hN₁' hM
         _ = ε / 3 := by field_simp [hM.ne'])
-  let a : ℝ := (‖lpTrunc p hp N (w m)‖ ^ p - ‖lpTrunc p hp N (w m - w₀)‖ ^ p) -
-    ‖lpTrunc p hp N w₀‖ ^ p
+  let a : ℝ := (‖P (w m)‖ ^ p - ‖P (w m - w₀)‖ ^ p) - ‖P w₀‖ ^ p
   let b : ℝ := ‖lpTail p hp N (w m)‖ ^ p - ‖lpTail p hp N (w m - w₀)‖ ^ p
   let d : ℝ := ‖lpTail p hp N w₀‖ ^ p
   have hid : (‖w m‖ ^ p - ‖w m - w₀‖ ^ p) - ‖w₀‖ ^ p = (a + b) - d := by
@@ -547,13 +519,16 @@ theorem lp_tendsto_norm_sub_rpow_brezisLieb (p : ℝ) (hp : 1 ≤ p) [Fact (1 �
   have hbound : ∀ k, ‖x k - y‖ ≤ C + ‖y‖ := fun k ↦
     (norm_sub_le (x k) y).trans (add_le_add_left (hC k) ‖y‖)
   exact (lp_tendsto_norm_rpow_sub_brezisLieb p hp hbound
-    (fun i ↦ by simpa [lp.coeFn_sub, Pi.sub_apply] using (hx i).sub_const (y i))).congr
+    (fun i ↦ by simpa [FunLike.coe_sub, Pi.sub_apply] using (hx i).sub_const (y i))).congr
     fun k ↦ by rw [sub_sub_sub_cancel_right]
 
 /-- General separation bound in `ℓ_p(ℕ, ℝ)` (`1 ≤ p`): `β(Q) ≤ 2 ^ (1 / p) * χ(Q)`. -/
 theorem lp_istratescuNoncompactness_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNReal.ofReal p)]
     {Q : Set (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))} (hQ : IsBounded Q) :
     Metric.istratescuNoncompactness Q ≤ (2 : ℝ) ^ (1 / p) * Metric.hausdorffNoncompactness Q := by
+  let P : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
+    fun N ↦ (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+      (Finset.range N)
   have hp0 : 0 < p := by linarith
   have hχ0 : 0 ≤ Metric.hausdorffNoncompactness Q := Metric.hausdorffNoncompactness_nonneg Q
   rcases (Metric.istratescuNoncompactness_nonneg Q).eq_or_lt with h0 | hpos
@@ -571,7 +546,7 @@ theorem lp_istratescuNoncompactness_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENN
       fun m ↦ mem_closedBall_zero_iff.mp (hC (hx_mem m))
     let z : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) := fun m ↦ x (φ m) - y
     have hz_coord : ∀ k : ℕ, Tendsto (fun m ↦ z m k) atTop (𝓝 0) := fun k ↦ by
-      simpa [z, lp.coeFn_sub, Pi.sub_apply] using (hy_coord k).sub_const (y k)
+      simpa [z, FunLike.coe_sub, Pi.sub_apply] using (hy_coord k).sub_const (y k)
     have hsp_le : ∀ δ : ℝ, 0 < δ →
         t ^ p ≤ 2 * (Metric.hausdorffNoncompactness Q + 4 * δ) ^ p := fun δ hδ ↦ by
       obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp
@@ -582,13 +557,13 @@ theorem lp_istratescuNoncompactness_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENN
         have h1 := hN₁ N₀ (le_max_left N₁ N₂); rw [Real.dist_eq] at h1
         linarith [(le_abs_self _).trans h1.le]
       have hy_N₀ := (hN₂ N₀ (le_max_right N₁ N₂)).le
-      obtain ⟨M, hM⟩ := exists_nat_norm_lpTrunc_lt hp N₀ hz_coord δ hδ
+      obtain ⟨M, hM⟩ := exists_nat_norm_proj_range_lt hp N₀ hz_coord δ hδ
       have hz_bound : ∀ m ≥ M, ‖z m‖ ≤ Metric.hausdorffNoncompactness Q + 3 * δ := fun m hm ↦ by
-        have hdecomp : z m = lpTrunc p hp N₀ (z m) +
+        have hdecomp : z m = P N₀ (z m) +
             lpTail p hp N₀ (x (φ m)) - lpTail p hp N₀ y := by
           ext k
-          simp only [z, lp.coeFn_sub, lp.coeFn_add, Pi.sub_apply, Pi.add_apply,
-            lpTrunc_apply, lpTail_apply]
+          simp only [z, P, FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
+            proj_range_apply, lpTail_apply]
           by_cases hk : k < N₀
           · have hnk : ¬ N₀ ≤ k := by omega
             simp [hk, hnk]
@@ -596,29 +571,29 @@ theorem lp_istratescuNoncompactness_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENN
             simp [hk, hnk]
         have hxm_tail : ‖lpTail p hp N₀ (x (φ m))‖ ≤ Metric.hausdorffNoncompactness Q + δ :=
           (le_lpTailSup p hp N₀ hQ (hx_mem (φ m))).trans hQ_N₀
-        have hn1 : ‖lpTrunc p hp N₀ (z m)‖ ≤ δ := (hM m hm).le
-        have hn_tri : ‖lpTrunc p hp N₀ (z m) + lpTail p hp N₀ (x (φ m)) - lpTail p hp N₀ y‖ ≤
-            (‖lpTrunc p hp N₀ (z m)‖ + ‖lpTail p hp N₀ (x (φ m))‖) + ‖lpTail p hp N₀ y‖ := by
-          have hsub := norm_sub_le (lpTrunc p hp N₀ (z m) + lpTail p hp N₀ (x (φ m)))
+        have hn1 : ‖P N₀ (z m)‖ ≤ δ := (hM m hm).le
+        have hn_tri : ‖P N₀ (z m) + lpTail p hp N₀ (x (φ m)) - lpTail p hp N₀ y‖ ≤
+            (‖P N₀ (z m)‖ + ‖lpTail p hp N₀ (x (φ m))‖) + ‖lpTail p hp N₀ y‖ := by
+          have hsub := norm_sub_le (P N₀ (z m) + lpTail p hp N₀ (x (φ m)))
             (lpTail p hp N₀ y)
-          have hadd := norm_add_le (lpTrunc p hp N₀ (z m)) (lpTail p hp N₀ (x (φ m)))
+          have hadd := norm_add_le (P N₀ (z m)) (lpTail p hp N₀ (x (φ m)))
           linarith
         calc ‖z m‖
-            = ‖lpTrunc p hp N₀ (z m) + lpTail p hp N₀ (x (φ m)) - lpTail p hp N₀ y‖ :=
+            = ‖P N₀ (z m) + lpTail p hp N₀ (x (φ m)) - lpTail p hp N₀ y‖ :=
               congrArg norm hdecomp
-          _ ≤ (‖lpTrunc p hp N₀ (z m)‖ + ‖lpTail p hp N₀ (x (φ m))‖) + ‖lpTail p hp N₀ y‖ :=
+          _ ≤ (‖P N₀ (z m)‖ + ‖lpTail p hp N₀ (x (φ m))‖) + ‖lpTail p hp N₀ y‖ :=
               hn_tri
           _ ≤ Metric.hausdorffNoncompactness Q + 3 * δ := by linarith
       obtain ⟨N, hN⟩ := exists_nat_norm_lpTail_lt hp (z M) δ hδ
-      obtain ⟨K₀, hK₀⟩ := exists_nat_norm_lpTrunc_lt hp N hz_coord δ hδ
+      obtain ⟨K₀, hK₀⟩ := exists_nat_norm_proj_range_lt hp N hz_coord δ hδ
       set k := max (M + 1) K₀
       have hkM : M < k := Nat.lt_of_lt_of_le (Nat.lt_succ_self M) (le_max_left _ _)
       have hdist : t ≤ ‖z M - z k‖ := by
         rw [show z M - z k = x (φ M) - x (φ k) from sub_sub_sub_cancel_right _ _ _, ← dist_eq_norm]
         exact hx_sep (hφ_mono.injective.ne hkM.ne)
-      have htr_le : ‖lpTrunc p hp N (z M - z k)‖ ≤ Metric.hausdorffNoncompactness Q + 4 * δ := by
+      have htr_le : ‖P N (z M - z k)‖ ≤ Metric.hausdorffNoncompactness Q + 4 * δ := by
         rw [map_sub]; exact (norm_sub_le _ _).trans (by
-          linarith [norm_lpTrunc_le p hp N (z M), hz_bound M le_rfl,
+          linarith [norm_proj_range_le N (z M), hz_bound M le_rfl,
             (hK₀ k (le_max_right _ _)).le])
       have htail_le : ‖lpTail p hp N (z M - z k)‖ ≤
           Metric.hausdorffNoncompactness Q + 4 * δ := by
@@ -626,8 +601,8 @@ theorem lp_istratescuNoncompactness_le (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENN
           linarith [(hN N le_rfl).le, norm_lpTail_le p hp N (z k), hz_bound k hkM.le])
       calc t ^ p
           ≤ ‖z M - z k‖ ^ p := Real.rpow_le_rpow (by linarith) hdist hp0.le
-        _ = ‖lpTrunc p hp N (z M - z k)‖ ^ p + ‖lpTail p hp N (z M - z k)‖ ^ p :=
-            norm_rpow_eq_norm_lpTrunc_rpow_add_norm_lpTail_rpow p hp N (z M - z k)
+        _ = ‖P N (z M - z k)‖ ^ p + ‖lpTail p hp N (z M - z k)‖ ^ p :=
+            norm_rpow_eq_norm_proj_rpow_add_norm_lpTail_rpow p hp N (z M - z k)
         _ ≤ 2 * (Metric.hausdorffNoncompactness Q + 4 * δ) ^ p := by
             have := Real.rpow_le_rpow (norm_nonneg _) htr_le hp0.le
             have := Real.rpow_le_rpow (norm_nonneg _) htail_le hp0.le; linarith
@@ -658,15 +633,20 @@ theorem lp_exists_glidingHump_subseq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNRe
     (hz_coord : ∀ k : ℕ, Tendsto (fun m ↦ z m k) atTop (𝓝 0))
     (hz_norm : Tendsto (fun m ↦ ‖z m‖) atTop (𝓝 r)) :
     ∃ (m N : ℕ → ℕ), StrictMono m ∧ StrictMono N ∧ N 0 = 0 ∧
-      ∀ j : ℕ, ‖lpTrunc p hp (N j) (z (m j))‖ < δ ∧
+      ∀ j : ℕ,
+        ‖(lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+            (Finset.range (N j)) (z (m j))‖ < δ ∧
         r - δ < ‖z (m j)‖ ∧
         ‖lpTail p hp (N (j + 1)) (z (m j))‖ < δ := by
   classical
+  let P : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
+    fun N ↦ (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+      (Finset.range N)
   have hstep : ∀ (m_prev N_curr : ℕ), ∃ (m_next N_next : ℕ),
       m_prev < m_next ∧ N_curr < N_next ∧
-      ‖lpTrunc p hp N_curr (z m_next)‖ < δ ∧ r - δ < ‖z m_next‖ ∧
+      ‖P N_curr (z m_next)‖ < δ ∧ r - δ < ‖z m_next‖ ∧
       ‖lpTail p hp N_next (z m_next)‖ < δ := fun m_prev N_curr ↦ by
-    obtain ⟨I₁, hI₁⟩ := exists_nat_norm_lpTrunc_lt hp N_curr hz_coord δ hδ
+    obtain ⟨I₁, hI₁⟩ := exists_nat_norm_proj_range_lt hp N_curr hz_coord δ hδ
     obtain ⟨I₂, hI₂⟩ := Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp hz_norm δ hδ)
     set m_next := max (m_prev + 1) (max I₁ I₂)
     have hm_norm : r - δ < ‖z m_next‖ := by
@@ -683,7 +663,7 @@ theorem lp_exists_glidingHump_subseq (p : ℝ) (hp : 1 ≤ p) [Fact (1 ≤ ENNRe
     ((hstep prev.1 prev.2).choose, (hstep prev.1 prev.2).choose_spec.choose)
   have hnextPair : ∀ prev : ℕ × ℕ,
       prev.1 < (nextPair prev).1 ∧ prev.2 < (nextPair prev).2 ∧
-      ‖lpTrunc p hp prev.2 (z (nextPair prev).1)‖ < δ ∧ r - δ < ‖z (nextPair prev).1‖ ∧
+      ‖P prev.2 (z (nextPair prev).1)‖ < δ ∧ r - δ < ‖z (nextPair prev).1‖ ∧
       ‖lpTail p hp (nextPair prev).2 (z (nextPair prev).1)‖ < δ :=
     fun prev ↦ (hstep prev.1 prev.2).choose_spec.choose_spec
   let pair : ℕ → ℕ × ℕ := Nat.rec (nextPair (0, 0)) fun _ prev ↦ nextPair prev
@@ -701,6 +681,9 @@ private lemma lp_kuratowskiMeasure_ge_of_tendsto_coord_norm {p : ℝ} (hp : 1 �
     (hz_coord : ∀ i : ℕ, Tendsto (fun k ↦ (yseq k - y) i) atTop (𝓝 0))
     (hz_norm : Tendsto (fun k ↦ ‖yseq k - y‖) atTop (𝓝 r)) :
     (2 : ℝ) ^ (1 / p) * r ≤ Metric.kuratowskiMeasure A := by
+  let P : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) →L[ℝ] lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
+    fun N ↦ (lp.unconditionalBasis (ENNReal.ofReal_ne_top : ENNReal.ofReal p ≠ ⊤)).proj
+      (Finset.range N)
   have hp0 : 0 < p := by linarith
   let z : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) := fun k ↦ yseq k - y
   set c : ℝ := (2 : ℝ) ^ (1 / p) * (1 + (2 : ℝ) ^ (1 / p)) + 2 * (2 : ℝ) ^ (1 / p)
@@ -718,19 +701,19 @@ private lemma lp_kuratowskiMeasure_ge_of_tendsto_coord_norm {p : ℝ} (hp : 1 �
   obtain ⟨m, N, hm_mono, hN_mono, -, hgh⟩ :=
     lp_exists_glidingHump_subseq p hp z hr_pos hδ_pos hz_coord hz_norm
   let h : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) :=
-    fun j ↦ lpTrunc p hp (N (j + 1)) (z (m j)) - lpTrunc p hp (N j) (z (m j))
+    fun j ↦ P (N (j + 1)) (z (m j)) - P (N j) (z (m j))
   have hrem : ∀ j, z (m j) - h j =
-      lpTrunc p hp (N j) (z (m j)) + lpTail p hp (N (j + 1)) (z (m j)) := fun j ↦ by
+      P (N j) (z (m j)) + lpTail p hp (N (j + 1)) (z (m j)) := fun j ↦ by
     ext k; have hlt : N j < N (j + 1) := hN_mono (Nat.lt_add_one j)
-    simp only [h, lp.coeFn_sub, lp.coeFn_add, Pi.sub_apply, Pi.add_apply,
-      lpTrunc_apply, lpTail_apply]; split_ifs <;> first | omega | ring
+    simp only [h, P, FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
+      proj_range_apply, lpTail_apply]; split_ifs <;> first | omega | ring
   have hrem_norm : ∀ j, ‖z (m j) - h j‖ < (2 : ℝ) ^ (1 / p) * δ := fun j ↦ by
-    have hdisj : Disjoint (Function.support (lpTrunc p hp (N j) (z (m j))))
+    have hdisj : Disjoint (Function.support (P (N j) (z (m j))))
         (Function.support (lpTail p hp (N (j + 1)) (z (m j)))) := by
       refine Set.disjoint_left.mpr fun k hk1 hk2 ↦ ?_
       have hlt : N j < N (j + 1) := hN_mono (Nat.lt_add_one j)
       rw [Function.mem_support] at hk1 hk2
-      simp only [lpTrunc_apply, lpTail_apply] at hk1 hk2
+      simp only [P, proj_range_apply, lpTail_apply] at hk1 hk2
       split_ifs at hk1 hk2 <;> simp_all
       omega
     have hpow : ‖z (m j) - h j‖ ^ p < 2 * δ ^ p := by
@@ -752,7 +735,7 @@ private lemma lp_kuratowskiMeasure_ge_of_tendsto_coord_norm {p : ℝ} (hp : 1 �
     have hj_lt : N j < N (j + 1) := hN_mono (Nat.lt_add_one j)
     refine Set.disjoint_left.mpr fun k hki hkj ↦ ?_
     rw [Function.mem_support] at hki hkj
-    simp only [h, lp.coeFn_sub, Pi.sub_apply, lpTrunc_apply] at hki hkj
+    simp only [h, P, FunLike.coe_sub, Pi.sub_apply, proj_range_apply] at hki hkj
     split_ifs at hki hkj <;> simp_all <;> omega
   have hsep : ∀ ⦃i j : ℕ⦄, i ≠ j →
       (2 : ℝ) ^ (1 / p) * r - c * δ ≤ dist (yseq (m i)) (yseq (m j)) := by
@@ -812,7 +795,7 @@ theorem lp_kuratowskiMeasure_eq_two_rpow_hausdorff_of_isMinimalFor (p : ℝ) (hp
   · rw [← hχ0, mul_zero] at hupper ⊢
     exact le_antisymm hupper (Metric.kuratowskiMeasure_nonneg A)
   · have : TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p)) :=
-      lp_separableSpace p hp
+      lp.separableSpace (E := fun _ : ℕ ↦ ℝ) ENNReal.ofReal_ne_top
     obtain ⟨B₀, hB₀A, hB₀_minχ, hB₀χ⟩ :=
       Metric.isStrictlyMinimalizable_hausdorffNoncompactness A hA_min.1 hA_bdd
     have : Infinite B₀ := hB₀_minχ.1.to_subtype
@@ -820,7 +803,7 @@ theorem lp_kuratowskiMeasure_eq_two_rpow_hausdorff_of_isMinimalFor (p : ℝ) (hp
       fun k ↦ (Infinite.natEmbedding B₀ k : lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p))
     have hx_inj : Function.Injective x :=
       Subtype.coe_injective.comp (Infinite.natEmbedding B₀).injective
-    have hx_mem : ∀ k, x k ∈ B₀ := fun k ↦ (Infinite.natEmbedding B₀ k).2
+    have hx_mem : ∀ k, x k ∈ B₀ := fun k ↦ (Infinite.natEmbedding B₀ k).property
     obtain ⟨R, hR⟩ := hA_bdd.subset_closedBall 0
     obtain ⟨φ₁, hφ₁_mono, y, hy_coord, -⟩ := lp_exists_subseq_tendsto_coord p hp x
       fun k ↦ mem_closedBall_zero_iff.mp (hR (hB₀A (hx_mem k)))
@@ -836,7 +819,7 @@ theorem lp_kuratowskiMeasure_eq_two_rpow_hausdorff_of_isMinimalFor (p : ℝ) (hp
     have hyseq_coord : ∀ i : ℕ, Tendsto (fun k ↦ yseq k i) atTop (𝓝 (y i)) :=
       fun i ↦ (hy_coord i).comp hφ₂_mono.tendsto_atTop
     have hyseq_norm : Tendsto (fun k ↦ ‖yseq k‖) atTop (𝓝 L) :=
-      (continuous_subtype_val (p := fun t : ℝ ↦ t ∈ Set.Icc 0 R)).continuousAt.tendsto.comp
+      (continuous_subtypeVal (p := fun t : ℝ ↦ t ∈ Set.Icc 0 R)).continuousAt.tendsto.comp
         hL_tend
     have hy_le_L : ‖y‖ ≤ L := by
       refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -853,7 +836,7 @@ theorem lp_kuratowskiMeasure_eq_two_rpow_hausdorff_of_isMinimalFor (p : ℝ) (hp
       rw [← Real.rpow_mul hLp_ge, one_div_mul_cancel hp0.ne', Real.rpow_one]
     let z : ℕ → lp (fun _ : ℕ ↦ ℝ) (ENNReal.ofReal p) := fun k ↦ yseq k - y
     have hz_coord : ∀ i : ℕ, Tendsto (fun k ↦ z k i) atTop (𝓝 0) := fun i ↦ by
-      simpa [z, lp.coeFn_sub, Pi.sub_apply] using (hyseq_coord i).sub_const (y i)
+      simpa [z, FunLike.coe_sub, Pi.sub_apply] using (hyseq_coord i).sub_const (y i)
     have hz_norm : Tendsto (fun k ↦ ‖z k‖) atTop (𝓝 r) := by
       have hbl := lp_tendsto_norm_rpow_sub_brezisLieb p hp
         (fun k ↦ mem_closedBall_zero_iff.mp (hR (hB₀A (hyseq_mem k)))) hyseq_coord

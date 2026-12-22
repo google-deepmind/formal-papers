@@ -337,8 +337,9 @@ theorem exists_planarIteratedPartial_factorial_bound_of_isCompact {K : Set (ℝ 
         C * γ ^ (α₁ + α₂) * ((α₁ + α₂).factorial : ℝ) := by
   by_cases hne : K.Nonempty
   · choose r hr C₀ hC₀ B₀ hB₀ hbd using fun p : K ↦
-      _root_.TauCeti.PDE.exists_norm_iteratedFDeriv_le_factorial_of_analyticAt (han p.1 p.2)
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun p : K ↦ ball p.1 (r p))
+      _root_.TauCeti.PDE.exists_norm_iteratedFDeriv_le_factorial_of_analyticAt
+          (han p.val p.property)
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun p : K ↦ ball p.val (r p))
       (fun _ ↦ isOpen_ball) fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, mem_ball_self (hr ⟨p, hp⟩)⟩
     let C : ℝ := t.sup' (by
       rcases hne with ⟨p₀, hp₀⟩
@@ -1010,8 +1011,8 @@ theorem exists_w1p0_ae_eq_of_satisfiesReactionDiffusionBVP2D {Ω : Set (ℝ × �
     have hmat : ∀ ξ η : EuclideanSpace ℝ (Fin 2),
         matrixBilinearForm ((ε ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) ξ η =
           ε ^ 2 * matrixBilinearForm (1 : Matrix (Fin 2) (Fin 2) ℝ) ξ η := fun ξ η ↦ by
-      simp [matrixBilinearForm_apply, Matrix.smul_mulVec]
-    simp [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply, hmat, mul_assoc]
+      simp [matrixBilinearForm_apply]
+    simp [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply, mul_assoc]
   rw [show energyFormH1 (fun _ ↦ (ε ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) 0
       (b ∘ eucTwoToProd) (u : W1p volume ΩE 2) (v : W1p volume ΩE 2) =
       energyFormH1 (fun _ ↦ (ε ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) 0

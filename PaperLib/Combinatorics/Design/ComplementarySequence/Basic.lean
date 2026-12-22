@@ -12,34 +12,36 @@ This module develops reusable infrastructure on `ZMod L` (`[NeZero L]`) for peri
 autocorrelation, power spectral density, the discrete Wiener–Khinchin theorem, and binary
 Legendre pairs:
 
-1. **Periodic autocorrelation function (`PaperLib.ZMod.paf`)**:
+1. **Periodic autocorrelation functions (`PaperLib.ZMod.paf`, `PaperLib.ZMod.starPaf`)**:
    $\mathrm{PAF}_a(s) = \sum_{i \in \mathbb{Z}/L\mathbb{Z}} a(i)\,a(i + s)$ over any commutative
-   semiring `R`, together with zero-lag square sum, lag symmetry `paf a (-s) = paf a s`, sequence
-   negation and cyclic translation invariance, ring-homomorphism transport, total sum
-   `(∑ i, a i) ^ 2`, and the `±1` zero-lag evaluation `paf a 0 = (L : R)`.
+   semiring `R` and Hermitian $\mathrm{PAF}^*_a(s) = \sum_{i} a(i)\,\overline{a(i + s)}$ over any
+   commutative `Star`-semiring, together with zero-lag square/norm sums, lag symmetry, sequence
+   negation, unimodular scaling, conjugation, cyclic translation invariance, ring-homomorphism
+   transport, total sum, and `±1`/unit-norm zero-lag evaluations.
 2. **Power spectral density (`PaperLib.ZMod.psd`) and the discrete Wiener–Khinchin theorem**:
    $\mathrm{PSD}_a(k) = \|(\mathcal{F} a)(k)\|^2$ for `a : ZMod L → ℂ`, together with nonnegativity,
-   zero-frequency evaluation, reflection symmetry for real sequences, cyclic translation invariance,
-   Parseval spectral sum, and the discrete Wiener–Khinchin identities expressing `psd` as the
-   Fourier character/cosine transform of `paf` for both real and integer sequences.
+   zero-frequency evaluation, unimodular scaling, reflection/conjugate symmetry, cyclic translation
+   invariance, Parseval spectral sum, and the discrete Wiener–Khinchin identities for complex,
+   real, and integer sequences.
 3. **Complementary sequences and Legendre pairs (`PaperLib.ZMod.IsComplementaryPAF`,
-   `PaperLib.ZMod.IsLegendrePair`)**:
-   pairs with constant off-zero PAF sum `c`, binary `±1` Legendre pairs with off-zero PAF sum
-   `-2`, swap/negation/cyclic-translation symmetries, the sum-of-squares constraint
-   `(∑ i, A i)^2 + (∑ i, B i)^2 = 2`, odd-length necessity `Odd L`, normalization to sum `1`, and
-   the spectral characterization `PaperLib.ZMod.isLegendrePair_iff_psd`.
-4. **Concrete witnesses and obstructions**:
-   a non-trivial length-`5` Legendre pair (`PaperLib.ZMod.zmodFiveWitnessA`,
-   `PaperLib.ZMod.zmodFiveWitnessB`) with sums equal to `1`, and even-length impossibility
-   `PaperLib.ZMod.not_exists_isLegendrePair_even`.
+   `PaperLib.ZMod.IsComplementaryStarPAF`, `PaperLib.ZMod.IsLegendrePair`)**:
+   pairs with constant off-zero (Hermitian) PAF sum `c`, binary `±1` Legendre pairs with off-zero
+   PAF sum `-2`, unit-norm spectral characterizations, symmetries, sum-of-squares constraint,
+   odd-length necessity, and normalization to sum `1`.
+4. **Finite-index bridges (`Fin L ≃ ZMod L`) and obstructions**:
+   canonical transport identities between `Fin L` sequences and `ZMod L` (`paf_comp_finEquiv_symm`,
+   `starPaf_comp_finEquiv_symm`, `dft_comp_finEquiv_symm_neg`, `psd_comp_finEquiv_symm_neg`),
+   length-`5` witness sequences (`PaperLib.ZMod.zmodFiveWitnessA`,
+   `PaperLib.ZMod.zmodFiveWitnessB`), and even-length impossibility.
 
 All results are proved under standard Lean axioms.
 
 ## Main definitions
 
-* `PaperLib.ZMod.paf`: periodic autocorrelation function of a sequence `a : ZMod L → R`.
+* `PaperLib.ZMod.paf`, `PaperLib.ZMod.starPaf`: periodic autocorrelation functions on `ZMod L`.
 * `PaperLib.ZMod.psd`: power spectral density of a complex sequence `a : ZMod L → ℂ`.
-* `PaperLib.ZMod.IsComplementaryPAF`: pairs with constant off-zero periodic autocorrelation sum.
+* `PaperLib.ZMod.IsComplementaryPAF`, `PaperLib.ZMod.IsComplementaryStarPAF`: pairs with
+  constant off-zero (Hermitian) periodic autocorrelation sum.
 * `PaperLib.ZMod.IsLegendrePair`: binary `±1` Legendre pairs with off-zero PAF sum `-2`.
 * `PaperLib.ZMod.zmodFiveWitnessA`, `PaperLib.ZMod.zmodFiveWitnessB`: concrete length-`5`
   Legendre pair witness on `ZMod 5`.
@@ -49,28 +51,42 @@ All results are proved under standard Lean axioms.
 * `PaperLib.ZMod.paf_def`, `PaperLib.ZMod.paf_apply`, `PaperLib.ZMod.paf_zero`,
   `PaperLib.ZMod.paf_neg`, `PaperLib.ZMod.paf_neg_seq`, `PaperLib.ZMod.paf_cyclicTranslate`,
   `PaperLib.ZMod.paf_map`, `PaperLib.ZMod.paf_intCast`, `PaperLib.ZMod.paf_ofReal`,
-  `PaperLib.ZMod.sum_paf`, `PaperLib.ZMod.paf_zero_pmOne`: periodic autocorrelation identities on
-  `ZMod L`.
+  `PaperLib.ZMod.sum_paf`, `PaperLib.ZMod.paf_zero_pmOne`, `PaperLib.ZMod.starPaf_def`,
+  `PaperLib.ZMod.starPaf_apply`, `PaperLib.ZMod.starPaf_eq_paf`, `PaperLib.ZMod.starPaf_zero`,
+  `PaperLib.ZMod.starPaf_zero_complex`, `PaperLib.ZMod.starPaf_zero_of_norm_eq_one`,
+  `PaperLib.ZMod.starPaf_neg`, `PaperLib.ZMod.starPaf_cyclicTranslate`,
+  `PaperLib.ZMod.starPaf_conj`, `PaperLib.ZMod.starPaf_smul_of_norm_eq_one`,
+  `PaperLib.ZMod.starPaf_map`, `PaperLib.ZMod.sum_starPaf`: periodic autocorrelation identities.
 * `PaperLib.ZMod.psd_def`, `PaperLib.ZMod.psd_apply`, `PaperLib.ZMod.psd_nonneg`,
   `PaperLib.ZMod.psd_apply_zero`, `PaperLib.ZMod.psd_ofReal_zero`,
-  `PaperLib.ZMod.psd_intCast_zero`, `PaperLib.ZMod.psd_neg_of_real`,
-  `PaperLib.ZMod.psd_cyclicTranslate`, `PaperLib.ZMod.sum_psd`: power spectral density identities
-  on `ZMod L`.
-* `PaperLib.ZMod.ofReal_psd_eq_sum_paf_stdAddChar`,
+  `PaperLib.ZMod.psd_intCast_zero`, `PaperLib.ZMod.psd_smul`,
+  `PaperLib.ZMod.psd_smul_of_norm_eq_one`, `PaperLib.ZMod.psd_neg_eq_psd_star`,
+  `PaperLib.ZMod.psd_neg_of_real`, `PaperLib.ZMod.psd_cyclicTranslate`, `PaperLib.ZMod.sum_psd`:
+  power spectral density identities on `ZMod L`.
+* `PaperLib.ZMod.ofReal_psd_complex_eq_sum_starPaf_stdAddChar`,
+  `PaperLib.ZMod.ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg`,
+  `PaperLib.ZMod.ofReal_psd_eq_sum_paf_stdAddChar`,
   `PaperLib.ZMod.ofReal_psd_eq_sum_paf_stdAddChar_neg`, `PaperLib.ZMod.psd_eq_sum_paf_re`,
   `PaperLib.ZMod.psd_eq_sum_paf_cos`, `PaperLib.ZMod.ofReal_psd_intCast_eq_sum_paf_stdAddChar`,
   `PaperLib.ZMod.ofReal_psd_intCast_eq_sum_paf_stdAddChar_neg`,
   `PaperLib.ZMod.psd_intCast_eq_sum_paf_re`, `PaperLib.ZMod.psd_intCast_eq_sum_paf_cos`:
   discrete Wiener–Khinchin theorems.
-* `PaperLib.ZMod.IsLegendrePair.sum_sq_add_sum_sq`,
+* `PaperLib.ZMod.IsComplementaryStarPAF.psd_zero_add_psd_zero_of_norm_eq_one`,
+  `PaperLib.ZMod.IsComplementaryStarPAF.psd_add_psd_of_norm_eq_one`,
+  `PaperLib.ZMod.isComplementaryStarPAF_neg_two_iff_psd`,
+  `PaperLib.ZMod.IsLegendrePair.sum_sq_add_sum_sq`,
   `PaperLib.ZMod.IsLegendrePair.sum_eq_one_or_neg_one`, `PaperLib.ZMod.IsLegendrePair.odd_length`,
   `PaperLib.ZMod.IsLegendrePair.exists_sum_eq_one`,
   `PaperLib.ZMod.IsLegendrePair.psd_zero_add_psd_zero`, `PaperLib.ZMod.IsLegendrePair.psd_add_psd`,
   `PaperLib.ZMod.isLegendrePair_iff_psd`: symmetries, parity, normalization, and spectral
-  characterization of Legendre pairs.
-* `PaperLib.ZMod.isLegendrePair_zmodFiveWitness`, `PaperLib.ZMod.sum_zmodFiveWitnessA`,
-  `PaperLib.ZMod.sum_zmodFiveWitnessB`, `PaperLib.ZMod.not_exists_isLegendrePair_even`,
-  `PaperLib.ZMod.not_isLegendrePair_const_one`: length-`5` witness and obstructions.
+  characterizations of complementary and Legendre pairs.
+* `PaperLib.ZMod.paf_comp_finEquiv_symm`, `PaperLib.ZMod.starPaf_comp_finEquiv_symm`,
+  `PaperLib.ZMod.dft_comp_finEquiv_symm_neg`, `PaperLib.ZMod.dft_comp_finEquiv_symm_neg_nat`,
+  `PaperLib.ZMod.psd_comp_finEquiv_symm_neg`, `PaperLib.ZMod.cyclicTranslate_comp_finEquiv_symm`:
+  `Fin L ≃ ZMod L` transport bridges.
+* `PaperLib.ZMod.sum_zmodFiveWitnessA`, `PaperLib.ZMod.sum_zmodFiveWitnessB`,
+  `PaperLib.ZMod.not_exists_isLegendrePair_even`, `PaperLib.ZMod.not_isLegendrePair_const_one`:
+  length-`5` witness sums and obstructions.
 
 ## References
 
@@ -85,6 +101,9 @@ All results are proved under standard Lean axioms.
   1999, `doi:10.1017/cbo9780511549533`.
 * Tom Høholdt and Jørn Justesen, *A Course in Error-Correcting Codes*, EMS Textbooks in
   Mathematics, EMS Press, 2004, `doi:10.4171/001`.
+* Ilias Kotsireas, Christoph Koutschan, Dursun Bulutoglu, David Arquette, Jonathan Turner, et
+  al., *Legendre pairs of lengths $\ell\equiv0$ (mod 5)*, arXiv:2111.02105 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,6 +208,112 @@ theorem paf_ofReal (a : ZMod L → ℝ) (s : ZMod L) :
 
 end PAF
 
+/-! ### Hermitian Periodic Autocorrelation Function (`PaperLib.ZMod.starPaf`) -/
+
+section StarPAF
+
+variable {L : ℕ} [NeZero L]
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] [Star R]
+
+/-- Hermitian periodic autocorrelation function (star-PAF) of `a : ZMod L → R` at lag
+`s : ZMod L`, defined by $\sum_{i \in \mathbb{Z}/L\mathbb{Z}} a(i)\,\overline{a(i + s)}$. -/
+def starPaf (a : ZMod L → R) (s : ZMod L) : R :=
+  ∑ i : ZMod L, a i * star (a (i + s))
+
+/-- Function-level definitional formula for `PaperLib.ZMod.starPaf`. -/
+theorem starPaf_def (a : ZMod L → R) :
+    starPaf a = fun s ↦ ∑ i : ZMod L, a i * star (a (i + s)) := by rfl
+
+/-- Pointwise evaluation formula for `PaperLib.ZMod.starPaf`. -/
+@[grind =]
+theorem starPaf_apply (a : ZMod L → R) (s : ZMod L) :
+    starPaf a s = ∑ i : ZMod L, a i * star (a (i + s)) := by rfl
+
+/-- Over a trivial-star semiring, `starPaf` agrees with `paf`. -/
+theorem starPaf_eq_paf [TrivialStar R] (a : ZMod L → R) (s : ZMod L) :
+    starPaf a s = paf a s := by
+  simp only [starPaf_apply, paf_apply, star_trivial]
+
+/-- Evaluating `starPaf` at lag `0` yields `∑ i, a i * star (a i)`. -/
+theorem starPaf_zero (a : ZMod L → R) : starPaf a 0 = ∑ i : ZMod L, a i * star (a i) := by
+  simp only [starPaf_apply, add_zero]
+
+/-- Cyclic translation leaves `starPaf` unchanged:
+`starPaf (cyclicTranslate m a) s = starPaf a s`. -/
+theorem starPaf_cyclicTranslate (m : ZMod L) (a : ZMod L → R) (s : ZMod L) :
+    starPaf (cyclicTranslate m a) s = starPaf a s := by
+  rw [starPaf_apply, starPaf_apply]
+  refine Fintype.sum_equiv (Equiv.subRight m) _ _ fun i ↦ ?_
+  simp only [cyclicTranslate_apply, Equiv.subRight_apply]
+  rw [sub_add_eq_add_sub]
+
+/-- `starPaf` commutes with star-preserving ring homomorphisms. -/
+theorem starPaf_map {S : Type*} [CommSemiring S] [Star S] (f : R →+* S)
+    (hf : ∀ x, f (star x) = star (f x)) (a : ZMod L → R) (s : ZMod L) :
+    starPaf (fun i ↦ f (a i)) s = f (starPaf a s) := by
+  simp only [starPaf_apply, map_sum, map_mul, hf]
+
+end CommSemiring
+
+section StarRing
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- Hermitian periodic autocorrelation satisfies conjugate lag symmetry:
+`starPaf a (-s) = star (starPaf a s)`. -/
+theorem starPaf_neg (a : ZMod L → R) (s : ZMod L) :
+    starPaf a (-s) = star (starPaf a s) := by
+  rw [starPaf_apply, starPaf_apply, star_sum]
+  refine Fintype.sum_equiv (Equiv.addRight (-s)) _ _ fun i ↦ ?_
+  simp only [Equiv.coe_addRight, neg_add_cancel_right, star_mul, star_star]
+
+/-- Conjugating a sequence conjugates its Hermitian periodic autocorrelation. -/
+theorem starPaf_conj (a : ZMod L → R) (s : ZMod L) :
+    starPaf (star a) s = star (starPaf a s) := by
+  simp only [starPaf_apply, Pi.star_apply, star_sum, star_mul, star_star, mul_comm]
+
+/-- Summing `starPaf a s` over all lags `s : ZMod L` equals `(∑ i, a i) * star (∑ i, a i)`. -/
+theorem sum_starPaf (a : ZMod L → R) :
+    ∑ s : ZMod L, starPaf a s = (∑ i : ZMod L, a i) * star (∑ i : ZMod L, a i) := by
+  simp only [starPaf_apply]
+  rw [Finset.sum_comm, star_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.mul_sum]
+  exact congrArg (a i * ·) (Fintype.sum_equiv (Equiv.addLeft i) _ _ fun s ↦ rfl)
+
+end StarRing
+
+/-- For a complex sequence `a : ZMod L → ℂ`, `starPaf a 0 = ∑ i, (‖a i‖ : ℂ) ^ 2`. -/
+theorem starPaf_zero_complex (a : ZMod L → ℂ) :
+    starPaf a 0 = ∑ i : ZMod L, (‖a i‖ : ℂ) ^ 2 := by
+  rw [starPaf_zero]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  push_cast
+  rfl
+
+/-- For a unit-norm complex sequence `a : ZMod L → ℂ`, `starPaf a 0 = (L : ℂ)`. -/
+theorem starPaf_zero_of_norm_eq_one {a : ZMod L → ℂ} (ha : ∀ i : ZMod L, ‖a i‖ = 1) :
+    starPaf a 0 = (L : ℂ) := by
+  simp [starPaf_zero_complex, ha, _root_.ZMod.card]
+
+/-- Scaling by a unit-norm complex scalar preserves `starPaf`. -/
+theorem starPaf_smul_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (a : ZMod L → ℂ) (s : ZMod L) :
+    starPaf (u • a) s = starPaf a s := by
+  simp only [starPaf_apply, Pi.smul_apply, smul_eq_mul, star_mul']
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hu1 : u * star u = 1 := by
+    rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hu, one_pow,
+      Complex.ofReal_one]
+  calc
+    u * a i * (star u * star (a (i + s))) = (u * star u) * (a i * star (a (i + s))) := by ring
+    _ = a i * star (a (i + s)) := by rw [hu1, one_mul]
+
+end StarPAF
+
 /-! ### Power Spectral Density (`PaperLib.ZMod.psd`) and Discrete Wiener–Khinchin Theorem -/
 
 section PSD
@@ -233,10 +358,71 @@ theorem psd_cyclicTranslate (m : ZMod L) (a : ZMod L → ℂ) (k : ZMod L) :
   rw [psd_apply, psd_apply, dft_cyclicTranslate, smul_eq_mul, norm_mul,
     (stdAddChar (N := L)).norm_apply, one_mul]
 
+/-- Scaling a complex signal by `u : ℂ` scales its power spectral density by `‖u‖ ^ 2`. -/
+theorem psd_smul (u : ℂ) (a : ZMod L → ℂ) (k : ZMod L) :
+    psd (u • a) k = ‖u‖ ^ 2 * psd a k := by
+  rw [psd_apply, psd_apply, dft.map_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow]
+
+/-- Scaling a complex signal by a unit-norm scalar leaves its power spectral density
+unchanged. -/
+theorem psd_smul_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (a : ZMod L → ℂ) (k : ZMod L) :
+    psd (u • a) k = psd a k := by
+  rw [psd_smul, hu, one_pow, one_mul]
+
+/-- Frequency negation reverses conjugation on power spectral density:
+`psd a (-k) = psd (star a) k`. -/
+theorem psd_neg_eq_psd_star (a : ZMod L → ℂ) (k : ZMod L) :
+    psd a (-k) = psd (star a) k := by
+  rw [psd_apply, psd_apply]
+  have hdft : 𝓕 a (-k) = star (𝓕 (star a) k) := by
+    rw [dft_apply, dft_apply, star_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [smul_eq_mul, Pi.star_apply, star_mul', star_star, mul_neg, neg_neg]
+    have hch : stdAddChar (j * k) = star (stdAddChar (-(j * k))) := by
+      rw [Complex.star_def, AddChar.map_neg_eq_conj, Complex.conj_conj]
+    rw [hch, mul_comm]
+  rw [hdft, norm_star]
+
 /-- Total spectral energy equals `L` times the $\ell^2$ energy of `a` (Parseval–Plancherel). -/
 theorem sum_psd (a : ZMod L → ℂ) :
     ∑ k : ZMod L, psd a k = (L : ℝ) * ∑ i : ZMod L, ‖a i‖ ^ 2 := by
   simpa only [psd_apply] using sum_norm_dft_sq_eq a
+
+/-- **Discrete Wiener–Khinchin theorem** (standard character form) for complex `a : ZMod L → ℂ`:
+the complexified PSD at `k` equals $\sum_s \mathrm{PAF}^*_a(s)\,e^{2\pi i s k / L}$. -/
+theorem ofReal_psd_complex_eq_sum_starPaf_stdAddChar (a : ZMod L → ℂ) (k : ZMod L) :
+    ((psd a k : ℝ) : ℂ) = ∑ s : ZMod L, starPaf a s * stdAddChar (s * k) := by
+  rw [psd_apply, Complex.ofReal_pow, ← Complex.mul_conj', dft_apply]
+  have hconj (j : ZMod L) :
+      starRingEnd ℂ (stdAddChar (-(j * k)) * a j) = stdAddChar (j * k) * star (a j) := by
+    rw [map_mul, AddChar.map_neg_eq_conj, Complex.conj_conj, Complex.star_def]
+  simp only [smul_eq_mul, map_sum, hconj, Finset.sum_mul_sum]
+  have hterm (j : ZMod L) :
+      (∑ i : ZMod L, stdAddChar (-(j * k)) * a j * (stdAddChar (i * k) * star (a i))) =
+        ∑ s : ZMod L, (a j * star (a (j + s))) * stdAddChar (s * k) := by
+    refine Fintype.sum_equiv (Equiv.subRight j) _ _ fun i ↦ ?_
+    simp only [Equiv.subRight_apply, add_sub_cancel]
+    have hadd : stdAddChar (-(j * k)) * stdAddChar (i * k) = stdAddChar ((i - j) * k) := by
+      rw [← AddChar.map_add_eq_mul]
+      congr 1
+      ring
+    calc
+      stdAddChar (-(j * k)) * a j * (stdAddChar (i * k) * star (a i))
+          = (a j * star (a i)) * (stdAddChar (-(j * k)) * stdAddChar (i * k)) := by ring
+      _ = (a j * star (a i)) * stdAddChar ((i - j) * k) := by rw [hadd]
+  simp_rw [hterm]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [← Finset.sum_mul, ← starPaf_apply]
+
+/-- **Discrete Wiener–Khinchin theorem** (negative-character DFT form) for complex
+`a : ZMod L → ℂ`: the complexified PSD at `k` equals
+$\sum_s \overline{\mathrm{PAF}^*_a(s)}\,e^{-2\pi i s k / L}$. -/
+theorem ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg (a : ZMod L → ℂ) (k : ZMod L) :
+    ((psd a k : ℝ) : ℂ) = ∑ s : ZMod L, star (starPaf a s) * stdAddChar (-(s * k)) := by
+  rw [ofReal_psd_complex_eq_sum_starPaf_stdAddChar]
+  refine Fintype.sum_equiv (Equiv.neg (ZMod L)) _ _ fun s ↦ ?_
+  simp only [Equiv.neg_apply, starPaf_neg, star_star, neg_mul, neg_neg]
 
 /-- **Discrete Wiener–Khinchin theorem** (standard character form) for `a : ZMod L → ℝ`:
 the complexified PSD at `k` equals $\sum_s \mathrm{PAF}_a(s)\,e^{2\pi i s k / L}$. -/
@@ -397,6 +583,185 @@ theorem IsComplementaryPAF.cyclicTranslate_right {A B : ZMod L → R} {c : R}
   fun s hs ↦ by rw [paf_cyclicTranslate]; exact h s hs
 
 end ComplementaryPAF
+
+section ComplementaryStarPAF
+
+variable {R : Type*} [CommRing R] [Star R]
+
+/-- Two sequences `A, B : ZMod L → R` have complementary Hermitian periodic autocorrelation with
+constant off-zero sum `c` if `starPaf A s + starPaf B s = c` for every nonzero lag `s ≠ 0`. -/
+@[expose] def IsComplementaryStarPAF (A B : ZMod L → R) (c : R) : Prop :=
+  ∀ s : ZMod L, s ≠ 0 → starPaf A s + starPaf B s = c
+
+/-- Definitional formula for `PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem isComplementaryStarPAF_def (A B : ZMod L → R) (c : R) :
+    IsComplementaryStarPAF A B c = ∀ s : ZMod L, s ≠ 0 → starPaf A s + starPaf B s = c := rfl
+
+/-- Characterization of `PaperLib.ZMod.IsComplementaryStarPAF`. -/
+@[grind =]
+theorem isComplementaryStarPAF_iff (A B : ZMod L → R) (c : R) :
+    IsComplementaryStarPAF A B c ↔ ∀ s : ZMod L, s ≠ 0 → starPaf A s + starPaf B s = c :=
+  Iff.rfl
+
+/-- Symmetry in `(A, B)` of `PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem IsComplementaryStarPAF.symm {A B : ZMod L → R} {c : R}
+    (h : IsComplementaryStarPAF A B c) : IsComplementaryStarPAF B A c :=
+  fun s hs ↦ add_comm (starPaf B s) (starPaf A s) ▸ h s hs
+
+/-- Cyclically translating the first sequence preserves `PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem IsComplementaryStarPAF.cyclicTranslate_left {A B : ZMod L → R} {c : R}
+    (h : IsComplementaryStarPAF A B c) (m : ZMod L) :
+    IsComplementaryStarPAF (cyclicTranslate m A) B c :=
+  fun s hs ↦ by rw [starPaf_cyclicTranslate]; exact h s hs
+
+/-- Cyclically translating the second sequence preserves `PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem IsComplementaryStarPAF.cyclicTranslate_right {A B : ZMod L → R} {c : R}
+    (h : IsComplementaryStarPAF A B c) (m : ZMod L) :
+    IsComplementaryStarPAF A (cyclicTranslate m B) c :=
+  fun s hs ↦ by rw [starPaf_cyclicTranslate]; exact h s hs
+
+/-- Scaling the first complex sequence by a unit-norm scalar preserves
+`PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem IsComplementaryStarPAF.smul_left {u : ℂ} (hu : ‖u‖ = 1) {A B : ZMod L → ℂ} {c : ℂ}
+    (h : IsComplementaryStarPAF A B c) : IsComplementaryStarPAF (u • A) B c :=
+  fun s hs ↦ by rw [starPaf_smul_of_norm_eq_one hu]; exact h s hs
+
+/-- Scaling the second complex sequence by a unit-norm scalar preserves
+`PaperLib.ZMod.IsComplementaryStarPAF`. -/
+theorem IsComplementaryStarPAF.smul_right {u : ℂ} (hu : ‖u‖ = 1) {A B : ZMod L → ℂ} {c : ℂ}
+    (h : IsComplementaryStarPAF A B c) : IsComplementaryStarPAF A (u • B) c :=
+  fun s hs ↦ by rw [starPaf_smul_of_norm_eq_one hu]; exact h s hs
+
+/-- At frequency `0`, the sum of the PSDs of a unit-norm `-2`-complementary Hermitian pair equals
+`2`. -/
+theorem IsComplementaryStarPAF.psd_zero_add_psd_zero_of_norm_eq_one {A B : ZMod L → ℂ}
+    (hA : ∀ i, ‖A i‖ = 1) (hB : ∀ i, ‖B i‖ = 1) (h : IsComplementaryStarPAF A B (-2)) :
+    psd A 0 + psd B 0 = 2 := by
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_add, psd_apply_zero, psd_apply_zero, Complex.ofReal_pow, Complex.ofReal_pow,
+    ← Complex.mul_conj', ← Complex.mul_conj', ← Complex.star_def, ← sum_starPaf, ← sum_starPaf,
+    ← Finset.sum_add_distrib]
+  rw [← Finset.add_sum_erase Finset.univ (fun s : ZMod L ↦ starPaf A s + starPaf B s)
+    (Finset.mem_univ (0 : ZMod L))]
+  have hzero : starPaf A 0 + starPaf B 0 = 2 * (L : ℂ) := by
+    rw [starPaf_zero_of_norm_eq_one hA, starPaf_zero_of_norm_eq_one hB]
+    ring
+  have hoff :
+      ∑ s ∈ Finset.univ.erase (0 : ZMod L), (starPaf A s + starPaf B s) =
+        ∑ _s ∈ Finset.univ.erase (0 : ZMod L), (-2 : ℂ) :=
+    Finset.sum_congr rfl fun s hs ↦ h s (Finset.ne_of_mem_erase hs)
+  rw [hzero, hoff, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ (0 : ZMod L)),
+    Finset.card_univ, _root_.ZMod.card, nsmul_eq_mul, Nat.cast_sub NeZero.one_le, Nat.cast_one]
+  push_cast
+  ring
+
+/-- At every nonzero frequency `k ≠ 0`, the sum of the PSDs of a unit-norm `-2`-complementary
+Hermitian pair equals `2 * (L : ℝ) + 2`. -/
+theorem IsComplementaryStarPAF.psd_add_psd_of_norm_eq_one {A B : ZMod L → ℂ}
+    (hA : ∀ i, ‖A i‖ = 1) (hB : ∀ i, ‖B i‖ = 1) (h : IsComplementaryStarPAF A B (-2))
+    {k : ZMod L} (hk : k ≠ 0) :
+    psd A k + psd B k = 2 * (L : ℝ) + 2 := by
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_add, ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg,
+    ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg, ← Finset.sum_add_distrib]
+  have hsum_eq :
+      ∑ s : ZMod L,
+          (star (starPaf A s) * stdAddChar (-(s * k)) +
+            star (starPaf B s) * stdAddChar (-(s * k))) =
+        ∑ s : ZMod L, star (starPaf A s + starPaf B s) * stdAddChar (-(s * k)) := by
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    rw [star_add, add_mul]
+  rw [hsum_eq, ← Finset.add_sum_erase Finset.univ
+    (fun s : ZMod L ↦ star (starPaf A s + starPaf B s) * stdAddChar (-(s * k)))
+    (Finset.mem_univ (0 : ZMod L))]
+  have hzero : star (starPaf A 0 + starPaf B 0) * stdAddChar (-(0 * k)) = 2 * (L : ℂ) := by
+    rw [starPaf_zero_of_norm_eq_one hA, starPaf_zero_of_norm_eq_one hB, zero_mul, neg_zero,
+      AddChar.map_zero_eq_one, mul_one, star_add, star_natCast]
+    ring
+  have hoff :
+      ∑ s ∈ Finset.univ.erase (0 : ZMod L),
+          star (starPaf A s + starPaf B s) * stdAddChar (-(s * k)) =
+        (-2 : ℂ) * ∑ s ∈ Finset.univ.erase (0 : ZMod L), stdAddChar (s * (-k)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s hs ↦ ?_
+    rw [h s (Finset.ne_of_mem_erase hs), mul_neg]
+    simp
+  have hchar_sum : ∑ s : ZMod L, (stdAddChar (s * (-k)) : ℂ) = 0 := by
+    rw [AddChar.sum_mulShift (-k) (isPrimitive_stdAddChar L)]
+    simp [hk]
+  have herase : ∑ s ∈ Finset.univ.erase (0 : ZMod L), (stdAddChar (s * (-k)) : ℂ) = -1 := by
+    have hsplit := Finset.add_sum_erase Finset.univ (fun s : ZMod L ↦ (stdAddChar (s * (-k)) : ℂ))
+      (Finset.mem_univ (0 : ZMod L))
+    rw [zero_mul, AddChar.map_zero_eq_one, hchar_sum] at hsplit
+    exact eq_neg_of_add_eq_zero_right hsplit
+  rw [hzero, hoff, herase]
+  push_cast
+  ring
+
+/-- Spectral characterization of unit-norm `-2`-complementary Hermitian pairs:
+`IsComplementaryStarPAF A B (-2)` holds if and only if `psd A k + psd B k = 2 * L + 2` at every
+nonzero frequency `k ≠ 0`. -/
+theorem isComplementaryStarPAF_neg_two_iff_psd {A B : ZMod L → ℂ}
+    (hA : ∀ i, ‖A i‖ = 1) (hB : ∀ i, ‖B i‖ = 1) :
+    IsComplementaryStarPAF A B (-2) ↔
+      ∀ k : ZMod L, k ≠ 0 → psd A k + psd B k = 2 * (L : ℝ) + 2 := by
+  refine ⟨fun h k hk ↦ h.psd_add_psd_of_norm_eq_one hA hB hk, fun hpsd ↦ ?_⟩
+  have hsum_psd : psd A 0 + psd B 0 = 2 := by
+    have htot : ∑ k : ZMod L, (psd A k + psd B k) = 2 * (L : ℝ) ^ 2 := by
+      rw [Finset.sum_add_distrib, sum_psd, sum_psd]
+      have hnA : ∑ i : ZMod L, ‖A i‖ ^ 2 = (L : ℝ) := by simp [hA, _root_.ZMod.card]
+      have hnB : ∑ i : ZMod L, ‖B i‖ ^ 2 = (L : ℝ) := by simp [hB, _root_.ZMod.card]
+      rw [hnA, hnB]
+      ring
+    rw [← Finset.add_sum_erase Finset.univ (fun k : ZMod L ↦ psd A k + psd B k)
+      (Finset.mem_univ (0 : ZMod L))] at htot
+    have hoff :
+        ∑ k ∈ Finset.univ.erase (0 : ZMod L), (psd A k + psd B k) =
+          ∑ _k ∈ Finset.univ.erase (0 : ZMod L), (2 * (L : ℝ) + 2) :=
+      Finset.sum_congr rfl fun k hk ↦ hpsd k (Finset.ne_of_mem_erase hk)
+    rw [hoff, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ (0 : ZMod L)),
+      Finset.card_univ, _root_.ZMod.card, nsmul_eq_mul, Nat.cast_sub NeZero.one_le,
+      Nat.cast_one] at htot
+    linarith
+  let f : ZMod L → ℂ := fun t ↦ star (starPaf A t + starPaf B t)
+  let g : ZMod L → ℂ := fun t ↦ if t = 0 then 2 * (L : ℂ) else (-2 : ℂ)
+  have hdft_f (k : ZMod L) : 𝓕 f k = if k = 0 then (2 : ℂ) else 2 * (L : ℂ) + 2 := by
+    have h1 : 𝓕 f k = ((psd A k + psd B k : ℝ) : ℂ) := by
+      rw [dft_apply, Complex.ofReal_add, ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg,
+        ofReal_psd_complex_eq_sum_starPaf_stdAddChar_neg, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun t _ ↦ ?_
+      simp only [f, smul_eq_mul, star_add]
+      ring
+    rw [h1]
+    split_ifs with hk
+    · subst hk; exact_mod_cast hsum_psd
+    · exact_mod_cast hpsd k hk
+  have hdft_g (k : ZMod L) : 𝓕 g k = if k = 0 then (2 : ℂ) else 2 * (L : ℂ) + 2 := by
+    have hg_split (t : ZMod L) :
+        g t = (2 * (L : ℂ) + 2) * (Pi.single (0 : ZMod L) (1 : ℂ) : ZMod L → ℂ) t - 2 := by
+      by_cases ht : t = 0 <;> simp [g, ht]
+    have hconst : 𝓕 (fun _ : ZMod L ↦ (1 : ℂ)) k = if k = 0 then (L : ℂ) else 0 := by
+      rw [dft_apply]
+      have hmul (t : ZMod L) :
+          (stdAddChar (-(t * k)) : ℂ) • (1 : ℂ) = stdAddChar (t * (-k)) := by
+        rw [smul_eq_mul, mul_one, mul_neg]
+      simp_rw [hmul, AddChar.sum_mulShift (-k) (isPrimitive_stdAddChar L), _root_.ZMod.card]
+      by_cases hk : k = 0 <;> simp [hk]
+    have hdft_g' : 𝓕 g k = (2 * (L : ℂ) + 2) * 𝓕 (Pi.single (0 : ZMod L) (1 : ℂ)) k -
+        2 * 𝓕 (fun _ : ZMod L ↦ (1 : ℂ)) k := by
+      rw [dft_apply, dft_apply, dft_apply]
+      simp_rw [hg_split, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
+      congr 1 <;> refine Finset.sum_congr rfl fun t _ ↦ by ring
+    rw [hdft_g', dft_delta, zero_mul, neg_zero, AddChar.map_zero_eq_one, mul_one, hconst]
+    split_ifs <;> ring
+  have hfg : f = g := dft.injective (funext fun k ↦ (hdft_f k).trans (hdft_g k).symm)
+  intro s hs
+  have hfs := congrFun hfg s
+  simp only [f, g, hs, ↓reduceIte] at hfs
+  have hstar := congrArg star hfs
+  simpa using hstar
+
+end ComplementaryStarPAF
 
 /-- A Legendre pair of length `L` is a pair of `±1`-valued sequences `A, B : ZMod L → ℤ`
 whose off-zero periodic autocorrelations sum identically to `-2`. -/
@@ -615,6 +980,91 @@ theorem isLegendrePair_iff_psd {A B : ZMod L → ℤ}
 
 end LegendrePair
 
+/-! ### `Fin L ≃ ZMod L` Transport Bridges -/
+
+section FinEquivBridges
+
+variable {L : ℕ} [NeZero L]
+
+private lemma finEquiv_eq_natCast (k : Fin L) : finEquiv L k = (k.val : ZMod L) := by
+  cases L with
+  | zero => exact absurd rfl (NeZero.ne 0)
+  | succ m => exact (natCast_zmod_val (n := m + 1) k).symm
+
+/-- Transport of `PaperLib.ZMod.paf` along `ZMod.finEquiv L : Fin L ≃+* ZMod L`. -/
+theorem paf_comp_finEquiv_symm {R : Type*} [CommSemiring R] (a : Fin L → R) (s : Fin L) :
+    paf (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (finEquiv L s) =
+      ∑ k : Fin L, a k * a (k + s) := by
+  rw [paf_apply]
+  refine Fintype.sum_equiv (finEquiv L).symm.toEquiv _ _ fun x ↦ ?_
+  simp [map_add]
+
+/-- Transport of `PaperLib.ZMod.starPaf` along `ZMod.finEquiv L : Fin L ≃+* ZMod L`. -/
+theorem starPaf_comp_finEquiv_symm {R : Type*} [CommSemiring R] [Star R] (a : Fin L → R)
+    (s : Fin L) :
+    starPaf (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (finEquiv L s) =
+      ∑ k : Fin L, a k * star (a (k + s)) := by
+  rw [starPaf_apply]
+  refine Fintype.sum_equiv (finEquiv L).symm.toEquiv _ _ fun x ↦ ?_
+  simp [map_add]
+
+/-- Transport of `ZMod.cyclicTranslate` along `ZMod.finEquiv L : Fin L ≃+* ZMod L`. -/
+theorem cyclicTranslate_comp_finEquiv_symm {α : Type*} (a : Fin L → α) (m j : Fin L) :
+    cyclicTranslate (finEquiv L m) (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (finEquiv L j) =
+      a (j - m) := by
+  rw [cyclicTranslate_apply, ← map_sub, RingEquiv.symm_apply_apply]
+
+/-- Transport of `ZMod.dft` at negated frequency `-(finEquiv L s)` to the positive-exponent
+DFT on `Fin L → ℂ`. -/
+theorem dft_comp_finEquiv_symm_neg (a : Fin L → ℂ) (s : Fin L) :
+    𝓕 (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (-(finEquiv L s)) =
+      ∑ k : Fin L,
+        a k * Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (L : ℂ)) := by
+  rw [dft_apply]
+  refine Fintype.sum_equiv (finEquiv L).symm.toEquiv _ _ fun x ↦ ?_
+  change stdAddChar (-(((finEquiv L).symm x).val |> fun _ ↦ x * -(finEquiv L s))) •
+      a ((finEquiv L).symm x) = _
+  rw [smul_eq_mul, mul_comm (stdAddChar _)]
+  congr 1
+  have hx : x = finEquiv L ((finEquiv L).symm x) := ((finEquiv L).apply_symm_apply x).symm
+  conv_lhs => rw [hx, finEquiv_eq_natCast, finEquiv_eq_natCast]
+  have hcast : -((((finEquiv L).symm x).val : ZMod L) * -(s.val : ZMod L)) =
+      ((((((finEquiv L).symm x).val * s.val : ℕ) : ℤ)) : ZMod L) := by
+    simp [mul_neg, neg_neg]
+  rw [hcast, stdAddChar_coe]
+  push_cast
+  rfl
+
+/-- Transport of `ZMod.dft` at negated natural frequency `-(s : ZMod L)` to the root-of-unity
+DFT on `Fin L → ℂ`. -/
+theorem dft_comp_finEquiv_symm_neg_nat (a : Fin L → ℂ) (s : ℕ) :
+    𝓕 (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (-(s : ZMod L)) =
+      ∑ j : Fin L, a j * Complex.exp (2 * Real.pi * Complex.I / (L : ℂ)) ^ (j.val * s) := by
+  rw [dft_apply]
+  refine (Fintype.sum_equiv (finEquiv L).toEquiv _ _ fun j ↦ ?_).symm
+  change a j * Complex.exp (2 * Real.pi * Complex.I / (L : ℂ)) ^ (j.val * s) =
+    stdAddChar (-(finEquiv L j * -(s : ZMod L))) • a ((finEquiv L).symm (finEquiv L j))
+  rw [RingEquiv.symm_apply_apply, smul_eq_mul, mul_comm (stdAddChar _)]
+  congr 1
+  rw [finEquiv_eq_natCast]
+  have hcast : -((j.val : ZMod L) * -(s : ZMod L)) = (((j.val * s : ℕ) : ℤ) : ZMod L) := by
+    simp [mul_neg, neg_neg]
+  rw [hcast, stdAddChar_coe, ← Complex.exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- Transport of `PaperLib.ZMod.psd` at negated frequency `-(finEquiv L s)` to the squared norm
+of the positive-exponent DFT on `Fin L → ℂ`. -/
+theorem psd_comp_finEquiv_symm_neg (a : Fin L → ℂ) (s : Fin L) :
+    psd (fun x : ZMod L ↦ a ((finEquiv L).symm x)) (-(finEquiv L s)) =
+      ‖∑ k : Fin L,
+        a k * Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (L : ℂ))‖ ^
+          2 := by
+  rw [psd_apply, dft_comp_finEquiv_symm_neg]
+
+end FinEquivBridges
+
 /-! ### Concrete Witnesses and Even-Length Obstruction -/
 
 section Witnesses
@@ -647,7 +1097,7 @@ theorem zmodFiveWitnessB_apply (i : ZMod 5) :
 
 /-- `(PaperLib.ZMod.zmodFiveWitnessA, PaperLib.ZMod.zmodFiveWitnessB)` is a Legendre pair on
 `ZMod 5`. -/
-theorem isLegendrePair_zmodFiveWitness :
+private theorem isLegendrePair_zmodFiveWitness :
     IsLegendrePair zmodFiveWitnessA zmodFiveWitnessB := by
   rw [isLegendrePair_iff, isComplementaryPAF_iff]
   simp only [paf_apply, zmodFiveWitnessA_apply, zmodFiveWitnessB_apply]

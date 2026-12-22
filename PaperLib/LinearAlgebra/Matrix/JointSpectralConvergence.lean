@@ -27,6 +27,11 @@ backward products decay uniformly bounded by `C * δ ^ t`.
   `‖backwardProd A t 0‖ ≤ C * δ ^ t` whenever `S` is bounded and `jointSpectralRadius S < δ`.
 * `Matrix.jointSpectralRadius_lt_one_iff_forall_tendsto_backwardProd_zero`: for compact `S`,
   `jointSpectralRadius S < 1` iff every infinite backward product from `S` converges to `0`.
+
+## References
+
+* Ron Ofir, A. Stephen Morse, *On Determining the Convergence Rate of an Infinite Product of
+  Stochastic Matrices*, arXiv:2607.03623 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,7 +51,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Expresses `PaperLib.Matrix.backwardProd A n 0` as the product of
 `List.ofFn (fun r : Fin n ↦ A (n - 1 - r))`. -/
 theorem backwardProd_eq_list_ofFn_prod (A : ℕ → Matrix ι ι ℝ) (n : ℕ) :
-    backwardProd A n 0 = (List.ofFn (fun r : Fin n ↦ A (n - 1 - r.1))).prod := by
+    backwardProd A n 0 = (List.ofFn (fun r : Fin n ↦ A (n - 1 - r.val))).prod := by
   induction n with
   | zero => simp [backwardProd_self]
   | succ n ih =>
@@ -88,18 +93,18 @@ private lemma norm_backwardProd_le_pow_of_norm_le {A : ℕ → Matrix ι ι ℝ}
       (mul_le_mul (hA (t₀ + d)) ih (norm_nonneg _) hM0)
 
 private lemma continuous_backwardProd_subtype {S : Set (Matrix ι ι ℝ)} (k : ℕ) :
-    Continuous (fun ω : ℕ → S ↦ backwardProd (fun s ↦ (ω s).1) k 0) := by
+    Continuous (fun ω : ℕ → S ↦ backwardProd (fun s ↦ (ω s).val) k 0) := by
   induction k with
   | zero =>
     simp only [backwardProd_self]
     exact continuous_const
   | succ k ih =>
-    have hstep : (fun ω : ℕ → S ↦ backwardProd (fun s ↦ (ω s).1) (k + 1) 0) =
-        fun ω ↦ (ω k).1 * backwardProd (fun s ↦ (ω s).1) k 0 := by
+    have hstep : (fun ω : ℕ → S ↦ backwardProd (fun s ↦ (ω s).val) (k + 1) 0) =
+        fun ω ↦ (ω k).val * backwardProd (fun s ↦ (ω s).val) k 0 := by
       funext ω
-      exact backwardProd_succ_left (Q := fun s ↦ (ω s).1) (Nat.zero_le k)
+      exact backwardProd_succ_left (Q := fun s ↦ (ω s).val) (Nat.zero_le k)
     rw [hstep]
-    exact (continuous_subtype_val.comp (continuous_apply k)).mul ih
+    exact (continuous_subtypeVal.comp (continuous_apply k)).mul ih
 
 private lemma rpow_inv_nat_le_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {k : ℕ} (hk : 0 < k) :
     x ^ (k : ℝ)⁻¹ ≤ y ↔ x ≤ y ^ k := by
@@ -135,14 +140,14 @@ theorem exists_not_tendsto_backwardProd_zero_of_one_le_jointSpectralRadius
   push Not at h_all
   have : CompactSpace S := isCompact_iff_compactSpace.mp hK
   let U : {k : ℕ // 1 ≤ k} → Set (ℕ → S) :=
-    fun k ↦ {ω : ℕ → S | ‖backwardProd (fun s ↦ (ω s).1) k.1 0‖ < (1 / 2 : ℝ)}
+    fun k ↦ {ω : ℕ → S | ‖backwardProd (fun s ↦ (ω s).val) k.val 0‖ < (1 / 2 : ℝ)}
   have hU_open : ∀ k, IsOpen (U k) := fun k ↦
-    isOpen_Iio.preimage (continuous_norm.comp (continuous_backwardProd_subtype k.1))
+    isOpen_Iio.preimage (continuous_norm.comp (continuous_backwardProd_subtype k.val))
   have hU_cover : (Set.univ : Set (ℕ → S)) ⊆ ⋃ k, U k := by
     intro ω _
-    have hlim : Tendsto (fun t ↦ ‖backwardProd (fun s ↦ (ω s).1) t 0‖) atTop (𝓝 0) := by
-      simpa using (h_all (fun s ↦ (ω s).1) (fun s ↦ (ω s).2)).norm
-    have hev : ∀ᶠ t in atTop, 1 ≤ t ∧ ‖backwardProd (fun s ↦ (ω s).1) t 0‖ < (1 / 2 : ℝ) :=
+    have hlim : Tendsto (fun t ↦ ‖backwardProd (fun s ↦ (ω s).val) t 0‖) atTop (𝓝 0) := by
+      simpa using (h_all (fun s ↦ (ω s).val) (fun s ↦ (ω s).property)).norm
+    have hev : ∀ᶠ t in atTop, 1 ≤ t ∧ ‖backwardProd (fun s ↦ (ω s).val) t 0‖ < (1 / 2 : ℝ) :=
       (eventually_ge_atTop 1).and (hlim.eventually (gt_mem_nhds (by norm_num)))
     obtain ⟨k, hk1, hklt⟩ := hev.exists
     exact Set.mem_iUnion.mpr ⟨⟨k, hk1⟩, hklt⟩
@@ -155,14 +160,14 @@ theorem exists_not_tendsto_backwardProd_zero_of_one_le_jointSpectralRadius
   let T : ℕ := F.sup' hF_ne Subtype.val
   have hT_pos : 1 ≤ T := by
     obtain ⟨k₀, hk₀⟩ := hF_ne
-    exact k₀.2.trans (Finset.le_sup' Subtype.val hk₀)
+    exact k₀.property.trans (Finset.le_sup' Subtype.val hk₀)
   have hprefix : ∀ (A : ℕ → Matrix ι ι ℝ), (∀ t, A t ∈ S) →
       ∃ k : ℕ, 1 ≤ k ∧ k ≤ T ∧ ‖backwardProd A k 0‖ < (1 / 2 : ℝ) := by
     intro A hA
     have hmem := hF_cover (Set.mem_univ (fun t : ℕ ↦ (⟨A t, hA t⟩ : S)))
     obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hmem
     obtain ⟨hkF, hkU⟩ := Set.mem_iUnion.mp hk
-    exact ⟨k.1, k.2, Finset.le_sup' Subtype.val hkF, hkU⟩
+    exact ⟨k.val, k.property, Finset.le_sup' Subtype.val hkF, hkU⟩
   let M : ℝ := max 1 (jointProductOpNormSup S 1)
   have hM1 : 1 ≤ M := le_max_left _ _
   have hM0 : 0 ≤ M := zero_le_one.trans hM1
@@ -232,8 +237,8 @@ theorem exists_not_tendsto_backwardProd_zero_of_one_le_jointSpectralRadius
         rw [backwardProd_eq_list_ofFn_prod]
         congr 1
         refine List.ofFn_inj.mpr (funext fun r ↦ ?_)
-        have hr : m * T - 1 - r.1 < m * T := by omega
-        have hidx : (⟨m * T - 1 - (m * T - 1 - r.1), by omega⟩ : Fin (m * T)) = r := by
+        have hr : m * T - 1 - r.val < m * T := by omega
+        have hidx : (⟨m * T - 1 - (m * T - 1 - r.val), by omega⟩ : Fin (m * T)) = r := by
           ext; dsimp; omega
         simp only [A, hr, ↓reduceDIte, hidx]
       rw [← hprod_eq]

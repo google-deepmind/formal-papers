@@ -692,17 +692,17 @@ private lemma restrictCut_interprets {L : Language.{u, v}}
     let S := {q : Q // ∃ x : M, J.Realize Empty.elim ![x] ∧ hV.proj x = q}
     ∃ (instS : Language.arithmetic.Structure S) (πS : M → S),
       @SyntacticInterpretation.Interprets _ _ (I.restrictCut J) M _ S instS πS ∧
-      (∀ x : M, x ∈ (I.restrictCut J).domSet M → (πS x).1 = hV.proj x) ∧
-      (Structure.funMap (M := S) (L := Language.arithmetic) zeroFunc ![] ).1 =
+      (∀ x : M, x ∈ (I.restrictCut J).domSet M → (πS x).val = hV.proj x) ∧
+      (Structure.funMap (M := S) (L := Language.arithmetic) zeroFunc ![] ).val =
         Structure.funMap (M := Q) zeroFunc ![] ∧
-      (Structure.funMap (M := S) (L := Language.arithmetic) oneFunc ![] ).1 =
+      (Structure.funMap (M := S) (L := Language.arithmetic) oneFunc ![] ).val =
         Structure.funMap (M := Q) oneFunc ![] ∧
-      (∀ a b : S, (Structure.funMap (M := S) (L := Language.arithmetic) addFunc ![a, b]).1 =
-        Structure.funMap (M := Q) addFunc ![a.1, b.1]) ∧
-      (∀ a b : S, (Structure.funMap (M := S) (L := Language.arithmetic) mulFunc ![a, b]).1 =
-        Structure.funMap (M := Q) mulFunc ![a.1, b.1]) ∧
+      (∀ a b : S, (Structure.funMap (M := S) (L := Language.arithmetic) addFunc ![a, b]).val =
+        Structure.funMap (M := Q) addFunc ![a.val, b.val]) ∧
+      (∀ a b : S, (Structure.funMap (M := S) (L := Language.arithmetic) mulFunc ![a, b]).val =
+        Structure.funMap (M := Q) mulFunc ![a.val, b.val]) ∧
       (∀ a b : S, @Structure.RelMap Language.arithmetic S instS 2 leSymb ![a, b] ↔
-        Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![a.1, b.1]) := by
+        Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![a.val, b.val]) := by
   classical
   let hV := hI.validIn_of_models M
   let _ := hV.quotientStructure
@@ -726,16 +726,16 @@ private lemma restrictCut_interprets {L : Language.{u, v}}
   have h1S : ∃ x : M, J.Realize Empty.elim ![x] ∧ hV.proj x = Structure.funMap oneFunc ![] :=
     ⟨z1, hJz1, hπz1⟩
   have haddS : ∀ a b : S, ∃ x : M, J.Realize Empty.elim ![x] ∧
-      hV.proj x = Structure.funMap addFunc ![a.1, b.1] := fun a b ↦ by
-    obtain ⟨xa, hJa, hπa⟩ := a.2; obtain ⟨xb, hJb, hπb⟩ := b.2
+      hV.proj x = Structure.funMap addFunc ![a.val, b.val] := fun a b ↦ by
+    obtain ⟨xa, hJa, hπa⟩ := a.property; obtain ⟨xb, hJb, hπb⟩ := b.property
     obtain ⟨z, hz, hπz⟩ := hV.interprets_quotient.surjOn_dom
       (Structure.funMap addFunc ![hV.proj xa, hV.proj xb])
     exact ⟨z, ((I.realize_cutClosedAddSentence_iff hV.interprets_quotient J).mp
       (hJ.2.2.2.2.1.realize_sentence M)) xa xb z (hsub xa hJa) (hsub xb hJb) hz hJa hJb hπz,
       by rw [hπz, hπa, hπb]⟩
   have hmulS : ∀ a b : S, ∃ x : M, J.Realize Empty.elim ![x] ∧
-      hV.proj x = Structure.funMap mulFunc ![a.1, b.1] := fun a b ↦ by
-    obtain ⟨xa, hJa, hπa⟩ := a.2; obtain ⟨xb, hJb, hπb⟩ := b.2
+      hV.proj x = Structure.funMap mulFunc ![a.val, b.val] := fun a b ↦ by
+    obtain ⟨xa, hJa, hπa⟩ := a.property; obtain ⟨xb, hJb, hπb⟩ := b.property
     obtain ⟨z, hz, hπz⟩ := hV.interprets_quotient.surjOn_dom
       (Structure.funMap mulFunc ![hV.proj xa, hV.proj xb])
     exact ⟨z, ((I.realize_cutClosedMulSentence_iff hV.interprets_quotient J).mp
@@ -746,18 +746,18 @@ private lemma restrictCut_interprets {L : Language.{u, v}}
         | 0, Sum.inl .zero => ⟨Structure.funMap zeroFunc ![], h0S⟩
         | 0, Sum.inl .one => ⟨Structure.funMap oneFunc ![], h1S⟩
         | 2, Sum.inl .add =>
-          ⟨Structure.funMap addFunc ![(xs 0).1, (xs 1).1], haddS (xs 0) (xs 1)⟩
+          ⟨Structure.funMap addFunc ![(xs 0).val, (xs 1).val], haddS (xs 0) (xs 1)⟩
         | 2, Sum.inl .mul =>
-          ⟨Structure.funMap mulFunc ![(xs 0).1, (xs 1).1], hmulS (xs 0) (xs 1)⟩
+          ⟨Structure.funMap mulFunc ![(xs 0).val, (xs 1).val], hmulS (xs 0) (xs 1)⟩
         | _, Sum.inr f => f.elim
       RelMap := fun {m} R xs ↦ match m, R with
         | _, Sum.inl r => r.elim
         | 2, Sum.inr .le =>
-          Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![(xs 0).1, (xs 1).1] }
+          Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![(xs 0).val, (xs 1).val] }
   let πS : M → S := fun x ↦ if hx : J.Realize Empty.elim ![x] then ⟨hV.proj x, x, hx, rfl⟩
     else ⟨Structure.funMap zeroFunc ![], h0S⟩
   have hπS : ∀ x : M,
-      x ∈ (I.restrictCut J).domSet M → (πS x).1 = hV.proj x := fun x hx ↦ by
+      x ∈ (I.restrictCut J).domSet M → (πS x).val = hV.proj x := fun x hx ↦ by
     have hJx := ((I.mem_domSet_restrictCut_iff J M x).mp hx).2
     dsimp only [πS]; rw [dite_eq_left_of_eq_true (eq_true hJx)]
   refine ⟨instS, πS, ⟨?_, ?_, ?_, ?_⟩, hπS, rfl, rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl,
@@ -789,13 +789,13 @@ private lemma restrictCut_interprets {L : Language.{u, v}}
         have hp : hV.proj ∘ zs = ![hV.proj (zs 0), hV.proj (zs 1)] := by
           ext i; fin_cases i <;> rfl
         change Structure.funMap (M := Q) addFunc (hV.proj ∘ zs) = _ ↔
-          Structure.funMap (M := Q) addFunc ![(πS (zs 0)).1, (πS (zs 1)).1] = _
+          Structure.funMap (M := Q) addFunc ![(πS (zs 0)).val, (πS (zs 1)).val] = _
         rw [hp, hπS (zs 0) (hzs 0), hπS (zs 1) (hzs 1)]
       | mul =>
         have hp : hV.proj ∘ zs = ![hV.proj (zs 0), hV.proj (zs 1)] := by
           ext i; fin_cases i <;> rfl
         change Structure.funMap (M := Q) mulFunc (hV.proj ∘ zs) = _ ↔
-          Structure.funMap (M := Q) mulFunc ![(πS (zs 0)).1, (πS (zs 1)).1] = _
+          Structure.funMap (M := Q) mulFunc ![(πS (zs 0)).val, (πS (zs 1)).val] = _
         rw [hp, hπS (zs 0) (hzs 0), hπS (zs 1) (hzs 1)]
     · exact f.elim
   · intro m R zs hzs
@@ -812,7 +812,7 @@ private lemma restrictCut_interprets {L : Language.{u, v}}
         ext i; fin_cases i <;> rfl
       have hp₂ : ∀ a b : S,
           @Structure.RelMap Language.arithmetic S instS 2 (Sum.inr orderRel.le) ![a, b] ↔
-          @Structure.RelMap Language.arithmetic Q _ 2 (Sum.inr orderRel.le) ![a.1, b.1] :=
+          @Structure.RelMap Language.arithmetic Q _ 2 (Sum.inr orderRel.le) ![a.val, b.val] :=
         fun _ _ ↦ Iff.rfl
       rw [hp₁, hpS, hp₂, hπS (zs 0) (hzs 0), hπS (zs 1) (hzs 1)]
 

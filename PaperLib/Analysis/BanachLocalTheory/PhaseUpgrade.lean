@@ -130,14 +130,14 @@ theorem exists_zeta_unconditional_spreadingNorm
   -- Define `u j := ∑ r ∈ range (K * L j), ζ ^ r • single r 1`.
   let u (j : ℕ) : ℕ →₀ 𝕜 := ∑ r ∈ range (K * L j), ζ ^ r • Finsupp.single r (1 : 𝕜)
   have hu_apply (j k : ℕ) : u j k = if k < K * L j then ζ ^ k else 0 := by
-    simp only [u, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    simp only [u, sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
     split_ifs with hk
     · rw [Finset.sum_eq_single k]
       · simp
-      · intro r _ hne; simp [hne]
+      · intro r _ hne; simp [hne.symm]
       · intro h; exact absurd (mem_range.2 hk) h
     · refine Finset.sum_eq_zero fun r hr ↦ ?_
-      have hne : r ≠ k := by have := mem_range.1 hr; omega
+      have hne : k ≠ r := by have := mem_range.1 hr; omega
       simp [hne]
   have hu_supp (j : ℕ) : (u j).support ⊆ range (K * L j) := by
     intro k hk
@@ -264,32 +264,32 @@ theorem exists_zeta_unconditional_spreadingNorm
           (a i * ζ ^ (r + s' i)) • Finsupp.single (i * W + r) (1 : 𝕜)
         have hbulk₀_apply (k : ℕ) :
             bulk₀ k = a (k / W) * ζ ^ (k % W + s' (k / W)) := by
-          simp only [bulk₀, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply,
+          simp only [bulk₀, sum_apply, smul_apply, Finsupp.single_apply,
             smul_eq_mul, mul_ite, mul_one, mul_zero]
           by_cases hdiv : k / W ∈ a.support
           · rw [Finset.sum_eq_single (k / W)]
             · rw [Finset.sum_eq_single (k % W)]
               · simp [mul_comm, Nat.div_add_mod]
               · intro r hr hne
-                have hne' : k / W * W + r ≠ k := fun heq ↦ by
+                have hne' : k ≠ k / W * W + r := fun heq ↦ by
                   have hm : k % W = r := by
-                    rw [← heq]; exact mul_add_mod_eq (mem_range.1 hr)
+                    rw [heq]; exact mul_add_mod_eq (mem_range.1 hr)
                   exact hne hm.symm
                 simp [hne']
               · intro h; exact absurd (mem_range.2 (Nat.mod_lt k hW_pos)) h
             · intro i _ hne
               refine Finset.sum_eq_zero fun r hr ↦ ?_
-              have hne' : i * W + r ≠ k := fun heq ↦ by
+              have hne' : k ≠ i * W + r := fun heq ↦ by
                 have hd : k / W = i := by
-                  rw [← heq]; exact mul_add_div_eq hW_pos (mem_range.1 hr)
+                  rw [heq]; exact mul_add_div_eq hW_pos (mem_range.1 hr)
                 exact hne hd.symm
               simp [hne']
             · intro h; exact absurd hdiv h
           · rw [Finsupp.notMem_support_iff.1 hdiv, zero_mul]
             refine Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun r hr ↦ ?_
-            have hne' : i * W + r ≠ k := fun heq ↦ by
+            have hne' : k ≠ i * W + r := fun heq ↦ by
               have hd : k / W = i := by
-                rw [← heq]; exact mul_add_div_eq hW_pos (mem_range.1 hr)
+                rw [heq]; exact mul_add_div_eq hW_pos (mem_range.1 hr)
               exact hdiv (hd ▸ hi)
             simp [hne']
         let φ₁ : ℕ → ℕ := fun k ↦ (k / W) * M + k % W
@@ -323,7 +323,7 @@ theorem exists_zeta_unconditional_spreadingNorm
           have hsupp : (contigBlock M (u j) (mulPhase ζ s' a) - bulk₀.mapDomain φ₁).support ⊆
               a.support.biUnion (fun i ↦ (range K).image (fun t ↦ i * M + (W + t))) := by
             intro k hk
-            rw [Finsupp.mem_support_iff, Finsupp.sub_apply,
+            rw [Finsupp.mem_support_iff, sub_apply,
               contigBlock_apply (hu_supp j) (hKL_pos j), mulPhase_apply, hu_apply] at hk
             have hrM : k % M < M := Nat.mod_lt k (hKL_pos j)
             by_cases hrW : k % M < W
@@ -368,7 +368,7 @@ theorem exists_zeta_unconditional_spreadingNorm
                     have hEq : W + t = p % W := by rw [← hmod1, ← hp, hmod2]
                     have := Nat.mod_lt p hW_pos
                     omega
-                  rw [Finsupp.sub_apply, contigBlock_apply (hu_supp j) (hKL_pos j),
+                  rw [sub_apply, contigBlock_apply (hu_supp j) (hKL_pos j),
                     mulPhase_apply, hu_apply, Finsupp.mapDomain_of_notMem_range _ _ hnotφ₁,
                     mul_add_div_eq (hKL_pos j) hrM, mul_add_mod_eq hrM, sub_zero]
                   have hrM' : W + t < K * L j := hrM
@@ -395,7 +395,7 @@ theorem exists_zeta_unconditional_spreadingNorm
           have hsupp : (contigBlock M (u j) a - bulk₀.mapDomain φ₂).support ⊆
               a.support.biUnion (fun i ↦ (bdy i).image (fun r ↦ i * M + r)) := by
             intro k hk
-            rw [Finsupp.mem_support_iff, Finsupp.sub_apply,
+            rw [Finsupp.mem_support_iff, sub_apply,
               contigBlock_apply (hu_supp j) (hKL_pos j), hu_apply] at hk
             have hrM : k % M < M := Nat.mod_lt k (hKL_pos j)
             by_cases hmid : s' (k / M) ≤ k % M ∧ k % M < s' (k / M) + W
@@ -455,7 +455,7 @@ theorem exists_zeta_unconditional_spreadingNorm
                     have := Nat.mod_lt p hW_pos
                     rw [← hd] at hm'
                     omega
-                  rw [Finsupp.sub_apply, contigBlock_apply (hu_supp j) (hKL_pos j), hu_apply,
+                  rw [sub_apply, contigBlock_apply (hu_supp j) (hKL_pos j), hu_apply,
                     Finsupp.mapDomain_of_notMem_range _ _ hnotφ₂,
                     mul_add_div_eq (hKL_pos j) hrM, mul_add_mod_eq hrM, sub_zero]
                   have hrM' : r < K * L j := hrM
@@ -499,13 +499,13 @@ theorem exists_zeta_unconditional_spreadingNorm
     simp only [μs, μ₀.contigNorm_apply]
     -- Decompose `contigBlock (K * L j) (u j) (constBlock 𝕜 m)` into `K` residue classes mod `K`.
     let slice (t : Fin K) : Finset ℕ :=
-      (range (m * L j)).image (fun q ↦ q * K + t.1)
+      (range (m * L j)).image (fun q ↦ q * K + t.val)
     have hdecomp : contigBlock (K * L j) (u j) (constBlock 𝕜 m) =
-        ∑ t : Fin K, ζ ^ t.1 • indicatorVec 𝕜 (slice t) := by
+        ∑ t : Fin K, ζ ^ t.val • indicatorVec 𝕜 (slice t) := by
       ext k
       rw [contigBlock_apply (hu_supp j) (hKL_pos j), constBlock_apply, hu_apply,
-        Finset.sum_apply']
-      simp only [Finsupp.smul_apply, indicatorVec_apply, smul_eq_mul]
+        sum_apply]
+      simp only [smul_apply, indicatorVec_apply, smul_eq_mul]
       by_cases hlt : k < m * (K * L j)
       · have hdiv_lt : k / (K * L j) < m :=
           Nat.div_lt_of_lt_mul (by linarith [mul_comm m (K * L j)])
@@ -527,7 +527,7 @@ theorem exists_zeta_unconditional_spreadingNorm
           have hnot : k ∉ slice t := by
             intro hmem
             obtain ⟨q, _, hqeq⟩ := mem_image.1 hmem
-            have hmod : k % K = t.1 := by rw [← hqeq]; exact mul_add_mod_eq t.isLt
+            have hmod : k % K = t.val := by rw [← hqeq]; exact mul_add_mod_eq t.isLt
             exact hne (Fin.ext hmod.symm)
           simp [hnot]
         · intro h; exact absurd (mem_univ _) h
@@ -538,7 +538,7 @@ theorem exists_zeta_unconditional_spreadingNorm
             rw [mul_comm, Nat.div_add_mod]
           have hmod : k % (K * L j) < K * L j := Nat.mod_lt k (hKL_pos j)
           nlinarith)
-        have hsum0 : ∑ t : Fin K, ζ ^ t.1 * (if k ∈ slice t then (1 : 𝕜) else 0) = 0 := by
+        have hsum0 : ∑ t : Fin K, ζ ^ t.val * (if k ∈ slice t then (1 : 𝕜) else 0) = 0 := by
           refine Finset.sum_eq_zero fun t _ ↦ ?_
           have hnot : k ∉ slice t := by
             intro hmem
@@ -546,14 +546,14 @@ theorem exists_zeta_unconditional_spreadingNorm
             have hqlt : q < m * L j := mem_range.1 hq
             have hle : (q + 1) * K ≤ (m * L j) * K := Nat.mul_le_mul_right K hqlt
             have hmul_eq : (m * L j) * K = m * (K * L j) := by ring
-            have ht : t.1 < K := t.isLt
+            have ht : t.val < K := t.isLt
             have hqK : q * K + K ≤ m * (K * L j) := by nlinarith
             omega
           simp [hnot]
         rw [hsum0]
         simp [hdiv_ge]
     have hslice_norm (t : Fin K) :
-        μ₀ (ζ ^ t.1 • indicatorVec 𝕜 (slice t)) = μ₀ (constBlock 𝕜 (m * L j)) := by
+        μ₀ (ζ ^ t.val • indicatorVec 𝕜 (slice t)) = μ₀ (constBlock 𝕜 (m * L j)) := by
       rw [μ₀.smul, norm_pow, hζ_norm, one_pow, one_mul, μ₀.indicatorVec_eq_constBlock]
       congr 1
       rw [card_image_of_injective _ (fun q₁ q₂ h ↦

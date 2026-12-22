@@ -48,6 +48,11 @@ long-run variance, and finite-sample Bartlett kernel nonnegativity:
   `ProbabilityTheory.mul_bartlettLongRunVar_eq_sum_sq`,
   `ProbabilityTheory.bartlettLongRunVar_nonneg`: Bartlett kernel long-run variance estimator,
   windowed block-sum identity, and universal nonnegativity.
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -638,8 +643,8 @@ theorem sampleAutocov_eq_zero_of_le_natAbs {n : ℕ} (x : Fin n → ℝ) {h : �
         (fun p : Fin n × Fin n ↦ (p.1 : ℤ) - (p.2 : ℤ) = h) = ∅ := by
     rw [Finset.filter_eq_empty_iff]
     intro p _ hsub
-    have hp1 : p.1.1 < n := p.1.isLt
-    have hp2 : p.2.1 < n := p.2.isLt
+    have hp1 : p.1.val < n := p.1.isLt
+    have hp2 : p.2.val < n := p.2.isLt
     omega
   rw [hfilter, Finset.sum_empty, mul_zero]
 
@@ -670,7 +675,7 @@ lemma extendSampleZero_def {n : ℕ} (x : Fin n → ℝ) (t : ℤ) :
 @[simp, grind =]
 lemma extendSampleZero_natCast {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
     extendSampleZero x (i : ℤ) = x i := by
-  have hi : 0 ≤ (i : ℤ) ∧ (i : ℤ) < (n : ℤ) := ⟨Nat.cast_nonneg i.1, Nat.cast_lt.mpr i.isLt⟩
+  have hi : 0 ≤ (i : ℤ) ∧ (i : ℤ) < (n : ℤ) := ⟨Nat.cast_nonneg i.val, Nat.cast_lt.mpr i.isLt⟩
   rw [extendSampleZero_def, dite_eq_left hi]
   rfl
 

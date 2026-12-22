@@ -6,6 +6,8 @@ public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Moments
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.LinearAlgebra.Matrix.Signature
 
+import Mathlib.Data.Fin.Tuple.Sort
+
 /-!
 # Symmetric Matrix Signatures, Descartes Variations, and BKR Sign Counting
 
@@ -61,6 +63,12 @@ signatures of polynomial families on real symmetric matrices.
   `Matrix.symmSigWitnessFinThree_bkr_fin_two`,
   `Matrix.skewWitnessFinTwo`, `Matrix.skewWitnessFinTwo_def`,
   `Matrix.skewWitnessFinTwo_signature_ne_signVariations`.
+
+## References
+
+* Hoon Hong, Daniel Profili, J. Rafael Sendra, *Conditions for eigenvalue configurations of two
+  real symmetric matrices (signature approach)*, arXiv:2401.00866 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

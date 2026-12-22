@@ -14,6 +14,11 @@ positive homogeneity, isometric covariance, idempotence, direct-sum compatibilit
 and concavity; canonical arithmetic, parallel-sum, and harmonic operator means; the universal
 harmonic–arithmetic sandwich `A ! B ≤ A σ B ≤ A ∇_{1/2} B` for symmetric means; and a `2 × 2`
 indefinite counterexample showing `± X ≤ A, B` does not imply `X ≤ harmonicMean A B`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

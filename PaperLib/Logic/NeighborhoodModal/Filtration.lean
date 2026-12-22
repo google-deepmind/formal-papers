@@ -348,14 +348,14 @@ theorem IsFiltration.filtrationImage_box_eq_of_eq {F : NeighborhoodFrame W} {V :
 to $\{\varphi \in S \mid (F, V), w \models \varphi\}$. -/
 def filtrationTruthAssignment (F : NeighborhoodFrame W) (V : K → Set W)
     (S : Set (ModalFormula K)) : F.FiltrationQuotient V S → Set S :=
-  Quotient.lift (fun w ↦ {φ : S | φ.1.NbhdSatisfies F V w}) fun _ _ h ↦ by
-    ext φ; exact h φ.1 φ.2
+  Quotient.lift (fun w ↦ {φ : S | φ.val.NbhdSatisfies F V w}) fun _ _ h ↦ by
+    ext φ; exact h φ.val φ.property
 
 /-- Evaluating `filtrationTruthAssignment` at `F.filtrationProj V S w`. -/
 @[simp, grind =] theorem filtrationTruthAssignment_proj (F : NeighborhoodFrame W) (V : K → Set W)
     (S : Set (ModalFormula K)) (w : W) :
     F.filtrationTruthAssignment V S (F.filtrationProj V S w) =
-      {φ : S | φ.1.NbhdSatisfies F V w} := rfl
+      {φ : S | φ.val.NbhdSatisfies F V w} := rfl
 
 /-- Injectivity of `NeighborhoodFrame.filtrationTruthAssignment`. -/
 theorem filtrationTruthAssignment_injective (F : NeighborhoodFrame W) (V : K → Set W)

@@ -3,7 +3,11 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 public import TauCeti.MeasureTheory.Function.Lp.Order
 
 import TauCeti.Analysis.Convolution.Young
@@ -40,6 +44,11 @@ convolution with `besselKernel k` maps `L^q(E; ℝ)` onto the `L^q` value image 
 * `TauCeti.exists_wkp_value_eq_convolutionLp_besselKernel`,
   `TauCeti.exists_convolutionLp_besselKernel_eq_value`: surjectivity of `G_k ⋆ ·` onto
   `W^{k,q}(E)` for `1 < q < ∞` and `k ≥ 1`.
+
+## References
+
+* Hank Flury, Jan Hannig, Richard Smith, *Constrained Fiducial Inference for Gaussian Models*,
+  arXiv:2602.11080 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

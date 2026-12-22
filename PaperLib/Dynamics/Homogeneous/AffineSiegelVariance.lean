@@ -47,6 +47,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/bf02392493`.
 * Jayadev S. Athreya and G. A. Margulis, *Logarithm laws for unipotent flows, I*, J. Mod. Dyn. 3
   (2009), no. 3, 359–378, `doi:10.3934/jmd.2009.3.359`.
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -68,41 +70,41 @@ private noncomputable def affineShiftV {d : ℕ} (v : Fin d → ℤ) (N : ℕ) :
   fun i ↦ (v i : ℝ) / (N : ℝ)
 
 private lemma sl_inv_mulVec_cancel {R : Type*} [CommRing R] {d : ℕ}
-    (g : SL(d, R)) (u : Fin d → R) : g⁻¹.1.mulVec (g.1.mulVec u) = u := by
-  rw [Matrix.mulVec_mulVec, show g⁻¹.1 * g.1 = 1 from congrArg Subtype.val (inv_mul_cancel g),
+    (g : SL(d, R)) (u : Fin d → R) : g⁻¹.val.mulVec (g.val.mulVec u) = u := by
+  rw [Matrix.mulVec_mulVec, show g⁻¹.val * g.val = 1 from congrArg Subtype.val (inv_mul_cancel g),
     Matrix.one_mulVec]
 
 private lemma sl_mulVec_inv_cancel {R : Type*} [CommRing R] {d : ℕ}
-    (g : SL(d, R)) (u : Fin d → R) : g.1.mulVec (g⁻¹.1.mulVec u) = u := by
-  rw [Matrix.mulVec_mulVec, show g.1 * g⁻¹.1 = 1 from congrArg Subtype.val (mul_inv_cancel g),
+    (g : SL(d, R)) (u : Fin d → R) : g.val.mulVec (g⁻¹.val.mulVec u) = u := by
+  rw [Matrix.mulVec_mulVec, show g.val * g⁻¹.val = 1 from congrArg Subtype.val (mul_inv_cancel g),
     Matrix.one_mulVec]
 
 private lemma sl_mulVec_eq_zero_iff {R : Type*} [CommRing R] {d : ℕ}
-    (g : SL(d, R)) (u : Fin d → R) : g.1.mulVec u = 0 ↔ u = 0 :=
+    (g : SL(d, R)) (u : Fin d → R) : g.val.mulVec u = 0 ↔ u = 0 :=
   ⟨fun h ↦ by
-    have h1 := congrArg (g⁻¹.1.mulVec ·) h
+    have h1 := congrArg (g⁻¹.val.mulVec ·) h
     rwa [sl_inv_mulVec_cancel, Matrix.mulVec_zero] at h1,
    fun h ↦ by rw [h, Matrix.mulVec_zero]⟩
 
 private lemma sl_mulVec_ne_zero_iff {R : Type*} [CommRing R] {d : ℕ}
-    (g : SL(d, R)) (u : Fin d → R) : g.1.mulVec u ≠ 0 ↔ u ≠ 0 :=
+    (g : SL(d, R)) (u : Fin d → R) : g.val.mulVec u ≠ 0 ↔ u ≠ 0 :=
   (sl_mulVec_eq_zero_iff g u).not
 
 private lemma continuous_sl_mulVec {d : ℕ} (g : SL(d, ℝ)) :
-    Continuous (fun w : Fin d → ℝ ↦ g.1.mulVec w) :=
+    Continuous (fun w : Fin d → ℝ ↦ g.val.mulVec w) :=
   continuous_pi fun i ↦ by
     simp only [Matrix.mulVec, dotProduct]
     exact continuous_finsetSum Finset.univ fun j _ ↦ continuous_const.mul (continuous_apply j)
 
 private lemma continuous_sl_mulVec_prod {d : ℕ} (g : SL(d, ℝ)) :
-    Continuous (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) :=
+    Continuous (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) :=
   ((continuous_sl_mulVec g).comp continuous_fst).prodMk
     ((continuous_sl_mulVec g).comp continuous_snd)
 
 private lemma continuous_sl_mulVec_const {d : ℕ} (u : Fin d → ℝ) :
-    Continuous (fun g : SL(d, ℝ) ↦ g.1.mulVec u) :=
+    Continuous (fun g : SL(d, ℝ) ↦ g.val.mulVec u) :=
   continuous_pi fun i ↦ by
-    have hval : Continuous (fun g : SL(d, ℝ) ↦ g.1) := continuous_subtype_val
+    have hval : Continuous (fun g : SL(d, ℝ) ↦ g.val) := continuous_subtypeVal
     simp only [Matrix.mulVec, dotProduct]
     exact continuous_finsetSum Finset.univ fun j _ ↦
       ((continuous_apply j).comp ((continuous_apply i).comp hval)).mul continuous_const
@@ -121,44 +123,44 @@ private lemma exists_equiv_mul_affineCongruenceV {d : ℕ} {v : Fin d → ℤ} {
     {γ : SL(d, ℝ)} (hγ : γ ∈ affineCongruenceSubgroup d v N) :
     ∃ e : (Fin d → ℤ) ≃ (Fin d → ℤ),
       ∀ z : Fin d → ℤ,
-        γ.1.mulVec (fun i ↦ (z i : ℝ) + affineShiftV v N i) =
+        γ.val.mulVec (fun i ↦ (z i : ℝ) + affineShiftV v N i) =
           (fun i ↦ ((e z i : ℤ) : ℝ) + affineShiftV v N i) := by
   obtain ⟨γ₀, hcong, rfl⟩ := mem_affineCongruenceSubgroup_iff.mp hγ
   have hmul_cast : ∀ w : Fin d → ℤ,
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec (fun i ↦ (w i : ℝ)) =
-        fun i ↦ ((γ₀.1.mulVec w i : ℤ) : ℝ) := fun w ↦ by
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec (fun i ↦ (w i : ℝ)) =
+        fun i ↦ ((γ₀.val.mulVec w i : ℤ) : ℝ) := fun w ↦ by
     ext i; simp [Matrix.mulVec, dotProduct]
   by_cases hN : N = 0
   · subst hN
     let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
-      { toFun := fun z ↦ γ₀.1.mulVec z
-        invFun := fun z ↦ γ₀⁻¹.1.mulVec z
+      { toFun := fun z ↦ γ₀.val.mulVec z
+        invFun := fun z ↦ γ₀⁻¹.val.mulVec z
         left_inv := sl_inv_mulVec_cancel γ₀
         right_inv := sl_mulVec_inv_cancel γ₀ }
     refine ⟨e, fun z ↦ ?_⟩
     have hshift : affineShiftV v 0 = 0 := by ext i; simp [affineShiftV]
     simpa [hshift, e] using hmul_cast z
-  · have hdvd : ∀ i : Fin d, (N : ℤ) ∣ (γ₀.1.mulVec v i - v i) := fun i ↦
-      (ZMod.intCast_eq_intCast_iff_dvd_sub (v i) (γ₀.1.mulVec v i) N).mp (hcong i).symm
+  · have hdvd : ∀ i : Fin d, (N : ℤ) ∣ (γ₀.val.mulVec v i - v i) := fun i ↦
+      (ZMod.intCast_eq_intCast_iff_dvd_sub (v i) (γ₀.val.mulVec v i) N).mp (hcong i).symm
     choose k hk using hdvd
     let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
-      { toFun := fun z ↦ γ₀.1.mulVec z + k
-        invFun := fun z ↦ γ₀⁻¹.1.mulVec (z - k)
+      { toFun := fun z ↦ γ₀.val.mulVec z + k
+        invFun := fun z ↦ γ₀⁻¹.val.mulVec (z - k)
         left_inv := fun z ↦ by
-          change γ₀⁻¹.1.mulVec (γ₀.1.mulVec z + k - k) = z
+          change γ₀⁻¹.val.mulVec (γ₀.val.mulVec z + k - k) = z
           rw [add_sub_cancel_right, sl_inv_mulVec_cancel]
         right_inv := fun z ↦ by
-          change γ₀.1.mulVec (γ₀⁻¹.1.mulVec (z - k)) + k = z
+          change γ₀.val.mulVec (γ₀⁻¹.val.mulVec (z - k)) + k = z
           rw [sl_mulVec_inv_cancel, sub_add_cancel] }
     refine ⟨e, fun z ↦ ?_⟩
     have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN
     ext i
-    have hv_eq : ((γ₀.1.mulVec v i : ℤ) : ℝ) = (v i : ℝ) + (N : ℝ) * (k i : ℝ) := by
-      have : γ₀.1.mulVec v i = v i + (N : ℤ) * k i := by linarith [hk i]
+    have hv_eq : ((γ₀.val.mulVec v i : ℤ) : ℝ) = (v i : ℝ) + (N : ℝ) * (k i : ℝ) := by
+      have : γ₀.val.mulVec v i = v i + (N : ℤ) * k i := by linarith [hk i]
       exact_mod_cast this
-    have hlin : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec
+    have hlin : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec
         (fun j ↦ (z j : ℝ) + affineShiftV v N j) i =
-        ((γ₀.1.mulVec z i : ℤ) : ℝ) + ((γ₀.1.mulVec v i : ℤ) : ℝ) / (N : ℝ) := by
+        ((γ₀.val.mulVec z i : ℤ) : ℝ) + ((γ₀.val.mulVec v i : ℤ) : ℝ) / (N : ℝ) := by
       have h1 : (fun j ↦ (z j : ℝ) + affineShiftV v N j) =
           (fun j ↦ (z j : ℝ)) + (N : ℝ)⁻¹ • (fun j ↦ (v j : ℝ)) := by
         ext j; simp [affineShiftV, div_eq_inv_mul]
@@ -177,8 +179,8 @@ private noncomputable def affinePairMeasureRaw (d : ℕ) (v : Fin d → ℤ) (N 
     if (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i) = 0 ∨
        (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i) = 0 then 0
     else Measure.dirac
-      (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-       g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i))
+      (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+       g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i))
 
 private lemma affinePairMeasureRaw_apply (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     (g : SL(d, ℝ)) (S : Set ((Fin d → ℝ) × (Fin d → ℝ))) :
@@ -186,15 +188,15 @@ private lemma affinePairMeasureRaw_apply (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
       ∑' p : (Fin d → ℤ) × (Fin d → ℤ),
         (S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})).indicator
           (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-          (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-           g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) := by
+          (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+           g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) := by
   rw [affinePairMeasureRaw, Measure.sum_apply_of_countable]
   refine tsum_congr fun ⟨z₁, z₂⟩ ↦ ?_
   set u₁ : Fin d → ℝ := fun i ↦ (z₁ i : ℝ) + affineShiftV v N i
   set u₂ : Fin d → ℝ := fun i ↦ (z₂ i : ℝ) + affineShiftV v N i
   by_cases h0 : u₁ = 0 ∨ u₂ = 0
   · simp only [h0, ↓reduceIte, FunLike.coe_zero, Pi.zero_apply]
-    have hnot : (g.1.mulVec u₁, g.1.mulVec u₂) ∉
+    have hnot : (g.val.mulVec u₁, g.val.mulVec u₂) ∉
         S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) := by
       rintro ⟨-, h1, h2⟩
       rcases h0 with h10 | h20
@@ -203,13 +205,13 @@ private lemma affinePairMeasureRaw_apply (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     exact (Set.indicator_of_notMem hnot _).symm
   · push Not at h0
     simp only [h0.1, h0.2, or_self, ↓reduceIte, Measure.dirac_apply]
-    have hg1 : g.1.mulVec u₁ ≠ 0 := (sl_mulVec_ne_zero_iff g u₁).mpr h0.1
-    have hg2 : g.1.mulVec u₂ ≠ 0 := (sl_mulVec_ne_zero_iff g u₂).mpr h0.2
-    by_cases hS : (g.1.mulVec u₁, g.1.mulVec u₂) ∈ S
-    · have hS' : (g.1.mulVec u₁, g.1.mulVec u₂) ∈
+    have hg1 : g.val.mulVec u₁ ≠ 0 := (sl_mulVec_ne_zero_iff g u₁).mpr h0.1
+    have hg2 : g.val.mulVec u₂ ≠ 0 := (sl_mulVec_ne_zero_iff g u₂).mpr h0.2
+    by_cases hS : (g.val.mulVec u₁, g.val.mulVec u₂) ∈ S
+    · have hS' : (g.val.mulVec u₁, g.val.mulVec u₂) ∈
           S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) := ⟨hS, hg1, hg2⟩
       simp [Set.indicator_of_mem hS, Set.indicator_of_mem hS']
-    · have hS' : (g.1.mulVec u₁, g.1.mulVec u₂) ∉
+    · have hS' : (g.val.mulVec u₁, g.val.mulVec u₂) ∉
           S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) := fun h ↦ hS h.1
       simp [Set.indicator_of_notMem hS, Set.indicator_of_notMem hS']
 
@@ -223,8 +225,8 @@ private lemma affinePairMeasureRaw_prod (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
   refine tsum_congr fun z₁ ↦ ?_
   rw [← ENNReal.tsum_mul_left]
   refine tsum_congr fun z₂ ↦ ?_
-  set x₁ := g.1.mulVec fun i ↦ (z₁ i : ℝ) + affineShiftV v N i
-  set x₂ := g.1.mulVec fun i ↦ (z₂ i : ℝ) + affineShiftV v N i
+  set x₁ := g.val.mulVec fun i ↦ (z₁ i : ℝ) + affineShiftV v N i
+  set x₂ := g.val.mulVec fun i ↦ (z₂ i : ℝ) + affineShiftV v N i
   have hset : (A ×ˢ B) ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) =
       (A \ {0}) ×ˢ (B \ {0}) := by
     ext ⟨y₁, y₂⟩
@@ -248,15 +250,15 @@ private lemma affinePairMeasureRaw_mul_right {d : ℕ} {v : Fin d → ℤ} {N : 
   rw [← (e.prodCongr e).tsum_eq (f := fun p : (Fin d → ℤ) × (Fin d → ℤ) ↦
     (S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})).indicator
       (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-      (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-       g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)))]
+      (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+       g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)))]
   refine tsum_congr fun ⟨z₁, z₂⟩ ↦ ?_
-  have h1 : (g * γ).1.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) =
-      g.1.mulVec (fun i ↦ ((e z₁ i : ℤ) : ℝ) + affineShiftV v N i) := by
-    change (g.1 * γ.1).mulVec _ = _; rw [← Matrix.mulVec_mulVec, he z₁]
-  have h2 : (g * γ).1.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) =
-      g.1.mulVec (fun i ↦ ((e z₂ i : ℤ) : ℝ) + affineShiftV v N i) := by
-    change (g.1 * γ.1).mulVec _ = _; rw [← Matrix.mulVec_mulVec, he z₂]
+  have h1 : (g * γ).val.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) =
+      g.val.mulVec (fun i ↦ ((e z₁ i : ℤ) : ℝ) + affineShiftV v N i) := by
+    change (g.val * γ.val).mulVec _ = _; rw [← Matrix.mulVec_mulVec, he z₁]
+  have h2 : (g * γ).val.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) =
+      g.val.mulVec (fun i ↦ ((e z₂ i : ℤ) : ℝ) + affineShiftV v N i) := by
+    change (g.val * γ.val).mulVec _ = _; rw [← Matrix.mulVec_mulVec, he z₂]
   simp only [Equiv.prodCongr_apply, Prod.map_apply, h1, h2]
 
 private noncomputable def affinePairMeasure (d : ℕ) (v : Fin d → ℤ) (N : ℕ) :
@@ -285,14 +287,14 @@ private lemma measurable_affinePairMeasure_apply (d : ℕ) (v : Fin d → ℤ) (
         fun g : SL(d, ℝ) ↦ ∑' p : (Fin d → ℤ) × (Fin d → ℤ),
           (S ∩ ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})).indicator
             (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-            (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-             g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) :=
+            (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+             g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) :=
       funext fun g ↦ affinePairMeasureRaw_apply d v N g S
     rw [heq]
     refine Measurable.tsum fun p ↦ ?_
     have hcont : Continuous fun g : SL(d, ℝ) ↦
-        (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-         g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) :=
+        (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+         g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) :=
       (continuous_sl_mulVec_const _).prodMk (continuous_sl_mulVec_const _)
     exact (measurable_const.indicator hT).comp hcont.measurable
   exact hmeas_raw ht
@@ -300,7 +302,7 @@ private lemma measurable_affinePairMeasure_apply (d : ℕ) (v : Fin d → ℤ) (
 private lemma affinePairMeasure_smul (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     (h : SL(d, ℝ)) (x : SL(d, ℝ) ⧸ affineCongruenceSubgroup d v N) :
     affinePairMeasure d v N (h • x) =
-      Measure.map (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (h.1.mulVec p.1, h.1.mulVec p.2))
+      Measure.map (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (h.val.mulVec p.1, h.val.mulVec p.2))
         (affinePairMeasure d v N x) := by
   induction x using QuotientGroup.induction_on with
   | H g =>
@@ -308,29 +310,29 @@ private lemma affinePairMeasure_smul (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     ext S hS
     rw [Measure.map_apply hcont.measurable hS]
     change affinePairMeasureRaw d v N (h * g) S =
-      affinePairMeasureRaw d v N g ((fun p ↦ (h.1.mulVec p.1, h.1.mulVec p.2)) ⁻¹' S)
+      affinePairMeasureRaw d v N g ((fun p ↦ (h.val.mulVec p.1, h.val.mulVec p.2)) ⁻¹' S)
     rw [affinePairMeasureRaw_apply, affinePairMeasureRaw_apply]
     refine tsum_congr fun ⟨z₁, z₂⟩ ↦ ?_
-    set x₁ := g.1.mulVec fun i ↦ (z₁ i : ℝ) + affineShiftV v N i
-    set x₂ := g.1.mulVec fun i ↦ (z₂ i : ℝ) + affineShiftV v N i
-    have hm1 : (h * g).1.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) = h.1.mulVec x₁ := by
-      change (h.1 * g.1).mulVec _ = _; rw [Matrix.mulVec_mulVec]
-    have hm2 : (h * g).1.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) = h.1.mulVec x₂ := by
-      change (h.1 * g.1).mulVec _ = _; rw [Matrix.mulVec_mulVec]
+    set x₁ := g.val.mulVec fun i ↦ (z₁ i : ℝ) + affineShiftV v N i
+    set x₂ := g.val.mulVec fun i ↦ (z₂ i : ℝ) + affineShiftV v N i
+    have hm1 : (h * g).val.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) = h.val.mulVec x₁ := by
+      change (h.val * g.val).mulVec _ = _; rw [Matrix.mulVec_mulVec]
+    have hm2 : (h * g).val.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) = h.val.mulVec x₂ := by
+      change (h.val * g.val).mulVec _ = _; rw [Matrix.mulVec_mulVec]
     change (S ∩ ({w : Fin d → ℝ | w ≠ 0} ×ˢ {w : Fin d → ℝ | w ≠ 0})).indicator
       (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-      ((h * g).1.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i),
-       (h * g).1.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i)) = _
+      ((h * g).val.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i),
+       (h * g).val.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i)) = _
     rw [hm1, hm2]
-    by_cases hmem : (h.1.mulVec x₁, h.1.mulVec x₂) ∈
+    by_cases hmem : (h.val.mulVec x₁, h.val.mulVec x₂) ∈
         S ∩ ({w : Fin d → ℝ | w ≠ 0} ×ˢ {w : Fin d → ℝ | w ≠ 0})
-    · have hmem' : (x₁, x₂) ∈ ((fun p ↦ (h.1.mulVec p.1, h.1.mulVec p.2)) ⁻¹' S) ∩
+    · have hmem' : (x₁, x₂) ∈ ((fun p ↦ (h.val.mulVec p.1, h.val.mulVec p.2)) ⁻¹' S) ∩
           ({w : Fin d → ℝ | w ≠ 0} ×ˢ {w : Fin d → ℝ | w ≠ 0}) :=
         ⟨hmem.1, (sl_mulVec_ne_zero_iff h x₁).mp hmem.2.1,
           (sl_mulVec_ne_zero_iff h x₂).mp hmem.2.2⟩
       rw [Set.indicator_of_mem hmem, Set.indicator_of_mem hmem']
       rfl
-    · have hmem' : (x₁, x₂) ∉ ((fun p ↦ (h.1.mulVec p.1, h.1.mulVec p.2)) ⁻¹' S) ∩
+    · have hmem' : (x₁, x₂) ∉ ((fun p ↦ (h.val.mulVec p.1, h.val.mulVec p.2)) ⁻¹' S) ∩
           ({w : Fin d → ℝ | w ≠ 0} ×ˢ {w : Fin d → ℝ | w ≠ 0}) := fun h1 ↦
         hmem ⟨h1.1, (sl_mulVec_ne_zero_iff h x₁).mpr h1.2.1,
           (sl_mulVec_ne_zero_iff h x₂).mpr h1.2.2⟩
@@ -339,13 +341,14 @@ private lemma affinePairMeasure_smul (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
 /-! ### Step 1: Linearly independent pairs -/
 
 private lemma linearIndependent_mulVec_iff {d : ℕ} (g : SL(d, ℝ)) (w₁ w₂ : Fin d → ℝ) :
-    LinearIndependent ℝ ![g.1.mulVec w₁, g.1.mulVec w₂] ↔ LinearIndependent ℝ ![w₁, w₂] := by
+    LinearIndependent ℝ ![g.val.mulVec w₁, g.val.mulVec w₂] ↔ LinearIndependent ℝ ![w₁, w₂] := by
   let eL : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    { toLinearMap := g.1.mulVecLin
-      invFun := g⁻¹.1.mulVec
+    { toLinearMap := g.val.mulVecLin
+      invFun := g⁻¹.val.mulVec
       left_inv := sl_inv_mulVec_cancel g
       right_inv := sl_mulVec_inv_cancel g }
-  have hcomp : ![g.1.mulVec w₁, g.1.mulVec w₂] = (eL : (Fin d → ℝ) → (Fin d → ℝ)) ∘ ![w₁, w₂] := by
+  have hcomp : ![g.val.mulVec w₁, g.val.mulVec w₂] = (eL : (Fin d → ℝ) → (Fin d →
+      ℝ)) ∘ ![w₁, w₂] := by
     ext i j; fin_cases i <;> rfl
   rw [hcomp]
   exact eL.toLinearMap.linearIndependent_iff eL.ker
@@ -397,10 +400,11 @@ private lemma lintegral_affinePairMeasure_indep_le {d : ℕ} (hd : 3 ≤ d)
       (lintegral_affineLatticeMeasure_ball_pow_lt_top (p := 2) (by omega) (by omega) v hN
         (show 1 ≤ R' by dsimp [R']; linarith [le_max_right R 1]))
   have hinv : ∀ g : SL(d, ℝ),
-      Measure.map (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) ν = ν := by
+      Measure.map (fun p : (Fin d → ℝ) × (Fin d →
+          ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) ν = ν := by
     intro g
     have hcont := continuous_sl_mulVec_prod g
-    have hpre_indep : (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) ⁻¹'
+    have hpre_indep : (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) ⁻¹'
         indepPairSet d = indepPairSet d := by
       ext ⟨w₁, w₂⟩
       simp only [Set.mem_preimage, mem_indepPairSet_iff]
@@ -409,7 +413,7 @@ private lemma lintegral_affinePairMeasure_indep_le {d : ℕ} (hd : 3 ≤ d)
     rw [Measure.map_apply hcont.measurable hS,
       Measure.bind_apply (hcont.measurable hS) hK.aemeasurable,
       Measure.bind_apply hS hK.aemeasurable]
-    have hstep : ∀ x, K x ((fun p ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) ⁻¹' S) = K (g • x) S := by
+    have hstep : ∀ x, K x ((fun p ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) ⁻¹' S) = K (g • x) S := by
       intro x
       dsimp only [K]
       rw [Measure.restrict_apply (hcont.measurable hS), Measure.restrict_apply hS,
@@ -675,7 +679,7 @@ private lemma tsum_int_natAbs_eq_two_mul {g : ℕ → ℝ≥0∞} (hg0 : g 0 = 0
   let e : Bool × ℕ ≃ {b : ℤ // b ≠ 0} :=
     { toFun := fun p ↦
         if p.1 then ⟨(p.2 + 1 : ℕ), by omega⟩ else ⟨-((p.2 + 1 : ℕ) : ℤ), by omega⟩
-      invFun := fun b ↦ (decide (0 < b.1), b.1.natAbs - 1)
+      invFun := fun b ↦ (decide (0 < b.val), b.val.natAbs - 1)
       left_inv := fun ⟨s, m⟩ ↦ by
         cases s
         · exact Prod.ext (decide_eq_false (by dsimp; omega)) (by dsimp; omega)
@@ -685,9 +689,9 @@ private lemma tsum_int_natAbs_eq_two_mul {g : ℕ → ℝ≥0∞} (hg0 : g 0 = 0
         by_cases hpos : 0 < b
         · simp only [decide_eq_true hpos, ↓reduceIte]; omega
         · simp only [decide_eq_false hpos, Bool.false_eq_true, ↓reduceIte]; omega }
-  have hzero : (∑' b : ℤ, g b.natAbs) = ∑' b : {b : ℤ // b ≠ 0}, g b.1.natAbs := by
+  have hzero : (∑' b : ℤ, g b.natAbs) = ∑' b : {b : ℤ // b ≠ 0}, g b.val.natAbs := by
     rw [tsum_eq_add_tsum_ite (0 : ℤ), Int.natAbs_zero, hg0, zero_add]
-    have hsub : (∑' b : {b : ℤ // b ≠ 0}, g b.1.natAbs) =
+    have hsub : (∑' b : {b : ℤ // b ≠ 0}, g b.val.natAbs) =
         ∑' b : ℤ, ({b : ℤ | b ≠ 0}).indicator (fun b : ℤ ↦ g b.natAbs) b :=
       tsum_subtype ({b : ℤ | b ≠ 0}) (fun b : ℤ ↦ g b.natAbs)
     rw [hsub]
@@ -695,13 +699,13 @@ private lemma tsum_int_natAbs_eq_two_mul {g : ℕ → ℝ≥0∞} (hg0 : g 0 = 0
     by_cases hb : b = 0
     · subst hb; simp
     · rw [ite_eq_right hb, Set.indicator_of_mem hb]
-  rw [hzero, ← e.tsum_eq (fun b : {b : ℤ // b ≠ 0} ↦ g b.1.natAbs), tsum_prod', tsum_fintype]
-  have htrue : (∑' m : ℕ, g (e (true, m)).1.natAbs) = ∑' m : ℕ, g m := by
+  rw [hzero, ← e.tsum_eq (fun b : {b : ℤ // b ≠ 0} ↦ g b.val.natAbs), tsum_prod', tsum_fintype]
+  have htrue : (∑' m : ℕ, g (e (true, m)).val.natAbs) = ∑' m : ℕ, g m := by
     rw [tsum_eq_zero_add' (f := g) CompleteLattice.summable, hg0, zero_add]
     refine tsum_congr fun m ↦ ?_
     change g (((m + 1 : ℕ) : ℤ)).natAbs = g (m + 1)
     rw [Int.natAbs_natCast]
-  have hfalse : (∑' m : ℕ, g (e (false, m)).1.natAbs) = ∑' m : ℕ, g m := by
+  have hfalse : (∑' m : ℕ, g (e (false, m)).val.natAbs) = ∑' m : ℕ, g m := by
     rw [tsum_eq_zero_add' (f := g) CompleteLattice.summable, hg0, zero_add]
     refine tsum_congr fun m ↦ ?_
     change g (-((m + 1 : ℕ) : ℤ)).natAbs = g (m + 1)
@@ -759,36 +763,36 @@ private lemma affinePairMeasureRaw_dep_le_tsum {d : ℕ} (v : Fin d → ℤ) {N 
     ((fun x : Fin d → ℝ ↦ ((b : ℝ) / (N : ℝ)) • x) ⁻¹' A)
   rw [affinePairMeasureRaw_apply]
   let P_dep : Set ((Fin d → ℤ) × (Fin d → ℤ)) :=
-    {p | (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-          g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∈
+    {p | (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+          g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∈
           ((A ×ˢ A) \ indepPairSet d) ∩
             ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})}
   let Q_tri : Set ((ℕ × ℤ) × (Fin d → ℤ)) :=
     {t | 1 ≤ t.1.1 ∧ t.1.2 ≠ 0 ∧ t.2 ≠ 0 ∧
-      g.1.mulVec (fun i ↦ (t.2 i : ℝ)) ∈ S_ab t.1.1 t.1.2}
+      g.val.mulVec (fun i ↦ (t.2 i : ℝ)) ∈ S_ab t.1.1 t.1.2}
   -- Step 1: Rewrite both sides as extended cardinalities `P_dep.encard` and `Q_tri.encard`.
   have hlhs_card : ∑' p : (Fin d → ℤ) × (Fin d → ℤ),
       (((A ×ˢ A) \ indepPairSet d) ∩
         ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})).indicator
         (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-        (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-         g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) =
+        (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+         g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) =
       (P_dep.encard : ℝ≥0∞) := by
     have hind : ∀ p : (Fin d → ℤ) × (Fin d → ℤ),
         (((A ×ˢ A) \ indepPairSet d) ∩
           ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0})).indicator
           (1 : (Fin d → ℝ) × (Fin d → ℝ) → ℝ≥0∞)
-          (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-           g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) =
+          (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+           g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) =
         P_dep.indicator 1 p := fun p ↦ by
       by_cases hp : p ∈ P_dep
-      · have hp' : (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-            g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∈
+      · have hp' : (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+            g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∈
             ((A ×ˢ A) \ indepPairSet d) ∩
               ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) := hp
         rw [Set.indicator_of_mem hp', Set.indicator_of_mem hp]; rfl
-      · have hp' : (g.1.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
-            g.1.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∉
+      · have hp' : (g.val.mulVec (fun i ↦ (p.1 i : ℝ) + affineShiftV v N i),
+            g.val.mulVec (fun i ↦ (p.2 i : ℝ) + affineShiftV v N i)) ∉
             ((A ×ˢ A) \ indepPairSet d) ∩
               ({x : Fin d → ℝ | x ≠ 0} ×ˢ {x : Fin d → ℝ | x ≠ 0}) := hp
         rw [Set.indicator_of_notMem hp', Set.indicator_of_notMem hp]
@@ -808,16 +812,16 @@ private lemma affinePairMeasureRaw_dep_le_tsum {d : ℕ} (v : Fin d → ℤ) {N 
         have hshift0 : (fun i : Fin d ↦ (p i : ℝ) + ((0 : Fin d → ℤ) i : ℝ) / ((1 : ℕ) : ℝ)) =
             fun i ↦ (p i : ℝ) := by ext i; simp
         rw [hshift0]
-        have hgp0 : g.1.mulVec (fun i ↦ (p i : ℝ)) = 0 ↔ p = 0 := by
+        have hgp0 : g.val.mulVec (fun i ↦ (p i : ℝ)) = 0 ↔ p = 0 := by
           rw [sl_mulVec_eq_zero_iff]
           constructor
           · intro h; ext i; exact Int.cast_eq_zero.mp (congrFun h i)
           · rintro rfl; ext i; simp
         by_cases hp : ((a, b), p) ∈ Q_tri
-        · have hmem : g.1.mulVec (fun i ↦ (p i : ℝ)) ∈ S_ab a b \ {0} :=
+        · have hmem : g.val.mulVec (fun i ↦ (p i : ℝ)) ∈ S_ab a b \ {0} :=
             ⟨hp.2.2.2, fun h ↦ hp.2.2.1 (hgp0.mp h)⟩
           rw [Set.indicator_of_mem hp, Set.indicator_of_mem hmem]; rfl
-        · have hnot : g.1.mulVec (fun i ↦ (p i : ℝ)) ∉ S_ab a b \ {0} := fun h ↦
+        · have hnot : g.val.mulVec (fun i ↦ (p i : ℝ)) ∉ S_ab a b \ {0} := fun h ↦
             hp ⟨hab.1, hab.2, fun hp0 ↦ h.2 (hgp0.mpr hp0), h.1⟩
           rw [Set.indicator_of_notMem hp, Set.indicator_of_notMem hnot]
       · rw [ite_eq_right hab]
@@ -832,8 +836,8 @@ private lemma affinePairMeasureRaw_dep_le_tsum {d : ℕ} (v : Fin d → ℤ) {N 
   -- Step 2: Construct an injection `P_dep → Q_tri` via primitive decomposition of `N z_k + v`.
   have hinj : ∃ φ : P_dep → Q_tri, Function.Injective φ := by
     have hex : ∀ z : P_dep, ∃ t : Q_tri,
-        (∀ i, (N : ℤ) * z.1.1 i + v i = (t.1.1.1 : ℤ) * t.1.2 i) ∧
-        (∀ i, (N : ℤ) * z.1.2 i + v i = t.1.1.2 * t.1.2 i) := by
+        (∀ i, (N : ℤ) * z.val.1 i + v i = (t.val.1.1 : ℤ) * t.val.2 i) ∧
+        (∀ i, (N : ℤ) * z.val.2 i + v i = t.val.1.2 * t.val.2 i) := by
       rintro ⟨⟨z₁, z₂⟩, ⟨⟨⟨hA1, hA2⟩, hdep_g⟩, hg1_ne, hg2_ne⟩⟩
       let u₁ : Fin d → ℤ := fun i ↦ (N : ℤ) * z₁ i + v i
       let u₂ : Fin d → ℤ := fun i ↦ (N : ℤ) * z₂ i + v i
@@ -847,18 +851,18 @@ private lemma affinePairMeasureRaw_dep_le_tsum {d : ℕ} (v : Fin d → ℤ) {N 
           Int.cast_mul, Int.cast_natCast]; field_simp [hN_pos.ne']
       have hu₁_ne0 : u₁ ≠ 0 := fun h ↦ hg1_ne (by
         have hz : (fun i : Fin d ↦ ((0 : Fin d → ℤ) i : ℝ)) = 0 := by ext i; simp
-        change g.1.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) = 0
+        change g.val.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) = 0
         rw [hscale1, h, hz, smul_zero, Matrix.mulVec_zero])
       have hu₂_ne0 : u₂ ≠ 0 := fun h ↦ hg2_ne (by
         have hz : (fun i : Fin d ↦ ((0 : Fin d → ℤ) i : ℝ)) = 0 := by ext i; simp
-        change g.1.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) = 0
+        change g.val.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) = 0
         rw [hscale2, h, hz, smul_zero, Matrix.mulVec_zero])
       have hdep_u : ¬ LinearIndependent ℝ ![fun i ↦ (u₁ i : ℝ), fun i ↦ (u₂ i : ℝ)] := by
         intro hli
         apply hdep_g
         rw [mem_indepPairSet_iff, linearIndependent_pair_iff_exists_minor_ne_zero]
-        have hlin_g : LinearIndependent ℝ ![g.1.mulVec (fun i ↦ (u₁ i : ℝ)),
-            g.1.mulVec (fun i ↦ (u₂ i : ℝ))] :=
+        have hlin_g : LinearIndependent ℝ ![g.val.mulVec (fun i ↦ (u₁ i : ℝ)),
+            g.val.mulVec (fun i ↦ (u₂ i : ℝ))] :=
           (linearIndependent_mulVec_iff g _ _).mpr hli
         rw [linearIndependent_pair_iff_exists_minor_ne_zero] at hlin_g
         obtain ⟨i, j, hminor⟩ := hlin_g
@@ -873,19 +877,19 @@ private lemma affinePairMeasureRaw_dep_le_tsum {d : ℕ} (v : Fin d → ℤ) {N 
         linarith
       obtain ⟨p, a, b, hp_ne, ha_ge, hb_ne, hu₁_p, hu₂_p⟩ :=
         exists_primitive_decomp_of_not_linearIndependent hu₁_ne0 hu₂_ne0 hdep_u
-      have hmemS : g.1.mulVec (fun i ↦ (p i : ℝ)) ∈ S_ab a b := by
+      have hmemS : g.val.mulVec (fun i ↦ (p i : ℝ)) ∈ S_ab a b := by
         constructor
-        · change ((a : ℝ) / (N : ℝ)) • g.1.mulVec (fun i ↦ (p i : ℝ)) ∈ A
-          have heq : ((a : ℝ) / (N : ℝ)) • g.1.mulVec (fun i ↦ (p i : ℝ)) =
-              g.1.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) := by
+        · change ((a : ℝ) / (N : ℝ)) • g.val.mulVec (fun i ↦ (p i : ℝ)) ∈ A
+          have heq : ((a : ℝ) / (N : ℝ)) • g.val.mulVec (fun i ↦ (p i : ℝ)) =
+              g.val.mulVec (fun i ↦ (z₁ i : ℝ) + affineShiftV v N i) := by
             rw [hscale1, ← Matrix.mulVec_smul]
             congr 1; ext i
             simp only [Pi.smul_apply, smul_eq_mul, hu₁_p i, Int.cast_mul, Int.cast_natCast]
             ring
           rwa [heq]
-        · change ((b : ℝ) / (N : ℝ)) • g.1.mulVec (fun i ↦ (p i : ℝ)) ∈ A
-          have heq : ((b : ℝ) / (N : ℝ)) • g.1.mulVec (fun i ↦ (p i : ℝ)) =
-              g.1.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) := by
+        · change ((b : ℝ) / (N : ℝ)) • g.val.mulVec (fun i ↦ (p i : ℝ)) ∈ A
+          have heq : ((b : ℝ) / (N : ℝ)) • g.val.mulVec (fun i ↦ (p i : ℝ)) =
+              g.val.mulVec (fun i ↦ (z₂ i : ℝ) + affineShiftV v N i) := by
             rw [hscale2, ← Matrix.mulVec_smul]
             congr 1; ext i
             simp only [Pi.smul_apply, smul_eq_mul, hu₂_p i, Int.cast_mul]

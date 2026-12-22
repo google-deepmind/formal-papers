@@ -75,6 +75,11 @@ to nonnegative radially decreasing integrable kernels $\varphi$:
 * `PaperLib.MeasureTheory.ConvMaximalVariationConjecture1D`,
   `PaperLib.MeasureTheory.ConvMaximalVariationConjecture`: canonical open variation conjectures,
   with `_def` lemmas and unconditional constant-function witnesses.
+
+## References
+
+* Emanuel Carneiro, Julian Weigt, *On the variation and asymptotics of maximal functions*,
+  arXiv:2610.18544 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma superlevel_ae_eq_empty_or_ball {ψ : E → ℝ} (hψ : IsRadiallyD
   have hψ' : ∀ ⦃x y : E⦄, ‖x‖ ≤ ‖y‖ → ψ y ≤ ψ x := (isRadiallyDecreasing_def ψ).mp hψ
   by_cases hempty : {z : E | s < ψ z} = ∅
   · exact Or.inl (by simp [hempty])
-  have hne : {z : E | s < ψ z}.Nonempty := Set.nonempty_iff_ne_empty.mpr hempty
+  have hne : {z : E | s < ψ z}.Nonempty := Set.ne_empty_iff_nonempty.mp hempty
   rcases subsingleton_or_nontrivial E with _ | _
   · right
     refine ⟨1, one_pos, ?_⟩
@@ -163,7 +168,7 @@ private lemma superlevel_eq_ball_or_closedBall_or_univ {ψ : E → ℝ} (hψ : I
   let S : Set E := {z : E | s < ψ z}
   by_cases hempty : S = ∅
   · exact Or.inl hempty
-  have hne : S.Nonempty := Set.nonempty_iff_ne_empty.mpr hempty
+  have hne : S.Nonempty := Set.ne_empty_iff_nonempty.mp hempty
   by_cases hbdd : BddAbove (norm '' S)
   · right; right
     set R : ℝ := sSup (norm '' S)
@@ -346,7 +351,7 @@ theorem eConvMaximal_le_maximalFunction {φ : E → ℝ} (hφ_nn : ∀ y, 0 ≤ 
         rw [hshift_set, hball_pre]
         exact hsub_mp.quasiMeasurePreserving.preimage_ae_eq hae
       rw [Measure.restrict_congr_set hae', measure_congr hae, ← μ.addHaar_ball_center x]
-      exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hr measure_ball_lt_top.ne
+      exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
   have hlayer_one : ∫⁻ s in Ioi (0 : ℝ), μ {z : E | s < ψ z} = 1 := by
     rw [← lintegral_eq_lintegral_meas_lt μ (.of_forall hψ_nn) hψ_meas.aemeasurable,
       ← ofReal_integral_eq_lintegral_ofReal hψ_int (.of_forall hψ_nn), hψ_one, ENNReal.ofReal_one]

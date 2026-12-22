@@ -36,6 +36,12 @@ axioms.
   `MeasureTheory.periodicSymmRearr_equimeasurable`, `MeasureTheory.integral_sq_periodicSymmRearr`,
   `MeasureTheory.periodicSymmRearr_eq_self_of_even_antitone`,
   `MeasureTheory.periodicSymmRearr_eq_of_approx_equimeasurable`.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -6,8 +6,8 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 
-import all PaperLib.AlgebraicGeometry.Analytification.Projective
-import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+import PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+import Mathlib.RingTheory.Localization.Free
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 
 /-!
@@ -32,10 +32,11 @@ identifications for closed subschemes `Proj (R[X₀, …, Xₙ] ⧸ I) ↪ proje
 * `AlgebraicGeometry.homogeneousIdealBaseChange`, `AlgebraicGeometry.projectiveSpaceBaseChange`,
   `AlgebraicGeometry.projQuotientBaseChange`, `AlgebraicGeometry.isPullback_projQuotientBaseChange`:
   base change of homogeneous ideals and projective quotient schemes.
-* `AlgebraicGeometry.projectiveSpaceChartCommRingIso`,
-  `AlgebraicGeometry.projQuotientGradingι_ker_comap_chartIso`,
-  `AlgebraicGeometry.basicOpen_chartIso_dehomogenize_X`: explicit standard-chart ring
-  identifications and kernel computation for `projQuotientGradingι I`.
+* `AlgebraicGeometry.projQuotClosedImm`,
+  `AlgebraicGeometry.projectiveSpaceChartCommRingIso`,
+  `AlgebraicGeometry.projQuotClosedImm_ker_comap_chartIso`,
+  `AlgebraicGeometry.basicOpen_chartIso_dehomogenize_X`: canonical closed immersion, explicit
+  standard-chart ring identifications, and kernel computation for `projQuotClosedImm I`.
 -/
 
 public section
@@ -66,7 +67,7 @@ theorem finitePresentation_of_fg {A : Subalgebra ℤ k} (hA : A.FG) :
 
 private noncomputable def fractionRingToField (A : Subalgebra ℤ k) : FractionRing A →+* k :=
   IsLocalization.lift (M := nonZeroDivisors A) (g := algebraMap A k) fun y ↦
-    isUnit_iff_ne_zero.mpr fun h ↦ nonZeroDivisors.ne_zero y.2 (Subtype.ext h)
+    isUnit_iff_ne_zero.mpr fun h ↦ nonZeroDivisors.ne_zero y.property (Subtype.ext h)
 
 /-- The inclusion of any `ℤ`-subalgebra `A ⊆ k` into the field `k` is flat. -/
 theorem flat_field_of_subalgebra (A : Subalgebra ℤ k) : Module.Flat A k := by
@@ -125,8 +126,8 @@ theorem exists_smul_eq_zero_of_tmul_eq_zero (A : Subalgebra ℤ k) {M : Type u} 
     exact hK0
   rw [← LocalizedModule.zero_mk 1, LocalizedModule.mk_eq] at hloc
   obtain ⟨u, hu⟩ := hloc
-  refine ⟨u.1, nonZeroDivisors.ne_zero u.2, ?_⟩
-  change u.1 • (1 : nonZeroDivisors A).1 • m = u.1 • (1 : nonZeroDivisors A).1 • 0 at hu
+  refine ⟨u.val, nonZeroDivisors.ne_zero u.property, ?_⟩
+  change u.val • (1 : nonZeroDivisors A).val • m = u.val • (1 : nonZeroDivisors A).val • 0 at hu
   rw [Submonoid.coe_one, one_smul, one_smul, smul_zero] at hu
   exact hu
 
@@ -142,7 +143,7 @@ theorem exists_adjoinInv (A : Subalgebra ℤ k) (hA : A.FG) {f : A} (hf : f ≠ 
   have htowerk : IsScalarTower A B k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have hB_fg : B.FG := hA.sup ⟨{(f : k)⁻¹}, by simp⟩
   have hfinv_mem : (f : k)⁻¹ ∈ B :=
-    IsConcreteLE.le_iff.mp le_sup_right (Algebra.subset_adjoin (Set.mem_singleton _))
+    le_iff_mem_imp_mem.mp le_sup_right (Algebra.subset_adjoin (Set.mem_singleton _))
   have hf_ne : (f : k) ≠ 0 := fun h ↦ hf (Subtype.ext h)
   have hloc : IsLocalization.Away f B := by
     refine ⟨?_, ?_, ?_⟩
@@ -153,31 +154,24 @@ theorem exists_adjoinInv (A : Subalgebra ℤ k) (hA : A.FG) {f : A} (hf : f ≠ 
     · intro b
       let S : Subalgebra ℤ k :=
         { carrier := {x : k | ∃ n : ℕ, (f : k) ^ n * x ∈ A}
-          mul_mem' := by
-            rintro x y ⟨n, hn⟩ ⟨m, hm⟩
-            refine ⟨n + m, ?_⟩
-            have heq : (f : k) ^ (n + m) * (x * y) = ((f : k) ^ n * x) * ((f : k) ^ m * y) := by
-              rw [pow_add]; ring
-            rw [heq]; exact A.mul_mem hn hm
+          mul_mem' := fun {x y} ⟨n, hn⟩ ⟨m, hm⟩ ↦ ⟨n + m, by
+            rw [show (f : k) ^ (n + m) * (x * y) = ((f : k) ^ n * x) * ((f : k) ^ m * y) by
+              rw [pow_add]; ring]; exact A.mul_mem hn hm⟩
           one_mem' := ⟨0, by simp⟩
-          add_mem' := by
-            rintro x y ⟨n, hn⟩ ⟨m, hm⟩
-            refine ⟨n + m, ?_⟩
-            have heq : (f : k) ^ (n + m) * (x + y) =
-                (f : k) ^ m * ((f : k) ^ n * x) + (f : k) ^ n * ((f : k) ^ m * y) := by
-              rw [pow_add]; ring
-            rw [heq]
-            exact A.add_mem (A.mul_mem (A.pow_mem f.2 m) hn) (A.mul_mem (A.pow_mem f.2 n) hm)
+          add_mem' := fun {x y} ⟨n, hn⟩ ⟨m, hm⟩ ↦ ⟨n + m, by
+            rw [show (f : k) ^ (n + m) * (x + y) =
+              (f : k) ^ m * ((f : k) ^ n * x) + (f : k) ^ n * ((f : k) ^ m * y) by
+              rw [pow_add]; ring]
+            exact A.add_mem (A.mul_mem (A.pow_mem f.property m) hn)
+              (A.mul_mem (A.pow_mem f.property n) hm)⟩
           zero_mem' := ⟨0, by simp⟩
-          algebraMap_mem' := fun r ↦ ⟨0, by simp⟩ }
+          algebraMap_mem' := fun _ ↦ ⟨0, by simp⟩ }
       have hBS : B ≤ S := sup_le (fun x hx ↦ ⟨0, by simpa using hx⟩)
         (Algebra.adjoin_le fun x hx ↦ by
-          rw [Set.mem_singleton_iff.mp hx]
-          exact ⟨1, by simp [mul_inv_cancel₀ hf_ne]⟩)
-      obtain ⟨n, hn⟩ := hBS b.2
+          rw [Set.mem_singleton_iff.mp hx]; exact ⟨1, by simp [mul_inv_cancel₀ hf_ne]⟩)
+      obtain ⟨n, hn⟩ := hBS b.property
       refine ⟨⟨⟨(f : k) ^ n * (b : k), hn⟩, ⟨f ^ n, n, rfl⟩⟩, Subtype.ext ?_⟩
-      change (b : k) * (f : k) ^ n = (f : k) ^ n * (b : k)
-      ring
+      change (b : k) * (f : k) ^ n = (f : k) ^ n * (b : k); ring
     · intro x y hxy
       exact ⟨1, by
         rw [Submonoid.coe_one, one_mul, one_mul]
@@ -192,7 +186,7 @@ theorem exists_adjoin_finset (A : Subalgebra ℤ k) (hA : A.FG) (s : Finset k) :
   let _ : Algebra A B := (Subalgebra.inclusion (le_sup_left : A ≤ B)).toRingHom.toAlgebra
   refine ⟨B, inferInstance, IsScalarTower.of_algebraMap_eq fun _ ↦ rfl,
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl, hA.sup ⟨s, rfl⟩,
-    fun x hx ↦ IsConcreteLE.le_iff.mp le_sup_right (Algebra.subset_adjoin hx)⟩
+    fun x hx ↦ le_iff_mem_imp_mem.mp le_sup_right (Algebra.subset_adjoin hx)⟩
 
 /-- Given two finitely generated `ℤ`-subalgebras `A₁, A₂ ⊆ k`, their join `A₁ ⊔ A₂` is finitely
 generated and receives algebra inclusions from both compatible with `k`. -/
@@ -217,65 +211,54 @@ theorem exists_smooth_subalgebra [CharZero k] (A : Subalgebra ℤ k) (hA : A.FG)
   have _ : IsNoetherianRing A := isNoetherianRing_of_fg hA
   have _ : Algebra.FiniteType ℤ A := (Subalgebra.fg_iff_finiteType A).mp hA
   have _ : Algebra.FinitePresentation ℤ A := finitePresentation_of_fg hA
-  have _ : CharZero (FractionRing A) := by
-    have hinj : Function.Injective (algebraMap ℤ (FractionRing A)) := by
-      rw [IsScalarTower.algebraMap_eq ℤ A (FractionRing A)]
-      exact (IsFractionRing.injective A (FractionRing A)).comp (algebraMap ℤ A).injective_int
-    exact charZero_of_injective_algebraMap hinj
+  have _ : CharZero (FractionRing A) := charZero_of_injective_algebraMap <| by
+    rw [IsScalarTower.algebraMap_eq ℤ A (FractionRing A)]
+    exact (IsFractionRing.injective A (FractionRing A)).comp (algebraMap ℤ A).injective_int
   have hsmooth_K : Algebra.FormallySmooth ℤ (FractionRing A) := by
     have _ := IsScalarTower.of_algebraMap_eq (R := ℤ) (S := ℚ) (A := FractionRing A) fun n ↦ by
       rw [eq_intCast, eq_intCast, map_intCast]
-    have _ : Algebra.EssFiniteType ℤ (FractionRing A) :=
-      have _ : Algebra.EssFiniteType A (FractionRing A) :=
-        Algebra.EssFiniteType.of_isLocalization (FractionRing A) (nonZeroDivisors A)
-      Algebra.EssFiniteType.comp ℤ A (FractionRing A)
-    have _ : Algebra.EssFiniteType ℚ (FractionRing A) :=
-      Algebra.EssFiniteType.of_comp ℤ ℚ (FractionRing A)
+    have _ : Algebra.EssFiniteType A (FractionRing A) :=
+      Algebra.EssFiniteType.of_isLocalization (FractionRing A) (nonZeroDivisors A)
+    have _ : Algebra.EssFiniteType ℤ (FractionRing A) := Algebra.EssFiniteType.comp ℤ A _
+    have _ : Algebra.EssFiniteType ℚ (FractionRing A) := Algebra.EssFiniteType.of_comp ℤ ℚ _
     have _ : Algebra.FormallySmooth ℤ ℚ :=
       Algebra.FormallySmooth.of_isLocalization (nonZeroDivisors ℤ)
-    have _ : Algebra.FormallySmooth ℚ (FractionRing A) :=
-      Algebra.FormallySmooth.of_perfectField
+    have _ : Algebra.FormallySmooth ℚ (FractionRing A) := Algebra.FormallySmooth.of_perfectField
     exact Algebra.FormallySmooth.comp ℤ ℚ (FractionRing A)
   have hprime_eq : (⊥ : Ideal A).primeCompl = nonZeroDivisors A := by
-    ext x
-    simp [Ideal.primeCompl, mem_nonZeroDivisors_iff_ne_zero]
+    ext x; simp [Ideal.primeCompl, mem_nonZeroDivisors_iff_ne_zero]
   have _ : IsLocalization (⊥ : Ideal A).primeCompl (FractionRing A) := by
     rw [hprime_eq]; infer_instance
-  have hsmooth_at : Algebra.IsSmoothAt ℤ (⊥ : Ideal A) := by
-    let e := (IsLocalization.algEquiv (⊥ : Ideal A).primeCompl
+  have hsmooth_at : Algebra.IsSmoothAt ℤ (⊥ : Ideal A) :=
+    Algebra.FormallySmooth.of_equiv <| (IsLocalization.algEquiv (⊥ : Ideal A).primeCompl
       (FractionRing A) (Localization.AtPrime (⊥ : Ideal A))).restrictScalars ℤ
-    exact Algebra.FormallySmooth.of_equiv e
-  obtain ⟨f, hf_notMem, hsmooth_loc⟩ :=
-    Algebra.IsSmoothAt.exists_notMem_smooth ℤ (⊥ : Ideal A)
+  obtain ⟨f, hf_notMem, hsmooth_loc⟩ := Algebra.IsSmoothAt.exists_notMem_smooth ℤ (⊥ : Ideal A)
   have hf : f ≠ 0 := by simpa using hf_notMem
   obtain ⟨B, _, _, _, hB_fg, hB_loc⟩ := exists_adjoinInv A hA hf
   let eB := (IsLocalization.algEquiv (Submonoid.powers f) (Localization.Away f) B).restrictScalars ℤ
-  have hsmooth_B : Algebra.Smooth ℤ B := Algebra.Smooth.of_equiv eB
-  exact ⟨B, inferInstance, inferInstance, inferInstance, hB_fg, hsmooth_B, f, hf, hB_loc⟩
+  exact ⟨B, inferInstance, inferInstance, inferInstance, hB_fg, Algebra.Smooth.of_equiv eB,
+    f, hf, hB_loc⟩
 
 private theorem moduleFree_of_ringEquiv_semilinear {R S M N : Type u} [CommRing R] [CommRing S]
     [AddCommGroup M] [AddCommGroup N] [Module R M] [Module S N] (e : R ≃+* S) (f : M ≃+ N)
     (hsmul : ∀ (r : R) (m : M), f (r • m) = e r • f m) [Module.Free R M] : Module.Free S N := by
   let b := Module.Free.chooseBasis R M
-  let eF : (Module.Free.ChooseBasisIndex R M →₀ R) ≃+ (Module.Free.ChooseBasisIndex R M →₀ S) :=
-    Finsupp.mapRange.addEquiv e.toAddEquiv
+  let eF := Finsupp.mapRange.addEquiv e.toAddEquiv (ι := Module.Free.ChooseBasisIndex R M)
   let eRepr : N ≃ₗ[S] Module.Free.ChooseBasisIndex R M →₀ S :=
     { toFun := fun z ↦ eF (b.repr (f.symm z))
-      map_add' := fun z₁ z₂ ↦ by rw [AddEquiv.map_add, map_add, map_add]
+      map_add' := fun _ _ ↦ by rw [AddEquiv.map_add, map_add, map_add]
       map_smul' := fun s z ↦ by
         obtain ⟨r, rfl⟩ := e.surjective s
-        have hsymm : f.symm (e r • z) = r • f.symm z := by
-          apply f.injective
-          rw [f.apply_symm_apply, hsmul, f.apply_symm_apply]
-        ext i
-        rw [hsymm, map_smul, RingHom.id_apply]
+        have hsymm : f.symm (e r • z) = r • f.symm z :=
+          f.injective (by rw [f.apply_symm_apply, hsmul, f.apply_symm_apply])
+        ext i; rw [hsymm, map_smul, RingHom.id_apply]
         change e (r • b.repr (f.symm z) i) = e r * e (b.repr (f.symm z) i)
         rw [smul_eq_mul, map_mul]
       invFun := fun v ↦ f (b.repr.symm (eF.symm v))
-      left_inv := fun z ↦ by
+      left_inv := fun _ ↦ by
         dsimp only
         rw [AddEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, AddEquiv.apply_symm_apply]
-      right_inv := fun v ↦ by
+      right_inv := fun _ ↦ by
         dsimp only
         rw [AddEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply, AddEquiv.apply_symm_apply] }
   exact Module.Free.of_basis (Module.Basis.ofRepr eRepr)
@@ -289,11 +272,8 @@ private theorem moduleFree_tensor_of_algEquiv {A R S M : Type u} [CommRing A] [C
     induction x using TensorProduct.inductionOn with
     | tmul r m =>
       change eTens ((c * r) ⊗ₜ[A] m) = e c • eTens (r ⊗ₜ[A] m)
-      rw [TensorProduct.congr_tmul, TensorProduct.congr_tmul, TensorProduct.smul_tmul',
-        smul_eq_mul]
-      congr 1
-      change e (c * r) = e c * e r
-      exact map_mul e c r
+      rw [TensorProduct.congr_tmul, TensorProduct.congr_tmul, TensorProduct.smul_tmul', smul_eq_mul]
+      congr 1; exact map_mul e c r
     | add x y hx hy => rw [smul_add, AddEquiv.map_add, AddEquiv.map_add, smul_add, hx, hy]
 
 /-- Generic freeness: for any finitely generated module `M` over a finitely generated
@@ -346,6 +326,28 @@ private theorem tensorMap_comp_baseChange {A A₁ B C : Type u} [CommRing A] [Co
       Algebra.ofId_apply, AlgHom.id_apply, ← IsScalarTower.algebraMap_apply A₁ B k]
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
+private theorem exists_sup_subalgebra_over (A A₁ A₂ : Subalgebra ℤ k) [Algebra A A₁] [Algebra A A₂]
+    [IsScalarTower A A₁ k] [IsScalarTower A A₂ k] (hA₁ : A₁.FG) (hA₂ : A₂.FG) :
+    ∃ (B : Subalgebra ℤ k) (_ : Algebra A B) (_ : Algebra A₁ B) (_ : Algebra A₂ B)
+      (_ : IsScalarTower A A₁ B) (_ : IsScalarTower A A₂ B)
+      (_ : IsScalarTower ℤ A B) (_ : IsScalarTower A B k)
+      (_ : IsScalarTower A₁ B k) (_ : IsScalarTower A₂ B k), B.FG := by
+  obtain ⟨B, _, _, _, _, _, _, hB_fg⟩ := exists_sup_subalgebra A₁ A₂ hA₁ hA₂
+  have hAB_le : A ≤ B := fun a ha ↦ by
+    have h1 : ((algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩) : B) : k) = a := by
+      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
+    exact h1 ▸ (algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩)).property
+  let _ : Algebra A B := (Subalgebra.inclusion hAB_le).toRingHom.toAlgebra
+  refine ⟨B, inferInstance, inferInstance, inferInstance,
+    IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
+      change (a : k) = ((algebraMap A₁ B (algebraMap A A₁ a) : B) : k)
+      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap],
+    IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
+      change (a : k) = ((algebraMap A₂ B (algebraMap A A₂ a) : B) : k)
+      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap],
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl, IsScalarTower.of_algebraMap_eq fun _ ↦ rfl,
+    inferInstance, inferInstance, hB_fg⟩
+
 private theorem exists_subalgebra_lift_tmul (A : Subalgebra ℤ k) (hA : A.FG)
     {C : Type u} [CommRing C] [Algebra A C] (z : k ⊗[A] C) :
     ∃ (A₁ : Subalgebra ℤ k) (_ : Algebra A A₁) (_ : IsScalarTower ℤ A A₁)
@@ -359,24 +361,10 @@ private theorem exists_subalgebra_lift_tmul (A : Subalgebra ℤ k) (hA : A.FG)
   | add x y hx hy =>
     obtain ⟨A₁, _, _, _, w₁, hfg₁, hw₁⟩ := hx
     obtain ⟨A₂, _, _, _, w₂, hfg₂, hw₂⟩ := hy
-    obtain ⟨B, _, _, _, _, _, _, hB_fg⟩ := exists_sup_subalgebra A₁ A₂ hfg₁ hfg₂
-    have hAB_le : A ≤ B := fun a ha ↦ by
-      have h1 : ((algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩) : B) : k) = a := by
-        rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-      exact h1 ▸ (algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩)).2
-    let _ : Algebra A B := (Subalgebra.inclusion hAB_le).toRingHom.toAlgebra
-    have hAB₁ : IsScalarTower A A₁ B := IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
-      change (a : k) = ((algebraMap A₁ B (algebraMap A A₁ a) : B) : k)
-      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-    have hAB₂ : IsScalarTower A A₂ B := IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
-      change (a : k) = ((algebraMap A₂ B (algebraMap A A₂ a) : B) : k)
-      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-    have hZAB : IsScalarTower ℤ A B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    have hABk : IsScalarTower A B k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    let w : B ⊗[A] C :=
+    obtain ⟨B, _, _, _, _, _, _, _, _, _, hB_fg⟩ := exists_sup_subalgebra_over A A₁ A₂ hfg₁ hfg₂
+    refine ⟨B, inferInstance, inferInstance, inferInstance,
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₁ B) (AlgHom.id A C) w₁ +
-      Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₂ B) (AlgHom.id A C) w₂
-    refine ⟨B, inferInstance, hZAB, hABk, w, hB_fg, ?_⟩
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₂ B) (AlgHom.id A C) w₂, hB_fg, ?_⟩
     rw [map_add, ← hw₁, ← hw₂]
     exact congrArg₂ (· + ·) (tensorMap_comp_baseChange w₁) (tensorMap_comp_baseChange w₂)
 
@@ -392,24 +380,12 @@ theorem exists_subalgebra_lift_fin_tmul (A : Subalgebra ℤ k) (hA : A.FG)
     obtain ⟨A₁, _, _, _, w₀, hfg₁, hw₀⟩ :=
       exists_subalgebra_lift_fin_tmul A hA n (fun i ↦ z i.castSucc)
     obtain ⟨A₂, _, _, _, wl, hfg₂, hwl⟩ := exists_subalgebra_lift_tmul A hA (z (Fin.last n))
-    obtain ⟨B, _, _, _, _, _, _, hB_fg⟩ := exists_sup_subalgebra A₁ A₂ hfg₁ hfg₂
-    have hAB_le : A ≤ B := fun a ha ↦ by
-      have h1 : ((algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩) : B) : k) = a := by
-        rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-      exact h1 ▸ (algebraMap A₁ B (algebraMap A A₁ ⟨a, ha⟩)).2
-    let _ : Algebra A B := (Subalgebra.inclusion hAB_le).toRingHom.toAlgebra
-    have _ : IsScalarTower A A₁ B := IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
-      change (a : k) = ((algebraMap A₁ B (algebraMap A A₁ a) : B) : k)
-      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-    have _ : IsScalarTower A A₂ B := IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
-      change (a : k) = ((algebraMap A₂ B (algebraMap A A₂ a) : B) : k)
-      rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-    have hZAB : IsScalarTower ℤ A B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    have hABk : IsScalarTower A B k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    obtain ⟨B, _, _, _, _, _, _, _, _, _, hB_fg⟩ := exists_sup_subalgebra_over A A₁ A₂ hfg₁ hfg₂
     let w : Fin (n + 1) → B ⊗[A] C := Fin.snoc
       (fun i ↦ Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₁ B) (AlgHom.id A C) (w₀ i))
       (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₂ B) (AlgHom.id A C) wl)
-    refine ⟨B, inferInstance, hZAB, hABk, w, hB_fg, fun i ↦ Fin.lastCases ?_ (fun j ↦ ?_) i⟩
+    refine ⟨B, inferInstance, inferInstance, inferInstance, w, hB_fg,
+      fun i ↦ Fin.lastCases ?_ (fun j ↦ ?_) i⟩
     · dsimp only [w]; rw [Fin.snoc_last, ← hwl]; exact tensorMap_comp_baseChange wl
     · dsimp only [w]; rw [Fin.snoc_castSucc, ← hw₀ j]; exact tensorMap_comp_baseChange (w₀ j)
 
@@ -527,8 +503,9 @@ private theorem exists_algHom_lift_of_mvPolynomial {A A₁ : Subalgebra ℤ k} [
     refine exists_smul_eq_zero_of_baseChange_eq_zero ?_
     rw [hF₁_k p, hpker, TensorProduct.tmul_zero, map_zero]
   choose u hu_ne hu_kill using hkill
-  obtain ⟨fprod, hfprod_eq⟩ : ∃ x : A₁, x = G.attach.prod fun p ↦ u p.1 p.2 := ⟨_, rfl⟩
-  have hfprod_ne : fprod ≠ 0 := hfprod_eq ▸ Finset.prod_ne_zero_iff.mpr fun p _ ↦ hu_ne p.1 p.2
+  obtain ⟨fprod, hfprod_eq⟩ : ∃ x : A₁, x = G.attach.prod fun p ↦ u p.val p.property := ⟨_, rfl⟩
+  have hfprod_ne : fprod ≠ 0 :=
+      hfprod_eq ▸ Finset.prod_ne_zero_iff.mpr fun p _ ↦ hu_ne p.val p.property
   obtain ⟨A₂, _, _, _, _, _, _, hfg₂, hunit_f⟩ := exists_adjoinInv_over A A₁ hA₁ hfprod_ne
   let inc : A₁ ⊗[A] C →ₐ[A] A₂ ⊗[A] C :=
     Algebra.TensorProduct.map (IsScalarTower.toAlgHom A A₁ A₂) (AlgHom.id A C)
@@ -537,7 +514,7 @@ private theorem exists_algHom_lift_of_mvPolynomial {A A₁ : Subalgebra ℤ k} [
     rw [← hG, Ideal.span_le]
     intro p hp; change inc (F₁ p) = 0
     have hdiv : u p hp ∣ fprod :=
-      hfprod_eq ▸ Finset.dvd_prod_of_mem (fun q : {x // x ∈ G} ↦ u q.1 q.2)
+      hfprod_eq ▸ Finset.dvd_prod_of_mem (fun q : {x // x ∈ G} ↦ u q.val q.property)
         (Finset.mem_attach G ⟨p, hp⟩)
     have hunit_u : IsUnit (algebraMap A₁ A₂ (u p hp)) :=
       isUnit_of_dvd_unit (map_dvd (algebraMap A₁ A₂) hdiv) hunit_f
@@ -564,7 +541,7 @@ private theorem exists_algHom_baseChange_of_field (A : Subalgebra ℤ k) (hA : A
   have _ : IsNoetherianRing A := isNoetherianRing_of_fg hA
   obtain ⟨s, hs⟩ := ‹Algebra.FiniteType A B›.out
   let n := s.card
-  let gen : Fin n → B := fun i ↦ (s.equivFin.symm i).1
+  let gen : Fin n → B := fun i ↦ (s.equivFin.symm i).val
   let π : MvPolynomial (Fin n) A →ₐ[A] B := MvPolynomial.aeval gen
   have hsurj : Function.Surjective π := by
     rw [← AlgHom.range_eq_top, MvPolynomial.aeval_range, eq_top_iff, ← hs]
@@ -718,18 +695,18 @@ private theorem exists_algEquiv_of_tensorHoms (A A₃ : Subalgebra ℤ k) [Algeb
   choose uB huB_ne huB_kill using hkillB
   choose uC huC_ne huC_kill using hkillC
   let fprod : A₃ :=
-    (sB.attach.prod fun b ↦ uB b.1 b.2) * (sC.attach.prod fun c ↦ uC c.1 c.2)
+    (sB.attach.prod fun b ↦ uB b.val b.property) * (sC.attach.prod fun c ↦ uC c.val c.property)
   have hfprod_ne : fprod ≠ 0 := mul_ne_zero
-    (Finset.prod_ne_zero_iff.mpr fun b _ ↦ huB_ne b.1 b.2)
-    (Finset.prod_ne_zero_iff.mpr fun c _ ↦ huC_ne c.1 c.2)
+    (Finset.prod_ne_zero_iff.mpr fun b _ ↦ huB_ne b.val b.property)
+    (Finset.prod_ne_zero_iff.mpr fun c _ ↦ huC_ne c.val c.property)
   obtain ⟨A₄, _, _, _, _, _, _, hfg₄, hunit_f⟩ := exists_adjoinInv_over A A₃ hfg₃ hfprod_ne
   have hleft := tensorComp_eq_id_of_kill (A₄ := A₄) ψ₃ χ₃ sB hsB fun x hx ↦
     ⟨uB x hx, isUnit_of_dvd_unit (map_dvd (algebraMap A₃ A₄)
-      (dvd_mul_of_dvd_left (Finset.dvd_prod_of_mem (fun q : {y // y ∈ sB} ↦ uB q.1 q.2)
+      (dvd_mul_of_dvd_left (Finset.dvd_prod_of_mem (fun q : {y // y ∈ sB} ↦ uB q.val q.property)
         (Finset.mem_attach sB ⟨x, hx⟩)) _)) hunit_f, huB_kill x hx⟩
   have hright := tensorComp_eq_id_of_kill (A₄ := A₄) χ₃ ψ₃ sC hsC fun x hx ↦
     ⟨uC x hx, isUnit_of_dvd_unit (map_dvd (algebraMap A₃ A₄)
-      (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun q : {y // y ∈ sC} ↦ uC q.1 q.2)
+      (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun q : {y // y ∈ sC} ↦ uC q.val q.property)
         (Finset.mem_attach sC ⟨x, hx⟩)) _)) hunit_f, huC_kill x hx⟩
   exact ⟨A₄, inferInstance, inferInstance, inferInstance, hfg₄,
     ⟨AlgEquiv.ofAlgHom (tensorBaseChangeLift ψ₃) (tensorBaseChangeLift χ₃) hright hleft⟩⟩
@@ -745,17 +722,7 @@ theorem exists_algEquiv_baseChange_of_field (A : Subalgebra ℤ k) (hA : A.FG)
       A'.FG ∧ Nonempty (A' ⊗[A] B ≃ₐ[A'] A' ⊗[A] C) := by
   obtain ⟨A₁, _, _, _, ψ₁, hfg₁, hψ₁⟩ := exists_algHom_baseChange_of_field A hA e.toAlgHom
   obtain ⟨A₂, _, _, _, χ₁, hfg₂, hχ₁⟩ := exists_algHom_baseChange_of_field A hA e.symm.toAlgHom
-  obtain ⟨A₃, _, _, _, _, _, _, hfg₃⟩ := exists_sup_subalgebra A₁ A₂ hfg₁ hfg₂
-  let _ : Algebra A A₃ := ((algebraMap A₁ A₃).comp (algebraMap A A₁)).toAlgebra
-  have _ : IsScalarTower A A₁ A₃ := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have _ : IsScalarTower A A₂ A₃ := IsScalarTower.of_algebraMap_eq fun a ↦ Subtype.ext <| by
-    change ((algebraMap A₁ A₃ (algebraMap A A₁ a) : A₃) : k) =
-      ((algebraMap A₂ A₃ (algebraMap A A₂ a) : A₃) : k)
-    rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap,
-      subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
-  have _ : IsScalarTower A A₃ k := IsScalarTower.of_algebraMap_eq fun a ↦ by
-    change (a : k) = ((algebraMap A₁ A₃ (algebraMap A A₁ a) : A₃) : k)
-    rw [subalgebra_coe_algebraMap, subalgebra_coe_algebraMap]
+  obtain ⟨A₃, _, _, _, _, _, _, _, _, _, hfg₃⟩ := exists_sup_subalgebra_over A A₁ A₂ hfg₁ hfg₂
   exact exists_algEquiv_of_tensorHoms A A₃ hfg₃ e
     (tensorBaseChangeLift ψ₁) (tensorBaseChangeLift χ₁)
     (tensorBaseChangeLift_baseChange_eq (A₃ := A₃) ψ₁ e.toAlgHom hψ₁)
@@ -768,6 +735,65 @@ section ProjectiveQuotientBaseChange
 private noncomputable abbrev botHomIdeal (R : Type u) [CommRing R] (n : ℕ) :
     HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) := ⊥
 
+private noncomputable def quotientBotToQuotientGradedHom {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
+    (botHomIdeal R n).quotientGrading →+*ᵍ I.quotientGrading where
+  toRingHom := Ideal.quotientMap I.toIdeal (RingHom.id _) bot_le
+  map_mem {_ x} hx := by
+    obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hx
+    rw [Ideal.quotientMap_mk]; exact TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ hp
+
+private theorem quotientBotToQuotientGradedHom_mk {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R))
+    (p : MvPolynomial (Fin (n + 1)) R) :
+    quotientBotToQuotientGradedHom I (Ideal.Quotient.mk (botHomIdeal R n).toIdeal p) =
+      Ideal.Quotient.mk I.toIdeal p :=
+  Ideal.quotientMap_mk (H := bot_le)
+
+private theorem quotientBotToQuotientGradedHom_surjective {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
+    Function.Surjective (quotientBotToQuotientGradedHom I) := fun y ↦ by
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨Ideal.Quotient.mk (botHomIdeal R n).toIdeal p, quotientBotToQuotientGradedHom_mk I p⟩
+
+/-- The canonical closed immersion `Proj I.quotientGrading ⟶ projectiveSpace R n` induced by the
+graded quotient map `R[X₀, …, Xₙ] ⧸ ⊥ →+*ᵍ R[X₀, …, Xₙ] ⧸ I`. -/
+noncomputable def projQuotClosedImm {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
+    Proj I.quotientGrading ⟶ projectiveSpace R n :=
+  Proj.map (quotientBotToQuotientGradedHom I)
+    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+      (quotientBotToQuotientGradedHom_surjective I))
+
+/-- `projQuotClosedImm I` is a closed immersion. -/
+instance instIsClosedImmersionProjQuotientClosedImmersion {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
+    IsClosedImmersion (projQuotClosedImm I) :=
+  Proj.isClosedImmersion_map (quotientBotToQuotientGradedHom I) _
+    (quotientBotToQuotientGradedHom_surjective I)
+
+/-- `projQuotClosedImm I` is a morphism over `Spec R`. -/
+instance instIsOverProjQuotientClosedImmersion {R : Type u} [CommRing R] {n : ℕ}
+    (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
+    (projQuotClosedImm I).IsOver (Spec (.of R)) where
+  comp_over := by
+    rw [over_projectiveSpace, HomogeneousIdeal.over_proj_quotientGrading]
+    exact Proj.map_toSpecCoeff (botHomIdeal R n).quotientGrading
+      (quotientBotToQuotientGradedHom I) _ fun r ↦
+        Subtype.ext (quotientBotToQuotientGradedHom_mk I (MvPolynomial.C r))
+
+/-- Preimage of the `i`-th standard basic open under `projQuotClosedImm I`. -/
+@[simp]
+theorem projQuotClosedImm_preimage_projectiveSpaceBasicOpen {R : Type u} [CommRing R]
+    {n : ℕ} (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R))
+    (i : Fin (n + 1)) :
+    projQuotClosedImm I ⁻¹ᵁ projectiveSpaceBasicOpen R n i =
+      Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i)) := by
+  rw [projectiveSpaceBasicOpen_def]
+  exact (Proj.map_preimage_basicOpen _ _ _).trans
+    (congrArg (Proj.basicOpen I.quotientGrading)
+      (quotientBotToQuotientGradedHom_mk I (MvPolynomial.X i)))
+
 variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
 
 /-- Coefficient base change on `MvPolynomial (Fin (n + 1))` as a graded ring homomorphism. -/
@@ -775,9 +801,8 @@ variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
     MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R →+*ᵍ
       MvPolynomial.homogeneousSubmodule (Fin (n + 1)) S where
   toRingHom := MvPolynomial.map (algebraMap R S)
-  map_mem hp :=
-    (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-      (((MvPolynomial.mem_homogeneousSubmodule _ _).mp hp).map (algebraMap R S))
+  map_mem hp := (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
+    (((MvPolynomial.mem_homogeneousSubmodule _ _).mp hp).map (algebraMap R S))
 
 /-- Evaluation of `mvPolynomialMapGradedHom R S n` on a polynomial. -/
 @[simp]
@@ -814,8 +839,7 @@ theorem homogeneousIdealBaseChange_comp {T : Type u} [CommRing T] [Algebra R T] 
   rw [toIdeal_homogeneousIdealBaseChange, toIdeal_homogeneousIdealBaseChange,
     toIdeal_homogeneousIdealBaseChange, Ideal.map_map]
   have hcomp : (MvPolynomial.map (σ := Fin (n + 1)) (algebraMap S T)).comp
-        (MvPolynomial.map (algebraMap R S)) =
-      MvPolynomial.map (algebraMap R T) := by
+        (MvPolynomial.map (algebraMap R S)) = MvPolynomial.map (algebraMap R T) := by
     ext p <;> simp [IsScalarTower.algebraMap_apply R S T]
   rw [hcomp]
 
@@ -854,8 +878,10 @@ private theorem quotientBaseChangeGradedHom_algebraMap {n : ℕ}
 
 private theorem isBaseChange_quotientBaseChangeGradedHom {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
-    IsBaseChange S (AlgHom.mk (quotientBaseChangeGradedHom R S I).toRingHom
-      (quotientBaseChangeGradedHom_algebraMap R S I)).toLinearMap := by
+    IsBaseChange S
+      ({ toRingHom := (quotientBaseChangeGradedHom R S I).toRingHom
+         commutes' := quotientBaseChangeGradedHom_algebraMap R S I } :
+        _ →ₐ[R] _).toLinearMap := by
   let e₁ := Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial (Fin (n + 1)) R)
     S I.toIdeal
   let e₂ := MvPolynomial.algebraTensorAlgEquiv (σ := Fin (n + 1)) R S
@@ -863,29 +889,22 @@ private theorem isBaseChange_quotientBaseChangeGradedHom {n : ℕ}
       Ideal.map e₂.toRingHom
         (Ideal.map (Algebra.TensorProduct.includeRight (R := R) (A := S)
           (B := MvPolynomial (Fin (n + 1)) R)).toRingHom I.toIdeal) := by
-    rw [Ideal.map_map, toIdeal_homogeneousIdealBaseChange]
-    congr 1
-    apply MvPolynomial.ringHom_ext
-    · intro r
-      rw [MvPolynomial.map_C]
+    rw [Ideal.map_map, toIdeal_homogeneousIdealBaseChange]; congr 1
+    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun j ↦ ?_
+    · rw [MvPolynomial.map_C]
       change MvPolynomial.C (algebraMap R S r) = e₂ ((1 : S) ⊗ₜ[R] MvPolynomial.C r)
       rw [MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul, MvPolynomial.map_C]
-    · intro j
-      rw [MvPolynomial.map_X]
+    · rw [MvPolynomial.map_X]
       change MvPolynomial.X j = e₂ ((1 : S) ⊗ₜ[R] MvPolynomial.X j)
       rw [MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul, MvPolynomial.map_X]
   let e₃ := Ideal.quotientEquivAlg (R₁ := S) _ _ e₂ hmap
-  let e : S ⊗[R] (MvPolynomial (Fin (n + 1)) R ⧸ I.toIdeal) ≃ₐ[S]
-      MvPolynomial (Fin (n + 1)) S ⧸ (homogeneousIdealBaseChange R S I).toIdeal :=
-    e₁.trans e₃
-  refine IsTensorProduct.of_equiv (e.toLinearEquiv.restrictScalars R) fun s x ↦ ?_
+  refine IsTensorProduct.of_equiv ((e₁.trans e₃).toLinearEquiv.restrictScalars R) fun s x ↦ ?_
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   change e₃ (e₁ (s ⊗ₜ[R] Ideal.Quotient.mk I.toIdeal p)) =
     s • quotientBaseChangeGradedHom R S I (Ideal.Quotient.mk I.toIdeal p)
   rw [quotientBaseChangeGradedHom_mk]
   change Ideal.Quotient.mk _ (e₂ (s ⊗ₜ[R] p)) = _
-  rw [MvPolynomial.algebraTensorAlgEquiv_tmul]
-  rfl
+  rw [MvPolynomial.algebraTensorAlgEquiv_tmul]; rfl
 
 /-- Base-change morphism
 `Proj (homogeneousIdealBaseChange R S I).quotientGrading ⟶ Proj I.quotientGrading`. -/
@@ -907,26 +926,31 @@ theorem isPullback_projQuotientBaseChange {n : ℕ}
   Proj.isPullback_map_of_isBaseChange I.quotientGrading (quotientBaseChangeGradedHom R S I)
     (quotientBaseChangeGradedHom_algebraMap R S I) (isBaseChange_quotientBaseChangeGradedHom R S I)
 
-private theorem botHomIdeal_le_comap (n : ℕ) :
-    (botHomIdeal R n).toIdeal ≤
-      Ideal.comap (MvPolynomial.map (algebraMap R S)) (botHomIdeal S n).toIdeal := by
-  simp [botHomIdeal]
-
-private noncomputable def projectiveSpaceBaseChangeGradedHom (n : ℕ) :
-    (botHomIdeal R n).quotientGrading →+*ᵍ (botHomIdeal S n).quotientGrading where
+/-- The graded ring homomorphism inducing `projectiveSpaceBaseChange R S n`. -/
+noncomputable def projectiveSpaceBaseChangeGradedHom (n : ℕ) :
+    (⊥ : HomogeneousIdeal
+      (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)).quotientGrading →+*ᵍ
+      (⊥ : HomogeneousIdeal
+        (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) S)).quotientGrading where
   toRingHom := Ideal.quotientMap (botHomIdeal S n).toIdeal
-    (MvPolynomial.map (algebraMap R S)) (botHomIdeal_le_comap R S n)
+    (MvPolynomial.map (algebraMap R S)) bot_le
   map_mem {_ x} hx := by
     obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hx
     rw [Ideal.quotientMap_mk]
     exact TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _
       ((mvPolynomialMapGradedHom R S n).map_mem hp)
 
-private theorem projectiveSpaceBaseChangeGradedHom_mk (n : ℕ)
-    (p : MvPolynomial (Fin (n + 1)) R) :
-    projectiveSpaceBaseChangeGradedHom R S n (Ideal.Quotient.mk (botHomIdeal R n).toIdeal p) =
-      Ideal.Quotient.mk (botHomIdeal S n).toIdeal (MvPolynomial.map (algebraMap R S) p) :=
-  Ideal.quotientMap_mk (H := botHomIdeal_le_comap R S n)
+/-- Evaluation of `projectiveSpaceBaseChangeGradedHom R S n` on a quotient class. -/
+theorem projectiveSpaceBaseChangeGradedHom_mk (n : ℕ) (p : MvPolynomial (Fin (n + 1)) R) :
+    projectiveSpaceBaseChangeGradedHom R S n
+        (Ideal.Quotient.mk
+          (⊥ : HomogeneousIdeal
+            (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)).toIdeal p) =
+      Ideal.Quotient.mk
+        (⊥ : HomogeneousIdeal
+          (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) S)).toIdeal
+        (MvPolynomial.map (algebraMap R S) p) :=
+  Ideal.quotientMap_mk (H := bot_le)
 
 private theorem projectiveSpaceBaseChangeGradedHom_algebraMap (n : ℕ) (r : R) :
     projectiveSpaceBaseChangeGradedHom R S n (algebraMap R _ r) = algebraMap R _ r := by
@@ -936,8 +960,10 @@ private theorem projectiveSpaceBaseChangeGradedHom_algebraMap (n : ℕ) (r : R) 
   rw [projectiveSpaceBaseChangeGradedHom_mk, MvPolynomial.map_C]
 
 private theorem isBaseChange_projectiveSpaceBaseChangeGradedHom (n : ℕ) :
-    IsBaseChange S (AlgHom.mk (projectiveSpaceBaseChangeGradedHom R S n).toRingHom
-      (projectiveSpaceBaseChangeGradedHom_algebraMap R S n)).toLinearMap := by
+    IsBaseChange S
+      ({ toRingHom := (projectiveSpaceBaseChangeGradedHom R S n).toRingHom
+         commutes' := projectiveSpaceBaseChangeGradedHom_algebraMap R S n } :
+        _ →ₐ[R] _).toLinearMap := by
   let e₁ := Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial (Fin (n + 1)) R)
     S (botHomIdeal R n).toIdeal
   let e₂ := MvPolynomial.algebraTensorAlgEquiv (σ := Fin (n + 1)) R S
@@ -945,29 +971,42 @@ private theorem isBaseChange_projectiveSpaceBaseChangeGradedHom (n : ℕ) :
       Ideal.map e₂.toRingHom
         (Ideal.map (Algebra.TensorProduct.includeRight (R := R) (A := S)
           (B := MvPolynomial (Fin (n + 1)) R)).toRingHom (botHomIdeal R n).toIdeal) := by
-    change (⊥ : Ideal _) = Ideal.map _ (Ideal.map _ ⊥)
-    rw [Ideal.map_bot, Ideal.map_bot]
+    change (⊥ : Ideal _) = Ideal.map _ (Ideal.map _ ⊥); rw [Ideal.map_bot, Ideal.map_bot]
   let e₃ := Ideal.quotientEquivAlg (R₁ := S) _ _ e₂ hmap
-  let e : S ⊗[R] (MvPolynomial (Fin (n + 1)) R ⧸ (botHomIdeal R n).toIdeal) ≃ₐ[S]
-      MvPolynomial (Fin (n + 1)) S ⧸ (botHomIdeal S n).toIdeal :=
-    e₁.trans e₃
-  refine IsTensorProduct.of_equiv (e.toLinearEquiv.restrictScalars R) fun s x ↦ ?_
+  refine IsTensorProduct.of_equiv ((e₁.trans e₃).toLinearEquiv.restrictScalars R) fun s x ↦ ?_
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   change e₃ (e₁ (s ⊗ₜ[R] Ideal.Quotient.mk (botHomIdeal R n).toIdeal p)) =
     s • projectiveSpaceBaseChangeGradedHom R S n
       (Ideal.Quotient.mk (botHomIdeal R n).toIdeal p)
   rw [projectiveSpaceBaseChangeGradedHom_mk]
   change Ideal.Quotient.mk _ (e₂ (s ⊗ₜ[R] p)) = _
-  rw [MvPolynomial.algebraTensorAlgEquiv_tmul]
-  rfl
+  rw [MvPolynomial.algebraTensorAlgEquiv_tmul]; rfl
+
+/-- The irrelevant-ideal containment for `projectiveSpaceBaseChangeGradedHom R S n`. -/
+theorem irrelevant_le_map_projectiveSpaceBaseChangeGradedHom (n : ℕ) :
+    HomogeneousIdeal.irrelevant
+        (⊥ : HomogeneousIdeal
+          (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) S)).quotientGrading ≤
+      (HomogeneousIdeal.irrelevant
+        (⊥ : HomogeneousIdeal
+          (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)).quotientGrading).map
+        (projectiveSpaceBaseChangeGradedHom R S n) :=
+  HomogeneousIdeal.irrelevant_le_map_of_isBaseChange _ _
+    (projectiveSpaceBaseChangeGradedHom_algebraMap R S n)
+    (isBaseChange_projectiveSpaceBaseChangeGradedHom R S n)
 
 /-- Base-change morphism `projectiveSpace S n ⟶ projectiveSpace R n`. -/
-noncomputable def projectiveSpaceBaseChange (n : ℕ) :
+@[expose] noncomputable def projectiveSpaceBaseChange (n : ℕ) :
     projectiveSpace S n ⟶ projectiveSpace R n :=
   Proj.map (projectiveSpaceBaseChangeGradedHom R S n)
-    (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange _ _
-      (projectiveSpaceBaseChangeGradedHom_algebraMap R S n)
-      (isBaseChange_projectiveSpaceBaseChangeGradedHom R S n))
+    (irrelevant_le_map_projectiveSpaceBaseChangeGradedHom R S n)
+
+/-- `projectiveSpaceBaseChange R S n` is induced by `projectiveSpaceBaseChangeGradedHom R S n`. -/
+theorem projectiveSpaceBaseChange_eq_projMap (n : ℕ) :
+    projectiveSpaceBaseChange R S n =
+      Proj.map (projectiveSpaceBaseChangeGradedHom R S n)
+        (irrelevant_le_map_projectiveSpaceBaseChangeGradedHom R S n) :=
+  rfl
 
 /-- Base change of projective space `projectiveSpace S n ⟶ projectiveSpace R n` is cartesian. -/
 theorem isPullback_projectiveSpaceBaseChange (n : ℕ) :
@@ -979,18 +1018,16 @@ theorem isPullback_projectiveSpaceBaseChange (n : ℕ) :
     (projectiveSpaceBaseChangeGradedHom_algebraMap R S n)
     (isBaseChange_projectiveSpaceBaseChangeGradedHom R S n)
 
-/-- The canonical closed immersions `projQuotientGradingι` commute with base change. -/
+/-- The canonical closed immersions `projQuotClosedImm` commute with base change. -/
 @[reassoc]
-theorem projQuotientBaseChange_comp_projQuotientGradingι {n : ℕ}
+theorem projQuotientBaseChange_comp_projQuotClosedImm {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :
-    projQuotientBaseChange R S I ≫ projQuotientGradingι I =
-      projQuotientGradingι (homogeneousIdealBaseChange R S I) ≫
+    projQuotientBaseChange R S I ≫ projQuotClosedImm I =
+      projQuotClosedImm (homogeneousIdealBaseChange R S I) ≫
         projectiveSpaceBaseChange R S n := by
   change Proj.map _ _ ≫ Proj.map _ _ = Proj.map _ _ ≫ Proj.map _ _
-  rw [← Proj.map_comp, ← Proj.map_comp]
-  refine Proj.map_congr ?_ _ _
-  ext x
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [← Proj.map_comp, ← Proj.map_comp]; refine Proj.map_congr ?_ _ _
+  ext x; obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   change quotientBaseChangeGradedHom R S I (quotientBotToQuotientGradedHom I
       (Ideal.Quotient.mk (botHomIdeal R n).toIdeal p)) =
     quotientBotToQuotientGradedHom (homogeneousIdealBaseChange R S I)
@@ -1017,29 +1054,24 @@ variable (R : Type u) [CommRing R]
 
 private noncomputable def awayCast {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {x y : A} (h : x = y) :
-    Away 𝒜 x ≃+* Away 𝒜 y :=
-  h ▸ RingEquiv.refl _
+    Away 𝒜 x ≃+* Away 𝒜 y := h ▸ RingEquiv.refl _
 
 private theorem away_mk_eq_of_eq {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {d : ℕ} {x y : A} (hxy : x = y)
     (hx : x ∈ 𝒜 d) (hy : y ∈ 𝒜 d) (n : ℕ) {a b : A} (hab : a = b)
     (ha : a ∈ 𝒜 (n • d)) (hb : b ∈ 𝒜 (n • d)) :
-    awayCast R hxy (Away.mk 𝒜 hx n a ha) = Away.mk 𝒜 hy n b hb := by
-  subst hxy; subst hab; rfl
+    awayCast R hxy (Away.mk 𝒜 hx n a ha) = Away.mk 𝒜 hy n b hb := by subst hxy; subst hab; rfl
 
 private theorem awayCast_algebraMap {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {x y : A} (h : x = y) (r : R) :
-    awayCast R h (algebraMap R (Away 𝒜 x) r) = algebraMap R (Away 𝒜 y) r := by
-  subst h; rfl
+    awayCast R h (algebraMap R (Away 𝒜 x) r) = algebraMap R (Away 𝒜 y) r := by subst h; rfl
 
 private theorem awayCast_comp_awayι {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {x y : A} (h : x = y) {d : ℕ}
     (hx : x ∈ 𝒜 d) (hd : 0 < d) :
     Spec.map (CommRingCat.ofHom (awayCast R (𝒜 := 𝒜) h).toRingHom) ≫
       Proj.awayι 𝒜 x hx hd = Proj.awayι 𝒜 y (h ▸ hx) hd := by
-  subst h
-  change Spec.map (𝟙 _) ≫ _ = _
-  simp
+  subst h; change Spec.map (𝟙 _) ≫ _ = _; simp
 
 private theorem topIso_hom_comp_appLE {X Y : Scheme.{u}} (f : Y ⟶ X) (U : X.Opens) (V : Y.Opens)
     (hV : V ≤ f ⁻¹ᵁ U) :
@@ -1048,6 +1080,7 @@ private theorem topIso_hom_comp_appLE {X Y : Scheme.{u}} (f : Y ⟶ X) (U : X.Op
 
 /-- The canonical isomorphism `MvPolynomial (Fin n) R ≅ Γ(ℙⁿ_R, D₊(Zᵢ))` induced by
 `projectiveSpaceChartIsoSpec R n i`. -/
+@[expose]
 noncomputable def projectiveSpaceChartCommRingIso (n : ℕ) (i : Fin (n + 1)) :
     CommRingCat.of (MvPolynomial (Fin n) R) ≅
       Γ(projectiveSpace R n, projectiveSpaceBasicOpen R n i) :=
@@ -1075,8 +1108,7 @@ private theorem projectiveSpaceChartCommRingIso_hom_eq (n : ℕ) (i : Fin (n + 1
       (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i))).topIso.hom = _
   rw [Scheme.Hom.comp_appTop, Category.assoc, ← Scheme.ΓSpecIso_inv_naturality_assoc,
     Scheme.Hom.appTop, Proj.basicOpenIsoSpec_hom, Proj.basicOpenToSpec_app_top]
-  simp only [Iso.inv_hom_id_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  rfl
+  simp only [Iso.inv_hom_id_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]; rfl
 
 /-- If the restriction of `f : Y ⟶ projectiveSpace R n` to `V ≤ f⁻¹ D₊(Zᵢ)` composed with
 `projectiveSpaceChartIsoSpec R n i` equals `V.toSpecΓ ≫ Spec.map α`, then `α` is
@@ -1103,7 +1135,8 @@ noncomputable def projQuotientGradingChartIsoSpec {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) (i : Fin (n + 1)) :
     (Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i)) :
       Scheme.{u}) ≅
-      Spec (.of (MvPolynomial (Fin n) R ⧸ I.toIdeal.map (TauCeti.dehomogenize i))) :=
+      Spec (.of (MvPolynomial (Fin n) R ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)))) :=
   Proj.basicOpenIsoSpec I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i))
     (I.mk_X_mem_quotientGrading i) Nat.one_pos ≪≫
     Scheme.Spec.mapIso (I.awayEquivDehomogenize i).symm.toRingEquiv.toCommRingCatIso.op
@@ -1113,8 +1146,7 @@ instance instIsOverProjQuotientGradingChartIsoSpecHom {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) (i : Fin (n + 1)) :
     (projQuotientGradingChartIsoSpec R I i).hom.IsOver (Spec (.of R)) where
   comp_over := by
-    rw [← Iso.eq_inv_comp]
-    symm
+    rw [← Iso.eq_inv_comp]; symm
     dsimp only [projQuotientGradingChartIsoSpec, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv]
     have hinv :
         Scheme.Spec.map (I.awayEquivDehomogenize i).symm.toRingEquiv.toCommRingCatIso.op.inv =
@@ -1135,9 +1167,9 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
         ((Away.map (quotientBotToQuotientGradedHom I)
             (Ideal.Quotient.mk (botHomIdeal R n).toIdeal (MvPolynomial.X i))).comp
           (chartAwayEquivMvPolynomial R n i).symm.toRingHom)) =
-      Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)) := by
-  let I₀ := botHomIdeal R n
-  let F := quotientBotToQuotientGradedHom I
+      Ideal.Quotient.mk
+        (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))) := by
+  let I₀ := botHomIdeal R n; let F := quotientBotToQuotientGradedHom I
   let x₀ := Ideal.Quotient.mk I₀.toIdeal (MvPolynomial.X i)
   have hFx : F x₀ = Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i) :=
     quotientBotToQuotientGradedHom_mk I (MvPolynomial.X i)
@@ -1146,11 +1178,8 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
       ((chartAwayEquivMvPolynomial R n i).symm (MvPolynomial.C r)))) =
       Ideal.Quotient.mk _ (MvPolynomial.C r)
     have hsymm : (chartAwayEquivMvPolynomial R n i).symm (MvPolynomial.C r) =
-        algebraMap R _ r := by
-      apply (chartAwayEquivMvPolynomial R n i).injective
-      rw [AlgEquiv.apply_symm_apply, AlgEquiv.commutes]
-      rfl
-    rw [hsymm]
+        algebraMap R _ r := (chartAwayEquivMvPolynomial R n i).injective <| by
+      rw [AlgEquiv.apply_symm_apply, AlgEquiv.commutes]; rfl
     have hmap_r : Away.map F x₀ (algebraMap R (Away I₀.quotientGrading x₀) r) =
         algebraMap R (Away I.quotientGrading (F x₀)) r := by
       apply HomogeneousLocalization.val_injective
@@ -1160,8 +1189,7 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
         exact TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ (MvPolynomial.isHomogeneous_C _ r)
       have hmk : algebraMap R (Away I₀.quotientGrading x₀) r =
           Away.mk I₀.quotientGrading (I₀.mk_X_mem_quotientGrading i) 0 _ hmem := by
-        apply HomogeneousLocalization.val_injective
-        rw [Away.val_mk]
+        apply HomogeneousLocalization.val_injective; rw [Away.val_mk]
         change (algebraMap (I₀.quotientGrading 0) (Away I₀.quotientGrading x₀)
           (algebraMap R (I₀.quotientGrading 0) r)).val = _
         simp only [HomogeneousLocalization.algebraMap_eq, HomogeneousLocalization.fromZeroRingHom]
@@ -1173,8 +1201,7 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
       simp only [HomogeneousLocalization.algebraMap_eq, HomogeneousLocalization.fromZeroRingHom]
       exact congrArg (fun a ↦ Localization.mk a _)
         (quotientBotToQuotientGradedHom_mk I (MvPolynomial.C r))
-    rw [hmap_r, awayCast_algebraMap, AlgEquiv.commutes]
-    rfl
+    rw [hsymm, hmap_r, awayCast_algebraMap, AlgEquiv.commutes]; rfl
   · change I.awayEquivDehomogenize i (awayCast R hFx (Away.map F x₀
       ((chartAwayEquivMvPolynomial R n i).symm (MvPolynomial.X j)))) =
       Ideal.Quotient.mk _ (MvPolynomial.X j)
@@ -1186,10 +1213,10 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
       rw [one_smul]; exact I.mk_X_mem_quotientGrading (i.succAbove j)
     have hsymm : (chartAwayEquivMvPolynomial R n i).symm (MvPolynomial.X j) =
         Away.mk I₀.quotientGrading (I₀.mk_X_mem_quotientGrading i) 1
-          (Ideal.Quotient.mk I₀.toIdeal (MvPolynomial.X (i.succAbove j))) hmem0 := by
-      apply (chartAwayEquivMvPolynomial R n i).injective
-      rw [AlgEquiv.apply_symm_apply, chartAwayEquivMvPolynomial_mk, TauCeti.dehomogenize_X,
-        Fin.insertNth_apply_succAbove]
+          (Ideal.Quotient.mk I₀.toIdeal (MvPolynomial.X (i.succAbove j))) hmem0 :=
+      (chartAwayEquivMvPolynomial R n i).injective <| by
+        rw [AlgEquiv.apply_symm_apply, chartAwayEquivMvPolynomial_mk, TauCeti.dehomogenize_X,
+          Fin.insertNth_apply_succAbove]
     rw [hsymm, Away.map_mk,
       away_mk_eq_of_eq R hFx (F.map_mem (I₀.mk_X_mem_quotientGrading i))
         (I.mk_X_mem_quotientGrading i) 1
@@ -1198,16 +1225,17 @@ private theorem projQuotientGrading_chartRing {n : ℕ}
       HomogeneousIdeal.awayEquivDehomogenize_mk, TauCeti.dehomogenize_X,
       Fin.insertNth_apply_succAbove]
 
-/-- On chart `D₊(Zᵢ)`, `projQuotientGradingι I` corresponds to the dehomogenized quotient map. -/
+/-- On chart `D₊(Zᵢ)`, `projQuotClosedImm I` corresponds to the dehomogenized quotient
+map. -/
 theorem projQuotientGrading_resLE_chartIso {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) (i : Fin (n + 1)) :
-    (projQuotientGradingι I).resLE (projectiveSpaceBasicOpen R n i)
+    (projQuotClosedImm I).resLE (projectiveSpaceBasicOpen R n i)
         (Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i)))
-        (projQuotientGradingι_preimage_projectiveSpaceBasicOpen I i).ge ≫
+        (projQuotClosedImm_preimage_projectiveSpaceBasicOpen I i).ge ≫
       (projectiveSpaceChartIsoSpec R n i).hom =
       (projQuotientGradingChartIsoSpec R I i).hom ≫
-        Spec.map (CommRingCat.ofHom
-          (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)))) := by
+        Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
+          (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))))) := by
   let I₀ := botHomIdeal R n
   let F := quotientBotToQuotientGradedHom I
   have hF : HomogeneousIdeal.irrelevant I.quotientGrading ≤
@@ -1218,8 +1246,8 @@ theorem projQuotientGrading_resLE_chartIso {n : ℕ}
   have hFx : F x₀ = y₀ := quotientBotToQuotientGradedHom_mk I (MvPolynomial.X i)
   let U := projectiveSpaceBasicOpen R n i
   let V := Proj.basicOpen I.quotientGrading y₀
-  have hpre : projQuotientGradingι I ⁻¹ᵁ U = V :=
-    projQuotientGradingι_preimage_projectiveSpaceBasicOpen I i
+  have hpre : projQuotClosedImm I ⁻¹ᵁ U = V :=
+    projQuotClosedImm_preimage_projectiveSpaceBasicOpen I i
   let iso₀ : (U : Scheme.{u}) ≅ Spec (.of (Away I₀.quotientGrading x₀)) :=
     Proj.basicOpenIsoSpec I₀.quotientGrading x₀ (I₀.mk_X_mem_quotientGrading i) Nat.one_pos
   let awayι₀ : Spec (.of (Away I₀.quotientGrading x₀)) ⟶ projectiveSpace R n :=
@@ -1228,22 +1256,22 @@ theorem projQuotientGrading_resLE_chartIso {n : ℕ}
     inferInstanceAs (Mono (Proj.awayι I₀.quotientGrading x₀ _ Nat.one_pos))
   have hkey : (Proj.basicOpenIsoSpec I.quotientGrading y₀
       (I.mk_X_mem_quotientGrading i) Nat.one_pos).inv ≫
-      (projQuotientGradingι I).resLE U V hpre.ge ≫ iso₀.hom =
+      (projQuotClosedImm I).resLE U V hpre.ge ≫ iso₀.hom =
       Spec.map (CommRingCat.ofHom ((awayCast R hFx).toRingHom.comp (Away.map F x₀))) := by
     rw [← cancel_mono awayι₀, CommRingCat.ofHom_comp, Spec.map_comp]
     have hι₀ : iso₀.inv ≫ U.ι = awayι₀ :=
       Proj.basicOpenIsoSpec_inv_ι I₀.quotientGrading x₀ (I₀.mk_X_mem_quotientGrading i) Nat.one_pos
     have hlhs : ((Proj.basicOpenIsoSpec I.quotientGrading y₀
           (I.mk_X_mem_quotientGrading i) Nat.one_pos).inv ≫
-        (projQuotientGradingι I).resLE U V hpre.ge ≫ iso₀.hom) ≫ awayι₀ =
+        (projQuotClosedImm I).resLE U V hpre.ge ≫ iso₀.hom) ≫ awayι₀ =
         Proj.awayι I.quotientGrading y₀ (I.mk_X_mem_quotientGrading i) Nat.one_pos ≫
-          projQuotientGradingι I := by
+          projQuotClosedImm I := by
       rw [← hι₀, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc,
         Scheme.Hom.resLE_comp_ι, ← Category.assoc, Proj.basicOpenIsoSpec_inv_ι]
     have hrhs : Spec.map (CommRingCat.ofHom (awayCast R hFx).toRingHom) ≫
         Spec.map (CommRingCat.ofHom (Away.map F x₀)) ≫ awayι₀ =
         Proj.awayι I.quotientGrading y₀ (I.mk_X_mem_quotientGrading i) Nat.one_pos ≫
-          projQuotientGradingι I := by
+          projQuotClosedImm I := by
       have h1 : Spec.map (CommRingCat.ofHom (awayCast R hFx).toRingHom) ≫
           Spec.map (CommRingCat.ofHom (Away.map F x₀)) ≫
           Proj.awayι I₀.quotientGrading x₀ (I₀.mk_X_mem_quotientGrading i) Nat.one_pos =
@@ -1257,10 +1285,11 @@ theorem projQuotientGrading_resLE_chartIso {n : ℕ}
   have hkey_assoc : ∀ {Z : Scheme.{u}} (g : Spec (.of (Away I₀.quotientGrading x₀)) ⟶ Z),
       (Proj.basicOpenIsoSpec I.quotientGrading y₀
         (I.mk_X_mem_quotientGrading i) Nat.one_pos).inv ≫
-        (projQuotientGradingι I).resLE U V hpre.ge ≫ iso₀.hom ≫ g =
+        (projQuotClosedImm I).resLE U V hpre.ge ≫ iso₀.hom ≫ g =
       Spec.map (CommRingCat.ofHom ((awayCast R hFx).toRingHom.comp (Away.map F x₀))) ≫ g := by
     intro Z g
-    rw [← Category.assoc ((projQuotientGradingι I).resLE U V hpre.ge), ← Category.assoc, hkey]
+    rw [← Category.assoc ((projQuotClosedImm I).resLE U V hpre.ge), ← Category.assoc,
+      hkey]
   have hchart₀ : (projectiveSpaceChartIsoSpec R n i).hom =
       iso₀.hom ≫ Spec.map (CommRingCat.ofHom (chartAwayEquivMvPolynomial R n i).symm.toRingHom) :=
     rfl
@@ -1275,22 +1304,22 @@ theorem projQuotientGrading_resLE_chartIso {n : ℕ}
 
 private theorem comap_ker_ideal_of_resLE_chartIso {X Y : Scheme.{u}} (f : Y ⟶ X) [QuasiCompact f]
     {A B : Type u} [CommRing A] [CommRing B] (U : X.affineOpens) (V : Y.Opens)
-    (hpre : f ⁻¹ᵁ U.1 = V) (eU : (U.1 : Scheme.{u}) ≅ Spec (.of A))
+    (hpre : f ⁻¹ᵁ U.val = V) (eU : (U.val : Scheme.{u}) ≅ Spec (.of A))
     (eV : (V : Scheme.{u}) ≅ Spec (.of B)) (q : A →+* B)
-    (h : f.resLE U.1 V hpre.ge ≫ eU.hom = eV.hom ≫ Spec.map (CommRingCat.ofHom q)) :
+    (h : f.resLE U.val V hpre.ge ≫ eU.hom = eV.hom ≫ Spec.map (CommRingCat.ofHom q)) :
     (f.ker.ideal U).comap
-        ((Scheme.ΓSpecIso (.of A)).inv ≫ eU.hom.appTop ≫ U.1.topIso.hom).hom =
+        ((Scheme.ΓSpecIso (.of A)).inv ≫ eU.hom.appTop ≫ U.val.topIso.hom).hom =
       RingHom.ker q := by
   have h1 := congrArg (fun g : (V : Scheme.{u}) ⟶ Spec (.of A) ↦
     (Scheme.ΓSpecIso (.of A)).inv ≫ g.appTop ≫ V.topIso.hom) h
   simp only [Scheme.Hom.comp_appTop, Category.assoc] at h1
   rw [← Scheme.ΓSpecIso_inv_naturality_assoc, ← topIso_hom_comp_appLE] at h1
-  have hre : f.appLE U.1 V hpre.ge ≫ Y.presheaf.map (eqToIso hpre).op.hom = f.app U.1 := by
+  have hre : f.appLE U.val V hpre.ge ≫ Y.presheaf.map (eqToIso hpre).op.hom = f.app U.val := by
     rw [Scheme.Hom.appLE, Category.assoc, ← Functor.map_comp]
-    have h0 : (homOfLE hpre.ge).op ≫ (eqToIso hpre).op.hom = 𝟙 (Opposite.op (f ⁻¹ᵁ U.1)) :=
+    have h0 : (homOfLE hpre.ge).op ≫ (eqToIso hpre).op.hom = 𝟙 (Opposite.op (f ⁻¹ᵁ U.val)) :=
       Subsingleton.elim _ _
     rw [h0, CategoryTheory.Functor.map_id, Category.comp_id]
-  have happ : ((Scheme.ΓSpecIso (.of A)).inv ≫ eU.hom.appTop ≫ U.1.topIso.hom) ≫ f.app U.1 =
+  have happ : ((Scheme.ΓSpecIso (.of A)).inv ≫ eU.hom.appTop ≫ U.val.topIso.hom) ≫ f.app U.val =
       CommRingCat.ofHom q ≫ ((Scheme.ΓSpecIso (.of B)).inv ≫ eV.hom.appTop ≫ V.topIso.hom ≫
         Y.presheaf.map (eqToIso hpre).op.hom) := by
     rw [← hre]
@@ -1300,29 +1329,31 @@ private theorem comap_ker_ideal_of_resLE_chartIso {X Y : Scheme.{u}} (f : Y ⟶ 
   have _ : IsIso eV.hom.appTop := ⟨eV.inv.appTop,
     by rw [← Scheme.Hom.comp_appTop, Iso.inv_hom_id, Scheme.Hom.id_appTop],
     by rw [← Scheme.Hom.comp_appTop, Iso.hom_inv_id, Scheme.Hom.id_appTop]⟩
-  let ψ : CommRingCat.of B ⟶ Γ(Y, f ⁻¹ᵁ U.1) := (Scheme.ΓSpecIso (.of B)).inv ≫ eV.hom.appTop ≫
+  let ψ : CommRingCat.of B ⟶ Γ(Y, f ⁻¹ᵁ U.val) := (Scheme.ΓSpecIso (.of B)).inv ≫ eV.hom.appTop ≫
     V.topIso.hom ≫ Y.presheaf.map (eqToIso hpre).op.hom
   ext p
   rw [Ideal.mem_comap, Scheme.Hom.ker_apply, RingHom.mem_ker, RingHom.mem_ker,
     ← RingHom.comp_apply, ← CommRingCat.hom_comp, happ, CommRingCat.hom_comp, RingHom.comp_apply]
   exact map_eq_zero_iff ψ.hom (ConcreteCategory.bijective_of_isIso ψ).1
 
-/-- On the `i`-th standard chart of `ℙⁿ_R`, the kernel ideal of `projQuotientGradingι I` pulled
-back along `projectiveSpaceChartCommRingIso R n i` is `I|_{Xᵢ = 1}`. -/
-theorem projQuotientGradingι_ker_comap_chartIso {n : ℕ}
+/-- On the `i`-th standard chart of `ℙⁿ_R`, the kernel ideal of `projQuotClosedImm I`
+pulled back along `projectiveSpaceChartCommRingIso R n i` is `I|_{Xᵢ = 1}`. -/
+theorem projQuotClosedImm_ker_comap_chartIso {n : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) (i : Fin (n + 1)) :
-    ((projQuotientGradingι I).ker.ideal
+    ((projQuotClosedImm I).ker.ideal
         ⟨projectiveSpaceBasicOpen R n i, isAffineOpen_projectiveSpaceBasicOpen R n i⟩).comap
       (projectiveSpaceChartCommRingIso R n i).hom.hom =
-      I.toIdeal.map (TauCeti.dehomogenize i) := by
+      I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) := by
   rw [projectiveSpaceChartCommRingIso_hom,
-    ← Ideal.mk_ker (I := I.toIdeal.map (TauCeti.dehomogenize i))]
-  exact comap_ker_ideal_of_resLE_chartIso (projQuotientGradingι I)
+    ← Ideal.mk_ker
+      (I := I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)))]
+  exact comap_ker_ideal_of_resLE_chartIso (projQuotClosedImm I)
     ⟨projectiveSpaceBasicOpen R n i, isAffineOpen_projectiveSpaceBasicOpen R n i⟩
     (Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X i)))
-    (projQuotientGradingι_preimage_projectiveSpaceBasicOpen I i)
+    (projQuotClosedImm_preimage_projectiveSpaceBasicOpen I i)
     (projectiveSpaceChartIsoSpec R n i) (projQuotientGradingChartIsoSpec R I i)
-    (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)))
+    (Ideal.Quotient.mk
+      (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))))
     (projQuotientGrading_resLE_chartIso R I i)
 
 /-- On `projectiveSpace R n`, the basic open of `dehomogenize i (X j)` in chart `D₊(Zᵢ)` is
@@ -1361,19 +1392,19 @@ theorem basicOpen_chartIso_dehomogenize_X (n : ℕ) (i j : Fin (n + 1)) :
 
 private theorem proj_section_ext {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {U : (Proj 𝒜).Opens}
-    {s t : Γ(Proj 𝒜, U)} (h : ∀ p : U, (s.1 p).val = (t.1 p).val) : s = t :=
+    {s t : Γ(Proj 𝒜, U)} (h : ∀ p : U, (s.val p).val = (t.val p).val) : s = t :=
   Subtype.ext (funext fun p ↦ by apply HomogeneousLocalization.val_injective; exact h p)
 
 private theorem proj_section_val_mul {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {U : (Proj 𝒜).Opens}
     (s t : Γ(Proj 𝒜, U)) (p : U) :
-    ((s * t).1 p).val = (s.1 p).val * (t.1 p).val :=
-  HomogeneousLocalization.val_mul (s.1 p) (t.1 p)
+    ((s * t).val p).val = (s.val p).val * (t.val p).val :=
+  HomogeneousLocalization.val_mul (s.val p) (t.val p)
 
 private theorem proj_section_val_pow {A : Type u} [CommRing A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {U : (Proj 𝒜).Opens}
     (s : Γ(Proj 𝒜, U)) (m : ℕ) (p : U) :
-    ((s ^ m).1 p).val = (s.1 p).val ^ m := by
+    ((s ^ m).val p).val = (s.val p).val ^ m := by
   induction m with
   | zero => rw [pow_zero, pow_zero]; exact HomogeneousLocalization.val_one (𝒜 := 𝒜)
   | succ k ih => rw [pow_succ, pow_succ, proj_section_val_mul, ih]
@@ -1395,19 +1426,19 @@ private theorem proj_awayToSection_overlap_eq {A : Type u} [CommRing A] [Algebra
         (Proj.awayToSection 𝒜 y (Away.mk 𝒜 hy m a ha)) := by
   apply proj_section_ext R
   intro p
-  have _ := p.1.isPrime
+  have _ := p.val.isPrime
   have h1 : (((Proj 𝒜).presheaf.map (homOfLE (inf_le_left :
       Proj.basicOpen 𝒜 x ⊓ Proj.basicOpen 𝒜 y ≤ Proj.basicOpen 𝒜 x)).op
-      (Proj.awayToSection 𝒜 x (Away.mk 𝒜 hx m a ha))).1 p).val =
-      Localization.mk a ⟨x ^ m, fun h ↦ p.2.1 (p.1.isPrime.mem_of_pow_mem m h)⟩ := rfl
+      (Proj.awayToSection 𝒜 x (Away.mk 𝒜 hx m a ha))).val p).val =
+      Localization.mk a ⟨x ^ m, fun h ↦ p.property.1 (p.val.isPrime.mem_of_pow_mem m h)⟩ := rfl
   have h2 : (((Proj 𝒜).presheaf.map (homOfLE (inf_le_left :
       Proj.basicOpen 𝒜 x ⊓ Proj.basicOpen 𝒜 y ≤ Proj.basicOpen 𝒜 x)).op
-      (Proj.awayToSection 𝒜 x (Away.mk 𝒜 hx 1 y hy1))).1 p).val =
-      Localization.mk y ⟨x ^ 1, fun h ↦ p.2.1 (p.1.isPrime.mem_of_pow_mem 1 h)⟩ := rfl
+      (Proj.awayToSection 𝒜 x (Away.mk 𝒜 hx 1 y hy1))).val p).val =
+      Localization.mk y ⟨x ^ 1, fun h ↦ p.property.1 (p.val.isPrime.mem_of_pow_mem 1 h)⟩ := rfl
   have h3 : (((Proj 𝒜).presheaf.map (homOfLE (inf_le_right :
       Proj.basicOpen 𝒜 x ⊓ Proj.basicOpen 𝒜 y ≤ Proj.basicOpen 𝒜 y)).op
-      (Proj.awayToSection 𝒜 y (Away.mk 𝒜 hy m a ha))).1 p).val =
-      Localization.mk a ⟨y ^ m, fun h ↦ p.2.2 (p.1.isPrime.mem_of_pow_mem m h)⟩ := rfl
+      (Proj.awayToSection 𝒜 y (Away.mk 𝒜 hy m a ha))).val p).val =
+      Localization.mk a ⟨y ^ m, fun h ↦ p.property.2 (p.val.isPrime.mem_of_pow_mem m h)⟩ := rfl
   rw [proj_section_val_mul, proj_section_val_pow, h1, h2, h3, Localization.mk_pow,
     Localization.mk_mul, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
   refine ⟨1, ?_⟩

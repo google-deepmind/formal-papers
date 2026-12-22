@@ -43,6 +43,11 @@ groups over the unit interval $[0, 1]$ (`unitInterval`):
   `PaperLib.isFuzzyIsomorphic_iff`, `PaperLib.FuzzyIso.toMulEquiv`, `PaperLib.FuzzyIso.crisp`,
   `PaperLib.FuzzyIso.refl`, `PaperLib.FuzzyIso.comp`, `PaperLib.FuzzyIso.inv_comp_isFuzzyHom`,
   `PaperLib.FuzzyIso.symm`, `PaperLib.FuzzyIso.nonempty_iff_nonempty_mulEquiv`.
+
+## References
+
+* Shiv Narain, Sunil Kumar, Sandeep Kumar, Gaurav Mittal, *Fuzzy Generalizations Of Automorphism
+  and Inner Automorphism of Groups*, arXiv:1909.11184 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

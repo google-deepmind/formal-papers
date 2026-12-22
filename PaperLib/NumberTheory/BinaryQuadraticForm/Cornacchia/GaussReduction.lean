@@ -28,6 +28,11 @@ module develops:
   `TauCeti.BinaryQuadraticForm.isCoprime_and_eval_principalForm_of_gaussReduce_eq`,
   `TauCeti.BinaryQuadraticForm.exists_eval_principalForm_eq_prime_iff_of_card_eq_one`,
   `TauCeti.BinaryQuadraticForm.exists_eval_principalForm_eq_prime_iff_of_mem_heegnerDiscriminants`
+
+## References
+
+* Wolfdieter Lang, *On Positive Integer Descartes-Steiner Curvature Quintuplets*,
+  arXiv:2503.08631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

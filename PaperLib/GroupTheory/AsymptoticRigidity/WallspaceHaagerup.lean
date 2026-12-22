@@ -577,7 +577,7 @@ theorem memℓp_two_comp_equiv {α : Type*} (τ : α ≃ α) (u : lp (fun _ : α
     Memℓp (fun a : α ↦ (u : α → ℝ) (τ a)) 2 :=
   have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   memℓp_gen ((τ.summable_iff (f := fun a ↦ ‖(u : α → ℝ) a‖ ^ (2 : ℝ≥0∞).toReal)).mpr
-    ((memℓp_gen_iff hp).mp u.2))
+    ((memℓp_gen_iff hp).mp u.memℓp))
 
 /-- Surjective $\mathbb{R}$-linear isometry of `lp (fun _ : α ↦ ℝ) 2` induced by `σ.symm`. -/
 noncomputable def lpPermLinearIsometryEquiv {α : Type*} (σ : α ≃ α) :

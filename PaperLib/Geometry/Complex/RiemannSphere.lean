@@ -71,6 +71,9 @@ This module establishes:
 * R. Penrose and W. Rindler, *Spinors and Space-Time*, Vol. 1, Cambridge University Press, 1984,
   §1.2.
 * A. F. Beardon, *The Geometry of Discrete Groups*, Springer GTM 91, 1983, Chapter 4.
+* Zhong-Heng Tan, Tiexiang Li, Wen-Wei Lin, Shing-Tung Yau, *A Robust Hessian-based Trust Region
+  Algorithm for Spherical Conformal Parameterizations*, arXiv:2311.18474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

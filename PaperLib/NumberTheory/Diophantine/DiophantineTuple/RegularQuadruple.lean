@@ -93,6 +93,11 @@ triples, and infinite strictly increasing chains of regular $D(1)$-quadruples.
   `PaperLib.Finset.strictMono_diophantineQuadrupleChain`,
   `PaperLib.Finset.isRegularDiophantineQuadruple_diophantineQuadrupleChain`: descent and tree
   generation.
+
+## References
+
+* Marija Bliznac Trebješanin, *On Diophantine triples containing a triangular number*,
+  arXiv:2510.26617 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

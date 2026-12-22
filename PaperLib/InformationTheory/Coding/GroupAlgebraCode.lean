@@ -75,6 +75,11 @@ two-dimensional discrete tori `ZMod mx × ZMod my`:
   `InformationTheory.finrank_annihilatorPair_of_mul_horizSumIdemp`.
 * `InformationTheory.annihilatorPair_witness_zmod_two_three_three`,
   `InformationTheory.rank_blockCirculantRow_witness_zmod_two_three_three`.
+
+## References
+
+* Mohammad Rowshan, *Structural Analysis of Directional qLDPC Codes*, arXiv:2602.19057 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,15 +225,15 @@ and `annihilatorPair h`. -/
 def kerTransposeBlockCirculantRowEquiv [Fintype G]
     (h : AddMonoidAlgebra F G × AddMonoidAlgebra F G) :
     LinearMap.ker (blockCirculantRow h)ᵀ.mulVecLin ≃ₗ[F] annihilatorPair h where
-  toFun x := ⟨groupAlgebraEquivFun.symm x.1,
+  toFun x := ⟨groupAlgebraEquivFun.symm x.val,
     (mulVec_transpose_blockCirculantRow_eq_zero_iff h _).mp (by
       rw [groupAlgebraEquivFun.apply_symm_apply]
-      exact LinearMap.mem_ker.mp x.2)⟩
-  invFun f := ⟨groupAlgebraEquivFun f.1,
-    LinearMap.mem_ker.mpr ((mulVec_transpose_blockCirculantRow_eq_zero_iff h f.1).mpr f.2)⟩
-  left_inv x := Subtype.ext (groupAlgebraEquivFun.apply_symm_apply x.1)
-  right_inv f := Subtype.ext (groupAlgebraEquivFun.symm_apply_apply f.1)
-  map_add' x y := Subtype.ext (groupAlgebraEquivFun.symm.map_add x.1 y.1)
+      exact LinearMap.mem_ker.mp x.property)⟩
+  invFun f := ⟨groupAlgebraEquivFun f.val,
+    LinearMap.mem_ker.mpr ((mulVec_transpose_blockCirculantRow_eq_zero_iff h f.val).mpr f.property)⟩
+  left_inv x := Subtype.ext (groupAlgebraEquivFun.apply_symm_apply x.val)
+  right_inv f := Subtype.ext (groupAlgebraEquivFun.symm_apply_apply f.val)
+  map_add' x y := Subtype.ext (groupAlgebraEquivFun.symm.map_add x.val y.val)
   map_smul' c x := Subtype.ext (by simp)
 
 end GroupCirculant
@@ -598,16 +603,16 @@ private lemma coeff_mulHorizSumLinearMap_cyclicQuotLinearEquiv [NeZero mx] [NeZe
       w ⟨v.val, v.val_lt⟩ := by
   rw [mulHorizSumLinearMap_cyclicQuotLinearEquiv]
   simp only [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single]
-  change Finsupp.applyAddHom (u, v)
+  change FunLike.evalAddMonoidHom ((ZMod mx × ZMod my) →₀ F) (u, v)
     (∑ t : ZMod mx, ∑ j : Fin my, Finsupp.single (t, (j : ZMod my)) (w j)) = _
-  simp only [map_sum, Finsupp.applyAddHom_apply]
+  simp only [map_sum, FunLike.evalAddMonoidHom_apply]
   rw [Finset.sum_eq_single u]
   · rw [Finset.sum_eq_single ⟨v.val, v.val_lt⟩]
     · rw [ZMod.natCast_zmod_val, Finsupp.single_eq_same]
     · intro j _ hj
       refine Finsupp.single_eq_of_ne (fun h ↦ hj (Fin.ext ?_))
       have hv := congrArg (fun p : ZMod mx × ZMod my ↦ p.2.val) h.symm
-      simpa [ZMod.val_natCast_of_lt j.2] using hv
+      simpa [ZMod.val_natCast_of_lt j.isLt] using hv
     · exact fun hm ↦ absurd (Finset.mem_univ _) hm
   · intro t _ htu
     refine Finset.sum_eq_zero fun j _ ↦ Finsupp.single_eq_of_ne (fun h ↦ htu ?_)
@@ -626,7 +631,7 @@ theorem mulHorizSumLinearMap_injective [NeZero mx] [NeZero my] :
     have hc := congrArg (fun x : AddMonoidAlgebra F (ZMod mx × ZMod my) ↦
       x.coeff (0, (j : ZMod my))) (hqw ▸ hq)
     rw [coeff_mulHorizSumLinearMap_cyclicQuotLinearEquiv] at hc
-    simpa [ZMod.val_natCast_of_lt j.2] using hc
+    simpa [ZMod.val_natCast_of_lt j.isLt] using hc
   rw [hqw, hw0, map_zero]
 
 private lemma coeff_mul_torusGenU (f : AddMonoidAlgebra F (ZMod mx × ZMod my))
@@ -754,8 +759,8 @@ theorem finrank_ker_mulRight_cyclicQuot {F : Type*} [Field F] [DecidableEq F]
   let J : Ideal F[X] := Ideal.span ({X ^ my - 1} : Set F[X])
   let e : LinearMap.ker (LinearMap.mulRight F (Ideal.Quotient.mk J g)) ≃ₗ[F]
       (Ideal.span {Ideal.Quotient.mk J g}).annihilator :=
-    { toFun := fun f ↦ ⟨f.1, (Submodule.mem_annihilator_span_singleton _ _).mpr f.2⟩
-      invFun := fun f ↦ ⟨f.1, (Submodule.mem_annihilator_span_singleton _ _).mp f.2⟩
+    { toFun := fun f ↦ ⟨f.val, (Submodule.mem_annihilator_span_singleton _ _).mpr f.property⟩
+      invFun := fun f ↦ ⟨f.val, (Submodule.mem_annihilator_span_singleton _ _).mp f.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -805,15 +810,15 @@ theorem finrank_annihilatorPair_of_mul_horizSumIdemp
       mul_left_comm f b h₁, hf.2, mul_zero]
   let e : S ≃ₗ[F] annihilatorPair (h₀, h₁) :=
     LinearEquiv.ofBijective
-      { toFun := fun q ↦ ⟨mulHorizSumLinearMap F mx my q.1,
-          (hmem_ann q.1).mpr (LinearMap.mem_ker.mp q.2)⟩
-        map_add' := fun x y ↦ Subtype.ext ((mulHorizSumLinearMap F mx my).map_add x.1 y.1)
+      { toFun := fun q ↦ ⟨mulHorizSumLinearMap F mx my q.val,
+          (hmem_ann q.val).mpr (LinearMap.mem_ker.mp q.property)⟩
+        map_add' := fun x y ↦ Subtype.ext ((mulHorizSumLinearMap F mx my).map_add x.val y.val)
         map_smul' := fun c x ↦ Subtype.ext (by simp) }
       ⟨fun x y hxy ↦ Subtype.ext
           (mulHorizSumLinearMap_injective F mx my (congrArg Subtype.val hxy)),
         fun f ↦ by
-          obtain ⟨q, hq⟩ := hsurj f.1 f.2
-          exact ⟨⟨q, LinearMap.mem_ker.mpr ((hmem_ann q).mp (hq ▸ f.2))⟩, Subtype.ext hq⟩⟩
+          obtain ⟨q, hq⟩ := hsurj f.val f.property
+          exact ⟨⟨q, LinearMap.mem_ker.mpr ((hmem_ann q).mp (hq ▸ f.property))⟩, Subtype.ext hq⟩⟩
   rw [← e.finrank_eq]
   exact finrank_ker_mulRight_cyclicQuot my g
 

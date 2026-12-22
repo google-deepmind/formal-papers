@@ -40,6 +40,11 @@ together with concrete non-degenerate witnesses in `EuclideanSpace ℝ (Fin 2)` 
 - `PaperLib.Optimization.isUniformlyProxRegular_compl_ball_eucl2`,
   `PaperLib.Optimization.not_isUniformlyProxRegular_compl_ball_two_mul_eucl2`,
   `PaperLib.Optimization.not_isUniformlyProxRegular_planarCornerSet`.
+
+## References
+
+* Emilio Vilches, *Well-posedness for integro-differential sweeping processes of Volterra type*,
+  arXiv:2404.07279 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

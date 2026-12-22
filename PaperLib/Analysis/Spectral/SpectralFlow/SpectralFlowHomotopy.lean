@@ -129,7 +129,7 @@ private lemma negInertia_eventually_eq_of_isInvertible {G : Type*} [NormedAddCom
   have h0 : (0 : ℝ) ∉ spectrum ℝ (e₀ : G →L[ℝ] G) :=
     (spectrum.zero_notMem_iff ℝ).mpr ((ContinuousLinearEquiv.unitsEquiv ℝ G).symm e₀).isUnit
   obtain ⟨δ, hδpos, hδ⟩ :=
-    Metric.mem_nhds_iff.mp ((spectrum.isClosed (e₀ : G →L[ℝ] G)).isOpen_compl.mem_nhds h0)
+    Metric.mem_nhds_iff.mp ((spectrum.isClosed ℝ (e₀ : G →L[ℝ] G)).isOpen_compl.mem_nhds h0)
   have hspec_abs : ∀ x ∈ spectrum ℝ (e₀ : G →L[ℝ] G), δ ≤ |x| := fun x hx ↦
     not_lt.mp fun hlt ↦ hδ (by simpa [Real.dist_eq] using hlt) hx
   let T₀ : G →L[ℝ] G := e₀
@@ -212,13 +212,13 @@ private lemma negInertia_eventually_eq_of_isInvertible {G : Type*} [NormedAddCom
     · rw [negInertia_le_iff]; intro V hfinV hNegV
       have hinj : Function.Injective (Pm.toLinearMap.domRestrict V) :=
         (injective_iff_map_eq_zero _).mpr fun v hv ↦ by
-          by_contra hvne; have hv0 : v.1 ≠ 0 := fun h ↦ hvne (Subtype.ext h)
-          have hPpv : Pp v.1 = v.1 := by
-            have h1 : (Pp + Pm) v.1 = v.1 := by rw [hsum1, one_apply_eq_self]
-            rwa [add_apply, show Pm v.1 = 0 from hv, add_zero] at h1
-          have hposP := hPp_bound v.1; rw [hPpv, real_inner_self_eq_norm_sq] at hposP
-          have := neg_le_of_abs_le (abs_inner_apply_le (T - T₀) v.1)
-          have := sq_pos_of_pos (norm_pos_iff.mpr hv0); have hlt := hNegV v.1 v.2 hv0
+          by_contra hvne; have hv0 : v.val ≠ 0 := fun h ↦ hvne (Subtype.ext h)
+          have hPpv : Pp v.val = v.val := by
+            have h1 : (Pp + Pm) v.val = v.val := by rw [hsum1, one_apply_eq_self]
+            rwa [add_apply, show Pm v.val = 0 from hv, add_zero] at h1
+          have hposP := hPp_bound v.val; rw [hPpv, real_inner_self_eq_norm_sq] at hposP
+          have := neg_le_of_abs_le (abs_inner_apply_le (T - T₀) v.val)
+          have := sq_pos_of_pos (norm_pos_iff.mpr hv0); have hlt := hNegV v.val v.property hv0
           rw [innerBilinForm_apply, hsub_inner T T₀] at hlt; nlinarith
       rw [show Module.finrank ℝ V = Module.finrank ℝ ↥(V.map Pm.toLinearMap) by
         rw [← show LinearMap.range (Pm.toLinearMap.domRestrict V) = V.map Pm.toLinearMap by
@@ -329,17 +329,17 @@ theorem spectralFlow_add_adjacent {L : ℝ → H →L[ℝ] H} {a c b : ℝ} (hac
   obtain ⟨N₂, t₂, K₂, hP₂⟩ :=
     exists_isAdmissibleSchurPartition hcb (hcont.mono (Set.Icc_subset_Icc_left hac)) hFred2
   let t : Fin (N₁ + N₂ + 1) → ℝ := fun k ↦
-    if hk : k.1 < N₁ then t₁ ⟨k.1, Nat.lt_succ_of_lt hk⟩ else t₂ ⟨k.1 - N₁, by omega⟩
+    if hk : k.val < N₁ then t₁ ⟨k.val, Nat.lt_succ_of_lt hk⟩ else t₂ ⟨k.val - N₁, by omega⟩
   let K : Fin (N₁ + N₂) → Submodule ℝ H := Fin.addCases K₁ K₂
   have ht_left (i : Fin (N₁ + 1)) : t (Fin.castLE (by omega) i) = t₁ i := by
     dsimp only [t, Fin.castLE]; split_ifs with hi
     · rfl
-    · have hiN : i.1 = N₁ := by omega
+    · have hiN : i.val = N₁ := by omega
       simp only [hiN, Nat.sub_self]
       rw [show (⟨0, Nat.zero_lt_succ N₂⟩ : Fin (N₂ + 1)) = 0 from Fin.ext rfl, hP₂.1, ← hP₁.2.1]
       exact congrArg t₁ (Fin.ext (by simp [hiN]))
   have ht_right (j : Fin (N₂ + 1)) : t (Fin.natAdd N₁ j) = t₂ j := by
-    dsimp only [t, Fin.natAdd]; have hnot : ¬(N₁ + j.1 < N₁) := by omega
+    dsimp only [t, Fin.natAdd]; have hnot : ¬(N₁ + j.val < N₁) := by omega
     simp only [hnot, ↓reduceDIte]; exact congrArg t₂ (Fin.ext (by simp))
   have hcs (i : Fin N₁) :
       t (Fin.castAdd N₂ i).castSucc = t₁ i.castSucc ∧ t (Fin.castAdd N₂ i).succ = t₁ i.succ :=
@@ -431,13 +431,14 @@ private def prodSubmoduleEquiv {H₁ H₂ : Type*}
       Submodule.map (WithLp.prodContinuousLinearEquiv 2 ℝ H₁ H₂).symm.toLinearMap
         (K₁.prod K₂) where
   toFun u := ⟨WithLp.toLp 2 ((u.ofLp.1 : H₁), (u.ofLp.2 : H₂)),
-    Submodule.mem_map.mpr ⟨((u.ofLp.1 : H₁), (u.ofLp.2 : H₂)), ⟨u.ofLp.1.2, u.ofLp.2.2⟩, rfl⟩⟩
+    Submodule.mem_map.mpr
+      ⟨((u.ofLp.1 : H₁), (u.ofLp.2 : H₂)), ⟨u.ofLp.1.property, u.ofLp.2.property⟩, rfl⟩⟩
   invFun w := WithLp.toLp 2
-    (⟨w.1.ofLp.1, by
-      obtain ⟨⟨x₁, _⟩, ⟨h1, _⟩, heq⟩ := Submodule.mem_map.mp w.2
+    (⟨w.val.ofLp.1, by
+      obtain ⟨⟨x₁, _⟩, ⟨h1, _⟩, heq⟩ := Submodule.mem_map.mp w.property
       exact (congrArg (fun z : WithLp 2 (H₁ × H₂) ↦ z.ofLp.1) heq) ▸ h1⟩,
-     ⟨w.1.ofLp.2, by
-      obtain ⟨⟨_, x₂⟩, ⟨_, h2⟩, heq⟩ := Submodule.mem_map.mp w.2
+     ⟨w.val.ofLp.2, by
+      obtain ⟨⟨_, x₂⟩, ⟨_, h2⟩, heq⟩ := Submodule.mem_map.mp w.property
       exact (congrArg (fun z : WithLp 2 (H₁ × H₂) ↦ z.ofLp.2) heq) ▸ h2⟩)
   left_inv _ := rfl
   right_inv _ := Subtype.ext rfl
@@ -478,11 +479,11 @@ private def prodOrthogonalEquiv {H₁ H₂ : Type*}
   toFun u := ⟨WithLp.toLp 2 ((u.ofLp.1 : H₁), (u.ofLp.2 : H₂)), by
     rw [Submodule.mem_orthogonal]; rintro w ⟨⟨x₁, x₂⟩, ⟨hx1, hx2⟩, rfl⟩
     change ⟪WithLp.toLp 2 (x₁, x₂), WithLp.toLp 2 ((u.ofLp.1 : H₁), (u.ofLp.2 : H₂))⟫_ℝ = 0
-    rw [WithLp.prod_inner_apply, Submodule.inner_right_of_mem_orthogonal hx1 u.ofLp.1.2,
-      Submodule.inner_right_of_mem_orthogonal hx2 u.ofLp.2.2, add_zero]⟩
+    rw [WithLp.prod_inner_apply, Submodule.inner_right_of_mem_orthogonal hx1 u.ofLp.1.property,
+      Submodule.inner_right_of_mem_orthogonal hx2 u.ofLp.2.property, add_zero]⟩
   invFun w := WithLp.toLp 2
-    (⟨w.1.ofLp.1, (mem_prodSubmodule_orthogonal_fst K₁ K₂ w.2).1⟩,
-     ⟨w.1.ofLp.2, (mem_prodSubmodule_orthogonal_fst K₁ K₂ w.2).2⟩)
+    (⟨w.val.ofLp.1, (mem_prodSubmodule_orthogonal_fst K₁ K₂ w.property).1⟩,
+     ⟨w.val.ofLp.2, (mem_prodSubmodule_orthogonal_fst K₁ K₂ w.property).2⟩)
   left_inv _ := rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
@@ -571,7 +572,7 @@ theorem spectralFlow_prod {H₁ H₂ : Type*}
       · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp h2
         exact ⟨hP₂.1 ▸ Fin.monotone_iff_le_succ.mpr hP₂.2.2.1 (Fin.zero_le k),
           hP₂.2.1 ▸ Fin.monotone_iff_le_succ.mpr hP₂.2.2.1 (Fin.le_last k)⟩
-    let v : Fin ((S.card - 1) + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).1
+    let v : Fin ((S.card - 1) + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).val
     obtain ⟨L₁', hPR₁, hSum₁⟩ := exists_refine_to_finset hlt hP₁ Finset.subset_union_left hS_Icc hR
     obtain ⟨L₂', hPR₂, hSum₂⟩ := exists_refine_to_finset hlt hP₂ Finset.subset_union_right hS_Icc hR
     let K_prod (i : Fin (S.card - 1)) : Submodule ℝ (WithLp 2 (H₁ × H₂)) :=
@@ -739,13 +740,14 @@ theorem spectralFlow_rectangle_boundary {F : ℝ × ℝ → H →L[ℝ] H} {a b 
       spectralFlow (fun s ↦ F (s, d)) a b - spectralFlow (fun τ ↦ F (a, τ)) c d = 0 := by
   let R := Set.Icc a b ×ˢ Set.Icc c d
   choose r hr using fun p : R ↦ Metric.mem_nhdsWithin_iff.mp
-    (hcont p.1 p.2 ((isOpen_setOf_isAdmissibleSchurSubspace (hFred p.1 p.2).2.finite_ker).mem_nhds
-      (isAdmissibleSchurSubspace_ker (hFred p.1 p.2).1 (hFred p.1 p.2).2)))
+    (hcont p.val p.property
+      ((isOpen_setOf_isAdmissibleSchurSubspace (hFred p.val p.property).2.finite_ker).mem_nhds
+        (isAdmissibleSchurSubspace_ker (hFred p.val p.property).1 (hFred p.val p.property).2)))
   have hr_pos (p : R) : 0 < r p := (hr p).1
-  have hr_sub (p : R) : Metric.ball p.1 (r p) ∩ R ⊆
-      F ⁻¹' {T : H →L[ℝ] H | IsAdmissibleSchurSubspace T (F p.1).ker} := (hr p).2
+  have hr_sub (p : R) : Metric.ball p.val (r p) ∩ R ⊆
+      F ⁻¹' {T : H →L[ℝ] H | IsAdmissibleSchurSubspace T (F p.val).ker} := (hr p).2
   obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc.prod isCompact_Icc)
-    (c := fun p : R ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (c := fun p : R ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     (fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, Metric.mem_ball_self (hr_pos ⟨q, hq⟩)⟩)
   obtain ⟨M, hM⟩ := exists_nat_gt (max ((b - a) / δ) ((d - c) / δ) + 1)
   have hM_gt : max ((b - a) / δ) ((d - c) / δ) < (M : ℝ) := lt_trans (lt_add_one _) hM
@@ -755,8 +757,8 @@ theorem spectralFlow_rectangle_boundary {F : ℝ × ℝ → H →L[ℝ] H} {a b 
       (((div_lt_iff₀ hδ_pos).mp (lt_of_le_of_lt (le_max_left _ _) hM_gt)).trans_eq (mul_comm _ _))
   have hstep_y : (d - c) / (M : ℝ) < δ := (div_lt_iff₀ hM_real).mpr
       (((div_lt_iff₀ hδ_pos).mp (lt_of_le_of_lt (le_max_right _ _) hM_gt)).trans_eq (mul_comm _ _))
-  let x : Fin (M + 1) → ℝ := fun i ↦ a + (i.1 : ℝ) * (b - a) / (M : ℝ)
-  let y : Fin (M + 1) → ℝ := fun j ↦ c + (j.1 : ℝ) * (d - c) / (M : ℝ)
+  let x : Fin (M + 1) → ℝ := fun i ↦ a + (i.val : ℝ) * (b - a) / (M : ℝ)
+  let y : Fin (M + 1) → ℝ := fun j ↦ c + (j.val : ℝ) * (d - c) / (M : ℝ)
   have hx0 : x 0 = a := by simp [x]
   have hy0 : y 0 = c := by simp [y]
   have hxl : x (Fin.last M) = b := by simp only [x, Fin.val_last]; field_simp [hM_real.ne']; ring
@@ -849,13 +851,15 @@ private def adjointCLE {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [CompleteSpace E₁]
     [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [CompleteSpace E₂]
     (e : E₁ ≃L[ℝ] E₂) : E₂ ≃L[ℝ] E₁ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.adjoint (e : E₁ →L[ℝ] E₂))
     (ContinuousLinearMap.adjoint (e.symm : E₂ →L[ℝ] E₁))
-    (fun y ↦ ext_inner_right ℝ fun z ↦ by
-      rw [adjoint_inner_left, adjoint_inner_left]; simp [e.apply_symm_apply])
-    (fun x ↦ ext_inner_right ℝ fun z ↦ by
+    (ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun z ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       rw [adjoint_inner_left, adjoint_inner_left]; simp [e.symm_apply_apply])
+    (ContinuousLinearMap.ext fun y ↦ ext_inner_right ℝ fun z ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [adjoint_inner_left, adjoint_inner_left]; simp [e.apply_symm_apply])
 
 private lemma spectralFlow_congr_const {H₁ : Type*}
     [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
@@ -877,7 +881,8 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
   obtain ⟨N, t, K, hPart⟩ := exists_isAdmissibleSchurPartition hab hcont hFred
   let U (i : Fin N) : Submodule ℝ H₁ := (K i).map (eAdj : H →ₗ[ℝ] H₁)
   have hU_mem (i : Fin N) (u : H₁) : u ∈ U i ↔ (eAdj.symm u : H) ∈ K i := by
-    simp only [U, Submodule.mem_map, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    simp only [U, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv]
     exact ⟨fun ⟨x, hx, hxu⟩ ↦ hxu ▸ (eAdj.symm_apply_apply x).symm ▸ hx,
       fun hu ↦ ⟨eAdj.symm u, hu, eAdj.apply_symm_apply u⟩⟩
   have hU_orth (i : Fin N) (y : H₁) : y ∈ (U i)ᗮ ↔ (e y : H) ∈ (K i)ᗮ := by
@@ -900,15 +905,15 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
     have : FiniteDimensional ℝ (U i) := φK.toLinearEquiv.finiteDimensional
     have : CompleteSpace (U i) := FiniteDimensional.completeSpace ℝ (U i)
     let φO : (U i)ᗮ ≃L[ℝ] (K i)ᗮ :=
-      { toFun := fun y ↦ ⟨e y.1, (hU_orth i y.1).mp y.2⟩
-        invFun := fun z ↦ ⟨e.symm z.1, (hU_orth i (e.symm z.1)).mpr (by simp [z.2])⟩
+      { toFun := fun y ↦ ⟨e y.val, (hU_orth i y.val).mp y.property⟩
+        invFun := fun z ↦ ⟨e.symm z.val, (hU_orth i (e.symm z.val)).mpr (by simp [z.property])⟩
         left_inv := fun _ ↦ Subtype.ext (e.symm_apply_apply _)
         right_inv := fun _ ↦ Subtype.ext (e.apply_symm_apply _)
         map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _)
-        continuous_toFun := continuous_induced_rng.mpr (e.continuous.comp continuous_subtype_val)
+        continuous_toFun := continuous_induced_rng.mpr (e.continuous.comp continuous_subtypeVal)
         continuous_invFun :=
-          continuous_induced_rng.mpr (e.symm.continuous.comp continuous_subtype_val) }
+          continuous_induced_rng.mpr (e.symm.continuous.comp continuous_subtypeVal) }
     let φOadj : (K i)ᗮ ≃L[ℝ] (U i)ᗮ := adjointCLE φO
     have hDU_conj (s : ℝ) :
         (U i)ᗮ.orthogonalProjectionOnto ∘L L' s ∘L (U i)ᗮ.subtypeL =
@@ -916,11 +921,11 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
           ((K i)ᗮ.orthogonalProjectionOnto ∘L L s ∘L (K i)ᗮ.subtypeL) ∘L
           (φO : (U i)ᗮ →L[ℝ] (K i)ᗮ) := by
       refine ContinuousLinearMap.ext fun y ↦ ext_inner_right ℝ fun z ↦ ?_
-      change ⟪(U i)ᗮ.orthogonalProjectionOnto (L' s y.1), z⟫_ℝ =
+      change ⟪(U i)ᗮ.orthogonalProjectionOnto (L' s y.val), z⟫_ℝ =
         ⟪ContinuousLinearMap.adjoint (φO : (U i)ᗮ →L[ℝ] (K i)ᗮ)
-          ((K i)ᗮ.orthogonalProjectionOnto (L s (φO y).1)), z⟫_ℝ
+          ((K i)ᗮ.orthogonalProjectionOnto (L s (φO y).val)), z⟫_ℝ
       rw [adjoint_inner_left, orthProj_inner_subtype, orthProj_inner_subtype]
-      exact adjoint_inner_left (e : H₁ →L[ℝ] H) z.1 (L s (e y.1))
+      exact adjoint_inner_left (e : H₁ →L[ℝ] H) z.val (L s (e y.val))
     have hAdm_i : ∀ s ∈ Set.Icc (t i.castSucc) (t i.succ),
         IsAdmissibleSchurSubspace (L' s) (U i) := fun s hs ↦
       ⟨inferInstance, by
@@ -930,11 +935,11 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
       (K i).orthogonalProjectionOnto ∘L (e : H₁ →L[ℝ] H) ∘L (eAdj : H →L[ℝ] H₁) ∘L (K i).subtypeL
     have hM₀_inj : Function.Injective M₀.toLinearMap := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro x hx
-      have h0 : ⟪eAdj x.1, eAdj x.1⟫_ℝ = 0 := by
-        have hM : ⟪(K i).orthogonalProjectionOnto (e (eAdj x.1)), x⟫_ℝ = 0 := by
+      have h0 : ⟪eAdj x.val, eAdj x.val⟫_ℝ = 0 := by
+        have hM : ⟪(K i).orthogonalProjectionOnto (e (eAdj x.val)), x⟫_ℝ = 0 := by
           have hx0 : (M₀ : K i →ₗ[ℝ] K i) x = 0 := LinearMap.mem_ker.mp hx
           change ⟪(M₀ : K i →ₗ[ℝ] K i) x, x⟫_ℝ = 0; rw [hx0, inner_zero_left]
-        rw [orthProj_inner_subtype] at hM; change ⟪(e : H₁ →L[ℝ] H) (eAdj x.1), x.1⟫_ℝ = 0 at hM
+        rw [orthProj_inner_subtype] at hM; change ⟪(e : H₁ →L[ℝ] H) (eAdj x.val), x.val⟫_ℝ = 0 at hM
         rw [← adjoint_inner_right] at hM; exact hM
       exact Subtype.ext
         (eAdj.injective (by rw [inner_self_eq_zero.mp h0]; exact (map_zero eAdj).symm))
@@ -942,8 +947,8 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
       (LinearEquiv.ofInjectiveEndo M₀.toLinearMap hM₀_inj).toContinuousLinearEquiv
     let R₀ : K i →L[ℝ] (K i)ᗮ :=
       (K i)ᗮ.orthogonalProjectionOnto ∘L (e : H₁ →L[ℝ] H) ∘L (eAdj : H →L[ℝ] H₁) ∘L (K i).subtypeL
-    have he_split (x : K i) : (e (eAdj x.1) : H) = (M₀ x : H) + (R₀ x : H) :=
-      (orthProj_add_orth_coe (K i) (e (eAdj x.1))).symm
+    have he_split (x : K i) : (e (eAdj x.val) : H) = (M₀ x : H) + (R₀ x : H) :=
+      (orthProj_add_orth_coe (K i) (e (eAdj x.val))).symm
     refine ⟨hAdm_i, fun s hs ↦ ?_⟩
     let D_Ks := (K i)ᗮ.orthogonalProjectionOnto ∘L L s ∘L (K i)ᗮ.subtypeL
     let D_Us := (U i)ᗮ.orthogonalProjectionOnto ∘L L' s ∘L (U i)ᗮ.subtypeL
@@ -953,20 +958,20 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
           schurComplementOp (L s) (K i) ∘L (ψ_tot : U i →L[ℝ] K i) := by
       refine ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_
       obtain ⟨x, rfl⟩ := φK.surjective u; obtain ⟨y, rfl⟩ := φK.surjective v
-      let wK := -(D_Ks.inverse ((K i)ᗮ.orthogonalProjectionOnto (L s (M₀ x).1)))
+      let wK := -(D_Ks.inverse ((K i)ᗮ.orthogonalProjectionOnto (L s (M₀ x).val)))
       have hwK : (K i)ᗮ.orthogonalProjectionOnto (L s ((M₀ x : H) + (wK : H))) = 0 := by
-        rw [map_add, map_add]; change (K i)ᗮ.orthogonalProjectionOnto (L s (M₀ x).1) + D_Ks wK = 0
+        rw [map_add, map_add]; change (K i)ᗮ.orthogonalProjectionOnto (L s (M₀ x).val) + D_Ks wK = 0
         dsimp only [wK]; rw [map_neg, inverse_of_equiv_eq heDK]; dsimp only [D_Ks]; rw [← heDK]
         simp
       let wU : (U i)ᗮ := φO.symm (wK - R₀ x)
       have he_vec : e ((φK x : H₁) + (wU : H₁)) = (M₀ x : H) + (wK : H) := by
         have hwU : (φO wU : H) = (wK : H) - (R₀ x : H) :=
           congrArg Subtype.val (φO.apply_symm_apply _)
-        rw [map_add]; change e (eAdj x.1) + (φO wU : H) = _; rw [he_split x, hwU]; abel
+        rw [map_add]; change e (eAdj x.val) + (φO wU : H) = _; rw [he_split x, hwU]; abel
       have hwU0 : (U i)ᗮ.orthogonalProjectionOnto (L' s ((φK x : H₁) + (wU : H₁))) = 0 := by
         apply ext_inner_right ℝ; intro z; rw [orthProj_inner_subtype, inner_zero_left]
         change ⟪ContinuousLinearMap.adjoint (e : H₁ →L[ℝ] H)
-          (L s (e ((φK x : H₁) + (wU : H₁)))), z.1⟫_ℝ = 0
+          (L s (e ((φK x : H₁) + (wU : H₁)))), z.val⟫_ℝ = 0
         rw [adjoint_inner_left, he_vec]; change ⟪L s ((M₀ x : H) + (wK : H)), (φO z : H)⟫_ℝ = 0
         rw [real_inner_comm, ← inner_orthProj_eq, hwK, inner_zero_right]
       have hψx : ψ_tot (φK x) = M₀ x := by
@@ -978,9 +983,9 @@ private lemma spectralFlow_congr_const {H₁ : Type*}
           (schurComplementOp (L s) (K i) (ψ_tot (φK x))), φK y⟫_ℝ
       rw [adjoint_inner_left, schurComplementOp_inner_of_orth_eq_zero (hAdm_i s hs) _ _ hwU0,
         hψx, hψy, schurComplementOp_inner_of_orth_eq_zero (hPart.2.2.2 i s hs) _ _ hwK]
-      have he_split_y : (e : H₁ →L[ℝ] H) (eAdj y.1) = (M₀ y : H) + (R₀ y : H) := he_split y
+      have he_split_y : (e : H₁ →L[ℝ] H) (eAdj y.val) = (M₀ y : H) + (R₀ y : H) := he_split y
       change ⟪ContinuousLinearMap.adjoint (e : H₁ →L[ℝ] H)
-        (L s (e ((φK x : H₁) + (wU : H₁)))), eAdj y.1⟫_ℝ = _
+        (L s (e ((φK x : H₁) + (wU : H₁)))), eAdj y.val⟫_ℝ = _
       have hR0 : ⟪L s ((M₀ x : H) + (wK : H)), (R₀ y : H)⟫_ℝ = 0 := by
         rw [← orthProj_inner_subtype, hwK, inner_zero_left]
       rw [adjoint_inner_left, he_vec, he_split_y, inner_add_right, hR0, add_zero]
@@ -1051,7 +1056,7 @@ theorem spectralFlow_congr {H₁ : Type*}
         ⟨by nlinarith [hab, hτ.1], by nlinarith [hab, hτ.1, hτ.2]⟩
       have hker_eq : (F (b, τ)).ker = (L b).ker.comap (eτ : H₁ →ₗ[ℝ] H) := by
         ext x; simp only [F, LinearMap.mem_ker, Submodule.mem_comap, coe_coe, comp_apply,
-          LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, ← heτ]
+          LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, ← heτ]
         refine ⟨fun h ↦ ext_inner_right ℝ fun y ↦ ?_, fun h ↦ by
           change ContinuousLinearMap.adjoint (eτ : H₁ →L[ℝ] H) (L b (eτ x)) = 0; rw [h, map_zero]⟩
         rw [inner_zero_left]; have h0 : ⟪ContinuousLinearMap.adjoint (eτ : H₁ →L[ℝ] H)

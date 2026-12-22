@@ -49,6 +49,11 @@ cardinal embeddings and equivalences:
 - `Function.Embedding.fin_mul_cancel`, `Equiv.fin_mul_cancel`,
   `Equiv.euclidean_division_coprime`, `Equiv.euclidean_division`,
   `Cardinal.mul_nat_cancel_le`, `Cardinal.mul_nat_cancel`
+
+## References
+
+* Peter G. Doyle, Cecil Qiu, *Division by four*, arXiv:1504.01402 (2015) (source licensed under
+  CC-PDDC).
 -/
 
 @[expose] public section
@@ -306,8 +311,8 @@ theorem Function.Embedding.sum_cancel_right_sub {A : Type u} {B : Type v} {C : T
   let A₀ : Set A := { a : A | ∀ k : ℕ, ∃ c : C, cancelStep f (Sum.inl a) k = Sum.inr c }
   refine ⟨A₀, ?_, ?_⟩
   · rw [Set.swallows_iff_prod_nat]
-    have hchain : ∀ p : A₀ × ℕ, ∃ c : C, cancelStep f (Sum.inl p.1.1) p.2 = Sum.inr c :=
-      fun p ↦ p.1.2 p.2
+    have hchain : ∀ p : A₀ × ℕ, ∃ c : C, cancelStep f (Sum.inl p.1.val) p.2 = Sum.inr c :=
+      fun p ↦ p.1.property p.2
     refine ⟨⟨fun p ↦ Classical.choose (hchain p), ?_⟩⟩
     rintro ⟨⟨a₁, ha₁⟩, k₁⟩ ⟨⟨a₂, ha₂⟩, k₂⟩ hc
     dsimp only at hc
@@ -317,7 +322,7 @@ theorem Function.Embedding.sum_cancel_right_sub {A : Type u} {B : Type v} {C : T
     obtain ⟨rfl, rfl⟩ := cancelStep_back_inj f.injective
       (fun j _ ↦ ha₁ j) (fun j _ ↦ ha₂ j) heq
     rfl
-  · have hex : ∀ a : ↥A₀ᶜ, ∃ k : ℕ, ∃ b : B, cancelStep f (Sum.inl a.1) k = Sum.inl b := by
+  · have hex : ∀ a : ↥A₀ᶜ, ∃ k : ℕ, ∃ b : B, cancelStep f (Sum.inl a.val) k = Sum.inl b := by
       rintro ⟨a, ha⟩
       by_contra hnone
       push Not at hnone
@@ -327,12 +332,12 @@ theorem Function.Embedding.sum_cancel_right_sub {A : Type u} {B : Type v} {C : T
       | inl b => exact absurd hk (hnone k b)
       | inr c => exact ⟨c, rfl⟩
     let minK : ↥A₀ᶜ → ℕ := fun a ↦ Nat.find (hex a)
-    have hminK : ∀ a : ↥A₀ᶜ, ∃ b : B, cancelStep f (Sum.inl a.1) (minK a) = Sum.inl b :=
+    have hminK : ∀ a : ↥A₀ᶜ, ∃ b : B, cancelStep f (Sum.inl a.val) (minK a) = Sum.inl b :=
       fun a ↦ Nat.find_spec (hex a)
     have hltK : ∀ (a : ↥A₀ᶜ) {j : ℕ}, j < minK a →
-        ∃ c : C, cancelStep f (Sum.inl a.1) j = Sum.inr c := by
+        ∃ c : C, cancelStep f (Sum.inl a.val) j = Sum.inr c := by
       intro a j hj
-      cases hcj : cancelStep f (Sum.inl a.1) j with
+      cases hcj : cancelStep f (Sum.inl a.val) j with
       | inl b => exact absurd ⟨b, hcj⟩ (Nat.find_min (hex a) hj)
       | inr c => exact ⟨c, rfl⟩
     refine ⟨⟨fun a ↦ Classical.choose (hminK a), ?_⟩⟩
@@ -391,8 +396,8 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
   let B₀ : Set B := { b : B | ∀ k : ℕ, ∃ c : C, cancelStep e.symm (Sum.inl b) k = Sum.inr c }
   have hswA : Set.Swallows A₀ C := by
     rw [Set.swallows_iff_prod_nat]
-    have hch : ∀ p : A₀ × ℕ, ∃ c : C, cancelStep e (Sum.inl p.1.1) p.2 = Sum.inr c :=
-      fun p ↦ p.1.2 p.2
+    have hch : ∀ p : A₀ × ℕ, ∃ c : C, cancelStep e (Sum.inl p.1.val) p.2 = Sum.inr c :=
+      fun p ↦ p.1.property p.2
     refine ⟨⟨fun p ↦ Classical.choose (hch p), ?_⟩⟩
     rintro ⟨⟨a₁, ha₁⟩, k₁⟩ ⟨⟨a₂, ha₂⟩, k₂⟩ hc
     dsimp only at hc
@@ -404,8 +409,8 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
     rfl
   have hswB : Set.Swallows B₀ C := by
     rw [Set.swallows_iff_prod_nat]
-    have hch : ∀ p : B₀ × ℕ, ∃ c : C, cancelStep e.symm (Sum.inl p.1.1) p.2 = Sum.inr c :=
-      fun p ↦ p.1.2 p.2
+    have hch : ∀ p : B₀ × ℕ, ∃ c : C, cancelStep e.symm (Sum.inl p.1.val) p.2 = Sum.inr c :=
+      fun p ↦ p.1.property p.2
     refine ⟨⟨fun p ↦ Classical.choose (hch p), ?_⟩⟩
     rintro ⟨⟨b₁, hb₁⟩, k₁⟩ ⟨⟨b₂, hb₂⟩, k₂⟩ hc
     dsimp only at hc
@@ -415,7 +420,7 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
     obtain ⟨rfl, rfl⟩ := cancelStep_back_inj e.symm.injective
       (fun j _ ↦ hb₁ j) (fun j _ ↦ hb₂ j) heq
     rfl
-  have hexA : ∀ a : ↥A₀ᶜ, ∃ k : ℕ, ∃ b : B, cancelStep e (Sum.inl a.1) k = Sum.inl b := by
+  have hexA : ∀ a : ↥A₀ᶜ, ∃ k : ℕ, ∃ b : B, cancelStep e (Sum.inl a.val) k = Sum.inl b := by
     rintro ⟨a, ha⟩
     by_contra hnone
     push Not at hnone
@@ -424,7 +429,7 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
     cases hk : cancelStep e (Sum.inl a) k with
     | inl b => exact absurd hk (hnone k b)
     | inr c => exact ⟨c, rfl⟩
-  have hexB : ∀ b : ↥B₀ᶜ, ∃ k : ℕ, ∃ a : A, cancelStep e.symm (Sum.inl b.1) k = Sum.inl a := by
+  have hexB : ∀ b : ↥B₀ᶜ, ∃ k : ℕ, ∃ a : A, cancelStep e.symm (Sum.inl b.val) k = Sum.inl a := by
     rintro ⟨b, hb⟩
     by_contra hnone
     push Not at hnone
@@ -434,27 +439,27 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
     | inl a => exact absurd hk (hnone k a)
     | inr c => exact ⟨c, rfl⟩
   let kA : ↥A₀ᶜ → ℕ := fun a ↦ Nat.find (hexA a)
-  have hkA : ∀ a : ↥A₀ᶜ, ∃ b : B, cancelStep e (Sum.inl a.1) (kA a) = Sum.inl b :=
+  have hkA : ∀ a : ↥A₀ᶜ, ∃ b : B, cancelStep e (Sum.inl a.val) (kA a) = Sum.inl b :=
     fun a ↦ Nat.find_spec (hexA a)
   have hkA_lt : ∀ (a : ↥A₀ᶜ) {j : ℕ}, j < kA a →
-      ∃ c : C, cancelStep e (Sum.inl a.1) j = Sum.inr c := by
+      ∃ c : C, cancelStep e (Sum.inl a.val) j = Sum.inr c := by
     intro a j hj
-    cases hcj : cancelStep e (Sum.inl a.1) j with
+    cases hcj : cancelStep e (Sum.inl a.val) j with
     | inl b => exact absurd ⟨b, hcj⟩ (Nat.find_min (hexA a) hj)
     | inr c => exact ⟨c, rfl⟩
   let kB : ↥B₀ᶜ → ℕ := fun b ↦ Nat.find (hexB b)
-  have hkB : ∀ b : ↥B₀ᶜ, ∃ a : A, cancelStep e.symm (Sum.inl b.1) (kB b) = Sum.inl a :=
+  have hkB : ∀ b : ↥B₀ᶜ, ∃ a : A, cancelStep e.symm (Sum.inl b.val) (kB b) = Sum.inl a :=
     fun b ↦ Nat.find_spec (hexB b)
   have hkB_lt : ∀ (b : ↥B₀ᶜ) {j : ℕ}, j < kB b →
-      ∃ c : C, cancelStep e.symm (Sum.inl b.1) j = Sum.inr c := by
+      ∃ c : C, cancelStep e.symm (Sum.inl b.val) j = Sum.inr c := by
     intro b j hj
-    cases hcj : cancelStep e.symm (Sum.inl b.1) j with
+    cases hcj : cancelStep e.symm (Sum.inl b.val) j with
     | inl a => exact absurd ⟨a, hcj⟩ (Nat.find_min (hexB b) hj)
     | inr c => exact ⟨c, rfl⟩
   have hmemB : ∀ a : ↥A₀ᶜ, Classical.choose (hkA a) ∉ B₀ := by
     intro a hb
     let b := Classical.choose (hkA a)
-    obtain ⟨hrev, _⟩ := cancelStep_equiv_reverse e (kA a) (Sum.inl a.1) (Sum.inl b)
+    obtain ⟨hrev, _⟩ := cancelStep_equiv_reverse e (kA a) (Sum.inl a.val) (Sum.inl b)
       (fun j hj ↦ hkA_lt a hj) (Classical.choose_spec (hkA a))
     obtain ⟨c, hc⟩ := hb (kA a)
     rw [hrev] at hc
@@ -462,7 +467,7 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
   have hmemA : ∀ b : ↥B₀ᶜ, Classical.choose (hkB b) ∉ A₀ := by
     intro b ha
     let a := Classical.choose (hkB b)
-    obtain ⟨hrev, _⟩ := cancelStep_equiv_reverse e.symm (kB b) (Sum.inl b.1) (Sum.inl a)
+    obtain ⟨hrev, _⟩ := cancelStep_equiv_reverse e.symm (kB b) (Sum.inl b.val) (Sum.inl a)
       (fun j hj ↦ hkB_lt b hj) (Classical.choose_spec (hkB b))
     obtain ⟨c, hc⟩ := ha (kB b)
     rw [e.symm_symm] at hrev
@@ -471,10 +476,10 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
   let fwd : ↥A₀ᶜ → ↥B₀ᶜ := fun a ↦ ⟨Classical.choose (hkA a), hmemB a⟩
   let inv : ↥B₀ᶜ → ↥A₀ᶜ := fun b ↦ ⟨Classical.choose (hkB b), hmemA b⟩
   refine ⟨A₀, B₀, hswA, hswB, ⟨⟨fwd, inv, fun a ↦ ?_, fun b ↦ ?_⟩⟩⟩
-  · obtain ⟨hrev, hrev_lt⟩ := cancelStep_equiv_reverse e (kA a) (Sum.inl a.1)
-      (Sum.inl (fwd a).1) (fun j hj ↦ hkA_lt a hj) (Classical.choose_spec (hkA a))
+  · obtain ⟨hrev, hrev_lt⟩ := cancelStep_equiv_reverse e (kA a) (Sum.inl a.val)
+      (Sum.inl (fwd a).val) (fun j hj ↦ hkA_lt a hj) (Classical.choose_spec (hkA a))
     have hb_spec :
-        cancelStep e.symm (Sum.inl (fwd a).1) (kB (fwd a)) = Sum.inl (inv (fwd a)).1 :=
+        cancelStep e.symm (Sum.inl (fwd a).val) (kB (fwd a)) = Sum.inl (inv (fwd a)).val :=
       Classical.choose_spec (hkB (fwd a))
     have hk_eq : kB (fwd a) = kA a := by
       rcases lt_trichotomy (kB (fwd a)) (kA a) with hlt | heq | hgt
@@ -487,11 +492,11 @@ theorem Equiv.sum_cancel_right_sub {A : Type u} {B : Type v} {C : Type w}
         cases hc
     rw [hk_eq] at hb_spec
     exact Subtype.ext (Sum.inl.inj (hb_spec.symm.trans hrev))
-  · obtain ⟨hrev, hrev_lt⟩ := cancelStep_equiv_reverse e.symm (kB b) (Sum.inl b.1)
-      (Sum.inl (inv b).1) (fun j hj ↦ hkB_lt b hj) (Classical.choose_spec (hkB b))
+  · obtain ⟨hrev, hrev_lt⟩ := cancelStep_equiv_reverse e.symm (kB b) (Sum.inl b.val)
+      (Sum.inl (inv b).val) (fun j hj ↦ hkB_lt b hj) (Classical.choose_spec (hkB b))
     rw [e.symm_symm] at hrev hrev_lt
     have ha_spec :
-        cancelStep e (Sum.inl (inv b).1) (kA (inv b)) = Sum.inl (fwd (inv b)).1 :=
+        cancelStep e (Sum.inl (inv b).val) (kA (inv b)) = Sum.inl (fwd (inv b)).val :=
       Classical.choose_spec (hkA (inv b))
     have hk_eq : kA (inv b) = kB b := by
       rcases lt_trichotomy (kA (inv b)) (kB b) with hlt | heq | hgt
@@ -1022,13 +1027,13 @@ private theorem fin_succ_mul_cancel {n : ℕ} {A : Type u} {B : Type v}
   | succ m =>
     let A_good : Set A := { a : A | ∃ k : ℕ, (shortSeq f k (0, a)).1 = 0 }
     let B_good : Set B := { b : B | ∃ k : ℕ, ∃ a : A, shortSeq f k (0, a) = (0, b) }
-    have hex_good : ∀ a : A_good, ∃ b : B, ∃ k : ℕ, shortSeq f k (0, a.1) = (0, b) := by
+    have hex_good : ∀ a : A_good, ∃ b : B, ∃ k : ℕ, shortSeq f k (0, a.val) = (0, b) := by
       rintro ⟨a, k, hk⟩
       exact ⟨(shortSeq f k (0, a)).2, k, Prod.ext hk rfl⟩
     have hmem_B : ∀ a : A_good, Classical.choose (hex_good a) ∈ B_good := by
       intro a
       obtain ⟨k, hk⟩ := Classical.choose_spec (hex_good a)
-      exact ⟨k, a.1, hk⟩
+      exact ⟨k, a.val, hk⟩
     let φ_good : A_good → B_good := fun a ↦ ⟨Classical.choose (hex_good a), hmem_B a⟩
     have hφ_inj : Injective φ_good := by
       rintro a₁ a₂ ha
@@ -1038,21 +1043,21 @@ private theorem fin_succ_mul_cancel {n : ℕ} {A : Type u} {B : Type v}
         Subtype.ext_iff.mp ha
       rw [hb] at hk₁
       let M := max k₁ k₂
-      have hm₁ : shortSeq f M (0, a₁.1) = (0, Classical.choose (hex_good a₂)) :=
+      have hm₁ : shortSeq f M (0, a₁.val) = (0, Classical.choose (hex_good a₂)) :=
         shortSeq_good_le (le_max_left k₁ k₂) hk₁
-      have hm₂ : shortSeq f M (0, a₂.1) = (0, Classical.choose (hex_good a₂)) :=
+      have hm₂ : shortSeq f M (0, a₂.val) = (0, Classical.choose (hex_good a₂)) :=
         shortSeq_good_le (le_max_right k₁ k₂) hk₂
       exact Subtype.ext
         (Prod.ext_iff.mp (shortSeq_injective f.injective M (hm₁.trans hm₂.symm))).2
-    have hbad_rack : ∀ a : ↥A_goodᶜ, ∀ k : ℕ, (shortSeq f k (0, a.1)).2 ∈ B_good := by
+    have hbad_rack : ∀ a : ↥A_goodᶜ, ∀ k : ℕ, (shortSeq f k (0, a.val)).2 ∈ B_good := by
       rintro ⟨a, ha⟩ k
       have hbad : ∀ k' : ℕ, (shortSeq f k' (0, a)).1 ≠ 0 := fun k' hk' ↦ ha ⟨k', hk'⟩
       obtain ⟨b, a_good, hb, hgood, _⟩ := shortSeq_bad_step_locks f.injective hbad k
       exact ⟨k + 1, a_good, hb ▸ hgood⟩
     let chain : ↥A_goodᶜ × ℕ ↪ { i : Fin (m + 2) // i ≠ 0 } × B_good :=
       ⟨fun (a, k) ↦
-        (⟨(shortSeq f k (0, a.1)).1, fun hm ↦ a.2 ⟨k, hm⟩⟩,
-          ⟨(shortSeq f k (0, a.1)).2, hbad_rack a k⟩), by
+        (⟨(shortSeq f k (0, a.val)).1, fun hm ↦ a.property ⟨k, hm⟩⟩,
+          ⟨(shortSeq f k (0, a.val)).2, hbad_rack a k⟩), by
         rintro ⟨⟨a₁, ha₁⟩, k₁⟩ ⟨⟨a₂, ha₂⟩, k₂⟩ hc
         have heq : shortSeq f k₁ (0, a₁) = shortSeq f k₂ (0, a₂) := by
           have h1 : (shortSeq f k₁ (0, a₁)).1 = (shortSeq f k₂ (0, a₂)).1 :=

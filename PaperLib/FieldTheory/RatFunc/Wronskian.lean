@@ -65,6 +65,12 @@ function field $K(X)$ over a field $K$:
 * `RatFunc.wronskian_two_poles_counterexample_pair`, `RatFunc.wronskian_proper_pair`,
   `RatFunc.wronskian_proper_pair_rat`, `RatFunc.wronskian_proper_pair_zmod2`: explicit $n = 2$
   witnesses and sharpness examples.
+
+## References
+
+* Carlos Hermoso, Juan Gerardo Alcázar, *Nonzero Constant Wronskians of Polynomials and Laurent
+  Polynomials, and Geometric Consequences*, arXiv:2410.18867 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -76,6 +82,8 @@ open scoped LaurentPolynomial Polynomial
 namespace RatFunc
 
 section TranslationCovariance
+
+open TauCeti.RatFunc (translationAut translationAut_X)
 
 variable {K : Type*} [Field K]
 
@@ -110,15 +118,16 @@ theorem translationAut_derivation (b : K) (f : RatFunc K) :
     translationAut_derivation_algebraMap b f.num,
     translationAut_derivation_algebraMap b f.denom]
 
-/-- Precomposing a tuple $f \in K(X)^n$ with `RatFunc.translationAut b` transforms its Wronskian
-by `RatFunc.translationAut b`. -/
+/-- Precomposing a tuple $f \in K(X)^n$ with `TauCeti.RatFunc.translationAut b` transforms its
+Wronskian by `TauCeti.RatFunc.translationAut b`. -/
 theorem wronskian_comp_translationAut (b : K) {n : ℕ} (f : Fin n → RatFunc K) :
     (derivation K).wronskian (translationAut b ∘ f) =
       translationAut b ((derivation K).wronskian f) :=
   ((derivation K).map_wronskian (derivation K) (translationAut b)
     (fun a ↦ (translationAut_derivation b a).symm) f).symm
 
-/-- Constant Wronskians are invariant under precomposition with `RatFunc.translationAut b`. -/
+/-- Constant Wronskians are invariant under precomposition with
+`TauCeti.RatFunc.translationAut b`. -/
 theorem wronskian_comp_translationAut_of_eq_C (b : K) {n : ℕ} {f : Fin n → RatFunc K} {c : K}
     (hw : (derivation K).wronskian f = C c) :
     (derivation K).wronskian (translationAut b ∘ f) = C c := by

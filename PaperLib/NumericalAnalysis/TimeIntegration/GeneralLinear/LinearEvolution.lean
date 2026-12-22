@@ -55,6 +55,11 @@ time-integration methods:
 - `NumericalAnalysis.exists_reciprocal_increment_tube_extension`,
   `NumericalAnalysis.exists_rankOne_stage_linear_ode_closed_form`: concrete non-vacuous instances
   for singular reciprocal increments and rank-one stage-projected non-autonomous linear ODEs.
+
+## References
+
+* Imre Fekete, Lajos Lóczi, *Linear multistep methods with repeated global Richardson
+  extrapolation*, arXiv:2307.01345 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

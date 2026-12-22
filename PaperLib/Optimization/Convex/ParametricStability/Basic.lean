@@ -54,6 +54,12 @@ Klatte–Kummer–Tammer 1983, Theorem 4.3.3; Klatte 1985, Theorem 1):
   `PaperLib.Optimization.continuousOn_selector_argminOn_of_strictQuasiconvexOn`.
 - `PaperLib.Optimization.exists_nontrivial_parametric_strictQuasiconvex_stability`,
   `PaperLib.Optimization.exists_unbounded_argminOn_not_open_domOn`.
+
+## References
+
+* Vu Trung Hieu, Elisabeth Anna Sophia Köbis, Markus Arthur Köbis, Paul Hugo Schmölling,
+  *Unboundedness of the images of set-valued mappings having closed graphs: Application to
+  vector optimization*, arXiv:2312.14783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +298,7 @@ theorem exists_nhdsWithin_nonempty_and_subset_of_quasiconvexOn
     obtain ⟨xt, hxtK, hxt_min⟩ := hK_compact.exists_isMinOn ⟨x₀, hx₀_K⟩ hg_t_cont
     exact ⟨⟨xt, hxtK, hxt_min⟩, fun x hx ↦ hK_sub_V hx.1⟩
   · -- `B = frontier V ∩ K` is nonempty and compact, disjoint from `argminOn K (g · t₀)`.
-    have hB_ne : B.Nonempty := Set.nonempty_iff_ne_empty.mpr hB_empty
+    have hB_ne : B.Nonempty := Set.ne_empty_iff_nonempty.mp hB_empty
     have hg₀_cont : ContinuousOn (fun x ↦ g (x, t₀)) B :=
       hg_cont.comp (continuous_id.prodMk continuous_const).continuousOn
         (fun x hx ↦ ⟨hx.2, ht₀⟩)
@@ -317,13 +323,13 @@ theorem exists_nhdsWithin_nonempty_and_subset_of_quasiconvexOn
       hcont_x₀.eventually (Iio_mem_nhds (by linarith))
     -- Uniform lower bound on `B` near `t₀` via tube lemma on compact `B`.
     have htube : ∀ y : B, ∃ W_y : Set E, ∃ U_y : Set F,
-        IsOpen W_y ∧ IsOpen U_y ∧ y.1 ∈ W_y ∧ t₀ ∈ U_y ∧
+        IsOpen W_y ∧ IsOpen U_y ∧ y.val ∈ W_y ∧ t₀ ∈ U_y ∧
         ∀ x ∈ W_y ∩ K, ∀ t ∈ U_y ∩ T, g (y₀, t₀) - δ < g (x, t) := by
       intro y
-      have hgy : g (y₀, t₀) - δ < g (y.1, t₀) := by
-        have hy_le : g (y₀, t₀) ≤ g (y.1, t₀) := hy₀_min y.2
+      have hgy : g (y₀, t₀) - δ < g (y.val, t₀) := by
+        have hy_le : g (y₀, t₀) ≤ g (y.val, t₀) := hy₀_min y.property
         linarith
-      have hev_y := (hg_cont (y.1, t₀) ⟨y.2.2, ht₀⟩).eventually (Ioi_mem_nhds hgy)
+      have hev_y := (hg_cont (y.val, t₀) ⟨y.property.2, ht₀⟩).eventually (Ioi_mem_nhds hgy)
       obtain ⟨P, hP_nhds, hP_sub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hev_y
       obtain ⟨W_y, hW_nhds, U_y, hU_nhds, hWU_sub⟩ := mem_nhds_prod_iff.mp hP_nhds
       obtain ⟨W_y', hW'_sub, hW'_open, hyW'⟩ := mem_nhds_iff.mp hW_nhds
@@ -463,7 +469,7 @@ theorem isOpen_domOn_argminOn_of_strictQuasiconvexOn
     obtain ⟨U, hU_open, ht₀U, hU_sub⟩ := mem_nhdsWithin.mp hev
     exact ⟨U, hU_open, ht₀U, fun t ht ↦ SetValued.mem_domOn_iff.mpr ⟨ht.2, (hU_sub ht).1⟩⟩
   choose U hU_open htU hU_sub using hopen_pt
-  refine ⟨⋃ t : D, U t.1 t.2, isOpen_iUnion fun t ↦ hU_open t.1 t.2, ?_⟩
+  refine ⟨⋃ t : D, U t.val t.property, isOpen_iUnion fun t ↦ hU_open t.val t.property, ?_⟩
   ext t
   simp only [Set.mem_inter_iff, Set.mem_iUnion, Subtype.exists]
   constructor

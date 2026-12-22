@@ -50,6 +50,12 @@ simplicial vertices.
   `SimpleGraph.graphicalBell_deleteEdges_of_isSimplicial`,
   `SimpleGraph.graphicalTwoBell_deleteEdges_of_isSimplicial`,
   `SimpleGraph.avgColorCount_deleteEdges_lt_of_isSimplicial`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,16 +64,16 @@ namespace SimpleGraph
 
 private theorem part_nonempty_ops {V : Type*} {G : SimpleGraph V} {P : G.Partition} {s : Set V}
     (hs : s ∈ P.parts) : s.Nonempty :=
-  Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+  Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
 
 section VertexAddition
 
 variable {V : Type*} (G : SimpleGraph V) (v : V)
 
 private def equivNeighborSet_compl :
-    (G.neighborSet v) ≃ {x : ({v}ᶜ : Set V) // x.1 ∈ G.neighborSet v} where
-  toFun u := ⟨⟨u.1, (G.ne_of_adj u.2).symm⟩, u.2⟩
-  invFun x := ⟨x.1.1, x.2⟩
+    (G.neighborSet v) ≃ {x : ({v}ᶜ : Set V) // x.val ∈ G.neighborSet v} where
+  toFun u := ⟨⟨u.val, (G.ne_of_adj u.property).symm⟩, u.property⟩
+  invFun x := ⟨x.val.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -98,9 +104,9 @@ private lemma insert_ne_singleton_of_nonempty {v : V} {t : Set ({v}ᶜ : Set V)}
     (ht : t.Nonempty) : insert v (Subtype.val '' t) ≠ ({v} : Set V) := by
   intro h
   obtain ⟨x, hx⟩ := ht
-  have hxmem : x.1 ∈ insert v (Subtype.val '' t) := Or.inr ⟨x, hx, rfl⟩
+  have hxmem : x.val ∈ insert v (Subtype.val '' t) := Or.inr ⟨x, hx, rfl⟩
   rw [h, Set.mem_singleton_iff] at hxmem
-  exact x.2 hxmem
+  exact x.property hxmem
 
 private def restrictSingletonPartition {G : SimpleGraph V} {v : V}
     (P : G.Partition) (hv : ({v} : Set V) ∈ P.parts) : (G.induce ({v}ᶜ : Set V)).Partition where
@@ -118,13 +124,14 @@ private def restrictSingletonPartition {G : SimpleGraph V} {v : V}
       · have hmem : (⟨y, hyv⟩ : ({v}ᶜ : Set V)) ∈ Subtype.val ⁻¹' s := hy
         rw [hemp] at hmem
         exact hmem
-    · have hpv : P.partOfVertex x.1 ≠ ({v} : Set V) := by
+    · have hpv : P.partOfVertex x.val ≠ ({v} : Set V) := by
         intro h
-        have hx := P.mem_partOfVertex x.1
+        have hx := P.mem_partOfVertex x.val
         rw [h] at hx
-        exact x.2 hx
-      refine ⟨(Subtype.val ⁻¹' P.partOfVertex x.1 : Set ({v}ᶜ : Set V)),
-        ⟨⟨P.partOfVertex x.1, ⟨P.partOfVertex_mem x.1, hpv⟩, rfl⟩, P.mem_partOfVertex x.1⟩, ?_⟩
+        exact x.property hx
+      refine ⟨(Subtype.val ⁻¹' P.partOfVertex x.val : Set ({v}ᶜ : Set V)),
+        ⟨⟨P.partOfVertex x.val, ⟨P.partOfVertex_mem x.val, hpv⟩, rfl⟩,
+          P.mem_partOfVertex x.val⟩, ?_⟩
       rintro _ ⟨⟨s, ⟨hs, _⟩, rfl⟩, hx⟩
       rw [Partition.partOfVertex_eq_of_mem hs hx]
   independent := by
@@ -137,7 +144,7 @@ private def extendSingletonPartition {G : SimpleGraph V} (v : V)
   isPartition := by
     refine ⟨fun h0 ↦ ?_, fun x ↦ ?_⟩
     · rcases h0 with h | ⟨t, ht, hemp⟩
-      · exact Set.singleton_ne_empty v h.symm
+      · exact (Set.singleton_nonempty v).ne_empty h.symm
       · exact ((part_nonempty_ops ht).image Subtype.val).ne_empty hemp
     · by_cases hxv : x = v
       · refine ⟨{v}, ⟨Or.inl rfl, hxv⟩, ?_⟩
@@ -198,8 +205,9 @@ private def restrictNonSingletonPartition {G : SimpleGraph V} {v : V}
       · have hmem : (⟨y, hyv⟩ : ({v}ᶜ : Set V)) ∈ Subtype.val ⁻¹' s := hy
         rw [hemp] at hmem
         exact hmem
-    · refine ⟨(Subtype.val ⁻¹' P.partOfVertex x.1 : Set ({v}ᶜ : Set V)),
-        ⟨⟨P.partOfVertex x.1, P.partOfVertex_mem x.1, rfl⟩, P.mem_partOfVertex x.1⟩, ?_⟩
+    · refine ⟨(Subtype.val ⁻¹' P.partOfVertex x.val : Set ({v}ᶜ : Set V)),
+        ⟨⟨P.partOfVertex x.val, P.partOfVertex_mem x.val, rfl⟩,
+          P.mem_partOfVertex x.val⟩, ?_⟩
       rintro _ ⟨⟨s, hs, rfl⟩, hx⟩
       rw [Partition.partOfVertex_eq_of_mem hs hx]
   independent := by
@@ -208,33 +216,34 @@ private def restrictNonSingletonPartition {G : SimpleGraph V} {v : V}
 
 private noncomputable def extendNonSingletonPartition {G : SimpleGraph V} {v : V}
     (Q : (G.induce ({v}ᶜ : Set V)).Partition) (t₀ : Q.parts)
-    (hdisj : ¬ (t₀.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) : G.Partition where
+    (hdisj : ¬ (t₀.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) : G.Partition where
   parts :=
     (fun t : Set ({v}ᶜ : Set V) ↦
-      @ite (Set V) (t = t₀.1) (Classical.propDecidable _)
+      @ite (Set V) (t = t₀.val) (Classical.propDecidable _)
         (insert v (Subtype.val '' t)) (Subtype.val '' t)) '' Q.parts
   isPartition := by
     refine ⟨fun h0 ↦ ?_, fun x ↦ ?_⟩
     · obtain ⟨t, ht, hemp⟩ := h0
-      by_cases htt : t = t₀.1
+      by_cases htt : t = t₀.val
       · simp only [htt, ↓reduceIte] at hemp
-        have hmem : v ∈ insert v (Subtype.val '' t₀.1) := Set.mem_insert v _
+        have hmem : v ∈ insert v (Subtype.val '' t₀.val) := Set.mem_insert v _
         rw [hemp] at hmem
         exact hmem
       · simp only [htt, ↓reduceIte] at hemp
         exact ((part_nonempty_ops ht).image Subtype.val).ne_empty hemp
     · by_cases hxv : x = v
-      · refine ⟨insert v (Subtype.val '' t₀.1),
-          ⟨⟨t₀.1, t₀.2, by simp only [↓reduceIte]⟩, by rw [hxv]; exact Set.mem_insert v _⟩, ?_⟩
+      · refine ⟨insert v (Subtype.val '' t₀.val),
+          ⟨⟨t₀.val, t₀.property, by simp only [↓reduceIte]⟩,
+            by rw [hxv]; exact Set.mem_insert v _⟩, ?_⟩
         rintro s ⟨⟨t, _, rfl⟩, hx⟩
-        by_cases htt : t = t₀.1
+        by_cases htt : t = t₀.val
         · simp only [htt, ↓reduceIte]
         · simp only [htt, ↓reduceIte] at hx
           obtain ⟨⟨y, hy⟩, _, rfl⟩ := hx
           exact False.elim (hy hxv)
       · let x' : ({v}ᶜ : Set V) := ⟨x, hxv⟩
         let tx := Q.partOfVertex x'
-        let sx := @ite (Set V) (tx = t₀.1) (Classical.propDecidable _)
+        let sx := @ite (Set V) (tx = t₀.val) (Classical.propDecidable _)
           (insert v (Subtype.val '' tx)) (Subtype.val '' tx)
         have hxmem : x ∈ sx := by
           dsimp only [sx]
@@ -244,7 +253,7 @@ private noncomputable def extendNonSingletonPartition {G : SimpleGraph V} {v : V
         refine ⟨sx, ⟨⟨tx, Q.partOfVertex_mem x', rfl⟩, hxmem⟩, ?_⟩
         rintro s ⟨⟨t, ht, rfl⟩, hx⟩
         have hxpre : x' ∈ t := by
-          by_cases htt : t = t₀.1
+          by_cases htt : t = t₀.val
           · simp only [htt, ↓reduceIte] at hx
             rcases hx with rfl | ⟨y, hy, hyx⟩
             · exact False.elim (hxv rfl)
@@ -258,7 +267,7 @@ private noncomputable def extendNonSingletonPartition {G : SimpleGraph V} {v : V
         rw [hteq]
   independent := by
     rintro _ ⟨t, ht, rfl⟩
-    by_cases htt : t = t₀.1
+    by_cases htt : t = t₀.val
     · subst htt
       simp only [↓reduceIte]
       intro x hx y hy hne hadj
@@ -266,18 +275,18 @@ private noncomputable def extendNonSingletonPartition {G : SimpleGraph V} {v : V
       · exact hne rfl
       · exact hdisj ⟨y', hy', hadj⟩
       · exact hdisj ⟨x', hx', hadj.symm⟩
-      · exact Q.independent t₀.1 ht hx' hy' (fun h ↦ hne (congrArg Subtype.val h)) hadj
+      · exact Q.independent t₀.val ht hx' hy' (fun h ↦ hne (congrArg Subtype.val h)) hadj
     · simp only [htt, ↓reduceIte]
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne hadj
       exact Q.independent t ht hx hy (fun h ↦ hne (congrArg Subtype.val h)) hadj
 
 private lemma singleton_notMem_extendNonSingleton {G : SimpleGraph V} {v : V}
     (Q : (G.induce ({v}ᶜ : Set V)).Partition) (t₀ : Q.parts)
-    (hdisj : ¬ (t₀.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
+    (hdisj : ¬ (t₀.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
     ({v} : Set V) ∉ (extendNonSingletonPartition Q t₀ hdisj).parts := by
   rintro ⟨t, ht, heq⟩
   dsimp only at heq
-  by_cases htt : t = t₀.1
+  by_cases htt : t = t₀.val
   · subst htt
     simp only [↓reduceIte] at heq
     exact insert_ne_singleton_of_nonempty (part_nonempty_ops ht) heq
@@ -286,10 +295,11 @@ private lemma singleton_notMem_extendNonSingleton {G : SimpleGraph V} {v : V}
 
 private lemma partOfVertex_extendNonSingleton {G : SimpleGraph V} {v : V}
     (Q : (G.induce ({v}ᶜ : Set V)).Partition) (t₀ : Q.parts)
-    (hdisj : ¬ (t₀.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
-    (extendNonSingletonPartition Q t₀ hdisj).partOfVertex v = insert v (Subtype.val '' t₀.1) := by
+    (hdisj : ¬ (t₀.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
+    (extendNonSingletonPartition Q t₀ hdisj).partOfVertex v =
+      insert v (Subtype.val '' t₀.val) := by
   refine Partition.partOfVertex_eq_of_mem ?_ (Set.mem_insert v _)
-  exact ⟨t₀.1, t₀.2, by simp only [↓reduceIte]⟩
+  exact ⟨t₀.val, t₀.property, by simp only [↓reduceIte]⟩
 
 private lemma card_restrictSingletonPartition {G : SimpleGraph V} [Finite V] {v : V}
     (P : G.Partition) (hv : ({v} : Set V) ∈ P.parts) :
@@ -300,7 +310,9 @@ private lemma card_restrictSingletonPartition {G : SimpleGraph V} [Finite V] {v 
   let f : Option (restrictSingletonPartition P hv).parts → P.parts :=
     fun o ↦ match o with
       | none => ⟨{v}, hv⟩
-      | some t => ⟨Subtype.val '' t.1, (mem_parts_restrictSingletonPartition hv t.1).1 t.2 |>.1⟩
+      | some t =>
+        ⟨Subtype.val '' t.val,
+          ((mem_parts_restrictSingletonPartition hv t.val).1 t.property).1⟩
   have hbij : Function.Bijective f := by
     refine ⟨?_, fun s ↦ ?_⟩
     · rintro (_ | t₁) (_ | t₂) h
@@ -309,11 +321,11 @@ private lemma card_restrictSingletonPartition {G : SimpleGraph V} [Finite V] {v 
       · exact False.elim (singleton_notMem_image_coe (Subtype.mk.inj h))
       · exact congrArg some (Subtype.ext (Set.image_injective.2 Subtype.val_injective
           (Subtype.mk.inj h)))
-    · by_cases hs : s.1 = ({v} : Set V)
+    · by_cases hs : s.val = ({v} : Set V)
       · exact ⟨none, Subtype.ext hs.symm⟩
-      · refine ⟨some ⟨Subtype.val ⁻¹' s.1, ⟨s.1, ⟨s.2, hs⟩, rfl⟩⟩, Subtype.ext ?_⟩
-        have hvs : v ∉ s.1 := fun hvm ↦
-          hs ((Partition.partOfVertex_eq_of_mem s.2 hvm).symm.trans
+      · refine ⟨some ⟨Subtype.val ⁻¹' s.val, ⟨s.val, ⟨s.property, hs⟩, rfl⟩⟩, Subtype.ext ?_⟩
+        have hvs : v ∉ s.val := fun hvm ↦
+          hs ((Partition.partOfVertex_eq_of_mem s.property hvm).symm.trans
             (Partition.partOfVertex_eq_of_mem hv rfl))
         ext x
         refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ?_⟩
@@ -341,29 +353,29 @@ private lemma card_extendSingletonPartition {G : SimpleGraph V} [Finite V] (v : 
 private lemma card_intersect_restrictSingletonPartition {G : SimpleGraph V} {v : V}
     (P : G.Partition) (hv : ({v} : Set V) ∈ P.parts) :
     Nat.card {t : (restrictSingletonPartition P hv).parts //
-        (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
-      Nat.card {s : P.parts // (s.1 ∩ G.neighborSet v).Nonempty} := by
+        (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
+      Nat.card {s : P.parts // (s.val ∩ G.neighborSet v).Nonempty} := by
   refine Nat.card_congr
-    ⟨fun t ↦ ⟨⟨Subtype.val '' t.1.1,
-        (mem_parts_restrictSingletonPartition hv t.1.1).1 t.1.2 |>.1⟩, by
-        obtain ⟨x, hx1, hx2⟩ := t.2
-        exact ⟨x.1, ⟨x, hx1, rfl⟩, hx2⟩⟩,
-     fun s ↦ ⟨⟨Subtype.val ⁻¹' s.1.1, by
-        have hsne : s.1.1 ≠ ({v} : Set V) := by
+    ⟨fun t ↦ ⟨⟨Subtype.val '' t.val.val,
+        ((mem_parts_restrictSingletonPartition hv t.val.val).1 t.val.property).1⟩, by
+        obtain ⟨x, hx1, hx2⟩ := t.property
+        exact ⟨x.val, ⟨x, hx1, rfl⟩, hx2⟩⟩,
+     fun s ↦ ⟨⟨Subtype.val ⁻¹' s.val.val, by
+        have hsne : s.val.val ≠ ({v} : Set V) := by
           intro h
-          obtain ⟨x, hx1, hx2⟩ := s.2
+          obtain ⟨x, hx1, hx2⟩ := s.property
           rw [h, Set.mem_singleton_iff] at hx1
           exact G.loopless.irrefl v (hx1 ▸ hx2)
-        exact ⟨s.1.1, ⟨s.1.2, hsne⟩, rfl⟩⟩, by
-        obtain ⟨x, hx1, hx2⟩ := s.2
+        exact ⟨s.val.val, ⟨s.val.property, hsne⟩, rfl⟩⟩, by
+        obtain ⟨x, hx1, hx2⟩ := s.property
         exact ⟨⟨x, (G.ne_of_adj hx2).symm⟩, hx1, hx2⟩⟩,
      fun t ↦ Subtype.ext (Subtype.ext preimage_image_coe),
      fun s ↦ Subtype.ext (Subtype.ext (by
-        obtain ⟨x, _, hx2⟩ := s.2
-        have hne : s.1.1 ≠ ({v} : Set V) := fun h ↦
-          G.loopless.irrefl v ((Set.mem_singleton_iff.1 (h ▸ ‹x ∈ s.1.1›)) ▸ hx2)
-        have hvs : v ∉ s.1.1 := fun hvm ↦
-          hne ((Partition.partOfVertex_eq_of_mem s.1.2 hvm).symm.trans
+        obtain ⟨x, _, hx2⟩ := s.property
+        have hne : s.val.val ≠ ({v} : Set V) := fun h ↦
+          G.loopless.irrefl v ((Set.mem_singleton_iff.1 (h ▸ ‹x ∈ s.val.val›)) ▸ hx2)
+        have hvs : v ∉ s.val.val := fun hvm ↦
+          hne ((Partition.partOfVertex_eq_of_mem s.val.property hvm).symm.trans
             (Partition.partOfVertex_eq_of_mem hv rfl))
         ext y
         refine ⟨fun ⟨z, hz, hzy⟩ ↦ hzy ▸ hz, fun hy ↦ ?_⟩
@@ -372,8 +384,8 @@ private lemma card_intersect_restrictSingletonPartition {G : SimpleGraph V} {v :
 
 private lemma card_intersect_extendSingletonPartition {G : SimpleGraph V} (v : V)
     (Q : (G.induce ({v}ᶜ : Set V)).Partition) :
-    Nat.card {s : (extendSingletonPartition v Q).parts // (s.1 ∩ G.neighborSet v).Nonempty} =
-      Nat.card {t : Q.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} := by
+    Nat.card {s : (extendSingletonPartition v Q).parts // (s.val ∩ G.neighborSet v).Nonempty} =
+      Nat.card {t : Q.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} := by
   classical
   have hv : ({v} : Set V) ∈ (extendSingletonPartition v Q).parts := Or.inl rfl
   have heq : restrictSingletonPartition (extendSingletonPartition v Q) hv = Q := by
@@ -392,16 +404,16 @@ private lemma card_restrictNonSingletonPartition {G : SimpleGraph V} {v : V}
     (P : G.Partition) (hnv : ({v} : Set V) ∉ P.parts) :
     Nat.card (restrictNonSingletonPartition P hnv).parts = Nat.card P.parts := by
   refine Nat.card_congr
-    ⟨fun t ↦ ⟨t.2.choose, t.2.choose_spec.1⟩,
-     fun s ↦ ⟨Subtype.val ⁻¹' s.1, ⟨s.1, s.2, rfl⟩⟩,
-     fun t ↦ Subtype.ext t.2.choose_spec.2,
+    ⟨fun t ↦ ⟨t.property.choose, t.property.choose_spec.1⟩,
+     fun s ↦ ⟨Subtype.val ⁻¹' s.val, ⟨s.val, s.property, rfl⟩⟩,
+     fun t ↦ Subtype.ext t.property.choose_spec.2,
      fun s ↦ Subtype.ext ?_⟩
   dsimp only
   have hspec : ∃ u ∈ P.parts,
-      (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.1 := ⟨s.1, s.2, rfl⟩
+      (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.val := ⟨s.val, s.property, rfl⟩
   let u := hspec.choose
   have hu : u ∈ P.parts := hspec.choose_spec.1
-  have heq : (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.1 :=
+  have heq : (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.val :=
     hspec.choose_spec.2
   have hne : u ≠ ({v} : Set V) := fun h ↦ hnv (h ▸ hu)
   obtain ⟨y, hy⟩ := part_nonempty_ops hu
@@ -412,38 +424,40 @@ private lemma card_restrictNonSingletonPartition {G : SimpleGraph V} {v : V}
       ext a
       exact ⟨fun ha ↦ hall a ha, fun ha ↦ (Set.mem_singleton_iff.1 ha ▸ hyv ▸ hy)⟩
     · exact ⟨y, hy, hyv⟩
-  have hzs : z ∈ s.1 := show (⟨z, hzv⟩ : ({v}ᶜ : Set V)) ∈ Subtype.val ⁻¹' s.1 from heq ▸ hzu
+  have hzs : z ∈ s.val :=
+    show (⟨z, hzv⟩ : ({v}ᶜ : Set V)) ∈ Subtype.val ⁻¹' s.val from heq ▸ hzu
   by_contra hne_u
-  exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hu s.2 hne_u) hzu hzs
+  exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hu s.property hne_u) hzu hzs
 
 private lemma card_intersect_restrictNonSingletonPartition {G : SimpleGraph V} {v : V}
     (P : G.Partition) (hnv : ({v} : Set V) ∉ P.parts) :
     Nat.card {t : (restrictNonSingletonPartition P hnv).parts //
-        (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
-      Nat.card {s : P.parts // (s.1 ∩ G.neighborSet v).Nonempty} := by
+        (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
+      Nat.card {s : P.parts // (s.val ∩ G.neighborSet v).Nonempty} := by
   refine Nat.card_congr
-    ⟨fun t ↦ ⟨⟨t.1.2.choose, t.1.2.choose_spec.1⟩, by
-        obtain ⟨x, hx1, hx2⟩ := t.2
-        have hx1' : x.1 ∈ t.1.2.choose :=
-          (Set.ext_iff.1 t.1.2.choose_spec.2 x).2 hx1
-        exact ⟨x.1, hx1', hx2⟩⟩,
-     fun s ↦ ⟨⟨Subtype.val ⁻¹' s.1.1, ⟨s.1.1, s.1.2, rfl⟩⟩, by
-        obtain ⟨x, hx1, hx2⟩ := s.2
+    ⟨fun t ↦ ⟨⟨t.val.property.choose, t.val.property.choose_spec.1⟩, by
+        obtain ⟨x, hx1, hx2⟩ := t.property
+        have hx1' : x.val ∈ t.val.property.choose :=
+          (Set.ext_iff.1 t.val.property.choose_spec.2 x).2 hx1
+        exact ⟨x.val, hx1', hx2⟩⟩,
+     fun s ↦ ⟨⟨Subtype.val ⁻¹' s.val.val, ⟨s.val.val, s.val.property, rfl⟩⟩, by
+        obtain ⟨x, hx1, hx2⟩ := s.property
         exact ⟨⟨x, (G.ne_of_adj hx2).symm⟩, hx1, hx2⟩⟩,
-     fun t ↦ Subtype.ext (Subtype.ext t.1.2.choose_spec.2),
+     fun t ↦ Subtype.ext (Subtype.ext t.val.property.choose_spec.2),
      fun s ↦ Subtype.ext (Subtype.ext (by
         dsimp only
-        obtain ⟨x, hx1, hx2⟩ := s.2
+        obtain ⟨x, hx1, hx2⟩ := s.property
         have hxv : x ≠ v := (G.ne_of_adj hx2).symm
         have hspec : ∃ u ∈ P.parts,
-            (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.1.1 := ⟨s.1.1, s.1.2, rfl⟩
+            (Subtype.val ⁻¹' u : Set ({v}ᶜ : Set V)) = Subtype.val ⁻¹' s.val.val :=
+          ⟨s.val.val, s.val.property, rfl⟩
         have hxu : x ∈ hspec.choose := by
           change (⟨x, hxv⟩ : ({v}ᶜ : Set V)) ∈ Subtype.val ⁻¹' hspec.choose
           rw [hspec.choose_spec.2]
           exact hx1
         by_contra hne
         exact Set.disjoint_left.1
-          (P.isPartition.pairwiseDisjoint hspec.choose_spec.1 s.1.2 hne) hxu hx1))⟩
+          (P.isPartition.pairwiseDisjoint hspec.choose_spec.1 s.val.property hne) hxu hx1))⟩
 
 private lemma partOfVertex_compl_disjoint_neighborSet {G : SimpleGraph V} {v : V}
     (P : G.Partition) (_ : ({v} : Set V) ∉ P.parts) :
@@ -451,7 +465,7 @@ private lemma partOfVertex_compl_disjoint_neighborSet {G : SimpleGraph V} {v : V
         (Subtype.val ⁻¹' G.neighborSet v)).Nonempty := by
   rintro ⟨x, hx1, hx2⟩
   exact P.independent _ (P.partOfVertex_mem v) (P.mem_partOfVertex v) hx1
-    (fun h ↦ x.2 h.symm) hx2
+    (fun h ↦ x.property h.symm) hx2
 
 private lemma extendNonSingleton_left_inv {G : SimpleGraph V} {v : V}
     (P : G.Partition) (hnv : ({v} : Set V) ∉ P.parts) :
@@ -509,7 +523,7 @@ private lemma extendNonSingleton_left_inv {G : SimpleGraph V} {v : V}
 
 private lemma restrictNonSingleton_right_inv {G : SimpleGraph V} {v : V}
     (Q : (G.induce ({v}ᶜ : Set V)).Partition) (t₀ : Q.parts)
-    (hdisj : ¬ (t₀.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
+    (hdisj : ¬ (t₀.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty) :
     restrictNonSingletonPartition (extendNonSingletonPartition Q t₀ hdisj)
       (singleton_notMem_extendNonSingleton Q t₀ hdisj) = Q := by
   apply Partition.ext
@@ -529,30 +543,30 @@ private lemma restrictNonSingleton_right_inv {G : SimpleGraph V} {v : V}
 private def restrictSingletonIntersectEquiv {G : SimpleGraph V} [Finite V] {v : V}
     (i k : ℕ) :
     {P : {P : G.Partition // Nat.card P.parts = k + 1 ∧
-        Nat.card {s : P.parts // (s.1 ∩ G.neighborSet v).Nonempty} = i} //
-        ({v} : Set V) ∈ P.1.parts} ≃
+        Nat.card {s : P.parts // (s.val ∩ G.neighborSet v).Nonempty} = i} //
+        ({v} : Set V) ∈ P.val.parts} ≃
       {Q : (G.induce ({v}ᶜ : Set V)).Partition // Nat.card Q.parts = k ∧
-        Nat.card {t : Q.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i} where
+        Nat.card {t : Q.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i} where
   toFun P :=
-    ⟨restrictSingletonPartition P.1.1 P.2,
+    ⟨restrictSingletonPartition P.val.val P.property,
       by
-        have h1 := card_restrictSingletonPartition P.1.1 P.2
-        have h2 := P.1.2.1
+        have h1 := card_restrictSingletonPartition P.val.val P.property
+        have h2 := P.val.property.1
         omega,
-      (card_intersect_restrictSingletonPartition P.1.1 P.2).trans P.1.2.2⟩
+      (card_intersect_restrictSingletonPartition P.val.val P.property).trans P.val.property.2⟩
   invFun Q :=
-    ⟨⟨extendSingletonPartition v Q.1,
-        (card_extendSingletonPartition v Q.1).trans (congrArg (· + 1) Q.2.1),
-        (card_intersect_extendSingletonPartition v Q.1).trans Q.2.2⟩, Or.inl rfl⟩
+    ⟨⟨extendSingletonPartition v Q.val,
+        (card_extendSingletonPartition v Q.val).trans (congrArg (· + 1) Q.property.1),
+        (card_intersect_extendSingletonPartition v Q.val).trans Q.property.2⟩, Or.inl rfl⟩
   left_inv P := by
     apply Subtype.ext; apply Subtype.ext; apply Partition.ext
     ext s
     refine ⟨?_, fun hs ↦ ?_⟩
     · rintro (rfl | ⟨_, ⟨s', ⟨hs', hsne⟩, rfl⟩, rfl⟩)
-      · exact P.2
+      · exact P.property
       · have hvs' : v ∉ s' := fun hvm ↦
           hsne ((Partition.partOfVertex_eq_of_mem hs' hvm).symm.trans
-            (Partition.partOfVertex_eq_of_mem P.2 rfl))
+            (Partition.partOfVertex_eq_of_mem P.property rfl))
         have heq : Subtype.val '' (Subtype.val ⁻¹' s' : Set ({v}ᶜ : Set V)) = s' := by
           ext x
           refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ?_⟩
@@ -564,7 +578,7 @@ private def restrictSingletonIntersectEquiv {G : SimpleGraph V} [Finite V] {v : 
       · refine Or.inr ⟨(Subtype.val ⁻¹' s : Set ({v}ᶜ : Set V)), ⟨s, ⟨hs, hsv⟩, rfl⟩, ?_⟩
         have hvs : v ∉ s := fun hvm ↦
           hsv ((Partition.partOfVertex_eq_of_mem hs hvm).symm.trans
-            (Partition.partOfVertex_eq_of_mem P.2 rfl))
+            (Partition.partOfVertex_eq_of_mem P.property rfl))
         ext x
         refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ?_⟩
         exact ⟨⟨x, fun h ↦ hvs (h ▸ hx)⟩, hx, rfl⟩
@@ -579,31 +593,32 @@ private def restrictSingletonIntersectEquiv {G : SimpleGraph V} [Finite V] {v : 
 
 private lemma heq_nonemptyCompl_of_partition_eq {G : SimpleGraph V} {v : V}
     {Q₁ Q₂ : (G.induce ({v}ᶜ : Set V)).Partition} (hQ : Q₁ = Q₂)
-    {a : {t : Q₁.parts // ¬ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}}
-    {b : {t : Q₂.parts // ¬ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}}
-    (hab : a.1.1 = b.1.1) : HEq a b := by
+    {a : {t : Q₁.parts // ¬ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}}
+    {b : {t : Q₂.parts // ¬ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}}
+    (hab : a.val.val = b.val.val) : HEq a b := by
   subst hQ
   exact heq_of_eq (Subtype.ext (Subtype.ext hab))
 
 private noncomputable def restrictNonSingletonEquiv {G : SimpleGraph V} {v : V}
     (i k : ℕ) :
     {P : {P : G.Partition // Nat.card P.parts = k + 1 ∧
-        Nat.card {s : P.parts // (s.1 ∩ G.neighborSet v).Nonempty} = i} //
-        ({v} : Set V) ∉ P.1.parts} ≃
+        Nat.card {s : P.parts // (s.val ∩ G.neighborSet v).Nonempty} = i} //
+        ({v} : Set V) ∉ P.val.parts} ≃
       Σ Q : {Q : (G.induce ({v}ᶜ : Set V)).Partition // Nat.card Q.parts = k + 1 ∧
-          Nat.card {t : Q.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i},
-        {t : Q.1.parts // ¬ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} where
+          Nat.card {t : Q.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i},
+        {t : Q.val.parts // ¬ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} where
   toFun P :=
-    ⟨⟨restrictNonSingletonPartition P.1.1 P.2,
-        (card_restrictNonSingletonPartition P.1.1 P.2).trans P.1.2.1,
-        (card_intersect_restrictNonSingletonPartition P.1.1 P.2).trans P.1.2.2⟩,
-      ⟨⟨Subtype.val ⁻¹' P.1.1.partOfVertex v,
-          ⟨P.1.1.partOfVertex v, P.1.1.partOfVertex_mem v, rfl⟩⟩,
-        partOfVertex_compl_disjoint_neighborSet P.1.1 P.2⟩⟩
+    ⟨⟨restrictNonSingletonPartition P.val.val P.property,
+        (card_restrictNonSingletonPartition P.val.val P.property).trans P.val.property.1,
+        (card_intersect_restrictNonSingletonPartition P.val.val P.property).trans
+          P.val.property.2⟩,
+      ⟨⟨Subtype.val ⁻¹' P.val.val.partOfVertex v,
+          ⟨P.val.val.partOfVertex v, P.val.val.partOfVertex_mem v, rfl⟩⟩,
+        partOfVertex_compl_disjoint_neighborSet P.val.val P.property⟩⟩
   invFun Qt :=
-    let Q := Qt.1.1
-    let t₀ := Qt.2.1
-    let hdisj := Qt.2.2
+    let Q := Qt.fst.val
+    let t₀ := Qt.snd.val
+    let hdisj := Qt.snd.property
     let P := extendNonSingletonPartition Q t₀ hdisj
     have hnv : ({v} : Set V) ∉ P.parts := singleton_notMem_extendNonSingleton Q t₀ hdisj
     have hrest : restrictNonSingletonPartition P hnv = Q :=
@@ -612,15 +627,15 @@ private noncomputable def restrictNonSingletonEquiv {G : SimpleGraph V} {v : V}
       by
         have hc := card_restrictNonSingletonPartition P hnv
         rw [hrest] at hc
-        exact hc.symm.trans Qt.1.2.1,
+        exact hc.symm.trans Qt.fst.property.1,
       by
         have hi := card_intersect_restrictNonSingletonPartition P hnv
         rw [hrest] at hi
-        exact hi.symm.trans Qt.1.2.2⟩,
+        exact hi.symm.trans Qt.fst.property.2⟩,
       hnv⟩
   left_inv P := by
     apply Subtype.ext; apply Subtype.ext
-    exact extendNonSingleton_left_inv P.1.1 P.2
+    exact extendNonSingleton_left_inv P.val.val P.property
   right_inv Qt := by
     rcases Qt with ⟨⟨Q, hQk, hQi⟩, ⟨t₀, ht₀⟩⟩
     have hnv := singleton_notMem_extendNonSingleton Q t₀ ht₀
@@ -643,13 +658,14 @@ theorem colorPartitionSubsetCount_neighborSet_add_one [Finite V] (i k : ℕ) :
             (Subtype.val ⁻¹' G.neighborSet v) i (k + 1) := by
   classical
   let T := {P : G.Partition // Nat.card P.parts = k + 1 ∧
-    Nat.card {s : P.parts // (s.1 ∩ G.neighborSet v).Nonempty} = i}
-  let A := {P : T // ({v} : Set V) ∈ P.1.parts}
-  let B := {P : T // ({v} : Set V) ∉ P.1.parts}
+    Nat.card {s : P.parts // (s.val ∩ G.neighborSet v).Nonempty} = i}
+  let A := {P : T // ({v} : Set V) ∈ P.val.parts}
+  let B := {P : T // ({v} : Set V) ∉ P.val.parts}
   have hsplit : T ≃ A ⊕ B :=
-    { toFun := fun P ↦ if h : ({v} : Set V) ∈ P.1.parts then Sum.inl ⟨P, h⟩ else Sum.inr ⟨P, h⟩
+    { toFun := fun P ↦
+        if h : ({v} : Set V) ∈ P.val.parts then Sum.inl ⟨P, h⟩ else Sum.inr ⟨P, h⟩
       invFun := Sum.elim Subtype.val Subtype.val
-      left_inv := fun P ↦ by by_cases h : ({v} : Set V) ∈ P.1.parts <;> simp [h]
+      left_inv := fun P ↦ by by_cases h : ({v} : Set V) ∈ P.val.parts <;> simp [h]
       right_inv := by
         rintro (⟨P, h⟩ | ⟨P, h⟩) <;> simp [h] }
   let eA := restrictSingletonIntersectEquiv (G := G) (v := v) i k
@@ -658,7 +674,7 @@ theorem colorPartitionSubsetCount_neighborSet_add_one [Finite V] (i k : ℕ) :
   have : Fintype A := Fintype.ofFinite A
   have : Fintype B := Fintype.ofFinite B
   have : Fintype {Q : (G.induce ({v}ᶜ : Set V)).Partition // Nat.card Q.parts = k ∧
-      Nat.card {t : Q.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i} :=
+      Nat.card {t : Q.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i} :=
     Fintype.ofFinite _
   have hAcard : Fintype.card A =
       (G.induce ({v}ᶜ : Set V)).colorPartitionSubsetCount
@@ -668,24 +684,24 @@ theorem colorPartitionSubsetCount_neighborSet_add_one [Finite V] (i k : ℕ) :
       (k + 1 - i) * (G.induce ({v}ᶜ : Set V)).colorPartitionSubsetCount
         (Subtype.val ⁻¹' G.neighborSet v) i (k + 1) := by
     let QType := {Q : (G.induce ({v}ᶜ : Set V)).Partition // Nat.card Q.parts = k + 1 ∧
-      Nat.card {t : Q.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i}
+      Nat.card {t : Q.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} = i}
     have : Fintype QType := Fintype.ofFinite QType
     have : ∀ Q : QType, Fintype
-        {t : Q.1.parts // ¬ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} :=
+        {t : Q.val.parts // ¬ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} :=
       fun _ ↦ Fintype.ofFinite _
     rw [Fintype.card_congr eB, Fintype.card_sigma]
     have hconst : ∀ Q : QType,
-        Fintype.card {t : Q.1.parts // ¬ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
+        Fintype.card {t : Q.val.parts // ¬ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} =
           k + 1 - i := fun Q ↦ by
-      have : Fintype Q.1.parts := (Set.toFinite Q.1.parts).fintype
-      have : Fintype {t : Q.1.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} :=
+      have : Fintype Q.val.parts := (Set.toFinite Q.val.parts).fintype
+      have : Fintype {t : Q.val.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty} :=
         Fintype.ofFinite _
       have hcomp := Fintype.card_subtype_compl
-        (fun t : Q.1.parts ↦ (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty)
-      rw [← Nat.card_eq_fintype_card (α := Q.1.parts), Q.2.1,
+        (fun t : Q.val.parts ↦ (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty)
+      rw [← Nat.card_eq_fintype_card (α := Q.val.parts), Q.property.1,
         ← Nat.card_eq_fintype_card
-          (α := {t : Q.1.parts // (t.1 ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}),
-        Q.2.2] at hcomp
+          (α := {t : Q.val.parts // (t.val ∩ (Subtype.val ⁻¹' G.neighborSet v)).Nonempty}),
+        Q.property.2] at hcomp
       exact hcomp
     rw [Finset.sum_congr rfl (fun Q _ ↦ hconst Q), Finset.sum_const, smul_eq_mul,
       Finset.card_univ, mul_comm, colorPartitionSubsetCount_def, Nat.card_eq_fintype_card]
@@ -849,19 +865,19 @@ private lemma colorable_induce_neighborSet_of_pos {G : SimpleGraph V} [Finite V]
   let Nv : Set ({v}ᶜ : Set V) := Subtype.val ⁻¹' G.neighborSet v
   rw [colorPartitionSubsetCount_def] at hpos
   obtain ⟨P, _, hcard⟩ := Nat.card_pos_iff.1 hpos |>.1
-  let I := {s : P.parts // (s.1 ∩ Nv).Nonempty}
+  let I := {s : P.parts // (s.val ∩ Nv).Nonempty}
   have : Finite P.parts := (Set.toFinite P.parts).to_subtype
   have : Finite I := Subtype.finite
   let eI : I ≃ Fin i := Finite.equivFinOfCardEq hcard
   refine ⟨Coloring.mk (fun u ↦
-    eI ⟨⟨P.partOfVertex ⟨u.1, (G.ne_of_adj u.2).symm⟩, P.partOfVertex_mem _⟩,
-      ⟨⟨u.1, (G.ne_of_adj u.2).symm⟩, P.mem_partOfVertex _, u.2⟩⟩) ?_⟩
+    eI ⟨⟨P.partOfVertex ⟨u.val, (G.ne_of_adj u.property).symm⟩, P.partOfVertex_mem _⟩,
+      ⟨⟨u.val, (G.ne_of_adj u.property).symm⟩, P.mem_partOfVertex _, u.property⟩⟩) ?_⟩
   intro u w huw hsame
-  have hpeq : P.partOfVertex ⟨u.1, (G.ne_of_adj u.2).symm⟩ =
-      P.partOfVertex ⟨w.1, (G.ne_of_adj w.2).symm⟩ :=
-    congrArg (fun x : I ↦ x.1.1) (eI.injective hsame)
-  have hmem : (⟨u.1, (G.ne_of_adj u.2).symm⟩ : ({v}ᶜ : Set V)) ∈
-      P.partOfVertex ⟨w.1, (G.ne_of_adj w.2).symm⟩ := hpeq ▸ P.mem_partOfVertex _
+  have hpeq : P.partOfVertex ⟨u.val, (G.ne_of_adj u.property).symm⟩ =
+      P.partOfVertex ⟨w.val, (G.ne_of_adj w.property).symm⟩ :=
+    congrArg (fun x : I ↦ x.val.val) (eI.injective hsame)
+  have hmem : (⟨u.val, (G.ne_of_adj u.property).symm⟩ : ({v}ᶜ : Set V)) ∈
+      P.partOfVertex ⟨w.val, (G.ne_of_adj w.property).symm⟩ := hpeq ▸ P.mem_partOfVertex _
   exact P.independent _ (P.partOfVertex_mem _) hmem (P.mem_partOfVertex _)
     (fun h ↦ huw.ne (Subtype.ext (Subtype.mk.inj h))) huw
 
@@ -899,27 +915,28 @@ private lemma selfColoring_subset_count_pos [Finite V] :
     rw [Partition.card_parts_selfColoring]
     have hc := card_compl_singleton_add_one v
     omega
-  have hint : Nat.card {s : P₀.parts // (s.1 ∩ Nv).Nonempty} = Nat.card (G.neighborSet v) := by
+  have hint :
+      Nat.card {s : P₀.parts // (s.val ∩ Nv).Nonempty} = Nat.card (G.neighborSet v) := by
     rw [← card_preimage_neighborSet G v]
     refine Nat.card_congr
-      ⟨fun s ↦ ⟨s.2.some, s.2.some_mem.2⟩,
-       fun x ↦ ⟨⟨{x.1}, by rw [Partition.parts_selfColoring]; exact ⟨x.1, rfl⟩⟩,
-         ⟨x.1, rfl, x.2⟩⟩,
+      ⟨fun s ↦ ⟨s.property.some, s.property.some_mem.2⟩,
+       fun x ↦ ⟨⟨{x.val}, by rw [Partition.parts_selfColoring]; exact ⟨x.val, rfl⟩⟩,
+         ⟨x.val, rfl, x.property⟩⟩,
        fun s ↦ Subtype.ext <| Subtype.ext ?_,
        fun x ↦ Subtype.ext <| ?_⟩
     · dsimp only
-      let s₀ : Set ({v}ᶜ : Set V) := s.1.1
-      have hs_mem : s₀ ∈ Gv.selfColoring.toPartition.parts := s.1.2
+      let s₀ : Set ({v}ᶜ : Set V) := s.val.val
+      have hs_mem : s₀ ∈ Gv.selfColoring.toPartition.parts := s.val.property
       rw [Partition.parts_selfColoring] at hs_mem
       obtain ⟨y, hy⟩ := hs_mem
       dsimp only at hy
-      have hmem1 : s.2.some ∈ s₀ := s.2.some_mem.1
+      have hmem1 : s.property.some ∈ s₀ := s.property.some_mem.1
       rw [← hy, Set.mem_singleton_iff] at hmem1
-      change ({s.2.some} : Set ({v}ᶜ : Set V)) = s₀
+      change ({s.property.some} : Set ({v}ᶜ : Set V)) = s₀
       rw [hmem1, hy]
     · dsimp only
-      have hx : ({x.1} ∩ Nv).Nonempty := ⟨x.1, rfl, x.2⟩
-      have hmem : hx.some ∈ ({x.1} : Set ({v}ᶜ : Set V)) := hx.some_mem.1
+      have hx : ({x.val} ∩ Nv).Nonempty := ⟨x.val, rfl, x.property⟩
+      have hmem : hx.some ∈ ({x.val} : Set ({v}ᶜ : Set V)) := hx.some_mem.1
       exact Set.mem_singleton_iff.1 hmem
   rw [colorPartitionSubsetCount_def, Nat.card_pos_iff]
   exact ⟨⟨P₀, hparts, hint⟩, Subtype.finite⟩
@@ -1150,23 +1167,23 @@ isomorphic to `G - v`. -/
 def Iso.mergeVerticesInduceComplOfIsSimplicial {w : V} (hv : G.IsSimplicial v)
     (hadj : G.Adj v w) :
     G.mergeVertices w v ≃g G.induce ({v}ᶜ : Set V) where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {x y} := by
     have hwv : w ≠ v := (G.ne_of_adj hadj).symm
-    by_cases hxw : x.1 = w <;> by_cases hyw : y.1 = w
+    by_cases hxw : x.val = w <;> by_cases hyw : y.val = w
     · have hxy : x = y := Subtype.ext (hxw.trans hyw.symm)
       subst hxy
       simp
     · rw [← show (⟨w, hwv⟩ : {z : V // z ≠ v}) = x from Subtype.ext hxw.symm,
         mergeVertices_adj_left hwv hyw]
-      change G.Adj w y.1 ↔ G.Adj w y.1 ∨ G.Adj v y.1
+      change G.Adj w y.val ↔ G.Adj w y.val ∨ G.Adj v y.val
       exact ⟨Or.inl, fun h ↦ h.elim id fun hvy ↦ hv hadj hvy fun h ↦ hyw h.symm⟩
     · rw [← show (⟨w, hwv⟩ : {z : V // z ≠ v}) = y from Subtype.ext hyw.symm,
         mergeVertices_adj_right hwv hxw]
-      change G.Adj x.1 w ↔ G.Adj x.1 w ∨ G.Adj x.1 v
+      change G.Adj x.val w ↔ G.Adj x.val w ∨ G.Adj x.val v
       exact ⟨Or.inl, fun h ↦ h.elim id fun hxv ↦ hv hxv.symm hadj hxw⟩
     · rw [mergeVertices_adj_of_ne hxw hyw]
       rfl

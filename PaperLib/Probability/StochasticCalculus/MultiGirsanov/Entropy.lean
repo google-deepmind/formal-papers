@@ -10,6 +10,7 @@ import Mathlib.Probability.Independence.CharacteristicFunction
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.ProductMeasure
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
+import TauCeti.MeasureTheory.Integral.Scheffe
 
 /-!
 # Multi-Dimensional Girsanov Path Law, Relative Entropy, and Pinsker Inequalities
@@ -41,6 +42,11 @@ variational bounds, Pinsker total-variation inequalities, and a two-coordinate w
   `ProbabilityTheory.tvDist_sq_multiGirsanovMeasure_le`,
   `ProbabilityTheory.measureReal_sub_sq_multiGirsanovMeasure_le`,
   `ProbabilityTheory.exists_multiWiener_fin2_girsanov_entropy_witness`.
+
+## References
+
+* Bo Yuan, Qinsheng Zhang, Yongxin Chen, *An optimal control approach to particle filtering on
+  Lie groups*, arXiv:2212.02324 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,6 +66,32 @@ section MultiNovikovPathLaw
 private lemma norm_cexp_I_mul_ofReal (x : ℝ) : ‖Complex.exp (Complex.I * (x : ℂ))‖ = 1 := by
   rw [Complex.norm_exp, Complex.mul_re, Complex.I_re, zero_mul, Complex.I_im, one_mul,
     Complex.ofReal_im, sub_self, Real.exp_zero]
+
+private lemma tendsto_setIntegral_of_norm_le_eq_integral {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℕ → α → E} {g : α → E}
+    {u : ℕ → α → ℝ} {v : α → ℝ} (hf : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hg : AEStronglyMeasurable g μ) (hu : ∀ n, Integrable (u n) μ) (hv : Integrable v μ)
+    (hfb : ∀ n, ∀ᵐ ω ∂μ, ‖f n ω‖ ≤ u n ω) (hgb : ∀ᵐ ω ∂μ, ‖g ω‖ ≤ v ω)
+    (hfl : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)))
+    (hul : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ u n ω) atTop (𝓝 (v ω)))
+    (hint : ∀ n, ∫ ω, u n ω ∂μ = ∫ ω, v ω ∂μ) (s : Set α) :
+    Tendsto (fun n ↦ ∫ ω in s, f n ω ∂μ) atTop (𝓝 (∫ ω in s, g ω ∂μ)) := by
+  have h0 : Tendsto (fun n ↦ ∫ ω, ‖f n ω - g ω‖ ∂μ) atTop (𝓝 0) :=
+    tendsto_integral_norm_of_norm_le_of_tendsto_integral (.of_forall fun n ↦ (hf n).sub hg)
+      (.of_forall fun n ↦ (hu n).add hv) (hv.add hv)
+      (.of_forall fun n ↦ (hfb n).mp (hgb.mono fun _ h2 h1 ↦
+        (norm_sub_le _ _).trans (add_le_add h1 h2)))
+      (hfl.mono fun ω h ↦ by simpa only [sub_self] using h.sub_const (g ω))
+      (hul.mono fun _ h ↦ h.add tendsto_const_nhds)
+      (tendsto_const_nhds.congr fun n ↦ by
+        simp only [Pi.add_apply, integral_add hv hv, integral_add (hu n) hv, hint n])
+  refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
+    squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) h0
+  have hfi : Integrable (f n) μ := (hu n).mono' (hf n) (hfb n)
+  have hgi : Integrable g μ := hv.mono' hg hgb
+  rw [← integral_sub hfi.integrableOn hgi.integrableOn]
+  exact (norm_integral_le_integral_norm _).trans
+    (setIntegral_le_integral (hfi.sub hgi).norm (.of_forall fun _ ↦ norm_nonneg _))
 
 /-- **Joint increment characteristic function across coordinates and time grid under
 `multiGirsanovMeasure H T` (Novikov)**: for any monotone grid `t : Fin (M + 1) → ℝ≥0`,
@@ -158,29 +190,21 @@ theorem setIntegral_cexp_grid_sub_multiGirsanovDrift_of_novikov {κ : Type*} [Fi
     exact hE_tend.mul ((Complex.continuous_ofReal.tendsto _).comp hZ_tend)
   have htend_lhs :
       Tendsto (fun j ↦ ∫ ω in A, f (G (ψ j)) ω ∂P) atTop (𝓝 (∫ ω in A, f H ω ∂P)) :=
-    tendsto_setIntegral_of_ae_tendsto_of_norm_le_eq_integral
+    tendsto_setIntegral_of_norm_le_eq_integral
       (fun j ↦ hf_meas (G (ψ j)) fun k ↦ (hG_loc (ψ j) k).isStronglyPredictable)
-      (hf_meas H fun k ↦ (hH k).isStronglyPredictable)
-      hu_int hulim_int
-      (fun j ↦ .of_forall fun ω ↦ multiStochasticExp_nonneg _ _ _)
-      (.of_forall fun ω ↦ multiStochasticExp_nonneg _ _ _)
+      (hf_meas H fun k ↦ (hH k).isStronglyPredictable) hu_int hulim_int
       (fun j ↦ .of_forall fun ω ↦ (hf_norm (G (ψ j)) ω).le)
       (.of_forall fun ω ↦ (hf_norm H ω).le) hae_lim hZ_ae_T hint_eq A
   have htend_mass :
       Tendsto (fun j ↦ ∫ ω in A, (multiStochasticExp (G (ψ j)) T ω : ℂ) ∂P) atTop
-        (𝓝 (∫ ω in A, (multiStochasticExp H T ω : ℂ) ∂P)) :=
-    tendsto_setIntegral_of_ae_tendsto_of_norm_le_eq_integral
-      (fun j ↦ (Complex.continuous_ofReal.comp_aestronglyMeasurable
-        (hu_int j).aestronglyMeasurable))
-      (Complex.continuous_ofReal.comp_aestronglyMeasurable hulim_int.aestronglyMeasurable)
-      hu_int hulim_int
-      (fun j ↦ .of_forall fun ω ↦ multiStochasticExp_nonneg _ _ _)
-      (.of_forall fun ω ↦ multiStochasticExp_nonneg _ _ _)
-      (fun j ↦ .of_forall fun ω ↦ by
-        rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (multiStochasticExp_nonneg _ _ _)])
-      (.of_forall fun ω ↦ by
-        rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (multiStochasticExp_nonneg _ _ _)])
-      (hZ_ae_T.mono fun _ h ↦ (Complex.continuous_ofReal.tendsto _).comp h) hZ_ae_T hint_eq A
+        (𝓝 (∫ ω in A, (multiStochasticExp H T ω : ℂ) ∂P)) := by
+    simp_rw [integral_complex_ofReal]
+    exact (Complex.continuous_ofReal.tendsto _).comp <|
+      tendsto_setIntegral_of_norm_le_eq_integral (fun j ↦ (hu_int j).aestronglyMeasurable)
+        hulim_int.aestronglyMeasurable hu_int hulim_int
+        (fun j ↦ .of_forall fun ω ↦ by rw [Real.norm_of_nonneg (multiStochasticExp_nonneg _ _ _)])
+        (.of_forall fun ω ↦ by rw [Real.norm_of_nonneg (multiStochasticExp_nonneg _ _ _)])
+        hZ_ae_T hZ_ae_T hint_eq A
   have hstep (j : ℕ) :
       ∫ ω in A, f (G (ψ j)) ω ∂P =
         (∫ ω in A, (multiStochasticExp (G (ψ j)) T ω : ℂ) ∂P) *
@@ -468,19 +492,15 @@ theorem map_multiGirsanovDrift_eq_multiWienerMeasure_of_novikov {κ : Type*} [Fi
       (martingale_multiStochasticExp_of_bdd_on_Ioc (hG_loc (ψ j)) T
         fun k r _ ω ↦ hG_abs (ψ j) k r ω).2,
       integral_multiStochasticExp_eq_one_of_novikov hH hNov]
-  have htend := tendsto_setIntegral_of_ae_tendsto_of_norm_le_eq_integral hfn_sm hflim_sm
-    hu_int hv_int
-    (fun j ↦ .of_forall fun ω ↦ mul_nonneg (norm_nonneg F) (multiStochasticExp_nonneg _ _ _))
-    (.of_forall fun ω ↦ mul_nonneg (norm_nonneg F) (multiStochasticExp_nonneg _ _ _))
+  have htend := tendsto_setIntegral_of_norm_le_eq_integral hfn_sm hflim_sm hu_int hv_int
     (fun j ↦ .of_forall fun ω ↦ by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (multiStochasticExp_nonneg _ _ _)]
       exact mul_le_mul_of_nonneg_right (F.norm_coe_le_norm _) (multiStochasticExp_nonneg _ _ _))
     (.of_forall fun ω ↦ by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (multiStochasticExp_nonneg _ _ _)]
       exact mul_le_mul_of_nonneg_right (F.norm_coe_le_norm _) (multiStochasticExp_nonneg _ _ _))
-    (by
-      filter_upwards [hΦ_ae, hZ_ae_T] with ω hΦω hZω
-      exact ((F.continuous.tendsto _).comp (hΦω.comp hψ.tendsto_atTop)).mul hZω)
+    (by filter_upwards [hΦ_ae, hZ_ae_T] with ω hΦω hZω
+        exact ((F.continuous.tendsto _).comp (hΦω.comp hψ.tendsto_atTop)).mul hZω)
     (hZ_ae_T.mono fun _ h ↦ tendsto_const_nhds.mul h) hu_eq Set.univ
   have hstep (j : ℕ) : ∫ ω in Set.univ, fn j ω ∂P = ∫ η, F η ∂P := by
     have hm : ∫ η, F η ∂P =
@@ -642,8 +662,7 @@ private lemma itoIntegral_eq_girsanovDrift_itoIntegral_add_itoCovariation_of_bdd
         (fun h ↦ huT ((Set.mem_Ioc.mp h).2.trans (min_le_right _ _))) _
   have htime_eq :
       timeMeasure T = Measure.comap NNReal.toReal (volume.restrict (Set.Ioc 0 ↑T)) := by
-    have hemb : MeasurableEmbedding NNReal.toReal :=
-      MeasurableEmbedding.subtype_coe measurableSet_Ici
+    have hemb := NNReal.isClosedEmbedding_coe.measurableEmbedding
     ext s hs
     rw [timeMeasure_def, Measure.restrict_apply hs, hemb.comap_apply, hemb.comap_apply,
       Measure.restrict_apply (hemb.measurableSet_image.mpr hs),
@@ -661,7 +680,7 @@ private lemma itoIntegral_eq_girsanovDrift_itoIntegral_add_itoCovariation_of_bdd
     have haesm : AEStronglyMeasurable (Function.uncurry (Gm m) - Function.uncurry F)
         ((timeMeasure T).prod P) := by
       rw [htime_eq]
-      exact (((hGm_bi_P m).2 T).sub (hF_bi_P.2 T)).aestronglyMeasurable
+      exact (((hGm_bi_P m).memLp T).sub (hF_bi_P.memLp T)).aestronglyMeasurable
     refine eLpNorm_mono_ae haesm
       (Filter.eventually_of_mem (compl_mem_ae_iff.mpr hnull) fun p hp ↦ ?_)
     have hpIoc : p.1 ∈ Set.Ioc 0 T := by simpa using hp
@@ -697,7 +716,7 @@ private lemma itoIntegral_eq_girsanovDrift_itoIntegral_add_itoCovariation_of_bdd
     have hdiff_mem (m : ℕ) :
         MemLp (Function.uncurry (Gm (ψ m)) - Function.uncurry F) 2 ν := by
       dsimp only [ν]; rw [htime_eq]
-      exact ((hGm_bi_Q (ψ m)).2 T).sub (hF_bi_Q.2 T)
+      exact ((hGm_bi_Q (ψ m)).memLp T).sub (hF_bi_Q.memLp T)
     have hsq : Tendsto (fun m ↦ ∫ p, (Gm (ψ m) p.1 p.2 - F p.1 p.2) ^ 2 ∂ν) atTop (𝓝 0) := by
       rw [← integral_zero (ℝ≥0 × MultiWienerSpace κ) ℝ]
       refine tendsto_integral_of_dominated_convergence (fun _ ↦ (2 * K) ^ 2)

@@ -755,10 +755,10 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
   choose C_fn hC_ge1 hC_spec using hbr_ex
   have hne_Icc : (Finset.Icc 1 d).Nonempty := ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, hd⟩⟩
   let C_br : ℕ := (Finset.Icc 1 d).attach.sup' (Finset.Nonempty.attach hne_Icc)
-    (fun m ↦ C_fn m.1 m.2)
+    (fun m ↦ C_fn m.val m.property)
   have hC_br1 : 1 ≤ C_br :=
     (hC_ge1 1 (Finset.mem_Icc.mpr ⟨le_rfl, hd⟩)).trans
-      (Finset.le_sup' (f := fun m : {x // x ∈ Finset.Icc 1 d} ↦ C_fn m.1 m.2)
+      (Finset.le_sup' (f := fun m : {x // x ∈ Finset.Icc 1 d} ↦ C_fn m.val m.property)
         (Finset.mem_attach _ ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, hd⟩⟩))
   refine ⟨C_br, hC_br1, fun {H N Q ρ M_k M_sm deg c g k_sq S} hc h2 hg hg0 hg1_bd hk_char hMk1
       hk_bd hB_ne hH1 hN1 hρ0 hρ1 hMsm1 hS_sub hS_card hS_sm ↦ ?_⟩
@@ -805,22 +805,22 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
   have h2Wρ1 : 1 ≤ 2 * W / ρ := by
     rw [le_div_iff₀ hρ0]; linarith
   have hC_le : C_fn m₁ hm₁_mem ≤ C_br :=
-    Finset.le_sup' (f := fun x : {x // x ∈ Finset.Icc 1 d} ↦ C_fn x.1 x.2)
+    Finset.le_sup' (f := fun x : {x // x ∈ Finset.Icc 1 d} ↦ C_fn x.val x.property)
       (Finset.mem_attach _ ⟨m₁, hm₁_mem⟩)
   have hpow_le : (2 * W / ρ) ^ C_fn m₁ hm₁_mem ≤ (2 * W / ρ) ^ C_br :=
     pow_le_pow_right₀ h2Wρ1 hC_le
-  let w : Fin m₁ → ℝ := fun t ↦ ∑ i : Fin d, B i (e t).1 * g 1 i
+  let w : Fin m₁ → ℝ := fun t ↦ ∑ i : Fin d, B i (e t).val * g 1 i
   have hw_bd (t : Fin m₁) : |w t| ≤ W := by
     dsimp only [w]
-    calc |∑ i : Fin d, B i (e t).1 * g 1 i|
-      _ ≤ ∑ i : Fin d, |B i (e t).1 * g 1 i| := Finset.abs_sum_le_sum_abs _ _
+    calc |∑ i : Fin d, B i (e t).val * g 1 i|
+      _ ≤ ∑ i : Fin d, |B i (e t).val * g 1 i| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : Fin d, ((d : ℝ) * M_k * Q) := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
           by_cases hi : deg i = 1
           · rw [abs_mul]
             have hgi : |g 1 i| ≤ 1 := (hg1_bd i hi).trans (by norm_num)
-            calc |B i (e t).1| * |g 1 i| ≤ ((d : ℝ) * M_k * Q) * 1 :=
-                  mul_le_mul (hB_bd i (e t).1) hgi (abs_nonneg _) (by positivity)
+            calc |B i (e t).val| * |g 1 i| ≤ ((d : ℝ) * M_k * Q) * 1 :=
+                  mul_le_mul (hB_bd i (e t).val) hgi (abs_nonneg _) (by positivity)
               _ = (d : ℝ) * M_k * Q := mul_one _
           · have h2i : 2 ≤ deg i := by have := (hc.2.2.2.2.1 i).1; omega
             rw [hB_zero_ge2 (Or.inl h2i), zero_mul, abs_zero]; positivity
@@ -844,7 +844,7 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
     (if j = 1 then C_bilin else 0)
   have hbr_close (h : ℕ) (hh : h ∈ S) :
       ‖((∑ j ∈ Finset.range (s + 1), ((Ring.choose (h : ℤ) j : ℤ) : ℝ) * γ j +
-        ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).1) : ℝ) : AddCircle (1 : ℝ))‖ ≤
+        ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).val) : ℝ) : AddCircle (1 : ℝ))‖ ≤
         M_sm / (N : ℝ) := by
     have hsm1 := (smoothnessNorm_le_iff (by positivity)).mp (hS_sm h hh) 1
       (Finset.mem_Icc.mpr ⟨le_rfl, hs⟩)
@@ -853,7 +853,7 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
     have hdiff1 : realFwdDiff 1 (fun n : ℤ ↦ ∑ a : Fin (joinQuotDim deg + 1),
         (k_sq a : ℝ) * gJoinSeq deg h2 c g (h : ℤ) n a) 0 =
         ∑ j ∈ Finset.range (s + 1), ((Ring.choose (h : ℤ) j : ℤ) : ℝ) * γ j +
-          ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).1) := by
+          ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).val) := by
       rw [realFwdDiff_succ, realFwdDiff_zero, realFwdDiff_zero, zero_add, hc0 1, hc0 0]
       simp only [hg0, Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add, sub_zero,
         Int.cast_zero, Int.cast_one, one_mul, zero_mul]
@@ -902,15 +902,15 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
           · intro h1; exact absurd (Finset.mem_range.mpr (by omega)) h1
         rw [hA, hB_t, hC_t]
       have hbr_sum : ∑ i : Fin d, ∑ j : Fin d, B i j * g 1 i * Int.fract ((h : ℝ) * g 1 j) =
-          ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).1) := by
+          ∑ t : Fin m₁, w t * Int.fract ((h : ℝ) * g 1 (e t).val) := by
         rw [Finset.sum_comm]
         have hfac : ∑ j : Fin d, ∑ i : Fin d, B i j * g 1 i * Int.fract ((h : ℝ) * g 1 j) =
             ∑ j : Fin d, (∑ i : Fin d, B i j * g 1 i) * Int.fract ((h : ℝ) * g 1 j) :=
           Finset.sum_congr rfl fun j _ ↦ (Finset.sum_mul _ _ _).symm
         have hsub : ∑ j : Fin d, (∑ i : Fin d, B i j * g 1 i) * Int.fract ((h : ℝ) * g 1 j) =
-            ∑ j : I₁, (∑ i : Fin d, B i j.1 * g 1 i) * Int.fract ((h : ℝ) * g 1 j.1) := by
+            ∑ j : I₁, (∑ i : Fin d, B i j.val * g 1 i) * Int.fract ((h : ℝ) * g 1 j.val) := by
           symm
-          calc ∑ j : I₁, (∑ i : Fin d, B i j.1 * g 1 i) * Int.fract ((h : ℝ) * g 1 j.1)
+          calc ∑ j : I₁, (∑ i : Fin d, B i j.val * g 1 i) * Int.fract ((h : ℝ) * g 1 j.val)
             _ = ∑ j ∈ Finset.univ.filter (fun j : Fin d ↦ deg j = 1),
                   (∑ i : Fin d, B i j * g 1 i) * Int.fract ((h : ℝ) * g 1 j) :=
                 (Finset.sum_subtype (Finset.univ.filter fun j : Fin d ↦ deg j = 1)
@@ -933,15 +933,15 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
     exact hsm1
   have hε_pos : (0 : ℝ) < M_sm / (N : ℝ) := by positivity
   have hdich := hC_spec m₁ hm₁_mem H hH1 ρ (M_sm / (N : ℝ)) W hρ0 hρ1 hε_pos hW1
-    (fun t ↦ g 1 (e t).1) w γ hw_bd S hS_sub hS_card hbr_close
+    (fun t ↦ g 1 (e t).val) w γ hw_bd S hS_sub hS_card hbr_close
   rcases hdich with ⟨k₁, hk₁_ne, hk₁_bd, hk₁_norm⟩ | ⟨q, hq1, hq_le, hq_norm⟩
   · let k : Fin d → ℤ := fun r ↦ if hr : deg r = 1 then k₁ (e.symm ⟨r, hr⟩) else 0
     have hk_ne : k ≠ 0 := by
       intro h0
       apply hk₁_ne
       funext t
-      have := congrFun h0 (e t).1
-      simp only [k, (e t).2, ↓reduceDIte, Pi.zero_apply] at this
+      have := congrFun h0 (e t).val
+      simp only [k, (e t).property, ↓reduceDIte, Pi.zero_apply] at this
       simpa using this
     have hk_char : IsCoordHorizChar c k :=
       isCoordHorizChar_of_deg_eq_one hc fun r hr ↦ by
@@ -962,14 +962,14 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
           (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hdR1 hMk1) hQ1)
       exact h1.trans (le_mul_of_one_le_left (by positivity) hfac1)
     have hsum_lin (n : ℤ) : ∑ r : Fin d, (k r : ℝ) * g n r =
-        (n : ℝ) * ∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).1 := by
+        (n : ℝ) * ∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).val := by
       have hsub : ∑ r : Fin d, (k r : ℝ) * g n r =
-          ∑ r : I₁, (k₁ (e.symm r) : ℝ) * g n r.1 := by
+          ∑ r : I₁, (k₁ (e.symm r) : ℝ) * g n r.val := by
         symm
-        calc ∑ r : I₁, (k₁ (e.symm r) : ℝ) * g n r.1
-          _ = ∑ r : I₁, (k r.1 : ℝ) * g n r.1 := by
+        calc ∑ r : I₁, (k₁ (e.symm r) : ℝ) * g n r.val
+          _ = ∑ r : I₁, (k r.val : ℝ) * g n r.val := by
               refine Finset.sum_congr rfl fun r _ ↦ ?_
-              simp [k, r.2]
+              simp [k, r.property]
           _ = ∑ r ∈ Finset.univ.filter (fun r : Fin d ↦ deg r = 1), (k r : ℝ) * g n r :=
               (Finset.sum_subtype (Finset.univ.filter fun r : Fin d ↦ deg r = 1)
                 (by intro r; simp) (fun r ↦ (k r : ℝ) * g n r)).symm
@@ -979,17 +979,18 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
               simp [k, hrne]
       rw [hsub, ← e.sum_comp, Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      rw [Equiv.symm_apply_apply, coordPolySeq_deg_one_eq_mul hc hg hg0 (e t).2 n]; ring
+      rw [Equiv.symm_apply_apply, coordPolySeq_deg_one_eq_mul hc hg hg0 (e t).property n]; ring
     have hsm_le : smoothnessNorm s N
         (fun n ↦ ((∑ r : Fin d, (k r : ℝ) * g n r : ℝ) : AddCircle (1 : ℝ))) ≤
         Q ^ (d ^ 3) * (((N : ℝ) / (H : ℝ)) + 1) * (2 * W / ρ) ^ C_br * M_sm := by
       simp_rw [hsum_lin]
       rw [smoothnessNorm_linear_eq hs]
       have hH_pos : (0 : ℝ) < (H : ℝ) := by positivity
-      have h1 : (N : ℝ) * ‖((∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).1 : ℝ) : AddCircle (1 : ℝ))‖ ≤
+      have h1 : (N : ℝ) * ‖((∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).val : ℝ) : AddCircle (1 : ℝ))‖ ≤
           ((N : ℝ) / (H : ℝ)) * (2 * W / ρ) ^ C_br := by
         calc _ = ((N : ℝ) / (H : ℝ)) *
-              ((H : ℝ) * ‖((∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).1 : ℝ) : AddCircle (1 : ℝ))‖) := by
+              ((H : ℝ) * ‖((∑ t : Fin m₁, (k₁ t : ℝ) * g 1 (e t).val : ℝ) : AddCircle
+                  (1 : ℝ))‖) := by
                 field_simp [hH_pos.ne']
           _ ≤ ((N : ℝ) / (H : ℝ)) * (2 * W / ρ) ^ C_fn m₁ hm₁_mem :=
               mul_le_mul_of_nonneg_left hk₁_norm (by positivity)
@@ -1045,7 +1046,7 @@ theorem exists_case_A_bracket_obstruction (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤
               (hB_bd i j₀) (abs_nonneg _) (by positivity)
         _ = Q ^ (d ^ 3) * ((d : ℝ) * M_k * Q) * (2 * W / ρ) ^ C_br := by ring
     let t₀ : Fin m₁ := e.symm ⟨j₀, hj₀_deg1⟩
-    have ht₀_eq : (e t₀).1 = j₀ := by simp [t₀]
+    have ht₀_eq : (e t₀).val = j₀ := by simp [t₀]
     have hsum_lin (n : ℤ) : ∑ i : Fin d, (k i : ℝ) * g n i =
         (n : ℝ) * ((D_c : ℝ) * ((q : ℝ) * w t₀)) := by
       have hw_t₀ : w t₀ = ∑ i : Fin d, B i j₀ * g 1 i := by

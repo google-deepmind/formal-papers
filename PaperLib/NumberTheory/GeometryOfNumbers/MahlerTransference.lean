@@ -61,6 +61,11 @@ finite-dimensional real inner product spaces, building on `PaperLib.Geometry.Con
   `ConvexBody.polarBody_euclideanUnitCube`, `ConvexBody.mahlerVolume_euclideanUnitCube`,
   `ZLattice.successiveMin_mul_successiveMin_dual_rev_euclideanUnitCube`: cube–cross-polytope
   polarity, Mahler volume, and lower transference sharpness.
+
+## References
+
+* Youjiang Lin, Gangsong Leng, *Convex Bodies With Minimal Volume Product in R^2 --- A New
+  Proof*, arXiv:1005.3739 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

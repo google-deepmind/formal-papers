@@ -37,7 +37,7 @@ theorem zero_summedWindowAtoms_of_no_tile {c : ℕ} (σ : Substitution) (ℓ : L
     (hℓ : ∀ i, 0 < ℓ i) (R : ℝ) (rows : Fin c → Suspension σ ℓ) (i : Letter) (u : ℝ)
     (h : ∀ j, ¬ nativeTileAt σ ℓ (rows j) u i) : summedWindowAtoms σ ℓ R rows i u = 0 := by
   simp only [summedWindowAtoms_def,
-      Finsupp.finsetSum_apply, ← nativeWindowAtoms_eq_return_sum σ ℓ hℓ,
+      sum_apply, ← nativeWindowAtoms_eq_return_sum σ ℓ hℓ,
     nativeWindowAtoms_apply, h, and_false, ite_false, Finset.sum_const_zero]
 
 theorem continuous_summedWindowAtoms_probe_at {Y : Type*} [TopologicalSpace Y] {c : ℕ}

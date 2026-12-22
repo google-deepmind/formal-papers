@@ -24,6 +24,12 @@ This module establishes coordinate measure-comparison bounds, `L²` gradient bou
 `DomainSmoothCompact I Ω`, and localized Rellich–Kondrachov compactness of
 `DomainH10.toLpRestrict I Ω` on precompact open subsets `Ω : Opens M` of a smooth boundaryless
 Riemannian manifold `(M, g)`, under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,13 +575,14 @@ private theorem exists_compact_chart_multiplier (Ω : Opens M) (c : M)
     map_ball_symm_le_smul_riemannianVolume (I := I) L c (U := B)
       (fun y hy ↦ hrt hy) (half_pos hρc) (fun y hy ↦ (hball (L.symm y) hy).2.1.le)
   let P : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (volume.restrict (B : Set (ModelEuclid E))) :=
-    Lp.compOfMapLeSmul ℝ hfInv_meas hCInv_ne hfInv_map
+    Lp.compOfMapLeSmul ℝ hfInv_meas.aemeasurable hCInv_ne hfInv_map
   have hP_ae : ∀ {g : Lp ℝ 2 (riemannianVolume I M)} {G : M → ℝ},
       g =ᵐ[riemannianVolume I M] G →
       P g =ᵐ[volume.restrict (B : Set (ModelEuclid E))] fun y ↦ G (φ.symm (L.symm y)) := by
     intro g G hg
-    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hfInv_meas hCInv_ne hfInv_map g,
-      (QuasiMeasurePreserving.of_map_le_smul hfInv_meas hfInv_map).ae_eq_comp hg,
+    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hfInv_meas.aemeasurable hCInv_ne
+        hfInv_map g,
+      (QuasiMeasurePreserving.of_map_le_smul hfInv_meas.aemeasurable hfInv_map).ae_eq_comp hg,
       ae_restrict_mem B.isOpen.measurableSet] with y h1 h2 hy
     simp only [Function.comp_apply] at h1 h2
     rw [h1, h2, hfInv_eq y hy]
@@ -601,7 +608,7 @@ private theorem exists_compact_chart_multiplier (Ω : Opens M) (c : M)
       (isOpen_extChartAt_source c) isOpen_ball
   let Q0 : Lp ℝ 2 (volume.restrict (B : Set (ModelEuclid E))) →L[ℝ]
       Lp ℝ 2 ((riemannianVolume I M).restrict W) :=
-    Lp.compOfMapLeSmul ℝ hgChart_meas hCChart_ne hgChart_map
+    Lp.compOfMapLeSmul ℝ hgChart_meas.aemeasurable hCChart_ne hgChart_map
   let castUniv : Lp ℝ 2 ((riemannianVolume I M).restrict univ) ≃ₗᵢ[ℝ]
       Lp ℝ 2 (riemannianVolume I M) :=
     castLpₗᵢ (𝕜 := ℝ) Measure.restrict_univ
@@ -626,9 +633,10 @@ private theorem exists_compact_chart_multiplier (Ω : Opens M) (c : M)
   have hQ0 :
       Q0 (W1p0.valueL (T (DomainH10.ofSmoothCompact u))) =ᵐ[(riemannianVolume I M).restrict W]
         fun x ↦ χ x * u x := by
-    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hgChart_meas hCChart_ne hgChart_map
-        (W1p0.valueL (T (DomainH10.ofSmoothCompact u))),
-      (QuasiMeasurePreserving.of_map_le_smul hgChart_meas hgChart_map).ae_eq_comp hval,
+    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hgChart_meas.aemeasurable hCChart_ne
+        hgChart_map (W1p0.valueL (T (DomainH10.ofSmoothCompact u))),
+      (QuasiMeasurePreserving.of_map_le_smul hgChart_meas.aemeasurable hgChart_map).ae_eq_comp
+        hval,
       ae_restrict_mem hW_open.measurableSet] with x h1 h2 hx
     simp only [Function.comp_apply] at h1 h2
     have hxB : L.symm (L (φ x)) ∈ ball (φ c) r := by

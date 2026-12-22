@@ -117,18 +117,18 @@ theorem card_nodePatch_le [NeZero d] {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     {v ∈ Metric.ball (0 : Euc[d]) 2 | ∃ t > (0 : ℝ), s + t • v ∈ interior T.closedInterior}
   have hA_open : ∀ T, IsOpen (A T) := fun T ↦ by
     have hset : A T = Metric.ball (0 : Euc[d]) 2 ∩
-        ⋃ t : {t : ℝ // 0 < t}, (fun w : Euc[d] ↦ s + t.1 • w) ⁻¹' interior T.closedInterior := by
+        ⋃ t : {t : ℝ // 0 < t}, (fun w : Euc[d] ↦ s + t.val • w) ⁻¹' interior T.closedInterior := by
       ext v; simp [A]
     rw [hset]
     exact Metric.isOpen_ball.inter (isOpen_iUnion fun t ↦
       isOpen_interior.preimage
         ((continuous_const : Continuous fun _ : Euc[d] ↦ s).add
-          ((continuous_const : Continuous fun _ : Euc[d] ↦ t.1).smul
+          ((continuous_const : Continuous fun _ : Euc[d] ↦ t.val).smul
             (continuous_id : Continuous (id : Euc[d] → Euc[d])))))
   have hA_meas : ∀ T, MeasurableSet (A T) := fun T ↦ (hA_open T).measurableSet
   have hA_sub : ∀ T, A T ⊆ Metric.ball (0 : Euc[d]) 2 := fun T _ h ↦ h.1
   have hA_disj :
-      Pairwise (Function.onFun Disjoint fun T : {T // T ∈ nodePatch mesh s} ↦ A T.1) := by
+      Pairwise (Function.onFun Disjoint fun T : {T // T ∈ nodePatch mesh s} ↦ A T.val) := by
     intro ⟨T₁, hT₁⟩ ⟨T₂, hT₂⟩ hne12
     rw [Function.onFun, Set.disjoint_left]
     rintro v ⟨_, t₁, ht₁, hm₁⟩ ⟨_, t₂, ht₂, hm₂⟩
@@ -213,14 +213,14 @@ theorem card_nodePatch_le [NeZero d] {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     calc (nodePatch mesh s).card • volume (Metric.ball (0 : Euc[d]) σ⁻¹)
         = ∑ _ ∈ (nodePatch mesh s).attach, volume (Metric.ball (0 : Euc[d]) σ⁻¹) := by
             simp [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ T ∈ (nodePatch mesh s).attach, volume (A T.1) :=
-            Finset.sum_le_sum fun T _ ↦ hle_each T.1 T.2
-      _ = volume (⋃ T ∈ (nodePatch mesh s).attach, A T.1) := by
+      _ ≤ ∑ T ∈ (nodePatch mesh s).attach, volume (A T.val) :=
+            Finset.sum_le_sum fun T _ ↦ hle_each T.val T.property
+      _ = volume (⋃ T ∈ (nodePatch mesh s).attach, A T.val) := by
             rw [measure_biUnion_finset]
             · intro T₁ _ T₂ _ hne12; exact hA_disj hne12
-            · intro T _; exact hA_meas T.1
+            · intro T _; exact hA_meas T.val
       _ ≤ volume (Metric.ball (0 : Euc[d]) 2) :=
-            measure_mono (iUnion₂_subset fun T _ ↦ hA_sub T.1)
+            measure_mono (iUnion₂_subset fun T _ ↦ hA_sub T.val)
   have hvol_unit : 0 < volume.real (Metric.ball (0 : Euc[d]) 1) :=
     ENNReal.toReal_pos (Metric.measure_ball_pos volume 0 zero_lt_one).ne'
       Metric.isBounded_ball.measure_lt_top.ne
@@ -299,7 +299,7 @@ private lemma eqOn_subsimplex_of_eq_on_principalNodes {T : MeshSimplex[d]}
           ∑ r : Fin (m + 1), Affine.Simplex.principalWeights m k γ r • T.points (ι r) := by
     intro γ
     let g : Fin (m + 1) → ℕ :=
-      Fin.lastCases (MvPolynomial.barycentricSlack γ) (fun j : Fin m ↦ γ.1 j)
+      Fin.lastCases (MvPolynomial.barycentricSlack γ) (fun j : Fin m ↦ γ.val j)
     have hg_sum : ∑ r : Fin (m + 1), g r = k := by
       rw [Fin.sum_univ_castSucc]
       simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc]
@@ -374,7 +374,7 @@ private lemma eqOn_subsimplex_of_eq_on_principalNodes {T : MeshSimplex[d]}
     let p₀ := S.points 0
     let V : Submodule ℝ Euc[d] := vectorSpan ℝ (Set.range S.points)
     let eV : V →ᵃ[ℝ] Euc[d] :=
-      { toFun := fun v ↦ p₀ + v.1
+      { toFun := fun v ↦ p₀ + v.val
         linear := V.subtype
         map_vadd' := fun _ _ ↦ by simp [vadd_eq_add, add_comm, add_left_comm] }
     have hS_in_V : ∀ r : Fin (m + 1), S.points r - p₀ ∈ V := fun r ↦
@@ -482,22 +482,22 @@ theorem eqOn_inter_of_eq_on_principalNodes {mesh : Finset MeshSimplex[d]}
       have : j ∈ J := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hy⟩
       rw [hJ] at this; exact Finset.notMem_empty j this
     rw [hinter, hV, convexHull_empty] at hx; exact hx.elim
-  · have hJ_pos : 0 < J.card := (Finset.nonempty_iff_ne_empty.mpr hJ).card_pos
+  · have hJ_pos : 0 < J.card := (Finset.ne_empty_iff_nonempty.mp hJ).card_pos
     let m := J.card - 1
     have hJcard : J.card = m + 1 := by omega
     let e : Fin (m + 1) ≃ J := (J.orderIsoOfFin hJcard).toEquiv
     let ι : Fin (m + 1) ↪ Fin (d + 1) :=
-      ⟨fun r ↦ (e r).1, fun r₁ r₂ h ↦ e.injective (Subtype.ext h)⟩
+      ⟨fun r ↦ (e r).val, fun r₁ r₂ h ↦ e.injective (Subtype.ext h)⟩
     have hrange_eq :
         Set.range (T₁.points ∘ ι) = Set.range T₁.points ∩ Set.range T₂.points := by
       ext y; simp only [Set.mem_range, comp_apply, Set.mem_inter_iff]
       constructor
       · rintro ⟨r, rfl⟩
-        exact ⟨⟨ι r, rfl⟩, (Finset.mem_filter.mp (e r).2).2⟩
+        exact ⟨⟨ι r, rfl⟩, (Finset.mem_filter.mp (e r).property).2⟩
       · rintro ⟨⟨j, rfl⟩, hy⟩
         have hj : j ∈ J := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hy⟩
         refine ⟨e.symm ⟨j, hj⟩, ?_⟩
-        change T₁.points (e (e.symm ⟨j, hj⟩)).1 = T₁.points j
+        change T₁.points (e (e.symm ⟨j, hj⟩)).val = T₁.points j
         rw [Equiv.apply_symm_apply]
     rw [hinter, ← hrange_eq] at heq ⊢
     exact eqOn_subsimplex_of_eq_on_principalNodes hk ι hp₁ hp₂ heq
@@ -602,7 +602,7 @@ theorem exists_principalNode_eq_of_mem_inter {mesh : Finset MeshSimplex[d]}
       exact (simplexAffineBasis T₁).coord_apply_combination_of_mem (Finset.mem_univ j) hw'_sum
     rw [hcoord]
     exact ite_eq_right_iff.mpr fun hjJ ↦ (hj (Finset.mem_filter.mp hjJ).2).elim
-  let w₁ : Fin (d + 1) → ℕ := Fin.lastCases (MvPolynomial.barycentricSlack α) (fun j ↦ α.1 j)
+  let w₁ : Fin (d + 1) → ℕ := Fin.lastCases (MvPolynomial.barycentricSlack α) (fun j ↦ α.val j)
   have hw₁_real : ∀ j : Fin (d + 1),
       barycentricCoord T₁ j (T₁.principalNode α) = (w₁ j : ℝ) / (k : ℝ) := fun j ↦ by
     rw [Affine.Simplex.principalNode_def]
@@ -631,9 +631,9 @@ theorem exists_principalNode_eq_of_mem_inter {mesh : Finset MeshSimplex[d]}
     rw [dite_eq_left hex]
     exact congrArg w₁ (T₁.independent.injective (hex.choose_spec.trans hjr.symm))
   let J := Finset.univ.filter fun j : Fin (d + 1) ↦ T₁.points j ∈ Set.range T₂.points
-  let f : J → Fin (d + 1) := fun j ↦ Classical.choose (Finset.mem_filter.mp j.2).2
-  have hf_pt : ∀ j : J, T₂.points (f j) = T₁.points j.1 :=
-    fun j ↦ Classical.choose_spec (Finset.mem_filter.mp j.2).2
+  let f : J → Fin (d + 1) := fun j ↦ Classical.choose (Finset.mem_filter.mp j.property).2
+  have hf_pt : ∀ j : J, T₂.points (f j) = T₁.points j.val :=
+    fun j ↦ Classical.choose_spec (Finset.mem_filter.mp j.property).2
   have hf_inj : Function.Injective f := fun a b hab ↦
     Subtype.ext (T₁.independent.injective ((hf_pt a).symm.trans (by rw [hab, hf_pt b])))
   have hw₂_not : ∀ r : Fin (d + 1), T₂.points r ∉ Set.range T₁.points → w₂ r = 0 := fun r hr ↦ by
@@ -650,7 +650,7 @@ theorem exists_principalNode_eq_of_mem_inter {mesh : Finset MeshSimplex[d]}
             refine ⟨⟨j, hj_mem⟩, Finset.mem_univ _, T₂.independent.injective ?_⟩
             rw [hf_pt, hj]
       _ = ∑ j : J, w₂ (f j) := Finset.sum_image (fun a _ b _ h ↦ hf_inj h)
-      _ = ∑ j : J, w₁ j.1 := Finset.sum_congr rfl fun j _ ↦ hw₂_eq (hf_pt j).symm
+      _ = ∑ j : J, w₁ j.val := Finset.sum_congr rfl fun j _ ↦ hw₂_eq (hf_pt j).symm
       _ = ∑ j ∈ J, w₁ j := Finset.sum_coe_sort J w₁
       _ = ∑ j : Fin (d + 1), w₁ j := by
             rw [← Finset.sum_subset (Finset.subset_univ J)]
@@ -685,7 +685,7 @@ theorem exists_principalNode_eq_of_mem_inter {mesh : Finset MeshSimplex[d]}
           simp [hw₂_not r this]
     _ = ∑ j : J, ((w₂ (f j) : ℝ) / (k : ℝ)) • T₂.points (f j) :=
           Finset.sum_image (fun a _ b _ h ↦ hf_inj h)
-    _ = ∑ j : J, ((w₁ j.1 : ℝ) / (k : ℝ)) • T₁.points j.1 :=
+    _ = ∑ j : J, ((w₁ j.val : ℝ) / (k : ℝ)) • T₁.points j.val :=
           Finset.sum_congr rfl fun j _ ↦ by rw [hw₂_eq (hf_pt j).symm, hf_pt j]
     _ = ∑ j ∈ J, ((w₁ j : ℝ) / (k : ℝ)) • T₁.points j :=
           Finset.sum_coe_sort J fun j ↦ ((w₁ j : ℝ) / (k : ℝ)) • T₁.points j
@@ -824,7 +824,7 @@ def oswaldNodalAvg {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
     {k : ℕ} (hk : 1 ≤ k) (P : MeshSimplex[d] → Module.polyFunSubmodule Euc[d] k) :
     ConformingScalarFE hmesh k :=
   assembleConformingLagrangeFE hmesh hface hk fun s ↦
-    ((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).1 s
+    ((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).val s
 
 /-- Dirichlet-clamped Oswald nodal averaging operator `ℐ_{Os}^{D}` replacing nodal averages on
 `⋃ p ∈ Γ_D, simplexFace p.1 p.2` by the prescribed Dirichlet value `gD s`. -/
@@ -835,14 +835,14 @@ def oswaldDirichletAvg {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
     ConformingScalarFE hmesh k :=
   @assembleConformingLagrangeFE d Ω mesh σ Q hmesh hface k hk fun s ↦
     @ite _ (∃ p ∈ Γ_D, s ∈ simplexFace p.1 p.2) (Classical.dec _) (gD s)
-      (((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).1 s)
+      (((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).val s)
 
 /-- Exact reproduction of conforming finite elements under `oswaldNodalAvg`. -/
 theorem oswaldNodalAvg_eq_self [NeZero d] {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
     {σ Q : ℝ} (hmesh : IsConformingMesh Ω mesh σ Q) (hface : IsFaceToFaceMesh mesh)
     {k : ℕ} (hk : 1 ≤ k) (q : ConformingScalarFE hmesh k)
     {P : MeshSimplex[d] → Module.polyFunSubmodule Euc[d] k}
-    (hP : ∀ {T : MeshSimplex[d]}, T ∈ mesh → EqOn (P T).1 q T.closedInterior) :
+    (hP : ∀ {T : MeshSimplex[d]}, T ∈ mesh → EqOn (P T).val q T.closedInterior) :
     oswaldNodalAvg hmesh hface hk P = q := by
   ext x
   by_cases hxΩ : x ∈ closure Ω
@@ -856,7 +856,7 @@ theorem oswaldNodalAvg_eq_self [NeZero d] {Ω : Set Euc[d]} {mesh : Finset MeshS
       rw [assembleConformingLagrangeFE_apply_principalNode hmesh hface hk _ hT α]
       have hne : (nodePatch mesh (T.principalNode α)).Nonempty :=
         ⟨T, mem_nodePatch_iff.mpr ⟨hT, T.principalNode_mem_closedInterior α⟩⟩
-      have hsum : ∑ T' ∈ nodePatch mesh (T.principalNode α), (P T').1 (T.principalNode α) =
+      have hsum : ∑ T' ∈ nodePatch mesh (T.principalNode α), (P T').val (T.principalNode α) =
           ∑ _ ∈ nodePatch mesh (T.principalNode α), q (T.principalNode α) := by
         refine Finset.sum_congr rfl fun T' hT' ↦ ?_
         obtain ⟨hT'm, hxT'⟩ := mem_nodePatch_iff.mp hT'
@@ -870,7 +870,7 @@ theorem oswaldNodalAvg_eq_self [NeZero d] {Ω : Set Euc[d]} {mesh : Finset MeshS
       rw [assembleConformingLagrangeFE_eqOn_cell hmesh hface hk _ hT hy]
       refine congrFun ?_ y
       refine (T.isUnisolvent_polyFunSubmodule_euclidean_principalNode k).eq_of_forall_apply_eq
-        (localLagrangeInterp_mem T k _) (localPolyRep hT q.toSubmoduleLM).2 fun α ↦ ?_
+        (localLagrangeInterp_mem T k _) (localPolyRep hT q.toSubmoduleLM).property fun α ↦ ?_
       dsimp only [LinearMap.proj_apply]
       rw [localLagrangeInterp_apply_principalNode]
       have hval' := hval α
@@ -894,7 +894,7 @@ theorem oswaldNodalAvg_singleton_refTriangle2D_repro
     (q : ConformingScalarFE (isConformingMesh_singleton refTriangle2D) 1)
     {P : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin 2)) 2 →
       Module.polyFunSubmodule (EuclideanSpace ℝ (Fin 2)) 1}
-    (hP : EqOn (P refTriangle2D).1 q refTriangle2D.closedInterior) :
+    (hP : EqOn (P refTriangle2D).val q refTriangle2D.closedInterior) :
     oswaldNodalAvg (isConformingMesh_singleton refTriangle2D)
       (isFaceToFaceMesh_singleton refTriangle2D) le_rfl P = q :=
   oswaldNodalAvg_eq_self (isConformingMesh_singleton refTriangle2D)

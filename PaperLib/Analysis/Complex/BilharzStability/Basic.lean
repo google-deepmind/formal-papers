@@ -49,6 +49,11 @@ Cauchy-index characterization:
   `Polynomial.bilharzMainPoly`, `Polynomial.bilharzAuxPoly`,
   `Polynomial.bilharzPoly_even`, `Polynomial.bilharzPoly_odd`,
   `Polynomial.eval_I_mul_eq_bilharz`, `Polynomial.isLeftHalfPlaneStable_iff_cauchyIndex_eq`.
+
+## References
+
+* Pavel Khrapov, Nikita Volkov, *Comparative analysis of Jacobi and Gauss-Seidel iterative
+  methods*, arXiv:2307.09809 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -636,7 +641,7 @@ private lemma prod_sign_between_sorted {n : ℕ} (b₀ : ℝ) (hb₀ : 0 < b₀)
   rw [hpart, Finset.prod_union hdisj]
   have hcard : (Finset.univ.filter fun i : Fin n ↦ j ≤ (i : ℕ)).card = n - j := by
     have hbij : Finset.univ.filter (fun i : Fin n ↦ j ≤ (i : ℕ)) =
-        (Finset.Ico j n).attach.image fun k ↦ ⟨k.1, (Finset.mem_Ico.mp k.2).2⟩ := by
+        (Finset.Ico j n).attach.image fun k ↦ ⟨k.val, (Finset.mem_Ico.mp k.property).2⟩ := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach, Fin.ext_iff, Subtype.exists, Finset.mem_Ico]
@@ -958,10 +963,10 @@ private lemma cauchyJump_eq_one_of_prod_roots {n : ℕ} {B Q : ℝ[X]} {b₀ : �
     simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero]
   have hBri : B.eval (r i) = 0 := by
     rw [hB_fac, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul]
-  have hBQ_dsr : (B * Q).derivSignRight (r i) = 1 := by
-    rw [derivSignRight_mul, ← derivSignRight_derivative_of_isRoot hBri,
-      derivSignRight_eq_sign_eval _ (by rwa [hderB]),
-      derivSignRight_eq_sign_eval _ hQri, ← sign_mul, mul_comm (B.derivative.eval (r i))]
+  have hBQ_dsr : signRight (r i) (B * Q) = 1 := by
+    rw [signRight_mul, signRight_of_eval_eq_zero hBri,
+      signRight_of_eval_ne_zero (by rwa [hderB]),
+      signRight_of_eval_ne_zero hQri, ← sign_mul, mul_comm (B.derivative.eval (r i))]
     exact sign_pos (hpos i)
   rw [cauchyJump_def, hrmB, hrmQ]
   simp [hBQ_dsr]
@@ -1111,9 +1116,9 @@ theorem isLeftHalfPlaneStable_iff_cauchyIndex_eq {n : ℕ} {p : ℂ[X]} (hdeg : 
         have hQrm : Q.rootMultiplicity r = 0 := by omega
         have hQri : Q.eval r ≠ 0 := fun h0 ↦ by
           have hpos := (Polynomial.rootMultiplicity_pos hQ0).mpr h0; omega
-        rw [derivSignRight_mul, ← derivSignRight_derivative_of_isRoot hBri,
-          derivSignRight_eq_sign_eval _ (hB_der_ne r hr),
-          derivSignRight_eq_sign_eval _ hQri, ← sign_mul] at hdr
+        rw [derivSignRight_eq_signRight, signRight_mul, signRight_of_eval_eq_zero hBri,
+          signRight_of_eval_ne_zero (hB_der_ne r hr),
+          signRight_of_eval_ne_zero hQri, ← sign_mul] at hdr
         have hmul_pos : 0 < B.derivative.eval r * Q.eval r := sign_eq_one_iff.mp hdr
         have hdiv : Q.eval r / B.derivative.eval r =
             (B.derivative.eval r * Q.eval r) / (B.derivative.eval r ^ 2) := by

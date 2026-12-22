@@ -84,6 +84,9 @@ All results are proved unconditionally under standard Lean axioms.
   Springer-Verlag, Berlin, doi:10.1007/bfb0067004.
 * [A. M. W. Glass, *Partially Ordered Groups*][glass1999] (1999), World Scientific, Singapore,
   doi:10.1142/3811.
+* Arthur Paul Pedersen, Samuel Allen Alexander, *Formal Power Series Representations in
+  Probability and Expected Utility Theory*, arXiv:2508.00294 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -184,15 +187,16 @@ theorem rep_inj {A : Set V} (hA : IsRepSet A) {c₁ c₂ : FiniteArchimedeanClas
 @[expose]
 noncomputable def finiteArchimedeanClassEquiv {A : Set V} (hA : IsRepSet A) :
     A ≃ FiniteArchimedeanClass V where
-  toFun v := FiniteArchimedeanClass.mk v.1 (hA.ne_zero v.2)
+  toFun v := FiniteArchimedeanClass.mk v.val (hA.ne_zero v.property)
   invFun c := ⟨hA.rep c, hA.rep_mem c⟩
-  left_inv v := Subtype.ext (hA.rep_finiteArchimedeanClassMk v.2)
+  left_inv v := Subtype.ext (hA.rep_finiteArchimedeanClassMk v.property)
   right_inv c := hA.finiteArchimedeanClassMk_rep c
 
 /-- Forward evaluation of `IsRepSet.finiteArchimedeanClassEquiv`. -/
 @[simp]
 theorem finiteArchimedeanClassEquiv_apply {A : Set V} (hA : IsRepSet A) (v : A) :
-    hA.finiteArchimedeanClassEquiv v = FiniteArchimedeanClass.mk v.1 (hA.ne_zero v.2) := rfl
+    hA.finiteArchimedeanClassEquiv v =
+      FiniteArchimedeanClass.mk v.val (hA.ne_zero v.property) := rfl
 
 /-- Inverse evaluation of `IsRepSet.finiteArchimedeanClassEquiv`. -/
 @[simp]
@@ -285,15 +289,15 @@ end RepSet
 /-- Every linearly ordered abelian group admits a positive Archimedean representative set. -/
 theorem exists_isPosRepSet (V : Type*) [AddCommGroup V] [LinearOrder V] [IsOrderedAddMonoid V] :
     ∃ A : Set V, IsPosRepSet A := by
-  refine ⟨Set.range fun c : FiniteArchimedeanClass V ↦ |c.1.out|, isPosRepSet_iff.mpr ⟨?_, ?_⟩⟩
+  refine ⟨Set.range fun c : FiniteArchimedeanClass V ↦ |c.val.out|, isPosRepSet_iff.mpr ⟨?_, ?_⟩⟩
   · rintro _ ⟨c, rfl⟩
     rw [abs_pos]
     intro hzero
-    have hmk : mk c.1.out = c.1 := mk_out c.1
+    have hmk : mk c.val.out = c.val := mk_out c.val
     rw [hzero, mk_zero] at hmk
-    exact c.2 hmk.symm
+    exact c.property hmk.symm
   · intro c
-    refine ⟨|c.1.out|, ⟨⟨c, rfl⟩, by rw [mk_abs, mk_out]⟩, ?_⟩
+    refine ⟨|c.val.out|, ⟨⟨c, rfl⟩, by rw [mk_abs, mk_out]⟩, ?_⟩
     rintro y ⟨⟨d, rfl⟩, hy⟩
     have hdc : d = c := Subtype.ext (by rw [mk_abs, mk_out] at hy; exact hy)
     rw [hdc]
@@ -992,7 +996,7 @@ theorem not_isArchimedeanComplete_puiseuxField_real :
     intro z _
     obtain ⟨a, ha⟩ := hsurj (toLex z)
     have ha_val : (a : HahnSeries ℚ ℝ) = z := toLex.injective ha
-    exact ha_val ▸ a.2
+    exact ha_val ▸ a.property
   exact (TauCeti.puiseuxField_lt_top ℝ).ne htop
 
 end ArchimedeanCompleteness

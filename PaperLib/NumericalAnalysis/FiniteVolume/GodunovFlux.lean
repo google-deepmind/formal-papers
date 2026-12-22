@@ -35,6 +35,12 @@ monotonicity, invariant-interval / discrete maximum principles, Harten total-var
   `godunovFlux_concaveBurgers_transonic`, `godunovFlux_concaveBurgers_transonic_ne_endpoint`,
   `godunovPeriodicStep_cfl_counterexample`,
   `godunovPeriodicStep_concaveBurgers_cfl_counterexample`.
+
+## References
+
+* Lukas Einkemmer, Alexander Ostermann, Mirko Residori, *An exponential integrator/WENO
+  discretization for sonic-boom simulation on modern computer hardware*, arXiv:2103.06080 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

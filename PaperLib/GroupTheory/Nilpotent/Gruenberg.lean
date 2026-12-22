@@ -164,11 +164,11 @@ private lemma smul_mem_relUCS_normal {L B : Type*} [Group L] [CommGroup B]
   | 0, g, b, hb => by rw [relUCS, Subgroup.mem_bot] at hb ⊢; rw [hb, smul_one]
   | m + 1, g, b, hb =>
     mem_relUCS_succ.mpr fun h ↦ by
-      let h' : ↥H := ⟨g⁻¹ * h.1 * g, by simpa using hN.conj_mem h.1 h.2 g⁻¹⟩
+      let h' : ↥H := ⟨g⁻¹ * h.val * g, by simpa using hN.conj_mem h.val h.property g⁻¹⟩
       have heq : dispHom h (g • b) = g • dispHom h' b := by
-        change g • b * (h.1 • (g • b))⁻¹ = g • (b * ((g⁻¹ * h.1 * g) • b)⁻¹)
+        change g • b * (h.val • (g • b))⁻¹ = g • (b * ((g⁻¹ * h.val * g) • b)⁻¹)
         rw [smul_mul', smul_inv', ← mul_smul, ← mul_smul,
-          show g * (g⁻¹ * h.1 * g) = h.1 * g by group]
+          show g * (g⁻¹ * h.val * g) = h.val * g by group]
       exact heq ▸ smul_mem_relUCS_normal H g (mem_relUCS_succ.mp hb h')
 
 private def dispStab {L B : Type*} [Group L] [CommGroup B] [MulDistribMulAction L B]
@@ -244,7 +244,7 @@ private lemma wordDisp_mem_of_mk_mem_relUCS {L B : Type*} [Group L] [CommGroup B
 private lemma mem_relUCS_of_forall_wordDisp_mem {L B : Type*} [Group L] [CommGroup B]
     [MulDistribMulAction L B] {S : Finset L} (hS : Subgroup.closure (S : Set L) = ⊤) {N : ℕ} :
     ∀ (k : ℕ) {x : B},
-      (∀ w : Fin k → ↥S, wordDisp (fun i ↦ (w i).1) x ∈ relUCS L B N) →
+      (∀ w : Fin k → ↥S, wordDisp (fun i ↦ (w i).val) x ∈ relUCS L B N) →
       x ∈ relUCS L B (k + N)
   | 0, x, hw => by rw [Nat.zero_add]; exact hw Fin.elim0
   | k + 1, x, hw => by
@@ -254,7 +254,7 @@ private lemma mem_relUCS_of_forall_wordDisp_mem {L B : Type*} [Group L] [CommGro
       intro s hs
       refine mem_relUCS_of_forall_wordDisp_mem hS k fun w' ↦ ?_
       let w : Fin (k + 1) → ↥S := Fin.cons ⟨s, Finset.mem_coe.mp hs⟩ w'
-      have htail : Fin.tail (fun i : Fin (k + 1) ↦ (w i).1) = fun i : Fin k ↦ (w' i).1 :=
+      have htail : Fin.tail (fun i : Fin (k + 1) ↦ (w i).val) = fun i : Fin k ↦ (w' i).val :=
         funext fun i ↦ by simp [w, Fin.tail]
       simpa only [wordDisp, w, Fin.cons_zero, htail] using hw w
     exact mem_relUCS_succ.mpr fun l ↦ hle (Subgroup.mem_top l)
@@ -309,12 +309,12 @@ private lemma unipotentHypercentral_of_normal_of_isCyclic {L : Type u} [Group L]
   let S : Finset L := hSfin.toFinset
   have hS : Subgroup.closure (S : Set L) = ⊤ := by rwa [hSfin.coe_toFinset]
   intro B _ _ hLU b
-  have hiterH : ∀ (h : ↥H) (n : ℕ) (y : B), iterDisp h n y = iterDisp h.1 n y := fun h n ↦ by
+  have hiterH : ∀ (h : ↥H) (n : ℕ) (y : B), iterDisp h n y = iterDisp h.val n y := fun h n ↦ by
     induction n with
     | zero => exact fun _ ↦ rfl
     | succ _ ihn => exact fun y ↦ by simp only [iterDisp, ihn]; rfl
   have hLU_H : IsLocallyUnipotent ↥H B := fun h x ↦
-    let ⟨n, hn⟩ := hLU h.1 x; ⟨n, (hiterH h n x).trans hn⟩
+    let ⟨n, hn⟩ := hLU h.val x; ⟨n, (hiterH h n x).trans hn⟩
   obtain ⟨m₀, hm₀⟩ := hH B hLU_H b
   suffices ∀ (m : ℕ) (x : B), x ∈ relUCS ↥H B m → ∃ N : ℕ, x ∈ relUCS L B N from this m₀ b hm₀
   intro m
@@ -350,9 +350,9 @@ private lemma unipotentHypercentral_of_normal_of_isCyclic {L : Type u} [Group L]
       rw [hmap_iter, hk, map_one]
     have hx_quot : QuotientGroup.mk' M x ∈ @relUCS L (B ⧸ M) _ _ actQ k :=
       @mem_relUCS_of_fixed_of_iterDisp_eq_one L (B ⧸ M) _ _ actQ H _ t htop k _ hfix hk_quot
-    have hwords : ∀ w : Fin k → ↥S, wordDisp (fun i ↦ (w i).1) x ∈ M := fun w ↦
-      wordDisp_mem_of_mk_mem_relUCS M hM_inv k hx_quot (fun i ↦ (w i).1)
-    choose N hN using fun w : Fin k → ↥S ↦ ih (wordDisp (fun i ↦ (w i).1) x) (hwords w)
+    have hwords : ∀ w : Fin k → ↥S, wordDisp (fun i ↦ (w i).val) x ∈ M := fun w ↦
+      wordDisp_mem_of_mk_mem_relUCS M hM_inv k hx_quot (fun i ↦ (w i).val)
+    choose N hN using fun w : Fin k → ↥S ↦ ih (wordDisp (fun i ↦ (w i).val) x) (hwords w)
     exact ⟨k + (Finset.univ : Finset (Fin k → ↥S)).sup N,
       mem_relUCS_of_forall_wordDisp_mem hS k fun w ↦
         relUCS_mono L B (Finset.le_sup (Finset.mem_univ w)) (hN w)⟩
@@ -447,7 +447,7 @@ private lemma isNilpotent_of_derivedSeries_eq_bot :
     let commA : CommGroup ↥A :=
       { (inferInstance : Group ↥A) with
         mul_comm := fun x y ↦ Subtype.ext <| commutatorElement_eq_one_iff_mul_comm.mp <|
-          Subgroup.mem_bot.mp (hd1 ▸ Subgroup.commutator_mem_commutator x.2 y.2) }
+          Subgroup.mem_bot.mp (hd1 ▸ Subgroup.commutator_mem_commutator x.property y.property) }
     let π := QuotientGroup.mk' A
     have hπ_surj : Function.Surjective π := QuotientGroup.mk'_surjective A
     have hdQ : Subgroup.derivedSeries (G ⧸ A) d = ⊥ := by
@@ -458,30 +458,31 @@ private lemma isNilpotent_of_derivedSeries_eq_bot :
     have hQ_uh : UnipotentHypercentral (G ⧸ A) := unipotentHypercentral_of_isPolycyclic
     let ρ : (G ⧸ A) →* MulAut ↥A :=
       QuotientGroup.lift A (MulAut.conjNormal (H := A)) fun g hg ↦ by
-        ext a; change g * a.1 * g⁻¹ = a.1
-        have hcomm : g * a.1 = a.1 * g :=
+        ext a; change g * a.val * g⁻¹ = a.val
+        have hcomm : g * a.val = a.val * g :=
           congrArg Subtype.val (@mul_comm ↥A commA.toCommMagma ⟨g, hg⟩ a)
         rw [hcomm, mul_inv_cancel_right]
     let actQA : MulDistribMulAction (G ⧸ A) ↥A := MulDistribMulAction.compHom ↥A ρ
     have hdisp_val : ∀ (g : G) (a : ↥A),
-        (@dispHom (G ⧸ A) ↥A _ commA actQA (π g) a).1 = ⁅a.1, g⁆ := fun g a ↦ by
-      change a.1 * (g * a.1 * g⁻¹)⁻¹ = ⁅a.1, g⁆; rw [commutatorElement_def]; group
+        (@dispHom (G ⧸ A) ↥A _ commA actQA (π g) a).val = ⁅a.val, g⁆ := fun g a ↦ by
+      change a.val * (g * a.val * g⁻¹)⁻¹ = ⁅a.val, g⁆; rw [commutatorElement_def]; group
     have hiter_val : ∀ (g : G) (k : ℕ) (a : ↥A),
-        (@iterDisp (G ⧸ A) ↥A _ commA actQA (π g) k a).1 = engelCommutator a.1 g k := fun g k ↦ by
+        (@iterDisp (G ⧸ A) ↥A _ commA actQA (π g) k a).val = engelCommutator a.val g k :=
+            fun g k ↦ by
       induction k with
       | zero => exact fun _ ↦ rfl
       | succ k ihk =>
         intro a
         change (@dispHom (G ⧸ A) ↥A _ commA actQA (π g)
-            (@iterDisp (G ⧸ A) ↥A _ commA actQA (π g) k a)).1 = _
+            (@iterDisp (G ⧸ A) ↥A _ commA actQA (π g) k a)).val = _
         rw [hdisp_val, ihk, engelCommutator_succ]
     have hLU_QA : @IsLocallyUnipotent (G ⧸ A) ↥A _ commA actQA := fun q a ↦ by
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-      obtain ⟨k, hk⟩ := Group.isEngel_iff.mp ‹Group.IsEngel G› a.1 g
+      obtain ⟨k, hk⟩ := Group.isEngel_iff.mp ‹Group.IsEngel G› a.val g
       exact ⟨k, Subtype.ext ((hiter_val g k a).trans hk)⟩
     have hrel_le_ucs : ∀ (m : ℕ) (a : ↥A),
         a ∈ @relUCS (G ⧸ A) ↥A _ commA actQA m →
-          a.1 ∈ Subgroup.upperCentralSeries G m := fun m ↦ by
+          a.val ∈ Subgroup.upperCentralSeries G m := fun m ↦ by
       induction m with
       | zero =>
         intro a ha; rw [relUCS, Subgroup.mem_bot] at ha; rw [ha, OneMemClass.coe_one]
@@ -489,7 +490,7 @@ private lemma isNilpotent_of_derivedSeries_eq_bot :
       | succ m ihm =>
         exact fun a ha ↦ Subgroup.mem_upperCentralSeries_succ_iff.mpr fun g ↦
           hdisp_val g a ▸ ihm _ (@mem_relUCS_succ (G ⧸ A) ↥A _ commA actQA _ _ |>.mp ha (π g))
-    have hA_ucs : ∀ a : ↥A, ∃ m : ℕ, a.1 ∈ Subgroup.upperCentralSeries G m := fun a ↦
+    have hA_ucs : ∀ a : ↥A, ∃ m : ℕ, a.val ∈ Subgroup.upperCentralSeries G m := fun a ↦
       let ⟨m, hm⟩ := @hQ_uh ↥A commA actQA hLU_QA a; ⟨m, hrel_le_ucs m a hm⟩
     let c := Group.nilpotencyClass (G ⧸ A)
     have hlcs_A : (⊤ : Subgroup G).lowerCentralSeries c ≤ A := by
@@ -500,7 +501,7 @@ private lemma isNilpotent_of_derivedSeries_eq_bot :
     let X : Finset G := hXfin.toFinset
     have hX : Subgroup.closure (X : Set G) = ⊤ := by rwa [hXfin.coe_toFinset]
     obtain ⟨F, hF_sub, hF_le⟩ := exists_finset_normalClosure_ge_lcs hX c
-    choose m hm using fun w : ↥F ↦ hA_ucs ⟨w.1, hlcs_A (hF_sub w.2)⟩
+    choose m hm using fun w : ↥F ↦ hA_ucs ⟨w.val, hlcs_A (hF_sub w.property)⟩
     let M : ℕ := (Finset.univ : Finset ↥F).sup m
     have hF_ucs : (F : Set G) ⊆ Subgroup.upperCentralSeries G M := fun w hw ↦
       Subgroup.upperCentralSeries_mono G (Finset.le_sup (Finset.mem_univ ⟨w, hw⟩)) (hm ⟨w, hw⟩)
@@ -617,7 +618,7 @@ group `G` is finite. -/
 instance instFinitePeriodicTorsionOfFGOfIsNilpotent : Finite ↥(periodicTorsion G) := by
   have : IsPolycyclic G := IsPolycyclic.of_fg_isNilpotent
   exact finite_iff_isMulTorsion_of_isPolycyclic.mpr fun x ↦
-    Submonoid.isOfFinOrder_coe.mp (mem_periodicTorsion_iff.mp x.2)
+    Submonoid.isOfFinOrder_coe.mp (mem_periodicTorsion_iff.mp x.property)
 
 /-- For a finitely generated nilpotent group `G`, `Group.periodicTorsion G` has Hirsch length
 `0`. -/

@@ -37,6 +37,11 @@ automorphisms, and spherical transitivity for `SeqTreeAut X`, building on
   `SeqTreeAut.isLevelTransitive_top`, `SeqTreeAut.not_isLevelTransitive_bot`
 - `SeqTreeAut.growingFinRootedSwap`, `SeqTreeAut.isFinitary_growingFinRootedSwap`,
   `SeqTreeAut.growingFinDiagonalSwap`, `SeqTreeAut.not_isFinitary_growingFinDiagonalSwap`
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,37 +92,37 @@ end SeqTreeAut
 
 /-- Prefix-preserving family of level permutations up to depth $n$ on `LevelWord X`. -/
 def IsSeqTruncatedTreeAut {X : ℕ → Type*} {n : ℕ}
-    (p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.1)) : Prop :=
-  ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.1⦄ ⦃w : LevelWord X j.1⦄,
-    (⟨i.1, v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, w⟩ →
-      (⟨i.1, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, p j w⟩
+    (p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.val)) : Prop :=
+  ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.val⦄ ⦃w : LevelWord X j.val⦄,
+    (⟨i.val, v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, w⟩ →
+      (⟨i.val, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, p j w⟩
 
 theorem isSeqTruncatedTreeAut_def {X : ℕ → Type*} {n : ℕ}
-    (p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.1)) :
+    (p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.val)) :
     IsSeqTruncatedTreeAut p =
-      ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.1⦄ ⦃w : LevelWord X j.1⦄,
-        (⟨i.1, v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, w⟩ →
-          (⟨i.1, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, p j w⟩ := rfl
+      ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.val⦄ ⦃w : LevelWord X j.val⦄,
+        (⟨i.val, v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, w⟩ →
+          (⟨i.val, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, p j w⟩ := rfl
 
 @[grind =]
 theorem isSeqTruncatedTreeAut_iff {X : ℕ → Type*} {n : ℕ}
-    {p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.1)} :
+    {p : ∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.val)} :
     IsSeqTruncatedTreeAut p ↔
-      ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.1⦄ ⦃w : LevelWord X j.1⦄,
-        (⟨i.1, v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, w⟩ →
-          (⟨i.1, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, p j w⟩ := Iff.rfl
+      ∀ ⦃i j : Fin (n + 1)⦄ ⦃v : LevelWord X i.val⦄ ⦃w : LevelWord X j.val⦄,
+        (⟨i.val, v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, w⟩ →
+          (⟨i.val, p i v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, p j w⟩ := Iff.rfl
 
 /-- Subgroup of depth-$n$ truncated tree automorphisms inside $\prod_{k \le n} \mathrm{Sym}(X^k)$.
 -/
 def seqTruncatedTreeAutSubgroup (X : ℕ → Type*) (n : ℕ) :
-    Subgroup (∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.1)) where
+    Subgroup (∀ k : Fin (n + 1), Equiv.Perm (LevelWord X k.val)) where
   carrier := {p | IsSeqTruncatedTreeAut p}
   one_mem' _ _ _ _ h := h
   mul_mem' hp hq _ _ _ _ h := hp (hq h)
   inv_mem' {p} hp i j v w hvw := by
-    have hij : i.1 ≤ j.1 := hvw.fst_le
-    let u : LevelWord X i.1 := (p⁻¹ j w).take hij
-    have hpu : (⟨i.1, p i u⟩ : SeqTreeWord X) ≤_pref ⟨j.1, w⟩ := by
+    have hij : i.val ≤ j.val := hvw.fst_le
+    let u : LevelWord X i.val := (p⁻¹ j w).take hij
+    have hpu : (⟨i.val, p i u⟩ : SeqTreeWord X) ≤_pref ⟨j.val, w⟩ := by
       simpa using hp (i := i) (j := j) (v := u) (w := p⁻¹ j w) ⟨hij, fun _ ↦ rfl⟩
     have hpu_eq : p i u = v := funext fun m ↦ (hpu.2 m).trans (hvw.2 m).symm
     exact ((p i).injective (by simp [hpu_eq]) : u = p⁻¹ i v) ▸ ⟨hij, fun _ ↦ rfl⟩
@@ -139,20 +144,20 @@ instance instInhabited (n : ℕ) : Inhabited (SeqTruncatedTreeAut X n) := ⟨1�
 
 /-- Level-$k$ evaluation homomorphism $\mathrm{Aut}(\mathcal{T}_X^{[n]}) \to \mathrm{Sym}(X^k)$. -/
 def levelHom {n : ℕ} (k : Fin (n + 1)) :
-    SeqTruncatedTreeAut X n →* Equiv.Perm (LevelWord X k.1) where
-  toFun p := p.1 k
+    SeqTruncatedTreeAut X n →* Equiv.Perm (LevelWord X k.val) where
+  toFun p := p.val k
   map_one' := rfl
   map_mul' _ _ := rfl
 
 @[ext]
 theorem ext {n : ℕ} {p q : SeqTruncatedTreeAut X n}
-    (h : ∀ (k : Fin (n + 1)) (v : LevelWord X k.1), levelHom k p v = levelHom k q v) : p = q :=
+    (h : ∀ (k : Fin (n + 1)) (v : LevelWord X k.val), levelHom k p v = levelHom k q v) : p = q :=
   Subtype.ext <| funext fun k ↦ Equiv.ext (h k)
 
 theorem isPrefix_apply {n : ℕ} (p : SeqTruncatedTreeAut X n) {i j : Fin (n + 1)}
-    {v : LevelWord X i.1} {w : LevelWord X j.1}
-    (h : (⟨i.1, v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, w⟩) :
-    (⟨i.1, levelHom i p v⟩ : SeqTreeWord X) ≤_pref ⟨j.1, levelHom j p w⟩ := p.2 h
+    {v : LevelWord X i.val} {w : LevelWord X j.val}
+    (h : (⟨i.val, v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, w⟩) :
+    (⟨i.val, levelHom i p v⟩ : SeqTreeWord X) ≤_pref ⟨j.val, levelHom j p w⟩ := p.property h
 
 /-- Level-$k$ permutation induced by $p \in \mathrm{Aut}(\mathcal{T}_X^{[n]})$ for $k \le n$. -/
 def levelPerm {n k : ℕ} (hk : k ≤ n) (p : SeqTruncatedTreeAut X n) : Equiv.Perm (LevelWord X k) :=
@@ -167,9 +172,9 @@ theorem bottomHom_injective [hX : ∀ k, Nonempty (X k)] {n : ℕ} :
     Function.Injective (bottomHom (X := X) (n := n)) := by
   intro p q hpq
   refine SeqTruncatedTreeAut.ext fun i v ↦ ?_
-  let u : LevelWord X n := fun j ↦ if hj : j.1 < i.1 then v ⟨j.1, hj⟩ else (hX j.1).some
-  have hpref : (⟨i.1, v⟩ : SeqTreeWord X) ≤_pref ⟨n, u⟩ :=
-    ⟨Nat.le_of_lt_succ i.2, fun m ↦ by dsimp [u]; simp [m.2]⟩
+  let u : LevelWord X n := fun j ↦ if hj : j.val < i.val then v ⟨j.val, hj⟩ else (hX j.val).some
+  have hpref : (⟨i.val, v⟩ : SeqTreeWord X) ≤_pref ⟨n, u⟩ :=
+    ⟨Nat.le_of_lt_succ i.isLt, fun m ↦ by dsimp [u]; simp [m.isLt]⟩
   have hp := p.isPrefix_apply (j := Fin.last n) hpref
   have hq := q.isPrefix_apply (j := Fin.last n) hpref
   exact funext fun m ↦ (hp.2 m).trans ((congrFun (DFunLike.congr_fun hpq u) _).trans (hq.2 m).symm)
@@ -183,15 +188,15 @@ variable {X : ℕ → Type*}
 /-- Depth-$n$ truncation homomorphism $\mathrm{res}_n : \mathrm{Aut}(\mathcal{T}_X) \to
 \mathrm{Aut}(\mathcal{T}_X^{[n]})$. -/
 def truncHom (n : ℕ) : SeqTreeAut X →* SeqTruncatedTreeAut X n where
-  toFun g := ⟨fun k ↦ levelHom k.1 g, fun _ _ _ _ h ↦ by
+  toFun g := ⟨fun k ↦ levelHom k.val g, fun _ _ _ _ h ↦ by
     rw [mk_levelHom, mk_levelHom]; exact g.isPrefix_apply h⟩
   map_one' := SeqTruncatedTreeAut.ext fun _ _ ↦ rfl
   map_mul' g h := SeqTruncatedTreeAut.ext fun k v ↦ by
-    change levelHom k.1 (g * h) v = (levelHom k.1 g * levelHom k.1 h) v; rw [map_mul]
+    change levelHom k.val (g * h) v = (levelHom k.val g * levelHom k.val h) v; rw [map_mul]
 
 @[simp, grind =]
 theorem levelHom_truncHom {n : ℕ} (k : Fin (n + 1)) (g : SeqTreeAut X) :
-    SeqTruncatedTreeAut.levelHom k (truncHom n g) = levelHom k.1 g := rfl
+    SeqTruncatedTreeAut.levelHom k (truncHom n g) = levelHom k.val g := rfl
 
 @[simp, grind =]
 theorem bottomHom_truncHom (n : ℕ) (g : SeqTreeAut X) :
@@ -253,7 +258,7 @@ private lemma isPrefix_finitaryFun {n : ℕ} (p : SeqTruncatedTreeAut X n)
         hp.trans (SeqTreeWord.isPrefix_append _ _)
     · have hn₁ : n ≤ u₁.1 := Nat.le_of_not_ge h₁
       have hv_eq : u₁.takeLevel hn₁ = u₂.takeLevel hn₂ :=
-        funext fun m ↦ h.2 ⟨m.1, lt_of_lt_of_le m.2 hn₁⟩
+        funext fun m ↦ h.2 ⟨m.val, lt_of_lt_of_le m.isLt hn₁⟩
       rw [← SeqTreeWord.append_takeLevel_drop u₁ hn₁,
         ← SeqTreeWord.append_takeLevel_drop u₂ hn₂, hv_eq] at h ⊢
       rw [finitaryFun_append, finitaryFun_append, SeqTreeWord.append_isPrefix_append_iff]
@@ -469,9 +474,9 @@ theorem ActsTransitivelyOnLevel.mono {G H : Subgroup (SeqTreeAut X)} (hGH : G �
 
 private lemma cons_tail_eq {X : ℕ → Type*} {n : ℕ} (u : LevelWord X (n + 1)) :
     SeqTreeWord.cons (u ⟨0, Nat.succ_pos n⟩)
-      ⟨n, fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.1 1)) (u i.succ)⟩ = ⟨n + 1, u⟩ := by
+      ⟨n, fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.val 1)) (u i.succ)⟩ = ⟨n + 1, u⟩ := by
   let u' : LevelWord (SeqTreeShift X 1) n :=
-    fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.1 1)) (u i.succ)
+    fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.val 1)) (u i.succ)
   have hlen : (SeqTreeWord.cons (u ⟨0, Nat.succ_pos n⟩) ⟨n, u'⟩).1 = n + 1 :=
     (SeqTreeWord.fst_cons _ _).trans (Nat.add_comm 1 n)
   refine SeqTreeWord.ext hlen fun k hk ↦ ?_
@@ -498,9 +503,9 @@ theorem actsTransitivelyOnLevel_top {X : ℕ → Type*} (n : ℕ) :
     let u₀ : X 0 := u ⟨0, Nat.succ_pos n⟩
     let v₀ : X 0 := v ⟨0, Nat.succ_pos n⟩
     let u' : LevelWord (SeqTreeShift X 1) n :=
-      fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.1 1)) (u i.succ)
+      fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.val 1)) (u i.succ)
     let v' : LevelWord (SeqTreeShift X 1) n :=
-      fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.1 1)) (v i.succ)
+      fun i ↦ Equiv.cast (congrArg X (Nat.add_comm i.val 1)) (v i.succ)
     obtain ⟨⟨h, _⟩, hh⟩ := (ih (X := SeqTreeShift X 1)).exists_smul_eq u' v'
     have hh' : h • u' = v' := hh
     let g : SeqTreeAut X := wreathMk (Equiv.swap u₀ v₀) (fun _ ↦ h)

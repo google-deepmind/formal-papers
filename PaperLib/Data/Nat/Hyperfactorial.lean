@@ -64,6 +64,11 @@ module establishes:
   `Nat.hasSquareFactorialDeletion_one`, `Nat.hasSquareFactorialDeletion_two`,
   `Nat.not_hasSquareFactorialDeletion_zero`, `Nat.not_hasSquareFactorialDeletion_three`,
   `Nat.not_hasSquareFactorialDeletion_five`: single-factorial deletion squares and obstructions.
+
+## References
+
+* Luca Onnis, *On the $p$-adic valuation of a hyperfactorial*, arXiv:2109.05616 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,7 +381,7 @@ theorem factorization_doubleFactorial_two_mul_add_one_two (n : ℕ) :
 theorem factorization_doubleFactorial_two_mul_two (n : ℕ) :
     ((2 * n)‼).factorization 2 = n + (n !).factorization 2 := by
   rw [doubleFactorial_two_mul, factorization_mul (by positivity) (factorial_ne_zero n),
-    Finsupp.add_apply, Nat.factorization_pow_self prime_two]
+    add_apply, Nat.factorization_pow_self prime_two]
 
 /-- For every `p ≠ 2`, `((2 * n + 1)‼).factorization p + (n !).factorization p =
 ((2 * n + 1)!).factorization p`. -/
@@ -386,7 +391,7 @@ theorem factorization_doubleFactorial_two_mul_add_one_add {p : ℕ} (hp2 : p ≠
   rw [factorial_eq_mul_doubleFactorial, doubleFactorial_two_mul,
     factorization_mul hdf0 (mul_ne_zero (by positivity) (factorial_ne_zero n)),
     factorization_mul (by positivity) (factorial_ne_zero n),
-    Finsupp.add_apply, Finsupp.add_apply, factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+    add_apply, add_apply, factorization_pow, smul_apply, smul_eq_mul,
     Nat.prime_two.factorization, Finsupp.single_eq_of_ne hp2, mul_zero, zero_add]
 
 /-- Pointwise prime-factorization formula for `superFactorial n`:
@@ -409,9 +414,9 @@ theorem factorization_hyperfactorial_eq_sum (n : ℕ) :
 `(hyperfactorial n).factorization p = ∑ k ∈ Finset.Icc 1 n, k * k.factorization p`. -/
 theorem factorization_hyperfactorial {p : ℕ} (n : ℕ) :
     (hyperfactorial n).factorization p = ∑ k ∈ Finset.Icc 1 n, k * k.factorization p := by
-  rw [factorization_hyperfactorial_eq_sum, Finsupp.finsetSum_apply]
+  rw [factorization_hyperfactorial_eq_sum, sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Finsupp.smul_apply, smul_eq_mul]
+  rw [smul_apply, smul_eq_mul]
 
 /-! ### Single-factorial deletions producing perfect squares -/
 

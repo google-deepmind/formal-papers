@@ -7,7 +7,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
-import TauCeti.KnotTheory.PDCode.CrossingInsertion
+import TauCeti.KnotTheory.PDCode.CrossingInsertion.Basic
+import TauCeti.KnotTheory.PDCode.CrossingInsertion.ResolveCrossing
 
 /-!
 # Diagram Coordinates, Bridgelessness, and Crossing-Graph Reducedness
@@ -407,8 +408,8 @@ theorem two_le_card_cutBoundary {D : PDCode n} (hconn : D.toPermutationTriple.Is
     by_contra! hall
     exact hU' (Finset.eq_univ_of_forall hall)
   obtain ⟨g, hg⟩ := hconn.isPretransitive.exists_smul_eq (D.crossing u 0) (D.crossing v 0)
-  have heq := hinv g.1 g.2 (D.crossing u 0)
-  have hg' : g.1 (D.crossing u 0) = D.crossing v 0 := hg
+  have heq := hinv g.val g.property (D.crossing u 0)
+  have hg' : g.val (D.crossing u 0) = D.crossing v 0 := hg
   rw [hg'] at heq
   simp [f, hu, hv] at heq
 
@@ -774,7 +775,7 @@ theorem three_le_of_isReduced {D : PDCode n} (hplan : D.IsPlanar)
   · exact not_isReduced_of_one D hc hred
   · exact not_isReduced_of_two hplan hc hred
 
-/-- **Graph-theoretic characterization of reducedness (`\label{prop:rd-reduced-iff}`)**: on a
+/-- **Graph-theoretic characterization of reducedness**: on a
 planar diagram code `D` with `1` crossing component, `D.IsReduced` holds iff `D` has no self-loops,
 `3 ≤ n`, and deleting any single crossing `v` leaves `D.crossingGraph` connected. -/
 theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPlanar)
@@ -804,13 +805,13 @@ theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPl
     let A : Finset (Fin n) :=
       Finset.univ.filter fun w ↦ ∃ hw : w ≠ v, Gv.Reachable x₀ ⟨w, hw⟩
     let B : Finset (Fin n) := (Finset.univ.erase v) \ A
-    have hxA : x₀.1 ∈ A := by
+    have hxA : x₀.val ∈ A := by
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨x₀.2, .refl _⟩
-    have hyB : y₀.1 ∈ B := by
+      exact ⟨x₀.property, .refl _⟩
+    have hyB : y₀.val ∈ B := by
       simp only [B, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true, A,
         Finset.mem_filter]
-      exact ⟨y₀.2, fun ⟨_, _, hr⟩ ↦ hnot_reach hr⟩
+      exact ⟨y₀.property, fun ⟨_, _, hr⟩ ↦ hnot_reach hr⟩
     have hvA : v ∉ A := by simp [A]
     have hvB : v ∉ B := by simp [B]
     have hAB_no_edge {h : Fin (4 * n)} (hhA : D.crossingIndex h ∈ A) :
@@ -862,10 +863,10 @@ theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPl
     have hBu : B ≠ Finset.univ := fun hu ↦ hvB (hu ▸ Finset.mem_univ v)
     have h2A : 2 ≤ QA.card := by
       rw [Finset.card_image_of_injective _ D.edgePair.val.injective]
-      exact D.two_le_card_cutBoundary hconn ⟨x₀.1, hxA⟩ hAu
+      exact D.two_le_card_cutBoundary hconn ⟨x₀.val, hxA⟩ hAu
     have h2B : 2 ≤ QB.card := by
       rw [Finset.card_image_of_injective _ D.edgePair.val.injective]
-      exact D.two_le_card_cutBoundary hconn ⟨y₀.1, hyB⟩ hBu
+      exact D.two_le_card_cutBoundary hconn ⟨y₀.val, hyB⟩ hBu
     have hcard_v : (D.halfEdgesOf {v}).card = 4 := by simp
     have hQA_QB_le : (QA ∪ QB).card ≤ 4 :=
       (Finset.card_le_card (Finset.union_subset hQA_sub hQB_sub)).trans_eq hcard_v
@@ -932,12 +933,12 @@ theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPl
         have hbool := SameCycle.map_of_forall_sameCycle_apply (π := (1 : Perm Bool))
           (g := fun z ↦ decide (z ∈ HA)) (fun z ↦ by simp [← hHA_comp z]) huw
         simpa using hbool.eq_of_left rfl
-      let zA := D.crossing x₀.1 0
-      let zB := D.crossing y₀.1 0
+      let zA := D.crossing x₀.val 0
+      let zB := D.crossing y₀.val 0
       have hzA : zA ∈ HA := Finset.mem_union_left _ (by simpa [zA] using hxA)
       have hzB : zB ∉ HA := by
         simp only [HA, Finset.mem_union, mem_halfEdgesOf, zB, crossingIndex_crossing, not_or]
-        refine ⟨(Finset.mem_sdiff.mp hyB).2, fun hQ ↦ y₀.2 ?_⟩
+        refine ⟨(Finset.mem_sdiff.mp hyB).2, fun hQ ↦ y₀.property ?_⟩
         simpa [zB] using ((hQA_iff zB).mp hQ).1
       rcases D.sameCycle_componentPerm_or_edgePair hc zB zA with h1 | h2
       · exact hzB ((hHA_same h1).mpr hzA)
@@ -1063,29 +1064,30 @@ theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPl
       simpa [hsub] using hstep (t₂ - t₁ : Fin 4).val t₁
     have hreach_orb {w₁ w₂ : {w : Fin n | w ≠ v}}
         (hr : (D.crossingGraph.induce {w : Fin n | w ≠ v}).Reachable w₁ w₂) :
-        D.crossing w₂.1 0 ∈ MulAction.orbit H' (D.crossing w₁.1 0) := by
+        D.crossing w₂.val 0 ∈ MulAction.orbit H' (D.crossing w₁.val 0) := by
       obtain ⟨p⟩ := hr
       induction p with
       | nil => exact MulAction.mem_orbit_self _
       | @cons u₁ u₂ u₃ hadj _ ih =>
         obtain ⟨_, h, hh1, hh2⟩ := hadj
-        have h1 : h ∈ MulAction.orbit H' (D.crossing u₁.1 0) := by
+        have h1 : h ∈ MulAction.orbit H' (D.crossing u₁.val 0) := by
           rw [← D.crossing_crossingIndex_slotIndex h, hh1]
-          exact hsame_cross u₁.2 0 (D.slotIndex h)
+          exact hsame_cross u₁.property 0 (D.slotIndex h)
         have h2 : D.edgePair.val h ∈ MulAction.orbit H' h :=
           ⟨⟨D.edgePair.val, hα_mem⟩, rfl⟩
-        have h3 : D.crossing u₂.1 0 ∈ MulAction.orbit H' (D.edgePair.val h) := by
+        have h3 : D.crossing u₂.val 0 ∈ MulAction.orbit H' (D.edgePair.val h) := by
           rw [← D.crossing_crossingIndex_slotIndex (D.edgePair.val h), hh2]
-          exact hsame_cross u₂.2 (D.slotIndex (D.edgePair.val h)) 0
+          exact hsame_cross u₂.property (D.slotIndex (D.edgePair.val h)) 0
         exact MulAction.mem_orbit_trans ih
           (MulAction.mem_orbit_trans h3 (MulAction.mem_orbit_trans h2 h1))
     obtain ⟨w₀⟩ := (h2conn v).nonempty
-    have hall_orb (x : Fin (4 * n)) : x ∈ MulAction.orbit H' (D.crossing w₀.1 0) := by
+    have hall_orb (x : Fin (4 * n)) : x ∈ MulAction.orbit H' (D.crossing w₀.val 0) := by
       by_cases hxv : D.crossingIndex x = v
       · set y := D.edgePair.val x
         have hyv : D.crossingIndex y ≠ v := by
           rw [← hxv]; exact (hloop x).symm
-        have hy0 : D.crossing (D.crossingIndex y) 0 ∈ MulAction.orbit H' (D.crossing w₀.1 0) :=
+        have hy0 :
+            D.crossing (D.crossingIndex y) 0 ∈ MulAction.orbit H' (D.crossing w₀.val 0) :=
           hreach_orb ((h2conn v).preconnected w₀ ⟨D.crossingIndex y, hyv⟩)
         have hy : y ∈ MulAction.orbit H' (D.crossing (D.crossingIndex y) 0) := by
           have := hsame_cross hyv 0 (D.slotIndex y)
@@ -1093,7 +1095,8 @@ theorem isReduced_iff_isLoopless_and_twoConnected {D : PDCode n} (hplan : D.IsPl
         have hx : x ∈ MulAction.orbit H' y :=
           ⟨⟨D.edgePair.val, hα_mem⟩, D.edgePair.apply_apply x⟩
         exact MulAction.mem_orbit_trans hx (MulAction.mem_orbit_trans hy hy0)
-      · have hx0 : D.crossing (D.crossingIndex x) 0 ∈ MulAction.orbit H' (D.crossing w₀.1 0) :=
+      · have hx0 :
+            D.crossing (D.crossingIndex x) 0 ∈ MulAction.orbit H' (D.crossing w₀.val 0) :=
           hreach_orb ((h2conn v).preconnected w₀ ⟨D.crossingIndex x, hxv⟩)
         have hx : x ∈ MulAction.orbit H' (D.crossing (D.crossingIndex x) 0) := by
           have := hsame_cross hxv 0 (D.slotIndex x)

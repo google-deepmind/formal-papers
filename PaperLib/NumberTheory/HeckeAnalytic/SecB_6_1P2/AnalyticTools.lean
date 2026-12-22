@@ -242,11 +242,11 @@ theorem norm_le_mul_rpow_on_verticalStrip {f : ℂ → ℂ} {a b α C₁ C₂ : 
       (preimage_mono Ioo_subset_Icc_self)
   have hdg : DiffContOnCl ℂ g (Complex.re ⁻¹' Ioo a b) := by
     refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-    · have hf_at := (hd.1 w hw).differentiableAt
+    · have hf_at := (hd.differentiableOn w hw).differentiableAt
         ((isOpen_Ioo.preimage Complex.continuous_re).mem_nhds hw)
       exact (hf_at.div (hcpow_diff w hw.1.le) (hcpow_ne w hw.1.le)).differentiableWithinAt
     · have hw_icc : w.re ∈ Icc a b := hcl hw
-      exact (hd.2 w hw).div (hcpow_diff w hw_icc.1).continuousAt.continuousWithinAt
+      exact (hd.continuousOn w hw).div (hcpow_diff w hw_icc.1).continuousAt.continuousWithinAt
         (hcpow_ne w hw_icc.1)
   obtain ⟨A, B, hfg⟩ := hg
   have hgg : ∃ A' B' : ℝ, g =O[Bornology.cobounded ℂ ⊓ 𝓟 (Complex.re ⁻¹' Ioo a b)]

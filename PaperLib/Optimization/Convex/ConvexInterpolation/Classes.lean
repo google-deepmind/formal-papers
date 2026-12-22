@@ -11,7 +11,7 @@ public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
 import PaperLib.Analysis.Convex.FenchelRockafellar
 import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Smooth Strongly Convex Function Classes and Subdifferential Calculus
@@ -79,6 +79,8 @@ product and Hilbert spaces.
   Spaces*, 2nd ed., Springer (2017), doi:10.1007/978-3-319-48311-5.
 - Y. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer (2018),
   doi:10.1007/978-3-319-91578-4.
+* Moslem Zamani, François Glineur, Julien M. Hendrickx, *On the Set of Possible Minimizers of a
+  Sum of Convex Functions*, arXiv:2403.05467 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +179,8 @@ theorem isSmoothStronglyConvex_def (μ : ℝ) (L : WithTop ℝ) (f : H → EReal
     IsSmoothStronglyConvex μ L f =
       (TauCeti.InGamma0 f ∧ VariationalAnalysis.IsStronglyConvexWith μ f ∧
         IsSubgradLipschitz L f) :=
-  propext ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  propext ⟨fun h ↦ ⟨h.inGamma0, h.stronglyConvex, h.subgradLipschitz⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2,
+      h3⟩⟩
 
 /-- Logical characterization of `PaperLib.Optimization.IsSmoothStronglyConvex`. -/
 @[grind =]
@@ -185,7 +188,7 @@ theorem isSmoothStronglyConvex_iff {μ : ℝ} {L : WithTop ℝ} {f : H → EReal
     IsSmoothStronglyConvex μ L f ↔
       TauCeti.InGamma0 f ∧ VariationalAnalysis.IsStronglyConvexWith μ f ∧
         IsSubgradLipschitz L f :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.inGamma0, h.stronglyConvex, h.subgradLipschitz⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- A functional in `PaperLib.Optimization.IsSmoothStronglyConvex` never takes the value `⊥`. -/
 theorem IsSmoothStronglyConvex.ne_bot {μ : ℝ} {L : WithTop ℝ} {f : H → EReal}

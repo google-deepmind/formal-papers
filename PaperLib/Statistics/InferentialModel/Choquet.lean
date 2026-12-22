@@ -33,6 +33,11 @@ This module defines the extended-real and real possibilistic Choquet integrals
   `ProbabilityTheory.possChoquetIntegral_eq_integral_sSup_le`,
   `ProbabilityTheory.possChoquetIntegral_eq_intervalIntegral_sSup_le`,
   `ProbabilityTheory.exists_nontrivial_possChoquetLIntegral_bool`.
+
+## References
+
+* Ryan Martin, *Regularized e-processes: anytime valid inference with knowledge-based efficiency
+  gains*, arXiv:2410.01427 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -27,6 +27,11 @@ Gaussian sampling and concrete two-dimensional finite-sample calibration witness
    coverage when swapping numerator d.f. to $F_{d, D - (d + p) + 1}$), and
    `ProbabilityTheory.exists_fin2_hotellingT2_naiveChiSq_undercoverage_witness` ($\le 14/19 < 3/4$
    coverage under asymptotic $\chi^2_p$ quantiles).
+
+## References
+
+* András Sasfi, Alberto Padoan, Ivan Markovsky, Florian Dörfler, *Gaussian behaviors and
+  stochastic data-driven control*, arXiv:2607.15949 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -925,21 +930,13 @@ section Witnesses
 private lemma quantile_fisherSnedecor_two_two_three_quarters :
     (TauCeti.Probability.fisherSnedecorMeasure 2 2).quantile (3 / 4 : ℝ) = 3 := by
   have hu : (3 / 4 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  rw [quantile_fisherSnedecorMeasure (by norm_num) (by norm_num) hu,
-    ← quantile_betaMeasure (by norm_num) (by norm_num) hu]
-  have hbeta := quantile_betaMeasure_one_right (a := (1 : ℝ)) one_pos hu
-  norm_num at hbeta ⊢
-  rw [hbeta]
+  rw [quantile_fisherSnedecorMeasure (by norm_num) (by norm_num) hu]
   norm_num
 
 private lemma quantile_fisherSnedecor_one_two_three_quarters :
     (TauCeti.Probability.fisherSnedecorMeasure 1 2).quantile (3 / 4 : ℝ) = 18 / 7 := by
   have hu : (3 / 4 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  rw [quantile_fisherSnedecorMeasure (by norm_num) (by norm_num) hu,
-    ← quantile_betaMeasure (by norm_num) (by norm_num) hu]
-  have hbeta := quantile_betaMeasure_one_right (a := (1 / 2 : ℝ)) (by norm_num) hu
-  norm_num at hbeta ⊢
-  rw [hbeta]
+  rw [quantile_fisherSnedecorMeasure (by norm_num) (by norm_num) hu]
   norm_num
 
 private lemma cdf_fisherSnedecor_two_two_of_pos {x : ℝ} (hx : 0 < x) :

@@ -274,7 +274,7 @@ noncomputable def truncatedBasis (F : Type*) [CommSemiring F] (q n d : ℕ) :
 theorem coe_truncatedBasis_apply (F : Type*) [CommSemiring F] (q n d : ℕ)
     (β : boundedExponents q n d) :
     ((truncatedBasis F q n d β : truncatedSpace F q n d) : MvPolynomial (Fin n) F) =
-      monomial (Finsupp.equivFunOnFinite.symm β.1) 1 := by
+      monomial (Finsupp.equivFunOnFinite.symm β.val) 1 := by
   classical
   let s : Set (Fin n →₀ ℕ) := {α : Fin n →₀ ℕ | (∀ i : Fin n, α i < q) ∧ (∑ i : Fin n, α i) ≤ d}
   let e : s ≃ {β : Fin n → ℕ // β ∈ boundedExponents q n d} :=
@@ -282,14 +282,14 @@ theorem coe_truncatedBasis_apply (F : Type*) [CommSemiring F] (q n d : ℕ)
       simp [s, mem_boundedExponents, Finsupp.equivFunOnFinite]
   have hb : truncatedBasis F q n d β = basisRestrictSupport F s (e.symm β) :=
     Module.Basis.reindex_apply (basisRestrictSupport F s) e β
-  have hmem : monomial (e.symm β).1 (1 : F) ∈ restrictSupport F s :=
-    (monomial_mem_restrictSupport F).mpr (Or.inl (e.symm β).2)
-  have hbase : basisRestrictSupport F s (e.symm β) = ⟨monomial (e.symm β).1 1, hmem⟩ := by
+  have hmem : monomial (e.symm β).val (1 : F) ∈ restrictSupport F s :=
+    (monomial_mem_restrictSupport F).mpr (Or.inl (e.symm β).property)
+  have hbase : basisRestrictSupport F s (e.symm β) = ⟨monomial (e.symm β).val 1, hmem⟩ := by
     apply (basisRestrictSupport F s).repr.injective
     rw [Module.Basis.repr_self]
     ext γ
     rw [Finsupp.single_apply]
-    change (if e.symm β = γ then (1 : F) else 0) = (monomial (e.symm β).1 (1 : F)).coeff γ.1
+    change (if γ = e.symm β then (1 : F) else 0) = (monomial (e.symm β).val (1 : F)).coeff γ.val
     simp [coeff_monomial, Subtype.ext_iff]
   simpa [hb, e] using congrArg Subtype.val hbase
 
@@ -373,7 +373,7 @@ noncomputable def truncatedEvalEquiv (F : Type*) [Field F] [Fintype F] {n d : �
     (by
       let φ := (evalLinearMap F n).comp (truncatedSpace F (Fintype.card F) n d).subtype
       have hinj : Function.Injective φ := fun P Q hPQ ↦
-        Subtype.ext (injOn_evalLinearMap_truncatedSpace n d P.2 Q.2 hPQ)
+        Subtype.ext (injOn_evalLinearMap_truncatedSpace n d P.property Q.property hPQ)
       have hdim : Module.finrank F (truncatedSpace F (Fintype.card F) n d) =
           Module.finrank F ((Fin n → F) → F) := by
         rw [finrank_truncatedSpace, truncatedMonomialCount_eq_pow_of_le hd,
@@ -385,7 +385,7 @@ noncomputable def truncatedEvalEquiv (F : Type*) [Field F] [Fintype F] {n d : �
 theorem truncatedEvalEquiv_apply (F : Type*) [Field F] [Fintype F] {n d : ℕ}
     (hd : (Fintype.card F - 1) * n ≤ d)
     (P : truncatedSpace F (Fintype.card F) n d) (x : Fin n → F) :
-    truncatedEvalEquiv F hd P x = P.1.eval x :=
+    truncatedEvalEquiv F hd P x = P.val.eval x :=
   rfl
 
 /-- The `F`-submodule of `truncatedSpace F q n d` consisting of polynomials vanishing at every
@@ -423,7 +423,7 @@ theorem le_finrank_vanishingTruncatedSpace_add_card {F : Type*} [Field F] (q n d
     truncatedMonomialCount q n d ≤
       Module.finrank F (vanishingTruncatedSpace F q n d (Z : Set (Fin n → F))) + Z.card := by
   let ρ : truncatedSpace F q n d →ₗ[F] ({x : Fin n → F // x ∈ Z} → F) :=
-    { toFun := fun P x ↦ P.1.eval x.1
+    { toFun := fun P x ↦ P.val.eval x.val
       map_add' := fun _ _ ↦ by ext x; simp
       map_smul' := fun _ _ ↦ by ext x; simp [Algebra.smul_def] }
   let ι : LinearMap.ker ρ →ₗ[F] MvPolynomial (Fin n) F :=
@@ -436,9 +436,9 @@ theorem le_finrank_vanishingTruncatedSpace_add_card {F : Type*} [Field F] (q n d
       mem_vanishingTruncatedSpace_iff, Finset.mem_coe]
     constructor
     · rintro ⟨Q, rfl⟩
-      exact ⟨Q.1.2, fun x hx ↦ congrFun Q.2 ⟨x, hx⟩⟩
+      exact ⟨Q.val.property, fun x hx ↦ congrFun Q.property ⟨x, hx⟩⟩
     · rintro ⟨hP, hZ⟩
-      exact ⟨⟨⟨P, hP⟩, funext fun x ↦ hZ x.1 x.2⟩, rfl⟩
+      exact ⟨⟨⟨P, hP⟩, funext fun x ↦ hZ x.val x.property⟩, rfl⟩
   have hker : Module.finrank F (LinearMap.ker ρ) =
       Module.finrank F (vanishingTruncatedSpace F q n d (Z : Set (Fin n → F))) := by
     rw [← hrange]
@@ -489,7 +489,7 @@ private lemma exists_mem_support_card_ge_finrank_fun {I K : Type*} [Field K] [Fi
   by_contra hlt
   push Not at hlt
   let ρ : U →ₗ[K] ({x : I // x ∈ S} → K) :=
-    { toFun := fun v s ↦ v.1 s.1
+    { toFun := fun v s ↦ v.val s.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_pos : 0 < Module.finrank K (LinearMap.ker ρ) := by
@@ -500,13 +500,13 @@ private lemma exists_mem_support_card_ge_finrank_fun {I K : Type*} [Field K] [Fi
     omega
   have hker_ne : LinearMap.ker ρ ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hker_pos; omega
   obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  have hv_zero_on_S : ∀ x ∈ S, v.1 x = 0 := fun x hx ↦ congrFun hv_ker ⟨x, hx⟩
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, v.1 x₀ ≠ 0 := by
+  have hv_zero_on_S : ∀ x ∈ S, v.val x = 0 := fun x hx ↦ congrFun hv_ker ⟨x, hx⟩
+  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, v.val x₀ ≠ 0 := by
     by_contra hall; push Not at hall; exact hv_ne (Subtype.ext (funext hall))
   have hx₀_notMem : x₀ ∉ S := fun hx₀S ↦ hx₀ (hv_zero_on_S x₀ hx₀S)
   have hu_x₀ : u x₀ = 0 := by
     by_contra hne; exact hx₀_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-  let S' : Finset I := Finset.univ.filter fun x : I ↦ (u + v.1) x ≠ 0
+  let S' : Finset I := Finset.univ.filter fun x : I ↦ (u + v.val) x ≠ 0
   have hsub : S ⊂ S' := by
     rw [Finset.ssubset_iff_of_subset]
     · refine ⟨x₀, ?_, hx₀_notMem⟩
@@ -517,7 +517,7 @@ private lemma exists_mem_support_card_ge_finrank_fun {I K : Type*} [Field K] [Fi
         hv_zero_on_S x hx, add_zero]
       exact (Finset.mem_filter.mp hx).2
   have hcard_lt : S.card < S'.card := Finset.card_lt_card hsub
-  have hcard_le : S'.card ≤ S.card := hu_card.symm ▸ hu_max (u + v.1) (U.add_mem huU v.2)
+  have hcard_le : S'.card ≤ S.card := hu_card.symm ▸ hu_max (u + v.val) (U.add_mem huU v.property)
   omega
 
 /-- Over a finite field `F`, any submodule `V ≤ truncatedSpace F (Fintype.card F) n d` contains a
@@ -529,12 +529,12 @@ theorem exists_mem_card_eval_ne_zero_ge_finrank {F : Type*} [Field F] [Fintype F
     ∃ P ∈ V, Module.finrank F V ≤ Nat.card {x : Fin n → F // P.eval x ≠ 0} := by
   let ψ : V →ₗ[F] ((Fin n → F) → F) := (evalLinearMap F n).comp V.subtype
   have hinj : Function.Injective ψ := fun P Q hPQ ↦
-    Subtype.ext (injOn_evalLinearMap_truncatedSpace n d (hV P.2) (hV Q.2) hPQ)
+    Subtype.ext (injOn_evalLinearMap_truncatedSpace n d (hV P.property) (hV Q.property) hPQ)
   obtain ⟨u, hu, hcard⟩ := exists_mem_support_card_ge_finrank_fun (LinearMap.range ψ)
   rcases hu with ⟨P, rfl⟩
   have hr : Module.finrank F (LinearMap.range ψ) = Module.finrank F V :=
     LinearMap.finrank_range_of_inj hinj
-  exact ⟨P.1, P.2, hr ▸ hcard⟩
+  exact ⟨P.val, P.property, hr ▸ hcard⟩
 
 /-- Over a finite field `F`, for any `W : Finset (Fin n → F)`, there exists a polynomial
 `P ∈ truncatedSpace F (Fintype.card F) n d` vanishing outside `W` whose nonzero locus has size at
@@ -594,9 +594,11 @@ theorem injOn_evalAddMatrixLinearMap_vanishingTruncatedSpace {F S T : Type*} [Co
     simpa using congrArg (fun M : Matrix S T F ↦ M s t) hPQ
   · rw [hPv x hx, hQv x hx]
 
-private lemma matrix_rank_add_le {S T F : Type*} [Field F] [Fintype T]
+private lemma matrix_rank_add_le {S T F : Type*} [Field F] [Finite T]
     (A B : Matrix S T F) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
+  have := Fintype.ofFinite T
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin,
+    ← Matrix.finrank_range_mulVecLin, Matrix.mulVecLin_add]
   have hle : LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
       LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
     rintro _ ⟨v, rfl⟩
@@ -606,7 +608,7 @@ private lemma matrix_rank_add_le {S T F : Type*} [Field F] [Fintype T]
   have hmono := Submodule.finrank_mono hle
   omega
 
-private lemma matrix_rank_sum_le {S T F ι : Type*} [Field F] [Fintype T]
+private lemma matrix_rank_sum_le {S T F ι : Type*} [Field F] [Finite T]
     (I : Finset ι) (M : ι → Matrix S T F) :
     (∑ a ∈ I, M a).rank ≤ ∑ a ∈ I, (M a).rank := by
   classical
@@ -620,7 +622,7 @@ private lemma matrix_rank_sum_le {S T F ι : Type*} [Field F] [Fintype T]
 `S`, and finite column index type `T`, if `P ∈ truncatedSpace F q n d`, then for any
 `f : S → Fin n → F` and `g : T → Fin n → F`, the matrix `(s, t) ↦ P.eval (f s + g t)` has rank at
 most `2 * truncatedMonomialCount q n (d / 2)`. -/
-theorem rank_matrix_eval_add_le {F S T : Type*} [Field F] [Fintype T]
+theorem rank_matrix_eval_add_le {F S T : Type*} [Field F] [Finite T]
     {q n d : ℕ} {P : MvPolynomial (Fin n) F} (hP : P ∈ truncatedSpace F q n d)
     (f : S → Fin n → F) (g : T → Fin n → F) :
     (Matrix.of fun s t ↦ P.eval (f s + g t)).rank ≤ 2 * truncatedMonomialCount q n (d / 2) := by
@@ -726,7 +728,7 @@ theorem rank_matrix_eval_add_le {F S T : Type*} [Field F] [Fintype T]
 has rank at most `2 * truncatedMonomialCount (Fintype.card F) n (d / 2)` and entry `(s, t)` depends
 only on `f s + g t` (vanishing when `f s + g t ∉ W`). -/
 theorem exists_subspace_matrix_rank_le_of_subset_add {F S T : Type*} [Field F] [Fintype F]
-    [Fintype T] {n : ℕ} {f : S → Fin n → F} {g : T → Fin n → F} {W : Finset (Fin n → F)}
+    [Finite T] {n : ℕ} {f : S → Fin n → F} {g : T → Fin n → F} {W : Finset (Fin n → F)}
     (hW : ∀ x ∈ W, ∃ s t, f s + g t = x) (d : ℕ) :
     ∃ U : Submodule F (Matrix S T F),
       truncatedMonomialCount (Fintype.card F) n d + W.card ≤
@@ -737,7 +739,7 @@ theorem exists_subspace_matrix_rank_le_of_subset_add {F S T : Type*} [Field F] [
   let Φ : V →ₗ[F] Matrix S T F := (evalAddMatrixLinearMap F n f g).comp V.subtype
   have hΦ_inj : Function.Injective Φ := fun P Q hPQ ↦
     Subtype.ext <| injOn_evalAddMatrixLinearMap_vanishingTruncatedSpace
-      (fun x hx ↦ hW x (Finset.mem_coe.mp hx)) P.2 Q.2 hPQ
+      (fun x hx ↦ hW x (Finset.mem_coe.mp hx)) P.property Q.property hPQ
   refine ⟨LinearMap.range Φ, ?_, ?_, ?_⟩
   · have hr : Module.finrank F (LinearMap.range Φ) = Module.finrank F V :=
       LinearMap.finrank_range_of_inj hΦ_inj
@@ -745,9 +747,9 @@ theorem exists_subspace_matrix_rank_le_of_subset_add {F S T : Type*} [Field F] [
     change truncatedMonomialCount (Fintype.card F) n d + W.card ≤ Module.finrank F V + _ at hdim
     omega
   · rintro _ ⟨P, rfl⟩
-    exact rank_matrix_eval_add_le (mem_vanishingTruncatedSpace_iff.mp P.2).1 f g
+    exact rank_matrix_eval_add_le (mem_vanishingTruncatedSpace_iff.mp P.property).1 f g
   · rintro _ ⟨P, rfl⟩ s t hnot
-    exact (mem_vanishingTruncatedSpace_iff.mp P.2).2 (f s + g t) (by simpa using hnot)
+    exact (mem_vanishingTruncatedSpace_iff.mp P.property).2 (f s + g t) (by simpa using hnot)
 
 /-- **Finite-Field Diagonal Sumset Cardinality Bound**: over a finite field `F`, if
 `f, g : S → Fin n → F` have injective diagonal sums `s ↦ f s + g s` and off-diagonal sums never
@@ -778,19 +780,19 @@ theorem card_add_truncatedMonomialCount_le_of_inj_add {F S : Type*} [Field F] [F
   have hM_rank : M.rank = Nat.card {x : Fin n → F // P.eval x ≠ 0} := by
     rw [hM_diag, Matrix.rank_diagonal, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun := fun s ↦ ⟨f s.1 + g s.1, s.2⟩
+      { toFun := fun s ↦ ⟨f s.val + g s.val, s.property⟩
         invFun := fun x ↦ by
-          have hxW : x.1 ∈ W := by by_contra hnot; exact x.2 (hPvan x.1 hnot)
+          have hxW : x.val ∈ W := by by_contra hnot; exact x.property (hPvan x.val hnot)
           let s := Classical.choose (Finset.mem_image.mp hxW)
           have hs := (Classical.choose_spec (Finset.mem_image.mp hxW)).2
-          exact ⟨s, hs.symm ▸ x.2⟩
+          exact ⟨s, hs.symm ▸ x.property⟩
         left_inv := fun s ↦ by
           apply Subtype.ext
-          have hxW : f s.1 + g s.1 ∈ W := Finset.mem_image_of_mem _ (Finset.mem_univ s.1)
+          have hxW : f s.val + g s.val ∈ W := Finset.mem_image_of_mem _ (Finset.mem_univ s.val)
           exact hinj (Classical.choose_spec (Finset.mem_image.mp hxW)).2
         right_inv := fun x ↦ by
           apply Subtype.ext
-          have hxW : x.1 ∈ W := by by_contra hnot; exact x.2 (hPvan x.1 hnot)
+          have hxW : x.val ∈ W := by by_contra hnot; exact x.property (hPvan x.val hnot)
           exact (Classical.choose_spec (Finset.mem_image.mp hxW)).2 }
   have hclp := rank_matrix_eval_add_le hPtrunc f g
   change M.rank ≤ _ at hclp
@@ -1317,8 +1319,8 @@ theorem rank_matrix_eval_add_eq_two_witness :
     · exact sub_eq_zero.mp hd0
     · exact sub_eq_zero.mp hd1
   have hrank : M.rank = 2 := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card,
-      Fintype.card_fin]
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+      Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
   have hcnt : 2 * truncatedMonomialCount 3 1 (1 / 2) = 2 := by decide
   exact ⟨hP, hrank.trans hcnt.symm, hcnt⟩
 
@@ -1328,8 +1330,8 @@ square `{0, 1}^2` satisfies the diagonal-injectivity and off-diagonal-avoidance 
 theorem card_le_ellenbergGijswijtBound_unitSquare_witness :
     let A : Finset (Fin 2 → ZMod 3) := {![0, 0], ![0, 1], ![1, 0], ![1, 1]}
     A.card = 4 ∧
-      (Function.Injective fun s : {x // x ∈ A} ↦ s.1 + s.1) ∧
-      (∀ s t : {x // x ∈ A}, s ≠ t → ∀ u : {x // x ∈ A}, s.1 + t.1 ≠ u.1 + u.1) ∧
+      (Function.Injective fun s : {x // x ∈ A} ↦ s.val + s.val) ∧
+      (∀ s t : {x // x ∈ A}, s ≠ t → ∀ u : {x // x ∈ A}, s.val + t.val ≠ u.val + u.val) ∧
       Fintype.card {x // x ∈ A} ≤ ellenbergGijswijtBound (Fintype.card (ZMod 3)) 2 := by
   have h01 : ∀ a b c : ZMod 3,
       (a = 0 ∨ a = 1) → (b = 0 ∨ b = 1) → (c = 0 ∨ c = 1) → a + b = c + c → a = b := by
@@ -1344,12 +1346,12 @@ theorem card_le_ellenbergGijswijtBound_unitSquare_witness :
     intro v hv i
     simp only [A, Finset.mem_insert, Finset.mem_singleton] at hv
     rcases hv with rfl | rfl | rfl | rfl <;> fin_cases i <;> simp
-  have hinj : Function.Injective fun s : {x // x ∈ A} ↦ s.1 + s.1 := by
+  have hinj : Function.Injective fun s : {x // x ∈ A} ↦ s.val + s.val := by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     apply Subtype.ext
     ext i
     exact hdouble (x i) (y i) (hcoord x hx i) (hcoord y hy i) (congrFun hxy i)
-  have hoff : ∀ s t : {x // x ∈ A}, s ≠ t → ∀ u : {x // x ∈ A}, s.1 + t.1 ≠ u.1 + u.1 := by
+  have hoff : ∀ s t : {x // x ∈ A}, s ≠ t → ∀ u : {x // x ∈ A}, s.val + t.val ≠ u.val + u.val := by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ hne ⟨u, hu⟩ heq
     apply hne
     apply Subtype.ext

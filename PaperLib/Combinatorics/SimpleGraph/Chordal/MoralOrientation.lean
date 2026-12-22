@@ -59,6 +59,11 @@ All declarations in this module are proved under standard Lean axioms.
   `SimpleGraph.not_exists_isMoralOrientation_cycleGraph_four`,
   `SimpleGraph.isMoralOrientation_top_fin_three`,
   `SimpleGraph.exists_isMoralOrientation_and_not_isMoralOrientation_pathGraph_three`
+
+## References
+
+* Christine W. Bang, Vanessa Didelez, *Do we become wiser with time? On causal equivalence with
+  tiered background knowledge*, arXiv:2306.01638 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +188,7 @@ theorem IsMoralOrientation.induce {G : SimpleGraph V} {D : Digraph V}
     (h : G.IsMoralOrientation D) (S : Set V) :
     (G.induce S).IsMoralOrientation (D.induce S) := by
   have hsub := isMoralOrientation_comap_embedding (Embedding.induce S) h
-  have hind : D.induce S = ⟨fun u v : S ↦ D.Adj u.1 v.1⟩ := by
+  have hind : D.induce S = ⟨fun u v : S ↦ D.Adj u.val v.val⟩ := by
     ext u v; exact Digraph.induce_adj
   rw [hind]
   exact hsub

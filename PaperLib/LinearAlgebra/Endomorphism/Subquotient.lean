@@ -258,7 +258,7 @@ theorem coe_subquotientQuotientMapEquiv_mk (P Q : Submodule R M) (y : Q) :
 @[simp]
 theorem subquotientQuotientMapEquiv_apply (P Q : Submodule R M) (y : Q) :
     subquotientQuotientMapEquiv P Q (Submodule.Quotient.mk y) =
-      ⟨P.mkQ y, ⟨y.1, y.2, rfl⟩⟩ := rfl
+      ⟨P.mkQ y, ⟨y.val, y.property, rfl⟩⟩ := rfl
 
 /-- `subquotientQuotientMapEquiv P Q` intertwines `f.subquotientEnd P Q hP hQ` with the
 restriction of `f.quotientEnd P hP` to `Q.map P.mkQ`. -/

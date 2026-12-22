@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -59,6 +60,11 @@ iteration and nonexpansive-mapping theory:
 - Xu (1991), *Inequalities in Banach spaces with applications*: `xuWeight`,
   `UniformConvexSpace.exists_convex_strictMono_rpow`,
   `uniformConvexSpace_iff_exists_convex_strictMono_rpow`.
+
+## References
+
+* Nida Izhar Mallick, Izhar Uddin, *A simpler and more efficient fixed point iterative scheme*,
+  arXiv:2601.05731 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

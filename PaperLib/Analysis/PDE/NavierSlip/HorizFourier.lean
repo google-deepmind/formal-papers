@@ -45,6 +45,8 @@ $2\pi L$-periodic channel slabs (standard Lean axioms).
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -82,14 +84,14 @@ theorem horizFreq_apply (L : ℝ) (n : ℤ) : horizFreq L n = (n : ℝ) / L := b
 $y \in \mathbb{R}$ on the period $[0, 2\pi L]$, defined as `0` when $L \le 0$. -/
 def horizFourierCoeff (L : ℝ) (f : EuclideanSpace ℝ (Fin 2) → ℝ) (n : ℤ) (y : ℝ) : ℂ :=
   if hL : 0 < L then
-    fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
+    AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
       (fun x₁ ↦ (f (pt2 x₁ y) : ℂ)) n
   else 0
 
 theorem horizFourierCoeff_def :
     horizFourierCoeff = fun (L : ℝ) (f : EuclideanSpace ℝ (Fin 2) → ℝ) (n : ℤ) (y : ℝ) ↦
       if hL : 0 < L then
-        fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
+        AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
           (fun x₁ ↦ (f (pt2 x₁ y) : ℂ)) n
       else 0 := by
   unfold horizFourierCoeff; rfl
@@ -98,7 +100,7 @@ theorem horizFourierCoeff_def :
 theorem horizFourierCoeff_apply_pos {L : ℝ} (hL : 0 < L)
     (f : EuclideanSpace ℝ (Fin 2) → ℝ) (n : ℤ) (y : ℝ) :
     horizFourierCoeff L f n y =
-      fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
+      AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi * L)
         (fun x₁ ↦ (f (pt2 x₁ y) : ℂ)) n := by
   unfold horizFourierCoeff
   exact dite_eq_left hL
@@ -178,7 +180,7 @@ theorem horizFourierCoeff_smul (L c : ℝ) (f : EuclideanSpace ℝ (Fin 2) → �
     horizFourierCoeff L (c • f) n y = (c : ℂ) * horizFourierCoeff L f n y := by
   by_cases hL : 0 < L
   · simp only [horizFourierCoeff_apply_pos hL, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
-    exact fourierCoeffOn.const_mul (fun x₁ ↦ (f (pt2 x₁ y) : ℂ)) (c : ℂ) n
+    exact AddCircle.fourierCoeffOn_const_mul (fun x₁ ↦ (f (pt2 x₁ y) : ℂ)) (c : ℂ) n
       (by positivity : (0 : ℝ) < 2 * Real.pi * L)
   · have hL' : L ≤ 0 := not_lt.1 hL
     simp only [horizFourierCoeff_apply_nonpos hL', mul_zero]
@@ -189,14 +191,13 @@ theorem horizFourierCoeff_neg_index (L : ℝ) (f : EuclideanSpace ℝ (Fin 2) �
     (n : ℤ) (y : ℝ) :
     horizFourierCoeff L f (-n) y = star (horizFourierCoeff L f n y) := by
   by_cases hL : 0 < L
-  · simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral, sub_zero, neg_neg,
+  · simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+      neg_neg,
       Complex.real_smul, smul_eq_mul]
-    rw [← starRingEnd_apply, map_mul, Complex.conj_ofReal]
-    rw [← intervalIntegral.intervalIntegral_conj (f := fun x₁ : ℝ ↦
-      fourier (-n) (x₁ : AddCircle (2 * Real.pi * L - 0)) * (f (pt2 x₁ y) : ℂ))]
+    rw [← starRingEnd_apply, map_mul, Complex.conj_ofReal, ← intervalIntegral.intervalIntegral_conj]
     congr 1
     refine intervalIntegral.integral_congr fun x₁ _ ↦ ?_
-    rw [map_mul, Complex.conj_ofReal, fourier_neg, Complex.conj_conj]
+    rw [map_mul, Complex.conj_ofReal, AddCircle.fourier_neg, Complex.conj_conj]
   · have hL' : L ≤ 0 := not_lt.1 hL
     simp only [horizFourierCoeff_apply_nonpos hL', star_zero]
 
@@ -209,14 +210,14 @@ private theorem continuousOn_horiz_int {P : ℝ} (hP : 0 ≤ P) {E : Type*}
   have hI : (-1 : ℝ) ≤ 1 := by norm_num
   let pX := Set.projIcc (0 : ℝ) P hP
   let pY := Set.projIcc (-1 : ℝ) 1 hI
-  have hpX : Continuous (fun p : ℝ × ℝ ↦ (pX p.2).1) :=
-    continuous_subtype_val.comp ((continuous_projIcc (h := hP)).comp continuous_snd)
-  have hpY : Continuous (fun p : ℝ × ℝ ↦ (pY p.1).1) :=
-    continuous_subtype_val.comp ((continuous_projIcc (h := hI)).comp continuous_fst)
-  have hG : Continuous (fun y x₁ ↦ F (pX x₁).1 (pt2 (pX x₁).1 (pY y).1)).uncurry :=
+  have hpX : Continuous (fun p : ℝ × ℝ ↦ (pX p.2).val) :=
+    continuous_subtypeVal.comp ((continuous_projIcc (h := hP)).comp continuous_snd)
+  have hpY : Continuous (fun p : ℝ × ℝ ↦ (pY p.1).val) :=
+    continuous_subtypeVal.comp ((continuous_projIcc (h := hI)).comp continuous_fst)
+  have hG : Continuous (fun y x₁ ↦ F (pX x₁).val (pt2 (pX x₁).val (pY y).val)).uncurry :=
     hF.comp_continuous (hpX.prodMk (contDiff_pt2_uncurry.continuous.comp (hpX.prodMk hpY)))
-      fun p ↦ ⟨(pX p.2).2, mem_closedChannelStrip_iff.2 (by
-        simpa only [Function.comp_apply, pt2_apply_one] using Set.mem_Icc.1 (pY p.1).2)⟩
+      fun p ↦ ⟨(pX p.2).property, mem_closedChannelStrip_iff.2 (by
+        simpa only [Function.comp_apply, pt2_apply_one] using Set.mem_Icc.1 (pY p.1).property)⟩
   refine (continuous_parametric_integral_of_continuous (μ := volume) (s := Set.Icc (0 : ℝ) P)
     hG isCompact_Icc).continuousOn.congr fun y hy ↦ ?_
   rw [intervalIntegral.integral_of_le hP, ← integral_Icc_eq_integral_Ioc]
@@ -232,18 +233,18 @@ theorem continuousOn_horizFourierCoeff {L : ℝ} (hL : 0 < L)
   have hP : (0 : ℝ) < 2 * Real.pi * L := by positivity
   have hcont : ContinuousOn (fun y : ℝ ↦ ((1 / (2 * Real.pi * L) : ℝ) : ℂ) *
       ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-        fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ))
+        AddCircle.fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ))
       (Set.Icc (-1 : ℝ) 1) :=
     continuousOn_const.mul (continuousOn_horiz_int hP.le
       (F := fun (x₁ : ℝ) (z : E2) ↦
-        fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f z : ℂ))
-      (((((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).comp
+        AddCircle.fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f z : ℂ))
+      (((((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).comp
         continuous_fst).continuousOn).mul ((Complex.continuous_ofReal.comp_continuousOn hf).comp
         continuousOn_snd fun _ hp ↦ hp.2)))
   refine hcont.congr fun y _ ↦ ?_
-  simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral, sub_zero,
+  simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral, sub_zero,
     Complex.real_smul, smul_eq_mul]
-  congr 2; ext x₁; congr 1; simp only [_root_.fourier_coe_apply, sub_zero]
+  congr 2; ext x₁; congr 1; simp only [AddCircle.fourier_coe_apply, sub_zero]
 
 /-- Horizontal derivative identity for Fourier modes of $2\pi L$-periodic $C^1$ functions:
 $\widehat{\partial_1 f}_n(y) = i (n / L) \hat{f}_n(y)$. -/
@@ -277,15 +278,16 @@ theorem horizFourierCoeff_horizDeriv {L : ℝ} (hL : 0 < L)
         fun _ ↦ mem_closedChannelStrip_iff.2 (by simpa using hy)).continuousOn
   by_cases hn : n = 0
   · subst hn
-    simp only [fourierCoeffOn_eq_integral, sub_zero, neg_zero, fourier_zero, one_smul,
+    simp only [AddCircle.fourierCoeffOn_eq_integral, sub_zero, neg_zero, AddCircle.fourier_zero,
+        one_smul,
       horizFreq_apply, Int.cast_zero, zero_div, Complex.ofReal_zero, mul_zero, zero_mul]
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun x₁ hx₁ ↦ hd x₁ (by simpa [Set.uIcc_of_le hP.le] using hx₁))
       (hg'.intervalIntegrable_of_Icc hP.le), hper, sub_self, smul_zero]
-  · have hf0 := _root_.fourierCoeffOn_of_hasDerivAt hP hn
+  · have hf0 := AddCircle.fourierCoeffOn_of_hasDerivAt hP hn
       (by simpa [Set.uIcc_of_le hP.le] using hd) (hg'.intervalIntegrable_of_Icc hP.le)
     simp only [hper, sub_self, mul_zero, zero_sub] at hf0
-    change fourierCoeffOn hP g' n = _
+    change AddCircle.fourierCoeffOn hP g' n = _
     rw [hf0, horizFreq_apply]
     push_cast
     field_simp [Complex.ofReal_ne_zero.2 Real.pi_pos.ne', Complex.ofReal_ne_zero.2 hL.ne',
@@ -314,11 +316,11 @@ theorem hasDerivAt_horizFourierCoeff {L : ℝ} (hL : 0 < L)
     exact hstrip (mem_closedChannelStrip_iff.2 (by simpa using hy))
   let f₂ := fun x : E2 ↦ fderiv ℝ f x e₁
   let G : ℝ × ℝ → ℂ := fun p ↦
-    fourier (-n) (p.2 : AddCircle P) * Complex.ofRealCLM (f (pt2 p.2 p.1))
-  have hfour_cd : ContDiff ℝ 1 (fun p : ℝ × ℝ ↦ fourier (-n) (p.2 : AddCircle P)) :=
-    (show (fun p : ℝ × ℝ ↦ fourier (-n) (p.2 : AddCircle P)) = fun p : ℝ × ℝ ↦
+    AddCircle.fourier (-n) (p.2 : AddCircle P) * Complex.ofRealCLM (f (pt2 p.2 p.1))
+  have hfour_cd : ContDiff ℝ 1 (fun p : ℝ × ℝ ↦ AddCircle.fourier (-n) (p.2 : AddCircle P)) :=
+    (show (fun p : ℝ × ℝ ↦ AddCircle.fourier (-n) (p.2 : AddCircle P)) = fun p : ℝ × ℝ ↦
         Complex.exp (2 * Real.pi * Complex.I * (-n : ℤ) * Complex.ofRealCLM p.2 / (P : ℂ)) from
-      funext fun p ↦ by rw [_root_.fourier_coe_apply]; push_cast; rfl) ▸
+      funext fun p ↦ by rw [AddCircle.fourier_coe_apply]; push_cast; rfl) ▸
       ((Complex.contDiff_exp (𝕜 := ℝ)).comp (((contDiff_const.mul
         (Complex.ofRealCLM.contDiff.comp contDiff_snd)).div_const _).of_le le_top))
   have hf_cd : ContDiffOn ℝ 1 (fun p : ℝ × ℝ ↦ Complex.ofRealCLM (f (pt2 p.2 p.1))) U' :=
@@ -327,7 +329,7 @@ theorem hasDerivAt_horizFourierCoeff {L : ℝ} (hL : 0 < L)
         (by decide : (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞))).contDiffOn fun _ hp ↦ hp)
   have hfderiv_eq : ∀ x₁ ∈ Set.uIcc (0 : ℝ) P,
       fderiv ℝ G (y, x₁) (1, 0) =
-        fourier (-n) (x₁ : AddCircle P) * (f₂ (pt2 x₁ y) : ℂ) := fun x₁ hx₁ ↦ by
+        AddCircle.fourier (-n) (x₁ : AddCircle P) * (f₂ (pt2 x₁ y) : ℂ) := fun x₁ hx₁ ↦ by
     have hmem : (y, x₁) ∈ U' := hsub ⟨Set.mem_singleton y, hx₁⟩
     have hpair : HasDerivAt (fun t : ℝ ↦ (t, x₁)) (1, 0) y := by
       simpa using ((hasDerivAt_id' y).hasFDerivAt.prodMk
@@ -339,16 +341,16 @@ theorem hasDerivAt_horizFourierCoeff {L : ℝ} (hL : 0 < L)
       (hU'.mem_nhds hmem)).hasFDerivAt.comp_hasDerivAt y hpair).unique (by
       simpa only [Function.comp_def, G, Complex.ofRealCLM_apply] using
         ((Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt y hdf).const_mul
-          (fourier (-n) (x₁ : AddCircle P))))
+          (AddCircle.fourier (-n) (x₁ : AddCircle P))))
   have hhd := (TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn hU'
     (hfour_cd.contDiffOn.mul hf_cd) hsub).2.const_mul ((1 / P : ℝ) : ℂ)
   rw [intervalIntegral.integral_congr hfderiv_eq] at hhd
   refine (hhd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ ?_)).congr_deriv ?_
   · dsimp [P, G]
-    rw [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral]
+    rw [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral]
     simp [sub_zero, Complex.real_smul, smul_eq_mul]
   · dsimp [P, f₂]
-    rw [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral]
+    rw [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral]
     simp [sub_zero, Complex.real_smul, smul_eq_mul]
 
 /-! ### Horizontal difference quotients and Fourier multiplier bounds -/
@@ -419,7 +421,7 @@ theorem horizFourierCoeff_horizDiffQuot {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0)
     {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf_per : IsHorizPeriodic L f)
     (hf : ContinuousOn f closedChannelStrip) (n : ℤ) {y : ℝ} (hy : y ∈ Set.Icc (-1 : ℝ) 1) :
     horizFourierCoeff L (horizDiffQuot h f) n y =
-      ((fourier n (h : AddCircle (2 * Real.pi * L)) - 1) / (h : ℂ)) *
+      ((AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) - 1) / (h : ℂ)) *
         horizFourierCoeff L f n y := by
   let P := 2 * Real.pi * L
   let fshift : E2 → ℝ := fun x ↦ f (pt2 (x 0 + h) (x 1))
@@ -434,10 +436,10 @@ theorem horizFourierCoeff_horizDiffQuot {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0)
     ext x; simp [horizDiffQuot_apply, fshift, div_eq_inv_mul]
   rw [hdiff_eq, horizFourierCoeff_smul, horizFourierCoeff_sub_of_continuousOn hfshift_cont hf n hy]
   have hshift_coeff : horizFourierCoeff L fshift n y =
-      fourier n (h : AddCircle P) * horizFourierCoeff L f n y := by
-    simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral,
+      AddCircle.fourier n (h : AddCircle P) * horizFourierCoeff L f n y := by
+    simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral,
       Complex.real_smul, smul_eq_mul]
-    simp_rw [_root_.fourier_coe_apply, sub_zero]
+    simp_rw [AddCircle.fourier_coe_apply, sub_zero]
     let φ : ℝ → ℂ := fun u ↦
       Complex.exp (2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * ((u - h : ℝ) : ℂ) / (P : ℂ)) *
         (f (pt2 u y) : ℂ)
@@ -446,7 +448,7 @@ theorem horizFourierCoeff_horizDiffQuot {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0)
           ((u + P - h : ℝ) : ℂ) / (P : ℂ)) * (f (pt2 (u + P) y) : ℂ) =
         Complex.exp (2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * ((u - h : ℝ) : ℂ) / (P : ℂ)) *
           (f (pt2 u y) : ℂ)
-      rw [← _root_.fourier_coe_apply, ← _root_.fourier_coe_apply,
+      rw [← AddCircle.fourier_coe_apply, ← AddCircle.fourier_coe_apply,
         show u + P - h = (u - h) + P by ring, AddCircle.coe_add_period P (u - h),
         isHorizPeriodic_iff.1 hf_per u y]
     have hint_eq : ∫ x₁ in (0 : ℝ)..P,
@@ -485,15 +487,15 @@ theorem horizFourierCoeff_horizDiffQuot {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0)
 /-- Uniform bound on the horizontal difference-quotient Fourier multiplier:
 $\|(e^{2\pi i n h / (2\pi L)} - 1) / h\| \le |n / L|$. -/
 theorem norm_fourier_sub_one_div_le {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0) (n : ℤ) :
-    ‖(fourier n (h : AddCircle (2 * Real.pi * L)) - 1 : ℂ) / (h : ℂ)‖ ≤
+    ‖(AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) - 1 : ℂ) / (h : ℂ)‖ ≤
       |horizFreq L n| := by
   let k : ℝ := horizFreq L n
   let γ : ℝ → ℂ := fun t ↦ Complex.exp (Complex.I * ((k : ℂ) * (t : ℂ)))
   have hγ0 : γ 0 = 1 := by simp [γ]
-  have hγh : γ h = fourier n (h : AddCircle (2 * Real.pi * L)) := by
+  have hγh : γ h = AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) := by
     change Complex.exp (Complex.I * ((horizFreq L n : ℂ) * (h : ℂ))) =
-      fourier n (h : AddCircle (2 * Real.pi * L))
-    rw [_root_.fourier_coe_apply, horizFreq_apply]
+      AddCircle.fourier n (h : AddCircle (2 * Real.pi * L))
+    rw [AddCircle.fourier_coe_apply, horizFreq_apply]
     congr 1
     push_cast
     field_simp [Complex.ofReal_ne_zero.2 Real.pi_pos.ne', Complex.ofReal_ne_zero.2 hL.ne']
@@ -506,12 +508,12 @@ theorem norm_fourier_sub_one_div_le {L h : ℝ} (hL : 0 < L) (hh : h ≠ 0) (n :
   have hcont : Continuous (fun t : ℝ ↦ Complex.I * (k : ℂ) * γ t) :=
     continuous_const.mul (Complex.continuous_exp.comp
       (continuous_const.mul (continuous_const.mul Complex.continuous_ofReal)))
-  have hftc : fourier n (h : AddCircle (2 * Real.pi * L)) - 1 =
+  have hftc : AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) - 1 =
       ∫ t in (0 : ℝ)..h, Complex.I * (k : ℂ) * γ t := by
     rw [← hγh, ← hγ0]
     exact (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
       (hcont.intervalIntegrable 0 h)).symm
-  have hbound : ‖fourier n (h : AddCircle (2 * Real.pi * L)) - 1‖ ≤ |k| * |h| := by
+  have hbound : ‖AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) - 1‖ ≤ |k| * |h| := by
     rw [hftc]
     have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := h)
       (f := fun t : ℝ ↦ Complex.I * (k : ℂ) * γ t) (C := |k|) fun t _ ↦ by
@@ -545,8 +547,8 @@ theorem parseval_horiz_slice {L : ℝ} (hL : 0 < L) {f : EuclideanSpace ℝ (Fin
       ((hfy_cont.mono Set.Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc)).mpr
       (((hfy_cont.norm.pow 2).integrableOn_Icc).mono_set Set.Ioc_subset_Icc_self)
   simp only [horizFourierCoeff_apply_pos hL]
-  refine ⟨(hasSum_sq_fourierCoeffOn hP hfy_L2).summable, ?_⟩
-  have h := congrArg (P * ·) (tsum_sq_fourierCoeffOn hP hfy_L2).symm
+  refine ⟨(AddCircle.hasSum_sq_fourierCoeffOn hP hfy_L2).summable, ?_⟩
+  have h := congrArg (P * ·) (AddCircle.tsum_sq_fourierCoeffOn hP hfy_L2).symm
   simp only [P, fy, sub_zero, smul_eq_mul, Complex.norm_real, Real.norm_eq_abs, sq_abs] at h
   rwa [← mul_assoc, mul_inv_cancel₀ hP.ne', one_mul] at h
 
@@ -826,7 +828,7 @@ theorem abs_integral_horizDiffQuot_inner_le {L h : ℝ} (hL : 0 < L) (hh : h ≠
     by_cases hn : n = 0
     · subst hn
       rw [horizFourierCoeff_horizDiffQuot hL hh hf_per hf 0 hy]
-      simp only [_root_.fourier_zero, sub_self, zero_div, zero_mul, Complex.zero_re, abs_zero]
+      simp only [AddCircle.fourier_zero, sub_self, zero_div, zero_mul, Complex.zero_re, abs_zero]
       exact mul_nonneg (norm_nonneg _) (norm_nonneg _)
     · have hmul := norm_fourier_sub_one_div_le hL hh n
       have hd_eq := horizFourierCoeff_horizDeriv hL hV hstripV hDw_cd hDw_per n hy
@@ -839,7 +841,7 @@ theorem abs_integral_horizDiffQuot_inner_le {L h : ℝ} (hL : 0 < L) (hh : h ≠
           ≤ ‖horizFourierCoeff L (horizDiffQuot h f) n y *
               star (horizFourierCoeff L (horizDiffQuot h w) n y)‖ :=
             Complex.abs_re_le_norm _
-        _ = ‖(fourier n (h : AddCircle (2 * Real.pi * L)) - 1 : ℂ) / (h : ℂ)‖ *
+        _ = ‖(AddCircle.fourier n (h : AddCircle (2 * Real.pi * L)) - 1 : ℂ) / (h : ℂ)‖ *
               ‖horizFourierCoeff L f n y‖ * ‖horizFourierCoeff L (horizDiffQuot h w) n y‖ := by
             rw [norm_mul, norm_star, horizFourierCoeff_horizDiffQuot hL hh hf_per hf n hy, norm_mul]
         _ ≤ |horizFreq L n| * ‖horizFourierCoeff L f n y‖ *

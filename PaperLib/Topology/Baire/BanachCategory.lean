@@ -62,6 +62,11 @@ witnesses on Euclidean $\mathbb{R}$ and the rational space $\mathbb{Q}$.
   `exists_nontrivial_isLocallyMeagre`, `exists_nontrivial_not_isLocallyMeagre`,
   `isMeagre_univ_rat`, `not_baireSpace_rat`, `meagreInterior_univ_rat`, `meagreSupport_univ_rat`:
   domain-authentic category witnesses on $\mathbb{R}$ and $\mathbb{Q}$.
+
+## References
+
+* Marek Balcerzak, Paolo Leonetti, *Linear relations modulo meager sets*, arXiv:2607.23113
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -531,7 +536,7 @@ theorem baireSpace_tfae (X : Type*) [TopologicalSpace X] :
   tfae_have 2 → 3 := by
     intro h s hs
     by_contra hne
-    exact h (interior s) isOpen_interior (nonempty_iff_ne_empty.mpr hne)
+    exact h (interior s) isOpen_interior (ne_empty_iff_nonempty.mp hne)
       (hs.mono interior_subset)
   tfae_have 3 → 4 := by
     intro h s hs

@@ -70,7 +70,7 @@ theorem half_volume_real_le_goodSet {F G : Set ℝ} (hF : MeasurableSet F)
         rw [mem_maxSuperlevel_iff]
         simp only [Set.mem_empty_iff_false, iff_false, not_lt]
         have hzero : TauCeti.maximalFunction volume (F.indicator (1 : ℝ → ℝ)) x = 0 := by
-          rw [← le_zero_iff]
+          rw [← nonpos_iff_eq_zero]
           by_contra hpos
           push Not at hpos
           rw [TauCeti.lt_maximalFunction_iff] at hpos

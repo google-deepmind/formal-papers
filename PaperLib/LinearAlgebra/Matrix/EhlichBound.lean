@@ -39,6 +39,11 @@ arrays.
   `Matrix.maxPmOneDet_two_mul_eq_ehlichBound_of_whitemanArray`, `Matrix.maxPmOneDet_six`:
   D-optimality sufficiency criteria for commuting two-block and Whiteman arrays, instantiated at
   order `6` (`maxPmOneDet 6 = 160`).
+
+## References
+
+* Dragomir Ž. Djoković, *A few new orders for D-optimal matrices*, arXiv:2210.03931 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ private lemma isCompact_ehlichFeasible (k : ℕ) {m d : ℝ} (hd : 0 < d) (hdm :
 private def twoOutEquiv {k : ℕ} {r s : Fin k} (hrs : r ≠ s) :
     {x : Fin k // x ≠ r ∧ x ≠ s} ⊕ Fin 2 ≃ Fin k where
   toFun
-    | .inl x => x.1
+    | .inl x => x.val
     | .inr i => if i = 0 then r else s
   invFun x :=
     if hxr : x = r then .inr 0
@@ -263,10 +268,10 @@ private lemma cloning_dichotomy_ordered {k : ℕ} (hk : 3 ≤ k) {m d : ℝ} (hd
     (hdm : d < m) {H : Matrix (Fin k) (Fin k) ℝ} (hPD : H.PosDef)
     (hmem : H ∈ ehlichFeasible k m d) (hmax : IsMaxOn Matrix.det (ehlichFeasible k m d) H)
     {r s : Fin k} (hrs : r ≠ s)
-    (hord : (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.1 r) ⬝ᵥ
-        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.1 r) ≤
-      (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.1 s) ⬝ᵥ
-        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.1 s)) :
+    (hord : (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.val r) ⬝ᵥ
+        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.val r) ≤
+      (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.val s) ⬝ᵥ
+        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.val s)) :
     H⁻¹ r s = 0 ∨ ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧
       H *ᵥ (Pi.single r 1 - ε • Pi.single s 1) =
         (m - d) • (Pi.single r 1 - ε • Pi.single s 1) := by
@@ -279,8 +284,8 @@ private lemma cloning_dichotomy_ordered {k : ℕ} (hk : 3 ≤ k) {m d : ℝ} (hd
   let W : Matrix I I ℝ := twoOutSub r s H
   have hW : W.PosDef := hPD.submatrix Subtype.val_injective
   cases hW.isUnit.nonempty_invertible
-  let u : I → ℝ := fun x ↦ H x.1 r
-  let v : I → ℝ := fun x ↦ H x.1 s
+  let u : I → ℝ := fun x ↦ H x.val r
+  let v : I → ℝ := fun x ↦ H x.val s
   let t : ℝ := H r s
   let B : Matrix I (Fin 2) ℝ := Matrix.of fun x j ↦ if j = 0 then u x else v x
   let T : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun a b ↦ if a = b then m else t
@@ -300,7 +305,7 @@ private lemma cloning_dichotomy_ordered {k : ℕ} (hk : 3 ≤ k) {m d : ℝ} (hd
     obtain ⟨x₀⟩ := hneI
     intro h0
     have h1 : u x₀ = 0 := congr_fun h0 x₀
-    have h2 : d ≤ |u x₀| := hmem.2.2 x₀.1 r x₀.2.1
+    have h2 : d ≤ |u x₀| := hmem.2.2 x₀.val r x₀.property.1
     simp [h1] at h2; linarith
   have hα_pos : 0 < α := by
     simpa [α, star_trivial] using hW.inv.dotProduct_mulVec_pos hu_ne
@@ -380,12 +385,12 @@ private lemma cloning_dichotomy_ordered {k : ℕ} (hk : 3 ≤ k) {m d : ℝ} (hd
       rw [hxi, hxj] at heij
       rcases xi with x | a <;> rcases xj with y | b
       · simp only [H', H'_re, submatrix_apply, hxi, hxj, fromBlocks_apply₁₁, W, twoOutSub]
-        exact hmem.2.2 x.1 y.1 (Subtype.coe_ne_coe.mpr (by simpa using heij))
+        exact hmem.2.2 x.val y.val (Subtype.coe_ne_coe.mpr (by simpa using heij))
       · simp only [H', H'_re, submatrix_apply, hxi, hxj, fromBlocks_apply₁₂, B', of_apply]
-        exact hmem.2.2 x.1 r x.2.1
+        exact hmem.2.2 x.val r x.property.1
       · simp only [H', H'_re, submatrix_apply, hxi, hxj, fromBlocks_apply₂₁, transpose_apply,
           B', of_apply]
-        exact hmem.2.2 y.1 r y.2.1
+        exact hmem.2.2 y.val r y.property.1
       · have hab : a ≠ b := by simpa using heij
         simp only [H', H'_re, submatrix_apply, hxi, hxj, fromBlocks_apply₂₂, T', of_apply,
           hab, ↓reduceIte]
@@ -494,15 +499,15 @@ private lemma cloning_dichotomy {k : ℕ} (hk : 3 ≤ k) {m d : ℝ} (hd : 0 < d
       H *ᵥ (Pi.single r 1 - ε • Pi.single s 1) =
         (m - d) • (Pi.single r 1 - ε • Pi.single s 1) := by
   let α_of := fun a b : Fin k ↦
-    (fun x : {x : Fin k // x ≠ a ∧ x ≠ b} ↦ H x.1 a) ⬝ᵥ
-      ((twoOutSub a b H)⁻¹ *ᵥ fun x ↦ H x.1 a)
+    (fun x : {x : Fin k // x ≠ a ∧ x ≠ b} ↦ H x.val a) ⬝ᵥ
+      ((twoOutSub a b H)⁻¹ *ᵥ fun x ↦ H x.val a)
   let hswap : {x : Fin k // x ≠ r ∧ x ≠ s} ≃ {x : Fin k // x ≠ s ∧ x ≠ r} :=
     Equiv.subtypeEquivRight fun _ ↦ and_comm
   have hsymm_α : ∀ a b : Fin k,
-      (fun x : {x : Fin k // x ≠ s ∧ x ≠ r} ↦ H x.1 a) ⬝ᵥ
-        ((twoOutSub s r H)⁻¹ *ᵥ fun x ↦ H x.1 b) =
-      (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.1 a) ⬝ᵥ
-        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.1 b) := by
+      (fun x : {x : Fin k // x ≠ s ∧ x ≠ r} ↦ H x.val a) ⬝ᵥ
+        ((twoOutSub s r H)⁻¹ *ᵥ fun x ↦ H x.val b) =
+      (fun x : {x : Fin k // x ≠ r ∧ x ≠ s} ↦ H x.val a) ⬝ᵥ
+        ((twoOutSub r s H)⁻¹ *ᵥ fun x ↦ H x.val b) := by
     intro a b
     have hsub : twoOutSub s r H = (twoOutSub r s H).submatrix hswap.symm hswap.symm := by
       ext x y; rfl
@@ -1016,9 +1021,11 @@ private lemma exists_parity_gram_blocks {v : ℕ} (hv : Odd v)
     ⟨fun i ↦ hG_diag _, fun i j _ ↦ ?_⟩, ⟨fun i ↦ hG_diag _, fun i j _ ↦ ?_⟩⟩
   · rw [← hG_re, det_submatrix_equiv_self, hG_det]
   · rw [show A i j = G (σ (.inl i)) (σ (.inl j)) from rfl, hG_entry]
-    exact_mod_cast abs_gram_ge_two_of_same_parity hv hM (iff_of_true (ee i).2 (ee j).2)
+    exact_mod_cast abs_gram_ge_two_of_same_parity hv hM (iff_of_true (ee i).property
+        (ee j).property)
   · rw [show D i j = G (σ (.inr i)) (σ (.inr j)) from rfl, hG_entry]
-    exact_mod_cast abs_gram_ge_two_of_same_parity hv hM (iff_of_false (eo i).2 (eo j).2)
+    exact_mod_cast abs_gram_ge_two_of_same_parity hv hM (iff_of_false (eo i).property
+        (eo j).property)
 
 /-- **Ehlich–Wojtas determinant bound**: for odd `v`, every `(2v) × (2v)` integer `{±1}`-matrix
 satisfies `M.det ≤ ehlichBound v`. -/

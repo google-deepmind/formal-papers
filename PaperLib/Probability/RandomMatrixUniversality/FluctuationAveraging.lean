@@ -631,7 +631,7 @@ private lemma card_filter_tuplePattern_le {p : ℕ} (π : Fin (2 * p) → Fin (2
       N ^ (Finset.univ.image π).card := by
   set S : Finset (Fin (2 * p)) := Finset.univ.image π
   let f : (Fin (2 * p) → Fin N) → ({u : Fin (2 * p) // u ∈ S} → Fin N) :=
-    fun t u ↦ t u.1
+    fun t u ↦ t u.val
   have hinj : Set.InjOn f
       (Finset.univ.filter fun t : Fin (2 * p) → Fin N ↦ tuplePattern t = π) := by
     intro t₁ ht₁ t₂ ht₂ hfeq
@@ -747,7 +747,7 @@ theorem integral_norm_avg_rowColFluct_invDiag_pow_le {μ : UpperIdx N → Measur
   have hCbad_nn : 0 ≤ C_bad := by dsimp only [C_bad, fluctBadConst]; positivity
   let baseFac (i : Fin N) (c : Bool) : ResFactor N := ⟨i, c, .base ∅⟩
   let baseTerm (t : Fin (2 * p) → Fin N) : Fin (2 * p) → ResFactor N :=
-    fun r ↦ baseFac (t r) (decide (p ≤ r.1))
+    fun r ↦ baseFac (t r) (decide (p ≤ r.val))
   have hbase_wf (t : Fin (2 * p) → Fin N) : TermWF p 0 (baseTerm t) := fun r ↦ by
     refine ⟨?_, by simp [baseTerm, baseFac], by simp [baseTerm, baseFac]⟩
     rw [factorWF_base]; exact ⟨Finset.notMem_empty _, by simp⟩
@@ -766,55 +766,56 @@ theorem integral_norm_avg_rowColFluct_invDiag_pow_le {μ : UpperIdx N → Measur
       ((‖∑ i : Fin N, Q i x‖ ^ (2 * p) : ℝ) : ℂ) =
         ∑ t : Fin (2 * p) → Fin N, ∏ r : Fin (2 * p), evalFactor μ z (baseTerm t r) x := by
     have hprod_conj : ∀ w : ℂ,
-        ∏ r : Fin (2 * p), conjBool (decide (p ≤ r.1)) w = ((‖w‖ ^ (2 * p) : ℝ) : ℂ) := by
+        ∏ r : Fin (2 * p), conjBool (decide (p ≤ r.val)) w = ((‖w‖ ^ (2 * p) : ℝ) : ℂ) := by
       intro w
-      have hsplit : ∏ r : Fin (2 * p), conjBool (decide (p ≤ r.1)) w =
-          (∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.1 < p),
-            conjBool (decide (p ≤ r.1)) w) *
-          (∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.1 < p),
-            conjBool (decide (p ≤ r.1)) w) :=
-        (Finset.prod_filter_mul_prod_filter_not Finset.univ (fun r : Fin (2 * p) ↦ r.1 < p) _).symm
+      have hsplit : ∏ r : Fin (2 * p), conjBool (decide (p ≤ r.val)) w =
+          (∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.val < p),
+            conjBool (decide (p ≤ r.val)) w) *
+          (∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.val < p),
+            conjBool (decide (p ≤ r.val)) w) :=
+        (Finset.prod_filter_mul_prod_filter_not Finset.univ (fun r : Fin
+            (2 * p) ↦ r.val < p) _).symm
       rw [hsplit]
-      have h1 : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.1 < p),
-            conjBool (decide (p ≤ r.1)) w = w ^ p := by
-        have hcongr : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.1 < p),
-              conjBool (decide (p ≤ r.1)) w =
-            ∏ _r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.1 < p), w :=
+      have h1 : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.val < p),
+            conjBool (decide (p ≤ r.val)) w = w ^ p := by
+        have hcongr : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.val < p),
+              conjBool (decide (p ≤ r.val)) w =
+            ∏ _r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ r.val < p), w :=
           Finset.prod_congr rfl fun r hr ↦ by
-            have hlt : r.1 < p := (Finset.mem_filter.mp hr).2
-            have hnot : ¬ p ≤ r.1 := by omega
+            have hlt : r.val < p := (Finset.mem_filter.mp hr).2
+            have hnot : ¬ p ≤ r.val := by omega
             simp [hnot]
         rw [hcongr, Finset.prod_const]
         congr 1
         refine (Finset.card_bij
-          (s := Finset.univ.filter fun r : Fin (2 * p) ↦ r.1 < p)
+          (s := Finset.univ.filter fun r : Fin (2 * p) ↦ r.val < p)
           (t := (Finset.univ : Finset (Fin p)))
-          (fun r hr ↦ ⟨r.1, (Finset.mem_filter.mp hr).2⟩)
+          (fun r hr ↦ ⟨r.val, (Finset.mem_filter.mp hr).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-          (fun u _ ↦ ⟨⟨u.1, by omega⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩, rfl⟩)).trans (by simp)
-      have h2 : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.1 < p),
-            conjBool (decide (p ≤ r.1)) w = (star w) ^ p := by
-        have hcongr : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.1 < p),
-              conjBool (decide (p ≤ r.1)) w =
-            ∏ _r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.1 < p), star w :=
+          (fun u _ ↦ ⟨⟨u.val, by omega⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.isLt⟩, rfl⟩)).trans (by simp)
+      have h2 : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.val < p),
+            conjBool (decide (p ≤ r.val)) w = (star w) ^ p := by
+        have hcongr : ∏ r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.val < p),
+              conjBool (decide (p ≤ r.val)) w =
+            ∏ _r ∈ Finset.univ.filter (fun r : Fin (2 * p) ↦ ¬ r.val < p), star w :=
           Finset.prod_congr rfl fun r hr ↦ by
-            have hge : p ≤ r.1 := Nat.le_of_not_lt (Finset.mem_filter.mp hr).2
+            have hge : p ≤ r.val := Nat.le_of_not_lt (Finset.mem_filter.mp hr).2
             simp [hge]
         rw [hcongr, Finset.prod_const]
         congr 1
         refine (Finset.card_bij
-          (s := Finset.univ.filter fun r : Fin (2 * p) ↦ ¬ r.1 < p)
+          (s := Finset.univ.filter fun r : Fin (2 * p) ↦ ¬ r.val < p)
           (t := (Finset.univ : Finset (Fin p)))
-          (fun r hr ↦ ⟨r.1 - p, by have := r.2; have := (Finset.mem_filter.mp hr).2; omega⟩)
+          (fun r hr ↦ ⟨r.val - p, by have := r.isLt; have := (Finset.mem_filter.mp hr).2; omega⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun r₁ hr₁ r₂ hr₂ h ↦ by
-            have h1' : p ≤ r₁.1 := Nat.le_of_not_lt (Finset.mem_filter.mp hr₁).2
-            have h2' : p ≤ r₂.1 := Nat.le_of_not_lt (Finset.mem_filter.mp hr₂).2
-            have hv : r₁.1 - p = r₂.1 - p := congrArg Fin.val h
+            have h1' : p ≤ r₁.val := Nat.le_of_not_lt (Finset.mem_filter.mp hr₁).2
+            have h2' : p ≤ r₂.val := Nat.le_of_not_lt (Finset.mem_filter.mp hr₂).2
+            have hv : r₁.val - p = r₂.val - p := congrArg Fin.val h
             exact Fin.ext (by omega))
-          (fun u _ ↦ ⟨⟨u.1 + p, by omega⟩,
+          (fun u _ ↦ ⟨⟨u.val + p, by omega⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
             Fin.ext (by simp)⟩)).trans (by simp)
       rw [h1, h2, ← mul_pow]
@@ -823,13 +824,13 @@ theorem integral_norm_avg_rowColFluct_invDiag_pow_le {μ : UpperIdx N → Measur
       rw [hmul, ← Complex.ofReal_pow, ← pow_mul, mul_comm 2 p]
     rw [← hprod_conj (∑ i : Fin N, Q i x)]
     have hsum_conj (r : Fin (2 * p)) :
-        conjBool (decide (p ≤ r.1)) (∑ i : Fin N, Q i x) =
-          ∑ i : Fin N, evalFactor μ z (baseFac i (decide (p ≤ r.1))) x := by
+        conjBool (decide (p ≤ r.val)) (∑ i : Fin N, Q i x) =
+          ∑ i : Fin N, evalFactor μ z (baseFac i (decide (p ≤ r.val))) x := by
       simp_rw [heval_base]
-      cases decide (p ≤ r.1) <;> simp
+      cases decide (p ≤ r.val) <;> simp
     simp_rw [hsum_conj]
     exact Fintype.prod_sum fun (r : Fin (2 * p)) (i : Fin N) ↦
-      evalFactor μ z (baseFac i (decide (p ≤ r.1))) x
+      evalFactor μ z (baseFac i (decide (p ≤ r.val))) x
   have hsum_complex_int : Integrable (fun x ↦ ((‖∑ i : Fin N, Q i x‖ ^ (2 * p) : ℝ) : ℂ))
       (Measure.pi μ) := by
     simp_rw [hexpand_pt]

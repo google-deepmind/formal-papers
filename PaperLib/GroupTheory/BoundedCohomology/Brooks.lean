@@ -21,6 +21,11 @@ four-corner Brooks quasimorphisms on non-abelian free groups.
 - `FreeGroup.brooksCyclic`, `FreeGroup.quasimorphismDefect_brooksCyclic`,
   `FreeGroup.homogenize_brooksCyclic_commutator`,
   `FreeGroup.quasimorphismDefect_homogenize_brooksCyclic`.
+
+## References
+
+* Petr Kiyashko, *Bases for counting functions on free monoids and groups*, arXiv:2306.15520
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

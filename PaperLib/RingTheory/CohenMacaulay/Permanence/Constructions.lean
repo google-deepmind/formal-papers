@@ -79,7 +79,7 @@ theorem isCohenMacaulayRing_maximalIdeal_iff :
     TauCeti.Ring.isCohenMacaulay_iff_of_isLocalRing,
     Module.isCohenMacaulay_iff_depth_eq, Module.isCohenMacaulay_iff_depth_eq,
     Module.supportDim_self_eq_ringKrullDim, Module.supportDim_self_eq_ringKrullDim,
-    depth_self_maximalIdeal_eq, TauCeti.AdicCompletion.ringKrullDim_eq]
+    depth_self_maximalIdeal_eq, TauCeti.AdicCompletion.ringKrullDim_eq le_rfl]
 
 /-- The `𝔪`-adic completion of a Cohen–Macaulay local ring is a Cohen–Macaulay ring. -/
 instance instIsCohenMacaulayMaximalIdeal {A : Type u} [CommRing A] [IsLocalRing A]
@@ -263,14 +263,14 @@ private noncomputable def locToBase (m : Ideal R) [m.IsPrime] :
   IsLocalization.lift (M := (m.comap (PowerSeries.constantCoeff (R := R))).primeCompl)
     (g := (algebraMap R (Localization.AtPrime m)).comp (PowerSeries.constantCoeff (R := R)))
     fun s ↦ IsLocalization.map_units (Localization.AtPrime m)
-      (⟨PowerSeries.constantCoeff s.1, s.2⟩ : m.primeCompl)
+      (⟨PowerSeries.constantCoeff s.val, s.property⟩ : m.primeCompl)
 
 private theorem locToBase_surjective (m : Ideal R) [m.IsPrime] :
     Function.Surjective (locToBase m) := fun z ↦ by
   obtain ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj m.primeCompl z
   have hsM : PowerSeries.C (s : R) ∈ (m.comap (PowerSeries.constantCoeff (R := R))).primeCompl := by
     change PowerSeries.constantCoeff (PowerSeries.C (s : R)) ∉ m
-    rw [PowerSeries.constantCoeff_C]; exact s.2
+    rw [PowerSeries.constantCoeff_C]; exact s.property
   refine ⟨IsLocalization.mk' _ (PowerSeries.C r) ⟨PowerSeries.C (s : R), hsM⟩, ?_⟩
   rw [locToBase, IsLocalization.lift_mk'_spec]
   simpa [RingHom.comp_apply, PowerSeries.constantCoeff_C, mul_comm] using hrs.symm
@@ -291,8 +291,9 @@ private theorem ker_locToBase (m : Ideal R) [m.IsPrime] :
         PowerSeries.constantCoeff (PowerSeries.C (c : R) * f) = 0)
     have hcM : PowerSeries.C (c : R) ∈ M.primeCompl := by
       change PowerSeries.constantCoeff (PowerSeries.C (c : R)) ∉ m
-      rw [PowerSeries.constantCoeff_C]; exact c.2
-    have hsM : PowerSeries.C (c : R) * (s : R⟦X⟧) ∈ M.primeCompl := M.primeCompl.mul_mem hcM s.2
+      rw [PowerSeries.constantCoeff_C]; exact c.property
+    have hsM : PowerSeries.C (c : R) * (s : R⟦X⟧) ∈ M.primeCompl :=
+        M.primeCompl.mul_mem hcM s.property
     refine (?_ : x = IsLocalization.mk' A g ⟨_, hsM⟩ * algebraMap R⟦X⟧ A PowerSeries.X) ▸
       Ideal.mem_span_singleton.mpr ⟨_, mul_comm _ _⟩
     refine (IsLocalization.map_units A ⟨_, hsM⟩).mul_left_inj.mp ?_
@@ -408,9 +409,9 @@ private theorem isLocalization_prod_top (p : Ideal R) [p.IsPrime] [(prod p (⊤ 
     ((algebraMap R (Localization.AtPrime p)).comp (RingHom.fst R S)).toAlgebra
   exact ⟨fun ⟨x, hx⟩ ↦ IsLocalization.map_units _ (⟨x.1, fun h1 ↦ hx ⟨h1, trivial⟩⟩ : p.primeCompl),
     fun z ↦ let ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj p.primeCompl z
-      ⟨((r, 0), ⟨(s, 1), fun h ↦ s.2 h.1⟩), hrs⟩,
+      ⟨((r, 0), ⟨(s, 1), fun h ↦ s.property h.1⟩), hrs⟩,
     fun hxy ↦ let ⟨c, hc⟩ := (IsLocalization.eq_iff_exists p.primeCompl _).mp hxy
-      ⟨⟨(c, 0), fun h ↦ c.2 h.1⟩, Prod.ext hc (by simp)⟩⟩
+      ⟨⟨(c, 0), fun h ↦ c.property h.1⟩, Prod.ext hc (by simp)⟩⟩
 
 /-- Canonical ring isomorphism `(R × S)_{p × S} ≃+* R_p` for any prime ideal `p` of `R`. -/
 noncomputable def prodLocalizationInlEquiv (p : Ideal R) [p.IsPrime]
@@ -447,9 +448,9 @@ private theorem isLocalization_top_prod (q : Ideal S) [q.IsPrime] [(prod (⊤ : 
     ((algebraMap S (Localization.AtPrime q)).comp (RingHom.snd R S)).toAlgebra
   exact ⟨fun ⟨x, hx⟩ ↦ IsLocalization.map_units _ (⟨x.2, fun h2 ↦ hx ⟨trivial, h2⟩⟩ : q.primeCompl),
     fun z ↦ let ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj q.primeCompl z
-      ⟨((0, r), ⟨(1, s), fun h ↦ s.2 h.2⟩), hrs⟩,
+      ⟨((0, r), ⟨(1, s), fun h ↦ s.property h.2⟩), hrs⟩,
     fun hxy ↦ let ⟨c, hc⟩ := (IsLocalization.eq_iff_exists q.primeCompl _).mp hxy
-      ⟨⟨(0, c), fun h ↦ c.2 h.2⟩, Prod.ext (by simp) hc⟩⟩
+      ⟨⟨(0, c), fun h ↦ c.property h.2⟩, Prod.ext (by simp) hc⟩⟩
 
 /-- Canonical ring isomorphism `(R × S)_{R × q} ≃+* S_q` for any prime ideal `q` of `S`. -/
 noncomputable def prodLocalizationInrEquiv (q : Ideal S) [q.IsPrime]

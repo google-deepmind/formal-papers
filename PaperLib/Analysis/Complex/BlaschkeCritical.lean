@@ -35,6 +35,11 @@ $B_{u, A}(z) = u \prod_{a \in A} (z - a) / (1 - \overline{a} z)$.
   `Complex.mem_ball_of_mem_blaschkeCriticalPoints_inter_poleFreeDisc`,
   `Complex.inv_conj_mem_blaschkeCriticalPoints_iff`: finiteness ($\le 2 \#A - 2$), angular
   positivity, unit-disc interior localization, and circle-reflection symmetry of critical points.
+
+## References
+
+* Tamas Dozsa, Ferenc Schipp, *A generalization of the root function*, arXiv:2108.02042 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

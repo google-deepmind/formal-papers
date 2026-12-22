@@ -54,6 +54,11 @@ universe-polymorphic vertex types `V : Type u`, following Lampis (2012)
   `SimpleGraph.neighborhoodDiversity_cycleGraph_four`,
   `SimpleGraph.neighborhoodDiversity_pathGraph_four`,
   `SimpleGraph.neighborhoodDiversity_cycleGraph_five`
+
+## References
+
+* Michal Dvořák, Dušan Knop, Michal Opler, Jan Pokorný, Ondřej Suchý, et al., *Density of
+  Traceable Graphs*, arXiv:2506.22269 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,7 @@ theorem IsTwinPartition.sum_card_eq {I : Type*} [Fintype V] [Fintype I] {P : I �
     (hP : G.IsTwinPartition P) : ∑ i : I, (P i).ncard = Fintype.card V := by
   classical
   let e : (Σ i : I, P i) ≃ V :=
-    { toFun := fun x ↦ x.2.1
+    { toFun := fun x ↦ x.2.val
       invFun := fun v ↦
         ⟨(hP.exists_unique_mem v).exists.choose,
           ⟨v, (hP.exists_unique_mem v).exists.choose_spec⟩⟩
@@ -430,13 +435,13 @@ theorem hasNeighborhoodDiversity_iff :
 theorem HasNeighborhoodDiversity.mono (hd : G.HasNeighborhoodDiversity d₁) (hle : d₁ ≤ d₂) :
     G.HasNeighborhoodDiversity d₂ := by
   obtain ⟨P, hP⟩ := hasNeighborhoodDiversity_iff.mp hd
-  let P' : Fin d₂ → Set V := fun j ↦ if h : j.1 < d₁ then P ⟨j.1, h⟩ else ∅
+  let P' : Fin d₂ → Set V := fun j ↦ if h : j.val < d₁ then P ⟨j.val, h⟩ else ∅
   rw [hasNeighborhoodDiversity_iff]
   refine ⟨P', isTwinPartition_iff.mpr ⟨?_, ?_, fun j ↦ ?_⟩⟩
   · intro i j hij
-    by_cases hi : i.1 < d₁ <;> by_cases hj : j.1 < d₁
+    by_cases hi : i.val < d₁ <;> by_cases hj : j.val < d₁
     · simp only [P', hi, ↓reduceDIte, hj]
-      have hne : (⟨i.1, hi⟩ : Fin d₁) ≠ ⟨j.1, hj⟩ := fun heq ↦
+      have hne : (⟨i.val, hi⟩ : Fin d₁) ≠ ⟨j.val, hj⟩ := fun heq ↦
         hij (Fin.ext (Fin.mk.inj heq))
       exact hP.disjoint hne
     · simp [P', hj]
@@ -445,10 +450,10 @@ theorem HasNeighborhoodDiversity.mono (hd : G.HasNeighborhoodDiversity d₁) (hl
   · ext v
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hP.iUnion_eq_univ.symm ▸ Set.mem_univ v)
-    refine ⟨⟨i.1, lt_of_lt_of_le i.2 hle⟩, ?_⟩
-    simp only [P', i.2, ↓reduceDIte]
+    refine ⟨⟨i.val, lt_of_lt_of_le i.isLt hle⟩, ?_⟩
+    simp only [P', i.isLt, ↓reduceDIte]
     exact hi
-  · by_cases hj : j.1 < d₁
+  · by_cases hj : j.val < d₁
     · simp only [P', hj, ↓reduceDIte]
       exact hP.isTwinClass _
     · simp [P', hj]
@@ -783,7 +788,7 @@ theorem neighborhoodDiversity_bot_fin {n : ℕ} (hn : 1 ≤ n) :
 classes `{0, 2}` and `{1, 3}`. -/
 theorem neighborhoodDiversity_cycleGraph_four : (cycleGraph 4).neighborhoodDiversity = 2 := by
   have h13 : (cycleGraph 4).IsFalseTwin 1 3 := by decide
-  let P : Fin 2 → Set (Fin 4) := fun i ↦ if i.1 = 0 then {0, 2} else {1, 3}
+  let P : Fin 2 → Set (Fin 4) := fun i ↦ if i.val = 0 then {0, 2} else {1, 3}
   have hP : (cycleGraph 4).IsTwinPartition P := by
     rw [isTwinPartition_iff]
     refine ⟨fun i j hij ↦ ?_, ?_, fun i ↦ ?_⟩

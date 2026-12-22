@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.HolomorphicSemigroup.Generator
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 
 /-!
@@ -30,6 +31,11 @@ the harmonic minimum principle, and concrete quadratic generator family witnesse
   `Complex.isTotallyExtremalFor_quadGeneratorFamily`,
   `Complex.admitsTotallyExtremalNet_quadGeneratorFamily`: quadratic generator family furnishing
   domain-authentic positive and negative witnesses.
+
+## References
+
+* Fiana Jacobzon, *On one filtration of holomorphic functions*, arXiv:2512.21405 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section

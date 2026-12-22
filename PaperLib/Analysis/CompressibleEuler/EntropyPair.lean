@@ -67,6 +67,11 @@ spatial dimension `d : ℕ`:
   `CompressibleEuler.viscous_entropy_dissipation_nonneg`, `CompressibleEuler.hmsDiffusivity`,
   `CompressibleEuler.hmsDiffusivity_transpose`, `CompressibleEuler.hmsDiffusivity_quadForm_nonneg`,
   `CompressibleEuler.sum_hmsDiffusivity_mulVec_eq_viscousFlux`
+
+## References
+
+* Andrew Giuliani, *A two-dimensional stabilized discontinuous Galerkin method on curvilinear
+  embedded boundary grids*, arXiv:2102.01857 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

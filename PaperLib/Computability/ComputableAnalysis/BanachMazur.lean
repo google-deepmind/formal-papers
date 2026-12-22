@@ -54,6 +54,12 @@ the Cauchy representation `cauchyRepReal`, and the semi-decidability of strict r
   `Computability.rePred_lt_rat_of_isComputableMap_nat_cauchyRepReal`,
   `Computability.rePred_rat_lt_of_isComputableMap_nat_cauchyRepReal`,
   `Computability.exists_computable_seq_not_computablePred_pos`.
+
+## References
+
+* Holger Boche, Rafael F. Schaefer, H. Vincent Poor, *Algorithmic Computability and
+  Approximability of Capacity-Achieving Input Distributions*, arXiv:2202.12617 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,31 +72,31 @@ namespace Weihrauch.Representation
 via `δ i` along `unpairSeq w i.1`. -/
 def piFin {n : ℕ} {X : Fin n → Type*} (δ : ∀ i : Fin n, Representation (X i)) :
     Representation (∀ i : Fin n, X i) where
-  toPFun w := ⟨∀ i : Fin n, unpairSeq w i.1 ∈ (δ i).dom,
-    fun h i ↦ (δ i).eval (unpairSeq w i.1) (h i)⟩
+  toPFun w := ⟨∀ i : Fin n, unpairSeq w i.val ∈ (δ i).dom,
+    fun h i ↦ (δ i).eval (unpairSeq w i.val) (h i)⟩
   surjective x := by
     choose f hf using fun i : Fin n ↦ (δ i).exists_isName (x i)
     let g : ℕ → ℕ → ℕ := fun k ↦ if hk : k < n then f ⟨k, hk⟩ else fun _ ↦ 0
-    have hname : ∀ i : Fin n, (δ i).IsName (unpairSeq (pairSeq g) i.1) (x i) := fun i ↦ by
-      simpa [g, i.2] using hf i
+    have hname : ∀ i : Fin n, (δ i).IsName (unpairSeq (pairSeq g) i.val) (x i) := fun i ↦ by
+      simpa [g, i.isLt] using hf i
     exact ⟨pairSeq g, fun i ↦ (hname i).mem_dom, funext fun i ↦ (hname i).eval_eq _⟩
 
 /-- Definitional equality for `(piFin δ).toPFun`. -/
 theorem piFin_def {n : ℕ} {X : Fin n → Type*} (δ : ∀ i : Fin n, Representation (X i)) (w : ℕ → ℕ) :
-    (piFin δ) w = ⟨∀ i : Fin n, unpairSeq w i.1 ∈ (δ i).dom,
-      fun h i ↦ (δ i).eval (unpairSeq w i.1) (h i)⟩ := by rfl
+    (piFin δ) w = ⟨∀ i : Fin n, unpairSeq w i.val ∈ (δ i).dom,
+      fun h i ↦ (δ i).eval (unpairSeq w i.val) (h i)⟩ := by rfl
 
 /-- Domain of the standard finite product representation `piFin δ`. -/
 @[simp, grind =]
 theorem piFin_dom {n : ℕ} {X : Fin n → Type*} (δ : ∀ i : Fin n, Representation (X i)) :
-    (piFin δ).dom = {w | ∀ i : Fin n, unpairSeq w i.1 ∈ (δ i).dom} :=
+    (piFin δ).dom = {w | ∀ i : Fin n, unpairSeq w i.val ∈ (δ i).dom} :=
   Set.ext fun w ↦ by change ((piFin δ) w).Dom ↔ _; rw [piFin_def]; rfl
 
 /-- Naming characterization for `piFin δ`. -/
 @[simp, grind =]
 theorem isName_piFin_iff {n : ℕ} {X : Fin n → Type*} (δ : ∀ i : Fin n, Representation (X i))
     {w : ℕ → ℕ} {x : ∀ i : Fin n, X i} :
-    (piFin δ).IsName w x ↔ ∀ i : Fin n, (δ i).IsName (unpairSeq w i.1) (x i) :=
+    (piFin δ).IsName w x ↔ ∀ i : Fin n, (δ i).IsName (unpairSeq w i.val) (x i) :=
   ⟨fun ⟨hw, hx⟩ i ↦ hx ▸ (δ i).isName_eval (hw i),
     fun h ↦ ⟨fun i ↦ (h i).mem_dom, funext fun i ↦ (h i).eval_eq _⟩⟩
 
@@ -98,40 +104,40 @@ theorem isName_piFin_iff {n : ℕ} {X : Fin n → Type*} (δ : ∀ i : Fin n, Re
 @[simp, grind =]
 theorem mem_piFin_iff {n : ℕ} {X : Fin n → Type*} {δ : ∀ i : Fin n, Representation (X i)}
     {w : ℕ → ℕ} {x : ∀ i : Fin n, X i} :
-    x ∈ piFin δ w ↔ ∀ i : Fin n, x i ∈ δ i (unpairSeq w i.1) :=
+    x ∈ piFin δ w ↔ ∀ i : Fin n, x i ∈ δ i (unpairSeq w i.val) :=
   isName_piFin_iff δ
 
 /-- Finite indexed product representation `piEquivFin e δ` of `∀ i : ι, X i` along an explicit
 bijection `e : ι ≃ Fin n`, decoding coordinate `i` via `δ i` along `unpairSeq w (e i).1`. -/
 def piEquivFin {ι : Type*} {n : ℕ} (e : ι ≃ Fin n) {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) : Representation (∀ i : ι, X i) where
-  toPFun w := ⟨∀ i : ι, unpairSeq w (e i).1 ∈ (δ i).dom,
-    fun h i ↦ (δ i).eval (unpairSeq w (e i).1) (h i)⟩
+  toPFun w := ⟨∀ i : ι, unpairSeq w (e i).val ∈ (δ i).dom,
+    fun h i ↦ (δ i).eval (unpairSeq w (e i).val) (h i)⟩
   surjective x := by
     choose f hf using fun i : ι ↦ (δ i).exists_isName (x i)
     let g : ℕ → ℕ → ℕ := fun k ↦ if hk : k < n then f (e.symm ⟨k, hk⟩) else fun _ ↦ 0
-    have hname : ∀ i : ι, (δ i).IsName (unpairSeq (pairSeq g) (e i).1) (x i) := fun i ↦ by
-      simpa [g, (e i).2] using hf i
+    have hname : ∀ i : ι, (δ i).IsName (unpairSeq (pairSeq g) (e i).val) (x i) := fun i ↦ by
+      simpa [g, (e i).isLt] using hf i
     exact ⟨pairSeq g, fun i ↦ (hname i).mem_dom, funext fun i ↦ (hname i).eval_eq _⟩
 
 /-- Definitional equality for `(piEquivFin e δ).toPFun`. -/
 theorem piEquivFin_def {ι : Type*} {n : ℕ} (e : ι ≃ Fin n) {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) (w : ℕ → ℕ) :
-    (piEquivFin e δ) w = ⟨∀ i : ι, unpairSeq w (e i).1 ∈ (δ i).dom,
-      fun h i ↦ (δ i).eval (unpairSeq w (e i).1) (h i)⟩ := by rfl
+    (piEquivFin e δ) w = ⟨∀ i : ι, unpairSeq w (e i).val ∈ (δ i).dom,
+      fun h i ↦ (δ i).eval (unpairSeq w (e i).val) (h i)⟩ := by rfl
 
 /-- Domain of `piEquivFin e δ`. -/
 @[simp, grind =]
 theorem piEquivFin_dom {ι : Type*} {n : ℕ} (e : ι ≃ Fin n) {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) :
-    (piEquivFin e δ).dom = {w | ∀ i : ι, unpairSeq w (e i).1 ∈ (δ i).dom} :=
+    (piEquivFin e δ).dom = {w | ∀ i : ι, unpairSeq w (e i).val ∈ (δ i).dom} :=
   Set.ext fun w ↦ by change ((piEquivFin e δ) w).Dom ↔ _; rw [piEquivFin_def]; rfl
 
 /-- Naming characterization for `piEquivFin e δ`. -/
 @[simp, grind =]
 theorem isName_piEquivFin_iff {ι : Type*} {n : ℕ} (e : ι ≃ Fin n) {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) {w : ℕ → ℕ} {x : ∀ i : ι, X i} :
-    (piEquivFin e δ).IsName w x ↔ ∀ i : ι, (δ i).IsName (unpairSeq w (e i).1) (x i) :=
+    (piEquivFin e δ).IsName w x ↔ ∀ i : ι, (δ i).IsName (unpairSeq w (e i).val) (x i) :=
   ⟨fun ⟨hw, hx⟩ i ↦ hx ▸ (δ i).isName_eval (hw i),
     fun h ↦ ⟨fun i ↦ (h i).mem_dom, funext fun i ↦ (h i).eval_eq _⟩⟩
 
@@ -139,7 +145,7 @@ theorem isName_piEquivFin_iff {ι : Type*} {n : ℕ} (e : ι ≃ Fin n) {X : ι 
 @[simp, grind =]
 theorem mem_piEquivFin_iff {ι : Type*} {n : ℕ} {e : ι ≃ Fin n} {X : ι → Type*}
     {δ : ∀ i : ι, Representation (X i)} {w : ℕ → ℕ} {x : ∀ i : ι, X i} :
-    x ∈ piEquivFin e δ w ↔ ∀ i : ι, x i ∈ δ i (unpairSeq w (e i).1) :=
+    x ∈ piEquivFin e δ w ↔ ∀ i : ι, x i ∈ δ i (unpairSeq w (e i).val) :=
   isName_piEquivFin_iff e δ
 
 /-- Along `_root_.Equiv.refl (Fin n)`, `piEquivFin` coincides with `piFin`. -/
@@ -163,7 +169,7 @@ theorem piFintype_def {ι : Type*} [Fintype ι] {X : ι → Type*}
 @[simp, grind =]
 theorem piFintype_dom {ι : Type*} [Fintype ι] {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) :
-    (piFintype δ).dom = {w | ∀ i : ι, unpairSeq w (Fintype.equivFin ι i).1 ∈ (δ i).dom} := by
+    (piFintype δ).dom = {w | ∀ i : ι, unpairSeq w (Fintype.equivFin ι i).val ∈ (δ i).dom} := by
   rw [piFintype_def, piEquivFin_dom]
 
 /-- Naming characterization for `piFintype δ`. -/
@@ -171,14 +177,14 @@ theorem piFintype_dom {ι : Type*} [Fintype ι] {X : ι → Type*}
 theorem isName_piFintype_iff {ι : Type*} [Fintype ι] {X : ι → Type*}
     (δ : ∀ i : ι, Representation (X i)) {w : ℕ → ℕ} {x : ∀ i : ι, X i} :
     (piFintype δ).IsName w x ↔
-      ∀ i : ι, (δ i).IsName (unpairSeq w (Fintype.equivFin ι i).1) (x i) :=
+      ∀ i : ι, (δ i).IsName (unpairSeq w (Fintype.equivFin ι i).val) (x i) :=
   isName_piEquivFin_iff (Fintype.equivFin ι) δ
 
 /-- Membership characterization for `(piFintype δ) w`. -/
 @[simp, grind =]
 theorem mem_piFintype_iff {ι : Type*} [Fintype ι] {X : ι → Type*}
     {δ : ∀ i : ι, Representation (X i)} {w : ℕ → ℕ} {x : ∀ i : ι, X i} :
-    x ∈ piFintype δ w ↔ ∀ i : ι, x i ∈ δ i (unpairSeq w (Fintype.equivFin ι i).1) :=
+    x ∈ piFintype δ w ↔ ∀ i : ι, x i ∈ δ i (unpairSeq w (Fintype.equivFin ι i).val) :=
   isName_piFintype_iff δ
 
 end Weihrauch.Representation
@@ -211,7 +217,7 @@ private lemma isComputableMap_id_piEquivFin {ι : Type*} {n₁ n₂ : ℕ}
     (δ : ∀ i : ι, Representation (X i)) :
     IsComputableMap (Representation.piEquivFin e₁ δ) (Representation.piEquivFin e₂ δ)
       (PFun.id (∀ i : ι, X i)) := by
-  let σ : ℕ → ℕ := fun k ↦ if hk : k < n₂ then (e₁ (e₂.symm ⟨k, hk⟩)).1 else 0
+  let σ : ℕ → ℕ := fun k ↦ if hk : k < n₂ then (e₁ (e₂.symm ⟨k, hk⟩)).val else 0
   have hσ : Computable σ := computable_of_forall_ge_eq_zero n₂ fun k hk ↦ by
     simp [σ, not_lt.mpr hk]
   let idx : ℕ → ℕ := fun m ↦ Nat.pair (σ m.unpair.1) m.unpair.2
@@ -224,8 +230,8 @@ private lemma isComputableMap_id_piEquivFin {ι : Type*} {n₁ n₂ : ℕ}
     isRealizer_lift_iff.mpr fun p x hx ↦ ⟨fun m ↦ p (idx m), Part.mem_some _, ?_⟩⟩
   rw [Representation.mem_piEquivFin_iff] at hx ⊢
   intro i
-  have hσi : σ (e₂ i).1 = (e₁ i).1 := by simp [σ, (e₂ i).2]
-  have hunp : unpairSeq (fun m ↦ p (idx m)) (e₂ i).1 = unpairSeq p (e₁ i).1 :=
+  have hσi : σ (e₂ i).val = (e₁ i).val := by simp [σ, (e₂ i).isLt]
+  have hunp : unpairSeq (fun m ↦ p (idx m)) (e₂ i).val = unpairSeq p (e₁ i).val :=
     funext fun r ↦ by simp [idx, hσi]
   exact hunp ▸ hx i
 
@@ -259,10 +265,10 @@ theorem isComputableMap_eval_piEquivFin {ι : Type*} {n : ℕ} (e : ι ≃ Fin n
     (δ : ∀ j : ι, Representation (X j)) (i : ι) :
     IsComputableMap (Representation.piEquivFin e δ) (δ i)
       (((fun x : ∀ j : ι, X j ↦ x i) : (∀ j : ι, X j) → X i) : (∀ j : ι, X j) →. X i) := by
-  refine isComputableMap_iff.mpr ⟨fun p ↦ Part.some (untupleStream p (e i).1),
-    isType2Computable_untupleStream (e i).1,
-    isRealizer_lift_iff.mpr fun p x hx ↦ ⟨untupleStream p (e i).1, Part.mem_some _, ?_⟩⟩
-  have hunp : untupleStream p (e i).1 = unpairSeq p (e i).1 := funext fun _ ↦ by simp
+  refine isComputableMap_iff.mpr ⟨fun p ↦ Part.some (untupleStream p (e i).val),
+    isType2Computable_untupleStream (e i).val,
+    isRealizer_lift_iff.mpr fun p x hx ↦ ⟨untupleStream p (e i).val, Part.mem_some _, ?_⟩⟩
+  have hunp : untupleStream p (e i).val = unpairSeq p (e i).val := funext fun _ ↦ by simp
   exact hunp ▸ (Representation.mem_piEquivFin_iff.mp hx) i
 
 /-- Coordinate evaluation at `i : Fin n` is `(piFin δ, δ i)`-computable. -/
@@ -316,8 +322,8 @@ private lemma isComputableMap_finCons {n : ℕ} {X : Fin (n + 1) → Type*}
       funext fun _ ↦ by simp [piFinConsIdx]
     simpa [hunp0] using hp0
   · intro j
-    have hunpj : unpairSeq (fun idx ↦ w (piFinConsIdx idx)) (j.1 + 1) =
-        unpairSeq (oddSubseq w) j.1 := funext fun _ ↦ by simp [piFinConsIdx]
+    have hunpj : unpairSeq (fun idx ↦ w (piFinConsIdx idx)) (j.val + 1) =
+        unpairSeq (oddSubseq w) j.val := funext fun _ ↦ by simp [piFinConsIdx]
     rw [Fin.cons_succ, Fin.val_succ, hunpj]
     exact hptail j
 
@@ -372,11 +378,11 @@ theorem IsComputableMap.piFintypeMk_total {ι : Type*} [Fintype ι] {X : ι → 
   refine isComputableMap_iff.mpr ⟨F, hF, isRealizer_lift_iff.mpr fun p z hz ↦ ?_⟩
   obtain ⟨q, hqF, hqmem⟩ := isRealizer_lift_iff.mp hreal hz
   refine ⟨q, hqF, Representation.mem_piFintype_iff.mpr fun i ↦ ?_⟩
-  have hmem : ∀ (i' : ι) (m : ℕ), e.symm (e i) = i' → (e i).1 = m →
+  have hmem : ∀ (i' : ι) (m : ℕ), e.symm (e i) = i' → (e i).val = m →
       f i' z ∈ δ i' (unpairSeq q m) := by
     rintro _ _ rfl rfl
     exact (Representation.mem_piFin_iff.mp hqmem) (e i)
-  exact hmem i (e i).1 (e.symm_apply_apply i) rfl
+  exact hmem i (e i).val (e.symm_apply_apply i) rfl
 
 /-- Universal property of `Representation.piFintype` for computable total maps:
 `g : Z → ∀ i : ι, X i` is `(δZ, piFintype δ)`-computable iff every coordinate `z ↦ g z i` is
@@ -634,7 +640,7 @@ theorem isBanachMazurComputable_piFintype_tuple_iff {ι : Type*} [Fintype ι] {X
 theorem isComputableMap_subtype_lift_iff {X Z : Type*} {δZ : Representation Z}
     {δX : Representation X} {P : X → Prop} {g : Z → {x : X // P x}} :
     IsComputableMap δZ (δX.subtype P) (g : Z →. {x : X // P x}) ↔
-      IsComputableMap δZ δX (((fun z : Z ↦ (g z).1) : Z → X) : Z →. X) := by
+      IsComputableMap δZ δX (((fun z : Z ↦ (g z).val) : Z → X) : Z →. X) := by
   refine ⟨fun hg ↦ (isComputableMap_subtypeVal δX P).comp_total hg, fun hg ↦ ?_⟩
   obtain ⟨F, hF, hreal⟩ := isComputableMap_iff.mp hg
   refine isComputableMap_iff.mpr ⟨F, hF, isRealizer_lift_iff.mpr fun p z hz ↦ ?_⟩
@@ -648,11 +654,11 @@ theorem isBanachMazurComputable_iff_restrict_isComputablePoint {X Y : Type*}
     {δX : Representation X} {δY : Representation Y} {f : X →. Y} :
     IsBanachMazurComputable δX δY f ↔
       IsBanachMazurComputable (δX.subtype δX.IsComputablePoint) δY
-        (fun x : {x : X // δX.IsComputablePoint x} ↦ f x.1) := by
-  have hcomp_val : (fun x : {x : X // δX.IsComputablePoint x} ↦ f x.1) =
+        (fun x : {x : X // δX.IsComputablePoint x} ↦ f x.val) := by
+  have hcomp_val : (fun x : {x : X // δX.IsComputablePoint x} ↦ f x.val) =
       f.comp ((Subtype.val : {x : X // δX.IsComputablePoint x} → X) :
         {x : X // δX.IsComputablePoint x} →. X) := PFun.ext fun x y ↦
-    ⟨fun hy ↦ Part.mem_bind_iff.mpr ⟨x.1, Part.mem_some x.1, hy⟩,
+    ⟨fun hy ↦ Part.mem_bind_iff.mpr ⟨x.val, Part.mem_some x.val, hy⟩,
      fun h ↦ by
       obtain ⟨v, hv, hy⟩ := Part.mem_bind_iff.mp h
       rw [PFun.coe_val, Part.mem_some_iff] at hv
@@ -675,7 +681,7 @@ theorem isBanachMazurComputable_lift_iff_restrict_isComputablePoint {X Y : Type*
     {δX : Representation X} {δY : Representation Y} {f : X → Y} :
     IsBanachMazurComputable δX δY (f : X →. Y) ↔
       IsBanachMazurComputable (δX.subtype δX.IsComputablePoint) δY
-        (((fun x : {x : X // δX.IsComputablePoint x} ↦ f x.1) :
+        (((fun x : {x : X // δX.IsComputablePoint x} ↦ f x.val) :
           {x : X // δX.IsComputablePoint x} → Y) :
           {x : X // δX.IsComputablePoint x} →. Y) :=
   isBanachMazurComputable_iff_restrict_isComputablePoint

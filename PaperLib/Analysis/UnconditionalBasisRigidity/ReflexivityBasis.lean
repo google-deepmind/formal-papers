@@ -66,6 +66,12 @@ This module proves four foundational structural results for Banach spaces over `
 - `lp.moduleFinite_of_closed_of_embed_of_ne`,
   `ZeroAtInftyContinuousMap.moduleFinite_of_closed_of_embed_lp`,
   `lp.moduleFinite_of_closed_of_embed_zeroAtInfty`
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -125,11 +131,11 @@ theorem Submodule.exists_retraction_norm_le_of_continuousLinearEquiv_zeroAtInfty
     have : H = ⋂ m : M, {g : K | (g : WeakDual 𝕜 E) (m : E) = 0} := by ext g; simp [H]
     rw [this]
     exact isClosed_iInter fun m ↦
-      isClosed_eq ((WeakDual.eval_continuous (m : E)).comp continuous_subtype_val) continuous_const
+      isClosed_eq (WeakDual.continuous_eval continuous_subtypeVal (m : E)) continuous_const
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_compact
   have hH_compact : IsCompact H := hH_closed.isCompact
   have heval_cont (x : E) : Continuous (fun g : K ↦ (g : WeakDual 𝕜 E) x) :=
-    (WeakDual.eval_continuous x).comp continuous_subtype_val
+    WeakDual.continuous_eval continuous_subtypeVal x
   let fk : ℕ → K := fun n ↦ ⟨StrongDual.toWeakDual (f n), by
     simpa [K, Metric.mem_closedBall, dist_zero_right] using hf_le n⟩
   have hH_ne : H.Nonempty := ⟨⟨0, by simp [K, hC]⟩, fun _ ↦ rfl⟩
@@ -175,7 +181,8 @@ theorem Submodule.exists_retraction_norm_le_of_continuousLinearEquiv_zeroAtInfty
   let h : ℕ → StrongDual 𝕜 E := fun n ↦ WeakDual.toStrongDual (hk n : WeakDual 𝕜 E)
   let ψ : ℕ → StrongDual 𝕜 E := fun n ↦ f n - h n
   have hψ_norm (n : ℕ) : ‖ψ n‖ ≤ 2 * C := by
-    have hh_mem : WeakDual.toStrongDual (hk n : WeakDual 𝕜 E) ∈ Metric.closedBall 0 C := (hk n).2
+    have hh_mem : WeakDual.toStrongDual (hk n : WeakDual 𝕜 E) ∈ Metric.closedBall 0 C :=
+        (hk n).property
     have hh_le : ‖h n‖ ≤ C := by
       simpa only [Metric.mem_closedBall, dist_zero_right] using hh_mem
     linarith [norm_sub_le (f n) (h n), hf_le n]
@@ -249,7 +256,7 @@ private lemma not_isShrinking_of_embed_lp_one {𝕜 X : Type*} [RCLike 𝕜]
   obtain ⟨a, σ, hσ_mono, hσ_tend⟩ := CompactSpace.tendsto_subseq seqK
   have hcoord_tend (i : ℕ) : Tendsto (fun k ↦ b.coord i (x (σ k))) atTop (𝓝 (a i : 𝕜)) := by
     have hcont : Continuous (fun g : ∀ j, K j ↦ (g i : 𝕜)) :=
-      continuous_subtype_val.comp (continuous_apply i)
+      continuous_subtypeVal.comp (continuous_apply i)
     exact (hcont.tendsto a).comp hσ_tend
   let d : ℕ → X := fun k ↦ x (σ (2 * k)) - x (σ (2 * k + 1))
   have hd_coord (i : ℕ) : Tendsto (fun k ↦ b.coord i (d k)) atTop (𝓝 0) := by
@@ -437,13 +444,13 @@ theorem UnconditionalSchauderBasis.exists_closedComplemented_equiv_lp_one_of_not
       f t.2 = 1 ∧ 1 ≤ ‖t.2‖ ∧ ‖t.2‖ ≤ (b.nnNormProjBound + 1) / δ } :=
     fun n ↦ ⟨((hstep n).choose, (hstep n).choose_spec.choose),
       (hstep n).choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun _ mk ↦ (step mk).1.1
-  let u : ℕ → X := fun k ↦ (step (m k)).1.2
-  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step (m k)).2.1
+  let m : ℕ → ℕ := Nat.rec 0 fun _ mk ↦ (step mk).val.1
+  let u : ℕ → X := fun k ↦ (step (m k)).val.2
+  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step (m k)).property.1
   have hu_proj : ∀ k, b.proj (Finset.Ico (m k) (m (k + 1))) (u k) = u k :=
-    fun k ↦ (step (m k)).2.2.1
-  have hfu : ∀ k, f (u k) = 1 := fun k ↦ (step (m k)).2.2.2.1
-  have hu_le : ∀ k, ‖u k‖ ≤ (b.nnNormProjBound + 1) / δ := fun k ↦ (step (m k)).2.2.2.2.2
+    fun k ↦ (step (m k)).property.2.1
+  have hfu : ∀ k, f (u k) = 1 := fun k ↦ (step (m k)).property.2.2.1
+  have hu_le : ∀ k, ‖u k‖ ≤ (b.nnNormProjBound + 1) / δ := fun k ↦ (step (m k)).property.2.2.2.2
   have hdisj {j k : ℕ} (hjk : j ≠ k) :
       Disjoint (Finset.Ico (m j) (m (j + 1))) (Finset.Ico (m k) (m (k + 1))) := by
     have hmono : StrictMono m := strictMono_nat_of_lt_succ hm
@@ -570,8 +577,9 @@ theorem UnconditionalSchauderBasis.exists_closedComplemented_equiv_lp_one_of_not
   have hleft : LeftInverse Φ Ψ := fun c ↦ DFunLike.congr_fun hΦΨ c
   have hN_compl : Ψ.range.ClosedComplemented := Ψ.closedComplemented_range_of_leftInverse Φ hleft
   let eCLM : ℓ^1(ℕ, 𝕜) ≃L[𝕜] Ψ.range :=
-    ContinuousLinearEquiv.equivOfInverse Ψ.rangeRestrict (Φ.comp Ψ.range.subtypeL) hleft
-      fun ⟨_, c, rfl⟩ ↦ Subtype.ext (congrArg Ψ (hleft c))
+    ContinuousLinearEquiv.ofContinuousLinearMap Ψ.rangeRestrict (Φ.comp Ψ.range.subtypeL)
+      (ContinuousLinearMap.ext fun ⟨_, c, rfl⟩ ↦ Subtype.ext (congrArg Ψ (hleft c)))
+      (ContinuousLinearMap.ext hleft)
   exact ⟨Ψ.range, hN_compl, ⟨eCLM.symm⟩⟩
 
 /-- **Finol–Wójtowicz Theorem (2008)**: if `X` is a Banach space over `ℝ` or `ℂ` admitting an
@@ -628,6 +636,7 @@ theorem UnconditionalSchauderBasis.exists_closed_equiv_zeroAtInfty_of_not_isBoun
       rwa [hs_eq]
     obtain ⟨i, hi⟩ := hncoord x
     have hci := b.toSchauderBasis.coord_eq_of_hasSum hhs i
+      (by rw [SummationFilter.support_eq_univ]; trivial)
     rw [UnconditionalSchauderBasis.toSchauderBasis_coord] at hci
     exact hi hci
   rw [Metric.cauchySeq_iff] at hnot_cauchy; push Not at hnot_cauchy
@@ -659,15 +668,15 @@ theorem UnconditionalSchauderBasis.exists_closed_equiv_zeroAtInfty_of_not_isBoun
       δ ≤ ‖∑ i ∈ Finset.Ico p.1 p.2, a i • b i‖ } :=
     fun n ↦ ⟨((hex_block n).choose, (hex_block n).choose_spec.choose),
       (hex_block n).choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun _ prev ↦ (step prev).1.2
+  let m : ℕ → ℕ := Nat.rec 0 fun _ prev ↦ (step prev).val.2
   have hm : ∀ k, m k < m (k + 1) := fun k ↦
-    lt_of_le_of_lt (step (m k)).2.1 (step (m k)).2.2.1
-  let p₁ : ℕ → ℕ := fun k ↦ (step (m k)).1.1
+    lt_of_le_of_lt (step (m k)).property.1 (step (m k)).property.2.1
+  let p₁ : ℕ → ℕ := fun k ↦ (step (m k)).val.1
   let z : ℕ → X := fun k ↦ ∑ i ∈ Finset.Ico (p₁ k) (m (k + 1)), a i • b i
-  have hz_ge : ∀ k, δ ≤ ‖z k‖ := fun k ↦ (step (m k)).2.2.2
+  have hz_ge : ∀ k, δ ≤ ‖z k‖ := fun k ↦ (step (m k)).property.2.2
   have hz_proj : ∀ k, b.proj (Finset.Ico (m k) (m (k + 1))) (z k) = z k := fun k ↦ by
     have hsub : Finset.Ico (p₁ k) (m (k + 1)) ⊆ Finset.Ico (m k) (m (k + 1)) := fun i hi ↦ by
-      have hm_le : m k ≤ p₁ k := (step (m k)).2.1
+      have hm_le : m k ≤ p₁ k := (step (m k)).property.1
       rw [Finset.mem_Ico] at hi ⊢; omega
     simp only [z, GeneralSchauderBasis.proj_apply]
     have h1 : ∑ i ∈ Finset.Ico (p₁ k) (m (k + 1)), b.coord i (z k) • b i =
@@ -721,8 +730,8 @@ theorem UnconditionalSchauderBasis.exists_closed_equiv_zeroAtInfty_of_not_isBoun
             Disjoint (Finset.Ico (p₁ j) (m (j + 1))) (Finset.Ico (p₁ k) (m (k + 1))) := by
           have hmono : StrictMono m := strictMono_nat_of_lt_succ hm
           rw [Finset.disjoint_left]; intro i hij hik
-          have hj_le : m j ≤ p₁ j := (step (m j)).2.1
-          have hk_le : m k ≤ p₁ k := (step (m k)).2.1
+          have hj_le : m j ≤ p₁ j := (step (m j)).property.1
+          have hk_le : m k ≤ p₁ k := (step (m k)).property.1
           rw [Finset.mem_Ico] at hij hik
           rcases lt_or_gt_of_ne hjk with hlt | hgt
           · have : m (j + 1) ≤ m k := hmono.monotone (Nat.succ_le_of_lt hlt); omega
@@ -871,8 +880,9 @@ private lemma exists_proper_closed_equiv_of_closedComplemented_shift {𝕜 X E :
     rw [h2, map_zero] at hm_eq
     exact hv₀ (eM.symm.injective (by simpa [m₀] using hm_eq.symm))
   let eCLM : X ≃L[𝕜] U.range :=
-    ContinuousLinearEquiv.equivOfInverse U.rangeRestrict (V.comp U.range.subtypeL) hVU
-      fun ⟨_, x, rfl⟩ ↦ Subtype.ext (congrArg U (hVU x))
+    ContinuousLinearEquiv.ofContinuousLinearMap U.rangeRestrict (V.comp U.range.subtypeL)
+      (ContinuousLinearMap.ext fun ⟨_, x, rfl⟩ ↦ Subtype.ext (congrArg U (hVU x)))
+      (ContinuousLinearMap.ext hVU)
   exact ⟨U.range, hW_cl, hW_ne, ⟨eCLM.symm⟩⟩
 
 /-- **Reflexivity of Hyperplane-Rigid Unconditional-Basis Spaces**: if `Z` is a Banach space
@@ -932,10 +942,10 @@ theorem NormedSpace.surjective_inclusionInDoubleDual_of_unconditionalBasis_of_no
       { toFun := fun f ↦ ⟨({i : ℕ | 1 ≤ i} : Set ℕ).indicator (f ∘ fun i ↦ i - 1),
           (lp.memℓp f).indicator_comp hR_inj⟩
         map_add' := fun f g ↦ by
-          ext i; simp only [lp.coeFn_add, Pi.add_apply]
+          ext i; simp only [FunLike.coe_add, Pi.add_apply]
           by_cases hi : 1 ≤ i <;> simp [Set.indicator_of_mem, Set.indicator_of_notMem, hi]
         map_smul' := fun c f ↦ by
-          ext i; simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply]
+          ext i; simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply]
           by_cases hi : 1 ≤ i <;> simp [Set.indicator_of_mem, Set.indicator_of_notMem, hi] }
     let Rl1 : ℓ^1(ℕ, 𝕜) →L[𝕜] ℓ^1(ℕ, 𝕜) := Rl1lin.mkContinuous 1 fun f ↦ by
       rw [one_mul]
@@ -945,9 +955,9 @@ theorem NormedSpace.surjective_inclusionInDoubleDual_of_unconditionalBasis_of_no
       { toFun := fun f ↦ ⟨(Set.univ : Set ℕ).indicator (f ∘ fun i ↦ i + 1),
           (lp.memℓp f).indicator_comp hL_inj⟩
         map_add' := fun f g ↦ by
-          ext n; simp only [lp.coeFn_add, Pi.add_apply]; simp
+          ext n; simp only [FunLike.coe_add, Pi.add_apply]; simp
         map_smul' := fun c f ↦ by
-          ext n; simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply]; simp }
+          ext n; simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply]; simp }
     let Ll1 : ℓ^1(ℕ, 𝕜) →L[𝕜] ℓ^1(ℕ, 𝕜) := Ll1lin.mkContinuous 1 fun f ↦ by
       rw [one_mul]
       exact lp.norm_le_of_forall_eq_indicator_comp hL_inj fun _ ↦ rfl

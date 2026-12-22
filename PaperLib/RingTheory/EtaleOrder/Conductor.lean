@@ -91,6 +91,11 @@ $\mathfrak{f}(S, \mathcal{O}) = \{a \in \mathcal{O} \mid \forall b \in \mathcal{
   `Subalgebra.unitQuotientInjectiveHom_injective`, `Subalgebra.unitQuotientMulEquiv`,
   `Subalgebra.unitQuotientMulEquiv_def`, `Subalgebra.unitQuotientMulEquiv_apply`,
   `Subalgebra.unitQuotientMulEquiv_symm_mk`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +258,7 @@ base conductor ideal `TauCeti.Algebra.conductor S O` of $\mathcal{O}$ over $S$. 
   ext s
   simp only [Ideal.mem_comap, mem_conductorIdeal_iff, TauCeti.Algebra.mem_conductor_iff,
     Subalgebra.algebraMap_apply]
-  exact ⟨fun h b ↦ ⟨⟨(s : O) * b, h b⟩, rfl⟩, fun h b ↦ by obtain ⟨c, hc⟩ := h b; exact hc ▸ c.2⟩
+  exact ⟨fun h b ↦ ⟨⟨(s : O) * b, h b⟩, rfl⟩, fun h b ↦ let ⟨c, hc⟩ := h b; hc ▸ c.property⟩
 
 /-- For a $Z$-subalgebra $S \subseteq \mathcal{O}$ over a commutative ring $Z$ and ideals $F, J$ of
 $\mathcal{O}$ with $F \le \mathfrak{f}(S, \mathcal{O})$, contraction along $S \hookrightarrow
@@ -357,7 +362,7 @@ theorem localRingHom_bijective_of_not_conductorIdeal_le
     {S : Subalgebra Z O} {P : Ideal O} [P.IsPrime] (hP : ¬ S.conductorIdeal ≤ P)
     (p : Ideal S) [p.IsPrime] [P.LiesOver p] :
     Function.Bijective (Localization.localRingHom p P (algebraMap S O) (P.over_def p)) := by
-  obtain ⟨a, ha, haP⟩ := IsConcreteLE.not_le_iff_exists.mp hP
+  obtain ⟨a, ha, haP⟩ := not_le_iff_exists_mem_notMem.mp hP
   exact Localization.localRingHom_bijective_of_saturated_inf_eq_top O
     (top_le_iff.mp fun y _ ↦ ⟨a, ⟨haP, S.conductorIdeal_subset ha⟩, ha y⟩) p
 
@@ -487,9 +492,9 @@ theorem mem_range_unitsMap_iff_of_le_conductorIdeal (S : Subalgebra Z O) {I : Id
   have h₂ : (↑u⁻¹ : O) - s₂ ∈ I := by
     rw [← Ideal.Quotient.eq, hinv, ← hs₂, quotientComapToQuotientRingHom_mk]
   have hu_mem : (u : O) ∈ S := by
-    simpa only [mul_one, add_sub_cancel] using S.add_mem s₁.2 (hI h₁ 1)
+    simpa only [mul_one, add_sub_cancel] using S.add_mem s₁.property (hI h₁ 1)
   have huinv_mem : (↑u⁻¹ : O) ∈ S := by
-    simpa only [mul_one, add_sub_cancel] using S.add_mem s₂.2 (hI h₂ 1)
+    simpa only [mul_one, add_sub_cancel] using S.add_mem s₂.property (hI h₂ 1)
   exact ⟨⟨⟨u, hu_mem⟩, ⟨↑u⁻¹, huinv_mem⟩, Subtype.ext u.val_inv, Subtype.ext u.inv_val⟩,
     Units.ext rfl⟩
 
@@ -572,7 +577,7 @@ noncomputable def unitQuotientMulEquiv (S : Subalgebra Z O) {I : Ideal O}
         (S ⧸ I.comap (algebraMap S O)) →* (O ⧸ I))).range :=
   MulEquiv.ofBijective (S.unitQuotientInjectiveHom hI)
     ⟨S.unitQuotientInjectiveHom_injective hI, fun q ↦ by
-      induction q using Quotient.inductionOn' with | h w =>
+      induction q using Quotient.inductionOn with | h w =>
       obtain ⟨u, rfl⟩ := hsurj w
       exact ⟨QuotientGroup.mk u, rfl⟩⟩
 
@@ -583,7 +588,7 @@ lemma unitQuotientMulEquiv_def (S : Subalgebra Z O) {I : Ideal O}
     S.unitQuotientMulEquiv hI hsurj =
       MulEquiv.ofBijective (S.unitQuotientInjectiveHom hI)
         ⟨S.unitQuotientInjectiveHom_injective hI, fun q ↦ by
-          induction q using Quotient.inductionOn' with | h w =>
+          induction q using Quotient.inductionOn with | h w =>
           obtain ⟨u, rfl⟩ := hsurj w
           exact ⟨QuotientGroup.mk u, rfl⟩⟩ := rfl
 

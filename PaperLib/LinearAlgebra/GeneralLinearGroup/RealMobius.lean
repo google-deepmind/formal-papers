@@ -3,6 +3,7 @@ module
 public import PaperLib.LinearAlgebra.GeneralLinearGroup.ProjectiveSpecialLinear
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.Field.LinearFractional
 
 /-!
@@ -62,6 +63,11 @@ Lean axioms:
   `Matrix.ProjectiveSpecialLinearGroup.continuousOn_evalReal_Ico`,
   `Matrix.ProjectiveSpecialLinearGroup.bijOn_evalReal_Ico`,
   `Matrix.ProjectiveSpecialLinearGroup.transpose_mul_ne_mul_transpose_scaleDiag_upperRightHom`
+
+## References
+
+* Alexey Teplinsky, *Linear-fractional rotational interval exchange transformations*,
+  arXiv:2609.40261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,25 +78,24 @@ open scoped MatrixGroups OnePoint
 
 namespace OnePoint
 
-/-- The `PSL(2, ℝ)` action of `glPosToPSL2R g` on `OnePoint ℝ` agrees with the `GL(2, ℝ)` Möbius
-action of `g`. -/
+/-- The `PSL(2, ℝ)` action of `Matrix.GLPos.toPSL g` on `OnePoint ℝ` agrees with the `GL(2, ℝ)`
+Möbius action of `g`. -/
 theorem glPosToPSL2R_smul (g : GL(2, ℝ)⁺) (c : OnePoint ℝ) :
-    glPosToPSL2R g • c = (g : GL (Fin 2) ℝ) • c := by
-  rw [glPosToPSL2R_apply, OnePoint.pslMk_smul]
-  have hs_pos : 0 < Real.sqrt (g : GL (Fin 2) ℝ).det.val := Real.sqrt_pos.mpr g.property
-  let u : ℝˣ := Units.mk0 (Real.sqrt (g : GL (Fin 2) ℝ).det.val) hs_pos.ne'
+    Matrix.GLPos.toPSL g • c = (g : GL (Fin 2) ℝ) • c := by
+  rw [Matrix.GLPos.toPSL_apply, OnePoint.pslMk_smul]
+  have hs_pos : 0 < (g : GL (Fin 2) ℝ).det.val ^ ((Fintype.card (Fin 2) : ℝ)⁻¹) :=
+    Real.rpow_pos_of_pos g.property _
+  let u : ℝˣ := Units.mk0 ((g : GL (Fin 2) ℝ).det.val ^ ((Fintype.card (Fin 2) : ℝ)⁻¹)) hs_pos.ne'
   have hmul : (g : GL (Fin 2) ℝ) =
       Matrix.GeneralLinearGroup.scalar (Fin 2) u *
-        ((glPosToSL2R g : SL(2, ℝ)) : GL (Fin 2) ℝ) := by
+        ((Matrix.GLPos.toSL g : SL(2, ℝ)) : GL (Fin 2) ℝ) := by
     apply Units.ext
     rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar,
-      Matrix.SpecialLinearGroup.coe_GL_coe_matrix, glPosToSL2R_coe_matrix]
+      Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Matrix.GLPos.toSL_coe_matrix]
     ext i j
-    have hne : Real.sqrt ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det ≠ 0 := by
-      simpa [Matrix.GeneralLinearGroup.val_det_apply] using hs_pos.ne'
-    simp only [u, Matrix.scalar_apply, Matrix.GeneralLinearGroup.val_det_apply,
-      Matrix.diagonal_mul, Matrix.smul_apply, smul_eq_mul, Units.val_mk0]
-    rw [← mul_assoc, mul_inv_cancel₀ hne, one_mul]
+    simp only [u, Matrix.scalar_apply, Matrix.diagonal_mul, Matrix.smul_apply, smul_eq_mul,
+      Units.val_mk0]
+    rw [← mul_assoc, mul_inv_cancel₀ hs_pos.ne', one_mul]
   rw [hmul, mul_smul, TauCeti.scalar_smul_onePoint_eq_self]
 
 /-- The Möbius action of `ofEntries a b c d hdet` on an affine point `x : ℝ`. -/
@@ -105,15 +110,16 @@ theorem ofEntries_smul_infty_eq_ite (a b c d : ℝ) (hdet : 0 < a * d - b * c) :
       if c = 0 then ∞ else ((a / c : ℝ) : OnePoint ℝ) := by
   rw [OnePoint.smul_infty_eq_ite]; simp
 
-/-- The `PSL(2, ℝ)` action of `glPosToPSL2R (ofEntries a b c d hdet)` on an affine point `x : ℝ`. -/
+/-- The `PSL(2, ℝ)` action of `Matrix.GLPos.toPSL (ofEntries a b c d hdet)` on an affine point
+`x : ℝ`. -/
 theorem glPosToPSL2R_ofEntries_smul_coe_eq_ite (a b c d : ℝ) (hdet : 0 < a * d - b * c) (x : ℝ) :
-    glPosToPSL2R (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (x : OnePoint ℝ) =
+    Matrix.GLPos.toPSL (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (x : OnePoint ℝ) =
       if c * x + d = 0 then ∞ else (((a * x + b) / (c * x + d) : ℝ) : OnePoint ℝ) := by
   rw [glPosToPSL2R_smul, ofEntries_smul_coe_eq_ite]
 
-/-- The `PSL(2, ℝ)` action of `glPosToPSL2R (ofEntries a b c d hdet)` on `∞`. -/
+/-- The `PSL(2, ℝ)` action of `Matrix.GLPos.toPSL (ofEntries a b c d hdet)` on `∞`. -/
 theorem glPosToPSL2R_ofEntries_smul_infty_eq_ite (a b c d : ℝ) (hdet : 0 < a * d - b * c) :
-    glPosToPSL2R (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (∞ : OnePoint ℝ) =
+    Matrix.GLPos.toPSL (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (∞ : OnePoint ℝ) =
       if c = 0 then ∞ else ((a / c : ℝ) : OnePoint ℝ) := by
   rw [glPosToPSL2R_smul, ofEntries_smul_infty_eq_ite]
 
@@ -284,11 +290,11 @@ theorem ofEntries_smul_coe_eq_mobiusFun {a b c d : ℝ} (hdet : 0 < a * d - b * 
       ((Real.mobiusFun a b c d x : ℝ) : OnePoint ℝ) := by
   rw [ofEntries_smul_coe_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h hx, Real.mobiusFun_apply]
 
-/-- When `c * x + d ≠ 0`, `glPosToPSL2R (ofEntries a b c d hdet)` sends `(x : OnePoint ℝ)` to
+/-- When `c * x + d ≠ 0`, `Matrix.GLPos.toPSL (ofEntries a b c d hdet)` sends `(x : OnePoint ℝ)` to
 `Real.mobiusFun a b c d x`. -/
 theorem glPosToPSL2R_ofEntries_smul_coe_eq_mobiusFun {a b c d : ℝ} (hdet : 0 < a * d - b * c)
     {x : ℝ} (hx : c * x + d ≠ 0) :
-    glPosToPSL2R (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (x : OnePoint ℝ) =
+    Matrix.GLPos.toPSL (Matrix.GeneralLinearGroup.ofEntries a b c d hdet) • (x : OnePoint ℝ) =
       ((Real.mobiusFun a b c d x : ℝ) : OnePoint ℝ) := by
   rw [glPosToPSL2R_smul, ofEntries_smul_coe_eq_mobiusFun hdet hx]
 
@@ -397,12 +403,12 @@ theorem evalReal_inv_evalReal {g : PSL(2, ℝ)} {x : ℝ} (hx : HasNoPoleAt g x)
     evalReal g⁻¹ (evalReal g x) = x :=
   evalReal_eq_of_smul_eq_coe <| by rw [coe_evalReal hx, inv_smul_smul]
 
-/-- Every element of `PSL(2, ℝ)` is represented via `glPosToPSL2R` by an explicit `ofEntries`
+/-- Every element of `PSL(2, ℝ)` is represented via `Matrix.GLPos.toPSL` by an explicit `ofEntries`
 matrix with positive determinant. -/
 theorem exists_eq_glPosToPSL2R_ofEntries (g : PSL(2, ℝ)) :
     ∃ (a b c d : ℝ) (hdet : 0 < a * d - b * c),
-      g = glPosToPSL2R (GeneralLinearGroup.ofEntries a b c d hdet) := by
-  obtain ⟨M, rfl⟩ := GeneralLinearGroup.glPosToPSL2R_surjective g
+      g = Matrix.GLPos.toPSL (GeneralLinearGroup.ofEntries a b c d hdet) := by
+  obtain ⟨M, rfl⟩ := Matrix.GLPos.toPSL_surjective g
   have hdet : 0 < (M : GL (Fin 2) ℝ) 0 0 * (M : GL (Fin 2) ℝ) 1 1 -
       (M : GL (Fin 2) ℝ) 0 1 * (M : GL (Fin 2) ℝ) 1 0 := by
     have hp : 0 < ((M : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
@@ -415,18 +421,19 @@ theorem exists_eq_glPosToPSL2R_ofEntries (g : PSL(2, ℝ)) :
   apply Subtype.ext; apply GeneralLinearGroup.ext; intro i j
   fin_cases i <;> fin_cases j <;> simp
 
-/-- `glPosToPSL2R (ofEntries a b c d hdet)` has no pole at `x` if and only if `c * x + d ≠ 0`. -/
+/-- `Matrix.GLPos.toPSL (ofEntries a b c d hdet)` has no pole at `x` if and only if
+`c * x + d ≠ 0`. -/
 theorem hasNoPoleAt_glPosToPSL2R_ofEntries_iff {a b c d x : ℝ} (hdet : 0 < a * d - b * c) :
-    HasNoPoleAt (glPosToPSL2R (GeneralLinearGroup.ofEntries a b c d hdet)) x ↔
+    HasNoPoleAt (Matrix.GLPos.toPSL (GeneralLinearGroup.ofEntries a b c d hdet)) x ↔
       c * x + d ≠ 0 := by
   rw [hasNoPoleAt_iff, OnePoint.glPosToPSL2R_ofEntries_smul_coe_eq_ite]
   split_ifs with h <;> simp [h]
 
-/-- Away from its pole `c * x + d = 0`, `evalReal` on `glPosToPSL2R (ofEntries a b c d hdet)`
+/-- Away from its pole `c * x + d = 0`, `evalReal` on `Matrix.GLPos.toPSL (ofEntries a b c d hdet)`
 agrees with `Real.mobiusFun a b c d x`. -/
 theorem evalReal_glPosToPSL2R_ofEntries {a b c d x : ℝ} (hdet : 0 < a * d - b * c)
     (hx : c * x + d ≠ 0) :
-    evalReal (glPosToPSL2R (GeneralLinearGroup.ofEntries a b c d hdet)) x =
+    evalReal (Matrix.GLPos.toPSL (GeneralLinearGroup.ofEntries a b c d hdet)) x =
       Real.mobiusFun a b c d x :=
   evalReal_eq_of_smul_eq_coe (OnePoint.glPosToPSL2R_ofEntries_smul_coe_eq_mobiusFun hdet hx)
 
@@ -470,10 +477,10 @@ theorem bijOn_evalReal_Ico {g : PSL(2, ℝ)} {u v : ℝ}
   obtain ⟨a, b, c, d, hdet, rfl⟩ := exists_eq_glPosToPSL2R_ofEntries g
   have hden : ∀ x ∈ Set.Icc u v, c * x + d ≠ 0 := fun x hx ↦
     (hasNoPoleAt_glPosToPSL2R_ofEntries_iff hdet).mp (hno x hx)
-  have hu : evalReal (glPosToPSL2R (GeneralLinearGroup.ofEntries a b c d hdet)) u =
+  have hu : evalReal (Matrix.GLPos.toPSL (GeneralLinearGroup.ofEntries a b c d hdet)) u =
       Real.mobiusFun a b c d u :=
     evalReal_glPosToPSL2R_ofEntries hdet (hden u ⟨le_rfl, huv.le⟩)
-  have hv : evalReal (glPosToPSL2R (GeneralLinearGroup.ofEntries a b c d hdet)) v =
+  have hv : evalReal (Matrix.GLPos.toPSL (GeneralLinearGroup.ofEntries a b c d hdet)) v =
       Real.mobiusFun a b c d v :=
     evalReal_glPosToPSL2R_ofEntries hdet (hden v ⟨huv.le, le_rfl⟩)
   rw [hu, hv]

@@ -75,6 +75,11 @@ axioms:
 ## Formalization notes
 
 None.
+
+## References
+
+* Michał Dębski, Jarosław Grytczuk, Bartłomiej Pawlik, *Extensions and reductions of squarefree
+  words*, arXiv:2209.08507 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,9 +232,9 @@ theorem HasSquareFreeColoring.of_forall_connectedComponent {G : SimpleGraph V} {
       rwa [Walk.support_map] at hm
     conv_lhs => rw [← hsupp, List.map_map]
     refine List.map_congr_left fun x _ ↦ ?_
-    have hCeq : G.connectedComponentMk x.1 = C := x.2
-    have hpi : ∀ {C₁ C₂ : G.ConnectedComponent} (h₁ : G.connectedComponentMk x.1 = C₁)
-        (h₂ : G.connectedComponentMk x.1 = C₂), cC C₁ ⟨x.1, h₁⟩ = cC C₂ ⟨x.1, h₂⟩ := by
+    have hCeq : G.connectedComponentMk x.val = C := x.property
+    have hpi : ∀ {C₁ C₂ : G.ConnectedComponent} (h₁ : G.connectedComponentMk x.val = C₁)
+        (h₂ : G.connectedComponentMk x.val = C₂), cC C₁ ⟨x.val, h₁⟩ = cC C₂ ⟨x.val, h₂⟩ := by
       intro C₁ C₂ h₁ h₂
       subst h₁ h₂
       rfl
@@ -251,7 +256,7 @@ theorem hasSquareFreeColoring_of_forall_finite_induce {G : SimpleGraph V} {k : �
       exact Fin.elim0 (c ⟨v, Finset.mem_singleton_self v⟩)
     · exact ⟨fun v ↦ (hv ⟨v⟩).elim, fun u _ p _ ↦ (hv ⟨u⟩).elim⟩
   | succ k =>
-    let g : (S : Finset V) → (x : S) → Fin (k + 1) := fun S x ↦ (h S).choose ⟨x.1, x.2⟩
+    let g : (S : Finset V) → (x : S) → Fin (k + 1) := fun S x ↦ (h S).choose ⟨x.val, x.property⟩
     obtain ⟨χ, hχ⟩ := Finset.rado_selection_subtype (β := fun _ : V ↦ Fin (k + 1)) g
     refine ⟨χ, fun u v p hp ↦ ?_⟩
     let S : Finset V := p.support.toFinset
@@ -273,10 +278,10 @@ theorem hasSquareFreeColoring_of_forall_finite_induce {G : SimpleGraph V} {k : �
         rwa [Walk.support_map] at hm
       conv_lhs => rw [← hsupp, List.map_map]
       refine List.map_congr_left fun x hx ↦ ?_
-      have hxS : x.1 ∈ S := by
+      have hxS : x.val ∈ S := by
         rw [List.mem_toFinset, ← hsupp, List.mem_map]
         exact ⟨x, hx, rfl⟩
-      exact hagree ⟨x.1, hxS⟩
+      exact hagree ⟨x.val, hxS⟩
     rwa [hword]
 
 end NonrepetitiveDefs
@@ -1014,7 +1019,7 @@ private lemma unique_min_dist_on_path_of_isTree {G : SimpleGraph V} (hT : G.IsTr
   have hsub : Subsingleton (G.Path r (q₁.getVert (j - i))) := hT.isAcyclic.subsingleton_path _ _
   have hpeq : (⟨pa.append q, hap_path⟩ : G.Path r (q₁.getVert (j - i))) = ⟨pb, hpb_path⟩ :=
     hsub.elim _ _
-  have hlen_eq : (pa.append q).length = pb.length := congrArg (fun x ↦ x.1.length) hpeq
+  have hlen_eq : (pa.append q).length = pb.length := congrArg (fun x ↦ x.val.length) hpeq
   rw [Walk.length_append, hpa_len, hpb_len, hq_len, hq_end] at hlen_eq
   dsimp [a] at hlen_eq
   omega
@@ -1194,12 +1199,12 @@ theorem IsAcyclic.hasSquareFreeColoring_three_of_degree_le_two {G : SimpleGraph 
   have hT : C.toSimpleGraph.IsTree :=
     (hG.induce (S : Set V)).isTree_connectedComponent C
   refine hasSquareFreeColoring_three_of_isTree_of_degree_le_two hT fun w ↦ ?_
-  have hle1 : C.toSimpleGraph.degree w ≤ (G.induce (S : Set V)).degree w.1 :=
+  have hle1 : C.toSimpleGraph.degree w ≤ (G.induce (S : Set V)).degree w.val :=
     (⟨C.toSimpleGraph_hom, Subtype.coe_injective⟩ :
       Copy C.toSimpleGraph (G.induce (S : Set V))).degree_le w
-  have hle2 : (G.induce (S : Set V)).degree w.1 ≤ G.degree w.1.1 :=
-    (Copy.induce G (S : Set V)).degree_le w.1
-  exact hle1.trans (hle2.trans (hdeg w.1.1))
+  have hle2 : (G.induce (S : Set V)).degree w.val ≤ G.degree w.val.val :=
+    (Copy.induce G (S : Set V)).degree_le w.val
+  exact hle1.trans (hle2.trans (hdeg w.val.val))
 
 /-- Every forest (`G.IsAcyclic`) on an arbitrary vertex type `V` admits a square-free `4`-coloring
 (`G.HasSquareFreeColoring 4`). -/

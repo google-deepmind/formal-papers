@@ -61,6 +61,11 @@ frequency-shifted Fourier series for products with inverse Fourier transforms of
   `MeasureTheory.fourier_periodicTemperedDist_halfPeriodIndicator_eq_half`,
   `MeasureTheory.tsum_fourier_indicator_halfPeriodIndicator_eq_one`,
   `MeasureTheory.exists_schwartz_fourier_periodicTemperedDist_ne_unscaled_tsum`
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -346,15 +351,16 @@ theorem fourier_indicator_Ico_eq_fourier_indicator_Icc (p : ℝ) (h : ℝ → �
 `fourierCoeffOn hp h k`. -/
 theorem fourier_indicator_Icc_div_period_eq_mul_fourierCoeffOn {p : ℝ} (hp : 0 < p)
     (h : ℝ → ℂ) (k : ℤ) :
-    𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p) = (p : ℂ) * fourierCoeffOn hp h k := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hp.le,
+    𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p) = (p : ℂ) * AddCircle.fourierCoeffOn hp h k := by
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hp.le,
     Measure.restrict_congr_set Ioc_ae_eq_Icc, fourier_indicator_eq_setIntegral measurableSet_Icc]
   have hp0 : (p : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hp.ne'
-  rw [show (p : ℂ) * ((1 / p : ℝ) • ∫ x in Icc 0 p, fourier (-k) (x : AddCircle p) • h x) =
-      ∫ x in Icc 0 p, fourier (-k) (x : AddCircle p) • h x by
+  rw [show (p : ℂ) * ((1 / p : ℝ) • ∫ x in Icc 0 p, AddCircle.fourier (-k)
+      (x : AddCircle p) • h x) =
+      ∫ x in Icc 0 p, AddCircle.fourier (-k) (x : AddCircle p) • h x by
     rw [Complex.real_smul, ← mul_assoc]; push_cast; field_simp]
   refine setIntegral_congr_fun measurableSet_Icc fun x _ ↦ ?_
-  rw [fourier_coe_apply, smul_eq_mul]; congr 2; push_cast; ring
+  rw [AddCircle.fourier_coe_apply, smul_eq_mul]; congr 2; push_cast; ring
 
 /-- For `h ∈ L²([0, p])` (`p > 0`), `k ↦ ‖𝓕 ((Icc 0 p).indicator h) (k / p)‖ ^ 2` is summable. -/
 theorem summable_norm_fourier_indicator_Icc_sq {p : ℝ} (hp : 0 < p) {h : ℝ → ℂ}
@@ -362,7 +368,8 @@ theorem summable_norm_fourier_indicator_Icc_sq {p : ℝ} (hp : 0 < p) {h : ℝ �
     Summable fun k : ℤ ↦ ‖𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p)‖ ^ 2 := by
   have hmemIoc : MemLp h 2 (volume.restrict (Ioc 0 p)) := by
     rwa [Measure.restrict_congr_set Ioc_ae_eq_Icc]
-  refine ((hasSum_sq_fourierCoeffOn hp hmemIoc).summable.mul_left (p ^ 2)).congr fun k ↦ ?_
+  refine ((AddCircle.hasSum_sq_fourierCoeffOn hp hmemIoc).summable.mul_left (p ^ 2)).congr fun k ↦
+    ?_
   rw [fourier_indicator_Icc_div_period_eq_mul_fourierCoeffOn hp, norm_mul, Complex.norm_real,
     Real.norm_of_nonneg hp.le, mul_pow]
 
@@ -375,10 +382,10 @@ theorem tsum_norm_fourier_indicator_Icc_sq {p : ℝ} (hp : 0 < p) {h : ℝ → �
   have hmemIoc : MemLp h 2 (volume.restrict (Ioc 0 p)) := by
     rwa [Measure.restrict_congr_set Ioc_ae_eq_Icc]
   have hterm : (fun k : ℤ ↦ ‖𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p)‖ ^ 2) =
-      fun k : ℤ ↦ p ^ 2 * ‖fourierCoeffOn hp h k‖ ^ 2 := funext fun k ↦ by
+      fun k : ℤ ↦ p ^ 2 * ‖AddCircle.fourierCoeffOn hp h k‖ ^ 2 := funext fun k ↦ by
     rw [fourier_indicator_Icc_div_period_eq_mul_fourierCoeffOn hp, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg hp.le, mul_pow]
-  rw [hterm, tsum_mul_left, tsum_sq_fourierCoeffOn hp hmemIoc, sub_zero, smul_eq_mul,
+  rw [hterm, tsum_mul_left, AddCircle.tsum_sq_fourierCoeffOn hp hmemIoc, sub_zero, smul_eq_mul,
     intervalIntegral.integral_of_le hp.le, Measure.restrict_congr_set Ioc_ae_eq_Icc]; field_simp
 
 /-- The `k`-th exponential mode `x ↦ exp(2π i (k / p) x)` belongs to `L²([0, p])`. -/
@@ -443,28 +450,33 @@ theorem hasSum_fourier_series_Icc_L2 {p : ℝ} (hp : 0 < p) {h : ℝ → ℂ}
     rw [Measure.restrict_congr_set Ioo_ae_eq_Icc] at hIoo
     exact (hcoeT f).trans
       ((hmp.quasiMeasurePreserving.ae_eq_comp hf_vol).trans (hIoo.trans hmem.coeFn_toLp.symm))
-  have hT_smul : ∀ (c : ℂ) (k : ℤ), T (c • @fourierLp p _ 2 _ k) = c • fourierModeIccLp p k := by
+  have hT_smul : ∀ (c : ℂ) (k : ℤ), T (c • @AddCircle.fourierLp p _ 2 _ k) =
+    c • fourierModeIccLp p k := by
     intro c k; apply Lp.ext
-    have h1 : ((c • @fourierLp p _ 2 _ k : Lp ℂ 2 (@AddCircle.haarAddCircle p _)) :
-        AddCircle p → ℂ) =ᵐ[volume] fun z ↦ c * @fourier p k z := by
+    have h1 : ((c • @AddCircle.fourierLp p _ 2 _ k : Lp ℂ 2 (@AddCircle.haarAddCircle p _)) :
+        AddCircle p → ℂ) =ᵐ[volume] fun z ↦ c * @AddCircle.fourier p k z := by
       rw [AddCircle.volume_eq_smul_haarAddCircle]
-      exact Measure.ae_smul_measure ((Lp.coeFn_smul c (@fourierLp p _ 2 _ k)).trans
-        ((coeFn_fourierLp 2 k).mono fun z hz ↦ by rw [Pi.smul_apply, hz, smul_eq_mul])) _
-    have h2 : (fun x : ℝ ↦ c * @fourier p k (x : AddCircle p)) =ᵐ[volume.restrict (Icc 0 p)]
+      exact Measure.ae_smul_measure ((Lp.coeFn_smul c (@AddCircle.fourierLp p _ 2 _ k)).trans
+        ((AddCircle.coeFn_fourierLp 2 k).mono fun z hz ↦ by rw [Pi.smul_apply, hz, smul_eq_mul])) _
+    have h2 : (fun x : ℝ ↦
+      c * @AddCircle.fourier p k (x : AddCircle p)) =ᵐ[volume.restrict (Icc 0 p)]
         fun x : ℝ ↦ c * (fourierModeIccLp p k : ℝ → ℂ) x :=
       (coeFn_fourierModeIccLp p k).mono fun x hx ↦ by
-        dsimp only at hx ⊢; rw [hx, fourier_coe_apply]; congr 2; push_cast; ring
+        dsimp only at hx ⊢; rw [hx, AddCircle.fourier_coe_apply]; congr 2; push_cast; ring
     exact (hcoeT _).trans ((hmp.quasiMeasurePreserving.ae_eq_comp h1).trans
       (h2.trans (Lp.coeFn_smul c (fourierModeIccLp p k)).symm))
   have hcoeff : ∀ k : ℤ,
-      fourierCoeff f k = (1 / (p : ℂ)) * 𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p) := fun k ↦ by
+      AddCircle.fourierCoeff f k = (1 / (p : ℂ)) * 𝓕 ((Icc 0 p).indicator h) ((k : ℝ) / p) :=
+        fun k ↦ by
     have hp0 : (p : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hp.ne'
-    rw [congrFun (fourierCoeff_congr_ae hf_mem.coeFn_toLp) k, fourierCoeff_liftIoc_eq,
+    rw [congrFun (AddCircle.fourierCoeff_congr_ae hf_mem.coeFn_toLp) k,
+        AddCircle.fourierCoeff_liftIoc_eq,
       fourier_indicator_Icc_div_period_eq_mul_fourierCoeffOn hp,
-      show fourierCoeffOn (lt_add_of_pos_right 0 hp) h k = fourierCoeffOn hp h k by
-        simp only [fourierCoeffOn_eq_integral, zero_add, sub_zero]]
+      show AddCircle.fourierCoeffOn (lt_add_of_pos_right 0 hp) h k =
+          AddCircle.fourierCoeffOn hp h k by
+        simp only [AddCircle.fourierCoeffOn_eq_integral, zero_add, sub_zero]]
     field_simp
-  have hsum := T.hasSum (hasSum_fourier_series_L2 f); rw [hTf] at hsum
+  have hsum := T.hasSum (AddCircle.hasSum_fourier_series_L2 f); rw [hTf] at hsum
   exact hsum.congr_fun fun k ↦ by rw [hT_smul, hcoeff]
 
 private lemma summable_norm_schwartz_div_period {p : ℝ} (hp : 0 < p) (φ : 𝓢(ℝ, ℂ)) :
@@ -511,7 +523,7 @@ private lemma tsum_fourier_schwartz_add_int_mul {p : ℝ} (hp : 0 < p) (φ : �
     have hinv : 𝓕⁻ (φhat : ℝ → ℂ) ((k : ℝ) / p) = φ ((k : ℝ) / p) := by
       rw [← congrFun (SchwartzMap.fourierInv_coe φhat) ((k : ℝ) / p)]; simp [φhat]
     rw [hinv, Complex.real_smul, Complex.ofReal_inv, one_div]
-  rw [hFψ, mul_assoc, fourier_coe_apply]; congr 2; push_cast; field_simp
+  rw [hFψ, mul_assoc, AddCircle.fourier_coe_apply]; congr 2; push_cast; field_simp
 
 /-- **Distributional Fourier transform of a periodic locally `L²` function** (`p > 0`):
 for every Schwartz test function `φ : 𝓢(ℝ, ℂ)`,
@@ -684,9 +696,9 @@ theorem fourier_periodicTemperedDist_const_one_apply {p : ℝ} (hp : 0 < p) (φ 
       rw [Int.cast_zero, zero_div, fourier_indicator_eq_setIntegral measurableSet_Icc]; simp [hp.le]
     rw [h0, Int.cast_zero, zero_div]; field_simp
   · intro k hk
-    have hfc : fourierCoeffOn hp (fun _ : ℝ ↦ (1 : ℂ)) k = 0 := by
-      rw [show (fun _ : ℝ ↦ (1 : ℂ)) = fun t : ℝ ↦ fourier 0 (t : AddCircle (p - 0)) from
-        funext fun _ ↦ fourier_zero.symm, TauCeti.fourierCoeffOn_fourier hp 0 k,
+    have hfc : AddCircle.fourierCoeffOn hp (fun _ : ℝ ↦ (1 : ℂ)) k = 0 := by
+      rw [show (fun _ : ℝ ↦ (1 : ℂ)) = fun t : ℝ ↦ AddCircle.fourier 0 (t : AddCircle (p - 0)) from
+        funext fun _ ↦ AddCircle.fourier_zero.symm, TauCeti.fourierCoeffOn_fourier hp 0 k,
         Pi.single_eq_of_ne hk]
     rw [fourier_indicator_Icc_div_period_eq_mul_fourierCoeffOn hp _ k, hfc, mul_zero, zero_mul]
 

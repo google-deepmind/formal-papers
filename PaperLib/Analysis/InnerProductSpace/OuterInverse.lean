@@ -53,6 +53,12 @@ composition `N = F ∘ Ψ`.
   `exists_normalGram_and_moorePenrose_witness_finTwo`,
   `exists_fderiv_moorePenrose_lipschitz_witness_finTwo`,
   `exists_outerInverse_decomposition_shear_counterexample_finTwo`.
+
+## References
+
+* Otmar Scherzer, Bernd Hofmann, Zuhair Nashed, *Newton's methods for solving linear inverse
+  problems with neural network coders*, arXiv:2303.14058 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -461,7 +467,7 @@ theorem inner_normalGram_nonneg {P H : Type*}
   · calc ‖A.adjoint.comp A‖ ≤ ‖A.adjoint‖ * ‖A‖ := opNorm_comp_le _ _
       _ = ‖A‖ ^ 2 := by rw [LinearIsometryEquiv.norm_map, sq]
   · have hsqrt : ‖A‖ ≤ Real.sqrt ‖A.normalGram‖ := by
-      refine opNorm_le_sqrt_of_forall_sq_norm_le A (norm_nonneg _) fun x ↦ ?_
+      refine opNorm_le_sqrt_of_forall_sq_norm_le A fun x ↦ ?_
       have hre : ‖A x‖ ^ 2 = RCLike.re ⟪x, A.normalGram x⟫_𝕜 := by
         rw [inner_normalGram_self, ← RCLike.ofReal_pow, RCLike.ofReal_re]
       calc ‖A x‖ ^ 2 = RCLike.re ⟪x, A.normalGram x⟫_𝕜 := hre

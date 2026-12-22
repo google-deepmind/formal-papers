@@ -143,7 +143,7 @@ theorem IsZFCModel.isModelCountable_of_isZFInjection {M : ZFClass.{u}} (hM : M.I
 
 /-- Equality of variable `i` with a constant `c : M` is `ModelDef`. -/
 theorem mDef_eq_const {M : ZFClass.{u}} {n : ℕ} (i : Fin n) (c : M) :
-    ModelDef M n (fun xs ↦ (xs i).1 = c.1) :=
+    ModelDef M n (fun xs ↦ (xs i).val = c.val) :=
   ModelDef.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Function.comp_apply, Subtype.ext_iff,
       eq_comm]) <|
@@ -174,7 +174,7 @@ private theorem IsZFCModel.exists_mapped_omega_seq {M : ZFClass.{u}} (hM : M.IsZ
     {φ : ZFSet.{u} → ZFSet.{u}}
     (hφMem : ∀ X ∈ M, X ⊆ H₂ → φ X ∈ M ∧ φ X ⊆ H₁)
     (hφMono : ∀ X₁ ∈ M, ∀ X₂ ∈ M, X₁ ⊆ H₂ → X₂ ⊆ H₂ → X₁ ⊆ X₂ → φ X₁ ⊆ φ X₂)
-    (hφDef : ModelDef M 2 (fun xs ↦ (xs 0).1 ⊆ H₂ ∧ (xs 1).1 = φ (xs 0).1)) :
+    (hφDef : ModelDef M 2 (fun xs ↦ (xs 0).val ⊆ H₂ ∧ (xs 1).val = φ (xs 0).val)) :
     ∃ f₁ ∈ M, ZFSet.IsFunc Ordinal.omega0.toZFSet (M.powersetM H₁) f₁ ∧
       (∀ m n : ℕ, m ≤ n → ∀ A₁ A₂,
         ZFSet.pair (m : Ordinal.{u}).toZFSet A₁ ∈ f₁ →
@@ -197,7 +197,7 @@ private theorem IsZFCModel.exists_mapped_omega_seq {M : ZFClass.{u}} (hM : M.IsZ
         exact ⟨⟨k, htr.mem_of_mem homM hk⟩, hk, ⟨A, htr.mem_of_mem hPH₁M hA⟩, hA, hw,
           ⟨X, pfa_pairR_mem htr (htr.mem_of_mem hfM hkX)⟩, hkX, hXH₂, hAφ⟩
       · rintro ⟨k, hk, A, hA, hw, X, hkX, hXH₂, hAφ⟩
-        exact ⟨k.1, hk, A.1, hA, hw, X.1, hkX, hXH₂, hAφ⟩) <|
+        exact ⟨k.val, hk, A.val, hA, hw, X.val, hkX, hXH₂, hAφ⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨om, homM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨PH₁, hPH₁M⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -243,7 +243,7 @@ theorem IsZFCModel.exists_omega_iter_union {M : ZFClass.{u}} (hM : M.IsZFCModel)
     {H₂ Y : ZFSet.{u}} (hYM : Y ∈ M) (hYH₂ : Y ⊆ H₂)
     (hYcnt : M.IsModelCountable Y) {step : ZFSet.{u} → ZFSet.{u}}
     (hstepMem : ∀ Z ∈ M, step Z ∈ M)
-    (hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).1 = step (xs 0).1))
+    (hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).val = step (xs 0).val))
     (hstepSub : ∀ Z ∈ M, Z ⊆ step Z)
     (hstepKeep : ∀ Z ∈ M, Z ⊆ H₂ → M.IsModelCountable Z →
       step Z ⊆ H₂ ∧ M.IsModelCountable (step Z)) :
@@ -257,8 +257,8 @@ theorem IsZFCModel.exists_omega_iter_union {M : ZFClass.{u}} (hM : M.IsZFCModel)
       ∀ n : ℕ, ∀ X, ZFSet.pair (n : Ordinal.{u}).toZFSet X ∈ seq → step X ⊆ U := by
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass; let hrud := hzf.isRudimentaryClosed
   obtain ⟨seq, hseqM, hseqPF, hseqDom, hseq0, hseqStep⟩ :=
-    hzf.exists_nat_rec hYM (S := fun x y : M ↦ y.1 = step x.1) hstepDef
-      (fun x ↦ ⟨⟨step x.1, hstepMem x.1 x.2⟩, rfl, fun y hy ↦ Subtype.ext hy⟩)
+    hzf.exists_nat_rec hYM (S := fun x y : M ↦ y.val = step x.val) hstepDef
+      (fun x ↦ ⟨⟨step x.val, hstepMem x.val x.property⟩, rfl, fun y hy ↦ Subtype.ext hy⟩)
   let seqAt : ℕ → ZFSet.{u} := fun n ↦ ZFSet.zfApp seq (n : Ordinal.{u}).toZFSet
   have hseqAtPair : ∀ n : ℕ, ZFSet.pair (n : Ordinal.{u}).toZFSet (seqAt n) ∈ seq := fun n ↦
     ZFSet.pair_zfApp_mem
@@ -343,7 +343,7 @@ theorem IsZFCModel.exists_omega_iter_union {M : ZFClass.{u}} (hM : M.IsZFCModel)
 /-- Internal helper: `X ∩ H₁` is `ModelDef M 2` definable. -/
 private theorem mDef_eq_inter_const {M : ZFClass.{u}} (htr : M.IsTransitiveClass)
     {H₁ : ZFSet.{u}} (hH₁M : H₁ ∈ M) :
-    ModelDef M 2 (fun xs ↦ (xs 1).1 = (xs 0).1 ∩ H₁) :=
+    ModelDef M 2 (fun xs ↦ (xs 1).val = (xs 0).val ∩ H₁) :=
   ModelDef.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     constructor
@@ -352,8 +352,8 @@ private theorem mDef_eq_inter_const {M : ZFClass.{u}} (htr : M.IsTransitiveClass
     · intro hiff
       ext z
       rw [ZFSet.mem_inter]
-      exact ⟨fun hz ↦ (hiff ⟨z, htr.mem_of_mem (xs 1).2 hz⟩).mp hz,
-        fun ⟨hz0, hz1⟩ ↦ (hiff ⟨z, htr.mem_of_mem (xs 0).2 hz0⟩).mpr ⟨hz0, hz1⟩⟩) <|
+      exact ⟨fun hz ↦ (hiff ⟨z, htr.mem_of_mem (xs 1).property hz⟩).mp hz,
+        fun ⟨hz0, hz1⟩ ↦ (hiff ⟨z, htr.mem_of_mem (xs 0).property hz0⟩).mpr ⟨hz0, hz1⟩⟩) <|
     ModelDef.all <| (ModelDef.of_mem 0 2).iff
       ((ModelDef.of_mem 0 1).and (ModelDef.of_mem_const 0 ⟨H₁, hH₁M⟩))
 
@@ -373,24 +373,24 @@ theorem IsZFCModel.isModelProperOn_transfer {M : ZFClass.{u}} (hM : M.IsZFCModel
     hM.exists_clubClosure_op hH₁M hC₁M hg₁M hC₁ hg₁Func hg₁Self hg₁Mono
   let PH₂ := M.powersetM H₂
   have hPH₂M : PH₂ ∈ M := hzf.powersetM_mem hH₂M
-  have hInterDef : ModelDef M 2 (fun xs ↦ (xs 1).1 = (xs 0).1 ∩ H₁) :=
+  have hInterDef : ModelDef M 2 (fun xs ↦ (xs 1).val = (xs 0).val ∩ H₁) :=
     mDef_eq_inter_const htr hH₁M
   let C₂ := PH₂.sep fun X ↦ M.IsModelCountable X ∧ cl₁ (X ∩ H₁) ∩ pSet ⊆ X
   have hC₂M : C₂ ∈ M := by
-    have hClosedDef : ModelDef M 1 (fun xs ↦ cl₁ ((xs 0).1 ∩ H₁) ∩ pSet ⊆ (xs 0).1) :=
+    have hClosedDef : ModelDef M 1 (fun xs ↦ cl₁ ((xs 0).val ∩ H₁) ∩ pSet ⊆ (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · intro hsub
-          have hAM : (xs 0).1 ∩ H₁ ∈ M := hrud.inter_mem (xs 0).2 hH₁M
-          have hAsub : (xs 0).1 ∩ H₁ ⊆ H₁ := fun _ hz ↦ (ZFSet.mem_inter.mp hz).2
-          have hBM : cl₁ ((xs 0).1 ∩ H₁) ∈ M := (hcl₁_mem _ hAM hAsub).1
+          have hAM : (xs 0).val ∩ H₁ ∈ M := hrud.inter_mem (xs 0).property hH₁M
+          have hAsub : (xs 0).val ∩ H₁ ⊆ H₁ := fun _ hz ↦ (ZFSet.mem_inter.mp hz).2
+          have hBM : cl₁ ((xs 0).val ∩ H₁) ∈ M := (hcl₁_mem _ hAM hAsub).1
           exact ⟨⟨_, hAM⟩, rfl, ⟨_, hBM⟩, ⟨hAsub, rfl⟩,
             fun z hzB hzp ↦ hsub (ZFSet.mem_inter.mpr ⟨hzB, hzp⟩)⟩
         · rintro ⟨A, hAEq, B, ⟨_, hBEq⟩, hsub⟩ z hz
           obtain ⟨hzB, hzp⟩ := ZFSet.mem_inter.mp hz
           rw [← hAEq, ← hBEq] at hzB
-          exact hsub ⟨z, htr.mem_of_mem B.2 hzB⟩ hzB hzp) <|
+          exact hsub ⟨z, htr.mem_of_mem B.property hzB⟩ hzB hzp) <|
         ModelDef.ex <| (hInterDef.relabel ![1, 0]).and <|
         ModelDef.ex <| (hcl₁_def.relabel ![1, 0]).and <|
         ModelDef.all ((ModelDef.of_mem 0 1).imp
@@ -400,7 +400,7 @@ theorem IsZFCModel.isModelProperOn_transfer {M : ZFClass.{u}} (hM : M.IsZFCModel
   have hC₂_mem : ∀ X, X ∈ C₂ ↔
       X ⊆ H₂ ∧ X ∈ M ∧ M.IsModelCountable X ∧ cl₁ (X ∩ H₁) ∩ pSet ⊆ X := fun X ↦ by
     rw [ZFSet.mem_sep, mem_powersetM_iff]; tauto
-  have hInterMapDef : ModelDef M 2 (fun xs ↦ (xs 0).1 ⊆ H₂ ∧ (xs 1).1 = (xs 0).1 ∩ H₁) :=
+  have hInterMapDef : ModelDef M 2 (fun xs ↦ (xs 0).val ⊆ H₂ ∧ (xs 1).val = (xs 0).val ∩ H₁) :=
     (((uDef_sub.toModelDef htr).relabel ![1, 0]).fix ⟨H₂, hH₂M⟩ |>.relabel ![0]).and hInterDef
   have hInterMapMem : ∀ X ∈ M, X ⊆ H₂ → X ∩ H₁ ∈ M ∧ X ∩ H₁ ⊆ H₁ := fun X hXM _ ↦
     ⟨hrud.inter_mem hXM hH₁M, fun _ hz ↦ (ZFSet.mem_inter.mp hz).2⟩
@@ -452,23 +452,23 @@ theorem IsZFCModel.isModelProperOn_transfer {M : ZFClass.{u}} (hM : M.IsZFCModel
     have hstepMem : ∀ Z ∈ M, step Z ∈ M := fun Z hZM ↦
       hrud.union_mem hZM (hrud.inter_mem
         (hcl₁_mem (Z ∩ H₁) (hrud.inter_mem hZM hH₁M) (fun _ h ↦ (ZFSet.mem_inter.mp h).2)).1 hpM)
-    have hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).1 = step (xs 0).1) :=
+    have hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).val = step (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [step, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val]
         constructor
         · intro hEq
-          have hAM : (xs 0).1 ∩ H₁ ∈ M := hrud.inter_mem (xs 0).2 hH₁M
-          have hAsub : (xs 0).1 ∩ H₁ ⊆ H₁ := fun _ h ↦ (ZFSet.mem_inter.mp h).2
-          have hBM : cl₁ ((xs 0).1 ∩ H₁) ∈ M := (hcl₁_mem _ hAM hAsub).1
+          have hAM : (xs 0).val ∩ H₁ ∈ M := hrud.inter_mem (xs 0).property hH₁M
+          have hAsub : (xs 0).val ∩ H₁ ⊆ H₁ := fun _ h ↦ (ZFSet.mem_inter.mp h).2
+          have hBM : cl₁ ((xs 0).val ∩ H₁) ∈ M := (hcl₁_mem _ hAM hAsub).1
           exact ⟨⟨_, hAM⟩, rfl, ⟨_, hBM⟩, ⟨hAsub, rfl⟩, fun z ↦ by
             rw [hEq, ZFSet.mem_union, ZFSet.mem_inter]⟩
         · rintro ⟨A, hAEq, B, ⟨_, hBEq⟩, hiff⟩
           ext z
           rw [ZFSet.mem_union, ZFSet.mem_inter, ← hAEq, ← hBEq]
-          exact ⟨fun hz ↦ (hiff ⟨z, htr.mem_of_mem (xs 1).2 hz⟩).mp hz,
-            fun hz ↦ (hiff ⟨z, hz.elim (htr.mem_of_mem (xs 0).2)
-              (fun h ↦ htr.mem_of_mem B.2 h.1)⟩).mpr hz⟩) <|
+          exact ⟨fun hz ↦ (hiff ⟨z, htr.mem_of_mem (xs 1).property hz⟩).mp hz,
+            fun hz ↦ (hiff ⟨z, hz.elim (htr.mem_of_mem (xs 0).property)
+              (fun h ↦ htr.mem_of_mem B.property h.1)⟩).mpr hz⟩) <|
         ModelDef.ex <| (hInterDef.relabel ![1, 0]).and <|
         ModelDef.ex <| (hcl₁_def.relabel ![1, 0]).and <|
         ModelDef.all <| (ModelDef.of_mem 0 4).iff <|
@@ -637,7 +637,7 @@ theorem IsZFCModel.exists_ordPoset_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
       · rintro ⟨p, hp, β, hβ, hw, hsw⟩
         exact ⟨⟨p, htr.mem_of_mem hpM hp⟩, hp, ⟨β, htr.mem_of_mem hγM hβ⟩, hβ, hw, hsw⟩
       · rintro ⟨p, hp, β, hβ, hw, hsw⟩
-        exact ⟨p.1, hp, β.1, hβ, hw, hsw⟩) <|
+        exact ⟨p.val, hp, β.val, hβ, hw, hsw⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨pSet, hpM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨γ.toZFSet, hγM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -718,7 +718,7 @@ theorem IsZFCModel.exists_ordPoset_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
         exact ⟨⟨a', htr.mem_of_mem hγM ha'⟩, ha', ⟨b', htr.mem_of_mem hγM hb'⟩, hb', hw,
           ⟨a, htr.mem_of_mem hpM ha⟩, ha, ⟨b, htr.mem_of_mem hpM hb⟩, hb, haa', hbb', hab⟩
       · rintro ⟨a', ha', b', hb', hw, a, ha, b, hb, haa', hbb', hab⟩
-        exact ⟨a'.1, ha', b'.1, hb', hw, a.1, ha, b.1, hb, haa', hbb', hab⟩) <|
+        exact ⟨a'.val, ha', b'.val, hb', hw, a.val, ha, b.val, hb, haa', hbb', hab⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨γ.toZFSet, hγM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨γ.toZFSet, hγM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -764,23 +764,23 @@ theorem IsZFCModel.exists_ordPoset_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
 /-- Helper: `zfImage e` has a `ModelDef M 2` graph. -/
 private theorem mDef_eq_zfImage {M : ZFClass.{u}} (htr : M.IsTransitiveClass)
     {e : ZFSet.{u}} (heM : e ∈ M) :
-    ModelDef M 2 (fun xs ↦ (xs 1).1 = ZFSet.zfImage e (xs 0).1) :=
+    ModelDef M 2 (fun xs ↦ (xs 1).val = ZFSet.zfImage e (xs 0).val) :=
   ModelDef.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     constructor
     · intro hEq y
       rw [hEq, ZFSet.mem_zfImage_iff]
-      exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, htr.mem_of_mem (xs 0).2 hx⟩, hx, hxy⟩,
-        fun ⟨x, hx, hxy⟩ ↦ ⟨x.1, hx, hxy⟩⟩
+      exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, htr.mem_of_mem (xs 0).property hx⟩, hx, hxy⟩,
+        fun ⟨x, hx, hxy⟩ ↦ ⟨x.val, hx, hxy⟩⟩
     · intro hiff
       ext y; rw [ZFSet.mem_zfImage_iff]
       constructor
       · intro hy
-        obtain ⟨x, hx, hxy⟩ := (hiff ⟨y, htr.mem_of_mem (xs 1).2 hy⟩).mp hy
-        exact ⟨x.1, hx, hxy⟩
+        obtain ⟨x, hx, hxy⟩ := (hiff ⟨y, htr.mem_of_mem (xs 1).property hy⟩).mp hy
+        exact ⟨x.val, hx, hxy⟩
       · rintro ⟨x, hx, hxy⟩
         exact (hiff ⟨y, pfa_pairR_mem htr (htr.mem_of_mem heM hxy)⟩).mpr
-          ⟨⟨x, htr.mem_of_mem (xs 0).2 hx⟩, hx, hxy⟩) <|
+          ⟨⟨x, htr.mem_of_mem (xs 0).property hx⟩, hx, hxy⟩) <|
     ModelDef.all <| (ModelDef.of_mem 0 2).iff <|
       ModelDef.ex ((ModelDef.of_mem 0 2).and (mDef_pairMem_const htr ⟨e, heM⟩ 0 1))
 
@@ -811,7 +811,7 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
   let eInv := ZFSet.pfaIv p₂ p₁ e
   have heInvM : eInv ∈ M := hzf.pfaInv_mem hp₂M hp₁M heM
   have heInvBij : ZFSet.IsZFBijection p₂ p₁ eInv := ZFSet.pfaIv_isZFBij heBij
-  have himEq : ModelDef M 2 (fun xs ↦ (xs 1).1 = ZFSet.zfImage e (xs 0).1) :=
+  have himEq : ModelDef M 2 (fun xs ↦ (xs 1).val = ZFSet.zfImage e (xs 0).val) :=
     mDef_eq_zfImage htr heM
   let pb : ZFSet.{u} → ZFSet.{u} := fun X₂ ↦
     (p₁.sep fun p ↦ ∃ q ∈ X₂, ZFSet.pair p q ∈ e) ∪
@@ -824,28 +824,28 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
     rcases (hpb_mem_iff X₂ z).mp hz with ⟨hz1, _⟩ | ⟨hz2, _⟩
     · exact subset_properBase M p₁ hz1
     · exact powersetM_subset_properBase M p₁ hz2
-  have hpbDef : ModelDef M 2 (fun xs ↦ (xs 1).1 = pb (xs 0).1) :=
+  have hpbDef : ModelDef M 2 (fun xs ↦ (xs 1).val = pb (xs 0).val) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro hEq z
         rw [hEq, hpb_mem_iff]
         refine or_congr (and_congr_right fun _ ↦ ?_) (and_congr_right fun _ ↦ ?_)
-        · exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨⟨q, htr.mem_of_mem (xs 0).2 hqX⟩, hqX, hpq⟩,
-            fun ⟨q, hqX, hpq⟩ ↦ ⟨q.1, hqX, hpq⟩⟩
-        · exact ⟨fun h ↦ ⟨⟨_, hzf.zfImage_mem heM z.2⟩, rfl, h⟩,
+        · exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨⟨q, htr.mem_of_mem (xs 0).property hqX⟩, hqX, hpq⟩,
+            fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, hqX, hpq⟩⟩
+        · exact ⟨fun h ↦ ⟨⟨_, hzf.zfImage_mem heM z.property⟩, rfl, h⟩,
             fun ⟨im, himEq, himX⟩ ↦ himEq ▸ himX⟩
       · intro hiff
         ext z; rw [hpb_mem_iff]
         constructor
         · intro hz
-          rcases (hiff ⟨z, htr.mem_of_mem (xs 1).2 hz⟩).mp hz with
+          rcases (hiff ⟨z, htr.mem_of_mem (xs 1).property hz⟩).mp hz with
             ⟨hz1, q, hqX, hzq⟩ | ⟨hz2, im, himEq, himX⟩
-          · exact .inl ⟨hz1, q.1, hqX, hzq⟩
+          · exact .inl ⟨hz1, q.val, hqX, hzq⟩
           · exact .inr ⟨hz2, himEq ▸ himX⟩
         · rintro (⟨hz1, q, hqX, hzq⟩ | ⟨hz2, himX⟩)
           · exact (hiff ⟨z, htr.mem_of_mem hp₁M hz1⟩).mpr
-              (.inl ⟨hz1, ⟨q, htr.mem_of_mem (xs 0).2 hqX⟩, hqX, hzq⟩)
+              (.inl ⟨hz1, ⟨q, htr.mem_of_mem (xs 0).property hqX⟩, hqX, hzq⟩)
           · have hzM : z ∈ M := htr.mem_of_mem hPp₁M hz2
             exact (hiff ⟨z, hzM⟩).mpr
               (.inr ⟨hz2, ⟨_, hzf.zfImage_mem heM hzM⟩, rfl, himX⟩)) <|
@@ -858,13 +858,13 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
     (ModelDef.congr (fun xs ↦ by
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨⟨q, htr.mem_of_mem hX₂M hqX⟩, hqX, hpq⟩,
-        fun ⟨q, hqX, hpq⟩ ↦ ⟨q.1, hqX, hpq⟩⟩) <|
+        fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, hqX, hpq⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨X₂, hX₂M⟩).and
         (mDef_pairMem_const htr ⟨e, heM⟩ 1 0))).sep_mem htr hzf.satisfiesComprehension hp₁M
   have hA₂M_of : ∀ X₂ ∈ M, Pp₁.sep (fun D₁ ↦ ZFSet.zfImage e D₁ ∈ X₂) ∈ M := fun X₂ hX₂M ↦
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-      exact ⟨fun h ↦ ⟨⟨_, hzf.zfImage_mem heM (xs 0).2⟩, rfl, h⟩,
+      exact ⟨fun h ↦ ⟨⟨_, hzf.zfImage_mem heM (xs 0).property⟩, rfl, h⟩,
         fun ⟨im, himEq, himX⟩ ↦ himEq ▸ himX⟩) <|
       ModelDef.ex ((himEq.relabel ![1, 0]).and (ModelDef.of_mem_const 0 ⟨X₂, hX₂M⟩))).sep_mem
       htr hzf.satisfiesComprehension hPp₁M
@@ -900,7 +900,7 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
             exact ⟨⟨D₁, htr.mem_of_mem hA₂M hD₁⟩, hD₁,
               ⟨D₂, htr.mem_of_mem hX₂M hD₂⟩, hD₂, hw, hEq⟩
           · rintro ⟨D₁, hD₁, D₂, hD₂, hw, hEq⟩
-            exact ⟨D₁.1, hD₁, D₂.1, hD₂, hw, hEq⟩) <|
+            exact ⟨D₁.val, hD₁, D₂.val, hD₂, hw, hEq⟩) <|
           ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A₂, hA₂M⟩).and <|
           ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨X₂, hX₂M⟩).and <|
           ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and
@@ -948,19 +948,19 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
       ∀ p ∈ cl₁ (pb X₂), p ∈ p₁ → ∀ q, ZFSet.pair p q ∈ e → q ∈ X₂
   have hC₂M : C₂ ∈ M := by
     have hClDef : ModelDef M 1 (fun xs ↦
-        ∀ p ∈ cl₁ (pb (xs 0).1), p ∈ p₁ → ∀ q, ZFSet.pair p q ∈ e → q ∈ (xs 0).1) :=
+        ∀ p ∈ cl₁ (pb (xs 0).val), p ∈ p₁ → ∀ q, ZFSet.pair p q ∈ e → q ∈ (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · intro h
-          have hAM : pb (xs 0).1 ∈ M := hpbMem _ (xs 0).2
-          have hAsub : pb (xs 0).1 ⊆ H₁ := hpb_sub _
-          have hBM : cl₁ (pb (xs 0).1) ∈ M := (hcl₁_mem _ hAM hAsub).1
+          have hAM : pb (xs 0).val ∈ M := hpbMem _ (xs 0).property
+          have hAsub : pb (xs 0).val ⊆ H₁ := hpb_sub _
+          have hBM : cl₁ (pb (xs 0).val) ∈ M := (hcl₁_mem _ hAM hAsub).1
           exact ⟨⟨_, hAM⟩, rfl, ⟨_, hBM⟩, ⟨hAsub, rfl⟩,
-            fun p hpB hp1 q hpq ↦ h p.1 hpB hp1 q.1 hpq⟩
+            fun p hpB hp1 q hpq ↦ h p.val hpB hp1 q.val hpq⟩
         · rintro ⟨A, hAEq, B, ⟨_, hBEq⟩, h⟩ p hpB hp1 q hpq
           rw [← hAEq, ← hBEq] at hpB
-          exact h ⟨p, htr.mem_of_mem B.2 hpB⟩ hpB hp1
+          exact h ⟨p, htr.mem_of_mem B.property hpB⟩ hpB hp1
             ⟨q, pfa_pairR_mem htr (htr.mem_of_mem heM hpq)⟩ hpq) <|
         ModelDef.ex <| (hpbDef.relabel ![1, 0]).and <|
         ModelDef.ex <| (hcl₁_def.relabel ![1, 0]).and <|
@@ -973,7 +973,7 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
       X₂ ⊆ H₂ ∧ X₂ ∈ M ∧ M.IsModelCountable X₂ ∧
         ∀ p ∈ cl₁ (pb X₂), p ∈ p₁ → ∀ q, ZFSet.pair p q ∈ e → q ∈ X₂ := fun X₂ ↦ by
     rw [ZFSet.mem_sep, mem_powersetM_iff]; tauto
-  have hpbMapDef : ModelDef M 2 (fun xs ↦ (xs 0).1 ⊆ H₂ ∧ (xs 1).1 = pb (xs 0).1) :=
+  have hpbMapDef : ModelDef M 2 (fun xs ↦ (xs 0).val ⊆ H₂ ∧ (xs 1).val = pb (xs 0).val) :=
     (((uDef_sub.toModelDef htr).relabel ![1, 0]).fix ⟨H₂, hH₂M⟩ |>.relabel ![0]).and hpbDef
   have hcont_pb : ∀ f ∈ M, ZFSet.IsFunc Ordinal.omega0.toZFSet PH₂ f →
       (∀ m n : ℕ, m ≤ n → ∀ X₁ X₂,
@@ -1026,34 +1026,34 @@ theorem IsZFCModel.isModelProper_of_iso {M : ZFClass.{u}} (hM : M.IsZFCModel)
     have hstepMem : ∀ Z ∈ M, step Z ∈ M := fun Z hZM ↦
       hrud.union_mem hZM (hzf.zfImage_mem heM
         (hrud.inter_mem (hcl₁_mem (pb Z) (hpbMem Z hZM) (hpb_sub Z)).1 hp₁M))
-    have hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).1 = step (xs 0).1) :=
+    have hstepDef : ModelDef M 2 (fun xs ↦ (xs 1).val = step (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [step, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val]
         constructor
         · intro hEq
-          have hAM : pb (xs 0).1 ∈ M := hpbMem _ (xs 0).2
-          have hAsub : pb (xs 0).1 ⊆ H₁ := hpb_sub _
-          have hBM : cl₁ (pb (xs 0).1) ∈ M := (hcl₁_mem _ hAM hAsub).1
+          have hAM : pb (xs 0).val ∈ M := hpbMem _ (xs 0).property
+          have hAsub : pb (xs 0).val ⊆ H₁ := hpb_sub _
+          have hBM : cl₁ (pb (xs 0).val) ∈ M := (hcl₁_mem _ hAM hAsub).1
           exact ⟨⟨_, hAM⟩, rfl, ⟨_, hBM⟩, ⟨hAsub, rfl⟩, fun z ↦ by
             rw [hEq, ZFSet.mem_union, ZFSet.mem_zfImage_iff]
             refine or_congr_right ⟨fun ⟨p, hp, hpz⟩ ↦ ?_, fun ⟨p, hpB, hp1, hpz⟩ ↦ ?_⟩
             · obtain ⟨hpB, hp1⟩ := ZFSet.mem_inter.mp hp
               exact ⟨⟨p, htr.mem_of_mem hBM hpB⟩, hpB, hp1, hpz⟩
-            · exact ⟨p.1, ZFSet.mem_inter.mpr ⟨hpB, hp1⟩, hpz⟩⟩
+            · exact ⟨p.val, ZFSet.mem_inter.mpr ⟨hpB, hp1⟩, hpz⟩⟩
         · rintro ⟨A, hAEq, B, ⟨_, hBEq⟩, hiff⟩
           ext z
           rw [ZFSet.mem_union, ZFSet.mem_zfImage_iff, ← hAEq, ← hBEq]
           constructor
           · intro hz
-            rcases (hiff ⟨z, htr.mem_of_mem (xs 1).2 hz⟩).mp hz with hz0 | ⟨p, hpB, hp1, hpz⟩
+            rcases (hiff ⟨z, htr.mem_of_mem (xs 1).property hz⟩).mp hz with hz0 | ⟨p, hpB, hp1, hpz⟩
             · exact .inl hz0
-            · exact .inr ⟨p.1, ZFSet.mem_inter.mpr ⟨hpB, hp1⟩, hpz⟩
+            · exact .inr ⟨p.val, ZFSet.mem_inter.mpr ⟨hpB, hp1⟩, hpz⟩
           · rintro (hz0 | ⟨p, hp, hpz⟩)
-            · exact (hiff ⟨z, htr.mem_of_mem (xs 0).2 hz0⟩).mpr (.inl hz0)
+            · exact (hiff ⟨z, htr.mem_of_mem (xs 0).property hz0⟩).mpr (.inl hz0)
             · obtain ⟨hpB, hp1⟩ := ZFSet.mem_inter.mp hp
               exact (hiff ⟨z, pfa_pairR_mem htr (htr.mem_of_mem heM hpz)⟩).mpr
-                (.inr ⟨⟨p, htr.mem_of_mem B.2 hpB⟩, hpB, hp1, hpz⟩)) <|
+                (.inr ⟨⟨p, htr.mem_of_mem B.property hpB⟩, hpB, hp1, hpz⟩)) <|
         ModelDef.ex <| (hpbDef.relabel ![1, 0]).and <|
         ModelDef.ex <| (hcl₁_def.relabel ![1, 0]).and <|
         ModelDef.all <| (ModelDef.of_mem 0 4).iff <|

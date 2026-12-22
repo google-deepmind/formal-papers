@@ -382,7 +382,7 @@ theorem continuous_weightedRadialShoot (m ℓ : ℕ) {h : ℝ → ℝ} {R : ℝ}
     (hm : 1 ≤ m) (hR : 0 < R) (hh : ContDiffOn ℝ 1 h (Icc 0 R)) :
     Continuous (fun p : ℝ × Icc (0 : ℝ) R ↦ weightedRadialShoot m ℓ hm hR hh p.1 p.2) :=
   (continuous_weightedRadialShoot_uncurry m ℓ hm hR hh).comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
 /-- Continuity of `lam ↦ deriv (weightedRadialShoot m ℓ hm hR hh lam) R` on `ℝ`. -/
 theorem continuous_deriv_weightedRadialShoot_right (m ℓ : ℕ) {h : ℝ → ℝ} {R : ℝ}

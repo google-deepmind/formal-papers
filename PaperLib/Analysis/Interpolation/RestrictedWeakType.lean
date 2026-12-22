@@ -46,6 +46,12 @@ non-vacuity and sharpness witnesses.
   `MeasureTheory.hasRestrictedWeakType_restrictedWeakHarmonicOp`,
   `MeasureTheory.eLpNorm_restrictedWeakHarmonicOp_singleton_eq_top`,
   `MeasureTheory.exists_hasRestrictedWeakType_and_eLpNorm_eq_top`.
+
+## References
+
+* Spyridon Dendrinos, Andrei Mustata, Marco Vitturi, *A restricted $2$-plane transform related
+  to Fourier Restriction for surfaces of codimension $2$*, arXiv:2209.15530 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -538,16 +544,19 @@ private lemma eLorentzNorm_finite_of_calderon_rearrangement
     · simp only [U₁, hp₁top, ↓reduceIte]
       exact (measurable_const.mul hF_meas).add (((measurable_id.pow_const _).ennreal_ofReal).mul
         (Antitone.measurable fun _ _ hv ↦ lintegral_mono_set (Ici_subset_Ici.2 hv)))
+  have hc_pow_eq : ENNReal.ofReal |m⁻¹| ^ (1 / sr).toReal = ENNReal.ofReal c_pow := by
+    rw [one_div, ENNReal.toReal_inv, ENNReal.ofReal_rpow_of_pos (abs_pos.2 (inv_ne_zero hm)),
+      abs_inv, Real.inv_rpow (abs_nonneg m), ← Real.rpow_neg (abs_nonneg m)]
   have hU₀_bd : eLpNorm (fun t : ℝ ↦ U₀ (t ^ m)) sr TauCeti.multHaar ≤
       ENNReal.ofReal d₀ * eLpNorm F sr TauCeti.multHaar := by
-    rw [TauCeti.eLpNorm_rpow_multHaar hm hsr0 hU₀_meas.aestronglyMeasurable]
+    rw [TauCeti.eLpNorm_comp_rpow_multHaar hU₀_meas.aestronglyMeasurable hm sr, hc_pow_eq]
     refine (mul_le_mul_right (TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hα₀ hsr1
       (hmr p₀).aemeasurable) _).trans_eq ?_
     rw [eLpNorm_congr_ae (ofReal_rpow_mul_rpow_rearr_ae (μ := μ) f hr0 hp0_rel),
       ← mul_assoc, ← ENNReal.ofReal_mul hc_pow_pos.le]
   have hU₁_bd : eLpNorm (fun t : ℝ ↦ U₁ (t ^ m)) sr TauCeti.multHaar ≤
       ENNReal.ofReal d₁ * eLpNorm F sr TauCeti.multHaar := by
-    rw [TauCeti.eLpNorm_rpow_multHaar hm hsr0 hU₁_meas.aestronglyMeasurable]
+    rw [TauCeti.eLpNorm_comp_rpow_multHaar hU₁_meas.aestronglyMeasurable hm sr, hc_pow_eq]
     rcases eq_or_ne p₁ ∞ with rfl | hp₁top
     · simp [U₁, d₁, c_pow]
     · have hp₁ : 0 < p₁.toReal := ENNReal.toReal_pos hp₁0 hp₁top
@@ -1131,9 +1140,17 @@ theorem exists_memLp_real_of_hasRestrictedWeakType {S : (α → E) → β → F}
       MemLp (S f) q ν ∧ eLpNorm (S f) q ν ≤ C * eLpNorm f p μ := by
   obtain ⟨C, hC_top, hC⟩ := exists_eLpNorm_real_le_of_hasRestrictedWeakType hp₀0 hp₁0 hpneq
     hq₀0 hq₁0 hqneq hC₀ hC₁ hθ hpq hp_eq hq_eq hmono hsmul hsum hmeas hT₀ hT₁ hdom
+  have hq0 : q ≠ 0 := by
+    intro hq
+    have hinv_top : q⁻¹ = ∞ := by simp [hq]
+    rw [hq_eq] at hinv_top
+    exact ENNReal.add_ne_top.2
+      ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hq₀0),
+       ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hq₁0)⟩ hinv_top
   exact ⟨C, hC_top, fun f hf hSf ↦
     let hbd := hC f hf.aestronglyMeasurable hSf
-    ⟨hbd.trans_lt (ENNReal.mul_lt_top hC_top.lt_top hf.eLpNorm_lt_top), hbd⟩⟩
+    ⟨(memLp_iff_eLpNorm_of_ne_zero hq0).2
+      (hbd.trans_lt (ENNReal.mul_lt_top hC_top.lt_top hf.eLpNorm_lt_top)), hbd⟩⟩
 
 end NormedDominated
 

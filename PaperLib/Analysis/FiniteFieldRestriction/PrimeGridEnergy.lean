@@ -24,6 +24,11 @@ deduce the analytic intermediate-regime estimate for `ffFourier e g`.
   `-1` is not a square.
 * `FiniteFieldRestriction.paraboloidLpNorm_two_ffFourier_zmod3_prime_regime_two`: active `ZMod 3`
   witness instantiating `paraboloidLpNorm_two_ffFourier_le_prime_regime_two`.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,10 +14,12 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Backward Heat Semigroup and Commutation for the Fractional Heat Operator
@@ -30,8 +32,8 @@ $L^1$ time-difference constants, exact commutation with the one-dimensional Marc
 
 ## Main declarations
 
-* `FractionalHeat.heatSecondMomentConst`, `FractionalHeat.integral_heatKernel_mul_norm_sq_le`:
-  second spatial moment constant for `TauCeti.heatKernel`.
+* `FractionalHeat.integral_heatKernel_mul_norm_sq_le`:
+  second spatial moment bound for `TauCeti.heatKernel` via `TauCeti.heatKernelMoment`.
 * `FractionalHeat.heatSubL1Const`, `FractionalHeat.heatSubL1Const_pos`,
   `FractionalHeat.integral_abs_heatKernel_sub_le`: $L^1$ time-difference constant and bound for
   `TauCeti.heatKernel`.
@@ -52,23 +54,25 @@ $L^1$ time-difference constants, exact commutation with the one-dimensional Marc
   in *Advances in Analysis: The Legacy of Elias M. Stein*, Princeton Math. Ser., vol. 50,
   Princeton Univ. Press, 2014, 63--83; P. R. Stinga & J. L. Torrea, *SIAM J. Math. Anal.* 49
   (2017), 3893--3924.
-* `\label{def:master-heat-semigroup}`: `FractionalHeat.heatSecondMomentConst`,
-  `FractionalHeat.heatSecondMomentConst_def`, `FractionalHeat.heatSubL1Const`,
-  `FractionalHeat.heatSubL1Const_def`, `FractionalHeat.heatBackward`,
-  `FractionalHeat.heatBackward_def`, `FractionalHeat.heatBackward_zero`,
-  `FractionalHeat.heatBackward_pos`.
-* `\label{lem:master-heat-kernel-moments}`: `FractionalHeat.integral_heatKernel_mul_norm_sq_le`,
+* `FractionalHeat.heatSubL1Const`, `FractionalHeat.heatSubL1Const_def`,
+  `FractionalHeat.heatBackward`, `FractionalHeat.heatBackward_def`,
+  `FractionalHeat.heatBackward_zero`, `FractionalHeat.heatBackward_pos`.
+* `FractionalHeat.integral_heatKernel_mul_norm_sq_le`,
   `FractionalHeat.heatSubL1Const_pos`, `FractionalHeat.integral_abs_heatKernel_sub_le`.
-* `\label{prop:master-heat-semigroup-props}`: `FractionalHeat.heatBackward_const`,
+* `FractionalHeat.heatBackward_const`,
   `FractionalHeat.abs_heatBackward_le`, `FractionalHeat.continuous_heatBackward`,
   `FractionalHeat.continuousOn_heatBackward_Ioi_prod`, `FractionalHeat.heatBackward_semigroup`,
   `FractionalHeat.abs_heatBackward_sub_self_le`, `FractionalHeat.abs_heatBackward_sub_le`.
-* `\label{thm:master-heat-commutation}`: `FractionalHeat.marchaudTail_heatBackward_zero_eq`,
+* `FractionalHeat.marchaudTail_heatBackward_zero_eq`,
   `FractionalHeat.marchaudTail_heatBackward_eq`.
-* `\label{prop:master-heat-mollification}`: `FractionalHeat.prodVolume_isAddLeftInvariant`,
-  `FractionalHeat.prodVolume_isNegInvariant`, `FractionalHeat.exists_mollify_smooth_bounds`,
+* `FractionalHeat.exists_mollify_smooth_bounds`,
   `FractionalHeat.abs_masterOperator_mollify_le`,
   `FractionalHeat.continuous_masterOperator_of_smooth_bounds`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,21 +104,6 @@ private lemma abs_symm_split (a b c d : ℝ) :
 
 section HeatMoment
 
-/-- Second spatial moment constant for `TauCeti.heatKernel` on `E`, selected from
-`TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le`. -/
-def heatSecondMomentConst (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] : ℝ :=
-  Classical.choose
-    (TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 0 zero_le_two)
-
-/-- Definitional equation for `heatSecondMomentConst`. -/
-theorem heatSecondMomentConst_def (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
-    heatSecondMomentConst E = Classical.choose
-      (TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 0
-        zero_le_two) := by
-  rfl
-
 /-- $L^1$ time-difference constant for `TauCeti.heatKernel` on `E`, selected from
 `TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_sub_mul_rpow_le`. -/
 def heatSubL1Const (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -140,18 +129,22 @@ theorem heatSubL1Const_pos (E : Type*) [NormedAddCommGroup E] [InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Second-moment upper bound `∫ y, K_δ(y) * ‖y‖^2 ≤ heatSecondMomentConst E * δ` for `δ > 0`. -/
+/-- Second-moment upper bound `∫ y, K_δ(y) * ‖y‖^2 ≤ (TauCeti.heatKernelMoment E 2 : ℝ) * δ`
+for `δ > 0`. -/
 theorem integral_heatKernel_mul_norm_sq_le {δ : ℝ} (hδ : 0 < δ) :
-    ∫ y : E, TauCeti.heatKernel δ y * ‖y‖ ^ 2 ≤ heatSecondMomentConst E * δ := by
-  have hspec := (Classical.choose_spec
-    (TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 0
-      zero_le_two)).2 δ hδ
-  have heq : (fun y : E ↦ ‖iteratedFDeriv ℝ 0 (TauCeti.heatKernel δ : E → ℝ) y‖ * ‖y‖ ^ (2 : ℝ))
-      = fun y : E ↦ TauCeti.heatKernel δ y * ‖y‖ ^ 2 := by
+    ∫ y : E, TauCeti.heatKernel δ y * ‖y‖ ^ 2 ≤ (TauCeti.heatKernelMoment E 2 : ℝ) * δ := by
+  have hsc := TauCeti.integral_norm_iteratedFDeriv_heatKernel_mul_rpow (E := E) hδ 0 2
+  have heq : ∀ t : ℝ, 0 < t →
+      (fun y : E ↦ ‖iteratedFDeriv ℝ 0 (TauCeti.heatKernel t : E → ℝ) y‖ * ‖y‖ ^ (2 : ℝ))
+        = fun y : E ↦ TauCeti.heatKernel t y * ‖y‖ ^ 2 := fun t ht ↦ by
     ext y; rw [norm_iteratedFDeriv_zero,
-      Real.norm_of_nonneg (TauCeti.heatKernel_pos hδ y).le, Real.rpow_two]
-  simpa only [heatSecondMomentConst, heq, show (((2 : ℝ) - ((0 : ℕ) : ℝ)) / 2) = 1 by norm_num,
-    Real.rpow_one] using hspec
+      Real.norm_of_nonneg (TauCeti.heatKernel_pos ht y).le, Real.rpow_two]
+  rw [heq δ hδ, heq 1 one_pos, show (((2 : ℝ) - ((0 : ℕ) : ℝ)) / 2) = 1 by norm_num,
+    Real.rpow_one, mul_comm] at hsc
+  refine hsc.le.trans_eq ?_
+  rw [TauCeti.coe_heatKernelMoment]
+  congr 1; exact integral_congr_ae (Eventually.of_forall fun y ↦ by
+    dsimp only; rw [NNReal.coe_ofNat, Real.rpow_two, mul_comm])
 
 /-- $L^1$ time-difference bound for `TauCeti.heatKernel`: for `0 < a ≤ b ≤ 2 * a`,
 `∫ y, |K_b(y) - K_a(y)| ≤ heatSubL1Const E * (b - a) * a⁻¹`. -/
@@ -405,15 +398,16 @@ private lemma abs_second_diff_le_of_iteratedFDeriv_two_le {φ : E → ℝ}
       (by simp)).differentiableAt) hhol (Metric.mem_ball_self (by positivity : 0 < R))
       (by simp [R, Metric.mem_ball]) (by simp [R, Metric.mem_ball])
 
-/-- Short-time error estimate `|heatBackward v δ p - v p| ≤ (Mt + heatSecondMomentConst E * Mxx)
-* δ` for bounded, temporally `Mt`-Lipschitz, spatially `C^2`-bounded profiles `v`. -/
+/-- Short-time error estimate
+`|heatBackward v δ p - v p| ≤ (Mt + (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx) * δ`
+for bounded, temporally `Mt`-Lipschitz, spatially `C^2`-bounded profiles `v`. -/
 theorem abs_heatBackward_sub_self_le {v : E × ℝ → ℝ} (hv_cont : Continuous v)
     {M₀ Mt Mxx : ℝ} (hMxx : 0 ≤ Mxx) (hv_bdd : ∀ q, |v q| ≤ M₀)
     (hv_t : ∀ x : E, ∀ t₁ t₂ : ℝ, |v (x, t₁) - v (x, t₂)| ≤ Mt * |t₁ - t₂|)
     (hv_xsmooth : ∀ t : ℝ, ContDiff ℝ (⊤ : ℕ∞) (fun y : E ↦ v (y, t)))
     (hv_xx : ∀ y : E, ∀ t : ℝ, ‖iteratedFDeriv ℝ 2 (fun y' : E ↦ v (y', t)) y‖ ≤ Mxx)
     {δ : ℝ} (hδ : 0 ≤ δ) (p : E × ℝ) :
-    |heatBackward v δ p - v p| ≤ (Mt + heatSecondMomentConst E * Mxx) * δ := by
+    |heatBackward v δ p - v p| ≤ (Mt + (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx) * δ := by
   rcases eq_or_lt_of_le hδ with rfl | hδ₀; · simp [heatBackward_zero]
   rw [heatBackward_pos v hδ₀]
   have hi_kern := (TauCeti.integrable_heatKernel (E := E) hδ₀).mul_const (v p)
@@ -447,7 +441,7 @@ theorem abs_heatBackward_sub_self_le {v : E × ℝ → ℝ} (hv_cont : Continuou
       continuous_const)).aestronglyMeasurable (Eventually.of_forall fun y ↦ by
         rw [Real.norm_eq_abs, abs_mul, abs_of_pos (TauCeti.heatKernel_pos hδ₀ y)]; exact hx2 y)
   have hspace_le : |∫ y : E, TauCeti.heatKernel δ y * (v (p.1 - y, p.2) - v p)| ≤
-      heatSecondMomentConst E * Mxx * δ := by
+      (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx * δ := by
     have hsymm : (∫ y : E, TauCeti.heatKernel δ y * (v (p.1 - y, p.2) - v p)) = (1 / 2 : ℝ) *
         ∫ y : E, TauCeti.heatKernel δ y * (v (p.1 - y, p.2) + v (p.1 + y, p.2) - 2 * v p) :=
       (integral_heatKernel_mul_symm δ hi_m).trans (congrArg _ (integral_congr_ae
@@ -460,9 +454,9 @@ theorem abs_heatBackward_sub_self_le {v : E × ℝ → ℝ} (hv_cont : Continuou
             hi_symm.abs hi_sq fun y ↦ by
               rw [abs_mul, abs_of_pos (TauCeti.heatKernel_pos hδ₀ y)]; exact hx2 y)) (by norm_num)
       _ = Mxx * ∫ y : E, TauCeti.heatKernel δ y * ‖y‖ ^ 2 := by rw [integral_const_mul]; ring
-      _ ≤ Mxx * (heatSecondMomentConst E * δ) :=
+      _ ≤ Mxx * ((TauCeti.heatKernelMoment E 2 : ℝ) * δ) :=
           mul_le_mul_of_nonneg_left (integral_heatKernel_mul_norm_sq_le hδ₀) hMxx
-      _ = heatSecondMomentConst E * Mxx * δ := by ring
+      _ = (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx * δ := by ring
   have hsplit : (∫ y : E, TauCeti.heatKernel δ y * v (p.1 - y, p.2 - δ)) - v p =
       (∫ y : E, TauCeti.heatKernel δ y * (v (p.1 - y, p.2 - δ) - v (p.1 - y, p.2))) +
         ∫ y : E, TauCeti.heatKernel δ y * (v (p.1 - y, p.2) - v p) := by
@@ -480,9 +474,10 @@ theorem abs_heatBackward_sub_le {v : E × ℝ → ℝ} (hv_cont : Continuous v)
     (hv_xx : ∀ y : E, ∀ t : ℝ, ‖iteratedFDeriv ℝ 2 (fun y' : E ↦ v (y', t)) y‖ ≤ Mxx)
     {δ₁ δ₂ : ℝ} (hδ₁ : 0 ≤ δ₁) (hδ₂ : 0 ≤ δ₂) (p : E × ℝ) :
     |heatBackward v δ₁ p - heatBackward v δ₂ p| ≤
-      (Mt + heatSecondMomentConst E * Mxx) * |δ₁ - δ₂| := by
+      (Mt + (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx) * |δ₁ - δ₂| := by
   suffices hmono : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
-      |heatBackward v b p - heatBackward v a p| ≤ (Mt + heatSecondMomentConst E * Mxx) * (b - a) by
+      |heatBackward v b p - heatBackward v a p| ≤
+        (Mt + (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx) * (b - a) by
     rcases le_total δ₁ δ₂ with hle | hle
     · rw [abs_sub_comm (heatBackward v δ₁ p), abs_sub_comm δ₁, abs_of_nonneg (sub_nonneg.mpr hle)]
       exact hmono δ₁ δ₂ hδ₁ hle
@@ -766,7 +761,7 @@ theorem marchaudTail_heatBackward_eq {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1)
   have hv_cont := hv_smooth.continuous
   have hv_xsmooth : ∀ t : ℝ, ContDiff ℝ (⊤ : ℕ∞) (fun y : E ↦ v (y, t)) := fun t ↦
     hv_smooth.comp (contDiff_id.prodMk contDiff_const)
-  set L_v : ℝ := Mt + heatSecondMomentConst E * Mxx
+  set L_v : ℝ := Mt + (TauCeti.heatKernelMoment E 2 : ℝ) * Mxx
   let F : ℝ → E → ℝ := fun η y ↦ TauCeti.heatKernel δ₀ y *
     ((v (p.1 - y, p.2 - δ₀) - heatBackward v η (p.1 - y, p.2 - δ₀)) / η ^ (1 + s))
   let b_time : ℝ → ℝ := fun η ↦ if η ≤ 1 then L_v * η ^ (-s) else (2 * M₀) * η ^ (-(1 + s))
@@ -989,19 +984,6 @@ private theorem exists_uniform_symm_holder_on_closedBall {α : ℝ} (hα : 0 < �
       |>.trans (Finset.inf'_le δf hqT)))).trans
     (mul_le_mul_of_nonneg_right (Finset.le_sup' Cf hqT) (by positivity))
 
-/-- Left-translation invariance of the product Lebesgue measure on `E × ℝ`. -/
-theorem prodVolume_isAddLeftInvariant :
-    (volume : Measure (E × ℝ)).IsAddLeftInvariant :=
-  inferInstanceAs (Measure.IsAddLeftInvariant ((volume : Measure E).prod (volume : Measure ℝ)))
-
-/-- Negation invariance of the product Lebesgue measure on `E × ℝ`. -/
-theorem prodVolume_isNegInvariant :
-    (volume : Measure (E × ℝ)).IsNegInvariant := ⟨by
-  change Measure.map Neg.neg ((volume : Measure E).prod (volume : Measure ℝ)) =
-    (volume : Measure E).prod (volume : Measure ℝ)
-  exact ((Measure.measurePreserving_neg (volume : Measure E)).prod
-    (Measure.measurePreserving_neg (volume : Measure ℝ))).map_eq⟩
-
 /-- Smooth space-time mollification `u_k = (ρ.normed volume) ⋆ u` of a continuous globally bounded
 profile `|u| ≤ Mu` is `C^∞`, bounded by `Mu`, globally Lipschitz in time, and globally bounded in
 spatial second derivative. -/
@@ -1014,9 +996,6 @@ theorem exists_mollify_smooth_bounds {u : E × ℝ → ℝ} (hu_cont : Continuou
         (∀ x : E, ∀ t₁ t₂ : ℝ, |uk (x, t₁) - uk (x, t₂)| ≤ Mt * |t₁ - t₂|) ∧
         (∀ y : E, ∀ t : ℝ, ‖iteratedFDeriv ℝ 2 (fun y' : E ↦ uk (y', t)) y‖ ≤ Mxx) := by
   intro uk
-  let _ := prodVolume_isAddLeftInvariant (E := E)
-  let _ := prodVolume_isNegInvariant (E := E)
-  let _ : (volume : Measure (E × ℝ)).IsAddHaarMeasure := ⟨⟩
   set φ : E × ℝ → ℝ := ρ.normed volume
   have hu_loc : LocallyIntegrable u volume := hu_cont.locallyIntegrable
   have hφ_cpt := ρ.hasCompactSupport_normed (μ := (volume : Measure (E × ℝ)))
@@ -1024,7 +1003,8 @@ theorem exists_mollify_smooth_bounds {u : E × ℝ → ℝ} (hu_cont : Continuou
   have huk_sm := hφ_cpt.contDiff_convolution_left (ContinuousLinearMap.lsmul ℝ ℝ) hφ_sm hu_loc
   have huk_bdd : ∀ q, |uk q| ≤ Mu := fun q ↦ by
     simpa [Real.norm_eq_abs, uk, φ] using ρ.norm_normed_convolution_le
-      (μ := (volume : Measure (E × ℝ))) (fun q' ↦ (Real.norm_eq_abs _).trans_le (hu_bdd q')) q
+      (μ := (volume : Measure (E × ℝ)))
+      (Eventually.of_forall fun q' ↦ (Real.norm_eq_abs _).trans_le (hu_bdd q')) q
   set Mt : ℝ := Mu * ∫ y : E × ℝ, ‖fderiv ℝ φ y‖
   have hMt : 0 ≤ Mt := mul_nonneg hMu (integral_nonneg fun _ ↦ norm_nonneg _)
   have huk_t : ∀ x : E, ∀ t₁ t₂ : ℝ, |uk (x, t₁) - uk (x, t₂)| ≤ Mt * |t₁ - t₂| := fun x t₁ t₂ ↦ by
@@ -1094,8 +1074,6 @@ theorem abs_masterOperator_mollify_le {s α : ℝ} (hs₀ : 0 < s) (hs₁ : s < 
       MeasureTheory.convolution (ρ.normed volume) u (ContinuousLinearMap.lsmul ℝ ℝ) volume
     |masterOperator s uk p| ≤ MF := by
   intro uk
-  let _ := prodVolume_isAddLeftInvariant (E := E)
-  let _ : (volume : Measure (E × ℝ)).IsAddHaarMeasure := ⟨⟩
   let φ : E × ℝ → ℝ := ρ.normed volume
   have hu_cont := continuousOn_univ.mp hu_loc.continuousOn
   obtain ⟨huk_sm, huk_bdd, _⟩ := exists_mollify_smooth_bounds hu_cont hMu hu_bdd ρ

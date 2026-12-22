@@ -1,15 +1,16 @@
 module
 
-public import PaperLib.Algebra.Loop.Basic
+public import PaperLib.Algebra.Loop.Subquasigroup
 public import Mathlib.Algebra.Group.Opposite
 
 /-!
 # Opposite Loops, Principal Loop Isotopes, and Universal Properties
 
-Opposite loops (`MulOpposite.instLoop`), principal loop isotopes (`Loop.PrincipalIsotope`),
-general loop isotopisms (`Loop.IsIsotopism`) and Bruck–Albert's reduction of arbitrary isotopisms
-to principal isotopes (`Loop.IsIsotopism.mulEquivPrincipalIsotope`), and the left semi-universal,
-right semi-universal, semi-universal, and universal property modifiers for loop properties.
+Opposite loops (`MulOpposite.instLoop`), principal loop isotopes (`Loop.PrincipalIsotope`) built
+on `Quasigroup.Isotope`, general loop isotopisms (`Loop.IsIsotopism`) built on
+`Quasigroup.Isotopism` with Bruck–Albert's reduction of arbitrary isotopisms to principal isotopes
+(`Loop.IsIsotopism.mulEquivPrincipalIsotope`), and the left semi-universal, right semi-universal,
+semi-universal, and universal property modifiers for loop properties.
 
 ## Main declarations
 
@@ -26,9 +27,14 @@ right semi-universal, semi-universal, and universal property modifiers for loop 
 - `Loop.IsLeftSemiUniversal`, `Loop.IsRightSemiUniversal`, `Loop.IsSemiUniversal`,
   `Loop.IsUniversal`, `Loop.isUniversal_iff_forall_isIsotopism`: universal and semi-universal
   properties of loops.
+
+## References
+
+* Riley Britten, Michael Kinyon, Kenneth Kunen, J. D. Phillips, *Loops with universal and
+  semi-universal flexibility*, arXiv:2312.06061 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -179,79 +185,63 @@ end OppositeProperties
 /-! ### Principal Loop Isotopes -/
 
 /-- The principal loop isotope `(L, ·_{a,b}, \_{a,b}, /_{a,b}, b * a)` of a loop `L` with
-parameters `a, b : L`, defined by `x ·_{a,b} y = (x / a) * (b \ y)`. Left loop isotopes are
-those with `b = 1` and right loop isotopes are those with `a = 1`. -/
-@[ext] structure PrincipalIsotope {L : Type*} (a b : L) where
-  /-- Underlying element of `L`. -/
-  val : L
+parameters `a, b : L`, realized as the `Quasigroup.Isotope` with permutations
+`(rightMulPerm a, leftMulPerm b, 1)`, so `x ·_{a,b} y = (x / a) * (b \ y)`. Left loop isotopes
+are those with `b = 1` and right loop isotopes are those with `a = 1`. -/
+abbrev PrincipalIsotope {L : Type*} [Quasigroup L] (a b : L) : Type _ :=
+  Quasigroup.Isotope L (Quasigroup.rightMulPerm a) (Quasigroup.leftMulPerm b) 1
 
 namespace PrincipalIsotope
 
 section Carrier
-variable {L : Type*} {a b : L}
+variable {L : Type*} [Quasigroup L] {a b : L}
+
+/-- Extensionality for `Loop.PrincipalIsotope a b`. -/
+@[ext] theorem ext {x y : PrincipalIsotope a b} (h : x.val = y.val) : x = y :=
+  Quasigroup.Isotope.ext h
 
 @[simp] theorem val_mk (x : L) : (⟨x⟩ : PrincipalIsotope a b).val = x := rfl
 
 /-- Equivalence between `PrincipalIsotope a b` and `L`. -/
-def equiv (a b : L) : PrincipalIsotope a b ≃ L where
-  toFun := PrincipalIsotope.val
-  invFun := PrincipalIsotope.mk
-  left_inv _ := rfl
-  right_inv _ := rfl
+@[expose] def equiv (a b : L) : PrincipalIsotope a b ≃ L :=
+  Quasigroup.Isotope.equiv L (Quasigroup.rightMulPerm a) (Quasigroup.leftMulPerm b) 1
 
 @[simp, grind =] theorem equiv_apply (x : PrincipalIsotope a b) : equiv a b x = x.val := rfl
 
 @[simp, grind =] theorem equiv_symm_apply (x : L) : (equiv a b).symm x = ⟨x⟩ := rfl
-
-instance instNontrivial [Nontrivial L] : Nontrivial (PrincipalIsotope a b) :=
-  (equiv a b).symm.injective.nontrivial
 
 end Carrier
 
 section LoopStructure
 variable {L : Type*} [Loop L] {a b : L}
 
-/-- Loop structure on `Loop.PrincipalIsotope a b`, with identity `b * a`, multiplication
+/-- Loop structure on `Loop.PrincipalIsotope a b`, inheriting its quasigroup structure from
+`Quasigroup.Isotope.instQuasigroup` and equipped with identity `b * a`, multiplication
 `x ·_{a,b} y = (x / a) * (b \ y)`, left division `b * ((x / a) \ y)`, and right division
 `(x / (b \ y)) * a`. -/
 instance instLoop : Loop (PrincipalIsotope a b) where
+  toQuasigroup := Quasigroup.Isotope.instQuasigroup
   one := ⟨b * a⟩
-  mul x y := ⟨Quasigroup.rdiv x.val a * Quasigroup.ldiv b y.val⟩
-  ldiv x y := ⟨b * Quasigroup.ldiv (Quasigroup.rdiv x.val a) y.val⟩
-  rdiv x y := ⟨Quasigroup.rdiv x.val (Quasigroup.ldiv b y.val) * a⟩
-  one_mul y := PrincipalIsotope.ext <| by
+  one_mul y := Quasigroup.Isotope.ext <| by
     change Quasigroup.rdiv (b * a) a * Quasigroup.ldiv b y.val = y.val
     rw [Quasigroup.mul_rdiv_cancel, Quasigroup.mul_ldiv_cancel]
-  mul_one x := PrincipalIsotope.ext <| by
+  mul_one x := Quasigroup.Isotope.ext <| by
     change Quasigroup.rdiv x.val a * Quasigroup.ldiv b (b * a) = x.val
     rw [Quasigroup.ldiv_mul_cancel, Quasigroup.rdiv_mul_cancel]
-  mul_ldiv_cancel x y := PrincipalIsotope.ext <| by
-    change Quasigroup.rdiv x.val a *
-      Quasigroup.ldiv b (b * Quasigroup.ldiv (Quasigroup.rdiv x.val a) y.val) = y.val
-    rw [Quasigroup.ldiv_mul_cancel, Quasigroup.mul_ldiv_cancel]
-  ldiv_mul_cancel x y := PrincipalIsotope.ext <| by
-    change b * Quasigroup.ldiv (Quasigroup.rdiv x.val a)
-      (Quasigroup.rdiv x.val a * Quasigroup.ldiv b y.val) = y.val
-    rw [Quasigroup.ldiv_mul_cancel, Quasigroup.mul_ldiv_cancel]
-  rdiv_mul_cancel x y := PrincipalIsotope.ext <| by
-    change Quasigroup.rdiv (Quasigroup.rdiv x.val (Quasigroup.ldiv b y.val) * a) a *
-      Quasigroup.ldiv b y.val = x.val
-    rw [Quasigroup.mul_rdiv_cancel, Quasigroup.rdiv_mul_cancel]
-  mul_rdiv_cancel x y := PrincipalIsotope.ext <| by
-    change Quasigroup.rdiv (Quasigroup.rdiv x.val a * Quasigroup.ldiv b y.val)
-      (Quasigroup.ldiv b y.val) * a = x.val
-    rw [Quasigroup.mul_rdiv_cancel, Quasigroup.rdiv_mul_cancel]
 
 @[simp, grind =] theorem one_val : (1 : PrincipalIsotope a b).val = b * a := rfl
 
 @[simp, grind =] theorem mul_val (x y : PrincipalIsotope a b) :
-    (x * y).val = Quasigroup.rdiv x.val a * Quasigroup.ldiv b y.val := rfl
+    (x * y).val = Quasigroup.rdiv x.val a * Quasigroup.ldiv b y.val :=
+  Quasigroup.Isotope.mul_val x y
 
-@[simp, grind =] theorem ldiv_val (x y : PrincipalIsotope a b) :
-    (Quasigroup.ldiv x y).val = b * Quasigroup.ldiv (Quasigroup.rdiv x.val a) y.val := rfl
+@[grind =] theorem ldiv_val (x y : PrincipalIsotope a b) :
+    (Quasigroup.ldiv x y).val = b * Quasigroup.ldiv (Quasigroup.rdiv x.val a) y.val :=
+  Quasigroup.Isotope.ldiv_val x y
 
-@[simp, grind =] theorem rdiv_val (x y : PrincipalIsotope a b) :
-    (Quasigroup.rdiv x y).val = Quasigroup.rdiv x.val (Quasigroup.ldiv b y.val) * a := rfl
+@[grind =] theorem rdiv_val (x y : PrincipalIsotope a b) :
+    (Quasigroup.rdiv x y).val = Quasigroup.rdiv x.val (Quasigroup.ldiv b y.val) * a :=
+  Quasigroup.Isotope.rdiv_val x y
 
 @[simp, grind =] theorem leftInv_val (x : PrincipalIsotope a b) :
     (leftInv x).val = Quasigroup.rdiv (b * a) (Quasigroup.ldiv b x.val) * a := rfl
@@ -260,9 +250,9 @@ instance instLoop : Loop (PrincipalIsotope a b) where
     (rightInv x).val = b * Quasigroup.ldiv (Quasigroup.rdiv x.val a) (b * a) := rfl
 
 /-- The principal isotope with parameters `(1, 1)` is canonically isomorphic to `L`. -/
-def equivSelfOneOne : PrincipalIsotope (1 : L) (1 : L) ≃* L where
-  toFun := PrincipalIsotope.val
-  invFun := PrincipalIsotope.mk
+@[expose] def equivSelfOneOne : PrincipalIsotope (1 : L) (1 : L) ≃* L where
+  toFun := Quasigroup.Isotope.val
+  invFun := Quasigroup.Isotope.mk
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' x y := by simp only [mul_val, rdiv_one, one_ldiv]
@@ -275,7 +265,7 @@ def equivSelfOneOne : PrincipalIsotope (1 : L) (1 : L) ≃* L where
 
 /-- The opposite of a right loop isotope `PrincipalIsotope (1 : L) b` is canonically isomorphic to
 the left loop isotope `PrincipalIsotope (MulOpposite.op b) (1 : MulOpposite L)` of `Lᵒᵖ`. -/
-def mulOppositeRightEquiv (b : L) :
+@[expose] def mulOppositeRightEquiv (b : L) :
     MulOpposite (PrincipalIsotope (1 : L) b) ≃*
       PrincipalIsotope (MulOpposite.op b) (1 : MulOpposite L) where
   toFun x := ⟨MulOpposite.op x.unop.val⟩
@@ -305,16 +295,19 @@ end PrincipalIsotope
 
 /-! ### General Loop Isotopisms and Bruck–Albert's Principal Isotope Reduction -/
 
-/-- A triple of bijections `(f, g, h)` between loops `L` and `M` is an isotopism if
-`h (x * y) = f x * g y` for all `x, y : L`. -/
+/-- A triple of bijections `(f, g, h)` between loops `L` and `M` is an isotopism if it underlies
+a quasigroup isotopism `Quasigroup.Isotopism L M`, i.e., `h (x * y) = f x * g y` for all
+`x, y : L`. -/
 def IsIsotopism {L M : Type*} [Loop L] [Loop M] (f g h : L ≃ M) : Prop :=
-  ∀ x y : L, h (x * y) = f x * g y
+  ∃ φ : Quasigroup.Isotopism L M, φ.rowEquiv = f ∧ φ.colEquiv = g ∧ φ.symEquiv = h
 
 section Isotopism
 variable {L M : Type*} [Loop L] [Loop M]
 
 @[simp, grind =] theorem isIsotopism_iff {f g h : L ≃ M} :
-    IsIsotopism f g h ↔ ∀ x y : L, h (x * y) = f x * g y := Iff.rfl
+    IsIsotopism f g h ↔ ∀ x y : L, h (x * y) = f x * g y :=
+  ⟨fun ⟨φ, hf, hg, hh⟩ x y ↦ by rw [← hf, ← hg, ← hh, φ.map_apply],
+    fun hmap ↦ ⟨⟨f, g, h, hmap⟩, rfl, rfl, rfl⟩⟩
 
 /-- Every principal isotope `PrincipalIsotope a b` of `L` is isotopic to `L` via
 `(rightMulPerm a, leftMulPerm b, Equiv.refl L)`. -/
@@ -322,11 +315,12 @@ theorem PrincipalIsotope.isIsotopism (a b : L) :
     IsIsotopism ((PrincipalIsotope.equiv a b).trans (Quasigroup.rightMulPerm a).symm)
       ((PrincipalIsotope.equiv a b).trans (Quasigroup.leftMulPerm b).symm)
       (PrincipalIsotope.equiv a b) :=
-  fun _ _ ↦ rfl
+  ⟨(Quasigroup.Isotope.isotopism L (Quasigroup.rightMulPerm a)
+    (Quasigroup.leftMulPerm b) 1).symm, rfl, rfl, Equiv.ext fun _ ↦ rfl⟩
 
 /-- Bruck–Albert's principal isotope theorem: if `(f, g, h)` is an isotopism from `L` to `M`,
 then `h.symm` defines a loop isomorphism `M ≃* PrincipalIsotope (g.symm 1) (f.symm 1)`. -/
-def IsIsotopism.mulEquivPrincipalIsotope {f g h : L ≃ M} (his : IsIsotopism f g h) :
+@[expose] def IsIsotopism.mulEquivPrincipalIsotope {f g h : L ≃ M} (his : IsIsotopism f g h) :
     M ≃* PrincipalIsotope (g.symm 1) (f.symm 1) where
   toFun m := ⟨h.symm m⟩
   invFun x := h x.val
@@ -334,16 +328,17 @@ def IsIsotopism.mulEquivPrincipalIsotope {f g h : L ≃ M} (his : IsIsotopism f 
   right_inv x := PrincipalIsotope.ext (h.symm_apply_apply x.val)
   map_mul' u v := by
     apply PrincipalIsotope.ext
+    have hmap := isIsotopism_iff.mp his
     have hmul : h (f.symm u * g.symm v) = u * v := by
-      rw [his (f.symm u) (g.symm v), f.apply_symm_apply, g.apply_symm_apply]
+      rw [hmap (f.symm u) (g.symm v), f.apply_symm_apply, g.apply_symm_apply]
     have hinv : h.symm (u * v) = f.symm u * g.symm v := by
       rw [← hmul, h.symm_apply_apply]
     have hu : f.symm u = Quasigroup.rdiv (h.symm u) (g.symm 1) :=
       Quasigroup.eq_rdiv_iff.mpr <| h.injective <| by
-        rw [his, f.apply_symm_apply, g.apply_symm_apply, mul_one, h.apply_symm_apply]
+        rw [hmap, f.apply_symm_apply, g.apply_symm_apply, mul_one, h.apply_symm_apply]
     have hv : g.symm v = Quasigroup.ldiv (f.symm 1) (h.symm v) :=
       Quasigroup.eq_ldiv_iff.mpr <| h.injective <| by
-        rw [his, f.apply_symm_apply, g.apply_symm_apply, one_mul, h.apply_symm_apply]
+        rw [hmap, f.apply_symm_apply, g.apply_symm_apply, one_mul, h.apply_symm_apply]
     simpa only [PrincipalIsotope.mul_val, ← hu, ← hv] using hinv
 
 @[simp, grind =] theorem IsIsotopism.mulEquivPrincipalIsotope_apply {f g h : L ≃ M}
@@ -363,18 +358,18 @@ variable (P : ∀ (Q : Type u) [Loop Q], Prop) (L : Type u) [Loop L]
 
 /-- A loop `L` is left semi-universally `P` if every left loop isotope `PrincipalIsotope a 1`
 satisfies `P`. -/
-def IsLeftSemiUniversal : Prop := ∀ a : L, P (PrincipalIsotope a (1 : L))
+@[expose] def IsLeftSemiUniversal : Prop := ∀ a : L, P (PrincipalIsotope a (1 : L))
 
 /-- A loop `L` is right semi-universally `P` if every right loop isotope `PrincipalIsotope 1 b`
 satisfies `P`. -/
-def IsRightSemiUniversal : Prop := ∀ b : L, P (PrincipalIsotope (1 : L) b)
+@[expose] def IsRightSemiUniversal : Prop := ∀ b : L, P (PrincipalIsotope (1 : L) b)
 
 /-- A loop `L` is semi-universally `P` if it is both left and right semi-universally `P`. -/
-def IsSemiUniversal : Prop := IsLeftSemiUniversal P L ∧ IsRightSemiUniversal P L
+@[expose] def IsSemiUniversal : Prop := IsLeftSemiUniversal P L ∧ IsRightSemiUniversal P L
 
 /-- A loop `L` is universally `P` if every principal loop isotope `PrincipalIsotope a b`
 satisfies `P`. -/
-def IsUniversal : Prop := ∀ a b : L, P (PrincipalIsotope a b)
+@[expose] def IsUniversal : Prop := ∀ a b : L, P (PrincipalIsotope a b)
 
 variable {P L}
 
@@ -410,9 +405,10 @@ theorem isUniversal_iff_forall_isIsotopism
   · exact hM (PrincipalIsotope a b)
       ((Quasigroup.rightMulPerm a).trans (PrincipalIsotope.equiv a b).symm)
       ((Quasigroup.leftMulPerm b).trans (PrincipalIsotope.equiv a b).symm)
-      (PrincipalIsotope.equiv a b).symm fun x y ↦ PrincipalIsotope.ext <| by
-        change x * y = Quasigroup.rdiv (x * a) a * Quasigroup.ldiv b (b * y)
-        rw [Quasigroup.mul_rdiv_cancel, Quasigroup.ldiv_mul_cancel]
+      (PrincipalIsotope.equiv a b).symm <| isIsotopism_iff.mpr fun x y ↦
+        PrincipalIsotope.ext <| by
+          change x * y = Quasigroup.rdiv (x * a) a * Quasigroup.ldiv b (b * y)
+          rw [Quasigroup.mul_rdiv_cancel, Quasigroup.ldiv_mul_cancel]
 
 /-- Any isomorphism-invariant property that holds universally on `L` holds on `L` itself. -/
 theorem IsUniversal.self

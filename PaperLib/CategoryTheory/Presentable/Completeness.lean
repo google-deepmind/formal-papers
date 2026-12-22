@@ -71,6 +71,11 @@ with the Adámek–Rosický adjoint functor theorem and the countably codirected
   `CategoryTheory.isRightAdjoint_evaluation_discretePUnitFunctorType`,
   `CategoryTheory.not_isRightAdjoint_const_pempty`,
   `CategoryTheory.isCountablyCodirected_omegaOneDual`: concrete nontrivial witnesses.
+
+## References
+
+* Jirí Adámek, Lurdes Sousa, *A Finitary Adjoint Functor Theorem*, arXiv:2311.14965 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,12 +122,12 @@ theorem Subobject.sInf_factors {C : Type u} [Category.{v} C] [LocallySmall.{w} C
     (Subobject.sInf.{w} s).Factors f ↔ ∀ P ∈ s, P.Factors f := by
   refine ⟨fun h P hP ↦ Subobject.factors_of_le f (Subobject.sInf_le s P hP) h, fun h ↦ ?_⟩
   have hmem (j : equivShrink (Subobject B) '' s) :
-      (equivShrink (Subobject B)).symm j.1 ∈ s := by
-    obtain ⟨P, hP, hPj⟩ := j.2
+      (equivShrink (Subobject B)).symm j.val ∈ s := by
+    obtain ⟨P, hP, hPj⟩ := j.property
     simpa [← hPj] using hP
   let c : Cone (Subobject.wideCospan s) :=
     WidePullbackShape.mkCone f
-      (fun j ↦ ((equivShrink (Subobject B)).symm j.1).factorThru f (h _ (hmem j)))
+      (fun j ↦ ((equivShrink (Subobject B)).symm j.val).factorThru f (h _ (hmem j)))
       (fun j ↦ Subobject.factorThru_arrow _ _ _)
   exact (Subobject.mk_factors_iff _ _).2
     ⟨limit.lift (Subobject.wideCospan s) c, limit.lift_π c none⟩
@@ -340,10 +345,10 @@ theorem IsCountablyCodirected.iff_isCardinalFiltered_op_succ_aleph0 (I : Type u)
         Cardinal.mk_le_aleph0_iff]
       exact Countable.of_equiv _ (equivShrink.{w} s)
     let F : Discrete (Shrink.{w} s) ⥤ Iᵒᵖ :=
-      Discrete.functor fun a ↦ op ((equivShrink.{w} s).symm a).1
+      Discrete.functor fun a ↦ op ((equivShrink.{w} s).symm a).val
     obtain ⟨c⟩ := h.nonempty_cocone F hcard
     refine ⟨c.pt.unop, fun x hx ↦ ?_⟩
-    have hle : c.pt.unop ≤ ((equivShrink.{w} s).symm (equivShrink.{w} s ⟨x, hx⟩)).1 :=
+    have hle : c.pt.unop ≤ ((equivShrink.{w} s).symm (equivShrink.{w} s ⟨x, hx⟩)).val :=
       leOfHom (c.ι.app ⟨equivShrink.{w} s ⟨x, hx⟩⟩).unop
     simpa only [Equiv.symm_apply_apply] using hle
 
@@ -377,7 +382,7 @@ theorem isCountablyCodirected_subtype_of_isInitial {I : Type u} [Preorder I]
   refine ⟨fun t ht ↦ ?_⟩
   obtain ⟨b, hb⟩ := IsCountablyCodirected.exists_le (Subtype.val '' t) (ht.image Subtype.val)
   obtain ⟨j, hj, hjb⟩ := hS b
-  exact ⟨⟨j, hj⟩, fun y hy ↦ hjb.trans (hb y.1 ⟨y, hy, rfl⟩)⟩
+  exact ⟨⟨j, hj⟩, fun y hy ↦ hjb.trans (hb y.val ⟨y, hy, rfl⟩)⟩
 
 /-- The inclusion functor of a downward-initial subset `S` of a cofiltered preorder `I` is
 initial. -/
@@ -455,13 +460,13 @@ private instance instCountableSubcatObj {J : Type w} [SmallCategory J]
     (S : CountableSubcategory J) : Countable (SubcatObj S) :=
   have := S.countable_obj.to_subtype
   Countable.of_equiv S.obj
-    ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.obj, x.prop⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.obj, x.prop⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private instance instCountableSubcatHom {J : Type w} [SmallCategory J]
     {S : CountableSubcategory J} (X Y : SubcatObj S) : Countable (X ⟶ Y) :=
   have := (S.countable_hom X.obj Y.obj).to_subtype
   Countable.of_equiv { f : X.obj ⟶ Y.obj | S.hom f }
-    ⟨fun f ↦ ⟨f.1, f.2⟩, fun f ↦ ⟨f.hom, f.prop⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun f ↦ ⟨f.val, f.property⟩, fun f ↦ ⟨f.hom, f.prop⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private abbrev subcatIncl {J : Type w} [SmallCategory J] (S : CountableSubcategory J) :
     SubcatObj S ⥤ J where
@@ -517,12 +522,12 @@ private lemma GenHom.tgt {J : Type w} [SmallCategory J]
 
 private noncomputable def evalGenList {J : Type w} [SmallCategory J]
     (obj₀ : Set J) (hom₀ : MorphismProperty J) (x : J) :
-    List (Σ (a b : obj₀), { f : a.1 ⟶ b.1 // hom₀ f }) → Option (Σ y : J, x ⟶ y)
+    List (Σ (a b : obj₀), { f : a.val ⟶ b.val // hom₀ f }) → Option (Σ y : J, x ⟶ y)
   | [] => some ⟨x, 𝟙 x⟩
   | ⟨a, b, f, _⟩ :: rest =>
-      @dite _ (x = a.1) (Classical.propDecidable _)
+      @dite _ (x = a.val) (Classical.propDecidable _)
         (fun h ↦
-          match evalGenList obj₀ hom₀ b.1 rest with
+          match evalGenList obj₀ hom₀ b.val rest with
           | some ⟨z, g⟩ => some ⟨z, eqToHom h ≫ f ≫ g⟩
           | none => none)
         (fun _ ↦ none)
@@ -532,7 +537,7 @@ private lemma exists_evalGenList {J : Type w} [SmallCategory J]
     (hsrc : ∀ {x y : J} {f : x ⟶ y}, hom₀ f → x ∈ obj₀)
     (htgt : ∀ {x y : J} {f : x ⟶ y}, hom₀ f → y ∈ obj₀)
     {x y : J} {f : x ⟶ y} (hf : GenHom obj₀ hom₀ f) :
-    ∃ l : List (Σ (a b : obj₀), { f : a.1 ⟶ b.1 // hom₀ f }),
+    ∃ l : List (Σ (a b : obj₀), { f : a.val ⟶ b.val // hom₀ f }),
       evalGenList obj₀ hom₀ x l = some ⟨y, f⟩ := by
   induction hf with
   | id _ => exact ⟨[], rfl⟩
@@ -556,15 +561,15 @@ private noncomputable def subcatClosure {J : Type w} [SmallCategory J]
   countable_obj := hobj
   countable_hom x y := by
     have _ : Countable obj₀ := hobj.to_subtype
-    have _ (a b : obj₀) : Countable { f : a.1 ⟶ b.1 // hom₀ f } := (hhom a.1 b.1).to_subtype
+    have _ (a b : obj₀) : Countable { f : a.val ⟶ b.val // hom₀ f } := (hhom a.val b.val).to_subtype
     let code (f : { f : x ⟶ y | GenHom obj₀ hom₀ f }) :=
-      (exists_evalGenList hsrc htgt f.2).choose
+      (exists_evalGenList hsrc htgt f.property).choose
     have hcode : Function.Injective code := by
       intro f₁ f₂ hEq
-      have h₁ := (exists_evalGenList hsrc htgt f₁.2).choose_spec
-      have h₂ := (exists_evalGenList hsrc htgt f₂.2).choose_spec
-      change evalGenList obj₀ hom₀ x (code f₁) = some ⟨y, f₁.1⟩ at h₁
-      change evalGenList obj₀ hom₀ x (code f₂) = some ⟨y, f₂.1⟩ at h₂
+      have h₁ := (exists_evalGenList hsrc htgt f₁.property).choose_spec
+      have h₂ := (exists_evalGenList hsrc htgt f₂.property).choose_spec
+      change evalGenList obj₀ hom₀ x (code f₁) = some ⟨y, f₁.val⟩ at h₁
+      change evalGenList obj₀ hom₀ x (code f₂) = some ⟨y, f₂.val⟩ at h₂
       rw [hEq, h₂] at h₁
       exact Subtype.ext (eq_of_heq (Sigma.mk.inj (Option.some.inj h₁)).2.symm)
     exact (Function.Injective.countable hcode).to_set
@@ -918,11 +923,11 @@ theorem isCountablyCodirected_omegaOneDual :
     IsCountablyCodirected { o : Ordinal.{0} // o < Ordinal.omega 1 }ᵒᵈ := by
   refine ⟨fun s hs ↦ ?_⟩
   have _ : Countable s := hs.to_subtype
-  let f : s → Ordinal := fun x ↦ (OrderDual.ofDual x.1).1
+  let f : s → Ordinal := fun x ↦ (OrderDual.ofDual x.val).val
   have hsup : ⨆ x : s, f x < Ordinal.omega 1 :=
-    Ordinal.iSup_lt_omega_one fun x ↦ (OrderDual.ofDual x.1).2
+    Ordinal.iSup_lt_omega_one fun x ↦ (OrderDual.ofDual x.val).property
   have hbdd : BddAbove (Set.range f) :=
-    ⟨Ordinal.omega 1, Set.forall_mem_range.2 fun x ↦ (OrderDual.ofDual x.1).2.le⟩
+    ⟨Ordinal.omega 1, Set.forall_mem_range.2 fun x ↦ (OrderDual.ofDual x.val).property.le⟩
   refine ⟨OrderDual.toDual ⟨⨆ x : s, f x, hsup⟩, fun x hx ↦ ?_⟩
   exact OrderDual.toDual_le_toDual.2 (le_ciSup hbdd ⟨x, hx⟩)
 

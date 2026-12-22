@@ -367,8 +367,8 @@ theorem minCoverSize_singletonSetCoverInstance (s : ℕ) :
       ext v
       simp only [Finset.mem_univ, iff_true]
       obtain ⟨j, hjC, hvj⟩ := hC v
-      have hvj' : (⟨v.1, v.2⟩ : Fin s) ∈ ({(⟨j.1, j.2⟩ : Fin s)} : Finset (Fin s)) := hvj
-      have heq : v.1 = j.1 := congrArg Fin.val (Finset.mem_singleton.mp hvj')
+      have hvj' : (⟨v.val, v.isLt⟩ : Fin s) ∈ ({(⟨j.val, j.isLt⟩ : Fin s)} : Finset (Fin s)) := hvj
+      have heq : v.val = j.val := congrArg Fin.val (Finset.mem_singleton.mp hvj')
       exact Fin.ext heq ▸ hjC
     rw [← hcard, hCeq, Finset.card_univ, Fintype.card_fin]
     rfl

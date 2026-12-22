@@ -71,6 +71,12 @@ sharpness witnesses on the two-point fair-coin probability space over `Bool`:
   `MeasureTheory.not_isAlmostSupermartingale_three_pow`,
   `MeasureTheory.exists_isAlmostSupermartingale_and_not_isAlmostSupermartingale`: non-vacuity and
   sharpness witnesses on `Bool`.
+
+## References
+
+* Camille Castera, Jérôme Bolte, Cédric Févotte, Edouard Pauwels, *Second-order step-size tuning
+  of SGD for non-convex optimization*, arXiv:2103.03570 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

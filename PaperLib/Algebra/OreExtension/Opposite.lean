@@ -46,6 +46,12 @@ This module develops three structural pillars for an Ore extension `R[X; σ, δ]
   `TauCeti.OreExtension.mulOppositeAlgEquiv`,
   `TauCeti.OreExtension.mulOppositeAlgEquivOfBijective`: opposite `k`-algebra presentation of an
   Ore extension by an automorphism (or bijective algebra endomorphism).
+
+## References
+
+* Nicolas Aragon, Chloé Baïsse, Anthony Fraga, Philippe Gaborit, Ilaria Zappatore,
+  *Constant-time decoding of Gabidulin codes and their generalizations with application to RQC*,
+  arXiv:2607.20305 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,6 +137,7 @@ theorem coeff_polynomialAlgEquiv (p : OreExtension (AlgHom.id k R) 0) (n : ℕ) 
   | add m a p _ _ ih =>
     rw [map_add, Polynomial.coeff_add, coeff_add, ih, polynomialAlgEquiv_monomial,
       Polynomial.coeff_monomial, coeff_monomial, Finsupp.single_apply]
+    simp only [eq_comm (a := n) (b := m)]
 
 /-- The inverse of `polynomialAlgEquiv` preserves all coefficients. -/
 @[simp, grind =]

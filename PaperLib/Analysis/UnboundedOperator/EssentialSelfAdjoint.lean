@@ -6,8 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
-
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Essentially Self-Adjoint and Semibounded Unbounded Operators
@@ -23,37 +24,31 @@ perturbations.
   `LinearPMap.HasLowerBound`, `LinearPMap.IsNonnegative`: core predicates with `_def`, `_iff`, and
   real-scalar API (`le_re_inner`, `le_inner_real`, `hasLowerBound_real_iff`, `isNonnegative_iff`,
   `isNonnegative_iff_real`).
-* `Submodule.adjoint_topologicalClosure`, `LinearPMap.IsClosed.closure_eq`,
-  `LinearPMap.dense_closure_domain`, `LinearPMap.IsFormalAdjoint.mono`,
-  `LinearPMap.adjoint_antitone`, `LinearPMap.IsFormalAdjoint.isClosable`,
+* `Submodule.adjoint_topologicalClosure`, `LinearPMap.dense_closure_domain`,
+  `LinearPMap.IsFormalAdjoint.mono`, `LinearPMap.IsFormalAdjoint.isClosable`,
   `LinearPMap.IsFormalAdjoint.closure`, `LinearPMap.IsClosable.adjoint_closure`,
-  `LinearPMap.IsClosed.adjoint_adjoint`, `LinearPMap.IsClosable.adjoint_adjoint`,
-  `LinearPMap.IsClosable.dense_adjoint_domain`, `LinearPMap.isClosable_iff_dense_adjoint_domain`:
-  closability and closure–adjoint theory.
+  `LinearPMap.isClosable_iff_dense_adjoint_domain`: closability and closure–adjoint theory.
 * `LinearPMap.IsClosable.isSelfAdjoint_closure_iff_isSelfAdjoint_adjoint`,
   `LinearPMap.isSelfAdjoint_closure_iff_isSelfAdjoint_adjoint`,
   `LinearPMap.isEssentiallySelfAdjoint_iff_isSelfAdjoint_adjoint`,
   `LinearPMap.isEssentiallySelfAdjoint_iff_closure_eq_adjoint`,
-  `IsSelfAdjoint.isEssentiallySelfAdjoint`, `IsSelfAdjoint.eq_of_le_of_isFormalAdjoint`,
-  `IsSelfAdjoint.eq_of_le`: essential self-adjointness criteria and general-`RCLike` maximality.
+  `IsSelfAdjoint.isEssentiallySelfAdjoint`: essential self-adjointness criteria.
 * `LinearPMap.IsEssentiallySelfAdjoint.eq_closure_of_le_of_isSelfAdjoint`,
   `LinearPMap.IsEssentiallySelfAdjoint.hasUniqueSelfAdjointExtension`,
   `LinearPMap.IsEssentiallySelfAdjoint.of_le_of_le_closure`,
   `LinearPMap.IsEssentiallySelfAdjoint.of_le_of_isFormalAdjoint`: unique self-adjoint extension
   and symmetric intermediate extensions.
-* `LinearPMap.unitaryConj_le_unitaryConj`, `LinearPMap.IsFormalAdjoint.unitaryConj`,
-  `LinearPMap.isClosed_unitaryConj_iff`, `LinearPMap.isClosable_unitaryConj_iff`,
-  `LinearPMap.closure_unitaryConj`, `LinearPMap.isEssentiallySelfAdjoint_unitaryConj_iff`,
-  `LinearPMap.hasUniqueSelfAdjointExtension_unitaryConj_iff`,
-  `LinearPMap.hasLowerBound_unitaryConj_iff`, `LinearPMap.isNonnegative_unitaryConj_iff`,
-  `LinearPMap.add_toPMap_top_eq_vadd`, `LinearPMap.isClosed_add_toPMap_top_iff`,
+* `LinearPMap.isFormalAdjoint_conj_iff`, `LinearPMap.hasLowerBound_conj_iff`,
+  `LinearPMap.isNonnegative_conj_iff`, `LinearPMap.isEssentiallySelfAdjoint_conj_iff`,
+  `LinearPMap.hasUniqueSelfAdjointExtension_conj_iff`, `LinearPMap.isClosed_add_toPMap_top_iff`,
   `LinearPMap.isClosable_add_toPMap_top_iff`, `LinearPMap.closure_add_toPMap_top`,
   `LinearPMap.IsEssentiallySelfAdjoint.add_bounded`,
-  `LinearPMap.isEssentiallySelfAdjoint_add_bounded_iff`: unitary and bounded-perturbation
-  invariance.
+  `LinearPMap.isEssentiallySelfAdjoint_add_bounded_iff`: unitary conjugation (via `LinearPMap.conj`)
+  and bounded-perturbation invariance.
 * `LinearPMap.HasLowerBound.mono`, `LinearPMap.HasLowerBound.of_le`,
   `LinearPMap.HasLowerBound.closure`, `LinearPMap.HasLowerBound.add`,
-  `LinearPMap.HasLowerBound.add_bounded`, `LinearPMap.isSelfAdjoint_zero`,
+  `LinearPMap.HasLowerBound.add_bounded`, `LinearPMap.isNonnegative_zero`,
+  `LinearPMap.isEssentiallySelfAdjoint_zero`, `LinearPMap.hasUniqueSelfAdjointExtension_zero`,
   `LinearPMap.exists_isEssentiallySelfAdjoint_euclideanSpace`,
   `LinearPMap.exists_not_isEssentiallySelfAdjoint_euclideanSpace`,
   `LinearPMap.exists_hasLowerBound_euclideanSpace`,
@@ -66,6 +61,8 @@ perturbations.
   Academic Press (1980), Chapter VIII.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Springer (1980), Chapter 5.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapter 3.
+* Naomichi Hatano, *What is the resonant state in open quantum systems?*, arXiv:2106.15068
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,11 +187,6 @@ variable {R E F : Type*} [CommRing R] [AddCommGroup E] [AddCommGroup F]
   [ContinuousAdd E] [ContinuousAdd F] [TopologicalSpace R] [ContinuousSMul R E]
   [ContinuousSMul R F]
 
-/-- The closure of a closed partial linear map is itself. -/
-theorem IsClosed.closure_eq {f : E →ₗ.[R] F} (hf : f.IsClosed) : f.closure = f := by
-  apply eq_of_eq_graph
-  rw [← hf.isClosable.graph_closure_eq_closure_graph, hf.submodule_topologicalClosure_eq]
-
 private theorem graph_closure_subset_closure_graph (f : E →ₗ.[R] F) :
     (f.closure.graph : Set (E × F)) ⊆ _root_.closure (f.graph : Set (E × F)) := by
   by_cases hf : f.IsClosable
@@ -244,13 +236,8 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem IsFormalAdjoint.mono {T₁ S₁ : E →ₗ.[𝕜] F} {T₂ S₂ : F →ₗ.[𝕜] E}
     (h : S₁.IsFormalAdjoint S₂) (h₁ : T₁ ≤ S₁) (h₂ : T₂ ≤ S₂) : T₁.IsFormalAdjoint T₂ := by
   intro x y
-  rw [h₁.2 (y := ⟨x, h₁.1 x.2⟩) rfl, h₂.2 (y := ⟨y, h₂.1 y.2⟩) rfl]
-  exact h ⟨x, h₁.1 x.2⟩ ⟨y, h₂.1 y.2⟩
-
-/-- Taking adjoints reverses operator extensions for densely defined operators. -/
-theorem adjoint_antitone [CompleteSpace E] {T S : E →ₗ.[𝕜] F}
-    (hT : Dense (T.domain : Set E)) (hTS : T ≤ S) : S† ≤ T† :=
-  ((adjoint_isFormalAdjoint (hT.mono hTS.1)).symm.mono hTS le_rfl).le_adjoint hT
+  rw [h₁.2 (y := ⟨x, h₁.1 x.property⟩) rfl, h₂.2 (y := ⟨y, h₂.1 y.property⟩) rfl]
+  exact h ⟨x, h₁.1 x.property⟩ ⟨y, h₂.1 y.property⟩
 
 /-- If `T` has a densely defined formal adjoint `S`, then `T` is closable. In particular, every
 densely defined symmetric operator is closable. -/
@@ -291,31 +278,11 @@ theorem IsClosable.adjoint_closure [CompleteSpace E] {T : E →ₗ.[𝕜] F}
     ← hc.graph_closure_eq_closure_graph, Submodule.adjoint_topologicalClosure,
     adjoint_graph_eq_graph_adjoint hT]
 
-/-- For a closed densely defined operator between Hilbert spaces, `T†† = T`. -/
-theorem IsClosed.adjoint_adjoint [CompleteSpace E] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
-    (hcl : T.IsClosed) (hT : Dense (T.domain : Set E)) : T†† = T := by
-  apply eq_of_eq_graph
-  rw [adjoint_graph_eq_graph_adjoint (dense_adjoint_domain hcl.isClosable),
-    adjoint_graph_eq_graph_adjoint hT, Submodule.adjoint_adjoint T.graph hcl.isComplete]
-
-/-- For a closable densely defined operator between Hilbert spaces, `T†† = T.closure`. -/
-theorem IsClosable.adjoint_adjoint [CompleteSpace E] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
-    (hc : T.IsClosable) (hT : Dense (T.domain : Set E)) : T†† = T.closure := by
-  rw [← hc.adjoint_closure hT]
-  exact hc.closure_isClosed.adjoint_adjoint (dense_closure_domain hT)
-
-/-- The adjoint of a closable densely defined operator between Hilbert spaces is densely defined. -/
-theorem IsClosable.dense_adjoint_domain [CompleteSpace E] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
-    (hc : T.IsClosable) (hT : Dense (T.domain : Set E)) : Dense (T†.domain : Set F) := by
-  rw [← hc.adjoint_closure hT]
-  exact LinearPMap.dense_adjoint_domain hc.closure_isClosed.isClosable
-
 /-- A densely defined operator between Hilbert spaces is closable iff its adjoint is densely
 defined. -/
 theorem isClosable_iff_dense_adjoint_domain [CompleteSpace E] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
     (hT : Dense (T.domain : Set E)) : T.IsClosable ↔ Dense (T†.domain : Set F) :=
-  ⟨fun hc ↦ hc.dense_adjoint_domain hT, fun hTadj ↦ isClosable_iff_exists_closed_extension.mpr
-    ⟨T††, adjoint_isClosed hTadj, (adjoint_isFormalAdjoint hT).le_adjoint hTadj⟩⟩
+  ⟨dense_adjoint_domain, isClosable_of_dense_adjoint_domain hT⟩
 
 end ClosureAdjoint
 
@@ -336,7 +303,8 @@ theorem IsClosable.isSelfAdjoint_closure_iff_isSelfAdjoint_adjoint {T : H →ₗ
   refine ⟨fun hcl ↦ ?_, fun hadj ↦ ?_⟩
   · have heq : T† = T.closure := (hc.adjoint_closure hT).symm.trans (isSelfAdjoint_def.mp hcl)
     rwa [heq]
-  · have heq : T.closure = T† := (hc.adjoint_adjoint hT).symm.trans (isSelfAdjoint_def.mp hadj)
+  · have heq : T.closure = T† :=
+      (adjoint_adjoint_eq_closure hc hT).symm.trans (isSelfAdjoint_def.mp hadj)
     rwa [heq]
 
 /-- For a densely defined symmetric operator, `T.closure` is self-adjoint iff `T†` is. -/
@@ -385,27 +353,12 @@ section Maximality
 variable {𝕜 H : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
-/-- **Maximality of self-adjoint operators among symmetric operators.** Over any `RCLike` scalar
-field, a self-adjoint operator has no proper symmetric extension. -/
-theorem _root_.IsSelfAdjoint.eq_of_le_of_isFormalAdjoint {A B : H →ₗ.[𝕜] H}
-    (hA : IsSelfAdjoint A) (hB : B.IsFormalAdjoint B) (hAB : A ≤ B) : A = B := by
-  refine le_antisymm hAB ?_
-  calc B ≤ B† := hB.le_adjoint (hA.dense_domain.mono hAB.1)
-    _ ≤ A† := adjoint_antitone hA.dense_domain hAB
-    _ = A := isSelfAdjoint_def.mp hA
-
-/-- **Maximality of self-adjoint operators.** Over any `RCLike` scalar field, if `A ≤ B` and both
-`A` and `B` are self-adjoint, then `A = B`. -/
-theorem _root_.IsSelfAdjoint.eq_of_le {A B : H →ₗ.[𝕜] H}
-    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) : A = B :=
-  hA.eq_of_le_of_isFormalAdjoint hB.isFormalAdjoint hAB
-
 /-- Any self-adjoint extension of an essentially self-adjoint operator equals its closure. -/
 theorem IsEssentiallySelfAdjoint.eq_closure_of_le_of_isSelfAdjoint {T A : H →ₗ.[𝕜] H}
     (hT : T.IsEssentiallySelfAdjoint) (hA : IsSelfAdjoint A) (hTA : T ≤ A) : A = T.closure := by
   have hle : T.closure ≤ A := by
     simpa only [hA.isClosed.closure_eq] using hA.isClosed.isClosable.closure_mono hTA
-  exact (hT.isSelfAdjoint_closure.eq_of_le hA hle).symm
+  exact (eq_of_le_of_isSelfAdjoint hT.isSelfAdjoint_closure hA hle).symm
 
 /-- Any self-adjoint extension of an essentially self-adjoint operator equals its adjoint. -/
 theorem IsEssentiallySelfAdjoint.eq_adjoint_of_le_of_isSelfAdjoint {T A : H →ₗ.[𝕜] H}
@@ -437,7 +390,7 @@ private theorem IsEssentiallySelfAdjoint.le_closure_of_le_of_isFormalAdjoint {T 
     (hT : T.IsEssentiallySelfAdjoint) (hTS : T ≤ S) (hS : S.IsFormalAdjoint S) :
     S ≤ T.closure := calc
   S ≤ S† := hS.le_adjoint (hT.dense_domain.mono hTS.1)
-  _ ≤ T† := adjoint_antitone hT.dense_domain hTS
+  _ ≤ T† := adjoint_anti hTS hT.dense_domain
   _ = T.closure := hT.closure_eq_adjoint.symm
 
 /-- Any symmetric extension of an essentially self-adjoint operator has the same closure. -/
@@ -463,154 +416,65 @@ variable {𝕜 H H' : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H']
 
 @[simp]
-theorem unitaryConj_symm_unitaryConj (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    unitaryConj U.symm (unitaryConj U T) = T := by
-  refine LinearPMap.ext (by ext x; simp) fun x hx hx' ↦ ?_
-  simp only [unitaryConj_apply, LinearIsometryEquiv.symm_symm, LinearIsometryEquiv.symm_apply_apply]
+theorem isFormalAdjoint_conj_iff (U : H ≃ₗᵢ[𝕜] H') {T S : H →ₗ.[𝕜] H} :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).IsFormalAdjoint
+        (S.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')) ↔ T.IsFormalAdjoint S :=
+  ⟨fun h ↦ by simpa using h.conj U.symm, (·.conj U)⟩
 
-@[simp]
-theorem unitaryConj_unitaryConj_symm (U : H ≃ₗᵢ[𝕜] H') (T : H' →ₗ.[𝕜] H') :
-    unitaryConj U (unitaryConj U.symm T) = T := unitaryConj_symm_unitaryConj U.symm T
-
-/-- Unitary conjugation preserves operator extension order. -/
-theorem unitaryConj_le_unitaryConj {U : H ≃ₗᵢ[𝕜] H'} {T S : H →ₗ.[𝕜] H} (h : T ≤ S) :
-    unitaryConj U T ≤ unitaryConj U S := by
-  refine ⟨fun x hx ↦ (mem_unitaryConj_domain_iff (U := U) (A := S)).mpr
-      (h.1 ((mem_unitaryConj_domain_iff (U := U) (A := T)).mp hx)), fun x y hxy ↦ ?_⟩
-  simp only [unitaryConj_apply]
-  exact congrArg U (h.2 (congrArg U.symm hxy))
-
-@[simp]
-theorem unitaryConj_le_unitaryConj_iff {U : H ≃ₗᵢ[𝕜] H'} {T S : H →ₗ.[𝕜] H} :
-    unitaryConj U T ≤ unitaryConj U S ↔ T ≤ S := by
-  refine ⟨fun h ↦ ?_, unitaryConj_le_unitaryConj⟩
-  simpa only [unitaryConj_symm_unitaryConj] using unitaryConj_le_unitaryConj (U := U.symm) h
-
-@[simp]
-theorem dense_unitaryConj_domain_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    Dense ((unitaryConj U T).domain : Set H') ↔ Dense (T.domain : Set H) := by
-  refine ⟨fun h ↦ ?_, dense_unitaryConj_domain U T⟩
-  simpa only [unitaryConj_symm_unitaryConj] using
-    dense_unitaryConj_domain U.symm (unitaryConj U T) h
-
-/-- Unitary conjugation preserves formal adjoint pairs. -/
-theorem IsFormalAdjoint.unitaryConj {U : H ≃ₗᵢ[𝕜] H'} {T S : H →ₗ.[𝕜] H}
-    (h : T.IsFormalAdjoint S) :
-    (LinearPMap.unitaryConj U T).IsFormalAdjoint (LinearPMap.unitaryConj U S) := by
-  intro x y
-  have hx : U.symm (x : H') ∈ T.domain := (mem_unitaryConj_domain_iff (U := U) (A := T)).mp x.2
-  have hy : U.symm (y : H') ∈ S.domain := (mem_unitaryConj_domain_iff (U := U) (A := S)).mp y.2
-  calc ⟪LinearPMap.unitaryConj U T x, (y : H')⟫_𝕜
-      = ⟪U (T ⟨U.symm (x : H'), hx⟩), U (U.symm (y : H'))⟫_𝕜 := by
-          rw [unitaryConj_apply, U.apply_symm_apply]
-    _ = ⟪T ⟨U.symm (x : H'), hx⟩, U.symm (y : H')⟫_𝕜 := U.inner_map_map _ _
-    _ = ⟪U.symm (x : H'), S ⟨U.symm (y : H'), hy⟩⟫_𝕜 :=
-          h ⟨U.symm (x : H'), hx⟩ ⟨U.symm (y : H'), hy⟩
-    _ = ⟪U (U.symm (x : H')), U (S ⟨U.symm (y : H'), hy⟩)⟫_𝕜 := (U.inner_map_map _ _).symm
-    _ = ⟪(x : H'), LinearPMap.unitaryConj U S y⟫_𝕜 := by
-          rw [unitaryConj_apply, U.apply_symm_apply]
-
-@[simp]
-theorem isFormalAdjoint_unitaryConj_iff {U : H ≃ₗᵢ[𝕜] H'} {T S : H →ₗ.[𝕜] H} :
-    (unitaryConj U T).IsFormalAdjoint (unitaryConj U S) ↔ T.IsFormalAdjoint S := by
-  refine ⟨fun h ↦ ?_, IsFormalAdjoint.unitaryConj⟩
-  simpa only [unitaryConj_symm_unitaryConj] using h.unitaryConj (U := U.symm)
-
-private theorem graph_unitaryConj_eq_image (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    ((unitaryConj U T).graph : Set (H' × H')) =
-      (U.toHomeomorph.prodCongr U.toHomeomorph) '' (T.graph : Set (H × H)) := by
-  ext ⟨x, y⟩
-  simp only [SetLike.mem_coe, mem_graph_iff, Set.mem_image, Prod.exists]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    have ha' : U.symm (a : H') ∈ T.domain :=
-      (mem_unitaryConj_domain_iff (U := U) (A := T)).mp a.2
-    refine ⟨U.symm (a : H'), T ⟨U.symm (a : H'), ha'⟩, ⟨⟨U.symm (a : H'), ha'⟩, rfl, rfl⟩,
-      Prod.ext ((U.apply_symm_apply (a : H')).trans ha) (unitaryConj_apply U T a).symm⟩
-  · rintro ⟨u, v, ⟨a, rfl, rfl⟩, hxy⟩
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-    exact ⟨⟨U (a : H), map_mem_unitaryConj_domain U T a⟩, rfl, unitaryConj_apply_map U T a⟩
-
-@[simp]
-theorem isClosed_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).IsClosed ↔ T.IsClosed := by
-  rw [IsClosed, IsClosed, graph_unitaryConj_eq_image]
-  exact (U.toHomeomorph.prodCongr U.toHomeomorph).isClosed_image
-
-private theorem unitaryConj_isClosable_and_closure (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    ((unitaryConj U T).IsClosable ↔ T.IsClosable) ∧
-      (unitaryConj U T).closure = unitaryConj U T.closure :=
-  isClosable_and_closure_of_iso (unitaryConj U) (unitaryConj U.symm)
-    (unitaryConj_symm_unitaryConj U) (unitaryConj_unitaryConj_symm U)
-    unitaryConj_le_unitaryConj unitaryConj_le_unitaryConj
-    (fun A h ↦ (isClosed_unitaryConj_iff U A).mpr h)
-    (fun A h ↦ (isClosed_unitaryConj_iff U.symm A).mpr h) T
-
-@[simp]
-theorem isClosable_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).IsClosable ↔ T.IsClosable :=
-  (unitaryConj_isClosable_and_closure U T).1
-
-/-- Unitary conjugation commutes with operator closure. -/
-theorem closure_unitaryConj (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).closure = unitaryConj U T.closure :=
-  (unitaryConj_isClosable_and_closure U T).2
-
-private theorem hasLowerBound_unitaryConj_of (U : H ≃ₗᵢ[𝕜] H') {T : H →ₗ.[𝕜] H} {γ : ℝ}
-    (hT : T.HasLowerBound γ) : (unitaryConj U T).HasLowerBound γ := fun x ↦ by
-  let y : T.domain := ⟨U.symm (x : H'), (mem_unitaryConj_domain_iff (U := U) (A := T)).mp x.2⟩
-  have hnorm : ‖(x : H')‖ = ‖(y : H)‖ := by simpa only [y] using (U.symm.norm_map (x : H')).symm
-  have hinner : ⟪(x : H'), unitaryConj U T x⟫_𝕜 = ⟪(y : H), T y⟫_𝕜 := by
-    calc ⟪(x : H'), unitaryConj U T x⟫_𝕜
+private theorem hasLowerBound_conj_of (U : H ≃ₗᵢ[𝕜] H') {T : H →ₗ.[𝕜] H} {γ : ℝ}
+    (hT : T.HasLowerBound γ) :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).HasLowerBound γ := fun x ↦ by
+  let y : T.domain := ⟨U.symm (x : H'), mem_conj_domain_iff.mp x.property⟩
+  have hnorm : ‖(x : H')‖ = ‖(y : H)‖ := by
+    simpa only [y] using (U.symm.norm_map (x : H')).symm
+  have hinner :
+      ⟪(x : H'), T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') x⟫_𝕜 = ⟪(y : H), T y⟫_𝕜 := by
+    calc ⟪(x : H'), T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') x⟫_𝕜
         = ⟪U (y : H), U (T y)⟫_𝕜 := by
-            rw [unitaryConj_apply]; simp only [y, LinearIsometryEquiv.apply_symm_apply]
+            rw [conj_apply]; simp [y]
       _ = ⟪(y : H), T y⟫_𝕜 := U.inner_map_map _ _
   rw [hnorm, hinner]; exact hT y
 
 @[simp]
-theorem hasLowerBound_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) (γ : ℝ) :
-    (unitaryConj U T).HasLowerBound γ ↔ T.HasLowerBound γ := by
-  refine ⟨fun h ↦ ?_, hasLowerBound_unitaryConj_of U⟩
-  simpa only [unitaryConj_symm_unitaryConj] using hasLowerBound_unitaryConj_of U.symm h
+theorem hasLowerBound_conj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) (γ : ℝ) :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).HasLowerBound γ ↔ T.HasLowerBound γ :=
+  ⟨fun h ↦ by simpa using hasLowerBound_conj_of U.symm h, hasLowerBound_conj_of U⟩
 
 @[simp]
-theorem isNonnegative_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).IsNonnegative ↔ T.IsNonnegative :=
-  hasLowerBound_unitaryConj_iff U T 0
+theorem isNonnegative_conj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).IsNonnegative ↔ T.IsNonnegative :=
+  hasLowerBound_conj_iff U T 0
 
 section Complete
 
 variable [CompleteSpace H] [CompleteSpace H']
 
 @[simp]
-theorem isSelfAdjoint_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (A : H →ₗ.[𝕜] H) :
-    IsSelfAdjoint (unitaryConj U A) ↔ IsSelfAdjoint A := by
-  refine ⟨fun h ↦ ?_, isSelfAdjoint_unitaryConj⟩
-  simpa only [unitaryConj_symm_unitaryConj] using isSelfAdjoint_unitaryConj (U := U.symm) h
+theorem isEssentiallySelfAdjoint_conj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).IsEssentiallySelfAdjoint ↔
+      T.IsEssentiallySelfAdjoint := by
+  simp only [isEssentiallySelfAdjoint_def, dense_conj_domain_iff, isClosable_conj_iff,
+    closure_conj, isSelfAdjoint_conj_iff]
 
-@[simp]
-theorem isEssentiallySelfAdjoint_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).IsEssentiallySelfAdjoint ↔ T.IsEssentiallySelfAdjoint := by
-  simp only [isEssentiallySelfAdjoint_def, dense_unitaryConj_domain_iff,
-    isClosable_unitaryConj_iff, closure_unitaryConj, isSelfAdjoint_unitaryConj_iff]
-
-private theorem hasUniqueSelfAdjointExtension_unitaryConj_of (U : H ≃ₗᵢ[𝕜] H') {T : H →ₗ.[𝕜] H}
+private theorem hasUniqueSelfAdjointExtension_conj_of (U : H ≃ₗᵢ[𝕜] H') {T : H →ₗ.[𝕜] H}
     (hT : T.HasUniqueSelfAdjointExtension) :
-    (unitaryConj U T).HasUniqueSelfAdjointExtension := by
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).HasUniqueSelfAdjointExtension := by
+  set e : H ≃ₗ[𝕜] H' := ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')
   obtain ⟨B, ⟨hTB, hBsa⟩, huniq⟩ := hT
-  refine ⟨unitaryConj U B, ⟨unitaryConj_le_unitaryConj hTB, isSelfAdjoint_unitaryConj hBsa⟩, ?_⟩
+  refine ⟨B.conj e, ⟨conj_le_conj_iff.mpr hTB, hBsa.conj U⟩, ?_⟩
   rintro C ⟨hUC, hCsa⟩
-  have hTC : T ≤ unitaryConj U.symm C := by
-    simpa only [unitaryConj_symm_unitaryConj] using unitaryConj_le_unitaryConj (U := U.symm) hUC
-  have hEq : unitaryConj U.symm C = B := huniq _ ⟨hTC, isSelfAdjoint_unitaryConj hCsa⟩
-  simpa only [unitaryConj_unitaryConj_symm] using congrArg (unitaryConj U) hEq
+  have hTC : T ≤ C.conj e.symm := by
+    simpa only [conj_conj_symm] using conj_le_conj_iff (e := e.symm).mpr hUC
+  have hCsa' : IsSelfAdjoint (C.conj e.symm) := by simpa [e] using hCsa.conj U.symm
+  have hEq : C.conj e.symm = B := huniq _ ⟨hTC, hCsa'⟩
+  simpa only [conj_symm_conj] using congrArg (fun A ↦ A.conj e) hEq
 
 @[simp]
-theorem hasUniqueSelfAdjointExtension_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (unitaryConj U T).HasUniqueSelfAdjointExtension ↔ T.HasUniqueSelfAdjointExtension := by
-  refine ⟨fun h ↦ ?_, hasUniqueSelfAdjointExtension_unitaryConj_of U⟩
-  simpa only [unitaryConj_symm_unitaryConj] using
-    hasUniqueSelfAdjointExtension_unitaryConj_of U.symm h
+theorem hasUniqueSelfAdjointExtension_conj_iff (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
+    (T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).HasUniqueSelfAdjointExtension ↔
+      T.HasUniqueSelfAdjointExtension :=
+  ⟨fun h ↦ by simpa using hasUniqueSelfAdjointExtension_conj_of U.symm h,
+    hasUniqueSelfAdjointExtension_conj_of U⟩
 
 end Complete
 
@@ -630,13 +494,7 @@ private theorem add_toPMap_top_domain (T : E →ₗ.[𝕜] F) (B : E →ₗ[𝕜
 
 private theorem add_toPMap_top_apply (T : E →ₗ.[𝕜] F) (B : E →ₗ[𝕜] F)
     (x : (T + B.toPMap ⊤).domain) :
-    (T + B.toPMap ⊤) x = T ⟨(x : E), (Submodule.mem_inf.mp x.2).1⟩ + B (x : E) := rfl
-
-/-- Adding a globally defined linear map `B.toPMap ⊤` on the right agrees with `B +ᵥ T`. -/
-theorem add_toPMap_top_eq_vadd (T : E →ₗ.[𝕜] F) (B : E →ₗ[𝕜] F) :
-    T + B.toPMap ⊤ = B +ᵥ T := by
-  refine LinearPMap.ext (add_toPMap_top_domain T B) fun x hx hx' ↦ ?_
-  rw [add_toPMap_top_apply, vadd_apply, add_comm]
+    (T + B.toPMap ⊤) x = T ⟨(x : E), (Submodule.mem_inf.mp x.property).1⟩ + B (x : E) := rfl
 
 private theorem add_toPMap_top_add_neg (T : E →ₗ.[𝕜] F) (B : E →L[𝕜] F) :
     (T + B.toPMap ⊤) + (-B).toPMap ⊤ = T := by
@@ -651,8 +509,8 @@ private theorem add_toPMap_top_le_add_toPMap_top {T S : E →ₗ.[𝕜] F} (h : 
     T + B.toPMap ⊤ ≤ S + B.toPMap ⊤ := by
   refine ⟨fun x hx ↦ ⟨h.1 (Submodule.mem_inf.mp hx).1, trivial⟩, fun x y hxy ↦ ?_⟩
   rw [add_toPMap_top_apply, add_toPMap_top_apply]
-  have hTS : T ⟨(x : E), (Submodule.mem_inf.mp x.2).1⟩ =
-      S ⟨(y : E), (Submodule.mem_inf.mp y.2).1⟩ := h.2 hxy
+  have hTS : T ⟨(x : E), (Submodule.mem_inf.mp x.property).1⟩ =
+      S ⟨(y : E), (Submodule.mem_inf.mp y.property).1⟩ := h.2 hxy
   rw [hTS, hxy]
 
 private def graphShearHomeomorph (B : E →L[𝕜] F) : E × F ≃ₜ E × F where
@@ -670,13 +528,13 @@ private theorem graph_add_toPMap_top_eq_image (T : E →ₗ.[𝕜] F) (B : E →
   simp only [SetLike.mem_coe, mem_graph_iff, Set.mem_image, Prod.exists]
   constructor
   · rintro ⟨a, ha, rfl⟩
-    have ha1 : (a : E) ∈ T.domain := (Submodule.mem_inf.mp a.2).1
+    have ha1 : (a : E) ∈ T.domain := (Submodule.mem_inf.mp a.property).1
     exact ⟨(a : E), T ⟨(a : E), ha1⟩, ⟨⟨(a : E), ha1⟩, rfl, rfl⟩,
       Prod.ext ha (add_toPMap_top_apply T B a).symm⟩
   · rintro ⟨u, v, ⟨a, rfl, rfl⟩, hxy⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-    exact ⟨⟨(a : E), Submodule.mem_inf.mpr ⟨a.2, trivial⟩⟩, rfl,
-      add_toPMap_top_apply T B ⟨(a : E), Submodule.mem_inf.mpr ⟨a.2, trivial⟩⟩⟩
+    exact ⟨⟨(a : E), Submodule.mem_inf.mpr ⟨a.property, trivial⟩⟩, rfl,
+      add_toPMap_top_apply T B ⟨(a : E), Submodule.mem_inf.mpr ⟨a.property, trivial⟩⟩⟩
 
 @[simp]
 theorem isClosed_add_toPMap_top_iff (T : E →ₗ.[𝕜] F) (B : E →L[𝕜] F) :
@@ -713,7 +571,7 @@ theorem IsEssentiallySelfAdjoint.add_bounded [CompleteSpace E] {T : E →ₗ.[�
     (T + B.toPMap ⊤).IsEssentiallySelfAdjoint := by
   refine ⟨?_, (isClosable_add_toPMap_top_iff T B).mpr hT.isClosable, ?_⟩
   · simpa only [add_toPMap_top_domain] using hT.dense_domain
-  · rw [closure_add_toPMap_top, add_toPMap_top_eq_vadd]
+  · rw [closure_add_toPMap_top, ← vadd_eq_add_toPMap_top]
     exact isSelfAdjoint_perturb_bounded hT.isSelfAdjoint_closure hB
 
 /-- Adding a bounded self-adjoint operator on `⊤` preserves and reflects essential
@@ -739,7 +597,7 @@ theorem HasLowerBound.mono {T : H →ₗ.[𝕜] H} {γ γ' : ℝ} (hT : T.HasLow
 /-- Lower bounds are inherited by restrictions to smaller operators. -/
 theorem HasLowerBound.of_le {T S : H →ₗ.[𝕜] H} {γ : ℝ} (hS : S.HasLowerBound γ) (hTS : T ≤ S) :
     T.HasLowerBound γ := fun x ↦ by
-  rw [hTS.2 (y := ⟨x, hTS.1 x.2⟩) rfl]; exact hS ⟨x, hTS.1 x.2⟩
+  rw [hTS.2 (y := ⟨x, hTS.1 x.property⟩) rfl]; exact hS ⟨x, hTS.1 x.property⟩
 
 /-- Nonnegativity is inherited by restrictions to smaller operators. -/
 theorem IsNonnegative.of_le {T S : H →ₗ.[𝕜] H} (hS : S.IsNonnegative) (hTS : T ≤ S) :
@@ -777,8 +635,8 @@ theorem isNonnegative_closure_iff (T : H →ₗ.[𝕜] H) :
 /-- Lower bounds add under sums of partial linear maps. -/
 theorem HasLowerBound.add {T S : H →ₗ.[𝕜] H} {γ₁ γ₂ : ℝ} (hT : T.HasLowerBound γ₁)
     (hS : S.HasLowerBound γ₂) : (T + S).HasLowerBound (γ₁ + γ₂) := fun x ↦ by
-  have hx1 : (x : H) ∈ T.domain := (Submodule.mem_inf.mp x.2).1
-  have hx2 : (x : H) ∈ S.domain := (Submodule.mem_inf.mp x.2).2
+  have hx1 : (x : H) ∈ T.domain := (Submodule.mem_inf.mp x.property).1
+  have hx2 : (x : H) ∈ S.domain := (Submodule.mem_inf.mp x.property).2
   have hval : (T + S) x = T ⟨(x : H), hx1⟩ + S ⟨(x : H), hx2⟩ := rfl
   rw [hval, inner_add_right, _root_.map_add, add_mul]
   exact add_le_add (hT ⟨(x : H), hx1⟩) (hS ⟨(x : H), hx2⟩)
@@ -801,7 +659,7 @@ theorem HasLowerBound.add_bounded {T : H →ₗ.[𝕜] H} {γ : ℝ} (hT : T.Has
         _ = ‖B‖ * ‖(x : H)‖ ^ 2 := by ring
     linarith [(abs_le.mp (h1.trans (h2.trans h3))).1]
   rw [add_toPMap_top_apply, ContinuousLinearMap.coe_coe, inner_add_right, _root_.map_add]
-  linarith [hT ⟨(x : H), (Submodule.mem_inf.mp x.2).1⟩]
+  linarith [hT ⟨(x : H), (Submodule.mem_inf.mp x.property).1⟩]
 
 end LowerBoundCalculus
 
@@ -814,12 +672,6 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 /-- The zero partial linear map (defined on `⊤`) is nonnegative. -/
 theorem isNonnegative_zero : (0 : H →ₗ.[𝕜] H).IsNonnegative := fun _ ↦ by
   simp only [zero_mul, zero_apply, inner_zero_right, _root_.map_zero, le_refl]
-
-/-- The zero partial linear map (defined on `⊤`) is self-adjoint. -/
-theorem isSelfAdjoint_zero [CompleteSpace H] : IsSelfAdjoint (0 : H →ₗ.[𝕜] H) := by
-  have h0 : ((0 : H →L[𝕜] H) : H →ₗ[𝕜] H).toPMap ⊤ = (0 : H →ₗ.[𝕜] H) :=
-    LinearPMap.ext rfl fun _ _ _ ↦ rfl
-  rw [← h0]; exact isSelfAdjoint_toPMap_top (by simp [IsSelfAdjoint])
 
 /-- The zero partial linear map (defined on `⊤`) is essentially self-adjoint. -/
 theorem isEssentiallySelfAdjoint_zero [CompleteSpace H] :
@@ -857,7 +709,7 @@ theorem exists_not_isEssentiallySelfAdjoint_euclideanSpace :
     exact he₀ hmem
   · have hTA₀ : T ≤ A₀ := ⟨bot_le, fun _ _ _ ↦ rfl⟩
     have hTA₁ : T ≤ A₁ := ⟨bot_le, fun x y hxy ↦
-      (hxy.symm.trans ((Submodule.mem_bot ℝ).mp x.2)).symm⟩
+      (hxy.symm.trans ((Submodule.mem_bot ℝ).mp x.property)).symm⟩
     have hA₀sa : IsSelfAdjoint A₀ := isSelfAdjoint_toPMap_top (by simp [IsSelfAdjoint])
     have hA₁sa : IsSelfAdjoint A₁ := isSelfAdjoint_toPMap_top
       (by simpa [ContinuousLinearMap.one_def] using (IsSelfAdjoint.one (R := E →L[ℝ] E)))

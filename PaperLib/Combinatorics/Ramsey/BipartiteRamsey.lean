@@ -58,6 +58,8 @@ proves Thomason's theorem (1982): $b(n) \le 2^n (n - 1) + 1$ for all $n \ge 1$.
 - A. Thomason, *On finite Ramsey numbers*, European J. Combin. **3** (1982), 263–273.
 - L. W. Beineke and A. J. Schwenk, *On a bipartite form of the Ramsey problem*, Congressus
   Numerantium **15** (1975), 17–22.
+* Łukasz Bożyk, Oscar Defrain, Karolina Okrasa, Michał Pilipczuk, *On digraphs without onion
+  star immersions*, arXiv:2211.15477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,13 +130,13 @@ theorem IsBipartiteRamsey.exists_complete_or_anticomplete {α β : Type*} {N n :
   obtain ⟨Y', hY'sub, hY'card⟩ := Finset.exists_subset_card_eq hY
   let eX : Fin N ≃ X' := (Fintype.equivFinOfCardEq (by simpa using hX'card)).symm
   let eY : Fin N ≃ Y' := (Fintype.equivFinOfCardEq (by simpa using hY'card)).symm
-  let fX : Fin N ↪ α := ⟨fun i ↦ (eX i).1, Subtype.val_injective.comp eX.injective⟩
-  let fY : Fin N ↪ β := ⟨fun j ↦ (eY j).1, Subtype.val_injective.comp eY.injective⟩
+  let fX : Fin N ↪ α := ⟨fun i ↦ (eX i).val, Subtype.val_injective.comp eX.injective⟩
+  let fY : Fin N ↪ β := ⟨fun j ↦ (eY j).val, Subtype.val_injective.comp eY.injective⟩
   obtain ⟨A, B, hA, hB, hAB⟩ :=
     (isBipartiteRamsey_iff_forall_rel N n).mp h fun i j ↦ R (fX i) (fY j)
   refine ⟨A.map fX, ?_, B.map fY, ?_, by simp [hA], by simp [hB], hAB.imp ?_ ?_⟩
-  · intro _ ha; rcases Finset.mem_map.mp ha with ⟨i, _, rfl⟩; exact hX'sub (eX i).2
-  · intro _ hb; rcases Finset.mem_map.mp hb with ⟨j, _, rfl⟩; exact hY'sub (eY j).2
+  · intro _ ha; rcases Finset.mem_map.mp ha with ⟨i, _, rfl⟩; exact hX'sub (eX i).property
+  · intro _ hb; rcases Finset.mem_map.mp hb with ⟨j, _, rfl⟩; exact hY'sub (eY j).property
   · intro hpos _ ha _ hb; rcases Finset.mem_map.mp ha with ⟨i, hi, rfl⟩
     rcases Finset.mem_map.mp hb with ⟨j, hj, rfl⟩; exact hpos i hi j hj
   · intro hneg _ ha _ hb; rcases Finset.mem_map.mp ha with ⟨i, hi, rfl⟩
@@ -240,7 +242,7 @@ theorem exists_completeBipartite_iff_nonempty_embedding {V : Type*} {G : SimpleG
   let eA : Fin n ≃ A := (Fintype.equivFinOfCardEq (by simpa using hA)).symm
   let eB : Fin n ≃ B := (Fintype.equivFinOfCardEq (by simpa using hB)).symm
   let f : Fin n ⊕ Fin n ↪ V ⊕ V :=
-    ⟨Sum.map (fun i ↦ (eA i).1) (fun j ↦ (eB j).1),
+    ⟨Sum.map (fun i ↦ (eA i).val) (fun j ↦ (eB j).val),
      Function.Injective.sumMap (Subtype.val_injective.comp eA.injective)
        (Subtype.val_injective.comp eB.injective)⟩
   refine ⟨⟨f, ?_⟩⟩
@@ -248,8 +250,10 @@ theorem exists_completeBipartite_iff_nonempty_embedding {V : Type*} {G : SimpleG
   · simp only [f, Function.Embedding.coeFn_mk, Sum.map_inl, completeBipartiteGraph_adj,
       Sum.isLeft_inl, Sum.isRight_inl, Bool.false_eq_true, and_false, false_and, or_self, iff_false]
     exact fun hadj ↦ by simpa [completeBipartiteGraph_adj] using hG hadj
-  · simpa [f, completeBipartiteGraph_adj] using hAB (eA i).1 (eA i).2 (eB j').1 (eB j').2
-  · simpa [f, completeBipartiteGraph_adj] using (hAB (eA i').1 (eA i').2 (eB j).1 (eB j).2).symm
+  · simpa [f, completeBipartiteGraph_adj] using hAB (eA i).val (eA i).property (eB j').val
+      (eB j').property
+  · simpa [f, completeBipartiteGraph_adj] using (hAB (eA i').val (eA i').property (eB j).val
+      (eB j).property).symm
   · simp only [f, Function.Embedding.coeFn_mk, Sum.map_inr, completeBipartiteGraph_adj,
       Sum.isLeft_inr, Sum.isRight_inr, Bool.false_eq_true, false_and, and_false, or_self, iff_false]
     exact fun hadj ↦ by simpa [completeBipartiteGraph_adj] using hG hadj
@@ -472,7 +476,7 @@ private abbrev colDeg {N : ℕ} (R : Fin N → Fin N → Prop) [DecidableRel R] 
 
 private def eVal {N : ℕ} (R : Fin N → Fin N → Prop) [DecidableRel R] (x : Fin N) : ℕ :=
   ∑ y : {y : Fin N // R x y},
-    #(Finset.univ.filter fun x' : {x' : Fin N // x' ≠ x} ↦ R x'.1 y.1)
+    #(Finset.univ.filter fun x' : {x' : Fin N // x' ≠ x} ↦ R x'.val y.val)
 
 private lemma rowDeg_le {N : ℕ} (R : Fin N → Fin N → Prop) [DecidableRel R] (x : Fin N) :
     rowDeg R x ≤ N := by
@@ -486,7 +490,7 @@ private lemma rowDeg_compl {N : ℕ} (R : Fin N → Fin N → Prop) [DecidableRe
 
 private lemma eVal_eq_sum_right {N : ℕ} (R : Fin N → Fin N → Prop) [DecidableRel R] (x : Fin N) :
     eVal R x = ∑ x' : {x' : Fin N // x' ≠ x},
-      #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R x'.1 y.1) := by
+      #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R x'.val y.val) := by
   dsimp [eVal]; simp_rw [Finset.card_filter]; exact Finset.sum_comm
 
 private lemma card_otherSub {N : ℕ} (x : Fin N) : Fintype.card {x' : Fin N // x' ≠ x} = N - 1 := by
@@ -512,7 +516,7 @@ private lemma sum_eVal_eq_sum_colDeg_mul_pred {N : ℕ} (R : Fin N → Fin N →
     rw [← Finset.card_map f]; congr 1; ext x'
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, f, eY,
       Function.Embedding.coeFn_mk, Equiv.subtypeEquivRight_apply_coe]
-    exact ⟨fun ⟨hne, hr⟩ ↦ ⟨⟨x', hne⟩, hr, rfl⟩, fun ⟨z, hz, hzx⟩ ↦ hzx ▸ ⟨z.2, hz⟩⟩
+    exact ⟨fun ⟨hne, hr⟩ ↦ ⟨⟨x', hne⟩, hr, rfl⟩, fun ⟨z, hz, hzx⟩ ↦ hzx ▸ ⟨z.property, hz⟩⟩
   rw [Finset.sum_congr rfl fun x _ ↦ he x, Finset.sum_comm]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [← Finset.sum_filter, Finset.sum_congr rfl fun x hx ↦ ?_, Finset.sum_const, smul_eq_mul]
@@ -558,7 +562,7 @@ private lemma sum_eVal_add_ge {k : ℕ} (R : Fin (2 * k + 1) → Fin (2 * k + 1)
       ∑ x : Fin (2 * k + 1), (eVal R x + eVal (fun a b ↦ ¬ R a b) x) := by
   rw [Finset.sum_add_distrib, sum_eVal_eq_sum_colDeg_mul_pred, sum_eVal_eq_sum_colDeg_mul_pred,
     ← Finset.sum_add_distrib]
-  refine (by simp [Finset.sum_const, smul_eq_mul] :
+  refine (by simp [Finset.sum_const] :
       (2 * k + 1) * (2 * k ^ 2) = ∑ _y : Fin (2 * k + 1), 2 * k ^ 2).trans_le
     (Finset.sum_le_sum fun y _ ↦ ?_)
   simp only [colDeg]
@@ -570,18 +574,18 @@ private lemma nbrRel_oriented_free {N n : ℕ} (hn : 1 ≤ n) (R : Fin N → Fin
     (hfree : ∀ (A B : Finset (Fin N)), A.card = n → B.card = n → ∃ a ∈ A, ∃ b ∈ B, ¬ R a b)
     (x : Fin N) :
     ∀ (S : Finset {y : Fin N // R x y}) (T : Finset {x' : Fin N // x' ≠ x}),
-      S.card = n → T.card = n - 1 → ∃ y ∈ S, ∃ x' ∈ T, ¬ R x'.1 y.1 := by
+      S.card = n → T.card = n - 1 → ∃ y ∈ S, ∃ x' ∈ T, ¬ R x'.val y.val := by
   intro S T hS hT; by_contra hall; push Not at hall
   let B₀ : Finset (Fin N) := S.map ⟨Subtype.val, Subtype.val_injective⟩
   let A' : Finset (Fin N) := T.map ⟨Subtype.val, Subtype.val_injective⟩
   have hxnot : x ∉ A' := fun hx ↦ by
-    rcases Finset.mem_map.mp hx with ⟨x', _, hxx'⟩; exact x'.2 hxx'
+    rcases Finset.mem_map.mp hx with ⟨x', _, hxx'⟩; exact x'.property hxx'
   obtain ⟨a, ha, b, hb, hnr⟩ := hfree (insert x A') B₀
     (by rw [Finset.card_insert_of_notMem hxnot, Finset.card_map, hT]; omega)
     (by rw [Finset.card_map, hS])
   rcases Finset.mem_map.mp hb with ⟨y, hy, rfl⟩
   rcases Finset.mem_insert.mp ha with rfl | ha'
-  · exact hnr y.2
+  · exact hnr y.property
   · rcases Finset.mem_map.mp ha' with ⟨x', hx', rfl⟩; exact hnr (hall y hy x' hx')
 
 private lemma starMinDesc_le_of_le_eVal {N M n E : ℕ} (hn : 1 ≤ n) (hM : 0 < M) (hNM : N - 1 = M)
@@ -592,15 +596,15 @@ private lemma starMinDesc_le_of_le_eVal {N M n E : ℕ} (hn : 1 ≤ n) (hM : 0 <
   rw [eVal_eq_sum_right] at hE
   let e : {x' : Fin N // x' ≠ x} ≃ Fin M := Fintype.equivFinOfCardEq (by rw [card_otherSub, hNM])
   let f : Fin M → ℕ := fun i ↦
-    #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R (e.symm i).1 y.1)
+    #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R (e.symm i).val y.val)
   have hf_sum : ∑ i : Fin M, f i = ∑ w : {x' : Fin N // x' ≠ x},
-      #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R w.1 y.1) :=
+      #(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R w.val y.val) :=
     Fintype.sum_equiv e.symm f _ fun _ ↦ rfl
   have hf_desc : ∑ i : Fin M, (f i).descFactorial n = ∑ w : {x' : Fin N // x' ≠ x},
-      (#(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R w.1 y.1)).descFactorial n :=
+      (#(Finset.univ.filter fun y : {y : Fin N // R x y} ↦ R w.val y.val)).descFactorial n :=
     Fintype.sum_equiv e.symm (fun i ↦ (f i).descFactorial n) _ fun _ ↦ rfl
   have hstar := sum_descFactorial_card_filter_right_le
-    (fun (y : {y : Fin N // R x y}) (w : {x' : Fin N // x' ≠ x}) ↦ R w.1 y.1)
+    (fun (y : {y : Fin N // R x y}) (w : {x' : Fin N // x' ≠ x}) ↦ R w.val y.val)
     (nbrRel_oriented_free hn R hfree x)
   rw [Fintype.card_subtype, show n - 1 - 1 = n - 2 by omega] at hstar
   exact (descFactorial_discrete_convexity hM n E f (hf_sum.symm ▸ hE)).trans
@@ -630,9 +634,9 @@ private lemma eVal_le_of_dir2 {N M n b E : ℕ} (hn : 2 ≤ n) (hb : 0 < b) (hNM
   have hu : u ≤ b := by dsimp [u, V]; rw [Fintype.card_subtype]; exact hux
   let e : V ≃ Fin u := Fintype.equivFin V
   let f : Fin b → ℕ := fun i ↦
-    if h : i.val < u then #(Finset.univ.filter fun w : W ↦ R w.1 (e.symm ⟨i.val, h⟩).1) else 0
+    if h : i.val < u then #(Finset.univ.filter fun w : W ↦ R w.val (e.symm ⟨i.val, h⟩).val) else 0
   have hpad : ∀ (φ : ℕ → ℕ), φ 0 = 0 →
-      ∑ i : Fin b, φ (f i) = ∑ v : V, φ (#(Finset.univ.filter fun w : W ↦ R w.1 v.1)) :=
+      ∑ i : Fin b, φ (f i) = ∑ v : V, φ (#(Finset.univ.filter fun w : W ↦ R w.val v.val)) :=
     fun φ hφ0 ↦ by
       let ι : Fin u ↪ Fin b := Fin.castLEEmb hu
       have hcomp : ∑ i ∈ Finset.univ \ Finset.univ.map ι, φ (f i) = 0 :=
@@ -643,14 +647,14 @@ private lemma eVal_le_of_dir2 {N M n b E : ℕ} (hn : 2 ≤ n) (hb : 0 < b) (hNM
       rw [← Finset.union_sdiff_of_subset (subset_univ (Finset.univ.map ι)),
         Finset.sum_union disjoint_sdiff_self_right, hcomp, add_zero, Finset.sum_map,
         show ∑ j : Fin u, φ (f (ι j)) =
-            ∑ j : Fin u, φ (#(Finset.univ.filter fun w : W ↦ R w.1 (e.symm j).1)) from
+            ∑ j : Fin u, φ (#(Finset.univ.filter fun w : W ↦ R w.val (e.symm j).val)) from
           Finset.sum_congr rfl fun j _ ↦ by simp [f, ι, j.isLt]]
       exact Fintype.sum_equiv e.symm _ _ fun _ ↦ rfl
   have hf_sum : ∑ i : Fin b, f i = eVal R x := hpad (fun z ↦ z) rfl
   have hconv := descFactorial_discrete_convexity hb (n - 1) (E + 1) f (by omega)
   have hf_desc := hpad (·.descFactorial (n - 1)) (by
     obtain ⟨m, hm⟩ : ∃ m, n - 1 = m + 1 := ⟨n - 2, by omega⟩; rw [hm, Nat.descFactorial_succ]; simp)
-  have hstar := sum_descFactorial_card_filter_right_le (fun (w : W) (v : V) ↦ R w.1 v.1)
+  have hstar := sum_descFactorial_card_filter_right_le (fun (w : W) (v : V) ↦ R w.val v.val)
     fun T S hT hS ↦ by
       obtain ⟨v, hv, w, hw, hnr⟩ := nbrRel_oriented_free (by omega) R hfree x S T hS hT
       exact ⟨w, hw, v, hv, hnr⟩
@@ -794,7 +798,7 @@ private lemma isBipartiteRamsey_of_cert {n k : ℕ} (hn : 2 ≤ n) (hk : 1 ≤ k
         (by rw [rowDeg_compl]; omega)
       rw [eVal_not_not, add_comm] at hsym; exact hsym
   have hsum_le := (Finset.sum_le_sum fun x _ ↦ hlt x).trans
-    (by simp [Finset.sum_const, smul_eq_mul] :
+    (by simp [Finset.sum_const] :
       ∑ _x : Fin (2 * k + 1), (2 * k ^ 2 - 1) ≤ (2 * k + 1) * (2 * k ^ 2 - 1))
   have hsum_ge := sum_eVal_add_ge R
   have : 1 ≤ 2 * k ^ 2 := by nlinarith

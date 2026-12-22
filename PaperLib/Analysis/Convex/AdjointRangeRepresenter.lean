@@ -20,9 +20,15 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Convex Variational Existence and Adjoint-Range Representer Theorems
@@ -104,7 +110,7 @@ theorem IsCoordWeaklyContinuous.continuous_update {Q : (ι → Y) → ℝ}
     (hQ : IsCoordWeaklyContinuous 𝕜 Q) (i : ι) (u : ι → Y) :
     Continuous (fun y : Y ↦ Q (Function.update u i y)) :=
   ((hQ i u).comp (toWeakSpaceCLM 𝕜 Y).continuous).congr fun y ↦ by
-    simp only [Function.comp_apply, toWeakSpaceCLM_eq_toWeakSpace, LinearEquiv.symm_apply_apply]
+    simp only [Function.comp_apply, toWeakSpaceCLM_apply, LinearEquiv.symm_apply_apply]
 
 /-- Constant functionals are coordinatewise weakly continuous. -/
 theorem isCoordWeaklyContinuous_const (c : ℝ) :

@@ -78,6 +78,8 @@ constructions):
   no. 1, 38–50. DOI: `10.1016/j.ejc.2004.08.002`.
 - W. M. Kantor, *Strongly regular graphs defined by spreads*, Israel J. Math. 41 (1982), no. 4,
   298–312. DOI: `10.1007/bf02760536`.
+* Dean Crnković, Maarten De Boeck, Francesco Pavese, Andrea Švob, *q-Analogs of divisible design
+  graphs and Deza graphs*, arXiv:2405.13230 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,11 +152,12 @@ private lemma ncard_commonNeighbors_eq_of_iso {V₁ V₂ : Type*} {G₁ : Simple
     {G₂ : SimpleGraph V₂} (e : G₁ ≃g G₂) (x y : V₁) :
     (G₂.commonNeighbors (e x) (e y)).ncard = (G₁.commonNeighbors x y).ncard := by
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-  exact (Nat.card_congr ⟨fun z ↦ ⟨e z.1, e.map_rel_iff.mpr z.2.1, e.map_rel_iff.mpr z.2.2⟩,
-    fun z ↦ ⟨e.symm z.1, by simpa using e.symm.map_rel_iff.mpr z.2.1,
-      by simpa using e.symm.map_rel_iff.mpr z.2.2⟩,
-    fun z ↦ Subtype.ext (e.symm_apply_apply z.1),
-    fun z ↦ Subtype.ext (e.apply_symm_apply z.1)⟩).symm
+  exact (Nat.card_congr ⟨fun z ↦ ⟨e z.val, e.map_rel_iff.mpr z.property.1, e.map_rel_iff.mpr
+      z.property.2⟩,
+    fun z ↦ ⟨e.symm z.val, by simpa using e.symm.map_rel_iff.mpr z.property.1,
+      by simpa using e.symm.map_rel_iff.mpr z.property.2⟩,
+    fun z ↦ Subtype.ext (e.symm_apply_apply z.val),
+    fun z ↦ Subtype.ext (e.apply_symm_apply z.val)⟩).symm
 
 /-- Transport of strong regularity along a $K$-linear equivalence carrying $\mathcal{E}_1$ onto
 $\mathcal{E}_2$. -/
@@ -240,7 +243,7 @@ theorem isSubspaceGraph_symplecticGraph (B : LinearMap.BilinForm K W) :
   isSubspaceGraph_iff.mpr fun _ he ↦ (mem_symplecticGraph_iff B _).mp he |>.1
 
 private lemma bilin_eq_zero_of_mem_vertex {B : LinearMap.BilinForm K W} (hAlt : B.IsAlt)
-    {X : Vertex K W} {x y : W} (hx : x ∈ X.1) (hy : y ∈ X.1) : B x y = 0 := by
+    {X : Vertex K W} {x y : W} (hx : x ∈ X.val) (hy : y ∈ X.val) : B x y = 0 := by
   obtain ⟨v, _, hspan⟩ := exists_span_singleton_eq X
   rw [← hspan, Submodule.mem_span_singleton] at hx hy
   rcases hx with ⟨a, rfl⟩; rcases hy with ⟨b, rfl⟩
@@ -249,7 +252,8 @@ private lemma bilin_eq_zero_of_mem_vertex {B : LinearMap.BilinForm K W} (hAlt : 
 /-- For an alternating bilinear form $B$, two vertices $X, Y$ are adjacent in `symplecticGraph B`
 iff $X \ne Y$ and $B(x, y) = 0$ for all $x \in X$ and $y \in Y$. -/
 theorem adj_symplecticGraph_iff {B : LinearMap.BilinForm K W} (hAlt : B.IsAlt)
-    {X Y : Vertex K W} : Adj (symplecticGraph B) X Y ↔ X ≠ Y ∧ ∀ x ∈ X.1, ∀ y ∈ Y.1, B x y = 0 := by
+    {X Y : Vertex K W} : Adj (symplecticGraph B) X Y ↔
+        X ≠ Y ∧ ∀ x ∈ X.val, ∀ y ∈ Y.val, B x y = 0 := by
   rw [adj_iff, mem_symplecticGraph_iff]
   refine ⟨fun ⟨hne, _, hB⟩ ↦ ⟨hne, fun x hx y hy ↦
     hB x (Submodule.mem_sup_left hx) y (Submodule.mem_sup_right hy)⟩, ?_⟩
@@ -261,7 +265,7 @@ theorem adj_symplecticGraph_iff {B : LinearMap.BilinForm K W} (hAlt : B.IsAlt)
     hB x₂ hx₂ y₁ hy₁, neg_zero, bilin_eq_zero_of_mem_vertex hAlt hy₁ hy₂]; ring
 
 private lemma closedNhd_symplecticGraph_iff {B : LinearMap.BilinForm K W} (hAlt : B.IsAlt)
-    {X Y : Vertex K W} : Y ∈ closedNhd (symplecticGraph B) X ↔ Y.1 ≤ B.orthogonal X.1 := by
+    {X Y : Vertex K W} : Y ∈ closedNhd (symplecticGraph B) X ↔ Y.val ≤ B.orthogonal X.val := by
   rw [mem_closedNhd_iff, adj_symplecticGraph_iff hAlt]; constructor
   · rintro (rfl | ⟨_, hB⟩) y hy x hx; exacts [bilin_eq_zero_of_mem_vertex hAlt hx hy, hB x hx y hy]
   · intro hle; by_cases hXY : Y = X
@@ -273,14 +277,15 @@ $\dim_K W \ge 2$, `symplecticGraph B` is $(v - 2)$-regular. -/
 theorem isRegular_symplecticGraph [FiniteDimensional K W] {B : LinearMap.BilinForm K W}
     (hAlt : B.IsAlt) (hNdeg : B.Nondegenerate) (hv : 2 ≤ Module.finrank K W) :
     IsRegular (symplecticGraph B) (Module.finrank K W - 2) :=
-  isRegular_iff.mpr ⟨isSubspaceGraph_symplecticGraph B, fun X ↦ ⟨B.orthogonal X.1,
-    by rw [B.finrank_orthogonal hNdeg, X.2]; omega, fun _ ↦ closedNhd_symplecticGraph_iff hAlt⟩⟩
+  isRegular_iff.mpr ⟨isSubspaceGraph_symplecticGraph B, fun X ↦ ⟨B.orthogonal X.val,
+    by rw [B.finrank_orthogonal hNdeg, X.property]; omega, fun _ ↦ closedNhd_symplecticGraph_iff
+        hAlt⟩⟩
 
 /-- The closed neighborhood subspace of a vertex $X$ in `symplecticGraph B` is the orthogonal
 complement $X^{\perp_B}$. -/
 theorem nhdSubspace_symplecticGraph [FiniteDimensional K W] {B : LinearMap.BilinForm K W}
     (hAlt : B.IsAlt) (hNdeg : B.Nondegenerate) (hv : 2 ≤ Module.finrank K W) (X : Vertex K W) :
-    (isRegular_symplecticGraph hAlt hNdeg hv).nhdSubspace X = B.orthogonal X.1 :=
+    (isRegular_symplecticGraph hAlt hNdeg hv).nhdSubspace X = B.orthogonal X.val :=
   ((isRegular_symplecticGraph hAlt hNdeg hv).nhdSubspace_unique
     fun _ ↦ closedNhd_symplecticGraph_iff hAlt).symm
 
@@ -353,7 +358,7 @@ theorem isSubspaceGraph_spreadCompleteUnion (S : Set (Submodule K W)) :
 /-- Two vertices are adjacent in `spreadCompleteUnion S` iff they are distinct and contained in a
 common member of $S$. -/
 theorem adj_spreadCompleteUnion_iff {S : Set (Submodule K W)} {X Y : Vertex K W} :
-    Adj (spreadCompleteUnion S) X Y ↔ X ≠ Y ∧ ∃ U ∈ S, X.1 ≤ U ∧ Y.1 ≤ U := by
+    Adj (spreadCompleteUnion S) X Y ↔ X ≠ Y ∧ ∃ U ∈ S, X.val ≤ U ∧ Y.val ≤ U := by
   rw [adj_iff, mem_spreadCompleteUnion_iff]
   refine ⟨fun ⟨hne, U, hUS, hle, _⟩ ↦
     ⟨hne, U, hUS, le_sup_left.trans hle, le_sup_right.trans hle⟩, ?_⟩
@@ -371,8 +376,8 @@ theorem spreadCompleteUnion_of_isSpread_one {S : Set (Submodule K W)}
 
 private lemma closedNhd_spreadCompleteUnion_iff_of_mem {n : ℕ} {S : Set (Submodule K W)}
     (hS : Projectivization.IsSpread n S) {U : Submodule K W} (hUS : U ∈ S)
-    {X : Vertex K W} (hXU : X.1 ≤ U) (Y : Vertex K W) :
-    Y ∈ closedNhd (spreadCompleteUnion S) X ↔ Y.1 ≤ U := by
+    {X : Vertex K W} (hXU : X.val ≤ U) (Y : Vertex K W) :
+    Y ∈ closedNhd (spreadCompleteUnion S) X ↔ Y.val ≤ U := by
   rw [mem_closedNhd_iff, adj_spreadCompleteUnion_iff]; constructor
   · rintro (rfl | ⟨_, U', hU'S, hXU', hYU'⟩)
     · exact hXU
@@ -390,7 +395,7 @@ theorem isRegular_spreadCompleteUnion {n : ℕ} (hn : 1 ≤ n) {S : Set (Submodu
 
 private lemma nhdSubspace_spreadCompleteUnion_eq {n : ℕ} (hn : 1 ≤ n) {S : Set (Submodule K W)}
     (hS : Projectivization.IsSpread n S) {U : Submodule K W} (hUS : U ∈ S)
-    {X : Vertex K W} (hXU : X.1 ≤ U) : (isRegular_spreadCompleteUnion hn hS).nhdSubspace X = U :=
+    {X : Vertex K W} (hXU : X.val ≤ U) : (isRegular_spreadCompleteUnion hn hS).nhdSubspace X = U :=
   ((isRegular_spreadCompleteUnion hn hS).nhdSubspace_unique
     (closedNhd_spreadCompleteUnion_iff_of_mem hS hUS hXU)).symm
 
@@ -470,7 +475,7 @@ private lemma not_five_mul_sq_eq_sq : ∀ q D : ℕ, 1 ≤ q → 5 * q ^ 2 ≠ D
 
 private lemma exists_vertex_le_of_finrank_eq_two {K W : Type*} [DivisionRing K] [AddCommGroup W]
     [Module K W] {e : Submodule K W} (hdim : Module.finrank K e = 2) :
-    ∃ X : Vertex K W, X.1 ≤ e := by
+    ∃ X : Vertex K W, X.val ≤ e := by
   have hne_bot : e ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hdim; omega
   obtain ⟨w, hwe, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
   exact ⟨lineVertex K hw0, by
@@ -483,14 +488,14 @@ private lemma exists_adj_and_not_adj_of_between {K W : Type*} [DivisionRing K] [
   have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := K) (M := W) (by omega)
   obtain ⟨w₀, hw₀⟩ := exists_ne (0 : W)
   let X₀ : Vertex K W := lineVertex K hw₀
-  obtain ⟨y₁, hy₁P, hy₁X⟩ := IsConcreteLE.not_le_iff_exists.mp (show ¬ hreg.nhdSubspace X₀ ≤ X₀.1
+  obtain ⟨y₁, hy₁P, hy₁X⟩ := not_le_iff_exists_mem_notMem.mp (show ¬ hreg.nhdSubspace X₀ ≤ X₀.val
     from fun hle ↦ by
       have hm := Submodule.finrank_mono hle
-      rw [hreg.finrank_nhdSubspace X₀, X₀.2] at hm; omega)
-  have hy₁0 : y₁ ≠ 0 := fun h ↦ hy₁X (h ▸ X₀.1.zero_mem)
+      rw [hreg.finrank_nhdSubspace X₀, X₀.property] at hm; omega)
+  have hy₁0 : y₁ ≠ 0 := fun h ↦ hy₁X (h ▸ X₀.val.zero_mem)
   have hne_top : hreg.nhdSubspace X₀ ≠ ⊤ := fun htop ↦ by
     have hd := hreg.finrank_nhdSubspace X₀; rw [htop, finrank_top] at hd; omega
-  obtain ⟨y₂, -, hy₂P⟩ := IsConcreteLE.not_le_iff_exists.mp
+  obtain ⟨y₂, -, hy₂P⟩ := not_le_iff_exists_mem_notMem.mp
     (show ¬ (⊤ : Submodule K W) ≤ hreg.nhdSubspace X₀ from fun h ↦ hne_top (top_le_iff.mp h))
   have hy₂0 : y₂ ≠ 0 := fun h ↦ hy₂P (h ▸ Submodule.zero_mem _)
   refine ⟨X₀, lineVertex K hy₁0, lineVertex K hy₂0, hreg.adj_iff_ne_and_le_nhdSubspace.mpr
@@ -575,14 +580,14 @@ private lemma srg_discriminant_isSquare {V : Type*} [Fintype V]
   have hΔ_real : SimpleGraph.srgDiscriminant k ℓ μ = (Δ : ℝ) := by
     have hcast : ((Δ : ℤ) : ℝ) = (Δ_int : ℝ) := by rw [hΔ_eq]
     rw [SimpleGraph.srgDiscriminant_def]; push_cast [Δ_int] at hcast; linarith only [hcast]
-  let f : ℕ := G.eigenvalueMultiplicity (SimpleGraph.srgEigPos k ℓ μ)
-  have hmult := hG.eigenvalueMultiplicity_srgEigPos_eq hμ hkn
+  let f : ℕ := G.adjSpectrum.count (SimpleGraph.srgEigPos k ℓ μ)
+  have hmult := hG.count_adjSpectrum_srgEigPos_eq hμ hkn
   have hsqrt_pos : 0 < Real.sqrt Δ := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hΔ_pos)
   rw [hΔ_real] at hmult
   let c : ℤ := (2 : ℤ) * k + (n - 1 : ℤ) * ((ℓ : ℤ) - μ)
   let m : ℤ := (n : ℤ) - 1 - 2 * f
   have hm_eq : (m : ℝ) * Real.sqrt Δ = (c : ℝ) := by
-    have hf_cast : (G.eigenvalueMultiplicity (SimpleGraph.srgEigPos k ℓ μ) : ℝ) = (f : ℝ) := rfl
+    have hf_cast : (G.adjSpectrum.count (SimpleGraph.srgEigPos k ℓ μ) : ℝ) = (f : ℝ) := rfl
     rw [hf_cast] at hmult
     have h1 : 2 * (f : ℝ) = ((n : ℝ) - 1) - (c : ℝ) / Real.sqrt Δ := by
       push_cast [c]; linarith only [hmult]
@@ -633,12 +638,12 @@ theorem IsSRG.classification {K W : Type*} [Field K] [Fintype K] [AddCommGroup W
   have hreg := hE.isRegular; have hkv : k + 1 ≤ v := hreg.le_finrank hv
   by_cases hk0 : k = 0
   · subst hk0; left
-    let S : Set (Submodule K W) := Set.range (fun X : Vertex K W ↦ X.1)
+    let S : Set (Submodule K W) := Set.range (fun X : Vertex K W ↦ X.val)
     have hS : Projectivization.IsSpread 1 S :=
-      ⟨⟨by rintro _ ⟨X, rfl⟩; exact X.2, by
+      ⟨⟨by rintro _ ⟨X, rfl⟩; exact X.property, by
         rintro _ ⟨X, rfl⟩ _ ⟨Y, rfl⟩ hne
         exact disjoint_iff.mpr (vertex_inf_eq_bot fun h ↦ hne (congrArg Subtype.val h))⟩,
-      fun w hw ↦ ⟨(lineVertex K hw).1, ⟨lineVertex K hw, rfl⟩,
+      fun w hw ↦ ⟨(lineVertex K hw).val, ⟨lineVertex K hw, rfl⟩,
         by rw [coe_lineVertex]; exact Submodule.mem_span_singleton_self w⟩⟩
     refine ⟨S, hS, ?_⟩
     rw [spreadCompleteUnion_of_isSpread_one hS]
@@ -666,22 +671,22 @@ theorem IsSRG.classification {K W : Type*} [Field K] [Fintype K] [AddCommGroup W
         exists_adj_and_not_adj_of_between hreg hk1 (by omega)
       by_cases hμ0 : μ = 0
       · left
-        have hnhd_eq : ∀ {X Y : Vertex K W}, Y.1 ≤ hreg.nhdSubspace X →
+        have hnhd_eq : ∀ {X Y : Vertex K W}, Y.val ≤ hreg.nhdSubspace X →
             hreg.nhdSubspace X = hreg.nhdSubspace Y := by
           intro X Y hYX; by_cases hXY : X = Y
           · rw [hXY]
           · have hsub : hreg.nhdSubspace Y ≤ hreg.nhdSubspace X := by
               by_contra hnot
-              obtain ⟨z, hzY, hzX⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+              obtain ⟨z, hzY, hzX⟩ := not_le_iff_exists_mem_notMem.mp hnot
               have hz0 : z ≠ 0 := fun h ↦ hzX (h ▸ Submodule.zero_mem _)
               let Z : Vertex K W := lineVertex K hz0
-              have hzZ : z ∈ Z.1 := by
+              have hzZ : z ∈ Z.val := by
                 dsimp only [Z]; rw [coe_lineVertex]; exact Submodule.mem_span_singleton_self z
               have hXZ : X ≠ Z := fun h ↦ hzX (by rw [h]; exact hreg.le_nhdSubspace_self Z hzZ)
               have hYZ : Y ≠ Z := fun h ↦ hzX (hYX (by rw [h]; exact hzZ))
               have hnadj : ¬ Adj E X Z := fun h ↦
                 hzX ((hreg.adj_iff_ne_and_le_nhdSubspace.mp h).2 hzZ)
-              have hZ_sub : Z.1 ≤ hreg.nhdSubspace Y := by
+              have hZ_sub : Z.val ≤ hreg.nhdSubspace Y := by
                 rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; exact hzY
               have hmem : Y ∈ (simpleGraph E).commonNeighbors X Z :=
                 ⟨simpleGraph_adj.mpr (hreg.adj_iff_ne_and_le_nhdSubspace.mpr ⟨hXY, hYX⟩),
@@ -697,9 +702,9 @@ theorem IsSRG.classification {K W : Type*} [Field K] [Fintype K] [AddCommGroup W
           ⟨⟨by rintro _ ⟨X, rfl⟩; exact hreg.finrank_nhdSubspace X, by
             rintro _ ⟨X, rfl⟩ _ ⟨Y, rfl⟩ hne
             rw [Submodule.disjoint_def]; intro z hzX hzY; by_contra hz0
-            have hZX : (lineVertex K hz0).1 ≤ hreg.nhdSubspace X := by
+            have hZX : (lineVertex K hz0).val ≤ hreg.nhdSubspace X := by
               rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; exact hzX
-            have hZY : (lineVertex K hz0).1 ≤ hreg.nhdSubspace Y := by
+            have hZY : (lineVertex K hz0).val ≤ hreg.nhdSubspace Y := by
               rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; exact hzY
             exact hne ((hnhd_eq hZX).trans (hnhd_eq hZY).symm)⟩,
           fun w hw0 ↦ ⟨hreg.nhdSubspace (lineVertex K hw0), ⟨lineVertex K hw0, rfl⟩,
@@ -850,7 +855,7 @@ theorem IsSRG.classification {K W : Type*} [Field K] [Fintype K] [AddCommGroup W
           fun ⟨hdim, hB⟩ ↦ ?_⟩
         · by_cases hx0 : x = 0
           · subst hx0; simp
-          · have hXe : (lineVertex K hx0).1 ≤ e := by
+          · have hXe : (lineVertex K hx0).val ≤ e := by
               rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; exact hx
             have heP := (hreg.mem_iff_le_nhdSubspace (hreg.isSubspaceGraph.finrank_eq he) hXe).mp he
             rw [hB_orth (lineVertex K hx0)] at heP
@@ -939,7 +944,7 @@ theorem stdSymplecticForm_def (K : Type*) [CommRing K] :
   intro x y
   rw [stdSymplecticForm, LinearMap.BilinForm.comp_apply,
     LinearMap.BilinForm.symplecticFinFour_apply]
-  simp only [LinearMap.mk₂_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.mk₂_apply, LinearEquiv.coe_toLinearMap]
   rw [(piCongrLeft_perm_coords x).1, (piCongrLeft_perm_coords x).2.1,
     (piCongrLeft_perm_coords x).2.2.1, (piCongrLeft_perm_coords x).2.2.2,
     (piCongrLeft_perm_coords y).1, (piCongrLeft_perm_coords y).2.1,

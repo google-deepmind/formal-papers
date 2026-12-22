@@ -1052,10 +1052,10 @@ theorem exists_basicPowerSets_compactify_preimage {n s : ℕ} (exps : Fin s → 
   choose Q hQ using fun a : Fin r ↦ exists_clearDenom_sign_eq exps (P a)
   let ι : Type := {ε : Fin r → SignType // Φ ε}
   let eqsOf (ε : ι) : Finset (MvPolynomial (PowerVar n m s) ℝ) :=
-    (Finset.univ.filter fun a : Fin r ↦ ε.1 a = 0).image Q
+    (Finset.univ.filter fun a : Fin r ↦ ε.val a = 0).image Q
   let ineqsOf (ε : ι) : Finset (MvPolynomial (PowerVar n m s) ℝ) :=
-    ((Finset.univ.filter fun a : Fin r ↦ ε.1 a = 1).image Q) ∪
-    ((Finset.univ.filter fun a : Fin r ↦ ε.1 a = -1).image fun a ↦ -Q a)
+    ((Finset.univ.filter fun a : Fin r ↦ ε.val a = 1).image Q) ∪
+    ((Finset.univ.filter fun a : Fin r ↦ ε.val a = -1).image fun a ↦ -Q a)
   refine ⟨ι, inferInstance, fun _ ↦ m, eqsOf, ineqsOf, ?_⟩
   ext t
   simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_iUnion,

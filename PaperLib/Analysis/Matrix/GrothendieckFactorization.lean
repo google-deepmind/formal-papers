@@ -49,6 +49,11 @@ witnesses.
 - `Matrix.schurMultiplierNorm_le_one_posSemidef_witness`,
   `Matrix.not_schurMultiplierNorm_le_one_nontrivial`: positive and negative `[Nontrivial]`
   witnesses.
+
+## References
+
+* Marcel K. Goh, Hamed Hatami, *Block complexity and idempotent Schur multipliers*,
+  arXiv:2506.21752 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,27 +72,6 @@ private lemma l2_opNorm_le_of_forall {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m
     [DecidableEq n] {A : Matrix m n 𝕜} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ y : EuclideanSpace 𝕜 n, ‖A.toEuclideanLin y‖ ≤ c * ‖y‖) : ‖A‖ ≤ c :=
   l2_opNorm_def A ▸ ContinuousLinearMap.opNorm_le_bound _ hc h
-
-private lemma l2_opNorm_map_star {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq n] (W : Matrix m n 𝕜) : ‖W.map star‖ ≤ ‖W‖ := by
-  refine l2_opNorm_le_of_forall (norm_nonneg W) fun y ↦ ?_
-  let ybar : EuclideanSpace 𝕜 n := WithLp.toLp 2 (fun j ↦ star (y.ofLp j))
-  have hybar : ‖ybar‖ = ‖y‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    simp [EuclideanSpace.norm_sq_eq, ybar]
-  have hact : ‖(W.map star).toEuclideanLin y‖ = ‖W.toEuclideanLin ybar‖ := by
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hcoord : ((W.map star).toEuclideanLin y).ofLp i =
-        star ((W.toEuclideanLin ybar).ofLp i) := by
-      simp only [toLpLin_apply, mulVec, dotProduct, map_apply, ybar, WithLp.ofLp_toLp, star_sum,
-        star_mul, star_star]
-      exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-    rw [hcoord, norm_star]
-  calc ‖(W.map star).toEuclideanLin y‖
-      = ‖W.toEuclideanLin ybar‖ := hact
-    _ ≤ ‖W‖ * ‖ybar‖ := W.l2_opNorm_mulVec ybar
-    _ = ‖W‖ * ‖y‖ := by rw [hybar]
 
 end Helpers
 
@@ -669,7 +653,7 @@ private lemma exists_partialIsometry_embed {𝕜 m n : Type*} [RCLike 𝕜] [Fin
   have hPm_mul : Pm * Pmᴴ = 1 := by
     ext i₁ i₂
     rw [Matrix.mul_apply]
-    let k₁ : Fin N := ⟨(em i₁).1, Nat.lt_of_lt_of_le (em i₁).2 (Nat.le_add_right _ _)⟩
+    let k₁ : Fin N := ⟨(em i₁).val, Nat.lt_of_lt_of_le (em i₁).isLt (Nat.le_add_right _ _)⟩
     rw [Finset.sum_eq_single k₁]
     · by_cases h : i₁ = i₂
       · subst h; simp [Pm, k₁]
@@ -682,7 +666,7 @@ private lemma exists_partialIsometry_embed {𝕜 m n : Type*} [RCLike 𝕜] [Fin
   have hQn_mul : Qnᴴ * Qn = 1 := by
     ext j₁ j₂
     rw [Matrix.mul_apply]
-    let k₁ : Fin N := ⟨(en j₁).1, Nat.lt_of_lt_of_le (en j₁).2 (Nat.le_add_left _ _)⟩
+    let k₁ : Fin N := ⟨(en j₁).val, Nat.lt_of_lt_of_le (en j₁).isLt (Nat.le_add_left _ _)⟩
     rw [Finset.sum_eq_single k₁]
     · by_cases h : j₁ = j₂
       · subst h; simp [Qn, k₁]
@@ -730,9 +714,9 @@ private lemma exists_svd_lift_posSemidef {𝕜 m n : Type*} [RCLike 𝕜] [Finty
   let σk : Fin N → 𝕜 := fun k ↦ (σ k : 𝕜)
   have hMX' : MX = U₀ * diagonal σk * V₀ := hMX
   have hσ_nonneg (k : Fin N) : 0 ≤ σ k := MX.toEuclideanLin.singularValues_nonneg k
-  have hUU : U₀ᴴ * U₀ = 1 := mem_unitaryGroup_iff'.mp U.2
-  have hVV : V₀ᴴ * V₀ = 1 := mem_unitaryGroup_iff'.mp V.2
-  have hVV' : V₀ * V₀ᴴ = 1 := mem_unitaryGroup_iff.mp V.2
+  have hUU : U₀ᴴ * U₀ = 1 := mem_unitaryGroup_iff'.mp U.property
+  have hVV : V₀ᴴ * V₀ = 1 := mem_unitaryGroup_iff'.mp V.property
+  have hVV' : V₀ * V₀ᴴ = 1 := mem_unitaryGroup_iff.mp V.property
   have hU_norm : ‖U₀‖ ≤ 1 := by
     have hsq : ‖U₀‖ * ‖U₀‖ ≤ 1 := by
       rw [← l2_opNorm_conjTranspose_mul_self, hUU]; exact l2_opNorm_one_le
@@ -1021,7 +1005,7 @@ private lemma gammaTwoNorm_le_one_of_schurMultiplierNorm_le_one {𝕜 m n : Type
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       exact hLHS.trans hRHS.symm
-    have hW_star : ‖W.map star‖ ≤ 1 := (l2_opNorm_map_star W).trans hW_norm
+    have hW_star : ‖W.map star‖ ≤ 1 := (l2_opNorm_map_star W).le.trans hW_norm
     calc RCLike.re (Wᴴ * X).trace
         ≤ ‖(Wᴴ * X).trace‖ := RCLike.re_le_norm _
       _ = ‖⟪u, (A ⊙ W.map star).toEuclideanLin v⟫_𝕜‖ := by rw [htr_eq]

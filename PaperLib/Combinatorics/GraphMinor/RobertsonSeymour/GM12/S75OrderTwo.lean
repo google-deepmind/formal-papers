@@ -210,7 +210,7 @@ theorem isTangle_induced_of_order_three (hS : IsClosedSurface S) {Γ₁ Γ₃ J 
       omega
     refine (ht.1 _ _ hsepj hordj).mpr ?_
     set A := joinLeft H.toHypergraph (P h) h (hPs h) hh with hA
-    have hex : ∀ f : A.edgeSet, ∃ C, (C ∈ Cs ∧ C.V ∩ H.V ⊆ {h}) ∧ f.1 ⊆ ins C := by
+    have hex : ∀ f : A.edgeSet, ∃ C, (C ∈ Cs ∧ C.V ∩ H.V ⊆ {h}) ∧ f.val ⊆ ins C := by
       rintro ⟨f, hf⟩
       obtain ⟨p, ⟨C, hC, rfl⟩, hf'⟩ := mem_iUnion₂.mp hf
       exact ⟨C, hC, hf'.2⟩

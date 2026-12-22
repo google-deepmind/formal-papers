@@ -57,6 +57,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   1–24, `doi:10.1007/bf02810577`.
 * M. Coornaert, *Topological Dimension and Dynamical Systems*, Springer, 2015,
   `doi:10.1007/978-3-319-19794-4`.
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -413,19 +416,20 @@ private noncomputable def orthSingleEquiv {k : ℕ} (i : Fin k) :
             Fintype.sum_eq_add_sum_subtype_ne _ i]
           simp only [z, ↓reduceDIte, ne_eq, zero_pow two_ne_zero, zero_add]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          simp [j.2]
+          simp [j.property]
         change ‖z‖ = ‖y‖
         nlinarith [norm_nonneg z, norm_nonneg y] }
   LinearIsometryEquiv.ofLinearIsometry
     { toLinearMap :=
         { toFun := fun x ↦ WithLp.toLp 2 (fun j : {j : Fin k // j ≠ i} ↦
-            (x : EuclideanSpace ℝ (Fin k)) j.1)
+            (x : EuclideanSpace ℝ (Fin k)) j.val)
           map_add' := fun _ _ ↦ by ext _; rfl
           map_smul' := fun _ _ ↦ by ext _; rfl }
       norm_map' := fun x ↦ by
         let w : EuclideanSpace ℝ {j : Fin k // j ≠ i} :=
-          WithLp.toLp 2 (fun j : {j : Fin k // j ≠ i} ↦ (x : EuclideanSpace ℝ (Fin k)) j.1)
-        have hxi : (x : EuclideanSpace ℝ (Fin k)) i = 0 := (mem_orthSingle_iff i x.1).mp x.2
+          WithLp.toLp 2 (fun j : {j : Fin k // j ≠ i} ↦ (x : EuclideanSpace ℝ (Fin k)) j.val)
+        have hxi : (x : EuclideanSpace ℝ (Fin k)) i = 0 :=
+          (mem_orthSingle_iff i x.val).mp x.property
         have hsq : ‖w‖ ^ 2 = ‖(x : EuclideanSpace ℝ (Fin k))‖ ^ 2 := by
           rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
             Fintype.sum_eq_add_sum_subtype_ne _ i]
@@ -433,11 +437,11 @@ private noncomputable def orthSingleEquiv {k : ℕ} (i : Fin k) :
         change ‖w‖ = ‖(x : EuclideanSpace ℝ (Fin k))‖
         nlinarith [norm_nonneg w, norm_nonneg (x : EuclideanSpace ℝ (Fin k))] }
     f.toLinearMap
-    (by ext y j; simp [f, j.2])
+    (by ext y j; simp [f, j.property])
     (by
       ext x j
       by_cases hj : j = i
-      · subst hj; simp [f, (mem_orthSingle_iff j x.1).mp x.2]
+      · subst hj; simp [f, (mem_orthSingle_iff j x.val).mp x.property]
       · simp [f, hj])
 
 /-- Exact cube volume of a coordinate hyperplane: for $k \ge 1$, $i \in \mathrm{Fin}\,k$, and
@@ -458,10 +462,10 @@ theorem subspaceCubeVol_orth_single {k : ℕ} (i : Fin k) {N : ℝ} (hN : 0 ≤ 
     ext z
     constructor
     · rintro ⟨x, hx, rfl⟩ m
-      have hval : b.repr x m = (x : EuclideanSpace ℝ (Fin k)) (eFin.symm m).1 := by
+      have hval : b.repr x m = (x : EuclideanSpace ℝ (Fin k)) (eFin.symm m).val := by
         simp [b, g, orthSingleEquiv, LinearIsometryEquiv.piLpCongrLeft_apply]
       rw [hval]
-      exact hx (eFin.symm m).1
+      exact hx (eFin.symm m).val
     · intro hz
       let y : EuclideanSpace ℝ {j : Fin k // j ≠ i} :=
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ eFin).symm z
@@ -470,7 +474,7 @@ theorem subspaceCubeVol_orth_single {k : ℕ} (i : Fin k) {N : ℝ} (hN : 0 ≤ 
         by_cases hj : j = i
         · subst hj
           have h0 : (g.symm y : EuclideanSpace ℝ (Fin k)) j = 0 :=
-            (mem_orthSingle_iff j _).mp (g.symm y).2
+            (mem_orthSingle_iff j _).mp (g.symm y).property
           rw [h0]
           exact ⟨neg_nonpos.mpr hN, hN⟩
         · have hval : (g.symm y : EuclideanSpace ℝ (Fin k)) j = z (eFin ⟨j, hj⟩) := by
@@ -509,7 +513,7 @@ private lemma diagFinTwo_inner_eq
       inner ℝ diagUnitVec (x : EuclideanSpace ℝ (Fin 2)) = c * Real.sqrt 2 ∧
       (x : EuclideanSpace ℝ (Fin 2)) 0 = c := by
   have hsqrt2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr two_pos
-  rcases Submodule.mem_span_singleton.mp x.2 with ⟨c, hc⟩
+  rcases Submodule.mem_span_singleton.mp x.property with ⟨c, hc⟩
   have hx : (x : EuclideanSpace ℝ (Fin 2)) = (c * Real.sqrt 2) • diagUnitVec := by
     rw [← hc, diagUnitVec, smul_smul]
     congr 1

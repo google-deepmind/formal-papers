@@ -6,6 +6,7 @@ import PaperLib.Analysis.InnerProductSpace.OperatorReproducingKernel
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Rank-One Cowen–Douglas Unitary Classification and Unilateral Shift Curvature Witnesses
@@ -46,6 +47,11 @@ non-equivalence witnesses for unilateral forward, backward, and scaled backward 
   `ContinuousLinearMap.not_areUnitarilyEquivalent_forwardShift_backwardShift`: explicit curvature
   `-((1 - ‖ω‖ ^ 2) ^ 2)⁻¹` of the unilateral backward shift on `Metric.ball 0 1`, scaled backward
   shift classification on `Metric.ball 0 1`, and non-equivalence witnesses.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,8 +498,8 @@ theorem areUnitarilyEquivalent_iff_cowenDouglasCurvature_eq
   have hgram_inner : ∀ z ∈ B, ∀ w ∈ B, ⟪γ₁ z, γ₁ w⟫_ℂ = ⟪γ₂' z, γ₂' w⟫_ℂ :=
     inner_eq_of_differentiableOn_ball_of_norm_eq hγ₁B.differentiableOn hγ₂'.differentiableOn
       (fun ω hω ↦ (hg_norm ω hω).symm)
-  let L₁ : B → H₁ →L[ℂ] ℂ := fun α ↦ innerSL ℂ (γ₁ α.1)
-  let Φ₂ : B → ℂ →L[ℂ] H₂ := fun α ↦ ContinuousLinearMap.toSpanSingleton ℂ (γ₂' α.1)
+  let L₁ : B → H₁ →L[ℂ] ℂ := fun α ↦ innerSL ℂ (γ₁ α.val)
+  let Φ₂ : B → ℂ →L[ℂ] H₂ := fun α ↦ ContinuousLinearMap.toSpanSingleton ℂ (γ₂' α.val)
   have hcl₁ : (Submodule.span ℂ (γ₁ '' B)).topologicalClosure = ⊤ :=
     hγ₁B.topologicalClosure_span_image_eq_top hΩ_open hΩ_conn hT₁ hB_subΩ hB_ne
   have hcl₂ : (Submodule.span ℂ (γ₂' '' B)).topologicalClosure = ⊤ :=
@@ -511,18 +517,18 @@ theorem areUnitarilyEquivalent_iff_cowenDouglasCurvature_eq
     intro α β
     refine ContinuousLinearMap.ext_ring ?_
     rw [comp_apply, comp_apply, InnerProductSpace.operatorReproducingKernel_apply]
-    change L₁ β ((innerSL ℂ (γ₁ α.1)).adjoint 1) =
-      (ContinuousLinearMap.toSpanSingleton ℂ (γ₂' β.1)).adjoint (Φ₂ α 1)
+    change L₁ β ((innerSL ℂ (γ₁ α.val)).adjoint 1) =
+      (ContinuousLinearMap.toSpanSingleton ℂ (γ₂' β.val)).adjoint (Φ₂ α 1)
     rw [adjoint_innerSL_apply, adjoint_toSpanSingleton]
     simp only [L₁, Φ₂, toSpanSingleton_apply, one_smul, innerSL_apply_apply]
-    exact hgram_inner β.1 β.2 α.1 α.2
+    exact hgram_inner β.val β.property α.val α.property
   let U : H₁ ≃ₗᵢ[ℂ] H₂ := hL₁.featureEquiv Φ₂ hΦ₂ hgram
   have hU_map : ∀ z ∈ B, U (γ₁ z) = γ₂' z := by
     intro z hz
     let α : B := ⟨z, hz⟩
     have hker : InnerProductSpace.operatorReproducingKernel L₁ α 1 = γ₁ z := by
       rw [InnerProductSpace.operatorReproducingKernel_apply]
-      change (innerSL ℂ (γ₁ α.1)).adjoint 1 = γ₁ z
+      change (innerSL ℂ (γ₁ α.val)).adjoint 1 = γ₁ z
       rw [adjoint_innerSL_apply, toSpanSingleton_apply, one_smul]
     have hfeat := hL₁.featureEquiv_operatorReproducingKernel Φ₂ hΦ₂ hgram α 1
     rw [hker] at hfeat
@@ -574,7 +580,7 @@ theorem backwardShiftEigensection_apply {ω : ℂ} (hω : ‖ω‖ < 1) (k : ℕ
       fun n : ℕ ↦ if n = k then ω ^ k else 0 := by
     ext n
     change (ω ^ n • lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ)) k = _
-    rw [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul]
+    rw [FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul]
     by_cases hnk : n = k
     · subst hnk; simp
     · simp [hnk, Ne.symm hnk]
@@ -619,7 +625,7 @@ theorem isHolomorphicEigensection_backwardShiftEigensection :
     rw [LinearMap.mem_ker]
     ext n
     change (backwardShift (backwardShiftEigensection ω) - ω • backwardShiftEigensection ω) n = 0
-    rw [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    rw [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       backwardShift_apply, backwardShiftEigensection_apply hω' (n + 1),
       backwardShiftEigensection_apply hω' n, pow_succ', sub_self]
   have _ : FiniteDimensional ℂ
@@ -688,8 +694,7 @@ private lemma smul_backwardShift_sub_smul {c : ℂ} (hc : c ≠ 0) (z : ℂ) :
     c • backwardShift - z • (1 : ComplexL2 →L[ℂ] ComplexL2) =
       c • (backwardShift - (z / c) • (1 : ComplexL2 →L[ℂ] ComplexL2)) := by
   ext x n
-  simp only [sub_apply, smul_apply, one_apply_eq_self, lp.coeFn_sub, lp.coeFn_smul,
-    Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul]
   field_simp [hc]
 
 /-- For every scalar `c : ℂ` with `1 ≤ ‖c‖`, the scaled backward shift `c • backwardShift` belongs

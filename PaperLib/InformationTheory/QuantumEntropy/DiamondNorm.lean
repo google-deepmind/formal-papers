@@ -35,6 +35,11 @@ trace-preserving (CPTP) maps, and the exact diamond distance $\|\mathcal{D}_\lam
   `diamondNorm_add_le`, `diamondNorm_sub_le`, `inducedTraceNorm_ampSuperop_le_diamondNorm`,
   `diamondNorm_adUnitary`, `IsCPTP.diamondNorm_eq_one`, and
   `diamondNorm_depolarizingChannel_sub_zero`.
+
+## References
+
+* Maxim V. Churilov, *Maximal Classicalization of Finite-Group Quantum Reference-Frame Noise*,
+  arXiv:2607.12968 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -957,30 +962,30 @@ variable {d : Type*} [Fintype d] [DecidableEq d]
 
 private def weylShiftOp (n : ℕ) (a b : Fin n) : Matrix (Fin n) (Fin n) ℂ :=
   of fun x y ↦
-    if x.1 = (y.1 + a.1) % n then
-      Complex.exp (2 * Real.pi * Complex.I * (b.1 * x.1 : ℂ) / (n : ℂ))
+    if x.val = (y.val + a.val) % n then
+      Complex.exp (2 * Real.pi * Complex.I * (b.val * x.val : ℂ) / (n : ℂ))
     else 0
 
 private lemma fin_eq_of_add_mod_eq {n : ℕ} (hn : 0 < n) {x y a : Fin n}
-    (hx : x.1 = (y.1 + a.1) % n) : y = ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩ := by
+    (hx : x.val = (y.val + a.val) % n) : y = ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩ := by
   ext; dsimp
-  have hy2 := y.2; have ha2 := a.2
+  have hy2 := y.isLt; have ha2 := a.isLt
   rw [hx]
-  by_cases hya : y.1 + a.1 < n
+  by_cases hya : y.val + a.val < n
   · rw [Nat.mod_eq_of_lt hya]
-    have h1 : y.1 + a.1 + (n - a.1) = y.1 + n := by omega
+    have h1 : y.val + a.val + (n - a.val) = y.val + n := by omega
     rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hy2]
-  · have hmod : (y.1 + a.1) % n = y.1 + a.1 - n := by
+  · have hmod : (y.val + a.val) % n = y.val + a.val - n := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hmod]
-    have h1 : y.1 + a.1 - n + (n - a.1) = y.1 := by omega
+    have h1 : y.val + a.val - n + (n - a.val) = y.val := by omega
     rw [h1, Nat.mod_eq_of_lt hy2]
 
 private lemma add_mod_eq_of_fin_eq {n : ℕ} (x a : Fin n) :
-    x.1 = (((x.1 + (n - a.1)) % n) + a.1) % n := by
-  have hx2 := x.2; have ha2 := a.2
+    x.val = (((x.val + (n - a.val)) % n) + a.val) % n := by
+  have hx2 := x.isLt; have ha2 := a.isLt
   rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-  have h1 : x.1 + (n - a.1) + a.1 = x.1 + n := by omega
+  have h1 : x.val + (n - a.val) + a.val = x.val + n := by omega
   rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hx2]
 
 private lemma weylShiftOp_mem_unitaryGroup {n : ℕ} (hn : 0 < n) (a b : Fin n) :
@@ -988,27 +993,27 @@ private lemma weylShiftOp_mem_unitaryGroup {n : ℕ} (hn : 0 < n) (a b : Fin n) 
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
   ext x y
   simp only [Matrix.mul_apply, weylShiftOp, of_apply, conjTranspose_apply, Matrix.one_apply]
-  let z₀ : Fin n := ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-  have hz₀ : x.1 = (z₀.1 + a.1) % n := add_mod_eq_of_fin_eq x a
+  let z₀ : Fin n := ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+  have hz₀ : x.val = (z₀.val + a.val) % n := add_mod_eq_of_fin_eq x a
   by_cases hxy : x = y
   · subst hxy
     rw [Finset.sum_eq_single z₀]
     · simp only [hz₀, ↓reduceIte, Complex.star_def, ← Complex.exp_conj, map_div₀, map_mul,
         map_ofNat, Complex.conj_I, Complex.conj_ofReal, Complex.conj_natCast, ← Complex.exp_add]
       rw [← hz₀]
-      have harg : (2 * Real.pi * Complex.I * (b.1 * x.1 : ℂ) / (n : ℂ)) +
-          (2 * Real.pi * -Complex.I * (b.1 * x.1 : ℂ) / (n : ℂ)) = 0 := by ring
+      have harg : (2 * Real.pi * Complex.I * (b.val * x.val : ℂ) / (n : ℂ)) +
+          (2 * Real.pi * -Complex.I * (b.val * x.val : ℂ) / (n : ℂ)) = 0 := by ring
       rw [harg, Complex.exp_zero]
     · intro z _ hz
-      have hnot : x.1 ≠ (z.1 + a.1) % n := fun hm ↦ hz (fin_eq_of_add_mod_eq hn hm)
+      have hnot : x.val ≠ (z.val + a.val) % n := fun hm ↦ hz (fin_eq_of_add_mod_eq hn hm)
       simp [hnot]
     · intro hmem; exact False.elim (hmem (Finset.mem_univ z₀))
   · simp only [hxy, ↓reduceIte]
     refine Finset.sum_eq_zero fun z _ ↦ ?_
-    by_cases h1 : x.1 = (z.1 + a.1) % n
-    · have h2 : y.1 ≠ (z.1 + a.1) % n := fun hm ↦
-        hxy ((Fin.ext h1 : x = ⟨(z.1 + a.1) % n, Nat.mod_lt _ hn⟩).trans
-          (Fin.ext hm : y = ⟨(z.1 + a.1) % n, Nat.mod_lt _ hn⟩).symm)
+    by_cases h1 : x.val = (z.val + a.val) % n
+    · have h2 : y.val ≠ (z.val + a.val) % n := fun hm ↦
+        hxy ((Fin.ext h1 : x = ⟨(z.val + a.val) % n, Nat.mod_lt _ hn⟩).trans
+          (Fin.ext hm : y = ⟨(z.val + a.val) % n, Nat.mod_lt _ hn⟩).symm)
       simp [h1, h2]
     · simp [h1]
 
@@ -1022,35 +1027,36 @@ private lemma sum_weylShiftOp_conj_eq_depolarizingZero {n : ℕ} (hn : 0 < n)
   simp only [depolarizingChannel_zero_apply, Fintype.card_fin]
   have hterm : ∀ a b : Fin n,
       (weylShiftOp n a b * X * (weylShiftOp n a b)ᴴ) x y =
-        Complex.exp (2 * Real.pi * Complex.I * (b.1 * ((x.1 : ℤ) - (y.1 : ℤ)) : ℂ) / (n : ℂ)) *
-          X ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-            ⟨(y.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩ := by
+        Complex.exp (2 * Real.pi * Complex.I * (b.val * ((x.val : ℤ) -
+            (y.val : ℤ)) : ℂ) / (n : ℂ)) *
+          X ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+            ⟨(y.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩ := by
     intro a b
-    let u₀ : Fin n := ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-    let v₀ : Fin n := ⟨(y.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-    have hu₀ : x.1 = (u₀.1 + a.1) % n := add_mod_eq_of_fin_eq x a
-    have hv₀ : y.1 = (v₀.1 + a.1) % n := add_mod_eq_of_fin_eq y a
+    let u₀ : Fin n := ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+    let v₀ : Fin n := ⟨(y.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+    have hu₀ : x.val = (u₀.val + a.val) % n := add_mod_eq_of_fin_eq x a
+    have hv₀ : y.val = (v₀.val + a.val) % n := add_mod_eq_of_fin_eq y a
     simp only [Matrix.mul_apply, weylShiftOp, of_apply, conjTranspose_apply]
     rw [Finset.sum_eq_single v₀]
     · simp only [hv₀, ↓reduceIte, Finset.sum_mul]
       rw [Finset.sum_eq_single u₀]
       · simp only [hu₀, ↓reduceIte, Complex.star_def, ← Complex.exp_conj, map_div₀, map_mul,
           map_ofNat, Complex.conj_I, Complex.conj_ofReal, Complex.conj_natCast]
-        have hu1 : ⟨((u₀.1 + a.1) % n + (n - a.1)) % n, Nat.mod_lt _ hn⟩ = u₀ :=
-          (fin_eq_of_add_mod_eq hn (x := ⟨(u₀.1 + a.1) % n, Nat.mod_lt _ hn⟩) rfl).symm
-        have hv1 : ⟨((v₀.1 + a.1) % n + (n - a.1)) % n, Nat.mod_lt _ hn⟩ = v₀ :=
-          (fin_eq_of_add_mod_eq hn (x := ⟨(v₀.1 + a.1) % n, Nat.mod_lt _ hn⟩) rfl).symm
+        have hu1 : ⟨((u₀.val + a.val) % n + (n - a.val)) % n, Nat.mod_lt _ hn⟩ = u₀ :=
+          (fin_eq_of_add_mod_eq hn (x := ⟨(u₀.val + a.val) % n, Nat.mod_lt _ hn⟩) rfl).symm
+        have hv1 : ⟨((v₀.val + a.val) % n + (n - a.val)) % n, Nat.mod_lt _ hn⟩ = v₀ :=
+          (fin_eq_of_add_mod_eq hn (x := ⟨(v₀.val + a.val) % n, Nat.mod_lt _ hn⟩) rfl).symm
         rw [mul_right_comm, ← Complex.exp_add, hu1, hv1]
         congr 2
         rw [← hu₀, ← hv₀]
         push_cast
         ring
       · intro u _ hu
-        have hnot : x.1 ≠ (u.1 + a.1) % n := fun hm ↦ hu (fin_eq_of_add_mod_eq hn hm)
+        have hnot : x.val ≠ (u.val + a.val) % n := fun hm ↦ hu (fin_eq_of_add_mod_eq hn hm)
         simp [hnot]
       · intro hmem; exact False.elim (hmem (Finset.mem_univ u₀))
     · intro v _ hv
-      have hnot : y.1 ≠ (v.1 + a.1) % n := fun hm ↦ hv (fin_eq_of_add_mod_eq hn hm)
+      have hnot : y.val ≠ (v.val + a.val) % n := fun hm ↦ hv (fin_eq_of_add_mod_eq hn hm)
       simp [hnot]
     · intro hmem; exact False.elim (hmem (Finset.mem_univ v₀))
   have hlhs : (((n ^ 2 : ℂ)⁻¹) •
@@ -1064,17 +1070,17 @@ private lemma sum_weylShiftOp_conj_eq_depolarizingZero {n : ℕ} (hn : 0 < n)
   · subst hxy
     simp only [sub_self, mul_zero, zero_div, Complex.exp_zero,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-    have hshift : (∑ a : Fin n, X ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-        ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩) = X.trace := by
+    have hshift : (∑ a : Fin n, X ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+        ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩) = X.trace := by
       let σ : Fin n ≃ Fin n :=
-        { toFun := fun a ↦ ⟨(x.1 + (n - a.1)) % n, Nat.mod_lt _ hn⟩
-          invFun := fun u ↦ ⟨(x.1 + (n - u.1)) % n, Nat.mod_lt _ hn⟩
+        { toFun := fun a ↦ ⟨(x.val + (n - a.val)) % n, Nat.mod_lt _ hn⟩
+          invFun := fun u ↦ ⟨(x.val + (n - u.val)) % n, Nat.mod_lt _ hn⟩
           left_inv := fun a ↦ by
-            have hcomm : x.1 = (a.1 + (x.1 + (n - a.1)) % n) % n := by
+            have hcomm : x.val = (a.val + (x.val + (n - a.val)) % n) % n := by
               rw [Nat.add_comm]; exact add_mod_eq_of_fin_eq x a
             exact (fin_eq_of_add_mod_eq hn hcomm).symm
           right_inv := fun u ↦ by
-            have hcomm : x.1 = (u.1 + (x.1 + (n - u.1)) % n) % n := by
+            have hcomm : x.val = (u.val + (x.val + (n - u.val)) % n) % n := by
               rw [Nat.add_comm]; exact add_mod_eq_of_fin_eq x u
             exact (fin_eq_of_add_mod_eq hn hcomm).symm }
       have hcomp := Equiv.sum_comp σ fun u ↦ X u u
@@ -1086,42 +1092,43 @@ private lemma sum_weylShiftOp_conj_eq_depolarizingZero {n : ℕ} (hn : 0 < n)
   · simp only [Matrix.smul_apply, Matrix.one_apply, hxy, ↓reduceIte, smul_eq_mul, mul_zero]
     have hgeom : ∑ b : Fin n,
         Complex.exp (2 * Real.pi * Complex.I *
-          (b.1 * ((x.1 : ℤ) - (y.1 : ℤ)) : ℂ) / (n : ℂ)) = 0 := by
-      let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) / (n : ℂ))
+          (b.val * ((x.val : ℤ) - (y.val : ℤ)) : ℂ) / (n : ℂ)) = 0 := by
+      let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((x.val : ℤ) - (y.val : ℤ) : ℂ) / (n : ℂ))
       have hζ_pow : ζ ^ n = 1 := by
-        rw [← Complex.exp_nat_mul]
-        have harg : (n : ℂ) * (2 * Real.pi * Complex.I * ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) / (n : ℂ)) =
-            ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+        rw [← Complex.exp_natCast_mul]
+        have harg : (n : ℂ) * (2 * Real.pi * Complex.I * ((x.val : ℤ) -
+            (y.val : ℤ) : ℂ) / (n : ℂ)) =
+            ((x.val : ℤ) - (y.val : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
           field_simp
         rw [harg]
-        simpa using Complex.exp_int_mul_two_pi_mul_I ((x.1 : ℤ) - (y.1 : ℤ))
+        simpa using Complex.exp_int_mul_two_pi_mul_I ((x.val : ℤ) - (y.val : ℤ))
       have hζ_ne : ζ ≠ 1 := by
         intro h1
         rw [Complex.exp_eq_one_iff] at h1
         obtain ⟨k, hk⟩ := h1
-        have hk' : ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) = (k : ℂ) * (n : ℂ) := by
+        have hk' : ((x.val : ℤ) - (y.val : ℤ) : ℂ) = (k : ℂ) * (n : ℂ) := by
           have hmul := congrArg (fun z : ℂ ↦ z * (n : ℂ)) hk
           have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
             simp [Real.pi_ne_zero, Complex.I_ne_zero]
-          have hcancel : (2 * Real.pi * Complex.I * ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) / (n : ℂ)) *
-              (n : ℂ) = 2 * Real.pi * Complex.I * ((x.1 : ℤ) - (y.1 : ℤ) : ℂ) :=
+          have hcancel : (2 * Real.pi * Complex.I * ((x.val : ℤ) - (y.val : ℤ) : ℂ) / (n : ℂ)) *
+              (n : ℂ) = 2 * Real.pi * Complex.I * ((x.val : ℤ) - (y.val : ℤ) : ℂ) :=
             div_mul_cancel₀ _ hn0
           rw [hcancel] at hmul
           have hre := congrArg (fun z : ℂ ↦ z / (2 * Real.pi * Complex.I)) hmul
           rw [mul_div_cancel_left₀ _ hpi] at hre
-          calc ((x.1 : ℤ) - (y.1 : ℤ) : ℂ)
+          calc ((x.val : ℤ) - (y.val : ℤ) : ℂ)
               = (k : ℂ) * (2 * Real.pi * Complex.I) * (n : ℂ) / (2 * Real.pi * Complex.I) := hre
             _ = (k : ℂ) * (n : ℂ) := by field_simp
-        have hk_int : (x.1 : ℤ) - (y.1 : ℤ) = k * n := by exact_mod_cast hk'
-        have hx2 := x.2; have hy2 := y.2
-        have hdiff : |(x.1 : ℤ) - (y.1 : ℤ)| < n := abs_lt.mpr ⟨by omega, by omega⟩
-        have hdvd : (n : ℤ) ∣ (x.1 : ℤ) - (y.1 : ℤ) := ⟨k, by linarith⟩
-        have hzero : (x.1 : ℤ) - (y.1 : ℤ) = 0 := Int.eq_zero_of_abs_lt_dvd hdvd hdiff
+        have hk_int : (x.val : ℤ) - (y.val : ℤ) = k * n := by exact_mod_cast hk'
+        have hx2 := x.isLt; have hy2 := y.isLt
+        have hdiff : |(x.val : ℤ) - (y.val : ℤ)| < n := abs_lt.mpr ⟨by omega, by omega⟩
+        have hdvd : (n : ℤ) ∣ (x.val : ℤ) - (y.val : ℤ) := ⟨k, by linarith⟩
+        have hzero : (x.val : ℤ) - (y.val : ℤ) = 0 := Int.eq_zero_of_abs_lt_dvd hdvd hdiff
         exact hxy (Fin.ext (by omega))
-      have hsum_geom : ∑ b : Fin n, ζ ^ b.1 = 0 := by
+      have hsum_geom : ∑ b : Fin n, ζ ^ b.val = 0 := by
         rw [Fin.sum_univ_eq_sum_range, geom_sum_eq hζ_ne, hζ_pow, sub_self, zero_div]
       convert hsum_geom using 2 with b
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -1147,7 +1154,7 @@ private lemma diamondNorm_depolarizingChannel_one_sub_zero_fin {n : ℕ} (hn : 0
       ext X i j
       have h00 : weylShiftOp n ⟨0, hn⟩ ⟨0, hn⟩ = 1 := by
         ext x y
-        simp only [weylShiftOp, of_apply, Matrix.one_apply, add_zero, Nat.mod_eq_of_lt y.2,
+        simp only [weylShiftOp, of_apply, Matrix.one_apply, add_zero, Nat.mod_eq_of_lt y.isLt,
           Fin.val_inj]
         by_cases hxy : x = y <;> simp [hxy]
       have hD0 := congr_fun₂ (sum_weylShiftOp_conj_eq_depolarizingZero hn X) i j

@@ -8,6 +8,7 @@ module
 public import PaperLib.Dynamics.SymbolicDynamics.Subshift
 public import Mathlib.GroupTheory.OrderOfElement
 
+import Mathlib.Data.Fintype.Pigeonhole
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -82,6 +83,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Press, 1995, Ch. 1.
 * [S. Lang, *Algebra*][serge_lang_algebra], 3rd ed., Graduate Texts in Mathematics, Springer
   New York, NY, 2002, Ch. I, §§2–5, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Eduardo Silva, *Subshifts and colorings on ascending HNN-extensions of finitely generated
+  abelian groups*, arXiv:2103.04414 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -234,8 +237,8 @@ theorem shiftOrbit_leftShift (g : G) (x : G → A) :
         _ = leftShift g₂ x := by rw [← leftShift_mul, mul_inv_cancel_left])
     ⟨by
       intro q₁ q₂ hq
-      induction q₁ using Quotient.inductionOn' with | h g₁ =>
-      induction q₂ using Quotient.inductionOn' with | h g₂ =>
+      induction q₁ using Quotient.inductionOn with | h g₁ =>
+      induction q₂ using Quotient.inductionOn with | h g₂ =>
       have hval : leftShift g₁ x = leftShift g₂ x := congrArg Subtype.val hq
       apply Quotient.sound'
       rw [QuotientGroup.leftRel_apply, mem_shiftStabilizer_iff, leftShift_mul,
@@ -318,7 +321,7 @@ theorem isWeaklyPeriodic_iff_exists_mulEquiv_int {x : G → A} :
     exact ⟨Subgroup.zpowers g, Subgroup.zpowers_le.mpr hg, ⟨zpowersMulEquivInt hord⟩⟩
   · rintro ⟨H, hH, ⟨e⟩⟩
     let u : H := e.symm (Multiplicative.ofAdd (1 : ℤ))
-    refine ⟨(u : G), hH u.2, ?_⟩
+    refine ⟨(u : G), hH u.property, ?_⟩
     rw [Subgroup.orderOf_coe, MulEquiv.orderOf_eq e.symm, orderOf_eq_zero_iff]
     exact Int.not_isOfFinOrder_ofAdd_one
 

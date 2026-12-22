@@ -53,6 +53,11 @@ non-unital non-associative `F`-algebra `J` (such as a Jordan or anticommutator a
   `SpecialUniversalEnvelope.hom_ext`, `SpecialUniversalEnvelope.lift`,
   `SpecialUniversalEnvelope.lift_comp_ι`,
   `SpecialUniversalEnvelope.instNontrivialAntiCommutatorRat`
+
+## References
+
+* Oksana Bezushchak, *Jordan homomorphisms of triangular algebras over noncommutative algebras*,
+  arXiv:2509.17090 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -546,7 +551,7 @@ def liftHom (φ : J →ₙₐ[F] AntiCommutator B) : SpecialUniversalEnvelope F 
       intro z hz
       rw [← TwoSidedIdeal.mem_ker]
       revert z hz
-      rw [← IsConcreteLE.le_iff, relIdeal, TwoSidedIdeal.span_le]
+      rw [← le_iff_mem_imp_mem, relIdeal, TwoSidedIdeal.span_le]
       rintro _ ⟨r, x, y, rfl⟩
       rw [SetLike.mem_coe, TwoSidedIdeal.mem_ker, NonUnitalAlgHom.map_smul, MonoidHom.id_apply,
         map_sub, map_add, map_mul, map_mul, ReducedTensorAlgebra.lift_ι_apply,

@@ -51,6 +51,11 @@ Proves that every `D`-definable `C^s` embedded submanifold `M ⊆ EuclideanSpace
 - `Real.OMinimalStructure.exists_definableTubularNhds_parabola`,
   `Real.OMinimalStructure.isEmbeddedSubmanifold_intCast_and_not_definableTubularNhds`,
   `Real.OMinimalStructure.not_isDefinableTubularNhds_absCorner`
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,11 +407,8 @@ private lemma isInvertible_fderiv_orthogSystem_snd {n d : ℕ} {q s : ℕ∞ω}
     exact h1.unique h2
   let Dx := fderiv ℝ (orthogSystem g) (x₀, u₀) ∘L ContinuousLinearMap.inl ℝ _ _
   let Du := fderiv ℝ (orthogSystem g) (x₀, u₀) ∘L ContinuousLinearMap.inr ℝ _ _
-  have hDx_eq : Dx = fderiv ℝ (fun x ↦ orthogSystem g (x, u₀)) x₀ := by
-    have h : HasFDerivAt (fun x ↦ orthogSystem g (x, u₀)) Dx x₀ := by
-      simpa only [Function.comp_def, id_eq] using
-        hF_diff.hasFDerivAt.comp x₀ ((hasFDerivAt_id x₀).prodMk (hasFDerivAt_const u₀ x₀))
-    exact h.fderiv.symm
+  have hDx_eq : Dx = fderiv ℝ (fun x ↦ orthogSystem g (x, u₀)) x₀ :=
+    (hF_diff.hasFDerivAt.comp x₀ (hasFDerivAt_prodMk_left x₀ u₀)).fderiv.symm
   have hsum : ∀ v : EuclideanSpace ℝ (Fin n), Dx v + Du (fderiv ℝ uMap x₀ v) = 0 := fun v ↦ by
     have h1 := DFunLike.congr_fun hcomp_eq0 v
     have hpair : ((ContinuousLinearMap.id ℝ _).prod (fderiv ℝ uMap x₀)) v =

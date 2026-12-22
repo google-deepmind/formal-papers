@@ -49,6 +49,11 @@ axioms.
   `QuaternionAlgebra.CartanNumber.toMatrixField`: `2 × 2` matrix algebra isomorphisms over
   `[CommRing R] [Invertible (2 : R)]` and `[Field K] [NeZero (2 : K)]`, intertwining
   `cartanCharacter` with `Matrix.det` and `star` with `Matrix.adjugate`.
+
+## References
+
+* Selime Beyza Özçevik, Abdullah Dertli, *Cartan Horadam Spinors*, arXiv:2512.07837 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -741,7 +746,8 @@ generators. -/
     ext a b; fin_cases a <;> fin_cases b <;>
       simp only [Fin.zero_eta, Fin.mk_one, Matrix.add_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, re_cartanAdd, imI_cartanAdd, imJ_cartanAdd, imK_cartanAdd] <;> ring
-  commutes' r := by ext a b; fin_cases a <;> fin_cases b <;> simp [Matrix.algebraMap_eq_diagonal]
+  map_smul' r q := by
+    ext a b; fin_cases a <;> fin_cases b <;> simp [Matrix.smul_apply, smul_eq_mul] <;> ring
 
 theorem cartanToMatrixAlgEquiv_def (q : CartanNumber R) :
     cartanToMatrixAlgEquiv q = Matrix.of
@@ -839,7 +845,8 @@ characteristic different from `2`, written directly with `/ 2` matrix entries. -
     ext a b; fin_cases a <;> fin_cases b <;>
       simp only [Fin.zero_eta, Fin.mk_one, Matrix.add_apply, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, re_cartanAdd, imI_cartanAdd, imJ_cartanAdd, imK_cartanAdd] <;> ring
-  commutes' r := by ext a b; fin_cases a <;> fin_cases b <;> simp [Matrix.algebraMap_eq_diagonal]
+  map_smul' r q := by
+    ext a b; fin_cases a <;> fin_cases b <;> simp [Matrix.smul_apply, smul_eq_mul] <;> ring
 
 theorem toMatrixField_def (q : CartanNumber K) :
     toMatrixField q = Matrix.of

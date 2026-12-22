@@ -27,6 +27,11 @@ axioms.
   `LeftBrace.derivedSol_toBraidSolution_eq_swap`,
   `ZMod4LeftBrace.nonempty_drinfeldEquiv_swap_and_isEmpty_solEquiv`: involutive collapse, Rump
   left brace bridges, and strictness of Drinfel'd equivalence over `SolEquiv`.
+
+## References
+
+* Li Guo, Yan Jiang, Yunhe Sheng, You Wang, *Rota-Baxter operators on braces, post-braces and
+  the Yang-Baxter equation*, arXiv:2512.16116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

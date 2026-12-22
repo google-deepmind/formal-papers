@@ -56,6 +56,11 @@ placeholders.
   order-parameter integrability and derivative formulas for `Complex.incompleteGamma`.
 - Concrete witnesses: `Complex.expIntegralE_one_one`, `Complex.expIntegralE_two_one`,
   `Complex.deriv_incompleteGamma_left_one_one`.
+
+## References
+
+* Robert Reynolds, Allan Stauffer, *A Double Chebyshev Series: Derivation And Evaluation*,
+  arXiv:2210.15485 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

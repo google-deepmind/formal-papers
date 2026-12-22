@@ -36,6 +36,11 @@ bridges GTS to the CGMY, Bilateral Gamma, and KoBoL families:
   `ProbabilityTheory.charFun_gtsMeasure_bilateralGamma`,
   `ProbabilityTheory.kobolLevyDensity`, `ProbabilityTheory.kobolLevyMeasure`,
   `ProbabilityTheory.gtsLevyMeasure_kobol`.
+
+## References
+
+* A. H. Nzokem, *Comparing Bitcoin and Ethereum tail behavior via Q-Q analysis of cryptocurrency
+  returns*, arXiv:2507.01983 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

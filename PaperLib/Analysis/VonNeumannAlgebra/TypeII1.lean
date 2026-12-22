@@ -38,6 +38,11 @@ the canonical predicate `VonNeumannAlgebra.IsTypeII1` from
   `VonNeumannAlgebra.IsTypeII1.cornerVonNeumannAlgebra`.
 * `VonNeumannAlgebra.exists_orth_equiv_add_eq_of_no_abelian`: general Type II projection halving.
 * `VonNeumannAlgebra.exists_dyadic_matrixUnits_of_isTypeII1`: compatible dyadic matrix-unit tower.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +64,7 @@ lemma IsTypeII1.one_ne_zero {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : (1 : 
 /-- Extract `StarProjection.IsProjectionFinite M` from `M.IsTypeII1`. -/
 lemma IsTypeII1.isProjectionFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) :
     StarProjection.IsProjectionFinite M :=
-  (isFinite_def M).mp hM.isFinite
+  (PaperLib.Analysis.VonNeumannAlgebra.isFinite_def M).mp hM.isFinite
 
 /-- No finite-dimensional concrete von Neumann algebra is of Type $\mathrm{II}_1$. -/
 theorem not_isTypeII1_of_finiteDimensional (M : VonNeumannAlgebra H)
@@ -77,10 +82,11 @@ theorem not_isTypeII1_of_finiteDimensional (M : VonNeumannAlgebra H)
     have hsc := (isMinimalProj_iff_corner_eq_scalars.mp (hmin i0)).2.2.2
     refine ⟨⟨Subtype.ext (hmin i0).2.1.isIdempotentElem.eq,
       Subtype.ext (hmin i0).2.1.isSelfAdjoint.star_eq⟩, fun x y ↦ ?_⟩
-    obtain ⟨cx, hcx⟩ := hsc x.1 x.2
-    obtain ⟨cy, hcy⟩ := hsc y.1 y.2
+    obtain ⟨cx, hcx⟩ := hsc x.val x.property
+    obtain ⟨cy, hcy⟩ := hsc y.val y.property
     apply Subtype.ext
-    change (e i0 * x.1 * e i0) * (e i0 * y.1 * e i0) = (e i0 * y.1 * e i0) * (e i0 * x.1 * e i0)
+    change (e i0 * x.val * e i0) * (e i0 * y.val * e i0) =
+        (e i0 * y.val * e i0) * (e i0 * x.val * e i0)
     rw [hcx, hcy, smul_mul_assoc, mul_smul_comm, smul_mul_assoc, mul_smul_comm, smul_smul,
       smul_smul, mul_comm cx cy]
   have he0_zero := hM.eq_zero_of_isAbelianProjection he0_ab
@@ -90,7 +96,7 @@ theorem not_isTypeII1_of_finiteDimensional (M : VonNeumannAlgebra H)
 Type $\mathrm{II}_1$. -/
 theorem IsTypeII1.cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsTypeII1)
     {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
-    (VonNeumannAlgebra.cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp)).IsTypeII1 :=
+    (VonNeumannAlgebra.cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp)).IsTypeII1 :=
   isTypeII1_cornerVonNeumannAlgebra hM hp hp0
 
 end TypeII1Def
@@ -102,27 +108,30 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 private lemma exists_orth_partialIsometry_of_not_isAbelian
     {M : VonNeumannAlgebra H} {r : M} (hr : IsStarProjection r)
     (hnot : ¬ StarProjection.IsAbelianProjection r) :
-    ∃ v : M, IsPartialIsometry v ∧ v ≠ 0 ∧
+    ∃ v : M, IsStarPartialIsometry v ∧ v ≠ 0 ∧
       StarProjection.ProjLe (star v * v) r ∧ StarProjection.ProjLe (v * star v) r ∧
       (star v * v) * (v * star v) = 0 := by
   rw [StarProjection.isAbelianProjection_iff] at hnot
   push Not at hnot
   obtain ⟨x, y, hxy⟩ := hnot hr
   let hr' := isStarProjection_coe hr
-  let Mr := cornerVonNeumannAlgebra M r.2 hr'
-  let ι := cornerEmbed M r.2 hr'
-  have hι_inj := cornerEmbed_injective M r.2 hr'
-  have hι_mul (a b : Mr) : ι (a * b) = ι a * ι b := Subtype.ext (liftCornerOp_mul r.1 a.1 b.1)
-  have hι_star (a : Mr) : ι (star a) = star (ι a) := Subtype.ext (liftCornerOp_star r.1 a.1)
-  let xc : Mr := ⟨compressOp r.1 x.1, compressOp_mem_cornerVonNeumannAlgebra r.2 hr' x.2⟩
-  let yc : Mr := ⟨compressOp r.1 y.1, compressOp_mem_cornerVonNeumannAlgebra r.2 hr' y.2⟩
-  have hι_xc : ι xc = r * x * r := Subtype.ext (liftCornerOp_compressOp hr' x.1)
-  have hι_yc : ι yc = r * y * r := Subtype.ext (liftCornerOp_compressOp hr' y.1)
-  have hnot_comm_c : xc.1 ∉ Mr.commutant := fun hmem ↦ hxy <| by
-    have hcomm : xc * yc = yc * xc := Subtype.ext (mem_commutant_iff.mp hmem yc.1 yc.2).symm
+  let Mr := cornerVonNeumannAlgebra M r.property hr'
+  let ι := cornerEmbed M r.property hr'
+  have hι_inj := cornerEmbed_injective M r.property hr'
+  have hι_mul (a b : Mr) : ι (a * b) = ι a * ι b := Subtype.ext (liftCornerOp_mul r.val a.val b.val)
+  have hι_star (a : Mr) : ι (star a) = star (ι a) := Subtype.ext (liftCornerOp_star r.val a.val)
+  let xc : Mr := ⟨compressOp r.val x.val, compressOp_mem_cornerVonNeumannAlgebra r.property hr'
+      x.property⟩
+  let yc : Mr := ⟨compressOp r.val y.val, compressOp_mem_cornerVonNeumannAlgebra r.property hr'
+      y.property⟩
+  have hι_xc : ι xc = r * x * r := Subtype.ext (liftCornerOp_compressOp hr' x.val)
+  have hι_yc : ι yc = r * y * r := Subtype.ext (liftCornerOp_compressOp hr' y.val)
+  have hnot_comm_c : xc.val ∉ Mr.commutant := fun hmem ↦ hxy <| by
+    have hcomm : xc * yc = yc * xc :=
+        Subtype.ext (mem_commutant_iff.mp hmem yc.val yc.property).symm
     have h1 := congrArg ι hcomm
     rwa [hι_mul, hι_mul, hι_xc, hι_yc] at h1
-  have hne_proj : ∃ q₀ : Mr, IsStarProjection q₀ ∧ ¬ Commute xc.1 q₀.1 := by
+  have hne_proj : ∃ q₀ : Mr, IsStarProjection q₀ ∧ ¬ Commute xc.val q₀.val := by
     by_contra hall; push Not at hall
     exact hnot_comm_c (commute_of_forall_starProjection hall)
   obtain ⟨q₀, hq₀, hnot_comm⟩ := hne_proj
@@ -130,7 +139,7 @@ private lemma exists_orth_partialIsometry_of_not_isAbelian
   have hq₁ : IsStarProjection q₁ :=
     ⟨by change ι q₀ * ι q₀ = ι q₀; rw [← hι_mul, hq₀.isIdempotentElem.eq],
      by change star (ι q₀) = ι q₀; rw [← hι_star, hq₀.isSelfAdjoint.star_eq]⟩
-  have hq₁_le : StarProjection.ProjLe q₁ r := Subtype.ext (mul_liftCornerOp_eq hr' q₀.1).2
+  have hq₁_le : StarProjection.ProjLe q₁ r := Subtype.ext (mul_liftCornerOp_eq hr' q₀.val).2
   let q₂ : M := r - q₁
   have hq₂ : IsStarProjection q₂ := hq₁_le.isStarProjection_sub hq₁ hr
   have hq₂_le : StarProjection.ProjLe q₂ r := by
@@ -247,7 +256,7 @@ theorem exists_orth_equiv_add_eq_of_no_abelian {M : VonNeumannAlgebra H}
     ∃ q₁ q₂ : M, IsStarProjection q₁ ∧ IsStarProjection q₂ ∧
       q₁ * q₂ = 0 ∧ q₁ + q₂ = p ∧ StarProjection.MurrayVonNeumannEquiv q₁ q₂ := by
   classical
-  let P : Set (Set M) := {S | (∀ v ∈ S, IsPartialIsometry v ∧
+  let P : Set (Set M) := {S | (∀ v ∈ S, IsStarPartialIsometry v ∧
       StarProjection.ProjLe (star v * v) p ∧ StarProjection.ProjLe (v * star v) p ∧
       (star v * v) * (v * star v) = 0) ∧
     S.Pairwise fun v w ↦
@@ -307,47 +316,51 @@ theorem exists_orth_equiv_add_eq_of_no_abelian {M : VonNeumannAlgebra H}
   have hq₁q₂ : q₁ * q₂ = 0 := by
     change (star W * W) * (W * star W) = 0
     rw [hsrc]
-    refine projSupFamily_mul_eq_zero (fun v ↦ (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self)
+    refine projSupFamily_mul_eq_zero (fun v ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self)
       hq₂ (fun v ↦ ?_)
     rw [hrng]
     refine (StarProjection.mul_eq_zero_iff_of_isStarProjection (isStarProjection_projSupFamily _)
-      (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self).mp ?_
-    refine projSupFamily_mul_eq_zero (fun w ↦ (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self)
-      (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self fun w ↦ ?_
+      (hSP.1 v.val v.property).1.isStarProjection_star_mul_self).mp ?_
+    refine projSupFamily_mul_eq_zero (fun w ↦
+        (hSP.1 w.val w.property).1.isStarProjection_mul_star_self)
+      (hSP.1 v.val v.property).1.isStarProjection_star_mul_self fun w ↦ ?_
     by_cases hwv : w = v
     · subst hwv
       exact (StarProjection.mul_eq_zero_iff_of_isStarProjection
-        (hSP.1 w.1 w.2).1.isStarProjection_star_mul_self
-        (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self).mp (hSP.1 w.1 w.2).2.2.2
-    · have h0 := hSP.2 w.2 v.2 (Subtype.coe_ne_coe.mpr hwv)
-      have hw1 := (hSP.1 w.1 w.2).1.isStarProjection_star_mul_self
-      have hw2 := (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self
-      have hv1 := (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self
-      have hv2 := (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self
-      have h1 : (w.1 * star w.1) * (star v.1 * v.1 + v.1 * star v.1) = 0 := by
-        calc (w.1 * star w.1) * (star v.1 * v.1 + v.1 * star v.1)
-            = (w.1 * star w.1) * ((star w.1 * w.1 + w.1 * star w.1) *
-                (star v.1 * v.1 + v.1 * star v.1)) := by
+        (hSP.1 w.val w.property).1.isStarProjection_star_mul_self
+        (hSP.1 w.val w.property).1.isStarProjection_mul_star_self).mp (hSP.1 w.val w.property).2.2.2
+    · have h0 := hSP.2 w.property v.property (Subtype.coe_ne_coe.mpr hwv)
+      have hw1 := (hSP.1 w.val w.property).1.isStarProjection_star_mul_self
+      have hw2 := (hSP.1 w.val w.property).1.isStarProjection_mul_star_self
+      have hv1 := (hSP.1 v.val v.property).1.isStarProjection_star_mul_self
+      have hv2 := (hSP.1 v.val v.property).1.isStarProjection_mul_star_self
+      have h1 : (w.val * star w.val) * (star v.val * v.val + v.val * star v.val) = 0 := by
+        calc (w.val * star w.val) * (star v.val * v.val + v.val * star v.val)
+            = (w.val * star w.val) * ((star w.val * w.val + w.val * star w.val) *
+                (star v.val * v.val + v.val * star v.val)) := by
               conv_rhs =>
-                rw [add_mul, mul_add, ← mul_assoc (w.1 * star w.1) (star w.1 * w.1),
-                  ← mul_assoc (w.1 * star w.1) (w.1 * star w.1), hw2.isIdempotentElem.eq,
+                rw [add_mul, mul_add, ← mul_assoc (w.val * star w.val) (star w.val * w.val),
+                  ← mul_assoc (w.val * star w.val) (w.val * star w.val), hw2.isIdempotentElem.eq,
                   (StarProjection.mul_eq_zero_iff_of_isStarProjection hw1 hw2).mp
-                    (hSP.1 w.1 w.2).2.2.2, zero_mul, zero_add]
+                    (hSP.1 w.val w.property).2.2.2, zero_mul, zero_add]
           _ = 0 := by rw [h0, mul_zero]
-      have h2 := congrArg (· * (star v.1 * v.1)) h1
+      have h2 := congrArg (· * (star v.val * v.val)) h1
       rwa [zero_mul, mul_assoc, add_mul, hv1.isIdempotentElem.eq,
         (StarProjection.mul_eq_zero_iff_of_isStarProjection hv1 hv2).mp
-          (hSP.1 v.1 v.2).2.2.2, add_zero] at h2
+          (hSP.1 v.val v.property).2.2.2, add_zero] at h2
   have hq₁_le : StarProjection.ProjLe q₁ p := by
     change StarProjection.ProjLe (star W * W) p
     rw [hsrc]
-    exact projSupFamily_projLe (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self) hp
-      (fun v ↦ (hSP.1 v.1 v.2).2.1)
+    exact projSupFamily_projLe (fun v : S ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self) hp
+      (fun v ↦ (hSP.1 v.val v.property).2.1)
   have hq₂_le : StarProjection.ProjLe q₂ p := by
     change StarProjection.ProjLe (W * star W) p
     rw [hrng]
-    exact projSupFamily_projLe (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self) hp
-      (fun v ↦ (hSP.1 v.1 v.2).2.2.1)
+    exact projSupFamily_projLe (fun v : S ↦
+        (hSP.1 v.val v.property).1.isStarProjection_mul_star_self) hp
+      (fun v ↦ (hSP.1 v.val v.property).2.2.1)
   have hq₁₂_proj : IsStarProjection (q₁ + q₂) := hq₁.add hq₂ hq₁q₂
   have hq₁₂_le : StarProjection.ProjLe (q₁ + q₂) p := by
     rw [StarProjection.projLe_iff, add_mul, hq₁_le.mul_eq, hq₂_le.mul_eq]
@@ -367,13 +380,13 @@ theorem exists_orth_equiv_add_eq_of_no_abelian {M : VonNeumannAlgebra H}
       have hle1 : StarProjection.ProjLe (star w * w) q₁ := by
         change StarProjection.ProjLe (star w * w) (star W * W)
         rw [hsrc]
-        exact projLe_projSupFamily (fun x : S ↦ star x.1 * x.1)
-          (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_star_mul_self) ⟨w, hw⟩
+        exact projLe_projSupFamily (fun x : S ↦ star x.val * x.val)
+          (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_star_mul_self) ⟨w, hw⟩
       have hle2 : StarProjection.ProjLe (w * star w) q₂ := by
         change StarProjection.ProjLe (w * star w) (W * star W)
         rw [hrng]
-        exact projLe_projSupFamily (fun x : S ↦ x.1 * star x.1)
-          (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_mul_star_self) ⟨w, hw⟩
+        exact projLe_projSupFamily (fun x : S ↦ x.val * star x.val)
+          (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_mul_star_self) ⟨w, hw⟩
       have hw_le : StarProjection.ProjLe (star w * w + w * star w) (q₁ + q₂) := by
         rw [StarProjection.projLe_iff, add_mul, mul_add, mul_add, hle1.mul_eq, hle2.mul_eq]
         have h1 : (star w * w) * q₂ = 0 := by
@@ -616,12 +629,12 @@ theorem exists_dyadic_matrixUnits_of_isTypeII1 {M : VonNeumannAlgebra H} (hM : M
         simp [hjp]
       hsum := by simp }
   let seq : ∀ k : ℕ, DyadicMatrixStep M k :=
-    Nat.rec st0 fun _ st ↦ (dyadicMatrixStepSucc hM st).1
+    Nat.rec st0 fun _ st ↦ (dyadicMatrixStepSucc hM st).val
   refine ⟨fun k ↦ (seq k).E, fun k ↦ (seq k).hstar, fun k ↦ (seq k).hmul, fun k ↦ (seq k).hsum,
     fun k X ↦ ?_⟩
   rw [matrixUnitsMap_matrixDoubling]
   have hcoarsen : coarsenMatrixUnitsLe (Nat.le_succ k) (seq (k + 1)).E = (seq k).E :=
-    (dyadicMatrixStepSucc hM (seq k)).2
+    (dyadicMatrixStepSucc hM (seq k)).property
   rw [hcoarsen]
 
 end DyadicTowerInTypeII1

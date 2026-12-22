@@ -53,6 +53,11 @@ characterizing numbers with `minPalindromicBase N = N - 1`, and concrete benchma
   `PaperLib.Nat.minPalindromicBase_four`, `PaperLib.Nat.minPalindromicBase_five`,
   `PaperLib.Nat.minPalindromicBase_six`, `PaperLib.Nat.minPalindromicBase_nine`,
   `PaperLib.Nat.minPalindromicBase_thirteen`: concrete benchmark evaluations.
+
+## References
+
+* Donald L. Kreher, Douglas R. Stinson, *On min-base palindromic representations of powers of
+  2*, arXiv:2401.07351 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

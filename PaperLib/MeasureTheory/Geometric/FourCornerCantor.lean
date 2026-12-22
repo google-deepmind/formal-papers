@@ -62,6 +62,11 @@ For a positive natural number $n$, write $n^* \in \{1, 2, 3\}$
 - `PaperLib.Real.exists_Icc_subset_slantProj_fourCornerCantorSet`,
   `PaperLib.Real.slantProj_fourCornerCantorSet_eq_closure_interior`,
   `PaperLib.Real.slantProj_half_fourCornerCantorSet_eq_Icc`
+
+## References
+
+* Natalia Jurga, Dmytro Karvatskyi, *From Dimension Drop to Aperiodic Order*, arXiv:2609.24623
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ private lemma quarterCantorSet_dimH_lower : (1 / 2 : ℝ≥0∞) ≤ dimH quarte
 
 private lemma quarterCantorSet_dimH_upper : dimH quarterCantorSet ≤ (1 / 2 : ℝ≥0∞) := by
   let s (n : ℕ) (w : Fin n → Fin 2) : ℝ :=
-    ∑ j : Fin n, if w j = 1 then (3 : ℝ) / 4 ^ (j.1 + 1) else 0
+    ∑ j : Fin n, if w j = 1 then (3 : ℝ) / 4 ^ (j.val + 1) else 0
   let t (n : ℕ) (w : Fin n → Fin 2) : Set ℝ := Set.Icc (s n w) (s n w + (1 / 4 : ℝ) ^ n)
   let r (n : ℕ) : ℝ≥0∞ := (1 / 4 : ℝ≥0∞) ^ n
   have hediam (n : ℕ) (w : Fin n → Fin 2) : Metric.ediam (t n w) = r n := by
@@ -311,14 +316,14 @@ private lemma quarterCantorSet_dimH_upper : dimH quarterCantorSet ≤ (1 / 2 : �
       ENNReal.ofReal_div_of_pos (by norm_num)]; norm_num
   have hcov : ∀ n, quarterCantorSet ⊆ ⋃ w : Fin n → Fin 2, t n w := by
     intro n x hx; rw [mem_quarterCantorSet_iff] at hx; obtain ⟨ε, rfl⟩ := hx
-    let w : Fin n → Fin 2 := fun j ↦ if ε j.1 then 1 else 0
+    let w : Fin n → Fin 2 := fun j ↦ if ε j.val then 1 else 0
     refine Set.mem_iUnion.mpr ⟨w, ?_⟩
     have hsum := summable_bit_div_pow_four (c := (3 : ℝ)) (by norm_num) ε
     have hsplit : (∑' k : ℕ, if ε k then (3 : ℝ) / 4 ^ (k + 1) else 0) =
         s n w + ∑' m : ℕ, if ε (n + m) then (3 : ℝ) / 4 ^ (n + m + 1) else 0 := by
       rw [← hsum.sum_add_tsum_nat_add n, ← Fin.sum_univ_eq_sum_range]; congr 1
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
-        dsimp [w]; by_cases hε : ε j.1 = true <;> simp [hε]
+        dsimp [w]; by_cases hε : ε j.val = true <;> simp [hε]
       · exact tsum_congr fun m ↦ by simp only [Nat.add_comm]
     rw [hsplit]
     have htail_nn : 0 ≤ ∑' m : ℕ, if ε (n + m) then (3 : ℝ) / 4 ^ (n + m + 1) else 0 :=
@@ -616,15 +621,15 @@ theorem quatProjSet_eq_achievementSet (p q : ℕ) :
 /-! ### Section 3: Nondegenerate intervals and regularity for coprime even quaternary digits -/
 
 private noncomputable def quatBlockSum (p q k : ℕ) (w : Fin k → Fin 4) : ℝ :=
-  ∑ j : Fin k, ((![0, p, q, p + q] (w j) : ℕ) : ℝ) / 4 ^ (j.1 + 1)
+  ∑ j : Fin k, ((![0, p, q, p + q] (w j) : ℕ) : ℝ) / 4 ^ (j.val + 1)
 
 private lemma quatBlockSum_eq_quatWordSum_div (p q k : ℕ) (w : Fin k → Fin 4) :
     quatBlockSum p q k (w ∘ Fin.rev) = (quatWordSum p q k w : ℝ) / 4 ^ k := by
   dsimp [quatBlockSum]; rw [quatWordSum_def]; push_cast; conv_rhs => rw [Finset.sum_div]
   refine (Fintype.sum_equiv Fin.revPerm _ _ fun j ↦ ?_).symm
-  have hsub : (j : ℕ) + ((Fin.revPerm j).1 + 1) = k := by
+  have hsub : (j : ℕ) + ((Fin.revPerm j).val + 1) = k := by
     simp only [Fin.revPerm_apply, Fin.val_rev]; omega
-  have hpow : (4 : ℝ) ^ k = (4 : ℝ) ^ (j : ℕ) * 4 ^ ((Fin.revPerm j).1 + 1) := by
+  have hpow : (4 : ℝ) ^ k = (4 : ℝ) ^ (j : ℕ) * 4 ^ ((Fin.revPerm j).val + 1) := by
     rw [← pow_add, hsub]
   simp only [Fin.revPerm_apply, Fin.rev_rev]
   rw [Fin.revPerm_apply] at hpow; rw [hpow]; field_simp

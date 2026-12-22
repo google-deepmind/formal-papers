@@ -182,7 +182,7 @@ every summand `W i`. -/
 `V i p`. -/
 @[simp, grind =] theorem comap_saturatedConeValuation (V : ∀ i, P → UpperSet (W i))
     (i : I) (p : P) :
-    UpperSet.comap (AczelCone.inlPseudoEpimorphism (W := W) i : W i →o AczelCone W)
+    UpperSet.comap (OrderHom.ofClass (AczelCone.inlPseudoEpimorphism (W := W) i))
       (saturatedConeValuation V p) = V i p := by
   ext w
   rfl

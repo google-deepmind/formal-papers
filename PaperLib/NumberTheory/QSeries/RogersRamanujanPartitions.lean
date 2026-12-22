@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.QSeries.RogersRamanujan
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 
 import Mathlib.Combinatorics.Enumerative.Partition.Glaisher
+import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # Gap-Two Partitions and MacMahon's Combinatorial Rogers--Ramanujan Theorem
@@ -38,6 +39,11 @@ the staircase bijection, and the formal $q$-series identities from
 * `Nat.Partition.isGapTwo_five_three_one`, `Nat.Partition.not_isGapTwo_four_four`,
   `Nat.Partition.not_isGapTwo_five_four`, `Nat.Partition.card_rogersRamanujan_eight`,
   `Nat.Partition.card_rogersRamanujan_nine`.
+
+## References
+
+* Zahraa Mohsen, Hussein Mourtada, *Neighborly partitions and the numerators of Rogers-Ramanujan
+  identities*, arXiv:2201.02481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +215,7 @@ private lemma getD_filter_ne_zero_of_pairwise_ge {μ : List ℕ} (hμ : μ.Pairw
 
 private lemma filter_ne_zero_ofFn_getD {r : List ℕ} {k : ℕ} (hrk : r.length ≤ k)
     (hpos : ∀ x ∈ r, 0 < x) :
-    (List.ofFn (fun i : Fin k ↦ r.getD i.1 0)).filter (· ≠ 0) = r := by
+    (List.ofFn (fun i : Fin k ↦ r.getD i.val 0)).filter (· ≠ 0) = r := by
   induction k generalizing r with
   | zero =>
     obtain ⟨⟩ : r = [] := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero hrk)
@@ -222,13 +228,13 @@ private lemma filter_ne_zero_ofFn_getD {r : List ℕ} {k : ℕ} (hrk : r.length 
     | cons a t =>
       simp only [List.length_cons] at hrk
       have ha0 : a ≠ 0 := (hpos a List.mem_cons_self).ne'
-      rw [List.ofFn_succ, show (a :: t).getD (0 : Fin (m + 1)).1 0 = a from rfl,
+      rw [List.ofFn_succ, show (a :: t).getD (0 : Fin (m + 1)).val 0 = a from rfl,
         List.filter_cons_of_pos (p := fun x : ℕ ↦ decide (x ≠ 0)) (by simpa using ha0)]
       congr 1
       exact ih (by omega : t.length ≤ m) (fun x hx ↦ hpos x (List.mem_cons_of_mem a hx))
 
 private lemma sum_ofFn_eq_sum_range {k : ℕ} (f : ℕ → ℕ) :
-    (List.ofFn (fun i : Fin k ↦ f i.1)).sum = ∑ i ∈ Finset.range k, f i := by
+    (List.ofFn (fun i : Fin k ↦ f i.val)).sum = ∑ i ∈ Finset.range k, f i := by
   rw [List.sum_ofFn, Fin.sum_univ_eq_sum_range]
 
 private lemma sum_range_getD_zero {r : List ℕ} {k : ℕ} (hrk : r.length ≤ k) :
@@ -240,7 +246,7 @@ private lemma sum_range_getD_zero {r : List ℕ} {k : ℕ} (hrk : r.length ≤ k
 private lemma pairwise_ge_staircaseSubList {n k : ℕ} {p : n.Partition} (hp : p.IsGapTwo)
     (hcard : p.parts.card = k) :
     (List.ofFn fun i : Fin k ↦
-      (p.parts.sort (· ≥ ·)).getD i.1 0 - (2 * (k - 1 - i.1) + 1)).Pairwise (· ≥ ·) := by
+      (p.parts.sort (· ≥ ·)).getD i.val 0 - (2 * (k - 1 - i.val) + 1)).Pairwise (· ≥ ·) := by
   have hlen : (p.parts.sort (· ≥ ·)).length = k := (Multiset.length_sort _).trans hcard
   have hl := (isGapTwo_iff_sort_getElem p).mp hp
   dsimp only at hl
@@ -256,7 +262,7 @@ private lemma pairwise_ge_staircaseSubList {n k : ℕ} {p : n.Partition} (hp : p
 private lemma sum_staircaseSubList {n k : ℕ} {p : n.Partition} (hp : p.IsGapTwo)
     (hcard : p.parts.card = k) :
     (List.ofFn fun i : Fin k ↦
-      (p.parts.sort (· ≥ ·)).getD i.1 0 - (2 * (k - 1 - i.1) + 1)).sum = n - k ^ 2 := by
+      (p.parts.sort (· ≥ ·)).getD i.val 0 - (2 * (k - 1 - i.val) + 1)).sum = n - k ^ 2 := by
   have hlen : (p.parts.sort (· ≥ ·)).length = k := (Multiset.length_sort _).trans hcard
   rw [sum_ofFn_eq_sum_range (fun i ↦ (p.parts.sort (· ≥ ·)).getD i 0 - (2 * (k - 1 - i) + 1))]
   have hadd : (∑ i ∈ Finset.range k,
@@ -273,7 +279,8 @@ private lemma sum_staircaseSubList {n k : ℕ} {p : n.Partition} (hp : p.IsGapTw
   omega
 
 private lemma pairwise_step_two_staircaseAddList {m k : ℕ} (q : m.Partition) :
-    let l' := List.ofFn fun i : Fin k ↦ (q.parts.sort (· ≥ ·)).getD i.1 0 + (2 * (k - 1 - i.1) + 1)
+    let l' := List.ofFn fun i : Fin k ↦
+      (q.parts.sort (· ≥ ·)).getD i.val 0 + (2 * (k - 1 - i.val) + 1)
     ∀ (j : ℕ) (hj : j + 1 < l'.length), l'[j + 1] + 2 ≤ l'[j] := by
   dsimp only
   have hr_ge := Multiset.pairwise_sort q.parts (· ≥ ·)
@@ -289,7 +296,7 @@ private lemma pairwise_step_two_staircaseAddList {m k : ℕ} (q : m.Partition) :
 
 private lemma pairwise_ge_staircaseAddList {m k : ℕ} (q : m.Partition) :
     (List.ofFn fun i : Fin k ↦
-      (q.parts.sort (· ≥ ·)).getD i.1 0 + (2 * (k - 1 - i.1) + 1)).Pairwise (· ≥ ·) := by
+      (q.parts.sort (· ≥ ·)).getD i.val 0 + (2 * (k - 1 - i.val) + 1)).Pairwise (· ≥ ·) := by
   have hstep := pairwise_step_two_staircaseAddList (k := k) q
   rw [List.pairwise_iff_getElem]
   intro i j _ hj hij
@@ -310,14 +317,16 @@ def staircaseEquiv {n k : ℕ} (hkn : k ^ 2 ≤ n) :
   toFun := fun ⟨p, hp, hcard⟩ ↦
     ⟨ofSums (n - k ^ 2)
         ((List.ofFn fun i : Fin k ↦
-          (p.parts.sort (· ≥ ·)).getD i.1 0 - (2 * (k - 1 - i.1) + 1) : List ℕ) : Multiset ℕ)
+          (p.parts.sort (· ≥ ·)).getD i.val 0 -
+            (2 * (k - 1 - i.val) + 1) : List ℕ) : Multiset ℕ)
         (by rw [Multiset.sum_coe, sum_staircaseSubList hp hcard]),
       by
         rw [ofSums_parts, Multiset.filter_coe, Multiset.coe_card]
         exact (List.length_filter_le _ _).trans (by simp)⟩
   invFun := fun ⟨q, hq⟩ ↦
     ⟨⟨((List.ofFn fun i : Fin k ↦
-          (q.parts.sort (· ≥ ·)).getD i.1 0 + (2 * (k - 1 - i.1) + 1) : List ℕ) : Multiset ℕ),
+          (q.parts.sort (· ≥ ·)).getD i.val 0 +
+            (2 * (k - 1 - i.val) + 1) : List ℕ) : Multiset ℕ),
         fun {a} ha ↦ by
           rw [Multiset.mem_coe, List.mem_ofFn] at ha
           obtain ⟨i, rfl⟩ := ha; omega,
@@ -335,7 +344,7 @@ def staircaseEquiv {n k : ℕ} (hkn : k ^ 2 ≤ n) :
     apply Subtype.ext; apply Partition.ext; dsimp only
     have hlen : (p.parts.sort (· ≥ ·)).length = k := (Multiset.length_sort _).trans hcard
     set μ : List ℕ := List.ofFn fun i : Fin k ↦
-      (p.parts.sort (· ≥ ·)).getD i.1 0 - (2 * (k - 1 - i.1) + 1)
+      (p.parts.sort (· ≥ ·)).getD i.val 0 - (2 * (k - 1 - i.val) + 1)
     have hμ_ge : μ.Pairwise (· ≥ ·) := pairwise_ge_staircaseSubList hp hcard
     have hq_sort : ((ofSums (n - k ^ 2) (μ : Multiset ℕ)
         (by rw [Multiset.sum_coe, sum_staircaseSubList hp hcard])).parts.sort (· ≥ ·)) =
@@ -343,7 +352,7 @@ def staircaseEquiv {n k : ℕ} (hkn : k ^ 2 ≤ n) :
       rw [ofSums_parts, Multiset.filter_coe]; exact sort_coe_of_pairwise_ge (hμ_ge.filter _)
     rw [hq_sort]
     suffices hlist : (List.ofFn fun i : Fin k ↦
-        (μ.filter (· ≠ 0)).getD i.1 0 + (2 * (k - 1 - i.1) + 1)) = p.parts.sort (· ≥ ·) by
+        (μ.filter (· ≠ 0)).getD i.val 0 + (2 * (k - 1 - i.val) + 1)) = p.parts.sort (· ≥ ·) by
       rw [hlist, Multiset.sort_eq]
     refine List.ext_getElem (by simp [hlen]) fun i hi1 hi2 ↦ ?_
     simp only [List.getElem_ofFn]
@@ -356,13 +365,13 @@ def staircaseEquiv {n k : ℕ} (hkn : k ^ 2 ≤ n) :
     apply Subtype.ext; apply Partition.ext; dsimp only
     have hrk : (q.parts.sort (· ≥ ·)).length ≤ k := by rw [Multiset.length_sort]; exact hq
     set l' : List ℕ := List.ofFn fun i : Fin k ↦
-      (q.parts.sort (· ≥ ·)).getD i.1 0 + (2 * (k - 1 - i.1) + 1)
+      (q.parts.sort (· ≥ ·)).getD i.val 0 + (2 * (k - 1 - i.val) + 1)
     have hl'_sort : ((l' : Multiset ℕ).sort (· ≥ ·)) = l' :=
       sort_coe_of_pairwise_ge (pairwise_ge_staircaseAddList q)
     rw [ofSums_parts, Multiset.filter_coe]
     have hsub : (List.ofFn fun i : Fin k ↦
-          ((l' : Multiset ℕ).sort (· ≥ ·)).getD i.1 0 - (2 * (k - 1 - i.1) + 1)) =
-        List.ofFn (fun i : Fin k ↦ (q.parts.sort (· ≥ ·)).getD i.1 0) := by
+          ((l' : Multiset ℕ).sort (· ≥ ·)).getD i.val 0 - (2 * (k - 1 - i.val) + 1)) =
+        List.ofFn (fun i : Fin k ↦ (q.parts.sort (· ≥ ·)).getD i.val 0) := by
       rw [hl'_sort]
       refine List.ext_getElem (by simp) fun i hi1 _ ↦ ?_
       simp only [List.length_ofFn] at hi1
@@ -404,13 +413,13 @@ def conjugatePartsLeEquiv (m k : ℕ) :
 
 @[simp, grind =]
 lemma conjugatePartsLeEquiv_apply (m k : ℕ) (q : {q : m.Partition // q.parts.card ≤ k}) :
-    (conjugatePartsLeEquiv m k q).1 = q.1.conjugate := by
+    (conjugatePartsLeEquiv m k q).val = q.val.conjugate := by
   cases q; rfl
 
 @[simp, grind =]
 lemma conjugatePartsLeEquiv_symm_apply (m k : ℕ)
     (q : {q : m.Partition // ∀ a ∈ q.parts, a ≤ k}) :
-    ((conjugatePartsLeEquiv m k).symm q).1 = q.1.conjugate := by
+    ((conjugatePartsLeEquiv m k).symm q).val = q.val.conjugate := by
   cases q; rfl
 
 private lemma multiset_sum_map_sub_one {s : Multiset ℕ} (hs : ∀ a ∈ s, 1 ≤ a) :
@@ -483,13 +492,13 @@ def shiftGapTwoEquiv {n k : ℕ} (hkn : k ≤ n) :
 @[simp, grind =]
 lemma shiftGapTwoEquiv_apply_parts {n k : ℕ} (hkn : k ≤ n)
     (p : {p : n.Partition // p.IsGapTwo ∧ (∀ a ∈ p.parts, 2 ≤ a) ∧ p.parts.card = k}) :
-    (shiftGapTwoEquiv hkn p).1.parts = p.1.parts.map (· - 1) := by
+    (shiftGapTwoEquiv hkn p).val.parts = p.val.parts.map (· - 1) := by
   rcases p with ⟨p, _, _, _⟩; rfl
 
 @[simp, grind =]
 lemma shiftGapTwoEquiv_symm_apply_parts {n k : ℕ} (hkn : k ≤ n)
     (q : {q : (n - k).Partition // q.IsGapTwo ∧ q.parts.card = k}) :
-    ((shiftGapTwoEquiv hkn).symm q).1.parts = q.1.parts.map (· + 1) := by
+    ((shiftGapTwoEquiv hkn).symm q).val.parts = q.val.parts.map (· + 1) := by
   rcases q with ⟨q, _, _⟩; rfl
 
 private lemma mk_card_parts_le_eq_invOfUnit {R : Type*} [CommRing R] (k : ℕ) :
@@ -504,7 +513,8 @@ private lemma mk_card_parts_le_eq_invOfUnit {R : Type*} [CommRing R] (k : ℕ) :
   suffices hint : (PowerSeries.mk fun m ↦ (#(restricted m (· ≤ k)) : ℤ)) =
       invOfUnit (∏ j ∈ Finset.range k, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) 1 by
     have hmap := congrArg (PowerSeries.map (Int.castRingHom R)) hint
-    rw [PowerSeries.map_intCast_invOfUnit_prod (R := R) k] at hmap
+    rw [PowerSeries.map_invOfUnit_ringHom, map_one, map_prod] at hmap
+    simp only [map_sub, map_one, map_pow, map_X] at hmap
     ext m; rw [coeff_mk, hcard_eq, ← hmap, coeff_map, coeff_mk]; simp
   have hcc : constantCoeff (∏ j ∈ Finset.range k, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) = 1 := by
     rw [map_prod]; exact Finset.prod_eq_one fun _ _ ↦ by simp

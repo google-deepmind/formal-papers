@@ -52,6 +52,11 @@ graphs `G : SimpleGraph V`, built directly on Mathlib's `SimpleGraph.lapMatrix`:
   `SimpleGraph.DivisorEquiv.divisorDist_eq_min_moveSeq_length`,
   `SimpleGraph.IsClosestStableDivisor`, `SimpleGraph.IsClosestEffectiveDivisor`,
   `SimpleGraph.minStableDist`, `SimpleGraph.minEffectiveDist`.
+
+## References
+
+* Marine Cases-Thomas, *On a question of Matt Baker regarding the dollar game*, arXiv:2308.12787
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

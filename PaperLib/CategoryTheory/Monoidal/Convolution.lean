@@ -32,7 +32,7 @@ Given a comonoid `M` and a monoid `N` in a monoidal category `C`, Mathlib's
 
 ## Main declarations
 
-* `CategoryTheory.Conv.ofHom`, `CategoryTheory.Conv.asHom`, `CategoryTheory.Conv.ext`,
+* `CategoryTheory.Conv.ofHom`, `CategoryTheory.Conv.asHom`,
   `CategoryTheory.Conv.mapLeft`, `CategoryTheory.Conv.mapRight`, `CategoryTheory.Conv.bimap`,
   `CategoryTheory.Conv.instIsMulCommutative`, `CategoryTheory.Conv.mul_comm`,
   `CategoryTheory.Conv.instAddCommGroup`, `CategoryTheory.Conv.asHomAddEquiv`,
@@ -61,6 +61,12 @@ Given a comonoid `M` and a monoid `N` in a monoidal category `C`, Mathlib's
   `CategoryTheory.HopfObj.nontrivial_multiplicative_int`,
   `CategoryTheory.HopfObj.hasAntipode_multiplicative_int`,
   `CategoryTheory.HopfObj.antipode_multiplicative_int_ne_id`.
+
+## References
+
+* José Manuel Fernández Vilaboa, Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén
+  Rodríguez Raposo, *Modules over invertible 1-cocycles*, arXiv:2311.05233 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,17 +84,23 @@ variable {C : Type u₁} [Category.{v₁} C]
 
 /-- Canonical equivalence `(M ⟶ N) ≃ Conv M N` wrapping a morphism in `C` as an element of the
 internal convolution carrier `Conv M N`. -/
-def ofHom {M N : C} : (M ⟶ N) ≃ Conv M N := ⟨fun f ↦ f, fun f ↦ f, fun _ ↦ rfl, fun _ ↦ rfl⟩
+def ofHom {M N : C} : (M ⟶ N) ≃ Conv M N := ⟨Conv.mk, Conv.hom, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Canonical equivalence `Conv M N ≃ (M ⟶ N)` extracting the underlying morphism in `C`. -/
 def asHom {M N : C} : Conv M N ≃ (M ⟶ N) := ofHom.symm
 
 /-- Definitional unfolding of `Conv.ofHom`. -/
 lemma ofHom_def {M N : C} :
-    (ofHom : (M ⟶ N) ≃ Conv M N) = ⟨fun f ↦ f, fun f ↦ f, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
+    (ofHom : (M ⟶ N) ≃ Conv M N) = ⟨Conv.mk, Conv.hom, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
 
 /-- Definitional unfolding of `Conv.asHom` as `Conv.ofHom.symm`. -/
 lemma asHom_def {M N : C} : (asHom : Conv M N ≃ (M ⟶ N)) = ofHom.symm := rfl
+
+/-- The underlying morphism of `Conv.ofHom f` is `f`. -/
+@[simp, grind =] lemma ofHom_hom {M N : C} (f : M ⟶ N) : (ofHom f).hom = f := rfl
+
+/-- `Conv.asHom x` coincides definitionally with Mathlib's projection `x.hom`. -/
+lemma asHom_eq_hom {M N : C} (x : Conv M N) : asHom x = x.hom := rfl
 
 /-- Extracting the morphism from `Conv.ofHom f` recovers `f`. -/
 @[simp, grind =] lemma asHom_ofHom {M N : C} (f : M ⟶ N) : asHom (ofHom f) = f := rfl
@@ -96,24 +108,27 @@ lemma asHom_def {M N : C} : (asHom : Conv M N ≃ (M ⟶ N)) = ofHom.symm := rfl
 /-- Wrapping `Conv.asHom x` back into `Conv M N` recovers `x`. -/
 @[simp, grind =] lemma ofHom_asHom {M N : C} (x : Conv M N) : ofHom (asHom x) = x := rfl
 
-/-- Two elements of `Conv M N` are equal when their underlying morphisms in `C` agree. -/
-@[ext] lemma ext {M N : C} {x y : Conv M N} (h : asHom x = asHom y) : x = y := asHom.injective h
-
 section MonoidAPI
 variable [MonoidalCategory C] {M N : C} [ComonObj M] [MonObj N]
 
 /-- The convolution identity `1 : Conv M N` has underlying morphism `ε[M] ≫ η[N]`. -/
-@[simp, grind =] lemma asHom_one : asHom (1 : Conv M N) = ε[M] ≫ η[N] := rfl
+@[simp, grind =] lemma asHom_one : asHom (1 : Conv M N) = ε[M] ≫ η[N] := one_hom
 
 /-- The convolution product `x * y` has underlying morphism
 `Δ[M] ≫ asHom x ▷ M ≫ N ◁ asHom y ≫ μ[N]`. -/
 @[simp, grind =]
-lemma asHom_mul (x y : Conv M N) : asHom (x * y) = Δ[M] ≫ asHom x ▷ M ≫ N ◁ asHom y ≫ μ[N] := rfl
+lemma asHom_mul (x y : Conv M N) : asHom (x * y) = Δ[M] ≫ asHom x ▷ M ≫ N ◁ asHom y ≫ μ[N] :=
+  mul_hom x y
+
+/-- Tensor-product form of convolution multiplication:
+`(x * y).hom = Δ[M] ≫ (x.hom ⊗ₘ y.hom) ≫ μ[N]`. -/
+lemma mul_hom_eq_tensorHom (x y : Conv M N) :
+    (x * y).hom = Δ[M] ≫ (x.hom ⊗ₘ y.hom) ≫ μ[N] := by rw [mul_hom, tensorHom_def_assoc]
 
 /-- Tensor-product form of convolution multiplication:
 `asHom (x * y) = Δ[M] ≫ (asHom x ⊗ₘ asHom y) ≫ μ[N]`. -/
 lemma asHom_mul_eq_tensorHom (x y : Conv M N) :
-    asHom (x * y) = Δ[M] ≫ (asHom x ⊗ₘ asHom y) ≫ μ[N] := by rw [asHom_mul, tensorHom_def_assoc]
+    asHom (x * y) = Δ[M] ≫ (asHom x ⊗ₘ asHom y) ≫ μ[N] := mul_hom_eq_tensorHom x y
 end MonoidAPI
 end Carrier
 
@@ -124,17 +139,22 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 def mapLeft {M₁ M₂ : C} [ComonObj M₁] [ComonObj M₂] (h : M₁ ⟶ M₂) [IsComonHom h]
     (N : C) [MonObj N] : Conv M₂ N →* Conv M₁ N where
   toFun x := ofHom (h ≫ asHom x)
-  map_one' := by ext; simp
+  map_one' := by ext; simp [asHom_eq_hom]
   map_mul' x y := by
     ext
-    rw [asHom_ofHom, asHom_mul_eq_tensorHom, asHom_mul_eq_tensorHom, asHom_ofHom, asHom_ofHom,
-      IsComonHom.hom_comul_assoc, tensorHom_comp_tensorHom_assoc]
+    rw [ofHom_hom, asHom_mul_eq_tensorHom, mul_hom_eq_tensorHom, ofHom_hom, ofHom_hom,
+      asHom_eq_hom, asHom_eq_hom, IsComonHom.hom_comul_assoc, tensorHom_comp_tensorHom_assoc]
 
 /-- Definitional unfolding of `Conv.mapLeft h N`. -/
 lemma mapLeft_def {M₁ M₂ : C} [ComonObj M₁] [ComonObj M₂] (h : M₁ ⟶ M₂) [IsComonHom h]
     (N : C) [MonObj N] :
     mapLeft h N =
       ⟨⟨fun x ↦ ofHom (h ≫ asHom x), (mapLeft h N).map_one'⟩, (mapLeft h N).map_mul'⟩ := rfl
+
+/-- Underlying morphism of `Conv.mapLeft h N x` is precomposition `h ≫ x.hom`. -/
+@[simp, grind =]
+lemma mapLeft_hom {M₁ M₂ : C} [ComonObj M₁] [ComonObj M₂] (h : M₁ ⟶ M₂) [IsComonHom h]
+    (N : C) [MonObj N] (x : Conv M₂ N) : (mapLeft h N x).hom = h ≫ x.hom := rfl
 
 /-- Underlying morphism of `Conv.mapLeft h N x` is precomposition `h ≫ asHom x`. -/
 @[simp, grind =]
@@ -148,29 +168,34 @@ lemma mapLeft_ofHom {M₁ M₂ : C} [ComonObj M₁] [ComonObj M₂] (h : M₁ �
 
 /-- Contravariant identity law `(𝟙 M)^* = id` on `Conv M N`. -/
 @[simp, grind =] theorem mapLeft_id (M N : C) [ComonObj M] [MonObj N] :
-    mapLeft (𝟙 M) N = MonoidHom.id (Conv M N) := by ext x : 2; exact Category.id_comp (asHom x)
+    mapLeft (𝟙 M) N = MonoidHom.id (Conv M N) := by ext x : 2; exact Category.id_comp x.hom
 
 /-- Contravariant composition law `(h₁ ≫ h₂)^* = h₁^* ∘ h₂^*` on `Conv`. -/
 @[simp, grind =] theorem mapLeft_comp {M₁ M₂ M₃ : C} [ComonObj M₁] [ComonObj M₂] [ComonObj M₃]
     (h₁ : M₁ ⟶ M₂) (h₂ : M₂ ⟶ M₃) [IsComonHom h₁] [IsComonHom h₂] (N : C) [MonObj N] :
     mapLeft (h₁ ≫ h₂) N = (mapLeft h₁ N).comp (mapLeft h₂ N) := by
-  ext x : 2; exact Category.assoc h₁ h₂ (asHom x)
+  ext x : 2; exact Category.assoc h₁ h₂ x.hom
 
 /-- Covariant pushforward on convolution monoids along a monoid morphism `k : N₁ ⟶ N₂`. -/
 def mapRight (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N₂]
     (k : N₁ ⟶ N₂) [IsMonHom k] : Conv M N₁ →* Conv M N₂ where
   toFun x := ofHom (asHom x ≫ k)
-  map_one' := by ext; simp
+  map_one' := by ext; simp [asHom_eq_hom]
   map_mul' x y := by
     ext
-    rw [asHom_ofHom, asHom_mul_eq_tensorHom, asHom_mul_eq_tensorHom, asHom_ofHom, asHom_ofHom,
-      Category.assoc, Category.assoc, IsMonHom.mul_hom, tensorHom_comp_tensorHom_assoc]
+    rw [ofHom_hom, asHom_mul_eq_tensorHom, mul_hom_eq_tensorHom, ofHom_hom, ofHom_hom,
+      asHom_eq_hom, asHom_eq_hom, Category.assoc, Category.assoc, IsMonHom.mul_hom,
+      tensorHom_comp_tensorHom_assoc]
 
 /-- Definitional unfolding of `Conv.mapRight M k`. -/
 lemma mapRight_def (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N₂]
     (k : N₁ ⟶ N₂) [IsMonHom k] :
     mapRight M k =
       ⟨⟨fun x ↦ ofHom (asHom x ≫ k), (mapRight M k).map_one'⟩, (mapRight M k).map_mul'⟩ := rfl
+
+/-- Underlying morphism of `Conv.mapRight M k x` is postcomposition `x.hom ≫ k`. -/
+@[simp, grind =] lemma mapRight_hom (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N₂]
+    (k : N₁ ⟶ N₂) [IsMonHom k] (x : Conv M N₁) : (mapRight M k x).hom = x.hom ≫ k := rfl
 
 /-- Underlying morphism of `Conv.mapRight M k x` is postcomposition `asHom x ≫ k`. -/
 @[simp, grind =] lemma asHom_mapRight (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N₂]
@@ -182,14 +207,14 @@ lemma mapRight_def (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N�
 
 /-- Covariant identity law `(𝟙 N)_* = id` on `Conv M N`. -/
 @[simp, grind =] theorem mapRight_id (M N : C) [ComonObj M] [MonObj N] :
-    mapRight M (𝟙 N) = MonoidHom.id (Conv M N) := by ext x : 2; exact Category.comp_id (asHom x)
+    mapRight M (𝟙 N) = MonoidHom.id (Conv M N) := by ext x : 2; exact Category.comp_id x.hom
 
 /-- Covariant composition law `(k₁ ≫ k₂)_* = (k₂)_* ∘ (k₁)_*` on `Conv`. -/
 @[simp, grind =]
 theorem mapRight_comp (M : C) [ComonObj M] {N₁ N₂ N₃ : C} [MonObj N₁] [MonObj N₂] [MonObj N₃]
     (k₁ : N₁ ⟶ N₂) (k₂ : N₂ ⟶ N₃) [IsMonHom k₁] [IsMonHom k₂] :
     mapRight M (k₁ ≫ k₂) = (mapRight M k₂).comp (mapRight M k₁) := by
-  ext x : 2; exact (Category.assoc (asHom x) k₁ k₂).symm
+  ext x : 2; exact (Category.assoc x.hom k₁ k₂).symm
 
 /-- Bifunctorial convolution monoid homomorphism `Conv M₂ N₁ →* Conv M₁ N₂` induced by a comonoid
 morphism `h : M₁ ⟶ M₂` and a monoid morphism `k : N₁ ⟶ N₂`. -/
@@ -201,6 +226,12 @@ def bimap {M₁ M₂ N₁ N₂ : C} [ComonObj M₁] [ComonObj M₂] [MonObj N₁
 lemma bimap_def {M₁ M₂ N₁ N₂ : C} [ComonObj M₁] [ComonObj M₂] [MonObj N₁] [MonObj N₂]
     (h : M₁ ⟶ M₂) [IsComonHom h] (k : N₁ ⟶ N₂) [IsMonHom k] :
     bimap h k = (mapRight M₁ k).comp (mapLeft h N₁) := rfl
+
+/-- Underlying morphism of `Conv.bimap h k x` is `(h ≫ x.hom) ≫ k`. -/
+@[simp, grind =]
+lemma bimap_hom {M₁ M₂ N₁ N₂ : C} [ComonObj M₁] [ComonObj M₂] [MonObj N₁] [MonObj N₂]
+    (h : M₁ ⟶ M₂) [IsComonHom h] (k : N₁ ⟶ N₂) [IsMonHom k] (x : Conv M₂ N₁) :
+    (bimap h k x).hom = (h ≫ x.hom) ≫ k := rfl
 
 /-- Underlying morphism of `Conv.bimap h k x` is `(h ≫ asHom x) ≫ k`. -/
 @[simp, grind =]
@@ -237,7 +268,7 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
 instance instIsMulCommutative : IsMulCommutative (Conv M N) where
   is_comm := ⟨fun x y ↦ by
     ext
-    rw [asHom_mul_eq_tensorHom, asHom_mul_eq_tensorHom]
+    rw [mul_hom_eq_tensorHom, mul_hom_eq_tensorHom]
     nth_rw 1 [← IsCommComonObj.comul_comm M]
     rw [Category.assoc, ← BraidedCategory.braiding_naturality_assoc, IsCommMonObj.mul_comm]⟩
 
@@ -269,11 +300,18 @@ lemma asHomAddEquiv_def {M N : C} :
 @[simp, grind =] lemma asHomAddEquiv_symm_apply {M N : C} (f : M ⟶ N) :
     asHomAddEquiv.symm f = ofHom f := rfl
 
+/-- The underlying morphism of `0 : Conv M N` is `0`. -/
+@[simp, grind =] lemma zero_hom {M N : C} : (0 : Conv M N).hom = 0 := rfl
+
 /-- `Conv.asHom` preserves zero. -/
 @[simp, grind =] lemma asHom_zero {M N : C} : asHom (0 : Conv M N) = 0 := rfl
 
 /-- `Conv.ofHom` preserves zero. -/
 @[simp, grind =] lemma ofHom_zero {M N : C} : ofHom (0 : M ⟶ N) = 0 := rfl
+
+/-- The underlying morphism of `x + y` is `x.hom + y.hom`. -/
+@[simp, grind =] lemma add_hom {M N : C} (x y : Conv M N) :
+    (x + y).hom = x.hom + y.hom := rfl
 
 /-- `Conv.asHom` preserves addition. -/
 @[simp, grind =] lemma asHom_add {M N : C} (x y : Conv M N) :
@@ -283,11 +321,18 @@ lemma asHomAddEquiv_def {M N : C} :
 @[simp, grind =] lemma ofHom_add {M N : C} (f g : M ⟶ N) :
     ofHom (f + g) = ofHom f + ofHom g := rfl
 
+/-- The underlying morphism of `-x` is `-x.hom`. -/
+@[simp, grind =] lemma neg_hom {M N : C} (x : Conv M N) : (-x).hom = -x.hom := rfl
+
 /-- `Conv.asHom` preserves negation. -/
 @[simp, grind =] lemma asHom_neg {M N : C} (x : Conv M N) : asHom (-x) = -asHom x := rfl
 
 /-- `Conv.ofHom` preserves negation. -/
 @[simp, grind =] lemma ofHom_neg {M N : C} (f : M ⟶ N) : ofHom (-f) = -ofHom f := rfl
+
+/-- The underlying morphism of `x - y` is `x.hom - y.hom`. -/
+@[simp, grind =] lemma sub_hom {M N : C} (x y : Conv M N) :
+    (x - y).hom = x.hom - y.hom := rfl
 
 /-- `Conv.asHom` preserves subtraction. -/
 @[simp, grind =] lemma asHom_sub {M N : C} (x y : Conv M N) :
@@ -297,9 +342,17 @@ lemma asHomAddEquiv_def {M N : C} :
 @[simp, grind =] lemma ofHom_sub {M N : C} (f g : M ⟶ N) :
     ofHom (f - g) = ofHom f - ofHom g := rfl
 
+/-- The underlying morphism of `n • x` is `n • x.hom`. -/
+@[simp, grind =] lemma nsmul_hom {M N : C} (n : ℕ) (x : Conv M N) :
+    (n • x).hom = n • x.hom := rfl
+
 /-- `Conv.asHom` preserves natural-number scalar multiplication. -/
 @[simp, grind =] lemma asHom_nsmul {M N : C} (n : ℕ) (x : Conv M N) :
     asHom (n • x) = n • asHom x := rfl
+
+/-- The underlying morphism of `z • x` is `z • x.hom`. -/
+@[simp, grind =] lemma zsmul_hom {M N : C} (z : ℤ) (x : Conv M N) :
+    (z • x).hom = z • x.hom := rfl
 
 /-- `Conv.asHom` preserves integer scalar multiplication. -/
 @[simp, grind =] lemma asHom_zsmul {M N : C} (z : ℤ) (x : Conv M N) :
@@ -316,8 +369,8 @@ instance instRing {M N : C} [ComonObj M] [MonObj N] : Ring (Conv M N) where
   __ := (inferInstance : Monoid (Conv M N))
   zero_mul x := by ext; simp
   mul_zero x := by ext; simp
-  left_distrib x y z := by ext; simp [Preadditive.comp_add, Preadditive.add_comp]
-  right_distrib x y z := by ext; simp [Preadditive.comp_add, Preadditive.add_comp]
+  left_distrib x y z := by ext; simp
+  right_distrib x y z := by ext; simp
 
 /-- Underlying morphism of the natural-number cast `(n : Conv M N)` is `n • (ε[M] ≫ η[N])`. -/
 @[simp, grind =] lemma asHom_natCast {M N : C} [ComonObj M] [MonObj N] (n : ℕ) :
@@ -345,14 +398,14 @@ lemma mapLeftRingHom_apply {M₁ M₂ : C} [ComonObj M₁] [ComonObj M₂] (h : 
 
 /-- Contravariant identity law for `Conv.mapLeftRingHom`. -/
 @[simp, grind =] theorem mapLeftRingHom_id (M N : C) [ComonObj M] [MonObj N] :
-    mapLeftRingHom (𝟙 M) N = RingHom.id (Conv M N) := by ext x : 2; exact Category.id_comp (asHom x)
+    mapLeftRingHom (𝟙 M) N = RingHom.id (Conv M N) := by ext x : 2; exact Category.id_comp x.hom
 
 /-- Contravariant composition law for `Conv.mapLeftRingHom`. -/
 @[simp, grind =]
 theorem mapLeftRingHom_comp {M₁ M₂ M₃ : C} [ComonObj M₁] [ComonObj M₂] [ComonObj M₃]
     (h₁ : M₁ ⟶ M₂) (h₂ : M₂ ⟶ M₃) [IsComonHom h₁] [IsComonHom h₂] (N : C) [MonObj N] :
     mapLeftRingHom (h₁ ≫ h₂) N = (mapLeftRingHom h₁ N).comp (mapLeftRingHom h₂ N) := by
-  ext x : 2; exact Category.assoc h₁ h₂ (asHom x)
+  ext x : 2; exact Category.assoc h₁ h₂ x.hom
 
 /-- Covariant pushforward along `k : N₁ ⟶ N₂` promoted to a ring homomorphism. -/
 def mapRightRingHom (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [MonObj N₂]
@@ -373,14 +426,14 @@ lemma mapRightRingHom_apply (M : C) [ComonObj M] {N₁ N₂ : C} [MonObj N₁] [
 /-- Covariant identity law for `Conv.mapRightRingHom`. -/
 @[simp, grind =] theorem mapRightRingHom_id (M N : C) [ComonObj M] [MonObj N] :
     mapRightRingHom M (𝟙 N) = RingHom.id (Conv M N) := by
-  ext x : 2; exact Category.comp_id (asHom x)
+  ext x : 2; exact Category.comp_id x.hom
 
 /-- Covariant composition law for `Conv.mapRightRingHom`. -/
 @[simp, grind =] theorem mapRightRingHom_comp (M : C) [ComonObj M] {N₁ N₂ N₃ : C}
     [MonObj N₁] [MonObj N₂] [MonObj N₃]
     (k₁ : N₁ ⟶ N₂) (k₂ : N₂ ⟶ N₃) [IsMonHom k₁] [IsMonHom k₂] :
     mapRightRingHom M (k₁ ≫ k₂) = (mapRightRingHom M k₂).comp (mapRightRingHom M k₁) := by
-  ext x : 2; exact (Category.assoc (asHom x) k₁ k₂).symm
+  ext x : 2; exact (Category.assoc x.hom k₁ k₂).symm
 
 /-- Bifunctorial convolution transport promoted to a ring homomorphism. -/
 def bimapRingHom {M₁ M₂ N₁ N₂ : C} [ComonObj M₁] [ComonObj M₂] [MonObj N₁] [MonObj N₂]
@@ -423,6 +476,10 @@ variable {R : Type w} [Semiring R] [Linear R C]
 instance instModule {M N : C} : Module R (Conv M N) :=
   AddEquiv.module R (asHomAddEquiv (M := M) (N := N))
 
+/-- The underlying morphism of `r • x` is `r • x.hom`. -/
+@[simp, grind =] lemma smul_hom {M N : C} (r : R) (x : Conv M N) :
+    (r • x).hom = r • x.hom := rfl
+
 /-- `Conv.asHom` preserves scalar multiplication by `R`. -/
 @[simp, grind =] lemma asHom_smul {M N : C} (r : R) (x : Conv M N) :
     asHom (r • x) = r • asHom x := rfl
@@ -462,9 +519,13 @@ instance instAlgebra {M N : C} [ComonObj M] [MonObj N] : Algebra R (Conv M N) :=
   Algebra.ofModule (fun r x y ↦ by ext; simp) (fun r x y ↦ by ext; simp)
 
 /-- Underlying morphism of `algebraMap R (Conv M N) r` is `r • (ε[M] ≫ η[N])`. -/
+@[simp, grind =] lemma algebraMap_hom {M N : C} [ComonObj M] [MonObj N] (r : R) :
+    (algebraMap R (Conv M N) r).hom = r • (ε[M] ≫ η[N]) := by
+  rw [Algebra.algebraMap_eq_smul_one, smul_hom, one_hom]
+
+/-- Underlying morphism of `algebraMap R (Conv M N) r` is `r • (ε[M] ≫ η[N])`. -/
 @[simp, grind =] lemma asHom_algebraMap {M N : C} [ComonObj M] [MonObj N] (r : R) :
-    asHom (algebraMap R (Conv M N) r) = r • (ε[M] ≫ η[N]) := by
-  rw [Algebra.algebraMap_eq_smul_one, asHom_smul, asHom_one]
+    asHom (algebraMap R (Conv M N) r) = r • (ε[M] ≫ η[N]) := algebraMap_hom r
 
 variable (R)
 
@@ -541,8 +602,8 @@ lemma hasAntipode_def (A : C) [BimonObj A] :
   refine ⟨fun ⟨u, hr, hl⟩ ↦ ⟨Conv.asHom u, ?_, ?_⟩, fun ⟨s, hl, hr⟩ ↦ ⟨Conv.ofHom s, ?_, ?_⟩⟩
   · simpa [Conv.asHom_mul, Conv.asHom_one] using congrArg Conv.asHom hl
   · simpa [Conv.asHom_mul, Conv.asHom_one] using congrArg Conv.asHom hr
-  · ext; simpa [Conv.asHom_mul, Conv.asHom_one] using hr
-  · ext; simpa [Conv.asHom_mul, Conv.asHom_one] using hl
+  · ext; simpa [Conv.mul_hom, Conv.one_hom] using hr
+  · ext; simpa [Conv.mul_hom, Conv.one_hom] using hl
 
 /-- Extract a `HopfObj A` structure on a bimonoid `A` from a proof of `BimonObj.HasAntipode A`. -/
 @[instance_reducible]
@@ -591,11 +652,11 @@ theorem antipode_unique {A : C} (h₁ h₂ : HopfObj A) (hb : h₁.toBimonObj = 
   let _ : BimonObj A := h₁.toBimonObj
   have hleft :
       Conv.ofHom (@HopfObj.antipode C _ _ _ A h₁) * Conv.ofHom (𝟙 A) = (1 : Conv A A) := by
-    ext; simpa [Conv.asHom_mul, Conv.asHom_one] using @HopfObj.antipode_left C _ _ _ A h₁
+    ext; simpa [Conv.mul_hom, Conv.one_hom] using @HopfObj.antipode_left C _ _ _ A h₁
   have hright :
       Conv.ofHom (𝟙 A) * Conv.ofHom (@HopfObj.antipode C _ _ _ A h₂) = (1 : Conv A A) := by
     ext; have hr := @HopfObj.antipode_right C _ _ _ A h₂; rw [← hb] at hr
-    simpa [Conv.asHom_mul, Conv.asHom_one] using hr
+    simpa [Conv.mul_hom, Conv.one_hom] using hr
   exact Conv.ofHom.injective (left_inv_eq_right_inv hleft hright)
 
 /-- Extensionality of `HopfObj A` over its underlying `BimonObj A`: a bimonoid admits at most one
@@ -614,7 +675,7 @@ theorem antipode_antipode_of_cocomm (A : C) [HopfObj A]
     (Conv.unitOfHopfObj A).val_inv
   have hright : Conv.ofHom 𝒮[A] * Conv.ofHom (𝒮[A] ≫ 𝒮[A]) = (1 : Conv A A) := by
     ext
-    rw [Conv.asHom_mul, Conv.asHom_ofHom, Conv.asHom_ofHom, Conv.asHom_one]
+    rw [Conv.mul_hom, Conv.ofHom_hom, Conv.ofHom_hom, Conv.one_hom]
     simp only [whiskerLeft_comp, Category.assoc]
     rw [← tensorHom_def_assoc]; nth_rw 1 [← cocomm]
     slice_lhs 1 3 => rw [← antipode_comul A]

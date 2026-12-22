@@ -22,6 +22,11 @@ derivative and derives the boundary defect bridge $\mathcal{D}_t^f u(t) = \mathb
 - `MeasureTheory.bernsteinCaputoDeriv_eq_bernsteinRLDeriv_sub`,
   `MeasureTheory.bernsteinRLDeriv_eq_bernsteinCaputoDeriv_add`: the Caputo–Riemann–Liouville
   boundary defect relation.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

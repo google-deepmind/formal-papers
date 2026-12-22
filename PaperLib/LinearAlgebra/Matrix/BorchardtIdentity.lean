@@ -81,6 +81,9 @@ axioms:
 * [N. Kayal, *Efficient Algorithms for Some Special Cases of the Polynomial Equivalence
   Problem*][kayal2011] (2011), Proceedings of the Twenty-Second Annual ACM-SIAM Symposium on
   Discrete Algorithms (SODA '11), 1409–1421, doi:10.1137/1.9781611973082.108.
+* Manon Blanc, Prateek Dwivedi, Magnus Rahbek Dalgaard Hansen, Nutan Limaye, Meena Mahajan,
+  *Tight Lower Bounds for Algebraic Communication and Applications*, arXiv:2609.17082 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

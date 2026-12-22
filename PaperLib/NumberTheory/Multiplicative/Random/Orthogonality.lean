@@ -22,6 +22,11 @@ $\sum_{n \in J} a_n f(n)$, and unified second-moment upper bounds.
 - `RandomMultiplicative.IsRandomMultiplicative.integral_norm_sum_mul_sq_le`,
   `RandomMultiplicative.IsRandomMultiplicative.integral_norm_sum_sq_le`: unified second-moment
   upper bounds.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

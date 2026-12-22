@@ -61,6 +61,11 @@ thickenings, subset convergence along filters, and uniform continuity of partial
   `Bornology.continuous_vanishingPairsMap`, `Bornology.isUniformContinuousRel_vanishingPairsMap`,
   `Bornology.not_isStrongUniformContinuousRel_vanishingPairsMap`,
   `Bornology.not_isEnlargementStable_vanishingPairsBornology`.
+
+## References
+
+* Prasanta Malik, Argha Ghosh, *Convergence of Partial maps via bornology through ideal and its
+  Characterization*, arXiv:1611.05166 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -962,11 +967,11 @@ theorem isBounded_vanishingPairsBornology_iff {S : Set VanishingPairs} :
 /-- Indicator map on `Set.univ : Set VanishingPairs` sending `(m, false)` to `0` and `(m, true)`
 to `1`. -/
 def vanishingPairsMap (x : (Set.univ : Set VanishingPairs)) : ℝ :=
-  if x.1.val.2 then 1 else 0
+  if x.val.val.2 then 1 else 0
 
 /-- Definitional unfolding of `Bornology.vanishingPairsMap`. -/
 theorem vanishingPairsMap_def (x : (Set.univ : Set VanishingPairs)) :
-    vanishingPairsMap x = if x.1.val.2 then 1 else 0 := rfl
+    vanishingPairsMap x = if x.val.val.2 then 1 else 0 := rfl
 
 /-- Evaluation of `Bornology.vanishingPairsMap` on `falsePt m`. -/
 @[simp, grind =]
@@ -1000,8 +1005,8 @@ theorem isUniformContinuousRel_vanishingPairsMap :
   have hx1ne : (x : VanishingPairs) ≠ (y : VanishingPairs) := fun h ↦ hne (Subtype.ext h)
   rw [vanishingPairs_dist_eq, ite_eq_right_iff.2 fun h ↦ False.elim (hx1ne h)] at hxy
   split_ifs at hxy with hfst
-  · have hnotboth : x.1.val.2 = true ∨ y.1.val.2 = true := by
-      cases hx2 : x.1.val.2 <;> cases hy2 : y.1.val.2
+  · have hnotboth : x.val.val.2 = true ∨ y.val.val.2 = true := by
+      cases hx2 : x.val.val.2 <;> cases hy2 : y.val.val.2
       · exfalso; exact hx1ne (VanishingPairs.ext (Prod.ext hfst (hx2.trans hy2.symm)))
       · exact Or.inr rfl
       · exact Or.inl rfl

@@ -22,6 +22,11 @@ This module provides:
    (`Complex.hasAngularLimitAt_iff_genStolzAngle`).
 3. Pommerenke's Borel measurability theorems (`Complex.measurableSet_hasRadialLimitAt`,
    `Complex.measurable_radialLimit`, `Complex.measurableSet_radialLimit_preimage`).
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,12 @@ Rényi channel capacity $R_\alpha(W)$ at the two extreme orders $\alpha = 0$ and
 - `InformationTheory.tendsto_renyiCapacity_ofReal_atTop`,
   `InformationTheory.tendsto_renyiCapacity_nhdsLT_top`: limit at infinity
   $\lim_{\alpha \to \infty} R_\alpha(W) = R_\infty(W)$.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
